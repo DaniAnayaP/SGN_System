@@ -162,6 +162,17 @@ body.futuristic-mode{
 .amc-check{ flex-direction: row; align-items: center; gap: 0.55rem; }
 .amc-check input{ width: 1.25rem; height: 1.25rem; flex: 0 0 auto; }
 .amc-actions{ display: flex; gap: 0.6rem; margin-top: 0.9rem; }
+/* Soporte de Mi cartera › pestaña «Solicitudes»: la ventana de una solicitud (espejo de la Web) */
+.amc-tk-h{ margin: 0.9rem 0 0.3rem; font-size: 0.88rem; }
+.amc-tk-body{ margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.amc-tk-shots{ display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.amc-tk-shot{ display: block; width: 6.5rem; height: 6.5rem; border-radius: 0.5rem; overflow: hidden; border: 1px solid var(--color-border); }
+.amc-tk-shot img{ width: 100%; height: 100%; object-fit: cover; display: block; }
+.amc-tk-msg{ display: grid; gap: 0.15rem; margin: 0.4rem 0; padding: 0.55rem 0.7rem; border-radius: 0.5rem; border: 1px solid var(--color-border); }
+.amc-tk-msg p{ margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.amc-tk-msg small, .amc-tk-ev small{ color: var(--color-text-secondary); }
+.amc-tk-ev{ margin: 0.3rem 0; font-size: 0.85rem; color: var(--color-text-secondary); }
+.amc-tk .amc-field textarea{ width: 100%; min-height: 5rem; resize: vertical; }
 .amc-actions .btn{ flex: 1; min-height: 2.75rem; }
 .amc-pin{
     margin: 0.7rem 0; padding: 0.8rem; border-radius: 0.7rem; background: var(--color-surface-alt); text-align: center;

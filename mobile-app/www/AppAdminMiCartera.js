@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // App móvil · Panel Admin · las 3 pantallas de SGN (SaaS) de «Mi cartera» que la Web ya tiene y a la App le faltaban: Ofertas de inversión (saas-invest-offers), Préstamos con aliados (saas-loans) y Soporte de Mi cartera
-// (saas-wallet-support). Archivo PROPIO de la App (no entra en la lista de sync-web-assets.js: el APK no lo pisa). Cada pantalla hace lo mismo que la de la Web, con las MISMAS rutas (/api/admin/opportunities|loans|wallet-support),
+// (saas-wallet-support; con sus dos pestañas «PIN y verificación» y «Solicitudes»). Archivo PROPIO de la App (no entra en la lista de sync-web-assets.js: el APK no lo pisa). Cada pantalla hace lo mismo que la de la Web, con las MISMAS rutas (/api/admin/opportunities|loans|wallet-support),
 // los MISMOS permisos (cada botón pide su hoja del árbol de Equipo SaaS: sin la hoja se ve BLOQUEADO, con candado, no oculto; el servidor la vuelve a revisar y responde 403), los MISMOS campos, topes y mensajes (las claves
 // admin.opp* / admin.ln* / admin.wallet* son las de la Web; el idioma es el de la App). Pantallas más complejas que las de AppAdminServicios.js (formularios, pestañas y acciones por registro), por eso un módulo propio con el mismo estilo.
 // Lo que NO hay aquí a propósito:
@@ -8,6 +8,7 @@
 //     ni anotar un depósito, un pago o un atraso (una orden repetida duplicaría el pago), ni aprobar, publicar o invitar (dependen del estado de ESE momento del registro), ni generar un PIN temporal (se muestra una sola vez, en el
 //     momento). La pantalla lo dice y no manda nada: no hay cola sin conexión en estas 3 pantallas (decisión pendiente de Daniel). Las rutas no cambian.
 //   · Las tablas (13 columnas de Control Interno + sus datos) se ven como TARJETAS con los mismos números; las 13 columnas de Control Interno van dentro de la tarjeta, en un «Control Interno» que se abre con un toque.
+//   · Contestar una solicitud de soporte (pestaña «Solicitudes») tampoco se hace sin internet: la respuesta le llega a la persona y no se debe repetir.
 //   · El PIN temporal se muestra UNA vez en una ventana que no se cierra sola ni tocando afuera; al cerrarla se borra de la pantalla y de la memoria de la página (no se guarda en ningún lado del aparato).
 // SGN nunca mueve dinero: «Registrar inversión», «Anotar depósito/pago» solo ANOTAN lo que el emisor o el aliado le dijeron a SGN.
 // ---------------------------------------------------------------------------
@@ -74,6 +75,7 @@
             dayText: (iso) => { if (!iso) return ''; const d = new Date(`${iso}T12:00:00`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(locale, { dateStyle: 'medium' }); },
             todayIso: () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; },
             toast: (key) => showToast(tt(key)),
+            fileUrl: (path) => apiUrl(path), // la dirección completa de un archivo del servidor (capturas de una solicitud)
 
             async call(method, path, bodyData) {
                 const res = await fetch(apiUrl(path), { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(bodyData || {}) });
@@ -178,7 +180,7 @@
             tabs(list, current, onPick) {
                 return h('div', { class: 'amc-tabs', role: 'tablist' }, list.map((tab) => h('button', {
                     type: 'button', class: `amc-tab${tab.id === current ? ' on' : ''}`, role: 'tab', 'aria-selected': String(tab.id === current), onclick: () => onPick(tab.id),
-                }, h('span', { text: tab.label }), h('b', { class: 'amc-count', text: String(tab.count) }))));
+                }, h('span', { text: tab.label }), tab.count === undefined ? null : h('b', { class: 'amc-count', text: String(tab.count) }))));
             },
             // La búsqueda con la misma sintaxis de todo el sistema: se crea UNA vez y se vuelve a poner en cada dibujo (así no pierde lo escrito).
             searchBox(onInput) {
@@ -763,7 +765,12 @@
         const API = '/api/admin/wallet-support';
         const TABLE_KEY = 'soporte-mi-cartera';
         const SEARCH = ['person', 'state', 'agent', 'createdAt', 'expiresAt', 'usedAt'];
-        const state = { canReset: false, hours: 24, perDay: 3, resets: [], found: null, person: null, pending: null, used24: 0, verify: null, search: '' };
+        const state = { canReset: false, hours: 24, perDay: 3, resets: [], found: null, person: null, pending: null, used24: 0, verify: null, search: '', tab: 'pin', canTickets: false, ticketsOpen: 0, scope: 'open', tickets: [], ticketSearch: '' };
+        const TICKETS_KEY = 'solicitudes-mi-cartera';
+        const TICKET_SEARCH = ['person', 'impact', 'where', 'state', 'createdAt', 'lastSgnAt'];
+        const TICKET_STATES = ['received', 'review', 'working', 'confirm', 'closed'];
+        const TICKET_IMPACTS = ['blocked', 'trouble', 'annoying', 'question'];
+        const TICKET_TONE = { received: 'warn', review: 'warn', working: 'warn', confirm: 'good', closed: 'mute' };
         const RESET_TONE = { pending: 'warn', used: 'good', closed: 'mute', expired: 'mute' };
         // Un error del servidor con su explicación en el idioma de la pantalla (el servidor manda un código; el texto sale de aquí).
         function explain(err) {
@@ -783,14 +790,116 @@
         let historyHost = null;
         const searchBox = kit.searchBox(() => { state.search = searchBox.value; if (historyHost) kit.applySearch(historyHost, state.search); });
         let searchBtn = null;
+        let ticketsHost = null;
+        const ticketSearchBox = kit.searchBox(() => { state.ticketSearch = ticketSearchBox.value; if (ticketsHost) kit.applySearch(ticketsHost, state.ticketSearch); });
 
         async function load() {
             try {
                 const out = await kit.call('GET', API);
-                state.canReset = !!out.canReset; state.hours = out.hours || 24; state.perDay = out.perDay || 3; state.resets = out.resets || []; state.verify = out.verify || null;
+                state.canTickets = !!out.canTickets; state.ticketsOpen = Number(out.ticketsOpen) || 0; state.canReset = !!out.canReset; state.hours = out.hours || 24; state.perDay = out.perDay || 3; state.resets = out.resets || []; state.verify = out.verify || null;
                 kit.banner('');
             } catch (err) { kit.banner(err.status === 403 ? x('noAccess') : explain(err)); return false; }
             return true;
+        }
+
+
+        // ---- la pestaña «Solicitudes» (lo que las personas piden desde su app: Cuenta › Ayuda y soporte) ----
+        const stateText = (st) => tt(`admin.walletTkState_${TICKET_STATES.includes(st) ? st : 'received'}`);
+        const impactText = (k) => tt(`admin.walletTkImpact_${TICKET_IMPACTS.includes(k) ? k : 'question'}`);
+        async function loadTickets() {
+            if (!state.canTickets) { state.tickets = []; return; }
+            try {
+                const out = await kit.call('GET', `${API}/tickets?scope=${state.scope === 'all' ? 'all' : 'open'}`);
+                state.tickets = out.tickets || []; state.ticketsOpen = Number(out.open) || 0;
+                kit.banner('');
+            } catch (err) { state.tickets = []; kit.banner(explain(err)); }
+        }
+        // La solicitud completa en una ventana: lo que escribió la persona, sus capturas, la conversación y la respuesta de soporte.
+        async function openTicket(id) {
+            let ticket;
+            try { ticket = (await kit.call('GET', `${API}/tickets/${id}`)).ticket; } catch (err) { kit.banner(explain(err)); return; }
+            const panel = el('div', { class: 'amc-tk' });
+            const errorEl = el('div', { class: 'admin-error', role: 'alert', hidden: true });
+            const m = kit.modal(panel, {});
+            const reply = el('textarea', { id: 'amc-tk-reply', rows: 4, maxlength: 1000 });
+            const stateSel = el('select', { id: 'amc-tk-state' }, TICKET_STATES.map((st) => el('option', { value: st, text: stateText(st) })));
+            const send = el('button', { type: 'button', class: 'btn', text: tt('admin.walletTkSend') });
+            // Las capturas se piden con la sesión (igual que todo lo demás de esta pantalla) y se muestran incrustadas: no dependen de cómo el aparato mande las cookies a otro sitio.
+            const shots = () => (ticket.files || []).map((f) => {
+                const img = el('img', { alt: tt('admin.walletTkShot') });
+                fetch(kit.fileUrl(`${API}/tickets/${ticket.id}/files/${f.id}`), { credentials: 'include' })
+                    .then((res) => (res.ok ? res.blob() : Promise.reject(new Error('shot'))))
+                    .then((blob) => new Promise((done) => { const rd = new FileReader(); rd.onload = () => done(rd.result); rd.readAsDataURL(blob); }))
+                    .then((url) => { img.src = url; })
+                    .catch(() => { img.hidden = true; });
+                return el('div', { class: 'amc-tk-shot' }, img);
+            });
+            const talk = () => (ticket.messages || []).map((msg) => {
+                if (msg.kind === 'event') return el('p', { class: 'amc-tk-ev' }, tt(msg.body === 'reopened' ? 'admin.walletTkEvReopened' : 'admin.walletTkEvResolved'), ' ', el('small', { text: whenText(msg.at) }));
+                const sgn = msg.kind === 'sgn';
+                return el('div', { class: `amc-tk-msg${sgn ? ' sgn' : ''}` }, el('b', { text: sgn ? (msg.agent || tt('admin.walletTkSgn')) : tt('admin.walletTkPersonSays') }), el('p', { text: msg.body }), el('small', { text: whenText(msg.at) }));
+            });
+            const draw = () => {
+                const closed = ticket.status === 'closed';
+                const facts = [
+                    `${tt('admin.walletTkWho')}: ${[ticket.name, ticket.phoneMasked].filter(Boolean).join(' · ')}`,
+                    `${tt('admin.walletTkImpactLabel')}: ${impactText(ticket.impact)}`,
+                    ticket.where ? `${tt('admin.walletTkWhere')}: ${ticket.where}` : null,
+                    `${tt('admin.walletTkReceived')}: ${whenText(ticket.createdAt)}`,
+                    `${tt('admin.walletTkStatus')}: ${stateText(ticket.status)}${closed ? ` · ${tt(ticket.closedBy === 'person' ? 'admin.walletTkClosedByPerson' : 'admin.walletTkClosedBySgn')}` : ''}`,
+                ].filter(Boolean);
+                stateSel.value = ticket.status; reply.value = '';
+                const photos = shots();
+                const talkNodes = talk();
+                panel.replaceChildren(...[
+                    el('h3', { text: tt('admin.walletTkTitle', { id: ticket.id }) }),
+                    el('ul', { class: 'amc-facts' }, facts.map((f) => el('li', { text: f }))),
+                    el('h4', { class: 'amc-tk-h', text: tt('admin.walletTkText') }), el('p', { class: 'amc-tk-body', text: ticket.text }),
+                    photos.length ? [el('h4', { class: 'amc-tk-h', text: tt('admin.walletTkShots') }), el('div', { class: 'amc-tk-shots' }, photos)] : null,
+                    el('h4', { class: 'amc-tk-h', text: tt('admin.walletTkTalk') }), talkNodes.length ? talkNodes : el('p', { class: 'admin-svc-note', text: tt('admin.walletTkNoTalk') }),
+                    el('div', { class: 'amc-field' }, el('label', { for: 'amc-tk-reply', text: tt('admin.walletTkReplyLabel') }), reply),
+                    el('div', { class: 'amc-field' }, el('label', { for: 'amc-tk-state', text: tt('admin.walletTkStateLabel') }), stateSel),
+                    el('p', { class: 'admin-svc-note', text: tt('admin.walletTkWarn') }),
+                    errorEl,
+                    el('div', { class: 'amc-actions' }, el('button', { type: 'button', class: 'btn btn-secondary', text: tt('admin.walletTkCloseWin'), onclick: m.close }), send)].flat(Infinity).filter(Boolean));
+            };
+            send.addEventListener('click', async () => {
+                if (kit.offline(errorEl)) return;
+                const body = reply.value.trim(); const status = stateSel.value;
+                if (!body && status === ticket.status) { errorEl.textContent = tt('admin.walletTkNeedSomething'); errorEl.hidden = false; return; }
+                send.disabled = true; errorEl.hidden = true;
+                try {
+                    const out = await kit.call('POST', `${API}/tickets/${ticket.id}/reply`, { ...(body ? { body } : {}), ...(status !== ticket.status ? { status } : {}) });
+                    ticket = out.ticket; state.ticketsOpen = Number(out.open) || 0;
+                    kit.toast('admin.walletTkSentToast');
+                    await loadTickets();
+                    draw();
+                } catch (err) { errorEl.textContent = explain(err); errorEl.hidden = false; }
+                send.disabled = false;
+            });
+            draw();
+        }
+        function ticketCard(r) {
+            const cols = { person: [r.name, r.phoneMasked].filter(Boolean).join(' · ') || tt('admin.walletPersonCell', { id: r.personId }), impact: impactText(r.impact), where: r.where, state: stateText(r.status), createdAt: whenText(r.createdAt), lastSgnAt: r.lastSgnAt ? whenText(r.lastSgnAt) : '' };
+            return kit.recordCard({
+                title: cols.person, chip: cols.state, tone: TICKET_TONE[r.status],
+                rows: [[tt('main.colTkImpact'), cols.impact], [tt('main.colTkWhere'), cols.where], [tt('main.colTkCreated'), cols.createdAt], [tt('main.colTkLastReply'), cols.lastSgnAt]],
+                sys: kit.systemRows(r.createdAt, 'menu.saasWalletSupport'),
+                hay: TICKET_SEARCH.map((c) => cols[c]).join(' '),
+                actions: [kit.actionButton(tt('admin.walletTkOpen'), state.canTickets, true, tt('admin.walletTicketsLocked'), () => openTicket(r.id)), kit.historyButton(TICKETS_KEY, r.id)],
+            });
+        }
+        function drawTickets() {
+            kit.body.appendChild(el('p', { class: 'admin-svc-note', text: tt('admin.walletTicketsNote') }));
+            if (!state.canTickets) { kit.body.appendChild(kit.lockedNote(tt('admin.walletTicketsLocked'))); return; }
+            const scope = el('select', { id: 'amc-tk-scope', 'aria-label': tt('admin.walletTicketsScope') }, [['open', tt('admin.walletTicketsScopeOpen')], ['all', tt('admin.walletTicketsScopeAll')]].map(([v, label]) => el('option', { value: v, text: label })));
+            scope.value = state.scope;
+            scope.addEventListener('change', async () => { state.scope = scope.value === 'all' ? 'all' : 'open'; await loadTickets(); if (!kit.stale()) draw(); });
+            ticketsHost = el('div', { class: 'amc-list' });
+            if (!state.tickets.length) ticketsHost.appendChild(kit.emptyNote());
+            state.tickets.forEach((r) => ticketsHost.appendChild(ticketCard(r)));
+            kit.body.append(el('label', { class: 'admin-svc-field' }, el('span', { text: tt('admin.walletTicketsScope') }), scope), ticketSearchBox, ticketsHost);
+            kit.applySearch(ticketsHost, state.ticketSearch);
         }
 
         // ---- la persona encontrada ----
@@ -931,6 +1040,13 @@
         function draw() {
             kit.body.replaceChildren();
             kit.body.appendChild(el('p', { class: 'admin-subtitle', text: tt('admin.walletSubtitle') }));
+            kit.body.appendChild(kit.tabs([{ id: 'pin', label: tt('admin.walletTabPin') }, { id: 'tickets', label: tt('admin.walletTabTickets'), count: state.ticketsOpen }], state.tab, async (id) => {
+                if (id === state.tab) return;
+                state.tab = id;
+                if (id === 'tickets') await loadTickets();
+                if (!kit.stale()) draw();
+            }));
+            if (state.tab === 'tickets') { drawTickets(); return; }
             searchBtn = el('button', { type: 'button', class: 'btn', text: tt('admin.walletSearch'), disabled: !state.canReset, onclick: search });
             const lookup = kit.card(null);
             lookup.append(el('label', { class: 'admin-svc-field' }, el('span', { text: tt('admin.walletPhoneLabel') }), phoneInput), searchBtn);
