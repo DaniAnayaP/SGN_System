@@ -1333,18 +1333,19 @@ function requireScreenRead(screenKeys, opts = {}) {
         if (READ_GUARDS_MODE === 'off') return next();
         if (!req.user || !req.user.clientId || req.user.isClientAdmin) return next();
         if (userSeesAnyScreen(req, keys)) return next();
-        if (READ_GUARDS_MODE === 'log') {
-            const mark = `${req.user.sub}|${req.method}|${req.originalUrl.split('?')[0]}`;
-            if (!readGuardLogged.has(mark) || Date.now() - readGuardLogged.get(mark) > 60000) {
-                if (readGuardLogged.size > 500) readGuardLogged.clear();
-                readGuardLogged.set(mark, Date.now());
-                console.warn(`[lecturas] sin la pantalla (solo aviso, READ_GUARDS=log): usuario ${req.user.sub} ${req.method} ${req.originalUrl.split('?')[0]} pide ${keys.join('/')}`);
-            }
-            return next();
-        }
+        if (READ_GUARDS_MODE === 'log') { logReadGuardMiss(req, keys.join('/')); return next(); }
         if (typeof opts.soft === 'function') return opts.soft(req, res);
         return res.status(403).json({ code: 'SCREEN_NOT_GRANTED', message: 'Esta pantalla no está en tu árbol de accesos.' });
     };
+}
+// Aviso del modo READ_GUARDS=log: una línea por persona y ruta como máximo cada 60 s (la usan requireScreenRead y requireAnyTreeAccess).
+function logReadGuardMiss(req, what) {
+    const mark = `${req.user.sub}|${req.method}|${req.originalUrl.split('?')[0]}`;
+    if (!readGuardLogged.has(mark) || Date.now() - readGuardLogged.get(mark) > 60000) {
+        if (readGuardLogged.size > 500) readGuardLogged.clear();
+        readGuardLogged.set(mark, Date.now());
+        console.warn(`[lecturas] sin la pantalla (solo aviso, READ_GUARDS=log): usuario ${req.user.sub} ${req.method} ${req.originalUrl.split('?')[0]} pide ${what}`);
+    }
 }
 
 // ---- Bloque 3 de «Lecturas sin la hoja» (Ventas, Implementación y afines, Base de Datos, registros de cambios de las demás tablas) ----
@@ -1368,6 +1369,8 @@ const READ_NODES = {
     // Gestión de Códigos y Edición de código muestran la MISMA tabla que Alta de Artículos (su historial es el de nuestros-articulos)
     gesCodigos: treeNode('information-technology', 'it-area-operations', 'cat-gestion/cat-gestion-centro-dist-codigos'),
     edicionCodigo: treeNode('information-technology', 'it-area-operations', 'cat-operaciones/cat-operaciones-centro-dist-edicion-codigo'),
+    // Catálogos › Localizadores del Centro de Distribución (su pantalla no tiene entrada en TABLE_GRANT_PATHS)
+    localizadores: treeNode('supply-chain', 'sc-area-distribution-center', 'cat-catalogos/cat-catalogos-centro-dist-localizadores'),
 };
 function userSeesAnyNode(req, nodes) {
     if (!nodes || !nodes.length) return false;
@@ -1385,6 +1388,29 @@ function requireScreenOrNodeRead(screenKeys, nodes, opts = {}) {
         return base(req, res, next);
     };
 }
+
+// ---- Guardia «alguna hoja» (revisión de permisos en el servidor, 2026-12-13) ----
+// Para los catálogos y datos comunes que alimentan los selectores de MUCHAS pantallas (centros de costos, sitios, estatus de RH, reglas de llenado, datos de la compañía…): no pertenecen a una pantalla, así que no se pide una hoja
+// en particular sino ESTAR DENTRO del árbol: una persona sin NINGUNA hoja (cuenta nueva sin puesto, puesto vacío, departamento no contratado) ya no recibe la estructura de la compañía; con cualquier hoja todo sigue igual.
+// Pasan la administración del cliente y las cuentas sin cliente, y las hojas de «Visión APP» (#app) cuentan igual. Mismos modos READ_GUARDS=enforce|log|off.
+function requireAnyTreeAccess() {
+    return function anyTreeAccessGuard(req, res, next) {
+        if (READ_GUARDS_MODE === 'off') return next();
+        if (!req.user || !req.user.clientId || req.user.isClientAdmin) return next();
+        if (!req.screenSeen) req.screenSeen = new Map();
+        if (!req.screenSeen.has('grants')) req.screenSeen.set('grants', grantsWithAppTwins(getUserEffectiveGrants(req.user.sub)));
+        if (req.screenSeen.get('grants').length) return next();
+        if (READ_GUARDS_MODE === 'log') { logReadGuardMiss(req, 'alguna hoja del árbol'); return next(); }
+        return res.status(403).json({ code: 'SCREEN_NOT_GRANTED', message: 'Esta pantalla no está en tu árbol de accesos.' });
+    };
+}
+// Catálogos y datos comunes: lo que tiene UNA sola pantalla que lo usa pide esa pantalla; lo compartido por muchas pide estar dentro del árbol (arriba).
+const GUARD_CATALOGOS = {
+    anyAccess: requireAnyTreeAccess(),
+    hrAssignment: requireScreenRead(['mi-recurso-humano']), // «Dónde trabaja» del formulario de Mi Recurso Humano (único llamador)
+    warehouseOptions: requireScreenRead(['almacenes', 'sub-almacenes']), // columnas de Almacenes y Sub almacenes (la página solo lo pide en esos dos tipos)
+    locators: requireScreenOrNodeRead([], [READ_NODES.localizadores]), // Catálogos › Localizadores (único llamador)
+};
 
 // ---- Guardias de «Operación» (bloque S4c, 2026-12-11): escrituras de Limpieza/Temperaturas/Seguridad/Incidentes/Pedido Manual por id, Lecturas, Mi Recurso Humano, Mapa de soporte, Implementación, Material de apoyo, Reportes y Soporte por niveles ----
 // Viven en guardiasOperacion.js (mismos modos de READ_GUARDS). Las rutas de una sola pantalla de Operaciones reutilizan los guardias op*Screen que ya existían más abajo.
@@ -3786,9 +3812,16 @@ function messagesNodeGate(...needed) {
         return false;
     };
 }
+function implThreadAccess(req) {
+    if (READ_GUARDS_MODE === 'off' || req.user.isClientAdmin) return true;
+    if (userSeesAnyNode(req, READ_NODES.implAll)) return true;
+    if (READ_GUARDS_MODE === 'log') { logReadGuardMiss(req, 'nodo:implementacion'); return true; }
+    return false;
+}
 const THREAD_TYPES = {
     // thread_id = id del nivel (implementation_levels) de la implementación de la compañía de quien pregunta
-    'implementation-level': { guard: (req, res) => { if (req.user.clientId) return true; threadFail(res, { error: 'THREAD_NOT_FOUND' }); return false; }, notFound: 'THREAD_NOT_FOUND', resolve: (req, id) => implClientLevelThread(req, id) },
+    // Los comentarios de un nivel de la implementación los lee y escribe quien ve el Cronograma (o cualquier hoja de Implementación): el mismo criterio de GET /implementation (READ_NODES.implAll). Antes bastaba ser de la compañía.
+    'implementation-level': { guard: (req, res) => { if (!req.user.clientId) { threadFail(res, { error: 'THREAD_NOT_FOUND' }); return false; } if (implThreadAccess(req)) return true; res.status(403).json({ code: 'SCREEN_NOT_GRANTED', message: 'Esta pantalla no está en tu árbol de accesos.' }); return false; }, notFound: 'THREAD_NOT_FOUND', resolve: (req, id) => implClientLevelThread(req, id) },
     // thread_id = id de la conversación; solo la ven sus dos personas
     chat: { guard: messagesNodeGate('chats'), notFound: 'THREAD_NOT_FOUND', resolve: (req, id) => resolveChatThread(req.user.clientId, req.user.sub, id) },
     // thread_id = id del grupo; solo lo ven sus integrantes
@@ -8231,7 +8264,7 @@ app.put('/api/business/branding', requireAuth, requireClientAdmin, (req, res) =>
 // purpose: GEIPSA sets these from Clientes Nuevos (Admin-SaaS), the client's
 // own team can only view them. Same visibility as branding: any
 // authenticated user at the client, not just their admin.
-app.get('/api/business/client-data', requireAuth, (req, res) => {
+app.get('/api/business/client-data', requireAuth, GUARD_CATALOGOS.anyAccess, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const profile = getClientProfile(req.user.clientId);
     if (!profile) return res.status(404).json({ message: 'No client for this account.' });
@@ -8872,7 +8905,7 @@ function mapCostCenter(row, companyName) {
     };
 }
 
-app.get('/api/business/cost-centers', requireAuth, (req, res) => {
+app.get('/api/business/cost-centers', requireAuth, GUARD_CATALOGOS.anyAccess, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const client = getClientById(req.user.clientId);
     res.json({
@@ -8910,7 +8943,7 @@ function mapSite(site, companyName, centers) {
         ...getSystemColumnsForRecord({ companyName, ...SITES_SCREEN, centroCostos: '', createdAt: site.created_at }),
     };
 }
-app.get('/api/business/sites', requireAuth, (req, res) => {
+app.get('/api/business/sites', requireAuth, GUARD_CATALOGOS.anyAccess, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const client = getClientById(clientId);
@@ -14150,14 +14183,14 @@ function validateFieldFillRuleBody(body) {
     if (gateCol === dependentCol) return 'gateCol and dependentCol must be different columns.';
     return null;
 }
-app.get('/api/business/field-fill-rules', requireAuth, (req, res) => {
+app.get('/api/business/field-fill-rules', requireAuth, GUARD_CATALOGOS.anyAccess, (req, res) => {
     const tableKey = (req.query.tableKey || '').trim();
     if (!tableKey) return res.status(400).json({ message: 'tableKey is required.' });
     if (!req.user.clientId) return res.json({ rules: [] });
     const companyName = getClientById(req.user.clientId)?.company_name;
     res.json({ rules: listFieldFillRules(req.user.clientId, tableKey).map((r) => mapFieldFillRule(r, companyName)) });
 });
-app.get('/api/business/field-fill-rules/all', requireAuth, (req, res) => {
+app.get('/api/business/field-fill-rules/all', requireAuth, GUARD_CATALOGOS.anyAccess, (req, res) => {
     if (!req.user.clientId) return res.json({ rules: [] });
     const companyName = getClientById(req.user.clientId)?.company_name;
     res.json({ rules: listAllFieldFillRules(req.user.clientId).map((r) => mapFieldFillRule(r, companyName)) });
@@ -14401,7 +14434,7 @@ function validateHrStatusCatalogBody(body, { requireName = true } = {}) {
     return null;
 }
 
-app.get('/api/business/hr-status-catalog', requireAuth, (req, res) => {
+app.get('/api/business/hr-status-catalog', requireAuth, GUARD_CATALOGOS.anyAccess, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.json({ hrStatuses: listHrStatusCatalog(req.user.clientId, req.user.isTestAccount) });
 });
@@ -16796,7 +16829,7 @@ function layoutCenterOfSite(clientId, isTest, siteCode) {
         centers: centers.length,
     };
 }
-app.get('/api/business/layout/site-center', requireAuth, (req, res) => {
+app.get('/api/business/layout/site-center', requireAuth, GUARD_CATALOGOS.anyAccess, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const siteCode = String(req.query.siteCode || '').trim();
     if (!/^[A-Za-z0-9._ -]{1,40}$/.test(siteCode)) return res.status(400).json({ message: 'El sitio no es válido.', code: 'SITE' });
@@ -23102,7 +23135,7 @@ app.get('/api/business/article-categories-active', requireAuth, GUARD_CODIGOS.ca
 });
 
 // Lo que necesitan las pantallas Almacenes y Sub almacenes para sus listas: los centros de costos completos, los almacenes y, por cada centro, las zonas / anaqueles de SU Layout (zonesByCenter).
-app.get('/api/business/warehouse-options', requireAuth, (req, res) => {
+app.get('/api/business/warehouse-options', requireAuth, GUARD_CATALOGOS.warehouseOptions, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const complete = new Set(listCompleteCostCenterIds(clientId, isTestAccount));
@@ -23388,7 +23421,7 @@ app.get('/api/business/code-relations', requireAuth, GUARD_CODIGOS.relacionCodig
 // vez por centro, no en cada fila, porque las filas pueden ser decenas de miles).
 const LOCATOR_SCREEN_LABEL = 'Localizadores';
 const LOCATOR_ROWS_MAX = 60000;
-app.get('/api/business/locators', requireAuth, (req, res) => {
+app.get('/api/business/locators', requireAuth, GUARD_CATALOGOS.locators, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId } = req.user;
     const client = getClientById(clientId);
@@ -27800,7 +27833,7 @@ function mapHrWorker(row, pendingByRecord, companyName) {
 }
 
 // Lo que se puede elegir en «Asignación a laborar»: los departamentos contratados, los sitios y los centros de costos del cliente (cada centro con su sitio).
-app.get('/api/business/hr-assignment-options', requireAuth, (req, res) => {
+app.get('/api/business/hr-assignment-options', requireAuth, GUARD_CATALOGOS.hrAssignment, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const options = hrAssignmentOptions(req.user.clientId, req.user.isTestAccount);
     const selectable = new Set(options.centers.map((cc) => cc.id));
