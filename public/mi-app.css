@@ -217,3 +217,37 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 .mi-field .mi-phone .mi-cc-sel { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
 .mi-phone .mi-cc:focus-within .mi-cc-show { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .mi-phone input[type="tel"] { flex: 1 1 0; min-width: 0; width: 0; }
+
+/* Barra de arriba con el nombre de la pantalla y barra de abajo de 4 pestañas (Daniel, 2026-12-14) */
+.mi-brand strong { font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } /* un nombre largo («Almacenamiento y datos») pasa a 2 renglones en vez de cortarse */
+.mi-ti { position: relative; display: inline-grid; }
+.mi-tab-bd { position: absolute; top: -.4rem; right: -.75rem; min-width: 1.15rem; height: 1.15rem; padding: 0 .3rem; border-radius: 999px; background: #F2B84B; color: #1d1d22; font-style: normal; font-size: .64rem; font-weight: 800; line-height: 1; display: grid; place-items: center; box-sizing: border-box; }
+.mi-ph { display: inline-grid; border-radius: 50%; }
+.mi-tab .mi-ph .mi-avatar { width: 1.45rem; height: 1.45rem; font-size: .8rem; border: 0; background: var(--mi-primary); color: var(--mi-ink); }
+.mi-tab:not([aria-current="page"]) .mi-ph { opacity: .78; }
+.mi-tab[aria-current="page"] .mi-ph { box-shadow: 0 0 0 2px var(--mi-card), 0 0 0 4px var(--mi-primary-text, var(--mi-primary)); }
+:root[data-theme="dark"] .mi-tab[aria-current="page"] .mi-ph { box-shadow: 0 0 0 2px var(--mi-card), 0 0 0 4px var(--mi-text); }
+
+/* Cuenta: nombre y foto grandes, y la lista grande (ícono + nombre + una línea de ayuda + flecha) en bloques redondeados sin títulos */
+.mi-acc-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
+.mi-acc-who { min-width: 0; display: grid; gap: .25rem; }
+.mi-acc-name { margin: 0; font-size: 1.8rem; line-height: 1.1; overflow-wrap: anywhere; }
+.mi-chips { display: flex; gap: .45rem; flex-wrap: wrap; }
+.mi-pill { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.1rem; padding: .3rem .8rem; border-radius: 10px; border: 0; background: var(--mi-soft); color: var(--mi-text); font: inherit; font-size: .8rem; font-weight: 700; }
+.mi-pill i { display: inline-grid; width: .9rem; height: .9rem; }
+.mi-pill i svg { width: 100%; height: 100%; display: block; }
+.mi-pill.ok { color: var(--mi-ok); }
+button.mi-pill { cursor: pointer; }
+.mi-pill:focus-visible, .mi-wr:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: -3px; }
+.mi-wl { display: grid; background: var(--mi-card); border: 1px solid var(--mi-line); border-radius: 20px; overflow: hidden; box-shadow: var(--mi-shadow); }
+.mi-wr { position: relative; display: flex; align-items: center; gap: .9rem; width: 100%; min-height: 3.6rem; padding: 0 .95rem; border: 0; background: transparent; color: var(--mi-text); font: inherit; text-align: start; cursor: pointer; }
+.mi-wr + .mi-wr::before { content: ""; position: absolute; top: 0; right: 0; left: calc(.95rem + 1.55rem + .9rem); border-top: 1px solid var(--mi-line); }
+.mi-wi { display: inline-grid; width: 1.55rem; height: 1.55rem; flex: 0 0 auto; }
+.mi-wi svg, .mi-chv svg { width: 100%; height: 100%; display: block; }
+.mi-wt { flex: 1 1 auto; min-width: 0; display: grid; padding: .72rem 0; }
+.mi-wt b { font-size: .98rem; font-weight: 600; line-height: 1.25; }
+.mi-wt small { margin-top: .1rem; color: var(--mi-muted); font-size: .8rem; line-height: 1.3; }
+.mi-val { flex: 0 0 auto; color: var(--mi-muted); font-size: .88rem; font-weight: 600; }
+.mi-chv { display: inline-grid; width: 1.1rem; height: 1.1rem; flex: 0 0 auto; color: var(--mi-muted); }
+.mi-wr.dng, .mi-wr.dng .mi-wi { color: var(--mi-bad); }
+.mi-ios-steps { margin: 0; padding-left: 1.3rem; display: grid; gap: .45rem; }

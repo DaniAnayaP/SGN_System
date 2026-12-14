@@ -191,12 +191,12 @@
             st.saving = true; st.err = ''; render();
             try {
                 const out = await api('PUT', '/icon', body);
-                S.me.icon = out.icon; st = null; srv = null; applyHead(); render(); toast(T('icoSaved'));
+                S.me.icon = out.icon; st = null; srv = null; applyHead(); render(); toast(T('icoSaved')); if (H.afterSave) H.afterSave(); // iPhone: avisa que hay que reponer el ícono
             } catch (e) { if (st) st.saving = false; if (!fail(e, true) && st) st.err = errText(e); render(); }
         }
         async function removeIcon() {
             ensure(); if (st.saving) return; st.saving = true; render();
-            try { await api('DELETE', '/icon'); S.me.icon = null; st = null; srv = null; applyHead(); render(); toast(T('icoRemoved')); }
+            try { await api('DELETE', '/icon'); S.me.icon = null; st = null; srv = null; applyHead(); render(); toast(T('icoRemoved')); if (H.afterSave) H.afterSave(); }
             catch (e) { if (st) st.saving = false; if (!fail(e, true) && st) st.err = errText(e); render(); }
         }
         async function click(act, el) {
@@ -227,7 +227,7 @@
 
         // al cerrar sesión se olvida todo lo que se armó (una imagen elegida no debe verla otra cuenta en el mismo aparato)
         function reset() { st = null; srv = null; drag = null; applyHead(); }
-        function afterRender() { if (S.view === 'personalize' && S.me && document.getElementById('mi-ico-prev')) paint(); }
+        function afterRender() { if (S.view === 'me-look' && S.me && document.getElementById('mi-ico-prev')) paint(); }
         return { card, click, input, change, applyHead, afterRender, reset };
     };
 })();

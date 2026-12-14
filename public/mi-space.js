@@ -231,7 +231,7 @@ window.MiSpace = function MiSpace(H) {
         try { const out = await H.api('GET', '/space/mine'); P.mine = out.spaces || []; } catch { P.mine = P.mine || []; }
         P.minePending = false;
         try { P.erasure = P.erasure || (await H.api('GET', '/space')).erasure || null; } catch { /* con el servicio apagado no hay estado: se queda como está */ }
-        if (S.tab === 'me' && !S.view) H.render();
+        if (S.tab === 'me' && (!S.view || S.view === 'me-data')) H.render(); // Cuenta › Almacenamiento y datos también espera esta lectura
     }
     function afterMe() {
         const m = /^#espacio=([A-Za-z0-9-]{4,24})$/.exec(location.hash || '');

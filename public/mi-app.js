@@ -31,7 +31,7 @@ const D = {
         fPin: 'Tu PIN', fPinHint: 'De 4 a 6 números. Con tu celular y tu PIN entras a tu cuenta; no lo compartas. Si lo olvidas, solo el equipo de soporte de SGN puede restablecerlo: guárdalo bien.', btnRegister: 'Crear mi cuenta', btnLogin: 'Entrar',
         forgotPin: '¿Olvidaste tu PIN? Solo el equipo de soporte de SGN puede restablecerlo; ningún negocio puede. Te darán un PIN temporal de un solo uso que vence en 24 horas: entras con él y la app te pide elegir uno nuevo.',
         pinChangeTitle: 'Elige tu PIN nuevo', pinChangeSub: 'Entraste con un PIN temporal. Antes de seguir, elige un PIN nuevo, de 4 a 6 números, que solo tú conozcas.', pinNew: 'PIN nuevo', pinRepeat: 'Repite tu PIN nuevo', pinSave: 'Guardar mi PIN nuevo', pinSaved: 'Listo: tu PIN nuevo quedó guardado.',
-        navHome: 'Inicio', navServices: 'Servicios', navMe: 'Yo',
+        navHome: 'Inicio', navServices: 'Servicios', navAct: 'Actividad', navMe: 'Cuenta',
         myBusinesses: 'Mis negocios', cartTitle: 'Servicios de Mi cartera', cartHint: 'Los que esta app ofrece para ti.', svcLearnSub: 'Videos y guías de tus negocios', svcOppSub: 'Solo información: el dinero no pasa por esta app', svcSpSub: 'Gastos con otras personas', svcNew: '{n} nuevos', svcNew1: '1 nuevo',
         guideTitle: 'Empieza aquí', guideCount: '{n} de 3', guideDone: 'Hecho', guideS1: 'Crear tu cuenta', guideS2: 'Agregar tu primer servicio', guideS2b: 'Con el código o el QR de un negocio', guideS3: 'Ponerle tu estilo a la app', guideS3b: 'Foto, nombre y color (es opcional)', guideNote: 'Aquí irá lo de cada servicio que agregues: citas, videos nuevos, pendientes.',
         updBanner: 'Hay una versión nueva de Mi cartera.', updNow: 'Actualizar',
@@ -49,7 +49,7 @@ const D = {
         btnAdd: 'Agregar', moreTitle: 'Más servicios para agregar', moreEmpty: 'Por ahora no hay más negocios que aparezcan aquí. Pídele a tu negocio su QR o su dirección.', searchBiz: 'Buscar un negocio',
         hide: 'Ocultar', show: 'Mostrar', remove: 'Quitar', hiddenTag: 'Oculto en Inicio', added: 'Listo: «{name}» ya está en tu cartera.', alreadyAdded: 'Ese negocio ya estaba en tu cartera.',
         removeAsk: '¿Quitar «{name}» de tu cartera? Solo se quita de aquí: el negocio conserva tu cuenta y tus citas.', removeYes: 'Sí, quitar', removed: 'Servicio quitado de tu cartera.',
-        meTitle: 'Yo', customize: 'Personalizar mi app', whatSeesTitle: 'Qué ve cada negocio de mí', whatSeesBody: 'Cada negocio que agregas ve SOLO tu nombre real y tu celular, igual que si te registraras en su app. Tu apodo, tu foto y todo lo que personalizas se quedan en tu cuenta.',
+        meTitle: 'Cuenta', customize: 'Personalizar mi app', whatSeesTitle: 'Qué ve cada negocio de mí', whatSeesBody: 'Cada negocio que agregas ve SOLO tu nombre real y tu celular, igual que si te registraras en su app. Tu apodo, tu foto y todo lo que personalizas se quedan en tu cuenta.',
         shownName: 'Nombre real', shownPhone: 'Celular', photoToBiz: 'Dejar que los negocios vean mi foto', photoToBizHint: 'Viene apagado. Hoy ningún negocio ve tu foto; si lo prendes, guardas tu permiso para cuando exista esa opción.',
         lang: 'Idioma', logout: 'Cerrar sesión', deleteAcct: 'Borrar mi cuenta', deleteAsk: 'Se borrarán tu cuenta, tu foto, tus preferencias, tus servicios ligados y, si usas Finanzas personales, todos sus datos (movimientos, fotos de tickets, presupuesto y metas). Los negocios conservan a sus clientes y sus citas. Esto no se puede deshacer. Escribe tu PIN para confirmar.', deleteBtn: 'Borrar todo', deleted: 'Tu cuenta se borró.',
         noRecover: 'Si olvidas tu PIN, solo el equipo de soporte de SGN puede restablecerlo, después de verificar que eres tú; ningún negocio puede. Guárdalo en un lugar seguro.',
@@ -75,7 +75,7 @@ const D = {
         fPin: 'Your PIN', fPinHint: '4 to 6 digits. You log in with your mobile number and PIN; do not share it. If you forget it, only the SGN support team can reset it: keep it safe.', btnRegister: 'Create my account', btnLogin: 'Log in',
         forgotPin: 'Forgot your PIN? Only the SGN support team can reset it; no business can. They will give you a one-time temporary PIN that expires in 24 hours: you log in with it and the app asks you to choose a new one.',
         pinChangeTitle: 'Choose your new PIN', pinChangeSub: 'You logged in with a temporary PIN. Before you continue, choose a new PIN, 4 to 6 digits, that only you know.', pinNew: 'New PIN', pinRepeat: 'Repeat your new PIN', pinSave: 'Save my new PIN', pinSaved: 'Done: your new PIN is saved.',
-        navHome: 'Home', navServices: 'Services', navMe: 'Me',
+        navHome: 'Home', navServices: 'Services', navAct: 'Activity', navMe: 'Account',
         myBusinesses: 'My businesses', cartTitle: 'Wallet services', cartHint: 'The ones this app offers for you.', svcLearnSub: 'Videos and guides from your businesses', svcOppSub: 'Information only: money does not go through this app', svcSpSub: 'Shared expenses with other people', svcNew: '{n} new', svcNew1: '1 new',
         guideTitle: 'Start here', guideCount: '{n} of 3', guideDone: 'Done', guideS1: 'Create your account', guideS2: 'Add your first service', guideS2b: 'With a business code or QR', guideS3: 'Make the app yours', guideS3b: 'Photo, name and color (optional)', guideNote: 'Everything from the services you add will show up here: appointments, new videos, to-dos.',
         updBanner: 'There is a new version of Mi cartera.', updNow: 'Update',
@@ -93,7 +93,7 @@ const D = {
         btnAdd: 'Add', moreTitle: 'More services to add', moreEmpty: 'There are no more businesses listed here for now. Ask your business for its QR or address.', searchBiz: 'Search for a business',
         hide: 'Hide', show: 'Show', remove: 'Remove', hiddenTag: 'Hidden on Home', added: 'Done: “{name}” is now in your wallet.', alreadyAdded: 'That business was already in your wallet.',
         removeAsk: 'Remove “{name}” from your wallet? It is only removed from here: the business keeps your account and your appointments.', removeYes: 'Yes, remove', removed: 'Service removed from your wallet.',
-        meTitle: 'Me', customize: 'Customize my app', whatSeesTitle: 'What each business sees about me', whatSeesBody: 'Each business you add sees ONLY your real name and your mobile number, just as if you signed up in its app. Your nickname, your photo and everything you customize stay in your account.',
+        meTitle: 'Account', customize: 'Customize my app', whatSeesTitle: 'What each business sees about me', whatSeesBody: 'Each business you add sees ONLY your real name and your mobile number, just as if you signed up in its app. Your nickname, your photo and everything you customize stay in your account.',
         shownName: 'Real name', shownPhone: 'Mobile number', photoToBiz: 'Let businesses see my photo', photoToBizHint: 'It starts off. Today no business sees your photo; if you turn it on, you save your permission for when that option exists.',
         lang: 'Language', logout: 'Log out', deleteAcct: 'Delete my account', deleteAsk: 'Your account, your photo, your preferences, your linked services and, if you use Personal finances, all of its data (entries, receipt photos, budget and goals) will be deleted. Businesses keep their customers and appointments. This cannot be undone. Enter your PIN to confirm.', deleteBtn: 'Delete everything', deleted: 'Your account was deleted.',
         noRecover: 'If you forget your PIN, only the SGN support team can reset it, after checking that it is you; no business can. Keep it in a safe place.',
@@ -113,6 +113,49 @@ const D = {
         e_RATE_LIMIT: 'Too many requests. Wait a moment and try again.', e_ERROR: 'Something went wrong. Please try again.', days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     },
 };
+// «Cuenta» (Daniel, 2026-12-14; antes «Yo»): la lista grande al estilo de las apps de mensajes y cada una de sus pantallas internas. La barra de arriba enseña el nombre de la pantalla donde estás.
+Object.assign(D.es, {
+    ac_profile: 'Editar perfil', ac_verified: 'Celular verificado',
+    ac_look: 'Apariencia', ac_look_sub: 'Nombre de la app, color, tema, letra e ícono',
+    ac_sec: 'Seguridad', ac_sec_sub: 'PIN y otros aparatos',
+    ac_priv: 'Privacidad', ac_priv_sub: 'Lo que ven los negocios',
+    ac_notif: 'Notificaciones', ac_notif_sub: 'Qué avisos quieres recibir',
+    ac_data: 'Almacenamiento y datos', ac_data_sub: 'Descargar o borrar lo tuyo',
+    ac_help: 'Ayuda y soporte', ac_help_sub: 'Si perdiste tu PIN',
+    ac_invite: 'Invitar a un amigo', ac_invite_sub: 'Comparte la app',
+    ac_legal: 'Legal', ac_legal_sub: 'Privacidad y términos',
+    ac_install_sub: 'Ponla en tu pantalla de inicio para abrirla más rápido.',
+    ac_dataNone: 'Todavía no hay nada tuyo guardado en Finanzas, Espacios o Facturas. Cuando lo haya, aquí podrás descargarlo o borrarlo.',
+    ac_nHead: 'Qué avisos quieres ver', ac_nHint: 'Esto solo cambia lo que ves en la campana y en Actividad, dentro de la app. No mandamos avisos a tu teléfono.',
+    ac_n_space: 'Espacios', ac_n_space_h: 'Invitaciones y cambios en tus espacios', ac_n_appt: 'Citas', ac_n_appt_h: 'Cuando un negocio confirma o cancela una cita',
+    ac_n_learn: 'Aprender', ac_n_learn_h: 'Videos y guías nuevos de tus negocios', ac_n_invoice: 'Facturas', ac_n_invoice_h: 'Avisos de tus facturas',
+    ac_n_saved: 'Listo, guardado',
+    ac_inv_title: 'Te invito a mi app', ac_inv_text: 'Te invito a usar esta app: ahí junto mis servicios y mis cuentas en un solo lugar.',
+    ac_inv_copied: 'Enlace copiado. Pégalo donde quieras compartirlo.', ac_inv_manual: 'Copia este enlace para compartir la app: {url}',
+    ac_ios_title: 'Para ver el cambio en tu iPhone', ac_ios_1: 'Quita el ícono actual de tu pantalla de inicio.', ac_ios_2: 'Abre la app en Safari.', ac_ios_3: 'Toca Compartir y luego «Agregar a pantalla de inicio».',
+    ac_ios_why: 'En iPhone el nombre y el ícono se fijan al agregar la app, por eso hay que ponerla otra vez.', ac_ios_ok: 'Entendido',
+});
+Object.assign(D.en, {
+    ac_profile: 'Edit profile', ac_verified: 'Verified mobile number',
+    ac_look: 'Appearance', ac_look_sub: 'App name, color, theme, text size and icon',
+    ac_sec: 'Security', ac_sec_sub: 'PIN and other devices',
+    ac_priv: 'Privacy', ac_priv_sub: 'What businesses see',
+    ac_notif: 'Notifications', ac_notif_sub: 'Which notices you want to get',
+    ac_data: 'Storage and data', ac_data_sub: 'Download or delete your things',
+    ac_help: 'Help and support', ac_help_sub: 'If you lost your PIN',
+    ac_invite: 'Invite a friend', ac_invite_sub: 'Share the app',
+    ac_legal: 'Legal', ac_legal_sub: 'Privacy and terms',
+    ac_install_sub: 'Put it on your home screen to open it faster.',
+    ac_dataNone: 'Nothing of yours is saved in Finances, Spaces or Invoices yet. When there is, you will be able to download or delete it here.',
+    ac_nHead: 'Which notices you want to see', ac_nHint: 'This only changes what you see in the bell and in Activity, inside the app. We do not send notices to your phone.',
+    ac_n_space: 'Spaces', ac_n_space_h: 'Invitations and changes in your spaces', ac_n_appt: 'Appointments', ac_n_appt_h: 'When a business confirms or cancels an appointment',
+    ac_n_learn: 'Learn', ac_n_learn_h: 'New videos and guides from your businesses', ac_n_invoice: 'Invoices', ac_n_invoice_h: 'Notices about your invoices',
+    ac_n_saved: 'Done, saved',
+    ac_inv_title: 'I invite you to my app', ac_inv_text: 'I invite you to use this app: I keep my services and my accounts together in one place.',
+    ac_inv_copied: 'Link copied. Paste it wherever you want to share it.', ac_inv_manual: 'Copy this link to share the app: {url}',
+    ac_ios_title: 'To see the change on your iPhone', ac_ios_1: 'Remove the current icon from your home screen.', ac_ios_2: 'Open the app in Safari.', ac_ios_3: 'Tap Share and then “Add to Home Screen”.',
+    ac_ios_why: 'On iPhone the name and the icon are fixed when the app is added, so you have to add it again.', ac_ios_ok: 'Got it',
+});
 const store = {
     get(k, fallback) { try { const v = localStorage.getItem(`mi.${k}`); return v === null ? fallback : v; } catch { return fallback; } },
     set(k, v) { try { localStorage.setItem(`mi.${k}`, v); } catch { /* sin almacenamiento: la app sigue sirviendo, solo no recuerda */ } },
@@ -138,9 +181,11 @@ const S = {
     modal: null, crop: null, loading: true, offline: false, notice: '', add: { code: '', pin: '', error: '', busy: false }, installEvent: null,
     backTo: 'services', // de dónde se abrió Aprender u Oportunidades (su botón «‹» vuelve ahí): 'services' o 'home'
     notices: null, // la bandeja de la campana: { list, loading, error } (el número sin leer viene en S.me.notices.unread)
-    secOpen: false, // «Yo › Seguridad»: el formulario de cambiar el PIN está abierto
+    secOpen: false, // «Cuenta › Seguridad»: el formulario de cambiar el PIN está abierto
     legal: null, // qué textos legales ya publicó SGN: { privacy, terms } (null = todavía no se pregunta; sin ninguno publicado no sale el bloque «Privacidad y términos»)
     afterLogout: '', // 'forgot' = al cerrar la sesión se abre «Olvidé mi PIN» (el botón de «Ayuda y soporte»)
+    prefs: null, // Cuenta › Notificaciones: qué categorías de avisos quiere ver { space, appt, learn, invoice } (null = todavía no se lee)
+    iosNote: false, lookName0: '', // Cuenta › Apariencia: el aviso de «en iPhone hay que reponer el ícono» y el nombre de la app con que se abrió la pantalla
 };
 const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 const person = () => (S.me && S.me.person) || null;
@@ -189,7 +234,8 @@ function endSession(message, opts) {
     if (fin) { if (opts && opts.purge) fin.purgeLocal(); fin.reset(); } // lo que Finanzas tenía en pantalla se olvida
     if (sp) sp.reset(); // y lo de Espacios compartidos también
     if (ico) ico.reset(); // y la imagen del ícono que se estaba armando
-    S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null;
+    if (actv) actv.reset(); // y lo de Actividad
+    S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false;
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
     store.del('session');
     S.notice = message || '';
@@ -215,7 +261,7 @@ const ph = typeof window.MiPhone === 'function'
     : null;
 // Verificación del celular: mi-verify.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue exactamente igual (sin tarjeta, sin «Olvidé mi PIN» por código y sin aviso en Préstamos).
 const vf = typeof window.MiVerify === 'function'
-    ? window.MiVerify({ S, T, esc, api, fail, errText, toast, render, locale, phone: ph, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), langSwitch: (center) => langSwitch(center), goMe: () => { S.tab = 'me'; S.view = ''; render(); window.scrollTo(0, 0); } })
+    ? window.MiVerify({ S, T, esc, api, fail, errText, toast, render, locale, phone: ph, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), langSwitch: (center) => langSwitch(center), goMe: () => { S.tab = 'me'; S.view = 'me-security'; render(); window.scrollTo(0, 0); } })
     : null;
 // Oportunidades · Invertir (pieza 1): mi-opp.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin la pestaña.
 // Oportunidades · Adelanto de quincena (pieza 2): vive dentro de la pestaña Oportunidades; mi-adv.js tampoco hace nada por su cuenta. opp lo consulta por sectionTabs (la tira «Invertir | Adelanto»), que solo sale si la persona tiene el servicio.
@@ -246,11 +292,15 @@ const inv = typeof window.MiInv === 'function'
 
 // Ícono y nombre propios de la pantalla de inicio (con la banda «by Geipsa»): mi-icon.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin esa tarjeta.
 const ico = typeof window.MiIcon === 'function'
-    ? window.MiIcon({ S, T, esc, api, fail, errText, toast, render, root, addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiIcon({ S, T, esc, api, fail, errText, toast, render, root, addTexts: (code, texts) => Object.assign(D[code], texts), afterSave: () => iosReplaceNote() })
     : null;
 // Color a gusto y tamaño del texto: mi-look.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue con los 6 colores y el selector Normal/Grande.
 const look = typeof window.MiLook === 'function'
     ? window.MiLook({ S, T, esc, person, saveProfile, render, root, store, ACCENTS, hexOf, inkOn, toast: (text) => toast(text), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
+// Actividad (la 3.ª pestaña de la barra de abajo; la constante se llama «actv» porque el manejador de clics ya usa «act» para el data-act): mi-act.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale (nunca una pantalla vacía). Devuelve { visible, view, enter, badge, click, submit, input, change, afterMe, reset }.
+const actv = typeof window.MiActivity === 'function'
+    ? window.MiActivity({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 
 // ---------- apariencia (en vivo: sale de lo que la persona tiene en su cuenta) ----------
@@ -283,6 +333,7 @@ const ICONS = {
     me: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>',
 };
 ICONS.space = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3 19c.8-3 3-4.5 6-4.5s5.2 1.5 6 4.5"/><circle cx="17" cy="9.5" r="2.3"/><path d="M16.5 14.6c2.3.1 3.8 1.3 4.5 3.9"/></svg>';
+ICONS.act = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>';
 if (opp) ICONS.opp = opp.icon;
 if (lrn) ICONS.learn = lrn.icon;
 const firstWord = (text) => String(text || '').trim().split(/\s+/)[0] || '';
@@ -298,7 +349,22 @@ const bellHtml = () => { const n = unreadCount(); return `<button type="button" 
 const MY_V = (document.querySelector('meta[name="mi-version"]') || {}).content || '';
 let updateReady = false; let lastVersionCheck = 0; let hiddenAt = 0;
 const updateBar = () => (updateReady ? `<div class="mi-update" role="status"><span>${esc(T('updBanner'))}</span><button type="button" class="mi-btn small" data-act="app-update">${esc(T('updNow'))}</button></div>` : '');
-const topBar = (bell) => `<header class="mi-top">${person() ? avatar(false) : ''}<div class="mi-brand"><strong data-bind="appName">${esc(person() ? person().appName : T('appDefault'))}</strong></div>${bell ? bellHtml() : ''}</header>${updateBar()}`;
+// La barra de arriba enseña el NOMBRE DE LA PANTALLA donde estás (Daniel, 2026-12-14): Inicio, Servicios, Actividad, Cuenta; y adentro, su nombre (Avisos, Finanzas, Apariencia…). Ya no lleva la foto ni el nombre de la app (el nombre propio de la app sale solo en el ícono y en el título de la pestaña del navegador).
+function screenTitle() {
+    if (!person() || !S.me) return T('appDefault'); // sin sesión: entrar o crear la cuenta
+    if (S.me.mustChange) return T('pinChangeTitle');
+    const v = S.view;
+    if (v === 'wizard') return T('appDefault');
+    if (v === 'notices') return T('noticesTitle');
+    if (v === 'inv') return T('i_title');
+    if (v === 'space') return T('sp_title');
+    if (v === 'fin') return T('f_title');
+    if (ME_SCREENS[v]) return T(ME_SCREENS[v][0]);
+    if (S.tab === 'opp') return ln && ln.active() ? T('l_tab') : adv && adv.active() ? T('a_tab') : T('navOpp');
+    if (S.tab === 'learn') return T('navLearn');
+    return T({ home: 'navHome', services: 'navServices', act: 'navAct', me: 'navMe' }[S.tab] || 'navHome');
+}
+const topBar = (bell) => `<header class="mi-top"><div class="mi-brand"><strong>${esc(screenTitle())}</strong></div>${bell ? bellHtml() : ''}</header>${updateBar()}`;
 function showUpdateBar() { // se pone sin volver a dibujar la pantalla, para no tirar lo que alguien esté escribiendo
     if (updateReady) return;
     updateReady = true;
@@ -450,7 +516,7 @@ function noticesView() {
                 <ul class="mi-notice-list">${g.items.map((n) => `<li class="mi-notice${n.read ? '' : ' unread'}"><span class="mi-notice-dot" aria-hidden="true"></span><div><p>${esc(noticeText(n))}${n.read ? '' : `<span class="mi-sr"> · ${esc(T('noticeNewTag'))}</span>`}</p><small>${esc([n.source === 'appt' ? n.serviceName : n.source === 'learn' ? n.businessName : '', fmtWhen(n.at)].filter(Boolean).join(' · '))}</small></div></li>`).join('')}</ul></section>`;
         }).join('') + `<p class="mi-note">${esc(T('noticesNote'))}</p>`;
     }
-    return `<main class="mi-main">${back}<div class="mi-card-title" style="gap:.6rem"><h1>${esc(T('noticesTitle'))}</h1>${unread ? `<button type="button" class="mi-btn small" data-act="notices-read">${esc(T('noticesAll'))}</button>` : ''}</div>${body}</main>`;
+    return `<main class="mi-main">${back}${unread ? `<div class="mi-card-title" style="justify-content:flex-end"><button type="button" class="mi-btn small" data-act="notices-read">${esc(T('noticesAll'))}</button></div>` : ''}${body}</main>`; // el nombre «Avisos» ya sale en la barra de arriba
 }
 async function loadNotices() {
     try {
@@ -493,7 +559,7 @@ function dirListHtml() {
 }
 function servicesView() {
     const links = orderedLinks(); const cart = cartTiles();
-    return `<main class="mi-main"><h1>${esc(T('servicesTitle'))}</h1>
+    return `<main class="mi-main">
         ${links.length ? `<section class="mi-card"><h2>${esc(T('myBusinesses'))}</h2><div class="mi-list">${links.map((l) => svcTile(l, true)).join('')}</div></section>` : ''}
         ${cart ? `<section class="mi-card"><h2>${esc(T('cartTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('cartHint'))}</p><div class="mi-list">${cart}</div></section>` : ''}
         <form class="mi-card" id="mi-add-form" novalidate><h2>${esc(T('addTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('addHint'))}</p>
@@ -504,7 +570,7 @@ function servicesView() {
         <section class="mi-card"><h2>${esc(T('moreTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('directoryNote'))}</p>
             <div class="mi-field"><input id="mi-dir-q" type="search" data-field="dirQ" placeholder="${esc(T('searchBiz'))}" aria-label="${esc(T('searchBiz'))}" maxlength="40" value="${esc(S.dirQ)}"></div><div id="mi-dir-list">${dirListHtml()}</div></section></main>`;
 }
-// «Yo» ampliado (Daniel, 2026-12-13): Seguridad (cambiar el PIN y cerrar sesión en otros aparatos), Ayuda y soporte, y Privacidad y términos (solo si SGN ya publicó esos textos)
+// «Cuenta» (antes «Yo») ampliada (Daniel, 2026-12-13): Seguridad (cambiar el PIN y cerrar sesión en otros aparatos), Ayuda y soporte, y Privacidad y términos (solo si SGN ya publicó esos textos)
 function securityCard() {
     const field = (id, label, hint) => `<div class="mi-field"><label for="${id}">${esc(label)}</label><input id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="${id === 'mi-pinchg-cur' ? 'current-password' : 'new-password'}" maxlength="6" required>${hint ? `<span class="mi-muted">${esc(hint)}</span>` : ''}</div>`;
     const pinPart = S.secOpen
@@ -531,7 +597,7 @@ async function loadLegal() {
     try { const res = await fetch('/api/public/legal', { cache: 'no-store' }); if (res.ok) { const j = await res.json(); next = { privacy: !!(j && j.privacy), terms: !!(j && j.terms) }; } } catch { /* sin conexión: el bloque simplemente no sale */ }
     const changed = !S.legal || S.legal.privacy !== next.privacy || S.legal.terms !== next.terms;
     S.legal = next;
-    if (changed && S.token && S.me && S.tab === 'me' && !S.view && !S.modal && !S.secOpen) render();
+    if (changed && S.token && S.me && S.tab === 'me' && (!S.view || S.view === 'me-legal' || S.view === 'me-help') && !S.modal && !S.secOpen) render();
 }
 async function changePin() {
     const err = document.getElementById('mi-pinchg-err'); const go = document.getElementById('mi-pinchg-go');
@@ -554,36 +620,129 @@ async function closeOtherSessions(button) {
     catch (e) { if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; } toast(errText(e)); }
     button.disabled = false;
 }
+// ---------- Cuenta (Daniel, 2026-12-14; antes «Yo») ----------
+// La lista grande al estilo de las apps de mensajes (ícono + nombre + una línea de ayuda + flecha, en bloques redondeados SIN títulos) y, al tocar una fila, su pantalla interna con el botón «Atrás».
+// Los íconos son los de la maqueta «La base completa de la app, v3».
+const aSvg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const ACI = {
+    brush: aSvg('<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="15.7" cy="10" r="1.2"/><path d="M12 21c-1.6 0-2.2-1.4-1.5-2.6.8-1.3-.2-2.4-1.6-2.4H7.5"/>'),
+    shield: aSvg('<path d="M12 3l7 3v5.5c0 4.4-3 8-7 9.5-4-1.5-7-5.1-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>'),
+    help: aSvg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.7.4-1.1.9-1.1 1.8M12 17h.01"/>'),
+    data: aSvg('<path d="M8 4v14M4.5 14.5L8 18l3.5-3.5M16 20V6M12.5 9.5L16 6l3.5 3.5"/>'),
+    eye: aSvg('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+    globe: aSvg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9S14.6 18.4 12 21c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>'),
+    trash: aSvg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
+    out: aSvg('<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5"/><path d="M15 8l4 4-4 4M19 12H9"/>'),
+    check: aSvg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+    chev: aSvg('<path d="M9 6l6 6-6 6"/>'),
+    bell: aSvg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
+    heart: aSvg('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>'),
+    scale: aSvg('<path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0z"/>'),
+};
+const acRow = (o) => `<button type="button" class="mi-wr${o.danger ? ' dng' : ''}" data-act="${o.act}"${o.attrs ? ` ${o.attrs}` : ''}><i class="mi-wi" aria-hidden="true">${ACI[o.icon]}</i><span class="mi-wt"><b>${esc(o.title)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span>${o.value ? `<span class="mi-val">${esc(o.value)}</span>` : ''}${o.go === false ? '' : `<i class="mi-chv" aria-hidden="true">${ACI.chev}</i>`}</button>`;
+const openRow = (view, icon, title, sub) => acRow({ act: 'me-open', attrs: `data-view="${view}"`, icon, title, sub });
+// Cada pantalla interna de Cuenta: su vista (para el título de la barra de arriba y para dibujarla)
+const ME_SCREENS = {
+    'me-profile': ['ac_profile', () => profileView()], 'me-look': ['ac_look', () => lookView()], 'me-security': ['ac_sec', () => securityView()], 'me-privacy': ['ac_priv', () => privacyView()],
+    'me-notif': ['ac_notif', () => notifView()], 'me-data': ['ac_data', () => dataView()], 'me-help': ['ac_help', () => helpView()], 'me-legal': ['ac_legal', () => legalView()],
+};
+const meBack = () => `<div class="mi-backbar" style="padding:0 0 .1rem"><button type="button" class="mi-btn ghost small" data-act="me-back">‹ ${esc(T('back'))}</button></div>`;
+const meScreen = (body) => `<main class="mi-main">${meBack()}${body}</main>`;
 function meView() {
-    const p = person();
-    return `<main class="mi-main"><h1>${esc(T('meTitle'))}</h1>
-        <section class="mi-card"><div class="mi-hello">${avatar(true)}<div><h2>${esc(p.name)}</h2><span class="mi-muted">${esc(ph ? ph.show(p.phone) : p.phone)}</span></div></div><button type="button" class="mi-btn block" data-act="personalize">${esc(T('customize'))}</button></section>
-        <section class="mi-card"><h2>${esc(T('whatSeesTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('whatSeesBody'))}</p>
-            <div class="mi-sum"><div><span>${esc(T('shownName'))}</span><b>${esc(p.name)}</b></div><div><span>${esc(T('shownPhone'))}</span><b>${esc(ph ? ph.show(p.phone) : p.phone)}</b></div></div>
-            <label class="mi-switch"><span><strong>${esc(T('photoToBiz'))}</strong><br><span class="mi-muted">${esc(T('photoToBizHint'))}</span></span><input type="checkbox" data-field="photoVisibleToBusiness" ${p.photoVisibleToBusiness ? 'checked' : ''} ${p.hasPhoto ? '' : 'disabled'}></label></section>
-        ${vf ? vf.card() : ''}${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}
-        <section class="mi-card"><div class="mi-card-title"><h3>${esc(T('lang'))}</h3>${langSwitch(false)}</div></section>
+    const p = person(); const v = S.me.verify;
+    const verified = !!(v && v.enabled && v.verified);
+    const legal = !!(S.legal && (S.legal.privacy || S.legal.terms));
+    return `<main class="mi-main"><section class="mi-acc-hd"><div class="mi-acc-who"><h1 class="mi-acc-name">${esc(p.name)}</h1><span class="mi-muted">${esc(ph ? ph.show(p.phone) : p.phone)}</span></div>${avatar(true)}</section>
+        <div class="mi-chips">${verified ? `<span class="mi-pill ok"><i aria-hidden="true">${ACI.check}</i>${esc(T('ac_verified'))}</span>` : ''}<button type="button" class="mi-pill edit" data-act="me-open" data-view="me-profile">${esc(T('ac_profile'))}<i aria-hidden="true">${ACI.chev}</i></button></div>
+        <div class="mi-wl">${openRow('me-look', 'brush', T('ac_look'), T('ac_look_sub'))}${openRow('me-security', 'shield', T('ac_sec'), T('ac_sec_sub'))}${openRow('me-privacy', 'eye', T('ac_priv'), T('ac_priv_sub'))}${openRow('me-notif', 'bell', T('ac_notif'), T('ac_notif_sub'))}${acRow({ act: 'lang', attrs: `data-lang="${lang === 'es' ? 'en' : 'es'}"`, icon: 'globe', title: T('lang'), value: lang === 'es' ? 'Español' : 'English' })}${openRow('me-data', 'data', T('ac_data'), T('ac_data_sub'))}</div>
+        <div class="mi-wl">${openRow('me-help', 'help', T('ac_help'), T('ac_help_sub'))}${acRow({ act: 'invite', icon: 'heart', title: T('ac_invite'), sub: T('ac_invite_sub'), go: false })}${legal ? openRow('me-legal', 'scale', T('ac_legal'), T('ac_legal_sub')) : ''}</div>
         ${installCard()}
-        ${securityCard()}${helpCard()}${legalCard()}
-        <button type="button" class="mi-btn ghost block" data-act="logout">${esc(T('logout'))}</button>
-        <button type="button" class="mi-btn danger block" data-act="delete-ask">${esc(T('deleteAcct'))}</button></main>`;
+        <div class="mi-wl">${acRow({ act: 'logout', icon: 'out', title: T('logout'), go: false })}${acRow({ act: 'delete-ask', icon: 'trash', title: T('deleteAcct'), danger: true, go: false })}</div></main>`;
 }
-// ---- Personalizar mi app: todo se ve al instante y se guarda en la cuenta ----
-function personalizeView() {
-    const p = person(); const lim = S.me.limits; const links = orderedLinks();
-    return `<main class="mi-main"><div class="mi-card-title"><h1>${esc(T('customize'))}</h1><button type="button" class="mi-btn ghost small" data-act="personalize-back">${esc(T('back'))}</button></div><p class="mi-muted" style="margin:0">${esc(T('liveHint'))}</p>
+// Editar perfil: la foto, el nombre, el apodo y el saludo (la foto la dibuja photoBlock, que no cambia)
+function profileView() {
+    const p = person(); const lim = S.me.limits;
+    return meScreen(`<p class="mi-muted" style="margin:0">${esc(T('liveHint'))}</p>
         <section class="mi-card"><h2>${esc(T('photoTitle'))}</h2>${photoBlock()}</section>
         <section class="mi-card">
             <div class="mi-field"><label for="mi-f-name">${esc(T('realName'))}</label><input id="mi-f-name" type="text" data-field="name" maxlength="${lim.name}" autocomplete="name" value="${esc(p.name)}"><span class="mi-muted">${esc(T('realNameHint'))}</span></div>
             <div class="mi-field"><label for="mi-f-nick">${esc(T('nickname'))}</label><input id="mi-f-nick" type="text" data-field="nickname" maxlength="${lim.nickname}" autocomplete="off" value="${esc(p.nickname)}"><span class="mi-muted">${esc(T('nicknameHint'))}</span></div>
-            <div class="mi-field"><span class="mi-label">${esc(T('greeting'))}</span>${seg('pick-greeting', p.greeting, [['f', T('greetOptF')], ['m', T('greetOptM')], ['n', T('greetOptN')]])}</div></section>
+            <div class="mi-field"><span class="mi-label">${esc(T('greeting'))}</span>${seg('pick-greeting', p.greeting, [['f', T('greetOptF')], ['m', T('greetOptM')], ['n', T('greetOptN')]])}</div></section>`);
+}
+// Apariencia: nombre de la app, color, tema, tamaño del texto, «Lo que sigue», orden de los servicios e ícono. Todo se ve al instante y se guarda en la cuenta.
+function lookView() {
+    const p = person(); const lim = S.me.limits; const links = orderedLinks();
+    return meScreen(`<p class="mi-muted" style="margin:0">${esc(T('liveHint'))}</p>
         <section class="mi-card">
             <div class="mi-field"><label for="mi-f-app">${esc(T('appName'))}</label><input id="mi-f-app" type="text" data-field="appName" maxlength="${lim.appName}" autocomplete="off" value="${esc(p.appName)}"><span class="mi-muted">${esc(T('appNameHint'))}</span></div>
             <div class="mi-field"><span class="mi-label">${esc(T('accent'))}</span>${accentRow(p.accent)}</div>
             <div class="mi-field"><span class="mi-label">${esc(T('theme'))}</span>${seg('pick-theme', p.theme, [['auto', T('themeAuto')], ['light', T('themeLight')], ['dark', T('themeDark')]])}</div>
             ${look ? look.sizeField(p) : `<div class="mi-field"><span class="mi-label">${esc(T('textSize'))}</span>${seg('pick-size', p.size >= 120 ? 'large' : 'normal', [['normal', T('sizeNormal')], ['large', T('sizeLarge')]])}</div>`}</section>
         <section class="mi-card"><label class="mi-switch"><strong>${esc(T('showNext'))}</strong><input type="checkbox" data-field="showNext" ${p.showNext ? 'checked' : ''}></label>
-            ${links.length ? `<h3>${esc(T('orderTitle'))}</h3><div class="mi-list">${links.map((l, i) => `<div class="mi-svc">${svcLogo(l)}<div class="mi-svc-body"><strong>${esc(l.name)}</strong></div><div class="mi-svc-actions"><button type="button" class="mi-icon-btn" data-act="move-up" data-id="${l.id}" aria-label="${esc(T('moveUp'))}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="mi-icon-btn" data-act="move-down" data-id="${l.id}" aria-label="${esc(T('moveDown'))}" ${i === links.length - 1 ? 'disabled' : ''}>↓</button><input type="checkbox" data-link-visible="${l.id}" aria-label="${esc(T('visibleHome'))}" ${p.hidden.includes(l.id) ? '' : 'checked'}></div></div>`).join('')}</div>` : ''}</section>${ico ? ico.card() : ''}</main>`;
+            ${links.length ? `<h3>${esc(T('orderTitle'))}</h3><div class="mi-list">${links.map((l, i) => `<div class="mi-svc">${svcLogo(l)}<div class="mi-svc-body"><strong>${esc(l.name)}</strong></div><div class="mi-svc-actions"><button type="button" class="mi-icon-btn" data-act="move-up" data-id="${l.id}" aria-label="${esc(T('moveUp'))}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="mi-icon-btn" data-act="move-down" data-id="${l.id}" aria-label="${esc(T('moveDown'))}" ${i === links.length - 1 ? 'disabled' : ''}>↓</button><input type="checkbox" data-link-visible="${l.id}" aria-label="${esc(T('visibleHome'))}" ${p.hidden.includes(l.id) ? '' : 'checked'}></div></div>`).join('')}</div>` : ''}</section>${ico ? ico.card() : ''}`);
+}
+// Seguridad: cambiar el PIN, cerrar la sesión en otros aparatos y la verificación del celular
+const securityView = () => meScreen(`${securityCard()}${vf ? vf.card() : ''}`);
+// Privacidad: lo que ven los negocios de mí y si ven mi foto
+function privacyView() {
+    const p = person();
+    return meScreen(`<section class="mi-card"><h2>${esc(T('whatSeesTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('whatSeesBody'))}</p>
+            <div class="mi-sum"><div><span>${esc(T('shownName'))}</span><b>${esc(p.name)}</b></div><div><span>${esc(T('shownPhone'))}</span><b>${esc(ph ? ph.show(p.phone) : p.phone)}</b></div></div>
+            <label class="mi-switch"><span><strong>${esc(T('photoToBiz'))}</strong><br><span class="mi-muted">${esc(T('photoToBizHint'))}</span></span><input type="checkbox" data-field="photoVisibleToBusiness" ${p.photoVisibleToBusiness ? 'checked' : ''} ${p.hasPhoto ? '' : 'disabled'}></label></section>`);
+}
+// Almacenamiento y datos: descargar o borrar lo que la persona guardó en Finanzas, Espacios y Facturas (las tarjetas de siempre, ahora juntas)
+function dataView() {
+    const m = S.me; const hasAny = !!((m.finance && m.finance.hasData) || (m.spaces && m.spaces.hasData) || (m.invoices && m.invoices.hasData));
+    const cards = `${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}`;
+    if (cards) return meScreen(cards);
+    return meScreen(hasAny ? `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>` : `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('ac_dataNone'))}</p></section>`);
+}
+const helpView = () => meScreen(helpCard());
+const legalView = () => meScreen(legalCard() || `<p class="mi-empty">${esc(T('loading'))}</p>`);
+// Notificaciones: qué avisos quiere ver en la campana y en Actividad (una casilla por categoría; todas activas de inicio). Se guarda en el servidor; solo dentro de la app, nada al teléfono.
+const NOTICE_CATS = ['space', 'appt', 'learn', 'invoice'];
+function notifView() {
+    const P = S.prefs;
+    let body;
+    if (P === null) body = `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`;
+    else if (P === false) body = `<p class="mi-empty">${esc(T('e_ERROR'))}</p><button type="button" class="mi-btn block" data-act="notif-retry">${esc(T('retry'))}</button>`;
+    else body = NOTICE_CATS.map((c) => `<label class="mi-switch"><span><strong>${esc(T(`ac_n_${c}`))}</strong><br><span class="mi-muted">${esc(T(`ac_n_${c}_h`))}</span></span><input type="checkbox" data-notif="${c}" ${P[c] === false ? '' : 'checked'}></label>`).join('');
+    return meScreen(`<section class="mi-card"><h2>${esc(T('ac_nHead'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_nHint'))}</p>${body}</section>`);
+}
+async function loadPrefs() {
+    try { S.prefs = (await api('GET', '/notices/prefs')).prefs; } catch (e) { if (fail(e, true)) return; S.prefs = S.prefs || false; }
+    if (S.view === 'me-notif') render();
+}
+async function saveNotifPref(cat, on) {
+    const before = S.prefs;
+    S.prefs = { ...before, [cat]: on }; // se ve al instante; el servidor decide
+    try {
+        const out = await api('PUT', '/notices/prefs', { prefs: { [cat]: on } });
+        S.prefs = out.prefs; toast(T('ac_n_saved')); refreshBell(); // el número de la campana cuenta solo lo que sí quiere ver
+    } catch (e) { S.prefs = before; if (!fail(e, true)) { toast(errText(e)); render(); } }
+}
+function openMe(view) {
+    S.tab = 'me'; S.view = view; S.secOpen = false; S.modal = null;
+    if (view === 'me-look') S.lookName0 = person().appName;
+    if (view === 'me-notif') { S.prefs = S.prefs || null; loadPrefs(); }
+    if (view === 'me-help' || view === 'me-legal') loadLegal();
+    render(); window.scrollTo(0, 0);
+}
+// iPhone: el nombre y el ícono de la pantalla de inicio se fijan al «Agregar a pantalla de inicio»; tras guardar un cambio de nombre o ícono hay que reponerla. En Android no se avisa nada (el sistema lo toma del manifiesto).
+function iosReplaceNote() { if (isIos() && !S.modal) { S.modal = { type: 'ios-note' }; render(); } }
+// Invitar a un amigo: la hoja de compartir del celular; sin ella se copia el enlace. Sin servidor, sin contactos, sin premios.
+async function invite() {
+    const url = `${window.location.origin}/mi`;
+    if (typeof navigator.share === 'function') {
+        try { await navigator.share({ title: T('ac_inv_title'), text: T('ac_inv_text'), url }); return; } catch (e) { if (e && e.name === 'AbortError') return; /* cualquier otro motivo: se copia el enlace */ }
+    }
+    try { await navigator.clipboard.writeText(url); toast(T('ac_inv_copied')); return; } catch { /* sin permiso para copiar: se prueba el otro camino */ }
+    try {
+        const ta = document.createElement('textarea'); ta.value = url; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand('copy'); ta.remove();
+        if (ok) { toast(T('ac_inv_copied')); return; }
+    } catch { /* se enseña el enlace */ }
+    toast(T('ac_inv_manual', { url }));
 }
 const accentRow = (current) => look ? look.accentRow(current) : `<div class="mi-colors" role="group">${Object.keys(ACCENTS).map((id) => `<button type="button" class="mi-color" data-act="pick-accent" data-value="${id}" style="background:${ACCENTS[id]}" aria-pressed="${current === id}" aria-label="${esc(T(`accent_${id}`))}"></button>`).join('')}</div>`;
 const photoBlock = () => `<div class="mi-photo-center">${avatar(true)}<div class="mi-photo-row"><button type="button" class="mi-btn small" data-act="photo-pick">${esc(T('pickPhoto'))}</button><button type="button" class="mi-btn small ghost" data-act="photo-take">${esc(T('takePhoto'))}</button>${person().hasPhoto ? `<button type="button" class="mi-btn small danger" data-act="photo-remove">${esc(T('removePhoto'))}</button>` : ''}</div></div>`;
@@ -618,10 +777,20 @@ function modalView() {
     if (ln && /^ln-/.test(m.type)) return ln.modal(m);
     if (inv && /^inv-/.test(m.type)) return inv.modal(m);
     if (look && /^look-/.test(m.type)) return look.modal(m);
+    if (actv && actv.modal && /^act-/.test(m.type)) return actv.modal(m);
+    if (m.type === 'ios-note') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true" aria-labelledby="mi-ios-t"><h2 id="mi-ios-t">${esc(T('ac_ios_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_ios_why'))}</p><ol class="mi-ios-steps"><li>${esc(T('ac_ios_1'))}</li><li>${esc(T('ac_ios_2'))}</li><li>${esc(T('ac_ios_3'))}</li></ol><button type="button" class="mi-btn block" data-act="modal-close">${esc(T('ac_ios_ok'))}</button></div></div>`;
     return '';
 }
-// La barra de abajo siempre tiene 3 pestañas, tenga la persona 0 o 10 servicios. Aprender y Oportunidades se abren desde «Servicios»: mientras están abiertas, la pestaña marcada es Servicios.
-const navView = () => { const here = S.tab === 'learn' || S.tab === 'opp' ? 'services' : S.tab; const tab = (id, label) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}" ${here === id && (!S.view || S.view === 'fin' || S.view === 'inv' || S.view === 'space') ? 'aria-current="page"' : ''}>${ICONS[id]}<span>${esc(label)}</span></button>`; return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in">${tab('home', T('navHome'))}${tab('services', T('navServices'))}${tab('me', T('navMe'))}</div></nav>`; };
+// La barra de abajo: Inicio · Servicios · Actividad · Cuenta, tenga la persona 0 o 10 servicios. Aprender y Oportunidades se abren desde «Servicios»: mientras están abiertas, la pestaña marcada es Servicios.
+// «Actividad» solo sale si su archivo cargó y el servidor la deja ver (con su número amarillo de pendientes); «Cuenta» enseña la foto de la persona dentro de un círculo (con un aro cuando está abierta).
+const navView = () => {
+    const here = S.tab === 'learn' || S.tab === 'opp' ? 'services' : S.tab;
+    const on = (id) => (here === id && (!S.view || S.view === 'fin' || S.view === 'inv' || S.view === 'space' || !!ME_SCREENS[S.view]) ? ' aria-current="page"' : '');
+    const tab = (id, label, inner, extra) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}"${on(id)}${extra || ''}>${inner}<span>${esc(label)}</span></button>`;
+    const n = actv && actv.visible() ? Number(actv.badge()) || 0 : 0;
+    const actTab = actv && actv.visible() ? tab('act', T('navAct'), `<span class="mi-ti">${ICONS.act}${n ? `<em class="mi-tab-bd" aria-hidden="true">${n > 9 ? '9+' : n}</em>` : ''}</span>`, n ? ` aria-label="${esc(`${T('navAct')} (${n})`)}"` : '') : '';
+    return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in">${tab('home', T('navHome'), ICONS.home)}${tab('services', T('navServices'), ICONS.services)}${actTab}${tab('me', T('navMe'), `<span class="mi-ph">${avatar(false)}</span>`)}</div></nav>`;
+};
 // El botón «‹ Servicios» (o «‹ Inicio», si se abrió desde la tarjeta de Inicio) de Aprender y Oportunidades, que ya no son pestañas
 const backBar = () => `<div class="mi-backbar"><button type="button" class="mi-btn ghost small" data-act="svc-back">‹ ${esc(T(S.backTo === 'home' ? 'navHome' : 'navServices'))}</button></div>`;
 
@@ -637,11 +806,12 @@ function render() {
     if (S.view === 'wizard') { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${wizardView()}</div>${modalView()}`; }
     else {
         if (S.tab === 'opp' && !(opp && opp.visible())) S.tab = 'home'; // Oportunidades se apagó o se quitó: se vuelve a Inicio sin mostrar nada
+        if (S.tab === 'act' && !(actv && actv.visible())) S.tab = 'home'; // Actividad no cargó o se apagó: se vuelve a Inicio sin mostrar nada
         if (S.tab === 'learn' && !(lrn && lrn.visible())) S.tab = 'home'; // Aprender se apagó o la persona ya no tiene un negocio ligado: se vuelve a Inicio sin mostrar nada
         if (S.view === 'space' && !(sp && sp.visible())) S.view = ''; // Espacios se apagó o ya no hay servicio: se vuelve a Inicio sin mostrar nada
         if (S.view === 'fin' && !(fin && fin.visible())) S.view = ''; // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
             if (S.view === 'inv' && !(inv && inv.visible())) S.view = ''; // Facturas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
-        const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : S.view === 'personalize' ? personalizeView() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
+        const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : S.tab === 'act' ? actv.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
         root.innerHTML = `<div class="mi-shell">${topBar(true)}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${main}</div>${navView()}${modalView()}`;
     }
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
@@ -677,7 +847,7 @@ async function loadMe(quiet) {
         return;
     }
     render();
-    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); }
+    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); }
 }
 // Guarda un cambio de la cuenta: se ve al instante y el servidor lo valida; si lo rechaza, se vuelve a lo que tiene guardado. Los cambios se mandan en orden.
 let saving = Promise.resolve();
@@ -758,7 +928,7 @@ async function submitAuth(form) {
         S.me = { person: out.person, links: out.links, limits: out.limits, finance: out.finance, opportunities: out.opportunities, invoices: out.invoices, spaces: out.spaces, mustChange: !!out.mustChange };
         S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null; S.directory = null;
         if (S.me.mustChange) { render(); return; } // entró con el PIN temporal: primero elige el nuevo
-        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe();
+        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe();
     } catch (e) { go.disabled = false; err.textContent = errText(e); err.hidden = false; }
 }
 // El PIN nuevo tras entrar con el temporal: se escribe dos veces; el servidor lo vuelve a revisar, cierra los otros aparatos y deja entrar
@@ -773,7 +943,7 @@ async function savePin() {
         S.me = await api('POST', '/pin', { newPin: a });
         S.view = S.me.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.tab = 'home';
         await ensurePhoto(); render(); toast(T('pinSaved'));
-        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe();
+        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe();
     } catch (e) { go.disabled = false; if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; } err.textContent = errText(e); err.hidden = false; }
 }
 async function addLink(code, pin) {
@@ -842,6 +1012,7 @@ function gotoTab(tab) {
     if (S.tab === 'me') loadLegal(); // ¿SGN ya publicó el Aviso de privacidad y los Términos? (el bloque solo sale si sí)
     if (S.tab === 'opp' && opp) opp.enter();
     if (S.tab === 'learn' && lrn) lrn.enter();
+    if (S.tab === 'act' && actv) actv.enter();
     if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
     if (S.tab === 'services') loadDirectory().then(() => { if (S.tab === 'services' && !S.view && !S.modal) render(); });
 }
@@ -859,6 +1030,7 @@ root.addEventListener('click', async (event) => {
     if (vf && /^vf-/.test(act)) { await vf.click(act, el); return; }
     if (ico && /^ico-/.test(act)) { await ico.click(act, el); return; }
     if (look && /^look-/.test(act)) { await look.click(act, el); return; }
+    if (actv && /^act-/.test(act)) { await actv.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;
@@ -873,8 +1045,11 @@ root.addEventListener('click', async (event) => {
         case 'sec-pin-cancel': S.secOpen = false; render(); break;
         case 'sec-others': closeOtherSessions(el); break;
         case 'help-recover': S.afterLogout = 'forgot'; await logout(false); break;
-        case 'personalize': S.view = 'personalize'; render(); window.scrollTo(0, 0); break;
-        case 'personalize-back': S.view = ''; S.tab = 'me'; render(); break;
+        case 'personalize': openMe('me-look'); break; // «Personalizar mi app» de la guía de Inicio abre Cuenta › Apariencia
+        case 'me-open': openMe(el.dataset.view); break;
+        case 'me-back': S.view = ''; S.tab = 'me'; S.secOpen = false; render(); window.scrollTo(0, 0); break;
+        case 'notif-retry': S.prefs = null; render(); loadPrefs(); break;
+        case 'invite': await invite(); break;
         case 'pick-greeting': saveProfile({ greeting: v }); break;
         case 'pick-accent': saveProfile({ accent: v }); break;
         case 'pick-theme': saveProfile({ theme: v }); break;
@@ -917,6 +1092,7 @@ root.addEventListener('submit', (event) => {
     else if (ln && /^mi-ln-/.test(event.target.id)) ln.submit(event.target);
     else if (inv && /^mi-inv-/.test(event.target.id)) inv.submit(event.target);
     else if (vf && /^mi-vf-/.test(event.target.id)) vf.submit(event.target);
+    else if (actv && /^mi-act-/.test(event.target.id)) actv.submit(event.target);
 });
 // Al escribir: los números solo aceptan dígitos y lo que se ve (nombre de la app, saludo) cambia al instante sin repintar la pantalla (así no se pierde el cursor)
 root.addEventListener('input', (event) => {
@@ -928,6 +1104,7 @@ root.addEventListener('input', (event) => {
     if (ln && ln.input(event)) return;
     if (inv && inv.input(event)) return;
     if (vf && vf.input(event)) return;
+    if (actv && actv.input(event)) return;
     if (ico && ico.input(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.id === 'mi-pin' || t.id === 'mi-del-pin' || t.id === 'mi-add-pin' || t.id === 'mi-newpin' || t.id === 'mi-newpin2' || t.id === 'mi-pinchg-cur' || t.id === 'mi-pinchg-new' || t.id === 'mi-pinchg-new2') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
@@ -954,12 +1131,15 @@ root.addEventListener('change', (event) => {
     if (ln && ln.change(event)) return;
     if (inv && inv.change(event)) return;
     if (lrn && lrn.change(event)) return;
+    if (actv && actv.change(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
+    if (t.dataset && t.dataset.notif) { saveNotifPref(t.dataset.notif, t.checked); return; } // Cuenta › Notificaciones
     if (t.dataset && t.dataset.linkVisible) { toggleHidden(t.dataset.linkVisible, !t.checked); return; }
     if (!field) return;
     if (t.type === 'checkbox') saveProfile({ [field]: t.checked });
     else if (field === 'name') { if (!t.value.trim()) { toast(T('e_NAME')); loadMe(true); return; } saveProfile({ name: t.value }); }
-    else if (field === 'nickname' || field === 'appName') saveProfile({ [field]: t.value });
+    else if (field === 'nickname') saveProfile({ nickname: t.value });
+    else if (field === 'appName') { saveProfile({ appName: t.value }).then((ok) => { const p = person(); if (ok && p && p.appName !== S.lookName0) { S.lookName0 = p.appName; iosReplaceNote(); } }); } // iPhone: tras cambiar el nombre hay que reponer el ícono
 });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && S.modal && S.modal.type !== 'crop') { S.modal = null; render(); } });
 window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); S.installEvent = event; if (S.token && S.me && S.tab === 'me' && !S.modal && !S.view) render(); });
