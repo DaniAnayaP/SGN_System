@@ -4872,6 +4872,9 @@ const spacesAdmin = require('./endSpacesAdmin')(app, { requireAuth, requireAdmin
 // --- Mi cartera · Finanzas personales, pantalla PROPIA del equipo de SGN (Daniel, 2026-12-13): el interruptor global (antes dentro de Textos legales) y los totales anónimos por mes viven en endFinanceAdmin.js; la parte de la persona
 // (/api/public/mi/finance) en endFinanceRoutes.js, que registra endPersonsRoutes.js.
 const financeAdmin = require('./endFinanceAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endFinance: require('./db').endFinance, impactDb });
+// --- Cobro, PIEZA 2 (Daniel, 2026-12-13): la pantalla «Lista de precios» de SGN (un precio por apartado, la moneda y la cuota por cliente final; todo nace «sin definir») y el ESTADO DE CUENTA mensual de un negocio, visto por SGN (Nuestros Clientes) y
+// por la administración del propio negocio. Los datos y el cálculo viven en billingDb.js y las rutas en billingRoutes.js. SGN no guarda tarjetas ni mueve dinero: solo calcula lo que se le cobrará al negocio.
+const billingRoutes = require('./billingRoutes')(app, { requireAuth, requireAdmin, requireClientAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, getClientById, billing: require('./db').billing, labelOf: (key) => { const [ns, name] = String(key).split('.'); const v = (ES_LABELS[ns] || {})[name]; return typeof v === 'string' ? v : key; } });
 require('./endLearnBusinessRoutes')(app, {
     requireAuth, rateLimit, endLearn: require('./db').endLearn, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById,
     logTableChange, getSystemColumnsForRecord, changedByLabel, endCustomers: require('./db').endCustomers, // endCustomers: las claves de reintento de la App (endBizActions.js)
@@ -6235,7 +6238,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'finanzas-mi-cartera'];
+const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'finanzas-mi-cartera'];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
@@ -6258,6 +6261,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (req.params.tableKey === learnAdmin.TABLE_KEY && !learnAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a Aprender en Mi cartera.' });
     // el historial de «Espacios compartidos» (quién abrió o cerró el servicio y cambió los topes) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === spacesAdmin.TABLE_KEY && !spacesAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a Espacios compartidos.' });
+    // el historial de la «Lista de precios» (quién cambió un precio, la moneda o la cuota por cliente final) solo lo lee quien ve esa pantalla
+    if (req.params.tableKey === billingRoutes.TABLE_KEY && !billingRoutes.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a la Lista de precios.' });
     // el historial de «Finanzas personales» (quién abrió o cerró el servicio) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === financeAdmin.TABLE_KEY && !financeAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a Finanzas personales.' });
     // el historial de los Préstamos con aliados (aliados, solicitudes, préstamos y pagos) solo lo lee quien ve esa pantalla

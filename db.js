@@ -35,6 +35,13 @@ console.log(`[db] Using SQLite database at: ${DB_PATH}`);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
+// Cobro, pieza 2: el módulo de la lista de precios y el estado de cuenta (billingDb.js) se arma al FINAL de este archivo; mientras db.js carga todavía es null. recordBillingPeak anota el máximo de
+// usuarios y de centros de costo del mes cada vez que el uso de un negocio sube (alta o reactivación de un usuario, alta de un centro de costo).
+let billing = null;
+function recordBillingPeak(clientId) {
+    if (billing && clientId) billing.recordUsagePeak(clientId);
+}
+
 db.exec(`
     CREATE TABLE IF NOT EXISTS users (
         id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -3729,6 +3736,7 @@ function createUser({ username, email, passwordHash, name, clientId = null, isCl
             isTestAccount: isTestAccount ? 1 : 0,
             visibleStatuses: isTestAccount ? ALL_ESTATUS_VALUES.join(',') : 'habilitado',
         });
+    if (active && !isTestAccount) recordBillingPeak(clientId);
     return db.prepare('SELECT * FROM users WHERE id = ?').get(result.lastInsertRowid);
 }
 
@@ -3790,6 +3798,7 @@ async function activateClient(clientId) {
 
     if (client.admin_user_id) {
         db.prepare('UPDATE users SET active = 1 WHERE client_id = ?').run(clientId);
+        recordBillingPeak(clientId);
         const user = db.prepare('SELECT * FROM users WHERE id = ?').get(client.admin_user_id);
         return { user, generatedPassword: null };
     }
@@ -7853,7 +7862,9 @@ function createCostCenter({ clientId, siteCode, abbreviation, name, description,
             });
         return result.lastInsertRowid;
     });
-    return getCostCenterById(create(), clientId, isTestData);
+    const createdId = create();
+    if (!isTestData) recordBillingPeak(clientId);
+    return getCostCenterById(createdId, clientId, isTestData);
 }
 
 // Used only for change-history diffing (see logFieldChanges) — updateCostCenter
@@ -15462,6 +15473,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-spaces', apartadoId: 'tabla',
         columns: ['month', 'spaces', 'people', 'expenses', 'payments'],
     },
+    // Lista de precios (Cobro, pieza 2, 2026-12-13): una fila por apartado con su precio al mes (el orden de las columnas es el de SaasAdminCatalog.js)
+    'lista-precios': {
+        screenItemId: 'saas-prices', apartadoId: 'tabla',
+        columns: ['group', 'module', 'price', 'currency', 'updated'],
+    },
     // Finanzas personales (pantalla propia, 2026-12-13): la tabla de totales anónimos por mes de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
     'finanzas-mi-cartera': {
         screenItemId: 'saas-finance', apartadoId: 'tabla',
@@ -18804,6 +18820,10 @@ function setUserPasswordHash(userId, passwordHash) {
 // the CLIENT itself is deactivated); this is the one-user-at-a-time version.
 function setUserActive(id, active) {
     db.prepare('UPDATE users SET active = ? WHERE id = ?').run(active ? 1 : 0, id);
+    if (active) {
+        const row = db.prepare('SELECT client_id FROM users WHERE id = ?').get(id);
+        if (row) recordBillingPeak(row.client_id);
+    }
 }
 
 // Unscoped by client_id on purpose — this is always called with the caller's
@@ -27253,6 +27273,10 @@ const endSpaces = require('./endSpacesDb')(db, { endPersons });
 const endVerify = require('./endVerifyDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12): el NOMBRE e ÍCONO propios de la pantalla de inicio de cada persona (con la banda «by Geipsa» que pone el servidor): su tabla ec_person_icon vive en endPersonIconDb.js.
 const endPersonIcon = require('./endPersonIconDb')(db, { endPersons });
+// Cobro (Daniel, 2026-12-10), PIEZA 2: la LISTA DE PRECIOS por apartado y el ESTADO DE CUENTA mensual de cada negocio (sus tablas saas_price_* y billing_usage_peaks) viven en billingDb.js. Nunca guarda tarjetas ni mueve dinero.
+billing = require('./billingDb')(db, {
+    getClientById, getPlanByName, getClientAddenda, countClientActiveUsers, countCostCenters, getModuleCatalog: () => MODULE_CATALOG, timeZone: SAAS_TIME_ZONE,
+});
 
 // Sesión única por cuenta (Daniel, 2026-12-10): tablas user_sessions y user_session_events y sus funciones viven en userSessionsDb.js. Los topes de vida de la sesión (8 h sin actividad, 24 h en total) son los mismos de
 // SESSION_TTL_SECONDS / SESSION_MAX_SECONDS de server.js; server.js revisa al arrancar que coincidan.
@@ -27261,7 +27285,7 @@ const userSessions = require('./userSessionsDb')(db);
 const userTotp = require('./userTotpDb')(db);
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon, billing,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

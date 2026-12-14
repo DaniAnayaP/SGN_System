@@ -311,6 +311,9 @@ const TABLES = {
     plan_grants: { action: KEEP, group: 'plans' },
     plan_permission_cost_adjust: { action: KEEP, group: 'plans' },
     plan_permission_costs: { action: KEEP, group: 'plans' },
+    saas_price_list: { action: KEEP, group: 'plans' }, // Cobro, pieza 2: lo que SGN cobra al mes por cada apartado suelto (lista de precios de SGN; no es de ninguna compañía)
+    saas_price_settings: { action: KEEP, group: 'plans' }, // Cobro, pieza 2: la moneda de la lista y la cuota por cliente final (una sola fila de SGN)
+    billing_usage_peaks: { action: WIPE, group: 'clients' }, // Cobro, pieza 2: el máximo de usuarios y de centros de costo de cada compañía en cada mes (son de la compañía; se van con ella)
     // Equipo SaaS y lo suyo
     saas_user_grants: { action: KEEP, group: 'saasTeam' },
     saas_support_scope: { action: KEEP, group: 'saasTeam' }, // Equipo SaaS: giros y departamentos que atiende cada cuenta en el Soporte (Nivel 4)
