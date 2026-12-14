@@ -647,3 +647,69 @@
    override right above. */
 body.dark-mode .mtn-gate-chip-granted{ background: color-mix(in srgb, #7fd99a 18%, transparent); color: #7fd99a; }
 body.dark-mode .mtn-gate-chip-blocked{ background: color-mix(in srgb, #e37b73 18%, transparent); color: #e37b73; }
+
+/* ===========================================================================
+   Estatus anidado (el Árbol Maestro de la App, opción statusNested de PermissionTree.js; ver «Estatus anidado» en MobileTreeNav.js).
+   Los colores de cada Estatus, el rayado de «Mixto» y la barrita de colores son los de la Web (clases perm-tree-mstatus-select-* y
+   perm-tree-mstatus-mixbar/-mixseg-* de Admin.css, que esta página ya carga); aquí solo el acomodo para el celular.
+   =========================================================================== */
+/* La línea de abajo del nombre de cada tarjeta: «842 elementos» + la etiqueta del Estatus (+ la barrita si es «Mixto»); en pantalla muy angosta baja a otra línea. */
+.mtn-meta-st{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.4rem;
+}
+.mtn-st{
+    display: inline-block;
+    max-width: 100%;
+    font-size: 0.66rem;
+    font-weight: 700;
+    line-height: 1.25;
+    padding: 0.08rem 0.5rem;
+    border-radius: 0.8rem;
+    white-space: nowrap;
+}
+/* El punto naranja de «cambio sin guardar» (el mismo de la Web). */
+.mtn-pending-dot{
+    display: inline-block;
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: #e08a00;
+}
+.mtn-mixbar{
+    flex: none;
+    width: 2.6rem;
+    min-width: 2.6rem;
+}
+/* «Estatus de este nivel»: arriba de la lista de lo que tiene adentro. */
+.mtn-levelstatus{
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 0.9rem;
+    padding: 0.75rem 0.85rem;
+}
+.mtn-levelstatus-head{
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+.mtn-levelstatus .mtn-mixbar{
+    width: 100%;
+    min-width: 0;
+}
+.mtn-mixcap{ margin: 0; }
+/* «Mixto» solo se muestra: marcada pero apagada y rayada (no se elige). */
+.mtn-chip.mtn-chip-mixed{
+    background-color: var(--color-surface-alt);
+    background-image: repeating-linear-gradient(135deg, rgba(128, 128, 128, 0.2) 0 4px, transparent 4px 8px);
+    border: 1px dashed var(--color-text-secondary);
+    color: var(--color-text-secondary);
+    opacity: 1;
+    cursor: default;
+}

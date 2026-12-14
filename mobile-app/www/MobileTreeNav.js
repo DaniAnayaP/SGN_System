@@ -369,6 +369,9 @@
                 b.textContent = `${countOf(node)} ${t('admin.masterTreeColCount') || ''}`.trim();
                 stat.appendChild(b);
                 wrap.appendChild(stat);
+                // Árbol con Estatus anidado: el Estatus del nivel en el que estás, para cambiarlo junto con todo lo de adentro.
+                const levelStatus = buildLevelStatus(node);
+                if (levelStatus) wrap.appendChild(levelStatus);
             }
             const kids = node ? childrenOf(node) : allRows().filter((r) => depthOf(r) === 0);
             // Reorder toggle -- only when this level's engine actually wired
@@ -419,7 +422,16 @@
                     ${iconChevron()}
                 `;
                 card.querySelector('.mtn-name').textContent = labelOf(row);
-                card.querySelector('.mtn-meta').textContent = `${countOf(row)} ${t('admin.masterTreeNavItems')}`.trim();
+                const metaEl = card.querySelector('.mtn-meta');
+                metaEl.textContent = `${countOf(row)} ${t('admin.masterTreeNavItems')}`.trim();
+                // Árbol con Estatus anidado: cada tarjeta dice su Estatus (o «Mixto», con su barrita) y si tiene algo sin guardar.
+                const cardStatus = nestedStatusOf(row);
+                if (cardStatus) {
+                    metaEl.classList.add('mtn-meta-st');
+                    if (cardStatus.pending) metaEl.appendChild(buildPendingDot());
+                    metaEl.appendChild(buildStatusPill(cardStatus));
+                    if (cardStatus.mixed) metaEl.appendChild(buildMixBar(cardStatus));
+                }
                 // No accidental navigation while reordering -- same rule
                 // AppAdminInicio.js's own enableTileReorder already follows
                 // for the home-screen tile grid. A real `disabled` button
@@ -524,6 +536,146 @@
             });
             return wrap;
         }
+
+        // --- Estatus anidado (PermissionTree.js, opción statusNested) --------------------------------------------------
+        // En el Árbol Maestro de la App el Estatus es ANIDADO igual que en el de la Web: cambiar un nivel cambia todo lo de adentro, el nivel de arriba resume lo
+        // de abajo («Mixto» solo se muestra, no se elige) y antes de cambiar un nivel con cosas adentro se pregunta con el conteo. Aquí NO se repite ninguna de
+        // esas reglas: solo se LEE lo que el árbol escondido ya dibujó en cada fila (`.perm-tree-mstatus-nested`) y, para cambiar, se maneja su mismo select
+        // (que trae su propio aviso de confirmación). Los árboles sin Estatus anidado (SaaS, Giro) no traen esa marca y siguen con sus fichas de siempre.
+        const NESTED_NAME_KEYS = {
+            habilitado: 'admin.masterTreeStatusHabilitadoMed',
+            inhabilitado: 'admin.masterTreeStatusInhabilitado',
+            construccion: 'admin.masterTreeStatusConstruccion',
+            mejoras: 'admin.masterTreeStatusMejoras',
+        };
+        function nestedStatusOf(row) {
+            const wrap = row.querySelector('.perm-tree-mstatus-nested');
+            const select = wrap && wrap.querySelector('select.perm-tree-mstatus-select');
+            if (!select) return null;
+            const caption = wrap.querySelector('.perm-tree-mstatus-mixcap');
+            return {
+                select,
+                status: select.value,
+                mixed: select.value === 'mixto',
+                detail: caption ? caption.textContent.trim() : '',
+                segs: [...wrap.querySelectorAll('.perm-tree-mstatus-mixseg')].map((el) => ({
+                    status: (el.className.match(/mixseg-(\w+)/) || [])[1] || 'habilitado',
+                    n: parseFloat(el.style.flexGrow) || 0,
+                })),
+                pending: !!wrap.querySelector('.perm-tree-mstatus-pending-dot'),
+            };
+        }
+        function nestedStatusName(status) {
+            if (status === 'mixto') return t('admin.masterTreeStatusMixto') || 'Mixto';
+            return t(NESTED_NAME_KEYS[status] || NESTED_NAME_KEYS.habilitado);
+        }
+        function buildPendingDot() {
+            const dot = document.createElement('span');
+            dot.className = 'mtn-pending-dot';
+            dot.title = t('admin.masterTreeNestedPending') || '';
+            dot.setAttribute('role', 'img');
+            dot.setAttribute('aria-label', dot.title);
+            return dot;
+        }
+        // La barrita de colores de un nivel «Mixto» (los mismos colores y proporciones que dibuja la Web).
+        function buildMixBar(info) {
+            const bar = document.createElement('span');
+            bar.className = 'perm-tree-mstatus-mixbar mtn-mixbar';
+            bar.setAttribute('aria-hidden', 'true');
+            info.segs.forEach((seg) => {
+                const part = document.createElement('i');
+                part.className = `perm-tree-mstatus-mixseg perm-tree-mstatus-mixseg-${seg.status}`;
+                part.style.flexGrow = String(seg.n);
+                bar.appendChild(part);
+            });
+            return bar;
+        }
+        // La etiqueta del Estatus que lleva cada tarjeta de la lista (con el punto «sin guardar» si ese nivel o algo de adentro cambió).
+        function buildStatusPill(info) {
+            const pill = document.createElement('span');
+            pill.className = `mtn-st perm-tree-mstatus-select-${info.status}`;
+            pill.textContent = nestedStatusName(info.status);
+            if (info.mixed && info.detail) pill.title = info.detail;
+            return pill;
+        }
+        // Las fichas de Estatus: las 4 se eligen; «Mixto» (si lo de adentro es distinto) se muestra marcada pero apagada, igual que en la Web. Si la cuenta no puede
+        // cambiar Estatus el select viene apagado y las fichas se ven apagadas (bloqueado, no oculto).
+        function buildStatusChips(info) {
+            const wrap = document.createElement('div');
+            wrap.className = 'mtn-chips mtn-statuschips';
+            wrap.setAttribute('role', 'group');
+            [...info.select.options].forEach((opt) => {
+                const isMixed = opt.value === 'mixto';
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'mtn-chip' + (opt.value === info.status ? ' mtn-chip-sel' : '') + (isMixed ? ' mtn-chip-mixed' : '');
+                chip.textContent = opt.textContent;
+                chip.setAttribute('aria-pressed', opt.value === info.status ? 'true' : 'false');
+                chip.dataset.status = opt.value;
+                chip.disabled = info.select.disabled || isMixed;
+                if (isMixed) {
+                    if (info.detail) chip.title = info.detail;
+                } else {
+                    // El cambio lo hace el árbol escondido (con su aviso si hay algo adentro) y, cuando termina, avisa con «permtree-status-settled»: ahí se vuelve a pintar.
+                    chip.addEventListener('click', () => {
+                        lastStatusChipValue = opt.value;
+                        info.select.value = opt.value;
+                        fireChange(info.select);
+                    });
+                }
+                wrap.appendChild(chip);
+            });
+            return wrap;
+        }
+        // Debajo de las fichas de un nivel «Mixto»: la barrita y «833 Inhabilitado · 5 Habilitado».
+        function appendMixSummary(parent, info) {
+            if (!info.mixed) return;
+            parent.appendChild(buildMixBar(info));
+            if (info.detail) {
+                const caption = document.createElement('p');
+                caption.className = 'mtn-hint mtn-mixcap';
+                caption.textContent = info.detail;
+                parent.appendChild(caption);
+            }
+        }
+        // «Estatus de este nivel»: arriba de la lista de lo que tiene adentro un Departamento, Área, Apartado o Pantalla.
+        function buildLevelStatus(row) {
+            const info = nestedStatusOf(row);
+            if (!info) return null;
+            const sec = document.createElement('div');
+            sec.className = 'mtn-levelstatus';
+            sec.setAttribute('data-help-key', 'masterTreeStatusNested');
+            const head = document.createElement('div');
+            head.className = 'mtn-levelstatus-head';
+            const label = document.createElement('p');
+            label.className = 'mtn-sec-label';
+            label.textContent = t('admin.masterTreeNavLevelStatus') || 'Estatus de este nivel';
+            head.appendChild(label);
+            if (info.pending) head.appendChild(buildPendingDot());
+            sec.appendChild(head);
+            sec.appendChild(buildStatusChips(info));
+            appendMixSummary(sec, info);
+            const hint = document.createElement('p');
+            hint.className = 'mtn-hint';
+            hint.textContent = t('admin.masterTreeNavLevelStatusHint') || '';
+            sec.appendChild(hint);
+            return sec;
+        }
+        // Después de un cambio de Estatus (hecho o cancelado) el foco vuelve a la ficha marcada, como en la Web el foco vuelve al select.
+        // La ficha que la persona tocó (si se hizo el cambio ya quedó marcada; si canceló en el aviso, sigue ahí para seguir con el teclado).
+        let lastStatusChipValue = null;
+        function focusStatusChip() {
+            const chips = [...root.querySelectorAll('.mtn-statuschips .mtn-chip:not(:disabled)')];
+            const target = chips.find((chip) => chip.dataset.status === lastStatusChipValue) || chips.find((chip) => chip.classList.contains('mtn-chip-sel')) || chips[0];
+            if (target) target.focus({ preventScroll: true });
+        }
+        // El árbol escondido avisa (evento «permtree-status-settled») cuando termina un cambio de Estatus: puede haber esperado el aviso de confirmación, así que
+        // la pantalla no se puede volver a leer en el mismo clic. Tras guardar también avisa (sin llave) para apagar los puntos «sin guardar».
+        engineRoot.addEventListener('permtree-status-settled', (event) => {
+            render();
+            if (event.detail && event.detail.key) focusStatusChip();
+        });
+
         // Giro's own réplica (grantMode:'giro') swaps the real Web/App
         // checkbox for a read-only-gated semáforo button
         // (.perm-tree-gate-icon-<state>, built by buildGateIcon) -- a plain
@@ -645,8 +797,21 @@
                 const lbl = document.createElement('p');
                 lbl.className = 'mtn-sec-label';
                 lbl.textContent = t('admin.masterTreeColStatus') || 'Estatus';
-                secStatus.appendChild(lbl);
-                secStatus.appendChild(buildChipsFromSelect(statusSelect, () => render()));
+                const sheetStatus = nestedStatusOf(row);
+                if (sheetStatus) {
+                    // Estatus anidado: el cambio lo termina el árbol escondido (ver buildStatusChips) y la pantalla se vuelve a pintar sola.
+                    const head = document.createElement('div');
+                    head.className = 'mtn-levelstatus-head';
+                    head.appendChild(lbl);
+                    if (sheetStatus.pending) head.appendChild(buildPendingDot());
+                    secStatus.appendChild(head);
+                    secStatus.setAttribute('data-help-key', 'masterTreeStatusNested');
+                    secStatus.appendChild(buildStatusChips(sheetStatus));
+                    appendMixSummary(secStatus, sheetStatus);
+                } else {
+                    secStatus.appendChild(lbl);
+                    secStatus.appendChild(buildChipsFromSelect(statusSelect, () => render()));
+                }
                 sheet.appendChild(secStatus);
             }
 

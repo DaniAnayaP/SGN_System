@@ -1024,9 +1024,13 @@ const confirmOverlay = document.getElementById('admin-confirm-overlay');
 const confirmList = document.getElementById('admin-confirm-list');
 const confirmSaveBtn = document.getElementById('admin-confirm-save');
 const confirmCancelBtn = document.getElementById('admin-confirm-cancel');
+const MAX_CONFIRM_ROWS = 300;
 function openConfirmSheet(changes, orderChanges, onConfirm) {
     confirmList.innerHTML = '';
-    changes.forEach((change) => {
+    // Con el Estatus anidado un solo toque a un Departamento puede cambiar miles de renglones (11 026 en el más grande): dibujarlos todos son ~22 000 elementos
+    // en un celular. Se muestran los primeros y una línea con cuántos faltan; lo que se guarda sigue siendo TODO (el aviso del cambio ya dijo el conteo exacto).
+    const shownChanges = changes.slice(0, MAX_CONFIRM_ROWS);
+    shownChanges.forEach((change) => {
         const row = document.createElement('div');
         row.className = 'master-tree-confirm-row';
         const nameEl = document.createElement('div');
@@ -1043,6 +1047,15 @@ function openConfirmSheet(changes, orderChanges, onConfirm) {
         });
         confirmList.appendChild(row);
     });
+    if (changes.length > shownChanges.length) {
+        const more = document.createElement('div');
+        more.className = 'master-tree-confirm-row';
+        const moreLine = document.createElement('div');
+        moreLine.className = 'master-tree-confirm-line';
+        moreLine.textContent = t('admin.masterTreeConfirmMore', { count: (changes.length - shownChanges.length).toLocaleString() });
+        more.appendChild(moreLine);
+        confirmList.appendChild(more);
+    }
     (orderChanges || []).forEach((change) => {
         const row = document.createElement('div');
         row.className = 'master-tree-confirm-row';
@@ -1316,6 +1329,11 @@ async function loadMasterTree(token) {
 
         masterTree = window.PermissionTree.create(treeWrap, {
             statusMode: true,
+            // El Estatus anidado, igual que en el Árbol Maestro de la Web (Admin-ArbolMaestro.js): cambiar un nivel cambia lo de adentro, el de arriba resume («Mixto» solo se
+            // muestra) y pregunta con el conteo solo si hay algo adentro. MobileTreeNav lo dibuja (sección «Estatus de este nivel» y la etiqueta de cada tarjeta).
+            statusNested: true,
+            // El árbol vive escondido fuera de pantalla: el foco lo maneja MobileTreeNav, no el select escondido.
+            restoreFocusAfterStatusChange: false,
             departmentOrder: orderData.departmentOrder || [],
             areaOrder: orderData.areaOrders || {},
             apartadoOrder: orderData.apartadoOrders || {},
