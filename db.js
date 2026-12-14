@@ -4251,6 +4251,8 @@ const TABLE_CHANGES_SYSTEM_META = {
     'ec-adv-pedidos': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Adelantos de quincena' },
     // Mi cartera · Aprender (Daniel, 2026-12-12, pieza 3): la tabla de «Videos y guías» del negocio
     'ec-learn-videos': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Videos y guías' },
+    // Cobro · pieza 3 (Daniel, 2026-12-13): la tabla de «Clientes» del negocio (la suscripción de cada cliente final)
+    'ec-clientes': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Clientes' },
     'centros-costo': { area: '', modulo: 'Administración del Negocio', pantalla: 'Servicio Contratado' },
     'registro-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Registro Combustible' },
     'carga-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Carga Combustible' },
@@ -4627,6 +4629,8 @@ const TABLE_GRANT_PATHS = {
     'ec-adv-pedidos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-adelantos' },
     // Mi cartera · Aprender (Daniel, 2026-12-12, pieza 3): «Videos y guías» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
     'ec-learn-videos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-videos' },
+    // Cobro · pieza 3 (Daniel, 2026-12-13): «Clientes» (la suscripción de cada cliente final; hoja propia, NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
+    'ec-clientes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-clientes' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
     'registro-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-combustible' },
     'carga-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-carga-combustible' },
@@ -27276,7 +27280,10 @@ const endPersonIcon = require('./endPersonIconDb')(db, { endPersons });
 // Cobro (Daniel, 2026-12-10), PIEZA 2: la LISTA DE PRECIOS por apartado y el ESTADO DE CUENTA mensual de cada negocio (sus tablas saas_price_* y billing_usage_peaks) viven en billingDb.js. Nunca guarda tarjetas ni mueve dinero.
 billing = require('./billingDb')(db, {
     getClientById, getPlanByName, getClientAddenda, countClientActiveUsers, countCostCenters, getModuleCatalog: () => MODULE_CATALOG, timeZone: SAAS_TIME_ZONE,
+    membership: { paymentsOfMonth: (...args) => endMembership.paymentsOfMonth(...args) }, // lo cobrado por el negocio a sus clientes finales (modo «Cobra el negocio»); endMembership se arma justo abajo
 });
+// Cobro (Daniel, 2026-12-10), PIEZA 3: la MEMBRESÍA del cliente final de un negocio (prueba gratis, pago a mano que registra el negocio y la comisión de SGN): sus tablas ec_membership* viven en endMembershipDb.js. Sin precio definido no aplica a nadie.
+const endMembership = require('./endMembershipDb')(db, { endCustomers, billing });
 
 // Sesión única por cuenta (Daniel, 2026-12-10): tablas user_sessions y user_session_events y sus funciones viven en userSessionsDb.js. Los topes de vida de la sesión (8 h sin actividad, 24 h en total) son los mismos de
 // SESSION_TTL_SECONDS / SESSION_MAX_SECONDS de server.js; server.js revisa al arrancar que coincidan.
@@ -27285,7 +27292,7 @@ const userSessions = require('./userSessionsDb')(db);
 const userTotp = require('./userTotpDb')(db);
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon, billing,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon, billing, endMembership,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

@@ -5,14 +5,16 @@
 //
 //   · Ver la pantalla «Lista de precios» = tener cualquier hoja de saas-prices en el árbol de Equipo SaaS; el administrador principal siempre. Cada acción pide SU hoja (el servidor la revisa igual
 //     que la pantalla, que enseña el botón bloqueado, no oculto). Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0 cambiar el precio de un apartado · a1 cambiar la moneda de la
-//     lista · a2 cambiar la cuota por cliente final. Lo nuevo va al final.
+//     lista · a2 cambiar la cuota por cliente final · a3 cambiar quién les cobra a los clientes finales («Cobra SGN» / «Cobra el negocio», pieza 3) · a4 cambiar el porcentaje de SGN (pieza 3). Lo nuevo va al final.
 //   · El estado de cuenta de UN negocio, para SGN: la hoja tabla::ta10 de Nuestros Clientes (saas-clients). Para el negocio: SOLO su administración, de SU compañía (nunca recibe un id de compañía).
 //   · Nada de aquí guarda tarjetas ni mueve dinero: solo calcula lo que se le cobrará al negocio. SGN ve cuántos clientes finales hay, nunca quiénes.
 //   · Todo cambio queda en el historial de su tabla (lista-precios). Las respuestas llevan `code`; la pantalla pone el texto en el idioma de la persona.
 // ---------------------------------------------------------------------------
 const ITEM = 'saas-prices';
 const TABLE_KEY = 'lista-precios';
-const LEAVES = { price: 'tabla::a0', currency: 'tabla::a1', finalFee: 'tabla::a2' };
+const LEAVES = { price: 'tabla::a0', currency: 'tabla::a1', finalFee: 'tabla::a2', finalMode: 'tabla::a3', sgnPercent: 'tabla::a4' };
+// Cómo se anota cada modo en el historial (el texto que lee la persona)
+const MODE_TEXT = { sgn: 'Cobra SGN', biz: 'Cobra el negocio' };
 const CLIENTS_ITEM = 'saas-clients';
 const STATEMENT_LEAF = 'tabla::ta10';
 const MESSAGES = {
@@ -20,6 +22,8 @@ const MESSAGES = {
     KEY: 'Ese apartado no existe en la lista.',
     CURRENCY: 'La moneda debe ser MXN o USD.',
     FEE: 'La cuota debe ser un número de 0 a 1,000,000,000 con centavos como máximo (0 = sin definir).',
+    MODE: 'Elige quién les cobra a los clientes finales: SGN o el negocio.',
+    PERCENT: 'El porcentaje debe ser un número de 0 a 100 con 2 decimales como máximo (0 = sin definir).',
     MONTH: 'El mes debe tener la forma AAAA-MM y no puede ser un mes que todavía no llega.',
     NOT_FOUND: 'No se encontró esa compañía.',
     FORBIDDEN: 'No tienes permiso para hacer esto.',
@@ -38,7 +42,9 @@ module.exports = function registerBillingRoutes(app, deps) {
     const full = (req) => ({
         ...billing.getSettings(),
         currencies: billing.CURRENCIES,
+        modes: billing.FINAL_MODES,
         maxMoney: billing.MAX_MONEY,
+        maxPercent: billing.MAX_PERCENT,
         items: billing.listPrices(),
         can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])),
     });
@@ -83,6 +89,27 @@ module.exports = function registerBillingRoutes(app, deps) {
         if (out && out.before !== out.after) logChange(req, 'settings-final-fee', labelOf('admin.priceSettingsLabel'), 'admin.priceFieldFinalFee', out.before, out.after);
         noStore(res);
         res.json({ finalCustomerFee: billing.getSettings().finalCustomerFee });
+    });
+    // Pieza 3: quién les cobra a los clientes finales. «Cobra SGN» (de fábrica) = la cuota fija de arriba; «Cobra el negocio» = SGN se queda el porcentaje de lo que el negocio registró como cobrado.
+    app.put('/api/admin/price-list/final-mode', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, 'finalMode')) return noLeaf(res);
+        const mode = (req.body || {}).mode;
+        if (!billing.FINAL_MODES.includes(mode)) return fail(res, 'MODE');
+        const out = billing.setFinalMode(mode, changedBy(req));
+        if (out && out.before !== out.after) logChange(req, 'settings-final-mode', labelOf('admin.priceSettingsLabel'), 'admin.priceFieldFinalMode', MODE_TEXT[out.before], MODE_TEXT[out.after]);
+        noStore(res);
+        res.json({ finalMode: billing.getSettings().finalMode });
+    });
+    // Pieza 3: el porcentaje de SGN (decisión D; la cifra es de Daniel: nace en 0 = «sin definir»). Solo cuenta en el modo «Cobra el negocio».
+    app.put('/api/admin/price-list/sgn-percent', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, 'sgnPercent')) return noLeaf(res);
+        if (billing.cleanPercent((req.body || {}).percent) === null) return fail(res, 'PERCENT');
+        const out = billing.setSgnPercent(req.body.percent, changedBy(req));
+        if (out && out.before !== out.after) logChange(req, 'settings-sgn-percent', labelOf('admin.priceSettingsLabel'), 'admin.priceFieldSgnPercent', out.before, out.after);
+        noStore(res);
+        res.json({ sgnPercent: billing.getSettings().sgnPercent });
     });
 
     // El estado de cuenta de UNA compañía, visto por SGN (la hoja «Estado de cuenta» de Nuestros Clientes).

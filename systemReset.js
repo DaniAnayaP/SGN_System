@@ -100,6 +100,11 @@ const TABLES = {
     ec_appointments: { action: WIPE, group: 'captures' },
     ec_appointment_photos: { action: WIPE, group: 'captures' }, // las fotos de antes y después de cada cita (Atender la cita, 2026-12-11)
     ec_actions: { action: WIPE, group: 'captures' }, // las claves de las acciones de la App del equipo (para no repetir un reintento)
+    // Cobro, pieza 3 (2026-12-13): la membresía del cliente final. Precio y días de prueba de cada negocio, la prueba y lo pagado de cada cliente final y los pagos que el negocio registró: son de los clientes (y de sus clientes finales): se van con ellos.
+    // El modo («Cobra SGN» / «Cobra el negocio») y el porcentaje de SGN viven en saas_price_settings (KEEP).
+    ec_membership_settings: { action: WIPE, group: 'captures' },
+    ec_memberships: { action: WIPE, group: 'captures' },
+    ec_membership_payments: { action: WIPE, group: 'captures' },
     // Mi cartera de servicios (2026-12-11, pieza 1): la cuenta única de persona (con su foto y su personalización), sus aparatos con sesión y sus vínculos con los negocios. Se van junto con los clientes finales a los que están ligados
     ec_persons: { action: WIPE, group: 'captures' },
     ec_person_sessions: { action: WIPE, group: 'captures' },
@@ -317,7 +322,7 @@ const TABLES = {
     plan_permission_cost_adjust: { action: KEEP, group: 'plans' },
     plan_permission_costs: { action: KEEP, group: 'plans' },
     saas_price_list: { action: KEEP, group: 'plans' }, // Cobro, pieza 2: lo que SGN cobra al mes por cada apartado suelto (lista de precios de SGN; no es de ninguna compañía)
-    saas_price_settings: { action: KEEP, group: 'plans' }, // Cobro, pieza 2: la moneda de la lista y la cuota por cliente final (una sola fila de SGN)
+    saas_price_settings: { action: KEEP, group: 'plans' }, // Cobro, pieza 2: la moneda de la lista y la cuota por cliente final (una sola fila de SGN); pieza 3: también el modo «Cobra SGN / Cobra el negocio» y el porcentaje de SGN
     billing_usage_peaks: { action: WIPE, group: 'clients' }, // Cobro, pieza 2: el máximo de usuarios y de centros de costo de cada compañía en cada mes (son de la compañía; se van con ella)
     // Equipo SaaS y lo suyo
     saas_user_grants: { action: KEEP, group: 'saasTeam' },

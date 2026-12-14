@@ -3,7 +3,8 @@
 // COBRO, PIEZA 2 (Daniel, 2026-12-10/13): la LISTA DE PRECIOS por apartado y el ESTADO DE CUENTA mensual de cada negocio. db.js lo carga con UNA línea y exporta `billing`.
 //
 //   saas_price_list       un precio por apartado (llave de MODULE_CATALOG): lo que SGN cobra al mes por un apartado que NO viene en el nivel del cliente. 0 = «sin definir».
-//   saas_price_settings   una sola fila: la moneda de la lista y la cuota fija por cliente final («Parte de SGN», decisión A). 0 = «sin definir».
+//   saas_price_settings   una sola fila: la moneda de la lista y la cuota fija por cliente final («Parte de SGN», decisión A). 0 = «sin definir». Pieza 3: también quién les cobra a los clientes finales
+//                         (final_mode: 'sgn' «Cobra SGN» de fábrica | 'biz' «Cobra el negocio») y el porcentaje de SGN (sgn_percent, 0 = «sin definir», decisión D; la cifra es de Daniel).
 //   billing_usage_peaks   el MÁXIMO de usuarios activos y de centros de costo que un negocio llegó a tener en cada mes (regla E: «lo de más = el máximo del mes»).
 //
 // REGLAS (decisiones A y E aprobadas por Daniel; C y D siguen sin dato):
@@ -17,6 +18,10 @@
 const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 const MAX_MONEY = 1000000000;
 const CURRENCIES = ['MXN', 'USD'];
+// COBRO, PIEZA 3 (Daniel, 2026-12-13): ¿quién les cobra a los clientes finales de un negocio? 'sgn' = «Cobra SGN» (una cuota fija por cliente final: la «Parte de SGN», decisión A; es el modo de la pieza 2 y por eso es el de
+// fábrica) y 'biz' = «Cobra el negocio» (el negocio vende su membresía y SGN se queda un PORCENTAJE de lo que el negocio registró como cobrado; decisión D). El porcentaje es de Daniel: nace en 0 = «sin definir».
+const FINAL_MODES = ['sgn', 'biz'];
+const MAX_PERCENT = 100;
 // «Tecnología de la información» se abre en todo contrato (ver applyEffectiveEntitlements): nunca se cobra como apartado suelto.
 const ALWAYS_INCLUDED_MODULES = ['information-technology'];
 const MAX_MONTHS_LISTED = 24;
@@ -28,9 +33,17 @@ function cleanMoney(value) {
     if (Math.abs(value * 100 - Math.round(value * 100)) > 1e-6) return null;
     return round2(value);
 }
+// Porcentaje válido: número finito de 0 a 100 con 2 decimales como máximo. null si no lo es.
+function cleanPercent(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > MAX_PERCENT) return null;
+    if (Math.abs(value * 100 - Math.round(value * 100)) > 1e-6) return null;
+    return round2(value);
+}
 
 module.exports = function createBillingDb(db, deps) {
     const { getClientById, getPlanByName, getClientAddenda, countClientActiveUsers, countCostCenters, getModuleCatalog, timeZone } = deps;
+    // Lo que el negocio registró como cobrado a sus clientes finales en un mes (membresías pagadas a mano): lo da endMembershipDb.js. Sin él (pruebas sueltas) no hay pagos.
+    const paymentsOfMonth = (clientId, month) => (deps.membership && deps.membership.paymentsOfMonth ? deps.membership.paymentsOfMonth(clientId, month) : []);
 
     db.exec(`
         CREATE TABLE IF NOT EXISTS saas_price_list (
@@ -56,6 +69,10 @@ module.exports = function createBillingDb(db, deps) {
             PRIMARY KEY (client_id, month)
         );
     `);
+    // Pieza 3: el modo («Cobra SGN» de fábrica) y el porcentaje de SGN (0 = sin definir). Una base de la pieza 2 recibe las columnas aquí.
+    const settingsColumns = db.prepare('PRAGMA table_info(saas_price_settings)').all().map((c) => c.name);
+    if (!settingsColumns.includes('final_mode')) db.exec("ALTER TABLE saas_price_settings ADD COLUMN final_mode TEXT NOT NULL DEFAULT 'sgn'");
+    if (!settingsColumns.includes('sgn_percent')) db.exec('ALTER TABLE saas_price_settings ADD COLUMN sgn_percent REAL NOT NULL DEFAULT 0 CHECK (sgn_percent >= 0 AND sgn_percent <= 100)');
 
     // ---- meses (calendario en la zona horaria de SGN) ----------------------------------------------------------------------------------------------
     const monthFormatter = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit' });
@@ -95,7 +112,24 @@ module.exports = function createBillingDb(db, deps) {
     // ---- la lista de precios ------------------------------------------------------------------------------------------------------------------------
     function getSettings() {
         const row = db.prepare('SELECT * FROM saas_price_settings WHERE id = 1').get();
-        return { currency: row.currency, finalCustomerFee: row.final_customer_fee || 0, updatedAt: row.updated_at, updatedBy: row.updated_by };
+        return {
+            currency: row.currency, finalCustomerFee: row.final_customer_fee || 0, finalMode: FINAL_MODES.includes(row.final_mode) ? row.final_mode : 'sgn', sgnPercent: row.sgn_percent || 0,
+            updatedAt: row.updated_at, updatedBy: row.updated_by,
+        };
+    }
+    // Pieza 3: quién les cobra a los clientes finales ('sgn' | 'biz') y el porcentaje de SGN (0 = sin definir). Devuelven { before, after } o null si el valor no es válido.
+    function setFinalMode(mode, by) {
+        if (!FINAL_MODES.includes(mode)) return null;
+        const before = getSettings();
+        db.prepare("UPDATE saas_price_settings SET final_mode = ?, updated_at = datetime('now'), updated_by = ? WHERE id = 1").run(mode, by || '');
+        return { before: before.finalMode, after: getSettings().finalMode };
+    }
+    function setSgnPercent(percent, by) {
+        const clean = cleanPercent(percent);
+        if (clean === null) return null;
+        const before = getSettings();
+        db.prepare("UPDATE saas_price_settings SET sgn_percent = ?, updated_at = datetime('now'), updated_by = ? WHERE id = 1").run(clean, by || '');
+        return { before: before.sgnPercent, after: getSettings().sgnPercent };
     }
     function setCurrency(currency, by) {
         if (!CURRENCIES.includes(currency)) return null;
@@ -202,9 +236,15 @@ module.exports = function createBillingDb(db, deps) {
             if (extraCenters > 0) line('centers', { qty: extraCenters, unit: plan.costPerCostCenter || 0, currency: planCurrency });
         }
 
-        // 4) la «Parte de SGN» por clientes finales (decisión A: el negocio cobra en mostrador y SGN le cobra esto en su estado de cuenta)
+        // 4) los clientes finales del negocio. «Cobra SGN» (de fábrica): la «Parte de SGN» por cada cliente final dado de alta (decisión A: el negocio cobra en mostrador y SGN le cobra esto en su estado de cuenta).
+        // «Cobra el negocio» (pieza 3, decisión D): SGN se queda su PORCENTAJE de lo que el negocio REGISTRÓ como cobrado en el mes (una línea por moneda). Sin porcentaje definido, la línea sale «Sin definir» y vale 0.
         const finals = countFinalCustomers(clientId, month);
-        if (finals > 0) line('finals', { qty: finals, unit: settings.finalCustomerFee, currency: settings.currency });
+        if (settings.finalMode === 'biz') {
+            paymentsOfMonth(clientId, month).forEach((p) => {
+                const percent = settings.sgnPercent;
+                lines.push({ kind: 'commission', key: '', labelKey: '', qty: p.count, base: round2(p.total), percent, unit: 0, amount: round2(p.total * percent / 100), currency: p.currency, state: percent > 0 ? 'priced' : 'undefined' });
+            });
+        } else if (finals > 0) line('finals', { qty: finals, unit: settings.finalCustomerFee, currency: settings.currency });
 
         const totalsByCurrency = new Map();
         lines.forEach((l) => totalsByCurrency.set(l.currency, round2((totalsByCurrency.get(l.currency) || 0) + l.amount)));
@@ -212,7 +252,7 @@ module.exports = function createBillingDb(db, deps) {
         return {
             clientId: client.id, clientName: client.company_name, month, status: open ? 'open' : 'closed',
             plan: plan ? { name: plan.name, currency: planCurrency } : null,
-            usage: usageOut, finalCustomers: finals,
+            usage: usageOut, finalCustomers: finals, finalMode: settings.finalMode,
             lines,
             totals: [...totalsByCurrency.entries()].map(([currency, amount]) => ({ currency, amount })),
             incomplete: lines.some((l) => l.state === 'undefined'),
@@ -220,8 +260,8 @@ module.exports = function createBillingDb(db, deps) {
     }
 
     return {
-        CURRENCIES, MAX_MONEY, cleanMoney, currentMonth, isValidMonth, listMonths,
-        getSettings, setCurrency, setFinalCustomerFee, listPrices, isModuleKey, setPrice,
+        CURRENCIES, MAX_MONEY, FINAL_MODES, MAX_PERCENT, cleanMoney, cleanPercent, currentMonth, isValidMonth, listMonths,
+        getSettings, setCurrency, setFinalCustomerFee, setFinalMode, setSgnPercent, listPrices, isModuleKey, setPrice,
         recordUsagePeak, statement,
     };
 };

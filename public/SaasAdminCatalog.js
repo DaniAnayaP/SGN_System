@@ -297,12 +297,12 @@ window.SAAS_ADMIN_CATALOG = [
             {
                 // Lista de precios (Cobro, pieza 2; Servicio a Cliente › Preparar; Daniel, 2026-12-13): SGN escribe lo que cobra al mes por cada apartado que un negocio contrata además de su nivel, la moneda de la lista y la cuota por cliente final («Parte de SGN»).
                 // Nada viene escrito de fábrica (todo nace «sin definir» = 0). SGN no guarda tarjetas ni mueve dinero. Admin-Precios.html + server.js/billingRoutes.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su
-                // posición (LEAVES de billingRoutes.js: tabla::a0 cambiar el precio de un apartado, a1 cambiar la moneda, a2 cambiar la cuota por cliente final). Lo nuevo va al final.
+                // posición (LEAVES de billingRoutes.js: tabla::a0 cambiar el precio de un apartado, a1 cambiar la moneda, a2 cambiar la cuota por cliente final, a3 cambiar quién les cobra a los clientes finales y a4 cambiar el porcentaje de SGN: Cobro, pieza 3). Lo nuevo va al final.
                 itemId: 'saas-prices', labelKey: 'menu.saasPrices', href: 'Admin-Precios.html',
                 apartados: [
                     tablaApartado('tabla',
                         ['Tipo', 'Apartado', 'Precio al mes', 'Moneda', 'Último cambio'],
-                        ['Cambiar el precio de un apartado', 'Cambiar la moneda de la lista', 'Cambiar la cuota por cliente final']),
+                        ['Cambiar el precio de un apartado', 'Cambiar la moneda de la lista', 'Cambiar la cuota por cliente final', 'Cambiar quién les cobra a los clientes finales', 'Cambiar el porcentaje de SGN']),
                 ],
             },
         ],

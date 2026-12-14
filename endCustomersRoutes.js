@@ -77,7 +77,7 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
     const {
         requireAuth, rateLimit, endCustomers: store, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getColumnGrantLevel, getClientModuleKeys, getClientById, getClientBranding,
         getClientLogin, getClientLoginIconPng, logTableChange, getSystemColumnsForRecord, changedByLabel, layoutQrRows, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
-        hasColumnGrant, getUserById, listBusinessUsers,
+        hasColumnGrant, getUserById, listBusinessUsers, endMembership: membership,
     } = deps;
 
     // =====================================================================================================================================================
@@ -677,6 +677,8 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         const shared = (a) => (a.status === 'done' && a.photosShared > 0 ? store.listPhotos(req.ec.clientId, a.id, { onlyShared: true }).map((p) => ({ id: p.id, kind: p.kind })) : []);
         return {
             customer: { name: req.ec.customer.name, phone: ec.showPhone(req.ec.customer.phone), visits: past.filter((a) => a.status === 'done').length },
+            // Cobro, pieza 3: su suscripción. Sin precio definido (state 'off') la app funciona como siempre. Nunca lleva quién cobra ni el porcentaje de SGN.
+            membership: membership.membershipOf(req.ec.clientId, req.ec.customer.id),
             upcoming: upcoming.map((a) => publicAppt(a, nowMs)), past: past.map((a) => publicAppt(a, nowMs, shared(a))),
         };
     };
@@ -731,7 +733,16 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         if (out.error) return res.status(400).json({ code: out.error });
         res.json({ slots: out.slots.map((s) => s.time), timeZone: out.tz });
     });
+    // Cobro, pieza 3: «Pagaré en el negocio» / «Avisar que ya pagué». Solo AVISA al negocio (fase 1: el pago es a mano); quien confirma es el negocio. Sin precio definido no hay nada que avisar.
+    app.post('/api/public/ec/:token/membership/request', pageLimiter, withBusiness, withCustomer, (req, res) => {
+        const out = membership.requestPayment(req.ec.clientId, req.ec.customer.id);
+        if (out.error === 'OFF') return res.status(409).json({ code: 'MEMBERSHIP_OFF' });
+        if (out.error) return res.status(409).json({ code: out.error, membership: out.membership });
+        res.json({ membership: out.membership });
+    });
     app.post('/api/public/ec/:token/appointments', pageLimiter, withBusiness, withCustomer, (req, res) => {
+        // Cobro, pieza 3: con la membresía vencida o por confirmar no se piden citas nuevas (las que ya tenía se quedan). Con prueba o suscripción activa, o sin precio definido, todo sigue igual.
+        if (!membership.canBook(req.ec.clientId, req.ec.customer.id)) return res.status(403).json({ code: 'MEMBERSHIP', membership: membership.membershipOf(req.ec.clientId, req.ec.customer.id) });
         const b = req.body || {};
         // sucursal: sin ella (vacía o 0) = no escogió; lo que no sea un entero positivo (número o su texto de dígitos) se manda como -1 y el almacén lo rechaza igual que a una sucursal que no existe
         const rawSite = b.siteId;
