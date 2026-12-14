@@ -208,6 +208,8 @@ const isoDateOk = (v) => {
     const x = new Date(Date.UTC(y, m - 1, d));
     return x.getUTCFullYear() === y && x.getUTCMonth() === m - 1 && x.getUTCDate() === d && y >= 1990 && y <= 2100;
 };
+// el día de cierre que se propone (y el más tardío que se deja elegir): hoy; si la falla trae una fecha más adelante que hoy (por la diferencia de horario con el servidor) ese día, para que el calendario nunca quede al revés
+const closeDayFor = (c) => (DAY_RE.test(c.reportedOn || '') && dayNumber(c.reportedOn) > dayNumber(todayIso()) ? c.reportedOn : todayIso());
 const daysText = (n) => t(n === 1 ? 'main.mtDays1' : 'main.mtDays', { n });
 const moneyText = (n) => { const v = Number(n); return Number.isFinite(v) && v > 0 ? new Intl.NumberFormat(localeOf(), { style: 'currency', currency: 'MXN' }).format(v) : ''; };
 
@@ -418,12 +420,19 @@ function render() {
     }
 }
 
+// El servidor contesta sus rechazos en español: lo de ESTA pantalla (la descripción empieza con «Correctivo · …») se ve en el idioma elegido según el tipo de rechazo; lo demás se deja como lo dijo el servidor.
+const REJECT_BY_STATUS = { 400: 'admin.saveError', 403: 'home.mtcErrForbidden', 404: 'home.mtcErrGone', 409: 'home.mtcErrStatus', 422: 'home.mtcErrLimit' };
+function rejectedText(r) {
+    const mine = String(r.description || '').startsWith(`${t('menu.opCentroDistMttoCorrectivo')} · `);
+    if (mine && currentLang() !== 'es' && REJECT_BY_STATUS[r.status]) return t(REJECT_BY_STATUS[r.status]);
+    return r.message || '';
+}
 function renderRejectedBanner() {
     const rejected = sync().listRejected();
     if (!rejected.length) return;
     const box = document.createElement('div');
     box.className = 'relapp-rejected';
-    box.innerHTML = `<b><i class="bx bx-error-circle" aria-hidden="true"></i> ${esc(t('home.relappRejectedTitle'))}</b>${rejected.map((r) => `<p>${esc(r.description)}${r.message ? ` — ${esc(r.message)}` : ''}</p>`).join('')}<button type="button" class="home-carga-secondary-btn">${esc(t('home.relappRejectedOk'))}</button>`;
+    box.innerHTML = `<b><i class="bx bx-error-circle" aria-hidden="true"></i> ${esc(t('home.relappRejectedTitle'))}</b>${rejected.map((r) => `<p>${esc(r.description)}${rejectedText(r) ? ` — ${esc(rejectedText(r))}` : ''}</p>`).join('')}<button type="button" class="home-carga-secondary-btn">${esc(t('home.relappRejectedOk'))}</button>`;
     box.querySelector('button').addEventListener('click', () => { sync().clearRejected(); });
     bodyEl.appendChild(box);
 }
@@ -607,7 +616,7 @@ function renderDetail() {
         btn.type = 'button';
         btn.setAttribute('data-help-key', 'appMtcCerrar');
         btn.innerHTML = `<i class="bx bx-check-circle" aria-hidden="true"></i> <span>${esc(t('main.mtCloseFault'))}</span>`;
-        btn.addEventListener('click', () => { closeDraft = { cause: '', actionDone: '', repairedBy: c.assignedTo || '', closedOn: todayIso(), cost: '' }; view = 'close'; render(); setScroll(0); });
+        btn.addEventListener('click', () => { closeDraft = { cause: '', actionDone: '', repairedBy: c.assignedTo || '', closedOn: closeDayFor(c), cost: '' }; view = 'close'; render(); setScroll(0); });
         bodyEl.appendChild(btn);
     }
     if (c.status === 'closed') bodyEl.appendChild(el('p', 'pm-app-note', t('home.mtcClosedNote')));
@@ -641,7 +650,7 @@ function openViewer(c, start) {
     const img = scrim.querySelector('#mtc-vimg');
     let token = 0;
     const draw = async () => {
-        scrim.querySelector('#mtc-vcount').textContent = t('main.incFotoDe', { n: index + 1, total: photos.length });
+        scrim.querySelector('#mtc-vcount').textContent = t('home.mtcPhotoOf', { n: index + 1, total: photos.length });
         scrim.querySelector('#mtc-vprev').disabled = index <= 0;
         scrim.querySelector('#mtc-vnext').disabled = index >= photos.length - 1;
         img.removeAttribute('src');
@@ -1021,7 +1030,7 @@ function renderClose() {
     const on = el('input', 'pm-app-input');
     on.id = 'mtc-on';
     on.type = 'date';
-    on.max = todayIso();
+    on.max = closeDayFor(c);
     if (DAY_RE.test(c.reportedOn || '')) on.min = c.reportedOn;
     on.value = closeDraft.closedOn;
     const onDate = () => { closeDraft.closedOn = on.value; };
@@ -1055,7 +1064,7 @@ function actionProblem(c, type) {
     if (!d.actionDone.trim()) return ['#mtc-action', t('main.mtNeedAction')];
     if (!d.repairedBy.trim()) return ['#mtc-by', t('main.mtNeedRepairedBy')];
     if (!isoDateOk(d.closedOn)) return ['#mtc-on', t('main.mtNeedClosedOn')];
-    if (dayNumber(d.closedOn) > dayNumber(todayIso()) + 1) return ['#mtc-on', t('home.mtcErrFuture')];
+    if (dayNumber(d.closedOn) > dayNumber(closeDayFor(c)) + 1) return ['#mtc-on', t('home.mtcErrFuture')];
     if (DAY_RE.test(c.reportedOn || '') && dayNumber(d.closedOn) < dayNumber(c.reportedOn)) return ['#mtc-on', t('home.mtcErrOrder')];
     if (d.cost !== '' && !(Number(d.cost) >= 0 && Number(d.cost) <= 1e9)) return ['#mtc-cost', t('home.mtcErrCost')];
     return null;

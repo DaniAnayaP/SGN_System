@@ -14997,6 +14997,7 @@
     "mtcNo": "No",
     "mtcPreparing": "Preparing the photo…",
     "mtcErrPhoto": "That photo couldn't be used. Try another one.",
+    "mtcPhotoOf": "Photo {n} of {total}",
     "mtcPhotosNeedSignal": "Photos need a signal to be viewed: try again when you are connected.",
     "mtcSavedNewOffline": "No signal: the fault is saved on your phone and will be sent by itself.",
     "mtcSavedOffline": "No signal: the change is saved on your phone and will be sent by itself.",

@@ -14997,6 +14997,7 @@
     "mtcNo": "No",
     "mtcPreparing": "Preparando la foto…",
     "mtcErrPhoto": "No se pudo usar esa foto. Prueba con otra.",
+    "mtcPhotoOf": "Foto {n} de {total}",
     "mtcPhotosNeedSignal": "Las fotos se ven con señal: inténtalo cuando tengas conexión.",
     "mtcSavedNewOffline": "Sin señal: la falla quedó en tu celular y se enviará sola.",
     "mtcSavedOffline": "Sin señal: el cambio quedó en tu celular y se enviará solo.",
