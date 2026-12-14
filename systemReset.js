@@ -111,6 +111,7 @@ const TABLES = {
     ec_person_links: { action: WIPE, group: 'captures' },
     ec_person_pin_resets: { action: WIPE, group: 'captures' },   // PIN perdido (Pulido de Mi cartera, 2026-12-12): los restablecimientos que hizo soporte (solo el hash del PIN temporal, que se borra al usarse o vencer); son de las personas
     ec_person_icon: { action: WIPE, group: 'captures' },         // el ícono propio de la pantalla de inicio (Daniel, 2026-12-12): la imagen que eligió la persona y su enlace público; se va con la cuenta
+    ec_person_events: { action: WIPE, group: 'captures' },       // Actividad (Daniel, 2026-12-14): el rastro de los cambios de su cuenta (PIN, sesiones, foto, ícono) y de los negocios que quitó; se va con la cuenta
     ec_person_biz_sessions: { action: WIPE, group: 'captures' }, // las huellas de las sesiones de negocio que acuñó /mi, para cerrarlas al quitar un servicio o restablecer el PIN
     // Mi cartera de servicios (2026-12-11, pieza 2): Finanzas personales «Solo yo». Son datos de la PERSONA (movimientos, fotos de tickets, topes y metas); se van junto con la cuenta de persona.
     // El interruptor global «Finanzas personales para clientes» vive en system_state (KEEP): un reinicio no lo prende ni lo apaga.

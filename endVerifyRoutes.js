@@ -18,6 +18,7 @@ const { getTransport } = require('./endVerifyTransport');
 
 module.exports = function registerEndVerifyRoutes(app, deps) {
     const { rateLimit, endVerify: vstore, endPersons: store, withPerson, secure, pageLimiter, hashPassword, secret } = deps;
+    const logAct = deps.logAct || (() => false); // Actividad: anota «verificaste tu celular» (nunca cambia lo que responde la ruta)
     const transport = deps.transport || getTransport();
     const keys = ev.deriveKeys(secret);
     const ipLimiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
@@ -97,6 +98,7 @@ module.exports = function registerEndVerifyRoutes(app, deps) {
         }
         if (!vstore.consumeCode(live.id)) return bad(res, 'NO_CODE', 400);
         vstore.markVerified(person.id, person.phone);
+        logAct(person.id, 'phone_verified');
         res.json({ ok: true, verify: meSummary(store.getPerson(person.id)) });
     });
 
@@ -126,6 +128,7 @@ module.exports = function registerEndVerifyRoutes(app, deps) {
         const pinHash = await hashPassword(newPin);
         if (!vstore.consumeCode(live.id)) return bad(res, 'BAD_CODE', 400);
         vstore.setPinByCode(person.id, pinHash);
+        logAct(person.id, 'pin_reset_code');
         res.json({ ok: true });
     });
 

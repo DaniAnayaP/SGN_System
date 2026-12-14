@@ -1,0 +1,91 @@
+/* Mi cartera · ACTIVIDAD (Daniel, 2026-12-14): estilos de la pestaña «Actividad» de /mi. Usa las mismas variables de mi-app.css (claro y oscuro). Sin letras ni imágenes de otros sitios. */
+.mi-act { gap: .6rem; }
+.mi-act-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.mi-act-chip { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.6rem; padding: .35rem .85rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font-weight: 600; font-size: .92rem; }
+.mi-act-chip i { display: inline-grid; width: 1rem; height: 1rem; }
+.mi-act-chip i svg { width: 100%; height: 100%; }
+.mi-act-chip.on { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
+.mi-act-chip:focus-visible, .mi-act-main:focus-visible, .mi-act-go:focus-visible, .mi-act-cat:focus-visible, .mi-act-opt:focus-visible, .mi-act-switch:focus-visible, .mi-act-backbtn:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+
+.mi-act-sec { display: flex; align-items: center; gap: .5rem; margin: .7rem 0 .1rem; font-size: 1.05rem; font-weight: 800; }
+.mi-act-cnt { background: #F2B84B; color: #1d1d22; border-radius: 999px; padding: .05rem .55rem; font-size: .75rem; font-weight: 800; }
+.mi-act-ev { display: flex; gap: .5rem; align-items: flex-start; min-width: 0; }
+.mi-act-dt { flex: 0 0 2.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 3rem; padding: .3rem 0; border-radius: 12px; background: var(--mi-soft); color: var(--mi-muted); font-size: .72rem; line-height: 1.15; text-transform: lowercase; }
+.mi-act-dt b { font-size: .95rem; color: var(--mi-text); }
+.mi-act-dt small { font-size: .62rem; }
+.mi-act-dt.blank { background: transparent; }
+.mi-act-card { flex: 1 1 auto; min-width: 0; border: 1px solid var(--mi-line); border-radius: 16px; background: var(--mi-card); box-shadow: var(--mi-shadow); overflow: hidden; }
+.mi-act-card.attn { border-color: #c9922a; background: color-mix(in srgb, #F2B84B 10%, var(--mi-card)); }
+.mi-act-main { display: flex; gap: .6rem; align-items: flex-start; width: 100%; padding: .65rem .7rem; border: 0; background: transparent; color: inherit; text-align: left; }
+.mi-act-txt { min-width: 0; display: grid; gap: .08rem; }
+.mi-act-txt small { color: var(--mi-muted); font-size: .74rem; }
+.mi-act-txt strong { font-size: .95rem; line-height: 1.25; overflow-wrap: anywhere; }
+.mi-act-det { font-size: .84rem; color: var(--mi-muted); overflow-wrap: anywhere; }
+.mi-act-st { display: inline-block; max-width: 100%; vertical-align: top; font-style: normal; font-weight: 700; border-radius: 999px; padding: .02rem .5rem; font-size: .74rem; background: var(--mi-soft); color: var(--mi-text); white-space: normal; }
+.mi-act-st.warn { background: color-mix(in srgb, #F2B84B 28%, var(--mi-card)); color: var(--mi-warn); }
+.mi-act-st.info { background: color-mix(in srgb, var(--mi-blue) 16%, var(--mi-card)); color: var(--mi-blue); }
+.mi-act-st.ok { background: color-mix(in srgb, var(--mi-ok) 16%, var(--mi-card)); color: var(--mi-ok); }
+.mi-act-st.mute { color: var(--mi-muted); }
+.mi-act-go { display: inline-flex; align-items: center; min-height: 2.4rem; margin: 0 .7rem .65rem 3.9rem; padding: .3rem .9rem; border-radius: 999px; border: 1px solid var(--mi-line); background: transparent; color: var(--mi-text); font-weight: 700; font-size: .85rem; }
+.mi-act-more { margin-top: .3rem; }
+
+/* El ícono de cada servicio */
+.mi-act-tile { --c: #9aa5b3; display: inline-grid; place-items: center; flex: 0 0 auto; width: 2.6rem; height: 2.6rem; border-radius: 12px; background: var(--mi-soft); background: color-mix(in srgb, var(--c) 20%, var(--mi-card)); color: var(--c); color: color-mix(in srgb, var(--c) 58%, var(--mi-text)); }
+.mi-act-tile svg { width: 1.4rem; height: 1.4rem; }
+.mi-act-tile.sm { width: 1.8rem; height: 1.8rem; border-radius: 9px; }
+.mi-act-tile.sm svg { width: 1.05rem; height: 1.05rem; }
+.mi-act-tile[data-c="fin"] { --c: #4CC3B0; } .mi-act-tile[data-c="inv"] { --c: #F2B84B; } .mi-act-tile[data-c="adv"] { --c: #7FB2FF; } .mi-act-tile[data-c="loan"] { --c: #C79BFF; } .mi-act-tile[data-c="opp"] { --c: #6EDC9A; }
+.mi-act-tile[data-c="space"] { --c: #FF8FB1; } .mi-act-tile[data-c="biz"] { --c: #FFA46B; } .mi-act-tile[data-c="learn"] { --c: #B7D96B; } .mi-act-tile[data-c="acct"] { --c: #A9B1BD; } .mi-act-tile[data-c="note"] { --c: #FFD166; } .mi-act-tile[data-c="all"] { --c: #6f9bf0; }
+
+/* Las hojas de abajo (Categoría y Opciones) */
+.mi-act-bg { position: fixed; inset: 0; }
+.mi-act-scrim { position: absolute; inset: 0; width: 100%; border: 0; background: transparent; padding: 0; }
+.mi-act-sheet { position: relative; z-index: 1; display: grid; gap: .8rem; }
+.mi-act-grab { width: 2.4rem; height: .28rem; border-radius: 99px; background: var(--mi-line); margin: 0 auto -.2rem; }
+.mi-act-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.mi-act-cat { display: flex; align-items: center; gap: .5rem; min-width: 0; min-height: 2.9rem; padding: .35rem .5rem; border-radius: 12px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font-weight: 600; font-size: .86rem; text-align: left; }
+.mi-act-cat.sel { border-color: var(--mi-primary); background: color-mix(in srgb, var(--mi-primary) 14%, var(--mi-card)); }
+.mi-act-catname { flex: 1 1 auto; min-width: 0; line-height: 1.15; overflow-wrap: anywhere; }
+.mi-act-cat small { color: var(--mi-muted); font-size: .72rem; font-weight: 700; }
+.mi-act-tick { display: inline-grid; width: 1rem; height: 1rem; color: var(--mi-primary); flex: 0 0 auto; }
+.mi-act-tick svg { width: 100%; height: 100%; }
+.mi-act-switch { display: flex; align-items: center; justify-content: space-between; gap: .8rem; width: 100%; padding: .6rem .7rem; border-radius: 14px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); text-align: left; }
+.mi-act-switch span { display: grid; gap: .1rem; min-width: 0; }
+.mi-act-switch small { color: var(--mi-muted); font-size: .8rem; }
+.mi-act-sw { position: relative; flex: 0 0 auto; width: 2.7rem; height: 1.5rem; border-radius: 999px; background: var(--mi-line); transition: background .15s; }
+.mi-act-sw::after { content: ""; position: absolute; top: .15rem; left: .15rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: #fff; transition: transform .15s; }
+.mi-act-sw.on { background: var(--mi-primary); }
+.mi-act-sw.on::after { transform: translateX(1.2rem); }
+.mi-act-group { display: grid; gap: .4rem; }
+.mi-act-opts { display: flex; flex-wrap: wrap; gap: .45rem; }
+.mi-act-opt { min-height: 2.6rem; padding: .3rem .9rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font-weight: 600; font-size: .9rem; }
+.mi-act-opt.sel { border-color: var(--mi-primary); background: var(--mi-primary); color: var(--mi-ink); }
+
+/* El detalle de una tarjeta */
+.mi-act-back { display: flex; align-items: center; gap: .6rem; }
+.mi-act-back h1 { font-size: 1.2rem; }
+.mi-act-backbtn { display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); }
+.mi-act-backbtn svg { width: 1.2rem; height: 1.2rem; }
+.mi-act-hero { display: flex; gap: .8rem; align-items: center; min-width: 0; }
+.mi-act-hero .mi-act-tile { width: 3.4rem; height: 3.4rem; border-radius: 16px; }
+.mi-act-hero .mi-act-tile svg { width: 1.8rem; height: 1.8rem; }
+.mi-act-hero > div { min-width: 0; display: grid; gap: .1rem; }
+.mi-act-hero small { color: var(--mi-muted); font-size: .78rem; }
+.mi-act-hero strong { font-size: 1.1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.mi-act-amt { font-size: 1.4rem; font-weight: 800; }
+.mi-act-tl { list-style: none; margin: 0; padding: .4rem .8rem; border: 1px solid var(--mi-line); border-radius: 16px; background: var(--mi-card); }
+.mi-act-step { position: relative; display: flex; gap: .7rem; padding: .55rem 0; }
+.mi-act-step:not(:last-child)::after { content: ""; position: absolute; left: .78rem; top: 2.1rem; bottom: -.3rem; width: 2px; background: var(--mi-line); }
+.mi-act-step i { display: grid; place-items: center; flex: 0 0 auto; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid var(--mi-line); background: var(--mi-bg); }
+.mi-act-step.done i { background: var(--mi-ok); border-color: var(--mi-ok); color: var(--mi-bg); }
+.mi-act-step.done i svg { width: .9rem; height: .9rem; }
+.mi-act-step.cur i { border-color: var(--mi-primary); background: color-mix(in srgb, var(--mi-primary) 18%, var(--mi-card)); }
+.mi-act-step div { min-width: 0; }
+.mi-act-step b { font-size: .92rem; overflow-wrap: anywhere; }
+.mi-act-step small { display: block; color: var(--mi-muted); font-size: .78rem; }
+.mi-act-facts h2 { font-size: 1rem; }
+.mi-act-facts dl { margin: 0; display: grid; gap: .5rem; }
+.mi-act-facts dl div { display: flex; justify-content: space-between; gap: .8rem; }
+.mi-act-facts dt { color: var(--mi-muted); font-size: .88rem; flex: 0 0 auto; }
+.mi-act-facts dd { margin: 0; font-weight: 600; font-size: .9rem; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.mi-act-private { margin: 0; text-align: center; color: var(--mi-muted); font-size: .8rem; }

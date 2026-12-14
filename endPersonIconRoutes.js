@@ -11,6 +11,7 @@ const epi = require('./endPersonIcon');
 
 module.exports = function registerEndPersonIconRoutes(app, deps) {
     const { rateLimit, endPersonIcon: store, withPerson, secure, PUBLIC_DIR, fs, path } = deps;
+    const logAct = deps.logAct || (() => false); // Actividad: anota «cambiaste tu ícono» / «lo quitaste» (nunca cambia lo que responde la ruta)
     const composer = epi.createIconComposer({ publicDir: PUBLIC_DIR, fs, path });
     const SECURITY = { 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' };
     // Guardar: 30 por cada 15 minutos por persona. Servir (público, por IP): 180 por minuto (un «agregar a pantalla» pide 3 tamaños; varias personas pueden compartir una misma red)
@@ -30,9 +31,11 @@ module.exports = function registerEndPersonIconRoutes(app, deps) {
             base = await epi.buildBase(f.image);
             if (!base) return res.status(400).json({ code: 'ICON_IMAGE' });
         }
-        res.json({ icon: store.save(req.mi.person.id, { mode: f.mode, color: f.color, letters: f.letters, base }) });
+        const saved = store.save(req.mi.person.id, { mode: f.mode, color: f.color, letters: f.letters, base });
+        logAct(req.mi.person.id, 'icon_set');
+        res.json({ icon: saved });
     });
-    app.delete('/api/public/mi/icon', secure, withPerson, saveLimiter, (req, res) => { store.remove(req.mi.person.id); res.json({ icon: null }); });
+    app.delete('/api/public/mi/icon', secure, withPerson, saveLimiter, (req, res) => { store.remove(req.mi.person.id); logAct(req.mi.person.id, 'icon_removed'); res.json({ icon: null }); });
 
     app.get('/mi/i/:token/:file', serveLimiter, async (req, res) => {
         const m = /^(180|192|512)\.png$/.exec(String(req.params.file || ''));

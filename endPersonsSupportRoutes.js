@@ -25,6 +25,7 @@ const MESSAGES = {
 
 module.exports = function registerEndPersonsSupportRoutes(app, deps) {
     const { requireAuth, requireAdmin, rateLimit, endPersons: store, hashPassword, hasSaasGrant, getSaasUserGrants, logSaasChange, changedByLabel, endVerify: verify } = deps;
+    const logAct = deps.endActivity ? deps.endActivity.logEvent : () => false; // Actividad de la persona: anota «soporte restableció tu PIN» (sin el nombre del agente ni el PIN)
     const limiter = (windowMs, max, keyOf) => rateLimit({
         windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT', message: MESSAGES.RATE_LIMIT }, ...(keyOf ? { keyGenerator: keyOf } : {}),
     });
@@ -94,6 +95,7 @@ module.exports = function registerEndPersonsSupportRoutes(app, deps) {
         const reset = store.createPinReset(person.id, { tempHash: await hashPassword(tempPin), agentId: req.user.sub, agentLabel: changedByLabel(req) });
         // el renglón de historial lleva a quién (su id), quién de soporte y cuándo; el PIN no va en ningún lado
         logSaasChange(req, TABLE_KEY, reset.id, `Persona #${person.id}`, 'main.walletSupportFieldReset', '', ep.TEMP_PIN_HOURS + ' h', 'create');
+        logAct(person.id, 'pin_reset_support');
         res.status(201).json({ pin: tempPin, expiresAt: reset.expiresAt, hours: ep.TEMP_PIN_HOURS, reset: resetRow(reset), person: { id: person.id, name: person.name, phoneMasked: ep.maskPhone(person.phone) } });
     });
 

@@ -79,5 +79,6 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
         if (!(err && (err.status === 400 || err.status === 413))) console.error('[avisos] error inesperado:', err && err.stack ? err.stack : err);
         res.status(err && (err.status === 400 || err.status === 413) ? err.status : 500).json({ code: 'ERROR' });
     });
-    return { meSummary, wants };
+    // collect: la misma bandeja de la campana (ya con «Cuenta › Notificaciones» aplicado), para que «Actividad» (endActivityRoutes.js) la muestre como categoría «Avisos» sin duplicar la lógica
+    return { meSummary, wants, collect };
 };

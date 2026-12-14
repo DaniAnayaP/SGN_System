@@ -1,0 +1,207 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// «Mi cartera» · ACTIVIDAD (Daniel, 2026-12-14): el historial de TODO lo que le pasa a la persona dentro de la app (como la pestaña «Actividad» de Uber). Este archivo SOLO LEE lo que ya guardan los demás servicios
+// (por eso no duplica nada) y guarda UNA tabla pequeña propia, ec_person_events, para lo que hoy no deja rastro: los cambios de la cuenta («Mi cuenta») y los negocios que la persona quitó.
+//   Fuentes que lee (todas con SU person_id; nunca nada de otras personas ni de los negocios):
+//     fin    ec_fin_movements (gastos e ingresos propios, sin los de Espacios) y ec_fin_goals (metas)
+//     inv    ec_inv_expenses (gastos con factura: estado y plazo) y ec_inv_mail_req (pedidos de factura por correo)
+//     adv    ec_adv_requests (adelantos de quincena)            loan  ec_loan_requests (solicitudes de préstamo)
+//     opp    ec_opp_interests (ofertas donde mostró interés)    space ec_space_log (solo lo que ella hizo o le hicieron, solo mientras es miembro)
+//     biz    ec_person_links (negocios ligados) y ec_person_events (negocios quitados)
+//     learn  ec_learn_seen (videos que marcó como vistos, de negocios que sigue ligados)
+//     acct   ec_person_events (PIN, sesiones cerradas, foto, ícono, celular verificado)
+//     note   los avisos de la campana (los arma endActivityRoutes.js con endNoticesRoutes.collect: no viven aquí)
+//   Cada fuente da UNA tarjeta por cosa (un adelanto = una tarjeta que cambia de estado, no una por cambio) y devuelve CÓDIGOS y datos (kind, status, amountCents, params, steps): el idioma lo pone la página.
+//   Las fechas se leen en el formato de cada tabla (ISO con «Z» o «2026-12-12 10:30:00») y salen SIEMPRE en UTC con «Z». «Por atender» (attn) = lo que pide una acción de la persona (ver `attn` de cada fuente).
+// Lo único que ESCRIBE es logEvent (ec_person_events, hasta 300 por persona, se borra con la cuenta). Nunca lanza: un fallo al anotar no puede romper la acción de verdad.
+// ---------------------------------------------------------------------------
+const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'biz', 'learn', 'acct', 'note'];
+// Lo que se anota en ec_person_events y a qué categoría pertenece (cualquier otro tipo se rechaza)
+const EVENT_CAT = {
+    account_created: 'acct', pin_set: 'acct', pin_changed: 'acct', pin_reset_code: 'acct', pin_reset_support: 'acct', sessions_closed: 'acct', photo_set: 'acct', photo_removed: 'acct', icon_set: 'acct', icon_removed: 'acct', phone_verified: 'acct',
+    biz_linked: 'biz', biz_unlinked: 'biz',
+};
+const MAX_EVENTS = 300;
+const NO_LIMIT = '9999-12-31'; // «sin límite»: así guarda Facturas la fecha límite de lo que nunca vence
+const SOON_DAYS = 7; // «por atender» en Facturas: el plazo se cierra en 7 días o menos
+
+const isoA = (s) => (s ? `${String(s).slice(0, 19)}Z` : '');                       // «2026-12-12T10:30:00Z» (ya viene así) → igual
+const isoB = (s) => (s ? `${String(s).slice(0, 19).replace(' ', 'T')}Z` : '');     // «2026-12-12 10:30:00» → «2026-12-12T10:30:00Z»
+const toB = (iso) => String(iso).slice(0, 19).replace('T', ' ');
+const dayNum = (ymd) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 : NaN; };
+const addDays = (ymd, n) => new Date((dayNum(ymd) + n) * 86400000).toISOString().slice(0, 10);
+const steps = (list) => list.filter((s) => s && s.at).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+const parseJson = (text) => { try { const v = text ? JSON.parse(text) : {}; return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } };
+
+module.exports = function createEndActivityDb(db) {
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS ec_person_events (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            kind       TEXT NOT NULL,
+            params     TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_person_events_person ON ec_person_events(person_id, created_at, id);
+    `);
+    const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+    // ---- lo único que se escribe ----
+    // params: solo texto corto, números y sí/no (nada más se guarda); `at` solo para anotar algo que ya había pasado (p. ej. cuándo se ligó un negocio que ahora se quita)
+    function logEvent(personId, kind, params, at) {
+        try {
+            const pid = Number(personId) || 0;
+            if (!pid || !EVENT_CAT[kind]) return false;
+            const clean = {};
+            for (const [k, v] of Object.entries(params && typeof params === 'object' ? params : {})) {
+                if (!/^[a-zA-Z]{1,20}$/.test(k)) continue;
+                if (typeof v === 'string') clean[k] = v.replace(/\s+/g, ' ').trim().slice(0, 80);
+                else if (typeof v === 'number' && Number.isFinite(v)) clean[k] = v;
+                else if (typeof v === 'boolean') clean[k] = v;
+            }
+            const stamp = typeof at === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(at) ? at : nowIso();
+            db.prepare('INSERT INTO ec_person_events (person_id, kind, params, created_at) VALUES (?, ?, ?, ?)').run(pid, kind, Object.keys(clean).length ? JSON.stringify(clean) : '', stamp);
+            db.prepare('DELETE FROM ec_person_events WHERE person_id = ? AND id NOT IN (SELECT id FROM ec_person_events WHERE person_id = ? ORDER BY id DESC LIMIT ?)').run(pid, pid, MAX_EVENTS);
+            return true;
+        } catch { return false; }
+    }
+
+    // ---- las fuentes (una por tabla) ----
+    // ts = expresión SQL de la hora del evento; key = expresión SQL del identificador estable (también desempata el orden); base = filtro de la persona (los «?» se llenan con baseArgs)
+    const eventIn = (cat) => Object.keys(EVENT_CAT).filter((k) => EVENT_CAT[k] === cat).map((k) => `'${k}'`).join(', ');
+    const SOURCES = [
+        { id: 'fin_mov', cat: 'fin', fmt: 'A', from: 'ec_fin_movements', base: 'person_id = ? AND space_id IS NULL', baseArgs: (p) => [p], ts: 'created_at', key: "('fin:' || id)",
+            select: 'id, kind, amount_cents, category, account, note, occurred_on, has_receipt',
+            map: (r) => ({ kind: r.kind === 'income' ? 'fin_income' : 'fin_expense', amountCents: r.amount_cents, attn: false, target: { service: 'fin' }, params: { category: r.category, account: r.account, note: r.note || '', date: r.occurred_on, receipt: !!r.has_receipt } }) },
+        { id: 'fin_goal', cat: 'fin', fmt: 'A', from: 'ec_fin_goals', base: 'person_id = ? AND space_id IS NULL', baseArgs: (p) => [p], ts: 'created_at', key: "('fing:' || id)",
+            select: 'id, name, target_cents, saved_cents',
+            map: (r) => ({ kind: 'fin_goal', amountCents: r.target_cents, attn: false, target: { service: 'fin' }, params: { name: r.name, savedCents: r.saved_cents } }) },
+        // Facturas: la tarjeta cambia de hora cuando la persona la toca (updated_at). «Por atender»: sigue por pedir/pedida y el plazo se cierra en ≤7 días (los «sin límite» no cuentan), o tiene un problema.
+        { id: 'inv_exp', cat: 'inv', fmt: 'A', from: 'ec_inv_expenses', base: 'person_id = ?', baseArgs: (p) => [p], ts: 'COALESCE(updated_at, created_at)', key: "('inv:' || id)",
+            select: 'id, amount_cents, category, status, purchased_on, deadline_on, requested_at, invoiced_at, created_at, updated_at, problem',
+            attn: (ctx) => ({ sql: `(status IN ('to_request', 'requested') AND deadline_on <> '${NO_LIMIT}' AND deadline_on >= ? AND deadline_on <= ?) OR status = 'problem'`, args: [ctx.today, ctx.soon] }),
+            map: (r, ctx) => {
+                const open = r.status === 'to_request' || r.status === 'requested';
+                const noLimit = r.deadline_on === NO_LIMIT || !r.deadline_on;
+                const daysLeft = open && !noLimit ? Math.round(dayNum(r.deadline_on) - dayNum(ctx.today)) : null;
+                const attn = (open && !noLimit && r.deadline_on >= ctx.today && r.deadline_on <= ctx.soon) || r.status === 'problem';
+                return {
+                    kind: 'inv_expense', amountCents: r.amount_cents, status: r.status, attn, target: { service: 'inv' }, refId: r.id,
+                    params: { category: r.category, purchasedOn: r.purchased_on, deadline: noLimit ? '' : r.deadline_on, daysLeft, problems: r.problem ? String(r.problem).split(',').slice(0, 5) : [] },
+                    steps: steps([{ code: 'inv_created', at: isoA(r.created_at) }, { code: 'inv_requested', at: isoA(r.requested_at) }, { code: 'inv_invoiced', at: isoA(r.invoiced_at) },
+                        r.status === 'problem' || r.status === 'no_invoice' ? { code: `inv_${r.status}`, at: isoA(r.updated_at || r.created_at) } : null]),
+                };
+            } },
+        { id: 'inv_mail', cat: 'inv', fmt: 'A', from: 'ec_inv_mail_req', base: 'person_id = ?', baseArgs: (p) => [p], ts: 'created_at', key: "('invm:' || id)",
+            select: 'id, expense_id, state, stop_reason, created_at, first_sent_at, stopped_at',
+            map: (r) => ({
+                kind: 'inv_mail', status: r.state, attn: false, target: { service: 'inv' }, params: { reason: r.stop_reason || '', sent: !!r.first_sent_at },
+                steps: steps([{ code: 'mail_created', at: isoA(r.created_at) }, { code: 'mail_sent', at: isoA(r.first_sent_at) }, { code: 'mail_stopped', at: isoA(r.stopped_at) }]),
+            }) },
+        // Adelanto de quincena (hora en formato «B»): la hora de la tarjeta es la del último cambio
+        { id: 'adv', cat: 'adv', fmt: 'B', from: 'ec_adv_requests', base: 'person_id = ?', baseArgs: (p) => [p],
+            ts: 'MAX(requested_at, COALESCE(decided_at, requested_at), COALESCE(deducted_at, requested_at), COALESCE(cancelled_at, requested_at))', key: "('adv:' || id)",
+            select: 'id, status, amount_pesos, cost_pesos, pay_date, requested_at, decided_at, deducted_at, cancelled_at',
+            map: (r) => ({
+                kind: 'adv_request', amountCents: r.amount_pesos * 100, status: r.status, attn: false, target: { service: 'adv' }, params: { payDate: r.pay_date, costCents: r.cost_pesos * 100 },
+                steps: steps([{ code: 'adv_requested', at: isoB(r.requested_at) }, { code: r.status === 'rejected' ? 'adv_rejected' : 'adv_approved', at: isoB(r.decided_at) }, { code: 'adv_deducted', at: isoB(r.deducted_at) }, { code: 'adv_cancelled', at: isoB(r.cancelled_at) }]),
+            }) },
+        // Préstamos con aliado. «Por atender»: con atraso (la persona tiene que pagar)
+        { id: 'loan', cat: 'loan', fmt: 'B', from: 'ec_loan_requests', base: 'person_id = ?', baseArgs: (p) => [p],
+            ts: 'MAX(requested_at, COALESCE(reviewed_at, requested_at), COALESCE(human_review_at, requested_at), COALESCE(decided_at, requested_at), COALESCE(deposited_at, requested_at), COALESCE(closed_at, requested_at), COALESCE(cancelled_at, requested_at))', key: "('loan:' || id)",
+            select: 'id, status, ally_name, amount_pesos, terms, cuota_pesos, requested_at, reviewed_at, human_review_at, decided_at, deposited_at, closed_at, cancelled_at',
+            attn: () => ({ sql: "status = 'late'", args: [] }),
+            map: (r) => ({
+                kind: 'loan_request', amountCents: r.amount_pesos * 100, status: r.status, attn: r.status === 'late', target: { service: 'loan' }, params: { allyName: r.ally_name || '', terms: r.terms, cuotaCents: r.cuota_pesos * 100 },
+                steps: steps([{ code: 'loan_requested', at: isoB(r.requested_at) }, { code: 'loan_review', at: isoB(r.human_review_at || r.reviewed_at) }, { code: r.status === 'rejected' ? 'loan_rejected' : 'loan_approved', at: isoB(r.decided_at) },
+                    { code: 'loan_deposited', at: isoB(r.deposited_at) }, { code: 'loan_paid', at: r.status === 'paid' ? isoB(r.closed_at) : '' }, { code: 'loan_cancelled', at: isoB(r.cancelled_at) }]),
+            }) },
+        // Oportunidades: ofertas donde mostró interés. «Por atender»: la invitaron a conversar
+        { id: 'opp', cat: 'opp', fmt: 'A', from: 'ec_opp_interests i JOIN ec_opp_offers o ON o.id = i.offer_id', base: 'i.person_id = ?', baseArgs: (p) => [p],
+            ts: 'MAX(i.created_at, COALESCE(i.updated_at, i.created_at), COALESCE(i.handled_at, i.created_at))', key: "('opp:' || i.id)",
+            select: 'i.id AS id, i.status AS status, i.amount_cents AS amount_cents, i.created_at AS created_at, i.updated_at AS updated_at, i.handled_at AS handled_at, o.name AS offer_name, o.issuer_name AS issuer_name',
+            attn: () => ({ sql: "i.status = 'invited'", args: [] }),
+            map: (r) => ({
+                kind: 'opp_interest', amountCents: r.amount_cents, status: r.status, attn: r.status === 'invited', target: { service: 'opp' }, params: { offerName: r.offer_name, issuerName: r.issuer_name },
+                steps: steps([{ code: 'opp_interest', at: isoA(r.created_at) }, r.status === 'interest' ? null : { code: `opp_${r.status}`, at: isoA(r.status === 'withdrawn' ? (r.updated_at || r.handled_at) : (r.handled_at || r.updated_at)) }]),
+            }) },
+        // Espacios: solo lo que la persona hizo (actor) o le hicieron (subject), y solo mientras fue miembro (como su historial: hasta que salió o la quitaron). Sin nombres de otras personas.
+        { id: 'space', cat: 'space', fmt: 'B', gate: (ctx) => !!ctx.spacesVisible,
+            from: 'ec_space_log l JOIN ec_space_members m ON m.space_id = l.space_id JOIN ec_space_spaces s ON s.id = l.space_id',
+            base: "m.person_id = ? AND (l.actor_id = ? OR l.subject_id = ?) AND (m.status = 'active' OR m.left_at IS NULL OR l.at <= m.left_at)", baseArgs: (p) => [p, p, p], ts: 'l.at', key: "('sp:' || l.id)",
+            select: 'l.id AS id, l.kind AS kind, l.actor_id AS actor_id, l.subject_id AS subject_id, l.detail AS detail, l.space_id AS space_id, s.name AS space_name, s.currency AS space_currency',
+            map: (r, ctx) => {
+                const mine = r.actor_id === ctx.personId;
+                const d = parseJson(r.detail);
+                return {
+                    kind: `space_${r.kind}`, attn: false, target: { service: 'space', id: r.space_id },
+                    amountCents: mine && Number.isFinite(d.amountCents) ? d.amountCents : undefined,
+                    params: { spaceId: r.space_id, spaceName: r.space_name, currency: r.space_currency || 'MXN', mine, aboutMe: r.subject_id === ctx.personId },
+                };
+            } },
+        // Negocios ligados (los que ya se quitaron quedan en ec_person_events)
+        { id: 'biz_link', cat: 'biz', fmt: 'A', from: 'ec_person_links', base: 'person_id = ?', baseArgs: (p) => [p], ts: 'created_at', key: "('biz:' || id)",
+            select: 'id, client_id',
+            map: (r) => ({ kind: 'biz_linked', attn: false, target: { service: 'biz' }, params: { linkId: r.id }, clientId: r.client_id }) },
+        { id: 'biz_ev', cat: 'biz', fmt: 'A', from: 'ec_person_events', base: `person_id = ? AND kind IN (${eventIn('biz')})`, baseArgs: (p) => [p], ts: 'created_at', key: "('ev:' || id)",
+            select: 'id, kind, params',
+            map: (r) => ({ kind: r.kind, attn: false, target: { service: 'biz' }, params: parseJson(r.params) }) },
+        // Aprender: los videos que marcó como vistos (solo de negocios que sigue teniendo ligados y que no ocultaron el video)
+        { id: 'learn', cat: 'learn', fmt: 'B', gate: (ctx) => !!ctx.learnVisible,
+            from: 'ec_learn_seen s JOIN ec_learn_videos v ON v.id = s.video_id',
+            base: 's.person_id = ? AND v.hidden = 0 AND v.client_id IN (SELECT client_id FROM ec_person_links WHERE person_id = ?)', baseArgs: (p) => [p, p], ts: 's.seen_at', key: "('ln:' || s.video_id)",
+            select: 's.video_id AS id, v.title AS title',
+            map: (r) => ({ kind: 'learn_seen', attn: false, target: { service: 'learn' }, params: { title: r.title } }) },
+        { id: 'acct_ev', cat: 'acct', fmt: 'A', from: 'ec_person_events', base: `person_id = ? AND kind IN (${eventIn('acct')})`, baseArgs: (p) => [p], ts: 'created_at', key: "('ev:' || id)",
+            select: 'id, kind, params',
+            map: (r) => ({ kind: r.kind, attn: false, target: { service: 'acct' }, params: parseJson(r.params) }) },
+    ];
+
+    const cache = new Map();
+    const prep = (sql) => { let st = cache.get(sql); if (!st) { st = db.prepare(sql); if (cache.size > 300) cache.clear(); cache.set(sql, st); } return st; };
+    const conv = (src, iso) => (src.fmt === 'B' ? toB(iso) : iso);
+    function where(src, personId, o) {
+        const parts = [src.base]; const args = src.baseArgs(personId);
+        if (o.since) { parts.push(`${src.ts} >= ?`); args.push(conv(src, o.since)); }
+        if (o.before) { const t = conv(src, o.before.ts); parts.push(`(${src.ts} < ? OR (${src.ts} = ? AND ${src.key} < ?))`); args.push(t, t, o.before.key); }
+        if (src.attn && o.attn !== 'all') { const a = src.attn(o.ctx); parts.push(o.attn === 'only' ? `COALESCE((${a.sql}), 0)` : `NOT COALESCE((${a.sql}), 0)`); args.push(...a.args); }
+        return { sql: parts.join(' AND '), args };
+    }
+    const usable = (src, o) => (!o.cats || o.cats.includes(src.cat)) && (!src.gate || src.gate(o.ctx)) && !(o.attn === 'only' && !src.attn);
+
+    // Las tarjetas más nuevas de cada fuente (hasta `limit` de cada una), ya juntas y ordenadas de la más nueva a la más vieja.
+    //   o = { cats?: [...], since?: ISO, before?: { ts, key }, attn: 'all'|'only'|'exclude', limit, ctx: { personId, today, soon, spacesVisible, learnVisible } }
+    function list(personId, o) {
+        const out = [];
+        for (const src of SOURCES) {
+            if (!usable(src, o)) continue;
+            const w = where(src, personId, o);
+            const rows = prep(`SELECT ${src.select}, ${src.ts} AS _ts, ${src.key} AS _key FROM ${src.from} WHERE ${w.sql} ORDER BY ${src.ts} DESC, ${src.key} DESC LIMIT ?`).all(...w.args, o.limit);
+            for (const r of rows) {
+                const ev = src.map(r, o.ctx);
+                out.push({ ...ev, key: r._key, cat: src.cat, at: src.fmt === 'B' ? isoB(r._ts) : isoA(r._ts), attn: o.attn === 'only' ? true : o.attn === 'exclude' ? false : !!ev.attn });
+            }
+        }
+        out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : (a.key < b.key ? 1 : a.key > b.key ? -1 : 0)));
+        return out;
+    }
+    // Cuántas tarjetas hay por categoría: n = «anteriores» (dentro del periodo) y attn = «por atender» (sin periodo). Las de la campana (note) las suma la ruta.
+    function counts(personId, o) {
+        const by = {};
+        for (const cat of CATS) by[cat] = { n: 0, attn: 0 };
+        for (const src of SOURCES) {
+            if (o.cats && !o.cats.includes(src.cat)) continue;
+            if (src.gate && !src.gate(o.ctx)) continue;
+            const wn = where(src, personId, { since: o.since, attn: 'exclude', ctx: o.ctx });
+            by[src.cat].n += prep(`SELECT COUNT(*) AS n FROM ${src.from} WHERE ${wn.sql}`).get(...wn.args).n;
+            if (src.attn) {
+                const wa = where(src, personId, { attn: 'only', ctx: o.ctx });
+                by[src.cat].attn += prep(`SELECT COUNT(*) AS n FROM ${src.from} WHERE ${wa.sql}`).get(...wa.args).n;
+            }
+        }
+        return by;
+    }
+    return { logEvent, list, counts, CATS, EVENT_CAT, MAX_EVENTS, SOON_DAYS, NO_LIMIT, addDays };
+};
+module.exports.CATS = CATS;
+module.exports.EVENT_CAT = EVENT_CAT;

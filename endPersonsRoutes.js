@@ -20,7 +20,9 @@ const MESSAGES = {
 };
 
 module.exports = function registerEndPersonsRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
+    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
+    // Actividad (Daniel, 2026-12-14): anota los cambios de la cuenta (PIN, sesiones, foto, ícono, celular, negocios quitados) en ec_person_events. Nunca lanza ni cambia lo que responde la ruta.
+    const logAct = endActivity ? endActivity.logEvent : () => false;
 
     const pageLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
     const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
@@ -35,9 +37,9 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
 <title>${ep.DEFAULT_APP_NAME}</title><meta name="theme-color" content="#1F6F78">
 <link rel="manifest" href="/mi/manifest.webmanifest"><link rel="icon" href="/mi/icon-192.png"><link rel="apple-touch-icon" href="/mi/icon-192.png">
 <meta name="apple-mobile-web-app-title" content="${ep.DEFAULT_APP_NAME}"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="/mi-app.css?v=${assetVersion('mi-app.css')}"><link rel="stylesheet" href="/mi-opp.css?v=${assetVersion('mi-opp.css')}"><link rel="stylesheet" href="/mi-adv.css?v=${assetVersion('mi-adv.css')}"><link rel="stylesheet" href="/mi-ln.css?v=${assetVersion('mi-ln.css')}"><link rel="stylesheet" href="/mi-inv.css?v=${assetVersion('mi-inv.css')}"><link rel="stylesheet" href="/mi-learn.css?v=${assetVersion('mi-learn.css')}"><link rel="stylesheet" href="/mi-space.css?v=${assetVersion('mi-space.css')}"><link rel="stylesheet" href="/mi-verify.css?v=${assetVersion('mi-verify.css')}"><link rel="stylesheet" href="/mi-icon.css?v=${assetVersion('mi-icon.css')}"><link rel="stylesheet" href="/mi-look.css?v=${assetVersion('mi-look.css')}"><link rel="stylesheet" href="/mi-avatar.css?v=${assetVersion('mi-avatar.css')}"></head>
+<link rel="stylesheet" href="/mi-app.css?v=${assetVersion('mi-app.css')}"><link rel="stylesheet" href="/mi-opp.css?v=${assetVersion('mi-opp.css')}"><link rel="stylesheet" href="/mi-adv.css?v=${assetVersion('mi-adv.css')}"><link rel="stylesheet" href="/mi-ln.css?v=${assetVersion('mi-ln.css')}"><link rel="stylesheet" href="/mi-inv.css?v=${assetVersion('mi-inv.css')}"><link rel="stylesheet" href="/mi-learn.css?v=${assetVersion('mi-learn.css')}"><link rel="stylesheet" href="/mi-space.css?v=${assetVersion('mi-space.css')}"><link rel="stylesheet" href="/mi-verify.css?v=${assetVersion('mi-verify.css')}"><link rel="stylesheet" href="/mi-icon.css?v=${assetVersion('mi-icon.css')}"><link rel="stylesheet" href="/mi-look.css?v=${assetVersion('mi-look.css')}"><link rel="stylesheet" href="/mi-avatar.css?v=${assetVersion('mi-avatar.css')}"><link rel="stylesheet" href="/mi-act.css?v=${assetVersion('mi-act.css')}"></head>
 <body><div id="mi-root" aria-live="polite"></div><noscript><p style="padding:2rem;font-family:system-ui,sans-serif">Necesitas activar JavaScript / Please enable JavaScript.</p></noscript>
-<script src="/mi-fin.js?v=${assetVersion('mi-fin.js')}"></script><script src="/mi-opp.js?v=${assetVersion('mi-opp.js')}"></script><script src="/mi-adv.js?v=${assetVersion('mi-adv.js')}"></script><script src="/mi-ln.js?v=${assetVersion('mi-ln.js')}"></script><script src="/mi-inv.js?v=${assetVersion('mi-inv.js')}"></script><script src="/mi-learn.js?v=${assetVersion('mi-learn.js')}"></script><script src="/mi-space.js?v=${assetVersion('mi-space.js')}"></script><script src="/mi-phone.js?v=${assetVersion('mi-phone.js')}"></script><script src="/mi-verify.js?v=${assetVersion('mi-verify.js')}"></script><script src="/mi-icon.js?v=${assetVersion('mi-icon.js')}"></script><script src="/mi-look.js?v=${assetVersion('mi-look.js')}"></script><script src="/mi-avatar.js?v=${assetVersion('mi-avatar.js')}"></script><script src="/mi-app.js?v=${assetVersion('mi-app.js')}"></script></body></html>`;
+<script src="/mi-fin.js?v=${assetVersion('mi-fin.js')}"></script><script src="/mi-opp.js?v=${assetVersion('mi-opp.js')}"></script><script src="/mi-adv.js?v=${assetVersion('mi-adv.js')}"></script><script src="/mi-ln.js?v=${assetVersion('mi-ln.js')}"></script><script src="/mi-inv.js?v=${assetVersion('mi-inv.js')}"></script><script src="/mi-learn.js?v=${assetVersion('mi-learn.js')}"></script><script src="/mi-space.js?v=${assetVersion('mi-space.js')}"></script><script src="/mi-phone.js?v=${assetVersion('mi-phone.js')}"></script><script src="/mi-verify.js?v=${assetVersion('mi-verify.js')}"></script><script src="/mi-icon.js?v=${assetVersion('mi-icon.js')}"></script><script src="/mi-look.js?v=${assetVersion('mi-look.js')}"></script><script src="/mi-avatar.js?v=${assetVersion('mi-avatar.js')}"></script><script src="/mi-act.js?v=${assetVersion('mi-act.js')}"></script><script src="/mi-app.js?v=${assetVersion('mi-app.js')}"></script></body></html>`;
     // «Hay una versión nueva» (Daniel, 2026-12-13): la versión de la página es una huella del CONTENIDO de todos los archivos que carga (los de la propia página, sin lista aparte que mantener), así que un cambio en cualquier archivo de /mi la cambia
     // y un despliegue que no toca /mi no (la fecha de los archivos cambia en cada despliegue; el contenido no). Va en un <meta name="mi-version"> de la página y se pregunta en GET /api/public/mi/version; la app compara las dos y, si difieren, se recarga sola en un momento seguro o muestra «Actualizar». No es un dato de nadie (no pide sesión).
     const versionCache = { key: '', value: '' };
@@ -139,7 +141,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     // Facturas para personas (pieza 1): sus rutas /api/public/mi/inv/* viven en endInvoicesRoutes.js y usan la misma sesión de persona
     const invoices = endInvoices ? require('./endInvoicesRoutes')(app, { rateLimit, endPersons: store, endInvoices, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Verificación del celular: sus rutas /api/public/mi/verify/* viven en endVerifyRoutes.js y usan la misma sesión de persona. Va ANTES de Préstamos, que le pide la puerta `requirePhoneVerified`
-    const verifyRoutes = endVerify && verifySecret ? require('./endVerifyRoutes')(app, { rateLimit, endVerify, endPersons: store, withPerson, secure, pageLimiter, hashPassword, secret: verifySecret }) : null;
+    const verifyRoutes = endVerify && verifySecret ? require('./endVerifyRoutes')(app, { rateLimit, endVerify, endPersons: store, withPerson, secure, pageLimiter, hashPassword, secret: verifySecret, logAct }) : null;
     // Oportunidades · Préstamos con un prestamista aliado (pieza 3): sus rutas /api/public/mi/loan/* viven en endLoanRoutes.js y usan la misma sesión de persona. Necesita los dos interruptores (Invertir y el suyo)
     const loanRoutes = endLoan && endOpportunities ? require('./endLoanRoutes')(app, { rateLimit, endLoan, endOpportunities, endPersons: store, withPerson, secure, pageLimiter, verifyPassword, logSaasTableChange, verifyGate: verifyRoutes ? verifyRoutes.requirePhoneVerified : null, verifyInfo: verifyRoutes ? verifyRoutes.meSummary : null }) : null;
     // Aprender (pieza 3): sus rutas /api/public/mi/learn/* viven en endLearnRoutes.js y usan la misma sesión de persona; los videos son de los negocios a los que la persona está ligada
@@ -148,9 +150,11 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     const spaceRoutes = endSpaces && endFinance && finance ? require('./endSpacesRoutes')(app, { rateLimit, endSpaces, endFinance, endPersons: store, finInfo: finance.info, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // La campana de avisos (2026-12-13): junta lo que ya existe (avisos de Espacios, cambios de TUS citas, videos nuevos de Aprender); sus rutas /api/public/mi/notices* viven en endNoticesRoutes.js
     const noticesRoutes = require('./endNoticesRoutes')(app, { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, spaceRoutes, withPerson, secure, pageLimiter });
+    // La pestaña «Actividad» (2026-12-14): el historial de la persona; junta lo de todos los servicios de arriba. Sus rutas /api/public/mi/activity* viven en endActivityRoutes.js
+    if (endActivity) require('./endActivityRoutes')(app, { endActivity, endInvoices, noticesRoutes, spaceRoutes, learnRoutes, ecApi, withPerson, secure, pageLimiter });
 
     // El nombre e ÍCONO propios de la pantalla de inicio (Daniel, 2026-12-12): sus rutas (/api/public/mi/icon, /mi/i/<token>/… y /mi/m/<token>.webmanifest) viven en endPersonIconRoutes.js
-    const iconRoutes = endPersonIcon ? require('./endPersonIconRoutes')(app, { rateLimit, endPersonIcon, withPerson, secure, PUBLIC_DIR, fs, path }) : null;
+    const iconRoutes = endPersonIcon ? require('./endPersonIconRoutes')(app, { rateLimit, endPersonIcon, withPerson, secure, PUBLIC_DIR, fs, path, logAct }) : null;
 
     app.post('/api/public/mi/register', authLimiter, secure, async (req, res) => {
         const body = req.body || {};
@@ -162,6 +166,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         if (store.findByPhone(phone)) return res.status(409).json({ code: 'PHONE_TAKEN' });
         const made = store.createPerson({ name, phone, pinHash: await hashPassword(pin) });
         if (made.error) return res.status(409).json({ code: 'PHONE_TAKEN' });
+        logAct(made.person.id, 'account_created');
         res.status(201).json(newSession(made.person));
     });
     app.post('/api/public/mi/login', authLimiter, secure, async (req, res) => {
@@ -193,6 +198,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         const pin = asText((req.body || {}).newPin);
         if (!ec.validPin(pin)) return res.status(400).json({ code: 'PIN', message: MESSAGES.PIN });
         const updated = store.setNewPin(req.mi.person.id, await hashPassword(pin), req.mi.sessionToken);
+        logAct(req.mi.person.id, 'pin_set');
         res.json(meBody(updated));
     });
     // «Yo › Seguridad» (Daniel, 2026-12-13): cambiar el PIN por voluntad propia. Pide el PIN ACTUAL; un actual equivocado cuenta para el mismo bloqueo temporal que /login (mismos intentos y mismo aviso).
@@ -211,12 +217,14 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         if (current === next) return res.status(400).json({ code: 'PIN_SAME' });
         const updated = store.setNewPin(person.id, await hashPassword(next), req.mi.sessionToken);
         store.revokeBusinessSessions(person.id);
+        logAct(person.id, 'pin_changed');
         res.json(meBody(updated));
     });
     // «Yo › Seguridad»: cerrar la sesión en todos los OTROS aparatos de ESTA persona (el actual se queda). También se cierran las sesiones de negocios que /mi abrió: nadie queda dentro con un aparato que ya no es tuyo.
     app.post('/api/public/mi/sessions/others', authLimiter, secure, withPerson, (req, res) => {
         const closed = store.deleteAllSessions(req.mi.person.id, req.mi.sessionToken);
         store.revokeBusinessSessions(req.mi.person.id);
+        logAct(req.mi.person.id, 'sessions_closed', { n: Number(closed) || 0 });
         res.json({ ok: true, closed });
     });
 
@@ -240,9 +248,11 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         try {
             data = await require('sharp')(parsed.data, { limitInputPixels: 50e6, failOn: 'error' }).rotate().resize(ep.PHOTO_SIDE, ep.PHOTO_SIDE, { fit: 'cover', position: 'centre' }).flatten({ background: '#ffffff' }).jpeg({ quality: 86 }).toBuffer();
         } catch { return res.status(400).json({ code: 'PHOTO' }); }
-        res.json(meBody(store.savePhoto(req.mi.person.id, { mime: 'image/jpeg', data, avatarCfg })));
+        const saved = store.savePhoto(req.mi.person.id, { mime: 'image/jpeg', data, avatarCfg });
+        logAct(req.mi.person.id, 'photo_set');
+        res.json(meBody(saved));
     });
-    app.delete('/api/public/mi/photo', pageLimiter, secure, withPerson, (req, res) => res.json(meBody(store.removePhoto(req.mi.person.id))));
+    app.delete('/api/public/mi/photo', pageLimiter, secure, withPerson, (req, res) => { const left = store.removePhoto(req.mi.person.id); logAct(req.mi.person.id, 'photo_removed'); res.json(meBody(left)); });
     app.get('/api/public/mi/photo', pageLimiter, secure, withPerson, (req, res) => {
         const photo = store.getPhoto(req.mi.person.id);
         if (!photo) return res.status(404).json({ code: 'NO_PHOTO' });
@@ -300,6 +310,11 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     app.delete('/api/public/mi/links/:id', pageLimiter, secure, withPerson, (req, res) => {
         const out = store.removeLink(req.mi.person.id, req.params.id);
         if (out.error) return res.status(404).json({ code: 'NOT_FOUND' });
+        // Actividad: el negocio quitado deja su rastro (la hora en que se ligó y la de ahora); la fila de «ligado» desaparece con el vínculo
+        let bizName = '';
+        try { const v = ecApi.viewOfClient(out.link.clientId); bizName = v && v.name ? v.name : ''; } catch { /* sin nombre */ }
+        logAct(req.mi.person.id, 'biz_linked', { name: bizName }, out.link.createdAt);
+        logAct(req.mi.person.id, 'biz_unlinked', { name: bizName });
         res.json({ ok: true, ...meBody(store.getPerson(req.mi.person.id)) });
     });
     // Abrir un servicio: se acuña la sesión del cliente ligado y se abre su app (/n/<clave>) ya con sesión. La app del negocio sigue funcionando sola con su QR.

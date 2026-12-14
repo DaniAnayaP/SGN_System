@@ -27297,6 +27297,8 @@ billing = require('./billingDb')(db, {
 });
 // Cobro (Daniel, 2026-12-10), PIEZA 3: la MEMBRESÍA del cliente final de un negocio (prueba gratis, pago a mano que registra el negocio y la comisión de SGN): sus tablas ec_membership* viven en endMembershipDb.js. Sin precio definido no aplica a nadie.
 const endMembership = require('./endMembershipDb')(db, { endCustomers, billing });
+// Mi cartera (Daniel, 2026-12-14): la pestaña ACTIVIDAD (historial de todo lo que le pasa a la persona). Casi todo lo LEE de las tablas de arriba; solo guarda ec_person_events (cambios de la cuenta). Va al final: necesita que ya existan todas.
+const endActivity = require('./endActivityDb')(db);
 
 // Sesión única por cuenta (Daniel, 2026-12-10): tablas user_sessions y user_session_events y sus funciones viven en userSessionsDb.js. Los topes de vida de la sesión (8 h sin actividad, 24 h en total) son los mismos de
 // SESSION_TTL_SECONDS / SESSION_MAX_SECONDS de server.js; server.js revisa al arrancar que coincidan.
@@ -27305,7 +27307,7 @@ const userSessions = require('./userSessionsDb')(db);
 const userTotp = require('./userTotpDb')(db);
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon, billing, endMembership,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,
