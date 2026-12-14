@@ -49,3 +49,8 @@
 .inv-toggle:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .inv-alert.seen { opacity: .72; }
 .inv-alerts-card h2 { display: flex; align-items: center; gap: .5rem; }
+
+/* pieza 3 · «Pedir por correo»: la casilla de autorización lleva un texto largo */
+.inv-mail-consent label { align-items: flex-start; font-weight: 400; font-size: .92rem; line-height: 1.35; }
+.inv-mail-consent input[type="checkbox"] { margin-top: .1rem; }
+.mi-field input[type="email"] { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font-size: 1rem; }

@@ -202,6 +202,45 @@ Object.assign(TXT.en, {
     i_e_WINDOW_SCOPE: 'Choose what the deadline applies to.', i_e_WINDOW_MODE: 'Choose the type of deadline.', i_e_WINDOW_DAYS: 'Enter the days (a whole number from 1 to 400).', i_e_VIATIC: 'Check the work-expense box.', i_e_ENABLED: 'The rule could not be turned on or off.',
     i_tg_on: 'On', i_tg_off: 'Off', i_e_QUIET: 'Check the quiet hours: from 0 to 23 and different.', i_e_MUTED: 'That preference could not be saved.', i_e_card_long: 'Remove the long numbers: only the last 4 digits go here.',
 });
+// PIEZA 3 · «Pedir por correo»: textos. [POR CONFIRMAR con abogado/contador] el texto de la autorización y el del correo.
+Object.assign(TXT.es, {
+    i_mail_title: 'Pedir por correo', i_mail_btn: 'Pedir por correo', i_mail_btn_again: 'Pedir otra vez por correo',
+    i_mail_off: 'Esta opción está apagada por ahora. Cuando se encienda podrás pedirle la factura al comercio por correo, en tu nombre.',
+    i_mail_why_STATE: 'Este gasto ya no está pendiente de factura, así que no se puede pedir por correo.', i_mail_why_EXPIRED: 'Ya pasó el plazo para pedir esta factura.', i_mail_why_ENTITY_ARCHIVED: 'La razón social de este gasto está archivada. Reactívala para pedirla por correo.',
+    i_mail_no_consent: 'SGN le escribe al comercio en tu nombre, con los datos de {entity}. Antes del primer correo te pedimos tu autorización para esa razón social.',
+    i_mail_ready: 'Puedes pedirle la factura al comercio por correo. Lo manda SGN en tu nombre con los datos de {entity} y, si no llega la factura, le vuelve a escribir al comercio a los 3 y a los 7 días.',
+    i_mail_queued: 'Tu solicitud está en cola: sale en unos minutos a {to}. Las respuestas del comercio llegan a {reply}.', i_mail_sent: 'Enviado el {at} a {to}. Las respuestas del comercio llegan a {reply}.',
+    i_mail_failed: 'No se pudo entregar el correo a {to}. Revisa la dirección y vuelve a intentarlo.', i_mail_paused: 'El correo está apagado por ahora: tu solicitud espera, y no se manda ni se insiste, hasta que se encienda.',
+    i_mail_rem_title: 'Recordatorios', i_mail_rem_day: 'A los {n} días', i_mail_rs_pending: 'programado (si no llega la factura)', i_mail_rs_queued: 'en cola', i_mail_rs_sending: 'enviándose', i_mail_rs_sent: 'enviado', i_mail_rs_failed: 'no se pudo enviar', i_mail_rs_cancelled: 'cancelado', i_mail_rs_none: '—',
+    i_mail_stop_invoiced: 'La solicitud anterior se detuvo porque ya llegó la factura.', i_mail_stop_no_invoice: 'La solicitud anterior se detuvo porque marcaste «No me dan factura».', i_mail_stop_problem: 'La solicitud anterior se detuvo porque la factura traía un problema.', i_mail_stop_deadline: 'La solicitud anterior se detuvo porque venció el plazo.', i_mail_stop_consent_revoked: 'La solicitud anterior se detuvo porque quitaste tu autorización.', i_mail_stop_cancelled: 'Cancelaste la solicitud anterior: no se mandan más recordatorios.', i_mail_stop_send_failed: 'La solicitud anterior se detuvo porque no se pudo entregar el correo.',
+    i_mail_left: 'Solicitudes por correo que quedan para este gasto: {n}.', i_mail_cancel: 'Cancelar y dejar de insistir', i_mail_revoke: 'Quitar mi autorización', i_mail_revoke_ask: '¿Quitar tu autorización para {entity}? Ya no se mandarán correos en su nombre y se cancelan los pendientes.',
+    i_mail_f_title: 'Pedir la factura por correo', i_mail_f_intro: 'SGN manda el correo en tu nombre. Escribe a dónde mandarlo y a dónde quieres recibir la respuesta.', i_mail_f_to: 'Correo del comercio (donde piden las facturas)', i_mail_f_reply: 'Tu correo (donde quieres recibir la factura)', i_mail_f_lang: 'Idioma del correo',
+    i_mail_f_consent: '[POR CONFIRMAR con abogado] Autorizo a SGN a mandar, en mi nombre, un correo al comercio con los datos fiscales de {entity} (RFC, nombre, código postal y régimen) para pedir mi factura. SGN no emite facturas ni guarda contraseñas de portales. Puedo quitar esta autorización cuando quiera.',
+    i_mail_f_go: 'Mandar', i_mail_f_busy: 'Mandando…', i_mail_need_consent: 'Marca la casilla para autorizar el envío.', i_mail_bad_mail: 'Escribe un correo válido en cada casilla (uno solo en cada una).', i_mail_offline: 'Necesitas conexión para pedir por correo.',
+    i_mail_done: 'Listo: tu solicitud quedó en cola.', i_mail_cancelled: 'Solicitud cancelada.', i_mail_revoked: 'Autorización quitada.',
+    i_ev_mail_queued: 'Solicitud por correo en cola', i_ev_mail_sent: 'Correo enviado al comercio', i_ev_mail_stopped: 'Se detuvo la solicitud por correo', i_ev_mail_failed: 'No se pudo entregar el correo',
+    i_e_MAIL_OFF: 'El correo está apagado por ahora.', i_e_NO_CONSENT: 'Falta tu autorización para esa razón social.', i_e_ACCEPT: 'Marca la casilla para autorizar el envío.', i_e_MAIL_TO: 'El correo del comercio no es válido (escribe uno solo).', i_e_MAIL_REPLY: 'Tu correo no es válido (escribe uno solo).', i_e_CONSENT_VERSION: 'El texto de la autorización cambió. Cierra esta ventana y ábrela otra vez.',
+    i_e_ALREADY_ACTIVE: 'Ya hay una solicitud activa para este gasto.', i_e_TOO_MANY_REQUESTS: 'Este gasto ya llegó al máximo de solicitudes por correo.', i_e_MAIL_CAP_PERSON: 'Llegaste al máximo de solicitudes por correo de hoy. Inténtalo mañana.', i_e_MAIL_CAP_GLOBAL: 'El correo está muy ocupado hoy. Inténtalo mañana.', i_e_EXPIRED: 'Ya pasó el plazo para pedir esta factura.', i_e_NOT_ACTIVE: 'No hay una solicitud activa para cancelar.',
+});
+Object.assign(TXT.en, {
+    i_mail_title: 'Ask by email', i_mail_btn: 'Ask by email', i_mail_btn_again: 'Ask by email again',
+    i_mail_off: 'This option is off for now. When it is turned on you will be able to ask the merchant for the invoice by email, on your behalf.',
+    i_mail_why_STATE: 'This expense is no longer waiting for an invoice, so it cannot be asked by email.', i_mail_why_EXPIRED: 'The time to ask for this invoice has passed.', i_mail_why_ENTITY_ARCHIVED: 'This expense’s tax profile is archived. Reactivate it to ask by email.',
+    i_mail_no_consent: 'SGN writes to the merchant on your behalf, with the data of {entity}. Before the first email we ask for your authorization for that tax profile.',
+    i_mail_ready: 'You can ask the merchant for the invoice by email. SGN sends it on your behalf with the data of {entity} and, if the invoice does not arrive, writes to the merchant again at 3 and 7 days.',
+    i_mail_queued: 'Your request is queued: it goes out in a few minutes to {to}. The merchant’s replies arrive at {reply}.', i_mail_sent: 'Sent on {at} to {to}. The merchant’s replies arrive at {reply}.',
+    i_mail_failed: 'The email could not be delivered to {to}. Check the address and try again.', i_mail_paused: 'Email is off for now: your request waits, and nothing is sent or repeated, until it is turned on.',
+    i_mail_rem_title: 'Reminders', i_mail_rem_day: 'At {n} days', i_mail_rs_pending: 'scheduled (if the invoice does not arrive)', i_mail_rs_queued: 'queued', i_mail_rs_sending: 'being sent', i_mail_rs_sent: 'sent', i_mail_rs_failed: 'could not be sent', i_mail_rs_cancelled: 'cancelled', i_mail_rs_none: '—',
+    i_mail_stop_invoiced: 'The previous request stopped because the invoice arrived.', i_mail_stop_no_invoice: 'The previous request stopped because you marked “They will not give me one”.', i_mail_stop_problem: 'The previous request stopped because the invoice had a problem.', i_mail_stop_deadline: 'The previous request stopped because the time ran out.', i_mail_stop_consent_revoked: 'The previous request stopped because you withdrew your authorization.', i_mail_stop_cancelled: 'You cancelled the previous request: no more reminders are sent.', i_mail_stop_send_failed: 'The previous request stopped because the email could not be delivered.',
+    i_mail_left: 'Email requests left for this expense: {n}.', i_mail_cancel: 'Cancel and stop reminding', i_mail_revoke: 'Withdraw my authorization', i_mail_revoke_ask: 'Withdraw your authorization for {entity}? No more emails will be sent on its behalf and the pending ones are cancelled.',
+    i_mail_f_title: 'Ask for the invoice by email', i_mail_f_intro: 'SGN sends the email on your behalf. Write where to send it and where you want to receive the answer.', i_mail_f_to: 'Merchant’s email (where they take invoice requests)', i_mail_f_reply: 'Your email (where you want to receive the invoice)', i_mail_f_lang: 'Language of the email',
+    i_mail_f_consent: '[TO BE CONFIRMED with a lawyer] I authorize SGN to send, on my behalf, an email to the merchant with the tax data of {entity} (tax ID, name, postal code and regime) to ask for my invoice. SGN does not issue invoices or store portal passwords. I can withdraw this authorization at any time.',
+    i_mail_f_go: 'Send', i_mail_f_busy: 'Sending…', i_mail_need_consent: 'Tick the box to authorize the sending.', i_mail_bad_mail: 'Write a valid email in each box (just one in each).', i_mail_offline: 'You need a connection to ask by email.',
+    i_mail_done: 'Done: your request is queued.', i_mail_cancelled: 'Request cancelled.', i_mail_revoked: 'Authorization withdrawn.',
+    i_ev_mail_queued: 'Email request queued', i_ev_mail_sent: 'Email sent to the merchant', i_ev_mail_stopped: 'The email request was stopped', i_ev_mail_failed: 'The email could not be delivered',
+    i_e_MAIL_OFF: 'Email is off for now.', i_e_NO_CONSENT: 'Your authorization for that tax profile is missing.', i_e_ACCEPT: 'Tick the box to authorize the sending.', i_e_MAIL_TO: 'The merchant’s email is not valid (write just one).', i_e_MAIL_REPLY: 'Your email is not valid (write just one).', i_e_CONSENT_VERSION: 'The authorization text changed. Close this window and open it again.',
+    i_e_ALREADY_ACTIVE: 'There is already an active request for this expense.', i_e_TOO_MANY_REQUESTS: 'This expense reached the maximum of email requests.', i_e_MAIL_CAP_PERSON: 'You reached today’s maximum of email requests. Try again tomorrow.', i_e_MAIL_CAP_GLOBAL: 'Email is very busy today. Try again tomorrow.', i_e_EXPIRED: 'The time to ask for this invoice has passed.', i_e_NOT_ACTIVE: 'There is no active request to cancel.',
+});
 // Nombres del catálogo del SAT (régimen fiscal y uso de la factura). [POR CONFIRMAR con contador] la lista de regímenes que aplica a cada tipo de RFC.
 const CATALOG = {
     es: {
@@ -680,7 +719,8 @@ window.MiInv = function MiInv(H) {
     }
     async function loadDetail() {
         const d = I.detail; if (!d) return;
-        try { const out = await H.api('GET', `/inv/expenses/${d.id}`); if (I.detail !== d) return; d.expense = out.expense; d.events = out.events; d.loading = false; d.error = ''; } catch (e) {
+        const mailReq = loadMailState(d);
+        try { const out = await H.api('GET', `/inv/expenses/${d.id}`); const mailState = await mailReq; if (I.detail !== d) return; d.expense = out.expense; d.events = out.events; d.mail = mailState; d.loading = false; d.error = ''; } catch (e) {
             if (I.detail !== d) return;
             if (bad(e, true)) return;
             d.loading = false; d.error = e.status === 404 ? T('i_e_NOT_FOUND') : err(e);
@@ -715,8 +755,66 @@ window.MiInv = function MiInv(H) {
         return `<main class="mi-main">${back}<div class="inv-title"><h1>${esc(e.merchant)}</h1>${pill(e.state)}</div>
             <section class="mi-card"><div class="inv-kv">${kv(T('i_d_total'), money(e.amountCents))}${kv(T('i_d_date'), dayLabel(e.purchasedOn))}${kv(T('i_d_entity'), ent ? `${entLabel(ent)} · ${ent.rfc}` : '')}${kv(T('i_d_folio'), e.folio)}${kv(T('i_d_cat'), catName(e.category))}${kv(T('i_d_pay'), payName(e.payMethod))}${e.cardLast4 ? kv(T('i_d_card'), T('i_card_mask', { n: e.cardLast4 })) : ''}${e.viatic ? kv(T('i_d_viatic'), T('i_yes')) : ''}${['viatic', 'card', 'category', 'default'].includes(e.ruleVia) ? kv(T('i_d_rule'), T(`i_dv_${e.ruleVia}`)) : ''}${kv(T('i_d_note'), e.note)}
                 ${OPEN_STATES.includes(st) ? kv(T('i_d_deadline'), e.noLimit ? T('i_no_limit') : `${dayLabel(e.deadlineOn)}${daysText(e) ? ` · ${daysText(e)}` : ''}`) : ''}${kv(T('i_d_requested'), e.requestedAt ? stamp(e.requestedAt) : '')}${kv(T('i_d_invoiced'), e.invoicedAt ? stamp(e.invoicedAt) : '')}${kv(T('i_d_issuer'), e.issuerName)}${kv(T('i_d_uuid'), e.uuid)}</div></section>
-            ${problems}${act.length ? `<section class="mi-card">${act.join('')}</section>` : ''}${uploadCard()}${files}${events}
+            ${problems}${act.length ? `<section class="mi-card">${act.join('')}</section>` : ''}${mailCard(d)}${uploadCard()}${files}${events}
             <section class="mi-card"><button type="button" class="mi-btn ghost block" data-act="inv-edit" data-id="${esc(e.id)}">${esc(T('i_a_edit'))}</button><button type="button" class="mi-btn danger block" data-act="inv-del-ask" data-id="${esc(e.id)}">${esc(T('i_a_delete'))}</button></section></main>`;
+    }
+    // ---- PIEZA 3 · «Pedir por correo»: la tarjeta solo EXPLICA el estado (apagado, sin autorización, en cola, enviado, recordatorios); el servidor decide si el correo está encendido ----
+    function mailCard(d) {
+        const m = d.mail; const e = d.expense; if (!m || !e) return '';
+        const open = ['to_request', 'requested'].includes(e.status); const rq = m.request;
+        if (!open && !rq) return '';
+        const ent = entById(e.entityId); const entity = ent ? entLabel(ent) : '';
+        const line = (text) => `<p class="mi-muted" style="margin:0">${esc(text)}</p>`;
+        let body = ''; let acts = '';
+        const openBtn = (key) => `<button type="button" class="mi-btn block" data-act="inv-mail-open" data-id="${esc(e.id)}">${esc(T(key))}</button>`;
+        const disabledBtn = `<button type="button" class="mi-btn block" disabled>${esc(T('i_mail_btn'))}</button>`;
+        if (m.state === 'queued' || m.state === 'sent') {
+            body = line(T(m.state === 'queued' ? 'i_mail_queued' : 'i_mail_sent', { to: rq.to, reply: rq.reply, at: stamp(rq.firstSentAt) }));
+            if (m.paused) body += line(T('i_mail_paused'));
+            if (rq.reminders && rq.reminders.planned) {
+                const rem = (n, status) => `<li><span>${esc(T('i_mail_rem_day', { n }))}</span><b>${esc(T(`i_mail_rs_${status || 'none'}`))}</b></li>`;
+                body += `<h3 style="margin:.6rem 0 .2rem">${esc(T('i_mail_rem_title'))}</h3><ul class="inv-events">${rem(3, rq.reminders.rem3)}${rem(7, rq.reminders.rem7)}</ul>`;
+            }
+            acts = `<button type="button" class="mi-btn ghost block" data-act="inv-mail-cancel" data-id="${esc(e.id)}">${esc(T('i_mail_cancel'))}</button>`;
+        } else if (m.state === 'off') { body = line(T('i_mail_off')); acts = disabledBtn; }
+        else if (m.state === 'unavailable') { body = line(T(`i_mail_why_${m.why || 'STATE'}`)); }
+        else if (m.state === 'failed') { body = line(T('i_mail_failed', { to: rq ? rq.to : '' })); acts = openBtn('i_mail_btn_again'); }
+        else if (m.state === 'no_consent') { body = line(T('i_mail_no_consent', { entity })); acts = openBtn('i_mail_btn'); }
+        else { body = line(T('i_mail_ready', { entity })); acts = openBtn(rq ? 'i_mail_btn_again' : 'i_mail_btn'); }
+        // lo que pasó con la solicitud anterior (solo si ya no hay una activa)
+        if (rq && rq.state === 'stopped' && rq.stopReason && T(`i_mail_stop_${rq.stopReason}`) !== `i_mail_stop_${rq.stopReason}`) body += line(T(`i_mail_stop_${rq.stopReason}`));
+        if (m.requestsLeft < 3 && (m.state === 'ready' || m.state === 'failed' || m.state === 'no_consent')) body += line(T('i_mail_left', { n: m.requestsLeft }));
+        const revoke = m.consent && m.consent.granted ? `<button type="button" class="mi-btn ghost block" data-act="inv-mail-revoke-ask" data-id="${esc(e.id)}">${esc(T('i_mail_revoke'))}</button>` : '';
+        return `<section class="mi-card" id="mi-inv-mail"><h2>${esc(T('i_mail_title'))}</h2>${body}<div class="mi-actions">${acts}${revoke}</div></section>`;
+    }
+    async function loadMailState(d) {
+        try { const out = await H.api('GET', `/inv/mail/expenses/${d.id}`); return out.mail || null; } catch { return null; } // si el correo no contesta, la tarjeta simplemente no sale: el gasto se sigue viendo igual
+    }
+    const mailMail = (s) => /^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/.test(s);
+    async function submitMail() {
+        const d = I.detail; if (!d || !d.expense || !d.mail) return;
+        const errEl = document.getElementById('mi-inv-mail-err'); const go = document.getElementById('mi-inv-mail-go'); if (!errEl || !go) return;
+        const show = (text) => { errEl.textContent = text; errEl.hidden = false; };
+        errEl.hidden = true;
+        const toEmail = document.getElementById('mi-inv-mail-to').value.trim(); const replyEmail = document.getElementById('mi-inv-mail-reply').value.trim();
+        const lang = document.getElementById('mi-inv-mail-lang').value === 'en' ? 'en' : 'es'; const ok = document.getElementById('mi-inv-mail-ok');
+        if (!mailMail(toEmail) || !mailMail(replyEmail)) { show(T('i_mail_bad_mail')); return; }
+        if (!d.mail.consent.granted && !(ok && ok.checked)) { show(T('i_mail_need_consent')); return; }
+        if (offline()) { show(T('i_mail_offline')); return; }
+        go.disabled = true; go.textContent = T('i_mail_f_busy');
+        try {
+            if (!d.mail.consent.granted) { await H.api('POST', '/inv/mail/consent', { entityId: d.mail.consent.entityId, version: d.mail.consent.version, accept: true }); d.mail.consent.granted = true; }
+            await H.api('POST', `/inv/mail/expenses/${encodeURIComponent(d.id)}/request`, { toEmail, replyEmail, lang });
+            S.modal = null; H.toast(T('i_mail_done')); await loadDetail(); reloadData(true);
+        } catch (e) { if (bad(e, true)) return; go.disabled = false; go.textContent = T('i_mail_f_go'); show(err(e)); }
+    }
+    async function mailCancel(id) {
+        try { await H.api('POST', `/inv/mail/expenses/${encodeURIComponent(id)}/cancel`, {}); H.toast(T('i_mail_cancelled')); await loadDetail(); } catch (e) { if (!bad(e)) loadDetail(); }
+    }
+    async function mailRevoke() {
+        const d = I.detail; S.modal = null; if (!d || !d.mail) { H.render(); return; }
+        try { await H.api('DELETE', `/inv/mail/consent/${encodeURIComponent(d.mail.consent.entityId)}`); H.toast(T('i_mail_revoked')); } catch (e) { if (bad(e)) return; }
+        await loadDetail();
     }
     async function doStatus(id, action) {
         try { await H.api('POST', `/inv/expenses/${encodeURIComponent(id)}/status`, { action }); H.toast(T('i_status_done')); await loadDetail(); reloadData(true); } catch (e) { if (!bad(e)) loadDetail(); }
@@ -929,6 +1027,18 @@ window.MiInv = function MiInv(H) {
         if (m.type === 'inv-entarch') return ask(T(m.n && m.isDef ? 'i_arch_ask_both' : m.n ? 'i_arch_ask_rules' : 'i_arch_ask_default', { n: m.n }), 'inv-ent-arch-do', T('i_arch_do'), m.id);
         if (m.type === 'inv-queue') return ask(T('i_pending_ask'), 'inv-queue-discard-do', T('i_pending_discard'), '');
         if (m.type === 'inv-logout') return shell(`<h2>${esc(T('i_logout_title', { n: m.n }))}</h2><p class="mi-muted" style="margin:0">${esc(T('i_logout_body'))}</p><div class="row"><button type="button" class="mi-btn" data-act="modal-close">${esc(T('i_logout_cancel'))}</button><button type="button" class="mi-btn danger" data-act="inv-logout-do">${esc(T('i_logout_yes'))}</button></div>`);
+        if (m.type === 'inv-mail-revoke') { const ex = I.detail && I.detail.expense; const en = ex ? entById(ex.entityId) : null; return ask(T('i_mail_revoke_ask', { entity: en ? entLabel(en) : '' }), 'inv-mail-revoke-do', T('i_mail_revoke'), ''); }
+        if (m.type === 'inv-mail') {
+            const d = I.detail; const mm = d && d.mail; const ex = d && d.expense; if (!mm || !ex) return '';
+            const en = entById(ex.entityId); const lg = H.lang() === 'en' ? 'en' : 'es';
+            return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-inv-mail-form" role="dialog" aria-modal="true" novalidate><h2>${esc(T('i_mail_f_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('i_mail_f_intro'))}</p>
+                <div class="mi-field"><label for="mi-inv-mail-to">${esc(T('i_mail_f_to'))}</label><input id="mi-inv-mail-to" type="email" inputmode="email" autocomplete="off" maxlength="120" required></div>
+                <div class="mi-field"><label for="mi-inv-mail-reply">${esc(T('i_mail_f_reply'))}</label><input id="mi-inv-mail-reply" type="email" inputmode="email" autocomplete="email" maxlength="120" value="${esc((en && en.email) || '')}" required></div>
+                <div class="mi-field"><label for="mi-inv-mail-lang">${esc(T('i_mail_f_lang'))}</label><select id="mi-inv-mail-lang"><option value="es" ${lg === 'es' ? 'selected' : ''}>Español</option><option value="en" ${lg === 'en' ? 'selected' : ''}>English</option></select></div>
+                ${mm.consent.granted ? '' : `<div class="mi-field inv-check inv-mail-consent"><label for="mi-inv-mail-ok"><input id="mi-inv-mail-ok" type="checkbox"> ${esc(T('i_mail_f_consent', { entity: en ? `${entLabel(en)} (${en.rfc})` : '' }))}</label></div>`}
+                <p class="mi-err" id="mi-inv-mail-err" role="alert" hidden></p>
+                <div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="submit" class="mi-btn" id="mi-inv-mail-go">${esc(T('i_mail_f_go'))}</button></div></form></div>`;
+        }
         if (m.type === 'inv-data') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-inv-data-form" role="dialog" aria-modal="true"><h2>${esc(T('i_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('i_del_data_ask'))}</p><div class="mi-field"><label for="mi-inv-data-pin">${esc(T('fPin'))}</label><input id="mi-inv-data-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required></div><p class="mi-err" id="mi-inv-data-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('no'))}</button><button type="submit" class="mi-btn danger">${esc(T('i_del_data_btn'))}</button></div></form></div>`;
         return '';
     }
@@ -980,6 +1090,10 @@ window.MiInv = function MiInv(H) {
             case 'inv-del-ask': S.modal = { type: 'inv-del', id }; H.render(); break;
             case 'inv-del-do': await deleteExpense(id); break;
             case 'inv-status': await doStatus(id, v); break;
+            case 'inv-mail-open': if (I.detail && I.detail.mail) { S.modal = { type: 'inv-mail' }; H.render(); { const f = document.getElementById('mi-inv-mail-to'); if (f) f.focus(); } } break;
+            case 'inv-mail-cancel': await mailCancel(id); break;
+            case 'inv-mail-revoke-ask': S.modal = { type: 'inv-mail-revoke' }; H.render(); break;
+            case 'inv-mail-revoke-do': await mailRevoke(); break;
             case 'inv-up-open': I.up = { xml: null, pdf: null, busy: false, error: '' }; H.render(); { const c = document.getElementById('mi-inv-upload'); if (c) c.scrollIntoView({ block: 'center' }); } break;
             case 'inv-up-cancel': I.up = null; H.render(); break;
             case 'inv-up-pick': pickForUpload(v); break;
@@ -1005,6 +1119,7 @@ window.MiInv = function MiInv(H) {
         else if (form.id === 'mi-inv-rule-form') submitRule();
         else if (form.id === 'mi-inv-win-form') submitWindow();
         else if (form.id === 'mi-inv-data-form') submitData();
+        else if (form.id === 'mi-inv-mail-form') submitMail();
     }
     // al escribir solo se actualiza lo que se guarda (sin repintar la pantalla, así no se pierde el cursor)
     function field(el) {
