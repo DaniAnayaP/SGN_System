@@ -139,6 +139,7 @@ const CATEGORY_TYPE_LABEL_KEYS = {
     manejo: 'menu.catCentroDistCategoriasManejo',
     riesgo: 'menu.catCentroDistCategoriasRiesgo',
     vidautil: 'menu.catCentroDistCategoriasVidautil',
+    udm: 'menu.catCentroDistUnidadMedida',
 };
 const CATEGORY_TYPE = document.body.dataset.categoryType;
 const SCREEN_LABEL_KEY = CATEGORY_TYPE_LABEL_KEYS[CATEGORY_TYPE];
