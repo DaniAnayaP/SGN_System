@@ -115,6 +115,7 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     // ec_person_push = un aparato (la suscripción de avisos que da el teléfono); token_hash = la huella de la SESIÓN de ese aparato: al cerrar esa sesión el aparato deja de recibir avisos. Solo el teléfono de esa persona los lee.
     // ec_person_push_sent = qué avisos ya se mandaron a la persona (para no repetirlos); se limpia con el tiempo.
     if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'push_prefs')) db.exec("ALTER TABLE ec_persons ADD COLUMN push_prefs TEXT NOT NULL DEFAULT ''");
+    if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'tours_seen')) db.exec("ALTER TABLE ec_persons ADD COLUMN tours_seen TEXT NOT NULL DEFAULT ''");
     db.exec(`
         CREATE TABLE IF NOT EXISTS ec_person_push (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -142,13 +143,13 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
 
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     // Todo SELECT de la persona pide estas columnas y NUNCA los bytes de la foto (solo getPhoto los lee)
-    const COLS = 'id, phone, pin_hash, must_change_pin, notices_seen_at, notice_prefs, push_prefs, idle_min, ask_again_min, failed_attempts, locked_until, name, nickname, greeting, app_name, accent, theme, text_size, show_next, order_json, hidden_json, photo_mime, photo_updated_at, photo_visible_to_business, avatar_cfg, onboarded, created_at, last_login_at, updated_at';
+    const COLS = 'id, phone, pin_hash, must_change_pin, notices_seen_at, notice_prefs, push_prefs, tours_seen, idle_min, ask_again_min, failed_attempts, locked_until, name, nickname, greeting, app_name, accent, theme, text_size, show_next, order_json, hidden_json, photo_mime, photo_updated_at, photo_visible_to_business, avatar_cfg, onboarded, created_at, last_login_at, updated_at';
     const ids = (text) => { try { const list = JSON.parse(text); return Array.isArray(list) ? list.filter((n) => Number.isInteger(n)) : []; } catch { return []; } };
     const mapPerson = (r) => (r ? {
         id: r.id, phone: r.phone, pinHash: r.pin_hash, mustChangePin: !!r.must_change_pin, failedAttempts: r.failed_attempts, lockedUntil: r.locked_until, name: r.name, nickname: r.nickname, greeting: ep.GREETINGS.includes(r.greeting) ? r.greeting : 'n',
         appName: r.app_name || ep.DEFAULT_APP_NAME, accent: ep.normAccent(r.accent) || ep.DEFAULT_ACCENT, theme: ep.THEMES.includes(r.theme) ? r.theme : 'auto', size: ep.sizePct(r.text_size) || ep.SIZE_DEFAULT,
         showNext: !!r.show_next, order: ids(r.order_json), hidden: ids(r.hidden_json), hasPhoto: !!r.photo_mime, photoUpdatedAt: r.photo_updated_at || '', photoVisibleToBusiness: !!r.photo_visible_to_business, avatarCfg: r.photo_mime ? ep.avatarCfgOf(r.avatar_cfg) : null,
-        onboarded: !!r.onboarded, createdAt: r.created_at, lastLoginAt: r.last_login_at, updatedAt: r.updated_at, noticesSeenAt: r.notices_seen_at || '', noticePrefs: ep.normNoticePrefs(r.notice_prefs), pushPrefs: ep.normPushPrefs(r.push_prefs),
+        onboarded: !!r.onboarded, createdAt: r.created_at, lastLoginAt: r.last_login_at, updatedAt: r.updated_at, noticesSeenAt: r.notices_seen_at || '', noticePrefs: ep.normNoticePrefs(r.notice_prefs), pushPrefs: ep.normPushPrefs(r.push_prefs), toursSeen: ep.normTours(r.tours_seen),
         idleMin: Number.isInteger(r.idle_min) && r.idle_min >= 0 ? r.idle_min : ep.IDLE_DEFAULT, askAgainMin: Number.isInteger(r.ask_again_min) && r.ask_again_min >= ep.ASK_AGAIN_MIN ? r.ask_again_min : ep.ASK_AGAIN_DEFAULT,
     } : null);
     const getPerson = (id) => mapPerson(db.prepare(`SELECT ${COLS} FROM ec_persons WHERE id = ?`).get(Number(id) || 0));
@@ -390,6 +391,13 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     // Los que vencieron sin usarse pierden su hash (cada hora y al arrancar)
     const purgeExpiredResets = () => db.prepare("UPDATE ec_person_pin_resets SET temp_hash = '' WHERE temp_hash <> '' AND (expires_at <= ? OR used_at IS NOT NULL OR closed_at IS NOT NULL)").run(nowIso()).changes;
 
+    // Anota que la persona ya vio (o se saltó) un recorrido: la lista solo crece y solo acepta los ids de ep.TOUR_IDS
+    const markTourSeen = (personId, id) => {
+        const person = getPerson(personId);
+        if (!person || !ep.TOUR_IDS.includes(id)) return person;
+        if (!person.toursSeen.includes(id)) db.prepare('UPDATE ec_persons SET tours_seen = ? WHERE id = ?').run(ep.normTours([...person.toursSeen, id].join(',')).join(','), personId);
+        return getPerson(personId);
+    };
     // ---- Notificaciones del teléfono: preferencias, aparatos y lo ya mandado ----
     const setPushPrefs = (personId, prefs) => {
         db.prepare('UPDATE ec_persons SET push_prefs = ? WHERE id = ?').run(JSON.stringify(ep.normPushPrefs(prefs)), personId);
@@ -435,7 +443,7 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     purgeExpiredSessions();
     purgeExpiredResets();
     return {
-        setPushPrefs, savePushDevice, pushDevices, hasPushDevices, personsWithPush, removePushByToken, removePushById, pruneOrphanPush, notePushResult, dropFailingPush, pushWasSent, markPushSent, prunePushSent,
+        markTourSeen, setPushPrefs, savePushDevice, pushDevices, hasPushDevices, personsWithPush, removePushByToken, removePushById, pruneOrphanPush, notePushResult, dropFailingPush, pushWasSent, markPushSent, prunePushSent,
         getPerson, findByPhone, createPerson, registerFailedLogin, resetFailedLogin, isLocked, createSession, getSessionPerson, getSessionInfo, lockSession, unlockSession, setLockSettings, deleteSession, purgeExpiredSessions, updateProfile,
         savePhoto, removePhoto, getPhoto, photoNeedsAdopt, adoptCurrentPhoto, listSavedPhotos, useSavedPhoto, deleteSavedPhoto, listLinks, getLink, findLinkByClient, addLink, removeLink, deletePerson, onDeletePerson, mintBusinessSession, revokeBusinessSessions,
         deleteAllSessions, closePendingResets, createPinReset, getLiveTempHash, consumeTempPin, setNewPin, markNoticesSeen, setNoticePrefs, countRecentResets, listPinResets, getPendingReset, purgeExpiredResets,

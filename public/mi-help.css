@@ -1,0 +1,35 @@
+/* Mi cartera · AYUDA Y SOPORTE (Daniel, 2026-12-14): recorridos sobre la pantalla real, Modo ayuda y la lista de Cuenta › Ayuda y soporte. Usa las variables de mi-app.css (claro y oscuro). */
+.mih-card { gap: .6rem; }
+.mih-list { display: grid; gap: 0; }
+.mih-row-btn { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 3.4rem; padding: .55rem .1rem; border: 0; border-top: 1px solid var(--mi-line); background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.mih-row-btn:first-child { border-top: 0; }
+.mih-row-btn:focus-visible { outline: 2px solid var(--mi-primary); outline-offset: 2px; border-radius: 10px; }
+.mih-ic { flex: 0 0 auto; width: 2.3rem; height: 2.3rem; border-radius: 12px; display: inline-grid; place-items: center; background: var(--mi-soft); color: var(--mi-primary); font-style: normal; font-size: 1.15rem; font-weight: 800; }
+:root[data-theme="dark"] .mih-ic { color: var(--mi-text); }
+.mih-rt { display: grid; gap: .1rem; min-width: 0; flex: 1 1 auto; }
+.mih-rt small { color: var(--mi-muted); font-size: .84rem; line-height: 1.3; }
+.mih-tag { flex: 0 0 auto; font-size: .72rem; font-weight: 800; letter-spacing: .02em; padding: .12rem .55rem; border-radius: 999px; border: 1px solid var(--mi-primary); color: var(--mi-primary); white-space: nowrap; }
+:root[data-theme="dark"] .mih-tag { color: var(--mi-text); border-color: var(--mi-muted); }
+.mih-tag.seen { border-color: var(--mi-ok); color: var(--mi-ok); }
+
+/* El recorrido: pantalla oscurecida con UNA cosa marcada y su burbuja (todo fuera de #root, por eso no se pierde cuando la app vuelve a dibujar su pantalla) */
+.mih-layer { position: fixed; inset: 0; z-index: 80; }
+.mih-layer.nospot { background: rgba(8, 12, 16, .6); }
+.mih-spot { position: fixed; pointer-events: none; border-radius: 14px; box-shadow: 0 0 0 3px #fff, 0 0 0 100vmax rgba(8, 12, 16, .64); transition: left .22s ease, top .22s ease, width .22s ease, height .22s ease, opacity .15s ease; }
+.mih-bub { position: fixed; left: 50%; transform: translateX(-50%); width: calc(100% - 2rem); max-width: 22rem; max-height: calc(100vh - 2rem); overflow: auto; background: var(--mi-card); color: var(--mi-text); border: 1px solid var(--mi-line); border-radius: 16px; padding: 1rem 1rem .8rem; display: grid; gap: .55rem; box-shadow: 0 14px 40px rgba(0, 0, 0, .35); }
+.mih-bub:focus { outline: none; }
+.mih-bub p, .mih-pop p { margin: 0; line-height: 1.45; }
+.mih-bub h2, .mih-pop h2 { margin: 0; font-size: 1.12rem; line-height: 1.25; }
+.mih-kick { color: var(--mi-muted); font-size: .8rem; font-weight: 700; letter-spacing: .02em; }
+.mih-row { display: flex; gap: .6rem; margin-top: .2rem; }
+.mih-btn { flex: 1 1 auto; min-height: 2.9rem; padding: .5rem 1rem; border: 0; border-radius: 12px; background: var(--mi-primary); color: var(--mi-ink); font: inherit; font-weight: 800; cursor: pointer; }
+.mih-btn.ghost { flex: 0 0 auto; min-width: 3rem; background: transparent; color: var(--mi-text); border: 1px solid var(--mi-line); }
+.mih-btn:focus-visible, .mih-skip:focus-visible, .mih-pill button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+:root[data-theme="dark"] .mih-btn:focus-visible, :root[data-theme="dark"] .mih-skip:focus-visible, :root[data-theme="dark"] .mih-pill button:focus-visible { outline-color: #fff; }
+.mih-skip { justify-self: center; min-height: 2.6rem; padding: .3rem .8rem; border: 0; background: transparent; color: var(--mi-muted); font: inherit; font-size: .9rem; text-decoration: underline; cursor: pointer; }
+
+/* Modo ayuda: la píldora (se apaga con la ×) y la explicación de lo que se tocó */
+.mih-pill { position: fixed; z-index: 85; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 3.6rem); display: inline-flex; align-items: center; gap: .15rem; padding: .1rem .15rem .1rem .9rem; border-radius: 999px; background: var(--mi-text); color: var(--mi-bg); font-weight: 800; font-size: .9rem; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
+.mih-pill button { width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.mih-pop { position: fixed; z-index: 90; left: 50%; transform: translateX(-50%); width: calc(100% - 2rem); max-width: 22rem; max-height: calc(100vh - 1.5rem); overflow: auto; background: var(--mi-card); color: var(--mi-text); border: 1px solid var(--mi-line); border-radius: 16px; padding: .9rem 1rem .8rem; display: grid; gap: .5rem; box-shadow: 0 14px 40px rgba(0, 0, 0, .35); }
+@media (prefers-reduced-motion: reduce) { .mih-spot { transition: none; } }

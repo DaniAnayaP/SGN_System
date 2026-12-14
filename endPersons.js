@@ -172,6 +172,9 @@ function readNoticePrefs(body, current) {
 // mode = cuánto se ve en la pantalla de bloqueo: 'full' (qué pasó y de qué negocio; NUNCA montos ni RFC) · 'one' (solo «Tienes un aviso nuevo», los detalles ya dentro de la app; el de fábrica, por sus datos personales) · 'none' (no sale nada en la
 // pantalla; el aviso espera en la campana). types = el nivel de un tipo que se aparta del general (sin llave = igual que el general). quiet = horario sin avisos: lo que llega en ese rato espera y se manda al terminar (lo de Seguridad siempre sale).
 // Se guarda como JSON en ec_persons.push_prefs (vacío = todo de fábrica). Los tipos son los mismos de la campana.
+// «Ayuda y soporte» (Daniel, 2026-12-14): los recorridos de la app que la persona ya vio (para el «Nuevo / ✓ Visto» y para que «Conocer la app» salga solo la primera vez). Una lista de ids cortos; nada más se guarda.
+const TOUR_IDS = ['start', 'fin', 'inv', 'space'];
+const normTours = (raw) => { const seen = new Set(String(raw || '').split(',')); return TOUR_IDS.filter((id) => seen.has(id)); };
 const PUSH_MODES = ['full', 'one', 'none'];
 const PUSH_MODE_DEFAULT = 'one';
 const PUSH_TYPES = ['appt', 'space', 'learn', 'invoice'];
@@ -249,5 +252,6 @@ module.exports = {
     GIRO_LABELS, oneLine, chars, clip, readProfile, parseBusinessCode, parsePhoto, AVATAR_OPTIONS, AVATAR_CFG_MAX_BYTES, readAvatarCfg, avatarCfgOf,
     TEMP_PIN_HOURS, RESETS_PER_PERSON_PER_DAY, generateTempPin, maskPhone, resetState,
     IDLE_DEFAULT, IDLE_MIN, IDLE_MAX, ASK_AGAIN_DEFAULT, ASK_AGAIN_MIN, ASK_AGAIN_MAX, IDLE_WARN_SECONDS, readLockSettings,
+    TOUR_IDS, normTours,
     PUSH_MODES, PUSH_MODE_DEFAULT, PUSH_TYPES, PUSH_QUIET_DEFAULT, PUSH_DEVICES_MAX, normPushPrefs, pushModeFor, readPushPrefs,
 };

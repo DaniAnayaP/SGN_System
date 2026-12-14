@@ -40,7 +40,7 @@ const D = {
         secTitle: 'Seguridad', secPinBtn: 'Cambiar mi PIN', secPinCur: 'Tu PIN actual', secPinSave: 'Guardar PIN nuevo', secPinHint: 'Al cambiar tu PIN también se cierra tu sesión en tus otros aparatos.', secPinDone: 'Listo: tu PIN cambió y cerramos tu sesión en los otros aparatos.',
         secOthersBtn: 'Cerrar sesión en otros aparatos', secOthersHint: 'Úsalo si perdiste un celular o entraste en uno que no es tuyo. Tu sesión en este aparato sigue abierta.', secOthersDone: 'Listo: cerramos tu sesión en los otros aparatos.', secOthersNone: 'No había otros aparatos con tu sesión abierta.',
         e_BAD_PIN: 'Tu PIN actual no es correcto.', e_BAD_PIN_LEFT: 'Tu PIN actual no es correcto. Te quedan {n} intentos.', e_PIN_SAME: 'El PIN nuevo debe ser distinto al actual.',
-        helpTitle: 'Ayuda y soporte', helpTemp: 'Cuando el equipo de soporte restablece tu PIN, te da uno temporal de un solo uso que vence en 24 horas: entras con él y la app te pide elegir uno nuevo.', helpRecover: 'Recuperar mi PIN con un código (cerrará tu sesión)',
+        helpTitle: 'Si olvidas tu PIN', helpTemp: 'Cuando el equipo de soporte restablece tu PIN, te da uno temporal de un solo uso que vence en 24 horas: entras con él y la app te pide elegir uno nuevo.', helpRecover: 'Recuperar mi PIN con un código (cerrará tu sesión)',
         legalTitle: 'Privacidad y términos', legalPrivacy: 'Aviso de privacidad', legalTerms: 'Términos y condiciones',
         greetF: 'Bienvenida, {name}', greetM: 'Bienvenido, {name}', greetN: 'Hola, {name}',
         nextTitle: 'Lo que sigue', noNext: 'No tienes citas próximas.', myServices: 'Mis servicios', manage: 'Administrar', emptyServices: 'Aún no tienes servicios en tu cartera.', addFirst: 'Agregar mi primer servicio', allHidden: 'Ocultaste todos tus servicios de Inicio.',
@@ -85,7 +85,7 @@ const D = {
         secTitle: 'Security', secPinBtn: 'Change my PIN', secPinCur: 'Your current PIN', secPinSave: 'Save new PIN', secPinHint: 'Changing your PIN also logs you out of your other devices.', secPinDone: 'Done: your PIN changed and we logged you out of your other devices.',
         secOthersBtn: 'Log out of other devices', secOthersHint: 'Use it if you lost a phone or logged in on one that is not yours. You stay logged in on this device.', secOthersDone: 'Done: we logged you out of your other devices.', secOthersNone: 'There were no other devices logged in.',
         e_BAD_PIN: 'Your current PIN is not correct.', e_BAD_PIN_LEFT: 'Your current PIN is not correct. {n} attempts left.', e_PIN_SAME: 'The new PIN must be different from the current one.',
-        helpTitle: 'Help and support', helpTemp: 'When the support team resets your PIN, they give you a one-time temporary one that expires in 24 hours: you log in with it and the app asks you to choose a new one.', helpRecover: 'Recover my PIN with a code (this logs you out)',
+        helpTitle: 'If you forget your PIN', helpTemp: 'When the support team resets your PIN, they give you a one-time temporary one that expires in 24 hours: you log in with it and the app asks you to choose a new one.', helpRecover: 'Recover my PIN with a code (this logs you out)',
         legalTitle: 'Privacy and terms', legalPrivacy: 'Privacy notice', legalTerms: 'Terms and conditions',
         greetF: 'Welcome, {name}', greetM: 'Welcome, {name}', greetN: 'Hi, {name}',
         nextTitle: 'Coming up', noNext: 'You have no upcoming appointments.', myServices: 'My services', manage: 'Manage', emptyServices: 'You have no services in your wallet yet.', addFirst: 'Add my first service', allHidden: 'You hid all your services from Home.',
@@ -245,6 +245,7 @@ function endSession(message, opts) {
     if (actv) actv.reset(); // y lo de Actividad
     if (lk) lk.reset(); // y el aviso de inactividad y el bloqueo de este aparato
     if (pu) pu.reset(); // y este teléfono deja de recibir avisos
+    if (hp) hp.reset(); // y se apaga el recorrido o el Modo ayuda que estuviera abierto
     if (av) av.reset(); // y el avatar que se estaba armando
     S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false; S.photos = null; S.photosVer = null; S.photosErr = false; S.photosBusy = false;
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
@@ -322,6 +323,10 @@ const lk = typeof window.MiLock === 'function'
 // Notificaciones del teléfono (Daniel, 2026-12-14): el permiso del teléfono, cuánto se ve en la pantalla de bloqueo (completa / solo un aviso / nada), por tipo de aviso y horario sin avisos; mi-push.js tampoco hace nada por su cuenta (sin él Cuenta › Notificaciones queda como siempre).
 const pu = typeof window.MiPush === 'function'
     ? window.MiPush({ S, T, esc, api, fail, errText, toast, render, isIos: () => isIos(), locale: () => locale(), lang: () => lang, addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
+// Ayuda y soporte (Daniel, 2026-12-14): los recorridos sobre la pantalla real y el Modo ayuda (tocar un botón y que explique qué es, sin ejecutarlo); mi-help.js tampoco hace nada por su cuenta (sin él, Ayuda y soporte queda como siempre).
+const hp = typeof window.MiHelp === 'function'
+    ? window.MiHelp({ S, T, esc, api, fail, toast, addTexts: (code, texts) => Object.assign(D[code], texts), person: () => (S.me && S.me.person) || null, visible: (id) => (id === 'fin' ? !!(fin && fin.visible()) : id === 'inv' ? !!(inv && inv.visible()) : id === 'space' ? !!(sp && sp.visible()) : false), go: (tab) => gotoTab(tab), locked: () => !!(lk && lk.locked()), rerender: () => render(), setMe: (out) => { S.me = out; } })
     : null;
 // Crear mi avatar (Daniel, 2026-12-14): tercer botón de la foto; el avatar se guarda COMO la foto. mi-avatar.js tampoco hace nada por su cuenta; si el archivo no cargó, la foto sigue con sus dos botones de siempre.
 const av = typeof window.MiAvatar === 'function'
@@ -724,7 +729,7 @@ function dataView() {
     if (cards) return meScreen(cards);
     return meScreen(hasAny ? `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>` : `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('ac_dataNone'))}</p></section>`);
 }
-const helpView = () => meScreen(helpCard());
+const helpView = () => meScreen(`${hp ? hp.card() : ''}${helpCard()}`);
 const legalView = () => meScreen(legalCard() || `<p class="mi-empty">${esc(T('loading'))}</p>`);
 // Notificaciones: arriba lo del teléfono (mi-push.js: permiso, cuánto se ve, por tipo, horario) y debajo qué avisos quiere ver en la campana y en Actividad (una casilla por categoría; todas activas de inicio). Se guarda en el servidor.
 const NOTICE_CATS = ['space', 'appt', 'learn', 'invoice'];
@@ -745,7 +750,7 @@ async function saveNotifPref(cat, on) {
     S.prefs = { ...before, [cat]: on }; // se ve al instante; el servidor decide
     try {
         const out = await api('PUT', '/notices/prefs', { prefs: { [cat]: on } });
-        S.prefs = out.prefs; toast(T('ac_n_saved')); refreshBell(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); // el número de la campana y el de «Actividad» cuentan solo lo que sí quiere ver
+        S.prefs = out.prefs; toast(T('ac_n_saved')); refreshBell(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe(); // el número de la campana y el de «Actividad» cuentan solo lo que sí quiere ver
     } catch (e) { S.prefs = before; if (!fail(e, true)) { toast(errText(e)); render(); } }
 }
 function openMe(view) {
@@ -906,7 +911,7 @@ async function loadMe(quiet) {
         return;
     }
     render();
-    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); }
+    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe(); }
 }
 // Guarda un cambio de la cuenta: se ve al instante y el servidor lo valida; si lo rechaza, se vuelve a lo que tiene guardado. Los cambios se mandan en orden.
 let saving = Promise.resolve();
@@ -1019,7 +1024,7 @@ async function submitAuth(form) {
         S.me = { person: out.person, links: out.links, limits: out.limits, finance: out.finance, opportunities: out.opportunities, invoices: out.invoices, spaces: out.spaces, mustChange: !!out.mustChange };
         S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null; S.directory = null;
         if (S.me.mustChange) { render(); return; } // entró con el PIN temporal: primero elige el nuevo
-        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe();
+        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
     } catch (e) { go.disabled = false; err.textContent = errText(e); err.hidden = false; }
 }
 // El PIN nuevo tras entrar con el temporal: se escribe dos veces; el servidor lo vuelve a revisar, cierra los otros aparatos y deja entrar
@@ -1034,7 +1039,7 @@ async function savePin() {
         S.me = await api('POST', '/pin', { newPin: a });
         S.view = S.me.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.tab = 'home';
         await ensurePhoto(); render(); toast(T('pinSaved'));
-        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe();
+        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
     } catch (e) { go.disabled = false; if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; } err.textContent = errText(e); err.hidden = false; }
 }
 async function addLink(code, pin) {
@@ -1093,7 +1098,7 @@ function toggleHidden(id, hide) {
     saveProfile({ hidden: Array.from(set) });
 }
 // el asistente guarda lo de cada paso al avanzar; «Saltar» y «Terminar» lo dan por visto
-async function wizardLeave() { S.view = ''; S.tab = 'home'; await saveProfile({ onboarded: true }); }
+async function wizardLeave() { S.view = ''; S.tab = 'home'; await saveProfile({ onboarded: true }); if (hp) hp.afterMe(); /* ahora sí: «Conocer la app» sale sola, una vez */ }
 
 // ir a una pestaña (o a Aprender / Oportunidades, que se abren desde «Servicios»): lo mismo que hacía la barra de abajo
 function gotoTab(tab) {
@@ -1124,6 +1129,7 @@ root.addEventListener('click', async (event) => {
     if (actv && /^act-/.test(act)) { await actv.click(act, el); return; }
     if (lk && /^lk-/.test(act)) { await lk.click(act, el); return; }
     if (pu && /^pu-/.test(act)) { await pu.click(act, el); return; }
+    if (hp && /^hlp-/.test(act)) { await hp.click(act, el); return; }
     if (av && /^av-/.test(act)) { await av.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
@@ -1236,6 +1242,7 @@ root.addEventListener('change', (event) => {
     if (actv && actv.change(event)) return;
     if (lk && lk.change(event)) return;
     if (pu && pu.change(event)) return;
+    if (hp && hp.change(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.dataset && t.dataset.notif) { saveNotifPref(t.dataset.notif, t.checked); return; } // Cuenta › Notificaciones
     if (t.dataset && t.dataset.linkVisible) { toggleHidden(t.dataset.linkVisible, !t.checked); return; }

@@ -1,0 +1,347 @@
+// «Ayuda y soporte» de la app móvil del cliente final · RECORRIDOS y MODO AYUDA (Daniel, 2026-12-14: «recorridos de explicación como ya los manejamos»; maqueta app-ayuda-soporte-v1).
+//   · RECORRIDOS: oscurecen la pantalla REAL y marcan una cosa a la vez, con «Qué es», «Ejemplo» y «Aceptar» (igual que el de la Web, pero propio de esta app: aquella depende de la Web y no se puede copiar).
+//       - «Conocer la app»: Inicio, Servicios, Actividad y Cuenta. Sale SOLO la primera vez (después del asistente de nombre y color), con «Omitir recorrido»; se repite desde Cuenta › Ayuda y soporte.
+//       - Uno por servicio (Finanzas, Facturas, Espacios): SOLO sale en la lista el que la persona tiene disponible; se abre desde Ayuda y soporte. Un paso cuyo elemento no se ve se salta (nunca se explica lo que no está).
+//       - «Nuevo / ✓ Visto» por persona (el servidor guarda los ids vistos: PUT /api/public/mi/tours). Omitir también lo da por visto.
+//   · MODO AYUDA: mientras está prendido, tocar un botón explica qué es («Qué es», «Ejemplo») SIN ejecutarlo; se apaga con la «×» de la píldora. En las pestañas de abajo, la explicación trae «Ir ahí» para poder recorrer la app sin apagarlo.
+//   · Todo se dibuja FUERA de #root (la app vuelve a dibujar su pantalla a cada rato): nada se pierde. mi-help.js no hace nada por su cuenta: mi-app.js lo arma con lo que necesita (sin él, Ayuda y soporte queda como siempre).
+(function () {
+const SVC = ['fin', 'inv', 'space'];
+const TXT = {
+    es: {
+        h_title: 'Recorridos', h_hint: 'Te explican la app sobre la pantalla real, una cosa a la vez.', h_new: 'Nuevo', h_seen: '✓ Visto',
+        h_t_start: 'Conocer la app', h_t_start_sub: 'Inicio, Servicios, Actividad y Cuenta', h_t_fin: 'Finanzas personales', h_t_fin_sub: 'Tus ingresos, gastos, presupuesto y metas', h_t_inv: 'Facturas', h_t_inv_sub: 'Tus gastos y lo que falta pedir de factura', h_t_space: 'Espacios', h_t_space_sub: 'Gastos y metas compartidos con otras personas',
+        h_mode: 'Modo ayuda', h_mode_hint: 'Toca cualquier botón y te explica qué es, sin hacerlo.', h_mode_pill: 'Modo ayuda', h_mode_off: 'Apagar el Modo ayuda', h_mode_on_toast: 'Modo ayuda prendido: toca un botón y te explico qué es.',
+        h_step: 'Paso {n} de {m}', h_what: 'Qué es.', h_ex: 'Ejemplo.', h_ok: 'Aceptar', h_done: 'Terminar', h_back: 'Paso anterior', h_skip: 'Omitir recorrido', h_close: 'Entendido', h_go: 'Ir ahí',
+        h_none: 'Por ahora no hay nada que mostrar en este recorrido.', h_gate: 'Este servicio te pide algo antes de empezar. Termínalo y vuelve a abrir el recorrido desde Ayuda y soporte.', h_finished: 'Listo: terminaste el recorrido.', h_unknown: 'Todavía no tenemos una explicación para este botón. No se hizo nada.', h_unknown_t: 'Botón', h_field_t: 'Campo',
+        h_s_start1_t: 'Inicio', h_s_start1_w: 'Tu pantalla de arranque: tu saludo, lo que sigue y tus servicios a la mano.', h_s_start1_e: 'Al abrir la app, aquí ves de un vistazo lo que tienes pendiente.',
+        h_s_start2_t: 'Servicios', h_s_start2_w: 'Aquí están todos tus servicios: los negocios que agregaste y los de la app, como Finanzas, Facturas y Espacios.', h_s_start2_e: 'Para registrar un gasto, entras a Servicios y abres Finanzas.',
+        h_s_start3_t: 'Actividad', h_s_start3_w: 'Todo lo que pasa en tu cuenta, en orden, con los avisos que necesitan algo de ti arriba.', h_s_start3_e: 'Una cita confirmada, un gasto que registraste o un aviso de seguridad.',
+        h_s_start4_t: 'Cuenta', h_s_start4_w: 'Tu perfil, cómo se ve la app, tu seguridad, tus notificaciones, tus datos y la ayuda.', h_s_start4_e: 'Aquí cambias tu foto, tu PIN o a qué hora no quieres avisos.',
+        h_s_fin1_t: 'Registrar un movimiento', h_s_fin1_w: 'El botón para anotar un gasto o un ingreso. Puedes agregar la foto del ticket.', h_s_fin1_e: 'Compraste el súper: anotas el monto, eliges la categoría y guardas.',
+        h_s_fin2_t: 'Las secciones', h_s_fin2_w: 'Resumen del mes, la lista de Movimientos, tu Presupuesto (un tope por categoría) y tus Metas de ahorro.', h_s_fin2_e: 'Pones un tope a Comida y ves cuánto llevas del mes.',
+        h_s_fin3_t: 'El mes', h_s_fin3_w: 'Con las flechas cambias de mes: lo de abajo es de ese mes.', h_s_fin3_e: 'Para ver lo que gastaste el mes pasado.',
+        h_s_fin4_t: 'Descargar tus datos', h_s_fin4_w: 'Te bajas tus movimientos en un archivo, para guardarlos o abrirlos en una hoja de cálculo.', h_s_fin4_e: 'Antes de cerrar el año, bajas todo y lo guardas.',
+        h_s_inv1_t: 'Capturar un gasto', h_s_inv1_w: 'Anotas cada ticket para no olvidar pedir su factura a tiempo.', h_s_inv1_e: 'Cargaste gasolina: lo anotas y ves cuántos días te quedan para pedir la factura.',
+        h_s_inv2_t: 'Resumen', h_s_inv2_w: 'Cuánto llevas por facturar y qué falta pedir, qué ya venció o tiene problema.', h_s_inv2_e: 'Ver de un vistazo si algo vence pronto.',
+        h_s_inv3_t: 'Filtrar tus gastos', h_s_inv3_w: 'Para ver solo los que falta pedir, los vencidos o los que ya te facturaron.', h_s_inv3_e: 'Solo los «Vencidos».',
+        h_s_inv4_t: 'Mis razones sociales', h_s_inv4_w: 'El nombre y el RFC con los que te van a facturar. Puedes registrar varias.', h_s_inv4_e: 'Una a tu nombre y otra de tu negocio.',
+        h_s_inv5_t: 'Mis reglas y plazos', h_s_inv5_w: 'Las reglas eligen solas la razón social cuando capturas un gasto; siempre puedes cambiarla a mano.', h_s_inv5_e: 'Que los viáticos vayan a la razón social de tu negocio.',
+        h_s_space1_t: 'Tus espacios', h_s_space1_w: 'Los espacios donde ya estás: gastos y metas compartidos con otras personas.', h_s_space1_e: 'El de tu casa, con tu pareja.',
+        h_s_space2_t: 'Crear un espacio', h_s_space2_w: 'Empiezas uno nuevo y le pones nombre. Después invitas a quien quieras.', h_s_space2_e: '«Casa»: lo de la renta, el súper y los servicios.',
+        h_s_space3_t: 'Tengo un código', h_s_space3_w: 'Si alguien te mandó un código de invitación, lo escribes aquí para entrar a su espacio.', h_s_space3_e: 'Tu hermana te pasa el código y entras al espacio de la familia.',
+        m_tab_home: 'Vuelves a tu pantalla de arranque.', m_tab_home_e: 'Para ver lo que sigue y tus servicios.', m_tab_services: 'Aquí están todos tus servicios y donde agregas los negocios.', m_tab_services_e: 'Para abrir Finanzas o agregar un negocio nuevo.', m_tab_act: 'Todo lo que pasa en tu cuenta, en orden.', m_tab_act_e: 'Para revisar qué hiciste y qué avisos tienes.', m_tab_me: 'Tu perfil y los ajustes de la app.', m_tab_me_e: 'Para cambiar tu foto, tu PIN o tus notificaciones.',
+        m_bell: 'Aquí llegan los avisos que necesitan algo de ti.', m_bell_e: 'Una cita confirmada o un pago por revisar.',
+        m_svc_open: 'Abre ese servicio.', m_svc_open_e: 'Para registrar un gasto, abres Finanzas.',
+        m_me_profile: 'Tu perfil: foto, nombre, apodo y saludo.', m_me_profile_e: 'Para cambiar cómo te llama la app.', m_me_look: 'Cómo se ve la app: color, tema, tamaño del texto y nombre.', m_me_look_e: 'Para ponerla en modo oscuro o más grande.', m_me_security: 'Tu PIN y los aparatos donde tienes abierta tu cuenta.', m_me_security_e: 'Para cambiar tu PIN o cerrar la sesión en otro teléfono.',
+        m_me_privacy: 'Quién ve qué de tu cuenta.', m_me_privacy_e: 'Para decidir si los negocios ven tu foto.', m_me_notif: 'Qué avisos quieres ver y cuánto se ve en la pantalla de tu teléfono.', m_me_notif_e: 'Para que de noche no te avisen.', m_me_data: 'Tus datos: lo que guardas y cómo bajarlo o borrarlo.', m_me_data_e: 'Para descargar tus movimientos.', m_me_help: 'Recorridos, Modo ayuda y lo que hacer si olvidas tu PIN.', m_me_help_e: 'Para repetir un recorrido.', m_me_legal: 'El aviso de privacidad y los términos de uso.', m_me_legal_e: 'Para leer cómo se cuidan tus datos.', m_me_idle: 'A los cuántos minutos sin usar la app se te avisa y cada cuánto se pide el PIN.', m_me_idle_e: 'Para que te pida el PIN más seguido.',
+        m_lang: 'Cambia el idioma de la app.', m_lang_e: 'De español a inglés, o al revés.', m_logout: 'Cierra tu sesión en este teléfono.', m_logout_e: 'Para que nadie más entre a tu cuenta desde aquí.', m_delete: 'Borra tu cuenta y todo lo que guardaste. No se puede deshacer.', m_delete_e: 'Si ya no quieres usar la app.', m_invite: 'Invita a alguien a usar la app.', m_invite_e: 'Para compartirle el enlace.',
+        m_install: 'Pone la app en la pantalla de inicio de tu teléfono.', m_install_e: 'Para abrirla como cualquier otra app.', m_back: 'Regresa a la pantalla de antes.', m_back_e: 'De Seguridad a Cuenta.', m_more: 'Muestra más.', m_more_e: 'Para ver el resto de la lista.',
+        m_act_cat: 'Eliges qué tipo de actividad ver.', m_act_cat_e: 'Solo avisos, o solo Finanzas.', m_act_opts: 'Más opciones para filtrar lo que ves.', m_act_opts_e: 'Por ejemplo, el periodo.', m_act_download: 'Te baja tu actividad en un archivo.', m_act_download_e: 'Para guardarla.',
+        m_fin_add: 'Anota un gasto o un ingreso nuevo.', m_fin_add_e: 'Compraste el súper: anotas el monto y guardas.', m_fin_month: 'Cambia de mes.', m_fin_month_e: 'Para ver lo del mes pasado.', m_fin_kind: 'Elige ver gastos, ingresos o todo.', m_fin_kind_e: 'Solo lo que gastaste.', m_fin_goal: 'Crea una meta de ahorro.', m_fin_goal_e: 'Juntar para un viaje.', m_fin_download: 'Descarga tus movimientos en un archivo.', m_fin_download_e: 'Para abrirlo en una hoja de cálculo.', m_svc_home: 'Regresa a Inicio.', m_svc_home_e: 'Cuando terminas en Finanzas o en Facturas.',
+        m_inv_add: 'Agrega un ticket para pedir su factura.', m_inv_add_e: 'La gasolina de hoy.', m_inv_filter: 'Filtra tus facturas por su estado.', m_inv_filter_e: 'Solo las pendientes.', m_inv_sort: 'Cambia el orden de la lista.', m_inv_sort_e: 'Las más nuevas primero.', m_inv_alerts: 'Los avisos de tus facturas.', m_inv_alerts_e: 'Una factura que tarda de más.', m_inv_rules: 'Las reglas que tú pones para tus facturas.', m_inv_rules_e: 'Cuánto esperar antes de avisarte.', m_inv_download: 'Descarga tus facturas en un archivo.', m_inv_download_e: 'Para tu contador.',
+        m_sp_new: 'Crea un espacio compartido.', m_sp_new_e: '«Casa», con tu pareja.', m_sp_join: 'Entra a un espacio con un código de invitación.', m_sp_join_e: 'El código que te pasó tu hermana.', m_sp_open: 'Abre ese espacio.', m_sp_open_e: 'Para ver sus gastos y metas.', m_sp_invite: 'Invita a alguien a este espacio.', m_sp_invite_e: 'Para que anote contigo.',
+    },
+    en: {
+        h_title: 'Tours', h_hint: 'They explain the app on the real screen, one thing at a time.', h_new: 'New', h_seen: '✓ Seen',
+        h_t_start: 'Get to know the app', h_t_start_sub: 'Home, Services, Activity and Account', h_t_fin: 'Personal finances', h_t_fin_sub: 'Your income, expenses, budget and goals', h_t_inv: 'Invoices', h_t_inv_sub: 'Your expenses and what is left to request an invoice for', h_t_space: 'Spaces', h_t_space_sub: 'Expenses and goals shared with other people',
+        h_mode: 'Help mode', h_mode_hint: 'Tap any button and it tells you what it is, without doing it.', h_mode_pill: 'Help mode', h_mode_off: 'Turn off Help mode', h_mode_on_toast: 'Help mode is on: tap a button and I will tell you what it is.',
+        h_step: 'Step {n} of {m}', h_what: 'What it is.', h_ex: 'Example.', h_ok: 'Got it', h_done: 'Finish', h_back: 'Previous step', h_skip: 'Skip tour', h_close: 'Understood', h_go: 'Go there',
+        h_none: 'There is nothing to show in this tour right now.', h_gate: 'This service asks you for something before you start. Finish it and open the tour again from Help and support.', h_finished: 'Done: you finished the tour.', h_unknown: 'We do not have an explanation for this button yet. Nothing was done.', h_unknown_t: 'Button', h_field_t: 'Field',
+        h_s_start1_t: 'Home', h_s_start1_w: 'Your starting screen: your greeting, what is next and your services at hand.', h_s_start1_e: 'When you open the app, here you see what is pending at a glance.',
+        h_s_start2_t: 'Services', h_s_start2_w: 'All your services are here: the businesses you added and the app ones, like Finances, Invoices and Spaces.', h_s_start2_e: 'To record an expense, go to Services and open Finances.',
+        h_s_start3_t: 'Activity', h_s_start3_w: 'Everything that happens in your account, in order, with the notices that need something from you on top.', h_s_start3_e: 'A confirmed appointment, an expense you recorded or a security notice.',
+        h_s_start4_t: 'Account', h_s_start4_w: 'Your profile, how the app looks, your security, your notifications, your data and help.', h_s_start4_e: 'Here you change your photo, your PIN or the hours you do not want notices.',
+        h_s_fin1_t: 'Add an entry', h_s_fin1_w: 'The button to note an expense or an income. You can add a photo of the receipt.', h_s_fin1_e: 'You bought groceries: enter the amount, pick the category and save.',
+        h_s_fin2_t: 'The sections', h_s_fin2_w: 'The month Summary, the list of Entries, your Budget (a cap per category) and your savings Goals.', h_s_fin2_e: 'You set a cap on Food and see how much you have used this month.',
+        h_s_fin3_t: 'The month', h_s_fin3_w: 'With the arrows you change the month: what is below belongs to that month.', h_s_fin3_e: 'To see what you spent last month.',
+        h_s_fin4_t: 'Download your data', h_s_fin4_w: 'You download your entries in a file, to keep them or open them in a spreadsheet.', h_s_fin4_e: 'Before the year ends, you download everything and keep it.',
+        h_s_inv1_t: 'Enter an expense', h_s_inv1_w: 'You note each receipt so you do not forget to request its invoice in time.', h_s_inv1_e: 'You filled up on gas: you note it and see how many days you have left to request the invoice.',
+        h_s_inv2_t: 'Summary', h_s_inv2_w: 'How much is left to invoice and what is left to request, overdue or has a problem.', h_s_inv2_e: 'To see at a glance if something is about to expire.',
+        h_s_inv3_t: 'Filter your expenses', h_s_inv3_w: 'To see only the ones left to request, the overdue ones or the ones already invoiced.', h_s_inv3_e: 'Only the “Overdue” ones.',
+        h_s_inv4_t: 'My tax profiles', h_s_inv4_w: 'The name and tax ID they will invoice you with. You can register several.', h_s_inv4_e: 'One in your name and another for your business.',
+        h_s_inv5_t: 'My rules and deadlines', h_s_inv5_w: 'Rules pick the tax profile for you when you enter an expense; you can always change it by hand.', h_s_inv5_e: 'Travel expenses go to your business tax profile.',
+        h_s_space1_t: 'Your spaces', h_s_space1_w: 'The spaces you are already in: expenses and goals shared with other people.', h_s_space1_e: 'The one for your home, with your partner.',
+        h_s_space2_t: 'Create a space', h_s_space2_w: 'You start a new one and give it a name. Then you invite whoever you want.', h_s_space2_e: '“Home”: rent, groceries and utilities.',
+        h_s_space3_t: 'I have a code', h_s_space3_w: 'If someone sent you an invitation code, you type it here to join their space.', h_s_space3_e: 'Your sister gives you the code and you join the family space.',
+        m_tab_home: 'Takes you back to your starting screen.', m_tab_home_e: 'To see what is next and your services.', m_tab_services: 'All your services are here, and where you add businesses.', m_tab_services_e: 'To open Finances or add a new business.', m_tab_act: 'Everything that happens in your account, in order.', m_tab_act_e: 'To check what you did and what notices you have.', m_tab_me: 'Your profile and the app settings.', m_tab_me_e: 'To change your photo, your PIN or your notifications.',
+        m_bell: 'This is where notices that need something from you arrive.', m_bell_e: 'A confirmed appointment or a payment to review.',
+        m_svc_open: 'Opens that service.', m_svc_open_e: 'To record an expense, you open Finances.',
+        m_me_profile: 'Your profile: photo, name, nickname and greeting.', m_me_profile_e: 'To change what the app calls you.', m_me_look: 'How the app looks: color, theme, text size and name.', m_me_look_e: 'To use dark mode or bigger text.', m_me_security: 'Your PIN and the devices where your account is open.', m_me_security_e: 'To change your PIN or close the session on another phone.',
+        m_me_privacy: 'Who sees what of your account.', m_me_privacy_e: 'To decide whether businesses see your photo.', m_me_notif: 'Which notices you want to see and how much shows on your phone screen.', m_me_notif_e: 'So they do not notify you at night.', m_me_data: 'Your data: what you keep and how to download or delete it.', m_me_data_e: 'To download your entries.', m_me_help: 'Tours, Help mode and what to do if you forget your PIN.', m_me_help_e: 'To repeat a tour.', m_me_legal: 'The privacy notice and the terms of use.', m_me_legal_e: 'To read how your data is protected.', m_me_idle: 'After how many minutes without using the app you are warned, and how often the PIN is asked.', m_me_idle_e: 'To be asked for the PIN more often.',
+        m_lang: 'Changes the language of the app.', m_lang_e: 'From Spanish to English, or back.', m_logout: 'Closes your session on this phone.', m_logout_e: 'So nobody else gets into your account from here.', m_delete: 'Deletes your account and everything you saved. It cannot be undone.', m_delete_e: 'If you no longer want to use the app.', m_invite: 'Invite someone to use the app.', m_invite_e: 'To share the link with them.',
+        m_install: 'Puts the app on your phone’s home screen.', m_install_e: 'To open it like any other app.', m_back: 'Goes back to the previous screen.', m_back_e: 'From Security to Account.', m_more: 'Shows more.', m_more_e: 'To see the rest of the list.',
+        m_act_cat: 'Choose which kind of activity to see.', m_act_cat_e: 'Only notices, or only Finances.', m_act_opts: 'More options to filter what you see.', m_act_opts_e: 'For example, the period.', m_act_download: 'Downloads your activity in a file.', m_act_download_e: 'To keep it.',
+        m_fin_add: 'Records a new expense or income.', m_fin_add_e: 'You bought groceries: enter the amount and save.', m_fin_month: 'Changes the month.', m_fin_month_e: 'To see last month.', m_fin_kind: 'Choose to see expenses, income or everything.', m_fin_kind_e: 'Only what you spent.', m_fin_goal: 'Creates a savings goal.', m_fin_goal_e: 'Saving for a trip.', m_fin_download: 'Downloads your entries in a file.', m_fin_download_e: 'To open it in a spreadsheet.', m_svc_home: 'Goes back to Home.', m_svc_home_e: 'When you finish in Finances or in Invoices.',
+        m_inv_add: 'Adds a receipt to request its invoice.', m_inv_add_e: 'Today’s gas.', m_inv_filter: 'Filters your invoices by status.', m_inv_filter_e: 'Only the pending ones.', m_inv_sort: 'Changes the order of the list.', m_inv_sort_e: 'Newest first.', m_inv_alerts: 'The notices about your invoices.', m_inv_alerts_e: 'An invoice that takes too long.', m_inv_rules: 'The rules you set for your invoices.', m_inv_rules_e: 'How long to wait before notifying you.', m_inv_download: 'Downloads your invoices in a file.', m_inv_download_e: 'For your accountant.',
+        m_sp_new: 'Creates a shared space.', m_sp_new_e: '“Home”, with your partner.', m_sp_join: 'Joins a space with an invitation code.', m_sp_join_e: 'The code your sister gave you.', m_sp_open: 'Opens that space.', m_sp_open_e: 'To see its expenses and goals.', m_sp_invite: 'Invites someone to this space.', m_sp_invite_e: 'So they record with you.',
+    },
+};
+
+// Modo ayuda: de un elemento tocado a su explicación. Primero por la acción exacta (data-act + su dato), luego por familia; sin nada = explicación general.
+const BY_ACT = {
+    bell: 'bell', lang: 'lang', logout: 'logout', 'delete-ask': 'delete', invite: 'invite', install: 'install', 'me-back': 'back', 'svc-back': 'back', 'notices-back': 'back', 'fin-home': 'svc_home', 'inv-home': 'svc_home', 'act-back': 'back', 'fin-more': 'more', 'inv-more': 'more', 'sp-more': 'more', 'act-more': 'more',
+    'fin-open': 'svc_open', 'inv-open': 'svc_open', 'sp-open': 'svc_open', 'svc-open': 'svc_open', 'learn-open': 'svc_open', 'opp-open': 'svc_open',
+    'fin-add': 'fin_add', 'fin-month': 'fin_month', 'fin-kind': 'fin_kind', 'fin-goal-new': 'fin_goal', 'fin-goal-add-open': 'fin_goal', 'fin-download': 'fin_download',
+    'inv-add': 'inv_add', 'inv-filter': 'inv_filter', 'inv-sort': 'inv_sort', 'inv-alerts': 'inv_alerts', 'inv-rules': 'inv_rules', 'inv-download': 'inv_download',
+    'sp-new': 'sp_new', 'sp-join': 'sp_join', 'sp-open-space': 'sp_open', 'sp-invite': 'sp_invite',
+    'act-cat-open': 'act_cat', 'act-opts-open': 'act_opts', 'act-download': 'act_download',
+};
+const TABS = ['home', 'services', 'act', 'me'];
+// Los botones que solo cambian de pantalla: su explicación trae «Ir ahí» (así se puede recorrer toda la app con el Modo ayuda prendido)
+const NAV = new Set(['tab', 'me-open', 'me-back', 'svc-open', 'svc-back', 'fin-open', 'fin-home', 'inv-open', 'inv-home', 'sp-open', 'sp-open-space', 'notices-back', 'act-back']);
+
+window.MiHelp = function MiHelp(H) {
+    const { S, T, esc } = H;
+    H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
+    const byId = (id) => document.getElementById(id);
+    let run = null;            // el recorrido en marcha: { id, steps, i, auto, layer, timer, ... }
+    let modeOn = false;        // Modo ayuda prendido
+    let bubble = null;         // la explicación del Modo ayuda abierta
+    let goEl = null;           // el botón de navegación que esa explicación puede abrir con «Ir ahí»
+    let bypass = false;        // mientras «Ir ahí» abre algo, el Modo ayuda lo deja pasar
+    let autoAsked = false;     // «Conocer la app» solo se ofrece solo una vez por apertura de la página
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    // Los pasos de cada recorrido: sel = dónde se marca (varios = el primero que se vea; puede ser un texto de selector o una función que devuelve el elemento); un paso sin elemento visible se salta.
+    // open = cómo llegar a la pantalla del servicio (la pestaña, el botón que lo abre y qué se ve cuando ya cargó).
+    const rowOf = (sel) => () => { const b = document.querySelector(sel); return b ? b.parentElement : null; };
+    const sectionTitled = (key) => () => { const t = T(key); const h = [...document.querySelectorAll('.mi-main h2')].find((x) => x.textContent.trim() === t); return h ? (h.closest('section') || h.parentElement) : null; };
+    const TOURS = {
+        start: { steps: [
+            { k: 'start1', sel: ['.mi-nav .mi-tab[data-tab="home"]'] },
+            { k: 'start2', sel: ['.mi-nav .mi-tab[data-tab="services"]'] },
+            { k: 'start3', sel: ['.mi-nav .mi-tab[data-tab="act"]'] },
+            { k: 'start4', sel: ['.mi-nav .mi-tab[data-tab="me"]'] },
+        ] },
+        fin: { open: { tab: 'services', btn: '[data-act="fin-open"]', ready: '[data-act="fin-add"], [data-act="fin-sub"]' }, steps: [
+            { k: 'fin1', sel: ['[data-act="fin-add"]'] },
+            { k: 'fin2', sel: [rowOf('[data-act="fin-sub"]')] },
+            { k: 'fin3', sel: [rowOf('[data-act="fin-month"]')] },
+            { k: 'fin4', sel: ['[data-act="fin-download"]'] },
+        ] },
+        inv: { open: { tab: 'services', btn: '[data-act="inv-open"]', ready: '[data-act="inv-add"], [data-act="inv-ents"], [data-act="inv-filter"]' }, steps: [
+            { k: 'inv1', sel: ['[data-act="inv-add"]'] },
+            { k: 'inv2', sel: [sectionTitled('i_sum_title')] },
+            { k: 'inv3', sel: [rowOf('[data-act="inv-filter"]')] },
+            { k: 'inv4', sel: ['[data-act="inv-ents"]'] },
+            { k: 'inv5', sel: ['[data-act="inv-rules"]'] },
+        ] },
+        space: { open: { tab: 'services', btn: '[data-act="sp-open"]', ready: '[data-act="sp-new"], [data-act="sp-join"], [data-act="sp-open-space"]' }, steps: [
+            { k: 'space1', sel: ['[data-act="sp-open-space"]'] },
+            { k: 'space2', sel: ['[data-act="sp-new"]'] },
+            { k: 'space3', sel: ['[data-act="sp-join"]'] },
+        ] },
+    };
+
+    // ---- qué recorridos hay y cuáles ya vio ----
+    const seen = (id) => !!(H.person() && Array.isArray(H.person().toursSeen) && H.person().toursSeen.includes(id));
+    const available = (id) => (id === 'start' ? true : H.visible(id === 'space' ? 'space' : id));
+    const list = () => ['start', ...SVC].filter(available);
+    async function markSeen(id) {
+        const p = H.person(); if (!p || seen(id)) return;
+        p.toursSeen = [...(p.toursSeen || []), id]; // al instante; el servidor lo confirma
+        try { const out = await H.api('PUT', '/tours', { id }); if (out && out.person && H.setMe) H.setMe(out); } catch (e) { H.fail(e, true); }
+    }
+
+    // ---- elementos que de verdad se ven ----
+    function shown(el) {
+        if (!el || el.hidden || el.closest('[hidden]')) return false;
+        const r = el.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4) return false;
+        const cs = getComputedStyle(el);
+        return cs.visibility !== 'hidden' && cs.display !== 'none';
+    }
+    const find = (sels) => { for (const s of [].concat(sels)) { const cand = typeof s === 'function' ? [s()] : [...document.querySelectorAll(s)]; const el = cand.find(shown); if (el) return el; } return null; };
+
+    // ---- el recorrido: pantalla oscurecida + burbuja ----
+    function layerHtml() {
+        return `<div class="mih-spot" id="mih-spot" aria-hidden="true"></div>
+            <div class="mih-bub" id="mih-bub" role="dialog" aria-modal="true" aria-labelledby="mih-h" tabindex="-1"></div>`;
+    }
+    function bubbleHtml(step, n, m, isLast) {
+        const k = step.k;
+        return `<p class="mih-kick">${esc(T('h_step', { n, m }))} · ${esc(T(`h_t_${run.id}`))}</p>
+            <h2 id="mih-h">${esc(T(`h_s_${k}_t`))}</h2>
+            <p><b>${esc(T('h_what'))}</b> ${esc(T(`h_s_${k}_w`))}</p><p><b>${esc(T('h_ex'))}</b> ${esc(T(`h_s_${k}_e`))}</p>
+            <div class="mih-row">${n > 1 ? `<button type="button" class="mih-btn ghost" data-mih="back" aria-label="${esc(T('h_back'))}">‹</button>` : ''}<button type="button" class="mih-btn" data-mih="next">${esc(T(isLast ? 'h_done' : 'h_ok'))}</button></div>
+            <button type="button" class="mih-skip" data-mih="skip">${esc(T('h_skip'))}</button>`;
+    }
+    // el rectángulo de un elemento con un poco de aire; los pegados a una orilla (barra de abajo) quedan dentro de la pantalla
+    function boxOf(el) {
+        const r = el.getBoundingClientRect(); const pad = 6;
+        const left = Math.max(4, r.left - pad); const top = Math.max(4, r.top - pad);
+        const right = Math.min(window.innerWidth - 4, r.right + pad); const bottom = Math.min(window.innerHeight - 4, r.bottom + pad);
+        return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+    }
+    function place() {
+        if (!run) return;
+        if (!S.token || H.locked()) { stop(false); return; } // cerró sesión o se bloqueó: el recorrido no se queda encima
+        const bub = byId('mih-bub'); const spot = byId('mih-spot'); if (!bub || !spot) return;
+        const step = run.steps[run.i]; const el = run.el && document.contains(run.el) && shown(run.el) ? run.el : find(step.sel);
+        run.el = el; run.layer.classList.toggle('nospot', !el); // sin nada que marcar (se cerró lo que explicaba), la pantalla queda oscura y la burbuja sigue ahí
+        if (!el) { spot.style.opacity = '0'; return; }
+        const b = boxOf(el);
+        spot.style.opacity = '1'; spot.style.left = `${b.left}px`; spot.style.top = `${b.top}px`; spot.style.width = `${b.width}px`; spot.style.height = `${b.height}px`;
+        const room = window.innerHeight - (b.top + b.height);
+        if (room > bub.offsetHeight + 24 && b.top + b.height < window.innerHeight * 0.55) { bub.style.top = `${b.top + b.height + 12}px`; bub.style.bottom = 'auto'; }
+        else { bub.style.bottom = `${window.innerHeight - b.top + 12}px`; bub.style.top = 'auto'; }
+    }
+    async function showStep() {
+        if (!run) return;
+        const step = run.steps[run.i]; const bub = byId('mih-bub');
+        run.el = find(step.sel);
+        if (run.el && !(run.el.closest('.mi-nav, .mi-top'))) { try { run.el.scrollIntoView({ block: 'center' }); } catch { /* sin scroll */ } await wait(60); } // salto directo, no suave: en algunos navegadores un scroll suave se queda a medias y el recuadro marcaría otro lugar
+        if (!run) return;
+        bub.innerHTML = bubbleHtml(step, run.i + 1, run.steps.length, run.i === run.steps.length - 1);
+        place();
+        const next = bub.querySelector('[data-mih="next"]'); if (next) next.focus({ preventScroll: true });
+        bub.setAttribute('aria-label', T(`h_s_${step.k}_t`));
+        window.requestAnimationFrame(place);
+    }
+    // los pasos cuyo elemento se ve AHORA (los demás se saltan: no se explica lo que no está)
+    const visibleSteps = (id) => TOURS[id].steps.filter((s) => find(s.sel));
+    async function openFor(id) {
+        const o = TOURS[id].open; if (!o) return true;
+        const have = () => !!find(o.ready);
+        if (have()) return true;
+        if (!find(o.btn)) { H.go(o.tab); await wait(200); }
+        const btn = find(o.btn); if (btn) btn.click();
+        for (let i = 0; i < 40 && !have(); i++) await wait(100); // hasta 4 s para que cargue la pantalla del servicio
+        return have();
+    }
+    async function start(id, opts) {
+        if (run || !TOURS[id] || !S.token || !S.me || H.locked()) return false;
+        if (modeOn) setMode(false);
+        if (id === 'start') { if (S.tab !== 'home' || S.view) { H.go('home'); await wait(250); } }
+        else if (!(await openFor(id))) { H.toast(T('h_gate')); return false; }
+        const steps = visibleSteps(id);
+        if (!steps.length) { H.toast(T('h_none')); return false; }
+        const layer = document.createElement('div'); layer.className = 'mih-layer'; layer.id = 'mih-layer'; layer.innerHTML = layerHtml();
+        document.body.appendChild(layer);
+        run = { id, steps, i: 0, auto: !!(opts && opts.auto), layer, el: null, timer: setInterval(place, 400), opener: document.activeElement };
+        window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
+        layer.addEventListener('click', onLayerClick); document.addEventListener('keydown', onKey, true);
+        await showStep();
+        return true;
+    }
+    function stop(markDone) {
+        if (!run) return;
+        const r = run; run = null;
+        clearInterval(r.timer); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); document.removeEventListener('keydown', onKey, true);
+        if (r.layer && r.layer.parentNode) r.layer.parentNode.removeChild(r.layer);
+        if (markDone) markSeen(r.id);
+        if (r.opener && document.contains(r.opener) && r.opener.focus) { try { r.opener.focus({ preventScroll: true }); } catch { /* ya no está */ } }
+        if (markDone && H.rerender) H.rerender(); // «Nuevo» pasa a «✓ Visto»
+    }
+    function onLayerClick(event) {
+        const btn = event.target.closest('[data-mih]'); if (!btn || !run) return;
+        const a = btn.dataset.mih;
+        if (a === 'next') { if (run.i >= run.steps.length - 1) { const id = run.id; stop(true); H.toast(T('h_finished')); void id; } else { run.i += 1; showStep(); } }
+        else if (a === 'back') { if (run.i > 0) { run.i -= 1; showStep(); } }
+        else if (a === 'skip') stop(true);
+    }
+    function onKey(event) {
+        if (!run) return;
+        if (event.key === 'Escape') { event.preventDefault(); stop(true); return; }
+        if (event.key === 'Tab') { // el foco se queda dentro de la burbuja
+            const items = [...byId('mih-bub').querySelectorAll('button')]; if (!items.length) return;
+            const first = items[0]; const last = items[items.length - 1];
+            if (!byId('mih-bub').contains(document.activeElement)) { event.preventDefault(); first.focus(); }
+            else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+    }
+
+    // ---- Modo ayuda ----
+    function helpKeyOf(el) {
+        const act = el.dataset ? el.dataset.act : '';
+        if (act === 'tab' && TABS.includes(el.dataset.tab)) return `tab_${el.dataset.tab}`;
+        if (act === 'me-open' && el.dataset.view) { const k = `me_${el.dataset.view.replace(/^me-/, '')}`; return TXT.es[`m_${k}`] ? k : ''; }
+        if (act && BY_ACT[act]) return BY_ACT[act];
+        return '';
+    }
+    function closeBubble() { if (bubble && bubble.parentNode) bubble.parentNode.removeChild(bubble); bubble = null; document.removeEventListener('keydown', onBubbleKey, true); }
+    function onBubbleKey(event) { if (event.key === 'Escape') { event.preventDefault(); closeBubble(); } }
+    function explain(el) {
+        closeBubble();
+        const key = helpKeyOf(el);
+        const tile = el.closest('.mi-svc'); // «Abrir» de una tarjeta de servicio: el nombre es el del servicio
+        const nameEl = el.matches('.mi-tab') ? el.lastElementChild : tile && tile.querySelector('strong') ? tile.querySelector('strong') : (el.querySelector('b, strong') || el); // el nombre del botón, sin pegarle su descripción ni la foto de la pestaña
+        const label = (el.getAttribute('aria-label') || (nameEl && nameEl.textContent) || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+        const nav = !!(el.dataset && NAV.has(el.dataset.act)); // lo que solo lleva a otra pantalla se puede abrir con «Ir ahí» sin apagar el Modo ayuda
+        goEl = nav ? el : null;
+        const title = key ? '' : (label || T('h_unknown_t'));
+        bubble = document.createElement('div'); bubble.className = 'mih-pop'; bubble.setAttribute('role', 'dialog'); bubble.setAttribute('aria-label', label || T('h_unknown_t'));
+        bubble.innerHTML = `${title ? `<h2 class="mih-pt">${esc(title)}</h2>` : (label ? `<h2 class="mih-pt">${esc(label)}</h2>` : '')}
+            ${key ? `<p><b>${esc(T('h_what'))}</b> ${esc(T(`m_${key}`))}</p><p><b>${esc(T('h_ex'))}</b> ${esc(T(`m_${key}_e`))}</p>` : `<p>${esc(T('h_unknown'))}</p>`}
+            <div class="mih-row">${nav ? `<button type="button" class="mih-btn ghost" data-mhp="go">${esc(T('h_go'))}</button>` : ''}<button type="button" class="mih-btn" data-mhp="close">${esc(T('h_close'))}</button></div>`;
+        document.body.appendChild(bubble);
+        bubble.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-mhp]'); if (!b) return;
+            const target = b.dataset.mhp === 'go' ? goEl : null;
+            closeBubble();
+            if (target && document.contains(target)) { bypass = true; try { target.click(); } finally { bypass = false; } }
+            else if (target && target.dataset.act === 'tab') H.go(target.dataset.tab);
+        });
+        document.addEventListener('keydown', onBubbleKey, true);
+        const r = el.getBoundingClientRect(); const h = bubble.offsetHeight;
+        const below = r.bottom + 10 + h < window.innerHeight - 8 && r.top < window.innerHeight * 0.5;
+        bubble.style.top = below ? `${r.bottom + 10}px` : `${Math.max(8, r.top - h - 10)}px`;
+        const ok = bubble.querySelector('[data-mhp="close"]'); if (ok) ok.focus({ preventScroll: true });
+    }
+    // Mientras está prendido, todo lo que se toca y haría algo se explica en vez de ejecutarse (campos de texto aparte: escribir no hace nada por sí solo)
+    const TOUCH = 'button, a[href], [data-act], summary, select, input[type="checkbox"], input[type="radio"], input[type="file"], input[type="range"], input[type="submit"], label';
+    function onCapture(event) {
+        if (!modeOn || bypass) return;
+        if (H.locked() || !S.token) { setMode(false); return; } // sesión bloqueada o cerrada: el Modo ayuda no estorba para poner el PIN
+        const t = event.target; if (!t || !t.closest) return;
+        if (t.closest('#mih-pill, .mih-pop, .mi-lk-notice, #mih-layer')) return; // la píldora, la explicación y el aviso de inactividad se usan normal
+        if (event.type === 'submit') { event.preventDefault(); event.stopPropagation(); return; }
+        if (event.type === 'change') { if (t.matches('select, input[type="checkbox"], input[type="radio"]')) event.stopImmediatePropagation(); return; }
+        const el = t.closest(TOUCH); if (!el) return;
+        if (el.matches('label') && !el.querySelector('input[type="checkbox"], input[type="radio"], input[type="file"]')) return; // una etiqueta de un campo de texto
+        event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+        if (event.type === 'click') explain(el.matches('label') ? (el.querySelector('input') || el) : el);
+    }
+    function pillHtml() { return `<div class="mih-pill" id="mih-pill" role="status"><span>${esc(T('h_mode_pill'))}</span><button type="button" data-mhp="off" aria-label="${esc(T('h_mode_off'))}">×</button></div>`; }
+    function setMode(on) {
+        if (on === modeOn) return;
+        modeOn = on;
+        if (on) {
+            document.addEventListener('click', onCapture, true); document.addEventListener('submit', onCapture, true); document.addEventListener('change', onCapture, true);
+            const holder = document.createElement('div'); holder.id = 'mih-pillwrap'; holder.innerHTML = pillHtml(); document.body.appendChild(holder);
+            holder.addEventListener('click', (e) => { if (e.target.closest('[data-mhp="off"]')) setMode(false); });
+        } else {
+            document.removeEventListener('click', onCapture, true); document.removeEventListener('submit', onCapture, true); document.removeEventListener('change', onCapture, true);
+            closeBubble(); const holder = byId('mih-pillwrap'); if (holder && holder.parentNode) holder.parentNode.removeChild(holder);
+        }
+        if (S.view === 'me-help' && H.rerender) H.rerender();
+    }
+
+    // ---- la tarjeta de Cuenta › Ayuda y soporte ----
+    const ICON = { start: '◎', fin: '＄', inv: '▤', space: '⌂' };
+    function card() {
+        const rows = list().map((id) => `<button type="button" class="mih-row-btn" data-act="hlp-tour" data-id="${id}"><i class="mih-ic" aria-hidden="true">${ICON[id]}</i><span class="mih-rt"><b>${esc(T(`h_t_${id}`))}</b><small>${esc(T(`h_t_${id}_sub`))}</small></span><span class="mih-tag${seen(id) ? ' seen' : ''}">${esc(T(seen(id) ? 'h_seen' : 'h_new'))}</span></button>`).join('');
+        return `<section class="mi-card mih-card"><h2>${esc(T('h_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('h_hint'))}</p><div class="mih-list">${rows}</div></section>
+            <section class="mi-card mih-card"><label class="mi-switch"><span><strong>${esc(T('h_mode'))}</strong><br><span class="mi-muted">${esc(T('h_mode_hint'))}</span></span><input type="checkbox" data-hlp="mode" ${modeOn ? 'checked' : ''}></label></section>`;
+    }
+    async function click(act, el) {
+        if (act === 'hlp-tour') await start(el.dataset.id, { auto: false });
+    }
+    function change(event) {
+        const t = event.target; if (!t || !t.dataset || t.dataset.hlp !== 'mode') return false;
+        setMode(!!t.checked); if (t.checked) H.toast(T('h_mode_on_toast'));
+        return true;
+    }
+    // Primera vez: ya terminó el asistente y está en Inicio sin nada abierto → se ofrece «Conocer la app» (con «Omitir recorrido»). Una sola vez por apertura de la página.
+    function afterMe() {
+        if (autoAsked || run || !S.token || !S.me || S.me.mustChange || H.locked()) return;
+        const p = H.person(); if (!p || !p.onboarded || seen('start')) return;
+        if (S.tab !== 'home' || S.view || S.modal) return;
+        autoAsked = true;
+        setTimeout(() => { if (!run && S.token && S.me && S.tab === 'home' && !S.view && !S.modal && !H.locked() && !seen('start')) start('start', { auto: true }); }, 1100);
+    }
+    function reset() { autoAsked = false; if (run) stop(false); if (modeOn) setMode(false); }
+    return { card, click, change, afterMe, reset, active: () => !!run || modeOn };
+};
+})();
