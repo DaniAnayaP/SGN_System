@@ -1,9 +1,9 @@
 // «Mi cartera» (App 2) · UMBRAL: las fichas de «Servicios de Umbral», «Probar mes de prueba» / «Contratar» y la hoja de cada servicio (Daniel, 2026-12-15).
-//   · La sección ordena las SIETE fichas por estado: Activos (ya los usa), Disponibles (para probar o contratar), Próximamente (todavía no están listos) y Cerrados por ahora; arriba va un encabezado con el resumen
-//     (cuántos activos, por confirmar y por probar) y el recordatorio de que aquí no se paga ni se guardan tarjetas.
+//   · LA CARTERA (Daniel, 2026-12-15: «que dé un boom»): los SIETE servicios son tarjetas que se deslizan de lado y se voltean, con filtros (Todos, Activos, Disponibles, Por confirmar), puntos y una barra de siete segmentos.
+//     Activas y por confirmar van llenas del color de su servicio y con su dato (días que quedan, «Contratado hasta…»); las disponibles llevan borde punteado y un gancho; Conecta y GPS van en gris («Próximamente»). Aquí no se paga ni se guardan tarjetas.
 //   · Cada ficha lleva UN botón principal («Abrir» o «Probar mes de prueba»; si la prueba ya se usó, «Contratar») y «Contratar» como enlace discreto; una etiqueta de estado y, en la prueba, una barra con los días que van.
 //     Conecta y GPS todavía no tienen nada que abrir: sin botones, dicen «Próximamente».
-//   · El botón «i» de cada ficha (y la hoja de Probar / Contratar) abre la hoja del servicio y empieza SIEMPRE por la explicación: qué es y qué puedes hacer (Daniel: «una explicación del servicio antes de cualquier prueba»).
+//   · «Conocer» (y el «i» de Inicio) abre LA HISTORIA del servicio: láminas a pantalla completa que avanzan solas (qué es, así funciona, qué puedes hacer, Ojo y los botones de siempre). Solo cuenta lo que el servicio YA hace; con «reducir movimiento» no avanza sola.
 //     Los textos están aquí (um_about_*) y solo cuentan lo que el servicio YA hace; de Conecta y GPS solo se dice que todavía no están listos.
 //   · La hoja de cobro: plan, precio al mes (hasta que SGN lo capture dice «Sin definir»), días de prueba o «cómo se paga» (lo escribe SGN en la Web), tres pasos de lo que va a pasar y el botón de confirmar.
 //     SGN no cobra ni guarda tarjetas aquí: «Contratar» solo manda una SOLICITUD que el equipo de SGN confirma a mano. Al enviarla, la persona pasa a la hoja de PAGO de mi-pay.js (cuenta de depósito, concepto y comprobante);
@@ -49,6 +49,12 @@ const TXT = {
         um_about_spaces_n: 'Tu «Solo yo» de Finanzas sigue siendo solo tuyo.',
         um_e_CLOSED: 'Este servicio está cerrado por ahora.', um_e_NOT_READY: 'Este servicio todavía no está listo.', um_e_ALREADY_OPEN: 'Este servicio ya está abierto para ti.', um_e_ALREADY_CONTRACTED: 'Ya tienes este servicio contratado.',
         um_e_RATE_LIMIT: 'Demasiados intentos. Espera unos minutos.', um_e_NOT_FOUND: 'Ese servicio no existe.', um_e_ERROR: 'No se pudo. Intenta de nuevo.',
+        um_f_all: 'Todos', um_f_active: 'Activos', um_f_avail: 'Disponibles', um_f_wait: 'Por confirmar', um_f_label: 'Mostrar', um_car: 'Servicios de Umbral. Desliza para ver más.',
+        um_flip: 'Cómo funciona', um_flip_back: 'Volver a la tarjeta', um_know: 'Conocer', um_story_full: 'Ver la historia completa', um_hook_sub: 'Toca «Conocer» para ver cómo funciona',
+        um_hook_finance: 'Tu dinero, en orden', um_hook_invoices: 'Que no se te pase ninguna factura', um_hook_invest: 'Conoce oportunidades', um_hook_loans: 'Ve el costo total antes de aceptar', um_hook_spaces: 'Gastos y metas, en grupo',
+        um_big_trial: 'días de prueba que te quedan', um_big_trial1: 'día de prueba que te queda', um_big_open: 'Abierto', um_big_wait_pay: 'Casi listo', um_big_wait_rev: 'En revisión', um_bar: 'Tu Umbral: {text}',
+        um_sl_how: 'Así funciona', um_sl_try: '¿Lo pruebas?', um_sl_sub: '¿Lo contratas?', um_sl_pause: 'Pausar', um_sl_play: 'Seguir', um_sl_prev: 'Anterior', um_sl_next: 'Siguiente', um_sl_tap: 'Toca para seguir · mantén para pausar', um_sl_of: 'Lámina {n} de {t}',
+        um_sh_try: 'Pruébalo {n} días, sin pagar.', um_sh_ask: 'Si te gusta, pide contratarlo. Esto no cobra nada.', um_sh_ask1: 'Pide contratarlo. Esto no cobra nada.', um_sh_pay: 'Pagas desde tu banco y subes tu comprobante.', um_sh_ok: 'El equipo de SGN lo confirma y verás «Contratado» con la fecha.',
     },
     en: {
         um_try: 'Start free trial', um_sub: 'Subscribe', um_info: 'What this service is',
@@ -87,6 +93,12 @@ const TXT = {
         um_about_spaces_n: 'Your “Just me” in Finances stays only yours.',
         um_e_CLOSED: 'This service is closed for now.', um_e_NOT_READY: 'This service is not ready yet.', um_e_ALREADY_OPEN: 'This service is already open for you.', um_e_ALREADY_CONTRACTED: 'You already subscribed to this service.',
         um_e_RATE_LIMIT: 'Too many attempts. Wait a few minutes.', um_e_NOT_FOUND: 'That service does not exist.', um_e_ERROR: 'It could not be done. Try again.',
+        um_f_all: 'All', um_f_active: 'Active', um_f_avail: 'Available', um_f_wait: 'To confirm', um_f_label: 'Show', um_car: 'Umbral services. Swipe to see more.',
+        um_flip: 'How it works', um_flip_back: 'Back to the card', um_know: 'Learn more', um_story_full: 'See the full story', um_hook_sub: 'Tap “Learn more” to see how it works',
+        um_hook_finance: 'Your money, in order', um_hook_invoices: 'Never miss an invoice', um_hook_invest: 'Discover opportunities', um_hook_loans: 'See the total cost before you accept', um_hook_spaces: 'Expenses and goals, as a group',
+        um_big_trial: 'trial days left', um_big_trial1: 'trial day left', um_big_open: 'Open', um_big_wait_pay: 'Almost there', um_big_wait_rev: 'In review', um_bar: 'Your Umbral: {text}',
+        um_sl_how: 'How it works', um_sl_try: 'Want to try it?', um_sl_sub: 'Want to subscribe?', um_sl_pause: 'Pause', um_sl_play: 'Resume', um_sl_prev: 'Previous', um_sl_next: 'Next', um_sl_tap: 'Tap to continue · hold to pause', um_sl_of: 'Slide {n} of {t}',
+        um_sh_try: 'Try it for {n} days, no payment.', um_sh_ask: 'If you like it, ask to subscribe. This charges nothing.', um_sh_ask1: 'Ask to subscribe. This charges nothing.', um_sh_pay: 'You pay from your bank and upload your receipt.', um_sh_ok: 'The SGN team confirms it and you will see “Subscribed” with the date.',
     },
 };
 const ICON = {
@@ -170,37 +182,98 @@ window.MiUmbral = function MiUmbral(H) {
         if (!u.requested) acts.push(['um-sub', 'um_sub']);
         return acts.map((a, i) => btn(a[0], a[1], i > 0)).join('');
     }
-    // La ficha entera. def = { id (el servicio), tile (data-svc-tile), logo, title, sub, badge, open (el botón «Abrir» de siempre) }
-    function tile(def) {
-        const u = me(def.id);
-        const p = pillOf(u);
-        const state = u ? u.state : 'none';
-        const row = p ? `<div class="um-sr"><span class="um-pill um-p-${p.cls}">${p.icon || '<i class="um-dot"></i>'}${esc(p.text)}</span>${p.meta ? `<span class="um-meta">${esc(p.meta)}</span>` : ''}</div>${p.bar != null ? `<div class="um-prog" aria-hidden="true"><i style="width:${p.bar}%"></i></div>` : ''}${p.note ? `<p class="um-note-sm">${esc(p.note)}</p>` : ''}` : '';
-        const acts = buttonsOf(def.id, u, def.open);
-        return `<article class="mi-svc mi-cart-tile um-tile" data-svc-tile="${esc(def.tile || def.id)}" data-um-state="${esc(state)}"><div class="um-th">${def.logo}<div class="um-tn"><strong>${esc(def.title)}${def.badge || ''}</strong><small>${esc(def.sub)}</small></div><button type="button" class="um-info" data-act="um-info" data-svc="${esc(def.id)}" aria-label="${esc(T('um_info'))}: ${esc(def.title)}" title="${esc(T('um_info'))}">${ICON.info}</button></div>${row}${acts ? `<div class="um-actions">${acts}</div>` : ''}</article>`;
-    }
-    // La sección completa: encabezado con el resumen y las fichas agrupadas por estado
-    const groupOf = (u) => {
+    // ---------- LA CARTERA (Daniel, 2026-12-15: «que dé un boom»): los siete servicios como tarjetas que se deslizan de lado y se voltean ----------
+    // Cada tarjeta lleva el color de su servicio. Activas y por confirmar van llenas de color y con su dato; las disponibles llevan borde punteado y un gancho; Conecta y GPS van en gris (Próximamente).
+    // Al tocar una tarjeta (o su «i») se voltea: atrás dice qué es, los pasos y los botones. «Conocer» abre la historia del servicio (más abajo). Todo en rem: la letra grande de la persona la respeta.
+    const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B' };
+    const HOOK = { finance: 'um_hook_finance', invoices: 'um_hook_invoices', invest: 'um_hook_invest', loans: 'um_hook_loans', spaces: 'um_hook_spaces' };
+    let flt = 'all'; let flipped = null; let carX = 0; // el filtro, la tarjeta volteada y cuánto se deslizó la fila (la pantalla se vuelve a dibujar seguido y no debe perder nada de eso)
+    // En qué lista cae cada servicio: active (ya lo usa), wait (pidió contratar y falta confirmar), avail (para probar o contratar), soon (todavía no está listo) o closed
+    const kindOf = (u) => {
         const s = u ? u.state : 'none';
         if (s === 'open_all' || s === 'trial' || s === 'contracted') return 'active';
+        if (s === 'requested') return 'wait';
         if (s === 'not_ready') return 'soon';
         if (s === 'closed') return 'closed';
         return 'avail';
     };
-    function listView(defs) {
-        const groups = { active: [], avail: [], soon: [], closed: [] };
-        let wait = 0; let toTry = 0;
-        for (const d of defs) {
-            const u = me(d.id);
-            groups[groupOf(u)].push(d);
-            if (u && u.state === 'requested') wait += 1;
-            if (u && u.state === 'none' && !u.trialUsed) toTry += 1;
+    // El dato grande del frente de la tarjeta: { html, sub, bar, note }. Nada inventado: sale del estado real de la persona o de lo que el servicio ya hace.
+    function bigOf(def, u, p) {
+        const lock = `<span class="um-bigico">${ICON.lock}</span>`;
+        const word = (text) => `<span class="um-bigtxt">${esc(text)}</span>`;
+        switch (u ? u.state : 'none') {
+            case 'trial': { const left = Math.max(0, Number(u.daysLeft) || 0); return { html: `<span class="um-num">${left}</span>`, sub: T(left === 1 ? 'um_big_trial1' : 'um_big_trial'), bar: p.bar, note: p.note }; }
+            case 'contracted': return { html: word(T('um_p_until', { date: fmtDate(u.until) })), sub: '' };
+            case 'open_all': return { html: word(T('um_big_open')), sub: '' };
+            case 'requested': return { html: word(T(payOn && u.proof !== 'pending' ? 'um_big_wait_pay' : 'um_big_wait_rev')), sub: p.note || '' };
+            case 'not_ready': case 'closed': return { html: lock, sub: '' };
+            case 'trial_ended': case 'contract_ended': case 'rejected': return { html: word(p.text), sub: [p.meta, p.note].filter(Boolean).join(' · ') };
+            default: return HOOK[def.id] ? { html: word(T(HOOK[def.id])), sub: T('um_hook_sub') } : { html: '', sub: '' };
         }
-        const chip = (cls, n, one, many) => (n ? `<span class="um-chip ${cls}"><i class="um-dot"></i>${esc(T(n === 1 ? one : many, { n }))}</span>` : '');
-        const chips = chip('um-ok', groups.active.length, 'um_c_active1', 'um_c_active') + chip('um-inf', wait, 'um_c_wait1', 'um_c_wait') + chip('', toTry, 'um_c_try1', 'um_c_try');
-        const hero = `<div class="um-hero"><span class="um-ov">${esc(T('um_h_ov'))}</span><h2>${esc(T('cartTitle'))}</h2><p class="um-hero-p">${esc(T('cartHint'))}</p>${chips ? `<div class="um-sum">${chips}</div>` : ''}<p class="um-nc">${ICON.shield}<span>${esc(T('um_h_nc'))}</span></p></div>`;
-        const part = (key, label) => (groups[key].length ? `<div class="um-group" data-um-group="${key}"><div class="um-gl"><span>${esc(T(label))}</span><em>${groups[key].length}</em></div><div class="mi-list">${groups[key].map(tile).join('')}</div></div>` : '');
-        return hero + part('active', 'um_g_active') + part('avail', 'um_g_avail') + part('soon', 'um_g_soon') + part('closed', 'um_g_closed');
+    }
+    // Los pasos de cómo se contrata (frente de la historia y reverso de la tarjeta): sin precios ni plazos que SGN no haya capturado
+    function howSteps(u) {
+        const s = u ? u.state : 'none';
+        if (!u || s === 'open_all' || s === 'contracted' || s === 'not_ready' || s === 'closed' || s === 'requested' || s === 'rejected') return [];
+        const out = [];
+        if (s === 'none' && !u.trialUsed && Number(u.trialDays) > 0) out.push(T('um_sh_try', { n: u.trialDays }), T('um_sh_ask'));
+        else out.push(T(s === 'trial' ? 'um_sh_ask' : 'um_sh_ask1'));
+        if (payOn) out.push(T('um_sh_pay'));
+        out.push(T('um_sh_ok'));
+        return out;
+    }
+    const howList = (steps) => `<ol class="um-how">${steps.map((t, i) => `<li><i>${i + 1}</i><span>${esc(t)}</span></li>`).join('')}</ol>`;
+    function card(def) {
+        const id = esc(def.id); const u = me(def.id); const kind = kindOf(u);
+        const p = pillOf(u) || { cls: 'so', text: '' };
+        const big = bigOf(def, u, p);
+        const isFlipped = flipped === def.id;
+        const pill = p.text && !(u && ['trial_ended', 'contract_ended', 'rejected'].includes(u.state)) ? `<div class="um-sr"><span class="um-pill um-p-${p.cls}">${p.icon || '<i class="um-dot"></i>'}${esc(p.text)}</span>${p.meta && !(u && (u.state === 'trial' || u.state === 'contracted')) ? `<span class="um-meta">${esc(p.meta)}</span>` : ''}</div>` : '';
+        // el botón del frente: «Conocer» si todavía no lo prueba; si ya hay algo en marcha, el de siempre (Abrir, Ver cómo pagar…)
+        const know = `<button type="button" class="mi-btn um-btn" data-act="um-info" data-svc="${id}">${esc(T('um_know'))}</button>`;
+        const front = kind === 'soon' || kind === 'closed' ? '' : (kind === 'avail' && (!u || u.state === 'none')) ? know : buttonsOf(def.id, u, def.open);
+        const back = kind === 'soon' || kind === 'closed' ? '' : buttonsOf(def.id, u, def.open);
+        const what = `um_about_${def.id}_w`; const steps = howSteps(u);
+        const faceF = `<div class="um-face um-front"><div class="um-fh"><span class="um-lg">${def.logo}</span><div class="um-tn"><strong>${esc(def.title)}${def.badge || ''}</strong><small>${esc(def.sub)}</small></div><button type="button" class="um-info" data-act="um-flip" data-svc="${id}" aria-expanded="${isFlipped}" aria-label="${esc(T('um_flip'))}: ${esc(def.title)}">${ICON.info}</button></div>${pill}<div class="um-big">${big.html}${big.sub ? `<small>${esc(big.sub)}</small>` : ''}</div>${big.bar != null ? `<div class="um-prog" aria-hidden="true"><i style="width:${big.bar}%"></i></div>` : ''}${big.note ? `<p class="um-note-sm">${esc(big.note)}</p>` : ''}${front ? `<div class="um-actions">${front}</div>` : ''}</div>`;
+        const faceB = `<div class="um-face um-back"><div class="um-bh"><span class="um-lab">${esc(def.title)}</span><button type="button" class="um-x" data-act="um-flip" data-svc="${id}" aria-label="${esc(T('um_flip_back'))}">×</button></div>${Object.prototype.hasOwnProperty.call(TXT.es, what) ? `<p class="um-bw">${esc(T(what))}</p>` : ''}${steps.length ? howList(steps.slice(0, 3)) : ''}${back ? `<div class="um-actions">${back}</div>` : ''}${kind !== 'closed' ? `<button type="button" class="um-link" data-act="um-info" data-svc="${id}">${esc(T('um_story_full'))}</button>` : ''}</div>`;
+        return `<article class="um-card um-k-${kind}${isFlipped ? ' flip' : ''}" style="--c1:${COLOR[def.id] || '#4F46E5'}" data-act="um-flip" data-svc="${id}" data-svc-tile="${esc(def.tile || def.id)}" data-um-state="${esc(u ? u.state : 'none')}"><div class="um-in">${faceF}${faceB}</div></article>`;
+    }
+    // La sección completa: encabezado, filtros, la fila de tarjetas, los puntos y la barra de los siete servicios
+    function listView(defs) {
+        const count = { all: defs.length, active: 0, wait: 0, avail: 0, soon: 0, closed: 0 }; let toTry = 0;
+        const kinds = defs.map((d) => { const u = me(d.id); const k = kindOf(u); count[k] += 1; if (u && u.state === 'none' && !u.trialUsed) toTry += 1; return k; });
+        if (flt !== 'all' && !count[flt]) flt = 'all'; // el filtro se quedó sin servicios (por ejemplo ya se confirmó el pago): se enseñan todos
+        const rank = { active: 0, wait: 1, avail: 2, soon: 3, closed: 4 }; // primero lo que ya usa, luego lo que espera su pago, luego lo que puede probar y al final lo que viene pronto
+        const sorted = defs.map((d, i) => ({ d, k: kinds[i], i })).sort((a, b) => rank[a.k] - rank[b.k] || a.i - b.i);
+        const shown = sorted.filter((x) => flt === 'all' || x.k === flt).map((x) => x.d);
+        const fchip = (key, label) => (key === 'all' || count[key] ? `<button type="button" class="um-fchip${flt === key ? ' on' : ''}" data-act="um-filter" data-f="${key}" aria-pressed="${flt === key}">${esc(T(label))}<em>${count[key]}</em></button>` : '');
+        const filters = `<div class="um-fil" role="group" aria-label="${esc(T('um_f_label'))}">${fchip('all', 'um_f_all')}${fchip('active', 'um_f_active')}${fchip('avail', 'um_f_avail')}${fchip('wait', 'um_f_wait')}</div>`;
+        const hero = `<div class="um-hero"><span class="um-ov">${esc(T('um_h_ov'))}</span><h2>${esc(T('cartTitle'))}</h2><p class="um-hero-p">${esc(T('cartHint'))}</p><p class="um-nc">${ICON.shield}<span>${esc(T('um_h_nc'))}</span></p></div>`;
+        const car = `<div class="um-car" id="um-car" role="region" aria-label="${esc(T('um_car'))}" tabindex="0">${shown.map(card).join('')}</div>${shown.length > 1 ? `<div class="um-dots" id="um-dots" aria-hidden="true">${shown.map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}`;
+        const parts = [count.active ? T(count.active === 1 ? 'um_c_active1' : 'um_c_active', { n: count.active }) : '', count.wait ? T(count.wait === 1 ? 'um_c_wait1' : 'um_c_wait', { n: count.wait }) : '', toTry ? T(toTry === 1 ? 'um_c_try1' : 'um_c_try', { n: toTry }) : ''].filter(Boolean);
+        const text = parts.join(' · ');
+        const bar = text ? `<div class="um-seg7" role="img" aria-label="${esc(T('um_bar', { text }))}">${sorted.map((x) => `<i class="${x.k === 'active' ? 'a' : x.k === 'wait' ? 'w' : ''}"></i>`).join('')}</div><p class="um-sumtext">${esc(text)}</p>` : '';
+        return hero + filters + car + bar;
+    }
+    // Los puntos de abajo siguen a la tarjeta que está al centro de la fila
+    function syncDots(car) {
+        const dots = document.getElementById('um-dots'); if (!car || !dots) return;
+        const cards = [...car.querySelectorAll('.um-card')]; if (!cards.length) return;
+        const mid = car.scrollLeft + car.clientWidth / 2; let best = 0; let bd = Infinity;
+        cards.forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
+        if (car.scrollLeft + car.clientWidth >= car.scrollWidth - 2) best = cards.length - 1;
+        [...dots.children].forEach((d, i) => d.classList.toggle('on', i === best));
+    }
+    document.addEventListener('scroll', (e) => { const t = e.target; if (!t || t.id !== 'um-car') return; carX = t.scrollLeft; window.requestAnimationFrame(() => syncDots(t)); }, true);
+    // Voltear la tarjeta sin volver a dibujar la pantalla (así corre la animación); el botón que se tocó pasa su foco al otro lado
+    const flipAria = (c) => { const b = c.querySelector('.um-front .um-info'); if (b) b.setAttribute('aria-expanded', String(c.classList.contains('flip'))); };
+    function flip(el) {
+        const c = el.closest('.um-card'); if (!c) return;
+        const on = !c.classList.contains('flip');
+        document.querySelectorAll('.um-card.flip').forEach((o) => { if (o !== c) { o.classList.remove('flip'); flipAria(o); } });
+        c.classList.toggle('flip', on); flipAria(c);
+        flipped = on ? c.dataset.svc : null;
+        if (el.tagName === 'BUTTON') { const f = c.querySelector(on ? '.um-back .um-x' : '.um-front .um-info'); if (f) f.focus({ preventScroll: true }); }
     }
 
     async function load() {
@@ -211,9 +284,9 @@ window.MiUmbral = function MiUmbral(H) {
     }
     function openSheet(svc, mode, el) {
         opener = el || null;
-        S.modal = { type: 'um-sheet', svc, mode, busy: false, error: '', done: '' };
+        S.modal = { type: 'um-sheet', svc, mode, busy: false, error: '', done: '', slide: 0, paused: false };
         H.render();
-        load();
+        if (mode !== 'info') load(); // la historia no necesita los datos de cobro (y pedirlos la dibujaría de nuevo y reiniciaría su reloj)
     }
     function focus() { const dlg = document.querySelector('.um-sheet'); if (!dlg) return; const f = dlg.querySelector('[data-um-first]') || dlg.querySelector('button'); if (f && document.activeElement !== f && !dlg.contains(document.activeElement)) f.focus(); }
     function closeSheet() {
@@ -243,6 +316,96 @@ window.MiUmbral = function MiUmbral(H) {
             m.busy = false; m.error = msg(e); H.render();
             if (e && ['CLOSED', 'ALREADY_OPEN', 'ALREADY_CONTRACTED'].includes(e.code)) H.reloadMe();
         }
+    }
+
+    // ---------- LA HISTORIA de cada servicio («Conocer»): láminas a pantalla completa que avanzan solas ----------
+    // Qué es → Así funciona → Qué puedes hacer → Ojo → ¿Lo pruebas? (con los botones de siempre). Una lámina se salta si el servicio no tiene ese texto (Conecta y GPS solo dicen que vienen pronto).
+    // Toca la derecha para seguir y la izquierda para volver; mantén el dedo para pausar; también hay botones (‹ ›) y «Pausar». Con «reducir movimiento» no avanza sola. Las barras de arriba son el reloj: cuando una se llena, pasa a la siguiente.
+    const PAUSE_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+    const PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+    const has = (k) => Object.prototype.hasOwnProperty.call(TXT.es, k);
+    const still = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    function storySlides(svc, u, look) {
+        const out = [];
+        const what = `um_about_${svc}_w`;
+        if (has(what)) out.push({ k: 'what', len: T(what).length, html: `<div class="um-ill">${look.logo}</div><h3>${esc(look.title)}</h3><p>${esc(T(what))}</p>${u && u.state === 'not_ready' ? `<span class="um-soon">${ICON.lock}${esc(T('um_p_soon'))}</span>` : ''}` });
+        const how = howSteps(u);
+        if (how.length) out.push({ k: 'how', len: how.join(' ').length, html: `<h3>${esc(T('um_sl_how'))}</h3>${howList(how)}` });
+        const items = [1, 2, 3].map((n) => `um_about_${svc}_${n}`).filter(has);
+        if (items.length) out.push({ k: 'do', len: items.map((k) => T(k)).join(' ').length, html: `<h3>${esc(T('um_a_do'))}</h3><ul class="um-do">${items.map((k) => `<li><i>${ICON.check}</i><span>${esc(T(k))}</span></li>`).join('')}</ul>` });
+        const note = `um_about_${svc}_n`;
+        if (has(note)) out.push({ k: 'note', len: T(note).length, html: `<h3>${esc(T('um_a_note'))}</h3><div class="um-ojo">${esc(T(note))}</div>` });
+        // la última: lo que sigue (los mismos botones que tenía la hoja del servicio)
+        const [, stText] = statusOf(u);
+        const btn = (attrs, label, first) => `<button type="button" class="um-sb${first ? '' : ' gh'}" ${attrs}>${esc(label)}</button>`;
+        const go = []; let msg = '';
+        if (u && u.state === 'not_ready') msg = T('um_not_ready');
+        else if (u && u.state === 'closed') msg = T('um_closed_note');
+        else if (u) {
+            if (payOn && (u.requested || u.proof === 'rejected')) {
+                const step = u.requested ? (u.proof === 'pending' ? 'sent' : 'how') : 'up';
+                go.push(btn(`data-act="pay-open" data-svc="${esc(svc)}" data-step="${step}"`, T(step === 'sent' ? 'py_b_view' : step === 'up' ? 'py_b_again' : 'py_b_how'), true));
+            }
+            if (!u.access && !u.trialUsed) go.push(btn('data-act="um-to-try"', T('um_try'), !go.length));
+            if (!u.requested && u.state !== 'open_all' && u.state !== 'contracted') go.push(btn('data-act="um-to-sub"', T('um_sub'), !go.length));
+        }
+        go.push(btn('data-act="um-close"', T('um_sheet_close'), !go.length));
+        const heading = u && u.state === 'none' && !u.trialUsed ? 'um_sl_try' : u && (u.state === 'none' || u.state === 'trial_ended' || u.state === 'contract_ended') ? 'um_sl_sub' : 'um_status';
+        const status = stText && !(u && u.state === 'none') ? `<p class="um-sstatus" role="status">${heading === 'um_status' ? '' : `${esc(T('um_status'))}: `}${esc(stText)}</p>` : '';
+        out.push({ k: 'go', len: 0, html: `<h3>${esc(T(msg ? 'um_status' : heading))}</h3>${msg ? `<p>${esc(msg)}</p>` : status}<div class="um-gob">${go.join('')}</div>` });
+        return out;
+    }
+    // La hoja de la historia (role dialog, como las demás: el fondo y Esc cierran). Un toque en el cuerpo (data-act="um-tap") avanza o regresa según de qué lado cayó.
+    function storyView(m, look, u) {
+        const slides = storySlides(m.svc, u, look);
+        const n = Math.max(0, Math.min(Number(m.slide) || 0, slides.length - 1)); m.slide = n;
+        const last = n === slides.length - 1; const calm = still();
+        const dur = (s) => Math.round(Math.min(15000, Math.max(4500, 2800 + s.len * 55))); // lo largo del texto manda cuánto dura cada lámina
+        const bars = slides.map((s, i) => `<i style="--dur:${dur(s)}ms"${i < n || (i === n && last) ? ' class="done"' : ''}><b></b></i>`).join('');
+        const secs = slides.map((s, i) => `<section class="um-sl${i === n ? ' on' : ''}" data-k="${s.k}"${i === n ? '' : ' hidden'} aria-label="${esc(T('um_sl_of', { n: i + 1, t: slides.length }))}">${s.html}</section>`).join('');
+        const paused = !!m.paused && !calm;
+        const head = `<div class="um-shead"><span class="um-slogo" aria-hidden="true">${look.logo}</span><h2 id="um-sheet-t"><span>${esc(look.title)}</span><small>${esc(T('um_sheet_info'))}</small></h2>${calm ? '' : `<button type="button" class="um-sh-b" data-act="um-pause" aria-pressed="${paused}" aria-label="${esc(T(paused ? 'um_sl_play' : 'um_sl_pause'))}">${paused ? PLAY_ICON : PAUSE_ICON}</button>`}<button type="button" class="um-sh-b" data-act="um-close" data-um-first aria-label="${esc(T('um_sheet_close'))}">×</button></div>`;
+        const foot = `<div class="um-sfoot"><button type="button" class="um-sn pv" data-act="um-prev" aria-label="${esc(T('um_sl_prev'))}" ${n === 0 ? 'disabled' : ''}>‹</button><span class="um-hint">${esc(T('um_sl_tap'))}</span><button type="button" class="um-sn nx" data-act="um-next" aria-label="${esc(T('um_sl_next'))}" ${last ? 'disabled' : ''}>›</button></div>`;
+        return `<div class="mi-modal-bg um-bg" role="presentation"><div class="mi-modal um-sheet um-story${paused ? ' paused' : ''}${last ? ' is-last' : ''}" style="--c1:${COLOR[m.svc] || '#4F46E5'}" role="dialog" aria-modal="true" aria-labelledby="um-sheet-t"><div class="um-sbar" aria-hidden="true">${bars}</div>${head}<div class="um-slw" data-act="um-tap">${secs}</div>${foot}</div></div>`;
+    }
+    const storyEl = () => document.querySelector('.um-story');
+    const storyOpen = () => !!(S.modal && S.modal.type === 'um-sheet' && S.modal.mode === 'info' && storyEl());
+    // Las barras de arriba: las ya vistas llenas, la actual corriendo (si avanza sola) y las que faltan vacías
+    function storyArm() {
+        const st = storyEl(); const m = S.modal; if (!st || !m) return;
+        const bars = [...st.querySelectorAll('.um-sbar i')]; const n = m.slide || 0; const last = n === bars.length - 1;
+        bars.forEach((b, i) => { b.className = i < n || (i === n && last) ? 'done' : ''; });
+        if (!last && !still() && bars[n]) { void bars[n].offsetWidth; bars[n].classList.add('run'); } // el reflujo hace que la animación empiece de cero
+    }
+    function storyGo(to) {
+        const st = storyEl(); const m = S.modal; if (!st || !m) return;
+        const slides = [...st.querySelectorAll('.um-sl')]; const n = Math.max(0, Math.min(slides.length - 1, to)); m.slide = n;
+        slides.forEach((s, i) => { s.hidden = i !== n; s.classList.toggle('on', i === n); });
+        const last = n === slides.length - 1; st.classList.toggle('is-last', last);
+        const pv = st.querySelector('.um-sn.pv'); const nx = st.querySelector('.um-sn.nx'); if (pv) pv.disabled = n === 0; if (nx) nx.disabled = last;
+        storyArm();
+    }
+    function storyPause() {
+        const st = storyEl(); const m = S.modal; if (!st || !m) return;
+        m.paused = !m.paused; st.classList.toggle('paused', m.paused);
+        const b = st.querySelector('[data-act="um-pause"]'); if (b) { b.setAttribute('aria-pressed', String(m.paused)); b.setAttribute('aria-label', T(m.paused ? 'um_sl_play' : 'um_sl_pause')); b.innerHTML = m.paused ? PLAY_ICON : PAUSE_ICON; }
+    }
+    // El toque en el cuerpo: se guarda dónde y cuándo cayó el dedo; si se sostuvo (pausa) no cuenta como «seguir»
+    let touch = { x: 0, at: 0 };
+    document.addEventListener('pointerdown', (e) => { const w = e.target.closest && e.target.closest('.um-slw'); if (!w) return; touch = { x: e.clientX, at: Date.now() }; const st = storyEl(); if (st) st.classList.add('hold'); });
+    ['pointerup', 'pointercancel'].forEach((ev) => document.addEventListener(ev, () => { const st = storyEl(); if (st) st.classList.remove('hold'); }));
+    function storyTap(el) {
+        const m = S.modal; if (!m || Date.now() - touch.at > 450) { touch.at = 0; return; }
+        const r = el.getBoundingClientRect(); const left = r.width > 0 && touch.x - r.left < r.width * 0.33;
+        storyGo((m.slide || 0) + (left ? -1 : 1));
+    }
+    // Cuando se llena la barra de la lámina, pasa a la siguiente
+    document.addEventListener('animationend', (e) => { const t = e.target; if (!(t && t.matches && t.matches('.um-sbar i.run b')) || !storyOpen()) return; storyGo((S.modal.slide || 0) + 1); });
+    // Después de cada dibujo de la pantalla: la fila vuelve a donde estaba y la historia retoma su reloj
+    function after() {
+        const car = document.getElementById('um-car');
+        if (car) { if (Math.abs(car.scrollLeft - carX) > 1) car.scrollLeft = carX; syncDots(car); }
+        if (storyOpen()) storyArm();
     }
 
     // «Qué es» y «Qué puedes hacer»: lo que el servicio YA hace (texto propio de cada servicio; si falta una línea, no se pinta)
@@ -278,22 +441,8 @@ window.MiUmbral = function MiUmbral(H) {
             return `<div class="mi-modal-bg um-bg" role="presentation"><div class="mi-modal um-sheet" role="dialog" aria-modal="true" aria-labelledby="um-sheet-t"><div class="um-body">${title}${lead || ''}${about(m.svc)}${body}</div>${ft}</div></div>`;
         };
         const note = `<p class="um-trust">${ICON.lock}<span>${esc(T('um_nocard'))}</span></p>`;
+        if (info) return storyView(m, look, u); // «Conocer»: la historia del servicio (láminas que avanzan solas)
         if (u && u.state === 'not_ready') return wrap(`<p class="um-legend" role="status">${esc(T('um_not_ready'))}</p>${foot(closeBtn(true))}`);
-        if (info) {
-            // Solo la explicación: de aquí se pasa a probar o a contratar sin cerrar la hoja
-            const [stCls, stText] = statusOf(u);
-            const status = stText && !(u && u.state === 'none') ? `<p class="um-status um-st-${stCls || 'plain'}" role="status">${esc(T('um_status'))}: ${esc(stText)}</p>` : '';
-            const go = [];
-            if (payOn && u && u.state !== 'closed' && (u.requested || u.proof === 'rejected')) {
-                const step = u.requested ? (u.proof === 'pending' ? 'sent' : 'how') : 'up';
-                go.push(`<button type="button" class="mi-btn um-btn block" data-act="pay-open" data-svc="${esc(m.svc)}" data-step="${step}" data-um-first>${esc(T(step === 'sent' ? 'py_b_view' : step === 'up' ? 'py_b_again' : 'py_b_how'))}</button>`);
-            }
-            if (u && u.state !== 'closed') {
-                if (!u.access && !u.trialUsed) go.push(`<button type="button" class="mi-btn um-btn block" data-act="um-to-try" data-um-first>${esc(T('um_try'))}</button>`);
-                if (!u.requested && u.state !== 'open_all' && u.state !== 'contracted') go.push(`<button type="button" class="${go.length ? 'um-link' : 'mi-btn um-btn block'}" data-act="um-to-sub" ${go.length ? '' : 'data-um-first'}>${esc(T('um_sub'))}</button>`);
-            }
-            return wrap(`${status}${foot(go.join('') + closeBtn(!go.length))}`);
-        }
         if (!set) {
             return wrap(loadErr
                 ? `<p class="mi-err" role="alert">${esc(T('um_sheet_err'))}</p>${foot(`<button type="button" class="mi-btn um-btn block" data-act="um-retry" data-um-first>${esc(T('um_retry'))}</button>${closeBtn(false)}`)}`
@@ -326,6 +475,12 @@ window.MiUmbral = function MiUmbral(H) {
             case 'um-to-try': if (S.modal && S.modal.type === 'um-sheet') { S.modal.mode = 'trial'; S.modal.error = ''; H.render(); if (!list) load(); } break;
             case 'um-to-sub': if (S.modal && S.modal.type === 'um-sheet') { S.modal.mode = 'request'; S.modal.error = ''; H.render(); if (!list) load(); } break;
             case 'um-close': closeSheet(); break;
+            case 'um-flip': flip(el); break;
+            case 'um-filter': flt = el.dataset.f || 'all'; flipped = null; carX = 0; H.render(); break;
+            case 'um-tap': storyTap(el); break;
+            case 'um-prev': if (S.modal) storyGo((S.modal.slide || 0) - 1); break;
+            case 'um-next': if (S.modal) storyGo((S.modal.slide || 0) + 1); break;
+            case 'um-pause': storyPause(); break;
             case 'um-confirm': await confirm(); break;
             case 'um-retry': list = null; load(); H.render(); break;
             default: break;
@@ -334,15 +489,16 @@ window.MiUmbral = function MiUmbral(H) {
     // Esc cierra la hoja y devuelve el foco al botón que la abrió; Tab no se sale de la hoja mientras está abierta
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && S.modal && S.modal.type === 'um-sheet') { event.stopImmediatePropagation(); closeSheet(); return; }
+        if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && storyOpen()) { storyGo((S.modal.slide || 0) + (event.key === 'ArrowRight' ? 1 : -1)); return; }
         if (event.key !== 'Tab' || !S.modal || S.modal.type !== 'um-sheet') return;
         const dlg = document.querySelector('.um-sheet'); if (!dlg) return;
-        const items = [...dlg.querySelectorAll('button:not([disabled])')]; if (!items.length) return;
+        const items = [...dlg.querySelectorAll('button:not([disabled])')].filter((b) => !b.closest('[hidden]')); if (!items.length) return; // los botones de una lámina escondida no cuentan
         const first = items[0]; const last = items[items.length - 1];
         if (!dlg.contains(document.activeElement)) { event.preventDefault(); first.focus(); }
         else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
-    const reset = () => { list = null; loading = false; loadErr = false; opener = null; };
-    return { tile, list: listView, modal, click, focus, reset, statusOf, state: (svc) => (me(svc) ? me(svc).state : '') };
+    const reset = () => { list = null; loading = false; loadErr = false; opener = null; flt = 'all'; flipped = null; carX = 0; };
+    return { list: listView, modal, click, focus, after, reset, statusOf, state: (svc) => (me(svc) ? me(svc).state : '') };
 };
 })();

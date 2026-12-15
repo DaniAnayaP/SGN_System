@@ -984,6 +984,7 @@ function render() {
     else if (S.modal && pay && S.modal.type === 'pay-sheet') pay.focus(); // y la de pago
     else if (active && document.getElementById(active) && /^mi-/.test(active)) document.getElementById(active).focus();
     if (sup) sup.noteScreen(screenTitle(), S.view, S.tab); // «Pedir soporte» propone «¿Dónde pasó?» con la última pantalla que la persona visitó
+    if (um && um.after) um.after(); // la fila de tarjetas de Umbral vuelve a donde estaba y la historia de un servicio retoma su reloj
     if (ico) ico.afterRender(); // la tarjeta del ícono dibuja su vista previa cuando ya está en pantalla
     if (S.view === 'me-profile' && S.token && S.me && !S.me.mustChange) syncPhotos(); // Mis fotos guardadas: se piden al abrir Editar perfil y cuando cambia la foto
 }

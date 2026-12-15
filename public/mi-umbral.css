@@ -1,4 +1,4 @@
-/* «Mi cartera» (App 2) · UMBRAL: la sección «Servicios de Umbral» (encabezado, fichas por estado) y la hoja del servicio (Daniel, 2026-12-15). Hereda los colores de la persona (--mi-*): claro, oscuro, el color elegido y la letra grande salen solos (todo en rem). */
+/* «Mi cartera» (App 2) · UMBRAL: la sección «Servicios de Umbral» (encabezado, filtros y la fila de tarjetas que se voltean), la historia de cada servicio y la hoja de cobro (Daniel, 2026-12-15). Hereda los colores de la persona (--mi-*): claro, oscuro, el color elegido y la letra grande salen solos (todo en rem). */
 /* el color del acento como LETRA: el de la persona si ya viene ajustado; en oscuro se aclara para leerse sobre la tarjeta */
 .um-wrap, .um-sheet { --um-acc: var(--mi-primary-text, var(--mi-primary)); }
 :root[data-theme="dark"] .um-wrap, :root[data-theme="dark"] .um-sheet { --um-acc: var(--mi-primary-text, color-mix(in srgb, var(--mi-primary) 55%, #fff)); }
@@ -10,29 +10,13 @@
 .um-ov { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--um-acc); }
 .um-hero h2 { margin: 0; font-size: 1.4rem; line-height: 1.12; letter-spacing: -.015em; }
 .um-hero-p { margin: 0; color: var(--mi-muted); font-size: .9rem; }
-.um-sum { display: flex; flex-wrap: wrap; gap: .4rem; }
-.um-chip { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; font-weight: 700; padding: .25rem .65rem; border-radius: 99px; background: var(--mi-card); border: 1px solid var(--mi-line); color: var(--mi-text); }
-.um-chip .um-dot { color: var(--mi-muted); }
-.um-chip.um-ok .um-dot { color: var(--mi-ok); }
-.um-chip.um-inf .um-dot { color: var(--mi-primary); }
 .um-nc { margin: 0; display: flex; align-items: center; gap: .45rem; color: var(--mi-muted); font-size: .78rem; }
 .um-nc svg { width: 1rem; height: 1rem; flex: 0 0 auto; }
 
-/* ---- grupos ---- */
-.um-group { display: grid; gap: .55rem; align-content: start; }
-.um-gl { display: flex; align-items: center; justify-content: space-between; padding: 0 .15rem; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--mi-muted); }
-.um-gl em { font-style: normal; letter-spacing: 0; background: var(--mi-soft); border-radius: 99px; padding: .05rem .5rem; font-size: .72rem; }
 
-/* ---- la ficha ---- */
-.mi-svc.um-tile { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; align-items: stretch; padding: .9rem; border-radius: 18px; box-shadow: var(--mi-shadow); }
-.um-th { display: flex; align-items: center; gap: .75rem; }
 .um-tn { flex: 1 1 auto; min-width: 0; display: grid; }
 .um-tn strong { font-size: 1rem; line-height: 1.2; letter-spacing: -.005em; white-space: normal; overflow-wrap: anywhere; }
 .um-tn small { color: var(--mi-muted); font-size: .8rem; line-height: 1.35; margin-top: .1rem; }
-.um-tile .mi-svc-logo { width: 2.9rem; height: 2.9rem; border-radius: 14px; background: var(--svc, var(--mi-primary)); background: linear-gradient(150deg, color-mix(in srgb, var(--svc, var(--mi-primary)) 76%, #fff), var(--svc, var(--mi-primary))); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px rgba(20, 30, 45, .16); }
-.um-tile .mi-svc-logo svg { width: 1.5rem; height: 1.5rem; }
-.um-tile[data-um-state="not_ready"], .um-tile[data-um-state="closed"] { opacity: .88; }
-.um-tile[data-um-state="not_ready"] .mi-svc-logo, .um-tile[data-um-state="closed"] .mi-svc-logo { filter: saturate(.4); box-shadow: none; }
 /* el botón «i»: explica el servicio antes de probarlo o contratarlo (toque cómodo: 44 px) */
 .um-info { flex: 0 0 auto; width: 2.75rem; height: 2.75rem; margin: -.4rem -.45rem -.4rem 0; border: 0; border-radius: 50%; background: transparent; color: var(--mi-muted); display: grid; place-items: center; }
 .um-info svg { width: 1.45rem; height: 1.45rem; }
@@ -55,6 +39,76 @@
 .um-btn { min-height: 44px; padding: .5rem 1rem; font-size: .92rem; }
 .um-actions .um-btn { flex: 1 1 auto; }
 .um-link { min-height: 44px; padding: 0 .7rem; border: 0; background: transparent; color: var(--um-acc); font-weight: 800; font-size: .9rem; border-radius: 12px; cursor: pointer; white-space: nowrap; }
+
+/* ---- LA CARTERA: filtros, fila de tarjetas, puntos y barra de siete segmentos ---- */
+.um-fil { display: flex; gap: .4rem; overflow-x: auto; margin: 0 -1rem; padding: .15rem 1rem; scrollbar-width: none; }
+.um-fil::-webkit-scrollbar { display: none; }
+.um-fchip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .4rem; min-height: 2.6rem; padding: 0 .9rem; border-radius: 99px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer; }
+.um-fchip em { font-style: normal; font-weight: 700; color: var(--mi-muted); }
+.um-fchip.on { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
+.um-fchip.on em { color: inherit; opacity: .85; }
+.um-fchip:focus-visible, .um-x:focus-visible, .um-car:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.um-car { position: relative; display: flex; align-items: stretch; gap: .7rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; margin: 0 -1rem; padding: .4rem 1rem .9rem; scrollbar-width: none; }
+.um-car::-webkit-scrollbar { display: none; }
+.um-card { flex: 0 0 min(80%, 20rem); scroll-snap-align: start; perspective: 1100px; cursor: pointer; display: grid; -webkit-tap-highlight-color: transparent; }
+.um-in { display: grid; position: relative; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
+.um-card.flip .um-in { transform: rotateY(180deg); }
+/* las dos caras comparten el mismo espacio: la tarjeta mide lo que mida la más alta (con letra grande también) */
+.um-face { grid-area: 1 / 1; display: flex; flex-direction: column; gap: .55rem; min-height: 20rem; padding: .95rem; border-radius: 24px; position: relative; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.um-front { visibility: visible; transition: visibility 0s 0s; }
+.um-back { transform: rotateY(180deg); visibility: hidden; transition: visibility 0s .35s; background: var(--mi-card); color: var(--mi-text); border: 1px solid var(--mi-line); box-shadow: var(--mi-shadow); cursor: default; }
+.um-card.flip .um-front { visibility: hidden; transition-delay: .35s; }
+.um-card.flip .um-back { visibility: visible; transition-delay: 0s; }
+/* llenas de color: ya las usa o falta confirmar su pago */
+.um-k-active .um-front, .um-k-wait .um-front { color: #fff; background: var(--c1); background: linear-gradient(155deg, color-mix(in srgb, var(--c1) 86%, #000), color-mix(in srgb, var(--c1) 52%, #000)); box-shadow: 0 14px 26px -14px color-mix(in srgb, var(--c1) 80%, #000); }
+/* disponibles: borde punteado de su color y un brillo que pasa de vez en cuando */
+.um-k-avail .um-front { background: var(--mi-card); color: var(--mi-text); border: 2px dashed var(--c1); border: 2px dashed color-mix(in srgb, var(--c1) 62%, transparent); }
+.um-k-avail[data-um-state="none"] .um-front::after { content: ""; position: absolute; inset: -40% -60%; background: linear-gradient(100deg, transparent 40%, color-mix(in srgb, var(--c1) 20%, transparent) 50%, transparent 60%); transform: translateX(-60%); animation: um-shine 3.6s ease-in-out infinite; pointer-events: none; }
+@keyframes um-shine { 0%, 55% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
+/* próximamente / cerradas: en gris */
+.um-k-soon .um-front, .um-k-closed .um-front { background: var(--mi-soft); color: var(--mi-muted); border: 1px solid var(--mi-line); }
+.um-fh { display: flex; align-items: center; gap: .7rem; }
+.um-lg .mi-svc-logo { width: 2.9rem; height: 2.9rem; border-radius: 14px; background: var(--svc, var(--mi-primary)); background: linear-gradient(150deg, color-mix(in srgb, var(--svc, var(--mi-primary)) 76%, #fff), var(--svc, var(--mi-primary))); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 10px rgba(20, 30, 45, .16); }
+.um-lg .mi-svc-logo svg { width: 1.5rem; height: 1.5rem; }
+.um-k-active .um-lg .mi-svc-logo, .um-k-wait .um-lg .mi-svc-logo { background: rgba(255, 255, 255, .22); box-shadow: none; color: #fff; }
+.um-k-soon .um-lg .mi-svc-logo, .um-k-closed .um-lg .mi-svc-logo { filter: saturate(.3); box-shadow: none; }
+.um-fh .um-tn strong { font-size: 1rem; line-height: 1.2; overflow-wrap: anywhere; }
+.um-fh .um-tn small { font-size: .78rem; line-height: 1.3; margin-top: .1rem; color: inherit; opacity: .85; }
+.um-fh .um-info { color: inherit; opacity: .8; }
+.um-fh .um-info:hover, .um-fh .um-info:active { color: inherit; opacity: 1; background: rgba(127, 127, 127, .18); }
+.um-k-active .um-fh .um-info:focus-visible, .um-k-wait .um-fh .um-info:focus-visible { outline-color: #fff; }
+.um-k-active .um-pill, .um-k-wait .um-pill { background: rgba(255, 255, 255, .22); color: #fff; border-color: transparent; }
+.um-k-active .um-meta, .um-k-wait .um-meta, .um-k-active .um-note-sm, .um-k-wait .um-note-sm { color: inherit; opacity: .9; }
+.um-front .um-big { margin-top: auto; display: grid; gap: .3rem; }
+.um-num { font-size: 3rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+.um-bigtxt { font-size: 1.75rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.08; overflow-wrap: anywhere; }
+.um-k-avail .um-bigtxt { color: var(--mi-text); color: color-mix(in srgb, var(--c1) 68%, var(--mi-text)); }
+.um-bigico svg { width: 2.2rem; height: 2.2rem; }
+.um-big small { font-size: .85rem; font-weight: 700; line-height: 1.35; opacity: .9; }
+.um-k-active .um-prog, .um-k-wait .um-prog { background: rgba(255, 255, 255, .28); margin-top: 0; }
+.um-k-active .um-prog i, .um-k-wait .um-prog i { background: #fff; }
+.um-front .um-actions { flex-wrap: wrap; }
+.um-k-active .um-front .um-btn, .um-k-wait .um-front .um-btn { background: #fff; border-color: #fff; color: #111; }
+.um-k-active .um-front .um-link, .um-k-wait .um-front .um-link { color: #fff; text-decoration: underline; }
+.um-k-avail .um-front .um-btn { background: var(--c1); border-color: var(--c1); color: #fff; }
+/* el reverso: qué es, los pasos y los botones */
+.um-bh { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.um-lab { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--mi-muted); }
+.um-x { flex: 0 0 auto; width: 2.75rem; height: 2.75rem; margin: -.5rem -.5rem -.5rem 0; border: 0; border-radius: 50%; background: transparent; color: var(--mi-muted); font-size: 1.7rem; line-height: 1; cursor: pointer; }
+.um-bw { margin: 0; font-size: .86rem; line-height: 1.4; }
+.um-how { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.um-how li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: .6rem; align-items: start; font-size: .8rem; line-height: 1.3; }
+.um-how i { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--c1, var(--mi-primary)); color: #fff; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: .78rem; }
+.um-back .um-actions { margin-top: auto; flex-wrap: wrap; }
+.um-back > .um-link { align-self: center; }
+.um-dots { display: flex; gap: .35rem; justify-content: center; margin-top: -.4rem; }
+.um-dots i { width: .4rem; height: .4rem; border-radius: 50%; background: var(--mi-line); transition: width .25s, background .25s; }
+.um-dots i.on { width: 1.1rem; border-radius: 99px; background: var(--mi-primary); }
+.um-seg7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
+.um-seg7 i { height: .4rem; border-radius: 99px; background: var(--mi-line); }
+.um-seg7 i.a { background: var(--mi-ok); }
+.um-seg7 i.w { background: var(--mi-warn); }
+.um-sumtext { margin: -.35rem 0 0; text-align: center; font-size: .8rem; color: var(--mi-muted); }
 
 /* ---- la hoja del servicio ---- */
 /* la hoja es una COLUMNA: el cuerpo se desplaza y el pie se queda fijo abajo (antes el pie era «sticky» con márgenes negativos y en el iPhone recortaba el contenido y dejaba un hueco debajo de «Cerrar») */
@@ -102,3 +156,48 @@
 .um-foot .um-btn.block { width: 100%; }
 .um-foot .um-link { width: 100%; justify-self: center; }
 @media (max-width: 22rem) { .um-row { grid-template-columns: minmax(0, 1fr); gap: .1rem; } .um-row dd { text-align: left; } }
+
+/* ---- LA HISTORIA de un servicio («Conocer») ---- */
+.mi-modal.um-sheet.um-story { color: #fff; background: var(--c1); background: linear-gradient(160deg, color-mix(in srgb, var(--c1) 84%, #000), color-mix(in srgb, var(--c1) 48%, #000)); height: min(37rem, 90dvh); }
+.um-sbar { flex: 0 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .3rem; padding: .8rem 1rem 0; }
+.um-sbar i { height: .22rem; border-radius: 99px; background: rgba(255, 255, 255, .32); overflow: hidden; }
+.um-sbar i b { display: block; height: 100%; width: 0; background: #fff; }
+.um-sbar i.done b { width: 100%; }
+.um-sbar i.run b { animation: um-fill var(--dur, 5s) linear forwards; }
+.um-story.hold .um-sbar i.run b, .um-story.paused .um-sbar i.run b { animation-play-state: paused; }
+@keyframes um-fill { from { width: 0; } to { width: 100%; } }
+.um-shead { flex: 0 0 auto; display: flex; align-items: center; gap: .7rem; padding: .6rem 1rem .2rem; }
+.um-shead h2 { margin: 0; flex: 1 1 auto; min-width: 0; display: grid; font-size: 1.05rem; line-height: 1.15; overflow-wrap: anywhere; }
+.um-shead h2 small { font-weight: 600; font-size: .78rem; opacity: .85; }
+.um-slogo .mi-svc-logo { width: 2.4rem; height: 2.4rem; border-radius: 12px; background: rgba(255, 255, 255, .22); box-shadow: none; color: #fff; }
+.um-slogo .mi-svc-logo svg { width: 1.3rem; height: 1.3rem; }
+.um-sh-b { flex: 0 0 auto; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; display: grid; place-items: center; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.um-sh-b svg { width: 1.1rem; height: 1.1rem; }
+.um-slw { position: relative; flex: 1 1 auto; min-height: 0; display: flex; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.um-sl { flex: 1 1 auto; min-width: 0; display: none; flex-direction: column; justify-content: center; gap: .9rem; padding: .6rem 1.2rem 1rem; overflow-y: auto; overscroll-behavior: contain; }
+.um-sl.on { display: flex; animation: um-up .45s ease both; }
+@keyframes um-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.um-sl h3 { margin: 0; font-size: 1.7rem; line-height: 1.12; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.um-sl p { margin: 0; font-size: 1rem; line-height: 1.45; }
+.um-ill .mi-svc-logo { width: 5rem; height: 5rem; border-radius: 24px; background: rgba(255, 255, 255, .2); box-shadow: none; color: #fff; }
+.um-ill .mi-svc-logo svg { width: 2.6rem; height: 2.6rem; }
+.um-story .um-how { gap: .8rem; }
+.um-story .um-how li { grid-template-columns: 1.9rem minmax(0, 1fr); font-size: 1rem; line-height: 1.4; }
+.um-story .um-how i { width: 1.9rem; height: 1.9rem; background: rgba(255, 255, 255, .25); font-size: .9rem; }
+.um-do { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+.um-do li { display: grid; grid-template-columns: 1.7rem minmax(0, 1fr); gap: .65rem; align-items: start; font-size: 1rem; line-height: 1.4; }
+.um-do i { width: 1.7rem; height: 1.7rem; border-radius: 50%; background: rgba(255, 255, 255, .25); display: grid; place-items: center; }
+.um-do i svg { width: .95rem; height: .95rem; }
+.um-ojo { background: rgba(0, 0, 0, .24); border-radius: 14px; padding: .85rem .95rem; font-size: .95rem; line-height: 1.45; }
+.um-soon { align-self: flex-start; display: inline-flex; align-items: center; gap: .4rem; background: rgba(255, 255, 255, .22); border-radius: 99px; padding: .3rem .8rem; font-weight: 800; font-size: .82rem; }
+.um-soon svg { width: 1rem; height: 1rem; }
+.um-sstatus { font-weight: 800; font-size: .95rem; }
+.um-gob { display: grid; gap: .5rem; }
+.um-sb { min-height: 2.9rem; border-radius: 14px; border: 1px solid #fff; background: #fff; color: #111; font: inherit; font-weight: 800; font-size: .95rem; padding: .4rem 1rem; cursor: pointer; }
+.um-sb.gh { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .7); }
+.um-sfoot { flex: 0 0 auto; display: flex; align-items: center; gap: .5rem; padding: .2rem .8rem calc(.7rem + env(safe-area-inset-bottom)); }
+.um-hint { flex: 1 1 auto; text-align: center; font-size: .72rem; opacity: .8; }
+.um-sn { flex: 0 0 auto; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.um-sn:disabled { opacity: .35; cursor: default; }
+.um-story button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .um-in { transition: none; } .um-k-avail[data-um-state="none"] .um-front::after { animation: none; } .um-sl.on { animation: none; } .um-dots i { transition: none; } }
