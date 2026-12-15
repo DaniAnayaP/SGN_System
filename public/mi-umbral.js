@@ -3,6 +3,8 @@
 //     Activas y por confirmar van llenas del color de su servicio y con su dato (días que quedan, «Contratado hasta…»); las disponibles llevan borde punteado y un gancho; Conecta y GPS van en gris («Próximamente»). Aquí no se paga ni se guardan tarjetas.
 //   · Cada ficha lleva UN botón principal («Abrir» o «Probar mes de prueba»; si la prueba ya se usó, «Contratar») y «Contratar» como enlace discreto; una etiqueta de estado y, en la prueba, una barra con los días que van.
 //     Conecta y GPS todavía no tienen nada que abrir: sin botones, dicen «Próximamente».
+//   · «PARA TI» (Daniel, 2026-12-15) arriba de la cartera: UNA sugerencia grande (y hasta dos más abajo) que se arma AQUÍ, en el teléfono, solo con el estado de los servicios que la persona ya ve (cuáles usa y cuáles no ha probado):
+//     no lee sus ingresos, gastos ni movimientos y no manda nada a nadie. Se puede apagar («No mostrar sugerencias», se recuerda en este teléfono) y volver a encender.
 //   · «Conocer» (y el «i» de Inicio) abre LA HISTORIA del servicio: láminas a pantalla completa que avanzan solas (qué es, así funciona, qué puedes hacer, Ojo y los botones de siempre). Solo cuenta lo que el servicio YA hace; con «reducir movimiento» no avanza sola.
 //     Los textos están aquí (um_about_*) y solo cuentan lo que el servicio YA hace; de Conecta y GPS solo se dice que todavía no están listos.
 //   · La hoja de cobro: plan, precio al mes (hasta que SGN lo capture dice «Sin definir»), días de prueba o «cómo se paga» (lo escribe SGN en la Web), tres pasos de lo que va a pasar y el botón de confirmar.
@@ -55,6 +57,10 @@ const TXT = {
         um_big_trial: 'días de prueba que te quedan', um_big_trial1: 'día de prueba que te queda', um_big_open: 'Abierto', um_big_wait_pay: 'Casi listo', um_big_wait_rev: 'En revisión', um_bar: 'Tu Umbral: {text}',
         um_sl_how: 'Así funciona', um_sl_try: '¿Lo pruebas?', um_sl_sub: '¿Lo contratas?', um_sl_pause: 'Pausar', um_sl_play: 'Seguir', um_sl_prev: 'Anterior', um_sl_next: 'Siguiente', um_sl_tap: 'Toca para seguir · mantén para pausar', um_sl_of: 'Lámina {n} de {t}',
         um_sh_try: 'Pruébalo {n} días, sin pagar.', um_sh_ask: 'Si te gusta, pide contratarlo. Esto no cobra nada.', um_sh_ask1: 'Pide contratarlo. Esto no cobra nada.', um_sh_pay: 'Pagas desde tu banco y subes tu comprobante.', um_sh_ok: 'El equipo de SGN lo confirma y verás «Contratado» con la fecha.',
+        um_fy_tag: 'Para ti', um_fy_label: 'Una sugerencia para ti', um_fy_more: 'También te puede interesar', um_fy_priv: 'Solo tú lo ves.',
+        um_fy_w_uses: 'Lo sugerimos porque ya usas {svc}.', um_fy_w_first: 'Lo sugerimos porque todavía no usas ningún servicio de Umbral.', um_fy_w_new: 'Lo sugerimos porque todavía no lo has probado.',
+        um_fy_w_trial_ended: 'Lo sugerimos porque tu prueba terminó y puedes contratarlo.', um_fy_w_contract_ended: 'Lo sugerimos porque tu contrato venció y puedes volver a contratarlo.',
+        um_fy_off: 'No mostrar sugerencias', um_fy_off_done: 'Sugerencias apagadas.', um_fy_is_off: 'Las sugerencias están apagadas.', um_fy_on: 'Activar', um_fy_on_done: 'Sugerencias activadas.',
     },
     en: {
         um_try: 'Start free trial', um_sub: 'Subscribe', um_info: 'What this service is',
@@ -99,6 +105,10 @@ const TXT = {
         um_big_trial: 'trial days left', um_big_trial1: 'trial day left', um_big_open: 'Open', um_big_wait_pay: 'Almost there', um_big_wait_rev: 'In review', um_bar: 'Your Umbral: {text}',
         um_sl_how: 'How it works', um_sl_try: 'Want to try it?', um_sl_sub: 'Want to subscribe?', um_sl_pause: 'Pause', um_sl_play: 'Resume', um_sl_prev: 'Previous', um_sl_next: 'Next', um_sl_tap: 'Tap to continue · hold to pause', um_sl_of: 'Slide {n} of {t}',
         um_sh_try: 'Try it for {n} days, no payment.', um_sh_ask: 'If you like it, ask to subscribe. This charges nothing.', um_sh_ask1: 'Ask to subscribe. This charges nothing.', um_sh_pay: 'You pay from your bank and upload your receipt.', um_sh_ok: 'The SGN team confirms it and you will see “Subscribed” with the date.',
+        um_fy_tag: 'For you', um_fy_label: 'A suggestion for you', um_fy_more: 'You may also like', um_fy_priv: 'Only you see it.',
+        um_fy_w_uses: 'We suggest it because you already use {svc}.', um_fy_w_first: 'We suggest it because you do not use any Umbral service yet.', um_fy_w_new: 'We suggest it because you have not tried it yet.',
+        um_fy_w_trial_ended: 'We suggest it because your trial ended and you can subscribe.', um_fy_w_contract_ended: 'We suggest it because your subscription ended and you can subscribe again.',
+        um_fy_off: 'Hide suggestions', um_fy_off_done: 'Suggestions turned off.', um_fy_is_off: 'Suggestions are turned off.', um_fy_on: 'Turn on', um_fy_on_done: 'Suggestions turned on.',
     },
 };
 const ICON = {
@@ -107,6 +117,7 @@ const ICON = {
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2.2 2.2L15 10"/></svg>',
     lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16v4"/><path d="M17 18h4"/></svg>',
     flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.4 2.4 4.6-5"/></svg>',
 };
 window.MiUmbral = function MiUmbral(H) {
@@ -238,7 +249,39 @@ window.MiUmbral = function MiUmbral(H) {
         const faceB = `<div class="um-face um-back"><div class="um-bh"><span class="um-lab">${esc(def.title)}</span><button type="button" class="um-x" data-act="um-flip" data-svc="${id}" aria-label="${esc(T('um_flip_back'))}">×</button></div>${Object.prototype.hasOwnProperty.call(TXT.es, what) ? `<p class="um-bw">${esc(T(what))}</p>` : ''}${steps.length ? howList(steps.slice(0, 3)) : ''}${back ? `<div class="um-actions">${back}</div>` : ''}${kind !== 'closed' ? `<button type="button" class="um-link" data-act="um-info" data-svc="${id}">${esc(T('um_story_full'))}</button>` : ''}</div>`;
         return `<article class="um-card um-k-${kind}${isFlipped ? ' flip' : ''}" style="--c1:${COLOR[def.id] || '#4F46E5'}" data-act="um-flip" data-svc="${id}" data-svc-tile="${esc(def.tile || def.id)}" data-um-state="${esc(u ? u.state : 'none')}"><div class="um-in">${faceF}${faceB}</div></article>`;
     }
-    // La sección completa: encabezado, filtros, la fila de tarjetas, los puntos y la barra de los siete servicios
+    // ---------- «PARA TI» (Daniel, 2026-12-15): una sugerencia arriba de la cartera ----------
+    // Se arma en el teléfono con el estado de los servicios (lo mismo que ya muestran las tarjetas). NO usa ingresos, gastos ni movimientos de nadie y no se manda a ningún lado.
+    // Qué servicio sigue de cuál: lista en orden de cercanía (criterio editorial, no un dato de la persona). Conecta y GPS no entran: todavía no están listos.
+    const NEXT = { finance: ['invoices', 'spaces', 'invest', 'loans'], invoices: ['finance', 'spaces', 'loans', 'invest'], spaces: ['finance', 'invoices', 'invest', 'loans'], invest: ['finance', 'loans', 'invoices', 'spaces'], loans: ['finance', 'invest', 'invoices', 'spaces'] };
+    const fyOn = () => !(H.store && H.store.get('umFyOff', '0') === '1');
+    let fyFocus = ''; // a qué botón pasa el foco cuando la pantalla se vuelve a dibujar tras apagar o encender las sugerencias
+    // Los servicios que se le pueden sugerir, del más cercano al menos: primero lo que ya conoció y se terminó (prueba o contrato vencidos), luego lo más cercano a lo que ya usa
+    function picks(defs) {
+        const active = defs.filter((d) => kindOf(me(d.id)) === 'active');
+        const out = [];
+        defs.forEach((d, i) => {
+            const u = me(d.id); const s = u ? u.state : 'none';
+            if (!NEXT[d.id] || !['none', 'trial_ended', 'contract_ended'].includes(s)) return; // solo lo que puede probar o volver a contratar (no lo ya pedido, rechazado, cerrado ni lo que viene pronto)
+            let score = 99; let from = null;
+            if (s !== 'none') score = -1;
+            else active.forEach((a) => { const k = (NEXT[a.id] || []).indexOf(d.id); if (k >= 0 && k < score) { score = k; from = a; } });
+            if (s === 'none' && !active.length) score = d.id === 'finance' ? 0 : 1 + NEXT.finance.indexOf(d.id); // si todavía no usa nada: Finanzas primero y luego en el orden de Finanzas
+            out.push({ d, s, from, score, i, none: !active.length });
+        });
+        return out.sort((a, b) => a.score - b.score || a.i - b.i);
+    }
+    const whyOf = (x) => (x.s === 'trial_ended' ? T('um_fy_w_trial_ended') : x.s === 'contract_ended' ? T('um_fy_w_contract_ended') : x.from ? T('um_fy_w_uses', { svc: x.from.title }) : x.none ? T('um_fy_w_first') : T('um_fy_w_new'));
+    function forYou(defs) {
+        const list2 = picks(defs); if (!list2.length) return '';
+        if (!fyOn()) return `<p class="um-fy-isoff"><span>${esc(T('um_fy_is_off'))}</span><button type="button" class="um-link" data-act="um-fy-on">${esc(T('um_fy_on'))}</button></p>`;
+        const top = list2[0]; const d = top.d; const u = me(d.id); const id = esc(d.id);
+        const main = !u || !u.trialUsed ? `<button type="button" class="mi-btn um-btn" data-act="um-try" data-svc="${id}">${esc(T('um_try'))}</button>` : `<button type="button" class="mi-btn um-btn" data-act="um-sub" data-svc="${id}">${esc(T('um_sub'))}</button>`;
+        const know = `<button type="button" class="um-link" data-act="um-info" data-svc="${id}">${esc(T('um_know'))}</button>`;
+        const hero = `<section class="um-fy" style="--c1:${COLOR[d.id] || '#4F46E5'}" aria-label="${esc(T('um_fy_label'))}"><div class="um-fy-tag">${ICON.spark}<span>${esc(T('um_fy_tag'))}</span></div><div class="um-fy-top"><span class="um-lg">${d.logo}</span><div class="um-fy-tt"><h3>${esc(T(HOOK[d.id]))}</h3><p class="um-fy-p">${esc(d.title)} · ${esc(d.sub)}</p></div></div><div class="um-actions">${main}${know}</div><p class="um-fy-why">${ICON.shield}<span>${esc(whyOf(top))} ${esc(T('um_fy_priv'))}</span></p><button type="button" class="um-link um-fy-offb" data-act="um-fy-off">${esc(T('um_fy_off'))}</button></section>`;
+        const more = list2.slice(1, 3).map((x) => `<button type="button" class="um-mini" style="--c1:${COLOR[x.d.id] || '#4F46E5'}" data-act="um-info" data-svc="${esc(x.d.id)}"><span class="um-lg">${x.d.logo}</span><span class="um-mini-t"><strong>${esc(x.d.title)}</strong><small>${esc(T(HOOK[x.d.id]))}</small></span></button>`).join('');
+        return `<div class="um-fyw">${hero}${more ? `<span class="um-lab um-fy-more">${esc(T('um_fy_more'))}</span><div class="um-minis">${more}</div>` : ''}</div>`;
+    }
+    // La sección completa: encabezado, «Para ti», filtros, la fila de tarjetas, los puntos y la barra de los siete servicios
     function listView(defs) {
         const count = { all: defs.length, active: 0, wait: 0, avail: 0, soon: 0, closed: 0 }; let toTry = 0;
         const kinds = defs.map((d) => { const u = me(d.id); const k = kindOf(u); count[k] += 1; if (u && u.state === 'none' && !u.trialUsed) toTry += 1; return k; });
@@ -253,7 +296,7 @@ window.MiUmbral = function MiUmbral(H) {
         const parts = [count.active ? T(count.active === 1 ? 'um_c_active1' : 'um_c_active', { n: count.active }) : '', count.wait ? T(count.wait === 1 ? 'um_c_wait1' : 'um_c_wait', { n: count.wait }) : '', toTry ? T(toTry === 1 ? 'um_c_try1' : 'um_c_try', { n: toTry }) : ''].filter(Boolean);
         const text = parts.join(' · ');
         const bar = text ? `<div class="um-seg7" role="img" aria-label="${esc(T('um_bar', { text }))}">${sorted.map((x) => `<i class="${x.k === 'active' ? 'a' : x.k === 'wait' ? 'w' : ''}"></i>`).join('')}</div><p class="um-sumtext">${esc(text)}</p>` : '';
-        return hero + filters + car + bar;
+        return hero + forYou(defs) + filters + car + bar;
     }
     // Los puntos de abajo siguen a la tarjeta que está al centro de la fila
     function syncDots(car) {
@@ -406,6 +449,7 @@ window.MiUmbral = function MiUmbral(H) {
         const car = document.getElementById('um-car');
         if (car) { if (Math.abs(car.scrollLeft - carX) > 1) car.scrollLeft = carX; syncDots(car); }
         if (storyOpen()) storyArm();
+        if (fyFocus) { const f = document.querySelector(fyFocus === 'on' ? '[data-act="um-fy-on"]' : '.um-fy .um-btn'); fyFocus = ''; if (f) f.focus({ preventScroll: true }); }
     }
 
     // «Qué es» y «Qué puedes hacer»: lo que el servicio YA hace (texto propio de cada servicio; si falta una línea, no se pinta)
@@ -476,6 +520,8 @@ window.MiUmbral = function MiUmbral(H) {
             case 'um-to-sub': if (S.modal && S.modal.type === 'um-sheet') { S.modal.mode = 'request'; S.modal.error = ''; H.render(); if (!list) load(); } break;
             case 'um-close': closeSheet(); break;
             case 'um-flip': flip(el); break;
+            case 'um-fy-off': H.store.set('umFyOff', '1'); fyFocus = 'on'; H.render(); H.toast(T('um_fy_off_done')); break;
+            case 'um-fy-on': H.store.set('umFyOff', '0'); fyFocus = 'go'; H.render(); H.toast(T('um_fy_on_done')); break;
             case 'um-filter': flt = el.dataset.f || 'all'; flipped = null; carX = 0; H.render(); break;
             case 'um-tap': storyTap(el); break;
             case 'um-prev': if (S.modal) storyGo((S.modal.slide || 0) - 1); break;

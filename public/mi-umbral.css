@@ -40,6 +40,37 @@
 .um-actions .um-btn { flex: 1 1 auto; }
 .um-link { min-height: 44px; padding: 0 .7rem; border: 0; background: transparent; color: var(--um-acc); font-weight: 800; font-size: .9rem; border-radius: 12px; cursor: pointer; white-space: nowrap; }
 
+/* ---- «PARA TI»: una sugerencia grande arriba de la cartera, y hasta dos más abajo ---- */
+.um-fyw { display: grid; gap: .6rem; }
+.um-fy { position: relative; overflow: hidden; display: grid; gap: .7rem; padding: 1.05rem; border-radius: 24px; color: #fff; background: var(--c1); background: linear-gradient(155deg, color-mix(in srgb, var(--c1) 86%, #000), color-mix(in srgb, var(--c1) 52%, #000)); box-shadow: 0 14px 26px -14px color-mix(in srgb, var(--c1) 80%, #000); }
+.um-fy::before { content: ""; position: absolute; right: -2.2rem; top: -2.2rem; width: 8.5rem; height: 8.5rem; border-radius: 50%; background: radial-gradient(rgba(255, 255, 255, .38), transparent 70%); pointer-events: none; }
+.um-fy > * { position: relative; }
+.um-fy-tag { display: flex; align-items: center; gap: .4rem; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; opacity: .92; }
+.um-fy-tag svg { width: .95rem; height: .95rem; }
+.um-fy-top { display: flex; align-items: center; gap: .8rem; }
+.um-fy-tt { min-width: 0; display: grid; gap: .25rem; }
+.um-fy .um-lg .mi-svc-logo { background: rgba(255, 255, 255, .22); box-shadow: none; color: #fff; }
+.um-fy h3 { margin: 0; font-size: 1.45rem; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.um-fy-p { margin: 0; font-size: .85rem; line-height: 1.35; opacity: .93; }
+.um-fy .um-actions { flex-wrap: wrap; }
+.um-fy .um-btn { background: #fff; border-color: #fff; color: #111; }
+.um-fy .um-link { color: #fff; text-decoration: underline; }
+.um-fy .um-btn:focus-visible, .um-fy .um-link:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.um-fy-why { margin: 0; display: flex; align-items: flex-start; gap: .5rem; font-size: .78rem; line-height: 1.35; background: rgba(0, 0, 0, .22); border-radius: 12px; padding: .55rem .7rem; }
+.um-fy-why svg { width: 1rem; height: 1rem; flex: 0 0 auto; margin-top: .05rem; }
+.um-fy-offb { justify-self: start; min-height: 44px; margin: -.4rem 0 -.5rem -.7rem; font-size: .8rem; font-weight: 700; }
+.um-fy-more { margin-top: .2rem; }
+.um-minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .5rem; }
+.um-mini { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: .6rem; text-align: left; border-radius: 16px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; cursor: pointer; }
+.um-mini .um-lg .mi-svc-logo { width: 2.3rem; height: 2.3rem; border-radius: 12px; }
+.um-mini .um-lg .mi-svc-logo svg { width: 1.2rem; height: 1.2rem; }
+.um-mini-t { min-width: 0; display: grid; gap: .1rem; }
+.um-mini-t strong { font-size: .85rem; line-height: 1.2; overflow-wrap: anywhere; }
+.um-mini-t small { font-size: .74rem; line-height: 1.3; color: var(--mi-muted); }
+.um-mini:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.um-fy-isoff { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .3rem; color: var(--mi-muted); font-size: .8rem; }
+.um-fy-isoff .um-link { padding: 0 .5rem; }
+
 /* ---- LA CARTERA: filtros, fila de tarjetas, puntos y barra de siete segmentos ---- */
 .um-fil { display: flex; gap: .4rem; overflow-x: auto; margin: 0 -1rem; padding: .15rem 1rem; scrollbar-width: none; }
 .um-fil::-webkit-scrollbar { display: none; }
