@@ -288,3 +288,11 @@ button.mi-pill { cursor: pointer; }
 .mi-chv { display: inline-grid; width: 1.1rem; height: 1.1rem; flex: 0 0 auto; color: var(--mi-muted); }
 .mi-wr.dng, .mi-wr.dng .mi-wi { color: var(--mi-bad); }
 .mi-ios-steps { margin: 0; padding-left: 1.3rem; display: grid; gap: .45rem; }
+
+/* Sin zoom en el iPhone (Daniel, 2026-12-15: «no me gusta que se hace zoom»). iOS amplía la página al tocar un campo cuya letra mide menos de 16 px. Con «A−» (--mi-ts) o en los selectores de .95rem eso pasaba y la pantalla quedaba cortada a la derecha.
+   Solo en iPhone/iPad (-webkit-touch-callout existe solo ahí): todo campo de captura mide mínimo 16 px. Los de letra grande (monto, código) ya pasan de 16 px y se excluyen para no achicarlos. En otros equipos no cambia nada. */
+@supports (-webkit-touch-callout: none) {
+    body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]):not(.fin-big):not(.mi-opp-big):not(.mi-vf-code),
+    body select,
+    body textarea { font-size: max(16px, 1rem) !important; }
+}
