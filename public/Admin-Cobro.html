@@ -414,6 +414,37 @@
                 <button type="button" class="btn" id="ch-save" data-help-key="charge_save" data-i18n="admin.chargeSave" disabled>Save</button>
             </div>
 
+            <div class="lg-fin ch-form" id="ch-account" data-help-key="charge_account">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.chargeAccountTitle">Deposit account</strong>
+                    <span class="lg-fin-state" id="ch-account-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.chargeAccountText">It is the same for all services. People see it when they tap “Subscribe”, pay from their own bank and upload their receipt. SGN does not charge or move money.</p>
+                    <div class="admin-form-grid">
+                        <div class="admin-field">
+                            <label for="ch-bank" data-i18n="admin.chargeBank">Bank</label>
+                            <input type="text" id="ch-bank" maxlength="40" autocomplete="off" disabled>
+                        </div>
+                        <div class="admin-field">
+                            <label for="ch-holder" data-i18n="admin.chargeHolder">Account holder</label>
+                            <input type="text" id="ch-holder" maxlength="60" autocomplete="off" disabled>
+                        </div>
+                        <div class="admin-field">
+                            <label for="ch-clabe" data-i18n="admin.chargeClabe">CLABE (18 digits)</label>
+                            <input type="text" id="ch-clabe" inputmode="numeric" maxlength="23" autocomplete="off" disabled>
+                            <span class="admin-hint" data-i18n="admin.chargeClabeHint">Only the 18-digit CLABE. Card numbers are rejected.</span>
+                        </div>
+                        <div class="admin-field">
+                            <label for="ch-prefix" data-i18n="admin.chargePrefix">Concept prefix</label>
+                            <input type="text" id="ch-prefix" maxlength="12" autocomplete="off" disabled>
+                            <span class="admin-hint" id="ch-concept-example"></span>
+                        </div>
+                    </div>
+                    <p class="admin-hint" id="ch-account-updated" role="status"></p>
+                    <p class="admin-hint" id="ch-account-locked" data-i18n="admin.chargeLocked" hidden>You do not have the “Change the plan, price, trial days and how it is paid” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn" id="ch-account-save" data-help-key="charge_account_save" data-i18n="admin.chargeSave" disabled>Save</button>
+            </div>
+
             <div class="lg-fin" id="ch-close" data-help-key="charge_close">
                 <div class="lg-fin-text">
                     <strong data-i18n="admin.chargeCloseTitle">Close this service for everyone</strong>
@@ -425,7 +456,7 @@
                 <button type="button" class="btn btn-secondary" id="ch-close-btn" disabled></button>
             </div>
 
-            <p class="admin-hint" data-i18n="admin.chargeTableNote">Pending subscription requests. You only see each person’s name and masked phone number.</p>
+            <p class="admin-hint" data-i18n="admin.chargeTableNote">Pending subscription requests and the ones decided in the last 60 days. You only see each person’s name and masked phone number.</p>
             <div class="data-table-wrapper" id="ch-table-wrapper" data-table-id="charge-finance" data-header-tools="row" data-help-key="charge_table">
                 <table class="data-table">
                     <thead>
@@ -446,6 +477,9 @@
                             <th data-group="menu.classSaasPersona" data-fill-type="auto" data-i18n="main.colChargePerson" data-col="person">Person</th>
                             <th data-group="menu.classSaasPersona" data-fill-type="auto" data-i18n="main.colChargePhone" data-col="phone">Phone (masked)</th>
                             <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colChargeRequested" data-col="requestedAt">Requested on</th>
+                            <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colChargeConcept" data-col="concept">Payment concept</th>
+                            <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colChargeProof" data-col="proof">Receipt</th>
+                            <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colChargeStatus" data-col="status">Status</th>
                             <th data-i18n="main.colActions" data-col="actions">Actions</th>
                         </tr>
                     </thead>

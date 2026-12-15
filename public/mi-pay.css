@@ -1,0 +1,80 @@
+/* «Mi cartera» (App 2) · UMBRAL · la hoja de PAGO POR TRANSFERENCIA Y COMPROBANTE (Daniel, 2026-12-15): «Cómo pagar» → «Sube tu comprobante» → «Comprobante enviado». Hereda los colores de la persona (--mi-*): claro, oscuro, el color elegido
+   y la letra grande salen solos (todo en rem). La hoja es una COLUMNA con el cuerpo que se desplaza y el pie fijo abajo (nada de posición «sticky» con márgenes negativos: en el iPhone recortaba el contenido). */
+.py-sheet { --um-acc: var(--mi-primary-text, var(--mi-primary)); }
+:root[data-theme="dark"] .py-sheet { --um-acc: var(--mi-primary-text, color-mix(in srgb, var(--mi-primary) 55%, #fff)); }
+.mi-modal.py-sheet { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
+.py-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 1.1rem 1rem .8rem; display: grid; grid-auto-rows: max-content; gap: .8rem; align-content: start; }
+.py-foot { flex: 0 0 auto; display: grid; gap: .2rem; padding: .7rem 1rem calc(.9rem + env(safe-area-inset-bottom)); background: var(--mi-card); border-top: 1px solid var(--mi-line); }
+.py-foot .um-btn.block { width: 100%; }
+.py-foot .um-link { width: 100%; justify-self: center; }
+.py-foot:empty { display: none; }
+
+/* los tres pasos */
+.py-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; font-size: .74rem; font-weight: 700; color: var(--mi-muted); text-align: center; }
+.py-steps li { display: grid; justify-items: center; gap: .25rem; position: relative; }
+.py-steps li::before { content: ""; position: absolute; top: .8rem; left: -50%; right: 50%; height: 2px; background: var(--mi-line); }
+.py-steps li:first-child::before { display: none; }
+.py-steps i { width: 1.7rem; height: 1.7rem; border-radius: 50%; border: 2px solid var(--mi-line); display: grid; place-items: center; font-style: normal; font-size: .78rem; color: var(--mi-muted); background: var(--mi-card); position: relative; z-index: 1; }
+.py-steps i svg { width: .9rem; height: .9rem; }
+.py-steps li.done i { background: var(--mi-ok); border-color: var(--mi-ok); color: #fff; }
+.py-steps li.done::before, .py-steps li.now::before { background: var(--mi-ok); }
+.py-steps li.now i { border-color: var(--um-acc); color: var(--um-acc); }
+.py-steps li.now, .py-steps li.done { color: var(--mi-text); }
+
+/* el monto */
+.py-amt { display: flex; align-items: center; justify-content: space-between; gap: .6rem; background: var(--mi-soft); border-radius: 14px; padding: .65rem .85rem; }
+.py-amt span { font-size: .82rem; color: var(--mi-muted); font-weight: 600; line-height: 1.3; }
+.py-amt b { font-size: 1.35rem; letter-spacing: -.02em; text-align: right; }
+.py-amt b small { font-size: .78rem; font-weight: 600; color: var(--mi-muted); letter-spacing: 0; }
+.py-amt b.py-undef { font-size: 1rem; font-style: italic; font-weight: 600; color: var(--mi-muted); }
+.py-hint { margin: 0; color: var(--mi-muted); font-size: .85rem; line-height: 1.35; }
+
+/* la cuenta: un renglón por dato, cada uno con su botón «Copiar» */
+.py-acct { border: 1px solid var(--mi-line); border-radius: 14px; overflow: hidden; }
+.py-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .6rem; align-items: center; padding: .55rem .8rem; border-top: 1px solid var(--mi-line); }
+.py-row:first-child { border-top: 0; }
+.py-row small { grid-column: 1; font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; color: var(--mi-muted); }
+.py-row b { grid-column: 1; font-size: .98rem; line-height: 1.3; overflow-wrap: anywhere; }
+.py-row b.py-mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .02em; }
+.py-row.key { background: color-mix(in srgb, var(--mi-primary) 9%, var(--mi-card)); }
+.py-row.key b { font-size: 1.05rem; }
+.py-cp { grid-column: 2; grid-row: 1 / 3; display: inline-flex; align-items: center; gap: .3rem; min-height: 2.75rem; padding: 0 .75rem; border: 1px solid var(--mi-line); border-radius: 12px; background: transparent; color: var(--um-acc); font-size: .82rem; font-weight: 800; cursor: pointer; }
+.py-cp svg { width: 1rem; height: 1rem; flex: 0 0 auto; }
+.py-cp.ok { color: var(--mi-ok); border-color: color-mix(in srgb, var(--mi-ok) 45%, var(--mi-line)); }
+.py-cp:focus-visible, .py-p:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.py-how { display: grid; gap: .15rem; border: 1px solid var(--mi-line); border-radius: 14px; padding: .6rem .8rem; }
+.py-how small { font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; color: var(--mi-muted); }
+.py-how p { margin: 0; font-size: .92rem; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.py-tip { margin: 0; display: flex; gap: .55rem; align-items: flex-start; background: var(--mi-soft); border-radius: 12px; padding: .6rem .7rem; font-size: .82rem; line-height: 1.4; color: var(--mi-muted); }
+.py-tip svg { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; margin-top: .05rem; color: var(--mi-ok); }
+.py-msg { display: grid; gap: .15rem; border-radius: 12px; padding: .65rem .8rem; background: var(--mi-soft); font-size: .9rem; line-height: 1.4; }
+.py-msg b { font-size: .92rem; }
+.py-msg.ok { background: color-mix(in srgb, var(--mi-ok) 13%, var(--mi-card)); color: var(--mi-ok); font-weight: 700; }
+.py-msg.wn { background: color-mix(in srgb, var(--mi-warn) 13%, var(--mi-card)); color: var(--mi-warn); }
+.py-msg.wn span { font-weight: 600; }
+.py-legend { margin: 0; padding: .7rem .8rem; border-radius: 12px; background: var(--mi-soft); font-weight: 700; }
+
+/* subir el comprobante */
+.py-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.py-p { display: grid; justify-items: center; gap: .35rem; min-height: 5rem; padding: .8rem .5rem; border: 1px solid var(--mi-line); border-radius: 14px; background: transparent; color: var(--mi-text); font-size: .88rem; font-weight: 800; text-align: center; cursor: pointer; }
+.py-p svg { width: 1.7rem; height: 1.7rem; color: var(--um-acc); }
+.py-p:active { background: var(--mi-soft); }
+.py-proof { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: .8rem; align-items: center; border: 1px solid var(--mi-line); border-radius: 14px; padding: .65rem; }
+.py-proof img { width: 6rem; height: 8rem; object-fit: cover; border-radius: 8px; border: 1px solid var(--mi-line); background: #fff; }
+.py-proof b { display: block; font-size: .92rem; overflow-wrap: anywhere; }
+.py-proof span { display: block; font-size: .82rem; color: var(--mi-muted); }
+.py-chg { min-height: 2.75rem; padding: 0; margin-top: .15rem; }
+
+/* comprobante enviado: línea de tiempo */
+.py-tl { list-style: none; margin: 0; padding: 0; display: grid; }
+.py-tl li { display: grid; grid-template-columns: 1.7rem minmax(0, 1fr); gap: .65rem; padding-bottom: .8rem; position: relative; }
+.py-tl li:not(:last-child)::before { content: ""; position: absolute; left: .8rem; top: 1.7rem; bottom: 0; width: 2px; background: var(--mi-line); }
+.py-tl i { width: 1.7rem; height: 1.7rem; border-radius: 50%; display: grid; place-items: center; font-style: normal; color: #fff; background: var(--mi-ok); position: relative; z-index: 1; }
+.py-tl i svg { width: .9rem; height: .9rem; }
+.py-tl li.now i { background: var(--mi-card); border: 2px solid var(--um-acc); color: var(--um-acc); }
+.py-tl b { display: block; font-size: .92rem; }
+.py-tl span { display: block; font-size: .82rem; color: var(--mi-muted); overflow-wrap: anywhere; }
+.py-view { min-height: 2.75rem; padding: 0; justify-content: flex-start; }
+.py-big { display: block; width: 100%; max-height: 60dvh; object-fit: contain; border-radius: 12px; border: 1px solid var(--mi-line); background: #fff; }
+@media (max-width: 22rem) { .py-proof { grid-template-columns: minmax(0, 1fr); } .py-proof img { width: 100%; height: 10rem; } }
+@media (prefers-reduced-motion: no-preference) { .py-cp { transition: color .15s, border-color .15s; } }

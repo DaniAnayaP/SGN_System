@@ -257,6 +257,7 @@ function endSession(message, opts) {
     if (sup) sup.reset(); // y se borra el borrador de «Pedir soporte» (y la última pantalla que visitó)
     if (um) um.reset(); // y lo que se había leído de la hoja de cobro de cada servicio
     if (home) home.reset(); // y lo que el Inicio había leído (saldo del mes, facturas por pedir)
+    if (pay) pay.reset(); // y la hoja de pago que estaba abierta (con el comprobante que había elegido)
     if (av) av.reset(); // y el avatar que se estaba armando
     S.addOpen = false; S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false; S.photos = null; S.photosVer = null; S.photosErr = false; S.photosBusy = false;
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
@@ -346,7 +347,11 @@ const sup = typeof window.MiSupport === 'function'
     : null;
 // UMBRAL (Daniel, 2026-12-15): «Probar mes de prueba» y «Contratar» en cada ficha de Servicios de Umbral y la hoja de cobro; mi-umbral.js tampoco hace nada por su cuenta (sin él, las fichas salen sin esos botones).
 const um = typeof window.MiUmbral === 'function'
-    ? window.MiUmbral({ S, T, esc, api, fail, toast, render, locale: () => locale(), reloadMe: () => loadMe(true), look: (svc) => umLook(svc), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiUmbral({ S, T, esc, api, fail, toast, render, locale: () => locale(), reloadMe: () => loadMe(true), look: (svc) => umLook(svc), addTexts: (code, texts) => Object.assign(D[code], texts), openPay: typeof window.MiPay === 'function' ? (svc, step) => pay.open(svc, step) : undefined })
+    : null;
+// Pago por transferencia (Daniel, 2026-12-15): después de «Contratar», la cuenta de depósito, el concepto y subir el comprobante de pago. mi-pay.js tampoco hace nada por su cuenta: sin él, «Contratar» termina con el aviso de siempre.
+const pay = typeof window.MiPay === 'function'
+    ? window.MiPay({ S, T, esc, api, fail, toast, render, locale: () => locale(), reloadMe: () => loadMe(true), look: (svc) => umLook(svc), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Inicio de Umbral (Daniel, 2026-12-15): el anillo de los siete servicios, «Hoy», las acciones rápidas y cada servicio con su dato. mi-home.js no es obligatorio: sin él, el Inicio de siempre.
 const home = typeof window.MiHome === 'function'
@@ -586,15 +591,16 @@ const noticeText = (n) => {
     if (n.source === 'appt') return T(n.kind === 'cancelled' ? 'nApptCancelled' : 'nApptConfirmed', { date: fmtDate(n.date), time: fmtTime(n.time) });
     if (n.source === 'learn') return T('nVideo', { title: n.title });
     if (n.source === 'support') return D[lang][`sup_n_${n.kind}`] || D.es[`sup_n_${n.kind}`] ? T(`sup_n_${n.kind}`) : ''; // lo que contestó soporte: nunca el texto de la respuesta
+    if (n.source === 'umbral') return pay ? pay.noticeText(n) : ''; // lo que el equipo de SGN decidió de su pago al contratar (sin cifras)
     return '';
 };
-const NOTICE_LOOK = { space: ['#1F6F78', () => ICONS.space], learn: ['#2A62C9', () => ICONS.learn || ''], appt: ['#6F46C2', null], support: ['#0E7490', null] };
+const NOTICE_LOOK = { space: ['#1F6F78', () => ICONS.space], learn: ['#2A62C9', () => ICONS.learn || ''], appt: ['#6F46C2', null], support: ['#0E7490', null], umbral: ['#0B4CC8', null] };
 function noticeGroups(list) {
     const groups = []; const index = new Map();
     for (const n of list) {
         if (!noticeText(n)) continue;
         const key = n.source === 'appt' ? `appt:${n.linkId}` : n.source;
-        if (!index.has(key)) { const g = { key, source: n.source, label: n.source === 'space' ? T('sp_title') : n.source === 'learn' ? T('navLearn') : n.source === 'support' ? T('sup_bell') : n.businessName, items: [] }; index.set(key, g); groups.push(g); }
+        if (!index.has(key)) { const g = { key, source: n.source, label: n.source === 'space' ? T('sp_title') : n.source === 'learn' ? T('navLearn') : n.source === 'support' ? T('sup_bell') : n.source === 'umbral' ? T('py_bell') : n.businessName, items: [] }; index.set(key, g); groups.push(g); }
         index.get(key).items.push(n);
     }
     return groups; // la lista ya viene de lo más nuevo a lo más viejo: los grupos quedan ordenados por su aviso más nuevo
@@ -932,6 +938,7 @@ function modalView() {
     if (av && /^av-/.test(m.type)) return av.modal(m);
     if (um && /^um-/.test(m.type)) return um.modal(m);
     if (home && /^home-/.test(m.type)) return home.modal(m);
+    if (pay && m.type === 'pay-sheet') return pay.modal(m);
     if (m.type === 'ph-list') return savedListModal();
     if (m.type === 'ph-saved') return savedModal(m);
     return '';
@@ -974,6 +981,7 @@ function render() {
     else if (S.modal && S.modal.type === 'crop') drawCrop();
     else if (S.modal && um && /^um-/.test(S.modal.type)) um.focus(); // la hoja de cobro lleva el foco a su primer botón
     else if (S.modal && home && /^home-/.test(S.modal.type)) home.focus(); // y la del Inicio también
+    else if (S.modal && pay && S.modal.type === 'pay-sheet') pay.focus(); // y la de pago
     else if (active && document.getElementById(active) && /^mi-/.test(active)) document.getElementById(active).focus();
     if (sup) sup.noteScreen(screenTitle(), S.view, S.tab); // «Pedir soporte» propone «¿Dónde pasó?» con la última pantalla que la persona visitó
     if (ico) ico.afterRender(); // la tarjeta del ícono dibuja su vista previa cuando ya está en pantalla
@@ -1242,6 +1250,7 @@ root.addEventListener('click', async (event) => {
     if (sup && /^sup-/.test(act)) { await sup.click(act, el); return; }
     if (um && /^um-/.test(act)) { await um.click(act, el); return; }
     if (home && /^home-/.test(act)) { await home.click(act, el); return; }
+    if (pay && /^pay-/.test(act)) { pay.click(act, el); return; }
     if (av && /^av-/.test(act)) { await av.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;

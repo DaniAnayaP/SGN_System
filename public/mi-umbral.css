@@ -57,7 +57,9 @@
 .um-link { min-height: 44px; padding: 0 .7rem; border: 0; background: transparent; color: var(--um-acc); font-weight: 800; font-size: .9rem; border-radius: 12px; cursor: pointer; white-space: nowrap; }
 
 /* ---- la hoja del servicio ---- */
-.um-sheet { gap: .8rem; }
+/* la hoja es una COLUMNA: el cuerpo se desplaza y el pie se queda fijo abajo (antes el pie era «sticky» con márgenes negativos y en el iPhone recortaba el contenido y dejaba un hueco debajo de «Cerrar») */
+.mi-modal.um-sheet { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
+.um-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 1.1rem 1rem .8rem; display: grid; grid-auto-rows: max-content; gap: .8rem; align-content: start; }
 .um-sheet-hd { display: flex; align-items: center; gap: .75rem; margin: 0; font-size: 1.2rem; letter-spacing: -.01em; }
 .um-sheet-hd > span:last-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .um-sheet-hd small { font-size: .85rem; font-weight: 600; }
@@ -87,15 +89,16 @@
 .um-step span:not(.um-ci) { display: block; color: var(--mi-muted); font-size: .82rem; line-height: 1.35; }
 .um-trust { margin: 0; display: flex; align-items: center; gap: .55rem; background: var(--mi-soft); border-radius: 12px; padding: .6rem .7rem; font-size: .8rem; color: var(--mi-muted); }
 .um-trust svg { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; color: var(--mi-ok); }
-.um-status { display: inline-block; margin: 0; font-size: .85rem; font-weight: 700; line-height: 1.3; }
-.um-status.um-ok { color: var(--mi-ok); }
-.um-status.um-info { color: var(--mi-blue); }
-.um-status.um-warn { color: var(--mi-warn); }
-.um-status.um-muted, .um-status.um-plain { color: var(--mi-muted); font-weight: 600; }
+.um-status { display: block; margin: 0; font-size: .85rem; font-weight: 700; line-height: 1.3; }
+/* el tono lleva el prefijo um-st-: «um-info» ya es el botón redondo de la «i» (44 × 44 px) y le pasaba su tamaño a esta línea, que se partía en una palabra por renglón en «Solicitud enviada» */
+.um-status.um-st-ok { color: var(--mi-ok); }
+.um-status.um-st-info { color: var(--mi-blue); }
+.um-status.um-st-warn { color: var(--mi-warn); }
+.um-status.um-st-muted, .um-status.um-st-plain { color: var(--mi-muted); font-weight: 600; }
 .um-legend { margin: 0; padding: .7rem .8rem; border-radius: 12px; background: var(--mi-soft); font-weight: 700; }
 .um-done { margin: 0; padding: .7rem .8rem; border-radius: 12px; background: var(--mi-soft); color: var(--mi-ok); font-weight: 700; }
 /* los botones de la hoja se quedan a la vista aunque la explicación sea larga */
-.um-foot { position: sticky; bottom: 0; z-index: 1; display: grid; gap: .2rem; margin: .2rem -1rem calc(-1.1rem - env(safe-area-inset-bottom)); padding: .7rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); background: var(--mi-card); border-top: 1px solid var(--mi-line); }
+.um-foot { flex: 0 0 auto; display: grid; gap: .2rem; padding: .7rem 1rem calc(.9rem + env(safe-area-inset-bottom)); background: var(--mi-card); border-top: 1px solid var(--mi-line); }
 .um-foot .um-btn.block { width: 100%; }
 .um-foot .um-link { width: 100%; justify-self: center; }
 @media (max-width: 22rem) { .um-row { grid-template-columns: minmax(0, 1fr); gap: .1rem; } .um-row dd { text-align: left; } }

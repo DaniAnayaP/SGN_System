@@ -6,7 +6,8 @@
 //   · El botón «i» de cada ficha (y la hoja de Probar / Contratar) abre la hoja del servicio y empieza SIEMPRE por la explicación: qué es y qué puedes hacer (Daniel: «una explicación del servicio antes de cualquier prueba»).
 //     Los textos están aquí (um_about_*) y solo cuentan lo que el servicio YA hace; de Conecta y GPS solo se dice que todavía no están listos.
 //   · La hoja de cobro: plan, precio al mes (hasta que SGN lo capture dice «Sin definir»), días de prueba o «cómo se paga» (lo escribe SGN en la Web), tres pasos de lo que va a pasar y el botón de confirmar.
-//     SGN no cobra ni guarda tarjetas aquí: «Contratar» solo manda una SOLICITUD que el equipo de SGN confirma a mano.
+//     SGN no cobra ni guarda tarjetas aquí: «Contratar» solo manda una SOLICITUD que el equipo de SGN confirma a mano. Al enviarla, la persona pasa a la hoja de PAGO de mi-pay.js (cuenta de depósito, concepto y comprobante);
+//     las fichas traen los botones para volver a ella (Ver cómo pagar, Ver mi comprobante, Subir otro comprobante). La hoja es una columna: cuerpo con desplazamiento y pie fijo (en el iPhone el pie «sticky» recortaba el contenido).
 //   · La prueba se abre DE VERDAD (el servidor la reconoce como puerta del servicio) y vale UNA sola vez por servicio; al terminar el servicio se cierra sin borrar nada y «Mis datos» sigue funcionando.
 // mi-umbral.js no hace nada por su cuenta: mi-app.js lo arma con lo que necesita (sin él, la sección sale vacía).
 (function () {
@@ -26,7 +27,7 @@ const TXT = {
         um_nocard: 'SGN no cobra ni guarda tarjetas aquí. Solo lleva el registro de quién probó o pidió contratar, y cuándo.',
         um_btn_start: 'Empezar mi mes de prueba', um_btn_request: 'Solicitar contratación', um_busy: 'Un momento…',
         um_s_t1_h: 'Hoy', um_s_t1: 'Empieza tu mes de prueba y se abre el servicio.', um_s_t2_h: 'Al día {n}', um_s_t2: 'El servicio se cierra solo. No se cobra nada.', um_s_t3_h: 'Siempre', um_s_t3: 'Tus datos se conservan: puedes descargarlos o borrarlos desde «Mis datos».',
-        um_s_r1_h: 'Hoy', um_s_r1: 'Envías tu solicitud. Esto no cobra nada.', um_s_r2_h: 'Después', um_s_r2: 'El equipo de SGN la revisa y la confirma.', um_s_r3_h: 'Confirmada', um_s_r3: 'Verás «Contratado» con la fecha hasta la que tienes el servicio.',
+        um_s_r1_h: 'Hoy', um_s_r1: 'Envías tu solicitud. Esto no cobra nada.', um_s_r2_h: 'Después', um_s_r2: 'Te mostramos la cuenta para pagar desde tu banco y subes tu comprobante.', um_s_r3_h: 'Confirmada', um_s_r3: 'El equipo de SGN lo revisa y verás «Contratado» con la fecha hasta la que tienes el servicio.',
         um_not_ready: 'Este servicio todavía no está listo.', um_trial_used: 'Ya usaste tu mes de prueba de este servicio. Solo se puede una vez.', um_req_pending: 'Ya enviaste tu solicitud. El equipo de SGN la está revisando.',
         um_req_done: 'Listo: enviamos tu solicitud. Cuando el equipo de SGN la confirme, aquí verás «Contratado».', um_trial_done: 'Tu prueba empezó: tienes {n} días.', um_req_toast: 'Solicitud enviada.',
         um_has_access: 'Ya tienes acceso a este servicio.', um_closed_note: 'Este servicio está cerrado por ahora.',
@@ -64,7 +65,7 @@ const TXT = {
         um_nocard: 'SGN does not charge or store cards here. It only keeps a record of who tried or asked to subscribe, and when.',
         um_btn_start: 'Start my free trial', um_btn_request: 'Request subscription', um_busy: 'One moment…',
         um_s_t1_h: 'Today', um_s_t1: 'Your free trial starts and the service opens.', um_s_t2_h: 'On day {n}', um_s_t2: 'The service closes by itself. Nothing is charged.', um_s_t3_h: 'Always', um_s_t3: 'Your data is kept: you can download or delete it from “My data”.',
-        um_s_r1_h: 'Today', um_s_r1: 'You send your request. This charges nothing.', um_s_r2_h: 'Next', um_s_r2: 'The SGN team reviews it and confirms it.', um_s_r3_h: 'Confirmed', um_s_r3: 'You will see “Subscribed” with the date until which you have the service.',
+        um_s_r1_h: 'Today', um_s_r1: 'You send your request. This charges nothing.', um_s_r2_h: 'Next', um_s_r2: 'We show you the account to pay from your bank and you upload your receipt.', um_s_r3_h: 'Confirmed', um_s_r3: 'The SGN team reviews it and you will see “Subscribed” with the date until which you have the service.',
         um_not_ready: 'This service is not ready yet.', um_trial_used: 'You already used your free trial of this service. It only works once.', um_req_pending: 'You already sent your request. The SGN team is reviewing it.',
         um_req_done: 'Done: we sent your request. When the SGN team confirms it, you will see “Subscribed” here.', um_trial_done: 'Your trial started: you have {n} days.', um_req_toast: 'Request sent.',
         um_has_access: 'You already have access to this service.', um_closed_note: 'This service is closed for now.',
@@ -101,6 +102,7 @@ window.MiUmbral = function MiUmbral(H) {
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     // Lo que mandó el servidor sobre la hoja de cobro de cada servicio (se vuelve a pedir cada vez que se abre la hoja: así el precio siempre es el de hoy)
     let list = null; let loading = false; let loadErr = false; let opener = null;
+    const payOn = typeof H.openPay === 'function'; // la hoja de pago (mi-pay.js) es opcional: sin ella, «Contratar» termina como siempre
     const me = (svc) => (S.me && S.me.umbral && S.me.umbral[svc]) || null;
     const settings = (svc) => (list || []).find((x) => x.service === svc) || null;
     const fmtDate = (ymd) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString(H.locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
@@ -113,10 +115,10 @@ window.MiUmbral = function MiUmbral(H) {
             case 'open_all': return ['ok', T('um_st_open_all')];
             case 'trial': return ['ok', T(u.daysLeft === 1 ? 'um_st_trial1' : 'um_st_trial', { n: u.daysLeft })];
             case 'contracted': return ['ok', T('um_st_contracted', { date: fmtDate(u.until) })];
-            case 'requested': return ['info', T('um_st_requested')];
+            case 'requested': return ['info', payOn ? (u.proof === 'pending' ? T('py_p_sent') : `${T('um_st_requested')} · ${T('py_p_missing')}`) : T('um_st_requested')];
             case 'trial_ended': return ['warn', T('um_st_trial_ended')];
             case 'contract_ended': return ['warn', T('um_st_contract_ended', { date: fmtDate(u.until) })];
-            case 'rejected': return ['warn', T('um_st_rejected')];
+            case 'rejected': return ['warn', payOn && u.proof === 'rejected' ? T('py_p_rejected') : T('um_st_rejected')];
             case 'closed': return ['muted', T('um_st_closed')];
             case 'not_ready': return ['muted', T('um_st_not_ready')];
             default: return ['', T('um_st_none', { n: u.trialDays })];
@@ -129,13 +131,18 @@ window.MiUmbral = function MiUmbral(H) {
             case 'open_all': return { cls: 'ok', text: T('um_p_open') };
             case 'trial': {
                 const total = Math.max(1, Number(u.trialDays) || 30); const left = Math.max(0, Number(u.daysLeft) || 0);
-                return { cls: 'ok', text: T('um_p_trial'), meta: T(left === 1 ? 'um_p_left1' : 'um_p_left', { n: left }), bar: Math.min(100, Math.max(4, Math.round(((total - left) / total) * 100))), note: u.requested ? T('um_note_req_trial') : '' };
+                const trialNote = payOn && u.requested ? T(u.proof === 'pending' ? 'py_n_sent' : 'py_n_missing') : payOn && u.proof === 'rejected' ? `${T('py_n_rej')}${u.note ? ` ${T('py_n_why', { why: u.note })}` : ''}` : (u.requested ? T('um_note_req_trial') : '');
+                return { cls: 'ok', text: T('um_p_trial'), meta: T(left === 1 ? 'um_p_left1' : 'um_p_left', { n: left }), bar: Math.min(100, Math.max(4, Math.round(((total - left) / total) * 100))), note: trialNote };
             }
             case 'contracted': return { cls: 'ok', icon: ICON.check, text: T('um_p_contracted'), meta: T('um_p_until', { date: fmtDate(u.until) }) };
-            case 'requested': return { cls: 'wt', icon: ICON.clock, text: T('um_st_requested'), note: T('um_note_req') };
+            case 'requested': return payOn
+                ? { cls: 'wt', icon: ICON.clock, text: T(u.proof === 'pending' ? 'py_p_sent' : 'py_p_missing'), note: T(u.proof === 'pending' ? 'py_n_sent' : 'py_n_missing') }
+                : { cls: 'wt', icon: ICON.clock, text: T('um_st_requested'), note: T('um_note_req') };
             case 'trial_ended': return { cls: 'wn', text: T('um_st_trial_ended') };
             case 'contract_ended': return { cls: 'wn', text: T('um_p_contract_ended'), meta: T('um_p_ended_on', { date: fmtDate(u.until) }) };
-            case 'rejected': return { cls: 'wn', text: T('um_st_rejected') };
+            case 'rejected': return payOn && u.proof === 'rejected'
+                ? { cls: 'wn', text: T('py_p_rejected'), note: `${T('py_n_rej')}${u.note ? ` ${T('py_n_why', { why: u.note })}` : ''}` }
+                : { cls: 'wn', text: T('um_st_rejected'), note: payOn && u.note ? T('py_n_why', { why: u.note }) : '' };
             case 'closed': return { cls: 'so', text: T('um_st_closed') };
             case 'not_ready': return { cls: 'so', text: T('um_p_soon') };
             default: return { cls: 'av', text: T('um_st_none', { n: u.trialDays }) };
@@ -144,10 +151,20 @@ window.MiUmbral = function MiUmbral(H) {
     // Qué botones lleva la ficha según el estado: UN principal (Abrir, o Probar mes de prueba, o Contratar si ya no queda otra) y lo demás como enlace discreto
     function buttonsOf(svc, u, openBtn) {
         const btn = (act, key, link) => `<button type="button" class="${link ? 'um-link' : 'mi-btn um-btn'}" data-act="${act}" data-svc="${esc(svc)}">${esc(T(key))}</button>`;
+        // los botones que llevan a la hoja de PAGO (mi-pay.js): cómo pagar, mi comprobante o subir otro
+        const payBtn = (step, key, link) => `<button type="button" class="${link ? 'um-link' : 'mi-btn um-btn'}" data-act="pay-open" data-svc="${esc(svc)}" data-step="${step}">${esc(T(key))}</button>`;
+        const payNext = (link) => (u.proof === 'pending' ? payBtn('sent', 'py_b_view', link) : payBtn('how', 'py_b_how', link));
         if (!u) return openBtn || '';
         if (u.state === 'not_ready' || u.state === 'closed') return '';
-        if (u.access) return (openBtn || '') + (u.state === 'trial' && !u.requested ? btn('um-sub', 'um_sub', true) : '');
-        if (u.requested) return ''; // «Solicitud enviada»: la ficha solo espera al equipo de SGN (la prueba, si no se ha usado, sigue en la «i»)
+        if (u.access) {
+            let more = '';
+            if (payOn && u.requested) more = payNext(true);
+            else if (payOn && u.proof === 'rejected') more = payBtn('up', 'py_b_again', true);
+            else if (u.state === 'trial' && !u.requested) more = btn('um-sub', 'um_sub', true);
+            return (openBtn || '') + more;
+        }
+        if (u.requested) return payOn ? payNext(false) : ''; // «Solicitud enviada»: con el pago, la ficha lleva a «Cómo pagar» o a su comprobante; sin él solo espera al equipo de SGN (la prueba, si no se ha usado, sigue en la «i»)
+        if (payOn && u.proof === 'rejected') return payBtn('up', 'py_b_again', false) + payBtn('how', 'py_b_data', true); // pago no confirmado: subir otro comprobante
         const acts = [];
         if (!u.trialUsed) acts.push(['um-try', 'um_try']);
         if (!u.requested) acts.push(['um-sub', 'um_sub']);
@@ -217,7 +234,9 @@ window.MiUmbral = function MiUmbral(H) {
                 S.modal = null; H.render(); H.toast(T('um_trial_done', { n: out.service.daysLeft || out.service.trialDays }));
                 H.reloadMe(); // el servicio ya está abierto: la ficha trae «Abrir» y las puertas de /me se vuelven a leer
             } else {
-                m.busy = false; m.done = out.already ? 'pending' : 'sent'; H.render(); H.toast(T('um_req_toast')); H.reloadMe();
+                m.busy = false; H.reloadMe();
+                if (payOn) { S.modal = null; H.render(); H.openPay(m.svc, out.service && out.service.proof === 'pending' ? 'sent' : 'how'); return; } // la solicitud ya quedó: ahora se le muestra cómo pagar (la hoja ya marca «Solicitud» como hecha, sin aviso encima)
+                m.done = out.already ? 'pending' : 'sent'; H.render(); H.toast(T('um_req_toast'));
             }
         } catch (e) {
             if (H.fail(e, true)) return;
@@ -250,15 +269,25 @@ window.MiUmbral = function MiUmbral(H) {
         const sub = T(info ? 'um_sheet_info' : trial ? 'um_sheet_try' : 'um_sheet_sub');
         const title = `<h2 id="um-sheet-t" class="um-sheet-hd"><span class="um-sheet-logo">${look.logo}</span><span>${esc(look.title)}<small class="mi-muted">${esc(sub)}</small></span></h2>`;
         const closeBtn = (first) => `<button type="button" class="um-link um-close" data-act="um-close" ${first ? 'data-um-first' : ''}>${esc(T('um_sheet_close'))}</button>`;
-        const foot = (inner) => `<div class="um-foot">${inner}</div>`;
-        const wrap = (inner, lead) => `<div class="mi-modal-bg um-bg" role="presentation"><div class="mi-modal um-sheet" role="dialog" aria-modal="true" aria-labelledby="um-sheet-t">${title}${lead || ''}${about(m.svc)}${inner}</div></div>`;
+        // el pie va FUERA del cuerpo que se desplaza (foot() lleva una marca y wrap() lo separa): así los botones siempre se ven y nada queda debajo de ellos
+        const FOOT = '<!--um-foot-->';
+        const foot = (inner) => `${FOOT}<div class="um-foot">${inner}</div>`;
+        const wrap = (inner, lead) => {
+            const i = inner.indexOf(FOOT);
+            const body = i < 0 ? inner : inner.slice(0, i); const ft = i < 0 ? '' : inner.slice(i + FOOT.length);
+            return `<div class="mi-modal-bg um-bg" role="presentation"><div class="mi-modal um-sheet" role="dialog" aria-modal="true" aria-labelledby="um-sheet-t"><div class="um-body">${title}${lead || ''}${about(m.svc)}${body}</div>${ft}</div></div>`;
+        };
         const note = `<p class="um-trust">${ICON.lock}<span>${esc(T('um_nocard'))}</span></p>`;
         if (u && u.state === 'not_ready') return wrap(`<p class="um-legend" role="status">${esc(T('um_not_ready'))}</p>${foot(closeBtn(true))}`);
         if (info) {
             // Solo la explicación: de aquí se pasa a probar o a contratar sin cerrar la hoja
             const [stCls, stText] = statusOf(u);
-            const status = stText && !(u && u.state === 'none') ? `<p class="um-status um-${stCls || 'plain'}" role="status">${esc(T('um_status'))}: ${esc(stText)}</p>` : '';
+            const status = stText && !(u && u.state === 'none') ? `<p class="um-status um-st-${stCls || 'plain'}" role="status">${esc(T('um_status'))}: ${esc(stText)}</p>` : '';
             const go = [];
+            if (payOn && u && u.state !== 'closed' && (u.requested || u.proof === 'rejected')) {
+                const step = u.requested ? (u.proof === 'pending' ? 'sent' : 'how') : 'up';
+                go.push(`<button type="button" class="mi-btn um-btn block" data-act="pay-open" data-svc="${esc(m.svc)}" data-step="${step}" data-um-first>${esc(T(step === 'sent' ? 'py_b_view' : step === 'up' ? 'py_b_again' : 'py_b_how'))}</button>`);
+            }
             if (u && u.state !== 'closed') {
                 if (!u.access && !u.trialUsed) go.push(`<button type="button" class="mi-btn um-btn block" data-act="um-to-try" data-um-first>${esc(T('um_try'))}</button>`);
                 if (!u.requested && u.state !== 'open_all' && u.state !== 'contracted') go.push(`<button type="button" class="${go.length ? 'um-link' : 'mi-btn um-btn block'}" data-act="um-to-sub" ${go.length ? '' : 'data-um-first'}>${esc(T('um_sub'))}</button>`);
@@ -275,7 +304,7 @@ window.MiUmbral = function MiUmbral(H) {
         const last = trial ? row(T('um_trial_days'), T('um_days', { n: set.trialDays })) : (set.howToPay ? row(T('um_how'), set.howToPay) : row(T('um_how'), T('um_how_undef'), true));
         const facts = `<dl class="um-facts">${row(T('um_plan'), set.planName || '')}${price}${last}</dl>`;
         const [stCls, stText] = statusOf(u);
-        const status = stText && !(u && u.state === 'none') ? `<p class="um-status um-${stCls || 'plain'}" role="status">${esc(T('um_status'))}: ${esc(stText)}</p>` : '';
+        const status = stText && !(u && u.state === 'none') ? `<p class="um-status um-st-${stCls || 'plain'}" role="status">${esc(T('um_status'))}: ${esc(stText)}</p>` : '';
         if (m.done) return wrap(`${facts}${status}${note}${foot(closeBtn(true))}`, `<p class="um-done" role="status">${esc(T(m.done === 'sent' ? 'um_req_done' : 'um_req_pending'))}</p>`); // el aviso va ARRIBA: así se ve sin bajar
         // ¿Todavía se puede lo que pidió? (la ficha pudo cambiar mientras la hoja estaba abierta)
         let blocked = '';

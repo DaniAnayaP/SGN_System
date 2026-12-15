@@ -173,16 +173,17 @@ window.MiHome = function MiHome(H) {
         });
         return `<div class="hm-wheel"><svg viewBox="0 0 220 220" role="img" aria-label="${esc(T('hm_ring'))}"><defs>${defsSvg}</defs>${arcs}</svg>${btns}`;
     }
+    const payOn = typeof window.MiPay === 'function'; // los textos del pago (py_*) existen solo si mi-pay.js está cargado
     function pillText(u) {
         if (!u) return '';
         switch (u.state) {
             case 'open_all': return T('hm_p_open');
             case 'trial': return T(u.daysLeft === 1 ? 'hm_p_trial1' : 'hm_p_trial', { n: u.daysLeft });
             case 'contracted': return T('hm_p_on');
-            case 'requested': return T('hm_p_req');
+            case 'requested': return payOn && u.proof === 'pending' ? T('py_p_sent') : T('hm_p_req'); // con el pago: «Comprobante enviado»
             case 'trial_ended': return T('hm_p_ended');
             case 'contract_ended': return T('hm_p_cend');
-            case 'rejected': return T('hm_p_rej');
+            case 'rejected': return payOn && u.proof === 'rejected' ? T('py_p_rejected') : T('hm_p_rej'); // y «Pago no confirmado» si el equipo no lo pudo ver
             case 'not_ready': return T('hm_p_soon');
             case 'closed': return T('hm_p_closed');
             default: return T('hm_p_try', { n: u.trialDays });

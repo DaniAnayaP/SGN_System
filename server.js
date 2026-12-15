@@ -983,8 +983,8 @@ app.use(helmet({
 app.use('/api/auth', express.json({ limit: '20kb' }));
 // Mi cartera (cuenta de persona, pública): lo mismo, salvo la foto, que sí puede pesar hasta ~6.7 MB en base64 (la revisa y la reduce la propia ruta).
 const miSmallJson = express.json({ limit: '20kb' });
-// La foto de perfil y la foto de un ticket de Finanzas llevan una imagen: esas dos rutas usan el parser grande y revisan el tamaño ellas mismas.
-app.use('/api/public/mi', (req, res, next) => (req.path === '/photo' || req.path === '/icon' || /^\/support\/\d{1,12}\/files$/.test(req.path) || /^\/fin\/receipts\/\d{1,12}$/.test(req.path) || /^\/inv\/expenses\/\d{1,12}\/(invoice|pdf)$/.test(req.path) ? next() : miSmallJson(req, res, next)));
+// La foto de perfil, la foto de un ticket de Finanzas y el comprobante de pago de Umbral llevan una imagen: esas rutas usan el parser grande y revisan el tamaño ellas mismas.
+app.use('/api/public/mi', (req, res, next) => (req.path === '/photo' || req.path === '/icon' || /^\/support\/\d{1,12}\/files$/.test(req.path) || /^\/fin\/receipts\/\d{1,12}$/.test(req.path) || /^\/umbral\/[a-z]{1,12}\/proof$/.test(req.path) || /^\/inv\/expenses\/\d{1,12}\/(invoice|pdf)$/.test(req.path) ? next() : miSmallJson(req, res, next)));
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
 

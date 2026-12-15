@@ -14480,3 +14480,6 @@ body.dark-mode .lg-warn{ color: #f0a496; }
     .ch-form > .btn, #ch-close > .btn, #ch-counts-box > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
     .ch-form .admin-field input, .ch-form .admin-field textarea{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
 }
+/* Cobro › cuenta de depósito y comprobantes (2026-12-15): el botón «Ver» de cada solicitud y la imagen del comprobante dentro de su ventana */
+.ch-proof-btn{ min-height: 2rem; padding: 0.2rem 0.7rem; font-size: 0.8rem; }
+.ch-proof-img{ display: block; max-width: 100%; max-height: 60vh; margin: 0.5rem auto; border-radius: 0.5rem; border: 1px solid var(--color-border); background: var(--color-bg); object-fit: contain; }

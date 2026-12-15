@@ -7,12 +7,16 @@
 //   GET  /api/admin/umbral-charge/:service                           → { service, ready, can:{settings,close,decide}, settings, oldSwitch, counts, pending:[{ id, name, phoneMasked, requestedAt }] }
 //   PUT  /api/admin/umbral-charge/:service/settings                  → { plan?, price?, trialDays?, howToPay?, closedAll? }   plan/precio/días/«cómo se paga» = a0; «Cerrar este servicio a todas las personas» = a1
 //   POST /api/admin/umbral-charge/:service/requests/:id/confirm      → { until: 'AAAA-MM-DD' }   (a2: queda «contratado hasta» esa fecha)
-//   POST /api/admin/umbral-charge/:service/requests/:id/reject       → (a2)
+//   POST /api/admin/umbral-charge/:service/requests/:id/reject       → { reason? }   (a2; el motivo opcional lo ve la persona: «El monto no coincide»)
+//   PUT  /api/admin/umbral-charge/:service/account                   → { bank?, holder?, clabe?, prefix? }   la CUENTA DE DEPÓSITO (la misma para todos los servicios; a0). Sin banco, titular y CLABE la app dice «Por definir» y no deja subir comprobante.
+//   GET  /api/admin/umbral-charge/:service/requests/:id/proof        → { image, uploadedAt, status, concept }   el comprobante de pago de esa solicitud (a2; se conserva 60 días después de confirmar o rechazar)
 //
 //   · Ver la pantalla = tener cualquier hoja de «saas-charge-<servicio>» en el árbol de Equipo SaaS; el administrador principal siempre. Cada acción pide SU hoja (el servidor la revisa aunque la pantalla ya la enseñe bloqueada).
 //     Ninguna ruta de un negocio ni de administración de compañía llega aquí (requireAdmin = solo el lado SaaS). Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0, a1 y a2. Lo nuevo va al final.
 //   · A quien atiende solicitudes se le enseña lo MÍNIMO de la persona, igual que en el Soporte de Mi cartera: su nombre y su celular TAPADO (••••1234). Nunca datos financieros ni nada de lo que la persona captura en sus servicios.
 //   · SGN no cobra ni guarda tarjetas: «Cómo se paga» es un texto libre (máx. 300 caracteres) que NO admite números largos (13 o más dígitos seguidos). Contratar solo crea una solicitud; aquí se confirma a mano con una fecha «hasta».
+//     La CUENTA DE DEPÓSITO (banco, titular y CLABE de 18 dígitos con su dígito verificador; un número de tarjeta se rechaza) es el único lugar donde hay un número largo, y es la cuenta de SGN para recibir transferencias: SGN nunca mueve dinero.
+//     El comprobante que sube la persona es una imagen sensible: solo lo ve quien tiene la hoja de decidir solicitudes (a2) y el historial guarda solo «se confirmó/rechazó», nunca la imagen ni la CLABE completa (••••1234).
 //   · Todo cambio y toda decisión queda en el historial de su tabla (charge-<servicio>). Un precio vacío es «Sin definir»: nunca se inventa un precio.
 // ---------------------------------------------------------------------------
 const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces'];
@@ -33,11 +37,17 @@ const MESSAGES = {
     NOT_FOUND: 'Esa solicitud ya no está pendiente.',
     SERVICE: 'Ese servicio no existe.',
     FORBIDDEN: 'No tienes permiso para hacer esto.',
+    BANK: 'Escribe el nombre del banco (hasta 40 letras, sin números largos).',
+    HOLDER: 'Escribe el nombre del titular de la cuenta (hasta 60 letras, sin números largos).',
+    CLABE: 'La CLABE debe tener 18 dígitos y ser válida. No escribas un número de tarjeta.',
+    PREFIX: 'El prefijo del concepto lleva solo letras y números (hasta 12) y sin números largos.',
+    REASON: 'El motivo debe ser un texto corto (hasta 120 caracteres) y sin números largos.',
+    NO_PROOF: 'Esa solicitud no tiene comprobante (o ya se borró: se conserva 60 días).',
 };
 
 module.exports = function registerEndUmbralChargeAdmin(app, deps) {
     const { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endUmbral } = deps;
-    const { readSettings } = require('./endUmbralServicesDb');
+    const { readSettings, readAccount, readReason, maskClabe } = require('./endUmbralServicesDb');
     const limiter = (max) => rateLimit({ windowMs: 10 * 60 * 1000, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT', message: 'Demasiadas acciones seguidas. Espera un momento.' }, keyGenerator: (req) => `u${req.user && req.user.sub}` });
     const readLimiter = limiter(240);
     const writeLimiter = limiter(60);
@@ -51,6 +61,8 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
     const fail = (res, status, code) => res.status(status).json({ code, message: MESSAGES[code] || MESSAGES.FORBIDDEN });
     const priceText = (cents) => (cents == null ? 'Sin definir' : `$${(cents / 100).toFixed(2)} MXN`);
 
+    // La cuenta de depósito tal cual la capturó el equipo (la CLABE completa solo la ven quienes tienen la pantalla, que son quienes la capturan)
+    const accountOf = () => { const a = endUmbral.getAccount(); return { bank: a.bank, holder: a.holder, clabe: a.clabe, prefix: a.prefix, defined: a.defined, updatedAt: a.updatedAt }; };
     const full = (req, service) => {
         const set = endUmbral.getSettings(service);
         return {
@@ -62,6 +74,9 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
             oldSwitch: endUmbral.oldSwitch(service),
             counts: endUmbral.counts(service),
             pending: endUmbral.listPending(service),
+            recent: endUmbral.listRecent(service), // lo decidido en los últimos 60 días (mientras se conserva su comprobante)
+            account: accountOf(),
+            retentionDays: endUmbral.payLimits.PROOF_KEEP_DAYS,
         };
     };
 
@@ -75,6 +90,26 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
 
     app.get('/api/admin/umbral-charge/:service', requireAuth, requireAdmin, readLimiter, (req, res) => {
         const service = guard(req, res); if (!service) return undefined;
+        noStore(res);
+        return res.json(full(req, service));
+    });
+
+    // La cuenta de depósito: la misma para los 7 servicios, pero se captura desde la pantalla de cualquiera de ellos con su hoja «Cambiar plan, precio, días de prueba y cómo se paga» (a0)
+    app.put('/api/admin/umbral-charge/:service/account', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        const service = guard(req, res); if (!service) return undefined;
+        const body = req.body && typeof req.body === 'object' ? req.body : {};
+        const read = readAccount({ bank: body.bank, holder: body.holder, clabe: body.clabe, prefix: body.prefix });
+        if (read.error) return fail(res, 400, read.error);
+        const keys = Object.keys(read.fields);
+        if (!keys.length) return fail(res, 400, 'EMPTY');
+        if (!can(req, service, 'settings')) return fail(res, 403, 'FORBIDDEN');
+        const before = endUmbral.getAccount();
+        const after = endUmbral.saveAccount(read.fields, changedByLabel(req));
+        const log = (fieldKey, oldValue, newValue) => { if (String(oldValue) !== String(newValue)) logSaasChange(req, tableKeyOf(service), 'account', 'Cuenta de depósito', fieldKey, oldValue, newValue, 'update'); };
+        if (read.fields.bank !== undefined) log('main.chargeFieldBank', before.bank, after.bank);
+        if (read.fields.holder !== undefined) log('main.chargeFieldHolder', before.holder, after.holder);
+        if (read.fields.clabe !== undefined) log('main.chargeFieldClabe', maskClabe(before.clabe) || '—', maskClabe(after.clabe) || '—'); // el historial nunca guarda la CLABE completa
+        if (read.fields.prefix !== undefined) log('main.chargeFieldPrefix', before.prefix, after.prefix);
         noStore(res);
         return res.json(full(req, service));
     });
@@ -105,6 +140,18 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
         return res.json(full(req, service));
     });
 
+    // El comprobante de una solicitud (pendiente o decidida hace menos de 60 días): una imagen sensible, así que pide la hoja de decidir (a2), no solo ver la pantalla
+    app.get('/api/admin/umbral-charge/:service/requests/:id/proof', requireAuth, requireAdmin, readLimiter, (req, res) => {
+        const service = guard(req, res); if (!service) return undefined;
+        if (!can(req, service, 'decide')) return fail(res, 403, 'FORBIDDEN');
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id < 1) return fail(res, 404, 'NO_PROOF');
+        const proof = endUmbral.getProofOfRequest(id, service);
+        if (!proof) return fail(res, 404, 'NO_PROOF');
+        noStore(res);
+        return res.json({ image: `data:${proof.mime};base64,${Buffer.from(proof.data).toString('base64')}`, uploadedAt: proof.uploadedAt, status: proof.status, concept: proof.concept });
+    });
+
     // La solicitud debe ser de ESTE servicio (el id solo no basta: una pantalla no atiende las solicitudes de otro servicio)
     const requestOf = (req, res, service) => {
         const id = Number(req.params.id);
@@ -128,9 +175,11 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
         const service = guard(req, res); if (!service) return undefined;
         if (!can(req, service, 'decide')) return fail(res, 403, 'FORBIDDEN');
         const row = requestOf(req, res, service); if (!row) return undefined;
-        const out = endUmbral.rejectRequest(row.id, changedByLabel(req));
+        const why = readReason((req.body || {}).reason);
+        if (why.error) return fail(res, 400, why.error);
+        const out = endUmbral.rejectRequest(row.id, changedByLabel(req), why.reason);
         if (out.error) return fail(res, out.error === 'NOT_FOUND' ? 404 : 400, out.error);
-        logSaasChange(req, tableKeyOf(service), row.id, `${SERVICE_NAMES[service]} · ${row.name}`, 'main.chargeFieldDecision', 'Solicitada', 'Rechazada', 'update');
+        logSaasChange(req, tableKeyOf(service), row.id, `${SERVICE_NAMES[service]} · ${row.name}`, 'main.chargeFieldDecision', 'Solicitada', why.reason ? `Rechazada: ${why.reason}` : 'Rechazada', 'update');
         noStore(res);
         return res.json(full(req, service));
     });
