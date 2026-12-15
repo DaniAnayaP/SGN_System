@@ -22,6 +22,7 @@ const Database = require('better-sqlite3');
 const { hashPassword, hashPasswordSync } = require('./password');
 const { buildEvidenceDisplayName, buildEvidenceStorageKey, extFromDataUrl } = require('./evidenceNaming');
 const { createSystemReset } = require('./systemReset');
+const buttonRulesLib = require('./buttonRules'); // Configuración de botones de la compañía (Detalle 4): catálogo y reglas, sin base de datos
 
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'storage', 'sgn.sqlite');
 const DATA_DIR = path.dirname(DB_PATH);
@@ -964,6 +965,27 @@ db.exec(`
         logout_mode  TEXT NOT NULL DEFAULT '',
         updated_by   TEXT NOT NULL DEFAULT '',
         updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+`);
+// Configuración de botones de la compañía, Detalle 4 (Daniel, 2026-12-15, Detalle 4): una REGLA por cliente y botón con los criterios que se le pueden asignar (cómo arranca, para quién aplica, candado, nombre, orden, dónde se aplica y aviso).
+// El JSON de `rule` y su significado viven en buttonRules.js; `version` sube solo cuando cambia lo que la persona recibe (así el aviso «tu compañía lo cambió» sale una sola vez por cambio).
+// user_button_notices guarda hasta qué versión de cada regla ya vio cada persona. Los 5 ajustes de siempre siguen en client_button_defaults; sin regla todo funciona como antes.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS client_button_rules (
+        client_id  INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        button_key TEXT NOT NULL,
+        rule       TEXT NOT NULL DEFAULT '{}',
+        version    INTEGER NOT NULL DEFAULT 1,
+        updated_by TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (client_id, button_key)
+    );
+    CREATE TABLE IF NOT EXISTS user_button_notices (
+        user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        button_key   TEXT NOT NULL,
+        seen_version INTEGER NOT NULL DEFAULT 0,
+        seen_at      TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, button_key)
     );
 `);
 
@@ -19308,9 +19330,10 @@ function setClientButtonDefaults(clientId, { department, area, costCenters, uiSc
     return getClientButtonDefaults(clientId);
 }
 // Lo que de verdad se aplica a una cuenta al entrar: lo que ella ya eligió y, donde no eligió nada, lo de su compañía. El área de la compañía solo vale junto con su departamento. Quien tiene centros elegidos (no «todos») los conserva.
-function getEffectiveUserDefaults(userId, clientId) {
+// company: opcional; los valores de la compañía ya recortados para esta persona (ver buttonRules.resolveForUser: una regla que no le toca le quita el valor «para todos»).
+function getEffectiveUserDefaults(userId, clientId, companyOverride) {
     const own = getUserDefaults(userId) || { department: null, area: null, costCenters: 'all' };
-    const company = getClientButtonDefaults(clientId);
+    const company = companyOverride || getClientButtonDefaults(clientId);
     const department = own.department || company.department;
     return {
         department,
@@ -19318,10 +19341,96 @@ function getEffectiveUserDefaults(userId, clientId) {
         costCenters: own.costCenters !== 'all' ? own.costCenters : company.costCenters,
     };
 }
-function getEffectiveUiScale(userId, clientId) {
+function getEffectiveUiScale(userId, clientId, companyOverride) {
     const row = db.prepare('SELECT ui_scale, ui_scale_set FROM users WHERE id = ?').get(userId);
     if (row && row.ui_scale_set) return row.ui_scale;
-    return getClientButtonDefaults(clientId).uiScale || (row ? row.ui_scale : 4);
+    return (companyOverride || getClientButtonDefaults(clientId)).uiScale || (row ? row.ui_scale : 4);
+}
+
+// --- Reglas de la compañía por botón (Daniel, 2026-12-15, Detalle 4; ver buttonRules.js) -----------------------------------------------------------------------------------
+// { key: { rule, version, updatedBy, updatedAt } }; sin fila = el botón no tiene regla (todo como siempre).
+function getClientButtonRules(clientId) {
+    const out = {};
+    if (!clientId) return out;
+    db.prepare('SELECT button_key, rule, version, updated_by, updated_at FROM client_button_rules WHERE client_id = ?').all(clientId).forEach((r) => {
+        if (!buttonRulesLib.catalogEntry(r.button_key)) return; // un botón que ya no está en el catálogo se ignora
+        out[r.button_key] = { rule: buttonRulesLib.parseStoredRule(r.button_key, r.rule), version: r.version, updatedBy: r.updated_by, updatedAt: r.updated_at };
+    });
+    return out;
+}
+// Guarda (o crea) la regla de un botón. bump = cambió algo que la persona recibe: sube la versión (una regla nueva arranca en 1).
+function setClientButtonRule(clientId, key, rule, { bump = false, updatedBy = '' } = {}) {
+    const current = db.prepare('SELECT version FROM client_button_rules WHERE client_id = ? AND button_key = ?').get(clientId, key);
+    const version = current ? current.version + (bump ? 1 : 0) : 1;
+    db.prepare(`
+        INSERT INTO client_button_rules (client_id, button_key, rule, version, updated_by, updated_at) VALUES (@clientId, @key, @rule, @version, @updatedBy, datetime('now'))
+        ON CONFLICT(client_id, button_key) DO UPDATE SET rule = @rule, version = @version, updated_by = @updatedBy, updated_at = datetime('now')
+    `).run({ clientId, key, rule: JSON.stringify(rule), version, updatedBy });
+    return getClientButtonRules(clientId)[key];
+}
+function deleteClientButtonRule(clientId, key) {
+    return db.prepare('DELETE FROM client_button_rules WHERE client_id = ? AND button_key = ?').run(clientId, key).changes > 0;
+}
+// Cambió el VALOR de la compañía de un botón de los 5 de siempre (se guarda aparte): si ese botón tiene regla, vuelve a avisarse (versión +1). Sin regla no hay nada que avisar.
+function bumpClientButtonRuleVersion(clientId, key) {
+    return db.prepare('UPDATE client_button_rules SET version = version + 1 WHERE client_id = ? AND button_key = ?').run(clientId, key).changes > 0;
+}
+function getUserButtonNoticesSeen(userId) {
+    const out = {};
+    db.prepare('SELECT button_key, seen_version FROM user_button_notices WHERE user_id = ?').all(userId).forEach((r) => { out[r.button_key] = r.seen_version; });
+    return out;
+}
+// La persona ya vio el aviso de estos botones: se guarda la versión ACTUAL de cada regla de su compañía (un botón sin regla se ignora).
+function markUserButtonNoticesSeen(userId, clientId, keys) {
+    const rules = getClientButtonRules(clientId);
+    const save = db.prepare(`
+        INSERT INTO user_button_notices (user_id, button_key, seen_version, seen_at) VALUES (?, ?, ?, datetime('now'))
+        ON CONFLICT(user_id, button_key) DO UPDATE SET seen_version = excluded.seen_version, seen_at = datetime('now')
+    `);
+    let n = 0;
+    (keys || []).forEach((key) => { if (rules[key]) { save.run(userId, key, rules[key].version); n += 1; } });
+    return n;
+}
+// Quién es la persona para saber si una regla le toca: su puesto, los sitios y centros de su «Asignación a laborar» y sus departamentos (null = sin asignación).
+function getButtonRulePerson(userId) {
+    const worker = db.prepare('SELECT job_position_id FROM hr_workers WHERE user_id = ?').get(userId);
+    const assignment = hrWorkerAssignmentOf(userId);
+    return {
+        userId, positionId: worker ? worker.job_position_id : null,
+        sites: assignment ? assignment.sites : null, centers: assignment ? assignment.allowedCenters : null, departments: assignment ? assignment.departments : null,
+    };
+}
+// Las cuentas activas de la compañía (de su mismo carril real/pruebas) para elegir «personas concretas» en una regla: [{ userId, fullName }]. El nombre de Mi Recurso Humano si lo tiene; si no, el de la cuenta. Tope 500, como el resto de las listas de una regla.
+function listClientPeopleForButtons(clientId, forTestAccount = false) {
+    return db.prepare(`
+        SELECT u.id AS userId, COALESCE(NULLIF(TRIM(w.full_name), ''), NULLIF(TRIM(u.name), ''), u.username) AS fullName
+        FROM users u LEFT JOIN hr_workers w ON w.user_id = u.id
+        WHERE u.client_id = ? AND u.is_test_account = ? AND u.active = 1 ORDER BY fullName COLLATE NOCASE ASC LIMIT 500
+    `).all(clientId, forTestAccount ? 1 : 0);
+}
+// ¿Esta cuenta es de esta compañía? (la vista previa «así lo vería…» solo mira a gente de la misma compañía)
+function userBelongsToClient(userId, clientId) {
+    return !!db.prepare('SELECT 1 FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
+}
+// TODO lo que se aplica a una cuenta en sus botones (Departamento/Área/Centros, Salir, Tamaño, Descargar, Crear, Autorizar), ya con las reglas de su compañía: ver buttonRules.resolveForUser.
+// kind: 'web' | 'app' (en qué se pidió: una regla puede aplicarse solo en una de las dos). Siempre se calcula en el servidor: la Web, la App y las rutas que guardan lo de la persona usan esta misma respuesta.
+function getUserButtonSettings(userId, clientId, kind = 'web') {
+    const account = db.prepare('SELECT is_client_admin FROM users WHERE id = ?').get(userId);
+    const uiRow = db.prepare('SELECT ui_scale, ui_scale_set FROM users WHERE id = ?').get(userId);
+    const rules = getClientButtonRules(clientId);
+    return buttonRulesLib.resolveForUser({
+        rules,
+        company: getClientButtonDefaults(clientId),
+        ownDefaults: getUserDefaults(userId) || { department: null, area: null, costCenters: 'all' },
+        ownModes: getUserButtonModes(userId),
+        ownUi: { set: !!(uiRow && uiRow.ui_scale_set), level: uiRow ? uiRow.ui_scale : 4 },
+        person: Object.keys(rules).length ? getButtonRulePerson(userId) : null, // sin reglas no hace falta saber quién es (y no se gasta una consulta de más en cada pantalla)
+        seen: getUserButtonNoticesSeen(userId),
+        kind: kind === 'app' ? 'app' : 'web',
+        isClientAdmin: !!(account && account.is_client_admin),
+        effectiveDefaults: (company) => getEffectiveUserDefaults(userId, clientId, company),
+        effectiveUiScale: (company) => getEffectiveUiScale(userId, clientId, company),
+    });
 }
 
 // --- Expansiones (TI › Configuración Compañía): el cliente pide ampliar su contrato ---------------------------------------------------------------------------------------
@@ -28114,6 +28223,7 @@ module.exports = {
     reorderFavoriteViews,
     deleteFavoriteView,
     getClientButtonDefaults, setClientButtonDefaults, getEffectiveUserDefaults, getEffectiveUiScale,
+    getClientButtonRules, setClientButtonRule, deleteClientButtonRule, bumpClientButtonRuleVersion, getUserButtonNoticesSeen, markUserButtonNoticesSeen, getUserButtonSettings, getButtonRulePerson, listClientPeopleForButtons, userBelongsToClient,
     EXPANSION_TYPES, EXPANSION_STATUSES, getClientContractSummary, estimateExpansionItems, listExpansionRequests, getExpansionRequest, createExpansionRequest,
     EXPANSION_TRANSITIONS, listAllExpansionRequests, getExpansionRequestAny, moveExpansionRequest, setExpansionFinalCost, listSaasUserIdsForScreen, publishExpansionNotice,
     LOGIN_RESERVED_SLUGS, defaultLoginDraft, getClientLogin, getClientLoginBySlug, getClientLoginSlugForAlias, listClientLogins, getClientLoginCompany, createClientLogin, saveClientLoginDraft, publishClientLogin, publishClientLoginByClient, restoreClientLoginInitial, getClientLoginIconPng, STORE_STATUSES, loginBundleId, getClientStoreApp, getClientStoreAppBySlug, setClientStoreApp, requestClientStoreApp, removeClientLogin, setClientLoginSlug,

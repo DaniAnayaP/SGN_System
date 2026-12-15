@@ -15121,6 +15121,8 @@ let currentUiScaleLevel = UI_SCALE_DEFAULT_LEVEL;
 //  - accountUiScaleLevel: con qué tamaño ABRE la cuenta (users.ui_scale); se elige en Configuración botones > Tamaño del Sistema y viaja con la cuenta a cualquier equipo.
 //  - el tamaño de la SESIÓN: el ícono «T» de la barra de arriba lo cambia solo mientras dure esta sesión (sessionStorage de esta pestaña, de esta persona); al volver a entrar se abre con el de la cuenta.
 let accountUiScaleLevel = UI_SCALE_DEFAULT_LEVEL;
+// El tamaño con el que abre la cuenta lo fijó la compañía con candado (Daniel, 2026-12-15, Detalle 4): no se ofrece cambiarlo (el servidor tampoco lo deja guardar).
+let uiScaleLocked = false;
 const UI_SCALE_SESSION_KEY = 'uiScaleSession';
 function readSessionUiScale() {
     try {
@@ -15166,7 +15168,8 @@ async function fetchUiScaleLevel() {
     try {
         const res = await fetch('/api/me/ui-scale', { credentials: 'include' });
         if (!res.ok) return UI_SCALE_DEFAULT_LEVEL;
-        const { scale } = await res.json();
+        const { scale, locked } = await res.json();
+        uiScaleLocked = locked === true;
         return Number.isInteger(scale) && scale >= 1 && scale <= UI_SCALE_LEVELS.length ? scale : UI_SCALE_DEFAULT_LEVEL;
     } catch {
         return UI_SCALE_DEFAULT_LEVEL;
@@ -15181,6 +15184,7 @@ function setSessionUiScale(level) {
 
 // Configuración botones > Tamaño del Sistema: con qué tamaño ABRE la cuenta. Se guarda en la cuenta y se aplica al momento (y es el de esta sesión también).
 async function saveUiScaleLevel(level) {
+    if (uiScaleLocked) { showToast(t('main.cbrLockedToast'), 'warning'); return; }
     accountUiScaleLevel = level;
     writeSessionUiScale(level);
     applyUiScaleLevel(level); // reflect the change immediately, don't wait on the round-trip
@@ -19048,6 +19052,8 @@ async function saveDefaults(partial) {
         });
         // «Todos mis botones» (MisBotones.js) se pone al día cuando cambia un valor fijo desde cualquier lado
         if (res.ok) document.dispatchEvent(new CustomEvent('sgn:defaults-saved', { detail: partial }));
+        // la compañía fijó ese botón con candado (Detalle 4): lo elegido solo vale para esta sesión y no queda guardado
+        else if (res.status === 403 && (await res.json().catch(() => ({}))).code === 'COMPANY_LOCKED') showToast(t('main.cbrLockedToast'), 'warning');
     } catch {
         // Best-effort — the live pick (localStorage) already applied either
         // way, this only affects what shows up at the NEXT login.
@@ -19123,7 +19129,7 @@ function openAreaDefaultPicker(opts = {}) {
 // Con qué tamaño se abre el usuario de esta cuenta: los 8 tamaños (users.ui_scale, por cuenta; el ícono «T» de la barra de arriba ya NO lo guarda, solo cambia la sesión); elegir uno lo aplica al momento y es con el que se abre desde la próxima vez.
 function openUiScaleDefaultPicker() {
     defaultPickerTitle.textContent = t('main.uiScale');
-    defaultPickerHint.textContent = '';
+    defaultPickerHint.textContent = uiScaleLocked ? t('main.cbrMbLockedTitle') : '';
     defaultPickerCcActions.hidden = true;
     defaultPickerList.innerHTML = '';
     UI_SCALE_LEVELS.forEach((pct, i) => {
@@ -19299,6 +19305,11 @@ document.getElementById('button-config-cc-btn')?.addEventListener('click', (even
 // the user picks one — defaults to "confirm" so every account starts out
 // asking, per instructions. ---------------------------------------------------
 function getLogoutMode() {
+    // con candado manda el de la compañía (Detalle 4)
+    if (isButtonLocked('logout')) {
+        const locked = ((readButtonModesCache() || {}).modes || {}).logout;
+        if (locked === 'direct' || locked === 'confirm') return locked;
+    }
     // lo que la persona eligió; si todavía no eligió, lo que fijó su compañía (TI › Configuración de botones) y, si tampoco, «Preguntar»
     const stored = localStorage.getItem('logoutMode');
     if (stored === 'direct' || stored === 'confirm') return stored;
@@ -19331,6 +19342,7 @@ document.querySelectorAll('.logout-mode-option').forEach((btn) => {
         btn.setAttribute('aria-checked', 'true');
     }
     btn.addEventListener('click', () => {
+        if (isButtonLocked('logout')) { showToast(t('main.cbrLockedToast'), 'warning'); closeLogoutModeModal(); return; }
         localStorage.setItem('logoutMode', btn.dataset.logoutMode);
         // el Botón Salir sigue a la cuenta (no solo al navegador): también se guarda en «Todos mis botones»
         saveDefaults({ modes: { logout: btn.dataset.logoutMode } });
@@ -20241,8 +20253,14 @@ const BUTTON_MODES_FRESH_MS = 10 * 60 * 1000;
 function readButtonModesCache() {
     try { return JSON.parse(localStorage.getItem(BUTTON_MODES_KEY) || 'null'); } catch { return null; }
 }
-function cacheButtonModes(modes, userId) {
-    try { localStorage.setItem(BUTTON_MODES_KEY, JSON.stringify({ ts: Date.now(), u: userId !== undefined ? userId : (currentUser ? currentUser.sub : null), modes: modes || {} })); } catch { /* sin almacenamiento */ }
+// locks: los botones que la compañía fijó con candado para esta persona (Detalle 4): no puede cambiarlos, ni aquí ni en el servidor. Si no se manda, se conservan los de la última lectura.
+function cacheButtonModes(modes, userId, locks) {
+    const keep = Array.isArray(locks) ? locks : ((readButtonModesCache() || {}).locks || []);
+    try { localStorage.setItem(BUTTON_MODES_KEY, JSON.stringify({ ts: Date.now(), u: userId !== undefined ? userId : (currentUser ? currentUser.sub : null), modes: modes || {}, locks: keep })); } catch { /* sin almacenamiento */ }
+}
+function isButtonLocked(key) {
+    const cache = readButtonModesCache();
+    return !!(cache && currentUser && cache.u === currentUser.sub && Array.isArray(cache.locks) && cache.locks.includes(key));
 }
 function getButtonMode(key) {
     const cache = readButtonModesCache();
@@ -20254,11 +20272,17 @@ async function refreshButtonModesCache() {
     if (cache && currentUser && cache.u === currentUser.sub && Date.now() - cache.ts < BUTTON_MODES_FRESH_MS) return;
     try {
         const res = await fetch(`${API_BASE}/me/defaults`, { credentials: 'include', cache: 'no-store' });
-        if (res.ok) { const body = await res.json(); cacheButtonModes(body.modes, body.userId); }
+        if (res.ok) {
+            const body = await res.json();
+            cacheButtonModes(body.modes, body.userId, body.locks || []);
+            try { if (body.company && body.company.logoutMode) localStorage.setItem('companyLogoutMode', body.company.logoutMode); else localStorage.removeItem('companyLogoutMode'); } catch { /* sin almacenamiento */ }
+        }
     } catch { /* sin conexión: queda lo que había */ }
 }
 // Los botones que la persona programó como «Preguntar» (ver «Todos mis botones»): al entrar, ya con la pantalla lista, se le pregunta cuál usar (runEntryAsks).
 let pendingEntryAsks = [];
+// El aviso «tu compañía cambió cómo funcionan estos botones» (Detalle 4): se lee al entrar y se muestra una sola vez, ya con la pantalla lista (showButtonNotice).
+let pendingButtonNotice = null;
 function runEntryAsks() {
     const asks = pendingEntryAsks;
     pendingEntryAsks = [];
@@ -20272,14 +20296,24 @@ function runEntryAsks() {
     };
     next();
 }
+// Muestra una vez el aviso de lo que la compañía cambió en los botones de esta persona y lo da por visto (el servidor ya no lo repite hasta el siguiente cambio). Sin datos: solo los nombres de los botones.
+function showButtonNotice() {
+    const notice = pendingButtonNotice;
+    pendingButtonNotice = null;
+    if (!notice) return;
+    const names = notice.items.map((i) => i.label || (i.nameKey ? t(i.nameKey) : '')).filter(Boolean).join(', ');
+    showToast(`${t('main.cbrMbNotice', { names })} ${t('main.cbrMbNoticeSee')}`, 'info', { duration: 14000 });
+    fetch(`${API_BASE}/me/button-notices/seen`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ keys: notice.keys }) }).catch(() => { /* sin conexión: se vuelve a avisar la próxima vez */ });
+}
 async function applyLoginDefaultsIfNeeded() {
     if (sessionStorage.getItem('applyLoginDefaults') !== '1') return;
     sessionStorage.removeItem('applyLoginDefaults');
     try {
         const res = await fetch(`${API_BASE}/me/defaults`, { credentials: 'include' });
         if (!res.ok) return;
-        const { defaults, company, modes, userId } = await res.json();
-        cacheButtonModes(modes, userId); // Descargar y Crear leen de aquí en cualquier pantalla
+        const { defaults, company, modes, userId, locks, rules, notices, noticeNames } = await res.json();
+        cacheButtonModes(modes, userId, locks || []); // Descargar y Crear leen de aquí en cualquier pantalla
+        if (Array.isArray(notices) && notices.length) pendingButtonNotice = { keys: notices, items: notices.map((k) => ({ label: ((rules || {})[k] || {}).label || '', nameKey: (noticeNames && noticeNames[k]) || '' })) }; // se traduce al mostrarlo (el idioma puede no haber cargado todavía)
         // El Botón Salir que fijó la compañía (TI › Configuración de botones): se guarda aparte y solo vale mientras la persona no haya elegido el suyo (ver getLogoutMode).
         try {
             if (company && company.logoutMode) localStorage.setItem('companyLogoutMode', company.logoutMode);
@@ -20463,6 +20497,7 @@ async function initDashboard(options = {}) {
             clearShellAlert();
             revealShell();
             if (pendingEntryAsks.length) setTimeout(runEntryAsks, 250); // lo que programó como «Preguntar» al entrar
+            if (pendingButtonNotice) setTimeout(showButtonNotice, 600); // lo que su compañía cambió en sus botones (una sola vez)
             loadFavoriteViews().then(renderFavoriteViewsBar); // la barra «Mis vistas»
             watchSupportRecording(); // la barra «Grabando» mientras la ventana de la grabadora graba
             refreshButtonModesCache(); // lo programado en Todos mis botones (Descargar, Crear) al día
@@ -22178,6 +22213,7 @@ window.Dashboard = {
     getButtonMode,
     confirmAuthorize,
     cacheButtonModes,
+    isButtonLocked,
     openFavoriteView,
     setFavoriteViews,
     openDefaultPickerModal,

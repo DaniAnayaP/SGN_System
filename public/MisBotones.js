@@ -33,7 +33,8 @@ const BUTTONS = [
 ];
 // lo que pasa hoy con cada botón mientras la persona no programe nada
 const DEFAULT_MODE = { download: 'ask', createHr: 'empty', createSupport: 'screen', authorize: 'never' };
-const state = { tab: 'botones', type: 'entrar', defaults: null, modes: {}, labels: {}, saving: false, views: null, max: 12, renaming: null, recurring: null };
+// locks / rules: lo que la compañía configuró para esta persona (TI › Configuración de botones, Detalle 4; ya resuelto por el servidor): candados, nombre y orden propios. El aviso «tu compañía cambió…» sale al entrar (Dashboard.js) y no aquí.
+const state = { tab: 'botones', type: 'entrar', defaults: null, modes: {}, labels: {}, saving: false, views: null, max: 12, renaming: null, recurring: null, locks: [], rules: {} };
 const VIEWS_API = '/api/me/favorite-views';
 const USAGE_API = '/api/me/filter-usage';
 const TABS = ['botones', 'vistas', 'recurrentes'];
@@ -50,7 +51,9 @@ async function load() {
         const body = await defRes.json();
         state.defaults = body.defaults || {};
         state.modes = body.modes || {};
-        Dashboard.cacheButtonModes(state.modes, body.userId); // lo leído aquí también deja al día lo que recuerda este navegador
+        state.locks = body.locks || [];
+        state.rules = body.rules || {};
+        Dashboard.cacheButtonModes(state.modes, body.userId, state.locks); // lo leído aquí también deja al día lo que recuerda este navegador
         state.labels = Dashboard.describeEntryDefaults(state.defaults);
         if (viewsRes.ok) { const v = await viewsRes.json(); state.views = v.views || []; state.max = v.max || 12; } else if (!state.views) state.views = [];
         if (recRes.ok) state.recurring = (await recRes.json()).recurring || []; else if (!state.recurring) state.recurring = [];
@@ -64,6 +67,15 @@ async function load() {
 // «hay valor fijo» = hay uno guardado Y la persona todavía tiene acceso a él (state.labels trae su nombre; un valor que ya no existe o ya no se le dio cuenta como sin valor)
 function hasFixed(k) {
     return !!state.labels[k];
+}
+// el nombre que la compañía le puso al botón (si le puso uno) y si la compañía lo fijó con candado
+const nameOfButton = (b) => ((state.rules[b.k] || {}).label || t(b.name));
+const isLocked = (k) => state.locks.includes(k);
+// dentro de su tipo, primero los que la compañía ordenó (1, 2, 3…) y después los demás en su orden de siempre
+function buttonsOfType(typeId) {
+    const list = BUTTONS.filter((b) => b.type === typeId);
+    const pos = (b) => { const o = (state.rules[b.k] || {}).order; return Number.isInteger(o) ? o : 1000 + list.indexOf(b); };
+    return list.slice().sort((a, b) => pos(a) - pos(b));
 }
 function modeOf(k) {
     if (state.modes[k]) return state.modes[k];
@@ -92,13 +104,16 @@ function clicksSaved() {
 }
 function rowHtml(b) {
     const mode = modeOf(b.k);
-    const select = `<select class="so-fld mb-sel" data-mb="${b.k}" aria-label="${esc(t(b.name))}" data-help-key="mbModo">${optionsOf(b.k).map((m) => `<option value="${m}"${m === mode ? ' selected' : ''}>${esc(t(optionKey(b.k, m)))}</option>`).join('')}</select>`;
+    const locked = isLocked(b.k);
+    const select = `<select class="so-fld mb-sel" data-mb="${b.k}" aria-label="${esc(nameOfButton(b))}" data-help-key="mbModo"${locked ? ' disabled' : ''}>${optionsOf(b.k).map((m) => `<option value="${m}"${m === mode ? ' selected' : ''}>${esc(t(optionKey(b.k, m)))}</option>`).join('')}</select>`;
     let fixed = '';
     if (b.type === 'entrar' && mode === 'fixed') {
         const label = state.labels[b.k] || '';
-        fixed = `<span class="mb-fixed">${label ? esc(t('main.mbFixedValue', { value: label })) : esc(t('main.mbFixedNone'))}</span><button type="button" class="btn btn-secondary mb-pick" data-mb-pick="${b.k}" data-help-key="mbElegir">${esc(t(label ? 'main.mbChange' : 'main.mbChoose'))}</button>`;
+        fixed = `<span class="mb-fixed">${label ? esc(t('main.mbFixedValue', { value: label })) : esc(t('main.mbFixedNone'))}</span>${locked ? '' : `<button type="button" class="btn btn-secondary mb-pick" data-mb-pick="${b.k}" data-help-key="mbElegir">${esc(t(label ? 'main.mbChange' : 'main.mbChoose'))}</button>`}`;
     }
-    return `<div class="mb-row"><div class="mb-nm"><b>${esc(t(b.name))}</b><small>${esc(t(b.where))}</small></div><div class="mb-ctl"><span class="mb-lb">${esc(t(b.label))}</span>${select}${fixed}</div></div>`;
+    // con candado (Detalle 4): la compañía lo fijó, se ve el candado y no se cambia
+    const lock = locked ? `<span class="mb-lock" title="${esc(t('main.cbrMbLockedTitle'))}" data-help-key="mbCandado"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true" focusable="false"><rect x="2" y="5.5" width="8" height="5.5" rx="1.2"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg> ${esc(t('main.cbrMbLocked'))}</span>` : '';
+    return `<div class="mb-row${locked ? ' mb-row-locked' : ''}"><div class="mb-nm"><b>${esc(nameOfButton(b))}</b><small>${esc(t(b.where))}</small></div><div class="mb-ctl"><span class="mb-lb">${esc(t(b.label))}</span>${select}${fixed}${lock}</div></div>`;
 }
 // las pestañas de la pantalla: Todos mis botones y Vistas favoritas (con cuántas lleva)
 function tabsHtml() {
@@ -247,7 +262,7 @@ function render() {
         <div class="mb-wrap">
             <div class="mb-types" role="group" aria-label="${esc(t('main.mbTypes'))}" data-help-key="mbTipos">${TYPES.map((x) => `<button type="button" class="mb-ty" data-mb-type="${x.id}" aria-pressed="${x.id === state.type}"><b>${esc(t(x.name))}<span class="mb-n">${count(x.id)}</span></b><small>${esc(t(x.sub))}</small></button>`).join('')}</div>
             <div class="mb-box"><p class="mb-rule">${t(type.rule)}</p>
-                ${BUTTONS.filter((b) => b.type === type.id).map(rowHtml).join('')}
+                ${buttonsOfType(type.id).map(rowHtml).join('')}
                 <p class="mb-save" data-help-key="mbClics">${esc(n ? t('main.mbSaved', { n }) : t('main.mbSavedNone'))} <span>${esc(t('main.mbEstimate'))}</span></p>
             </div>
         </div></section>`;
@@ -256,11 +271,19 @@ async function put(modes) {
     state.saving = true;
     try {
         const res = await fetch('/api/me/defaults', { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modes }) });
+        if (res.status === 403) {
+            // la compañía lo fijó con candado (el servidor es quien manda): se avisa y se vuelve a leer lo que vale
+            Dashboard.showToast(t('main.cbrLockedToast'), 'warning');
+            state.saving = false;
+            await load();
+            return;
+        }
         if (!res.ok) throw new Error(`put ${res.status}`);
         const body = await res.json();
         state.modes = body.modes || {};
+        state.locks = body.locks || state.locks;
         if (modes.logout) { try { localStorage.setItem('logoutMode', modes.logout); } catch { /* sin almacenamiento */ } } // el Botón Salir cambia al momento
-        Dashboard.cacheButtonModes(state.modes); // Descargar y Crear lo leen en cualquier pantalla
+        Dashboard.cacheButtonModes(state.modes, undefined, state.locks); // Descargar y Crear lo leen en cualquier pantalla
         Dashboard.showToast(t('main.mbSavedToast'), 'success');
     } catch (err) {
         console.error('Todos mis botones: no se pudo guardar', err);
@@ -271,6 +294,7 @@ async function put(modes) {
     render();
 }
 async function setMode(k, mode) {
+    if (isLocked(k)) { render(); return; } // con candado de la compañía no se cambia
     // «Fijo» sin un valor fijo todavía: se elige con el mismo selector de Configuración botones; al guardarlo el servidor lo deja en «Fijo»
     if (mode === 'fixed' && k !== 'logout' && !hasFixed(k)) { render(); Dashboard.openDefaultPickerModal(k); return; }
     await put({ [k]: mode });
@@ -300,7 +324,7 @@ $('mb-root').addEventListener('click', (event) => {
     const type = event.target.closest('[data-mb-type]');
     if (type) { state.type = type.dataset.mbType; render(); return; }
     const pick = event.target.closest('[data-mb-pick]');
-    if (pick) Dashboard.openDefaultPickerModal(pick.dataset.mbPick);
+    if (pick && !isLocked(pick.dataset.mbPick)) Dashboard.openDefaultPickerModal(pick.dataset.mbPick);
 });
 // el valor fijo se guardó (desde el selector de aquí o desde Configuración botones): se vuelve a leer
 document.addEventListener('sgn:defaults-saved', () => { load(); });

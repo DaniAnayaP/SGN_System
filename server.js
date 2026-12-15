@@ -647,6 +647,7 @@ const {
     reorderFavoriteViews,
     deleteFavoriteView,
     getClientButtonDefaults, setClientButtonDefaults, getEffectiveUserDefaults, getEffectiveUiScale,
+    getClientButtonRules, setClientButtonRule, deleteClientButtonRule, bumpClientButtonRuleVersion, markUserButtonNoticesSeen, getUserButtonSettings, listClientPeopleForButtons, userBelongsToClient,
     EXPANSION_TYPES, EXPANSION_STATUSES, getClientContractSummary, estimateExpansionItems, listExpansionRequests, getExpansionRequest, createExpansionRequest,
     EXPANSION_TRANSITIONS, listAllExpansionRequests, getExpansionRequestAny, moveExpansionRequest, setExpansionFinalCost, listSaasUserIdsForScreen, publishExpansionNotice,
     LOGIN_RESERVED_SLUGS, defaultLoginDraft, getClientLogin, getClientLoginBySlug, getClientLoginSlugForAlias, listClientLogins, getClientLoginCompany, createClientLogin, saveClientLoginDraft, publishClientLogin, publishClientLoginByClient, restoreClientLoginInitial, getClientLoginIconPng, STORE_STATUSES, loginBundleId, getClientStoreApp, getClientStoreAppBySlug, setClientStoreApp, requestClientStoreApp, removeClientLogin, setClientLoginSlug,
@@ -2147,14 +2148,26 @@ app.get('/api/me/business-profile', requireAuth, (req, res) => {
 // "Configuración de Botones" > Botón Departamento/Área/C. Costos.
 // Lo que ella eligió y, donde no eligió nada, lo que fijó su compañía en «Configuración de botones» (TI); company.logoutMode es el Botón Salir de la compañía (lo guarda el navegador aparte, ver Dashboard.js).
 // modes: CÓMO se abre cada botón al entrar (último que usé / fijo / preguntar; Salir: preguntar / directo), lo que la persona programó en «Todos mis botones» (MisBotones.html). Solo trae lo que ella eligió.
+// Detalle 4 (Daniel, 2026-12-15, Configuración de botones de la compañía): lo que se devuelve ya trae las reglas de su compañía resueltas para ESTA persona (buttonRules.resolveForUser): modes = lo suyo y, donde no eligió, lo de la compañía;
+// locks = los botones con candado (no los puede cambiar); rules = nombre, orden y candado de cada regla que le toca; notices = los botones cuya regla cambió y todavía no se le avisa. Sin reglas la respuesta es la de siempre.
 app.get('/api/me/defaults', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
+    const settings = getUserButtonSettings(req.user.sub, req.user.clientId, sessionKindOf(req));
     res.json({
-        defaults: getEffectiveUserDefaults(req.user.sub, req.user.clientId),
-        modes: getUserButtonModes(req.user.sub),
+        defaults: settings.defaults,
+        modes: settings.modes,
         userId: req.user.sub, // de quién son estos modos: el navegador los recuerda (Descargar, Crear) y no los mezcla entre personas que usan el mismo equipo
-        company: { logoutMode: getClientButtonDefaults(req.user.clientId).logoutMode },
+        company: settings.company,
+        locks: settings.locks,
+        rules: settings.rules,
+        notices: settings.notices,
+        noticeNames: Object.fromEntries(settings.notices.map((k) => [k, (buttonRulesLib.catalogEntry(k) || {}).nameKey || ''])), // el nombre (clave de idioma) de cada botón avisado, del mismo catálogo
     });
+});
+// «Ya vi el aviso»: la persona vio que su compañía cambió estos botones (se guarda la versión actual de cada regla y no vuelve a salir hasta el siguiente cambio).
+app.post('/api/me/button-notices/seen', requireAuth, (req, res) => {
+    const keys = Array.isArray((req.body || {}).keys) ? req.body.keys.filter((k) => typeof k === 'string').slice(0, 20) : [];
+    res.json({ marked: markUserButtonNoticesSeen(req.user.sub, req.user.clientId, keys) });
 });
 
 app.put('/api/me/defaults', requireAuth, (req, res) => {
@@ -2175,14 +2188,27 @@ app.put('/api/me/defaults', requireAuth, (req, res) => {
     if (costCenters !== undefined && costCenters !== null && costCenters !== 'all' && !Array.isArray(costCenters)) {
         return res.status(400).json({ message: "costCenters must be 'all', null, or an array." });
     }
-    const saved = setUserDefaults(req.user.sub, { department, area, costCenters });
+    // Detalle 4 (Daniel, 2026-12-15): lo que la compañía fijó CON CANDADO no se cambia desde ninguna parte, tampoco llamando a esta ruta a mano (no basta con esconderlo en la pantalla). El administrador del cliente nunca queda con candado.
+    const locksNow = getUserButtonSettings(req.user.sub, req.user.clientId, sessionKindOf(req)).locks;
+    if (locksNow.length) {
+        const touched = new Set(Object.keys(modes || {}));
+        if (department !== undefined) touched.add('department');
+        // al elegir otro departamento el navegador manda «área: null» para limpiarla: eso no es un cambio del área en sí
+        if (area !== undefined && !(area === null && department !== undefined)) touched.add('area');
+        if (costCenters !== undefined) touched.add('costCenters');
+        const blocked = locksNow.filter((key) => touched.has(key));
+        if (blocked.length) return res.status(403).json({ message: 'Este botón lo fija tu compañía y no puedes cambiarlo.', code: 'COMPANY_LOCKED', keys: blocked });
+    }
+    const keepLockedArea = area === null && department !== undefined && locksNow.includes('area');
+    const saved = setUserDefaults(req.user.sub, { department, area: keepLockedArea ? undefined : area, costCenters });
     // un valor puesto desde Configuración botones (Departamento, Área, C. Costos) es un valor FIJO; lo que se programó aparte en «Todos mis botones» en esa misma llamada manda
     const nextModes = { ...(modes || {}) };
     [['department', department], ['area', area], ['costCenters', costCenters]].forEach(([key, value]) => {
         if (value !== undefined && value !== null && !(key in nextModes)) nextModes[key] = 'fixed';
     });
-    const savedModes = Object.keys(nextModes).length ? setUserButtonModes(req.user.sub, nextModes) : getUserButtonModes(req.user.sub);
-    res.json({ defaults: saved, modes: savedModes });
+    if (Object.keys(nextModes).length) setUserButtonModes(req.user.sub, nextModes);
+    const after = getUserButtonSettings(req.user.sub, req.user.clientId, sessionKindOf(req));
+    res.json({ defaults: saved, modes: after.modes, locks: after.locks });
 });
 
 // --- Vistas favoritas (Configuración de Botones, parte 2) ---------------------------------------------------------------------------------------------------------------------------
@@ -2342,13 +2368,19 @@ const UI_SCALE_MAX = 8;
 
 app.get('/api/me/ui-scale', requireAuth, (req, res) => {
     // el que ella eligió; si todavía no eligió, el de su compañía (Configuración de botones de TI) y, si tampoco hay, «Ideal»
-    res.json({ scale: getEffectiveUiScale(req.user.sub, req.user.clientId) });
+    // Detalle 4: si la compañía fijó el tamaño con candado, ese es el que se usa y se avisa (locked) para que la pantalla no ofrezca cambiarlo
+    if (!getClientButtonRules(req.user.clientId).uiScale) return res.json({ scale: getEffectiveUiScale(req.user.sub, req.user.clientId), locked: false });
+    const settings = getUserButtonSettings(req.user.sub, req.user.clientId, sessionKindOf(req));
+    res.json({ scale: settings.uiScale, locked: settings.locks.includes('uiScale') });
 });
 
 app.put('/api/me/ui-scale', requireAuth, (req, res) => {
     const { scale } = req.body || {};
     if (!Number.isInteger(scale) || scale < UI_SCALE_MIN || scale > UI_SCALE_MAX) {
         return res.status(400).json({ message: `scale must be an integer between ${UI_SCALE_MIN} and ${UI_SCALE_MAX}.` });
+    }
+    if (getClientButtonRules(req.user.clientId).uiScale && getUserButtonSettings(req.user.sub, req.user.clientId, sessionKindOf(req)).locks.includes('uiScale')) {
+        return res.status(403).json({ message: 'El tamaño del sistema lo fija tu compañía y no puedes cambiarlo.', code: 'COMPANY_LOCKED', keys: ['uiScale'] });
     }
     res.json({ scale: setUserUiScale(req.user.sub, scale) });
 });
@@ -2370,7 +2402,18 @@ function btnDefOptions(req) {
 app.get('/api/business/button-defaults', requireAuth, requireScreenOrNodeRead([], [READ_NODES.configBotones]), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.set('Cache-Control', 'no-store');
-    res.json({ defaults: getClientButtonDefaults(req.user.clientId), canEdit: !!req.user.isClientAdmin, options: btnDefOptions(req) });
+    // Detalle 4 (Daniel, 2026-12-15): además de los 5 ajustes de siempre, el catálogo de TODOS los botones configurables (con cuáles tiene contratados la compañía y cuáles ya están en su lista), las reglas guardadas y las listas para elegir a quién aplican
+    const contracted = new Set(getClientModuleKeys(req.user.clientId));
+    const rules = getClientButtonRules(req.user.clientId);
+    res.json({
+        defaults: getClientButtonDefaults(req.user.clientId), canEdit: !!req.user.isClientAdmin, options: btnDefOptions(req),
+        catalog: buttonRulesLib.BUTTON_CATALOG.map((b) => ({
+            key: b.key, type: b.type, nameKey: b.nameKey, whereKey: b.whereKey, modes: b.modes, legacy: b.legacy, modeIsValue: !!b.modeIsValue, defaultMode: b.defaultMode || null,
+            needsModule: b.needsModule, contracted: !b.needsModule || contracted.has(b.needsModule), configured: b.legacy || !!rules[b.key],
+        })),
+        rules,
+        audienceOptions: btnRuleAudienceOptions(req),
+    });
 });
 app.put('/api/business/button-defaults', requireAuth, requireClientAdmin, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
@@ -2413,8 +2456,101 @@ app.put('/api/business/button-defaults', requireAuth, requireClientAdmin, (req, 
             clientId: req.user.clientId, tableKey: BTN_DEF_TABLE, recordId: req.user.clientId, recordLabel: 'Configuración de botones', action: 'update', fieldKey,
             oldValue: text[key](current[key], current) || 'Sin valor', newValue: text[key](saved[key], saved) || 'Sin valor', changedBy: changedByLabel(req),
         });
+        // si ese botón ya tiene regla con aviso, el cambio de su valor vuelve a avisarse (Detalle 4)
+        bumpClientButtonRuleVersion(req.user.clientId, key === 'logoutMode' ? 'logout' : key);
     });
     res.json({ defaults: saved, canEdit: true, options });
+});
+
+// --- Configuración de botones de la compañía: REGLAS por botón (Daniel, 2026-12-15, Detalle 4) ---------------------------------------------------------------------------------------------
+// «Agregar nueva configuración de botón»: la compañía elige cualquier botón de lo que tiene contratado y le pone criterios (cómo arranca, para quién aplica, candado, nombre, orden, dónde se aplica y aviso). Lo guardado en
+// client_button_rules (ver buttonRules.js); se resuelve siempre en el servidor (GET/PUT /api/me/defaults, /api/me/ui-scale). Solo el administrador del cliente cambia; cada criterio que cambia queda en el Registro de cambios (config-botones).
+const buttonRulesLib = require('./buttonRules');
+const btnRulesLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => `btnrules:${req.user ? req.user.sub : 'anon'}`, message: { message: 'Demasiados cambios seguidos. Espera un momento.', code: 'RATE' } });
+function btnRuleAudienceOptions(req) {
+    const { clientId, isTestAccount } = req.user;
+    const options = hrAssignmentOptions(clientId, isTestAccount);
+    return {
+        positions: listJobPositions(clientId, isTestAccount).filter((p) => (p.status || 'active') === 'active').map((p) => ({ id: p.id, name: p.name })),
+        sites: options.siteList.map((x) => ({ code: x.code, sucursal: x.sucursal || '' })),
+        costCenters: options.centers.map((cc) => ({ id: cc.id, code: cc.code, name: cc.name, siteCode: cc.site_code || '' })),
+        people: listClientPeopleForButtons(clientId, isTestAccount),
+    };
+}
+const BTN_RULE_MODE_ES = { last: 'El último que usó', fixed: 'Uno fijo', ask: 'Preguntar al entrar', confirm: 'Pedir confirmación', direct: 'Salir directo', xlsx: 'Excel', csv: 'CSV', pdf: 'PDF', empty: 'Formulario vacío', mine: 'Mi sitio ya puesto', screen: 'Pantalla donde estoy ya puesta', never: 'Nunca (se autoriza directo)', always: 'Siempre' };
+const btnRuleModeText = (key, mode) => (!mode ? 'Como siempre' : (key === 'download' && mode === 'ask') ? 'Preguntar siempre' : (BTN_RULE_MODE_ES[mode] || mode));
+function btnRuleAudienceText(audience, opts) {
+    const a = audience || buttonRulesLib.defaultAudience();
+    const names = (list, fn) => list.map(fn).join(', ');
+    let text = 'Todas las personas';
+    if (a.type === 'positions') text = `Puestos: ${names(a.positions, (id) => (opts.positions.find((p) => p.id === id) || {}).name || id)}`;
+    else if (a.type === 'sites') text = [a.sites.length ? `Sitios: ${a.sites.join(', ')}` : '', a.costCenters.length ? `Centros de costo: ${names(a.costCenters, (id) => { const cc = opts.costCenters.find((c) => c.id === id); return cc ? (cc.name || cc.code) : id; })}` : ''].filter(Boolean).join(' · ');
+    else if (a.type === 'people') text = `Personas: ${names(a.people, (id) => (opts.people.find((p) => p.userId === id) || {}).fullName || id)}`;
+    return text.length > 300 ? `${text.slice(0, 297)}…` : text;
+}
+const btnRuleText = {
+    mode: (rule, key) => btnRuleModeText(key, rule.mode),
+    fallback: (rule) => btnRuleModeText('', rule.fallback),
+    audience: (rule, key, opts) => btnRuleAudienceText(rule.audience, opts),
+    locked: (rule) => (rule.locked ? 'Sí, fijo con candado (la persona no lo cambia)' : 'No, lo suyo manda'),
+    label: (rule) => rule.label || 'El de siempre',
+    order: (rule) => (rule.order ? String(rule.order) : 'El de siempre'),
+    apps: (rule) => (rule.apps.web && rule.apps.app ? 'Web y App' : rule.apps.web ? 'Solo Web' : 'Solo App'),
+    notify: (rule) => (rule.notify ? 'Sí' : 'No'),
+};
+// Revisa que lo elegido exista en ESTA compañía (los puestos, sitios, centros y personas son de su cliente y de su carril real/pruebas); devuelve el texto del error o ''.
+function btnRuleCheckAudience(audience, opts) {
+    if (audience.positions.some((id) => !opts.positions.some((p) => p.id === id))) return 'Hay un puesto que no existe en tu compañía.';
+    if (audience.sites.some((code) => !opts.sites.some((x) => String(x.code).toUpperCase() === code))) return 'Hay un sitio que no existe en tu compañía.';
+    if (audience.costCenters.some((id) => !opts.costCenters.some((c) => c.id === id))) return 'Hay un centro de costos que no existe en tu compañía.';
+    if (audience.people.some((id) => !opts.people.some((p) => p.userId === id))) return 'Hay una persona que no es de tu compañía.';
+    return '';
+}
+app.put('/api/business/button-rules/:key', requireAuth, requireClientAdmin, btnRulesLimiter, (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const key = String(req.params.key || '');
+    const entry = buttonRulesLib.catalogEntry(key);
+    if (!entry) return res.status(404).json({ message: 'Ese botón no existe.', code: 'KEY' });
+    if (entry.needsModule && !getClientModuleKeys(req.user.clientId).includes(entry.needsModule)) return res.status(403).json({ message: 'Ese botón es de una pantalla que tu compañía no tiene contratada.', code: 'NOT_CONTRACTED' });
+    const checked = buttonRulesLib.normalizeRule(key, (req.body || {}).rule);
+    if (!checked.ok) return res.status(400).json({ message: checked.message, code: checked.code });
+    const opts = btnRuleAudienceOptions(req);
+    const audienceError = btnRuleCheckAudience(checked.rule.audience, opts);
+    if (audienceError) return res.status(400).json({ message: audienceError, code: 'AUDIENCE' });
+    const stored = getClientButtonRules(req.user.clientId)[key];
+    const before = stored ? stored.rule : buttonRulesLib.defaultRule(key);
+    const changes = buttonRulesLib.diffRules(before, checked.rule);
+    const saved = setClientButtonRule(req.user.clientId, key, checked.rule, { bump: changes.some((c) => c.bumps), updatedBy: changedByLabel(req) });
+    const who = changedByLabel(req);
+    if (!stored) {
+        logTableChange({ clientId: req.user.clientId, tableKey: BTN_DEF_TABLE, recordId: req.user.clientId, recordLabel: entry.nameEs, action: 'update', fieldKey: 'main.colCbConfig', oldValue: 'Sin configurar', newValue: 'Configurado', changedBy: who });
+    }
+    changes.forEach((c) => {
+        logTableChange({
+            clientId: req.user.clientId, tableKey: BTN_DEF_TABLE, recordId: req.user.clientId, recordLabel: entry.nameEs, action: 'update', fieldKey: c.fieldKey,
+            oldValue: btnRuleText[c.field](before, key, opts), newValue: btnRuleText[c.field](checked.rule, key, opts), changedBy: who,
+        });
+    });
+    res.json({ key, rule: saved.rule, version: saved.version, updatedAt: saved.updatedAt, updatedBy: saved.updatedBy });
+});
+// Quita la regla de un botón de la lista (sus criterios); en los 5 de siempre el valor de la compañía se queda y solo se quitan los criterios nuevos.
+app.delete('/api/business/button-rules/:key', requireAuth, requireClientAdmin, btnRulesLimiter, (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const key = String(req.params.key || '');
+    const entry = buttonRulesLib.catalogEntry(key);
+    if (!entry) return res.status(404).json({ message: 'Ese botón no existe.', code: 'KEY' });
+    if (!deleteClientButtonRule(req.user.clientId, key)) return res.status(404).json({ message: 'Ese botón no tiene configuración.', code: 'NONE' });
+    logTableChange({ clientId: req.user.clientId, tableKey: BTN_DEF_TABLE, recordId: req.user.clientId, recordLabel: entry.nameEs, action: 'update', fieldKey: 'main.colCbConfig', oldValue: 'Configurado', newValue: 'Quitado de la lista', changedBy: changedByLabel(req) });
+    res.json({ key, removed: true });
+});
+// «Así lo vería…»: cómo le quedan los botones a una persona de la compañía con las reglas de ahora (solo lectura; solo cuentas de este mismo cliente).
+app.get('/api/business/button-rules-preview', requireAuth, requireScreenOrNodeRead([], [READ_NODES.configBotones]), (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const userId = Number(req.query.userId);
+    if (!Number.isInteger(userId) || !userBelongsToClient(userId, req.user.clientId)) return res.status(404).json({ message: 'Esa persona no es de tu compañía.', code: 'PERSON' });
+    const settings = getUserButtonSettings(userId, req.user.clientId, req.query.kind === 'app' ? 'app' : 'web');
+    res.set('Cache-Control', 'no-store');
+    res.json({ defaults: settings.defaults, modes: settings.modes, locks: settings.locks, rules: settings.rules, uiScale: settings.uiScale, company: settings.company });
 });
 
 // --- Expansiones (TI › Configuración Compañía): el cliente pide ampliar su contrato ------------------------------------------------------------------------------------

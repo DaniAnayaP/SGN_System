@@ -27,6 +27,7 @@ const TABLES = {
     client_modules: { action: WIPE, group: 'clients' },
     client_permission_grants: { action: WIPE, group: 'clients' },
     client_button_defaults: { action: WIPE, group: 'clients' },
+    client_button_rules: { action: WIPE, group: 'clients' }, // Configuración de botones de la compañía (Detalle 4, 2026-12-15): las reglas de cada botón (cómo arranca, para quién, candado…)
     client_permission_change_log: { action: WIPE, group: 'clients' },
     anexo_changes: { action: WIPE, group: 'clients' },
     // Usuarios de los clientes (los del equipo SaaS, sin client_id, se conservan) y sus permisos
@@ -274,6 +275,7 @@ const TABLES = {
     saved_layouts: { action: WIPE, group: 'clientSettings' },
     saved_searches: { action: WIPE, group: 'clientSettings' },
     user_favorite_views: { action: WIPE, group: 'clientSettings' }, // Vistas favoritas de cada persona (pantalla + filtros + acomodo)
+    user_button_notices: { action: WIPE, group: 'clientSettings' }, // Configuración de botones de la compañía: hasta qué versión de cada regla ya vio cada persona (el aviso «tu compañía lo cambió»)
     user_filter_usage: { action: WIPE, group: 'clientSettings' }, // Recurrentes: los filtros que cada persona repite (solo qué columnas filtró y con qué valores)
     user_filter_usage_hidden: { action: WIPE, group: 'clientSettings' }, // Recurrentes: los que cada persona ocultó
     voice_audio: { action: KEEP, group: 'system' }, // el audio de las voces de los recorridos ya generado: es de la plataforma (se identifica por voz + texto, no por cliente) y no se vuelve a pagar
