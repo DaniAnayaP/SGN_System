@@ -252,7 +252,17 @@ window.MiFin = function MiFin(H) {
         const c = cachedStatus();
         if (c && !F.status) { F.status = { ...c, offlineCache: true }; F.currency = c.currency || 'MXN'; F.status.consent = c.consent; F.status.provider = c.provider; }
         H.render(); window.scrollTo(0, 0);
-        refresh().then(() => sync());
+        return refresh().then(() => sync());
+    }
+    // El Inicio (Gasto / Ingreso): abre Finanzas y, si ya aceptó el aviso de privacidad y no está en pausa, deja listo el formulario de un movimiento nuevo (sin pasar por la pantalla del servicio)
+    function quickAdd(kind) {
+        const p = open();
+        const go = () => {
+            if (S.view !== 'fin' || F.page === 'add' || S.modal || !F.status || !F.status.consent || paused()) return;
+            startForm(null);
+            if (kind === 'income' && F.form) { F.form.kind = 'income'; F.form.category = 'salary'; H.render(); }
+        };
+        if (F.status && F.status.consent) go(); else p.then(go);
     }
 
     // ---- cola: enviar lo guardado sin internet (el servidor no duplica si el id se repite) ----
@@ -854,6 +864,6 @@ window.MiFin = function MiFin(H) {
     }
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); if (S.view === 'fin') H.render(); } });
     window.addEventListener('offline', () => { if (S.view === 'fin') H.render(); });
-    return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, pendingCount, dataCard };
+    return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, quickAdd, pendingCount, dataCard };
 };
 })();

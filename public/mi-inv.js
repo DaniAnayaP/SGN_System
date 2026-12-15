@@ -399,7 +399,11 @@ window.MiInv = function MiInv(H) {
         S.view = 'inv'; I.page = 'main'; I.filter = 'all'; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.error = '';
         loadQueue();
         H.render(); window.scrollTo(0, 0);
-        refresh().then(() => sync());
+        return refresh().then(() => sync());
+    }
+    // El Inicio (Factura): abre Facturas y deja listo el formulario de un gasto nuevo; si todavía no tiene una razón social, se queda en la pantalla del servicio, donde se agrega
+    function quickAdd() {
+        return open().then(() => { if (S.view === 'inv' && I.page === 'main' && !S.modal && activeEntities().length) startForm(null); });
     }
 
     // ---- cola: enviar lo guardado sin internet (el servidor no duplica si el id se repite) ----
@@ -1183,6 +1187,6 @@ window.MiInv = function MiInv(H) {
     }
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); repaint(); } });
     window.addEventListener('offline', () => { repaint(); });
-    return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: changed, afterMe, reset, purgeLocal, open, pendingCount, dataCard };
+    return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: changed, afterMe, reset, purgeLocal, open, quickAdd, pendingCount, dataCard };
 };
 })();

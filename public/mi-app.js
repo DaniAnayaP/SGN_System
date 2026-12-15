@@ -256,6 +256,7 @@ function endSession(message, opts) {
     if (hp) hp.reset(); // y se apaga el recorrido o el Modo ayuda que estuviera abierto
     if (sup) sup.reset(); // y se borra el borrador de «Pedir soporte» (y la última pantalla que visitó)
     if (um) um.reset(); // y lo que se había leído de la hoja de cobro de cada servicio
+    if (home) home.reset(); // y lo que el Inicio había leído (saldo del mes, facturas por pedir)
     if (av) av.reset(); // y el avatar que se estaba armando
     S.addOpen = false; S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false; S.photos = null; S.photosVer = null; S.photosErr = false; S.photosBusy = false;
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
@@ -347,6 +348,16 @@ const sup = typeof window.MiSupport === 'function'
 const um = typeof window.MiUmbral === 'function'
     ? window.MiUmbral({ S, T, esc, api, fail, toast, render, locale: () => locale(), reloadMe: () => loadMe(true), look: (svc) => umLook(svc), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
+// Inicio de Umbral (Daniel, 2026-12-15): el anillo de los siete servicios, «Hoy», las acciones rápidas y cada servicio con su dato. mi-home.js no es obligatorio: sin él, el Inicio de siempre.
+const home = typeof window.MiHome === 'function'
+    ? window.MiHome({ S, T, esc, api, fail, render, store, locale: () => locale(), addTexts: (code, texts) => Object.assign(D[code], texts), fmtDate: (d) => fmtDate(d), fmtTime: (t) => fmtTime(t), svcLogo: (l) => svcLogo(l), defs: () => umDefs(), press: (act, data) => press(act, data), um, fin, inv })
+    : null;
+// Aprieta un botón «invisible» con esa acción: así la hoja del Inicio abre cada pantalla por el mismo camino de siempre, sin repetir su código
+function press(act, data) {
+    const b = document.createElement('button'); b.type = 'button'; b.hidden = true; b.dataset.act = act;
+    Object.entries(data || {}).forEach(([k, v]) => { b.dataset[k] = v; });
+    root.appendChild(b); b.click(); b.remove();
+}
 // Crear mi avatar (Daniel, 2026-12-14): tercer botón de la foto; el avatar se guarda COMO la foto. mi-avatar.js tampoco hace nada por su cuenta; si el archivo no cargó, la foto sigue con sus dos botones de siempre.
 const av = typeof window.MiAvatar === 'function'
     ? window.MiAvatar({ S, T, esc, api, fail, errText, toast, render, root, person, addTexts: (code, texts) => Object.assign(D[code], texts) })
@@ -508,6 +519,7 @@ function guideCard() {
         <button type="button" class="mi-btn ghost block" data-act="personalize">${esc(T('customize'))}</button></section>`;
 }
 function homeView() {
+    if (home && S.me.umbral) return home.view({ defs: umDefs(), links: visibleLinks(), allLinks: S.me.links, avatar: avatar(true), greeting: greetingText(), learn: lrn && lrn.visible() ? lrn.homeCard() : '' }); // el Inicio nuevo (mi-home.js)
     const p = person(); const all = S.me.links; const links = visibleLinks();
     const finTile = (fin && fin.visible() ? fin.tile() : '') + (inv && inv.visible() ? inv.tile() : ''); // Finanzas y Facturas personales solo sale si el servidor lo permite (el interruptor global de SGN abierto; ya no depende de un negocio)
     const emptyAll = !all.length && !finTile; // nada que enseñar todavía: la guía de 3 pasos
@@ -545,21 +557,25 @@ function umLook(svc) {
         default: return { logo: cartLogo('#4F46E5', TEAM_ICON), title: T('svcTeamTitle') }; // spaces = Plan Equipo
     }
 }
-function cartTiles() {
+function umDefs() {
     const openBtn = (attrs) => `<button type="button" class="mi-btn um-btn" ${attrs}>${esc(T('open'))}</button>`;
     const alerts = Math.max(0, Number(S.me && S.me.invoices && S.me.invoices.alerts) || 0); // Facturas: solo el NÚMERO de avisos sin ver (nunca montos ni comercios)
     const invBadge = alerts ? ` <span class="inv-badge" role="img" aria-label="${esc(T(alerts === 1 ? 'i_tile_alerts_one' : 'i_tile_alerts', { n: alerts }))}">${alerts > 99 ? '99+' : alerts}</span>` : '';
     const needsConsent = !!(S.me && S.me.spaces && S.me.spaces.needsConsent); // Plan Equipo pide el aviso de privacidad de Finanzas ya aceptado
+    const mk = (attrs) => ({ openAttrs: attrs, open: openBtn(attrs) });
     const defs = [
-        { id: 'finance', tile: 'fin', sub: T('f_tile_sub'), open: openBtn('data-act="fin-open"') },
-        { id: 'invoices', tile: 'inv', sub: T('i_tile_sub'), badge: invBadge, open: openBtn('data-act="inv-open"') },
+        { id: 'finance', tile: 'fin', sub: T('f_tile_sub'), ...mk('data-act="fin-open"') },
+        { id: 'invoices', tile: 'inv', sub: T('i_tile_sub'), badge: invBadge, ...mk('data-act="inv-open"') },
         { id: 'connect', sub: T('svcConnectSub') },
         { id: 'gps', sub: T('svcGpsSub') },
-        { id: 'invest', tile: 'opp', sub: T('svcOppSub'), open: openBtn('data-act="svc-open" data-svc="opp"') }, // Inversiones (la sección «Invertir» de Oportunidades)
-        { id: 'loans', tile: 'loan', sub: T('svcLoanSub'), open: openBtn('data-act="svc-open" data-svc="loan"') }, // Préstamos con un prestamista aliado
-        { id: 'spaces', tile: 'team', sub: T('svcTeamSub'), open: openBtn(needsConsent ? 'data-act="svc-consent"' : 'data-act="sp-open"') }, // Plan Equipo = Espacios compartidos
+        { id: 'invest', tile: 'opp', sub: T('svcOppSub'), ...mk('data-act="svc-open" data-svc="opp"') }, // Inversiones (la sección «Invertir» de Oportunidades)
+        { id: 'loans', tile: 'loan', sub: T('svcLoanSub'), ...mk('data-act="svc-open" data-svc="loan"') }, // Préstamos con un prestamista aliado
+        { id: 'spaces', tile: 'team', sub: T('svcTeamSub'), ...mk(needsConsent ? 'data-act="svc-consent"' : 'data-act="sp-open"') }, // Plan Equipo = Espacios compartidos
     ];
-    return um ? um.list(defs.map((d) => ({ ...d, ...umLook(d.id) }))) : ''; // el encabezado con el resumen y las fichas agrupadas por estado (Activos, Disponibles, Próximamente)
+    return defs.map((d) => ({ ...d, ...umLook(d.id) }));
+}
+function cartTiles() {
+    return um ? um.list(umDefs()) : ''; // el encabezado con el resumen y las fichas agrupadas por estado (Activos, Disponibles, Próximamente)
 }
 
 // ---------- Avisos (la campana) ----------
@@ -915,6 +931,7 @@ function modalView() {
     if (m.type === 'ios-note') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true" aria-labelledby="mi-ios-t"><h2 id="mi-ios-t">${esc(T('ac_ios_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_ios_why'))}</p><ol class="mi-ios-steps"><li>${esc(T('ac_ios_1'))}</li><li>${esc(T('ac_ios_2'))}</li><li>${esc(T('ac_ios_3'))}</li></ol><button type="button" class="mi-btn block" data-act="modal-close">${esc(T('ac_ios_ok'))}</button></div></div>`;
     if (av && /^av-/.test(m.type)) return av.modal(m);
     if (um && /^um-/.test(m.type)) return um.modal(m);
+    if (home && /^home-/.test(m.type)) return home.modal(m);
     if (m.type === 'ph-list') return savedListModal();
     if (m.type === 'ph-saved') return savedModal(m);
     return '';
@@ -956,6 +973,7 @@ function render() {
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
     else if (S.modal && S.modal.type === 'crop') drawCrop();
     else if (S.modal && um && /^um-/.test(S.modal.type)) um.focus(); // la hoja de cobro lleva el foco a su primer botón
+    else if (S.modal && home && /^home-/.test(S.modal.type)) home.focus(); // y la del Inicio también
     else if (active && document.getElementById(active) && /^mi-/.test(active)) document.getElementById(active).focus();
     if (sup) sup.noteScreen(screenTitle(), S.view, S.tab); // «Pedir soporte» propone «¿Dónde pasó?» con la última pantalla que la persona visitó
     if (ico) ico.afterRender(); // la tarjeta del ícono dibuja su vista previa cuando ya está en pantalla
@@ -970,6 +988,7 @@ async function ensurePhoto() {
     try { const out = await api('GET', '/photo'); S.photo = out.image; S.photoVer = p.photoVersion; } catch { /* sin foto por ahora: se ve la inicial */ }
 }
 async function loadNext() {
+    if (home) home.load().catch(() => { /* el Inicio se queda con lo que ya tenía */ }); // el saldo del mes y las facturas por pedir del Inicio (se piden aparte de las citas)
     if (!person() || !person().showNext) return;
     try { S.next = (await api('GET', '/next')).next; } catch (e) { if (!fail(e, true)) S.next = S.next || []; }
 }
@@ -1222,6 +1241,7 @@ root.addEventListener('click', async (event) => {
     if (hp && /^hlp-/.test(act)) { await hp.click(act, el); return; }
     if (sup && /^sup-/.test(act)) { await sup.click(act, el); return; }
     if (um && /^um-/.test(act)) { await um.click(act, el); return; }
+    if (home && /^home-/.test(act)) { await home.click(act, el); return; }
     if (av && /^av-/.test(act)) { await av.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;

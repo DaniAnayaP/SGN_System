@@ -1,0 +1,398 @@
+// «Mi cartera» (App 2) · INICIO de Umbral (Daniel, 2026-12-15, «Me encantó, hazlo súbelo»): la pantalla de arranque como RESUMEN de todo lo que la persona tiene.
+//   · Un ANILLO con los siete servicios de Umbral, uno por tramo y en su color: lleno = contratado, se va vaciando = en prueba (los días que quedan), rayado = solicitud enviada, tenue = disponible, gris = próximamente.
+//     Se dibuja solo al abrir la app (una vez; si la persona apagó las animaciones, aparece quieto). Tocar un tramo abre su resumen (si ya lo tiene) o la hoja «Conocer el servicio» (si no).
+//   · Una línea «N cosas por atender hoy» y la lista «Hoy»: sus citas, las facturas por pedir, los pagos que vencen, las pruebas que terminan y los avisos de Plan Equipo. Todo sale de datos que la app YA tiene.
+//   · Cuatro acciones rápidas (Gasto, Ingreso, Factura, Negocio): abren el formulario de siempre sin pasar primero por el servicio. Solo salen las de los servicios que la persona ya tiene.
+//   · Cada servicio activo con su dato vivo (Finanzas: el saldo del mes; Facturas: cuántas faltan por pedir; Plan Equipo: espacios y avisos) y los que aún no usa, en «Por descubrir» con su prueba.
+//   · El ojito oculta los montos (se recuerda en este aparato). Sin servicios todavía no hay pantalla vacía: el anillo completo, tenue, invita a empezar la prueba.
+// Los montos solo se leen con la sesión de la persona (las mismas rutas que ya usan Finanzas y Facturas, con sus mismas puertas); nada nuevo sale del servidor. mi-home.js no hace nada por su cuenta: mi-app.js lo arma
+// (sin él, el Inicio de siempre).
+(function () {
+const TXT = {
+    es: {
+        hm_hide: 'Ocultar montos', hm_show: 'Mostrar montos',
+        hm_attn0: 'Todo al día por hoy', hm_attn1: '1 cosa por atender hoy', hm_attn: '{n} cosas por atender hoy', hm_attn_go: 'Ver',
+        hm_ov: 'Tu Umbral', hm_ring: 'Tus siete servicios de Umbral',
+        hm_mid1: '1 activo', hm_mid: '{n} activos', hm_mid_of: 'de 7 servicios', hm_mid_0: '0 de 7', hm_mid_0s: 'servicios',
+        hm_cap: 'Toca un servicio del anillo para ver cómo va.', hm_cap_first: 'Elige tu primer servicio: {n} días gratis, sin tarjeta.',
+        hm_leg_on: 'Contratado', hm_leg_trial: 'En prueba', hm_leg_req: 'Solicitado', hm_leg_av: 'Disponible',
+        hm_q_expense: 'Gasto', hm_q_income: 'Ingreso', hm_q_invoice: 'Factura', hm_q_biz: 'Negocio', hm_quick: 'Acciones rápidas',
+        hm_today: 'Hoy', hm_svc: 'Mis servicios', hm_disc: 'Por descubrir', hm_biz: 'Mis negocios', hm_biz_add: 'Agregar', hm_biz_next: 'Cita {date}', hm_biz_none: 'Sin citas',
+        hm_t_inv1: '1 factura por pedir', hm_t_inv: '{n} facturas por pedir', hm_t_inv_late1: 'Una ya venció', hm_t_inv_late: 'Ya vencieron {n}', hm_t_inv_next: 'La primera vence el {date}',
+        hm_t_debt: 'Pago de «{name}»', hm_t_debt_due: 'Vence el {date} · {amt}', hm_t_debt_late: 'Venció el {date} · {amt}',
+        hm_t_trial: 'Termina tu prueba de {svc}', hm_t_trial_d: 'Quedan {n} días · puedes contratarlo', hm_t_trial_d1: 'Queda 1 día · puedes contratarlo',
+        hm_t_space1: '1 aviso nuevo en Plan Equipo', hm_t_space: '{n} avisos nuevos en Plan Equipo', hm_t_space_s: 'Míralo para ponerte al día',
+        hm_tag_today: 'Hoy', hm_tag_late: 'Vencido', hm_tag_d1: '1 día', hm_tag_d: '{n} días',
+        hm_p_trial: 'En prueba · {n} días', hm_p_trial1: 'En prueba · 1 día', hm_p_on: 'Contratado', hm_p_open: 'Abierto', hm_p_req: 'Solicitud enviada', hm_p_try: 'Prueba de {n} días', hm_p_ended: 'Prueba terminada', hm_p_cend: 'Contrato vencido', hm_p_rej: 'No aceptada', hm_p_soon: 'Próximamente', hm_p_closed: 'Cerrado por ahora',
+        hm_f_month: 'Saldo de {month}', hm_f_in: 'Entran', hm_f_out: 'Salen', hm_f_budget: 'Te quedan {amt} de tu presupuesto del mes.', hm_f_over: 'Ya pasaste tu presupuesto del mes por {amt}.', hm_f_empty: 'Aún no anotas movimientos este mes.',
+        hm_f_consent: 'Acepta el aviso de privacidad para ver tu resumen.', hm_f_loading: 'Cargando tu resumen…', hm_f_err: 'No pudimos cargar tu resumen. Ábrelo para verlo.',
+        hm_i_unit: 'por pedir', hm_i_unit1: 'por pedir', hm_i_ok: 'Al día', hm_i_ok_s: 'No te falta pedir ninguna factura.', hm_i_err: 'Ábrelo para ver tus facturas.', hm_i_loading: 'Cargando…',
+        hm_s_unit: 'espacios', hm_s_unit1: 'espacio', hm_s_none: 'Aún sin espacios', hm_s_notices1: '1 aviso nuevo.', hm_s_notices: '{n} avisos nuevos.', hm_s_quiet: 'Sin avisos nuevos.', hm_s_consent: 'Acepta el aviso de privacidad para empezar.',
+        hm_l_sub: 'Pide o sigue tu préstamo con un prestamista aliado.', hm_o_sub: 'Mira las oportunidades y avisa cuál te interesa.', hm_req_sub: 'El equipo de SGN la está revisando.',
+        hm_sheet_open: 'Abrir', hm_sheet_add_expense: '＋ Anotar gasto', hm_sheet_add_inv: '＋ Gasto a facturar', hm_sheet_info: 'Qué es este servicio', hm_sheet_close: 'Cerrar',
+        hm_st2: 'Elegir tu primer servicio', hm_st2b: '{n} días gratis, sin tarjeta', hm_code: 'Tengo el código de un negocio', hm_first_cta: 'Elegir mi primer servicio',
+    },
+    en: {
+        hm_hide: 'Hide amounts', hm_show: 'Show amounts',
+        hm_attn0: 'All caught up for today', hm_attn1: '1 thing needs your attention today', hm_attn: '{n} things need your attention today', hm_attn_go: 'See',
+        hm_ov: 'Your Umbral', hm_ring: 'Your seven Umbral services',
+        hm_mid1: '1 active', hm_mid: '{n} active', hm_mid_of: 'of 7 services', hm_mid_0: '0 of 7', hm_mid_0s: 'services',
+        hm_cap: 'Tap a service on the ring to see how it is going.', hm_cap_first: 'Pick your first service: {n} days free, no card.',
+        hm_leg_on: 'Subscribed', hm_leg_trial: 'In trial', hm_leg_req: 'Requested', hm_leg_av: 'Available',
+        hm_q_expense: 'Expense', hm_q_income: 'Income', hm_q_invoice: 'Invoice', hm_q_biz: 'Business', hm_quick: 'Quick actions',
+        hm_today: 'Today', hm_svc: 'My services', hm_disc: 'To discover', hm_biz: 'My businesses', hm_biz_add: 'Add', hm_biz_next: 'Appt. {date}', hm_biz_none: 'No appointments',
+        hm_t_inv1: '1 invoice to request', hm_t_inv: '{n} invoices to request', hm_t_inv_late1: 'One is overdue', hm_t_inv_late: '{n} are overdue', hm_t_inv_next: 'The first is due {date}',
+        hm_t_debt: 'Payment of “{name}”', hm_t_debt_due: 'Due {date} · {amt}', hm_t_debt_late: 'Was due {date} · {amt}',
+        hm_t_trial: 'Your {svc} trial is ending', hm_t_trial_d: '{n} days left · you can subscribe', hm_t_trial_d1: '1 day left · you can subscribe',
+        hm_t_space1: '1 new notice in Team Plan', hm_t_space: '{n} new notices in Team Plan', hm_t_space_s: 'Take a look to catch up',
+        hm_tag_today: 'Today', hm_tag_late: 'Overdue', hm_tag_d1: '1 day', hm_tag_d: '{n} days',
+        hm_p_trial: 'In trial · {n} days', hm_p_trial1: 'In trial · 1 day', hm_p_on: 'Subscribed', hm_p_open: 'Open', hm_p_req: 'Request sent', hm_p_try: '{n}-day trial', hm_p_ended: 'Trial ended', hm_p_cend: 'Subscription ended', hm_p_rej: 'Not accepted', hm_p_soon: 'Coming soon', hm_p_closed: 'Closed for now',
+        hm_f_month: 'Balance for {month}', hm_f_in: 'In', hm_f_out: 'Out', hm_f_budget: 'You have {amt} left in this month’s budget.', hm_f_over: 'You are over this month’s budget by {amt}.', hm_f_empty: 'You have not noted any entries this month.',
+        hm_f_consent: 'Accept the privacy notice to see your summary.', hm_f_loading: 'Loading your summary…', hm_f_err: 'We could not load your summary. Open it to see it.',
+        hm_i_unit: 'to request', hm_i_unit1: 'to request', hm_i_ok: 'All caught up', hm_i_ok_s: 'You have no invoice left to request.', hm_i_err: 'Open it to see your invoices.', hm_i_loading: 'Loading…',
+        hm_s_unit: 'spaces', hm_s_unit1: 'space', hm_s_none: 'No spaces yet', hm_s_notices1: '1 new notice.', hm_s_notices: '{n} new notices.', hm_s_quiet: 'No new notices.', hm_s_consent: 'Accept the privacy notice to start.',
+        hm_l_sub: 'Ask for or follow your loan with an allied lender.', hm_o_sub: 'See the opportunities and say which one interests you.', hm_req_sub: 'The SGN team is reviewing it.',
+        hm_sheet_open: 'Open', hm_sheet_add_expense: '＋ Note an expense', hm_sheet_add_inv: '＋ Expense to invoice', hm_sheet_info: 'What this service is', hm_sheet_close: 'Close',
+        hm_st2: 'Pick your first service', hm_st2b: '{n} days free, no card', hm_code: 'I have a business code', hm_first_cta: 'Pick my first service',
+    },
+};
+const ORDER = ['finance', 'invoices', 'spaces', 'loans', 'invest', 'connect', 'gps'];
+const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B' };
+const SVG = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const ICON = {
+    cal: SVG('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
+    chev: SVG('<path d="M9 6l6 6-6 6"/>'),
+    eye: SVG('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+    eyeoff: SVG('<path d="M3 3l18 18"/><path d="M10.6 5.2A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.2 6.9C3.6 8.8 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
+    up: SVG('<path d="M12 20V6"/><path d="M6 11l6-6 6 6"/>'),
+    down: SVG('<path d="M12 4v14"/><path d="M6 13l6 6 6-6"/>'),
+    receipt: SVG('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
+    qr: SVG('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2v6h-4M14 18v2"/>'),
+    clock: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    plus: SVG('<path d="M12 5v14M5 12h14"/>'),
+    check: SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+};
+// el dibujo (solo las líneas) de un ícono de servicio: se saca del logo que ya trae cada ficha
+const rawIcon = (logoHtml) => { const m = /<svg[\s\S]*<\/svg>/.exec(logoHtml || ''); return m ? m[0] : ''; };
+
+window.MiHome = function MiHome(H) {
+    const { S, T, esc } = H;
+    H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
+    // lo que se leyó de Finanzas y Facturas para pintar el Inicio (solo en memoria; se borra al salir). undefined = todavía no se pide; null = no aplica
+    const HM = { fin: undefined, items: [], inv: undefined, at: 0, busy: false, t0: 0, hide: null };
+    const me = (svc) => (S.me && S.me.umbral && S.me.umbral[svc]) || null;
+    const has = (svc) => !!(me(svc) && me(svc).access);
+    const listed = (svc) => has(svc) || (svc === 'finance' && !!(H.fin && H.fin.visible())) || (svc === 'invoices' && !!(H.inv && H.inv.visible())) || (svc === 'spaces' && !!(S.me && S.me.spaces && S.me.spaces.visible));
+    const hidden = () => { if (HM.hide === null) HM.hide = H.store.get('homeHide', '0') === '1'; return HM.hide; };
+    const lang = () => H.locale();
+    const money = (cents, cur) => { try { return new Intl.NumberFormat(lang(), { style: 'currency', currency: cur || 'MXN', minimumFractionDigits: cents % 100 === 0 ? 0 : 2, maximumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100); } catch { return `$${(cents / 100).toFixed(2)}`; } };
+    const amt = (cents, cur) => `<span class="hm-amt"${hidden() ? ' aria-hidden="true"' : ''}>${esc(money(cents, cur))}</span>`;
+    const ymdLocal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const utc = (ymd) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; };
+    const daysTo = (ymd, today) => Math.round((utc(ymd) - utc(today)) / 86400000);
+    const shortDate = (ymd) => (Number.isNaN(utc(ymd)) ? '' : new Date(utc(ymd)).toLocaleDateString(lang(), { day: 'numeric', month: 'short', timeZone: 'UTC' }));
+    const monthName = (ymd) => (Number.isNaN(utc(ymd)) ? '' : new Date(utc(ymd)).toLocaleDateString(lang(), { month: 'long', timeZone: 'UTC' }));
+
+    // ---------- lo que se lee ----------
+    async function loadFin() {
+        const today = ymdLocal();
+        try {
+            const s = await H.api('GET', `/fin/summary?month=${today.slice(0, 7)}`);
+            HM.fin = { ok: true, month: today.slice(0, 7), income: s.incomeCents, expense: s.expenseCents, balance: s.balanceCents, budgetTotal: s.budgetTotalCents, budgetLeft: s.budgetLeftCents, cur: s.currency || 'MXN', moves: (s.movementCount !== undefined ? s.movementCount : s.incomeCents + s.expenseCents) };
+        } catch (e) {
+            if (H.fail(e, true)) return false;
+            HM.fin = e && e.code === 'FIN_CONSENT' ? { consent: false } : (HM.fin && HM.fin.ok ? HM.fin : { err: true });
+            HM.items = []; return true;
+        }
+        try {
+            const it = await H.api('GET', '/fin/items');
+            const limit = ymdLocal(new Date(Date.now() + 14 * 86400000));
+            HM.items = (it.items || []).filter((x) => (x.kind === 'debt' || x.kind === 'loan_in') && !x.closed && x.due && x.due <= limit).sort((a, b) => String(a.due).localeCompare(String(b.due))).slice(0, 2);
+        } catch (e) { if (H.fail(e, true)) return false; }
+        return true;
+    }
+    async function loadInv() {
+        try {
+            const s = await H.api('GET', '/inv/summary');
+            const c = s.counts || {}; const soon = (s.soon || [])[0] || null;
+            HM.inv = { ok: true, today: s.today || ymdLocal(), open: (c.to_request || 0) + (c.requested || 0) + (c.overdue || 0), overdue: c.overdue || 0, next: soon && soon.deadlineOn ? soon.deadlineOn : '', nextDays: soon && soon.daysLeft !== null && soon.daysLeft !== undefined ? soon.daysLeft : null };
+        } catch (e) { if (H.fail(e, true)) return false; HM.inv = HM.inv && HM.inv.ok ? HM.inv : { err: true }; }
+        return true;
+    }
+    // Se pide al entrar a Inicio (y al volver a abrir la app); si ya se leyó hace segundos, no se vuelve a pedir
+    async function load(force) {
+        if (!S.token || !S.me || S.me.mustChange || HM.busy) return;
+        if (!force && Date.now() - HM.at < 10000) return;
+        HM.busy = true;
+        try {
+            const jobs = [];
+            if (listed('finance')) jobs.push(loadFin()); else { HM.fin = null; HM.items = []; }
+            if (listed('invoices')) jobs.push(loadInv()); else HM.inv = null;
+            if (!jobs.length) { HM.at = Date.now(); return; } // nada que leer: no hay por qué repintar
+            const done = await Promise.all(jobs);
+            if (done.includes(false)) return; // la sesión terminó: ya se avisó
+            HM.at = Date.now();
+        } finally { HM.busy = false; }
+        if (S.tab === 'home' && !S.view && (!S.modal || S.modal.type === 'home-svc')) H.render();
+    }
+    function reset() { HM.fin = undefined; HM.items = []; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; }
+
+    // ---------- el anillo ----------
+    const CX = 110; const R = 82; const SW = 32; const SPAN = 360 / 7; const GAP = 6;
+    const pt = (a) => [CX + R * Math.cos((a * Math.PI) / 180), CX + R * Math.sin((a * Math.PI) / 180)];
+    const arc = (a0, a1) => { const p = pt(a0); const q = pt(a1); return `M${p[0].toFixed(2)} ${p[1].toFixed(2)} A${R} ${R} 0 0 1 ${q[0].toFixed(2)} ${q[1].toFixed(2)}`; };
+    function ringState(svc) {
+        const u = me(svc);
+        if (!u) return { s: 'av' };
+        if (u.state === 'open_all' || u.state === 'contracted') return { s: 'on' };
+        if (u.state === 'trial') { const total = Math.max(1, Number(u.trialDays) || 30); return { s: 'trial', f: Math.min(1, Math.max(0.08, (Number(u.daysLeft) || 0) / total)) }; }
+        if (u.state === 'requested') return { s: 'req' };
+        if (u.state === 'not_ready' || u.state === 'closed') return { s: 'soon' };
+        return { s: 'av' };
+    }
+    function ring(defs, first, el) {
+        let defsSvg = ''; let arcs = ''; let btns = '';
+        ORDER.forEach((svc, i) => {
+            const st = first ? (svc === 'connect' || svc === 'gps' ? { s: 'soon' } : { s: 'av' }) : ringState(svc);
+            const a0 = -90 + i * SPAN - SPAN / 2 + GAP / 2; const a1 = a0 + SPAN - GAP; const mid = pt((a0 + a1) / 2); const c = COLOR[svc];
+            const d = arc(a0, a1); const del = (i * 0.09).toFixed(2);
+            const def = defs.find((x) => x.id === svc) || { title: svc, logo: '' };
+            let inner = '';
+            if (st.s === 'req') defsSvg += `<pattern id="hm-h${i}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)" style="--c:${c}"><rect class="hm-h-bg" width="7" height="7"/><rect class="hm-h-ln" width="3.2" height="7"/></pattern>`;
+            const base = st.s === 'on' ? 'hm-on' : st.s === 'trial' ? 'hm-tr' : st.s === 'req' ? '' : st.s === 'av' ? 'hm-av' : 'hm-so';
+            inner += `<path class="hm-arc ${base}" style="--c:${c}${st.s === 'req' ? `;stroke:url(#hm-h${i})` : ''}" d="${d}" pathLength="100" stroke-width="${SW}" fill="none"/>`;
+            if (st.s === 'trial') inner += `<path class="hm-arc hm-on hm-draw" style="--c:${c};--d:${del}s" d="${d}" pathLength="100" stroke-width="${SW}" fill="none" stroke-dasharray="${(st.f * 100).toFixed(1)} 100"/>`;
+            // el ícono va blanco sobre lo lleno, gris en «próximamente» y, sobre un tramo tenue, del color del servicio (aclarado en oscuro para que se lea)
+            const solid = st.s === 'on' || (st.s === 'trial' && st.f >= 0.55);
+            const inkAttr = solid ? 'style="color:#ffffff"' : st.s === 'soon' ? 'style="color:var(--mi-muted)"' : `class="hm-i-t" style="--c:${c}"`;
+            const icon = rawIcon(def.logo).replace('<svg ', `<svg x="${(mid[0] - 10).toFixed(1)}" y="${(mid[1] - 10).toFixed(1)}" width="20" height="20" ${inkAttr} `);
+            if (st.s === 'req') inner += `<circle cx="${mid[0].toFixed(1)}" cy="${mid[1].toFixed(1)}" r="12.5" class="hm-chip"/>${ICON.clock.replace('<svg ', `<svg x="${(mid[0] - 9.5).toFixed(1)}" y="${(mid[1] - 9.5).toFixed(1)}" width="19" height="19" class="hm-i-t" style="--c:${c}" `)}`;
+            else inner += `<g class="hm-ico" style="--d:${del}s">${icon}</g>`;
+            arcs += inner;
+            btns += `<button type="button" class="hm-seg" data-act="home-seg" data-svc="${svc}" style="left:${((mid[0] / 220) * 100).toFixed(2)}%;top:${((mid[1] / 220) * 100).toFixed(2)}%" aria-label="${esc(def.title)} · ${esc(pillText(me(svc)))}"></button>`;
+        });
+        return `<div class="hm-wheel"><svg viewBox="0 0 220 220" role="img" aria-label="${esc(T('hm_ring'))}"><defs>${defsSvg}</defs>${arcs}</svg>${btns}`;
+    }
+    function pillText(u) {
+        if (!u) return '';
+        switch (u.state) {
+            case 'open_all': return T('hm_p_open');
+            case 'trial': return T(u.daysLeft === 1 ? 'hm_p_trial1' : 'hm_p_trial', { n: u.daysLeft });
+            case 'contracted': return T('hm_p_on');
+            case 'requested': return T('hm_p_req');
+            case 'trial_ended': return T('hm_p_ended');
+            case 'contract_ended': return T('hm_p_cend');
+            case 'rejected': return T('hm_p_rej');
+            case 'not_ready': return T('hm_p_soon');
+            case 'closed': return T('hm_p_closed');
+            default: return T('hm_p_try', { n: u.trialDays });
+        }
+    }
+    const pillCls = (u) => (!u ? 'av' : ['open_all', 'contracted', 'trial'].includes(u.state) ? 'ok' : u.state === 'requested' ? 'wt' : ['trial_ended', 'contract_ended', 'rejected'].includes(u.state) ? 'wn' : u.state === 'not_ready' || u.state === 'closed' ? 'so' : 'av');
+    const pill = (u) => `<span class="hm-pill hm-p-${pillCls(u)}">${esc(pillText(u))}</span>`;
+
+    // ---------- «Hoy» ----------
+    function todayItems(defs) {
+        const out = []; const sp = S.me && S.me.spaces;
+        const title = (svc) => ((defs.find((d) => d.id === svc) || {}).title || svc);
+        const opens = (svc) => ((defs.find((d) => d.id === svc) || {}).openAttrs || '');
+        const p = S.me && S.me.person;
+        if (p && p.showNext && Array.isArray(S.next)) for (const a of S.next.slice(0, 2)) out.push({ icon: ICON.cal, color: 'var(--mi-primary)', title: `${H.fmtDate(a.date)} · ${H.fmtTime(a.time)}`, sub: `${a.serviceName} · ${a.businessName}`, attrs: `data-act="open" data-id="${esc(String(a.linkId))}"` });
+        const inv = HM.inv;
+        if (listed('invoices') && inv && inv.ok && inv.open > 0) {
+            const sub = inv.overdue > 0 ? T(inv.overdue === 1 ? 'hm_t_inv_late1' : 'hm_t_inv_late', { n: inv.overdue }) : (inv.next ? T('hm_t_inv_next', { date: shortDate(inv.next) }) : '');
+            const tag = inv.overdue > 0 ? T('hm_tag_late') : (inv.nextDays !== null && inv.nextDays <= 3 ? (inv.nextDays <= 0 ? T('hm_tag_today') : T(inv.nextDays === 1 ? 'hm_tag_d1' : 'hm_tag_d', { n: inv.nextDays })) : '');
+            out.push({ icon: rawIcon((defs.find((d) => d.id === 'invoices') || {}).logo), color: COLOR.invoices, title: T(inv.open === 1 ? 'hm_t_inv1' : 'hm_t_inv', { n: inv.open }), sub, tag, tagWarn: true, attrs: opens('invoices') });
+        }
+        if (listed('finance') && HM.fin && HM.fin.ok) {
+            const today = ymdLocal();
+            for (const it of HM.items) {
+                const d = daysTo(it.due, today); const late = d < 0;
+                out.push({ icon: rawIcon((defs.find((x) => x.id === 'finance') || {}).logo), color: COLOR.finance, title: T('hm_t_debt', { name: it.name }), subHtml: esc(T(late ? 'hm_t_debt_late' : 'hm_t_debt_due', { date: '\u0001', amt: '\u0002' })).replace('\u0001', esc(shortDate(it.due))).replace('\u0002', amt(it.remainingCents, HM.fin.cur)), tag: late ? T('hm_tag_late') : d <= 7 ? (d === 0 ? T('hm_tag_today') : T(d === 1 ? 'hm_tag_d1' : 'hm_tag_d', { n: d })) : '', tagWarn: true, attrs: opens('finance') });
+            }
+        }
+        for (const svc of ORDER) {
+            const u = me(svc);
+            if (u && u.state === 'trial' && u.daysLeft !== null && u.daysLeft !== undefined && u.daysLeft <= 7) out.push({ icon: rawIcon((defs.find((d) => d.id === svc) || {}).logo), color: COLOR[svc], title: T('hm_t_trial', { svc: title(svc) }), sub: T(u.daysLeft === 1 ? 'hm_t_trial_d1' : 'hm_t_trial_d', { n: u.daysLeft }), attrs: `data-act="um-sub" data-svc="${svc}"` });
+        }
+        if (listed('spaces') && sp && Number(sp.notices) > 0) out.push({ icon: rawIcon((defs.find((d) => d.id === 'spaces') || {}).logo), color: COLOR.spaces, title: T(sp.notices === 1 ? 'hm_t_space1' : 'hm_t_space', { n: sp.notices }), sub: T('hm_t_space_s'), attrs: opens('spaces') });
+        return out.slice(0, 6);
+    }
+    function todayCard(items) {
+        if (!items.length) return '';
+        const row = (r) => `<button type="button" class="hm-row" ${r.attrs}><span class="hm-d" style="--svc:${r.color}">${r.icon}</span><span class="hm-rt"><b>${esc(r.title)}</b><span>${r.subHtml || esc(r.sub || '')}</span></span>${r.tag ? `<u class="hm-tag">${esc(r.tag)}</u>` : `<span class="hm-ch">${ICON.chev}</span>`}</button>`;
+        return `<section id="hm-today" class="hm-sec" aria-labelledby="hm-today-t"><div class="hm-sl"><span id="hm-today-t">${esc(T('hm_today'))}</span><em>${items.length}</em></div><div class="hm-card">${items.map(row).join('')}</div></section>`;
+    }
+
+    // ---------- tarjetas de cada servicio ----------
+    const smallLogo = (d) => d.logo;
+    function finTile(d) {
+        const f = HM.fin; const u = me('finance');
+        let body;
+        if (f === undefined) body = `<span class="hm-sub">${esc(T('hm_f_loading'))}</span>`;
+        else if (f && f.consent === false) body = `<span class="hm-sub">${esc(T('hm_f_consent'))}</span>`;
+        else if (f && f.err) body = `<span class="hm-sub">${esc(T('hm_f_err'))}</span>`;
+        else if (f && f.ok) {
+            const tot = f.income + f.expense;
+            const budget = f.budgetTotal > 0 ? `<span class="hm-sub">${(f.budgetLeft >= 0 ? esc(T('hm_f_budget', { amt: '\u0001' })) : esc(T('hm_f_over', { amt: '\u0001' }))).replace('\u0001', amt(Math.abs(f.budgetLeft), f.cur))}</span>` : '';
+            body = `<span class="hm-lbl">${esc(T('hm_f_month', { month: monthName(`${f.month}-01`) }))}</span><span class="hm-big">${amt(f.balance, f.cur)}</span>`
+                + (tot > 0 ? `<span class="hm-bar" aria-hidden="true"><i style="width:${((f.income / tot) * 100).toFixed(1)}%;background:var(--mi-ok)"></i><i style="width:${((f.expense / tot) * 100).toFixed(1)}%;background:var(--mi-warn)"></i></span><span class="hm-mini"><span>${esc(T('hm_f_in'))}<b style="color:var(--mi-ok)">+${amt(f.income, f.cur)}</b></span><span>${esc(T('hm_f_out'))}<b>−${amt(f.expense, f.cur)}</b></span></span>${budget}` : `<span class="hm-sub">${esc(T('hm_f_empty'))}</span>`);
+        } else body = '';
+        return `<button type="button" class="hm-tile hm-wide" style="--svc:${COLOR.finance}" ${d.openAttrs} data-svc-tile="fin"><span class="hm-th">${smallLogo(d)}<b>${esc(d.title)}</b>${pill(u)}</span>${body}</button>`;
+    }
+    function metricOf(svc) {
+        const sp = S.me && S.me.spaces; const u = me(svc);
+        if (svc === 'invoices') {
+            const i = HM.inv;
+            if (i === undefined) return { sub: T('hm_i_loading') };
+            if (i && i.err) return { sub: T('hm_i_err') };
+            if (i && i.ok && i.open > 0) return { big: String(i.open), unit: T(i.open === 1 ? 'hm_i_unit1' : 'hm_i_unit'), sub: i.overdue > 0 ? T(i.overdue === 1 ? 'hm_t_inv_late1' : 'hm_t_inv_late', { n: i.overdue }) : (i.next ? T('hm_t_inv_next', { date: shortDate(i.next) }) : '') };
+            return { big: T('hm_i_ok'), sub: T('hm_i_ok_s'), small: true };
+        }
+        if (svc === 'spaces') {
+            if (sp && sp.needsConsent) return { sub: T('hm_s_consent') };
+            const n = Number(sp && sp.count) || 0; const nt = Number(sp && sp.notices) || 0;
+            if (!n) return { big: T('hm_s_none'), small: true, sub: '' };
+            return { big: String(n), unit: T(n === 1 ? 'hm_s_unit1' : 'hm_s_unit'), sub: nt ? T(nt === 1 ? 'hm_s_notices1' : 'hm_s_notices', { n: nt }) : T('hm_s_quiet') };
+        }
+        if (svc === 'loans') return { sub: u && u.state === 'requested' ? T('hm_req_sub') : T('hm_l_sub') };
+        if (svc === 'invest') return { sub: T('hm_o_sub') };
+        return { sub: '' };
+    }
+    function liveTile(d) {
+        const u = me(d.id); const m = metricOf(d.id);
+        return `<button type="button" class="hm-tile" style="--svc:${COLOR[d.id]}" ${d.openAttrs} data-svc-tile="${esc(d.tile || d.id)}"><span class="hm-th">${smallLogo(d)}<b>${esc(d.title)}</b></span>${pill(u)}`
+            + (m.big ? `<span class="hm-big${m.small ? ' hm-bs' : ''}">${esc(m.big)}${m.unit ? `<small>${esc(m.unit)}</small>` : ''}</span>` : '') + (m.sub ? `<span class="hm-sub">${esc(m.sub)}</span>` : '') + '</button>';
+    }
+    // un servicio PEDIDO (Préstamos o Inversiones con solicitud enviada, sin acceso todavía)
+    function waitTile(d) {
+        return `<button type="button" class="hm-tile" style="--svc:${COLOR[d.id]}" data-act="um-info" data-svc="${d.id}" data-svc-tile="${esc(d.tile || d.id)}"><span class="hm-th">${smallLogo(d)}<b>${esc(d.title)}</b></span>${pill(me(d.id))}<span class="hm-sub">${esc(T('hm_req_sub'))}</span></button>`;
+    }
+    function discoverTile(d) {
+        const u = me(d.id);
+        return `<button type="button" class="hm-tile hm-ghost" style="--svc:${COLOR[d.id]}" data-act="um-info" data-svc="${d.id}" data-svc-tile="${esc(d.tile || d.id)}"><span class="hm-th">${smallLogo(d)}<b>${esc(d.title)}</b>${pill(u)}</span><span class="hm-sub">${esc(d.sub)}</span></button>`;
+    }
+    function bizRow(links) {
+        const next = {}; if (Array.isArray(S.next)) for (const a of S.next) if (!next[a.linkId]) next[a.linkId] = a;
+        const chip = (l) => `<button type="button" class="hm-biz" data-act="open" data-id="${l.id}">${H.svcLogo(l)}<span><b>${esc(l.name)}</b><small>${next[l.id] ? esc(T('hm_biz_next', { date: shortDate(next[l.id].date) })) : esc(T('hm_biz_none'))}</small></span></button>`;
+        return `<section class="hm-sec" aria-labelledby="hm-biz-t"><div class="hm-sl"><span id="hm-biz-t">${esc(T('hm_biz'))}</span></div><div class="hm-bizrow">${links.map(chip).join('')}<button type="button" class="hm-biz hm-add" data-act="home-q-biz"><span class="hm-plus">${ICON.plus}</span><span><b>${esc(T('hm_biz_add'))}</b></span></button></div></section>`;
+    }
+
+    // ---------- la pantalla ----------
+    function firstCard(trialDays) {
+        return `<section class="hm-sec"><div class="hm-card hm-first"><div class="hm-sl" style="padding:0 0 .5rem"><span>${esc(T('guideTitle'))}</span><em>${esc(T('guideCount', { n: 1 }))}</em></div>
+            <ol class="hm-steps"><li class="done"><i>${ICON.check}</i><span>${esc(T('guideS1'))}<span class="mi-sr"> · ${esc(T('guideDone'))}</span></span></li>
+                <li><i></i><span><b>${esc(T('hm_st2'))}</b><small>${esc(T('hm_st2b', { n: trialDays }))}</small></span></li>
+                <li><i></i><span><b>${esc(T('guideS3'))}</b><small>${esc(T('guideS3b'))}</small></span></li></ol>
+            <button type="button" class="mi-btn block" data-act="tab" data-tab="services">${esc(T('hm_first_cta'))}</button>
+            <button type="button" class="mi-btn ghost block" data-act="tab" data-tab="services" data-open-add="1">${esc(T('hm_code'))}</button>
+            <button type="button" class="mi-btn ghost block" data-act="personalize">${esc(T('customize'))}</button></div></section>`;
+    }
+    function quick(defs) {
+        const q = [];
+        const fin = has('finance') && HM.fin && HM.fin.ok;
+        if (fin) { q.push(['home-q-expense', 'hm_q_expense', ICON.up, true]); q.push(['home-q-income', 'hm_q_income', ICON.down, false]); }
+        if (has('invoices') && HM.inv && HM.inv.ok) q.push(['home-q-invoice', 'hm_q_invoice', ICON.receipt, false]);
+        if (!q.length) return '';
+        q.push(['home-q-biz', 'hm_q_biz', ICON.qr, false]);
+        return `<div class="hm-quick" role="group" aria-label="${esc(T('hm_quick'))}">${q.map((x) => `<button type="button" data-act="${x[0]}"><b${x[3] ? ' class="hm-p"' : ''}>${x[2]}</b>${esc(T(x[1]))}</button>`).join('')}</div>`;
+    }
+    const legend = () => `<div class="hm-leg"><span><i class="hm-l-on"></i>${esc(T('hm_leg_on'))}</span><span><i class="hm-l-tr"></i>${esc(T('hm_leg_trial'))}</span><span><i class="hm-l-rq"></i>${esc(T('hm_leg_req'))}</span><span><i class="hm-l-av"></i>${esc(T('hm_leg_av'))}</span></div>`;
+
+    // ctx: { defs (las siete fichas de Umbral con logo, título, subtítulo y su botón «Abrir»), links (los negocios que se ven), allLinks, avatar, greeting, guide, learn, personalize }
+    function view(ctx) {
+        const defs = ctx.defs; const hideNow = hidden();
+        if (!HM.t0) HM.t0 = Date.now();
+        if (!HM.busy && Date.now() - HM.at > 3000) setTimeout(() => { load(true).catch(() => { /* se queda con lo que tenía */ }); }, 0); // al pintar el Inicio con datos de hace más de 3 s (por ejemplo, al volver de anotar un gasto) se leen de nuevo
+        const el = (Date.now() - HM.t0) / 1000; const go = el < 2.2; // la animación de entrada solo corre al abrir la app; si se repinta a la mitad, sigue donde iba (no vuelve a empezar)
+        const active = ORDER.filter((s) => has(s)); const emptyAll = !ctx.allLinks.length && !ORDER.some((s) => listed(s));
+        const date = new Date().toLocaleDateString(lang(), { weekday: 'long', day: 'numeric', month: 'long' });
+        const eye = `<button type="button" class="hm-eye${hideNow ? ' off' : ''}" data-act="home-eye" aria-pressed="${hideNow}" aria-label="${esc(T(hideNow ? 'hm_show' : 'hm_hide'))}">${hideNow ? ICON.eyeoff : ICON.eye}</button>`;
+        const hello = `<section class="hm-hello">${ctx.avatar}<div><h1 data-bind="greeting">${esc(ctx.greeting)}</h1><small>${esc(date)}</small></div>${emptyAll ? '' : eye}</section>`;
+        const items = emptyAll ? [] : todayItems(defs);
+        const attn = emptyAll ? '' : (items.length
+            ? `<button type="button" class="hm-attn" data-act="home-today"><i></i><span>${esc(T(items.length === 1 ? 'hm_attn1' : 'hm_attn', { n: items.length }))}</span><em>${esc(T('hm_attn_go'))}${ICON.chev}</em></button>`
+            : (active.length ? `<p class="hm-attn hm-ok"><i></i><span>${esc(T('hm_attn0'))}</span></p>` : ''));
+        const trialDays = (me('finance') && me('finance').trialDays) || 30;
+        const mid = emptyAll ? `<div><span class="hm-mav">${ctx.avatar}</span><b>${esc(T('hm_mid_0'))}</b><small>${esc(T('hm_mid_0s'))}</small></div>` : `<div><span class="hm-mav">${ctx.avatar}</span><b>${esc(T(active.length === 1 ? 'hm_mid1' : 'hm_mid', { n: active.length }))}</b><small>${esc(T('hm_mid_of'))}</small></div>`;
+        const hero = `<section class="hm-hero" aria-label="${esc(T('hm_ring'))}"><span class="hm-ov">${esc(T('hm_ov'))}</span>${ring(defs, emptyAll, el)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T('hm_cap'))}</p>${emptyAll ? '' : legend()}</section>`;
+        let body = '';
+        if (emptyAll) {
+            body = firstCard(trialDays);
+        } else {
+            const liveIds = []; const waitIds = []; const discoverIds = [];
+            for (const d of defs) {
+                const u = me(d.id);
+                if (!u) continue;
+                if (listed(d.id)) liveIds.push(d.id);
+                else if (u.state === 'requested') waitIds.push(d.id);
+                else if (u.state !== 'not_ready' && u.state !== 'closed') discoverIds.push(d.id);
+            }
+            const dOf = (id) => defs.find((d) => d.id === id);
+            const live = liveIds.filter((id) => id !== 'finance').map((id) => liveTile(dOf(id)));
+            const wait = waitIds.map((id) => waitTile(dOf(id)));
+            const mine = (liveIds.includes('finance') ? finTile(dOf('finance')) : '') + (live.length || wait.length ? `<div class="hm-grid">${live.join('')}${wait.join('')}</div>` : '');
+            body = todayCard(items) + (mine ? `<section class="hm-sec" aria-labelledby="hm-svc-t"><div class="hm-sl"><span id="hm-svc-t">${esc(T('hm_svc'))}</span><a role="button" tabindex="0" data-act="tab" data-tab="services">${esc(T('manage'))}</a></div>${mine}</section>` : '')
+                + (ctx.links.length || ctx.allLinks.length ? bizRow(ctx.links) : '')
+                + (ctx.learn || '')
+                + (discoverIds.length ? `<section class="hm-sec" aria-labelledby="hm-disc-t"><div class="hm-sl"><span id="hm-disc-t">${esc(T('hm_disc'))}</span><em>${discoverIds.length}</em></div><div class="hm-list">${discoverIds.map((id) => discoverTile(dOf(id))).join('')}</div></section>` : '');
+        }
+        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}" style="--el:${el.toFixed(2)}s">${hello}${attn}${hero}${emptyAll ? '' : quick(defs)}${body}</main>`;
+    }
+
+    // ---------- la hoja al tocar un servicio que ya tiene ----------
+    function modal(m) {
+        const d = H.defs().find((x) => x.id === m.svc); const u = me(m.svc);
+        if (!d || !u) return '';
+        const svc = m.svc;
+        const met = svc === 'finance' ? sheetFin(d) : `<div class="hm-sheet-m">${(() => { const x = metricOf(svc); return (x.big ? `<span class="hm-big${x.small ? ' hm-bs' : ''}">${esc(x.big)}${x.unit ? `<small>${esc(x.unit)}</small>` : ''}</span>` : '') + (x.sub ? `<span class="hm-sub">${esc(x.sub)}</span>` : ''); })()}</div>`;
+        const open = `<button type="button" class="mi-btn hm-btn" data-act="home-go" data-go="${esc(goAct(d.openAttrs))}" data-gsvc="${esc(goSvc(d.openAttrs))}" data-hm-first>${esc(T('hm_sheet_open'))}</button>`;
+        const add = svc === 'finance' && HM.fin && HM.fin.ok ? `<button type="button" class="mi-btn ghost hm-btn" data-act="home-q-expense">${esc(T('hm_sheet_add_expense'))}</button>` : (svc === 'invoices' && HM.inv && HM.inv.ok ? `<button type="button" class="mi-btn ghost hm-btn" data-act="home-q-invoice">${esc(T('hm_sheet_add_inv'))}</button>` : '');
+        return `<div class="mi-modal-bg hm-bg" role="presentation"><div class="mi-modal hm-sheet" role="dialog" aria-modal="true" aria-labelledby="hm-sheet-t" style="--svc:${COLOR[svc]}"><span class="hm-grab" aria-hidden="true"></span><h2 id="hm-sheet-t" class="hm-th">${d.logo}<span>${esc(d.title)}</span>${pill(u)}</h2>${met}<div class="hm-btns">${open}${add}</div><button type="button" class="hm-link" data-act="um-info" data-svc="${svc}">${esc(T('hm_sheet_info'))}</button><button type="button" class="hm-link" data-act="home-close">${esc(T('hm_sheet_close'))}</button></div></div>`;
+    }
+    function sheetFin(d) {
+        const f = HM.fin;
+        if (f === undefined) return `<div class="hm-sheet-m"><span class="hm-sub">${esc(T('hm_f_loading'))}</span></div>`;
+        if (f && f.consent === false) return `<div class="hm-sheet-m"><span class="hm-sub">${esc(T('hm_f_consent'))}</span></div>`;
+        if (!f || !f.ok) return `<div class="hm-sheet-m"><span class="hm-sub">${esc(T('hm_f_err'))}</span></div>`;
+        const tot = f.income + f.expense;
+        return `<div class="hm-sheet-m"><span class="hm-lbl">${esc(T('hm_f_month', { month: monthName(`${f.month}-01`) }))}</span><span class="hm-big hm-xl">${amt(f.balance, f.cur)}</span>`
+            + (tot > 0 ? `<span class="hm-bar" aria-hidden="true"><i style="width:${((f.income / tot) * 100).toFixed(1)}%;background:var(--mi-ok)"></i><i style="width:${((f.expense / tot) * 100).toFixed(1)}%;background:var(--mi-warn)"></i></span><span class="hm-mini"><span>${esc(T('hm_f_in'))}<b style="color:var(--mi-ok)">+${amt(f.income, f.cur)}</b></span><span>${esc(T('hm_f_out'))}<b>−${amt(f.expense, f.cur)}</b></span></span>` : `<span class="hm-sub">${esc(T('hm_f_empty'))}</span>`) + '</div>';
+    }
+    // de «data-act="svc-open" data-svc="opp"» a lo que hay que «apretar»
+    const goAct = (attrs) => { const m = /data-act="([^"]+)"/.exec(attrs || ''); return m ? m[1] : ''; };
+    const goSvc = (attrs) => { const m = /data-svc="([^"]+)"/.exec(attrs || ''); return m ? m[1] : ''; };
+    const closeSheet = () => { S.modal = null; H.render(); };
+    function focus() { const dlg = document.querySelector('.hm-sheet'); if (!dlg) return; const f = dlg.querySelector('[data-hm-first]') || dlg.querySelector('button'); if (f && !dlg.contains(document.activeElement)) f.focus(); }
+
+    async function click(act, el) {
+        switch (act) {
+            case 'home-eye': HM.hide = !hidden(); H.store.set('homeHide', HM.hide ? '1' : '0'); H.render(); break;
+            case 'home-today': { const t = document.getElementById('hm-today'); if (t) { t.scrollIntoView({ behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } break; }
+            case 'home-seg': {
+                const svc = el.dataset.svc; const u = me(svc);
+                if (u && listed(svc)) { S.modal = { type: 'home-svc', svc }; H.render(); if (!HM.at || Date.now() - HM.at > 10000) load(true); } else if (H.um) H.um.click('um-info', el);
+                break;
+            }
+            case 'home-close': closeSheet(); break;
+            case 'home-go': { const go = el.dataset.go; const gs = el.dataset.gsvc; S.modal = null; H.press(go, gs ? { svc: gs } : {}); break; }
+            case 'home-q-expense': case 'home-q-income': S.modal = null; if (H.fin) H.fin.quickAdd(act === 'home-q-income' ? 'income' : 'expense'); break;
+            case 'home-q-invoice': S.modal = null; if (H.inv) H.inv.quickAdd(); break;
+            case 'home-q-biz': S.modal = null; H.press('tab', { tab: 'services', openAdd: '1' }); break;
+            default: break;
+        }
+    }
+    // Tab no se sale de la hoja mientras está abierta (Esc la cierra, como a todas, en mi-app.js)
+    document.addEventListener('keydown', (event) => {
+        if (!S.modal || S.modal.type !== 'home-svc') return;
+        if (event.key !== 'Tab') return;
+        const dlg = document.querySelector('.hm-sheet'); if (!dlg) return;
+        const items = [...dlg.querySelectorAll('button:not([disabled])')]; if (!items.length) return;
+        const first = items[0]; const last = items[items.length - 1];
+        if (!dlg.contains(document.activeElement)) { event.preventDefault(); first.focus(); }
+        else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
+    return { view, modal, click, focus, load, reset };
+};
+})();
