@@ -190,10 +190,13 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 .fin-link { color: var(--mi-primary-text, var(--mi-primary)); font-weight: 700; font-size: .9rem; overflow-wrap: anywhere; }
 :root[data-theme="dark"] .fin-link { color: var(--mi-text); text-decoration: underline; }
 .fin-pill { font-size: .75rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; background: var(--mi-soft); color: var(--mi-muted); max-width: 60%; text-align: right; overflow-wrap: anywhere; }
-.fin-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--mi-soft); }
+.fin-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 12px; background: var(--mi-soft); }
+.fin-tabs button { grid-column: span 2; }
+.fin-tabs button:nth-child(n+4) { grid-column: span 3; }
 .fin-tabs button { flex: 1 1 0; min-width: 0; min-height: 2.6rem; padding: .3rem .1rem; border: 0; border-radius: 9px; background: transparent; color: var(--mi-muted); font-weight: 700; font-size: clamp(.66rem, 3.3vw, .8rem); overflow-wrap: normal; word-break: normal; line-height: 1.15; }
 :root[data-size="large"] .fin-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-:root[data-size="large"] .fin-tabs button { font-size: .85rem; }
+:root[data-size="large"] .fin-tabs button { font-size: .85rem; grid-column: auto; }
+:root[data-size="large"] .fin-tabs button:last-child { grid-column: 1 / -1; }
 .fin-tabs button[aria-pressed="true"] { background: var(--mi-card); color: var(--mi-text); box-shadow: var(--mi-shadow); }
 .fin-tabs button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
 .fin-month { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
@@ -208,6 +211,8 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 /* Ingreso / Egreso en cada movimiento, filtro del historial y encabezado de cada mes (Daniel, 2026-12-15) */
 .fin-tag { display: inline-block; margin-right: .45rem; padding: .05rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 800; font-style: normal; vertical-align: middle; background: var(--mi-soft); color: var(--mi-muted); }
 .fin-tag.in { color: var(--mi-ok); }
+.fin-tag.bad { color: var(--mi-bad); }
+.fin-tag.link { color: var(--mi-primary); max-width: 100%; overflow-wrap: anywhere; }
 .fin-chips { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--mi-soft); margin-top: .75rem; }
 .fin-chips button { flex: 1 1 0; min-width: 0; min-height: 2.6rem; padding: .3rem .2rem; border: 0; border-radius: 9px; background: transparent; color: var(--mi-muted); font-weight: 700; font-size: .85rem; cursor: pointer; }
 .fin-chips button[aria-pressed="true"] { background: var(--mi-card); color: var(--mi-text); box-shadow: var(--mi-shadow); }
@@ -234,7 +239,7 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 .fin-ticket { display: grid; place-items: center; min-height: 6rem; }
 .fin-ticket img { max-width: 100%; max-height: 60dvh; border-radius: 10px; background: #fff; }
 .fin-add { position: sticky; bottom: calc(4.9rem + env(safe-area-inset-bottom)); z-index: 4; box-shadow: 0 6px 18px rgba(0, 0, 0, .22); }
-@media (max-width: 22rem) { .fin-row { gap: .5rem; } .fin-pill { max-width: 55%; } .fin-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .fin-tabs button { font-size: .85rem; } }
+@media (max-width: 22rem) { .fin-row { gap: .5rem; } .fin-pill { max-width: 55%; } .fin-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .fin-tabs button, .fin-tabs button:nth-child(n+4) { font-size: .85rem; grid-column: auto; } .fin-tabs button:last-child { grid-column: 1 / -1; } }
 /* «Hay una versión nueva» (2026-12-13): franja fina bajo la barra de arriba; se ve en claro, oscuro y con texto grande */
 .mi-update { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; padding: .55rem 1rem; background: var(--mi-soft); color: var(--mi-text); border-bottom: 1px solid var(--mi-line); font-size: .88rem; font-weight: 600; }
 .mi-update span { min-width: 0; overflow-wrap: anywhere; }

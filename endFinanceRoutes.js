@@ -58,7 +58,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
             enabled: i.enabled, active: i.active, paused: i.paused, pausedSince: i.state ? i.state.pausedSince : '', daysLeft: daysLeft(i.state), consent: !!(i.state && i.state.consentAt), consentAt: i.state ? i.state.consentAt : '',
             currency: (i.state && i.state.currency) || 'MXN', provider: null, // (sin negocio que lo ofrezca: la página ya no pone «Lo ofrece …»)
             categories: { expense: ef.EXPENSE_CATEGORIES, income: ef.INCOME_CATEGORIES }, accounts: ef.ACCOUNTS,
-            limits: { note: ef.NOTE_MAX, goalName: ef.GOAL_NAME_MAX, goals: ef.MAX_GOALS, receipts: ef.MAX_RECEIPTS, movements: ef.MAX_MOVEMENTS, receiptBytes: ef.RECEIPT_MAX_BYTES, keepDays: ef.PAUSE_KEEP_DAYS },
+            limits: { note: ef.NOTE_MAX, goalName: ef.GOAL_NAME_MAX, goals: ef.MAX_GOALS, items: ef.MAX_ITEMS, itemName: ef.ITEM_NAME_MAX, receipts: ef.MAX_RECEIPTS, movements: ef.MAX_MOVEMENTS, receiptBytes: ef.RECEIPT_MAX_BYTES, keepDays: ef.PAUSE_KEEP_DAYS },
         };
     }
     app.get('/api/public/mi/fin/status', ...mid({ consent: false }), (req, res) => res.json(statusBody(req.fin)));
@@ -97,6 +97,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     app.put('/api/public/mi/fin/movements/:id', ...midWrite(), (req, res) => {
         const cur = fin.getMovement(personId(req), idOf(req.params.id));
         if (!cur) return bad(res, 'NOT_FOUND', 404);
+        if (cur.item) return bad(res, 'LINKED', 409);
         const b = req.body && typeof req.body === 'object' ? req.body : {};
         // lo que no viene se queda como estaba; todo se vuelve a revisar completo
         const merged = {
@@ -170,6 +171,55 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         const out = fin.deleteGoal(personId(req), idOf(req.params.id));
         if (out.error) return bad(res, out.error, 404);
         res.json({ ok: true });
+    });
+
+    // ---- deudas, inversiones y préstamos (Daniel, 2026-12-15) ----
+    app.get('/api/public/mi/fin/items', ...mid(), (req, res) => { const items = fin.listItems(personId(req)); res.json({ items, totals: fin.itemsTotals(items) }); });
+    app.post('/api/public/mi/fin/items', ...midWrite(), (req, res) => {
+        const parsed = ef.readItem(req.body);
+        if (parsed.code) return bad(res, parsed.code);
+        const out = fin.createItem(personId(req), parsed.fields);
+        if (out.error) return bad(res, out.error, 409);
+        res.status(201).json(out);
+    });
+    app.get('/api/public/mi/fin/items/:id', ...mid(), (req, res) => {
+        const out = fin.getItem(personId(req), idOf(req.params.id));
+        if (!out) return bad(res, 'NOT_FOUND', 404);
+        res.json(out);
+    });
+    app.put('/api/public/mi/fin/items/:id', ...midWrite(), (req, res) => {
+        const parsed = ef.readItem(req.body, { partial: true });
+        if (parsed.code) return bad(res, parsed.code);
+        if (!Object.keys(parsed.fields).length) return bad(res, 'NOTHING');
+        const out = fin.updateItem(personId(req), idOf(req.params.id), parsed.fields);
+        if (out.error) return bad(res, out.error, 404);
+        res.json(out);
+    });
+    // Borrar es decisión de la persona: se permite siempre con sesión (los movimientos que ya se anotaron se quedan en el historial)
+    app.delete('/api/public/mi/fin/items/:id', ...read, writeLimiter, gate(), (req, res) => {
+        const out = fin.deleteItem(personId(req), idOf(req.params.id));
+        if (out.error) return bad(res, out.error, 404);
+        res.json({ ok: true });
+    });
+    app.post('/api/public/mi/fin/items/:id/events', ...midWrite(), (req, res) => {
+        const id = idOf(req.params.id);
+        const cur = fin.getItem(personId(req), id);
+        if (!cur) return bad(res, 'NOT_FOUND', 404);
+        const parsed = ef.readItemEvent(req.body, cur.item.kind);
+        if (parsed.code) return bad(res, parsed.code);
+        const out = fin.addItemEvent(personId(req), id, parsed.fields);
+        if (out.error) return bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : 409);
+        res.status(out.already ? 200 : 201).json(out);
+    });
+    app.delete('/api/public/mi/fin/items/:id/events/:eid', ...read, writeLimiter, gate(), (req, res) => {
+        const out = fin.deleteItemEvent(personId(req), idOf(req.params.id), idOf(req.params.eid));
+        if (out.error) return bad(res, out.error, 404);
+        res.json(out);
+    });
+    app.get('/api/public/mi/fin/export-items', ...read, exportLimiter, (req, res) => {
+        const lang = String(req.query.lang || '').toLowerCase().startsWith('en') ? 'en' : 'es';
+        res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${lang === 'en' ? 'my-debts-and-investments' : 'mis-deudas-e-inversiones'}.csv"`, 'X-Content-Type-Options': 'nosniff' });
+        res.send(ef.buildItemsCsv(fin.listItems(personId(req)), lang));
     });
 
     // ---- descargar mis movimientos (CSV para Excel; las celdas que empiezan con = + - @ van protegidas contra fórmulas) ----

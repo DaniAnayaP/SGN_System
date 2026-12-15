@@ -135,6 +135,84 @@ const readKindFilter = (raw) => (raw === 'income' || raw === 'expense' ? raw : '
 // La foto del ticket que llega (JPG, PNG o WebP de hasta 5 MB); el servidor la reduce y la guarda en JPEG. → { mime, data } o null
 const parseReceipt = (raw) => (typeof raw === 'string' && raw.length <= Math.ceil(RECEIPT_MAX_BYTES * 4 / 3) + 64 ? ec.parseImage(raw, RECEIPT_MAX_BYTES) : null);
 
+// ---- Deudas, inversiones y préstamos (Daniel, 2026-12-15) ----
+// Cuatro tipos de registro: deuda (lo que debo a un banco, tarjeta o tienda), inversión, préstamo adquirido (me prestaron) y préstamo ofrecido (yo presté). Un abono, un cobro, un aporte o un retiro se anota TAMBIÉN en Movimientos
+// (egreso o ingreso, con categoría propia y ligado a su registro); crear el registro NO toca Movimientos. SGN solo lleva la cuenta: jamás mueve dinero ni guarda números de tarjeta o de cuenta.
+const ITEM_KINDS = ['debt', 'invest', 'loan_in', 'loan_out'];
+const ITEM_ROLES = { debt: ['pay'], loan_in: ['pay'], loan_out: ['collect'], invest: ['add', 'withdraw'] };
+const ROLE_MOVEMENT = { pay: { kind: 'expense', category: 'debt_pay' }, collect: { kind: 'income', category: 'loan_back' }, add: { kind: 'expense', category: 'invest' }, withdraw: { kind: 'income', category: 'invest_out' } };
+const LINKED_EXPENSE = ['debt_pay', 'invest'];      // categorías que SOLO crea un registro de deuda, préstamo o inversión (no están en la lista manual)
+const LINKED_INCOME = ['loan_back', 'invest_out'];
+const ITEM_NAME_MAX = 40;
+const ITEM_WHO_MAX = 40;
+const MAX_ITEMS = 200;                             // por persona
+const itemDateOk = (d) => ec.isValidDate(d) && d >= '1990-01-01' && d <= ec.addDays(todayUtc(), 1);
+const dueDateOk = (d) => ec.isValidDate(d) && d >= '1990-01-01' && d <= '2100-12-31';
+// Un registro: tipo, nombre, con quién, monto (lo que debo / el préstamo / lo invertido), fecha de inicio, vencimiento, nota y —solo inversión— el valor actual. En una edición solo se revisa lo que venía. → { fields } o { code }
+function readItem(input, { partial = false } = {}) {
+    const b = input && typeof input === 'object' ? input : {};
+    const out = {};
+    if (!partial) { if (!ITEM_KINDS.includes(b.kind)) return { code: 'ITEM_KIND' }; out.kind = b.kind; }
+    if (!partial || b.name !== undefined) {
+        if (typeof b.name !== 'string') return { code: 'ITEM_NAME' };
+        const name = oneLine(b.name);
+        if (!name || chars(name) > ITEM_NAME_MAX) return { code: 'ITEM_NAME' };
+        if (looksLikeCardNumber(b.name)) return { code: 'CARD_NUMBER' };
+        out.name = name;
+    }
+    if (b.who !== undefined) {
+        if (typeof b.who !== 'string') return { code: 'ITEM_WHO' };
+        const who = oneLine(b.who);
+        if (chars(who) > ITEM_WHO_MAX) return { code: 'ITEM_WHO' };
+        if (looksLikeCardNumber(b.who)) return { code: 'CARD_NUMBER' };
+        out.who = who;
+    } else if (!partial) out.who = '';
+    if (!partial || b.amount !== undefined) { const cents = parseAmount(b.amount); if (cents === null) return { code: 'AMOUNT' }; out.amountCents = cents; }
+    if (!partial || b.start !== undefined) {
+        const start = b.start === undefined ? todayUtc() : b.start;
+        if (typeof start !== 'string' || !itemDateOk(start)) return { code: 'ITEM_DATE' };
+        out.start = start;
+    }
+    if (b.due !== undefined) {
+        if (b.due === null || b.due === '') out.due = null;
+        else if (typeof b.due !== 'string' || !dueDateOk(b.due)) return { code: 'ITEM_DUE' };
+        else out.due = b.due;
+    }
+    if (b.note !== undefined) {
+        if (typeof b.note !== 'string') return { code: 'NOTE' };
+        const note = oneLine(b.note);
+        if (chars(note) > NOTE_MAX) return { code: 'NOTE' };
+        if (looksLikeCardNumber(b.note)) return { code: 'CARD_NUMBER' };
+        out.note = note;
+    } else if (!partial) out.note = '';
+    if (b.value !== undefined) {
+        if (b.value === null || b.value === '') out.valueCents = null;
+        else if (b.value === 0 || b.value === '0') out.valueCents = 0;
+        else { const cents = parseAmount(b.value); if (cents === null) return { code: 'AMOUNT' }; out.valueCents = cents; }
+    }
+    return { fields: out };
+}
+// Un abono / cobro / aporte / retiro de un registro: uid del aparato, monto, fecha, cuenta (solo el tipo) y nota. El rol sale del tipo (en una inversión lo elige la persona). → { fields } o { code }
+function readItemEvent(input, kind, { nowMs = Date.now() } = {}) {
+    const b = input && typeof input === 'object' ? input : {};
+    const roles = ITEM_ROLES[kind];
+    if (!roles) return { code: 'ITEM_KIND' };
+    const role = roles.length === 1 ? roles[0] : b.role;
+    if (!roles.includes(role)) return { code: 'ROLE' };
+    if (typeof b.uid !== 'string' || !UID_RE.test(b.uid)) return { code: 'UID' };
+    const cents = parseAmount(b.amount); if (cents === null) return { code: 'AMOUNT' };
+    if (typeof b.date !== 'string' || !dateInRange(b.date, nowMs)) return { code: 'DATE' };
+    if (!ACCOUNTS.includes(b.account)) return { code: 'ACCOUNT' };
+    let note = '';
+    if (b.note !== undefined) {
+        if (typeof b.note !== 'string') return { code: 'NOTE' };
+        note = oneLine(b.note);
+        if (chars(note) > NOTE_MAX) return { code: 'NOTE' };
+        if (looksLikeCardNumber(b.note)) return { code: 'CARD_NUMBER' };
+    }
+    return { fields: { role, uid: b.uid, amountCents: cents, date: b.date, account: b.account, note } };
+}
+
 // ---- CSV para Excel: una celda de texto que empiece con = + - @ (o tabulador / retorno) se vuelve texto con una comilla delante, así nunca se ejecuta como fórmula ----
 function csvCell(value) {
     let s = String(value == null ? '' : value).replace(/\r\n?|\n/g, ' ');
@@ -147,13 +225,28 @@ const CSV_HEADERS = {
     en: ['Date', 'Type', 'Amount', 'Category', 'Account', 'Note', 'With receipt'],
 };
 const CSV_WORDS = {
-    es: { expense: 'Egreso', income: 'Ingreso', yes: 'Sí', no: 'No', cash: 'Efectivo', debit: 'Débito', credit: 'Crédito',
+    es: { debt_pay: 'Pago de deuda', invest: 'Inversión', loan_back: 'Préstamo cobrado', invest_out: 'Inversión retirada', debt: 'Deuda', loan_in: 'Préstamo adquirido', loan_out: 'Préstamo ofrecido', expense: 'Egreso', income: 'Ingreso', yes: 'Sí', no: 'No', cash: 'Efectivo', debit: 'Débito', credit: 'Crédito',
         food: 'Comida', eating_out: 'Comida fuera', transport: 'Transporte', home: 'Casa y servicios', health: 'Salud', fun: 'Diversión', clothes: 'Ropa y cuidado', education: 'Educación', other_exp: 'Otros egresos',
         salary: 'Sueldo o quincena', extra: 'Ingreso extra', other_inc: 'Otros ingresos' },
-    en: { expense: 'Expense', income: 'Income', yes: 'Yes', no: 'No', cash: 'Cash', debit: 'Debit', credit: 'Credit',
+    en: { debt_pay: 'Debt payment', invest: 'Investment', loan_back: 'Loan collected', invest_out: 'Investment withdrawn', debt: 'Debt', loan_in: 'Loan taken', loan_out: 'Loan given', expense: 'Expense', income: 'Income', yes: 'Yes', no: 'No', cash: 'Cash', debit: 'Debit', credit: 'Credit',
         food: 'Food', eating_out: 'Eating out', transport: 'Transport', home: 'Home and bills', health: 'Health', fun: 'Fun', clothes: 'Clothes and care', education: 'Education', other_exp: 'Other expenses',
         salary: 'Salary or paycheck', extra: 'Extra income', other_inc: 'Other income' },
 };
+const CSV_ITEM_HEADERS = {
+    es: ['Tipo', 'Nombre', 'Con quién', 'Monto original', 'Pagado, cobrado o retirado', 'Pendiente', 'Valor actual', 'Fecha de inicio', 'Vence', 'Nota'],
+    en: ['Type', 'Name', 'With whom', 'Original amount', 'Paid, collected or withdrawn', 'Pending', 'Current value', 'Start date', 'Due', 'Note'],
+};
+// La lista de deudas, inversiones y préstamos para Excel (mismas protecciones contra fórmulas que los movimientos)
+function buildItemsCsv(items, lang) {
+    const L = lang === 'en' ? 'en' : 'es';
+    const w = CSV_WORDS[L];
+    const lines = [CSV_ITEM_HEADERS[L].map(csvCell).join(',')];
+    for (const it of items) {
+        const inv = it.kind === 'invest';
+        lines.push([w[it.kind], it.name, it.who, centsText(it.amountCents), centsText(inv ? it.withdrawnCents : it.settledCents), inv ? '' : centsText(it.remainingCents), inv ? centsText(it.valueCents) : '', it.start, it.due, it.note].map(csvCell).join(','));
+    }
+    return `\uFEFF${lines.join('\r\n')}\r\n`;
+}
 function buildCsv(rows, lang) {
     const L = lang === 'en' ? 'en' : 'es';
     const w = CSV_WORDS[L];
@@ -167,4 +260,5 @@ function buildCsv(rows, lang) {
 module.exports = {
     EXPENSE_CATEGORIES, INCOME_CATEGORIES, ACCOUNTS, KINDS, NOTE_MAX, GOAL_NAME_MAX, MAX_MOVEMENTS, MAX_RECEIPTS, MAX_GOALS, AMOUNT_MAX_CENTS, RECEIPT_MAX_BYTES, RECEIPT_SIDE, PAUSE_KEEP_DAYS, PAGE_SIZE_MAX, CONSENT_VERSION,
     UID_RE, oneLine, chars, categoriesOf, looksLikeCardNumber, parseAmount, todayUtc, dateInRange, readMovement, readBudget, readGoal, readMonth, readMonthOrAll, readKindFilter, parseReceipt, csvCell, centsText, buildCsv,
+    ITEM_KINDS, ITEM_ROLES, ROLE_MOVEMENT, LINKED_EXPENSE, LINKED_INCOME, ITEM_NAME_MAX, ITEM_WHO_MAX, MAX_ITEMS, readItem, readItemEvent, buildItemsCsv,
 };
