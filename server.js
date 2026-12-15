@@ -9551,7 +9551,7 @@ app.get('/api/business/manual-registries/menu', requireAuth, regScreenSoft, (req
     const abilities = regAbilities(req);
     const canCreateRegistry = abilities.canCreateRegistry;
     // los de siempre llevan su nombre por idioma (nameKey); los agregados, el nombre que les puso el cliente. Un desactivado solo lo ve quien puede crear (para volver a activarlo).
-    res.json({ registries: regVisibleRegistries(req).filter((r) => (r.status === 'active' || canCreateRegistry) && (!r.obsolete || abilities.canViewObsolete)).map((r) => ({ key: r.key, custom: r.custom, status: r.status, obsolete: !!r.obsolete, ...(r.custom ? { name: r.name } : { nameKey: r.nameKey }) })), canCreateRegistry });
+    res.json({ registries: regVisibleRegistries(req).filter((r) => (r.status === 'active' || canCreateRegistry) && (!r.obsolete || abilities.canViewObsolete)).map((r) => ({ key: r.key, custom: r.custom, status: r.status, obsolete: !!r.obsolete, area: r.custom ? r.area : 'centralizado', ...(r.custom ? { name: r.name } : { nameKey: r.nameKey }) })), canCreateRegistry });
 });
 // Agregar un registro nuevo: nombre, periodicidad (mensual o diaria) y lo que mide. Lleva las mismas columnas de referencia que los demás. Del botón «Crear registro» (colRegCrearAuth).
 // El nombre no se puede repetir ENTRE LOS REGISTROS QUE ESA PERSONA VE (y los suyos); un registro Específico privado de otra persona no cuenta (Daniel, 2026-12-11, pieza d2): si avisara «ya existe», cualquiera podría adivinar los

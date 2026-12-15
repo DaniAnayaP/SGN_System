@@ -73,7 +73,7 @@ const tableOf = (tableId) => wrapperOf(tableId)?.querySelector('table.data-table
         if (new URLSearchParams(location.search).get('nuevo') === '1' && st.canCreateRegistry) {
             const page = document.querySelector('.page-content');
             if (page) page.hidden = true;
-            openCreateRegistry(() => location.replace(location.pathname));
+            openCreateRegistry(() => location.replace(location.pathname), areaFromUrl());
             return;
         }
         // cada registro agregado tiene su propia pantalla en el menú (?registry=); sin él, el último que se vio
@@ -216,9 +216,10 @@ function watchManageButtons(bar, btns) {
 function openNewFromMenu() {
     const params = new URLSearchParams(location.search);
     if (params.get('nuevo') !== '1') return;
-    params.delete('nuevo');
+    const area = areaFromUrl();
+    params.delete('nuevo'); params.delete('area');
     history.replaceState(null, '', params.toString() ? `${location.pathname}?${params}` : location.pathname);
-    if (st.canCreateRegistry) openCreateRegistry();
+    if (st.canCreateRegistry) openCreateRegistry(undefined, area);
 }
 function regErrorText(body) {
     const code = body && body.code;
@@ -243,7 +244,9 @@ async function sendRegistry(method, url, body) {
     return out;
 }
 // Registro nuevo: nombre, cada cuánto se carga y qué mide. Siempre lleva las mismas columnas de referencia (Unidad, Descripción Unidad, Código, Descripción, Categoría y UDM); al crearlo se abre su pantalla.
-function openCreateRegistry(afterClose) {
+// El «＋ Agregar nuevo registro» de cada grupo de la barra (Centralizados / Específicos) trae `&area=`: la ventana de alta abre con esa opción ya marcada (se puede cambiar)
+const areaFromUrl = () => { const a = new URLSearchParams(location.search).get('area'); return a === 'centralizado' || a === 'especifico' ? a : ''; };
+function openCreateRegistry(afterClose, preArea) {
     openModal(`<h3>${esc(t('main.regNewTitle'))}</h3>
         <label for="reg-n-name">${esc(t('main.regNewName'))}</label><input type="text" id="reg-n-name" maxlength="80" autocomplete="off" data-help-key="regInfo_regName">
         <div class="an-share-modes reg-area-choice" role="radiogroup" aria-label="${esc(t('main.regNewArea'))}" data-help-key="regAreaChoice">
@@ -253,6 +256,7 @@ function openCreateRegistry(afterClose) {
         <p class="admin-hint" data-help-key="regAreaSite"><i class="bx bx-map-pin" aria-hidden="true"></i> ${esc(t('main.regNewSiteHint'))}</p>
         <p class="admin-error" id="reg-n-error" role="alert" hidden></p>
         <div class="admin-form-actions"><button type="button" class="btn" data-reg-go data-help-key="regInfo_createGo">${esc(t('main.regNewCreate'))}</button><button type="button" class="btn btn-secondary" data-reg-close>${esc(t('main.regCancel'))}</button></div>`, 'regNewDialog', (overlay) => {
+        if (preArea) { const radio = overlay.querySelector(`input[name="reg-n-area"][value="${preArea}"]`); if (radio) radio.checked = true; }
         overlay.querySelector('#reg-n-name').focus();
         overlay.querySelector('#reg-n-name').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); overlay.querySelector('[data-reg-go]').click(); } });
         overlay.querySelector('[data-reg-go]').addEventListener('click', async (event) => {
