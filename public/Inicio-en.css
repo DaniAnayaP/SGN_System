@@ -1086,6 +1086,21 @@
     .sub-menu .sub-menu-group-body .sub-menu-link{
         margin-left: 0;
     }
+    /* UMBRAL (Detalle 6): un servicio lleva dentro sus apartados, que son otro grupo anidado. Sangría más corta y letra normal para que los tres niveles (servicio › apartado › pantalla) quepan en la barra. */
+    .sub-menu-group-body .sub-menu-group{
+        margin-top: 0.05rem;
+    }
+    .sub-menu-group-body .sub-menu-group-toggle{
+        width: calc(100% - 0.5rem);
+        margin-left: 0.5rem;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+    .sub-menu-group-body .sub-menu-group-body{
+        margin-left: 1.1rem;
+    }
     /* La pantalla abierta, dentro de su subgrupo */
     .sub-menu-group-body .sub-menu-link[aria-current="page"]{
         background-color: var(--color-bg);
@@ -1109,6 +1124,16 @@
         margin-top: 0;
         padding-top: 0.2rem;
         border-top: 0;
+    }
+    /* UMBRAL: el apartado (Catálogos, Administración…) dentro de su servicio: sin línea, más chico y sangrado */
+    .sidebar-flyout-group.sidebar-flyout-group-nested{
+        margin-top: 0;
+        padding: 0.35rem 0.65rem 0.1rem 1.1rem;
+        border-top: 0;
+        font-size: 0.58rem;
+        letter-spacing: 0.04em;
+        text-transform: none;
+        font-weight: 600;
     }
     @media (prefers-reduced-motion: reduce){
         .sub-menu-group-chevron{

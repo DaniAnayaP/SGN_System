@@ -252,6 +252,9 @@ const SAAS_LEVEL_BADGES = {
     icono: { labelKey: 'admin.masterTreeLevelIcono', color: '#B3261E' },
     // Menú por grupos: un subgrupo de la barra lateral (Preparación de clientes…) entre el grupo y sus pantallas; solo agrupa, no tiene Estatus ni permisos propios.
     subgrupo: { labelKey: 'admin.saasLevelSubgroup', color: '#0F766E' },
+    // UMBRAL (Daniel, 2026-12-15, Detalle 6): un servicio y sus cuatro apartados entre el grupo y las pantallas; igual que el subgrupo, solo agrupan (sin Estatus ni permisos propios).
+    servicio: { labelKey: 'admin.saasLevelService', color: '#0F766E' },
+    apartadoUmbral: { labelKey: 'admin.masterTreeLevelApartado', color: '#6D28D9' },
 };
 // The real 13 Control Interno columns every "class-control-interno" block
 // in menu.json already lists (same ids/labelKeys, e.g.
@@ -673,6 +676,16 @@ function reorderList(list, fromId, toId) {
     const next = list.filter((id) => id !== fromId);
     next.splice(next.indexOf(toId), 0, fromId);
     return next;
+}
+// Un grupo del catálogo que el orden guardado no nombra (UMBRAL, guardado antes de que existiera) se inserta justo después del grupo que lo precede en el catálogo; sin esto desaparecería del árbol.
+function withMissingCatalogGroups(groupIds) {
+    const out = [...groupIds];
+    CATALOG.forEach((group, index) => {
+        if (out.includes(group.groupId)) return;
+        const at = index > 0 ? out.indexOf(CATALOG[index - 1].groupId) : -1;
+        out.splice(at >= 0 ? at + 1 : 0, 0, group.groupId);
+    });
+    return out;
 }
 function orderedGroups() {
     return order.groups.map((id) => CATALOG.find((g) => g.groupId === id)).filter(Boolean);
@@ -2043,7 +2056,7 @@ function buildControls(key, descendantKeys, navigateHref, classificationCtx, lab
 
 // Los controles de la fila de un SUBGRUPO de la barra lateral (Menú por grupos). Solo agrupa pantallas: no guarda Estatus, Web/App ni permisos (cada pantalla conserva los suyos),
 // así que no lleva selector de Estatus ni de Web/App; sus celdas quedan vacías con su ancho de siempre para que las columnas sigan alineadas con las demás filas. Sí lleva Navegar (a su primera pantalla).
-function buildSubgroupControls(navigateHref) {
+function buildSubgroupControls(navigateHref, levelKey = 'subgrupo', noteKey = 'admin.saasSubgroupNote', noteTitleKey = 'admin.saasSubgroupNoteTitle') {
     const makeCell = (className) => {
         const cell = document.createElement('div');
         cell.className = className;
@@ -2052,7 +2065,7 @@ function buildSubgroupControls(navigateHref) {
     const controls = makeCell('perm-tree-mstatus-controls');
 
     const classificationCell = makeCell('perm-tree-mstatus-class-cell');
-    const levelCtx = buildLevelBadgeCtx('subgrupo');
+    const levelCtx = buildLevelBadgeCtx(levelKey);
     const classBadge = document.createElement('span');
     classBadge.className = 'perm-tree-mstatus-class-badge';
     classBadge.style.color = levelCtx.readOnlyColor;
@@ -2065,9 +2078,9 @@ function buildSubgroupControls(navigateHref) {
     const statusCell = makeCell('perm-tree-mstatus-status-cell');
     const note = document.createElement('span');
     note.className = 'perm-tree-mstatus-subgroup-note';
-    note.textContent = Dashboard.t('admin.saasSubgroupNote');
-    note.title = Dashboard.t('admin.saasSubgroupNoteTitle');
-    note.setAttribute('data-help-key', 'saasSubgroupRow');
+    note.textContent = Dashboard.t(noteKey);
+    note.title = Dashboard.t(noteTitleKey);
+    note.setAttribute('data-help-key', levelKey === 'subgrupo' ? 'saasSubgroupRow' : 'saasUmbralRow');
     statusCell.appendChild(note);
     controls.appendChild(statusCell);
 
@@ -2119,7 +2132,7 @@ function drawGuides() {
         let last = null;
         if (row.classList.contains('perm-tree-row-subgroup')) {
             // Un subgrupo y sus pantallas comparten el nivel (las pantallas solo van más a la derecha): su bloque son las filas marcadas como suyas, no las de nivel más profundo.
-            for (let j = i + 1; j < rows.length && rows[j].dataset.sgOwner === row.dataset.subgroup; j++) last = rows[j];
+            for (let j = i + 1; j < rows.length && (rows[j].dataset.sgOwner || '').split(' ').includes(row.dataset.subgroup); j++) last = rows[j];
         } else {
             for (let j = i + 1; j < rows.length; j++) {
                 if (depthOf(rows[j]) <= depth) break;
@@ -2921,9 +2934,41 @@ function renderList() {
             subgroupRow.appendChild(rollupEl(computeRollup(subgroupLeafKeys, 'web'), computeRollup(subgroupLeafKeys, 'app')));
             subgroupRow.appendChild(labelEl(Dashboard.t(def.labelKey)));
             subgroupRow.appendChild(countBadge(screensItemCount(subgroupScreens)));
-            subgroupRow.appendChild(buildSubgroupControls(subgroupScreens[0].href));
+            subgroupRow.appendChild(buildSubgroupControls(subgroupScreens[0].href, def.apartados ? 'servicio' : 'subgrupo'));
             listEl.appendChild(subgroupRow);
             if (!isExpanded(subgroupKey)) return;
+            // UMBRAL: el servicio no lista sus pantallas de golpe sino por apartado (Catálogos, Operaciones, Administración y Material de apoyo; todos salen, también los vacíos).
+            if (def.apartados) {
+                (Dashboard.umbralApartados || []).forEach((ap) => {
+                    const apId = `${def.id}:${ap.key}`;
+                    const apKey = `sg:${group.groupId}:${apId}`;
+                    const apScreens = subgroupScreens.filter((screen) => (def.apartados[ap.key] || []).includes(screen.itemId));
+                    const apLeafKeys = collectLeafKeysForScreens(apScreens);
+                    const apRow = document.createElement('div');
+                    apRow.className = 'perm-tree-row perm-tree-depth-1 perm-tree-row-subgroup perm-tree-row-apartado perm-tree-in-subgroup';
+                    apRow.dataset.subgroup = apId;
+                    apRow.dataset.sgOwner = def.id;
+                    apRow.appendChild(spacer());
+                    apRow.appendChild(apScreens.length ? toggleBtn(apKey, isExpanded(apKey)) : spacer());
+                    apRow.appendChild(rollupEl(computeRollup(apLeafKeys, 'web'), computeRollup(apLeafKeys, 'app')));
+                    apRow.appendChild(labelEl(Dashboard.t(ap.labelKey)));
+                    const apCount = countBadge(screensItemCount(apScreens));
+                    if (!apScreens.length) apCount.textContent = '0'; // vacío: «0», no el «1» mínimo de las demás filas
+                    apRow.appendChild(apCount);
+                    apRow.appendChild(apScreens.length
+                        ? buildSubgroupControls(apScreens[0].href, 'apartadoUmbral')
+                        : buildSubgroupControls(null, 'apartadoUmbral', 'admin.saasUmbralEmpty', 'admin.saasUmbralEmptyTitle'));
+                    listEl.appendChild(apRow);
+                    if (!apScreens.length || !isExpanded(apKey)) return;
+                    const apFirstRow = listEl.children.length;
+                    apScreens.forEach((screen) => renderScreenRows(screen, `screens:${group.groupId}:${apId}`));
+                    Array.from(listEl.children).slice(apFirstRow).forEach((row) => {
+                        row.classList.add('perm-tree-in-subgroup', 'perm-tree-in-subgroup-2');
+                        row.dataset.sgOwner = `${def.id} ${apId}`;
+                    });
+                });
+                return;
+            }
             // Sus pantallas van un nivel a la derecha del subgrupo (todas sus filas llevan la marca para sangrarlas y para la guía punteada).
             const firstRow = listEl.children.length;
             subgroupScreens.forEach((screen) => renderScreenRows(screen, `screens:${group.groupId}:${def.id}`));
@@ -2966,7 +3011,7 @@ async function load() {
         statuses = statusData.statuses || [];
         const saved = orderData.order;
         if (saved && typeof saved === 'object' && !Array.isArray(saved) && saved.groups) {
-            order = { groups: saved.groups || order.groups, screensByGroup: saved.screensByGroup || {}, apartadosByScreen: saved.apartadosByScreen || {}, leavesByApartado: saved.leavesByApartado || {}, subgroupsByGroup: saved.subgroupsByGroup || {} };
+            order = { groups: withMissingCatalogGroups(saved.groups || order.groups), screensByGroup: saved.screensByGroup || {}, apartadosByScreen: saved.apartadosByScreen || {}, leavesByApartado: saved.leavesByApartado || {}, subgroupsByGroup: saved.subgroupsByGroup || {} };
         }
         classificationOverrides = new Map();
         (overridesData.overrides || []).forEach((o) => {

@@ -15547,6 +15547,8 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-material-apoyo', apartadoId: 'tabla',
         columns: ['materialTitle', 'materialFileName', 'materialUploadedBy', 'materialUploadDate'],
     },
+    // UMBRAL › «Base de datos» (Detalle 6, 2026-12-15): una tabla por servicio (db-<servicio>), las mismas cinco columnas (el orden es el de SaasAdminCatalog.js; Admin-BaseDatos.js)
+    ...Object.fromEntries(['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces'].map((svc) => [`db-${svc}`, { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla', columns: ['what', 'table', 'rows', 'size', 'state'] }])),
 };
 // {dataCol: {own: {bg,text}, nested: {bg,text}}} de una tabla real de SaaS, con lo ya autorizado.
 function getSaasTableColumnColors(tableKey) {

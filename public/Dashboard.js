@@ -1009,6 +1009,12 @@ const SAAS_TABLE_ICON_SCREENS = {
     'admin-nuestros-respaldos': { screenItemId: 'saas-backups', apartadoId: 'tabla' },
     'admin-material-apoyo': { screenItemId: 'saas-material-apoyo', apartadoId: 'tabla' },
 };
+// UMBRAL › «Base de datos» (Daniel, 2026-12-15, Detalle 6): una pantalla por servicio, la MISMA página (Admin-BaseDatos.html?servicio=…) con su propia hoja (saas-db-<servicio>) y su propia tabla (db-<servicio>).
+const UMBRAL_DB_SERVICES = ['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces'];
+UMBRAL_DB_SERVICES.forEach((svc) => {
+    SAAS_SCREEN_GRANT_PATHS[`admin-db-${svc}`] = `saas-db-${svc}`;
+    SAAS_TABLE_ICON_SCREENS[`db-${svc}`] = { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla' };
+});
 // Tablas que guardan sus búsquedas y acomodos del lado de SaaS (rutas
 // /api/admin/saas-saved-*, sin cliente): las siete de arriba y, para una cuenta
 // de SaaS (sin clientId), cualquier otra tabla que vea -- Base de Datos, etc.
@@ -1067,6 +1073,12 @@ const CUSTOMER_SERVICE_SAAS_ORDER_IDS = {
     'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-aprender-saas': 'saas-learn', 'admin-espacios-saas': 'saas-spaces', 'admin-prestamos-aliados-saas': 'saas-loans', 'admin-finanzas-saas': 'saas-finance', 'admin-precios-saas': 'saas-prices',
     'admin-apps-clientes-saas': 'saas-client-logins',
 };
+// UMBRAL (Daniel, 2026-12-15, Detalle 6): lo mismo para las pantallas del grupo UMBRAL (las 9 que llegaron de Servicio a Cliente con su mismo id y las 8 «Base de datos»).
+const UMBRAL_SAAS_ORDER_IDS = {
+    'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-finanzas-saas': 'saas-finance', 'admin-facturas-saas': 'saas-invoices', 'admin-ofertas-inversion-saas': 'saas-invest-offers',
+    'admin-prestamos-aliados-saas': 'saas-loans', 'admin-espacios-saas': 'saas-spaces', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-precios-saas': 'saas-prices', 'admin-aprender-saas': 'saas-learn',
+    ...Object.fromEntries(UMBRAL_DB_SERVICES.map((svc) => [`admin-db-${svc}`, `saas-db-${svc}`])),
+};
 const SAAS_CONFIG_SAAS_ORDER_IDS = {
     'admin-saas-master-status': 'saas-master-tree',
     'admin-equipo-saas': 'saas-team',
@@ -1120,22 +1132,76 @@ const SAAS_SIDEBAR_SUBGROUPS = {
         {
             id: 'sg-preparation', labelKey: 'menu.saasSgPreparation',
             abbrKeys: ['menu.saasSgPreparationAbbr1'],
-            screens: ['saas-plans', 'saas-prices', 'saas-apps', 'saas-business-sectors', 'saas-master-permissions-tree'],
+            screens: ['saas-plans', 'saas-apps', 'saas-business-sectors', 'saas-master-permissions-tree'],
         },
         {
             id: 'sg-client-config', labelKey: 'menu.saasSgClientConfig',
             abbrKeys: ['menu.saasSgClientConfigAbbr1', 'menu.saasSgClientConfigAbbr2'],
-            screens: ['saas-clients', 'saas-client-logins', 'saas-implementations', 'saas-change-rules', 'saas-advance', 'saas-learn', 'saas-training'],
+            screens: ['saas-clients', 'saas-client-logins', 'saas-implementations', 'saas-change-rules', 'saas-advance', 'saas-training'],
         },
         {
             id: 'sg-followup', labelKey: 'menu.saasSgFollowup',
             abbrKeys: ['menu.saasSgFollowupAbbr1', 'menu.saasSgFollowupAbbr2'],
             screens: ['saas-support', 'saas-expansions'],
         },
+    ],
+    // UMBRAL (Daniel, 2026-12-15, Detalle 6): un grupo propio para todo lo que SGN ofrece a las personas, con UNA sección por servicio y, adentro, sus cuatro apartados (UMBRAL_APARTADOS: Catálogos, Operaciones, Administración y Material de apoyo).
+    // Reemplaza al subgrupo «Servicios generales» de Servicio a Cliente (sus pantallas, más Lista de precios y Aprender en Mi cartera, se mudaron con su MISMO id y permiso). `apartados` dice en cuál va cada pantalla;
+    // `screens` es la lista plana de todas (para el orden, el Árbol Maestro SaaS y la App). Un apartado sin pantallas visibles para la cuenta no sale en la barra; en el Árbol Maestro SaaS salen todos («Por definir»).
+    umbral: [
         {
-            id: 'sg-general-services', labelKey: 'menu.saasSgGeneral',
-            abbrKeys: ['menu.saasSgGeneralAbbr1', 'menu.saasSgGeneralAbbr2'],
-            screens: ['saas-finance', 'saas-legal-texts', 'saas-invoices', 'saas-spaces', 'saas-invest-offers', 'saas-loans', 'saas-wallet-support'],
+            id: 'um-support', labelKey: 'menu.umbSvcSupport',
+            abbrKeys: [],
+            apartados: { operations: ['saas-wallet-support'], admin: ['saas-db-support'] },
+            screens: ['saas-wallet-support', 'saas-db-support'],
+        },
+        {
+            id: 'um-finance', labelKey: 'menu.umbSvcFinance',
+            abbrKeys: ['menu.umbSvcFinanceAbbr1', 'menu.umbSvcFinanceAbbr2'],
+            apartados: { admin: ['saas-finance', 'saas-db-finance'] },
+            screens: ['saas-finance', 'saas-db-finance'],
+        },
+        {
+            id: 'um-invoices', labelKey: 'menu.umbSvcInvoices',
+            abbrKeys: [],
+            apartados: { admin: ['saas-invoices', 'saas-db-invoices'] },
+            screens: ['saas-invoices', 'saas-db-invoices'],
+        },
+        {
+            id: 'um-connect', labelKey: 'menu.umbSvcConnect',
+            abbrKeys: [],
+            apartados: { admin: ['saas-db-connect'] },
+            screens: ['saas-db-connect'],
+        },
+        {
+            id: 'um-gps', labelKey: 'menu.umbSvcGps',
+            abbrKeys: [],
+            apartados: { admin: ['saas-db-gps'] },
+            screens: ['saas-db-gps'],
+        },
+        {
+            id: 'um-invest', labelKey: 'menu.umbSvcInvest',
+            abbrKeys: ['menu.umbSvcInvestAbbr1'],
+            apartados: { catalogs: ['saas-invest-offers'], admin: ['saas-db-invest'] },
+            screens: ['saas-invest-offers', 'saas-db-invest'],
+        },
+        {
+            id: 'um-loans', labelKey: 'menu.umbSvcLoans',
+            abbrKeys: ['menu.umbSvcLoansAbbr1'],
+            apartados: { catalogs: ['saas-loans'], admin: ['saas-db-loans'] },
+            screens: ['saas-loans', 'saas-db-loans'],
+        },
+        {
+            id: 'um-spaces', labelKey: 'menu.umbSvcSpaces',
+            abbrKeys: ['menu.umbSvcSpacesAbbr1', 'menu.umbSvcSpacesAbbr2'],
+            apartados: { admin: ['saas-spaces', 'saas-db-spaces'] },
+            screens: ['saas-spaces', 'saas-db-spaces'],
+        },
+        {
+            id: 'um-all', labelKey: 'menu.umbSvcAll',
+            abbrKeys: ['menu.umbSvcAllAbbr1'],
+            apartados: { admin: ['saas-legal-texts', 'saas-prices'], support: ['saas-learn'] },
+            screens: ['saas-legal-texts', 'saas-prices', 'saas-learn'],
         },
     ],
     // Configuración SaaS (Daniel, 2026-12-07): dos subgrupos. Árbol Maestro SaaS va primero en «Accesos y equipo» mientras no haya un orden guardado (con uno guardado manda el orden del Árbol Maestro SaaS, como siempre).
@@ -1152,6 +1218,14 @@ const SAAS_SIDEBAR_SUBGROUPS = {
         },
     ],
 };
+// UMBRAL: los cuatro apartados de cada servicio, en este orden. Su id de barra es `<servicio>:<clave>` (p. ej. um-finance:admin): se abre y se cierra, y se recuerda por cuenta, como un subgrupo.
+const UMBRAL_APARTADOS = [
+    { key: 'catalogs', labelKey: 'menu.umbApCatalogs', abbrKeys: ['menu.umbApCatalogsAbbr1'] },
+    { key: 'operations', labelKey: 'menu.umbApOperations', abbrKeys: ['menu.umbApOperationsAbbr1', 'menu.umbApOperationsAbbr2'] },
+    { key: 'admin', labelKey: 'menu.umbApAdmin', abbrKeys: ['menu.umbApAdminAbbr1', 'menu.umbApAdminAbbr2'] },
+    { key: 'support', labelKey: 'menu.umbApSupport', abbrKeys: ['menu.umbApSupportAbbr1', 'menu.umbApSupportAbbr2'] },
+];
+const umbralApartadoId = (serviceId, key) => `${serviceId}:${key}`;
 // Los subgrupos de un grupo en el orden guardado (ids que ya no existen se ignoran; los que el orden no menciona van al final, en el orden de la lista de arriba).
 function orderSaasSubgroupDefs(groupId, savedIds) {
     const defs = SAAS_SIDEBAR_SUBGROUPS[groupId] || [];
@@ -1180,11 +1254,27 @@ function groupSaasSidebarSubgroups(groupId, items, idToCatalogItemId, activePage
             .map((item) => (isCurrent(item) ? { ...item, current: true } : item));
         if (!own.length) return; // sin pantallas visibles para esta cuenta: el subgrupo no sale
         own.forEach((item) => placed.add(item.id));
-        const submenu = applySaasSidebarOrder(own, groupId, idToCatalogItemId);
-        groups.push({ id: def.id, labelKey: def.labelKey, abbrKeys: def.abbrKeys, subgroup: true, submenu, containsCurrent: submenu.some((item) => item.current) });
+        // Un servicio de UMBRAL (def.apartados) lleva otro nivel: sus pantallas van repartidas en apartados que se abren y se cierran; el número del servicio cuenta pantallas, no apartados.
+        const submenu = def.apartados ? nestSaasSubgroupApartados(def, own, groupId, idToCatalogItemId) : applySaasSidebarOrder(own, groupId, idToCatalogItemId);
+        groups.push({ id: def.id, labelKey: def.labelKey, abbrKeys: def.abbrKeys, subgroup: true, submenu, containsCurrent: submenuHasCurrent(submenu), ...(def.apartados ? { count: own.length } : {}) });
     });
     const loose = applySaasSidebarOrder(items.filter((item) => !placed.has(item.id)), groupId, idToCatalogItemId);
     return [...groups, ...loose];
+}
+// Reparte las pantallas de UN servicio de UMBRAL en sus apartados (en el orden de UMBRAL_APARTADOS). Un apartado sin pantallas visibles para la cuenta no sale; una pantalla que ningún apartado nombra queda suelta al final.
+function nestSaasSubgroupApartados(def, own, groupId, idToCatalogItemId) {
+    const used = new Set();
+    const nested = [];
+    UMBRAL_APARTADOS.forEach((ap) => {
+        const ids = def.apartados[ap.key] || [];
+        const items = own.filter((item) => ids.includes(item.saasItemId));
+        if (!items.length) return;
+        items.forEach((item) => used.add(item));
+        const submenu = applySaasSidebarOrder(items, groupId, idToCatalogItemId);
+        nested.push({ id: umbralApartadoId(def.id, ap.key), labelKey: ap.labelKey, abbrKeys: ap.abbrKeys, subgroup: true, submenu, containsCurrent: submenuHasCurrent(submenu) });
+    });
+    own.filter((item) => !used.has(item)).forEach((item) => nested.push(item));
+    return nested;
 }
 // Análisis por secciones (Daniel, 2026-12-08): bajo «Tablero», UNA sección que abre y cierra con las pantallas propias de cada área (category = el apartado de menu.json/del menú que las trae). La sección no tiene permisos:
 // sale cuando hay al menos una pantalla visible adentro. Lo demás del área (Reportes, Material de apoyo…) queda suelto debajo de ella.
@@ -1221,7 +1311,7 @@ function getSidebarOpenSubgroups() {
     try {
         const raw = JSON.parse(localStorage.getItem(sidebarSubgroupsStorageKey()) || '[]');
         // Solo los ids que existen hoy: los de subgrupos que ya no existen (p. ej. los tres de antes de las etapas) se descartan en vez de quedarse guardados para siempre.
-        const known = new Set([...Object.values(SAAS_SIDEBAR_SUBGROUPS).flat().map((def) => def.id), ...SIDEBAR_DEFAULT_OPEN_IDS]);
+        const known = new Set([...Object.values(SAAS_SIDEBAR_SUBGROUPS).flat().map((def) => def.id), ...SAAS_SIDEBAR_SUBGROUPS.umbral.flatMap((def) => UMBRAL_APARTADOS.map((ap) => umbralApartadoId(def.id, ap.key))), ...SIDEBAR_DEFAULT_OPEN_IDS]);
         if (Array.isArray(raw)) ids = raw.filter((id) => typeof id === 'string' && known.has(id));
     } catch { /* sin almacenamiento o dato dañado: todos cerrados */ }
     sidebarOpenSubgroups = new Set(ids);
@@ -1307,8 +1397,15 @@ function buildSidebarData(data, role, activePage) {
         { id: 'admin-finanzas-saas', labelKey: 'menu.saasFinance', href: 'Admin-Finanzas.html', icon: 'bx-pie-chart-alt-2', saasItemId: 'saas-finance', abbrKeys: ['menu.saasFinanceAbbr1', 'menu.saasFinanceAbbr2'] }, // Finanzas personales (2026-12-13): el interruptor global (antes dentro de Textos legales) y los totales anónimos por mes; Servicios generales
         { id: 'admin-precios-saas', labelKey: 'menu.saasPrices', href: 'Admin-Precios.html', icon: 'bx-purchase-tag-alt', saasItemId: 'saas-prices', abbrKeys: ['menu.saasPricesAbbr1', 'menu.saasPricesAbbr2'] }, // Lista de precios (Cobro, pieza 2, 2026-12-13): lo que SGN cobra al mes por cada apartado suelto, la moneda y la cuota por cliente final; Preparar
     ].filter((item) => !item.saasItemId || hasSaasScreenGrant(item.saasItemId));
+    // UMBRAL (Daniel, 2026-12-15, Detalle 6): las pantallas de UMBRAL (9 que ya existían y salen de Servicio a Cliente con su mismo permiso, más las 8 «Base de datos») van en su propio grupo, por servicio y apartado.
+    const umbralScreenIds = new Set(SAAS_SIDEBAR_SUBGROUPS.umbral.flatMap((def) => def.screens));
+    const umbralDbItems = UMBRAL_DB_SERVICES.map((svc) => ({
+        id: `admin-db-${svc}`, labelKey: 'menu.umbDb', href: `Admin-BaseDatos.html?servicio=${svc}`, icon: 'bx-data', saasItemId: `saas-db-${svc}`, abbrKeys: ['menu.umbDbAbbr1'],
+    })).filter((item) => hasSaasScreenGrant(item.saasItemId));
+    const umbralScreens = [...customerServiceSubmenu.filter((item) => umbralScreenIds.has(item.saasItemId)), ...umbralDbItems];
     // Menú por grupos: las pantallas de Servicio a Cliente salen repartidas en subgrupos (SAAS_SIDEBAR_SUBGROUPS); los permisos siguen siendo por pantalla.
-    const customerServiceSubmenuOrdered = groupSaasSidebarSubgroups('customerService', customerServiceSubmenu, CUSTOMER_SERVICE_SAAS_ORDER_IDS, activePage);
+    const customerServiceSubmenuOrdered = groupSaasSidebarSubgroups('customerService', customerServiceSubmenu.filter((item) => !umbralScreenIds.has(item.saasItemId)), CUSTOMER_SERVICE_SAAS_ORDER_IDS, activePage);
+    const umbralSubmenuOrdered = groupSaasSidebarSubgroups('umbral', umbralScreens, UMBRAL_SAAS_ORDER_IDS, activePage);
     const saasConfigSubmenu = [
         // Upstream of Equipo SaaS/Nuestros Respaldos/Material de Apoyo below
         // -- same "readiness gate before per-person grants" relationship
@@ -1338,6 +1435,8 @@ function buildSidebarData(data, role, activePage) {
         id: 'admin-servicio-cliente', labelKey: 'menu.customerService', icon: 'bx-support', submenu: customerServiceSubmenuOrdered,
         abbrKeys: ['menu.customerServiceAbbr1', 'menu.customerServiceAbbr2'], saasGroupId: 'customerService',
     };
+    // El grupo UMBRAL: sin permisos propios, igual que los otros dos (sale si tiene al menos una pantalla visible para la cuenta y su Estatus es de los que ve).
+    const umbralItem = { id: 'admin-umbral', labelKey: 'menu.umbral', icon: 'bx-planet', submenu: umbralSubmenuOrdered, saasGroupId: 'umbral' };
     const saasConfigItem = {
         id: 'admin-config-saas', labelKey: 'menu.saasConfig', icon: 'bx-cog', submenu: saasConfigSubmenuOrdered,
         abbrKeys: ['menu.saasConfigAbbr1', 'menu.saasConfigAbbr2'], saasGroupId: 'saasConfig',
@@ -1345,7 +1444,9 @@ function buildSidebarData(data, role, activePage) {
     if (role !== 'admin') return data;
 
     // Al entrar a una pantalla se abre (y se recuerda abierto) SOLO el subgrupo que la contiene; los demás quedan como estaban.
-    [...customerServiceSubmenuOrdered, ...saasConfigSubmenuOrdered].filter((item) => item.subgroup && item.containsCurrent).forEach((item) => rememberSidebarSubgroup(item.id, true));
+    // (en UMBRAL se abren el servicio y el apartado: la marca baja por los subgrupos anidados)
+    const openCurrentSubgroups = (items) => (items || []).filter((item) => item.subgroup && item.containsCurrent).forEach((item) => { rememberSidebarSubgroup(item.id, true); openCurrentSubgroups(item.submenu); });
+    openCurrentSubgroups([...customerServiceSubmenuOrdered, ...umbralSubmenuOrdered, ...saasConfigSubmenuOrdered]);
 
     const mainSection = data.sections.find((s) => s.id === 'main');
     // Inicio/Tablero themselves have real Estatus rows too (saas-home/
@@ -1363,12 +1464,14 @@ function buildSidebarData(data, role, activePage) {
     // two exactly where they always were. Same applySaasSidebarOrder logic,
     // keyed by the group's own saasGroupId rather than a per-screen id.
     const groupOrderIds = cachedSaasMasterOrder?.groups;
-    let orderedGroupItems = [customerServiceItem, saasConfigItem];
+    let orderedGroupItems = [customerServiceItem, umbralItem, saasConfigItem];
     if (groupOrderIds && groupOrderIds.length) {
         const byGroupId = new Map(orderedGroupItems.map((item) => [item.saasGroupId, item]));
         const used = new Set();
         const ordered = [];
-        groupOrderIds.forEach((groupId) => {
+        // Un orden guardado ANTES de que existiera UMBRAL no lo nombra: queda justo después de Servicio a Cliente (su lugar de fábrica), no al final.
+        const savedGroupIds = groupOrderIds.includes('umbral') ? groupOrderIds : groupOrderIds.flatMap((groupId) => (groupId === 'customerService' ? [groupId, 'umbral'] : [groupId]));
+        (savedGroupIds.includes('umbral') ? savedGroupIds : ['umbral', ...savedGroupIds]).forEach((groupId) => {
             const item = byGroupId.get(groupId);
             if (item && !used.has(item)) { ordered.push(item); used.add(item); }
         });
@@ -2066,7 +2169,7 @@ function buildSubmenuGroup(item) {
     const count = document.createElement('span');
     count.className = 'sub-menu-group-count';
     count.setAttribute('aria-hidden', 'true');
-    count.textContent = String(screens.length);
+    count.textContent = String(item.count ?? screens.length);
     btn.append(chevron, name, here, count);
     const body = document.createElement('ul');
     body.className = 'sub-menu-group-body';
@@ -3140,20 +3243,25 @@ function buildSidebarFlyoutPanel(title, subMenuEl, depth, anchorRect, gap, secti
     ul.className = 'sidebar-flyout-list';
     // Subgrupos (Servicio a Cliente › Preparación de clientes…): en la lista de la barra cerrada salen como un encabezado con una línea fina encima y sus pantallas debajo (estén abiertos o cerrados en
     // la barra abierta); al pasar el mouse por una pantalla, el tooltip dice «pantalla · subgrupo».
+    // UMBRAL (Daniel, 2026-12-15) mete subgrupos dentro de subgrupos (servicio › apartado › pantalla): se aplanan todos los niveles; el apartado sale como un encabezado más chico y sangrado bajo su servicio.
     const flyoutEntries = [];
-    [...subMenuEl.children].forEach((sourceLi) => {
-        if (sourceLi.classList.contains('sub-menu-group')) {
-            const groupName = sourceLi.dataset.groupLabel || '';
-            flyoutEntries.push({ heading: groupName });
-            [...sourceLi.querySelectorAll(':scope > .sub-menu-group-body > li')].forEach((screenLi) => flyoutEntries.push({ sourceLi: screenLi, groupName }));
-        } else {
-            flyoutEntries.push({ sourceLi });
-        }
-    });
-    flyoutEntries.forEach(({ heading, sourceLi, groupName }) => {
+    const pushFlyoutEntries = (listEl, groupPath) => {
+        if (!listEl) return;
+        [...listEl.children].forEach((sourceLi) => {
+            if (sourceLi.classList.contains('sub-menu-group')) {
+                const groupName = sourceLi.dataset.groupLabel || '';
+                flyoutEntries.push({ heading: groupName, level: groupPath.length });
+                pushFlyoutEntries(sourceLi.querySelector(':scope > .sub-menu-group-body'), [...groupPath, groupName]);
+            } else {
+                flyoutEntries.push({ sourceLi, groupName: groupPath.join(' › ') });
+            }
+        });
+    };
+    pushFlyoutEntries(subMenuEl, []);
+    flyoutEntries.forEach(({ heading, sourceLi, groupName, level }) => {
         if (heading !== undefined) {
             const headingLi = document.createElement('li');
-            headingLi.className = 'sidebar-flyout-group';
+            headingLi.className = level ? 'sidebar-flyout-group sidebar-flyout-group-nested' : 'sidebar-flyout-group';
             headingLi.setAttribute('role', 'presentation');
             headingLi.textContent = heading;
             ul.appendChild(headingLi);
@@ -22010,6 +22118,7 @@ window.Dashboard = {
     refreshAnalysesMenu: loadManualAnalysesMenu, // vuelve a leer los análisis del menú (cambiar de área mueve un análisis de Centralizados a Específicos y al revés)
     // Menú por grupos de la barra SaaS: la misma lista de subgrupos que dibuja la barra la usa Árbol Maestro SaaS para ordenarlos
     saasSidebarSubgroups: SAAS_SIDEBAR_SUBGROUPS,
+    umbralApartados: UMBRAL_APARTADOS,
     orderSaasSubgroupDefs,
     maybeStartTour,
     tourStepAllowed,

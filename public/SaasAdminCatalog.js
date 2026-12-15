@@ -184,17 +184,32 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
-                // Textos legales (Servicio a Cliente; Daniel, 2026-12-11, Pieza 1): SGN escribe y publica el Aviso de privacidad y los Términos y condiciones que valen para TODAS las compañías (Admin-TextosLegales.html,
-                // server.js /api/admin/legal-texts y las páginas públicas Privacidad.html / Terminos.html). Cada publicación es una versión nueva que no se cambia. Ver la pantalla = tener esta hoja; Publicar un texto = a0
-                // (server.js LEGAL_LEAVES): no cambiar el orden. Por defecto solo admin_saas. Las compañías no la ven: solo ven los enlaces del Login y de «Seguridad de mi cuenta».
-                // Mi cartera de servicios, pieza 2: «Abrir o cerrar Finanzas personales» = a1 (el interruptor global de Finanzas personales para clientes, apagado por omisión). Lo nuevo va al final.
-                itemId: 'saas-legal-texts', labelKey: 'menu.saasLegalTexts', href: 'Admin-TextosLegales.html',
+                // Adelanto de quincena (Servicio a Cliente; Oportunidades de Mi cartera, pieza 2, Daniel, 2026-12-12): SGN abre o cierra el servicio (apagado por omisión; solo funciona con «Oportunidades para clientes» abierto) y fija el tope (% de la quincena),
+                // el costo y el mínimo de ejemplo. Admin-AdelantoQuincena.html + server.js/endAdvanceAdmin.js. El ORDEN de los controles no debe cambiar una vez guardado: el servidor los lee por su posición
+                // (LEAVES de endAdvanceAdmin.js: controles::a0 abrir o cerrar el servicio, a1 cambiar el tope, el costo y el mínimo). Lo nuevo va al final.
+                itemId: 'saas-advance', labelKey: 'menu.saasAdvance', href: 'Admin-AdelantoQuincena.html',
                 apartados: [
-                    tablaApartado('tabla',
-                        ['Tipo', 'Versión', 'Título', 'Largo del texto', 'Publicado el', 'Publicado por'],
-                        ['Publicar un texto', 'Abrir o cerrar Finanzas personales']),
+                    { id: 'controles', label: 'Controles de la pantalla', acciones: ['Abrir o cerrar el servicio', 'Cambiar el tope, el costo y el mínimo'] },
                 ],
             },
+            {
+                // Apps Nuestros Clientes (Servicio a Cliente): el inicio de sesión personalizado de cada cliente, para computadora y celular (Admin-AppsClientes.html). El ORDEN de columnas y botones no debe cambiar una vez guardado:
+                // server.js lee los botones por su posición (SAAS_CL_LEAVES). Lo nuevo va al final.
+                itemId: 'saas-client-logins', labelKey: 'menu.saasClientLogins', href: 'Admin-AppsClientes.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Cliente', 'Inicio en computadora', 'Inicio en celular', 'Clave del cliente', 'Estado'],
+                        ['Personalizar y guardar borrador', 'Publicar', 'Quitar personalización', 'Cambiar la clave del cliente', 'Enlace y QR', 'Descargar ícono de la app']),
+                ],
+            },
+        ],
+    },
+    {
+        // UMBRAL (Daniel, 2026-12-15, Detalle 6): el grupo de TODO lo que SGN ofrece a las personas (Mi cartera), con una sección por servicio y, adentro, sus cuatro apartados: Catálogos, Operaciones, Administración y Material de apoyo.
+        // Las pantallas que ya existían (9) llegaron de «Servicio a Cliente» CON SU MISMO itemId y su mismo permiso: nadie gana ni pierde acceso por el cambio de lugar, y lo ya guardado (Estatus, orden de hojas) sigue valiendo porque sus llaves
+        // son por pantalla, no por grupo. Las 8 «Base de datos» (una por servicio) son nuevas. El reparto en servicios y apartados está en SAAS_SIDEBAR_SUBGROUPS.umbral (Dashboard.js), el mismo que usa la barra lateral.
+        groupId: 'umbral', labelKey: 'menu.umbral',
+        screens: [
             {
                 // Soporte de Mi cartera (Servicio a Cliente; Pulido de Mi cartera, 2026-12-12): PIN perdido. Lo restablece SOLO el equipo de soporte de SGN (nunca un negocio): busca a la persona por su celular, verifica su identidad y entrega un PIN temporal
                 // de un solo uso que vence en 24 horas (Admin-SoporteMiCartera.html, server.js/endPersonsSupportRoutes.js). Ver la pantalla = cualquier hoja de esta pantalla; buscar y restablecer = a0, abrir o cerrar la verificación del celular = a1 (ITEM saas-wallet-support): no cambiar el orden; lo nuevo va al final. Por omisión solo admin_saas.
@@ -210,24 +225,36 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
-                // Ofertas de inversión (Servicio a Cliente; Oportunidades de Mi cartera, pieza 1 «Invertir», Daniel, 2026-12-12): SGN o GEIPSA crean y publican las ofertas que las personas ven en su app, abren o cierran «Oportunidades para clientes»
-                // y atienden los «Me interesa» (invitar a conversar, «Sin cupo», registrar la inversión: solo ANOTA, SGN no mueve dinero). Admin-OfertasInversion.html + server.js/endOpportunitiesAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez
-                // guardado: el servidor lee los botones por su posición (LEAVES de endOpportunitiesAdmin.js: tabla::a0 crear, a1 editar, a2 publicar o cerrar, a3 abrir o cerrar Oportunidades; intereses::a0 invitar, a1 sin cupo, a2 registrar inversión). Lo nuevo va al final.
-                itemId: 'saas-invest-offers', labelKey: 'menu.saasInvestOffers', href: 'Admin-OfertasInversion.html',
+                // «Base de datos» de Soporte (UMBRAL › Soporte › Administración; Daniel, 2026-12-15, Detalle 6): las tablas de las solicitudes de soporte y los restablecimientos de PIN de las personas. SOLO LECTURA y solo CONTEOS ANÓNIMOS por tabla (filas, tamaño aproximado y estado) más la última copia de respaldo de TODA la base;
+                // jamás una fila, un nombre ni un monto. Una sola página para los 8 servicios (Admin-BaseDatos.html?servicio=support) y una sola ruta (server.js → endUmbralDb.js). Sin botones: ver la pantalla = tener cualquier hoja suya.
+                // El ORDEN de columnas no debe cambiar una vez guardado.
+                itemId: 'saas-db-support', labelKey: 'menu.saasDbSupport', href: 'Admin-BaseDatos.html?servicio=support',
                 apartados: [
                     tablaApartado('tabla',
-                        ['Oferta', 'Emisor', 'Mínimo', 'Plazo', 'Rendimiento objetivo', 'Riesgo', 'Modalidad', 'Cupo usado', 'Estado'],
-                        ['Crear una oferta', 'Editar una oferta', 'Publicar o cerrar una oferta', 'Abrir o cerrar Oportunidades para clientes']),
-                    { id: 'intereses', label: 'Tabla: Intereses recibidos', columnas: ['Oferta', 'Persona', 'Celular', 'Perfil', 'Monto', 'Estado', 'Enviado el', 'Atendido por'], controlInterno: true, acciones: ['Invitar a conversar', 'Marcar «Sin cupo»', 'Registrar inversión'] },
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
                 ],
             },
             {
-                // Adelanto de quincena (Servicio a Cliente; Oportunidades de Mi cartera, pieza 2, Daniel, 2026-12-12): SGN abre o cierra el servicio (apagado por omisión; solo funciona con «Oportunidades para clientes» abierto) y fija el tope (% de la quincena),
-                // el costo y el mínimo de ejemplo. Admin-AdelantoQuincena.html + server.js/endAdvanceAdmin.js. El ORDEN de los controles no debe cambiar una vez guardado: el servidor los lee por su posición
-                // (LEAVES de endAdvanceAdmin.js: controles::a0 abrir o cerrar el servicio, a1 cambiar el tope, el costo y el mínimo). Lo nuevo va al final.
-                itemId: 'saas-advance', labelKey: 'menu.saasAdvance', href: 'Admin-AdelantoQuincena.html',
+                // Finanzas personales (Servicios generales; Daniel, 2026-12-13: «Sí» a su pantalla propia): SGN abre o cierra el servicio para TODAS las personas con cuenta en Mi cartera (apagado por omisión; antes el interruptor vivía dentro de Textos legales) y ve solo
+                // totales ANÓNIMOS por mes (personas que empezaron, movimientos, tickets con foto y metas): jamás quién, qué monto ni qué comercio. Admin-Finanzas.html + server.js/endFinanceAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado:
+                // el servidor lee los botones por su posición (LEAVES de endFinanceAdmin.js: tabla::a0 abrir o cerrar Finanzas personales). Lo nuevo va al final.
+                itemId: 'saas-finance', labelKey: 'menu.saasFinance', href: 'Admin-Finanzas.html',
                 apartados: [
-                    { id: 'controles', label: 'Controles de la pantalla', acciones: ['Abrir o cerrar el servicio', 'Cambiar el tope, el costo y el mínimo'] },
+                    tablaApartado('tabla',
+                        ['Mes', 'Personas que empezaron', 'Movimientos registrados', 'Tickets con foto', 'Metas creadas'],
+                        ['Abrir o cerrar Finanzas personales']),
+                ],
+            },
+            {
+                // «Base de datos» de Finanzas personales (UMBRAL › Finanzas personales › Administración; Daniel, 2026-12-15, Detalle 6): las tablas de Finanzas personales de Mi cartera. SOLO LECTURA y solo CONTEOS ANÓNIMOS por tabla (filas, tamaño aproximado y estado) más la última copia de respaldo de TODA la base;
+                // jamás una fila, un nombre ni un monto. Una sola página para los 8 servicios (Admin-BaseDatos.html?servicio=finance) y una sola ruta (server.js → endUmbralDb.js). Sin botones: ver la pantalla = tener cualquier hoja suya.
+                // El ORDEN de columnas no debe cambiar una vez guardado.
+                itemId: 'saas-db-finance', labelKey: 'menu.saasDbFinance', href: 'Admin-BaseDatos.html?servicio=finance',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
                 ],
             },
             {
@@ -242,25 +269,59 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
-                // Aprender en Mi cartera (Mi cartera de servicios, pieza 3, 2026-12-12): SGN abre o cierra «Aprender» para todas las personas (apagado por omisión) y fija el tope de videos por negocio. Los videos los publica cada NEGOCIO (solo enlaces);
-                // la pantalla solo muestra totales ANÓNIMOS por mes: SGN nunca ve qué negocio, qué persona ni qué video. Admin-Aprender.html + server.js/endLearnAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor
-                // lee los botones por su posición (LEAVES de endLearnAdmin.js: tabla::a0 abrir o cerrar Aprender, a1 cambiar el tope). Lo nuevo va al final.
-                itemId: 'saas-learn', labelKey: 'menu.saasLearn', href: 'Admin-Aprender.html',
+                // «Base de datos» de Facturas (UMBRAL › Facturas › Administración; Daniel, 2026-12-15, Detalle 6): las tablas de Facturas para personas (gastos, archivos, reglas, avisos y correos). SOLO LECTURA y solo CONTEOS ANÓNIMOS por tabla (filas, tamaño aproximado y estado) más la última copia de respaldo de TODA la base;
+                // jamás una fila, un nombre ni un monto. Una sola página para los 8 servicios (Admin-BaseDatos.html?servicio=invoices) y una sola ruta (server.js → endUmbralDb.js). Sin botones: ver la pantalla = tener cualquier hoja suya.
+                // El ORDEN de columnas no debe cambiar una vez guardado.
+                itemId: 'saas-db-invoices', labelKey: 'menu.saasDbInvoices', href: 'Admin-BaseDatos.html?servicio=invoices',
                 apartados: [
                     tablaApartado('tabla',
-                        ['Mes', 'Negocios que publicaron', 'Videos publicados', 'Personas que vieron', 'Vistas'],
-                        ['Abrir o cerrar Aprender', 'Cambiar el tope de videos por negocio']),
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
                 ],
             },
             {
-                // Espacios compartidos en Mi cartera (Mi cartera de servicios, pieza 4, 2026-12-12): SGN abre o cierra el servicio para todas las personas (apagado por omisión) y fija los topes (espacios por persona y personas por espacio). La pantalla solo muestra
-                // totales ANÓNIMOS por mes: SGN nunca ve nombres, celulares ni montos. Admin-Espacios.html + server.js/endSpacesAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición
-                // (LEAVES de endSpacesAdmin.js: tabla::a0 abrir o cerrar Espacios, a1 cambiar los topes). Lo nuevo va al final.
-                itemId: 'saas-spaces', labelKey: 'menu.saasSpaces', href: 'Admin-Espacios.html',
+                // «Base de datos» de Conecta (UMBRAL › Conecta › Administración; Daniel, 2026-12-15, Detalle 6): Conecta todavía no tiene tablas propias de las personas: la pantalla lo dice. SOLO LECTURA y solo CONTEOS ANÓNIMOS por tabla (filas, tamaño aproximado y estado) más la última copia de respaldo de TODA la base;
+                // jamás una fila, un nombre ni un monto. Una sola página para los 8 servicios (Admin-BaseDatos.html?servicio=connect) y una sola ruta (server.js → endUmbralDb.js). Sin botones: ver la pantalla = tener cualquier hoja suya.
+                // El ORDEN de columnas no debe cambiar una vez guardado.
+                itemId: 'saas-db-connect', labelKey: 'menu.saasDbConnect', href: 'Admin-BaseDatos.html?servicio=connect',
                 apartados: [
                     tablaApartado('tabla',
-                        ['Mes', 'Espacios creados', 'Personas que entraron', 'Gastos registrados', 'Pagos confirmados'],
-                        ['Abrir o cerrar Espacios compartidos', 'Cambiar los topes de Espacios compartidos']),
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
+                ],
+            },
+            {
+                // «Base de datos» de GPS (UMBRAL › GPS › Administración; Daniel, 2026-12-15, Detalle 6): GPS todavía no tiene tablas: la pantalla lo dice. SOLO LECTURA y solo CONTEOS ANÓNIMOS por tabla (filas, tamaño aproximado y estado) más la última copia de respaldo de TODA la base;
+                // jamás una fila, un nombre ni un monto. Una sola página para los 8 servicios (Admin-BaseDatos.html?servicio=gps) y una sola ruta (server.js → endUmbralDb.js). Sin botones: ver la pantalla = tener cualquier hoja suya.
+                // El ORDEN de columnas no debe cambiar una vez guardado.
+                itemId: 'saas-db-gps', labelKey: 'menu.saasDbGps', href: 'Admin-BaseDatos.html?servicio=gps',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
+                ],
+            },
+            {
+                // Ofertas de inversión (Servicio a Cliente; Oportunidades de Mi cartera, pieza 1 «Invertir», Daniel, 2026-12-12): SGN o GEIPSA crean y publican las ofertas que las personas ven en su app, abren o cierran «Oportunidades para clientes»
+                // y atienden los «Me interesa» (invitar a conversar, «Sin cupo», registrar la inversión: solo ANOTA, SGN no mueve dinero). Admin-OfertasInversion.html + server.js/endOpportunitiesAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez
+                // guardado: el servidor lee los botones por su posición (LEAVES de endOpportunitiesAdmin.js: tabla::a0 crear, a1 editar, a2 publicar o cerrar, a3 abrir o cerrar Oportunidades; intereses::a0 invitar, a1 sin cupo, a2 registrar inversión). Lo nuevo va al final.
+                itemId: 'saas-invest-offers', labelKey: 'menu.saasInvestOffers', href: 'Admin-OfertasInversion.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Oferta', 'Emisor', 'Mínimo', 'Plazo', 'Rendimiento objetivo', 'Riesgo', 'Modalidad', 'Cupo usado', 'Estado'],
+                        ['Crear una oferta', 'Editar una oferta', 'Publicar o cerrar una oferta', 'Abrir o cerrar Oportunidades para clientes']),
+                    { id: 'intereses', label: 'Tabla: Intereses recibidos', columnas: ['Oferta', 'Persona', 'Celular', 'Perfil', 'Monto', 'Estado', 'Enviado el', 'Atendido por'], controlInterno: true, acciones: ['Invitar a conversar', 'Marcar «Sin cupo»', 'Registrar inversión'] },
+                ],
+            },
+            {
+                // «Base de datos» de Inversiones (UMBRAL › Inversiones › Administración; Daniel, 2026-12-15, Detalle 6): las tablas de Inversiones (ofertas, perfiles e intereses). SOLO LECTURA y solo CONTEOS ANÓNIMOS por tabla (filas, tamaño aproximado y estado) más la última copia de respaldo de TODA la base;
+                // jamás una fila, un nombre ni un monto. Una sola página para los 8 servicios (Admin-BaseDatos.html?servicio=invest) y una sola ruta (server.js → endUmbralDb.js). Sin botones: ver la pantalla = tener cualquier hoja suya.
+                // El ORDEN de columnas no debe cambiar una vez guardado.
+                itemId: 'saas-db-invest', labelKey: 'menu.saasDbInvest', href: 'Admin-BaseDatos.html?servicio=invest',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
                 ],
             },
             {
@@ -278,24 +339,48 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
-                // Apps Nuestros Clientes (Servicio a Cliente): el inicio de sesión personalizado de cada cliente, para computadora y celular (Admin-AppsClientes.html). El ORDEN de columnas y botones no debe cambiar una vez guardado:
-                // server.js lee los botones por su posición (SAAS_CL_LEAVES). Lo nuevo va al final.
-                itemId: 'saas-client-logins', labelKey: 'menu.saasClientLogins', href: 'Admin-AppsClientes.html',
+                // «Base de datos» de Préstamos (UMBRAL › Préstamos › Administración; Daniel, 2026-12-15, Detalle 6): las tablas de Préstamos con aliados. SOLO LECTURA y solo CONTEOS ANÓNIMOS por tabla (filas, tamaño aproximado y estado) más la última copia de respaldo de TODA la base;
+                // jamás una fila, un nombre ni un monto. Una sola página para los 8 servicios (Admin-BaseDatos.html?servicio=loans) y una sola ruta (server.js → endUmbralDb.js). Sin botones: ver la pantalla = tener cualquier hoja suya.
+                // El ORDEN de columnas no debe cambiar una vez guardado.
+                itemId: 'saas-db-loans', labelKey: 'menu.saasDbLoans', href: 'Admin-BaseDatos.html?servicio=loans',
                 apartados: [
                     tablaApartado('tabla',
-                        ['Cliente', 'Inicio en computadora', 'Inicio en celular', 'Clave del cliente', 'Estado'],
-                        ['Personalizar y guardar borrador', 'Publicar', 'Quitar personalización', 'Cambiar la clave del cliente', 'Enlace y QR', 'Descargar ícono de la app']),
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
                 ],
             },
             {
-                // Finanzas personales (Servicios generales; Daniel, 2026-12-13: «Sí» a su pantalla propia): SGN abre o cierra el servicio para TODAS las personas con cuenta en Mi cartera (apagado por omisión; antes el interruptor vivía dentro de Textos legales) y ve solo
-                // totales ANÓNIMOS por mes (personas que empezaron, movimientos, tickets con foto y metas): jamás quién, qué monto ni qué comercio. Admin-Finanzas.html + server.js/endFinanceAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado:
-                // el servidor lee los botones por su posición (LEAVES de endFinanceAdmin.js: tabla::a0 abrir o cerrar Finanzas personales). Lo nuevo va al final.
-                itemId: 'saas-finance', labelKey: 'menu.saasFinance', href: 'Admin-Finanzas.html',
+                // Espacios compartidos en Mi cartera (Mi cartera de servicios, pieza 4, 2026-12-12): SGN abre o cierra el servicio para todas las personas (apagado por omisión) y fija los topes (espacios por persona y personas por espacio). La pantalla solo muestra
+                // totales ANÓNIMOS por mes: SGN nunca ve nombres, celulares ni montos. Admin-Espacios.html + server.js/endSpacesAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición
+                // (LEAVES de endSpacesAdmin.js: tabla::a0 abrir o cerrar Espacios, a1 cambiar los topes). Lo nuevo va al final.
+                itemId: 'saas-spaces', labelKey: 'menu.saasSpaces', href: 'Admin-Espacios.html',
                 apartados: [
                     tablaApartado('tabla',
-                        ['Mes', 'Personas que empezaron', 'Movimientos registrados', 'Tickets con foto', 'Metas creadas'],
-                        ['Abrir o cerrar Finanzas personales']),
+                        ['Mes', 'Espacios creados', 'Personas que entraron', 'Gastos registrados', 'Pagos confirmados'],
+                        ['Abrir o cerrar Espacios compartidos', 'Cambiar los topes de Espacios compartidos']),
+                ],
+            },
+            {
+                // «Base de datos» de Plan Equipo (UMBRAL › Plan Equipo › Administración; Daniel, 2026-12-15, Detalle 6): las tablas de Espacios compartidos (Plan Equipo). SOLO LECTURA y solo CONTEOS ANÓNIMOS por tabla (filas, tamaño aproximado y estado) más la última copia de respaldo de TODA la base;
+                // jamás una fila, un nombre ni un monto. Una sola página para los 8 servicios (Admin-BaseDatos.html?servicio=spaces) y una sola ruta (server.js → endUmbralDb.js). Sin botones: ver la pantalla = tener cualquier hoja suya.
+                // El ORDEN de columnas no debe cambiar una vez guardado.
+                itemId: 'saas-db-spaces', labelKey: 'menu.saasDbSpaces', href: 'Admin-BaseDatos.html?servicio=spaces',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
+                ],
+            },
+            {
+                // Textos legales (Servicio a Cliente; Daniel, 2026-12-11, Pieza 1): SGN escribe y publica el Aviso de privacidad y los Términos y condiciones que valen para TODAS las compañías (Admin-TextosLegales.html,
+                // server.js /api/admin/legal-texts y las páginas públicas Privacidad.html / Terminos.html). Cada publicación es una versión nueva que no se cambia. Ver la pantalla = tener esta hoja; Publicar un texto = a0
+                // (server.js LEGAL_LEAVES): no cambiar el orden. Por defecto solo admin_saas. Las compañías no la ven: solo ven los enlaces del Login y de «Seguridad de mi cuenta».
+                // Mi cartera de servicios, pieza 2: «Abrir o cerrar Finanzas personales» = a1 (el interruptor global de Finanzas personales para clientes, apagado por omisión). Lo nuevo va al final.
+                itemId: 'saas-legal-texts', labelKey: 'menu.saasLegalTexts', href: 'Admin-TextosLegales.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Tipo', 'Versión', 'Título', 'Largo del texto', 'Publicado el', 'Publicado por'],
+                        ['Publicar un texto', 'Abrir o cerrar Finanzas personales']),
                 ],
             },
             {
@@ -307,6 +392,17 @@ window.SAAS_ADMIN_CATALOG = [
                     tablaApartado('tabla',
                         ['Tipo', 'Apartado', 'Precio al mes', 'Moneda', 'Último cambio'],
                         ['Cambiar el precio de un apartado', 'Cambiar la moneda de la lista', 'Cambiar la cuota por cliente final', 'Cambiar quién les cobra a los clientes finales', 'Cambiar el porcentaje de SGN']),
+                ],
+            },
+            {
+                // Aprender en Mi cartera (Mi cartera de servicios, pieza 3, 2026-12-12): SGN abre o cierra «Aprender» para todas las personas (apagado por omisión) y fija el tope de videos por negocio. Los videos los publica cada NEGOCIO (solo enlaces);
+                // la pantalla solo muestra totales ANÓNIMOS por mes: SGN nunca ve qué negocio, qué persona ni qué video. Admin-Aprender.html + server.js/endLearnAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor
+                // lee los botones por su posición (LEAVES de endLearnAdmin.js: tabla::a0 abrir o cerrar Aprender, a1 cambiar el tope). Lo nuevo va al final.
+                itemId: 'saas-learn', labelKey: 'menu.saasLearn', href: 'Admin-Aprender.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Mes', 'Negocios que publicaron', 'Videos publicados', 'Personas que vieron', 'Vistas'],
+                        ['Abrir o cerrar Aprender', 'Cambiar el tope de videos por negocio']),
                 ],
             },
         ],

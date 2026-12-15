@@ -255,7 +255,7 @@ function systemCells(updatedAt) {
     const pad = (n) => String(n).padStart(2, '0');
     const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const days = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-    const values = { colSysEmpresa: 'SGN', colSysArea: t('menu.customerService'), colSysModulo: 'SaaS', colSysPantalla: t('menu.saasPrices'), colSysCentroCostos: '' };
+    const values = { colSysEmpresa: 'SGN', colSysArea: t('menu.umbral'), colSysModulo: 'SaaS', colSysPantalla: t('menu.saasPrices'), colSysCentroCostos: '' };
     if (d) {
         const start = new Date(d.getFullYear(), 0, 1);
         const week = Math.ceil((Math.floor((d - start) / 86400000) + start.getDay() + 1) / 7);

@@ -3626,6 +3626,17 @@ body.dark-mode .saas-master-status-list .perm-tree-row-subgroup{
 .saas-master-status-list .perm-tree-in-subgroup{
     margin-left: 1.5rem;
 }
+/* UMBRAL (Detalle 6): un servicio lleva sus cuatro apartados (también los vacíos, «Por definir») y cada apartado sus pantallas: el apartado se sangra como un subgrupo y sus pantallas una vez más. */
+.saas-master-status-list .perm-tree-row-apartado{
+    font-weight: 600;
+    color: #6D28D9;
+}
+body.dark-mode .saas-master-status-list .perm-tree-row-apartado{
+    color: #C4B5FD;
+}
+.saas-master-status-list .perm-tree-in-subgroup-2{
+    margin-left: 3rem;
+}
 .perm-tree-mstatus-subgroup-note{
     max-width: 100%;
     overflow: hidden;

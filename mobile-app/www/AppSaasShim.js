@@ -20,17 +20,69 @@
             {
                 id: 'sg-client-config', labelKey: 'menu.saasSgClientConfig',
                 abbrKeys: ['menu.saasSgClientConfigAbbr1', 'menu.saasSgClientConfigAbbr2'],
-                screens: ['saas-clients', 'saas-client-logins', 'saas-implementations', 'saas-change-rules', 'saas-advance', 'saas-learn', 'saas-training'],
+                screens: ['saas-clients', 'saas-client-logins', 'saas-implementations', 'saas-change-rules', 'saas-advance', 'saas-training'],
             },
             {
                 id: 'sg-followup', labelKey: 'menu.saasSgFollowup',
                 abbrKeys: ['menu.saasSgFollowupAbbr1', 'menu.saasSgFollowupAbbr2'],
                 screens: ['saas-support', 'saas-expansions'],
             },
+        ],
+        // UMBRAL (Daniel, 2026-12-15, Detalle 6): el grupo de lo que SGN ofrece a las personas, una sección por servicio con sus cuatro apartados (en la App 1 las pantallas siguen saliendo como baldosas planas; esto solo lo usa el Árbol Maestro SaaS).
+        umbral: [
             {
-                id: 'sg-general-services', labelKey: 'menu.saasSgGeneral',
-                abbrKeys: ['menu.saasSgGeneralAbbr1', 'menu.saasSgGeneralAbbr2'],
-                screens: ['saas-finance', 'saas-legal-texts', 'saas-invoices', 'saas-spaces', 'saas-invest-offers', 'saas-loans', 'saas-wallet-support'],
+                id: 'um-support', labelKey: 'menu.umbSvcSupport',
+                abbrKeys: [],
+                apartados: { operations: ['saas-wallet-support'], admin: ['saas-db-support'] },
+                screens: ['saas-wallet-support', 'saas-db-support'],
+            },
+            {
+                id: 'um-finance', labelKey: 'menu.umbSvcFinance',
+                abbrKeys: ['menu.umbSvcFinanceAbbr1', 'menu.umbSvcFinanceAbbr2'],
+                apartados: { admin: ['saas-finance', 'saas-db-finance'] },
+                screens: ['saas-finance', 'saas-db-finance'],
+            },
+            {
+                id: 'um-invoices', labelKey: 'menu.umbSvcInvoices',
+                abbrKeys: [],
+                apartados: { admin: ['saas-invoices', 'saas-db-invoices'] },
+                screens: ['saas-invoices', 'saas-db-invoices'],
+            },
+            {
+                id: 'um-connect', labelKey: 'menu.umbSvcConnect',
+                abbrKeys: [],
+                apartados: { admin: ['saas-db-connect'] },
+                screens: ['saas-db-connect'],
+            },
+            {
+                id: 'um-gps', labelKey: 'menu.umbSvcGps',
+                abbrKeys: [],
+                apartados: { admin: ['saas-db-gps'] },
+                screens: ['saas-db-gps'],
+            },
+            {
+                id: 'um-invest', labelKey: 'menu.umbSvcInvest',
+                abbrKeys: ['menu.umbSvcInvestAbbr1'],
+                apartados: { catalogs: ['saas-invest-offers'], admin: ['saas-db-invest'] },
+                screens: ['saas-invest-offers', 'saas-db-invest'],
+            },
+            {
+                id: 'um-loans', labelKey: 'menu.umbSvcLoans',
+                abbrKeys: ['menu.umbSvcLoansAbbr1'],
+                apartados: { catalogs: ['saas-loans'], admin: ['saas-db-loans'] },
+                screens: ['saas-loans', 'saas-db-loans'],
+            },
+            {
+                id: 'um-spaces', labelKey: 'menu.umbSvcSpaces',
+                abbrKeys: ['menu.umbSvcSpacesAbbr1', 'menu.umbSvcSpacesAbbr2'],
+                apartados: { admin: ['saas-spaces', 'saas-db-spaces'] },
+                screens: ['saas-spaces', 'saas-db-spaces'],
+            },
+            {
+                id: 'um-all', labelKey: 'menu.umbSvcAll',
+                abbrKeys: ['menu.umbSvcAllAbbr1'],
+                apartados: { admin: ['saas-legal-texts', 'saas-prices'], support: ['saas-learn'] },
+                screens: ['saas-legal-texts', 'saas-prices', 'saas-learn'],
             },
         ],
         // Configuración SaaS (Daniel, 2026-12-07): dos subgrupos. Árbol Maestro SaaS va primero en «Accesos y equipo» mientras no haya un orden guardado (con uno guardado manda el orden del Árbol Maestro SaaS, como siempre).
@@ -47,6 +99,14 @@
             },
         ],
     };
+
+    // COPIA de UMBRAL_APARTADOS de public/Dashboard.js: los cuatro apartados de cada servicio de UMBRAL, en orden (los usa el Árbol Maestro SaaS).
+    const UMBRAL_APARTADOS = [
+        { key: 'catalogs', labelKey: 'menu.umbApCatalogs', abbrKeys: ['menu.umbApCatalogsAbbr1'] },
+        { key: 'operations', labelKey: 'menu.umbApOperations', abbrKeys: ['menu.umbApOperationsAbbr1', 'menu.umbApOperationsAbbr2'] },
+        { key: 'admin', labelKey: 'menu.umbApAdmin', abbrKeys: ['menu.umbApAdminAbbr1', 'menu.umbApAdminAbbr2'] },
+        { key: 'support', labelKey: 'menu.umbApSupport', abbrKeys: ['menu.umbApSupportAbbr1', 'menu.umbApSupportAbbr2'] },
+    ];
 
     function orderSaasSubgroupDefs(groupId, savedIds) {
         const defs = SAAS_SIDEBAR_SUBGROUPS[groupId] || [];
@@ -190,6 +250,7 @@
             showToast: (message) => ctx.showToast(message),
             hasSaasScreenGrant,
             saasSidebarSubgroups: SAAS_SIDEBAR_SUBGROUPS,
+            umbralApartados: UMBRAL_APARTADOS,
             orderSaasSubgroupDefs,
             saasTableChangesLoader: (tableKey, recordId) => saasTableChangesLoader(ctx.t, tableKey, recordId),
             openChangeHistoryWithRows: (title, loadRows, options) => openChangeHistoryWithRows(ctx.t, title, loadRows, options),
