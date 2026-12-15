@@ -34,7 +34,7 @@ module.exports = function registerEndAdvanceRoutes(app, deps) {
 
     // Puerta de cada ruta: cualquiera de los dos interruptores apagado => 403 ADV_OFF
     // UMBRAL (2026-12-15): Adelanto de quincena NO es una de las siete fichas: sigue necesitando SU interruptor global abierto (no se abre con una prueba), y además la persona debe tener abierto Inversiones o Préstamos
-    // (las pestañas de Oportunidades donde vive); un interruptor viejo de Oportunidades puesto a propósito en CERRADO sigue cerrando.
+    // (las pestañas de Oportunidades donde vive); el interruptor viejo de Oportunidades en CERRADO ya no bloquea (solo cierra el botón «Cerrar este servicio a todas las personas»).
     const serviceOpen = (personIdValue) => adv.isEnabled() && (access ? (access.can(personIdValue, 'invest') || access.can(personIdValue, 'loans')) : opp.isEnabled());
     const gate = (req, res, next) => (serviceOpen(req.mi.person.id) ? next() : bad(res, 'ADV_OFF', 403));
     const read = [pageLimiter, secure, withPerson, gate];

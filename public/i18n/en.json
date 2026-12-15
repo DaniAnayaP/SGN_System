@@ -1708,7 +1708,7 @@
     "chargeOpenedToast": "Service open again.",
     "chargeOldTitle": "Previous SaaS switch",
     "chargeOld_open": "Open for everyone: the service shows without a trial or a subscription.",
-    "chargeOld_closed": "Closed on purpose: while it stays like this, the service stays closed for everyone, even with a trial or a subscription. It is changed in its usual screen.",
+    "chargeOld_closed": "Switched off: it no longer blocks the trial or the subscription. To close this service for everyone use the button below.",
     "chargeOld_unset": "Untouched: it does not block the trial or the subscription.",
     "chargeOld_none": "This service has no previous switch.",
     "chargeNotReady": "This service is not ready in the app yet: its buttons say “This service is not ready yet” and for now no one can try or subscribe to it. You can still prepare its billing.",

@@ -32,7 +32,7 @@ module.exports = function registerEndLoanRoutes(app, deps) {
     const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
 
     // Puerta de cada ruta: cualquiera de los dos interruptores apagado => 403 LOAN_OFF
-    // UMBRAL (2026-12-15): «Préstamos» lo abre la prueba o el contrato de la persona (no los dos interruptores globales); un interruptor viejo (el suyo o el de Oportunidades) puesto a propósito en CERRADO sigue cerrando
+    // UMBRAL (2026-12-15): «Préstamos» lo abre la prueba o el contrato de la persona (no los dos interruptores globales); los interruptores viejos (el suyo o el de Oportunidades) en CERRADO ya no bloquean (solo cierra el botón «Cerrar este servicio a todas las personas»)
     const serviceOpen = (personIdValue) => (access ? access.can(personIdValue, 'loans') : loan.isEnabled() && opp.isEnabled());
     const gate = (req, res, next) => (serviceOpen(req.mi.person.id) ? next() : bad(res, 'LOAN_OFF', 403));
     const read = [pageLimiter, secure, withPerson, gate];

@@ -25,7 +25,7 @@ module.exports = function registerEndOpportunitiesRoutes(app, deps) {
     const personId = (req) => req.mi.person.id;
 
     // Puerta de cada ruta: apagado => 403 OPP_OFF
-    // UMBRAL (2026-12-15): «Inversiones» lo abre la prueba o el contrato de la persona (no el interruptor global); un interruptor viejo puesto a propósito en CERRADO sigue cerrando
+    // UMBRAL (2026-12-15): «Inversiones» lo abre la prueba o el contrato de la persona (no el interruptor global); el interruptor viejo en CERRADO ya no bloquea (solo cierra el botón «Cerrar este servicio a todas las personas»)
     const open = (personIdValue) => (access ? access.can(personIdValue, 'invest') : opp.isEnabled());
     const gate = (req, res, next) => (open(req.mi.person.id) ? next() : bad(res, 'OPP_OFF', 403));
     const read = [pageLimiter, secure, withPerson, gate];

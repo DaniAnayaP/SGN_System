@@ -58,7 +58,7 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
             ready: !!set.ready,
             can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, service, k)])),
             settings: { planName: set.planName, priceCents: set.priceCents, currency: set.currency, trialDays: set.trialDays, howToPay: set.howToPay, closedAll: set.closedAll, updatedAt: set.updatedAt },
-            // El interruptor viejo del servicio, solo para que se vea: 'open' (abierto para todas), 'closed' (cerrado a propósito; sigue cerrando) o 'unset' (nunca se tocó)
+            // El interruptor viejo del servicio, solo para que se vea: 'open' (abierto para todas), 'closed' (apagado; ya no bloquea la prueba ni el contrato) o 'unset' (nunca se tocó)
             oldSwitch: endUmbral.oldSwitch(service),
             counts: endUmbral.counts(service),
             pending: endUmbral.listPending(service),

@@ -24,7 +24,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     const bad = (res, code, status = 400, extra = {}) => res.status(status).json({ code, ...extra });
 
     // ---- el estado de Finanzas de una persona: interruptor global y aviso aceptado (ya no hay negocio que lo ofrezca ni pausa) ----
-    // UMBRAL (2026-12-15): ya no depende del interruptor global para ABRIRSE: lo abre la prueba o el contrato de la persona (endUmbralServicesDb.js `can`); un interruptor viejo puesto a propósito en CERRADO sigue cerrando.
+    // UMBRAL (2026-12-15): ya no depende del interruptor global para ABRIRSE: lo abre la prueba o el contrato de la persona (endUmbralServicesDb.js `can`); el interruptor viejo en CERRADO ya no bloquea (solo cierra el botón «Cerrar este servicio a todas las personas»).
     function info(person) {
         const enabled = access ? access.can(person.id, 'finance') : fin.isEnabled();
         let state = fin.getState(person.id);

@@ -10,9 +10,9 @@
 //
 // SGN no cobra ni guarda tarjetas aquí: «Contratar» solo crea una SOLICITUD que el equipo confirma a mano (con una fecha «hasta»). Nada de esto mueve dinero.
 //
-// LA PUERTA (`can(personId, service)`) = el servicio NO está cerrado (ni «cerrado a todas», ni el interruptor viejo puesto a propósito en CERRADO) Y la persona tiene (prueba vigente O contratado vigente O el servicio
+// LA PUERTA (`can(personId, service)`) = el servicio NO está cerrado (por el botón «cerrado a todas»; el interruptor viejo en CERRADO YA NO cierra: nació apagado y quedaba en «cerrado» con solo apagarlo una vez) Y la persona tiene (prueba vigente O contratado vigente O el servicio
 // está abierto para todas con el interruptor viejo). Los interruptores globales viejos NO se borraron: «ausente» (nunca se tocó) ya no bloquea la prueba, «abierto» sigue significando «para todas las personas, sin
-// prueba» y «cerrado» sigue cerrando (se ve en la pantalla de cobro). Al terminar la prueba el servicio queda CERRADO para esa persona sin borrar sus datos; «Mis datos» (descargar y borrar) nunca pasa por aquí.
+// prueba» y «cerrado» ya NO bloquea la prueba ni el contrato (solo se muestra en la pantalla de cobro; para cerrar un servicio se usa «Cerrar este servicio a todas las personas»). Al terminar la prueba el servicio queda CERRADO para esa persona sin borrar sus datos; «Mis datos» (descargar y borrar) nunca pasa por aquí.
 //
 // Horas en UTC al guardar. Un contrato «hasta el AAAA-MM-DD» vale hasta el FIN de ese día en la Ciudad de México (UTC-6, sin horario de verano): se guarda la fecha tal cual y se compara con ese corte.
 // ---------------------------------------------------------------------------
@@ -20,7 +20,7 @@
 // Los siete servicios que pidió Daniel, en el orden de la pantalla «Servicios». `ready` = ya hay algo que abrir; connect y gps todavía no.
 const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces'];
 const READY = { finance: true, invoices: true, connect: false, gps: false, invest: true, loans: true, spaces: true };
-// El interruptor GLOBAL viejo de cada servicio (system_state: '1' = abierto para todas, '0' = cerrado a propósito, sin fila = nunca se tocó). Préstamos cuelga además de «Oportunidades» (invest).
+// El interruptor GLOBAL viejo de cada servicio (system_state: '1' = abierto para todas, '0' = apagado (ya NO bloquea nada: solo se muestra), sin fila = nunca se tocó). Préstamos cuelga además de «Oportunidades» (invest).
 const OLD_SWITCH = { finance: 'mi_finance_enabled', invoices: 'mi_inv_enabled', invest: 'mi_opp_enabled', loans: 'mi_loan_enabled', spaces: 'mi_space_enabled' };
 const PARENT_SWITCH = { loans: 'mi_opp_enabled' };
 
@@ -130,7 +130,7 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
         return getSettings(service);
     }
 
-    // El interruptor global VIEJO de un servicio: 'open' (para todas), 'closed' (cerrado a propósito) o 'unset' (nunca se tocó).
+    // El interruptor global VIEJO de un servicio, solo para informar: 'open' (para todas), 'closed' (apagado; no bloquea) o 'unset' (nunca se tocó). SOLO 'open' cambia el acceso (open_all).
     const switchValue = (key) => { const r = db.prepare('SELECT value FROM system_state WHERE key = ?').get(key); return r ? r.value : null; };
     const stateOf = (key) => { const v = switchValue(key); return v === '1' ? 'open' : v === '0' ? 'closed' : 'unset'; };
     function oldSwitch(service) {
@@ -159,7 +159,7 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
             trialEndsAt: trialStarted ? row.trial_ends_at : '', contractedUntil: until, requested: requestStatus === 'requested', requestedAt: row ? row.requested_at : '', rejected: requestStatus === 'rejected',
         };
         if (!READY[service]) return { ...out, state: 'not_ready', access: false };
-        if (set.closedAll || sw === 'closed') return { ...out, state: 'closed', access: false };
+        if (set.closedAll) return { ...out, state: 'closed', access: false }; // el interruptor viejo apagado ('closed') NO cierra: la prueba y el contrato siguen disponibles
         if (sw === 'open') return { ...out, state: 'open_all', access: true };
         if (contractLive) return { ...out, state: 'contracted', access: true };
         if (trialLive) return { ...out, state: 'trial', access: true };

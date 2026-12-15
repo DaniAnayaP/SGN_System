@@ -1707,7 +1707,7 @@
     "chargeOpenedToast": "Servicio abierto de nuevo.",
     "chargeOldTitle": "Interruptor anterior del SaaS",
     "chargeOld_open": "Abierto para todas las personas: el servicio se ve sin prueba ni contrato.",
-    "chargeOld_closed": "Cerrado a propósito: mientras esté así, el servicio sigue cerrado para todas las personas, aunque tengan prueba o contrato. Se cambia en su pantalla de siempre.",
+    "chargeOld_closed": "Apagado: ya no bloquea la prueba ni el contrato. Para cerrar este servicio a todas las personas usa el botón de abajo.",
     "chargeOld_unset": "Sin tocar: no bloquea la prueba ni el contrato.",
     "chargeOld_none": "Este servicio no tiene un interruptor anterior.",
     "chargeNotReady": "Este servicio todavía no está listo en la app: sus botones dicen «Este servicio todavía no está listo» y por ahora nadie puede probarlo ni contratarlo. Aun así puedes dejar su cobro preparado.",
