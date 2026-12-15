@@ -1189,7 +1189,7 @@ function groupSaasSidebarSubgroups(groupId, items, idToCatalogItemId, activePage
 // Análisis por secciones (Daniel, 2026-12-08): bajo «Tablero», UNA sección que abre y cierra con las pantallas propias de cada área (category = el apartado de menu.json/del menú que las trae). La sección no tiene permisos:
 // sale cuando hay al menos una pantalla visible adentro. Lo demás del área (Reportes, Material de apoyo…) queda suelto debajo de ella.
 const ANALYSIS_AREA_SECTIONS = {
-    'an-registros': { id: 'an-sec-registros', category: 'cat-cargas-manuales', labelKey: 'menu.anSecRegistros', icon: 'bx-data' },
+    'an-registros': { id: 'an-sec-registros', category: 'cat-cargas-manuales', labelKey: 'menu.anSecRegCentralizados', abbrKeys: ['menu.anSecRegCentralizadosAbbr1', 'menu.anSecRegCentralizadosAbbr2', 'menu.anSecRegCentralizadosAbbr3'], icon: 'bx-buildings' },
     'an-centralizados': { id: 'an-sec-centralizados', category: 'cat-analisis-fijos', labelKey: 'menu.anSecAnalisis', icon: 'bx-line-chart' },
     'an-especificos': { id: 'an-sec-especificos', category: 'cat-analisis-manuales', labelKey: 'menu.anSecAnalisis', icon: 'bx-line-chart' },
     // Compartidos (Daniel, 2026-12-11): dos secciones, «Registros» y «Análisis», con lo que otras personas me compartieron (ver sharedAreaItems)
@@ -1199,8 +1199,8 @@ const ANALYSIS_AREA_SECTIONS = {
 const ANALYSIS_EXTRA_SECTIONS = {
     'an-centralizados': [{ id: 'an-sec-relaciones', category: 'cat-relaciones', labelKey: 'menu.anSecRelaciones', icon: 'bx-link' }],
     'an-compartidos': [{ id: 'an-sec-compartidos-an', category: 'cat-analisis-manuales', labelKey: 'menu.anSecAnalisis', icon: 'bx-line-chart' }],
-    // «Todos mis registros» (Daniel, 2026-12-11): debajo de «Registros», su propia sección con la lista de todo lo que veo o creé
-    'an-registros': [{ id: 'an-sec-todos-registros', category: 'cat-todos-registros', labelKey: 'menu.catTodosRegistros', icon: 'bx-folder-open' }],
+    // «Mis Registros» (Daniel, 2026-12-15, Detalle 1): el segundo nodo de Registros, al mismo nivel que «Registros Centralizados». Trae los Específicos míos y los que me compartieron y, al final, «Todos mis registros» y «Matriz de accesos»
+    'an-registros': [{ id: 'an-sec-todos-registros', category: 'cat-todos-registros', labelKey: 'menu.anSecMisRegistros', icon: 'bx-user-pin' }],
 };
 // Las secciones vienen ABIERTAS de fábrica: en el almacén de subgrupos (que solo guardaba los abiertos) su id significa «la dejó cerrada».
 const SIDEBAR_DEFAULT_OPEN_IDS = new Set([...Object.values(ANALYSIS_AREA_SECTIONS), ...Object.values(ANALYSIS_EXTRA_SECTIONS).flat()].map((def) => def.id));
@@ -1645,49 +1645,30 @@ const SIDEBAR_GROUPS = {
     // Análisis › Manuales: el segundo desglose, junto a «Registros Información»: «＋ Nuevo análisis», los análisis y «Todos los análisis».
     analisisReg: { labelKey: 'menu.cmAnalisisRegistros', icon: 'bx-analyse', minItems: 1, abbrKeys: ['menu.cmAnalisisRegistrosAbbr1', 'menu.cmAnalisisRegistrosAbbr2'] },
     registros: { labelKey: 'menu.cmRegistrosInformacion', icon: 'bx-data', minItems: 1, abbrKeys: ['menu.cmRegistrosInformacionAbbr1', 'menu.cmRegistrosInformacionAbbr2'] },
-    // Análisis › Registros (Daniel, 2026-12-14): los registros en DOS grupos anidados, como Análisis. Centralizados = la información que comparte toda persona con el acceso; Específicos = los propios, que se pueden compartir con alguien más.
-    regCentralizados: { labelKey: 'menu.area.anCentralizados', icon: 'bx-buildings', minItems: 1 },
-    regEspecificos: { labelKey: 'menu.area.anEspecificos', icon: 'bx-user-pin', minItems: 1 },
-    // dentro de cada uno, sus registros que ya no se usan: «Obsoletos» de Centralizados y «Obsoletos» de Específicos (`parent`: se anidan dentro del grupo del área)
-    regCentralizadosObs: { labelKey: 'menu.cmRegistrosObsoletos', icon: 'bx-archive', minItems: 1, abbrKeys: ['menu.cmRegistrosObsoletosAbbr1'], parent: 'regCentralizados' },
-    regEspecificosObs: { labelKey: 'menu.cmRegistrosObsoletos', icon: 'bx-archive', minItems: 1, abbrKeys: ['menu.cmRegistrosObsoletosAbbr1'], parent: 'regEspecificos' },
+    // Análisis › Registros (Daniel, 2026-12-15): dos nodos, «Registros Centralizados» y «Mis Registros»; cada uno lleva al final su propio «Obsoletos»
+    regCentralizadosObs: { labelKey: 'menu.cmRegistrosObsoletos', icon: 'bx-archive', minItems: 1, abbrKeys: ['menu.cmRegistrosObsoletosAbbr1'] },
+    regEspecificosObs: { labelKey: 'menu.cmRegistrosObsoletos', icon: 'bx-archive', minItems: 1, abbrKeys: ['menu.cmRegistrosObsoletosAbbr1'] },
     // Los registros que ya no se usan (los de siempre y los agregados) pasan aquí: se ven, pero ya no reciben cargas (2026-11-26).
     registrosObsoletos: { labelKey: 'menu.cmRegistrosObsoletos', icon: 'bx-archive', minItems: 1, abbrKeys: ['menu.cmRegistrosObsoletosAbbr1'] },
 };
 function groupSidebarScreens(pantallas, categoryId) {
-    // `parent` (Análisis › Registros › Centralizados › Obsoletos): el grupo se arma DENTRO del grupo de su padre; la cuenta de pantallas y el lugar del padre cuentan también a sus hijos
-    const topOf = (key) => (SIDEBAR_GROUPS[key] ? (SIDEBAR_GROUPS[key].parent || key) : '');
-    const groupObject = (key, submenu) => ({
-        id: `grp-${categoryId}-${key}`,
-        labelKey: SIDEBAR_GROUPS[key].labelKey,
-        icon: SIDEBAR_GROUPS[key].icon,
-        ...(SIDEBAR_GROUPS[key].abbrKeys ? { abbrKeys: SIDEBAR_GROUPS[key].abbrKeys } : {}),
-        href: '#',
-        submenu,
-    });
     const counts = {};
-    pantallas.forEach((p) => { const top = p.sidebarGroup && topOf(p.sidebarGroup); if (top) counts[top] = (counts[top] || 0) + 1; });
+    pantallas.forEach((p) => { if (p.sidebarGroup && SIDEBAR_GROUPS[p.sidebarGroup]) counts[p.sidebarGroup] = (counts[p.sidebarGroup] || 0) + 1; });
     const placed = new Set();
     const out = [];
     pantallas.forEach((p) => {
         const key = p.sidebarGroup;
-        const top = key && topOf(key);
-        if (!top || counts[top] < (SIDEBAR_GROUPS[top].minItems || 2)) { out.push(p); return; }
-        if (placed.has(top)) return;
-        placed.add(top);
-        const members = pantallas.filter((q) => q.sidebarGroup && topOf(q.sidebarGroup) === top);
-        const inner = [];
-        const innerPlaced = new Set();
-        members.forEach((q) => {
-            const k = q.sidebarGroup;
-            if (k === top) { inner.push(q); return; }
-            const kids = members.filter((m) => m.sidebarGroup === k);
-            if (kids.length < (SIDEBAR_GROUPS[k].minItems || 2)) { inner.push(q); return; }
-            if (innerPlaced.has(k)) return;
-            innerPlaced.add(k);
-            inner.push(groupObject(k, kids));
+        if (!key || !SIDEBAR_GROUPS[key] || counts[key] < (SIDEBAR_GROUPS[key].minItems || 2)) { out.push(p); return; }
+        if (placed.has(key)) return;
+        placed.add(key);
+        out.push({
+            id: `grp-${categoryId}-${key}`,
+            labelKey: SIDEBAR_GROUPS[key].labelKey,
+            icon: SIDEBAR_GROUPS[key].icon,
+            ...(SIDEBAR_GROUPS[key].abbrKeys ? { abbrKeys: SIDEBAR_GROUPS[key].abbrKeys } : {}),
+            href: '#',
+            submenu: pantallas.filter((q) => q.sidebarGroup === key),
         });
-        out.push(groupObject(top, inner));
     });
     return out;
 }
@@ -2180,7 +2161,7 @@ function buildAnalysisSidebarItems(categories) {
         const own = categories.filter((cat) => cat.id === d.category).flatMap(screensOf);
         if (!own.length) return null;
         const { items, has } = markCurrentInSection(own, currentPageFile());
-        return { id: d.id, labelKey: d.labelKey, icon: d.icon, menuSection: true, submenu: items, containsCurrent: has };
+        return { id: d.id, labelKey: d.labelKey, ...(d.abbrKeys ? { abbrKeys: d.abbrKeys } : {}), icon: d.icon, menuSection: true, submenu: items, containsCurrent: has };
     }).filter(Boolean);
     return [...sections, ...rest];
 }
@@ -2207,6 +2188,7 @@ function buildMenuSection(item) {
     icon.setAttribute('aria-hidden', 'true');
     const name = document.createElement('span');
     name.textContent = fullLabel;
+    if (item.abbrKeys?.length) name.dataset.abbrLadder = JSON.stringify([fullLabel, ...item.abbrKeys.map((k) => t(k))]); // si el nombre no cabe, su escalera de abreviaturas (como en las demás pantallas de la barra)
     const here = document.createElement('span');
     here.className = 'sub-menu-group-here';
     here.setAttribute('aria-hidden', 'true');
@@ -3651,6 +3633,7 @@ async function onUserGreetSave(event) {
         if (!res.ok || !out.profile) throw new Error('failed');
         cachedUserProfile = out.profile;
         renderUserProfile();
+        renderSidebarUserCard(); // la tarjeta de la barra muestra el apodo
         setStatus(t('main.userGreetSaved'), false);
     } catch (err) {
         setStatus(t('main.userGreetErr'), true);
@@ -19507,17 +19490,17 @@ async function loadManualAnalysesMenu() {
         // «＋ Agregar nuevo registro» (solo para quien tiene el botón «Crear registro»; abre la pantalla con la ventana de alta) y cada registro, anidados en «Registros Información»
         const registryItems = (idPrefix, gate, flat, byArea) => {
             // flat: sin el grupo «Registros Información» alrededor (Análisis › Registros: la sección ya es el contenedor); los obsoletos siguen en su grupo «Obsoletos»
-            // byArea (Análisis › Registros): dos grupos, Centralizados y Específicos, cada uno con su «＋ Agregar nuevo registro» (abre la ventana de alta con esa área ya marcada)
+            // byArea (Análisis › Registros): dos nodos, «Registros Centralizados» y «Mis Registros», cada uno con su «＋ Agregar nuevo registro» (abre la ventana de alta con esa área ya marcada); devuelve { centralizado, especifico }
             const nested = { ...(flat ? {} : { sidebarGroup: 'registros' }), dynamicRegistry: true, ...gate };
-            const addNewOf = (area) => ({ id: area ? `${idPrefix}-nuevo-${area}` : `${idPrefix}-nuevo`, labelKey: 'main.regNew', abbrKeys: ['main.regNewAbbr1', 'main.regNewAbbr2'], icon: 'bx-plus', href: `CmRegistrosInformacion.html?nuevo=1${area ? `&area=${area}` : ''}`, addNew: true, ...nested, ...(area ? { sidebarGroup: area === 'especifico' ? 'regEspecificos' : 'regCentralizados' } : {}) });
+            const addNewOf = (area) => ({ id: area ? `${idPrefix}-nuevo-${area}` : `${idPrefix}-nuevo`, labelKey: 'main.regNew', abbrKeys: ['main.regNewAbbr1', 'main.regNewAbbr2'], icon: 'bx-plus', href: `CmRegistrosInformacion.html?nuevo=1${area ? `&area=${area}` : ''}`, addNew: true, ...nested });
             // los obsoletos van al final y en su propio grupo «Obsoletos»
-            const screenOf = (r, area) => ({ id: `${idPrefix}-${r.key}`, ...(r.custom ? { label: r.name } : { labelKey: r.nameKey }), icon: r.obsolete ? 'bx-archive' : 'bx-data', href: `CmRegistrosInformacion.html?registry=${encodeURIComponent(r.key)}`, ...(r.status === 'active' ? {} : { dimmed: true }), ...nested, ...(area ? { sidebarGroup: area === 'especifico' ? 'regEspecificos' : 'regCentralizados' } : {}), ...(r.obsolete ? { sidebarGroup: area ? (area === 'especifico' ? 'regEspecificosObs' : 'regCentralizadosObs') : 'registrosObsoletos' } : {}) });
+            const screenOf = (r, area) => ({ id: `${idPrefix}-${r.key}`, ...(r.custom ? { label: r.name } : { labelKey: r.nameKey }), icon: r.obsolete ? 'bx-archive' : 'bx-data', href: `CmRegistrosInformacion.html?registry=${encodeURIComponent(r.key)}`, ...(r.status === 'active' ? {} : { dimmed: true }), ...nested, ...(r.obsolete ? { sidebarGroup: area ? (area === 'especifico' ? 'regEspecificosObs' : 'regCentralizadosObs') : 'registrosObsoletos' } : {}) });
             const sorted = (reg.registries || []).slice().sort((a, b) => Number(!!a.obsolete) - Number(!!b.obsolete));
             if (!byArea) return [...(reg.canCreateRegistry ? [addNewOf('')] : []), ...sorted.map((r) => screenOf(r, ''))];
             const areaOf = (r) => (r.area === 'especifico' ? 'especifico' : 'centralizado');
-            // en cada área: su «＋ Agregar nuevo registro», sus registros y, al final, su «Obsoletos»
+            // en cada nodo: su «＋ Agregar nuevo registro», sus registros y, al final, su «Obsoletos»
             const block = (area) => [...(reg.canCreateRegistry ? [addNewOf(area)] : []), ...sorted.filter((r) => areaOf(r) === area).map((r) => screenOf(r, area))];
-            return [...block('centralizado'), ...block('especifico')];
+            return { centralizado: block('centralizado'), especifico: block('especifico') };
         };
         if (reg) {
             const key = 'supply-chain/sc-area-distribution-center';
@@ -19534,7 +19517,14 @@ async function loadManualAnalysesMenu() {
         }
         // Análisis › Registros (Daniel, 2026-12-08): las MISMAS pantallas de «Registros Información» que en Cargas Manuales y con el MISMO permiso (grantFrom); sin copias ni hojas nuevas en el árbol. Se arman aquí porque
         // cada registro es dato del cliente; la pantalla de lista sola queda para Panel (como en Cargas Manuales) y el menú muestra «＋ Agregar nuevo registro» y cada registro dentro de la sección «Registros».
-        if (reg && overrides[ANALYSIS_REGISTROS_KEY]) overrides[ANALYSIS_REGISTROS_KEY]['cat-cargas-manuales'] = [registrosAreaListScreen(true), ...registryItems('an-registros-reg', { grantFrom: REGISTROS_GRANT }, true, true), matrixAccessScreen()];
+        // Daniel, 2026-12-15 (Detalle 1): DOS nodos hermanos. «Registros Centralizados» (cat-cargas-manuales) lleva ＋Agregar, los registros centralizados y su «Obsoletos»; «Mis Registros» (cat-todos-registros) lleva ＋Agregar, los Específicos (míos y compartidos conmigo),
+        // su «Obsoletos» y, AL FINAL, «Todos mis registros» y «Matriz de accesos». Al volver a armarse se quita lo dinámico anterior y se conservan las hojas fijas del nodo.
+        if (reg && overrides[ANALYSIS_REGISTROS_KEY]) {
+            const areas = registryItems('an-registros-reg', { grantFrom: REGISTROS_GRANT }, true, true);
+            const mine = overrides[ANALYSIS_REGISTROS_KEY]['cat-todos-registros'] || [];
+            overrides[ANALYSIS_REGISTROS_KEY]['cat-cargas-manuales'] = [registrosAreaListScreen(true), ...areas.centralizado];
+            overrides[ANALYSIS_REGISTROS_KEY]['cat-todos-registros'] = [...areas.especifico, ...mine.filter((n) => !n.dynamicRegistry && n.id !== 'cat-matriz-accesos'), matrixAccessScreen()];
+        }
         // Análisis › Específicos (Daniel, 2026-12-07): sin apartados ni grupos en la barra lateral; «＋ Nuevo análisis», cada análisis y «Todos los análisis» salen sueltos bajo el área. «Registros Información» ya no está en Análisis (se queda en Cargas Manuales).
         if (an) {
             const key = 'analysis/an-especificos';
@@ -19793,14 +19783,16 @@ function renderSidebarUserCard() {
         img.alt = '';
         img.src = userPhotoUrl(cachedUserProfile.id, cachedUserProfile.photoVer);
         avatar.appendChild(img);
-    } else if (currentUser.clientId && !cachedUserProfile && !userCardProfileAsked) {
+    } else if (!cachedUserProfile && !userCardProfileAsked) {
         userCardProfileAsked = true;
-        loadUserProfile().then(() => { if (cachedUserProfile && cachedUserProfile.photoVer) renderSidebarUserCard(); });
+        loadUserProfile().then(() => { if (cachedUserProfile && (cachedUserProfile.photoVer || cachedUserProfile.nickname)) renderSidebarUserCard(); });
     }
 
     const nameEl = document.createElement('b');
     nameEl.className = 'user-card-name';
-    nameEl.textContent = name;
+    // Daniel, 2026-12-15 (Detalle 3): la tarjeta muestra el APODO porque el nombre completo ocupa mucho; sin apodo, el primer nombre. El nombre completo sigue en el tooltip y en el aria-label de la tarjeta.
+    const nickname = String((cachedUserProfile && cachedUserProfile.nickname) || '').trim();
+    nameEl.textContent = nickname || String(name).trim().split(/\s+/)[0] || name;
     const roleText = document.createElement('span');
     roleText.className = 'user-card-role-text';
     roleText.textContent = t(userCardRoleKey(currentUser));
