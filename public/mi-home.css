@@ -83,10 +83,10 @@ button.hm-attn { cursor: pointer; }
 /* ---- fichas de servicio ---- */
 .hm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin-top: .65rem; }
 .hm-grid:first-child { margin-top: 0; }
+.hm-grid > .hm-tile:last-child:nth-child(odd) { grid-column: 1 / -1; } /* si queda uno solo en la última fila, ocupa todo el ancho (ya no lo acompaña un servicio pedido) */
 .hm-list { display: grid; gap: .55rem; }
 .hm-tile { background: var(--mi-card); border: 1px solid var(--mi-line); border-radius: 18px; padding: .75rem; display: grid; gap: .45rem; align-content: start; box-shadow: var(--mi-shadow); min-width: 0; width: 100%; cursor: pointer; color: var(--mi-text); }
 .hm-wide { grid-column: 1 / -1; }
-.hm-ghost { background: transparent; border-style: dashed; box-shadow: none; }
 .hm-th { display: flex; gap: .55rem; align-items: center; flex-wrap: wrap; margin: 0; }
 .hm-th .mi-svc-logo { width: 2.2rem; height: 2.2rem; border-radius: 11px; flex: 0 0 auto; background: var(--svc); background: linear-gradient(150deg, color-mix(in srgb, var(--svc) 76%, #fff), var(--svc)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3); }
 .hm-th .mi-svc-logo svg { width: 1.2rem; height: 1.2rem; }
@@ -115,6 +115,8 @@ button.hm-attn { cursor: pointer; }
 .hm-bizrow::-webkit-scrollbar { display: none; }
 .hm-biz { flex: 0 0 auto; display: flex; align-items: center; gap: .55rem; background: var(--mi-card); border: 1px solid var(--mi-line); border-radius: 14px; padding: .5rem .7rem; min-height: 3rem; cursor: pointer; color: var(--mi-text); max-width: 15rem; }
 .hm-biz .mi-svc-logo { width: 2rem; height: 2rem; border-radius: 10px; flex: 0 0 auto; }
+.hm-more-chip { border-style: dashed; border-color: var(--svc); border-color: color-mix(in srgb, var(--svc) 55%, var(--mi-line)); background: transparent; }
+.hm-more-chip:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .hm-biz > span:last-child { display: grid; min-width: 0; line-height: 1.25; }
 .hm-biz b { font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-biz small { color: var(--mi-muted); font-size: .75rem; }

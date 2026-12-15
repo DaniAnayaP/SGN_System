@@ -17,7 +17,7 @@ const TXT = {
         hm_cap: 'Toca un servicio del anillo para ver cómo va.', hm_cap_first: 'Elige tu primer servicio: {n} días gratis, sin tarjeta.',
         hm_leg_on: 'Contratado', hm_leg_trial: 'En prueba', hm_leg_req: 'Solicitado', hm_leg_av: 'Disponible',
         hm_q_expense: 'Gasto', hm_q_income: 'Ingreso', hm_q_invoice: 'Factura', hm_q_biz: 'Negocio', hm_quick: 'Acciones rápidas',
-        hm_today: 'Hoy', hm_svc: 'Mis servicios', hm_disc: 'Por descubrir', hm_biz: 'Mis negocios', hm_biz_add: 'Agregar', hm_biz_next: 'Cita {date}', hm_biz_none: 'Sin citas',
+        hm_today: 'Hoy', hm_svc: 'Mis servicios', hm_more: 'Puedes agregar', hm_more_all: 'Ver todos', hm_biz: 'Mis negocios', hm_biz_add: 'Agregar', hm_biz_next: 'Cita {date}', hm_biz_none: 'Sin citas',
         hm_t_inv1: '1 factura por pedir', hm_t_inv: '{n} facturas por pedir', hm_t_inv_late1: 'Una ya venció', hm_t_inv_late: 'Ya vencieron {n}', hm_t_inv_next: 'La primera vence el {date}',
         hm_t_debt: 'Pago de «{name}»', hm_t_debt_due: 'Vence el {date} · {amt}', hm_t_debt_late: 'Venció el {date} · {amt}',
         hm_t_trial: 'Termina tu prueba de {svc}', hm_t_trial_d: 'Quedan {n} días · puedes contratarlo', hm_t_trial_d1: 'Queda 1 día · puedes contratarlo',
@@ -40,7 +40,7 @@ const TXT = {
         hm_cap: 'Tap a service on the ring to see how it is going.', hm_cap_first: 'Pick your first service: {n} days free, no card.',
         hm_leg_on: 'Subscribed', hm_leg_trial: 'In trial', hm_leg_req: 'Requested', hm_leg_av: 'Available',
         hm_q_expense: 'Expense', hm_q_income: 'Income', hm_q_invoice: 'Invoice', hm_q_biz: 'Business', hm_quick: 'Quick actions',
-        hm_today: 'Today', hm_svc: 'My services', hm_disc: 'To discover', hm_biz: 'My businesses', hm_biz_add: 'Add', hm_biz_next: 'Appt. {date}', hm_biz_none: 'No appointments',
+        hm_today: 'Today', hm_svc: 'My services', hm_more: 'You can add', hm_more_all: 'See all', hm_biz: 'My businesses', hm_biz_add: 'Add', hm_biz_next: 'Appt. {date}', hm_biz_none: 'No appointments',
         hm_t_inv1: '1 invoice to request', hm_t_inv: '{n} invoices to request', hm_t_inv_late1: 'One is overdue', hm_t_inv_late: '{n} are overdue', hm_t_inv_next: 'The first is due {date}',
         hm_t_debt: 'Payment of “{name}”', hm_t_debt_due: 'Due {date} · {amt}', hm_t_debt_late: 'Was due {date} · {amt}',
         hm_t_trial: 'Your {svc} trial is ending', hm_t_trial_d: '{n} days left · you can subscribe', hm_t_trial_d1: '1 day left · you can subscribe',
@@ -265,13 +265,9 @@ window.MiHome = function MiHome(H) {
         return `<button type="button" class="hm-tile" style="--svc:${COLOR[d.id]}" ${d.openAttrs} data-svc-tile="${esc(d.tile || d.id)}"><span class="hm-th">${smallLogo(d)}<b>${esc(d.title)}</b></span>${pill(u)}`
             + (m.big ? `<span class="hm-big${m.small ? ' hm-bs' : ''}">${esc(m.big)}${m.unit ? `<small>${esc(m.unit)}</small>` : ''}</span>` : '') + (m.sub ? `<span class="hm-sub">${esc(m.sub)}</span>` : '') + '</button>';
     }
-    // un servicio PEDIDO (Préstamos o Inversiones con solicitud enviada, sin acceso todavía)
-    function waitTile(d) {
-        return `<button type="button" class="hm-tile" style="--svc:${COLOR[d.id]}" data-act="um-info" data-svc="${d.id}" data-svc-tile="${esc(d.tile || d.id)}"><span class="hm-th">${smallLogo(d)}<b>${esc(d.title)}</b></span>${pill(me(d.id))}<span class="hm-sub">${esc(T('hm_req_sub'))}</span></button>`;
-    }
-    function discoverTile(d) {
-        const u = me(d.id);
-        return `<button type="button" class="hm-tile hm-ghost" style="--svc:${COLOR[d.id]}" data-act="um-info" data-svc="${d.id}" data-svc-tile="${esc(d.tile || d.id)}"><span class="hm-th">${smallLogo(d)}<b>${esc(d.title)}</b>${pill(u)}</span><span class="hm-sub">${esc(d.sub)}</span></button>`;
+    // lo que todavía NO está activo (pedido, por probar, prueba o contrato terminados): una ficha chica de lado a lado; al tocarla se abre su historia (ahí están «Probar mes de prueba», «Contratar» y el pago)
+    function moreChip(d) {
+        return `<button type="button" class="hm-biz hm-more-chip" style="--svc:${COLOR[d.id]}" data-act="um-info" data-svc="${d.id}" data-svc-tile="${esc(d.tile || d.id)}">${smallLogo(d)}<span><b>${esc(d.title)}</b><small>${esc(pillText(me(d.id)))}</small></span></button>`;
     }
     function bizRow(links) {
         const next = {}; if (Array.isArray(S.next)) for (const a of S.next) if (!next[a.linkId]) next[a.linkId] = a;
@@ -329,14 +325,14 @@ window.MiHome = function MiHome(H) {
                 else if (u.state === 'requested') waitIds.push(d.id);
                 else if (u.state !== 'not_ready' && u.state !== 'closed') discoverIds.push(d.id);
             }
+            const moreIds = waitIds.concat(discoverIds); // «Mis servicios» lleva SOLO lo activo; lo demás (primero lo que espera confirmación) va en «Puedes agregar»
             const dOf = (id) => defs.find((d) => d.id === id);
             const live = liveIds.filter((id) => id !== 'finance').map((id) => liveTile(dOf(id)));
-            const wait = waitIds.map((id) => waitTile(dOf(id)));
-            const mine = (liveIds.includes('finance') ? finTile(dOf('finance')) : '') + (live.length || wait.length ? `<div class="hm-grid">${live.join('')}${wait.join('')}</div>` : '');
+            const mine = (liveIds.includes('finance') ? finTile(dOf('finance')) : '') + (live.length ? `<div class="hm-grid">${live.join('')}</div>` : '');
             body = todayCard(items) + (mine ? `<section class="hm-sec" aria-labelledby="hm-svc-t"><div class="hm-sl"><span id="hm-svc-t">${esc(T('hm_svc'))}</span><a role="button" tabindex="0" data-act="tab" data-tab="services">${esc(T('manage'))}</a></div>${mine}</section>` : '')
+                + (moreIds.length ? `<section class="hm-sec" aria-labelledby="hm-more-t"><div class="hm-sl"><span id="hm-more-t">${esc(T('hm_more'))}</span><a role="button" tabindex="0" data-act="tab" data-tab="services">${esc(T('hm_more_all'))}</a></div><div class="hm-bizrow hm-more">${moreIds.map((id) => moreChip(dOf(id))).join('')}</div></section>` : '')
                 + (ctx.links.length || ctx.allLinks.length ? bizRow(ctx.links) : '')
-                + (ctx.learn || '')
-                + (discoverIds.length ? `<section class="hm-sec" aria-labelledby="hm-disc-t"><div class="hm-sl"><span id="hm-disc-t">${esc(T('hm_disc'))}</span><em>${discoverIds.length}</em></div><div class="hm-list">${discoverIds.map((id) => discoverTile(dOf(id))).join('')}</div></section>` : '');
+                + (ctx.learn || '');
         }
         return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}" style="--el:${el.toFixed(2)}s">${hello}${attn}${hero}${emptyAll ? '' : quick(defs)}${body}</main>`;
     }
