@@ -7265,6 +7265,23 @@ function closeAnalysesToPrivate(clientId, forTestAccount, ids, by) {
     })();
     return closed;
 }
+// Detalle 2 (Daniel, 2026-12-15, «Automático al actualizar el sistema»): los análisis ESPECÍFICOS que seguían abiertos a «quien tenga el área» pasan a PRIVADOS de quien los creó; cada quien decide después si los pasa a Centralizado o los comparte. UNA sola vez
+// (la marca queda en system_state, que el Reinicio del Sistema conserva: así nunca se repite sobre análisis nuevos), para TODOS los clientes y para las cuentas de prueba. Va por el mismo camino de «Compartir» (setAnalysisShare), así la matriz de accesos anota «Se cerró a quien tenga el área» con «Sistema» como autor. Sin creador conocido queda
+// privado sin dueño: solo lo ve la administración del cliente. No hay vuelta atrás automática (la administración puede volver a abrir uno a mano con «Compartir»). Devuelve cuántos pasó (0 si ya se había hecho).
+const MIG_ESPECIFICOS_PRIVADOS = 'migracion:analisis-especificos-privados-2026-12-15';
+function migrateOpenSpecificAnalysesToPrivate() {
+    if (db.prepare('SELECT 1 FROM system_state WHERE key = ?').get(MIG_ESPECIFICOS_PRIVADOS)) return 0;
+    let moved = 0;
+    db.transaction(() => {
+        db.prepare("SELECT id FROM manual_analyses WHERE area = 'especifico' AND share_mode <> 'personas' ORDER BY id").all().forEach((row) => {
+            setAnalysisShare(row.id, 'personas', [], [], 'Sistema');
+            moved += 1;
+        });
+        db.prepare('INSERT INTO system_state (key, value) VALUES (?, ?)').run(MIG_ESPECIFICOS_PRIVADOS, `${new Date().toISOString()} · ${moved} análisis Específicos pasados a privados`);
+    })();
+    if (moved) console.log(`[migración] ${moved} análisis Específicos pasaron a privados de quien los creó.`);
+    return moved;
+}
 // Los puestos de una persona (hoy cada persona de Mi Recurso Humano trae uno, pero se lee como lista).
 function userJobPositionIds(userId) {
     return db.prepare('SELECT DISTINCT job_position_id AS id FROM hr_workers WHERE user_id = ? AND job_position_id IS NOT NULL').all(userId).map((r) => r.id);
@@ -27312,6 +27329,9 @@ const endActivity = require('./endActivityDb')(db);
 const userSessions = require('./userSessionsDb')(db);
 // Doble verificación con código de aplicación (TOTP), voluntaria: tablas user_totp y user_totp_recovery y sus funciones viven en userTotpDb.js.
 const userTotp = require('./userTotpDb')(db);
+
+// Cambios de datos de una sola vez al actualizar (ya está todo definido arriba). Si fallan, el servidor arranca igual: todo se deshace (una transacción) y se reintenta en el siguiente arranque.
+try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
     endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon, endPersonTickets, billing, endMembership, endActivity,
