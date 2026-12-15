@@ -526,8 +526,8 @@ function learnTile() {
     return cartTile('learn', '#2A62C9', ICONS.learn, T('navLearn'), T('svcLearnSub'), n ? T(n === 1 ? 'svcNew1' : 'svcNew', { n }) : '', 'data-act="svc-open" data-svc="learn"');
 }
 // Servicios de Umbral: las SIETE fichas que pidió Daniel (2026-12-15, Detalle 5), siempre a la vista y en este orden: Finanzas personales, Facturas, Conecta, GPS, Inversiones, Préstamos y Plan Equipo (= Espacios compartidos).
-// Cada ficha dice cómo va la persona con ese servicio y lleva «Probar mes de prueba» y «Contratar» (o «Abrir» si ya tiene acceso): lo pinta mi-umbral.js con lo que el servidor cuenta en /me (me.umbral); la prueba abre el servicio
-// DE VERDAD para esa persona, sin depender del interruptor global del SaaS. Conecta y GPS todavía no tienen nada que abrir: sus botones abren la hoja de cobro con «Este servicio todavía no está listo».
+// Cada ficha dice cómo va la persona con ese servicio y lleva un botón principal («Abrir» o «Probar mes de prueba») y «Contratar» discreto, y la sección va agrupada por estado: lo pinta mi-umbral.js con lo que el servidor cuenta en /me (me.umbral); la prueba abre el servicio
+// DE VERDAD para esa persona, sin depender del interruptor global del SaaS. Conecta y GPS todavía no tienen nada que abrir: sin botones, dicen «Próximamente» (su «i» explica el servicio).
 const cartLogo = (color, icon) => `<span class="mi-svc-logo" style="--svc:${color};--svc-ink:#ffffff" aria-hidden="true">${icon}</span>`;
 const CONNECT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
 const GPS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>';
@@ -559,7 +559,7 @@ function cartTiles() {
         { id: 'loans', tile: 'loan', sub: T('svcLoanSub'), open: openBtn('data-act="svc-open" data-svc="loan"') }, // Préstamos con un prestamista aliado
         { id: 'spaces', tile: 'team', sub: T('svcTeamSub'), open: openBtn(needsConsent ? 'data-act="svc-consent"' : 'data-act="sp-open"') }, // Plan Equipo = Espacios compartidos
     ];
-    return defs.map((d) => (um ? um.tile({ ...d, ...umLook(d.id) }) : '')).join('');
+    return um ? um.list(defs.map((d) => ({ ...d, ...umLook(d.id) }))) : ''; // el encabezado con el resumen y las fichas agrupadas por estado (Activos, Disponibles, Próximamente)
 }
 
 // ---------- Avisos (la campana) ----------
@@ -670,7 +670,7 @@ function accessPart() {
 }
 function servicesView() {
     return `<main class="mi-main">${ownedPart()}${accessPart()}
-        <section class="mi-card" data-svc-part="umbral"><h2>${esc(T('cartTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('cartHint'))}</p><div class="mi-list">${cartTiles()}</div></section></main>`;
+        <section class="um-wrap" data-svc-part="umbral">${cartTiles()}</section></main>`;
 }
 // «Cuenta» (antes «Yo») ampliada (Daniel, 2026-12-13): Seguridad (cambiar el PIN y cerrar sesión en otros aparatos), Ayuda y soporte, y Privacidad y términos (solo si SGN ya publicó esos textos)
 function securityCard() {
