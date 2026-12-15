@@ -128,6 +128,9 @@ function readGoal(input, { partial = false } = {}) {
 }
 
 const readMonth = (raw, nowMs = Date.now()) => (typeof raw === 'string' && MONTH_RE.test(raw) ? raw : todayUtc(nowMs).slice(0, 7));
+// Historial de Movimientos (Daniel, 2026-12-15): month=all pide TODOS los meses; `kind` (income | expense) filtra por tipo y cualquier otro valor significa «todos».
+const readMonthOrAll = (raw, nowMs = Date.now()) => (raw === 'all' ? 'all' : readMonth(raw, nowMs));
+const readKindFilter = (raw) => (raw === 'income' || raw === 'expense' ? raw : '');
 
 // La foto del ticket que llega (JPG, PNG o WebP de hasta 5 MB); el servidor la reduce y la guarda en JPEG. → { mime, data } o null
 const parseReceipt = (raw) => (typeof raw === 'string' && raw.length <= Math.ceil(RECEIPT_MAX_BYTES * 4 / 3) + 64 ? ec.parseImage(raw, RECEIPT_MAX_BYTES) : null);
@@ -144,8 +147,8 @@ const CSV_HEADERS = {
     en: ['Date', 'Type', 'Amount', 'Category', 'Account', 'Note', 'With receipt'],
 };
 const CSV_WORDS = {
-    es: { expense: 'Gasto', income: 'Ingreso', yes: 'Sí', no: 'No', cash: 'Efectivo', debit: 'Débito', credit: 'Crédito',
-        food: 'Comida', eating_out: 'Comida fuera', transport: 'Transporte', home: 'Casa y servicios', health: 'Salud', fun: 'Diversión', clothes: 'Ropa y cuidado', education: 'Educación', other_exp: 'Otros gastos',
+    es: { expense: 'Egreso', income: 'Ingreso', yes: 'Sí', no: 'No', cash: 'Efectivo', debit: 'Débito', credit: 'Crédito',
+        food: 'Comida', eating_out: 'Comida fuera', transport: 'Transporte', home: 'Casa y servicios', health: 'Salud', fun: 'Diversión', clothes: 'Ropa y cuidado', education: 'Educación', other_exp: 'Otros egresos',
         salary: 'Sueldo o quincena', extra: 'Ingreso extra', other_inc: 'Otros ingresos' },
     en: { expense: 'Expense', income: 'Income', yes: 'Yes', no: 'No', cash: 'Cash', debit: 'Debit', credit: 'Credit',
         food: 'Food', eating_out: 'Eating out', transport: 'Transport', home: 'Home and bills', health: 'Health', fun: 'Fun', clothes: 'Clothes and care', education: 'Education', other_exp: 'Other expenses',
@@ -163,5 +166,5 @@ function buildCsv(rows, lang) {
 
 module.exports = {
     EXPENSE_CATEGORIES, INCOME_CATEGORIES, ACCOUNTS, KINDS, NOTE_MAX, GOAL_NAME_MAX, MAX_MOVEMENTS, MAX_RECEIPTS, MAX_GOALS, AMOUNT_MAX_CENTS, RECEIPT_MAX_BYTES, RECEIPT_SIDE, PAUSE_KEEP_DAYS, PAGE_SIZE_MAX, CONSENT_VERSION,
-    UID_RE, oneLine, chars, categoriesOf, looksLikeCardNumber, parseAmount, todayUtc, dateInRange, readMovement, readBudget, readGoal, readMonth, parseReceipt, csvCell, centsText, buildCsv,
+    UID_RE, oneLine, chars, categoriesOf, looksLikeCardNumber, parseAmount, todayUtc, dateInRange, readMovement, readBudget, readGoal, readMonth, readMonthOrAll, readKindFilter, parseReceipt, csvCell, centsText, buildCsv,
 };

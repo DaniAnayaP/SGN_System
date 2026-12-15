@@ -133,12 +133,20 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         db.prepare('DELETE FROM ec_fin_movements WHERE id = ? AND person_id = ?').run(cur.id, personId);
         return { ok: true };
     });
-    // La lista de un mes, del más nuevo al más viejo, de a poco
-    function listMovements(personId, month, { limit = 100, offset = 0 } = {}) {
+    // La lista de un mes (o de TODO el historial con month = 'all'), del más nuevo al más viejo, de a poco; con `kind` opcional ('income' | 'expense'). `totals` = ingresos y egresos de ese mismo alcance sin importar el filtro de tipo: son el encabezado del historial.
+    function listMovements(personId, month, { limit = 100, offset = 0, kind = '' } = {}) {
         const lim = Math.min(ef.PAGE_SIZE_MAX, Math.max(1, Number(limit) || 100)); const off = Math.max(0, Math.min(1000000, Number(offset) || 0));
-        const total = db.prepare("SELECT COUNT(*) AS n FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND substr(occurred_on, 1, 7) = ?").get(personId, month).n;
-        const rows = db.prepare("SELECT * FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND substr(occurred_on, 1, 7) = ? ORDER BY occurred_on DESC, id DESC LIMIT ? OFFSET ?").all(personId, month, lim, off).map(mapMovement);
-        return { movements: rows, total, limit: lim, offset: off };
+        const whole = month === 'all';
+        const scope = `person_id = ? AND space_id IS NULL${whole ? '' : ' AND substr(occurred_on, 1, 7) = ?'}`;
+        const scopeArgs = whole ? [personId] : [personId, month];
+        const byKind = kind === 'income' || kind === 'expense';
+        const kindSql = byKind ? ' AND kind = ?' : '';
+        const kindArgs = byKind ? [kind] : [];
+        const total = db.prepare(`SELECT COUNT(*) AS n FROM ec_fin_movements WHERE ${scope}${kindSql}`).get(...scopeArgs, ...kindArgs).n;
+        const rows = db.prepare(`SELECT * FROM ec_fin_movements WHERE ${scope}${kindSql} ORDER BY occurred_on DESC, id DESC LIMIT ? OFFSET ?`).all(...scopeArgs, ...kindArgs, lim, off).map(mapMovement);
+        const totals = { incomeCents: 0, expenseCents: 0 };
+        db.prepare(`SELECT kind, SUM(amount_cents) AS cents FROM ec_fin_movements WHERE ${scope} GROUP BY kind`).all(...scopeArgs).forEach((r) => { if (r.kind === 'income') totals.incomeCents += r.cents; else totals.expenseCents += r.cents; });
+        return { movements: rows, total, limit: lim, offset: off, totals };
     }
     const allMovements = (personId) => db.prepare('SELECT * FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL ORDER BY occurred_on DESC, id DESC').all(personId).map(mapMovement);
 

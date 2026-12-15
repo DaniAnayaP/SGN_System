@@ -205,6 +205,16 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 .fin-row-body span { color: var(--mi-muted); font-size: .85rem; overflow-wrap: anywhere; }
 .fin-amt { flex: 0 0 auto; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fin-amt.in { color: var(--mi-ok); }
+/* Ingreso / Egreso en cada movimiento, filtro del historial y encabezado de cada mes (Daniel, 2026-12-15) */
+.fin-tag { display: inline-block; margin-right: .45rem; padding: .05rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 800; font-style: normal; vertical-align: middle; background: var(--mi-soft); color: var(--mi-muted); }
+.fin-tag.in { color: var(--mi-ok); }
+.fin-chips { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--mi-soft); margin-top: .75rem; }
+.fin-chips button { flex: 1 1 0; min-width: 0; min-height: 2.6rem; padding: .3rem .2rem; border: 0; border-radius: 9px; background: transparent; color: var(--mi-muted); font-weight: 700; font-size: .85rem; cursor: pointer; }
+.fin-chips button[aria-pressed="true"] { background: var(--mi-card); color: var(--mi-text); box-shadow: var(--mi-shadow); }
+.fin-chips button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+.fin-mon { margin: 1rem 0 .25rem; font-size: .85rem; font-weight: 800; color: var(--mi-muted); }
+.fin-mon:first-child { margin-top: 0; }
+.fin-mon::first-letter { text-transform: uppercase; }
 .fin-amt.bad { color: var(--mi-bad); }
 .fin-cat { display: grid; gap: .35rem; padding: .35rem 0; border-top: 1px solid var(--mi-line); }
 .fin-cat:first-of-type { border-top: 0; }

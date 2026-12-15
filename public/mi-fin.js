@@ -2,7 +2,7 @@
 // «Mi cartera de servicios» · pieza 2 (Daniel, 2026-12-11): FINANZAS PERSONALES «Solo yo», dentro de la página /mi. Este archivo NO hace nada al cargarse: solo define window.MiFin, y mi-app.js lo arma con lo que
 // necesita (su estado, sus textos, el acceso a la API y el pintado). Las rutas están en endFinanceRoutes.js (/api/public/mi/fin/*) y los datos son SOLO de la persona.
 //   · 4 pestañas: Resumen (mes, «Mis cuentas» con saldos que la persona captura), Movimientos (lista, editar, borrar, ticket), Presupuesto (tope por categoría) y Metas (abonar).
-//   · Registrar movimiento: gasto o ingreso, monto, categoría, cuenta (SOLO el tipo: efectivo, débito o crédito; nunca números de tarjeta), nota, fecha, foto del ticket y «¿Es el mismo?» ante un posible duplicado.
+//   · Registrar movimiento: egreso o ingreso, monto, categoría, cuenta (SOLO el tipo: efectivo, débito o crédito; nunca números de tarjeta), nota, fecha, foto del ticket y «¿Es el mismo?» ante un posible duplicado.
 //   · Sin internet SOLO aquí: la captura se guarda en este aparato (localStorage, con un id que genera el aparato) y se manda sola al volver la conexión; el servidor no duplica si se repite el id.
 //   · Solo se muestra si el servidor dice finance.visible en /me (interruptor global abierto; es un servicio de SGN para todas las personas, ya no depende de un negocio). Pausado (solo datos heredados): se ve y se descarga, no se captura.
 //   · Todo texto de la persona se escapa con esc() antes de pintarse; nada de HTML en línea con datos sin escapar.
@@ -16,7 +16,7 @@ const NOTE_MAX = 120; const GOAL_NAME_MAX = 40; const PAGE = 50; const MAX_CENTS
 
 const TXT = {
     es: {
-        f_title: 'Finanzas personales', f_tile_sub: 'Tus ingresos, gastos, presupuesto y metas', f_tile_paused: 'En pausa: solo puedes ver y descargar', f_offered_by: 'Lo ofrece {name}', f_home: 'Inicio',
+        f_title: 'Finanzas personales', f_tile_sub: 'Tus ingresos, egresos, presupuesto y metas', f_tile_paused: 'En pausa: solo puedes ver y descargar', f_offered_by: 'Lo ofrece {name}', f_home: 'Inicio',
         f_tab_res: 'Resumen', f_tab_mov: 'Movimientos', f_tab_pre: 'Presupuesto', f_tab_met: 'Metas', f_prev: 'Mes anterior', f_next_m: 'Mes siguiente',
         f_paused_title: 'Servicio pausado.', f_paused_body: 'Tus datos siguen contigo {n} días más. Puedes ver y descargar, no capturar.', f_offline: 'Sin conexión. Lo que captures se guarda en este aparato y se envía solo al volver la señal.',
         f_pending: 'Pendiente de enviar ({n})', f_pending_hint: 'Están guardados en este aparato y se mandan solos al volver la conexión.', f_pending_tag: 'Pendiente de enviar', f_pending_discard: 'Descartar pendientes', f_pending_ask: '¿Descartar los movimientos que no se han enviado? No se podrán recuperar.',
@@ -25,17 +25,17 @@ const TXT = {
         f_failed_title: 'No se pudieron guardar ({n})', f_failed_hint: 'El servidor no los aceptó. Revisa los datos y vuelve a capturarlos.', f_failed_discard: 'Quitar', f_sync_done: 'Movimientos guardados que ya se enviaron: {n}.', f_sync_blocked: 'Los pendientes no se pueden enviar ahora: {why}',
         f_consent_title: 'Antes de empezar', f_consent_p1: 'Finanzas personales es un espacio solo tuyo: ningún negocio, ni los que agregaste en tu cartera, ve lo que captures.', f_consent_p2: 'La app no se conecta a tu banco ni guarda números de tarjeta ni de cuenta: solo anotas montos y el tipo de cuenta (efectivo, débito o crédito).',
         f_consent_legal: '[POR CONFIRMAR con abogado] Aquí irá el aviso de privacidad de Finanzas personales.', f_consent_link: 'Ver el aviso de privacidad de SGN', f_consent_check: 'Leí y acepto', f_consent_btn: 'Aceptar y empezar',
-        f_month_title: 'Resumen de {month}', f_income: 'Ingresos', f_expense: 'Gastos', f_balance: 'Saldo del mes', f_left_budget: 'Queda del presupuesto', f_by_cat: 'Gastos por categoría', f_no_exp: 'Aún no hay gastos este mes.',
+        f_month_title: 'Resumen de {month}', f_income: 'Ingresos', f_expense: 'Egresos', f_balance: 'Saldo del mes', f_left_budget: 'Queda del presupuesto', f_by_cat: 'Egresos por categoría', f_inc_by_cat: 'Ingresos por categoría', f_no_inc: 'Aún no hay ingresos este mes.', f_hist_title: 'Historial de movimientos', f_hist_balance: 'Saldo total', f_hist_empty: 'Aún no hay movimientos.', f_filter_label: 'Mostrar', f_filter_all: 'Todos', f_filter_inc: 'Ingresos', f_filter_exp: 'Egresos', f_tag_inc: 'Ingreso', f_tag_exp: 'Egreso', f_no_exp: 'Aún no hay egresos este mes.',
         f_accounts: 'Mis cuentas', f_acc_cash: 'Efectivo', f_acc_debit: 'Débito', f_acc_credit: 'Tarjeta de crédito', f_acc_credit_sub: 'Lo que debes', f_acc_note: 'Son saldos que tú capturas. La app no se conecta a tu banco ni guarda números de tarjeta.',
         f_mov_title: 'Movimientos de {month}', f_mov_empty: 'Aún no hay movimientos en este mes.', f_more: 'Ver más', f_edit: 'Editar', f_del: 'Borrar', f_ticket: 'Ticket', f_with_ticket: 'con ticket',
         f_del_ask: '¿Borrar este movimiento? No se puede deshacer.', f_del_yes: 'Sí, borrar', f_deleted: 'Movimiento borrado.',
-        f_add_btn: '＋ Registrar movimiento', f_add_title: 'Registrar movimiento', f_edit_title: 'Editar movimiento', f_kind_exp: 'Gasto', f_kind_inc: 'Ingreso', f_kind_label: 'Tipo',
+        f_add_btn: '＋ Registrar movimiento', f_add_title: 'Registrar movimiento', f_edit_title: 'Editar movimiento', f_kind_exp: 'Egreso', f_kind_inc: 'Ingreso', f_kind_label: 'Tipo',
         f_amount: 'Monto', f_cat: 'Categoría', f_acc: 'Cuenta o tarjeta (solo el nombre, nunca el número)', f_note: 'Nota (opcional)', f_note_hint: 'Ej. comida con Ana. No escribas números de tarjeta.', f_date: 'Fecha', f_save: 'Guardar', f_saving: 'Guardando…',
         f_saved: 'Movimiento guardado.', f_saved_offline: 'Guardado en este aparato. Se enviará al volver la conexión.', f_edited: 'Movimiento actualizado.', f_edit_offline: 'Para editar necesitas conexión.',
         f_photo_add: 'Adjuntar foto del ticket', f_photo_change: 'Cambiar foto del ticket', f_photo_remove: 'Quitar la foto', f_photo_off: 'La foto del ticket necesita conexión.', f_photo_failed: 'El movimiento se guardó, pero la foto del ticket no se pudo subir.',
         f_dup_title: '¿Es el mismo?', f_dup_text: 'Ya tienes un movimiento igual ese día: {amount} en «{cat}».', f_dup_same: 'Es el mismo, no guardar', f_dup_other: 'No, es otro. Guardar',
         f_quincena: 'Ayudante de quincena', f_q1: '1.ª quincena (día 15)', f_q2: '2.ª quincena (último día)', f_q_note: 'Quincena', f_q_future: 'Esa fecha todavía no llega: se puso la de hoy.',
-        f_c_food: 'Comida', f_c_eating_out: 'Comida fuera', f_c_transport: 'Transporte', f_c_home: 'Casa y servicios', f_c_health: 'Salud', f_c_fun: 'Diversión', f_c_clothes: 'Ropa y cuidado', f_c_education: 'Educación', f_c_other_exp: 'Otros gastos',
+        f_c_food: 'Comida', f_c_eating_out: 'Comida fuera', f_c_transport: 'Transporte', f_c_home: 'Casa y servicios', f_c_health: 'Salud', f_c_fun: 'Diversión', f_c_clothes: 'Ropa y cuidado', f_c_education: 'Educación', f_c_other_exp: 'Otros egresos',
         f_c_salary: 'Sueldo o quincena', f_c_extra: 'Ingreso extra', f_c_other_inc: 'Otros ingresos',
         f_bud_title: 'Presupuesto del mes', f_bud_sub: 'Pon un tope por categoría y mira cuánto llevas en el mes que ves arriba.', f_bud_of: '{spent} de {cap} · {pct}%', f_bud_none: '{spent} · sin tope', f_bud_over: 'Se pasaron {amount}', f_bud_set: 'Poner tope', f_bud_change: 'Cambiar tope',
         f_bud_save: 'Guardar tope', f_bud_remove: 'Quitar tope', f_bud_cap: 'Tope del mes', f_bud_saved: 'Tope guardado.', f_bud_removed: 'Tope quitado.',
@@ -45,7 +45,7 @@ const TXT = {
         f_del_data_ask: 'Se borrarán TODOS tus movimientos, fotos de tickets, presupuesto, metas y el aviso que aceptaste. Tu cuenta de Mi cartera y tus demás servicios se quedan. Esto no se puede deshacer. Escribe tu PIN para confirmar.', f_del_data_btn: 'Borrar mis datos', f_del_data_done: 'Se borraron tus datos de Finanzas.',
         f_ticket_title: 'Ticket', f_ticket_remove: 'Quitar el ticket', f_ticket_removed: 'Ticket quitado.', f_loading_err: 'No se pudo cargar. Revisa tu conexión.',
         e_FIN_OFF: 'Finanzas personales no está disponible por ahora.', e_FIN_UNAVAILABLE: 'Este servicio no está disponible para ti por ahora.', e_FIN_CONSENT: 'Primero acepta el aviso para usar Finanzas.', e_FIN_PAUSED: 'El servicio está en pausa: puedes ver y descargar, pero no capturar.',
-        e_AMOUNT: 'Escribe un monto mayor a cero, con máximo dos decimales.', e_KIND: 'Elige si es gasto o ingreso.', e_CATEGORY: 'Elige una categoría.', e_ACCOUNT: 'Elige la cuenta.', e_DATE: 'Elige una fecha válida (hasta mañana y no de hace más de 5 años).',
+        e_AMOUNT: 'Escribe un monto mayor a cero, con máximo dos decimales.', e_KIND: 'Elige si es egreso o ingreso.', e_CATEGORY: 'Elige una categoría.', e_ACCOUNT: 'Elige la cuenta.', e_DATE: 'Elige una fecha válida (hasta mañana y no de hace más de 5 años).',
         e_NOTE: 'La nota puede tener hasta 120 letras.', e_CARD_NUMBER: 'Quita los números largos: la app nunca guarda números de tarjeta ni de cuenta.', e_UID: 'Algo salió mal al guardar. Intenta de nuevo.', e_TOO_MANY_MOVEMENTS: 'Llegaste al máximo de movimientos guardados.',
         e_TOO_MANY_RECEIPTS: 'Llegaste al máximo de tickets con foto.', e_TOO_MANY_GOALS: 'Llegaste al máximo de metas.', e_GOAL_NAME: 'Escribe el nombre de la meta (hasta 40 letras, sin números de tarjeta).', e_RECEIPT: 'La foto no sirve: usa una imagen JPG, PNG o WebP.',
         e_CONSENT: 'Marca que aceptas para continuar.', e_NOTHING: 'No hay nada que cambiar.', e_NO_RECEIPT: 'Este movimiento no tiene ticket.', e_DUPLICATE_SUSPECT: 'Ya hay un movimiento igual ese día.',
@@ -60,7 +60,7 @@ const TXT = {
         f_failed_title: 'Could not be saved ({n})', f_failed_hint: 'The server did not accept them. Check the data and capture them again.', f_failed_discard: 'Remove', f_sync_done: 'Saved entries that were sent: {n}.', f_sync_blocked: 'Pending entries cannot be sent right now: {why}',
         f_consent_title: 'Before you start', f_consent_p1: 'Personal finances is a space just for you: no business, not even the ones you added to your wallet, sees what you capture.', f_consent_p2: 'The app does not connect to your bank or keep card or account numbers: you only note amounts and the type of account (cash, debit or credit).',
         f_consent_legal: '[POR CONFIRMAR con abogado] The Personal finances privacy notice will go here.', f_consent_link: 'See the SGN privacy notice', f_consent_check: 'I have read and accept', f_consent_btn: 'Accept and start',
-        f_month_title: 'Summary of {month}', f_income: 'Income', f_expense: 'Expenses', f_balance: 'Balance of the month', f_left_budget: 'Left in the budget', f_by_cat: 'Expenses by category', f_no_exp: 'There are no expenses this month yet.',
+        f_month_title: 'Summary of {month}', f_income: 'Income', f_expense: 'Expenses', f_balance: 'Balance of the month', f_left_budget: 'Left in the budget', f_by_cat: 'Expenses by category', f_inc_by_cat: 'Income by category', f_no_inc: 'There is no income this month yet.', f_hist_title: 'Entry history', f_hist_balance: 'Total balance', f_hist_empty: 'There are no entries yet.', f_filter_label: 'Show', f_filter_all: 'All', f_filter_inc: 'Income', f_filter_exp: 'Expenses', f_tag_inc: 'Income', f_tag_exp: 'Expense', f_no_exp: 'There are no expenses this month yet.',
         f_accounts: 'My accounts', f_acc_cash: 'Cash', f_acc_debit: 'Debit', f_acc_credit: 'Credit card', f_acc_credit_sub: 'What you owe', f_acc_note: 'These are balances you capture. The app does not connect to your bank or keep card numbers.',
         f_mov_title: 'Entries of {month}', f_mov_empty: 'There are no entries this month yet.', f_more: 'Show more', f_edit: 'Edit', f_del: 'Delete', f_ticket: 'Receipt', f_with_ticket: 'with receipt',
         f_del_ask: 'Delete this entry? It cannot be undone.', f_del_yes: 'Yes, delete', f_deleted: 'Entry deleted.',
@@ -193,6 +193,7 @@ window.MiFin = function MiFin(H) {
     }
     async function reloadData(quiet) {
         try { await loadMonth(); } catch (e) { if (!bad(e, true) && !quiet) H.toast(H.errText(e)); }
+        if (F.sub === 'mov') loadHist(true);
         if (S.view === 'fin' && !S.modal) H.render();
     }
     function open() {
@@ -227,7 +228,7 @@ window.MiFin = function MiFin(H) {
         else if (S.view === 'fin') H.render();
     }
     function afterMe() { if (visible()) { loadQueue(); if (F.queue.items.length) sync(); } }
-    function reset() { F.status = null; F.summary = null; F.mov = null; F.budgets = null; F.goals = null; F.form = null; F.page = 'main'; F.queue = { items: [], failed: [] }; F.error = ''; F.seq += 1; }
+    function reset() { F.status = null; F.summary = null; F.mov = null; F.hist = null; F.histErr = ''; F.filter = 'all'; F.budgets = null; F.goals = null; F.form = null; F.page = 'main'; F.queue = { items: [], failed: [] }; F.error = ''; F.seq += 1; }
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`finq.${k}`); H.store.del(`fin.status.${k}`); } }
     // Cuántos movimientos guardados sin internet siguen sin enviarse (se lee del aparato: sirve aunque Finanzas no se haya abierto en esta sesión). Cerrar sesión los borra, así que antes se avisa.
     function pendingCount() { loadQueue(); return F.queue.items.length; }
@@ -268,24 +269,36 @@ window.MiFin = function MiFin(H) {
         if (!s) return waiting();
         const cats = s.categories.filter((c) => c.spentCents > 0 || c.budgetCents > 0).sort((a, b) => b.spentCents - a.spentCents);
         const credit = s.accounts.credit;
+        // Ingresos por categoría (Daniel, 2026-12-15): el resumen clasifica los dos lados, ingresos y egresos
+        const earnedCats = INCOME.filter((c) => s.earned && s.earned[c] > 0).sort((a, b) => s.earned[b] - s.earned[a]);
+        const incomeCard = `<section class="mi-card"><h2>${esc(T('f_inc_by_cat'))}</h2>${earnedCats.length ? earnedCats.map((c) => `<div class="fin-cat"><div class="fin-row"><div class="fin-row-body"><b>${esc(catName(c))}</b></div><span class="fin-amt in">${esc(money(s.earned[c]))}</span></div></div>`).join('') : `<p class="mi-muted" style="margin:0">${esc(T('f_no_inc'))}</p>`}</section>`;
         return `<section class="mi-card"><h2>${esc(T('f_month_title', { month: monthLabel(s.month) }))}</h2>
             ${rowHtml(T('f_income'), '', money(s.incomeCents), 'in')}${rowHtml(T('f_expense'), '', money(s.expenseCents))}${rowHtml(T('f_balance'), '', money(s.balanceCents), s.balanceCents < 0 ? 'bad' : '')}
             ${s.budgetTotalCents ? rowHtml(T('f_left_budget'), '', money(s.budgetLeftCents), s.budgetLeftCents < 0 ? 'bad' : '') : ''}</section>
-            <section class="mi-card"><h2>${esc(T('f_by_cat'))}</h2>${cats.length ? cats.map((c) => `<div class="fin-cat"><div class="fin-row"><div class="fin-row-body"><b>${esc(catName(c.category))}</b></div><span class="fin-amt">${esc(money(c.spentCents))}</span></div>${c.budgetCents ? bar(c.spentCents / c.budgetCents * 100, c.spentCents > c.budgetCents) : ''}</div>`).join('') : `<p class="mi-muted" style="margin:0">${esc(T('f_no_exp'))}</p>`}</section>
+            ${incomeCard}<section class="mi-card"><h2>${esc(T('f_by_cat'))}</h2>${cats.length ? cats.map((c) => `<div class="fin-cat"><div class="fin-row"><div class="fin-row-body"><b>${esc(catName(c.category))}</b></div><span class="fin-amt">${esc(money(c.spentCents))}</span></div>${c.budgetCents ? bar(c.spentCents / c.budgetCents * 100, c.spentCents > c.budgetCents) : ''}</div>`).join('') : `<p class="mi-muted" style="margin:0">${esc(T('f_no_exp'))}</p>`}</section>
             <section class="mi-card"><h2>${esc(T('f_accounts'))}</h2>${rowHtml(T('f_acc_cash'), '', money(s.accounts.cash))}${rowHtml(T('f_acc_debit'), '', money(s.accounts.debit))}${rowHtml(T('f_acc_credit'), T('f_acc_credit_sub'), money(Math.max(0, -credit)), credit < 0 ? 'bad' : '')}<p class="mi-muted" style="margin:0">${esc(T('f_acc_note'))}</p></section>`;
     }
     function movementRow(m) {
         const sign = m.kind === 'income' ? '+' : '−';
-        return `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(m.note || catName(m.category))}</b><span>${esc(dayLabel(m.date))} · ${esc(catName(m.category))} · ${esc(accName(m.account))}${m.hasReceipt ? ` · ${esc(T('f_with_ticket'))}` : ''}</span></div><span class="fin-amt ${m.kind === 'income' ? 'in' : ''}">${sign}${esc(money(m.amountCents))}</span></div>
+        return `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(m.note || catName(m.category))}</b><span><em class="fin-tag ${m.kind === 'income' ? 'in' : ''}">${esc(T(m.kind === 'income' ? 'f_tag_inc' : 'f_tag_exp'))}</em>${esc(dayLabel(m.date))} · ${esc(catName(m.category))} · ${esc(accName(m.account))}${m.hasReceipt ? ` · ${esc(T('f_with_ticket'))}` : ''}</span></div><span class="fin-amt ${m.kind === 'income' ? 'in' : ''}">${sign}${esc(money(m.amountCents))}</span></div>
             <div class="fin-mov-actions">${paused() ? '' : `<button type="button" class="mi-btn small ghost" data-act="fin-edit" data-id="${m.id}">${esc(T('f_edit'))}</button>`}${m.hasReceipt ? `<button type="button" class="mi-btn small ghost" data-act="fin-ticket" data-id="${m.id}">${esc(T('f_ticket'))}</button>` : ''}<button type="button" class="mi-btn small danger" data-act="fin-del-ask" data-id="${m.id}">${esc(T('f_del'))}</button></div></article>`;
     }
+    function pendingRow(it) {
+        return `<article class="fin-mov pend"><div class="fin-row"><div class="fin-row-body"><b>${esc(it.note || catName(it.category))}</b><span><em class="fin-tag ${it.kind === 'income' ? 'in' : ''}">${esc(T(it.kind === 'income' ? 'f_tag_inc' : 'f_tag_exp'))}</em>${esc(dayLabel(it.date))} · ${esc(catName(it.category))} · ${esc(accName(it.account))} · ${esc(T('f_pending_tag'))}</span></div><span class="fin-amt ${it.kind === 'income' ? 'in' : ''}">${it.kind === 'income' ? '+' : '−'}${esc(money(parseAmount(it.amount) || 0))}</span></div></article>`;
+    }
+    // Movimientos = el HISTORIAL (Daniel, 2026-12-15): todos los meses, del más nuevo al más viejo, con el total de ingresos y egresos arriba y un filtro Todos · Ingresos · Egresos.
     function movementsTab() {
-        const mov = F.mov;
-        if (!mov) return waiting();
-        const month = F.month;
-        const pending = F.queue.items.filter((it) => it.date.slice(0, 7) === month).map((it) => `<article class="fin-mov pend"><div class="fin-row"><div class="fin-row-body"><b>${esc(it.note || catName(it.category))}</b><span>${esc(dayLabel(it.date))} · ${esc(catName(it.category))} · ${esc(accName(it.account))} · ${esc(T('f_pending_tag'))}</span></div><span class="fin-amt ${it.kind === 'income' ? 'in' : ''}">${it.kind === 'income' ? '+' : '−'}${esc(money(parseAmount(it.amount) || 0))}</span></div></article>`).join('');
-        const more = mov.movements.length < mov.total ? `<button type="button" class="mi-btn small ghost" data-act="fin-more">${esc(T('f_more'))}</button>` : '';
-        return `<section class="mi-card"><h2>${esc(T('f_mov_title', { month: monthLabel(month) }))}</h2>${pending}${mov.movements.length ? mov.movements.map(movementRow).join('') : (pending ? '' : `<p class="mi-muted" style="margin:0">${esc(T('f_mov_empty'))}</p>`)}${more}</section>`;
+        const h = F.hist;
+        if (!h) return F.histErr ? `<p class="mi-err" role="alert">${esc(F.histErr)}</p>` : waiting();
+        const filter = F.filter || 'all';
+        const chips = [['all', 'f_filter_all'], ['income', 'f_filter_inc'], ['expense', 'f_filter_exp']].map(([id, key]) => `<button type="button" data-act="fin-filter" data-value="${id}" aria-pressed="${filter === id}">${esc(T(key))}</button>`).join('');
+        const sums = h.totals || { incomeCents: 0, expenseCents: 0 }; const net = sums.incomeCents - sums.expenseCents;
+        const head = `<section class="mi-card"><h2>${esc(T('f_hist_title'))}</h2>${rowHtml(T('f_income'), '', money(sums.incomeCents), 'in')}${rowHtml(T('f_expense'), '', money(sums.expenseCents))}${rowHtml(T('f_hist_balance'), '', money(net), net < 0 ? 'bad' : '')}<div class="fin-chips" role="group" aria-label="${esc(T('f_filter_label'))}">${chips}</div></section>`;
+        const pending = F.queue.items.filter((it) => filter === 'all' || it.kind === filter).map(pendingRow).join('');
+        let lastMonth = '';
+        const rows = h.movements.map((m) => { const mo = String(m.date).slice(0, 7); const title = mo !== lastMonth ? `<h3 class="fin-mon">${esc(monthLabel(mo))}</h3>` : ''; lastMonth = mo; return title + movementRow(m); }).join('');
+        const more = h.movements.length < h.total ? `<button type="button" class="mi-btn small ghost" data-act="fin-more">${esc(T('f_more'))}</button>` : '';
+        return `${head}<section class="mi-card">${pending}${rows || (pending ? '' : `<p class="mi-muted" style="margin:0">${esc(T('f_hist_empty'))}</p>`)}${more}</section>`;
     }
     function budgetTab() {
         const s = F.summary; const caps = Object.fromEntries((F.budgets || []).map((b) => [b.category, b.amountCents]));
@@ -321,7 +334,7 @@ window.MiFin = function MiFin(H) {
         const off = offline() ? `<p class="mi-note" role="status">${esc(T('f_offline'))}</p>` : '';
         if (!st.consent) return `<main class="mi-main">${head}${banner}${off}${consentView()}</main>`;
         const tabs = [['res', 'f_tab_res'], ['mov', 'f_tab_mov'], ['pre', 'f_tab_pre'], ['met', 'f_tab_met']].map(([id, key]) => `<button type="button" data-act="fin-sub" data-value="${id}" aria-pressed="${F.sub === id}">${esc(T(key))}</button>`).join('');
-        const monthBar = F.sub === 'res' || F.sub === 'mov' || F.sub === 'pre' ? `<div class="fin-month"><button type="button" class="mi-icon-btn" data-act="fin-month" data-delta="-1" aria-label="${esc(T('f_prev'))}">‹</button><strong>${esc(monthLabel(F.month))}</strong><button type="button" class="mi-icon-btn" data-act="fin-month" data-delta="1" aria-label="${esc(T('f_next_m'))}" ${F.month >= localDate().slice(0, 7) ? 'disabled' : ''}>›</button></div>` : '';
+        const monthBar = F.sub === 'res' || F.sub === 'pre' ? `<div class="fin-month"><button type="button" class="mi-icon-btn" data-act="fin-month" data-delta="-1" aria-label="${esc(T('f_prev'))}">‹</button><strong>${esc(monthLabel(F.month))}</strong><button type="button" class="mi-icon-btn" data-act="fin-month" data-delta="1" aria-label="${esc(T('f_next_m'))}" ${F.month >= localDate().slice(0, 7) ? 'disabled' : ''}>›</button></div>` : '';
         const body = F.sub === 'res' ? summaryTab() : F.sub === 'mov' ? movementsTab() : F.sub === 'pre' ? budgetTab() : goalsTab();
         const add = st.paused ? '' : `<button type="button" class="mi-btn block fin-add" data-act="fin-add">${esc(T('f_add_btn'))}</button>`; // en pausa no hay botón: el aviso de arriba ya lo explica
         return `<main class="mi-main">${head}${banner}${off}${pendingBox()}${H.spaceEntry ? H.spaceEntry() : ''}<div class="fin-tabs" role="group">${tabs}</div>${monthBar}${F.error ? `<p class="mi-err" role="alert">${esc(F.error)}</p>` : ''}${body}${add}
@@ -511,9 +524,18 @@ window.MiFin = function MiFin(H) {
         const next = monthShift(F.month, delta); if (next > localDate().slice(0, 7)) return;
         F.month = next; F.summary = null; F.mov = null; H.render(); reloadData(false);
     }
-    async function moreMovements() {
-        try { const out = await H.api('GET', `/fin/movements?month=${F.month}&limit=${PAGE}&offset=${F.mov.movements.length}`); F.mov = { ...out, movements: F.mov.movements.concat(out.movements) }; H.render(); } catch (e) { bad(e); }
+    // El historial de Movimientos: todos los meses y, si hay filtro, solo ingresos o solo egresos. reset = desde el principio; si no, la página que sigue.
+    async function loadHist(reset) {
+        const filter = F.filter || 'all'; const seq = F.seq;
+        try {
+            const offset = reset || !F.hist ? 0 : F.hist.movements.length;
+            const out = await H.api('GET', `/fin/movements?month=all&kind=${filter === 'all' ? '' : filter}&limit=${PAGE}&offset=${offset}`);
+            if (seq !== F.seq || filter !== (F.filter || 'all')) return;
+            F.histErr = ''; F.hist = reset || !F.hist ? out : { ...out, movements: F.hist.movements.concat(out.movements) };
+        } catch (e) { if (bad(e, true)) return; F.histErr = H.errText(e); }
+        if (S.view === 'fin' && !S.modal) H.render();
     }
+    async function moreMovements() { await loadHist(false); }
 
     // ---- eventos que mi-app.js nos pasa (devuelven true si los atendieron) ----
     async function click(act, el) {
@@ -522,7 +544,8 @@ window.MiFin = function MiFin(H) {
             case 'fin-open': open(); break;
             case 'fin-home': S.view = ''; S.tab = 'home'; F.page = 'main'; H.render(); window.scrollTo(0, 0); break;
             case 'fin-retry': F.error = ''; F.status = null; H.render(); refresh(); break;
-            case 'fin-sub': F.sub = v; F.budgetEdit = ''; F.goalNew = null; F.goalAdd = null; H.render(); break;
+            case 'fin-sub': F.sub = v; F.budgetEdit = ''; F.goalNew = null; F.goalAdd = null; if (v === 'mov') { F.hist = null; F.histErr = ''; } H.render(); if (v === 'mov') loadHist(true); break;
+            case 'fin-filter': if ((F.filter || 'all') !== v) { F.filter = v; F.hist = null; F.histErr = ''; H.render(); loadHist(true); } break;
             case 'fin-month': changeMonth(Number(el.dataset.delta)); break;
             case 'fin-more': await moreMovements(); break;
             case 'fin-add': startForm(null); break;
@@ -533,7 +556,7 @@ window.MiFin = function MiFin(H) {
             case 'fin-photo-clear': if (F.form) { F.form.receipt = ''; F.form.removeReceipt = true; H.render(); } break;
             case 'fin-dup-same': F.form = null; F.page = 'main'; H.render(); break;
             case 'fin-dup-other': await saveForm(true); break;
-            case 'fin-edit': { const m = F.mov && F.mov.movements.find((x) => String(x.id) === id); if (m) startForm(m); break; }
+            case 'fin-edit': { const m = (F.hist && F.hist.movements.find((x) => String(x.id) === id)) || (F.mov && F.mov.movements.find((x) => String(x.id) === id)); if (m) startForm(m); break; }
             case 'fin-del-ask': S.modal = { type: 'fin-del', id }; H.render(); break;
             case 'fin-del-do': await deleteMovement(id); break;
             case 'fin-ticket': await showTicket(id); break;

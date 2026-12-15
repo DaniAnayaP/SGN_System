@@ -77,8 +77,8 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
 
     // ---- movimientos ----
     app.get('/api/public/mi/fin/movements', ...mid(), (req, res) => {
-        const month = ef.readMonth(req.query.month);
-        res.json({ month, ...fin.listMovements(personId(req), month, { limit: req.query.limit, offset: req.query.offset }) });
+        const month = ef.readMonthOrAll(req.query.month);
+        res.json({ month, ...fin.listMovements(personId(req), month, { limit: req.query.limit, offset: req.query.offset, kind: ef.readKindFilter(req.query.kind) }) });
     });
     app.post('/api/public/mi/fin/movements', ...midWrite(), (req, res) => {
         const parsed = ef.readMovement(req.body);
