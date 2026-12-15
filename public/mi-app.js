@@ -251,6 +251,7 @@ function endSession(message, opts) {
     if (sp) sp.reset(); // y lo de Espacios compartidos también
     if (ico) ico.reset(); // y la imagen del ícono que se estaba armando
     if (actv) actv.reset(); // y lo de Actividad
+    if (al) al.reset(); // y la lista de Aliados
     if (lk) lk.reset(); // y el aviso de inactividad y el bloqueo de este aparato
     if (pu) pu.reset(); // y este teléfono deja de recibir avisos
     if (hp) hp.reset(); // y se apaga el recorrido o el Modo ayuda que estuviera abierto
@@ -326,6 +327,10 @@ const look = typeof window.MiLook === 'function'
     ? window.MiLook({ S, T, esc, person, saveProfile, render, root, store, ACCENTS, hexOf, inkOn, toast: (text) => toast(text), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Actividad (la 3.ª pestaña de la barra de abajo; la constante se llama «actv» porque el manejador de clics ya usa «act» para el data-act): mi-act.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale (nunca una pantalla vacía). Devuelve { visible, view, enter, badge, click, submit, input, change, afterMe, reset }.
+// Aliados (Daniel, 2026-12-15; la pestaña entre Servicios y Actividad): los negocios de SGN que ofrecen sus servicios y la persona puede pedir. mi-allies.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale. Devuelve { visible, view, enter, modal, focus, click, input, reset }.
+const al = typeof window.MiAllies === 'function'
+    ? window.MiAllies({ S, T, esc, api, fail, errText, render, locale, lang: () => lang, svcLogo: (l) => svcLogo(l), addTexts: (code, texts) => Object.assign(D[code], texts), link: (code) => linkOnly(code), openBiz: (id, svc) => openService(id, svc), goAdd: (code) => goAdd(code) })
+    : null;
 const actv = typeof window.MiActivity === 'function'
     ? window.MiActivity({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
@@ -399,6 +404,7 @@ const ICONS = {
     me: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>',
 };
 ICONS.space = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3 19c.8-3 3-4.5 6-4.5s5.2 1.5 6 4.5"/><circle cx="17" cy="9.5" r="2.3"/><path d="M16.5 14.6c2.3.1 3.8 1.3 4.5 3.9"/></svg>';
+ICONS.allies = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 12.5V20h13v-7.5"/><path d="M10 20v-4.5h4V20"/></svg>';
 ICONS.act = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>';
 if (opp) ICONS.opp = opp.icon;
 if (lrn) ICONS.learn = lrn.icon;
@@ -428,7 +434,7 @@ function screenTitle() {
     if (ME_SCREENS[v]) return T(ME_SCREENS[v][0]);
     if (S.tab === 'opp') return ln && ln.active() ? T('l_tab') : adv && adv.active() ? T('a_tab') : T('navOpp');
     if (S.tab === 'learn') return T('navLearn');
-    return T({ home: 'navHome', services: 'navServices', act: 'navAct', me: 'navMe' }[S.tab] || 'navHome');
+    return T({ home: 'navHome', services: 'navServices', allies: 'navAllies', act: 'navAct', me: 'navMe' }[S.tab] || 'navHome');
 }
 const topBar = (bell) => `<header class="mi-top"><div class="mi-brand"><strong>${esc(screenTitle())}</strong></div>${bell ? bellHtml() : ''}</header>${updateBar()}`;
 function showUpdateBar() { // se pone sin volver a dibujar la pantalla, para no tirar lo que alguien esté escribiendo
@@ -934,6 +940,7 @@ function modalView() {
     if (inv && /^inv-/.test(m.type)) return inv.modal(m);
     if (look && /^look-/.test(m.type)) return look.modal(m);
     if (actv && actv.modal && /^act-/.test(m.type)) return actv.modal(m);
+    if (al && /^al-/.test(m.type)) return al.modal(m);
     if (m.type === 'ios-note') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true" aria-labelledby="mi-ios-t"><h2 id="mi-ios-t">${esc(T('ac_ios_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_ios_why'))}</p><ol class="mi-ios-steps"><li>${esc(T('ac_ios_1'))}</li><li>${esc(T('ac_ios_2'))}</li><li>${esc(T('ac_ios_3'))}</li></ol><button type="button" class="mi-btn block" data-act="modal-close">${esc(T('ac_ios_ok'))}</button></div></div>`;
     if (av && /^av-/.test(m.type)) return av.modal(m);
     if (um && /^um-/.test(m.type)) return um.modal(m);
@@ -943,7 +950,7 @@ function modalView() {
     if (m.type === 'ph-saved') return savedModal(m);
     return '';
 }
-// La barra de abajo: Inicio · Servicios · Actividad · Cuenta, tenga la persona 0 o 10 servicios. Aprender y Oportunidades se abren desde «Servicios»: mientras están abiertas, la pestaña marcada es Servicios.
+// La barra de abajo: Inicio · Servicios · Aliados · Actividad · Cuenta, tenga la persona 0 o 10 servicios. Aprender y Oportunidades se abren desde «Servicios»: mientras están abiertas, la pestaña marcada es Servicios.
 // «Actividad» solo sale si su archivo cargó y el servidor la deja ver (con su número amarillo de pendientes); «Cuenta» enseña la foto de la persona dentro de un círculo (con un aro cuando está abierta).
 const navView = () => {
     const here = S.tab === 'learn' || S.tab === 'opp' ? 'services' : S.tab;
@@ -951,7 +958,7 @@ const navView = () => {
     const tab = (id, label, inner, extra) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}"${on(id)}${extra || ''}>${inner}<span>${esc(label)}</span></button>`;
     const n = actv && actv.visible() ? Number(actv.badge()) || 0 : 0;
     const actTab = actv && actv.visible() ? tab('act', T('navAct'), `<span class="mi-ti">${ICONS.act}${n ? `<em class="mi-tab-bd" aria-hidden="true">${n > 9 ? '9+' : n}</em>` : ''}</span>`, n ? ` aria-label="${esc(`${T('navAct')} (${n})`)}"` : '') : '';
-    return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in">${tab('home', T('navHome'), ICONS.home)}${tab('services', T('navServices'), ICONS.services)}${actTab}${tab('me', T('navMe'), `<span class="mi-ph">${avatar(false)}</span>`)}</div></nav>`;
+    return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in">${tab('home', T('navHome'), ICONS.home)}${tab('services', T('navServices'), ICONS.services)}${al && al.visible() ? tab('allies', T('navAllies'), ICONS.allies) : ''}${actTab}${tab('me', T('navMe'), `<span class="mi-ph">${avatar(false)}</span>`)}</div></nav>`;
 };
 // El botón «‹ Servicios» (o «‹ Inicio», si se abrió desde la tarjeta de Inicio) de Aprender y Oportunidades, que ya no son pestañas
 const backBar = () => `<div class="mi-backbar"><button type="button" class="mi-btn ghost small" data-act="svc-back">‹ ${esc(T(S.backTo === 'home' ? 'navHome' : 'navServices'))}</button></div>`;
@@ -969,16 +976,18 @@ function render() {
     if (S.view === 'wizard') { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${wizardView()}</div>${modalView()}`; }
     else {
         if (S.tab === 'opp' && !(opp && (opp.visible() || (ln && ln.visible()) || (adv && adv.visible())))) S.tab = 'home'; // (con solo Préstamos abierto la pestaña también vale) // Oportunidades se apagó o se quitó: se vuelve a Inicio sin mostrar nada
+        if (S.tab === 'allies' && !(al && al.visible())) S.tab = 'home'; // Aliados no cargó: se vuelve a Inicio sin mostrar nada
         if (S.tab === 'act' && !(actv && actv.visible())) S.tab = 'home'; // Actividad no cargó o se apagó: se vuelve a Inicio sin mostrar nada
         if (S.tab === 'learn' && !(lrn && lrn.visible())) S.tab = 'home'; // Aprender se apagó o la persona ya no tiene un negocio ligado: se vuelve a Inicio sin mostrar nada
         if (S.view === 'space' && !(sp && sp.visible())) S.view = ''; // Espacios se apagó o ya no hay servicio: se vuelve a Inicio sin mostrar nada
         if (S.view === 'fin' && !(fin && (fin.visible() || (S.me.spaces && S.me.spaces.needsConsent)))) S.view = ''; // (Plan Equipo entra aquí solo a aceptar el aviso de privacidad) // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
             if (S.view === 'inv' && !(inv && inv.visible())) S.view = ''; // Facturas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
-        const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : S.tab === 'act' ? actv.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
+        const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
         root.innerHTML = `<div class="mi-shell">${topBar(true)}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${main}</div>${navView()}${modalView()}`;
     }
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
     else if (S.modal && S.modal.type === 'crop') drawCrop();
+    else if (S.modal && al && /^al-/.test(S.modal.type)) al.focus(); // la hoja de «Pedir» lleva el foco a «Continuar»
     else if (S.modal && um && /^um-/.test(S.modal.type)) um.focus(); // la hoja de cobro lleva el foco a su primer botón
     else if (S.modal && home && /^home-/.test(S.modal.type)) home.focus(); // y la del Inicio también
     else if (S.modal && pay && S.modal.type === 'pay-sheet') pay.focus(); // y la de pago
@@ -1165,7 +1174,7 @@ async function addLink(code, pin) {
         const field = document.getElementById('mi-add-pin'); if (field) { field.focus(); field.scrollIntoView({ block: 'center' }); }
     }
 }
-async function openService(id) {
+async function openService(id, svcId) {
     try {
         const out = await api('POST', `/links/${encodeURIComponent(id)}/open`);
         const m = /^\/n\/([A-Za-z0-9_-]{22})$/.exec(out.url || '');
@@ -1174,8 +1183,10 @@ async function openService(id) {
         try { localStorage.setItem(`ec.${m[1]}.session`, JSON.stringify({ token: out.session.token, name: out.session.name, phone: out.session.phone })); } catch { /* sin almacenamiento: tendrá que entrar con su PIN */ }
         // la marca de «vengo de Mi cartera» (solo de esta pestaña): la app del negocio enseña su botón «Mi cartera» para volver. Entrando por el QR no existe.
         try { window.sessionStorage.setItem('ec.fromMi', '1'); } catch { /* sin almacenamiento de sesión: simplemente no sale el botón */ }
+        // «Pedir» desde Aliados: la app del negocio abre el agendado con este servicio ya escogido (marca «<clave>:<servicio>», solo de esta pestaña)
+        if (Number.isInteger(svcId) && svcId > 0) { try { window.sessionStorage.setItem('ec.pick', `${m[1]}:${svcId}`); } catch { /* sin almacenamiento de sesión: se abre el negocio sin servicio escogido */ } }
         window.location.href = out.url;
-    } catch (e) { fail(e); }
+    } catch (e) { if (Number.isInteger(svcId)) throw e; /* desde Aliados el error lo enseña su hoja */ fail(e); }
 }
 // «Ver como cliente» (Servicios › Mi negocio): el servidor vuelve a comprobar que el negocio es del dueño y solo devuelve la dirección pública de su página de cliente. La página se pone en modo «solo mirar» con la marca
 // de esta pestaña (sessionStorage 'ec.preview' = la clave de ESE negocio): no se guarda ninguna sesión de cliente, no se manda nada con sesión y todo lo que se ve de citas es de ejemplo.
@@ -1186,6 +1197,18 @@ async function viewAsClient(id) {
         try { window.sessionStorage.setItem('ec.preview', out.url.slice(3)); window.sessionStorage.removeItem('ec.fromMi'); } catch { /* sin almacenamiento de sesión: la página abriría como la ve cualquiera, con su acceso normal */ throw { code: 'ERROR' }; }
         window.location.href = out.url;
     } catch (e) { fail(e); }
+}
+// «Pedir» desde Aliados: liga el negocio con el vínculo de siempre (sin PIN si el negocio todavía no tiene ese celular) y deja la lista de Servicios al día; si falla, el error lo enseña la hoja de Aliados
+async function linkOnly(code) {
+    const out = await api('POST', '/links', { code });
+    S.me = meFrom(out); S.next = null;
+    loadDirectory(); // la lista de «Negocios que puedes agregar» ya no trae a este negocio
+    return out;
+}
+// «Agregarlo con mi PIN»: Servicios con «Agregar un negocio» abierto y el código ya escrito (ahí se pide el PIN que la persona usaba en ese negocio)
+function goAdd(code) {
+    S.add = { code, pin: '', error: '', busy: false }; S.addOpen = true; gotoTab('services');
+    setTimeout(() => { const f = document.getElementById('mi-add-pin'); if (f) { f.focus(); f.scrollIntoView({ block: 'center' }); } }, 60); // el cursor queda en el PIN, que es lo que falta
 }
 async function removeLink(id) {
     S.modal = null;
@@ -1227,6 +1250,7 @@ function gotoTab(tab) {
     if (S.tab === 'opp' && opp && opp.visible()) opp.enter(); // (con solo Préstamos abierto, Inversiones no se pide)
     if (S.tab === 'learn' && lrn) lrn.enter();
     if (S.tab === 'act' && actv) actv.enter();
+    if (S.tab === 'allies' && al) al.enter();
     if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
     if (S.tab === 'services') loadDirectory().then(() => { if (S.tab === 'services' && !S.view && !S.modal) render(); });
 }
@@ -1245,6 +1269,7 @@ root.addEventListener('click', async (event) => {
     if (ico && /^ico-/.test(act)) { await ico.click(act, el); return; }
     if (look && /^look-/.test(act)) { await look.click(act, el); return; }
     if (actv && /^act-/.test(act)) { await actv.click(act, el); return; }
+    if (al && /^al-/.test(act)) { await al.click(act, el); return; }
     if (lk && /^lk-/.test(act)) { await lk.click(act, el); return; }
     if (pu && /^pu-/.test(act)) { await pu.click(act, el); return; }
     if (hp && /^hlp-/.test(act)) { await hp.click(act, el); return; }
@@ -1344,6 +1369,7 @@ root.addEventListener('input', (event) => {
     if (inv && inv.input(event)) return;
     if (vf && vf.input(event)) return;
     if (actv && actv.input(event)) return;
+    if (al && al.input(event)) return;
     if (lk && lk.input(event)) return;
     if (sup && sup.input(event)) return;
     if (ico && ico.input(event)) return;

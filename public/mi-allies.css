@@ -1,0 +1,38 @@
+/* «Mi cartera» (App 2) · ALIADOS (Daniel, 2026-12-15): la pestaña de los negocios de SGN que ofrecen sus servicios. Hereda los colores de la persona (--mi-*): claro, oscuro, el color elegido y la letra grande salen solos (todo en rem). */
+.al-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; align-content: start; }
+.al-hero { border: 1px solid var(--mi-line); border-radius: 20px; padding: 1.05rem; background: var(--mi-card); background: linear-gradient(155deg, color-mix(in srgb, var(--mi-primary) 15%, var(--mi-card)) 0%, var(--mi-card) 64%); box-shadow: var(--mi-shadow); display: grid; gap: .6rem; }
+.al-ov { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--mi-primary-text, var(--mi-primary)); }
+:root[data-theme="dark"] .al-ov { color: var(--mi-primary-text, color-mix(in srgb, var(--mi-primary) 55%, #fff)); }
+.al-hero h2 { margin: 0; font-size: 1.4rem; line-height: 1.12; letter-spacing: -.015em; }
+.al-hp { margin: 0; color: var(--mi-muted); font-size: .9rem; }
+.al-nc { margin: 0; display: flex; align-items: center; gap: .45rem; color: var(--mi-muted); font-size: .78rem; }
+.al-nc svg { width: 1rem; height: 1rem; flex: 0 0 auto; }
+
+.al-fil { display: flex; gap: .4rem; overflow-x: auto; margin: 0 -1rem; padding: .15rem 1rem; scrollbar-width: none; }
+.al-fil::-webkit-scrollbar { display: none; }
+.al-chip { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 2.6rem; padding: 0 .9rem; border-radius: 99px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer; }
+.al-chip.on { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
+.al-chip:focus-visible, .al-link:focus-visible, .al-ask:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+
+.al-list { display: grid; gap: .75rem; }
+.al-state { display: grid; gap: .6rem; }
+.al-card { border: 1px solid var(--mi-line); border-radius: 20px; background: var(--mi-card); box-shadow: var(--mi-shadow); padding: .95rem; display: grid; gap: .7rem; min-width: 0; }
+.al-head { display: flex; align-items: center; gap: .7rem; }
+.al-head .mi-svc-logo { flex: 0 0 auto; }
+.al-tn { flex: 1 1 auto; min-width: 0; display: grid; }
+.al-tn strong { font-size: 1.02rem; line-height: 1.2; overflow-wrap: anywhere; }
+.al-tn small { color: var(--mi-muted); font-size: .8rem; margin-top: .1rem; }
+.al-tag { flex: 0 0 auto; align-self: flex-start; font-size: .72rem; font-weight: 800; border-radius: 99px; padding: .22rem .6rem; color: var(--mi-ok); border: 1px solid var(--mi-line); background: color-mix(in srgb, var(--mi-ok) 13%, var(--mi-card)); border-color: color-mix(in srgb, var(--mi-ok) 30%, var(--mi-card)); }
+.al-svcs { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.al-svcs li { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .55rem .65rem; border-radius: 14px; background: var(--mi-soft); }
+.al-st { min-width: 0; display: grid; gap: .1rem; }
+.al-st b { font-size: .92rem; line-height: 1.25; overflow-wrap: anywhere; }
+.al-st small { color: var(--mi-muted); font-size: .78rem; }
+.al-ask { flex: 0 0 auto; min-height: 44px; padding: .4rem 1rem; font-size: .9rem; }
+.al-link { justify-self: start; min-height: 44px; padding: 0 .3rem; border: 0; background: transparent; color: var(--mi-primary-text, var(--mi-primary)); font: inherit; font-weight: 800; font-size: .88rem; border-radius: 12px; cursor: pointer; }
+:root[data-theme="dark"] .al-link { color: var(--mi-primary-text, color-mix(in srgb, var(--mi-primary) 55%, #fff)); }
+
+/* la hoja de «Pedir» */
+.al-sheet { display: grid; gap: .7rem; }
+.al-sheet h2 { margin: 0; font-size: 1.2rem; line-height: 1.2; overflow-wrap: anywhere; }
+.al-sh-biz { margin: 0; font-size: .92rem; overflow-wrap: anywhere; }
