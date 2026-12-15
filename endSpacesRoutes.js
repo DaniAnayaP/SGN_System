@@ -24,7 +24,7 @@ const STATUS_OF = {
 };
 
 module.exports = function registerEndSpacesRoutes(app, deps) {
-    const { rateLimit, endSpaces: spaces, endFinance: fin, endPersons: persons, finInfo, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
+    const { rateLimit, endSpaces: spaces, endFinance: fin, access, endPersons: persons, finInfo, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 90);          // cada captura, edición o borrado
     const joinLimiter = limiter(60 * 60 * 1000, 10);      // aceptar un código: pocos intentos por hora y persona (no se adivinan códigos)
@@ -36,18 +36,20 @@ module.exports = function registerEndSpacesRoutes(app, deps) {
     const personId = (req) => req.mi.person.id;
 
     // ---- el estado de Espacios de una persona: su interruptor + el de Finanzas (donde viven), el aviso aceptado y la pausa ----
+    // UMBRAL (2026-12-15): «Plan Equipo» (= Espacios compartidos) lo abre SU propia prueba o contrato (no el interruptor global ni el acceso a Finanzas); lo único que sigue pidiendo de Finanzas es el AVISO ya aceptado
+    // (los espacios guardan gastos y metas con el mismo aviso de privacidad). Sin él, `needsConsent` le dice a la página que lo muestre (las rutas de estado y aviso de Finanzas dejan pasar a quien tenga Plan Equipo).
     function info(person) {
-        const enabled = spaces.isEnabled();
+        const enabled = access ? access.can(person.id, 'spaces') : spaces.isEnabled();
         const f = finInfo(person);
         const consent = !!(f.state && f.state.consentAt);
-        const visible = enabled && f.enabled && f.visible && consent;
-        return { enabled, fin: f, consent, visible, paused: f.paused, active: visible && f.active };
+        const visible = enabled && (access ? true : f.enabled && f.visible) && consent;
+        return { enabled, fin: f, consent, visible, paused: f.paused, active: access ? visible : visible && f.active, needsConsent: !!(access && enabled && !consent) };
     }
     // Puerta de cada ruta: apagado => 403 SPACES_OFF; sin Finanzas disponible => SPACES_UNAVAILABLE; sin aviso aceptado => SPACES_CONSENT; Finanzas en pausa y escribiendo => SPACES_PAUSED
     const gate = ({ write = false } = {}) => (req, res, next) => {
         const i = info(req.mi.person);
-        if (!i.enabled || !i.fin.enabled) return bad(res, 'SPACES_OFF', 403);
-        if (!i.fin.visible) return bad(res, 'SPACES_UNAVAILABLE', 403);
+        if (!i.enabled || (!access && !i.fin.enabled)) return bad(res, 'SPACES_OFF', 403);
+        if (!access && !i.fin.visible) return bad(res, 'SPACES_UNAVAILABLE', 403);
         if (!i.consent) return bad(res, 'SPACES_CONSENT', 403);
         if (write && i.paused) return bad(res, 'SPACES_PAUSED', 403);
         req.sp = i;
@@ -62,7 +64,7 @@ module.exports = function registerEndSpacesRoutes(app, deps) {
         // con datos (es parte de un espacio o pidió borrarlos) «Yo» sigue enseñando descargar y borrar aunque el servicio esté apagado
         const count = spaces.memberCount(person.id);
         const ever = spaces.myAll(person.id).length; // los que dejó también cuentan: «Yo» sigue ofreciendo descargar lo suyo después de salir
-        return { visible: i.visible, active: i.active, paused: i.paused, notices: i.visible ? spaces.unseenCount(person.id) : 0, hasData: ever > 0 || count > 0 || !!erasure, count };
+        return { visible: i.visible, needsConsent: i.needsConsent, active: i.active, paused: i.paused, notices: i.visible ? spaces.unseenCount(person.id) : 0, hasData: ever > 0 || count > 0 || !!erasure, count };
     };
     // Para el centro de avisos de «Mi cartera»: los avisos de Espacios de esta persona (solo si el servicio está visible). Salen SIN montos ni nombres: solo el tipo y la hora.
     const noticesFor = (person) => (info(person).visible

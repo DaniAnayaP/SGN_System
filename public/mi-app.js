@@ -255,6 +255,7 @@ function endSession(message, opts) {
     if (pu) pu.reset(); // y este teléfono deja de recibir avisos
     if (hp) hp.reset(); // y se apaga el recorrido o el Modo ayuda que estuviera abierto
     if (sup) sup.reset(); // y se borra el borrador de «Pedir soporte» (y la última pantalla que visitó)
+    if (um) um.reset(); // y lo que se había leído de la hoja de cobro de cada servicio
     if (av) av.reset(); // y el avatar que se estaba armando
     S.addOpen = false; S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false; S.photos = null; S.photosVer = null; S.photosErr = false; S.photosBusy = false;
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
@@ -301,7 +302,7 @@ const ln = typeof window.MiLoan === 'function'
     : null;
 // La tira de secciones de Oportunidades («Invertir | Adelanto | Préstamos»): solo salen las que la persona tiene; sin ninguna, mi-opp.js pinta la de siempre (solo «Invertir»)
 function sectionTabs(current) {
-    if (ln && ln.visible()) return ln.tabs(current, !!(adv && adv.visible()));
+    if (ln && ln.visible()) return ln.tabs(current, !!(adv && adv.visible()), !!(opp && opp.visible()));
     return adv && adv.visible() ? adv.tabs(current) : '';
 }
 
@@ -341,6 +342,10 @@ const hp = typeof window.MiHelp === 'function'
 // Pedir soporte (Daniel, 2026-12-14): en Ayuda y soporte, contarle a soporte de SGN qué pasó (con capturas) y seguir la solicitud aquí; mi-sup.js tampoco hace nada por su cuenta (sin él, Ayuda y soporte queda como siempre).
 const sup = typeof window.MiSupport === 'function'
     ? window.MiSupport({ S, T, esc, api, fail, errText, toast, render, locale: () => locale(), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
+// UMBRAL (Daniel, 2026-12-15): «Probar mes de prueba» y «Contratar» en cada ficha de Servicios de Umbral y la hoja de cobro; mi-umbral.js tampoco hace nada por su cuenta (sin él, las fichas salen sin esos botones).
+const um = typeof window.MiUmbral === 'function'
+    ? window.MiUmbral({ S, T, esc, api, fail, toast, render, locale: () => locale(), reloadMe: () => loadMe(true), look: (svc) => umLook(svc), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Crear mi avatar (Daniel, 2026-12-14): tercer botón de la foto; el avatar se guarda COMO la foto. mi-avatar.js tampoco hace nada por su cuenta; si el archivo no cargó, la foto sigue con sus dos botones de siempre.
 const av = typeof window.MiAvatar === 'function'
@@ -520,26 +525,41 @@ function learnTile() {
     const n = lrn.newCount();
     return cartTile('learn', '#2A62C9', ICONS.learn, T('navLearn'), T('svcLearnSub'), n ? T(n === 1 ? 'svcNew1' : 'svcNew', { n }) : '', 'data-act="svc-open" data-svc="learn"');
 }
-// Servicios de Umbral: las SIETE fichas que pidió Daniel (2026-12-15, Detalle 5), siempre a la vista y en este orden: Finanzas personales, Facturas, Conecta, GPS, Inversiones, Préstamos y Plan Equipo
-// (con Espacios, si está prendido, junto a Plan Equipo). Cada una se ve según su interruptor: prendida = con «Abrir»; apagada = atenuada con «Próximamente»; sin pantalla todavía = «Por definir».
-// Tocar una atenuada solo avisa (svc-soon / svc-tbd); nada se abre ni se prende desde aquí.
-const stateTile = (kind, id, color, icon, title, sub) => `<article class="mi-svc mi-cart-tile off" data-svc-tile="${id}" data-act="svc-${kind}"><span class="mi-svc-logo" style="--svc:${color};--svc-ink:#ffffff" aria-hidden="true">${icon}</span><div class="mi-svc-body"><strong>${esc(title)} <span class="mi-badge">${esc(T(kind === 'soon' ? 'svcSoon' : 'svcTbd'))}</span></strong><small>${esc(sub)}</small></div></article>`;
+// Servicios de Umbral: las SIETE fichas que pidió Daniel (2026-12-15, Detalle 5), siempre a la vista y en este orden: Finanzas personales, Facturas, Conecta, GPS, Inversiones, Préstamos y Plan Equipo (= Espacios compartidos).
+// Cada ficha dice cómo va la persona con ese servicio y lleva «Probar mes de prueba» y «Contratar» (o «Abrir» si ya tiene acceso): lo pinta mi-umbral.js con lo que el servidor cuenta en /me (me.umbral); la prueba abre el servicio
+// DE VERDAD para esa persona, sin depender del interruptor global del SaaS. Conecta y GPS todavía no tienen nada que abrir: sus botones abren la hoja de cobro con «Este servicio todavía no está listo».
+const cartLogo = (color, icon) => `<span class="mi-svc-logo" style="--svc:${color};--svc-ink:#ffffff" aria-hidden="true">${icon}</span>`;
 const CONNECT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
 const GPS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>';
 const LOAN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13l-3-3"/><path d="M20 15H7l3 3"/></svg>';
 const TEAM_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 5h11l-2 4 2 4H5"/></svg>';
+// El logo y el nombre de cada servicio de UMBRAL (los usan las fichas y la hoja de cobro)
+function umLook(svc) {
+    switch (svc) {
+        case 'finance': return { logo: fin ? fin.logo : cartLogo('#23744A', ''), title: T('f_title') };
+        case 'invoices': return { logo: inv ? inv.logo : cartLogo('#6B4FA0', ''), title: T('i_title') };
+        case 'connect': return { logo: cartLogo('#0F8A7A', CONNECT_ICON), title: 'Conecta' };
+        case 'gps': return { logo: cartLogo('#C0392B', GPS_ICON), title: 'GPS' };
+        case 'invest': return { logo: cartLogo('#A85F00', ICONS.opp), title: T('svcInvTitle') };
+        case 'loans': return { logo: cartLogo('#9C3D6B', LOAN_ICON), title: T('svcLoanTitle') };
+        default: return { logo: cartLogo('#4F46E5', TEAM_ICON), title: T('svcTeamTitle') }; // spaces = Plan Equipo
+    }
+}
 function cartTiles() {
-    const loanOn = !!(ln && ln.visible());
-    return [
-        fin ? fin.tile(!fin.visible()) : '', // Finanzas personales
-        inv ? inv.tile(!inv.visible()) : '', // Facturas
-        stateTile('tbd', 'connect', '#0F8A7A', CONNECT_ICON, 'Conecta', T('svcConnectSub')), // Conecta para la persona: todavía «por definir» (Daniel, 2026-12-14)
-        stateTile('tbd', 'gps', '#C0392B', GPS_ICON, 'GPS', T('svcGpsSub')),
-        opp ? (opp.visible() ? cartTile('opp', '#A85F00', ICONS.opp, T('svcInvTitle'), T('svcOppSub'), '', 'data-act="svc-open" data-svc="opp"') : stateTile('soon', 'opp', '#A85F00', ICONS.opp, T('svcInvTitle'), T('svcOppSub'))) : '', // Inversiones (la sección «Invertir» de Oportunidades)
-        ln ? (loanOn ? cartTile('loan', '#9C3D6B', LOAN_ICON, T('svcLoanTitle'), T('svcLoanSub'), '', 'data-act="svc-open" data-svc="loan"') : stateTile('soon', 'loan', '#9C3D6B', LOAN_ICON, T('svcLoanTitle'), T('svcLoanSub'))) : '', // Préstamos con un prestamista aliado
-        sp && sp.visible() ? cartTile('space', '#1F6F78', ICONS.space, T('sp_title'), T('svcSpSub'), '', 'data-act="sp-open"') : '', // Espacios: solo si está prendido, como siempre
-        stateTile('tbd', 'team', '#4F46E5', TEAM_ICON, T('svcTeamTitle'), T('svcTeamSub')), // Plan Equipo: metas con otras personas; todavía sin pantalla
-    ].join('');
+    const openBtn = (attrs) => `<button type="button" class="mi-btn um-btn" ${attrs}>${esc(T('open'))}</button>`;
+    const alerts = Math.max(0, Number(S.me && S.me.invoices && S.me.invoices.alerts) || 0); // Facturas: solo el NÚMERO de avisos sin ver (nunca montos ni comercios)
+    const invBadge = alerts ? ` <span class="inv-badge" role="img" aria-label="${esc(T(alerts === 1 ? 'i_tile_alerts_one' : 'i_tile_alerts', { n: alerts }))}">${alerts > 99 ? '99+' : alerts}</span>` : '';
+    const needsConsent = !!(S.me && S.me.spaces && S.me.spaces.needsConsent); // Plan Equipo pide el aviso de privacidad de Finanzas ya aceptado
+    const defs = [
+        { id: 'finance', tile: 'fin', sub: T('f_tile_sub'), open: openBtn('data-act="fin-open"') },
+        { id: 'invoices', tile: 'inv', sub: T('i_tile_sub'), badge: invBadge, open: openBtn('data-act="inv-open"') },
+        { id: 'connect', sub: T('svcConnectSub') },
+        { id: 'gps', sub: T('svcGpsSub') },
+        { id: 'invest', tile: 'opp', sub: T('svcOppSub'), open: openBtn('data-act="svc-open" data-svc="opp"') }, // Inversiones (la sección «Invertir» de Oportunidades)
+        { id: 'loans', tile: 'loan', sub: T('svcLoanSub'), open: openBtn('data-act="svc-open" data-svc="loan"') }, // Préstamos con un prestamista aliado
+        { id: 'spaces', tile: 'team', sub: T('svcTeamSub'), open: openBtn(needsConsent ? 'data-act="svc-consent"' : 'data-act="sp-open"') }, // Plan Equipo = Espacios compartidos
+    ];
+    return defs.map((d) => (um ? um.tile({ ...d, ...umLook(d.id) }) : '')).join('');
 }
 
 // ---------- Avisos (la campana) ----------
@@ -894,6 +914,7 @@ function modalView() {
     if (actv && actv.modal && /^act-/.test(m.type)) return actv.modal(m);
     if (m.type === 'ios-note') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true" aria-labelledby="mi-ios-t"><h2 id="mi-ios-t">${esc(T('ac_ios_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_ios_why'))}</p><ol class="mi-ios-steps"><li>${esc(T('ac_ios_1'))}</li><li>${esc(T('ac_ios_2'))}</li><li>${esc(T('ac_ios_3'))}</li></ol><button type="button" class="mi-btn block" data-act="modal-close">${esc(T('ac_ios_ok'))}</button></div></div>`;
     if (av && /^av-/.test(m.type)) return av.modal(m);
+    if (um && /^um-/.test(m.type)) return um.modal(m);
     if (m.type === 'ph-list') return savedListModal();
     if (m.type === 'ph-saved') return savedModal(m);
     return '';
@@ -923,17 +944,18 @@ function render() {
     if (S.me.mustChange) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${pinChangeView()}</div>${modalView()}`; const el = (active && /^mi-/.test(active) && document.getElementById(active)) || document.getElementById('mi-newpin'); if (el && !S.modal) el.focus(); return; }
     if (S.view === 'wizard') { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${wizardView()}</div>${modalView()}`; }
     else {
-        if (S.tab === 'opp' && !(opp && opp.visible())) S.tab = 'home'; // Oportunidades se apagó o se quitó: se vuelve a Inicio sin mostrar nada
+        if (S.tab === 'opp' && !(opp && (opp.visible() || (ln && ln.visible()) || (adv && adv.visible())))) S.tab = 'home'; // (con solo Préstamos abierto la pestaña también vale) // Oportunidades se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.tab === 'act' && !(actv && actv.visible())) S.tab = 'home'; // Actividad no cargó o se apagó: se vuelve a Inicio sin mostrar nada
         if (S.tab === 'learn' && !(lrn && lrn.visible())) S.tab = 'home'; // Aprender se apagó o la persona ya no tiene un negocio ligado: se vuelve a Inicio sin mostrar nada
         if (S.view === 'space' && !(sp && sp.visible())) S.view = ''; // Espacios se apagó o ya no hay servicio: se vuelve a Inicio sin mostrar nada
-        if (S.view === 'fin' && !(fin && fin.visible())) S.view = ''; // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
+        if (S.view === 'fin' && !(fin && (fin.visible() || (S.me.spaces && S.me.spaces.needsConsent)))) S.view = ''; // (Plan Equipo entra aquí solo a aceptar el aviso de privacidad) // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
             if (S.view === 'inv' && !(inv && inv.visible())) S.view = ''; // Facturas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : S.tab === 'act' ? actv.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
         root.innerHTML = `<div class="mi-shell">${topBar(true)}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${main}</div>${navView()}${modalView()}`;
     }
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
     else if (S.modal && S.modal.type === 'crop') drawCrop();
+    else if (S.modal && um && /^um-/.test(S.modal.type)) um.focus(); // la hoja de cobro lleva el foco a su primer botón
     else if (active && document.getElementById(active) && /^mi-/.test(active)) document.getElementById(active).focus();
     if (sup) sup.noteScreen(screenTitle(), S.view, S.tab); // «Pedir soporte» propone «¿Dónde pasó?» con la última pantalla que la persona visitó
     if (ico) ico.afterRender(); // la tarjeta del ícono dibuja su vista previa cuando ya está en pantalla
@@ -1174,7 +1196,7 @@ function gotoTab(tab) {
     if (ln && tab === 'opp') ln.reset();
     S.tab = tab; S.view = S.view === 'wizard' ? 'wizard' : ''; S.secOpen = false; render();
     if (S.tab === 'me') loadLegal(); // ¿SGN ya publicó el Aviso de privacidad y los Términos? (el bloque solo sale si sí)
-    if (S.tab === 'opp' && opp) opp.enter();
+    if (S.tab === 'opp' && opp && opp.visible()) opp.enter(); // (con solo Préstamos abierto, Inversiones no se pide)
     if (S.tab === 'learn' && lrn) lrn.enter();
     if (S.tab === 'act' && actv) actv.enter();
     if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
@@ -1199,6 +1221,7 @@ root.addEventListener('click', async (event) => {
     if (pu && /^pu-/.test(act)) { await pu.click(act, el); return; }
     if (hp && /^hlp-/.test(act)) { await hp.click(act, el); return; }
     if (sup && /^sup-/.test(act)) { await sup.click(act, el); return; }
+    if (um && /^um-/.test(act)) { await um.click(act, el); return; }
     if (av && /^av-/.test(act)) { await av.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
@@ -1211,8 +1234,7 @@ root.addEventListener('click', async (event) => {
             if (svc === 'loan' && ln && ln.visible()) await ln.click('ln-section', el);
             window.scrollTo(0, 0); break;
         }
-        case 'svc-soon': toast(T('svcSoonToast')); break; // una ficha atenuada («Próximamente»): solo avisa
-        case 'svc-tbd': toast(T('svcTbdToast')); break; // una ficha «Por definir»: solo avisa
+        case 'svc-consent': S.backTo = 'services'; if (fin) fin.open(); window.scrollTo(0, 0); break; // Plan Equipo sin el aviso de privacidad de Finanzas: se abre solo para aceptarlo
         case 'svc-back': gotoTab(S.backTo === 'home' ? 'home' : 'services'); window.scrollTo(0, 0); break;
         case 'bell': if (S.view === 'notices') { S.view = S.noticesFrom || ''; render(); break; } S.noticesFrom = S.view; S.view = 'notices'; S.notices = { list: null, error: '' }; S.modal = null; render(); window.scrollTo(0, 0); loadNotices(); break;
         case 'notices-back': S.view = S.noticesFrom || ''; render(); window.scrollTo(0, 0); break;

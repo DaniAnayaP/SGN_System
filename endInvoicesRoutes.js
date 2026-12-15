@@ -14,7 +14,7 @@
 const iv = require('./endInvoices');
 
 module.exports = function registerEndInvoicesRoutes(app, deps) {
-    const { rateLimit, endPersons: persons, endInvoices: inv, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
+    const { rateLimit, endPersons: persons, endInvoices: inv, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 90);                    // cada captura, edición o borrado (la cola sin internet manda de a una)
     const uploadLimiter = limiter(10 * 60 * 1000, 30);              // subir una factura (XML y PDF)
@@ -31,14 +31,16 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     const keyCode = () => (inv.cryptoState() === 'bad' ? 'INV_KEY_BAD' : 'INV_KEY_MISSING');
     const keyGate = (req, res, next) => (inv.cryptoReady() ? next() : bad(res, keyCode(), 503));
     // Puerta de cada ruta: interruptor global apagado => 403 INV_OFF; sin llave de cifrado => 503
-    const gate = (req, res, next) => (inv.isEnabled() ? keyGate(req, res, next) : bad(res, 'INV_OFF', 403));
+    // UMBRAL (2026-12-15): lo abre la prueba o el contrato de la persona (no el interruptor global); sin llave de cifrado sigue fallando con su mensaje (503), no se esconde.
+    const open = (personIdValue) => (access ? access.can(personIdValue, 'invoices') : inv.isEnabled());
+    const gate = (req, res, next) => (open(req.mi.person.id) ? keyGate(req, res, next) : bad(res, 'INV_OFF', 403));
     const read = [pageLimiter, secure, withPerson];
     const mid = [...read, gate];
     const midWrite = [...read, writeLimiter, gate];
 
     // Lo que /me le cuenta a la página: solo si debe mostrar el servicio y si hay datos guardados (con datos, «Yo» enseña «Mis datos de Facturas» aunque el servicio esté apagado)
     // pieza 2: además, cuántos avisos sin ver tiene (el número de la ficha; 0 en horas tranquilas). Solo se calcula con el servicio abierto y con datos guardados.
-    const meSummary = (person) => { const n = inv.dataCounts(person.id); const on = inv.isEnabled() && inv.cryptoReady(); return { visible: on, hasData: n.total > 0, dataCount: n.total, alerts: on && n.total > 0 ? inv.alertBadge(person.id) : 0 }; };
+    const meSummary = (person) => { const n = inv.dataCounts(person.id); const on = open(person.id); return { visible: on, keyReady: inv.cryptoReady(), hasData: n.total > 0, dataCount: n.total, alerts: on && inv.cryptoReady() && n.total > 0 ? inv.alertBadge(person.id) : 0 }; };
 
     const entityBody = (e, ruleCounts) => ({ id: e.id, rfc: e.rfc, kind: e.kind, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse, alias: e.alias, email: e.email, archived: e.archived, expenseCount: e.expenseCount, ruleCount: (ruleCounts && ruleCounts[e.id]) || 0, createdAt: e.createdAt });
     const expenseBody = (e, today) => {

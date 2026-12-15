@@ -1183,6 +1183,6 @@ window.MiInv = function MiInv(H) {
     }
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); repaint(); } });
     window.addEventListener('offline', () => { repaint(); });
-    return { visible, tile, view, modal, click, submit, input: (event) => field(event.target), change: changed, afterMe, reset, purgeLocal, open, pendingCount, dataCard };
+    return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: changed, afterMe, reset, purgeLocal, open, pendingCount, dataCard };
 };
 })();

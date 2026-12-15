@@ -16,7 +16,7 @@ const ec = require('./endCustomers');
 const eo = require('./endOpportunities');
 
 module.exports = function registerEndOpportunitiesRoutes(app, deps) {
-    const { rateLimit, endOpportunities: opp, withPerson, secure, pageLimiter, logSaasTableChange } = deps;
+    const { rateLimit, endOpportunities: opp, access, withPerson, secure, pageLimiter, logSaasTableChange } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const interestLimiter = limiter(10 * 60 * 1000, 20);
     const profileLimiter = limiter(10 * 60 * 1000, 30);
@@ -25,7 +25,9 @@ module.exports = function registerEndOpportunitiesRoutes(app, deps) {
     const personId = (req) => req.mi.person.id;
 
     // Puerta de cada ruta: apagado => 403 OPP_OFF
-    const gate = (req, res, next) => (opp.isEnabled() ? next() : bad(res, 'OPP_OFF', 403));
+    // UMBRAL (2026-12-15): «Inversiones» lo abre la prueba o el contrato de la persona (no el interruptor global); un interruptor viejo puesto a propósito en CERRADO sigue cerrando
+    const open = (personIdValue) => (access ? access.can(personIdValue, 'invest') : opp.isEnabled());
+    const gate = (req, res, next) => (open(req.mi.person.id) ? next() : bad(res, 'OPP_OFF', 403));
     const read = [pageLimiter, secure, withPerson, gate];
 
     const sameCompany = (o) => o.issuerKind === 'geipsa' || o.issuerKind === 'sgn';
@@ -88,5 +90,5 @@ module.exports = function registerEndOpportunitiesRoutes(app, deps) {
     });
 
     // Un error en estas rutas nunca enseña detalles (endPersonsRoutes ya registra el manejador general de /api/public/mi)
-    return { meSummary: () => ({ visible: opp.isEnabled() }) };
+    return { meSummary: (person) => ({ visible: !!person && open(person.id) }) };
 };

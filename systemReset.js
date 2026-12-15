@@ -150,6 +150,10 @@ const TABLES = {
     ec_inv_mail_consent: { action: WIPE, group: 'captures' },
     ec_inv_mail_req: { action: WIPE, group: 'captures' },
     ec_inv_mail_out: { action: WIPE, group: 'captures' },
+    // UMBRAL · «Probar mes de prueba» y «Contratar» (Daniel, 2026-12-15): el precio, los días de prueba y el «cómo se paga» de cada servicio los captura el equipo de SGN (CONFIGURACIÓN: se conserva); lo que hizo cada persona
+    // (cuándo empezó su prueba, su solicitud de contratar y hasta qué fecha quedó contratada) son CAPTURAS de la persona: se van con su cuenta.
+    umbral_service_settings: { action: KEEP, group: 'saasTeam' },
+    umbral_service_access: { action: WIPE, group: 'captures' },
     ec_opp_offers: { action: KEEP, group: 'saasTeam' }, // las ofertas de inversión que SGN publica: valen para todos y no son de ninguna compañía (sin intereses, vuelven a cupo 0)
     // Oportunidades · Adelanto de quincena (2026-12-12, pieza 2): los trabajadores dados de alta, las quincenas confirmadas, los adelantos y la autorización por escrito de cada descuento son datos de cada compañía y de su gente: se van con ellos.
     // Los ajustes globales (interruptor, tope, costo y mínimo) viven en system_state (KEEP): un reinicio no los cambia.

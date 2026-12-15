@@ -15,7 +15,7 @@
 const ef = require('./endFinance');
 
 module.exports = function registerEndFinanceRoutes(app, deps) {
-    const { rateLimit, endPersons: persons, endCustomers, endFinance: fin, ecApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
+    const { rateLimit, endPersons: persons, endCustomers, endFinance: fin, access, ecApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 90);                    // cada captura, edición o borrado (la cola sin internet manda de a una)
     const receiptLimiter = limiter(10 * 60 * 1000, 20);             // fotos de tickets
@@ -24,12 +24,13 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     const bad = (res, code, status = 400, extra = {}) => res.status(status).json({ code, ...extra });
 
     // ---- el estado de Finanzas de una persona: interruptor global y aviso aceptado (ya no hay negocio que lo ofrezca ni pausa) ----
+    // UMBRAL (2026-12-15): ya no depende del interruptor global para ABRIRSE: lo abre la prueba o el contrato de la persona (endUmbralServicesDb.js `can`); un interruptor viejo puesto a propósito en CERRADO sigue cerrando.
     function info(person) {
-        const enabled = fin.isEnabled();
+        const enabled = access ? access.can(person.id, 'finance') : fin.isEnabled();
         let state = fin.getState(person.id);
         // Servicio de SGN para todas: activo = interruptor abierto. Una pausa que venía de antes (su negocio lo había quitado) se limpia al entrar; no se borra nada.
         if (enabled && state) state = fin.syncPause(person.id, true);
-        return { enabled, state, providers: [], active: enabled, paused: false, visible: enabled };
+        return { enabled, state, providers: [], active: enabled, paused: false, visible: enabled, spacesOpen: !enabled && !!access && access.can(person.id, 'spaces') };
     }
     const daysLeft = (state) => (state && state.pausedSince ? Math.max(0, Math.ceil((Date.parse(state.pausedSince) + ef.PAUSE_KEEP_DAYS * 86400000 - Date.now()) / 86400000)) : null);
     // Lo que /me le cuenta a la página: solo si debe mostrar el servicio y en qué modo. hasData/dataCount (Pulido de Mi cartera): lo que la persona guardó; con datos, «Yo» enseña «Mis datos de Finanzas»
@@ -39,8 +40,10 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     // Puerta de cada ruta: apagado => 403 FIN_OFF; sin negocio ni datos => 403 FIN_UNAVAILABLE; sin aviso aceptado => FIN_CONSENT; pausado y escribiendo => FIN_PAUSED
     const gate = ({ consent = true, write = false } = {}) => (req, res, next) => {
         const i = info(req.mi.person);
-        if (!i.enabled) return bad(res, 'FIN_OFF', 403);
-        if (!i.visible) return bad(res, 'FIN_UNAVAILABLE', 403);
+        // Plan Equipo (Espacios) pide el MISMO aviso de privacidad: quien tiene abierto Plan Equipo puede ver el estado y aceptar el aviso (consent:false), nada más de Finanzas
+        const viaSpaces = !consent && i.spacesOpen;
+        if (!i.enabled && !viaSpaces) return bad(res, 'FIN_OFF', 403);
+        if (!i.visible && !viaSpaces) return bad(res, 'FIN_UNAVAILABLE', 403);
         if (consent && !(i.state && i.state.consentAt)) return bad(res, 'FIN_CONSENT', 403);
         if (write && i.paused) return bad(res, 'FIN_PAUSED', 403);
         req.fin = i;

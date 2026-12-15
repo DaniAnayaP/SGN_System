@@ -20,7 +20,7 @@ const el = require('./endLoan');
 const HTTP = { NOT_FOUND: 404, STATE: 409, ALREADY_LIVE: 409, ALLY: 409, ALLY_BELOW_MIN: 409, TOO_MANY: 409, ALREADY_ASKED: 409, DATA_GONE: 409, NO_DATA: 409, MONTHS: 409, INCOME_CAP: 409, INCOME_LOW: 409 };
 
 module.exports = function registerEndLoanRoutes(app, deps) {
-    const { rateLimit, endLoan: loan, endOpportunities: opp, endPersons: store, withPerson, secure, pageLimiter, verifyPassword, logSaasTableChange, verifyGate, verifyInfo } = deps;
+    const { rateLimit, endLoan: loan, endOpportunities: opp, access, endPersons: store, withPerson, secure, pageLimiter, verifyPassword, logSaasTableChange, verifyGate, verifyInfo } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const ipLimiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
     const askLimiter = limiter(10 * 60 * 1000, 30);
@@ -32,8 +32,9 @@ module.exports = function registerEndLoanRoutes(app, deps) {
     const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
 
     // Puerta de cada ruta: cualquiera de los dos interruptores apagado => 403 LOAN_OFF
-    const serviceOpen = () => loan.isEnabled() && opp.isEnabled();
-    const gate = (req, res, next) => (serviceOpen() ? next() : bad(res, 'LOAN_OFF', 403));
+    // UMBRAL (2026-12-15): «Préstamos» lo abre la prueba o el contrato de la persona (no los dos interruptores globales); un interruptor viejo (el suyo o el de Oportunidades) puesto a propósito en CERRADO sigue cerrando
+    const serviceOpen = (personIdValue) => (access ? access.can(personIdValue, 'loans') : loan.isEnabled() && opp.isEnabled());
+    const gate = (req, res, next) => (serviceOpen(req.mi.person.id) ? next() : bad(res, 'LOAN_OFF', 403));
     const read = [pageLimiter, secure, withPerson, gate];
 
     const utc = (ts) => (ts ? `${String(ts).replace(' ', 'T')}Z` : ''); // la base guarda «2026-12-12 10:30:00» en UTC; la página recibe la hora con su «Z»
@@ -155,6 +156,6 @@ module.exports = function registerEndLoanRoutes(app, deps) {
     });
 
     // Lo que /me dice: la sección solo sale con los DOS interruptores abiertos
-    const meSummary = () => ({ visible: serviceOpen() });
+    const meSummary = (person) => ({ visible: !!person && serviceOpen(person.id) });
     return { meSummary };
 };

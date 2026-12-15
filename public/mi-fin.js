@@ -854,6 +854,6 @@ window.MiFin = function MiFin(H) {
     }
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); if (S.view === 'fin') H.render(); } });
     window.addEventListener('offline', () => { if (S.view === 'fin') H.render(); });
-    return { visible, tile, view, modal, click, submit, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, pendingCount, dataCard };
+    return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, pendingCount, dataCard };
 };
 })();

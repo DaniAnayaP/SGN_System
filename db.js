@@ -27425,6 +27425,9 @@ const endVerify = require('./endVerifyDb')(db, { endPersons });
 const endPersonIcon = require('./endPersonIconDb')(db, { endPersons });
 // Mi cartera (Daniel, 2026-12-14): PEDIR SOPORTE, las solicitudes de las personas al equipo de soporte de SGN (tablas ec_person_ticket* en endPersonTicketsDb.js; las reglas puras en endPersonTickets.js).
 const endPersonTickets = require('./endPersonTicketsDb')(db, { endPersons });
+// UMBRAL (Daniel, 2026-12-15): «Probar mes de prueba» y «Contratar» de cada servicio de la App 2: sus tablas umbral_service_settings (configuración, se conserva en el Reinicio) y umbral_service_access (lo que hizo cada persona)
+// viven en endUmbralServicesDb.js, junto con la PUERTA única `can(personaId, servicio)` que usan las rutas de Finanzas, Facturas, Inversiones, Préstamos y Plan Equipo.
+const endUmbral = require('./endUmbralServicesDb')(db, { endPersons });
 // Cobro (Daniel, 2026-12-10), PIEZA 2: la LISTA DE PRECIOS por apartado y el ESTADO DE CUENTA mensual de cada negocio (sus tablas saas_price_* y billing_usage_peaks) viven en billingDb.js. Nunca guarda tarjetas ni mueve dinero.
 billing = require('./billingDb')(db, {
     getClientById, getPlanByName, getClientAddenda, countClientActiveUsers, countCostCenters, getModuleCatalog: () => MODULE_CATALOG, timeZone: SAAS_TIME_ZONE,
@@ -27445,7 +27448,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon, endPersonTickets, billing, endMembership, endActivity,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

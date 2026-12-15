@@ -22,7 +22,7 @@ const HTTP = {
 };
 
 module.exports = function registerEndAdvanceRoutes(app, deps) {
-    const { rateLimit, endAdvance: adv, endOpportunities: opp, endPersons: store, ecApi, getClientById, withPerson, secure, pageLimiter, verifyPassword, logTableChange } = deps;
+    const { rateLimit, endAdvance: adv, endOpportunities: opp, access, endPersons: store, ecApi, getClientById, withPerson, secure, pageLimiter, verifyPassword, logTableChange } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const ipLimiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
     const askLimiter = limiter(10 * 60 * 1000, 20);
@@ -33,8 +33,10 @@ module.exports = function registerEndAdvanceRoutes(app, deps) {
     const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
 
     // Puerta de cada ruta: cualquiera de los dos interruptores apagado => 403 ADV_OFF
-    const serviceOpen = () => adv.isEnabled() && opp.isEnabled();
-    const gate = (req, res, next) => (serviceOpen() ? next() : bad(res, 'ADV_OFF', 403));
+    // UMBRAL (2026-12-15): Adelanto de quincena NO es una de las siete fichas: sigue necesitando SU interruptor global abierto (no se abre con una prueba), y además la persona debe tener abierto Inversiones o Préstamos
+    // (las pestañas de Oportunidades donde vive); un interruptor viejo de Oportunidades puesto a propósito en CERRADO sigue cerrando.
+    const serviceOpen = (personIdValue) => adv.isEnabled() && (access ? (access.can(personIdValue, 'invest') || access.can(personIdValue, 'loans')) : opp.isEnabled());
+    const gate = (req, res, next) => (serviceOpen(req.mi.person.id) ? next() : bad(res, 'ADV_OFF', 403));
     const read = [pageLimiter, secure, withPerson, gate];
 
     const businessName = (clientId) => {
@@ -136,6 +138,6 @@ module.exports = function registerEndAdvanceRoutes(app, deps) {
     });
 
     // Lo que /me dice: la sección solo sale con los DOS interruptores abiertos y si la persona tiene un negocio donde la empresa la dio de alta (o un adelanto en curso)
-    const meSummary = (person) => ({ visible: !!(person && serviceOpen() && (adv.personWorkplaces(person.id).length > 0 || adv.liveRequestOfPerson(person.id))) });
+    const meSummary = (person) => ({ visible: !!(person && serviceOpen(person.id) && (adv.personWorkplaces(person.id).length > 0 || adv.liveRequestOfPerson(person.id))) });
     return { meSummary };
 };

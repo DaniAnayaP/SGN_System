@@ -136,9 +136,9 @@ window.MiLoan = function MiLoan(H) {
     function enter() { L.on = true; L.form = freshForm(); load(); }
 
     // La tira de secciones de Oportunidades cuando «Préstamos» está abierto para la persona: «Invertir | Adelanto (si lo tiene) | Préstamos». Invertir y Adelanto se mueven con los clics de mi-adv.js (adv-section); Préstamos con ln-section
-    function tabs(current, withAdv) {
+    function tabs(current, withAdv, withInvest) { // withInvest = false: la persona solo tiene Préstamos abierto (UMBRAL) y la sección «Invertir» no sale
         const one = (id, label, act) => `<button type="button" class="mi-opp-tab${current === id ? ' on' : ''}" data-act="${act}" data-id="${id}" ${current === id ? 'aria-current="true"' : ''}>${esc(label)}</button>`;
-        return `<div class="mi-opp-tabs" role="group">${one('invest', T('o_invest'), 'adv-section')}${withAdv ? one('adv', T('a_tab'), 'adv-section') : ''}${one('loan', T('l_tab'), 'ln-section')}</div>`;
+        return `<div class="mi-opp-tabs" role="group">${withInvest === false ? '' : one('invest', T('o_invest'), 'adv-section')}${withAdv ? one('adv', T('a_tab'), 'adv-section') : ''}${one('loan', T('l_tab'), 'ln-section')}</div>`;
     }
 
     // ---- piezas ----
