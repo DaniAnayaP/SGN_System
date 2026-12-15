@@ -49,6 +49,7 @@ function readSettings(body) {
     const b = body && typeof body === 'object' ? body : {};
     const out = {};
     if (b.planName !== undefined) {
+        if (typeof b.planName !== 'string') return { error: 'PLAN' }; // un objeto o un número no es un nombre de plan
         const v = oneLine(b.planName);
         if (!v || chars(v) > PLAN_MAX) return { error: 'PLAN' };
         out.planName = v;
@@ -69,6 +70,7 @@ function readSettings(body) {
         out.trialDays = n;
     }
     if (b.howToPay !== undefined) {
+        if (b.howToPay !== null && typeof b.howToPay !== 'string') return { error: 'HOW' }; // solo texto (vacío o null = «Por definir»)
         const v = oneLine(b.howToPay);
         if (chars(v) > HOW_MAX) return { error: 'HOW_LONG' };
         if (looksLikeLongNumber(v)) return { error: 'HOW_NUMBER' };
@@ -218,8 +220,11 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
         }
         return { trialsActive, contracted, pending, expired, people: rows.length };
     }
-    const listPending = (service) => db.prepare(`SELECT a.id, a.person_id, a.requested_at, p.name FROM umbral_service_access a JOIN ec_persons p ON p.id = a.person_id
-        WHERE a.service = ? AND a.request_status = 'requested' ORDER BY a.requested_at, a.id LIMIT 200`).all(String(service)).map((r) => ({ id: r.id, personId: r.person_id, name: r.name, requestedAt: r.requested_at }));
+    // A quien atiende las solicitudes solo se le da lo MÍNIMO: el nombre y el celular TAPADO (••••1234), como en el Soporte de Mi cartera. Nunca el celular completo ni nada de lo que la persona captura.
+    const hideDigits = (phone) => { const d = String(phone || '').replace(/\D+/g, ''); return d.length > 4 ? `••••${d.slice(-4)}` : '••••'; };
+    const maskOf = endPersons && typeof endPersons.maskPhone === 'function' ? endPersons.maskPhone : hideDigits;
+    const listPending = (service) => db.prepare(`SELECT a.id, a.requested_at, p.name, p.phone FROM umbral_service_access a JOIN ec_persons p ON p.id = a.person_id
+        WHERE a.service = ? AND a.request_status = 'requested' ORDER BY a.requested_at, a.id LIMIT 200`).all(String(service)).map((r) => ({ id: r.id, name: r.name, phoneMasked: maskOf(r.phone), requestedAt: r.requested_at }));
     const getRequest = (id) => db.prepare("SELECT a.*, p.name FROM umbral_service_access a JOIN ec_persons p ON p.id = a.person_id WHERE a.id = ? AND a.request_status = 'requested'").get(Number(id) || 0) || null;
     function confirmRequest(id, until, by) {
         if (!isDate(until)) return { error: 'DATE' };

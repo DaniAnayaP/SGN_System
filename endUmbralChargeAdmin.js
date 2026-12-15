@@ -1,0 +1,147 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// UMBRAL · «Cobro del servicio» (Daniel, 2026-12-15): una pantalla de la Web por servicio (Finanzas personales, Facturas, Conecta, GPS, Inversiones, Préstamos y Plan Equipo), en su apartado «Administración» del grupo UMBRAL,
+// donde el equipo de SGN captura lo que ve la persona en la hoja de cobro de su app (App 2) y atiende las solicitudes de «Contratar». UNA página (Admin-Cobro.html?servicio=…) y UNA familia de rutas, parametrizadas por servicio;
+// cada servicio tiene su propia hoja en el árbol de Equipo SaaS (saas-charge-<servicio>, apartado «tabla»). Los datos viven en endUmbralServicesDb.js (umbral_service_settings y umbral_service_access).
+//
+//   GET  /api/admin/umbral-charge/:service                           → { service, ready, can:{settings,close,decide}, settings, oldSwitch, counts, pending:[{ id, name, phoneMasked, requestedAt }] }
+//   PUT  /api/admin/umbral-charge/:service/settings                  → { plan?, price?, trialDays?, howToPay?, closedAll? }   plan/precio/días/«cómo se paga» = a0; «Cerrar este servicio a todas las personas» = a1
+//   POST /api/admin/umbral-charge/:service/requests/:id/confirm      → { until: 'AAAA-MM-DD' }   (a2: queda «contratado hasta» esa fecha)
+//   POST /api/admin/umbral-charge/:service/requests/:id/reject       → (a2)
+//
+//   · Ver la pantalla = tener cualquier hoja de «saas-charge-<servicio>» en el árbol de Equipo SaaS; el administrador principal siempre. Cada acción pide SU hoja (el servidor la revisa aunque la pantalla ya la enseñe bloqueada).
+//     Ninguna ruta de un negocio ni de administración de compañía llega aquí (requireAdmin = solo el lado SaaS). Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0, a1 y a2. Lo nuevo va al final.
+//   · A quien atiende solicitudes se le enseña lo MÍNIMO de la persona, igual que en el Soporte de Mi cartera: su nombre y su celular TAPADO (••••1234). Nunca datos financieros ni nada de lo que la persona captura en sus servicios.
+//   · SGN no cobra ni guarda tarjetas: «Cómo se paga» es un texto libre (máx. 300 caracteres) que NO admite números largos (13 o más dígitos seguidos). Contratar solo crea una solicitud; aquí se confirma a mano con una fecha «hasta».
+//   · Todo cambio y toda decisión queda en el historial de su tabla (charge-<servicio>). Un precio vacío es «Sin definir»: nunca se inventa un precio.
+// ---------------------------------------------------------------------------
+const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces'];
+const LEAVES = { settings: 'tabla::a0', close: 'tabla::a1', decide: 'tabla::a2' };
+const SERVICE_NAMES = { finance: 'Finanzas personales', invoices: 'Facturas', connect: 'Conecta', gps: 'GPS', invest: 'Inversiones', loans: 'Préstamos', spaces: 'Plan Equipo' };
+const MESSAGES = {
+    PLAN: 'Escribe un nombre de plan corto (hasta 30 letras).',
+    PRICE: 'El precio debe ser un monto en pesos, como 199 o 199.50 (déjalo vacío para «Sin definir»).',
+    TRIAL_DAYS: 'Los días de prueba deben ser un número entero de 1 a 90.',
+    HOW: '«Cómo se paga» debe ser un texto.',
+    HOW_LONG: '«Cómo se paga» admite hasta 300 caracteres.',
+    HOW_NUMBER: 'No escribas números de tarjeta ni de cuenta: aquí solo va una explicación, sin números largos.',
+    CLOSED: 'Elige si el servicio queda abierto o cerrado.',
+    EMPTY: 'No hay nada que guardar.',
+    DATE: 'Elige la fecha «hasta» en que queda contratado.',
+    DATE_PAST: 'La fecha «hasta» ya pasó. Elige una fecha de hoy en adelante.',
+    DATE_FAR: 'La fecha «hasta» es demasiado lejana (máximo 10 años).',
+    NOT_FOUND: 'Esa solicitud ya no está pendiente.',
+    SERVICE: 'Ese servicio no existe.',
+    FORBIDDEN: 'No tienes permiso para hacer esto.',
+};
+
+module.exports = function registerEndUmbralChargeAdmin(app, deps) {
+    const { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endUmbral } = deps;
+    const { readSettings } = require('./endUmbralServicesDb');
+    const limiter = (max) => rateLimit({ windowMs: 10 * 60 * 1000, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT', message: 'Demasiadas acciones seguidas. Espera un momento.' }, keyGenerator: (req) => `u${req.user && req.user.sub}` });
+    const readLimiter = limiter(240);
+    const writeLimiter = limiter(60);
+
+    const itemOf = (service) => `saas-charge-${service}`;
+    const tableKeyOf = (service) => `charge-${service}`;
+    const isService = (service) => Object.prototype.hasOwnProperty.call(SERVICE_NAMES, String(service));
+    const hasScreen = (req, service) => !!req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === itemOf(service));
+    const can = (req, service, key) => !!req.user.isSaasSuperAdmin || hasSaasGrant(getSaasUserGrants(req.user.sub), itemOf(service), LEAVES[key]);
+    const noStore = (res) => res.set('Cache-Control', 'no-store');
+    const fail = (res, status, code) => res.status(status).json({ code, message: MESSAGES[code] || MESSAGES.FORBIDDEN });
+    const priceText = (cents) => (cents == null ? 'Sin definir' : `$${(cents / 100).toFixed(2)} MXN`);
+
+    const full = (req, service) => {
+        const set = endUmbral.getSettings(service);
+        return {
+            service,
+            ready: !!set.ready,
+            can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, service, k)])),
+            settings: { planName: set.planName, priceCents: set.priceCents, currency: set.currency, trialDays: set.trialDays, howToPay: set.howToPay, closedAll: set.closedAll, updatedAt: set.updatedAt },
+            // El interruptor viejo del servicio, solo para que se vea: 'open' (abierto para todas), 'closed' (cerrado a propósito; sigue cerrando) o 'unset' (nunca se tocó)
+            oldSwitch: endUmbral.oldSwitch(service),
+            counts: endUmbral.counts(service),
+            pending: endUmbral.listPending(service),
+        };
+    };
+
+    // Los dos pasos de cada ruta: que el servicio exista y que la persona del equipo vea la pantalla
+    const guard = (req, res) => {
+        const service = String(req.params.service || '');
+        if (!isService(service)) { fail(res, 404, 'SERVICE'); return null; }
+        if (!hasScreen(req, service)) { fail(res, 403, 'FORBIDDEN'); return null; }
+        return service;
+    };
+
+    app.get('/api/admin/umbral-charge/:service', requireAuth, requireAdmin, readLimiter, (req, res) => {
+        const service = guard(req, res); if (!service) return undefined;
+        noStore(res);
+        return res.json(full(req, service));
+    });
+
+    app.put('/api/admin/umbral-charge/:service/settings', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        const service = guard(req, res); if (!service) return undefined;
+        const body = req.body && typeof req.body === 'object' ? req.body : {};
+        const read = readSettings({ planName: body.plan, price: body.price, trialDays: body.trialDays, howToPay: body.howToPay, closedAll: body.closedAll });
+        if (read.error) return fail(res, 400, read.error);
+        const fields = read.fields;
+        const keys = Object.keys(fields);
+        if (!keys.length) return fail(res, 400, 'EMPTY');
+        // cada grupo de campos pide su propia hoja
+        const touchesClose = Object.prototype.hasOwnProperty.call(fields, 'closedAll');
+        const touchesOther = keys.some((k) => k !== 'closedAll');
+        if (touchesOther && !can(req, service, 'settings')) return fail(res, 403, 'FORBIDDEN');
+        if (touchesClose && !can(req, service, 'close')) return fail(res, 403, 'FORBIDDEN');
+        const before = endUmbral.getSettings(service);
+        const after = endUmbral.saveSettings(service, fields, changedByLabel(req));
+        const label = SERVICE_NAMES[service];
+        const log = (fieldKey, oldValue, newValue) => { if (String(oldValue) !== String(newValue)) logSaasChange(req, tableKeyOf(service), service, label, fieldKey, oldValue, newValue, 'update'); };
+        if (fields.planName !== undefined) log('main.chargeFieldPlan', before.planName, after.planName);
+        if (fields.priceCents !== undefined) log('main.chargeFieldPrice', priceText(before.priceCents), priceText(after.priceCents));
+        if (fields.trialDays !== undefined) log('main.chargeFieldTrial', before.trialDays, after.trialDays);
+        if (fields.howToPay !== undefined) log('main.chargeFieldHow', before.howToPay, after.howToPay);
+        if (fields.closedAll !== undefined) log('main.chargeFieldClosed', before.closedAll ? 'Cerrado a todas' : 'Abierto', after.closedAll ? 'Cerrado a todas' : 'Abierto');
+        noStore(res);
+        return res.json(full(req, service));
+    });
+
+    // La solicitud debe ser de ESTE servicio (el id solo no basta: una pantalla no atiende las solicitudes de otro servicio)
+    const requestOf = (req, res, service) => {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id < 1) { fail(res, 404, 'NOT_FOUND'); return null; }
+        const row = endUmbral.getRequest(id);
+        if (!row || row.service !== service) { fail(res, 404, 'NOT_FOUND'); return null; }
+        return row;
+    };
+    app.post('/api/admin/umbral-charge/:service/requests/:id/confirm', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        const service = guard(req, res); if (!service) return undefined;
+        if (!can(req, service, 'decide')) return fail(res, 403, 'FORBIDDEN');
+        const row = requestOf(req, res, service); if (!row) return undefined;
+        const until = String((req.body || {}).until || '');
+        const out = endUmbral.confirmRequest(row.id, until, changedByLabel(req));
+        if (out.error) return fail(res, out.error === 'NOT_FOUND' ? 404 : 400, out.error);
+        logSaasChange(req, tableKeyOf(service), row.id, `${SERVICE_NAMES[service]} · ${row.name}`, 'main.chargeFieldDecision', 'Solicitada', `Contratado hasta ${until}`, 'update');
+        noStore(res);
+        return res.json(full(req, service));
+    });
+    app.post('/api/admin/umbral-charge/:service/requests/:id/reject', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        const service = guard(req, res); if (!service) return undefined;
+        if (!can(req, service, 'decide')) return fail(res, 403, 'FORBIDDEN');
+        const row = requestOf(req, res, service); if (!row) return undefined;
+        const out = endUmbral.rejectRequest(row.id, changedByLabel(req));
+        if (out.error) return fail(res, out.error === 'NOT_FOUND' ? 404 : 400, out.error);
+        logSaasChange(req, tableKeyOf(service), row.id, `${SERVICE_NAMES[service]} · ${row.name}`, 'main.chargeFieldDecision', 'Solicitada', 'Rechazada', 'update');
+        noStore(res);
+        return res.json(full(req, service));
+    });
+
+    // Un error en estas rutas nunca enseña detalles
+    app.use('/api/admin/umbral-charge', (err, req, res, next) => { // eslint-disable-line no-unused-vars
+        if (res.headersSent) return;
+        if (!(err && (err.status === 400 || err.status === 413))) console.error('[umbral-cobro] error inesperado:', err && err.stack ? err.stack : err); // el detalle queda en el registro del servidor, nunca en la respuesta
+        res.status(err && (err.status === 400 || err.status === 413) ? err.status : 500).json({ code: 'ERROR' });
+    });
+    return { SERVICES, LEAVES, hasScreen, tableKeyOf, tableKeys: SERVICES.map(tableKeyOf), isTableKey: (key) => SERVICES.some((s) => tableKeyOf(s) === key), serviceOfTableKey: (key) => SERVICES.find((s) => tableKeyOf(s) === key) || null };
+};
+module.exports.SERVICES = SERVICES;
+module.exports.LEAVES = LEAVES;

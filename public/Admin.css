@@ -14467,3 +14467,16 @@ body.dark-mode .lg-warn{ color: #f0a496; }
     .ws-phone-field{ max-width: none; }
     .ws-pin{ font-size: 1.8rem; letter-spacing: 0.25em; padding-left: calc(0.9rem + 0.25em); }
 }
+
+/* UMBRAL › «Cobro del servicio» (Admin-Cobro.html; 2026-12-15): los cuatro conteos y el formulario del plan, el precio, los días de prueba y «cómo se paga» (el resto reutiliza .lg-fin y .admin-field). */
+.ch-counts{ margin: 0.2rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem; }
+.ch-count{ padding: 0.5rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-bg); }
+.ch-count dt{ font-size: 0.75rem; font-weight: 600; color: var(--color-text-secondary); }
+.ch-count dd{ margin: 0.1rem 0 0; font-size: 1.35rem; font-weight: 700; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+.ch-form .admin-form-grid{ margin-bottom: 0.5rem; }
+.ch-form .admin-field .admin-hint{ margin: 0; }
+.ch-form .admin-field input:disabled, .ch-form .admin-field textarea:disabled{ opacity: 0.65; cursor: not-allowed; }
+@media (max-width: 640px){
+    .ch-form > .btn, #ch-close > .btn, #ch-counts-box > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
+    .ch-form .admin-field input, .ch-form .admin-field textarea{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
+}

@@ -1015,6 +1015,12 @@ UMBRAL_DB_SERVICES.forEach((svc) => {
     SAAS_SCREEN_GRANT_PATHS[`admin-db-${svc}`] = `saas-db-${svc}`;
     SAAS_TABLE_ICON_SCREENS[`db-${svc}`] = { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla' };
 });
+// UMBRAL › «Cobro del servicio» (Daniel, 2026-12-15): una pantalla por cada uno de los 7 servicios de la App 2, la MISMA página (Admin-Cobro.html?servicio=…) con su propia hoja (saas-charge-<servicio>) y su propia tabla (charge-<servicio>).
+const UMBRAL_CHARGE_SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces'];
+UMBRAL_CHARGE_SERVICES.forEach((svc) => {
+    SAAS_SCREEN_GRANT_PATHS[`admin-charge-${svc}`] = `saas-charge-${svc}`;
+    SAAS_TABLE_ICON_SCREENS[`charge-${svc}`] = { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla' };
+});
 // Tablas que guardan sus búsquedas y acomodos del lado de SaaS (rutas
 // /api/admin/saas-saved-*, sin cliente): las siete de arriba y, para una cuenta
 // de SaaS (sin clientId), cualquier otra tabla que vea -- Base de Datos, etc.
@@ -1078,6 +1084,7 @@ const UMBRAL_SAAS_ORDER_IDS = {
     'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-finanzas-saas': 'saas-finance', 'admin-facturas-saas': 'saas-invoices', 'admin-ofertas-inversion-saas': 'saas-invest-offers',
     'admin-prestamos-aliados-saas': 'saas-loans', 'admin-espacios-saas': 'saas-spaces', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-precios-saas': 'saas-prices', 'admin-aprender-saas': 'saas-learn',
     ...Object.fromEntries(UMBRAL_DB_SERVICES.map((svc) => [`admin-db-${svc}`, `saas-db-${svc}`])),
+    ...Object.fromEntries(UMBRAL_CHARGE_SERVICES.map((svc) => [`admin-charge-${svc}`, `saas-charge-${svc}`])),
 };
 const SAAS_CONFIG_SAAS_ORDER_IDS = {
     'admin-saas-master-status': 'saas-master-tree',
@@ -1158,44 +1165,44 @@ const SAAS_SIDEBAR_SUBGROUPS = {
         {
             id: 'um-finance', labelKey: 'menu.umbSvcFinance',
             abbrKeys: ['menu.umbSvcFinanceAbbr1', 'menu.umbSvcFinanceAbbr2'],
-            apartados: { admin: ['saas-finance', 'saas-db-finance'] },
-            screens: ['saas-finance', 'saas-db-finance'],
+            apartados: { admin: ['saas-finance', 'saas-db-finance', 'saas-charge-finance'] },
+            screens: ['saas-finance', 'saas-db-finance', 'saas-charge-finance'],
         },
         {
             id: 'um-invoices', labelKey: 'menu.umbSvcInvoices',
             abbrKeys: [],
-            apartados: { admin: ['saas-invoices', 'saas-db-invoices'] },
-            screens: ['saas-invoices', 'saas-db-invoices'],
+            apartados: { admin: ['saas-invoices', 'saas-db-invoices', 'saas-charge-invoices'] },
+            screens: ['saas-invoices', 'saas-db-invoices', 'saas-charge-invoices'],
         },
         {
             id: 'um-connect', labelKey: 'menu.umbSvcConnect',
             abbrKeys: [],
-            apartados: { admin: ['saas-db-connect'] },
-            screens: ['saas-db-connect'],
+            apartados: { admin: ['saas-db-connect', 'saas-charge-connect'] },
+            screens: ['saas-db-connect', 'saas-charge-connect'],
         },
         {
             id: 'um-gps', labelKey: 'menu.umbSvcGps',
             abbrKeys: [],
-            apartados: { admin: ['saas-db-gps'] },
-            screens: ['saas-db-gps'],
+            apartados: { admin: ['saas-db-gps', 'saas-charge-gps'] },
+            screens: ['saas-db-gps', 'saas-charge-gps'],
         },
         {
             id: 'um-invest', labelKey: 'menu.umbSvcInvest',
             abbrKeys: ['menu.umbSvcInvestAbbr1'],
-            apartados: { catalogs: ['saas-invest-offers'], admin: ['saas-db-invest'] },
-            screens: ['saas-invest-offers', 'saas-db-invest'],
+            apartados: { catalogs: ['saas-invest-offers'], admin: ['saas-db-invest', 'saas-charge-invest'] },
+            screens: ['saas-invest-offers', 'saas-db-invest', 'saas-charge-invest'],
         },
         {
             id: 'um-loans', labelKey: 'menu.umbSvcLoans',
             abbrKeys: ['menu.umbSvcLoansAbbr1'],
-            apartados: { catalogs: ['saas-loans'], admin: ['saas-db-loans'] },
-            screens: ['saas-loans', 'saas-db-loans'],
+            apartados: { catalogs: ['saas-loans'], admin: ['saas-db-loans', 'saas-charge-loans'] },
+            screens: ['saas-loans', 'saas-db-loans', 'saas-charge-loans'],
         },
         {
             id: 'um-spaces', labelKey: 'menu.umbSvcSpaces',
             abbrKeys: ['menu.umbSvcSpacesAbbr1', 'menu.umbSvcSpacesAbbr2'],
-            apartados: { admin: ['saas-spaces', 'saas-db-spaces'] },
-            screens: ['saas-spaces', 'saas-db-spaces'],
+            apartados: { admin: ['saas-spaces', 'saas-db-spaces', 'saas-charge-spaces'] },
+            screens: ['saas-spaces', 'saas-db-spaces', 'saas-charge-spaces'],
         },
         {
             id: 'um-all', labelKey: 'menu.umbSvcAll',
@@ -1402,7 +1409,11 @@ function buildSidebarData(data, role, activePage) {
     const umbralDbItems = UMBRAL_DB_SERVICES.map((svc) => ({
         id: `admin-db-${svc}`, labelKey: 'menu.umbDb', href: `Admin-BaseDatos.html?servicio=${svc}`, icon: 'bx-data', saasItemId: `saas-db-${svc}`, abbrKeys: ['menu.umbDbAbbr1'],
     })).filter((item) => hasSaasScreenGrant(item.saasItemId));
-    const umbralScreens = [...customerServiceSubmenu.filter((item) => umbralScreenIds.has(item.saasItemId)), ...umbralDbItems];
+    // UMBRAL › «Cobro del servicio» (2026-12-15): una por cada uno de los 7 servicios, en su apartado «Administración»
+    const umbralChargeItems = UMBRAL_CHARGE_SERVICES.map((svc) => ({
+        id: `admin-charge-${svc}`, labelKey: 'menu.umbCharge', href: `Admin-Cobro.html?servicio=${svc}`, icon: 'bx-wallet', saasItemId: `saas-charge-${svc}`, abbrKeys: ['menu.umbChargeAbbr1'],
+    })).filter((item) => hasSaasScreenGrant(item.saasItemId));
+    const umbralScreens = [...customerServiceSubmenu.filter((item) => umbralScreenIds.has(item.saasItemId)), ...umbralDbItems, ...umbralChargeItems];
     // Menú por grupos: las pantallas de Servicio a Cliente salen repartidas en subgrupos (SAAS_SIDEBAR_SUBGROUPS); los permisos siguen siendo por pantalla.
     const customerServiceSubmenuOrdered = groupSaasSidebarSubgroups('customerService', customerServiceSubmenu.filter((item) => !umbralScreenIds.has(item.saasItemId)), CUSTOMER_SERVICE_SAAS_ORDER_IDS, activePage);
     const umbralSubmenuOrdered = groupSaasSidebarSubgroups('umbral', umbralScreens, UMBRAL_SAAS_ORDER_IDS, activePage);
