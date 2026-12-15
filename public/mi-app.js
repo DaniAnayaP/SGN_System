@@ -35,7 +35,7 @@ const D = {
         myBusinesses: 'Mis negocios', cartTitle: 'Servicios de Umbral', cartHint: 'Son de Umbral: no dependen de ningún negocio.',
         svcOwnedTitle: 'Mi negocio', svcOwnedSub: 'Tu negocio, contratado con SGN', svcViewAs: 'Ver como cliente', svcOwnedNote: 'Entras a la app que ven tus clientes, solo para mirarla. No cambia nada de tu negocio.',
         svcAccessTitle: 'Negocios a los que tengo acceso', svcAccessSub: 'Donde eres cliente y tienen su servicio contratado.', svcAccessEmpty: 'Todavía no agregas ningún negocio. Cuando agregues uno, aparecerá aquí con sus citas y ofertas.',
-        svcAddBiz: 'Agregar un negocio', svcAddBizSub: 'Con su código, su QR o buscándolo.', svcClose: 'Cerrar', svcTbd: 'Por definir', svcConnectSub: 'Mensajes', svcLearnSub: 'Videos y guías de tus negocios', svcOppSub: 'Solo información: el dinero no pasa por esta app', svcSpSub: 'Gastos con otras personas', svcNew: '{n} nuevos', svcNew1: '1 nuevo',
+        svcAddBiz: 'Agregar un negocio', svcAddBizSub: 'Con su código, su QR o buscándolo.', svcClose: 'Cerrar', svcTbd: 'Por definir', svcSoon: 'Próximamente', svcSoonToast: 'Este servicio todavía no está disponible.', svcTbdToast: 'Este servicio todavía se está definiendo.', svcInvTitle: 'Inversiones', svcLoanTitle: 'Préstamos', svcLoanSub: 'Con un prestamista aliado', svcGpsSub: 'Ubicación', svcTeamTitle: 'Plan Equipo', svcTeamSub: 'Metas con otras personas', svcConnectSub: 'Mensajes', svcLearnSub: 'Videos y guías de tus negocios', svcOppSub: 'Solo información: el dinero no pasa por esta app', svcSpSub: 'Gastos con otras personas', svcNew: '{n} nuevos', svcNew1: '1 nuevo',
         guideTitle: 'Empieza aquí', guideCount: '{n} de 3', guideDone: 'Hecho', guideS1: 'Crear tu cuenta', guideS2: 'Agregar tu primer servicio', guideS2b: 'Con el código o el QR de un negocio', guideS3: 'Ponerle tu estilo a la app', guideS3b: 'Foto, nombre y color (es opcional)', guideNote: 'Aquí irá lo de cada servicio que agregues: citas, videos nuevos, pendientes.',
         updBanner: 'Hay una versión nueva de Mi cartera.', updNow: 'Actualizar',
         bell: 'Avisos', bellN: 'Avisos, {n} sin leer', noticesTitle: 'Avisos', noticesBack: 'Volver', noticesAll: 'Marcar todo como leído', noticesEmpty: 'Todo al día', noticesEmptySub: 'No tienes avisos nuevos.', noticesNote: 'Los avisos no muestran montos: ábrelos en cada servicio para ver el detalle.', noticeNewTag: 'Nuevo',
@@ -83,7 +83,7 @@ const D = {
         myBusinesses: 'My businesses', cartTitle: 'Umbral services', cartHint: 'They belong to Umbral: they do not depend on any business.',
         svcOwnedTitle: 'My business', svcOwnedSub: 'Your business, contracted with SGN', svcViewAs: 'View as a customer', svcOwnedNote: 'You open the app your customers see, just to look at it. Nothing changes in your business.',
         svcAccessTitle: 'Businesses I have access to', svcAccessSub: 'Where you are a customer and they have the service contracted.', svcAccessEmpty: 'You have not added any business yet. When you add one, it will show up here with its bookings and offers.',
-        svcAddBiz: 'Add a business', svcAddBizSub: 'With its code, its QR or by searching for it.', svcClose: 'Close', svcTbd: 'To be defined', svcConnectSub: 'Messages', svcLearnSub: 'Videos and guides from your businesses', svcOppSub: 'Information only: money does not go through this app', svcSpSub: 'Shared expenses with other people', svcNew: '{n} new', svcNew1: '1 new',
+        svcAddBiz: 'Add a business', svcAddBizSub: 'With its code, its QR or by searching for it.', svcClose: 'Close', svcTbd: 'To be defined', svcSoon: 'Coming soon', svcSoonToast: 'This service is not available yet.', svcTbdToast: 'This service is still being defined.', svcInvTitle: 'Investments', svcLoanTitle: 'Loans', svcLoanSub: 'With an allied lender', svcGpsSub: 'Location', svcTeamTitle: 'Team plan', svcTeamSub: 'Goals with other people', svcConnectSub: 'Messages', svcLearnSub: 'Videos and guides from your businesses', svcOppSub: 'Information only: money does not go through this app', svcSpSub: 'Shared expenses with other people', svcNew: '{n} new', svcNew1: '1 new',
         guideTitle: 'Start here', guideCount: '{n} of 3', guideDone: 'Done', guideS1: 'Create your account', guideS2: 'Add your first service', guideS2b: 'With a business code or QR', guideS3: 'Make the app yours', guideS3b: 'Photo, name and color (optional)', guideNote: 'Everything from the services you add will show up here: appointments, new videos, to-dos.',
         updBanner: 'There is a new version of Mi cartera.', updNow: 'Update',
         bell: 'Notices', bellN: 'Notices, {n} unread', noticesTitle: 'Notices', noticesBack: 'Back', noticesAll: 'Mark all as read', noticesEmpty: 'All caught up', noticesEmptySub: 'You have no new notices.', noticesNote: 'Notices never show amounts: open each service to see the details.', noticeNewTag: 'New',
@@ -520,17 +520,27 @@ function learnTile() {
     const n = lrn.newCount();
     return cartTile('learn', '#2A62C9', ICONS.learn, T('navLearn'), T('svcLearnSub'), n ? T(n === 1 ? 'svcNew1' : 'svcNew', { n }) : '', 'data-act="svc-open" data-svc="learn"');
 }
-function cartTiles() {
-    let out = '';
-    if (fin && fin.visible()) out += fin.tile();
-    if (inv && inv.visible()) out += inv.tile();
-    if (sp && sp.visible()) out += cartTile('space', '#1F6F78', ICONS.space, T('sp_title'), T('svcSpSub'), '', 'data-act="sp-open"');
-    if (opp && opp.visible()) out += cartTile('opp', '#A85F00', ICONS.opp, T('navOpp'), T('svcOppSub'), '', 'data-act="svc-open" data-svc="opp"');
-    return out;
-}
-// Conecta para la persona: todavía «por definir» (Daniel, 2026-12-14); el renglón solo avisa, no abre nada
+// Servicios de Umbral: las SIETE fichas que pidió Daniel (2026-12-15, Detalle 5), siempre a la vista y en este orden: Finanzas personales, Facturas, Conecta, GPS, Inversiones, Préstamos y Plan Equipo
+// (con Espacios, si está prendido, junto a Plan Equipo). Cada una se ve según su interruptor: prendida = con «Abrir»; apagada = atenuada con «Próximamente»; sin pantalla todavía = «Por definir».
+// Tocar una atenuada solo avisa (svc-soon / svc-tbd); nada se abre ni se prende desde aquí.
+const stateTile = (kind, id, color, icon, title, sub) => `<article class="mi-svc mi-cart-tile off" data-svc-tile="${id}" data-act="svc-${kind}"><span class="mi-svc-logo" style="--svc:${color};--svc-ink:#ffffff" aria-hidden="true">${icon}</span><div class="mi-svc-body"><strong>${esc(title)} <span class="mi-badge">${esc(T(kind === 'soon' ? 'svcSoon' : 'svcTbd'))}</span></strong><small>${esc(sub)}</small></div></article>`;
 const CONNECT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
-const connectRow = () => `<article class="mi-svc mi-cart-tile off" data-svc-tile="connect"><span class="mi-svc-logo" style="--svc:#0F8A7A;--svc-ink:#ffffff" aria-hidden="true">${CONNECT_ICON}</span><div class="mi-svc-body"><strong>Conecta <span class="mi-badge">${esc(T('svcTbd'))}</span></strong><small>${esc(T('svcConnectSub'))}</small></div></article>`;
+const GPS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>';
+const LOAN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13l-3-3"/><path d="M20 15H7l3 3"/></svg>';
+const TEAM_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 5h11l-2 4 2 4H5"/></svg>';
+function cartTiles() {
+    const loanOn = !!(ln && ln.visible());
+    return [
+        fin ? fin.tile(!fin.visible()) : '', // Finanzas personales
+        inv ? inv.tile(!inv.visible()) : '', // Facturas
+        stateTile('tbd', 'connect', '#0F8A7A', CONNECT_ICON, 'Conecta', T('svcConnectSub')), // Conecta para la persona: todavía «por definir» (Daniel, 2026-12-14)
+        stateTile('tbd', 'gps', '#C0392B', GPS_ICON, 'GPS', T('svcGpsSub')),
+        opp ? (opp.visible() ? cartTile('opp', '#A85F00', ICONS.opp, T('svcInvTitle'), T('svcOppSub'), '', 'data-act="svc-open" data-svc="opp"') : stateTile('soon', 'opp', '#A85F00', ICONS.opp, T('svcInvTitle'), T('svcOppSub'))) : '', // Inversiones (la sección «Invertir» de Oportunidades)
+        ln ? (loanOn ? cartTile('loan', '#9C3D6B', LOAN_ICON, T('svcLoanTitle'), T('svcLoanSub'), '', 'data-act="svc-open" data-svc="loan"') : stateTile('soon', 'loan', '#9C3D6B', LOAN_ICON, T('svcLoanTitle'), T('svcLoanSub'))) : '', // Préstamos con un prestamista aliado
+        sp && sp.visible() ? cartTile('space', '#1F6F78', ICONS.space, T('sp_title'), T('svcSpSub'), '', 'data-act="sp-open"') : '', // Espacios: solo si está prendido, como siempre
+        stateTile('tbd', 'team', '#4F46E5', TEAM_ICON, T('svcTeamTitle'), T('svcTeamSub')), // Plan Equipo: metas con otras personas; todavía sin pantalla
+    ].join('');
+}
 
 // ---------- Avisos (la campana) ----------
 // Una sola bandeja: avisos de Espacios, cambios de TUS citas (confirmada / cancelada por el negocio) y videos nuevos de Aprender. Nunca lleva montos. El servidor trae todo ya filtrado para ESTA persona.
@@ -614,7 +624,8 @@ function dirListHtml() {
 // «Servicios» en TRES partes (Daniel, 2026-12-14, maqueta «Servicios en tres partes»); cada parte responde una pregunta distinta de la persona:
 //   1 «Mi negocio»: solo si la persona es DUEÑA de un negocio de SGN (S.me.owned) → «Ver como cliente» (la app de cliente de su negocio, solo para mirar).
 //   2 «Negocios a los que tengo acceso»: los negocios donde es cliente (la lista de siempre, con Ocultar/Quitar), Aprender y «＋ Agregar un negocio» (código + PIN y el buscador, plegados).
-//   3 «Servicios de Umbral»: los de la app misma, sin depender de ningún negocio (Finanzas, Facturas, Espacios, Oportunidades: solo los prendidos desde el SaaS) y Conecta («Por definir»).
+//   3 «Servicios de Umbral»: los de la app misma, sin depender de ningún negocio: siete fichas siempre a la vista (Finanzas personales, Facturas, Conecta, GPS, Inversiones, Préstamos, Plan Equipo) + Espacios si está prendido;
+//     las prendidas desde el SaaS abren, las apagadas dicen «Próximamente» y las que aún no tienen pantalla, «Por definir» (Daniel, 2026-12-15).
 function ownedPart() {
     const owned = (S.me && S.me.owned) || [];
     if (!owned.length) return '';
@@ -639,7 +650,7 @@ function accessPart() {
 }
 function servicesView() {
     return `<main class="mi-main">${ownedPart()}${accessPart()}
-        <section class="mi-card" data-svc-part="umbral"><h2>${esc(T('cartTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('cartHint'))}</p><div class="mi-list">${cartTiles()}${connectRow()}</div></section></main>`;
+        <section class="mi-card" data-svc-part="umbral"><h2>${esc(T('cartTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('cartHint'))}</p><div class="mi-list">${cartTiles()}</div></section></main>`;
 }
 // «Cuenta» (antes «Yo») ampliada (Daniel, 2026-12-13): Seguridad (cambiar el PIN y cerrar sesión en otros aparatos), Ayuda y soporte, y Privacidad y términos (solo si SGN ya publicó esos textos)
 function securityCard() {
@@ -1193,7 +1204,15 @@ root.addEventListener('click', async (event) => {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;
         case 'tab': if (el.dataset.openAdd) S.addOpen = true; /* «Agregar mi primer servicio» de Inicio: llega con el formulario ya abierto */ gotoTab(el.dataset.tab); break;
-        case 'svc-open': S.backTo = S.tab === 'home' ? 'home' : 'services'; gotoTab(el.dataset.svc === 'opp' ? 'opp' : 'learn'); window.scrollTo(0, 0); break;
+        case 'svc-open': { // «Inversiones» y «Préstamos» abren la pestaña de Oportunidades (cada una en su sección); Aprender, la suya
+            S.backTo = S.tab === 'home' ? 'home' : 'services';
+            const svc = el.dataset.svc;
+            gotoTab(svc === 'opp' || svc === 'loan' ? 'opp' : 'learn');
+            if (svc === 'loan' && ln && ln.visible()) await ln.click('ln-section', el);
+            window.scrollTo(0, 0); break;
+        }
+        case 'svc-soon': toast(T('svcSoonToast')); break; // una ficha atenuada («Próximamente»): solo avisa
+        case 'svc-tbd': toast(T('svcTbdToast')); break; // una ficha «Por definir»: solo avisa
         case 'svc-back': gotoTab(S.backTo === 'home' ? 'home' : 'services'); window.scrollTo(0, 0); break;
         case 'bell': if (S.view === 'notices') { S.view = S.noticesFrom || ''; render(); break; } S.noticesFrom = S.view; S.view = 'notices'; S.notices = { list: null, error: '' }; S.modal = null; render(); window.scrollTo(0, 0); loadNotices(); break;
         case 'notices-back': S.view = S.noticesFrom || ''; render(); window.scrollTo(0, 0); break;

@@ -33,6 +33,8 @@ const TXT = {
         m_tab_home: 'Vuelves a tu pantalla de arranque.', m_tab_home_e: 'Para ver lo que sigue y tus servicios.', m_tab_services: 'Aquí están todos tus servicios y donde agregas los negocios.', m_tab_services_e: 'Para abrir Finanzas o agregar un negocio nuevo.', m_tab_act: 'Todo lo que pasa en tu cuenta, en orden.', m_tab_act_e: 'Para revisar qué hiciste y qué avisos tienes.', m_tab_me: 'Tu perfil y los ajustes de la app.', m_tab_me_e: 'Para cambiar tu foto, tu PIN o tus notificaciones.',
         m_bell: 'Aquí llegan los avisos que necesitan algo de ti.', m_bell_e: 'Una cita confirmada o un pago por revisar.',
         m_svc_open: 'Abre ese servicio.', m_svc_open_e: 'Para registrar un gasto, abres Finanzas.',
+        m_svc_soon: 'Este servicio todavía no está abierto para ti. Cuando lo esté, aquí aparecerá su botón «Abrir».', m_svc_soon_e: '«Préstamos» dice «Próximamente»: aún no se puede usar.',
+        m_svc_tbd: 'Este servicio todavía se está definiendo: no hay nada que abrir por ahora.', m_svc_tbd_e: '«GPS» dice «Por definir»: por ahora solo ves su nombre.',
         m_add_toggle: 'Abre o cierra el formulario para agregar un negocio: con su código o su QR, o buscándolo en la lista.', m_add_toggle_e: 'Tu barbería te dio su código: lo escribes aquí y listo.',
         m_owned_preview: 'Abre la app que ven los clientes de tu negocio, solo para mirarla. Las citas que ves son de ejemplo y no se guarda nada.', m_owned_preview_e: 'Para revisar cómo se ve tu negocio antes de mandarle el QR a un cliente.',
         m_me_profile: 'Tu perfil: foto, nombre, apodo y saludo.', m_me_profile_e: 'Para cambiar cómo te llama la app.', m_me_look: 'Cómo se ve la app: color, tema, tamaño del texto y nombre.', m_me_look_e: 'Para ponerla en modo oscuro o más grande.', m_me_security: 'Tu PIN y los aparatos donde tienes abierta tu cuenta.', m_me_security_e: 'Para cambiar tu PIN o cerrar la sesión en otro teléfono.',
@@ -69,6 +71,8 @@ const TXT = {
         m_tab_home: 'Takes you back to your starting screen.', m_tab_home_e: 'To see what is next and your services.', m_tab_services: 'All your services are here, and where you add businesses.', m_tab_services_e: 'To open Finances or add a new business.', m_tab_act: 'Everything that happens in your account, in order.', m_tab_act_e: 'To check what you did and what notices you have.', m_tab_me: 'Your profile and the app settings.', m_tab_me_e: 'To change your photo, your PIN or your notifications.',
         m_bell: 'This is where notices that need something from you arrive.', m_bell_e: 'A confirmed appointment or a payment to review.',
         m_svc_open: 'Opens that service.', m_svc_open_e: 'To record an expense, you open Finances.',
+        m_svc_soon: 'This service is not open for you yet. When it is, its «Open» button will show up here.', m_svc_soon_e: '«Loans» says «Coming soon»: it cannot be used yet.',
+        m_svc_tbd: 'This service is still being defined: there is nothing to open for now.', m_svc_tbd_e: '«GPS» says «To be defined»: for now you only see its name.',
         m_add_toggle: 'Opens or closes the form to add a business: with its code or its QR, or by finding it in the list.', m_add_toggle_e: 'Your barbershop gave you its code: you type it here and that is it.',
         m_owned_preview: 'Opens the app your business customers see, just to look at it. The appointments you see are examples and nothing is saved.', m_owned_preview_e: 'To check how your business looks before sending its QR to a customer.',
         m_me_profile: 'Your profile: photo, name, nickname and greeting.', m_me_profile_e: 'To change what the app calls you.', m_me_look: 'How the app looks: color, theme, text size and name.', m_me_look_e: 'To use dark mode or bigger text.', m_me_security: 'Your PIN and the devices where your account is open.', m_me_security_e: 'To change your PIN or close the session on another phone.',
@@ -85,7 +89,7 @@ const TXT = {
 // Modo ayuda: de un elemento tocado a su explicación. Primero por la acción exacta (data-act + su dato), luego por familia; sin nada = explicación general.
 const BY_ACT = {
     bell: 'bell', lang: 'lang', logout: 'logout', 'delete-ask': 'delete', invite: 'invite', install: 'install', 'me-back': 'back', 'svc-back': 'back', 'notices-back': 'back', 'fin-home': 'svc_home', 'inv-home': 'svc_home', 'act-back': 'back', 'fin-more': 'more', 'inv-more': 'more', 'sp-more': 'more', 'act-more': 'more',
-    'add-toggle': 'add_toggle', 'owned-preview': 'owned_preview', 'fin-open': 'svc_open', 'inv-open': 'svc_open', 'sp-open': 'svc_open', 'svc-open': 'svc_open', 'learn-open': 'svc_open', 'opp-open': 'svc_open',
+    'add-toggle': 'add_toggle', 'owned-preview': 'owned_preview', 'fin-open': 'svc_open', 'inv-open': 'svc_open', 'sp-open': 'svc_open', 'svc-open': 'svc_open', 'svc-soon': 'svc_soon', 'svc-tbd': 'svc_tbd', 'learn-open': 'svc_open', 'opp-open': 'svc_open',
     'fin-add': 'fin_add', 'fin-month': 'fin_month', 'fin-kind': 'fin_kind', 'fin-goal-new': 'fin_goal', 'fin-goal-add-open': 'fin_goal', 'fin-download': 'fin_download',
     'inv-add': 'inv_add', 'inv-filter': 'inv_filter', 'inv-sort': 'inv_sort', 'inv-alerts': 'inv_alerts', 'inv-rules': 'inv_rules', 'inv-download': 'inv_download',
     'sp-new': 'sp_new', 'sp-join': 'sp_join', 'sp-open-space': 'sp_open', 'sp-invite': 'sp_invite',

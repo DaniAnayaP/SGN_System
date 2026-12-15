@@ -240,7 +240,9 @@ window.MiFin = function MiFin(H) {
 
     // ---- piezas de pantalla ----
     const logo = `<span class="mi-svc-logo fin-logo" style="--svc:#23744A;--svc-ink:#ffffff" aria-hidden="true">${COIN}</span>`;
-    function tile() {
+    // soon = el servicio todavía no está abierto para esta persona (interruptor del SaaS cerrado): la ficha se ve atenuada con «Próximamente» y sin «Abrir» (Daniel, 2026-12-15, Detalle 5)
+    function tile(soon) {
+        if (soon) return `<article class="mi-svc fin-tile mi-cart-tile off" data-svc-tile="fin" data-act="svc-soon">${logo}<div class="mi-svc-body"><strong>${esc(T('f_title'))} <span class="mi-badge">${esc(T('svcSoon'))}</span></strong><small>${esc(T('f_tile_sub'))}</small></div></article>`;
         const p = S.me.finance.paused;
         return `<article class="mi-svc fin-tile">${logo}<div class="mi-svc-body"><strong>${esc(T('f_title'))}</strong><small>${esc(T(p ? 'f_tile_paused' : 'f_tile_sub'))}</small></div><div class="mi-svc-actions"><button type="button" class="mi-btn small" data-act="fin-open">${esc(T('open'))}</button></div></article>`;
     }

@@ -441,7 +441,9 @@ window.MiInv = function MiInv(H) {
 
     // ---- piezas de pantalla ----
     const logo = `<span class="mi-svc-logo fin-logo" style="--svc:#6B4FA0;--svc-ink:#ffffff" aria-hidden="true">${RECEIPT}</span>`;
-    function tile() {
+    // soon = el servicio todavía no está abierto para esta persona (interruptor del SaaS cerrado): la ficha se ve atenuada con «Próximamente» y sin «Abrir» (Daniel, 2026-12-15, Detalle 5)
+    function tile(soon) {
+        if (soon) return `<article class="mi-svc inv-tile mi-cart-tile off" data-svc-tile="inv" data-act="svc-soon">${logo}<div class="mi-svc-body"><strong>${esc(T('i_title'))} <span class="mi-badge">${esc(T('svcSoon'))}</span></strong><small>${esc(T('i_tile_sub'))}</small></div></article>`;
         // pieza 2: solo el NÚMERO de avisos sin ver (nunca montos ni comercios); el servidor lo pone en 0 en las horas tranquilas
         const n = Math.max(0, Number(S.me && S.me.invoices && S.me.invoices.alerts) || 0);
         const badge = n ? ` <span class="inv-badge" role="img" aria-label="${esc(T(n === 1 ? 'i_tile_alerts_one' : 'i_tile_alerts', { n }))}">${n > 99 ? '99+' : n}</span>` : '';
