@@ -5028,6 +5028,18 @@ require('./endDatesAlliesRoutes')(app, {
     requireAuth, rateLimit, endDatesAllies: require('./db').endDatesAllies, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById,
     logTableChange, getSystemColumnsForRecord, changedByLabel,
 });
+// --- «Mis fechas» del EQUIPO (Daniel, 2026-12-17; App 1 y Web): las fechas propias y el interruptor de festivas de quien usa el sistema por dentro. Entra quien tiene su hoja del árbol (cliente: main/fechas-especiales con su
+// Estatus habilitado; equipo SaaS: saas-nav-dates) o es administrador sin límite (administrador del cliente con la hoja habilitada; super administrador de SaaS). Las reglas viven en endDatesUsersDb.js y las rutas en endDatesUsersRoutes.js.
+const MY_DATES_ITEM = 'fechas-especiales';
+const MY_DATES_SAAS_ITEM = 'saas-nav-dates';
+function canUseMyDates(req) {
+    const u = req.user;
+    if (!u) return false;
+    if (!u.clientId) return !!u.isSaasSuperAdmin || getSaasUserGrants(u.sub).some((g) => g.itemId === MY_DATES_SAAS_ITEM);
+    if (!isMainScreenStatusVisible(u.clientId, u.sub, MY_DATES_ITEM)) return false;
+    return !!u.isClientAdmin || isTupleGranted(getUserEffectiveGrants(u.sub), 'main', MY_DATES_ITEM, null);
+}
+require('./endDatesUsersRoutes')(app, { requireAuth, rateLimit, endDatesUsers: require('./db').endDatesUsers, canUse: canUseMyDates });
 // --- Mi cartera de servicios (Daniel, 2026-12-11), pieza 1: la cuenta única de persona, «Mis servicios» y «Personalizar mi app» (página /mi y API pública /api/public/mi). Todo vive en endPersonsRoutes.js / endPersonsDb.js.
 require('./endPersonsRoutes')(app, {
     rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, endInvoices: require('./db').endInvoices, endLoan: require('./db').endLoan, endLearn: require('./db').endLearn, endOffers: require('./db').endOffers, endSpaces: require('./db').endSpaces, endVerify: require('./db').endVerify, endPersonIcon: require('./db').endPersonIcon, endPersonTickets: require('./db').endPersonTickets, endUmbral: require('./db').endUmbral, endUmbralProspects: require('./db').endUmbralProspects, endDates: require('./db').endDates, endActivity: require('./db').endActivity, verifySecret: JWT_SECRET, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,

@@ -3181,6 +3181,7 @@ async function renderClientAdicionalesTree(client) {
         sessionUser = user;
         await window.AppSaasShim.loadGrants(user);
         renderMenuUserCard();
+        window.AppFestive?.init({ t, userId: user?.sub, menuId: 'home-menu-special-dates' }); // encabezado festivo y entrada «Fechas especiales» (solo con la hoja saas-nav-dates; AppFestiveHeader.js)
         applyStyle(getStoredStyle());
         renderSection('home');
     } catch (err) {

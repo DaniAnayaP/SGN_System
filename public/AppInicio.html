@@ -120,6 +120,10 @@
                     <button type="button" role="menuitem" id="home-menu-team-work" hidden>
                         <i class="bx bx-group" aria-hidden="true"></i> <span data-i18n="menu.teamWork">Team work management</span>
                     </button>
+                    <!-- Fechas especiales (Daniel, 2026-12-17): la entrada la prende AppFestiveHeader.js solo si el servidor dice que esta cuenta tiene la hoja «Fechas especiales» -->
+                    <button type="button" role="menuitem" id="home-menu-special-dates" hidden>
+                        <i class="bx bx-party" aria-hidden="true"></i> <span data-i18n="menu.specialDates">Special dates</span>
+                    </button>
                     <button type="button" role="menuitem" id="home-menu-bookmarks">
                         <i class="bx bx-bookmarks" aria-hidden="true"></i> <span data-i18n="main.bookmarks">Bookmarks</span>
                     </button>
@@ -514,6 +518,8 @@
     <script src="ColorPalette.js"></script>
     <script src="AppOfflineSync.js"></script>
     <script src="AppNativePush.js"></script>
+    <script src="AppDatesCommon.js"></script>
+    <script src="AppFestiveHeader.js"></script>
     <script src="AppInicio.js" defer></script>
 </body>
 </html>

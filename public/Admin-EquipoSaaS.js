@@ -651,6 +651,7 @@ const NAV_ACCESS_ITEMS = [
     { itemId: 'saas-nav-messages', labelKey: 'main.messages' },
     { itemId: 'saas-nav-chatbot', labelKey: 'main.chatbot' },
     { itemId: 'saas-nav-notifications', labelKey: 'main.notifications' },
+    { itemId: 'saas-nav-dates', labelKey: 'menu.specialDates' },
     { itemId: 'saas-nav-bookmarks', labelKey: 'main.bookmarks' },
     { itemId: 'saas-nav-ui-scale', labelKey: 'main.uiScale' },
     { itemId: 'saas-nav-settings', labelKey: 'main.settings' },

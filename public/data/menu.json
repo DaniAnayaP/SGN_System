@@ -39,6 +39,7 @@
         },
         { "id": "dashboard", "labelKey": "menu.dashboard", "icon": "bx-bar-chart-alt-2", "href": "Inicio-en.html" },
         { "id": "planes-trabajo", "labelKey": "menu.workPlans", "icon": "bx-calendar-check", "href": "PlanesTrabajo.html", "permissionOnly": true },
+        { "id": "fechas-especiales", "labelKey": "menu.specialDates", "icon": "bx-party", "href": "#", "permissionOnly": true },
         {
           "id": "equipo-trabajo", "labelKey": "menu.teamWork", "icon": "bx-group", "href": "EquipoTrabajo.html", "permissionOnly": true,
           "submenu": [

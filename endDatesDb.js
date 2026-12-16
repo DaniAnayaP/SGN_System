@@ -389,7 +389,9 @@ module.exports = function createEndDatesDb(db, { endPersons, platform, allies } 
     };
     if (endPersons && typeof endPersons.onDeletePerson === 'function') endPersons.onDeletePerson(deleteAllOf);
 
-    return { personEdit, namesOf, festiveOn, setFestiveOn, adminList, readOwnInput, createOwn, updateOwn, deleteOwn, getOwnRow, listOwnRows, todayFor, listFor, celebration, setReminder, noticesFor, deleteAllOf, allyView, limits: { NAME_MAX, MSG_MAX, OWN_MAX } };
+    // Las piezas de dibujo y de ventanas que reutiliza «Mis fechas» del EQUIPO (endDatesUsersDb.js): mismas vistas, otra dueña de las fechas propias
+    const core = { L, lookOf, autoView, ownView, sgnView, sgnText, sgnRows, hitsOf, platformCurrent, offKeys, dateText };
+    return { core, personEdit, namesOf, festiveOn, setFestiveOn, adminList, readOwnInput, createOwn, updateOwn, deleteOwn, getOwnRow, listOwnRows, todayFor, listFor, celebration, setReminder, noticesFor, deleteAllOf, allyView, limits: { NAME_MAX, MSG_MAX, OWN_MAX } };
 };
 module.exports.todayOf = todayOf;
 module.exports.mxToday = mxToday;

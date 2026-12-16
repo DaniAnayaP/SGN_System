@@ -164,6 +164,9 @@ const TABLES = {
     umbral_person_dates: { action: WIPE, group: 'captures' },      // las fechas especiales que cada persona se puso a sí misma (App 2)
     umbral_person_date_prefs: { action: WIPE, group: 'captures' }, // su interruptor «Fechas festivas automáticas»
     umbral_date_reminders: { action: WIPE, group: 'captures' },    // sus «Recordarme» de «Ver celebración»
+    user_special_dates: { action: PARTIAL, group: 'clientUsers', where: 'user_id NOT IN (SELECT id FROM users WHERE client_id IS NULL)' },      // «Mis fechas» de quien usa el sistema: se van las de las cuentas de negocios; las del equipo SaaS (que se conserva) se quedan
+    user_special_date_prefs: { action: PARTIAL, group: 'clientUsers', where: 'user_id NOT IN (SELECT id FROM users WHERE client_id IS NULL)' }, // su interruptor «Fechas festivas automáticas», con el mismo criterio
+    user_special_date_actions: { action: PARTIAL, group: 'clientUsers', where: 'user_id NOT IN (SELECT id FROM users WHERE client_id IS NULL)' }, // las claves de reintento de la App sin internet, con el mismo criterio
     ec_opp_offers: { action: KEEP, group: 'saasTeam' }, // las ofertas de inversión que SGN publica: valen para todos y no son de ninguna compañía (sin intereses, vuelven a cupo 0)
     // Oportunidades · Adelanto de quincena (2026-12-12, pieza 2): los trabajadores dados de alta, las quincenas confirmadas, los adelantos y la autorización por escrito de cada descuento son datos de cada compañía y de su gente: se van con ellos.
     // Los ajustes globales (interruptor, tope, costo y mínimo) viven en system_state (KEEP): un reinicio no los cambia.

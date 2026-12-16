@@ -3029,6 +3029,7 @@ async function loadClientBranding() {
         initDeptAreaCc().then(() => applyEntryModes()); // lo programado en Todos mis botones (último / fijo / preguntar) al iniciar sesión
         loadNotificationsBadge();
         window.AppNativePush?.sync(user); // avisos y llamadas por Firebase (App de Android): se vuelve a registrar este celular si hace falta
+        window.AppFestive?.init({ t, userId: user?.sub, menuId: 'home-menu-special-dates' }); // encabezado festivo y entrada «Fechas especiales» (solo con la hoja; AppFestiveHeader.js)
         applyUiScaleLevel(await fetchUiScaleLevel());
         applyStyle(getStoredStyle());
         if (sessionStorage.getItem('sgnShowUpdateToast')) {
@@ -3058,6 +3059,7 @@ async function loadClientBranding() {
             renderTiles(grantedAppScreens);
             loadClientBranding();
             initDeptAreaCc().then(() => applyEntryModes());
+            window.AppFestive?.init({ t, userId: cached.user?.sub, menuId: 'home-menu-special-dates' }); // sin señal: lo último que se supo de esta cuenta
             loadNotificationsBadge();
         } else {
             renderTiles([]);

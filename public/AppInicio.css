@@ -3089,3 +3089,69 @@ button.pm-app-pill-btn i{ font-size: 0.9rem; }
 .mtc-screen .inc-app-add:focus-within,
 .mtc-screen .aa-app-control summary:focus-visible{ outline: 3px solid var(--home-accent); outline-offset: 2px; }
 .mtc-screen .inc-app-viewer button:focus-visible{ outline: 3px solid #fff; outline-offset: 2px; }
+
+/* ---- Fechas especiales del equipo (Daniel, 2026-12-17): la pantalla AppFechasEspeciales.html, el encabezado festivo y la hojita «Qué se celebra» (AppFestiveHeader.js) ---- */
+.fd-hero{ --fb: #8A1C4A; --fa: #FFC300; position: relative; overflow: hidden; border-radius: 1rem; padding: 0.9rem 1rem; min-height: 5.6rem; color: #fff; text-align: left; margin: 0 0 0.6rem; background: linear-gradient(135deg, var(--fb), color-mix(in srgb, var(--fb) 62%, #000)); }
+.fd-hero .fd-art{ position: absolute; right: -0.2rem; top: 0; width: 7.5rem; height: auto; color: var(--fa); pointer-events: none; }
+.fd-hero .fd-kind{ display: block; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.88; max-width: 70%; }
+.fd-hero .fd-head{ margin: 0.25rem 0 0.15rem; font-size: 1.12rem; font-weight: 800; line-height: 1.15; max-width: 72%; overflow-wrap: anywhere; }
+.fd-hero .fd-sub{ margin: 0; font-size: 0.76rem; opacity: 0.94; max-width: 78%; overflow-wrap: anywhere; }
+button.fd-today{ display: block; width: 100%; border: 0; padding: 0; background: none; cursor: pointer; font: inherit; color: inherit; }
+.fd-celeb .fd-hero{ min-height: 7rem; }
+.fd-card{ border: 1px solid var(--home-border); border-radius: 0.9rem; background: var(--home-surface); padding: 0.75rem 0.85rem; margin-bottom: 0.6rem; text-align: left; }
+.fd-card h4{ margin: 0 0 0.35rem; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--home-text-muted); }
+.fd-card p{ margin: 0; font-size: 0.85rem; color: var(--home-text-primary); overflow-wrap: anywhere; }
+.fd-trad{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
+.fd-trad li{ display: flex; gap: 0.6rem; align-items: flex-start; }
+.fd-trad-ic{ flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; background: var(--home-bg); color: var(--home-accent); }
+.fd-trad-ic svg{ width: 1rem; height: 1rem; }
+.fd-trad b{ display: block; font-size: 0.82rem; color: var(--home-text-primary); }
+.fd-trad span{ display: block; font-size: 0.75rem; color: var(--home-text-muted); }
+.fd-foot{ margin: 0.2rem 0 0.8rem; text-align: center; font-size: 0.7rem; color: var(--home-text-muted); }
+.fd-auto-row{ display: flex; align-items: center; gap: 0.7rem; }
+.fd-auto-row .pm-app-line-main{ flex: 1; min-width: 0; text-align: left; }
+.fd-auto-row small{ display: block; font-size: 0.7rem; color: var(--home-text-muted); }
+.fd-switch{ position: relative; flex: none; width: 2.9rem; height: 1.65rem; padding: 0; border-radius: 1rem; border: 1px solid var(--home-border); background: var(--home-bg); cursor: pointer; }
+.fd-switch i{ position: absolute; top: 0.18rem; left: 0.18rem; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--home-text-muted); transition: transform 0.15s; }
+.fd-switch[aria-checked="true"]{ background: linear-gradient(135deg, var(--home-accent-strong-1), var(--home-accent-strong-2)); border-color: transparent; }
+.fd-switch[aria-checked="true"] i{ transform: translateX(1.25rem); background: var(--home-on-accent); }
+.fd-switch:disabled{ opacity: 0.6; }
+.fd-sec{ display: flex; justify-content: space-between; align-items: baseline; margin: 0.9rem 0.2rem 0.2rem; font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--home-text-muted); font-weight: 800; }
+.fd-sec span{ letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; }
+.fd-secnote{ text-align: left; margin: 0 0.2rem 0.5rem; }
+.fd-own .pm-app-line{ align-items: center; gap: 0.6rem; }
+.fd-own .pm-app-line-main small{ display: block; font-size: 0.7rem; color: var(--home-text-muted); }
+.fd-swatch{ flex: none; width: 2rem; height: 2rem; border-radius: 0.6rem; border: 2px solid var(--fa, #FFC300); background: linear-gradient(135deg, var(--fb, #8A1C4A), color-mix(in srgb, var(--fb, #8A1C4A) 60%, #000)); }
+.fd-msg{ text-align: left; }
+.fd-ups{ display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.6rem; }
+.fd-up{ display: flex; align-items: center; gap: 0.6rem; width: 100%; text-align: left; padding: 0.65rem 0.8rem; border: 1px solid var(--home-border); border-radius: 0.8rem; background: var(--home-surface); color: var(--home-text-primary); font: inherit; cursor: pointer; }
+.fd-up-main{ flex: 1; min-width: 0; }
+.fd-up-main b{ display: block; font-size: 0.85rem; overflow-wrap: anywhere; }
+.fd-up-main small{ color: var(--home-text-muted); font-size: 0.7rem; }
+.fd-tag{ background: linear-gradient(135deg, var(--home-accent-strong-1), var(--home-accent-strong-2)); color: var(--home-on-accent); border-radius: 1rem; padding: 0.1rem 0.55rem; font-size: 0.68rem; font-weight: 700; }
+.fd-prev .fd-hero{ margin: 0 0 0.3rem; }
+.fd-styles{ margin-bottom: 0.4rem; }
+.fd-form .pm-app-lbl{ display: block; margin: 0.55rem 0 0.2rem; }
+
+/* Encabezado festivo de Inicio: el color y el dibujo de la fecha de hoy, su frase y el botón «Qué se celebra» */
+.home-header.home-header-festive{ overflow: visible; color: #fff; border-radius: 0 0 1.2rem 1.2rem; background: linear-gradient(135deg, var(--fb), color-mix(in srgb, var(--fb) 60%, #000)); }
+.home-header-festive .home-client-name, .home-header-festive .home-hello{ color: rgba(255, 255, 255, 0.88); }
+.home-header-festive .home-name{ color: #fff; }
+.home-header-festive .home-header-top-actions .home-hamburger-btn, .home-header-festive .home-header-top-actions .conn-btn, .home-header-festive .home-header-top-actions .home-pill-btn{ background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.36); color: #fff; }
+.home-header-festive .home-header-collapse-toggle{ color: rgba(255, 255, 255, 0.85); }
+.home-header-festive > :not(.home-festive-art){ position: relative; z-index: 1; }
+.home-header-festive > .home-header-top{ z-index: 3; }
+.home-festive-art{ position: absolute; right: 0.4rem; top: 0.2rem; width: 7rem; height: auto; color: var(--fa); pointer-events: none; z-index: 0; }
+.home-festive{ display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.7rem; margin-top: 0.55rem; }
+.home-festive-line{ margin: 0; flex: 1 1 9rem; min-width: 0; max-width: 14rem; font-weight: 800; font-size: 0.95rem; line-height: 1.2; overflow-wrap: anywhere; }
+.home-festive-btn{ display: inline-flex; align-items: center; gap: 0.35rem; border: 0; border-radius: 2rem; padding: 0.4rem 0.8rem; background: #fff; color: var(--fb); font: inherit; font-size: 0.75rem; font-weight: 800; cursor: pointer; }
+.home-festive-btn:focus-visible{ outline: 3px solid var(--fa); outline-offset: 2px; }
+.home-header.home-header-collapsed .home-festive, .home-header.home-header-collapsed .home-festive-art{ display: none; }
+.home-fd-scrim{ position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(10, 12, 20, 0.5); }
+.home-fd-sheet{ position: relative; width: 100%; max-width: 30rem; background: var(--home-surface); color: var(--home-text-primary); border-radius: 1rem 1rem 0 0; padding: 1.2rem 1rem max(1rem, env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px var(--home-shadow); }
+.home-fd-sheet .fd-hero{ margin-bottom: 0.7rem; }
+.home-fd-close{ position: absolute; right: 1.35rem; top: 1.35rem; z-index: 2; width: 2rem; height: 2rem; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.32); color: #fff; font-size: 1.2rem; cursor: pointer; display: grid; place-items: center; }
+.home-fd-next{ margin: 0 0 0.7rem; font-size: 0.78rem; color: var(--home-text-muted); display: flex; gap: 0.35rem; align-items: center; }
+.home-fd-acts{ display: flex; flex-direction: column; gap: 0.45rem; }
+.home-fd-acts .home-carga-new-btn, .home-fd-acts .home-carga-secondary-btn{ width: 100%; margin: 0; }
+@media (prefers-reduced-motion: reduce){ .fd-switch i{ transition: none; } }

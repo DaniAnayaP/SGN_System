@@ -156,7 +156,7 @@ function errorText(result) {
 }
 
 // --- Una pantalla de estas ------------------------------------------------------------------------------------------------------------------
-// cfg = { api, cachePrefix, recordPrefix, titleKey, offCode, noLeafKey, closedTitleKey, closedTextKey, historyTable }
+// cfg = { api, cachePrefix, recordPrefix, titleKey, offCode, noLeafKey, closedTitleKey, closedTextKey, historyTable, query }   (query() → «d=2026-12-17»: lo que se agrega al pedir la pantalla; «Fechas especiales» manda ahí el día del celular)
 function createScreen(cfg) {
     const titleEl = document.getElementById('carga-title');
     const bodyEl = document.getElementById('carga-body');
@@ -173,7 +173,7 @@ function createScreen(cfg) {
     S.load = async function load() {
         S.offlineView = false;
         try {
-            const res = await fetch(apiUrl(`${cfg.api}/overview?lang=${lang()}`), { credentials: 'include' });
+            const res = await fetch(apiUrl(`${cfg.api}/overview?lang=${lang()}${cfg.query ? `&${cfg.query()}` : ''}`), { credentials: 'include' });
             if (res.status === 401) { window.location.replace('Login.html'); return; }
             const body = await res.json().catch(() => ({}));
             if (res.ok) { S.absorb(body); saveCache(body); return; }

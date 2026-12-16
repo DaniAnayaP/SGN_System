@@ -63,7 +63,7 @@
         'home-overflow-btn': 'appHomeOverflow', 'home-conn-btn': 'appHomeConn', 'home-hamburger-btn': 'appHomeMenu', 'home-header-collapse-toggle': 'appHomeHeaderCollapse',
         'home-breadcrumb-toggle': 'appHomeBreadcrumb', 'home-category-view-grid': 'appHomeViewGrid', 'home-category-view-list': 'appHomeViewList',
         'home-menu-messages': 'appMenuMessages', 'home-menu-chatbot': 'appMenuChatbot', 'home-menu-notifications': 'appMenuNotifications', 'home-menu-support': 'appMenuSupport',
-        'home-menu-work-plans': 'appMenuWorkPlans', 'home-menu-team-work': 'appMenuTeamWork', 'home-menu-bookmarks': 'appMenuBookmarks', 'home-menu-settings': 'appMenuSettings',
+        'home-menu-work-plans': 'appMenuWorkPlans', 'home-menu-team-work': 'appMenuTeamWork', 'home-menu-special-dates': 'appMenuSpecialDates', 'home-festive-btn': 'appFdPill', 'home-menu-bookmarks': 'appMenuBookmarks', 'home-menu-settings': 'appMenuSettings',
         'home-menu-language': 'appMenuLanguage', 'home-menu-style': 'appMenuStyle', 'home-help-mode-btn': 'appHelpToggle', 'home-menu-admin-business': 'appMenuAdminBusiness',
         'home-menu-button-config': 'appMenuButtonConfig', 'home-menu-database': 'appMenuDatabase', 'home-database-company-item': 'appMenuDatabase',
         'home-menu-business-intelligence': 'appMenuBi', 'home-business-intelligence-item': 'appMenuBi', 'home-menu-others': 'appMenuOthers', 'home-menu-ui-scale': 'appMenuUiScale',
