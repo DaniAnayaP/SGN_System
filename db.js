@@ -4275,6 +4275,8 @@ const TABLE_CHANGES_SYSTEM_META = {
     'ec-learn-videos': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Videos y guías' },
     // Mi cartera · Ofertas de mis aliados (Daniel, 2026-12-15): la tabla de «Ofertas» del negocio
     'ec-ofertas': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Ofertas' },
+    // Mi cartera · Fechas especiales de mis aliados (Daniel, 2026-12-16, Pieza 4): la tabla de «Fechas especiales» del negocio
+    'ec-fechas': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Fechas especiales' },
     // Cobro · pieza 3 (Daniel, 2026-12-13): la tabla de «Clientes» del negocio (la suscripción de cada cliente final)
     'ec-clientes': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Clientes' },
     'centros-costo': { area: '', modulo: 'Administración del Negocio', pantalla: 'Servicio Contratado' },
@@ -4655,6 +4657,8 @@ const TABLE_GRANT_PATHS = {
     'ec-learn-videos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-videos' },
     // Mi cartera · Ofertas de mis aliados (Daniel, 2026-12-15): «Ofertas» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
     'ec-ofertas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-ofertas' },
+    // Mi cartera · Fechas especiales de mis aliados (Daniel, 2026-12-16, Pieza 4): «Fechas especiales» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
+    'ec-fechas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-fechas' },
     // Cobro · pieza 3 (Daniel, 2026-12-13): «Clientes» (la suscripción de cada cliente final; hoja propia, NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
     'ec-clientes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-clientes' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
@@ -27451,8 +27455,10 @@ const endUmbral = require('./endUmbralServicesDb')(db, { endPersons });
 const endUmbralProspects = require('./endUmbralProspectsDb')(db, { endPersons, endUmbral });
 // Fechas especiales (Daniel, 2026-12-16): el calendario festivo de México y las fechas propias de la persona (App 2); ver endDatesDb.js. Son capturas de la persona: se borran con ella y con el Reinicio.
 // Pieza 2: lo que pone el EQUIPO DE SGN para toda la plataforma (tablas umbral_special_dates y umbral_festive_off, configuración de SGN: el Reinicio la conserva); la pantalla Web vive en endDatesAdmin.js.
+// Pieza 4: las fechas de los ALIADOS (negocios cliente) y los permisos que SGN da a cada PLAN para tenerlas (tabla umbral_ally_plan_perms, configuración de SGN: el Reinicio la conserva); ver endDatesAlliesDb.js.
 const endDatesPlatform = require('./endDatesPlatformDb')(db);
-const endDates = require('./endDatesDb')(db, { endPersons, platform: endDatesPlatform });
+const endDatesAllies = require('./endDatesAlliesDb')(db, { platform: endDatesPlatform });
+const endDates = require('./endDatesDb')(db, { endPersons, platform: endDatesPlatform, allies: endDatesAllies });
 // Cobro (Daniel, 2026-12-10), PIEZA 2: la LISTA DE PRECIOS por apartado y el ESTADO DE CUENTA mensual de cada negocio (sus tablas saas_price_* y billing_usage_peaks) viven en billingDb.js. Nunca guarda tarjetas ni mueve dinero.
 billing = require('./billingDb')(db, {
     getClientById, getPlanByName, getClientAddenda, countClientActiveUsers, countCostCenters, getModuleCatalog: () => MODULE_CATALOG, timeZone: SAAS_TIME_ZONE,
@@ -27473,7 +27479,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesPlatform, billing, endMembership, endActivity,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesPlatform, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

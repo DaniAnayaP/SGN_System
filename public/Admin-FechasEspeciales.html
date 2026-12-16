@@ -368,14 +368,26 @@
             <p class="admin-subtitle" data-i18n="admin.fesIntro">Here you set the dates everyone sees in the header of «Services» in the app, and switch the built-in holidays on or off. What each person sets for themselves is theirs alone and is not shown here.</p>
             <div id="fe-error" class="admin-error" role="alert" hidden></div>
 
+            <div class="fe-tabs" id="fe-tabs" role="tablist" data-help-key="fes_tabs">
+                <button type="button" class="fe-tab on" id="fe-tab-dates" role="tab" aria-selected="true" data-i18n="admin.fesTabDates">Dates</button>
+                <button type="button" class="fe-tab" id="fe-tab-perms" role="tab" aria-selected="false" data-i18n="admin.fesTabPerms">Ally permissions</button>
+            </div>
+
             <div id="fe-list-view">
                 <div class="fe-cards" id="fe-cards" data-help-key="fes_counts">
                     <div class="fe-card fe-card-now"><span class="fe-card-k" data-i18n="admin.fesCountToday">Today in the app</span><strong id="fe-today-name">—</strong><span class="fe-card-s" id="fe-today-sub"></span></div>
                     <div class="fe-card"><span class="fe-card-k" data-i18n="admin.fesCountNext30">Next 30 days</span><strong id="fe-count-next30">—</strong></div>
                     <div class="fe-card"><span class="fe-card-k" data-i18n="admin.fesCountPublished">Scheduled by SGN</span><strong id="fe-count-published">—</strong></div>
                     <div class="fe-card"><span class="fe-card-k" data-i18n="admin.fesCountDrafts">Drafts</span><strong id="fe-count-drafts">—</strong></div>
+                    <div class="fe-card"><span class="fe-card-k" data-i18n="admin.fesCountPending">Allies' dates awaiting approval</span><strong id="fe-count-pending">—</strong></div>
                     <div class="fe-card"><span class="fe-card-k" data-i18n="admin.fesCountFactory">Built-in dates on</span><strong id="fe-count-factory">—</strong></div>
                     <div class="fe-card"><span class="fe-card-k" data-i18n="admin.fesCountServices">Services with their own dates</span><strong id="fe-count-services">—</strong></div>
+                </div>
+
+                <div class="fe-banner" id="fe-pending-banner" role="status" hidden>
+                    <i class="bx bx-time-five" aria-hidden="true"></i>
+                    <span id="fe-pending-text"></span>
+                    <button type="button" class="btn btn-secondary" id="fe-pending-go" data-help-key="fes_pending" data-i18n="admin.fesPendingGo">See them</button>
                 </div>
 
                 <div class="fe-toolbar">
@@ -445,6 +457,12 @@
                         <p class="admin-hint" data-i18n="admin.fesRulePerson">Each person can switch off the holidays and the dates from SGN with their «Automatic holiday dates» switch; their own dates keep working.</p>
                     </aside>
                 </div>
+            </div>
+
+            <div id="fe-perms-view" hidden>
+                <h3 class="fe-perm-title" data-i18n="admin.fesPermTitle">What each plan allows its allies</h3>
+                <p class="admin-subtitle" data-i18n="admin.fesPermIntro">The plans are the ones in «Plans and Packages». Everything starts blank: while a limit is blank, the allies on that plan cannot create dates. There are no default numbers: you fill them in.</p>
+                <div id="fe-perms-body" data-help-key="fes_perms"></div>
             </div>
 
             <div id="fe-edit-view" hidden></div>

@@ -3,7 +3,9 @@
 // FECHAS ESPECIALES (App 2) · lo que cada PERSONA ve en el encabezado de «Servicios» y en «Fechas especiales» (Daniel, 2026-12-16; maqueta «Servicios con encabezado festivo»).
 // Pieza 1: el calendario festivo AUTOMÁTICO de México (endDatesCalendar.js) y las fechas PROPIAS de la persona. Pieza 2: las fechas de la PLATAFORMA que crea el equipo de SGN (endDatesPlatformDb.js) y las festivas que SGN apagó.
 // Pieza 3: las fechas de SGN de UN servicio (level 'service'): salen en la tarjeta de ese servicio y al abrirlo, no en el encabezado general; mismas reglas de ventana, y el interruptor «Fechas festivas automáticas» de la persona también las apaga.
-// Las de aliados llegan en otra pieza.
+// Pieza 4: las fechas de los ALIADOS (level 'ally'): salen en la tarjeta de ese aliado y en su apartado de «Mis aliados» (solo para quien lo tiene como aliado), y si el plan del aliado lo permite también en «Fechas especiales»
+// de la persona. Nunca salen sin la aprobación de SGN ni si el negocio dejó de estar disponible. El interruptor «Fechas festivas automáticas» NO las apaga en el apartado del aliado (es la voz del negocio que la persona eligió),
+// pero sí las quita de la lista «Fechas especiales».
 //
 //   umbral_person_dates       las fechas que la persona se pone a sí misma (cumpleaños de la empresa, arranque de metas…): título, mensaje, estilo y cuándo cae (cada año, cada mes o una sola vez).
 //   umbral_person_date_prefs  su interruptor «Fechas festivas automáticas» (encendido de inicio).
@@ -39,7 +41,7 @@ const todayOf = (clientDate, ms = Date.now()) => {
 };
 const langOf = (lang) => (lang === 'en' ? 'en' : 'es');
 
-module.exports = function createEndDatesDb(db, { endPersons, platform } = {}) {
+module.exports = function createEndDatesDb(db, { endPersons, platform, allies } = {}) {
     db.exec(`
         CREATE TABLE IF NOT EXISTS umbral_person_dates (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -187,8 +189,34 @@ module.exports = function createEndDatesDb(db, { endPersons, platform } = {}) {
         return hit ? autoView(hit, lang, today) : null;
     }
 
+    // ---------- las fechas de los ALIADOS de esta persona ----------
+    // `net` = { allies: [{ linkId, clientId, name, logoUrl, primary }] }: los negocios que la persona tiene y que SIGUEN disponibles (lo arma la ruta con ecApi). Sin `net`, no hay aliados.
+    const allyList = (net) => (net && Array.isArray(net.allies) ? net.allies : []);
+    const allyView = (row, w, lang, today, a) => {
+        const perms = allies ? allies.permsOfClient(a.clientId) : null;
+        return { ...sgnView(row, w, lang, today), source: 'ally', ally: String(a.linkId), allyName: a.name, allyColor: a.primary || '', logoUrl: perms && perms.logo ? a.logoUrl || '' : '' };
+    };
+    // Las fechas de aliado de esta persona que caen en `date`: { [linkId]: vista } (si un aliado tiene varias, la más específica)
+    function alliesOn(net, today, lang) {
+        const out = {};
+        if (!platform || !allyList(net).length) return out;
+        const rows = platform.publishedAlly();
+        for (const a of allyList(net)) {
+            const h = hitsOf(rows.filter((r) => r.target === String(a.clientId)), today)[0];
+            if (h) out[String(a.linkId)] = allyView(h.row, h.w, lang, today, a);
+        }
+        return out;
+    }
+    // La fecha de aliado que `ref` nombra, solo si la persona tiene a ese aliado y sigue disponible: { row, a } o null
+    function allyRowFor(net, ref) {
+        const row = platform ? platform.get(ref) : null;
+        if (!row || row.level !== 'ally' || row.status !== 'published' || row.review !== 'approved') return null;
+        const a = allyList(net).find((x) => String(x.clientId) === row.target);
+        return a ? { row, a } : null;
+    }
+
     // «Hoy»: lo que va en el encabezado de Servicios, y la «Próxima» fecha
-    function todayFor(personId, clientDate, lang, nowMs) {
+    function todayFor(personId, clientDate, lang, nowMs, net) {
         const today = todayOf(clientDate, nowMs); lang = langOf(lang);
         const on = festiveOn(personId);
         const own = ownHitsOn(personId, today);
@@ -204,19 +232,24 @@ module.exports = function createEndDatesDb(db, { endPersons, platform } = {}) {
         }
         cands.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.order - b.order));
         const next = cands[0] ? { source: cands[0].view.source, key: cands[0].view.key || '', id: cands[0].view.id || 0, date: cands[0].date, name: cands[0].view.name } : null;
-        return { today, festiveOn: on, current, next, services: on ? servicesOn(today, lang) : {} };
+        return { today, festiveOn: on, current, next, services: on ? servicesOn(today, lang) : {}, allies: alliesOn(net, today, lang) };
     }
     // «Fechas especiales»: el interruptor, sus fechas y las próximas festivas
-    function listFor(personId, clientDate, lang, nowMs) {
+    function listFor(personId, clientDate, lang, nowMs, net) {
         const today = todayOf(clientDate, nowMs); lang = langOf(lang);
         const on = festiveOn(personId);
         const own = listOwnRows(personId).map((r) => ({ ...r, date: dateText(r, today), next: cal.ownNextOn(r, today), look: lookOf(r.style) }))
             .sort((a, b) => ((a.next || '9999') < (b.next || '9999') ? -1 : (a.next || '9999') > (b.next || '9999') ? 1 : a.id - b.id));
         const tomorrow = cal.addDays(today, 1);
         const mark = (x) => ({ ...x, today: today >= x.start && today <= x.end, tomorrow: x.start === tomorrow });
+        // las de aliados salen aquí solo si el plan del aliado lo permite («Salir en Ver celebración global»), con el nombre del aliado
+        const allyItems = on && platform ? platform.publishedAlly().map((row) => ({ row, a: allyList(net).find((x) => String(x.clientId) === row.target) })).filter((x) => x.a && allies && allies.permsOfClient(x.a.clientId).global)
+            .map(({ row, a }) => ({ row, a, w: cal.sgnUpcoming(row, today) })).filter((x) => x.w)
+            .map(({ row, a, w }) => ({ ...mark({ source: 'ally', key: String(row.id), name: sgnText(row, lang, 'title'), start: w.start, end: w.end, days: w.days }), allyName: a.name })) : [];
         const festive = on ? [
             ...cal.upcomingAuto(today, LIST_FESTIVE, offKeys()).map((h) => mark({ source: 'auto', key: h.entry.key, name: L(h.entry.name, lang), start: h.start, end: h.end, days: h.days })),
             ...sgnRows().map((row) => ({ row, w: cal.sgnUpcoming(row, today) })).filter((x) => x.w).map(({ row, w }) => mark({ source: 'sgn', key: String(row.id), name: sgnText(row, lang, 'title'), start: w.start, end: w.end, days: w.days })),
+            ...allyItems,
         ].sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : a.days - b.days)).slice(0, LIST_FESTIVE) : [];
         return { today, festiveOn: on, own, festive, limits: { nameMax: NAME_MAX, messageMax: MSG_MAX, max: OWN_MAX }, styles: cal.STYLE_IDS.map((id) => ({ id, ...cal.STYLES[id] })) };
     }
@@ -225,10 +258,10 @@ module.exports = function createEndDatesDb(db, { endPersons, platform } = {}) {
     function remindTarget(source, ref, row, today) {
         const from = cal.addDays(today, 1);
         if (source === 'auto') { const e = cal.festiveByKey(ref); return e ? cal.nextStart(e, from).start : ''; }
-        if (source === 'sgn') { const w = row ? cal.sgnStartAfter(row, from) : null; return w ? w.start : ''; }
+        if (source === 'sgn' || source === 'ally') { const w = row ? cal.sgnStartAfter(row, from) : null; return w ? w.start : ''; }
         return row ? cal.ownNextOn(row, from) : '';
     }
-    function celebration(personId, source, ref, clientDate, lang, nowMs) {
+    function celebration(personId, source, ref, clientDate, lang, nowMs, net) {
         const today = todayOf(clientDate, nowMs); lang = langOf(lang);
         let view; let row = null;
         if (source === 'auto') {
@@ -239,10 +272,17 @@ module.exports = function createEndDatesDb(db, { endPersons, platform } = {}) {
             view = autoView({ entry: e, start: w.start, end: w.end, days: w.days, dayIndex: act ? act.dayIndex : 0 }, lang, today);
         } else if (source === 'sgn') {
             row = platform ? platform.get(ref) : null;
-            if (!row || row.status !== 'published') return { error: 'NOT_FOUND' };
+            if (!row || row.status !== 'published' || row.level === 'ally') return { error: 'NOT_FOUND' }; // las de un aliado solo se abren como source 'ally' (y solo quien lo tiene como aliado)
             const act = cal.sgnActiveOn(row, today);
             const w = act || cal.sgnUpcoming(row, today) || cal.sgnWindow(row, 0); // una fecha «una vez» que ya pasó se ve con sus días
             view = sgnView(row, { ...w, dayIndex: act ? act.dayIndex : 0 }, lang, today);
+        } else if (source === 'ally') {
+            const found = allyRowFor(net, ref);
+            if (!found) return { error: 'NOT_FOUND' };
+            row = found.row;
+            const act = cal.sgnActiveOn(row, today);
+            const w = act || cal.sgnUpcoming(row, today) || cal.sgnWindow(row, 0);
+            view = allyView(row, { ...w, dayIndex: act ? act.dayIndex : 0 }, lang, today, found.a);
         } else if (source === 'own') {
             row = getOwnRow(personId, ref);
             if (!row) return { error: 'NOT_FOUND' };
@@ -254,11 +294,12 @@ module.exports = function createEndDatesDb(db, { endPersons, platform } = {}) {
         const on = !!date && !!db.prepare('SELECT 1 FROM umbral_date_reminders WHERE person_id = ? AND source = ? AND ref = ? AND remind_on = ?').get(personId, source, String(ref), date);
         return { today, celebration: { ...view, allies: [] }, remind: date ? { date, on } : null, festiveOn: festiveOn(personId) };
     }
-    function setReminder(personId, source, ref, on, clientDate, nowMs) {
+    function setReminder(personId, source, ref, on, clientDate, nowMs, net) {
         const today = todayOf(clientDate, nowMs);
         let row = null;
         if (source === 'auto') { const e = cal.festiveByKey(String(ref || '')); if (!e || offKeys().includes(e.key)) return { error: 'NOT_FOUND' }; }
-        else if (source === 'sgn') { row = platform ? platform.get(ref) : null; if (!row || row.status !== 'published') return { error: 'NOT_FOUND' }; }
+        else if (source === 'sgn') { row = platform ? platform.get(ref) : null; if (!row || row.status !== 'published' || row.level === 'ally') return { error: 'NOT_FOUND' }; }
+        else if (source === 'ally') { const found = allyRowFor(net, ref); if (!found) return { error: 'NOT_FOUND' }; row = found.row; }
         else if (source === 'own') { row = getOwnRow(personId, ref); if (!row) return { error: 'NOT_FOUND' }; }
         else return { error: 'NOT_FOUND' };
         const date = remindTarget(source, String(ref), row, today);
@@ -269,14 +310,22 @@ module.exports = function createEndDatesDb(db, { endPersons, platform } = {}) {
         return { remind: { date, on: !!on } };
     }
     // Los avisos de la campana: los recordatorios que ya llegaron (el día y los 2 siguientes). Texto en los dos idiomas: la app escoge.
-    function noticesFor(personId, nowMs) {
+    // `net` = los aliados de la persona que siguen disponibles (la ruta lo arma con ecApi.viewOfClient); sin él se usa solo su lista de ligas
+    function noticesFor(personId, nowMs, net) {
         const today = mxToday(nowMs);
         const rows = db.prepare('SELECT id, source, ref, remind_on FROM umbral_date_reminders WHERE person_id = ? AND remind_on <= ? AND remind_on >= ? ORDER BY remind_on DESC LIMIT 20').all(Number(personId) || 0, today, cal.addDays(today, -(REMIND_DAYS - 1)));
         const out = [];
         for (const r of rows) {
             let nameEs; let nameEn;
             if (r.source === 'auto') { const e = cal.festiveByKey(r.ref); if (!e || offKeys().includes(e.key)) continue; nameEs = e.name.es; nameEn = e.name.en; }
-            else if (r.source === 'sgn') { const s = platform ? platform.get(r.ref) : null; if (!s || s.status !== 'published') continue; nameEs = sgnText(s, 'es', 'title'); nameEn = sgnText(s, 'en', 'title'); }
+            else if (r.source === 'sgn') { const s = platform ? platform.get(r.ref) : null; if (!s || s.status !== 'published' || s.level === 'ally') continue; nameEs = sgnText(s, 'es', 'title'); nameEn = sgnText(s, 'en', 'title'); }
+            else if (r.source === 'ally') {
+                const s = platform ? platform.get(r.ref) : null;
+                if (!s || s.level !== 'ally' || s.status !== 'published' || s.review !== 'approved') continue;
+                const mine = net && Array.isArray(net.allies) ? net.allies.some((a) => String(a.clientId) === s.target) : !!endPersons && endPersons.listLinks(personId).some((l) => String(l.clientId) === s.target);
+                if (!mine) continue;
+                nameEs = sgnText(s, 'es', 'title'); nameEn = sgnText(s, 'en', 'title');
+            }
             else { const o = getOwnRow(personId, r.ref); if (!o) continue; nameEs = o.name; nameEn = o.name; }
             out.push({ key: `dates:${r.id}`, source: 'dates', kind: 'reminder', at: `${r.remind_on}T06:00:00Z`, nameEs, nameEn });
         }
@@ -287,12 +336,14 @@ module.exports = function createEndDatesDb(db, { endPersons, platform } = {}) {
     function adminList(nowMs) {
         const today = mxToday(nowMs); const tomorrow30 = cal.addDays(today, 30); const off = offKeys();
         const rows = [];
+        if (platform) platform.purgeOrphanAllies(); // los negocios que ya no existen se llevan sus fechas
         for (const row of platform ? platform.list() : []) {
             const act = cal.sgnActiveOn(row, today);
             const w = act || cal.sgnUpcoming(row, today) || cal.sgnWindow(row, 0);
-            const state = row.status !== 'published' ? 'draft' : act ? 'active' : cal.sgnUpcoming(row, today) ? 'scheduled' : 'ended';
-            const tgt = row.level === 'service' && platform ? platform.serviceNames[row.target] : null;
-            rows.push({ kind: 'sgn', id: row.id, key: String(row.id), level: row.level, target: row.target, targetEs: tgt ? tgt.es : '', targetEn: tgt ? tgt.en : '', nameEs: row.texts.es.title, nameEn: row.texts.en.title || row.texts.es.title, repeat: row.repeat, style: row.style, status: row.status, state, start: w.start, end: w.end, days: w.days, createdAt: row.createdAt, updatedAt: row.updatedAt });
+            const state = row.level === 'ally' && allies ? allies.stateOf(row, today) : row.status !== 'published' ? 'draft' : act ? 'active' : cal.sgnUpcoming(row, today) ? 'scheduled' : 'ended';
+            const tgt = row.level === 'service' && platform ? platform.serviceNames[row.target] : row.level === 'ally' && allies ? { es: allies.clientName(row.target), en: allies.clientName(row.target) } : null;
+            rows.push({ kind: 'sgn', id: row.id, key: String(row.id), level: row.level, target: row.target, targetEs: tgt ? tgt.es : '', targetEn: tgt ? tgt.en : '', nameEs: row.texts.es.title, nameEn: row.texts.en.title || row.texts.es.title, repeat: row.repeat, style: row.style, status: row.status, state, start: w.start, end: w.end, days: w.days, createdAt: row.createdAt, updatedAt: row.updatedAt,
+                review: row.review, reviewNote: row.reviewNote, byAlly: row.byAlly, plan: row.level === 'ally' && allies ? allies.clientPlan(row.target) : '' });
         }
         for (const e of cal.FESTIVE) {
             const act = cal.activeAuto(today).find((h) => h.entry.key === e.key);
@@ -304,7 +355,8 @@ module.exports = function createEndDatesDb(db, { endPersons, platform } = {}) {
         const live = rows.filter((r) => ['active', 'scheduled'].includes(r.state));
         const current = platformCurrent(today, 'es', true);
         const counts = {
-            published: rows.filter((r) => r.kind === 'sgn' && r.status === 'published').length, drafts: rows.filter((r) => r.state === 'draft').length,
+            published: rows.filter((r) => r.kind === 'sgn' && r.status === 'published' && r.level !== 'ally').length, drafts: rows.filter((r) => r.state === 'draft').length,
+            pending: rows.filter((r) => r.level === 'ally' && r.state === 'pending').length, // las fechas de aliados que esperan la aprobación de SGN
             factoryOn: rows.filter((r) => r.kind === 'factory' && r.status === 'on').length, factoryOff: rows.filter((r) => r.kind === 'factory' && r.status === 'off').length,
             next30: live.filter((r) => r.end >= today && r.start <= tomorrow30).length,
             // cuántos servicios ya tienen alguna fecha propia programada (de los siete)
@@ -322,7 +374,7 @@ module.exports = function createEndDatesDb(db, { endPersons, platform } = {}) {
     };
     if (endPersons && typeof endPersons.onDeletePerson === 'function') endPersons.onDeletePerson(deleteAllOf);
 
-    return { festiveOn, setFestiveOn, adminList, readOwnInput, createOwn, updateOwn, deleteOwn, getOwnRow, listOwnRows, todayFor, listFor, celebration, setReminder, noticesFor, deleteAllOf, limits: { NAME_MAX, MSG_MAX, OWN_MAX } };
+    return { festiveOn, setFestiveOn, adminList, readOwnInput, createOwn, updateOwn, deleteOwn, getOwnRow, listOwnRows, todayFor, listFor, celebration, setReminder, noticesFor, deleteAllOf, allyView, limits: { NAME_MAX, MSG_MAX, OWN_MAX } };
 };
 module.exports.todayOf = todayOf;
 module.exports.mxToday = mxToday;

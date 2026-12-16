@@ -333,7 +333,7 @@ const look = typeof window.MiLook === 'function'
 // Aliados (Daniel, 2026-12-15; la pestaña entre Servicios y Actividad): los negocios de SGN que ofrecen sus servicios y la persona puede pedir. mi-allies.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale. Devuelve { visible, view, enter, modal, focus, click, input, reset }.
 const al = typeof window.MiAllies === 'function'
     ? window.MiAllies({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, svcLogo: (l) => svcLogo(l), fmtTime, addTexts: (code, texts) => Object.assign(D[code], texts), link: (code) => linkOnly(code), openBiz: (id, svc, staff, offer) => openService(id, svc, staff, offer), goAdd: (code) => goAdd(code),
-        addBlock: () => addBlock(), openLearn: (linkId) => openLearnFor(linkId), learn: () => lrn, person: () => person(), learnTile: () => learnTile(), focusAdd: () => focusAdd() })
+        addBlock: () => addBlock(), openLearn: (linkId) => openLearnFor(linkId), learn: () => lrn, person: () => person(), learnTile: () => learnTile(), focusAdd: () => focusAdd(), dates: () => dt })
     : null;
 const actv = typeof window.MiActivity === 'function'
     ? window.MiActivity({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
@@ -1270,7 +1270,7 @@ function gotoTab(tab, keep) {
     if (S.tab === 'opp' && opp && opp.visible()) opp.enter(); // (con solo Préstamos abierto, Inversiones no se pide)
     if (S.tab === 'learn' && lrn) lrn.enter();
     if (S.tab === 'act' && actv) actv.enter();
-    if (S.tab === 'allies' && al) al.enter(keep);
+    if (S.tab === 'allies' && al) { al.enter(keep); if (dt) dt.enter(); } // (y las fechas especiales de cada aliado, que vienen en la hoja de «hoy»)
     if (S.tab === 'services' && dt) dt.enter(); // ¿qué día es hoy? (festivo, una fecha suya o normal)
     if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
 }
@@ -1441,7 +1441,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { hid
 window.addEventListener('online', () => { checkVersion(false); });
 setInterval(() => { if (!document.hidden) checkVersion(false); }, 5 * 60 * 1000);
 // Al volver a la app se lee de nuevo (una cita confirmada o cancelada aparece sin hacer nada)
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token && S.me && !S.me.mustChange && S.view !== 'wizard') refreshBell(); if (!document.hidden && S.token && S.me && !S.me.mustChange && S.tab === 'services' && dt) dt.enter(); if (!document.hidden && S.token && S.me && !S.modal && !S.view && S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token && S.me && !S.me.mustChange && S.view !== 'wizard') refreshBell(); if (!document.hidden && S.token && S.me && !S.me.mustChange && (S.tab === 'services' || S.tab === 'allies') && dt) dt.enter(); if (!document.hidden && S.token && S.me && !S.modal && !S.view && S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); });
 
 async function boot() {
     S.loading = false;

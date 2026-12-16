@@ -5,6 +5,7 @@
 //   · Debajo, una franja «Próxima: 24 dic · Nochebuena» y «Mis fechas». «Fechas especiales»: el interruptor de las festivas automáticas, sus fechas (hasta 30) y las próximas festivas. «Nueva fecha»: título, mensaje, fecha, repetición y estilo, con vista previa.
 //   · «Ver celebración»: qué se celebra, sus tradiciones, Compartir y Recordarme (un aviso en la campana cuando vuelva la fecha).
 // El calendario festivo y las reglas viven en el servidor (endDatesCalendar.js / endDatesDb.js); aquí solo se dibuja. Lo que la persona escribe es SUYO: nadie más lo ve. «Hoy» es la fecha de su celular (el servidor la acepta si está a un día de la de la Ciudad de México).
+//   · Fechas de un ALIADO (Pieza 4): el negocio aliado (o SGN por él) pone una fecha; la persona la ve en la tarjeta de ese aliado en «Mis aliados» y arriba de la pantalla del aliado, nunca en el encabezado de Servicios. Si el plan del aliado lo permite también sale en «Fechas especiales».
 // mi-dates.js no hace nada por su cuenta: mi-app.js lo arma con lo que necesita (sin él, Servicios queda como siempre).
 (function () {
 const TXT = {
@@ -33,6 +34,7 @@ const TXT = {
         dt_e_DATE: 'Elige una fecha válida.', dt_e_LIMIT: 'Ya tienes 30 fechas propias. Borra una para agregar otra.', dt_e_NOT_FOUND: 'Esa fecha ya no existe.', dt_e_NO_DATE: 'Esa fecha ya pasó: no hay nada que recordar.', dt_e_PREF: 'No se pudo cambiar. Intenta de nuevo.',
         dt_e_load: 'No pudimos cargar tus fechas. Intenta de nuevo.', dt_e_RATE_LIMIT: 'Demasiados intentos. Espera unos minutos.',
         dt_back_prev: 'Volver', dt_bell: 'Fechas especiales', dt_n_remind: 'Te lo recordamos: {name}.', dt_back_dates: 'Fechas especiales',
+        dt_c_foot_ally: 'Publicado por {name} · Fecha especial de tu aliado', dt_fest_ally: '{range} · {name}',
     },
     en: {
         dt_title: 'Special dates', dt_new_t: 'New special date', dt_edit_t: 'Edit date', dt_celeb_t: 'Celebration',
@@ -59,6 +61,7 @@ const TXT = {
         dt_e_DATE: 'Choose a valid date.', dt_e_LIMIT: 'You already have 30 dates of your own. Delete one to add another.', dt_e_NOT_FOUND: 'That date no longer exists.', dt_e_NO_DATE: 'That date has passed: there is nothing to remind.', dt_e_PREF: 'It could not be changed. Try again.',
         dt_e_load: 'We could not load your dates. Try again.', dt_e_RATE_LIMIT: 'Too many attempts. Wait a few minutes.',
         dt_back_prev: 'Back', dt_bell: 'Special dates', dt_n_remind: 'Your reminder: {name}.', dt_back_dates: 'Special dates',
+        dt_c_foot_ally: 'Published by {name} · Special date from your ally', dt_fest_ally: '{range} · {name}',
     },
 };
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -117,7 +120,7 @@ window.MiDates = function MiDates(H) {
         return H.lang() === 'en' ? `${shortDate(a)} – ${shortDate(b)}` : `${shortDate(a)} al ${shortDate(b)}`;
     };
     const qs = () => `d=${localDate()}&lang=${H.lang()}`;
-    const kindOf = (c) => (c.source === 'own' ? T('dt_kind_own') : c.source === 'sgn' ? T('dt_kind_sgn') : T('dt_kind_festive'));
+    const kindOf = (c) => (c.source === 'own' ? T('dt_kind_own') : c.source === 'ally' ? c.allyName || T('dt_kind_sgn') : c.source === 'sgn' ? T('dt_kind_sgn') : T('dt_kind_festive'));
     const look = (c) => (c && HEX.test(c.bg || '') && HEX.test(c.accent || '') ? { bg: c.bg, accent: c.accent } : null);
     const codeText = (e) => (e && e.code === 'OFFLINE' ? T('offline') : e && TXT.es[`dt_e_${e.code}`] ? T(`dt_e_${e.code}`) : T('dt_e_PREF'));
     const unitOf = (c) => T(c.unit === 'night' ? 'dt_unit_night' : 'dt_unit_day');
@@ -145,7 +148,7 @@ window.MiDates = function MiDates(H) {
         st.loading = true;
         try { const out = await api('GET', `/dates/today?${qs()}`); st.today = out; st.todayAt = Date.now(); st.todayDay = localDate(); st.todayLang = H.lang(); st.todayErr = false; } catch (e) { if (fail(e, true)) { st.loading = false; return; } st.todayErr = true; st.todayAt = Date.now(); }
         st.loading = false;
-        if (S.tab === 'services' && !S.view && !S.modal) render();
+        if ((S.tab === 'services' || S.tab === 'allies') && !S.view && !S.modal) render();
     }
     async function loadList() {
         st.listErr = '';
@@ -167,10 +170,10 @@ window.MiDates = function MiDates(H) {
     function hero(c, opts) {
         const l = look(c); if (!l) return '';
         const sub = opts.counter ? counterLine(c) : subtitle(c);
-        const showBtn = !opts.counter && (c.source === 'auto' || c.source === 'sgn');
+        const showBtn = !opts.counter && (c.source === 'auto' || c.source === 'sgn' || c.source === 'ally');
         return `<section class="dt-hero${opts.counter ? ' dt-big' : ''}${opts.svc ? ' dt-svc' : ''}" style="--fb:${l.bg};--fa:${l.accent}" aria-label="${esc(c.headline)}">${artOf(c)}
             <div class="dt-hd"><span class="dt-chip">${esc(T('dt_chip', { date: shortDate(c.active || !c.startDate ? (st.today && st.today.today) || localDate() : c.startDate), kind: c.serviceName || kindOf(c) }))}</span><h2 class="dt-h">${esc(c.headline)}</h2></div>
-            ${sub ? `<p class="dt-sub">${esc(sub)}</p>` : ''}${showBtn ? `<button type="button" class="dt-see" data-act="dt-see" data-source="${esc(c.source)}" data-ref="${esc(c.key)}">${esc(c.source === 'sgn' && c.button ? c.button : T('dt_see'))}<i aria-hidden="true">${ICON.chev}</i></button>` : ''}</section>`;
+            ${sub ? `<p class="dt-sub">${esc(sub)}</p>` : ''}${showBtn ? `<button type="button" class="dt-see" data-act="dt-see" data-source="${esc(c.source)}" data-ref="${esc(c.key)}">${esc((c.source === 'sgn' || c.source === 'ally') && c.button ? c.button : T('dt_see'))}<i aria-hidden="true">${ICON.chev}</i></button>` : ''}</section>`;
     }
     const topLook = () => {
         if (S.view === 'celeb') return st.celeb && st.celeb.data ? look(st.celeb.data.celebration) : null;
@@ -199,11 +202,26 @@ window.MiDates = function MiDates(H) {
         return `<button type="button" class="dt-rib" style="--fb:${l.bg};--fa:${l.accent}" data-act="dt-see" data-source="sgn" data-ref="${esc(c.key)}" aria-label="${esc([c.headline, sub, T('dt_see')].filter(Boolean).join('. '))}"><i aria-hidden="true">${ICON.sparkle}</i><span><b>${esc(c.headline)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><em aria-hidden="true">${ICON.chev}</em></button>`;
     }
     const svcBanner = (svc) => { const c = svc ? serviceDate(svc) : null; return c ? `<div class="dt-svcwrap">${hero(c, { counter: false, svc: true })}</div>` : ''; };
+    // ---------- fechas de UN aliado (Pieza 4): la tira en su tarjeta de «Mis aliados» y el letrero arriba de su pantalla ----------
+    // Igual que las de un servicio: solo las de HOY, y la hoja de «hoy» debe ser de este mismo día. Se busca por el número de la liga persona↔aliado.
+    const allyDate = (linkId) => {
+        const c = st.today && st.today.allies && st.today.allies[String(linkId)];
+        return c && st.todayDay === localDate() && look(c) ? c : null;
+    };
+    // El logo del negocio solo si su plan lo permite (el servidor manda `logoUrl` vacío si no); si no, el destello de siempre
+    const allyMark = (c) => (c.logoUrl ? `<img src="${esc(c.logoUrl)}" alt="" loading="lazy">` : ICON.sparkle);
+    function allyRibbon(linkId) {
+        const c = allyDate(linkId); if (!c) return '';
+        const l = look(c);
+        const sub = c.days > 1 && c.counter !== false ? T('dt_counter_s', { unit: unitOf(c), i: c.dayIndex, n: c.days }) : '';
+        return `<div class="dt-rwrap"><button type="button" class="dt-rib" style="--fb:${l.bg};--fa:${l.accent}" data-act="dt-see" data-source="ally" data-ref="${esc(c.key)}" aria-label="${esc([c.headline, sub, T('dt_see')].filter(Boolean).join('. '))}"><i${c.logoUrl ? ' class="dt-lg"' : ''} aria-hidden="true">${allyMark(c)}</i><span><b>${esc(c.headline)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><em aria-hidden="true">${ICON.chev}</em></button></div>`;
+    }
+    const allyBanner = (linkId) => { const c = allyDate(linkId); return c ? `<div class="dt-awrap">${hero(c, { counter: false, svc: true })}</div>` : ''; };
     const backBar = (label) => `<div class="mi-backbar" style="padding:0 0 .1rem"><button type="button" class="mi-btn ghost small" data-act="dt-back">‹ ${esc(label)}</button></div>`;
     const loader = () => `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`;
     const swatch = (style) => { const o = { fiesta: ['#0647C4', '#F72585'], celebracion: ['#8A1C4A', '#FFC300'], metas: ['#B35000', '#FFE08A'], sobrio: ['#1F2937', '#9CA3AF'] }[style] || ['#1F2937', '#9CA3AF']; return `<span class="dt-sw" style="--fb:${o[0]};--fa:${o[1]}" aria-hidden="true"></span>`; };
     const rowOwn = (r) => `<button type="button" class="dt-row" data-act="dt-edit" data-id="${r.id}">${swatch(r.style)}<span class="dt-rt"><b>${esc(r.name)}</b><small>${esc(shortDate(r.next || r.date))} · ${esc(T(`dt_r_${r.repeat}`))}</small></span>${r.next && st.list && r.next === st.list.today ? `<em class="dt-tag">${esc(T('dt_today'))}</em>` : ''}<i class="dt-chv" aria-hidden="true">${ICON.chev}</i></button>`;
-    const rowFest = (f) => `<button type="button" class="dt-row" data-act="dt-fest" data-source="${esc(f.source || 'auto')}" data-ref="${esc(f.key)}"><span class="dt-sw dt-sw-c" aria-hidden="true">${ICON.cal}</span><span class="dt-rt"><b>${esc(f.name)}</b><small>${esc(rangeText(f.start, f.end))}</small></span>${f.today ? `<em class="dt-tag">${esc(T('dt_today'))}</em>` : f.tomorrow ? `<em class="dt-tag soft">${esc(T('dt_tomorrow'))}</em>` : ''}<i class="dt-chv" aria-hidden="true">${ICON.chev}</i></button>`;
+    const rowFest = (f) => `<button type="button" class="dt-row" data-act="dt-fest" data-source="${esc(f.source || 'auto')}" data-ref="${esc(f.key)}"><span class="dt-sw dt-sw-c" aria-hidden="true">${ICON.cal}</span><span class="dt-rt"><b>${esc(f.name)}</b><small>${esc(f.allyName ? T('dt_fest_ally', { range: rangeText(f.start, f.end), name: f.allyName }) : rangeText(f.start, f.end))}</small></span>${f.today ? `<em class="dt-tag">${esc(T('dt_today'))}</em>` : f.tomorrow ? `<em class="dt-tag soft">${esc(T('dt_tomorrow'))}</em>` : ''}<i class="dt-chv" aria-hidden="true">${ICON.chev}</i></button>`;
     function datesView() {
         const back = backBar(T('navServices'));
         const L = st.list;
@@ -240,7 +258,8 @@ window.MiDates = function MiDates(H) {
                 ${e.id ? `<button type="button" class="mi-btn danger block" data-act="dt-del-ask"><span class="dt-ti" aria-hidden="true">${ICON.trash}</span>${esc(T('dt_delete'))}</button>` : ''}</form></main>`;
     }
     function celebView() {
-        const C = st.celeb; const from = st.from === 'dates' ? backBar(T('dt_back_dates')) : backBar(T(st.celebBack && st.celebBack.view ? 'dt_back_prev' : 'navServices'));
+        const C = st.celeb; const cb = st.celebBack; // «‹ Aliados» si se abrió desde la tarjeta o la pantalla de un aliado; «‹ Volver» si venía de una pantalla de un servicio; si no, «‹ Servicios»
+        const from = st.from === 'dates' ? backBar(T('dt_back_dates')) : backBar(T(cb && cb.view ? 'dt_back_prev' : cb && cb.tab === 'allies' ? 'navAllies' : 'navServices'));
         if (!C || (!C.data && !C.err)) return `<main class="mi-main">${from}${loader()}</main>`;
         if (!C.data) return `<main class="mi-main">${from}<p class="mi-empty">${esc(C.err)}</p><button type="button" class="mi-btn block" data-act="dt-retry">${esc(T('retry'))}</button></main>`;
         const c = C.data.celebration; const r = C.data.remind;
@@ -252,7 +271,7 @@ window.MiDates = function MiDates(H) {
         return `<main class="mi-main dt-main">${from}${hero(c, { counter: true })}${what}${trad}
             ${canShare ? `<div class="dt-acts"><button type="button" class="mi-btn ghost block" data-act="dt-share"><i class="dt-bi" aria-hidden="true">${ICON.share}</i>${esc(T('dt_c_share'))}</button>${remind}</div>` : ''}
             ${canShare && remindOn && r.date ? `<p class="mi-note" role="status">${esc(T('dt_c_remind_when', { date: longDate(r.date) }))}</p>` : ''}
-            <p class="mi-muted dt-foot">${esc(T(c.source === 'own' ? 'dt_c_foot_own' : c.source === 'sgn' ? 'dt_c_foot_sgn' : 'dt_c_foot_auto'))}</p></main>`;
+            <p class="mi-muted dt-foot">${esc(c.source === 'ally' ? T('dt_c_foot_ally', { name: c.allyName || '' }) : T(c.source === 'own' ? 'dt_c_foot_own' : c.source === 'sgn' ? 'dt_c_foot_sgn' : 'dt_c_foot_auto'))}</p></main>`;
     }
     const OWNED = ['dates', 'date-edit', 'celeb'];
     const view = () => (S.view === 'dates' ? datesView() : S.view === 'date-edit' ? editView() : celebView());
@@ -309,7 +328,7 @@ window.MiDates = function MiDates(H) {
     }
     async function share() {
         const c = st.celeb && st.celeb.data && st.celeb.data.celebration; if (!c) return;
-        const text = [c.headline, c.tagline].filter(Boolean).join(' · ');
+        const text = [c.headline, c.tagline, c.source === 'ally' ? c.allyName : ''].filter(Boolean).join(' · ');
         try { if (navigator.share) { await navigator.share({ title: c.name, text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } // la persona cerró la hoja de compartir: no es un error
         try { await navigator.clipboard.writeText(text); toast(T('dt_shared')); } catch { toast(text); }
     }
@@ -359,13 +378,13 @@ window.MiDates = function MiDates(H) {
         save(); return true;
     }
     return {
-        owns: (v) => OWNED.includes(v), view, title, modal, click, input, change, submit, banner, strip, ribbon, svcBanner,
+        owns: (v) => OWNED.includes(v), view, title, modal, click, input, change, submit, banner, strip, ribbon, svcBanner, allyRibbon, allyBanner,
         topClass: () => (topLook() ? ' dt-top' : ''),
         topAttrs: () => { const l = topLook(); return l ? ` style="--fb:${l.bg};--fa:${l.accent}"` : ''; },
         enter: () => { loadToday(false); },
         prefetch: () => { loadToday(false); },
         focus: () => { const b = document.getElementById('dt-del-keep'); if (b) b.focus(); },
-        langChanged: () => { st.today = null; st.todayErr = false; st.list = null; if (S.view === 'celeb' && st.celeb) { const C = st.celeb; C.data = null; loadCelebration(C.source, C.ref); } if (S.view === 'dates') loadList(); if (S.tab === 'services' && !S.view) loadToday(true); },
+        langChanged: () => { st.today = null; st.todayErr = false; st.list = null; if (S.view === 'celeb' && st.celeb) { const C = st.celeb; C.data = null; loadCelebration(C.source, C.ref); } if (S.view === 'dates') loadList(); if ((S.tab === 'services' || S.tab === 'allies') && !S.view) loadToday(true); },
         noticeText: (n) => T('dt_n_remind', { name: (H.lang() === 'en' ? n.nameEn : n.nameEs) || n.nameEs || n.nameEn || '' }),
         when: (n) => shortDate(String(n.at || '').slice(0, 10)), // el aviso de una fecha dice el día, no una hora
         icon: () => ICON.cal,

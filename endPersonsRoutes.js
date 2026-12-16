@@ -160,7 +160,17 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     const umbralRoutes = endUmbral ? require('./endUmbralServicesRoutes')(app, { rateLimit, endUmbral, endUmbralProspects, withPerson, secure, pageLimiter }) : null;
     // Finanzas personales «Solo yo» (pieza 2): sus rutas /api/public/mi/fin/* viven en endFinanceRoutes.js y usan la misma sesión de persona
     // Fechas especiales (Daniel, 2026-12-16): encabezado festivo de Servicios, «Fechas especiales» y «Ver celebración»; rutas /api/public/mi/dates* en endDatesRoutes.js
-    const datesRoutes = endDates ? require('./endDatesRoutes')(app, { rateLimit, endDates, withPerson, secure, pageLimiter }) : null;
+    // Pieza 4 (fechas de aliados): los aliados de la persona que siguen disponibles, con su nombre, su logo y su color (negocio vencido o cerrado = no sale = sus fechas se apagan)
+    const alliesOfPerson = (personId) => {
+        const list = [];
+        for (const link of store.listLinks(personId)) {
+            const view = ecApi.viewOfClient(link.clientId);
+            if (!view) continue;
+            list.push({ linkId: link.id, clientId: link.clientId, name: view.name, logoUrl: view.hasLogo ? `/n/${view.settings.token}/logo?v=${view.version}` : '', primary: view.primary || '' });
+        }
+        return list;
+    };
+    const datesRoutes = endDates ? require('./endDatesRoutes')(app, { rateLimit, endDates, withPerson, secure, pageLimiter, alliesOf: alliesOfPerson }) : null;
     const finance = endFinance ? require('./endFinanceRoutes')(app, { rateLimit, endPersons: store, endCustomers, endFinance, access: endUmbral, ecApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Oportunidades · Invertir (pieza 1): sus rutas /api/public/mi/opp/* viven en endOpportunitiesRoutes.js y usan la misma sesión de persona
     const opportunities = endOpportunities ? require('./endOpportunitiesRoutes')(app, { rateLimit, endOpportunities, access: endUmbral, withPerson, secure, pageLimiter, logSaasTableChange }) : null;

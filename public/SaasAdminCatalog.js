@@ -418,14 +418,14 @@ window.SAAS_ADMIN_CATALOG = [
             },
             {
                 // «Fechas especiales» (UMBRAL › Para todos › Administración; Daniel, 2026-12-16): las fechas que ve TODA la gente en el encabezado de «Servicios» de la App 2 (nivel «Plataforma») y las festivas de fábrica que se encienden o apagan.
-                // Admin-FechasEspeciales.html + server.js/endDatesAdmin.js. Hoy solo el nivel «Plataforma»: las fechas por servicio y las de aliados llegarán a esta misma tabla (por eso «Nivel», «Aplica en» y «Origen» ya son columnas).
-                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endDatesAdmin.js: tabla::a0 crear y editar, a1 programar y retirar, a2 eliminar, a3 encender o apagar las de fábrica). Lo nuevo va al final.
+                // Admin-FechasEspeciales.html + server.js/endDatesAdmin.js. Niveles: Plataforma, Servicio y Aliado (las de un aliado pasan por aprobación; «Aplica en» dice cuál servicio o aliado). La pestaña «Permisos de aliados» (lo que cada plan permite) vive en la misma pantalla.
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endDatesAdmin.js: tabla::a0 crear y editar, a1 programar y retirar (también aprueba o pide cambios a las de aliados), a2 eliminar, a3 encender o apagar las de fábrica, a4 cambiar los permisos de aliados por plan). Lo nuevo va al final.
                 // Por omisión solo admin_saas. Lo que se publica lo ve toda la gente en su app, así que «Programar» (a1) va aparte de «Crear y editar» (a0).
                 itemId: 'saas-dates', labelKey: 'menu.saasDates', href: 'Admin-FechasEspeciales.html',
                 apartados: [
                     tablaApartado('tabla',
                         ['Fecha', 'Nombre', 'Nivel', 'Aplica en', 'Se repite', 'Estado', 'Origen'],
-                        ['Crear y editar fechas', 'Programar y retirar fechas', 'Eliminar fechas', 'Encender o apagar las de fábrica']),
+                        ['Crear y editar fechas', 'Programar y retirar fechas', 'Eliminar fechas', 'Encender o apagar las de fábrica', 'Cambiar los permisos de aliados por plan']),
                 ],
             },
             {

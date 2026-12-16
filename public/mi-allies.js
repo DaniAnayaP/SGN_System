@@ -224,6 +224,7 @@ window.MiAllies = function MiAllies(H) {
         const head = `<button type="button" class="al-hd" ${brand(l)} data-act="al-open" data-link="${l.id}">${logo(l)}<span class="al-nm"><b>${esc(l.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>`
             + `${pill ? `<span class="al-pill">${esc(pill)}</span>` : ''}${off ? `<span class="al-pill">${esc(T('hiddenTag'))}</span>` : ''}<i class="al-chev">${CHEV}</i></button>`;
         const first = st.services[0];
+        const dts = H.dates && H.dates(); const dateRibbon = dts ? dts.allyRibbon(l.id) : ''; // la fecha especial de este negocio, si hoy tiene una
         const facts = st.visits > 0
             ? `<dl class="al-facts"><div><dt>${esc(T('al_f_visits'))}</dt><dd>${st.visits}</dd></div><div><dt>${esc(T('al_f_last'))}</dt><dd>${esc(shortDay(st.lastDate))}</dd></div><div><dt>${esc(T('al_f_fav'))}</dt><dd>${esc(st.favorite || '—')}</dd></div></dl>`
             : `<dl class="al-facts two"><div><dt>${esc(T('al_f_visits'))}</dt><dd>0</dd></div>${first ? `<div><dt>${esc(T('al_f_start'))}</dt><dd>${esc(first.name)}${meta(first, st.currency) ? `<small>${esc(meta(first, st.currency))}</small>` : ''}</dd></div>` : ''}</dl>`;
@@ -231,7 +232,7 @@ window.MiAllies = function MiAllies(H) {
         const primary = a
             ? `<button type="button" class="mi-btn al-again" data-act="al-again" data-link="${l.id}" data-svc="${a.serviceId}" data-staff="${a.staffId || 0}">${AGAIN}<span>${esc(T('al_again_one', { svc: a.name }))}${price ? ` · ${esc(price)}` : ''}</span></button><button type="button" class="mi-btn ghost" data-act="al-app" data-link="${l.id}" aria-label="${esc(T('al_open_of', { biz: l.name }))}">${esc(T('al_open_app'))}</button>`
             : `<button type="button" class="mi-btn al-wide" data-act="al-app" data-link="${l.id}">${esc(T(st.visits ? 'al_book' : 'al_first'))}</button>`;
-        return `<article class="al-mine">${head}${facts}${offerStrip(l, st)}<div class="al-acts${a ? '' : ' one'}">${primary}</div></article>`;
+        return `<article class="al-mine">${head}${dateRibbon}${facts}${offerStrip(l, st)}<div class="al-acts${a ? '' : ' one'}">${primary}</div></article>`;
     }
     function videosSection() {
         const L = H.learn(); if (!(L && L.visible())) return '';
@@ -303,6 +304,8 @@ window.MiAllies = function MiAllies(H) {
         const hero = `<section class="al-hero2" ${brand(l)}><div class="al-h2top">${logo(l, true)}<div><h2>${esc(l.name)}</h2>${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>${st ? `<button type="button" class="al-on block" data-act="al-app" data-link="${l.id}">${esc(T('al_d_open'))}</button>` : `<p class="al-gone">${esc(T('al_gone'))}</p>`}</section>`;
         let body = '';
         if (st) {
+            const dts = H.dates && H.dates();
+            if (dts) body += dts.allyBanner(l.id); // la fecha especial de este negocio, arriba de todo
             if (st.next) {
                 const n = st.next;
                 body += `<section class="mi-card"><h3 class="al-h3">${esc(T('al_d_next'))}</h3><div class="al-line"><div><b>${esc(whenText(n))}</b><small>${esc([n.serviceName, n.staffName ? T('al_with', { name: n.staffName }) : '', n.siteName].filter(Boolean).join(' · '))}</small></div><span class="mi-status ${esc(n.status)}">${esc(T(`st_${n.status}`))}</span></div></section>`;

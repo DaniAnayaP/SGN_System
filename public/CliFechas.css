@@ -1,0 +1,23 @@
+/* Mis clientes › Fechas especiales (fechas de mis aliados): solo lo que Admin.css todavía no trae para esta pantalla. */
+.date-legal { max-width: 52rem; margin: 0 0 0.4rem; }
+.cli-panel textarea { width: 100%; min-height: 3.5rem; padding: 0.4rem 0.55rem; border: 1px solid var(--color-border); border-radius: 0.4rem; background: var(--color-bg); color: var(--color-text-primary); font: inherit; resize: vertical; }
+.cli-panel select { width: 100%; min-height: 2.3rem; }
+.admin-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.data-table-new-record-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.date-row input[type="date"] { width: 100%; min-height: 2.3rem; }
+.date-styles { border: 1px solid var(--color-border); border-radius: 0.4rem; padding: 0.35rem 0.6rem 0.5rem; margin: 0.5rem 0 0; min-width: 0; }
+.date-styles legend { padding: 0 0.3rem; font-size: 0.85rem; color: var(--color-text-secondary); }
+.date-styles-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.date-style { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; cursor: pointer; padding: 0.25rem 0.5rem 0.25rem 0.3rem; border: 1px solid var(--color-border); border-radius: 0.5rem; }
+.date-style input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.date-style-chip { display: inline-flex; align-items: center; justify-content: center; width: 2.2rem; height: 1.7rem; border-radius: 0.35rem; font-weight: 700; font-size: 0.85rem; }
+.date-style-name { font-size: 0.85rem; }
+.date-style:has(input:checked) { border-color: var(--color-accent, #1f5fa8); box-shadow: 0 0 0 1px var(--color-accent, #1f5fa8); }
+.date-style:has(input:focus-visible) { outline: 2px solid var(--color-accent, #1f5fa8); outline-offset: 2px; }
+.date-style.is-off { opacity: 0.55; cursor: not-allowed; }
+.date-check { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.6rem; }
+.date-check input { width: 1.1rem; height: 1.1rem; }
+.date-sgn-note { border-left: 3px solid var(--color-accent, #1f5fa8); padding-left: 0.6rem; }
+#date-blocked { margin: 0.3rem 0 0.6rem; }
+@media (max-width: 520px) { .date-row { grid-template-columns: 1fr; } }
