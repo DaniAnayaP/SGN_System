@@ -282,7 +282,7 @@ window.MiHome = function MiHome(H) {
                 <li><i></i><span><b>${esc(T('hm_st2'))}</b><small>${esc(T('hm_st2b', { n: trialDays }))}</small></span></li>
                 <li><i></i><span><b>${esc(T('guideS3'))}</b><small>${esc(T('guideS3b'))}</small></span></li></ol>
             <button type="button" class="mi-btn block" data-act="tab" data-tab="services">${esc(T('hm_first_cta'))}</button>
-            <button type="button" class="mi-btn ghost block" data-act="tab" data-tab="services" data-open-add="1">${esc(T('hm_code'))}</button>
+            <button type="button" class="mi-btn ghost block" data-act="tab" data-tab="allies" data-open-add="1">${esc(T('hm_code'))}</button>
             <button type="button" class="mi-btn ghost block" data-act="personalize">${esc(T('customize'))}</button></div></section>`;
     }
     function quick(defs) {
@@ -375,7 +375,7 @@ window.MiHome = function MiHome(H) {
             case 'home-go': { const go = el.dataset.go; const gs = el.dataset.gsvc; S.modal = null; H.press(go, gs ? { svc: gs } : {}); break; }
             case 'home-q-expense': case 'home-q-income': S.modal = null; if (H.fin) H.fin.quickAdd(act === 'home-q-income' ? 'income' : 'expense'); break;
             case 'home-q-invoice': S.modal = null; if (H.inv) H.inv.quickAdd(); break;
-            case 'home-q-biz': S.modal = null; H.press('tab', { tab: 'services', openAdd: '1' }); break;
+            case 'home-q-biz': S.modal = null; H.press('tab', { tab: 'allies', openAdd: '1' }); break; // «Agregar un aliado» vive en la pestaña Aliados
             default: break;
         }
     }

@@ -377,6 +377,16 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         const past = rows.filter((a) => !upcoming.includes(a)).slice(0, 20);
         return { upcoming, past };
     }
+    // «Aliados» (App 2, Daniel 2026-12-16): lo que la persona lleva con ESTE negocio, contado en la base y no sobre las últimas citas: las visitas (citas que el negocio dio por HECHAS), la última de ellas y el servicio que más ha pedido.
+    // El servicio de una cita hecha es el que de verdad se dio (final_service_*) y, si el negocio no lo cambió, el que se agendó.
+    function customerStats(clientId, customerId) {
+        const tz = zoneOf(clientId); const cid = Number(customerId) || 0;
+        const n = db.prepare(`SELECT COUNT(*) AS n FROM ec_appointments WHERE client_id = ? AND customer_id = ? AND status = 'done'`).get(clientId, cid);
+        const lastRow = db.prepare(`SELECT * FROM ec_appointments WHERE client_id = ? AND customer_id = ? AND status = 'done' ORDER BY starts_at DESC, id DESC LIMIT 1`).get(clientId, cid);
+        const fav = db.prepare(`SELECT COALESCE(NULLIF(final_service_name, ''), service_name) AS name, COUNT(*) AS n, MAX(starts_at) AS last FROM ec_appointments
+            WHERE client_id = ? AND customer_id = ? AND status = 'done' GROUP BY 1 HAVING name <> '' ORDER BY n DESC, last DESC LIMIT 1`).get(clientId, cid);
+        return { visits: n ? n.n : 0, last: lastRow ? mapAppointment(lastRow, tz, new Map()) : null, favorite: fav ? { name: fav.name, count: fav.n } : null };
+    }
     // Avisos de «Mi cartera»: lo que el NEGOCIO hizo con las citas de este cliente desde `sinceIso` (la confirmó o la canceló). Solo estado y hora, nunca montos.
     //   · confirmada: cuenta cuando la confirmó alguien del negocio (updated_by no vacío) y todavía no llegó ni la persona avisó «voy en camino» (esos cambios también mueven updated_at y no son avisos)
     //   · cancelada: solo si la canceló el negocio (si la canceló el propio cliente, ya lo sabe)
@@ -534,7 +544,7 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         getSettings, getSettingsByToken, ensureSettings, saveSchedule, saveGiro, regenerateToken, setListed, listListed, setFinance, zoneOf, currencyOf, listBranches,
         listServices, getService, createService, updateService, deleteService, listStaff, getStaff, createStaff, updateStaff, deleteStaff,
         getCustomer, findCustomerByPhone, createCustomer, registerFailedLogin, resetFailedLogin, isLocked, updateCustomerPin, createSession, getSessionCustomer, deleteSession, purgeExpiredSessions,
-        getAppointment, slotsFor, book, listCustomerAppointments, listCustomerAppointmentChanges, listAppointments, setAppointmentStatus, deleteCustomer, counts,
+        getAppointment, slotsFor, book, listCustomerAppointments, customerStats, listCustomerAppointmentChanges, listAppointments, setAppointmentStatus, deleteCustomer, counts,
         transition, markArrived, markOnMyWay, finishAppointment, correctRecord, listPhotos, addPhoto, removePhoto, setPhotosShared, getPhoto, getAction, recordAction, findStaffByUser,
     };
 };

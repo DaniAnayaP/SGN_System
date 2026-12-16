@@ -1,70 +1,194 @@
-// «Mi cartera» (App 2) · ALIADOS (Daniel, 2026-12-15): «una opción de Aliados, donde se vea qué clientes de SGN ofrecen el servicio y la persona lo pueda adquirir, así como Servicios».
-//   · Es una pestaña de la barra de abajo (Inicio · Servicios · Aliados · Actividad · Cuenta). Lista a los negocios de SGN que prendieron «Aparecer en Mi cartera» (Web › Código QR) y que tienen servicios activos,
-//     con lo MISMO que ya ve cualquiera que abre su página: nombre del servicio, duración y precio (si el negocio no puso precio, no se dice nada de precio).
-//   · «Pedir» un servicio: una hoja explica qué pasa (el negocio recibe su nombre y su celular, se agrega a sus servicios y escoge día y hora en la agenda del negocio, que la confirma). Al continuar se liga el negocio con el
-//     vínculo de siempre (POST /links: sin PIN si el negocio todavía no tiene ese celular) y se abre la agenda del negocio con el servicio ya escogido. Si el negocio ya tenía ese celular, la hoja manda a «Servicios › Agregar un negocio» con el código puesto (ahí se pide el PIN que usaba).
+// «Mi cartera» (App 2) · ALIADOS (Daniel, 2026-12-15 y 2026-12-16): la pestaña de los negocios de SGN.
+//   · «MIS ALIADOS» (2026-12-16, maqueta «Mis aliados»): los negocios donde la persona ya es cliente, cada uno como una tarjeta con SU marca (color y logo del negocio): su próxima cita, desde cuándo es cliente, sus visitas,
+//     la última y su favorito, y un botón «Pedir de nuevo» que abre la agenda del negocio con lo de la última vez (servicio y, si sigue en el equipo, quien la atendió) ya escogido. Arriba, su próxima cita más cercana.
+//     Tocar un aliado abre su pantalla: su cita, pedir de nuevo, su historial, sus servicios con precio, sus videos de Aprender y «Administrar» (ocultar de Inicio o quitar). Todo sale de datos que SGN ya guarda; no se inventa nada
+//     (las ofertas de cada negocio NO existen todavía y no salen). Sin ningún aliado: una pantalla de bienvenida con «Tengo su código» y «Buscarlo».
+//   · «DESCUBRE MÁS ALIADOS» (2026-12-15): los negocios que prendieron «Aparecer en Mi cartera» (Web › Código QR) y tienen servicios activos, con nombre del servicio, duración y precio (si no hay precio, no se dice nada de precio).
+//     «Pedir» abre una hoja que explica qué pasa; al continuar se liga el negocio con el vínculo de siempre (POST /links: sin PIN si el negocio todavía no tiene ese celular) y se abre su agenda con el servicio escogido.
+//     Si el negocio ya tenía ese celular, la hoja manda a «＋ Agregar un aliado» con el código puesto (ahí se pide el PIN que usaba).
+//   · «＋ Agregar un aliado» (código o dirección del QR + PIN) vive aquí (antes estaba en Servicios) y lo pinta mi-app.js (H.addBlock).
 //   · Aquí no se cobra ni se guardan tarjetas, y lo que ofrece cada negocio lo decide cada negocio. Este archivo no hace nada por su cuenta: mi-app.js lo arma con lo que necesita (sin él, la pestaña no sale).
 (function () {
 const TXT = {
     es: {
         navAllies: 'Aliados',
-        al_ov: 'Aliados', al_h: 'Negocios que ofrecen sus servicios', al_p: 'Son negocios que usan SGN. Elige uno, mira lo que ofrece y pídelo.', al_nc: 'Aquí no se paga ni se guardan tarjetas.',
-        al_region: 'Aliados: negocios que ofrecen sus servicios', al_search: 'Buscar un negocio o un servicio', al_giro: 'Tipo de negocio', al_all: 'Todos',
-        al_mine: 'Ya eres cliente', al_ask: 'Pedir', al_ask_for: 'Pedir {svc} a {biz}', al_more: 'Ver los {n} servicios', al_less: 'Ver menos',
+        al_region: 'Aliados: tus negocios y los que ofrecen sus servicios',
+        al_n1: '1 aliado', al_n: '{n} aliados', al_c1: '1 cita próxima', al_c: '{n} citas próximas', al_v1: '1 video nuevo', al_v: '{n} videos nuevos', al_sum: 'Resumen de tus aliados',
+        al_next: 'Tu próxima cita', al_today: 'Hoy', al_tomorrow: 'Mañana', al_in_min: 'en {n} min', al_in_h: 'en {n} h', al_in_d1: 'en 1 día', al_in_d: 'en {n} días', al_see: 'Ver mi cita', al_with: 'con {name}',
+        al_h_mine: 'Mis aliados', al_since: 'Cliente desde {date}', al_new: 'Nuevo', al_p_today: 'Cita hoy', al_p_tomorrow: 'Cita mañana', al_p_date: 'Cita {date}', al_gone: 'No disponible por ahora',
+        al_f_visits: 'Visitas', al_f_last: 'Última', al_f_fav: 'Tu favorito', al_f_start: 'Para empezar',
+        al_again_one: 'Pedir de nuevo · {svc}', al_first: 'Pedir mi primera cita', al_book: 'Pedir una cita', al_open_app: 'Abrir', al_open_of: 'Abrir {biz}',
+        al_h_vids: 'Videos de mis aliados', al_v_tag: 'Nuevo', al_v_all: 'Ver todos los videos',
+        al_h_disc: 'Descubre más aliados', al_p: 'Negocios de SGN que ofrecen sus servicios. Elige uno, mira lo que ofrece y pídelo.', al_nc: 'Aquí no se paga ni se guardan tarjetas.',
+        al_search: 'Buscar un negocio o un servicio', al_giro: 'Tipo de negocio', al_all: 'Todos',
+        al_ask: 'Pedir', al_ask_for: 'Pedir {svc} a {biz}', al_more: 'Ver los {n} servicios', al_less: 'Ver menos',
         al_min: '{n} min', al_hour: '{n} h', al_hour_min: '{h} h {m} min',
         al_loading: 'Cargando…', al_err: 'No pudimos cargar los aliados. Revisa tu internet e intenta de nuevo.', al_retry: 'Intentar de nuevo',
-        al_empty: 'Todavía no hay aliados disponibles.', al_empty_p: 'Cuando un negocio de SGN ofrezca sus servicios, lo verás aquí.', al_none: 'Ningún aliado coincide con tu búsqueda.',
-        al_sh_t: 'Pedir {svc}', al_sh_new: '{biz} recibirá tu nombre y tu celular para atenderte, y se agregará a tus servicios. Después eliges el día y la hora en su agenda y el negocio la confirma.',
+        al_empty: 'Todavía no hay aliados disponibles.', al_empty_p: 'Cuando un negocio de SGN ofrezca sus servicios, lo verás aquí.', al_none: 'Ningún aliado coincide con tu búsqueda.', al_disc_mine: 'Ya eres cliente de todos los aliados disponibles.',
+        al_e_h: 'Los negocios de SGN, en tu bolsillo', al_e_p: 'Agrega el negocio donde eres cliente y aquí verás tus citas, tu historial y pedirás de nuevo en un toque.',
+        al_e_code: 'Tengo su código', al_e_code_s: 'Con el código o la dirección de su QR', al_e_find: 'Buscarlo', al_e_find_s: 'Entre los negocios que ofrecen sus servicios',
+        al_d_open: 'Abrir su app', al_d_next: 'Tu próxima cita', al_d_again: 'Pedir de nuevo', al_d_again_p: 'Lo que pediste la última vez, sin volver a elegir.', al_d_pick: 'Elegir día y hora',
+        al_d_hist: 'Tu historial', al_d_hist_none: 'Todavía no tienes citas hechas con este aliado.', al_st_done: 'Hecha', al_st_cancelled: 'Cancelada',
+        al_d_svcs: 'Sus servicios', al_d_vids: 'Sus videos', al_d_vall: 'Ver sus videos', al_d_admin: 'Administrar', al_d_hide: 'Ocultar de Inicio', al_d_hide_p: 'Sigue aquí; solo deja de salir en Inicio.', al_d_show: 'Mostrar en Inicio', al_d_remove: 'Quitar este aliado',
+        al_sh_t: 'Pedir {svc}', al_sh_new: '{biz} recibirá tu nombre y tu celular para atenderte, y se agregará a tus aliados. Después eliges el día y la hora en su agenda y el negocio la confirma.',
         al_sh_old: 'Abriremos la agenda de {biz} con este servicio ya escogido. Tú eliges el día y la hora y el negocio la confirma.',
         al_sh_go: 'Continuar', al_sh_busy: 'Un momento…', al_sh_cancel: 'Cancelar', al_sh_pin: 'Agregarlo con mi PIN',
-        al_e_link: 'No pudimos agregar este negocio. Si ya eras cliente suyo, agrégalo desde «Servicios» con el PIN que usabas allí.', al_e_gone: 'Este negocio ya no está disponible.',
+        al_e_link: 'No pudimos agregar este negocio. Si ya eras cliente suyo, agrégalo con «＋ Agregar un aliado» y el PIN que usabas allí.', al_e_gone: 'Este negocio ya no está disponible.',
     },
     en: {
         navAllies: 'Allies',
-        al_ov: 'Allies', al_h: 'Businesses that offer their services', al_p: 'These are businesses that use SGN. Pick one, see what it offers and ask for it.', al_nc: 'Nothing is paid here and no cards are stored.',
-        al_region: 'Allies: businesses that offer their services', al_search: 'Search a business or a service', al_giro: 'Type of business', al_all: 'All',
-        al_mine: 'You are a customer', al_ask: 'Ask for it', al_ask_for: 'Ask {biz} for {svc}', al_more: 'See all {n} services', al_less: 'See less',
+        al_region: 'Allies: your businesses and the ones that offer their services',
+        al_n1: '1 ally', al_n: '{n} allies', al_c1: '1 upcoming appointment', al_c: '{n} upcoming appointments', al_v1: '1 new video', al_v: '{n} new videos', al_sum: 'Summary of your allies',
+        al_next: 'Your next appointment', al_today: 'Today', al_tomorrow: 'Tomorrow', al_in_min: 'in {n} min', al_in_h: 'in {n} h', al_in_d1: 'in 1 day', al_in_d: 'in {n} days', al_see: 'See my appointment', al_with: 'with {name}',
+        al_h_mine: 'My allies', al_since: 'Customer since {date}', al_new: 'New', al_p_today: 'Appointment today', al_p_tomorrow: 'Appointment tomorrow', al_p_date: 'Appointment {date}', al_gone: 'Not available right now',
+        al_f_visits: 'Visits', al_f_last: 'Last', al_f_fav: 'Your favorite', al_f_start: 'To start',
+        al_again_one: 'Ask again · {svc}', al_first: 'Ask for my first appointment', al_book: 'Ask for an appointment', al_open_app: 'Open', al_open_of: 'Open {biz}',
+        al_h_vids: 'Videos from my allies', al_v_tag: 'New', al_v_all: 'See all videos',
+        al_h_disc: 'Discover more allies', al_p: 'SGN businesses that offer their services. Pick one, see what it offers and ask for it.', al_nc: 'Nothing is paid here and no cards are stored.',
+        al_search: 'Search a business or a service', al_giro: 'Type of business', al_all: 'All',
+        al_ask: 'Ask for it', al_ask_for: 'Ask {biz} for {svc}', al_more: 'See all {n} services', al_less: 'See less',
         al_min: '{n} min', al_hour: '{n} h', al_hour_min: '{h} h {m} min',
         al_loading: 'Loading…', al_err: 'We could not load the allies. Check your internet and try again.', al_retry: 'Try again',
-        al_empty: 'There are no allies available yet.', al_empty_p: 'When an SGN business offers its services, you will see it here.', al_none: 'No ally matches your search.',
-        al_sh_t: 'Ask for {svc}', al_sh_new: '{biz} will receive your name and your phone number to serve you, and it will be added to your services. Then you pick the day and time in its schedule and the business confirms it.',
+        al_empty: 'There are no allies available yet.', al_empty_p: 'When an SGN business offers its services, you will see it here.', al_none: 'No ally matches your search.', al_disc_mine: 'You are already a customer of every available ally.',
+        al_e_h: 'SGN businesses, in your pocket', al_e_p: 'Add the business where you are a customer and here you will see your appointments, your history and ask again in one tap.',
+        al_e_code: 'I have its code', al_e_code_s: 'With the code or the address of its QR', al_e_find: 'Find it', al_e_find_s: 'Among the businesses that offer their services',
+        al_d_open: 'Open its app', al_d_next: 'Your next appointment', al_d_again: 'Ask again', al_d_again_p: 'What you asked for last time, without choosing again.', al_d_pick: 'Pick day and time',
+        al_d_hist: 'Your history', al_d_hist_none: 'You have no completed appointments with this ally yet.', al_st_done: 'Done', al_st_cancelled: 'Cancelled',
+        al_d_svcs: 'Its services', al_d_vids: 'Its videos', al_d_vall: 'See its videos', al_d_admin: 'Manage', al_d_hide: 'Hide from Home', al_d_hide_p: 'It stays here; it just stops showing on Home.', al_d_show: 'Show on Home', al_d_remove: 'Remove this ally',
+        al_sh_t: 'Ask for {svc}', al_sh_new: '{biz} will receive your name and your phone number to serve you, and it will be added to your allies. Then you pick the day and time in its schedule and the business confirms it.',
         al_sh_old: 'We will open the schedule of {biz} with this service already chosen. You pick the day and time and the business confirms it.',
         al_sh_go: 'Continue', al_sh_busy: 'One moment…', al_sh_cancel: 'Cancel', al_sh_pin: 'Add it with my PIN',
-        al_e_link: 'We could not add this business. If you were already its customer, add it from “Services” with the PIN you used there.', al_e_gone: 'This business is no longer available.',
+        al_e_link: 'We could not add this business. If you were already its customer, add it with “＋ Add an ally” and the PIN you used there.', al_e_gone: 'This business is no longer available.',
     },
 };
 const SHIELD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2.2 2.2L15 10"/></svg>';
+const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const AGAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg>';
+const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>';
+const KEY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>';
+const FIND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/></svg>';
 window.MiAllies = function MiAllies(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const fresh = () => ({ data: null, loading: false, error: false, q: '', giro: 'all', open: {} });
+    const fresh = () => ({ data: null, mine: [], vids: [], seq: 0, error: false, q: '', giro: 'all', open: {}, sel: 0, y: 0 });
     let A = fresh();
     const visible = () => !!(S.token && S.me && !S.me.mustChange);
     const shown = () => !!document.querySelector('.al-main'); // mi pantalla está en pantalla (así un dato que llega tarde no repinta otra)
-    const reset = () => { A = fresh(); };
+    const reset = () => { const seq = A.seq + 1; A = fresh(); A.seq = seq; };
 
     // ---- formato ----
     const money = (price, currency) => { const n = Number(price) || 0; if (n <= 0) return ''; try { return new Intl.NumberFormat(H.locale(), { style: 'currency', currency: currency || 'MXN', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n); } catch { return `$${n}`; } };
     const dur = (min) => { const n = Math.round(Number(min) || 0); if (n <= 0) return ''; if (n < 60) return T('al_min', { n }); return n % 60 ? T('al_hour_min', { h: Math.floor(n / 60), m: n % 60 }) : T('al_hour', { n: n / 60 }); };
     const meta = (s, currency) => [dur(s.durationMin), money(s.price, currency)].filter(Boolean).join(' · ');
     const giroText = (a) => (a.giroLabel && a.giroLabel[H.lang()]) || '';
+    const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+    const pad = (n) => String(n).padStart(2, '0');
+    const parseDay = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null; };
+    const todayKey = () => { const n = new Date(); return `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}`; };
+    const dayDiff = (d) => { const a = parseDay(d); const b = parseDay(todayKey()); return a && b ? Math.round((a - b) / 864e5) : NaN; };
+    const shortDay = (d) => { const x = parseDay(d); if (!x) return ''; const opts = { day: 'numeric', month: 'short', timeZone: 'UTC' }; if (x.getUTCFullYear() !== new Date().getFullYear()) opts.year = 'numeric'; return x.toLocaleDateString(H.locale(), opts); };
+    const dayWord = (d) => { const n = dayDiff(d); if (n === 0) return T('al_today'); if (n === 1) return T('al_tomorrow'); const x = parseDay(d); return x ? cap(x.toLocaleDateString(H.locale(), { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' })) : ''; };
+    const whenText = (a) => `${dayWord(a.date)} · ${H.fmtTime(a.time)}`;
+    const sinceText = (iso) => { const t = Date.parse(String(iso || '').replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(iso || '')) ? '' : 'Z')); return Number.isNaN(t) ? '' : new Date(t).toLocaleDateString(H.locale(), { month: 'long', year: 'numeric' }); };
+    const countdown = (startsAt) => {
+        const ms = Date.parse(startsAt) - Date.now(); if (!Number.isFinite(ms) || ms <= 0) return '';
+        const min = Math.round(ms / 60000); if (min < 60) return T('al_in_min', { n: Math.max(1, min) });
+        const h = Math.round(min / 60); if (h < 36) return T('al_in_h', { n: h });
+        const d = Math.round(h / 24); return T(d === 1 ? 'al_in_d1' : 'al_in_d', { n: d });
+    };
 
-    // ---- carga: cada vez que se abre la pestaña se vuelve a pedir (así «Ya eres cliente» y los servicios son los de hoy) ----
+    // ---- carga: cada vez que se abre la pestaña se vuelve a pedir (así la cita, las visitas y los servicios son los de hoy) ----
     async function load() {
-        if (A.loading) return;
-        A.loading = true; A.error = false;
-        try { A.data = (await H.api('GET', '/allies')).allies || []; } catch (e) { if (!H.fail(e, true)) A.error = true; }
-        A.loading = false;
+        const seq = ++A.seq; A.error = false;
+        let data = null; let mine = [];
+        try { const out = await H.api('GET', '/allies'); data = out.allies || []; mine = out.mine || []; } catch (e) { if (H.fail(e, true)) return; A.error = true; }
+        if (seq !== A.seq) return; // llegó otra lectura después: esta ya no vale
+        if (data) { A.data = data; A.mine = mine; }
+        const L = H.learn();
+        if (L && L.visible()) { try { const v = await H.api('GET', '/learn'); if (seq === A.seq) A.vids = v.videos || []; } catch { /* sin videos por ahora: se queda con lo que había */ } } else A.vids = [];
+        if (seq !== A.seq) return;
         if (shown()) H.render();
     }
-    const enter = () => { load(); };
+    const enter = (keep) => { if (!keep) A.sel = 0; load(); };
+    // se agregó o se quitó un negocio: si el aliado abierto ya no está, se regresa a la lista, y todo se vuelve a leer
+    function afterLinks() { if (A.sel && !(S.me.links || []).some((l) => l.id === A.sel)) A.sel = 0; load(); }
 
-    // ---- la lista ----
+    // ---- piezas ----
+    const links = () => (S.me && S.me.links) || [];
+    const mineBy = () => { const m = {}; A.mine.forEach((x) => { m[x.linkId] = x; }); return m; };
+    // los aliados con su cita más próxima primero; después, en el orden que la persona eligió; los que ya no están disponibles al final
+    function rows() {
+        const by = mineBy(); const order = H.person().order || [];
+        const rank = (l) => { const i = order.indexOf(l.id); return i < 0 ? 1e6 + l.id : i; };
+        const when = (r) => (r.st && r.st.next ? Date.parse(r.st.next.startsAt) : Infinity);
+        return links().map((l) => ({ l, st: by[l.id] || null })).sort((a, b) => {
+            const ua = a.st ? 0 : 1; const ub = b.st ? 0 : 1; if (ua !== ub) return ua - ub;
+            const wa = when(a); const wb = when(b); if (wa !== wb) return wa < wb ? -1 : 1;
+            return rank(a.l) - rank(b.l);
+        });
+    }
+    const brand = (l) => `style="--b:${esc(l.primary || '#5d6673')};--bi:${esc(l.ink || '#ffffff')}"`;
+    const initial = (l) => esc((Array.from(l.name || '?')[0] || '?').toUpperCase());
+    const logo = (l, big) => `<span class="al-logo${big ? ' big' : ''}" aria-hidden="true">${l.logoUrl ? `<img src="${esc(l.logoUrl)}" alt="">` : initial(l)}</span>`;
+    const hiddenIds = () => ((H.person() && H.person().hidden) || []);
+    const sec = (title, right) => `<div class="al-sec"><h2>${esc(title)}</h2>${right ? `<span>${esc(right)}</span>` : ''}</div>`;
+    const pillOf = (st) => {
+        if (st.next) { const n = dayDiff(st.next.date); return n === 0 ? T('al_p_today') : n === 1 ? T('al_p_tomorrow') : T('al_p_date', { date: shortDay(st.next.date) }); }
+        return !st.visits && !st.history.length ? T('al_new') : '';
+    };
+    const newVideos = () => { const L = H.learn(); return L && L.visible() ? L.newCount() : 0; };
+
+    function chips(rs) {
+        const up = rs.reduce((n, r) => n + (r.st ? r.st.upcoming : 0), 0); const nv = newVideos();
+        const items = [T(rs.length === 1 ? 'al_n1' : 'al_n', { n: rs.length })];
+        if (up) items.push(T(up === 1 ? 'al_c1' : 'al_c', { n: up }));
+        if (nv) items.push(T(nv === 1 ? 'al_v1' : 'al_v', { n: nv }));
+        return `<ul class="al-chips" aria-label="${esc(T('al_sum'))}">${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+    }
+    function spotlight(rs) {
+        const r = rs.find((x) => x.st && x.st.next); if (!r) return '';
+        const n = r.st.next; const cd = countdown(n.startsAt);
+        const who = n.staffName ? ` · ${T('al_with', { name: n.staffName })}` : '';
+        return `<section class="al-next" ${brand(r.l)} aria-label="${esc(T('al_next'))}"><span class="al-lbl">${esc(T('al_next'))}</span>`
+            + `<div class="al-when"><b>${esc(whenText(n))}</b>${cd ? `<span class="al-in">${esc(cd)}</span>` : ''}</div><p>${esc(n.serviceName)}${esc(who)}</p>`
+            + `<div class="al-row"><small>${esc([r.l.name, n.siteName].filter(Boolean).join(' · '))}</small><button type="button" class="al-on" data-act="al-app" data-link="${r.l.id}">${esc(T('al_see'))}</button></div></section>`;
+    }
+    function allyCard(l, st) {
+        if (!st) { // el negocio ya no está disponible: solo se puede quitar
+            return `<article class="al-mine off"><div class="al-hd static" ${brand(l)}>${logo(l)}<div class="al-nm"><b>${esc(l.name)}</b><small>${esc(T('al_gone'))}</small></div></div>`
+                + `<div class="al-acts"><button type="button" class="mi-btn danger small" data-act="remove-ask" data-id="${l.id}">${esc(T('remove'))}</button></div></article>`;
+        }
+        const pill = pillOf(st); const off = hiddenIds().includes(l.id);
+        const sub = [giroText(l), st.since ? T('al_since', { date: sinceText(st.since) }) : ''].filter(Boolean).join(' · ');
+        const head = `<button type="button" class="al-hd" ${brand(l)} data-act="al-open" data-link="${l.id}">${logo(l)}<span class="al-nm"><b>${esc(l.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>`
+            + `${pill ? `<span class="al-pill">${esc(pill)}</span>` : ''}${off ? `<span class="al-pill">${esc(T('hiddenTag'))}</span>` : ''}<i class="al-chev">${CHEV}</i></button>`;
+        const first = st.services[0];
+        const facts = st.visits > 0
+            ? `<dl class="al-facts"><div><dt>${esc(T('al_f_visits'))}</dt><dd>${st.visits}</dd></div><div><dt>${esc(T('al_f_last'))}</dt><dd>${esc(shortDay(st.lastDate))}</dd></div><div><dt>${esc(T('al_f_fav'))}</dt><dd>${esc(st.favorite || '—')}</dd></div></dl>`
+            : `<dl class="al-facts two"><div><dt>${esc(T('al_f_visits'))}</dt><dd>0</dd></div>${first ? `<div><dt>${esc(T('al_f_start'))}</dt><dd>${esc(first.name)}${meta(first, st.currency) ? `<small>${esc(meta(first, st.currency))}</small>` : ''}</dd></div>` : ''}</dl>`;
+        const a = st.again; const price = a ? money(a.price, st.currency) : '';
+        const primary = a
+            ? `<button type="button" class="mi-btn al-again" data-act="al-again" data-link="${l.id}" data-svc="${a.serviceId}" data-staff="${a.staffId || 0}">${AGAIN}<span>${esc(T('al_again_one', { svc: a.name }))}${price ? ` · ${esc(price)}` : ''}</span></button><button type="button" class="mi-btn ghost" data-act="al-app" data-link="${l.id}" aria-label="${esc(T('al_open_of', { biz: l.name }))}">${esc(T('al_open_app'))}</button>`
+            : `<button type="button" class="mi-btn al-wide" data-act="al-app" data-link="${l.id}">${esc(T(st.visits ? 'al_book' : 'al_first'))}</button>`;
+        return `<article class="al-mine">${head}${facts}<div class="al-acts${a ? '' : ' one'}">${primary}</div></article>`;
+    }
+    function videosSection() {
+        const L = H.learn(); if (!(L && L.visible())) return '';
+        const nv = L.newCount();
+        const top = A.vids.slice().sort((x, y) => Number(!!y.isNew) - Number(!!x.isNew)).slice(0, 2);
+        const head = sec(T('al_h_vids'), nv ? T(nv === 1 ? 'al_v1' : 'al_v', { n: nv }) : '');
+        if (!top.length) return `<section class="al-block">${head}<div class="mi-list">${H.learnTile()}</div></section>`;
+        return `<section class="al-block">${head}<div class="al-card flat">${top.map((v) => vidRow(v, true)).join('')}<button type="button" class="al-link" data-act="al-videos" data-link="0">${esc(T('al_v_all'))}</button></div></section>`;
+    }
+    const vidRow = (v, withBiz) => `<button type="button" class="al-vid" data-act="al-videos" data-link="${v.linkId}"><span class="al-play">${PLAY}</span><span class="al-vt"><b>${esc(v.title)}</b>${withBiz ? `<small>${esc(v.businessName)}</small>` : ''}</span>${v.isNew ? `<span class="al-tag">${esc(T('al_v_tag'))}</span>` : ''}</button>`;
+
+    // ---- «Descubre más aliados»: los que todavía no son tuyos ----
     const matches = (a) => {
         if (A.giro !== 'all' && a.giro !== A.giro) return false;
         const q = A.q.trim().toLowerCase(); if (!q) return true;
         return a.name.toLowerCase().includes(q) || a.services.some((s) => s.name.toLowerCase().includes(q));
     };
+    const discoverList = () => A.data.map((a, i) => ({ a, i })).filter((x) => !x.a.linkId);
     function card(a, i) {
         const q = A.q.trim().toLowerCase();
         const open = !!A.open[i]; const many = a.services.length > 3;
@@ -72,27 +196,89 @@ window.MiAllies = function MiAllies(H) {
         const svcs = q ? a.services.slice().sort((x, y) => Number(y.name.toLowerCase().includes(q)) - Number(x.name.toLowerCase().includes(q))) : a.services;
         const list = open || !many ? svcs : svcs.slice(0, 3);
         const row = (s) => `<li><div class="al-st"><b>${esc(s.name)}</b>${meta(s, a.currency) ? `<small>${esc(meta(s, a.currency))}</small>` : ''}</div><button type="button" class="mi-btn al-ask" data-act="al-ask" data-ally="${i}" data-svc="${s.id}" aria-label="${esc(T('al_ask_for', { svc: s.name, biz: a.name }))}">${esc(T('al_ask'))}</button></li>`;
-        return `<article class="al-card"><div class="al-head">${H.svcLogo(a)}<div class="al-tn"><strong>${esc(a.name)}</strong>${giroText(a) ? `<small>${esc(giroText(a))}</small>` : ''}</div>${a.linkId ? `<span class="al-tag">${esc(T('al_mine'))}</span>` : ''}</div>`
+        return `<article class="al-card"><div class="al-head">${H.svcLogo(a)}<div class="al-tn"><strong>${esc(a.name)}</strong>${giroText(a) ? `<small>${esc(giroText(a))}</small>` : ''}</div></div>`
             + `<ul class="al-svcs">${list.map(row).join('')}</ul>${many ? `<button type="button" class="al-link" data-act="al-more" data-ally="${i}" aria-expanded="${open}">${esc(open ? T('al_less') : T('al_more', { n: a.services.length }))}</button>` : ''}</article>`;
     }
     function listHtml() {
-        if (A.error && !A.data) return `<div class="al-state"><p class="mi-empty">${esc(T('al_err'))}</p><button type="button" class="mi-btn block" data-act="al-retry">${esc(T('al_retry'))}</button></div>`;
-        if (A.data === null) return `<p class="mi-muted" style="margin:0" role="status">${esc(T('al_loading'))}</p>`;
-        if (!A.data.length) return `<div class="al-state"><p class="mi-empty"><b>${esc(T('al_empty'))}</b><br>${esc(T('al_empty_p'))}</p></div>`;
-        const shownAllies = A.data.map((a, i) => ({ a, i })).filter((x) => matches(x.a));
+        const disc = discoverList();
+        if (!disc.length) return `<p class="mi-empty">${esc(A.data.length ? T('al_disc_mine') : T('al_empty'))}${A.data.length ? '' : `<br>${esc(T('al_empty_p'))}`}</p>`;
+        const shownAllies = disc.filter((x) => matches(x.a));
         if (!shownAllies.length) return `<p class="mi-empty">${esc(T('al_none'))}</p>`;
         return `<div class="al-list">${shownAllies.map((x) => card(x.a, x.i)).join('')}</div>`;
     }
-    function view() {
-        const data = A.data || [];
-        const giros = []; data.forEach((a) => { if (!giros.some((g) => g.id === a.giro)) giros.push({ id: a.giro, label: giroText(a) }); });
-        const search = data.length >= 6 ? `<div class="mi-field"><input id="mi-al-q" type="search" data-al="q" placeholder="${esc(T('al_search'))}" aria-label="${esc(T('al_search'))}" maxlength="40" value="${esc(A.q)}"></div>` : '';
-        const chips = giros.length >= 2 ? `<div class="al-fil" role="group" aria-label="${esc(T('al_giro'))}"><button type="button" class="al-chip${A.giro === 'all' ? ' on' : ''}" data-act="al-giro" data-g="all" aria-pressed="${A.giro === 'all'}">${esc(T('al_all'))}</button>${giros.map((g) => `<button type="button" class="al-chip${A.giro === g.id ? ' on' : ''}" data-act="al-giro" data-g="${esc(g.id)}" aria-pressed="${A.giro === g.id}">${esc(g.label || g.id)}</button>`).join('')}</div>` : '';
-        const hero = `<div class="al-hero"><span class="al-ov">${esc(T('al_ov'))}</span><h2>${esc(T('al_h'))}</h2><p class="al-hp">${esc(T('al_p'))}</p><p class="al-nc">${SHIELD}<span>${esc(T('al_nc'))}</span></p></div>`;
-        return `<main class="mi-main al-main" aria-label="${esc(T('al_region'))}">${hero}${search}${chips}<div id="al-list">${listHtml()}</div></main>`;
+    function discover() {
+        const disc = discoverList();
+        const giros = []; disc.forEach((x) => { if (!giros.some((g) => g.id === x.a.giro)) giros.push({ id: x.a.giro, label: giroText(x.a) }); });
+        const search = disc.length >= 6 ? `<div class="mi-field"><input id="mi-al-q" type="search" data-al="q" placeholder="${esc(T('al_search'))}" aria-label="${esc(T('al_search'))}" maxlength="40" value="${esc(A.q)}"></div>` : '';
+        const fil = giros.length >= 2 ? `<div class="al-fil" role="group" aria-label="${esc(T('al_giro'))}"><button type="button" class="al-chip${A.giro === 'all' ? ' on' : ''}" data-act="al-giro" data-g="all" aria-pressed="${A.giro === 'all'}">${esc(T('al_all'))}</button>${giros.map((g) => `<button type="button" class="al-chip${A.giro === g.id ? ' on' : ''}" data-act="al-giro" data-g="${esc(g.id)}" aria-pressed="${A.giro === g.id}">${esc(g.label || g.id)}</button>`).join('')}</div>` : '';
+        return `<section class="al-block" id="al-disc" tabindex="-1">${sec(T('al_h_disc'))}<p class="al-hp">${esc(T('al_p'))}</p>${search}${fil}<div id="al-list">${listHtml()}</div></section>`;
+    }
+    const note = () => `<p class="al-nc">${SHIELD}<span>${esc(T('al_nc'))}</span></p>`;
+    const main = (inner) => `<main class="mi-main al-main" aria-label="${esc(T('al_region'))}">${inner}</main>`;
+
+    // ---- sin ningún aliado todavía ----
+    function welcome() {
+        const logos = A.data.slice(0, 4).map((a) => `<span class="al-bubble" ${brand(a)}>${logo(a)}</span>`).join('');
+        const opts = `<div class="al-opts"><button type="button" class="al-opt" data-act="al-add"><span class="al-oi">${KEY}</span><span class="al-ot"><b>${esc(T('al_e_code'))}</b><small>${esc(T('al_e_code_s'))}</small></span><i class="al-chev">${CHEV}</i></button>`
+            + `${discoverList().length ? `<button type="button" class="al-opt" data-act="al-find"><span class="al-oi">${FIND}</span><span class="al-ot"><b>${esc(T('al_e_find'))}</b><small>${esc(T('al_e_find_s'))}</small></span><i class="al-chev">${CHEV}</i></button>` : ''}</div>`;
+        return `<section class="al-welcome">${logos ? `<div class="al-stack" aria-hidden="true">${logos}</div>` : ''}<h2>${esc(T('al_e_h'))}</h2><p>${esc(T('al_e_p'))}</p></section>${opts}${S.addOpen ? H.addBlock() : ''}`;
     }
 
-    // ---- la hoja de «Pedir» ----
+    // ---- la pantalla principal ----
+    function home() {
+        const rs = rows();
+        if (!rs.length) return main(`${welcome()}${discover()}${note()}`);
+        return main(`${chips(rs)}${spotlight(rs)}<section class="al-block">${sec(T('al_h_mine'))}<div class="al-mine-list">${rs.map((r) => allyCard(r.l, r.st)).join('')}</div></section>${videosSection()}${discover()}${H.addBlock()}${note()}`);
+    }
+
+    // ---- la pantalla de UN aliado ----
+    function detail(l) {
+        const st = mineBy()[l.id] || null; const off = hiddenIds().includes(l.id);
+        const back = `<div class="al-back"><button type="button" class="mi-btn ghost small" data-act="al-back">‹ ${esc(T('navAllies'))}</button></div>`;
+        const sub = [giroText(l), st && st.since ? T('al_since', { date: sinceText(st.since) }) : ''].filter(Boolean).join(' · ');
+        const hero = `<section class="al-hero2" ${brand(l)}><div class="al-h2top">${logo(l, true)}<div><h2>${esc(l.name)}</h2>${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>${st ? `<button type="button" class="al-on block" data-act="al-app" data-link="${l.id}">${esc(T('al_d_open'))}</button>` : `<p class="al-gone">${esc(T('al_gone'))}</p>`}</section>`;
+        let body = '';
+        if (st) {
+            if (st.next) {
+                const n = st.next;
+                body += `<section class="mi-card"><h3 class="al-h3">${esc(T('al_d_next'))}</h3><div class="al-line"><div><b>${esc(whenText(n))}</b><small>${esc([n.serviceName, n.staffName ? T('al_with', { name: n.staffName }) : '', n.siteName].filter(Boolean).join(' · '))}</small></div><span class="mi-status ${esc(n.status)}">${esc(T(`st_${n.status}`))}</span></div></section>`;
+            }
+            if (st.again) {
+                const a = st.again; const price = money(a.price, st.currency);
+                body += `<section class="mi-card al-again-card"><h3 class="al-h3">${esc(T('al_d_again'))}</h3><p class="mi-muted" style="margin:0">${esc(T('al_d_again_p'))}</p>`
+                    + `<div class="al-line"><div><b>${esc(a.name)}</b><small>${esc([a.staffName ? T('al_with', { name: a.staffName }) : '', dur(a.durationMin)].filter(Boolean).join(' · '))}</small></div>${price ? `<b>${esc(price)}</b>` : ''}</div>`
+                    + `<button type="button" class="mi-btn block al-again" data-act="al-again" data-link="${l.id}" data-svc="${a.serviceId}" data-staff="${a.staffId || 0}">${AGAIN}<span>${esc(T('al_d_pick'))}</span></button></section>`;
+            }
+            const hist = st.history.map((h) => `<li class="al-hrow"><div><b>${esc(shortDay(h.date))} · ${esc(h.serviceName)}</b>${h.staffName ? `<small>${esc(h.staffName)}</small>` : ''}</div><span class="al-sc ${h.status === 'done' ? 'ok' : 'no'}">${esc(T(h.status === 'done' ? 'al_st_done' : 'al_st_cancelled'))}</span></li>`).join('');
+            const facts = st.visits > 0 ? `<dl class="al-facts"><div><dt>${esc(T('al_f_visits'))}</dt><dd>${st.visits}</dd></div><div><dt>${esc(T('al_f_last'))}</dt><dd>${esc(shortDay(st.lastDate))}</dd></div><div><dt>${esc(T('al_f_fav'))}</dt><dd>${esc(st.favorite || '—')}</dd></div></dl>` : '';
+            body += `<section class="mi-card"><h3 class="al-h3">${esc(T('al_d_hist'))}</h3>${facts}${hist ? `<ul class="al-hlist">${hist}</ul>` : `<p class="mi-muted" style="margin:0">${esc(T('al_d_hist_none'))}</p>`}</section>`;
+            if (st.services.length) {
+                const key = `s${l.id}`; const many = st.services.length > 3; const open = !!A.open[key];
+                const list = open || !many ? st.services : st.services.slice(0, 3);
+                body += `<section class="mi-card"><h3 class="al-h3">${esc(T('al_d_svcs'))}</h3><ul class="al-svcs">${list.map((s) => `<li><div class="al-st"><b>${esc(s.name)}</b>${meta(s, st.currency) ? `<small>${esc(meta(s, st.currency))}</small>` : ''}</div><button type="button" class="mi-btn al-ask" data-act="al-svc" data-link="${l.id}" data-svc="${s.id}" aria-label="${esc(T('al_ask_for', { svc: s.name, biz: l.name }))}">${esc(T('al_ask'))}</button></li>`).join('')}</ul>`
+                    + `${many ? `<button type="button" class="al-link" data-act="al-svcs-more" data-link="${l.id}" aria-expanded="${open}">${esc(open ? T('al_less') : T('al_more', { n: st.services.length }))}</button>` : ''}</section>`;
+            }
+            const vids = A.vids.filter((v) => v.linkId === l.id).sort((x, y) => Number(!!y.isNew) - Number(!!x.isNew));
+            if (vids.length) body += `<section class="mi-card"><h3 class="al-h3">${esc(T('al_d_vids'))}</h3><div class="al-vlist">${vids.slice(0, 2).map((v) => vidRow(v, false)).join('')}</div><button type="button" class="al-link" data-act="al-videos" data-link="${l.id}">${esc(T('al_d_vall'))}</button></section>`;
+        }
+        const admin = `<section class="mi-card"><h3 class="al-h3">${esc(T('al_d_admin'))}</h3>`
+            + (st ? `<div class="al-line"><div><b>${esc(T(off ? 'al_d_show' : 'al_d_hide'))}</b>${off ? '' : `<small>${esc(T('al_d_hide_p'))}</small>`}</div><button type="button" class="mi-btn ghost small" data-act="hide-toggle" data-id="${l.id}">${esc(T(off ? 'show' : 'hide'))}</button></div>` : '')
+            + `<div class="al-line"><div><b>${esc(T('al_d_remove'))}</b></div><button type="button" class="mi-btn danger small" data-act="remove-ask" data-id="${l.id}">${esc(T('remove'))}</button></div></section>`;
+        return main(`${back}${hero}${body}${admin}`);
+    }
+
+    function view() {
+        if (A.data === null) {
+            return main(A.error
+                ? `<div class="al-state"><p class="mi-empty">${esc(T('al_err'))}</p><button type="button" class="mi-btn block" data-act="al-retry">${esc(T('al_retry'))}</button></div>`
+                : `<p class="mi-muted" style="margin:0" role="status">${esc(T('al_loading'))}</p>`);
+        }
+        const sel = A.sel ? links().find((l) => l.id === A.sel) : null;
+        if (A.sel && !sel) A.sel = 0;
+        return sel ? detail(sel) : home();
+    }
+
+    // ---- la hoja de «Pedir» (Descubre más aliados) ----
     function modal(m) {
         const a = A.data && A.data[m.ally]; const s = a && a.services.find((x) => x.id === m.svc);
         if (!a || !s) return '';
@@ -120,12 +306,25 @@ window.MiAllies = function MiAllies(H) {
             if (S.modal === m) H.render();
         }
     }
+    // «Pedir de nuevo» y «Pedir» de un aliado ya tuyo: abre la agenda del negocio con el servicio (y quien te atendió) ya escogidos; si algo falla, un aviso corto
+    async function openWith(link, svc, staff) {
+        try { await H.openBiz(link, svc, staff > 0 ? staff : undefined); } catch (e) { if (H.fail(e, true)) return; H.toast(e && (e.code === 'NOT_AVAILABLE' || e.code === 'NOT_FOUND') ? T('al_e_gone') : H.errText(e)); }
+    }
 
     // ---- clics y búsqueda ----
     // al repintar, el cursor vuelve al mismo botón (así quien usa teclado o lector de pantalla no pierde el lugar)
     const keep = (match) => { const b = [...document.querySelectorAll('.al-main button')].find(match); if (b) b.focus(); };
+    const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     async function click(act, el) {
         switch (act) {
+            case 'al-open': A.y = window.scrollY || 0; A.sel = Number(el.dataset.link); H.render(); window.scrollTo(0, 0); { const b = document.querySelector('.al-back button'); if (b) b.focus({ preventScroll: true }); } break;
+            case 'al-back': { const id = A.sel; A.sel = 0; H.render(); window.scrollTo(0, A.y || 0); keep((b) => b.dataset.act === 'al-open' && Number(b.dataset.link) === id); break; }
+            case 'al-app': await H.openBiz(Number(el.dataset.link)); break; // abre la app del negocio (el error, si hay, lo enseña mi-app.js)
+            case 'al-again': case 'al-svc': await openWith(Number(el.dataset.link), Number(el.dataset.svc), Number(el.dataset.staff) || 0); break;
+            case 'al-videos': H.openLearn(Number(el.dataset.link) || 0); break;
+            case 'al-svcs-more': { const k = `s${el.dataset.link}`; A.open[k] = !A.open[k]; H.render(); const l = el.dataset.link; keep((b) => b.dataset.act === 'al-svcs-more' && b.dataset.link === l); break; }
+            case 'al-add': S.addOpen = true; H.render(); H.focusAdd(); break; // «Tengo su código»: el formulario abierto y el cursor en el código
+            case 'al-find': { const d = document.getElementById('al-disc'); if (d) { d.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); d.focus({ preventScroll: true }); } break; }
             case 'al-ask': { const i = Number(el.dataset.ally); const a = A.data && A.data[i]; if (!a) break; S.modal = { type: 'al-sheet', ally: i, svc: Number(el.dataset.svc), busy: false, error: '', needPin: false }; H.render(); break; }
             case 'al-go': await go(); break;
             case 'al-pin': { const a = A.data && A.data[Number(el.dataset.ally)]; S.modal = null; if (a && a.code) H.goAdd(a.code); else H.render(); break; }
@@ -141,6 +340,6 @@ window.MiAllies = function MiAllies(H) {
         A.q = t.value; const box = document.getElementById('al-list'); if (box) box.innerHTML = listHtml();
         return true;
     }
-    return { visible, view, enter, modal, focus, click, input, reset };
+    return { visible, view, enter, afterLinks, modal, focus, click, input, reset };
 };
 })();

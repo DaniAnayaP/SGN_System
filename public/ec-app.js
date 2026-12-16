@@ -293,17 +293,22 @@ const bookingServices = () => S.info.services;
 const bookingStaff = () => S.info.staff;
 // Con 2 o más sucursales activas el negocio manda su lista (info.branches) y se escoge la sucursal primero; si no, no se pregunta nada.
 // «Pedir» desde Aliados (Mi cartera): Mi cartera deja en esta pestaña la marca «<clave>:<servicio>»; al abrir, el agendado empieza con ese servicio ya escogido (solo si la marca es de ESTE negocio)
-const takePick = () => { try { const v = window.sessionStorage.getItem('ec.pick') || ''; window.sessionStorage.removeItem('ec.pick'); const m = /^([A-Za-z0-9_-]{22}):(\d{1,10})$/.exec(v); return m && m[1] === CFG.token ? Number(m[2]) : 0; } catch { return 0; } };
+// «<clave>:<servicio>» o «<clave>:<servicio>:<quién atiende>» (Aliados › «Pedir de nuevo» lleva también a quien te atendió la última vez)
+const takePick = () => { try { const v = window.sessionStorage.getItem('ec.pick') || ''; window.sessionStorage.removeItem('ec.pick'); const m = /^([A-Za-z0-9_-]{22}):(\d{1,10})(?::(\d{1,10}))?$/.exec(v); return m && m[1] === CFG.token ? { svc: Number(m[2]), staff: Number(m[3] || 0) } : null; } catch { return null; } };
 const needSite = () => !!(S.info && S.info.branches && S.info.branches.length >= 2);
 const firstStep = () => (needSite() ? 0 : 1);
 // el servicio que se escogió en Aliados: el agendado empieza ya con él (si el negocio tiene varias sucursales, primero se escoge la sucursal)
-function bookWithService(id) {
+// staffId (opcional): quien te atendió la última vez; si todavía está en el equipo se escoge él y se salta directo al día y la hora, si no, se te deja escoger como siempre
+function bookWithService(id, staffId) {
     const svc = (S.info && S.info.services || []).find((x) => x.id === id);
     if (!svc) return;
     bookStart();
     const b = S.booking; if (!b) return;
     b.service = svc;
-    if (b.step === 1) { b.step = S.info.staff.length === 1 ? 3 : 2; if (b.step === 3) { b.staff = S.info.staff[0].id; b.staffName = S.info.staff[0].name; } }
+    if (b.step === 1) {
+        const member = (staffId && S.info.staff.find((m) => m.id === staffId)) || (S.info.staff.length === 1 ? S.info.staff[0] : null);
+        if (member) { b.step = 3; b.staff = member.id; b.staffName = member.name; } else b.step = 2;
+    }
     render();
 }
 function bookStart() {
@@ -516,9 +521,9 @@ async function boot() {
     const err = await loadInfo();
     S.loading = false;
     if (!err && S.session) await loadMe(true);
-    const pick = !err && S.session ? takePick() : 0;
+    const pick = !err && S.session ? takePick() : null;
     render();
-    if (pick && !PREVIEW) bookWithService(pick);
+    if (pick && !PREVIEW) bookWithService(pick.svc, pick.staff);
 }
 render();
 boot();

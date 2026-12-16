@@ -1,18 +1,119 @@
-/* «Mi cartera» (App 2) · ALIADOS (Daniel, 2026-12-15): la pestaña de los negocios de SGN que ofrecen sus servicios. Hereda los colores de la persona (--mi-*): claro, oscuro, el color elegido y la letra grande salen solos (todo en rem). */
+/* «Mi cartera» (App 2) · ALIADOS (Daniel, 2026-12-15 y 2026-12-16): «Mis aliados» (tarjetas con la marca de cada negocio), la pantalla de un aliado y «Descubre más aliados».
+   Hereda los colores de la persona (--mi-*): claro, oscuro, el color elegido y la letra grande salen solos (todo en rem). Sobre la marca de un negocio (--b) el texto lleva SU tinta (--bi), la misma que ya usa su logo. */
 .al-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; align-content: start; }
-.al-hero { border: 1px solid var(--mi-line); border-radius: 20px; padding: 1.05rem; background: var(--mi-card); background: linear-gradient(155deg, color-mix(in srgb, var(--mi-primary) 15%, var(--mi-card)) 0%, var(--mi-card) 64%); box-shadow: var(--mi-shadow); display: grid; gap: .6rem; }
-.al-ov { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--mi-primary-text, var(--mi-primary)); }
-:root[data-theme="dark"] .al-ov { color: var(--mi-primary-text, color-mix(in srgb, var(--mi-primary) 55%, #fff)); }
-.al-hero h2 { margin: 0; font-size: 1.4rem; line-height: 1.12; letter-spacing: -.015em; }
+.al-block { display: grid; gap: .7rem; min-width: 0; }
+.al-sec { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin: .2rem .1rem 0; }
+.al-sec h2 { margin: 0; font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 800; color: var(--mi-muted); }
+.al-sec span { font-size: .78rem; color: var(--mi-muted); }
 .al-hp { margin: 0; color: var(--mi-muted); font-size: .9rem; }
 .al-nc { margin: 0; display: flex; align-items: center; gap: .45rem; color: var(--mi-muted); font-size: .78rem; }
 .al-nc svg { width: 1rem; height: 1rem; flex: 0 0 auto; }
+.al-main > .al-nc { justify-content: center; }
 
+/* el resumen de arriba */
+.al-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.al-chips li { display: inline-flex; align-items: center; min-height: 1.9rem; padding: 0 .75rem; border-radius: 99px; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-text); font-size: .8rem; font-weight: 800; }
+
+/* lo que pinta con la marca del negocio: la cita más próxima, la cabeza de cada tarjeta y la cabeza de un aliado */
+.al-next, .al-hd, .al-hero2 { background-color: var(--b, var(--mi-primary)); background-image: linear-gradient(140deg, rgba(255, 255, 255, .14), rgba(0, 0, 0, .12)); color: var(--bi, var(--mi-ink)); }
+.al-next { border-radius: 20px; padding: 1rem; display: grid; gap: .5rem; box-shadow: var(--mi-shadow); }
+.al-lbl { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; opacity: .9; }
+.al-when { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+.al-when b { font-size: 1.45rem; line-height: 1.1; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.al-in, .al-pill { flex: 0 0 auto; font-size: .72rem; font-weight: 800; border-radius: 99px; padding: .22rem .65rem; background: color-mix(in srgb, var(--bi, #fff) 20%, transparent); border: 1px solid color-mix(in srgb, var(--bi, #fff) 35%, transparent); white-space: nowrap; }
+.al-next p { margin: 0; font-size: .95rem; overflow-wrap: anywhere; }
+.al-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .15rem; }
+.al-row small { opacity: .9; font-size: .8rem; min-width: 0; overflow-wrap: anywhere; }
+.al-on { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1.1rem; border: 0; border-radius: 12px; background: var(--bi, #fff); color: var(--b, #000); font: inherit; font-weight: 800; font-size: .9rem; cursor: pointer; }
+.al-on.block { width: 100%; }
+.al-logo { flex: 0 0 auto; width: 2.7rem; height: 2.7rem; border-radius: 12px; display: grid; place-items: center; overflow: hidden; font-weight: 800; font-size: 1.15rem; background: color-mix(in srgb, var(--bi, #fff) 18%, transparent); border: 1px solid color-mix(in srgb, var(--bi, #fff) 32%, transparent); color: var(--bi, #fff); }
+.al-logo.big { width: 3.6rem; height: 3.6rem; border-radius: 16px; font-size: 1.6rem; }
+.al-logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; display: block; }
+
+/* «Mis aliados»: una tarjeta por negocio */
+.al-mine-list { display: grid; gap: .8rem; }
+.al-mine { border: 1px solid var(--mi-line); border-radius: 20px; background: var(--mi-card); box-shadow: var(--mi-shadow); overflow: hidden; min-width: 0; }
+.al-mine.off { opacity: .88; }
+.al-hd { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .7rem; width: 100%; min-height: 3.6rem; padding: .8rem .85rem; border: 0; font: inherit; text-align: left; cursor: pointer; }
+.al-hd.static { cursor: default; }
+.al-hd:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: -3px; }
+.al-nm { flex: 1 1 8rem; min-width: 0; display: grid; gap: .1rem; }
+.al-nm b { font-size: 1rem; line-height: 1.2; overflow-wrap: break-word; }
+.al-nm small { font-size: .78rem; opacity: .9; overflow-wrap: break-word; }
+.al-chev { flex: 0 0 auto; margin-left: auto; width: 1.1rem; height: 1.1rem; display: inline-grid; opacity: .85; }
+.al-chev svg { width: 100%; height: 100%; }
+.al-facts { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1.5fr); margin: 0; padding: .75rem .85rem .15rem; }
+.al-facts.two { grid-template-columns: minmax(0, .8fr) minmax(0, 2fr); }
+.al-facts div { padding: 0 .55rem; border-left: 1px solid var(--mi-line); min-width: 0; }
+.al-facts div:first-child { padding-left: 0; border-left: 0; }
+.al-facts dt { font-size: .7rem; font-weight: 700; color: var(--mi-muted); }
+.al-facts dd { margin: .1rem 0 0; font-size: .86rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.al-facts dd small { display: block; font-weight: 400; color: var(--mi-muted); font-size: .75rem; }
+.mi-card .al-facts { padding: 0; }
+.al-acts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding: .6rem .85rem .85rem; }
+.al-acts.one { grid-template-columns: minmax(0, 1fr); }
+:root[data-size="large"] .al-acts { grid-template-columns: minmax(0, 1fr); }
+.al-again { gap: .45rem; text-align: center; line-height: 1.25; padding: .5rem .8rem; }
+.al-again svg { width: 1rem; height: 1rem; flex: 0 0 auto; }
+.al-wide { width: 100%; }
+
+/* videos de mis aliados */
+.al-card.flat { gap: .15rem; }
+.al-vid { display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 3rem; padding: .35rem .3rem; border: 0; border-radius: 12px; background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.al-vid:focus-visible, .al-opt:focus-visible, .al-on:focus-visible, .al-hd:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.al-play { flex: 0 0 auto; width: 2.3rem; height: 2.3rem; border-radius: 10px; background: var(--mi-soft); color: var(--mi-primary-text, var(--mi-primary)); display: grid; place-items: center; }
+.al-play svg { width: 1rem; height: 1rem; }
+.al-vt { flex: 1 1 auto; min-width: 0; display: grid; gap: .05rem; }
+.al-vt b { font-size: .9rem; line-height: 1.25; overflow-wrap: anywhere; }
+.al-vt small { color: var(--mi-muted); font-size: .78rem; }
+.al-vlist { display: grid; gap: .1rem; }
+
+/* sin ningún aliado todavía */
+.al-welcome { display: grid; justify-items: center; gap: .55rem; text-align: center; padding: .6rem .4rem .2rem; }
+.al-welcome h2 { margin: 0; font-size: 1.4rem; line-height: 1.15; letter-spacing: -.015em; text-wrap: balance; }
+.al-welcome p { margin: 0; color: var(--mi-muted); font-size: .92rem; max-width: 32rem; }
+.al-stack { display: flex; justify-content: center; margin-bottom: .3rem; }
+.al-bubble { width: 3.5rem; height: 3.5rem; border-radius: 50%; margin-left: -.8rem; display: grid; place-items: center; overflow: hidden; background: var(--b, var(--mi-primary)); color: var(--bi, var(--mi-ink)); border: 3px solid var(--mi-bg, var(--mi-card)); }
+.al-bubble:first-child { margin-left: 0; }
+.al-bubble .al-logo { width: 100%; height: 100%; border: 0; border-radius: 0; background: transparent; }
+.al-opts { display: grid; gap: .5rem; }
+.al-opt { display: flex; align-items: center; gap: .8rem; width: 100%; min-height: 3.5rem; padding: .7rem .85rem; border: 1px solid var(--mi-line); border-radius: 16px; background: var(--mi-card); color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.al-oi { flex: 0 0 auto; width: 2.4rem; height: 2.4rem; border-radius: 12px; background: var(--mi-soft); color: var(--mi-muted); display: grid; place-items: center; }
+.al-oi svg { width: 1.2rem; height: 1.2rem; }
+.al-ot { flex: 1 1 auto; min-width: 0; display: grid; gap: .05rem; }
+.al-ot b { font-size: .95rem; }
+.al-ot small { color: var(--mi-muted); font-size: .8rem; }
+.al-opt .al-chev { color: var(--mi-muted); }
+
+/* la pantalla de un aliado */
+.al-back .mi-btn { justify-self: start; }
+.al-hero2 { border-radius: 22px; padding: 1rem; display: grid; gap: .8rem; box-shadow: var(--mi-shadow); }
+.al-h2top { display: flex; align-items: center; gap: .85rem; }
+.al-hero2 h2 { margin: 0; font-size: 1.3rem; line-height: 1.15; overflow-wrap: anywhere; }
+.al-hero2 small { display: block; margin-top: .15rem; opacity: .9; font-size: .8rem; }
+.al-gone { margin: 0; font-size: .9rem; }
+.al-h3 { margin: 0; font-size: .98rem; }
+.al-line { display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-width: 0; }
+.al-line > div { min-width: 0; display: grid; gap: .1rem; }
+.al-line b { font-size: .92rem; line-height: 1.25; overflow-wrap: anywhere; }
+.al-line small { color: var(--mi-muted); font-size: .8rem; overflow-wrap: anywhere; }
+.al-line .mi-status { flex: 0 0 auto; }
+.al-hlist { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.al-hrow { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding-top: .55rem; border-top: 1px solid var(--mi-line); }
+.al-hrow div { min-width: 0; display: grid; gap: .05rem; }
+.al-hrow b { font-size: .88rem; line-height: 1.25; overflow-wrap: anywhere; }
+.al-hrow small { color: var(--mi-muted); font-size: .78rem; }
+.al-sc { flex: 0 0 auto; font-size: .72rem; font-weight: 800; padding: .2rem .55rem; border-radius: 999px; border: 1px solid currentColor; }
+.al-sc.ok { color: var(--mi-ok); } .al-sc.no { color: var(--mi-bad); }
+
+/* «Descubre más aliados» */
 .al-fil { display: flex; gap: .4rem; overflow-x: auto; margin: 0 -1rem; padding: .15rem 1rem; scrollbar-width: none; }
 .al-fil::-webkit-scrollbar { display: none; }
 .al-chip { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 2.6rem; padding: 0 .9rem; border-radius: 99px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer; }
 .al-chip.on { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
 .al-chip:focus-visible, .al-link:focus-visible, .al-ask:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+#al-disc { scroll-margin-top: 5.5rem; }
+#al-disc:focus { outline: none; }
 
 .al-list { display: grid; gap: .75rem; }
 .al-state { display: grid; gap: .6rem; }

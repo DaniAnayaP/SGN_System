@@ -390,7 +390,30 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             });
         }
         out.sort((a, b) => a.name.localeCompare(b.name, 'es'));
-        res.json({ allies: out.slice(0, ep.DIRECTORY_MAX) });
+
+        // «MIS ALIADOS» (Daniel, 2026-12-16): lo que la persona lleva con CADA negocio al que ya está ligada, con datos que SGN ya guarda: la próxima cita, desde cuándo es cliente, sus visitas (citas hechas), la última y la que más pide,
+        // los servicios activos con su precio, las últimas citas y «lo de la última vez» para pedirlo de nuevo en un toque. Todo sale de SU propio registro de cliente en ese negocio (nunca de otros clientes).
+        // La marca y el nombre del negocio ya los trae /me (links); aquí solo va lo que cambia con el tiempo. Un negocio que ya no está disponible simplemente no sale.
+        const nowMs = Date.now(); const mine = [];
+        const brief = (a) => ({ id: a.id, status: a.status, date: a.date, time: a.time, startsAt: a.startsAt, serviceName: a.serviceName, staffName: a.staffName, siteName: a.siteName });
+        for (const link of store.listLinks(req.mi.person.id)) {
+            const view = ecApi.viewOfClient(link.clientId);
+            const customer = view ? endCustomers.getCustomer(link.clientId, link.customerId) : null;
+            if (!view || !customer) continue;
+            const { upcoming, past } = endCustomers.listCustomerAppointments(link.clientId, link.customerId, nowMs);
+            const stats = endCustomers.customerStats(link.clientId, link.customerId);
+            const services = endCustomers.listServices(link.clientId, { onlyActive: true }).slice(0, 20).map((x) => ({ id: x.id, name: x.name, durationMin: x.durationMin, price: x.price }));
+            const lastSvcId = stats.last ? (stats.last.finalServiceId || stats.last.serviceId || 0) : 0;
+            const again = lastSvcId ? services.find((x) => x.id === lastSvcId) : null; // solo si ese servicio todavía existe y está activo
+            mine.push({
+                linkId: link.id, since: customer.createdAt || link.createdAt || '', currency: endCustomers.currencyOf(link.clientId),
+                visits: stats.visits, lastDate: stats.last ? stats.last.date : '', favorite: stats.favorite ? stats.favorite.name : '',
+                again: again ? { serviceId: again.id, name: again.name, price: again.price, durationMin: again.durationMin, staffId: stats.last.staffId || 0, staffName: stats.last.staffName || '' } : null,
+                next: upcoming.length ? brief(upcoming[0]) : null, upcoming: upcoming.length,
+                history: past.filter((a) => a.status === 'done' || a.status === 'cancelled').slice(0, 5).map(brief), services,
+            });
+        }
+        res.json({ allies: out.slice(0, ep.DIRECTORY_MAX), mine });
     });
 
     // ---- vincular un negocio (por su código o la dirección de su QR) ----

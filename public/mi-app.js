@@ -35,7 +35,7 @@ const D = {
         myBusinesses: 'Mis negocios', cartTitle: 'Servicios de Umbral', cartHint: 'Son de Umbral: no dependen de ningún negocio.',
         svcOwnedTitle: 'Mi negocio', svcOwnedSub: 'Tu negocio, contratado con SGN', svcViewAs: 'Ver como cliente', svcOwnedNote: 'Entras a la app que ven tus clientes, solo para mirarla. No cambia nada de tu negocio.',
         svcAccessTitle: 'Negocios a los que tengo acceso', svcAccessSub: 'Donde eres cliente y tienen su servicio contratado.', svcAccessEmpty: 'Todavía no agregas ningún negocio. Cuando agregues uno, aparecerá aquí con sus citas y ofertas.',
-        svcAddBiz: 'Agregar un negocio', svcAddBizSub: 'Con su código, su QR o buscándolo.', svcClose: 'Cerrar', svcTbd: 'Por definir', svcSoon: 'Próximamente', svcSoonToast: 'Este servicio todavía no está disponible.', svcTbdToast: 'Este servicio todavía se está definiendo.', svcInvTitle: 'Inversiones', svcLoanTitle: 'Préstamos', svcLoanSub: 'Con un prestamista aliado', svcGpsSub: 'Ubicación', svcTeamTitle: 'Plan Equipo', svcTeamSub: 'Metas con otras personas', svcConnectSub: 'Mensajes', svcLearnSub: 'Videos y guías de tus negocios', svcOppSub: 'Solo información: el dinero no pasa por esta app', svcSpSub: 'Gastos con otras personas', svcNew: '{n} nuevos', svcNew1: '1 nuevo',
+        svcAddBiz: 'Agregar un aliado', svcAddBizSub: 'Con su código o la dirección de su QR.', svcClose: 'Cerrar', svcTbd: 'Por definir', svcSoon: 'Próximamente', svcSoonToast: 'Este servicio todavía no está disponible.', svcTbdToast: 'Este servicio todavía se está definiendo.', svcInvTitle: 'Inversiones', svcLoanTitle: 'Préstamos', svcLoanSub: 'Con un prestamista aliado', svcGpsSub: 'Ubicación', svcTeamTitle: 'Plan Equipo', svcTeamSub: 'Metas con otras personas', svcConnectSub: 'Mensajes', svcLearnSub: 'Videos y guías de tus negocios', svcOppSub: 'Solo información: el dinero no pasa por esta app', svcSpSub: 'Gastos con otras personas', svcNew: '{n} nuevos', svcNew1: '1 nuevo',
         guideTitle: 'Empieza aquí', guideCount: '{n} de 3', guideDone: 'Hecho', guideS1: 'Crear tu cuenta', guideS2: 'Agregar tu primer servicio', guideS2b: 'Con el código o el QR de un negocio', guideS3: 'Ponerle tu estilo a la app', guideS3b: 'Foto, nombre y color (es opcional)', guideNote: 'Aquí irá lo de cada servicio que agregues: citas, videos nuevos, pendientes.',
         updBanner: 'Hay una versión nueva de Mi cartera.', updNow: 'Actualizar',
         bell: 'Avisos', bellN: 'Avisos, {n} sin leer', noticesTitle: 'Avisos', noticesBack: 'Volver', noticesAll: 'Marcar todo como leído', noticesEmpty: 'Todo al día', noticesEmptySub: 'No tienes avisos nuevos.', noticesNote: 'Los avisos no muestran montos: ábrelos en cada servicio para ver el detalle.', noticeNewTag: 'Nuevo',
@@ -83,7 +83,7 @@ const D = {
         myBusinesses: 'My businesses', cartTitle: 'Umbral services', cartHint: 'They belong to Umbral: they do not depend on any business.',
         svcOwnedTitle: 'My business', svcOwnedSub: 'Your business, contracted with SGN', svcViewAs: 'View as a customer', svcOwnedNote: 'You open the app your customers see, just to look at it. Nothing changes in your business.',
         svcAccessTitle: 'Businesses I have access to', svcAccessSub: 'Where you are a customer and they have the service contracted.', svcAccessEmpty: 'You have not added any business yet. When you add one, it will show up here with its bookings and offers.',
-        svcAddBiz: 'Add a business', svcAddBizSub: 'With its code, its QR or by searching for it.', svcClose: 'Close', svcTbd: 'To be defined', svcSoon: 'Coming soon', svcSoonToast: 'This service is not available yet.', svcTbdToast: 'This service is still being defined.', svcInvTitle: 'Investments', svcLoanTitle: 'Loans', svcLoanSub: 'With an allied lender', svcGpsSub: 'Location', svcTeamTitle: 'Team plan', svcTeamSub: 'Goals with other people', svcConnectSub: 'Messages', svcLearnSub: 'Videos and guides from your businesses', svcOppSub: 'Information only: money does not go through this app', svcSpSub: 'Shared expenses with other people', svcNew: '{n} new', svcNew1: '1 new',
+        svcAddBiz: 'Add an ally', svcAddBizSub: 'With its code or the address of its QR.', svcClose: 'Close', svcTbd: 'To be defined', svcSoon: 'Coming soon', svcSoonToast: 'This service is not available yet.', svcTbdToast: 'This service is still being defined.', svcInvTitle: 'Investments', svcLoanTitle: 'Loans', svcLoanSub: 'With an allied lender', svcGpsSub: 'Location', svcTeamTitle: 'Team plan', svcTeamSub: 'Goals with other people', svcConnectSub: 'Messages', svcLearnSub: 'Videos and guides from your businesses', svcOppSub: 'Information only: money does not go through this app', svcSpSub: 'Shared expenses with other people', svcNew: '{n} new', svcNew1: '1 new',
         guideTitle: 'Start here', guideCount: '{n} of 3', guideDone: 'Done', guideS1: 'Create your account', guideS2: 'Add your first service', guideS2b: 'With a business code or QR', guideS3: 'Make the app yours', guideS3b: 'Photo, name and color (optional)', guideNote: 'Everything from the services you add will show up here: appointments, new videos, to-dos.',
         updBanner: 'There is a new version of Mi cartera.', updNow: 'Update',
         bell: 'Notices', bellN: 'Notices, {n} unread', noticesTitle: 'Notices', noticesBack: 'Back', noticesAll: 'Mark all as read', noticesEmpty: 'All caught up', noticesEmptySub: 'You have no new notices.', noticesNote: 'Notices never show amounts: open each service to see the details.', noticeNewTag: 'New',
@@ -187,9 +187,9 @@ const fmtTime = (time) => {
 
 // ---------- estado ----------
 const S = {
-    token: store.get('session', ''), me: null, next: null, directory: null, dirQ: '', photo: '', photoVer: '', tab: 'home', view: '', wiz: { step: 1 }, authMode: 'register',
+    token: store.get('session', ''), me: null, next: null, photo: '', photoVer: '', tab: 'home', view: '', wiz: { step: 1 }, authMode: 'register',
     modal: null, crop: null, loading: true, offline: false, notice: '', add: { code: '', pin: '', error: '', busy: false }, addOpen: false, installEvent: null,
-    backTo: 'services', // de dónde se abrió Aprender u Oportunidades (su botón «‹» vuelve ahí): 'services' o 'home'
+    backTo: 'services', // de dónde se abrió Aprender u Oportunidades (su botón «‹» vuelve ahí): 'services', 'allies' o 'home'
     notices: null, // la bandeja de la campana: { list, loading, error } (el número sin leer viene en S.me.notices.unread)
     secOpen: false, // «Cuenta › Seguridad»: el formulario de cambiar el PIN está abierto
     legal: null, // qué textos legales ya publicó SGN: { privacy, terms } (null = todavía no se pregunta; sin ninguno publicado no sale el bloque «Privacidad y términos»)
@@ -260,7 +260,7 @@ function endSession(message, opts) {
     if (home) home.reset(); // y lo que el Inicio había leído (saldo del mes, facturas por pedir)
     if (pay) pay.reset(); // y la hoja de pago que estaba abierta (con el comprobante que había elegido)
     if (av) av.reset(); // y el avatar que se estaba armando
-    S.addOpen = false; S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false; S.photos = null; S.photosVer = null; S.photosErr = false; S.photosBusy = false;
+    S.addOpen = false; S.token = ''; S.me = null; S.next = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false; S.photos = null; S.photosVer = null; S.photosErr = false; S.photosBusy = false;
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
     store.del('session');
     if (op) op.forget(); // la apertura ya no recuerda ni el color ni el ícono de esta persona en este teléfono
@@ -329,7 +329,8 @@ const look = typeof window.MiLook === 'function'
 // Actividad (la 3.ª pestaña de la barra de abajo; la constante se llama «actv» porque el manejador de clics ya usa «act» para el data-act): mi-act.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale (nunca una pantalla vacía). Devuelve { visible, view, enter, badge, click, submit, input, change, afterMe, reset }.
 // Aliados (Daniel, 2026-12-15; la pestaña entre Servicios y Actividad): los negocios de SGN que ofrecen sus servicios y la persona puede pedir. mi-allies.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale. Devuelve { visible, view, enter, modal, focus, click, input, reset }.
 const al = typeof window.MiAllies === 'function'
-    ? window.MiAllies({ S, T, esc, api, fail, errText, render, locale, lang: () => lang, svcLogo: (l) => svcLogo(l), addTexts: (code, texts) => Object.assign(D[code], texts), link: (code) => linkOnly(code), openBiz: (id, svc) => openService(id, svc), goAdd: (code) => goAdd(code) })
+    ? window.MiAllies({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, svcLogo: (l) => svcLogo(l), fmtTime, addTexts: (code, texts) => Object.assign(D[code], texts), link: (code) => linkOnly(code), openBiz: (id, svc, staff) => openService(id, svc, staff), goAdd: (code) => goAdd(code),
+        addBlock: () => addBlock(), openLearn: (linkId) => openLearnFor(linkId), learn: () => lrn, person: () => person(), learnTile: () => learnTile(), focusAdd: () => focusAdd() })
     : null;
 const actv = typeof window.MiActivity === 'function'
     ? window.MiActivity({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
@@ -526,7 +527,7 @@ function guideCard() {
         <ol class="mi-guide-list"><li><span class="mi-dot on" aria-hidden="true">✓</span><span>${esc(T('guideS1'))}<span class="mi-sr"> · ${esc(T('guideDone'))}</span></span></li>
             <li><span class="mi-dot" aria-hidden="true"></span><span><b>${esc(T('guideS2'))}</b><small>${esc(T('guideS2b'))}</small></span></li>
             <li><span class="mi-dot" aria-hidden="true"></span><span><b>${esc(T('guideS3'))}</b><small>${esc(T('guideS3b'))}</small></span></li></ol>
-        <button type="button" class="mi-btn block" data-act="tab" data-tab="services" data-open-add="1">${esc(T('addFirst'))}</button>
+        <button type="button" class="mi-btn block" data-act="tab" data-tab="allies" data-open-add="1">${esc(T('addFirst'))}</button>
         <button type="button" class="mi-btn ghost block" data-act="personalize">${esc(T('customize'))}</button></section>`;
 }
 function homeView() {
@@ -662,16 +663,9 @@ async function refreshBell() {
         if (S.view === 'notices') { S.notices = { list: Array.isArray(out.notices) ? out.notices : [], error: '' }; if (!S.modal) render(); }
     } catch { /* sin conexión: el número se queda como estaba */ }
 }
-function dirListHtml() {
-    const q = S.dirQ.trim().toLowerCase();
-    const list = (S.directory || []).filter((b) => !q || b.name.toLowerCase().includes(q));
-    if (S.directory === null) return `<p class="mi-muted" style="margin:0">${esc(T('loading'))}</p>`;
-    if (!list.length) return `<p class="mi-empty">${esc(T('moreEmpty'))}</p>`;
-    return `<div class="mi-list">${list.map((b) => `<article class="mi-svc"><span class="mi-svc-logo" aria-hidden="true">${esc((Array.from(b.name)[0] || '?').toUpperCase())}</span><div class="mi-svc-body"><strong>${esc(b.name)}</strong><small>${esc((b.giroLabel && b.giroLabel[lang]) || '')}</small></div><div class="mi-svc-actions"><button type="button" class="mi-btn small" data-act="dir-add" data-code="${esc(b.code)}">${esc(T('btnAdd'))}</button></div></article>`).join('')}</div>`;
-}
 // «Servicios» en TRES partes (Daniel, 2026-12-14, maqueta «Servicios en tres partes»); cada parte responde una pregunta distinta de la persona:
 //   1 «Mi negocio»: solo si la persona es DUEÑA de un negocio de SGN (S.me.owned) → «Ver como cliente» (la app de cliente de su negocio, solo para mirar).
-//   2 «Negocios a los que tengo acceso»: los negocios donde es cliente (la lista de siempre, con Ocultar/Quitar), Aprender y «＋ Agregar un negocio» (código + PIN y el buscador, plegados).
+//   2 (ya no está aquí, Daniel 2026-12-16) «Negocios a los que tengo acceso» se mudó a la pestaña Aliados (mi-allies.js: «Mis aliados», Aprender, «＋ Agregar un aliado» y «Descubre más aliados»).
 //   3 «Servicios de Umbral»: los de la app misma, sin depender de ningún negocio: siete fichas siempre a la vista (Finanzas personales, Facturas, Conecta, GPS, Inversiones, Préstamos, Plan Equipo) + Espacios si está prendido;
 //     las prendidas desde el SaaS abren, las apagadas dicen «Próximamente» y las que aún no tienen pantalla, «Por definir» (Daniel, 2026-12-15).
 function ownedPart() {
@@ -687,17 +681,21 @@ function addBizBlock() {
             <div class="mi-field"><label for="mi-add-pin">${esc(T('fBizPin'))}</label><input id="mi-add-pin" type="password" inputmode="numeric" pattern="[0-9]*" data-field="addPin" autocomplete="off" maxlength="6" value="${esc(S.add.pin)}"><span class="mi-muted">${esc(T('fBizPinHint'))}</span></div>
             ${S.add.error ? `<p class="mi-err" role="alert">${esc(S.add.error)}</p>` : ''}
             <button type="submit" class="mi-btn block" id="mi-add-go" ${S.add.busy ? 'disabled' : ''}>${esc(T('btnAdd'))}</button></form>
-        <div class="mi-add-dir"><h3>${esc(T('moreTitle'))}</h3><p class="mi-muted" style="margin:0">${esc(T('directoryNote'))}</p>
-            <div class="mi-field"><input id="mi-dir-q" type="search" data-field="dirQ" placeholder="${esc(T('searchBiz'))}" aria-label="${esc(T('searchBiz'))}" maxlength="40" value="${esc(S.dirQ)}"></div><div id="mi-dir-list">${dirListHtml()}</div></div></div>`;
+    </div>`;
 }
-function accessPart() {
-    const links = orderedLinks(); const learn = learnTile();
-    const list = links.length || learn ? `<div class="mi-list">${links.map((l) => svcTile(l, true)).join('')}${learn}</div>` : `<p class="mi-empty">${esc(T('svcAccessEmpty'))}</p>`;
-    const add = S.addOpen ? addBizBlock() : `<button type="button" class="mi-btn ghost block" data-act="add-toggle" aria-expanded="false">＋ ${esc(T('svcAddBiz'))}</button><p class="mi-muted mi-add-hint" style="margin:0">${esc(T('svcAddBizSub'))}</p>`;
-    return `<section class="mi-card" data-svc-part="access"><h2>${esc(T('svcAccessTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('svcAccessSub'))}</p>${list}${add}</section>`;
+// «＋ Agregar un aliado» (la lista de aliados ya no vive en Servicios): lo pinta Aliados con el mismo formulario de siempre (código o dirección del QR + el PIN que usaba en ese negocio)
+function addBlock() {
+    return S.addOpen ? addBizBlock() : `<button type="button" class="mi-btn ghost block" data-act="add-toggle" aria-expanded="false">＋ ${esc(T('svcAddBiz'))}</button><p class="mi-muted mi-add-hint" style="margin:0">${esc(T('svcAddBizSub'))}</p>`;
+}
+// el cursor al campo del código (llega con el formulario ya abierto desde Inicio)
+function focusAdd(tries) { // la lista de aliados se carga primero: reintenta unos instantes hasta que el formulario ya esté en pantalla
+    setTimeout(() => {
+        const f = document.getElementById('mi-add-code');
+        if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'center' }); } else if ((tries || 0) < 12) focusAdd((tries || 0) + 1);
+    }, tries ? 120 : 60);
 }
 function servicesView() {
-    return `<main class="mi-main">${ownedPart()}${accessPart()}
+    return `<main class="mi-main">${ownedPart()}
         <section class="um-wrap" data-svc-part="umbral">${cartTiles()}</section></main>`;
 }
 // «Cuenta» (antes «Yo») ampliada (Daniel, 2026-12-13): Seguridad (cambiar el PIN y cerrar sesión en otros aparatos), Ayuda y soporte, y Privacidad y términos (solo si SGN ya publicó esos textos)
@@ -953,7 +951,7 @@ function modalView() {
 // La barra de abajo: Inicio · Servicios · Aliados · Actividad · Cuenta, tenga la persona 0 o 10 servicios. Aprender y Oportunidades se abren desde «Servicios»: mientras están abiertas, la pestaña marcada es Servicios.
 // «Actividad» solo sale si su archivo cargó y el servidor la deja ver (con su número amarillo de pendientes); «Cuenta» enseña la foto de la persona dentro de un círculo (con un aro cuando está abierta).
 const navView = () => {
-    const here = S.tab === 'learn' || S.tab === 'opp' ? 'services' : S.tab;
+    const here = S.tab === 'learn' && S.backTo === 'allies' ? 'allies' : S.tab === 'learn' || S.tab === 'opp' ? 'services' : S.tab; // Aprender abierto desde Aliados deja marcada la pestaña Aliados
     const on = (id) => (here === id && (!S.view || S.view === 'fin' || S.view === 'inv' || S.view === 'space' || !!ME_SCREENS[S.view]) ? ' aria-current="page"' : '');
     const tab = (id, label, inner, extra) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}"${on(id)}${extra || ''}>${inner}<span>${esc(label)}</span></button>`;
     const n = actv && actv.visible() ? Number(actv.badge()) || 0 : 0;
@@ -961,7 +959,7 @@ const navView = () => {
     return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in">${tab('home', T('navHome'), ICONS.home)}${tab('services', T('navServices'), ICONS.services)}${al && al.visible() ? tab('allies', T('navAllies'), ICONS.allies) : ''}${actTab}${tab('me', T('navMe'), `<span class="mi-ph">${avatar(false)}</span>`)}</div></nav>`;
 };
 // El botón «‹ Servicios» (o «‹ Inicio», si se abrió desde la tarjeta de Inicio) de Aprender y Oportunidades, que ya no son pestañas
-const backBar = () => `<div class="mi-backbar"><button type="button" class="mi-btn ghost small" data-act="svc-back">‹ ${esc(T(S.backTo === 'home' ? 'navHome' : 'navServices'))}</button></div>`;
+const backBar = () => `<div class="mi-backbar"><button type="button" class="mi-btn ghost small" data-act="svc-back">‹ ${esc(T(S.backTo === 'home' ? 'navHome' : S.backTo === 'allies' ? 'navAllies' : 'navServices'))}</button></div>`;
 
 function render() {
     applyLook();
@@ -1009,9 +1007,6 @@ async function loadNext() {
     if (home) home.load().catch(() => { /* el Inicio se queda con lo que ya tenía */ }); // el saldo del mes y las facturas por pedir del Inicio (se piden aparte de las citas)
     if (!person() || !person().showNext) return;
     try { S.next = (await api('GET', '/next')).next; } catch (e) { if (!fail(e, true)) S.next = S.next || []; }
-}
-async function loadDirectory() {
-    try { S.directory = (await api('GET', '/directory')).businesses; } catch (e) { if (!fail(e, true)) S.directory = S.directory || []; }
 }
 async function loadMe(quiet) {
     try {
@@ -1139,7 +1134,7 @@ async function submitAuth(form) {
         S.authDraft = null; // ya entró: lo escrito en el formulario se olvida (el PIN no se queda en la página)
         S.token = out.token; store.set('session', out.token);
         S.me = meFrom(out); S.me.mustChange = !!out.mustChange; // TODO lo que dice el servidor (ícono, avisos, Aprender, bloqueo…), no solo unos campos: en la app instalada se entra por aquí
-        S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null; S.directory = null;
+        S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null;
         if (S.me.mustChange) { render(); return; } // entró con el PIN temporal: primero elige el nuevo
         await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
     } catch (e) { go.disabled = false; err.textContent = errText(e); err.hidden = false; }
@@ -1167,14 +1162,14 @@ async function addLink(code, pin) {
         S.add = { code: '', pin: '', error: '', busy: false }; S.addOpen = false; // el negocio ya quedó en la lista: «Agregar un negocio» se pliega otra vez
         toast(out.already ? T('alreadyAdded') : T('added', { name: out.link.name }));
         S.next = null; render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
-        loadDirectory().then(() => { if (S.tab === 'services' && !S.view && !S.modal) render(); });
+        if (al) al.afterLinks(); // «Mis aliados» se vuelve a leer con el negocio nuevo
     } catch (e) {
         if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded'));
         S.add = { code, pin, error: errText(e), busy: false }; render();
         const field = document.getElementById('mi-add-pin'); if (field) { field.focus(); field.scrollIntoView({ block: 'center' }); }
     }
 }
-async function openService(id, svcId) {
+async function openService(id, svcId, staffId) {
     try {
         const out = await api('POST', `/links/${encodeURIComponent(id)}/open`);
         const m = /^\/n\/([A-Za-z0-9_-]{22})$/.exec(out.url || '');
@@ -1183,8 +1178,8 @@ async function openService(id, svcId) {
         try { localStorage.setItem(`ec.${m[1]}.session`, JSON.stringify({ token: out.session.token, name: out.session.name, phone: out.session.phone })); } catch { /* sin almacenamiento: tendrá que entrar con su PIN */ }
         // la marca de «vengo de Mi cartera» (solo de esta pestaña): la app del negocio enseña su botón «Mi cartera» para volver. Entrando por el QR no existe.
         try { window.sessionStorage.setItem('ec.fromMi', '1'); } catch { /* sin almacenamiento de sesión: simplemente no sale el botón */ }
-        // «Pedir» desde Aliados: la app del negocio abre el agendado con este servicio ya escogido (marca «<clave>:<servicio>», solo de esta pestaña)
-        if (Number.isInteger(svcId) && svcId > 0) { try { window.sessionStorage.setItem('ec.pick', `${m[1]}:${svcId}`); } catch { /* sin almacenamiento de sesión: se abre el negocio sin servicio escogido */ } }
+        // «Pedir» / «Pedir de nuevo» desde Aliados: la app del negocio abre el agendado con este servicio ya escogido (marca «<clave>:<servicio>[:<quién atiende>]», solo de esta pestaña)
+        if (Number.isInteger(svcId) && svcId > 0) { try { window.sessionStorage.setItem('ec.pick', `${m[1]}:${svcId}${Number.isInteger(staffId) && staffId > 0 ? `:${staffId}` : ''}`); } catch { /* sin almacenamiento de sesión: se abre el negocio sin servicio escogido */ } }
         window.location.href = out.url;
     } catch (e) { if (Number.isInteger(svcId)) throw e; /* desde Aliados el error lo enseña su hoja */ fail(e); }
 }
@@ -1198,21 +1193,25 @@ async function viewAsClient(id) {
         window.location.href = out.url;
     } catch (e) { fail(e); }
 }
+// Aliados › «Videos de mis aliados» / «Ver sus videos»: abre Aprender (ya filtrado por ese negocio si se manda su vínculo) y su «‹» regresa a Aliados
+function openLearnFor(linkId) {
+    if (!lrn || !lrn.visible()) return;
+    S.backTo = 'allies'; lrn.setFilter(linkId || 0); gotoTab('learn'); window.scrollTo(0, 0);
+}
 // «Pedir» desde Aliados: liga el negocio con el vínculo de siempre (sin PIN si el negocio todavía no tiene ese celular) y deja la lista de Servicios al día; si falla, el error lo enseña la hoja de Aliados
 async function linkOnly(code) {
     const out = await api('POST', '/links', { code });
     S.me = meFrom(out); S.next = null;
-    loadDirectory(); // la lista de «Negocios que puedes agregar» ya no trae a este negocio
     return out;
 }
 // «Agregarlo con mi PIN»: Servicios con «Agregar un negocio» abierto y el código ya escrito (ahí se pide el PIN que la persona usaba en ese negocio)
 function goAdd(code) {
-    S.add = { code, pin: '', error: '', busy: false }; S.addOpen = true; gotoTab('services');
+    S.add = { code, pin: '', error: '', busy: false }; S.addOpen = true; gotoTab('allies');
     setTimeout(() => { const f = document.getElementById('mi-add-pin'); if (f) { f.focus(); f.scrollIntoView({ block: 'center' }); } }, 60); // el cursor queda en el PIN, que es lo que falta
 }
 async function removeLink(id) {
     S.modal = null;
-    try { S.me = await api('DELETE', `/links/${encodeURIComponent(id)}`); S.next = null; toast(T('removed')); loadDirectory(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view) render(); }); } catch (e) { fail(e); render(); }
+    try { S.me = await api('DELETE', `/links/${encodeURIComponent(id)}`); S.next = null; toast(T('removed')); if (al) al.afterLinks(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view) render(); }); } catch (e) { fail(e); render(); }
 }
 async function deleteAccount() {
     const err = document.getElementById('mi-del-err'); err.hidden = true;
@@ -1242,7 +1241,7 @@ function toggleHidden(id, hide) {
 async function wizardLeave() { S.view = ''; S.tab = 'home'; await saveProfile({ onboarded: true }); if (hp) hp.afterMe(); /* ahora sí: «Conocer la app» sale sola, una vez */ }
 
 // ir a una pestaña (o a Aprender / Oportunidades, que se abren desde «Servicios»): lo mismo que hacía la barra de abajo
-function gotoTab(tab) {
+function gotoTab(tab, keep) {
     if (adv && tab === 'opp') adv.reset();
     if (ln && tab === 'opp') ln.reset();
     S.tab = tab; S.view = S.view === 'wizard' ? 'wizard' : ''; S.secOpen = false; render();
@@ -1250,9 +1249,8 @@ function gotoTab(tab) {
     if (S.tab === 'opp' && opp && opp.visible()) opp.enter(); // (con solo Préstamos abierto, Inversiones no se pide)
     if (S.tab === 'learn' && lrn) lrn.enter();
     if (S.tab === 'act' && actv) actv.enter();
-    if (S.tab === 'allies' && al) al.enter();
+    if (S.tab === 'allies' && al) al.enter(keep);
     if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
-    if (S.tab === 'services') loadDirectory().then(() => { if (S.tab === 'services' && !S.view && !S.modal) render(); });
 }
 root.addEventListener('click', async (event) => {
     const el = event.target.closest('[data-act]');
@@ -1281,16 +1279,16 @@ root.addEventListener('click', async (event) => {
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;
-        case 'tab': if (el.dataset.openAdd) S.addOpen = true; /* «Agregar mi primer servicio» de Inicio: llega con el formulario ya abierto */ gotoTab(el.dataset.tab); break;
+        case 'tab': if (el.dataset.openAdd) S.addOpen = true; /* «Agregar mi primer servicio» de Inicio: llega con el formulario ya abierto */ gotoTab(el.dataset.tab); if (el.dataset.openAdd) focusAdd(); break;
         case 'svc-open': { // «Inversiones» y «Préstamos» abren la pestaña de Oportunidades (cada una en su sección); Aprender, la suya
-            S.backTo = S.tab === 'home' ? 'home' : 'services';
+            S.backTo = S.tab === 'home' ? 'home' : S.tab === 'allies' ? 'allies' : 'services';
             const svc = el.dataset.svc;
             gotoTab(svc === 'opp' || svc === 'loan' ? 'opp' : 'learn');
             if (svc === 'loan' && ln && ln.visible()) await ln.click('ln-section', el);
             window.scrollTo(0, 0); break;
         }
         case 'svc-consent': S.backTo = 'services'; if (fin) fin.open(); window.scrollTo(0, 0); break; // Plan Equipo sin el aviso de privacidad de Finanzas: se abre solo para aceptarlo
-        case 'svc-back': gotoTab(S.backTo === 'home' ? 'home' : 'services'); window.scrollTo(0, 0); break;
+        case 'svc-back': gotoTab(S.backTo === 'home' ? 'home' : S.backTo === 'allies' ? 'allies' : 'services', true); window.scrollTo(0, 0); break;
         case 'bell': if (S.view === 'notices') { S.view = S.noticesFrom || ''; render(); break; } S.noticesFrom = S.view; S.view = 'notices'; S.notices = { list: null, error: '' }; S.modal = null; render(); window.scrollTo(0, 0); loadNotices(); break;
         case 'notices-back': S.view = S.noticesFrom || ''; render(); window.scrollTo(0, 0); break;
         case 'notices-retry': S.notices = { list: null, error: '' }; render(); loadNotices(); break;
@@ -1324,7 +1322,6 @@ root.addEventListener('click', async (event) => {
         case 'wiz-back': S.wiz.step = Math.max(1, S.wiz.step - 1); render(); break;
         case 'wiz-skip': case 'wiz-done': await wizardLeave(); break;
         case 'open': await openService(el.dataset.id); break;
-        case 'dir-add': await addLink(el.dataset.code, ''); break;
         case 'add-toggle': S.addOpen = !S.addOpen; render(); if (S.addOpen) { const f = document.getElementById('mi-add-code'); if (f) f.focus({ preventScroll: true }); } break;
         case 'owned-preview': await viewAsClient(el.dataset.id); break;
         case 'hide-toggle': toggleHidden(el.dataset.id, !person().hidden.includes(Number(el.dataset.id))); break;
@@ -1381,7 +1378,6 @@ root.addEventListener('input', (event) => {
     if (t.id === 'mi-zoom' && S.crop) { const c = S.crop; const s0 = c.min * c.z; const cx = (c.V / 2 - c.ox) / s0; const cy = (c.V / 2 - c.oy) / s0; c.z = Number(t.value); const s1 = c.min * c.z; c.ox = c.V / 2 - cx * s1; c.oy = c.V / 2 - cy * s1; drawCrop(); return; }
     if (field === 'addCode') S.add.code = t.value;
     else if (field === 'addPin') S.add.pin = t.value;
-    else if (field === 'dirQ') { S.dirQ = t.value; const box = document.getElementById('mi-dir-list'); if (box) box.innerHTML = dirListHtml(); }
     else if (['appName', 'nickname', 'name'].includes(field) && person()) {
         const p = person(); p[field] = field === 'appName' ? (t.value || T('appDefault')) : t.value;
         document.querySelectorAll('[data-bind="appName"]').forEach((n) => { n.textContent = p.appName; });

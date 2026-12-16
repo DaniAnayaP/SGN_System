@@ -70,6 +70,8 @@ window.MiLearn = function MiLearn(H) {
         if (S.tab === 'learn' && !S.view && !S.modal) H.render();
     }
     function enter() { L.screen = 'list'; load(); }
+    // Aliados › «Ver sus videos»: Aprender se abre ya filtrado por ese negocio (si ya no tiene videos, `take` lo regresa a «todos»); sin número, muestra todos
+    function setFilter(linkId) { L.filter = linkId ? String(linkId) : 'all'; L.screen = 'list'; }
 
     // ---- piezas ----
     // Un enlace solo se pinta como enlace si es https:// (el servidor ya lo revisó; aquí se vuelve a revisar por si acaso)
@@ -152,6 +154,6 @@ window.MiLearn = function MiLearn(H) {
         return false;
     }
     const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5c3-1.2 6.5-.8 9 1 2.5-1.8 6-2.2 9-1V19c-3-1.2-6.5-.8-9 1-2.5-1.8-6-2.2-9-1z"/><path d="M12 6.5V20"/></svg>';
-    return { visible, newCount, reset, enter, view, modal, homeCard, click, submit, input, change, icon: ICON };
+    return { visible, newCount, reset, enter, setFilter, view, modal, homeCard, click, submit, input, change, icon: ICON };
 };
 })();
