@@ -17,6 +17,8 @@ const TXT = {
         sp_notice_one: 'Tienes un aviso de Finanzas', sp_back_fin: 'Finanzas', sp_where: 'Estás en', sp_solo_yo: 'Solo yo (Finanzas)', sp_all_opt: 'Todos mis espacios', sp_new_opt: '＋ Crear un espacio', sp_join_opt: 'Tengo un código',
         sp_loading: 'Cargando…', sp_load_err: 'No se pudo cargar. Revisa tu conexión.', sp_retry: 'Reintentar', sp_refresh: 'Actualizar', sp_online: 'Los espacios necesitan internet. «Solo yo» sí guarda sin conexión.',
         sp_paused_title: 'Finanzas está en pausa.', sp_paused_body: 'Puedes ver y descargar lo tuyo, pero no registrar nada hasta que el servicio vuelva.',
+        sp_x_title: 'Una cuenta compartida, sin enredos', sp_x_body: 'Un espacio es para llevar gastos y metas con otras personas: tu casa, tu familia, un viaje o tu grupo.',
+        sp_x_1: 'Cada quien anota un gasto: quién pagó y entre quiénes se reparte.', sp_x_2: 'La app te dice quién le debe a quién para quedar a mano. Ejemplo: pagas un súper de $800 entre 4 y a cada quien le toca $200.', sp_x_3: 'También pueden guardar metas juntos, como unas vacaciones.', sp_x_solo: '«Solo yo» de Finanzas sigue siendo solo tuyo: nada de lo tuyo se comparte.',
         sp_empty: 'Todavía no estás en ningún espacio. Crea uno o escribe el código que te mandaron.', sp_create: 'Crear un espacio', sp_have_code: 'Tengo un código', sp_limit: 'Puedes estar en hasta {spaces} espacios y cada uno admite hasta {members} personas.',
         sp_people: '{n} personas', sp_people1: '1 persona', sp_owed_you: 'Te deben {amount}', sp_you_owe: 'Debes {amount}', sp_even: 'Estás a mano', sp_archived: 'Archivado: se borra el {date}', sp_restore: 'Recuperar',
         sp_role_owner: 'Dueña', sp_role_edit: 'Ve y captura', sp_role_view: 'Solo ve', sp_you: 'Tú', sp_you_tag: ' (tú)', sp_left_person: 'Persona que salió', sp_gone: 'ya no está',
@@ -75,6 +77,8 @@ const TXT = {
         sp_notice_one: 'You have a Finance notice', sp_back_fin: 'Finance', sp_where: 'You are in', sp_solo_yo: 'Just me (Finance)', sp_all_opt: 'All my spaces', sp_new_opt: '＋ Create a space', sp_join_opt: 'I have a code',
         sp_loading: 'Loading…', sp_load_err: 'Could not load. Check your connection.', sp_retry: 'Try again', sp_refresh: 'Refresh', sp_online: 'Spaces need internet. “Just me” still saves offline.',
         sp_paused_title: 'Finance is paused.', sp_paused_body: 'You can view and download yours, but you cannot record anything until the service is back.',
+        sp_x_title: 'A shared account, no hassle', sp_x_body: 'A space keeps expenses and goals with other people: your home, your family, a trip or your group.',
+        sp_x_1: 'Anyone adds an expense: who paid and who it is split between.', sp_x_2: 'The app tells you who owes whom so you can settle up. Example: you pay $800 for groceries among 4 people and each one owes $200.', sp_x_3: 'You can also save goals together, like a vacation.', sp_x_solo: 'Your “Just me” in Finance stays only yours: nothing of yours is shared.',
         sp_empty: 'You are not in any space yet. Create one or type the code you were sent.', sp_create: 'Create a space', sp_have_code: 'I have a code', sp_limit: 'You can be in up to {spaces} spaces and each one takes up to {members} people.',
         sp_people: '{n} people', sp_people1: '1 person', sp_owed_you: 'You are owed {amount}', sp_you_owe: 'You owe {amount}', sp_even: 'You are even', sp_archived: 'Archived: deleted on {date}', sp_restore: 'Recover',
         sp_role_owner: 'Owner', sp_role_edit: 'Views and records', sp_role_view: 'View only', sp_you: 'You', sp_you_tag: ' (you)', sp_left_person: 'Person who left', sp_gone: 'no longer here',
@@ -265,17 +269,19 @@ window.MiSpace = function MiSpace(H) {
         if (!unseen.length) return '';
         return `<section class="mi-card"><h3>${esc(T('sp_notices_title'))}</h3>${unseen.map((n) => `<p style="margin:0">${esc(T(`sp_n_${n.kind}`))}</p>`).join('')}<button type="button" class="mi-btn ghost small" data-act="sp-notices-seen">${esc(T('sp_notices_seen'))}</button></section>`;
     }
+    // Sin espacios todavía: no hay a dónde cambiarse (el selector no sirve), así que se explica para qué son con un ejemplo
+    const explain = () => `<section class="mi-card sp-x"><h3>${esc(T('sp_x_title'))}</h3><p class="mi-muted" style="margin:0">${esc(T('sp_x_body'))}</p><ul class="sp-x-list"><li>${esc(T('sp_x_1'))}</li><li>${esc(T('sp_x_2'))}</li><li>${esc(T('sp_x_3'))}</li></ul><p class="sp-x-solo">${esc(T('sp_x_solo'))}</p><p class="mi-empty" style="margin:0">${esc(T('sp_empty'))}</p></section>`;
     function listView() {
         let body;
         if (P.list === null) body = spinner();
         else if (P.error && !P.list.length) body = errBox();
         else {
             const lim = P.status ? P.status.limits : { maxSpaces: 5, maxMembers: 10 };
-            const cards = P.list.length ? P.list.map(spaceCard).join('') : `<p class="mi-empty">${esc(T('sp_empty'))}</p>`;
+            const cards = P.list.length ? P.list.map(spaceCard).join('') : explain();
             const actions = paused() ? '' : `<div class="mi-actions"><button type="button" class="mi-btn" data-act="sp-new">${esc(T('sp_create'))}</button><button type="button" class="mi-btn ghost" data-act="sp-join">${esc(T('sp_have_code'))}</button></div>`;
             body = `${noticesCard()}${cards}${actions}<p class="mi-muted" style="margin:0;font-size:.85rem">${esc(T('sp_limit', { spaces: lim.maxSpaces, members: lim.maxMembers }))}</p>`;
         }
-        return `<main class="mi-main sp">${head('sp-fin', T('sp_back_fin'))}<h1>${esc(T('sp_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('sp_sub'))}</p>${selector()}${banner()}${offlineNote()}${body}<p class="mi-muted sp-legal">${esc(T('sp_legal'))}</p></main>`;
+        return `<main class="mi-main sp">${head('sp-fin', T('sp_back_fin'))}<h1>${esc(T('sp_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('sp_sub'))}</p>${P.list && P.list.length ? selector() : ''}${banner()}${offlineNote()}${body}<p class="mi-muted sp-legal">${esc(T('sp_legal'))}</p></main>`;
     }
 
     // ---- un espacio ----
