@@ -18,7 +18,7 @@ const WINDOW_DAYS = 14; // los avisos de citas y de videos duran 2 semanas
 const MAX_NOTICES = 60;
 
 module.exports = function registerEndNoticesRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, ticketRoutes, umbralRoutes, withPerson, secure, pageLimiter } = deps;
+    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, ticketRoutes, umbralRoutes, datesRoutes, withPerson, secure, pageLimiter } = deps;
     const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `n${req.mi.person.id}` });
 
     const isoOf = (stamp) => (stamp ? String(stamp).replace(' ', 'T') + 'Z' : '');
@@ -50,6 +50,7 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
             ...(offerRoutes && wants(person, 'offer') ? offerRoutes.noticesFor(person) : []), // ofertas nuevas de sus aliados (Cuenta › Notificaciones › «Ofertas»)
             ...(ticketRoutes ? ticketRoutes.noticesFor(person) : []), // lo que soporte de SGN contestó: no se puede apagar (es la respuesta a lo que ella pidió)
             ...(umbralRoutes ? umbralRoutes.noticesFor(person) : []), // lo que el equipo decidió de su pago al contratar: tampoco se apaga (es la respuesta a lo que ella pidió)
+            ...(datesRoutes ? datesRoutes.noticesFor(person) : []), // sus «Recordarme» de «Ver celebración» que ya llegaron: tampoco se apagan (ella los pidió)
         ].map((n) => ({ ...n, read: n.source === 'space' ? !!n.read || (!!seenAt && n.at <= seenAt) : !!seenAt && n.at <= seenAt }));
         all.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : (a.key < b.key ? 1 : -1)));
         return all.slice(0, MAX_NOTICES);

@@ -261,6 +261,7 @@ function endSession(message, opts) {
     if (um) um.reset(); // y lo que se había leído de la hoja de cobro de cada servicio
     if (home) home.reset(); // y lo que el Inicio había leído (saldo del mes, facturas por pedir)
     if (pay) pay.reset(); // y la hoja de pago que estaba abierta (con el comprobante que había elegido)
+    if (dt) dt.reset(); // y las fechas especiales que se habían leído (y la que se estaba escribiendo)
     if (av) av.reset(); // y el avatar que se estaba armando
     S.addOpen = false; S.token = ''; S.me = null; S.next = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false; S.photos = null; S.photosVer = null; S.photosErr = false; S.photosBusy = false;
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
@@ -361,6 +362,10 @@ const um = typeof window.MiUmbral === 'function'
 const pay = typeof window.MiPay === 'function'
     ? window.MiPay({ S, T, esc, api, fail, toast, render, locale: () => locale(), reloadMe: () => loadMe(true), look: (svc) => umLook(svc), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
+// Fechas especiales (Daniel, 2026-12-16): el encabezado festivo o personalizado de Servicios, «Fechas especiales» (las suyas y las festivas) y «Ver celebración»; mi-dates.js tampoco hace nada por su cuenta (sin él, Servicios queda como siempre).
+const dt = typeof window.MiDates === 'function'
+    ? window.MiDates({ S, T, esc, api, fail, toast, render, locale: () => locale(), lang: () => lang, addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
 // Inicio de Umbral (Daniel, 2026-12-15): el anillo de los siete servicios, «Hoy», las acciones rápidas y cada servicio con su dato. mi-home.js no es obligatorio: sin él, el Inicio de siempre.
 const home = typeof window.MiHome === 'function'
     ? window.MiHome({ S, T, esc, api, fail, render, store, locale: () => locale(), addTexts: (code, texts) => Object.assign(D[code], texts), fmtDate: (d) => fmtDate(d), fmtTime: (t) => fmtTime(t), svcLogo: (l) => svcLogo(l), defs: () => umDefs(), press: (act, data) => press(act, data), um, fin, inv })
@@ -435,11 +440,12 @@ function screenTitle() {
     if (v === 'space') return T('sp_title');
     if (v === 'fin') return T('f_title');
     if (ME_SCREENS[v]) return T(ME_SCREENS[v][0]);
+    if (dt && dt.owns(v)) return dt.title(v);
     if (S.tab === 'opp') return ln && ln.active() ? T('l_tab') : adv && adv.active() ? T('a_tab') : T('navOpp');
     if (S.tab === 'learn') return T('navLearn');
     return T({ home: 'navHome', services: 'navServices', allies: 'navAllies', act: 'navAct', me: 'navMe' }[S.tab] || 'navHome');
 }
-const topBar = (bell) => `<header class="mi-top"><div class="mi-brand"><strong>${esc(screenTitle())}</strong></div>${bell ? bellHtml() : ''}</header>${updateBar()}`;
+const topBar = (bell) => `<header class="mi-top${dt && bell ? dt.topClass() : ''}"${dt && bell ? dt.topAttrs() : ''}><div class="mi-brand"><strong>${esc(screenTitle())}</strong></div>${bell ? bellHtml() : ''}</header>${updateBar()}`;
 function showUpdateBar() { // se pone sin volver a dibujar la pantalla, para no tirar lo que alguien esté escribiendo
     if (updateReady) return;
     updateReady = true;
@@ -602,15 +608,16 @@ const noticeText = (n) => {
     if (n.source === 'offer') return T('nOffer', { business: n.businessName, title: n.title }); // una oferta nueva de uno de sus aliados: nunca lleva el precio
     if (n.source === 'support') return D[lang][`sup_n_${n.kind}`] || D.es[`sup_n_${n.kind}`] ? T(`sup_n_${n.kind}`) : ''; // lo que contestó soporte: nunca el texto de la respuesta
     if (n.source === 'umbral') return pay ? pay.noticeText(n) : ''; // lo que el equipo de SGN decidió de su pago al contratar (sin cifras)
+    if (n.source === 'dates') return dt ? dt.noticeText(n) : ''; // «Recordarme» de una fecha especial (solo el nombre de la fecha)
     return '';
 };
-const NOTICE_LOOK = { space: ['#1F6F78', () => ICONS.space], learn: ['#2A62C9', () => ICONS.learn || ''], offer: ['#1B7A4B', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>'], appt: ['#6F46C2', null], support: ['#0E7490', null], umbral: ['#0B4CC8', null] };
+const NOTICE_LOOK = { space: ['#1F6F78', () => ICONS.space], learn: ['#2A62C9', () => ICONS.learn || ''], offer: ['#1B7A4B', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>'], appt: ['#6F46C2', null], support: ['#0E7490', null], umbral: ['#0B4CC8', null], dates: ['#8A1C4A', () => (dt ? dt.icon() : '')] };
 function noticeGroups(list) {
     const groups = []; const index = new Map();
     for (const n of list) {
         if (!noticeText(n)) continue;
         const key = n.source === 'appt' ? `appt:${n.linkId}` : n.source;
-        if (!index.has(key)) { const g = { key, source: n.source, label: n.source === 'space' ? T('sp_title') : n.source === 'learn' ? T('navLearn') : n.source === 'offer' ? T('nOfferGroup') : n.source === 'support' ? T('sup_bell') : n.source === 'umbral' ? T('py_bell') : n.businessName, items: [] }; index.set(key, g); groups.push(g); }
+        if (!index.has(key)) { const g = { key, source: n.source, label: n.source === 'space' ? T('sp_title') : n.source === 'learn' ? T('navLearn') : n.source === 'offer' ? T('nOfferGroup') : n.source === 'support' ? T('sup_bell') : n.source === 'umbral' ? T('py_bell') : n.source === 'dates' ? T('dt_bell') : n.businessName, items: [] }; index.set(key, g); groups.push(g); }
         index.get(key).items.push(n);
     }
     return groups; // la lista ya viene de lo más nuevo a lo más viejo: los grupos quedan ordenados por su aviso más nuevo
@@ -629,7 +636,7 @@ function noticesView() {
             const look = NOTICE_LOOK[g.source] || NOTICE_LOOK.appt;
             const icon = look[1] ? look[1]() : `<span aria-hidden="true">${esc(Array.from(g.label || '?')[0] || '?').toUpperCase()}</span>`;
             return `<section class="mi-card mi-ngroup"><div class="mi-ngroup-head"><span class="mi-ngroup-ico" style="--svc:${look[0]}" aria-hidden="true">${icon}</span><h2>${esc(g.label)}</h2></div>
-                <ul class="mi-notice-list">${g.items.map((n) => `<li class="mi-notice${n.read ? '' : ' unread'}"><span class="mi-notice-dot" aria-hidden="true"></span><div><p>${esc(noticeText(n))}${n.read ? '' : `<span class="mi-sr"> · ${esc(T('noticeNewTag'))}</span>`}</p><small>${esc([n.source === 'appt' ? n.serviceName : n.source === 'learn' || n.source === 'offer' ? n.businessName : '', fmtWhen(n.at)].filter(Boolean).join(' · '))}</small></div></li>`).join('')}</ul></section>`;
+                <ul class="mi-notice-list">${g.items.map((n) => `<li class="mi-notice${n.read ? '' : ' unread'}"><span class="mi-notice-dot" aria-hidden="true"></span><div><p>${esc(noticeText(n))}${n.read ? '' : `<span class="mi-sr"> · ${esc(T('noticeNewTag'))}</span>`}</p><small>${esc([n.source === 'appt' ? n.serviceName : n.source === 'learn' || n.source === 'offer' ? n.businessName : '', n.source === 'dates' && dt ? dt.when(n) : fmtWhen(n.at)].filter(Boolean).join(' · '))}</small></div></li>`).join('')}</ul></section>`;
         }).join('') + `<p class="mi-note">${esc(T('noticesNote'))}</p>`;
     }
     return `<main class="mi-main">${back}${unread ? `<div class="mi-card-title" style="justify-content:flex-end"><button type="button" class="mi-btn small" data-act="notices-read">${esc(T('noticesAll'))}</button></div>` : ''}${body}</main>`; // el nombre «Avisos» ya sale en la barra de arriba
@@ -698,7 +705,7 @@ function focusAdd(tries) { // la lista de aliados se carga primero: reintenta un
     }, tries ? 120 : 60);
 }
 function servicesView() {
-    return `<main class="mi-main">${ownedPart()}
+    return `<main class="mi-main">${dt ? dt.strip() : ''}${ownedPart()}
         <section class="um-wrap" data-svc-part="umbral">${cartTiles()}</section></main>`;
 }
 // «Cuenta» (antes «Yo») ampliada (Daniel, 2026-12-13): Seguridad (cambiar el PIN y cerrar sesión en otros aparatos), Ayuda y soporte, y Privacidad y términos (solo si SGN ya publicó esos textos)
@@ -945,6 +952,7 @@ function modalView() {
     if (m.type === 'ios-note') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true" aria-labelledby="mi-ios-t"><h2 id="mi-ios-t">${esc(T('ac_ios_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_ios_why'))}</p><ol class="mi-ios-steps"><li>${esc(T('ac_ios_1'))}</li><li>${esc(T('ac_ios_2'))}</li><li>${esc(T('ac_ios_3'))}</li></ol><button type="button" class="mi-btn block" data-act="modal-close">${esc(T('ac_ios_ok'))}</button></div></div>`;
     if (av && /^av-/.test(m.type)) return av.modal(m);
     if (um && /^um-/.test(m.type)) return um.modal(m);
+    if (dt && /^dt-/.test(m.type)) return dt.modal(m);
     if (home && /^home-/.test(m.type)) return home.modal(m);
     if (pay && m.type === 'pay-sheet') return pay.modal(m);
     if (m.type === 'ph-list') return savedListModal();
@@ -955,7 +963,7 @@ function modalView() {
 // «Actividad» solo sale si su archivo cargó y el servidor la deja ver (con su número amarillo de pendientes); «Cuenta» enseña la foto de la persona dentro de un círculo (con un aro cuando está abierta).
 const navView = () => {
     const here = S.tab === 'learn' && S.backTo === 'allies' ? 'allies' : S.tab === 'learn' || S.tab === 'opp' ? 'services' : S.tab; // Aprender abierto desde Aliados deja marcada la pestaña Aliados
-    const on = (id) => (here === id && (!S.view || S.view === 'fin' || S.view === 'inv' || S.view === 'space' || !!ME_SCREENS[S.view]) ? ' aria-current="page"' : '');
+    const on = (id) => (here === id && (!S.view || S.view === 'fin' || S.view === 'inv' || S.view === 'space' || !!ME_SCREENS[S.view] || !!(dt && dt.owns(S.view))) ? ' aria-current="page"' : '');
     const tab = (id, label, inner, extra) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}"${on(id)}${extra || ''}>${inner}<span>${esc(label)}</span></button>`;
     const n = actv && actv.visible() ? Number(actv.badge()) || 0 : 0;
     const actTab = actv && actv.visible() ? tab('act', T('navAct'), `<span class="mi-ti">${ICONS.act}${n ? `<em class="mi-tab-bd" aria-hidden="true">${n > 9 ? '9+' : n}</em>` : ''}</span>`, n ? ` aria-label="${esc(`${T('navAct')} (${n})`)}"` : '') : '';
@@ -983,14 +991,15 @@ function render() {
         if (S.view === 'space' && !(sp && sp.visible())) S.view = ''; // Espacios se apagó o ya no hay servicio: se vuelve a Inicio sin mostrar nada
         if (S.view === 'fin' && !(fin && (fin.visible() || (S.me.spaces && S.me.spaces.needsConsent)))) S.view = ''; // (Plan Equipo entra aquí solo a aceptar el aviso de privacidad) // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
             if (S.view === 'inv' && !(inv && inv.visible())) S.view = ''; // Facturas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
-        const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
-        root.innerHTML = `<div class="mi-shell">${topBar(true)}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${main}</div>${navView()}${modalView()}`;
+        const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
+        root.innerHTML = `<div class="mi-shell">${topBar(true)}${dt ? dt.banner() : ''}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${main}</div>${navView()}${modalView()}`;
     }
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
     else if (S.modal && S.modal.type === 'crop') drawCrop();
     else if (S.modal && al && /^al-/.test(S.modal.type)) al.focus(); // la hoja de «Pedir» lleva el foco a «Continuar»
     else if (S.modal && um && /^um-/.test(S.modal.type)) um.focus(); // la hoja de cobro lleva el foco a su primer botón
     else if (S.modal && home && /^home-/.test(S.modal.type)) home.focus(); // y la del Inicio también
+    else if (S.modal && dt && /^dt-/.test(S.modal.type)) dt.focus(); // y la de «¿Eliminar esta fecha?» lleva el foco a «No, dejarla»
     else if (S.modal && pay && S.modal.type === 'pay-sheet') pay.focus(); // y la de pago
     else if (active && document.getElementById(active) && /^mi-/.test(active)) document.getElementById(active).focus();
     if (sup) sup.noteScreen(screenTitle(), S.view, S.tab); // «Pedir soporte» propone «¿Dónde pasó?» con la última pantalla que la persona visitó
@@ -1024,7 +1033,7 @@ async function loadMe(quiet) {
         return;
     }
     render();
-    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe(); }
+    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe(); }
 }
 // Guarda un cambio de la cuenta: se ve al instante y el servidor lo valida; si lo rechaza, se vuelve a lo que tiene guardado. Los cambios se mandan en orden.
 let saving = Promise.resolve();
@@ -1254,6 +1263,7 @@ function gotoTab(tab, keep) {
     if (S.tab === 'learn' && lrn) lrn.enter();
     if (S.tab === 'act' && actv) actv.enter();
     if (S.tab === 'allies' && al) al.enter(keep);
+    if (S.tab === 'services' && dt) dt.enter(); // ¿qué día es hoy? (festivo, una fecha suya o normal)
     if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
 }
 root.addEventListener('click', async (event) => {
@@ -1277,12 +1287,13 @@ root.addEventListener('click', async (event) => {
     if (hp && /^hlp-/.test(act)) { await hp.click(act, el); return; }
     if (sup && /^sup-/.test(act)) { await sup.click(act, el); return; }
     if (um && /^um-/.test(act)) { await um.click(act, el); return; }
+    if (dt && /^dt-/.test(act)) { await dt.click(act, el); return; }
     if (home && /^home-/.test(act)) { await home.click(act, el); return; }
     if (pay && /^pay-/.test(act)) { pay.click(act, el); return; }
     if (av && /^av-/.test(act)) { await av.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
-        case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;
+        case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); if (dt) dt.langChanged(); break; // los textos de las fechas vienen del servidor: se piden otra vez en el idioma nuevo
         case 'tab': if (el.dataset.openAdd) S.addOpen = true; /* «Agregar mi primer servicio» de Inicio: llega con el formulario ya abierto */ gotoTab(el.dataset.tab); if (el.dataset.openAdd) focusAdd(); break;
         case 'svc-open': { // «Inversiones» y «Préstamos» abren la pestaña de Oportunidades (cada una en su sección); Aprender, la suya
             S.backTo = S.tab === 'home' ? 'home' : S.tab === 'allies' ? 'allies' : 'services';
@@ -1358,6 +1369,7 @@ root.addEventListener('submit', (event) => {
     else if (vf && /^mi-vf-/.test(event.target.id)) vf.submit(event.target);
     else if (actv && /^mi-act-/.test(event.target.id)) actv.submit(event.target);
     else if (lk && /^mi-lk-/.test(event.target.id)) lk.submit(event.target);
+    else if (dt && event.target.id === 'dt-form') dt.submit(event.target);
 });
 // Al escribir: los números solo aceptan dígitos y lo que se ve (nombre de la app, saludo) cambia al instante sin repintar la pantalla (así no se pierde el cursor)
 root.addEventListener('input', (event) => {
@@ -1375,6 +1387,7 @@ root.addEventListener('input', (event) => {
     if (sup && sup.input(event)) return;
     if (ico && ico.input(event)) return;
     if (um && um.input && um.input(event)) return;
+    if (dt && dt.input(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.id === 'mi-pin' || t.id === 'mi-del-pin' || t.id === 'mi-add-pin' || t.id === 'mi-newpin' || t.id === 'mi-newpin2' || t.id === 'mi-pinchg-cur' || t.id === 'mi-pinchg-new' || t.id === 'mi-pinchg-new2') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
     else if (t.id === 'mi-phone') { t.value = t.value.replace(/\D+/g, '').slice(0, 15); authDraft().national = t.value; } // (sin mi-phone.js: solo números, de 8 a 15)
@@ -1404,6 +1417,7 @@ root.addEventListener('change', (event) => {
     if (pu && pu.change(event)) return;
     if (hp && hp.change(event)) return;
     if (um && um.change && um.change(event)) return;
+    if (dt && dt.change(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.dataset && t.dataset.notif) { saveNotifPref(t.dataset.notif, t.checked); return; } // Cuenta › Notificaciones
     if (t.dataset && t.dataset.linkVisible) { toggleHidden(t.dataset.linkVisible, !t.checked); return; }
@@ -1419,7 +1433,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { hid
 window.addEventListener('online', () => { checkVersion(false); });
 setInterval(() => { if (!document.hidden) checkVersion(false); }, 5 * 60 * 1000);
 // Al volver a la app se lee de nuevo (una cita confirmada o cancelada aparece sin hacer nada)
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token && S.me && !S.me.mustChange && S.view !== 'wizard') refreshBell(); if (!document.hidden && S.token && S.me && !S.modal && !S.view && S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token && S.me && !S.me.mustChange && S.view !== 'wizard') refreshBell(); if (!document.hidden && S.token && S.me && !S.me.mustChange && S.tab === 'services' && dt) dt.enter(); if (!document.hidden && S.token && S.me && !S.modal && !S.view && S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); });
 
 async function boot() {
     S.loading = false;

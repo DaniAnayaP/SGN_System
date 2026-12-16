@@ -27444,6 +27444,8 @@ const endUmbral = require('./endUmbralServicesDb')(db, { endPersons });
 // UMBRAL › PROSPECTOS (Daniel, 2026-12-16): lo que ofrece SGN llega a SGN como prospecto con seguimiento («Que me contacten» en la App 2 y la pantalla Web › UMBRAL › Prospectos); tablas umbral_prospects y umbral_prospect_events.
 // Probar y pedir contratar (endUmbral) también dejan al prospecto, sin permiso de contacto. Nunca guarda tarjetas ni mueve dinero.
 const endUmbralProspects = require('./endUmbralProspectsDb')(db, { endPersons, endUmbral });
+// Fechas especiales (Daniel, 2026-12-16): el calendario festivo de México y las fechas propias de la persona (App 2); ver endDatesDb.js. Son capturas de la persona: se borran con ella y con el Reinicio.
+const endDates = require('./endDatesDb')(db, { endPersons });
 // Cobro (Daniel, 2026-12-10), PIEZA 2: la LISTA DE PRECIOS por apartado y el ESTADO DE CUENTA mensual de cada negocio (sus tablas saas_price_* y billing_usage_peaks) viven en billingDb.js. Nunca guarda tarjetas ni mueve dinero.
 billing = require('./billingDb')(db, {
     getClientById, getPlanByName, getClientAddenda, countClientActiveUsers, countCostCenters, getModuleCatalog: () => MODULE_CATALOG, timeZone: SAAS_TIME_ZONE,
@@ -27464,7 +27466,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, billing, endMembership, endActivity,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

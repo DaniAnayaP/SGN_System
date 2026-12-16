@@ -1,0 +1,245 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// FECHAS ESPECIALES (App 2) · lo que cada PERSONA ve en el encabezado de «Servicios» y en «Fechas especiales» (Daniel, 2026-12-16; maqueta «Servicios con encabezado festivo»).
+// Pieza 1: el calendario festivo AUTOMÁTICO de México (endDatesCalendar.js) y las fechas PROPIAS de la persona. Las fechas que pone el equipo de SGN (plataforma, servicio y aliados) llegan en otras piezas.
+//
+//   umbral_person_dates       las fechas que la persona se pone a sí misma (cumpleaños de la empresa, arranque de metas…): título, mensaje, estilo y cuándo cae (cada año, cada mes o una sola vez).
+//   umbral_person_date_prefs  su interruptor «Fechas festivas automáticas» (encendido de inicio).
+//   umbral_date_reminders     los «Recordarme» de «Ver celebración»: un aviso en la campana ese día (nada de mensajes de texto ni de correo).
+//
+// REGLAS:
+//   · Lo que pone la persona es SUYO: solo ella lo ve (ni SGN ni los negocios). Va escapado al dibujarlo y nunca lleva números largos (tarjetas o cuentas).
+//   · «Hoy» gana la fecha PROPIA de la persona sobre la festiva automática («si un día tiene fecha personalizada, se muestra la tuya»). Sin ninguna, el encabezado es el de siempre.
+//   · «Hoy» es el día del CELULAR de la persona (la app manda su fecha local; el servidor solo la acepta si está a un día de la hora de la Ciudad de México; si no, usa la de la Ciudad de México).
+//   · Son CAPTURAS de la persona: se borran con ella (ON DELETE CASCADE) y con el Reinicio del Sistema.
+// ---------------------------------------------------------------------------
+const cal = require('./endDatesCalendar');
+
+const NAME_MAX = 60;
+const MSG_MAX = 140;
+const OWN_MAX = 30;
+const LIST_FESTIVE = 6;
+const REMIND_DAYS = 3; // un recordatorio se ve en la campana ese día y los 2 siguientes
+const DAY_MS = 86400000;
+const MX_OFFSET_MS = 6 * 3600 * 1000; // la Ciudad de México es UTC-6 todo el año
+
+const isoNow = (ms = Date.now()) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+const oneLine = (raw) => String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+const chars = (text) => Array.from(text).length;
+const looksLikeLongNumber = (text) => /\d(?:[\s.\-]?\d){12,}/.test(text);
+const mxToday = (ms = Date.now()) => new Date(ms - MX_OFFSET_MS).toISOString().slice(0, 10);
+// El «hoy» de la persona: su fecha local si viene y está a un día de la de la Ciudad de México; si no, la de la Ciudad de México
+const todayOf = (clientDate, ms = Date.now()) => {
+    const base = mxToday(ms);
+    if (!cal.isDate(clientDate)) return base;
+    return Math.abs(cal.num(clientDate) - cal.num(base)) <= 1 ? clientDate : base;
+};
+const langOf = (lang) => (lang === 'en' ? 'en' : 'es');
+
+module.exports = function createEndDatesDb(db, { endPersons } = {}) {
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS umbral_person_dates (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            name       TEXT NOT NULL,
+            message    TEXT NOT NULL DEFAULT '',
+            style      TEXT NOT NULL DEFAULT 'celebracion',
+            repeat     TEXT NOT NULL DEFAULT 'yearly',
+            month      INTEGER NOT NULL DEFAULT 0,
+            day        INTEGER NOT NULL DEFAULT 1,
+            year       INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_umbral_person_dates ON umbral_person_dates (person_id, id);
+        CREATE TABLE IF NOT EXISTS umbral_person_date_prefs (
+            person_id  INTEGER PRIMARY KEY REFERENCES ec_persons(id) ON DELETE CASCADE,
+            festive_on INTEGER NOT NULL DEFAULT 1,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS umbral_date_reminders (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            source     TEXT NOT NULL,
+            ref        TEXT NOT NULL,
+            remind_on  TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE (person_id, source, ref, remind_on)
+        );
+        CREATE INDEX IF NOT EXISTS idx_umbral_date_reminders ON umbral_date_reminders (person_id, remind_on);
+    `);
+
+    // ---------- interruptor «Fechas festivas automáticas» ----------
+    const festiveOn = (personId) => { const r = db.prepare('SELECT festive_on FROM umbral_person_date_prefs WHERE person_id = ?').get(personId); return r ? !!r.festive_on : true; };
+    const setFestiveOn = (personId, on) => {
+        db.prepare('INSERT INTO umbral_person_date_prefs (person_id, festive_on, updated_at) VALUES (?, ?, ?) ON CONFLICT(person_id) DO UPDATE SET festive_on = excluded.festive_on, updated_at = excluded.updated_at').run(personId, on ? 1 : 0, isoNow());
+        return !!on;
+    };
+
+    // ---------- fechas PROPIAS ----------
+    const ownRow = (r) => ({ id: r.id, name: r.name, message: r.message, style: r.style, repeat: r.repeat, month: r.month, day: r.day, year: r.year });
+    const listOwnRows = (personId) => db.prepare('SELECT * FROM umbral_person_dates WHERE person_id = ? ORDER BY id').all(personId).map(ownRow);
+    const getOwnRow = (personId, id) => { const r = db.prepare('SELECT * FROM umbral_person_dates WHERE person_id = ? AND id = ?').get(personId, Number(id) || 0); return r ? ownRow(r) : null; };
+    // Lo que manda la app: { name, message?, style, repeat, date:'AAAA-MM-DD' } → { value } o { error }
+    function readOwnInput(body) {
+        const b = body && typeof body === 'object' ? body : {};
+        if (typeof b.name !== 'string') return { error: 'NAME' };
+        const name = oneLine(b.name);
+        if (!name || chars(name) > NAME_MAX || looksLikeLongNumber(name)) return { error: 'NAME' };
+        let message = '';
+        if (b.message != null && b.message !== '') {
+            if (typeof b.message !== 'string') return { error: 'MESSAGE' };
+            message = oneLine(b.message);
+            if (chars(message) > MSG_MAX || looksLikeLongNumber(message)) return { error: 'MESSAGE' };
+        }
+        const style = String(b.style || '');
+        if (!cal.STYLE_IDS.includes(style)) return { error: 'STYLE' };
+        const repeat = String(b.repeat || '');
+        if (!cal.REPEATS.includes(repeat)) return { error: 'REPEAT' };
+        if (!cal.isDate(b.date)) return { error: 'DATE' };
+        const p = cal.parts(b.date);
+        const value = { name, message, style, repeat, day: p.d, month: repeat === 'monthly' ? 0 : p.m, year: repeat === 'once' ? p.y : 0 };
+        const bad = cal.ownShapeError(value);
+        return bad ? { error: bad } : { value };
+    }
+    function createOwn(personId, value) {
+        const n = db.prepare('SELECT COUNT(*) AS n FROM umbral_person_dates WHERE person_id = ?').get(personId).n;
+        if (n >= OWN_MAX) return { error: 'LIMIT' };
+        const now = isoNow();
+        const info = db.prepare('INSERT INTO umbral_person_dates (person_id, name, message, style, repeat, month, day, year, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(personId, value.name, value.message, value.style, value.repeat, value.month, value.day, value.year, now, now);
+        return { date: getOwnRow(personId, info.lastInsertRowid) };
+    }
+    function updateOwn(personId, id, value) {
+        if (!getOwnRow(personId, id)) return { error: 'NOT_FOUND' };
+        db.prepare('UPDATE umbral_person_dates SET name = ?, message = ?, style = ?, repeat = ?, month = ?, day = ?, year = ?, updated_at = ? WHERE person_id = ? AND id = ?')
+            .run(value.name, value.message, value.style, value.repeat, value.month, value.day, value.year, isoNow(), personId, Number(id));
+        db.prepare("DELETE FROM umbral_date_reminders WHERE person_id = ? AND source = 'own' AND ref = ?").run(personId, String(Number(id))); // cambió el día: el recordatorio viejo ya no vale
+        return { date: getOwnRow(personId, id) };
+    }
+    function deleteOwn(personId, id) {
+        if (!getOwnRow(personId, id)) return { error: 'NOT_FOUND' };
+        db.prepare("DELETE FROM umbral_date_reminders WHERE person_id = ? AND source = 'own' AND ref = ?").run(personId, String(Number(id)));
+        db.prepare('DELETE FROM umbral_person_dates WHERE person_id = ? AND id = ?').run(personId, Number(id));
+        return { ok: true };
+    }
+    // Para la pantalla de editar: una fecha de ejemplo «completa» (el input de fecha del celular necesita año, mes y día)
+    const dateText = (row, today) => {
+        const p = cal.parts(today);
+        if (row.repeat === 'once') return cal.ymd(row.year, row.month, row.day);
+        if (row.repeat === 'monthly') return cal.ymd(p.y, p.m, Math.min(row.day, cal.daysInMonth(p.y, p.m)));
+        return cal.ymd(p.y, row.month, Math.min(row.day, cal.daysInMonth(p.y, row.month)));
+    };
+
+    // ---------- lo que se dibuja ----------
+    const L = (o, lang) => (o && (o[lang] || o.es)) || '';
+    const lookOf = (style, over) => { const s = cal.STYLES[style] || cal.STYLES.celebracion; return { style, bg: (over && over.bg) || s.bg, accent: (over && over.accent) || s.accent, art: (over && over.art) || s.art }; };
+    // Una fecha festiva ya «lista para pintar»
+    function autoView(hit, lang, today) {
+        const e = hit.entry;
+        const head = hit.dayIndex === 1 && e.headStart ? L(e.headStart, lang) : L(e.head, lang);
+        return {
+            source: 'auto', key: e.key, name: L(e.name, lang), headline: head, tagline: L(e.tag, lang), message: L(e.blurb, lang),
+            ...lookOf(e.style, e), startDate: hit.start, endDate: hit.end, dayIndex: hit.dayIndex, days: hit.days, unit: e.unit, active: today >= hit.start && today <= hit.end,
+            traditions: e.trad.map((x) => ({ icon: x.icon, title: L(x.title, lang), text: L(x.text, lang) })),
+        };
+    }
+    function ownView(row, date, today) {
+        return {
+            source: 'own', id: row.id, name: row.name, headline: row.name, tagline: row.message, message: row.message, ...lookOf(row.style), startDate: date, endDate: date, dayIndex: 1, days: 1, unit: 'day',
+            active: date === today, repeat: row.repeat, traditions: [],
+        };
+    }
+    const ownHitsOn = (personId, date) => listOwnRows(personId).filter((r) => cal.ownOccursOn(r, date)).sort((a, b) => b.id - a.id);
+
+    // «Hoy»: lo que va en el encabezado de Servicios, y la «Próxima» fecha
+    function todayFor(personId, clientDate, lang, nowMs) {
+        const today = todayOf(clientDate, nowMs); lang = langOf(lang);
+        const on = festiveOn(personId);
+        const own = ownHitsOn(personId, today);
+        let current = null;
+        if (own.length) current = ownView(own[0], today, today);
+        else if (on) { const hit = cal.activeAuto(today)[0]; if (hit) current = autoView(hit, lang, today); }
+        // la próxima: la que EMPIEZA más cerca después de hoy (propia o festiva)
+        const tomorrow = cal.addDays(today, 1); const cands = [];
+        for (const r of listOwnRows(personId)) { const d = cal.ownNextOn(r, tomorrow); if (d) cands.push({ date: d, order: 0, view: ownView(r, d, today) }); }
+        if (on) for (const hit of cal.upcomingAuto(tomorrow, 8)) if (hit.start >= tomorrow) cands.push({ date: hit.start, order: 1, view: autoView({ ...hit, dayIndex: 0 }, lang, today) });
+        cands.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.order - b.order));
+        const next = cands[0] ? { source: cands[0].view.source, key: cands[0].view.key || '', id: cands[0].view.id || 0, date: cands[0].date, name: cands[0].view.name } : null;
+        return { today, festiveOn: on, current, next };
+    }
+    // «Fechas especiales»: el interruptor, sus fechas y las próximas festivas
+    function listFor(personId, clientDate, lang, nowMs) {
+        const today = todayOf(clientDate, nowMs); lang = langOf(lang);
+        const on = festiveOn(personId);
+        const own = listOwnRows(personId).map((r) => ({ ...r, date: dateText(r, today), next: cal.ownNextOn(r, today), look: lookOf(r.style) }))
+            .sort((a, b) => ((a.next || '9999') < (b.next || '9999') ? -1 : (a.next || '9999') > (b.next || '9999') ? 1 : a.id - b.id));
+        const festive = on ? cal.upcomingAuto(today, LIST_FESTIVE).map((h) => ({ key: h.entry.key, name: L(h.entry.name, lang), start: h.start, end: h.end, days: h.days, today: today >= h.start && today <= h.end, tomorrow: h.start === cal.addDays(today, 1) })) : [];
+        return { today, festiveOn: on, own, festive, limits: { nameMax: NAME_MAX, messageMax: MSG_MAX, max: OWN_MAX }, styles: cal.STYLE_IDS.map((id) => ({ id, ...cal.STYLES[id] })) };
+    }
+
+    // «Ver celebración»: el detalle de una fecha (festiva o propia) y si la persona pidió que se lo recuerden
+    function remindTarget(source, ref, row, today) {
+        const from = cal.addDays(today, 1);
+        if (source === 'auto') { const e = cal.festiveByKey(ref); return e ? cal.nextStart(e, from).start : ''; }
+        return row ? cal.ownNextOn(row, from) : '';
+    }
+    function celebration(personId, source, ref, clientDate, lang, nowMs) {
+        const today = todayOf(clientDate, nowMs); lang = langOf(lang);
+        let view; let row = null;
+        if (source === 'auto') {
+            const e = cal.festiveByKey(String(ref || ''));
+            if (!e) return { error: 'NOT_FOUND' };
+            const act = cal.activeAuto(today).find((h) => h.entry.key === e.key);
+            const w = act || { ...cal.nextStart(e, today), entry: e, dayIndex: 0 };
+            view = autoView({ entry: e, start: w.start, end: w.end, days: w.days, dayIndex: act ? act.dayIndex : 0 }, lang, today);
+        } else if (source === 'own') {
+            row = getOwnRow(personId, ref);
+            if (!row) return { error: 'NOT_FOUND' };
+            const next = cal.ownOccursOn(row, today) ? today : cal.ownNextOn(row, today);
+            view = ownView(row, next || today, today);
+            view.dayIndex = cal.ownOccursOn(row, today) ? 1 : 0;
+        } else return { error: 'NOT_FOUND' };
+        const date = remindTarget(source, String(ref), row, today);
+        const on = !!date && !!db.prepare('SELECT 1 FROM umbral_date_reminders WHERE person_id = ? AND source = ? AND ref = ? AND remind_on = ?').get(personId, source, String(ref), date);
+        return { today, celebration: { ...view, allies: [] }, remind: date ? { date, on } : null, festiveOn: festiveOn(personId) };
+    }
+    function setReminder(personId, source, ref, on, clientDate, nowMs) {
+        const today = todayOf(clientDate, nowMs);
+        let row = null;
+        if (source === 'auto') { if (!cal.festiveByKey(String(ref || ''))) return { error: 'NOT_FOUND' }; }
+        else if (source === 'own') { row = getOwnRow(personId, ref); if (!row) return { error: 'NOT_FOUND' }; }
+        else return { error: 'NOT_FOUND' };
+        const date = remindTarget(source, String(ref), row, today);
+        if (!date) return { error: 'NO_DATE' };
+        db.prepare("DELETE FROM umbral_date_reminders WHERE person_id = ? AND remind_on < ?").run(personId, cal.addDays(today, -30)); // los viejos se van solos
+        if (on) db.prepare('INSERT OR IGNORE INTO umbral_date_reminders (person_id, source, ref, remind_on, created_at) VALUES (?, ?, ?, ?, ?)').run(personId, source, String(ref), date, isoNow());
+        else db.prepare('DELETE FROM umbral_date_reminders WHERE person_id = ? AND source = ? AND ref = ? AND remind_on = ?').run(personId, source, String(ref), date);
+        return { remind: { date, on: !!on } };
+    }
+    // Los avisos de la campana: los recordatorios que ya llegaron (el día y los 2 siguientes). Texto en los dos idiomas: la app escoge.
+    function noticesFor(personId, nowMs) {
+        const today = mxToday(nowMs);
+        const rows = db.prepare('SELECT id, source, ref, remind_on FROM umbral_date_reminders WHERE person_id = ? AND remind_on <= ? AND remind_on >= ? ORDER BY remind_on DESC LIMIT 20').all(Number(personId) || 0, today, cal.addDays(today, -(REMIND_DAYS - 1)));
+        const out = [];
+        for (const r of rows) {
+            let nameEs; let nameEn;
+            if (r.source === 'auto') { const e = cal.festiveByKey(r.ref); if (!e) continue; nameEs = e.name.es; nameEn = e.name.en; }
+            else { const o = getOwnRow(personId, r.ref); if (!o) continue; nameEs = o.name; nameEn = o.name; }
+            out.push({ key: `dates:${r.id}`, source: 'dates', kind: 'reminder', at: `${r.remind_on}T06:00:00Z`, nameEs, nameEn });
+        }
+        return out;
+    }
+    // Borrar la cuenta: sus filas se van con ON DELETE CASCADE; el enganche es por si una base vieja no tuviera activas las llaves foráneas
+    const deleteAllOf = (personId) => {
+        db.prepare('DELETE FROM umbral_date_reminders WHERE person_id = ?').run(personId);
+        db.prepare('DELETE FROM umbral_person_date_prefs WHERE person_id = ?').run(personId);
+        return db.prepare('DELETE FROM umbral_person_dates WHERE person_id = ?').run(personId);
+    };
+    if (endPersons && typeof endPersons.onDeletePerson === 'function') endPersons.onDeletePerson(deleteAllOf);
+
+    return { festiveOn, setFestiveOn, readOwnInput, createOwn, updateOwn, deleteOwn, getOwnRow, listOwnRows, todayFor, listFor, celebration, setReminder, noticesFor, deleteAllOf, limits: { NAME_MAX, MSG_MAX, OWN_MAX } };
+};
+module.exports.todayOf = todayOf;
+module.exports.mxToday = mxToday;
+module.exports.limits = { NAME_MAX, MSG_MAX, OWN_MAX };

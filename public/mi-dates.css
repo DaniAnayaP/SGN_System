@@ -1,0 +1,83 @@
+/* «Mi cartera» (App 2) · FECHAS ESPECIALES (Daniel, 2026-12-16): el encabezado festivo o personalizado de Servicios, la franja «Próxima / Mis fechas», «Fechas especiales», «Nueva fecha» y «Ver celebración».
+   Los colores de cada fecha llegan en --fb (fondo) y --fa (acento): el texto sobre el fondo es siempre blanco (contraste mínimo 5:1 en todas las fechas del calendario) y el acento solo se usa en dibujos, nunca como letra. El resto hereda los colores de la persona. */
+
+/* ---- la barra de arriba toma el color de la fecha (sigue fija al bajar) ---- */
+.mi-top.dt-top { background: var(--fb); color: #fff; }
+.mi-top.dt-top .mi-bell-n { background: #fff; color: var(--fb); border-color: var(--fb); }
+.mi-top.dt-top .mi-bell:focus-visible { outline-color: #fff; }
+
+/* ---- el encabezado grande (Servicios), la vista previa y el de «Ver celebración» ---- */
+.dt-hero { --fb: #1F2937; --fa: #9CA3AF; position: relative; overflow: hidden; isolation: isolate; background: var(--fb); color: #fff; padding: .35rem 1rem 1.15rem; border-radius: 0 0 26px 26px; display: grid; gap: .55rem; }
+.dt-hero.dt-big, .dt-hero.dt-prev { padding: 1.1rem 1rem 1.2rem; border-radius: 20px; }
+.dt-art { position: absolute; top: 0; right: 0; width: 11.5rem; height: auto; color: var(--fa); pointer-events: none; z-index: -1; }
+.dt-hd { display: grid; gap: .5rem; justify-items: start; max-width: 72%; }
+.dt-chip { display: inline-flex; align-items: center; max-width: 100%; padding: .28rem .7rem; border-radius: 99px; background: rgba(0, 0, 0, .26); color: #fff; font-size: .78rem; font-weight: 800; line-height: 1.25; letter-spacing: .01em; }
+.dt-h { margin: 0; font-size: 1.6rem; line-height: 1.12; font-weight: 800; letter-spacing: -.012em; color: #fff; text-wrap: balance; overflow-wrap: anywhere; }
+.dt-big .dt-h { font-size: 1.75rem; }
+.dt-sub { margin: 0; font-size: .95rem; line-height: 1.35; font-weight: 600; color: #fff; opacity: .95; overflow-wrap: anywhere; }
+.dt-sub[hidden] { display: none; }
+.dt-see { justify-self: start; display: inline-flex; align-items: center; gap: .35rem; min-height: 2.9rem; padding: .5rem .5rem .5rem 1.1rem; border: 0; border-radius: 99px; background: #fff; color: var(--fb); font: inherit; font-weight: 800; font-size: .95rem; cursor: pointer; margin-top: .15rem; }
+.dt-see i { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--fb); color: #fff; }
+.dt-see i svg { width: 1rem; height: 1rem; }
+.dt-see:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.dt-see:active { transform: scale(.98); }
+
+/* ---- la franja «Próxima / Mis fechas» ---- */
+.dt-strip { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.dt-next { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .2rem; border: 0; background: transparent; color: var(--mi-text); font: inherit; font-size: .9rem; font-weight: 700; text-align: start; cursor: pointer; border-radius: 12px; }
+.dt-next.none { cursor: default; color: var(--mi-muted); font-weight: 600; }
+.dt-next i { flex: 0 0 auto; width: 1.4rem; height: 1.4rem; color: var(--mi-primary-text, var(--mi-primary)); }
+:root[data-theme="dark"] .dt-next i { color: var(--mi-primary-text, color-mix(in srgb, var(--mi-primary) 55%, #fff)); }
+.dt-next i svg { width: 100%; height: 100%; }
+.dt-next span { min-width: 0; overflow-wrap: anywhere; }
+.dt-next:focus-visible, .dt-row:focus-visible, .dt-add:focus-visible, .dt-st:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.dt-strip .mi-btn { flex: 0 0 auto; }
+
+/* ---- «Fechas especiales» ---- */
+.dt-main { align-content: start; }
+.dt-sec h2 { margin: 0; font-size: 1.05rem; }
+.dt-list { display: grid; }
+.dt-row { position: relative; display: flex; align-items: center; gap: .8rem; width: 100%; min-height: 3.5rem; padding: .4rem 0; border: 0; background: transparent; color: var(--mi-text); font: inherit; text-align: start; cursor: pointer; }
+.dt-row + .dt-row { border-top: 1px solid var(--mi-line); }
+.dt-sw { flex: 0 0 auto; width: 2rem; height: 2rem; border-radius: 50%; background: var(--fb, #1F2937); background: linear-gradient(135deg, var(--fb) 58%, var(--fa) 58%); border: 1px solid rgba(0, 0, 0, .12); }
+.dt-sw-c { display: grid; place-items: center; background: var(--mi-soft); border: 1px solid var(--mi-line); color: var(--mi-muted); }
+.dt-sw-c svg { width: 1.15rem; height: 1.15rem; }
+.dt-rt { flex: 1 1 auto; min-width: 0; display: grid; gap: .1rem; }
+.dt-rt b { font-size: .98rem; line-height: 1.25; overflow-wrap: anywhere; }
+.dt-rt small { color: var(--mi-muted); font-size: .82rem; line-height: 1.3; }
+.dt-tag { flex: 0 0 auto; font-style: normal; font-size: .72rem; font-weight: 800; padding: .2rem .6rem; border-radius: 99px; background: var(--mi-primary); color: var(--mi-ink); }
+.dt-tag.soft { background: var(--mi-soft); color: var(--mi-text); border: 1px solid var(--mi-line); }
+.dt-chv { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; color: var(--mi-muted); }
+.dt-chv svg { width: 100%; height: 100%; }
+.dt-add { display: flex; align-items: center; justify-content: center; gap: .45rem; min-height: 3rem; border: 2px dashed var(--mi-line); border-radius: 14px; background: transparent; color: var(--mi-text); font: inherit; font-weight: 700; cursor: pointer; }
+.dt-add i { width: 1.2rem; height: 1.2rem; display: grid; place-items: center; }
+.dt-add i svg { width: 100%; height: 100%; }
+
+/* ---- «Nueva fecha» ---- */
+.dt-form { gap: .9rem; }
+.dt-form textarea { width: 100%; min-height: 5.2rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font: inherit; font-size: 1rem; resize: vertical; }
+.dt-form textarea:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.dt-cnt { justify-self: end; font-size: .78rem; }
+.dt-styles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.dt-st { display: flex; align-items: center; gap: .6rem; min-height: 3rem; padding: .35rem .7rem; border: 2px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-weight: 700; cursor: pointer; text-align: start; }
+.dt-st[aria-pressed="true"] { border-color: var(--mi-primary); background: var(--mi-soft); }
+.dt-st .dt-sw { width: 1.6rem; height: 1.6rem; }
+.dt-ti { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; }
+.dt-ti svg { width: 100%; height: 100%; }
+
+/* ---- «Ver celebración» ---- */
+.dt-txt { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.dt-trad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.dt-tc { display: grid; align-content: start; gap: .3rem; padding: .8rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-soft); }
+.dt-tc i { width: 1.7rem; height: 1.7rem; color: var(--mi-primary-text, var(--mi-primary)); }
+:root[data-theme="dark"] .dt-tc i { color: var(--mi-primary-text, color-mix(in srgb, var(--mi-primary) 55%, #fff)); }
+.dt-tc i svg { width: 100%; height: 100%; }
+.dt-tc b { font-size: .95rem; line-height: 1.25; overflow-wrap: anywhere; }
+.dt-tc span { font-size: .82rem; line-height: 1.4; color: var(--mi-muted); overflow-wrap: anywhere; }
+.dt-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.dt-acts:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+.dt-bi { display: inline-grid; place-items: center; width: 1.2rem; height: 1.2rem; }
+.dt-bi svg { width: 100%; height: 100%; }
+.dt-foot { margin: 0; text-align: center; }
+@media (max-width: 22rem) { .dt-trad, .dt-styles, .dt-acts { grid-template-columns: minmax(0, 1fr); } .dt-hd { max-width: 100%; } .dt-art { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .dt-see:active { transform: none; } }
