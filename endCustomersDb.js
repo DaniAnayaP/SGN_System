@@ -114,6 +114,12 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
     ];
     const apptCols2 = db.prepare('PRAGMA table_info(ec_appointments)').all().map((c) => c.name);
     attendCols.forEach(([name, type]) => { if (!apptCols2.includes(name)) db.exec(`ALTER TABLE ec_appointments ADD COLUMN ${name} ${type}`); });
+    // Ofertas de mis aliados (Daniel, 2026-12-15): la cita que se pidió con una oferta guarda la FOTO del momento (cuál oferta, su título y el precio normal), igual que el nombre y el precio del servicio: si luego la oferta o el precio
+    // del servicio cambian, esa cita no cambia. `service_price` YA es el precio de oferta. Las citas anteriores quedan sin oferta (todo vacío).
+    const offerCols = [['offer_id', 'INTEGER'], ['offer_title', "TEXT NOT NULL DEFAULT ''"], ['list_price', 'REAL']];
+    const apptCols3 = db.prepare('PRAGMA table_info(ec_appointments)').all().map((c) => c.name);
+    offerCols.forEach(([name, type]) => { if (!apptCols3.includes(name)) db.exec(`ALTER TABLE ec_appointments ADD COLUMN ${name} ${type}`); });
+    db.exec('CREATE INDEX IF NOT EXISTS idx_ec_appt_offer ON ec_appointments(client_id, offer_id)');
     // Quién del sistema es cada persona del equipo (para que cada trabajador vea SOLO sus citas si no tiene «ver la agenda de todos»)
     if (!db.prepare('PRAGMA table_info(ec_staff)').all().some((c) => c.name === 'user_id')) db.exec('ALTER TABLE ec_staff ADD COLUMN user_id INTEGER');
     // «Aparecer en Mi cartera» (Mi cartera de servicios, pieza 1): apagado por omisión; el negocio lo prende a propósito desde «Código QR»
@@ -308,6 +314,7 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         return {
             arrivedAt: r.arrived_at || null, arrivedDate: arr ? arr.date : '', arrivedTime: arr ? arr.time : '', arrivedBy: r.arrived_by || '', arrivedByUserId: r.arrived_by_user_id || null,
             onMyWayAt: r.on_my_way_at || null, onMyWayTime: way ? way.time : '',
+            offerId: r.offer_id || null, offerTitle: r.offer_title || '', listPrice: r.offer_id && r.list_price !== null && r.list_price !== undefined ? r.list_price : null,
             serviceNote: r.service_note || '', finalServiceId: r.final_service_id || null, finalServiceName: r.final_service_name || '', finalPrice: r.final_price === null || r.final_price === undefined ? null : r.final_price,
             chargeAmount: r.charge_amount === null || r.charge_amount === undefined ? null : r.charge_amount, chargeMethod: r.charge_method || '',
             finishedAt: r.finished_at || null, finishedDate: fin ? fin.date : '', finishedTime: fin ? fin.time : '', finishedBy: r.finished_by || '',
@@ -347,7 +354,11 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
     // Pedir una cita. Todo en una transacción (la base atiende de uno en uno): se vuelve a revisar que la hora siga libre.
     // Sucursal: con 2 o más sucursales activas hay que escoger una; con una sola (o ninguna) no se pregunta y la cita queda sin sucursal. Una sucursal que no sea de este negocio, que esté inactiva o que no exista se rechaza igual: SITE.
     // El horario y el equipo son del negocio entero (no de cada sucursal): quien atiende no puede estar en dos lugares a la vez, así que la hora que ocupa queda ocupada en todas.
-    const book = db.transaction((clientId, customer, { serviceId, staffId, siteId, date, time, nowMs = Date.now() }) => {
+    // Ofertas de mis aliados: «offerId» (opcional) pide la cita con el precio de una oferta. Quien sabe si vale es endOffersDb (db.js se lo enchufa con setOfferHook); aquí solo se revisa DENTRO de la misma transacción, justo antes
+    // de guardar, para que el cupo y «una vez por persona» no se puedan pasar de largo. Si ya no vale contesta OFFER_NA con su motivo y NO crea la cita: la persona decide si la quiere al precio normal (la agenda se lo pregunta).
+    let offerHook = null;
+    const setOfferHook = (hook) => { offerHook = hook && typeof hook.priceFor === 'function' ? hook : null; };
+    const book = db.transaction((clientId, customer, { serviceId, staffId, siteId, date, time, offerId, nowMs = Date.now() }) => {
         if (!ec.validTime(time)) return { error: 'SLOT_TAKEN' };
         const branches = listBranches(clientId);
         let branch = null;
@@ -363,8 +374,15 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         const clash = db.prepare(`SELECT 1 FROM ec_appointments WHERE client_id = ? AND customer_id = ? AND status IN ('pending','confirmed') AND starts_at < ? AND ends_at > ?`).get(clientId, customer.id, endsAt, startsAt);
         if (clash) return { error: 'CUSTOMER_BUSY' };
         const member = found.staff.find((s) => s.id === slot.staffId);
-        const id = db.prepare(`INSERT INTO ec_appointments (client_id, customer_id, service_id, staff_id, starts_at, ends_at, status, service_name, service_price, duration_min, staff_name, customer_name, customer_phone, site_id, site_name, currency)
-            VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(clientId, customer.id, found.service.id, member.id, startsAt, endsAt, found.service.name, found.service.price, found.service.durationMin, member.name, customer.name, customer.phone, branch ? branch.id : null, branch ? branch.name : '', currencyOf(clientId)).lastInsertRowid;
+        let deal = null;
+        if (offerId) {
+            const r = offerHook ? offerHook.priceFor(clientId, customer, { offerId, service: found.service, date }) : { error: 'NOT_FOUND' };
+            if (r.error) return { error: 'OFFER_NA', reason: r.error };
+            deal = r;
+        }
+        const id = db.prepare(`INSERT INTO ec_appointments (client_id, customer_id, service_id, staff_id, starts_at, ends_at, status, service_name, service_price, duration_min, staff_name, customer_name, customer_phone, site_id, site_name, currency, offer_id, offer_title, list_price)
+            VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(clientId, customer.id, found.service.id, member.id, startsAt, endsAt, found.service.name, deal ? deal.price : found.service.price, found.service.durationMin, member.name, customer.name, customer.phone, branch ? branch.id : null, branch ? branch.name : '', currencyOf(clientId),
+            deal ? deal.offerId : null, deal ? deal.title : '', deal ? found.service.price : null).lastInsertRowid;
         return { appointment: getAppointment(clientId, id) };
     });
     // Las citas de un cliente final: próximas (por confirmar o confirmadas que aún no pasan) y las anteriores (últimas 20)
@@ -544,7 +562,7 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         getSettings, getSettingsByToken, ensureSettings, saveSchedule, saveGiro, regenerateToken, setListed, listListed, setFinance, zoneOf, currencyOf, listBranches,
         listServices, getService, createService, updateService, deleteService, listStaff, getStaff, createStaff, updateStaff, deleteStaff,
         getCustomer, findCustomerByPhone, createCustomer, registerFailedLogin, resetFailedLogin, isLocked, updateCustomerPin, createSession, getSessionCustomer, deleteSession, purgeExpiredSessions,
-        getAppointment, slotsFor, book, listCustomerAppointments, customerStats, listCustomerAppointmentChanges, listAppointments, setAppointmentStatus, deleteCustomer, counts,
+        getAppointment, slotsFor, book, setOfferHook, listCustomerAppointments, customerStats, listCustomerAppointmentChanges, listAppointments, setAppointmentStatus, deleteCustomer, counts,
         transition, markArrived, markOnMyWay, finishAppointment, correctRecord, listPhotos, addPhoto, removePhoto, setPhotosShared, getPhoto, getAction, recordAction, findStaffByUser,
     };
 };

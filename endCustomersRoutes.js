@@ -77,7 +77,7 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
     const {
         requireAuth, rateLimit, endCustomers: store, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getColumnGrantLevel, getClientModuleKeys, getClientById, getClientBranding,
         getClientLogin, getClientLoginIconPng, logTableChange, getSystemColumnsForRecord, changedByLabel, layoutQrRows, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
-        hasColumnGrant, getUserById, listBusinessUsers, endMembership: membership,
+        hasColumnGrant, getUserById, listBusinessUsers, endMembership: membership, endOffers: offers,
     } = deps;
 
     // =====================================================================================================================================================
@@ -135,6 +135,7 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         id: a.id, status: a.status, date: a.date, time: a.time, endTime: a.endTime, serviceName: a.serviceName, price: a.price, currency: a.currency, durationMin: a.durationMin, staffName: a.staffName, staffId: a.staffId,
         siteId: a.siteId, siteName: a.siteName, customerName: a.customerName, customerPhone: a.customerPhone ? (ab && ab.canSeePhone ? ec.showPhone(a.customerPhone) : ec.maskPhone(a.customerPhone)) : '', phoneHidden: !!(a.customerPhone && !(ab && ab.canSeePhone)),
         startsAt: a.startsAt, cancelledBy: a.cancelledBy, updatedBy: a.updatedBy,
+        offerTitle: a.offerId ? a.offerTitle : '', listPrice: a.offerId ? a.listPrice : null, // Ofertas de mis aliados: la agenda del negocio marca «Con oferta» junto al servicio (no es una columna nueva)
         arrivedAt: a.arrivedAt, arrivedTime: a.arrivedTime, arrivedDate: a.arrivedDate, arrivedBy: a.arrivedBy, onMyWayAt: a.onMyWayAt, onMyWayTime: a.onMyWayTime,
         serviceNote: a.serviceNote, finalServiceId: a.finalServiceId, finalServiceName: a.finalServiceName, chargeAmount: a.chargeAmount, chargeMethod: a.chargeMethod,
         finishedAt: a.finishedAt, finishedTime: a.finishedTime, finishedBy: a.finishedBy, photoCount: a.photoCount, photosShared: a.photosShared,
@@ -449,7 +450,9 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
             let service = null;
             if (c.body.serviceId !== undefined && c.body.serviceId !== null && c.body.serviceId !== '') { service = store.getService(c.clientId, c.body.serviceId); if (!service) return { error: 'EC_SERVICE', status: 400, noRecord: true }; }
             const finalName = service ? service.name : c.appt.serviceName;
-            const finalPrice = service ? service.price : c.appt.price;
+            // Ofertas de mis aliados: si la cita se pidió con una oferta y se atiende el MISMO servicio, el precio sigue siendo el de la oferta (el de la cita); si el equipo cambia de servicio, vale el precio normal del servicio nuevo.
+            const keepsOffer = !!(c.appt.offerId && (!service || service.id === c.appt.serviceId));
+            const finalPrice = service && !keepsOffer ? service.price : c.appt.price;
             let amount = finalPrice;
             if (c.body.amount !== undefined && c.body.amount !== null && c.body.amount !== '') { amount = ec.cleanPrice(c.body.amount); if (amount === null) return { error: 'EC_AMOUNT', status: 400, noRecord: true }; }
             const at = ec.actionTime(c.body.at, c.nowMs);
@@ -524,7 +527,7 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         if (b.serviceId !== undefined && b.serviceId !== null && b.serviceId !== '') {
             const svc = store.getService(clientId, b.serviceId);
             if (!svc) return ecFail(res, 'EC_SERVICE', 400, {}, lang);
-            patch.serviceId = svc.id; patch.serviceName = svc.name; patch.finalPrice = svc.price;
+            patch.serviceId = svc.id; patch.serviceName = svc.name; patch.finalPrice = cur.offerId && svc.id === cur.serviceId ? cur.price : svc.price; // con oferta y el mismo servicio agendado: el precio de la oferta
         }
         if (!Object.keys(patch).length) return ecFail(res, 'EC_NOTHING', 400, {}, lang);
         const out = store.correctRecord(clientId, cur.id, patch, changedByLabel(req));
@@ -667,6 +670,7 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
     // Lo que el cliente ve de su cita: si ya lo recibieron (la hora la marcó el trabajador), su aviso, y —de una cita ya realizada— la nota, lo cobrado y SOLO las fotos que el trabajador le mostró. Nunca quién atendió ni lo interno.
     const publicAppt = (a, nowMs, photos) => ({
         id: a.id, status: a.status, date: a.date, time: a.time, endTime: a.endTime, serviceName: a.serviceName, price: a.price, currency: a.currency, durationMin: a.durationMin, staffName: a.staffName, siteName: a.siteName,
+        ...(a.offerId ? { offer: { title: a.offerTitle, listPrice: a.listPrice } } : {}), // Ofertas de mis aliados: con cuál oferta se pidió y el precio normal de ese día (`price` YA es el de la oferta)
         cancellable: ec.ACTIVE_STATUSES.includes(a.status) && ec.msFromIso(a.startsAt) > nowMs && !a.arrivedAt,
         arrived: !!a.arrivedAt && a.status === 'confirmed', arrivedTime: a.status === 'confirmed' ? a.arrivedTime : '', onMyWay: !!a.onMyWayAt && a.status === 'confirmed' && !a.arrivedAt, canOnMyWay: canAnnounce(a, nowMs),
         ...(a.status === 'done' ? { visit: { serviceName: a.finalServiceName || a.serviceName, note: a.serviceNote, amount: a.chargeAmount, photos: photos || [] } } : {}),
@@ -728,6 +732,14 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
     });
     app.post('/api/public/ec/:token/logout', pageLimiter, withBusiness, (req, res) => { const token = bearer(req); if (token) store.deleteSession(token); res.json({ ok: true }); });
     app.get('/api/public/ec/:token/me', pageLimiter, withBusiness, withCustomer, (req, res) => res.json(meBody(req)));
+    // Ofertas de mis aliados: la oferta con la que se abre la agenda (la persona viene de Mi cartera). Solo para quien tiene sesión Y está ligada a una persona de Mi cartera; si ya no vale, contesta con el motivo (la agenda deja pedir al precio normal).
+    app.get('/api/public/ec/:token/offer/:id', pageLimiter, withBusiness, withCustomer, (req, res) => {
+        const id = /^[1-9]\d{0,11}$/.test(String(req.params.id)) ? Number(req.params.id) : 0;
+        const out = id && offers ? offers.viewForCustomer(req.ec.clientId, req.ec.customer, id) : { error: 'NOT_FOUND' };
+        if (out.error) return res.status(404).json({ code: 'OFFER_NA', reason: out.error });
+        const o = out.offer;
+        res.json({ offer: { id: o.id, title: o.title, description: o.description, serviceId: o.serviceId, price: o.price, listPrice: o.listPrice, from: o.from, to: o.to, days: o.days, once: o.once, remaining: o.remaining } });
+    });
     app.get('/api/public/ec/:token/slots', pageLimiter, withBusiness, withCustomer, (req, res) => {
         const out = store.slotsFor(req.ec.clientId, { serviceId: Number(req.query.serviceId), staffId: Number(req.query.staffId) || 0, date: String(req.query.date || '') });
         if (out.error) return res.status(400).json({ code: out.error });
@@ -748,7 +760,12 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         const rawSite = b.siteId;
         const askedSite = rawSite !== undefined && rawSite !== null && rawSite !== '' && rawSite !== 0 && rawSite !== '0';
         const siteId = askedSite ? ((typeof rawSite === 'number' || typeof rawSite === 'string') && /^[1-9]\d{0,9}$/.test(String(rawSite)) ? Number(rawSite) : -1) : 0;
-        const out = store.book(req.ec.clientId, req.ec.customer, { serviceId: Number(b.serviceId), staffId: Number(b.staffId) || 0, siteId, date: String(b.date || ''), time: String(b.time || '') });
+        // Ofertas de mis aliados: «offerId» (opcional, un entero positivo) pide la cita con el precio de una oferta; el servidor la vuelve a revisar al guardar y, si ya no vale, contesta 409 OFFER_NA con el motivo y NO crea la cita
+        const rawOffer = b.offerId;
+        const offerId = rawOffer === undefined || rawOffer === null || rawOffer === '' || rawOffer === 0 ? 0 : ((typeof rawOffer === 'number' || typeof rawOffer === 'string') && /^[1-9]\d{0,11}$/.test(String(rawOffer)) ? Number(rawOffer) : -1);
+        if (offerId < 0) return res.status(400).json({ code: 'OFFER_BAD' });
+        const out = store.book(req.ec.clientId, req.ec.customer, { serviceId: Number(b.serviceId), staffId: Number(b.staffId) || 0, siteId, date: String(b.date || ''), time: String(b.time || ''), offerId });
+        if (out.error === 'OFFER_NA') return res.status(409).json({ code: 'OFFER_NA', reason: out.reason });
         if (out.error) return res.status(out.error === 'SLOT_TAKEN' || out.error === 'LIMIT' || out.error === 'CUSTOMER_BUSY' ? 409 : 400).json({ code: out.error });
         res.status(201).json({ appointment: publicAppt(out.appointment, Date.now()) });
     });

@@ -117,6 +117,16 @@ const arrivalText = (a) => {
     return parts.join(' · ');
 };
 const chargeText = (a) => (a.chargeAmount === null || a.chargeAmount === undefined ? '' : `${C.priceText(a.chargeAmount, a.currency)} · ${t(`main.cliMethod_${a.chargeMethod}`)}`);
+// Ofertas de mis aliados: la cita pedida con una oferta lleva una marca chica junto al servicio (no es una columna nueva); su precio ya es el de la oferta
+function serviceCell(a) {
+    const td = C.cell('colEcCitaServicio', a.serviceName);
+    if (a.offerTitle) {
+        const mark = document.createElement('small'); mark.className = 'cli-offer-mark';
+        mark.textContent = a.listPrice === null || a.listPrice === undefined ? t('main.cliOfferMarkShort', { title: a.offerTitle }) : t('main.cliOfferMark', { title: a.offerTitle, price: C.priceText(a.listPrice, a.currency) });
+        td.appendChild(document.createElement('br')); td.appendChild(mark);
+    }
+    return td;
+}
 const photosText = (a) => (a.photoCount ? t('main.cliPhotosCount', { n: a.photoCount, shared: a.photosShared }) : '');
 function draw() {
     const rows = visible().map((a) => {
@@ -129,7 +139,7 @@ function draw() {
         actions.push(C.iconBtn('bx-history', t('main.changeHistoryTitleRecord'), 'changeHistory', () => Dashboard.openChangeHistory(TABLE, a.id)));
         return {
             record: a, actions,
-            cells: [customerCell(a), C.cell('colEcCitaCelular', a.customerPhone), C.cell('colEcCitaServicio', a.serviceName), C.cell('colEcCitaAtiende', a.staffName), siteCell(a),
+            cells: [customerCell(a), C.cell('colEcCitaCelular', a.customerPhone), serviceCell(a), C.cell('colEcCitaAtiende', a.staffName), siteCell(a),
                 C.cell('colEcCitaDia', C.dayText(a.date)), C.cell('colEcCitaHora', a.time ? `${a.time}–${a.endTime}` : ''), C.cell('colEcCitaPrecio', C.priceText(a.price, a.currency)), statusCell(a),
                 C.cell('colEcCitaLlegada', arrivalText(a)), C.cell('colEcCitaAtendio', a.finishedBy || a.arrivedBy), C.cell('colEcCitaNota', a.serviceNote), C.cell('colEcCitaCobro', chargeText(a)), C.cell('colEcCitaFotos', photosText(a))],
         };

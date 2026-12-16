@@ -173,6 +173,9 @@ const TABLES = {
     // Mi cartera · Aprender (2026-12-12, pieza 3): los videos y guías (solo enlaces) de cada negocio y el «ya lo vi» de cada persona son datos de los clientes y de las personas: se van con ellos. El interruptor global y el tope viven en system_state (KEEP).
     ec_learn_videos: { action: WIPE, group: 'captures' },
     ec_learn_seen: { action: WIPE, group: 'captures' },
+    // Mi cartera · Ofertas de mis aliados (2026-12-15): las ofertas de cada negocio y el «ya la vi» de cada persona son datos de los clientes y de las personas: se van con ellos (no hay interruptor global: no queda nada que conservar).
+    ec_offers: { action: WIPE, group: 'captures' },
+    ec_offer_seen: { action: WIPE, group: 'captures' },
     // Mi cartera · Verificación del celular (2026-12-12): qué celular verificó cada persona, los códigos pedidos (solo su HMAC, que se borra al usarse o vencer) y los envíos (solo la huella del celular, para los límites): son datos de las personas
     ec_verify_phones: { action: WIPE, group: 'captures' },
     ec_verify_codes: { action: WIPE, group: 'captures' },

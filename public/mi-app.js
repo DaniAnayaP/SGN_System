@@ -136,6 +136,7 @@ Object.assign(D.es, {
     ac_dataNone: 'Todavía no hay nada tuyo guardado en Finanzas, Espacios o Facturas. Cuando lo haya, aquí podrás descargarlo o borrarlo.',
     ac_nHead: 'Qué avisos quieres ver', ac_nHint: 'Esto cambia lo que ves en la campana y en Actividad, dentro de la app, y también lo que te llega al teléfono.',
     ac_n_space: 'Espacios', ac_n_space_h: 'Invitaciones y cambios en tus espacios', ac_n_appt: 'Citas', ac_n_appt_h: 'Cuando un negocio confirma o cancela una cita',
+    ac_n_offer: 'Ofertas', ac_n_offer_h: 'Ofertas nuevas de tus aliados', nOffer: 'Oferta nueva en {business}: «{title}»', nOfferGroup: 'Ofertas de tus aliados',
     ac_n_learn: 'Aprender', ac_n_learn_h: 'Videos y guías nuevos de tus negocios', ac_n_invoice: 'Facturas', ac_n_invoice_h: 'Avisos de tus facturas',
     ac_n_saved: 'Listo, guardado',
     ac_inv_title: 'Te invito a mi app', ac_inv_text: 'Te invito a usar esta app: ahí junto mis servicios y mis cuentas en un solo lugar.',
@@ -157,6 +158,7 @@ Object.assign(D.en, {
     ac_dataNone: 'Nothing of yours is saved in Finances, Spaces or Invoices yet. When there is, you will be able to download or delete it here.',
     ac_nHead: 'Which notices you want to see', ac_nHint: 'This changes what you see in the bell and in Activity, inside the app, and also what reaches your phone.',
     ac_n_space: 'Spaces', ac_n_space_h: 'Invitations and changes in your spaces', ac_n_appt: 'Appointments', ac_n_appt_h: 'When a business confirms or cancels an appointment',
+    ac_n_offer: 'Offers', ac_n_offer_h: 'New offers from your allies', nOffer: 'New offer at {business}: “{title}”', nOfferGroup: 'Offers from your allies',
     ac_n_learn: 'Learn', ac_n_learn_h: 'New videos and guides from your businesses', ac_n_invoice: 'Invoices', ac_n_invoice_h: 'Notices about your invoices',
     ac_n_saved: 'Done, saved',
     ac_inv_title: 'I invite you to my app', ac_inv_text: 'I invite you to use this app: I keep my services and my accounts together in one place.',
@@ -329,7 +331,7 @@ const look = typeof window.MiLook === 'function'
 // Actividad (la 3.ª pestaña de la barra de abajo; la constante se llama «actv» porque el manejador de clics ya usa «act» para el data-act): mi-act.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale (nunca una pantalla vacía). Devuelve { visible, view, enter, badge, click, submit, input, change, afterMe, reset }.
 // Aliados (Daniel, 2026-12-15; la pestaña entre Servicios y Actividad): los negocios de SGN que ofrecen sus servicios y la persona puede pedir. mi-allies.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale. Devuelve { visible, view, enter, modal, focus, click, input, reset }.
 const al = typeof window.MiAllies === 'function'
-    ? window.MiAllies({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, svcLogo: (l) => svcLogo(l), fmtTime, addTexts: (code, texts) => Object.assign(D[code], texts), link: (code) => linkOnly(code), openBiz: (id, svc, staff) => openService(id, svc, staff), goAdd: (code) => goAdd(code),
+    ? window.MiAllies({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, svcLogo: (l) => svcLogo(l), fmtTime, addTexts: (code, texts) => Object.assign(D[code], texts), link: (code) => linkOnly(code), openBiz: (id, svc, staff, offer) => openService(id, svc, staff, offer), goAdd: (code) => goAdd(code),
         addBlock: () => addBlock(), openLearn: (linkId) => openLearnFor(linkId), learn: () => lrn, person: () => person(), learnTile: () => learnTile(), focusAdd: () => focusAdd() })
     : null;
 const actv = typeof window.MiActivity === 'function'
@@ -597,17 +599,18 @@ const noticeText = (n) => {
     if (n.source === 'space') return D[lang][`sp_n_${n.kind}`] || D.es[`sp_n_${n.kind}`] ? T(`sp_n_${n.kind}`) : ''; // un tipo de aviso que esta versión no conoce no se enseña
     if (n.source === 'appt') return T(n.kind === 'cancelled' ? 'nApptCancelled' : 'nApptConfirmed', { date: fmtDate(n.date), time: fmtTime(n.time) });
     if (n.source === 'learn') return T('nVideo', { title: n.title });
+    if (n.source === 'offer') return T('nOffer', { business: n.businessName, title: n.title }); // una oferta nueva de uno de sus aliados: nunca lleva el precio
     if (n.source === 'support') return D[lang][`sup_n_${n.kind}`] || D.es[`sup_n_${n.kind}`] ? T(`sup_n_${n.kind}`) : ''; // lo que contestó soporte: nunca el texto de la respuesta
     if (n.source === 'umbral') return pay ? pay.noticeText(n) : ''; // lo que el equipo de SGN decidió de su pago al contratar (sin cifras)
     return '';
 };
-const NOTICE_LOOK = { space: ['#1F6F78', () => ICONS.space], learn: ['#2A62C9', () => ICONS.learn || ''], appt: ['#6F46C2', null], support: ['#0E7490', null], umbral: ['#0B4CC8', null] };
+const NOTICE_LOOK = { space: ['#1F6F78', () => ICONS.space], learn: ['#2A62C9', () => ICONS.learn || ''], offer: ['#1B7A4B', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>'], appt: ['#6F46C2', null], support: ['#0E7490', null], umbral: ['#0B4CC8', null] };
 function noticeGroups(list) {
     const groups = []; const index = new Map();
     for (const n of list) {
         if (!noticeText(n)) continue;
         const key = n.source === 'appt' ? `appt:${n.linkId}` : n.source;
-        if (!index.has(key)) { const g = { key, source: n.source, label: n.source === 'space' ? T('sp_title') : n.source === 'learn' ? T('navLearn') : n.source === 'support' ? T('sup_bell') : n.source === 'umbral' ? T('py_bell') : n.businessName, items: [] }; index.set(key, g); groups.push(g); }
+        if (!index.has(key)) { const g = { key, source: n.source, label: n.source === 'space' ? T('sp_title') : n.source === 'learn' ? T('navLearn') : n.source === 'offer' ? T('nOfferGroup') : n.source === 'support' ? T('sup_bell') : n.source === 'umbral' ? T('py_bell') : n.businessName, items: [] }; index.set(key, g); groups.push(g); }
         index.get(key).items.push(n);
     }
     return groups; // la lista ya viene de lo más nuevo a lo más viejo: los grupos quedan ordenados por su aviso más nuevo
@@ -626,7 +629,7 @@ function noticesView() {
             const look = NOTICE_LOOK[g.source] || NOTICE_LOOK.appt;
             const icon = look[1] ? look[1]() : `<span aria-hidden="true">${esc(Array.from(g.label || '?')[0] || '?').toUpperCase()}</span>`;
             return `<section class="mi-card mi-ngroup"><div class="mi-ngroup-head"><span class="mi-ngroup-ico" style="--svc:${look[0]}" aria-hidden="true">${icon}</span><h2>${esc(g.label)}</h2></div>
-                <ul class="mi-notice-list">${g.items.map((n) => `<li class="mi-notice${n.read ? '' : ' unread'}"><span class="mi-notice-dot" aria-hidden="true"></span><div><p>${esc(noticeText(n))}${n.read ? '' : `<span class="mi-sr"> · ${esc(T('noticeNewTag'))}</span>`}</p><small>${esc([n.source === 'appt' ? n.serviceName : n.source === 'learn' ? n.businessName : '', fmtWhen(n.at)].filter(Boolean).join(' · '))}</small></div></li>`).join('')}</ul></section>`;
+                <ul class="mi-notice-list">${g.items.map((n) => `<li class="mi-notice${n.read ? '' : ' unread'}"><span class="mi-notice-dot" aria-hidden="true"></span><div><p>${esc(noticeText(n))}${n.read ? '' : `<span class="mi-sr"> · ${esc(T('noticeNewTag'))}</span>`}</p><small>${esc([n.source === 'appt' ? n.serviceName : n.source === 'learn' || n.source === 'offer' ? n.businessName : '', fmtWhen(n.at)].filter(Boolean).join(' · '))}</small></div></li>`).join('')}</ul></section>`;
         }).join('') + `<p class="mi-note">${esc(T('noticesNote'))}</p>`;
     }
     return `<main class="mi-main">${back}${unread ? `<div class="mi-card-title" style="justify-content:flex-end"><button type="button" class="mi-btn small" data-act="notices-read">${esc(T('noticesAll'))}</button></div>` : ''}${body}</main>`; // el nombre «Avisos» ya sale en la barra de arriba
@@ -829,7 +832,7 @@ function dataView() {
 const helpView = () => meScreen(`${hp ? hp.card() : ''}${sup ? sup.card() : ''}${helpCard()}`);
 const legalView = () => meScreen(legalCard() || `<p class="mi-empty">${esc(T('loading'))}</p>`);
 // Notificaciones: arriba lo del teléfono (mi-push.js: permiso, cuánto se ve, por tipo, horario) y debajo qué avisos quiere ver en la campana y en Actividad (una casilla por categoría; todas activas de inicio). Se guarda en el servidor.
-const NOTICE_CATS = ['space', 'appt', 'learn', 'invoice'];
+const NOTICE_CATS = ['space', 'appt', 'learn', 'offer', 'invoice'];
 function notifView() {
     const P = S.prefs;
     let body;
@@ -1169,7 +1172,7 @@ async function addLink(code, pin) {
         const field = document.getElementById('mi-add-pin'); if (field) { field.focus(); field.scrollIntoView({ block: 'center' }); }
     }
 }
-async function openService(id, svcId, staffId) {
+async function openService(id, svcId, staffId, offerId) {
     try {
         const out = await api('POST', `/links/${encodeURIComponent(id)}/open`);
         const m = /^\/n\/([A-Za-z0-9_-]{22})$/.exec(out.url || '');
@@ -1178,8 +1181,9 @@ async function openService(id, svcId, staffId) {
         try { localStorage.setItem(`ec.${m[1]}.session`, JSON.stringify({ token: out.session.token, name: out.session.name, phone: out.session.phone })); } catch { /* sin almacenamiento: tendrá que entrar con su PIN */ }
         // la marca de «vengo de Mi cartera» (solo de esta pestaña): la app del negocio enseña su botón «Mi cartera» para volver. Entrando por el QR no existe.
         try { window.sessionStorage.setItem('ec.fromMi', '1'); } catch { /* sin almacenamiento de sesión: simplemente no sale el botón */ }
-        // «Pedir» / «Pedir de nuevo» desde Aliados: la app del negocio abre el agendado con este servicio ya escogido (marca «<clave>:<servicio>[:<quién atiende>]», solo de esta pestaña)
-        if (Number.isInteger(svcId) && svcId > 0) { try { window.sessionStorage.setItem('ec.pick', `${m[1]}:${svcId}${Number.isInteger(staffId) && staffId > 0 ? `:${staffId}` : ''}`); } catch { /* sin almacenamiento de sesión: se abre el negocio sin servicio escogido */ } }
+        // «Pedir» / «Pedir de nuevo» desde Aliados: la app del negocio abre el agendado con este servicio ya escogido (marca «<clave>:<servicio>[:<quién atiende>]», solo de esta pestaña); «Pedir con esta oferta» agrega «:<quién atiende o 0>:<oferta>»
+        const staffPart = Number.isInteger(staffId) && staffId > 0 ? staffId : 0; const offerPart = Number.isInteger(offerId) && offerId > 0 ? `:${staffPart}:${offerId}` : (staffPart ? `:${staffPart}` : '');
+        if (Number.isInteger(svcId) && svcId > 0) { try { window.sessionStorage.setItem('ec.pick', `${m[1]}:${svcId}${offerPart}`); } catch { /* sin almacenamiento de sesión: se abre el negocio sin servicio escogido */ } }
         window.location.href = out.url;
     } catch (e) { if (Number.isInteger(svcId)) throw e; /* desde Aliados el error lo enseña su hoja */ fail(e); }
 }

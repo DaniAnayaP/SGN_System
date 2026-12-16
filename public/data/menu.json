@@ -7626,6 +7626,61 @@
           ]
         },
         {
+          "id": "cat-clientes-negocio-ofertas", "labelKey": "menu.cliOffers", "icon": "bx-purchase-tag-alt", "href": "CliOfertas.html",
+          "submenu": [
+            {
+              "id": "class-control-interno", "labelKey": "menu.classControlInterno", "isClassification": true,
+              "submenu": [
+                { "id": "colSysEmpresa", "labelKey": "main.colSysEmpresa", "permissionOnly": true },
+                { "id": "colSysArea", "labelKey": "main.colSysArea", "permissionOnly": true },
+                { "id": "colSysModulo", "labelKey": "main.colSysModulo", "permissionOnly": true },
+                { "id": "colSysPantalla", "labelKey": "main.colSysPantalla", "permissionOnly": true },
+                { "id": "colSysCentroCostos", "labelKey": "main.colSysCentroCostos", "permissionOnly": true },
+                { "id": "colSysFecha", "labelKey": "main.colSysFecha", "permissionOnly": true },
+                { "id": "colSysDiaNum", "labelKey": "main.colSysDiaNum", "permissionOnly": true },
+                { "id": "colSysDiaTexto", "labelKey": "main.colSysDiaTexto", "permissionOnly": true },
+                { "id": "colSysMesNum", "labelKey": "main.colSysMesNum", "permissionOnly": true },
+                { "id": "colSysMesTexto", "labelKey": "main.colSysMesTexto", "permissionOnly": true },
+                { "id": "colSysAnio", "labelKey": "main.colSysAnio", "permissionOnly": true },
+                { "id": "colSysSemana", "labelKey": "main.colSysSemana", "permissionOnly": true },
+                { "id": "colSysHora", "labelKey": "main.colSysHora", "permissionOnly": true }
+              ]
+            },
+            { "id": "colOfferTitle", "labelKey": "main.colOfferTitle", "permissionOnly": true },
+            { "id": "colOfferService", "labelKey": "main.colOfferService", "permissionOnly": true },
+            { "id": "colOfferPrice", "labelKey": "main.colOfferPrice", "permissionOnly": true },
+            { "id": "colOfferValidity", "labelKey": "main.colOfferValidity", "permissionOnly": true },
+            { "id": "colOfferRules", "labelKey": "main.colOfferRules", "permissionOnly": true },
+            { "id": "colOfferAudience", "labelKey": "main.colOfferAudience", "permissionOnly": true },
+            { "id": "colOfferState", "labelKey": "main.colOfferState", "permissionOnly": true },
+            { "id": "colOfferTaken", "labelKey": "main.colOfferTaken", "permissionOnly": true },
+            { "id": "colOfferCreated", "labelKey": "main.colOfferCreated", "permissionOnly": true },
+            {
+              "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
+              "submenu": [
+                { "id": "colOfferAddAuth", "labelKey": "main.colOfferAddAuth", "permissionOnly": true },
+                { "id": "colOfferEditAuth", "labelKey": "main.colOfferEditAuth", "permissionOnly": true },
+                { "id": "colOfferDeleteAuth", "labelKey": "main.colOfferDeleteAuth", "permissionOnly": true }
+              ]
+            }
+          ],
+          "iconsSubmenu": [
+            { "id": "iconZoomOut", "labelKey": "main.decreaseFontSize", "permissionOnly": true },
+            { "id": "iconZoomIn", "labelKey": "main.increaseFontSize", "permissionOnly": true },
+            { "id": "iconPin", "labelKey": "main.pinColumns", "permissionOnly": true },
+            { "id": "iconVisibility", "labelKey": "main.columnVisibility", "permissionOnly": true },
+            { "id": "iconHistory", "labelKey": "main.changeHistory", "permissionOnly": true },
+            { "id": "iconLegend", "labelKey": "main.columnLegendBtn", "permissionOnly": true },
+            { "id": "iconFilter", "labelKey": "main.filterToggle", "permissionOnly": true },
+            { "id": "iconFilterClear", "labelKey": "main.filterClearBtn", "permissionOnly": true },
+            { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
+            { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
+            { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true },
+            { "id": "iconDownload", "labelKey": "main.downloadReport", "permissionOnly": true }
+          ]
+        },
+        {
           "id": "cat-clientes-negocio-clientes", "labelKey": "menu.cliClientes", "icon": "bx-group", "href": "CliClientes.html",
           "submenu": [
             {

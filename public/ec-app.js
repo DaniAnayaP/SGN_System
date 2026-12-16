@@ -30,6 +30,13 @@ const D = {
         visitService: 'Servicio', visitAmount: 'Cobrado', visitNote: 'Nota del negocio', visitPhotos: 'Fotos que el negocio te compartió', photoKind_before: 'Antes', photoKind_after: 'Después', photoOpen: 'Ver la foto',
         pickSite: 'Elige la sucursal', pickService: 'Elige el servicio', pickStaff: 'Elige a tu {staffL}', pickWhen: 'Elige día y hora', review: 'Revisa y confirma', today: 'Hoy',
         noHours: 'No hay horas libres ese día. Prueba con otro.', pickDayFirst: 'Elige un día para ver las horas libres.', loadingHours: 'Buscando horas libres…',
+        // Ofertas de mis aliados: la cita pedida con el precio de una oferta (Mi cartera › Aliados › «Pedir con esta oferta»)
+        o_title: 'Oferta: {title}', o_was: 'antes {price}', o_free: 'Gratis', o_chip: 'con oferta',
+        o_legend: 'Los días con ● valen la oferta «{title}»: {price} (antes {list}).', o_notday: 'Ese día no vale la oferta «{title}»: tu cita quedaría a precio normal ({price}). Elige un día con ● para usarla.',
+        o_review: 'Oferta', o_review_note: 'Tu cita queda con el precio de oferta. Aquí no se paga: pagas en el negocio.', o_appt: 'Con oferta: {title} · antes {price}',
+        o_start_gone: 'La oferta ya no está disponible. Puedes agendar a precio normal.', o_na_tail: 'Si confirmas, tu cita queda a precio normal.',
+        e_OFFER_NA_DEFAULT: 'La oferta ya no está disponible.', e_OFFER_NA_EXPIRED: 'La oferta ya terminó.', e_OFFER_NA_NOT_YET: 'La oferta todavía no empieza.', e_OFFER_NA_DAY: 'La oferta no vale ese día de la semana.',
+        e_OFFER_NA_FULL: 'Ya se agotaron los lugares de la oferta.', e_OFFER_NA_USED: 'Ya usaste esta oferta: vale una sola vez por persona.', e_OFFER_NA_NOT_ALLY: 'Esta oferta es solo para los aliados del negocio.', e_OFFER_BAD: 'No pudimos usar esa oferta.',
         sSite: 'Sucursal', sService: 'Servicio', sStaff: 'Atiende', sDay: 'Día', sHour: 'Hora', sPrice: 'Precio', confirmBook: 'Confirmar y agendar', booked: 'Tu cita quedó agendada. El negocio la confirmará.',
         noServices: 'Este negocio aún no tiene servicios disponibles. Intenta más tarde.', noStaff: 'Este negocio aún no tiene quién atienda. Intenta más tarde.', noDays: 'No hay días disponibles por ahora.',
         accountTitle: 'Mi cuenta', aName: 'Nombre', aPhone: 'Celular', lang: 'Idioma', theme: 'Apariencia', themeAuto: 'Automático', themeLight: 'Claro', themeDark: 'Oscuro', logout: 'Cerrar sesión', loggedOut: 'Saliste de tu cuenta.',
@@ -63,6 +70,13 @@ const D = {
         visitService: 'Service', visitAmount: 'Charged', visitNote: 'Note from the business', visitPhotos: 'Photos the business shared with you', photoKind_before: 'Before', photoKind_after: 'After', photoOpen: 'See the photo',
         pickSite: 'Choose the branch', pickService: 'Choose the service', pickStaff: 'Pick your {staffL}', pickWhen: 'Choose day and time', review: 'Review and confirm', today: 'Today',
         noHours: 'No free times that day. Try another one.', pickDayFirst: 'Pick a day to see the free times.', loadingHours: 'Looking for free times…',
+        // Offers for allies: the appointment booked at the price of an offer (My portfolio › Allies › “Ask with this offer”)
+        o_title: 'Offer: {title}', o_was: 'was {price}', o_free: 'Free', o_chip: 'with offer',
+        o_legend: 'Days marked ● have the offer “{title}”: {price} (was {list}).', o_notday: 'The offer “{title}” is not valid that day: your appointment would be at the normal price ({price}). Pick a day marked ● to use it.',
+        o_review: 'Offer', o_review_note: 'Your appointment keeps the offer price. Nothing is paid here: you pay at the business.', o_appt: 'With offer: {title} · was {price}',
+        o_start_gone: 'The offer is no longer available. You can book at the normal price.', o_na_tail: 'If you confirm, your appointment will be at the normal price.',
+        e_OFFER_NA_DEFAULT: 'The offer is no longer available.', e_OFFER_NA_EXPIRED: 'The offer has ended.', e_OFFER_NA_NOT_YET: 'The offer has not started yet.', e_OFFER_NA_DAY: 'The offer is not valid on that day of the week.',
+        e_OFFER_NA_FULL: 'The offer has no places left.', e_OFFER_NA_USED: 'You already used this offer: it is valid once per person.', e_OFFER_NA_NOT_ALLY: 'This offer is only for the business’s allies.', e_OFFER_BAD: 'We could not use that offer.',
         sSite: 'Branch', sService: 'Service', sStaff: 'With', sDay: 'Day', sHour: 'Time', sPrice: 'Price', confirmBook: 'Confirm and book', booked: 'Your appointment is booked. The business will confirm it.',
         noServices: 'This business has no services available yet. Please try later.', noStaff: 'This business has nobody to attend yet. Please try later.', noDays: 'There are no days available right now.',
         accountTitle: 'My account', aName: 'Name', aPhone: 'Mobile number', lang: 'Language', theme: 'Appearance', themeAuto: 'Automatic', themeLight: 'Light', themeDark: 'Dark', logout: 'Log out', loggedOut: 'You logged out.',
@@ -209,7 +223,8 @@ function visitBlock(a) {
 function apptCard(a, withCancel) {
     const canCancel = withCancel && a.cancellable;
     return `<article class="ec-appt"><div class="ec-appt-top"><div><div class="ec-appt-when">${esc(fmtDate(a.date))}</div><div class="ec-appt-when">${esc(fmtTime(a.time))}</div></div>${statusChip(a.status)}</div>
-        <div class="ec-appt-what">${esc(a.serviceName)} · ${esc(fmtPrice(a.price, a.currency))}${a.staffName ? ` · ${esc(T('withStaff', { staff: a.staffName }))}` : ''}</div>
+        <div class="ec-appt-what">${esc(a.serviceName)} · ${a.offer && !(Number(a.price) > 0) ? esc(T('o_free')) : esc(fmtPrice(a.price, a.currency))}${a.staffName ? ` · ${esc(T('withStaff', { staff: a.staffName }))}` : ''}</div>
+        ${a.offer ? `<div class="ec-appt-what ec-offer-tag">${esc(T('o_appt', { title: a.offer.title, price: fmtPrice(a.offer.listPrice, a.currency) }))}</div>` : ''}
         ${a.siteName ? `<div class="ec-appt-what">${esc(T('atSite', { site: a.siteName }))}</div>` : ''}
         ${a.sample ? `<p class="ec-note">${esc(T('pv_sample'))}</p>` : ''}
         ${a.arrived ? `<p class="ec-note ec-arrived" role="status">${esc(T('arrivedNote', { time: fmtTime(a.arrivedTime) }))}</p>` : (a.onMyWay ? `<p class="ec-note" role="status">${esc(T('onWayNote'))}</p>` : '')}
@@ -293,18 +308,24 @@ const bookingServices = () => S.info.services;
 const bookingStaff = () => S.info.staff;
 // Con 2 o más sucursales activas el negocio manda su lista (info.branches) y se escoge la sucursal primero; si no, no se pregunta nada.
 // «Pedir» desde Aliados (Mi cartera): Mi cartera deja en esta pestaña la marca «<clave>:<servicio>»; al abrir, el agendado empieza con ese servicio ya escogido (solo si la marca es de ESTE negocio)
-// «<clave>:<servicio>» o «<clave>:<servicio>:<quién atiende>» (Aliados › «Pedir de nuevo» lleva también a quien te atendió la última vez)
-const takePick = () => { try { const v = window.sessionStorage.getItem('ec.pick') || ''; window.sessionStorage.removeItem('ec.pick'); const m = /^([A-Za-z0-9_-]{22}):(\d{1,10})(?::(\d{1,10}))?$/.exec(v); return m && m[1] === CFG.token ? { svc: Number(m[2]), staff: Number(m[3] || 0) } : null; } catch { return null; } };
+// «<clave>:<servicio>» o «<clave>:<servicio>:<quién atiende>» (Aliados › «Pedir de nuevo» lleva también a quien te atendió la última vez) o «…:<quién atiende o 0>:<oferta>» (Aliados › «Pedir con esta oferta»)
+// Ofertas de mis aliados: la oferta vale por el día de la CITA (en la hora del negocio): desde/hasta y, si trae, solo ciertos días de la semana (1 = lunes … 7 = domingo). El servidor la vuelve a revisar al agendar.
+const isoDow = (date) => (dateObj(date).getUTCDay() + 6) % 7 + 1;
+const offerOn = (o, date) => !!(o && date && date >= o.from && (!o.to || date <= o.to) && (!o.days.length || o.days.includes(isoDow(date))));
+// la oferta que viene escogida solo cuenta mientras el servicio escogido sea el suyo (si la persona cambia de servicio, se agenda normal)
+const curOffer = (b) => (b && b.offerPre && !b.offerDropped && b.service && b.service.id === b.offerPre.serviceId ? b.offerPre : null);
+const offerPrice = (p) => (Number(p) > 0 ? fmtPrice(p) : T('o_free'));
+const takePick = () => { try { const v = window.sessionStorage.getItem('ec.pick') || ''; window.sessionStorage.removeItem('ec.pick'); const m = /^([A-Za-z0-9_-]{22}):(\d{1,10})(?::(\d{1,10}))?(?::(\d{1,10}))?$/.exec(v); return m && m[1] === CFG.token ? { svc: Number(m[2]), staff: Number(m[3] || 0), offer: Number(m[4] || 0) } : null; } catch { return null; } };
 const needSite = () => !!(S.info && S.info.branches && S.info.branches.length >= 2);
 const firstStep = () => (needSite() ? 0 : 1);
 // el servicio que se escogió en Aliados: el agendado empieza ya con él (si el negocio tiene varias sucursales, primero se escoge la sucursal)
 // staffId (opcional): quien te atendió la última vez; si todavía está en el equipo se escoge él y se salta directo al día y la hora, si no, se te deja escoger como siempre
-function bookWithService(id, staffId) {
+function bookWithService(id, staffId, offer) {
     const svc = (S.info && S.info.services || []).find((x) => x.id === id);
     if (!svc) return;
     bookStart();
     const b = S.booking; if (!b) return;
-    b.service = svc;
+    b.service = svc; b.offerPre = offer && offer.serviceId === svc.id ? offer : null;
     if (b.step === 1) {
         const member = (staffId && S.info.staff.find((m) => m.id === staffId)) || (S.info.staff.length === 1 ? S.info.staff[0] : null);
         if (member) { b.step = 3; b.staff = member.id; b.staffName = member.name; } else b.step = 2;
@@ -313,7 +334,7 @@ function bookWithService(id, staffId) {
 }
 function bookStart() {
     if (memberBlocks()) { S.tab = 'home'; toast(T('e_MEMBERSHIP')); render(); return; }
-    S.booking = { step: firstStep(), site: 0, siteName: '', service: null, staff: 0, staffName: '', date: '', time: '', slots: null, loadingSlots: false, error: '' };
+    S.booking = { step: firstStep(), site: 0, siteName: '', service: null, staff: 0, staffName: '', date: '', time: '', slots: null, loadingSlots: false, error: '', offerPre: null, offerDropped: false };
     S.tab = 'appts';
     render();
 }
@@ -328,17 +349,26 @@ function bookingView() {
     else if (b.step === 1) body = `<h2>${esc(T('pickService'))}</h2><div class="ec-opts">${S.info.services.map((s) => `<button type="button" class="ec-opt" data-act="pick-service" data-id="${s.id}" aria-pressed="${b.service && b.service.id === s.id}"><span>${esc(s.name)}<small>${esc(T('minutes', { n: s.durationMin }))}</small></span><b>${esc(fmtPrice(s.price))}</b></button>`).join('')}</div>`;
     else if (b.step === 2) body = `<h2>${esc(T('pickStaff', { staffL }))}</h2><div class="ec-opts"><button type="button" class="ec-opt" data-act="pick-staff" data-id="0" aria-pressed="${b.staff === 0}"><span>${esc(v.anyStaff || '')}</span></button>${S.info.staff.map((m) => `<button type="button" class="ec-opt" data-act="pick-staff" data-id="${m.id}" aria-pressed="${b.staff === m.id}"><span>${esc(m.name)}</span></button>`).join('')}</div>`;
     else if (b.step === 3) {
-        const dates = S.info.dates || [];
-        body = `<h2>${esc(T('pickWhen'))}</h2>${dates.length ? `<div class="ec-chips" role="group">${dates.map((d) => { const o = dateObj(d); return `<button type="button" class="ec-chip" data-act="pick-date" data-date="${d}" aria-pressed="${b.date === d}"><small>${esc(d === S.info.today ? T('today') : o.toLocaleDateString(locale(), { weekday: 'short', timeZone: 'UTC' }))}</small><b>${o.getUTCDate()}</b><small>${esc(o.toLocaleDateString(locale(), { month: 'short', timeZone: 'UTC' }))}</small></button>`; }).join('')}</div>` : `<p class="ec-empty">${esc(T('noDays'))}</p>`}
+        const dates = S.info.dates || []; const off = curOffer(b);
+        const legend = off && dates.some((d) => offerOn(off, d)) ? `<p class="ec-offer-legend"><i class="ec-offer-dot" aria-hidden="true"></i><span>${esc(T('o_legend', { title: off.title, price: offerPrice(off.price), list: fmtPrice(off.listPrice) }))}</span></p>` : '';
+        const notDay = off && b.date && !offerOn(off, b.date) ? `<p class="ec-note ec-offer-note" role="status">${esc(T('o_notday', { title: off.title, price: fmtPrice(b.service.price) }))}</p>` : '';
+        body = `<h2>${esc(T('pickWhen'))}</h2>${legend}${dates.length ? `<div class="ec-chips" role="group">${dates.map((d) => { const o = dateObj(d); const on = offerOn(off, d); return `<button type="button" class="ec-chip${on ? ' ec-chip-offer' : ''}" data-act="pick-date" data-date="${d}" aria-pressed="${b.date === d}"><small>${esc(d === S.info.today ? T('today') : o.toLocaleDateString(locale(), { weekday: 'short', timeZone: 'UTC' }))}</small><b>${o.getUTCDate()}</b><small>${esc(o.toLocaleDateString(locale(), { month: 'short', timeZone: 'UTC' }))}</small>${on ? `<i class="ec-offer-dot" aria-hidden="true"></i><span class="ec-offer-sr">${esc(T('o_chip'))}</span>` : ''}</button>`; }).join('')}</div>` : `<p class="ec-empty">${esc(T('noDays'))}</p>`}${notDay}
             ${!b.date ? `<p class="ec-muted">${esc(T('pickDayFirst'))}</p>` : b.loadingSlots ? `<p class="ec-muted">${esc(T('loadingHours'))}</p>` : (b.slots && b.slots.length) ? `<div class="ec-hours">${b.slots.map((s) => `<button type="button" class="ec-chip" data-act="pick-time" data-time="${s}" aria-pressed="${b.time === s}">${esc(fmtTime(s))}</button>`).join('')}</div>` : `<p class="ec-empty">${esc(T('noHours'))}</p>`}`;
     } else body = `<h2>${esc(T('review'))}</h2><div class="ec-card"><div class="ec-sum">
         ${b.site ? `<div><span>${esc(T('sSite'))}</span><b>${esc(b.siteName)}</b></div>` : ''}<div><span>${esc(T('sService'))}</span><b>${esc(b.service.name)}</b></div><div><span>${esc(T('sStaff'))}</span><b>${esc(b.staff ? b.staffName : (v.anyStaff || ''))}</b></div>
-        <div><span>${esc(T('sDay'))}</span><b>${esc(fmtDate(b.date))}</b></div><div><span>${esc(T('sHour'))}</span><b>${esc(fmtTime(b.time))}</b></div><div><span>${esc(T('sPrice'))}</span><b>${esc(fmtPrice(b.service.price))}</b></div></div></div>`;
+        <div><span>${esc(T('sDay'))}</span><b>${esc(fmtDate(b.date))}</b></div><div><span>${esc(T('sHour'))}</span><b>${esc(fmtTime(b.time))}</b></div>${priceRows(b)}</div>${offerNote(b)}</div>`;
     const canNext = (b.step === 0 && b.site) || (b.step === 1 && b.service) || b.step === 2 || (b.step === 3 && b.date && b.time);
     const usable = S.info.services.length && S.info.staff.length;
     return `<main class="ec-main"><div class="ec-card-title"><h1>${esc(v.book || '')}</h1><button type="button" class="ec-btn ghost small" data-act="book-cancel">${esc(T('close'))}</button></div>${stepIndicator(b.step)}${b.error ? `<p class="ec-err" role="alert">${esc(b.error)}</p>` : ''}${body}
         ${usable ? `<div class="ec-actions">${b.step > firstStep() ? `<button type="button" class="ec-btn ghost" data-act="book-back">${esc(T('back'))}</button>` : ''}${b.step < 4 ? `<button type="button" class="ec-btn" data-act="book-next" ${canNext ? '' : 'disabled'}>${esc(T('next'))}</button>` : `<button type="button" class="ec-btn" data-act="book-confirm" id="ec-book-go">${esc(T('confirmBook'))}</button>`}</div>` : ''}</main>`;
 }
+// el precio del paso final: con oferta, el de la oferta y el normal tachado; sin ella, el de siempre
+function priceRows(b) {
+    const off = curOffer(b);
+    if (!off || !offerOn(off, b.date)) return `<div><span>${esc(T('sPrice'))}</span><b>${esc(fmtPrice(b.service.price))}</b></div>`;
+    return `<div><span>${esc(T('o_review'))}</span><b>${esc(off.title)}</b></div><div><span>${esc(T('sPrice'))}</span><b>${esc(offerPrice(off.price))} <s class="ec-offer-was">${esc(T('o_was', { price: fmtPrice(b.service.price) }))}</s></b></div>`;
+}
+const offerNote = (b) => { const off = curOffer(b); return off && offerOn(off, b.date) ? `<p class="ec-note ec-offer-note">${esc(T('o_review_note'))}</p>` : ''; };
 function modalView() {
     const m = S.modal;
     if (!m) return '';
@@ -415,7 +445,8 @@ async function bookConfirm() {
     if (PREVIEW) { S.booking = null; S.tab = 'appts'; toast(T('pv_noBook')); render(); return; } // solo para mirar: no se crea ninguna cita
     const b = S.booking; const go = document.getElementById('ec-book-go'); if (go) go.disabled = true;
     try {
-        await api('POST', '/appointments', { serviceId: b.service.id, staffId: b.staff, date: b.date, time: b.time, ...(b.site ? { siteId: b.site } : {}) });
+        const off = curOffer(b); const useOffer = off && offerOn(off, b.date) ? off : null; // solo se manda la oferta si vale ese día; el servidor la vuelve a revisar
+        await api('POST', '/appointments', { serviceId: b.service.id, staffId: b.staff, date: b.date, time: b.time, ...(b.site ? { siteId: b.site } : {}), ...(useOffer ? { offerId: useOffer.id } : {}) });
         S.booking = null; S.tab = 'appts';
         toast(T('booked'));
         await loadMe(true); render();
@@ -423,6 +454,8 @@ async function bookConfirm() {
         if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded'));
         // la suscripción venció mientras agendaba: se regresa al inicio, donde se ve cómo va y cómo avisar el pago
         if (e.code === 'MEMBERSHIP') { if (S.me && e.membership) S.me.membership = e.membership; S.booking = null; S.tab = 'home'; toast(errText(e)); await loadMe(true); render(); return; }
+        // la oferta ya no vale (venció, se llenó, se ocultó…): se quita, se dice por qué y, si la persona confirma otra vez, la cita queda a precio normal
+        if (e.code === 'OFFER_NA' || e.code === 'OFFER_BAD') { b.offerDropped = true; b.step = 4; b.error = `${D[lang][`e_OFFER_NA_${e.reason}`] || T('e_OFFER_NA_DEFAULT')} ${T('o_na_tail')}`; render(); return; }
         b.error = errText(e);
         // la sucursal ya no está (la quitaron mientras se agendaba): se vuelve a leer la lista y, si aún hay de dónde escoger, se escoge otra
         if (e.code === 'SITE') { await loadInfo(); b.site = 0; b.siteName = ''; b.step = firstStep() === 0 ? 0 : 3; render(); return; }
@@ -481,7 +514,7 @@ root.addEventListener('click', async (event) => {
         case 'member-request': await memberRequest(); break;
         case 'book-cancel': S.booking = null; render(); break;
         case 'pick-site': { const br = (S.info.branches || []).find((x) => x.id === Number(el.dataset.id)); b.site = br ? br.id : 0; b.siteName = br ? br.name : ''; b.step = 1; b.error = ''; render(); break; }
-        case 'pick-service': b.service = S.info.services.find((s) => s.id === Number(el.dataset.id)) || null; b.date = ''; b.time = ''; b.slots = null; render(); break;
+        case 'pick-service': b.service = S.info.services.find((s) => s.id === Number(el.dataset.id)) || null; b.date = ''; b.time = ''; b.slots = null; render(); break; // curOffer() deja la oferta solo si este es su servicio
         case 'pick-staff': { b.staff = Number(el.dataset.id); const m = S.info.staff.find((x) => x.id === b.staff); b.staffName = m ? m.name : ''; b.date = ''; b.time = ''; b.slots = null; b.step = 3; b.error = ''; render(); break; }
         case 'pick-date': b.date = el.dataset.date; b.error = ''; await loadSlots(); break;
         case 'pick-time': b.time = el.dataset.time; render(); break;
@@ -523,7 +556,11 @@ async function boot() {
     if (!err && S.session) await loadMe(true);
     const pick = !err && S.session ? takePick() : null;
     render();
-    if (pick && !PREVIEW) bookWithService(pick.svc, pick.staff);
+    if (pick && !PREVIEW) {
+        let offer = null;
+        if (pick.offer) { try { offer = (await api('GET', `/offer/${pick.offer}`)).offer; } catch (e) { if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded')); toast(T('o_start_gone')); } }
+        bookWithService(pick.svc, pick.staff, offer);
+    }
 }
 render();
 boot();

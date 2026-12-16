@@ -144,8 +144,8 @@ function resetState(row, nowMs = Date.now()) {
 const parsePhoto = (raw) => (typeof raw === 'string' && raw.length <= Math.ceil(PHOTO_MAX_BYTES * 4 / 3) + 64 ? ec.parseImage(raw, PHOTO_MAX_BYTES) : null);
 
 // «Notificaciones» (Cuenta › Notificaciones): qué avisos quiere ver la persona en la campana y en Actividad. Una casilla por categoría; todas activas de inicio.
-// space = Espacios · appt = Citas · learn = Aprender · invoice = Facturas. Se guarda como JSON en ec_persons.notice_prefs (vacío = todas activas). Solo adentro de la app: no hay avisos al teléfono.
-const NOTICE_CATEGORIES = ['space', 'appt', 'learn', 'invoice'];
+// space = Espacios · appt = Citas · learn = Aprender · invoice = Facturas · offer = Ofertas de tus aliados. Se guarda como JSON en ec_persons.notice_prefs (vacío = todas activas). Solo adentro de la app: no hay avisos al teléfono.
+const NOTICE_CATEGORIES = ['space', 'appt', 'learn', 'invoice', 'offer'];
 const normNoticePrefs = (raw) => {
     let o = raw;
     if (typeof o === 'string') { try { o = JSON.parse(o); } catch { o = null; } }

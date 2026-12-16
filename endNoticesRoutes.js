@@ -4,6 +4,7 @@
 //   · Espacios: sus avisos de siempre (sin montos ni nombres: solo el tipo y la hora).
 //   · Citas: cuando un negocio LIGADO confirmó o canceló una cita de ESTA persona (día, hora y servicio; nunca precios).
 //   · Aprender: videos nuevos (menos de 14 días y sin ver) de sus negocios.
+//   · Ofertas: una oferta nueva (menos de 14 días y sin ver) de un negocio ligado; solo el título y el negocio, nunca el precio.
 //   · Soporte: lo que el equipo de SGN contestó a una solicitud suya (sin el texto: solo que respondió, que está por confirmar o que se cerró).
 //   · Umbral: lo que el equipo de SGN decidió de su pago al contratar un servicio (confirmado hasta tal fecha, o no confirmado con su motivo); sin cifras ni datos de la cuenta.
 // NUNCA lleva montos ni datos de dinero. Cada persona solo ve lo suyo (todo se pide con la persona de SU sesión). Lo único que se guarda es UN sello por persona («avisos vistos hasta», columna notices_seen_at de ec_persons).
@@ -17,7 +18,7 @@ const WINDOW_DAYS = 14; // los avisos de citas y de videos duran 2 semanas
 const MAX_NOTICES = 60;
 
 module.exports = function registerEndNoticesRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, spaceRoutes, ticketRoutes, umbralRoutes, withPerson, secure, pageLimiter } = deps;
+    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, ticketRoutes, umbralRoutes, withPerson, secure, pageLimiter } = deps;
     const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `n${req.mi.person.id}` });
 
     const isoOf = (stamp) => (stamp ? String(stamp).replace(' ', 'T') + 'Z' : '');
@@ -46,6 +47,7 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
             ...(spaceRoutes && wants(person, 'space') ? spaceRoutes.noticesFor(person) : []),
             ...(wants(person, 'appt') ? apptNotices(person) : []),
             ...(learnRoutes && wants(person, 'learn') ? learnRoutes.noticesFor(person) : []),
+            ...(offerRoutes && wants(person, 'offer') ? offerRoutes.noticesFor(person) : []), // ofertas nuevas de sus aliados (Cuenta › Notificaciones › «Ofertas»)
             ...(ticketRoutes ? ticketRoutes.noticesFor(person) : []), // lo que soporte de SGN contestó: no se puede apagar (es la respuesta a lo que ella pidió)
             ...(umbralRoutes ? umbralRoutes.noticesFor(person) : []), // lo que el equipo decidió de su pago al contratar: tampoco se apaga (es la respuesta a lo que ella pidió)
         ].map((n) => ({ ...n, read: n.source === 'space' ? !!n.read || (!!seenAt && n.at <= seenAt) : !!seenAt && n.at <= seenAt }));

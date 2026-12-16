@@ -13929,6 +13929,7 @@ a.btn.is-locked{ opacity: 0.55; cursor: not-allowed; pointer-events: auto; }
 .cli-chip-cancelled{ color: #c0392b; background: rgba(220, 70, 60, 0.13); border-color: rgba(220, 70, 60, 0.42); }
 .cli-chip-on{ color: #1e7a46; background: rgba(40, 170, 90, 0.15); border-color: rgba(40, 170, 90, 0.42); }
 .cli-chip-off{ color: var(--color-text-secondary); background: transparent; }
+.cli-offer-mark{ display: inline-block; margin-top: 0.15rem; font-size: 0.78em; color: var(--color-text-secondary); }
 body.dark-mode .cli-chip-pending{ color: #ffc169; } body.dark-mode .cli-chip-confirmed{ color: #8dbcf2; } body.dark-mode .cli-chip-done, body.dark-mode .cli-chip-on{ color: #6fd49b; } body.dark-mode .cli-chip-cancelled{ color: #ff8f80; }
 .cli-deleted{ color: var(--color-text-secondary); font-style: italic; }
 .cli-filter-select, .cli-filter-date{ width: 100%; min-height: 2.2rem; padding: 0.35rem 0.5rem; border: 1px solid var(--color-border); border-radius: 0.4rem; background: var(--color-surface); color: var(--color-text-primary); font: inherit; }

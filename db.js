@@ -4273,6 +4273,8 @@ const TABLE_CHANGES_SYSTEM_META = {
     'ec-adv-pedidos': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Adelantos de quincena' },
     // Mi cartera · Aprender (Daniel, 2026-12-12, pieza 3): la tabla de «Videos y guías» del negocio
     'ec-learn-videos': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Videos y guías' },
+    // Mi cartera · Ofertas de mis aliados (Daniel, 2026-12-15): la tabla de «Ofertas» del negocio
+    'ec-ofertas': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Ofertas' },
     // Cobro · pieza 3 (Daniel, 2026-12-13): la tabla de «Clientes» del negocio (la suscripción de cada cliente final)
     'ec-clientes': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Clientes' },
     'centros-costo': { area: '', modulo: 'Administración del Negocio', pantalla: 'Servicio Contratado' },
@@ -4651,6 +4653,8 @@ const TABLE_GRANT_PATHS = {
     'ec-adv-pedidos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-adelantos' },
     // Mi cartera · Aprender (Daniel, 2026-12-12, pieza 3): «Videos y guías» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
     'ec-learn-videos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-videos' },
+    // Mi cartera · Ofertas de mis aliados (Daniel, 2026-12-15): «Ofertas» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
+    'ec-ofertas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-ofertas' },
     // Cobro · pieza 3 (Daniel, 2026-12-13): «Clientes» (la suscripción de cada cliente final; hoja propia, NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
     'ec-clientes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-clientes' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
@@ -27419,6 +27423,8 @@ const endInvoices = require('./endInvoicesDb')(db, { endPersons });
 const endLoan = require('./endLoanDb')(db, { endPersons, finance: endFinance, advance: endAdvance });
 // Mi cartera de servicios (Daniel, 2026-12-12), APRENDER pieza 3: los videos y guías (solo ENLACES) que cada negocio publica para sus clientes y el «ya lo vi» de cada persona: sus tablas ec_learn_* y los ajustes en system_state viven en endLearnDb.js.
 const endLearn = require('./endLearnDb')(db, { endPersons });
+// Mi cartera de servicios (Daniel, 2026-12-15), OFERTAS DE MIS ALIADOS: el precio propio que cada negocio pone a un servicio para sus aliados: sus tablas ec_offers y ec_offer_seen viven en endOffersDb.js, que además le enseña a endCustomers a poner el precio de la oferta al agendar.
+const endOffers = require('./endOffersDb')(db, { endPersons, endCustomers });
 // Mi cartera de servicios (Daniel, 2026-12-12), ESPACIOS COMPARTIDOS pieza 4: gastos y metas compartidos entre varias personas: sus tablas ec_space_* y los ajustes en system_state viven en endSpacesDb.js.
 const endSpaces = require('./endSpacesDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12), VERIFICACIÓN DEL CELULAR: sus tablas ec_verify_* y el interruptor global en system_state viven en endVerifyDb.js (el envío de mensajes, SIN proveedor real, en endVerifyTransport.js).
@@ -27450,7 +27456,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, billing, endMembership, endActivity,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

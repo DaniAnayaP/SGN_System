@@ -24,7 +24,7 @@ const CURSOR_RE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)~([a-z]{1,8}:[A-Za-z0-
 const safeKind = (v) => (/^[a-z_]{1,30}$/.test(String(v)) ? String(v) : 'unknown');
 
 module.exports = function registerEndActivityRoutes(app, deps) {
-    const { endActivity: store, endInvoices, noticesRoutes, spaceRoutes, learnRoutes, ecApi, withPerson, secure, pageLimiter } = deps;
+    const { endActivity: store, endInvoices, noticesRoutes, spaceRoutes, learnRoutes, offerRoutes, ecApi, withPerson, secure, pageLimiter } = deps;
     const CATS = store.CATS;
     // Cuenta › Notificaciones: categorías de avisos que la persona dejó activas (space, appt, learn, invoice). Los avisos de la campana ya llegan filtrados por collect(); «Facturas» apaga lo «por atender» de los gastos (siguen en el historial)
     const wants = (person, category) => (noticesRoutes && typeof noticesRoutes.wants === 'function' ? noticesRoutes.wants(person, category) : true);
@@ -63,6 +63,7 @@ module.exports = function registerEndActivityRoutes(app, deps) {
         if (n.source === 'space') return { ...base, kind: `note_space_${safeKind(n.kind)}`, target: { service: 'space' }, params: {} };
         if (n.source === 'appt') return { ...base, kind: n.kind === 'cancelled' ? 'note_appt_cancelled' : 'note_appt_confirmed', target: { service: 'biz', id: n.linkId }, params: { businessName: n.businessName || '', serviceName: n.serviceName || '', date: n.date || '', time: n.time || '' } };
         if (n.source === 'learn') return { ...base, kind: 'note_video', target: { service: 'learn' }, params: { businessName: n.businessName || '', title: n.title || '' } };
+        if (n.source === 'offer') return { ...base, kind: 'note_offer', target: { service: 'biz', id: n.linkId }, params: { businessName: n.businessName || '', title: n.title || '' } };
         return null;
     }
     // mode: 'all' | 'only' (solo sin leer) | 'exclude' (solo leídos); mismas reglas de periodo y cursor que las demás fuentes

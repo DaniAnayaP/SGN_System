@@ -20,7 +20,7 @@ const MESSAGES = {
 };
 
 module.exports = function registerEndPersonsRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
+    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
     // Actividad (Daniel, 2026-12-14): anota los cambios de la cuenta (PIN, sesiones, foto, ícono, celular, negocios quitados) en ec_person_events. Nunca lanza ni cambia lo que responde la ruta.
     const logAct = endActivity ? endActivity.logEvent : () => false;
 
@@ -172,16 +172,19 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     const loanRoutes = endLoan && endOpportunities ? require('./endLoanRoutes')(app, { rateLimit, endLoan, endOpportunities, access: endUmbral, endPersons: store, withPerson, secure, pageLimiter, verifyPassword, logSaasTableChange, verifyGate: verifyRoutes ? verifyRoutes.requirePhoneVerified : null, verifyInfo: verifyRoutes ? verifyRoutes.meSummary : null }) : null;
     // Aprender (pieza 3): sus rutas /api/public/mi/learn/* viven en endLearnRoutes.js y usan la misma sesión de persona; los videos son de los negocios a los que la persona está ligada
     const learnRoutes = endLearn ? require('./endLearnRoutes')(app, { rateLimit, endLearn, endPersons: store, ecApi, withPerson, secure, pageLimiter }) : null;
+    // Ofertas de mis aliados (2026-12-15): el aviso de «oferta nueva» (solo de los negocios a los que la persona está LIGADA, mientras la oferta sea nueva —menos de 14 días— y ella no la haya visto; nunca lleva montos) y la marca «ya la vi».
+    // Las ofertas mismas viajan dentro de /api/public/mi/allies. Sin interruptor de SGN.
+    const offerRoutes = endOffers ? require('./endOffersPersonRoutes')(app, { rateLimit, endOffers, endPersons: store, ecApi, withPerson, secure, pageLimiter }) : null;
     // Espacios compartidos (pieza 4): sus rutas /api/public/mi/space/* viven en endSpacesRoutes.js y usan la misma sesión de persona; viven DENTRO de Finanzas, así que reciben su puerta (`finance.info`)
     const spaceRoutes = endSpaces && endFinance && finance ? require('./endSpacesRoutes')(app, { rateLimit, endSpaces, endFinance, access: endUmbral, endPersons: store, finInfo: finance.info, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Pedir soporte (Daniel, 2026-12-14): las solicitudes de la persona al equipo de soporte de SGN; sus rutas /api/public/mi/support* viven en endPersonTicketsRoutes.js. Lo que soporte contesta llega a la campana
     const ticketRoutes = endPersonTickets ? require('./endPersonTicketsRoutes')(app, { rateLimit, endPersonTickets, withPerson, secure, pageLimiter, logAct }) : null;
     // La campana de avisos (2026-12-13): junta lo que ya existe (avisos de Espacios, cambios de TUS citas, videos nuevos de Aprender); sus rutas /api/public/mi/notices* viven en endNoticesRoutes.js
-    const noticesRoutes = require('./endNoticesRoutes')(app, { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, spaceRoutes, ticketRoutes, umbralRoutes, withPerson, secure, pageLimiter });
+    const noticesRoutes = require('./endNoticesRoutes')(app, { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, ticketRoutes, umbralRoutes, withPerson, secure, pageLimiter });
     // La pestaña «Actividad» (2026-12-14): el historial de la persona; junta lo de todos los servicios de arriba. Sus rutas /api/public/mi/activity* viven en endActivityRoutes.js
     // Notificaciones del teléfono (Daniel, 2026-12-14): avisos que llegan aunque la app esté cerrada, con su nivel por tipo y horario sin avisos; sus rutas /api/public/mi/push* y el envío viven en endPersonsPush.js
     const pushRoutes = require('./endPersonsPush')(app, { rateLimit, endPersons: store, noticesRoutes, withPerson, secure, pageLimiter, logAct });
-    if (endActivity) require('./endActivityRoutes')(app, { endActivity, endInvoices, noticesRoutes, spaceRoutes, learnRoutes, ecApi, withPerson, secure, pageLimiter });
+    if (endActivity) require('./endActivityRoutes')(app, { endActivity, endInvoices, noticesRoutes, spaceRoutes, learnRoutes, offerRoutes, ecApi, withPerson, secure, pageLimiter });
 
     // El nombre e ÍCONO propios de la pantalla de inicio (Daniel, 2026-12-12): sus rutas (/api/public/mi/icon, /mi/i/<token>/… y /mi/m/<token>.webmanifest) viven en endPersonIconRoutes.js
     const iconRoutes = endPersonIcon ? require('./endPersonIconRoutes')(app, { rateLimit, endPersonIcon, withPerson, secure, PUBLIC_DIR, fs, path, logAct }) : null;
@@ -384,8 +387,10 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             const services = endCustomers.listServices(s.clientId, { onlyActive: true }).slice(0, 20).map((x) => ({ id: x.id, name: x.name, durationMin: x.durationMin, price: x.price }));
             if (!services.length) continue;
             const link = linked.get(s.clientId);
+            // Ofertas de mis aliados: quien ya está ligada ve TODAS las ofertas activas del negocio que puede usar; quien no, solo las marcadas «también en Descubre»
+            const offers = endOffers ? endOffers.listPublic(s.clientId, link ? { personId: req.mi.person.id, customerId: link.customerId } : { personId: req.mi.person.id, discover: true }) : [];
             out.push({
-                code: link ? '' : s.token, linkId: link ? link.id : null, name: view.name, shortName: view.shortName, giro: s.giro, giroLabel: giroLabels(s.giro),
+                offers, code: link ? '' : s.token, linkId: link ? link.id : null, name: view.name, shortName: view.shortName, giro: s.giro, giroLabel: giroLabels(s.giro),
                 primary: view.primary, ink: view.ink, logoUrl: view.hasLogo ? `/n/${view.settings.token}/logo?v=${view.version}` : '', currency: endCustomers.currencyOf(s.clientId), services,
             });
         }
@@ -406,7 +411,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             const lastSvcId = stats.last ? (stats.last.finalServiceId || stats.last.serviceId || 0) : 0;
             const again = lastSvcId ? services.find((x) => x.id === lastSvcId) : null; // solo si ese servicio todavía existe y está activo
             mine.push({
-                linkId: link.id, since: customer.createdAt || link.createdAt || '', currency: endCustomers.currencyOf(link.clientId),
+                offers: endOffers ? endOffers.listPublic(link.clientId, { personId: req.mi.person.id, customerId: link.customerId }) : [], linkId: link.id, since: customer.createdAt || link.createdAt || '', currency: endCustomers.currencyOf(link.clientId),
                 visits: stats.visits, lastDate: stats.last ? stats.last.date : '', favorite: stats.favorite ? stats.favorite.name : '',
                 again: again ? { serviceId: again.id, name: again.name, price: again.price, durationMin: again.durationMin, staffId: stats.last.staffId || 0, staffName: stats.last.staffName || '' } : null,
                 next: upcoming.length ? brief(upcoming[0]) : null, upcoming: upcoming.length,
