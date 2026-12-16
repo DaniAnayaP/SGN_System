@@ -149,6 +149,15 @@
 .um-foot { flex: 0 0 auto; display: grid; gap: .2rem; padding: .7rem 1rem calc(.9rem + env(safe-area-inset-bottom)); background: var(--mi-card); border-top: 1px solid var(--mi-line); }
 .um-foot .um-btn.block { width: 100%; }
 .um-foot .um-link { width: 100%; justify-self: center; }
+/* «Que me contacten»: el formulario de la hoja (todo en rem: la letra grande de la persona se respeta) */
+.um-ct-p { margin: 0; line-height: 1.45; }
+.um-ct-small { font-size: .85rem; color: var(--mi-muted); }
+.um-ct-form { display: grid; gap: 1rem; }
+.um-ct-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.um-ct-consent { display: flex; align-items: flex-start; gap: .7rem; padding: .8rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); cursor: pointer; }
+.um-ct-consent input { width: 1.4rem; height: 1.4rem; flex: 0 0 auto; margin-top: .1rem; accent-color: var(--mi-primary); }
+.um-ct-consent span { font-weight: 600; line-height: 1.4; }
+.um-ct-consent:focus-within { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 @media (max-width: 22rem) { .um-row { grid-template-columns: minmax(0, 1fr); gap: .1rem; } .um-row dd { text-align: left; } }
 
 /* ---- LA HISTORIA de un servicio («Conocer») ---- */

@@ -15533,6 +15533,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-learn', apartadoId: 'tabla',
         columns: ['month', 'businesses', 'videos', 'people', 'views'],
     },
+    // Prospectos de UMBRAL (2026-12-16): una fila por persona y servicio (el orden de las columnas es el de SaasAdminCatalog.js)
+    'prospectos-umbral': {
+        screenItemId: 'saas-prospects', apartadoId: 'tabla',
+        columns: ['person', 'phone', 'service', 'origin', 'status', 'nextFollowUp', 'receivedAt'],
+    },
     // Espacios compartidos en Mi cartera (pieza 4, 2026-12-12): la tabla de totales anónimos por mes de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
     'espacios-mi-cartera': {
         screenItemId: 'saas-spaces', apartadoId: 'tabla',
@@ -27436,6 +27441,9 @@ const endPersonTickets = require('./endPersonTicketsDb')(db, { endPersons });
 // UMBRAL (Daniel, 2026-12-15): «Probar mes de prueba» y «Contratar» de cada servicio de la App 2: sus tablas umbral_service_settings (configuración, se conserva en el Reinicio) y umbral_service_access (lo que hizo cada persona)
 // viven en endUmbralServicesDb.js, junto con la PUERTA única `can(personaId, servicio)` que usan las rutas de Finanzas, Facturas, Inversiones, Préstamos y Plan Equipo.
 const endUmbral = require('./endUmbralServicesDb')(db, { endPersons });
+// UMBRAL › PROSPECTOS (Daniel, 2026-12-16): lo que ofrece SGN llega a SGN como prospecto con seguimiento («Que me contacten» en la App 2 y la pantalla Web › UMBRAL › Prospectos); tablas umbral_prospects y umbral_prospect_events.
+// Probar y pedir contratar (endUmbral) también dejan al prospecto, sin permiso de contacto. Nunca guarda tarjetas ni mueve dinero.
+const endUmbralProspects = require('./endUmbralProspectsDb')(db, { endPersons, endUmbral });
 // Cobro (Daniel, 2026-12-10), PIEZA 2: la LISTA DE PRECIOS por apartado y el ESTADO DE CUENTA mensual de cada negocio (sus tablas saas_price_* y billing_usage_peaks) viven en billingDb.js. Nunca guarda tarjetas ni mueve dinero.
 billing = require('./billingDb')(db, {
     getClientById, getPlanByName, getClientAddenda, countClientActiveUsers, countCostCenters, getModuleCatalog: () => MODULE_CATALOG, timeZone: SAAS_TIME_ZONE,
@@ -27456,7 +27464,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, billing, endMembership, endActivity,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

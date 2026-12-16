@@ -1374,6 +1374,7 @@ root.addEventListener('input', (event) => {
     if (lk && lk.input(event)) return;
     if (sup && sup.input(event)) return;
     if (ico && ico.input(event)) return;
+    if (um && um.input && um.input(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.id === 'mi-pin' || t.id === 'mi-del-pin' || t.id === 'mi-add-pin' || t.id === 'mi-newpin' || t.id === 'mi-newpin2' || t.id === 'mi-pinchg-cur' || t.id === 'mi-pinchg-new' || t.id === 'mi-pinchg-new2') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
     else if (t.id === 'mi-phone') { t.value = t.value.replace(/\D+/g, '').slice(0, 15); authDraft().national = t.value; } // (sin mi-phone.js: solo números, de 8 a 15)
@@ -1402,6 +1403,7 @@ root.addEventListener('change', (event) => {
     if (lk && lk.change(event)) return;
     if (pu && pu.change(event)) return;
     if (hp && hp.change(event)) return;
+    if (um && um.change && um.change(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.dataset && t.dataset.notif) { saveNotifPref(t.dataset.notif, t.checked); return; } // Cuenta › Notificaciones
     if (t.dataset && t.dataset.linkVisible) { toggleHidden(t.dataset.linkVisible, !t.checked); return; }

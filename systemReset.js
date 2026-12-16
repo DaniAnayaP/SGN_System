@@ -156,6 +156,8 @@ const TABLES = {
     umbral_service_access: { action: WIPE, group: 'captures' },
     umbral_payment_account: { action: KEEP, group: 'saasTeam' },   // la cuenta de depósito que captura el equipo (como la configuración de cada servicio)
     umbral_payment_proofs: { action: WIPE, group: 'captures' },    // los comprobantes de pago de las personas
+    umbral_prospects: { action: WIPE, group: 'captures' },         // los prospectos de SGN (quién pidió que lo contacten, probó o pidió contratar) con su permiso y su seguimiento
+    umbral_prospect_events: { action: WIPE, group: 'captures' },   // el historial de cada prospecto
     ec_opp_offers: { action: KEEP, group: 'saasTeam' }, // las ofertas de inversión que SGN publica: valen para todos y no son de ninguna compañía (sin intereses, vuelven a cupo 0)
     // Oportunidades · Adelanto de quincena (2026-12-12, pieza 2): los trabajadores dados de alta, las quincenas confirmadas, los adelantos y la autorización por escrito de cada descuento son datos de cada compañía y de su gente: se van con ellos.
     // Los ajustes globales (interruptor, tope, costo y mínimo) viven en system_state (KEEP): un reinicio no los cambia.

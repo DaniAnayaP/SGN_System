@@ -14484,3 +14484,24 @@ body.dark-mode .lg-warn{ color: #f0a496; }
 /* Cobro › cuenta de depósito y comprobantes (2026-12-15): el botón «Ver» de cada solicitud y la imagen del comprobante dentro de su ventana */
 .ch-proof-btn{ min-height: 2rem; padding: 0.2rem 0.7rem; font-size: 0.8rem; }
 .ch-proof-img{ display: block; max-width: 100%; max-height: 60vh; margin: 0.5rem auto; border-radius: 0.5rem; border: 1px solid var(--color-border); background: var(--color-bg); object-fit: contain; }
+
+/* UMBRAL › «Prospectos» (Admin-Prospectos.html; 2026-12-16): los conteos reutilizan .ch-counts/.ch-count de «Cobro del servicio»; aquí los filtros, el seguimiento vencido y la ventana de detalle. */
+.pr-filters{ display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 0 0 0.6rem; }
+.pr-filters .admin-field{ flex: 1 1 12rem; max-width: 18rem; margin: 0; }
+td.pr-due{ color: var(--color-danger, #b3261e); font-weight: 600; }
+.pr-det{ margin: 0.4rem 0 0.8rem; display: grid; gap: 0.35rem; }
+.pr-det-row{ display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr; gap: 0.6rem; align-items: baseline; }
+.pr-det-row dt{ font-size: 0.8rem; font-weight: 600; color: var(--color-text-secondary); }
+.pr-det-row dd{ margin: 0; overflow-wrap: anywhere; color: var(--color-text-primary); }
+.pr-det-title{ margin: 0.6rem 0 0.3rem; font-size: 0.95rem; }
+.pr-det-private{ padding: 0.5rem 0.7rem; border-radius: 0.5rem; border: 1px solid var(--color-border); background: var(--color-surface); }
+.pr-events{ margin: 0 0 0.8rem; padding: 0; list-style: none; display: grid; gap: 0.3rem; max-height: 14rem; overflow-y: auto; }
+.pr-events li{ font-size: 0.85rem; padding: 0.3rem 0; border-bottom: 1px solid var(--color-border); overflow-wrap: anywhere; }
+.pr-ev-when{ color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.pr-ev-by{ color: var(--color-text-secondary); }
+@media (max-width: 640px){
+    #pr-counts-box > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
+    .pr-filters .admin-field{ flex: 1 1 100%; max-width: none; }
+    .pr-filters select, #pr-dlg-date, #pr-dlg-note{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
+    .pr-det-row{ grid-template-columns: 1fr; gap: 0.1rem; }
+}

@@ -269,6 +269,9 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
         db.prepare('INSERT OR IGNORE INTO umbral_service_access (person_id, service, created_at, updated_at) VALUES (?, ?, ?, ?)').run(personId, service, now, now);
         return getRow(personId, service);
     };
+    // Los enganches de PROSPECTOS (endUmbralProspectsDb.js): después de empezar una prueba o pedir contratar se anota al prospecto. Nunca bloquean nada.
+    let hooks = {};
+    const setHooks = (h) => { hooks = h && typeof h === 'object' ? h : {}; };
     // Empezar la prueba: UNA sola vez por persona y servicio. Repetir NO la reinicia ni la alarga (devuelve already:true con lo que ya había).
     const startTrial = db.transaction((personId, service, nowMs = Date.now()) => {
         if (!isService(service)) return { error: 'NOT_FOUND' };
@@ -283,6 +286,7 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
         const startedAt = new Date(nowMs).toISOString().replace(/\.\d{3}Z$/, 'Z');
         const endsAt = new Date(nowMs + set.trialDays * DAY_MS).toISOString().replace(/\.\d{3}Z$/, 'Z');
         db.prepare("UPDATE umbral_service_access SET trial_started_at = ?, trial_ends_at = ?, updated_at = ? WHERE id = ? AND trial_started_at = ''").run(startedAt, endsAt, nowIso(), row.id);
+        if (typeof hooks.onTrial === 'function') hooks.onTrial(personId, service, nowMs);
         return { started: true, access: accessFor(personId, service, nowMs) };
     });
     // «Contratar»: crea una SOLICITUD (no cobra nada). Repetir mientras está solicitada no cambia nada.
@@ -298,6 +302,7 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
         const now = new Date(nowMs).toISOString().replace(/\.\d{3}Z$/, 'Z');
         db.prepare("UPDATE umbral_service_access SET request_status = 'requested', requested_at = ?, decided_at = '', decided_by = '', decision_note = '', updated_at = ? WHERE id = ?").run(now, now, row.id);
         db.prepare('DELETE FROM umbral_payment_proofs WHERE access_id = ?').run(row.id); // una solicitud nueva (otro mes, o tras un rechazo) empieza sin comprobante: el viejo ya no sirve
+        if (typeof hooks.onContractRequest === 'function') hooks.onContractRequest(personId, service, nowMs);
         return { requested: true, access: accessFor(personId, service, nowMs) };
     });
 
@@ -449,7 +454,7 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
     if (endPersons && typeof endPersons.onDeletePerson === 'function') endPersons.onDeletePerson(deleteAllOf);
 
     return {
-        SERVICES, READY, isService, getSettings, saveSettings, accessFor, can, startTrial, requestContract, oldSwitch, counts, listPending, listRecent, getRequest, getRequestAny, confirmRequest, rejectRequest, deleteAllOf,
+        SERVICES, READY, isService, getSettings, saveSettings, accessFor, can, startTrial, requestContract, setHooks, oldSwitch, counts, listPending, listRecent, getRequest, getRequestAny, confirmRequest, rejectRequest, deleteAllOf,
         getAccount, saveAccount, conceptOf, paymentFor, saveProof, getProof, getProofOfRequest, purgeProofs, noticesFor,
         payLimits: { BANK_MAX, HOLDER_MAX, PREFIX_MAX, PREFIX_DEFAULT, REASON_MAX, PROOF_KEEP_DAYS, PROOF_MAX_BYTES, NOTICE_DAYS },
     };

@@ -20,7 +20,7 @@ const MESSAGES = {
 };
 
 module.exports = function registerEndPersonsRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
+    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
     // Actividad (Daniel, 2026-12-14): anota los cambios de la cuenta (PIN, sesiones, foto, ícono, celular, negocios quitados) en ec_person_events. Nunca lanza ni cambia lo que responde la ruta.
     const logAct = endActivity ? endActivity.logEvent : () => false;
 
@@ -157,7 +157,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     }
     const newSession = (person) => ({ token: store.createSession(person.id), ...meBody(person) });
     // UMBRAL (Daniel, 2026-12-15): «Probar mes de prueba» / «Contratar» de cada servicio; sus rutas /api/public/mi/umbral* viven en endUmbralServicesRoutes.js. `endUmbral.can(personaId, servicio)` es la PUERTA que usan todos los servicios de abajo
-    const umbralRoutes = endUmbral ? require('./endUmbralServicesRoutes')(app, { rateLimit, endUmbral, withPerson, secure, pageLimiter }) : null;
+    const umbralRoutes = endUmbral ? require('./endUmbralServicesRoutes')(app, { rateLimit, endUmbral, endUmbralProspects, withPerson, secure, pageLimiter }) : null;
     // Finanzas personales «Solo yo» (pieza 2): sus rutas /api/public/mi/fin/* viven en endFinanceRoutes.js y usan la misma sesión de persona
     const finance = endFinance ? require('./endFinanceRoutes')(app, { rateLimit, endPersons: store, endCustomers, endFinance, access: endUmbral, ecApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Oportunidades · Invertir (pieza 1): sus rutas /api/public/mi/opp/* viven en endOpportunitiesRoutes.js y usan la misma sesión de persona

@@ -9,6 +9,8 @@
 //     SGN no cobra ni guarda tarjetas aquí: «Contratar» solo manda una SOLICITUD que el equipo de SGN confirma a mano. Al enviarla, la persona pasa a la hoja de PAGO de mi-pay.js (cuenta de depósito, concepto y comprobante);
 //     las fichas traen los botones para volver a ella (Ver cómo pagar, Ver mi comprobante, Subir otro comprobante). La hoja es una columna: cuerpo con desplazamiento y pie fijo (en el iPhone el pie «sticky» recortaba el contenido).
 //   · La prueba se abre DE VERDAD (el servidor la reconoce como puerta del servicio) y vale UNA sola vez por servicio; al terminar el servicio se cierra sin borrar nada y «Mis datos» sigue funcionando.
+//   · «Que me contacten» (Daniel, 2026-12-16): un enlace en cada servicio listo que aún no se usa; abre una hoja donde la persona deja sus datos de contacto (nombre y celular ya están en su cuenta; correo y horario opcionales) y ACEPTA que SGN la contacte.
+//     Sin esa aceptación no se envía nada. Después ve el estado de su solicitud, puede cambiar sus datos o retirarla (se borran su correo y su horario). Lo recibe el equipo de SGN en Web › UMBRAL › Prospectos; aquí no se paga nada.
 // mi-umbral.js no hace nada por su cuenta: mi-app.js lo arma con lo que necesita (sin él, la sección sale vacía).
 (function () {
 const TXT = {
@@ -53,6 +55,19 @@ const TXT = {
         um_hook_finance: 'Tu dinero, en orden', um_hook_invoices: 'Que no se te pase ninguna factura', um_hook_invest: 'Conoce oportunidades', um_hook_loans: 'Ve el costo total antes de aceptar', um_hook_spaces: 'Gastos y metas, en grupo',
         um_big_trial: 'días de prueba que te quedan', um_big_trial1: 'día de prueba que te queda', um_big_open: 'Abierto', um_big_wait_pay: 'Casi listo', um_big_wait_rev: 'En revisión', um_bar: 'Tu Umbral: {text}',
         um_sl_how: 'Así funciona', um_sl_try: '¿Lo pruebas?', um_sl_sub: '¿Lo contratas?', um_sl_pause: 'Pausar', um_sl_play: 'Seguir', um_sl_prev: 'Anterior', um_sl_next: 'Siguiente', um_sl_tap: 'Toca para seguir · mantén para pausar', um_sl_of: 'Lámina {n} de {t}',
+        um_ct_ask: 'Que me contacten', um_ct_view: 'Ver mi solicitud', um_ct_title: 'Que SGN te contacte', um_ct_tag_req: 'SGN te contactará', um_ct_tag_done: 'SGN ya te contactó',
+        um_ct_intro: 'Deja que el equipo de SGN te contacte para contarte cómo funciona este servicio y resolver tus dudas. No cuesta nada y no te compromete a nada.',
+        um_ct_name: 'Nombre', um_ct_phone: 'Celular', um_ct_phone_v: 'El de tu cuenta ({phone})', um_ct_acct: 'Te contactaremos con estos datos de tu cuenta.',
+        um_ct_email: 'Correo (opcional)', um_ct_email_h: 'Solo si prefieres que te escribamos.', um_ct_email_ph: 'tucorreo@ejemplo.com',
+        um_ct_when: 'Mejor horario (opcional)', um_ct_pref_morning: 'Mañana', um_ct_pref_afternoon: 'Tarde', um_ct_pref_night: 'Noche', um_ct_prefs: 'Mejor horario',
+        um_ct_consent: 'Acepto que el equipo de SGN me contacte por este servicio con estos datos. Puedo retirar mi solicitud cuando quiera.', um_ct_consent_ok: 'Ya aceptaste que SGN te contacte por este servicio. Puedes retirar tu solicitud cuando quieras.',
+        um_ct_legal: '[POR CONFIRMAR con abogado] Aquí irá el aviso de privacidad para que SGN te contacte.', um_ct_priv: 'Solo el equipo de SGN ve estos datos, y solo para contactarte por este servicio.',
+        um_ct_send: 'Quiero que me contacten', um_ct_save: 'Guardar cambios', um_ct_sent: 'Listo: enviamos tu solicitud. El equipo de SGN te contactará.', um_ct_saved: 'Guardamos tus cambios.',
+        um_ct_st_req_h: 'Solicitud enviada', um_ct_st_req: 'Aquí verás cuando el equipo de SGN ya te haya contactado.', um_ct_st_done_h: 'SGN ya te contactó', um_ct_st_done: 'El equipo de SGN te contactó el {date}.',
+        um_ct_r_when: 'Lo pediste el', um_ct_r_pref: 'Horario', um_ct_r_email: 'Correo',
+        um_ct_edit: 'Cambiar mis datos', um_ct_withdraw: 'Retirar mi solicitud', um_ct_wd_q: '¿Retirar tu solicitud? SGN dejará de contactarte y se borrarán tu correo y tu horario.', um_ct_wd_yes: 'Sí, retirarla', um_ct_wd_no: 'No, dejarla', um_ct_wd_done: 'Retiramos tu solicitud. SGN ya no te contactará.',
+        um_ct_wd_note: 'Retiraste tu solicitud. Si quieres, puedes pedir que te contacten otra vez.', um_ct_group: 'Mejor horario',
+        um_e_CONSENT: 'Marca que aceptas para poder enviar tu solicitud.', um_e_PREF: 'Elige un horario de la lista.', um_e_EMAIL: 'Escribe un correo válido o déjalo vacío.', um_e_NO_REQUEST: 'No tienes una solicitud que retirar.',
         um_sh_try: 'Pruébalo {n} días, sin pagar.', um_sh_ask: 'Si te gusta, pide contratarlo. Esto no cobra nada.', um_sh_ask1: 'Pide contratarlo. Esto no cobra nada.', um_sh_pay: 'Pagas desde tu banco y subes tu comprobante.', um_sh_ok: 'El equipo de SGN lo confirma y verás «Contratado» con la fecha.',
     },
     en: {
@@ -96,6 +111,19 @@ const TXT = {
         um_hook_finance: 'Your money, in order', um_hook_invoices: 'Never miss an invoice', um_hook_invest: 'Discover opportunities', um_hook_loans: 'See the total cost before you accept', um_hook_spaces: 'Expenses and goals, as a group',
         um_big_trial: 'trial days left', um_big_trial1: 'trial day left', um_big_open: 'Open', um_big_wait_pay: 'Almost there', um_big_wait_rev: 'In review', um_bar: 'Your Umbral: {text}',
         um_sl_how: 'How it works', um_sl_try: 'Want to try it?', um_sl_sub: 'Want to subscribe?', um_sl_pause: 'Pause', um_sl_play: 'Resume', um_sl_prev: 'Previous', um_sl_next: 'Next', um_sl_tap: 'Tap to continue · hold to pause', um_sl_of: 'Slide {n} of {t}',
+        um_ct_ask: 'Contact me', um_ct_view: 'See my request', um_ct_title: 'Let SGN contact you', um_ct_tag_req: 'SGN will contact you', um_ct_tag_done: 'SGN already contacted you',
+        um_ct_intro: 'Let the SGN team contact you to tell you how this service works and answer your questions. It costs nothing and does not commit you to anything.',
+        um_ct_name: 'Name', um_ct_phone: 'Phone', um_ct_phone_v: 'The one on your account ({phone})', um_ct_acct: 'We will contact you with these details from your account.',
+        um_ct_email: 'Email (optional)', um_ct_email_h: 'Only if you prefer that we write to you.', um_ct_email_ph: 'youremail@example.com',
+        um_ct_when: 'Best time (optional)', um_ct_pref_morning: 'Morning', um_ct_pref_afternoon: 'Afternoon', um_ct_pref_night: 'Evening', um_ct_prefs: 'Best time',
+        um_ct_consent: 'I agree that the SGN team contacts me about this service with these details. I can withdraw my request whenever I want.', um_ct_consent_ok: 'You already agreed that SGN contacts you about this service. You can withdraw your request whenever you want.',
+        um_ct_legal: '[POR CONFIRMAR con abogado] The privacy notice for SGN to contact you will go here.', um_ct_priv: 'Only the SGN team sees these details, and only to contact you about this service.',
+        um_ct_send: 'I want to be contacted', um_ct_save: 'Save changes', um_ct_sent: 'Done: we sent your request. The SGN team will contact you.', um_ct_saved: 'We saved your changes.',
+        um_ct_st_req_h: 'Request sent', um_ct_st_req: 'Here you will see when the SGN team has already contacted you.', um_ct_st_done_h: 'SGN already contacted you', um_ct_st_done: 'The SGN team contacted you on {date}.',
+        um_ct_r_when: 'You asked on', um_ct_r_pref: 'Best time', um_ct_r_email: 'Email',
+        um_ct_edit: 'Change my details', um_ct_withdraw: 'Withdraw my request', um_ct_wd_q: 'Withdraw your request? SGN will stop contacting you and your email and best time will be deleted.', um_ct_wd_yes: 'Yes, withdraw it', um_ct_wd_no: 'No, keep it', um_ct_wd_done: 'We withdrew your request. SGN will no longer contact you.',
+        um_ct_wd_note: 'You withdrew your request. If you want, you can ask to be contacted again.', um_ct_group: 'Best time',
+        um_e_CONSENT: 'Check that you agree so you can send your request.', um_e_PREF: 'Choose a time from the list.', um_e_EMAIL: 'Write a valid email or leave it empty.', um_e_NO_REQUEST: 'You have no request to withdraw.',
         um_sh_try: 'Try it for {n} days, no payment.', um_sh_ask: 'If you like it, ask to subscribe. This charges nothing.', um_sh_ask1: 'Ask to subscribe. This charges nothing.', um_sh_pay: 'You pay from your bank and upload your receipt.', um_sh_ok: 'The SGN team confirms it and you will see “Subscribed” with the date.',
     },
 };
@@ -158,12 +186,18 @@ window.MiUmbral = function MiUmbral(H) {
             default: return { cls: 'av', text: T('um_st_none', { n: u.trialDays }) };
         }
     }
+    // «Que me contacten» solo en los servicios listos que la persona todavía no usa ni espera confirmar; si ya lo pidió, el enlace lleva a su solicitud
+    const CT_STATES = ['none', 'trial', 'trial_ended', 'contract_ended'];
+    const ctOf = (u) => (u && u.contact && u.contact.state) || 'none';
+    const ctActive = (u) => ctOf(u) === 'requested' || ctOf(u) === 'contacted';
+    const ctAllowed = (u) => !!u && CT_STATES.includes(u.state);
     // Qué botones lleva la ficha según el estado: UN principal (Abrir, o Probar mes de prueba, o Contratar si ya no queda otra) y lo demás como enlace discreto
     function buttonsOf(svc, u, openBtn) {
         const btn = (act, key, link) => `<button type="button" class="${link ? 'um-link' : 'mi-btn um-btn'}" data-act="${act}" data-svc="${esc(svc)}">${esc(T(key))}</button>`;
         // los botones que llevan a la hoja de PAGO (mi-pay.js): cómo pagar, mi comprobante o subir otro
         const payBtn = (step, key, link) => `<button type="button" class="${link ? 'um-link' : 'mi-btn um-btn'}" data-act="pay-open" data-svc="${esc(svc)}" data-step="${step}">${esc(T(key))}</button>`;
         const payNext = (link) => (u.proof === 'pending' ? payBtn('sent', 'py_b_view', link) : payBtn('how', 'py_b_how', link));
+        const ctBtn = u && ctAllowed(u) ? btn('um-contact', ctActive(u) ? 'um_ct_view' : 'um_ct_ask', true) : '';
         if (!u) return openBtn || '';
         if (u.state === 'not_ready' || u.state === 'closed') return '';
         if (u.access) {
@@ -171,14 +205,14 @@ window.MiUmbral = function MiUmbral(H) {
             if (payOn && u.requested) more = payNext(true);
             else if (payOn && u.proof === 'rejected') more = payBtn('up', 'py_b_again', true);
             else if (u.state === 'trial' && !u.requested) more = btn('um-sub', 'um_sub', true);
-            return (openBtn || '') + more;
+            return (openBtn || '') + more + ctBtn;
         }
         if (u.requested) return payOn ? payNext(false) : ''; // «Solicitud enviada»: con el pago, la ficha lleva a «Cómo pagar» o a su comprobante; sin él solo espera al equipo de SGN (la prueba, si no se ha usado, sigue en la «i»)
         if (payOn && u.proof === 'rejected') return payBtn('up', 'py_b_again', false) + payBtn('how', 'py_b_data', true); // pago no confirmado: subir otro comprobante
         const acts = [];
         if (!u.trialUsed) acts.push(['um-try', 'um_try']);
         if (!u.requested) acts.push(['um-sub', 'um_sub']);
-        return acts.map((a, i) => btn(a[0], a[1], i > 0)).join('');
+        return acts.map((a, i) => btn(a[0], a[1], i > 0)).join('') + ctBtn;
     }
     // ---------- LA CARTERA (Daniel, 2026-12-15: «que dé un boom»): los siete servicios como tarjetas que se deslizan de lado y se voltean ----------
     // Cada tarjeta lleva el color de su servicio. Activas y por confirmar van llenas de color y con su dato; las disponibles llevan borde punteado y un gancho; Conecta y GPS van en gris (Próximamente).
@@ -227,12 +261,14 @@ window.MiUmbral = function MiUmbral(H) {
         const big = bigOf(def, u, p);
         const isFlipped = flipped === def.id;
         const pill = p.text && !(u && ['trial_ended', 'contract_ended', 'rejected'].includes(u.state)) ? `<div class="um-sr"><span class="um-pill um-p-${p.cls}">${p.icon || '<i class="um-dot"></i>'}${esc(p.text)}</span>${p.meta && !(u && (u.state === 'trial' || u.state === 'contracted')) ? `<span class="um-meta">${esc(p.meta)}</span>` : ''}</div>` : '';
+        // si ya pidió que SGN la contacte, la tarjeta lo dice (y cambia cuando el equipo de SGN ya la contactó)
+        const ctTag = ctActive(u) ? `<div class="um-sr"><span class="um-pill um-p-wt"><i class="um-dot"></i>${esc(T(ctOf(u) === 'contacted' ? 'um_ct_tag_done' : 'um_ct_tag_req'))}</span></div>` : '';
         // el botón del frente: «Conocer» si todavía no lo prueba; si ya hay algo en marcha, el de siempre (Abrir, Ver cómo pagar…)
         const know = `<button type="button" class="mi-btn um-btn" data-act="um-info" data-svc="${id}">${esc(T('um_know'))}</button>`;
         const front = kind === 'soon' || kind === 'closed' ? '' : (kind === 'avail' && (!u || u.state === 'none')) ? know : buttonsOf(def.id, u, def.open);
         const back = kind === 'soon' || kind === 'closed' ? '' : buttonsOf(def.id, u, def.open);
         const what = `um_about_${def.id}_w`; const steps = howSteps(u);
-        const faceF = `<div class="um-face um-front"><div class="um-fh"><span class="um-lg">${def.logo}</span><div class="um-tn"><strong>${esc(def.title)}${def.badge || ''}</strong><small>${esc(def.sub)}</small></div><button type="button" class="um-info" data-act="um-flip" data-svc="${id}" aria-expanded="${isFlipped}" aria-label="${esc(T('um_flip'))}: ${esc(def.title)}">${ICON.info}</button></div>${pill}<div class="um-big">${big.html}${big.sub ? `<small>${esc(big.sub)}</small>` : ''}</div>${big.bar != null ? `<div class="um-prog" aria-hidden="true"><i style="width:${big.bar}%"></i></div>` : ''}${big.note ? `<p class="um-note-sm">${esc(big.note)}</p>` : ''}${front ? `<div class="um-actions">${front}</div>` : ''}</div>`;
+        const faceF = `<div class="um-face um-front"><div class="um-fh"><span class="um-lg">${def.logo}</span><div class="um-tn"><strong>${esc(def.title)}${def.badge || ''}</strong><small>${esc(def.sub)}</small></div><button type="button" class="um-info" data-act="um-flip" data-svc="${id}" aria-expanded="${isFlipped}" aria-label="${esc(T('um_flip'))}: ${esc(def.title)}">${ICON.info}</button></div>${pill}${ctTag}<div class="um-big">${big.html}${big.sub ? `<small>${esc(big.sub)}</small>` : ''}</div>${big.bar != null ? `<div class="um-prog" aria-hidden="true"><i style="width:${big.bar}%"></i></div>` : ''}${big.note ? `<p class="um-note-sm">${esc(big.note)}</p>` : ''}${front ? `<div class="um-actions">${front}</div>` : ''}</div>`;
         const faceB = `<div class="um-face um-back"><div class="um-bh"><span class="um-lab">${esc(def.title)}</span><button type="button" class="um-x" data-act="um-flip" data-svc="${id}" aria-label="${esc(T('um_flip_back'))}">×</button></div>${Object.prototype.hasOwnProperty.call(TXT.es, what) ? `<p class="um-bw">${esc(T(what))}</p>` : ''}${steps.length ? howList(steps.slice(0, 3)) : ''}${back ? `<div class="um-actions">${back}</div>` : ''}${kind !== 'closed' ? `<button type="button" class="um-link" data-act="um-info" data-svc="${id}">${esc(T('um_story_full'))}</button>` : ''}</div>`;
         return `<article class="um-card um-k-${kind}${isFlipped ? ' flip' : ''}" style="--c1:${COLOR[def.id] || '#4F46E5'}" data-act="um-flip" data-svc="${id}" data-svc-tile="${esc(def.tile || def.id)}" data-um-state="${esc(u ? u.state : 'none')}"><div class="um-in">${faceF}${faceB}</div></article>`;
     }
@@ -284,6 +320,54 @@ window.MiUmbral = function MiUmbral(H) {
         S.modal = { type: 'um-sheet', svc, mode, busy: false, error: '', done: '', slide: 0, paused: false };
         H.render();
         if (mode !== 'info') load(); // la historia no necesita los datos de cobro (y pedirlos la dibujaría de nuevo y reiniciaría su reloj)
+    }
+    // «Que me contacten»: la hoja con su formulario (o el estado de su solicitud). La hoja guarda lo escrito en S.modal para que volver a dibujar no lo borre.
+    const enc = (svc) => encodeURIComponent(svc);
+    function openContact(svc, el) {
+        opener = el || null;
+        const waiting = ctActive(me(svc));
+        S.modal = { type: 'um-sheet', svc, mode: 'contact', busy: false, error: '', done: '', ct: null, loading: waiting, email: '', pref: '', consent: false, editing: false, confirmWd: false };
+        H.render();
+        if (waiting) loadContact(svc);
+    }
+    async function loadContact(svc) {
+        try {
+            const out = await H.api('GET', `/umbral/${enc(svc)}/contact`);
+            const m = S.modal; if (!m || m.mode !== 'contact' || m.svc !== svc) return;
+            m.ct = out.contact; m.email = out.contact.email || ''; m.pref = out.contact.pref || ''; m.loading = false; H.render();
+        } catch (e) {
+            if (H.fail(e, true)) return;
+            const m = S.modal; if (!m || m.mode !== 'contact') return;
+            m.loading = false; m.error = msg(e); H.render();
+        }
+    }
+    async function sendContact() {
+        const m = S.modal; if (!m || m.busy || m.mode !== 'contact') return;
+        const editing = !!(m.ct && (m.ct.state === 'requested' || m.ct.state === 'contacted'));
+        if (!editing && !m.consent) { m.error = T('um_e_CONSENT'); H.render(); return; }
+        m.busy = true; m.error = ''; H.render();
+        try {
+            const out = await H.api('POST', `/umbral/${enc(m.svc)}/contact`, { consent: true, pref: m.pref || '', email: String(m.email || '').trim() });
+            if (S.me && out.umbral) S.me.umbral = out.umbral;
+            m.ct = out.contact; m.busy = false; m.editing = false; m.done = editing ? 'saved' : 'sent'; m.error = '';
+            H.render(); H.toast(T(editing ? 'um_ct_saved' : 'um_ct_sent')); H.reloadMe();
+        } catch (e) {
+            if (H.fail(e, true)) return;
+            m.busy = false; m.error = msg(e); H.render();
+        }
+    }
+    async function withdrawContact() {
+        const m = S.modal; if (!m || m.busy || m.mode !== 'contact') return;
+        m.busy = true; m.error = ''; H.render();
+        try {
+            const out = await H.api('DELETE', `/umbral/${enc(m.svc)}/contact`);
+            if (S.me && out.umbral) S.me.umbral = out.umbral;
+            closeSheet(); H.toast(T('um_ct_wd_done')); H.reloadMe();
+        } catch (e) {
+            if (H.fail(e, true)) return;
+            m.busy = false; m.confirmWd = false; m.error = msg(e); H.render();
+            if (e && e.code === 'NO_REQUEST') H.reloadMe();
+        }
     }
     function focus() { const dlg = document.querySelector('.um-sheet'); if (!dlg) return; const f = dlg.querySelector('[data-um-first]') || dlg.querySelector('button'); if (f && document.activeElement !== f && !dlg.contains(document.activeElement)) f.focus(); }
     function closeSheet() {
@@ -345,6 +429,7 @@ window.MiUmbral = function MiUmbral(H) {
             }
             if (!u.access && !u.trialUsed) go.push(btn('data-act="um-to-try"', T('um_try'), !go.length));
             if (!u.requested && u.state !== 'open_all' && u.state !== 'contracted') go.push(btn('data-act="um-to-sub"', T('um_sub'), !go.length));
+            if (ctAllowed(u)) go.push(btn('data-act="um-to-contact"', T(ctActive(u) ? 'um_ct_view' : 'um_ct_ask'), !go.length));
         }
         go.push(btn('data-act="um-close"', T('um_sheet_close'), !go.length));
         const heading = u && u.state === 'none' && !u.trialUsed ? 'um_sl_try' : u && (u.state === 'none' || u.state === 'trial_ended' || u.state === 'contract_ended') ? 'um_sl_sub' : 'um_status';
@@ -422,23 +507,60 @@ window.MiUmbral = function MiUmbral(H) {
         return `<div class="um-steps">${rows.map((r) => `<div class="um-step"><span class="um-ci">${r[0]}</span><div><b>${esc(r[1])}</b><span>${esc(r[2])}</span></div></div>`).join('')}</div>`;
     }
 
+    // La hoja de «Que me contacten»: el formulario (con el permiso de la persona) o, si ya lo pidió, el estado de su solicitud con cambiar y retirar
+    const fmtIso = (iso) => { const d = new Date(iso); return iso && !Number.isNaN(d.getTime()) ? d.toLocaleDateString(H.locale(), { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
+    const PREFS = ['morning', 'afternoon', 'night'];
+    function contactView(m, u, { wrap, foot, closeBtn }) {
+        const row = (k, v) => `<div class="um-row"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`;
+        const person = (S.me && S.me.person) || {};
+        const last4 = String(person.phone || '').replace(/\D/g, '').slice(-4);
+        const c = m.ct || (u && u.contact) || { state: 'none' };
+        const active = c.state === 'requested' || c.state === 'contacted';
+        const err = m.error ? `<p class="mi-err" role="alert">${esc(m.error)}</p>` : '';
+        if (m.loading) return wrap(`<p class="mi-muted" role="status">${esc(T('um_sheet_loading'))}</p>${err}${foot(closeBtn(true))}`, '', true);
+        if (active && !m.editing) {
+            const done = c.state === 'contacted';
+            const lead = m.done ? `<p class="um-done" role="status">${esc(T(m.done === 'saved' ? 'um_ct_saved' : 'um_ct_sent'))}</p>` : '';
+            const rows = [row(T('um_ct_r_when'), fmtIso(c.requestedAt)), c.pref ? row(T('um_ct_r_pref'), T(`um_ct_pref_${c.pref}`)) : '', c.email ? row(T('um_ct_r_email'), c.email) : ''].join('');
+            const state = `<p class="um-status um-st-${done ? 'ok' : 'info'}" role="status">${esc(T(done ? 'um_ct_st_done_h' : 'um_ct_st_req_h'))}</p><p class="um-ct-p">${esc(done ? T('um_ct_st_done', { date: fmtIso(c.contactedAt) }) : T('um_ct_st_req'))}</p>`;
+            const body = `${state}<dl class="um-facts">${rows}</dl>${err}`;
+            if (m.confirmWd) return wrap(`${body}<p class="um-legend" role="alert">${esc(T('um_ct_wd_q'))}</p>${foot(`<button type="button" class="mi-btn um-btn block" data-act="um-ct-withdraw-yes" ${m.busy ? 'disabled' : ''}>${esc(m.busy ? T('um_busy') : T('um_ct_wd_yes'))}</button><button type="button" class="um-link" data-act="um-ct-keep" data-um-first>${esc(T('um_ct_wd_no'))}</button>`)}`, lead, true);
+            return wrap(body + foot(`<button type="button" class="mi-btn um-btn block" data-act="um-ct-edit" data-um-first>${esc(T('um_ct_edit'))}</button><button type="button" class="um-link" data-act="um-ct-withdraw">${esc(T('um_ct_withdraw'))}</button>${closeBtn(false)}`), lead, true);
+        }
+        // el formulario: pedir por primera vez, pedir otra vez después de retirar, o cambiar los datos de una solicitud que ya existe
+        const withdrawn = c.state === 'withdrawn' && !m.editing;
+        const chips = PREFS.map((p) => `<button type="button" class="um-fchip${m.pref === p ? ' on' : ''}" data-act="um-pref" data-v="${p}" aria-pressed="${m.pref === p}">${esc(T(`um_ct_pref_${p}`))}</button>`).join('');
+        const who = `<dl class="um-facts">${row(T('um_ct_name'), person.name || '')}${row(T('um_ct_phone'), last4 ? T('um_ct_phone_v', { phone: `••••${last4}` }) : '')}</dl><p class="um-ct-p um-ct-small">${esc(T('um_ct_acct'))}</p>`;
+        const fields = `<div class="mi-field"><label for="um-ct-email">${esc(T('um_ct_email'))}</label><input id="um-ct-email" type="text" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="120" placeholder="${esc(T('um_ct_email_ph'))}" value="${esc(m.email)}"><span class="mi-muted um-ct-small">${esc(T('um_ct_email_h'))}</span></div>
+            <div class="mi-field" role="group" aria-labelledby="um-ct-when"><span class="mi-label" id="um-ct-when">${esc(T('um_ct_when'))}</span><div class="um-ct-chips">${chips}</div></div>`;
+        const consent = m.editing
+            ? `<p class="um-ct-p um-ct-small">${esc(T('um_ct_consent_ok'))}</p>`
+            : `<label class="um-ct-consent"><input type="checkbox" id="um-ct-consent" data-um-first ${m.consent ? 'checked' : ''}><span>${esc(T('um_ct_consent'))}</span></label><p class="um-ct-p um-ct-small">${esc(T('um_ct_priv'))}</p><p class="um-ct-p um-ct-small">${esc(T('um_ct_legal'))}</p>`;
+        const lead = withdrawn ? `<p class="um-legend" role="status">${esc(T('um_ct_wd_note'))}</p>` : '';
+        const ok = m.editing || m.consent;
+        const go = `<button type="button" class="mi-btn um-btn block" id="um-ct-go" data-act="um-ct-send" ${m.busy || !ok ? 'disabled' : ''}>${esc(m.busy ? T('um_busy') : T(m.editing ? 'um_ct_save' : 'um_ct_send'))}</button>`;
+        return wrap(`<p class="um-ct-p">${esc(T('um_ct_intro'))}</p>${who}<div class="um-ct-form">${fields}${consent}</div>${err}${foot(go + closeBtn(false))}`, lead, true);
+    }
+
     // La hoja del servicio (role dialog; el fondo y la tecla Esc cierran como en las demás hojas de la app). Siempre empieza por la explicación del servicio.
     function modal(m) {
         const look = H.look(m.svc); const set = settings(m.svc); const u = me(m.svc);
         const info = m.mode === 'info'; const trial = m.mode === 'trial';
-        const sub = T(info ? 'um_sheet_info' : trial ? 'um_sheet_try' : 'um_sheet_sub');
+        const contact = m.mode === 'contact';
+        const sub = T(info ? 'um_sheet_info' : contact ? 'um_ct_title' : trial ? 'um_sheet_try' : 'um_sheet_sub');
         const title = `<h2 id="um-sheet-t" class="um-sheet-hd"><span class="um-sheet-logo">${look.logo}</span><span>${esc(look.title)}<small class="mi-muted">${esc(sub)}</small></span></h2>`;
         const closeBtn = (first) => `<button type="button" class="um-link um-close" data-act="um-close" ${first ? 'data-um-first' : ''}>${esc(T('um_sheet_close'))}</button>`;
         // el pie va FUERA del cuerpo que se desplaza (foot() lleva una marca y wrap() lo separa): así los botones siempre se ven y nada queda debajo de ellos
         const FOOT = '<!--um-foot-->';
         const foot = (inner) => `${FOOT}<div class="um-foot">${inner}</div>`;
-        const wrap = (inner, lead) => {
+        const wrap = (inner, lead, bare) => {
             const i = inner.indexOf(FOOT);
             const body = i < 0 ? inner : inner.slice(0, i); const ft = i < 0 ? '' : inner.slice(i + FOOT.length);
-            return `<div class="mi-modal-bg um-bg" role="presentation"><div class="mi-modal um-sheet" role="dialog" aria-modal="true" aria-labelledby="um-sheet-t"><div class="um-body">${title}${lead || ''}${about(m.svc)}${body}</div>${ft}</div></div>`;
+            return `<div class="mi-modal-bg um-bg" role="presentation"><div class="mi-modal um-sheet" role="dialog" aria-modal="true" aria-labelledby="um-sheet-t"><div class="um-body">${title}${lead || ''}${bare ? '' : about(m.svc)}${body}</div>${ft}</div></div>`;
         };
         const note = `<p class="um-trust">${ICON.lock}<span>${esc(T('um_nocard'))}</span></p>`;
         if (info) return storyView(m, look, u); // «Conocer»: la historia del servicio (láminas que avanzan solas)
+        if (contact) return contactView(m, u, { wrap, foot, closeBtn });
         if (u && u.state === 'not_ready') return wrap(`<p class="um-legend" role="status">${esc(T('um_not_ready'))}</p>${foot(closeBtn(true))}`);
         if (!set) {
             return wrap(loadErr
@@ -479,6 +601,14 @@ window.MiUmbral = function MiUmbral(H) {
             case 'um-next': if (S.modal) storyGo((S.modal.slide || 0) + 1); break;
             case 'um-pause': storyPause(); break;
             case 'um-confirm': await confirm(); break;
+            case 'um-contact': openContact(el.dataset.svc, el); break;
+            case 'um-to-contact': if (S.modal && S.modal.type === 'um-sheet') openContact(S.modal.svc, opener); break;
+            case 'um-pref': if (S.modal && S.modal.mode === 'contact') { const v = el.dataset.v; S.modal.pref = S.modal.pref === v ? '' : v; document.querySelectorAll('[data-act="um-pref"]').forEach((b) => { const on = b.dataset.v === S.modal.pref; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); } break;
+            case 'um-ct-send': await sendContact(); break;
+            case 'um-ct-edit': if (S.modal && S.modal.mode === 'contact') { S.modal.editing = true; S.modal.done = ''; S.modal.error = ''; H.render(); } break;
+            case 'um-ct-withdraw': if (S.modal && S.modal.mode === 'contact') { S.modal.confirmWd = true; S.modal.error = ''; H.render(); } break;
+            case 'um-ct-keep': if (S.modal && S.modal.mode === 'contact') { S.modal.confirmWd = false; H.render(); } break;
+            case 'um-ct-withdraw-yes': await withdrawContact(); break;
             case 'um-retry': list = null; load(); H.render(); break;
             default: break;
         }
@@ -489,13 +619,20 @@ window.MiUmbral = function MiUmbral(H) {
         if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && storyOpen()) { storyGo((S.modal.slide || 0) + (event.key === 'ArrowRight' ? 1 : -1)); return; }
         if (event.key !== 'Tab' || !S.modal || S.modal.type !== 'um-sheet') return;
         const dlg = document.querySelector('.um-sheet'); if (!dlg) return;
-        const items = [...dlg.querySelectorAll('button:not([disabled])')].filter((b) => !b.closest('[hidden]')); if (!items.length) return; // los botones de una lámina escondida no cuentan
+        const items = [...dlg.querySelectorAll('button:not([disabled]), input:not([disabled])')].filter((b) => !b.closest('[hidden]')); if (!items.length) return; // los botones de una lámina escondida no cuentan
         const first = items[0]; const last = items[items.length - 1];
         if (!dlg.contains(document.activeElement)) { event.preventDefault(); first.focus(); }
         else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
+    // Lo que se escribe en la hoja de contacto se guarda sin volver a dibujar (así no se pierde el cursor); marcar la casilla enciende o apaga el botón
+    const input = (event) => { const t = event.target; if (!t || t.id !== 'um-ct-email' || !S.modal || S.modal.mode !== 'contact') return false; S.modal.email = t.value; return true; };
+    const change = (event) => {
+        const t = event.target; if (!t || t.id !== 'um-ct-consent' || !S.modal || S.modal.mode !== 'contact') return false;
+        S.modal.consent = !!t.checked; const go = document.getElementById('um-ct-go'); if (go) go.disabled = !t.checked || !!S.modal.busy;
+        return true;
+    };
     const reset = () => { list = null; loading = false; loadErr = false; opener = null; flt = 'all'; flipped = null; carX = 0; };
-    return { list: listView, modal, click, focus, after, reset, statusOf, state: (svc) => (me(svc) ? me(svc).state : '') };
+    return { list: listView, modal, click, input, change, focus, after, reset, statusOf, state: (svc) => (me(svc) ? me(svc).state : '') };
 };
 })();

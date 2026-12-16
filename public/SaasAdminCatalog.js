@@ -406,6 +406,17 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // «Prospectos» (UMBRAL › Para todos › Operaciones; Daniel, 2026-12-16): quién pidió que SGN lo contacte («Que me contacten» en la App 2), quién probó un servicio y quién pidió contratarlo, con su seguimiento. Admin-Prospectos.html + server.js/endUmbralProspectsAdmin.js.
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endUmbralProspectsAdmin.js: tabla::a0 registrar contacto, a1 programar seguimiento, a2 cambiar el estado). Lo nuevo va al final.
+                // Por omisión solo admin_saas; de la persona solo se ve el celular tapado y, si ella pidió que la contacten y aceptó, el celular completo y el correo.
+                itemId: 'saas-prospects', labelKey: 'menu.saasProspects', href: 'Admin-Prospectos.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Persona', 'Celular', 'Servicio', 'Cómo llegó', 'Estado', 'Próximo seguimiento', 'Llegó el'],
+                        ['Registrar contacto', 'Programar seguimiento', 'Cambiar el estado']),
+                ],
+            },
+            {
                 // «Cobro del servicio» (UMBRAL › cada servicio › Administración; Daniel, 2026-12-15): lo que la persona ve en la hoja de cobro de su app (plan, precio al mes, días de prueba y «cómo se paga»), cerrar el servicio a todas las personas y atender las solicitudes de «Contratar» (confirmar con una fecha «hasta» o rechazar).
                 // Una sola página para los 7 servicios (Admin-Cobro.html?servicio=…) y una sola familia de rutas (server.js → endUmbralChargeAdmin.js); cada servicio con su propia hoja. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición
                 // (LEAVES de endUmbralChargeAdmin.js: tabla::a0 cambiar plan, precio, días y «cómo se paga»; a1 cerrar o abrir el servicio a todas; a2 confirmar o rechazar solicitudes). Por omisión solo admin_saas. A quien atiende solo se le enseña el nombre y el celular tapado; nunca datos de sus servicios. Lo nuevo va al final.

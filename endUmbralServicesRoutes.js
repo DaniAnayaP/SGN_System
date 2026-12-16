@@ -12,16 +12,21 @@
 //                                                    sin los datos ocultos de la cámara. Con una solicitud rechazada la vuelve a abrir. 409 NO_REQUEST / ACCOUNT_UNDEFINED; 400 PROOF.
 //   GET  /api/public/mi/umbral/:service/proof     →  { image } su propio comprobante (nadie más lo ve aparte del equipo que confirma pagos en la Web)
 //
+//   GET    /api/public/mi/umbral/:service/contact →  { contact:{ state:'none'|'requested'|'contacted'|'withdrawn', requestedAt, pref, contactedAt, email }, service }: «Que me contacten» (Daniel, 2026-12-16): SU solicitud de que SGN la contacte por este servicio.
+//   POST   /api/public/mi/umbral/:service/contact →  { consent:true, pref?:'morning'|'afternoon'|'night', email? } deja a SGN su nombre y celular (ya están en su cuenta) como PROSPECTO. Sin consent:true → 400 CONSENT. Repetir actualiza lo que escribió.
+//   DELETE /api/public/mi/umbral/:service/contact →  retira su solicitud: SGN deja de contactarla y se borran su correo y su horario.
+//   Solo los servicios listos (no Conecta ni GPS) y nada de esto cuesta ni compromete. SGN solo contacta a quien lo pidió, lo aceptó y no lo retiró (endUmbralProspectsDb.js).
+//
 // SGN jamás guarda tarjetas ni mueve dinero aquí: solo lleva el registro de quién probó o pidió contratar y cuándo. Los errores salen como códigos; la página los escribe en su idioma.
 // ---------------------------------------------------------------------------
 const us = require('./endUmbralServicesDb');
 const ec = require('./endCustomers');
 
-const STATUS_OF = { NOT_FOUND: 404, NOT_READY: 409, CLOSED: 403, ALREADY_OPEN: 409, ALREADY_CONTRACTED: 409, NO_REQUEST: 409, ACCOUNT_UNDEFINED: 409, PROOF: 400 };
+const STATUS_OF = { NOT_FOUND: 404, NOT_READY: 409, CLOSED: 403, ALREADY_OPEN: 409, ALREADY_CONTRACTED: 409, NO_REQUEST: 409, ACCOUNT_UNDEFINED: 409, PROOF: 400, CONSENT: 400, PREF: 400, EMAIL: 400 };
 const PROOF_SIDE = 1600; // la imagen se reduce a este lado máximo (un comprobante se lee bien, y pesa poco)
 
 module.exports = function registerEndUmbralServicesRoutes(app, deps) {
-    const { rateLimit, endUmbral: store, withPerson, secure, pageLimiter } = deps;
+    const { rateLimit, endUmbral: store, endUmbralProspects: prospects, withPerson, secure, pageLimiter } = deps;
     const writeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const proofLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `pp${req.mi.person.id}` });
     const bad = (res, code, extra = {}) => res.status(STATUS_OF[code] || 400).json({ code, ...extra });
@@ -31,11 +36,13 @@ module.exports = function registerEndUmbralServicesRoutes(app, deps) {
         ready: a.ready, access: a.access, state: a.state, daysLeft: a.trialDaysLeft, until: a.contractedUntil, requested: a.requested, trialUsed: a.trialUsed, trialDays: a.trialDays,
         proof: a.proofStatus || '', note: a.decisionNote || '', // «proof»: pending, confirmed, rejected o '' (aún no sube comprobante); «note»: el motivo con que el equipo rechazó el pago
     });
-    const meSummary = (person) => Object.fromEntries(us.SERVICES.map((svc) => [svc, summaryOf(store.accessFor(person.id, svc))]));
+    // «contact»: el estado de SU solicitud de que SGN la contacte (sin correo; el correo solo lo ve en su hoja de contacto)
+    const contactOf = (person, svc) => { if (!prospects) return { state: 'none', requestedAt: '', pref: '', contactedAt: '' }; const c = prospects.contactFor(person.id, svc); return { state: c.state, requestedAt: c.requestedAt, pref: c.pref, contactedAt: c.contactedAt }; };
+    const meSummary = (person) => Object.fromEntries(us.SERVICES.map((svc) => [svc, { ...summaryOf(store.accessFor(person.id, svc)), contact: contactOf(person, svc) }]));
     // El servicio con la hoja de cobro (plan, precio, días, «cómo se paga») y el estado de ESTA persona
     const fullOf = (person, svc) => {
         const set = store.getSettings(svc); const a = store.accessFor(person.id, svc);
-        return { service: svc, planName: set.planName, priceCents: set.priceCents, currency: set.currency, howToPay: set.howToPay, ...summaryOf(a), trialDays: set.trialDays };
+        return { service: svc, planName: set.planName, priceCents: set.priceCents, currency: set.currency, howToPay: set.howToPay, ...summaryOf(a), trialDays: set.trialDays, contact: contactOf(person, svc) };
     };
 
     app.get('/api/public/mi/umbral', pageLimiter, secure, withPerson, (req, res) => res.json({ services: us.SERVICES.map((svc) => fullOf(req.mi.person, svc)) }));
@@ -49,6 +56,32 @@ module.exports = function registerEndUmbralServicesRoutes(app, deps) {
     };
     app.post('/api/public/mi/umbral/:service/trial', pageLimiter, secure, withPerson, writeLimiter, act('trial'));
     app.post('/api/public/mi/umbral/:service/request', pageLimiter, secure, withPerson, writeLimiter, act('request'));
+
+    // ---- «Que me contacten» (Daniel, 2026-12-16): la persona deja sus datos a SGN como prospecto, con su permiso; puede retirarlos cuando quiera ----
+    const contactLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `pc${req.mi.person.id}` });
+    const contactBody = (person, svc) => ({ contact: prospects.contactFor(person.id, svc), service: fullOf(person, svc), umbral: meSummary(person) });
+    app.get('/api/public/mi/umbral/:service/contact', pageLimiter, secure, withPerson, (req, res) => {
+        const svc = String(req.params.service || '');
+        if (!prospects || !store.isService(svc)) return bad(res, 'NOT_FOUND');
+        res.set('Cache-Control', 'no-store');
+        return res.json(contactBody(req.mi.person, svc));
+    });
+    app.post('/api/public/mi/umbral/:service/contact', pageLimiter, secure, withPerson, contactLimiter, (req, res) => {
+        const svc = String(req.params.service || '');
+        if (!prospects || !store.isService(svc)) return bad(res, 'NOT_FOUND');
+        const out = prospects.requestContact(req.mi.person.id, svc, req.body);
+        if (out.error) return bad(res, out.error);
+        res.set('Cache-Control', 'no-store');
+        return res.status(201).json({ ok: true, ...contactBody(req.mi.person, svc) });
+    });
+    app.delete('/api/public/mi/umbral/:service/contact', pageLimiter, secure, withPerson, contactLimiter, (req, res) => {
+        const svc = String(req.params.service || '');
+        if (!prospects || !store.isService(svc)) return bad(res, 'NOT_FOUND');
+        const out = prospects.withdrawContact(req.mi.person.id, svc);
+        if (out.error) return bad(res, out.error);
+        res.set('Cache-Control', 'no-store');
+        return res.json({ ok: true, already: !!out.already, ...contactBody(req.mi.person, svc) });
+    });
 
     // ---- pago por transferencia: la cuenta, el concepto y el comprobante ----
     const serviceOf = (req, res) => { const svc = String(req.params.service || ''); if (!store.isService(svc)) { bad(res, 'NOT_FOUND'); return null; } return svc; };
