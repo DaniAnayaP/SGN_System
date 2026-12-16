@@ -16,7 +16,6 @@
 const TXT = {
     es: {
         um_try: 'Probar mes de prueba', um_sub: 'Contratar', um_info: 'Qué es este servicio',
-        um_h_ov: 'Umbral', um_h_nc: 'Aquí no se paga ni se guardan tarjetas.',
         um_c_active1: '1 activo', um_c_active: '{n} activos', um_c_wait1: '1 por confirmar', um_c_wait: '{n} por confirmar', um_c_try1: '1 por probar', um_c_try: '{n} por probar',
         um_g_active: 'Activos', um_g_avail: 'Disponibles', um_g_soon: 'Próximamente', um_g_closed: 'Cerrados por ahora',
         um_p_trial: 'En prueba', um_p_left: 'Quedan {n} días', um_p_left1: 'Queda {n} día', um_p_contracted: 'Contratado', um_p_until: 'hasta {date}', um_p_open: 'Abierto para todas', um_p_contract_ended: 'Contrato vencido', um_p_ended_on: 'el {date}', um_p_soon: 'Próximamente',
@@ -64,7 +63,6 @@ const TXT = {
     },
     en: {
         um_try: 'Start free trial', um_sub: 'Subscribe', um_info: 'What this service is',
-        um_h_ov: 'Umbral', um_h_nc: 'Nothing is paid here and no cards are stored.',
         um_c_active1: '1 active', um_c_active: '{n} active', um_c_wait1: '1 to confirm', um_c_wait: '{n} to confirm', um_c_try1: '1 to try', um_c_try: '{n} to try',
         um_g_active: 'Active', um_g_avail: 'Available', um_g_soon: 'Coming soon', um_g_closed: 'Closed for now',
         um_p_trial: 'In trial', um_p_left: '{n} days left', um_p_left1: '{n} day left', um_p_contracted: 'Subscribed', um_p_until: 'until {date}', um_p_open: 'Open to everyone', um_p_contract_ended: 'Subscription ended', um_p_ended_on: 'on {date}', um_p_soon: 'Coming soon',
@@ -291,12 +289,11 @@ window.MiUmbral = function MiUmbral(H) {
         const shown = sorted.filter((x) => flt === 'all' || x.k === flt).map((x) => x.d);
         const fchip = (key, label) => (key === 'all' || count[key] ? `<button type="button" class="um-fchip${flt === key ? ' on' : ''}" data-act="um-filter" data-f="${key}" aria-pressed="${flt === key}">${esc(T(label))}<em>${count[key]}</em></button>` : '');
         const filters = `<div class="um-fil" role="group" aria-label="${esc(T('um_f_label'))}">${fchip('all', 'um_f_all')}${fchip('active', 'um_f_active')}${fchip('avail', 'um_f_avail')}${fchip('wait', 'um_f_wait')}</div>`;
-        const hero = `<div class="um-hero"><span class="um-ov">${esc(T('um_h_ov'))}</span><h2>${esc(T('cartTitle'))}</h2><p class="um-hero-p">${esc(T('cartHint'))}</p><p class="um-nc">${ICON.shield}<span>${esc(T('um_h_nc'))}</span></p></div>`;
         const car = `<div class="um-car" id="um-car" role="region" aria-label="${esc(T('um_car'))}" tabindex="0">${shown.map(card).join('')}</div>${shown.length > 1 ? `<div class="um-dots" id="um-dots" aria-hidden="true">${shown.map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}`;
         const parts = [count.active ? T(count.active === 1 ? 'um_c_active1' : 'um_c_active', { n: count.active }) : '', count.wait ? T(count.wait === 1 ? 'um_c_wait1' : 'um_c_wait', { n: count.wait }) : '', toTry ? T(toTry === 1 ? 'um_c_try1' : 'um_c_try', { n: toTry }) : ''].filter(Boolean);
         const text = parts.join(' · ');
         const bar = text ? `<div class="um-seg7" role="img" aria-label="${esc(T('um_bar', { text }))}">${sorted.map((x) => `<i class="${x.k === 'active' ? 'a' : x.k === 'wait' ? 'w' : ''}"></i>`).join('')}</div><p class="um-sumtext">${esc(text)}</p>` : '';
-        return hero + forYou(defs) + filters + car + bar;
+        return forYou(defs) + filters + car + bar;
     }
     // Los puntos de abajo siguen a la tarjeta que está al centro de la fila
     function syncDots(car) {

@@ -6,12 +6,6 @@
 .um-dot { width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; display: inline-block; flex: 0 0 auto; }
 
 /* ---- encabezado ---- */
-.um-hero { border: 1px solid var(--mi-line); border-radius: 20px; padding: 1.05rem; background: var(--mi-card); background: linear-gradient(155deg, color-mix(in srgb, var(--mi-primary) 15%, var(--mi-card)) 0%, var(--mi-card) 64%); box-shadow: var(--mi-shadow); display: grid; gap: .6rem; }
-.um-ov { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--um-acc); }
-.um-hero h2 { margin: 0; font-size: 1.4rem; line-height: 1.12; letter-spacing: -.015em; }
-.um-hero-p { margin: 0; color: var(--mi-muted); font-size: .9rem; }
-.um-nc { margin: 0; display: flex; align-items: center; gap: .45rem; color: var(--mi-muted); font-size: .78rem; }
-.um-nc svg { width: 1rem; height: 1rem; flex: 0 0 auto; }
 
 
 .um-tn { flex: 1 1 auto; min-width: 0; display: grid; }
