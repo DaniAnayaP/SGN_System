@@ -12,7 +12,7 @@
 (function () {
 'use strict';
 
-const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'biz', 'learn', 'acct', 'note'];
+const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'biz', 'learn', 'acct', 'dates', 'note'];
 const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const ICON = {
     fin: svg('<path d="M3 7a2 2 0 0 1 2-2h12v4"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1"/>'),
@@ -24,6 +24,7 @@ const ICON = {
     biz: svg('<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9"/><path d="M5 11v9h14v-9"/>'),
     learn: svg('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>'),
     acct: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),
+    dates: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>'),
     note: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
     all: svg('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>'),
     down: svg('<path d="M6 9l6 6 6-6"/>'),
@@ -42,7 +43,7 @@ const TXT = {
         act_sheet_opts: 'Opciones', act_only_attn: 'Solo lo por atender', act_only_attn_hint: 'Lo que tiene plazo o está sin leer.', act_period: 'Periodo', act_p_month: 'Este mes', act_p_3m: '3 meses', act_p_all: 'Todo', act_done: 'Listo',
         act_download: 'Descargar a Excel', act_dl_busy: 'Preparando…', act_dl_done: 'Descarga lista.', act_dl_err: 'No se pudo preparar la descarga. Inténtalo otra vez.', act_dl_none: 'No hay nada que descargar con estos filtros.',
         act_csv_head: 'Fecha,Hora,Categoría,Qué pasó,Detalle,Monto,Estado', act_csv_file: 'mi-actividad.csv',
-        act_c_fin: 'Finanzas', act_c_inv: 'Facturas', act_c_adv: 'Adelantos', act_c_loan: 'Préstamos', act_c_opp: 'Oportunidades', act_c_space: 'Espacios', act_c_biz: 'Negocios', act_c_learn: 'Aprender', act_c_acct: 'Mi cuenta', act_c_note: 'Avisos',
+        act_c_fin: 'Finanzas', act_c_inv: 'Facturas', act_c_adv: 'Adelantos', act_c_loan: 'Préstamos', act_c_opp: 'Oportunidades', act_c_space: 'Espacios', act_c_biz: 'Negocios', act_c_learn: 'Aprender', act_c_acct: 'Mi cuenta', act_c_dates: 'Fechas especiales', act_c_note: 'Avisos',
         act_b_see: 'Ver', act_b_read: 'Leer', act_b_invoice: 'Pedir factura', act_b_space: 'Ver el espacio',
         act_go_fin: 'Ir a Finanzas', act_go_inv: 'Ir a Facturas', act_go_adv: 'Ir a Adelanto de quincena', act_go_loan: 'Ir a Préstamos', act_go_opp: 'Ir a Oportunidades', act_go_space: 'Ir a Espacios', act_go_biz: 'Ir a Servicios', act_go_learn: 'Ir a Aprender', act_go_note: 'Ver mis avisos', act_go_acct: 'Ir a Cuenta',
         act_detail: 'Detalle', act_private: 'Solo tú ves tu actividad. Los negocios no la ven.', act_back: 'Volver', act_facts: 'Datos',
@@ -64,6 +65,7 @@ const TXT = {
         act_st_note_unread: 'Sin leer', act_left_today: 'Vence hoy', act_left_one: 'Te queda 1 día', act_left_n: 'Te quedan {n} días', act_overdue: 'Plazo vencido',
         act_k_fin_expense: 'Gasto: {what}', act_k_fin_income: 'Ingreso: {what}', act_k_fin_goal: 'Creaste la meta «{name}»', act_k_inv_expense: 'Gasto con factura', act_k_inv_mail: 'Pediste la factura por correo', act_k_adv_request: 'Adelanto de quincena',
         act_k_loan_request: 'Préstamo con aliado', act_k_loan_request_with: 'Préstamo con {ally}', act_k_opp_interest: 'Te interesó «{offer}»', act_k_opp_interest_nameless: 'Te interesó una oferta',
+        act_k_date_started: 'Fecha especial: {name}', act_go_dates: 'Ir a Novedades',
         act_k_biz_linked: 'Ligaste tu cuenta con {name}', act_k_biz_linked_nameless: 'Ligaste un negocio a tu cuenta', act_k_biz_unlinked: 'Quitaste a {name} de tu cuenta', act_k_biz_unlinked_nameless: 'Quitaste un negocio de tu cuenta',
         act_d_biz_linked: 'Ya aparece en tu lista de negocios', act_d_biz_unlinked: 'El negocio conserva tus citas y tus datos', act_k_learn_seen: 'Viste «{title}»', act_d_learn_seen: 'Aprender',
         act_k_account_created: 'Creaste tu cuenta', act_k_pin_set: 'Elegiste tu PIN nuevo', act_k_pin_changed: 'Cambiaste tu PIN', act_d_pin_changed: 'Cerramos tus otros aparatos', act_k_pin_reset_code: 'Cambiaste tu PIN con un código', act_k_pin_reset_support: 'Soporte restableció tu PIN',
@@ -92,7 +94,7 @@ const TXT = {
         act_sheet_opts: 'Options', act_only_attn: 'Only what needs attention', act_only_attn_hint: 'What has a deadline or is unread.', act_period: 'Period', act_p_month: 'This month', act_p_3m: '3 months', act_p_all: 'All', act_done: 'Done',
         act_download: 'Download to Excel', act_dl_busy: 'Preparing…', act_dl_done: 'Download ready.', act_dl_err: 'Could not prepare the download. Try again.', act_dl_none: 'There is nothing to download with these filters.',
         act_csv_head: 'Date,Time,Category,What happened,Details,Amount,Status', act_csv_file: 'my-activity.csv',
-        act_c_fin: 'Finances', act_c_inv: 'Invoices', act_c_adv: 'Advances', act_c_loan: 'Loans', act_c_opp: 'Opportunities', act_c_space: 'Spaces', act_c_biz: 'Businesses', act_c_learn: 'Learn', act_c_acct: 'My account', act_c_note: 'Notices',
+        act_c_fin: 'Finances', act_c_inv: 'Invoices', act_c_adv: 'Advances', act_c_loan: 'Loans', act_c_opp: 'Opportunities', act_c_space: 'Spaces', act_c_biz: 'Businesses', act_c_learn: 'Learn', act_c_acct: 'My account', act_c_dates: 'Special dates', act_c_note: 'Notices',
         act_b_see: 'View', act_b_read: 'Read', act_b_invoice: 'Request invoice', act_b_space: 'View the space',
         act_go_fin: 'Go to Finances', act_go_inv: 'Go to Invoices', act_go_adv: 'Go to Payday advance', act_go_loan: 'Go to Loans', act_go_opp: 'Go to Opportunities', act_go_space: 'Go to Spaces', act_go_biz: 'Go to Services', act_go_learn: 'Go to Learn', act_go_note: 'See my notices', act_go_acct: 'Go to Account',
         act_detail: 'Details', act_private: 'Only you see your activity. Businesses do not.', act_back: 'Back', act_facts: 'Information',
@@ -114,6 +116,7 @@ const TXT = {
         act_st_note_unread: 'Unread', act_left_today: 'Due today', act_left_one: '1 day left', act_left_n: '{n} days left', act_overdue: 'Deadline passed',
         act_k_fin_expense: 'Expense: {what}', act_k_fin_income: 'Income: {what}', act_k_fin_goal: 'You created the goal «{name}»', act_k_inv_expense: 'Expense with invoice', act_k_inv_mail: 'You requested the invoice by email', act_k_adv_request: 'Payday advance',
         act_k_loan_request: 'Loan with a lender', act_k_loan_request_with: 'Loan with {ally}', act_k_opp_interest: 'You were interested in «{offer}»', act_k_opp_interest_nameless: 'You were interested in an offer',
+        act_k_date_started: 'Special date: {name}', act_go_dates: 'Go to News',
         act_k_biz_linked: 'You linked your account with {name}', act_k_biz_linked_nameless: 'You linked a business to your account', act_k_biz_unlinked: 'You removed {name} from your account', act_k_biz_unlinked_nameless: 'You removed a business from your account',
         act_d_biz_linked: 'It now shows in your list of businesses', act_d_biz_unlinked: 'The business keeps your appointments and your data', act_k_learn_seen: 'You watched «{title}»', act_d_learn_seen: 'Learn',
         act_k_account_created: 'You created your account', act_k_pin_set: 'You chose your new PIN', act_k_pin_changed: 'You changed your PIN', act_d_pin_changed: 'We closed your other devices', act_k_pin_reset_code: 'You changed your PIN with a code', act_k_pin_reset_support: 'Support reset your PIN',
@@ -173,6 +176,7 @@ window.MiActivity = function MiActivity(H) {
             case 'loan': return !!(opp.visible && opp.loan && opp.loan.visible);
             case 'learn': return !!(me.learn && me.learn.visible);
             case 'biz': case 'acct': case 'note': return true;
+            case 'dates': return !!(H.dates && H.dates());
             default: return false;
         }
     }
@@ -200,6 +204,7 @@ window.MiActivity = function MiActivity(H) {
             case 'learn': press('svc-open', { svc: 'learn' }); break;
             case 'biz': press('tab', { tab: 'services' }); break;
             case 'acct': press('tab', { tab: 'me' }); break;
+            case 'dates': press('tab', { tab: 'news' }); break; // Novedades: solo se mira
             case 'note': press('bell'); break;
             default: break;
         }
@@ -256,6 +261,12 @@ window.MiActivity = function MiActivity(H) {
             }
             case 'biz_linked': title = p.name ? T('act_k_biz_linked', { name: p.name }) : T('act_k_biz_linked_nameless'); if (p.linkId) bits.push(T('act_d_biz_linked')); break;
             case 'biz_unlinked': title = p.name ? T('act_k_biz_unlinked', { name: p.name }) : T('act_k_biz_unlinked_nameless'); bits.push(T('act_d_biz_unlinked')); break;
+            case 'date_started': { // la fecha especial que empezó (festiva o de SGN): el nombre en el idioma de la pantalla y los días que dura
+                const en = H.lang && H.lang() === 'en';
+                title = T('act_k_date_started', { name: (en ? p.nameEn || p.nameEs : p.nameEs || p.nameEn) || '' });
+                const a = ymdText(p.start); const b = ymdText(p.end);
+                bits.push(p.end && p.end !== p.start ? `${a} – ${b}` : a); break;
+            }
             case 'learn_seen': title = T('act_k_learn_seen', { title: p.title }); bits.push(T('act_d_learn_seen')); break;
             case 'lock_settings': title = T('act_k_lock_settings'); bits.push(T('act_d_lock_settings', { idle: p.idle > 0 ? minText(p.idle) : T('act_d_lock_off'), again: minText(p.again) })); break;
             case 'sessions_closed': title = T('act_k_sessions_closed'); bits.push(p.n > 0 ? T('act_d_sessions_n', { n: p.n }) : T('act_d_sessions_closed')); break;

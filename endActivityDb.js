@@ -10,16 +10,18 @@
 //     biz    ec_person_links (negocios ligados) y ec_person_events (negocios quitados)
 //     learn  ec_learn_seen (videos que marcó como vistos, de negocios que sigue ligados)
 //     acct   ec_person_events (PIN, sesiones cerradas, foto, ícono, celular verificado)
+//     dates  ec_person_events (la fecha especial que empezó: festiva o de SGN; solo registro, se escribe una vez desde endDatesRoutes.js)
 //     note   los avisos de la campana (los arma endActivityRoutes.js con endNoticesRoutes.collect: no viven aquí)
 //   Cada fuente da UNA tarjeta por cosa (un adelanto = una tarjeta que cambia de estado, no una por cambio) y devuelve CÓDIGOS y datos (kind, status, amountCents, params, steps): el idioma lo pone la página.
 //   Las fechas se leen en el formato de cada tabla (ISO con «Z» o «2026-12-12 10:30:00») y salen SIEMPRE en UTC con «Z». «Por atender» (attn) = lo que pide una acción de la persona (ver `attn` de cada fuente).
 // Lo único que ESCRIBE es logEvent (ec_person_events, hasta 300 por persona, se borra con la cuenta). Nunca lanza: un fallo al anotar no puede romper la acción de verdad.
 // ---------------------------------------------------------------------------
-const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'biz', 'learn', 'acct', 'note'];
+const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'biz', 'learn', 'acct', 'dates', 'note'];
 // Lo que se anota en ec_person_events y a qué categoría pertenece (cualquier otro tipo se rechaza)
 const EVENT_CAT = {
     account_created: 'acct', pin_set: 'acct', pin_changed: 'acct', pin_reset_code: 'acct', pin_reset_support: 'acct', sessions_closed: 'acct', photo_set: 'acct', photo_removed: 'acct', photo_deleted: 'acct', lock_settings: 'acct', push_on: 'acct', push_off: 'acct', push_prefs: 'acct', icon_set: 'acct', icon_removed: 'acct', phone_verified: 'acct', support_sent: 'acct', support_reply: 'acct', support_resolved: 'acct', support_reopened: 'acct',
     biz_linked: 'biz', biz_unlinked: 'biz',
+    date_started: 'dates', // Novedades (2026-12-17): la fecha especial que empezó (festiva o de SGN); solo se mira
 };
 const MAX_EVENTS = 300;
 const NO_LIMIT = '9999-12-31'; // «sin límite»: así guarda Facturas la fecha límite de lo que nunca vence
@@ -153,6 +155,10 @@ module.exports = function createEndActivityDb(db) {
             base: 's.person_id = ? AND v.hidden = 0 AND v.client_id IN (SELECT client_id FROM ec_person_links WHERE person_id = ?)', baseArgs: (p) => [p, p], ts: 's.seen_at', key: "('ln:' || s.video_id)",
             select: 's.video_id AS id, v.title AS title',
             map: (r) => ({ kind: 'learn_seen', attn: false, target: { service: 'learn' }, params: { title: r.title } }) },
+        // Fechas especiales que empezaron (festivas o de SGN): solo registro, sin botones que programen nada
+        { id: 'dates_ev', cat: 'dates', fmt: 'A', from: 'ec_person_events', base: `person_id = ? AND kind IN (${eventIn('dates')})`, baseArgs: (p) => [p], ts: 'created_at', key: "('ev:' || id)",
+            select: 'id, kind, params',
+            map: (r) => ({ kind: r.kind, attn: false, target: { service: 'dates' }, params: parseJson(r.params) }) },
         { id: 'acct_ev', cat: 'acct', fmt: 'A', from: 'ec_person_events', base: `person_id = ? AND kind IN (${eventIn('acct')})`, baseArgs: (p) => [p], ts: 'created_at', key: "('ev:' || id)",
             select: 'id, kind, params',
             map: (r) => ({ kind: r.kind, attn: false, target: { service: 'acct' }, params: parseJson(r.params) }) },
@@ -202,7 +208,16 @@ module.exports = function createEndActivityDb(db) {
         }
         return by;
     }
-    return { logEvent, list, counts, CATS, EVENT_CAT, MAX_EVENTS, SOON_DAYS, NO_LIMIT, addDays };
+    // Como logEvent, pero UNA sola vez por persona y por `uniq` (letras, números, «-», «_»): lo usan las fechas especiales para no repetir el registro cada vez que la app lee «hoy»
+    function logEventOnce(personId, kind, uniq, params, at) {
+        try {
+            const pid = Number(personId) || 0; const u = String(uniq || '');
+            if (!pid || !EVENT_CAT[kind] || !/^[A-Za-z0-9_.-]{1,80}$/.test(u)) return false;
+            if (db.prepare('SELECT 1 FROM ec_person_events WHERE person_id = ? AND kind = ? AND instr(params, ?) > 0 LIMIT 1').get(pid, kind, `"u":${JSON.stringify(u)}`)) return false;
+            return logEvent(pid, kind, { ...(params || {}), u }, at);
+        } catch { return false; }
+    }
+    return { logEvent, logEventOnce, list, counts, CATS, EVENT_CAT, MAX_EVENTS, SOON_DAYS, NO_LIMIT, addDays };
 };
 module.exports.CATS = CATS;
 module.exports.EVENT_CAT = EVENT_CAT;

@@ -2,7 +2,7 @@
 // ---------------------------------------------------------------------------
 // «Mi cartera» · ACTIVIDAD (Daniel, 2026-12-14): las rutas de la pestaña «Actividad» (historial de la persona, como la de Uber). Los datos los junta endActivityDb.js; aquí solo se valida lo que se pide y se arma la respuesta.
 //   GET /api/public/mi/activity?cat=&period=&since=&before=&limit=&attn=
-//       cat     una o varias categorías separadas por coma: fin, inv, adv, loan, opp, space, biz, learn, acct, note (sin cat = todas)
+//       cat     una o varias categorías separadas por coma: fin, inv, adv, loan, opp, space, biz, learn, acct, dates, note (sin cat = todas)
 //       period  month | 3m | all (por defecto all). `since` (ISO UTC, opcional) fija desde cuándo cuenta «este mes» / «3 meses»: la página manda la hora LOCAL del inicio del mes; sin ella se usa el mes UTC
 //       before  cursor «hora~clave» que devolvió la página anterior (de la más nueva a la más vieja)
 //       limit   1 a 100 (por defecto 30)         attn=1  solo lo «por atender»

@@ -170,7 +170,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         }
         return list;
     };
-    const datesRoutes = endDates ? require('./endDatesRoutes')(app, { rateLimit, endDates, withPerson, secure, pageLimiter, alliesOf: alliesOfPerson }) : null;
+    const datesRoutes = endDates ? require('./endDatesRoutes')(app, { rateLimit, endDates, withPerson, secure, pageLimiter, alliesOf: alliesOfPerson, activityOnce: endActivity ? endActivity.logEventOnce : null }) : null;
     const finance = endFinance ? require('./endFinanceRoutes')(app, { rateLimit, endPersons: store, endCustomers, endFinance, access: endUmbral, ecApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Oportunidades · Invertir (pieza 1): sus rutas /api/public/mi/opp/* viven en endOpportunitiesRoutes.js y usan la misma sesión de persona
     const opportunities = endOpportunities ? require('./endOpportunitiesRoutes')(app, { rateLimit, endOpportunities, access: endUmbral, withPerson, secure, pageLimiter, logSaasTableChange }) : null;

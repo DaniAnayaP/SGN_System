@@ -17,6 +17,8 @@
 //   · El interruptor «Fechas festivas automáticas» de la persona apaga las festivas de fábrica Y las de la plataforma; sus fechas propias siguen.
 //   · «Hoy» es el día del CELULAR de la persona (la app manda su fecha local; el servidor solo la acepta si está a un día de la hora de la Ciudad de México; si no, usa la de la Ciudad de México).
 //   · Son CAPTURAS de la persona: se borran con ella (ON DELETE CASCADE) y con el Reinicio del Sistema.
+// Novedades (Daniel, 2026-12-16/17): en la App 2 la persona SOLO VE las fechas (festivas, de SGN, de un servicio y de sus aliados): no programa ni configura nada. Por eso las fechas propias, el interruptor «Fechas festivas
+// automáticas» y «Recordarme» quedan APAGADOS (sin borrar nada: las tablas siguen ahí). Con SGN_PERSON_DATES_EDIT=1 vuelven a funcionar tal cual (las pruebas viejas lo usan). La fecha que empieza queda como registro en «Actividad».
 // ---------------------------------------------------------------------------
 const cal = require('./endDatesCalendar');
 
@@ -40,6 +42,8 @@ const todayOf = (clientDate, ms = Date.now()) => {
     return Math.abs(cal.num(clientDate) - cal.num(base)) <= 1 ? clientDate : base;
 };
 const langOf = (lang) => (lang === 'en' ? 'en' : 'es');
+// ¿La persona puede poner fechas propias, apagar las festivas y pedir recordatorios? (apagado de inicio: solo ve)
+const personEdit = () => process.env.SGN_PERSON_DATES_EDIT === '1';
 
 module.exports = function createEndDatesDb(db, { endPersons, platform, allies } = {}) {
     db.exec(`
@@ -75,7 +79,7 @@ module.exports = function createEndDatesDb(db, { endPersons, platform, allies } 
     `);
 
     // ---------- interruptor «Fechas festivas automáticas» ----------
-    const festiveOn = (personId) => { const r = db.prepare('SELECT festive_on FROM umbral_person_date_prefs WHERE person_id = ?').get(personId); return r ? !!r.festive_on : true; };
+    const festiveOn = (personId) => { if (!personEdit()) return true; const r = db.prepare('SELECT festive_on FROM umbral_person_date_prefs WHERE person_id = ?').get(personId); return r ? !!r.festive_on : true; };
     const setFestiveOn = (personId, on) => {
         db.prepare('INSERT INTO umbral_person_date_prefs (person_id, festive_on, updated_at) VALUES (?, ?, ?) ON CONFLICT(person_id) DO UPDATE SET festive_on = excluded.festive_on, updated_at = excluded.updated_at').run(personId, on ? 1 : 0, isoNow());
         return !!on;
@@ -83,8 +87,8 @@ module.exports = function createEndDatesDb(db, { endPersons, platform, allies } 
 
     // ---------- fechas PROPIAS ----------
     const ownRow = (r) => ({ id: r.id, name: r.name, message: r.message, style: r.style, repeat: r.repeat, month: r.month, day: r.day, year: r.year });
-    const listOwnRows = (personId) => db.prepare('SELECT * FROM umbral_person_dates WHERE person_id = ? ORDER BY id').all(personId).map(ownRow);
-    const getOwnRow = (personId, id) => { const r = db.prepare('SELECT * FROM umbral_person_dates WHERE person_id = ? AND id = ?').get(personId, Number(id) || 0); return r ? ownRow(r) : null; };
+    const listOwnRows = (personId) => (!personEdit() ? [] : db.prepare('SELECT * FROM umbral_person_dates WHERE person_id = ? ORDER BY id').all(personId).map(ownRow));
+    const getOwnRow = (personId, id) => { if (!personEdit()) return null; const r = db.prepare('SELECT * FROM umbral_person_dates WHERE person_id = ? AND id = ?').get(personId, Number(id) || 0); return r ? ownRow(r) : null; };
     // Lo que manda la app: { name, message?, style, repeat, date:'AAAA-MM-DD' } → { value } o { error }
     function readOwnInput(body) {
         const b = body && typeof body === 'object' ? body : {};
@@ -108,6 +112,7 @@ module.exports = function createEndDatesDb(db, { endPersons, platform, allies } 
         return bad ? { error: bad } : { value };
     }
     function createOwn(personId, value) {
+        if (!personEdit()) return { error: 'DISABLED' };
         const n = db.prepare('SELECT COUNT(*) AS n FROM umbral_person_dates WHERE person_id = ?').get(personId).n;
         if (n >= OWN_MAX) return { error: 'LIMIT' };
         const now = isoNow();
@@ -116,6 +121,7 @@ module.exports = function createEndDatesDb(db, { endPersons, platform, allies } 
         return { date: getOwnRow(personId, info.lastInsertRowid) };
     }
     function updateOwn(personId, id, value) {
+        if (!personEdit()) return { error: 'DISABLED' };
         if (!getOwnRow(personId, id)) return { error: 'NOT_FOUND' };
         db.prepare('UPDATE umbral_person_dates SET name = ?, message = ?, style = ?, repeat = ?, month = ?, day = ?, year = ?, updated_at = ? WHERE person_id = ? AND id = ?')
             .run(value.name, value.message, value.style, value.repeat, value.month, value.day, value.year, isoNow(), personId, Number(id));
@@ -123,6 +129,7 @@ module.exports = function createEndDatesDb(db, { endPersons, platform, allies } 
         return { date: getOwnRow(personId, id) };
     }
     function deleteOwn(personId, id) {
+        if (!personEdit()) return { error: 'DISABLED' };
         if (!getOwnRow(personId, id)) return { error: 'NOT_FOUND' };
         db.prepare("DELETE FROM umbral_date_reminders WHERE person_id = ? AND source = 'own' AND ref = ?").run(personId, String(Number(id)));
         db.prepare('DELETE FROM umbral_person_dates WHERE person_id = ? AND id = ?').run(personId, Number(id));
@@ -292,9 +299,10 @@ module.exports = function createEndDatesDb(db, { endPersons, platform, allies } 
         } else return { error: 'NOT_FOUND' };
         const date = remindTarget(source, String(ref), row, today);
         const on = !!date && !!db.prepare('SELECT 1 FROM umbral_date_reminders WHERE person_id = ? AND source = ? AND ref = ? AND remind_on = ?').get(personId, source, String(ref), date);
-        return { today, celebration: { ...view, allies: [] }, remind: date ? { date, on } : null, festiveOn: festiveOn(personId) };
+        return { today, celebration: { ...view, allies: [] }, remind: personEdit() && date ? { date, on } : null, festiveOn: festiveOn(personId) };
     }
     function setReminder(personId, source, ref, on, clientDate, nowMs, net) {
+        if (!personEdit()) return { error: 'DISABLED' };
         const today = todayOf(clientDate, nowMs);
         let row = null;
         if (source === 'auto') { const e = cal.festiveByKey(String(ref || '')); if (!e || offKeys().includes(e.key)) return { error: 'NOT_FOUND' }; }
@@ -312,6 +320,7 @@ module.exports = function createEndDatesDb(db, { endPersons, platform, allies } 
     // Los avisos de la campana: los recordatorios que ya llegaron (el día y los 2 siguientes). Texto en los dos idiomas: la app escoge.
     // `net` = los aliados de la persona que siguen disponibles (la ruta lo arma con ecApi.viewOfClient); sin él se usa solo su lista de ligas
     function noticesFor(personId, nowMs, net) {
+        if (!personEdit()) return [];
         const today = mxToday(nowMs);
         const rows = db.prepare('SELECT id, source, ref, remind_on FROM umbral_date_reminders WHERE person_id = ? AND remind_on <= ? AND remind_on >= ? ORDER BY remind_on DESC LIMIT 20').all(Number(personId) || 0, today, cal.addDays(today, -(REMIND_DAYS - 1)));
         const out = [];
@@ -366,6 +375,12 @@ module.exports = function createEndDatesDb(db, { endPersons, platform, allies } 
         const en = platformCurrent(today, 'en', true);
         return { today, rows, counts, current: current ? { source: current.source, key: current.key, nameEs: current.name, nameEn: en ? en.name : current.name, dayIndex: current.dayIndex, days: current.days, start: current.startDate, end: current.endDate } : null };
     }
+    // Los dos nombres (español e inglés) de la fecha que se ve hoy: para dejarla como registro en «Actividad» (el idioma lo pone la página al leerla)
+    function namesOf(source, key) {
+        if (source === 'auto') { const e = cal.festiveByKey(String(key || '')); return e ? { es: e.name.es, en: e.name.en } : null; }
+        if (source === 'sgn') { const row = platform ? platform.get(key) : null; return row && row.status === 'published' && row.level !== 'ally' ? { es: sgnText(row, 'es', 'title'), en: sgnText(row, 'en', 'title') || sgnText(row, 'es', 'title') } : null; }
+        return null;
+    }
     // Borrar la cuenta: sus filas se van con ON DELETE CASCADE; el enganche es por si una base vieja no tuviera activas las llaves foráneas
     const deleteAllOf = (personId) => {
         db.prepare('DELETE FROM umbral_date_reminders WHERE person_id = ?').run(personId);
@@ -374,7 +389,7 @@ module.exports = function createEndDatesDb(db, { endPersons, platform, allies } 
     };
     if (endPersons && typeof endPersons.onDeletePerson === 'function') endPersons.onDeletePerson(deleteAllOf);
 
-    return { festiveOn, setFestiveOn, adminList, readOwnInput, createOwn, updateOwn, deleteOwn, getOwnRow, listOwnRows, todayFor, listFor, celebration, setReminder, noticesFor, deleteAllOf, allyView, limits: { NAME_MAX, MSG_MAX, OWN_MAX } };
+    return { personEdit, namesOf, festiveOn, setFestiveOn, adminList, readOwnInput, createOwn, updateOwn, deleteOwn, getOwnRow, listOwnRows, todayFor, listFor, celebration, setReminder, noticesFor, deleteAllOf, allyView, limits: { NAME_MAX, MSG_MAX, OWN_MAX } };
 };
 module.exports.todayOf = todayOf;
 module.exports.mxToday = mxToday;
