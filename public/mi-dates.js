@@ -10,11 +10,11 @@
 const TXT = {
     es: {
         dt_title: 'Fechas especiales', dt_new_t: 'Nueva fecha especial', dt_edit_t: 'Editar fecha', dt_celeb_t: 'Celebración',
-        dt_kind_festive: 'Fecha festiva', dt_kind_own: 'Personalizado por ti', dt_chip: '{date} · {kind}',
+        dt_kind_festive: 'Fecha festiva', dt_kind_sgn: 'Fecha especial', dt_kind_own: 'Personalizado por ti', dt_chip: '{date} · {kind}',
         dt_see: 'Ver celebración', dt_next: 'Próxima: {date} · {name}', dt_none: 'Sin fechas próximas', dt_mine: 'Mis fechas',
         dt_unit_day: 'Día', dt_unit_night: 'Noche', dt_counter: '{unit} {i} de {n} · {range}', dt_counter_s: '{unit} {i} de {n}', dt_left: 'Faltan {n}', dt_left1: 'Falta 1', dt_last_day: 'Último día', dt_last_night: 'Última noche',
         dt_today: 'Hoy', dt_tomorrow: 'Mañana', dt_in_days: 'Faltan {n} días', dt_starts: 'Empieza el {date}',
-        dt_auto_t: 'Fechas festivas automáticas', dt_auto_s: 'Calendario de México: Posadas, Navidad, Reyes, Independencia…',
+        dt_auto_t: 'Fechas festivas automáticas', dt_auto_s: 'Calendario de México y fechas especiales de la plataforma: Posadas, Navidad, Reyes, Independencia…',
         dt_auto_off: 'Las fechas festivas están apagadas. Tus propias fechas siguen funcionando.',
         dt_mine_t: 'Tus fechas', dt_mine_s: 'Tienen prioridad sobre las festivas.', dt_mine_count: '{n} de {max}',
         dt_mine_empty: 'Aún no tienes fechas propias. Agrega un aniversario, un cumpleaños o una meta.',
@@ -27,7 +27,7 @@ const TXT = {
         dt_save: 'Guardar fecha', dt_saving: 'Guardando…', dt_delete: 'Eliminar fecha', dt_del_ask: '¿Eliminar «{name}»?', dt_del_sub: 'Se quita de tu lista y deja de aparecer en Servicios.', dt_del_yes: 'Sí, eliminar', dt_keep: 'No, dejarla',
         dt_saved: 'Fecha guardada', dt_deleted: 'Fecha eliminada',
         dt_c_what: '¿Qué se celebra?', dt_c_trad: 'Tradiciones', dt_c_share: 'Compartir', dt_c_remind: 'Recordarme', dt_c_remind_on: 'Te recordaremos', dt_c_remind_when: 'Te avisaremos en tu campana el {date}.',
-        dt_c_remind_on_toast: 'Listo, te avisaremos en tu campana.', dt_c_remind_off_toast: 'Recordatorio quitado.', dt_c_foot_auto: 'Publicado por la plataforma · Fecha festiva automática', dt_c_foot_own: 'Tu fecha especial · Solo tú la ves',
+        dt_c_remind_on_toast: 'Listo, te avisaremos en tu campana.', dt_c_remind_off_toast: 'Recordatorio quitado.', dt_c_foot_auto: 'Publicado por la plataforma · Fecha festiva automática', dt_c_foot_sgn: 'Publicado por la plataforma · Fecha especial', dt_c_foot_own: 'Tu fecha especial · Solo tú la ves',
         dt_shared: 'Copiado: ya puedes pegarlo para compartir.',
         dt_e_NAME: 'Escribe un título de hasta 60 letras, sin números de cuenta o de tarjeta.', dt_e_MESSAGE: 'El mensaje puede tener hasta 140 letras, sin números de cuenta o de tarjeta.', dt_e_STYLE: 'Elige un estilo.', dt_e_REPEAT: 'Elige cada cuánto se repite.',
         dt_e_DATE: 'Elige una fecha válida.', dt_e_LIMIT: 'Ya tienes 30 fechas propias. Borra una para agregar otra.', dt_e_NOT_FOUND: 'Esa fecha ya no existe.', dt_e_NO_DATE: 'Esa fecha ya pasó: no hay nada que recordar.', dt_e_PREF: 'No se pudo cambiar. Intenta de nuevo.',
@@ -36,11 +36,11 @@ const TXT = {
     },
     en: {
         dt_title: 'Special dates', dt_new_t: 'New special date', dt_edit_t: 'Edit date', dt_celeb_t: 'Celebration',
-        dt_kind_festive: 'Holiday', dt_kind_own: 'Made by you', dt_chip: '{date} · {kind}',
+        dt_kind_festive: 'Holiday', dt_kind_sgn: 'Special date', dt_kind_own: 'Made by you', dt_chip: '{date} · {kind}',
         dt_see: 'See the celebration', dt_next: 'Next: {date} · {name}', dt_none: 'No upcoming dates', dt_mine: 'My dates',
         dt_unit_day: 'Day', dt_unit_night: 'Night', dt_counter: '{unit} {i} of {n} · {range}', dt_counter_s: '{unit} {i} of {n}', dt_left: '{n} to go', dt_left1: '1 to go', dt_last_day: 'Last day', dt_last_night: 'Last night',
         dt_today: 'Today', dt_tomorrow: 'Tomorrow', dt_in_days: '{n} days to go', dt_starts: 'Starts {date}',
-        dt_auto_t: 'Automatic holidays', dt_auto_s: 'Mexico’s calendar: Las Posadas, Christmas, Three Kings, Independence…',
+        dt_auto_t: 'Automatic holidays', dt_auto_s: 'Mexico’s calendar and the platform’s special dates: Las Posadas, Christmas, Three Kings, Independence…',
         dt_auto_off: 'Holidays are off. Your own dates keep working.',
         dt_mine_t: 'Your dates', dt_mine_s: 'They take priority over holidays.', dt_mine_count: '{n} of {max}',
         dt_mine_empty: 'You have no dates of your own yet. Add an anniversary, a birthday or a goal.',
@@ -53,7 +53,7 @@ const TXT = {
         dt_save: 'Save date', dt_saving: 'Saving…', dt_delete: 'Delete date', dt_del_ask: 'Delete “{name}”?', dt_del_sub: 'It leaves your list and stops showing in Services.', dt_del_yes: 'Yes, delete', dt_keep: 'No, keep it',
         dt_saved: 'Date saved', dt_deleted: 'Date deleted',
         dt_c_what: 'What is celebrated?', dt_c_trad: 'Traditions', dt_c_share: 'Share', dt_c_remind: 'Remind me', dt_c_remind_on: 'We will remind you', dt_c_remind_when: 'We will notify you in your bell on {date}.',
-        dt_c_remind_on_toast: 'Done, we will notify you in your bell.', dt_c_remind_off_toast: 'Reminder removed.', dt_c_foot_auto: 'Published by the platform · Automatic holiday', dt_c_foot_own: 'Your special date · Only you see it',
+        dt_c_remind_on_toast: 'Done, we will notify you in your bell.', dt_c_remind_off_toast: 'Reminder removed.', dt_c_foot_auto: 'Published by the platform · Automatic holiday', dt_c_foot_sgn: 'Published by the platform · Special date', dt_c_foot_own: 'Your special date · Only you see it',
         dt_shared: 'Copied: you can paste it to share.',
         dt_e_NAME: 'Write a title of up to 60 letters, without account or card numbers.', dt_e_MESSAGE: 'The message can have up to 140 letters, without account or card numbers.', dt_e_STYLE: 'Choose a style.', dt_e_REPEAT: 'Choose how often it repeats.',
         dt_e_DATE: 'Choose a valid date.', dt_e_LIMIT: 'You already have 30 dates of your own. Delete one to add another.', dt_e_NOT_FOUND: 'That date no longer exists.', dt_e_NO_DATE: 'That date has passed: there is nothing to remind.', dt_e_PREF: 'It could not be changed. Try again.',
@@ -117,14 +117,15 @@ window.MiDates = function MiDates(H) {
         return H.lang() === 'en' ? `${shortDate(a)} – ${shortDate(b)}` : `${shortDate(a)} al ${shortDate(b)}`;
     };
     const qs = () => `d=${localDate()}&lang=${H.lang()}`;
-    const kindOf = (c) => (c.source === 'own' ? T('dt_kind_own') : T('dt_kind_festive'));
+    const kindOf = (c) => (c.source === 'own' ? T('dt_kind_own') : c.source === 'sgn' ? T('dt_kind_sgn') : T('dt_kind_festive'));
     const look = (c) => (c && HEX.test(c.bg || '') && HEX.test(c.accent || '') ? { bg: c.bg, accent: c.accent } : null);
     const codeText = (e) => (e && e.code === 'OFFLINE' ? T('offline') : e && TXT.es[`dt_e_${e.code}`] ? T(`dt_e_${e.code}`) : T('dt_e_PREF'));
     const unitOf = (c) => T(c.unit === 'night' ? 'dt_unit_night' : 'dt_unit_day');
     // la línea de abajo del encabezado de Servicios: el conteo si dura varios días; si no, la frase de la fecha
-    const subtitle = (c) => (c.active && c.days > 1 ? T('dt_counter', { unit: unitOf(c), i: c.dayIndex, n: c.days, range: rangeText(c.startDate, c.endDate) }) : (c.tagline || ''));
+    const subtitle = (c) => (c.active && c.days > 1 && c.counter !== false ? T('dt_counter', { unit: unitOf(c), i: c.dayIndex, n: c.days, range: rangeText(c.startDate, c.endDate) }) : (c.tagline || ''));
     // la línea de abajo del título de «Ver celebración»: dónde va, cuánto falta y hasta cuándo
     const counterLine = (c) => {
+        if (c.counter === false) return c.tagline || '';
         const today = (st.today && st.today.today) || localDate();
         if (c.active && c.days > 1) {
             const left = c.days - c.dayIndex;
@@ -166,10 +167,10 @@ window.MiDates = function MiDates(H) {
     function hero(c, opts) {
         const l = look(c); if (!l) return '';
         const sub = opts.counter ? counterLine(c) : subtitle(c);
-        const showBtn = !opts.counter && c.source === 'auto';
+        const showBtn = !opts.counter && (c.source === 'auto' || c.source === 'sgn');
         return `<section class="dt-hero${opts.counter ? ' dt-big' : ''}" style="--fb:${l.bg};--fa:${l.accent}" aria-label="${esc(c.headline)}">${artOf(c)}
             <div class="dt-hd"><span class="dt-chip">${esc(T('dt_chip', { date: shortDate(c.active || !c.startDate ? (st.today && st.today.today) || localDate() : c.startDate), kind: kindOf(c) }))}</span><h2 class="dt-h">${esc(c.headline)}</h2></div>
-            ${sub ? `<p class="dt-sub">${esc(sub)}</p>` : ''}${showBtn ? `<button type="button" class="dt-see" data-act="dt-see" data-source="auto" data-ref="${esc(c.key)}">${esc(T('dt_see'))}<i aria-hidden="true">${ICON.chev}</i></button>` : ''}</section>`;
+            ${sub ? `<p class="dt-sub">${esc(sub)}</p>` : ''}${showBtn ? `<button type="button" class="dt-see" data-act="dt-see" data-source="${esc(c.source)}" data-ref="${esc(c.key)}">${esc(c.source === 'sgn' && c.button ? c.button : T('dt_see'))}<i aria-hidden="true">${ICON.chev}</i></button>` : ''}</section>`;
     }
     const topLook = () => {
         if (S.view === 'celeb') return st.celeb && st.celeb.data ? look(st.celeb.data.celebration) : null;
@@ -189,7 +190,7 @@ window.MiDates = function MiDates(H) {
     const loader = () => `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`;
     const swatch = (style) => { const o = { fiesta: ['#0647C4', '#F72585'], celebracion: ['#8A1C4A', '#FFC300'], metas: ['#B35000', '#FFE08A'], sobrio: ['#1F2937', '#9CA3AF'] }[style] || ['#1F2937', '#9CA3AF']; return `<span class="dt-sw" style="--fb:${o[0]};--fa:${o[1]}" aria-hidden="true"></span>`; };
     const rowOwn = (r) => `<button type="button" class="dt-row" data-act="dt-edit" data-id="${r.id}">${swatch(r.style)}<span class="dt-rt"><b>${esc(r.name)}</b><small>${esc(shortDate(r.next || r.date))} · ${esc(T(`dt_r_${r.repeat}`))}</small></span>${r.next && st.list && r.next === st.list.today ? `<em class="dt-tag">${esc(T('dt_today'))}</em>` : ''}<i class="dt-chv" aria-hidden="true">${ICON.chev}</i></button>`;
-    const rowFest = (f) => `<button type="button" class="dt-row" data-act="dt-fest" data-ref="${esc(f.key)}"><span class="dt-sw dt-sw-c" aria-hidden="true">${ICON.cal}</span><span class="dt-rt"><b>${esc(f.name)}</b><small>${esc(rangeText(f.start, f.end))}</small></span>${f.today ? `<em class="dt-tag">${esc(T('dt_today'))}</em>` : f.tomorrow ? `<em class="dt-tag soft">${esc(T('dt_tomorrow'))}</em>` : ''}<i class="dt-chv" aria-hidden="true">${ICON.chev}</i></button>`;
+    const rowFest = (f) => `<button type="button" class="dt-row" data-act="dt-fest" data-source="${esc(f.source || 'auto')}" data-ref="${esc(f.key)}"><span class="dt-sw dt-sw-c" aria-hidden="true">${ICON.cal}</span><span class="dt-rt"><b>${esc(f.name)}</b><small>${esc(rangeText(f.start, f.end))}</small></span>${f.today ? `<em class="dt-tag">${esc(T('dt_today'))}</em>` : f.tomorrow ? `<em class="dt-tag soft">${esc(T('dt_tomorrow'))}</em>` : ''}<i class="dt-chv" aria-hidden="true">${ICON.chev}</i></button>`;
     function datesView() {
         const back = backBar(T('navServices'));
         const L = st.list;
@@ -233,11 +234,12 @@ window.MiDates = function MiDates(H) {
         const trad = (c.traditions || []).length ? `<section class="mi-card dt-sec"><h2>${esc(T('dt_c_trad'))}</h2><div class="dt-trad">${c.traditions.map((t) => `<article class="dt-tc"><i aria-hidden="true">${ICON[t.icon] || ICON.sparkle}</i><b>${esc(t.title)}</b><span>${esc(t.text)}</span></article>`).join('')}</div></section>` : '';
         const what = c.message ? `<section class="mi-card dt-sec"><h2>${esc(T('dt_c_what'))}</h2><p class="dt-txt">${esc(c.message)}</p></section>` : '';
         const remindOn = !!(r && r.on);
-        const remind = r ? `<button type="button" class="mi-btn${remindOn ? '' : ' ghost'} block" data-act="dt-remind" aria-pressed="${remindOn ? 'true' : 'false'}"${C.busy ? ' disabled' : ''}><i class="dt-bi" aria-hidden="true">${remindOn ? ICON.check : ICON.bell}</i>${esc(T(remindOn ? 'dt_c_remind_on' : 'dt_c_remind'))}</button>` : '';
+        const canShare = c.share !== false;
+        const remind = r && canShare ? `<button type="button" class="mi-btn${remindOn ? '' : ' ghost'} block" data-act="dt-remind" aria-pressed="${remindOn ? 'true' : 'false'}"${C.busy ? ' disabled' : ''}><i class="dt-bi" aria-hidden="true">${remindOn ? ICON.check : ICON.bell}</i>${esc(T(remindOn ? 'dt_c_remind_on' : 'dt_c_remind'))}</button>` : '';
         return `<main class="mi-main dt-main">${from}${hero(c, { counter: true })}${what}${trad}
-            <div class="dt-acts"><button type="button" class="mi-btn ghost block" data-act="dt-share"><i class="dt-bi" aria-hidden="true">${ICON.share}</i>${esc(T('dt_c_share'))}</button>${remind}</div>
-            ${remindOn && r.date ? `<p class="mi-note" role="status">${esc(T('dt_c_remind_when', { date: longDate(r.date) }))}</p>` : ''}
-            <p class="mi-muted dt-foot">${esc(T(c.source === 'own' ? 'dt_c_foot_own' : 'dt_c_foot_auto'))}</p></main>`;
+            ${canShare ? `<div class="dt-acts"><button type="button" class="mi-btn ghost block" data-act="dt-share"><i class="dt-bi" aria-hidden="true">${ICON.share}</i>${esc(T('dt_c_share'))}</button>${remind}</div>` : ''}
+            ${canShare && remindOn && r.date ? `<p class="mi-note" role="status">${esc(T('dt_c_remind_when', { date: longDate(r.date) }))}</p>` : ''}
+            <p class="mi-muted dt-foot">${esc(T(c.source === 'own' ? 'dt_c_foot_own' : c.source === 'sgn' ? 'dt_c_foot_sgn' : 'dt_c_foot_auto'))}</p></main>`;
     }
     const OWNED = ['dates', 'date-edit', 'celeb'];
     const view = () => (S.view === 'dates' ? datesView() : S.view === 'date-edit' ? editView() : celebView());
@@ -308,7 +310,7 @@ window.MiDates = function MiDates(H) {
             }
             case 'dt-see': openCeleb(el.dataset.source || 'auto', el.dataset.ref || '', ''); break;
             case 'dt-next': openCeleb(el.dataset.source || 'auto', el.dataset.ref || '', ''); break;
-            case 'dt-fest': openCeleb('auto', el.dataset.ref || '', 'dates'); break;
+            case 'dt-fest': openCeleb(el.dataset.source || 'auto', el.dataset.ref || '', 'dates'); break;
             case 'dt-add': openEdit(null); break;
             case 'dt-edit': openEdit(el.dataset.id); break;
             case 'dt-style': if (st.edit) { st.edit.style = ST_OK.includes(el.dataset.style) ? el.dataset.style : st.edit.style; render(); const b = document.getElementById(`dt-st-${st.edit.style}`); if (b) b.focus(); } break;

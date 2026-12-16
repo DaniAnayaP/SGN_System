@@ -1,7 +1,8 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // FECHAS ESPECIALES (App 2) · lo que cada PERSONA ve en el encabezado de «Servicios» y en «Fechas especiales» (Daniel, 2026-12-16; maqueta «Servicios con encabezado festivo»).
-// Pieza 1: el calendario festivo AUTOMÁTICO de México (endDatesCalendar.js) y las fechas PROPIAS de la persona. Las fechas que pone el equipo de SGN (plataforma, servicio y aliados) llegan en otras piezas.
+// Pieza 1: el calendario festivo AUTOMÁTICO de México (endDatesCalendar.js) y las fechas PROPIAS de la persona. Pieza 2: las fechas de la PLATAFORMA que crea el equipo de SGN (endDatesPlatformDb.js) y las festivas que SGN apagó.
+// Las fechas por servicio y las de aliados llegan en otras piezas.
 //
 //   umbral_person_dates       las fechas que la persona se pone a sí misma (cumpleaños de la empresa, arranque de metas…): título, mensaje, estilo y cuándo cae (cada año, cada mes o una sola vez).
 //   umbral_person_date_prefs  su interruptor «Fechas festivas automáticas» (encendido de inicio).
@@ -9,7 +10,8 @@
 //
 // REGLAS:
 //   · Lo que pone la persona es SUYO: solo ella lo ve (ni SGN ni los negocios). Va escapado al dibujarlo y nunca lleva números largos (tarjetas o cuentas).
-//   · «Hoy» gana la fecha PROPIA de la persona sobre la festiva automática («si un día tiene fecha personalizada, se muestra la tuya»). Sin ninguna, el encabezado es el de siempre.
+//   · «Hoy» gana la fecha PROPIA de la persona («si un día tiene fecha personalizada, se muestra la tuya»); después la que PUBLICÓ SGN para toda la plataforma; después la festiva de fábrica (si SGN no la apagó). Sin ninguna, el encabezado es el de siempre.
+//   · El interruptor «Fechas festivas automáticas» de la persona apaga las festivas de fábrica Y las de la plataforma; sus fechas propias siguen.
 //   · «Hoy» es el día del CELULAR de la persona (la app manda su fecha local; el servidor solo la acepta si está a un día de la hora de la Ciudad de México; si no, usa la de la Ciudad de México).
 //   · Son CAPTURAS de la persona: se borran con ella (ON DELETE CASCADE) y con el Reinicio del Sistema.
 // ---------------------------------------------------------------------------
@@ -36,7 +38,7 @@ const todayOf = (clientDate, ms = Date.now()) => {
 };
 const langOf = (lang) => (lang === 'en' ? 'en' : 'es');
 
-module.exports = function createEndDatesDb(db, { endPersons } = {}) {
+module.exports = function createEndDatesDb(db, { endPersons, platform } = {}) {
     db.exec(`
         CREATE TABLE IF NOT EXISTS umbral_person_dates (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -152,6 +154,30 @@ module.exports = function createEndDatesDb(db, { endPersons } = {}) {
     }
     const ownHitsOn = (personId, date) => listOwnRows(personId).filter((r) => cal.ownOccursOn(r, date)).sort((a, b) => b.id - a.id);
 
+    // ---------- lo que pone SGN para toda la plataforma (endDatesPlatformDb.js) ----------
+    const offKeys = () => (platform ? platform.offKeys() : []);
+    const sgnRows = () => (platform ? platform.published() : []);
+    // Un texto de la fecha de SGN en el idioma de la persona; si falta, el español
+    const sgnText = (row, lang, field) => (row.texts[lang] && row.texts[lang][field]) || row.texts.es[field] || '';
+    function sgnView(row, w, lang, today) {
+        const traditions = row.blocks.traditions ? row.traditions.map((x) => { const own = x[lang] && x[lang].title ? x[lang] : x.es; return { icon: x.icon, title: own.title, text: own.text }; }) : [];
+        return {
+            source: 'sgn', key: String(row.id), name: sgnText(row, lang, 'title'), headline: sgnText(row, lang, 'title'), tagline: sgnText(row, lang, 'subtitle'), message: sgnText(row, lang, 'explain'), button: sgnText(row, lang, 'button'),
+            ...lookOf(row.style), startDate: w.start, endDate: w.end, dayIndex: w.dayIndex || 0, days: w.days, unit: 'day', active: today >= w.start && today <= w.end,
+            counter: row.blocks.counter, share: row.blocks.share, traditions,
+        };
+    }
+    // Las fechas de SGN que caen en `date`, la más específica primero (ventana más corta; a igualdad, la que empezó después; a igualdad, la más nueva)
+    const sgnHitsOn = (date) => sgnRows().map((row) => ({ row, w: cal.sgnActiveOn(row, date) })).filter((h) => h.w)
+        .sort((a, b) => (a.w.days - b.w.days) || (a.w.start < b.w.start ? 1 : a.w.start > b.w.start ? -1 : 0) || (b.row.id - a.row.id));
+    // Lo que se ve HOY para quien no tiene fecha propia: la de SGN si hay, si no la festiva de fábrica
+    function platformCurrent(today, lang, withFestive) {
+        const s = sgnHitsOn(today)[0];
+        if (s) return sgnView(s.row, s.w, lang, today);
+        const hit = withFestive ? cal.activeAuto(today, offKeys())[0] : null;
+        return hit ? autoView(hit, lang, today) : null;
+    }
+
     // «Hoy»: lo que va en el encabezado de Servicios, y la «Próxima» fecha
     function todayFor(personId, clientDate, lang, nowMs) {
         const today = todayOf(clientDate, nowMs); lang = langOf(lang);
@@ -159,11 +185,14 @@ module.exports = function createEndDatesDb(db, { endPersons } = {}) {
         const own = ownHitsOn(personId, today);
         let current = null;
         if (own.length) current = ownView(own[0], today, today);
-        else if (on) { const hit = cal.activeAuto(today)[0]; if (hit) current = autoView(hit, lang, today); }
+        else if (on) current = platformCurrent(today, lang, true);
         // la próxima: la que EMPIEZA más cerca después de hoy (propia o festiva)
         const tomorrow = cal.addDays(today, 1); const cands = [];
         for (const r of listOwnRows(personId)) { const d = cal.ownNextOn(r, tomorrow); if (d) cands.push({ date: d, order: 0, view: ownView(r, d, today) }); }
-        if (on) for (const hit of cal.upcomingAuto(tomorrow, 8)) if (hit.start >= tomorrow) cands.push({ date: hit.start, order: 1, view: autoView({ ...hit, dayIndex: 0 }, lang, today) });
+        if (on) {
+            for (const row of sgnRows()) { const w = cal.sgnStartAfter(row, tomorrow); if (w) cands.push({ date: w.start, order: 1, view: sgnView(row, { ...w, dayIndex: 0 }, lang, today) }); }
+            for (const hit of cal.upcomingAuto(tomorrow, 8, offKeys())) if (hit.start >= tomorrow) cands.push({ date: hit.start, order: 2, view: autoView({ ...hit, dayIndex: 0 }, lang, today) });
+        }
         cands.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.order - b.order));
         const next = cands[0] ? { source: cands[0].view.source, key: cands[0].view.key || '', id: cands[0].view.id || 0, date: cands[0].date, name: cands[0].view.name } : null;
         return { today, festiveOn: on, current, next };
@@ -174,7 +203,12 @@ module.exports = function createEndDatesDb(db, { endPersons } = {}) {
         const on = festiveOn(personId);
         const own = listOwnRows(personId).map((r) => ({ ...r, date: dateText(r, today), next: cal.ownNextOn(r, today), look: lookOf(r.style) }))
             .sort((a, b) => ((a.next || '9999') < (b.next || '9999') ? -1 : (a.next || '9999') > (b.next || '9999') ? 1 : a.id - b.id));
-        const festive = on ? cal.upcomingAuto(today, LIST_FESTIVE).map((h) => ({ key: h.entry.key, name: L(h.entry.name, lang), start: h.start, end: h.end, days: h.days, today: today >= h.start && today <= h.end, tomorrow: h.start === cal.addDays(today, 1) })) : [];
+        const tomorrow = cal.addDays(today, 1);
+        const mark = (x) => ({ ...x, today: today >= x.start && today <= x.end, tomorrow: x.start === tomorrow });
+        const festive = on ? [
+            ...cal.upcomingAuto(today, LIST_FESTIVE, offKeys()).map((h) => mark({ source: 'auto', key: h.entry.key, name: L(h.entry.name, lang), start: h.start, end: h.end, days: h.days })),
+            ...sgnRows().map((row) => ({ row, w: cal.sgnUpcoming(row, today) })).filter((x) => x.w).map(({ row, w }) => mark({ source: 'sgn', key: String(row.id), name: sgnText(row, lang, 'title'), start: w.start, end: w.end, days: w.days })),
+        ].sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : a.days - b.days)).slice(0, LIST_FESTIVE) : [];
         return { today, festiveOn: on, own, festive, limits: { nameMax: NAME_MAX, messageMax: MSG_MAX, max: OWN_MAX }, styles: cal.STYLE_IDS.map((id) => ({ id, ...cal.STYLES[id] })) };
     }
 
@@ -182,6 +216,7 @@ module.exports = function createEndDatesDb(db, { endPersons } = {}) {
     function remindTarget(source, ref, row, today) {
         const from = cal.addDays(today, 1);
         if (source === 'auto') { const e = cal.festiveByKey(ref); return e ? cal.nextStart(e, from).start : ''; }
+        if (source === 'sgn') { const w = row ? cal.sgnStartAfter(row, from) : null; return w ? w.start : ''; }
         return row ? cal.ownNextOn(row, from) : '';
     }
     function celebration(personId, source, ref, clientDate, lang, nowMs) {
@@ -189,10 +224,16 @@ module.exports = function createEndDatesDb(db, { endPersons } = {}) {
         let view; let row = null;
         if (source === 'auto') {
             const e = cal.festiveByKey(String(ref || ''));
-            if (!e) return { error: 'NOT_FOUND' };
-            const act = cal.activeAuto(today).find((h) => h.entry.key === e.key);
+            if (!e || offKeys().includes(e.key)) return { error: 'NOT_FOUND' };
+            const act = cal.activeAuto(today, offKeys()).find((h) => h.entry.key === e.key);
             const w = act || { ...cal.nextStart(e, today), entry: e, dayIndex: 0 };
             view = autoView({ entry: e, start: w.start, end: w.end, days: w.days, dayIndex: act ? act.dayIndex : 0 }, lang, today);
+        } else if (source === 'sgn') {
+            row = platform ? platform.get(ref) : null;
+            if (!row || row.status !== 'published') return { error: 'NOT_FOUND' };
+            const act = cal.sgnActiveOn(row, today);
+            const w = act || cal.sgnUpcoming(row, today) || cal.sgnWindow(row, 0); // una fecha «una vez» que ya pasó se ve con sus días
+            view = sgnView(row, { ...w, dayIndex: act ? act.dayIndex : 0 }, lang, today);
         } else if (source === 'own') {
             row = getOwnRow(personId, ref);
             if (!row) return { error: 'NOT_FOUND' };
@@ -207,7 +248,8 @@ module.exports = function createEndDatesDb(db, { endPersons } = {}) {
     function setReminder(personId, source, ref, on, clientDate, nowMs) {
         const today = todayOf(clientDate, nowMs);
         let row = null;
-        if (source === 'auto') { if (!cal.festiveByKey(String(ref || ''))) return { error: 'NOT_FOUND' }; }
+        if (source === 'auto') { const e = cal.festiveByKey(String(ref || '')); if (!e || offKeys().includes(e.key)) return { error: 'NOT_FOUND' }; }
+        else if (source === 'sgn') { row = platform ? platform.get(ref) : null; if (!row || row.status !== 'published') return { error: 'NOT_FOUND' }; }
         else if (source === 'own') { row = getOwnRow(personId, ref); if (!row) return { error: 'NOT_FOUND' }; }
         else return { error: 'NOT_FOUND' };
         const date = remindTarget(source, String(ref), row, today);
@@ -224,11 +266,40 @@ module.exports = function createEndDatesDb(db, { endPersons } = {}) {
         const out = [];
         for (const r of rows) {
             let nameEs; let nameEn;
-            if (r.source === 'auto') { const e = cal.festiveByKey(r.ref); if (!e) continue; nameEs = e.name.es; nameEn = e.name.en; }
+            if (r.source === 'auto') { const e = cal.festiveByKey(r.ref); if (!e || offKeys().includes(e.key)) continue; nameEs = e.name.es; nameEn = e.name.en; }
+            else if (r.source === 'sgn') { const s = platform ? platform.get(r.ref) : null; if (!s || s.status !== 'published') continue; nameEs = sgnText(s, 'es', 'title'); nameEn = sgnText(s, 'en', 'title'); }
             else { const o = getOwnRow(personId, r.ref); if (!o) continue; nameEs = o.name; nameEn = o.name; }
             out.push({ key: `dates:${r.id}`, source: 'dates', kind: 'reminder', at: `${r.remind_on}T06:00:00Z`, nameEs, nameEn });
         }
         return out;
+    }
+    // La lista de la pantalla «Fechas especiales» de la Web (SGN): sus fechas y las festivas de fábrica, cada una con su ventana (la de hoy, la próxima o, si ya pasó, la última) y su estado.
+    // Estado de una fecha de SGN: draft · active (publicada y hoy cae) · scheduled (publicada, falta) · ended (una vez, ya pasó). De fábrica: active · scheduled · off.
+    function adminList(nowMs) {
+        const today = mxToday(nowMs); const tomorrow30 = cal.addDays(today, 30); const off = offKeys();
+        const rows = [];
+        for (const row of platform ? platform.list() : []) {
+            const act = cal.sgnActiveOn(row, today);
+            const w = act || cal.sgnUpcoming(row, today) || cal.sgnWindow(row, 0);
+            const state = row.status !== 'published' ? 'draft' : act ? 'active' : cal.sgnUpcoming(row, today) ? 'scheduled' : 'ended';
+            rows.push({ kind: 'sgn', id: row.id, key: String(row.id), nameEs: row.texts.es.title, nameEn: row.texts.en.title || row.texts.es.title, repeat: row.repeat, style: row.style, status: row.status, state, start: w.start, end: w.end, days: w.days, createdAt: row.createdAt, updatedAt: row.updatedAt });
+        }
+        for (const e of cal.FESTIVE) {
+            const act = cal.activeAuto(today).find((h) => h.entry.key === e.key);
+            const w = act || cal.nextStart(e, today);
+            const isOff = off.includes(e.key);
+            rows.push({ kind: 'factory', id: 0, key: e.key, nameEs: e.name.es, nameEn: e.name.en, repeat: 'yearly', style: e.style, status: isOff ? 'off' : 'on', state: isOff ? 'off' : act ? 'active' : 'scheduled', start: w.start, end: w.end, days: w.days, createdAt: '', updatedAt: '' });
+        }
+        rows.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : a.kind === b.kind ? a.key.localeCompare(b.key) : a.kind === 'sgn' ? -1 : 1));
+        const live = rows.filter((r) => ['active', 'scheduled'].includes(r.state));
+        const current = platformCurrent(today, 'es', true);
+        const counts = {
+            published: rows.filter((r) => r.kind === 'sgn' && r.status === 'published').length, drafts: rows.filter((r) => r.state === 'draft').length,
+            factoryOn: rows.filter((r) => r.kind === 'factory' && r.status === 'on').length, factoryOff: rows.filter((r) => r.kind === 'factory' && r.status === 'off').length,
+            next30: live.filter((r) => r.end >= today && r.start <= tomorrow30).length,
+        };
+        const en = platformCurrent(today, 'en', true);
+        return { today, rows, counts, current: current ? { source: current.source, key: current.key, nameEs: current.name, nameEn: en ? en.name : current.name, dayIndex: current.dayIndex, days: current.days, start: current.startDate, end: current.endDate } : null };
     }
     // Borrar la cuenta: sus filas se van con ON DELETE CASCADE; el enganche es por si una base vieja no tuviera activas las llaves foráneas
     const deleteAllOf = (personId) => {
@@ -238,7 +309,7 @@ module.exports = function createEndDatesDb(db, { endPersons } = {}) {
     };
     if (endPersons && typeof endPersons.onDeletePerson === 'function') endPersons.onDeletePerson(deleteAllOf);
 
-    return { festiveOn, setFestiveOn, readOwnInput, createOwn, updateOwn, deleteOwn, getOwnRow, listOwnRows, todayFor, listFor, celebration, setReminder, noticesFor, deleteAllOf, limits: { NAME_MAX, MSG_MAX, OWN_MAX } };
+    return { festiveOn, setFestiveOn, adminList, readOwnInput, createOwn, updateOwn, deleteOwn, getOwnRow, listOwnRows, todayFor, listFor, celebration, setReminder, noticesFor, deleteAllOf, limits: { NAME_MAX, MSG_MAX, OWN_MAX } };
 };
 module.exports.todayOf = todayOf;
 module.exports.mxToday = mxToday;

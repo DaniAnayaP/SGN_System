@@ -180,6 +180,52 @@ function upcomingAuto(from, limit, off) {
 // La próxima vez que EMPIEZA una fecha festiva (para «Recordarme»): la fecha de inicio más cercana que sea hoy o después
 function nextStart(entry, from) { const { y } = parts(from); for (const year of [y, y + 1]) { const w = windowOf(entry, year); if (w.start >= from) return w; } return windowOf(entry, y + 1); }
 
+// ---- Fechas que pone el EQUIPO DE SGN (plataforma): { startDate, endDate, repeat: 'yearly'|'once' } ----
+// Duran de 1 a SGN_MAX_DAYS días. «Cada año» repite el mismo mes y día (el 29 de febrero pasa al 28 en los años sin 29); «una vez» cae solo en esas fechas.
+const SGN_REPEATS = ['yearly', 'once'];
+const SGN_MAX_DAYS = 31;
+// La ventana de la fecha en el año `year` (con «una vez» el año no importa): { start, end, days }
+function sgnWindow(row, year) {
+    const days = num(row.endDate) - num(row.startDate) + 1;
+    if (row.repeat === 'once') return { start: row.startDate, end: row.endDate, days };
+    const { m, d } = parts(row.startDate);
+    const start = ymd(year, m, m === 2 && d === 29 && !isLeap(year) ? 28 : d);
+    return { start, end: addDays(start, days - 1), days };
+}
+// ¿Está activa en `date`? → { start, end, days, dayIndex } o null (una ventana puede haber empezado el año anterior: 28 dic – 3 ene)
+function sgnActiveOn(row, date) {
+    const y = parts(date).y;
+    for (const year of row.repeat === 'once' ? [0] : [y, y - 1]) {
+        const w = sgnWindow(row, year);
+        if (date >= w.start && date <= w.end) return { ...w, dayIndex: num(date) - num(w.start) + 1 };
+    }
+    return null;
+}
+// La primera ventana que sigue en pie o empieza después de `from` (para «Próximas»); null si «una vez» y ya pasó
+function sgnUpcoming(row, from) {
+    if (row.repeat === 'once') { const w = sgnWindow(row, 0); return w.end >= from ? w : null; }
+    const y = parts(from).y;
+    for (const year of [y - 1, y, y + 1]) { const w = sgnWindow(row, year); if (w.end >= from) return w; }
+    return null;
+}
+// La primera ventana que EMPIEZA hoy o después de `from` (para «Recordarme»); null si no hay
+function sgnStartAfter(row, from) {
+    if (row.repeat === 'once') { const w = sgnWindow(row, 0); return w.start >= from ? w : null; }
+    const y = parts(from).y;
+    for (const year of [y, y + 1]) { const w = sgnWindow(row, year); if (w.start >= from) return w; }
+    return null;
+}
+// ¿Tiene la forma buena? { startDate, endDate, repeat } → '' o el código del error
+function sgnShapeError(row) {
+    if (!SGN_REPEATS.includes(row.repeat)) return 'REPEAT';
+    if (!isDate(row.startDate) || !isDate(row.endDate)) return 'DATE';
+    if (row.endDate < row.startDate) return 'RANGE';
+    if (num(row.endDate) - num(row.startDate) + 1 > SGN_MAX_DAYS) return 'LONG';
+    const y = parts(row.startDate).y;
+    if (y < 2000 || y > 2200 || parts(row.endDate).y > 2200) return 'DATE';
+    return '';
+}
+
 // ---- Fechas PROPIAS de la persona: { repeat: 'yearly'|'monthly'|'once', month, day, year } ----
 const REPEATS = ['yearly', 'monthly', 'once'];
 const clampDay = (y, m, d) => Math.min(d, daysInMonth(y, m));
@@ -215,7 +261,8 @@ function ownShapeError(row) {
 }
 
 module.exports = {
-    STYLES, STYLE_IDS, TRAD_ICONS, FESTIVE, FESTIVE_KEYS, festiveByKey, REPEATS,
+    STYLES, STYLE_IDS, TRAD_ICONS, FESTIVE, FESTIVE_KEYS, festiveByKey, REPEATS, SGN_REPEATS, SGN_MAX_DAYS,
     windowOf, activeAuto, upcomingAuto, nextStart, ownOccursOn, ownNextOn, ownShapeError,
+    sgnWindow, sgnActiveOn, sgnUpcoming, sgnStartAfter, sgnShapeError,
     easter, nthWeekday, isDate, addDays, num, ymd, parts, daysInMonth,
 };

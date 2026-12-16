@@ -15533,6 +15533,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-learn', apartadoId: 'tabla',
         columns: ['month', 'businesses', 'videos', 'people', 'views'],
     },
+    // Fechas especiales de SGN (2026-12-16): una fila por fecha de la plataforma o festiva de fábrica (el orden de las columnas es el de SaasAdminCatalog.js)
+    'fechas-umbral': {
+        screenItemId: 'saas-dates', apartadoId: 'tabla',
+        columns: ['date', 'name', 'level', 'appliesTo', 'repeat', 'status', 'origin'],
+    },
     // Prospectos de UMBRAL (2026-12-16): una fila por persona y servicio (el orden de las columnas es el de SaasAdminCatalog.js)
     'prospectos-umbral': {
         screenItemId: 'saas-prospects', apartadoId: 'tabla',
@@ -27445,7 +27450,9 @@ const endUmbral = require('./endUmbralServicesDb')(db, { endPersons });
 // Probar y pedir contratar (endUmbral) también dejan al prospecto, sin permiso de contacto. Nunca guarda tarjetas ni mueve dinero.
 const endUmbralProspects = require('./endUmbralProspectsDb')(db, { endPersons, endUmbral });
 // Fechas especiales (Daniel, 2026-12-16): el calendario festivo de México y las fechas propias de la persona (App 2); ver endDatesDb.js. Son capturas de la persona: se borran con ella y con el Reinicio.
-const endDates = require('./endDatesDb')(db, { endPersons });
+// Pieza 2: lo que pone el EQUIPO DE SGN para toda la plataforma (tablas umbral_special_dates y umbral_festive_off, configuración de SGN: el Reinicio la conserva); la pantalla Web vive en endDatesAdmin.js.
+const endDatesPlatform = require('./endDatesPlatformDb')(db);
+const endDates = require('./endDatesDb')(db, { endPersons, platform: endDatesPlatform });
 // Cobro (Daniel, 2026-12-10), PIEZA 2: la LISTA DE PRECIOS por apartado y el ESTADO DE CUENTA mensual de cada negocio (sus tablas saas_price_* y billing_usage_peaks) viven en billingDb.js. Nunca guarda tarjetas ni mueve dinero.
 billing = require('./billingDb')(db, {
     getClientById, getPlanByName, getClientAddenda, countClientActiveUsers, countCostCenters, getModuleCatalog: () => MODULE_CATALOG, timeZone: SAAS_TIME_ZONE,
@@ -27466,7 +27473,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, billing, endMembership, endActivity,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesPlatform, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

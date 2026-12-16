@@ -5059,6 +5059,8 @@ require('./endUmbralDb')(app, { requireAuth, requireAdmin, getSaasUserGrants, db
 // --- UMBRAL (Daniel, 2026-12-15): «Cobro del servicio» de cada servicio (plan, precio, días de prueba, «cómo se paga», cerrar a todas y atender las solicitudes de «Contratar»); una familia de rutas para los 7 servicios, ver endUmbralChargeAdmin.js. La parte de la persona (la hoja de cobro de la App 2) vive en endUmbralServicesRoutes.js.
 const umbralCharge = require('./endUmbralChargeAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endUmbral: require('./db').endUmbral });
 // --- UMBRAL (Daniel, 2026-12-16): «Prospectos» de SGN (quién pidió que lo contacten, probó o pidió contratar; seguimiento y permiso de contacto); ver endUmbralProspectsAdmin.js. Una hoja: saas-prospects (a0 registrar contacto, a1 programar seguimiento, a2 cambiar el estado).
+// --- UMBRAL (Daniel, 2026-12-16): «Fechas especiales» de SGN (las fechas que ve toda la gente en el encabezado de Servicios de la App 2, y las festivas de fábrica que se apagan); ver endDatesAdmin.js. Una hoja: saas-dates (a0 crear y editar, a1 programar y retirar, a2 eliminar, a3 fechas de fábrica).
+const umbralDates = require('./endDatesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endDates: require('./db').endDates, endDatesPlatform: require('./db').endDatesPlatform });
 const umbralProspects = require('./endUmbralProspectsAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endUmbralProspects: require('./db').endUmbralProspects });
 // --- Cobro, PIEZA 2 (Daniel, 2026-12-13): la pantalla «Lista de precios» de SGN (un precio por apartado, la moneda y la cuota por cliente final; todo nace «sin definir») y el ESTADO DE CUENTA mensual de un negocio, visto por SGN (Nuestros Clientes) y
 // por la administración del propio negocio. Los datos y el cálculo viven en billingDb.js y las rutas en billingRoutes.js. SGN no guarda tarjetas ni mueve dinero: solo calcula lo que se le cobrará al negocio.
@@ -6426,7 +6428,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, ...umbralCharge.tableKeys];
+const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
@@ -6459,6 +6461,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (umbralCharge.isTableKey(req.params.tableKey) && !umbralCharge.hasScreen(req, umbralCharge.serviceOfTableKey(req.params.tableKey))) return res.status(403).json({ message: 'No tienes acceso a este cobro.' });
     // el historial de los Prospectos de UMBRAL (quién registró un contacto, programó un seguimiento o cambió un estado) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === umbralProspects.TABLE_KEY && !umbralProspects.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Prospectos.' });
+    // el historial de las Fechas especiales de SGN (quién creó, cambió, publicó o apagó una fecha) solo lo lee quien ve esa pantalla
+    if (req.params.tableKey === umbralDates.TABLE_KEY && !umbralDates.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a las Fechas especiales.' });
     // el historial de los Préstamos con aliados (aliados, solicitudes, préstamos y pagos) solo lo lee quien ve esa pantalla
     if (Object.values(loansAdmin.TABLE_KEYS).includes(req.params.tableKey) && !loansAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Préstamos con aliados.' });
     res.json({ changes: getSaasTableChanges(req.params.tableKey, req.query.recordId) });

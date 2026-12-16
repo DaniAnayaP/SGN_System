@@ -158,6 +158,8 @@ const TABLES = {
     umbral_payment_proofs: { action: WIPE, group: 'captures' },    // los comprobantes de pago de las personas
     umbral_prospects: { action: WIPE, group: 'captures' },         // los prospectos de SGN (quién pidió que lo contacten, probó o pidió contratar) con su permiso y su seguimiento
     umbral_prospect_events: { action: WIPE, group: 'captures' },   // el historial de cada prospecto
+    umbral_special_dates: { action: KEEP, group: 'saasTeam' },     // las fechas especiales que SGN pone para toda la plataforma (configuración de SGN, no de una persona ni de un negocio)
+    umbral_festive_off: { action: KEEP, group: 'saasTeam' },       // las festivas de fábrica que SGN apagó
     umbral_person_dates: { action: WIPE, group: 'captures' },      // las fechas especiales que cada persona se puso a sí misma (App 2)
     umbral_person_date_prefs: { action: WIPE, group: 'captures' }, // su interruptor «Fechas festivas automáticas»
     umbral_date_reminders: { action: WIPE, group: 'captures' },    // sus «Recordarme» de «Ver celebración»
