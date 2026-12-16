@@ -14511,7 +14511,7 @@ td.pr-due{ color: var(--color-danger, #b3261e); font-weight: 600; }
 .fe-st-celebracion{ --fe-bg: #8A1C4A; --fe-ac: #FFC300; }
 .fe-st-metas{ --fe-bg: #B35000; --fe-ac: #FFE08A; }
 .fe-st-sobrio{ --fe-bg: #1F2937; --fe-ac: #9CA3AF; }
-.fe-cards{ margin: 0.4rem 0 0.8rem; display: grid; grid-template-columns: minmax(12rem, 1.6fr) repeat(4, minmax(8rem, 1fr)); gap: 0.6rem; }
+.fe-cards{ margin: 0.4rem 0 0.8rem; display: grid; grid-template-columns: minmax(12rem, 1.6fr) repeat(5, minmax(8rem, 1fr)); gap: 0.6rem; }
 .fe-card{ display: flex; flex-direction: column; gap: 0.15rem; padding: 0.55rem 0.8rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-bg); min-width: 0; }
 .fe-card-k{ font-size: 0.75rem; font-weight: 600; color: var(--color-text-secondary); }
 .fe-card strong{ font-size: 1.35rem; font-weight: 700; color: var(--color-text-primary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -14547,6 +14547,19 @@ body.dark-mode .fe-pill-on{ color: #8fd5a6; border-color: #8fd5a6; }
 .fe-level{ display: flex; flex-direction: column; gap: 0.2rem; padding: 0.6rem 0.7rem; border: 1px dashed var(--color-border); border-radius: 0.5rem; font-size: 0.8rem; color: var(--color-text-secondary); opacity: 0.75; }
 .fe-level strong{ color: var(--color-text-primary); font-size: 0.88rem; }
 .fe-level.on{ border: 2px solid var(--color-text-primary); opacity: 1; color: var(--color-text-primary); }
+button.fe-level.pick{ border-style: solid; opacity: 1; cursor: pointer; background: transparent; font-family: inherit; text-align: left; }
+button.fe-level.pick:hover{ border-color: var(--color-text-primary); }
+button.fe-level.pick:focus-visible{ outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
+.fe-target{ margin-top: 0.7rem; max-width: 22rem; }
+.fe-prev-sec{ display: grid; gap: 0.4rem; padding: 0.7rem 0.8rem 0.2rem; }
+.fe-minicard{ display: grid; gap: 0.45rem; padding: 0.7rem; border-radius: 0.9rem; background: #33415C; color: #FFFFFF; }
+.fe-minicard strong{ font-size: 0.92rem; }
+.fe-rib{ display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.5rem; border-radius: 0.7rem; background: var(--fe-bg); color: #FFFFFF; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3); }
+.fe-rib > i:first-child{ flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: rgba(0, 0, 0, 0.28); color: var(--fe-ac); font-size: 1rem; }
+.fe-rib > i:last-child{ flex: none; opacity: 0.9; }
+.fe-rib span{ flex: 1; min-width: 0; display: grid; font-size: 0.8rem; overflow-wrap: anywhere; }
+.fe-rib small{ opacity: 0.9; font-size: 0.7rem; }
+.fe-hero-svc{ margin: 0 0.8rem; border-radius: 0.9rem; }
 .fe-level-tag{ margin-top: 0.15rem; font-style: normal; font-size: 0.72rem; font-weight: 700; }
 .fe-level-tag.soon{ font-weight: 600; color: var(--color-text-secondary); }
 .fe-row3{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }

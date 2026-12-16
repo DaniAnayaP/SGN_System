@@ -375,10 +375,15 @@
                     <div class="fe-card"><span class="fe-card-k" data-i18n="admin.fesCountPublished">Scheduled by SGN</span><strong id="fe-count-published">—</strong></div>
                     <div class="fe-card"><span class="fe-card-k" data-i18n="admin.fesCountDrafts">Drafts</span><strong id="fe-count-drafts">—</strong></div>
                     <div class="fe-card"><span class="fe-card-k" data-i18n="admin.fesCountFactory">Built-in dates on</span><strong id="fe-count-factory">—</strong></div>
+                    <div class="fe-card"><span class="fe-card-k" data-i18n="admin.fesCountServices">Services with their own dates</span><strong id="fe-count-services">—</strong></div>
                 </div>
 
                 <div class="fe-toolbar">
                     <div class="fe-filters" data-help-key="fes_filters">
+                        <div class="admin-field">
+                            <label for="fe-filter-level" data-i18n="admin.fesFilterLevel">Level</label>
+                            <select id="fe-filter-level"></select>
+                        </div>
                         <div class="admin-field">
                             <label for="fe-filter-origin" data-i18n="admin.fesFilterOrigin">Origin</label>
                             <select id="fe-filter-origin"></select>
@@ -436,6 +441,7 @@
                             <li><span class="fe-rule-n">4</span><div><strong data-i18n="admin.fesRule4T">Normal design</strong><br><span data-i18n="admin.fesRule4">When nothing is scheduled.</span></div></li>
                         </ol>
                         <p class="admin-hint" data-i18n="admin.fesRuleTie">If two dates of the same kind fall on the same day, the shorter one wins (the more specific); if they last the same, the one that started later.</p>
+                        <p class="admin-hint" data-i18n="admin.fesRuleService">A service's dates only change that service's card and its screen when it opens; they do not change the general header. If a service has two dates on the same day, the shorter one wins.</p>
                         <p class="admin-hint" data-i18n="admin.fesRulePerson">Each person can switch off the holidays and the dates from SGN with their «Automatic holiday dates» switch; their own dates keep working.</p>
                     </aside>
                 </div>

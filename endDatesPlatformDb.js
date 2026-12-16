@@ -1,8 +1,9 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // FECHAS ESPECIALES · lo que pone el EQUIPO DE SGN (Daniel, 2026-12-16; maqueta «Servicios con encabezado festivo», pantalla «Fechas especiales» de la Web).
-// Pieza 2: las fechas de la PLATAFORMA (el encabezado general de «Servicios» de todas las personas) y el interruptor de las fechas festivas de fábrica. Las fechas por servicio y las de aliados llegan en otras piezas;
-// por eso la tabla ya trae `level` y `target` (hoy siempre 'platform' y ''), para no mover la base después.
+// Pieza 2: las fechas de la PLATAFORMA (el encabezado general de «Servicios» de todas las personas) y el interruptor de las fechas festivas de fábrica.
+// Pieza 3: las fechas POR SERVICIO (level 'service', target = el servicio: finance, invoices, connect, gps, invest, loans o spaces): salen en la tarjeta de ese servicio y al abrirlo. Las de aliados llegan en otra pieza;
+// por eso la tabla ya trae `level` y `target`, para no mover la base después.
 //
 //   umbral_special_dates   las fechas que crea SGN: cuándo (desde, hasta, cada año o una vez), el estilo, los textos en español (y en inglés, opcional), la pantalla «Ver celebración» (explicación, hasta 4 tarjetas de
 //                          tradiciones y qué bloques salen) y su estado (borrador o publicada). Solo las PUBLICADAS las ve la gente.
@@ -15,6 +16,14 @@
 //   · Una fecha de SGN gana sobre las festivas de fábrica; la fecha propia de la persona gana sobre las dos (ver endDatesDb.js).
 // ---------------------------------------------------------------------------
 const cal = require('./endDatesCalendar');
+const { SERVICES } = require('./endUmbralServicesDb'); // los siete servicios de UMBRAL (los mismos de las tarjetas de «Servicios»)
+
+// El nombre de cada servicio en los dos idiomas (el mismo que ve la persona en su tarjeta)
+const SERVICE_NAMES = {
+    finance: { es: 'Finanzas personales', en: 'Personal finances' }, invoices: { es: 'Facturas', en: 'Invoices' }, connect: { es: 'Conecta', en: 'Connect' }, gps: { es: 'GPS', en: 'GPS' },
+    invest: { es: 'Inversiones', en: 'Investments' }, loans: { es: 'Préstamos', en: 'Loans' }, spaces: { es: 'Plan Equipo', en: 'Team plan' },
+};
+const LEVELS = ['platform', 'service']; // 'ally' (aliados, con aprobación) llega en otra pieza
 
 const TITLE_MAX = 60;
 const SUBTITLE_MAX = 80;
@@ -92,6 +101,10 @@ module.exports = function createEndDatesPlatformDb(db) {
     // { startDate, endDate?, repeat, style, texts:{es:{title,subtitle,button,explain}, en:{…}}, traditions:[{icon, es:{title,text}, en:{title,text}}], blocks:{counter,traditions,share} } → { value } o { error }
     function readInput(body) {
         const b = obj(body);
+        const level = b.level === undefined ? 'platform' : b.level;
+        if (typeof level !== 'string' || !LEVELS.includes(level)) return { error: 'LEVEL' };
+        const target = level === 'service' ? b.target : '';
+        if (level === 'service' && (typeof target !== 'string' || !SERVICES.includes(target))) return { error: 'TARGET' };
         const startDate = typeof b.startDate === 'string' ? b.startDate : '';
         const endDate = typeof b.endDate === 'string' && b.endDate ? b.endDate : startDate;
         const repeat = typeof b.repeat === 'string' ? b.repeat : '';
@@ -130,16 +143,18 @@ module.exports = function createEndDatesPlatformDb(db) {
         const flag = (v) => (v === undefined ? true : v);
         const blocks = { counter: flag(blocksIn.counter), traditions: flag(blocksIn.traditions), share: flag(blocksIn.share) };
         if (Object.values(blocks).some((v) => typeof v !== 'boolean')) return { error: 'BLOCKS' };
-        return { value: { startDate, endDate, repeat, style, texts, traditions, blocks } };
+        return { value: { level, target, startDate, endDate, repeat, style, texts, traditions, blocks } };
     }
 
     // ---------- guardar ----------
-    const countRows = () => db.prepare("SELECT COUNT(*) AS n FROM umbral_special_dates WHERE level = 'platform'").get().n;
-    const getRow = (id) => { const r = db.prepare("SELECT * FROM umbral_special_dates WHERE id = ? AND level = 'platform'").get(Number(id) || 0); return r ? rowOf(r) : null; };
-    const listRows = () => db.prepare("SELECT * FROM umbral_special_dates WHERE level = 'platform' ORDER BY id").all().map(rowOf);
+    const countRows = () => db.prepare("SELECT COUNT(*) AS n FROM umbral_special_dates WHERE level IN ('platform', 'service')").get().n;
+    const getRow = (id) => { const r = db.prepare("SELECT * FROM umbral_special_dates WHERE id = ? AND level IN ('platform', 'service')").get(Number(id) || 0); return r ? rowOf(r) : null; };
+    const listRows = () => db.prepare("SELECT * FROM umbral_special_dates WHERE level IN ('platform', 'service') ORDER BY id").all().map(rowOf);
+    // Lo que ve la gente en el encabezado general: solo las PUBLICADAS de nivel plataforma. Las de un servicio van aparte (publishedService).
     const publishedRows = () => db.prepare("SELECT * FROM umbral_special_dates WHERE level = 'platform' AND status = 'published' ORDER BY id").all().map(rowOf);
+    const publishedService = () => db.prepare("SELECT * FROM umbral_special_dates WHERE level = 'service' AND status = 'published' ORDER BY id").all().map(rowOf);
     const columns = (v) => [
-        v.startDate, v.endDate, v.repeat, v.style,
+        v.level, v.target, v.startDate, v.endDate, v.repeat, v.style,
         v.texts.es.title, v.texts.en.title, v.texts.es.subtitle, v.texts.en.subtitle, v.texts.es.button, v.texts.en.button, v.texts.es.explain, v.texts.en.explain,
         JSON.stringify(v.traditions), v.blocks.counter ? 1 : 0, v.blocks.traditions ? 1 : 0, v.blocks.share ? 1 : 0,
     ];
@@ -149,7 +164,7 @@ module.exports = function createEndDatesPlatformDb(db) {
         if (publish && value.repeat === 'once' && value.endDate < today) return { error: 'PAST' };
         const now = isoNow();
         const info = db.prepare(`INSERT INTO umbral_special_dates (level, target, start_date, end_date, repeat, style, title_es, title_en, subtitle_es, subtitle_en, button_es, button_en, explain_es, explain_en, traditions, show_counter, show_traditions, show_share, status, created_at, created_by, updated_at, updated_by, published_at)
-            VALUES ('platform', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
             .run(...columns(value), publish ? 'published' : 'draft', now, by || '', now, by || '', publish ? now : '');
         return { row: getRow(info.lastInsertRowid) };
     }
@@ -160,8 +175,8 @@ module.exports = function createEndDatesPlatformDb(db) {
         if ((publish || before.status === 'published') && value.repeat === 'once' && value.endDate < today) return { error: 'PAST' };
         const now = isoNow();
         const goesLive = publish && before.status !== 'published';
-        db.prepare(`UPDATE umbral_special_dates SET start_date = ?, end_date = ?, repeat = ?, style = ?, title_es = ?, title_en = ?, subtitle_es = ?, subtitle_en = ?, button_es = ?, button_en = ?, explain_es = ?, explain_en = ?, traditions = ?,
-            show_counter = ?, show_traditions = ?, show_share = ?, status = ?, updated_at = ?, updated_by = ?, published_at = ? WHERE id = ? AND level = 'platform'`)
+        db.prepare(`UPDATE umbral_special_dates SET level = ?, target = ?, start_date = ?, end_date = ?, repeat = ?, style = ?, title_es = ?, title_en = ?, subtitle_es = ?, subtitle_en = ?, button_es = ?, button_en = ?, explain_es = ?, explain_en = ?, traditions = ?,
+            show_counter = ?, show_traditions = ?, show_share = ?, status = ?, updated_at = ?, updated_by = ?, published_at = ? WHERE id = ? AND level IN ('platform', 'service')`)
             .run(...columns(value), goesLive ? 'published' : before.status, now, by || '', goesLive ? now : before.publishedAt, before.id);
         return { row: getRow(before.id), before };
     }
@@ -173,13 +188,13 @@ module.exports = function createEndDatesPlatformDb(db) {
         if (before.status === status) return { error: 'STATUS' };
         if (status === 'published' && before.repeat === 'once' && before.endDate < today) return { error: 'PAST' };
         const now = isoNow();
-        db.prepare("UPDATE umbral_special_dates SET status = ?, updated_at = ?, updated_by = ?, published_at = ? WHERE id = ? AND level = 'platform'").run(status, now, by || '', status === 'published' ? now : '', before.id);
+        db.prepare("UPDATE umbral_special_dates SET status = ?, updated_at = ?, updated_by = ?, published_at = ? WHERE id = ? AND level IN ('platform', 'service')").run(status, now, by || '', status === 'published' ? now : '', before.id);
         return { row: getRow(before.id), before };
     }
     function remove(id) {
         const before = getRow(id);
         if (!before) return { error: 'NOT_FOUND' };
-        db.prepare("DELETE FROM umbral_special_dates WHERE id = ? AND level = 'platform'").run(before.id);
+        db.prepare("DELETE FROM umbral_special_dates WHERE id = ? AND level IN ('platform', 'service')").run(before.id);
         return { row: before };
     }
 
@@ -194,7 +209,7 @@ module.exports = function createEndDatesPlatformDb(db) {
         return { key, on: !!on, changed: false };
     }
 
-    return { readInput, create, update, setStatus, remove, get: getRow, list: listRows, published: publishedRows, offKeys, setFactory, count: countRows,
+    return { readInput, create, update, setStatus, remove, get: getRow, list: listRows, published: publishedRows, publishedService, serviceNames: SERVICE_NAMES, services: SERVICES, offKeys, setFactory, count: countRows,
         limits: { TITLE_MAX, SUBTITLE_MAX, BUTTON_MAX, EXPLAIN_MAX, TRAD_MAX, TRAD_TITLE_MAX, TRAD_TEXT_MAX, ROWS_MAX } };
 };
 module.exports.limits = { TITLE_MAX, SUBTITLE_MAX, BUTTON_MAX, EXPLAIN_MAX, TRAD_MAX, TRAD_TITLE_MAX, TRAD_TEXT_MAX, ROWS_MAX };

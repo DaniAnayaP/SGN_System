@@ -2,7 +2,8 @@
 // ---------------------------------------------------------------------------
 // FECHAS ESPECIALES (App 2) · lo que cada PERSONA ve en el encabezado de «Servicios» y en «Fechas especiales» (Daniel, 2026-12-16; maqueta «Servicios con encabezado festivo»).
 // Pieza 1: el calendario festivo AUTOMÁTICO de México (endDatesCalendar.js) y las fechas PROPIAS de la persona. Pieza 2: las fechas de la PLATAFORMA que crea el equipo de SGN (endDatesPlatformDb.js) y las festivas que SGN apagó.
-// Las fechas por servicio y las de aliados llegan en otras piezas.
+// Pieza 3: las fechas de SGN de UN servicio (level 'service'): salen en la tarjeta de ese servicio y al abrirlo, no en el encabezado general; mismas reglas de ventana, y el interruptor «Fechas festivas automáticas» de la persona también las apaga.
+// Las de aliados llegan en otra pieza.
 //
 //   umbral_person_dates       las fechas que la persona se pone a sí misma (cumpleaños de la empresa, arranque de metas…): título, mensaje, estilo y cuándo cae (cada año, cada mes o una sola vez).
 //   umbral_person_date_prefs  su interruptor «Fechas festivas automáticas» (encendido de inicio).
@@ -160,16 +161,24 @@ module.exports = function createEndDatesDb(db, { endPersons, platform } = {}) {
     // Un texto de la fecha de SGN en el idioma de la persona; si falta, el español
     const sgnText = (row, lang, field) => (row.texts[lang] && row.texts[lang][field]) || row.texts.es[field] || '';
     function sgnView(row, w, lang, today) {
+        const svc = row.level === 'service' && platform && platform.serviceNames[row.target] ? { service: row.target, serviceName: platform.serviceNames[row.target][lang] || platform.serviceNames[row.target].es } : {};
         const traditions = row.blocks.traditions ? row.traditions.map((x) => { const own = x[lang] && x[lang].title ? x[lang] : x.es; return { icon: x.icon, title: own.title, text: own.text }; }) : [];
         return {
             source: 'sgn', key: String(row.id), name: sgnText(row, lang, 'title'), headline: sgnText(row, lang, 'title'), tagline: sgnText(row, lang, 'subtitle'), message: sgnText(row, lang, 'explain'), button: sgnText(row, lang, 'button'),
             ...lookOf(row.style), startDate: w.start, endDate: w.end, dayIndex: w.dayIndex || 0, days: w.days, unit: 'day', active: today >= w.start && today <= w.end,
-            counter: row.blocks.counter, share: row.blocks.share, traditions,
+            counter: row.blocks.counter, share: row.blocks.share, traditions, ...svc,
         };
     }
     // Las fechas de SGN que caen en `date`, la más específica primero (ventana más corta; a igualdad, la que empezó después; a igualdad, la más nueva)
-    const sgnHitsOn = (date) => sgnRows().map((row) => ({ row, w: cal.sgnActiveOn(row, date) })).filter((h) => h.w)
+    const hitsOf = (rows, date) => rows.map((row) => ({ row, w: cal.sgnActiveOn(row, date) })).filter((h) => h.w)
         .sort((a, b) => (a.w.days - b.w.days) || (a.w.start < b.w.start ? 1 : a.w.start > b.w.start ? -1 : 0) || (b.row.id - a.row.id));
+    const sgnHitsOn = (date) => hitsOf(sgnRows(), date);
+    // Las fechas de SGN de cada SERVICIO que caen hoy: { finance: vista, … } (si un servicio tiene varias, la más específica)
+    function servicesOn(today, lang) {
+        const out = {};
+        for (const h of hitsOf(platform ? platform.publishedService() : [], today)) if (!out[h.row.target]) out[h.row.target] = sgnView(h.row, h.w, lang, today);
+        return out;
+    }
     // Lo que se ve HOY para quien no tiene fecha propia: la de SGN si hay, si no la festiva de fábrica
     function platformCurrent(today, lang, withFestive) {
         const s = sgnHitsOn(today)[0];
@@ -195,7 +204,7 @@ module.exports = function createEndDatesDb(db, { endPersons, platform } = {}) {
         }
         cands.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.order - b.order));
         const next = cands[0] ? { source: cands[0].view.source, key: cands[0].view.key || '', id: cands[0].view.id || 0, date: cands[0].date, name: cands[0].view.name } : null;
-        return { today, festiveOn: on, current, next };
+        return { today, festiveOn: on, current, next, services: on ? servicesOn(today, lang) : {} };
     }
     // «Fechas especiales»: el interruptor, sus fechas y las próximas festivas
     function listFor(personId, clientDate, lang, nowMs) {
@@ -282,13 +291,14 @@ module.exports = function createEndDatesDb(db, { endPersons, platform } = {}) {
             const act = cal.sgnActiveOn(row, today);
             const w = act || cal.sgnUpcoming(row, today) || cal.sgnWindow(row, 0);
             const state = row.status !== 'published' ? 'draft' : act ? 'active' : cal.sgnUpcoming(row, today) ? 'scheduled' : 'ended';
-            rows.push({ kind: 'sgn', id: row.id, key: String(row.id), nameEs: row.texts.es.title, nameEn: row.texts.en.title || row.texts.es.title, repeat: row.repeat, style: row.style, status: row.status, state, start: w.start, end: w.end, days: w.days, createdAt: row.createdAt, updatedAt: row.updatedAt });
+            const tgt = row.level === 'service' && platform ? platform.serviceNames[row.target] : null;
+            rows.push({ kind: 'sgn', id: row.id, key: String(row.id), level: row.level, target: row.target, targetEs: tgt ? tgt.es : '', targetEn: tgt ? tgt.en : '', nameEs: row.texts.es.title, nameEn: row.texts.en.title || row.texts.es.title, repeat: row.repeat, style: row.style, status: row.status, state, start: w.start, end: w.end, days: w.days, createdAt: row.createdAt, updatedAt: row.updatedAt });
         }
         for (const e of cal.FESTIVE) {
             const act = cal.activeAuto(today).find((h) => h.entry.key === e.key);
             const w = act || cal.nextStart(e, today);
             const isOff = off.includes(e.key);
-            rows.push({ kind: 'factory', id: 0, key: e.key, nameEs: e.name.es, nameEn: e.name.en, repeat: 'yearly', style: e.style, status: isOff ? 'off' : 'on', state: isOff ? 'off' : act ? 'active' : 'scheduled', start: w.start, end: w.end, days: w.days, createdAt: '', updatedAt: '' });
+            rows.push({ kind: 'factory', id: 0, key: e.key, level: 'platform', target: '', targetEs: '', targetEn: '', nameEs: e.name.es, nameEn: e.name.en, repeat: 'yearly', style: e.style, status: isOff ? 'off' : 'on', state: isOff ? 'off' : act ? 'active' : 'scheduled', start: w.start, end: w.end, days: w.days, createdAt: '', updatedAt: '' });
         }
         rows.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : a.kind === b.kind ? a.key.localeCompare(b.key) : a.kind === 'sgn' ? -1 : 1));
         const live = rows.filter((r) => ['active', 'scheduled'].includes(r.state));
@@ -297,6 +307,9 @@ module.exports = function createEndDatesDb(db, { endPersons, platform } = {}) {
             published: rows.filter((r) => r.kind === 'sgn' && r.status === 'published').length, drafts: rows.filter((r) => r.state === 'draft').length,
             factoryOn: rows.filter((r) => r.kind === 'factory' && r.status === 'on').length, factoryOff: rows.filter((r) => r.kind === 'factory' && r.status === 'off').length,
             next30: live.filter((r) => r.end >= today && r.start <= tomorrow30).length,
+            // cuántos servicios ya tienen alguna fecha propia programada (de los siete)
+            servicesWith: new Set(rows.filter((r) => r.kind === 'sgn' && r.level === 'service' && r.status === 'published').map((r) => r.target)).size,
+            servicesTotal: platform ? platform.services.length : 0,
         };
         const en = platformCurrent(today, 'en', true);
         return { today, rows, counts, current: current ? { source: current.source, key: current.key, nameEs: current.name, nameEn: en ? en.name : current.name, dayIndex: current.dayIndex, days: current.days, start: current.startDate, end: current.endDate } : null };

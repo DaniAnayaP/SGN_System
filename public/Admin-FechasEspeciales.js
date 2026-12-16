@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // UMBRAL › «Fechas especiales» (Daniel, 2026-12-16), en UMBRAL › Para todos › Administración: el equipo de SGN pone aquí las fechas que ve TODA la gente en el encabezado de «Servicios» de la App 2 (nivel «Plataforma»;
-// los niveles «Por servicio» y «Aliados» llegarán a esta misma tabla) y enciende o apaga las festivas de fábrica (el calendario de México). Gana, en orden: la fecha de la propia persona, la de SGN, la festiva de fábrica.
+// nivel «Por servicio» = la tarjeta de UN servicio y su pantalla al abrirlo, sin tocar el encabezado general; «Aliados» llegará a esta misma tabla) y enciende o apaga las festivas de fábrica (el calendario de México). Gana, en orden: la fecha de la propia persona, la de SGN, la festiva de fábrica.
 // Solo las fechas PUBLICADAS las ve la gente. Español obligatorio; inglés opcional (lo que quede vacío se muestra en español). Hasta 4 tarjetas de «Tradiciones». SGN no cobra ni promete nada aquí.
 // Datos: GET /api/admin/umbral-dates, GET …/:id, POST/PUT/DELETE …, POST …/:id/status y PUT …/factory/:key (server.js → endDatesAdmin.js); historial en /api/admin/saas-table-changes/fechas-umbral.
 // Cada botón sin su hoja del árbol (saas-dates) se ve BLOQUEADO (no oculto) y el servidor lo rechaza igual. Shell comes from Dashboard.js.
@@ -29,7 +29,7 @@ const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':
 const isEn = () => localStorage.getItem('lang') === 'en';
 const locale = () => (isEn() ? 'en-US' : 'es-MX');
 const state = {
-    loaded: false, can: {}, rows: [], counts: {}, current: null, today: '', limits: {}, icons: DEFAULT_ICONS, maxDays: 31, origin: '', status: '', form: null, saving: false,
+    loaded: false, can: {}, rows: [], counts: {}, current: null, today: '', limits: {}, icons: DEFAULT_ICONS, maxDays: 31, services: [], level: '', origin: '', status: '', form: null, saving: false,
 };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
@@ -83,6 +83,7 @@ const fmtRange = (start, end) => (!end || end === start ? fmtYmd(start) : `${fmt
 const ymdMs = (ymd) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; };
 const nameOf = (r) => (isEn() ? r.nameEn : r.nameEs) || r.nameEs;
 const stateText = (s) => t(`admin.fesState_${s}`);
+const serviceName = (id) => { const s = state.services.find((x) => x.id === id); return s ? ((isEn() ? s.nameEn : s.nameEs) || s.nameEs) : ''; };
 const repeatText = (r) => t(`admin.fesRepeat_${r}`);
 
 // ---- los conteos y los filtros -------------------------------------------------------------------------------------------------------------------------
@@ -92,6 +93,7 @@ function renderCounts() {
     $('fe-count-published').textContent = fmtNumber(c.published);
     $('fe-count-drafts').textContent = fmtNumber(c.drafts);
     $('fe-count-factory').textContent = t('admin.fesFactoryOf', { on: fmtNumber(c.factoryOn), total: fmtNumber((c.factoryOn || 0) + (c.factoryOff || 0)) });
+    $('fe-count-services').textContent = t('admin.fesServicesOf', { n: fmtNumber(c.servicesWith), total: fmtNumber(c.servicesTotal) });
     const cur = state.current;
     if (cur) {
         $('fe-today-name').textContent = (isEn() ? cur.nameEn : cur.nameEs) || cur.nameEs;
@@ -103,10 +105,13 @@ function renderCounts() {
     }
 }
 function renderFilterOptions() {
+    const lv = $('fe-filter-level');
     const og = $('fe-filter-origin');
     const st = $('fe-filter-status');
+    lv.innerHTML = [`<option value="">${esc(t('admin.fesFilterAll'))}</option>`, ...['platform', 'service'].map((l) => `<option value="${l}">${esc(t(`admin.fesLevel_${l}`))}</option>`)].join('');
     og.innerHTML = [`<option value="">${esc(t('admin.fesFilterAll'))}</option>`, ...['sgn', 'factory'].map((o) => `<option value="${o}">${esc(t(`admin.fesOrigin_${o}`))}</option>`)].join('');
     st.innerHTML = [`<option value="">${esc(t('admin.fesFilterAll'))}</option>`, ...STATE_FILTERS.map((s) => `<option value="${s}">${esc(stateText(s))}</option>`)].join('');
+    lv.value = state.level;
     og.value = state.origin;
     st.value = state.status;
 }
@@ -178,7 +183,7 @@ function buildRow(r) {
     const tr = document.createElement('tr');
     tr.dataset.recordId = r.kind === 'sgn' ? String(r.id) : `factory-${r.key}`;
     const cls = r.state === 'active' ? 'fe-live' : r.state === 'off' || r.state === 'ended' ? 'fe-dim' : '';
-    tr.append(...systemCells(r.updatedAt || r.createdAt || ''), cell('date', fmtRange(r.start, r.end)), cell('name', nameOf(r)), cell('level', t('admin.fesLevel_platform')), cell('appliesTo', t('admin.fesApplies_all')),
+    tr.append(...systemCells(r.updatedAt || r.createdAt || ''), cell('date', fmtRange(r.start, r.end)), cell('name', nameOf(r)), cell('level', t(`admin.fesLevel_${r.level === 'service' ? 'service' : 'platform'}`)), cell('appliesTo', r.level === 'service' ? ((isEn() ? r.targetEn : r.targetEs) || r.targetEs || r.target) : t('admin.fesApplies_all')),
         cell('repeat', repeatText(r.repeat)), cell('status', stateText(r.state), cls), cell('origin', t(`admin.fesOrigin_${r.kind}`)), actionsCell(r));
     return tr;
 }
@@ -195,7 +200,7 @@ function ensureEmptyState(tbody) {
     tr.appendChild(td);
     tbody.appendChild(tr);
 }
-const visibleRows = () => state.rows.filter((r) => (!state.origin || r.kind === state.origin) && (!state.status || r.state === state.status));
+const visibleRows = () => state.rows.filter((r) => (!state.level || r.level === state.level) && (!state.origin || r.kind === state.origin) && (!state.status || r.state === state.status));
 function renderTable() {
     const tbody = getTbody();
     tbody.innerHTML = '';
@@ -251,13 +256,13 @@ async function doFactory(row, on) {
 // ---- el editor -----------------------------------------------------------------------------------------------------------------------------------------
 const emptyTexts = () => ({ title: '', subtitle: '', button: '', explain: '' });
 function newForm() {
-    return { id: 0, status: 'draft', startDate: '', endDate: '', repeat: 'yearly', style: 'fiesta', texts: { es: emptyTexts(), en: emptyTexts() }, traditions: [], blocks: { counter: true, traditions: true, share: true }, lang: 'es' };
+    return { id: 0, status: 'draft', level: 'platform', target: '', startDate: '', endDate: '', repeat: 'yearly', style: 'fiesta', texts: { es: emptyTexts(), en: emptyTexts() }, traditions: [], blocks: { counter: true, traditions: true, share: true }, lang: 'es' };
 }
 function formFrom(date) {
     const texts = (side) => ({ ...emptyTexts(), ...(date.texts && date.texts[side] ? date.texts[side] : {}) });
     const sameDay = date.startDate === date.endDate;
     return {
-        id: date.id, status: date.status, startDate: date.startDate, endDate: sameDay ? '' : date.endDate, repeat: date.repeat, style: date.style, texts: { es: texts('es'), en: texts('en') },
+        id: date.id, status: date.status, level: date.level === 'service' ? 'service' : 'platform', target: date.target || '', startDate: date.startDate, endDate: sameDay ? '' : date.endDate, repeat: date.repeat, style: date.style, texts: { es: texts('es'), en: texts('en') },
         traditions: (date.traditions || []).map((x) => ({ icon: x.icon, es: { title: (x.es || {}).title || '', text: (x.es || {}).text || '' }, en: { title: (x.en || {}).title || '', text: (x.en || {}).text || '' } })),
         blocks: { counter: !!(date.blocks || {}).counter, traditions: !!(date.blocks || {}).traditions, share: !!(date.blocks || {}).share }, lang: 'es', // siempre empieza en español: es el obligatorio
     };
@@ -273,9 +278,17 @@ function durationDays(form) {
 const textOf = (form, field) => form.texts[form.lang][field] || '';
 const fallbackOf = (form, field) => form.texts.es[field] || '';
 
-function levelCards() {
-    const card = (id, on) => `<div class="fe-level${on ? ' on' : ''}" aria-disabled="${on ? 'false' : 'true'}"><strong>${esc(t(`admin.fesLevel_${id}`))}</strong><span>${esc(t(`admin.fesLevelHint_${id}`))}</span>${on ? `<em class="fe-level-tag">${esc(t('admin.fesLevelNow'))}</em>` : `<em class="fe-level-tag soon">${esc(t('admin.fesLevelSoon'))}</em>`}</div>`;
-    return `<div class="fe-levels">${card('platform', true)}${card('service', false)}${card('ally', false)}</div>`;
+// Los tres niveles: «Plataforma» y «Por servicio» se eligen; «Aliados» llega en otra pieza (sale apagado, con «Próximamente»)
+function levelCards(form) {
+    const pick = (id) => { const on = form.level === id; return `<button type="button" class="fe-level pick${on ? ' on' : ''}" data-level="${id}" aria-pressed="${on ? 'true' : 'false'}"><strong>${esc(t(`admin.fesLevel_${id}`))}</strong><span>${esc(t(`admin.fesLevelHint_${id}`))}</span>${on ? `<em class="fe-level-tag">${esc(t('admin.fesLevelPicked'))}</em>` : ''}</button>`; };
+    const soon = (id) => `<div class="fe-level" aria-disabled="true"><strong>${esc(t(`admin.fesLevel_${id}`))}</strong><span>${esc(t(`admin.fesLevelHint_${id}`))}</span><em class="fe-level-tag soon">${esc(t('admin.fesLevelSoon'))}</em></div>`;
+    return `<div class="fe-levels">${pick('platform')}${pick('service')}${soon('ally')}</div>`;
+}
+// El servicio donde se verá la fecha (solo si el nivel es «Por servicio»)
+function targetField(form) {
+    if (form.level !== 'service') return '';
+    const options = [`<option value=""${form.target ? '' : ' selected'}>${esc(t('admin.fesTargetPick'))}</option>`, ...state.services.map((s) => `<option value="${esc(s.id)}"${form.target === s.id ? ' selected' : ''}>${esc((isEn() ? s.nameEn : s.nameEs) || s.nameEs)}</option>`)].join('');
+    return `<div class="admin-field fe-target" data-help-key="fes_target"><label for="fe-target">${esc(t('admin.fesTargetLabel'))}</label><select id="fe-target">${options}</select><p class="admin-hint">${esc(t('admin.fesTargetHint'))}</p></div>`;
 }
 function styleButtons(form) {
     return `<div class="fe-styles" role="group" aria-label="${esc(t('admin.fesStyleLabel'))}">${STYLE_IDS.map((id) => `<button type="button" class="fe-style-btn fe-st-${id}${form.style === id ? ' on' : ''}" data-style="${id}" aria-pressed="${form.style === id ? 'true' : 'false'}"><span class="fe-style-dot" aria-hidden="true"></span>${esc(t(`admin.fesStyle_${id}`))}</button>`).join('')}</div>`;
@@ -307,7 +320,7 @@ function editorHtml(form) {
         <p class="admin-error" id="fe-form-error" role="alert" hidden></p>
         <div class="fe-edit-grid">
             <div class="fe-form">
-                <section class="fe-sec" data-help-key="fes_levels"><h4>${esc(t('admin.fesSec1'))}</h4>${levelCards()}</section>
+                <section class="fe-sec" data-help-key="fes_levels"><h4>${esc(t('admin.fesSec1'))}</h4>${levelCards(form)}${targetField(form)}</section>
                 <section class="fe-sec" data-help-key="fes_dates"><h4>${esc(t('admin.fesSec2'))}</h4>
                     <div class="fe-row3">
                         <div class="admin-field"><label for="fe-start">${esc(t('admin.fesFrom'))}</label><input type="date" id="fe-start" value="${esc(form.startDate)}"></div>
@@ -356,9 +369,17 @@ function previewHtml(form) {
     const btn = pick('button') || t('admin.fesPrevButton');
     const dayLine = days > 1 ? t('admin.fesDayOf', { day: Math.min(2, days), days }) : t('admin.fesPrevToday');
     const explain = pick('explain');
+    const isSvc = form.level === 'service';
+    const svcName = isSvc ? (serviceName(form.target) || t('admin.fesPrevService')) : '';
     const tradCards = form.blocks.traditions ? form.traditions.filter((x) => (x[form.lang].title || x.es.title)).map((x) => `<li><i class="bx ${ICON_BOX[x.icon] || 'bx-star'}" aria-hidden="true"></i><span><strong>${esc(x[form.lang].title || x.es.title)}</strong>${(x[form.lang].text || x.es.text) ? `<br>${esc(x[form.lang].text || x.es.text)}` : ''}</span></li>`).join('') : '';
+    const hero = `<div class="fe-hero fe-st-${esc(form.style)}${isSvc ? ' fe-hero-svc' : ''}"><span class="fe-hero-kind">${esc(isSvc ? svcName : t('admin.fesPrevKind'))}</span><strong class="fe-hero-title">${esc(title)}</strong>${sub ? `<span class="fe-hero-sub">${esc(sub)}</span>` : ''}<span class="fe-hero-day">${esc(dayLine)}</span><span class="fe-hero-btn">${esc(btn)}</span></div>`;
+    // Una fecha de un servicio se ve de dos maneras: una tira dentro de su tarjeta de «Servicios» y un letrero al abrir el servicio
+    const ribbon = `<div class="fe-rib fe-st-${esc(form.style)}"><i class="bx bx-party" aria-hidden="true"></i><span><b>${esc(title)}</b>${days > 1 && form.blocks.counter ? `<small>${esc(dayLine)}</small>` : ''}</span><i class="bx bx-chevron-right" aria-hidden="true"></i></div>`;
+    const top = isSvc
+        ? `<div class="fe-prev-sec"><span class="fe-cele-cap">${esc(t('admin.fesPrevCard'))}</span><div class="fe-minicard"><strong>${esc(svcName)}</strong>${ribbon}</div></div><div class="fe-prev-sec"><span class="fe-cele-cap">${esc(t('admin.fesPrevOpen'))}</span>${hero}</div>`
+        : hero;
     return `<div class="fe-phone">
-            <div class="fe-hero fe-st-${esc(form.style)}"><span class="fe-hero-kind">${esc(t('admin.fesPrevKind'))}</span><strong class="fe-hero-title">${esc(title)}</strong>${sub ? `<span class="fe-hero-sub">${esc(sub)}</span>` : ''}<span class="fe-hero-day">${esc(dayLine)}</span><span class="fe-hero-btn">${esc(btn)}</span></div>
+            ${top}
             <div class="fe-cele">
                 <span class="fe-cele-cap">${esc(t('admin.fesPrevCele'))}</span>
                 ${explain ? `<p>${esc(explain)}</p>` : `<p class="fe-cele-empty">${esc(t('admin.fesPrevNoExplain'))}</p>`}
@@ -386,6 +407,13 @@ function bindEditor() {
     const root = $('fe-edit-view');
     $('fe-back').addEventListener('click', closeEditor);
     $('fe-cancel').addEventListener('click', closeEditor);
+    root.querySelectorAll('[data-level]').forEach((btn) => btn.addEventListener('click', () => {
+        form.level = btn.dataset.level;
+        if (form.level !== 'service') form.target = '';
+        renderEditor();
+        root.querySelector(`[data-level="${form.level}"]`)?.focus();
+    }));
+    $('fe-target')?.addEventListener('change', (e) => { form.target = e.target.value; updatePreview(); });
     $('fe-start').addEventListener('input', (e) => { form.startDate = e.target.value; $('fe-end').min = form.startDate; updatePreview(); });
     $('fe-end').addEventListener('input', (e) => { form.endDate = e.target.value; updatePreview(); });
     $('fe-repeat').addEventListener('change', (e) => { form.repeat = e.target.value; });
@@ -452,13 +480,14 @@ async function openEditor(id) {
 }
 function bodyFrom(form, publish) {
     const trad = form.traditions.filter((x) => x.es.title.trim() || x.es.text.trim() || x.en.title.trim() || x.en.text.trim());
-    const body = { startDate: form.startDate, endDate: form.endDate || form.startDate, repeat: form.repeat, style: form.style, texts: { es: { ...form.texts.es }, en: { ...form.texts.en } }, traditions: trad, blocks: { ...form.blocks } };
+    const body = { level: form.level, target: form.level === 'service' ? form.target : '', startDate: form.startDate, endDate: form.endDate || form.startDate, repeat: form.repeat, style: form.style, texts: { es: { ...form.texts.es }, en: { ...form.texts.en } }, traditions: trad, blocks: { ...form.blocks } };
     if (publish) body.publish = true;
     return body;
 }
 // Lo que se revisa antes de mandar (el servidor lo revisa igual); devuelve el código del error o ''
 function checkForm(form) {
     if (!form.texts.es.title.trim()) return 'TITLE';
+    if (form.level === 'service' && !form.target) return 'TARGET';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(form.startDate)) return 'DATE';
     if (form.endDate && !/^\d{4}-\d{2}-\d{2}$/.test(form.endDate)) return 'DATE';
     const days = durationDays(form);
@@ -496,6 +525,7 @@ function apply(out) {
     state.today = out.today || '';
     state.limits = out.limits || {};
     state.icons = Array.isArray(out.icons) && out.icons.length ? out.icons : DEFAULT_ICONS;
+    state.services = Array.isArray(out.services) ? out.services : [];
     state.maxDays = out.maxDays || 31;
     state.loaded = true;
 }
@@ -520,6 +550,7 @@ Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboa
 function wire() {
     $('fe-refresh').addEventListener('click', async () => { if (await load()) renderAll(); });
     $('fe-new').addEventListener('click', () => openEditor(0));
+    $('fe-filter-level').addEventListener('change', (event) => { state.level = event.target.value; renderTable(); applyFilters(); });
     $('fe-filter-origin').addEventListener('change', (event) => { state.origin = event.target.value; renderTable(); applyFilters(); });
     $('fe-filter-status').addEventListener('change', (event) => { state.status = event.target.value; renderTable(); applyFilters(); });
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);

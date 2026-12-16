@@ -356,7 +356,7 @@ const sup = typeof window.MiSupport === 'function'
     : null;
 // UMBRAL (Daniel, 2026-12-15): «Probar mes de prueba» y «Contratar» en cada ficha de Servicios de Umbral y la hoja de cobro; mi-umbral.js tampoco hace nada por su cuenta (sin él, las fichas salen sin esos botones).
 const um = typeof window.MiUmbral === 'function'
-    ? window.MiUmbral({ S, T, esc, store, api, fail, toast, render, locale: () => locale(), reloadMe: () => loadMe(true), look: (svc) => umLook(svc), addTexts: (code, texts) => Object.assign(D[code], texts), openPay: typeof window.MiPay === 'function' ? (svc, step) => pay.open(svc, step) : undefined })
+    ? window.MiUmbral({ S, T, esc, store, api, fail, toast, render, locale: () => locale(), reloadMe: () => loadMe(true), look: (svc) => umLook(svc), addTexts: (code, texts) => Object.assign(D[code], texts), openPay: typeof window.MiPay === 'function' ? (svc, step) => pay.open(svc, step) : undefined, ribbon: (svc) => (dt ? dt.ribbon(svc) : '') })
     : null;
 // Pago por transferencia (Daniel, 2026-12-15): después de «Contratar», la cuenta de depósito, el concepto y subir el comprobante de pago. mi-pay.js tampoco hace nada por su cuenta: sin él, «Contratar» termina con el aviso de siempre.
 const pay = typeof window.MiPay === 'function'
@@ -972,6 +972,14 @@ const navView = () => {
 // El botón «‹ Servicios» (o «‹ Inicio», si se abrió desde la tarjeta de Inicio) de Aprender y Oportunidades, que ya no son pestañas
 const backBar = () => `<div class="mi-backbar"><button type="button" class="mi-btn ghost small" data-act="svc-back">‹ ${esc(T(S.backTo === 'home' ? 'navHome' : S.backTo === 'allies' ? 'navAllies' : 'navServices'))}</button></div>`;
 
+// Qué servicio de UMBRAL es la pantalla que se está viendo (para el letrero de su fecha especial); '' = ninguno
+function svcOfScreen() {
+    if (S.view === 'fin') return 'finance';
+    if (S.view === 'inv') return 'invoices';
+    if (S.view === 'space') return 'spaces';
+    if (!S.view && S.tab === 'opp') return ln && ln.active() ? 'loans' : adv && adv.active() ? '' : 'invest'; // Oportunidades: Préstamos, Adelanto (no es de los siete) o Inversiones
+    return '';
+}
 function render() {
     applyLook();
     const active = document.activeElement && document.activeElement.id;
@@ -992,7 +1000,7 @@ function render() {
         if (S.view === 'fin' && !(fin && (fin.visible() || (S.me.spaces && S.me.spaces.needsConsent)))) S.view = ''; // (Plan Equipo entra aquí solo a aceptar el aviso de privacidad) // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
             if (S.view === 'inv' && !(inv && inv.visible())) S.view = ''; // Facturas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
-        root.innerHTML = `<div class="mi-shell">${topBar(true)}${dt ? dt.banner() : ''}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${main}</div>${navView()}${modalView()}`;
+        root.innerHTML = `<div class="mi-shell">${topBar(true)}${dt ? dt.banner() : ''}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${navView()}${modalView()}`;
     }
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
     else if (S.modal && S.modal.type === 'crop') drawCrop();

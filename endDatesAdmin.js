@@ -1,10 +1,10 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // UMBRAL · FECHAS ESPECIALES de SGN (Daniel, 2026-12-16; maqueta «Servicios con encabezado festivo», pantalla «Fechas especiales» de la Web): donde el equipo de SGN pone las fechas que ve TODA la gente en el
-// encabezado de «Servicios» de la App 2 (Pieza 2: nivel «Plataforma») y enciende o apaga las festivas de fábrica. En UMBRAL › «Para todos»; una sola hoja en el árbol de Equipo SaaS: saas-dates.
+// encabezado de «Servicios» de la App 2 (Pieza 2: nivel «Plataforma») y las de UN servicio (Pieza 3: nivel «Servicio»: su tarjeta y su pantalla al abrirlo), y enciende o apaga las festivas de fábrica. En UMBRAL › «Para todos»; una sola hoja en el árbol de Equipo SaaS: saas-dates.
 // Los datos viven en endDatesPlatformDb.js (tablas umbral_special_dates y umbral_festive_off); la lista y lo que ve la gente, en endDatesDb.js.
 //
-//   GET    /api/admin/umbral-dates                → { can:{edit,publish,remove,factory}, today, rows:[…], counts, current, limits, styles, icons }
+//   GET    /api/admin/umbral-dates                → { can:{edit,publish,remove,factory}, today, rows:[…], counts, current, limits, styles, icons, services:[{id,nameEs,nameEn}] }
 //   GET    /api/admin/umbral-dates/:id            → { date:{…con los dos idiomas}, can }
 //   POST   /api/admin/umbral-dates                → crea (borrador, o publicada si { publish:true })              «Crear y editar» (a0) [+ «Programar y retirar» (a1) si publica]
 //   PUT    /api/admin/umbral-dates/:id            → cambia los datos (y la publica si { publish:true })            a0 [+ a1]
@@ -25,6 +25,8 @@ const ITEM = 'saas-dates';
 const LEAVES = { edit: 'tabla::a0', publish: 'tabla::a1', remove: 'tabla::a2', factory: 'tabla::a3' };
 const MESSAGES = {
     NOT_FOUND: 'Esa fecha ya no existe.',
+    LEVEL: 'Elige dónde se muestra la fecha: en toda la plataforma o en un servicio.',
+    TARGET: 'Elige el servicio donde se muestra la fecha.',
     TITLE: 'Escribe el título en español (hasta 60 letras, sin números largos). El título en inglés es opcional.',
     SUBTITLE: 'El subtítulo debe ser un texto corto (hasta 80 letras) y sin números largos.',
     BUTTON: 'El texto del botón debe ser corto (hasta 24 letras) y sin números largos.',
@@ -65,6 +67,9 @@ const FIELD_LOG = [
 module.exports = function registerEndDatesAdmin(app, deps) {
     const { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endDates, endDatesPlatform: store } = deps;
     const limiter = (max) => rateLimit({ windowMs: 10 * 60 * 1000, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT', message: 'Demasiadas acciones seguidas. Espera un momento.' }, keyGenerator: (req) => `u${req.user && req.user.sub}` });
+    const serviceList = () => store.services.map((id) => ({ id, nameEs: store.serviceNames[id].es, nameEn: store.serviceNames[id].en }));
+    const levelText = (d) => (d.level === 'service' ? `Servicio: ${(store.serviceNames[d.target] || {}).es || d.target}` : 'Plataforma');
+    const FIELDS = [['main.dtFieldLevel', levelText], ...FIELD_LOG]; // el nivel y el servicio también quedan en el historial
     const readLimiter = limiter(240);
     const writeLimiter = limiter(90);
 
@@ -81,14 +86,14 @@ module.exports = function registerEndDatesAdmin(app, deps) {
     app.get('/api/admin/umbral-dates', requireAuth, requireAdmin, readLimiter, (req, res) => {
         if (!guard(req, res)) return undefined;
         noStore(res);
-        return res.json({ can: canAll(req), ...endDates.adminList(), limits: store.limits, styles: cal.STYLE_IDS.map((id) => ({ id, ...cal.STYLES[id] })), icons: cal.TRAD_ICONS, maxDays: cal.SGN_MAX_DAYS });
+        return res.json({ can: canAll(req), ...endDates.adminList(), limits: store.limits, styles: cal.STYLE_IDS.map((id) => ({ id, ...cal.STYLES[id] })), icons: cal.TRAD_ICONS, maxDays: cal.SGN_MAX_DAYS, services: serviceList() });
     });
     app.get('/api/admin/umbral-dates/:id(\\d+)', requireAuth, requireAdmin, readLimiter, (req, res) => {
         if (!guard(req, res)) return undefined;
         const date = store.get(idOf(req.params.id));
         if (!date) return fail(res, 'NOT_FOUND');
         noStore(res);
-        return res.json({ date, can: canAll(req) });
+        return res.json({ date, can: canAll(req), services: serviceList() });
     });
     app.post('/api/admin/umbral-dates', requireAuth, requireAdmin, writeLimiter, (req, res) => {
         if (!guard(req, res)) return undefined;
@@ -113,7 +118,7 @@ module.exports = function registerEndDatesAdmin(app, deps) {
         if (parsed.error) return fail(res, parsed.error);
         const done = store.update(idOf(req.params.id), parsed.value, changedByLabel(req), publish, mxToday());
         if (done.error) return fail(res, done.error);
-        for (const [fieldKey, show] of FIELD_LOG) {
+        for (const [fieldKey, show] of FIELDS) {
             const was = show(done.before); const now = show(done.row);
             if (was !== now) logSaasChange(req, TABLE_KEY, done.row.id, labelOf(done.row), fieldKey, was, now, 'update');
         }

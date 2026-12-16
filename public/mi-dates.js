@@ -14,7 +14,7 @@ const TXT = {
         dt_see: 'Ver celebración', dt_next: 'Próxima: {date} · {name}', dt_none: 'Sin fechas próximas', dt_mine: 'Mis fechas',
         dt_unit_day: 'Día', dt_unit_night: 'Noche', dt_counter: '{unit} {i} de {n} · {range}', dt_counter_s: '{unit} {i} de {n}', dt_left: 'Faltan {n}', dt_left1: 'Falta 1', dt_last_day: 'Último día', dt_last_night: 'Última noche',
         dt_today: 'Hoy', dt_tomorrow: 'Mañana', dt_in_days: 'Faltan {n} días', dt_starts: 'Empieza el {date}',
-        dt_auto_t: 'Fechas festivas automáticas', dt_auto_s: 'Calendario de México y fechas especiales de la plataforma: Posadas, Navidad, Reyes, Independencia…',
+        dt_auto_t: 'Fechas festivas automáticas', dt_auto_s: 'Calendario de México y fechas especiales de la plataforma y de los servicios: Posadas, Navidad, Reyes, Independencia…',
         dt_auto_off: 'Las fechas festivas están apagadas. Tus propias fechas siguen funcionando.',
         dt_mine_t: 'Tus fechas', dt_mine_s: 'Tienen prioridad sobre las festivas.', dt_mine_count: '{n} de {max}',
         dt_mine_empty: 'Aún no tienes fechas propias. Agrega un aniversario, un cumpleaños o una meta.',
@@ -32,7 +32,7 @@ const TXT = {
         dt_e_NAME: 'Escribe un título de hasta 60 letras, sin números de cuenta o de tarjeta.', dt_e_MESSAGE: 'El mensaje puede tener hasta 140 letras, sin números de cuenta o de tarjeta.', dt_e_STYLE: 'Elige un estilo.', dt_e_REPEAT: 'Elige cada cuánto se repite.',
         dt_e_DATE: 'Elige una fecha válida.', dt_e_LIMIT: 'Ya tienes 30 fechas propias. Borra una para agregar otra.', dt_e_NOT_FOUND: 'Esa fecha ya no existe.', dt_e_NO_DATE: 'Esa fecha ya pasó: no hay nada que recordar.', dt_e_PREF: 'No se pudo cambiar. Intenta de nuevo.',
         dt_e_load: 'No pudimos cargar tus fechas. Intenta de nuevo.', dt_e_RATE_LIMIT: 'Demasiados intentos. Espera unos minutos.',
-        dt_bell: 'Fechas especiales', dt_n_remind: 'Te lo recordamos: {name}.', dt_back_dates: 'Fechas especiales',
+        dt_back_prev: 'Volver', dt_bell: 'Fechas especiales', dt_n_remind: 'Te lo recordamos: {name}.', dt_back_dates: 'Fechas especiales',
     },
     en: {
         dt_title: 'Special dates', dt_new_t: 'New special date', dt_edit_t: 'Edit date', dt_celeb_t: 'Celebration',
@@ -40,7 +40,7 @@ const TXT = {
         dt_see: 'See the celebration', dt_next: 'Next: {date} · {name}', dt_none: 'No upcoming dates', dt_mine: 'My dates',
         dt_unit_day: 'Day', dt_unit_night: 'Night', dt_counter: '{unit} {i} of {n} · {range}', dt_counter_s: '{unit} {i} of {n}', dt_left: '{n} to go', dt_left1: '1 to go', dt_last_day: 'Last day', dt_last_night: 'Last night',
         dt_today: 'Today', dt_tomorrow: 'Tomorrow', dt_in_days: '{n} days to go', dt_starts: 'Starts {date}',
-        dt_auto_t: 'Automatic holidays', dt_auto_s: 'Mexico’s calendar and the platform’s special dates: Las Posadas, Christmas, Three Kings, Independence…',
+        dt_auto_t: 'Automatic holidays', dt_auto_s: 'Mexico’s calendar and the special dates of the platform and its services: Las Posadas, Christmas, Three Kings, Independence…',
         dt_auto_off: 'Holidays are off. Your own dates keep working.',
         dt_mine_t: 'Your dates', dt_mine_s: 'They take priority over holidays.', dt_mine_count: '{n} of {max}',
         dt_mine_empty: 'You have no dates of your own yet. Add an anniversary, a birthday or a goal.',
@@ -58,7 +58,7 @@ const TXT = {
         dt_e_NAME: 'Write a title of up to 60 letters, without account or card numbers.', dt_e_MESSAGE: 'The message can have up to 140 letters, without account or card numbers.', dt_e_STYLE: 'Choose a style.', dt_e_REPEAT: 'Choose how often it repeats.',
         dt_e_DATE: 'Choose a valid date.', dt_e_LIMIT: 'You already have 30 dates of your own. Delete one to add another.', dt_e_NOT_FOUND: 'That date no longer exists.', dt_e_NO_DATE: 'That date has passed: there is nothing to remind.', dt_e_PREF: 'It could not be changed. Try again.',
         dt_e_load: 'We could not load your dates. Try again.', dt_e_RATE_LIMIT: 'Too many attempts. Wait a few minutes.',
-        dt_bell: 'Special dates', dt_n_remind: 'Your reminder: {name}.', dt_back_dates: 'Special dates',
+        dt_back_prev: 'Back', dt_bell: 'Special dates', dt_n_remind: 'Your reminder: {name}.', dt_back_dates: 'Special dates',
     },
 };
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -168,8 +168,8 @@ window.MiDates = function MiDates(H) {
         const l = look(c); if (!l) return '';
         const sub = opts.counter ? counterLine(c) : subtitle(c);
         const showBtn = !opts.counter && (c.source === 'auto' || c.source === 'sgn');
-        return `<section class="dt-hero${opts.counter ? ' dt-big' : ''}" style="--fb:${l.bg};--fa:${l.accent}" aria-label="${esc(c.headline)}">${artOf(c)}
-            <div class="dt-hd"><span class="dt-chip">${esc(T('dt_chip', { date: shortDate(c.active || !c.startDate ? (st.today && st.today.today) || localDate() : c.startDate), kind: kindOf(c) }))}</span><h2 class="dt-h">${esc(c.headline)}</h2></div>
+        return `<section class="dt-hero${opts.counter ? ' dt-big' : ''}${opts.svc ? ' dt-svc' : ''}" style="--fb:${l.bg};--fa:${l.accent}" aria-label="${esc(c.headline)}">${artOf(c)}
+            <div class="dt-hd"><span class="dt-chip">${esc(T('dt_chip', { date: shortDate(c.active || !c.startDate ? (st.today && st.today.today) || localDate() : c.startDate), kind: c.serviceName || kindOf(c) }))}</span><h2 class="dt-h">${esc(c.headline)}</h2></div>
             ${sub ? `<p class="dt-sub">${esc(sub)}</p>` : ''}${showBtn ? `<button type="button" class="dt-see" data-act="dt-see" data-source="${esc(c.source)}" data-ref="${esc(c.key)}">${esc(c.source === 'sgn' && c.button ? c.button : T('dt_see'))}<i aria-hidden="true">${ICON.chev}</i></button>` : ''}</section>`;
     }
     const topLook = () => {
@@ -186,6 +186,19 @@ window.MiDates = function MiDates(H) {
         const nextBtn = n ? `<button type="button" class="dt-next" data-act="dt-next" data-source="${esc(n.source)}" data-ref="${esc(n.source === 'own' ? n.id : n.key)}"><i aria-hidden="true">${ICON.cal}</i><span>${esc(T('dt_next', { date: shortDate(n.date), name: n.name }))}</span></button>` : `<span class="dt-next none"><i aria-hidden="true">${ICON.cal}</i><span>${esc(T('dt_none'))}</span></span>`;
         return `<div class="dt-strip">${nextBtn}<button type="button" class="mi-btn ghost small" data-act="dt-open">${esc(T('dt_mine'))}</button></div>`;
     }
+    // ---------- fechas de UN servicio (Pieza 3): la tira en su tarjeta de «Servicios» y el letrero al abrirlo ----------
+    // Solo las de HOY: el servidor ya las filtró por idioma y por el interruptor «Fechas festivas automáticas»; si la hoja de «hoy» es de otro día, no se enseña nada viejo.
+    const serviceDate = (svc) => {
+        const c = st.today && st.today.services && st.today.services[svc];
+        return c && st.todayDay === localDate() && look(c) ? c : null;
+    };
+    function ribbon(svc) {
+        const c = serviceDate(svc); if (!c) return '';
+        const l = look(c);
+        const sub = c.days > 1 && c.counter !== false ? T('dt_counter_s', { unit: unitOf(c), i: c.dayIndex, n: c.days }) : '';
+        return `<button type="button" class="dt-rib" style="--fb:${l.bg};--fa:${l.accent}" data-act="dt-see" data-source="sgn" data-ref="${esc(c.key)}" aria-label="${esc([c.headline, sub, T('dt_see')].filter(Boolean).join('. '))}"><i aria-hidden="true">${ICON.sparkle}</i><span><b>${esc(c.headline)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><em aria-hidden="true">${ICON.chev}</em></button>`;
+    }
+    const svcBanner = (svc) => { const c = svc ? serviceDate(svc) : null; return c ? `<div class="dt-svcwrap">${hero(c, { counter: false, svc: true })}</div>` : ''; };
     const backBar = (label) => `<div class="mi-backbar" style="padding:0 0 .1rem"><button type="button" class="mi-btn ghost small" data-act="dt-back">‹ ${esc(label)}</button></div>`;
     const loader = () => `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`;
     const swatch = (style) => { const o = { fiesta: ['#0647C4', '#F72585'], celebracion: ['#8A1C4A', '#FFC300'], metas: ['#B35000', '#FFE08A'], sobrio: ['#1F2937', '#9CA3AF'] }[style] || ['#1F2937', '#9CA3AF']; return `<span class="dt-sw" style="--fb:${o[0]};--fa:${o[1]}" aria-hidden="true"></span>`; };
@@ -227,7 +240,7 @@ window.MiDates = function MiDates(H) {
                 ${e.id ? `<button type="button" class="mi-btn danger block" data-act="dt-del-ask"><span class="dt-ti" aria-hidden="true">${ICON.trash}</span>${esc(T('dt_delete'))}</button>` : ''}</form></main>`;
     }
     function celebView() {
-        const C = st.celeb; const from = st.from === 'dates' ? backBar(T('dt_back_dates')) : backBar(T('navServices'));
+        const C = st.celeb; const from = st.from === 'dates' ? backBar(T('dt_back_dates')) : backBar(T(st.celebBack && st.celebBack.view ? 'dt_back_prev' : 'navServices'));
         if (!C || (!C.data && !C.err)) return `<main class="mi-main">${from}${loader()}</main>`;
         if (!C.data) return `<main class="mi-main">${from}<p class="mi-empty">${esc(C.err)}</p><button type="button" class="mi-btn block" data-act="dt-retry">${esc(T('retry'))}</button></main>`;
         const c = C.data.celebration; const r = C.data.remind;
@@ -258,8 +271,8 @@ window.MiDates = function MiDates(H) {
         st.edit = row ? { id: row.id, name: row.name, message: row.message || '', style: row.style, repeat: row.repeat, date: row.date, busy: false, err: '' } : { id: null, name: '', message: '', style: 'celebracion', repeat: 'yearly', date: (st.today && st.today.today) || localDate(), busy: false, err: '' };
         go('date-edit');
     }
-    function openCeleb(source, ref, from) {
-        st.celeb = { source, ref, data: null, err: '', busy: false }; st.from = from || '';
+    function openCeleb(source, ref, from, back) {
+        st.celeb = { source, ref, data: null, err: '', busy: false }; st.from = from || ''; st.celebBack = back && (back.view || (back.tab && back.tab !== 'services')) ? back : null; // de dónde vino (un servicio abierto), para volver ahí
         go('celeb'); loadCelebration(source, ref);
     }
     async function save() {
@@ -305,10 +318,10 @@ window.MiDates = function MiDates(H) {
             case 'dt-open': await openDates(); break;
             case 'dt-back': {
                 if (S.view === 'date-edit') { st.edit = null; go('dates'); break; }
-                if (S.view === 'celeb') { st.celeb = null; if (st.from === 'dates') { go('dates'); loadList(); } else { S.tab = 'services'; go(''); } break; }
+                if (S.view === 'celeb') { st.celeb = null; if (st.from === 'dates') { go('dates'); loadList(); } else { const b = st.celebBack; st.celebBack = null; S.tab = b && b.tab ? b.tab : 'services'; go(b ? b.view : ''); } break; }
                 S.tab = 'services'; go(''); loadToday(false); break;
             }
-            case 'dt-see': openCeleb(el.dataset.source || 'auto', el.dataset.ref || '', ''); break;
+            case 'dt-see': openCeleb(el.dataset.source || 'auto', el.dataset.ref || '', '', { view: S.view, tab: S.tab }); break;
             case 'dt-next': openCeleb(el.dataset.source || 'auto', el.dataset.ref || '', ''); break;
             case 'dt-fest': openCeleb(el.dataset.source || 'auto', el.dataset.ref || '', 'dates'); break;
             case 'dt-add': openEdit(null); break;
@@ -346,7 +359,7 @@ window.MiDates = function MiDates(H) {
         save(); return true;
     }
     return {
-        owns: (v) => OWNED.includes(v), view, title, modal, click, input, change, submit, banner, strip,
+        owns: (v) => OWNED.includes(v), view, title, modal, click, input, change, submit, banner, strip, ribbon, svcBanner,
         topClass: () => (topLook() ? ' dt-top' : ''),
         topAttrs: () => { const l = topLook(); return l ? ` style="--fb:${l.bg};--fa:${l.accent}"` : ''; },
         enter: () => { loadToday(false); },
