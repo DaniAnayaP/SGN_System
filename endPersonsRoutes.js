@@ -414,6 +414,12 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         // los servicios activos con su precio, las últimas citas y «lo de la última vez» para pedirlo de nuevo en un toque. Todo sale de SU propio registro de cliente en ese negocio (nunca de otros clientes).
         // La marca y el nombre del negocio ya los trae /me (links); aquí solo va lo que cambia con el tiempo. Un negocio que ya no está disponible simplemente no sale.
         const nowMs = Date.now(); const mine = [];
+        // «Este mes»: el mes y la zona horaria los manda la app (?m=2026-12&tz=360, con tz = new Date().getTimezoneOffset()); sin ellos, el mes de hoy en UTC. Los límites van en ISO, que es como se guardan las citas.
+        const tzo = /^-?\d{1,3}$/.test(String(req.query.tz || '')) && Math.abs(Number(req.query.tz)) <= 840 ? Number(req.query.tz) : 0;
+        const mq = /^(20\d\d)-(0[1-9]|1[0-2])$/.exec(String(req.query.m || ''));
+        const base = new Date(nowMs - tzo * 60000); const my = mq ? Number(mq[1]) : base.getUTCFullYear(); const mm = mq ? Number(mq[2]) - 1 : base.getUTCMonth();
+        const monthAt = (y, m) => ec.isoFromMs(Date.UTC(y, m, 1) + tzo * 60000);
+        const bounds = { thisFrom: monthAt(my, mm), nextFrom: monthAt(my, mm + 1), prevFrom: monthAt(my, mm - 1) };
         const marks = store.getMarks(req.mi.person.id); const sinceIso = ec.isoFromMs(nowMs - ep.RECURRENT_DAYS * 86400000); // la estrella y la clasificación propias de cada negocio; «recurrente» cuenta las visitas de los últimos 90 días
         const brief = (a) => ({ id: a.id, status: a.status, date: a.date, time: a.time, startsAt: a.startsAt, serviceName: a.serviceName, staffName: a.staffName, siteName: a.siteName });
         for (const link of store.listLinks(req.mi.person.id)) {
@@ -422,6 +428,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             if (!view || !customer) continue;
             const { upcoming, past } = endCustomers.listCustomerAppointments(link.clientId, link.customerId, nowMs);
             const stats = endCustomers.customerStats(link.clientId, link.customerId, sinceIso);
+            const month = endCustomers.customerMonthStats(link.clientId, link.customerId, bounds);
             const mk = marks.get(link.id) || { favorite: false, classId: null };
             const services = endCustomers.listServices(link.clientId, { onlyActive: true }).slice(0, 20).map((x) => ({ id: x.id, name: x.name, durationMin: x.durationMin, price: x.price }));
             const lastSvcId = stats.last ? (stats.last.finalServiceId || stats.last.serviceId || 0) : 0;
@@ -431,7 +438,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
                 visits: stats.visits, lastDate: stats.last ? stats.last.date : '', favorite: stats.favorite ? stats.favorite.name : '',
                 starred: mk.favorite, classId: mk.classId, recent: stats.recent, recurrent: stats.recent >= ep.RECURRENT_VISITS,
                 again: again ? { serviceId: again.id, name: again.name, price: again.price, durationMin: again.durationMin, staffId: stats.last.staffId || 0, staffName: stats.last.staffName || '' } : null,
-                next: upcoming.length ? brief(upcoming[0]) : null, upcoming: upcoming.length,
+                next: upcoming.length ? brief(upcoming[0]) : null, upcoming: upcoming.length, soon: upcoming.slice(0, 3).map(brief), month,
                 history: past.filter((a) => a.status === 'done' || a.status === 'cancelled').slice(0, 5).map(brief), services,
             });
         }

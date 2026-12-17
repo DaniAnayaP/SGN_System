@@ -55,7 +55,7 @@ const TXT = {
         m_al_cl_save: 'Guarda la clasificación.', m_al_cl_save_e: 'Después ya la puedes usar en cualquier aliado.',
         m_al_cl_back: 'Regresa a la lista de clasificaciones sin guardar lo que escribiste.', m_al_cl_back_e: 'Si ya no quieres crearla.',
         m_al_cl_del: 'Quita esta clasificación. Los negocios que la tenían quedan sin clasificar; tus favoritos no se tocan.', m_al_cl_del_e: 'Si ya no la usas.',
-        m_al_home_open: 'Abre este aliado en la pestaña Aliados: su cita, su historial y lo que ofrece.', m_al_home_open_e: 'Para ver tu cita con la barbería.',
+        m_al_home_open: 'Abre este aliado en la pestaña Aliados: su cita, su historial y lo que ofrece.', m_al_home_open_e: 'Para ver tu cita con la barbería.', m_al_hm_page: 'Cambia la tarjeta de «Mis aliados»: la primera vista es el resumen de todos tus aliados y las siguientes son una por negocio, con lo que tienes pendiente, tu mes y cada cuánto sueles ir. También se cambia deslizando la tarjeta o con los puntitos.', m_al_hm_page_e: 'Toca «Siguiente» para ver tu mes con la barbería.',
         m_al_pin: 'Te lleva al formulario de «＋ Agregar un aliado» con el código de este negocio ya escrito, para que pongas el PIN que usabas allí.', m_al_pin_e: 'Si ya eras cliente de esa barbería, con otro PIN.',
         h_s_start3_t: 'Actividad', h_s_start3_w: 'Todo lo que pasa en tu cuenta, en orden, con los avisos que necesitan algo de ti arriba.', h_s_start3_e: 'Una cita confirmada, un gasto que registraste o un aviso de seguridad.',
         h_s_start4_t: 'Cuenta', h_s_start4_w: 'Tu perfil, cómo se ve la app, tu seguridad, tus notificaciones, tus datos y la ayuda.', h_s_start4_e: 'Aquí cambias tu foto, tu PIN o a qué hora no quieres avisos.',
@@ -151,7 +151,7 @@ const TXT = {
         m_al_cl_save: 'Saves the category.', m_al_cl_save_e: 'Then you can use it on any ally.',
         m_al_cl_back: 'Goes back to the list of categories without saving what you typed.', m_al_cl_back_e: 'If you no longer want to create it.',
         m_al_cl_del: 'Removes this category. The businesses that had it become not classified; your favorites are not touched.', m_al_cl_del_e: 'If you no longer use it.',
-        m_al_home_open: 'Opens this ally in the Allies tab: its appointment, its history and what it offers.', m_al_home_open_e: 'To see your appointment at the barbershop.',
+        m_al_home_open: 'Opens this ally in the Allies tab: its appointment, its history and what it offers.', m_al_home_open_e: 'To see your appointment at the barbershop.', m_al_hm_page: 'Changes the “My allies” card: the first view is the summary of all your allies and the next ones are one per business, with what you have pending, your month and how often you usually go. You can also swipe the card or use the dots.', m_al_hm_page_e: 'Tap “Next” to see your month with the barbershop.',
         m_al_pin: 'Takes you to the “＋ Add an ally” form with this business’s code already typed, so you enter the PIN you used there.', m_al_pin_e: 'If you were already a customer of that barbershop, with another PIN.',
         h_s_start3_t: 'Activity', h_s_start3_w: 'Everything that happens in your account, in order, with the notices that need something from you on top.', h_s_start3_e: 'A confirmed appointment, an expense you recorded or a security notice.',
         h_s_start4_t: 'Account', h_s_start4_w: 'Your profile, how the app looks, your security, your notifications, your data and help.', h_s_start4_e: 'Here you change your photo, your PIN or the hours you do not want notices.',
@@ -204,7 +204,7 @@ const TXT = {
 
 // Modo ayuda: de un elemento tocado a su explicación. Primero por la acción exacta (data-act + su dato), luego por familia; sin nada = explicación general.
 const BY_ACT = {
-    'al-cf': 'al_cf', 'al-class': 'al_class', 'al-class-new': 'al_class_new', 'al-cl-pick': 'al_cl_pick', 'al-cl-fav': 'al_cl_fav', 'al-cl-new': 'al_cl_new', 'al-cl-edit': 'al_cl_edit', 'al-cl-color': 'al_cl_color', 'al-cl-save': 'al_cl_save', 'al-cl-back': 'al_cl_back', 'al-cl-del': 'al_cl_del', 'al-home-open': 'al_home_open',
+    'al-cf': 'al_cf', 'al-class': 'al_class', 'al-class-new': 'al_class_new', 'al-cl-pick': 'al_cl_pick', 'al-cl-fav': 'al_cl_fav', 'al-cl-new': 'al_cl_new', 'al-cl-edit': 'al_cl_edit', 'al-cl-color': 'al_cl_color', 'al-cl-save': 'al_cl_save', 'al-cl-back': 'al_cl_back', 'al-cl-del': 'al_cl_del', 'al-home-open': 'al_home_open', 'al-hm-page': 'al_hm_page',
     'al-dm-off': 'al_dm_off', 'al-offers-only': 'al_offers_only', 'al-clear': 'al_clear', 'al-space': 'al_space', 'al-promo': 'al_promo', 'al-promo-go': 'al_promo_go', 'al-sp-tab': 'al_sp_tab',
     'dt-news': 'dt_news', 'dt-next': 'dt_next', 'dt-see': 'dt_see', 'dt-fest': 'dt_fest', 'dt-share': 'dt_share', 'dt-cat': 'dt_cat', 'dt-phrase-share': 'dt_phrase_share', 'dt-promo': 'dt_promo', 'dt-promo-all': 'dt_promo_all', 'dt-back': 'back', 'dt-retry': 'um_retry',
     bell: 'bell', lang: 'lang', logout: 'logout', 'delete-ask': 'delete', invite: 'invite', install: 'install', 'me-back': 'back', 'svc-back': 'back', 'notices-back': 'back', 'fin-home': 'svc_home', 'inv-home': 'svc_home', 'act-back': 'back', 'fin-more': 'more', 'inv-more': 'more', 'sp-more': 'more', 'act-more': 'more',

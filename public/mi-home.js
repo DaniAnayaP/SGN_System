@@ -498,7 +498,7 @@ window.MiHome = function MiHome(H) {
         n = Math.max(0, Math.min(HM.n, n));
         if (HM.page === n) return;
         HM.anim = n > HM.page ? 'r' : 'l'; HM.page = n; H.render();
-        if (keepFocus) setTimeout(() => { const b = document.querySelector(keepFocus === 'dot' || keepFocus === 'key' ? '.hm-dot.on' : '.hm-pg-next') || document.querySelector('.hm-dot.on'); if (b) b.focus({ preventScroll: true }); }, 0);
+        if (keepFocus) setTimeout(() => { const b = document.querySelector(keepFocus === 'dot' || keepFocus === 'key' ? '.hm-hero .hm-dot.on' : '.hm-hero .hm-pg-next') || document.querySelector('.hm-hero .hm-dot.on'); if (b) b.focus({ preventScroll: true }); }, 0);
     }
     // deslizar la tarjeta: a la izquierda → la vista siguiente; a la derecha → la anterior. Solo en la tarjeta que trae data-pager (hay al menos un servicio con vista).
     let swipe = null; let swipedAt = 0;

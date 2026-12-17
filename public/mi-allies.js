@@ -65,8 +65,10 @@ const TXT = {
         al_cl_nt: 'Mi clasificación', al_cl_et: 'Editar clasificación', al_cl_name: 'Nombre', al_cl_name_ph: 'Por ejemplo: Familia', al_cl_color: 'Color', al_cl_c_n: 'Color {n}', al_cl_save: 'Guardar', al_cl_back: 'Atrás', al_cl_cancel: 'Cancelar', al_cl_del: 'Quitar esta clasificación', al_cl_del_yes: 'Sí, quitarla', al_cl_del_p: 'Los negocios que la tenían quedan sin clasificar. Tus favoritos no se tocan.',
         al_cl_s0: 'Cuidado personal', al_cl_s1: 'Salud', al_cl_s2: 'Mascotas', al_cl_s3: 'Familia',
         e_CLASS_NAME: 'Escribe un nombre de hasta 24 letras.', e_CLASS_COLOR: 'Escoge un color de la lista.', e_CLASS_TOO_MANY: 'Ya tienes 12 clasificaciones. Quita una para crear otra.', e_CLASS_EXISTS: 'Ya tienes una clasificación con ese nombre.', e_NO_CLASS: 'Esa clasificación ya no existe. Cierra y vuelve a abrir.',
-        al_hm_h: 'Mis aliados', al_hm_all: 'Ver todos ({n})', al_hm_next: 'Próxima cita: {when}', al_hm_v1: '1 visita', al_hm_v: '{n} visitas', al_hm_v90: '{n} visitas en 90 días', al_hm_v0: 'Aún sin visitas', al_hm_last: 'última {when}',
-        al_hm_more1: '1 aliado más', al_hm_more: '{n} aliados más', al_hm_see: 'Ver todos en Aliados', al_hm_hint: 'Marca tus favoritos con la estrella en Aliados: toca «Clasificar».', al_hm_again: 'Pedir de nuevo: {svc}',
+        al_hm_h: 'Mis aliados', al_hm_all: 'Ver todos ({n})', al_hm_again: 'Pedir de nuevo: {svc}', al_hm_sum: 'Todos tus aliados', al_hm_sum_t: 'Resumen', al_hm_n1: '1 aliado', al_hm_n: '{n} aliados', al_hm_come: 'Lo que viene', al_hm_come_1: 'Lo que viene · 1 pendiente', al_hm_come_n: 'Lo que viene · {n} pendientes', al_hm_pend: 'Lo que tienes pendiente',
+        al_hm_none: 'Nada pendiente con este negocio.', al_hm_none_all: 'Nada pendiente con tus aliados.', al_hm_month: 'Este mes · {month}', al_hm_t_vis: 'Visitas', al_hm_t_spent: 'Gastaste', al_hm_t_last: 'Última vez', al_hm_t_due: 'Ya te toca', al_hm_t_prev: 'mes pasado {v}', al_hm_t_nocharge: 'sin cobro anotado', al_hm_t_v0: 'Aún sin visitas', al_hm_t_due1: '1 negocio', al_hm_t_dueN: '{n} negocios', al_hm_t_dueNone: 'Ninguno',
+        al_hm_split: 'En qué negocio gastaste', al_hm_split_none: 'Aún no hay gastos anotados este mes.', al_hm_other: 'Otros', al_hm_s_wait: 'Esperando al negocio', al_hm_s_wait_s: 'Esperando', al_hm_s_ok: 'Confirmada', al_hm_appt: 'Cita', al_hm_with: 'con {name}', al_hm_more_p1: '+1 más', al_hm_more_p: '+{n} más',
+        al_hm_r_cad: 'Sueles ir {cad}', al_hm_c_d1: 'cada día', al_hm_c_d: 'cada {n} días', al_hm_c_m1: 'cada mes', al_hm_c_m: 'cada {n} meses', al_hm_r_set: 'Ya tienes cita', al_hm_r_due: 'Ya te toca', al_hm_r_soon: 'Pronto te toca', al_hm_r_ok: 'Va con tu ritmo', al_hm_r_since: 'Tu última visita fue {when}.', al_hm_r_none: 'Tu ritmo aparece desde tu segunda visita.', al_hm_open: 'Abrir', al_hm_all_btn: 'Ver todos mis aliados ({n})', al_hm_pager: 'Vistas de Mis aliados', al_hm_next_aria: 'Ver: {name}',
         al_ago_0: 'hoy', al_ago_1: 'ayer', al_ago_d: 'hace {n} días', al_ago_m1: 'hace 1 mes', al_ago_m: 'hace {n} meses', al_ago_y: 'hace más de un año',
     },
     en: {
@@ -119,8 +121,10 @@ const TXT = {
         al_cl_nt: 'My category', al_cl_et: 'Edit category', al_cl_name: 'Name', al_cl_name_ph: 'For example: Family', al_cl_color: 'Color', al_cl_c_n: 'Color {n}', al_cl_save: 'Save', al_cl_back: 'Back', al_cl_cancel: 'Cancel', al_cl_del: 'Remove this category', al_cl_del_yes: 'Yes, remove it', al_cl_del_p: 'The businesses that had it become not classified. Your favorites are not touched.',
         al_cl_s0: 'Personal care', al_cl_s1: 'Health', al_cl_s2: 'Pets', al_cl_s3: 'Family',
         e_CLASS_NAME: 'Write a name of up to 24 letters.', e_CLASS_COLOR: 'Pick a color from the list.', e_CLASS_TOO_MANY: 'You already have 12 categories. Remove one to create another.', e_CLASS_EXISTS: 'You already have a category with that name.', e_NO_CLASS: 'That category no longer exists. Close this and open it again.',
-        al_hm_h: 'My allies', al_hm_all: 'See all ({n})', al_hm_next: 'Next appointment: {when}', al_hm_v1: '1 visit', al_hm_v: '{n} visits', al_hm_v90: '{n} visits in 90 days', al_hm_v0: 'No visits yet', al_hm_last: 'last {when}',
-        al_hm_more1: '1 more ally', al_hm_more: '{n} more allies', al_hm_see: 'See all in Allies', al_hm_hint: 'Mark your favorites with the star in Allies: tap “Classify”.', al_hm_again: 'Ask again: {svc}',
+        al_hm_h: 'My allies', al_hm_all: 'See all ({n})', al_hm_again: 'Ask again: {svc}', al_hm_sum: 'All your allies', al_hm_sum_t: 'Summary', al_hm_n1: '1 ally', al_hm_n: '{n} allies', al_hm_come: 'Coming up', al_hm_come_1: 'Coming up · 1 pending', al_hm_come_n: 'Coming up · {n} pending', al_hm_pend: 'What you have pending',
+        al_hm_none: 'Nothing pending with this business.', al_hm_none_all: 'Nothing pending with your allies.', al_hm_month: 'This month · {month}', al_hm_t_vis: 'Visits', al_hm_t_spent: 'You spent', al_hm_t_last: 'Last time', al_hm_t_due: 'Due now', al_hm_t_prev: 'last month {v}', al_hm_t_nocharge: 'no charge recorded', al_hm_t_v0: 'No visits yet', al_hm_t_due1: '1 business', al_hm_t_dueN: '{n} businesses', al_hm_t_dueNone: 'None',
+        al_hm_split: 'Where you spent', al_hm_split_none: 'No spending recorded this month yet.', al_hm_other: 'Others', al_hm_s_wait: 'Waiting for the business', al_hm_s_wait_s: 'Waiting', al_hm_s_ok: 'Confirmed', al_hm_appt: 'Appointment', al_hm_with: 'with {name}', al_hm_more_p1: '+1 more', al_hm_more_p: '+{n} more',
+        al_hm_r_cad: 'You usually go {cad}', al_hm_c_d1: 'every day', al_hm_c_d: 'every {n} days', al_hm_c_m1: 'every month', al_hm_c_m: 'every {n} months', al_hm_r_set: 'You have an appointment', al_hm_r_due: 'Time to go', al_hm_r_soon: 'Almost time', al_hm_r_ok: 'On your rhythm', al_hm_r_since: 'Your last visit was {when}.', al_hm_r_none: 'Your rhythm appears from your second visit.', al_hm_open: 'Open', al_hm_all_btn: 'See all my allies ({n})', al_hm_pager: 'My allies views', al_hm_next_aria: 'View: {name}',
         al_ago_0: 'today', al_ago_1: 'yesterday', al_ago_d: '{n} days ago', al_ago_m1: '1 month ago', al_ago_m: '{n} months ago', al_ago_y: 'over a year ago',
     },
 };
@@ -135,6 +139,7 @@ const TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const STORE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3M10 20v-4h4v4"/></svg>';
 const FIND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/></svg>';
 const STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>';
+const PEOPLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.8"/><path d="M16 14.2A5.2 5.2 0 0 1 21.5 19"/></svg>';
 const STAR_O = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>';
 const REPEAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4h-4"/></svg>';
 const PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
@@ -146,7 +151,7 @@ window.MiAllies = function MiAllies(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     // classes: las clasificaciones propias de la persona (de /allies); cf: el botón de arriba que está prendido («all», «fav» o el número de una clasificación)
-    const fresh = () => ({ data: null, mine: [], classes: [], cf: 'all', vids: [], seq: 0, error: false, q: '', giros: [], open: {}, sel: 0, y: 0, demoMine: 0, onlyOffers: false, sp: -1, spTab: 'promos' });
+    const fresh = () => ({ data: null, mine: [], classes: [], cf: 'all', vids: [], seq: 0, error: false, q: '', giros: [], open: {}, sel: 0, y: 0, demoMine: 0, onlyOffers: false, sp: -1, spTab: 'promos', hp: 0, hpAnim: '' });
     let A = fresh();
     const visible = () => !!(S.token && S.me && !S.me.mustChange);
     const shown = () => !!document.querySelector('.al-main'); // mi pantalla está en pantalla (así un dato que llega tarde no repinta otra)
@@ -299,7 +304,7 @@ window.MiAllies = function MiAllies(H) {
     async function load() {
         const seq = ++A.seq; A.error = false;
         let data = null; let mine = []; let classes = [];
-        try { const out = await H.api('GET', '/allies'); data = out.allies || []; mine = out.mine || []; classes = out.classes || []; } catch (e) { if (H.fail(e, true)) return; A.error = true; }
+        try { const out = await H.api('GET', `/allies?m=${todayKey().slice(0, 7)}&tz=${new Date().getTimezoneOffset()}`); data = out.allies || []; mine = out.mine || []; classes = out.classes || []; } catch (e) { if (H.fail(e, true)) return; A.error = true; }
         if (seq !== A.seq) return; // llegó otra lectura después: esta ya no vale
         if (data) { A.data = data; A.mine = mine; A.classes = classes; injectDemo(); }
         const L = H.learn();
@@ -719,6 +724,7 @@ window.MiAllies = function MiAllies(H) {
                 await sheetStep(async () => { const out = await H.api('DELETE', `/classes/${m.editId}`); A.classes = out.classes || []; A.mine.forEach((x) => { if (x.classId === m.editId) x.classId = null; }); m.mode = 'pick'; m.delAsk = false; m.editId = 0; m.want = '[data-act="al-cl-new"]'; });
                 break;
             }
+            case 'al-hm-page': goHome(Number(el.dataset.page) || 0, document.activeElement === el ? (el.classList.contains('hm-dot') ? 'dot' : 'next') : ''); break;
             case 'al-home-open': { const id = Number(el.dataset.link); openFromNews(id); markSeen(id); H.gotoTab('allies', true); window.scrollTo(0, 0); break; } // desde Inicio: abre ese aliado en la pestaña Aliados
             default: break;
         }
@@ -735,9 +741,94 @@ window.MiAllies = function MiAllies(H) {
     async function newsLoad() { if (!visible() || A.newsBusy || Date.now() - (A.newsAt || 0) < (A.data ? 120000 : 30000)) return false; A.newsBusy = true; try { await load(); } finally { A.newsAt = Date.now(); A.newsBusy = false; } return true; } // (cada 2 minutos como mucho; si la lectura falló, se espera 30 segundos para volver a intentar)
     const openFromNews = (linkId) => { A.sel = Number(linkId) || 0; A.sp = -1; A.y = 0; }; // después se llama a gotoTab('allies', true): así el aliado queda abierto
 
-    // «Inicio» › «Mis aliados» (Daniel, 2026-12-16): un resumen rápido, solo con lo que ya se leyó de /allies (Inicio lo pide con newsLoad). Arriba, la cita más próxima; abajo, hasta 4 aliados: primero los favoritos (la estrella)
-    // y luego los recurrentes (3 visitas o más en 90 días, lo detecta la app); si todavía no hay ninguno de los dos, los últimos que visitó y un aviso para marcar favoritos. ids = los aliados que NO ocultó de Inicio; total = todos los que tiene.
-    // Sin datos todavía (o con un error) devuelve '' y Inicio sigue con la fila de siempre.
+    // «Inicio» › «Mis aliados» (Daniel, 2026-12-16): una tarjeta con VARIAS VISTAS, como la de «Tu Umbral». La PRIMERA es el resumen de TODOS los aliados juntos (lo que viene, el mes sumado y en qué negocio se gasta) y, a la derecha, UNA por cada negocio:
+    // lo que se tiene pendiente con él (citas pedidas que el negocio aún no confirma y confirmadas por venir), su mes (visitas y gasto contra el mes pasado) y el ritmo con que se suele ir. Se pasa con el botón de abajo, con los puntitos o deslizando.
+    // Todo sale de lo que ya se leyó de /allies (Inicio lo pide con newsLoad). Orden de los negocios: primero los que tienen una cita pedida o por venir (la más cercana primero), luego los favoritos (la estrella), los recurrentes (3 visitas o más en 90 días, lo detecta la app) y el resto por su última visita.
+    // Todas las vistas van pintadas en la MISMA celda (las que no se ven, escondidas): así la tarjeta mide siempre lo de la vista más alta y lo de abajo no se mueve al cambiar de vista.
+    // ids = los aliados que NO ocultó de Inicio; total = todos los que tiene. Sin datos todavía (o con un error) devuelve '' y Inicio sigue con la fila de siempre.
+    const HOME_MAX = 10; // negocios con vista propia; el resto se ve en «Ver todos»
+    const HV = { n: 0 }; // la última vista de la tarjeta (cuántas hay menos una)
+    const amtF = (n, cur) => { const v = Number(n) || 0; try { return new Intl.NumberFormat(H.locale(), { style: 'currency', currency: cur || 'MXN', ...(v >= 100000 ? { notation: 'compact', maximumFractionDigits: 1 } : { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }) }).format(v); } catch { return `$${v}`; } };
+    const amtSpan = (n, cur) => `<span class="hm-amt">${esc(amtF(n, cur))}</span>`; // con el ojito de Inicio cerrado, los montos se borran
+    const withAmt = (key, html) => esc(T(key, { v: '\u0001' })).replace('\u0001', html);
+    const cadText = (d) => { if (d <= 1) return T('al_hm_c_d1'); if (d < 45) return T('al_hm_c_d', { n: d }); const m = Math.round(d / 30); return m <= 1 ? T('al_hm_c_m1') : T('al_hm_c_m', { n: m }); };
+    // el ritmo de un negocio: cada cuántos días suele ir la persona (el servidor lo saca de sus visitas hechas) frente a los días que lleva sin ir
+    function rhythmOf(st) {
+        const cad = st && st.month ? Number(st.month.cadenceDays) : 0; const since = st && st.lastDate ? -dayDiff(st.lastDate) : NaN;
+        if (!(cad > 0) || !(since >= 0)) return null;
+        const ratio = since / cad;
+        const d = st.upcoming > 0 ? ['al_hm_r_set', false] : ratio >= 1 ? ['al_hm_r_due', true] : ratio >= 0.8 ? ['al_hm_r_soon', false] : ['al_hm_r_ok', false];
+        return { cad, pct: Math.max(4, Math.min(100, Math.round(ratio * 100))), label: d[0], warn: d[1] };
+    }
+    const soonOf = (st) => (st.soon && st.soon.length ? st.soon : st.next ? [st.next] : []);
+    function pendItem(a, extra, short) {
+        const wait = a.status === 'pending';
+        const sub = [whenText(a), extra].filter(Boolean).join(' · ');
+        return `<div class="al-hmv-pi"><span class="al-hmv-pc">${CAL}</span><span class="al-hmv-pt"><b>${esc(a.serviceName || T('al_hm_appt'))}</b><small>${esc(sub)}</small></span><span class="al-hmv-st ${wait ? 'wn' : 'ok'}">${esc(T(wait ? (short ? 'al_hm_s_wait_s' : 'al_hm_s_wait') : 'al_hm_s_ok'))}</span></div>`;
+    }
+    const tile = (label, value, small) => `<span class="al-hmv-k"><em>${esc(label)}</em><b>${value}</b>${small ? `<small>${small}</small>` : ''}</span>`;
+    const monthName = () => new Date().toLocaleDateString(H.locale(), { month: 'long' });
+    function ownMonth(st) { // visitas y gasto de ESTE negocio, este mes y el pasado
+        const mo = st.month; const cur = st.currency;
+        const prevN = mo ? mo.prevVisits : 0;
+        const vis = tile(T('al_hm_t_vis'), String(mo ? mo.visits : 0), esc(T('al_hm_t_prev', { v: String(prevN) })));
+        const spentNow = mo && mo.spent !== null && mo.spent !== undefined ? mo.spent : (mo && mo.visits === 0 ? 0 : null);
+        const spentPrev = mo && mo.prevSpent !== null && mo.prevSpent !== undefined ? mo.prevSpent : (prevN === 0 ? 0 : null);
+        const spent = spentNow === null ? tile(T('al_hm_t_spent'), '—', esc(T('al_hm_t_nocharge'))) : tile(T('al_hm_t_spent'), amtSpan(spentNow, cur), spentPrev === null ? '' : withAmt('al_hm_t_prev', amtSpan(spentPrev, cur)));
+        const ago = st.visits > 0 && st.lastDate ? agoText(st.lastDate) : '';
+        const last = tile(T('al_hm_t_last'), ago ? esc(ago) : '—', st.visits > 0 && st.again ? esc(st.again.name) : ago ? '' : esc(T('al_hm_t_v0')));
+        return `<div class="al-hmv-tiles">${vis}${spent}${last}</div>`;
+    }
+    function allyView(r) {
+        const { l, st } = r; const soon = soonOf(st); const more = Math.max(0, (st.upcoming || soon.length) - 2);
+        const pend = soon.length
+            ? soon.slice(0, 2).map((a) => pendItem(a, a.staffName ? T('al_hm_with', { name: a.staffName }) : '')).join('') + (more ? `<small class="al-hmv-more">${esc(T(more === 1 ? 'al_hm_more_p1' : 'al_hm_more_p', { n: more }))}</small>` : '')
+            : `<p class="al-hmv-none">${esc(T('al_hm_none'))}</p>`;
+        const rh = rhythmOf(st); const tags = tagsOf(st);
+        const rhythm = rh
+            ? `<div class="al-hmv-rt"><div class="al-hmv-rtt"><span>${esc(T('al_hm_r_cad', { cad: cadText(rh.cad) }))}</span><b class="${rh.warn ? 'wn' : 'ok'}">${esc(T(rh.label))}</b></div><span class="al-hmv-bar" aria-hidden="true"><i class="${rh.warn ? 'wn' : 'ok'}" style="width:${rh.pct}%"></i></span><small>${esc(T('al_hm_r_since', { when: agoText(st.lastDate) }))}</small></div>`
+            : `<p class="al-hmv-note">${esc(T('al_hm_r_none'))}</p>`;
+        const a = st.again;
+        return `<button type="button" class="al-hmv-hd" data-act="al-home-open" data-link="${l.id}"><span class="al-hmv-lg" ${brand(l)}>${logo(l)}</span><span class="al-hmv-ht"><b>${esc(l.name)}${starOf(st)}</b>${tags ? `<span class="al-tags">${tags}</span>` : ''}</span><i class="al-chev">${CHEV}</i></button>`
+            + `<div><p class="al-hmv-lbl">${esc(T('al_hm_pend'))}</p><div class="al-hmv-pd">${pend}</div></div>`
+            + `<div><p class="al-hmv-lbl">${esc(T('al_hm_month', { month: monthName() }))}</p>${ownMonth(st)}</div>${rhythm}`
+            + `<div class="al-hmv-ft">${a ? `<button type="button" class="al-hmv-again" data-act="al-again" data-link="${l.id}" data-svc="${a.serviceId}" data-staff="${a.staffId || 0}">${REPEAT}<span>${esc(T('al_hm_again', { svc: a.name }))}</span></button>` : '<span></span>'}<button type="button" class="al-hmv-go" data-act="al-home-open" data-link="${l.id}"><span>${esc(T('al_hm_open'))}</span>${CHEV}</button></div>`;
+    }
+    // la primera vista: todos los aliados juntos
+    function sumView(rowsAll) {
+        const n = rowsAll.length;
+        const flat = []; let pendN = 0;
+        rowsAll.forEach((r) => { pendN += Number(r.st.upcoming) || 0; soonOf(r.st).forEach((a) => flat.push({ a, biz: r.l.name })); });
+        flat.sort((x, y) => Date.parse(x.a.startsAt) - Date.parse(y.a.startsAt));
+        const sh = flat.slice(0, 3); const more = Math.max(0, pendN - sh.length);
+        const pend = sh.length ? sh.map((x) => pendItem(x.a, x.biz, true)).join('') + (more ? `<small class="al-hmv-more">${esc(T(more === 1 ? 'al_hm_more_p1' : 'al_hm_more_p', { n: more }))}</small>` : '') : `<p class="al-hmv-none">${esc(T('al_hm_none_all'))}</p>`;
+        const withMonth = rowsAll.filter((r) => r.st.month);
+        let month = '';
+        if (withMonth.length) {
+            const vis = withMonth.reduce((s, r) => s + r.st.month.visits, 0); const visP = withMonth.reduce((s, r) => s + r.st.month.prevVisits, 0);
+            const byCur = new Map(); // moneda → { now, prev }: los negocios pueden cobrar en monedas distintas, así que no se mezclan
+            withMonth.forEach((r) => { const c = r.st.currency || 'MXN'; const e = byCur.get(c) || { now: 0, prev: 0, kn: false }; const m = r.st.month; if (m.spent !== null && m.spent !== undefined) { e.now += m.spent; e.kn = true; } if (m.prevSpent !== null && m.prevSpent !== undefined) e.prev += m.prevSpent; byCur.set(c, e); });
+            const curs = Array.from(byCur.entries()).sort((x, y) => y[1].now - x[1].now);
+            const anyKnown = curs.some((x) => x[1].kn);
+            const spentVal = anyKnown ? curs.slice(0, 2).map((x) => amtSpan(x[1].now, x[0])).join(' · ') : '—';
+            const spentSmall = !anyKnown ? esc(T('al_hm_t_nocharge')) : curs.length === 1 ? withAmt('al_hm_t_prev', amtSpan(curs[0][1].prev, curs[0][0])) : '';
+            const due = rowsAll.filter((r) => { const x = rhythmOf(r.st); return x && x.warn; });
+            const dueSmall = due.slice(0, 2).map((r) => esc(r.l.name)).join(', ');
+            const dueVal = due.length ? esc(T(due.length === 1 ? 'al_hm_t_due1' : 'al_hm_t_dueN', { n: due.length })) : esc(T('al_hm_t_dueNone'));
+            // en qué negocio se gastó este mes (en la moneda con más gasto): los tres que más y «Otros»
+            const main = curs[0] ? curs[0][0] : 'MXN';
+            const parts = withMonth.filter((r) => (r.st.currency || 'MXN') === main && r.st.month.spent > 0).map((r) => ({ name: r.l.name, v: r.st.month.spent })).sort((x, y) => y.v - x.v);
+            const tot = parts.reduce((s, x) => s + x.v, 0); const segs = parts.slice(0, 3); const rest = parts.slice(3).reduce((s, x) => s + x.v, 0); if (rest > 0) segs.push({ name: T('al_hm_other'), v: rest });
+            const cols = ['var(--mi-blue)', 'var(--mi-ok)', 'var(--mi-warn)', 'var(--mi-muted)'];
+            const split = tot > 0
+                ? `<div class="al-hmv-rt"><div class="al-hmv-rtt"><span>${esc(T('al_hm_split'))}</span></div><span class="al-hmv-stk" role="img" aria-label="${esc(T('al_hm_split'))}">${segs.map((x, i) => `<i style="width:${((x.v / tot) * 100).toFixed(1)}%;background:${cols[i]}"></i>`).join('')}</span><ul class="al-hmv-lgd">${segs.map((x, i) => `<li><i style="background:${cols[i]}"></i><span>${esc(x.name)}<b>${amtSpan(x.v, main)}</b></span></li>`).join('')}</ul></div>`
+                : `<p class="al-hmv-note">${esc(T('al_hm_split_none'))}</p>`;
+            month = `<div><p class="al-hmv-lbl">${esc(T('al_hm_month', { month: monthName() }))}</p><div class="al-hmv-tiles">${tile(T('al_hm_t_vis'), String(vis), esc(T('al_hm_t_prev', { v: String(visP) })))}${tile(T('al_hm_t_spent'), spentVal, spentSmall)}${tile(T('al_hm_t_due'), dueVal, dueSmall)}</div></div>${split}`;
+        }
+        return `<div class="al-hmv-hd al-hmv-sumhd"><span class="al-hmv-sum">${PEOPLE}</span><span class="al-hmv-ht"><b>${esc(T('al_hm_sum'))}</b></span><span class="al-ct">${esc(T(n === 1 ? 'al_hm_n1' : 'al_hm_n', { n }))}</span></div>`
+            + `<div><p class="al-hmv-lbl">${esc(pendN ? T(pendN === 1 ? 'al_hm_come_1' : 'al_hm_come_n', { n: pendN }) : T('al_hm_come'))}</p><div class="al-hmv-pd">${pend}</div></div>${month}`
+            + `<div class="al-hmv-ft"><button type="button" class="al-hmv-all" data-act="tab" data-tab="allies"><span>${esc(T('al_hm_all_btn', { n }))}</span>${CHEV}</button></div>`;
+    }
     function homeCard(ids, total) {
         if (!visible() || !A.data) return '';
         const by = mineBy(); const mark = new Set(ids);
@@ -745,26 +836,44 @@ window.MiAllies = function MiAllies(H) {
         if (!cand.length) return '';
         const lastOf = (r) => r.st.lastDate || '';
         const byLast = (a, b) => (lastOf(a) < lastOf(b) ? 1 : lastOf(a) > lastOf(b) ? -1 : a.l.id - b.l.id);
-        let pool = cand.filter((r) => r.st.starred).sort(byLast).concat(cand.filter((r) => !r.st.starred && r.st.recurrent).sort(byLast)); let hint = false;
-        if (!pool.length) { pool = cand.slice().sort(byLast); hint = true; }
-        const shownRows = pool.slice(0, 4); const more = cand.length - shownRows.length;
-        const nx = cand.filter((r) => r.st.next).sort((a, b) => Date.parse(a.st.next.startsAt) - Date.parse(b.st.next.startsAt))[0];
-        const next = nx ? `<button type="button" class="al-hm-next" data-act="al-home-open" data-link="${nx.l.id}">${CAL}<span><b>${esc(T('al_hm_next', { when: whenText(nx.st.next) }))}</b><small>${esc([nx.l.name, nx.st.next.serviceName].filter(Boolean).join(' · '))}</small></span><i class="al-chev">${CHEV}</i></button>` : '';
-        const sub = (r) => {
-            const s = r.st; const v = s.recurrent ? T('al_hm_v90', { n: s.recent }) : s.visits === 1 ? T('al_hm_v1') : s.visits > 1 ? T('al_hm_v', { n: s.visits }) : T('al_hm_v0');
-            const ago = s.visits > 0 && s.lastDate ? agoText(s.lastDate) : '';
-            return ago ? `${v} · ${T('al_hm_last', { when: ago })}` : v;
-        };
-        const row = (r) => {
-            const a = r.st.again; const tags = tagsOf(r.st);
-            return `<div class="al-hm-row"><button type="button" class="al-hm-main" data-act="al-home-open" data-link="${r.l.id}"><span class="al-hm-lg" ${brand(r.l)}>${logo(r.l)}</span><span class="al-hm-tx"><b>${esc(r.l.name)}${starOf(r.st)}</b><small>${esc(sub(r))}</small>${tags ? `<span class="al-tags">${tags}</span>` : ''}</span></button>`
-                + `${a ? `<button type="button" class="al-hm-again" data-act="al-again" data-link="${r.l.id}" data-svc="${a.serviceId}" data-staff="${a.staffId || 0}" aria-label="${esc(T('al_hm_again', { svc: a.name }))}">${REPEAT}</button>` : ''}</div>`;
-        };
-        const foot = more > 0 ? `<button type="button" class="al-hm-foot" data-act="tab" data-tab="allies"><span>${esc(T(more === 1 ? 'al_hm_more1' : 'al_hm_more', { n: more }))}</span><b>${esc(T('al_hm_see'))}</b></button>` : '';
-        const tip = hint ? `<button type="button" class="al-hm-hint" data-act="tab" data-tab="allies">${STAR_O}<span>${esc(T('al_hm_hint'))}</span></button>` : '';
+        const at = (r) => (r.st.next ? Date.parse(r.st.next.startsAt) : Infinity);
+        const grp = (r) => (r.st.next ? 0 : r.st.starred ? 1 : r.st.recurrent ? 2 : 3);
+        const shown = cand.slice().sort((a, b) => { const g = grp(a) - grp(b); if (g) return g; if (grp(a) === 0 && at(a) !== at(b)) return at(a) - at(b); return byLast(a, b); }).slice(0, HOME_MAX);
+        const names = [T('al_hm_sum_t')].concat(shown.map((r) => r.l.name));
+        HV.n = names.length - 1; const page = Math.max(0, Math.min(A.hp || 0, HV.n)); A.hp = page;
+        const an = A.hpAnim; A.hpAnim = '';
+        const views = [sumView(cand)].concat(shown.map(allyView));
+        const stack = views.map((v, i) => `<div class="al-hmv${i === page ? ` on${an ? ` hm-in-${an}` : ''}` : ''}"${i === page ? '' : ' aria-hidden="true"'}>${v}</div>`).join('');
+        const dot = (i) => `<button type="button" id="mi-al-dot-${i}" class="hm-dot${page === i ? ' on' : ''}" data-act="al-hm-page" data-page="${i}" aria-label="${esc(names[i])}"${page === i ? ' aria-current="true"' : ''}></button>`;
+        const side = page < HV.n ? `<button type="button" id="mi-al-next" class="hm-pg-next" data-act="al-hm-page" data-page="${page + 1}" aria-label="${esc(T('al_hm_next_aria', { name: names[page + 1] }))}"><span>${esc(names[page + 1])}</span>${CHEV}</button>` : '<span></span>';
+        const pager = `<div class="hm-pager${names.length > 5 ? ' hm-many' : ''}" role="group" aria-label="${esc(T('al_hm_pager'))}"><span class="hm-pg-l"></span><span class="hm-dots">${names.map((_, i) => dot(i)).join('')}</span><span class="hm-pg-r">${side}</span></div>`;
         return `<section class="hm-sec al-hm" aria-labelledby="al-hm-t"><div class="hm-sl"><span id="al-hm-t">${esc(T('al_hm_h'))}</span><a role="button" tabindex="0" data-act="tab" data-tab="allies">${esc(T('al_hm_all', { n: total }))}</a></div>`
-            + `<div class="hm-card al-hm-card">${next}${shownRows.map(row).join('')}${tip}${foot}</div></section>`;
+            + `<div class="hm-card al-hmv-card" data-pager="1"><div class="al-hmv-stack">${stack}</div>${pager}</div></section>`;
     }
+    // cambia de vista en la tarjeta de «Mis aliados» de Inicio: 0 = el resumen de todos, 1…n = un negocio. Si el foco estaba en el botón que se tocó, pasa al botón equivalente de la vista nueva.
+    function goHome(n, keepFocus) {
+        n = Math.max(0, Math.min(HV.n, n));
+        if ((A.hp || 0) === n) return;
+        A.hpAnim = n > (A.hp || 0) ? 'r' : 'l'; A.hp = n; H.render();
+        if (keepFocus) setTimeout(() => { const b = document.querySelector(keepFocus === 'next' ? '.al-hm .hm-pg-next' : '.al-hm .hm-dot.on') || document.querySelector('.al-hm .hm-dot.on'); if (b) b.focus({ preventScroll: true }); }, 0);
+    }
+    // deslizar la tarjeta: a la izquierda → la vista siguiente; a la derecha → la anterior (igual que en «Tu Umbral»); las flechas del teclado también
+    let sw = null; let swAt = 0;
+    document.addEventListener('pointerdown', (e) => { const c = e.target && e.target.closest ? e.target.closest('.al-hmv-card') : null; sw = c && e.isPrimary !== false ? { x: e.clientX, y: e.clientY } : null; });
+    document.addEventListener('pointercancel', () => { sw = null; });
+    document.addEventListener('pointerup', (e) => {
+        if (!sw) return;
+        const dx = e.clientX - sw.x; const dy = e.clientY - sw.y; sw = null;
+        if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+        if (S.tab !== 'home' || S.view || S.modal) return;
+        swAt = Date.now(); goHome((A.hp || 0) + (dx < 0 ? 1 : -1), false);
+    });
+    document.addEventListener('click', (e) => { if (Date.now() - swAt < 350) { e.stopPropagation(); e.preventDefault(); } }, true); // lo que se desliza no cuenta como toque
+    document.addEventListener('keydown', (e) => {
+        if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || S.modal || S.view) return;
+        const t = e.target; if (!(t && t.closest && t.closest('.al-hmv-card'))) return;
+        e.preventDefault(); goHome((A.hp || 0) + (e.key === 'ArrowRight' ? 1 : -1), 'key');
+    });
     return { visible, view, enter, afterLinks, modal, focus, click, input, reset, newsOffers, newsLoad, openFromNews, homeCard };
 };
 })();

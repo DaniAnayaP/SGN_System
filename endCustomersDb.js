@@ -407,6 +407,23 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         const rc = sinceIso ? db.prepare(`SELECT COUNT(*) AS n FROM ec_appointments WHERE client_id = ? AND customer_id = ? AND status = 'done' AND starts_at >= ?`).get(clientId, cid, String(sinceIso)) : null;
         return { visits: n ? n.n : 0, recent: rc ? rc.n : 0, last: lastRow ? mapAppointment(lastRow, tz, new Map()) : null, favorite: fav ? { name: fav.name, count: fav.n } : null };
     }
+    // «Aliados» › «Este mes» (App 2, Daniel 2026-12-16): lo que la persona lleva con ESTE negocio en el mes y en el anterior, y su ritmo. Es SU propio registro (nunca de otros clientes) y solo cuenta citas HECHAS, por el día en que fueron.
+    //   · bounds = { thisFrom, nextFrom, prevFrom }: el inicio del mes, del siguiente y del anterior, ya en ISO (los pone quien llama según la hora de la persona).
+    //   · spent = lo que el negocio anotó que cobró (charge_amount; si no anotó cobro, el precio final). Si ninguna cita del mes trae monto, queda en null (la app dice «sin cobro anotado») en vez de inventar un 0.
+    //   · cadenceDays = el promedio de días entre sus últimas visitas hechas (hacen falta al menos dos); doneCount = cuántas citas hechas hay.
+    function customerMonthStats(clientId, customerId, bounds) {
+        const rows = db.prepare(`SELECT starts_at AS at, COALESCE(charge_amount, final_price) AS amt FROM ec_appointments WHERE client_id = ? AND customer_id = ? AND status = 'done' ORDER BY starts_at DESC LIMIT 400`).all(clientId, Number(customerId) || 0);
+        const bucket = (from, to) => {
+            let visits = 0; let spent = 0; let known = false;
+            for (const r of rows) { if (r.at >= from && r.at < to) { visits += 1; if (r.amt !== null && r.amt !== undefined) { spent += Number(r.amt) || 0; known = true; } } }
+            return { visits, spent: known ? Math.round(spent * 100) / 100 : null };
+        };
+        const cur = bucket(bounds.thisFrom, bounds.nextFrom); const prev = bucket(bounds.prevFrom, bounds.thisFrom);
+        const times = rows.slice(0, 7).map((r) => Date.parse(r.at)).filter((t) => !Number.isNaN(t)); // de la más reciente hacia atrás
+        let cadenceDays = null;
+        if (times.length >= 2) { let sum = 0; for (let i = 0; i < times.length - 1; i++) sum += times[i] - times[i + 1]; cadenceDays = Math.max(1, Math.round(sum / (times.length - 1) / 864e5)); }
+        return { visits: cur.visits, spent: cur.spent, prevVisits: prev.visits, prevSpent: prev.spent, cadenceDays, doneCount: rows.length };
+    }
     // Avisos de «Mi cartera»: lo que el NEGOCIO hizo con las citas de este cliente desde `sinceIso` (la confirmó o la canceló). Solo estado y hora, nunca montos.
     //   · confirmada: cuenta cuando la confirmó alguien del negocio (updated_by no vacío) y todavía no llegó ni la persona avisó «voy en camino» (esos cambios también mueven updated_at y no son avisos)
     //   · cancelada: solo si la canceló el negocio (si la canceló el propio cliente, ya lo sabe)
@@ -564,7 +581,7 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         getSettings, getSettingsByToken, ensureSettings, saveSchedule, saveGiro, regenerateToken, setListed, listListed, setFinance, zoneOf, currencyOf, listBranches,
         listServices, getService, createService, updateService, deleteService, listStaff, getStaff, createStaff, updateStaff, deleteStaff,
         getCustomer, findCustomerByPhone, createCustomer, registerFailedLogin, resetFailedLogin, isLocked, updateCustomerPin, createSession, getSessionCustomer, deleteSession, purgeExpiredSessions,
-        getAppointment, slotsFor, book, setOfferHook, listCustomerAppointments, customerStats, listCustomerAppointmentChanges, listAppointments, setAppointmentStatus, deleteCustomer, counts,
+        getAppointment, slotsFor, book, setOfferHook, listCustomerAppointments, customerStats, customerMonthStats, listCustomerAppointmentChanges, listAppointments, setAppointmentStatus, deleteCustomer, counts,
         transition, markArrived, markOnMyWay, finishAppointment, correctRecord, listPhotos, addPhoto, removePhoto, setPhotosShared, getPhoto, getAction, recordAction, findStaffByUser,
     };
 };

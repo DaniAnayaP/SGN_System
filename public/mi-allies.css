@@ -243,7 +243,7 @@
 .al-cls { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .55rem .85rem 0; min-width: 0; }
 .al-clsbtn { flex: 0 0 auto; margin-left: auto; display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; padding: 0 .75rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-soft); color: var(--mi-text); font: inherit; font-size: .82rem; font-weight: 800; cursor: pointer; }
 .al-clsbtn svg { width: 1rem; height: 1rem; color: var(--al-star); }
-.al-clsbtn:focus-visible, .al-cl-b:focus-visible, .al-cl-ed:focus-visible, .al-newrow:focus-visible, .al-favrow:focus-visible, .al-swb:focus-visible, .al-hm-main:focus-visible, .al-hm-again:focus-visible, .al-hm-next:focus-visible, .al-hm-foot:focus-visible, .al-hm-hint:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.al-clsbtn:focus-visible, .al-cl-b:focus-visible, .al-cl-ed:focus-visible, .al-newrow:focus-visible, .al-favrow:focus-visible, .al-swb:focus-visible, .al-hmv-hd:focus-visible, .al-hmv-again:focus-visible, .al-hmv-go:focus-visible, .al-hmv-all:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 /* los botones de clasificación de arriba de «Mis aliados» */
 .al-chip.plus { border-style: dashed; color: var(--mi-muted); }
 .al-cdot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--k, var(--mi-muted)); margin-right: .4rem; flex: 0 0 auto; }
@@ -282,29 +282,66 @@
 .al-swb.on i { outline: 2.5px solid var(--mi-text); outline-offset: 2px; }
 .al-cl-del { justify-self: center; color: var(--mi-bad); }
 .al-cl-dp { margin: 0; font-size: .85rem; }
-/* el resumen de Inicio: la cita más próxima arriba, hasta 4 aliados y lo que falta de «Ver todos» */
-.al-hm-card { padding: 0; overflow: hidden; }
-.al-hm-next { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 3.2rem; padding: .6rem .85rem; border: 0; border-bottom: 1px solid var(--mi-line); background: color-mix(in srgb, var(--mi-primary) 10%, var(--mi-card)); color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
-.al-hm-next > svg { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; color: var(--mi-primary-text, var(--mi-primary)); }
-.al-hm-next > span { flex: 1 1 auto; min-width: 0; display: grid; gap: .05rem; }
-.al-hm-next b { font-size: .9rem; line-height: 1.25; overflow-wrap: anywhere; }
-.al-hm-next small { color: var(--mi-muted); font-size: .78rem; overflow-wrap: anywhere; }
-.al-hm-next .al-chev { color: var(--mi-muted); margin-left: 0; }
-.al-hm-row { display: flex; align-items: stretch; border-top: 1px solid var(--mi-line); }
-.al-hm-next + .al-hm-row { border-top: 0; }
-.al-hm-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .65rem; min-height: 3.6rem; padding: .6rem 0 .6rem .85rem; border: 0; background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
-.al-hm-lg { flex: 0 0 auto; display: inline-grid; }
-.al-hm-lg .al-logo { width: 2.5rem; height: 2.5rem; border-radius: 11px; font-size: 1.05rem; background-color: var(--b, var(--mi-primary)); color: var(--bi, var(--mi-ink)); }
-.al-hm-tx { flex: 1 1 auto; min-width: 0; display: grid; gap: .12rem; }
-.al-hm-tx b { font-size: .92rem; line-height: 1.25; overflow-wrap: anywhere; }
-.al-hm-tx b .al-star { color: var(--al-star); }
-.al-hm-tx small { color: var(--mi-muted); font-size: .78rem; line-height: 1.3; overflow-wrap: anywhere; }
-.al-hm-tx .al-tags { margin-top: .1rem; }
-.al-hm-again { flex: 0 0 auto; align-self: center; width: 2.75rem; height: 2.75rem; margin: 0 .6rem 0 .3rem; border-radius: 50%; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-text); display: grid; place-items: center; cursor: pointer; padding: 0; }
-.al-hm-again svg { width: 1.05rem; height: 1.05rem; }
-.al-hm-foot, .al-hm-hint { display: flex; align-items: center; justify-content: space-between; gap: .6rem; width: 100%; min-height: 2.9rem; padding: .5rem .85rem; border: 0; border-top: 1px solid var(--mi-line); background: transparent; color: var(--mi-muted); font: inherit; font-size: .82rem; font-weight: 700; text-align: left; cursor: pointer; }
-.al-hm-foot b { color: var(--mi-primary-text, var(--mi-primary)); font-weight: 800; }
-.al-hm-hint { justify-content: flex-start; font-weight: 600; }
-.al-hm-hint svg { width: 1rem; height: 1rem; flex: 0 0 auto; color: var(--al-star); }
-:root[data-theme="dark"] .al-hm-foot b, :root[data-theme="dark"] .al-hm-next > svg { color: var(--mi-primary-text, color-mix(in srgb, var(--mi-primary) 55%, #fff)); }
+/* «Mis aliados» de Inicio (Daniel, 2026-12-16): una tarjeta con varias vistas — la primera es el resumen de TODOS los aliados y, a la derecha, una por negocio. Todas se pintan en la MISMA celda: la tarjeta mide lo de la más alta y lo de abajo no se mueve al cambiar */
+.al-hmv-card { padding: .85rem .85rem .35rem; display: grid; gap: .55rem; touch-action: pan-y; }
+.al-hmv-stack { display: grid; }
+.al-hmv { grid-area: 1 / 1; display: flex; flex-direction: column; gap: .7rem; min-width: 0; visibility: hidden; }
+.al-hmv.on { visibility: visible; }
+.al-hmv-hd { display: flex; align-items: center; gap: .65rem; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--mi-text); font: inherit; text-align: start; cursor: pointer; }
+.al-hmv-sumhd { cursor: default; }
+.al-hmv-sumhd .al-ct { flex: 0 0 auto; margin-inline-start: auto; --k: var(--hm-acc); }
+.al-hmv-lg, .al-hmv-sum { flex: 0 0 auto; display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 12px; }
+.al-hmv-lg .al-logo { width: 2.5rem; height: 2.5rem; border-radius: 12px; font-size: 1.05rem; background-color: var(--b, var(--mi-primary)); color: var(--bi, var(--mi-ink)); }
+.al-hmv-sum { background: color-mix(in srgb, var(--hm-acc) 14%, var(--mi-card)); color: var(--hm-acc); }
+.al-hmv-sum svg { width: 1.35rem; height: 1.35rem; }
+.al-hmv-ht { flex: 1 1 auto; min-width: 0; display: grid; gap: .15rem; }
+.al-hmv-ht > b { font-size: .98rem; line-height: 1.25; overflow-wrap: anywhere; }
+.al-hmv-ht > b .al-star { color: var(--al-star); }
+.al-hmv-ht .al-tags { margin-top: .05rem; }
+.al-hmv-hd .al-chev { color: var(--mi-muted); margin-inline-start: 0; }
+.al-hmv-lbl { margin: 0 0 .35rem; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; color: var(--mi-muted); }
+.al-hmv-pd { display: grid; gap: .4rem; align-content: start; }
+.al-hmv-pi { display: flex; align-items: center; gap: .6rem; min-width: 0; padding: .5rem .6rem; border-radius: 12px; background: var(--mi-soft); }
+.al-hmv-pc { flex: 0 0 auto; display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 9px; background: color-mix(in srgb, var(--hm-acc) 14%, var(--mi-card)); color: var(--hm-acc); }
+.al-hmv-pc svg { width: 1.05rem; height: 1.05rem; }
+.al-hmv-pt { flex: 1 1 auto; min-width: 0; display: grid; gap: .05rem; }
+.al-hmv-pt b { font-size: .86rem; line-height: 1.25; overflow-wrap: anywhere; }
+.al-hmv-pt small { color: var(--mi-muted); font-size: .76rem; line-height: 1.3; overflow-wrap: anywhere; }
+.al-hmv-st { flex: 0 0 auto; max-width: 7rem; font-size: .7rem; font-weight: 800; line-height: 1.2; text-align: center; border-radius: 99px; padding: .22rem .55rem; border: 1px solid transparent; }
+.al-hmv-st.ok { color: var(--mi-ok); background: color-mix(in srgb, var(--mi-ok) 13%, var(--mi-card)); border-color: color-mix(in srgb, var(--mi-ok) 30%, var(--mi-card)); }
+.al-hmv-st.wn { color: var(--mi-warn); background: color-mix(in srgb, var(--mi-warn) 13%, var(--mi-card)); border-color: color-mix(in srgb, var(--mi-warn) 30%, var(--mi-card)); }
+.al-hmv-more { color: var(--mi-muted); font-size: .76rem; font-weight: 700; padding-inline: .2rem; }
+.al-hmv-none, .al-hmv-note { margin: 0; font-size: .82rem; line-height: 1.35; color: var(--mi-muted); }
+.al-hmv-none { padding: .55rem .6rem; border-radius: 12px; background: var(--mi-soft); }
+.al-hmv-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.al-hmv-k { display: grid; align-content: start; gap: .1rem; min-width: 0; padding: .5rem .55rem; border-radius: 12px; background: var(--mi-soft); }
+.al-hmv-k em { font-style: normal; font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; font-weight: 800; color: var(--mi-muted); overflow-wrap: anywhere; }
+.al-hmv-k b { font-size: 1rem; line-height: 1.15; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.al-hmv-k small { font-size: .68rem; line-height: 1.25; color: var(--mi-muted); overflow-wrap: anywhere; }
+.al-hmv-rt { display: grid; gap: .35rem; }
+.al-hmv-rtt { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; font-size: .8rem; font-weight: 700; }
+.al-hmv-rtt b { flex: 0 0 auto; font-size: .78rem; font-weight: 800; }
+.al-hmv-rtt b.ok { color: var(--mi-ok); }
+.al-hmv-rtt b.wn { color: var(--mi-warn); }
+.al-hmv-rt small { font-size: .74rem; color: var(--mi-muted); }
+.al-hmv-bar { display: block; height: .45rem; border-radius: 99px; background: var(--mi-soft); overflow: hidden; }
+.al-hmv-bar i { display: block; height: 100%; border-radius: inherit; }
+.al-hmv-bar i.ok { background: var(--mi-ok); }
+.al-hmv-bar i.wn { background: var(--mi-warn); }
+.al-hmv-stk { display: flex; height: .7rem; border-radius: 99px; overflow: hidden; background: var(--mi-soft); }
+.al-hmv-stk i { display: block; height: 100%; }
+.al-hmv-lgd { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
+.al-hmv-lgd li { display: flex; align-items: center; gap: .45rem; min-width: 0; font-size: .78rem; }
+.al-hmv-lgd li > i { flex: 0 0 auto; width: .6rem; height: .6rem; border-radius: 3px; }
+.al-hmv-lgd li > span { flex: 1 1 auto; min-width: 0; display: flex; justify-content: space-between; gap: .5rem; }
+.al-hmv-lgd li b { flex: 0 0 auto; font-weight: 800; }
+.al-hmv-ft { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .55rem; border-top: 1px solid var(--mi-line); }
+.al-hmv-again, .al-hmv-go, .al-hmv-all { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--hm-acc); font: inherit; font-size: .82rem; font-weight: 800; cursor: pointer; }
+.al-hmv-again { flex: 1 1 auto; justify-content: flex-start; }
+.al-hmv-again svg { flex: 0 0 auto; width: 1.05rem; height: 1.05rem; }
+.al-hmv-again span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.al-hmv-go { flex: 0 0 auto; }
+.al-hmv-all { flex: 1 1 auto; justify-content: space-between; }
+.al-hmv-go svg, .al-hmv-all svg { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; }
+.al-hmv-card .hm-pager { padding-top: .1rem; }
 @media (prefers-reduced-motion: reduce) { .al-tgl, .al-tgl::after { transition: none; } }
