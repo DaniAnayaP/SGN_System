@@ -56,7 +56,7 @@ const D = {
         shownName: 'Nombre real', shownPhone: 'Celular', photoToBiz: 'Dejar que los negocios vean mi foto', photoToBizHint: 'Viene apagado. Hoy ningún negocio ve tu foto; si lo prendes, guardas tu permiso para cuando exista esa opción.',
         lang: 'Idioma', logout: 'Cerrar sesión', deleteAcct: 'Borrar mi cuenta', deleteAsk: 'Se borrarán tu cuenta, tu foto, tus preferencias, tus servicios ligados y, si usas Finanzas personales, todos sus datos (movimientos, fotos de tickets, presupuesto y metas). Los negocios conservan a sus clientes y sus citas. Esto no se puede deshacer. Escribe tu PIN para confirmar.', deleteBtn: 'Borrar todo', deleted: 'Tu cuenta se borró.',
         noRecover: 'Si olvidas tu PIN, solo el equipo de soporte de SGN puede restablecerlo, después de verificar que eres tú; ningún negocio puede. Guárdalo en un lugar seguro.',
-        installTitle: 'Instala la app', installIos: 'En tu iPhone: toca Compartir (el cuadro con la flecha) y luego «Agregar a pantalla de inicio».', installAndroid: 'Instálala para abrirla como cualquier app.', installBtn: 'Instalar',
+        installTitle: 'Instala la app', installIos: 'En tu iPhone: toca Compartir (el cuadro con la flecha) y luego «Agregar a pantalla de inicio».', installIosAfter: 'Después ábrela desde su ícono nuevo; puede pedirte tu PIN otra vez.', installAndroid: 'Instálala para abrirla como cualquier app.', installBtn: 'Instalar',
         photoTitle: 'Tu foto', pickPhoto: 'Elegir foto', takePhoto: 'Tomar foto', removePhoto: 'Quitar foto', cropTitle: 'Ajusta tu foto', cropHint: 'Arrastra para centrarte. Se recorta cuadrada.', cropZoom: 'Acercar', cropUse: 'Usar esta foto', photoSaved: 'Foto guardada.', photoRemoved: 'Foto quitada.',
         phBtn: 'Guardadas', phSavedTitle: 'Mis fotos guardadas', phSavedHint: 'Lo que usaste antes se guarda aquí. Toca una para volver a usarla.', phCount: '{n} de {max}', phKindPhoto: 'Foto', phKindAvatar: 'Avatar', phInUse: 'en uso', phFree: 'libre', phPrivacy: 'Solo las ves tú. Ningún negocio las ve.', phFull: 'Ya tienes {max} guardadas. Al guardar una nueva se borra la más vieja que no estés usando.', phNone: 'Todavía no hay fotos guardadas. Cuando elijas una foto o crees un avatar, quedará aquí.', phErr: 'No se pudieron cargar tus fotos guardadas.', phSavedOn: 'Guardada el {date}', phUse: 'Usar esta foto', phDelete: 'Borrar de mis guardadas', phInUseNote: 'Es la que usas ahora. Para borrarla, primero quita tu foto o elige otra.', phDelAsk: '¿Borrar esta foto guardada?', phDelWarn: 'Desaparece de verdad y no se puede deshacer.', phDelYes: 'Sí, borrar', phClose: 'Cerrar', phUsed: 'Foto cambiada.', phDeleted: 'Foto borrada de tus guardadas.', e_IN_USE: 'Es la foto que usas ahora: primero quítala o elige otra.',
         realName: 'Tu nombre real', realNameHint: 'Los negocios ven este nombre.', nickname: 'Tu apodo', nicknameHint: 'Solo tú lo ves: así te saluda la app. Hasta 30 letras.', greeting: 'Cómo te saludamos', greetOptF: 'Bienvenida', greetOptM: 'Bienvenido', greetOptN: 'Hola',
@@ -104,7 +104,7 @@ const D = {
         shownName: 'Real name', shownPhone: 'Mobile number', photoToBiz: 'Let businesses see my photo', photoToBizHint: 'It starts off. Today no business sees your photo; if you turn it on, you save your permission for when that option exists.',
         lang: 'Language', logout: 'Log out', deleteAcct: 'Delete my account', deleteAsk: 'Your account, your photo, your preferences, your linked services and, if you use Personal finances, all of its data (entries, receipt photos, budget and goals) will be deleted. Businesses keep their customers and appointments. This cannot be undone. Enter your PIN to confirm.', deleteBtn: 'Delete everything', deleted: 'Your account was deleted.',
         noRecover: 'If you forget your PIN, only the SGN support team can reset it, after checking that it is you; no business can. Keep it in a safe place.',
-        installTitle: 'Install the app', installIos: 'On your iPhone: tap Share (the square with the arrow) and then “Add to Home Screen”.', installAndroid: 'Install it to open it like any other app.', installBtn: 'Install',
+        installTitle: 'Install the app', installIos: 'On your iPhone: tap Share (the square with the arrow) and then “Add to Home Screen”.', installIosAfter: 'Then open it from its new icon; it may ask for your PIN again.', installAndroid: 'Install it to open it like any other app.', installBtn: 'Install',
         photoTitle: 'Your photo', pickPhoto: 'Choose photo', takePhoto: 'Take photo', removePhoto: 'Remove photo', cropTitle: 'Adjust your photo', cropHint: 'Drag to center yourself. It is cropped square.', cropZoom: 'Zoom', cropUse: 'Use this photo', photoSaved: 'Photo saved.', photoRemoved: 'Photo removed.',
         phBtn: 'Saved', phSavedTitle: 'My saved photos', phSavedHint: 'What you used before is kept here. Tap one to use it again.', phCount: '{n} of {max}', phKindPhoto: 'Photo', phKindAvatar: 'Avatar', phInUse: 'in use', phFree: 'free', phPrivacy: 'Only you can see them. No business sees them.', phFull: 'You already have {max} saved. Saving a new one deletes the oldest one you are not using.', phNone: 'No saved photos yet. When you choose a photo or create an avatar, it will be kept here.', phErr: 'Your saved photos could not be loaded.', phSavedOn: 'Saved on {date}', phUse: 'Use this photo', phDelete: 'Delete from my saved', phInUseNote: 'This is the one you use now. To delete it, first remove your photo or choose another.', phDelAsk: 'Delete this saved photo?', phDelWarn: 'It disappears for good and cannot be undone.', phDelYes: 'Yes, delete', phClose: 'Close', phUsed: 'Photo changed.', phDeleted: 'Photo deleted from your saved ones.', e_IN_USE: 'This is the photo you use now: remove it or choose another first.',
         realName: 'Your real name', realNameHint: 'Businesses see this name.', nickname: 'Your nickname', nicknameHint: 'Only you see it: it is how the app greets you. Up to 30 letters.', greeting: 'How we greet you', greetOptF: 'Welcome (she)', greetOptM: 'Welcome (he)', greetOptN: 'Hi',
@@ -141,7 +141,8 @@ Object.assign(D.es, {
     ac_n_saved: 'Listo, guardado',
     ac_inv_title: 'Te invito a mi app', ac_inv_text: 'Te invito a usar esta app: ahí junto mis servicios y mis cuentas en un solo lugar.',
     ac_inv_copied: 'Enlace copiado. Pégalo donde quieras compartirlo.', ac_inv_manual: 'Copia este enlace para compartir la app: {url}',
-    ac_ios_title: 'Para ver el cambio en tu iPhone', ac_ios_1: 'Quita el ícono actual de tu pantalla de inicio.', ac_ios_2: 'Abre la app en Safari.', ac_ios_3: 'Toca Compartir y luego «Agregar a pantalla de inicio».',
+    ac_ios_title: 'Para ver el cambio en tu iPhone', ac_ios_1: 'Toca «Abrir en Safari» aquí abajo.', ac_ios_2: 'En Safari toca Compartir y luego «Agregar a pantalla de inicio».', ac_ios_3: 'Cuando ya esté el ícono nuevo, borra el anterior.',
+    ac_ios_safari: 'Abrir en Safari', ac_ios_copy: 'Copiar enlace de la app', ac_ios_copied: 'Enlace copiado. Pégalo en Safari.', ac_ios_manual: 'Copia este enlace y pégalo en Safari: {url}', ac_ios_nosafari: 'No pude abrir Safari solo. Copié el enlace: pégalo en Safari.',
     ac_ios_why: 'En iPhone el nombre y el ícono se fijan al agregar la app, por eso hay que ponerla otra vez.', ac_ios_ok: 'Entendido',
 });
 Object.assign(D.en, {
@@ -163,7 +164,8 @@ Object.assign(D.en, {
     ac_n_saved: 'Done, saved',
     ac_inv_title: 'I invite you to my app', ac_inv_text: 'I invite you to use this app: I keep my services and my accounts together in one place.',
     ac_inv_copied: 'Link copied. Paste it wherever you want to share it.', ac_inv_manual: 'Copy this link to share the app: {url}',
-    ac_ios_title: 'To see the change on your iPhone', ac_ios_1: 'Remove the current icon from your home screen.', ac_ios_2: 'Open the app in Safari.', ac_ios_3: 'Tap Share and then “Add to Home Screen”.',
+    ac_ios_title: 'To see the change on your iPhone', ac_ios_1: 'Tap “Open in Safari” below.', ac_ios_2: 'In Safari tap Share and then “Add to Home Screen”.', ac_ios_3: 'Once the new icon is there, delete the old one.',
+    ac_ios_safari: 'Open in Safari', ac_ios_copy: 'Copy the app link', ac_ios_copied: 'Link copied. Paste it in Safari.', ac_ios_manual: 'Copy this link and paste it in Safari: {url}', ac_ios_nosafari: 'I could not open Safari by myself. I copied the link: paste it in Safari.',
     ac_ios_why: 'On iPhone the name and the icon are fixed when the app is added, so you have to add it again.', ac_ios_ok: 'Got it',
 });
 const store = {
@@ -517,6 +519,7 @@ function authView() {
         : `<div class="mi-field"><label for="mi-phone">${esc(T('fPhone'))}</label><input id="mi-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(d.national)}" required><span class="mi-muted">${esc(T('fPhoneHint'))}</span></div>`;
     return `<main class="mi-main"><div class="mi-hero"><img src="/mi/icon-192.png" alt=""><h1>${esc(T('appDefault'))}</h1><p class="mi-muted" style="margin:0">${esc(T('authSub'))}</p></div>
         ${S.notice ? `<p class="mi-note" role="status">${esc(S.notice)}</p>` : ''}
+        ${isIos() && !isStandalone() ? `<section class="mi-card"><h3>${esc(T('installTitle'))}</h3><p class="mi-muted" style="margin:0">${esc(T('installIos'))} ${esc(T('installIosAfter'))}</p></section>` : ''}
         <div class="mi-seg" role="group" style="justify-self:center"><button type="button" data-act="auth-mode" data-mode="register" aria-pressed="${reg}">${esc(T('tabRegister'))}</button><button type="button" data-act="auth-mode" data-mode="login" aria-pressed="${!reg}">${esc(T('tabLogin'))}</button></div>
         <form class="mi-card mi-auth" id="mi-auth-form" novalidate>
             ${reg ? `<div class="mi-field"><label for="mi-name">${esc(T('fName'))}</label><input id="mi-name" name="name" type="text" autocomplete="name" maxlength="60" value="${esc(d.name)}" required><span class="mi-muted">${esc(T('fNameHint'))}</span></div>` : ''}
@@ -890,18 +893,35 @@ function openMe(view) {
 // iPhone: el nombre y el ícono de la pantalla de inicio se fijan al «Agregar a pantalla de inicio»; tras guardar un cambio de nombre o ícono hay que reponerla. En Android no se avisa nada (el sistema lo toma del manifiesto).
 function iosReplaceNote() { if (isIos() && !S.modal) { S.modal = { type: 'ios-note' }; render(); } }
 // Invitar a un amigo: la hoja de compartir del celular; sin ella se copia el enlace. Sin servidor, sin contactos, sin premios.
+// Copia un texto al portapapeles (con el otro camino si el celular no deja el primero). true = quedó copiado
+async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* sin permiso para copiar: se prueba el otro camino */ }
+    try {
+        const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand('copy'); ta.remove();
+        return !!ok;
+    } catch { return false; }
+}
 async function invite() {
     const url = `${window.location.origin}/mi`;
     if (typeof navigator.share === 'function') {
         try { await navigator.share({ title: T('ac_inv_title'), text: T('ac_inv_text'), url }); return; } catch (e) { if (e && e.name === 'AbortError') return; /* cualquier otro motivo: se copia el enlace */ }
     }
-    try { await navigator.clipboard.writeText(url); toast(T('ac_inv_copied')); return; } catch { /* sin permiso para copiar: se prueba el otro camino */ }
-    try {
-        const ta = document.createElement('textarea'); ta.value = url; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
-        const ok = document.execCommand('copy'); ta.remove();
-        if (ok) { toast(T('ac_inv_copied')); return; }
-    } catch { /* se enseña el enlace */ }
+    if (await copyText(url)) { toast(T('ac_inv_copied')); return; }
     toast(T('ac_inv_manual', { url }));
+}
+// Recuadro «Para ver el cambio en tu iPhone» (Daniel, 2026-12-17: «que aquí mismo me mande el link para no andar buscándolo»): el iPhone no deja instalar la app desde adentro de la app, así que el botón abre la misma página de la app en
+// SAFARI (esquema x-safari-https, que Safari entiende; ahí mismo sale la guía de «Compartir > Agregar a pantalla de inicio»). Si el teléfono no la abre solo (la app sigue a la vista un momento después), se copia el enlace y se avisa.
+async function iosOpenSafari() {
+    const url = `${window.location.origin}/mi`;
+    let left = false; const mark = () => { if (document.hidden) left = true; };
+    document.addEventListener('visibilitychange', mark);
+    window.addEventListener('pagehide', mark, { once: true });
+    window.location.href = url.replace(/^http/, 'x-safari-http'); // https → x-safari-https · http → x-safari-http
+    await new Promise((r) => { setTimeout(r, 1800); });
+    document.removeEventListener('visibilitychange', mark);
+    if (left || document.hidden) return; // se abrió Safari: la app quedó atrás
+    toast(T((await copyText(url)) ? 'ac_ios_nosafari' : 'ac_ios_manual', { url }));
 }
 const accentRow = (current) => look ? look.accentRow(current) : `<div class="mi-colors" role="group">${Object.keys(ACCENTS).map((id) => `<button type="button" class="mi-color" data-act="pick-accent" data-value="${id}" style="background:${ACCENTS[id]}" aria-pressed="${current === id}" aria-label="${esc(T(`accent_${id}`))}"></button>`).join('')}</div>`;
 // Mis fotos guardadas (Daniel, 2026-12-14): lo que la persona usó antes (fotos y avatares, hasta 6) queda guardado, con su fecha, para volver a ponerlo con un toque. La foto en uso lleva palomita; solo la ve la persona.
@@ -968,7 +988,7 @@ function modalView() {
     if (look && /^look-/.test(m.type)) return look.modal(m);
     if (actv && actv.modal && /^act-/.test(m.type)) return actv.modal(m);
     if (al && /^al-/.test(m.type)) return al.modal(m);
-    if (m.type === 'ios-note') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true" aria-labelledby="mi-ios-t"><h2 id="mi-ios-t">${esc(T('ac_ios_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_ios_why'))}</p><ol class="mi-ios-steps"><li>${esc(T('ac_ios_1'))}</li><li>${esc(T('ac_ios_2'))}</li><li>${esc(T('ac_ios_3'))}</li></ol><button type="button" class="mi-btn block" data-act="modal-close">${esc(T('ac_ios_ok'))}</button></div></div>`;
+    if (m.type === 'ios-note') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true" aria-labelledby="mi-ios-t"><h2 id="mi-ios-t">${esc(T('ac_ios_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_ios_why'))}</p><ol class="mi-ios-steps"><li>${esc(T('ac_ios_1'))}</li><li>${esc(T('ac_ios_2'))}</li><li>${esc(T('ac_ios_3'))}</li></ol><button type="button" class="mi-btn block" data-act="ios-safari">${esc(T('ac_ios_safari'))}</button><button type="button" class="mi-btn ghost block" data-act="ios-copy">${esc(T('ac_ios_copy'))}</button><button type="button" class="mi-btn ghost block" data-act="modal-close">${esc(T('ac_ios_ok'))}</button></div></div>`;
     if (av && /^av-/.test(m.type)) return av.modal(m);
     if (um && /^um-/.test(m.type)) return um.modal(m);
     if (home && /^home-/.test(m.type)) return home.modal(m);
@@ -1378,6 +1398,8 @@ root.addEventListener('click', async (event) => {
         case 'remove-do': await removeLink(el.dataset.id); break;
         case 'delete-ask': S.modal = { type: 'delete' }; render(); break;
         case 'modal-close': S.modal = null; render(); break;
+        case 'ios-safari': iosOpenSafari(); break; // recuadro del iPhone: abre la app en Safari para volver a agregarla
+        case 'ios-copy': copyText(`${window.location.origin}/mi`).then((ok) => toast(ok ? T('ac_ios_copied') : T('ac_ios_manual', { url: `${window.location.origin}/mi` }))); break;
         case 'app-update': window.location.reload(); break;
         case 'logout': await logout(false); break;
         case 'reload': S.offline = false; render(); await loadMe(false); break;
