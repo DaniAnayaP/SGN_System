@@ -15,6 +15,10 @@ const TXT = {
         hm_ov: 'Tu Umbral', hm_ring: 'Tus siete servicios de Umbral',
         hm_mid1: '1 activo', hm_mid: '{n} activos', hm_mid_of: 'de 7 servicios', hm_mid_0: '0 de 7', hm_mid_0s: 'servicios',
         hm_chip_s: 'activo de 7', hm_chip_p: 'activos de 7', hm_cap_lines: 'Toca una línea para ver cómo va.',
+        // «Tus números»: la segunda vista de la tarjeta del anillo (Daniel, 2026-12-16)
+        hm_k_title: 'Tus números', hm_k_cap: 'Toca un servicio para verlo completo.', hm_k_next: 'Tus números', hm_k_back: 'Anillo', hm_k_next_aria: 'Ver los números de cada servicio', hm_k_back_aria: 'Volver al anillo',
+        hm_k_pager: 'Vista de la tarjeta', hm_k_dot0: 'Anillo', hm_k_dot1: 'Tus números', hm_k_wait: '{svc}: solicitud enviada. Sus números aparecen cuando el equipo de SGN la confirme.',
+        hm_k_trial: 'Prueba: quedan {n} días de {t}', hm_k_trial1: 'Prueba: queda {n} día de {t}',
         hm_lb_on: 'Activo', hm_lb_av: 'Por contratar', hm_lb_trial: 'En prueba', hm_lb_soon: 'Próximamente', hm_lb_day: '1 día', hm_lb_days: '{n} días',
         hm_cap: 'Toca un servicio del anillo para ver cómo va.', hm_cap_first: 'Elige tu primer servicio: {n} días gratis, sin tarjeta.',
         hm_leg_on: 'Contratado', hm_leg_trial: 'En prueba', hm_leg_req: 'Solicitado', hm_leg_av: 'Disponible',
@@ -40,6 +44,10 @@ const TXT = {
         hm_ov: 'Your Umbral', hm_ring: 'Your seven Umbral services',
         hm_mid1: '1 active', hm_mid: '{n} active', hm_mid_of: 'of 7 services', hm_mid_0: '0 of 7', hm_mid_0s: 'services',
         hm_chip_s: 'active of 7', hm_chip_p: 'active of 7', hm_cap_lines: 'Tap a line to see how it is going.',
+        // “Your numbers”: the second view of the ring card (2026-12-16)
+        hm_k_title: 'Your numbers', hm_k_cap: 'Tap a service to see it in full.', hm_k_next: 'Your numbers', hm_k_back: 'Ring', hm_k_next_aria: 'See the numbers of each service', hm_k_back_aria: 'Back to the ring',
+        hm_k_pager: 'Card view', hm_k_dot0: 'Ring', hm_k_dot1: 'Your numbers', hm_k_wait: '{svc}: request sent. Its numbers show up when the SGN team confirms it.',
+        hm_k_trial: 'Trial: {n} of {t} days left', hm_k_trial1: 'Trial: {n} of {t} day left',
         hm_lb_on: 'Active', hm_lb_av: 'Available', hm_lb_trial: 'In trial', hm_lb_soon: 'Coming soon', hm_lb_day: '1 day', hm_lb_days: '{n} days',
         hm_cap: 'Tap a service on the ring to see how it is going.', hm_cap_first: 'Pick your first service: {n} days free, no card.',
         hm_leg_on: 'Subscribed', hm_leg_trial: 'In trial', hm_leg_req: 'Requested', hm_leg_av: 'Available',
@@ -83,7 +91,7 @@ window.MiHome = function MiHome(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     // lo que se leyó de Finanzas y Facturas para pintar el Inicio (solo en memoria; se borra al salir). undefined = todavía no se pide; null = no aplica
-    const HM = { fin: undefined, items: [], inv: undefined, at: 0, busy: false, t0: 0, hide: null };
+    const HM = { fin: undefined, items: [], inv: undefined, at: 0, busy: false, t0: 0, hide: null, page: 0, anim: '' }; // page: 0 = el anillo, 1 = «Tus números»
     const me = (svc) => (S.me && S.me.umbral && S.me.umbral[svc]) || null;
     const has = (svc) => !!(me(svc) && me(svc).access);
     const listed = (svc) => has(svc) || (svc === 'finance' && !!(H.fin && H.fin.visible())) || (svc === 'invoices' && !!(H.inv && H.inv.visible())) || (svc === 'spaces' && !!(S.me && S.me.spaces && S.me.spaces.visible));
@@ -139,7 +147,7 @@ window.MiHome = function MiHome(H) {
         } finally { HM.busy = false; }
         if (S.tab === 'home' && !S.view && (!S.modal || S.modal.type === 'home-svc')) H.render();
     }
-    function reset() { HM.fin = undefined; HM.items = []; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; }
+    function reset() { HM.fin = undefined; HM.items = []; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.anim = ''; }
 
     // ---------- el anillo ----------
     const CX = 110; const R = 82; const SW = 32; const SPAN = 360 / 7; const GAP = 6;
@@ -254,8 +262,8 @@ window.MiHome = function MiHome(H) {
 
     // ---------- tarjetas de cada servicio ----------
     const smallLogo = (d) => d.logo;
-    function finTile(d) {
-        const f = HM.fin; const u = me('finance');
+    function finBody() {
+        const f = HM.fin;
         let body;
         if (f === undefined) body = `<span class="hm-sub">${esc(T('hm_f_loading'))}</span>`;
         else if (f && f.consent === false) body = `<span class="hm-sub">${esc(T('hm_f_consent'))}</span>`;
@@ -266,7 +274,11 @@ window.MiHome = function MiHome(H) {
             body = `<span class="hm-lbl">${esc(T('hm_f_month', { month: monthName(`${f.month}-01`) }))}</span><span class="hm-big">${amt(f.balance, f.cur)}</span>`
                 + (tot > 0 ? `<span class="hm-bar" aria-hidden="true"><i style="width:${((f.income / tot) * 100).toFixed(1)}%;background:var(--mi-ok)"></i><i style="width:${((f.expense / tot) * 100).toFixed(1)}%;background:var(--mi-warn)"></i></span><span class="hm-mini"><span>${esc(T('hm_f_in'))}<b style="color:var(--mi-ok)">+${amt(f.income, f.cur)}</b></span><span>${esc(T('hm_f_out'))}<b>−${amt(f.expense, f.cur)}</b></span></span>${budget}` : `<span class="hm-sub">${esc(T('hm_f_empty'))}</span>`);
         } else body = '';
-        return `<button type="button" class="hm-tile hm-wide" style="--svc:${COLOR.finance}" ${d.openAttrs} data-svc-tile="fin"><span class="hm-th">${smallLogo(d)}<b>${esc(d.title)}</b>${pill(u)}</span>${body}</button>`;
+        return body;
+    }
+    function finTile(d) {
+        const u = me('finance');
+        return `<button type="button" class="hm-tile hm-wide" style="--svc:${COLOR.finance}" ${d.openAttrs} data-svc-tile="fin"><span class="hm-th">${smallLogo(d)}<b>${esc(d.title)}</b>${pill(u)}</span>${finBody()}</button>`;
     }
     function metricOf(svc) {
         const sp = S.me && S.me.spaces; const u = me(svc);
@@ -300,6 +312,40 @@ window.MiHome = function MiHome(H) {
         const next = {}; if (Array.isArray(S.next)) for (const a of S.next) if (!next[a.linkId]) next[a.linkId] = a;
         const chip = (l) => `<button type="button" class="hm-biz" data-act="open" data-id="${l.id}">${H.svcLogo(l)}<span><b>${esc(l.name)}</b><small>${next[l.id] ? esc(T('hm_biz_next', { date: shortDate(next[l.id].date) })) : esc(T('hm_biz_none'))}</small></span></button>`;
         return `<section class="hm-sec" aria-labelledby="hm-biz-t"><div class="hm-sl"><span id="hm-biz-t">${esc(T('hm_biz'))}</span></div><div class="hm-bizrow">${links.map(chip).join('')}<button type="button" class="hm-biz hm-add" data-act="home-q-biz"><span class="hm-plus">${ICON.plus}</span><span><b>${esc(T('hm_biz_add'))}</b></span></button></div></section>`;
+    }
+
+    // ---------- «Tus números»: la segunda vista de la tarjeta (Daniel, 2026-12-16) ----------
+    // Solo salen los servicios que la persona ya tiene (contratados o en prueba). Los que pidió y aún no se confirman van como una nota; Conecta y GPS no tienen números.
+    const BACK = SVG('<path d="M15 6l-6 6 6 6"/>');
+    function pagerBar(page) {
+        const dot = (n) => `<button type="button" class="hm-dot${page === n ? ' on' : ''}" data-act="home-page" data-page="${n}" aria-label="${esc(T(n ? 'hm_k_dot1' : 'hm_k_dot0'))}"${page === n ? ' aria-current="true"' : ''}></button>`;
+        const side = page === 0
+            ? `<button type="button" class="hm-pgbtn hm-pg-next" data-act="home-page" data-page="1" aria-label="${esc(T('hm_k_next_aria'))}">${esc(T('hm_k_next'))}${ICON.chev}</button>`
+            : '<span></span>';
+        return `<div class="hm-pager" role="group" aria-label="${esc(T('hm_k_pager'))}"><span class="hm-pg-l"></span><span class="hm-dots">${dot(0)}${dot(1)}</span><span class="hm-pg-r">${side}</span></div>`;
+    }
+    function trialLine(u) { // los días que quedan de la prueba, con una barrita
+        if (!u || u.state !== 'trial') return '';
+        const total = Math.max(1, Number(u.trialDays) || 30); const left = Math.max(0, Number(u.daysLeft) || 0);
+        return `<span class="hm-kt"><span class="hm-ktb" aria-hidden="true"><i style="width:${Math.min(100, Math.max(6, (left / total) * 100)).toFixed(0)}%"></i></span><small>${esc(T(left === 1 ? 'hm_k_trial1' : 'hm_k_trial', { n: left, t: total }))}</small></span>`;
+    }
+    function kpiCard(d) {
+        const svc = d.id; const u = me(svc);
+        let body;
+        if (svc === 'finance') body = finBody();
+        else {
+            const m = metricOf(svc);
+            const stateOnly = svc === 'loans' || svc === 'invest' || svc === 'connect' || svc === 'gps'; // sin números propios todavía: solo su estado (la prueba)
+            body = stateOnly && u && u.state === 'trial' ? '' : (m.big ? `<span class="hm-big${m.small ? ' hm-bs' : ''}">${esc(m.big)}${m.unit ? `<small>${esc(m.unit)}</small>` : ''}</span>` : '') + (m.sub ? `<span class="hm-sub">${esc(m.sub)}</span>` : '');
+        }
+        return `<button type="button" class="hm-tile hm-kc" style="--svc:${COLOR[svc]}" data-act="home-seg" data-svc="${svc}"><span class="hm-th">${smallLogo(d)}<b>${esc(d.title)}</b>${pill(u)}</span>${body || trialLine(u)}</button>`; // la barra de la prueba solo donde no hay números propios (la insignia de arriba ya dice «En prueba»)
+    }
+    function numbersCard(defs, kSvcs, eye, anim) {
+        const dOf = (id) => defs.find((x) => x.id === id);
+        const cards = kSvcs.map((id) => dOf(id)).filter(Boolean).map(kpiCard).join('');
+        const waits = ORDER.filter((s) => !kSvcs.includes(s) && me(s) && me(s).state === 'requested').map((s) => dOf(s)).filter(Boolean)
+            .map((d) => `<p class="hm-knote"><span class="hm-kn-i" style="--svc:${COLOR[d.id]}">${d.logo}</span><span>${esc(T('hm_k_wait', { svc: d.title }))}</span></p>`).join('');
+        return `<section class="hm-hero hm-k${anim ? ` hm-in-${anim}` : ''}" data-pager="1" aria-label="${esc(T('hm_k_title'))}"><div class="hm-top"><button type="button" class="hm-back" data-act="home-page" data-page="0" aria-label="${esc(T('hm_k_back_aria'))}">${BACK}<span>${esc(T('hm_k_back'))}</span></button><span class="hm-ov">${esc(T('hm_k_title'))}</span>${eye}</div><div class="hm-klist">${cards}${waits}</div><p class="hm-cap">${esc(T('hm_k_cap'))}</p>${pagerBar(1)}</section>`;
     }
 
     // ---------- la pantalla ----------
@@ -340,7 +386,13 @@ window.MiHome = function MiHome(H) {
         // arriba: «Tu Umbral», «N activos de 7» y el ojito (el centro del anillo queda solo para la foto o el logo)
         const lines = !emptyAll && !hideNow; // ojito abierto = líneas con nombre y estado; ojito cerrado = círculo limpio y montos escondidos
         const count = emptyAll ? '' : `<span class="hm-count"><b>${active.length}</b> ${esc(T(active.length === 1 ? 'hm_chip_s' : 'hm_chip_p'))}</span>`;
-        const hero = `<section class="hm-hero ${lines ? 'hm-w-lines' : 'hm-w-clean'}" aria-label="${esc(T('hm_ring'))}"><div class="hm-top"><span class="hm-ov">${esc(T('hm_ov'))}</span>${count}${emptyAll ? '' : eye}</div>${ring(defs, emptyAll, el, lines)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T(lines ? 'hm_cap_lines' : 'hm_cap'))}</p>${emptyAll || lines ? '' : legend()}</section>`;
+        // «Tu Umbral» tiene DOS vistas en la misma tarjeta (Daniel, 2026-12-16): el anillo y, a la derecha, «Tus números» (lo más importante de cada servicio que ya tienes). Se pasa deslizando, con el botón o con los puntos.
+        const kSvcs = emptyAll ? [] : ORDER.filter((s) => listed(s)); const pager = kSvcs.length > 0;
+        const page = pager && HM.page === 1 ? 1 : 0;
+        const anim = HM.anim; HM.anim = ''; // la entrada con deslizamiento solo corre al cambiar de vista, no cuando se repinta por otra causa
+        const hero = page === 1
+            ? numbersCard(defs, kSvcs, eye, anim)
+            : `<section class="hm-hero ${lines ? 'hm-w-lines' : 'hm-w-clean'}${anim ? ` hm-in-${anim}` : ''}"${pager ? ' data-pager="1"' : ''} aria-label="${esc(T('hm_ring'))}"><div class="hm-top"><span class="hm-ov">${esc(T('hm_ov'))}</span>${count}${emptyAll ? '' : eye}</div>${ring(defs, emptyAll, el, lines)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T(lines ? 'hm_cap_lines' : 'hm_cap'))}</p>${emptyAll || lines ? '' : legend()}${pager ? pagerBar(0) : ''}</section>`;
         let body = '';
         if (emptyAll) {
             body = firstCard(trialDays);
@@ -390,9 +442,38 @@ window.MiHome = function MiHome(H) {
     const closeSheet = () => { S.modal = null; H.render(); };
     function focus() { const dlg = document.querySelector('.hm-sheet'); if (!dlg) return; const f = dlg.querySelector('[data-hm-first]') || dlg.querySelector('button'); if (f && !dlg.contains(document.activeElement)) f.focus(); }
 
+    // cambia de vista en la tarjeta de arriba: 0 = el anillo, 1 = «Tus números». Si el foco estaba en el botón que se tocó, pasa al botón de regreso (o de ida) de la vista nueva.
+    function goPage(n, keepFocus) {
+        if (HM.page === n) return;
+        HM.page = n; HM.anim = n === 1 ? 'r' : 'l'; H.render();
+        if (keepFocus) setTimeout(() => { const b = document.querySelector(n === 1 ? '.hm-back' : '.hm-pg-next'); if (b) b.focus({ preventScroll: true }); }, 0);
+    }
+    // deslizar la tarjeta: a la izquierda → «Tus números»; a la derecha → el anillo. Solo en la tarjeta que trae data-pager (hay al menos un servicio con números).
+    let swipe = null; let swipedAt = 0;
+    document.addEventListener('pointerdown', (event) => {
+        const hero = event.target && event.target.closest ? event.target.closest('.hm-hero[data-pager]') : null;
+        swipe = hero && event.isPrimary !== false ? { x: event.clientX, y: event.clientY } : null;
+    });
+    document.addEventListener('pointercancel', () => { swipe = null; });
+    document.addEventListener('pointerup', (event) => {
+        if (!swipe) return;
+        const dx = event.clientX - swipe.x; const dy = event.clientY - swipe.y; swipe = null;
+        if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+        if (S.tab !== 'home' || S.view || S.modal) return;
+        swipedAt = Date.now(); goPage(dx < 0 ? 1 : 0, false);
+    });
+    document.addEventListener('click', (event) => { if (Date.now() - swipedAt < 350) { event.stopPropagation(); event.preventDefault(); } }, true); // lo que se desliza no cuenta como toque (no abre el servicio donde terminó el dedo)
+    document.addEventListener('keydown', (event) => {
+        if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || S.modal || S.view) return;
+        const t = event.target; const hero = t && t.closest ? t.closest('.hm-hero[data-pager]') : null;
+        if (!hero) return;
+        event.preventDefault(); goPage(event.key === 'ArrowRight' ? 1 : 0, true);
+    });
+
     async function click(act, el) {
         switch (act) {
             case 'home-eye': HM.hide = !hidden(); H.store.set('homeHide', HM.hide ? '1' : '0'); H.render(); break;
+            case 'home-page': goPage(Number(el.dataset.page) === 1 ? 1 : 0, document.activeElement === el); break;
             case 'home-today': { const t = document.getElementById('hm-today'); if (t) { t.scrollIntoView({ behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } break; }
             case 'home-seg': {
                 const svc = el.dataset.svc; const u = me(svc);
