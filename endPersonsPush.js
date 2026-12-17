@@ -30,7 +30,7 @@ const LOCK_NOTICE_GAP_MS = 15 * 60000; // el bloqueo dura 15 min: a lo más un a
 
 const TEXT = {
     es: {
-        oneTitle: 'Aviso nuevo', oneBody: 'Ábrela para verlo.', manyTitle: 'Avisos nuevos', one: 'Tienes un aviso nuevo.', many: (n) => `Tienes ${n} avisos nuevos.`, testFullTitle: 'Aviso de prueba', testFullBody: 'Así se ve un aviso completo: qué pasó y de qué negocio.',
+        oneTitle: '', oneBody: 'Tienes un aviso nuevo. Ábrela para verlo.', manyTitle: '', one: 'Tienes un aviso nuevo.', many: (n) => `Tienes ${n} avisos nuevos.`, testFullTitle: 'Aviso de prueba', testFullBody: 'Así se ve un aviso completo: qué pasó y de qué negocio.',
         apptConfirmed: 'Tu cita fue confirmada', apptCancelled: 'El negocio canceló tu cita', space: 'Espacios', learn: 'Video nuevo', support: 'Soporte', phrase: 'Frase del día', offer: 'Promoción nueva', celebration: 'Hoy es una celebración', reminder: 'Te lo quería recordar',
         supportKinds: { reply: 'Soporte respondió tu solicitud.', confirm: 'Tu solicitud está por confirmar: ¿ya quedó resuelto?', closed: 'Tu solicitud se cerró.' },
         spaceKinds: {
@@ -44,7 +44,7 @@ const TEXT = {
         },
     },
     en: {
-        oneTitle: 'New notice', oneBody: 'Open the app to see it.', manyTitle: 'New notices', one: 'You have a new notice.', many: (n) => `You have ${n} new notices.`, testFullTitle: 'Test notification', testFullBody: 'This is how a full notification looks: what happened and which business.',
+        oneTitle: '', oneBody: 'You have a new notice. Open the app to see it.', manyTitle: '', one: 'You have a new notice.', many: (n) => `You have ${n} new notices.`, testFullTitle: 'Test notification', testFullBody: 'This is how a full notification looks: what happened and which business.',
         apptConfirmed: 'Your appointment was confirmed', apptCancelled: 'The business cancelled your appointment', space: 'Spaces', learn: 'New video', support: 'Support', phrase: 'Phrase of the day', offer: 'New promotion', celebration: 'Today is a celebration', reminder: 'A reminder you asked for',
         supportKinds: { reply: 'Support answered your request.', confirm: 'Your request is waiting for you: is it solved now?', closed: 'Your request was closed.' },
         spaceKinds: {
@@ -59,7 +59,8 @@ const TEXT = {
     },
 };
 const tx = (lang) => (lang === 'en' ? TEXT.en : TEXT.es);
-// El aviso «corto» (sin contenido): el título NO lleva el nombre de la app, porque el iPhone ya agrega abajo «from <nombre de la app>» y se veía dos veces (Daniel, 2026-12-17)
+// El aviso «corto» (sin contenido): el título NO lleva el nombre de la app, porque el iPhone ya agrega abajo «from <nombre de la app>» y se veía dos veces (Daniel, 2026-12-17).
+// Tampoco lleva título propio («Aviso nuevo»): Daniel quiere que la pantalla de bloqueo diga solo la app y el mensaje (2026-12-17). Por eso el título va VACÍO y todo el texto va en el cuerpo; mi-sw.js respeta el título vacío.
 const generic = (lang, n) => (n === 1 ? { title: tx(lang).oneTitle, body: tx(lang).oneBody } : { title: tx(lang).manyTitle, body: tx(lang).many(n) });
 const clip = (value, max) => { const chars = Array.from(String(value == null ? '' : value).replace(/\s+/g, ' ').trim()); return chars.length > max ? `${chars.slice(0, max - 1).join('')}…` : chars.join(''); };
 const platformOf = (ua) => { const u = String(ua || ''); return /iPhone|iPad|iPod/i.test(u) ? 'ios' : /Android/i.test(u) ? 'android' : u ? 'desktop' : ''; };

@@ -9,9 +9,11 @@ self.addEventListener('push', (event) => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
     const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
-    const title = text(data.title, 80) || 'Mi cartera';
+    const body = text(data.body, 200);
+    // El título puede venir VACÍO a propósito (el aviso «Solo un aviso» dice solo la app y el mensaje, Daniel 2026-12-17): se respeta. Solo si no llegó nada (ni título ni mensaje) se pone «Mi cartera» para que el aviso nunca salga en blanco.
+    const title = typeof data.title === 'string' && (data.title || body) ? text(data.title, 80) : 'Mi cartera';
     event.waitUntil(self.registration.showNotification(title, {
-        body: text(data.body, 200),
+        body,
         icon: '/mi/icon-192.png',
         badge: '/mi/icon-192.png',
         tag: text(data.tag, 60) || undefined,
