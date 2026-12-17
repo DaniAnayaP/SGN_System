@@ -9,8 +9,9 @@
 //     Si el negocio ya tenía ese celular, la hoja manda a «＋ Agregar un aliado» con el código puesto (ahí se pide el PIN que usaba).
 //   · «＋ Agregar un aliado» (código o dirección del QR + PIN) vive aquí (antes estaba en Servicios) y lo pinta mi-app.js (H.addBlock).
 //   · Aquí no se cobra ni se guardan tarjetas, y lo que ofrece cada negocio lo decide cada negocio. Este archivo no hace nada por su cuenta: mi-app.js lo arma con lo que necesita (sin él, la pestaña no sale).
-//   · NEGOCIO DE EJEMPLO (2026-12-16, «agrégalo solo para ver cómo se ve de prueba»): mientras NO haya ningún negocio de verdad (ni para descubrir ni como aliado de la persona) sale uno inventado, marcado «Ejemplo», en «Descubre más aliados».
-//     «Pedir» → «Continuar» lo vuelve «aliado» SOLO en pantalla (la tarjeta completa, su cita, sus ofertas, su pantalla) y «Quitar el ejemplo» lo regresa. No se guarda nada ni se le pide nada al servidor; se apaga con DEMO_ON = false y se va solo en cuanto hay un negocio real.
+//   · BUSCADOR Y FILTROS (2026-12-16, «el buscador arriba y que se filtre por categoría»): con negocios para descubrir, el buscador (nombre, tipo de negocio, servicio u oferta; sin mayúsculas ni acentos) va hasta arriba de la pantalla, con los filtros «Todos», «Con ofertas» y cada tipo de negocio (con cuántos hay); si hay búsqueda o filtro, sale cuántos negocios quedaron y «Quitar filtros».
+//   · NEGOCIOS DE EJEMPLO (2026-12-16, «agrégalo solo para ver cómo se ve de prueba»): mientras NO haya ningún negocio de verdad (ni para descubrir ni como aliado de la persona) salen tres inventados, marcados «Ejemplo», en «Descubre más aliados».
+//     «Pedir» → «Continuar» vuelve «aliado» a uno SOLO en pantalla (la tarjeta completa, su cita, sus ofertas, su pantalla) y «Quitar el ejemplo» lo regresa. No se guarda nada ni se le pide nada al servidor; se apagan con DEMO_ON = false y se van solos en cuanto hay un negocio real.
 (function () {
 const TXT = {
     es: {
@@ -27,7 +28,7 @@ const TXT = {
         al_ask: 'Pedir', al_ask_for: 'Pedir {svc} a {biz}', al_more: 'Ver los {n} servicios', al_less: 'Ver menos',
         al_min: '{n} min', al_hour: '{n} h', al_hour_min: '{h} h {m} min',
         al_loading: 'Cargando…', al_err: 'No pudimos cargar los aliados. Revisa tu internet e intenta de nuevo.', al_retry: 'Intentar de nuevo',
-        al_empty: 'Todavía no hay aliados disponibles.', al_empty_p: 'Cuando un negocio de SGN ofrezca sus servicios, lo verás aquí.', al_none: 'Ningún aliado coincide con tu búsqueda.', al_disc_mine: 'Ya eres cliente de todos los aliados disponibles.',
+        al_empty: 'Todavía no hay aliados disponibles.', al_empty_p: 'Cuando un negocio de SGN ofrezca sus servicios, lo verás aquí.', al_none: 'Ningún negocio coincide con lo que buscas.', al_disc_mine: 'Ya eres cliente de todos los aliados disponibles.',
         al_e_h: 'Los negocios de SGN, en tu bolsillo', al_e_p: 'Agrega el negocio donde eres cliente y aquí verás tus citas, tu historial y pedirás de nuevo en un toque.',
         al_e_code: 'Tengo su código', al_e_code_s: 'Con el código o la dirección de su QR', al_e_find: 'Buscarlo', al_e_find_s: 'Entre los negocios que ofrecen sus servicios',
         al_d_open: 'Abrir su app', al_d_next: 'Tu próxima cita', al_d_again: 'Pedir de nuevo', al_d_again_p: 'Lo que pediste la última vez, sin volver a elegir.', al_d_pick: 'Elegir día y hora',
@@ -45,7 +46,7 @@ const TXT = {
         al_dm_tag: 'Ejemplo', al_dm_note: 'Es un negocio de ejemplo para que veas cómo se ve. Toca «Pedir» para probarlo: no se envía nada.',
         al_dm_banner: 'Estás viendo un negocio de ejemplo. Nada de esto es real.', al_dm_off: 'Quitar el ejemplo', al_dm_off_p: 'Vuelve la lista como estaba.',
         al_dm_toast: 'Es un ejemplo: aquí no se pide nada.', al_dm_sheet: 'Es un ejemplo: no se envía tu nombre ni tu celular, y no se agrega ningún negocio de verdad.',
-        al_dm_giro: 'Belleza y cuidado personal', al_dm_name: 'Estética Ejemplo',
+        al_cnt1: '1 negocio', al_cnt: '{n} negocios', al_clear: 'Quitar filtros', al_f_offers: 'Con ofertas',
     },
     en: {
         navAllies: 'Allies',
@@ -61,7 +62,7 @@ const TXT = {
         al_ask: 'Ask for it', al_ask_for: 'Ask {biz} for {svc}', al_more: 'See all {n} services', al_less: 'See less',
         al_min: '{n} min', al_hour: '{n} h', al_hour_min: '{h} h {m} min',
         al_loading: 'Loading…', al_err: 'We could not load the allies. Check your internet and try again.', al_retry: 'Try again',
-        al_empty: 'There are no allies available yet.', al_empty_p: 'When an SGN business offers its services, you will see it here.', al_none: 'No ally matches your search.', al_disc_mine: 'You are already a customer of every available ally.',
+        al_empty: 'There are no allies available yet.', al_empty_p: 'When an SGN business offers its services, you will see it here.', al_none: 'No business matches what you are looking for.', al_disc_mine: 'You are already a customer of every available ally.',
         al_e_h: 'SGN businesses, in your pocket', al_e_p: 'Add the business where you are a customer and here you will see your appointments, your history and ask again in one tap.',
         al_e_code: 'I have its code', al_e_code_s: 'With the code or the address of its QR', al_e_find: 'Find it', al_e_find_s: 'Among the businesses that offer their services',
         al_d_open: 'Open its app', al_d_next: 'Your next appointment', al_d_again: 'Ask again', al_d_again_p: 'What you asked for last time, without choosing again.', al_d_pick: 'Pick day and time',
@@ -79,7 +80,7 @@ const TXT = {
         al_dm_tag: 'Example', al_dm_note: 'This is a sample business so you can see how it looks. Tap “Ask for it” to try it: nothing is sent.',
         al_dm_banner: 'You are looking at a sample business. None of this is real.', al_dm_off: 'Remove the example', al_dm_off_p: 'The list goes back to how it was.',
         al_dm_toast: 'This is an example: nothing is requested here.', al_dm_sheet: 'This is an example: your name and phone are not sent, and no real business is added.',
-        al_dm_giro: 'Beauty and personal care', al_dm_name: 'Sample Salon',
+        al_cnt1: '1 business', al_cnt: '{n} businesses', al_clear: 'Clear filters', al_f_offers: 'With offers',
     },
 };
 const SHIELD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2.2 2.2L15 10"/></svg>';
@@ -92,62 +93,80 @@ const FIND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 window.MiAllies = function MiAllies(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const fresh = () => ({ data: null, mine: [], vids: [], seq: 0, error: false, q: '', giro: 'all', open: {}, sel: 0, y: 0, demoMine: false });
+    const fresh = () => ({ data: null, mine: [], vids: [], seq: 0, error: false, q: '', giro: 'all', open: {}, sel: 0, y: 0, demoMine: 0, onlyOffers: false });
     let A = fresh();
     const visible = () => !!(S.token && S.me && !S.me.mustChange);
     const shown = () => !!document.querySelector('.al-main'); // mi pantalla está en pantalla (así un dato que llega tarde no repinta otra)
     const reset = () => { const seq = A.seq + 1; A = fresh(); A.seq = seq; };
 
-    // ---- Negocio de EJEMPLO (Daniel, 2026-12-16: «agrega el negocio solo para ver cómo se ve de prueba») ----
-    // No existe en ninguna base de datos y no manda nada al servidor: es un negocio inventado, marcado «Ejemplo», para ver cómo se ve un aliado.
-    // Sale SOLO cuando no hay ningún negocio de verdad (ni para descubrir ni como aliado de esta persona) y se quita solo en cuanto aparece uno. DEMO_ON = false lo apaga por completo.
+    // ---- Negocios de EJEMPLO (Daniel, 2026-12-16: «agrega el negocio solo para ver cómo se ve de prueba»; después, para probar el buscador y los filtros, son tres) ----
+    // No existen en ninguna base de datos y no mandan nada al servidor: son negocios inventados, marcados «Ejemplo», para ver cómo se ve un aliado y probar la búsqueda.
+    // Salen SOLO cuando no hay ningún negocio de verdad (ni para descubrir ni como aliado de esta persona) y se quitan solos en cuanto aparece uno. DEMO_ON = false los apaga por completo.
     const DEMO_ON = true;
-    const DEMO_ID = -7; // número de la liga de mentira: negativo, así nunca choca con una de verdad
+    const isDemoId = (id) => id < 0; // las ligas de mentira son negativas: nunca chocan con una de verdad
     const demoOn = () => !!(A.data && A.data.some((a) => a.demo));
     const demoAt = (add, h, m) => { const d = new Date(); d.setDate(d.getDate() + add); if (h !== undefined) d.setHours(h, m || 0, 0, 0); return d; };
     const demoKey = (add) => { const d = demoAt(add); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-    const DEMO_SVC = {
-        es: ['Corte de cabello', 'Tinte', 'Manicure', 'Peinado'],
-        en: ['Haircut', 'Hair color', 'Manicure', 'Styling'],
-    };
-    function demoAlly() {
-        const lang = H.lang() === 'en' ? 'en' : 'es';
-        const dm = [[30, 180], [90, 650], [45, 220], [40, 260]];
-        const svcs = () => DEMO_SVC[H.lang() === 'en' ? 'en' : 'es'].map((name, i) => ({ id: i + 1, name, durationMin: dm[i][0], price: dm[i][1] }));
+    const langKey = () => (H.lang() === 'en' ? 'en' : 'es');
+    // cada negocio de ejemplo: su número, su tipo, su color, sus nombres [es, en], sus servicios [es, en, minutos, precio] y, si tiene, una oferta
+    const DEMOS = [
+        {
+            id: -7, giro: 'demo-beauty', primary: '#7a3b6e', name: ['Estética Ejemplo', 'Sample Salon'], giroLabel: { es: 'Belleza y cuidado personal', en: 'Beauty and personal care' },
+            svcs: [['Corte de cabello', 'Haircut', 30, 180], ['Tinte', 'Hair color', 90, 650], ['Manicure', 'Manicure', 45, 220], ['Peinado', 'Styling', 40, 260]],
+            offer: { svc: 2, es: ['Martes de manicure', 'Tu manicure a precio especial todos los martes.'], en: ['Manicure Tuesday', 'Your manicure at a special price every Tuesday.'], price: 150, list: 220, days: [2], remaining: 5, once: false, isNew: true },
+        },
+        {
+            id: -8, giro: 'demo-auto', primary: '#2f5d73', name: ['Taller Ejemplo', 'Sample Garage'], giroLabel: { es: 'Automotriz', en: 'Automotive' },
+            svcs: [['Cambio de aceite', 'Oil change', 30, 450], ['Revisión de frenos', 'Brake check', 45, 300], ['Alineación y balanceo', 'Alignment and balancing', 60, 600]],
+            offer: null,
+        },
+        {
+            id: -9, giro: 'demo-health', primary: '#3d7a4f', name: ['Consultorio Ejemplo', 'Sample Clinic'], giroLabel: { es: 'Salud', en: 'Health' },
+            svcs: [['Consulta general', 'General checkup', 30, 400], ['Limpieza dental', 'Dental cleaning', 45, 500]],
+            offer: { svc: 0, es: ['Primera consulta', 'Tu primera consulta a precio de bienvenida.'], en: ['First visit', 'Your first visit at a welcome price.'], price: 300, list: 400, days: null, remaining: null, once: true, isNew: false },
+        },
+    ];
+    function demoAlly(d) {
+        const svcs = () => d.svcs.map((s, n) => ({ id: n + 1, name: s[langKey() === 'en' ? 1 : 0], durationMin: s[2], price: s[3] }));
         return {
-            demo: true, id: DEMO_ID, code: '', linkId: 0, giro: 'demo', currency: 'MXN', primary: '#7a3b6e', ink: '#ffffff', logoUrl: '',
-            giroLabel: { es: TXT.es.al_dm_giro, en: TXT.en.al_dm_giro },
-            get name() { return T('al_dm_name'); },
+            demo: true, id: d.id, code: '', linkId: 0, giro: d.giro, currency: 'MXN', primary: d.primary, ink: '#ffffff', logoUrl: '', giroLabel: d.giroLabel,
+            get name() { return d.name[langKey() === 'en' ? 1 : 0]; },
             get services() { return svcs(); },
-            get offers() { return [{ id: 1, serviceId: 3, serviceName: svcs()[2].name, title: lang === 'en' ? 'Manicure Tuesday' : 'Martes de manicure', description: lang === 'en' ? 'Your manicure at a special price every Tuesday.' : 'Tu manicure a precio especial todos los martes.', price: 150, listPrice: 220, days: [2], to: demoKey(30), once: false, remaining: 5, isNew: true, seen: true }]; },
+            get offers() {
+                const o = d.offer; if (!o) return [];
+                const k = langKey();
+                return [{ id: 1, serviceId: o.svc + 1, serviceName: svcs()[o.svc].name, title: o[k][0], description: o[k][1], price: o.price, listPrice: o.list, days: o.days || [], to: o.days ? demoKey(30) : '', once: o.once, remaining: o.remaining, isNew: o.isNew, seen: true }];
+            },
         };
     }
+    // lo que «ya es tuyo» de un negocio de ejemplo: una cita para mañana, tres visitas, su favorito y su oferta (todo inventado, y siempre con fechas de hoy en adelante)
     function demoMine(a) {
-        const s = a.services; const who = 'Laura';
+        const s = a.services; const who = 'Laura'; const third = s[Math.min(2, s.length - 1)];
         return {
-            linkId: DEMO_ID, demo: true, currency: a.currency, upcoming: 1,
+            linkId: a.id, demo: true, currency: a.currency, upcoming: 1,
             next: { date: demoKey(1), time: '10:30', startsAt: demoAt(1, 10, 30).toISOString(), serviceName: s[0].name, staffName: who, siteName: '', status: 'confirmed' },
             visits: 3, lastDate: demoKey(-21), favorite: s[0].name, since: demoAt(-120).toISOString(),
-            history: [{ date: demoKey(-21), serviceName: s[0].name, staffName: who, status: 'done' }, { date: demoKey(-49), serviceName: s[2].name, staffName: '', status: 'done' }, { date: demoKey(-77), serviceName: s[0].name, staffName: who, status: 'cancelled' }],
+            history: [{ date: demoKey(-21), serviceName: s[0].name, staffName: who, status: 'done' }, { date: demoKey(-49), serviceName: third.name, staffName: '', status: 'done' }, { date: demoKey(-77), serviceName: s[0].name, staffName: who, status: 'cancelled' }],
             services: s, again: { serviceId: s[0].id, name: s[0].name, price: s[0].price, staffId: 0, staffName: who, durationMin: s[0].durationMin }, offers: a.offers,
         };
     }
-    // se llama cada vez que llega la lista de verdad: si no hay nada real, el ejemplo se suma; si ya hay algo, se va
+    // se llama cada vez que llega la lista de verdad: si no hay nada real, los ejemplos se suman; si ya hay algo, se van
     function injectDemo() {
         const real = ((S.me && S.me.links) || []).length;
-        if (!DEMO_ON || !A.data || A.data.length || real) { A.demoMine = false; return; }
-        const a = demoAlly(); a.linkId = A.demoMine ? DEMO_ID : 0; A.data.push(a);
+        if (!DEMO_ON || !A.data || A.data.length || real) { A.demoMine = 0; return; }
+        DEMOS.forEach((d) => { const a = demoAlly(d); a.linkId = A.demoMine === d.id ? d.id : 0; A.data.push(a); });
     }
     const demoBanner = () => `<section class="al-dm-banner" role="note"><p>${esc(T('al_dm_banner'))}</p><button type="button" class="mi-btn ghost small" data-act="al-dm-off">${esc(T('al_dm_off'))}</button></section>`;
     const demoNote = () => `<p class="al-dm-note">${esc(T('al_dm_note'))}</p>`;
-    // «Pedir» en el ejemplo: lo vuelve «aliado» solo en pantalla (sin pedirle nada al servidor)
+    // «Pedir» en un ejemplo: lo vuelve «aliado» solo en pantalla (sin pedirle nada al servidor); uno a la vez
     function demoAdd(a) {
-        a.linkId = DEMO_ID; A.demoMine = true;
+        A.data.forEach((x) => { if (x.demo) x.linkId = 0; });
+        a.linkId = a.id; A.demoMine = a.id;
         S.modal = null; A.sel = 0; H.render(); window.scrollTo(0, 0);
     }
     function demoOff() {
-        const a = A.data && A.data.find((x) => x.demo); if (a) a.linkId = 0;
-        A.demoMine = false; A.sel = 0; H.render(); window.scrollTo(0, 0);
+        A.data.forEach((x) => { if (x.demo) x.linkId = 0; });
+        A.demoMine = 0; A.sel = 0; H.render(); window.scrollTo(0, 0);
     }
 
     // ---- formato ----
@@ -195,7 +214,7 @@ window.MiAllies = function MiAllies(H) {
     }
     // al abrir a un aliado (o pedir con su oferta) sus ofertas nuevas se dan por vistas: el aviso de la campana deja de salir. Es un solo aviso por oferta y nunca lleva el precio.
     const markSeen = (linkId) => {
-        if (linkId === DEMO_ID) return; // el ejemplo no le avisa nada al servidor
+        if (isDemoId(linkId)) return; // el ejemplo no le avisa nada al servidor
         offersOf(mineBy()[linkId]).filter((o) => !o.seen).forEach((o) => { o.seen = true; o.isNew = false; H.api('POST', `/offers/${o.id}/seen`, {}).catch(() => { /* se vuelve a intentar la próxima vez que la abra */ }); });
     };
     function offerCard(o, l, cur, withBiz) {
@@ -239,9 +258,9 @@ window.MiAllies = function MiAllies(H) {
     function afterLinks() { if (A.sel && !(S.me.links || []).some((l) => l.id === A.sel)) A.sel = 0; load(); }
 
     // ---- piezas ----
-    const demoAllyNow = () => (A.demoMine && A.data ? A.data.find((a) => a.demo) : null); // el negocio de ejemplo, ya como aliado en pantalla
+    const demoAllyNow = () => (A.demoMine && A.data ? A.data.find((a) => a.demo && a.id === A.demoMine) : null); // el negocio de ejemplo, ya como aliado en pantalla
     const links = () => { const real = (S.me && S.me.links) || []; const d = demoAllyNow(); return d ? real.concat([d]) : real; };
-    const mineBy = () => { const m = {}; A.mine.forEach((x) => { m[x.linkId] = x; }); const d = demoAllyNow(); if (d) m[DEMO_ID] = demoMine(d); return m; };
+    const mineBy = () => { const m = {}; A.mine.forEach((x) => { m[x.linkId] = x; }); const d = demoAllyNow(); if (d) m[d.id] = demoMine(d); return m; };
     // los aliados con su cita más próxima primero; después, en el orden que la persona eligió; los que ya no están disponibles al final
     function rows() {
         const by = mineBy(); const order = H.person().order || [];
@@ -311,17 +330,21 @@ window.MiAllies = function MiAllies(H) {
     const vidRow = (v, withBiz) => `<button type="button" class="al-vid" data-act="al-videos" data-link="${v.linkId}"><span class="al-play">${PLAY}</span><span class="al-vt"><b>${esc(v.title)}</b>${withBiz ? `<small>${esc(v.businessName)}</small>` : ''}</span>${v.isNew ? `<span class="al-tag">${esc(T('al_v_tag'))}</span>` : ''}</button>`;
 
     // ---- «Descubre más aliados»: los que todavía no son tuyos ----
+    // el buscador (nombre, tipo de negocio, servicio u oferta; sin importar mayúsculas ni acentos) y los filtros (tipo de negocio y «Con ofertas») trabajan juntos
+    const lc = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const filtering = () => !!(A.q.trim() || A.giro !== 'all' || A.onlyOffers);
     const matches = (a) => {
         if (A.giro !== 'all' && a.giro !== A.giro) return false;
-        const q = A.q.trim().toLowerCase(); if (!q) return true;
-        return a.name.toLowerCase().includes(q) || a.services.some((s) => s.name.toLowerCase().includes(q));
+        if (A.onlyOffers && !(a.offers || []).length) return false;
+        const q = lc(A.q.trim()); if (!q) return true;
+        return lc(a.name).includes(q) || lc(giroText(a)).includes(q) || a.services.some((s) => lc(s.name).includes(q)) || (a.offers || []).some((o) => lc(o.title).includes(q));
     };
     const discoverList = () => A.data.map((a, i) => ({ a, i })).filter((x) => !x.a.linkId);
     function card(a, i) {
-        const q = A.q.trim().toLowerCase();
+        const q = lc(A.q.trim());
         const open = !!A.open[i]; const many = a.services.length > 3;
         // con una búsqueda, los servicios que coinciden van primero; así se ve lo que se buscó aunque el negocio tenga muchos
-        const svcs = q ? a.services.slice().sort((x, y) => Number(y.name.toLowerCase().includes(q)) - Number(x.name.toLowerCase().includes(q))) : a.services;
+        const svcs = q ? a.services.slice().sort((x, y) => Number(lc(y.name).includes(q)) - Number(lc(x.name).includes(q))) : a.services;
         const list = open || !many ? svcs : svcs.slice(0, 3);
         const row = (s) => `<li><div class="al-st"><b>${esc(s.name)}</b>${meta(s, a.currency) ? `<small>${esc(meta(s, a.currency))}</small>` : ''}</div><button type="button" class="mi-btn al-ask" data-act="al-ask" data-ally="${i}" data-svc="${s.id}" aria-label="${esc(T('al_ask_for', { svc: s.name, biz: a.name }))}">${esc(T('al_ask'))}</button></li>`;
         // las ofertas que este negocio eligió mostrar en Descubre (hasta 2): pedirlas pasa por la misma hoja de siempre
@@ -334,32 +357,44 @@ window.MiAllies = function MiAllies(H) {
         const disc = discoverList();
         if (!disc.length) return `<p class="mi-empty">${esc(A.data.length ? T('al_disc_mine') : T('al_empty'))}${A.data.length ? '' : `<br>${esc(T('al_empty_p'))}`}</p>`;
         const shownAllies = disc.filter((x) => matches(x.a));
-        if (!shownAllies.length) return `<p class="mi-empty">${esc(T('al_none'))}</p>`;
-        return `<div class="al-list">${shownAllies.map((x) => card(x.a, x.i)).join('')}</div>`;
+        // con una búsqueda o un filtro puesto: cuántos negocios salieron y una forma rápida de quitarlo todo
+        const bar = filtering() ? `<div class="al-count"><span role="status">${esc(T(shownAllies.length === 1 ? 'al_cnt1' : 'al_cnt', { n: shownAllies.length }))}</span><button type="button" class="al-link" data-act="al-clear">${esc(T('al_clear'))}</button></div>` : '';
+        if (!shownAllies.length) return `${bar}<p class="mi-empty">${esc(T('al_none'))}</p>`;
+        return `${bar}<div class="al-list">${shownAllies.map((x) => card(x.a, x.i)).join('')}</div>`;
     }
-    function discover() {
-        const disc = discoverList();
-        const giros = []; disc.forEach((x) => { if (!giros.some((g) => g.id === x.a.giro)) giros.push({ id: x.a.giro, label: giroText(x.a) }); });
-        const search = disc.length >= 6 ? `<div class="mi-field"><input id="mi-al-q" type="search" data-al="q" placeholder="${esc(T('al_search'))}" aria-label="${esc(T('al_search'))}" maxlength="40" value="${esc(A.q)}"></div>` : '';
-        const fil = giros.length >= 2 ? `<div class="al-fil" role="group" aria-label="${esc(T('al_giro'))}"><button type="button" class="al-chip${A.giro === 'all' ? ' on' : ''}" data-act="al-giro" data-g="all" aria-pressed="${A.giro === 'all'}">${esc(T('al_all'))}</button>${giros.map((g) => `<button type="button" class="al-chip${A.giro === g.id ? ' on' : ''}" data-act="al-giro" data-g="${esc(g.id)}" aria-pressed="${A.giro === g.id}">${esc(g.label || g.id)}</button>`).join('')}</div>` : '';
-        return `<section class="al-block" id="al-disc" tabindex="-1">${sec(T('al_h_disc'))}<p class="al-hp">${esc(T('al_p'))}</p>${search}${fil}<div id="al-list">${listHtml()}</div></section>`;
+    // el buscador y los filtros: salen siempre que haya negocios que descubrir (si no hay ninguno, no hay nada que buscar). Los filtros: «Todos», «Con ofertas» y cada tipo de negocio, con cuántos hay
+    function tools() {
+        const disc = discoverList(); if (!disc.length) return '';
+        const giros = []; disc.forEach((x) => { const g = giros.find((y) => y.id === x.a.giro); if (g) g.n += 1; else giros.push({ id: x.a.giro, label: giroText(x.a), n: 1 }); });
+        const offN = disc.filter((x) => (x.a.offers || []).length).length;
+        const search = `<div class="al-qbox"><i aria-hidden="true">${FIND}</i><input id="mi-al-q" type="search" data-al="q" placeholder="${esc(T('al_search'))}" aria-label="${esc(T('al_search'))}" maxlength="40" autocomplete="off" enterkeyhint="search" value="${esc(A.q)}"></div>`;
+        const chip = (on, act, extra, label, n) => `<button type="button" class="al-chip${on ? ' on' : ''}" data-act="${act}"${extra} aria-pressed="${on}">${esc(label)}${n ? `<small>${n}</small>` : ''}</button>`;
+        const fil = giros.length >= 2 || offN
+            ? `<div class="al-fil" role="group" aria-label="${esc(T('al_giro'))}">${chip(A.giro === 'all' && !A.onlyOffers, 'al-giro', ' data-g="all"', T('al_all'), disc.length)}`
+                + `${offN ? chip(A.onlyOffers, 'al-offers-only', '', T('al_f_offers'), offN) : ''}`
+                + `${giros.length >= 2 ? giros.map((g) => chip(A.giro === g.id, 'al-giro', ` data-g="${esc(g.id)}"`, g.label || g.id, g.n)).join('') : ''}</div>`
+            : '';
+        return `<div class="al-tools">${search}${fil}</div>`;
+    }
+    // «inline»: con el buscador dentro de la sección (cuando ya tienes aliados); sin él, el buscador va hasta arriba de la pantalla (ver welcome)
+    function discover(inline) {
+        return `<section class="al-block" id="al-disc" tabindex="-1">${sec(T('al_h_disc'))}${inline ? `<p class="al-hp">${esc(T('al_p'))}</p>${tools()}` : ''}<div id="al-list">${listHtml()}</div></section>`;
     }
     const note = () => `<p class="al-nc">${SHIELD}<span>${esc(T('al_nc'))}</span></p>`;
     const main = (inner) => `<main class="mi-main al-main" aria-label="${esc(T('al_region'))}">${inner}</main>`;
 
-    // ---- sin ningún aliado todavía ----
+    // ---- sin ningún aliado todavía: la bienvenida chica, el buscador con sus filtros hasta arriba, «Tengo su código» y los negocios para descubrir ----
     function welcome() {
-        const logos = A.data.slice(0, 2).map((a) => `<span class="al-bubble" ${brand(a)}>${logo(a)}</span>`).join('');
-        const opts = `<div class="al-opts"><button type="button" class="al-opt" data-act="al-add"><span class="al-oi">${KEY}</span><span class="al-ot"><b>${esc(T('al_e_code'))}</b><small>${esc(T('al_e_code_s'))}</small></span><i class="al-chev">${CHEV}</i></button>`
-            + `${discoverList().length ? `<button type="button" class="al-opt" data-act="al-find"><span class="al-oi">${FIND}</span><span class="al-ot"><b>${esc(T('al_e_find'))}</b><small>${esc(T('al_e_find_s'))}</small></span><i class="al-chev">${CHEV}</i></button>` : ''}</div>`;
-        return `<section class="al-welcome">${logos ? `<div class="al-stack" aria-hidden="true">${logos}</div>` : ''}<div class="al-wtxt"><h2>${esc(T('al_e_h'))}</h2><p>${esc(T('al_e_p'))}</p></div></section>${opts}${S.addOpen ? H.addBlock() : ''}`;
+        const logos = A.data.slice(0, 1).map((a) => `<span class="al-bubble" ${brand(a)}>${logo(a)}</span>`).join('');
+        const code = `<div class="al-opts"><button type="button" class="al-opt" data-act="al-add"><span class="al-oi">${KEY}</span><span class="al-ot"><b>${esc(T('al_e_code'))}</b><small>${esc(T('al_e_code_s'))}</small></span><i class="al-chev">${CHEV}</i></button></div>`;
+        return `<section class="al-welcome">${logos ? `<div class="al-stack" aria-hidden="true">${logos}</div>` : ''}<div class="al-wtxt"><h2>${esc(T('al_e_h'))}</h2><p>${esc(T('al_e_p'))}</p></div></section>${tools()}${code}${S.addOpen ? H.addBlock() : ''}`;
     }
 
     // ---- la pantalla principal ----
     function home() {
         const rs = rows();
-        if (!rs.length) return main(`${welcome()}${discover()}${note()}`);
-        return main(`${A.demoMine ? demoBanner() : ''}${chips(rs)}${spotlight(rs)}<section class="al-block">${sec(T('al_h_mine'))}<div class="al-mine-list">${rs.map((r) => allyCard(r.l, r.st)).join('')}</div></section>${offersSection()}${videosSection()}${discover()}${H.addBlock()}${note()}`);
+        if (!rs.length) return main(`${welcome()}${discover(false)}${note()}`);
+        return main(`${A.demoMine ? demoBanner() : ''}${chips(rs)}${spotlight(rs)}<section class="al-block">${sec(T('al_h_mine'))}<div class="al-mine-list">${rs.map((r) => allyCard(r.l, r.st)).join('')}</div></section>${offersSection()}${videosSection()}${discover(true)}${H.addBlock()}${note()}`);
     }
 
     // ---- la pantalla de UN aliado ----
@@ -445,14 +480,13 @@ window.MiAllies = function MiAllies(H) {
     }
     // «Pedir de nuevo» y «Pedir» de un aliado ya tuyo: abre la agenda del negocio con el servicio (y quien te atendió) ya escogidos; si algo falla, un aviso corto
     async function openWith(link, svc, staff, offer) {
-        if (link === DEMO_ID) { H.toast(T('al_dm_toast')); return; } // el ejemplo no tiene agenda de verdad
+        if (isDemoId(link)) { H.toast(T('al_dm_toast')); return; } // el ejemplo no tiene agenda de verdad
         try { await H.openBiz(link, svc, staff > 0 ? staff : undefined, offer > 0 ? offer : undefined); } catch (e) { if (H.fail(e, true)) return; H.toast(e && (e.code === 'NOT_AVAILABLE' || e.code === 'NOT_FOUND') ? T('al_e_gone') : H.errText(e)); }
     }
 
     // ---- clics y búsqueda ----
     // al repintar, el cursor vuelve al mismo botón (así quien usa teclado o lector de pantalla no pierde el lugar)
     const keep = (match) => { const b = [...document.querySelectorAll('.al-main button')].find(match); if (b) b.focus(); };
-    const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     async function click(act, el) {
         switch (act) {
             case 'al-open': A.y = window.scrollY || 0; A.sel = Number(el.dataset.link); H.render(); window.scrollTo(0, 0); { const b = document.querySelector('.al-back button'); if (b) b.focus({ preventScroll: true }); } markSeen(A.sel); break;
@@ -460,17 +494,18 @@ window.MiAllies = function MiAllies(H) {
             case 'al-offers-more': A.open.offers = !A.open.offers; H.render(); keep((b) => b.dataset.act === 'al-offers-more'); break;
             case 'al-back': { const id = A.sel; A.sel = 0; H.render(); window.scrollTo(0, A.y || 0); keep((b) => b.dataset.act === 'al-open' && Number(b.dataset.link) === id); break; }
             case 'al-dm-off': demoOff(); break; // «Quitar el ejemplo»: el negocio vuelve a la lista de «Descubre»
-            case 'al-app': if (Number(el.dataset.link) === DEMO_ID) { H.toast(T('al_dm_toast')); break; } await H.openBiz(Number(el.dataset.link)); break; // abre la app del negocio (el error, si hay, lo enseña mi-app.js)
+            case 'al-app': if (isDemoId(Number(el.dataset.link))) { H.toast(T('al_dm_toast')); break; } await H.openBiz(Number(el.dataset.link)); break; // abre la app del negocio (el error, si hay, lo enseña mi-app.js)
             case 'al-again': case 'al-svc': await openWith(Number(el.dataset.link), Number(el.dataset.svc), Number(el.dataset.staff) || 0); break;
             case 'al-videos': H.openLearn(Number(el.dataset.link) || 0); break;
             case 'al-svcs-more': { const k = `s${el.dataset.link}`; A.open[k] = !A.open[k]; H.render(); const l = el.dataset.link; keep((b) => b.dataset.act === 'al-svcs-more' && b.dataset.link === l); break; }
             case 'al-add': S.addOpen = true; H.render(); H.focusAdd(); break; // «Tengo su código»: el formulario abierto y el cursor en el código
-            case 'al-find': { const d = document.getElementById('al-disc'); if (d) { d.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); d.focus({ preventScroll: true }); } break; }
+            case 'al-offers-only': A.onlyOffers = !A.onlyOffers; H.render(); keep((b) => b.dataset.act === 'al-offers-only'); break; // el filtro «Con ofertas»
+            case 'al-clear': A.q = ''; A.giro = 'all'; A.onlyOffers = false; H.render(); break; // «Quitar filtros»: la búsqueda y los filtros, todo
             case 'al-ask': { const i = Number(el.dataset.ally); const a = A.data && A.data[i]; if (!a) break; S.modal = { type: 'al-sheet', ally: i, svc: Number(el.dataset.svc), offer: Number(el.dataset.offer) || 0, busy: false, error: '', needPin: false }; H.render(); break; }
             case 'al-go': await go(); break;
             case 'al-pin': { const a = A.data && A.data[Number(el.dataset.ally)]; S.modal = null; if (a && a.code) H.goAdd(a.code); else H.render(); break; }
             case 'al-more': { const i = Number(el.dataset.ally); A.open[i] = !A.open[i]; H.render(); keep((b) => b.dataset.act === 'al-more' && Number(b.dataset.ally) === i); break; }
-            case 'al-giro': { A.giro = el.dataset.g || 'all'; H.render(); const g = A.giro; keep((b) => b.dataset.act === 'al-giro' && (b.dataset.g || 'all') === g); break; }
+            case 'al-giro': { A.giro = el.dataset.g || 'all'; if (A.giro === 'all') A.onlyOffers = false; H.render(); const g = A.giro; keep((b) => b.dataset.act === 'al-giro' && (b.dataset.g || 'all') === g); break; }
             case 'al-retry': A.error = false; load(); H.render(); break;
             default: break;
         }
