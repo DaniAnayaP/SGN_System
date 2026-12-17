@@ -349,10 +349,10 @@ window.MiAllies = function MiAllies(H) {
 
     // ---- sin ningún aliado todavía ----
     function welcome() {
-        const logos = A.data.slice(0, 4).map((a) => `<span class="al-bubble" ${brand(a)}>${logo(a)}</span>`).join('');
+        const logos = A.data.slice(0, 2).map((a) => `<span class="al-bubble" ${brand(a)}>${logo(a)}</span>`).join('');
         const opts = `<div class="al-opts"><button type="button" class="al-opt" data-act="al-add"><span class="al-oi">${KEY}</span><span class="al-ot"><b>${esc(T('al_e_code'))}</b><small>${esc(T('al_e_code_s'))}</small></span><i class="al-chev">${CHEV}</i></button>`
             + `${discoverList().length ? `<button type="button" class="al-opt" data-act="al-find"><span class="al-oi">${FIND}</span><span class="al-ot"><b>${esc(T('al_e_find'))}</b><small>${esc(T('al_e_find_s'))}</small></span><i class="al-chev">${CHEV}</i></button>` : ''}</div>`;
-        return `<section class="al-welcome">${logos ? `<div class="al-stack" aria-hidden="true">${logos}</div>` : ''}<h2>${esc(T('al_e_h'))}</h2><p>${esc(T('al_e_p'))}</p></section>${opts}${S.addOpen ? H.addBlock() : ''}`;
+        return `<section class="al-welcome">${logos ? `<div class="al-stack" aria-hidden="true">${logos}</div>` : ''}<div class="al-wtxt"><h2>${esc(T('al_e_h'))}</h2><p>${esc(T('al_e_p'))}</p></div></section>${opts}${S.addOpen ? H.addBlock() : ''}`;
     }
 
     // ---- la pantalla principal ----
