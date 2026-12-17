@@ -30,7 +30,12 @@ const TXT = {
         al_min: '{n} min', al_hour: '{n} h', al_hour_min: '{h} h {m} min',
         al_loading: 'Cargando…', al_err: 'No pudimos cargar los aliados. Revisa tu internet e intenta de nuevo.', al_retry: 'Intentar de nuevo',
         al_empty: 'Todavía no hay aliados disponibles.', al_empty_p: 'Cuando un negocio de SGN ofrezca sus servicios, lo verás aquí.', al_none: 'Ningún negocio coincide con lo que buscas.', al_disc_mine: 'Ya eres cliente de todos los aliados disponibles.',
-        al_e_h: 'Los negocios de SGN, en tu bolsillo', al_e_p: 'Agrega el negocio donde eres cliente y aquí verás tus citas, tu historial y pedirás de nuevo en un toque.',
+        al_e_h: 'Los negocios de SGN, en tu bolsillo', al_e_p: 'Descubre negocios y pide sus servicios en un toque.',
+        // la tarjeta de «solicitud» de la bienvenida: para qué sirve agregar el negocio donde ya eres cliente (2026-12-16)
+        al_rq_eye: 'Solicitud', al_rq_h: 'Agrega el negocio donde ya eres cliente', al_rq_p: 'Pide tu lugar con su código o con el QR que te dio, y tendrás:',
+        al_rq_b1: 'Tus citas', al_rq_b1_s: 'Tu próxima cita, a la mano', al_rq_b2: 'Tu historial', al_rq_b2_s: 'Cada visita y lo que pediste',
+        al_rq_b3: 'Pide de nuevo', al_rq_b3_s: 'En un toque, como la última vez', al_rq_b4: 'Ofertas', al_rq_b4_s: 'Los precios especiales de tu negocio',
+        al_rq_pin: 'Si ya eras su cliente, te pediremos el PIN que usabas.',
         al_e_code: 'Tengo su código', al_e_code_s: 'Con el código o la dirección de su QR', al_e_find: 'Buscarlo', al_e_find_s: 'Entre los negocios que ofrecen sus servicios',
         al_d_open: 'Abrir su app', al_d_next: 'Tu próxima cita', al_d_again: 'Pedir de nuevo', al_d_again_p: 'Lo que pediste la última vez, sin volver a elegir.', al_d_pick: 'Elegir día y hora',
         al_d_hist: 'Tu historial', al_d_hist_none: 'Todavía no tienes citas hechas con este aliado.', al_st_done: 'Hecha', al_st_cancelled: 'Cancelada',
@@ -68,7 +73,12 @@ const TXT = {
         al_min: '{n} min', al_hour: '{n} h', al_hour_min: '{h} h {m} min',
         al_loading: 'Loading…', al_err: 'We could not load the allies. Check your internet and try again.', al_retry: 'Try again',
         al_empty: 'There are no allies available yet.', al_empty_p: 'When an SGN business offers its services, you will see it here.', al_none: 'No business matches what you are looking for.', al_disc_mine: 'You are already a customer of every available ally.',
-        al_e_h: 'SGN businesses, in your pocket', al_e_p: 'Add the business where you are a customer and here you will see your appointments, your history and ask again in one tap.',
+        al_e_h: 'SGN businesses, in your pocket', al_e_p: 'Discover businesses and ask for their services in one tap.',
+        // the “request” card of the welcome: what you get by adding the business where you are already a customer (2026-12-16)
+        al_rq_eye: 'Request', al_rq_h: 'Add the business where you are already a customer', al_rq_p: 'Ask for your spot with its code or the QR it gave you, and you will have:',
+        al_rq_b1: 'Bookings', al_rq_b1_s: 'Your next appointment, at hand', al_rq_b2: 'Your history', al_rq_b2_s: 'Every visit and what you asked for',
+        al_rq_b3: 'Ask again', al_rq_b3_s: 'In one tap, like last time', al_rq_b4: 'Offers', al_rq_b4_s: 'Your business’s special prices',
+        al_rq_pin: 'If you were already its customer, we will ask for the PIN you used.',
         al_e_code: 'I have its code', al_e_code_s: 'With the code or the address of its QR', al_e_find: 'Find it', al_e_find_s: 'Among the businesses that offer their services',
         al_d_open: 'Open its app', al_d_next: 'Your next appointment', al_d_again: 'Ask again', al_d_again_p: 'What you asked for last time, without choosing again.', al_d_pick: 'Pick day and time',
         al_d_hist: 'Your history', al_d_hist_none: 'You have no completed appointments with this ally yet.', al_st_done: 'Done', al_st_cancelled: 'Cancelled',
@@ -96,6 +106,8 @@ const SHIELD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 const AGAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg>';
 const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>';
+const CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>';
+const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
 const KEY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>';
 const TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>';
 const STORE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3M10 20v-4h4v4"/></svg>';
@@ -420,7 +432,10 @@ window.MiAllies = function MiAllies(H) {
     // ---- sin ningún aliado todavía: la bienvenida chica, el buscador con sus filtros hasta arriba, «Tengo su código» y los negocios para descubrir ----
     function welcome() {
         const logos = A.data.slice(0, 1).map((a) => `<span class="al-bubble" ${brand(a)}>${logo(a)}</span>`).join('');
-        const code = `<div class="al-opts"><button type="button" class="al-opt" data-act="al-add"><span class="al-oi">${KEY}</span><span class="al-ot"><b>${esc(T('al_e_code'))}</b><small>${esc(T('al_e_code_s'))}</small></span><i class="al-chev">${CHEV}</i></button></div>`;
+        // la «solicitud» (Daniel, 2026-12-16): en vez de un renglón, una tarjeta que dice para qué sirve agregar tu negocio (citas, historial, pedir de nuevo, ofertas) y el botón «Tengo su código». Con el formulario abierto, el formulario ocupa su lugar
+        const perks = [[CAL, 'al_rq_b1'], [CLOCK, 'al_rq_b2'], [AGAIN, 'al_rq_b3'], [TAG, 'al_rq_b4']].map(([ic, k]) => `<li><i aria-hidden="true">${ic}</i><span><b>${esc(T(k))}</b><small>${esc(T(`${k}_s`))}</small></span></li>`).join('');
+        const code = S.addOpen ? '' : `<section class="al-rq" aria-labelledby="al-rq-t"><div class="al-rq-hd"><span class="al-rq-ic" aria-hidden="true">${KEY}</span><div><small class="al-rq-eye">${esc(T('al_rq_eye'))}</small><h3 id="al-rq-t">${esc(T('al_rq_h'))}</h3></div></div>`
+            + `<p class="al-rq-p">${esc(T('al_rq_p'))}</p><ul class="al-rq-grid">${perks}</ul><button type="button" class="mi-btn block" data-act="al-add">${esc(T('al_e_code'))}</button><p class="al-rq-hint">${esc(T('al_rq_pin'))}</p></section>`;
         return `<section class="al-welcome">${logos ? `<div class="al-stack" aria-hidden="true">${logos}</div>` : ''}<div class="al-wtxt"><h2>${esc(T('al_e_h'))}</h2><p>${esc(T('al_e_p'))}</p></div></section>${tools()}${code}${S.addOpen ? H.addBlock() : ''}`;
     }
 
