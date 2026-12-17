@@ -971,6 +971,7 @@ const SAAS_SCREEN_GRANT_PATHS = {
     'admin-saas-master-status': 'saas-master-tree',
     'admin-nuestros-respaldos': 'saas-backups',
     'admin-material-apoyo': 'saas-material-apoyo',
+    'fechas-especiales': 'saas-nav-dates',
 };
 function hasSaasScreenAccess(activePage) {
     const itemId = SAAS_SCREEN_GRANT_PATHS[activePage];
@@ -14949,6 +14950,52 @@ function placeTeamWorkButton() {
     });
 }
 
+// Fechas especiales (Daniel, 2026-12-17): el ícono de la barra de arriba para «Mis fechas». Nace escondido y syncTopBarButtonVisibility lo muestra con la hoja main/fechas-especiales (en SGN, con saas-nav-dates). Un día normal lleva
+// a la pantalla; si HOY se celebra algo, FestiveBar.js lo vuelve el botón blanco «Qué se celebra» (ventanita con la fecha, «Ver celebración» y «Mis fechas») y pinta la barra de fiesta.
+document.querySelectorAll('.top-bar-actions').forEach((container) => {
+    if (container.querySelector('#special-dates-btn')) return;
+    const specialDatesBtn = document.createElement('button');
+    specialDatesBtn.type = 'button';
+    specialDatesBtn.id = 'special-dates-btn';
+    specialDatesBtn.className = 'top-bar-btn-hidden';
+    specialDatesBtn.setAttribute('data-i18n-aria', 'menu.specialDates');
+    specialDatesBtn.setAttribute('data-help-key', 'specialDatesButton');
+    specialDatesBtn.setAttribute('aria-label', 'Special dates');
+    specialDatesBtn.innerHTML = '<i class="bx bx-party" aria-hidden="true"></i>';
+    if (document.body.dataset.activePage === 'fechas-especiales') specialDatesBtn.setAttribute('aria-current', 'page');
+    specialDatesBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (window.WebFestive && window.WebFestive.onButton(specialDatesBtn)) return;
+        if (document.body.dataset.activePage !== 'fechas-especiales') location.href = 'FechasEspeciales.html';
+    });
+    container.appendChild(specialDatesBtn);
+    placeSpecialDatesButton();
+});
+function placeSpecialDatesButton() {
+    document.querySelectorAll('#special-dates-btn').forEach((btn) => {
+        const team = btn.closest('.top-bar-actions')?.querySelector('#team-work-btn');
+        if (team && team.nextElementSibling !== btn) team.insertAdjacentElement('afterend', btn);
+    });
+}
+// ¿Esta cuenta tiene la hoja «Fechas especiales»? (el servidor lo decide igual en /api/my-dates/*: esto solo evita cargar de más)
+function canSeeSpecialDates() {
+    return currentRole === 'admin' ? hasSaasScreenGrant('saas-nav-dates') : hasMainButtonPermission('fechas-especiales');
+}
+// La barra festiva se carga solo para quien tiene la hoja (no pesa en las demás cuentas) y se prepara una vez por pantalla.
+let specialDatesBarStarted = false;
+async function initSpecialDatesBar() {
+    if (specialDatesBarStarted || !canSeeSpecialDates()) return;
+    specialDatesBarStarted = true;
+    try {
+        await loadScriptOnce('AppDatesCommon.js');
+        await loadScriptOnce('FestiveBar.js');
+        window.WebFestive.init({ t, userId: String((currentUser && (currentUser.sub ?? currentUser.username)) || '') });
+    } catch (err) {
+        specialDatesBarStarted = false;
+        console.warn('La barra festiva no se pudo cargar:', err);
+    }
+}
+
 // --- Mensajes (pieza 2c): el botón de la barra de arriba abre el panel (Messages.js, que se carga la primera vez que se toca) y lleva el globito de lo que no se ha leído (mensajes de chat, comentarios
 // de planes y planes recién compartidos). El globito se pide cada minuto solo si el botón se ve (contrato + hoja del árbol) y la pestaña está a la vista.
 let messagesModulePromise = null;
@@ -15478,6 +15525,7 @@ const SCREEN_DESCRIPTION_KEYS = {
     'Business-Roles.html': 'business.rolesSubtitle',
     'Business-Usuarios.html': 'business.usersSubtitle',
     'PlanesTrabajo.html': 'main.wpSubtitle',
+    'FechasEspeciales.html': 'main.myDatesSubtitle',
     'Conecta.html': 'main.msgFullSubtitle',
     'TrazTransVolCombustible.html': 'main.trazSubtitle',
 };
@@ -18884,6 +18932,7 @@ const TOP_BAR_BUTTONS = [
     // Planes de trabajo no depende del contrato (como Inicio/Panel/Tablero): solo de su hoja del árbol y su Estatus
     { moduleKey: 'planes-trabajo', elementId: 'work-plans-btn', noContract: true, check: () => hasMainButtonPermission('planes-trabajo') },
     { moduleKey: 'equipo-trabajo', elementId: 'team-work-btn', noContract: true, check: () => hasMainButtonPermission('equipo-trabajo') },
+    { moduleKey: 'fechas-especiales', elementId: 'special-dates-btn', noContract: true, check: () => hasMainButtonPermission('fechas-especiales') },
     { moduleKey: 'btn-marcadores', elementId: 'bookmarks-btn', check: () => hasMainButtonPermission('btn-marcadores') },
     { moduleKey: 'btn-configuracion', elementId: 'settings-menu', check: hasSettingsAccess },
     { moduleKey: 'btn-datos-usuario', elementId: 'user-info-menu', check: () => hasMainButtonPermission('btn-datos-usuario') },
@@ -18916,6 +18965,7 @@ function syncNotificationTabs() {
 function syncTopBarButtonVisibility() {
     placeWorkPlansButton();
     placeTeamWorkButton();
+    placeSpecialDatesButton();
     syncNotificationTabs();
     if (currentRole === 'admin') return;
     TOP_BAR_BUTTONS.forEach(({ moduleKey, elementId, check, noContract }) => {
@@ -18954,6 +19004,8 @@ const SAAS_NAV_ICON_GATES = {
 function syncSaasNavIconVisibility() {
     if (currentUser?.role !== 'admin') return;
     document.querySelectorAll('#work-plans-btn, #team-work-btn').forEach((btn) => btn.classList.add('top-bar-btn-hidden'));
+    const specialDatesGranted = hasSaasScreenGrant('saas-nav-dates');
+    document.querySelectorAll('#special-dates-btn').forEach((btn) => btn.classList.toggle('top-bar-btn-hidden', !specialDatesGranted));
     Object.entries(SAAS_NAV_ICON_GATES).forEach(([elementId, itemId]) => {
         const el = document.getElementById(elementId);
         if (!el) return;
@@ -20688,6 +20740,7 @@ async function initDashboardInner({ activePage } = {}) {
     syncTopBarButtonVisibility();
     syncSaasNavIconVisibility();
     syncSettingsSubmenuVisibility();
+    initSpecialDatesBar();
     if (role !== 'admin') syncMiAppLabel();
     // Restore the saved style now that clientBranding (needed for
     // Institutional's real colors) has loaded — every other page load was
@@ -20956,6 +21009,7 @@ function hasScreenAccess(activePage) {
     // Conecta en pantalla completa: con el botón Conecta (la hoja «Pantalla completa» la revisa Conecta.js con lo que dice el servidor)
     if (activePage === 'conecta') return hasMainButtonPermission('btn-mensajes');
     if (activePage === 'equipo-trabajo') return hasMainButtonPermission('equipo-trabajo');
+    if (activePage === 'fechas-especiales') return hasMainButtonPermission('fechas-especiales');
     // Soporte.html (la página completa de la pestaña Soporte de la campana): con el permiso de esa pestaña en el árbol (Notificaciones › Soporte).
     if (activePage === 'support') return currentRole === 'admin' ? false : (hasMainButtonPermission('btn-notificaciones') && hasNotificationTabPermission('soporte'));
     // Mis Notificaciones (MisNotificaciones.html, la pantalla completa de la campana): con el permiso de alguna de sus pestañas (Avisos, Alertas, Solicitudes o Autorizar) en el árbol (Notificaciones); sin hoja nueva.

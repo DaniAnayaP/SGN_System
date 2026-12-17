@@ -3958,6 +3958,8 @@
     "myDatesEForbidden": "Your administrator did not give you the “Special dates” access.",
     "myDatesEAction": "That action could not be repeated. Try again.",
     "myDatesAutoAria": "Automatic holidays",
+    "myDatesSubtitle": "The dates celebrated in your workspace: Mexico and SGN holidays, and your own.",
+    "myDatesRetry": "Try again",
     "learnNoLeaf": "You do not have this button in your access tree.",
     "learnEmpty": "You have not published videos yet. Press “Add video”.",
     "learnFilterHint": "Title, service or status…",

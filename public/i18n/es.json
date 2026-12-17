@@ -3957,6 +3957,8 @@
     "myDatesEForbidden": "Tu administrador no te dio el acceso «Fechas especiales».",
     "myDatesEAction": "No se pudo repetir esa acción. Intenta de nuevo.",
     "myDatesAutoAria": "Fechas festivas automáticas",
+    "myDatesSubtitle": "Las fechas que se celebran en tu espacio de trabajo: las festivas de México y de SGN, y las tuyas.",
+    "myDatesRetry": "Reintentar",
     "learnNoLeaf": "No tienes este botón en tu árbol de accesos.",
     "learnEmpty": "Todavía no publicas videos. Pulsa «Agregar video».",
     "learnFilterHint": "Título, servicio o estado…",
