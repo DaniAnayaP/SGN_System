@@ -303,16 +303,14 @@ window.MiHome = function MiHome(H) {
         if (!HM.busy && Date.now() - HM.at > 3000) setTimeout(() => { load(true).catch(() => { /* se queda con lo que tenía */ }); }, 0); // al pintar el Inicio con datos de hace más de 3 s (por ejemplo, al volver de anotar un gasto) se leen de nuevo
         const el = (Date.now() - HM.t0) / 1000; const go = el < 2.2; // la animación de entrada solo corre al abrir la app; si se repinta a la mitad, sigue donde iba (no vuelve a empezar)
         const active = ORDER.filter((s) => has(s)); const emptyAll = !ctx.allLinks.length && !ORDER.some((s) => listed(s));
-        const date = new Date().toLocaleDateString(lang(), { weekday: 'long', day: 'numeric', month: 'long' });
         const eye = `<button type="button" class="hm-eye${hideNow ? ' off' : ''}" data-act="home-eye" aria-pressed="${hideNow}" aria-label="${esc(T(hideNow ? 'hm_show' : 'hm_hide'))}">${hideNow ? ICON.eyeoff : ICON.eye}</button>`;
-        const hello = `<section class="hm-hello">${ctx.avatar}<div><h1 data-bind="greeting">${esc(ctx.greeting)}</h1><small>${esc(date)}</small></div>${emptyAll ? '' : eye}</section>`;
         const items = emptyAll ? [] : todayItems(defs);
         const attn = emptyAll ? '' : (items.length
             ? `<button type="button" class="hm-attn" data-act="home-today"><i></i><span>${esc(T(items.length === 1 ? 'hm_attn1' : 'hm_attn', { n: items.length }))}</span><em>${esc(T('hm_attn_go'))}${ICON.chev}</em></button>`
             : (active.length ? `<p class="hm-attn hm-ok"><i></i><span>${esc(T('hm_attn0'))}</span></p>` : ''));
         const trialDays = (me('finance') && me('finance').trialDays) || 30;
         const mid = emptyAll ? `<div><span class="hm-mav">${ctx.avatar}</span><b>${esc(T('hm_mid_0'))}</b><small>${esc(T('hm_mid_0s'))}</small></div>` : `<div><span class="hm-mav">${ctx.avatar}</span><b>${esc(T(active.length === 1 ? 'hm_mid1' : 'hm_mid', { n: active.length }))}</b><small>${esc(T('hm_mid_of'))}</small></div>`;
-        const hero = `<section class="hm-hero" aria-label="${esc(T('hm_ring'))}"><span class="hm-ov">${esc(T('hm_ov'))}</span>${ring(defs, emptyAll, el)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T('hm_cap'))}</p>${emptyAll ? '' : legend()}</section>`;
+        const hero = `<section class="hm-hero" aria-label="${esc(T('hm_ring'))}"><span class="hm-ov">${esc(T('hm_ov'))}</span>${emptyAll ? '' : eye}${ring(defs, emptyAll, el)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T('hm_cap'))}</p>${emptyAll ? '' : legend()}</section>`;
         let body = '';
         if (emptyAll) {
             body = firstCard(trialDays);
@@ -334,7 +332,7 @@ window.MiHome = function MiHome(H) {
                 + (ctx.links.length || ctx.allLinks.length ? bizRow(ctx.links) : '')
                 + (ctx.learn || '');
         }
-        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}" style="--el:${el.toFixed(2)}s">${hello}${attn}${hero}${emptyAll ? '' : quick(defs)}${body}</main>`;
+        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}" style="--el:${el.toFixed(2)}s">${attn}${hero}${emptyAll ? '' : quick(defs)}${body}</main>`;
     }
 
     // ---------- la hoja al tocar un servicio que ya tiene ----------
@@ -390,6 +388,11 @@ window.MiHome = function MiHome(H) {
         else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
-    return { view, modal, click, focus, load, reset };
+    // Daniel, 2026-12-17: «quitar Inicio y subir lo de Hola, Dani». El saludo (con la foto) vive en la barra de arriba de Inicio: mi-app.js lo pide aquí.
+    function hello(ctx) {
+        const date = new Date().toLocaleDateString(lang(), { weekday: 'long', day: 'numeric', month: 'long' });
+        return { title: `<strong data-bind="greeting">${esc(ctx.greeting)}</strong>`, date: `<small class="mi-hello-date">${esc(date)}</small>` };
+    }
+    return { view, hello, modal, click, focus, load, reset };
 };
 })();

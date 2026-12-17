@@ -446,9 +446,15 @@ function screenTitle() {
     return T({ home: 'navHome', services: 'navServices', allies: 'navAllies', news: 'navNews', act: 'navAct', me: 'navMe' }[S.tab] || 'navHome');
 }
 // Novedades (Daniel, 2026-12-17): en un día festivo la barra de Inicio toma los colores y el dibujo de la fecha, con su frase corta y un botón (destello) que abre «Novedades»; las demás pantallas solo toman el color
+// Inicio de Umbral (Daniel, 2026-12-17: «quitar Inicio y subir lo de Hola, Dani»): en lugar del nombre de la pantalla, la barra lleva la foto, el saludo y la fecha (la pestaña de abajo ya dice dónde estás).
+const umbralHome = () => !!(home && S.me && S.me.umbral && !S.view && S.tab === 'home');
 const topBar = (bell) => {
     const x = dt && bell ? dt.topBits() : null;
-    return `<header class="mi-top${dt && bell ? dt.topClass() : ''}"${dt && bell ? dt.topAttrs() : ''}>${x ? x.art : ''}<div class="mi-brand${x ? ' dt-brand' : ''}"><strong>${esc(screenTitle())}</strong>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div>${x ? x.btn : ''}${bell ? bellHtml() : ''}</header>${updateBar()}`;
+    const hi = bell && umbralHome() ? home.hello({ greeting: greetingText() }) : null;
+    const brand = hi
+        ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${avatar(false)}<div class="mi-hello-txt">${hi.title}${hi.date}${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
+        : `<div class="mi-brand${x ? ' dt-brand' : ''}"><strong>${esc(screenTitle())}</strong>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div>`;
+    return `<header class="mi-top${dt && bell ? dt.topClass() : ''}"${dt && bell ? dt.topAttrs() : ''}>${x ? x.art : ''}${brand}${x ? x.btn : ''}${bell ? bellHtml() : ''}</header>${updateBar()}`;
 };
 function showUpdateBar() { // se pone sin volver a dibujar la pantalla, para no tirar lo que alguien esté escribiendo
     if (updateReady) return;

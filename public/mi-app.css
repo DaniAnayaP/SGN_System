@@ -256,6 +256,14 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 .mi-phone input[type="tel"] { flex: 1 1 0; min-width: 0; width: 0; }
 
 /* Barra de arriba con el nombre de la pantalla y barra de abajo de 4 pestañas (Daniel, 2026-12-14) */
+/* Inicio de Umbral: foto + «Hola, Dani» + fecha (y, en día festivo, la frase de la fecha) en la barra de arriba */
+.mi-hello-brand { display: flex; align-items: center; gap: .7rem; }
+.mi-hello-brand .mi-avatar { width: 2.9rem; height: 2.9rem; font-size: 1.15rem; border-width: 2px; border-color: rgba(255, 255, 255, .85); }
+.mi-hello-txt { flex: 1 1 auto; min-width: 0; }
+.mi-hello-brand.dt-brand { margin-right: .4rem; } /* en día festivo el texto llega hasta los botones; el dibujo queda detrás */
+.mi-hello-date { display: block; margin-top: .05rem; font-size: .8rem; line-height: 1.25; font-weight: 600; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mi-hello-date::first-letter { text-transform: uppercase; }
+@media (max-width: 22rem) { .mi-hello-brand .mi-avatar { width: 2.5rem; height: 2.5rem; } }
 .mi-brand strong { font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; } /* un nombre largo («Almacenamiento y datos») pasa a 2 renglones en vez de cortarse */
 .mi-ti { position: relative; display: inline-grid; }
 .mi-tab-bd { position: absolute; top: -.4rem; right: -.75rem; min-width: 1.15rem; height: 1.15rem; padding: 0 .3rem; border-radius: 999px; background: #F2B84B; color: #1d1d22; font-style: normal; font-size: .64rem; font-weight: 800; line-height: 1; display: grid; place-items: center; box-sizing: border-box; }
