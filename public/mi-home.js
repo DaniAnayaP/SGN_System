@@ -1,7 +1,7 @@
 // «Mi cartera» (App 2) · INICIO de Umbral (Daniel, 2026-12-15, «Me encantó, hazlo súbelo»): la pantalla de arranque como RESUMEN de todo lo que la persona tiene.
 //   · Un ANILLO con los siete servicios de Umbral, uno por tramo y en su color: lleno = contratado, se va vaciando = en prueba (los días que quedan), rayado = solicitud enviada, tenue = disponible, gris = próximamente.
 //     Se dibuja solo al abrir la app (una vez; si la persona apagó las animaciones, aparece quieto). Tocar un tramo abre su resumen (si ya lo tiene) o la hoja «Conocer el servicio» (si no).
-//   · Una línea «N cosas por atender hoy» y la lista «Hoy»: sus citas, las facturas por pedir, los pagos que vencen, las pruebas que terminan y los avisos de Plan Equipo. Todo sale de datos que la app YA tiene.
+//   · Un aviso chico «N cosas por atender hoy · Ver» ABAJO, encima de la barra de navegación (Daniel, 2026-12-16: arriba no sale ninguna franja, ni siquiera la de «Todo al día»; sin pendientes no sale nada) y la lista «Hoy»: sus citas, las facturas por pedir, los pagos que vencen, las pruebas que terminan y los avisos de Plan Equipo. Todo sale de datos que la app YA tiene.
 //   · Cuatro acciones rápidas (Gasto, Ingreso, Factura, Negocio): abren el formulario de siempre sin pasar primero por el servicio. Solo salen las de los servicios que la persona ya tiene.
 //   · Cada servicio activo con su dato vivo (Finanzas: el saldo del mes; Facturas: cuántas faltan por pedir; Plan Equipo: espacios y avisos) y los que aún no usa, en «Por descubrir» con su prueba.
 //   · El ojito oculta los montos (se recuerda en este aparato). Sin servicios todavía no hay pantalla vacía: el anillo completo, tenue, invita a empezar la prueba.
@@ -11,7 +11,7 @@
 const TXT = {
     es: {
         hm_hide: 'Ocultar líneas y montos', hm_show: 'Mostrar líneas y montos',
-        hm_attn0: 'Todo al día por hoy', hm_attn1: '1 cosa por atender hoy', hm_attn: '{n} cosas por atender hoy', hm_attn_go: 'Ver',
+        hm_attn1: '1 cosa por atender hoy', hm_attn: '{n} cosas por atender hoy', hm_attn_go: 'Ver',
         hm_ov: 'Tu Umbral', hm_ring: 'Tus siete servicios de Umbral',
         hm_mid1: '1 activo', hm_mid: '{n} activos', hm_mid_of: 'de 7 servicios', hm_mid_0: '0 de 7', hm_mid_0s: 'servicios',
         hm_chip_s: 'activo de 7', hm_chip_p: 'activos de 7', hm_cap_lines: 'Toca una línea para ver cómo va.',
@@ -40,7 +40,7 @@ const TXT = {
     },
     en: {
         hm_hide: 'Hide lines and amounts', hm_show: 'Show lines and amounts',
-        hm_attn0: 'All caught up for today', hm_attn1: '1 thing needs your attention today', hm_attn: '{n} things need your attention today', hm_attn_go: 'See',
+        hm_attn1: '1 thing needs your attention today', hm_attn: '{n} things need your attention today', hm_attn_go: 'See',
         hm_ov: 'Your Umbral', hm_ring: 'Your seven Umbral services',
         hm_mid1: '1 active', hm_mid: '{n} active', hm_mid_of: 'of 7 services', hm_mid_0: '0 of 7', hm_mid_0s: 'services',
         hm_chip_s: 'active of 7', hm_chip_p: 'active of 7', hm_cap_lines: 'Tap a line to see how it is going.',
@@ -91,7 +91,7 @@ window.MiHome = function MiHome(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     // lo que se leyó de Finanzas y Facturas para pintar el Inicio (solo en memoria; se borra al salir). undefined = todavía no se pide; null = no aplica
-    const HM = { fin: undefined, items: [], inv: undefined, at: 0, busy: false, t0: 0, hide: null, page: 0, anim: '' }; // page: 0 = el anillo, 1 = «Tus números»
+    const HM = { fin: undefined, items: [], inv: undefined, at: 0, busy: false, t0: 0, hide: null, page: 0, anim: '', dockSig: '', dockOff: '' }; // page: 0 = el anillo, 1 = «Tus números»
     const me = (svc) => (S.me && S.me.umbral && S.me.umbral[svc]) || null;
     const has = (svc) => !!(me(svc) && me(svc).access);
     const listed = (svc) => has(svc) || (svc === 'finance' && !!(H.fin && H.fin.visible())) || (svc === 'invoices' && !!(H.inv && H.inv.visible())) || (svc === 'spaces' && !!(S.me && S.me.spaces && S.me.spaces.visible));
@@ -147,7 +147,7 @@ window.MiHome = function MiHome(H) {
         } finally { HM.busy = false; }
         if (S.tab === 'home' && !S.view && (!S.modal || S.modal.type === 'home-svc')) H.render();
     }
-    function reset() { HM.fin = undefined; HM.items = []; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.anim = ''; }
+    function reset() { HM.fin = undefined; HM.items = []; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; }
 
     // ---------- el anillo ----------
     const CX = 110; const R = 82; const SW = 32; const SPAN = 360 / 7; const GAP = 6;
@@ -378,9 +378,9 @@ window.MiHome = function MiHome(H) {
         const active = ORDER.filter((s) => has(s)); const emptyAll = !ctx.allLinks.length && !ORDER.some((s) => listed(s));
         const eye = `<button type="button" class="hm-eye${hideNow ? ' off' : ''}" data-act="home-eye" aria-pressed="${hideNow}" aria-label="${esc(T(hideNow ? 'hm_show' : 'hm_hide'))}">${hideNow ? ICON.eyeoff : ICON.eye}</button>`;
         const items = emptyAll ? [] : todayItems(defs);
-        const attn = emptyAll ? '' : (items.length
-            ? `<button type="button" class="hm-attn" data-act="home-today"><i></i><span>${esc(T(items.length === 1 ? 'hm_attn1' : 'hm_attn', { n: items.length }))}</span><em>${esc(T('hm_attn_go'))}${ICON.chev}</em></button>`
-            : (active.length ? `<p class="hm-attn hm-ok"><i></i><span>${esc(T('hm_attn0'))}</span></p>` : ''));
+        // El aviso solo sale si hay algo por atender, y se esconde al tocar «Ver» mientras sean los mismos pendientes (si cambian, vuelve a salir)
+        HM.dockSig = items.map((r) => r.title).join('|');
+        const dock = emptyAll || !items.length || HM.dockOff === HM.dockSig ? '' : `<button type="button" class="hm-dock" data-act="home-today"><i></i><span>${esc(T(items.length === 1 ? 'hm_attn1' : 'hm_attn', { n: items.length }))}</span><em>${esc(T('hm_attn_go'))}${ICON.chev}</em></button>`;
         const trialDays = (me('finance') && me('finance').trialDays) || 30;
         const mid = emptyAll ? `<div><span class="hm-mav">${ctx.avatar}</span><b>${esc(T('hm_mid_0'))}</b><small>${esc(T('hm_mid_0s'))}</small></div>` : `<div><span class="hm-mav">${ctx.avatar}</span></div>`; // el centro es solo de tu foto o logo (el «N activos de 7» sube a la esquina)
         // arriba: «Tu Umbral», «N activos de 7» y el ojito (el centro del anillo queda solo para la foto o el logo)
@@ -414,7 +414,7 @@ window.MiHome = function MiHome(H) {
                 + (ctx.links.length || ctx.allLinks.length ? bizRow(ctx.links) : '')
                 + (ctx.learn || '');
         }
-        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}" style="--el:${el.toFixed(2)}s">${attn}${hero}${emptyAll ? '' : quick(defs)}${body}</main>`;
+        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}${dock ? ' hm-dockon' : ''}" style="--el:${el.toFixed(2)}s">${hero}${emptyAll ? '' : quick(defs)}${body}${dock}</main>`;
     }
 
     // ---------- la hoja al tocar un servicio que ya tiene ----------
@@ -474,7 +474,7 @@ window.MiHome = function MiHome(H) {
         switch (act) {
             case 'home-eye': HM.hide = !hidden(); H.store.set('homeHide', HM.hide ? '1' : '0'); H.render(); break;
             case 'home-page': goPage(Number(el.dataset.page) === 1 ? 1 : 0, document.activeElement === el); break;
-            case 'home-today': { const t = document.getElementById('hm-today'); if (t) { t.scrollIntoView({ behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } break; }
+            case 'home-today': { HM.dockOff = HM.dockSig; const dk = document.querySelector('.hm-dock'); if (dk) dk.hidden = true; const t = document.getElementById('hm-today'); if (t) { t.scrollIntoView({ behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } break; }
             case 'home-seg': {
                 const svc = el.dataset.svc; const u = me(svc);
                 if (u && listed(svc)) { S.modal = { type: 'home-svc', svc }; H.render(); if (!HM.at || Date.now() - HM.at > 10000) load(true); } else if (H.um) H.um.click('um-info', el);
