@@ -162,10 +162,12 @@
 
         // ---------- la cabecera de la página: el ícono y el manifiesto de ESTA persona (el iPhone los lee al «Agregar a pantalla de inicio») ----------
         const heads = {};
-        function headEl(key, selector) { if (!(key in heads)) { const el = document.querySelector(selector); heads[key] = el ? { el, orig: el.getAttribute('href') } : null; } return heads[key]; }
+        // orig = lo que trae la página al cargar (en /mi/a/<token> ya es el de la persona); neutral = el de siempre (la página con el nombre propio lo trae aparte en data-neutral)
+        function headEl(key, selector) { if (!(key in heads)) { const el = document.querySelector(selector); heads[key] = el ? { el, orig: el.getAttribute('href'), neutral: el.dataset.neutral || el.getAttribute('href') } : null; } return heads[key]; }
+        // con sesión y sin ícono guardado: el neutral; sin sesión: lo que trajo la página (en /mi/a/<token>, el de esa persona: el iPhone sin sesión también lo ve)
         function applyHead() {
             const ic = saved();
-            const set = (key, selector, href) => { const h = headEl(key, selector); if (!h) return; const want = href || h.orig; if (h.el.getAttribute('href') !== want) h.el.setAttribute('href', want); };
+            const set = (key, selector, href) => { const h = headEl(key, selector); if (!h) return; const want = href || (S.me ? h.neutral : h.orig); if (h.el.getAttribute('href') !== want) h.el.setAttribute('href', want); };
             set('apple', 'link[rel="apple-touch-icon"]', ic ? `/mi/i/${ic.token}/180.png` : '');
             set('icon', 'link[rel="icon"]', ic ? `/mi/i/${ic.token}/192.png` : '');
             set('manifest', 'link[rel="manifest"]', ic ? `/mi/m/${ic.token}.webmanifest` : '');

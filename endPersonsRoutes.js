@@ -54,6 +54,25 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     };
     const pageHtml = () => { const html = pageHtmlRaw(); return html.replace('<meta name="robots"', `<meta name="mi-version" content="${pageVersion(html)}"><meta name="robots"`); };
     app.get('/mi', pageLimiter, (req, res) => res.set({ ...SECURITY, 'Content-Type': 'text/html; charset=utf-8' }).send(pageHtml()));
+    // La página con el NOMBRE y el ÍCONO de UNA persona ya puestos en la cabecera (Daniel, 2026-12-17: «me sigue descargando sin el nombre que le di»): el iPhone lee el manifiesto y el nombre cuando la página CARGA, y lo que la app cambiaba
+    // después con JavaScript no le llegaba (proponía «Mi cartera» con el ícono propio). El token es el mismo de /mi/i/<token>/… y /mi/m/<token>.webmanifest (32 bytes al azar, solo lo trae la propia app de la persona); uno falso o viejo da la
+    // página neutral de siempre, igual que /mi, sin distinguirse. Nada más cambia: la app arranca igual (entrar con celular y PIN) y su inicio sigue siendo /mi/.
+    const escAttr = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    app.get('/mi/a/:token', pageLimiter, (req, res) => {
+        let html = pageHtml();
+        let icon = null;
+        try { icon = endPersonIcon ? endPersonIcon.getByToken(String(req.params.token || '')) : null; } catch { icon = null; }
+        if (icon) {
+            const name = escAttr(icon.appName || ep.DEFAULT_APP_NAME);
+            const swap = (from, to) => { if (html.includes(from)) html = html.replace(from, () => to); };
+            swap(`<title>${ep.DEFAULT_APP_NAME}</title>`, `<title>${name}</title>`);
+            swap('<link rel="manifest" href="/mi/manifest.webmanifest">', `<link rel="manifest" href="/mi/m/${icon.token}.webmanifest" data-neutral="/mi/manifest.webmanifest">`);
+            swap('<link rel="icon" href="/mi/icon-192.png">', `<link rel="icon" href="/mi/i/${icon.token}/192.png" data-neutral="/mi/icon-192.png">`);
+            swap('<link rel="apple-touch-icon" href="/mi/icon-192.png">', `<link rel="apple-touch-icon" href="/mi/i/${icon.token}/180.png" data-neutral="/mi/icon-192.png">`);
+            swap(`<meta name="apple-mobile-web-app-title" content="${ep.DEFAULT_APP_NAME}">`, `<meta name="apple-mobile-web-app-title" content="${name}" data-personal="1">`);
+        }
+        res.set({ ...SECURITY, 'Content-Type': 'text/html; charset=utf-8' }).send(html);
+    });
     app.get('/api/public/mi/version', pageLimiter, secure, (req, res) => res.json({ version: pageVersion(pageHtmlRaw()) }));
     app.get('/mi/manifest.webmanifest', pageLimiter, (req, res) => {
         res.set({ ...SECURITY, 'Cache-Control': 'no-cache', 'Content-Type': 'application/manifest+json; charset=utf-8' });

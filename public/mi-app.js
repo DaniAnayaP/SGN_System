@@ -384,6 +384,7 @@ const av = typeof window.MiAvatar === 'function'
     : null;
 
 // ---------- apariencia (en vivo: sale de lo que la persona tiene en su cuenta) ----------
+const HEAD_NAME = (() => { const m = document.querySelector('meta[name="apple-mobile-web-app-title"][data-personal]'); return m ? String(m.getAttribute('content') || '') : ''; })();
 function applyLook() {
     const p = person();
     const dark = p ? (p.theme === 'dark' || (p.theme === 'auto' && darkQuery && darkQuery.matches)) : !!(darkQuery && darkQuery.matches);
@@ -399,7 +400,7 @@ function applyLook() {
     // los 6 colores de siempre se ven como antes; un color a gusto, como letra, se ajusta para leerse sobre la tarjeta
     if (Object.values(ACCENTS).includes(accent)) el.style.removeProperty('--mi-primary-text'); else el.style.setProperty('--mi-primary-text', readableOn(accent, dark ? '#1C2026' : '#FFFFFF'));
     if (op && p) op.remember(accent, S.me && S.me.icon ? S.me.icon.token : ''); // lo que la apertura pintará la próxima vez, aun antes de cargar la cuenta (solo color y código del ícono)
-    const name = p ? p.appName : T('appDefault');
+    const name = p ? p.appName : (HEAD_NAME || T('appDefault')); // sin sesión, en la página con el nombre propio (/mi/a/<token>) se queda ese nombre
     document.title = name;
     const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', accent);
     const at = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (at) at.setAttribute('content', name);
@@ -912,8 +913,10 @@ async function invite() {
 }
 // Recuadro «Para ver el cambio en tu iPhone» (Daniel, 2026-12-17: «que aquí mismo me mande el link para no andar buscándolo»): el iPhone no deja instalar la app desde adentro de la app, así que el botón abre la misma página de la app en
 // SAFARI (esquema x-safari-https, que Safari entiende; ahí mismo sale la guía de «Compartir > Agregar a pantalla de inicio»). Si el teléfono no la abre solo (la app sigue a la vista un momento después), se copia el enlace y se avisa.
+// El enlace de ESTA persona: la página con su nombre y su ícono ya puestos (para que el iPhone los proponga al «Agregar a pantalla de inicio»); sin ícono guardado, la página de siempre
+const ownUrl = () => { const ic = S.me && S.me.icon; return `${window.location.origin}${ic && ic.token ? `/mi/a/${ic.token}` : '/mi'}`; };
 async function iosOpenSafari() {
-    const url = `${window.location.origin}/mi`;
+    const url = ownUrl();
     let left = false; const mark = () => { if (document.hidden) left = true; };
     document.addEventListener('visibilitychange', mark);
     window.addEventListener('pagehide', mark, { once: true });
@@ -1399,7 +1402,7 @@ root.addEventListener('click', async (event) => {
         case 'delete-ask': S.modal = { type: 'delete' }; render(); break;
         case 'modal-close': S.modal = null; render(); break;
         case 'ios-safari': iosOpenSafari(); break; // recuadro del iPhone: abre la app en Safari para volver a agregarla
-        case 'ios-copy': copyText(`${window.location.origin}/mi`).then((ok) => toast(ok ? T('ac_ios_copied') : T('ac_ios_manual', { url: `${window.location.origin}/mi` }))); break;
+        case 'ios-copy': { const u = ownUrl(); copyText(u).then((ok) => toast(ok ? T('ac_ios_copied') : T('ac_ios_manual', { url: u }))); break; }
         case 'app-update': window.location.reload(); break;
         case 'logout': await logout(false); break;
         case 'reload': S.offline = false; render(); await loadMe(false); break;
