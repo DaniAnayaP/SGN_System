@@ -3149,6 +3149,16 @@ button.fd-today{ display: block; width: 100%; border: 0; padding: 0; background:
 .home-header.home-header-collapsed .home-festive, .home-header.home-header-collapsed .home-festive-art{ display: none; }
 .home-fd-scrim{ position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(10, 12, 20, 0.5); }
 .home-fd-sheet{ position: relative; width: 100%; max-width: 30rem; background: var(--home-surface); color: var(--home-text-primary); border-radius: 1rem 1rem 0 0; padding: 1.2rem 1rem max(1rem, env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px var(--home-shadow); }
+/* Las demás pantallas de la App (Daniel, 2026-12-17: «en todas las pantallas»): su encabezado «‹ Título» también se viste de fiesta, con la frase corta debajo y el botón redondo junto al título */
+.home-subscreen-header.home-sub-festive{ position: relative; flex-wrap: wrap; overflow: visible; color: #fff; border-radius: 0 0 1.2rem 1.2rem; background: linear-gradient(135deg, var(--fb), color-mix(in srgb, var(--fb) 60%, #000)); }
+.home-sub-festive h2{ color: #fff; }
+.home-sub-festive > :not(.home-sub-festive-art){ position: relative; z-index: 1; }
+.home-sub-festive-art{ position: absolute; right: 5.4rem; top: 0; width: 4.6rem; height: auto; color: var(--fa); pointer-events: none; z-index: 0; }
+.home-sub-festive-btn{ width: 2.1rem; height: 2.1rem; flex-shrink: 0; margin-left: auto; border: 0; border-radius: 50%; background: #fff; color: var(--fb); font-size: 1.15rem; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.home-sub-festive-btn:focus-visible{ outline: 3px solid var(--fa); outline-offset: 2px; }
+.home-sub-festive-line{ flex: 0 0 100%; margin: 0.35rem 0 0; font-weight: 800; font-size: 0.82rem; line-height: 1.2; color: #fff; overflow-wrap: anywhere; }
+.home-sub-festive .home-carga-header-top{ margin-bottom: 0; }
+@media (max-width: 22rem){ .home-sub-festive-art{ display: none; } } /* en pantallas muy angostas el dibujo taparía el título */
 .home-fd-sheet .fd-hero{ margin-bottom: 0.7rem; }
 .home-fd-close{ position: absolute; right: 1.35rem; top: 1.35rem; z-index: 2; width: 2rem; height: 2rem; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.32); color: #fff; font-size: 1.2rem; cursor: pointer; display: grid; place-items: center; }
 .home-fd-next{ margin: 0 0 0.7rem; font-size: 0.78rem; color: var(--home-text-muted); display: flex; gap: 0.35rem; align-items: center; }

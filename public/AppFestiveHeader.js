@@ -5,7 +5,9 @@
 //   · Con una fecha de hoy el encabezado se pinta del color de esa fecha, con su dibujo, una frase corta («¡Hoy empiezan las Posadas!») y un botón redondo «Qué se celebra» que abre una hojita: la fecha, la próxima,
 //     «Ver celebración» y «Mis fechas». La propia fecha del usuario GANA sobre la de SGN y sobre la festiva (lo decide el servidor).
 //   · Sin fecha de hoy (o sin la hoja) el encabezado queda como siempre; la entrada del menú aparece solo con la hoja.
-// Uso: window.AppFestive.init({ t, userId, menuId, headerSel }) una vez que se sabe quién es la cuenta. t = la función de textos de la pantalla (los textos son main.myDates* y home.fd*).
+//   · TODAS las pantallas (Daniel, 2026-12-17: «hazlo también en todas las pantallas de la App 1»): además del encabezado de Inicio, cada encabezado de pantalla (.home-subscreen-header: las pantallas sueltas y las que viven
+//     dentro de Inicio) se viste igual —color, dibujo, frase corta y el mismo botón redondo que abre la hojita—. En las pantallas sueltas lo enciende AppFestiveAuto.js (una sola línea en cada página).
+// Uso: window.AppFestive.init({ t, userId, menuId, headerSel }) una vez que se sabe quién es la cuenta (sin userId no se guarda nada en el celular; solo se pregunta al servidor). t = la función de textos de la pantalla (los textos son main.myDates* y home.fd*).
 // ---------------------------------------------------------------------------
 (function () {
 const SUPPORTED = ['en', 'es'];
@@ -16,9 +18,9 @@ let opts = null;
 let D = null;
 let state = { allowed: null, data: null, day: '' };
 
-const keyOf = () => `sgn-fd-gate-${opts.userId}`;
-const readCache = () => { try { return JSON.parse(localStorage.getItem(keyOf()) || 'null'); } catch { return null; } };
-const saveCache = () => { try { localStorage.setItem(keyOf(), JSON.stringify({ allowed: state.allowed, data: state.data, day: state.day, lang: lang() })); } catch { /* sin espacio: no se guarda */ } };
+const keyOf = () => (opts && opts.userId ? `sgn-fd-gate-${opts.userId}` : '');
+const readCache = () => { const k = keyOf(); if (!k) return null; try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+const saveCache = () => { const k = keyOf(); if (!k) return; try { localStorage.setItem(k, JSON.stringify({ allowed: state.allowed, data: state.data, day: state.day, lang: lang() })); } catch { /* sin espacio: no se guarda */ } };
 
 function dates() {
     if (!D && window.AppDates) D = window.AppDates.create({ t: opts.t, lang, locale: () => (lang() === 'es' ? 'es-MX' : 'en-US') });
@@ -56,12 +58,17 @@ function clearHeader(header) {
     header.style.removeProperty('--fb'); header.style.removeProperty('--fa');
     header.querySelectorAll('.home-festive-art, #home-festive').forEach((n) => n.remove());
 }
+// La fecha de HOY con la que se pintan los encabezados (null = día normal, o esta cuenta no tiene la hoja, o lo que se sabe es de otro día)
+function currentFestive() {
+    const d = dates();
+    return state.allowed && d && state.data && state.data.today === d.localDate() ? state.data.current : null;
+}
 function paintHeader() {
-    const header = document.querySelector(opts.headerSel || '.home-header');
+    const header = document.querySelector((opts && opts.headerSel) || '.home-header');
     if (!header) return;
     clearHeader(header);
     const d = dates();
-    const c = state.allowed && d && state.data && state.data.today === d.localDate() ? state.data.current : null;
+    const c = currentFestive();
     if (!c) return;
     const l = d.look(c);
     header.classList.add('home-header-festive');
@@ -74,13 +81,44 @@ function paintHeader() {
     const after = header.querySelector('.home-header-greeting');
     if (after && after.parentNode === header) after.insertAdjacentElement('afterend', strip); else header.appendChild(strip);
 }
+// Los encabezados de las demás pantallas (la fila «‹ Título»): el mismo color y dibujo, la frase corta debajo y el botón redondo junto al título
+function clearSub(h) {
+    h.classList.remove('home-sub-festive');
+    h.style.removeProperty('--fb'); h.style.removeProperty('--fa');
+    h.querySelectorAll('.home-sub-festive-art, .home-sub-festive-line, .home-sub-festive-btn').forEach((n) => n.remove());
+}
+function paintSubs() {
+    const heads = document.querySelectorAll('.home-subscreen-header');
+    if (!heads.length) return;
+    const d = dates();
+    const c = currentFestive();
+    heads.forEach((h) => {
+        clearSub(h);
+        if (!c || !d) return;
+        const l = d.look(c);
+        h.classList.add('home-sub-festive');
+        h.style.setProperty('--fb', l.bg); h.style.setProperty('--fa', l.accent);
+        h.insertAdjacentHTML('afterbegin', d.artOf(c, 'home-sub-festive-art'));
+        const top = h.querySelector('.home-carga-header-top');
+        const title = (top || h).querySelector('h2');
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'home-sub-festive-btn';
+        btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-label', opts.t('home.fdPillAria')); btn.setAttribute('data-help-key', 'appFdPill'); // (el mismo texto del Modo ayuda que el botón de Inicio)
+        btn.innerHTML = '<i class="bx bxs-party" aria-hidden="true"></i>';
+        btn.addEventListener('click', openSheet);
+        if (title) title.insertAdjacentElement('afterend', btn); else (top || h).appendChild(btn);
+        const line = document.createElement('p');
+        line.className = 'home-sub-festive-line'; line.textContent = c.headline || c.name || '';
+        if (top) top.insertAdjacentElement('afterend', line); else h.appendChild(line);
+    });
+}
 function paintMenu() {
     const btn = document.getElementById(opts.menuId);
     if (!btn) return;
     btn.hidden = state.allowed !== true;
     if (!btn.dataset.fdBound) { btn.dataset.fdBound = '1'; btn.addEventListener('click', () => { window.location.href = PAGE; }); }
 }
-function paint() { paintMenu(); paintHeader(); }
+function paint() { paintMenu(); paintHeader(); paintSubs(); }
 
 async function refresh() {
     const d = dates();
