@@ -577,6 +577,10 @@ window.MiAllies = function MiAllies(H) {
         const rq = document.querySelector('.al-rq'); if (rq) rq.hidden = filtering(); // la «solicitud» se esconde mientras se busca
         return true;
     }
-    return { visible, view, enter, afterLinks, modal, focus, click, input, reset };
+    // «Novedades» › Promociones (Daniel, 2026-12-16): las ofertas de MIS aliados se asoman ahí, sin duplicarlas; tocar una abre al negocio en Aliados. Solo lee lo que ya está cargado: newsLoad() pide a los aliados si todavía no se han pedido.
+    const newsOffers = () => (visible() ? allOffers().map((x) => ({ linkId: x.l.id, biz: x.l.name, title: x.o.title, price: offerPrice(x.o, x.cur), isNew: !!x.o.isNew, mark: `<span ${brand(x.l)}>${logo(x.l)}</span>` })) : []);
+    async function newsLoad() { if (!visible() || A.newsBusy || (A.data && Date.now() - (A.newsAt || 0) < 120000)) return false; A.newsBusy = true; try { await load(); A.newsAt = Date.now(); } finally { A.newsBusy = false; } return true; } // (cada 2 minutos como mucho)
+    const openFromNews = (linkId) => { A.sel = Number(linkId) || 0; A.sp = -1; A.y = 0; }; // después se llama a gotoTab('allies', true): así el aliado queda abierto
+    return { visible, view, enter, afterLinks, modal, focus, click, input, reset, newsOffers, newsLoad, openFromNews };
 };
 })();

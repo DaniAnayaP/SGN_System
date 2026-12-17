@@ -429,6 +429,18 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // «Frases del día» (UMBRAL › Para todos › Administración; Daniel, 2026-12-16): las frases cortas que ve toda la gente en «Novedades» de la App 2 (la tarjeta «Frase de hoy» y «Frases anteriores»).
+                // Admin-Frases.html + server.js/endPhrasesAdmin.js. Cada frase sale cada día (rotación), un día concreto o varios días seguidos; solo las PROGRAMADAS las ve la gente. Pieza 1: solo las de SGN.
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endPhrasesAdmin.js: tabla::a0 crear y editar, a1 programar y retirar, a2 eliminar). Lo nuevo va al final.
+                // Por omisión solo admin_saas. Lo que se programa lo ve toda la gente en su app, así que «Programar» (a1) va aparte de «Crear y editar» (a0).
+                itemId: 'saas-phrases', labelKey: 'menu.saasPhrases', href: 'Admin-Frases.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Frase', 'Sale', 'Estado', 'Firma'],
+                        ['Crear y editar frases', 'Programar y retirar frases', 'Eliminar frases']),
+                ],
+            },
+            {
                 // «Cobro del servicio» (UMBRAL › cada servicio › Administración; Daniel, 2026-12-15): lo que la persona ve en la hoja de cobro de su app (plan, precio al mes, días de prueba y «cómo se paga»), cerrar el servicio a todas las personas y atender las solicitudes de «Contratar» (confirmar con una fecha «hasta» o rechazar).
                 // Una sola página para los 7 servicios (Admin-Cobro.html?servicio=…) y una sola familia de rutas (server.js → endUmbralChargeAdmin.js); cada servicio con su propia hoja. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición
                 // (LEAVES de endUmbralChargeAdmin.js: tabla::a0 cambiar plan, precio, días y «cómo se paga»; a1 cerrar o abrir el servicio a todas; a2 confirmar o rechazar solicitudes). Por omisión solo admin_saas. A quien atiende solo se le enseña el nombre y el celular tapado; nunca datos de sus servicios. Lo nuevo va al final.

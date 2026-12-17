@@ -20,7 +20,7 @@ const MESSAGES = {
 };
 
 module.exports = function registerEndPersonsRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
+    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, endPhrases, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
     // Actividad (Daniel, 2026-12-14): anota los cambios de la cuenta (PIN, sesiones, foto, ícono, celular, negocios quitados) en ec_person_events. Nunca lanza ni cambia lo que responde la ruta.
     const logAct = endActivity ? endActivity.logEvent : () => false;
 
@@ -171,6 +171,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         return list;
     };
     const datesRoutes = endDates ? require('./endDatesRoutes')(app, { rateLimit, endDates, withPerson, secure, pageLimiter, alliesOf: alliesOfPerson, activityOnce: endActivity ? endActivity.logEventOnce : null }) : null;
+    // Frases del día (2026-12-16): lo que SGN programa para «Novedades»; ruta /api/public/mi/phrases en endPhrasesRoutes.js (la persona solo ve)
+    if (endPhrases) require('./endPhrasesRoutes')(app, { endPhrases, withPerson, secure, pageLimiter });
     const finance = endFinance ? require('./endFinanceRoutes')(app, { rateLimit, endPersons: store, endCustomers, endFinance, access: endUmbral, ecApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Oportunidades · Invertir (pieza 1): sus rutas /api/public/mi/opp/* viven en endOpportunitiesRoutes.js y usan la misma sesión de persona
     const opportunities = endOpportunities ? require('./endOpportunitiesRoutes')(app, { rateLimit, endOpportunities, access: endUmbral, withPerson, secure, pageLimiter, logSaasTableChange }) : null;

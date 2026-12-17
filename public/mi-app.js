@@ -364,7 +364,7 @@ const pay = typeof window.MiPay === 'function'
     : null;
 // Fechas especiales (Daniel, 2026-12-16): el encabezado festivo o personalizado de Servicios, «Fechas especiales» (las suyas y las festivas) y «Ver celebración»; mi-dates.js tampoco hace nada por su cuenta (sin él, Servicios queda como siempre).
 const dt = typeof window.MiDates === 'function'
-    ? window.MiDates({ S, T, esc, api, fail, toast, render, gotoTab: (tab) => gotoTab(tab), locale: () => locale(), lang: () => lang, addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiDates({ S, T, esc, api, fail, toast, render, gotoTab: (tab, keep) => gotoTab(tab, keep), allies: () => al, locale: () => locale(), lang: () => lang, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Inicio de Umbral (Daniel, 2026-12-15): el anillo de los siete servicios, «Hoy», las acciones rápidas y cada servicio con su dato. mi-home.js no es obligatorio: sin él, el Inicio de siempre.
 const home = typeof window.MiHome === 'function'
@@ -977,8 +977,8 @@ const navView = () => {
     const n = actv && actv.visible() ? Number(actv.badge()) || 0 : 0;
     const actTab = actv && actv.visible() ? tab('act', T('navAct'), `<span class="mi-ti">${ICONS.act}${n ? `<em class="mi-tab-bd" aria-hidden="true">${n > 9 ? '9+' : n}</em>` : ''}</span>`, n ? ` aria-label="${esc(`${T('navAct')} (${n})`)}"` : '') : '';
     // «Novedades» (sexto botón): las fechas especiales de la plataforma y de los aliados, solo para ver; un puntito si hoy hay una celebración
-    const hot = dt && dt.hasToday();
-    const newsTab = dt ? tab('news', T('navNews'), `<span class="mi-ti">${dt.tabIcon()}${hot ? '<em class="mi-tab-dot" aria-hidden="true"></em>' : ''}</span>`, hot ? ` aria-label="${esc(`${T('navNews')} · ${T('dt_n_dot')}`)}"` : '') : '';
+    const hot = dt && dt.hasNews(); // hoy hay una celebración o una frase del día que todavía no abriste
+    const newsTab = dt ? tab('news', T('navNews'), `<span class="mi-ti">${dt.tabIcon()}${hot ? '<em class="mi-tab-dot" aria-hidden="true"></em>' : ''}</span>`, hot ? ` aria-label="${esc(`${T('navNews')} · ${dt.dotText()}`)}"` : '') : '';
     const six = [al && al.visible(), actv && actv.visible(), dt].filter(Boolean).length === 3;
     return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in${six ? ' six' : ''}">${tab('home', T('navHome'), ICONS.home)}${tab('services', T('navServices'), ICONS.services)}${al && al.visible() ? tab('allies', T('navAllies'), ICONS.allies) : ''}${newsTab}${actTab}${tab('me', T('navMe'), `<span class="mi-ph">${avatar(false)}</span>`)}</div></nav>`;
 };

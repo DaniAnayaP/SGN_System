@@ -6,6 +6,9 @@
 //   · «Ver celebración»: qué se celebra, sus tradiciones y Compartir. (Ya no hay «Recordarme», ni «Tus fechas», ni el interruptor de las festivas: eso quedó en el servidor apagado, sin borrar nada; ver endDatesDb.js.)
 //   · Servicios y Aliados ya no cambian de encabezado; solo la tarjeta de un servicio o de un aliado lleva su tira cuando SGN o el negocio pusieron una fecha para ese servicio o ese aliado (Piezas 3 y 4).
 //   · La fecha que empieza queda como un registro en «Actividad» (lo escribe el servidor al leer «hoy»): ahí no se programa nada, solo se ve.
+//   · NOVEDADES CON CATEGORÍAS (Daniel, 2026-12-16, maqueta «Novedades: frases del día»): botones arriba (Todo · Celebraciones · Frases · Promociones; se escogen una o varias, como en Aliados) y, además de las celebraciones, la «Frase de hoy» de SGN
+//     (una sola, con Compartir), «Frases anteriores» (las últimas 5 de SGN) y «Promociones» (las ofertas de MIS aliados, que ya se publican en Aliados: aquí se asoman, no se duplican; tocar una abre al negocio). Las frases las programa SGN en la Web (endPhrasesAdmin.js).
+//     El puntito de «Novedades» también sale cuando hay una frase de hoy que todavía no abriste (localStorage «mi.phraseSeen» = el día de la última que viste). Todo solo para ver.
 // El calendario festivo y las reglas viven en el servidor (endDatesCalendar.js / endDatesDb.js); aquí solo se dibuja. «Hoy» es la fecha de su celular (el servidor la acepta si está a un día de la de la Ciudad de México).
 // mi-dates.js no hace nada por su cuenta: mi-app.js lo arma con lo que necesita (sin él, no hay «Novedades» y la app queda como siempre).
 (function () {
@@ -23,6 +26,10 @@ const TXT = {
         dt_shared: 'Copiado: ya puedes pegarlo para compartir.',
         dt_e_NOT_FOUND: 'Esa fecha ya no existe.', dt_e_load: 'No pudimos cargar las novedades. Intenta de nuevo.',
         dt_back_prev: 'Volver', dt_n_remind: 'Te lo recordamos: {name}.',
+        dt_n_dot_p: 'hay una frase nueva', dt_n_dot_b: 'hoy hay una celebración y una frase nueva',
+        dt_cat_aria: 'Categorías', dt_cat_all: 'Todo', dt_cat_cel: 'Celebraciones', dt_cat_fra: 'Frases', dt_cat_pro: 'Promociones', dt_n_nothing: 'Por ahora no hay nada en estas categorías.',
+        dt_q_tag: 'Frase de hoy', dt_q_by: 'SGN', dt_q_share: 'Compartir', dt_q_prev: 'Frases anteriores', dt_yesterday: 'Ayer',
+        dt_promo_t: 'Promociones', dt_promo_from: 'De tus aliados', dt_promo_pill: 'Oferta', dt_promo_new: 'Nueva', dt_promo_all: 'Ver todas en Aliados',
     },
     en: {
         navNews: 'News', dt_celeb_t: 'Celebration', dt_n_open: 'See what’s new', dt_n_dot: 'there is a celebration today',
@@ -37,6 +44,10 @@ const TXT = {
         dt_shared: 'Copied: you can paste it to share.',
         dt_e_NOT_FOUND: 'That date no longer exists.', dt_e_load: 'We could not load the news. Try again.',
         dt_back_prev: 'Back', dt_n_remind: 'Your reminder: {name}.',
+        dt_n_dot_p: 'there is a new phrase', dt_n_dot_b: 'today there is a celebration and a new phrase',
+        dt_cat_aria: 'Categories', dt_cat_all: 'All', dt_cat_cel: 'Celebrations', dt_cat_fra: 'Phrases', dt_cat_pro: 'Promotions', dt_n_nothing: 'Nothing in these categories for now.',
+        dt_q_tag: 'Phrase of the day', dt_q_by: 'SGN', dt_q_share: 'Share', dt_q_prev: 'Previous phrases', dt_yesterday: 'Yesterday',
+        dt_promo_t: 'Promotions', dt_promo_from: 'From your allies', dt_promo_pill: 'Offer', dt_promo_new: 'New', dt_promo_all: 'See all in Allies',
     },
 };
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -56,6 +67,7 @@ const ICON = {
     moon: svg('<path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z"/>'),
     flag: svg('<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>'),
     candle: svg('<rect x="9" y="10" width="6" height="11" rx="1"/><path d="M12 3c2 2.500 2 4.500 0 6-2-1.500-2-3.500 0-6z"/>'),
+    quote: svg('<path d="M7 7h4v4H9c0 1.5.8 2.5 2 3v2c-2.5-.5-4-2.4-4-5zm7 0h4v4h-2c0 1.5.8 2.5 2 3v2c-2.5-.5-4-2.4-4-5z" fill="currentColor" stroke="none"/>'),
     sparkle: svg('<path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800z"/><path d="M19 16l.8 2.200L22 19l-2.200.8L19 22l-.8-2.200L16 19l2.200-.8z"/>'),
 };
 // El dibujo de cada estilo (decorativo, arriba a la derecha del encabezado): usa el color de acento de la fecha
@@ -70,7 +82,7 @@ const ART = {
 window.MiDates = function MiDates(H) {
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     const { S, T, esc, api, fail, toast, render } = H;
-    const fresh = () => ({ today: null, todayAt: 0, todayDay: '', todayLang: '', todayErr: false, loading: false, list: null, listErr: '', celeb: null, celebBack: null });
+    const fresh = () => ({ today: null, todayAt: 0, todayDay: '', todayLang: '', todayErr: false, loading: false, list: null, listErr: '', celeb: null, celebBack: null, phr: null, phrAt: 0, phrDay: '', phrLang: '', phrErr: false, phrBusy: false, cats: {} });
     let st = fresh();
 
     // ---------- fechas (todo en «AAAA-MM-DD»; se calcula con el calendario del celular, sin zonas horarias) ----------
@@ -106,6 +118,13 @@ window.MiDates = function MiDates(H) {
         return [n === 1 ? T('dt_tomorrow') : n > 1 ? T('dt_in_days', { n }) : '', rangeText(c.startDate, c.endDate)].filter(Boolean).join(' · ');
     };
     // La celebración de HOY (festiva o de SGN para toda la plataforma); solo si la hoja de «hoy» es de este mismo día (si la app quedó abierta de ayer, no se enseña nada viejo)
+    // «Frase de hoy»: la de la hoja de este día. El puntito de Novedades sale mientras no la hayas abierto (se acuerda el día de la última que viste).
+    const SEEN_KEY = 'mi.phraseSeen';
+    const phraseToday = () => (st.phr && st.phrDay === localDate() && st.phr.phrase ? st.phr.phrase : null);
+    const prevPhrases = () => (st.phr && st.phrDay === localDate() && Array.isArray(st.phr.previous) ? st.phr.previous : []);
+    const seenDay = () => { try { return localStorage.getItem(SEEN_KEY) || ''; } catch { return ''; } };
+    const markPhraseSeen = () => { try { localStorage.setItem(SEEN_KEY, localDate()); } catch { /* sin almacenamiento: el puntito se queda hasta mañana */ } };
+    const hasNewPhrase = () => !!phraseToday() && seenDay() !== localDate();
     const currentToday = () => (st.today && st.today.current && st.todayDay === localDate() ? st.today.current : null);
 
     // ---------- red ----------
@@ -119,6 +138,23 @@ window.MiDates = function MiDates(H) {
         try { const out = await api('GET', `/dates/today?${qs()}`); st.today = out; st.todayAt = Date.now(); st.todayDay = localDate(); st.todayLang = H.lang(); st.todayErr = false; } catch (e) { if (fail(e, true)) { st.loading = false; return; } st.todayErr = true; st.todayAt = Date.now(); }
         st.loading = false;
         if (WATCH.includes(S.tab) && !S.view && !S.modal && (before !== JSON.stringify(st.today) || st.todayErr)) render(); // solo si algo cambió: así no se mueve la pantalla sin necesidad
+    }
+    // La frase de hoy y las anteriores (de SGN). La hoja es de este día y de este idioma; si la app quedó abierta de ayer, no se enseña nada viejo.
+    async function loadPhrases(force) {
+        const fresher = st.phr && st.phrDay === localDate() && st.phrLang === H.lang() && Date.now() - st.phrAt < 10 * 60 * 1000;
+        const calm = st.phrErr && Date.now() - st.phrAt < 60 * 1000; // si falló, no se insiste cada vez que se dibuja
+        if (st.phrBusy || (!force && (fresher || calm))) return;
+        st.phrBusy = true;
+        const before = JSON.stringify(st.phr);
+        try { const out = await api('GET', `/phrases?${qs()}`); st.phr = out; st.phrAt = Date.now(); st.phrDay = localDate(); st.phrLang = H.lang(); st.phrErr = false; } catch (e) { if (fail(e, true)) { st.phrBusy = false; return; } st.phrErr = true; st.phrAt = Date.now(); }
+        st.phrBusy = false;
+        if (S.tab === 'news' && !S.view && phraseToday()) markPhraseSeen(); // la persona está en Novedades: la frase de hoy ya la vio
+        if (WATCH.includes(S.tab) && !S.view && !S.modal && (before !== JSON.stringify(st.phr) || st.phrErr)) render();
+    }
+    // Las ofertas de mis aliados (Promociones) viven en mi-allies.js: se piden si todavía no se han pedido (como mucho cada 2 minutos) y se vuelve a dibujar
+    function loadPromos() {
+        const A = H.allies && H.allies(); if (!A || !A.newsLoad) return;
+        A.newsLoad().then((did) => { if (did && S.tab === 'news' && !S.view && !S.modal) render(); }).catch(() => { /* sin ofertas por ahora */ });
     }
     async function loadList() {
         st.listErr = '';
@@ -194,9 +230,29 @@ window.MiDates = function MiDates(H) {
         const n = st.today && st.today.next;
         return n ? `<button type="button" class="dt-next" data-act="dt-next" data-source="${esc(n.source)}" data-ref="${esc(n.key)}"><i aria-hidden="true">${ICON.cal}</i><span>${esc(T('dt_next', { date: shortDate(n.date), name: n.name }))}</span></button>` : `<span class="dt-next none"><i aria-hidden="true">${ICON.cal}</i><span>${esc(T('dt_none'))}</span></span>`;
     };
-    // «Novedades» (la sexta pestaña): la celebración de hoy, la próxima, las de los aliados y las próximas festivas. Todo solo para ver.
+    // ---- Novedades con categorías: los botones de arriba, la frase de hoy, las frases anteriores y las promociones ----
+    const catKeys = () => Object.keys(st.cats).filter((k) => st.cats[k]);
+    const catOn = (k) => { const on = catKeys(); return !on.length || !!st.cats[k]; }; // sin ninguno escogido = «Todo»
+    const allies = () => { const A = H.allies && H.allies(); return A && A.newsOffers ? A : null; };
+    const catChip = (k, label, n, on) => `<button type="button" class="dt-cat${on ? ' on' : ''}" data-act="dt-cat" data-cat="${k}" aria-pressed="${on ? 'true' : 'false'}">${esc(label)}${n ? `<small>${n}</small>` : ''}</button>`;
+    const catBar = (counts) => `<div class="dt-cats" role="group" aria-label="${esc(T('dt_cat_aria'))}">${catChip('all', T('dt_cat_all'), 0, !catKeys().length)}${['cel', 'fra', 'pro'].map((k) => catChip(k, T(`dt_cat_${k}`), counts[k], !!st.cats[k])).join('')}</div>`;
+    // «Ayer», o el día de la semana y el número («lunes 14»)
+    const dayLabel = (date) => {
+        const today = (st.phr && st.phr.today) || localDate();
+        if (diffDays(today, date) === -1) return T('dt_yesterday');
+        const p = parts(date);
+        return p ? `${fmt(date, { weekday: 'long' })} ${p.d}` : '';
+    };
+    const quoteCard = (p) => `<section class="dt-quote" aria-label="${esc(T('dt_q_tag'))}"><span class="dt-q-tag"><i aria-hidden="true">${ICON.quote}</i>${esc(T('dt_q_tag'))}</span><p class="dt-q-text">${esc(p.text)}</p>`
+        + `<div class="dt-q-by"><span class="dt-q-lg" aria-hidden="true">S</span><b>${esc(T('dt_q_by'))}</b><button type="button" class="dt-q-share" data-act="dt-phrase-share"><i aria-hidden="true">${ICON.share}</i>${esc(T('dt_q_share'))}</button></div></section>`;
+    const prevCard = (list) => `<section class="mi-card dt-sec"><div class="mi-card-title"><h2>${esc(T('dt_q_prev'))}</h2></div><div class="dt-prev">${list.map((x) => `<div class="dt-pv"><small>${esc(dayLabel(x.date))}</small><p>${esc(x.text)}</p></div>`).join('')}</div></section>`;
+    const promoRow = (o) => `<button type="button" class="dt-row dt-promo" data-act="dt-promo" data-link="${esc(o.linkId)}"><span class="dt-pm">${o.mark}</span><span class="dt-rt"><b>${esc(o.title)}</b><small>${esc([o.biz, o.price].filter(Boolean).join(' · '))}</small></span><em class="dt-tag${o.isNew ? '' : ' soft'}">${esc(T(o.isNew ? 'dt_promo_new' : 'dt_promo_pill'))}</em><i class="dt-chv" aria-hidden="true">${ICON.chev}</i></button>`;
+    const PROMO_MAX = 5;
+    const promoCard = (list) => `<section class="mi-card dt-sec"><div class="mi-card-title"><h2>${esc(T('dt_promo_t'))}</h2><span class="mi-muted">${esc(T('dt_promo_from'))}</span></div><div class="dt-list">${list.slice(0, PROMO_MAX).map(promoRow).join('')}</div>`
+        + `${list.length > PROMO_MAX ? `<button type="button" class="mi-btn ghost block" data-act="dt-promo-all">${esc(T('dt_promo_all'))}</button>` : ''}</section>`;
+    // «Novedades» (la sexta pestaña): los botones de categoría, la frase de hoy, la celebración de hoy, la próxima, las frases anteriores, las promociones, las de los aliados y las próximas festivas. Todo solo para ver.
     function newsView() {
-        if (!st.today && !st.todayErr) return `<main class="mi-main dt-main">${loader()}</main>`;
+        if ((!st.today && !st.todayErr) || (!st.phr && !st.phrErr)) return `<main class="mi-main dt-main">${loader()}</main>`;
         if (!st.today) return `<main class="mi-main dt-main"><p class="mi-empty">${esc(T('dt_e_load'))}</p><button type="button" class="mi-btn block" data-act="dt-retry">${esc(T('retry'))}</button></main>`;
         const c = currentToday();
         const head = c ? hero(c, { news: true }) : `<section class="mi-card dt-none"><i aria-hidden="true">${ICON.cal}</i><div><b>${esc(T('dt_n_none_t'))}</b><span class="mi-muted">${esc(T('dt_n_none_s'))}</span></div></section>`;
@@ -208,7 +264,16 @@ window.MiDates = function MiDates(H) {
             const all = L.festive || []; const mine = all.filter((f) => f.source === 'ally'); const rest = all.filter((f) => f.source !== 'ally');
             lists = `${mine.length ? section(T('dt_n_allies'), mine, false) : ''}${rest.length ? section(T('dt_up_t'), rest, true) : ''}${!mine.length && !rest.length ? `<p class="mi-muted dt-empty">${esc(T('dt_n_empty'))}</p>` : ''}`;
         }
-        return `<main class="mi-main dt-main">${head}<div class="dt-strip">${nextBtn()}</div>${lists}</main>`;
+        const A = allies(); const offers = A ? A.newsOffers() : []; const phrase = phraseToday(); const prev = prevPhrases();
+        const has = { cel: true, fra: !!phrase || prev.length > 0, pro: offers.length > 0 }; // «Celebraciones» siempre tiene algo que decir (aunque sea que hoy no hay nada)
+        const body = [];
+        if (catOn('fra') && phrase) body.push(quoteCard(phrase));
+        if (catOn('cel')) body.push(`${head}<div class="dt-strip">${nextBtn()}</div>`);
+        if (catOn('fra') && prev.length) body.push(prevCard(prev));
+        if (catOn('pro') && offers.length) body.push(promoCard(offers));
+        if (catOn('cel')) body.push(lists);
+        if (!['cel', 'fra', 'pro'].some((k) => catOn(k) && has[k])) body.push(`<p class="mi-muted dt-empty" role="status">${esc(T('dt_n_nothing'))}</p>`);
+        return `<main class="mi-main dt-main">${catBar({ cel: c ? 1 : 0, fra: phrase ? 1 : 0, pro: offers.length })}${body.join('')}</main>`;
     }
     const backLabel = () => { const cb = st.celebBack; if (cb && cb.view) return T('dt_back_prev'); const tab = cb && cb.tab; return T(tab === 'allies' ? 'navAllies' : tab === 'news' ? 'navNews' : tab === 'home' ? 'navHome' : 'navServices'); };
     function celebView() {
@@ -238,8 +303,25 @@ window.MiDates = function MiDates(H) {
         try { if (navigator.share) { await navigator.share({ title: c.name, text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } // la persona cerró la hoja de compartir: no es un error
         try { await navigator.clipboard.writeText(text); toast(T('dt_shared')); } catch { toast(text); }
     }
+    // Compartir la frase de hoy: «la frase» · SGN (no se manda nada de la persona)
+    async function sharePhrase() {
+        const p = phraseToday(); if (!p) return;
+        const text = `«${p.text}» · ${T('dt_q_by')}`;
+        try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } // la persona cerró la hoja de compartir: no es un error
+        try { await navigator.clipboard.writeText(text); toast(T('dt_shared')); } catch { toast(text); }
+    }
     async function click(act, el) {
         switch (act) {
+            case 'dt-cat': { // uno o varios a la vez; «Todo» los apaga; si se prenden los tres, vuelve a «Todo»
+                const k = el.dataset.cat || 'all';
+                if (k === 'all') st.cats = {}; else { if (st.cats[k]) delete st.cats[k]; else st.cats[k] = true; if (catKeys().length >= 3) st.cats = {}; }
+                render();
+                { const b = document.querySelector(`.dt-cat[data-cat="${k}"]`); if (b) b.focus({ preventScroll: true }); }
+                break;
+            }
+            case 'dt-phrase-share': await sharePhrase(); break;
+            case 'dt-promo': { const A = allies(); if (A && A.openFromNews) { A.openFromNews(el.dataset.link); H.gotoTab('allies', true); window.scrollTo(0, 0); } break; } // abre al negocio en Aliados
+            case 'dt-promo-all': H.gotoTab('allies'); break;
             case 'dt-back': {
                 if (S.view !== 'celeb') break;
                 const b = st.celebBack; st.celeb = null; st.celebBack = null; S.tab = b && b.tab ? b.tab : 'services'; go(b ? b.view : '');
@@ -251,7 +333,7 @@ window.MiDates = function MiDates(H) {
             case 'dt-share': await share(); break;
             case 'dt-retry':
                 if (S.view === 'celeb' && st.celeb) { const C = st.celeb; C.err = ''; C.data = null; render(); loadCelebration(C.source, C.ref); }
-                else { st.today = null; st.todayErr = false; st.list = null; st.listErr = ''; render(); loadToday(true); loadList(); }
+                else { st.today = null; st.todayErr = false; st.list = null; st.listErr = ''; st.phr = null; st.phrErr = false; render(); loadToday(true); loadPhrases(true); loadList(); loadPromos(); }
                 break;
             default: break;
         }
@@ -260,14 +342,19 @@ window.MiDates = function MiDates(H) {
         owns: (v) => OWNED.includes(v), view: celebView, title: () => T('dt_celeb_t'), click, newsView, ribbon, svcBanner, allyRibbon, allyBanner, topBits,
         topClass: () => (topLook() ? ' dt-top' : ''),
         topAttrs: () => { const l = topLook(); return l ? ` style="--fb:${l.bg};--fa:${l.accent}"` : ''; },
-        hasToday: () => !!currentToday(), // ¿hoy hay una celebración? (el puntito de «Novedades»)
+        hasToday: () => !!currentToday(), // ¿hoy hay una celebración?
+        hasNews: () => !!currentToday() || hasNewPhrase(), // el puntito de «Novedades»: una celebración hoy o una frase de hoy que todavía no abres
+        dotText: () => (currentToday() && hasNewPhrase() ? T('dt_n_dot_b') : hasNewPhrase() ? T('dt_n_dot_p') : T('dt_n_dot')),
         tabIcon: () => ICON.sparkle,
-        enter: () => { loadToday(false); if (S.tab === 'news' && !S.view) loadList(); },
-        prefetch: () => { loadToday(false); },
+        enter: () => {
+            loadToday(false); loadPhrases(false);
+            if (S.tab === 'news' && !S.view) { loadList(); loadPromos(); if (hasNewPhrase()) { markPhraseSeen(); render(); } } // al abrir Novedades la frase de hoy ya se vio: se apaga el puntito
+        },
+        prefetch: () => { loadToday(false); loadPhrases(false); },
         langChanged: () => {
-            st.today = null; st.todayErr = false; st.list = null;
+            st.today = null; st.todayErr = false; st.list = null; st.phr = null; st.phrErr = false;
             if (S.view === 'celeb' && st.celeb) { const C = st.celeb; C.data = null; loadCelebration(C.source, C.ref); }
-            if (WATCH.includes(S.tab) && !S.view) loadToday(true);
+            if (WATCH.includes(S.tab) && !S.view) { loadToday(true); loadPhrases(true); }
             if (S.tab === 'news' && !S.view) loadList();
         },
         noticeText: (n) => T('dt_n_remind', { name: (H.lang() === 'en' ? n.nameEn : n.nameEs) || n.nameEs || n.nameEn || '' }),
