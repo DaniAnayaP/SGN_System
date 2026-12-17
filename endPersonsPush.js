@@ -21,6 +21,7 @@ const ep = require('./endPersons');
 const push = require('./push');
 
 const POLL_MS = Math.max(500, Number(process.env.SGN_MIPUSH_POLL_MS) || 30000);
+const NEWS_FRESH_HOURS = 16; // Novedades llega por la mañana: si pasaron más de 16 horas, ya no se manda al teléfono (queda en la campana)
 const FRESH_HOURS = 36;
 const FULL_MAX = 3;
 const FAIL_MAX = 8;
@@ -30,7 +31,7 @@ const LOCK_NOTICE_GAP_MS = 15 * 60000; // el bloqueo dura 15 min: a lo más un a
 const TEXT = {
     es: {
         one: 'Tienes un aviso nuevo.', many: (n) => `Tienes ${n} avisos nuevos.`, testFullTitle: 'Aviso de prueba', testFullBody: 'Así se ve un aviso completo: qué pasó y de qué negocio.',
-        apptConfirmed: 'Tu cita fue confirmada', apptCancelled: 'El negocio canceló tu cita', space: 'Espacios', learn: 'Video nuevo', support: 'Soporte',
+        apptConfirmed: 'Tu cita fue confirmada', apptCancelled: 'El negocio canceló tu cita', space: 'Espacios', learn: 'Video nuevo', support: 'Soporte', phrase: 'Frase del día', offer: 'Promoción nueva', celebration: 'Hoy es una celebración', reminder: 'Te lo quería recordar',
         supportKinds: { reply: 'Soporte respondió tu solicitud.', confirm: 'Tu solicitud está por confirmar: ¿ya quedó resuelto?', closed: 'Tu solicitud se cerró.' },
         spaceKinds: {
             joined: 'Alguien entró a uno de tus espacios.', removed: 'Te quitaron de un espacio.', ownership: 'Ahora eres la dueña de un espacio.', left: 'Alguien salió de uno de tus espacios.',
@@ -44,7 +45,7 @@ const TEXT = {
     },
     en: {
         one: 'You have a new notice.', many: (n) => `You have ${n} new notices.`, testFullTitle: 'Test notification', testFullBody: 'This is how a full notification looks: what happened and which business.',
-        apptConfirmed: 'Your appointment was confirmed', apptCancelled: 'The business cancelled your appointment', space: 'Spaces', learn: 'New video', support: 'Support',
+        apptConfirmed: 'Your appointment was confirmed', apptCancelled: 'The business cancelled your appointment', space: 'Spaces', learn: 'New video', support: 'Support', phrase: 'Phrase of the day', offer: 'New promotion', celebration: 'Today is a celebration', reminder: 'A reminder you asked for',
         supportKinds: { reply: 'Support answered your request.', confirm: 'Your request is waiting for you: is it solved now?', closed: 'Your request was closed.' },
         spaceKinds: {
             joined: 'Someone joined one of your spaces.', removed: 'You were removed from a space.', ownership: 'You are now the owner of a space.', left: 'Someone left one of your spaces.',
@@ -78,6 +79,14 @@ function fullMessage(n, lang) {
     }
     if (n.source === 'space') return t.spaceKinds[n.kind] ? { title: t.space, body: t.spaceKinds[n.kind] } : null;
     if (n.source === 'learn') return { title: t.learn, body: clip([n.businessName, n.title].filter(Boolean).join(': '), 140) };
+    if (n.source === 'phrase') return { title: t.phrase, body: clip(lang === 'en' ? n.textEn || n.textEs : n.textEs, 140) }; // la misma frase para todos: no lleva nada de la persona
+    if (n.source === 'offer') return { title: t.offer, body: clip([n.businessName, n.title].filter(Boolean).join(': '), 140) }; // el título y el negocio; nunca el precio
+    if (n.source === 'dates') {
+        const name = lang === 'en' ? n.nameEn || n.nameEs : n.nameEs || n.nameEn;
+        if (n.kind === 'started') return { title: clip(name, 60) || t.celebration, body: clip((lang === 'en' ? n.tagEn || n.tagEs : n.tagEs || n.tagEn) || t.celebration, 140) };
+        if (n.kind === 'reminder') return { title: t.reminder, body: clip(name, 140) };
+        return null;
+    }
     if (n.source === 'support') return t.supportKinds[n.kind] ? { title: t.support, body: t.supportKinds[n.kind] } : null; // nunca el texto de la solicitud ni de la respuesta
     return null;
 }
@@ -121,8 +130,10 @@ module.exports = function registerEndPersonsPush(app, deps) {
         for (const n of noticesRoutes.collect(person)) {
             if (n.read || store.pushWasSent(personId, n.key)) continue; // lo que ya vio en la campana o ya se mandó no se manda
             const at = Date.parse(n.at);
-            const mode = ep.pushModeFor(prefs, n.source);
-            if (!ep.PUSH_TYPES.includes(n.source) || mode === 'none' || !Number.isFinite(at) || at < cutoff) { silent.push(n.key); continue; } // nada en la pantalla (queda en la campana) o ya es muy viejo
+            const type = ep.pushTypeOf(n);
+            const mode = ep.pushModeFor(prefs, type);
+            const limit = type === 'news' ? Date.now() - NEWS_FRESH_HOURS * 3600000 : cutoff; // la frase y la celebración de ayer ya no se mandan al teléfono (quedan en la campana)
+            if (!ep.PUSH_TYPES.includes(type) || mode === 'none' || !Number.isFinite(at) || at < limit) { silent.push(n.key); continue; } // nada en la pantalla (queda en la campana) o ya es muy viejo
             toSend.push({ n, mode });
         }
         if (silent.length) store.markPushSent(personId, silent);

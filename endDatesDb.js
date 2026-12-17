@@ -340,6 +340,22 @@ module.exports = function createEndDatesDb(db, { endPersons, platform, allies } 
         }
         return out;
     }
+    // Los avisos de CELEBRACIONES QUE EMPIEZAN (Daniel, 2026-12-17: «todas las novedades deben llegar como notificaciones»): la fecha festiva o de SGN que empezó hoy o ayer, UNA vez (el día en que empieza; si dura varios días no se
+    // repite cada día). Respeta el interruptor «Fechas festivas automáticas» de la persona. Llega a las 8:00 del teléfono (`at`), así que `toIso` lo pone quien llama (endNewsTime.js). Texto en los dos idiomas: la app escoge.
+    function startedFor(personId, today, toIso, nowMs) {
+        if (!festiveOn(personId)) return [];
+        const out = [];
+        for (let i = 0; i < 2; i += 1) {
+            const date = cal.addDays(today, -i);
+            const es = platformCurrent(date, 'es', true);
+            if (!es || es.startDate !== date) continue; // solo el día en que empieza
+            const en = platformCurrent(date, 'en', true);
+            const at = toIso(date);
+            if (Date.parse(at) > nowMs) continue;
+            out.push({ key: `dates:start:${es.source}-${es.key}-${es.startDate}`, source: 'dates', kind: 'started', at, date, nameEs: es.name, nameEn: en ? en.name : es.name, tagEs: es.tagline || '', tagEn: en ? en.tagline || '' : '', days: es.days || 1 });
+        }
+        return out;
+    }
     // La lista de la pantalla «Fechas especiales» de la Web (SGN): sus fechas y las festivas de fábrica, cada una con su ventana (la de hoy, la próxima o, si ya pasó, la última) y su estado.
     // Estado de una fecha de SGN: draft · active (publicada y hoy cae) · scheduled (publicada, falta) · ended (una vez, ya pasó). De fábrica: active · scheduled · off.
     function adminList(nowMs) {
@@ -391,7 +407,7 @@ module.exports = function createEndDatesDb(db, { endPersons, platform, allies } 
 
     // Las piezas de dibujo y de ventanas que reutiliza «Mis fechas» del EQUIPO (endDatesUsersDb.js): mismas vistas, otra dueña de las fechas propias
     const core = { L, lookOf, autoView, ownView, sgnView, sgnText, sgnRows, hitsOf, platformCurrent, offKeys, dateText };
-    return { core, personEdit, namesOf, festiveOn, setFestiveOn, adminList, readOwnInput, createOwn, updateOwn, deleteOwn, getOwnRow, listOwnRows, todayFor, listFor, celebration, setReminder, noticesFor, deleteAllOf, allyView, limits: { NAME_MAX, MSG_MAX, OWN_MAX } };
+    return { core, personEdit, namesOf, festiveOn, setFestiveOn, adminList, readOwnInput, createOwn, updateOwn, deleteOwn, getOwnRow, listOwnRows, todayFor, listFor, startedFor, celebration, setReminder, noticesFor, deleteAllOf, allyView, limits: { NAME_MAX, MSG_MAX, OWN_MAX } };
 };
 module.exports.todayOf = todayOf;
 module.exports.mxToday = mxToday;

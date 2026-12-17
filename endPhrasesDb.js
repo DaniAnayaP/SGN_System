@@ -6,6 +6,8 @@
 //
 //   umbral_phrases   una frase: su texto en español (obligatorio) y en inglés (opcional), CUÁNDO sale y su estado (borrador o programada).
 //     mode 'daily'  entra a la ROTACIÓN: si ese día no hay una frase de un día concreto, toca la siguiente de la rotación (una por día, en orden, dando la vuelta).
+//   Las FRASES DE FÁBRICA (endPhrasesFactory.js, ~90) ya están en esa rotación sin que nadie las cargue: así Novedades siempre trae una frase por día. SGN puede apagar una de fábrica (umbral_phrase_off) y puede sumar las suyas:
+//   las «cada día» entran a la misma rotación y las de un día concreto o de varios días GANAN sobre la rotación ese día («y si quiero agregar algo más, ahí lo coloco»).
 //     mode 'day'    sale un día concreto (gana sobre la rotación ese día).
 //     mode 'range'  sale varios días seguidos (hasta 31; por ejemplo del 24 al 26 de diciembre). Si coinciden varias, gana la de menos días y, si empatan, la más nueva.
 //
@@ -16,6 +18,7 @@
 //   · La persona SOLO ve y comparte; no crea ni edita nada. SGN no cobra ni promete nada aquí: es una frase.
 // ---------------------------------------------------------------------------
 const cal = require('./endDatesCalendar');
+const factory = require('./endPhrasesFactory');
 const { todayOf, mxToday } = require('./endDatesDb');
 
 const TEXT_MAX = 140;
@@ -58,6 +61,11 @@ module.exports = function createEndPhrasesDb(db) {
             published_at TEXT NOT NULL DEFAULT ''
         );
         CREATE INDEX IF NOT EXISTS idx_umbral_phrases ON umbral_phrases (level, target, status);
+        CREATE TABLE IF NOT EXISTS umbral_phrase_off (
+            key    TEXT PRIMARY KEY,
+            off_at TEXT NOT NULL,
+            off_by TEXT NOT NULL DEFAULT ''
+        );
     `);
 
     const rowOf = (r) => (r ? {
@@ -128,46 +136,79 @@ module.exports = function createEndPhrasesDb(db) {
     }
 
     // ¿Qué frase de SGN toca ese día? De un día concreto o de varios días (la de menos días gana; si empatan, la más nueva) y, si no hay, la siguiente de la ROTACIÓN (una por día, en orden y dando la vuelta)
-    function pickFrom(rows, date) {
+    const offKeys = () => new Set(db.prepare('SELECT key FROM umbral_phrase_off').all().map((r) => r.key));
+    // La frase de fábrica con la forma de una fila de SGN (id «f01», sin fechas): así la rotación las trata igual
+    const factoryRow = (p) => ({ id: p.key, factory: true, level: 'platform', target: '', mode: 'daily', startDate: '', endDate: '', status: 'published', texts: { es: p.es, en: p.en } });
+    function pickFrom(rows, date, off) {
         const scheduled = rows.filter((r) => r.mode !== 'daily' && r.startDate <= date && date <= r.endDate).sort((a, b) => span(a) - span(b) || b.id - a.id);
         if (scheduled.length) return { row: scheduled[0], kind: 'scheduled' };
-        const daily = rows.filter((r) => r.mode === 'daily');
-        if (!daily.length) return null;
-        const n = daily.length;
-        return { row: daily[((cal.num(date) % n) + n) % n], kind: 'rotation' };
+        // El lugar de cada día se saca de TODAS las frases (las de fábrica, prendidas o apagadas, y las «cada día» de SGN); si la que toca está apagada, se pasa a la siguiente prendida. Así apagar UNA frase solo cambia
+        // los días en que le tocaba, no mueve todo el calendario (ni la frase de hoy ni las de los días anteriores).
+        const offSet = off || offKeys();
+        const all = [...factory.FACTORY.map(factoryRow), ...rows.filter((r) => r.mode === 'daily')];
+        const n = all.length;
+        if (!n) return null;
+        const start = ((cal.num(date) % n) + n) % n;
+        for (let i = 0; i < n; i += 1) {
+            const row = all[(start + i) % n];
+            if (!(row.factory && offSet.has(row.id))) return { row, kind: 'rotation' };
+        }
+        return null; // todas las de fábrica apagadas y ninguna «cada día» de SGN
     }
     const publishedRows = () => allRows().filter((r) => r.status === 'published' && r.level === 'platform');
 
     // Lo que ve la persona (Novedades): la frase de hoy y las de los días anteriores. `clientDate` es la fecha del celular (se acepta si está a un día de la de México).
     function todayFor(clientDate, lang, nowMs = Date.now()) {
         const today = todayOf(clientDate, nowMs); const l = langOf(lang);
-        const rows = publishedRows();
-        const hit = pickFrom(rows, today);
+        const rows = publishedRows(); const off = offKeys();
+        const hit = pickFrom(rows, today, off);
         const phrase = hit ? { id: hit.row.id, text: textOf(hit.row, l), source: 'sgn', kind: hit.kind } : null;
         const previous = [];
         for (let i = 1; i <= PREVIOUS; i += 1) {
             const date = cal.addDays(today, -i);
-            const h = pickFrom(rows, date);
+            const h = pickFrom(rows, date, off);
             if (h) previous.push({ id: h.row.id, date, text: textOf(h.row, l), source: 'sgn' });
         }
         return { today, phrase, previous };
     }
 
+    // Una frase para un día (la que ve la gente): { id, text (es), textEn, kind } o null. La usan los avisos del teléfono y de la campana.
+    function phraseOn(date, nowMs) {
+        void nowMs;
+        const hit = pickFrom(publishedRows(), date);
+        return hit ? { id: hit.row.id, es: hit.row.texts.es, en: hit.row.texts.en || hit.row.texts.es, kind: hit.kind } : null;
+    }
+
+    // Las de fábrica: encender o apagar una (o todas con key «all»). Devuelve { key, on, changed } o { error }
+    function setFactory(key, on, by) {
+        if (key !== 'all' && !factory.byKey(key)) return { error: 'NOT_FOUND' };
+        const keys = key === 'all' ? factory.KEYS : [key];
+        const off = offKeys(); let changed = false;
+        for (const k of keys) {
+            if (on && off.has(k)) { db.prepare('DELETE FROM umbral_phrase_off WHERE key = ?').run(k); changed = true; }
+            else if (!on && !off.has(k)) { db.prepare('INSERT INTO umbral_phrase_off (key, off_at, off_by) VALUES (?, ?, ?)').run(k, isoNow(), by || ''); changed = true; }
+        }
+        return { key, on: !!on, changed };
+    }
+
     // La pantalla de la Web: todas las frases, cuántas hay de cada tipo y cuál sale hoy
     function adminList(nowMs = Date.now()) {
         const today = mxToday(nowMs);
-        const rows = allRows();
-        const hit = pickFrom(rows.filter((r) => r.status === 'published' && r.level === 'platform'), today);
+        const rows = allRows(); const off = offKeys();
+        const hit = pickFrom(rows.filter((r) => r.status === 'published' && r.level === 'platform'), today, off);
+        const hitId = hit ? hit.row.id : 0;
+        const facRows = factory.FACTORY.map((p) => ({ key: p.key, es: p.es, en: p.en, on: !off.has(p.key), showsToday: hitId === p.key }));
         const counts = {
             total: rows.length,
             published: rows.filter((r) => r.status === 'published').length,
             drafts: rows.filter((r) => r.status === 'draft').length,
-            rotation: rows.filter((r) => r.status === 'published' && r.mode === 'daily').length,
+            rotation: rows.filter((r) => r.status === 'published' && r.mode === 'daily').length + facRows.filter((f) => f.on).length,
             scheduled: rows.filter((r) => r.status === 'published' && r.mode !== 'daily' && r.endDate >= today).length,
+            factoryOn: facRows.filter((f) => f.on).length, factoryOff: facRows.filter((f) => !f.on).length,
         };
-        return { today, todayId: hit ? hit.row.id : 0, rows: rows.map((r) => ({ ...r, showsToday: !!hit && hit.row.id === r.id })).reverse(), counts, limits: { textMax: TEXT_MAX, rowsMax: ROWS_MAX, maxDays: MAX_DAYS } };
+        return { today, todayId: hitId, todayKind: hit ? hit.kind : '', todayFactory: !!(hit && hit.row.factory), rows: rows.map((r) => ({ ...r, showsToday: hitId === r.id })).reverse(), factory: facRows, counts, limits: { textMax: TEXT_MAX, rowsMax: ROWS_MAX, maxDays: MAX_DAYS } };
     }
 
-    return { readInput, create, update, setStatus, remove, get: getRow, todayFor, adminList, limits: { textMax: TEXT_MAX, rowsMax: ROWS_MAX, maxDays: MAX_DAYS }, MODES, LEVELS };
+    return { readInput, create, update, setStatus, remove, get: getRow, todayFor, phraseOn, setFactory, adminList, limits: { textMax: TEXT_MAX, rowsMax: ROWS_MAX, maxDays: MAX_DAYS }, MODES, LEVELS };
 };
 module.exports.limits = { TEXT_MAX, ROWS_MAX, MAX_DAYS, PREVIOUS };

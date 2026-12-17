@@ -7,18 +7,20 @@
 //   · Ofertas: una oferta nueva (menos de 14 días y sin ver) de un negocio ligado; solo el título y el negocio, nunca el precio.
 //   · Soporte: lo que el equipo de SGN contestó a una solicitud suya (sin el texto: solo que respondió, que está por confirmar o que se cerró).
 //   · Umbral: lo que el equipo de SGN decidió de su pago al contratar un servicio (confirmado hasta tal fecha, o no confirmado con su motivo); sin cifras ni datos de la cuenta.
+//   · Novedades (2026-12-17): la frase del día (a las 8:00 del teléfono de la persona) y la celebración que empieza (festiva o de SGN). Son lo mismo para todos: no llevan nada de la persona. Se pueden apagar en Cuenta › Notificaciones › «Novedades».
 // NUNCA lleva montos ni datos de dinero. Cada persona solo ve lo suyo (todo se pide con la persona de SU sesión). Lo único que se guarda es UN sello por persona («avisos vistos hasta», columna notices_seen_at de ec_persons).
 //   GET  /api/public/mi/notices        → { notices: [{ key, source, kind, at, read, … }], unread }
 //   POST /api/public/mi/notices/read   → marca todo como leído (cuerpo opcional { upTo: ISO }: hasta lo que la persona alcanzó a ver) y devuelve la bandeja ya al día
 //   GET/PUT /api/public/mi/notices/prefs → qué categorías de avisos quiere ver (Cuenta › Notificaciones); la bandeja y el número de la campana solo cuentan las activas
 // ---------------------------------------------------------------------------
 const ep = require('./endPersons');
+const time = require('./endNewsTime');
 
 const WINDOW_DAYS = 14; // los avisos de citas y de videos duran 2 semanas
 const MAX_NOTICES = 60;
 
 module.exports = function registerEndNoticesRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, ticketRoutes, umbralRoutes, datesRoutes, withPerson, secure, pageLimiter } = deps;
+    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, ticketRoutes, umbralRoutes, datesRoutes, phrasesRoutes, withPerson, secure, pageLimiter } = deps;
     const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `n${req.mi.person.id}` });
 
     const isoOf = (stamp) => (stamp ? String(stamp).replace(' ', 'T') + 'Z' : '');
@@ -38,6 +40,19 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
         return out;
     }
 
+    // Novedades: la frase del día y la celebración que empezó hoy o ayer, con la hora de la mañana del teléfono de la persona; nada anterior a su cuenta
+    function newsNotices(person) {
+        const out = [];
+        if (phrasesRoutes) out.push(...phrasesRoutes.noticesFor(person));
+        if (datesRoutes && datesRoutes.startedFor) {
+            try {
+                const tz = time.deviceTz(store.pushDevices(person.id)); const now = Date.now(); const created = Date.parse(person.createdAt || '') || 0;
+                out.push(...datesRoutes.startedFor(person, time.localYmd(now, tz), (d) => time.zonedIso(d, time.MORNING, tz), now).filter((n) => Date.parse(n.at) >= created));
+            } catch (err) { console.error('[avisos] celebraciones:', err && err.message); }
+        }
+        return out;
+    }
+
     // La bandeja de UNA persona: lo más nuevo primero. Un aviso está leído si es de Espacios y ya lo vio, o si es más viejo que el sello «avisos vistos hasta».
     // Cuenta › Notificaciones: solo salen las categorías que la persona dejó activas (todas, de inicio). Un tipo de aviso que no es de ninguna categoría conocida se queda.
     const wants = (person, category) => (person.noticePrefs || {})[category] !== false;
@@ -51,6 +66,7 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
             ...(ticketRoutes ? ticketRoutes.noticesFor(person) : []), // lo que soporte de SGN contestó: no se puede apagar (es la respuesta a lo que ella pidió)
             ...(umbralRoutes ? umbralRoutes.noticesFor(person) : []), // lo que el equipo decidió de su pago al contratar: tampoco se apaga (es la respuesta a lo que ella pidió)
             ...(datesRoutes ? datesRoutes.noticesFor(person) : []), // sus «Recordarme» de «Ver celebración» que ya llegaron: tampoco se apagan (ella los pidió)
+            ...(wants(person, 'news') ? newsNotices(person) : []), // la frase del día y las celebraciones que empiezan (Cuenta › Notificaciones › «Novedades»)
         ].map((n) => ({ ...n, read: n.source === 'space' ? !!n.read || (!!seenAt && n.at <= seenAt) : !!seenAt && n.at <= seenAt }));
         all.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : (a.key < b.key ? 1 : -1)));
         return all.slice(0, MAX_NOTICES);

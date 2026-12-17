@@ -9,6 +9,7 @@
 //   PUT    /api/admin/umbral-phrases/:id          → cambia la frase (y la programa si { publish:true })      a0 [+ a1]
 //   POST   /api/admin/umbral-phrases/:id/status   → { status:'published'|'draft' }                           «Programar y retirar» (a1)
 //   DELETE /api/admin/umbral-phrases/:id          →                                                          «Eliminar» (a2)
+//   PUT    /api/admin/umbral-phrases/factory/:key → { on:true|false }  enciende o apaga una frase de FÁBRICA (key «f01»… o «all» = todas)   «Programar y retirar» (a1)
 //
 //   · Ver la pantalla = tener cualquier hoja de «saas-phrases» en el árbol de Equipo SaaS; el administrador principal siempre. Cada acción pide SU hoja (el servidor la revisa aunque la pantalla ya la enseñe bloqueada).
 //     Ninguna ruta de un negocio ni de administración de compañía llega aquí (requireAdmin = solo el lado SaaS). Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0 a a2. Lo nuevo va al final.
@@ -16,6 +17,7 @@
 //   · Todo cambio queda en el historial de su tabla (frases-umbral). Los textos no llevan números largos (tarjetas o cuentas); SGN no cobra ni promete nada aquí.
 // ---------------------------------------------------------------------------
 const { mxToday } = require('./endDatesDb');
+const factoryList = require('./endPhrasesFactory');
 
 const TABLE_KEY = 'frases-umbral';
 const ITEM = 'saas-phrases';
@@ -120,6 +122,23 @@ module.exports = function registerEndPhrasesAdmin(app, deps) {
         logSaasChange(req, TABLE_KEY, done.row.id, labelOf(done.row), 'main.phFieldText', labelOf(done.row), '', 'delete');
         noStore(res);
         return res.json({ ok: true, can: canAll(req) });
+    });
+
+    // Las frases de fábrica (endPhrasesFactory.js): se encienden o se apagan, no se editan. Retirar una es lo mismo que «Programar y retirar» una frase de SGN.
+    app.put('/api/admin/umbral-phrases/factory/:key', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!guard(req, res)) return undefined;
+        if (!can(req, 'publish')) return fail(res, 'FORBIDDEN', 403);
+        const key = String(req.params.key || '');
+        const on = req.body && typeof req.body.on === 'boolean' ? req.body.on : null;
+        if (on === null) return fail(res, 'STATUS');
+        const done = store.setFactory(key, on, changedByLabel(req));
+        if (done.error) return fail(res, done.error);
+        if (done.changed) {
+            const one = factoryList.byKey(key);
+            logSaasChange(req, TABLE_KEY, `factory-${key}`, one ? clip(one.es).slice(0, 60) : 'Todas las frases de fábrica', 'main.phFieldStatus', on ? 'Apagada' : 'Encendida', on ? 'Encendida' : 'Apagada', 'update');
+        }
+        noStore(res);
+        return res.json({ ok: true, key, on, changed: done.changed, can: canAll(req), ...store.adminList() });
     });
 
     // Un error en estas rutas nunca enseña detalles

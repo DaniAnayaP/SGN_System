@@ -25,7 +25,7 @@ const TXT = {
         dt_c_foot_auto: 'Publicado por la plataforma · Fecha festiva automática', dt_c_foot_sgn: 'Publicado por la plataforma · Fecha especial', dt_c_foot_ally: 'Publicado por {name} · Fecha especial de tu aliado', dt_fest_ally: '{range} · {name}',
         dt_shared: 'Copiado: ya puedes pegarlo para compartir.',
         dt_e_NOT_FOUND: 'Esa fecha ya no existe.', dt_e_load: 'No pudimos cargar las novedades. Intenta de nuevo.',
-        dt_back_prev: 'Volver', dt_n_remind: 'Te lo recordamos: {name}.',
+        dt_back_prev: 'Volver', dt_n_remind: 'Te lo recordamos: {name}.', dt_bell: 'Celebraciones', dt_n_started: 'Hoy empieza: {name}.',
         dt_n_dot_p: 'hay una frase nueva', dt_n_dot_b: 'hoy hay una celebración y una frase nueva',
         dt_cat_aria: 'Categorías', dt_cat_all: 'Todo', dt_cat_cel: 'Celebraciones', dt_cat_fra: 'Frases', dt_cat_pro: 'Promociones', dt_n_nothing: 'Por ahora no hay nada en estas categorías.',
         dt_q_tag: 'Frase de hoy', dt_q_by: 'SGN', dt_q_share: 'Compartir', dt_q_prev: 'Frases anteriores', dt_yesterday: 'Ayer',
@@ -43,7 +43,7 @@ const TXT = {
         dt_c_foot_auto: 'Published by the platform · Automatic holiday', dt_c_foot_sgn: 'Published by the platform · Special date', dt_c_foot_ally: 'Published by {name} · Special date from your ally', dt_fest_ally: '{range} · {name}',
         dt_shared: 'Copied: you can paste it to share.',
         dt_e_NOT_FOUND: 'That date no longer exists.', dt_e_load: 'We could not load the news. Try again.',
-        dt_back_prev: 'Back', dt_n_remind: 'Your reminder: {name}.',
+        dt_back_prev: 'Back', dt_n_remind: 'Your reminder: {name}.', dt_bell: 'Celebrations', dt_n_started: 'Starts today: {name}.',
         dt_n_dot_p: 'there is a new phrase', dt_n_dot_b: 'today there is a celebration and a new phrase',
         dt_cat_aria: 'Categories', dt_cat_all: 'All', dt_cat_cel: 'Celebrations', dt_cat_fra: 'Phrases', dt_cat_pro: 'Promotions', dt_n_nothing: 'Nothing in these categories for now.',
         dt_q_tag: 'Phrase of the day', dt_q_by: 'SGN', dt_q_share: 'Share', dt_q_prev: 'Previous phrases', dt_yesterday: 'Yesterday',
@@ -128,8 +128,9 @@ window.MiDates = function MiDates(H) {
     const currentToday = () => (st.today && st.today.current && st.todayDay === localDate() ? st.today.current : null);
 
     // ---------- red ----------
-    const WATCH = ['home', 'news', 'services', 'allies']; // las pestañas que se vuelven a dibujar cuando llega la hoja de «hoy»
-    async function loadToday(force) {
+    const WATCH = ['home', 'news', 'services', 'allies', 'act', 'me']; // las pestañas que se vuelven a dibujar cuando llega la hoja de «hoy» (la barra festiva sale en todas, también en Actividad y en Cuenta)
+    // repaint: dibujar aunque la persona esté en una subpantalla (al cambiar de idioma, para que la barra festiva no se quede sin su frase y su destello)
+    async function loadToday(force, repaint) {
         const fresher = st.today && st.todayDay === localDate() && st.todayLang === H.lang() && Date.now() - st.todayAt < 10 * 60 * 1000;
         const calm = st.todayErr && Date.now() - st.todayAt < 60 * 1000; // si falló, no se insiste cada vez que se dibuja
         if (st.loading || (!force && (fresher || calm))) return;
@@ -137,7 +138,7 @@ window.MiDates = function MiDates(H) {
         const before = JSON.stringify(st.today);
         try { const out = await api('GET', `/dates/today?${qs()}`); st.today = out; st.todayAt = Date.now(); st.todayDay = localDate(); st.todayLang = H.lang(); st.todayErr = false; } catch (e) { if (fail(e, true)) { st.loading = false; return; } st.todayErr = true; st.todayAt = Date.now(); }
         st.loading = false;
-        if (WATCH.includes(S.tab) && !S.view && !S.modal && (before !== JSON.stringify(st.today) || st.todayErr)) render(); // solo si algo cambió: así no se mueve la pantalla sin necesidad
+        if (!S.modal && (repaint || (WATCH.includes(S.tab) && !S.view)) && (before !== JSON.stringify(st.today) || st.todayErr)) render(); // solo si algo cambió: así no se mueve la pantalla sin necesidad
     }
     // La frase de hoy y las anteriores (de SGN). La hoja es de este día y de este idioma; si la app quedó abierta de ayer, no se enseña nada viejo.
     async function loadPhrases(force) {
@@ -351,13 +352,16 @@ window.MiDates = function MiDates(H) {
             if (S.tab === 'news' && !S.view) { loadList(); loadPromos(); if (hasNewPhrase()) { markPhraseSeen(); render(); } } // al abrir Novedades la frase de hoy ya se vio: se apaga el puntito
         },
         prefetch: () => { loadToday(false); loadPhrases(false); },
+        // Al cambiar de idioma los textos de las fechas y las frases se piden otra vez, pero lo que ya se tenía SE QUEDA mientras llega lo nuevo: antes se borraba y, si la persona estaba en Cuenta (o en otra pantalla
+        // que no es de las vigiladas), la barra festiva perdía su frase y su destello hasta que cambiara de pestaña (Daniel, 2026-12-17: «cuando cambié de idioma se quitó lo de novedades en el encabezado»).
         langChanged: () => {
-            st.today = null; st.todayErr = false; st.list = null; st.phr = null; st.phrErr = false;
+            st.todayErr = false; st.phrErr = false; st.list = null;
+            st.todayLang = ''; st.phrLang = ''; // «fresco» solo vale en el mismo idioma: así se vuelve a pedir
             if (S.view === 'celeb' && st.celeb) { const C = st.celeb; C.data = null; loadCelebration(C.source, C.ref); }
-            if (WATCH.includes(S.tab) && !S.view) { loadToday(true); loadPhrases(true); }
+            loadToday(true, true); loadPhrases(true);
             if (S.tab === 'news' && !S.view) loadList();
         },
-        noticeText: (n) => T('dt_n_remind', { name: (H.lang() === 'en' ? n.nameEn : n.nameEs) || n.nameEs || n.nameEn || '' }),
+        noticeText: (n) => T(n.kind === 'started' ? 'dt_n_started' : 'dt_n_remind', { name: (H.lang() === 'en' ? n.nameEn : n.nameEs) || n.nameEs || n.nameEn || '' }), // «Hoy empieza: …» (aviso de Novedades) o «Te lo recordamos: …» (lo que ella pidió)
         when: (n) => shortDate(String(n.at || '').slice(0, 10)), // el aviso de una fecha dice el día, no una hora
         icon: () => ICON.cal,
         reset: () => { st = fresh(); },

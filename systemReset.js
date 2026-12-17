@@ -162,6 +162,7 @@ const TABLES = {
     umbral_special_dates: { action: KEEP, group: 'saasTeam' },     // las fechas especiales que SGN pone para toda la plataforma (configuración de SGN, no de una persona ni de un negocio)
     umbral_phrases: { action: KEEP, group: 'saasTeam' },           // las frases del día que SGN programa para Novedades (configuración de SGN, no de una persona ni de un negocio)
     umbral_festive_off: { action: KEEP, group: 'saasTeam' },       // las festivas de fábrica que SGN apagó
+    umbral_phrase_off: { action: KEEP, group: 'saasTeam' },        // las frases de fábrica que SGN apagó (Novedades › Frases)
     umbral_ally_plan_perms: { action: KEEP, group: 'saasTeam' },   // lo que SGN permite a cada plan en las fechas de sus aliados (configuración de SGN; las fechas de un negocio que ya no existe se borran solas)
     umbral_person_dates: { action: WIPE, group: 'captures' },      // las fechas especiales que cada persona se puso a sí misma (App 2)
     umbral_person_date_prefs: { action: WIPE, group: 'captures' }, // su interruptor «Fechas festivas automáticas»

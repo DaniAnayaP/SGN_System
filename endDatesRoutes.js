@@ -80,5 +80,6 @@ module.exports = function registerEndDatesRoutes(app, deps) {
         res.json(fresh(req, { ok: true }));
     });
 
-    return { noticesFor: (person) => store.noticesFor(person.id, undefined, netOf(person.id)) };
+    // startedFor: las celebraciones que empezaron hoy o ayer (aviso de la campana y del teléfono); la hora y la zona las pone endNoticesRoutes con la zona del teléfono de la persona
+    return { noticesFor: (person) => store.noticesFor(person.id, undefined, netOf(person.id)), startedFor: (person, today, toIso, nowMs) => store.startedFor(person.id, today, toIso, nowMs || Date.now()) };
 };

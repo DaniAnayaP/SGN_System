@@ -14556,6 +14556,21 @@ body.dark-mode td.fe-wait{ color: #f1c453; }
 .fe-rule-list{ list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; gap: 0.55rem; font-size: 0.82rem; }
 .fe-rule-list li{ display: flex; gap: 0.55rem; align-items: flex-start; }
 .fe-rule-list span:not(.fe-rule-n){ color: var(--color-text-secondary); }
+.ph-factory{ margin-top: 1rem; display: grid; gap: 0.6rem; }
+.ph-factory > summary{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem; cursor: pointer; }
+.ph-factory > summary h3{ display: inline; margin: 0; }
+.ph-factory-count{ font-size: 0.82rem; color: var(--color-text-secondary); }
+.ph-factory-list{ list-style: none; margin: 0; padding: 0; max-height: 22rem; overflow: auto; display: grid; gap: 0.15rem; border: 1px solid var(--color-border); border-radius: 0.5rem; }
+.ph-factory-list li{ display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.7rem; font-size: 0.85rem; }
+.ph-factory-list li + li{ border-top: 1px solid var(--color-border); }
+.ph-factory-list li.off .ph-f-txt{ color: var(--color-text-secondary); text-decoration: line-through; }
+.ph-factory-list li.today{ background: color-mix(in srgb, var(--color-primary, #1f6feb) 9%, transparent); }
+.ph-f-txt{ flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.ph-f-txt small{ display: block; color: var(--color-text-secondary); font-size: 0.78rem; }
+.ph-f-today{ flex: none; font-size: 0.72rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid #1f6f3a; color: #1f6f3a; }
+body.dark-mode .ph-f-today{ color: #8fd5a6; border-color: #8fd5a6; }
+.ph-f-sw{ flex: none; display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; cursor: pointer; min-height: 2rem; }
+.ph-f-sw input{ width: 1.1rem; height: 1.1rem; }
 .fe-rule-n{ flex: none; width: 1.4rem; height: 1.4rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: var(--color-text-primary); color: var(--color-surface); }
 td.fe-live{ color: #1f6f3a; font-weight: 600; }
 body.dark-mode td.fe-live{ color: #8fd5a6; }

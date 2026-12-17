@@ -137,7 +137,7 @@ Object.assign(D.es, {
     ac_nHead: 'Qué avisos quieres ver', ac_nHint: 'Esto cambia lo que ves en la campana y en Actividad, dentro de la app, y también lo que te llega al teléfono.',
     ac_n_space: 'Espacios', ac_n_space_h: 'Invitaciones y cambios en tus espacios', ac_n_appt: 'Citas', ac_n_appt_h: 'Cuando un negocio confirma o cancela una cita',
     ac_n_offer: 'Ofertas', ac_n_offer_h: 'Ofertas nuevas de tus aliados', nOffer: 'Oferta nueva en {business}: «{title}»', nOfferGroup: 'Ofertas de tus aliados',
-    ac_n_learn: 'Aprender', ac_n_learn_h: 'Videos y guías nuevos de tus negocios', ac_n_invoice: 'Facturas', ac_n_invoice_h: 'Avisos de tus facturas',
+    ac_n_learn: 'Aprender', ac_n_learn_h: 'Videos y guías nuevos de tus negocios', ac_n_news: 'Novedades', ac_n_news_h: 'La frase del día y las celebraciones que empiezan', nPhraseGroup: 'Frase del día', ac_n_invoice: 'Facturas', ac_n_invoice_h: 'Avisos de tus facturas',
     ac_n_saved: 'Listo, guardado',
     ac_inv_title: 'Te invito a mi app', ac_inv_text: 'Te invito a usar esta app: ahí junto mis servicios y mis cuentas en un solo lugar.',
     ac_inv_copied: 'Enlace copiado. Pégalo donde quieras compartirlo.', ac_inv_manual: 'Copia este enlace para compartir la app: {url}',
@@ -159,7 +159,7 @@ Object.assign(D.en, {
     ac_nHead: 'Which notices you want to see', ac_nHint: 'This changes what you see in the bell and in Activity, inside the app, and also what reaches your phone.',
     ac_n_space: 'Spaces', ac_n_space_h: 'Invitations and changes in your spaces', ac_n_appt: 'Appointments', ac_n_appt_h: 'When a business confirms or cancels an appointment',
     ac_n_offer: 'Offers', ac_n_offer_h: 'New offers from your allies', nOffer: 'New offer at {business}: “{title}”', nOfferGroup: 'Offers from your allies',
-    ac_n_learn: 'Learn', ac_n_learn_h: 'New videos and guides from your businesses', ac_n_invoice: 'Invoices', ac_n_invoice_h: 'Notices about your invoices',
+    ac_n_learn: 'Learn', ac_n_learn_h: 'New videos and guides from your businesses', ac_n_news: 'News', ac_n_news_h: 'The phrase of the day and the celebrations that begin', nPhraseGroup: 'Phrase of the day', ac_n_invoice: 'Invoices', ac_n_invoice_h: 'Notices about your invoices',
     ac_n_saved: 'Done, saved',
     ac_inv_title: 'I invite you to my app', ac_inv_text: 'I invite you to use this app: I keep my services and my accounts together in one place.',
     ac_inv_copied: 'Link copied. Paste it wherever you want to share it.', ac_inv_manual: 'Copy this link to share the app: {url}',
@@ -624,16 +624,17 @@ const noticeText = (n) => {
     if (n.source === 'offer') return T('nOffer', { business: n.businessName, title: n.title }); // una oferta nueva de uno de sus aliados: nunca lleva el precio
     if (n.source === 'support') return D[lang][`sup_n_${n.kind}`] || D.es[`sup_n_${n.kind}`] ? T(`sup_n_${n.kind}`) : ''; // lo que contestó soporte: nunca el texto de la respuesta
     if (n.source === 'umbral') return pay ? pay.noticeText(n) : ''; // lo que el equipo de SGN decidió de su pago al contratar (sin cifras)
-    if (n.source === 'dates') return dt ? dt.noticeText(n) : ''; // «Recordarme» de una fecha especial (solo el nombre de la fecha)
+    if (n.source === 'dates') return dt ? dt.noticeText(n) : ''; // «Recordarme» de una fecha especial o una celebración que empieza (solo el nombre de la fecha)
+    if (n.source === 'phrase') return (lang === 'en' ? n.textEn || n.textEs : n.textEs || n.textEn) || ''; // la frase del día (la misma para todos)
     return '';
 };
-const NOTICE_LOOK = { space: ['#1F6F78', () => ICONS.space], learn: ['#2A62C9', () => ICONS.learn || ''], offer: ['#1B7A4B', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>'], appt: ['#6F46C2', null], support: ['#0E7490', null], umbral: ['#0B4CC8', null], dates: ['#8A1C4A', () => (dt ? dt.icon() : '')] };
+const NOTICE_LOOK = { space: ['#1F6F78', () => ICONS.space], learn: ['#2A62C9', () => ICONS.learn || ''], offer: ['#1B7A4B', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>'], appt: ['#6F46C2', null], support: ['#0E7490', null], umbral: ['#0B4CC8', null], dates: ['#8A1C4A', () => (dt ? dt.icon() : '')], phrase: ['#8A1C4A', () => (dt ? dt.tabIcon() : '')] };
 function noticeGroups(list) {
     const groups = []; const index = new Map();
     for (const n of list) {
         if (!noticeText(n)) continue;
         const key = n.source === 'appt' ? `appt:${n.linkId}` : n.source;
-        if (!index.has(key)) { const g = { key, source: n.source, label: n.source === 'space' ? T('sp_title') : n.source === 'learn' ? T('navLearn') : n.source === 'offer' ? T('nOfferGroup') : n.source === 'support' ? T('sup_bell') : n.source === 'umbral' ? T('py_bell') : n.source === 'dates' ? T('dt_bell') : n.businessName, items: [] }; index.set(key, g); groups.push(g); }
+        if (!index.has(key)) { const g = { key, source: n.source, label: n.source === 'space' ? T('sp_title') : n.source === 'learn' ? T('navLearn') : n.source === 'offer' ? T('nOfferGroup') : n.source === 'support' ? T('sup_bell') : n.source === 'umbral' ? T('py_bell') : n.source === 'dates' ? T('dt_bell') : n.source === 'phrase' ? T('nPhraseGroup') : n.businessName, items: [] }; index.set(key, g); groups.push(g); }
         index.get(key).items.push(n);
     }
     return groups; // la lista ya viene de lo más nuevo a lo más viejo: los grupos quedan ordenados por su aviso más nuevo
@@ -652,7 +653,7 @@ function noticesView() {
             const look = NOTICE_LOOK[g.source] || NOTICE_LOOK.appt;
             const icon = look[1] ? look[1]() : `<span aria-hidden="true">${esc(Array.from(g.label || '?')[0] || '?').toUpperCase()}</span>`;
             return `<section class="mi-card mi-ngroup"><div class="mi-ngroup-head"><span class="mi-ngroup-ico" style="--svc:${look[0]}" aria-hidden="true">${icon}</span><h2>${esc(g.label)}</h2></div>
-                <ul class="mi-notice-list">${g.items.map((n) => `<li class="mi-notice${n.read ? '' : ' unread'}"><span class="mi-notice-dot" aria-hidden="true"></span><div><p>${esc(noticeText(n))}${n.read ? '' : `<span class="mi-sr"> · ${esc(T('noticeNewTag'))}</span>`}</p><small>${esc([n.source === 'appt' ? n.serviceName : n.source === 'learn' || n.source === 'offer' ? n.businessName : '', n.source === 'dates' && dt ? dt.when(n) : fmtWhen(n.at)].filter(Boolean).join(' · '))}</small></div></li>`).join('')}</ul></section>`;
+                <ul class="mi-notice-list">${g.items.map((n) => `<li class="mi-notice${n.read ? '' : ' unread'}"><span class="mi-notice-dot" aria-hidden="true"></span><div><p>${esc(noticeText(n))}${n.read ? '' : `<span class="mi-sr"> · ${esc(T('noticeNewTag'))}</span>`}</p><small>${esc([n.source === 'appt' ? n.serviceName : n.source === 'learn' || n.source === 'offer' ? n.businessName : '', n.source === 'dates' && dt && n.kind !== 'started' ? dt.when(n) : fmtWhen(n.at)].filter(Boolean).join(' · '))}</small></div></li>`).join('')}</ul></section>`;
         }).join('') + `<p class="mi-note">${esc(T('noticesNote'))}</p>`;
     }
     return `<main class="mi-main">${back}${unread ? `<div class="mi-card-title" style="justify-content:flex-end"><button type="button" class="mi-btn small" data-act="notices-read">${esc(T('noticesAll'))}</button></div>` : ''}${body}</main>`; // el nombre «Avisos» ya sale en la barra de arriba
@@ -684,7 +685,9 @@ async function refreshBell() {
         const out = await api('GET', '/notices');
         if (!S.me) return;
         S.me.notices = { unread: Number(out.unread) || 0 };
-        const bell = root.querySelector('.mi-bell');
+        // La campana de verdad, NO el destello de Novedades de la barra festiva (también lleva la clase mi-bell): antes, al refrescar los avisos (al volver a la app, al apagar un tipo de aviso…) se cambiaba el destello
+        // por una segunda campana y la barra festiva se quedaba sin su botón (Daniel, 2026-12-17: «se quitó lo de novedades en el encabezado»).
+        const bell = root.querySelector('.mi-bell[data-act="bell"]');
         if (bell) bell.outerHTML = bellHtml();
         if (S.view === 'notices') { S.notices = { list: Array.isArray(out.notices) ? out.notices : [], error: '' }; if (!S.modal) render(); }
     } catch { /* sin conexión: el número se queda como estaba */ }
@@ -855,7 +858,7 @@ function dataView() {
 const helpView = () => meScreen(`${hp ? hp.card() : ''}${sup ? sup.card() : ''}${helpCard()}`);
 const legalView = () => meScreen(legalCard() || `<p class="mi-empty">${esc(T('loading'))}</p>`);
 // Notificaciones: arriba lo del teléfono (mi-push.js: permiso, cuánto se ve, por tipo, horario) y debajo qué avisos quiere ver en la campana y en Actividad (una casilla por categoría; todas activas de inicio). Se guarda en el servidor.
-const NOTICE_CATS = ['space', 'appt', 'learn', 'offer', 'invoice'];
+const NOTICE_CATS = ['space', 'appt', 'learn', 'offer', 'news', 'invoice'];
 function notifView() {
     const P = S.prefs;
     let body;
@@ -1292,7 +1295,7 @@ function gotoTab(tab, keep) {
     if (S.tab === 'learn' && lrn) lrn.enter();
     if (S.tab === 'act' && actv) actv.enter();
     if (S.tab === 'allies' && al) { al.enter(keep); if (dt) dt.enter(); } // (y las fechas especiales de cada aliado, que vienen en la hoja de «hoy»)
-    if ((S.tab === 'services' || S.tab === 'home' || S.tab === 'news') && dt) dt.enter(); // ¿qué día es hoy? (festivo de México, fecha de SGN o normal) y, en Novedades, la lista de próximas
+    if ((S.tab === 'services' || S.tab === 'home' || S.tab === 'news' || S.tab === 'act' || S.tab === 'me') && dt) dt.enter(); // ¿qué día es hoy? (festivo de México, fecha de SGN o normal) y, en Novedades, la lista de próximas
     if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
 }
 root.addEventListener('click', async (event) => {

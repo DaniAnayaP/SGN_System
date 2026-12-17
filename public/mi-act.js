@@ -71,7 +71,7 @@ const TXT = {
         act_k_account_created: 'Creaste tu cuenta', act_k_pin_set: 'Elegiste tu PIN nuevo', act_k_pin_changed: 'Cambiaste tu PIN', act_d_pin_changed: 'Cerramos tus otros aparatos', act_k_pin_reset_code: 'Cambiaste tu PIN con un código', act_k_pin_reset_support: 'Soporte restableció tu PIN',
         act_d_pin_reset_support: 'Si no fuiste tú, cambia tu PIN y cierra tus otras sesiones.', act_k_sessions_closed: 'Cerraste tu sesión en otros aparatos', act_d_sessions_closed: 'Tu sesión aquí sigue abierta', act_d_sessions_n: 'Aparatos cerrados: {n}',
         act_k_photo_set: 'Cambiaste tu foto', act_k_photo_removed: 'Quitaste tu foto', act_k_photo_deleted: 'Borraste una foto guardada', act_k_lock_settings: 'Cambiaste el tiempo de inactividad', act_k_push_on: 'Activaste los avisos en un teléfono', act_k_push_off: 'Apagaste los avisos en un teléfono', act_k_push_prefs: 'Cambiaste las notificaciones del teléfono', act_d_lock_settings: 'Aviso: {idle} · Pedir el PIN: cada {again}', act_d_lock_off: 'no avisar', act_k_icon_set: 'Cambiaste el ícono de tu app', act_k_icon_removed: 'Quitaste el ícono propio de tu app', act_k_phone_verified: 'Verificaste tu celular',
-        act_k_note_appt_confirmed: 'Tu cita fue confirmada', act_k_note_appt_cancelled: 'Tu cita fue cancelada', act_k_note_video: 'Video nuevo: «{title}»', act_k_note_offer: 'Oferta nueva: «{title}»', act_k_note_space: 'Aviso de Espacios',
+        act_k_note_appt_confirmed: 'Tu cita fue confirmada', act_k_note_appt_cancelled: 'Tu cita fue cancelada', act_k_note_video: 'Video nuevo: «{title}»', act_k_note_offer: 'Oferta nueva: «{title}»', act_k_note_phrase: 'Frase del día', act_k_note_space: 'Aviso de Espacios',
         act_k_note_space_joined: 'Alguien entró a uno de tus espacios', act_k_note_space_left: 'Alguien salió de uno de tus espacios', act_k_note_space_removed: 'Te quitaron de un espacio', act_k_note_space_ownership: 'Ahora administras un espacio',
         act_k_note_space_payment_pending: 'Un pago espera tu confirmación', act_k_note_space_payment_confirmed: 'Confirmaron un pago tuyo', act_k_note_space_payment_rejected: 'Rechazaron un pago tuyo',
         act_k_space_generic: 'Movimiento en «{space}»', act_k_space_space_created: 'Creaste el espacio «{space}»', act_k_space_space_renamed: 'Cambiaste el nombre de «{space}»', act_k_space_space_renamed_to: 'Cambiaron el nombre de «{space}»',
@@ -122,7 +122,7 @@ const TXT = {
         act_k_account_created: 'You created your account', act_k_pin_set: 'You chose your new PIN', act_k_pin_changed: 'You changed your PIN', act_d_pin_changed: 'We closed your other devices', act_k_pin_reset_code: 'You changed your PIN with a code', act_k_pin_reset_support: 'Support reset your PIN',
         act_d_pin_reset_support: 'If this was not you, change your PIN and close your other sessions.', act_k_sessions_closed: 'You closed your session on other devices', act_d_sessions_closed: 'Your session here is still open', act_d_sessions_n: 'Devices closed: {n}',
         act_k_photo_set: 'You changed your photo', act_k_photo_removed: 'You removed your photo', act_k_photo_deleted: 'You deleted a saved photo', act_k_lock_settings: 'You changed the inactivity time', act_k_push_on: 'You turned on notifications on a phone', act_k_push_off: 'You turned off notifications on a phone', act_k_push_prefs: 'You changed your phone notifications', act_d_lock_settings: 'Warning: {idle} · Ask for the PIN: every {again}', act_d_lock_off: 'do not warn', act_k_icon_set: 'You changed your app icon', act_k_icon_removed: 'You removed your own app icon', act_k_phone_verified: 'You verified your phone',
-        act_k_note_appt_confirmed: 'Your appointment was confirmed', act_k_note_appt_cancelled: 'Your appointment was cancelled', act_k_note_video: 'New video: «{title}»', act_k_note_offer: 'New offer: «{title}»', act_k_note_space: 'Spaces notice',
+        act_k_note_appt_confirmed: 'Your appointment was confirmed', act_k_note_appt_cancelled: 'Your appointment was cancelled', act_k_note_video: 'New video: «{title}»', act_k_note_offer: 'New offer: «{title}»', act_k_note_phrase: 'Phrase of the day', act_k_note_space: 'Spaces notice',
         act_k_note_space_joined: 'Someone joined one of your spaces', act_k_note_space_left: 'Someone left one of your spaces', act_k_note_space_removed: 'You were removed from a space', act_k_note_space_ownership: 'You now manage a space',
         act_k_note_space_payment_pending: 'A payment is waiting for your confirmation', act_k_note_space_payment_confirmed: 'A payment of yours was confirmed', act_k_note_space_payment_rejected: 'A payment of yours was rejected',
         act_k_space_generic: 'Activity in «{space}»', act_k_space_space_created: 'You created the space «{space}»', act_k_space_space_renamed: 'You renamed «{space}»', act_k_space_space_renamed_to: '«{space}» was renamed',
@@ -189,7 +189,7 @@ window.MiActivity = function MiActivity(H) {
         rootEl.appendChild(b); b.click(); b.remove();
     }
     // Un aviso (categoría «Avisos») lleva a la campana, que es donde se marcan como leídos; lo demás, al servicio de la tarjeta
-    const svcOf = (ev) => (ev.cat === 'note' ? 'note' : (ev.target && ev.target.service) || '');
+    const svcOf = (ev) => (ev.cat === 'note' && ev.kind !== 'note_phrase' ? 'note' : (ev.target && ev.target.service) || ''); // (la frase del día es un aviso, pero lleva a Novedades, no a la campana)
     function go(target) {
         if (!target || !canGo(target.service)) return;
         A.stale = true; A.screen = 'list'; A.sel = null; // al volver de otro servicio la lista se pide de nuevo (lo que hizo allá cambia estados y avisos)
@@ -279,12 +279,13 @@ window.MiActivity = function MiActivity(H) {
             }
             case 'note_video': title = T('act_k_note_video', { title: p.title }); bits.push(p.businessName); break;
             case 'note_offer': title = T('act_k_note_offer', { title: p.title }); bits.push(p.businessName); break; // sin precio: los avisos nunca llevan cifras
+            case 'note_phrase': title = T('act_k_note_phrase'); bits.push(H.lang && H.lang() === 'en' ? p.textEn || p.textEs : p.textEs || p.textEn); break; // la frase, en el idioma de la pantalla
             default:
                 if (ev.kind.startsWith('space_')) { title = spaceTitle(ev, p); bits.push(amount); btn = T('act_b_space'); }
                 else if (ev.kind.startsWith('note_space_')) title = tr(`act_k_${ev.kind}`, T('act_k_note_space'));
                 else title = ev.kind;
         }
-        if (ev.cat === 'note') { if (ev.attn) chip = { text: T('act_st_note_unread'), tone: 'warn' }; btn = ev.attn ? T('act_b_read') : T('act_b_see'); }
+        if (ev.cat === 'note' && ev.kind !== 'note_phrase') { if (ev.attn) chip = { text: T('act_st_note_unread'), tone: 'warn' }; btn = ev.attn ? T('act_b_read') : T('act_b_see'); }
         return { title, detail: bits.filter(Boolean).join(' · '), chip, btn };
     }
     // La historia de la tarjeta: lo que ya pasó (con su hora), lo que está pasando y, si falta, el resultado

@@ -169,7 +169,7 @@ const parsePhoto = (raw) => (typeof raw === 'string' && raw.length <= Math.ceil(
 
 // «Notificaciones» (Cuenta › Notificaciones): qué avisos quiere ver la persona en la campana y en Actividad. Una casilla por categoría; todas activas de inicio.
 // space = Espacios · appt = Citas · learn = Aprender · invoice = Facturas · offer = Ofertas de tus aliados. Se guarda como JSON en ec_persons.notice_prefs (vacío = todas activas). Solo adentro de la app: no hay avisos al teléfono.
-const NOTICE_CATEGORIES = ['space', 'appt', 'learn', 'invoice', 'offer'];
+const NOTICE_CATEGORIES = ['space', 'appt', 'learn', 'invoice', 'offer', 'news']; // «news» = Novedades: la frase del día y las celebraciones que empiezan (2026-12-17)
 const normNoticePrefs = (raw) => {
     let o = raw;
     if (typeof o === 'string') { try { o = JSON.parse(o); } catch { o = null; } }
@@ -201,7 +201,9 @@ const TOUR_IDS = ['start', 'fin', 'inv', 'space'];
 const normTours = (raw) => { const seen = new Set(String(raw || '').split(',')); return TOUR_IDS.filter((id) => seen.has(id)); };
 const PUSH_MODES = ['full', 'one', 'none'];
 const PUSH_MODE_DEFAULT = 'one';
-const PUSH_TYPES = ['appt', 'space', 'learn', 'invoice', 'support']; // «support»: lo que soporte de SGN contestó a una solicitud (Pedir soporte, 2026-12-14)
+const PUSH_TYPES = ['appt', 'space', 'learn', 'invoice', 'support', 'offer', 'news']; // «support»: lo que soporte de SGN contestó a una solicitud (Pedir soporte, 2026-12-14) · «offer» = promociones de sus aliados y «news» = Novedades (frase del día y celebraciones; 2026-12-17)
+// De qué TIPO de aviso del teléfono es un aviso de la campana: las frases y las celebraciones son «news»; lo demás, su propia fuente
+const pushTypeOf = (n) => (n && (n.source === 'phrase' || n.source === 'dates') ? 'news' : n && n.source);
 const PUSH_QUIET_DEFAULT = { on: true, from: '22:00', to: '07:00' };
 const PUSH_DEVICES_MAX = 5;                   // aparatos con avisos activos a la vez (se quitan los más viejos)
 const validHm = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
@@ -220,7 +222,8 @@ function normPushPrefs(raw) {
         quiet: { on: typeof q.on === 'boolean' ? q.on : PUSH_QUIET_DEFAULT.on, from: validHm(q.from) ? q.from : PUSH_QUIET_DEFAULT.from, to: validHm(q.to) ? q.to : PUSH_QUIET_DEFAULT.to },
     };
 }
-const pushModeFor = (prefs, type) => (prefs.types && PUSH_MODES.includes(prefs.types[type]) ? prefs.types[type] : prefs.mode);
+// Novedades no lleva datos de la persona (es la misma frase y la misma celebración para todos): de fábrica sale COMPLETA, a menos que la persona apagara todo (nivel general «nada») o escogiera otro nivel para ese tipo.
+const pushModeFor = (prefs, type) => (prefs.types && PUSH_MODES.includes(prefs.types[type]) ? prefs.types[type] : type === 'news' && prefs.mode !== 'none' ? 'full' : prefs.mode);
 // Lo que manda la persona: { mode?, types?: { appt: 'none' | null (= igual que el general) }, quiet?: { on?, from?, to? } } → { prefs } (ya mezclado con lo guardado) o { code }: NOTHING / MODE / TYPE / QUIET / TIME
 function readPushPrefs(body, current) {
     const b = plainObject(body);
@@ -278,5 +281,5 @@ module.exports = {
     TEMP_PIN_HOURS, RESETS_PER_PERSON_PER_DAY, generateTempPin, maskPhone, resetState,
     IDLE_DEFAULT, IDLE_MIN, IDLE_MAX, ASK_AGAIN_DEFAULT, ASK_AGAIN_MIN, ASK_AGAIN_MAX, IDLE_WARN_SECONDS, readLockSettings,
     TOUR_IDS, normTours,
-    PUSH_MODES, PUSH_MODE_DEFAULT, PUSH_TYPES, PUSH_QUIET_DEFAULT, PUSH_DEVICES_MAX, normPushPrefs, pushModeFor, readPushPrefs,
+    PUSH_MODES, PUSH_MODE_DEFAULT, PUSH_TYPES, pushTypeOf, PUSH_QUIET_DEFAULT, PUSH_DEVICES_MAX, normPushPrefs, pushModeFor, readPushPrefs,
 };

@@ -428,13 +428,23 @@
                         <h3 data-i18n="admin.phsRulesTitle">Which phrase shows each day</h3>
                         <ol class="fe-rule-list">
                             <li><span class="fe-rule-n">1</span><div><strong data-i18n="admin.phsRule1T">A phrase for that day</strong><br><span data-i18n="admin.phsRule1">The ones you set for one day or several days in a row. If two fall on the same day, the shorter one wins; if they last the same, the newest.</span></div></li>
-                            <li><span class="fe-rule-n">2</span><div><strong data-i18n="admin.phsRule2T">The daily rotation</strong><br><span data-i18n="admin.phsRule2">When no phrase is set for that day, the «every day» ones take turns, one per day, in the order you wrote them.</span></div></li>
+                            <li><span class="fe-rule-n">2</span><div><strong data-i18n="admin.phsRule2T">The daily rotation</strong><br><span data-i18n="admin.phsRule2">When no phrase is set for that day, the built-in ones and your «every day» ones take turns, one per day.</span></div></li>
                             <li><span class="fe-rule-n">3</span><div><strong data-i18n="admin.phsRule3T">Nothing</strong><br><span data-i18n="admin.phsRule3">If there are none scheduled, the card is simply not shown.</span></div></li>
                         </ol>
                         <p class="admin-hint" data-i18n="admin.phsRuleDraft">Only scheduled phrases are seen. A draft is saved but nobody sees it.</p>
                         <p class="admin-hint" data-i18n="admin.phsRuleLang">The phrase in English is optional: if it is empty, the app shows the Spanish one.</p>
                     </aside>
                 </div>
+
+                <details class="fe-rules ph-factory" id="ph-factory" data-help-key="phs_factory" open>
+                    <summary><h3 data-i18n="admin.phsFactoryTitle">Built-in phrases</h3><span class="ph-factory-count" id="ph-factory-count">—</span></summary>
+                    <p class="admin-hint" data-i18n="admin.phsFactoryHint">They come ready: one a day, so you do not have to write them. Turn off the ones you do not want; the ones you write above are added to the rotation. A phrase you set for a day always wins that day.</p>
+                    <div class="fe-toolbar-btns">
+                        <button type="button" class="btn btn-secondary" id="ph-factory-on" data-help-key="phs_factory_all" data-i18n="admin.phsFactoryAllOn">Turn all on</button>
+                        <button type="button" class="btn btn-secondary" id="ph-factory-off" data-help-key="phs_factory_all" data-i18n="admin.phsFactoryAllOff">Turn all off</button>
+                    </div>
+                    <ul class="ph-factory-list" id="ph-factory-list" data-help-key="phs_factory_row"></ul>
+                </details>
             </div>
 
             <div id="ph-edit-view" hidden></div>

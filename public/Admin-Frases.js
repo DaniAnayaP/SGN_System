@@ -101,13 +101,38 @@ function renderCounts() {
     $('ph-count-rotation').textContent = fmtNumber(c.rotation);
     $('ph-count-dated').textContent = fmtNumber(c.scheduled);
     const cur = state.rows.find((r) => r.showsToday);
+    const fac = (state.factory || []).find((f) => f.showsToday);
     if (cur) {
         $('ph-today-text').textContent = textOf(cur);
         $('ph-today-sub').textContent = t(cur.mode === 'daily' ? 'admin.phsTodayRotation' : 'admin.phsTodayDated');
+    } else if (fac) {
+        $('ph-today-text').textContent = isEn() ? fac.en : fac.es;
+        $('ph-today-sub').textContent = t('admin.phsTodayFactory');
     } else {
         $('ph-today-text').textContent = t('admin.phsTodayNone');
         $('ph-today-sub').textContent = t('admin.phsTodayNoneSub');
     }
+}
+// Las frases de fábrica: una lista corta con su interruptor (encendida = entra a la rotación)
+function renderFactory() {
+    const list = state.factory || [];
+    const on = list.filter((f) => f.on).length;
+    $('ph-factory-count').textContent = t('admin.phsFactoryCount', { on: fmtNumber(on), total: fmtNumber(list.length) });
+    $('ph-factory-on').disabled = !state.can.publish || on === list.length;
+    $('ph-factory-off').disabled = !state.can.publish || on === 0;
+    const ul = $('ph-factory-list');
+    ul.innerHTML = list.map((f) => {
+        const txt = isEn() ? f.en : f.es;
+        return `<li class="${f.on ? '' : 'off'}${f.showsToday ? ' today' : ''}" data-key="${esc(f.key)}"><span class="ph-f-txt">${esc(txt)}</span>${f.showsToday ? `<span class="ph-f-today">${esc(t('admin.phsFactoryToday'))}</span>` : ''}<label class="ph-f-sw"><input type="checkbox" data-factory="${esc(f.key)}" ${f.on ? 'checked' : ''} ${state.can.publish ? '' : 'disabled'} aria-label="${esc(t('admin.phsFactorySwitch', { text: txt }))}"><span>${esc(t(f.on ? 'admin.phsFactoryOn' : 'admin.phsFactoryOff'))}</span></label></li>`;
+    }).join('');
+    ul.querySelectorAll('input[data-factory]').forEach((box) => box.addEventListener('change', () => doFactory(box.dataset.factory, box.checked)));
+}
+async function doFactory(key, on) {
+    if (key === 'all' && !on) {
+        const ok = await confirmDialog({ title: t('admin.phsDlgFactoryOffTitle'), text: t('admin.phsDlgFactoryOffText'), yesLabel: t('admin.phsDlgFactoryOffYes'), danger: true });
+        if (!ok) return;
+    }
+    try { apply(await call('PUT', `${API}/factory/${encodeURIComponent(key)}`, { on })); showError(''); renderAll(); Dashboard.showToast(t(on ? 'admin.phsDone_factoryOn' : 'admin.phsDone_factoryOff'), 'success'); } catch (err) { await failed(err); }
 }
 function renderFilterOptions() {
     const md = $('ph-filter-mode');
@@ -432,6 +457,7 @@ function apply(out) {
     state.counts = out.counts || {};
     state.today = out.today || '';
     state.todayId = out.todayId || 0;
+    state.factory = out.factory || [];
     state.limits = out.limits || {};
     state.loaded = true;
 }
@@ -446,6 +472,7 @@ async function load() {
 }
 function renderAll() {
     renderCounts();
+    renderFactory();
     renderTable();
     applyFilters();
     $('ph-new').disabled = !state.can.edit;
@@ -456,6 +483,8 @@ Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboa
 function wire() {
     $('ph-refresh').addEventListener('click', async () => { if (await load()) renderAll(); });
     $('ph-new').addEventListener('click', () => openEditor(0));
+    $('ph-factory-on').addEventListener('click', () => doFactory('all', true));
+    $('ph-factory-off').addEventListener('click', () => doFactory('all', false));
     $('ph-filter-mode').addEventListener('change', (event) => { state.mode = event.target.value; renderTable(); applyFilters(); });
     $('ph-filter-status').addEventListener('change', (event) => { state.status = event.target.value; renderTable(); applyFilters(); });
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);

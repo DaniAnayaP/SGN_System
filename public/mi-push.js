@@ -20,7 +20,7 @@ const TXT = {
         pu_full: 'Completa', pu_full_h: 'Qué pasó y de qué negocio. Nunca montos.', pu_one: 'Solo un aviso', pu_one_h: '«Tienes un aviso nuevo». Los detalles, ya dentro de la app.', pu_none: 'Nada en la pantalla', pu_none_h: 'Solo el número de la campana, dentro de la app.',
         pu_rec: 'recomendado', pu_test: 'Enviarme una prueba', pu_test_h: 'Con «Nada en la pantalla» la prueba sale como «Solo un aviso».',
         pu_test_ok: 'Listo: revisa la pantalla de tu teléfono.', pu_test_fail: 'No se pudo mandar la prueba. Revisa que los avisos estén permitidos para esta app en los ajustes del teléfono.', pu_test_none: 'Primero enciende los avisos en este teléfono.',
-        pu_types_h: 'Por cada tipo de aviso', pu_types_hint: 'Cada uno puede verse distinto.', pu_same: 'Igual que arriba', pu_sec: 'Seguridad de tu cuenta', pu_sec_h: 'PIN, otros aparatos, bloqueos', pu_sec_v: 'Completa · fija',
+        pu_types_h: 'Por cada tipo de aviso', pu_types_hint: 'Cada uno puede verse distinto.', pu_same: 'Igual que arriba', pu_same_news: 'De fábrica: completo', pu_sec: 'Seguridad de tu cuenta', pu_sec_h: 'PIN, otros aparatos, bloqueos', pu_sec_v: 'Completa · fija',
         pu_quiet_h: 'Horario sin avisos', pu_quiet_on: 'Juntar los avisos de noche', pu_quiet_hint: 'De {from} a {to} no suena nada; lo que llegue sale al terminar. Seguridad siempre sale.', pu_from: 'De', pu_to: 'A',
         pu_saved: 'Listo, guardado', pu_on_done: 'Listo: ya recibirás avisos en este teléfono.', pu_off_done: 'Apagados en este teléfono.', pu_retry: 'Reintentar', pu_busy: 'Un momento…',
         pu_e_denied: 'No diste el permiso. Si cambias de opinión, enciende «Recibir avisos aquí» otra vez.', pu_e_fail: 'No se pudieron encender los avisos en este teléfono. Intenta de nuevo.',
@@ -39,7 +39,7 @@ const TXT = {
         pu_full: 'Full', pu_full_h: 'What happened and which business. Never amounts.', pu_one: 'Just a heads-up', pu_one_h: '“You have a new notice”. Details only inside the app.', pu_none: 'Nothing on the screen', pu_none_h: 'Only the bell number, inside the app.',
         pu_rec: 'recommended', pu_test: 'Send me a test', pu_test_h: 'With “Nothing on the screen” the test goes out as “Just a heads-up”.',
         pu_test_ok: 'Done: check your phone screen.', pu_test_fail: 'The test could not be sent. Check that notifications are allowed for this app in your phone settings.', pu_test_none: 'First turn on notifications on this phone.',
-        pu_types_h: 'For each type of notice', pu_types_hint: 'Each one can look different.', pu_same: 'Same as above', pu_sec: 'Account security', pu_sec_h: 'PIN, other devices, lockouts', pu_sec_v: 'Full · fixed',
+        pu_types_h: 'For each type of notice', pu_types_hint: 'Each one can look different.', pu_same: 'Same as above', pu_same_news: 'Default: full', pu_sec: 'Account security', pu_sec_h: 'PIN, other devices, lockouts', pu_sec_v: 'Full · fixed',
         pu_quiet_h: 'Quiet hours', pu_quiet_on: 'Hold notices at night', pu_quiet_hint: 'From {from} to {to} nothing sounds; what arrives comes out when it ends. Security always comes out.', pu_from: 'From', pu_to: 'To',
         pu_saved: 'Done, saved', pu_on_done: 'Done: you will now get notifications on this phone.', pu_off_done: 'Turned off on this phone.', pu_retry: 'Try again', pu_busy: 'One moment…',
         pu_e_denied: 'Permission was not given. If you change your mind, turn on “Get notifications here” again.', pu_e_fail: 'Notifications could not be turned on for this phone. Try again.',
@@ -48,7 +48,7 @@ const TXT = {
     },
 };
 const MODES = ['full', 'one', 'none'];
-const TYPES = ['appt', 'space', 'learn', 'invoice', 'support'];
+const TYPES = ['appt', 'space', 'learn', 'offer', 'news', 'invoice', 'support']; // «news» (Novedades) sale completa de fábrica: es lo mismo para todos, sin datos de la persona
 const MODE_RECOMMENDED = 'one';
 const SW_URL = '/mi-sw.js'; const SW_SCOPE = '/mi/';
 
@@ -196,7 +196,7 @@ window.MiPush = function MiPush(H) {
         const rows = TYPES.map((k) => {
             const cur = prefs.types[k] || '';
             return `<div class="mi-pu-row"><span><strong>${esc(T(`ac_n_${k}`))}</strong><small>${esc(T(`ac_n_${k}_h`))}</small></span>
-                <select data-pu="type" data-type="${k}" aria-label="${esc(T(`ac_n_${k}`))}"><option value=""${cur ? '' : ' selected'}>${esc(T('pu_same'))}</option>${MODES.map((m) => `<option value="${m}"${cur === m ? ' selected' : ''}>${esc(T(`pu_${m}`))}</option>`).join('')}</select></div>`;
+                <select data-pu="type" data-type="${k}" aria-label="${esc(T(`ac_n_${k}`))}"><option value=""${cur ? '' : ' selected'}>${esc(T(k === 'news' ? 'pu_same_news' : 'pu_same'))}</option>${MODES.map((m) => `<option value="${m}"${cur === m ? ' selected' : ''}>${esc(T(`pu_${m}`))}</option>`).join('')}</select></div>`;
         }).join('');
         return `<section class="mi-card mi-pu"><h2>${esc(T('pu_types_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('pu_types_hint'))}</p>${rows}
             <div class="mi-pu-row fixed"><span><strong>${esc(T('pu_sec'))}</strong><small>${esc(T('pu_sec_h'))}</small></span><span class="mi-pu-fixed">${esc(T('pu_sec_v'))}</span></div></section>`;
