@@ -146,18 +146,18 @@ window.MiDates = function MiDates(H) {
             <div class="dt-hd"><span class="dt-chip">${esc(T('dt_chip', { date: shortDate(c.active || !c.startDate ? (st.today && st.today.today) || localDate() : c.startDate), kind: c.serviceName || kindOf(c) }))}</span><h2 class="dt-h">${esc(c.headline)}</h2></div>
             ${sub ? `<p class="dt-sub">${esc(sub)}</p>` : ''}${showBtn ? `<button type="button" class="dt-see" data-act="dt-see" data-source="${esc(c.source)}" data-ref="${esc(c.key)}">${esc((c.source === 'sgn' || c.source === 'ally') && c.button ? c.button : T('dt_see'))}<i aria-hidden="true">${ICON.chev}</i></button>` : ''}</section>`;
     }
-    // La barra de arriba toma el color de la fecha: en Inicio y en Novedades los días de celebración, y en «Ver celebración» siempre
+    // La barra de arriba toma el color de la fecha en TODAS las pantallas los días de celebración (Daniel, 2026-12-17: «que se replique en todas las pantallas»), y en «Ver celebración» siempre (con la de esa fecha)
     const topLook = () => {
         if (S.view === 'celeb') return st.celeb && st.celeb.data ? look(st.celeb.data.celebration) : null;
-        if (S.view || (S.tab !== 'home' && S.tab !== 'news')) return null;
         return look(currentToday());
     };
-    // Lo que se le suma a la barra de Inicio en un día de celebración: el dibujo de la fecha, su frase corta y el botón redondo (destello) que abre «Novedades»
+    // Lo que se le suma a la barra en un día de celebración, en cualquier pantalla: el dibujo de la fecha, su frase corta y el botón redondo (destello) que abre «Novedades» (ahí mismo queda marcado como la pantalla actual)
     function topBits() {
-        if (S.view || S.tab !== 'home') return null;
+        if (S.view === 'celeb') return null; // «Ver celebración» ya es la celebración: solo toma el color
         const c = currentToday(); if (!c || !look(c)) return null;
-        const line = [c.name || c.headline, c.active && c.days > 1 && c.counter !== false ? T('dt_counter_s', { unit: unitOf(c), i: c.dayIndex, n: c.days }).replace(/ /g, '\u00a0') : ''].filter(Boolean).join(' · '); // (sin cortar «Noche 1 de 9» entre renglones)
-        return { art: artOf(c, 'dt-top-art'), line: esc(line), btn: `<button type="button" class="mi-bell dt-top-btn" data-act="dt-news" aria-label="${esc(T('dt_n_open'))}">${ICON.sparkle}</button>` };
+        const count = c.active && c.days > 1 && c.counter !== false ? T('dt_counter_s', { unit: unitOf(c), i: c.dayIndex, n: c.days }).replace(/ /g, '\u00a0') : '';
+        const line = count ? `${c.name || c.headline}\u00a0· ${count}` : (c.name || c.headline || ''); // (el punto se queda pegado al nombre: si no cabe, baja «Noche 1 de 9» completo) // (sin cortar «Noche 1 de 9» entre renglones)
+        return { art: artOf(c, 'dt-top-art'), line: esc(line), btn: `<button type="button" class="mi-bell dt-top-btn" data-act="dt-news"${S.tab === 'news' && !S.view ? ' aria-current="page"' : ''} aria-label="${esc(T('dt_n_open'))}">${ICON.sparkle}</button>` };
     }
     // ---------- fechas de UN servicio (Pieza 3): la tira en su tarjeta de «Servicios» y el letrero al abrirlo ----------
     // Solo las de HOY: el servidor ya las filtró por idioma; si la hoja de «hoy» es de otro día, no se enseña nada viejo.
@@ -247,7 +247,7 @@ window.MiDates = function MiDates(H) {
                 break;
             }
             case 'dt-see': case 'dt-next': case 'dt-fest': openCeleb(el.dataset.source || 'auto', el.dataset.ref || '', { view: S.view, tab: S.tab }); break;
-            case 'dt-news': H.gotoTab('news'); break; // el botón redondo de la barra festiva de Inicio
+            case 'dt-news': H.gotoTab('news'); break; // el botón redondo de la barra festiva (sale en todas las pantallas)
             case 'dt-share': await share(); break;
             case 'dt-retry':
                 if (S.view === 'celeb' && st.celeb) { const C = st.celeb; C.err = ''; C.data = null; render(); loadCelebration(C.source, C.ref); }

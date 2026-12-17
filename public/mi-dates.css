@@ -7,7 +7,7 @@
 .mi-top.dt-top .mi-bell:focus-visible { outline-color: #fff; }
 .mi-top.dt-top .mi-bell { background: rgba(0, 0, 0, .34); }
 .mi-top.dt-top .mi-bell[aria-current="page"] { background: rgba(0, 0, 0, .5); }
-/* Inicio en un día de celebración: el dibujo de la fecha va a la izquierda de los botones redondos (que van oscurecidos para que se lean), y debajo del título una línea corta (hasta 2 renglones) */
+/* Cualquier pantalla en un día de celebración: el dibujo de la fecha va a la izquierda de los botones redondos (que van oscurecidos para que se lean), y debajo del título una línea corta (hasta 2 renglones) */
 .mi-top.dt-top { overflow: hidden; isolation: isolate; }
 .dt-top-art { position: absolute; top: -.15rem; right: 5.7rem; width: 5.8rem; height: auto; color: var(--fa); pointer-events: none; z-index: -1; }
 .dt-brand { margin-right: 5.6rem; }
