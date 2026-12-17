@@ -10,7 +10,10 @@
 .hm-hide .hm-amt { color: transparent !important; text-shadow: 0 0 .55rem var(--mi-text); user-select: none; }
 
 /* ---- saludo ---- */
-.hm-hero > .hm-eye { position: absolute; top: .55rem; right: .6rem; z-index: 2; }
+/* arriba de la tarjeta «Tu Umbral»: el título, «N activos de 7» y el ojito (a la derecha) */
+.hm-top { display: flex; align-items: center; gap: .5rem; width: 100%; min-width: 0; }
+.hm-count { font-size: .72rem; font-weight: 700; color: var(--hm-acc); background: var(--mi-soft); background: color-mix(in srgb, var(--mi-primary) 11%, var(--mi-card)); border: 1px solid var(--mi-line); border: 1px solid color-mix(in srgb, var(--mi-primary) 22%, var(--mi-card)); border-radius: 99px; padding: .2rem .65rem; white-space: nowrap; flex: 0 0 auto; }
+.hm-count b { font-size: .85rem; }
 .hm-eye { flex: 0 0 auto; width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center; background: var(--mi-card); border: 1px solid var(--mi-line); color: var(--mi-muted); cursor: pointer; padding: 0; }
 .hm-eye svg { width: 1.3rem; height: 1.3rem; }
 .hm-eye.off { color: var(--hm-acc); }
@@ -23,7 +26,7 @@ button.hm-attn { cursor: pointer; }
 
 /* ---- el anillo ---- */
 .hm-hero { position: relative; border: 1px solid var(--mi-line); border-radius: 22px; padding: .9rem .8rem .8rem; background: var(--mi-card); background: linear-gradient(160deg, color-mix(in srgb, var(--mi-primary) 15%, var(--mi-card)) 0%, var(--mi-card) 62%); display: grid; justify-items: center; gap: .45rem; box-shadow: var(--mi-shadow); }
-.hm-ov { justify-self: start; margin-left: .3rem; font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 800; color: var(--hm-acc); }
+.hm-ov { justify-self: start; margin-left: .3rem; margin-right: auto; min-width: 0; font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 800; color: var(--hm-acc); }
 .hm-wheel { position: relative; width: min(100%, 15rem); aspect-ratio: 1; }
 .hm-wheel svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .hm-arc { fill: none; stroke: var(--c); }
@@ -41,6 +44,26 @@ button.hm-attn { cursor: pointer; }
 .hm-mid { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; text-align: center; }
 .hm-mid > div { display: grid; justify-items: center; gap: .05rem; max-width: 8.2rem; }
 .hm-mav .mi-avatar.big { width: 3.3rem; height: 3.3rem; font-size: 1.35rem; border: 0; box-shadow: 0 0 0 .25rem var(--mi-card), 0 0 0 .32rem var(--mi-line); }
+/* el centro es solo de la foto o el logo: más grande, limpio o con líneas */
+.hm-w-clean .hm-mav .mi-avatar.big { width: 4.4rem; height: 4.4rem; font-size: 1.8rem; }
+.hm-w-lines .hm-mav .mi-avatar.big { width: 3.6rem; height: 3.6rem; font-size: 1.5rem; }
+/* ---- el anillo con líneas (ojito abierto): un lienzo de 340 × 262; el centro del anillo está en (170, 150) ---- */
+.hm-wheel.hm-lines { width: 100%; max-width: 26rem; aspect-ratio: 340 / 262; }
+.hm-lines .hm-mid { inset: auto; left: 50%; top: 57.25%; transform: translate(-50%, -50%); }
+.hm-ld { fill: none; stroke: var(--c); stroke-width: 1; stroke-opacity: .7; }
+.hm-ldd { fill: var(--c); }
+.hm-lb { position: absolute; display: grid; gap: .05rem; padding: .15rem .1rem; border: 0; background: transparent; cursor: pointer; font-size: .7rem; line-height: 1.15; color: var(--mi-text); -webkit-tap-highlight-color: transparent; }
+.hm-lb b { font-size: .7rem; font-weight: 800; letter-spacing: -.01em; }
+.hm-lb-r { transform: translate(0, -50%); text-align: left; max-width: 20.5%; }
+.hm-lb-l { transform: translate(-100%, -50%); text-align: right; max-width: 20.5%; }
+.hm-lb-t { transform: translate(-50%, -100%); text-align: center; max-width: 70%; }
+.hm-lb-s { font-weight: 700; font-size: .64rem; letter-spacing: -.005em; }
+.hm-lb-d { font-size: .64rem; font-weight: 600; color: var(--mi-muted); }
+.hm-lb-ok { color: var(--mi-ok); }
+.hm-lb-tr { color: var(--mi-blue); }
+.hm-lb-wn { color: var(--mi-warn); }
+.hm-lb-av { color: var(--hm-acc); }
+.hm-lb-so { color: var(--mi-muted); }
 .hm-mid b { font-size: 1.15rem; line-height: 1.08; margin-top: .35rem; letter-spacing: -.01em; }
 .hm-mid small { font-size: .72rem; color: var(--mi-muted); font-weight: 600; line-height: 1.2; }
 .hm-cap { margin: 0; font-size: .82rem; color: var(--mi-muted); text-align: center; max-width: 19rem; }
@@ -146,5 +169,7 @@ button.hm-attn { cursor: pointer; }
 .hm-go .hm-ico { animation: hm-pop .4s ease-out both; animation-delay: calc(var(--d, 0s) + .55s - var(--el, 0s)); }
 .hm-go .hm-mid > div { animation: hm-pop .5s ease-out both; animation-delay: calc(.1s - var(--el, 0s)); }
 .hm-go .hm-quick button, .hm-go .hm-attn { animation: hm-rise .5s ease-out both; animation-delay: calc(1.1s - var(--el, 0s)); }
-@media (prefers-reduced-motion: reduce) { .hm-go .hm-on, .hm-go .hm-draw, .hm-go .hm-ico, .hm-go .hm-mid > div, .hm-go .hm-quick button, .hm-go .hm-attn { animation: none; } .hm-amt { transition: none; } }
+@keyframes hm-fade { from { opacity: 0; } }
+.hm-go .hm-lb, .hm-go .hm-ld, .hm-go .hm-ldd { animation: hm-fade .5s ease-out both; animation-delay: calc(1.1s - var(--el, 0s)); } /* las líneas y sus letreros aparecen al final, cuando el anillo ya se dibujó */
+@media (prefers-reduced-motion: reduce) { .hm-go .hm-on, .hm-go .hm-draw, .hm-go .hm-ico, .hm-go .hm-mid > div, .hm-go .hm-quick button, .hm-go .hm-attn, .hm-go .hm-lb, .hm-go .hm-ld, .hm-go .hm-ldd { animation: none; } .hm-amt { transition: none; } }
 @media (max-width: 22rem) { .hm-grid { grid-template-columns: minmax(0, 1fr); } }

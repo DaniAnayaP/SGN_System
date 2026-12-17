@@ -10,10 +10,12 @@
 (function () {
 const TXT = {
     es: {
-        hm_hide: 'Ocultar montos', hm_show: 'Mostrar montos',
+        hm_hide: 'Ocultar líneas y montos', hm_show: 'Mostrar líneas y montos',
         hm_attn0: 'Todo al día por hoy', hm_attn1: '1 cosa por atender hoy', hm_attn: '{n} cosas por atender hoy', hm_attn_go: 'Ver',
         hm_ov: 'Tu Umbral', hm_ring: 'Tus siete servicios de Umbral',
         hm_mid1: '1 activo', hm_mid: '{n} activos', hm_mid_of: 'de 7 servicios', hm_mid_0: '0 de 7', hm_mid_0s: 'servicios',
+        hm_chip_s: 'activo de 7', hm_chip_p: 'activos de 7', hm_cap_lines: 'Toca una línea para ver cómo va.',
+        hm_lb_on: 'Activo', hm_lb_av: 'Por contratar', hm_lb_trial: 'En prueba', hm_lb_soon: 'Próximamente', hm_lb_day: '1 día', hm_lb_days: '{n} días',
         hm_cap: 'Toca un servicio del anillo para ver cómo va.', hm_cap_first: 'Elige tu primer servicio: {n} días gratis, sin tarjeta.',
         hm_leg_on: 'Contratado', hm_leg_trial: 'En prueba', hm_leg_req: 'Solicitado', hm_leg_av: 'Disponible',
         hm_q_expense: 'Gasto', hm_q_income: 'Ingreso', hm_q_invoice: 'Factura', hm_q_biz: 'Negocio', hm_quick: 'Acciones rápidas',
@@ -33,10 +35,12 @@ const TXT = {
         hm_st2: 'Elegir tu primer servicio', hm_st2b: '{n} días gratis, sin tarjeta', hm_code: 'Tengo el código de un negocio', hm_first_cta: 'Elegir mi primer servicio',
     },
     en: {
-        hm_hide: 'Hide amounts', hm_show: 'Show amounts',
+        hm_hide: 'Hide lines and amounts', hm_show: 'Show lines and amounts',
         hm_attn0: 'All caught up for today', hm_attn1: '1 thing needs your attention today', hm_attn: '{n} things need your attention today', hm_attn_go: 'See',
         hm_ov: 'Your Umbral', hm_ring: 'Your seven Umbral services',
         hm_mid1: '1 active', hm_mid: '{n} active', hm_mid_of: 'of 7 services', hm_mid_0: '0 of 7', hm_mid_0s: 'services',
+        hm_chip_s: 'active of 7', hm_chip_p: 'active of 7', hm_cap_lines: 'Tap a line to see how it is going.',
+        hm_lb_on: 'Active', hm_lb_av: 'Available', hm_lb_trial: 'In trial', hm_lb_soon: 'Coming soon', hm_lb_day: '1 day', hm_lb_days: '{n} days',
         hm_cap: 'Tap a service on the ring to see how it is going.', hm_cap_first: 'Pick your first service: {n} days free, no card.',
         hm_leg_on: 'Subscribed', hm_leg_trial: 'In trial', hm_leg_req: 'Requested', hm_leg_av: 'Available',
         hm_q_expense: 'Expense', hm_q_income: 'Income', hm_q_invoice: 'Invoice', hm_q_biz: 'Business', hm_quick: 'Quick actions',
@@ -150,8 +154,21 @@ window.MiHome = function MiHome(H) {
         if (u.state === 'not_ready' || u.state === 'closed') return { s: 'soon' };
         return { s: 'av' };
     }
-    function ring(defs, first, el) {
-        let defsSvg = ''; let arcs = ''; let btns = '';
+    // El anillo CON LÍNEAS (Daniel, 2026-12-16: ojito abierto): se dibuja un poco más chico en un lienzo de 340 × 262 para que quepan, a los lados, el nombre y el estado de cada servicio con su línea guía.
+    // Con el ojito cerrado el anillo va limpio (lienzo de 220 × 220, como antes) y los montos se esconden.
+    const LW = 340; const LH = 262; const LCX = 170; const LCY = 150; const LK = 70 / 82;
+    function lineOf(u) { // el estado en una palabra (y, en prueba, los días que quedan debajo)
+        if (!u) return { s: T('hm_lb_av'), k: 'av' };
+        switch (u.state) {
+            case 'open_all': case 'contracted': return { s: T('hm_lb_on'), k: 'ok' };
+            case 'trial': return { s: T('hm_lb_trial'), k: 'tr', d: Number(u.daysLeft) === 1 ? T('hm_lb_day') : T('hm_lb_days', { n: Number(u.daysLeft) || 0 }) };
+            case 'requested': case 'trial_ended': case 'contract_ended': case 'rejected': return { s: pillText(u), k: 'wn' };
+            case 'not_ready': case 'closed': return { s: T('hm_lb_soon'), k: 'so' };
+            default: return { s: T('hm_lb_av'), k: 'av' };
+        }
+    }
+    function ring(defs, first, el, lines) {
+        let defsSvg = ''; let arcs = ''; let btns = ''; let lead = ''; let lbls = '';
         ORDER.forEach((svc, i) => {
             const st = first ? (svc === 'connect' || svc === 'gps' ? { s: 'soon' } : { s: 'av' }) : ringState(svc);
             const a0 = -90 + i * SPAN - SPAN / 2 + GAP / 2; const a1 = a0 + SPAN - GAP; const mid = pt((a0 + a1) / 2); const c = COLOR[svc];
@@ -169,9 +186,19 @@ window.MiHome = function MiHome(H) {
             if (st.s === 'req') inner += `<circle cx="${mid[0].toFixed(1)}" cy="${mid[1].toFixed(1)}" r="12.5" class="hm-chip"/>${ICON.clock.replace('<svg ', `<svg x="${(mid[0] - 9.5).toFixed(1)}" y="${(mid[1] - 9.5).toFixed(1)}" width="19" height="19" class="hm-i-t" style="--c:${c}" `)}`;
             else inner += `<g class="hm-ico" style="--d:${del}s">${icon}</g>`;
             arcs += inner;
-            btns += `<button type="button" class="hm-seg" data-act="home-seg" data-svc="${svc}" style="left:${((mid[0] / 220) * 100).toFixed(2)}%;top:${((mid[1] / 220) * 100).toFixed(2)}%" aria-label="${esc(def.title)} · ${esc(pillText(me(svc)))}"></button>`;
+            if (lines) { // la línea guía (del tramo hacia afuera) y el letrero con el nombre y el estado; tocarlo abre lo mismo que tocar el tramo
+                const rad = ((-90 + i * SPAN) * Math.PI) / 180; const top = i === 0; const right = i >= 1 && i <= 3; const hx = right ? 266 : 74; const ro = (R + SW / 2) * LK;
+                const sx = LCX + (ro + 3) * Math.cos(rad); const sy = LCY + (ro + 3) * Math.sin(rad); const ex = LCX + (ro + 13) * Math.cos(rad); const ey = LCY + (ro + 13) * Math.sin(rad);
+                const path = top ? `M${sx.toFixed(1)} ${sy.toFixed(1)} L${sx.toFixed(1)} ${(sy - 12).toFixed(1)}` : `M${sx.toFixed(1)} ${sy.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)} L${hx} ${ey.toFixed(1)}`;
+                lead += `<path class="hm-ld" style="--c:${c}" d="${path}"/><circle class="hm-ldd" style="--c:${c}" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="2.3"/>`;
+                const lx = top ? LCX : (right ? hx + 4 : hx - 4); const ly = top ? sy - 15 : ey; const ln = lineOf(me(svc));
+                lbls += `<button type="button" class="hm-lb ${top ? 'hm-lb-t' : (right ? 'hm-lb-r' : 'hm-lb-l')}" data-act="home-seg" data-svc="${svc}" style="left:${((lx / LW) * 100).toFixed(2)}%;top:${((ly / LH) * 100).toFixed(2)}%"><b>${esc(def.title)}</b><span class="hm-lb-s hm-lb-${ln.k}">${esc(ln.s)}</span>${ln.d ? `<span class="hm-lb-d">${esc(ln.d)}</span>` : ''}</button>`;
+            }
+            const bx = lines ? LCX + (mid[0] - CX) * LK : mid[0]; const by = lines ? LCY + (mid[1] - CX) * LK : mid[1]; const bw = lines ? LW : 220; const bh = lines ? LH : 220;
+            btns += `<button type="button" class="hm-seg" data-act="home-seg" data-svc="${svc}" style="left:${((bx / bw) * 100).toFixed(2)}%;top:${((by / bh) * 100).toFixed(2)}%"${lines ? ' tabindex="-1" aria-hidden="true"' : ''} aria-label="${esc(def.title)} · ${esc(pillText(me(svc)))}"></button>`;
         });
-        return `<div class="hm-wheel"><svg viewBox="0 0 220 220" role="img" aria-label="${esc(T('hm_ring'))}"><defs>${defsSvg}</defs>${arcs}</svg>${btns}`;
+        const body = lines ? `<g transform="translate(${LCX} ${LCY}) scale(${LK.toFixed(4)}) translate(${-CX} ${-CX})">${arcs}</g>${lead}` : arcs;
+        return `<div class="hm-wheel${lines ? ' hm-lines' : ''}"><svg viewBox="0 0 ${lines ? `${LW} ${LH}` : '220 220'}" role="img" aria-label="${esc(T('hm_ring'))}"><defs>${defsSvg}</defs>${body}</svg>${btns}${lbls}`;
     }
     const payOn = typeof window.MiPay === 'function'; // los textos del pago (py_*) existen solo si mi-pay.js está cargado
     function pillText(u) {
@@ -309,8 +336,11 @@ window.MiHome = function MiHome(H) {
             ? `<button type="button" class="hm-attn" data-act="home-today"><i></i><span>${esc(T(items.length === 1 ? 'hm_attn1' : 'hm_attn', { n: items.length }))}</span><em>${esc(T('hm_attn_go'))}${ICON.chev}</em></button>`
             : (active.length ? `<p class="hm-attn hm-ok"><i></i><span>${esc(T('hm_attn0'))}</span></p>` : ''));
         const trialDays = (me('finance') && me('finance').trialDays) || 30;
-        const mid = emptyAll ? `<div><span class="hm-mav">${ctx.avatar}</span><b>${esc(T('hm_mid_0'))}</b><small>${esc(T('hm_mid_0s'))}</small></div>` : `<div><span class="hm-mav">${ctx.avatar}</span><b>${esc(T(active.length === 1 ? 'hm_mid1' : 'hm_mid', { n: active.length }))}</b><small>${esc(T('hm_mid_of'))}</small></div>`;
-        const hero = `<section class="hm-hero" aria-label="${esc(T('hm_ring'))}"><span class="hm-ov">${esc(T('hm_ov'))}</span>${emptyAll ? '' : eye}${ring(defs, emptyAll, el)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T('hm_cap'))}</p>${emptyAll ? '' : legend()}</section>`;
+        const mid = emptyAll ? `<div><span class="hm-mav">${ctx.avatar}</span><b>${esc(T('hm_mid_0'))}</b><small>${esc(T('hm_mid_0s'))}</small></div>` : `<div><span class="hm-mav">${ctx.avatar}</span></div>`; // el centro es solo de tu foto o logo (el «N activos de 7» sube a la esquina)
+        // arriba: «Tu Umbral», «N activos de 7» y el ojito (el centro del anillo queda solo para la foto o el logo)
+        const lines = !emptyAll && !hideNow; // ojito abierto = líneas con nombre y estado; ojito cerrado = círculo limpio y montos escondidos
+        const count = emptyAll ? '' : `<span class="hm-count"><b>${active.length}</b> ${esc(T(active.length === 1 ? 'hm_chip_s' : 'hm_chip_p'))}</span>`;
+        const hero = `<section class="hm-hero ${lines ? 'hm-w-lines' : 'hm-w-clean'}" aria-label="${esc(T('hm_ring'))}"><div class="hm-top"><span class="hm-ov">${esc(T('hm_ov'))}</span>${count}${emptyAll ? '' : eye}</div>${ring(defs, emptyAll, el, lines)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T(lines ? 'hm_cap_lines' : 'hm_cap'))}</p>${emptyAll || lines ? '' : legend()}</section>`;
         let body = '';
         if (emptyAll) {
             body = firstCard(trialDays);
