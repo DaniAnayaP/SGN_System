@@ -115,7 +115,7 @@ const FIND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 window.MiAllies = function MiAllies(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const fresh = () => ({ data: null, mine: [], vids: [], seq: 0, error: false, q: '', giro: 'all', open: {}, sel: 0, y: 0, demoMine: 0, onlyOffers: false, sp: -1, spTab: 'promos' });
+    const fresh = () => ({ data: null, mine: [], vids: [], seq: 0, error: false, q: '', giros: [], open: {}, sel: 0, y: 0, demoMine: 0, onlyOffers: false, sp: -1, spTab: 'promos' });
     let A = fresh();
     const visible = () => !!(S.token && S.me && !S.me.mustChange);
     const shown = () => !!document.querySelector('.al-main'); // mi pantalla está en pantalla (así un dato que llega tarde no repinta otra)
@@ -355,9 +355,9 @@ window.MiAllies = function MiAllies(H) {
     // ---- «Descubre más aliados»: los que todavía no son tuyos ----
     // el buscador (nombre, tipo de negocio, servicio u oferta; sin importar mayúsculas ni acentos) y los filtros (tipo de negocio y «Con ofertas») trabajan juntos
     const lc = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-    const filtering = () => !!(A.q.trim() || A.giro !== 'all' || A.onlyOffers);
+    const filtering = () => !!(A.q.trim() || A.giros.length || A.onlyOffers);
     const matches = (a) => {
-        if (A.giro !== 'all' && a.giro !== A.giro) return false;
+        if (A.giros.length && !A.giros.includes(a.giro)) return false; // varios tipos a la vez: sale el negocio que sea de CUALQUIERA de los escogidos
         if (A.onlyOffers && !(a.offers || []).length) return false;
         const q = lc(A.q.trim()); if (!q) return true;
         return lc(a.name).includes(q) || lc(giroText(a)).includes(q) || a.services.some((s) => lc(s.name).includes(q)) || (a.offers || []).some((o) => lc(o.title).includes(q));
@@ -416,9 +416,9 @@ window.MiAllies = function MiAllies(H) {
         const offN = disc.filter((x) => (x.a.offers || []).length).length;
         const search = `<div class="al-qbox"><i aria-hidden="true">${FIND}</i><input id="mi-al-q" type="search" data-al="q" placeholder="${esc(T('al_search'))}" aria-label="${esc(T('al_search'))}" maxlength="40" autocomplete="off" enterkeyhint="search" value="${esc(A.q)}"></div>`;
         const fil = giros.length >= 2 || offN
-            ? `<div class="al-fil" role="group" aria-label="${esc(T('al_giro'))}">${chip(A.giro === 'all' && !A.onlyOffers, 'al-giro', ' data-g="all"', T('al_all'), disc.length)}`
+            ? `<div class="al-fil" role="group" aria-label="${esc(T('al_giro'))}">${chip(!A.giros.length && !A.onlyOffers, 'al-giro', ' data-g="all"', T('al_all'), disc.length)}`
                 + `${offN ? chip(A.onlyOffers, 'al-offers-only', '', T('al_f_offers'), offN) : ''}`
-                + `${giros.length >= 2 ? giros.map((g) => chip(A.giro === g.id, 'al-giro', ` data-g="${esc(g.id)}"`, g.label || g.id, g.n)).join('') : ''}</div>`
+                + `${giros.length >= 2 ? giros.map((g) => chip(A.giros.includes(g.id), 'al-giro', ` data-g="${esc(g.id)}"`, g.label || g.id, g.n)).join('') : ''}</div>`
             : '';
         return `<div class="al-tools">${search}${fil}</div>`;
     }
@@ -432,9 +432,9 @@ window.MiAllies = function MiAllies(H) {
     // ---- sin ningún aliado todavía: la bienvenida chica, el buscador con sus filtros hasta arriba, «Tengo su código» y los negocios para descubrir ----
     function welcome() {
         const logos = A.data.slice(0, 1).map((a) => `<span class="al-bubble" ${brand(a)}>${logo(a)}</span>`).join('');
-        // la «solicitud» (Daniel, 2026-12-16): en vez de un renglón, una tarjeta que dice para qué sirve agregar tu negocio (citas, historial, pedir de nuevo, ofertas) y el botón «Tengo su código». Con el formulario abierto, el formulario ocupa su lugar
+        // la «solicitud» (Daniel, 2026-12-16): en vez de un renglón, una tarjeta que dice para qué sirve agregar tu negocio (citas, historial, pedir de nuevo, ofertas) y el botón «Tengo su código». Con el formulario abierto, el formulario ocupa su lugar; mientras se busca o se filtra, se esconde para que los resultados queden justo debajo de los filtros
         const perks = [[CAL, 'al_rq_b1'], [CLOCK, 'al_rq_b2'], [AGAIN, 'al_rq_b3'], [TAG, 'al_rq_b4']].map(([ic, k]) => `<li><i aria-hidden="true">${ic}</i><span><b>${esc(T(k))}</b><small>${esc(T(`${k}_s`))}</small></span></li>`).join('');
-        const code = S.addOpen ? '' : `<section class="al-rq" aria-labelledby="al-rq-t"><div class="al-rq-hd"><span class="al-rq-ic" aria-hidden="true">${KEY}</span><div><small class="al-rq-eye">${esc(T('al_rq_eye'))}</small><h3 id="al-rq-t">${esc(T('al_rq_h'))}</h3></div></div>`
+        const code = S.addOpen ? '' : `<section class="al-rq" aria-labelledby="al-rq-t"${filtering() ? ' hidden' : ''}><div class="al-rq-hd"><span class="al-rq-ic" aria-hidden="true">${KEY}</span><div><small class="al-rq-eye">${esc(T('al_rq_eye'))}</small><h3 id="al-rq-t">${esc(T('al_rq_h'))}</h3></div></div>`
             + `<p class="al-rq-p">${esc(T('al_rq_p'))}</p><ul class="al-rq-grid">${perks}</ul><button type="button" class="mi-btn block" data-act="al-add">${esc(T('al_e_code'))}</button><p class="al-rq-hint">${esc(T('al_rq_pin'))}</p></section>`;
         return `<section class="al-welcome">${logos ? `<div class="al-stack" aria-hidden="true">${logos}</div>` : ''}<div class="al-wtxt"><h2>${esc(T('al_e_h'))}</h2><p>${esc(T('al_e_p'))}</p></div></section>${tools()}${code}${S.addOpen ? H.addBlock() : ''}`;
     }
@@ -557,11 +557,15 @@ window.MiAllies = function MiAllies(H) {
             case 'al-svcs-more': { const k = `s${el.dataset.link}`; A.open[k] = !A.open[k]; H.render(); const l = el.dataset.link; keep((b) => b.dataset.act === 'al-svcs-more' && b.dataset.link === l); break; }
             case 'al-add': S.addOpen = true; H.render(); H.focusAdd(); break; // «Tengo su código»: el formulario abierto y el cursor en el código
             case 'al-offers-only': A.onlyOffers = !A.onlyOffers; H.render(); keep((b) => b.dataset.act === 'al-offers-only'); break; // el filtro «Con ofertas»
-            case 'al-clear': A.q = ''; A.giro = 'all'; A.onlyOffers = false; H.render(); break; // «Quitar filtros»: la búsqueda y los filtros, todo
+            case 'al-clear': A.q = ''; A.giros = []; A.onlyOffers = false; H.render(); break; // «Quitar filtros»: la búsqueda y los filtros, todo
             case 'al-ask': { const i = Number(el.dataset.ally); const a = A.data && A.data[i]; if (!a) break; S.modal = { type: 'al-sheet', ally: i, svc: Number(el.dataset.svc), offer: Number(el.dataset.offer) || 0, busy: false, error: '', needPin: false }; H.render(); break; }
             case 'al-go': await go(); break;
             case 'al-pin': { const a = A.data && A.data[Number(el.dataset.ally)]; S.modal = null; if (a && a.code) H.goAdd(a.code); else H.render(); break; }
-            case 'al-giro': { A.giro = el.dataset.g || 'all'; if (A.giro === 'all') A.onlyOffers = false; H.render(); const g = A.giro; keep((b) => b.dataset.act === 'al-giro' && (b.dataset.g || 'all') === g); break; }
+            case 'al-giro': { // cada tipo se prende y se apaga (uno o varios a la vez); «Todos» los apaga todos
+                const g = el.dataset.g || 'all';
+                if (g === 'all') { A.giros = []; A.onlyOffers = false; } else A.giros = A.giros.includes(g) ? A.giros.filter((x) => x !== g) : A.giros.concat(g);
+                H.render(); keep((b) => b.dataset.act === 'al-giro' && (b.dataset.g || 'all') === g); break;
+            }
             case 'al-retry': A.error = false; load(); H.render(); break;
             default: break;
         }
@@ -570,6 +574,7 @@ window.MiAllies = function MiAllies(H) {
         const t = event.target;
         if (!t || t.dataset.al !== 'q') return false;
         A.q = t.value; const box = document.getElementById('al-list'); if (box) box.innerHTML = listHtml();
+        const rq = document.querySelector('.al-rq'); if (rq) rq.hidden = filtering(); // la «solicitud» se esconde mientras se busca
         return true;
     }
     return { visible, view, enter, afterLinks, modal, focus, click, input, reset };

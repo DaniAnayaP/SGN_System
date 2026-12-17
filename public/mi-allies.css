@@ -180,6 +180,7 @@
 .al-sp-tabs { margin-bottom: 0; }
 /* La «solicitud» de la bienvenida (2026-12-16): para qué sirve agregar el negocio donde ya eres cliente */
 .al-rq { display: grid; gap: .8rem; padding: 1rem; border: 1px solid color-mix(in srgb, var(--mi-primary) 40%, var(--mi-line)); border-radius: 20px; background: color-mix(in srgb, var(--mi-primary) 8%, var(--mi-card)); box-shadow: var(--mi-shadow); }
+.al-rq[hidden] { display: none; }
 .al-rq-hd { display: flex; align-items: center; gap: .75rem; min-width: 0; }
 .al-rq-hd > div { min-width: 0; }
 .al-rq-ic { flex: 0 0 auto; width: 2.6rem; height: 2.6rem; border-radius: 14px; background: var(--mi-primary); color: var(--mi-ink); display: grid; place-items: center; }
