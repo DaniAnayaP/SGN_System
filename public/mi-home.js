@@ -462,6 +462,7 @@ window.MiHome = function MiHome(H) {
         } else {
             // Ni «Mis servicios» ni «Puedes agregar» se repiten aquí (Daniel, 2026-12-16): los servicios ya están en la tarjeta de arriba (una vista por servicio, y en las líneas del anillo los que aún no tienes) y en la pestaña Servicios
             body = todayCard(items)
+                + (ctx.nudge || '') // «Activa los avisos en este teléfono» (mi-push.js): solo sale si este teléfono no los tiene encendidos
                 + (ctx.links.length || ctx.allLinks.length ? alliesCard(ctx) : '') // «Mis aliados» va debajo de «Hoy»
                 + (ctx.learn || '');
         }

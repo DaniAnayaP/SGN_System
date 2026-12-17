@@ -559,7 +559,7 @@ function guideCard() {
         <button type="button" class="mi-btn ghost block" data-act="personalize">${esc(T('customize'))}</button></section>`;
 }
 function homeView() {
-    if (home && S.me.umbral) return home.view({ defs: umDefs(), links: visibleLinks(), allLinks: S.me.links, avatar: avatar(true), greeting: greetingText(), learn: lrn && lrn.visible() ? lrn.homeCard() : '' }); // el Inicio nuevo (mi-home.js)
+    if (home && S.me.umbral) return home.view({ defs: umDefs(), links: visibleLinks(), allLinks: S.me.links, avatar: avatar(true), greeting: greetingText(), learn: lrn && lrn.visible() ? lrn.homeCard() : '', nudge: pu ? pu.nudgeCard() : '' }); // el Inicio nuevo (mi-home.js)
     const p = person(); const all = S.me.links; const links = visibleLinks();
     const finTile = (fin && fin.visible() ? fin.tile() : '') + (inv && inv.visible() ? inv.tile() : ''); // Finanzas y Facturas personales solo sale si el servidor lo permite (el interruptor global de SGN abierto; ya no depende de un negocio)
     const emptyAll = !all.length && !finTile; // nada que enseñar todavía: la guía de 3 pasos

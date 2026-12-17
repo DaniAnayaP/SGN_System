@@ -125,6 +125,14 @@
 
 /* ---- primera vez ---- */
 .hm-first { padding: .9rem; display: grid; gap: .6rem; }
+/* «Activa los avisos en este teléfono» (mi-push.js nudgeCard): icono + texto, y debajo los dos botones */
+.hm-nudge { padding: .8rem .9rem; display: grid; grid-template-columns: auto 1fr; gap: .4rem .7rem; align-items: start; }
+.hm-nudge-i { width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; background: var(--mi-soft); color: var(--mi-primary); }
+.hm-nudge-i svg { width: 1.2rem; height: 1.2rem; }
+.hm-nudge-t { display: grid; gap: .15rem; min-width: 0; }
+.hm-nudge-t b { font-size: .98rem; }
+.hm-nudge-t span { color: var(--mi-muted); font-size: .88rem; line-height: 1.35; }
+.hm-nudge-b { grid-column: 1 / -1; display: flex; gap: .5rem; flex-wrap: wrap; }
 .hm-steps { list-style: none; margin: 0 0 .2rem; padding: 0; display: grid; gap: .65rem; }
 .hm-steps li { display: flex; align-items: flex-start; gap: .65rem; font-size: .9rem; }
 .hm-steps i { width: 1.3rem; height: 1.3rem; border-radius: 50%; border: 2px solid var(--mi-line); display: grid; place-items: center; flex: 0 0 auto; margin-top: .1rem; color: #fff; font-style: normal; }
