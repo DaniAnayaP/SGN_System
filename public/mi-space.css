@@ -5,7 +5,11 @@
 .sp-space:focus-visible, .sp-pick:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .sp-space .fin-row, .sp-pick .fin-row { width: 100%; }
 .sp-pick { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; margin-bottom: .5rem; }
-.sp-entry h3 { display: flex; align-items: center; gap: .4rem; }
+/* «Mis espacios» en Finanzas: un botón chico junto al título */
+.fin-sp { position: relative; display: inline-flex; align-items: center; gap: .4rem; min-height: 2.6rem; padding: 0 .9rem 0 .75rem; border: 1px solid var(--mi-line); border-radius: 99px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.fin-sp svg { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; color: var(--mi-primary-text, var(--mi-primary)); }
+.fin-sp:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.fin-sp-n { position: absolute; top: -.35rem; right: -.2rem; min-width: 1.2rem; height: 1.2rem; padding: 0 .3rem; border-radius: 99px; background: var(--mi-warn); color: #fff; font-style: normal; font-size: .68rem; font-weight: 800; line-height: 1.2rem; text-align: center; }
 .sp-ctl { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
 .sp-ctl select { min-height: 2.6rem; padding: .3rem .6rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-bg); color: var(--mi-text); font-size: .95rem; max-width: 100%; }
 .sp-check { display: flex; align-items: center; gap: .6rem; min-height: 2.6rem; font-size: .95rem; }

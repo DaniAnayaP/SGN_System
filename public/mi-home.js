@@ -19,10 +19,13 @@ const TXT = {
         // Las vistas de la tarjeta del anillo: el anillo y, a la derecha, UNA por cada servicio que ya tienes (Daniel, 2026-12-16)
         hm_k_open: 'Abrir {svc}', hm_k_back_aria: 'Volver al anillo', hm_k_next_aria: 'Ver {svc}', hm_k_pager: 'Vista de la tarjeta', hm_k_ring: 'Anillo',
         hm_k_trial: 'Prueba: quedan {n} días de {t}', hm_k_trial1: 'Prueba: queda {n} día de {t}',
+        // El gráfico de cada servicio (Daniel, 2026-12-16)
+        hm_g_spend: 'Gastos', hm_g_other: 'Otros', hm_g_where: 'En qué gastas este mes', hm_g_nospend: 'Aún no anotas gastos este mes.', hm_g_budget: 'Presupuesto: {p}% usado', hm_g_left: 'Te quedan {amt}', hm_g_over: 'Te pasaste {amt}',
+        hm_g_inv_by: 'Tus facturas por estado', hm_g_done: 'Facturadas', hm_g_asked: 'Pedidas', hm_g_toask: 'Por pedir', hm_g_late: 'Vencidas', hm_g_pend: 'Por facturar', hm_g_billed: 'Ya facturado',
+        hm_g_trial: 'Prueba', hm_g_days: 'Te quedan {n} días', hm_g_day: 'Te queda 1 día', hm_g_of: 'de {t} días', hm_g_sp: 'Espacios', hm_g_sp0: 'Aún sin espacios', hm_g_nt: 'Avisos', hm_g_nt0: 'Ninguno sin ver', hm_g_nt1: '1 sin ver', hm_g_ntn: '{n} sin ver',
         hm_lb_on: 'Activo', hm_lb_av: 'Por contratar', hm_lb_trial: 'En prueba', hm_lb_soon: 'Próximamente', hm_lb_day: '1 día', hm_lb_days: '{n} días',
         hm_cap: 'Toca un servicio del anillo para ver cómo va.', hm_cap_first: 'Elige tu primer servicio: {n} días gratis, sin tarjeta.',
         hm_leg_on: 'Contratado', hm_leg_trial: 'En prueba', hm_leg_req: 'Solicitado', hm_leg_av: 'Disponible',
-        hm_q_expense: 'Gasto', hm_q_income: 'Ingreso', hm_q_invoice: 'Factura', hm_q_biz: 'Negocio', hm_quick: 'Acciones rápidas',
         hm_today: 'Hoy', hm_svc: 'Mis servicios', hm_more: 'Puedes agregar', hm_more_all: 'Ver todos', hm_biz: 'Mis negocios', hm_biz_add: 'Agregar', hm_biz_next: 'Cita {date}', hm_biz_none: 'Sin citas',
         hm_t_inv1: '1 factura por pedir', hm_t_inv: '{n} facturas por pedir', hm_t_inv_late1: 'Una ya venció', hm_t_inv_late: 'Ya vencieron {n}', hm_t_inv_next: 'La primera vence el {date}',
         hm_t_debt: 'Pago de «{name}»', hm_t_debt_due: 'Vence el {date} · {amt}', hm_t_debt_late: 'Venció el {date} · {amt}',
@@ -47,10 +50,13 @@ const TXT = {
         // The views of the ring card: the ring and, to the right, ONE for each service you already have (2026-12-16)
         hm_k_open: 'Open {svc}', hm_k_back_aria: 'Back to the ring', hm_k_next_aria: 'See {svc}', hm_k_pager: 'Card view', hm_k_ring: 'Ring',
         hm_k_trial: 'Trial: {n} of {t} days left', hm_k_trial1: 'Trial: {n} of {t} day left',
+        // Each service's chart (2026-12-16)
+        hm_g_spend: 'Spent', hm_g_other: 'Other', hm_g_where: 'Where you spend this month', hm_g_nospend: 'You have not noted any expenses this month.', hm_g_budget: 'Budget: {p}% used', hm_g_left: '{amt} left', hm_g_over: 'Over by {amt}',
+        hm_g_inv_by: 'Your invoices by status', hm_g_done: 'Invoiced', hm_g_asked: 'Requested', hm_g_toask: 'To request', hm_g_late: 'Overdue', hm_g_pend: 'Still to invoice', hm_g_billed: 'Already invoiced',
+        hm_g_trial: 'Trial', hm_g_days: '{n} days left', hm_g_day: '1 day left', hm_g_of: 'of {t} days', hm_g_sp: 'Spaces', hm_g_sp0: 'No spaces yet', hm_g_nt: 'Notices', hm_g_nt0: 'None unseen', hm_g_nt1: '1 unseen', hm_g_ntn: '{n} unseen',
         hm_lb_on: 'Active', hm_lb_av: 'Available', hm_lb_trial: 'In trial', hm_lb_soon: 'Coming soon', hm_lb_day: '1 day', hm_lb_days: '{n} days',
         hm_cap: 'Tap a service on the ring to see how it is going.', hm_cap_first: 'Pick your first service: {n} days free, no card.',
         hm_leg_on: 'Subscribed', hm_leg_trial: 'In trial', hm_leg_req: 'Requested', hm_leg_av: 'Available',
-        hm_q_expense: 'Expense', hm_q_income: 'Income', hm_q_invoice: 'Invoice', hm_q_biz: 'Business', hm_quick: 'Quick actions',
         hm_today: 'Today', hm_svc: 'My services', hm_more: 'You can add', hm_more_all: 'See all', hm_biz: 'My businesses', hm_biz_add: 'Add', hm_biz_next: 'Appt. {date}', hm_biz_none: 'No appointments',
         hm_t_inv1: '1 invoice to request', hm_t_inv: '{n} invoices to request', hm_t_inv_late1: 'One is overdue', hm_t_inv_late: '{n} are overdue', hm_t_inv_next: 'The first is due {date}',
         hm_t_debt: 'Payment of “{name}”', hm_t_debt_due: 'Due {date} · {amt}', hm_t_debt_late: 'Was due {date} · {amt}',
@@ -75,10 +81,6 @@ const ICON = {
     chev: SVG('<path d="M9 6l6 6-6 6"/>'),
     eye: SVG('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
     eyeoff: SVG('<path d="M3 3l18 18"/><path d="M10.6 5.2A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.2 6.9C3.6 8.8 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
-    up: SVG('<path d="M12 20V6"/><path d="M6 11l6-6 6 6"/>'),
-    down: SVG('<path d="M12 4v14"/><path d="M6 13l6 6 6-6"/>'),
-    receipt: SVG('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
-    qr: SVG('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2v6h-4M14 18v2"/>'),
     clock: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     plus: SVG('<path d="M12 5v14M5 12h14"/>'),
     check: SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
@@ -90,14 +92,15 @@ window.MiHome = function MiHome(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     // lo que se leyó de Finanzas y Facturas para pintar el Inicio (solo en memoria; se borra al salir). undefined = todavía no se pide; null = no aplica
-    const HM = { fin: undefined, items: [], inv: undefined, at: 0, busy: false, t0: 0, hide: null, page: 0, n: 0, anim: '', dockSig: '', dockOff: '' }; // page: 0 = el anillo, 1…n = un servicio (en el orden de ORDER); n = cuántos servicios tienen vista
+    const HM = { fin: undefined, items: [], inv: undefined, at: 0, busy: false, t0: 0, hide: null, page: 0, n: 0, anim: '', dockSig: '', dockOff: '', probe: null }; // probe: arma las vistas de la tarjeta para medirlas. page: 0 = el anillo, 1…n = un servicio (en el orden de ORDER); n = cuántos servicios tienen vista
     const me = (svc) => (S.me && S.me.umbral && S.me.umbral[svc]) || null;
     const has = (svc) => !!(me(svc) && me(svc).access);
     const listed = (svc) => has(svc) || (svc === 'finance' && !!(H.fin && H.fin.visible())) || (svc === 'invoices' && !!(H.inv && H.inv.visible())) || (svc === 'spaces' && !!(S.me && S.me.spaces && S.me.spaces.visible));
     const hidden = () => { if (HM.hide === null) HM.hide = H.store.get('homeHide', '0') === '1'; return HM.hide; };
     const lang = () => H.locale();
     const money = (cents, cur) => { try { return new Intl.NumberFormat(lang(), { style: 'currency', currency: cur || 'MXN', minimumFractionDigits: cents % 100 === 0 ? 0 : 2, maximumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100); } catch { return `$${(cents / 100).toFixed(2)}`; } };
-    const amt = (cents, cur) => `<span class="hm-amt"${hidden() ? ' aria-hidden="true"' : ''}>${esc(money(cents, cur))}</span>`;
+    const moneyC = (cents, cur) => { const big = Math.abs(cents) >= 1000000; try { return new Intl.NumberFormat(lang(), { style: 'currency', currency: cur || 'MXN', ...(big ? { notation: 'compact', maximumFractionDigits: 1 } : { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }).format(cents / 100); } catch { return money(cents, cur); } }; // en el centro de la dona van pesos redondos y, desde $10,000, acortados ($12.3K), para que quepan
+    const amt = (cents, cur, short) => `<span class="hm-amt"${hidden() ? ' aria-hidden="true"' : ''}>${esc(short ? moneyC(cents, cur) : money(cents, cur))}</span>`;
     const ymdLocal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const utc = (ymd) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; };
     const daysTo = (ymd, today) => Math.round((utc(ymd) - utc(today)) / 86400000);
@@ -109,7 +112,7 @@ window.MiHome = function MiHome(H) {
         const today = ymdLocal();
         try {
             const s = await H.api('GET', `/fin/summary?month=${today.slice(0, 7)}`);
-            HM.fin = { ok: true, month: today.slice(0, 7), income: s.incomeCents, expense: s.expenseCents, balance: s.balanceCents, budgetTotal: s.budgetTotalCents, budgetLeft: s.budgetLeftCents, cur: s.currency || 'MXN', moves: (s.movementCount !== undefined ? s.movementCount : s.incomeCents + s.expenseCents) };
+            HM.fin = { ok: true, month: today.slice(0, 7), income: s.incomeCents, expense: s.expenseCents, balance: s.balanceCents, budgetTotal: s.budgetTotalCents, budgetLeft: s.budgetLeftCents, cur: s.currency || 'MXN', cats: (s.categories || []).filter((c) => c.spentCents > 0).map((c) => ({ c: c.category, v: c.spentCents })).sort((a, b) => b.v - a.v), moves: (s.movementCount !== undefined ? s.movementCount : s.incomeCents + s.expenseCents) };
         } catch (e) {
             if (H.fail(e, true)) return false;
             HM.fin = e && e.code === 'FIN_CONSENT' ? { consent: false } : (HM.fin && HM.fin.ok ? HM.fin : { err: true });
@@ -126,7 +129,7 @@ window.MiHome = function MiHome(H) {
         try {
             const s = await H.api('GET', '/inv/summary');
             const c = s.counts || {}; const soon = (s.soon || [])[0] || null;
-            HM.inv = { ok: true, today: s.today || ymdLocal(), open: (c.to_request || 0) + (c.requested || 0) + (c.overdue || 0), overdue: c.overdue || 0, next: soon && soon.deadlineOn ? soon.deadlineOn : '', nextDays: soon && soon.daysLeft !== null && soon.daysLeft !== undefined ? soon.daysLeft : null };
+            HM.inv = { ok: true, today: s.today || ymdLocal(), open: (c.to_request || 0) + (c.requested || 0) + (c.overdue || 0), overdue: c.overdue || 0, next: soon && soon.deadlineOn ? soon.deadlineOn : '', nextDays: soon && soon.daysLeft !== null && soon.daysLeft !== undefined ? soon.daysLeft : null, counts: { done: c.invoiced || 0, asked: c.requested || 0, toask: c.to_request || 0, late: c.overdue || 0 }, pending: s.pendingCents || 0, billed: s.invoicedCents || 0 };
         } catch (e) { if (H.fail(e, true)) return false; HM.inv = HM.inv && HM.inv.ok ? HM.inv : { err: true }; }
         return true;
     }
@@ -151,7 +154,21 @@ window.MiHome = function MiHome(H) {
         } finally { HM.busy = false; }
         if (S.tab === 'home' && !S.view && (!S.modal || S.modal.type === 'home-svc')) H.render();
     }
-    function reset() { HM.fin = undefined; HM.items = []; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.n = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; }
+    // Misma altura en todas las vistas (Daniel, 2026-12-16): la vista más alta manda y las demás se estiran a ella; así lo de abajo no salta al deslizar, ni al tocar el ojito, ni cuando llegan los datos.
+    // Justo después de pintar se arman, fuera de pantalla, todas las vistas (el anillo con y sin líneas y una por servicio) y se mide la mayor. Todo pasa antes de que se vea.
+    function after() {
+        const hero = document.querySelector('.hm-hero[data-pager]'); if (!hero || !HM.probe) return;
+        const probe = document.createElement('div');
+        probe.setAttribute('aria-hidden', 'true'); probe.setAttribute('inert', '');
+        probe.style.cssText = `position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;width:${hero.getBoundingClientRect().width}px`;
+        probe.innerHTML = HM.probe();
+        hero.parentNode.appendChild(probe);
+        let max = 0; probe.querySelectorAll('.hm-hero').forEach((el) => { max = Math.max(max, el.getBoundingClientRect().height); });
+        probe.remove();
+        hero.style.minHeight = max ? `${Math.ceil(max)}px` : '';
+    }
+    let rz = 0; window.addEventListener('resize', () => { window.cancelAnimationFrame(rz); rz = window.requestAnimationFrame(after); }); // al girar el aparato o cambiar el ancho, se vuelve a medir
+    function reset() { HM.fin = undefined; HM.items = []; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.n = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; HM.probe = null; }
 
     // ---------- el anillo ----------
     const CX = 110; const R = 82; const SW = 32; const SPAN = 360 / 7; const GAP = 6;
@@ -340,17 +357,73 @@ window.MiHome = function MiHome(H) {
         const total = Math.max(1, Number(u.trialDays) || 30); const left = Math.max(0, Number(u.daysLeft) || 0);
         return `<span class="hm-kt"><span class="hm-ktb" aria-hidden="true"><i style="width:${Math.min(100, Math.max(6, (left / total) * 100)).toFixed(0)}%"></i></span><small>${esc(T(left === 1 ? 'hm_k_trial1' : 'hm_k_trial', { n: left, t: total }))}</small></span>`;
     }
+    // ---------- Un gráfico pequeño en cada servicio (Daniel, 2026-12-16) ----------
+    // Todo sale de lo que la app ya sabe (nada se inventa). Con el ojito cerrado se esconden los montos; las formas y los porcentajes se quedan.
+    const CAT_COL = ['var(--mi-blue)', 'var(--mi-ok)', 'var(--mi-warn)', 'var(--mi-muted)'];
+    const catLabel = (k) => (H.fin && H.fin.catName ? H.fin.catName(k) : k);
+    function donut(segs, sum, centerHtml, label) { // la dona: un tramo por categoría, empezando arriba
+        let at = 0; const gap = segs.length > 1 ? 1.4 : 0;
+        const arcs = segs.map((x) => { const len = (x.v / sum) * 100; const draw = Math.max(0.8, len - gap); const c = `<circle cx="21" cy="21" r="16" pathLength="100" fill="none" stroke="${x.col}" stroke-width="6" stroke-dasharray="${draw.toFixed(2)} ${(100 - draw).toFixed(2)}" stroke-dashoffset="${(-at).toFixed(2)}"/>`; at += len; return c; }).join('');
+        return `<span class="hm-dn" role="img" aria-label="${esc(label)}"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="none" stroke="var(--mi-soft)" stroke-width="6"/>${arcs}</svg><span class="hm-dn-c">${centerHtml}</span></span>`;
+    }
+    function finKpi(f) {
+        const cats = f.cats || []; const sum = cats.reduce((a, c) => a + c.v, 0);
+        const sub = (key, cents) => esc(T(key, { amt: '\u0001' })).replace('\u0001', amt(cents, f.cur));
+        const head = `<span class="hm-lbl">${esc(T('hm_f_month', { month: monthName(`${f.month}-01`) }))}</span><span class="hm-kh"><span class="hm-big">${amt(f.balance, f.cur)}</span><span class="hm-kio"><span>${esc(T('hm_f_in'))} <b style="color:var(--mi-ok)">+${amt(f.income, f.cur)}</b></span><span>${esc(T('hm_f_out'))} <b>−${amt(f.expense, f.cur)}</b></span></span></span>`;
+        let chart;
+        if (sum > 0) {
+            const segs = cats.slice(0, 3).map((c, i) => ({ name: catLabel(c.c), v: c.v, col: CAT_COL[i] }));
+            const rest = cats.slice(3).reduce((a, c) => a + c.v, 0);
+            if (rest > 0) segs.push({ name: T('hm_g_other'), v: rest, col: CAT_COL[3] });
+            const rows = segs.map((x) => `<span class="hm-lg-r"><i style="background:${x.col}"></i><span class="hm-lg-n">${esc(x.name)}</span>${amt(x.v, f.cur)}<em>${Math.round((x.v / sum) * 100)}%</em></span>`).join('');
+            chart = `<span class="hm-kdn">${donut(segs, sum, `<small>${esc(T('hm_g_spend'))}</small><b>${amt(f.expense, f.cur, true)}</b>`, T('hm_g_where'))}<span class="hm-lg">${rows}</span></span>`;
+        } else chart = `<span class="hm-sub">${esc(T(f.income + f.expense > 0 ? 'hm_g_nospend' : 'hm_f_empty'))}</span>`;
+        let budget = '';
+        if (f.budgetTotal > 0) {
+            const over = f.budgetLeft < 0; const pct = Math.max(0, ((f.budgetTotal - f.budgetLeft) / f.budgetTotal) * 100);
+            budget = `<span class="hm-kb"><span class="hm-kb-h"><b>${esc(T('hm_g_budget', { p: Math.round(pct) }))}</b><span class="${over ? 'hm-kb-bad' : ''}">${sub(over ? 'hm_g_over' : 'hm_g_left', Math.abs(f.budgetLeft))}</span></span><span class="hm-ktb${over ? ' hm-over' : ''}" aria-hidden="true"><i style="width:${Math.min(100, pct).toFixed(0)}%"></i></span></span>`;
+        }
+        return head + chart + budget;
+    }
+    function invKpi() {
+        const i = HM.inv; const m = metricOf('invoices');
+        const head = (m.big ? `<span class="hm-big${m.small ? ' hm-bs' : ''}">${esc(m.big)}${m.unit ? `<small>${esc(m.unit)}</small>` : ''}</span>` : '') + (m.sub ? `<span class="hm-sub">${esc(m.sub)}</span>` : '');
+        if (!(i && i.ok && i.counts)) return head;
+        const segs = [['done', 'hm_g_done', 'var(--mi-ok)'], ['asked', 'hm_g_asked', 'var(--mi-blue)'], ['toask', 'hm_g_toask', 'var(--mi-warn)'], ['late', 'hm_g_late', 'var(--mi-bad)']].map(([k, key, col]) => ({ n: i.counts[k], name: T(key), col }));
+        if (!segs.some((x) => x.n > 0)) return head;
+        const bar = `<span class="hm-sbar" role="img" aria-label="${esc(T('hm_g_inv_by'))}">${segs.filter((x) => x.n > 0).map((x) => `<i style="flex:${x.n};background:${x.col}"></i>`).join('')}</span>`;
+        const lg = `<span class="hm-slg">${segs.map((x) => `<span><i style="background:${x.col}"></i>${esc(x.name)}<b>${x.n}</b></span>`).join('')}</span>`;
+        const two = `<span class="hm-k2"><span><small>${esc(T('hm_g_pend'))}</small><b>${amt(i.pending)}</b></span><span><small>${esc(T('hm_g_billed'))}</small><b>${amt(i.billed)}</b></span></span>`;
+        return head + bar + lg + two;
+    }
+    function spacesKpi(u) {
+        const sp = S.me && S.me.spaces;
+        if (sp && sp.needsConsent) return `<span class="hm-sub">${esc(T('hm_s_consent'))}</span>`;
+        const n = Number(sp && sp.count) || 0; const nt = Number(sp && sp.notices) || 0;
+        const trial = u && u.state === 'trial'; const total = Math.max(1, Number(u && u.trialDays) || 30); const left = Math.max(0, Number(u && u.daysLeft) || 0);
+        const facts = [];
+        if (trial) facts.push([T('hm_g_trial'), T(left === 1 ? 'hm_g_day' : 'hm_g_days', { n: left })]);
+        facts.push([T('hm_g_sp'), n ? `${n}` : T('hm_g_sp0')]);
+        facts.push([T('hm_g_nt'), nt ? T(nt === 1 ? 'hm_g_nt1' : 'hm_g_ntn', { n: nt }) : T('hm_g_nt0')]);
+        const fx = `<span class="hm-kf">${facts.map(([k, v]) => `<span><small>${esc(k)}</small><b>${esc(v)}</b></span>`).join('')}</span>`;
+        if (!trial) return fx;
+        const frac = Math.min(1, Math.max(0.03, left / total)) * 100;
+        const ring = `<span class="hm-dn hm-tr-ring" role="img" aria-label="${esc(T(left === 1 ? 'hm_k_trial1' : 'hm_k_trial', { n: left, t: total }))}"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="none" stroke="var(--mi-soft)" stroke-width="5"/><circle cx="21" cy="21" r="16" pathLength="100" fill="none" stroke="var(--svc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${frac.toFixed(1)} 100"/></svg><span class="hm-dn-c"><b>${left}</b><small>${esc(T('hm_g_of', { t: total }))}</small></span></span>`;
+        return `<span class="hm-kdn">${ring}${fx}</span>`;
+    }
     // la tarjeta grande de UN servicio: sus números y, abajo, «Abrir …» (abre lo mismo que tocar el servicio)
     function kpiCard(d) {
         const svc = d.id; const u = me(svc);
         let body;
-        if (svc === 'finance') body = finBody();
+        if (svc === 'finance') body = HM.fin && HM.fin.ok ? finKpi(HM.fin) : finBody();
+        else if (svc === 'invoices') body = invKpi();
+        else if (svc === 'spaces') body = spacesKpi(u);
         else {
             const m = metricOf(svc);
             const stateOnly = svc === 'loans' || svc === 'invest' || svc === 'connect' || svc === 'gps'; // sin números propios todavía: solo su estado (la prueba)
             body = stateOnly && u && u.state === 'trial' ? '' : (m.big ? `<span class="hm-big${m.small ? ' hm-bs' : ''}">${esc(m.big)}${m.unit ? `<small>${esc(m.unit)}</small>` : ''}</span>` : '') + (m.sub ? `<span class="hm-sub">${esc(m.sub)}</span>` : '');
         }
-        return `<button type="button" class="hm-tile hm-kc" style="--svc:${COLOR[svc]}" data-act="home-seg" data-svc="${svc}"><span class="hm-th">${smallLogo(d)}<b>${esc(d.title)}</b>${pill(u)}</span>${body}${trialLine(u)}<span class="hm-kopen">${esc(T('hm_k_open', { svc: d.title }))}${ICON.chev}</span></button>`; // en prueba, además de sus números, trae la barrita de los días que quedan
+        return `<button type="button" class="hm-tile hm-kc" style="--svc:${COLOR[svc]}" data-act="home-seg" data-svc="${svc}"><span class="hm-th">${smallLogo(d)}<b>${esc(d.title)}</b>${pill(u)}</span>${body}${svc === 'spaces' ? '' : trialLine(u)}<span class="hm-kopen">${esc(T('hm_k_open', { svc: d.title }))}${ICON.chev}</span></button>`; // en prueba, además de sus números, trae la barrita de los días que quedan
     }
     function numbersCard(defs, kSvcs, page, eye, anim) {
         const d = defs.find((x) => x.id === kSvcs[page - 1]);
@@ -367,15 +440,6 @@ window.MiHome = function MiHome(H) {
             <button type="button" class="mi-btn block" data-act="tab" data-tab="services">${esc(T('hm_first_cta'))}</button>
             <button type="button" class="mi-btn ghost block" data-act="tab" data-tab="allies" data-open-add="1">${esc(T('hm_code'))}</button>
             <button type="button" class="mi-btn ghost block" data-act="personalize">${esc(T('customize'))}</button></div></section>`;
-    }
-    function quick(defs) {
-        const q = [];
-        const fin = has('finance') && HM.fin && HM.fin.ok;
-        if (fin) { q.push(['home-q-expense', 'hm_q_expense', ICON.up, true]); q.push(['home-q-income', 'hm_q_income', ICON.down, false]); }
-        if (has('invoices') && HM.inv && HM.inv.ok) q.push(['home-q-invoice', 'hm_q_invoice', ICON.receipt, false]);
-        if (!q.length) return '';
-        q.push(['home-q-biz', 'hm_q_biz', ICON.qr, false]);
-        return `<div class="hm-quick" role="group" aria-label="${esc(T('hm_quick'))}">${q.map((x) => `<button type="button" data-act="${x[0]}"><b${x[3] ? ' class="hm-p"' : ''}>${x[2]}</b>${esc(T(x[1]))}</button>`).join('')}</div>`;
     }
     const legend = () => `<div class="hm-leg"><span><i class="hm-l-on"></i>${esc(T('hm_leg_on'))}</span><span><i class="hm-l-tr"></i>${esc(T('hm_leg_trial'))}</span><span><i class="hm-l-rq"></i>${esc(T('hm_leg_req'))}</span><span><i class="hm-l-av"></i>${esc(T('hm_leg_av'))}</span></div>`;
 
@@ -401,9 +465,10 @@ window.MiHome = function MiHome(H) {
         HM.n = kSvcs.length;
         const page = pager ? Math.max(0, Math.min(HM.page, kSvcs.length)) : 0; HM.page = page;
         const anim = HM.anim; HM.anim = ''; // la entrada con deslizamiento solo corre al cambiar de vista, no cuando se repinta por otra causa
-        const hero = page > 0
-            ? numbersCard(defs, kSvcs, page, eye, anim)
-            : `<section class="hm-hero ${lines ? 'hm-w-lines' : 'hm-w-clean'}${anim ? ` hm-in-${anim}` : ''}"${pager ? ' data-pager="1"' : ''} aria-label="${esc(T('hm_ring'))}"><div class="hm-top"><span class="hm-ov">${esc(T('hm_ov'))}</span>${count}${emptyAll ? '' : eye}</div>${ring(defs, emptyAll, el, lines)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T(lines ? 'hm_cap_lines' : 'hm_cap'))}</p>${emptyAll || lines ? '' : legend()}${pager ? pagerBar(0, [T('hm_k_ring')].concat(kSvcs.map((id) => defs.find((d) => d.id === id).title))) : ''}</section>`;
+        const ringHero = (ln, an) => `<section class="hm-hero ${ln ? 'hm-w-lines' : 'hm-w-clean'}${an ? ` hm-in-${an}` : ''}"${pager ? ' data-pager="1"' : ''} aria-label="${esc(T('hm_ring'))}"><div class="hm-top"><span class="hm-ov">${esc(T('hm_ov'))}</span>${count}${emptyAll ? '' : eye}</div>${ring(defs, emptyAll, el, ln)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T(ln ? 'hm_cap_lines' : 'hm_cap'))}</p>${emptyAll || ln ? '' : legend()}${pager ? pagerBar(0, [T('hm_k_ring')].concat(kSvcs.map((id) => defs.find((d) => d.id === id).title))) : ''}</section>`;
+        const hero = page > 0 ? numbersCard(defs, kSvcs, page, eye, anim) : ringHero(lines, anim);
+        // Para igualar la altura de todas las vistas se miden las de la tarjeta (las dos del anillo y una por servicio) justo después de pintar (ver after)
+        HM.probe = pager ? () => { let h = `${ringHero(true, '')}${ringHero(false, '')}`; for (let k = 1; k <= kSvcs.length; k++) h += numbersCard(defs, kSvcs, k, eye, ''); return h; } : null;
         let body = '';
         if (emptyAll) {
             body = firstCard(trialDays);
@@ -425,7 +490,7 @@ window.MiHome = function MiHome(H) {
                 + (moreIds.length ? `<section class="hm-sec" aria-labelledby="hm-more-t"><div class="hm-sl"><span id="hm-more-t">${esc(T('hm_more'))}</span><a role="button" tabindex="0" data-act="tab" data-tab="services">${esc(T('hm_more_all'))}</a></div><div class="hm-bizrow hm-more">${moreIds.map((id) => moreChip(dOf(id))).join('')}</div></section>` : '')
                 + (ctx.learn || '');
         }
-        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}${dock ? ' hm-dockon' : ''}" style="--el:${el.toFixed(2)}s">${hero}${emptyAll ? '' : quick(defs)}${body}${dock}</main>`;
+        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}${dock ? ' hm-dockon' : ''}" style="--el:${el.toFixed(2)}s">${hero}${body}${dock}</main>`;
     }
 
     // ---------- la hoja al tocar un servicio que ya tiene ----------
@@ -516,6 +581,6 @@ window.MiHome = function MiHome(H) {
         const date = new Date().toLocaleDateString(lang(), { weekday: 'long', day: 'numeric', month: 'long' });
         return { title: `<strong data-bind="greeting">${esc(ctx.greeting)}</strong>`, date: `<small class="mi-hello-date">${esc(date)}</small>` };
     }
-    return { view, hello, modal, click, focus, load, reset };
+    return { view, hello, modal, click, focus, load, reset, after };
 };
 })();

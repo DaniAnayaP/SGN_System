@@ -1032,6 +1032,8 @@ function render() {
     if (sup) sup.noteScreen(screenTitle(), S.view, S.tab); // «Pedir soporte» propone «¿Dónde pasó?» con la última pantalla que la persona visitó
     if (um && um.after) um.after(); // la fila de tarjetas de Umbral vuelve a donde estaba y la historia de un servicio retoma su reloj
     if (ico) ico.afterRender(); // la tarjeta del ícono dibuja su vista previa cuando ya está en pantalla
+    if (home && home.after && !S.view && S.tab === 'home') home.after(); // la tarjeta del anillo: todas sus vistas miden lo mismo de alto
+    if (fin && fin.after) fin.after(); // las pestañas de Finanzas se deslizan de lado: vuelven a donde estaban
     if (S.view === 'me-profile' && S.token && S.me && !S.me.mustChange) syncPhotos(); // Mis fotos guardadas: se piden al abrir Editar perfil y cuando cambia la foto
 }
 

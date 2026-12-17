@@ -386,7 +386,9 @@ window.MiSpace = function MiSpace(H) {
     const entry = () => {
         if (!visible()) return '';
         const n = Number(sm().notices) || 0;
-        return `<section class="mi-card sp-entry"><h3>${esc(T('sp_title'))}</h3><p class="mi-muted" style="margin:0">${esc(T('sp_entry_body'))}</p>${n ? `<p class="fin-warn" role="status" style="margin:0"><b>${esc(T('sp_notice_one'))}</b></p>` : ''}<button type="button" class="mi-btn block" data-act="sp-open">${esc(T('sp_open'))}</button></section>`;
+        // Un botón chico junto al título de Finanzas (Daniel, 2026-12-16): los espacios no se agregan siempre, no piden una tarjeta entera. Si hay un aviso, trae su globito con el número.
+        const label = n ? `${T('sp_title')} · ${T('sp_notice_one')}` : T('sp_title');
+        return `<button type="button" class="fin-sp" data-act="sp-open" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.5-3.3 2.8-5 5.5-5s5 1.7 5.5 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.2c1.9.5 3.1 2.1 3.5 4.8"/></svg><span>${esc(T('sp_title'))}</span>${n ? `<em class="fin-sp-n" aria-hidden="true">${n}</em>` : ''}</button>`;
     };
     function dataCard() {
         const s = sm();

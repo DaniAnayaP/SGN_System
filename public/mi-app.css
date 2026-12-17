@@ -190,6 +190,8 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 .fin-link { color: var(--mi-primary-text, var(--mi-primary)); font-weight: 700; font-size: .9rem; overflow-wrap: anywhere; }
 :root[data-theme="dark"] .fin-link { color: var(--mi-text); text-decoration: underline; }
 .fin-pill { font-size: .75rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; background: var(--mi-soft); color: var(--mi-muted); max-width: 60%; text-align: right; overflow-wrap: anywhere; }
+.fin-ttl { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem .75rem; }
+.fin-ttl h1 { flex: 1 1 auto; min-width: 0; }
 .fin-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 12px; background: var(--mi-soft); }
 .fin-tabs button { grid-column: span 2; }
 .fin-tabs button:nth-child(n+4) { grid-column: span 3; }
@@ -199,6 +201,10 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 :root[data-size="large"] .fin-tabs button:last-child { grid-column: 1 / -1; }
 .fin-tabs button[aria-pressed="true"] { background: var(--mi-card); color: var(--mi-text); box-shadow: var(--mi-shadow); }
 .fin-tabs button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+/* Las pestañas de Finanzas van en UNA fila que se desliza de lado (Daniel, 2026-12-16); la mitad de la siguiente se asoma para que se note que hay más */
+.fin-tabs.fin-scroll, :root[data-size="large"] .fin-tabs.fin-scroll { display: flex; position: relative; gap: 2px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
+.fin-tabs.fin-scroll::-webkit-scrollbar { display: none; }
+.fin-tabs.fin-scroll button, :root[data-size="large"] .fin-tabs.fin-scroll button { flex: 0 0 auto; grid-column: auto; padding: .3rem 1rem; font-size: .85rem; white-space: nowrap; scroll-snap-align: center; }
 .fin-month { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .fin-month strong { display: block; text-align: center; overflow-wrap: anywhere; }
 .fin-month strong::first-letter { text-transform: uppercase; }

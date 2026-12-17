@@ -40,7 +40,7 @@ const TXT = {
         f_c_food: 'Comida', f_c_eating_out: 'Comida fuera', f_c_transport: 'Transporte', f_c_home: 'Casa y servicios', f_c_health: 'Salud', f_c_fun: 'Diversión', f_c_clothes: 'Ropa y cuidado', f_c_education: 'Educación', f_c_other_exp: 'Otros egresos',
         f_c_salary: 'Sueldo o quincena', f_c_extra: 'Ingreso extra', f_c_other_inc: 'Otros ingresos',
         f_c_debt_pay: 'Pago de deuda', f_c_invest: 'Inversión', f_c_loan_back: 'Préstamo cobrado', f_c_invest_out: 'Inversión retirada',
-        f_tab_debt: 'Deudas e inversiones', f_d_title: 'Deudas e inversiones', f_d_sit: 'Mi situación', f_d_owe: 'Lo que debo', f_d_owed: 'Me deben', f_d_inv: 'Mis inversiones', f_d_net: 'Neto', f_d_net_hint: 'Mis inversiones + lo que me deben − lo que debo. Solo cuenta lo que sigue abierto.',
+        f_tab_debt: 'Deudas', f_tab_inv: 'Inversiones', f_tab_loan: 'Préstamos', f_d_title: 'Deudas e inversiones', f_d_sit: 'Mi situación', f_d_owe: 'Lo que debo', f_d_owed: 'Me deben', f_d_inv: 'Mis inversiones', f_d_net: 'Neto', f_d_net_hint: 'Mis inversiones + lo que me deben − lo que debo. Solo cuenta lo que sigue abierto.',
         f_d_sum_go: 'Ver deudas e inversiones', f_d_debts: 'Deudas', f_d_debts_sub: 'Lo que debes a un banco, una tarjeta o una tienda.', f_d_invs: 'Inversiones', f_d_invs_sub: 'Dinero que pusiste a trabajar.', f_d_loans: 'Préstamos', f_d_loans_sub: 'Entre tú y otras personas.',
         f_d_loan_in: 'Adquiridos: me prestaron', f_d_loan_out: 'Ofrecidos: yo presté', f_d_add_debt: '＋ Agregar deuda', f_d_add_invest: '＋ Agregar inversión', f_d_add_loan_in: '＋ Me prestaron', f_d_add_loan_out: '＋ Yo presté',
         f_d_empty_debt: 'No tienes deudas anotadas.', f_d_empty_invest: 'No tienes inversiones anotadas.', f_d_empty_loan_in: 'Nadie te ha prestado, o ya lo liquidaste.', f_d_empty_loan_out: 'No has prestado, o ya te pagaron.',
@@ -99,7 +99,7 @@ const TXT = {
         f_c_food: 'Food', f_c_eating_out: 'Eating out', f_c_transport: 'Transport', f_c_home: 'Home and bills', f_c_health: 'Health', f_c_fun: 'Fun', f_c_clothes: 'Clothes and care', f_c_education: 'Education', f_c_other_exp: 'Other expenses',
         f_c_salary: 'Salary or paycheck', f_c_extra: 'Extra income', f_c_other_inc: 'Other income',
         f_c_debt_pay: 'Debt payment', f_c_invest: 'Investment', f_c_loan_back: 'Loan collected', f_c_invest_out: 'Investment withdrawn',
-        f_tab_debt: 'Debts & investments', f_d_title: 'Debts and investments', f_d_sit: 'My situation', f_d_owe: 'What I owe', f_d_owed: 'Owed to me', f_d_inv: 'My investments', f_d_net: 'Net', f_d_net_hint: 'My investments + what I am owed − what I owe. Only what is still open counts.',
+        f_tab_debt: 'Debts', f_tab_inv: 'Investments', f_tab_loan: 'Loans', f_d_title: 'Debts and investments', f_d_sit: 'My situation', f_d_owe: 'What I owe', f_d_owed: 'Owed to me', f_d_inv: 'My investments', f_d_net: 'Net', f_d_net_hint: 'My investments + what I am owed − what I owe. Only what is still open counts.',
         f_d_sum_go: 'See debts and investments', f_d_debts: 'Debts', f_d_debts_sub: 'What you owe a bank, a card or a store.', f_d_invs: 'Investments', f_d_invs_sub: 'Money you put to work.', f_d_loans: 'Loans', f_d_loans_sub: 'Between you and other people.',
         f_d_loan_in: 'Taken: they lent me', f_d_loan_out: 'Given: I lent', f_d_add_debt: '＋ Add a debt', f_d_add_invest: '＋ Add an investment', f_d_add_loan_in: '＋ They lent me', f_d_add_loan_out: '＋ I lent',
         f_d_empty_debt: 'You have no debts noted.', f_d_empty_invest: 'You have no investments noted.', f_d_empty_loan_in: 'Nobody has lent you money, or you already paid it off.', f_d_empty_loan_out: 'You have not lent money, or you were already paid back.',
@@ -246,7 +246,25 @@ window.MiFin = function MiFin(H) {
         if (F.sub === 'mov') loadHist(true);
         if (S.view === 'fin' && !S.modal) H.render();
     }
+    // La fila de pestañas se desliza de lado. Cada vez que la pantalla se vuelve a dibujar, vuelve a donde estaba; si acabas de elegir una pestaña (o entrar), se centra la elegida.
+    let tabX = 0; let tabCenter = true; let wasMain = false;
+    document.addEventListener('scroll', (e) => { const t = e.target; if (t && t.classList && t.classList.contains('fin-scroll')) tabX = t.scrollLeft; }, true);
+    function after() {
+        const bar = document.querySelector('.fin-scroll');
+        if (!bar) { wasMain = false; return; }
+        if (!wasMain) tabCenter = true; // la pantalla principal de Finanzas acaba de aparecer (entrar, o volver de un registro)
+        wasMain = true;
+        if (Math.abs(bar.scrollLeft - tabX) > 1) bar.scrollLeft = tabX;
+        const on = bar.querySelector('[aria-pressed="true"]');
+        if (!tabCenter || !on) return;
+        tabCenter = false;
+        const to = Math.max(0, Math.min(bar.scrollWidth - bar.clientWidth, on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2));
+        const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (Math.abs(to - bar.scrollLeft) > 1) { if (calm || !bar.scrollTo) bar.scrollLeft = to; else bar.scrollTo({ left: to, behavior: 'smooth' }); }
+        tabX = to;
+    }
     function open() {
+        tabX = 0; tabCenter = true;
         S.view = 'fin'; F.page = 'main'; F.sub = 'res'; F.month = localDate().slice(0, 7); F.form = null; F.error = ''; F.item = null; F.itemForm = null; F.items = null; F.itemsErr = '';
         loadQueue();
         const c = cachedStatus();
@@ -390,16 +408,16 @@ window.MiFin = function MiFin(H) {
     }
     function mainView() {
         const st = F.status; const prov = st && st.provider ? st.provider.name : '';
-        const head = `<div class="mi-card-title"><button type="button" class="mi-btn ghost small" data-act="fin-home">‹ ${esc(T('f_home'))}</button>${prov ? `<span class="fin-pill">${esc(T('f_offered_by', { name: prov }))}</span>` : ''}</div><h1>${esc(T('f_title'))}</h1>`;
+        const head = `<div class="mi-card-title"><button type="button" class="mi-btn ghost small" data-act="fin-home">‹ ${esc(T('f_home'))}</button>${prov ? `<span class="fin-pill">${esc(T('f_offered_by', { name: prov }))}</span>` : ''}</div><div class="fin-ttl"><h1>${esc(T('f_title'))}</h1>${H.spaceEntry && st && st.consent ? H.spaceEntry() : ''}</div>`;
         if (!st) return `<main class="mi-main">${head}${F.error ? `<p class="mi-err" role="alert">${esc(F.error)}</p><button type="button" class="mi-btn block" data-act="fin-retry">${esc(T('retry'))}</button>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</main>`;
         const banner = st.paused ? `<div class="fin-banner" role="status"><b>${esc(T('f_paused_title'))}</b> ${esc(T('f_paused_body', { n: st.daysLeft == null ? KEEP_DAYS : st.daysLeft }))}</div>` : '';
         const off = offline() ? `<p class="mi-note" role="status">${esc(T('f_offline'))}</p>` : '';
         if (!st.consent) return `<main class="mi-main">${head}${banner}${off}${consentView()}</main>`;
-        const tabs = [['res', 'f_tab_res'], ['mov', 'f_tab_mov'], ['pre', 'f_tab_pre'], ['met', 'f_tab_met'], ['debt', 'f_tab_debt']].map(([id, key]) => `<button type="button" data-act="fin-sub" data-value="${id}" aria-pressed="${F.sub === id}">${esc(T(key))}</button>`).join('');
+        const tabs = [['res', 'f_tab_res'], ['mov', 'f_tab_mov'], ['pre', 'f_tab_pre'], ['met', 'f_tab_met'], ['debt', 'f_tab_debt'], ['inv', 'f_tab_inv'], ['loan', 'f_tab_loan']].map(([id, key]) => `<button type="button" data-act="fin-sub" data-value="${id}" aria-pressed="${F.sub === id}">${esc(T(key))}</button>`).join('');
         const monthBar = F.sub === 'res' || F.sub === 'pre' ? `<div class="fin-month"><button type="button" class="mi-icon-btn" data-act="fin-month" data-delta="-1" aria-label="${esc(T('f_prev'))}">‹</button><strong>${esc(monthLabel(F.month))}</strong><button type="button" class="mi-icon-btn" data-act="fin-month" data-delta="1" aria-label="${esc(T('f_next_m'))}" ${F.month >= localDate().slice(0, 7) ? 'disabled' : ''}>›</button></div>` : '';
-        const body = F.sub === 'res' ? summaryTab() : F.sub === 'mov' ? movementsTab() : F.sub === 'pre' ? budgetTab() : F.sub === 'debt' ? debtTab() : goalsTab();
-        const add = st.paused || F.sub === 'debt' ? '' : `<button type="button" class="mi-btn block fin-add" data-act="fin-add">${esc(T('f_add_btn'))}</button>`; // en pausa no hay botón: el aviso de arriba ya lo explica
-        return `<main class="mi-main">${head}${banner}${off}${pendingBox()}${H.spaceEntry ? H.spaceEntry() : ''}<div class="fin-tabs" role="group">${tabs}</div>${monthBar}${F.error ? `<p class="mi-err" role="alert">${esc(F.error)}</p>` : ''}${body}${add}
+        const body = F.sub === 'res' ? summaryTab() : F.sub === 'mov' ? movementsTab() : F.sub === 'pre' ? budgetTab() : isItemSub(F.sub) ? itemsTab(F.sub) : goalsTab();
+        const add = st.paused || isItemSub(F.sub) ? '' : `<button type="button" class="mi-btn block fin-add" data-act="fin-add">${esc(T('f_add_btn'))}</button>`; // en pausa no hay botón: el aviso de arriba ya lo explica
+        return `<main class="mi-main">${head}${banner}${off}${pendingBox()}<div class="fin-tabs fin-scroll" role="group">${tabs}</div>${monthBar}${F.error ? `<p class="mi-err" role="alert">${esc(F.error)}</p>` : ''}${body}${add}
             <section class="mi-card"><h3>${esc(T('f_data_title'))}</h3><p class="mi-muted" style="margin:0">${esc(T('f_data_hint'))}</p><button type="button" class="mi-btn ghost block" data-act="fin-download">${esc(T('f_download'))}</button><button type="button" class="mi-btn danger block" data-act="fin-data-ask">${esc(T('f_del_data'))}</button></section></main>`;
     }
     // ---- deudas, inversiones y préstamos (Daniel, 2026-12-15) ----
@@ -416,7 +434,7 @@ window.MiFin = function MiFin(H) {
         const cur = F.item; if (!cur) return; const id = cur.id;
         try { const out = await H.api('GET', `/fin/items/${encodeURIComponent(id)}`); if (!F.item || F.item.id !== id) return; F.item.data = out; F.item.err = ''; } catch (e) {
             if (bad(e, true) || !F.item || F.item.id !== id) return;
-            if (e.code === 'NOT_FOUND') { F.item = null; F.page = 'main'; F.sub = 'debt'; H.toast(T('f_d_gone')); loadItems(true); return; }
+            if (e.code === 'NOT_FOUND') { F.item = null; F.page = 'main'; if (!isItemSub(F.sub)) F.sub = 'debt'; H.toast(T('f_d_gone')); loadItems(true); return; }
             if (!quiet || !F.item.data) F.item.err = H.errText(e);
         }
         if (S.view === 'fin' && !S.modal) H.render();
@@ -430,17 +448,18 @@ window.MiFin = function MiFin(H) {
         const progress = inv ? '' : bar(it.amountCents ? it.settledCents / it.amountCents * 100 : 0, false);
         return `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(it.name)}</b><span>${tags}${esc(sub)}</span></div><span class="fin-amt">${esc(right)}</span></div>${progress}<div class="fin-mov-actions"><button type="button" class="mi-btn small ghost" data-act="fin-item-open" data-id="${it.id}">${esc(T('open'))}</button></div></article>`;
     }
-    function debtTab() {
+    const ITEM_SUB = { debt: ['debt'], inv: ['invest'], loan: ['loan_in', 'loan_out'] }; // qué registros muestra cada pestaña
+    const isItemSub = (v) => Object.prototype.hasOwnProperty.call(ITEM_SUB, v);
+    const subOfKind = (kind) => (kind === 'invest' ? 'inv' : kind === 'loan_in' || kind === 'loan_out' ? 'loan' : 'debt');
+    function itemsTab(sub) {
         if (!F.items) return F.itemsErr ? `<p class="mi-err" role="alert">${esc(F.itemsErr)}</p><button type="button" class="mi-btn small ghost" data-act="fin-items-retry">${esc(T('retry'))}</button>` : waiting();
-        const t = F.itemTotals || { owedCents: 0, owedToMeCents: 0, investedValueCents: 0, netCents: 0 };
         const list = (kind) => { const l = ofKind(kind); return l.length ? l.map(itemRow).join('') : `<p class="mi-muted" style="margin:0">${esc(T(`f_d_empty_${kind}`))}</p>`; };
         const add = (kind) => (paused() ? '' : `<button type="button" class="mi-btn small ghost" data-act="fin-item-new" data-value="${kind}">${esc(T(`f_d_add_${kind}`))}</button>`);
-        const situation = `<section class="mi-card"><h2>${esc(T('f_d_sit'))}</h2>${rowHtml(T('f_d_owe'), '', money(t.owedCents))}${rowHtml(T('f_d_owed'), '', money(t.owedToMeCents), 'in')}${rowHtml(T('f_d_inv'), '', money(t.investedValueCents), 'in')}${rowHtml(T('f_d_net'), T('f_d_net_hint'), money(t.netCents), t.netCents < 0 ? 'bad' : '')}</section>`;
         const debts = `<section class="mi-card"><h2>${esc(T('f_d_debts'))}</h2><p class="mi-muted" style="margin:0">${esc(T('f_d_debts_sub'))}</p>${list('debt')}${add('debt')}</section>`;
         const invs = `<section class="mi-card"><h2>${esc(T('f_d_invs'))}</h2><p class="mi-muted" style="margin:0">${esc(T('f_d_invs_sub'))}</p>${list('invest')}${add('invest')}</section>`;
         const loans = `<section class="mi-card"><h2>${esc(T('f_d_loans'))}</h2><p class="mi-muted" style="margin:0">${esc(T('f_d_loans_sub'))}</p><h3 class="fin-mon">${esc(T('f_d_loan_in'))}</h3>${list('loan_in')}${add('loan_in')}<h3 class="fin-mon">${esc(T('f_d_loan_out'))}</h3>${list('loan_out')}${add('loan_out')}</section>`;
         const dl = F.items.length ? `<button type="button" class="mi-btn ghost block" data-act="fin-download-items">${esc(T('f_d_download'))}</button>` : '';
-        return `${situation}${debts}${invs}${loans}${dl}`;
+        return `${sub === 'inv' ? invs : sub === 'loan' ? loans : debts}${dl}`; // «Mi situación» (el neto de todo) queda en el Resumen
     }
     const outRole = (role) => role === 'pay' || role === 'add';
     function itemView() {
@@ -512,7 +531,7 @@ window.MiFin = function MiFin(H) {
         try {
             const out = await H.api(f.id ? 'PUT' : 'POST', f.id ? `/fin/items/${encodeURIComponent(f.id)}` : '/fin/items', body);
             F.itemForm = null; H.toast(T(f.id ? 'f_d_updated' : 'f_d_created'));
-            if (f.id && F.item) { F.item.data = out; F.page = 'item'; H.render(); loadItems(true); } else { F.page = 'main'; F.sub = 'debt'; H.render(); loadItems(true); }
+            if (f.id && F.item) { F.item.data = out; F.page = 'item'; H.render(); loadItems(true); } else { F.page = 'main'; F.sub = subOfKind(f.kind); H.render(); loadItems(true); }
             reloadData(true);
         } catch (e) { if (bad(e, true)) return; f.busy = false; f.error = H.errText(e); H.render(); }
     }
@@ -558,7 +577,8 @@ window.MiFin = function MiFin(H) {
     }
     async function deleteItem() {
         S.modal = null; const id = F.item && F.item.id; if (!id) { H.render(); return; }
-        try { await H.api('DELETE', `/fin/items/${encodeURIComponent(id)}`); H.toast(T('f_d_deleted')); F.item = null; F.page = 'main'; F.sub = 'debt'; F.items = null; H.render(); loadItems(true); reloadData(true); } catch (e) { if (bad(e)) return; H.render(); }
+        const back = F.item.data && F.item.data.item ? subOfKind(F.item.data.item.kind) : (isItemSub(F.sub) ? F.sub : 'debt');
+        try { await H.api('DELETE', `/fin/items/${encodeURIComponent(id)}`); H.toast(T('f_d_deleted')); F.item = null; F.page = 'main'; F.sub = back; F.items = null; H.render(); loadItems(true); reloadData(true); } catch (e) { if (bad(e)) return; H.render(); }
     }
     async function downloadItems() {
         try {
@@ -777,7 +797,7 @@ window.MiFin = function MiFin(H) {
             case 'fin-open': open(); break;
             case 'fin-home': S.view = ''; S.tab = 'home'; F.page = 'main'; H.render(); window.scrollTo(0, 0); break;
             case 'fin-retry': F.error = ''; F.status = null; H.render(); refresh(); break;
-            case 'fin-sub': F.sub = v; F.budgetEdit = ''; F.goalNew = null; F.goalAdd = null; if (v === 'mov') { F.hist = null; F.histErr = ''; } if (v === 'debt') F.itemsErr = ''; H.render(); if (v === 'mov') loadHist(true); if (v === 'debt') { loadItems(true); window.scrollTo(0, 0); } break;
+            case 'fin-sub': F.sub = v; F.budgetEdit = ''; F.goalNew = null; F.goalAdd = null; if (v === 'mov') { F.hist = null; F.histErr = ''; } if (isItemSub(v)) F.itemsErr = ''; tabCenter = true; H.render(); if (v === 'mov') loadHist(true); if (isItemSub(v)) { loadItems(true); window.scrollTo(0, 0); } break;
             case 'fin-filter': if ((F.filter || 'all') !== v) { F.filter = v; F.hist = null; F.histErr = ''; H.render(); loadHist(true); } break;
             case 'fin-month': changeMonth(Number(el.dataset.delta)); break;
             case 'fin-more': await moreMovements(); break;
@@ -808,7 +828,7 @@ window.MiFin = function MiFin(H) {
             case 'fin-items-retry': F.itemsErr = ''; F.items = null; H.render(); loadItems(); break;
             case 'fin-item-open': F.item = { id: Number(id), data: null, err: '', ev: null, val: null }; F.page = 'item'; H.render(); window.scrollTo(0, 0); loadItem(); break;
             case 'fin-item-retry': if (F.item) { F.item.err = ''; H.render(); loadItem(); } break;
-            case 'fin-item-back': F.page = 'main'; F.item = null; F.sub = 'debt'; H.render(); window.scrollTo(0, 0); loadItems(true); break;
+            case 'fin-item-back': F.page = 'main'; F.sub = F.item && F.item.data && F.item.data.item ? subOfKind(F.item.data.item.kind) : (isItemSub(F.sub) ? F.sub : 'debt'); F.item = null; H.render(); window.scrollTo(0, 0); loadItems(true); break;
             case 'fin-item-new': F.itemForm = blankItemForm(v); F.page = 'itemform'; H.render(); window.scrollTo(0, 0); break;
             case 'fin-item-edit': if (F.item && F.item.data) startItemEdit(F.item.data.item); break;
             case 'fin-item-form-back': { const editing = F.itemForm && F.itemForm.id; F.itemForm = null; F.page = editing && F.item ? 'item' : 'main'; H.render(); break; }
@@ -864,6 +884,6 @@ window.MiFin = function MiFin(H) {
     }
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); if (S.view === 'fin') H.render(); } });
     window.addEventListener('offline', () => { if (S.view === 'fin') H.render(); });
-    return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, quickAdd, pendingCount, dataCard };
+    return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, quickAdd, pendingCount, dataCard };
 };
 })();
