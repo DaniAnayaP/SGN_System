@@ -178,30 +178,36 @@
 @media (prefers-reduced-motion: reduce) { .hm-go .hm-on, .hm-go .hm-draw, .hm-go .hm-ico, .hm-go .hm-mid > div, .hm-go .hm-quick button, .hm-go .hm-lb, .hm-go .hm-ld, .hm-go .hm-ldd { animation: none; } .hm-amt { transition: none; } }
 @media (max-width: 22rem) { .hm-grid { grid-template-columns: minmax(0, 1fr); } }
 
-/* ---- «Tus números»: la segunda vista de la tarjeta del anillo (Daniel, 2026-12-16). Se llega deslizando, con el botón «Tus números ›» o con los puntitos ---- */
+/* ---- Las vistas de la tarjeta del anillo (Daniel, 2026-12-16): el anillo y, a la derecha, UNA por cada servicio que ya tienes. Se llega deslizando, con el botón de abajo (trae el nombre del servicio que sigue) o con los puntitos ---- */
 .hm-hero[data-pager] { touch-action: pan-y; }
-.hm-pager { display: flex; align-items: center; width: 100%; gap: .5rem; }
-.hm-pg-l, .hm-pg-r { flex: 1 1 0; min-width: 0; display: flex; }
+.hm-pager { display: grid; grid-template-columns: minmax(0, .5fr) auto minmax(0, 1.5fr); align-items: center; width: 100%; min-height: 2.5rem; gap: .5rem; }
+.hm-many.hm-pager { grid-template-columns: minmax(0, .25fr) auto minmax(0, 1.75fr); }
+.hm-pg-l, .hm-pg-r { min-width: 0; display: flex; }
 .hm-pg-r { justify-content: flex-end; }
 .hm-dots { display: inline-flex; flex: 0 0 auto; }
 .hm-dot { position: relative; width: 1.6rem; height: 2rem; border: 0; background: transparent; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .hm-dot::before { content: ""; position: absolute; left: 50%; top: 50%; width: .5rem; height: .5rem; border-radius: 99px; transform: translate(-50%, -50%); background: var(--mi-line); transition: width .2s, background .2s; }
 .hm-dot.on::before { width: 1.2rem; background: var(--hm-acc); }
-.hm-pg-next { display: inline-flex; align-items: center; gap: .05rem; min-height: 2.5rem; padding: 0 .35rem 0 .75rem; border: 1px solid var(--mi-line); border-radius: 99px; background: var(--mi-card); color: var(--hm-acc); font-size: .78rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
-.hm-pg-next svg { width: 1.15rem; height: 1.15rem; }
-.hm-back { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .05rem; min-height: 2.75rem; padding: 0 .8rem 0 .4rem; border: 1px solid var(--mi-line); border-radius: 99px; background: var(--mi-card); color: var(--hm-acc); font-size: .8rem; font-weight: 700; cursor: pointer; }
-.hm-back svg { width: 1.25rem; height: 1.25rem; }
-.hm-k .hm-ov { margin-left: .2rem; }
-.hm-klist { display: grid; gap: .55rem; width: 100%; min-width: 0; }
-.hm-kc { text-align: start; box-shadow: none; }
+.hm-pg-next { display: inline-flex; align-items: center; gap: .05rem; min-width: 0; max-width: 100%; min-height: 2.5rem; padding: 0 .35rem 0 .75rem; border: 1px solid var(--mi-line); border-radius: 99px; background: var(--mi-card); color: var(--hm-acc); font-size: .78rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.hm-pg-next span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hm-pg-next svg { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; }
+.hm-many .hm-dot { width: 1.2rem; }
+.hm-many .hm-dot.on::before { width: .9rem; }
+.hm-back { flex: 0 0 auto; display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--mi-line); border-radius: 50%; background: var(--mi-card); color: var(--hm-acc); cursor: pointer; }
+.hm-back svg { width: 1.3rem; height: 1.3rem; }
+.hm-ovs { flex: 1 1 auto; display: flex; align-items: center; gap: .45rem; margin-left: .15rem; letter-spacing: .08em; }
+.hm-ovs i { flex: 0 0 auto; width: .6rem; height: .6rem; border-radius: 3px; background: var(--svc); }
+.hm-ovs span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 22rem) { .hm-ovs { letter-spacing: .02em; font-size: .62rem; } .hm-pager { gap: .3rem; } .hm-pg-next { padding: 0 .25rem 0 .6rem; } .hm-many .hm-dot { width: 1rem; } .hm-many .hm-dot.on::before { width: .8rem; } }
+.hm-kc { display: flex; flex-direction: column; align-items: stretch; gap: .55rem; min-height: 13.5rem; padding: .9rem; text-align: start; box-shadow: none; }
+.hm-kc .hm-big { font-size: 2.1rem; }
+.hm-kc .hm-big.hm-bs { font-size: 1.5rem; }
+.hm-kopen { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .7rem; border-top: 1px solid var(--mi-line); color: var(--hm-acc); font-size: .82rem; font-weight: 700; }
+.hm-kopen svg { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; }
 .hm-kt { display: grid; gap: .3rem; }
 .hm-ktb { display: block; height: .38rem; border-radius: 99px; background: var(--mi-soft); overflow: hidden; }
 .hm-ktb i { display: block; height: 100%; border-radius: inherit; background: var(--svc); }
 .hm-kt small { font-size: .72rem; color: var(--mi-muted); line-height: 1.25; }
-.hm-knote { display: flex; align-items: center; gap: .6rem; margin: 0; padding: .55rem .7rem; border: 1px dashed var(--mi-line); border-radius: 14px; color: var(--mi-muted); font-size: .78rem; line-height: 1.3; }
-.hm-kn-i { flex: 0 0 auto; display: inline-flex; opacity: .7; }
-.hm-kn-i .mi-svc-logo { width: 1.9rem; height: 1.9rem; border-radius: 10px; background: var(--svc); }
-.hm-kn-i .mi-svc-logo svg { width: 1.05rem; height: 1.05rem; }
 @keyframes hm-in-r { from { opacity: 0; transform: translateX(1.4rem); } }
 @keyframes hm-in-l { from { opacity: 0; transform: translateX(-1.4rem); } }
 .hm-in-r { animation: hm-in-r .28s ease-out both; }
