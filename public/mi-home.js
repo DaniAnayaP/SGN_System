@@ -26,7 +26,7 @@ const TXT = {
         hm_lb_on: 'Activo', hm_lb_av: 'Por contratar', hm_lb_trial: 'En prueba', hm_lb_soon: 'Próximamente', hm_lb_day: '1 día', hm_lb_days: '{n} días',
         hm_cap: 'Toca un servicio del anillo para ver cómo va.', hm_cap_first: 'Elige tu primer servicio: {n} días gratis, sin tarjeta.',
         hm_leg_on: 'Contratado', hm_leg_trial: 'En prueba', hm_leg_req: 'Solicitado', hm_leg_av: 'Disponible',
-        hm_today: 'Hoy', hm_svc: 'Mis servicios', hm_more: 'Puedes agregar', hm_more_all: 'Ver todos', hm_biz: 'Mis negocios', hm_biz_add: 'Agregar', hm_biz_next: 'Cita {date}', hm_biz_none: 'Sin citas',
+        hm_today: 'Hoy', hm_svc: 'Mis servicios', hm_biz: 'Mis negocios', hm_biz_add: 'Agregar', hm_biz_next: 'Cita {date}', hm_biz_none: 'Sin citas',
         hm_t_inv1: '1 factura por pedir', hm_t_inv: '{n} facturas por pedir', hm_t_inv_late1: 'Una ya venció', hm_t_inv_late: 'Ya vencieron {n}', hm_t_inv_next: 'La primera vence el {date}',
         hm_t_debt: 'Pago de «{name}»', hm_t_debt_due: 'Vence el {date} · {amt}', hm_t_debt_late: 'Venció el {date} · {amt}',
         hm_t_trial: 'Termina tu prueba de {svc}', hm_t_trial_d: 'Quedan {n} días · puedes contratarlo', hm_t_trial_d1: 'Queda 1 día · puedes contratarlo',
@@ -57,7 +57,7 @@ const TXT = {
         hm_lb_on: 'Active', hm_lb_av: 'Available', hm_lb_trial: 'In trial', hm_lb_soon: 'Coming soon', hm_lb_day: '1 day', hm_lb_days: '{n} days',
         hm_cap: 'Tap a service on the ring to see how it is going.', hm_cap_first: 'Pick your first service: {n} days free, no card.',
         hm_leg_on: 'Subscribed', hm_leg_trial: 'In trial', hm_leg_req: 'Requested', hm_leg_av: 'Available',
-        hm_today: 'Today', hm_svc: 'My services', hm_more: 'You can add', hm_more_all: 'See all', hm_biz: 'My businesses', hm_biz_add: 'Add', hm_biz_next: 'Appt. {date}', hm_biz_none: 'No appointments',
+        hm_today: 'Today', hm_svc: 'My services', hm_biz: 'My businesses', hm_biz_add: 'Add', hm_biz_next: 'Appt. {date}', hm_biz_none: 'No appointments',
         hm_t_inv1: '1 invoice to request', hm_t_inv: '{n} invoices to request', hm_t_inv_late1: 'One is overdue', hm_t_inv_late: '{n} are overdue', hm_t_inv_next: 'The first is due {date}',
         hm_t_debt: 'Payment of “{name}”', hm_t_debt_due: 'Due {date} · {amt}', hm_t_debt_late: 'Was due {date} · {amt}',
         hm_t_trial: 'Your {svc} trial is ending', hm_t_trial_d: '{n} days left · you can subscribe', hm_t_trial_d1: '1 day left · you can subscribe',
@@ -325,10 +325,6 @@ window.MiHome = function MiHome(H) {
         return `<button type="button" class="hm-tile" style="--svc:${COLOR[d.id]}" ${d.openAttrs} data-svc-tile="${esc(d.tile || d.id)}"><span class="hm-th">${smallLogo(d)}<b>${esc(d.title)}</b></span>${pill(u)}`
             + (m.big ? `<span class="hm-big${m.small ? ' hm-bs' : ''}">${esc(m.big)}${m.unit ? `<small>${esc(m.unit)}</small>` : ''}</span>` : '') + (m.sub ? `<span class="hm-sub">${esc(m.sub)}</span>` : '') + '</button>';
     }
-    // lo que todavía NO está activo (pedido, por probar, prueba o contrato terminados): una ficha chica de lado a lado; al tocarla se abre su historia (ahí están «Probar mes de prueba», «Contratar» y el pago)
-    function moreChip(d) {
-        return `<button type="button" class="hm-biz hm-more-chip" style="--svc:${COLOR[d.id]}" data-act="um-info" data-svc="${d.id}" data-svc-tile="${esc(d.tile || d.id)}">${smallLogo(d)}<span><b>${esc(d.title)}</b><small>${esc(pillText(me(d.id)))}</small></span></button>`;
-    }
     // «Mis aliados»: la tarjeta que arma mi-allies.js; sin sus datos todavía (o si no cargaron), la fila «Mis negocios» de siempre
     function alliesCard(ctx) {
         const alm = H.allies && H.allies(); const html = alm && alm.homeCard ? alm.homeCard(ctx.links.map((l) => l.id), ctx.allLinks.length) : '';
@@ -342,7 +338,7 @@ window.MiHome = function MiHome(H) {
 
     // ---------- Las vistas de números: una por cada servicio que ya tienes (Daniel, 2026-12-16) ----------
     // La tarjeta de arriba tiene el anillo (vista 0) y, a la derecha, UNA vista por servicio contratado o en prueba (vistas 1…n). Arriba dice el nombre del servicio.
-    // Lo que se pidió y aún no se confirma (por ejemplo Facturas) no tiene vista: no tiene números todavía y sigue en «Puedes agregar».
+    // Lo que se pidió y aún no se confirma (por ejemplo Facturas) no tiene vista: no tiene números todavía; se ve en las líneas del anillo y en la pestaña Servicios.
     const BACK = SVG('<path d="M15 6l-6 6 6 6"/>');
     function pagerBar(page, names) {
         const n = names.length; // names[0] = el anillo; names[k] = el servicio de la vista k
@@ -473,21 +469,18 @@ window.MiHome = function MiHome(H) {
         if (emptyAll) {
             body = firstCard(trialDays);
         } else {
-            const liveIds = []; const waitIds = []; const discoverIds = [];
+            const liveIds = [];
             for (const d of defs) {
                 const u = me(d.id);
                 if (!u) continue;
                 if (listed(d.id)) liveIds.push(d.id);
-                else if (u.state === 'requested') waitIds.push(d.id);
-                else if (u.state !== 'not_ready' && u.state !== 'closed') discoverIds.push(d.id);
             }
-            const moreIds = waitIds.concat(discoverIds); // «Mis servicios» lleva SOLO lo activo; lo demás (primero lo que espera confirmación) va en «Puedes agregar»
+            // «Mis servicios» lleva SOLO lo activo. Lo que aún no se contrata (por probar, pedido, prueba o contrato terminados) NO se repite aquí (Daniel, 2026-12-16): ya está en las líneas del anillo y en la pestaña Servicios
             const dOf = (id) => defs.find((d) => d.id === id);
             const live = liveIds.filter((id) => id !== 'finance').map((id) => liveTile(dOf(id)));
             const mine = (liveIds.includes('finance') ? finTile(dOf('finance')) : '') + (live.length ? `<div class="hm-grid">${live.join('')}</div>` : '');
             body = todayCard(items) + (mine ? `<section class="hm-sec" aria-labelledby="hm-svc-t"><div class="hm-sl"><span id="hm-svc-t">${esc(T('hm_svc'))}</span><a role="button" tabindex="0" data-act="tab" data-tab="services">${esc(T('manage'))}</a></div>${mine}</section>` : '')
-                + (ctx.links.length || ctx.allLinks.length ? alliesCard(ctx) : '') // «Mis aliados» va debajo de «Mis servicios» y antes de «Puedes agregar» (Daniel, 2026-12-16)
-                + (moreIds.length ? `<section class="hm-sec" aria-labelledby="hm-more-t"><div class="hm-sl"><span id="hm-more-t">${esc(T('hm_more'))}</span><a role="button" tabindex="0" data-act="tab" data-tab="services">${esc(T('hm_more_all'))}</a></div><div class="hm-bizrow hm-more">${moreIds.map((id) => moreChip(dOf(id))).join('')}</div></section>` : '')
+                + (ctx.links.length || ctx.allLinks.length ? alliesCard(ctx) : '') // «Mis aliados» va debajo de «Mis servicios»
                 + (ctx.learn || '');
         }
         return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}${dock ? ' hm-dockon' : ''}" style="--el:${el.toFixed(2)}s">${hero}${body}${dock}</main>`;
