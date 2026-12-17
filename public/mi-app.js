@@ -448,12 +448,18 @@ function screenTitle() {
 // Novedades (Daniel, 2026-12-17): en un día festivo la barra de Inicio toma los colores y el dibujo de la fecha, con su frase corta y un botón (destello) que abre «Novedades»; las demás pantallas solo toman el color
 // Inicio de Umbral (Daniel, 2026-12-17: «quitar Inicio y subir lo de Hola, Dani»): en lugar del nombre de la pantalla, la barra lleva la foto, el saludo y la fecha (la pestaña de abajo ya dice dónde estás).
 const umbralHome = () => !!(home && S.me && S.me.umbral && !S.view && S.tab === 'home');
+// Cuenta (Daniel, 2026-12-17: «el nombre y número quizá sea bueno subirlo para liberar espacio»; «Si así», maqueta «Cuenta con el nombre en el encabezado»): en la pantalla principal de Cuenta, la barra lleva la foto, el nombre
+// y el número (igual que Inicio lleva la foto y el saludo) en lugar del título «Cuenta» y del bloque grande de abajo. Las pantallas de adentro (Apariencia, Seguridad…) siguen con su título.
+const accountTop = () => (S.me && !S.view && S.tab === 'me' && person()) || null;
 const topBar = (bell) => {
     const x = dt && bell ? dt.topBits() : null;
     const hi = bell && umbralHome() ? home.hello({ greeting: greetingText() }) : null;
+    const acc = bell && !hi ? accountTop() : null;
     const brand = hi
         ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${avatar(false)}<div class="mi-hello-txt">${hi.title}${hi.date}${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
-        : `<div class="mi-brand${x ? ' dt-brand' : ''}"><strong>${esc(screenTitle())}</strong>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div>`;
+        : acc
+            ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${avatar(false)}<div class="mi-hello-txt"><strong class="mi-acc-nm">${esc(acc.name)}</strong><small class="mi-hello-date">${esc(ph ? ph.show(acc.phone) : acc.phone)}</small>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
+            : `<div class="mi-brand${x ? ' dt-brand' : ''}"><strong>${esc(screenTitle())}</strong>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div>`;
     return `<header class="mi-top${dt && bell ? dt.topClass() : ''}"${dt && bell ? dt.topAttrs() : ''}>${x ? x.art : ''}${brand}${x ? x.btn : ''}${bell ? bellHtml() : ''}</header>${updateBar()}`;
 };
 function showUpdateBar() { // se pone sin volver a dibujar la pantalla, para no tirar lo que alguien esté escribiendo
@@ -798,10 +804,10 @@ const ME_SCREENS = {
 const meBack = () => `<div class="mi-backbar" style="padding:0 0 .1rem"><button type="button" class="mi-btn ghost small" data-act="me-back">‹ ${esc(T('back'))}</button></div>`;
 const meScreen = (body) => `<main class="mi-main">${meBack()}${body}</main>`;
 function meView() {
-    const p = person(); const v = S.me.verify;
+    const v = S.me.verify;
     const verified = !!(v && v.enabled && v.verified);
     const legal = !!(S.legal && (S.legal.privacy || S.legal.terms));
-    return `<main class="mi-main"><section class="mi-acc-hd"><div class="mi-acc-who"><h1 class="mi-acc-name">${esc(p.name)}</h1><span class="mi-muted">${esc(ph ? ph.show(p.phone) : p.phone)}</span></div>${avatar(true)}</section>
+    return `<main class="mi-main">
         <div class="mi-chips">${verified ? `<span class="mi-pill ok"><i aria-hidden="true">${ACI.check}</i>${esc(T('ac_verified'))}</span>` : ''}<button type="button" class="mi-pill edit" data-act="me-open" data-view="me-profile">${esc(T('ac_profile'))}<i aria-hidden="true">${ACI.chev}</i></button></div>
         <div class="mi-wl">${openRow('me-look', 'brush', T('ac_look'), T('ac_look_sub'))}${openRow('me-security', 'shield', T('ac_sec'), T('ac_sec_sub'))}${openRow('me-privacy', 'eye', T('ac_priv'), T('ac_priv_sub'))}${openRow('me-notif', 'bell', T('ac_notif'), T('ac_notif_sub'))}${acRow({ act: 'lang', attrs: `data-lang="${lang === 'es' ? 'en' : 'es'}"`, icon: 'globe', title: T('lang'), value: lang === 'es' ? 'Español' : 'English' })}${openRow('me-data', 'data', T('ac_data'), T('ac_data_sub'))}</div>
         <div class="mi-wl">${openRow('me-help', 'help', T('ac_help'), T('ac_help_sub'))}${acRow({ act: 'invite', icon: 'heart', title: T('ac_invite'), sub: T('ac_invite_sub'), go: false })}${legal ? openRow('me-legal', 'scale', T('ac_legal'), T('ac_legal_sub')) : ''}</div>

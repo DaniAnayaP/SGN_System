@@ -273,10 +273,8 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 .mi-tab[aria-current="page"] .mi-ph { box-shadow: 0 0 0 2px var(--mi-card), 0 0 0 4px var(--mi-primary-text, var(--mi-primary)); }
 :root[data-theme="dark"] .mi-tab[aria-current="page"] .mi-ph { box-shadow: 0 0 0 2px var(--mi-card), 0 0 0 4px var(--mi-text); }
 
-/* Cuenta: nombre y foto grandes, y la lista grande (ícono + nombre + una línea de ayuda + flecha) en bloques redondeados sin títulos */
-.mi-acc-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
-.mi-acc-who { min-width: 0; display: grid; gap: .25rem; }
-.mi-acc-name { margin: 0; font-size: 1.8rem; line-height: 1.1; overflow-wrap: anywhere; }
+/* Cuenta: la lista grande (ícono + nombre + una línea de ayuda + flecha) en bloques redondeados sin títulos. El nombre, el número y la foto viven en la barra de arriba (2026-12-17): el nombre, en un solo renglón (si es largo, termina en «…») */
+.mi-hello-txt strong.mi-acc-nm { font-size: 1.15rem; -webkit-line-clamp: 1; line-clamp: 1; overflow-wrap: normal; }
 .mi-chips { display: flex; gap: .45rem; flex-wrap: wrap; }
 .mi-pill { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.1rem; padding: .3rem .8rem; border-radius: 10px; border: 0; background: var(--mi-soft); color: var(--mi-text); font: inherit; font-size: .8rem; font-weight: 700; }
 .mi-pill i { display: inline-grid; width: .9rem; height: .9rem; }
