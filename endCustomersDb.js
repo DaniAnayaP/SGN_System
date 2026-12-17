@@ -397,13 +397,15 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
     }
     // «Aliados» (App 2, Daniel 2026-12-16): lo que la persona lleva con ESTE negocio, contado en la base y no sobre las últimas citas: las visitas (citas que el negocio dio por HECHAS), la última de ellas y el servicio que más ha pedido.
     // El servicio de una cita hecha es el que de verdad se dio (final_service_*) y, si el negocio no lo cambió, el que se agendó.
-    function customerStats(clientId, customerId) {
+    // sinceIso (opcional): además cuenta las visitas hechas desde esa fecha (para «recurrente»: 3 o más en 90 días)
+    function customerStats(clientId, customerId, sinceIso) {
         const tz = zoneOf(clientId); const cid = Number(customerId) || 0;
         const n = db.prepare(`SELECT COUNT(*) AS n FROM ec_appointments WHERE client_id = ? AND customer_id = ? AND status = 'done'`).get(clientId, cid);
         const lastRow = db.prepare(`SELECT * FROM ec_appointments WHERE client_id = ? AND customer_id = ? AND status = 'done' ORDER BY starts_at DESC, id DESC LIMIT 1`).get(clientId, cid);
         const fav = db.prepare(`SELECT COALESCE(NULLIF(final_service_name, ''), service_name) AS name, COUNT(*) AS n, MAX(starts_at) AS last FROM ec_appointments
             WHERE client_id = ? AND customer_id = ? AND status = 'done' GROUP BY 1 HAVING name <> '' ORDER BY n DESC, last DESC LIMIT 1`).get(clientId, cid);
-        return { visits: n ? n.n : 0, last: lastRow ? mapAppointment(lastRow, tz, new Map()) : null, favorite: fav ? { name: fav.name, count: fav.n } : null };
+        const rc = sinceIso ? db.prepare(`SELECT COUNT(*) AS n FROM ec_appointments WHERE client_id = ? AND customer_id = ? AND status = 'done' AND starts_at >= ?`).get(clientId, cid, String(sinceIso)) : null;
+        return { visits: n ? n.n : 0, recent: rc ? rc.n : 0, last: lastRow ? mapAppointment(lastRow, tz, new Map()) : null, favorite: fav ? { name: fav.name, count: fav.n } : null };
     }
     // Avisos de «Mi cartera»: lo que el NEGOCIO hizo con las citas de este cliente desde `sinceIso` (la confirmó o la canceló). Solo estado y hora, nunca montos.
     //   · confirmada: cuenta cuando la confirmó alguien del negocio (updated_by no vacío) y todavía no llegó ni la persona avisó «voy en camino» (esos cambios también mueven updated_at y no son avisos)

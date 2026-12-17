@@ -414,25 +414,65 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         // los servicios activos con su precio, las últimas citas y «lo de la última vez» para pedirlo de nuevo en un toque. Todo sale de SU propio registro de cliente en ese negocio (nunca de otros clientes).
         // La marca y el nombre del negocio ya los trae /me (links); aquí solo va lo que cambia con el tiempo. Un negocio que ya no está disponible simplemente no sale.
         const nowMs = Date.now(); const mine = [];
+        const marks = store.getMarks(req.mi.person.id); const sinceIso = ec.isoFromMs(nowMs - ep.RECURRENT_DAYS * 86400000); // la estrella y la clasificación propias de cada negocio; «recurrente» cuenta las visitas de los últimos 90 días
         const brief = (a) => ({ id: a.id, status: a.status, date: a.date, time: a.time, startsAt: a.startsAt, serviceName: a.serviceName, staffName: a.staffName, siteName: a.siteName });
         for (const link of store.listLinks(req.mi.person.id)) {
             const view = ecApi.viewOfClient(link.clientId);
             const customer = view ? endCustomers.getCustomer(link.clientId, link.customerId) : null;
             if (!view || !customer) continue;
             const { upcoming, past } = endCustomers.listCustomerAppointments(link.clientId, link.customerId, nowMs);
-            const stats = endCustomers.customerStats(link.clientId, link.customerId);
+            const stats = endCustomers.customerStats(link.clientId, link.customerId, sinceIso);
+            const mk = marks.get(link.id) || { favorite: false, classId: null };
             const services = endCustomers.listServices(link.clientId, { onlyActive: true }).slice(0, 20).map((x) => ({ id: x.id, name: x.name, durationMin: x.durationMin, price: x.price }));
             const lastSvcId = stats.last ? (stats.last.finalServiceId || stats.last.serviceId || 0) : 0;
             const again = lastSvcId ? services.find((x) => x.id === lastSvcId) : null; // solo si ese servicio todavía existe y está activo
             mine.push({
                 offers: endOffers ? endOffers.listPublic(link.clientId, { personId: req.mi.person.id, customerId: link.customerId }) : [], linkId: link.id, since: customer.createdAt || link.createdAt || '', currency: endCustomers.currencyOf(link.clientId),
                 visits: stats.visits, lastDate: stats.last ? stats.last.date : '', favorite: stats.favorite ? stats.favorite.name : '',
+                starred: mk.favorite, classId: mk.classId, recent: stats.recent, recurrent: stats.recent >= ep.RECURRENT_VISITS,
                 again: again ? { serviceId: again.id, name: again.name, price: again.price, durationMin: again.durationMin, staffId: stats.last.staffId || 0, staffName: stats.last.staffName || '' } : null,
                 next: upcoming.length ? brief(upcoming[0]) : null, upcoming: upcoming.length,
                 history: past.filter((a) => a.status === 'done' || a.status === 'cancelled').slice(0, 5).map(brief), services,
             });
         }
-        res.json({ allies: out.slice(0, ep.DIRECTORY_MAX), mine });
+        res.json({ allies: out.slice(0, ep.DIRECTORY_MAX), mine, classes: store.listClasses(req.mi.person.id) });
+    });
+
+    // ---- «MIS ALIADOS» (Daniel, 2026-12-16): la estrella (favorito) y la clasificación PROPIA de cada negocio. Es privado de la persona: el negocio no lo ve ni lo puede leer; se guarda en su cuenta y vale en todos sus aparatos. ----
+    // Las clasificaciones: nombre de 1 a 24 letras y un color de la paleta (1 a 6); hasta 12 por persona. Crear una que ya existe (mismo nombre) devuelve la misma. Quitar una deja sin clasificar a los negocios que la tenían.
+    const classesBody = (personId, extra) => ({ classes: store.listClasses(personId), ...extra });
+    app.post('/api/public/mi/classes', pageLimiter, secure, withPerson, (req, res) => {
+        const r = ep.readClassBody(req.body);
+        if (r.code) return res.status(400).json({ code: r.code });
+        const out = store.addClass(req.mi.person.id, r.fields.name, r.fields.color);
+        if (out.error) return res.status(409).json({ code: 'CLASS_TOO_MANY' });
+        res.json(classesBody(req.mi.person.id, { class: out.class, already: !!out.already }));
+    });
+    app.put('/api/public/mi/classes/:id', pageLimiter, secure, withPerson, (req, res) => {
+        const r = ep.readClassBody(req.body, { partial: true });
+        if (r.code) return res.status(400).json({ code: r.code });
+        if (!Object.keys(r.fields).length) return res.status(400).json({ code: 'CLASS' });
+        const out = store.updateClass(req.mi.person.id, req.params.id, r.fields);
+        if (out.error === 'NOT_FOUND') return res.status(404).json({ code: 'NOT_FOUND' });
+        if (out.error) return res.status(409).json({ code: 'CLASS_EXISTS' });
+        res.json(classesBody(req.mi.person.id, { class: out.class }));
+    });
+    app.delete('/api/public/mi/classes/:id', pageLimiter, secure, withPerson, (req, res) => {
+        const out = store.deleteClass(req.mi.person.id, req.params.id);
+        if (out.error) return res.status(404).json({ code: 'NOT_FOUND' });
+        res.json(classesBody(req.mi.person.id, { ok: true }));
+    });
+    app.put('/api/public/mi/links/:id/mark', pageLimiter, secure, withPerson, (req, res) => {
+        const b = req.body;
+        if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ code: 'MARK' });
+        const fields = {};
+        if (b.favorite !== undefined) { if (typeof b.favorite !== 'boolean') return res.status(400).json({ code: 'MARK' }); fields.favorite = b.favorite; }
+        if (b.classId !== undefined) { if (b.classId !== null && !(Number.isInteger(b.classId) && b.classId > 0)) return res.status(400).json({ code: 'MARK' }); fields.classId = b.classId; }
+        if (!Object.keys(fields).length) return res.status(400).json({ code: 'MARK' });
+        const out = store.setMark(req.mi.person.id, req.params.id, fields);
+        if (out.error === 'NOT_FOUND') return res.status(404).json({ code: 'NOT_FOUND' });
+        if (out.error) return res.status(400).json({ code: 'NO_CLASS' });
+        res.json({ mark: out.mark });
     });
 
     // ---- vincular un negocio (por su código o la dirección de su QR) ----

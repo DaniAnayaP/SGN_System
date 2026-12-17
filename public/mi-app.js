@@ -333,7 +333,7 @@ const look = typeof window.MiLook === 'function'
 // Aliados (Daniel, 2026-12-15; la pestaña entre Servicios y Actividad): los negocios de SGN que ofrecen sus servicios y la persona puede pedir. mi-allies.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale. Devuelve { visible, view, enter, modal, focus, click, input, reset }.
 const al = typeof window.MiAllies === 'function'
     ? window.MiAllies({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, svcLogo: (l) => svcLogo(l), fmtTime, addTexts: (code, texts) => Object.assign(D[code], texts), link: (code) => linkOnly(code), openBiz: (id, svc, staff, offer) => openService(id, svc, staff, offer), goAdd: (code) => goAdd(code),
-        addBlock: () => addBlock(), openLearn: (linkId) => openLearnFor(linkId), learn: () => lrn, person: () => person(), learnTile: () => learnTile(), focusAdd: () => focusAdd(), dates: () => dt })
+        addBlock: () => addBlock(), openLearn: (linkId) => openLearnFor(linkId), learn: () => lrn, person: () => person(), learnTile: () => learnTile(), focusAdd: () => focusAdd(), dates: () => dt, gotoTab: (tab, keep) => gotoTab(tab, keep) })
     : null;
 const actv = typeof window.MiActivity === 'function'
     ? window.MiActivity({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, dates: () => dt, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
@@ -368,7 +368,7 @@ const dt = typeof window.MiDates === 'function'
     : null;
 // Inicio de Umbral (Daniel, 2026-12-15): el anillo de los siete servicios, «Hoy», las acciones rápidas y cada servicio con su dato. mi-home.js no es obligatorio: sin él, el Inicio de siempre.
 const home = typeof window.MiHome === 'function'
-    ? window.MiHome({ S, T, esc, api, fail, render, store, locale: () => locale(), addTexts: (code, texts) => Object.assign(D[code], texts), fmtDate: (d) => fmtDate(d), fmtTime: (t) => fmtTime(t), svcLogo: (l) => svcLogo(l), defs: () => umDefs(), press: (act, data) => press(act, data), um, fin, inv })
+    ? window.MiHome({ S, T, esc, api, fail, render, store, locale: () => locale(), addTexts: (code, texts) => Object.assign(D[code], texts), fmtDate: (d) => fmtDate(d), fmtTime: (t) => fmtTime(t), svcLogo: (l) => svcLogo(l), defs: () => umDefs(), press: (act, data) => press(act, data), um, fin, inv, allies: () => al })
     : null;
 // Aprieta un botón «invisible» con esa acción: así la hoja del Inicio abre cada pantalla por el mismo camino de siempre, sin repetir su código
 function press(act, data) {

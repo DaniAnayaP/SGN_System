@@ -43,6 +43,18 @@ const TXT = {
         m_al_promo_go: 'Abre el espacio del negocio: en «Promociones» si quieres verlas, o en «Catálogo» si quieres ver todo lo que ofrece.', m_al_promo_go_e: 'Ver las promociones de un taller, o su catálogo completo.',
         m_al_sp_tab: 'Cambia entre las promociones del negocio y su catálogo completo.', m_al_sp_tab_e: 'Para pasar de la oferta del martes a todos sus servicios.',
         m_al_clear: 'Quita la búsqueda y los filtros y vuelve a mostrar todos los negocios.', m_al_clear_e: 'Cuando buscaste algo y ya quieres ver todo de nuevo.',
+        m_al_cf: 'Filtra tus aliados: «Todos», «Favoritos» o una de tus clasificaciones. Toca una para ver solo esos negocios.', m_al_cf_e: 'Toca «Mascotas» para ver solo la veterinaria y la estética de tu perro.',
+        m_al_class: 'Abre «Clasificar»: ahí le pones a este negocio la clasificación que tú quieras y lo marcas como favorito con la estrella. Solo tú lo ves; el negocio no se entera.', m_al_class_e: 'Marca tu barbería con la estrella para que salga primero en Inicio.',
+        m_al_class_new: 'Crea una clasificación tuya: le pones nombre y color (hasta 12). Después la puedes usar en cualquier aliado.', m_al_class_new_e: 'Por ejemplo «Familia», en rosa.',
+        m_al_cl_pick: 'Escoge cómo clasificar este negocio. Se guarda al momento y solo tú lo ves.', m_al_cl_pick_e: 'Escoge «Mascotas» para la veterinaria.',
+        m_al_cl_fav: 'Prende o apaga la estrella de este negocio. Los favoritos salen primero en el resumen de Inicio.', m_al_cl_fav_e: 'Tu barbería de siempre, siempre a la mano.',
+        m_al_cl_new: 'Crea tu propia clasificación con el nombre y el color que quieras.', m_al_cl_new_e: 'Por ejemplo «Para el negocio».',
+        m_al_cl_edit: 'Cambia el nombre o el color de esta clasificación, o quítala. Si la quitas, los negocios que la tenían quedan sin clasificar.', m_al_cl_edit_e: 'Si te equivocaste al escribir el nombre.',
+        m_al_cl_color: 'Escoge el color de esta clasificación.', m_al_cl_color_e: 'El color sale en la etiqueta de cada negocio.',
+        m_al_cl_save: 'Guarda la clasificación.', m_al_cl_save_e: 'Después ya la puedes usar en cualquier aliado.',
+        m_al_cl_back: 'Regresa a la lista de clasificaciones sin guardar lo que escribiste.', m_al_cl_back_e: 'Si ya no quieres crearla.',
+        m_al_cl_del: 'Quita esta clasificación. Los negocios que la tenían quedan sin clasificar; tus favoritos no se tocan.', m_al_cl_del_e: 'Si ya no la usas.',
+        m_al_home_open: 'Abre este aliado en la pestaña Aliados: su cita, su historial y lo que ofrece.', m_al_home_open_e: 'Para ver tu cita con la barbería.',
         m_al_pin: 'Te lleva al formulario de «＋ Agregar un aliado» con el código de este negocio ya escrito, para que pongas el PIN que usabas allí.', m_al_pin_e: 'Si ya eras cliente de esa barbería, con otro PIN.',
         h_s_start3_t: 'Actividad', h_s_start3_w: 'Todo lo que pasa en tu cuenta, en orden, con los avisos que necesitan algo de ti arriba.', h_s_start3_e: 'Una cita confirmada, un gasto que registraste o un aviso de seguridad.',
         h_s_start4_t: 'Cuenta', h_s_start4_w: 'Tu perfil, cómo se ve la app, tu seguridad, tus notificaciones, tus datos y la ayuda.', h_s_start4_e: 'Aquí cambias tu foto, tu PIN o a qué hora no quieres avisos.',
@@ -126,6 +138,18 @@ const TXT = {
         m_al_promo_go: 'Opens the business’s space: on “Promotions” if you want to see them, or on “Catalog” if you want to see everything it offers.', m_al_promo_go_e: 'See a garage’s promotions, or its complete catalog.',
         m_al_sp_tab: 'Switches between the business’s promotions and its complete catalog.', m_al_sp_tab_e: 'To go from Tuesday’s offer to all its services.',
         m_al_clear: 'Clears the search and the filters and shows every business again.', m_al_clear_e: 'When you searched for something and want to see everything again.',
+        m_al_cf: 'Filter your allies: “All”, “Favorites” or one of your categories. Tap one to see only those businesses.', m_al_cf_e: 'Tap “Pets” to see only the vet and the groomer for your dog.',
+        m_al_class: 'Opens “Classify”: there you give this business the category you want and mark it as a favorite with the star. Only you see it; the business does not find out.', m_al_class_e: 'Mark your barbershop with the star so it shows first on Home.',
+        m_al_class_new: 'Create a category of your own: you give it a name and a color (up to 12). Then you can use it on any ally.', m_al_class_new_e: 'For example “Family”, in pink.',
+        m_al_cl_pick: 'Pick how to classify this business. It is saved right away and only you see it.', m_al_cl_pick_e: 'Pick “Pets” for the vet.',
+        m_al_cl_fav: 'Turns the star of this business on or off. Favorites show first in the Home summary.', m_al_cl_fav_e: 'Your usual barbershop, always at hand.',
+        m_al_cl_new: 'Create your own category with the name and color you want.', m_al_cl_new_e: 'For example “For the business”.',
+        m_al_cl_edit: 'Change the name or the color of this category, or remove it. If you remove it, the businesses that had it become not classified.', m_al_cl_edit_e: 'If you made a typo in the name.',
+        m_al_cl_color: 'Pick the color of this category.', m_al_cl_color_e: 'The color shows on the label of each business.',
+        m_al_cl_save: 'Saves the category.', m_al_cl_save_e: 'Then you can use it on any ally.',
+        m_al_cl_back: 'Goes back to the list of categories without saving what you typed.', m_al_cl_back_e: 'If you no longer want to create it.',
+        m_al_cl_del: 'Removes this category. The businesses that had it become not classified; your favorites are not touched.', m_al_cl_del_e: 'If you no longer use it.',
+        m_al_home_open: 'Opens this ally in the Allies tab: its appointment, its history and what it offers.', m_al_home_open_e: 'To see your appointment at the barbershop.',
         m_al_pin: 'Takes you to the “＋ Add an ally” form with this business’s code already typed, so you enter the PIN you used there.', m_al_pin_e: 'If you were already a customer of that barbershop, with another PIN.',
         h_s_start3_t: 'Activity', h_s_start3_w: 'Everything that happens in your account, in order, with the notices that need something from you on top.', h_s_start3_e: 'A confirmed appointment, an expense you recorded or a security notice.',
         h_s_start4_t: 'Account', h_s_start4_w: 'Your profile, how the app looks, your security, your notifications, your data and help.', h_s_start4_e: 'Here you change your photo, your PIN or the hours you do not want notices.',
@@ -178,6 +202,7 @@ const TXT = {
 
 // Modo ayuda: de un elemento tocado a su explicación. Primero por la acción exacta (data-act + su dato), luego por familia; sin nada = explicación general.
 const BY_ACT = {
+    'al-cf': 'al_cf', 'al-class': 'al_class', 'al-class-new': 'al_class_new', 'al-cl-pick': 'al_cl_pick', 'al-cl-fav': 'al_cl_fav', 'al-cl-new': 'al_cl_new', 'al-cl-edit': 'al_cl_edit', 'al-cl-color': 'al_cl_color', 'al-cl-save': 'al_cl_save', 'al-cl-back': 'al_cl_back', 'al-cl-del': 'al_cl_del', 'al-home-open': 'al_home_open',
     'al-dm-off': 'al_dm_off', 'al-offers-only': 'al_offers_only', 'al-clear': 'al_clear', 'al-space': 'al_space', 'al-promo': 'al_promo', 'al-promo-go': 'al_promo_go', 'al-sp-tab': 'al_sp_tab',
     'dt-news': 'dt_news', 'dt-next': 'dt_next', 'dt-see': 'dt_see', 'dt-fest': 'dt_fest', 'dt-share': 'dt_share', 'dt-cat': 'dt_cat', 'dt-phrase-share': 'dt_phrase_share', 'dt-promo': 'dt_promo', 'dt-promo-all': 'dt_promo_all', 'dt-back': 'back', 'dt-retry': 'um_retry',
     bell: 'bell', lang: 'lang', logout: 'logout', 'delete-ask': 'delete', invite: 'invite', install: 'install', 'me-back': 'back', 'svc-back': 'back', 'notices-back': 'back', 'fin-home': 'svc_home', 'inv-home': 'svc_home', 'act-back': 'back', 'fin-more': 'more', 'inv-more': 'more', 'sp-more': 'more', 'act-more': 'more',
@@ -190,7 +215,7 @@ const BY_ACT = {
 };
 const TABS = ['home', 'services', 'allies', 'news', 'act', 'me'];
 // Los botones que solo cambian de pantalla: su explicación trae «Ir ahí» (así se puede recorrer toda la app con el Modo ayuda prendido)
-const NAV = new Set(['tab', 'me-open', 'me-back', 'al-open', 'al-back', 'svc-open', 'svc-consent', 'svc-back', 'fin-open', 'fin-home', 'fin-sub', 'fin-item-open', 'fin-item-back', 'fin-item-new', 'fin-item-edit', 'fin-item-form-back', 'fin-ev-open', 'fin-val-open', 'inv-open', 'inv-home', 'sp-open', 'sp-open-space', 'notices-back', 'act-back', 'dt-news', 'dt-next', 'dt-see', 'dt-fest', 'dt-back']);
+const NAV = new Set(['tab', 'me-open', 'me-back', 'al-open', 'al-home-open', 'al-back', 'svc-open', 'svc-consent', 'svc-back', 'fin-open', 'fin-home', 'fin-sub', 'fin-item-open', 'fin-item-back', 'fin-item-new', 'fin-item-edit', 'fin-item-form-back', 'fin-ev-open', 'fin-val-open', 'inv-open', 'inv-home', 'sp-open', 'sp-open-space', 'notices-back', 'act-back', 'dt-news', 'dt-next', 'dt-see', 'dt-fest', 'dt-back']);
 
 window.MiHelp = function MiHelp(H) {
     const { S, T, esc } = H;

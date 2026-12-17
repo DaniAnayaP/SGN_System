@@ -56,6 +56,15 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
             UNIQUE(client_id, customer_id)
         );
         CREATE INDEX IF NOT EXISTS idx_ec_person_links_person ON ec_person_links(person_id);
+        -- «Mis aliados» (Daniel, 2026-12-16): las clasificaciones PROPIAS de cada persona (nombre y color, de la paleta 1 a 6) para sus negocios. Es privado: el negocio no lo ve. El favorito y la clasificación de cada negocio van en su vínculo (favorite, class_id).
+        CREATE TABLE IF NOT EXISTS ec_person_classes (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            name       TEXT NOT NULL,
+            color      INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_person_classes_person ON ec_person_classes(person_id);
         -- PIN perdido (Pulido de Mi cartera): cada restablecimiento que hace el equipo de soporte de SGN. Solo queda el HASH del PIN temporal (y se borra al usarse, cerrarse o vencer); el PIN nunca se guarda.
         CREATE TABLE IF NOT EXISTS ec_person_pin_resets (
             id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -116,6 +125,9 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     // ec_person_push_sent = qué avisos ya se mandaron a la persona (para no repetirlos); se limpia con el tiempo.
     if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'push_prefs')) db.exec("ALTER TABLE ec_persons ADD COLUMN push_prefs TEXT NOT NULL DEFAULT ''");
     if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'tours_seen')) db.exec("ALTER TABLE ec_persons ADD COLUMN tours_seen TEXT NOT NULL DEFAULT ''");
+    // «Mis aliados»: la estrella (favorite) y la clasificación propia (class_id → ec_person_classes; vacío = sin clasificar) de cada negocio ligado
+    if (!db.prepare('PRAGMA table_info(ec_person_links)').all().some((c) => c.name === 'favorite')) db.exec('ALTER TABLE ec_person_links ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0');
+    if (!db.prepare('PRAGMA table_info(ec_person_links)').all().some((c) => c.name === 'class_id')) db.exec('ALTER TABLE ec_person_links ADD COLUMN class_id INTEGER');
     db.exec(`
         CREATE TABLE IF NOT EXISTS ec_person_push (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -289,6 +301,47 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     };
     const getLink = (personId, linkId) => mapLink(db.prepare('SELECT * FROM ec_person_links WHERE person_id = ? AND id = ?').get(personId, Number(linkId) || 0));
     const findLinkByClient = (personId, clientId) => mapLink(db.prepare('SELECT * FROM ec_person_links WHERE person_id = ? AND client_id = ?').get(personId, clientId));
+    // ---- «Mis aliados» (Daniel, 2026-12-16): favoritos y clasificaciones PROPIAS de la persona (privadas: el negocio no lo ve) ----
+    const mapClass = (r) => (r ? { id: r.id, name: r.name, color: r.color } : null);
+    const classKey = (v) => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const getClass = (personId, classId) => mapClass(db.prepare('SELECT * FROM ec_person_classes WHERE person_id = ? AND id = ?').get(personId, Number(classId) || 0));
+    const listClasses = (personId) => db.prepare('SELECT * FROM ec_person_classes WHERE person_id = ? ORDER BY id').all(personId).map(mapClass);
+    // Crear una clasificación. Si ya tiene una con ese nombre (sin importar mayúsculas ni acentos), se devuelve esa misma: así tocar una sugerida dos veces no la repite.
+    const addClass = db.transaction((personId, name, color) => {
+        const all = listClasses(personId);
+        const same = all.find((c) => classKey(c.name) === classKey(name));
+        if (same) return { class: same, already: true };
+        if (all.length >= ep.CLASS_MAX) return { error: 'TOO_MANY' };
+        const id = db.prepare('INSERT INTO ec_person_classes (person_id, name, color, created_at) VALUES (?, ?, ?, ?)').run(personId, name, color, nowIso()).lastInsertRowid;
+        return { class: getClass(personId, id) };
+    });
+    const updateClass = db.transaction((personId, classId, fields) => {
+        const cur = getClass(personId, classId);
+        if (!cur) return { error: 'NOT_FOUND' };
+        const name = fields.name !== undefined ? fields.name : cur.name; const color = fields.color !== undefined ? fields.color : cur.color;
+        if (listClasses(personId).some((c) => c.id !== cur.id && classKey(c.name) === classKey(name))) return { error: 'EXISTS' };
+        db.prepare('UPDATE ec_person_classes SET name = ?, color = ? WHERE id = ? AND person_id = ?').run(name, color, cur.id, personId);
+        return { class: getClass(personId, cur.id) };
+    });
+    // Quitar una clasificación: los negocios que la tenían quedan «sin clasificar» (ellos y sus favoritos no se tocan)
+    const deleteClass = db.transaction((personId, classId) => {
+        const cur = getClass(personId, classId);
+        if (!cur) return { error: 'NOT_FOUND' };
+        db.prepare('UPDATE ec_person_links SET class_id = NULL WHERE person_id = ? AND class_id = ?').run(personId, cur.id);
+        db.prepare('DELETE FROM ec_person_classes WHERE id = ? AND person_id = ?').run(cur.id, personId);
+        return { ok: true };
+    });
+    // La estrella y la clasificación de cada negocio ligado: Map(linkId → { favorite, classId })
+    const getMarks = (personId) => new Map(db.prepare('SELECT id, favorite, class_id FROM ec_person_links WHERE person_id = ?').all(personId).map((r) => [r.id, { favorite: !!r.favorite, classId: r.class_id || null }]));
+    // marcar un negocio: favorite (true/false) y/o classId (el de una clasificación PROPIA, o null = sin clasificar)
+    const setMark = db.transaction((personId, linkId, fields) => {
+        const link = getLink(personId, linkId);
+        if (!link) return { error: 'NOT_FOUND' };
+        if (fields.classId !== undefined && fields.classId !== null && !getClass(personId, fields.classId)) return { error: 'NO_CLASS' };
+        if (fields.favorite !== undefined) db.prepare('UPDATE ec_person_links SET favorite = ? WHERE id = ?').run(fields.favorite ? 1 : 0, link.id);
+        if (fields.classId !== undefined) db.prepare('UPDATE ec_person_links SET class_id = ? WHERE id = ?').run(fields.classId, link.id);
+        return { mark: getMarks(personId).get(link.id) };
+    });
     function addLink(personId, clientId, customerId) {
         const existing = findLinkByClient(personId, clientId);
         if (existing) return { link: existing, already: true };
@@ -453,7 +506,7 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     return {
         markTourSeen, setPushPrefs, savePushDevice, pushDevices, hasPushDevices, personsWithPush, removePushByToken, removePushById, pruneOrphanPush, notePushResult, dropFailingPush, pushWasSent, markPushSent, prunePushSent,
         getPerson, findByPhone, createPerson, registerFailedLogin, resetFailedLogin, isLocked, createSession, getSessionPerson, getSessionInfo, lockSession, unlockSession, setLockSettings, deleteSession, purgeExpiredSessions, updateProfile,
-        savePhoto, removePhoto, getPhoto, photoNeedsAdopt, adoptCurrentPhoto, listSavedPhotos, useSavedPhoto, deleteSavedPhoto, listLinks, listClientIdsByContactPhone, getLink, findLinkByClient, addLink, removeLink, deletePerson, onDeletePerson, mintBusinessSession, revokeBusinessSessions,
+        savePhoto, removePhoto, getPhoto, photoNeedsAdopt, adoptCurrentPhoto, listSavedPhotos, useSavedPhoto, deleteSavedPhoto, listLinks, listClasses, addClass, updateClass, deleteClass, getMarks, setMark, listClientIdsByContactPhone, getLink, findLinkByClient, addLink, removeLink, deletePerson, onDeletePerson, mintBusinessSession, revokeBusinessSessions,
         deleteAllSessions, closePendingResets, createPinReset, getLiveTempHash, consumeTempPin, setNewPin, markNoticesSeen, setNoticePrefs, countRecentResets, listPinResets, getPendingReset, purgeExpiredResets,
     };
 };

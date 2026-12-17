@@ -2,6 +2,7 @@
 //   · Un ANILLO con los siete servicios de Umbral, uno por tramo y en su color: lleno = contratado, se va vaciando = en prueba (los días que quedan), rayado = solicitud enviada, tenue = disponible, gris = próximamente.
 //     Se dibuja solo al abrir la app (una vez; si la persona apagó las animaciones, aparece quieto). Tocar un tramo abre su resumen (si ya lo tiene) o la hoja «Conocer el servicio» (si no).
 //   · Un aviso chico «N cosas por atender hoy · Ver» ABAJO, encima de la barra de navegación (Daniel, 2026-12-16: arriba no sale ninguna franja, ni siquiera la de «Todo al día»; sin pendientes no sale nada) y la lista «Hoy»: sus citas, las facturas por pedir, los pagos que vencen, las pruebas que terminan y los avisos de Plan Equipo. Todo sale de datos que la app YA tiene.
+//   · «MIS ALIADOS» (Daniel, 2026-12-16): debajo de «Mis servicios», una tarjeta con la cita más próxima y los aliados que más importan (favoritos y recurrentes); la arma mi-allies.js con lo que ya leyó de /allies y reemplaza la fila «Mis negocios» (que sigue como respaldo mientras llegan los datos o si no cargan).
 //   · Cuatro acciones rápidas (Gasto, Ingreso, Factura, Negocio): abren el formulario de siempre sin pasar primero por el servicio. Solo salen las de los servicios que la persona ya tiene.
 //   · Cada servicio activo con su dato vivo (Finanzas: el saldo del mes; Facturas: cuántas faltan por pedir; Plan Equipo: espacios y avisos) y los que aún no usa, en «Por descubrir» con su prueba.
 //   · El ojito oculta los montos (se recuerda en este aparato). Sin servicios todavía no hay pantalla vacía: el anillo completo, tenue, invita a empezar la prueba.
@@ -138,12 +139,17 @@ window.MiHome = function MiHome(H) {
         HM.busy = true;
         try {
             const jobs = [];
-            if (listed('finance')) jobs.push(loadFin()); else { HM.fin = null; HM.items = []; }
-            if (listed('invoices')) jobs.push(loadInv()); else HM.inv = null;
+            let other = 0; let alDid = false;
+            if (listed('finance')) { jobs.push(loadFin()); other += 1; } else { HM.fin = null; HM.items = []; }
+            if (listed('invoices')) { jobs.push(loadInv()); other += 1; } else HM.inv = null;
+            // los aliados (para la tarjeta «Mis aliados»): mi-allies.js los pide como mucho cada 2 minutos; si no hay nada nuevo, no se repinta
+            const alm = H.allies && H.allies();
+            if (alm && alm.newsLoad && S.me && S.me.links && S.me.links.length) jobs.push(alm.newsLoad().then((did) => { alDid = !!did; return true; }, () => true));
             if (!jobs.length) { HM.at = Date.now(); return; } // nada que leer: no hay por qué repintar
             const done = await Promise.all(jobs);
             if (done.includes(false)) return; // la sesión terminó: ya se avisó
             HM.at = Date.now();
+            if (!other && !alDid) return; // lo único que se pidió no trajo nada nuevo
         } finally { HM.busy = false; }
         if (S.tab === 'home' && !S.view && (!S.modal || S.modal.type === 'home-svc')) H.render();
     }
@@ -308,6 +314,11 @@ window.MiHome = function MiHome(H) {
     function moreChip(d) {
         return `<button type="button" class="hm-biz hm-more-chip" style="--svc:${COLOR[d.id]}" data-act="um-info" data-svc="${d.id}" data-svc-tile="${esc(d.tile || d.id)}">${smallLogo(d)}<span><b>${esc(d.title)}</b><small>${esc(pillText(me(d.id)))}</small></span></button>`;
     }
+    // «Mis aliados»: la tarjeta que arma mi-allies.js; sin sus datos todavía (o si no cargaron), la fila «Mis negocios» de siempre
+    function alliesCard(ctx) {
+        const alm = H.allies && H.allies(); const html = alm && alm.homeCard ? alm.homeCard(ctx.links.map((l) => l.id), ctx.allLinks.length) : '';
+        return html || bizRow(ctx.links);
+    }
     function bizRow(links) {
         const next = {}; if (Array.isArray(S.next)) for (const a of S.next) if (!next[a.linkId]) next[a.linkId] = a;
         const chip = (l) => `<button type="button" class="hm-biz" data-act="open" data-id="${l.id}">${H.svcLogo(l)}<span><b>${esc(l.name)}</b><small>${next[l.id] ? esc(T('hm_biz_next', { date: shortDate(next[l.id].date) })) : esc(T('hm_biz_none'))}</small></span></button>`;
@@ -410,8 +421,8 @@ window.MiHome = function MiHome(H) {
             const live = liveIds.filter((id) => id !== 'finance').map((id) => liveTile(dOf(id)));
             const mine = (liveIds.includes('finance') ? finTile(dOf('finance')) : '') + (live.length ? `<div class="hm-grid">${live.join('')}</div>` : '');
             body = todayCard(items) + (mine ? `<section class="hm-sec" aria-labelledby="hm-svc-t"><div class="hm-sl"><span id="hm-svc-t">${esc(T('hm_svc'))}</span><a role="button" tabindex="0" data-act="tab" data-tab="services">${esc(T('manage'))}</a></div>${mine}</section>` : '')
+                + (ctx.links.length || ctx.allLinks.length ? alliesCard(ctx) : '') // «Mis aliados» va debajo de «Mis servicios» y antes de «Puedes agregar» (Daniel, 2026-12-16)
                 + (moreIds.length ? `<section class="hm-sec" aria-labelledby="hm-more-t"><div class="hm-sl"><span id="hm-more-t">${esc(T('hm_more'))}</span><a role="button" tabindex="0" data-act="tab" data-tab="services">${esc(T('hm_more_all'))}</a></div><div class="hm-bizrow hm-more">${moreIds.map((id) => moreChip(dOf(id))).join('')}</div></section>` : '')
-                + (ctx.links.length || ctx.allLinks.length ? bizRow(ctx.links) : '')
                 + (ctx.learn || '');
         }
         return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}${dock ? ' hm-dockon' : ''}" style="--el:${el.toFixed(2)}s">${hero}${emptyAll ? '' : quick(defs)}${body}${dock}</main>`;

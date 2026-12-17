@@ -110,6 +110,7 @@ const TABLES = {
     ec_persons: { action: WIPE, group: 'captures' },
     ec_person_sessions: { action: WIPE, group: 'captures' },
     ec_person_links: { action: WIPE, group: 'captures' },
+    ec_person_classes: { action: WIPE, group: 'captures' },      // «Mis aliados» (Daniel, 2026-12-16): las clasificaciones propias que cada persona le pone a sus negocios (nombre y color); se van con la cuenta
     ec_person_pin_resets: { action: WIPE, group: 'captures' },   // PIN perdido (Pulido de Mi cartera, 2026-12-12): los restablecimientos que hizo soporte (solo el hash del PIN temporal, que se borra al usarse o vencer); son de las personas
     ec_person_icon: { action: WIPE, group: 'captures' },         // el ícono propio de la pantalla de inicio (Daniel, 2026-12-12): la imagen que eligió la persona y su enlace público; se va con la cuenta
     ec_person_photos: { action: WIPE, group: 'captures' },       // Mis fotos guardadas (Daniel, 2026-12-14): las fotos y avatares que la persona usó antes; se van con la cuenta

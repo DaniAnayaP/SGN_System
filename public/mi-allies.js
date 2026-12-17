@@ -21,7 +21,7 @@ const TXT = {
         al_n1: '1 aliado', al_n: '{n} aliados', al_c1: '1 cita próxima', al_c: '{n} citas próximas', al_v1: '1 video nuevo', al_v: '{n} videos nuevos', al_sum: 'Resumen de tus aliados',
         al_next: 'Tu próxima cita', al_today: 'Hoy', al_tomorrow: 'Mañana', al_in_min: 'en {n} min', al_in_h: 'en {n} h', al_in_d1: 'en 1 día', al_in_d: 'en {n} días', al_see: 'Ver mi cita', al_with: 'con {name}',
         al_h_mine: 'Mis aliados', al_since: 'Cliente desde {date}', al_new: 'Nuevo', al_p_today: 'Cita hoy', al_p_tomorrow: 'Cita mañana', al_p_date: 'Cita {date}', al_gone: 'No disponible por ahora',
-        al_f_visits: 'Visitas', al_f_last: 'Última', al_f_fav: 'Tu favorito', al_f_start: 'Para empezar',
+        al_f_visits: 'Visitas', al_f_last: 'Última', al_f_fav: 'Lo que más pides', al_f_start: 'Para empezar',
         al_again_one: 'Pedir de nuevo · {svc}', al_first: 'Pedir mi primera cita', al_book: 'Pedir una cita', al_open_app: 'Abrir', al_open_of: 'Abrir {biz}',
         al_h_vids: 'Videos de mis aliados', al_v_tag: 'Nuevo', al_v_all: 'Ver todos los videos',
         al_h_disc: 'Descubre más aliados', al_p: 'Negocios de SGN que ofrecen sus servicios. Elige uno, mira lo que ofrece y pídelo.', al_nc: 'Aquí no se paga ni se guardan tarjetas.',
@@ -57,6 +57,16 @@ const TXT = {
         al_svc_n1: '1 servicio', al_svc_n: '{n} servicios', al_sp_open: 'Abrir el espacio de {biz}', al_pr_aria: 'Promociones de {biz}: {n}',
         al_pr_n1: 'Tiene 1 promoción activa.', al_pr_n: 'Tiene {n} promociones activas.', al_pr_see: 'Ver promociones', al_pr_more: '+{n} más', al_pr_go: 'Ir al negocio', al_pr_go_s: 'Ver todo su catálogo · {svc}',
         al_sp_tab_p: 'Promociones', al_sp_tab_c: 'Catálogo',
+        // «Mis aliados» (2026-12-16): favoritos y clasificación propia de cada negocio (privado: el negocio no lo ve) y el resumen de Inicio
+        al_cf_all: 'Todos', al_cf_fav: 'Favoritos', al_cf_new: '＋ Mi clasificación', al_cf_group: 'Tus clasificaciones', al_cf_none: 'Ningún aliado en esta clasificación.', al_cf_none_fav: 'Todavía no tienes favoritos. Toca «Clasificar» en un aliado y márcalo con la estrella.',
+        al_rec: 'Recurrente', al_cls_btn: 'Clasificar', al_star: 'Favorito', al_d_cls: 'Clasificación', al_d_cls_none: 'Sin clasificar',
+        al_cl_t: 'Clasificar «{biz}»', al_cl_p: 'Escoge cómo la quieres ver tú. Solo tú lo ves; el negocio no se entera.', al_cl_group: 'Clasificación', al_cl_none: 'Sin clasificar', al_cl_new: 'Crear mi propia clasificación', al_cl_fav: 'Marcar como favorito', al_cl_done: 'Listo', al_cl_edit: 'Editar {name}',
+        al_cl_nt: 'Mi clasificación', al_cl_et: 'Editar clasificación', al_cl_name: 'Nombre', al_cl_name_ph: 'Por ejemplo: Familia', al_cl_color: 'Color', al_cl_c_n: 'Color {n}', al_cl_save: 'Guardar', al_cl_back: 'Atrás', al_cl_cancel: 'Cancelar', al_cl_del: 'Quitar esta clasificación', al_cl_del_yes: 'Sí, quitarla', al_cl_del_p: 'Los negocios que la tenían quedan sin clasificar. Tus favoritos no se tocan.',
+        al_cl_s0: 'Cuidado personal', al_cl_s1: 'Salud', al_cl_s2: 'Mascotas', al_cl_s3: 'Familia',
+        e_CLASS_NAME: 'Escribe un nombre de hasta 24 letras.', e_CLASS_COLOR: 'Escoge un color de la lista.', e_CLASS_TOO_MANY: 'Ya tienes 12 clasificaciones. Quita una para crear otra.', e_CLASS_EXISTS: 'Ya tienes una clasificación con ese nombre.', e_NO_CLASS: 'Esa clasificación ya no existe. Cierra y vuelve a abrir.',
+        al_hm_h: 'Mis aliados', al_hm_all: 'Ver todos ({n})', al_hm_next: 'Próxima cita: {when}', al_hm_v1: '1 visita', al_hm_v: '{n} visitas', al_hm_v90: '{n} visitas en 90 días', al_hm_v0: 'Aún sin visitas', al_hm_last: 'última {when}',
+        al_hm_more1: '1 aliado más', al_hm_more: '{n} aliados más', al_hm_see: 'Ver todos en Aliados', al_hm_hint: 'Marca tus favoritos con la estrella en Aliados: toca «Clasificar».', al_hm_again: 'Pedir de nuevo: {svc}',
+        al_ago_0: 'hoy', al_ago_1: 'ayer', al_ago_d: 'hace {n} días', al_ago_m1: 'hace 1 mes', al_ago_m: 'hace {n} meses', al_ago_y: 'hace más de un año',
     },
     en: {
         navAllies: 'Allies',
@@ -64,7 +74,7 @@ const TXT = {
         al_n1: '1 ally', al_n: '{n} allies', al_c1: '1 upcoming appointment', al_c: '{n} upcoming appointments', al_v1: '1 new video', al_v: '{n} new videos', al_sum: 'Summary of your allies',
         al_next: 'Your next appointment', al_today: 'Today', al_tomorrow: 'Tomorrow', al_in_min: 'in {n} min', al_in_h: 'in {n} h', al_in_d1: 'in 1 day', al_in_d: 'in {n} days', al_see: 'See my appointment', al_with: 'with {name}',
         al_h_mine: 'My allies', al_since: 'Customer since {date}', al_new: 'New', al_p_today: 'Appointment today', al_p_tomorrow: 'Appointment tomorrow', al_p_date: 'Appointment {date}', al_gone: 'Not available right now',
-        al_f_visits: 'Visits', al_f_last: 'Last', al_f_fav: 'Your favorite', al_f_start: 'To start',
+        al_f_visits: 'Visits', al_f_last: 'Last', al_f_fav: 'Most requested', al_f_start: 'To start',
         al_again_one: 'Ask again · {svc}', al_first: 'Ask for my first appointment', al_book: 'Ask for an appointment', al_open_app: 'Open', al_open_of: 'Open {biz}',
         al_h_vids: 'Videos from my allies', al_v_tag: 'New', al_v_all: 'See all videos',
         al_h_disc: 'Discover more allies', al_p: 'SGN businesses that offer their services. Pick one, see what it offers and ask for it.', al_nc: 'Nothing is paid here and no cards are stored.',
@@ -100,6 +110,16 @@ const TXT = {
         al_svc_n1: '1 service', al_svc_n: '{n} services', al_sp_open: 'Open the space of {biz}', al_pr_aria: 'Promotions from {biz}: {n}',
         al_pr_n1: 'It has 1 active promotion.', al_pr_n: 'It has {n} active promotions.', al_pr_see: 'See promotions', al_pr_more: '+{n} more', al_pr_go: 'Go to the business', al_pr_go_s: 'See its whole catalog · {svc}',
         al_sp_tab_p: 'Promotions', al_sp_tab_c: 'Catalog',
+        // “My allies” (2026-12-16): favorites and your own classification of each business (private: the business never sees it) and the Home summary
+        al_cf_all: 'All', al_cf_fav: 'Favorites', al_cf_new: '＋ My category', al_cf_group: 'Your categories', al_cf_none: 'No ally in this category.', al_cf_none_fav: 'You have no favorites yet. Tap “Classify” on an ally and mark it with the star.',
+        al_rec: 'Regular', al_cls_btn: 'Classify', al_star: 'Favorite', al_d_cls: 'Category', al_d_cls_none: 'Not classified',
+        al_cl_t: 'Classify “{biz}”', al_cl_p: 'Pick how you want to see it. Only you see this; the business does not find out.', al_cl_group: 'Category', al_cl_none: 'Not classified', al_cl_new: 'Create my own category', al_cl_fav: 'Mark as favorite', al_cl_done: 'Done', al_cl_edit: 'Edit {name}',
+        al_cl_nt: 'My category', al_cl_et: 'Edit category', al_cl_name: 'Name', al_cl_name_ph: 'For example: Family', al_cl_color: 'Color', al_cl_c_n: 'Color {n}', al_cl_save: 'Save', al_cl_back: 'Back', al_cl_cancel: 'Cancel', al_cl_del: 'Remove this category', al_cl_del_yes: 'Yes, remove it', al_cl_del_p: 'The businesses that had it become not classified. Your favorites are not touched.',
+        al_cl_s0: 'Personal care', al_cl_s1: 'Health', al_cl_s2: 'Pets', al_cl_s3: 'Family',
+        e_CLASS_NAME: 'Write a name of up to 24 letters.', e_CLASS_COLOR: 'Pick a color from the list.', e_CLASS_TOO_MANY: 'You already have 12 categories. Remove one to create another.', e_CLASS_EXISTS: 'You already have a category with that name.', e_NO_CLASS: 'That category no longer exists. Close this and open it again.',
+        al_hm_h: 'My allies', al_hm_all: 'See all ({n})', al_hm_next: 'Next appointment: {when}', al_hm_v1: '1 visit', al_hm_v: '{n} visits', al_hm_v90: '{n} visits in 90 days', al_hm_v0: 'No visits yet', al_hm_last: 'last {when}',
+        al_hm_more1: '1 more ally', al_hm_more: '{n} more allies', al_hm_see: 'See all in Allies', al_hm_hint: 'Mark your favorites with the star in Allies: tap “Classify”.', al_hm_again: 'Ask again: {svc}',
+        al_ago_0: 'today', al_ago_1: 'yesterday', al_ago_d: '{n} days ago', al_ago_m1: '1 month ago', al_ago_m: '{n} months ago', al_ago_y: 'over a year ago',
     },
 };
 const SHIELD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2.2 2.2L15 10"/></svg>';
@@ -112,10 +132,19 @@ const KEY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>';
 const STORE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3M10 20v-4h4v4"/></svg>';
 const FIND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/></svg>';
+const STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>';
+const STAR_O = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>';
+const REPEAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4h-4"/></svg>';
+const PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+// Las clasificaciones que se sugieren (se crean en la cuenta de la persona solo al escogerlas): [texto, color de la paleta 1 a 6]
+const SUG = [['al_cl_s0', 1], ['al_cl_s1', 2], ['al_cl_s2', 3], ['al_cl_s3', 4]];
+const CLASS_COLORS = 6; const CLASS_NAME_MAX = 24; const CLASS_MAX = 12; // los mismos límites que el servidor (endPersons.js)
 window.MiAllies = function MiAllies(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const fresh = () => ({ data: null, mine: [], vids: [], seq: 0, error: false, q: '', giros: [], open: {}, sel: 0, y: 0, demoMine: 0, onlyOffers: false, sp: -1, spTab: 'promos' });
+    // classes: las clasificaciones propias de la persona (de /allies); cf: el botón de arriba que está prendido («all», «fav» o el número de una clasificación)
+    const fresh = () => ({ data: null, mine: [], classes: [], cf: 'all', vids: [], seq: 0, error: false, q: '', giros: [], open: {}, sel: 0, y: 0, demoMine: 0, onlyOffers: false, sp: -1, spTab: 'promos' });
     let A = fresh();
     const visible = () => !!(S.token && S.me && !S.me.mustChange);
     const shown = () => !!document.querySelector('.al-main'); // mi pantalla está en pantalla (así un dato que llega tarde no repinta otra)
@@ -165,7 +194,7 @@ window.MiAllies = function MiAllies(H) {
     function demoMine(a) {
         const s = a.services; const who = 'Laura'; const third = s[Math.min(2, s.length - 1)];
         return {
-            linkId: a.id, demo: true, currency: a.currency, upcoming: 1,
+            linkId: a.id, demo: true, currency: a.currency, upcoming: 1, starred: false, classId: null, recent: 0, recurrent: false,
             next: { date: demoKey(1), time: '10:30', startsAt: demoAt(1, 10, 30).toISOString(), serviceName: s[0].name, staffName: who, siteName: '', status: 'confirmed' },
             visits: 3, lastDate: demoKey(-21), favorite: s[0].name, since: demoAt(-120).toISOString(),
             history: [{ date: demoKey(-21), serviceName: s[0].name, staffName: who, status: 'done' }, { date: demoKey(-49), serviceName: third.name, staffName: '', status: 'done' }, { date: demoKey(-77), serviceName: s[0].name, staffName: who, status: 'cancelled' }],
@@ -267,10 +296,10 @@ window.MiAllies = function MiAllies(H) {
     // ---- carga: cada vez que se abre la pestaña se vuelve a pedir (así la cita, las visitas y los servicios son los de hoy) ----
     async function load() {
         const seq = ++A.seq; A.error = false;
-        let data = null; let mine = [];
-        try { const out = await H.api('GET', '/allies'); data = out.allies || []; mine = out.mine || []; } catch (e) { if (H.fail(e, true)) return; A.error = true; }
+        let data = null; let mine = []; let classes = [];
+        try { const out = await H.api('GET', '/allies'); data = out.allies || []; mine = out.mine || []; classes = out.classes || []; } catch (e) { if (H.fail(e, true)) return; A.error = true; }
         if (seq !== A.seq) return; // llegó otra lectura después: esta ya no vale
-        if (data) { A.data = data; A.mine = mine; injectDemo(); }
+        if (data) { A.data = data; A.mine = mine; A.classes = classes; injectDemo(); }
         const L = H.learn();
         if (L && L.visible()) { try { const v = await H.api('GET', '/learn'); if (seq === A.seq) A.vids = v.videos || []; } catch { /* sin videos por ahora: se queda con lo que había */ } } else A.vids = [];
         if (seq !== A.seq) return;
@@ -299,6 +328,14 @@ window.MiAllies = function MiAllies(H) {
     const initial = (l) => esc((Array.from(l.name || '?')[0] || '?').toUpperCase());
     const logo = (l, big) => `<span class="al-logo${big ? ' big' : ''}" aria-hidden="true">${l.logoUrl ? `<img src="${esc(l.logoUrl)}" alt="">` : initial(l)}</span>`;
     const hiddenIds = () => ((H.person() && H.person().hidden) || []);
+    // ---- «Mis aliados»: la estrella y la clasificación propia de cada negocio (privadas: el negocio no las ve) ----
+    const classOf = (id) => A.classes.find((c) => c.id === id) || null;
+    const ctag = (c) => `<span class="al-ct k${c.color}"><i></i>${esc(c.name)}</span>`;
+    // las etiquetas de un aliado: su clasificación y, si la app lo detecta (3 visitas o más en 90 días), «Recurrente»
+    const tagsOf = (st) => { const c = st && st.classId ? classOf(st.classId) : null; return (c ? ctag(c) : '') + (st && st.recurrent ? `<span class="al-ct rec">${REPEAT}${esc(T('al_rec'))}</span>` : ''); };
+    const starOf = (st) => (st && st.starred ? `<span class="al-star" role="img" aria-label="${esc(T('al_star'))}">${STAR}</span>` : '');
+    // «hace 9 días», «hace 5 meses» (desde el día de la última visita)
+    const agoText = (d) => { const n = -dayDiff(d); if (!(n >= 0)) return ''; if (n === 0) return T('al_ago_0'); if (n === 1) return T('al_ago_1'); if (n < 30) return T('al_ago_d', { n }); if (n >= 365) return T('al_ago_y'); const m = Math.round(n / 30); return m <= 1 ? T('al_ago_m1') : T('al_ago_m', { n: m }); };
     const sec = (title, right) => `<div class="al-sec"><h2>${esc(title)}</h2>${right ? `<span>${esc(right)}</span>` : ''}</div>`;
     const pillOf = (st) => {
         if (st.next) { const n = dayDiff(st.next.date); return n === 0 ? T('al_p_today') : n === 1 ? T('al_p_tomorrow') : T('al_p_date', { date: shortDay(st.next.date) }); }
@@ -329,7 +366,7 @@ window.MiAllies = function MiAllies(H) {
         }
         const pill = pillOf(st); const off = hiddenIds().includes(l.id);
         const sub = [giroText(l), st.since ? T('al_since', { date: sinceText(st.since) }) : ''].filter(Boolean).join(' · ');
-        const head = `<button type="button" class="al-hd" ${brand(l)} data-act="al-open" data-link="${l.id}">${logo(l)}<span class="al-nm"><b>${esc(l.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>`
+        const head = `<button type="button" class="al-hd" ${brand(l)} data-act="al-open" data-link="${l.id}">${logo(l)}<span class="al-nm"><b>${esc(l.name)}${starOf(st)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>`
             + `${pill ? `<span class="al-pill">${esc(pill)}</span>` : ''}${off ? `<span class="al-pill">${esc(T('hiddenTag'))}</span>` : ''}<i class="al-chev">${CHEV}</i></button>`;
         const first = st.services[0];
         const dts = H.dates && H.dates(); const dateRibbon = dts ? dts.allyRibbon(l.id) : ''; // la fecha especial de este negocio, si hoy tiene una
@@ -340,7 +377,9 @@ window.MiAllies = function MiAllies(H) {
         const primary = a
             ? `<button type="button" class="mi-btn al-again" data-act="al-again" data-link="${l.id}" data-svc="${a.serviceId}" data-staff="${a.staffId || 0}">${AGAIN}<span>${esc(T('al_again_one', { svc: a.name }))}${price ? ` · ${esc(price)}` : ''}</span></button><button type="button" class="mi-btn ghost" data-act="al-app" data-link="${l.id}" aria-label="${esc(T('al_open_of', { biz: l.name }))}">${esc(T('al_open_app'))}</button>`
             : `<button type="button" class="mi-btn al-wide" data-act="al-app" data-link="${l.id}">${esc(T(st.visits ? 'al_book' : 'al_first'))}</button>`;
-        return `<article class="al-mine">${head}${dateRibbon}${facts}${offerStrip(l, st)}<div class="al-acts${a ? '' : ' one'}">${primary}</div></article>`;
+        // la clasificación propia (y «Recurrente») a la izquierda y «Clasificar» a la derecha
+        const cls = `<div class="al-cls"><span class="al-tags">${tagsOf(st)}</span><button type="button" class="al-clsbtn" data-act="al-class" data-link="${l.id}">${st.starred ? STAR : STAR_O}<span>${esc(T('al_cls_btn'))}</span></button></div>`;
+        return `<article class="al-mine">${head}${dateRibbon}${facts}${cls}${offerStrip(l, st)}<div class="al-acts${a ? '' : ' one'}">${primary}</div></article>`;
     }
     function videosSection() {
         const L = H.learn(); if (!(L && L.visible())) return '';
@@ -440,10 +479,22 @@ window.MiAllies = function MiAllies(H) {
     }
 
     // ---- la pantalla principal ----
+    // los botones de arriba de «Mis aliados» (Daniel, 2026-12-16): «Todos», «Favoritos» y cada clasificación propia, con cuántos aliados hay en cada una; solo uno prendido a la vez. «＋ Mi clasificación» crea una nueva.
+    const cfMatch = (r) => (A.cf === 'all' ? true : !r.st ? false : A.cf === 'fav' ? !!r.st.starred : r.st.classId === A.cf);
+    const cchip = (on, cf, inner, n) => `<button type="button" class="al-chip${on ? ' on' : ''}" data-act="al-cf" data-cf="${cf}" aria-pressed="${on}">${inner}<small>${n}</small></button>`;
+    function classBar(rs) {
+        const nFav = rs.filter((r) => r.st && r.st.starred).length; const cnt = (id) => rs.filter((r) => r.st && r.st.classId === id).length;
+        const items = [cchip(A.cf === 'all', 'all', esc(T('al_cf_all')), rs.length), cchip(A.cf === 'fav', 'fav', `<span class="al-cstar">${STAR}</span>${esc(T('al_cf_fav'))}`, nFav)]
+            .concat(A.classes.map((c) => cchip(A.cf === c.id, c.id, `<span class="al-cdot k${c.color}"></span>${esc(c.name)}`, cnt(c.id))));
+        return `<div class="al-fil al-cfil" role="group" aria-label="${esc(T('al_cf_group'))}">${items.join('')}<button type="button" class="al-chip plus" data-act="al-class-new">${esc(T('al_cf_new'))}</button></div>`;
+    }
     function home() {
         const rs = rows();
         if (!rs.length) return main(`${welcome()}${discover(false)}${note()}`);
-        return main(`${A.demoMine ? demoBanner() : ''}${chips(rs)}${spotlight(rs)}<section class="al-block">${sec(T('al_h_mine'))}<div class="al-mine-list">${rs.map((r) => allyCard(r.l, r.st)).join('')}</div></section>${offersSection()}${videosSection()}${discover(true)}${H.addBlock()}${note()}`);
+        if (A.cf !== 'all' && A.cf !== 'fav' && !classOf(A.cf)) A.cf = 'all'; // la clasificación que se quitó ya no existe: se vuelve a «Todos»
+        const list = rs.filter(cfMatch);
+        const none = list.length ? '' : `<p class="mi-empty">${esc(T(A.cf === 'fav' ? 'al_cf_none_fav' : 'al_cf_none'))}</p>`;
+        return main(`${A.demoMine ? demoBanner() : ''}${chips(rs)}${spotlight(rs)}<section class="al-block">${sec(T('al_h_mine'))}${classBar(rs)}${none}<div class="al-mine-list">${list.map((r) => allyCard(r.l, r.st)).join('')}</div></section>${offersSection()}${videosSection()}${discover(true)}${H.addBlock()}${note()}`);
     }
 
     // ---- la pantalla de UN aliado ----
@@ -451,7 +502,7 @@ window.MiAllies = function MiAllies(H) {
         const st = mineBy()[l.id] || null; const off = hiddenIds().includes(l.id);
         const back = `<div class="al-back"><button type="button" class="mi-btn ghost small" data-act="al-back">‹ ${esc(T('navAllies'))}</button></div>`;
         const sub = [giroText(l), st && st.since ? T('al_since', { date: sinceText(st.since) }) : ''].filter(Boolean).join(' · ');
-        const hero = `<section class="al-hero2" ${brand(l)}><div class="al-h2top">${logo(l, true)}<div><h2>${esc(l.name)}</h2>${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>${st ? `<button type="button" class="al-on block" data-act="al-app" data-link="${l.id}">${esc(T('al_d_open'))}</button>` : `<p class="al-gone">${esc(T('al_gone'))}</p>`}</section>`;
+        const hero = `<section class="al-hero2" ${brand(l)}><div class="al-h2top">${logo(l, true)}<div><h2>${esc(l.name)}${starOf(st)}</h2>${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>${st ? `<button type="button" class="al-on block" data-act="al-app" data-link="${l.id}">${esc(T('al_d_open'))}</button>` : `<p class="al-gone">${esc(T('al_gone'))}</p>`}</section>`;
         let body = '';
         if (st) {
             const dts = H.dates && H.dates();
@@ -480,6 +531,8 @@ window.MiAllies = function MiAllies(H) {
             const vids = A.vids.filter((v) => v.linkId === l.id).sort((x, y) => Number(!!y.isNew) - Number(!!x.isNew));
             if (vids.length) body += `<section class="mi-card"><h3 class="al-h3">${esc(T('al_d_vids'))}</h3><div class="al-vlist">${vids.slice(0, 2).map((v) => vidRow(v, false)).join('')}</div><button type="button" class="al-link" data-act="al-videos" data-link="${l.id}">${esc(T('al_d_vall'))}</button></section>`;
         }
+        // la clasificación propia de este aliado (y «Clasificar»): privada, el negocio no la ve
+        if (st && !l.demo) body += `<section class="mi-card"><h3 class="al-h3">${esc(T('al_d_cls'))}</h3><div class="al-line"><div class="al-tags">${tagsOf(st) || `<small class="mi-muted">${esc(T('al_d_cls_none'))}</small>`}</div><button type="button" class="mi-btn ghost small" data-act="al-class" data-link="${l.id}">${esc(T('al_cls_btn'))}</button></div></section>`;
         const admin = l.demo ? `<section class="mi-card"><h3 class="al-h3">${esc(T('al_d_admin'))}</h3><div class="al-line"><div><b>${esc(T('al_dm_off'))}</b><small>${esc(T('al_dm_off_p'))}</small></div><button type="button" class="mi-btn ghost small" data-act="al-dm-off">${esc(T('al_dm_off'))}</button></div></section>` : `<section class="mi-card"><h3 class="al-h3">${esc(T('al_d_admin'))}</h3>`
             + (st ? `<div class="al-line"><div><b>${esc(T(off ? 'al_d_show' : 'al_d_hide'))}</b>${off ? '' : `<small>${esc(T('al_d_hide_p'))}</small>`}</div><button type="button" class="mi-btn ghost small" data-act="hide-toggle" data-id="${l.id}">${esc(T(off ? 'show' : 'hide'))}</button></div>` : '')
             + `<div class="al-line"><div><b>${esc(T('al_d_remove'))}</b></div><button type="button" class="mi-btn danger small" data-act="remove-ask" data-id="${l.id}">${esc(T('remove'))}</button></div></section>`;
@@ -500,8 +553,55 @@ window.MiAllies = function MiAllies(H) {
         return sp ? main(space(sp, A.sp)) : home();
     }
 
+    // ---- la hoja «Clasificar» (Daniel, 2026-12-16, «Mis aliados»): escoge la clasificación del negocio (o crea la tuya) y márcalo como favorito. Cada toque se guarda al momento; «Listo» solo cierra la hoja. ----
+    // Es privado: el negocio no se entera. Las sugeridas (Cuidado personal, Salud, Mascotas, Familia) solo se crean en la cuenta de la persona cuando las escoge.
+    // (una sugerida ya no sale si la persona la tiene en cualquiera de los dos idiomas: así, al cambiar de idioma, no aparece «Pets» junto a «Mascotas»)
+    const sugLeft = () => SUG.filter((s) => !A.classes.some((c) => [T(s[0]), TXT.es[s[0]], TXT.en[s[0]]].some((n) => lc(c.name) === lc(n))));
+    const nextColor = () => 1 + (A.classes.length % CLASS_COLORS);
+    function classSheet(m) {
+        const wrap = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal al-sheet al-csheet" role="dialog" aria-modal="true" aria-labelledby="al-cl-t">${inner}</div></div>`;
+        const err = m.error ? `<p class="mi-err" role="alert">${esc(m.error)}</p>` : '';
+        const dis = m.busy ? ' disabled' : '';
+        if (m.mode === 'form') { // crear una clasificación propia (o editar una): nombre y color
+            const sw = Array.from({ length: CLASS_COLORS }, (_, i) => i + 1).map((n) => `<button type="button" class="al-swb k${n}${m.color === n ? ' on' : ''}" role="radio" aria-checked="${m.color === n}" aria-label="${esc(T('al_cl_c_n', { n }))}" data-act="al-cl-color" data-c="${n}"><i></i></button>`).join('');
+            const del = !m.editId ? '' : m.delAsk
+                ? `<p class="mi-muted al-cl-dp">${esc(T('al_cl_del_p'))}</p><button type="button" class="mi-btn danger block" data-act="al-cl-del"${dis}>${esc(T('al_cl_del_yes'))}</button>`
+                : `<button type="button" class="al-link al-cl-del" data-act="al-cl-del"${dis}>${esc(T('al_cl_del'))}</button>`;
+            return wrap(`<h2 id="al-cl-t">${esc(T(m.editId ? 'al_cl_et' : 'al_cl_nt'))}</h2>`
+                + `<div class="mi-field"><label for="al-cl-name">${esc(T('al_cl_name'))}</label><input id="al-cl-name" type="text" data-al="cname" data-al-first maxlength="${CLASS_NAME_MAX}" placeholder="${esc(T('al_cl_name_ph'))}" value="${esc(m.name)}" autocomplete="off" enterkeyhint="done"></div>`
+                + `<div class="al-swl" id="al-cl-sw-l">${esc(T('al_cl_color'))}</div><div class="al-sw" role="radiogroup" aria-labelledby="al-cl-sw-l">${sw}</div>${err}`
+                + `<div class="row"><button type="button" class="mi-btn ghost" data-act="al-cl-back"${dis}>${esc(T(m.link ? 'al_cl_back' : 'al_cl_cancel'))}</button><button type="button" class="mi-btn" data-act="al-cl-save"${dis}>${esc(T('al_cl_save'))}</button></div>${del}`);
+        }
+        const l = links().find((x) => x.id === m.link); const st = l ? mineBy()[l.id] : null;
+        if (!l || !st) return '';
+        const cur = st.classId || 0;
+        const opt = (on, attrs, dot, label, edit) => `<div class="al-cl-opt${on ? ' on' : ''}"><button type="button" class="al-cl-b" role="radio" aria-checked="${on}" ${attrs}${dis}>${dot}<b>${label}</b><span class="al-rd" aria-hidden="true"></span></button>${edit || ''}</div>`;
+        const own = A.classes.map((c) => opt(cur === c.id, `data-act="al-cl-pick" data-class="${c.id}"`, `<span class="al-cdot k${c.color}"></span>`, esc(c.name), `<button type="button" class="al-cl-ed" data-act="al-cl-edit" data-class="${c.id}" aria-label="${esc(T('al_cl_edit', { name: c.name }))}"${dis}>${PENCIL}</button>`)).join('');
+        const sug = sugLeft().map((s) => opt(false, `data-act="al-cl-pick" data-sug="${SUG.indexOf(s)}"`, `<span class="al-cdot k${s[1]}"></span>`, esc(T(s[0])))).join('');
+        const none = opt(!cur, 'data-act="al-cl-pick" data-class="0"', '<span class="al-cdot mute"></span>', esc(T('al_cl_none')));
+        const fav = `<button type="button" class="al-favrow${st.starred ? ' on' : ''}" role="switch" aria-checked="${!!st.starred}" data-act="al-cl-fav"${dis}><span class="al-fs">${STAR}</span><b>${esc(T('al_cl_fav'))}</b><span class="al-tgl" aria-hidden="true"></span></button>`;
+        return wrap(`<h2 id="al-cl-t">${esc(T('al_cl_t', { biz: l.name }))}</h2><p class="mi-muted" style="margin:0">${esc(T('al_cl_p'))}</p>`
+            + `<div class="al-cl-opts" role="radiogroup" aria-label="${esc(T('al_cl_group'))}">${own}${sug}${none}</div>`
+            + `${A.classes.length < CLASS_MAX ? `<button type="button" class="al-newrow" data-act="al-cl-new">${PLUS}<span>${esc(T('al_cl_new'))}</span></button>` : ''}${fav}${err}`
+            + `<button type="button" class="mi-btn block" data-act="modal-close" data-al-first>${esc(T('al_cl_done'))}</button>`);
+    }
+    // guarda la estrella y/o la clasificación de un aliado y la deja puesta en pantalla
+    async function putMark(linkId, fields) {
+        const out = await H.api('PUT', `/links/${linkId}/mark`, fields);
+        const st = A.mine.find((x) => x.linkId === linkId); if (st) { st.starred = out.mark.favorite; st.classId = out.mark.classId; }
+        return out;
+    }
+    // un paso de la hoja: se guarda en el servidor; si falla, un aviso dentro de la hoja (y la hoja sigue abierta)
+    async function sheetStep(fn, want) {
+        const m = S.modal; if (!m || m.type !== 'al-class' || m.busy) return;
+        m.busy = true; m.error = ''; m.want = want || ''; // (mientras se guarda no se acepta otro toque; la hoja se repinta al terminar)
+        try { await fn(m); } catch (e) { if (H.fail(e, true)) return; m.error = H.errText(e); }
+        m.busy = false; if (S.modal === m) H.render();
+    }
+
     // ---- la hoja de «Pedir» (Descubre más aliados) ----
     function modal(m) {
+        if (m.type === 'al-class') return classSheet(m);
         if (m.type === 'al-promo') return promoSheet(m);
         const a = A.data && A.data[m.ally]; const s = a && a.services.find((x) => x.id === m.svc);
         if (!a || !s) return '';
@@ -514,7 +614,16 @@ window.MiAllies = function MiAllies(H) {
             + `${m.error ? `<p class="mi-err" role="alert">${esc(m.error)}</p>` : ''}${pin}`
             + `<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close"${m.busy ? ' disabled' : ''}>${esc(T('al_sh_cancel'))}</button><button type="button" class="mi-btn" data-act="al-go" data-al-first${m.busy ? ' disabled' : ''}>${esc(T(m.busy ? 'al_sh_busy' : 'al_sh_go'))}</button></div></div></div>`;
     }
-    const focus = () => { const f = document.querySelector('.al-sheet [data-al-first]'); if (f && !document.querySelector('.al-sheet').contains(document.activeElement)) f.focus(); };
+    const focus = () => {
+        const sh = document.querySelector('.al-sheet'); if (!sh) return;
+        const m = S.modal;
+        if (m && m.type === 'al-class') { // la hoja «Clasificar»: el cursor vuelve al botón que se tocó; si abrió otra pantalla de la hoja, va al primero
+            const want = m.want ? sh.querySelector(m.want) : null; m.want = '';
+            if (want) want.focus({ preventScroll: true }); else if (!sh.contains(document.activeElement)) { const f0 = sh.querySelector('[data-al-first]'); if (f0) f0.focus(); }
+            return;
+        }
+        const f = sh.querySelector('[data-al-first]'); if (f && !sh.contains(document.activeElement)) f.focus();
+    };
     async function go() {
         const m = S.modal; if (!m || m.busy) return;
         const a = A.data && A.data[m.ally]; if (!a) return;
@@ -567,11 +676,45 @@ window.MiAllies = function MiAllies(H) {
                 H.render(); keep((b) => b.dataset.act === 'al-giro' && (b.dataset.g || 'all') === g); break;
             }
             case 'al-retry': A.error = false; load(); H.render(); break;
+            // «Mis aliados» (2026-12-16): los botones de clasificación de arriba, la hoja «Clasificar» y abrir un aliado desde el resumen de Inicio
+            case 'al-cf': { const v = el.dataset.cf; A.cf = v === 'all' || v === 'fav' ? v : Number(v); H.render(); keep((b) => b.dataset.act === 'al-cf' && b.dataset.cf === v); break; }
+            case 'al-class': { const id = Number(el.dataset.link); if (isDemoId(id)) { H.toast(T('al_dm_toast')); break; } S.modal = { type: 'al-class', link: id, mode: 'pick', editId: 0, name: '', color: 1, delAsk: false, busy: false, error: '', want: '' }; H.render(); break; }
+            case 'al-class-new': S.modal = { type: 'al-class', link: 0, mode: 'form', editId: 0, name: '', color: nextColor(), delAsk: false, busy: false, error: '', want: '' }; H.render(); break; // «＋ Mi clasificación»: solo crea la clasificación
+            case 'al-cl-pick': { // escoger una clasificación (una sugerida se crea en este momento en la cuenta de la persona) o «Sin clasificar»
+                const sug = el.dataset.sug; const cid = Number(el.dataset.class) || 0;
+                await sheetStep(async (m) => {
+                    let classId = cid || null;
+                    if (sug !== undefined) { const s = SUG[Number(sug)]; if (!s) return; const out = await H.api('POST', '/classes', { name: T(s[0]), color: s[1] }); A.classes = out.classes || A.classes; classId = out.class.id; }
+                    await putMark(m.link, { classId });
+                }, '.al-cl-opt.on .al-cl-b');
+                break;
+            }
+            case 'al-cl-fav': await sheetStep(async (m) => { const st = A.mine.find((x) => x.linkId === m.link); await putMark(m.link, { favorite: !(st && st.starred) }); }, '.al-favrow'); break;
+            case 'al-cl-new': { const m = S.modal; if (!m || m.type !== 'al-class') break; m.mode = 'form'; m.editId = 0; m.name = ''; m.color = nextColor(); m.delAsk = false; m.error = ''; H.render(); break; }
+            case 'al-cl-edit': { const m = S.modal; const c = m && m.type === 'al-class' ? classOf(Number(el.dataset.class)) : null; if (!c) break; m.mode = 'form'; m.editId = c.id; m.name = c.name; m.color = c.color; m.delAsk = false; m.error = ''; H.render(); break; }
+            case 'al-cl-color': { const m = S.modal; if (!m || m.type !== 'al-class') break; m.color = Number(el.dataset.c) || 1; m.want = `.al-swb[data-c="${m.color}"]`; H.render(); break; }
+            case 'al-cl-back': { const m = S.modal; if (!m || m.type !== 'al-class') break; if (m.link) { m.mode = 'pick'; m.error = ''; m.delAsk = false; m.want = '[data-act="al-cl-new"]'; } else S.modal = null; H.render(); break; }
+            case 'al-cl-save': await sheetStep(async (m) => {
+                const name = String(m.name || '').trim();
+                if (!name) throw { code: 'CLASS_NAME' };
+                const out = m.editId ? await H.api('PUT', `/classes/${m.editId}`, { name, color: m.color }) : await H.api('POST', '/classes', { name, color: m.color });
+                A.classes = out.classes || A.classes;
+                if (!m.editId && m.link) await putMark(m.link, { classId: out.class.id }); // la crea y se la deja puesta a este negocio
+                if (m.link) { m.mode = 'pick'; m.want = '.al-cl-opt.on .al-cl-b'; } else S.modal = null;
+            }); break;
+            case 'al-cl-del': { // quitar una clasificación: primero se pregunta (con lo que pasa), luego se quita
+                const m = S.modal; if (!m || m.type !== 'al-class' || !m.editId) break;
+                if (!m.delAsk) { m.delAsk = true; m.want = '[data-act="al-cl-del"]'; H.render(); break; }
+                await sheetStep(async () => { const out = await H.api('DELETE', `/classes/${m.editId}`); A.classes = out.classes || []; A.mine.forEach((x) => { if (x.classId === m.editId) x.classId = null; }); m.mode = 'pick'; m.delAsk = false; m.editId = 0; m.want = '[data-act="al-cl-new"]'; });
+                break;
+            }
+            case 'al-home-open': { const id = Number(el.dataset.link); openFromNews(id); markSeen(id); H.gotoTab('allies', true); window.scrollTo(0, 0); break; } // desde Inicio: abre ese aliado en la pestaña Aliados
             default: break;
         }
     }
     function input(event) {
         const t = event.target;
+        if (t && t.dataset && t.dataset.al === 'cname') { if (S.modal && S.modal.type === 'al-class') S.modal.name = t.value; return true; } // el nombre de la clasificación que se escribe (sin repintar: así no se cierra el teclado)
         if (!t || t.dataset.al !== 'q') return false;
         A.q = t.value; const box = document.getElementById('al-list'); if (box) box.innerHTML = listHtml();
         const rq = document.querySelector('.al-rq'); if (rq) rq.hidden = filtering(); // la «solicitud» se esconde mientras se busca
@@ -579,8 +722,39 @@ window.MiAllies = function MiAllies(H) {
     }
     // «Novedades» › Promociones (Daniel, 2026-12-16): las ofertas de MIS aliados se asoman ahí, sin duplicarlas; tocar una abre al negocio en Aliados. Solo lee lo que ya está cargado: newsLoad() pide a los aliados si todavía no se han pedido.
     const newsOffers = () => (visible() ? allOffers().map((x) => ({ linkId: x.l.id, biz: x.l.name, title: x.o.title, price: offerPrice(x.o, x.cur), isNew: !!x.o.isNew, mark: `<span ${brand(x.l)}>${logo(x.l)}</span>` })) : []);
-    async function newsLoad() { if (!visible() || A.newsBusy || (A.data && Date.now() - (A.newsAt || 0) < 120000)) return false; A.newsBusy = true; try { await load(); A.newsAt = Date.now(); } finally { A.newsBusy = false; } return true; } // (cada 2 minutos como mucho)
+    async function newsLoad() { if (!visible() || A.newsBusy || Date.now() - (A.newsAt || 0) < (A.data ? 120000 : 30000)) return false; A.newsBusy = true; try { await load(); } finally { A.newsAt = Date.now(); A.newsBusy = false; } return true; } // (cada 2 minutos como mucho; si la lectura falló, se espera 30 segundos para volver a intentar)
     const openFromNews = (linkId) => { A.sel = Number(linkId) || 0; A.sp = -1; A.y = 0; }; // después se llama a gotoTab('allies', true): así el aliado queda abierto
-    return { visible, view, enter, afterLinks, modal, focus, click, input, reset, newsOffers, newsLoad, openFromNews };
+
+    // «Inicio» › «Mis aliados» (Daniel, 2026-12-16): un resumen rápido, solo con lo que ya se leyó de /allies (Inicio lo pide con newsLoad). Arriba, la cita más próxima; abajo, hasta 4 aliados: primero los favoritos (la estrella)
+    // y luego los recurrentes (3 visitas o más en 90 días, lo detecta la app); si todavía no hay ninguno de los dos, los últimos que visitó y un aviso para marcar favoritos. ids = los aliados que NO ocultó de Inicio; total = todos los que tiene.
+    // Sin datos todavía (o con un error) devuelve '' y Inicio sigue con la fila de siempre.
+    function homeCard(ids, total) {
+        if (!visible() || !A.data) return '';
+        const by = mineBy(); const mark = new Set(ids);
+        const cand = links().filter((l) => !l.demo && mark.has(l.id) && by[l.id]).map((l) => ({ l, st: by[l.id] }));
+        if (!cand.length) return '';
+        const lastOf = (r) => r.st.lastDate || '';
+        const byLast = (a, b) => (lastOf(a) < lastOf(b) ? 1 : lastOf(a) > lastOf(b) ? -1 : a.l.id - b.l.id);
+        let pool = cand.filter((r) => r.st.starred).sort(byLast).concat(cand.filter((r) => !r.st.starred && r.st.recurrent).sort(byLast)); let hint = false;
+        if (!pool.length) { pool = cand.slice().sort(byLast); hint = true; }
+        const shownRows = pool.slice(0, 4); const more = cand.length - shownRows.length;
+        const nx = cand.filter((r) => r.st.next).sort((a, b) => Date.parse(a.st.next.startsAt) - Date.parse(b.st.next.startsAt))[0];
+        const next = nx ? `<button type="button" class="al-hm-next" data-act="al-home-open" data-link="${nx.l.id}">${CAL}<span><b>${esc(T('al_hm_next', { when: whenText(nx.st.next) }))}</b><small>${esc([nx.l.name, nx.st.next.serviceName].filter(Boolean).join(' · '))}</small></span><i class="al-chev">${CHEV}</i></button>` : '';
+        const sub = (r) => {
+            const s = r.st; const v = s.recurrent ? T('al_hm_v90', { n: s.recent }) : s.visits === 1 ? T('al_hm_v1') : s.visits > 1 ? T('al_hm_v', { n: s.visits }) : T('al_hm_v0');
+            const ago = s.visits > 0 && s.lastDate ? agoText(s.lastDate) : '';
+            return ago ? `${v} · ${T('al_hm_last', { when: ago })}` : v;
+        };
+        const row = (r) => {
+            const a = r.st.again; const tags = tagsOf(r.st);
+            return `<div class="al-hm-row"><button type="button" class="al-hm-main" data-act="al-home-open" data-link="${r.l.id}"><span class="al-hm-lg" ${brand(r.l)}>${logo(r.l)}</span><span class="al-hm-tx"><b>${esc(r.l.name)}${starOf(r.st)}</b><small>${esc(sub(r))}</small>${tags ? `<span class="al-tags">${tags}</span>` : ''}</span></button>`
+                + `${a ? `<button type="button" class="al-hm-again" data-act="al-again" data-link="${r.l.id}" data-svc="${a.serviceId}" data-staff="${a.staffId || 0}" aria-label="${esc(T('al_hm_again', { svc: a.name }))}">${REPEAT}</button>` : ''}</div>`;
+        };
+        const foot = more > 0 ? `<button type="button" class="al-hm-foot" data-act="tab" data-tab="allies"><span>${esc(T(more === 1 ? 'al_hm_more1' : 'al_hm_more', { n: more }))}</span><b>${esc(T('al_hm_see'))}</b></button>` : '';
+        const tip = hint ? `<button type="button" class="al-hm-hint" data-act="tab" data-tab="allies">${STAR_O}<span>${esc(T('al_hm_hint'))}</span></button>` : '';
+        return `<section class="hm-sec al-hm" aria-labelledby="al-hm-t"><div class="hm-sl"><span id="al-hm-t">${esc(T('al_hm_h'))}</span><a role="button" tabindex="0" data-act="tab" data-tab="allies">${esc(T('al_hm_all', { n: total }))}</a></div>`
+            + `<div class="hm-card al-hm-card">${next}${shownRows.map(row).join('')}${tip}${foot}</div></section>`;
+    }
+    return { visible, view, enter, afterLinks, modal, focus, click, input, reset, newsOffers, newsLoad, openFromNews, homeCard };
 };
 })();

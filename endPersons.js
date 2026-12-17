@@ -41,6 +41,30 @@ const PIN_MAX_FAILS = ec.PIN_MAX_FAILS;
 const PIN_LOCK_MINUTES = ec.PIN_LOCK_MINUTES;
 const DIRECTORY_MAX = 100;
 
+// «MIS ALIADOS» (Daniel, 2026-12-16): cada persona marca sus favoritos y clasifica sus negocios como ella quiera. Es PRIVADO: el negocio no lo ve. «Recurrente» = lo detecta la app sola.
+const CLASS_MAX = 12;                         // clasificaciones propias por persona
+const CLASS_NAME_MAX = 24;
+const CLASS_COLORS = 6;                       // los colores de la paleta (1 a 6); los pinta la app
+const RECURRENT_VISITS = 3;                   // «recurrente» = 3 visitas (citas hechas) o más…
+const RECURRENT_DAYS = 90;                    // …en los últimos 90 días
+// El nombre de una clasificación: una línea, 1 a 24 letras. → { name } o { code }
+function readClassBody(b, { partial } = {}) {
+    const out = {};
+    if (!b || typeof b !== 'object' || Array.isArray(b)) return { code: 'CLASS' };
+    if (!partial || b.name !== undefined) {
+        if (typeof b.name !== 'string') return { code: 'CLASS_NAME' };
+        const name = oneLine(b.name);
+        if (!name || chars(name) > CLASS_NAME_MAX) return { code: 'CLASS_NAME' };
+        out.name = name;
+    }
+    if (!partial || b.color !== undefined) {
+        const c = b.color === undefined ? 1 : b.color;
+        if (!Number.isInteger(c) || c < 1 || c > CLASS_COLORS) return { code: 'CLASS_COLOR' };
+        out.color = c;
+    }
+    return { fields: out };
+}
+
 // «Tiempo de inactividad» (Daniel, 2026-12-14: «cada 6 horas, no 90 días… cada 5 minutos de inactividad que avise… y que el usuario decida»): cada persona elige (a) a los cuántos minutos sin usar la app se le avisa
 // (el aviso sale DENTRO de la app; 0 = no avisar) y (b) cada cuántos minutos se le pide el PIN de nuevo aunque use la app todo el tiempo. Las dos se guardan en su cuenta (valen en todos sus aparatos).
 const IDLE_DEFAULT = 5;                       // avisar a los 5 minutos sin usar la app
@@ -249,6 +273,7 @@ const avatarCfgOf = (text) => { if (!text) return null; try { const cfg = JSON.p
 module.exports = {
     NOTICE_CATEGORIES, normNoticePrefs, readNoticePrefs,
     ACCENTS, DEFAULT_ACCENT, normAccent, THEMES, SIZES, SIZE_MIN, SIZE_MAX, SIZE_STEP, SIZE_DEFAULT, sizePct, GREETINGS, NAME_MAX, NICK_MAX, APP_NAME_MAX, DEFAULT_APP_NAME, PHOTO_MAX_BYTES, PHOTO_SIDE, PHOTO_SAVED_MAX, PHOTO_THUMB, MAX_LINKS, MAX_SESSIONS, SESSION_DAYS, PIN_MAX_FAILS, PIN_LOCK_MINUTES, DIRECTORY_MAX,
+    CLASS_MAX, CLASS_NAME_MAX, CLASS_COLORS, RECURRENT_VISITS, RECURRENT_DAYS, readClassBody,
     GIRO_LABELS, oneLine, chars, clip, readProfile, parseBusinessCode, parsePhoto, AVATAR_OPTIONS, AVATAR_CFG_MAX_BYTES, readAvatarCfg, avatarCfgOf,
     TEMP_PIN_HOURS, RESETS_PER_PERSON_PER_DAY, generateTempPin, maskPhone, resetState,
     IDLE_DEFAULT, IDLE_MIN, IDLE_MAX, ASK_AGAIN_DEFAULT, ASK_AGAIN_MIN, ASK_AGAIN_MAX, IDLE_WARN_SECONDS, readLockSettings,
