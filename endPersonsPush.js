@@ -30,7 +30,7 @@ const LOCK_NOTICE_GAP_MS = 15 * 60000; // el bloqueo dura 15 min: a lo más un a
 
 const TEXT = {
     es: {
-        one: 'Tienes un aviso nuevo.', many: (n) => `Tienes ${n} avisos nuevos.`, testFullTitle: 'Aviso de prueba', testFullBody: 'Así se ve un aviso completo: qué pasó y de qué negocio.',
+        oneTitle: 'Aviso nuevo', oneBody: 'Ábrela para verlo.', manyTitle: 'Avisos nuevos', one: 'Tienes un aviso nuevo.', many: (n) => `Tienes ${n} avisos nuevos.`, testFullTitle: 'Aviso de prueba', testFullBody: 'Así se ve un aviso completo: qué pasó y de qué negocio.',
         apptConfirmed: 'Tu cita fue confirmada', apptCancelled: 'El negocio canceló tu cita', space: 'Espacios', learn: 'Video nuevo', support: 'Soporte', phrase: 'Frase del día', offer: 'Promoción nueva', celebration: 'Hoy es una celebración', reminder: 'Te lo quería recordar',
         supportKinds: { reply: 'Soporte respondió tu solicitud.', confirm: 'Tu solicitud está por confirmar: ¿ya quedó resuelto?', closed: 'Tu solicitud se cerró.' },
         spaceKinds: {
@@ -44,7 +44,7 @@ const TEXT = {
         },
     },
     en: {
-        one: 'You have a new notice.', many: (n) => `You have ${n} new notices.`, testFullTitle: 'Test notification', testFullBody: 'This is how a full notification looks: what happened and which business.',
+        oneTitle: 'New notice', oneBody: 'Open the app to see it.', manyTitle: 'New notices', one: 'You have a new notice.', many: (n) => `You have ${n} new notices.`, testFullTitle: 'Test notification', testFullBody: 'This is how a full notification looks: what happened and which business.',
         apptConfirmed: 'Your appointment was confirmed', apptCancelled: 'The business cancelled your appointment', space: 'Spaces', learn: 'New video', support: 'Support', phrase: 'Phrase of the day', offer: 'New promotion', celebration: 'Today is a celebration', reminder: 'A reminder you asked for',
         supportKinds: { reply: 'Support answered your request.', confirm: 'Your request is waiting for you: is it solved now?', closed: 'Your request was closed.' },
         spaceKinds: {
@@ -59,6 +59,8 @@ const TEXT = {
     },
 };
 const tx = (lang) => (lang === 'en' ? TEXT.en : TEXT.es);
+// El aviso «corto» (sin contenido): el título NO lleva el nombre de la app, porque el iPhone ya agrega abajo «from <nombre de la app>» y se veía dos veces (Daniel, 2026-12-17)
+const generic = (lang, n) => (n === 1 ? { title: tx(lang).oneTitle, body: tx(lang).oneBody } : { title: tx(lang).manyTitle, body: tx(lang).many(n) });
 const clip = (value, max) => { const chars = Array.from(String(value == null ? '' : value).replace(/\s+/g, ' ').trim()); return chars.length > max ? `${chars.slice(0, max - 1).join('')}…` : chars.join(''); };
 const platformOf = (ua) => { const u = String(ua || ''); return /iPhone|iPad|iPod/i.test(u) ? 'ios' : /Android/i.test(u) ? 'android' : u ? 'desktop' : ''; };
 const validTz = (v) => { if (typeof v !== 'string' || !v || v.length > 64) return false; try { new Intl.DateTimeFormat('en', { timeZone: v }); return true; } catch { return false; } };
@@ -147,9 +149,9 @@ module.exports = function registerEndPersonsPush(app, deps) {
         const count = one.length + (full.length <= FULL_MAX ? 0 : full.length);
         sepFull.forEach((x) => {
             const tag = `mi-${String(x.n.key).replace(/[^a-z0-9:_-]/gi, '').slice(0, 40)}`;
-            fire(devices, (lang) => ({ ...(fullMessage(x.n, lang) || { title: person.appName, body: tx(lang).one }), tag, category: x.n.source }));
+            fire(devices, (lang) => ({ ...(fullMessage(x.n, lang) || generic(lang, 1)), tag, category: x.n.source }));
         });
-        if (count) fire(devices, (lang) => ({ title: person.appName, body: count === 1 ? tx(lang).one : tx(lang).many(count), tag: 'mi-notice', category: 'notice' }));
+        if (count) fire(devices, (lang) => ({ ...generic(lang, count), tag: 'mi-notice', category: 'notice' }));
         return toSend.length;
     }
     let lastPrune = 0;
@@ -222,7 +224,7 @@ module.exports = function registerEndPersonsPush(app, deps) {
         const mode = person.pushPrefs.mode;
         const sent = await sendAll(mine, (lang) => (mode === 'full'
             ? { title: tx(lang).testFullTitle, body: tx(lang).testFullBody, tag: 'mi-test' }
-            : { title: person.appName, body: tx(lang).one, tag: 'mi-test' }));
+            : { ...generic(lang, 1), tag: 'mi-test' }));
         res.json({ ok: sent > 0, sent, mode });
     });
     // Un error en estas rutas nunca enseña detalles
