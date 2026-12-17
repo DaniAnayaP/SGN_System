@@ -9,7 +9,8 @@
 //     Si el negocio ya tenía ese celular, la hoja manda a «＋ Agregar un aliado» con el código puesto (ahí se pide el PIN que usaba).
 //   · «＋ Agregar un aliado» (código o dirección del QR + PIN) vive aquí (antes estaba en Servicios) y lo pinta mi-app.js (H.addBlock).
 //   · Aquí no se cobra ni se guardan tarjetas, y lo que ofrece cada negocio lo decide cada negocio. Este archivo no hace nada por su cuenta: mi-app.js lo arma con lo que necesita (sin él, la pestaña no sale).
-//   · BUSCADOR Y FILTROS (2026-12-16, «el buscador arriba y que se filtre por categoría»): con negocios para descubrir, el buscador (nombre, tipo de negocio, servicio u oferta; sin mayúsculas ni acentos) va hasta arriba de la pantalla, con los filtros «Todos», «Con ofertas» y cada tipo de negocio (con cuántos hay); si hay búsqueda o filtro, sale cuántos negocios quedaron y «Quitar filtros».
+//   · TARJETA CHICA + ESPACIO DEL NEGOCIO (2026-12-16, «al darle clic abra el espacio de ese aliado; el icono de promociones deja escoger entre verlas o ir al negocio y ver todo su catálogo»): en «Descubre» cada negocio es una tarjeta de una fila (logo, nombre, tipo y cuántos servicios). Tocarla abre su ESPACIO (A.sp = su lugar en la lista): portada con su marca y pestañas «Promociones» / «Catálogo» (las promociones solo si tiene); de ahí se pide con la misma hoja de siempre. El icono de promociones (con su número; solo si tiene) abre una hoja con dos opciones: «Ver promociones» o «Ir al negocio» (las dos abren el espacio, en su pestaña). Ya no hay «Ver los N servicios».
+//   · BUSCADOR Y FILTROS (2026-12-16,«el buscador arriba y que se filtre por categoría»): con negocios para descubrir, el buscador (nombre, tipo de negocio, servicio u oferta; sin mayúsculas ni acentos) va hasta arriba de la pantalla, con los filtros «Todos», «Con ofertas» y cada tipo de negocio (con cuántos hay); si hay búsqueda o filtro, sale cuántos negocios quedaron y «Quitar filtros».
 //   · NEGOCIOS DE EJEMPLO (2026-12-16, «agrégalo solo para ver cómo se ve de prueba»): mientras NO haya ningún negocio de verdad (ni para descubrir ni como aliado de la persona) salen tres inventados, marcados «Ejemplo», en «Descubre más aliados».
 //     «Pedir» → «Continuar» vuelve «aliado» a uno SOLO en pantalla (la tarjeta completa, su cita, sus ofertas, su pantalla) y «Quitar el ejemplo» lo regresa. No se guarda nada ni se le pide nada al servidor; se apagan con DEMO_ON = false y se van solos en cuanto hay un negocio real.
 (function () {
@@ -47,6 +48,10 @@ const TXT = {
         al_dm_banner: 'Estás viendo un negocio de ejemplo. Nada de esto es real.', al_dm_off: 'Quitar el ejemplo', al_dm_off_p: 'Vuelve la lista como estaba.',
         al_dm_toast: 'Es un ejemplo: aquí no se pide nada.', al_dm_sheet: 'Es un ejemplo: no se envía tu nombre ni tu celular, y no se agrega ningún negocio de verdad.',
         al_cnt1: '1 negocio', al_cnt: '{n} negocios', al_clear: 'Quitar filtros', al_f_offers: 'Con ofertas',
+        // la tarjeta chica, el icono de promociones y el espacio de un negocio (2026-12-16)
+        al_svc_n1: '1 servicio', al_svc_n: '{n} servicios', al_sp_open: 'Abrir el espacio de {biz}', al_pr_aria: 'Promociones de {biz}: {n}',
+        al_pr_n1: 'Tiene 1 promoción activa.', al_pr_n: 'Tiene {n} promociones activas.', al_pr_see: 'Ver promociones', al_pr_more: '+{n} más', al_pr_go: 'Ir al negocio', al_pr_go_s: 'Ver todo su catálogo · {svc}',
+        al_sp_tab_p: 'Promociones', al_sp_tab_c: 'Catálogo',
     },
     en: {
         navAllies: 'Allies',
@@ -81,6 +86,10 @@ const TXT = {
         al_dm_banner: 'You are looking at a sample business. None of this is real.', al_dm_off: 'Remove the example', al_dm_off_p: 'The list goes back to how it was.',
         al_dm_toast: 'This is an example: nothing is requested here.', al_dm_sheet: 'This is an example: your name and phone are not sent, and no real business is added.',
         al_cnt1: '1 business', al_cnt: '{n} businesses', al_clear: 'Clear filters', al_f_offers: 'With offers',
+        // the small card, the promotions icon and a business's space (2026-12-16)
+        al_svc_n1: '1 service', al_svc_n: '{n} services', al_sp_open: 'Open the space of {biz}', al_pr_aria: 'Promotions from {biz}: {n}',
+        al_pr_n1: 'It has 1 active promotion.', al_pr_n: 'It has {n} active promotions.', al_pr_see: 'See promotions', al_pr_more: '+{n} more', al_pr_go: 'Go to the business', al_pr_go_s: 'See its whole catalog · {svc}',
+        al_sp_tab_p: 'Promotions', al_sp_tab_c: 'Catalog',
     },
 };
 const SHIELD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2.2 2.2L15 10"/></svg>';
@@ -89,11 +98,12 @@ const AGAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>';
 const KEY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>';
 const TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>';
+const STORE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3M10 20v-4h4v4"/></svg>';
 const FIND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/></svg>';
 window.MiAllies = function MiAllies(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const fresh = () => ({ data: null, mine: [], vids: [], seq: 0, error: false, q: '', giro: 'all', open: {}, sel: 0, y: 0, demoMine: 0, onlyOffers: false });
+    const fresh = () => ({ data: null, mine: [], vids: [], seq: 0, error: false, q: '', giro: 'all', open: {}, sel: 0, y: 0, demoMine: 0, onlyOffers: false, sp: -1, spTab: 'promos' });
     let A = fresh();
     const visible = () => !!(S.token && S.me && !S.me.mustChange);
     const shown = () => !!document.querySelector('.al-main'); // mi pantalla está en pantalla (así un dato que llega tarde no repinta otra)
@@ -162,7 +172,7 @@ window.MiAllies = function MiAllies(H) {
     function demoAdd(a) {
         A.data.forEach((x) => { if (x.demo) x.linkId = 0; });
         a.linkId = a.id; A.demoMine = a.id;
-        S.modal = null; A.sel = 0; H.render(); window.scrollTo(0, 0);
+        S.modal = null; A.sel = 0; A.sp = -1; H.render(); window.scrollTo(0, 0);
     }
     function demoOff() {
         A.data.forEach((x) => { if (x.demo) x.linkId = 0; });
@@ -217,7 +227,8 @@ window.MiAllies = function MiAllies(H) {
         if (isDemoId(linkId)) return; // el ejemplo no le avisa nada al servidor
         offersOf(mineBy()[linkId]).filter((o) => !o.seen).forEach((o) => { o.seen = true; o.isNew = false; H.api('POST', `/offers/${o.id}/seen`, {}).catch(() => { /* se vuelve a intentar la próxima vez que la abra */ }); });
     };
-    function offerCard(o, l, cur, withBiz) {
+    // «ally» (el número del negocio en la lista de descubrir): si viene, el botón pide con la hoja de «Pedir»; si no, abre la agenda de un aliado que ya es tuyo
+    function offerCard(o, l, cur, withBiz, ally) {
         const rules = offerRules(o); const was = wasText(o, cur);
         return `<article class="al-off">`
             + (withBiz ? `<div class="al-off-biz" ${brand(l)}>${logo(l)}<b>${esc(l.name)}</b></div>` : '')
@@ -225,7 +236,7 @@ window.MiAllies = function MiAllies(H) {
             + (o.description ? `<p class="al-off-d">${esc(o.description)}</p>` : '')
             + `<div class="al-off-p"><strong>${esc(offerPrice(o, cur))}</strong>${was ? `<s>${esc(was)}</s>` : ''}<small>${esc(o.serviceName)}</small></div>`
             + (rules.length ? `<ul class="al-off-r">${rules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '')
-            + `<button type="button" class="mi-btn al-off-go" data-act="al-offer" data-link="${l.id}" data-svc="${o.serviceId}" data-offer="${o.id}">${esc(T('al_o_ask'))}</button></article>`;
+            + `<button type="button" class="mi-btn al-off-go" ${ally === undefined ? `data-act="al-offer" data-link="${l.id}"` : `data-act="al-ask" data-ally="${ally}"`} data-svc="${o.serviceId}" data-offer="${o.id}">${esc(T('al_o_ask'))}</button></article>`;
     }
     // la franja de la tarjeta de un aliado: su oferta más reciente (y cuántas más hay); tocarla abre la pantalla del aliado
     function offerStrip(l, st) {
@@ -253,9 +264,9 @@ window.MiAllies = function MiAllies(H) {
         if (seq !== A.seq) return;
         if (shown()) H.render();
     }
-    const enter = (keep) => { if (!keep) A.sel = 0; load(); };
+    const enter = (keep) => { if (!keep) { A.sel = 0; A.sp = -1; } load(); };
     // se agregó o se quitó un negocio: si el aliado abierto ya no está, se regresa a la lista, y todo se vuelve a leer
-    function afterLinks() { if (A.sel && !(S.me.links || []).some((l) => l.id === A.sel)) A.sel = 0; load(); }
+    function afterLinks() { A.sp = -1; if (A.sel && !(S.me.links || []).some((l) => l.id === A.sel)) A.sel = 0; load(); }
 
     // ---- piezas ----
     const demoAllyNow = () => (A.demoMine && A.data ? A.data.find((a) => a.demo && a.id === A.demoMine) : null); // el negocio de ejemplo, ya como aliado en pantalla
@@ -340,18 +351,42 @@ window.MiAllies = function MiAllies(H) {
         return lc(a.name).includes(q) || lc(giroText(a)).includes(q) || a.services.some((s) => lc(s.name).includes(q)) || (a.offers || []).some((o) => lc(o.title).includes(q));
     };
     const discoverList = () => A.data.map((a, i) => ({ a, i })).filter((x) => !x.a.linkId);
+    // un botón-etiqueta de los filtros (y de las pestañas del espacio de un negocio)
+    const chip = (on, act, extra, label, n) => `<button type="button" class="al-chip${on ? ' on' : ''}" data-act="${act}"${extra} aria-pressed="${on}">${esc(label)}${n ? `<small>${n}</small>` : ''}</button>`;
+    // La tarjeta de un negocio para descubrir (Daniel, 2026-12-16): chica, en una fila. Tocarla abre el ESPACIO del negocio; el icono de promociones (si tiene) deja escoger entre verlas o ir al negocio.
     function card(a, i) {
-        const q = lc(A.q.trim());
-        const open = !!A.open[i]; const many = a.services.length > 3;
-        // con una búsqueda, los servicios que coinciden van primero; así se ve lo que se buscó aunque el negocio tenga muchos
-        const svcs = q ? a.services.slice().sort((x, y) => Number(lc(y.name).includes(q)) - Number(lc(x.name).includes(q))) : a.services;
-        const list = open || !many ? svcs : svcs.slice(0, 3);
-        const row = (s) => `<li><div class="al-st"><b>${esc(s.name)}</b>${meta(s, a.currency) ? `<small>${esc(meta(s, a.currency))}</small>` : ''}</div><button type="button" class="mi-btn al-ask" data-act="al-ask" data-ally="${i}" data-svc="${s.id}" aria-label="${esc(T('al_ask_for', { svc: s.name, biz: a.name }))}">${esc(T('al_ask'))}</button></li>`;
-        // las ofertas que este negocio eligió mostrar en Descubre (hasta 2): pedirlas pasa por la misma hoja de siempre
-        const offs = (a.offers || []).slice(0, 2);
-        const offRows = offs.length ? `<ul class="al-svcs al-doffs" aria-label="${esc(T('al_o_disc'))}">${offs.map((o) => `<li><div class="al-st"><b><span class="al-mtag">${TAG}</span>${esc(o.title)}</b><small>${esc([o.serviceName, offerPrice(o, a.currency), wasText(o, a.currency)].filter(Boolean).join(' · '))}</small></div><button type="button" class="mi-btn al-ask" data-act="al-ask" data-ally="${i}" data-svc="${o.serviceId}" data-offer="${o.id}" aria-label="${esc(T('al_ask_for', { svc: o.title, biz: a.name }))}">${esc(T('al_ask'))}</button></li>`).join('')}</ul>` : '';
-        return `<article class="al-card"><div class="al-head">${H.svcLogo(a)}<div class="al-tn"><strong>${esc(a.name)}</strong>${giroText(a) ? `<small>${esc(giroText(a))}</small>` : ''}</div>${a.demo ? `<span class="al-tag al-demo-tag">${esc(T('al_dm_tag'))}</span>` : ''}</div>`
-            + `${offRows}<ul class="al-svcs">${list.map(row).join('')}</ul>${many ? `<button type="button" class="al-link" data-act="al-more" data-ally="${i}" aria-expanded="${open}">${esc(open ? T('al_less') : T('al_more', { n: a.services.length }))}</button>` : ''}${a.demo ? demoNote() : ''}</article>`;
+        const q = lc(A.q.trim()); const offs = a.offers || [];
+        const hit = q ? (a.services.find((s) => lc(s.name).includes(q)) || null) : null; // si se buscó un servicio o una oferta, se ve cuál fue
+        const hitOff = q && !hit ? (offs.find((o) => lc(o.title).includes(q)) || null) : null;
+        const nSvc = a.services.length;
+        const sub = [giroText(a), T(nSvc === 1 ? 'al_svc_n1' : 'al_svc_n', { n: nSvc })].filter(Boolean).join(' · ');
+        const hitLine = hit ? `<small class="al-dc-hit">${esc([hit.name, meta(hit, a.currency)].filter(Boolean).join(' · '))}</small>`
+            : hitOff ? `<small class="al-dc-hit">${esc([hitOff.title, offerPrice(hitOff, a.currency)].join(' · '))}</small>` : '';
+        const promo = offs.length ? `<button type="button" class="al-dc-promo" data-act="al-promo" data-ally="${i}" aria-label="${esc(T('al_pr_aria', { biz: a.name, n: offs.length }))}">${TAG}<em>${offs.length}</em></button>` : '';
+        return `<article class="al-dc"><button type="button" class="al-dc-main" data-act="al-space" data-ally="${i}" aria-label="${esc(T('al_sp_open', { biz: a.name }))}">${H.svcLogo(a)}`
+            + `<span class="al-dc-tx"><b>${esc(a.name)}${a.demo ? ` <span class="al-tag al-demo-tag">${esc(T('al_dm_tag'))}</span>` : ''}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${hitLine}</span>${promo ? '' : `<i class="al-chev">${CHEV}</i>`}</button>${promo}</article>`;
+    }
+    // La hoja del icono de promociones: o ves sus promociones, o vas al negocio a ver todo su catálogo (los dos abren su espacio; cambia la pestaña)
+    function promoSheet(m) {
+        const a = A.data && A.data[m.ally]; const offs = (a && a.offers) || []; if (!a || !offs.length) return '';
+        const o = offs[0]; const nSvc = a.services.length;
+        const first = [o.title, offerPrice(o, a.currency)].join(' · ') + (offs.length > 1 ? ` · ${T('al_pr_more', { n: offs.length - 1 })}` : '');
+        return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal al-sheet" role="dialog" aria-modal="true" aria-labelledby="al-sh-t"><h2 id="al-sh-t">${esc(a.name)}</h2>`
+            + `<p class="mi-muted" style="margin:0">${esc(T(offs.length === 1 ? 'al_pr_n1' : 'al_pr_n', { n: offs.length }))}</p>`
+            + `<div class="al-opts"><button type="button" class="al-opt" data-act="al-promo-go" data-ally="${m.ally}" data-t="promos" data-al-first><span class="al-oi al-oi-offer">${TAG}</span><span class="al-ot"><b>${esc(T('al_pr_see'))}</b><small>${esc(first)}</small></span><i class="al-chev">${CHEV}</i></button>`
+            + `<button type="button" class="al-opt" data-act="al-promo-go" data-ally="${m.ally}" data-t="catalog"><span class="al-oi">${STORE}</span><span class="al-ot"><b>${esc(T('al_pr_go'))}</b><small>${esc(T('al_pr_go_s', { svc: T(nSvc === 1 ? 'al_svc_n1' : 'al_svc_n', { n: nSvc }) }))}</small></span><i class="al-chev">${CHEV}</i></button></div>`
+            + `<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('al_sh_cancel'))}</button></div></div></div>`;
+    }
+    // El ESPACIO de un negocio para descubrir: su portada con su marca, y dos pestañas, «Promociones» (si tiene) y «Catálogo» (todo lo que ofrece); de ahí se pide con la misma hoja de siempre
+    function space(a, i) {
+        const offs = a.offers || []; const tab = offs.length && A.spTab !== 'catalog' ? 'promos' : 'catalog';
+        const back = `<div class="al-back"><button type="button" class="mi-btn ghost small" data-act="al-back">‹ ${esc(T('navAllies'))}</button></div>`;
+        const hero = `<section class="al-hero2" ${brand(a)}><div class="al-h2top">${logo(a, true)}<div><h2>${esc(a.name)}</h2>${giroText(a) ? `<small>${esc(giroText(a))}</small>` : ''}</div></div></section>`;
+        const tabs = offs.length ? `<div class="al-fil al-sp-tabs" role="group" aria-label="${esc(a.name)}">${chip(tab === 'promos', 'al-sp-tab', ' data-t="promos"', T('al_sp_tab_p'), offs.length)}${chip(tab === 'catalog', 'al-sp-tab', ' data-t="catalog"', T('al_sp_tab_c'), a.services.length)}</div>` : '';
+        const panel = tab === 'promos'
+            ? `<section class="mi-card al-offcard"><div class="al-off-list">${offs.map((o) => offerCard(o, a, a.currency, false, i)).join('')}</div><p class="al-nc">${SHIELD}<span>${esc(T('al_o_pay'))}</span></p></section>`
+            : `<section class="mi-card"><ul class="al-svcs">${a.services.map((s) => `<li><div class="al-st"><b>${esc(s.name)}</b>${meta(s, a.currency) ? `<small>${esc(meta(s, a.currency))}</small>` : ''}</div><button type="button" class="mi-btn al-ask" data-act="al-ask" data-ally="${i}" data-svc="${s.id}" aria-label="${esc(T('al_ask_for', { svc: s.name, biz: a.name }))}">${esc(T('al_ask'))}</button></li>`).join('')}</ul></section>`;
+        return `${back}${hero}${a.demo ? demoNote() : ''}${tabs}${panel}${note()}`;
     }
     function listHtml() {
         const disc = discoverList();
@@ -368,7 +403,6 @@ window.MiAllies = function MiAllies(H) {
         const giros = []; disc.forEach((x) => { const g = giros.find((y) => y.id === x.a.giro); if (g) g.n += 1; else giros.push({ id: x.a.giro, label: giroText(x.a), n: 1 }); });
         const offN = disc.filter((x) => (x.a.offers || []).length).length;
         const search = `<div class="al-qbox"><i aria-hidden="true">${FIND}</i><input id="mi-al-q" type="search" data-al="q" placeholder="${esc(T('al_search'))}" aria-label="${esc(T('al_search'))}" maxlength="40" autocomplete="off" enterkeyhint="search" value="${esc(A.q)}"></div>`;
-        const chip = (on, act, extra, label, n) => `<button type="button" class="al-chip${on ? ' on' : ''}" data-act="${act}"${extra} aria-pressed="${on}">${esc(label)}${n ? `<small>${n}</small>` : ''}</button>`;
         const fil = giros.length >= 2 || offN
             ? `<div class="al-fil" role="group" aria-label="${esc(T('al_giro'))}">${chip(A.giro === 'all' && !A.onlyOffers, 'al-giro', ' data-g="all"', T('al_all'), disc.length)}`
                 + `${offN ? chip(A.onlyOffers, 'al-offers-only', '', T('al_f_offers'), offN) : ''}`
@@ -445,11 +479,15 @@ window.MiAllies = function MiAllies(H) {
         }
         const sel = A.sel ? links().find((l) => l.id === A.sel) : null;
         if (A.sel && !sel) A.sel = 0;
-        return sel ? detail(sel) : home();
+        if (sel) return detail(sel);
+        const sp = A.sp >= 0 && A.data[A.sp] && !A.data[A.sp].linkId ? A.data[A.sp] : null; // el espacio de un negocio para descubrir (si ya no está, de vuelta a la lista)
+        if (A.sp >= 0 && !sp) A.sp = -1;
+        return sp ? main(space(sp, A.sp)) : home();
     }
 
     // ---- la hoja de «Pedir» (Descubre más aliados) ----
     function modal(m) {
+        if (m.type === 'al-promo') return promoSheet(m);
         const a = A.data && A.data[m.ally]; const s = a && a.services.find((x) => x.id === m.svc);
         if (!a || !s) return '';
         const o = m.offer ? (a.offers || []).find((x) => x.id === m.offer) : null;
@@ -492,7 +530,11 @@ window.MiAllies = function MiAllies(H) {
             case 'al-open': A.y = window.scrollY || 0; A.sel = Number(el.dataset.link); H.render(); window.scrollTo(0, 0); { const b = document.querySelector('.al-back button'); if (b) b.focus({ preventScroll: true }); } markSeen(A.sel); break;
             case 'al-offer': { const link = Number(el.dataset.link); markSeen(link); await openWith(link, Number(el.dataset.svc), 0, Number(el.dataset.offer) || 0); break; } // abre su agenda con el servicio y la oferta ya escogidos
             case 'al-offers-more': A.open.offers = !A.open.offers; H.render(); keep((b) => b.dataset.act === 'al-offers-more'); break;
-            case 'al-back': { const id = A.sel; A.sel = 0; H.render(); window.scrollTo(0, A.y || 0); keep((b) => b.dataset.act === 'al-open' && Number(b.dataset.link) === id); break; }
+            case 'al-space': { A.y = window.scrollY || 0; A.sp = Number(el.dataset.ally); A.spTab = 'promos'; H.render(); window.scrollTo(0, 0); const b = document.querySelector('.al-back button'); if (b) b.focus({ preventScroll: true }); break; } // tocar la tarjeta: abre el espacio del negocio
+            case 'al-promo': { const i = Number(el.dataset.ally); if (A.data && A.data[i]) { S.modal = { type: 'al-promo', ally: i }; H.render(); } break; } // el icono de promociones: ver promociones o ir al negocio
+            case 'al-promo-go': { A.y = window.scrollY || 0; A.sp = Number(el.dataset.ally); A.spTab = el.dataset.t === 'catalog' ? 'catalog' : 'promos'; S.modal = null; H.render(); window.scrollTo(0, 0); const b = document.querySelector('.al-back button'); if (b) b.focus({ preventScroll: true }); break; }
+            case 'al-sp-tab': A.spTab = el.dataset.t === 'catalog' ? 'catalog' : 'promos'; H.render(); keep((b) => b.dataset.act === 'al-sp-tab' && b.dataset.t === A.spTab); break;
+            case 'al-back': if (!A.sel && A.sp >= 0) { const i = A.sp; A.sp = -1; H.render(); window.scrollTo(0, A.y || 0); keep((b) => b.dataset.act === 'al-space' && Number(b.dataset.ally) === i); break; } { const id = A.sel; A.sel = 0; H.render(); window.scrollTo(0, A.y || 0); keep((b) => b.dataset.act === 'al-open' && Number(b.dataset.link) === id); break; }
             case 'al-dm-off': demoOff(); break; // «Quitar el ejemplo»: el negocio vuelve a la lista de «Descubre»
             case 'al-app': if (isDemoId(Number(el.dataset.link))) { H.toast(T('al_dm_toast')); break; } await H.openBiz(Number(el.dataset.link)); break; // abre la app del negocio (el error, si hay, lo enseña mi-app.js)
             case 'al-again': case 'al-svc': await openWith(Number(el.dataset.link), Number(el.dataset.svc), Number(el.dataset.staff) || 0); break;
@@ -504,7 +546,6 @@ window.MiAllies = function MiAllies(H) {
             case 'al-ask': { const i = Number(el.dataset.ally); const a = A.data && A.data[i]; if (!a) break; S.modal = { type: 'al-sheet', ally: i, svc: Number(el.dataset.svc), offer: Number(el.dataset.offer) || 0, busy: false, error: '', needPin: false }; H.render(); break; }
             case 'al-go': await go(); break;
             case 'al-pin': { const a = A.data && A.data[Number(el.dataset.ally)]; S.modal = null; if (a && a.code) H.goAdd(a.code); else H.render(); break; }
-            case 'al-more': { const i = Number(el.dataset.ally); A.open[i] = !A.open[i]; H.render(); keep((b) => b.dataset.act === 'al-more' && Number(b.dataset.ally) === i); break; }
             case 'al-giro': { A.giro = el.dataset.g || 'all'; if (A.giro === 'all') A.onlyOffers = false; H.render(); const g = A.giro; keep((b) => b.dataset.act === 'al-giro' && (b.dataset.g || 'all') === g); break; }
             case 'al-retry': A.error = false; load(); H.render(); break;
             default: break;
