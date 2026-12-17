@@ -178,15 +178,17 @@
 .al-dc-main:focus-visible, .al-dc-promo:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .al-oi-offer { background: color-mix(in srgb, var(--mi-ok) 16%, var(--mi-card)); color: var(--mi-ok); }
 .al-sp-tabs { margin-bottom: 0; }
-/* La «solicitud» de la bienvenida (2026-12-16): para qué sirve agregar el negocio donde ya eres cliente */
-.al-rq { display: grid; gap: .8rem; padding: 1rem; border: 1px solid color-mix(in srgb, var(--mi-primary) 40%, var(--mi-line)); border-radius: 20px; background: color-mix(in srgb, var(--mi-primary) 8%, var(--mi-card)); box-shadow: var(--mi-shadow); }
-.al-rq[hidden] { display: none; }
+/* La «solicitud» de la bienvenida (2026-12-16; 2026-12-17: de tarjeta grande a ÍCONO + hoja): para qué sirve agregar el negocio donde ya eres cliente */
+.al-rq-open { flex: 0 0 auto; margin-left: auto; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 0; background: var(--mi-primary); color: var(--mi-ink); display: grid; place-items: center; cursor: pointer; padding: 0; box-shadow: 0 0 0 4px color-mix(in srgb, var(--mi-primary) 18%, transparent); }
+.al-rq-open svg { width: 1.3rem; height: 1.3rem; }
+.al-rq-open:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 3px; }
+.al-rq-sheet { gap: .8rem; }
 .al-rq-hd { display: flex; align-items: center; gap: .75rem; min-width: 0; }
 .al-rq-hd > div { min-width: 0; }
 .al-rq-ic { flex: 0 0 auto; width: 2.6rem; height: 2.6rem; border-radius: 14px; background: var(--mi-primary); color: var(--mi-ink); display: grid; place-items: center; }
 .al-rq-ic svg { width: 1.3rem; height: 1.3rem; }
 .al-rq-eye { display: block; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mi-primary-text, var(--mi-primary)); }
-.al-rq h3 { margin: 0; font-size: 1.02rem; line-height: 1.2; text-wrap: balance; }
+.al-rq-sheet h2 { margin: 0; font-size: 1.1rem; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
 .al-rq-p { margin: 0; color: var(--mi-muted); font-size: .85rem; line-height: 1.35; }
 .al-rq-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem .7rem; }
 .al-rq-grid li { display: flex; gap: .5rem; align-items: flex-start; min-width: 0; }
@@ -196,6 +198,7 @@
 .al-rq-grid b { font-size: .84rem; line-height: 1.2; overflow-wrap: break-word; hyphens: auto; }
 .al-rq-grid small { color: var(--mi-muted); font-size: .76rem; line-height: 1.3; }
 .al-rq-hint { margin: 0; color: var(--mi-muted); font-size: .78rem; text-align: center; }
+@media (max-width: 20.5rem) { .al-rq-grid { grid-template-columns: 1fr; } }
 .al-chip:focus-visible, .al-link:focus-visible, .al-ask:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 #al-disc { scroll-margin-top: 5.5rem; }
 #al-disc:focus { outline: none; }

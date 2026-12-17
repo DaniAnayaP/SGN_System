@@ -36,6 +36,7 @@ const TXT = {
         al_rq_b1: 'Tus citas', al_rq_b1_s: 'Tu próxima cita, a la mano', al_rq_b2: 'Tu historial', al_rq_b2_s: 'Cada visita y lo que pediste',
         al_rq_b3: 'Pide de nuevo', al_rq_b3_s: 'En un toque, como la última vez', al_rq_b4: 'Ofertas', al_rq_b4_s: 'Los precios especiales de tu negocio',
         al_rq_pin: 'Si ya eras su cliente, te pediremos el PIN que usabas.',
+        al_rq_open: 'Para qué sirve agregar tu negocio', al_rq_close: 'Cerrar',
         al_e_code: 'Tengo su código', al_e_code_s: 'Con el código o la dirección de su QR', al_e_find: 'Buscarlo', al_e_find_s: 'Entre los negocios que ofrecen sus servicios',
         al_d_open: 'Abrir su app', al_d_next: 'Tu próxima cita', al_d_again: 'Pedir de nuevo', al_d_again_p: 'Lo que pediste la última vez, sin volver a elegir.', al_d_pick: 'Elegir día y hora',
         al_d_hist: 'Tu historial', al_d_hist_none: 'Todavía no tienes citas hechas con este aliado.', al_st_done: 'Hecha', al_st_cancelled: 'Cancelada',
@@ -89,6 +90,7 @@ const TXT = {
         al_rq_b1: 'Bookings', al_rq_b1_s: 'Your next appointment, at hand', al_rq_b2: 'Your history', al_rq_b2_s: 'Every visit and what you asked for',
         al_rq_b3: 'Ask again', al_rq_b3_s: 'In one tap, like last time', al_rq_b4: 'Offers', al_rq_b4_s: 'Your business’s special prices',
         al_rq_pin: 'If you were already its customer, we will ask for the PIN you used.',
+        al_rq_open: 'What adding your business is for', al_rq_close: 'Close',
         al_e_code: 'I have its code', al_e_code_s: 'With the code or the address of its QR', al_e_find: 'Find it', al_e_find_s: 'Among the businesses that offer their services',
         al_d_open: 'Open its app', al_d_next: 'Your next appointment', al_d_again: 'Ask again', al_d_again_p: 'What you asked for last time, without choosing again.', al_d_pick: 'Pick day and time',
         al_d_hist: 'Your history', al_d_hist_none: 'You have no completed appointments with this ally yet.', al_st_done: 'Done', al_st_cancelled: 'Cancelled',
@@ -471,11 +473,17 @@ window.MiAllies = function MiAllies(H) {
     // ---- sin ningún aliado todavía: la bienvenida chica, el buscador con sus filtros hasta arriba, «Tengo su código» y los negocios para descubrir ----
     function welcome() {
         const logos = A.data.slice(0, 1).map((a) => `<span class="al-bubble" ${brand(a)}>${logo(a)}</span>`).join('');
-        // la «solicitud» (Daniel, 2026-12-16): en vez de un renglón, una tarjeta que dice para qué sirve agregar tu negocio (citas, historial, pedir de nuevo, ofertas) y el botón «Tengo su código». Con el formulario abierto, el formulario ocupa su lugar; mientras se busca o se filtra, se esconde para que los resultados queden justo debajo de los filtros
+        // la «solicitud» (Daniel, 2026-12-16, y 2026-12-17: «ocupa mucho espacio para los que no tienen negocio»): ya no es una tarjeta grande; es un ÍCONO (la llave) en el renglón de arriba. Al tocarlo se abre la hoja con para qué sirve agregar tu negocio
+        // (citas, historial, pedir de nuevo, ofertas) y el botón «Tengo su código». Con el formulario abierto, el formulario ocupa su lugar debajo de los filtros.
+        const rq = `<button type="button" class="al-rq-open" data-act="al-rq" aria-haspopup="dialog" aria-label="${esc(T('al_rq_open'))}">${KEY}</button>`;
+        return `<section class="al-welcome">${logos ? `<div class="al-stack" aria-hidden="true">${logos}</div>` : ''}<div class="al-wtxt"><h2>${esc(T('al_e_h'))}</h2><p>${esc(T('al_e_p'))}</p></div>${rq}</section>${tools()}${S.addOpen ? H.addBlock() : ''}`;
+    }
+    // La hoja de la «solicitud»: lo mismo que decía la tarjeta (para qué sirve agregar el negocio donde ya eres cliente), con «Tengo su código» para abrir el formulario
+    function rqSheet() {
         const perks = [[CAL, 'al_rq_b1'], [CLOCK, 'al_rq_b2'], [AGAIN, 'al_rq_b3'], [TAG, 'al_rq_b4']].map(([ic, k]) => `<li><i aria-hidden="true">${ic}</i><span><b>${esc(T(k))}</b><small>${esc(T(`${k}_s`))}</small></span></li>`).join('');
-        const code = S.addOpen ? '' : `<section class="al-rq" aria-labelledby="al-rq-t"${filtering() ? ' hidden' : ''}><div class="al-rq-hd"><span class="al-rq-ic" aria-hidden="true">${KEY}</span><div><small class="al-rq-eye">${esc(T('al_rq_eye'))}</small><h3 id="al-rq-t">${esc(T('al_rq_h'))}</h3></div></div>`
-            + `<p class="al-rq-p">${esc(T('al_rq_p'))}</p><ul class="al-rq-grid">${perks}</ul><button type="button" class="mi-btn block" data-act="al-add">${esc(T('al_e_code'))}</button><p class="al-rq-hint">${esc(T('al_rq_pin'))}</p></section>`;
-        return `<section class="al-welcome">${logos ? `<div class="al-stack" aria-hidden="true">${logos}</div>` : ''}<div class="al-wtxt"><h2>${esc(T('al_e_h'))}</h2><p>${esc(T('al_e_p'))}</p></div></section>${tools()}${code}${S.addOpen ? H.addBlock() : ''}`;
+        return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal al-sheet al-rq-sheet" role="dialog" aria-modal="true" aria-labelledby="al-rq-t"><div class="al-rq-hd"><span class="al-rq-ic" aria-hidden="true">${KEY}</span><div><small class="al-rq-eye">${esc(T('al_rq_eye'))}</small><h2 id="al-rq-t">${esc(T('al_rq_h'))}</h2></div></div>`
+            + `<p class="al-rq-p">${esc(T('al_rq_p'))}</p><ul class="al-rq-grid">${perks}</ul><button type="button" class="mi-btn block" data-act="al-rq-go" data-al-first>${esc(T('al_e_code'))}</button><p class="al-rq-hint">${esc(T('al_rq_pin'))}</p>`
+            + `<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('al_rq_close'))}</button></div></div></div>`;
     }
 
     // ---- la pantalla principal ----
@@ -603,6 +611,7 @@ window.MiAllies = function MiAllies(H) {
     function modal(m) {
         if (m.type === 'al-class') return classSheet(m);
         if (m.type === 'al-promo') return promoSheet(m);
+        if (m.type === 'al-rq') return rqSheet();
         const a = A.data && A.data[m.ally]; const s = a && a.services.find((x) => x.id === m.svc);
         if (!a || !s) return '';
         const o = m.offer ? (a.offers || []).find((x) => x.id === m.offer) : null;
@@ -665,6 +674,8 @@ window.MiAllies = function MiAllies(H) {
             case 'al-videos': H.openLearn(Number(el.dataset.link) || 0); break;
             case 'al-svcs-more': { const k = `s${el.dataset.link}`; A.open[k] = !A.open[k]; H.render(); const l = el.dataset.link; keep((b) => b.dataset.act === 'al-svcs-more' && b.dataset.link === l); break; }
             case 'al-add': S.addOpen = true; H.render(); H.focusAdd(); break; // «Tengo su código»: el formulario abierto y el cursor en el código
+            case 'al-rq': S.modal = { type: 'al-rq' }; H.render(); break; // el ícono de la llave: para qué sirve agregar tu negocio
+            case 'al-rq-go': S.modal = null; S.addOpen = true; H.render(); H.focusAdd(); break; // «Tengo su código» desde la hoja: cierra la hoja y abre el formulario
             case 'al-offers-only': A.onlyOffers = !A.onlyOffers; H.render(); keep((b) => b.dataset.act === 'al-offers-only'); break; // el filtro «Con ofertas»
             case 'al-clear': A.q = ''; A.giros = []; A.onlyOffers = false; H.render(); break; // «Quitar filtros»: la búsqueda y los filtros, todo
             case 'al-ask': { const i = Number(el.dataset.ally); const a = A.data && A.data[i]; if (!a) break; S.modal = { type: 'al-sheet', ally: i, svc: Number(el.dataset.svc), offer: Number(el.dataset.offer) || 0, busy: false, error: '', needPin: false }; H.render(); break; }
@@ -717,7 +728,6 @@ window.MiAllies = function MiAllies(H) {
         if (t && t.dataset && t.dataset.al === 'cname') { if (S.modal && S.modal.type === 'al-class') S.modal.name = t.value; return true; } // el nombre de la clasificación que se escribe (sin repintar: así no se cierra el teclado)
         if (!t || t.dataset.al !== 'q') return false;
         A.q = t.value; const box = document.getElementById('al-list'); if (box) box.innerHTML = listHtml();
-        const rq = document.querySelector('.al-rq'); if (rq) rq.hidden = filtering(); // la «solicitud» se esconde mientras se busca
         return true;
     }
     // «Novedades» › Promociones (Daniel, 2026-12-16): las ofertas de MIS aliados se asoman ahí, sin duplicarlas; tocar una abre al negocio en Aliados. Solo lee lo que ya está cargado: newsLoad() pide a los aliados si todavía no se han pedido.
