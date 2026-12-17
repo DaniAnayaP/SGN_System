@@ -67,8 +67,10 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             const swap = (from, to) => { if (html.includes(from)) html = html.replace(from, () => to); };
             swap(`<title>${ep.DEFAULT_APP_NAME}</title>`, `<title>${name}</title>`);
             swap('<link rel="manifest" href="/mi/manifest.webmanifest">', `<link rel="manifest" href="/mi/m/${icon.token}.webmanifest" data-neutral="/mi/manifest.webmanifest">`);
-            swap('<link rel="icon" href="/mi/icon-192.png">', `<link rel="icon" href="/mi/i/${icon.token}/192.png" data-neutral="/mi/icon-192.png">`);
-            swap('<link rel="apple-touch-icon" href="/mi/icon-192.png">', `<link rel="apple-touch-icon" href="/mi/i/${icon.token}/180.png" data-neutral="/mi/icon-192.png">`);
+            if (icon.mode !== 'none') { // con ícono propio; sin él (solo el nombre) se quedan los neutrales
+                swap('<link rel="icon" href="/mi/icon-192.png">', `<link rel="icon" href="/mi/i/${icon.token}/192.png" data-neutral="/mi/icon-192.png">`);
+                swap('<link rel="apple-touch-icon" href="/mi/icon-192.png">', `<link rel="apple-touch-icon" href="/mi/i/${icon.token}/180.png" data-neutral="/mi/icon-192.png">`);
+            }
             swap(`<meta name="apple-mobile-web-app-title" content="${ep.DEFAULT_APP_NAME}">`, `<meta name="apple-mobile-web-app-title" content="${name}" data-personal="1">`);
         }
         res.set({ ...SECURITY, 'Content-Type': 'text/html; charset=utf-8' }).send(html);
@@ -171,7 +173,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             // Tiempo de inactividad: lo que la persona eligió (idleMin: avisar a los N minutos sin usar la app, 0 = no avisar; askAgainMin: pedirle el PIN de nuevo cada N minutos) y los topes que valen
             lock: { idleMin: person.idleMin, askAgainMin: person.askAgainMin, warnSeconds: ep.IDLE_WARN_SECONDS, idleRange: [ep.IDLE_MIN, ep.IDLE_MAX], askAgainRange: [ep.ASK_AGAIN_MIN, ep.ASK_AGAIN_MAX], idleDefault: ep.IDLE_DEFAULT, askAgainDefault: ep.ASK_AGAIN_DEFAULT },
             limits: { name: ep.NAME_MAX, nickname: ep.NICK_MAX, appName: ep.APP_NAME_MAX, links: ep.MAX_LINKS, photoBytes: ep.PHOTO_MAX_BYTES, photoSide: ep.PHOTO_SIDE },
-            icon: iconRoutes ? iconRoutes.meSummary(person) : null, // su ícono propio de la pantalla de inicio (null = el neutral de siempre)
+            link: iconRoutes ? iconRoutes.linkOf(person) : null, icon: iconRoutes ? iconRoutes.meSummary(person) : null, // su ícono propio de la pantalla de inicio (null = el neutral de siempre)
         };
     }
     const newSession = (person) => ({ token: store.createSession(person.id), ...meBody(person) });

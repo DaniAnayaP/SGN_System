@@ -892,7 +892,12 @@ function openMe(view) {
     render(); window.scrollTo(0, 0);
 }
 // iPhone: el nombre y el ícono de la pantalla de inicio se fijan al «Agregar a pantalla de inicio»; tras guardar un cambio de nombre o ícono hay que reponerla. En Android no se avisa nada (el sistema lo toma del manifiesto).
-function iosReplaceNote() { if (isIos() && !S.modal) { S.modal = { type: 'ios-note' }; render(); } }
+function iosReplaceNote() { if (isIos() && !S.modal) { linkPrefetch(); S.modal = { type: 'ios-note' }; render(); } }
+// Quien solo cambió el NOMBRE (sin ícono propio) también necesita su enlace con nombre propio: se pide (y se crea si falta) al abrir el recuadro, para que los botones lo tengan listo
+function linkPrefetch() {
+    if (!S.me || (S.me.icon && S.me.icon.token)) { S.linkP = null; return; }
+    S.linkP = api('POST', '/icon/link').then((r) => { if (r && r.link && S.me) S.me.link = r.link; }).catch(() => { /* sin enlace propio: queda la página de siempre */ });
+}
 // Invitar a un amigo: la hoja de compartir del celular; sin ella se copia el enlace. Sin servidor, sin contactos, sin premios.
 // Copia un texto al portapapeles (con el otro camino si el celular no deja el primero). true = quedó copiado
 async function copyText(text) {
@@ -914,8 +919,9 @@ async function invite() {
 // Recuadro «Para ver el cambio en tu iPhone» (Daniel, 2026-12-17: «que aquí mismo me mande el link para no andar buscándolo»): el iPhone no deja instalar la app desde adentro de la app, así que el botón abre la misma página de la app en
 // SAFARI (esquema x-safari-https, que Safari entiende; ahí mismo sale la guía de «Compartir > Agregar a pantalla de inicio»). Si el teléfono no la abre solo (la app sigue a la vista un momento después), se copia el enlace y se avisa.
 // El enlace de ESTA persona: la página con su nombre y su ícono ya puestos (para que el iPhone los proponga al «Agregar a pantalla de inicio»); sin ícono guardado, la página de siempre
-const ownUrl = () => { const ic = S.me && S.me.icon; return `${window.location.origin}${ic && ic.token ? `/mi/a/${ic.token}` : '/mi'}`; };
+const ownUrl = () => { const tok = (S.me && ((S.me.icon && S.me.icon.token) || S.me.link)) || ''; return `${window.location.origin}${tok ? `/mi/a/${tok}` : '/mi'}`; };
 async function iosOpenSafari() {
+    if (S.linkP) await S.linkP; // normalmente ya terminó cuando se abrió el recuadro
     const url = ownUrl();
     let left = false; const mark = () => { if (document.hidden) left = true; };
     document.addEventListener('visibilitychange', mark);
@@ -1402,7 +1408,7 @@ root.addEventListener('click', async (event) => {
         case 'delete-ask': S.modal = { type: 'delete' }; render(); break;
         case 'modal-close': S.modal = null; render(); break;
         case 'ios-safari': iosOpenSafari(); break; // recuadro del iPhone: abre la app en Safari para volver a agregarla
-        case 'ios-copy': { const u = ownUrl(); copyText(u).then((ok) => toast(ok ? T('ac_ios_copied') : T('ac_ios_manual', { url: u }))); break; }
+        case 'ios-copy': { if (S.linkP) await S.linkP; const u = ownUrl(); copyText(u).then((ok) => toast(ok ? T('ac_ios_copied') : T('ac_ios_manual', { url: u }))); break; }
         case 'app-update': window.location.reload(); break;
         case 'logout': await logout(false); break;
         case 'reload': S.offline = false; render(); await loadMe(false); break;

@@ -1,7 +1,8 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // «Mi cartera de servicios» · el ÍCONO propio de la pantalla de inicio (Daniel, 2026-12-12). endPersonsRoutes.js lo registra con UNA llamada y le pasa su sesión de persona.
-//   Con sesión (Bearer, igual que el resto de /api/public/mi):  PUT /api/public/mi/icon  guarda el ícono (modo + imagen ya recortada en cuadro) · DELETE /api/public/mi/icon  vuelve al neutral de SGN.
+//   Con sesión (Bearer, igual que el resto de /api/public/mi):  PUT /api/public/mi/icon  guarda el ícono (modo + imagen ya recortada en cuadro) · DELETE /api/public/mi/icon  vuelve al neutral de SGN (y deja su enlace) ·
+//     POST /api/public/mi/icon/link  da (y crea si falta) el enlace de SU página con nombre propio, también para quien solo cambió el nombre y no tiene ícono (fila en modo «none»: sin arte, el ícono sigue siendo el neutral).
 //   SIN sesión (el iPhone pide el ícono al «Agregar a pantalla de inicio» sin enviar nada):
 //     GET /mi/i/<token>/<180|192|512>.png   el ícono armado: la imagen de la persona + la banda «by Geipsa» (la pone el SERVIDOR, no hay campo para quitarla)
 //     GET /mi/m/<token>.webmanifest         el manifiesto con el nombre de SU app y esos íconos
@@ -35,12 +36,13 @@ module.exports = function registerEndPersonIconRoutes(app, deps) {
         logAct(req.mi.person.id, 'icon_set');
         res.json({ icon: saved });
     });
-    app.delete('/api/public/mi/icon', secure, withPerson, saveLimiter, (req, res) => { store.remove(req.mi.person.id); logAct(req.mi.person.id, 'icon_removed'); res.json({ icon: null }); });
+    app.delete('/api/public/mi/icon', secure, withPerson, saveLimiter, (req, res) => { const link = store.clear(req.mi.person.id); logAct(req.mi.person.id, 'icon_removed'); res.json({ icon: null, link }); });
+    app.post('/api/public/mi/icon/link', secure, withPerson, saveLimiter, (req, res) => res.json({ link: store.ensureLink(req.mi.person.id) }));
 
     app.get('/mi/i/:token/:file', serveLimiter, async (req, res) => {
         const m = /^(180|192|512)\.png$/.exec(String(req.params.file || ''));
         const icon = m ? store.getByToken(String(req.params.token || '')) : null;
-        if (!icon) return notFound(res);
+        if (!icon || icon.mode === 'none') return notFound(res); // sin ícono propio no hay arte que servir: la página y el manifiesto usan el neutral de siempre
         let png = null;
         try { png = await composer.compose(`${icon.token}:${icon.version}`, icon.base, Number(m[1])); } catch { png = null; }
         if (!png) return notFound(res);
@@ -53,8 +55,11 @@ module.exports = function registerEndPersonIconRoutes(app, deps) {
         const name = icon.appName || 'Mi cartera';
         res.set({ ...SECURITY, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Type': 'application/manifest+json; charset=utf-8' }).send(JSON.stringify({
             id: '/mi/', name, short_name: name, description: 'Todos tus servicios en una sola app', start_url: '/mi/', scope: '/mi/', display: 'standalone', background_color: '#ffffff', theme_color: '#1F6F78', lang: 'es',
-            icons: [{ src: `/mi/i/${icon.token}/192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: `/mi/i/${icon.token}/512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' }],
+            icons: icon.mode === 'none'
+                ? [{ src: '/mi/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/mi/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }]
+                : [{ src: `/mi/i/${icon.token}/192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: `/mi/i/${icon.token}/512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' }],
         }));
     });
-    return { meSummary };
+    const linkOf = (person) => store.linkToken(person.id); // el enlace de su página con nombre propio (null = aún no tiene)
+    return { meSummary, linkOf };
 };
