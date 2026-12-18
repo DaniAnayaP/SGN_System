@@ -11,16 +11,17 @@
 .mi-pu-opt > span { display: grid; gap: .1rem; min-width: 0; }
 .mi-pu-opt small { color: var(--mi-muted); font-size: .84rem; line-height: 1.35; }
 .mi-pu-opt em { font-style: normal; font-size: .68rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--mi-ok); border: 1px solid var(--mi-ok); border-radius: 999px; padding: .02rem .45rem; margin-left: .35rem; white-space: nowrap; }
-.mi-pu-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 11rem); gap: .6rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--mi-line); }
+.mi-pu-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 12.5rem); gap: .6rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--mi-line); }
 .mi-pu-row:first-of-type { border-top: 0; }
 .mi-pu-row > span { display: grid; gap: .1rem; min-width: 0; }
 .mi-pu-row small { color: var(--mi-muted); font-size: .8rem; line-height: 1.3; }
-.mi-pu-row select { width: 100%; min-height: 2.8rem; padding: .45rem .6rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-card); color: var(--mi-text); font: inherit; }
+.mi-pu-row select { width: 100%; min-height: 2.8rem; padding: .45rem .6rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .95rem; text-overflow: ellipsis; }
 .mi-pu-row.fixed { border-top: 1px solid var(--mi-line); }
 .mi-pu-row .mi-pu-fixed { font-weight: 700; color: var(--mi-muted); text-align: right; font-size: .9rem; }
-.mi-pu-times { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
-.mi-pu-times label { display: grid; gap: .25rem; font-weight: 600; font-size: .88rem; }
-.mi-pu-times input { width: 100%; min-height: 2.8rem; padding: .45rem .6rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-variant-numeric: tabular-nums; }
+/* minmax(0, 1fr) y min-width: 0: el selector de horas del iPhone es ancho de por sí y, sin esto, las dos cajas se encimaban y se salían de la tarjeta */
+.mi-pu-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.mi-pu-times label { display: grid; gap: .25rem; min-width: 0; font-weight: 600; font-size: .88rem; }
+.mi-pu-times input { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; min-height: 2.8rem; padding: .45rem .6rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-variant-numeric: tabular-nums; }
 .mi-pu-times input:disabled { opacity: .55; }
 @media (max-width: 360px) { .mi-pu-row { grid-template-columns: 1fr; } .mi-pu-row .mi-pu-fixed { text-align: left; } }
 :root[data-size="large"] .mi-pu-row { grid-template-columns: 1fr; }

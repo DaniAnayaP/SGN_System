@@ -1505,6 +1505,8 @@ root.addEventListener('change', (event) => {
     else if (field === 'appName') { saveProfile({ appName: t.value }).then((ok) => { const p = person(); if (ok && p && p.appName !== S.lookName0) { S.lookName0 = p.appName; iosReplaceNote(); } }); } // iPhone: tras cambiar el nombre hay que reponer el ícono
 });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && S.modal && S.modal.type !== 'crop') { S.modal = null; render(); } });
+// iPhone: al cerrar un selector (horas, menús) la barra de abajo a veces se queda a media pantalla hasta que se mueve la página; un empujoncito de 1 px la regresa a su lugar
+if (isIos()) document.addEventListener('focusout', () => { setTimeout(() => { const a = document.activeElement; if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return; const y = window.scrollY; window.scrollTo(window.scrollX, y + 1); window.scrollTo(window.scrollX, y); }, 250); });
 window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); S.installEvent = event; if (S.token && S.me && S.tab === 'me' && !S.modal && !S.view) render(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = Date.now(); return; } checkVersion(hiddenAt > 0 && Date.now() - hiddenAt >= 30000); });
 window.addEventListener('online', () => { checkVersion(false); });

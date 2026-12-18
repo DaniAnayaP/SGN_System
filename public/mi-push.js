@@ -182,11 +182,21 @@ window.MiPush = function MiPush(H) {
     }
 
     // ---- preferencias (se guardan al tocar; el servidor decide) ----
-    async function save(patch) {
-        const before = P.srv;
-        try { P.srv = await H.api('PUT', '/push/prefs', patch); P.msg = ''; H.toast(T('pu_saved')); }
+    // keep = el campo que se tocó (horas, menú de «cada tipo de aviso») ya muestra lo guardado: NO se vuelve a dibujar la pantalla.
+    // Si se dibujara, el selector del iPhone se cerraba a la mitad y la barra de abajo se quedaba flotando a media pantalla (Daniel, 2026-12-18).
+    // Si el servidor no lo acepta, sí se dibuja: el campo regresa a lo que estaba guardado.
+    async function save(patch, keep) {
+        const before = P.srv; let ok = false;
+        try { P.srv = await H.api('PUT', '/push/prefs', patch); P.msg = ''; ok = true; H.toast(T('pu_saved')); }
         catch (e) { P.srv = before; if (!H.fail(e, true)) { P.msg = H.errText(e); } }
+        if (ok && keep) { quietHintFill(); return; }
         H.render();
+    }
+    // Las horas del selector del iPhone avisan en cada giro de la rueda: se espera a que se detenga y se guarda una sola vez
+    let quietTimer = 0; let quietPatch = {};
+    function quietLater(key, value) {
+        quietPatch[key] = value; clearTimeout(quietTimer);
+        quietTimer = setTimeout(() => { const q = quietPatch; quietPatch = {}; save({ quiet: q }, true); }, 700);
     }
     async function sendTest() {
         P.busy = true; P.msg = ''; H.render();
@@ -237,8 +247,10 @@ window.MiPush = function MiPush(H) {
         return `<section class="mi-card mi-pu"><h2>${esc(T('pu_quiet_h'))}</h2>
             <label class="mi-switch"><span><strong>${esc(T('pu_quiet_on'))}</strong></span><input type="checkbox" data-pu="quiet-on" ${q.on ? 'checked' : ''}></label>
             <div class="mi-pu-times"><label>${esc(T('pu_from'))}<input type="time" data-pu="quiet-from" value="${esc(q.from)}" ${q.on ? '' : 'disabled'}></label><label>${esc(T('pu_to'))}<input type="time" data-pu="quiet-to" value="${esc(q.to)}" ${q.on ? '' : 'disabled'}></label></div>
-            ${q.on ? `<p class="mi-muted" style="margin:0">${esc(T('pu_quiet_hint', { from: hm(q.from), to: hm(q.to) }))}</p>` : ''}</section>`;
+            ${q.on ? `<p class="mi-muted mi-pu-qh" style="margin:0">${esc(quietHint(q))}</p>` : ''}</section>`;
     }
+    const quietHint = (q) => T('pu_quiet_hint', { from: hm(q.from), to: hm(q.to) });
+    function quietHintFill() { const p = document.querySelector('.mi-pu-qh'); if (p && P.srv) p.textContent = quietHint(P.srv.prefs.quiet); }
     // Lo que Cuenta › Notificaciones enseña ARRIBA (lo de siempre —qué avisos ver en la campana— queda debajo)
     function card() {
         let out = hereCard();
@@ -259,9 +271,9 @@ window.MiPush = function MiPush(H) {
         const t = event.target; const k = t && t.dataset ? t.dataset.pu : '';
         if (!k) return false;
         if (k === 'toggle') { if (t.checked) enable(); else disable(); return true; }
-        if (k === 'type') { save({ types: { [t.dataset.type]: t.value || null } }); return true; }
+        if (k === 'type') { save({ types: { [t.dataset.type]: t.value || null } }, true); return true; }
         if (k === 'quiet-on') { save({ quiet: { on: t.checked } }); return true; }
-        if (k === 'quiet-from' || k === 'quiet-to') { if (/^([01]\d|2[0-3]):[0-5]\d$/.test(t.value)) save({ quiet: { [k === 'quiet-from' ? 'from' : 'to']: t.value } }); return true; }
+        if (k === 'quiet-from' || k === 'quiet-to') { if (/^([01]\d|2[0-3]):[0-5]\d$/.test(t.value)) quietLater(k === 'quiet-from' ? 'from' : 'to', t.value); return true; }
         return false;
     }
     return { card, enter, afterMe, reset, click, change, nudgeCard };
