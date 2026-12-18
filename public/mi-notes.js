@@ -1,0 +1,639 @@
+// ---------------------------------------------------------------------------
+// «Mi cartera de servicios» · NOTAS, pieza 1 (Daniel, 2026-12-18), dentro de la página /mi (App 2, «Umbral»). Este archivo NO hace nada al cargarse: solo define window.MiNotes, y mi-app.js lo arma con lo que necesita (su estado,
+// sus textos, el acceso a la API y el pintado). Las rutas están en endNotesRoutes.js (/api/public/mi/notes/*).
+//   · Un mosaico «Notas» en Servicios, SOLO si el servidor dice notes.visible en /me (interruptor global abierto). Apagado: ni se pinta (sin parpadeo).
+//   · Ya DENTRO del servicio la barra de abajo cambia (Daniel, 2026-12-18): en vez de Inicio · Servicios · … salen las opciones de Notas (Notas · Categorías) y, a la izquierda, «Umbral» para volver al menú inicial.
+//   · Notas: lista con buscador, filtros (Todas · Fijadas · Listas) y categorías; una nota tiene título, texto y pendientes (casillas que se marcan sin abrir el editor); se puede fijar arriba. Categorías con nombre, color e ícono de listas fijas.
+//   · Sin internet se puede LEER lo último visto y ESCRIBIR (crear, editar, marcar, fijar, borrar): lo escrito queda en este aparato y se manda solo al volver la señal. Solo en Notas.
+//   · Solo la persona ve sus notas (nadie de SGN ni de ningún negocio). Todo texto que viene del servidor se escapa con esc() antes de pintarse.
+// ---------------------------------------------------------------------------
+(function () {
+'use strict';
+
+const TXT = {
+    es: {
+        n_title: 'Notas', n_tile_sub: 'Tus notas por categoría', n_navUmbral: 'Umbral', n_navUmbralAria: 'Volver a Umbral, el menú inicial', n_navNotes: 'Notas', n_navCats: 'Categorías',
+        n_search: 'Buscar en tus notas', n_f_all: 'Todas', n_f_pinned: 'Fijadas', n_f_lists: 'Listas', n_f_none: 'Sin categoría', n_filters: 'Filtros', n_pinned_h: 'Fijadas', n_recent_h: 'Recientes',
+        n_new: 'Nueva nota', n_empty: 'Todavía no tienes notas. Toca «Nueva nota» para escribir la primera.', n_empty_filter: 'No hay notas con este filtro.', n_empty_search: 'No encontré notas con «{q}».', n_more: 'Ver más', n_retry: 'Reintentar', n_load_err: 'No se pudo cargar. Revisa tu conexión.',
+        n_offline: 'Sin conexión: ves lo último guardado en este aparato. Lo que escribas se enviará solo al volver la señal.', n_pending: 'Por enviar ({n})', n_pending_hint: 'Están guardados en este aparato y se mandan solos al volver la conexión.', n_pending_discard: 'Descartar pendientes', n_pending_ask: '¿Descartar los cambios que no se han enviado? No se podrán recuperar.',
+        n_failed: 'No se pudieron enviar ({n})', n_failed_hint: 'El servidor no los aceptó. Puedes descartarlos.', n_failed_discard: 'Descartar', n_pending_tag: 'Por enviar',
+        n_no_title: '(Sin título)', n_items_of: '{done} de {total}', n_edited: 'Editada {when}', n_today: 'hoy {time}', n_back: 'Notas',
+        n_edit: 'Editar', n_pin: 'Fijar arriba', n_unpin: 'Soltar', n_delete: 'Borrar nota', n_del_ask: '¿Borrar esta nota? No se puede deshacer.', n_del_yes: 'Sí, borrar', n_deleted: 'Nota borrada.', n_no: 'No',
+        n_f_title: 'Título', n_f_cat: 'Categoría', n_f_body: 'Texto', n_f_items: 'Pendientes', n_add_item: 'Agregar pendiente', n_item_ph: 'Escribe un pendiente', n_rm_item: 'Quitar este pendiente', n_item_done: 'Hecho', n_save: 'Guardar', n_saving: 'Guardando…', n_saved: 'Nota guardada.', n_saved_off: 'Sin conexión: la nota quedó guardada en este aparato y se enviará sola.',
+        n_cancel: 'Cancelar', n_discard_ask: '¿Descartar lo que escribiste?', n_discard_yes: 'Sí, descartar', n_keep: 'Seguir escribiendo', n_pin_sw: 'Fijar arriba', n_limit_notes: 'Llevas {n} de {max} notas.', n_limit_hit: 'Llegaste al máximo de notas ({max}). Borra alguna para escribir otra.', n_new_title: 'Nueva nota', n_edit_title: 'Editar nota',
+        n_cats_title: 'Categorías', n_cats_sub: 'Ordena tus notas por tema. Las categorías son solo tuyas.', n_cat_new: 'Nueva categoría', n_cat_edit: 'Editar categoría', n_cat_name: 'Nombre', n_cat_color: 'Color', n_cat_icon: 'Ícono', n_cat_save: 'Guardar', n_cat_del: 'Borrar categoría', n_cat_del_do: 'Sí, borrar',
+        n_cat_del_ask: '¿Borrar la categoría «{name}»? Sus {n} notas no se borran: pasan a «Sin categoría».', n_cat_del_ask1: '¿Borrar la categoría «{name}»? Su nota no se borra: pasa a «Sin categoría».', n_cat_del_ask0: '¿Borrar la categoría «{name}»? No tiene notas.', n_cat_deleted: 'Categoría borrada.', n_cat_saved: 'Categoría guardada.', n_cat_only_you: 'Solo tú', n_cat_count: '{n} notas', n_cat_count1: '1 nota',
+        n_cat_suggest: 'Crear categorías sugeridas', n_cat_suggest_hint: 'Casa, Trabajo, Familia, Compras, Ideas y Salud. Las puedes cambiar o borrar cuando quieras.', n_cats_limit: 'Llevas {n} de {max} categorías.', n_cat_empty: 'Todavía no tienes categorías.', n_cat_open: 'Ver sus notas', n_cats_made: 'Listo: se crearon tus categorías.',
+        n_col_blue: 'Azul', n_col_green: 'Verde', n_col_gold: 'Dorado', n_col_red: 'Rojo', n_col_violet: 'Violeta', n_col_teal: 'Verde azulado', n_col_pink: 'Rosa', n_col_gray: 'Gris',
+        n_ic_home: 'Casa', n_ic_briefcase: 'Trabajo', n_ic_heart: 'Corazón', n_ic_cart: 'Compras', n_ic_bulb: 'Idea', n_ic_health: 'Salud', n_ic_star: 'Estrella', n_ic_book: 'Libro',
+        n_sug: ['Casa|blue|home', 'Trabajo|gray|briefcase', 'Familia|pink|heart', 'Compras|gold|cart', 'Ideas|violet|bulb', 'Salud|green|health'],
+        n_logout_title: 'Notas sin enviar: {n}', n_logout_body: 'Si cierras sesión se pierden: al salir, lo que esté guardado sin enviar en este aparato se borra. Puedes cancelar, esperar a tener internet para que se envíen y salir después.', n_logout_cancel: 'Cancelar, seguir aquí', n_logout_yes: 'Cerrar sesión y perderlas',
+        n_data_title: 'Mis datos de Notas', n_data_hint: 'Tus notas y categorías son solo tuyas: nadie de SGN ni de ningún negocio las lee. Aquí las puedes descargar o borrar.', n_data_yo: 'Tienes notas o categorías guardadas ({n}), aunque Notas no está disponible por ahora.', n_dl: 'Descargar mis notas', n_dl_done: 'Descarga lista.',
+        n_del_data: 'Borrar mis datos de Notas', n_del_data_ask: 'Se borrarán TODAS tus notas, sus pendientes y tus categorías. No se puede deshacer. Escribe tu PIN para confirmar.', n_del_data_btn: 'Borrar todo', n_del_data_done: 'Listo: se borraron tus datos de Notas.',
+        n_e_TITLE: 'El título puede tener hasta 120 letras.', n_e_BODY: 'El texto es demasiado largo (máximo 20 mil letras).', n_e_ITEMS: 'Hay demasiados pendientes en esta nota (máximo 200).', n_e_ITEM_TEXT: 'Un pendiente puede tener hasta 300 letras.', n_e_EMPTY: 'Escribe un título, un texto o algún pendiente.',
+        n_e_CAT_NAME: 'Escribe un nombre de hasta 30 letras.', n_e_CAT_COLOR: 'Elige un color de la lista.', n_e_CAT_ICON: 'Elige un ícono de la lista.', n_e_CAT_EXISTS: 'Ya tienes una categoría con ese nombre.', n_e_TOO_MANY_CATS: 'Llegaste al máximo de categorías.', n_e_TOO_MANY_NOTES: 'Llegaste al máximo de notas.', n_e_CAT_NOT_FOUND: 'Esa categoría ya no existe.', n_e_CAT: 'Esa categoría no es válida.',
+        n_e_NOT_FOUND: 'Eso ya no existe.', n_e_NOTES_OFF: 'Notas no está disponible por ahora.', n_e_PIN: 'El PIN debe ser de 4 a 6 números.',
+    },
+    en: {
+        n_title: 'Notes', n_tile_sub: 'Your notes by category', n_navUmbral: 'Umbral', n_navUmbralAria: 'Back to Umbral, the main menu', n_navNotes: 'Notes', n_navCats: 'Categories',
+        n_search: 'Search your notes', n_f_all: 'All', n_f_pinned: 'Pinned', n_f_lists: 'Lists', n_f_none: 'No category', n_filters: 'Filters', n_pinned_h: 'Pinned', n_recent_h: 'Recent',
+        n_new: 'New note', n_empty: 'You have no notes yet. Tap “New note” to write the first one.', n_empty_filter: 'There are no notes with this filter.', n_empty_search: 'I found no notes with “{q}”.', n_more: 'See more', n_retry: 'Try again', n_load_err: 'Could not load. Check your connection.',
+        n_offline: 'No connection: you see what was last saved on this device. What you write will be sent automatically when the signal returns.', n_pending: 'Waiting to be sent ({n})', n_pending_hint: 'They are saved on this device and sent automatically when the connection returns.', n_pending_discard: 'Discard pending', n_pending_ask: 'Discard the changes that have not been sent? They cannot be recovered.',
+        n_failed: 'Could not be sent ({n})', n_failed_hint: 'The server did not accept them. You can discard them.', n_failed_discard: 'Discard', n_pending_tag: 'Waiting to be sent',
+        n_no_title: '(Untitled)', n_items_of: '{done} of {total}', n_edited: 'Edited {when}', n_today: 'today {time}', n_back: 'Notes',
+        n_edit: 'Edit', n_pin: 'Pin to top', n_unpin: 'Unpin', n_delete: 'Delete note', n_del_ask: 'Delete this note? This cannot be undone.', n_del_yes: 'Yes, delete', n_deleted: 'Note deleted.', n_no: 'No',
+        n_f_title: 'Title', n_f_cat: 'Category', n_f_body: 'Text', n_f_items: 'To-dos', n_add_item: 'Add to-do', n_item_ph: 'Write a to-do', n_rm_item: 'Remove this to-do', n_item_done: 'Done', n_save: 'Save', n_saving: 'Saving…', n_saved: 'Note saved.', n_saved_off: 'No connection: the note is saved on this device and will be sent automatically.',
+        n_cancel: 'Cancel', n_discard_ask: 'Discard what you wrote?', n_discard_yes: 'Yes, discard', n_keep: 'Keep writing', n_pin_sw: 'Pin to top', n_limit_notes: 'You have {n} of {max} notes.', n_limit_hit: 'You reached the maximum of notes ({max}). Delete one to write another.', n_new_title: 'New note', n_edit_title: 'Edit note',
+        n_cats_title: 'Categories', n_cats_sub: 'Sort your notes by topic. Categories are only yours.', n_cat_new: 'New category', n_cat_edit: 'Edit category', n_cat_name: 'Name', n_cat_color: 'Color', n_cat_icon: 'Icon', n_cat_save: 'Save', n_cat_del: 'Delete category', n_cat_del_do: 'Yes, delete',
+        n_cat_del_ask: 'Delete the category “{name}”? Its {n} notes are not deleted: they move to “No category”.', n_cat_del_ask1: 'Delete the category “{name}”? Its note is not deleted: it moves to “No category”.', n_cat_del_ask0: 'Delete the category “{name}”? It has no notes.', n_cat_deleted: 'Category deleted.', n_cat_saved: 'Category saved.', n_cat_only_you: 'Only you', n_cat_count: '{n} notes', n_cat_count1: '1 note',
+        n_cat_suggest: 'Create suggested categories', n_cat_suggest_hint: 'Home, Work, Family, Shopping, Ideas and Health. You can change or delete them whenever you want.', n_cats_limit: 'You have {n} of {max} categories.', n_cat_empty: 'You have no categories yet.', n_cat_open: 'See its notes', n_cats_made: 'Done: your categories were created.',
+        n_col_blue: 'Blue', n_col_green: 'Green', n_col_gold: 'Gold', n_col_red: 'Red', n_col_violet: 'Violet', n_col_teal: 'Teal', n_col_pink: 'Pink', n_col_gray: 'Gray',
+        n_ic_home: 'Home', n_ic_briefcase: 'Work', n_ic_heart: 'Heart', n_ic_cart: 'Shopping', n_ic_bulb: 'Idea', n_ic_health: 'Health', n_ic_star: 'Star', n_ic_book: 'Book',
+        n_sug: ['Home|blue|home', 'Work|gray|briefcase', 'Family|pink|heart', 'Shopping|gold|cart', 'Ideas|violet|bulb', 'Health|green|health'],
+        n_logout_title: 'Notes not sent yet: {n}', n_logout_body: 'If you log out they are lost: when you leave, anything saved but not sent on this device is deleted. You can cancel, wait for internet so they are sent, and log out later.', n_logout_cancel: 'Cancel, stay here', n_logout_yes: 'Log out and lose them',
+        n_data_title: 'My Notes data', n_data_hint: 'Your notes and categories are only yours: nobody at SGN or at any business reads them. Here you can download or delete them.', n_data_yo: 'You have notes or categories saved ({n}), even though Notes is not available right now.', n_dl: 'Download my notes', n_dl_done: 'Download ready.',
+        n_del_data: 'Delete my Notes data', n_del_data_ask: 'ALL your notes, their to-dos and your categories will be deleted. This cannot be undone. Enter your PIN to confirm.', n_del_data_btn: 'Delete everything', n_del_data_done: 'Done: your Notes data was deleted.',
+        n_e_TITLE: 'The title can have up to 120 letters.', n_e_BODY: 'The text is too long (20 thousand letters at most).', n_e_ITEMS: 'There are too many to-dos in this note (200 at most).', n_e_ITEM_TEXT: 'A to-do can have up to 300 letters.', n_e_EMPTY: 'Write a title, some text or a to-do.',
+        n_e_CAT_NAME: 'Write a name of up to 30 letters.', n_e_CAT_COLOR: 'Choose a color from the list.', n_e_CAT_ICON: 'Choose an icon from the list.', n_e_CAT_EXISTS: 'You already have a category with that name.', n_e_TOO_MANY_CATS: 'You reached the maximum of categories.', n_e_TOO_MANY_NOTES: 'You reached the maximum of notes.', n_e_CAT_NOT_FOUND: 'That category no longer exists.', n_e_CAT: 'That category is not valid.',
+        n_e_NOT_FOUND: 'That no longer exists.', n_e_NOTES_OFF: 'Notes is not available right now.', n_e_PIN: 'The PIN must be 4 to 6 digits.',
+    },
+};
+
+// Ayuda (Modo ayuda y recorrido «Notas»): el texto de lo que hace cada botón, con un ejemplo; mi-help.js sabe a qué botón corresponde cada uno
+const HELP = {
+    es: {
+        h_t_notes: 'Notas', h_t_notes_sub: 'Tus notas por categoría y tus listas',
+        h_s_notes1_t: 'Nueva nota', h_s_notes1_w: 'Abre una hoja en blanco para escribir una nota: título, texto y pendientes.', h_s_notes1_e: 'Anotas la lista del súper con sus casillas.',
+        h_s_notes2_t: 'Buscar', h_s_notes2_w: 'Escribe una palabra y la lista muestra solo las notas que la tienen.', h_s_notes2_e: 'Escribes «dentista» y ves la nota de tu cita.',
+        h_s_notes3_t: 'Filtros y categorías', h_s_notes3_w: 'Cambia entre todas, las fijadas, las listas o una categoría.', h_s_notes3_e: 'Tocas «Casa» y ves solo las notas de la casa.',
+        h_s_notes4_t: 'Categorías', h_s_notes4_w: 'Aquí creas y cambias tus categorías, con su color e ícono. Son solo tuyas.', h_s_notes4_e: 'Creas «Familia» en rosa.',
+        h_s_notes5_t: 'Volver a Umbral', h_s_notes5_w: 'Este botón te regresa al menú inicial de la app, donde están todos tus servicios.', h_s_notes5_e: 'Terminas de anotar y vuelves a Inicio.',
+        m_nt_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_nt_umbral_e: 'Sales de Notas y regresas a Inicio.', m_nt_tab: 'Cambia de pantalla dentro de Notas: tus notas o tus categorías.', m_nt_tab_e: 'Para pasar de la lista a las categorías.',
+        m_nt_filter: 'Muestra todas las notas, solo las fijadas o solo las listas con pendientes.', m_nt_filter_e: 'Solo las «Fijadas».', m_nt_catfilter: 'Muestra solo las notas de esa categoría. Tócala otra vez para ver todas.', m_nt_catfilter_e: 'Solo las de «Trabajo».',
+        m_nt_new: 'Abre una nota nueva para escribir.', m_nt_new_e: 'La lista del súper.', m_nt_note: 'Abre esa nota para leerla.', m_nt_note_e: 'Para ver tu lista y marcar lo que ya compraste.', m_nt_more: 'Muestra más notas de la lista.', m_nt_more_e: 'Cuando tienes muchas notas.',
+        m_nt_edit: 'Abre el editor de esta nota para cambiarla.', m_nt_edit_e: 'Agregas un pendiente que se te olvidó.', m_nt_pin: 'Fija la nota arriba de la lista, o la suelta.', m_nt_pin_e: 'La nota que más usas, siempre a la mano.',
+        m_nt_del: 'Borra esta nota. Pide confirmación y no se puede deshacer.', m_nt_del_e: 'Una nota que ya no sirve.', m_nt_item: 'Marca o desmarca este pendiente. La nota guarda quién lo marcó.', m_nt_item_e: 'Ya compraste la leche: la marcas.',
+        m_nt_idone: 'Marca este pendiente como hecho mientras editas.', m_nt_idone_e: 'Un pendiente que ya hiciste.', m_nt_pinsw: 'Si está encendida, la nota queda fija arriba de la lista.', m_nt_pinsw_e: 'Tu nota más importante.',
+        m_nt_cancel: 'Sales sin guardar. Si escribiste algo, te pregunta antes.', m_nt_cancel_e: 'Te arrepentiste de lo que ibas a escribir.', m_nt_save: 'Guarda la nota. Sin internet queda en este aparato y se envía sola al volver la señal.', m_nt_save_e: 'Guardas tu nota en el metro.',
+        m_nt_pickcat: 'Elige la categoría de esta nota.', m_nt_pickcat_e: '«Compras» para la lista del súper.', m_nt_additem: 'Agrega el pendiente que escribiste a la lista de la nota.', m_nt_additem_e: '«Leche» y se suma a la lista.', m_nt_rmitem: 'Quita este pendiente de la nota.', m_nt_rmitem_e: 'Uno que escribiste mal.',
+        m_nt_catnew: 'Crea una categoría nueva con su nombre, color e ícono.', m_nt_catnew_e: '«Familia» en rosa con un corazón.', m_nt_catedit: 'Cambia el nombre, el color o el ícono de esta categoría.', m_nt_catedit_e: 'Pasar «Trabajo» de gris a azul.',
+        m_nt_catopen: 'Abre la lista de notas de esta categoría.', m_nt_catopen_e: 'Ver las notas de «Casa».', m_nt_catsuggest: 'Crea de una vez Casa, Trabajo, Familia, Compras, Ideas y Salud. Las puedes cambiar o borrar.', m_nt_catsuggest_e: 'Empiezas con categorías ya listas.',
+        m_nt_catcolor: 'Elige el color de la categoría.', m_nt_catcolor_e: 'Verde para «Salud».', m_nt_caticon: 'Elige el ícono de la categoría.', m_nt_caticon_e: 'Un corazón para «Familia».', m_nt_catdel: 'Borra la categoría. Sus notas no se borran: pasan a «Sin categoría».', m_nt_catdel_e: 'Una categoría que ya no usas.',
+        m_nt_download: 'Descarga todas tus notas en un archivo de texto.', m_nt_download_e: 'Para guardar una copia.', m_nt_datadel: 'Borra todas tus notas y categorías. Pide tu PIN y no se puede deshacer.', m_nt_datadel_e: 'Empezar de cero.',
+        m_nt_queue: 'Tira los cambios que están guardados en este aparato y todavía no se han enviado.', m_nt_queue_e: 'Escribiste algo sin internet y ya no lo quieres.', m_nt_failed: 'Quita el aviso de lo que el servidor no aceptó.', m_nt_failed_e: 'Una nota que ya no cabía.',
+        m_nt_del_do: 'Confirma y borra la nota.', m_nt_del_do_e: 'Estás seguro de borrarla.', m_nt_discard_do: 'Sales y se pierde lo que escribiste.', m_nt_discard_do_e: 'Ya no quieres esa nota.', m_nt_queue_do: 'Confirma que se tiran los cambios sin enviar.', m_nt_queue_do_e: 'Empezar limpio.',
+        m_nt_catdel_do: 'Confirma y borra la categoría.', m_nt_catdel_do_e: 'Sus notas pasan a «Sin categoría».', m_nt_logout_do: 'Cierra sesión y pierde lo que no se había enviado.', m_nt_logout_do_e: 'Solo si ya no lo necesitas.',
+    },
+    en: {
+        h_t_notes: 'Notes', h_t_notes_sub: 'Your notes by category and your lists',
+        h_s_notes1_t: 'New note', h_s_notes1_w: 'Opens a blank page to write a note: title, text and to-dos.', h_s_notes1_e: 'You write the grocery list with its checkboxes.',
+        h_s_notes2_t: 'Search', h_s_notes2_w: 'Type a word and the list shows only the notes that have it.', h_s_notes2_e: 'You type “dentist” and see the note about your appointment.',
+        h_s_notes3_t: 'Filters and categories', h_s_notes3_w: 'Switch between all, pinned, lists or one category.', h_s_notes3_e: 'You tap “Home” and see only the home notes.',
+        h_s_notes4_t: 'Categories', h_s_notes4_w: 'Here you create and change your categories, with their color and icon. They are only yours.', h_s_notes4_e: 'You create “Family” in pink.',
+        h_s_notes5_t: 'Back to Umbral', h_s_notes5_w: 'This button takes you back to the main menu of the app, where all your services are.', h_s_notes5_e: 'You finish writing and go back to Home.',
+        m_nt_umbral: 'Goes back to Umbral, the main menu of the app.', m_nt_umbral_e: 'You leave Notes and return to Home.', m_nt_tab: 'Switches screens inside Notes: your notes or your categories.', m_nt_tab_e: 'To go from the list to the categories.',
+        m_nt_filter: 'Shows all notes, only the pinned ones or only the lists with to-dos.', m_nt_filter_e: 'Only the “Pinned”.', m_nt_catfilter: 'Shows only the notes of that category. Tap it again to see all.', m_nt_catfilter_e: 'Only the “Work” ones.',
+        m_nt_new: 'Opens a new note to write.', m_nt_new_e: 'The grocery list.', m_nt_note: 'Opens that note to read it.', m_nt_note_e: 'To see your list and check what you already bought.', m_nt_more: 'Shows more notes from the list.', m_nt_more_e: 'When you have many notes.',
+        m_nt_edit: 'Opens the editor of this note to change it.', m_nt_edit_e: 'You add a to-do you forgot.', m_nt_pin: 'Pins the note to the top of the list, or unpins it.', m_nt_pin_e: 'The note you use most, always at hand.',
+        m_nt_del: 'Deletes this note. It asks to confirm and cannot be undone.', m_nt_del_e: 'A note that is no longer useful.', m_nt_item: 'Checks or unchecks this to-do. The note keeps who checked it.', m_nt_item_e: 'You already bought the milk: you check it.',
+        m_nt_idone: 'Marks this to-do as done while you edit.', m_nt_idone_e: 'A to-do you already did.', m_nt_pinsw: 'If it is on, the note stays pinned to the top of the list.', m_nt_pinsw_e: 'Your most important note.',
+        m_nt_cancel: 'You leave without saving. If you wrote something, it asks first.', m_nt_cancel_e: 'You changed your mind about what you were writing.', m_nt_save: 'Saves the note. Without internet it stays on this device and is sent automatically when the signal returns.', m_nt_save_e: 'You save your note on the subway.',
+        m_nt_pickcat: 'Chooses the category of this note.', m_nt_pickcat_e: '“Shopping” for the grocery list.', m_nt_additem: 'Adds the to-do you wrote to the note’s list.', m_nt_additem_e: '“Milk” and it joins the list.', m_nt_rmitem: 'Removes this to-do from the note.', m_nt_rmitem_e: 'One you typed wrong.',
+        m_nt_catnew: 'Creates a new category with its name, color and icon.', m_nt_catnew_e: '“Family” in pink with a heart.', m_nt_catedit: 'Changes the name, color or icon of this category.', m_nt_catedit_e: 'Turn “Work” from gray to blue.',
+        m_nt_catopen: 'Opens the list of notes of this category.', m_nt_catopen_e: 'See the “Home” notes.', m_nt_catsuggest: 'Creates Home, Work, Family, Shopping, Ideas and Health at once. You can change or delete them.', m_nt_catsuggest_e: 'You start with ready-made categories.',
+        m_nt_catcolor: 'Chooses the color of the category.', m_nt_catcolor_e: 'Green for “Health”.', m_nt_caticon: 'Chooses the icon of the category.', m_nt_caticon_e: 'A heart for “Family”.', m_nt_catdel: 'Deletes the category. Its notes are not deleted: they move to “No category”.', m_nt_catdel_e: 'A category you no longer use.',
+        m_nt_download: 'Downloads all your notes in a text file.', m_nt_download_e: 'To keep a copy.', m_nt_datadel: 'Deletes all your notes and categories. It asks for your PIN and cannot be undone.', m_nt_datadel_e: 'Start from zero.',
+        m_nt_queue: 'Throws away the changes saved on this device that have not been sent yet.', m_nt_queue_e: 'You wrote something without internet and no longer want it.', m_nt_failed: 'Removes the notice about what the server did not accept.', m_nt_failed_e: 'A note that no longer fit.',
+        m_nt_del_do: 'Confirms and deletes the note.', m_nt_del_do_e: 'You are sure you want to delete it.', m_nt_discard_do: 'You leave and lose what you wrote.', m_nt_discard_do_e: 'You no longer want that note.', m_nt_queue_do: 'Confirms that the unsent changes are thrown away.', m_nt_queue_do_e: 'Start clean.',
+        m_nt_catdel_do: 'Confirms and deletes the category.', m_nt_catdel_do_e: 'Its notes move to “No category”.', m_nt_logout_do: 'Logs out and loses what had not been sent.', m_nt_logout_do_e: 'Only if you no longer need it.',
+    },
+};
+
+// El color y el ícono de una categoría salen de listas fijas (las mismas del servidor): aquí solo se dibujan
+const COLORS = { blue: '#2A62C9', green: '#23744A', gold: '#B7791F', red: '#C0392B', violet: '#6F46C2', teal: '#1F6F78', pink: '#C23B65', gray: '#5D6673' };
+const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const GLYPH = {
+    home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/>', briefcase: '<path d="M4 8h16v11H4z"/><path d="M9 8V5h6v3"/><path d="M4 13h16"/>', heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+    cart: '<path d="M3 4h3l2.4 11h9.2L20 8H7"/><path d="M10 20h.01M17 20h.01"/>', bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    health: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', book: '<path d="M4 5.5C7 4.3 9.5 4.7 12 6.5c2.5-1.8 5-2.2 8-1V19c-3-1.2-5.5-.8-8 1-2.5-1.8-5-2.2-8-1z"/><path d="M12 6.5V20"/>',
+};
+const ICON = svg('<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h6"/>');
+const ICON_CATS = svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>');
+const ICON_UMBRAL = svg('<path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M3 21h18"/>');
+const ICON_PIN = svg('<path d="M12 17v5"/><path d="M8 3h8l-1 6 3 3H6l3-3z"/>');
+const ICON_PLUS = svg('<path d="M12 5v14M5 12h14"/>');
+const ICON_X = svg('<path d="M6 6l12 12M18 6 6 18"/>');
+const ICON_EDIT = svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>');
+
+window.MiNotes = function MiNotes(H) {
+    const { S, T, esc } = H;
+    H.addTexts('es', TXT.es); H.addTexts('en', TXT.en); H.addTexts('es', HELP.es); H.addTexts('en', HELP.en);
+    const N = {
+        screen: 'list', from: 'list', status: null, cats: null, none: 0, total: 0, list: null, listTotal: 0, filter: 'all', cat: '', q: '', error: '', note: null, draft: null, catForm: null, busy: false,
+        queue: { items: [], failed: [] }, syncing: false, seq: 0, qTimer: 0, offlineShown: false, cache: null,
+    };
+    const person = () => H.person();
+    const phoneKey = () => String((person() && person().phone) || '').replace(/\D/g, '');
+    const qKey = () => `ntq.${phoneKey()}`;
+    const cKey = () => `ntc.${phoneKey()}`;
+    const visible = () => !!(S.me && S.me.notes && S.me.notes.visible);
+    const offline = () => navigator.onLine === false;
+    const owns = (view) => view === 'notes';
+    const err = (e) => { const k = `n_e_${(e && e.code) || 'ERROR'}`; return T(k) !== k ? T(k) : H.errText(e); };
+    // Si el servidor dice que Notas ya no está (interruptor cerrado), se vuelve a Inicio y se vuelve a leer /me para que el mosaico desaparezca; la sesión vencida la atiende la página; lo demás se avisa aquí
+    function bad(e, quiet) {
+        if (e && e.code === 'NOTES_OFF') { S.modal = null; S.view = ''; S.tab = 'home'; N.seq += 1; N.status = null; N.list = null; N.cats = null; H.reloadMe(); return true; }
+        if (e && (e.code === 'UNAUTHENTICATED' || e.code === 'MUST_CHANGE_PIN')) return H.fail(e, true);
+        if (!quiet) H.toast(err(e));
+        return false;
+    }
+    const newUid = () => { const a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a); return Array.from(a, (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 32); };
+    const repaint = () => { if (S.view === 'notes' && !S.modal) H.render(); };
+
+    // ---- formato ----
+    const when = (iso) => {
+        const d = new Date(iso || ''); if (Number.isNaN(d.getTime())) return '';
+        const now = new Date();
+        const time = d.toLocaleTimeString(H.locale(), { hour: '2-digit', minute: '2-digit' });
+        if (d.toDateString() === now.toDateString()) return T('n_today', { time });
+        return d.toLocaleDateString(H.locale(), { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+    };
+    const catById = (id) => (N.cats || []).find((c) => c.id === id) || null;
+    const catDot = (c) => `<i class="nt-dot" style="--nc:${esc(COLORS[c.color] || COLORS.gray)}" aria-hidden="true"></i>`;
+    const catGlyph = (c, big) => `<span class="nt-cg${big ? ' big' : ''}" style="--nc:${esc(COLORS[c.color] || COLORS.gray)}" aria-hidden="true">${svg(GLYPH[c.icon] || GLYPH.star)}</span>`;
+    const catPill = (id) => { const c = id ? catById(id) : null; return c ? `<span class="nt-pill">${catDot(c)}${esc(c.name)}</span>` : ''; };
+
+    // ---- lo guardado en este aparato: la cola de cambios sin enviar y lo último que se vio (solo esta persona; cerrar sesión a propósito lo borra) ----
+    const KINDS = ['save', 'toggle', 'pin', 'del'];
+    const okItem = (it) => !!it && typeof it === 'object' && KINDS.includes(it.kind) && typeof it.ts === 'number'
+        && (it.kind !== 'save' || (typeof it.uid === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(it.uid) && it.fields && typeof it.fields === 'object' && Number.isInteger(it.id || 0)))
+        && (it.kind === 'save' || Number.isInteger(it.id));
+    function loadQueue() {
+        try {
+            const q = JSON.parse(H.store.get(qKey(), '') || '{}');
+            N.queue = { items: Array.isArray(q.items) ? q.items.filter(okItem) : [], failed: Array.isArray(q.failed) ? q.failed.filter((it) => okItem(it) && typeof it.code === 'string') : [] };
+        } catch { N.queue = { items: [], failed: [] }; }
+    }
+    const saveQueue = () => { if (!phoneKey()) return; if (!N.queue.items.length && !N.queue.failed.length) H.store.del(qKey()); else H.store.set(qKey(), JSON.stringify(N.queue)); };
+    function loadCache() {
+        if (N.cache) return N.cache;
+        try { const c = JSON.parse(H.store.get(cKey(), '') || 'null'); N.cache = c && typeof c === 'object' && Array.isArray(c.cats) && Array.isArray(c.list) && c.notes && typeof c.notes === 'object' ? c : null; } catch { N.cache = null; }
+        return N.cache;
+    }
+    function saveCache() {
+        if (!phoneKey() || !N.cache) return;
+        const c = N.cache; const ids = Object.keys(c.notes); if (ids.length > 60) ids.slice(0, ids.length - 60).forEach((k) => delete c.notes[k]); // solo las últimas 60 notas abiertas
+        H.store.set(cKey(), JSON.stringify(c));
+    }
+    const ensureCache = () => { if (!loadCache()) N.cache = { cats: [], none: 0, total: 0, list: [], notes: {} }; return N.cache; };
+    const summaryOf = (n) => ({ id: n.id, uid: n.uid, catId: n.catId || 0, title: n.title, snippet: String(n.body || '').replace(/\s+/g, ' ').trim().slice(0, 140), pinned: !!n.pinned, itemsTotal: (n.items || []).length, itemsDone: (n.items || []).filter((i) => i.done).length, createdAt: n.createdAt, updatedAt: n.updatedAt, pending: !!n.pending });
+    // Un cambio hecho SIN internet se ve ya en lo guardado del aparato (la lista y la nota), igual que si el servidor lo hubiera aceptado
+    function cachePut(note) {
+        const c = ensureCache(); c.notes[String(note.id)] = note;
+        const i = c.list.findIndex((s) => s.id === note.id);
+        const s = summaryOf(note);
+        if (i >= 0) c.list[i] = s; else c.list.unshift(s);
+        c.list.sort((a, b) => (b.pinned - a.pinned) || String(b.updatedAt).localeCompare(String(a.updatedAt)));
+        saveCache();
+    }
+    function cacheDrop(id) { const c = ensureCache(); delete c.notes[String(id)]; c.list = c.list.filter((s) => s.id !== id); saveCache(); }
+
+    // ---- datos ----
+    async function loadStatus() { try { N.status = await H.api('GET', '/notes/status'); } catch (e) { if (bad(e, true)) return; } }
+    async function loadCats() {
+        const seq = N.seq;
+        try {
+            const out = await H.api('GET', '/notes/cats'); if (seq !== N.seq) return;
+            N.cats = out.categories; N.none = out.none; N.total = out.total; N.offlineShown = false;
+            const c = ensureCache(); c.cats = out.categories; c.none = out.none; c.total = out.total; saveCache();
+            // «Mis datos de Notas» (en Categorías y en Cuenta) sale o se va según haya algo guardado: si cambió, se vuelve a leer la cuenta (no mientras se escribe una nota)
+            const has = out.categories.length > 0 || out.total > 0; if (S.me && S.me.notes && !!S.me.notes.hasData !== has && N.screen !== 'edit' && !S.modal) H.reloadMe();
+        } catch (e) {
+            if (seq !== N.seq || bad(e, true)) return;
+            const c = loadCache(); if (c && N.cats === null) { N.cats = c.cats; N.none = c.none; N.total = c.total; N.offlineShown = true; }
+            if (N.cats === null) N.cats = [];
+        }
+    }
+    const listQuery = (offset) => { const p = new URLSearchParams({ limit: '100', offset: String(offset || 0) }); if (N.filter !== 'all') p.set('filter', N.filter); if (N.cat) p.set('cat', N.cat); if (N.q.trim()) p.set('q', N.q.trim()); return p.toString(); };
+    // La lista de lo guardado en el aparato, con los mismos filtros (el texto solo se busca en título y primeras palabras)
+    function cachedList() {
+        const c = loadCache(); if (!c) return null;
+        const q = N.q.trim().toLowerCase();
+        return c.list.filter((s) => (N.filter !== 'pinned' || s.pinned) && (N.filter !== 'lists' || s.itemsTotal > 0) && (N.cat === '' || (N.cat === 'none' ? !s.catId : String(s.catId) === N.cat)) && (!q || `${s.title} ${s.snippet}`.toLowerCase().includes(q)));
+    }
+    async function loadList(more) {
+        const seq = ++N.seq; N.error = '';
+        try {
+            const out = await H.api('GET', `/notes/notes?${listQuery(more && N.list ? N.list.length : 0)}`); if (seq !== N.seq) return;
+            // lo escrito sin internet y todavía sin enviar se ve arriba, marcado «Por enviar» (con los mismos filtros), aunque el servidor ya conteste
+            const pend = more ? [] : (cachedList() || []).filter((s) => s.pending && !out.notes.some((n) => n.uid === s.uid));
+            N.list = more && N.list ? N.list.concat(out.notes) : pend.concat(out.notes); N.listTotal = out.total + pend.length; N.offlineShown = false;
+            if (N.filter === 'all' && !N.cat && !N.q.trim() && !more) { const c = ensureCache(); const keep = c.list.filter((s) => s.pending); c.list = keep.filter((k) => !out.notes.some((s) => s.uid === k.uid)).concat(out.notes); saveCache(); } // lo último que se vio, para leerlo sin internet
+        } catch (e) {
+            if (seq !== N.seq || bad(e, true)) return;
+            const cl = cachedList();
+            if (cl) { N.list = cl; N.listTotal = cl.length; N.offlineShown = true; } else { N.error = e && e.code === 'OFFLINE' ? H.T('offline') : T('n_load_err'); if (N.list === null) N.list = []; }
+        }
+        patchList();
+    }
+    // Repinta solo la lista (no el buscador: así no se pierde el cursor al escribir)
+    function patchList() {
+        const el = document.getElementById('mi-nt-list');
+        if (el && S.view === 'notes' && N.screen === 'list') { el.innerHTML = listBody(); const b = document.getElementById('mi-nt-banners'); if (b) b.innerHTML = banners(); }
+        else repaint();
+    }
+    async function enter() {
+        N.screen = 'list'; N.from = 'list'; N.filter = 'all'; N.cat = ''; N.q = ''; N.note = null; N.draft = null; N.catForm = null; N.list = null; N.cats = null; N.error = '';
+        loadQueue(); H.render();
+        await Promise.all([loadStatus(), loadCats()]);
+        await loadList();
+        sync();
+    }
+    function open() { S.backFromNotes = S.tab; S.view = 'notes'; S.modal = null; enter(); window.scrollTo(0, 0); }
+    const leave = () => { N.seq += 1; N.note = null; N.draft = null; N.catForm = null; S.view = ''; S.modal = null; H.goUmbral(); };
+
+    // ---- la cola de cambios sin internet ----
+    function enqueue(item) {
+        item.ts = Date.now();
+        if (item.kind === 'save') {
+            const same = N.queue.items.find((q) => q.kind === 'save' && q.uid === item.uid);
+            if (same) { same.fields = { ...same.fields, ...item.fields }; same.ts = item.ts; saveQueue(); return; }
+        } else if (item.kind === 'del') { N.queue.items = N.queue.items.filter((q) => !(q.kind !== 'save' ? q.id === item.id : q.id === item.id)); }
+        else if (item.kind === 'pin') N.queue.items = N.queue.items.filter((q) => !(q.kind === 'pin' && q.id === item.id));
+        N.queue.items.push(item); saveQueue();
+    }
+    async function sync() {
+        if (N.syncing || !visible() || !N.queue.items.length || offline()) return;
+        N.syncing = true; let sent = 0;
+        try {
+            while (N.queue.items.length) {
+                const it = N.queue.items[0];
+                try {
+                    if (it.kind === 'save') {
+                        const body = { ...it.fields }; if (!it.id) body.uid = it.uid;
+                        const out = it.id ? await H.api('PUT', `/notes/notes/${it.id}`, body) : await H.api('POST', '/notes/notes', body);
+                        const c = ensureCache(); if (!it.id) { const tmp = c.list.find((s) => s.uid === it.uid && s.pending); if (tmp) cacheDrop(tmp.id); } cachePut(out.note);
+                    } else if (it.kind === 'toggle') await H.api('POST', `/notes/notes/${it.id}/items/${it.itemId}`, { done: !!it.done });
+                    else if (it.kind === 'pin') await H.api('POST', `/notes/notes/${it.id}/pin`, { pinned: !!it.pinned });
+                    else if (it.kind === 'del') await H.api('DELETE', `/notes/notes/${it.id}`);
+                    N.queue.items.shift(); sent += 1; saveQueue();
+                } catch (e) {
+                    if (e && (e.code === 'OFFLINE' || e.code === 'NOTES_OFF' || e.code === 'UNAUTHENTICATED' || e.code === 'SESSION_LOCKED' || e.code === 'MUST_CHANGE_PIN' || e.code === 'RATE_LIMIT')) { if (e.code !== 'OFFLINE' && e.code !== 'RATE_LIMIT') bad(e, true); break; }
+                    if (e && e.code === 'NOT_FOUND' && it.kind !== 'save') { N.queue.items.shift(); saveQueue(); continue; } // la nota ya no está: no hay nada que hacer con esto
+                    N.queue.failed.push({ ...it, code: (e && e.code) || 'ERROR' }); N.queue.items.shift(); saveQueue();
+                }
+            }
+        } finally { N.syncing = false; }
+        if (sent && visible() && S.view === 'notes' && N.screen === 'list') { await loadCats(); await loadList(); }
+        else if (sent && visible()) { loadCats(); }
+    }
+    const pendingCount = () => { loadQueue(); return N.queue.items.length; };
+
+    // ---- pantallas ----
+    function banners() {
+        let html = '';
+        if (offline() || N.offlineShown) html += `<p class="mi-note" role="status">${esc(T('n_offline'))}</p>`;
+        const n = N.queue.items.length;
+        if (n) html += `<section class="mi-card nt-pending"><h3>${esc(T('n_pending', { n }))}</h3><p class="mi-muted" style="margin:0">${esc(T('n_pending_hint'))}</p><button type="button" class="mi-btn small ghost" data-act="nt-queue-ask">${esc(T('n_pending_discard'))}</button></section>`;
+        const f = N.queue.failed.length;
+        if (f) html += `<section class="mi-card nt-pending"><h3>${esc(T('n_failed', { n: f }))}</h3><p class="mi-muted" style="margin:0">${esc(T('n_failed_hint'))}</p><p class="mi-err" role="alert" style="margin:0">${esc(err({ code: N.queue.failed[0].code }))}</p><button type="button" class="mi-btn small ghost" data-act="nt-failed-discard">${esc(T('n_failed_discard'))}</button></section>`;
+        return html;
+    }
+    const chip = (act, attrs, label, on, extra) => `<button type="button" class="nt-chip${on ? ' on' : ''}" data-act="${act}" ${attrs} aria-pressed="${on ? 'true' : 'false'}">${extra || ''}${esc(label)}</button>`;
+    function chipsHtml() {
+        const cats = (N.cats || []).map((c) => chip('nt-cat-filter', `data-cat="${c.id}"`, c.name, N.cat === String(c.id), catDot(c))).join('');
+        const none = (N.cats || []).length && N.none ? chip('nt-cat-filter', 'data-cat="none"', T('n_f_none'), N.cat === 'none') : '';
+        return `${chip('nt-filter', 'data-filter="all"', T('n_f_all'), N.filter === 'all' && !N.cat)}${chip('nt-filter', 'data-filter="pinned"', T('n_f_pinned'), N.filter === 'pinned' && !N.cat)}${chip('nt-filter', 'data-filter="lists"', T('n_f_lists'), N.filter === 'lists' && !N.cat)}${cats}${none}`;
+    }
+    function card(n) {
+        const pct = n.itemsTotal ? Math.round((n.itemsDone / n.itemsTotal) * 100) : 0;
+        return `<button type="button" class="nt-card${n.pending ? ' pend' : ''}" data-act="nt-open-note" data-id="${esc(n.id)}"><span class="nt-card-top"><b>${esc(n.title || T('n_no_title'))}</b>${n.pinned ? `<i class="nt-pinned" aria-label="${esc(T('n_f_pinned'))}">${ICON_PIN}</i>` : ''}</span>
+            ${n.snippet ? `<span class="nt-snip">${esc(n.snippet)}</span>` : ''}
+            <span class="nt-meta">${catPill(n.catId)}${n.itemsTotal ? `<span class="nt-prog" role="img" aria-label="${esc(T('n_items_of', { done: n.itemsDone, total: n.itemsTotal }))}"><span class="nt-bar-bg"><i style="width:${pct}%"></i></span><small>${esc(T('n_items_of', { done: n.itemsDone, total: n.itemsTotal }))}</small></span>` : ''}${n.pending ? `<span class="nt-tag">${esc(T('n_pending_tag'))}</span>` : `<small class="nt-when">${esc(when(n.updatedAt))}</small>`}</span></button>`;
+    }
+    function listBody() {
+        if (N.list === null) return `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`;
+        if (N.error && !N.list.length) return `<p class="mi-err" role="alert">${esc(N.error)}</p><button type="button" class="mi-btn block" data-act="nt-retry">${esc(T('n_retry'))}</button>`;
+        if (!N.list.length) return `<p class="mi-empty">${esc(N.q.trim() ? T('n_empty_search', { q: N.q.trim() }) : N.filter !== 'all' || N.cat ? T('n_empty_filter') : T('n_empty'))}</p>`;
+        const pinned = N.list.filter((n) => n.pinned); const rest = N.list.filter((n) => !n.pinned);
+        const grouped = pinned.length && rest.length && N.filter === 'all' && !N.q.trim();
+        const group = (title, arr) => (arr.length ? `<h2 class="nt-h">${esc(title)}</h2><div class="nt-grid">${arr.map(card).join('')}</div>` : '');
+        const body = grouped ? group(T('n_pinned_h'), pinned) + group(T('n_recent_h'), rest) : `<div class="nt-grid">${N.list.map(card).join('')}</div>`;
+        return `${body}${N.list.length < N.listTotal ? `<button type="button" class="mi-btn small ghost block" data-act="nt-more">${esc(T('n_more'))}</button>` : ''}`;
+    }
+    function listView() {
+        const lim = N.status && N.status.limits; const full = lim && N.total >= lim.maxNotes;
+        return `<main class="mi-main nt"><div id="mi-nt-banners">${banners()}</div>
+            <div class="mi-field nt-search"><label class="mi-sr" for="mi-nt-q">${esc(T('n_search'))}</label><input id="mi-nt-q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" maxlength="60" placeholder="${esc(T('n_search'))}" value="${esc(N.q)}"></div>
+            <div class="nt-chips" role="group" aria-label="${esc(T('n_filters'))}">${chipsHtml()}</div>
+            <div id="mi-nt-list">${listBody()}</div>
+            ${full ? `<p class="mi-note">${esc(T('n_limit_hit', { max: lim.maxNotes }))}</p>` : ''}
+            <button type="button" class="nt-fab" data-act="nt-new"${full ? ' disabled' : ''}>${ICON_PLUS}<span>${esc(T('n_new'))}</span></button></main>`;
+    }
+    const itemsHtml = (n) => (n.items.length ? `<ul class="nt-items">${n.items.map((i) => `<li><label class="nt-chk"><input type="checkbox" data-act="nt-item" data-nt-item="${esc(i.id)}"${i.done ? ' checked' : ''}><span class="${i.done ? 'done' : ''}">${esc(i.text)}</span></label></li>`).join('')}</ul>` : '');
+    function noteView() {
+        const n = N.note;
+        if (!n) return `<main class="mi-main nt"><div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div></main>`;
+        const done = n.items.filter((i) => i.done).length;
+        return `<main class="mi-main nt"><div id="mi-nt-banners">${banners()}</div>
+            <div class="nt-top"><button type="button" class="mi-btn ghost small" data-act="nt-back">‹ ${esc(T('n_back'))}</button>
+                <button type="button" class="mi-icon-btn nt-pinbtn" data-act="nt-pin-toggle" aria-pressed="${n.pinned ? 'true' : 'false'}" aria-label="${esc(T(n.pinned ? 'n_unpin' : 'n_pin'))}" title="${esc(T(n.pinned ? 'n_unpin' : 'n_pin'))}">${ICON_PIN}</button></div>
+            <section class="mi-card nt-read"><h1>${esc(n.title || T('n_no_title'))}</h1>
+                <div class="nt-meta">${catPill(n.catId)}${n.items.length ? `<small>${esc(T('n_items_of', { done, total: n.items.length }))}</small>` : ''}<small class="nt-when">${esc(n.pending ? T('n_pending_tag') : T('n_edited', { when: when(n.updatedAt) }))}</small></div>
+                ${n.body ? `<p class="nt-body">${esc(n.body)}</p>` : ''}${itemsHtml(n)}</section>
+            <button type="button" class="mi-btn block" data-act="nt-edit">${ICON_EDIT}<span>${esc(T('n_edit'))}</span></button>
+            <button type="button" class="mi-btn danger block" data-act="nt-del-ask">${esc(T('n_delete'))}</button></main>`;
+    }
+    const itemRow = (it, i) => `<li class="nt-irow"><input type="checkbox" data-act="nt-idone" data-nt-idone="${i}"${it.done ? ' checked' : ''} aria-label="${esc(T('n_item_done'))}"><input type="text" class="nt-itext" data-nt-itext="${i}" maxlength="300" value="${esc(it.text)}" aria-label="${esc(T('n_f_items'))} ${i + 1}"><button type="button" class="mi-icon-btn" data-act="nt-rm-item" data-i="${i}" aria-label="${esc(T('n_rm_item'))}">${ICON_X}</button></li>`;
+    function editView() {
+        const d = N.draft; if (!d) return listView();
+        const cats = (N.cats || []).map((c) => chip('nt-pick-cat', `data-cat="${c.id}"`, c.name, d.catId === c.id, catDot(c))).join('');
+        return `<main class="mi-main nt"><div id="mi-nt-banners">${banners()}</div>
+            <div class="nt-top"><h1>${esc(T(d.id || d.pendingId ? 'n_edit_title' : 'n_new_title'))}</h1><button type="button" class="mi-btn ghost small" data-act="nt-cancel">${esc(T('n_cancel'))}</button></div>
+            <section class="mi-card nt-form">
+                <div class="mi-field"><label for="mi-nt-title">${esc(T('n_f_title'))}</label><input id="mi-nt-title" type="text" maxlength="120" autocomplete="off" value="${esc(d.title)}"></div>
+                <div class="mi-field"><span class="mi-label">${esc(T('n_f_cat'))}</span><div class="nt-chips wrap" role="group">${chip('nt-pick-cat', 'data-cat="0"', T('n_f_none'), !d.catId)}${cats}</div></div>
+                <div class="mi-field"><label for="mi-nt-body">${esc(T('n_f_body'))}</label><textarea id="mi-nt-body" rows="5" maxlength="20000">${esc(d.body)}</textarea></div>
+                <div class="mi-field"><span class="mi-label">${esc(T('n_f_items'))}</span><ul class="nt-ilist">${d.items.map(itemRow).join('')}</ul>
+                    <div class="nt-newitem"><input id="mi-nt-newitem" type="text" maxlength="300" autocomplete="off" enterkeyhint="done" placeholder="${esc(T('n_item_ph'))}" aria-label="${esc(T('n_add_item'))}"><button type="button" class="mi-btn small" data-act="nt-add-item">${ICON_PLUS}<span>${esc(T('n_add_item'))}</span></button></div></div>
+                <label class="mi-switch"><span><strong>${esc(T('n_pin_sw'))}</strong></span><input id="mi-nt-pinsw" data-act="nt-pinsw" type="checkbox"${d.pinned ? ' checked' : ''}></label>
+                ${d.error ? `<p class="mi-err" role="alert">${esc(d.error)}</p>` : ''}
+                <button type="button" class="mi-btn block" data-act="nt-save"${d.busy ? ' disabled' : ''}>${esc(T(d.busy ? 'n_saving' : 'n_save'))}</button></section></main>`;
+    }
+    function catsView() {
+        const cats = N.cats;
+        let body;
+        if (cats === null) body = `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`;
+        else {
+            const lim = N.status && N.status.limits;
+            const rows = cats.map((c) => `<div class="nt-crow">${catGlyph(c, true)}<button type="button" class="nt-cname" data-act="nt-cat-open" data-cat="${c.id}"><b>${esc(c.name)}</b><small>${esc(T(c.noteCount === 1 ? 'n_cat_count1' : 'n_cat_count', { n: c.noteCount }))} · ${esc(T('n_cat_only_you'))}</small></button><button type="button" class="mi-icon-btn" data-act="nt-cat-edit" data-cat="${c.id}" aria-label="${esc(`${T('n_cat_edit')}: ${c.name}`)}">${ICON_EDIT}</button></div>`).join('');
+            const noneRow = N.none ? `<div class="nt-crow"><span class="nt-cg big" style="--nc:${COLORS.gray}" aria-hidden="true">${svg('<path d="M6 3h9l4 4v14H6z"/>')}</span><button type="button" class="nt-cname" data-act="nt-cat-open" data-cat="none"><b>${esc(T('n_f_none'))}</b><small>${esc(T(N.none === 1 ? 'n_cat_count1' : 'n_cat_count', { n: N.none }))}</small></button></div>` : '';
+            body = `${cats.length || noneRow ? `<section class="mi-card nt-clist">${rows}${noneRow}</section>` : ''}
+                ${cats.length ? '' : `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('n_cat_empty'))}</p><p class="mi-muted" style="margin:0">${esc(T('n_cat_suggest_hint'))}</p><button type="button" class="mi-btn block" data-act="nt-cat-suggest"${N.busy ? ' disabled' : ''}>${esc(T('n_cat_suggest'))}</button></section>`}
+                <button type="button" class="mi-btn block" data-act="nt-cat-new"${lim && cats.length >= lim.maxCats ? ' disabled' : ''}>${ICON_PLUS}<span>${esc(T('n_cat_new'))}</span></button>
+                ${lim ? `<p class="mi-muted" style="margin:0">${esc(T('n_cats_limit', { n: cats.length, max: lim.maxCats }))} ${esc(T('n_limit_notes', { n: N.total, max: lim.maxNotes }))}</p>` : ''}`;
+        }
+        return `<main class="mi-main nt"><div id="mi-nt-banners">${banners()}</div><h1>${esc(T('n_cats_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('n_cats_sub'))}</p>${body}${dataCard(true)}</main>`;
+    }
+    function view() {
+        if (N.screen === 'note') return noteView();
+        if (N.screen === 'edit') return editView();
+        if (N.screen === 'cats') return catsView();
+        return listView();
+    }
+
+    // La barra de abajo DENTRO de Notas (Daniel, 2026-12-18): las opciones del servicio y, a la izquierda, «Umbral» para volver al menú inicial
+    function nav() {
+        const tab = (screen, label, icon, current) => `<button type="button" class="mi-tab" data-act="nt-tab" data-screen="${screen}"${current ? ' aria-current="page"' : ''}>${icon}<span>${esc(label)}</span></button>`;
+        return `<nav class="mi-nav nt-nav" aria-label="${esc(T('n_title'))}"><div class="mi-nav-in"><button type="button" class="mi-tab nt-umbral" data-act="nt-umbral" aria-label="${esc(T('n_navUmbralAria'))}">${ICON_UMBRAL}<span>${esc(T('n_navUmbral'))}</span></button>${tab('list', T('n_navNotes'), ICON, N.screen !== 'cats')}${tab('cats', T('n_navCats'), ICON_CATS, N.screen === 'cats')}</div></nav>`;
+    }
+    // El mosaico de Servicios (mi-app.js le pone el marco): color dorado de Notas
+    const logo = `<span class="mi-svc-logo" style="--svc:#B7791F;--svc-ink:#ffffff" aria-hidden="true">${ICON}</span>`;
+    const tile = (cartTile) => cartTile('notes', '#B7791F', ICON, T('n_title'), T('n_tile_sub'), '', 'data-act="nt-open"');
+
+    // «Mis datos de Notas»: solo si la persona tiene datos guardados (conteo > 0), aunque el servicio no esté disponible. Descargar y borrar siempre funcionan mientras haya sesión. inService = dentro de Categorías (ya está abierto)
+    function dataCard(inService) {
+        const nt = S.me && S.me.notes;
+        if (!nt || !nt.hasData) return '';
+        return `<section class="mi-card" id="mi-nt-mydata"><h2>${esc(T('n_data_title'))}</h2><p class="mi-muted" style="margin:0">${esc(nt.visible || inService ? T('n_data_hint') : T('n_data_yo', { n: nt.notes + nt.cats }))}</p>
+            <button type="button" class="mi-btn ghost block" data-act="nt-download">${esc(T('n_dl'))}</button><button type="button" class="mi-btn danger block" data-act="nt-data-ask">${esc(T('n_del_data'))}</button></section>`;
+    }
+
+    // ---- ventanas ----
+    function modal(m) {
+        const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
+        const ask = (title, text, doAct, doLabel, cancelLabel) => shell(`<h2>${esc(title)}</h2>${text ? `<p class="mi-muted" style="margin:0">${esc(text)}</p>` : ''}<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(cancelLabel || T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="${doAct}">${esc(doLabel)}</button></div>`);
+        if (m.type === 'nt-del') return ask(T('n_del_ask'), '', 'nt-del-do', T('n_del_yes'));
+        if (m.type === 'nt-discard') return ask(T('n_discard_ask'), '', 'nt-discard-do', T('n_discard_yes'), T('n_keep'));
+        if (m.type === 'nt-logout') return shell('<h2>' + esc(T('n_logout_title', { n: m.n })) + '</h2><p class="mi-muted" style="margin:0">' + esc(T('n_logout_body')) + '</p><div class="row"><button type="button" class="mi-btn" data-act="modal-close">' + esc(T('n_logout_cancel')) + '</button><button type="button" class="mi-btn danger" data-act="nt-logout-do">' + esc(T('n_logout_yes')) + '</button></div>');
+        if (m.type === 'nt-queue') return ask(T('n_pending_ask'), '', 'nt-queue-discard-do', T('n_pending_discard'));
+        if (m.type === 'nt-catdel') return ask(T(m.n > 1 ? 'n_cat_del_ask' : m.n === 1 ? 'n_cat_del_ask1' : 'n_cat_del_ask0', { name: m.name, n: m.n }), '', 'nt-cat-del-do', T('n_cat_del_do'));
+        if (m.type === 'nt-data') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-nt-data-form" role="dialog" aria-modal="true"><h2>${esc(T('n_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('n_del_data_ask'))}</p><div class="mi-field"><label for="mi-nt-data-pin">${esc(T('fPin'))}</label><input id="mi-nt-data-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required></div><p class="mi-err" id="mi-nt-data-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('n_no'))}</button><button type="submit" class="mi-btn danger">${esc(T('n_del_data_btn'))}</button></div></form></div>`;
+        if (m.type === 'nt-cat') {
+            const f = N.catForm; if (!f) return '';
+            const sw = Object.keys(COLORS).map((k) => `<button type="button" class="nt-sw" style="--nc:${COLORS[k]}" data-act="nt-cat-color" data-value="${k}" aria-pressed="${f.color === k ? 'true' : 'false'}" aria-label="${esc(T(`n_col_${k}`))}"></button>`).join('');
+            const ic = Object.keys(GLYPH).map((k) => `<button type="button" class="nt-ic" style="--nc:${COLORS[f.color] || COLORS.blue}" data-act="nt-cat-icon" data-value="${k}" aria-pressed="${f.icon === k ? 'true' : 'false'}" aria-label="${esc(T(`n_ic_${k}`))}">${svg(GLYPH[k])}</button>`).join('');
+            return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-nt-cat-form" role="dialog" aria-modal="true" novalidate><h2>${esc(T(f.id ? 'n_cat_edit' : 'n_cat_new'))}</h2>
+                <div class="mi-field"><label for="mi-nt-cat-name">${esc(T('n_cat_name'))}</label><input id="mi-nt-cat-name" type="text" maxlength="30" autocomplete="off" value="${esc(f.name)}" required></div>
+                <div class="mi-field"><span class="mi-label">${esc(T('n_cat_color'))}</span><div class="nt-swatches">${sw}</div></div>
+                <div class="mi-field"><span class="mi-label">${esc(T('n_cat_icon'))}</span><div class="nt-icons">${ic}</div></div>
+                ${f.error ? `<p class="mi-err" role="alert">${esc(f.error)}</p>` : ''}
+                <div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="submit" class="mi-btn"${f.busy ? ' disabled' : ''}>${esc(T('n_cat_save'))}</button></div>
+                ${f.id ? `<button type="button" class="mi-btn danger block" data-act="nt-cat-del-ask" data-cat="${f.id}">${esc(T('n_cat_del'))}</button>` : ''}</form></div>`;
+        }
+        return '';
+    }
+    function focus() { const el = document.getElementById('mi-nt-cat-name') || document.getElementById('mi-nt-data-pin'); if (el) el.focus(); }
+
+    // ---- acciones ----
+    async function openNote(id) {
+        N.from = 'list';
+        const cached = loadCache() && N.cache.notes[String(id)];
+        N.note = cached || null; N.screen = 'note'; H.render(); window.scrollTo(0, 0);
+        if (Number(id) < 0) return; // una nota creada sin internet: solo existe en este aparato hasta que se envíe
+        try {
+            const out = await H.api('GET', `/notes/notes/${encodeURIComponent(id)}`);
+            if (N.screen !== 'note' || (N.note && N.note.id !== out.note.id && cached)) return;
+            N.note = out.note; cachePut(out.note); repaint();
+        } catch (e) {
+            if (bad(e, true)) return;
+            if (e && e.code === 'NOT_FOUND') { H.toast(T('n_e_NOT_FOUND')); N.screen = 'list'; await loadList(); await loadCats(); repaint(); return; }
+            if (!N.note) { N.screen = 'list'; H.toast(err(e)); repaint(); }
+        }
+    }
+    function newDraft(note) {
+        return note
+            ? { id: note.id, uid: note.uid, title: note.title, body: note.body, catId: note.catId || 0, pinned: !!note.pinned, items: note.items.map((i) => ({ id: i.id, text: i.text, done: !!i.done })), dirty: false, error: '', busy: false, pendingId: note.pending ? note.id : 0 }
+            : { id: 0, uid: newUid(), title: '', body: '', catId: /^\d+$/.test(N.cat) ? Number(N.cat) : 0, pinned: false, items: [], dirty: false, error: '', busy: false, pendingId: 0 };
+    }
+    function startEdit(note, from) { N.draft = newDraft(note); N.from = from; N.screen = 'edit'; H.render(); window.scrollTo(0, 0); const t = document.getElementById(note ? 'mi-nt-body' : 'mi-nt-title'); if (t && !note) t.focus(); }
+    function closeEdit(savedNote) {
+        const back = N.from === 'note' && savedNote ? 'note' : 'list';
+        N.draft = null; N.screen = back; if (back === 'note') N.note = savedNote;
+        H.render(); window.scrollTo(0, 0);
+        if (back === 'list') { loadCats(); loadList(); }
+    }
+    function readDraft() {
+        const d = N.draft;
+        return { title: d.title, body: d.body, catId: d.catId || 0, pinned: !!d.pinned, items: d.items.filter((i) => i.text.trim()).map((i) => (i.id ? { id: i.id, text: i.text, done: !!i.done } : { text: i.text, done: !!i.done })) };
+    }
+    async function save() {
+        const d = N.draft; if (!d || d.busy) return;
+        const fields = readDraft();
+        if (!fields.title.trim() && !fields.body.trim() && !fields.items.length) { d.error = T('n_e_EMPTY'); H.render(); return; }
+        d.error = ''; d.busy = true; H.render();
+        const offlineSave = () => {
+            const tempId = d.id || d.pendingId || -Math.floor(Date.now() / 1000) - Math.floor(Math.random() * 1000);
+            const base = (N.cache && N.cache.notes[String(d.id)]) || {};
+            const now = new Date().toISOString();
+            const full = { id: tempId, uid: d.uid, catId: fields.catId, title: fields.title.trim(), body: fields.body, pinned: fields.pinned, items: fields.items.map((i, k) => ({ id: i.id || -(k + 1), text: i.text, done: !!i.done, doneBy: 0, doneAt: '' })), createdAt: base.createdAt || now, updatedAt: now, pending: true };
+            cachePut(full); enqueue({ kind: 'save', uid: d.uid, id: d.id > 0 ? d.id : 0, fields });
+            H.toast(T('n_saved_off')); closeEdit(full);
+        };
+        if (offline()) { offlineSave(); return; }
+        try {
+            const out = d.id > 0 ? await H.api('PUT', `/notes/notes/${d.id}`, fields) : await H.api('POST', '/notes/notes', { ...fields, uid: d.uid });
+            cachePut(out.note); H.toast(T('n_saved')); closeEdit(out.note);
+        } catch (e) {
+            if (e && e.code === 'OFFLINE') { offlineSave(); return; }
+            d.busy = false;
+            if (bad(e, true)) return;
+            d.error = err(e); H.render();
+        }
+    }
+    async function toggleItem(itemId, done) {
+        const n = N.note; if (!n) return;
+        const it = n.items.find((x) => x.id === itemId); if (!it) return;
+        it.done = done; n.updatedAt = new Date().toISOString(); cachePut(n); repaint();
+        const queueIt = () => { if (n.id < 0 || n.pending) { const q = N.queue.items.find((x) => x.kind === 'save' && x.uid === n.uid); if (q) { q.fields.items = n.items.map((i) => (i.id > 0 ? { id: i.id, text: i.text, done: !!i.done } : { text: i.text, done: !!i.done })); saveQueue(); return; } } enqueue({ kind: 'toggle', id: n.id, itemId, done }); };
+        if (offline() || n.id < 0) { queueIt(); return; }
+        try { const out = await H.api('POST', `/notes/notes/${n.id}/items/${itemId}`, { done }); if (N.note && N.note.id === out.note.id) N.note = out.note; cachePut(out.note); }
+        catch (e) { if (e && e.code === 'OFFLINE') { queueIt(); return; } it.done = !done; cachePut(n); if (!bad(e)) repaint(); }
+    }
+    async function pinToggle() {
+        const n = N.note; if (!n) return;
+        const pinned = !n.pinned; n.pinned = pinned; cachePut(n); repaint();
+        const queueIt = () => { const q = n.pending ? N.queue.items.find((x) => x.kind === 'save' && x.uid === n.uid) : null; if (q) { q.fields.pinned = pinned; saveQueue(); } else enqueue({ kind: 'pin', id: n.id, pinned }); };
+        if (offline() || n.id < 0) { queueIt(); return; }
+        try { const out = await H.api('POST', `/notes/notes/${n.id}/pin`, { pinned }); N.note = out.note; cachePut(out.note); }
+        catch (e) { if (e && e.code === 'OFFLINE') { queueIt(); return; } n.pinned = !pinned; cachePut(n); if (!bad(e)) repaint(); }
+    }
+    async function deleteNote() {
+        const n = N.note; S.modal = null; if (!n) { H.render(); return; }
+        const done = () => { cacheDrop(n.id); N.note = null; N.screen = 'list'; H.toast(T('n_deleted')); H.render(); window.scrollTo(0, 0); loadCats(); loadList(); };
+        if (n.id < 0 || n.pending) { N.queue.items = N.queue.items.filter((q) => !(q.kind === 'save' && q.uid === n.uid)); if (n.id > 0) enqueue({ kind: 'del', id: n.id }); saveQueue(); done(); return; }
+        if (offline()) { enqueue({ kind: 'del', id: n.id }); done(); return; }
+        try { await H.api('DELETE', `/notes/notes/${n.id}`); done(); }
+        catch (e) { if (e && e.code === 'OFFLINE') { enqueue({ kind: 'del', id: n.id }); done(); return; } if (e && e.code === 'NOT_FOUND') { done(); return; } if (!bad(e)) H.render(); }
+    }
+    // categorías
+    const blankCat = () => ({ id: 0, name: '', color: 'blue', icon: 'star', error: '', busy: false });
+    async function saveCat() {
+        const f = N.catForm; if (!f || f.busy) return;
+        const name = f.name.trim();
+        if (!name) { f.error = T('n_e_CAT_NAME'); S.modal = { type: 'nt-cat' }; H.render(); return; }
+        f.busy = true; f.error = ''; H.render();
+        try {
+            if (f.id) await H.api('PUT', `/notes/cats/${f.id}`, { name, color: f.color, icon: f.icon }); else await H.api('POST', '/notes/cats', { name, color: f.color, icon: f.icon });
+            N.catForm = null; S.modal = null; H.toast(T('n_cat_saved')); await loadCats(); H.render();
+        } catch (e) { f.busy = false; if (bad(e, true)) return; if (e && e.code === 'OFFLINE') f.error = H.T('offline'); else f.error = err(e); H.render(); }
+    }
+    async function suggestCats() {
+        if (N.busy) return; N.busy = true; H.render();
+        const sug = (H.lang() === 'en' ? TXT.en : TXT.es).n_sug;
+        try { for (const s of sug) { const [name, color, icon] = s.split('|'); try { await H.api('POST', '/notes/cats', { name, color, icon }); } catch (e) { if (e && e.code !== 'CAT_EXISTS' && e.code !== 'TOO_MANY_CATS') throw e; } } H.toast(T('n_cats_made')); }
+        catch (e) { if (!bad(e)) { /* ya se avisó */ } }
+        N.busy = false; await loadCats(); H.render();
+    }
+    async function delCat(id) {
+        S.modal = null; N.catForm = null;
+        try { await H.api('DELETE', `/notes/cats/${id}`); H.toast(T('n_cat_deleted')); if (N.cat === String(id)) N.cat = ''; await loadCats(); } catch (e) { if (bad(e)) return; }
+        H.render();
+    }
+    // mis datos
+    async function download() {
+        try {
+            const res = await H.rawGet(`/notes/export?lang=${H.lang()}`);
+            if (!res.ok) { const data = await res.json().catch(() => ({})); throw { code: data.code || 'ERROR', status: res.status }; }
+            const blob = await res.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = H.lang() === 'en' ? 'my-notes.txt' : 'mis-notas.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+            H.toast(T('n_dl_done'));
+        } catch (e) { bad(e); }
+    }
+    async function submitData() {
+        const errEl = document.getElementById('mi-nt-data-err'); errEl.hidden = true;
+        try {
+            await H.api('DELETE', '/notes/data', { pin: document.getElementById('mi-nt-data-pin').value });
+            const inNotes = S.view === 'notes';
+            S.modal = null; purgeLocal(); reset();
+            H.toast(T('n_del_data_done'));
+            if (inNotes) { open(); } else { H.render(); H.reloadMe(); } // desde Cuenta solo se vuelve a leer la cuenta para que «Mis datos de Notas» desaparezca
+            if (inNotes) H.reloadMe();
+        } catch (e) { if (bad(e, true)) return; errEl.textContent = err(e); errEl.hidden = false; }
+    }
+
+    // ---- eventos ----
+    async function click(act, el) {
+        const id = el.dataset.id; const v = el.dataset.value;
+        switch (act) {
+            case 'nt-open': open(); break;
+            case 'nt-umbral': leave(); break;
+            case 'nt-tab':
+                if (el.dataset.screen === 'cats') { N.screen = 'cats'; N.note = null; N.draft = null; H.render(); window.scrollTo(0, 0); loadCats().then(repaint); }
+                else { N.screen = 'list'; N.note = null; N.draft = null; H.render(); window.scrollTo(0, 0); loadCats(); loadList(); }
+                break;
+            case 'nt-filter': N.filter = el.dataset.filter; N.cat = ''; N.list = null; N.listTotal = 0; H.render(); await loadList(); break;
+            case 'nt-cat-filter': N.cat = N.cat === el.dataset.cat ? '' : el.dataset.cat; N.filter = 'all'; N.list = null; N.listTotal = 0; H.render(); await loadList(); break;
+            case 'nt-cat-open': N.cat = el.dataset.cat; N.filter = 'all'; N.q = ''; N.list = null; N.screen = 'list'; H.render(); window.scrollTo(0, 0); await loadList(); break;
+            case 'nt-more': await loadList(true); break;
+            case 'nt-retry': N.list = null; H.render(); await Promise.all([loadCats(), loadList()]); break;
+            case 'nt-open-note': await openNote(Number(id)); break;
+            case 'nt-new': startEdit(null, 'list'); break;
+            case 'nt-back': N.note = null; N.screen = 'list'; H.render(); window.scrollTo(0, 0); loadList(); break;
+            case 'nt-edit': startEdit(N.note, 'note'); break;
+            case 'nt-cancel': if (N.draft && N.draft.dirty) { S.modal = { type: 'nt-discard' }; H.render(); } else closeEdit(N.from === 'note' ? N.note : null); break;
+            case 'nt-discard-do': S.modal = null; closeEdit(N.from === 'note' ? N.note : null); break;
+            case 'nt-save': await save(); break;
+            case 'nt-pick-cat': if (N.draft) { N.draft.catId = Number(el.dataset.cat) || 0; N.draft.dirty = true; H.render(); } break;
+            case 'nt-add-item': addItem(); break;
+            case 'nt-rm-item': if (N.draft) { N.draft.items.splice(Number(el.dataset.i), 1); N.draft.dirty = true; H.render(); } break;
+            case 'nt-pin-toggle': await pinToggle(); break;
+            case 'nt-del-ask': S.modal = { type: 'nt-del' }; H.render(); break;
+            case 'nt-del-do': await deleteNote(); break;
+            case 'nt-queue-ask': S.modal = { type: 'nt-queue' }; H.render(); break;
+            case 'nt-queue-discard-do': { const tmp = N.queue.items.filter((q) => q.kind === 'save' && !q.id).map((q) => q.uid); N.queue.items = []; saveQueue(); const c = ensureCache(); c.list = c.list.filter((s) => !tmp.includes(s.uid)); saveCache(); S.modal = null; H.render(); await loadList(); break; }
+            case 'nt-failed-discard': N.queue.failed.shift(); saveQueue(); H.render(); break;
+            case 'nt-cat-new': N.catForm = blankCat(); S.modal = { type: 'nt-cat' }; H.render(); break;
+            case 'nt-cat-edit': { const c = catById(Number(el.dataset.cat)); if (c) { N.catForm = { id: c.id, name: c.name, color: c.color, icon: c.icon, error: '', busy: false }; S.modal = { type: 'nt-cat' }; H.render(); } break; }
+            case 'nt-cat-color': if (N.catForm) { N.catForm.color = v; H.render(); } break;
+            case 'nt-cat-icon': if (N.catForm) { N.catForm.icon = v; H.render(); } break;
+            case 'nt-cat-suggest': await suggestCats(); break;
+            case 'nt-cat-del-ask': { const c = catById(Number(el.dataset.cat)); if (c) { N.catForm = null; S.modal = { type: 'nt-catdel', id: c.id, name: c.name, n: c.noteCount }; H.render(); } break; }
+            case 'nt-cat-del-do': await delCat(S.modal && S.modal.id); break;
+            case 'nt-logout-do': await H.doLogout(); break;
+            case 'nt-download': await download(); break;
+            case 'nt-data-ask': S.modal = { type: 'nt-data' }; H.render(); break;
+            default: break;
+        }
+    }
+    function addItem() {
+        const d = N.draft; const inp = document.getElementById('mi-nt-newitem'); if (!d || !inp) return;
+        const text = inp.value.trim(); if (!text) { inp.focus(); return; }
+        d.items.push({ id: 0, text, done: false }); d.dirty = true; H.render();
+        const again = document.getElementById('mi-nt-newitem'); if (again) again.focus();
+    }
+    function submit(form) {
+        if (form.id === 'mi-nt-cat-form') saveCat();
+        else if (form.id === 'mi-nt-data-form') submitData();
+    }
+    // Al escribir se guarda en el borrador sin repintar la pantalla (así no se pierde el cursor)
+    function input(event) {
+        const t = event.target; if (!t || !t.id && !(t.dataset && t.dataset.ntItext !== undefined)) return false;
+        if (t.id === 'mi-nt-q') { N.q = t.value; clearTimeout(N.qTimer); N.qTimer = setTimeout(() => { N.list = null; patchList(); loadList(); }, 300); return true; }
+        if (t.id === 'mi-nt-cat-name' && N.catForm) { N.catForm.name = t.value; return true; }
+        if (t.id === 'mi-nt-data-pin') { t.value = t.value.replace(/\D+/g, '').slice(0, 6); return true; }
+        if (!N.draft) return false;
+        if (t.id === 'mi-nt-title') { N.draft.title = t.value; N.draft.dirty = true; return true; }
+        if (t.id === 'mi-nt-body') { N.draft.body = t.value; N.draft.dirty = true; t.style.height = 'auto'; t.style.height = `${Math.min(t.scrollHeight + 2, 480)}px`; return true; }
+        if (t.dataset && t.dataset.ntItext !== undefined) { const it = N.draft.items[Number(t.dataset.ntItext)]; if (it) { it.text = t.value; N.draft.dirty = true; } return true; }
+        return t.id === 'mi-nt-newitem';
+    }
+    function change(event) {
+        const t = event.target; if (!t || !t.dataset) return false;
+        if (t.dataset.ntItem !== undefined && N.note) { toggleItem(Number(t.dataset.ntItem), t.checked); return true; }
+        if (t.dataset.ntIdone !== undefined && N.draft) { const it = N.draft.items[Number(t.dataset.ntIdone)]; if (it) { it.done = t.checked; N.draft.dirty = true; } return true; }
+        if (t.id === 'mi-nt-pinsw' && N.draft) { N.draft.pinned = t.checked; N.draft.dirty = true; return true; }
+        return false;
+    }
+    // «Enter» en la casilla de «Escribe un pendiente» agrega el pendiente
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && event.target && event.target.id === 'mi-nt-newitem' && S.view === 'notes' && N.screen === 'edit') { event.preventDefault(); addItem(); }
+    });
+    window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); } });
+
+    function afterMe() { if (visible()) { loadQueue(); if (N.queue.items.length) sync(); } }
+    function reset() { N.screen = 'list'; N.from = 'list'; N.status = null; N.cats = null; N.none = 0; N.total = 0; N.list = null; N.listTotal = 0; N.filter = 'all'; N.cat = ''; N.q = ''; N.error = ''; N.note = null; N.draft = null; N.catForm = null; N.busy = false; N.queue = { items: [], failed: [] }; N.seq += 1; N.cache = null; N.offlineShown = false; clearTimeout(N.qTimer); }
+    // Al CERRAR la sesión a propósito, lo de Notas guardado en este aparato (la cola sin enviar y lo último visto) se borra con ella; si la sesión terminó sola, se queda para mandarse al volver a entrar
+    function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`ntq.${k}`); H.store.del(`ntc.${k}`); } N.cache = null; }
+    return { visible, owns, tile, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, leave, purgeLocal, pendingCount, dataCard: () => dataCard(false), icon: ICON };
+};
+})();

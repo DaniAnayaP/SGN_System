@@ -6,7 +6,7 @@
 //   · MODO AYUDA: mientras está prendido, tocar un botón explica qué es («Qué es», «Ejemplo») SIN ejecutarlo; se apaga con la «×» de la píldora. En las pestañas de abajo, la explicación trae «Ir ahí» para poder recorrer la app sin apagarlo.
 //   · Todo se dibuja FUERA de #root (la app vuelve a dibujar su pantalla a cada rato): nada se pierde. mi-help.js no hace nada por su cuenta: mi-app.js lo arma con lo que necesita (sin él, Ayuda y soporte queda como siempre).
 (function () {
-const SVC = ['fin', 'inv', 'space'];
+const SVC = ['fin', 'inv', 'space', 'notes'];
 const TXT = {
     es: {
         h_title: 'Recorridos', h_hint: 'Te explican la app sobre la pantalla real, una cosa a la vez.', h_new: 'Nuevo', h_seen: '✓ Visto',
@@ -217,11 +217,14 @@ const BY_ACT = {
     'fin-item-new': 'fin_item_new', 'fin-item-open': 'fin_item_open', 'fin-ev-open': 'fin_ev', 'fin-val-open': 'fin_val', 'fin-item-edit': 'fin_item_edit', 'fin-item-del-ask': 'fin_item_del', 'fin-ev-del-ask': 'fin_ev_del', 'fin-download-items': 'fin_download_items', 'fin-item-back': 'back', 'fin-item-form-back': 'back', 'fin-sub': 'fin_sub',
     'inv-add': 'inv_add', 'inv-filter': 'inv_filter', 'inv-sort': 'inv_sort', 'inv-alerts': 'inv_alerts', 'inv-rules': 'inv_rules', 'inv-download': 'inv_download',
     'sp-new': 'sp_new', 'sp-join': 'sp_join', 'sp-open-space': 'sp_open', 'sp-invite': 'sp_invite',
+    'nt-open': 'svc_open', 'nt-umbral': 'nt_umbral', 'nt-tab': 'nt_tab', 'nt-filter': 'nt_filter', 'nt-cat-filter': 'nt_catfilter', 'nt-new': 'nt_new', 'nt-open-note': 'nt_note', 'nt-more': 'nt_more', 'nt-retry': 'um_retry', 'nt-back': 'back', 'nt-edit': 'nt_edit', 'nt-pin-toggle': 'nt_pin', 'nt-del-ask': 'nt_del', 'nt-item': 'nt_item', 'nt-idone': 'nt_idone', 'nt-pinsw': 'nt_pinsw',
+    'nt-cancel': 'nt_cancel', 'nt-save': 'nt_save', 'nt-pick-cat': 'nt_pickcat', 'nt-add-item': 'nt_additem', 'nt-rm-item': 'nt_rmitem', 'nt-cat-new': 'nt_catnew', 'nt-cat-edit': 'nt_catedit', 'nt-cat-open': 'nt_catopen', 'nt-cat-suggest': 'nt_catsuggest', 'nt-cat-color': 'nt_catcolor', 'nt-cat-icon': 'nt_caticon', 'nt-cat-del-ask': 'nt_catdel',
+    'nt-download': 'nt_download', 'nt-data-ask': 'nt_datadel', 'nt-queue-ask': 'nt_queue', 'nt-failed-discard': 'nt_failed', 'nt-del-do': 'nt_del_do', 'nt-discard-do': 'nt_discard_do', 'nt-queue-discard-do': 'nt_queue_do', 'nt-cat-del-do': 'nt_catdel_do', 'nt-logout-do': 'nt_logout_do',
     'act-cat-open': 'act_cat', 'act-opts-open': 'act_opts', 'act-download': 'act_download',
 };
 const TABS = ['home', 'services', 'allies', 'news', 'act', 'me'];
 // Los botones que solo cambian de pantalla: su explicación trae «Ir ahí» (así se puede recorrer toda la app con el Modo ayuda prendido)
-const NAV = new Set(['tab', 'me-open', 'me-back', 'al-open', 'al-home-open', 'al-back', 'svc-open', 'svc-consent', 'svc-back', 'fin-open', 'fin-home', 'fin-sub', 'fin-item-open', 'fin-item-back', 'fin-item-new', 'fin-item-edit', 'fin-item-form-back', 'fin-ev-open', 'fin-val-open', 'inv-open', 'inv-home', 'sp-open', 'sp-open-space', 'notices-back', 'act-back', 'dt-news', 'dt-next', 'dt-see', 'dt-fest', 'dt-back']);
+const NAV = new Set(['tab', 'me-open', 'me-back', 'al-open', 'al-home-open', 'al-back', 'svc-open', 'svc-consent', 'svc-back', 'fin-open', 'fin-home', 'fin-sub', 'fin-item-open', 'fin-item-back', 'fin-item-new', 'fin-item-edit', 'fin-item-form-back', 'fin-ev-open', 'fin-val-open', 'inv-open', 'inv-home', 'sp-open', 'sp-open-space', 'nt-open', 'nt-umbral', 'nt-tab', 'nt-open-note', 'nt-back', 'nt-cat-open', 'notices-back', 'act-back', 'dt-news', 'dt-next', 'dt-see', 'dt-fest', 'dt-back']);
 
 window.MiHelp = function MiHelp(H) {
     const { S, T, esc } = H;
@@ -258,6 +261,13 @@ window.MiHelp = function MiHelp(H) {
             { k: 'inv3', sel: [rowOf('[data-act="inv-filter"]')] },
             { k: 'inv4', sel: ['[data-act="inv-ents"]'] },
             { k: 'inv5', sel: ['[data-act="inv-rules"]'] },
+        ] },
+        notes: { open: { tab: 'services', btn: '[data-act="nt-open"]', ready: '[data-act="nt-new"], [data-act="nt-open-note"]' }, steps: [
+            { k: 'notes1', sel: ['[data-act="nt-new"]'] },
+            { k: 'notes2', sel: ['#mi-nt-q'] },
+            { k: 'notes3', sel: ['.nt-chips'] },
+            { k: 'notes4', sel: ['[data-act="nt-tab"][data-screen="cats"]'] },
+            { k: 'notes5', sel: ['[data-act="nt-umbral"]'] },
         ] },
         space: { open: { tab: 'services', btn: '[data-act="sp-open"]', ready: '[data-act="sp-new"], [data-act="sp-join"], [data-act="sp-open-space"]' }, steps: [
             { k: 'space1', sel: ['[data-act="sp-open-space"]'] },
@@ -452,7 +462,7 @@ window.MiHelp = function MiHelp(H) {
     }
 
     // ---- la tarjeta de Cuenta › Ayuda y soporte ----
-    const ICON = { start: '◎', fin: '＄', inv: '▤', space: '⌂' };
+    const ICON = { start: '◎', fin: '＄', inv: '▤', space: '⌂', notes: '✎' };
     function card() {
         const rows = list().map((id) => `<button type="button" class="mih-row-btn" data-act="hlp-tour" data-id="${id}"><i class="mih-ic" aria-hidden="true">${ICON[id]}</i><span class="mih-rt"><b>${esc(T(`h_t_${id}`))}</b><small>${esc(T(`h_t_${id}_sub`))}</small></span><span class="mih-tag${seen(id) ? ' seen' : ''}">${esc(T(seen(id) ? 'h_seen' : 'h_new'))}</span></button>`).join('');
         return `<section class="mi-card mih-card"><h2>${esc(T('h_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('h_hint'))}</p><div class="mih-list">${rows}</div></section>

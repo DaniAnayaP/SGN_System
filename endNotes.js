@@ -126,7 +126,27 @@ function readSearch(raw) {
 }
 const likeEscape = (text) => String(text).replace(/[\\%_]/g, (m) => `\\${m}`);
 
+// «Descargar mis notas»: un texto simple que se lee en cualquier aparato (con BOM para que el Bloc de notas de Windows respete los acentos)
+const TEXT_WORDS = {
+    es: { head: 'Mis notas de Umbral', exported: 'Descargado el', noCat: 'Sin categoría', pinned: 'fijada', noTitle: '(sin título)', created: 'Creada', edited: 'Editada', empty: 'No hay notas guardadas.', cats: 'Categorías' },
+    en: { head: 'My Umbral notes', exported: 'Downloaded on', noCat: 'No category', pinned: 'pinned', noTitle: '(untitled)', created: 'Created', edited: 'Edited', empty: 'There are no saved notes.', cats: 'Categories' },
+};
+function buildText(data, lang, nowIso = new Date().toISOString()) {
+    const w = TEXT_WORDS[lang === 'en' ? 'en' : 'es'];
+    const lines = [`${w.head}`, `${w.exported} ${String(nowIso).slice(0, 10)}`, ''];
+    if (data.categories.length) lines.push(`${w.cats}: ${data.categories.map((c) => c.name).join(', ')}`, '');
+    if (!data.notes.length) lines.push(w.empty);
+    for (const n of data.notes) {
+        lines.push('--------------------------------', `${n.title || w.noTitle}${n.pinned ? ` (${w.pinned})` : ''}`, `[${n.category || w.noCat}]`);
+        if (n.body) lines.push('', n.body);
+        if (n.items.length) { lines.push(''); n.items.forEach((i) => lines.push(`  [${i.done ? 'x' : ' '}] ${i.text}`)); }
+        lines.push('', `${w.created}: ${String(n.createdAt).slice(0, 10)} · ${w.edited}: ${String(n.updatedAt).slice(0, 10)}`, '');
+    }
+    return `﻿${lines.join('\r\n')}\r\n`;
+}
+
 module.exports = {
+    buildText,
     TITLE_MAX, BODY_MAX, ITEM_MAX, ITEMS_MAX, CAT_NAME_MAX, MAX_NOTES_DEFAULT, MAX_NOTES_CEIL, MAX_CATS_DEFAULT, MAX_CATS_CEIL, PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX, SNIPPET_MAX, SEARCH_MAX,
     UID_RE, COLORS, ICONS, FILTERS,
     readId, cleanText, readCategory, readItems, readNote, isEmptyNote, snippet, readSearch, likeEscape,

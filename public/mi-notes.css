@@ -1,0 +1,69 @@
+/* «Mi cartera de servicios» · Notas (pieza 1, Daniel 2026-12-18). Usa las variables --mi-* de mi-app.css (claro y oscuro); el color de cada categoría llega en --nc (una lista fija de 8, igual que en el servidor). Solo lo propio de Notas. */
+.nt h1 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; min-width: 0; }
+.nt h2.nt-h { margin: .3rem 0 0; font-size: .82rem; letter-spacing: .04em; text-transform: uppercase; color: var(--mi-muted); }
+.nt-search input { padding-left: .9rem; }
+.nt-chips { display: flex; gap: .45rem; overflow-x: auto; padding: .1rem .1rem .35rem; margin: 0 -.1rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.nt-chips::-webkit-scrollbar { display: none; }
+.nt-chips.wrap { flex-wrap: wrap; overflow: visible; }
+.nt-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; padding: .3rem .85rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font-weight: 700; font-size: .85rem; max-width: 100%; }
+.nt-chip.on { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
+.nt-chip:focus-visible, .nt-card:focus-visible, .nt-fab:focus-visible, .nt-sw:focus-visible, .nt-ic:focus-visible, .nt-cname:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.nt-dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; background: var(--nc, var(--mi-muted)); flex: 0 0 auto; }
+.nt-chip.on .nt-dot { box-shadow: 0 0 0 2px var(--mi-ink); }
+.nt-pill { display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .55rem; border-radius: 999px; background: var(--mi-soft); font-size: .78rem; font-weight: 700; max-width: 100%; overflow-wrap: anywhere; }
+.nt-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+.nt-card { display: grid; gap: .35rem; width: 100%; text-align: left; padding: .8rem .9rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); color: var(--mi-text); box-shadow: var(--mi-shadow); font: inherit; }
+.nt-card.pend { border-style: dashed; border-color: var(--mi-warn); }
+.nt-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+.nt-card-top b { font-size: 1rem; overflow-wrap: anywhere; min-width: 0; }
+.nt-pinned { display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; color: var(--mi-primary-text, var(--mi-primary)); flex: 0 0 auto; }
+.nt-pinned svg, .nt-pinbtn svg { width: 1.1rem; height: 1.1rem; }
+.nt .mi-btn svg, .nt .mi-icon-btn svg { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; }
+.nt-snip { color: var(--mi-muted); font-size: .88rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; }
+.nt-meta small, .nt-when { color: var(--mi-muted); font-size: .78rem; }
+.nt-when { margin-left: auto; }
+.nt-prog { display: inline-flex; align-items: center; gap: .4rem; }
+.nt-bar-bg { display: block; width: 3.4rem; height: .4rem; border-radius: 99px; background: var(--mi-line); overflow: hidden; }
+.nt-bar-bg i { display: block; height: 100%; background: var(--mi-ok); }
+.nt-tag { margin-left: auto; padding: .05rem .5rem; border-radius: 999px; border: 1px solid var(--mi-warn); color: var(--mi-warn); font-size: .72rem; font-weight: 800; }
+.nt-pending h3 { margin: 0; font-size: .95rem; }
+.nt-fab { position: sticky; bottom: calc(4.6rem + env(safe-area-inset-bottom) + .6rem); justify-self: end; z-index: 4; display: inline-flex; align-items: center; gap: .5rem; min-height: 3.2rem; padding: .6rem 1.1rem; border: 0; border-radius: 999px; background: var(--mi-primary); color: var(--mi-ink); font-weight: 800; font-size: .95rem; box-shadow: 0 4px 14px rgba(20, 30, 45, .28); }
+.nt-fab:disabled { opacity: .5; }
+.nt-fab svg { width: 1.3rem; height: 1.3rem; }
+.nt-top { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.nt-pinbtn[aria-pressed="true"] { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
+.nt-read { gap: .7rem; }
+.nt-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.nt-items { list-style: none; margin: 0; padding: 0; display: grid; gap: .1rem; }
+.nt-chk { display: flex; align-items: flex-start; gap: .7rem; min-height: 2.8rem; padding: .35rem 0; }
+.nt-chk input, .nt-irow input[type="checkbox"] { width: 1.4rem; height: 1.4rem; accent-color: var(--mi-primary); flex: 0 0 auto; margin-top: .1rem; }
+.nt-chk span { overflow-wrap: anywhere; min-width: 0; }
+.nt-chk span.done { text-decoration: line-through; color: var(--mi-muted); }
+.nt-form { gap: .9rem; }
+.nt-form textarea { width: 100%; min-height: 7rem; max-height: 30rem; padding: .7rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font: inherit; line-height: 1.45; resize: vertical; box-sizing: border-box; }
+.nt-form textarea:focus-visible, .nt-form input[type="text"]:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.nt-ilist { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.nt-irow { display: flex; align-items: center; gap: .5rem; }
+.nt-itext, .nt-newitem input { flex: 1 1 auto; min-width: 0; min-height: 2.8rem; padding: .5rem .7rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font: inherit; box-sizing: border-box; }
+.nt-newitem { display: flex; gap: .5rem; align-items: center; }
+.nt-clist { gap: .2rem; padding: .4rem .8rem; }
+.nt-crow { display: flex; align-items: center; gap: .7rem; padding: .35rem 0; border-bottom: 1px solid var(--mi-line); }
+.nt-crow:last-child { border-bottom: 0; }
+.nt-cg { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 10px; background: var(--nc, var(--mi-muted)); color: #fff; flex: 0 0 auto; }
+.nt-cg.big { width: 2.6rem; height: 2.6rem; border-radius: 12px; }
+.nt-cg svg { width: 1.2rem; height: 1.2rem; }
+.nt-cg.big svg { width: 1.45rem; height: 1.45rem; }
+.nt-cname { flex: 1 1 auto; min-width: 0; display: grid; gap: .1rem; text-align: left; border: 0; background: transparent; padding: .35rem 0; color: var(--mi-text); font: inherit; min-height: 2.8rem; align-content: center; }
+.nt-cname b { overflow-wrap: anywhere; }
+.nt-cname small { color: var(--mi-muted); font-size: .78rem; }
+.nt-swatches, .nt-icons { display: flex; flex-wrap: wrap; gap: .55rem; }
+.nt-sw { width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 3px solid var(--mi-card); background: var(--nc); box-shadow: 0 0 0 2px var(--mi-line); padding: 0; }
+.nt-sw[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--mi-text); }
+.nt-ic { width: 2.6rem; height: 2.6rem; border-radius: 12px; border: 2px solid var(--mi-line); background: var(--mi-card); color: var(--nc, var(--mi-text)); display: inline-grid; place-items: center; padding: 0; }
+.nt-ic svg { width: 1.4rem; height: 1.4rem; }
+.nt-ic[aria-pressed="true"] { border-color: var(--nc, var(--mi-primary)); background: var(--mi-soft); box-shadow: inset 0 0 0 1px var(--nc, var(--mi-primary)); }
+.nt-nav .mi-tab { min-width: 0; }
+.nt-nav .mi-tab span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
+.nt-nav .nt-umbral { border-right: 1px solid var(--mi-line); color: var(--mi-text); }
+@media (prefers-reduced-motion: no-preference) { .nt-chip, .nt-card, .nt-fab { transition: background-color .15s, border-color .15s; } }
