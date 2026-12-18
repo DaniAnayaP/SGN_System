@@ -207,6 +207,10 @@ const TABLES = {
     ec_space_log: { action: WIPE, group: 'captures' },
     ec_space_notices: { action: WIPE, group: 'captures' },
     ec_space_erasures: { action: WIPE, group: 'captures' },
+    // Mi cartera · Notas (2026-12-18, pieza 1): las categorías, las notas y sus casillas son datos de las PERSONAS: se van con ellas. El interruptor global y los topes viven en system_state (KEEP): un reinicio no los cambia.
+    ec_note_cats: { action: WIPE, group: 'captures' },
+    ec_notes: { action: WIPE, group: 'captures' },
+    ec_note_items: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     training_session_attendees: { action: WIPE, group: 'captures' },
     implementations: { action: WIPE, group: 'captures' }, // TI › Implementación Inicial (la lleva el implementador de SaaS)
