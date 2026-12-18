@@ -839,13 +839,15 @@ function profileView() {
             <div class="mi-field"><label for="mi-f-nick">${esc(T('nickname'))}</label><input id="mi-f-nick" type="text" data-field="nickname" maxlength="${lim.nickname}" autocomplete="off" value="${esc(p.nickname)}"><span class="mi-muted">${esc(T('nicknameHint'))}</span></div>
             <div class="mi-field"><span class="mi-label">${esc(T('greeting'))}</span>${seg('pick-greeting', p.greeting, [['f', T('greetOptF')], ['m', T('greetOptM')], ['n', T('greetOptN')]])}</div></section>`);
 }
+// Los días de celebración la barra de arriba lleva los colores de la fecha (mi-dates.js) y se impone al color de la persona: se avisa aquí para que nadie crea que su color no funciona (Daniel, 2026-12-18)
+const festNote = () => { const n = dt ? dt.topName() : ''; return n ? `<span class="mi-muted">${esc(T('lookFestNote', { name: n }))}</span>` : ''; };
 // Apariencia: nombre de la app, color, tema, tamaño del texto, «Lo que sigue», orden de los servicios e ícono. Todo se ve al instante y se guarda en la cuenta.
 function lookView() {
     const p = person(); const lim = S.me.limits; const links = orderedLinks();
     return meScreen(`<p class="mi-muted" style="margin:0">${esc(T('liveHint'))}</p>
         <section class="mi-card">
             <div class="mi-field"><label for="mi-f-app">${esc(T('appName'))}</label><input id="mi-f-app" type="text" data-field="appName" maxlength="${lim.appName}" autocomplete="off" value="${esc(p.appName)}"><span class="mi-muted">${esc(T('appNameHint'))}</span></div>
-            <div class="mi-field"><span class="mi-label">${esc(T('accent'))}</span>${accentRow(p.accent)}</div>
+            <div class="mi-field"><span class="mi-label">${esc(T('accent'))}</span>${accentRow(p.accent)}${festNote()}</div>
             <div class="mi-field"><span class="mi-label">${esc(T('theme'))}</span>${seg('pick-theme', p.theme, [['auto', T('themeAuto')], ['light', T('themeLight')], ['dark', T('themeDark')]])}</div>
             ${look ? look.sizeField(p) : `<div class="mi-field"><span class="mi-label">${esc(T('textSize'))}</span>${seg('pick-size', p.size >= 120 ? 'large' : 'normal', [['normal', T('sizeNormal')], ['large', T('sizeLarge')]])}</div>`}</section>
         <section class="mi-card"><label class="mi-switch"><strong>${esc(T('showNext'))}</strong><input type="checkbox" data-field="showNext" ${p.showNext ? 'checked' : ''}></label>

@@ -343,6 +343,7 @@ window.MiDates = function MiDates(H) {
         owns: (v) => OWNED.includes(v), view: celebView, title: () => T('dt_celeb_t'), click, newsView, ribbon, svcBanner, allyRibbon, allyBanner, topBits,
         topClass: () => (topLook() ? ' dt-top' : ''),
         topAttrs: () => { const l = topLook(); return l ? ` style="--fb:${l.bg};--fa:${l.accent}"` : ''; },
+        topName: () => { const c = currentToday(); return c && look(c) ? String(c.name || c.headline || '') : ''; }, // el nombre de la celebración que hoy pinta la barra de arriba ('' si no hay)
         hasToday: () => !!currentToday(), // ¿hoy hay una celebración?
         hasNews: () => !!currentToday() || hasNewPhrase(), // el puntito de «Novedades»: una celebración hoy o una frase de hoy que todavía no abres
         dotText: () => (currentToday() && hasNewPhrase() ? T('dt_n_dot_b') : hasNewPhrase() ? T('dt_n_dot_p') : T('dt_n_dot')),
