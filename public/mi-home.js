@@ -1,5 +1,5 @@
 // «Mi cartera» (App 2) · INICIO de Umbral (Daniel, 2026-12-15, «Me encantó, hazlo súbelo»): la pantalla de arranque como RESUMEN de todo lo que la persona tiene.
-//   · Un ANILLO con los siete servicios de Umbral, uno por tramo y en su color: lleno = contratado, se va vaciando = en prueba (los días que quedan), rayado = solicitud enviada, tenue = disponible, gris = próximamente.
+//   · Un ANILLO con los ocho servicios de Umbral, uno por tramo y en su color: lleno = contratado, se va vaciando = en prueba (los días que quedan), rayado = solicitud enviada, tenue = disponible, gris = próximamente.
 //     Se dibuja solo al abrir la app (una vez; si la persona apagó las animaciones, aparece quieto). Tocar un tramo abre su resumen (si ya lo tiene) o la hoja «Conocer el servicio» (si no).
 //   · Un aviso chico «N cosas por atender hoy · Ver» ABAJO, encima de la barra de navegación (Daniel, 2026-12-16: arriba no sale ninguna franja, ni siquiera la de «Todo al día»; sin pendientes no sale nada) y la lista «Hoy»: sus citas, las facturas por pedir, los pagos que vencen, las pruebas que terminan y los avisos de Plan Equipo. Todo sale de datos que la app YA tiene.
 //   · «MIS ALIADOS» (Daniel, 2026-12-16): debajo de «Mis servicios», una tarjeta con la cita más próxima y los aliados que más importan (favoritos y recurrentes); la arma mi-allies.js con lo que ya leyó de /allies y reemplaza la fila «Mis negocios» (que sigue como respaldo mientras llegan los datos o si no cargan).
@@ -13,9 +13,9 @@ const TXT = {
     es: {
         hm_hide: 'Ocultar líneas y montos', hm_show: 'Mostrar líneas y montos',
         hm_attn1: '1 cosa por atender hoy', hm_attn: '{n} cosas por atender hoy', hm_attn_go: 'Ver',
-        hm_ov: 'Tu Umbral', hm_ring: 'Tus siete servicios de Umbral',
-        hm_mid1: '1 activo', hm_mid: '{n} activos', hm_mid_of: 'de 7 servicios', hm_mid_0: '0 de 7', hm_mid_0s: 'servicios',
-        hm_chip_s: 'activo de 7', hm_chip_p: 'activos de 7', hm_cap_lines: 'Toca una línea para ver cómo va.',
+        hm_ov: 'Tu Umbral', hm_ring: 'Tus {t} servicios de Umbral',
+        hm_mid1: '1 activo', hm_mid: '{n} activos', hm_mid_of: 'de {t} servicios', hm_mid_0: '0 de {t}', hm_mid_0s: 'servicios',
+        hm_chip_s: 'activo de {t}', hm_chip_p: 'activos de {t}', hm_cap_lines: 'Toca una línea para ver cómo va.',
         // Las vistas de la tarjeta del anillo: el anillo y, a la derecha, UNA por cada servicio que ya tienes (Daniel, 2026-12-16)
         hm_k_open: 'Abrir {svc}', hm_k_back_aria: 'Volver al anillo', hm_k_next_aria: 'Ver {svc}', hm_k_pager: 'Vista de la tarjeta', hm_k_ring: 'Anillo',
         hm_k_trial: 'Prueba: quedan {n} días de {t}', hm_k_trial1: 'Prueba: queda {n} día de {t}',
@@ -36,6 +36,7 @@ const TXT = {
         hm_f_month: 'Saldo de {month}', hm_f_in: 'Entran', hm_f_out: 'Salen', hm_f_budget: 'Te quedan {amt} de tu presupuesto del mes.', hm_f_over: 'Ya pasaste tu presupuesto del mes por {amt}.', hm_f_empty: 'Aún no anotas movimientos este mes.',
         hm_f_consent: 'Acepta el aviso de privacidad para ver tu resumen.', hm_f_loading: 'Cargando tu resumen…', hm_f_err: 'No pudimos cargar tu resumen. Ábrelo para verlo.',
         hm_i_unit: 'por pedir', hm_i_unit1: 'por pedir', hm_i_ok: 'Al día', hm_i_ok_s: 'No te falta pedir ninguna factura.', hm_i_err: 'Ábrelo para ver tus facturas.', hm_i_loading: 'Cargando…',
+        hm_n_unit: 'notas', hm_n_unit1: 'nota', hm_n_none: 'Aún sin notas', hm_n_cats1: '1 categoría', hm_n_cats: '{n} categorías',
         hm_s_unit: 'espacios', hm_s_unit1: 'espacio', hm_s_none: 'Aún sin espacios', hm_s_notices1: '1 aviso nuevo.', hm_s_notices: '{n} avisos nuevos.', hm_s_quiet: 'Sin avisos nuevos.', hm_s_consent: 'Acepta el aviso de privacidad para empezar.',
         hm_l_sub: 'Pide o sigue tu préstamo con un prestamista aliado.', hm_o_sub: 'Mira las oportunidades y avisa cuál te interesa.', hm_req_sub: 'El equipo de SGN la está revisando.',
         hm_sheet_open: 'Abrir', hm_sheet_add_expense: '＋ Anotar gasto', hm_sheet_add_inv: '＋ Gasto a facturar', hm_sheet_info: 'Qué es este servicio', hm_sheet_close: 'Cerrar',
@@ -44,9 +45,9 @@ const TXT = {
     en: {
         hm_hide: 'Hide lines and amounts', hm_show: 'Show lines and amounts',
         hm_attn1: '1 thing needs your attention today', hm_attn: '{n} things need your attention today', hm_attn_go: 'See',
-        hm_ov: 'Your Umbral', hm_ring: 'Your seven Umbral services',
-        hm_mid1: '1 active', hm_mid: '{n} active', hm_mid_of: 'of 7 services', hm_mid_0: '0 of 7', hm_mid_0s: 'services',
-        hm_chip_s: 'active of 7', hm_chip_p: 'active of 7', hm_cap_lines: 'Tap a line to see how it is going.',
+        hm_ov: 'Your Umbral', hm_ring: 'Your {t} Umbral services',
+        hm_mid1: '1 active', hm_mid: '{n} active', hm_mid_of: 'of {t} services', hm_mid_0: '0 of {t}', hm_mid_0s: 'services',
+        hm_chip_s: 'active of {t}', hm_chip_p: 'active of {t}', hm_cap_lines: 'Tap a line to see how it is going.',
         // The views of the ring card: the ring and, to the right, ONE for each service you already have (2026-12-16)
         hm_k_open: 'Open {svc}', hm_k_back_aria: 'Back to the ring', hm_k_next_aria: 'See {svc}', hm_k_pager: 'Card view', hm_k_ring: 'Ring',
         hm_k_trial: 'Trial: {n} of {t} days left', hm_k_trial1: 'Trial: {n} of {t} day left',
@@ -67,14 +68,16 @@ const TXT = {
         hm_f_month: 'Balance for {month}', hm_f_in: 'In', hm_f_out: 'Out', hm_f_budget: 'You have {amt} left in this month’s budget.', hm_f_over: 'You are over this month’s budget by {amt}.', hm_f_empty: 'You have not noted any entries this month.',
         hm_f_consent: 'Accept the privacy notice to see your summary.', hm_f_loading: 'Loading your summary…', hm_f_err: 'We could not load your summary. Open it to see it.',
         hm_i_unit: 'to request', hm_i_unit1: 'to request', hm_i_ok: 'All caught up', hm_i_ok_s: 'You have no invoice left to request.', hm_i_err: 'Open it to see your invoices.', hm_i_loading: 'Loading…',
+        hm_n_unit: 'notes', hm_n_unit1: 'note', hm_n_none: 'No notes yet', hm_n_cats1: '1 category', hm_n_cats: '{n} categories',
         hm_s_unit: 'spaces', hm_s_unit1: 'space', hm_s_none: 'No spaces yet', hm_s_notices1: '1 new notice.', hm_s_notices: '{n} new notices.', hm_s_quiet: 'No new notices.', hm_s_consent: 'Accept the privacy notice to start.',
         hm_l_sub: 'Ask for or follow your loan with an allied lender.', hm_o_sub: 'See the opportunities and say which one interests you.', hm_req_sub: 'The SGN team is reviewing it.',
         hm_sheet_open: 'Open', hm_sheet_add_expense: '＋ Note an expense', hm_sheet_add_inv: '＋ Expense to invoice', hm_sheet_info: 'What this service is', hm_sheet_close: 'Close',
         hm_st2: 'Pick your first service', hm_st2b: '{n} days free, no card', hm_code: 'I have a business code', hm_first_cta: 'Pick my first service',
     },
 };
-const ORDER = ['finance', 'invoices', 'spaces', 'loans', 'invest', 'connect', 'gps'];
-const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B' };
+const ORDER = ['finance', 'invoices', 'spaces', 'notes', 'loans', 'invest', 'connect', 'gps'];
+const N = ORDER.length; // cuántos servicios tiene el anillo: de aquí salen los tramos, las líneas y los «N de {t}»
+const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', notes: '#B7791F', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B' };
 const SVG = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const ICON = {
     cal: SVG('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
@@ -171,7 +174,7 @@ window.MiHome = function MiHome(H) {
     function reset() { HM.fin = undefined; HM.items = []; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.n = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; HM.probe = null; }
 
     // ---------- el anillo ----------
-    const CX = 110; const R = 82; const SW = 32; const SPAN = 360 / 7; const GAP = 6;
+    const CX = 110; const R = 82; const SW = 32; const SPAN = 360 / N; const GAP = 6;
     const pt = (a) => [CX + R * Math.cos((a * Math.PI) / 180), CX + R * Math.sin((a * Math.PI) / 180)];
     const arc = (a0, a1) => { const p = pt(a0); const q = pt(a1); return `M${p[0].toFixed(2)} ${p[1].toFixed(2)} A${R} ${R} 0 0 1 ${q[0].toFixed(2)} ${q[1].toFixed(2)}`; };
     function ringState(svc) {
@@ -183,9 +186,9 @@ window.MiHome = function MiHome(H) {
         if (u.state === 'not_ready' || u.state === 'closed') return { s: 'soon' };
         return { s: 'av' };
     }
-    // El anillo CON LÍNEAS (Daniel, 2026-12-16: ojito abierto): se dibuja un poco más chico en un lienzo de 340 × 262 para que quepan, a los lados, el nombre y el estado de cada servicio con su línea guía.
+    // El anillo CON LÍNEAS (Daniel, 2026-12-16: ojito abierto): se dibuja un poco más chico en un lienzo de 340 × 250 para que quepan, a los lados, el nombre y el estado de cada servicio con su línea guía (la mitad de los tramos a la derecha y la otra mitad a la izquierda).
     // Con el ojito cerrado el anillo va limpio (lienzo de 220 × 220, como antes) y los montos se esconden.
-    const LW = 340; const LH = 262; const LCX = 170; const LCY = 150; const LK = 70 / 82;
+    const LW = 340; const LH = 250; const LCX = 170; const LCY = 125; const LK = 70 / 82; const LSTEP = 60;
     function lineOf(u) { // el estado en una palabra (y, en prueba, los días que quedan debajo)
         if (!u) return { s: T('hm_lb_av'), k: 'av' };
         switch (u.state) {
@@ -200,7 +203,7 @@ window.MiHome = function MiHome(H) {
         let defsSvg = ''; let arcs = ''; let btns = ''; let lead = ''; let lbls = '';
         ORDER.forEach((svc, i) => {
             const st = first ? (svc === 'connect' || svc === 'gps' ? { s: 'soon' } : { s: 'av' }) : ringState(svc);
-            const a0 = -90 + i * SPAN - SPAN / 2 + GAP / 2; const a1 = a0 + SPAN - GAP; const mid = pt((a0 + a1) / 2); const c = COLOR[svc];
+            const a0 = -90 + i * SPAN + GAP / 2; const a1 = a0 + SPAN - GAP; const mid = pt((a0 + a1) / 2); const c = COLOR[svc];
             const d = arc(a0, a1); const del = (i * 0.09).toFixed(2);
             const def = defs.find((x) => x.id === svc) || { title: svc, logo: '' };
             let inner = '';
@@ -216,18 +219,20 @@ window.MiHome = function MiHome(H) {
             else inner += `<g class="hm-ico" style="--d:${del}s">${icon}</g>`;
             arcs += inner;
             if (lines) { // la línea guía (del tramo hacia afuera) y el letrero con el nombre y el estado; tocarlo abre lo mismo que tocar el tramo
-                const rad = ((-90 + i * SPAN) * Math.PI) / 180; const top = i === 0; const right = i >= 1 && i <= 3; const hx = right ? 266 : 74; const ro = (R + SW / 2) * LK;
+                const rad = ((-90 + i * SPAN + SPAN / 2) * Math.PI) / 180; const right = i < N / 2; const hx = right ? 266 : 74; const ro = (R + SW / 2) * LK;
                 const sx = LCX + (ro + 3) * Math.cos(rad); const sy = LCY + (ro + 3) * Math.sin(rad); const ex = LCX + (ro + 13) * Math.cos(rad); const ey = LCY + (ro + 13) * Math.sin(rad);
-                const path = top ? `M${sx.toFixed(1)} ${sy.toFixed(1)} L${sx.toFixed(1)} ${(sy - 12).toFixed(1)}` : `M${sx.toFixed(1)} ${sy.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)} L${hx} ${ey.toFixed(1)}`;
+                const path = `M${sx.toFixed(1)} ${sy.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)} L${hx} ${ey.toFixed(1)}`;
                 lead += `<path class="hm-ld" style="--c:${c}" d="${path}"/><circle class="hm-ldd" style="--c:${c}" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="2.3"/>`;
-                const lx = top ? LCX : (right ? hx + 4 : hx - 4); const ly = top ? sy - 15 : ey; const ln = lineOf(me(svc));
-                lbls += `<button type="button" class="hm-lb ${top ? 'hm-lb-t' : (right ? 'hm-lb-r' : 'hm-lb-l')}" data-act="home-seg" data-svc="${svc}" style="left:${((lx / LW) * 100).toFixed(2)}%;top:${((ly / LH) * 100).toFixed(2)}%"><b>${esc(def.title)}</b><span class="hm-lb-s hm-lb-${ln.k}">${esc(ln.s)}</span>${ln.d ? `<span class="hm-lb-d">${esc(ln.d)}</span>` : ''}</button>`;
+                const lx = right ? hx + 4 : hx - 4; const ln = lineOf(me(svc));
+                // los letreros de cada lado van repartidos a la misma distancia (LSTEP) alrededor del centro, no donde cae el borde del anillo: así las parejas más juntas no se pisan cuando un nombre ocupa varias líneas
+                const side = right ? Math.ceil(N / 2) : N - Math.ceil(N / 2); const rank = right ? i : N - 1 - i; const ly = LCY + (rank - (side - 1) / 2) * LSTEP;
+                lbls += `<button type="button" class="hm-lb ${right ? 'hm-lb-r' : 'hm-lb-l'}" data-act="home-seg" data-svc="${svc}" style="left:${((lx / LW) * 100).toFixed(2)}%;top:${((ly / LH) * 100).toFixed(2)}%"><b>${esc(def.title)}</b><span class="hm-lb-s hm-lb-${ln.k}">${esc(ln.s)}</span>${ln.d ? `<span class="hm-lb-d">${esc(ln.d)}</span>` : ''}</button>`;
             }
             const bx = lines ? LCX + (mid[0] - CX) * LK : mid[0]; const by = lines ? LCY + (mid[1] - CX) * LK : mid[1]; const bw = lines ? LW : 220; const bh = lines ? LH : 220;
             btns += `<button type="button" class="hm-seg" data-act="home-seg" data-svc="${svc}" style="left:${((bx / bw) * 100).toFixed(2)}%;top:${((by / bh) * 100).toFixed(2)}%"${lines ? ' tabindex="-1" aria-hidden="true"' : ''} aria-label="${esc(def.title)} · ${esc(pillText(me(svc)))}"></button>`;
         });
         const body = lines ? `<g transform="translate(${LCX} ${LCY}) scale(${LK.toFixed(4)}) translate(${-CX} ${-CX})">${arcs}</g>${lead}` : arcs;
-        return `<div class="hm-wheel${lines ? ' hm-lines' : ''}"><svg viewBox="0 0 ${lines ? `${LW} ${LH}` : '220 220'}" role="img" aria-label="${esc(T('hm_ring'))}"><defs>${defsSvg}</defs>${body}</svg>${btns}${lbls}`;
+        return `<div class="hm-wheel${lines ? ' hm-lines' : ''}"><svg viewBox="0 0 ${lines ? `${LW} ${LH}` : '220 220'}" role="img" aria-label="${esc(T('hm_ring', { t: N }))}"><defs>${defsSvg}</defs>${body}</svg>${btns}${lbls}`;
     }
     const payOn = typeof window.MiPay === 'function'; // los textos del pago (py_*) existen solo si mi-pay.js está cargado
     function pillText(u) {
@@ -311,6 +316,12 @@ window.MiHome = function MiHome(H) {
             const n = Number(sp && sp.count) || 0; const nt = Number(sp && sp.notices) || 0;
             if (!n) return { big: T('hm_s_none'), small: true, sub: '' };
             return { big: String(n), unit: T(n === 1 ? 'hm_s_unit1' : 'hm_s_unit'), sub: nt ? T(nt === 1 ? 'hm_s_notices1' : 'hm_s_notices', { n: nt }) : T('hm_s_quiet') };
+        }
+        if (svc === 'notes') { // cuántas notas y categorías tiene (lo que /me ya trae; el contenido de las notas nunca sale aquí)
+            const nt = S.me && S.me.notes; if (!nt) return { sub: '' };
+            const n = Number(nt.notes) || 0; const c = Number(nt.cats) || 0;
+            if (!n) return { big: T('hm_n_none'), small: true, sub: '' };
+            return { big: String(n), unit: T(n === 1 ? 'hm_n_unit1' : 'hm_n_unit'), sub: c ? T(c === 1 ? 'hm_n_cats1' : 'hm_n_cats', { n: c }) : '' };
         }
         if (svc === 'loans') return { sub: u && u.state === 'requested' ? T('hm_req_sub') : T('hm_l_sub') };
         if (svc === 'invest') return { sub: T('hm_o_sub') };
@@ -430,7 +441,7 @@ window.MiHome = function MiHome(H) {
     }
     const legend = () => `<div class="hm-leg"><span><i class="hm-l-on"></i>${esc(T('hm_leg_on'))}</span><span><i class="hm-l-tr"></i>${esc(T('hm_leg_trial'))}</span><span><i class="hm-l-rq"></i>${esc(T('hm_leg_req'))}</span><span><i class="hm-l-av"></i>${esc(T('hm_leg_av'))}</span></div>`;
 
-    // ctx: { defs (las siete fichas de Umbral con logo, título, subtítulo y su botón «Abrir»), links (los negocios que se ven), allLinks, avatar, greeting, guide, learn, personalize }
+    // ctx: { defs (las fichas de Umbral con logo, título, subtítulo y su botón «Abrir»), links (los negocios que se ven), allLinks, avatar, greeting, guide, learn, personalize }
     function view(ctx) {
         const defs = ctx.defs; const hideNow = hidden();
         if (!HM.t0) HM.t0 = Date.now();
@@ -443,16 +454,16 @@ window.MiHome = function MiHome(H) {
         HM.dockSig = items.map((r) => r.title).join('|');
         const dock = emptyAll || !items.length || HM.dockOff === HM.dockSig ? '' : `<button type="button" class="hm-dock" data-act="home-today"><i></i><span>${esc(T(items.length === 1 ? 'hm_attn1' : 'hm_attn', { n: items.length }))}</span><em>${esc(T('hm_attn_go'))}${ICON.chev}</em></button>`;
         const trialDays = (me('finance') && me('finance').trialDays) || 30;
-        const mid = emptyAll ? `<div><span class="hm-mav">${ctx.avatar}</span><b>${esc(T('hm_mid_0'))}</b><small>${esc(T('hm_mid_0s'))}</small></div>` : `<div><span class="hm-mav">${ctx.avatar}</span></div>`; // el centro es solo de tu foto o logo (el «N activos de 7» sube a la esquina)
-        // arriba: «Tu Umbral», «N activos de 7» y el ojito (el centro del anillo queda solo para la foto o el logo)
+        const mid = emptyAll ? `<div><span class="hm-mav">${ctx.avatar}</span><b>${esc(T('hm_mid_0', { t: N }))}</b><small>${esc(T('hm_mid_0s'))}</small></div>` : `<div><span class="hm-mav">${ctx.avatar}</span></div>`; // el centro es solo de tu foto o logo (el «N activos de {total}» sube a la esquina)
+        // arriba: «Tu Umbral», «N activos de {total}» y el ojito (el centro del anillo queda solo para la foto o el logo)
         const lines = !emptyAll && !hideNow; // ojito abierto = líneas con nombre y estado; ojito cerrado = círculo limpio y montos escondidos
-        const count = emptyAll ? '' : `<span class="hm-count"><b>${active.length}</b> ${esc(T(active.length === 1 ? 'hm_chip_s' : 'hm_chip_p'))}</span>`;
+        const count = emptyAll ? '' : `<span class="hm-count"><b>${active.length}</b> ${esc(T(active.length === 1 ? 'hm_chip_s' : 'hm_chip_p', { t: N }))}</span>`;
         // «Tu Umbral» tiene varias vistas en la misma tarjeta (Daniel, 2026-12-16): el anillo y, a la derecha, UNA por cada servicio que ya tienes (con su nombre arriba y lo más importante de ese servicio). Se pasa deslizando, con el botón de abajo o con los puntos.
         const kSvcs = emptyAll ? [] : ORDER.filter((s) => listed(s) && defs.some((d) => d.id === s)); const pager = kSvcs.length > 0;
         HM.n = kSvcs.length;
         const page = pager ? Math.max(0, Math.min(HM.page, kSvcs.length)) : 0; HM.page = page;
         const anim = HM.anim; HM.anim = ''; // la entrada con deslizamiento solo corre al cambiar de vista, no cuando se repinta por otra causa
-        const ringHero = (ln, an) => `<section class="hm-hero ${ln ? 'hm-w-lines' : 'hm-w-clean'}${an ? ` hm-in-${an}` : ''}"${pager ? ' data-pager="1"' : ''} aria-label="${esc(T('hm_ring'))}"><div class="hm-top"><span class="hm-ov">${esc(T('hm_ov'))}</span>${count}${emptyAll ? '' : eye}</div>${ring(defs, emptyAll, el, ln)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T(ln ? 'hm_cap_lines' : 'hm_cap'))}</p>${emptyAll || ln ? '' : legend()}${pager ? pagerBar(0, [T('hm_k_ring')].concat(kSvcs.map((id) => defs.find((d) => d.id === id).title))) : ''}</section>`;
+        const ringHero = (ln, an) => `<section class="hm-hero ${ln ? 'hm-w-lines' : 'hm-w-clean'}${an ? ` hm-in-${an}` : ''}"${pager ? ' data-pager="1"' : ''} aria-label="${esc(T('hm_ring', { t: N }))}"><div class="hm-top"><span class="hm-ov">${esc(T('hm_ov'))}</span>${count}${emptyAll ? '' : eye}</div>${ring(defs, emptyAll, el, ln)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T(ln ? 'hm_cap_lines' : 'hm_cap'))}</p>${emptyAll || ln ? '' : legend()}${pager ? pagerBar(0, [T('hm_k_ring')].concat(kSvcs.map((id) => defs.find((d) => d.id === id).title))) : ''}</section>`;
         const hero = page > 0 ? numbersCard(defs, kSvcs, page, eye, anim) : ringHero(lines, anim);
         // Para igualar la altura de todas las vistas se miden las de la tarjeta (las dos del anillo y una por servicio) justo después de pintar (ver after)
         HM.probe = pager ? () => { let h = `${ringHero(true, '')}${ringHero(false, '')}`; for (let k = 1; k <= kSvcs.length; k++) h += numbersCard(defs, kSvcs, k, eye, ''); return h; } : null;

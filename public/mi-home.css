@@ -1,4 +1,4 @@
-/* «Mi cartera» (App 2) · INICIO de Umbral (Daniel, 2026-12-15): saludo, anillo de los siete servicios, «Hoy», acciones rápidas y cada servicio con su dato. Hereda los colores de la persona (--mi-*): claro, oscuro y su acento. */
+/* «Mi cartera» (App 2) · INICIO de Umbral (Daniel, 2026-12-15): saludo, anillo de los servicios, «Hoy», acciones rápidas y cada servicio con su dato. Hereda los colores de la persona (--mi-*): claro, oscuro y su acento. */
 /* el acento como LETRA: el de la persona si ya viene ajustado; en oscuro se aclara para leerse sobre la tarjeta */
 .hm-home, .hm-sheet { --hm-acc: var(--mi-primary-text, var(--mi-primary)); }
 :root[data-theme="dark"] .hm-home, :root[data-theme="dark"] .hm-sheet { --hm-acc: var(--mi-primary-text, color-mix(in srgb, var(--mi-primary) 55%, #fff)); }
@@ -10,7 +10,7 @@
 .hm-hide .hm-amt { color: transparent !important; text-shadow: 0 0 .55rem var(--mi-text); user-select: none; }
 
 /* ---- saludo ---- */
-/* arriba de la tarjeta «Tu Umbral»: el título, «N activos de 7» y el ojito (a la derecha) */
+/* arriba de la tarjeta «Tu Umbral»: el título, «N activos de {total}» y el ojito (a la derecha) */
 .hm-top { display: flex; align-items: center; gap: .5rem; width: 100%; min-width: 0; }
 .hm-count { font-size: .72rem; font-weight: 700; color: var(--hm-acc); background: var(--mi-soft); background: color-mix(in srgb, var(--mi-primary) 11%, var(--mi-card)); border: 1px solid var(--mi-line); border: 1px solid color-mix(in srgb, var(--mi-primary) 22%, var(--mi-card)); border-radius: 99px; padding: .2rem .65rem; white-space: nowrap; flex: 0 0 auto; }
 .hm-count b { font-size: .85rem; }
@@ -41,16 +41,15 @@
 /* el centro es solo de la foto o el logo: más grande, limpio o con líneas */
 .hm-w-clean .hm-mav .mi-avatar.big { width: 4.4rem; height: 4.4rem; font-size: 1.8rem; }
 .hm-w-lines .hm-mav .mi-avatar.big { width: 3.6rem; height: 3.6rem; font-size: 1.5rem; }
-/* ---- el anillo con líneas (ojito abierto): un lienzo de 340 × 262; el centro del anillo está en (170, 150) ---- */
-.hm-wheel.hm-lines { width: 100%; max-width: 26rem; aspect-ratio: 340 / 262; }
-.hm-lines .hm-mid { inset: auto; left: 50%; top: 57.25%; transform: translate(-50%, -50%); }
+/* ---- el anillo con líneas (ojito abierto): un lienzo de 340 × 250; el centro del anillo está en (170, 125) ---- */
+.hm-wheel.hm-lines { width: 100%; max-width: 26rem; aspect-ratio: 340 / 250; }
+.hm-lines .hm-mid { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .hm-ld { fill: none; stroke: var(--c); stroke-width: 1; stroke-opacity: .7; }
 .hm-ldd { fill: var(--c); }
-.hm-lb { position: absolute; display: grid; gap: .05rem; padding: .15rem .1rem; border: 0; background: transparent; cursor: pointer; font-size: .7rem; line-height: 1.15; color: var(--mi-text); -webkit-tap-highlight-color: transparent; }
+.hm-lb { position: absolute; display: grid; gap: .05rem; padding: .04rem .1rem; border: 0; background: transparent; cursor: pointer; font-size: .7rem; line-height: 1.15; color: var(--mi-text); -webkit-tap-highlight-color: transparent; }
 .hm-lb b { font-size: .7rem; font-weight: 800; letter-spacing: -.01em; }
 .hm-lb-r { transform: translate(0, -50%); text-align: left; max-width: 20.5%; }
 .hm-lb-l { transform: translate(-100%, -50%); text-align: right; max-width: 20.5%; }
-.hm-lb-t { transform: translate(-50%, -100%); text-align: center; max-width: 70%; }
 .hm-lb-s { font-weight: 700; font-size: .64rem; letter-spacing: -.005em; }
 .hm-lb-d { font-size: .64rem; font-weight: 600; color: var(--mi-muted); }
 .hm-lb-ok { color: var(--mi-ok); }

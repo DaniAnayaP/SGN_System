@@ -378,7 +378,7 @@ const pay = typeof window.MiPay === 'function'
 const dt = typeof window.MiDates === 'function'
     ? window.MiDates({ S, T, esc, api, fail, toast, render, gotoTab: (tab, keep) => gotoTab(tab, keep), allies: () => al, locale: () => locale(), lang: () => lang, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
-// Inicio de Umbral (Daniel, 2026-12-15): el anillo de los siete servicios, «Hoy», las acciones rápidas y cada servicio con su dato. mi-home.js no es obligatorio: sin él, el Inicio de siempre.
+// Inicio de Umbral (Daniel, 2026-12-15): el anillo de los ocho servicios, «Hoy», las acciones rápidas y cada servicio con su dato. mi-home.js no es obligatorio: sin él, el Inicio de siempre.
 const home = typeof window.MiHome === 'function'
     ? window.MiHome({ S, T, esc, api, fail, render, store, locale: () => locale(), addTexts: (code, texts) => Object.assign(D[code], texts), fmtDate: (d) => fmtDate(d), fmtTime: (t) => fmtTime(t), svcLogo: (l) => svcLogo(l), defs: () => umDefs(), press: (act, data) => press(act, data), um, fin, inv, allies: () => al })
     : null;
