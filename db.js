@@ -15557,6 +15557,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-spaces', apartadoId: 'tabla',
         columns: ['month', 'spaces', 'people', 'expenses', 'payments'],
     },
+    // Notas en Mi cartera (pieza 1, 2026-12-18): la tabla de totales anónimos por mes de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
+    'notas-mi-cartera': {
+        screenItemId: 'saas-notes', apartadoId: 'tabla',
+        columns: ['month', 'people', 'notes', 'cats'],
+    },
     // Lista de precios (Cobro, pieza 2, 2026-12-13): una fila por apartado con su precio al mes (el orden de las columnas es el de SaasAdminCatalog.js)
     'lista-precios': {
         screenItemId: 'saas-prices', apartadoId: 'tabla',

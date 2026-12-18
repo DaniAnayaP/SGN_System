@@ -505,6 +505,17 @@ window.SAAS_ADMIN_CATALOG = [
                         ['Cambiar el plan, el precio, los días de prueba y «cómo se paga»', 'Cerrar o abrir el servicio a todas las personas', 'Confirmar o rechazar solicitudes de contratación']),
                 ],
             },
+            {
+                // Notas en Mi cartera (Mi cartera de servicios, pieza 1, 2026-12-18): SGN abre o cierra el servicio para todas las personas (apagado por omisión) y fija los topes técnicos (notas por persona y categorías por persona; los límites comerciales y el precio
+                // los define Daniel). La pantalla solo muestra totales ANÓNIMOS por mes: SGN nunca ve nombres, textos ni qué nota es de quién. Admin-Notas.html + server.js/endNotesAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor
+                // lee los botones por su posición (LEAVES de endNotesAdmin.js: tabla::a0 abrir o cerrar Notas, a1 cambiar los topes). Lo nuevo va al final.
+                itemId: 'saas-notes', labelKey: 'menu.saasNotes', href: 'Admin-Notas.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Mes', 'Personas nuevas', 'Notas', 'Categorías'],
+                        ['Abrir o cerrar Notas', 'Cambiar los topes de Notas']),
+                ],
+            },
         ],
     },
     {

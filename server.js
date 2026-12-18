@@ -5069,6 +5069,9 @@ const learnAdmin = require('./endLearnAdmin')(app, { requireAuth, requireAdmin, 
 // --- Mi cartera · Espacios compartidos (Daniel, 2026-12-12), pieza 4: gastos y metas compartidos entre varias personas. La pantalla del equipo de SGN (el interruptor, los topes y totales anónimos por mes) vive en endSpacesAdmin.js; la parte de la
 // persona (/api/public/mi/space) en endSpacesRoutes.js, que registra endPersonsRoutes.js.
 const spacesAdmin = require('./endSpacesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endSpaces: require('./db').endSpaces });
+// --- Mi cartera · Notas (Daniel, 2026-12-18), pieza 1: notas y categorías de la persona en la App 2 (Umbral). La pantalla del equipo de SGN (el interruptor, los topes y totales anónimos por mes) vive en endNotesAdmin.js; la parte de la persona
+// (/api/public/mi/notes) en endNotesRoutes.js, que registra endPersonsRoutes.js. Una pantalla en el grupo UMBRAL: saas-notes (a0 abrir o cerrar Notas, a1 cambiar los topes).
+const notesAdmin = require('./endNotesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endNotes: require('./db').endNotes });
 // --- Mi cartera · Finanzas personales, pantalla PROPIA del equipo de SGN (Daniel, 2026-12-13): el interruptor global (antes dentro de Textos legales) y los totales anónimos por mes viven en endFinanceAdmin.js; la parte de la persona
 // (/api/public/mi/finance) en endFinanceRoutes.js, que registra endPersonsRoutes.js.
 const financeAdmin = require('./endFinanceAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endFinance: require('./db').endFinance, impactDb });
@@ -6449,7 +6452,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['frases-umbral', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
+const SAAS_TABLE_CHANGES_KEYS = ['frases-umbral', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
@@ -6474,6 +6477,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (req.params.tableKey === learnAdmin.TABLE_KEY && !learnAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a Aprender en Mi cartera.' });
     // el historial de «Espacios compartidos» (quién abrió o cerró el servicio y cambió los topes) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === spacesAdmin.TABLE_KEY && !spacesAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a Espacios compartidos.' });
+    // el historial de «Notas» (quién abrió o cerró el servicio y cambió los topes) solo lo lee quien ve esa pantalla
+    if (req.params.tableKey === notesAdmin.TABLE_KEY && !notesAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a Notas.' });
     // el historial de la «Lista de precios» (quién cambió un precio, la moneda o la cuota por cliente final) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === billingRoutes.TABLE_KEY && !billingRoutes.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a la Lista de precios.' });
     // el historial de «Finanzas personales» (quién abrió o cerró el servicio) solo lo lee quien ve esa pantalla
