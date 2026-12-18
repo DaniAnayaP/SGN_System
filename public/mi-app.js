@@ -251,6 +251,7 @@ function endSession(message, opts) {
     if (lrn) lrn.reset(); // lo que Aprender tenía en pantalla se olvida
     if (vf) vf.reset(); // y lo de la verificación del celular (códigos y PIN escritos) también
     if (nt) { if (opts && opts.purge) nt.purgeLocal(); nt.reset(); } // y lo de Notas (y, al cerrar sesión a propósito, lo guardado sin enviar)
+    if (cl) { if (opts && opts.purge) cl.purgeLocal(); cl.reset(); } // y lo del Calendario, igual
     if (inv) { if (opts && opts.purge) inv.purgeLocal(); inv.reset(); } // lo que Facturas tenía en pantalla se olvida (y, al cerrar sesión a propósito, lo guardado sin enviar)
     if (fin) { if (opts && opts.purge) fin.purgeLocal(); fin.reset(); } // lo que Finanzas tenía en pantalla se olvida
     if (sp) sp.reset(); // y lo de Espacios compartidos también
@@ -326,6 +327,10 @@ const inv = typeof window.MiInv === 'function'
 // Notas (Daniel, 2026-12-18; pieza 1): mi-notes.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin el servicio. Dentro de Notas la barra de abajo es la del servicio (nt.nav()) y su primer botón, «Umbral», vuelve a Inicio.
 const nt = typeof window.MiNotes === 'function'
     ? window.MiNotes({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), goUmbral: () => gotoTab('home'), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
+// Calendario (Daniel, 2026-12-18; pieza 3a): el noveno servicio de UMBRAL. mi-cal.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin el servicio. Dentro del Calendario la barra de abajo es la del servicio (cl.nav()). Lo que viene de Notas se abre con openNotes.
+const cl = typeof window.MiCal === 'function'
+    ? window.MiCal({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), goUmbral: () => gotoTab('home'), openNotes: () => { if (nt && nt.visible()) nt.open(); }, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 
 // Barra de abajo DENTRO de cada servicio (Daniel, 2026-12-18: «su propia opción y el botón de Umbral»): mi-svcnav.js tampoco hace nada por su cuenta; sin él, la barra de siempre. Notas trae la suya (nt.nav()).
@@ -451,6 +456,7 @@ function screenTitle() {
     if (v === 'notices') return T('noticesTitle');
     if (v === 'inv') return T('i_title');
     if (v === 'notes') return T('n_title');
+    if (v === 'calendar') return T('c_title');
     if (v === 'space') return T('sp_title');
     if (v === 'fin') return T('f_title');
     if (ME_SCREENS[v]) return T(ME_SCREENS[v][0]);
@@ -606,6 +612,7 @@ function umLook(svc) {
         case 'invest': return { logo: cartLogo('#A85F00', ICONS.opp), title: T('svcInvTitle') };
         case 'loans': return { logo: cartLogo('#9C3D6B', LOAN_ICON), title: T('svcLoanTitle') };
         case 'notes': return { logo: nt ? nt.logo : cartLogo('#B7791F', ''), title: T('n_title') };
+        case 'calendar': return { logo: cl ? cl.logo : cartLogo('#2A62C9', ''), title: T('c_title') };
         default: return { logo: cartLogo('#4F46E5', TEAM_ICON), title: T('svcTeamTitle') }; // spaces = Plan Equipo
     }
 }
@@ -624,6 +631,7 @@ function umDefs() {
         { id: 'loans', tile: 'loan', sub: T('svcLoanSub'), ...mk('data-act="svc-open" data-svc="loan"') }, // Préstamos con un prestamista aliado
         { id: 'spaces', tile: 'team', sub: T('svcTeamSub'), ...mk(needsConsent ? 'data-act="svc-consent"' : 'data-act="sp-open"') }, // Plan Equipo = Espacios compartidos
         { id: 'notes', tile: 'notes', sub: T('n_tile_sub'), ...mk('data-act="nt-open"') }, // Notas (Daniel, 2026-12-18: «debe ser también un servicio como Finanzas»): su prueba y su contrato, como los demás
+        { id: 'calendar', tile: 'calendar', sub: T('c_tile_sub'), ...mk('data-act="cal-open"') }, // Calendario (2026-12-18, pieza 3a): lo que juntan los demás servicios más los eventos propios; su prueba y su contrato, como los demás
     ];
     return defs.map((d) => ({ ...d, ...umLook(d.id) }));
 }
@@ -868,8 +876,8 @@ function privacyView() {
 }
 // Almacenamiento y datos: descargar o borrar lo que la persona guardó en Finanzas, Espacios y Facturas (las tarjetas de siempre, ahora juntas)
 function dataView() {
-    const m = S.me; const hasAny = !!((m.finance && m.finance.hasData) || (m.spaces && m.spaces.hasData) || (m.invoices && m.invoices.hasData) || (m.notes && m.notes.hasData));
-    const cards = `${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}${nt ? nt.dataCard() : ''}`;
+    const m = S.me; const hasAny = !!((m.finance && m.finance.hasData) || (m.spaces && m.spaces.hasData) || (m.invoices && m.invoices.hasData) || (m.notes && m.notes.hasData) || (m.calendar && m.calendar.hasData));
+    const cards = `${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}${nt ? nt.dataCard() : ''}${cl ? cl.dataCard() : ''}`;
     if (cards) return meScreen(cards);
     return meScreen(hasAny ? `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>` : `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('ac_dataNone'))}</p></section>`);
 }
@@ -1009,6 +1017,7 @@ function modalView() {
     if (ln && /^ln-/.test(m.type)) return ln.modal(m);
     if (inv && /^inv-/.test(m.type)) return inv.modal(m);
     if (nt && /^nt-/.test(m.type)) return nt.modal(m);
+    if (cl && /^cal-/.test(m.type)) return cl.modal(m);
     if (sn && /^svcnav-/.test(m.type)) return sn.modal(m);
     if (look && /^look-/.test(m.type)) return look.modal(m);
     if (actv && actv.modal && /^act-/.test(m.type)) return actv.modal(m);
@@ -1068,8 +1077,9 @@ function render() {
         if (S.view === 'fin' && !(fin && (fin.visible() || (S.me.spaces && S.me.spaces.needsConsent)))) S.view = ''; // (Plan Equipo entra aquí solo a aceptar el aviso de privacidad) // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
             if (S.view === 'inv' && !(inv && inv.visible())) S.view = ''; // Facturas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'notes' && !(nt && nt.visible())) { S.view = ''; S.tab = 'home'; } // Notas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
-        const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'notes' ? nt.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'news' && dt ? dt.newsView() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
-        root.innerHTML = `<div class="mi-shell">${topBar(true)}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : sn && sn.which() ? sn.nav() : navView()}${modalView()}`;
+        if (S.view === 'calendar' && !(cl && cl.visible())) { S.view = ''; S.tab = 'home'; } // Calendario se apagó o se quitó: se vuelve a Inicio sin mostrar nada
+        const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'notes' ? nt.view() : S.view === 'calendar' ? cl.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'news' && dt ? dt.newsView() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
+        root.innerHTML = `<div class="mi-shell">${topBar(true)}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : S.view === 'calendar' && cl ? cl.nav() : sn && sn.which() ? sn.nav() : navView()}${modalView()}`;
     }
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
     else if (S.modal && S.modal.type === 'crop') drawCrop();
@@ -1077,6 +1087,7 @@ function render() {
     else if (S.modal && um && /^um-/.test(S.modal.type)) um.focus(); // la hoja de cobro lleva el foco a su primer botón
     else if (S.modal && home && /^home-/.test(S.modal.type)) home.focus(); // y la del Inicio también
     else if (S.modal && nt && /^nt-/.test(S.modal.type)) nt.focus(); // la de Notas: el nombre de la categoría o el PIN
+    else if (S.modal && cl && /^cal-/.test(S.modal.type)) cl.focus(); // la del Calendario: el título del evento o el PIN
     else if (S.modal && pay && S.modal.type === 'pay-sheet') pay.focus(); // y la de pago
     else if (active && document.getElementById(active) && /^mi-/.test(active)) document.getElementById(active).focus();
     if (sup) sup.noteScreen(screenTitle(), S.view, S.tab); // «Pedir soporte» propone «¿Dónde pasó?» con la última pantalla que la persona visitó
@@ -1112,7 +1123,7 @@ async function loadMe(quiet) {
         return;
     }
     render();
-    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe(); }
+    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe(); }
 }
 // Guarda un cambio de la cuenta: se ve al instante y el servidor lo valida; si lo rechaza, se vuelve a lo que tiene guardado. Los cambios se mandan en orden.
 let saving = Promise.resolve();
@@ -1227,7 +1238,7 @@ async function submitAuth(form) {
         S.me = meFrom(out); S.me.mustChange = !!out.mustChange; // TODO lo que dice el servidor (ícono, avisos, Aprender, bloqueo…), no solo unos campos: en la app instalada se entra por aquí
         S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null;
         if (S.me.mustChange) { render(); return; } // entró con el PIN temporal: primero elige el nuevo
-        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
+        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
     } catch (e) { go.disabled = false; err.textContent = errText(e); err.hidden = false; }
 }
 // El PIN nuevo tras entrar con el temporal: se escribe dos veces; el servidor lo vuelve a revisar, cierra los otros aparatos y deja entrar
@@ -1242,7 +1253,7 @@ async function savePin() {
         S.me = await api('POST', '/pin', { newPin: a });
         S.view = S.me.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.tab = 'home';
         await ensurePhoto(); render(); toast(T('pinSaved'));
-        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
+        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
     } catch (e) { go.disabled = false; if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; } err.textContent = errText(e); err.hidden = false; }
 }
 async function addLink(code, pin) {
@@ -1307,13 +1318,15 @@ async function removeLink(id) {
 }
 async function deleteAccount() {
     const err = document.getElementById('mi-del-err'); err.hidden = true;
-    try { await api('DELETE', '/me', { pin: document.getElementById('mi-del-pin').value }); S.modal = null; if (fin) fin.purgeLocal(); if (inv) inv.purgeLocal(); if (nt) nt.purgeLocal(); endSession(T('deleted')); } catch (e) { if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded')); err.textContent = errText(e); err.hidden = false; }
+    try { await api('DELETE', '/me', { pin: document.getElementById('mi-del-pin').value }); S.modal = null; if (fin) fin.purgeLocal(); if (inv) inv.purgeLocal(); if (nt) nt.purgeLocal(); if (cl) cl.purgeLocal(); endSession(T('deleted')); } catch (e) { if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded')); err.textContent = errText(e); err.hidden = false; }
 }
 // Cerrar sesión: si hay movimientos de Finanzas sin enviar se avisa ANTES (se perderían) y se puede cancelar; al salir, lo de Finanzas guardado en este aparato se borra
 async function logout(confirmed) {
     const invPending = inv ? inv.pendingCount() : 0;
     const pending = fin ? fin.pendingCount() : 0;
     const ntPending = nt ? nt.pendingCount() : 0;
+    const clPending = cl ? cl.pendingCount() : 0;
+    if (clPending && !confirmed) { S.modal = { type: 'cal-logout', n: clPending }; render(); return; } // Calendario: los eventos escritos sin internet y todavía sin enviar se perderían
     if (ntPending && !confirmed) { S.modal = { type: 'nt-logout', n: ntPending }; render(); return; } // Notas: lo escrito sin internet y todavía sin enviar se perdería
     if (invPending && !confirmed) { S.modal = { type: 'inv-logout', n: invPending + pending }; render(); return; } // el aviso de Facturas cuenta también lo de Finanzas
     if (pending && !confirmed) { S.modal = { type: 'fin-logout', n: pending }; render(); return; }
@@ -1359,6 +1372,7 @@ root.addEventListener('click', async (event) => {
     if (ln && /^ln-/.test(act)) { if (act === 'ln-section' && adv) adv.reset(); await ln.click(act, el); return; }
     if (inv && /^inv-/.test(act)) { await inv.click(act, el); return; }
     if (nt && /^nt-/.test(act)) { await nt.click(act, el); return; }
+    if (cl && /^cal-/.test(act)) { await cl.click(act, el); return; }
     if (lrn && /^learn-/.test(act)) { await lrn.click(act, el); return; }
     if (vf && /^vf-/.test(act)) { await vf.click(act, el); return; }
     if (ico && /^ico-/.test(act)) { await ico.click(act, el); return; }
@@ -1452,6 +1466,7 @@ root.addEventListener('submit', (event) => {
     else if (ln && /^mi-ln-/.test(event.target.id)) ln.submit(event.target);
     else if (inv && /^mi-inv-/.test(event.target.id)) inv.submit(event.target);
     else if (nt && /^mi-nt-/.test(event.target.id)) nt.submit(event.target);
+    else if (cl && /^mi-cal-/.test(event.target.id)) cl.submit(event.target);
     else if (vf && /^mi-vf-/.test(event.target.id)) vf.submit(event.target);
     else if (actv && /^mi-act-/.test(event.target.id)) actv.submit(event.target);
     else if (lk && /^mi-lk-/.test(event.target.id)) lk.submit(event.target);
@@ -1466,6 +1481,7 @@ root.addEventListener('input', (event) => {
     if (ln && ln.input(event)) return;
     if (inv && inv.input(event)) return;
     if (nt && nt.input(event)) return;
+    if (cl && cl.input(event)) return;
     if (vf && vf.input(event)) return;
     if (actv && actv.input(event)) return;
     if (al && al.input(event)) return;
@@ -1497,6 +1513,7 @@ root.addEventListener('change', (event) => {
     if (ln && ln.change(event)) return;
     if (inv && inv.change(event)) return;
     if (nt && nt.change(event)) return;
+    if (cl && cl.change(event)) return;
     if (lrn && lrn.change(event)) return;
     if (actv && actv.change(event)) return;
     if (lk && lk.change(event)) return;

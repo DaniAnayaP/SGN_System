@@ -41,8 +41,8 @@
 /* el centro es solo de la foto o el logo: más grande, limpio o con líneas */
 .hm-w-clean .hm-mav .mi-avatar.big { width: 4.4rem; height: 4.4rem; font-size: 1.8rem; }
 .hm-w-lines .hm-mav .mi-avatar.big { width: 3.6rem; height: 3.6rem; font-size: 1.5rem; }
-/* ---- el anillo con líneas (ojito abierto): un lienzo de 340 × 250; el centro del anillo está en (170, 125) ---- */
-.hm-wheel.hm-lines { width: 100%; max-width: 26rem; aspect-ratio: 340 / 250; }
+/* ---- el anillo con líneas (ojito abierto): un lienzo de 340 × 270; el centro del anillo está en (170, 135) ---- */
+.hm-wheel.hm-lines { width: 100%; max-width: 26rem; aspect-ratio: 340 / 270; }
 .hm-lines .hm-mid { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .hm-ld { fill: none; stroke: var(--c); stroke-width: 1; stroke-opacity: .7; }
 .hm-ldd { fill: var(--c); }

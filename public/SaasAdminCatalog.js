@@ -372,6 +372,16 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // «Base de datos» del Calendario (UMBRAL › Calendario › Administración; Daniel, 2026-12-18: el noveno servicio de Umbral): ver el de Plan Equipo (saas-db-spaces). Solo CONTEOS ANÓNIMOS de ec_cal_events; jamás un título, un lugar ni un nombre. Misma página
+                // (Admin-BaseDatos.html?servicio=calendar) y misma ruta. El ORDEN de columnas no debe cambiar una vez guardado.
+                itemId: 'saas-db-calendar', labelKey: 'menu.saasDbCalendar', href: 'Admin-BaseDatos.html?servicio=calendar',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
+                ],
+            },
+            {
                 // «Base de datos» de Notas (UMBRAL › Notas › Administración; Daniel, 2026-12-18: Notas es un servicio como Finanzas): ver el de Plan Equipo (saas-db-spaces). Solo CONTEOS ANÓNIMOS de ec_note_cats, ec_notes y ec_note_items;
                 // jamás un título, un texto ni un nombre. Misma página (Admin-BaseDatos.html?servicio=notes) y misma ruta. El ORDEN de columnas no debe cambiar una vez guardado.
                 itemId: 'saas-db-notes', labelKey: 'menu.saasDbNotes', href: 'Admin-BaseDatos.html?servicio=notes',
@@ -509,6 +519,15 @@ window.SAAS_ADMIN_CATALOG = [
             {
                 // «Cobro del servicio» de Plan Equipo (UMBRAL; Daniel, 2026-12-15): ver el primero de esta lista (saas-charge-finance). Misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar una vez guardado.
                 itemId: 'saas-charge-spaces', labelKey: 'menu.saasChargeSpaces', href: 'Admin-Cobro.html?servicio=spaces',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Persona', 'Celular', 'Solicitada el'],
+                        ['Cambiar el plan, el precio, los días de prueba y «cómo se paga»', 'Cerrar o abrir el servicio a todas las personas', 'Confirmar o rechazar solicitudes de contratación']),
+                ],
+            },
+            {
+                // «Cobro del servicio» del Calendario (UMBRAL; Daniel, 2026-12-18): ver el primero de esta lista (saas-charge-finance). Misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar una vez guardado.
+                itemId: 'saas-charge-calendar', labelKey: 'menu.saasChargeCalendar', href: 'Admin-Cobro.html?servicio=calendar',
                 apartados: [
                     tablaApartado('tabla',
                         ['Persona', 'Celular', 'Solicitada el'],

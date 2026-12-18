@@ -15598,9 +15598,9 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         columns: ['materialTitle', 'materialFileName', 'materialUploadedBy', 'materialUploadDate'],
     },
     // UMBRAL › «Base de datos» (Detalle 6, 2026-12-15): una tabla por servicio (db-<servicio>), las mismas cinco columnas (el orden es el de SaasAdminCatalog.js; Admin-BaseDatos.js)
-    ...Object.fromEntries(['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes'].map((svc) => [`db-${svc}`, { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla', columns: ['what', 'table', 'rows', 'size', 'state'] }])),
+    ...Object.fromEntries(['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar'].map((svc) => [`db-${svc}`, { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla', columns: ['what', 'table', 'rows', 'size', 'state'] }])),
     // UMBRAL › «Cobro del servicio» (2026-12-15): una tabla de solicitudes de «Contratar» por servicio (charge-<servicio>), las mismas tres columnas (el orden es el de SaasAdminCatalog.js; Admin-Cobro.js)
-    ...Object.fromEntries(['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes'].map((svc) => [`charge-${svc}`, { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla', columns: ['person', 'phone', 'requestedAt'] }])),
+    ...Object.fromEntries(['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar'].map((svc) => [`charge-${svc}`, { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla', columns: ['person', 'phone', 'requestedAt'] }])),
 };
 // {dataCol: {own: {bg,text}, nested: {bg,text}}} de una tabla real de SaaS, con lo ya autorizado.
 function getSaasTableColumnColors(tableKey) {
@@ -27453,6 +27453,8 @@ const endOffers = require('./endOffersDb')(db, { endPersons, endCustomers });
 const endSpaces = require('./endSpacesDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-18), NOTAS pieza 1: notas y categorías solo de la persona (App 2, «Umbral»): sus tablas ec_note_cats, ec_notes y ec_note_items y el interruptor global en system_state viven en endNotesDb.js.
 const endNotes = require('./endNotesDb')(db);
+// Mi cartera de servicios (Daniel, 2026-12-18), CALENDARIO: el noveno servicio de UMBRAL (App 2): sus eventos propios (ec_cal_events) viven en endCalendarDb.js; lo demás que muestra lo lee de los otros servicios al pedirlo.
+const endCalendar = require('./endCalendarDb')(db);
 // Mi cartera de servicios (Daniel, 2026-12-12), VERIFICACIÓN DEL CELULAR: sus tablas ec_verify_* y el interruptor global en system_state viven en endVerifyDb.js (el envío de mensajes, SIN proveedor real, en endVerifyTransport.js).
 const endVerify = require('./endVerifyDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12): el NOMBRE e ÍCONO propios de la pantalla de inicio de cada persona (con la banda «by Geipsa» que pone el servidor): su tabla ec_person_icon vive en endPersonIconDb.js.
@@ -27495,7 +27497,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endDatesAllies, billing, endMembership, endActivity,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endCalendar, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

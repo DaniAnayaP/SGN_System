@@ -7,7 +7,7 @@
 // ---------------------------------------------------------------------------
 // Envuelto en una función: Dashboard.js ya declara globales como t, y chocarían con los de esta pantalla.
 (function () {
-const SERVICES = ['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes'];
+const SERVICES = ['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar'];
 const requested = new URLSearchParams(window.location.search).get('servicio');
 const service = SERVICES.includes(requested) ? requested : null;
 const TABLE_KEY = `db-${service || 'support'}`;

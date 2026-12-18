@@ -1,0 +1,561 @@
+// ---------------------------------------------------------------------------
+// «Mi cartera de servicios» · CALENDARIO, pieza 3a (Daniel, 2026-12-18), dentro de la página /mi (App 2, «Umbral»). Este archivo NO hace nada al cargarse: solo define window.MiCal, y mi-app.js lo arma con lo que necesita
+// (su estado, sus textos, el acceso a la API y el pintado). Las rutas están en endCalendarRoutes.js (/api/public/mi/calendar/*).
+//   · Un mosaico «Calendario» en Servicios, SOLO si el servidor dice calendar.visible en /me (su prueba, su contrato o abierto para todas). Apagado: ni se pinta (sin parpadeo).
+//   · Ya DENTRO del servicio la barra de abajo cambia (como en Notas): Umbral · Mes · Agenda · Capas.
+//   · Mes: la cuadrícula con puntitos de color por día; al tocar un día salen debajo sus cosas y «Lo que pasó» (lo que ya se terminó ese día). Agenda: lo que viene (o lo que pasó), día por día.
+//   · Capas: lo que se junta en el calendario. Hoy: «Mis eventos» (los que escribe la persona aquí) y «Notas» (notas, planes, eventos y pasos con fecha; solo si tiene el servicio Notas). Nunca se muestran montos.
+//   · Sin internet se puede LEER lo último visto y ESCRIBIR eventos propios (crear, editar, borrar): queda en este aparato y se manda solo al volver la señal.
+//   · Solo la persona ve su calendario. Todo texto que viene del servidor se escapa con esc() antes de pintarse.
+// ---------------------------------------------------------------------------
+(function () {
+'use strict';
+
+const TXT = {
+    es: {
+        c_title: 'Calendario', c_tile_sub: 'Tus fechas y lo que pasó', c_navUmbral: 'Umbral', c_navUmbralAria: 'Volver a Umbral, el menú inicial', c_navMonth: 'Mes', c_navAgenda: 'Agenda', c_navLayers: 'Capas',
+        c_today: 'Hoy', c_tomorrow: 'Mañana', c_yesterday: 'Ayer', c_prev: 'Mes anterior', c_next: 'Mes siguiente', c_month_aria: 'Cambiar de mes', c_grid_aria: 'Días del mes', c_loading: 'Cargando…',
+        c_cnt: '{n} cosas', c_cnt1: '1 cosa', c_cnt0: 'nada', c_more_dots: 'y {n} más',
+        c_day_empty: 'No hay nada este día.', c_new: 'Nuevo evento', c_sec_events: 'Mis eventos', c_sec_notes: 'De tus Notas', c_sec_done: 'Lo que pasó',
+        c_all_day: 'Todo el día', c_multi: 'Del {a} al {b}', c_step_of: 'Paso de «{p}»', c_k_plan: 'Plan', c_k_event: 'Evento', c_k_note: 'Nota', c_k_list: 'Lista', c_k_step: 'Paso', c_k_done: 'Terminada', c_k_stepdone: 'Paso hecho', c_open_notes: 'Abrir Notas', c_edit: 'Editar este evento',
+        c_agenda_title: 'Agenda', c_next_h: 'Lo que viene', c_past_h: 'Lo que pasó', c_agenda_empty: 'No tienes nada en los próximos días. Toca «Nuevo evento» para agregar uno.', c_past_empty: 'No hay nada que mostrar en estos días.', c_more_days: 'Ver más días', c_more_past: 'Ver más atrás',
+        c_agenda_aria: 'Qué ver en la agenda', c_agenda_range: 'Del {a} al {b}', c_truncated: 'Hay muchísimas cosas en estas fechas y no caben todas: ve un tramo más corto.',
+        c_layers_title: 'Capas', c_layers_sub: 'Elige qué se junta en tu calendario. Todo es solo tuyo y nunca se muestran montos.', c_layer_events: 'Mis eventos', c_layer_events_d: 'Lo que escribes aquí en el Calendario.', c_layer_notes: 'Notas', c_layer_notes_d: 'Tus notas, planes, eventos y pasos con fecha, y lo que ya terminaste.',
+        c_layer_locked: 'Para ver esta capa necesitas el servicio Notas. Lo pruebas o lo contratas en Servicios.', c_layer_on: 'Se muestra', c_layer_off: 'Oculta',
+        c_ev_new: 'Nuevo evento', c_ev_edit: 'Editar evento', c_f_title: 'Título', c_f_day: 'Día', c_f_endday: 'Hasta el día (opcional)', c_f_start: 'Hora de inicio', c_f_end: 'Hora de fin', c_f_place: 'Lugar', c_f_place_ph: 'Dónde será', c_f_body: 'Notas del evento', c_f_color: 'Color', c_f_clear: 'Quitar',
+        c_save: 'Guardar', c_cancel: 'Cancelar', c_delete: 'Borrar evento', c_del_ask: '¿Borrar este evento? No se puede deshacer.', c_del_yes: 'Sí, borrar', c_saved: 'Evento guardado.', c_saved_off: 'Sin conexión: el evento quedó en este aparato y se enviará solo.', c_deleted: 'Evento borrado.',
+        c_discard_ask: '¿Descartar lo que escribiste?', c_discard_yes: 'Sí, descartar', c_keep: 'Seguir escribiendo', c_saving: 'Guardando…',
+        c_col_violet: 'Violeta', c_col_blue: 'Azul', c_col_green: 'Verde', c_col_gold: 'Dorado', c_col_red: 'Rojo', c_col_teal: 'Verde azulado', c_col_pink: 'Rosa', c_col_gray: 'Gris',
+        c_offline: 'Sin conexión: ves lo último guardado en este aparato. Los eventos que escribas se enviarán solos al volver la señal.', c_pending: 'Por enviar ({n})', c_pending_hint: 'Están guardados en este aparato y se mandan solos al volver la conexión.', c_pending_discard: 'Descartar pendientes', c_pending_ask: '¿Descartar los cambios que no se han enviado? No se podrán recuperar.',
+        c_failed: 'No se pudieron enviar ({n})', c_failed_hint: 'El servidor no los aceptó. Puedes descartarlos.', c_failed_discard: 'Descartar', c_pending_tag: 'Por enviar', c_load_err: 'No se pudo cargar. Revisa tu conexión.', c_retry: 'Reintentar',
+        c_logout_title: 'Eventos sin enviar: {n}', c_logout_body: 'Si cierras sesión se pierden: al salir, lo que esté guardado sin enviar en este aparato se borra. Puedes cancelar, esperar a tener internet para que se envíen y salir después.', c_logout_cancel: 'Cancelar, seguir aquí', c_logout_yes: 'Cerrar sesión y perderlos',
+        c_data_title: 'Mis datos de Calendario', c_data_hint: 'Tus eventos son solo tuyos: nadie de SGN ni de ningún negocio los lee. Lo que aparece de Notas vive en Notas, no aquí. Aquí puedes descargar o borrar tus eventos.', c_data_yo: 'Tienes eventos guardados ({n}), aunque Calendario no está disponible por ahora.', c_dl: 'Descargar mis eventos', c_dl_done: 'Descarga lista.',
+        c_del_data: 'Borrar mis eventos de Calendario', c_del_data_ask: 'Se borrarán TODOS tus eventos del Calendario. Tus notas no se tocan. No se puede deshacer. Escribe tu PIN para confirmar.', c_del_data_btn: 'Borrar todo', c_del_data_done: 'Listo: se borraron tus eventos de Calendario.',
+        c_e_TITLE: 'Escribe un título de hasta 120 letras.', c_e_DAY: 'Elige el día del evento.', c_e_END_DAY: 'El día final no es válido.', c_e_TIME: 'Esa hora no es válida.', c_e_END_TIME: 'Esa hora no es válida.', c_e_PLACE: 'El lugar puede tener hasta 120 letras.', c_e_BODY: 'El texto puede tener hasta mil letras.', c_e_COLOR: 'Elige un color de la lista.',
+        c_e_DAYS: 'El día final no puede ser antes que el día de inicio.', c_e_TIME_NEEDS_START: 'Para poner la hora de fin, pon primero la de inicio.', c_e_TIMES: 'La hora de fin debe ser después de la de inicio.', c_e_RANGE: 'No se pudo leer ese rango de fechas.', c_e_NOT_FOUND: 'Ese evento ya no existe.', c_e_CALENDAR_OFF: 'Calendario no está disponible por ahora.', c_e_PIN: 'El PIN debe ser de 4 a 6 números.', c_e_UID: 'No se pudo guardar. Intenta otra vez.', c_e_NOTHING: 'No hay cambios que guardar.',
+    },
+    en: {
+        c_title: 'Calendar', c_tile_sub: 'Your dates and what happened', c_navUmbral: 'Umbral', c_navUmbralAria: 'Back to Umbral, the main menu', c_navMonth: 'Month', c_navAgenda: 'Agenda', c_navLayers: 'Layers',
+        c_today: 'Today', c_tomorrow: 'Tomorrow', c_yesterday: 'Yesterday', c_prev: 'Previous month', c_next: 'Next month', c_month_aria: 'Change month', c_grid_aria: 'Days of the month', c_loading: 'Loading…',
+        c_cnt: '{n} things', c_cnt1: '1 thing', c_cnt0: 'nothing', c_more_dots: 'and {n} more',
+        c_day_empty: 'There is nothing on this day.', c_new: 'New event', c_sec_events: 'My events', c_sec_notes: 'From your Notes', c_sec_done: 'What happened',
+        c_all_day: 'All day', c_multi: 'From {a} to {b}', c_step_of: 'Step of “{p}”', c_k_plan: 'Plan', c_k_event: 'Event', c_k_note: 'Note', c_k_list: 'List', c_k_step: 'Step', c_k_done: 'Finished', c_k_stepdone: 'Step done', c_open_notes: 'Open Notes', c_edit: 'Edit this event',
+        c_agenda_title: 'Agenda', c_next_h: 'Coming up', c_past_h: 'What happened', c_agenda_empty: 'You have nothing in the next few days. Tap “New event” to add one.', c_past_empty: 'There is nothing to show in these days.', c_more_days: 'See more days', c_more_past: 'See further back',
+        c_agenda_aria: 'What to see in the agenda', c_agenda_range: 'From {a} to {b}', c_truncated: 'There are so many things in these dates that they do not all fit: look at a shorter stretch.',
+        c_layers_title: 'Layers', c_layers_sub: 'Choose what is gathered in your calendar. It is all only yours and amounts are never shown.', c_layer_events: 'My events', c_layer_events_d: 'What you write here in the Calendar.', c_layer_notes: 'Notes', c_layer_notes_d: 'Your notes, plans, events and steps with a date, and what you already finished.',
+        c_layer_locked: 'To see this layer you need the Notes service. You can try it or get it in Services.', c_layer_on: 'Shown', c_layer_off: 'Hidden',
+        c_ev_new: 'New event', c_ev_edit: 'Edit event', c_f_title: 'Title', c_f_day: 'Day', c_f_endday: 'Until day (optional)', c_f_start: 'Start time', c_f_end: 'End time', c_f_place: 'Place', c_f_place_ph: 'Where it will be', c_f_body: 'Event notes', c_f_color: 'Color', c_f_clear: 'Remove',
+        c_save: 'Save', c_cancel: 'Cancel', c_delete: 'Delete event', c_del_ask: 'Delete this event? This cannot be undone.', c_del_yes: 'Yes, delete', c_saved: 'Event saved.', c_saved_off: 'No connection: the event is saved on this device and will be sent automatically.', c_deleted: 'Event deleted.',
+        c_discard_ask: 'Discard what you wrote?', c_discard_yes: 'Yes, discard', c_keep: 'Keep writing', c_saving: 'Saving…',
+        c_col_violet: 'Violet', c_col_blue: 'Blue', c_col_green: 'Green', c_col_gold: 'Gold', c_col_red: 'Red', c_col_teal: 'Teal', c_col_pink: 'Pink', c_col_gray: 'Gray',
+        c_offline: 'No connection: you see what was last saved on this device. Events you write will be sent automatically when the signal returns.', c_pending: 'Waiting to be sent ({n})', c_pending_hint: 'They are saved on this device and sent automatically when the connection returns.', c_pending_discard: 'Discard pending', c_pending_ask: 'Discard the changes that have not been sent? They cannot be recovered.',
+        c_failed: 'Could not be sent ({n})', c_failed_hint: 'The server did not accept them. You can discard them.', c_failed_discard: 'Discard', c_pending_tag: 'Waiting to be sent', c_load_err: 'Could not load. Check your connection.', c_retry: 'Try again',
+        c_logout_title: 'Events not sent yet: {n}', c_logout_body: 'If you log out they are lost: when you leave, anything saved but not sent on this device is deleted. You can cancel, wait for internet so they are sent, and log out later.', c_logout_cancel: 'Cancel, stay here', c_logout_yes: 'Log out and lose them',
+        c_data_title: 'My Calendar data', c_data_hint: 'Your events are only yours: nobody at SGN or at any business reads them. What shows up from Notes lives in Notes, not here. Here you can download or delete your events.', c_data_yo: 'You have events saved ({n}), even though Calendar is not available right now.', c_dl: 'Download my events', c_dl_done: 'Download ready.',
+        c_del_data: 'Delete my Calendar events', c_del_data_ask: 'ALL your Calendar events will be deleted. Your notes are not touched. This cannot be undone. Enter your PIN to confirm.', c_del_data_btn: 'Delete everything', c_del_data_done: 'Done: your Calendar events were deleted.',
+        c_e_TITLE: 'Write a title of up to 120 letters.', c_e_DAY: 'Choose the day of the event.', c_e_END_DAY: 'The final day is not valid.', c_e_TIME: 'That time is not valid.', c_e_END_TIME: 'That time is not valid.', c_e_PLACE: 'The place can have up to 120 letters.', c_e_BODY: 'The text can have up to a thousand letters.', c_e_COLOR: 'Choose a color from the list.',
+        c_e_DAYS: 'The final day cannot be before the start day.', c_e_TIME_NEEDS_START: 'To set the end time, set the start time first.', c_e_TIMES: 'The end time must be after the start time.', c_e_RANGE: 'Those dates could not be read.', c_e_NOT_FOUND: 'That event no longer exists.', c_e_CALENDAR_OFF: 'Calendar is not available right now.', c_e_PIN: 'The PIN must be 4 to 6 digits.', c_e_UID: 'Could not save. Try again.', c_e_NOTHING: 'There are no changes to save.',
+    },
+};
+
+// Ayuda (Modo ayuda): el texto de lo que hace cada botón, con un ejemplo; mi-help.js sabe a qué botón corresponde cada uno
+const HELP = {
+    es: {
+        m_cal_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_cal_umbral_e: 'Sales del Calendario y regresas a Inicio.', m_cal_tab: 'Cambia de pantalla dentro del Calendario: el mes, la agenda o las capas.', m_cal_tab_e: 'Para pasar del mes a la agenda.',
+        m_cal_prev: 'Muestra el mes anterior.', m_cal_prev_e: 'Ver qué hiciste en noviembre.', m_cal_next: 'Muestra el mes siguiente.', m_cal_next_e: 'Ver cómo viene enero.', m_cal_today: 'Te regresa al mes de hoy y marca el día de hoy.', m_cal_today_e: 'Después de revisar otro mes.',
+        m_cal_day: 'Marca este día y abajo salen sus cosas: tus eventos, lo de tus Notas y lo que ya terminaste.', m_cal_day_e: 'Tocas el 24 y ves la cena de Navidad.',
+        m_cal_new: 'Abre la hoja para escribir un evento propio: título, día, hora, lugar y color.', m_cal_new_e: 'Anotas la cena del viernes con su hora.', m_cal_ev: 'Abre este evento para cambiarlo o borrarlo.', m_cal_ev_e: 'La cena cambió de hora.', m_cal_notes: 'Abre el servicio Notas, donde vive eso que ves aquí.', m_cal_notes_e: 'Marcar un paso de tu plan como hecho.',
+        m_cal_mode: 'Cambia entre lo que viene y lo que ya pasó.', m_cal_mode_e: 'Para ver lo que terminaste esta semana.', m_cal_more: 'Muestra más días en la agenda.', m_cal_more_e: 'Cuando quieres ver más allá de dos semanas.',
+        m_cal_layer: 'Enciende o apaga lo que se junta en tu calendario. Apagarla solo la oculta aquí: no borra nada.', m_cal_layer_e: 'Ocultas las Notas para ver solo tus eventos.', m_cal_retry: 'Vuelve a intentar cargar el calendario.', m_cal_retry_e: 'Cuando se cortó la señal.',
+        m_cal_color: 'Elige el color del evento. Se ve en los puntitos del mes.', m_cal_color_e: 'Rojo para lo importante.', m_cal_clear: 'Quita este dato (el día final o la hora) y lo deja vacío.', m_cal_clear_e: 'El evento ya no termina otro día.',
+        m_cal_cancel: 'Sales sin guardar. Si escribiste algo, te pregunta antes.', m_cal_cancel_e: 'Te arrepentiste del evento.', m_cal_delask: 'Borra este evento. Pide confirmación y no se puede deshacer.', m_cal_delask_e: 'Un evento que se canceló.',
+        m_cal_download: 'Descarga tus eventos del Calendario en un archivo de texto.', m_cal_download_e: 'Para guardar una copia.', m_cal_datadel: 'Borra todos tus eventos del Calendario. Pide tu PIN y no se puede deshacer. Tus notas no se tocan.', m_cal_datadel_e: 'Empezar de cero.',
+        m_cal_queue: 'Tira los cambios que están guardados en este aparato y todavía no se han enviado.', m_cal_queue_e: 'Escribiste un evento sin internet y ya no lo quieres.', m_cal_failed: 'Quita el aviso de lo que el servidor no aceptó.', m_cal_failed_e: 'Un evento que ya no cabía.',
+        m_cal_del_do: 'Confirma y borra el evento.', m_cal_del_do_e: 'Estás seguro de borrarlo.', m_cal_discard_do: 'Sales y se pierde lo que escribiste.', m_cal_discard_do_e: 'Ya no quieres ese evento.', m_cal_queue_do: 'Confirma que se tiran los cambios sin enviar.', m_cal_queue_do_e: 'Empezar limpio.', m_cal_logout_do: 'Cierra sesión y pierde lo que no se había enviado.', m_cal_logout_do_e: 'Solo si ya no lo necesitas.',
+    },
+    en: {
+        m_cal_umbral: 'Goes back to Umbral, the main menu of the app.', m_cal_umbral_e: 'You leave the Calendar and return to Home.', m_cal_tab: 'Switches screens inside the Calendar: the month, the agenda or the layers.', m_cal_tab_e: 'To go from the month to the agenda.',
+        m_cal_prev: 'Shows the previous month.', m_cal_prev_e: 'See what you did in November.', m_cal_next: 'Shows the next month.', m_cal_next_e: 'See how January looks.', m_cal_today: 'Takes you back to this month and marks today.', m_cal_today_e: 'After looking at another month.',
+        m_cal_day: 'Marks this day and below it shows its things: your events, what comes from your Notes and what you already finished.', m_cal_day_e: 'You tap the 24th and see the Christmas dinner.',
+        m_cal_new: 'Opens the sheet to write your own event: title, day, time, place and color.', m_cal_new_e: 'You note Friday’s dinner with its time.', m_cal_ev: 'Opens this event to change or delete it.', m_cal_ev_e: 'The dinner changed time.', m_cal_notes: 'Opens the Notes service, where what you see here lives.', m_cal_notes_e: 'Mark a step of your plan as done.',
+        m_cal_mode: 'Switches between what is coming and what already happened.', m_cal_mode_e: 'To see what you finished this week.', m_cal_more: 'Shows more days in the agenda.', m_cal_more_e: 'When you want to look past two weeks.',
+        m_cal_layer: 'Turns on or off what is gathered in your calendar. Turning one off only hides it here: nothing is deleted.', m_cal_layer_e: 'You hide Notes to see only your events.', m_cal_retry: 'Tries to load the calendar again.', m_cal_retry_e: 'When the signal dropped.',
+        m_cal_color: 'Chooses the color of the event. It shows in the dots of the month.', m_cal_color_e: 'Red for what matters.', m_cal_clear: 'Removes this value (the final day or the time) and leaves it empty.', m_cal_clear_e: 'The event no longer ends another day.',
+        m_cal_cancel: 'You leave without saving. If you wrote something, it asks first.', m_cal_cancel_e: 'You changed your mind about the event.', m_cal_delask: 'Deletes this event. It asks to confirm and cannot be undone.', m_cal_delask_e: 'An event that was canceled.',
+        m_cal_download: 'Downloads your Calendar events in a text file.', m_cal_download_e: 'To keep a copy.', m_cal_datadel: 'Deletes all your Calendar events. It asks for your PIN and cannot be undone. Your notes are not touched.', m_cal_datadel_e: 'Start from zero.',
+        m_cal_queue: 'Throws away the changes saved on this device that have not been sent yet.', m_cal_queue_e: 'You wrote an event without internet and no longer want it.', m_cal_failed: 'Removes the notice about what the server did not accept.', m_cal_failed_e: 'An event that no longer fit.',
+        m_cal_del_do: 'Confirms and deletes the event.', m_cal_del_do_e: 'You are sure you want to delete it.', m_cal_discard_do: 'You leave and lose what you wrote.', m_cal_discard_do_e: 'You no longer want that event.', m_cal_queue_do: 'Confirms that the unsent changes are thrown away.', m_cal_queue_do_e: 'Start clean.', m_cal_logout_do: 'Logs out and loses what had not been sent.', m_cal_logout_do_e: 'Only if you no longer need it.',
+    },
+};
+
+// Los colores de un evento salen de una lista fija (la misma del servidor): aquí solo se dibujan
+const COLORS = { violet: '#6F46C2', blue: '#2A62C9', green: '#23744A', gold: '#B7791F', red: '#C0392B', teal: '#1F6F78', pink: '#C23B65', gray: '#5D6673' };
+const COLOR_KEYS = ['violet', 'blue', 'green', 'gold', 'red', 'teal', 'pink', 'gray'];
+const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const ICON = svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h2M12 14h2M16 14h.01M8 17.5h2"/>');
+const ICON_MONTH = svg('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M9 4v17M15 4v17M3 15h18"/>');
+const ICON_AGENDA = svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>');
+const ICON_LAYERS = svg('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>');
+const ICON_UMBRAL = svg('<path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M3 21h18"/>');
+const ICON_PLUS = svg('<path d="M12 5v14M5 12h14"/>');
+const ICON_X = svg('<path d="M6 6l12 12M18 6 6 18"/>');
+const ICON_CHEV_L = svg('<path d="m15 6-6 6 6 6"/>');
+const ICON_CHEV_R = svg('<path d="m9 6 6 6-6 6"/>');
+const ICON_CLOCK = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
+const ICON_PLACE = svg('<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>');
+const ICON_CHECK = svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>');
+const ICON_NOTE = svg('<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h6"/>');
+const ICON_LOCK = svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
+const LAYER_COLOR = { events: COLORS.blue, notes: COLORS.gold };
+const LAYERS = ['events', 'notes'];
+const AGENDA_STEP = 14; const AGENDA_MAX = 98;
+
+window.MiCal = function MiCal(H) {
+    const { S, T, esc } = H;
+    H.addTexts('es', TXT.es); H.addTexts('en', TXT.en); H.addTexts('es', HELP.es); H.addTexts('en', HELP.en);
+    const pad2 = (v) => String(v).padStart(2, '0');
+    const dayStr = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    const todayStr = () => dayStr(new Date());
+    const parseDay = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null; };
+    const addDays = (iso, n) => { const d = parseDay(iso); d.setDate(d.getDate() + n); return dayStr(d); };
+    const diffDays = (a, b) => Math.round((parseDay(a) - parseDay(b)) / 86400000);
+    const monthOf = (iso) => iso.slice(0, 7);
+    const addMonths = (ym, n) => { const d = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + n, 1); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; };
+    const gridStart = (ym) => { const d = parseDay(`${ym}-01`); return addDays(dayStr(d), -((d.getDay() + 6) % 7)); }; // la semana empieza en lunes
+    const tzOff = () => new Date().getTimezoneOffset();
+    const person = () => H.person();
+    const phoneKey = () => String((person() && person().phone) || '').replace(/\D/g, '');
+    const qKey = () => `clq.${phoneKey()}`; const cKey = () => `clc.${phoneKey()}`; const lKey = () => `cll.${phoneKey()}`;
+    const visible = () => !!(S.me && S.me.calendar && S.me.calendar.visible);
+    const offline = () => navigator.onLine === false;
+    const owns = (view) => view === 'calendar';
+    const err = (e) => { const k = `c_e_${(e && e.code) || 'ERROR'}`; return T(k) !== k ? T(k) : H.errText(e); };
+    const newUid = () => { const a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a); return Array.from(a, (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 32); };
+    const C = {
+        screen: 'month', ym: '', sel: '', feed: null, error: '', allowed: ['events'], layers: { events: true, notes: true }, mode: 'next', days: AGENDA_STEP, past: AGENDA_STEP, agenda: null,
+        form: null, queue: { items: [], failed: [] }, syncing: false, seq: 0, cache: null, offlineShown: false,
+    };
+    const repaint = () => { if (S.view === 'calendar' && !S.modal) H.render(); };
+    // Si el servidor dice que Calendario ya no está, se vuelve a Inicio y se vuelve a leer /me para que el mosaico desaparezca; la sesión vencida la atiende la página; lo demás se avisa aquí
+    function bad(e, quiet) {
+        if (e && e.code === 'CALENDAR_OFF') { S.modal = null; S.view = ''; S.tab = 'home'; C.seq += 1; C.feed = null; C.agenda = null; H.reloadMe(); return true; }
+        if (e && (e.code === 'UNAUTHENTICATED' || e.code === 'MUST_CHANGE_PIN')) return H.fail(e, true);
+        if (!quiet) H.toast(err(e));
+        return false;
+    }
+
+    // ---- formato ----
+    const fmtDay = (iso, weekday) => { const d = parseDay(iso); if (!d) return ''; const o = { day: 'numeric', month: 'short' }; if (weekday) o.weekday = 'short'; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString(H.locale(), o); };
+    const cap = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t); // solo la primera letra en mayúscula («Viernes, 18 de diciembre»)
+    const fmtLong = (iso) => { const d = parseDay(iso); return d ? cap(d.toLocaleDateString(H.locale(), { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })) : ''; };
+    const fmtMonth = (ym) => cap(new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1).toLocaleDateString(H.locale(), { month: 'long', year: 'numeric' }));
+    const fmtClock = (hhmm) => { const m = /^(\d{2}):(\d{2})$/.exec(hhmm || ''); return m ? new Date(2000, 0, 1, Number(m[1]), Number(m[2])).toLocaleTimeString(H.locale(), { hour: 'numeric', minute: '2-digit' }) : ''; };
+    const relDay = (iso, today) => (iso === today ? T('c_today') : iso === addDays(today, 1) ? T('c_tomorrow') : iso === addDays(today, -1) ? T('c_yesterday') : '');
+    const weekdays = () => Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(H.locale(), { weekday: 'narrow' }));
+    const lastDay = (it) => it.endDay || it.day;
+    const itemColor = (it) => (it.layer === 'events' ? COLORS[it.color] || COLORS.blue : it.done ? COLORS.green : COLORS.gold);
+    const isDoneKind = (it) => it.kind === 'done' || it.kind === 'stepdone';
+
+    // ---- lo guardado en este aparato: la cola de cambios sin enviar, lo último que se vio y qué capas están encendidas ----
+    const KINDS = ['save', 'del'];
+    const okItem = (it) => !!it && typeof it === 'object' && KINDS.includes(it.kind) && typeof it.ts === 'number' && Number.isInteger(it.id || 0) && (it.kind !== 'save' || (typeof it.uid === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(it.uid) && it.fields && typeof it.fields === 'object'));
+    function loadQueue() {
+        try {
+            const q = JSON.parse(H.store.get(qKey(), '') || '{}');
+            C.queue = { items: Array.isArray(q.items) ? q.items.filter(okItem) : [], failed: Array.isArray(q.failed) ? q.failed.filter((it) => okItem(it) && typeof it.code === 'string') : [] };
+        } catch { C.queue = { items: [], failed: [] }; }
+    }
+    const saveQueue = () => { if (!phoneKey()) return; if (!C.queue.items.length && !C.queue.failed.length) H.store.del(qKey()); else H.store.set(qKey(), JSON.stringify(C.queue)); };
+    function loadLayers() { try { const l = JSON.parse(H.store.get(lKey(), '') || 'null'); C.layers = { events: !(l && l.events === false), notes: !(l && l.notes === false) }; } catch { C.layers = { events: true, notes: true }; } }
+    const saveLayers = () => { if (phoneKey()) H.store.set(lKey(), JSON.stringify(C.layers)); };
+    function loadCache() {
+        if (C.cache) return C.cache;
+        try { const c = JSON.parse(H.store.get(cKey(), '') || 'null'); C.cache = c && typeof c === 'object' && c.ranges && typeof c.ranges === 'object' ? c : { ranges: {} }; } catch { C.cache = { ranges: {} }; }
+        return C.cache;
+    }
+    function cachePut(from, to, out) {
+        if (!phoneKey()) return; const c = loadCache(); c.ranges[`${from}_${to}`] = { items: out.items || [], allowed: out.allowed || ['events'], ts: Date.now() };
+        const keys = Object.keys(c.ranges).sort((a, b) => c.ranges[b].ts - c.ranges[a].ts); keys.slice(10).forEach((k) => delete c.ranges[k]);
+        try { H.store.set(cKey(), JSON.stringify(c)); } catch { /* sin espacio: se sigue sin guardar lo visto */ }
+    }
+    const cacheGet = (from, to) => { const c = loadCache(); return c.ranges[`${from}_${to}`] || null; };
+
+    // Lo escrito sin internet y todavía sin enviar se ve encima de lo que trajo el servidor (así se ve al instante, igual que si ya se hubiera guardado)
+    const sortItems = (list) => list.sort((a, b) => a.day.localeCompare(b.day) || (a.time || '99:99').localeCompare(b.time || '99:99') || a.layer.localeCompare(b.layer) || String(a.title).localeCompare(String(b.title)));
+    function overlay(items, from, to) {
+        let out = items.slice();
+        C.queue.items.forEach((q) => {
+            if (q.kind === 'del') { out = out.filter((x) => !(x.layer === 'events' && x.id === q.id)); return; }
+            const f = q.fields;
+            out = out.filter((x) => !(x.layer === 'events' && ((q.id && x.id === q.id) || (x.uid && x.uid === q.uid))));
+            if (f.title && f.day && f.day <= to && (f.endDay || f.day) >= from) out.push({ layer: 'events', kind: 'event', id: q.id || 0, uid: q.uid, title: f.title, day: f.day, endDay: f.endDay && f.endDay !== f.day ? f.endDay : '', time: f.startTime || '', endTime: f.endTime || '', place: f.place || '', body: f.body || '', color: f.color || 'blue', status: '', done: false, pending: true });
+        });
+        return sortItems(out);
+    }
+    const shown = (it) => !!C.layers[it.layer] && (it.layer === 'events' || C.allowed.includes(it.layer));
+
+    // ---- datos ----
+    async function fetchRange(from, to) {
+        const seq = ++C.seq;
+        try {
+            const out = await H.api('GET', `/calendar/feed?from=${from}&to=${to}&today=${todayStr()}&tz=${tzOff()}`);
+            if (seq !== C.seq) return null;
+            C.offlineShown = false; C.allowed = out.allowed || ['events']; cachePut(from, to, out);
+            return { from, to, items: out.items, truncated: !!out.truncated };
+        } catch (e) {
+            if (seq !== C.seq || bad(e, true)) return null;
+            const c = cacheGet(from, to);
+            if (c) { C.offlineShown = true; C.allowed = c.allowed || ['events']; return { from, to, items: c.items, truncated: false }; }
+            C.error = e && e.code === 'OFFLINE' ? H.T('offline') : T('c_load_err');
+            return { from, to, items: [], truncated: false, failed: true };
+        }
+    }
+    async function loadMonth() {
+        const from = gridStart(C.ym); const to = addDays(from, 41); C.error = '';
+        const out = await fetchRange(from, to); if (!out) return;
+        C.feed = out; repaint();
+    }
+    // La agenda: «lo que viene» desde hoy, o «lo que pasó» hacia atrás desde hoy
+    function agendaRange() { const today = todayStr(); return C.mode === 'past' ? { from: addDays(today, -(C.past - 1)), to: today } : { from: today, to: addDays(today, C.days - 1) }; }
+    async function loadAgenda() {
+        const r = agendaRange(); C.error = '';
+        const out = await fetchRange(r.from, r.to); if (!out) return;
+        C.agenda = out; repaint();
+    }
+    const reload = () => (C.screen === 'agenda' ? loadAgenda() : C.screen === 'month' ? loadMonth() : Promise.resolve());
+    function goToday() { const t = todayStr(); C.ym = monthOf(t); C.sel = t; }
+    async function enter() {
+        C.screen = 'month'; C.form = null; C.feed = null; C.agenda = null; C.error = ''; C.mode = 'next'; C.days = AGENDA_STEP; C.past = AGENDA_STEP; C.cache = null; goToday();
+        loadQueue(); loadLayers(); H.render();
+        await loadMonth(); sync();
+    }
+    function open() { S.view = 'calendar'; S.modal = null; enter(); window.scrollTo(0, 0); }
+    const leave = () => { C.seq += 1; C.form = null; S.view = ''; S.modal = null; H.goUmbral(); };
+
+    // ---- la cola de cambios sin internet ----
+    function enqueue(item) {
+        item.ts = Date.now();
+        if (item.kind === 'save') {
+            const same = C.queue.items.find((q) => q.kind === 'save' && q.uid === item.uid);
+            if (same) { same.fields = { ...same.fields, ...item.fields }; same.ts = item.ts; saveQueue(); return; }
+        } else { C.queue.items = C.queue.items.filter((q) => !(q.kind === 'save' && q.id && q.id === item.id)); }
+        C.queue.items.push(item); saveQueue();
+    }
+    async function sync() {
+        if (C.syncing || !visible() || !C.queue.items.length || offline()) return;
+        C.syncing = true; let sent = 0;
+        try {
+            while (C.queue.items.length) {
+                const it = C.queue.items[0];
+                try {
+                    if (it.kind === 'save') { if (it.id) await H.api('PUT', `/calendar/events/${it.id}`, it.fields); else await H.api('POST', '/calendar/events', { ...it.fields, uid: it.uid }); }
+                    else await H.api('DELETE', `/calendar/events/${it.id}`);
+                    C.queue.items.shift(); sent += 1; saveQueue();
+                } catch (e) {
+                    if (e && (e.code === 'OFFLINE' || e.code === 'CALENDAR_OFF' || e.code === 'UNAUTHENTICATED' || e.code === 'SESSION_LOCKED' || e.code === 'MUST_CHANGE_PIN' || e.code === 'RATE_LIMIT')) { if (e.code !== 'OFFLINE' && e.code !== 'RATE_LIMIT') bad(e, true); break; }
+                    if (e && e.code === 'NOT_FOUND' && it.kind === 'del') { C.queue.items.shift(); saveQueue(); continue; } // el evento ya no está: no hay nada que borrar
+                    C.queue.failed.push({ ...it, code: (e && e.code) || 'ERROR' }); C.queue.items.shift(); saveQueue();
+                }
+            }
+        } finally { C.syncing = false; }
+        if (sent && visible() && S.view === 'calendar') await reload();
+    }
+    const pendingCount = () => { loadQueue(); return C.queue.items.length; };
+
+    // ---- pantallas ----
+    function banners() {
+        let html = '';
+        if (offline() || C.offlineShown) html += `<p class="mi-note" role="status">${esc(T('c_offline'))}</p>`;
+        const n = C.queue.items.length;
+        if (n) html += `<section class="mi-card cl-pending"><h3>${esc(T('c_pending', { n }))}</h3><p class="mi-muted" style="margin:0">${esc(T('c_pending_hint'))}</p><button type="button" class="mi-btn small ghost" data-act="cal-queue-ask">${esc(T('c_pending_discard'))}</button></section>`;
+        const f = C.queue.failed.length;
+        if (f) html += `<section class="mi-card cl-pending"><h3>${esc(T('c_failed', { n: f }))}</h3><p class="mi-muted" style="margin:0">${esc(T('c_failed_hint'))}</p><p class="mi-err" role="alert" style="margin:0">${esc(err({ code: C.queue.failed[0].code }))}</p><button type="button" class="mi-btn small ghost" data-act="cal-failed-discard">${esc(T('c_failed_discard'))}</button></section>`;
+        return html;
+    }
+    const seg = (act, items, label) => `<div class="cl-seg" role="group" aria-label="${esc(label)}">${items.map(([v, text, on]) => `<button type="button" class="${on ? 'on' : ''}" data-act="${act}" data-value="${v}" aria-pressed="${on ? 'true' : 'false'}"><span>${esc(text)}</span></button>`).join('')}</div>`;
+
+    // Lo que se ve en una cuadrícula o agenda: lo que trajo el servidor + lo pendiente, solo de las capas encendidas
+    const visibleItems = (feed) => (feed ? overlay(feed.items, feed.from, feed.to).filter(shown) : []);
+    // Un evento de varios días ocupa cada uno de sus días dentro del rango
+    function byDay(items, from, to) {
+        const map = {};
+        items.forEach((it) => { const a = it.day < from ? from : it.day; const b = lastDay(it) > to ? to : lastDay(it); for (let d = a; d <= b; d = addDays(d, 1)) (map[d] = map[d] || []).push(it); });
+        return map;
+    }
+    function itemTime(it) {
+        if (it.layer === 'events' || it.time) {
+            if (it.endDay && it.endDay !== it.day) return T('c_multi', { a: `${fmtDay(it.day)}${it.time ? ` ${fmtClock(it.time)}` : ''}`, b: `${fmtDay(it.endDay)}${it.endTime ? ` ${fmtClock(it.endTime)}` : ''}` });
+            if (it.time) return `${fmtClock(it.time)}${it.endTime ? ` – ${fmtClock(it.endTime)}` : ''}`;
+            return it.layer === 'events' ? T('c_all_day') : '';
+        }
+        if (it.endDay && it.endDay !== it.day) return T('c_multi', { a: fmtDay(it.day), b: fmtDay(it.endDay) });
+        return '';
+    }
+    const kindLabel = (it) => (it.kind === 'step' ? T('c_step_of', { p: it.parent || '…' }) : it.kind === 'stepdone' ? (it.parent ? T('c_step_of', { p: it.parent }) : T('c_k_stepdone')) : it.kind === 'done' ? T('c_k_done') : T(`c_k_${it.kind}`) !== `c_k_${it.kind}` ? T(`c_k_${it.kind}`) : '');
+    function itemRow(it) {
+        const col = itemColor(it); const when = itemTime(it); const label = it.layer === 'events' ? '' : kindLabel(it);
+        const meta = [when].filter(Boolean).map((t) => `<span class="cl-t">${ICON_CLOCK}${esc(t)}</span>`).join('')
+            + (it.place ? `<span class="cl-t">${ICON_PLACE}${esc(it.place)}</span>` : '') + (label ? `<span class="cl-t k">${esc(label)}</span>` : '') + (it.pending ? `<span class="nt-tag">${esc(T('c_pending_tag'))}</span>` : '');
+        const body = `<i class="cl-bar" style="--cc:${esc(col)}" aria-hidden="true"></i><span class="cl-main"><b>${isDoneKind(it) || it.done ? `<i class="cl-ok" aria-hidden="true">${ICON_CHECK}</i>` : ''}${esc(it.title || '—')}</b><span class="cl-meta">${meta}</span></span>`;
+        if (it.layer === 'events') return `<button type="button" class="cl-row" data-act="cal-ev" data-id="${esc(it.id || 0)}" data-uid="${esc(it.uid || '')}" aria-label="${esc(`${it.title}. ${T('c_edit')}`)}">${body}</button>`;
+        return `<button type="button" class="cl-row" data-act="cal-notes" aria-label="${esc(`${it.title}. ${T('c_open_notes')}`)}">${body}<span class="cl-go">${ICON_NOTE}</span></button>`;
+    }
+    // Las cosas de UN día, en sus tres bloques: mis eventos, lo de Notas y lo que pasó
+    function dayList(list, day, today) {
+        if (!list.length) return `<p class="mi-muted cl-empty">${esc(T('c_day_empty'))}</p>`;
+        const early = (a, b) => (a.time || '').localeCompare(b.time || ''); // lo de todo el día primero, luego por hora
+        const ev = list.filter((i) => i.layer === 'events').sort(early); const nt = list.filter((i) => i.layer !== 'events' && !isDoneKind(i)).sort(early); const dn = list.filter((i) => i.layer !== 'events' && isDoneKind(i));
+        const sec = (h, rows) => (rows.length ? `<h3 class="cl-h">${esc(h)}</h3><div class="cl-list">${rows.map((i) => itemRow(i)).join('')}</div>` : '');
+        return `${sec(T('c_sec_events'), ev)}${sec(T('c_sec_notes'), nt)}${sec(T('c_sec_done'), dn)}`;
+    }
+    function dayPanel(map, today) {
+        const day = C.sel; const rel = relDay(day, today);
+        return `<section class="mi-card cl-day" aria-live="polite"><div class="cl-day-h"><h2>${esc(fmtLong(day))}</h2>${rel ? `<span class="cl-pill">${esc(rel)}</span>` : ''}</div>${dayList(map[day] || [], day, today)}</section>`;
+    }
+    function monthGrid(map, today, from) {
+        const wd = weekdays(); const ymSel = C.ym;
+        const head = wd.map((w) => `<span class="cl-wd" aria-hidden="true">${esc(w)}</span>`).join('');
+        let cells = '';
+        for (let i = 0; i < 42; i += 1) {
+            const d = addDays(from, i); const list = map[d] || []; const out = monthOf(d) !== ymSel; const n = list.length;
+            const colors = []; list.forEach((it) => { const c = itemColor(it); if (!colors.includes(c)) colors.push(c); });
+            const dots = colors.slice(0, 3).map((c) => `<i style="--cc:${esc(c)}"></i>`).join('') + (n > 3 ? '<em>+</em>' : '');
+            const label = `${fmtLong(d)}: ${n === 0 ? T('c_cnt0') : n === 1 ? T('c_cnt1') : T('c_cnt', { n })}`;
+            cells += `<button type="button" class="cl-cell${out ? ' out' : ''}${d === today ? ' today' : ''}${d === C.sel ? ' sel' : ''}" data-act="cal-day" data-day="${d}" aria-pressed="${d === C.sel ? 'true' : 'false'}"${d === today ? ' aria-current="date"' : ''} aria-label="${esc(label)}"><b>${Number(d.slice(8, 10))}</b><span class="cl-dots" aria-hidden="true">${dots}</span></button>`;
+        }
+        return `<div class="cl-grid" role="group" aria-label="${esc(T('c_grid_aria'))}">${head}${cells}</div>`;
+    }
+    function monthView() {
+        const today = todayStr(); const from = gridStart(C.ym); const to = addDays(from, 41);
+        const items = visibleItems(C.feed); const map = byDay(items, from, to);
+        const bar = `<div class="cl-mbar" role="group" aria-label="${esc(T('c_month_aria'))}"><button type="button" class="mi-icon-btn" data-act="cal-prev" aria-label="${esc(T('c_prev'))}">${ICON_CHEV_L}</button><h1 id="mi-cal-mname">${esc(fmtMonth(C.ym))}</h1><button type="button" class="mi-icon-btn" data-act="cal-next" aria-label="${esc(T('c_next'))}">${ICON_CHEV_R}</button><button type="button" class="mi-btn small ghost" data-act="cal-today">${esc(T('c_today'))}</button></div>`;
+        const body = !C.feed ? `<p class="mi-muted" role="status">${esc(T('c_loading'))}</p>` : C.feed.failed ? `<section class="mi-card"><p class="mi-err" role="alert" style="margin:0">${esc(C.error)}</p><button type="button" class="mi-btn small ghost" data-act="cal-retry">${esc(T('c_retry'))}</button></section>`
+            : `${monthGrid(map, today, from)}<div id="mi-cal-day">${dayPanel(map, today)}</div>${C.feed.truncated ? `<p class="mi-muted">${esc(T('c_truncated'))}</p>` : ''}`;
+        return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div>${bar}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
+    }
+    // Al tocar un día solo cambia el panel de abajo y la marca en la cuadrícula (no se repinta todo, para no perder la posición)
+    function patchDay() {
+        const el = document.getElementById('mi-cal-day'); if (!el || S.view !== 'calendar' || C.screen !== 'month' || !C.feed) return;
+        const today = todayStr(); const from = gridStart(C.ym); const map = byDay(visibleItems(C.feed), from, addDays(from, 41));
+        el.innerHTML = dayPanel(map, today);
+        document.querySelectorAll('.cl-cell').forEach((b) => { const on = b.dataset.day === C.sel; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    }
+    function agendaView() {
+        const today = todayStr(); const r = agendaRange();
+        const head = seg('cal-mode', [['next', T('c_next_h'), C.mode === 'next'], ['past', T('c_past_h'), C.mode === 'past']], T('c_agenda_aria'));
+        let body = '';
+        if (!C.agenda) body = `<p class="mi-muted" role="status">${esc(T('c_loading'))}</p>`;
+        else if (C.agenda.failed) body = `<section class="mi-card"><p class="mi-err" role="alert" style="margin:0">${esc(C.error)}</p><button type="button" class="mi-btn small ghost" data-act="cal-retry">${esc(T('c_retry'))}</button></section>`;
+        else {
+            let items = visibleItems(C.agenda);
+            if (C.mode === 'past') items = items.filter((i) => isDoneKind(i) || (i.layer === 'events' && lastDay(i) < today));
+            else items = items.filter((i) => !isDoneKind(i));
+            // en la agenda cada cosa sale una vez, en su primer día dentro del rango (un evento largo dice «Hasta el…»)
+            const groups = {};
+            const keyOf = (it) => { const d = isDoneKind(it) ? it.day : C.mode === 'past' ? lastDay(it) : it.day; return d < r.from ? r.from : d > r.to ? r.to : d; };
+            items.forEach((it) => { const k = keyOf(it); (groups[k] = groups[k] || []).push(it); });
+            const days = Object.keys(groups).sort(); if (C.mode === 'past') days.reverse();
+            const rows = days.map((d) => { const rel = relDay(d, today); return `<section class="cl-ag"><h3 class="cl-h"><button type="button" class="cl-dayl" data-act="cal-day-open" data-day="${d}">${esc(fmtDay(d, true))}</button>${rel ? `<span class="cl-pill">${esc(rel)}</span>` : ''}</h3><div class="cl-list">${groups[d].map((i) => itemRow(i)).join('')}</div></section>`; }).join('');
+            const more = C.mode === 'past' ? (C.past < AGENDA_MAX ? `<button type="button" class="mi-btn small ghost block" data-act="cal-more">${esc(T('c_more_past'))}</button>` : '') : (C.days < AGENDA_MAX ? `<button type="button" class="mi-btn small ghost block" data-act="cal-more">${esc(T('c_more_days'))}</button>` : '');
+            body = `<p class="mi-muted cl-range">${esc(T('c_agenda_range', { a: fmtDay(r.from), b: fmtDay(r.to) }))}</p>${rows || `<p class="mi-muted cl-empty">${esc(T(C.mode === 'past' ? 'c_past_empty' : 'c_agenda_empty'))}</p>`}${more}${C.agenda.truncated ? `<p class="mi-muted">${esc(T('c_truncated'))}</p>` : ''}`;
+        }
+        return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div><h1>${esc(T('c_agenda_title'))}</h1>${head}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
+    }
+    function layersView() {
+        const row = (layer) => {
+            const locked = layer !== 'events' && !C.allowed.includes(layer); const on = !locked && !!C.layers[layer];
+            return `<div class="cl-layer${locked ? ' locked' : ''}"><i class="cl-lc" style="--cc:${esc(LAYER_COLOR[layer])}" aria-hidden="true"></i><span class="cl-lt"><b>${esc(T(`c_layer_${layer}`))}</b><small>${esc(locked ? T('c_layer_locked') : T(`c_layer_${layer}_d`))}</small></span>${locked ? `<span class="cl-lock" aria-hidden="true">${ICON_LOCK}</span>` : `<label class="cl-sw"><input type="checkbox" data-act="cal-layer" data-cal-layer="${layer}"${on ? ' checked' : ''} aria-label="${esc(T(`c_layer_${layer}`))}"><span class="cl-knob" aria-hidden="true"></span><span class="cl-sw-t">${esc(T(on ? 'c_layer_on' : 'c_layer_off'))}</span></label>`}</div>`;
+        };
+        return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div><h1>${esc(T('c_layers_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('c_layers_sub'))}</p><section class="mi-card cl-layers">${LAYERS.map(row).join('')}</section>${dataCard(true)}</main>`;
+    }
+    function view() { return C.screen === 'agenda' ? agendaView() : C.screen === 'layers' ? layersView() : monthView(); }
+
+    // La barra de abajo DENTRO del Calendario: las opciones del servicio y, a la izquierda, «Umbral» para volver al menú inicial
+    function nav() {
+        const tab = (screen, label, icon) => `<button type="button" class="mi-tab" data-act="cal-tab" data-screen="${screen}"${C.screen === screen ? ' aria-current="page"' : ''}>${icon}<span>${esc(label)}</span></button>`;
+        return `<nav class="mi-nav cl-nav" aria-label="${esc(T('c_title'))}"><div class="mi-nav-in"><button type="button" class="mi-tab cl-umbral" data-act="cal-umbral" aria-label="${esc(T('c_navUmbralAria'))}">${ICON_UMBRAL}<span>${esc(T('c_navUmbral'))}</span></button>${tab('month', T('c_navMonth'), ICON_MONTH)}${tab('agenda', T('c_navAgenda'), ICON_AGENDA)}${tab('layers', T('c_navLayers'), ICON_LAYERS)}</div></nav>`;
+    }
+    // El mosaico de Servicios (mi-app.js le pone el marco): color azul del Calendario
+    const logo = `<span class="mi-svc-logo" style="--svc:#2A62C9;--svc-ink:#ffffff" aria-hidden="true">${ICON}</span>`;
+
+    // «Mis datos de Calendario»: solo si la persona tiene eventos guardados (conteo > 0), aunque el servicio no esté disponible. Descargar y borrar siempre funcionan mientras haya sesión
+    function dataCard(inService) {
+        const c = S.me && S.me.calendar;
+        if (!c || !c.hasData) return '';
+        return `<section class="mi-card" id="mi-cal-mydata"><h2>${esc(T('c_data_title'))}</h2><p class="mi-muted" style="margin:0">${esc(c.visible || inService ? T('c_data_hint') : T('c_data_yo', { n: c.events }))}</p>
+            <button type="button" class="mi-btn ghost block" data-act="cal-download">${esc(T('c_dl'))}</button><button type="button" class="mi-btn danger block" data-act="cal-data-ask">${esc(T('c_del_data'))}</button></section>`;
+    }
+
+    // ---- ventanas ----
+    function modal(m) {
+        const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
+        const ask = (title, doAct, doLabel, cancelLabel) => shell(`<h2>${esc(title)}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(cancelLabel || T('c_cancel'))}</button><button type="button" class="mi-btn danger" data-act="${doAct}">${esc(doLabel)}</button></div>`);
+        if (m.type === 'cal-del') return ask(T('c_del_ask'), 'cal-del-do', T('c_del_yes'), T('c_cancel'));
+        if (m.type === 'cal-discard') return ask(T('c_discard_ask'), 'cal-discard-do', T('c_discard_yes'), T('c_keep'));
+        if (m.type === 'cal-queue') return ask(T('c_pending_ask'), 'cal-queue-discard-do', T('c_pending_discard'), T('c_cancel'));
+        if (m.type === 'cal-logout') return shell(`<h2>${esc(T('c_logout_title', { n: m.n }))}</h2><p class="mi-muted" style="margin:0">${esc(T('c_logout_body'))}</p><div class="row"><button type="button" class="mi-btn" data-act="modal-close">${esc(T('c_logout_cancel'))}</button><button type="button" class="mi-btn danger" data-act="cal-logout-do">${esc(T('c_logout_yes'))}</button></div>`);
+        if (m.type === 'cal-data') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-cal-data-form" role="dialog" aria-modal="true"><h2>${esc(T('c_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('c_del_data_ask'))}</p><div class="mi-field"><label for="mi-cal-data-pin">PIN</label><input id="mi-cal-data-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" required></div><p class="mi-err" id="mi-cal-data-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('c_cancel'))}</button><button type="submit" class="mi-btn danger">${esc(T('c_del_data_btn'))}</button></div></form></div>`;
+        if (m.type === 'cal-ev') {
+            const f = C.form; if (!f) return '';
+            const clr = (field, has) => (has ? `<button type="button" class="mi-btn small ghost cl-clear" data-act="cal-clear" data-f="${field}">${ICON_X}<span>${esc(T('c_f_clear'))}</span></button>` : '');
+            const sw = COLOR_KEYS.map((k) => `<button type="button" class="cl-sw-c" style="--cc:${COLORS[k]}" data-act="cal-color" data-value="${k}" aria-pressed="${f.color === k ? 'true' : 'false'}" aria-label="${esc(T(`c_col_${k}`))}"></button>`).join('');
+            return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal cl-form" id="mi-cal-ev-form" role="dialog" aria-modal="true" novalidate><h2>${esc(T(f.exists ? 'c_ev_edit' : 'c_ev_new'))}</h2>
+                <div class="mi-field"><label for="mi-cal-title">${esc(T('c_f_title'))}</label><input id="mi-cal-title" type="text" maxlength="120" autocomplete="off" value="${esc(f.title)}" required></div>
+                <div class="mi-field"><label for="mi-cal-day-in">${esc(T('c_f_day'))}</label><input id="mi-cal-day-in" type="date" value="${esc(f.day)}" required></div>
+                <div class="mi-field"><label for="mi-cal-end">${esc(T('c_f_endday'))}</label><span class="cl-inl"><input id="mi-cal-end" type="date" value="${esc(f.endDay)}" min="${esc(f.day)}">${clr('endDay', !!f.endDay)}</span></div>
+                <div class="cl-two"><div class="mi-field"><label for="mi-cal-st">${esc(T('c_f_start'))}</label><span class="cl-inl"><input id="mi-cal-st" type="time" value="${esc(f.startTime)}">${clr('startTime', !!f.startTime)}</span></div>
+                <div class="mi-field"><label for="mi-cal-et">${esc(T('c_f_end'))}</label><span class="cl-inl"><input id="mi-cal-et" type="time" value="${esc(f.endTime)}">${clr('endTime', !!f.endTime)}</span></div></div>
+                <div class="mi-field"><label for="mi-cal-place">${esc(T('c_f_place'))}</label><input id="mi-cal-place" type="text" maxlength="120" autocomplete="off" placeholder="${esc(T('c_f_place_ph'))}" value="${esc(f.place)}"></div>
+                <div class="mi-field"><label for="mi-cal-body">${esc(T('c_f_body'))}</label><textarea id="mi-cal-body" rows="3" maxlength="1000">${esc(f.body)}</textarea></div>
+                <div class="mi-field"><span class="mi-label">${esc(T('c_f_color'))}</span><div class="cl-swatches">${sw}</div></div>
+                ${f.error ? `<p class="mi-err" role="alert">${esc(f.error)}</p>` : ''}
+                <div class="row"><button type="button" class="mi-btn ghost" data-act="cal-cancel">${esc(T('c_cancel'))}</button><button type="submit" class="mi-btn"${f.busy ? ' disabled' : ''}>${esc(f.busy ? T('c_saving') : T('c_save'))}</button></div>
+                ${f.exists ? `<button type="button" class="mi-btn danger block" data-act="cal-del-ask">${esc(T('c_delete'))}</button>` : ''}</form></div>`;
+        }
+        return '';
+    }
+    // Al abrir una ventana se pone el cursor donde se escribe: el título del evento nuevo o el PIN
+    function focus() {
+        const m = S.modal; if (!m) return;
+        const id = m.type === 'cal-ev' && C.form && !C.form.exists && !C.form.id ? 'mi-cal-title' : m.type === 'cal-data' ? 'mi-cal-data-pin' : '';
+        const el = id && document.getElementById(id); if (el && document.activeElement !== el) el.focus();
+    }
+
+    // ---- el evento propio: formulario, guardar, borrar ----
+    function newForm(item) {
+        if (item) return { id: item.id || 0, uid: item.uid, exists: true, title: item.title || '', day: item.day, endDay: item.endDay && item.endDay !== item.day ? item.endDay : '', startTime: item.time || '', endTime: item.endTime || '', place: item.place || '', body: item.body || '', color: COLOR_KEYS.includes(item.color) ? item.color : 'blue', dirty: false, error: '', busy: false };
+        const day = C.screen === 'month' && C.sel ? C.sel : todayStr();
+        return { id: 0, uid: newUid(), exists: false, title: '', day, endDay: '', startTime: '', endTime: '', place: '', body: '', color: 'blue', dirty: false, error: '', busy: false };
+    }
+    function problem(x) {
+        if (!x.title) return 'TITLE'; if (!x.day) return 'DAY';
+        if (x.endDay && x.endDay < x.day) return 'DAYS';
+        if (x.endTime && !x.startTime) return 'TIME_NEEDS_START';
+        if (x.startTime && x.endTime && !x.endDay && x.endTime <= x.startTime) return 'TIMES';
+        return '';
+    }
+    async function save() {
+        const f = C.form; if (!f || f.busy) return;
+        const fields = { title: f.title.trim(), day: f.day, endDay: f.endDay && f.endDay !== f.day ? f.endDay : '', startTime: f.startTime, endTime: f.endTime, place: f.place.trim(), body: f.body.trim(), color: f.color };
+        const p = problem(fields); if (p) { f.error = T(`c_e_${p}`); H.render(); return; }
+        f.error = ''; f.busy = true; H.render();
+        const done = (off) => { C.form = null; S.modal = null; H.toast(off ? T('c_saved_off') : T('c_saved')); H.render(); if (!off) { reload(); if (S.me) H.reloadMe(); } else patchDay(); };
+        const offlineSave = () => { enqueue({ kind: 'save', uid: f.uid, id: f.id > 0 ? f.id : 0, fields }); if (S.me && S.me.calendar) S.me.calendar.hasData = true; done(true); };
+        if (offline()) { offlineSave(); return; }
+        // un evento que todavía espera en la cola se manda con la cola (para no duplicarlo ni cruzar su orden)
+        if (C.queue.items.some((q) => q.kind === 'save' && q.uid === f.uid)) { offlineSave(); sync(); return; }
+        try {
+            if (f.id > 0) await H.api('PUT', `/calendar/events/${f.id}`, fields); else await H.api('POST', '/calendar/events', { ...fields, uid: f.uid });
+            done(false);
+        } catch (e) {
+            if (e && e.code === 'OFFLINE') { offlineSave(); return; }
+            f.busy = false; if (bad(e, true)) return;
+            f.error = err(e); S.modal = { type: 'cal-ev' }; H.render();
+        }
+    }
+    async function deleteEvent() {
+        const f = C.form; S.modal = null; if (!f) { H.render(); return; }
+        const finish = () => { C.form = null; H.toast(T('c_deleted')); H.render(); reload(); };
+        C.queue.items = C.queue.items.filter((q) => !(q.kind === 'save' && q.uid === f.uid)); saveQueue(); // lo que esperaba en la cola para este evento ya no hace falta
+        if (!(f.id > 0)) { finish(); return; } // todavía no se había enviado: solo se quitó de la cola
+        if (offline()) { enqueue({ kind: 'del', id: f.id }); finish(); return; }
+        try { await H.api('DELETE', `/calendar/events/${f.id}`); C.form = null; H.toast(T('c_deleted')); H.render(); reload(); if (S.me) H.reloadMe(); }
+        catch (e) { if (e && e.code === 'OFFLINE') { enqueue({ kind: 'del', id: f.id }); finish(); return; } if (e && e.code === 'NOT_FOUND') { finish(); return; } if (!bad(e)) H.render(); }
+    }
+    // mis datos
+    async function download() {
+        try {
+            const res = await H.rawGet(`/calendar/export?lang=${H.lang()}`);
+            if (!res.ok) { const data = await res.json().catch(() => ({})); throw { code: data.code || 'ERROR', status: res.status }; }
+            const blob = await res.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = H.lang() === 'en' ? 'my-calendar.txt' : 'mi-calendario.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+            H.toast(T('c_dl_done'));
+        } catch (e) { bad(e); }
+    }
+    async function submitData() {
+        const errEl = document.getElementById('mi-cal-data-err'); errEl.hidden = true;
+        try {
+            await H.api('DELETE', '/calendar/data', { pin: document.getElementById('mi-cal-data-pin').value });
+            const inCal = S.view === 'calendar';
+            S.modal = null; purgeLocal(); reset();
+            H.toast(T('c_del_data_done'));
+            if (inCal) { open(); } else { H.render(); }
+            H.reloadMe();
+        } catch (e) { if (bad(e, true)) return; errEl.textContent = err(e); errEl.hidden = false; }
+    }
+
+    // ---- eventos ----
+    async function click(act, el) {
+        const v = el.dataset.value;
+        switch (act) {
+            case 'cal-open': open(); break;
+            case 'cal-umbral': leave(); break;
+            case 'cal-tab': {
+                const s = el.dataset.screen; if (!['month', 'agenda', 'layers'].includes(s)) break;
+                C.screen = s; C.form = null; H.render(); window.scrollTo(0, 0);
+                if (s === 'month') loadMonth(); else if (s === 'agenda') { C.agenda = null; H.render(); loadAgenda(); }
+                break;
+            }
+            case 'cal-prev': case 'cal-next': {
+                C.ym = addMonths(C.ym, act === 'cal-prev' ? -1 : 1); C.sel = C.ym === monthOf(todayStr()) ? todayStr() : `${C.ym}-01`; C.feed = null; H.render(); await loadMonth(); break;
+            }
+            case 'cal-today': { const had = C.ym === monthOf(todayStr()); goToday(); if (had && C.feed) { H.render(); } else { C.feed = null; H.render(); await loadMonth(); } break; }
+            case 'cal-day': C.sel = el.dataset.day; patchDay(); break;
+            case 'cal-day-open': { const d = el.dataset.day; C.screen = 'month'; C.ym = monthOf(d); C.sel = d; C.feed = null; H.render(); window.scrollTo(0, 0); await loadMonth(); break; }
+            case 'cal-new': C.form = newForm(null); S.modal = { type: 'cal-ev' }; H.render(); break;
+            case 'cal-ev': {
+                const id = Number(el.dataset.id) || 0; const uid = el.dataset.uid || '';
+                const src = (C.screen === 'agenda' ? C.agenda : C.feed); const it = src ? overlay(src.items, src.from, src.to).find((x) => x.layer === 'events' && ((id && x.id === id) || (uid && x.uid === uid))) : null;
+                if (it) { C.form = newForm(it); S.modal = { type: 'cal-ev' }; H.render(); }
+                break;
+            }
+            case 'cal-notes': S.modal = null; if (H.openNotes) H.openNotes(); break;
+            case 'cal-mode': if (v === 'next' || v === 'past') { if (C.mode !== v) { C.mode = v; C.agenda = null; H.render(); await loadAgenda(); } } break;
+            case 'cal-more': if (C.mode === 'past') C.past = Math.min(AGENDA_MAX, C.past + AGENDA_STEP); else C.days = Math.min(AGENDA_MAX, C.days + AGENDA_STEP); C.agenda = null; H.render(); await loadAgenda(); break;
+            case 'cal-retry': if (C.screen === 'agenda') C.agenda = null; else C.feed = null; C.error = ''; H.render(); await reload(); break;
+            case 'cal-color': if (C.form) { C.form.color = v; C.form.dirty = true; H.render(); } break;
+            case 'cal-clear': if (C.form && ['endDay', 'startTime', 'endTime'].includes(el.dataset.f)) { C.form[el.dataset.f] = ''; C.form.dirty = true; H.render(); } break;
+            case 'cal-cancel': if (C.form && C.form.dirty) { S.modal = { type: 'cal-discard' }; H.render(); } else { C.form = null; S.modal = null; H.render(); } break;
+            case 'cal-discard-do': C.form = null; S.modal = null; H.render(); break;
+            case 'cal-del-ask': S.modal = { type: 'cal-del' }; H.render(); break;
+            case 'cal-del-do': await deleteEvent(); break;
+            case 'cal-queue-ask': S.modal = { type: 'cal-queue' }; H.render(); break;
+            case 'cal-queue-discard-do': C.queue.items = []; saveQueue(); S.modal = null; H.render(); await reload(); break;
+            case 'cal-failed-discard': C.queue.failed.shift(); saveQueue(); H.render(); break;
+            case 'cal-layer': break;
+            case 'cal-logout-do': await H.doLogout(); break;
+            case 'cal-download': await download(); break;
+            case 'cal-data-ask': S.modal = { type: 'cal-data' }; H.render(); break;
+            default: break;
+        }
+    }
+    function submit(form) {
+        if (form.id === 'mi-cal-ev-form') save();
+        else if (form.id === 'mi-cal-data-form') submitData();
+    }
+    const FIELD = { 'mi-cal-title': 'title', 'mi-cal-day-in': 'day', 'mi-cal-end': 'endDay', 'mi-cal-st': 'startTime', 'mi-cal-et': 'endTime', 'mi-cal-place': 'place', 'mi-cal-body': 'body' };
+    // Al escribir se guarda en el borrador sin repintar la ventana (así no se pierde el cursor)
+    function input(event) {
+        const t = event.target; if (!t || !t.id) return false;
+        if (t.id === 'mi-cal-data-pin') { t.value = t.value.replace(/\D+/g, '').slice(0, 6); return true; }
+        if (FIELD[t.id] && C.form) { C.form[FIELD[t.id]] = t.value; C.form.dirty = true; return true; }
+        return false;
+    }
+    function change(event) {
+        const t = event.target; if (!t) return false;
+        if (t.dataset && t.dataset.calLayer) {
+            const layer = t.dataset.calLayer; if (LAYERS.includes(layer)) { C.layers[layer] = t.checked; saveLayers(); H.render(); const el = document.querySelector(`[data-cal-layer="${layer}"]`); if (el) el.focus(); }
+            return true;
+        }
+        // Al elegir o cambiar una fecha o una hora se repinta la ventana (para que salga o se quite su botón «Quitar»)
+        if (C.form && FIELD[t.id] && ['mi-cal-day-in', 'mi-cal-end', 'mi-cal-st', 'mi-cal-et'].includes(t.id)) { input(event); if (t.id === 'mi-cal-day-in' && C.form.endDay && C.form.endDay < C.form.day) C.form.endDay = ''; H.render(); return true; }
+        return false;
+    }
+    window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); } });
+
+    function afterMe() { if (visible()) { loadQueue(); if (C.queue.items.length) sync(); } }
+    function reset() { C.screen = 'month'; C.ym = ''; C.sel = ''; C.feed = null; C.agenda = null; C.error = ''; C.allowed = ['events']; C.mode = 'next'; C.days = AGENDA_STEP; C.past = AGENDA_STEP; C.form = null; C.queue = { items: [], failed: [] }; C.seq += 1; C.cache = null; C.offlineShown = false; }
+    // Al CERRAR la sesión a propósito, lo del Calendario guardado en este aparato (la cola sin enviar y lo último visto) se borra con ella; si la sesión terminó sola, se queda para mandarse al volver a entrar
+    function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`clq.${k}`); H.store.del(`clc.${k}`); } C.cache = null; }
+    return { visible, owns, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, leave, purgeLocal, pendingCount, dataCard: () => dataCard(false), icon: ICON };
+};
+})();

@@ -9,7 +9,7 @@
 (function () {
 const API = '/api/admin/umbral-prospects';
 const TABLE_KEY = 'prospectos-umbral';
-const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes'];
+const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar'];
 const STATUSES = ['new', 'contacted', 'trial', 'contracted', 'no_interest', 'withdrawn'];
 const SYSTEM_COLUMN_KEYS = [
     'colSysEmpresa', 'colSysArea', 'colSysModulo', 'colSysPantalla', 'colSysCentroCostos',
