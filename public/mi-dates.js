@@ -125,9 +125,8 @@ window.MiDates = function MiDates(H) {
     const seenDay = () => { try { return localStorage.getItem(SEEN_KEY) || ''; } catch { return ''; } };
     const markPhraseSeen = () => { try { localStorage.setItem(SEEN_KEY, localDate()); } catch { /* sin almacenamiento: el puntito se queda hasta mañana */ } };
     const hasNewPhrase = () => !!phraseToday() && seenDay() !== localDate();
-    // El color de la barra de arriba no debe pasar por TU color antes de llegar el de la celebración (Daniel, 2026-12-18: «al iniciar sesión sí toma el morado pero después cambia al azul»). Dos cosas:
-    //  1) la hoja de «hoy» se recuerda en este teléfono (por persona, día e idioma): la barra sale con su color desde el primer dibujo y, si al volver a pedirla algo cambió, se repinta;
-    //  2) la primera vez del día (sin nada recordado) la barra queda invisible, sin mover nada, hasta que llega la respuesta (o 2.5 segundos si no llega).
+    // La hoja de «hoy» se recuerda en este teléfono (por persona, día e idioma): así el dibujo, la frase y el destello de la celebración salen desde el primer dibujo y no «aparecen de golpe» cuando llega la respuesta; si al volver a pedirla algo cambió, se repinta.
+    // (La barra de arriba NO cambia de color con la celebración: se queda con el color que la persona eligió en Apariencia; Daniel, 2026-12-18.)
     const CACHE_KEY = 'mi.dtToday';
     const pid = () => (S.me && S.me.person && String(S.me.person.createdAt || '')) || ''; // /me no manda el id de la persona (privacidad): la fecha de alta de la cuenta basta para no mezclar una persona con otra
     function readCache() { try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); return c && c.pid === pid() && c.day === localDate() && c.lang === H.lang() && c.today && typeof c.today === 'object' ? c : null; } catch { return null; } }
@@ -138,7 +137,6 @@ window.MiDates = function MiDates(H) {
         const c = readCache();
         if (c) { st.today = c.today; st.todayDay = c.day; st.todayLang = c.lang; st.todayAt = 0; } // todayAt = 0: se vuelve a pedir igual
     }
-    const holding = () => { seedToday(); return !!pid() && !S.view && !st.today && !st.todayErr && !st.holdOver; };
     const currentToday = () => { seedToday(); return st.today && st.today.current && st.todayDay === localDate() ? st.today.current : null; };
 
     // ---------- red ----------
@@ -197,11 +195,9 @@ window.MiDates = function MiDates(H) {
             <div class="dt-hd"><span class="dt-chip">${esc(T('dt_chip', { date: shortDate(c.active || !c.startDate ? (st.today && st.today.today) || localDate() : c.startDate), kind: c.serviceName || kindOf(c) }))}</span><h2 class="dt-h">${esc(c.headline)}</h2></div>
             ${sub ? `<p class="dt-sub">${esc(sub)}</p>` : ''}${showBtn ? `<button type="button" class="dt-see" data-act="dt-see" data-source="${esc(c.source)}" data-ref="${esc(c.key)}">${esc((c.source === 'sgn' || c.source === 'ally') && c.button ? c.button : T('dt_see'))}<i aria-hidden="true">${ICON.chev}</i></button>` : ''}</section>`;
     }
-    // La barra de arriba toma el color de la fecha en TODAS las pantallas los días de celebración (Daniel, 2026-12-17: «que se replique en todas las pantallas»), y en «Ver celebración» siempre (con la de esa fecha)
-    const topLook = () => {
-        if (S.view === 'celeb') return st.celeb && st.celeb.data ? look(st.celeb.data.celebration) : null;
-        return look(currentToday());
-    };
+    // La barra de arriba se queda con el color que la persona eligió en Apariencia en TODAS las pantallas (Daniel, 2026-12-18: «debe cambiar al color de la apariencia; lo de las celebraciones va sobre el color: las luces o lo referente a la celebración»).
+    // festLook = los colores de la celebración de hoy, que solo pintan lo que va ENCIMA de la barra (el dibujo con sus luces). En «Ver celebración» no hace falta: la celebración es la tarjeta grande de abajo.
+    const festLook = () => (S.view === 'celeb' ? null : look(currentToday()));
     // Lo que se le suma a la barra en un día de celebración, en cualquier pantalla: el dibujo de la fecha, su frase corta y el botón redondo (destello) que abre «Novedades» (ahí mismo queda marcado como la pantalla actual)
     function topBits() {
         if (S.view === 'celeb') return null; // «Ver celebración» ya es la celebración: solo toma el color
@@ -355,9 +351,8 @@ window.MiDates = function MiDates(H) {
     }
     return {
         owns: (v) => OWNED.includes(v), view: celebView, title: () => T('dt_celeb_t'), click, newsView, ribbon, svcBanner, allyRibbon, allyBanner, topBits,
-        topClass: () => (topLook() ? ' dt-top' : holding() ? ' dt-wait' : ''),
-        topAttrs: () => { const l = topLook(); return l ? ` style="--fb:${l.bg};--fa:${l.accent}"` : ''; },
-        topName: () => { const c = currentToday(); return c && look(c) ? String(c.name || c.headline || '') : ''; }, // el nombre de la celebración que hoy pinta la barra de arriba ('' si no hay)
+        topClass: () => (festLook() ? ' dt-fest' : ''), // dt-fest: el color de la persona + la celebración encima
+        topAttrs: () => { const l = festLook(); return l ? ` style="--fb:${l.bg};--fa:${l.accent}"` : ''; },
         hasToday: () => !!currentToday(), // ¿hoy hay una celebración?
         hasNews: () => !!currentToday() || hasNewPhrase(), // el puntito de «Novedades»: una celebración hoy o una frase de hoy que todavía no abres
         dotText: () => (currentToday() && hasNewPhrase() ? T('dt_n_dot_b') : hasNewPhrase() ? T('dt_n_dot_p') : T('dt_n_dot')),
@@ -366,7 +361,7 @@ window.MiDates = function MiDates(H) {
             loadToday(false); loadPhrases(false);
             if (S.tab === 'news' && !S.view) { loadList(); loadPromos(); if (hasNewPhrase()) { markPhraseSeen(); render(); } } // al abrir Novedades la frase de hoy ya se vio: se apaga el puntito
         },
-        prefetch: () => { loadToday(false); loadPhrases(false); if (holding()) setTimeout(() => { if (holding()) { st.holdOver = true; if (!S.modal) render(); } }, 2500); },
+        prefetch: () => { loadToday(false); loadPhrases(false); },
         // Al cambiar de idioma los textos de las fechas y las frases se piden otra vez, pero lo que ya se tenía SE QUEDA mientras llega lo nuevo: antes se borraba y, si la persona estaba en Cuenta (o en otra pantalla
         // que no es de las vigiladas), la barra festiva perdía su frase y su destello hasta que cambiara de pestaña (Daniel, 2026-12-17: «cuando cambié de idioma se quitó lo de novedades en el encabezado»).
         langChanged: () => {

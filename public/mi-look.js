@@ -25,7 +25,7 @@
     const TEXTS = {
         es: {
             sizeSmall: 'Chico', sizeMinus: 'Texto más chico', sizePlus: 'Texto más grande', sizeReset: 'Volver a normal', sizeSample: 'Así se lee tu texto: pagar la luz el 5 de enero, $480.00.',
-            lookMore: 'Más colores', lookYours: 'Tu color {hex}', lookInkWhite: 'Letra de la barra: blanca (se escoge sola).', lookInkBlack: 'Letra de la barra: negra (se escoge sola).', lookFestNote: 'Hoy la barra de arriba lleva los colores de «{name}». Tu color se ve en el resto de la app y vuelve a la barra cuando termine la celebración.',
+            lookMore: 'Más colores', lookYours: 'Tu color {hex}', lookInkWhite: 'Letra de la barra: blanca (se escoge sola).', lookInkBlack: 'Letra de la barra: negra (se escoge sola).',
             lookTitle: 'Color de tu app', lookTheme: 'Colores del tema', lookStd: 'Colores estándar', lookRecent: 'Recientes', lookMoreBtn: 'Más colores…', lookReset: 'Restablecer', lookDone: 'Listo',
             lookDlgTitle: 'Más colores', lookTabStd: 'Estándar', lookTabCus: 'Personalizado', lookHue: 'Tono', lookNew: 'Nuevo', lookCur: 'Actual', lookOk: 'Aceptar', lookCancel: 'Cancelar',
             lookDrop: 'Cuentagotas: tomar un color de la pantalla',
@@ -35,7 +35,7 @@
         },
         en: {
             sizeSmall: 'Small', sizeMinus: 'Smaller text', sizePlus: 'Larger text', sizeReset: 'Back to normal', sizeSample: 'This is how your text reads: pay the electric bill on January 5, $480.00.',
-            lookMore: 'More colors', lookYours: 'Your color {hex}', lookInkWhite: 'Bar text: white (chosen automatically).', lookInkBlack: 'Bar text: black (chosen automatically).', lookFestNote: 'Today the top bar uses the colors of “{name}”. Your color shows in the rest of the app and returns to the bar when the celebration ends.',
+            lookMore: 'More colors', lookYours: 'Your color {hex}', lookInkWhite: 'Bar text: white (chosen automatically).', lookInkBlack: 'Bar text: black (chosen automatically).',
             lookTitle: 'Your app color', lookTheme: 'Theme colors', lookStd: 'Standard colors', lookRecent: 'Recent', lookMoreBtn: 'More colors…', lookReset: 'Reset', lookDone: 'Done',
             lookDlgTitle: 'More colors', lookTabStd: 'Standard', lookTabCus: 'Custom', lookHue: 'Hue', lookNew: 'New', lookCur: 'Current', lookOk: 'OK', lookCancel: 'Cancel',
             lookDrop: 'Eyedropper: pick a color from the screen',

@@ -1,18 +1,12 @@
-/* «Mi cartera» (App 2) · FECHAS ESPECIALES y NOVEDADES (Daniel, 2026-12-16/17): la barra festiva de Inicio (color, dibujo, frase corta y botón redondo), la pestaña «Novedades» y «Ver celebración» (solo para ver).
-   Los colores de cada fecha llegan en --fb (fondo) y --fa (acento): el texto sobre el fondo es siempre blanco (contraste mínimo 5:1 en todas las fechas del calendario) y el acento solo se usa en dibujos, nunca como letra. El resto hereda los colores de la persona. */
+/* «Mi cartera» (App 2) · FECHAS ESPECIALES y NOVEDADES (Daniel, 2026-12-16/17): la barra festiva (dibujo con luces, frase corta y botón redondo, sobre el color de la persona), la pestaña «Novedades» y «Ver celebración» (solo para ver).
+   Los colores de cada fecha llegan en --fb (fondo) y --fa (acento): el texto sobre el fondo es siempre blanco (contraste mínimo 5:1 en todas las fechas del calendario) y el acento solo se usa en dibujos, nunca como letra. La barra de arriba NO toma estos colores: se queda con los de la persona. El resto hereda los colores de la persona. */
 
-/* ---- la barra de arriba toma el color de la fecha (sigue fija al bajar) ---- */
-.mi-top.dt-top { background: var(--fb); color: #fff; }
-.mi-top.dt-wait { visibility: hidden; } /* primera vez del día: la barra espera la respuesta de «hoy» para salir ya con su color (sin pasar por el de la persona) */
-.mi-top.dt-top .mi-bell-n { background: #fff; color: var(--fb); border-color: var(--fb); }
-.mi-top.dt-top .mi-bell:focus-visible { outline-color: #fff; }
-.mi-top.dt-top .mi-bell { background: rgba(0, 0, 0, .34); }
-.mi-top.dt-top .mi-bell[aria-current="page"] { background: rgba(0, 0, 0, .5); }
-/* Cualquier pantalla en un día de celebración: el dibujo de la fecha va a la izquierda de los botones redondos (que van oscurecidos para que se lean), y debajo del título una línea corta (hasta 2 renglones) */
-.mi-top.dt-top { overflow: hidden; isolation: isolate; }
-.dt-top-art { position: absolute; top: -.15rem; right: 5.7rem; width: 5.8rem; height: auto; color: var(--fa); pointer-events: none; z-index: -1; }
+/* ---- la barra de arriba CONSERVA SIEMPRE el color que la persona eligió en Apariencia (Daniel, 2026-12-18: «debe cambiar al color de la apariencia; lo de las celebraciones va sobre el color»). En un día de celebración (.dt-fest) solo se le suma encima el dibujo con sus luces, la frase y el destello; la letra y los botones son los de siempre ---- */
+/* Cualquier pantalla en un día de celebración: el dibujo de la fecha va a la izquierda de los botones redondos, y debajo del título una línea corta (hasta 2 renglones); todo con la letra y los botones de la barra de la persona */
+.mi-top.dt-fest { overflow: hidden; isolation: isolate; }
+.dt-top-art { position: absolute; top: -.15rem; right: 5.7rem; width: 5.8rem; height: auto; color: var(--fa); pointer-events: none; z-index: -1; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px rgba(255, 255, 255, .9)) drop-shadow(0 0 1px rgba(0, 0, 0, .4)); } /* el contorno de luz hace que el dibujo se vea sobre CUALQUIER color de barra (claro u oscuro) */
 .dt-brand { margin-right: 5.6rem; }
-.dt-top-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; margin-top: .1rem; font-size: .82rem; line-height: 1.25; font-weight: 700; color: #fff; opacity: .97; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; }
+.dt-top-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; margin-top: .1rem; font-size: .82rem; line-height: 1.25; font-weight: 700; color: inherit; opacity: .97; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; }
 .dt-top-btn svg { width: 1.35rem; height: 1.35rem; }
 /* la sexta pestaña de abajo («Novedades»): con seis botones cada uno se angosta un poco, y un puntito avisa que hoy hay una celebración */
 .mi-nav-in.six .mi-tab { padding-inline: .1rem; font-size: .66rem; min-width: 0; }
