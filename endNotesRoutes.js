@@ -32,7 +32,7 @@ module.exports = function registerEndNotesRoutes(app, deps) {
 
     // Lo que /me le cuenta a la página: solo si debe mostrar el servicio y si hay datos guardados (con datos, Cuenta enseña «Mis datos de Notas» aunque el servicio esté apagado)
     const meSummary = (person) => { const n = nt.dataCounts(person.id); return { visible: open(person), hasData: n.total > 0, notes: n.notes, cats: n.cats }; };
-    const statusBody = (id) => { return { counts: { notes: nt.countNotes(id), cats: nt.countCats(id) }, sizes: { title: en.TITLE_MAX, body: en.BODY_MAX, item: en.ITEM_MAX, items: en.ITEMS_MAX, catName: en.CAT_NAME_MAX, search: en.SEARCH_MAX } }; };
+    const statusBody = (id) => { return { counts: { notes: nt.countNotes(id), cats: nt.countCats(id) }, sizes: { title: en.TITLE_MAX, body: en.BODY_MAX, item: en.ITEM_MAX, items: en.ITEMS_MAX, catName: en.CAT_NAME_MAX, search: en.SEARCH_MAX, place: en.PLACE_MAX } }; };
 
     // ---- estado y catálogos ----
     app.get('/api/public/mi/notes/status', ...mid, (req, res) => res.json({ enabled: true, ...statusBody(personId(req)), catalogs: { colors: en.COLORS, icons: en.ICONS } }));
@@ -61,12 +61,17 @@ module.exports = function registerEndNotesRoutes(app, deps) {
     });
 
     // ---- notas ----
+    // Una lista de la dirección («status=doing,late»): se parte por comas y la base se queda solo con lo permitido
+    const csv = (raw) => (typeof raw === 'string' ? raw.split(',').map((v) => v.trim()).filter(Boolean).slice(0, 8) : []);
     app.get('/api/public/mi/notes/notes', ...mid, (req, res) => {
         const filter = en.FILTERS.includes(req.query.filter) ? req.query.filter : 'all';
         const cat = req.query.cat === 'none' ? 'none' : idOf(req.query.cat) ? String(idOf(req.query.cat)) : '';
-        const out = nt.listNotes(personId(req), { filter, cat, q: req.query.q, limit: req.query.limit, offset: req.query.offset });
-        res.json({ filter, cat, ...out });
+        const when = en.WHENS.includes(req.query.when) ? req.query.when : '';
+        const out = nt.listNotes(personId(req), { filter, cat, q: req.query.q, status: csv(req.query.status), when, kind: csv(req.query.kind), prio: csv(req.query.prio), today: req.query.today, limit: req.query.limit, offset: req.query.offset });
+        res.json({ filter, cat, when, ...out });
     });
+    // Los tres números de arriba de la lista (atrasadas, para hoy, de esta semana); `today` es el día de hoy del aparato (AAAA-MM-DD)
+    app.get('/api/public/mi/notes/summary', ...mid, (req, res) => res.json({ summary: nt.summary(personId(req), req.query.today) }));
     app.get('/api/public/mi/notes/notes/:id', ...mid, (req, res) => {
         const note = nt.getNote(personId(req), idOf(req.params.id));
         if (!note) return bad(res, 'NOT_FOUND', 404);

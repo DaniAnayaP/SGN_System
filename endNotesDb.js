@@ -3,7 +3,8 @@
 // «Mi cartera de servicios» · NOTAS, PIEZA 1: las tablas y TODAS las reglas con datos. db.js lo carga con UNA línea y exporta `endNotes`. Reglas puras y validación: endNotes.js.
 //   ec_note_cats    las categorías de la persona (nombre, color e ícono de listas fijas). Borrar una categoría NO borra sus notas: pasan a «Sin categoría»
 //   ec_notes        las notas: título, texto, si está fijada y su categoría. `uid` lo genera el aparato: repetirlo no duplica (captura sin internet)
-//   ec_note_items   las casillas (pendientes) de una nota, en orden; guardan QUIÉN las marcó y cuándo (hoy siempre la dueña; la pieza de compartir las comparte)
+//   ec_note_items   las casillas (pendientes) de una nota, en orden; guardan QUIÉN las marcó y cuándo (hoy siempre la dueña; la pieza de compartir las comparte) y, en un plan, la fecha del paso (`due_on`)
+//   Pieza 2: `ec_notes` ganó kind/status/priority/start_on/end_on/start_time/place/done_at con ALTER TABLE ADD COLUMN seguros (una base vieja se actualiza sola; las notas viejas con casillas pasan a «lista», las demás a «nota»). Sin tablas nuevas.
 // Los datos son de la PERSONA: ninguna ruta de un negocio, de administración o de SaaS lee estas tablas (solo un agregado anónimo de conteos para el equipo de SGN). Toda lectura y escritura filtra por el id de la persona.
 // El interruptor GLOBAL «Notas» vive en system_state (apagado por omisión). No hay topes de cantidad de notas ni de categorías.
 // ---------------------------------------------------------------------------
@@ -52,6 +53,13 @@ module.exports = function createEndNotesDb(db) {
         );
         CREATE INDEX IF NOT EXISTS idx_ec_note_items_note ON ec_note_items(note_id, pos);
     `);
+    // Notas con fechas y avance (Daniel, 2026-12-18): columnas nuevas en las MISMAS tablas (no hay tabla nueva, así que el Reinicio del Sistema ya las cubre). Las notas que ya existían quedan como «Nota» (o «Lista» si tienen casillas), «Por hacer», sin fechas.
+    const colsOf = (table) => db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+    const addCols = (table, defs) => { const have = colsOf(table); let added = false; for (const [name, ddl] of defs) if (!have.includes(name)) { db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${ddl}`); added = true; } return added; };
+    const kindAdded = !colsOf('ec_notes').includes('kind');
+    addCols('ec_notes', [['kind', "TEXT NOT NULL DEFAULT 'note'"], ['status', "TEXT NOT NULL DEFAULT 'todo'"], ['priority', 'INTEGER NOT NULL DEFAULT 0'], ['start_on', "TEXT NOT NULL DEFAULT ''"], ['end_on', "TEXT NOT NULL DEFAULT ''"], ['start_time', "TEXT NOT NULL DEFAULT ''"], ['place', "TEXT NOT NULL DEFAULT ''"], ['done_at', 'TEXT']]);
+    addCols('ec_note_items', [['due_on', "TEXT NOT NULL DEFAULT ''"]]);
+    if (kindAdded) db.exec("UPDATE ec_notes SET kind = 'list' WHERE kind = 'note' AND id IN (SELECT note_id FROM ec_note_items)");
 
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     const pid = (personId) => Number(personId) || 0;
@@ -100,9 +108,20 @@ module.exports = function createEndNotesDb(db) {
 
     // ---- notas ----
     const countNotes = (personId) => db.prepare('SELECT COUNT(*) AS n FROM ec_notes WHERE person_id = ?').get(pid(personId)).n;
-    const itemsOf = (noteId) => db.prepare('SELECT id, text, done, done_by, done_at FROM ec_note_items WHERE note_id = ? ORDER BY pos, id').all(noteId)
-        .map((r) => ({ id: r.id, text: r.text, done: !!r.done, doneBy: r.done_by || 0, doneAt: r.done_at || '' }));
-    const fullBody = (r) => ({ id: r.id, uid: r.uid, catId: r.cat_id || 0, title: r.title, body: r.body, pinned: !!r.pinned, items: itemsOf(r.id), createdAt: r.created_at, updatedAt: r.updated_at });
+    const itemsOf = (noteId) => db.prepare('SELECT id, text, done, done_by, done_at, due_on FROM ec_note_items WHERE note_id = ? ORDER BY pos, id').all(noteId)
+        .map((r) => ({ id: r.id, text: r.text, done: !!r.done, doneBy: r.done_by || 0, doneAt: r.done_at || '', dueOn: r.due_on || '' }));
+    // El historial de una nota sale de lo que ya se guarda (cuándo se creó, cuándo se marcó cada paso y cuándo se terminó): sin tabla nueva
+    const historyOf = (r, items) => {
+        const h = [{ at: r.created_at, type: 'created', text: '' }];
+        items.forEach((i) => { if (i.done && i.doneAt) h.push({ at: i.doneAt, type: 'step', text: i.text }); });
+        if (r.status === 'done' && r.done_at) h.push({ at: r.done_at, type: 'done', text: '' });
+        return h.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, 30);
+    };
+    const shapeOf = (r) => ({ kind: r.kind, status: r.status, priority: r.priority, startOn: r.start_on, endOn: r.end_on, startTime: r.start_time, place: r.place });
+    const fullBody = (r) => {
+        const items = itemsOf(r.id);
+        return { id: r.id, uid: r.uid, catId: r.cat_id || 0, title: r.title, body: r.body, pinned: !!r.pinned, items, ...shapeOf(r), doneAt: r.done_at || '', progress: en.progressOf(items.length, items.filter((i) => i.done).length, r.status), history: historyOf(r, items), createdAt: r.created_at, updatedAt: r.updated_at };
+    };
     function getNote(personId, id) {
         const r = db.prepare('SELECT * FROM ec_notes WHERE id = ? AND person_id = ?').get(Number(id) || 0, pid(personId));
         return r ? fullBody(r) : null;
@@ -110,13 +129,42 @@ module.exports = function createEndNotesDb(db) {
     const getByUid = (personId, uid) => db.prepare('SELECT * FROM ec_notes WHERE person_id = ? AND uid = ?').get(pid(personId), uid);
     const catExists = (personId, catId) => !catId || !!getCatRow(personId, catId);
 
-    // La lista: fijadas primero, luego lo más reciente. cat: '' = todas, 'none' = sin categoría o un número; filter: all | pinned | lists (las que tienen casillas)
-    function listNotes(personId, { filter = 'all', cat = '', q = '', limit = en.PAGE_SIZE_DEFAULT, offset = 0 } = {}) {
+    // Las reglas de fechas en SQL (las mismas de endNotes.js: dueOf, isLate, isTracked): «día límite» = fin o, si no hay, inicio; «atrasada» = no es evento, no está hecha ni en pausa y su día límite ya pasó
+    const DUE = "COALESCE(NULLIF(n.end_on, ''), NULLIF(n.start_on, ''))";
+    const TRACKED = "(n.kind IN ('plan', 'event') OR n.start_on <> '' OR n.end_on <> '' OR n.status <> 'todo')";
+    const LATE = `(n.kind <> 'event' AND n.status NOT IN ('done', 'paused') AND ${DUE} IS NOT NULL AND ${DUE} < ?)`;
+    const ACTIVE = "n.status NOT IN ('done', 'paused')";
+    const inWindow = "(n.start_on <> '' OR n.end_on <> '') AND COALESCE(NULLIF(n.start_on, ''), n.end_on) <= ? AND COALESCE(NULLIF(n.end_on, ''), n.start_on) >= ?";
+    const only = (list, allowed) => Array.from(new Set((Array.isArray(list) ? list : []).filter((v) => allowed.includes(v))));
+
+    // La lista: fijadas primero, luego lo más reciente (con una fecha elegida, por día límite). cat: '' = todas, 'none' = sin categoría o un número; filter: all | pinned | lists (las que tienen casillas)
+    // Filtros nuevos (todos opcionales y combinables): status = varios de todo/doing/done/paused/late; when = late/today/week/month/none; kind = varios de note/list/plan/event; prio = varios de 1/2/3; today = el día de hoy de la persona (AAAA-MM-DD)
+    function listNotes(personId, { filter = 'all', cat = '', q = '', status = [], when = '', kind = [], prio = [], today = '', limit = en.PAGE_SIZE_DEFAULT, offset = 0 } = {}) {
         const where = ['n.person_id = ?']; const args = [pid(personId)];
+        const day = en.readToday(today);
         if (cat === 'none') where.push('n.cat_id IS NULL');
         else if (cat !== '' && en.readId(cat)) { where.push('n.cat_id = ?'); args.push(en.readId(cat)); }
         if (filter === 'pinned') where.push('n.pinned = 1');
         else if (filter === 'lists') where.push('EXISTS (SELECT 1 FROM ec_note_items i WHERE i.note_id = n.id)');
+        const states = only(status, [...en.STATUSES, 'late']);
+        if (states.length) {
+            const real = states.filter((s) => s !== 'late'); const parts = []; const pargs = [];
+            if (real.length) { parts.push(`(${TRACKED} AND n.status IN (${real.map(() => '?').join(', ')}))`); pargs.push(...real); }
+            if (states.includes('late')) { parts.push(LATE); pargs.push(day); }
+            where.push(`(${parts.join(' OR ')})`); args.push(...pargs);
+        }
+        const kinds = only(kind, en.KINDS);
+        if (kinds.length) { where.push(`n.kind IN (${kinds.map(() => '?').join(', ')})`); args.push(...kinds); }
+        const prios = Array.from(new Set((Array.isArray(prio) ? prio : []).map(Number).filter((p) => p >= 1 && p <= 3)));
+        if (prios.length) { where.push(`n.priority IN (${prios.map(() => '?').join(', ')})`); args.push(...prios); }
+        const byDate = en.WHENS.includes(when) && when !== 'none';
+        if (when === 'late') { where.push(LATE); args.push(day); }
+        else if (when === 'none') where.push("n.start_on = '' AND n.end_on = ''");
+        else if (byDate) {
+            const w = en.windowOf(when, day);
+            where.push(inWindow); args.push(w.to, w.from);
+            if (!states.length) where.push(ACTIVE); // con una fecha y sin estado elegido solo se ven las que siguen activas (ni hechas ni en pausa)
+        }
         const search = en.readSearch(q);
         if (search) {
             const like = `%${en.likeEscape(search)}%`;
@@ -125,44 +173,65 @@ module.exports = function createEndNotesDb(db) {
         }
         const lim = Math.min(en.PAGE_SIZE_MAX, Math.max(1, Number(limit) || en.PAGE_SIZE_DEFAULT)); const off = Math.max(0, Number(offset) || 0);
         const total = db.prepare(`SELECT COUNT(*) AS n FROM ec_notes n WHERE ${where.join(' AND ')}`).get(...args).n;
+        const order = byDate || when === 'late' || states.includes('late') ? `n.pinned DESC, ${DUE} IS NULL, ${DUE} ASC, n.id DESC` : 'n.pinned DESC, n.updated_at DESC, n.id DESC';
         const rows = db.prepare(`SELECT n.*, (SELECT COUNT(*) FROM ec_note_items i WHERE i.note_id = n.id) AS items_total, (SELECT COUNT(*) FROM ec_note_items i WHERE i.note_id = n.id AND i.done = 1) AS items_done
-            FROM ec_notes n WHERE ${where.join(' AND ')} ORDER BY n.pinned DESC, n.updated_at DESC, n.id DESC LIMIT ? OFFSET ?`).all(...args, lim, off);
+            FROM ec_notes n WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...args, lim, off);
         return {
             total, limit: lim, offset: off,
-            notes: rows.map((r) => ({ id: r.id, uid: r.uid, catId: r.cat_id || 0, title: r.title, snippet: en.snippet(r.body), pinned: !!r.pinned, itemsTotal: r.items_total, itemsDone: r.items_done, createdAt: r.created_at, updatedAt: r.updated_at })),
+            notes: rows.map((r) => ({
+                id: r.id, uid: r.uid, catId: r.cat_id || 0, title: r.title, snippet: en.snippet(r.body), pinned: !!r.pinned, itemsTotal: r.items_total, itemsDone: r.items_done,
+                ...shapeOf(r), doneAt: r.done_at || '', progress: en.progressOf(r.items_total, r.items_done, r.status), createdAt: r.created_at, updatedAt: r.updated_at,
+            })),
         };
+    }
+
+    // Los tres números de arriba de la lista: atrasadas, para hoy y de esta semana (no cuentan las hechas ni las en pausa). Mismas reglas que los filtros de la lista
+    function summary(personId, today) {
+        const day = en.readToday(today); const wk = en.windowOf('week', day);
+        const one = (sql, ...a) => db.prepare(`SELECT COUNT(*) AS n FROM ec_notes n WHERE n.person_id = ? AND ${sql}`).get(pid(personId), ...a).n;
+        return { today: day, late: one(LATE, day), dueToday: one(`${inWindow} AND ${ACTIVE}`, day, day), week: one(`${inWindow} AND ${ACTIVE}`, wk.to, wk.from), tracked: one(TRACKED) };
     }
 
     // Guarda las casillas EXACTAMENTE como llegan: las que traen su número se quedan (y se actualizan, sin perder quién las marcó si no cambiaron), las nuevas se crean y las que ya no vienen se borran
     function syncItems(personId, noteId, items) {
-        const existing = new Map(db.prepare('SELECT id, text, done, done_by, done_at FROM ec_note_items WHERE note_id = ?').all(noteId).map((r) => [r.id, r]));
+        const existing = new Map(db.prepare('SELECT id, text, done, done_by, done_at, due_on FROM ec_note_items WHERE note_id = ?').all(noteId).map((r) => [r.id, r]));
         const keep = new Set();
         const now = nowIso();
-        const upd = db.prepare('UPDATE ec_note_items SET pos = ?, text = ?, done = ?, done_by = ?, done_at = ? WHERE id = ? AND note_id = ?');
-        const ins = db.prepare('INSERT INTO ec_note_items (note_id, person_id, pos, text, done, done_by, done_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        const upd = db.prepare('UPDATE ec_note_items SET pos = ?, text = ?, done = ?, done_by = ?, done_at = ?, due_on = ? WHERE id = ? AND note_id = ?');
+        const ins = db.prepare('INSERT INTO ec_note_items (note_id, person_id, pos, text, done, done_by, done_at, due_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
         items.forEach((it, pos) => {
             const cur = it.id ? existing.get(it.id) : null;
             if (cur) {
                 keep.add(cur.id);
                 const changed = !!cur.done !== it.done;
-                upd.run(pos, it.text, it.done ? 1 : 0, changed ? (it.done ? pid(personId) : null) : cur.done_by, changed ? (it.done ? now : null) : cur.done_at, cur.id, noteId);
-            } else ins.run(noteId, pid(personId), pos, it.text, it.done ? 1 : 0, it.done ? pid(personId) : null, it.done ? now : null);
+                upd.run(pos, it.text, it.done ? 1 : 0, changed ? (it.done ? pid(personId) : null) : cur.done_by, changed ? (it.done ? now : null) : cur.done_at, it.dueOn === undefined ? cur.due_on : it.dueOn, cur.id, noteId);
+            } else ins.run(noteId, pid(personId), pos, it.text, it.done ? 1 : 0, it.done ? pid(personId) : null, it.done ? now : null, it.dueOn || '');
         });
         for (const id of existing.keys()) if (!keep.has(id)) db.prepare('DELETE FROM ec_note_items WHERE id = ? AND note_id = ?').run(id, noteId);
     }
+
+    // La forma, el estado y las fechas de una nota (con lo que ya tenía + lo que llega) cumplen las reglas entre campos: fin no antes que inicio, un evento lleva su día, la hora necesita un día
+    const shapeError = (merged) => en.checkShape(merged);
+    const setStatus = (noteId, status, prevStatus, prevDoneAt, now) => {
+        const doneAt = status === 'done' ? (prevStatus === 'done' && prevDoneAt ? prevDoneAt : now) : null;
+        db.prepare('UPDATE ec_notes SET status = ?, done_at = ? WHERE id = ?').run(status, doneAt, noteId);
+    };
 
     function createNote(personId, fields) {
         const dup = getByUid(personId, fields.uid);
         if (dup) return { note: fullBody(dup), existing: true }; // la misma captura enviada otra vez (sin internet): no se duplica
         if (en.isEmptyNote(fields, null)) return { error: 'EMPTY' };
         if (!catExists(personId, fields.catId)) return { error: 'CAT_NOT_FOUND' };
+        const hasItems = !!(fields.items && fields.items.length);
+        const shape = { kind: fields.kind || (hasItems ? 'list' : 'note'), status: fields.status || 'todo', priority: fields.priority || 0, startOn: fields.startOn || '', endOn: fields.endOn || '', startTime: fields.startTime || '', place: fields.place || '' };
+        const bad = shapeError(shape); if (bad) return { error: bad };
         const now = nowIso();
         let id = 0;
         db.transaction(() => {
-            const info = db.prepare('INSERT INTO ec_notes (person_id, uid, cat_id, title, body, pinned, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-                .run(pid(personId), fields.uid, fields.catId || null, fields.title, fields.body, fields.pinned ? 1 : 0, now, now);
+            const info = db.prepare('INSERT INTO ec_notes (person_id, uid, cat_id, title, body, pinned, kind, status, priority, start_on, end_on, start_time, place, done_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                .run(pid(personId), fields.uid, fields.catId || null, fields.title, fields.body, fields.pinned ? 1 : 0, shape.kind, shape.status, shape.priority, shape.startOn, shape.endOn, shape.startTime, shape.place, shape.status === 'done' ? now : null, now, now);
             id = Number(info.lastInsertRowid);
-            if (fields.items && fields.items.length) syncItems(personId, id, fields.items);
+            if (hasItems) syncItems(personId, id, fields.items);
         })();
         return { note: getNote(personId, id) };
     }
@@ -171,11 +240,22 @@ module.exports = function createEndNotesDb(db) {
         if (!cur) return { error: 'NOT_FOUND' };
         if (en.isEmptyNote(fields, cur)) return { error: 'EMPTY' };
         if (fields.catId !== undefined && !catExists(personId, fields.catId)) return { error: 'CAT_NOT_FOUND' };
+        const pick = (k) => (fields[k] !== undefined ? fields[k] : cur[k]);
+        const shape = { kind: pick('kind'), status: pick('status'), priority: pick('priority'), startOn: pick('startOn'), endOn: pick('endOn'), startTime: pick('startTime'), place: pick('place') };
+        const bad = shapeError(shape); if (bad) return { error: bad };
+        const now = nowIso();
         db.transaction(() => {
-            db.prepare('UPDATE ec_notes SET title = ?, body = ?, cat_id = ?, pinned = ?, updated_at = ? WHERE id = ? AND person_id = ?').run(
+            db.prepare('UPDATE ec_notes SET title = ?, body = ?, cat_id = ?, pinned = ?, kind = ?, priority = ?, start_on = ?, end_on = ?, start_time = ?, place = ?, updated_at = ? WHERE id = ? AND person_id = ?').run(
                 fields.title !== undefined ? fields.title : cur.title, fields.body !== undefined ? fields.body : cur.body,
-                (fields.catId !== undefined ? fields.catId : cur.catId) || null, (fields.pinned !== undefined ? fields.pinned : cur.pinned) ? 1 : 0, nowIso(), cur.id, pid(personId));
+                (fields.catId !== undefined ? fields.catId : cur.catId) || null, (fields.pinned !== undefined ? fields.pinned : cur.pinned) ? 1 : 0,
+                shape.kind, shape.priority, shape.startOn, shape.endOn, shape.startTime, shape.place, now, cur.id, pid(personId));
             if (fields.items !== undefined) syncItems(personId, cur.id, fields.items);
+            // El estado: el que la persona eligió; si no eligió ninguno y cambió los pasos de una nota con seguimiento, el que dicen los pasos (todos hechos = «Hecho»)
+            let status = shape.status;
+            if (fields.status === undefined && fields.items !== undefined && en.isTracked({ ...shape, status: cur.status })) {
+                const items = itemsOf(cur.id); status = en.autoStatus(cur.status, items.length, items.filter((i) => i.done).length);
+            }
+            if (status !== cur.status) setStatus(cur.id, status, cur.status, cur.doneAt, now);
         })();
         return { note: getNote(personId, cur.id) };
     }
@@ -184,14 +264,18 @@ module.exports = function createEndNotesDb(db) {
         const info = db.prepare('UPDATE ec_notes SET pinned = ? WHERE id = ? AND person_id = ?').run(pinned ? 1 : 0, Number(id) || 0, pid(personId));
         return info.changes ? { note: getNote(personId, id) } : { error: 'NOT_FOUND' };
     }
-    // Marcar o desmarcar UNA casilla suelta (la persona toca la casilla sin abrir el editor); queda quién y cuándo
+    // Marcar o desmarcar UNA casilla suelta (la persona toca la casilla sin abrir el editor); queda quién y cuándo. Si la nota lleva seguimiento, el estado la sigue: el primer paso la pasa a «En curso» y todos los pasos a «Hecho»
     function toggleItem(personId, noteId, itemId, done) {
-        const note = db.prepare('SELECT id FROM ec_notes WHERE id = ? AND person_id = ?').get(Number(noteId) || 0, pid(personId));
+        const note = db.prepare('SELECT * FROM ec_notes WHERE id = ? AND person_id = ?').get(Number(noteId) || 0, pid(personId));
         if (!note) return { error: 'NOT_FOUND' };
         const now = nowIso();
         const info = db.prepare('UPDATE ec_note_items SET done = ?, done_by = ?, done_at = ? WHERE id = ? AND note_id = ?').run(done ? 1 : 0, done ? pid(personId) : null, done ? now : null, Number(itemId) || 0, note.id);
         if (!info.changes) return { error: 'NOT_FOUND' };
         db.prepare('UPDATE ec_notes SET updated_at = ? WHERE id = ?').run(now, note.id);
+        if (en.isTracked({ kind: note.kind, status: note.status, startOn: note.start_on, endOn: note.end_on })) {
+            const items = itemsOf(note.id); const status = en.autoStatus(note.status, items.length, items.filter((i) => i.done).length);
+            if (status !== note.status) setStatus(note.id, status, note.status, note.done_at, now);
+        }
         return { note: getNote(personId, note.id) };
     }
     function deleteNote(personId, id) {
@@ -204,7 +288,7 @@ module.exports = function createEndNotesDb(db) {
     function exportAll(personId) {
         const cats = listCats(personId);
         const notes = db.prepare('SELECT * FROM ec_notes WHERE person_id = ? ORDER BY id').all(pid(personId)).map(fullBody);
-        return { categories: cats.map((c) => ({ id: c.id, name: c.name, color: c.color, icon: c.icon })), notes: notes.map((n) => ({ id: n.id, title: n.title, body: n.body, category: (cats.find((c) => c.id === n.catId) || {}).name || '', pinned: n.pinned, items: n.items.map((i) => ({ text: i.text, done: i.done })), createdAt: n.createdAt, updatedAt: n.updatedAt })) };
+        return { categories: cats.map((c) => ({ id: c.id, name: c.name, color: c.color, icon: c.icon })), notes: notes.map((n) => ({ id: n.id, title: n.title, body: n.body, category: (cats.find((c) => c.id === n.catId) || {}).name || '', pinned: n.pinned, kind: n.kind, status: n.status, priority: n.priority, startOn: n.startOn, endOn: n.endOn, startTime: n.startTime, place: n.place, items: n.items.map((i) => ({ text: i.text, done: i.done, dueOn: i.dueOn })), createdAt: n.createdAt, updatedAt: n.updatedAt })) };
     }
     function eraseAll(personId) {
         const n = dataCounts(personId);
@@ -228,6 +312,6 @@ module.exports = function createEndNotesDb(db) {
     }
 
     return {
-        isEnabled, setEnabled, listCats, createCat, updateCat, deleteCat, countCats, countNotes, listNotes, getNote, createNote, updateNote, setPinned, toggleItem, deleteNote, dataCounts, exportAll, eraseAll, aggregate,
+        isEnabled, setEnabled, listCats, createCat, updateCat, deleteCat, countCats, countNotes, listNotes, summary, getNote, createNote, updateNote, setPinned, toggleItem, deleteNote, dataCounts, exportAll, eraseAll, aggregate,
     };
 };

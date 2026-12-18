@@ -9,6 +9,9 @@
 //   · Nadie de SGN ni de ningún negocio lee las notas: el equipo de SGN solo ve conteos anónimos por mes.
 //   · SIN topes de cantidad (Daniel, 2026-12-18: «No debe tener topes»): cada persona puede tener las notas y categorías que quiera. Solo se valida el TAMAÑO de cada campo (título, texto, pendientes), que protege a la base y no limita cuántas notas hay.
 //   · El aparato genera un `uid` por nota: repetirlo no duplica (captura sin internet).
+//   · PIEZA 2 (Daniel, 2026-12-18, «cronograma, avances, fechas, filtros, eventos»): cada nota tiene una FORMA (nota, lista, plan o evento), un ESTADO (por hacer, en curso, hecho, pausada), una prioridad (0-3), fechas de inicio y fin (día «AAAA-MM-DD»), hora y lugar (eventos)
+//     y cada paso de un plan puede traer su fecha. «Atrasada» NUNCA se guarda: se calcula con el día de HOY del aparato (el aparato manda `today`; sin él, el día UTC). El avance sale de los pasos marcados y el historial se DERIVA (sin tabla nueva).
+//     Las ventanas de fecha son «Hoy», «Próximos 7 días» y «Lo que falta del mes» (desde hoy, no semana de lunes a domingo).
 // ---------------------------------------------------------------------------
 const ef = require('./endFinance');
 
@@ -26,6 +29,12 @@ const UID_RE = ef.UID_RE;
 const COLORS = ['blue', 'green', 'gold', 'red', 'violet', 'teal', 'pink', 'gray'];
 const ICONS = ['home', 'briefcase', 'heart', 'cart', 'bulb', 'health', 'star', 'book'];
 const FILTERS = ['all', 'pinned', 'lists'];
+// Notas con fechas y avance (Daniel, 2026-12-18): la «forma» de una nota, su estado, su prioridad y sus fechas. Son listas fijas; «Atrasada» NO se guarda: se calcula con la fecha de hoy de la persona.
+const KINDS = ['note', 'list', 'plan', 'event'];
+const STATUSES = ['todo', 'doing', 'done', 'paused'];
+const WHENS = ['late', 'today', 'week', 'month', 'none'];
+const PRIORITIES = [0, 1, 2, 3];            // 0 = sin prioridad, 1 = baja, 2 = media, 3 = alta
+const PLACE_MAX = 120;
 
 const oneLine = ef.oneLine;
 const chars = ef.chars;
@@ -49,8 +58,58 @@ function readCategory(input, { partial = false } = {}) {
     return { fields: out };
 }
 
+// ---- fechas (día calendario, sin zona horaria: «2026-12-24» es el 24 de diciembre para quien lo escribió) ----
+// '' = sin fecha; null = no es una fecha válida (año 2000 a 2100)
+function readDay(raw) {
+    if (raw === undefined || raw === null || raw === '') return '';
+    if (typeof raw !== 'string') return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+    if (!m) return null;
+    const y = Number(m[1]); const mo = Number(m[2]); const d = Number(m[3]);
+    if (y < 2000 || y > 2100 || mo < 1 || mo > 12 || d < 1) return null;
+    const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    return d <= last ? raw : null;
+}
+// La hora «HH:MM» de 24 horas; '' = sin hora; null = no válida
+function readClock(raw) {
+    if (raw === undefined || raw === null || raw === '') return '';
+    return typeof raw === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(raw) ? raw : null;
+}
+const dayAdd = (iso, n) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// Las ventanas de fechas a partir del día de hoy de la persona (la pantalla lo manda; sin él, el día UTC): «hoy», «los próximos 7 días» (hoy y los 6 siguientes) y «lo que falta del mes» (de hoy al último día del mes). Lo ya pasado no entra: si no se terminó, es «atrasada».
+function readToday(raw) { return readDay(raw) || new Date().toISOString().slice(0, 10); }
+function windowOf(when, today) {
+    if (when === 'today') return { from: today, to: today };
+    if (when === 'week') return { from: today, to: dayAdd(today, 6) };
+    if (when === 'month') { const y = Number(today.slice(0, 4)); const m = Number(today.slice(5, 7)); return { from: today, to: new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10) }; }
+    return null;
+}
+// Lo que dicen las reglas entre campos: el fin no puede ser antes del inicio; un evento lleva su día; la hora necesita un día. → código o ''
+function checkShape({ kind, startOn, endOn, startTime }) {
+    if (startOn && endOn && endOn < startOn) return 'DATES';
+    if (kind === 'event' && !startOn) return 'EVENT_DATE';
+    if (startTime && !startOn) return 'TIME_NEEDS_DATE';
+    return '';
+}
+// El día límite de una nota: su fin, o su inicio si no tiene fin ('' = sin fecha)
+const dueOf = (n) => n.endOn || n.startOn || '';
+// «Atrasada» no se guarda: una nota que no es evento, no está hecha ni en pausa y ya pasó su día límite
+const isLate = (n, today) => n.kind !== 'event' && n.status !== 'done' && n.status !== 'paused' && !!dueOf(n) && dueOf(n) < today;
+// Una nota «lleva seguimiento» si es plan o evento, tiene alguna fecha o ya no está en «Por hacer»: solo entonces se le pinta estado (así una lista del súper no se llena de etiquetas)
+const isTracked = (n) => n.kind === 'plan' || n.kind === 'event' || !!n.startOn || !!n.endOn || n.status !== 'todo';
+// El avance: por los pasos marcados; sin pasos, 100 si está hecha y 0 si no
+const progressOf = (itemsTotal, itemsDone, status) => (itemsTotal ? Math.round((itemsDone / itemsTotal) * 100) : status === 'done' ? 100 : 0);
+// El estado que se pone SOLO cuando se marcan pasos (solo a notas con seguimiento): el primer paso la pasa a «En curso», todos los pasos a «Hecho» y desmarcar uno de una «Hecha» la regresa a «En curso»
+function autoStatus(status, itemsTotal, itemsDone) {
+    if (!itemsTotal) return status;
+    if (itemsDone === itemsTotal) return 'done';
+    if (status === 'done') return 'doing';
+    if (itemsDone > 0 && status === 'todo') return 'doing';
+    return status;
+}
+
 // ---- las casillas de una nota ----
-// Cada casilla: { id (opcional: la que ya existe), text, done }. → { items } o { code }
+// Cada casilla: { id (opcional: la que ya existe), text, done, dueOn (opcional: su día) }. → { items } o { code }
 function readItems(raw) {
     if (!Array.isArray(raw) || raw.length > ITEMS_MAX) return { code: 'ITEMS' };
     const items = [];
@@ -65,7 +124,9 @@ function readItems(raw) {
         if (it.id !== undefined && it.id !== null && it.id !== '' && !id) return { code: 'ITEMS' };
         if (id) { if (seen.has(id)) return { code: 'ITEMS' }; seen.add(id); }
         if (it.done !== undefined && typeof it.done !== 'boolean') return { code: 'ITEMS' };
-        items.push({ id, text, done: it.done === true });
+        const dueOn = it.dueOn === undefined ? undefined : readDay(it.dueOn);   // sin dueOn = no se toca su día (una pantalla vieja no lo borra)
+        if (dueOn === null) return { code: 'ITEM_DATE' };
+        items.push({ id, text, done: it.done === true, dueOn });
     }
     return { items };
 }
@@ -97,6 +158,14 @@ function readNote(input, { partial = false } = {}) {
     } else if (!partial) out.catId = 0;
     if (b.pinned !== undefined) { if (typeof b.pinned !== 'boolean') return { code: 'PINNED' }; out.pinned = b.pinned; }
     if (b.items !== undefined) { const r = readItems(b.items); if (r.code) return { code: r.code }; out.items = r.items; }
+    // la forma, el estado, la prioridad y las fechas (sin ellos, una nota es «Nota», «Por hacer», sin prioridad ni fechas)
+    if (b.kind !== undefined) { if (typeof b.kind !== 'string' || !KINDS.includes(b.kind)) return { code: 'KIND' }; out.kind = b.kind; }
+    if (b.status !== undefined) { if (typeof b.status !== 'string' || !STATUSES.includes(b.status)) return { code: 'STATUS' }; out.status = b.status; }
+    if (b.priority !== undefined) { if (!Number.isInteger(b.priority) || !PRIORITIES.includes(b.priority)) return { code: 'PRIORITY' }; out.priority = b.priority; }
+    if (b.startOn !== undefined) { const v = readDay(b.startOn); if (v === null) return { code: 'DATE' }; out.startOn = v; }
+    if (b.endOn !== undefined) { const v = readDay(b.endOn); if (v === null) return { code: 'DATE' }; out.endOn = v; }
+    if (b.startTime !== undefined) { const v = readClock(b.startTime); if (v === null) return { code: 'TIME' }; out.startTime = v; }
+    if (b.place !== undefined) { if (typeof b.place !== 'string') return { code: 'PLACE' }; const place = oneLine(b.place); if (chars(place) > PLACE_MAX) return { code: 'PLACE' }; out.place = place; }
     return { fields: out };
 }
 
@@ -124,8 +193,10 @@ const likeEscape = (text) => String(text).replace(/[\\%_]/g, (m) => `\\${m}`);
 
 // «Descargar mis notas»: un texto simple que se lee en cualquier aparato (con BOM para que el Bloc de notas de Windows respete los acentos)
 const TEXT_WORDS = {
-    es: { head: 'Mis notas de Umbral', exported: 'Descargado el', noCat: 'Sin categoría', pinned: 'fijada', noTitle: '(sin título)', created: 'Creada', edited: 'Editada', empty: 'No hay notas guardadas.', cats: 'Categorías' },
-    en: { head: 'My Umbral notes', exported: 'Downloaded on', noCat: 'No category', pinned: 'pinned', noTitle: '(untitled)', created: 'Created', edited: 'Edited', empty: 'There are no saved notes.', cats: 'Categories' },
+    es: { head: 'Mis notas de Umbral', exported: 'Descargado el', noCat: 'Sin categoría', pinned: 'fijada', noTitle: '(sin título)', created: 'Creada', edited: 'Editada', empty: 'No hay notas guardadas.', cats: 'Categorías', starts: 'Empieza', ends: 'Termina', day: 'Día', place: 'Lugar', priority: 'Prioridad', due: 'para el',
+        kind: { note: 'Nota', list: 'Lista', plan: 'Plan', event: 'Evento' }, status: { todo: 'Por hacer', doing: 'En curso', done: 'Hecho', paused: 'Pausada' }, prio: { 1: 'baja', 2: 'media', 3: 'alta' } },
+    en: { head: 'My Umbral notes', exported: 'Downloaded on', noCat: 'No category', pinned: 'pinned', noTitle: '(untitled)', created: 'Created', edited: 'Edited', empty: 'There are no saved notes.', cats: 'Categories', starts: 'Starts', ends: 'Ends', day: 'Day', place: 'Place', priority: 'Priority', due: 'due',
+        kind: { note: 'Note', list: 'List', plan: 'Plan', event: 'Event' }, status: { todo: 'To do', doing: 'In progress', done: 'Done', paused: 'Paused' }, prio: { 1: 'low', 2: 'medium', 3: 'high' } },
 };
 function buildText(data, lang, nowIso = new Date().toISOString()) {
     const w = TEXT_WORDS[lang === 'en' ? 'en' : 'es'];
@@ -133,9 +204,11 @@ function buildText(data, lang, nowIso = new Date().toISOString()) {
     if (data.categories.length) lines.push(`${w.cats}: ${data.categories.map((c) => c.name).join(', ')}`, '');
     if (!data.notes.length) lines.push(w.empty);
     for (const n of data.notes) {
-        lines.push('--------------------------------', `${n.title || w.noTitle}${n.pinned ? ` (${w.pinned})` : ''}`, `[${n.category || w.noCat}]`);
+        lines.push('--------------------------------', `${n.title || w.noTitle}${n.pinned ? ` (${w.pinned})` : ''}`, `[${n.category || w.noCat}] · ${w.kind[n.kind] || w.kind.note} · ${w.status[n.status] || w.status.todo}${n.priority ? ` · ${w.priority}: ${w.prio[n.priority]}` : ''}`);
+        if (n.kind === 'event' && n.startOn) lines.push(`${w.day}: ${n.startOn}${n.startTime ? ` ${n.startTime}` : ''}${n.place ? ` · ${w.place}: ${n.place}` : ''}`);
+        else if (n.startOn || n.endOn) lines.push(`${n.startOn ? `${w.starts}: ${n.startOn}` : ''}${n.startOn && n.endOn ? ' · ' : ''}${n.endOn ? `${w.ends}: ${n.endOn}` : ''}`);
         if (n.body) lines.push('', n.body);
-        if (n.items.length) { lines.push(''); n.items.forEach((i) => lines.push(`  [${i.done ? 'x' : ' '}] ${i.text}`)); }
+        if (n.items.length) { lines.push(''); n.items.forEach((i) => lines.push(`  [${i.done ? 'x' : ' '}] ${i.text}${i.dueOn ? ` (${w.due} ${i.dueOn})` : ''}`)); }
         lines.push('', `${w.created}: ${String(n.createdAt).slice(0, 10)} · ${w.edited}: ${String(n.updatedAt).slice(0, 10)}`, '');
     }
     return `﻿${lines.join('\r\n')}\r\n`;
@@ -144,6 +217,7 @@ function buildText(data, lang, nowIso = new Date().toISOString()) {
 module.exports = {
     buildText,
     TITLE_MAX, BODY_MAX, ITEM_MAX, ITEMS_MAX, CAT_NAME_MAX, PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX, SNIPPET_MAX, SEARCH_MAX,
-    UID_RE, COLORS, ICONS, FILTERS,
+    UID_RE, COLORS, ICONS, FILTERS, KINDS, STATUSES, WHENS, PRIORITIES, PLACE_MAX,
     readId, cleanText, readCategory, readItems, readNote, isEmptyNote, snippet, readSearch, likeEscape,
+    readDay, readClock, readToday, dayAdd, windowOf, checkShape, dueOf, isLate, isTracked, progressOf, autoStatus,
 };
