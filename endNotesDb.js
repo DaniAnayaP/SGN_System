@@ -5,13 +5,11 @@
 //   ec_notes        las notas: título, texto, si está fijada y su categoría. `uid` lo genera el aparato: repetirlo no duplica (captura sin internet)
 //   ec_note_items   las casillas (pendientes) de una nota, en orden; guardan QUIÉN las marcó y cuándo (hoy siempre la dueña; la pieza de compartir las comparte)
 // Los datos son de la PERSONA: ninguna ruta de un negocio, de administración o de SaaS lee estas tablas (solo un agregado anónimo de conteos para el equipo de SGN). Toda lectura y escritura filtra por el id de la persona.
-// El interruptor GLOBAL «Notas» y los topes (notas y categorías por persona) viven en system_state (apagado por omisión).
+// El interruptor GLOBAL «Notas» vive en system_state (apagado por omisión). No hay topes de cantidad de notas ni de categorías.
 // ---------------------------------------------------------------------------
 const en = require('./endNotes');
 
 const SWITCH_KEY = 'mi_notes_enabled';
-const MAX_NOTES_KEY = 'mi_notes_max_notes';
-const MAX_CATS_KEY = 'mi_notes_max_cats';
 
 const fold = (text) => String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -58,22 +56,11 @@ module.exports = function createEndNotesDb(db) {
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     const pid = (personId) => Number(personId) || 0;
 
-    // ---- el interruptor global y los topes (sin fila = de fábrica) ----
+    // ---- el interruptor global (sin fila = apagado de fábrica) ----
     const readSetting = (key) => { const r = db.prepare('SELECT value FROM system_state WHERE key = ?').get(key); return r ? r.value : null; };
     const writeSetting = (key, value) => db.prepare('INSERT INTO system_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value));
     const isEnabled = () => readSetting(SWITCH_KEY) === '1';
     function setEnabled(on) { writeSetting(SWITCH_KEY, on ? '1' : '0'); return isEnabled(); }
-    const clampInt = (raw, min, max, fallback) => { const n = Number(raw); return Number.isInteger(n) && n >= min && n <= max ? n : fallback; };
-    const getLimits = () => ({
-        maxNotes: clampInt(readSetting(MAX_NOTES_KEY), 1, en.MAX_NOTES_CEIL, en.MAX_NOTES_DEFAULT),
-        maxCats: clampInt(readSetting(MAX_CATS_KEY), 1, en.MAX_CATS_CEIL, en.MAX_CATS_DEFAULT),
-    });
-    function setLimits({ maxNotes, maxCats }) {
-        const cur = getLimits();
-        if (maxNotes !== undefined) writeSetting(MAX_NOTES_KEY, clampInt(maxNotes, 1, en.MAX_NOTES_CEIL, cur.maxNotes));
-        if (maxCats !== undefined) writeSetting(MAX_CATS_KEY, clampInt(maxCats, 1, en.MAX_CATS_CEIL, cur.maxCats));
-        return getLimits();
-    }
 
     // ---- categorías ----
     const catOf = (r, noteCount) => ({ id: r.id, name: r.name, color: r.color, icon: r.icon, noteCount: noteCount === undefined ? undefined : noteCount, createdAt: r.created_at });
@@ -85,7 +72,6 @@ module.exports = function createEndNotesDb(db) {
     const getCatRow = (personId, id) => db.prepare('SELECT * FROM ec_note_cats WHERE id = ? AND person_id = ?').get(Number(id) || 0, pid(personId));
     const countCats = (personId) => db.prepare('SELECT COUNT(*) AS n FROM ec_note_cats WHERE person_id = ?').get(pid(personId)).n;
     function createCat(personId, fields) {
-        if (countCats(personId) >= getLimits().maxCats) return { error: 'TOO_MANY_CATS' };
         const key = fold(fields.name);
         if (db.prepare('SELECT 1 FROM ec_note_cats WHERE person_id = ? AND name_key = ?').get(pid(personId), key)) return { error: 'CAT_EXISTS' };
         const now = nowIso();
@@ -170,7 +156,6 @@ module.exports = function createEndNotesDb(db) {
         if (dup) return { note: fullBody(dup), existing: true }; // la misma captura enviada otra vez (sin internet): no se duplica
         if (en.isEmptyNote(fields, null)) return { error: 'EMPTY' };
         if (!catExists(personId, fields.catId)) return { error: 'CAT_NOT_FOUND' };
-        if (countNotes(personId) >= getLimits().maxNotes) return { error: 'TOO_MANY_NOTES' };
         const now = nowIso();
         let id = 0;
         db.transaction(() => {
@@ -243,6 +228,6 @@ module.exports = function createEndNotesDb(db) {
     }
 
     return {
-        isEnabled, setEnabled, getLimits, setLimits, listCats, createCat, updateCat, deleteCat, countCats, countNotes, listNotes, getNote, createNote, updateNote, setPinned, toggleItem, deleteNote, dataCounts, exportAll, eraseAll, aggregate,
+        isEnabled, setEnabled, listCats, createCat, updateCat, deleteCat, countCats, countNotes, listNotes, getNote, createNote, updateNote, setPinned, toggleItem, deleteNote, dataCounts, exportAll, eraseAll, aggregate,
     };
 };

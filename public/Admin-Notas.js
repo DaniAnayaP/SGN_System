@@ -2,7 +2,7 @@
 // «Notas» en Umbral (grupo UMBRAL, lado SaaS; Mi cartera de servicios, pieza 1; Daniel, 2026-12-18): SGN abre o cierra aquí el servicio para TODAS las personas (apagado por omisión) y fija los topes técnicos:
 // cuántas notas y cuántas categorías puede tener cada persona (los límites comerciales y el precio los define la dirección de SGN, no esta pantalla). La pantalla solo muestra totales ANÓNIMOS por mes:
 // SGN nunca ve nombres, celulares, textos de notas ni nada de lo que escribe una persona.
-// Datos: GET /api/admin/notes y PUT /api/admin/notes/switch | /limits (server.js → endNotesAdmin.js); historial en /api/admin/saas-table-changes/notas-mi-cartera.
+// Datos: GET /api/admin/notes y PUT /api/admin/notes/switch (server.js → endNotesAdmin.js); historial en /api/admin/saas-table-changes/notas-mi-cartera.
 // Cada botón sin su hoja del árbol se ve BLOQUEADO (no oculto) y el servidor lo rechaza igual. Shell comes from Dashboard.js.
 // ---------------------------------------------------------------------------
 // Envuelto en una función: Dashboard.js ya declara globales como t, y chocarían con los de esta pantalla.
@@ -23,7 +23,7 @@ const t = (key, params) => {
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX');
-const state = { enabled: false, can: {}, limits: {}, total: {}, months: [], loaded: false };
+const state = { enabled: false, can: {}, total: {}, months: [], loaded: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -73,7 +73,7 @@ const noLeafTitle = () => t('admin.notesNoLeaf');
 async function load() {
     try {
         const out = await call('GET', API);
-        state.enabled = !!out.enabled; state.can = out.can || {}; state.limits = out.limits || {}; state.total = out.total || {}; state.months = out.months || []; state.loaded = true;
+        state.enabled = !!out.enabled; state.can = out.can || {}; state.total = out.total || {}; state.months = out.months || []; state.loaded = true;
         showError('');
     } catch (err) {
         showError(explain(err));
@@ -105,50 +105,6 @@ async function toggleSwitch() {
         renderSwitch();
         Dashboard.showToast(t(state.enabled ? 'admin.notesOpened' : 'admin.notesClosedToast'), 'success');
     } catch (err) { showError(explain(err)); }
-}
-
-// ---- los topes -----------------------------------------------------------------------------------------------------------------------------------------
-function renderLimits() {
-    const lim = state.limits;
-    $('lr-limits-state').textContent = t('admin.notesLimitsNow', { notes: lim.maxNotes == null ? '—' : lim.maxNotes, cats: lim.maxCats == null ? '—' : lim.maxCats });
-    const btn = $('lr-limits-btn');
-    btn.disabled = !state.can.limits;
-    btn.title = state.can.limits ? '' : noLeafTitle();
-    $('lr-limits-locked').hidden = !!state.can.limits;
-}
-function limitsForm() {
-    const lim = state.limits;
-    const floor = lim.floor || 1;
-    const modal = makeModal(`<h3>${esc(t('admin.notesLimitsFormTitle'))}</h3>
-        <label for="lr-f-notes">${esc(t('admin.notesF_notes', { max: lim.maxNotesCeil }))}</label>
-        <input type="text" id="lr-f-notes" inputmode="numeric" autocomplete="off" maxlength="4" value="${esc(lim.maxNotes)}">
-        <label for="lr-f-cats">${esc(t('admin.notesF_cats', { max: lim.maxCatsCeil }))}</label>
-        <input type="text" id="lr-f-cats" inputmode="numeric" autocomplete="off" maxlength="2" value="${esc(lim.maxCats)}">
-        <div id="lr-f-error" class="admin-error" role="alert" hidden></div>
-        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="lr-f-cancel">${esc(t('admin.notesCancel'))}</button><button type="button" class="btn" id="lr-f-save">${esc(t('admin.notesSave'))}</button></div>`);
-    modal.$('#lr-f-cancel').addEventListener('click', modal.close);
-    modal.$('#lr-f-notes').focus();
-    modal.$('#lr-f-save').addEventListener('click', async () => {
-        const errorEl = modal.$('#lr-f-error');
-        const notes = modal.$('#lr-f-notes').value.trim();
-        const cats = modal.$('#lr-f-cats').value.trim();
-        const okNotes = /^\d{1,4}$/.test(notes) && Number(notes) >= floor && Number(notes) <= lim.maxNotesCeil;
-        const okCats = /^\d{1,2}$/.test(cats) && Number(cats) >= floor && Number(cats) <= lim.maxCatsCeil;
-        if (!okNotes || !okCats) { errorEl.textContent = t('admin.notesErr_LIMITS'); errorEl.hidden = false; return; }
-        modal.$('#lr-f-save').disabled = true;
-        errorEl.hidden = true;
-        try {
-            const out = await call('PUT', `${API}/limits`, { maxNotes: Number(notes), maxCats: Number(cats) });
-            modal.close();
-            state.limits = { ...state.limits, ...(out.limits || {}) };
-            renderLimits();
-            Dashboard.showToast(t('admin.notesLimitsSaved'), 'success');
-        } catch (err) {
-            errorEl.textContent = explain(err);
-            errorEl.hidden = false;
-            modal.$('#lr-f-save').disabled = false;
-        }
-    });
 }
 
 // ---- el total y la tabla (totales anónimos por mes) ----------------------------------------------------------------------------------------------
@@ -238,7 +194,6 @@ function applyFilters() {
 }
 function renderAll() {
     renderSwitch();
-    renderLimits();
     renderTotals();
     renderTable();
     applyFilters();
@@ -247,7 +202,6 @@ Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboa
 
 function wire() {
     $('lr-switch-btn').addEventListener('click', toggleSwitch);
-    $('lr-limits-btn').addEventListener('click', limitsForm);
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
     document.addEventListener('dashboard:language-changed', () => { renderAll(); });

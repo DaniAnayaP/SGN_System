@@ -1,13 +1,13 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // «Mi cartera de servicios» · NOTAS (Daniel, 2026-12-18), PIEZA 1: notas y categorías solo de la persona, en la App 2 (/mi, «Umbral»). Aquí vive la lógica PURA (sin base de datos ni servidor): las listas permitidas,
-// la lectura y validación de lo que llega de la pantalla y los topes. Las tablas y el interruptor global viven en endNotesDb.js, las rutas de la persona en endNotesRoutes.js y las del equipo de SGN en endNotesAdmin.js.
+// la lectura y validación de lo que llega de la pantalla (el tamaño de cada campo). Las tablas y el interruptor global viven en endNotesDb.js, las rutas de la persona en endNotesRoutes.js y las del equipo de SGN en endNotesAdmin.js.
 //
 //   Reglas de producto (decididas por Daniel con «Me gusta, hazlo así»):
 //   · Una nota tiene título, texto y/o una lista de pendientes (casillas) y puede estar en UNA categoría (o «Sin categoría») y fijada arriba.
 //   · Las categorías llevan nombre, color e ícono de una lista fija (sin imágenes ni archivos: eso lo decide Daniel después).
 //   · Nadie de SGN ni de ningún negocio lee las notas: el equipo de SGN solo ve conteos anónimos por mes.
-//   · Los topes de fábrica (notas por persona, categorías por persona) son techos técnicos; SGN puede bajarlos o subirlos dentro de su techo fijo. No son parte de ningún plan (el precio y los límites comerciales los define Daniel).
+//   · SIN topes de cantidad (Daniel, 2026-12-18: «No debe tener topes»): cada persona puede tener las notas y categorías que quiera. Solo se valida el TAMAÑO de cada campo (título, texto, pendientes), que protege a la base y no limita cuántas notas hay.
 //   · El aparato genera un `uid` por nota: repetirlo no duplica (captura sin internet).
 // ---------------------------------------------------------------------------
 const ef = require('./endFinance');
@@ -17,10 +17,6 @@ const BODY_MAX = 20000;
 const ITEM_MAX = 300;                       // texto de una casilla
 const ITEMS_MAX = 200;                      // casillas por nota
 const CAT_NAME_MAX = 30;
-const MAX_NOTES_DEFAULT = 500;              // notas por persona (techo técnico, SGN lo cambia)
-const MAX_NOTES_CEIL = 5000;
-const MAX_CATS_DEFAULT = 12;                // categorías por persona
-const MAX_CATS_CEIL = 40;
 const PAGE_SIZE_DEFAULT = 50;
 const PAGE_SIZE_MAX = 100;
 const SNIPPET_MAX = 140;
@@ -147,7 +143,7 @@ function buildText(data, lang, nowIso = new Date().toISOString()) {
 
 module.exports = {
     buildText,
-    TITLE_MAX, BODY_MAX, ITEM_MAX, ITEMS_MAX, CAT_NAME_MAX, MAX_NOTES_DEFAULT, MAX_NOTES_CEIL, MAX_CATS_DEFAULT, MAX_CATS_CEIL, PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX, SNIPPET_MAX, SEARCH_MAX,
+    TITLE_MAX, BODY_MAX, ITEM_MAX, ITEMS_MAX, CAT_NAME_MAX, PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX, SNIPPET_MAX, SEARCH_MAX,
     UID_RE, COLORS, ICONS, FILTERS,
     readId, cleanText, readCategory, readItems, readNote, isEmptyNote, snippet, readSearch, likeEscape,
 };

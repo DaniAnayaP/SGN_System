@@ -19,7 +19,7 @@ module.exports = function registerEndNotesRoutes(app, deps) {
     const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
     const personId = (req) => req.mi.person.id;
     const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
-    const CONFLICTS = new Set(['TOO_MANY_NOTES', 'TOO_MANY_CATS', 'CAT_EXISTS']);
+    const CONFLICTS = new Set(['CAT_EXISTS']);
     const fail = (res, out) => bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : CONFLICTS.has(out.error) ? 409 : 400);
 
     // Puerta de cada ruta: interruptor global apagado => 403 NOTES_OFF
@@ -31,10 +31,10 @@ module.exports = function registerEndNotesRoutes(app, deps) {
 
     // Lo que /me le cuenta a la página: solo si debe mostrar el servicio y si hay datos guardados (con datos, Cuenta enseña «Mis datos de Notas» aunque el servicio esté apagado)
     const meSummary = (person) => { const n = nt.dataCounts(person.id); return { visible: open(), hasData: n.total > 0, notes: n.notes, cats: n.cats }; };
-    const limitsBody = (id) => { const lim = nt.getLimits(); return { maxNotes: lim.maxNotes, maxCats: lim.maxCats, notes: nt.countNotes(id), cats: nt.countCats(id), title: en.TITLE_MAX, body: en.BODY_MAX, item: en.ITEM_MAX, items: en.ITEMS_MAX, catName: en.CAT_NAME_MAX, search: en.SEARCH_MAX }; };
+    const statusBody = (id) => { return { counts: { notes: nt.countNotes(id), cats: nt.countCats(id) }, sizes: { title: en.TITLE_MAX, body: en.BODY_MAX, item: en.ITEM_MAX, items: en.ITEMS_MAX, catName: en.CAT_NAME_MAX, search: en.SEARCH_MAX } }; };
 
     // ---- estado y catálogos ----
-    app.get('/api/public/mi/notes/status', ...mid, (req, res) => res.json({ enabled: true, limits: limitsBody(personId(req)), catalogs: { colors: en.COLORS, icons: en.ICONS } }));
+    app.get('/api/public/mi/notes/status', ...mid, (req, res) => res.json({ enabled: true, ...statusBody(personId(req)), catalogs: { colors: en.COLORS, icons: en.ICONS } }));
 
     // ---- categorías ----
     app.get('/api/public/mi/notes/cats', ...mid, (req, res) => res.json({ categories: nt.listCats(personId(req)), none: nt.listNotes(personId(req), { cat: 'none', limit: 1 }).total, total: nt.countNotes(personId(req)) }));

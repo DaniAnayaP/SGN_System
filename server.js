@@ -5069,8 +5069,8 @@ const learnAdmin = require('./endLearnAdmin')(app, { requireAuth, requireAdmin, 
 // --- Mi cartera · Espacios compartidos (Daniel, 2026-12-12), pieza 4: gastos y metas compartidos entre varias personas. La pantalla del equipo de SGN (el interruptor, los topes y totales anónimos por mes) vive en endSpacesAdmin.js; la parte de la
 // persona (/api/public/mi/space) en endSpacesRoutes.js, que registra endPersonsRoutes.js.
 const spacesAdmin = require('./endSpacesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endSpaces: require('./db').endSpaces });
-// --- Mi cartera · Notas (Daniel, 2026-12-18), pieza 1: notas y categorías de la persona en la App 2 (Umbral). La pantalla del equipo de SGN (el interruptor, los topes y totales anónimos por mes) vive en endNotesAdmin.js; la parte de la persona
-// (/api/public/mi/notes) en endNotesRoutes.js, que registra endPersonsRoutes.js. Una pantalla en el grupo UMBRAL: saas-notes (a0 abrir o cerrar Notas, a1 cambiar los topes).
+// --- Mi cartera · Notas (Daniel, 2026-12-18), pieza 1: notas y categorías de la persona en la App 2 (Umbral). La pantalla del equipo de SGN (el interruptor y totales anónimos por mes) vive en endNotesAdmin.js; la parte de la persona
+// (/api/public/mi/notes) en endNotesRoutes.js, que registra endPersonsRoutes.js. Una pantalla en el grupo UMBRAL: saas-notes (a0 abrir o cerrar Notas). Notas no tiene topes.
 const notesAdmin = require('./endNotesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endNotes: require('./db').endNotes });
 // --- Mi cartera · Finanzas personales, pantalla PROPIA del equipo de SGN (Daniel, 2026-12-13): el interruptor global (antes dentro de Textos legales) y los totales anónimos por mes viven en endFinanceAdmin.js; la parte de la persona
 // (/api/public/mi/finance) en endFinanceRoutes.js, que registra endPersonsRoutes.js.

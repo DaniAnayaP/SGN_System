@@ -20,10 +20,10 @@ const TXT = {
         n_no_title: '(Sin título)', n_items_of: '{done} de {total}', n_edited: 'Editada {when}', n_today: 'hoy {time}', n_back: 'Notas',
         n_edit: 'Editar', n_pin: 'Fijar arriba', n_unpin: 'Soltar', n_delete: 'Borrar nota', n_del_ask: '¿Borrar esta nota? No se puede deshacer.', n_del_yes: 'Sí, borrar', n_deleted: 'Nota borrada.', n_no: 'No',
         n_f_title: 'Título', n_f_cat: 'Categoría', n_f_body: 'Texto', n_f_items: 'Pendientes', n_add_item: 'Agregar pendiente', n_item_ph: 'Escribe un pendiente', n_rm_item: 'Quitar este pendiente', n_item_done: 'Hecho', n_save: 'Guardar', n_saving: 'Guardando…', n_saved: 'Nota guardada.', n_saved_off: 'Sin conexión: la nota quedó guardada en este aparato y se enviará sola.',
-        n_cancel: 'Cancelar', n_discard_ask: '¿Descartar lo que escribiste?', n_discard_yes: 'Sí, descartar', n_keep: 'Seguir escribiendo', n_pin_sw: 'Fijar arriba', n_limit_notes: 'Llevas {n} de {max} notas.', n_limit_hit: 'Llegaste al máximo de notas ({max}). Borra alguna para escribir otra.', n_new_title: 'Nueva nota', n_edit_title: 'Editar nota',
+        n_cancel: 'Cancelar', n_discard_ask: '¿Descartar lo que escribiste?', n_discard_yes: 'Sí, descartar', n_keep: 'Seguir escribiendo', n_pin_sw: 'Fijar arriba', n_new_title: 'Nueva nota', n_edit_title: 'Editar nota',
         n_cats_title: 'Categorías', n_cats_sub: 'Ordena tus notas por tema. Las categorías son solo tuyas.', n_cat_new: 'Nueva categoría', n_cat_edit: 'Editar categoría', n_cat_name: 'Nombre', n_cat_color: 'Color', n_cat_icon: 'Ícono', n_cat_save: 'Guardar', n_cat_del: 'Borrar categoría', n_cat_del_do: 'Sí, borrar',
         n_cat_del_ask: '¿Borrar la categoría «{name}»? Sus {n} notas no se borran: pasan a «Sin categoría».', n_cat_del_ask1: '¿Borrar la categoría «{name}»? Su nota no se borra: pasa a «Sin categoría».', n_cat_del_ask0: '¿Borrar la categoría «{name}»? No tiene notas.', n_cat_deleted: 'Categoría borrada.', n_cat_saved: 'Categoría guardada.', n_cat_only_you: 'Solo tú', n_cat_count: '{n} notas', n_cat_count1: '1 nota',
-        n_cat_suggest: 'Crear categorías sugeridas', n_cat_suggest_hint: 'Casa, Trabajo, Familia, Compras, Ideas y Salud. Las puedes cambiar o borrar cuando quieras.', n_cats_limit: 'Llevas {n} de {max} categorías.', n_cat_empty: 'Todavía no tienes categorías.', n_cat_open: 'Ver sus notas', n_cats_made: 'Listo: se crearon tus categorías.',
+        n_cat_suggest: 'Crear categorías sugeridas', n_cat_suggest_hint: 'Casa, Trabajo, Familia, Compras, Ideas y Salud. Las puedes cambiar o borrar cuando quieras.', n_cat_empty: 'Todavía no tienes categorías.', n_cat_open: 'Ver sus notas', n_cats_made: 'Listo: se crearon tus categorías.',
         n_col_blue: 'Azul', n_col_green: 'Verde', n_col_gold: 'Dorado', n_col_red: 'Rojo', n_col_violet: 'Violeta', n_col_teal: 'Verde azulado', n_col_pink: 'Rosa', n_col_gray: 'Gris',
         n_ic_home: 'Casa', n_ic_briefcase: 'Trabajo', n_ic_heart: 'Corazón', n_ic_cart: 'Compras', n_ic_bulb: 'Idea', n_ic_health: 'Salud', n_ic_star: 'Estrella', n_ic_book: 'Libro',
         n_sug: ['Casa|blue|home', 'Trabajo|gray|briefcase', 'Familia|pink|heart', 'Compras|gold|cart', 'Ideas|violet|bulb', 'Salud|green|health'],
@@ -31,7 +31,7 @@ const TXT = {
         n_data_title: 'Mis datos de Notas', n_data_hint: 'Tus notas y categorías son solo tuyas: nadie de SGN ni de ningún negocio las lee. Aquí las puedes descargar o borrar.', n_data_yo: 'Tienes notas o categorías guardadas ({n}), aunque Notas no está disponible por ahora.', n_dl: 'Descargar mis notas', n_dl_done: 'Descarga lista.',
         n_del_data: 'Borrar mis datos de Notas', n_del_data_ask: 'Se borrarán TODAS tus notas, sus pendientes y tus categorías. No se puede deshacer. Escribe tu PIN para confirmar.', n_del_data_btn: 'Borrar todo', n_del_data_done: 'Listo: se borraron tus datos de Notas.',
         n_e_TITLE: 'El título puede tener hasta 120 letras.', n_e_BODY: 'El texto es demasiado largo (máximo 20 mil letras).', n_e_ITEMS: 'Hay demasiados pendientes en esta nota (máximo 200).', n_e_ITEM_TEXT: 'Un pendiente puede tener hasta 300 letras.', n_e_EMPTY: 'Escribe un título, un texto o algún pendiente.',
-        n_e_CAT_NAME: 'Escribe un nombre de hasta 30 letras.', n_e_CAT_COLOR: 'Elige un color de la lista.', n_e_CAT_ICON: 'Elige un ícono de la lista.', n_e_CAT_EXISTS: 'Ya tienes una categoría con ese nombre.', n_e_TOO_MANY_CATS: 'Llegaste al máximo de categorías.', n_e_TOO_MANY_NOTES: 'Llegaste al máximo de notas.', n_e_CAT_NOT_FOUND: 'Esa categoría ya no existe.', n_e_CAT: 'Esa categoría no es válida.',
+        n_e_CAT_NAME: 'Escribe un nombre de hasta 30 letras.', n_e_CAT_COLOR: 'Elige un color de la lista.', n_e_CAT_ICON: 'Elige un ícono de la lista.', n_e_CAT_EXISTS: 'Ya tienes una categoría con ese nombre.', n_e_CAT_NOT_FOUND: 'Esa categoría ya no existe.', n_e_CAT: 'Esa categoría no es válida.',
         n_e_NOT_FOUND: 'Eso ya no existe.', n_e_NOTES_OFF: 'Notas no está disponible por ahora.', n_e_PIN: 'El PIN debe ser de 4 a 6 números.',
     },
     en: {
@@ -43,10 +43,10 @@ const TXT = {
         n_no_title: '(Untitled)', n_items_of: '{done} of {total}', n_edited: 'Edited {when}', n_today: 'today {time}', n_back: 'Notes',
         n_edit: 'Edit', n_pin: 'Pin to top', n_unpin: 'Unpin', n_delete: 'Delete note', n_del_ask: 'Delete this note? This cannot be undone.', n_del_yes: 'Yes, delete', n_deleted: 'Note deleted.', n_no: 'No',
         n_f_title: 'Title', n_f_cat: 'Category', n_f_body: 'Text', n_f_items: 'To-dos', n_add_item: 'Add to-do', n_item_ph: 'Write a to-do', n_rm_item: 'Remove this to-do', n_item_done: 'Done', n_save: 'Save', n_saving: 'Saving…', n_saved: 'Note saved.', n_saved_off: 'No connection: the note is saved on this device and will be sent automatically.',
-        n_cancel: 'Cancel', n_discard_ask: 'Discard what you wrote?', n_discard_yes: 'Yes, discard', n_keep: 'Keep writing', n_pin_sw: 'Pin to top', n_limit_notes: 'You have {n} of {max} notes.', n_limit_hit: 'You reached the maximum of notes ({max}). Delete one to write another.', n_new_title: 'New note', n_edit_title: 'Edit note',
+        n_cancel: 'Cancel', n_discard_ask: 'Discard what you wrote?', n_discard_yes: 'Yes, discard', n_keep: 'Keep writing', n_pin_sw: 'Pin to top', n_new_title: 'New note', n_edit_title: 'Edit note',
         n_cats_title: 'Categories', n_cats_sub: 'Sort your notes by topic. Categories are only yours.', n_cat_new: 'New category', n_cat_edit: 'Edit category', n_cat_name: 'Name', n_cat_color: 'Color', n_cat_icon: 'Icon', n_cat_save: 'Save', n_cat_del: 'Delete category', n_cat_del_do: 'Yes, delete',
         n_cat_del_ask: 'Delete the category “{name}”? Its {n} notes are not deleted: they move to “No category”.', n_cat_del_ask1: 'Delete the category “{name}”? Its note is not deleted: it moves to “No category”.', n_cat_del_ask0: 'Delete the category “{name}”? It has no notes.', n_cat_deleted: 'Category deleted.', n_cat_saved: 'Category saved.', n_cat_only_you: 'Only you', n_cat_count: '{n} notes', n_cat_count1: '1 note',
-        n_cat_suggest: 'Create suggested categories', n_cat_suggest_hint: 'Home, Work, Family, Shopping, Ideas and Health. You can change or delete them whenever you want.', n_cats_limit: 'You have {n} of {max} categories.', n_cat_empty: 'You have no categories yet.', n_cat_open: 'See its notes', n_cats_made: 'Done: your categories were created.',
+        n_cat_suggest: 'Create suggested categories', n_cat_suggest_hint: 'Home, Work, Family, Shopping, Ideas and Health. You can change or delete them whenever you want.', n_cat_empty: 'You have no categories yet.', n_cat_open: 'See its notes', n_cats_made: 'Done: your categories were created.',
         n_col_blue: 'Blue', n_col_green: 'Green', n_col_gold: 'Gold', n_col_red: 'Red', n_col_violet: 'Violet', n_col_teal: 'Teal', n_col_pink: 'Pink', n_col_gray: 'Gray',
         n_ic_home: 'Home', n_ic_briefcase: 'Work', n_ic_heart: 'Heart', n_ic_cart: 'Shopping', n_ic_bulb: 'Idea', n_ic_health: 'Health', n_ic_star: 'Star', n_ic_book: 'Book',
         n_sug: ['Home|blue|home', 'Work|gray|briefcase', 'Family|pink|heart', 'Shopping|gold|cart', 'Ideas|violet|bulb', 'Health|green|health'],
@@ -54,7 +54,7 @@ const TXT = {
         n_data_title: 'My Notes data', n_data_hint: 'Your notes and categories are only yours: nobody at SGN or at any business reads them. Here you can download or delete them.', n_data_yo: 'You have notes or categories saved ({n}), even though Notes is not available right now.', n_dl: 'Download my notes', n_dl_done: 'Download ready.',
         n_del_data: 'Delete my Notes data', n_del_data_ask: 'ALL your notes, their to-dos and your categories will be deleted. This cannot be undone. Enter your PIN to confirm.', n_del_data_btn: 'Delete everything', n_del_data_done: 'Done: your Notes data was deleted.',
         n_e_TITLE: 'The title can have up to 120 letters.', n_e_BODY: 'The text is too long (20 thousand letters at most).', n_e_ITEMS: 'There are too many to-dos in this note (200 at most).', n_e_ITEM_TEXT: 'A to-do can have up to 300 letters.', n_e_EMPTY: 'Write a title, some text or a to-do.',
-        n_e_CAT_NAME: 'Write a name of up to 30 letters.', n_e_CAT_COLOR: 'Choose a color from the list.', n_e_CAT_ICON: 'Choose an icon from the list.', n_e_CAT_EXISTS: 'You already have a category with that name.', n_e_TOO_MANY_CATS: 'You reached the maximum of categories.', n_e_TOO_MANY_NOTES: 'You reached the maximum of notes.', n_e_CAT_NOT_FOUND: 'That category no longer exists.', n_e_CAT: 'That category is not valid.',
+        n_e_CAT_NAME: 'Write a name of up to 30 letters.', n_e_CAT_COLOR: 'Choose a color from the list.', n_e_CAT_ICON: 'Choose an icon from the list.', n_e_CAT_EXISTS: 'You already have a category with that name.', n_e_CAT_NOT_FOUND: 'That category no longer exists.', n_e_CAT: 'That category is not valid.',
         n_e_NOT_FOUND: 'That no longer exists.', n_e_NOTES_OFF: 'Notes is not available right now.', n_e_PIN: 'The PIN must be 4 to 6 digits.',
     },
 };
@@ -322,13 +322,11 @@ window.MiNotes = function MiNotes(H) {
         return `${body}${N.list.length < N.listTotal ? `<button type="button" class="mi-btn small ghost block" data-act="nt-more">${esc(T('n_more'))}</button>` : ''}`;
     }
     function listView() {
-        const lim = N.status && N.status.limits; const full = lim && N.total >= lim.maxNotes;
         return `<main class="mi-main nt"><div id="mi-nt-banners">${banners()}</div>
             <div class="mi-field nt-search"><label class="mi-sr" for="mi-nt-q">${esc(T('n_search'))}</label><input id="mi-nt-q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" maxlength="60" placeholder="${esc(T('n_search'))}" value="${esc(N.q)}"></div>
             <div class="nt-chips" role="group" aria-label="${esc(T('n_filters'))}">${chipsHtml()}</div>
             <div id="mi-nt-list">${listBody()}</div>
-            ${full ? `<p class="mi-note">${esc(T('n_limit_hit', { max: lim.maxNotes }))}</p>` : ''}
-            <button type="button" class="nt-fab" data-act="nt-new"${full ? ' disabled' : ''}>${ICON_PLUS}<span>${esc(T('n_new'))}</span></button></main>`;
+            <button type="button" class="nt-fab" data-act="nt-new">${ICON_PLUS}<span>${esc(T('n_new'))}</span></button></main>`;
     }
     const itemsHtml = (n) => (n.items.length ? `<ul class="nt-items">${n.items.map((i) => `<li><label class="nt-chk"><input type="checkbox" data-act="nt-item" data-nt-item="${esc(i.id)}"${i.done ? ' checked' : ''}><span class="${i.done ? 'done' : ''}">${esc(i.text)}</span></label></li>`).join('')}</ul>` : '');
     function noteView() {
@@ -365,13 +363,11 @@ window.MiNotes = function MiNotes(H) {
         let body;
         if (cats === null) body = `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`;
         else {
-            const lim = N.status && N.status.limits;
             const rows = cats.map((c) => `<div class="nt-crow">${catGlyph(c, true)}<button type="button" class="nt-cname" data-act="nt-cat-open" data-cat="${c.id}"><b>${esc(c.name)}</b><small>${esc(T(c.noteCount === 1 ? 'n_cat_count1' : 'n_cat_count', { n: c.noteCount }))} · ${esc(T('n_cat_only_you'))}</small></button><button type="button" class="mi-icon-btn" data-act="nt-cat-edit" data-cat="${c.id}" aria-label="${esc(`${T('n_cat_edit')}: ${c.name}`)}">${ICON_EDIT}</button></div>`).join('');
             const noneRow = N.none ? `<div class="nt-crow"><span class="nt-cg big" style="--nc:${COLORS.gray}" aria-hidden="true">${svg('<path d="M6 3h9l4 4v14H6z"/>')}</span><button type="button" class="nt-cname" data-act="nt-cat-open" data-cat="none"><b>${esc(T('n_f_none'))}</b><small>${esc(T(N.none === 1 ? 'n_cat_count1' : 'n_cat_count', { n: N.none }))}</small></button></div>` : '';
             body = `${cats.length || noneRow ? `<section class="mi-card nt-clist">${rows}${noneRow}</section>` : ''}
                 ${cats.length ? '' : `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('n_cat_empty'))}</p><p class="mi-muted" style="margin:0">${esc(T('n_cat_suggest_hint'))}</p><button type="button" class="mi-btn block" data-act="nt-cat-suggest"${N.busy ? ' disabled' : ''}>${esc(T('n_cat_suggest'))}</button></section>`}
-                <button type="button" class="mi-btn block" data-act="nt-cat-new"${lim && cats.length >= lim.maxCats ? ' disabled' : ''}>${ICON_PLUS}<span>${esc(T('n_cat_new'))}</span></button>
-                ${lim ? `<p class="mi-muted" style="margin:0">${esc(T('n_cats_limit', { n: cats.length, max: lim.maxCats }))} ${esc(T('n_limit_notes', { n: N.total, max: lim.maxNotes }))}</p>` : ''}`;
+                <button type="button" class="mi-btn block" data-act="nt-cat-new">${ICON_PLUS}<span>${esc(T('n_cat_new'))}</span></button>`;
         }
         return `<main class="mi-main nt"><div id="mi-nt-banners">${banners()}</div><h1>${esc(T('n_cats_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('n_cats_sub'))}</p>${body}${dataCard(true)}</main>`;
     }
@@ -521,7 +517,7 @@ window.MiNotes = function MiNotes(H) {
     async function suggestCats() {
         if (N.busy) return; N.busy = true; H.render();
         const sug = (H.lang() === 'en' ? TXT.en : TXT.es).n_sug;
-        try { for (const s of sug) { const [name, color, icon] = s.split('|'); try { await H.api('POST', '/notes/cats', { name, color, icon }); } catch (e) { if (e && e.code !== 'CAT_EXISTS' && e.code !== 'TOO_MANY_CATS') throw e; } } H.toast(T('n_cats_made')); }
+        try { for (const s of sug) { const [name, color, icon] = s.split('|'); try { await H.api('POST', '/notes/cats', { name, color, icon }); } catch (e) { if (e && e.code !== 'CAT_EXISTS') throw e; } } H.toast(T('n_cats_made')); }
         catch (e) { if (!bad(e)) { /* ya se avisó */ } }
         N.busy = false; await loadCats(); H.render();
     }
