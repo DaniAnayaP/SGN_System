@@ -4,14 +4,15 @@
 //
 //   Reglas que se cumplen aquí, en el servidor:
 //   · Los datos son de la PERSONA: toda ruta exige su sesión y filtra por SU id (endNotesDb.js). Ninguna ruta de un negocio, de administración o de SaaS lee estas tablas.
-//   · Interruptor GLOBAL apagado (por omisión) => TODAS estas rutas contestan 403 NOTES_OFF y /me dice notes.visible = false (la app ni muestra el servicio). Las ÚNICAS que siguen sirviendo con el interruptor apagado son
+//   · Notas es un SERVICIO de UMBRAL como Finanzas (Daniel, 2026-12-18): lo abre SU prueba, su contrato o el interruptor global «abierto para todas» (access.can(persona, 'notes'), endUmbralServicesDb.js). Sin ninguna de las tres => TODAS estas
+//     rutas contestan 403 NOTES_OFF y /me dice notes.visible = false (la ficha de «Servicios» sí sale, para probarlo o contratarlo). Las ÚNICAS que siguen sirviendo sin esa puerta son
 //     las de SU dato: descargar («Descargar mis notas») y borrar («Borrar mis datos de Notas», con su PIN).
 //   · Los errores salen como códigos; la página los escribe en su idioma.
 // ---------------------------------------------------------------------------
 const en = require('./endNotes');
 
 module.exports = function registerEndNotesRoutes(app, deps) {
-    const { rateLimit, endPersons: persons, endNotes: nt, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
+    const { rateLimit, endPersons: persons, endNotes: nt, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 120);                   // cada captura, edición o borrado (la cola sin internet manda de a una)
     const exportLimiter = limiter(60 * 60 * 1000, 10);              // descargas
@@ -22,15 +23,15 @@ module.exports = function registerEndNotesRoutes(app, deps) {
     const CONFLICTS = new Set(['CAT_EXISTS']);
     const fail = (res, out) => bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : CONFLICTS.has(out.error) ? 409 : 400);
 
-    // Puerta de cada ruta: interruptor global apagado => 403 NOTES_OFF
-    const open = () => nt.isEnabled();
-    const gate = (req, res, next) => (open() ? next() : bad(res, 'NOTES_OFF', 403));
+    // Puerta de cada ruta: sin prueba, contrato ni interruptor abierto => 403 NOTES_OFF (sin `access`, como antes, solo manda el interruptor global)
+    const open = (person) => (access ? access.can(person.id, 'notes') : nt.isEnabled());
+    const gate = (req, res, next) => (open(req.mi.person) ? next() : bad(res, 'NOTES_OFF', 403));
     const read = [pageLimiter, secure, withPerson];
     const mid = [...read, gate];
     const midWrite = [...read, writeLimiter, gate];
 
     // Lo que /me le cuenta a la página: solo si debe mostrar el servicio y si hay datos guardados (con datos, Cuenta enseña «Mis datos de Notas» aunque el servicio esté apagado)
-    const meSummary = (person) => { const n = nt.dataCounts(person.id); return { visible: open(), hasData: n.total > 0, notes: n.notes, cats: n.cats }; };
+    const meSummary = (person) => { const n = nt.dataCounts(person.id); return { visible: open(person), hasData: n.total > 0, notes: n.notes, cats: n.cats }; };
     const statusBody = (id) => { return { counts: { notes: nt.countNotes(id), cats: nt.countCats(id) }, sizes: { title: en.TITLE_MAX, body: en.BODY_MAX, item: en.ITEM_MAX, items: en.ITEMS_MAX, catName: en.CAT_NAME_MAX, search: en.SEARCH_MAX } }; };
 
     // ---- estado y catálogos ----

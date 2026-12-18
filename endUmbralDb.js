@@ -44,6 +44,10 @@ const SERVICES = {
         tables: ['ec_space_spaces', 'ec_space_members', 'ec_space_invites', 'ec_space_expenses', 'ec_space_parts', 'ec_space_payments', 'ec_space_goals', 'ec_space_contribs',
             'ec_space_log', 'ec_space_notices', 'ec_space_erasures'],
     },
+    notes: {
+        item: 'saas-db-notes',
+        tables: ['ec_note_cats', 'ec_notes', 'ec_note_items'],
+    },
 };
 
 // Por encima de este tamaño de base no se mide cada tabla (recorrer las páginas de una base grande bloquea el servidor un rato): solo se cuentan filas.

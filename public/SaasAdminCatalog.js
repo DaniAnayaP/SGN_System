@@ -372,6 +372,16 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // «Base de datos» de Notas (UMBRAL › Notas › Administración; Daniel, 2026-12-18: Notas es un servicio como Finanzas): ver el de Plan Equipo (saas-db-spaces). Solo CONTEOS ANÓNIMOS de ec_note_cats, ec_notes y ec_note_items;
+                // jamás un título, un texto ni un nombre. Misma página (Admin-BaseDatos.html?servicio=notes) y misma ruta. El ORDEN de columnas no debe cambiar una vez guardado.
+                itemId: 'saas-db-notes', labelKey: 'menu.saasDbNotes', href: 'Admin-BaseDatos.html?servicio=notes',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
+                ],
+            },
+            {
                 // Textos legales (Servicio a Cliente; Daniel, 2026-12-11, Pieza 1): SGN escribe y publica el Aviso de privacidad y los Términos y condiciones que valen para TODAS las compañías (Admin-TextosLegales.html,
                 // server.js /api/admin/legal-texts y las páginas públicas Privacidad.html / Terminos.html). Cada publicación es una versión nueva que no se cambia. Ver la pantalla = tener esta hoja; Publicar un texto = a0
                 // (server.js LEGAL_LEAVES): no cambiar el orden. Por defecto solo admin_saas. Las compañías no la ven: solo ven los enlaces del Login y de «Seguridad de mi cuenta».
@@ -499,6 +509,15 @@ window.SAAS_ADMIN_CATALOG = [
             {
                 // «Cobro del servicio» de Plan Equipo (UMBRAL; Daniel, 2026-12-15): ver el primero de esta lista (saas-charge-finance). Misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar una vez guardado.
                 itemId: 'saas-charge-spaces', labelKey: 'menu.saasChargeSpaces', href: 'Admin-Cobro.html?servicio=spaces',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Persona', 'Celular', 'Solicitada el'],
+                        ['Cambiar el plan, el precio, los días de prueba y «cómo se paga»', 'Cerrar o abrir el servicio a todas las personas', 'Confirmar o rechazar solicitudes de contratación']),
+                ],
+            },
+            {
+                // «Cobro del servicio» de Notas (UMBRAL; Daniel, 2026-12-18: Notas es un servicio como Finanzas): ver el primero de esta lista (saas-charge-finance). Misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar una vez guardado.
+                itemId: 'saas-charge-notes', labelKey: 'menu.saasChargeNotes', href: 'Admin-Cobro.html?servicio=notes',
                 apartados: [
                     tablaApartado('tabla',
                         ['Persona', 'Celular', 'Solicitada el'],

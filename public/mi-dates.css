@@ -3,6 +3,7 @@
 
 /* ---- la barra de arriba toma el color de la fecha (sigue fija al bajar) ---- */
 .mi-top.dt-top { background: var(--fb); color: #fff; }
+.mi-top.dt-wait { visibility: hidden; } /* primera vez del día: la barra espera la respuesta de «hoy» para salir ya con su color (sin pasar por el de la persona) */
 .mi-top.dt-top .mi-bell-n { background: #fff; color: var(--fb); border-color: var(--fb); }
 .mi-top.dt-top .mi-bell:focus-visible { outline-color: #fff; }
 .mi-top.dt-top .mi-bell { background: rgba(0, 0, 0, .34); }

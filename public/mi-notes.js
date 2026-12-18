@@ -385,7 +385,6 @@ window.MiNotes = function MiNotes(H) {
     }
     // El mosaico de Servicios (mi-app.js le pone el marco): color dorado de Notas
     const logo = `<span class="mi-svc-logo" style="--svc:#B7791F;--svc-ink:#ffffff" aria-hidden="true">${ICON}</span>`;
-    const tile = (cartTile) => cartTile('notes', '#B7791F', ICON, T('n_title'), T('n_tile_sub'), '', 'data-act="nt-open"');
 
     // «Mis datos de Notas»: solo si la persona tiene datos guardados (conteo > 0), aunque el servicio no esté disponible. Descargar y borrar siempre funcionan mientras haya sesión. inService = dentro de Categorías (ya está abierto)
     function dataCard(inService) {
@@ -630,6 +629,6 @@ window.MiNotes = function MiNotes(H) {
     function reset() { N.screen = 'list'; N.from = 'list'; N.status = null; N.cats = null; N.none = 0; N.total = 0; N.list = null; N.listTotal = 0; N.filter = 'all'; N.cat = ''; N.q = ''; N.error = ''; N.note = null; N.draft = null; N.catForm = null; N.busy = false; N.queue = { items: [], failed: [] }; N.seq += 1; N.cache = null; N.offlineShown = false; clearTimeout(N.qTimer); }
     // Al CERRAR la sesión a propósito, lo de Notas guardado en este aparato (la cola sin enviar y lo último visto) se borra con ella; si la sesión terminó sola, se queda para mandarse al volver a entrar
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`ntq.${k}`); H.store.del(`ntc.${k}`); } N.cache = null; }
-    return { visible, owns, tile, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, leave, purgeLocal, pendingCount, dataCard: () => dataCard(false), icon: ICON };
+    return { visible, owns, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, leave, purgeLocal, pendingCount, dataCard: () => dataCard(false), icon: ICON };
 };
 })();

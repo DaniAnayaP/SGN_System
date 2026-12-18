@@ -605,6 +605,7 @@ function umLook(svc) {
         case 'gps': return { logo: cartLogo('#C0392B', GPS_ICON), title: 'GPS' };
         case 'invest': return { logo: cartLogo('#A85F00', ICONS.opp), title: T('svcInvTitle') };
         case 'loans': return { logo: cartLogo('#9C3D6B', LOAN_ICON), title: T('svcLoanTitle') };
+        case 'notes': return { logo: nt ? nt.logo : cartLogo('#B7791F', ''), title: T('n_title') };
         default: return { logo: cartLogo('#4F46E5', TEAM_ICON), title: T('svcTeamTitle') }; // spaces = Plan Equipo
     }
 }
@@ -622,6 +623,7 @@ function umDefs() {
         { id: 'invest', tile: 'opp', sub: T('svcOppSub'), ...mk('data-act="svc-open" data-svc="opp"') }, // Inversiones (la sección «Invertir» de Oportunidades)
         { id: 'loans', tile: 'loan', sub: T('svcLoanSub'), ...mk('data-act="svc-open" data-svc="loan"') }, // Préstamos con un prestamista aliado
         { id: 'spaces', tile: 'team', sub: T('svcTeamSub'), ...mk(needsConsent ? 'data-act="svc-consent"' : 'data-act="sp-open"') }, // Plan Equipo = Espacios compartidos
+        { id: 'notes', tile: 'notes', sub: T('n_tile_sub'), ...mk('data-act="nt-open"') }, // Notas (Daniel, 2026-12-18: «debe ser también un servicio como Finanzas»): su prueba y su contrato, como los demás
     ];
     return defs.map((d) => ({ ...d, ...umLook(d.id) }));
 }
@@ -739,10 +741,9 @@ function focusAdd(tries) { // la lista de aliados se carga primero: reintenta un
     }, tries ? 120 : 60);
 }
 function servicesView() {
-    // Notas (Daniel, 2026-12-18): su propia tarjeta, aparte de los siete servicios de cobro (su precio lo define Daniel más adelante); solo sale si el servidor la deja ver
-    const notesTile = nt && nt.visible() ? `<section class="um-wrap" data-svc-part="notes">${nt.tile(cartTile)}</section>` : '';
+    // Notas ya es una ficha más de la lista de UMBRAL (umDefs): se ve siempre, con su prueba y su contrato (su precio lo define Daniel más adelante)
     return `<main class="mi-main">${ownedPart()}
-        <section class="um-wrap" data-svc-part="umbral">${cartTiles()}</section>${notesTile}</main>`;
+        <section class="um-wrap" data-svc-part="umbral">${cartTiles()}</section></main>`;
 }
 // «Cuenta» (antes «Yo») ampliada (Daniel, 2026-12-13): Seguridad (cambiar el PIN y cerrar sesión en otros aparatos), Ayuda y soporte, y Privacidad y términos (solo si SGN ya publicó esos textos)
 function securityCard() {
@@ -1228,7 +1229,7 @@ async function submitAuth(form) {
         S.me = meFrom(out); S.me.mustChange = !!out.mustChange; // TODO lo que dice el servidor (ícono, avisos, Aprender, bloqueo…), no solo unos campos: en la app instalada se entra por aquí
         S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null;
         if (S.me.mustChange) { render(); return; } // entró con el PIN temporal: primero elige el nuevo
-        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
+        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
     } catch (e) { go.disabled = false; err.textContent = errText(e); err.hidden = false; }
 }
 // El PIN nuevo tras entrar con el temporal: se escribe dos veces; el servidor lo vuelve a revisar, cierra los otros aparatos y deja entrar
@@ -1243,7 +1244,7 @@ async function savePin() {
         S.me = await api('POST', '/pin', { newPin: a });
         S.view = S.me.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.tab = 'home';
         await ensurePhoto(); render(); toast(T('pinSaved'));
-        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
+        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
     } catch (e) { go.disabled = false; if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; } err.textContent = errText(e); err.hidden = false; }
 }
 async function addLink(code, pin) {

@@ -215,7 +215,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     // Espacios compartidos (pieza 4): sus rutas /api/public/mi/space/* viven en endSpacesRoutes.js y usan la misma sesión de persona; viven DENTRO de Finanzas, así que reciben su puerta (`finance.info`)
     const spaceRoutes = endSpaces && endFinance && finance ? require('./endSpacesRoutes')(app, { rateLimit, endSpaces, endFinance, access: endUmbral, endPersons: store, finInfo: finance.info, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Notas (Daniel, 2026-12-18), pieza 1: notas y categorías solo de la persona; sus rutas /api/public/mi/notes/* viven en endNotesRoutes.js y usan la misma sesión de persona (con el interruptor global apagado solo sirven «Descargar mis notas» y «Borrar mis datos»)
-    const noteRoutes = endNotes ? require('./endNotesRoutes')(app, { rateLimit, endPersons: store, endNotes, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
+    const noteRoutes = endNotes ? require('./endNotesRoutes')(app, { rateLimit, endPersons: store, endNotes, access: endUmbral, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Pedir soporte (Daniel, 2026-12-14): las solicitudes de la persona al equipo de soporte de SGN; sus rutas /api/public/mi/support* viven en endPersonTicketsRoutes.js. Lo que soporte contesta llega a la campana
     const ticketRoutes = endPersonTickets ? require('./endPersonTicketsRoutes')(app, { rateLimit, endPersonTickets, withPerson, secure, pageLimiter, logAct }) : null;
     // La campana de avisos (2026-12-13): junta lo que ya existe (avisos de Espacios, cambios de TUS citas, videos nuevos de Aprender); sus rutas /api/public/mi/notices* viven en endNoticesRoutes.js
