@@ -1059,6 +1059,9 @@ window.MiInv = function MiInv(H) {
         return mainView();
     }
 
+    // Para la barra de abajo del servicio (mi-svcnav.js): en qué pantalla está, si ya tiene razones sociales y cuántos avisos nuevos hay
+    const navState = () => ({ page: I.page, hasEntities: (I.entities || []).length > 0, unseen: Number(I.alerts && I.alerts.unseen) || 0 });
+
     // ---- eventos que mi-app.js nos pasa ----
     async function click(act, el) {
         const v = el.dataset.value; const id = el.dataset.id;
@@ -1082,7 +1085,8 @@ window.MiInv = function MiInv(H) {
             case 'inv-more': await moreExpenses(); break;
             case 'inv-add': startForm(null); break;
             case 'inv-add-back': { const back = I.form && I.form.id ? 'detail' : 'main'; I.form = null; I.page = back; H.render(); break; }
-            case 'inv-ents': I.page = 'ents'; H.render(); window.scrollTo(0, 0); break;
+            case 'inv-ents': I.entForm = null; I.page = 'ents'; H.render(); window.scrollTo(0, 0); break;
+            case 'inv-main': { const was = I.page; I.detail = null; I.up = null; I.form = null; I.entForm = null; I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); if (was === 'alerts') H.reloadMe(); break; } // «Facturas» de la barra de abajo
             case 'inv-ents-back': I.page = 'main'; H.render(); window.scrollTo(0, 0); break;
             case 'inv-ent-new': case 'inv-ent-new-first': I.entForm = blankEntity(); I.entFrom = act === 'inv-ent-new-first' ? 'main' : 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); break;
             case 'inv-ent-edit': { const e = entById(Number(id)); if (e) { I.entForm = { ...blankEntity(), id: e.id, rfc: e.rfc, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse || 'G03', alias: e.alias || '', email: e.email || '' }; I.entFrom = 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); } break; }
@@ -1187,6 +1191,6 @@ window.MiInv = function MiInv(H) {
     }
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); repaint(); } });
     window.addEventListener('offline', () => { repaint(); });
-    return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: changed, afterMe, reset, purgeLocal, open, quickAdd, pendingCount, dataCard };
+    return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: changed, afterMe, reset, purgeLocal, open, quickAdd, pendingCount, dataCard, navState };
 };
 })();

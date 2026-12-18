@@ -328,6 +328,11 @@ const nt = typeof window.MiNotes === 'function'
     ? window.MiNotes({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), goUmbral: () => gotoTab('home'), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 
+// Barra de abajo DENTRO de cada servicio (Daniel, 2026-12-18: «su propia opción y el botón de Umbral»): mi-svcnav.js tampoco hace nada por su cuenta; sin él, la barra de siempre. Notas trae la suya (nt.nav()).
+const sn = typeof window.MiSvcNav === 'function'
+    ? window.MiSvcNav({ S, T, esc, render, goUmbral: () => gotoTab('home'), mods: () => ({ fin, inv, sp, lrn, opp, adv, ln }), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
+
 // Ícono y nombre propios de la pantalla de inicio (con la banda «by Geipsa»): mi-icon.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin esa tarjeta.
 const ico = typeof window.MiIcon === 'function'
     ? window.MiIcon({ S, T, esc, api, fail, errText, toast, render, root, addTexts: (code, texts) => Object.assign(D[code], texts), afterSave: () => iosReplaceNote() })
@@ -1005,6 +1010,7 @@ function modalView() {
     if (ln && /^ln-/.test(m.type)) return ln.modal(m);
     if (inv && /^inv-/.test(m.type)) return inv.modal(m);
     if (nt && /^nt-/.test(m.type)) return nt.modal(m);
+    if (sn && /^svcnav-/.test(m.type)) return sn.modal(m);
     if (look && /^look-/.test(m.type)) return look.modal(m);
     if (actv && actv.modal && /^act-/.test(m.type)) return actv.modal(m);
     if (al && /^al-/.test(m.type)) return al.modal(m);
@@ -1064,7 +1070,7 @@ function render() {
             if (S.view === 'inv' && !(inv && inv.visible())) S.view = ''; // Facturas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'notes' && !(nt && nt.visible())) { S.view = ''; S.tab = 'home'; } // Notas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'notes' ? nt.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'news' && dt ? dt.newsView() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
-        root.innerHTML = `<div class="mi-shell">${topBar(true)}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : navView()}${modalView()}`;
+        root.innerHTML = `<div class="mi-shell">${topBar(true)}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : sn && sn.which() ? sn.nav() : navView()}${modalView()}`;
     }
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
     else if (S.modal && S.modal.type === 'crop') drawCrop();
@@ -1346,6 +1352,7 @@ root.addEventListener('click', async (event) => {
     const el = event.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act; const v = el.dataset.value;
+    if (sn && /^svcnav-/.test(act)) { await sn.click(act, el); return; }
     if (sp && /^sp-/.test(act)) { await sp.click(act, el); return; }
     if (fin && /^fin-/.test(act)) { await fin.click(act, el); return; }
     if (opp && /^opp-/.test(act)) { await opp.click(act, el); return; }

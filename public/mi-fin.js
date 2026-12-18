@@ -791,13 +791,15 @@ window.MiFin = function MiFin(H) {
     async function moreMovements() { await loadHist(false); }
 
     // ---- eventos que mi-app.js nos pasa (devuelven true si los atendieron) ----
+    // Para la barra de abajo del servicio (mi-svcnav.js): si ya aceptó el aviso y en qué sección está
+    const navState = () => ({ ready: !!(F.status && F.status.consent), sub: F.sub });
     async function click(act, el) {
         const v = el.dataset.value; const id = el.dataset.id;
         switch (act) {
             case 'fin-open': open(); break;
             case 'fin-home': S.view = ''; S.tab = 'home'; F.page = 'main'; H.render(); window.scrollTo(0, 0); break;
             case 'fin-retry': F.error = ''; F.status = null; H.render(); refresh(); break;
-            case 'fin-sub': F.sub = v; F.budgetEdit = ''; F.goalNew = null; F.goalAdd = null; if (v === 'mov') { F.hist = null; F.histErr = ''; } if (isItemSub(v)) F.itemsErr = ''; tabCenter = true; H.render(); if (v === 'mov') loadHist(true); if (isItemSub(v)) { loadItems(true); window.scrollTo(0, 0); } break;
+            case 'fin-sub': F.page = 'main'; F.form = null; F.item = null; F.itemForm = null; /* también desde la barra de abajo: sale de un formulario o de un registro */ F.sub = v; F.budgetEdit = ''; F.goalNew = null; F.goalAdd = null; if (v === 'mov') { F.hist = null; F.histErr = ''; } if (isItemSub(v)) F.itemsErr = ''; tabCenter = true; H.render(); if (v === 'mov') loadHist(true); if (isItemSub(v)) { loadItems(true); window.scrollTo(0, 0); } break;
             case 'fin-filter': if ((F.filter || 'all') !== v) { F.filter = v; F.hist = null; F.histErr = ''; H.render(); loadHist(true); } break;
             case 'fin-month': changeMonth(Number(el.dataset.delta)); break;
             case 'fin-more': await moreMovements(); break;
@@ -884,6 +886,6 @@ window.MiFin = function MiFin(H) {
     }
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); if (S.view === 'fin') H.render(); } });
     window.addEventListener('offline', () => { if (S.view === 'fin') H.render(); });
-    return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, quickAdd, pendingCount, dataCard };
+    return { visible, tile, logo, view, modal, click, submit, after, catName, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, quickAdd, pendingCount, dataCard, navState };
 };
 })();

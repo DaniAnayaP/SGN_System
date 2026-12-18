@@ -215,6 +215,7 @@ const BY_ACT = {
     'add-toggle': 'add_toggle', 'owned-preview': 'owned_preview', 'fin-open': 'svc_open', 'inv-open': 'svc_open', 'sp-open': 'svc_open', 'svc-open': 'svc_open', 'svc-soon': 'svc_soon', 'svc-tbd': 'svc_tbd', 'svc-consent': 'svc_open', 'um-try': 'um_try', 'um-sub': 'um_sub', 'um-info': 'um_info', 'um-flip': 'um_flip', 'um-filter': 'um_filter', 'um-tap': 'um_tap', 'um-prev': 'um_prev', 'um-next': 'um_next', 'um-pause': 'um_pause', 'al-ask': 'al_ask', 'al-go': 'al_go', 'al-more': 'al_more', 'al-giro': 'al_giro', 'al-retry': 'al_retry', 'al-pin': 'al_pin', 'al-open': 'al_open', 'al-back': 'al_back', 'al-app': 'al_app', 'al-again': 'al_again', 'al-svc': 'al_svc', 'al-videos': 'al_videos', 'al-add': 'al_add', 'al-rq': 'al_rq', 'al-rq-go': 'al_add', 'al-find': 'al_find', 'al-svcs-more': 'al_svcs_more', 'al-offer': 'al_offer', 'al-offers-more': 'al_offers_more', 'hide-toggle': 'hide_toggle', 'remove-ask': 'remove_ask', 'home-eye': 'home_eye', 'home-page': 'home_page', 'home-today': 'home_today', 'home-seg': 'home_seg', 'home-q-expense': 'home_q_expense', 'home-q-income': 'home_q_income', 'home-q-invoice': 'home_q_invoice', 'home-q-biz': 'home_q_biz', 'home-go': 'home_go', 'home-close': 'home_close', 'pay-open': 'pay_open', 'pay-close': 'back', 'pay-copy': 'pay_copy', 'pay-up': 'pay_up', 'pay-later': 'pay_later', 'pay-take': 'pay_take', 'pay-pick': 'pay_pick', 'pay-send': 'pay_send', 'pay-view': 'pay_view', 'pay-sent': 'pay_sent', 'pay-how': 'pay_how', 'pay-retry': 'um_retry', 'um-to-try': 'um_to_try', 'um-to-sub': 'um_to_sub', 'um-confirm': 'um_confirm', 'um-retry': 'um_retry', 'um-contact': 'um_contact', 'um-to-contact': 'um_contact', 'um-pref': 'um_pref', 'um-ct-send': 'um_ct_send', 'um-ct-edit': 'um_ct_edit', 'um-ct-withdraw': 'um_ct_withdraw', 'um-ct-withdraw-yes': 'um_ct_withdraw_yes', 'um-ct-keep': 'um_ct_keep', 'um-close': 'back', 'learn-open': 'svc_open', 'opp-open': 'svc_open',
     'fin-add': 'fin_add', 'fin-month': 'fin_month', 'fin-kind': 'fin_kind', 'fin-filter': 'fin_filter', 'fin-goal-new': 'fin_goal', 'fin-goal-add-open': 'fin_goal', 'fin-download': 'fin_download',
     'fin-item-new': 'fin_item_new', 'fin-item-open': 'fin_item_open', 'fin-ev-open': 'fin_ev', 'fin-val-open': 'fin_val', 'fin-item-edit': 'fin_item_edit', 'fin-item-del-ask': 'fin_item_del', 'fin-ev-del-ask': 'fin_ev_del', 'fin-download-items': 'fin_download_items', 'fin-item-back': 'back', 'fin-item-form-back': 'back', 'fin-sub': 'fin_sub',
+    'svcnav-umbral': 'svcnav_umbral', 'svcnav-more': 'svcnav_more', 'inv-main': 'inv_main', 'inv-ents': 'inv_ents', 'sp-sub': 'sp_sub', 'sp-list': 'sp_list', 'adv-section': 'opp_section', 'ln-section': 'opp_section', 'learn-back': 'learn_back',
     'inv-add': 'inv_add', 'inv-filter': 'inv_filter', 'inv-sort': 'inv_sort', 'inv-alerts': 'inv_alerts', 'inv-rules': 'inv_rules', 'inv-download': 'inv_download',
     'sp-new': 'sp_new', 'sp-join': 'sp_join', 'sp-open-space': 'sp_open', 'sp-invite': 'sp_invite',
     'nt-open': 'svc_open', 'nt-umbral': 'nt_umbral', 'nt-tab': 'nt_tab', 'nt-filter': 'nt_filter', 'nt-cat-filter': 'nt_catfilter', 'nt-new': 'nt_new', 'nt-open-note': 'nt_note', 'nt-more': 'nt_more', 'nt-retry': 'um_retry', 'nt-back': 'back', 'nt-edit': 'nt_edit', 'nt-pin-toggle': 'nt_pin', 'nt-del-ask': 'nt_del', 'nt-item': 'nt_item', 'nt-idone': 'nt_idone', 'nt-pinsw': 'nt_pinsw',
@@ -224,7 +225,7 @@ const BY_ACT = {
 };
 const TABS = ['home', 'services', 'allies', 'news', 'act', 'me'];
 // Los botones que solo cambian de pantalla: su explicación trae «Ir ahí» (así se puede recorrer toda la app con el Modo ayuda prendido)
-const NAV = new Set(['tab', 'me-open', 'me-back', 'al-open', 'al-home-open', 'al-back', 'svc-open', 'svc-consent', 'svc-back', 'fin-open', 'fin-home', 'fin-sub', 'fin-item-open', 'fin-item-back', 'fin-item-new', 'fin-item-edit', 'fin-item-form-back', 'fin-ev-open', 'fin-val-open', 'inv-open', 'inv-home', 'sp-open', 'sp-open-space', 'nt-open', 'nt-umbral', 'nt-tab', 'nt-open-note', 'nt-back', 'nt-cat-open', 'notices-back', 'act-back', 'dt-news', 'dt-next', 'dt-see', 'dt-fest', 'dt-back']);
+const NAV = new Set(['tab', 'me-open', 'me-back', 'al-open', 'al-home-open', 'al-back', 'svc-open', 'svc-consent', 'svc-back', 'fin-open', 'fin-home', 'fin-sub', 'fin-item-open', 'fin-item-back', 'fin-item-new', 'fin-item-edit', 'fin-item-form-back', 'fin-ev-open', 'fin-val-open', 'inv-open', 'inv-home', 'svcnav-umbral', 'svcnav-more', 'inv-main', 'inv-ents', 'sp-sub', 'sp-list', 'adv-section', 'ln-section', 'learn-back', 'sp-open', 'sp-open-space', 'nt-open', 'nt-umbral', 'nt-tab', 'nt-open-note', 'nt-back', 'nt-cat-open', 'notices-back', 'act-back', 'dt-news', 'dt-next', 'dt-see', 'dt-fest', 'dt-back']);
 
 window.MiHelp = function MiHelp(H) {
     const { S, T, esc } = H;
@@ -254,6 +255,7 @@ window.MiHelp = function MiHelp(H) {
             { k: 'fin2', sel: [rowOf('[data-act="fin-sub"]')] },
             { k: 'fin3', sel: [rowOf('[data-act="fin-month"]')] },
             { k: 'fin4', sel: ['[data-act="fin-download"]'] },
+            { k: 'svn', sel: ['[data-act="svcnav-umbral"]'] },
         ] },
         inv: { open: { tab: 'services', btn: '[data-act="inv-open"]', ready: '[data-act="inv-add"], [data-act="inv-ents"], [data-act="inv-filter"]' }, steps: [
             { k: 'inv1', sel: ['[data-act="inv-add"]'] },
@@ -261,6 +263,7 @@ window.MiHelp = function MiHelp(H) {
             { k: 'inv3', sel: [rowOf('[data-act="inv-filter"]')] },
             { k: 'inv4', sel: ['[data-act="inv-ents"]'] },
             { k: 'inv5', sel: ['[data-act="inv-rules"]'] },
+            { k: 'svn', sel: ['[data-act="svcnav-umbral"]'] },
         ] },
         notes: { open: { tab: 'services', btn: '[data-act="nt-open"]', ready: '[data-act="nt-new"], [data-act="nt-open-note"]' }, steps: [
             { k: 'notes1', sel: ['[data-act="nt-new"]'] },
@@ -273,6 +276,7 @@ window.MiHelp = function MiHelp(H) {
             { k: 'space1', sel: ['[data-act="sp-open-space"]'] },
             { k: 'space2', sel: ['[data-act="sp-new"]'] },
             { k: 'space3', sel: ['[data-act="sp-join"]'] },
+            { k: 'svn', sel: ['[data-act="svcnav-umbral"]'] },
         ] },
     };
 

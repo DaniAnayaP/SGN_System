@@ -640,6 +640,6 @@ window.MiSpace = function MiSpace(H) {
         if (t.dataset.spf !== undefined && P.f) { P.f[t.dataset.spf] = ['paidBy', 'newOwner'].includes(t.dataset.spf) ? Number(t.value) : t.value; return true; }
         return false;
     }
-    return { visible, paused, reset, view, modal, entry, dataCard, click, submit, input, change, afterMe, open, icon: COIN };
+    return { visible, paused, reset, view, modal, entry, dataCard, click, submit, input, change, afterMe, open, icon: COIN, navState: () => ({ page: P.page, sub: P.sub }) }; // navState: para la barra de abajo del servicio (mi-svcnav.js)
 };
 })();
