@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // «Mi cartera de servicios» · OPORTUNIDADES, pieza 1: INVERTIR (solo información + «Me interesa»; Daniel, 2026-12-12), dentro de la página /mi. Este archivo NO hace nada al cargarse: solo define window.MiOpp, y mi-app.js
 // lo arma con lo que necesita (su estado, sus textos, el acceso a la API y el pintado). Las rutas están en endOpportunitiesRoutes.js (/api/public/mi/opp/*).
-//   · Una pestaña «Oportunidades» en la barra de abajo, SOLO si el servidor dice opportunities.visible en /me (interruptor global abierto). Apagado: ni se pinta (sin parpadeo).
+//   · Una pantalla «Inversiones» (se abre desde la ficha de Umbral), SOLO si el servidor dice opportunities.visible en /me (interruptor global abierto). Apagado: ni se pinta (sin parpadeo).
 //   · Lista de ofertas publicadas (emisor, mínimo, plazo, rendimiento OBJETIVO «no garantizado», riesgo, modalidad, cupo usado) → detalle (qué es, en qué se usa, cómo sales, aviso de riesgo, aviso si la oferta la hace
 //     la misma empresa de la app) → mi perfil de inversionista (3 preguntas; solo yo veo mis respuestas) → «Me interesa» (monto entre el mínimo y el tope sugerido, riesgo permitido por mi perfil y dos casillas).
 //   · La app NUNCA pide ni mueve dinero ni guarda tarjetas o cuentas: invertir aquí es información; el contrato y el dinero se manejan fuera, con el emisor. El servidor vuelve a revisar todo.
@@ -18,7 +18,7 @@ const CAPS = { a: 2000, b: 10000, c: 30000 };
 
 const TXT = {
     es: {
-        navOpp: 'Oportunidades', o_title: 'Oportunidades', o_invest: 'Invertir', o_info: 'Aquí solo ves información. El dinero no pasa por esta app: si te interesa, el emisor te contacta y el contrato se firma con él.',
+        o_invest: 'Invertir', o_info: 'Aquí solo ves información. El dinero no pasa por esta app: si te interesa, el emisor te contacta y el contrato se firma con él.',
         o_legal: '*Rendimiento objetivo, NO garantizado. Puedes perder parte o todo tu dinero. No es asesoría financiera ni de inversión.', o_example: 'ejemplo', o_min: 'Mínimo', o_term: 'Plazo', o_months: '{n} meses', o_return: 'Rendimiento objetivo*',
         o_return_year: '{n}% anual', o_return_plain: 'Rendimiento objetivo (no garantizado)', o_risk: 'Riesgo', o_risk_low: 'Bajo', o_risk_medium: 'Medio', o_risk_high: 'Alto', o_mode_open: 'Abierta', o_mode_invite: 'Por invitación', o_used: 'Cupo usado',
         o_empty: 'Por ahora no hay ofertas publicadas.', o_loading_err: 'No se pudo cargar. Revisa tu conexión.', o_retry: 'Reintentar', o_back: 'Volver', o_open: 'Ver oferta',
@@ -39,7 +39,7 @@ const TXT = {
         o_ack2: 'Entiendo que esto es información y no asesoría, que el contrato y el dinero se manejan fuera de esta app, y que al enviar comparto con el emisor mi nombre, mi celular, el monto y el resultado de mi perfil.',
         o_consent: 'Al enviar, el emisor recibe solo tu nombre, tu celular, el monto y el resultado de tu perfil (nunca tus respuestas ni tus finanzas). [POR CONFIRMAR con abogado]', o_send: 'Enviar mi interés', o_sent: 'Interés enviado.',
         o_risk_block: 'Esta oferta es de riesgo {risk} y tu perfil es {profile}. No es para ti por ahora.', o_full: 'Esta oferta ya no tiene cupo.', o_below_min: 'Con tu perfil y tus ahorros, el máximo sugerido ({cap}) queda por debajo del mínimo de esta oferta ({min}). No es para ti por ahora.', o_closed_note: 'Esta oferta ya no recibe interés.', o_busy: 'Enviando…',
-        e_OPP_OFF: 'Oportunidades no está disponible por ahora.', o_e_AMOUNT: 'Escribe un monto en pesos enteros, mayor a cero.', o_e_AMOUNT_MIN: 'El mínimo de esta oferta es {n}.', o_e_AMOUNT_CAP: 'Para tu perfil y tus ahorros, el máximo sugerido es {n}. Es para que no pongas en riesgo lo que necesitas.',
+        e_OPP_OFF: 'Inversiones no está disponible por ahora.', o_e_AMOUNT: 'Escribe un monto en pesos enteros, mayor a cero.', o_e_AMOUNT_MIN: 'El mínimo de esta oferta es {n}.', o_e_AMOUNT_CAP: 'Para tu perfil y tus ahorros, el máximo sugerido es {n}. Es para que no pongas en riesgo lo que necesitas.',
         e_RISK_BLOCK: 'Esta oferta es de más riesgo del que acepta tu perfil. No es para ti por ahora.', e_ACKS: 'Marca las dos casillas para continuar.', e_NO_PROFILE: 'Primero haz tu perfil de inversionista.', e_PROFILE: 'Elige una respuesta en las tres preguntas.',
         e_ALREADY: 'Ya mostraste interés en esta oferta.', e_OFFER_CLOSED: 'Esta oferta ya no recibe interés.', e_FULL: 'Esta oferta ya no tiene cupo.', e_TOO_MANY_INTERESTS: 'Llegaste al máximo de intereses enviados.',
         e_NOT_WITHDRAWABLE: 'Este interés ya no se puede retirar.', e_WITHDRAW_EXPIRED: 'Ya pasó el plazo para retirarlo sin costo desde la app.',
@@ -69,7 +69,7 @@ const TXT = {
         m_opp_withdraw: 'Retira tu interés sin costo, dentro de los días que se permite.', m_opp_withdraw_e: 'Si cambiaste de idea al día siguiente.', m_opp_withdraw_yes: 'Confirma que retiras tu interés.', m_opp_withdraw_yes_e: 'El emisor ya no te contactará por esta oferta.', m_opp_reload: 'Intenta cargar la pantalla otra vez.', m_opp_reload_e: 'Cuando no había señal.',
     },
     en: {
-        navOpp: 'Opportunities', o_title: 'Opportunities', o_invest: 'Invest', o_info: 'Here you only see information. Money does not go through this app: if you are interested, the issuer contacts you and the contract is signed with them.',
+        o_invest: 'Invest', o_info: 'Here you only see information. Money does not go through this app: if you are interested, the issuer contacts you and the contract is signed with them.',
         o_legal: '*Target return, NOT guaranteed. You can lose part or all of your money. This is not financial or investment advice.', o_example: 'example', o_min: 'Minimum', o_term: 'Term', o_months: '{n} months', o_return: 'Target return*',
         o_return_year: '{n}% per year', o_return_plain: 'Target return (not guaranteed)', o_risk: 'Risk', o_risk_low: 'Low', o_risk_medium: 'Medium', o_risk_high: 'High', o_mode_open: 'Open', o_mode_invite: 'By invitation', o_used: 'Capacity used',
         o_empty: 'There are no published offers right now.', o_loading_err: 'Could not load. Check your connection.', o_retry: 'Try again', o_back: 'Back', o_open: 'See offer',
@@ -90,7 +90,7 @@ const TXT = {
         o_ack2: 'I understand this is information and not advice, that the contract and the money are handled outside this app, and that by sending I share with the issuer my name, my cell phone, the amount and my profile result.',
         o_consent: 'When you send, the issuer receives only your name, your cell phone, the amount and your profile result (never your answers or your finances). [POR CONFIRMAR con abogado]', o_send: 'Send my interest', o_sent: 'Interest sent.',
         o_risk_block: 'This offer is {risk} risk and your profile is {profile}. It is not for you for now.', o_full: 'This offer has no capacity left.', o_below_min: 'With your profile and savings, the suggested maximum ({cap}) is below the minimum for this offer ({min}). It is not for you for now.', o_closed_note: 'This offer no longer receives interest.', o_busy: 'Sending…',
-        e_OPP_OFF: 'Opportunities is not available right now.', o_e_AMOUNT: 'Enter an amount in whole pesos, greater than zero.', o_e_AMOUNT_MIN: 'The minimum for this offer is {n}.', o_e_AMOUNT_CAP: 'For your profile and your savings, the suggested maximum is {n}. It is so you do not put at risk what you need.',
+        e_OPP_OFF: 'Investments is not available right now.', o_e_AMOUNT: 'Enter an amount in whole pesos, greater than zero.', o_e_AMOUNT_MIN: 'The minimum for this offer is {n}.', o_e_AMOUNT_CAP: 'For your profile and your savings, the suggested maximum is {n}. It is so you do not put at risk what you need.',
         e_RISK_BLOCK: 'This offer is riskier than your profile accepts. It is not for you for now.', e_ACKS: 'Check both boxes to continue.', e_NO_PROFILE: 'First make your investor profile.', e_PROFILE: 'Choose an answer for the three questions.',
         e_ALREADY: 'You already showed interest in this offer.', e_OFFER_CLOSED: 'This offer no longer receives interest.', e_FULL: 'This offer has no capacity left.', e_TOO_MANY_INTERESTS: 'You reached the maximum number of interests sent.',
         e_NOT_WITHDRAWABLE: 'This interest can no longer be withdrawn.', e_WITHDRAW_EXPIRED: 'The period to withdraw it at no cost from the app has passed.',
@@ -250,9 +250,8 @@ window.MiOpp = function MiOpp(H) {
         if (O.offers === null) body = `<p class="mi-muted">${esc(T('loading'))}</p>`;
         else if (O.error && !O.offers.length) body = `<p class="mi-err" role="alert">${esc(O.error)}</p><button type="button" class="mi-btn block" data-act="opp-reload">${esc(T('o_retry'))}</button>`;
         else body = O.offers.length ? `<h2 class="mi-opp-h">${esc(T('i_list_h'))}</h2><div class="mi-list">${O.offers.map(offerCard).join('')}</div>` : `<p class="mi-empty">${esc(T('o_empty'))}</p>`;
-        // pieza 2 (Adelanto de quincena): cuando el servicio está abierto para esta persona, mi-app.js entrega la tira con las dos secciones; si no, la de siempre (solo «Invertir»)
-        const strip = (H.sectionTabs && H.sectionTabs('invest')) || `<div class="mi-opp-tabs" role="group"><span class="mi-opp-tab on" aria-current="true">${esc(T('o_invest'))}</span></div>`;
-        return `<main class="mi-main mi-opp mi-invest"><h1>${esc(T('o_title'))}</h1>${strip}
+        // Inversiones es su propia pantalla (Daniel, 2026-12-19): título «Inversiones» y nada de los otros servicios (Préstamos y Adelanto tienen la suya)
+        return `<main class="mi-main mi-opp mi-invest"><h1>${esc(T('svcInvTitle'))}</h1>
             <p class="mi-note">${esc(T('o_info'))}</p>${O.offers === null ? '' : heroHtml()}${body}<p class="mi-opp-legal">${esc(T('o_legal'))}</p></main>`;
     }
 

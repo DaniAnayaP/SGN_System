@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // «Mi cartera de servicios» · BARRA DE ABAJO DENTRO DE CADA SERVICIO (Daniel, 2026-12-18: «Si su propia opción y el botón de Umbral»), dentro de la página /mi (App 2, «Umbral»).
 // Este archivo NO hace nada al cargarse: solo define window.MiSvcNav, y mi-app.js lo arma con lo que necesita. Es la misma idea que ya tenía Notas:
-//   · Ya DENTRO de Finanzas, Facturas, Espacios, Aprender u Oportunidades, la barra de abajo deja de ser Inicio · Servicios · … y enseña las opciones PROPIAS del servicio;
+//   · Ya DENTRO de Finanzas, Facturas, Espacios, Aprender u Oportunidades (Inversiones, Préstamos y Adelanto, cada uno aparte), la barra de abajo deja de ser Inicio · Servicios · … y enseña las opciones PROPIAS del servicio;
 //     a la izquierda va «Umbral», que regresa al menú inicial (Inicio).
 //   · Los botones reusan las acciones que cada servicio ya tenía (fin-sub, inv-alerts, sp-sub, adv-section, ln-section…): aquí no hay lógica de los servicios, solo la barra y la ventana «Más» de Finanzas.
 //   · Notas trae su propia barra (nt.nav()) y no pasa por aquí. Todo texto que viene del servidor se escapa con esc() antes de pintarse.
@@ -21,7 +21,7 @@ const TXT = {
         m_inv_ents: 'Abre tus negocios o razones sociales: con cuáles pides factura.', m_inv_ents_e: 'Para dar de alta o editar tu RFC.',
         m_sp_sub: 'Cambia de sección del espacio: Gastos, Cuentas, Metas, Personas o Historial.', m_sp_sub_e: 'Para pasar de los gastos a quién le debe a quién.',
         m_sp_list: 'Vuelve a la lista de tus espacios compartidos.', m_sp_list_e: 'Para abrir otro espacio.',
-        m_opp_section: 'Cambia de sección de Oportunidades: Invertir, Adelanto o Préstamos.', m_opp_section_e: 'Para pasar de Invertir a Préstamos.',
+        m_opp_section: 'Es la sección donde estás. Para ir a otro servicio, toca «Umbral».', m_opp_section_e: 'Para pasar de Inversiones a Préstamos, primero toca «Umbral».',
         m_learn_back: 'Vuelve a la lista de videos y guías.', m_learn_back_e: 'Para ver todos tus videos.',
     },
     en: {
@@ -35,7 +35,7 @@ const TXT = {
         m_inv_ents: 'Opens your businesses (tax IDs): which ones you ask invoices for.', m_inv_ents_e: 'To add or edit your RFC.',
         m_sp_sub: 'Changes the section of the space: Expenses, Balances, Goals, People or History.', m_sp_sub_e: 'To go from the expenses to who owes whom.',
         m_sp_list: 'Goes back to the list of your shared spaces.', m_sp_list_e: 'To open another space.',
-        m_opp_section: 'Changes the Opportunities section: Invest, Advance or Loans.', m_opp_section_e: 'To go from Invest to Loans.',
+        m_opp_section: 'This is the section you are in. To go to another service, tap “Umbral”.', m_opp_section_e: 'To go from Investments to Loans, tap “Umbral” first.',
         m_learn_back: 'Goes back to the list of videos and guides.', m_learn_back_e: 'To see all your videos.',
     },
 };
@@ -104,11 +104,11 @@ window.MiSvcNav = function MiSvcNav(H) {
         }
         if (svc === 'learn') return { name: T('svn_learn'), items: [{ act: 'learn-back', data: {}, label: T('svn_learn'), icon: IC.play, current: true }] };
         if (svc === 'opp') {
-            const items = []; const loanOn = x.ln && x.ln.active(); const advOn = !loanOn && x.adv && x.adv.active();
-            if (x.opp && x.opp.visible()) items.push({ act: 'adv-section', data: { id: 'invest' }, label: T('o_invest'), icon: IC.trend, current: !loanOn && !advOn });
-            if (x.adv && x.adv.visible()) items.push({ act: 'adv-section', data: { id: 'adv' }, label: T('a_tab'), icon: IC.coin, current: advOn });
-            if (x.ln && x.ln.visible()) items.push({ act: 'ln-section', data: { id: 'loan' }, label: T('l_tab'), icon: IC.hand, current: loanOn });
-            return { name: T('o_title'), items };
+            // Cada servicio de Oportunidades es su propia pantalla (Daniel, 2026-12-19): la barra lleva solo lo suyo; para ir a otro se pasa por «Umbral»
+            const loanOn = x.ln && x.ln.active(); const advOn = !loanOn && x.adv && x.adv.active();
+            if (loanOn) return { name: T('svcLoanTitle'), items: [{ act: 'ln-section', data: { id: 'loan' }, label: T('l_tab'), icon: IC.hand, current: true }] };
+            if (advOn) return { name: T('a_tab'), items: [{ act: 'adv-section', data: { id: 'adv' }, label: T('a_tab'), icon: IC.coin, current: true }] };
+            return { name: T('svcInvTitle'), items: [{ act: 'adv-section', data: { id: 'invest' }, label: T('o_invest'), icon: IC.trend, current: true }] };
         }
         return { name: '', items: [] };
     }

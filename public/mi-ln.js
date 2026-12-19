@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // «Mi cartera de servicios» · OPORTUNIDADES, pieza 3: PRÉSTAMOS CON UN PRESTAMISTA ALIADO (Daniel, 2026-12-12), dentro de la página /mi. Este archivo NO hace nada al cargarse: solo define window.MiLoan, y mi-app.js lo arma con lo que
 // necesita (su estado, sus textos, el acceso a la API y el pintado). Las rutas están en endLoanRoutes.js (/api/public/mi/loan/*).
-//   · Es una tercera sección DENTRO de la pestaña «Oportunidades» («Invertir | Adelanto | Préstamos») y solo sale si el servidor dice opportunities.loan.visible en /me: los DOS interruptores de SGN abiertos. Apagado: ni se pinta.
+//   · Es su propia pantalla («Préstamos», se abre desde su ficha de Umbral; antes iba junto a «Invertir | Adelanto» en «Oportunidades») y solo sale si el servidor dice opportunities.loan.visible en /me: los DOS interruptores de SGN abiertos. Apagado: ni se pinta.
 //   · SGN NO presta ni capta dinero: el préstamo lo hace un prestamista autorizado ALIADO y esta app no mueve dinero ni confirma pagos (el equipo de SGN anota el depósito y los pagos que el aliado le reporta).
 //   · Todo lo de negocio lo calcula el SERVIDOR (nivel, tope, costo total, cuota, tope por ingreso): aquí solo se enseña. El simulador pregunta al servidor (GET /loan/quote); lo que se escribe se revisa antes solo para no gastar llamadas.
 //   · Privacidad: el prestamista recibe SOLO un resumen de números de ingresos (7 días, por solicitud, con consentimiento y revocable). Antes de aceptar se enseña EXACTAMENTE qué se manda y qué nunca se manda.
@@ -198,12 +198,6 @@ window.MiLoan = function MiLoan(H) {
         if (active() && S.tab === 'opp' && !S.view && !S.modal) H.render();
     }
     function enter() { L.on = true; L.form = freshForm(); L.pick = freshPick(); load(); }
-
-    // La tira de secciones de Oportunidades cuando «Préstamos» está abierto para la persona: «Invertir | Adelanto (si lo tiene) | Préstamos». Invertir y Adelanto se mueven con los clics de mi-adv.js (adv-section); Préstamos con ln-section
-    function tabs(current, withAdv, withInvest) { // withInvest = false: la persona solo tiene Préstamos abierto (UMBRAL) y la sección «Invertir» no sale
-        const one = (id, label, act) => `<button type="button" class="mi-opp-tab${current === id ? ' on' : ''}" data-act="${act}" data-id="${id}" ${current === id ? 'aria-current="true"' : ''}>${esc(label)}</button>`;
-        return `<div class="mi-opp-tabs" role="group">${withInvest === false ? '' : one('invest', T('o_invest'), 'adv-section')}${withAdv ? one('adv', T('a_tab'), 'adv-section') : ''}${one('loan', T('l_tab'), 'ln-section')}</div>`;
-    }
 
     // ---- lo que se puede pedir (todo viene calculado del servidor: aquí solo se escoge y se enseña) ----
     const rowOf = (label, value) => `<div><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
@@ -520,7 +514,7 @@ window.MiLoan = function MiLoan(H) {
     function view() {
         const d = L.data;
         const legal = `<p class="mi-opp-legal">${esc(T('l_ln_legal'))}</p>`;
-        if (d === null) return `<main class="mi-main mi-opp mi-ln"><h1>${esc(T('o_title'))}</h1>${H.sectionTabs ? H.sectionTabs('loan') : ''}<p class="mi-note">${esc(T('l_info'))}</p><p class="mi-muted">${esc(T('loading'))}</p>${legal}</main>`;
+        if (d === null) return `<main class="mi-main mi-opp mi-ln"><h1>${esc(T('svcLoanTitle'))}</h1><p class="mi-note">${esc(T('l_info'))}</p><p class="mi-muted">${esc(T('loading'))}</p>${legal}</main>`;
         if (L.pick.screen !== 'home' && (!canAsk(d) || needsVerify(d))) L.pick = freshPick(); // algo cambió (ya hay un préstamo, falta verificar…): se vuelve a la oferta
         if (L.pick.screen === 'confirm') {
             const cv = confirmView(d);
@@ -528,7 +522,7 @@ window.MiLoan = function MiLoan(H) {
             L.pick.screen = 'pick';
         }
         if (L.pick.screen === 'pick') return `<main class="mi-main mi-opp mi-ln mi-ln-flow">${pickView(d)}${legal}</main>`;
-        return `<main class="mi-main mi-opp mi-ln"><h1>${esc(T('o_title'))}</h1>${H.sectionTabs ? H.sectionTabs('loan') : ''}<p class="mi-note">${esc(T('l_info'))}</p>${homeBody(d)}${legal}</main>`;
+        return `<main class="mi-main mi-opp mi-ln"><h1>${esc(T('svcLoanTitle'))}</h1><p class="mi-note">${esc(T('l_info'))}</p>${homeBody(d)}${legal}</main>`;
     }
     function modal(m) {
         const find = () => { const d = L.data; if (!d) return null; return (d.current && String(d.current.id) === String(m.id)) ? d.current : ((d.history || []).find((x) => String(x.id) === String(m.id)) || null); };
@@ -649,6 +643,6 @@ window.MiLoan = function MiLoan(H) {
         if (t.id === 'mi-ln-ally') { L.form.allyId = Number(t.value) || 0; L.form.terms = 0; L.form.amount = ''; L.form.error = ''; L.qs = { key: '', list: [], err: '' }; if (L.data) ensureForm(L.data); H.render(); askQuotes(true); return true; }
         return false;
     }
-    return { visible, active, reset, enter, view, modal, click, submit, input, change, tabs, icon: ICON_COIN };
+    return { visible, active, reset, enter, view, modal, click, submit, input, change, icon: ICON_COIN };
 };
 })();

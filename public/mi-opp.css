@@ -1,8 +1,5 @@
 /* Mi cartera de servicios · Oportunidades, pieza 1 (Invertir): estilos de la pestaña «Oportunidades» de /mi. Usa las mismas variables de mi-app.css (claro y oscuro). Sin letras ni imágenes de otros sitios. */
 .mi-opp h1 { overflow-wrap: anywhere; }
-.mi-opp-tabs { display: inline-flex; background: var(--mi-soft); border-radius: 10px; padding: 3px; justify-self: start; }
-.mi-opp-tab { padding: .35rem .9rem; border-radius: 8px; font-weight: 700; font-size: .85rem; color: var(--mi-muted); min-height: 2rem; display: inline-flex; align-items: center; }
-.mi-opp-tab.on { background: var(--mi-card); color: var(--mi-text); box-shadow: var(--mi-shadow); }
 .mi-opp-offer { display: grid; gap: .45rem; width: 100%; text-align: left; padding: .9rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); color: var(--mi-text); box-shadow: var(--mi-shadow); }
 .mi-opp-offer b { font-size: 1.05rem; line-height: 1.25; overflow-wrap: anywhere; }
 .mi-opp-offer:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }

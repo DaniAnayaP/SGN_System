@@ -1,8 +1,4 @@
 /* Mi cartera de servicios · Oportunidades, pieza 2 (Adelanto de quincena): estilos de la sección dentro de la pestaña «Oportunidades» de /mi. Usa las variables de mi-app.css (claro y oscuro) y las clases de mi-opp.css. Sin letras ni imágenes de otros sitios. */
-/* la tira «Invertir | Adelanto de quincena»: los botones se ven igual que el «Invertir» de siempre (que era un span) */
-button.mi-opp-tab { border: 0; background: transparent; font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
-button.mi-opp-tab.on { cursor: default; }
-button.mi-opp-tab:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .mi-adv-form { display: grid; gap: .8rem; }
 .mi-adv-form .mi-field input[type="text"], .mi-adv-form .mi-field input[type="password"] { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font-size: 1rem; }
 .mi-adv-form .mi-field input.mi-opp-big { font-size: 1.35rem; font-weight: 700; }

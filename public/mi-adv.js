@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // «Mi cartera de servicios» · OPORTUNIDADES, pieza 2: ADELANTO DE QUINCENA (Daniel, 2026-12-12), dentro de la página /mi. Este archivo NO hace nada al cargarse: solo define window.MiAdv, y mi-app.js lo arma con lo que
 // necesita (su estado, sus textos, el acceso a la API y el pintado). Las rutas están en endAdvanceRoutes.js (/api/public/mi/adv/*).
-//   · Es una sección DENTRO de la pestaña «Oportunidades» (junto a «Invertir»), y solo sale si el servidor dice opportunities.advance.visible en /me: los DOS interruptores de SGN abiertos y una empresa que dio de alta
+//   · Es su propia pantalla («Adelanto de quincena», se abre desde una tarjeta en «Servicios»; antes iba junto a «Invertir» en «Oportunidades»), y solo sale si el servidor dice opportunities.advance.visible en /me: los DOS interruptores de SGN abiertos y una empresa que dio de alta
 //     a la persona como trabajadora. Apagado: ni se pinta (sin parpadeo).
 //   · Es un adelanto entre el trabajador y SU PROPIA empresa: la app nunca presta ni mueve dinero. Si la empresa no confirmó la quincena no se puede pedir. Si la confirmó se ve el neto, el tope, el costo, el mínimo,
 //     el monto en múltiplos de $50 y el COSTO TOTAL antes de aceptar; se pide marcar la autorización por escrito del descuento y escribir el PIN real. El servidor vuelve a revisar todo (tope, múltiplos, uno a la vez).
@@ -16,7 +16,7 @@
 'use strict';
 const TXT = {
     es: {
-        a_tab: 'Adelanto de quincena', a_info: 'Es un adelanto entre tú y tu empresa. Esta app no te presta dinero ni lo mueve: tu empresa te lo da y lo descuenta de tu quincena.',
+        a_tab: 'Adelanto de quincena', a_card_sub: 'Lo da tu empresa y se descuenta de tu quincena.', a_info: 'Es un adelanto entre tú y tu empresa. Esta app no te presta dinero ni lo mueve: tu empresa te lo da y lo descuenta de tu quincena.',
         a_none: 'Tu empresa aún no confirma tu quincena. Pídele a Recursos Humanos que la confirme.', a_disputed: 'Avisaste que esta quincena no es la tuya. Tu empresa lo revisará; mientras tanto no puedes pedir un adelanto con ella.',
         a_paydate: 'Se paga el', a_cost_val: '{n}% del adelanto, un solo pago',
         a_ask: '¿Cuánto necesitas? (en pesos)', a_hint: 'De {min} a {max}, en múltiplos de {step}.', a_q_adv: 'Adelanto', a_q_cost: 'Costo', a_q_when: 'de tu quincena del {date}',
@@ -59,7 +59,7 @@ const TXT = {
         m_adv_wrong: 'Avisa a tu empresa que la quincena que confirmó no es la tuya.', m_adv_wrong_e: 'Si el neto está mal.', m_adv_reload: 'Intenta cargar la pantalla otra vez.', m_adv_reload_e: 'Cuando no había señal.',
     },
     en: {
-        a_tab: 'Payroll advance', a_info: 'This is an advance between you and your employer. This app does not lend or move money: your employer gives it to you and deducts it from your pay.',
+        a_tab: 'Payroll advance', a_card_sub: 'Your employer gives it and deducts it from your pay.', a_info: 'This is an advance between you and your employer. This app does not lend or move money: your employer gives it to you and deducts it from your pay.',
         a_none: 'Your employer has not confirmed your pay yet. Ask Human Resources to confirm it.', a_disputed: 'You said this pay period is not yours. Your employer will review it; meanwhile you cannot request an advance with it.',
         a_paydate: 'Paid on', a_cost_val: '{n}% of the advance, one payment',
         a_ask: 'How much do you need? (in pesos)', a_hint: 'From {min} to {max}, in multiples of {step}.', a_q_adv: 'Advance', a_q_cost: 'Cost', a_q_when: 'from your pay of {date}',
@@ -167,12 +167,6 @@ window.MiAdv = function MiAdv(H) {
         if (active() && S.tab === 'opp' && !S.view && !S.modal) H.render();
     }
     function enter() { A.on = true; A.form = freshForm(); A.pick = freshPick(); load(); }
-
-    // Las dos secciones de Oportunidades: lo que mi-opp.js pinta debajo del título. Sin el servicio de adelanto, la barra de siempre (solo «Invertir»)
-    function tabs(current) {
-        const one = (id, label) => `<button type="button" class="mi-opp-tab${current === id ? ' on' : ''}" data-act="adv-section" data-id="${id}" ${current === id ? 'aria-current="true"' : ''}>${esc(label)}</button>`;
-        return `<div class="mi-opp-tabs" role="group">${one('invest', T('o_invest'))}${one('adv', T('a_tab'))}</div>`;
-    }
 
     // ---- lo que se puede pedir (el tope lo calculó el servidor con lo que confirmó la empresa: aquí solo se escoge y se enseña) ----
     const rowOf = (label, value) => `<div><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
@@ -354,7 +348,7 @@ window.MiAdv = function MiAdv(H) {
     function view() {
         const d = A.data;
         const legal = `<p class="mi-opp-legal">${esc(T('a_legal'))}</p>`;
-        const head = `<h1>${esc(T('o_title'))}</h1>${H.sectionTabs ? H.sectionTabs('adv') : tabs('adv')}<p class="mi-note">${esc(T('a_info'))}</p>`;
+        const head = `<h1>${esc(T('a_tab'))}</h1><p class="mi-note">${esc(T('a_info'))}</p>`;
         if (d === null) return `<main class="mi-main mi-opp mi-adv">${head}<p class="mi-muted">${esc(T('loading'))}</p>${legal}</main>`;
         const wp = wpOfForm(d);
         if (A.pick.screen !== 'home' && !canAsk(d, wp)) A.pick = freshPick(); // algo cambió (ya hay un adelanto, la quincena se avisó como equivocada…): se vuelve a la oferta
@@ -491,6 +485,6 @@ window.MiAdv = function MiAdv(H) {
         if (t.id === 'mi-adv-ack') { A.form.ack = t.checked; clearError(); return true; }
         return false;
     }
-    return { visible, active, reset, enter, view, modal, click, submit, input, change, tabs, icon: ICON_WALLET };
+    return { visible, active, reset, enter, view, modal, click, submit, input, change, icon: ICON_WALLET };
 };
 })();

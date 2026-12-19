@@ -299,23 +299,17 @@ const vf = typeof window.MiVerify === 'function'
     ? window.MiVerify({ S, T, esc, api, fail, errText, toast, render, locale, phone: ph, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), langSwitch: (center) => langSwitch(center), goMe: () => { S.tab = 'me'; S.view = 'me-security'; render(); window.scrollTo(0, 0); } })
     : null;
 // Oportunidades · Invertir (pieza 1): mi-opp.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin la pestaña.
-// Oportunidades · Adelanto de quincena (pieza 2): vive dentro de la pestaña Oportunidades; mi-adv.js tampoco hace nada por su cuenta. opp lo consulta por sectionTabs (la tira «Invertir | Adelanto»), que solo sale si la persona tiene el servicio.
+// Oportunidades · Adelanto de quincena (pieza 2): vive dentro de la pestaña Oportunidades; mi-adv.js tampoco hace nada por su cuenta. desde 2026-12-19 cada servicio es su propia pantalla (sin la tira «Invertir | Adelanto | Préstamos»).
 const adv = typeof window.MiAdv === 'function'
-    ? window.MiAdv({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), sectionTabs: (current) => sectionTabs(current) })
+    ? window.MiAdv({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 const opp = typeof window.MiOpp === 'function'
-    ? window.MiOpp({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), sectionTabs: (current) => sectionTabs(current) })
+    ? window.MiOpp({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Oportunidades · Préstamos con un prestamista aliado (pieza 3): una tercera sección dentro de la pestaña Oportunidades; mi-ln.js tampoco hace nada por su cuenta.
 const ln = typeof window.MiLoan === 'function'
-    ? window.MiLoan({ S, T, esc, api, fail, errText, toast, render, locale, verifyBanner: (info) => (vf ? vf.banner(info) : ''), lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), sectionTabs: (current) => sectionTabs(current) })
+    ? window.MiLoan({ S, T, esc, api, fail, errText, toast, render, locale, verifyBanner: (info) => (vf ? vf.banner(info) : ''), lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
-// La tira de secciones de Oportunidades («Invertir | Adelanto | Préstamos»): solo salen las que la persona tiene; sin ninguna, mi-opp.js pinta la de siempre (solo «Invertir»)
-function sectionTabs(current) {
-    if (ln && ln.visible()) return ln.tabs(current, !!(adv && adv.visible()), !!(opp && opp.visible()));
-    return adv && adv.visible() ? adv.tabs(current) : '';
-}
-
 // Aprender (pieza 3): su propia pestaña con los videos y guías de los negocios de la persona; mi-learn.js tampoco hace nada por su cuenta. goTab lo usa la tarjeta de Inicio.
 const lrn = typeof window.MiLearn === 'function'
     ? window.MiLearn({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), goTab: (tab) => { S.backTo = 'home'; S.tab = tab; S.view = ''; render(); if (lrn) lrn.enter(); window.scrollTo(0, 0); } })
@@ -461,7 +455,7 @@ function screenTitle() {
     if (v === 'fin') return T('f_title');
     if (ME_SCREENS[v]) return T(ME_SCREENS[v][0]);
     if (dt && dt.owns(v)) return dt.title(v);
-    if (S.tab === 'opp') return ln && ln.active() ? T('l_tab') : adv && adv.active() ? T('a_tab') : T('navOpp');
+    if (S.tab === 'opp') return ln && ln.active() ? T('svcLoanTitle') : adv && adv.active() ? T('a_tab') : T('svcInvTitle');
     if (S.tab === 'learn') return T('navLearn');
     return T({ home: 'navHome', services: 'navServices', allies: 'navAllies', news: 'navNews', act: 'navAct', me: 'navMe' }[S.tab] || 'navHome');
 }
@@ -627,7 +621,7 @@ function umDefs() {
         { id: 'invoices', tile: 'inv', sub: T('i_tile_sub'), badge: invBadge, ...mk('data-act="inv-open"') },
         { id: 'connect', sub: T('svcConnectSub') },
         { id: 'gps', sub: T('svcGpsSub') },
-        { id: 'invest', tile: 'opp', sub: T('svcOppSub'), ...mk('data-act="svc-open" data-svc="opp"') }, // Inversiones (la sección «Invertir» de Oportunidades)
+        { id: 'invest', tile: 'opp', sub: T('svcOppSub'), ...mk('data-act="svc-open" data-svc="opp"') }, // Inversiones (su propia pantalla)
         { id: 'loans', tile: 'loan', sub: T('svcLoanSub'), ...mk('data-act="svc-open" data-svc="loan"') }, // Préstamos con un prestamista aliado
         { id: 'spaces', tile: 'team', sub: T('svcTeamSub'), ...mk(needsConsent ? 'data-act="svc-consent"' : 'data-act="sp-open"') }, // Plan Equipo = Espacios compartidos
         { id: 'notes', tile: 'notes', sub: T('n_tile_sub'), ...mk('data-act="nt-open"') }, // Notas (Daniel, 2026-12-18: «debe ser también un servicio como Finanzas»): su prueba y su contrato, como los demás
@@ -750,9 +744,14 @@ function focusAdd(tries) { // la lista de aliados se carga primero: reintenta un
         if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'center' }); } else if ((tries || 0) < 12) focusAdd((tries || 0) + 1);
     }, tries ? 120 : 60);
 }
+// «Adelanto de quincena» no es una de las fichas de Umbral (lo da la empresa de la persona, no SGN): si lo tiene, aparece aquí como tarjeta propia
+function advCard() {
+    if (!(adv && adv.visible())) return '';
+    return `<section class="mi-card" data-svc-part="advance"><h2>${esc(T('a_tab'))}</h2><p class="mi-muted" style="margin:0">${esc(T('a_card_sub'))}</p><button type="button" class="mi-btn block" data-act="svc-open" data-svc="adv">${esc(T('open'))}</button></section>`;
+}
 function servicesView() {
     // Notas ya es una ficha más de la lista de UMBRAL (umDefs): se ve siempre, con su prueba y su contrato (su precio lo define Daniel más adelante)
-    return `<main class="mi-main">${ownedPart()}
+    return `<main class="mi-main">${ownedPart()}${advCard()}
         <section class="um-wrap" data-svc-part="umbral">${cartTiles()}</section></main>`;
 }
 // «Cuenta» (antes «Yo») ampliada (Daniel, 2026-12-13): Seguridad (cambiar el PIN y cerrar sesión en otros aparatos), Ayuda y soporte, y Privacidad y términos (solo si SGN ya publicó esos textos)
@@ -1394,11 +1393,12 @@ root.addEventListener('click', async (event) => {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); if (dt) dt.langChanged(); break; // los textos de las fechas vienen del servidor: se piden otra vez en el idioma nuevo
         case 'tab': if (el.dataset.openAdd) S.addOpen = true; /* «Agregar mi primer servicio» de Inicio: llega con el formulario ya abierto */ gotoTab(el.dataset.tab); if (el.dataset.openAdd) focusAdd(); break;
-        case 'svc-open': { // «Inversiones» y «Préstamos» abren la pestaña de Oportunidades (cada una en su sección); Aprender, la suya
+        case 'svc-open': { // «Inversiones», «Préstamos» y «Adelanto de quincena» abren cada uno su propia pantalla (por dentro comparten la pestaña 'opp'); Aprender, la suya
             S.backTo = S.tab === 'home' ? 'home' : S.tab === 'allies' ? 'allies' : 'services';
             const svc = el.dataset.svc;
-            gotoTab(svc === 'opp' || svc === 'loan' ? 'opp' : 'learn');
+            gotoTab(svc === 'opp' || svc === 'loan' || svc === 'adv' ? 'opp' : 'learn');
             if (svc === 'loan' && ln && ln.visible()) await ln.click('ln-section', el);
+            if (svc === 'adv' && adv && adv.visible()) await adv.click('adv-section', { dataset: { id: 'adv' } });
             window.scrollTo(0, 0); break;
         }
         case 'svc-consent': S.backTo = 'services'; if (fin) fin.open(); window.scrollTo(0, 0); break; // Plan Equipo sin el aviso de privacidad de Finanzas: se abre solo para aceptarlo
