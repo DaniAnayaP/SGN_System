@@ -197,7 +197,7 @@ function readNoticePrefs(body, current) {
 // pantalla; el aviso espera en la campana). types = el nivel de un tipo que se aparta del general (sin llave = igual que el general). quiet = horario sin avisos: lo que llega en ese rato espera y se manda al terminar (lo de Seguridad siempre sale).
 // Se guarda como JSON en ec_persons.push_prefs (vacío = todo de fábrica). Los tipos son los mismos de la campana.
 // «Ayuda y soporte» (Daniel, 2026-12-14): los recorridos de la app que la persona ya vio (para el «Nuevo / ✓ Visto» y para que «Conocer la app» salga solo la primera vez). Una lista de ids cortos; nada más se guarda.
-const TOUR_IDS = ['start', 'fin', 'inv', 'space', 'notes'];
+const TOUR_IDS = ['start', 'fin', 'inv', 'space', 'notes', 'calendar'];
 const normTours = (raw) => { const seen = new Set(String(raw || '').split(',')); return TOUR_IDS.filter((id) => seen.has(id)); };
 const PUSH_MODES = ['full', 'one', 'none'];
 const PUSH_MODE_DEFAULT = 'one';

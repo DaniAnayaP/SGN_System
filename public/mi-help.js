@@ -6,7 +6,7 @@
 //   · MODO AYUDA: mientras está prendido, tocar un botón explica qué es («Qué es», «Ejemplo») SIN ejecutarlo; se apaga con la «×» de la píldora. En las pestañas de abajo, la explicación trae «Ir ahí» para poder recorrer la app sin apagarlo.
 //   · Todo se dibuja FUERA de #root (la app vuelve a dibujar su pantalla a cada rato): nada se pierde. mi-help.js no hace nada por su cuenta: mi-app.js lo arma con lo que necesita (sin él, Ayuda y soporte queda como siempre).
 (function () {
-const SVC = ['fin', 'inv', 'space', 'notes'];
+const SVC = ['fin', 'inv', 'space', 'notes', 'calendar'];
 const TXT = {
     es: {
         h_title: 'Recorridos', h_hint: 'Te explican la app sobre la pantalla real, una cosa a la vez.', h_new: 'Nuevo', h_seen: '✓ Visto',
@@ -276,6 +276,16 @@ window.MiHelp = function MiHelp(H) {
             { k: 'notes4', sel: ['[data-act="nt-tab"][data-screen="cats"]'] },
             { k: 'notes5', sel: ['[data-act="nt-umbral"]'] },
         ] },
+        // Calendario: abre el servicio en la pantalla del mes y espera a que el mes termine de cargar (la cuadrícula) o a que falle (el botón «Reintentar»): si no, «Tus días» y «Lo de ese día» se saltarían por no verse todavía. Sin conexión ni datos esos dos pasos se saltan solos; los de la barra de abajo siempre salen
+        calendar: { open: { tab: 'services', btn: '[data-act="cal-open"]', ready: '.cl-grid, [data-act="cal-retry"]' }, steps: [
+            { k: 'cal1', sel: ['.cl-mbar'] },
+            { k: 'cal2', sel: ['.cl-grid'] },
+            { k: 'cal3', sel: ['.cl-day'] },
+            { k: 'cal4', sel: ['[data-act="cal-new"]'] },
+            { k: 'cal5', sel: ['[data-act="cal-tab"][data-screen="agenda"]'] },
+            { k: 'cal6', sel: ['[data-act="cal-tab"][data-screen="layers"]'] },
+            { k: 'cal7', sel: ['[data-act="cal-umbral"]'] },
+        ] },
         space: { open: { tab: 'services', btn: '[data-act="sp-open"]', ready: '[data-act="sp-new"], [data-act="sp-join"], [data-act="sp-open-space"]' }, steps: [
             { k: 'space1', sel: ['[data-act="sp-open-space"]'] },
             { k: 'space2', sel: ['[data-act="sp-new"]'] },
@@ -333,9 +343,15 @@ window.MiHelp = function MiHelp(H) {
         if (!el) { spot.style.opacity = '0'; return; }
         const b = boxOf(el);
         spot.style.opacity = '1'; spot.style.left = `${b.left}px`; spot.style.top = `${b.top}px`; spot.style.width = `${b.width}px`; spot.style.height = `${b.height}px`;
-        const room = window.innerHeight - (b.top + b.height);
-        if (room > bub.offsetHeight + 24 && b.top + b.height < window.innerHeight * 0.55) { bub.style.top = `${b.top + b.height + 12}px`; bub.style.bottom = 'auto'; }
+        const room = window.innerHeight - (b.top + b.height); const need = bub.offsetHeight + 24;
+        // debajo si cabe y lo marcado está en la parte de arriba; si no, encima si cabe; si no cabe en ninguno (celular chico con algo alto marcado), del lado que tenga más espacio
+        const under = room > need && b.top + b.height < window.innerHeight * 0.55 ? true : (b.top > need ? false : room >= b.top);
+        if (under) { bub.style.top = `${b.top + b.height + 12}px`; bub.style.bottom = 'auto'; }
         else { bub.style.bottom = `${window.innerHeight - b.top + 12}px`; bub.style.top = 'auto'; }
+        // la burbuja nunca se sale de la pantalla: si no cabe, se pega al borde y tapa un poco lo marcado (que sigue resaltado)
+        const rb = bub.getBoundingClientRect();
+        if (rb.top < 8) { bub.style.top = '8px'; bub.style.bottom = 'auto'; }
+        else if (rb.bottom > window.innerHeight - 8) { bub.style.bottom = '8px'; bub.style.top = 'auto'; }
     }
     async function showStep() {
         if (!run) return;
@@ -470,7 +486,7 @@ window.MiHelp = function MiHelp(H) {
     }
 
     // ---- la tarjeta de Cuenta › Ayuda y soporte ----
-    const ICON = { start: '◎', fin: '＄', inv: '▤', space: '⌂', notes: '✎' };
+    const ICON = { start: '◎', fin: '＄', inv: '▤', space: '⌂', notes: '✎', calendar: '▦' };
     function card() {
         const rows = list().map((id) => `<button type="button" class="mih-row-btn" data-act="hlp-tour" data-id="${id}"><i class="mih-ic" aria-hidden="true">${ICON[id]}</i><span class="mih-rt"><b>${esc(T(`h_t_${id}`))}</b><small>${esc(T(`h_t_${id}_sub`))}</small></span><span class="mih-tag${seen(id) ? ' seen' : ''}">${esc(T(seen(id) ? 'h_seen' : 'h_new'))}</span></button>`).join('');
         return `<section class="mi-card mih-card"><h2>${esc(T('h_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('h_hint'))}</p><div class="mih-list">${rows}</div></section>

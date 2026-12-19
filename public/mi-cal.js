@@ -75,6 +75,14 @@ const TXT = {
 // Ayuda (Modo ayuda): el texto de lo que hace cada botón, con un ejemplo; mi-help.js sabe a qué botón corresponde cada uno
 const HELP = {
     es: {
+        h_t_calendar: 'Calendario', h_t_calendar_sub: 'Tus eventos y lo que viene de tus servicios',
+        h_s_cal1_t: 'El mes', h_s_cal1_w: 'Con las flechas cambias de mes y «Hoy» te regresa a la fecha de hoy.', h_s_cal1_e: 'Estás viendo marzo y tocas «Hoy» para volver al mes actual.',
+        h_s_cal2_t: 'Tus días', h_s_cal2_w: 'Cada cuadro es un día. Los puntos de color dicen que ese día tiene algo. Toca un día para verlo abajo.', h_s_cal2_e: 'Tocas el 15 y abajo ves tu cita del dentista.',
+        h_s_cal3_t: 'Lo de ese día', h_s_cal3_w: 'Aquí salen las cosas del día que elegiste: tus eventos, tus notas con fecha y lo de tus otros servicios.', h_s_cal3_e: 'Ves tu evento de las 10:00 y una nota con fecha ese mismo día.',
+        h_s_cal4_t: 'Nuevo evento', h_s_cal4_w: 'Abre una hoja para crear un evento: título, día, hora, lugar y color. También puedes pedir que te avise antes.', h_s_cal4_e: 'Creas «Cena de Navidad» y pides un aviso un día antes.',
+        h_s_cal5_t: 'Agenda', h_s_cal5_w: 'Es la lista de lo que viene, día por día. También puedes ver lo que ya pasó.', h_s_cal5_e: 'Revisas qué tienes en los próximos días sin abrir el mes.',
+        h_s_cal6_t: 'Capas', h_s_cal6_w: 'Aquí eliges qué aparece en tu Calendario: tus eventos, tus notas y lo de tus servicios. Lo que no tienes contratado sale con candado.', h_s_cal6_e: 'Apagas «Notas» y dejas solo tus eventos.',
+        h_s_cal7_t: 'Volver a Umbral', h_s_cal7_w: 'Este botón te regresa al menú inicial de la app, donde están todos tus servicios.', h_s_cal7_e: 'Terminas de revisar tu día y vuelves a Inicio.',
         m_cal_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_cal_umbral_e: 'Sales del Calendario y regresas a Inicio.', m_cal_tab: 'Cambia de pantalla dentro del Calendario: el mes, la agenda o las capas.', m_cal_tab_e: 'Para pasar del mes a la agenda.',
         m_cal_prev: 'Muestra el mes anterior.', m_cal_prev_e: 'Ver qué hiciste en noviembre.', m_cal_next: 'Muestra el mes siguiente.', m_cal_next_e: 'Ver cómo viene enero.', m_cal_today: 'Te regresa al mes de hoy y marca el día de hoy.', m_cal_today_e: 'Después de revisar otro mes.',
         m_cal_day: 'Marca este día y abajo salen sus cosas: tus eventos, lo de tus Notas y lo que ya terminaste.', m_cal_day_e: 'Tocas el 24 y ves la cena de Navidad.',
@@ -89,6 +97,14 @@ const HELP = {
         m_cal_del_do: 'Confirma y borra el evento.', m_cal_del_do_e: 'Estás seguro de borrarlo.', m_cal_discard_do: 'Sales y se pierde lo que escribiste.', m_cal_discard_do_e: 'Ya no quieres ese evento.', m_cal_queue_do: 'Confirma que se tiran los cambios sin enviar.', m_cal_queue_do_e: 'Empezar limpio.', m_cal_logout_do: 'Cierra sesión y pierde lo que no se había enviado.', m_cal_logout_do_e: 'Solo si ya no lo necesitas.',
     },
     en: {
+        h_t_calendar: 'Calendar', h_t_calendar_sub: 'Your events and what comes from your services',
+        h_s_cal1_t: 'The month', h_s_cal1_w: 'Use the arrows to change month. “Today” takes you back to today’s date.', h_s_cal1_e: 'You are looking at March and tap “Today” to return to the current month.',
+        h_s_cal2_t: 'Your days', h_s_cal2_w: 'Each square is a day. The colored dots mean that day has something. Tap a day to see it below.', h_s_cal2_e: 'You tap the 15th and see your dentist appointment below.',
+        h_s_cal3_t: 'That day’s things', h_s_cal3_w: 'Here you see what is on the day you picked: your events, your notes with a date and things from your other services.', h_s_cal3_e: 'You see your 10:00 event and a dated note on the same day.',
+        h_s_cal4_t: 'New event', h_s_cal4_w: 'Opens a page to create an event: title, day, time, place and color. You can also ask to be reminded beforehand.', h_s_cal4_e: 'You create “Christmas dinner” and ask for a reminder one day before.',
+        h_s_cal5_t: 'Agenda', h_s_cal5_w: 'The list of what is coming, day by day. You can also see what already happened.', h_s_cal5_e: 'You check the next few days without opening the month.',
+        h_s_cal6_t: 'Layers', h_s_cal6_w: 'Here you choose what shows in your Calendar: your events, your notes and your services. Anything you have not signed up for shows a lock.', h_s_cal6_e: 'You turn off “Notes” and keep only your events.',
+        h_s_cal7_t: 'Back to Umbral', h_s_cal7_w: 'This button takes you back to the main menu of the app, where all your services are.', h_s_cal7_e: 'You finish checking your day and go back to Home.',
         m_cal_umbral: 'Goes back to Umbral, the main menu of the app.', m_cal_umbral_e: 'You leave the Calendar and return to Home.', m_cal_tab: 'Switches screens inside the Calendar: the month, the agenda or the layers.', m_cal_tab_e: 'To go from the month to the agenda.',
         m_cal_prev: 'Shows the previous month.', m_cal_prev_e: 'See what you did in November.', m_cal_next: 'Shows the next month.', m_cal_next_e: 'See how January looks.', m_cal_today: 'Takes you back to this month and marks today.', m_cal_today_e: 'After looking at another month.',
         m_cal_day: 'Marks this day and below it shows its things: your events, what comes from your Notes and what you already finished.', m_cal_day_e: 'You tap the 24th and see the Christmas dinner.',

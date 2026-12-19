@@ -365,7 +365,7 @@ const pu = typeof window.MiPush === 'function'
     : null;
 // Ayuda y soporte (Daniel, 2026-12-14): los recorridos sobre la pantalla real y el Modo ayuda (tocar un botón y que explique qué es, sin ejecutarlo); mi-help.js tampoco hace nada por su cuenta (sin él, Ayuda y soporte queda como siempre).
 const hp = typeof window.MiHelp === 'function'
-    ? window.MiHelp({ S, T, esc, api, fail, toast, addTexts: (code, texts) => Object.assign(D[code], texts), person: () => (S.me && S.me.person) || null, visible: (id) => (id === 'fin' ? !!(fin && fin.visible()) : id === 'inv' ? !!(inv && inv.visible()) : id === 'space' ? !!(sp && sp.visible()) : id === 'notes' ? !!(nt && nt.visible()) : false), go: (tab) => gotoTab(tab), locked: () => !!(lk && lk.locked()), rerender: () => render(), setMe: (out) => { S.me = out; } })
+    ? window.MiHelp({ S, T, esc, api, fail, toast, addTexts: (code, texts) => Object.assign(D[code], texts), person: () => (S.me && S.me.person) || null, visible: (id) => (id === 'fin' ? !!(fin && fin.visible()) : id === 'inv' ? !!(inv && inv.visible()) : id === 'space' ? !!(sp && sp.visible()) : id === 'notes' ? !!(nt && nt.visible()) : id === 'calendar' ? !!(cl && cl.visible()) : false), go: (tab) => gotoTab(tab), locked: () => !!(lk && lk.locked()), rerender: () => render(), setMe: (out) => { S.me = out; } })
     : null;
 // Pedir soporte (Daniel, 2026-12-14): en Ayuda y soporte, contarle a soporte de SGN qué pasó (con capturas) y seguir la solicitud aquí; mi-sup.js tampoco hace nada por su cuenta (sin él, Ayuda y soporte queda como siempre).
 const sup = typeof window.MiSupport === 'function'
