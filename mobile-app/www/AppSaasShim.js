@@ -79,6 +79,18 @@
                 screens: ['saas-spaces', 'saas-db-spaces', 'saas-charge-spaces'],
             },
             {
+                id: 'um-notes', labelKey: 'menu.umbSvcNotes',
+                abbrKeys: ['menu.umbSvcNotesAbbr1'],
+                apartados: { admin: ['saas-notes', 'saas-db-notes', 'saas-charge-notes'] },
+                screens: ['saas-notes', 'saas-db-notes', 'saas-charge-notes'],
+            },
+            {
+                id: 'um-calendar', labelKey: 'menu.umbSvcCalendar',
+                abbrKeys: ['menu.umbSvcCalendarAbbr1'],
+                apartados: { admin: ['saas-db-calendar', 'saas-charge-calendar'] },
+                screens: ['saas-db-calendar', 'saas-charge-calendar'],
+            },
+            {
                 id: 'um-all', labelKey: 'menu.umbSvcAll',
                 abbrKeys: ['menu.umbSvcAllAbbr1'],
                 apartados: { operations: ['saas-prospects'], admin: ['saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases'], support: ['saas-learn'] },
