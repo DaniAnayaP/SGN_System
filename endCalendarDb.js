@@ -29,9 +29,13 @@ module.exports = function createEndCalendarDb(db) {
         );
         CREATE INDEX IF NOT EXISTS idx_ec_cal_events_person_day ON ec_cal_events(person_id, day);
     `);
+    // Pieza 4 (avisos «Avisarme antes»): columnas nuevas por ALTER seguro (la tabla ya está clasificada en el Reinicio). remind_min = minutos antes (NULL = sin aviso); tz_min = la zona del aparato al guardar
+    { const have = db.prepare('PRAGMA table_info(ec_cal_events)').all().map((c) => c.name);
+        if (!have.includes('remind_min')) db.exec('ALTER TABLE ec_cal_events ADD COLUMN remind_min INTEGER');
+        if (!have.includes('tz_min')) db.exec('ALTER TABLE ec_cal_events ADD COLUMN tz_min INTEGER NOT NULL DEFAULT 0'); }
     const pid = (v) => Number(v) || 0;
     const nowIso = () => new Date().toISOString();
-    const view = (r) => ({ id: r.id, uid: r.uid, title: r.title, day: r.day, endDay: r.end_day || '', startTime: r.start_time || '', endTime: r.end_time || '', place: r.place || '', body: r.body || '', color: r.color || 'violet', createdAt: r.created_at, updatedAt: r.updated_at });
+    const view = (r) => ({ id: r.id, uid: r.uid, title: r.title, day: r.day, endDay: r.end_day || '', startTime: r.start_time || '', endTime: r.end_time || '', place: r.place || '', body: r.body || '', color: r.color || 'violet', remind: r.remind_min === null || r.remind_min === undefined ? null : r.remind_min, tz: r.tz_min || 0, createdAt: r.created_at, updatedAt: r.updated_at });
     const rowOf = (personId, id) => db.prepare('SELECT * FROM ec_cal_events WHERE id = ? AND person_id = ?').get(pid(id), pid(personId));
 
     const countEvents = (personId) => db.prepare('SELECT COUNT(*) AS n FROM ec_cal_events WHERE person_id = ?').get(pid(personId)).n;
@@ -41,16 +45,16 @@ module.exports = function createEndCalendarDb(db) {
         const dup = db.prepare('SELECT * FROM ec_cal_events WHERE person_id = ? AND uid = ?').get(pid(personId), f.uid);
         if (dup) return { event: view(dup), duplicate: true }; // el mismo envío otra vez (cola sin internet): no se duplica
         const t = nowIso();
-        const info = db.prepare('INSERT INTO ec_cal_events (person_id, uid, title, day, end_day, start_time, end_time, place, body, color, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            .run(pid(personId), f.uid, f.title, f.day, f.endDay || '', f.startTime || '', f.endTime || '', f.place || '', f.body || '', f.color || 'violet', t, t);
+        const info = db.prepare('INSERT INTO ec_cal_events (person_id, uid, title, day, end_day, start_time, end_time, place, body, color, remind_min, tz_min, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(pid(personId), f.uid, f.title, f.day, f.endDay || '', f.startTime || '', f.endTime || '', f.place || '', f.body || '', f.color || 'violet', f.remind === undefined ? null : f.remind, f.tz || 0, t, t);
         return { event: getEvent(personId, info.lastInsertRowid) };
     }
     function updateEvent(personId, id, f) {
         const cur = rowOf(personId, id); if (!cur) return { error: 'NOT_FOUND' };
-        const next = { title: cur.title, day: cur.day, endDay: cur.end_day, startTime: cur.start_time, endTime: cur.end_time, place: cur.place, body: cur.body, color: cur.color, ...f };
+        const next = { title: cur.title, day: cur.day, endDay: cur.end_day, startTime: cur.start_time, endTime: cur.end_time, place: cur.place, body: cur.body, color: cur.color, remind: cur.remind_min === undefined ? null : cur.remind_min, tz: cur.tz_min || 0, ...f };
         const shape = cal.checkShape(next); if (shape) return { error: shape };
-        db.prepare('UPDATE ec_cal_events SET title = ?, day = ?, end_day = ?, start_time = ?, end_time = ?, place = ?, body = ?, color = ?, updated_at = ? WHERE id = ? AND person_id = ?')
-            .run(next.title, next.day, next.endDay || '', next.startTime || '', next.endTime || '', next.place || '', next.body || '', next.color || 'violet', nowIso(), cur.id, pid(personId));
+        db.prepare('UPDATE ec_cal_events SET title = ?, day = ?, end_day = ?, start_time = ?, end_time = ?, place = ?, body = ?, color = ?, remind_min = ?, tz_min = ?, updated_at = ? WHERE id = ? AND person_id = ?')
+            .run(next.title, next.day, next.endDay || '', next.startTime || '', next.endTime || '', next.place || '', next.body || '', next.color || 'violet', next.remind === undefined ? null : next.remind, next.tz || 0, nowIso(), cur.id, pid(personId));
         return { event: getEvent(personId, cur.id) };
     }
     function deleteEvent(personId, id) {
@@ -61,6 +65,19 @@ module.exports = function createEndCalendarDb(db) {
     // Los eventos propios que tocan el rango (un evento de varios días entra si alguno de sus días cae dentro)
     function eventsIn(personId, from, to) {
         return db.prepare("SELECT * FROM ec_cal_events WHERE person_id = ? AND day <= ? AND (CASE WHEN end_day <> '' THEN end_day ELSE day END) >= ? ORDER BY day, start_time, id").all(pid(personId), to, from).map(view);
+    }
+
+    // ---- avisos «Avisarme antes»: se CALCULAN al pedirlos (no se guarda nada aparte): los eventos cuyo aviso ya llegó en los últimos 3 días. Un evento guardado DESPUÉS de la hora de su aviso no avisa (no tiene sentido avisar lo que ya pasó). ----
+    function remindersFor(personId, nowMs) {
+        const lo = new Date(nowMs - 6 * 86400000).toISOString().slice(0, 10); const hi = new Date(nowMs + 3 * 86400000).toISOString().slice(0, 10);
+        const out = [];
+        db.prepare('SELECT * FROM ec_cal_events WHERE person_id = ? AND remind_min IS NOT NULL AND day >= ? AND day <= ? ORDER BY day, start_time, id').all(pid(personId), lo, hi).map(view).forEach((e) => {
+            const fire = cal.fireAt(e);
+            if (fire === null || fire > nowMs || fire < nowMs - 3 * 86400000) return;
+            if (Date.parse(e.updatedAt) > fire) return;
+            out.push({ key: `cal:${e.id}:${fire}`, source: 'calendar', kind: 'reminder', at: new Date(fire).toISOString().replace(/\.\d{3}Z$/, 'Z'), eventId: e.id, title: e.title, day: e.day, time: e.startTime, remind: e.remind });
+        });
+        return out;
     }
 
     // ---- capa «Notas»: lo que las Notas de la persona ya guardaron con fecha (nada se copia) ----
@@ -132,7 +149,7 @@ module.exports = function createEndCalendarDb(db) {
         if (layers.includes('loans')) other('loans', () => loansIn(personId, from, to));
         if (layers.includes('advances')) other('advances', () => advancesIn(personId, from, to));
         if (layers.includes('activity')) extra.forEach((x) => items.push(x));
-        if (layers.includes('events')) eventsIn(personId, from, to).forEach((e) => items.push({ layer: 'events', kind: 'event', id: e.id, uid: e.uid, title: e.title, day: e.day, endDay: e.endDay && e.endDay !== e.day ? e.endDay : '', time: e.startTime, endTime: e.endTime, place: e.place, body: e.body, color: e.color, status: '', done: false }));
+        if (layers.includes('events')) eventsIn(personId, from, to).forEach((e) => items.push({ layer: 'events', kind: 'event', id: e.id, uid: e.uid, title: e.title, day: e.day, endDay: e.endDay && e.endDay !== e.day ? e.endDay : '', remind: e.remind, time: e.startTime, endTime: e.endTime, place: e.place, body: e.body, color: e.color, status: '', done: false }));
         if (layers.includes('notes')) {
             notesIn(personId, from, to).forEach((x) => items.push(x));
             if (from <= today) notesDone(personId, from, to < today ? to : today, tz).forEach((x) => items.push(x)); // lo que pasó solo hasta hoy
@@ -146,5 +163,5 @@ module.exports = function createEndCalendarDb(db) {
     const exportAll = (personId) => db.prepare('SELECT * FROM ec_cal_events WHERE person_id = ? ORDER BY day, start_time, id').all(pid(personId)).map(view);
     function eraseAll(personId) { const n = countEvents(personId); db.prepare('DELETE FROM ec_cal_events WHERE person_id = ?').run(pid(personId)); return { events: n }; }
 
-    return { countEvents, getEvent, createEvent, updateEvent, deleteEvent, eventsIn, feed, dataCounts, exportAll, eraseAll };
+    return { remindersFor, countEvents, getEvent, createEvent, updateEvent, deleteEvent, eventsIn, feed, dataCounts, exportAll, eraseAll };
 };

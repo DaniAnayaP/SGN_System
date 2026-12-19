@@ -26,6 +26,9 @@ const LAYERS = ['events', 'notes', 'finance', 'invoices', 'loans', 'advances', '
 const LAYER_SERVICE = { notes: 'notes', finance: 'finance', invoices: 'invoices', loans: 'loans' };
 // Las categorías de «Actividad» que entran en «Lo que pasó» del Calendario (las de cuenta, fechas especiales y avisos de la campana no: serían ruido en un calendario)
 const ACTIVITY_CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'learn', 'biz'];
+// «Avisarme antes» (pieza 4): minutos antes del evento (0 = a la hora). Un evento sin hora avisa a las 9:00 de la persona. El aviso llega a la campana y, si activó los avisos del teléfono, a su celular.
+const REMINDS = [0, 10, 60, 1440];
+const ALL_DAY_CLOCK = '09:00';
 const NO_LIMIT = '9999-12-31'; // «sin límite» de Facturas: nunca vence, no sale en el Calendario
 
 const cleanText = (raw, max) => (typeof raw === 'string' || typeof raw === 'number' ? String(raw).replace(/\r/g, '').trim().slice(0, max + 1) : '');
@@ -50,6 +53,8 @@ function readEvent(body, { partial = false } = {}) {
     if (has('place')) { const p = cleanText(b.place, PLACE_MAX); if (p.length > PLACE_MAX) return { code: 'PLACE' }; fields.place = p; }
     if (has('body')) { const p = cleanText(b.body, BODY_MAX); if (p.length > BODY_MAX) return { code: 'BODY' }; fields.body = p; }
     if (has('color')) { if (!COLORS.includes(b.color)) return { code: 'COLOR' }; fields.color = b.color; }
+    if (has('remind')) { if (b.remind === null || b.remind === '') fields.remind = null; else { const n = Number(b.remind); if (!Number.isInteger(n) || !REMINDS.includes(n)) return { code: 'REMIND' }; fields.remind = n; } }
+    if (has('tz')) fields.tz = readTz(b.tz); // la zona del aparato al guardar: el servidor la usa para saber a qué hora UTC cae «las 8:00 de tu día»
     return { fields };
 }
 // Reglas entre los campos ya leídos (con lo que ya estaba guardado al editar): el fin no va antes del inicio, la hora de fin necesita la de inicio y, el mismo día, es posterior
@@ -69,6 +74,12 @@ function readRange(q) {
 }
 // Los minutos de diferencia con UTC del aparato (como getTimezoneOffset): sirve para poner «Lo que pasó» en el día local de la persona
 function readTz(raw) { const n = Number(raw); return Number.isInteger(n) && n >= -840 && n <= 840 ? n : 0; }
+// El instante (ms UTC) en que debe llegar el aviso de un evento: su día y hora del aparato (sin hora: las 9:00) menos los minutos pedidos. null = sin aviso
+function fireAt(e) {
+    if (!e || e.remind === null || e.remind === undefined || !REMINDS.includes(e.remind)) return null;
+    const ms = Date.parse(`${e.day}T${e.startTime || ALL_DAY_CLOCK}:00Z`);
+    return Number.isFinite(ms) ? ms + (Number(e.tz) || 0) * 60000 - e.remind * 60000 : null;
+}
 // La descarga «Mis datos de Calendario» (texto)
 function buildText(events, lang) {
     const en = lang === 'en';
@@ -76,10 +87,10 @@ function buildText(events, lang) {
     if (!events.length) lines.push(en ? '(no events)' : '(sin eventos)');
     events.forEach((e) => {
         const when = `${e.day}${e.endDay && e.endDay !== e.day ? ` → ${e.endDay}` : ''}${e.startTime ? ` ${e.startTime}${e.endTime ? `–${e.endTime}` : ''}` : ''}`;
-        lines.push(`• ${e.title} — ${when}${e.place ? ` · ${e.place}` : ''}`);
+        lines.push(`• ${e.title} — ${when}${e.place ? ` · ${e.place}` : ''}${e.remind === null || e.remind === undefined ? '' : ` · ${en ? 'reminder' : 'aviso'}: ${e.remind === 0 ? (en ? 'at the time' : 'a la hora') : e.remind === 1440 ? (en ? '1 day before' : '1 día antes') : e.remind === 60 ? (en ? '1 hour before' : '1 hora antes') : `${e.remind} min ${en ? 'before' : 'antes'}`}`}`);
         if (e.body) lines.push(`  ${e.body.replace(/\n/g, '\n  ')}`);
     });
     return `﻿${lines.join('\r\n')}\r\n`;
 }
 
-module.exports = { TITLE_MAX, PLACE_MAX, BODY_MAX, RANGE_MAX_DAYS, ITEMS_CAP, COLORS, UID_RE, LAYERS, LAYER_SERVICE, ACTIVITY_CATS, NO_LIMIT, readEvent, checkShape, readRange, readTz, buildText, diffDays, dayAdd };
+module.exports = { TITLE_MAX, PLACE_MAX, BODY_MAX, RANGE_MAX_DAYS, ITEMS_CAP, COLORS, UID_RE, LAYERS, LAYER_SERVICE, ACTIVITY_CATS, NO_LIMIT, REMINDS, ALL_DAY_CLOCK, fireAt, readEvent, checkShape, readRange, readTz, buildText, diffDays, dayAdd };

@@ -29,7 +29,7 @@ const TXT = {
         c_k_debt: 'Deuda · vence', c_k_loan_in: 'Te prestaron · vence', c_k_loan_out: 'Te deben · vence', c_k_invoice: 'Facturas · último día', c_k_loan_due: 'Préstamo con aliado', c_k_advance: 'Adelanto de quincena',
         c_t_invoice1: 'Pedir la factura de 1 compra', c_t_invoice: 'Pedir la factura de {n} compras', c_t_loan_due: 'Cuota {n} de {of}', c_t_advance: 'Día de pago: se descuenta tu adelanto', c_t_advance_done: 'Se descontó tu adelanto',
         c_cat_fin: 'Finanzas', c_cat_inv: 'Facturas', c_cat_adv: 'Adelantos', c_cat_loan: 'Préstamos', c_cat_opp: 'Inversiones', c_cat_space: 'Espacios', c_cat_learn: 'Aprender', c_cat_biz: 'Negocios', c_layer_on: 'Se muestra', c_layer_off: 'Oculta',
-        c_ev_new: 'Nuevo evento', c_ev_edit: 'Editar evento', c_f_title: 'Título', c_f_day: 'Día', c_f_endday: 'Hasta el día (opcional)', c_f_start: 'Hora de inicio', c_f_end: 'Hora de fin', c_f_place: 'Lugar', c_f_place_ph: 'Dónde será', c_f_body: 'Notas del evento', c_f_color: 'Color', c_f_clear: 'Quitar',
+        c_f_remind: 'Avisarme antes', c_remind_none: 'No avisar', c_remind_0: 'A la hora del evento', c_remind_10: '10 minutos antes', c_remind_60: '1 hora antes', c_remind_1440: '1 día antes', c_remind_allday: 'Como el evento no tiene hora, se cuenta desde las 9:00 de ese día.', c_rs_0: 'a la hora', c_rs_10: '10 min antes', c_rs_60: '1 h antes', c_rs_1440: '1 día antes', c_bell: 'Calendario', ac_n_calendar: 'Calendario', ac_n_calendar_h: 'Tus avisos «Avisarme antes»', n_cal_0: 'Tu evento «{title}» empieza ahora.', n_cal_today: 'Tu evento «{title}» es hoy.', n_cal_10: 'Tu evento «{title}» empieza en 10 minutos.', n_cal_60: 'Tu evento «{title}» empieza en 1 hora.', n_cal_1440: 'Tu evento «{title}» es mañana.', c_ev_new: 'Nuevo evento', c_ev_edit: 'Editar evento', c_f_title: 'Título', c_f_day: 'Día', c_f_endday: 'Hasta el día (opcional)', c_f_start: 'Hora de inicio', c_f_end: 'Hora de fin', c_f_place: 'Lugar', c_f_place_ph: 'Dónde será', c_f_body: 'Notas del evento', c_f_color: 'Color', c_f_clear: 'Quitar',
         c_save: 'Guardar', c_cancel: 'Cancelar', c_delete: 'Borrar evento', c_del_ask: '¿Borrar este evento? No se puede deshacer.', c_del_yes: 'Sí, borrar', c_saved: 'Evento guardado.', c_saved_off: 'Sin conexión: el evento quedó en este aparato y se enviará solo.', c_deleted: 'Evento borrado.',
         c_discard_ask: '¿Descartar lo que escribiste?', c_discard_yes: 'Sí, descartar', c_keep: 'Seguir escribiendo', c_saving: 'Guardando…',
         c_col_violet: 'Violeta', c_col_blue: 'Azul', c_col_green: 'Verde', c_col_gold: 'Dorado', c_col_red: 'Rojo', c_col_teal: 'Verde azulado', c_col_pink: 'Rosa', c_col_gray: 'Gris',
@@ -58,7 +58,7 @@ const TXT = {
         c_k_debt: 'Debt · due', c_k_loan_in: 'Borrowed · due', c_k_loan_out: 'Owed to you · due', c_k_invoice: 'Invoices · last day', c_k_loan_due: 'Loan with an ally', c_k_advance: 'Paycheck advance',
         c_t_invoice1: 'Ask for the invoice of 1 purchase', c_t_invoice: 'Ask for the invoice of {n} purchases', c_t_loan_due: 'Installment {n} of {of}', c_t_advance: 'Payday: your advance is deducted', c_t_advance_done: 'Your advance was deducted',
         c_cat_fin: 'Finance', c_cat_inv: 'Invoices', c_cat_adv: 'Advances', c_cat_loan: 'Loans', c_cat_opp: 'Investments', c_cat_space: 'Spaces', c_cat_learn: 'Learn', c_cat_biz: 'Businesses', c_layer_on: 'Shown', c_layer_off: 'Hidden',
-        c_ev_new: 'New event', c_ev_edit: 'Edit event', c_f_title: 'Title', c_f_day: 'Day', c_f_endday: 'Until day (optional)', c_f_start: 'Start time', c_f_end: 'End time', c_f_place: 'Place', c_f_place_ph: 'Where it will be', c_f_body: 'Event notes', c_f_color: 'Color', c_f_clear: 'Remove',
+        c_f_remind: 'Remind me', c_remind_none: 'Do not remind', c_remind_0: 'At the time of the event', c_remind_10: '10 minutes before', c_remind_60: '1 hour before', c_remind_1440: '1 day before', c_remind_allday: 'Since the event has no time, it counts from 9:00 that day.', c_rs_0: 'at the time', c_rs_10: '10 min before', c_rs_60: '1 h before', c_rs_1440: '1 day before', c_bell: 'Calendar', ac_n_calendar: 'Calendar', ac_n_calendar_h: 'Your “Remind me” reminders', n_cal_0: 'Your event “{title}” starts now.', n_cal_today: 'Your event “{title}” is today.', n_cal_10: 'Your event “{title}” starts in 10 minutes.', n_cal_60: 'Your event “{title}” starts in 1 hour.', n_cal_1440: 'Your event “{title}” is tomorrow.', c_ev_new: 'New event', c_ev_edit: 'Edit event', c_f_title: 'Title', c_f_day: 'Day', c_f_endday: 'Until day (optional)', c_f_start: 'Start time', c_f_end: 'End time', c_f_place: 'Place', c_f_place_ph: 'Where it will be', c_f_body: 'Event notes', c_f_color: 'Color', c_f_clear: 'Remove',
         c_save: 'Save', c_cancel: 'Cancel', c_delete: 'Delete event', c_del_ask: 'Delete this event? This cannot be undone.', c_del_yes: 'Yes, delete', c_saved: 'Event saved.', c_saved_off: 'No connection: the event is saved on this device and will be sent automatically.', c_deleted: 'Event deleted.',
         c_discard_ask: 'Discard what you wrote?', c_discard_yes: 'Yes, discard', c_keep: 'Keep writing', c_saving: 'Saving…',
         c_col_violet: 'Violet', c_col_blue: 'Blue', c_col_green: 'Green', c_col_gold: 'Gold', c_col_red: 'Red', c_col_teal: 'Teal', c_col_pink: 'Pink', c_col_gray: 'Gray',
@@ -81,6 +81,7 @@ const HELP = {
         m_cal_new: 'Abre la hoja para escribir un evento propio: título, día, hora, lugar y color.', m_cal_new_e: 'Anotas la cena del viernes con su hora.', m_cal_ev: 'Abre este evento para cambiarlo o borrarlo.', m_cal_ev_e: 'La cena cambió de hora.', m_cal_notes: 'Abre el servicio Notas, donde vive eso que ves aquí.', m_cal_notes_e: 'Marcar un paso de tu plan como hecho.',
         m_cal_mode: 'Cambia entre lo que viene y lo que ya pasó.', m_cal_mode_e: 'Para ver lo que terminaste esta semana.', m_cal_more: 'Muestra más días en la agenda.', m_cal_more_e: 'Cuando quieres ver más allá de dos semanas.',
         m_cal_layer: 'Enciende o apaga lo que se junta en tu calendario. Apagarla solo la oculta aquí: no borra nada.', m_cal_layer_e: 'Ocultas las Notas para ver solo tus eventos.', m_cal_retry: 'Vuelve a intentar cargar el calendario.', m_cal_retry_e: 'Cuando se cortó la señal.',
+        m_cal_remind: 'Elige cuánto antes quieres que Umbral te avise de este evento: a la hora, 10 minutos, 1 hora o 1 día antes. El aviso llega a tu campana y, si activaste los avisos del teléfono, también a tu celular.', m_cal_remind_e: 'Por ejemplo: «10 minutos antes» te avisa a las 9:50 si tu evento es a las 10:00.',
         m_cal_color: 'Elige el color del evento. Se ve en los puntitos del mes.', m_cal_color_e: 'Rojo para lo importante.', m_cal_clear: 'Quita este dato (el día final o la hora) y lo deja vacío.', m_cal_clear_e: 'El evento ya no termina otro día.',
         m_cal_cancel: 'Sales sin guardar. Si escribiste algo, te pregunta antes.', m_cal_cancel_e: 'Te arrepentiste del evento.', m_cal_delask: 'Borra este evento. Pide confirmación y no se puede deshacer.', m_cal_delask_e: 'Un evento que se canceló.',
         m_cal_download: 'Descarga tus eventos del Calendario en un archivo de texto.', m_cal_download_e: 'Para guardar una copia.', m_cal_datadel: 'Borra todos tus eventos del Calendario. Pide tu PIN y no se puede deshacer. Tus notas no se tocan.', m_cal_datadel_e: 'Empezar de cero.',
@@ -94,6 +95,7 @@ const HELP = {
         m_cal_new: 'Opens the sheet to write your own event: title, day, time, place and color.', m_cal_new_e: 'You note Friday’s dinner with its time.', m_cal_ev: 'Opens this event to change or delete it.', m_cal_ev_e: 'The dinner changed time.', m_cal_notes: 'Opens the Notes service, where what you see here lives.', m_cal_notes_e: 'Mark a step of your plan as done.',
         m_cal_mode: 'Switches between what is coming and what already happened.', m_cal_mode_e: 'To see what you finished this week.', m_cal_more: 'Shows more days in the agenda.', m_cal_more_e: 'When you want to look past two weeks.',
         m_cal_layer: 'Turns on or off what is gathered in your calendar. Turning one off only hides it here: nothing is deleted.', m_cal_layer_e: 'You hide Notes to see only your events.', m_cal_retry: 'Tries to load the calendar again.', m_cal_retry_e: 'When the signal dropped.',
+        m_cal_remind: 'Choose how long before the event you want Umbral to remind you: at the time, 10 minutes, 1 hour or 1 day before. The reminder arrives in your bell and, if you turned on phone notifications, on your phone too.', m_cal_remind_e: 'For example: “10 minutes before” reminds you at 9:50 if your event is at 10:00.',
         m_cal_color: 'Chooses the color of the event. It shows in the dots of the month.', m_cal_color_e: 'Red for what matters.', m_cal_clear: 'Removes this value (the final day or the time) and leaves it empty.', m_cal_clear_e: 'The event no longer ends another day.',
         m_cal_cancel: 'You leave without saving. If you wrote something, it asks first.', m_cal_cancel_e: 'You changed your mind about the event.', m_cal_delask: 'Deletes this event. It asks to confirm and cannot be undone.', m_cal_delask_e: 'An event that was canceled.',
         m_cal_download: 'Downloads your Calendar events in a text file.', m_cal_download_e: 'To keep a copy.', m_cal_datadel: 'Deletes all your Calendar events. It asks for your PIN and cannot be undone. Your notes are not touched.', m_cal_datadel_e: 'Start from zero.',
@@ -112,6 +114,8 @@ const ICON_AGENDA = svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 
 const ICON_LAYERS = svg('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>');
 const ICON_UMBRAL = svg('<path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M3 21h18"/>');
 const ICON_PLUS = svg('<path d="M12 5v14M5 12h14"/>');
+const ICON_BELL = svg('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>');
+const REMINDS = [0, 10, 60, 1440]; // los mismos minutos que el servidor (endCalendar.js REMINDS)
 const ICON_X = svg('<path d="M6 6l12 12M18 6 6 18"/>');
 const ICON_CHEV_L = svg('<path d="m15 6-6 6 6 6"/>');
 const ICON_CHEV_R = svg('<path d="m9 6 6 6-6 6"/>');
@@ -205,7 +209,7 @@ window.MiCal = function MiCal(H) {
             if (q.kind === 'del') { out = out.filter((x) => !(x.layer === 'events' && x.id === q.id)); return; }
             const f = q.fields;
             out = out.filter((x) => !(x.layer === 'events' && ((q.id && x.id === q.id) || (x.uid && x.uid === q.uid))));
-            if (f.title && f.day && f.day <= to && (f.endDay || f.day) >= from) out.push({ layer: 'events', kind: 'event', id: q.id || 0, uid: q.uid, title: f.title, day: f.day, endDay: f.endDay && f.endDay !== f.day ? f.endDay : '', time: f.startTime || '', endTime: f.endTime || '', place: f.place || '', body: f.body || '', color: f.color || 'blue', status: '', done: false, pending: true });
+            if (f.title && f.day && f.day <= to && (f.endDay || f.day) >= from) out.push({ layer: 'events', kind: 'event', id: q.id || 0, uid: q.uid, title: f.title, day: f.day, endDay: f.endDay && f.endDay !== f.day ? f.endDay : '', time: f.startTime || '', endTime: f.endTime || '', place: f.place || '', body: f.body || '', color: f.color || 'blue', remind: f.remind === undefined ? null : f.remind, status: '', done: false, pending: true });
         });
         return sortItems(out);
     }
@@ -322,7 +326,7 @@ window.MiCal = function MiCal(H) {
     function itemRow(it) {
         const col = itemColor(it); const when = itemTime(it); const label = rowLabel(it); const late = !it.done && it.layer !== 'events' && it.layer !== 'notes' && it.layer !== 'activity' && lastDay(it) < todayStr();
         const meta = [when].filter(Boolean).map((t) => `<span class="cl-t">${ICON_CLOCK}${esc(t)}</span>`).join('')
-            + (it.place ? `<span class="cl-t">${ICON_PLACE}${esc(it.place)}</span>` : '') + (label ? `<span class="cl-t k">${esc(label)}</span>` : '') + (late ? `<span class="nt-tag late">${esc(T('c_late'))}</span>` : '') + (it.pending ? `<span class="nt-tag">${esc(T('c_pending_tag'))}</span>` : '');
+            + (it.place ? `<span class="cl-t">${ICON_PLACE}${esc(it.place)}</span>` : '') + (it.layer === 'events' && REMINDS.includes(it.remind) ? `<span class="cl-t">${ICON_BELL}${esc(T(`c_rs_${it.remind}`))}</span>` : '') + (label ? `<span class="cl-t k">${esc(label)}</span>` : '') + (late ? `<span class="nt-tag late">${esc(T('c_late'))}</span>` : '') + (it.pending ? `<span class="nt-tag">${esc(T('c_pending_tag'))}</span>` : '');
         const body = `<i class="cl-bar" style="--cc:${esc(col)}" aria-hidden="true"></i><span class="cl-main"><b>${isDoneKind(it) || it.done ? `<i class="cl-ok" aria-hidden="true">${ICON_CHECK}</i>` : ''}${esc(rowTitle(it) || '—')}</b><span class="cl-meta">${meta}</span></span>`;
         if (it.layer === 'events') return `<button type="button" class="cl-row" data-act="cal-ev" data-id="${esc(it.id || 0)}" data-uid="${esc(it.uid || '')}" aria-label="${esc(`${it.title}. ${T('c_edit')}`)}">${body}</button>`;
         if (it.layer !== 'notes') { const go = goAttrs(it); return go ? `<button type="button" class="cl-row" ${go} aria-label="${esc(rowTitle(it))}">${body}<span class="cl-go">${ICON_CHEV_R}</span></button>` : `<div class="cl-row" role="group" aria-label="${esc(rowTitle(it))}">${body}</div>`; }
@@ -436,6 +440,7 @@ window.MiCal = function MiCal(H) {
                 <div class="mi-field"><label for="mi-cal-place">${esc(T('c_f_place'))}</label><input id="mi-cal-place" type="text" maxlength="120" autocomplete="off" placeholder="${esc(T('c_f_place_ph'))}" value="${esc(f.place)}"></div>
                 <div class="mi-field"><label for="mi-cal-body">${esc(T('c_f_body'))}</label><textarea id="mi-cal-body" rows="3" maxlength="1000">${esc(f.body)}</textarea></div>
                 <div class="mi-field"><span class="mi-label">${esc(T('c_f_color'))}</span><div class="cl-swatches">${sw}</div></div>
+                <div class="mi-field"><label for="mi-cal-remind">${esc(T('c_f_remind'))}</label><select id="mi-cal-remind" data-act="cal-remind"><option value=""${f.remind === null ? ' selected' : ''}>${esc(T('c_remind_none'))}</option>${REMINDS.map((m) => `<option value="${m}"${f.remind === m ? ' selected' : ''}>${esc(T(`c_remind_${m}`))}</option>`).join('')}</select>${f.remind !== null && !f.startTime ? `<small class="mi-muted">${esc(T('c_remind_allday'))}</small>` : ''}</div>
                 ${f.error ? `<p class="mi-err" role="alert">${esc(f.error)}</p>` : ''}
                 <div class="row"><button type="button" class="mi-btn ghost" data-act="cal-cancel">${esc(T('c_cancel'))}</button><button type="submit" class="mi-btn"${f.busy ? ' disabled' : ''}>${esc(f.busy ? T('c_saving') : T('c_save'))}</button></div>
                 ${f.exists ? `<button type="button" class="mi-btn danger block" data-act="cal-del-ask">${esc(T('c_delete'))}</button>` : ''}</form></div>`;
@@ -451,9 +456,9 @@ window.MiCal = function MiCal(H) {
 
     // ---- el evento propio: formulario, guardar, borrar ----
     function newForm(item) {
-        if (item) return { id: item.id || 0, uid: item.uid, exists: true, title: item.title || '', day: item.day, endDay: item.endDay && item.endDay !== item.day ? item.endDay : '', startTime: item.time || '', endTime: item.endTime || '', place: item.place || '', body: item.body || '', color: COLOR_KEYS.includes(item.color) ? item.color : 'blue', dirty: false, error: '', busy: false };
+        if (item) return { id: item.id || 0, uid: item.uid, exists: true, title: item.title || '', day: item.day, endDay: item.endDay && item.endDay !== item.day ? item.endDay : '', startTime: item.time || '', endTime: item.endTime || '', place: item.place || '', body: item.body || '', color: COLOR_KEYS.includes(item.color) ? item.color : 'blue', remind: REMINDS.includes(item.remind) ? item.remind : null, dirty: false, error: '', busy: false };
         const day = C.screen === 'month' && C.sel ? C.sel : todayStr();
-        return { id: 0, uid: newUid(), exists: false, title: '', day, endDay: '', startTime: '', endTime: '', place: '', body: '', color: 'blue', dirty: false, error: '', busy: false };
+        return { id: 0, uid: newUid(), exists: false, title: '', day, endDay: '', startTime: '', endTime: '', place: '', body: '', color: 'blue', remind: null, dirty: false, error: '', busy: false };
     }
     function problem(x) {
         if (!x.title) return 'TITLE'; if (!x.day) return 'DAY';
@@ -464,7 +469,7 @@ window.MiCal = function MiCal(H) {
     }
     async function save() {
         const f = C.form; if (!f || f.busy) return;
-        const fields = { title: f.title.trim(), day: f.day, endDay: f.endDay && f.endDay !== f.day ? f.endDay : '', startTime: f.startTime, endTime: f.endTime, place: f.place.trim(), body: f.body.trim(), color: f.color };
+        const fields = { title: f.title.trim(), day: f.day, endDay: f.endDay && f.endDay !== f.day ? f.endDay : '', startTime: f.startTime, endTime: f.endTime, place: f.place.trim(), body: f.body.trim(), color: f.color, remind: f.remind, tz: new Date().getTimezoneOffset() };
         const p = problem(fields); if (p) { f.error = T(`c_e_${p}`); H.render(); return; }
         f.error = ''; f.busy = true; H.render();
         const done = (off) => { C.form = null; S.modal = null; H.toast(off ? T('c_saved_off') : T('c_saved')); H.render(); if (!off) { reload(); if (S.me) H.reloadMe(); } else patchDay(); };
@@ -574,6 +579,7 @@ window.MiCal = function MiCal(H) {
             const layer = t.dataset.calLayer; if (LAYERS.includes(layer)) { C.layers[layer] = t.checked; saveLayers(); H.render(); const el = document.querySelector(`[data-cal-layer="${layer}"]`); if (el) el.focus(); }
             return true;
         }
+        if (t.id === 'mi-cal-remind' && C.form) { C.form.remind = t.value === '' ? null : Number(t.value); C.form.dirty = true; H.render(); const el = document.getElementById('mi-cal-remind'); if (el) el.focus(); return true; }
         // Al elegir o cambiar una fecha o una hora se repinta la ventana (para que salga o se quite su botón «Quitar»)
         if (C.form && FIELD[t.id] && ['mi-cal-day-in', 'mi-cal-end', 'mi-cal-st', 'mi-cal-et'].includes(t.id)) { input(event); if (t.id === 'mi-cal-day-in' && C.form.endDay && C.form.endDay < C.form.day) C.form.endDay = ''; H.render(); return true; }
         return false;

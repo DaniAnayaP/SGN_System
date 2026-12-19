@@ -114,5 +114,8 @@ module.exports = function registerEndCalendarRoutes(app, deps) {
         res.json({ ok: true, events: out.events });
     });
 
-    return { meSummary };
+    // Los avisos «Avisarme antes» que ya llegaron: la campana los suma (endNoticesRoutes.js) y de ahí salen al celular (endPersonsPush.js). Sin la puerta del servicio no hay avisos nuevos.
+    const noticesFor = (person) => (open(person) ? db.remindersFor(person.id, Date.now()) : []);
+
+    return { meSummary, noticesFor };
 };

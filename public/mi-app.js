@@ -650,16 +650,17 @@ const noticeText = (n) => {
     if (n.source === 'support') return D[lang][`sup_n_${n.kind}`] || D.es[`sup_n_${n.kind}`] ? T(`sup_n_${n.kind}`) : ''; // lo que contestó soporte: nunca el texto de la respuesta
     if (n.source === 'umbral') return pay ? pay.noticeText(n) : ''; // lo que el equipo de SGN decidió de su pago al contratar (sin cifras)
     if (n.source === 'dates') return dt ? dt.noticeText(n) : ''; // «Recordarme» de una fecha especial o una celebración que empieza (solo el nombre de la fecha)
+    if (n.source === 'calendar') return D[lang][`n_cal_${n.remind}`] || D.es[`n_cal_${n.remind}`] ? T(n.remind === 0 && !n.time ? 'n_cal_today' : `n_cal_${n.remind}`, { title: n.title }) : ''; // el aviso «Avisarme antes» de un evento propio: solo el título que ella escribió
     if (n.source === 'phrase') return (lang === 'en' ? n.textEn || n.textEs : n.textEs || n.textEn) || ''; // la frase del día (la misma para todos)
     return '';
 };
-const NOTICE_LOOK = { space: ['#1F6F78', () => ICONS.space], learn: ['#2A62C9', () => ICONS.learn || ''], offer: ['#1B7A4B', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>'], appt: ['#6F46C2', null], support: ['#0E7490', null], umbral: ['#0B4CC8', null], dates: ['#8A1C4A', () => (dt ? dt.icon() : '')], phrase: ['#8A1C4A', () => (dt ? dt.tabIcon() : '')] };
+const NOTICE_LOOK = { space: ['#1F6F78', () => ICONS.space], learn: ['#2A62C9', () => ICONS.learn || ''], offer: ['#1B7A4B', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>'], appt: ['#6F46C2', null], support: ['#0E7490', null], umbral: ['#0B4CC8', null], calendar: ['#2A62C9', () => (cl && cl.icon ? cl.icon : '')], dates: ['#8A1C4A', () => (dt ? dt.icon() : '')], phrase: ['#8A1C4A', () => (dt ? dt.tabIcon() : '')] };
 function noticeGroups(list) {
     const groups = []; const index = new Map();
     for (const n of list) {
         if (!noticeText(n)) continue;
         const key = n.source === 'appt' ? `appt:${n.linkId}` : n.source;
-        if (!index.has(key)) { const g = { key, source: n.source, label: n.source === 'space' ? T('sp_title') : n.source === 'learn' ? T('navLearn') : n.source === 'offer' ? T('nOfferGroup') : n.source === 'support' ? T('sup_bell') : n.source === 'umbral' ? T('py_bell') : n.source === 'dates' ? T('dt_bell') : n.source === 'phrase' ? T('nPhraseGroup') : n.businessName, items: [] }; index.set(key, g); groups.push(g); }
+        if (!index.has(key)) { const g = { key, source: n.source, label: n.source === 'space' ? T('sp_title') : n.source === 'learn' ? T('navLearn') : n.source === 'offer' ? T('nOfferGroup') : n.source === 'support' ? T('sup_bell') : n.source === 'umbral' ? T('py_bell') : n.source === 'dates' ? T('dt_bell') : n.source === 'calendar' ? T('c_bell') : n.source === 'phrase' ? T('nPhraseGroup') : n.businessName, items: [] }; index.set(key, g); groups.push(g); }
         index.get(key).items.push(n);
     }
     return groups; // la lista ya viene de lo más nuevo a lo más viejo: los grupos quedan ordenados por su aviso más nuevo
