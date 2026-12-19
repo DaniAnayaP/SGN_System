@@ -219,7 +219,10 @@ window.MiUmbral = function MiUmbral(H) {
             else if (u.state === 'trial' && !u.requested) more = btn('um-sub', 'um_sub', true);
             return (openBtn || '') + more + ctBtn;
         }
-        if (u.requested) return payOn ? payNext(false) : ''; // «Solicitud enviada»: con el pago, la ficha lleva a «Cómo pagar» o a su comprobante; sin él solo espera al equipo de SGN (la prueba, si no se ha usado, sigue en la «i»)
+        if (u.requested) { // «Solicitud enviada»: con el pago, la ficha lleva a «Cómo pagar» o a su comprobante; sin él solo espera al equipo de SGN. Mientras espera, la prueba (si no la ha usado) SIGUE a la vista (Daniel, 2026-12-18: «¿por qué en algunos no da el mes de prueba?»); el servidor ya la permite con la solicitud abierta
+            const tryBtn = !u.trialUsed ? btn('um-try', 'um_try', payOn) : '';
+            return (payOn ? payNext(false) : '') + tryBtn;
+        }
         if (payOn && u.proof === 'rejected') return payBtn('up', 'py_b_again', false) + payBtn('how', 'py_b_data', true); // pago no confirmado: subir otro comprobante
         const acts = [];
         if (!u.trialUsed) acts.push(['um-try', 'um_try']);
