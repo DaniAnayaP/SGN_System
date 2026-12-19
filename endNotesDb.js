@@ -5,6 +5,8 @@
 //   ec_notes        las notas: título, texto, si está fijada y su categoría. `uid` lo genera el aparato: repetirlo no duplica (captura sin internet)
 //   ec_note_items   las casillas (pendientes) de una nota, en orden; guardan QUIÉN las marcó y cuándo (hoy siempre la dueña; la pieza de compartir las comparte) y, en un plan, la fecha del paso (`due_on`)
 //   Pieza 2: `ec_notes` ganó kind/status/priority/start_on/end_on/start_time/place/done_at con ALTER TABLE ADD COLUMN seguros (una base vieja se actualiza sola; las notas viejas con casillas pasan a «lista», las demás a «nota»). Sin tablas nuevas.
+//   Pieza 3 (compartir, 2026-12-19): ec_note_shares (quién más ve o edita una nota o una categoría entera), ec_note_invites (códigos de un solo uso y 24 h, SOLO su huella), ec_note_log (quién cambió qué),
+//     ec_note_notices (avisos para la campana y el teléfono, SIN copiar el texto) y ec_note_mutes (quién apagó los avisos de una nota). Las reglas viven en endNotesShareDb.js; aquí solo se crean las tablas.
 // Los datos son de la PERSONA: ninguna ruta de un negocio, de administración o de SaaS lee estas tablas (solo un agregado anónimo de conteos para el equipo de SGN). Toda lectura y escritura filtra por el id de la persona.
 // El interruptor GLOBAL «Notas» vive en system_state (apagado por omisión). No hay topes de cantidad de notas ni de categorías.
 // ---------------------------------------------------------------------------
@@ -52,6 +54,64 @@ module.exports = function createEndNotesDb(db) {
             done_at   TEXT
         );
         CREATE INDEX IF NOT EXISTS idx_ec_note_items_note ON ec_note_items(note_id, pos);
+        CREATE TABLE IF NOT EXISTS ec_note_shares (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            owner_id   INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            scope      TEXT NOT NULL CHECK (scope IN ('note', 'cat')),
+            note_id    INTEGER REFERENCES ec_notes(id) ON DELETE CASCADE,
+            cat_id     INTEGER REFERENCES ec_note_cats(id) ON DELETE CASCADE,
+            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            role       TEXT NOT NULL CHECK (role IN ('edit', 'view')),
+            created_at TEXT NOT NULL,
+            CHECK ((scope = 'note' AND note_id IS NOT NULL AND cat_id IS NULL) OR (scope = 'cat' AND cat_id IS NOT NULL AND note_id IS NULL))
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_ec_note_shares_note ON ec_note_shares(note_id, person_id) WHERE scope = 'note';
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_ec_note_shares_cat ON ec_note_shares(cat_id, person_id) WHERE scope = 'cat';
+        CREATE INDEX IF NOT EXISTS idx_ec_note_shares_person ON ec_note_shares(person_id);
+        CREATE TABLE IF NOT EXISTS ec_note_invites (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            owner_id   INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            scope      TEXT NOT NULL CHECK (scope IN ('note', 'cat')),
+            note_id    INTEGER REFERENCES ec_notes(id) ON DELETE CASCADE,
+            cat_id     INTEGER REFERENCES ec_note_cats(id) ON DELETE CASCADE,
+            code_hash  TEXT NOT NULL UNIQUE,
+            phone      TEXT NOT NULL,
+            role       TEXT NOT NULL CHECK (role IN ('edit', 'view')),
+            status     TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'used', 'cancelled')),
+            created_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            used_by    INTEGER,
+            used_at    TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_note_invites_owner ON ec_note_invites(owner_id, status);
+        CREATE TABLE IF NOT EXISTS ec_note_log (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            note_id    INTEGER NOT NULL REFERENCES ec_notes(id) ON DELETE CASCADE,
+            at         TEXT NOT NULL,
+            actor_id   INTEGER,
+            kind       TEXT NOT NULL,
+            subject_id INTEGER,
+            detail     TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_note_log_note ON ec_note_log(note_id, id);
+        CREATE TABLE IF NOT EXISTS ec_note_notices (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            note_id    INTEGER,
+            cat_id     INTEGER,
+            kind       TEXT NOT NULL,
+            actor_id   INTEGER,
+            cnt        INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            seen_at    TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_note_notices_person ON ec_note_notices(person_id, seen_at);
+        CREATE TABLE IF NOT EXISTS ec_note_mutes (
+            person_id INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            note_id   INTEGER NOT NULL REFERENCES ec_notes(id) ON DELETE CASCADE,
+            PRIMARY KEY (person_id, note_id)
+        );
     `);
     // Notas con fechas y avance (Daniel, 2026-12-18): columnas nuevas en las MISMAS tablas (no hay tabla nueva, así que el Reinicio del Sistema ya las cubre). Las notas que ya existían quedan como «Nota» (o «Lista» si tienen casillas), «Por hacer», sin fechas.
     const colsOf = (table) => db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
@@ -59,6 +119,7 @@ module.exports = function createEndNotesDb(db) {
     const kindAdded = !colsOf('ec_notes').includes('kind');
     addCols('ec_notes', [['kind', "TEXT NOT NULL DEFAULT 'note'"], ['status', "TEXT NOT NULL DEFAULT 'todo'"], ['priority', 'INTEGER NOT NULL DEFAULT 0'], ['start_on', "TEXT NOT NULL DEFAULT ''"], ['end_on', "TEXT NOT NULL DEFAULT ''"], ['start_time', "TEXT NOT NULL DEFAULT ''"], ['place', "TEXT NOT NULL DEFAULT ''"], ['done_at', 'TEXT']]);
     addCols('ec_note_items', [['due_on', "TEXT NOT NULL DEFAULT ''"]]);
+    addCols('ec_notes', [['updated_by', 'INTEGER'], ['rev', 'INTEGER NOT NULL DEFAULT 0']]); // quién la cambió por última vez y cuántas veces se ha guardado (compartir, 2026-12-19: así se nota si otra persona guardó antes); updated_by vacío = la dueña
     if (kindAdded) db.exec("UPDATE ec_notes SET kind = 'list' WHERE kind = 'note' AND id IN (SELECT note_id FROM ec_note_items)");
 
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -113,14 +174,14 @@ module.exports = function createEndNotesDb(db) {
     // El historial de una nota sale de lo que ya se guarda (cuándo se creó, cuándo se marcó cada paso y cuándo se terminó): sin tabla nueva
     const historyOf = (r, items) => {
         const h = [{ at: r.created_at, type: 'created', text: '' }];
-        items.forEach((i) => { if (i.done && i.doneAt) h.push({ at: i.doneAt, type: 'step', text: i.text }); });
+        items.forEach((i) => { if (i.done && i.doneAt) h.push({ at: i.doneAt, type: 'step', text: i.text, itemId: i.id, other: !!(i.doneBy && i.doneBy !== r.person_id) }); }); // other = lo marcó otra persona (nota compartida)
         if (r.status === 'done' && r.done_at) h.push({ at: r.done_at, type: 'done', text: '' });
         return h.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, 30);
     };
     const shapeOf = (r) => ({ kind: r.kind, status: r.status, priority: r.priority, startOn: r.start_on, endOn: r.end_on, startTime: r.start_time, place: r.place });
     const fullBody = (r) => {
         const items = itemsOf(r.id);
-        return { id: r.id, uid: r.uid, catId: r.cat_id || 0, title: r.title, body: r.body, pinned: !!r.pinned, items, ...shapeOf(r), doneAt: r.done_at || '', progress: en.progressOf(items.length, items.filter((i) => i.done).length, r.status), history: historyOf(r, items), createdAt: r.created_at, updatedAt: r.updated_at };
+        return { id: r.id, uid: r.uid, catId: r.cat_id || 0, title: r.title, body: r.body, pinned: !!r.pinned, items, ...shapeOf(r), doneAt: r.done_at || '', progress: en.progressOf(items.length, items.filter((i) => i.done).length, r.status), history: historyOf(r, items), createdAt: r.created_at, updatedAt: r.updated_at, rev: r.rev || 0 };
     };
     function getNote(personId, id) {
         const r = db.prepare('SELECT * FROM ec_notes WHERE id = ? AND person_id = ?').get(Number(id) || 0, pid(personId));
@@ -175,11 +236,12 @@ module.exports = function createEndNotesDb(db) {
         const total = db.prepare(`SELECT COUNT(*) AS n FROM ec_notes n WHERE ${where.join(' AND ')}`).get(...args).n;
         const order = byDate || when === 'late' || states.includes('late') ? `n.pinned DESC, ${DUE} IS NULL, ${DUE} ASC, n.id DESC` : 'n.pinned DESC, n.updated_at DESC, n.id DESC';
         const rows = db.prepare(`SELECT n.*, (SELECT COUNT(*) FROM ec_note_items i WHERE i.note_id = n.id) AS items_total, (SELECT COUNT(*) FROM ec_note_items i WHERE i.note_id = n.id AND i.done = 1) AS items_done
+            , (SELECT COUNT(*) FROM ec_note_shares s WHERE (s.scope = 'note' AND s.note_id = n.id) OR (s.scope = 'cat' AND n.cat_id IS NOT NULL AND s.cat_id = n.cat_id)) AS shared_with
             FROM ec_notes n WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...args, lim, off);
         return {
             total, limit: lim, offset: off,
             notes: rows.map((r) => ({
-                id: r.id, uid: r.uid, catId: r.cat_id || 0, title: r.title, snippet: en.snippet(r.body), pinned: !!r.pinned, itemsTotal: r.items_total, itemsDone: r.items_done,
+                id: r.id, uid: r.uid, catId: r.cat_id || 0, title: r.title, snippet: en.snippet(r.body), pinned: !!r.pinned, itemsTotal: r.items_total, itemsDone: r.items_done, sharedWith: r.shared_with,
                 ...shapeOf(r), doneAt: r.done_at || '', progress: en.progressOf(r.items_total, r.items_done, r.status), createdAt: r.created_at, updatedAt: r.updated_at,
             })),
         };
@@ -193,7 +255,8 @@ module.exports = function createEndNotesDb(db) {
     }
 
     // Guarda las casillas EXACTAMENTE como llegan: las que traen su número se quedan (y se actualizan, sin perder quién las marcó si no cambiaron), las nuevas se crean y las que ya no vienen se borran
-    function syncItems(personId, noteId, items) {
+    function syncItems(personId, noteId, items, actor) {
+        const by = Number(actor) || pid(personId); // quién marca: la dueña, o la persona con quien se comparte la nota
         const existing = new Map(db.prepare('SELECT id, text, done, done_by, done_at, due_on FROM ec_note_items WHERE note_id = ?').all(noteId).map((r) => [r.id, r]));
         const keep = new Set();
         const now = nowIso();
@@ -204,8 +267,8 @@ module.exports = function createEndNotesDb(db) {
             if (cur) {
                 keep.add(cur.id);
                 const changed = !!cur.done !== it.done;
-                upd.run(pos, it.text, it.done ? 1 : 0, changed ? (it.done ? pid(personId) : null) : cur.done_by, changed ? (it.done ? now : null) : cur.done_at, it.dueOn === undefined ? cur.due_on : it.dueOn, cur.id, noteId);
-            } else ins.run(noteId, pid(personId), pos, it.text, it.done ? 1 : 0, it.done ? pid(personId) : null, it.done ? now : null, it.dueOn || '');
+                upd.run(pos, it.text, it.done ? 1 : 0, changed ? (it.done ? by : null) : cur.done_by, changed ? (it.done ? now : null) : cur.done_at, it.dueOn === undefined ? cur.due_on : it.dueOn, cur.id, noteId);
+            } else ins.run(noteId, pid(personId), pos, it.text, it.done ? 1 : 0, it.done ? by : null, it.done ? now : null, it.dueOn || '');
         });
         for (const id of existing.keys()) if (!keep.has(id)) db.prepare('DELETE FROM ec_note_items WHERE id = ? AND note_id = ?').run(id, noteId);
     }
@@ -235,7 +298,8 @@ module.exports = function createEndNotesDb(db) {
         })();
         return { note: getNote(personId, id) };
     }
-    function updateNote(personId, id, fields) {
+    function updateNote(personId, id, fields, actor) {
+        const by = Number(actor) || pid(personId);
         const cur = getNote(personId, id);
         if (!cur) return { error: 'NOT_FOUND' };
         if (en.isEmptyNote(fields, cur)) return { error: 'EMPTY' };
@@ -245,11 +309,11 @@ module.exports = function createEndNotesDb(db) {
         const bad = shapeError(shape); if (bad) return { error: bad };
         const now = nowIso();
         db.transaction(() => {
-            db.prepare('UPDATE ec_notes SET title = ?, body = ?, cat_id = ?, pinned = ?, kind = ?, priority = ?, start_on = ?, end_on = ?, start_time = ?, place = ?, updated_at = ? WHERE id = ? AND person_id = ?').run(
+            db.prepare('UPDATE ec_notes SET title = ?, body = ?, cat_id = ?, pinned = ?, kind = ?, priority = ?, start_on = ?, end_on = ?, start_time = ?, place = ?, updated_at = ?, updated_by = ?, rev = rev + 1 WHERE id = ? AND person_id = ?').run(
                 fields.title !== undefined ? fields.title : cur.title, fields.body !== undefined ? fields.body : cur.body,
                 (fields.catId !== undefined ? fields.catId : cur.catId) || null, (fields.pinned !== undefined ? fields.pinned : cur.pinned) ? 1 : 0,
-                shape.kind, shape.priority, shape.startOn, shape.endOn, shape.startTime, shape.place, now, cur.id, pid(personId));
-            if (fields.items !== undefined) syncItems(personId, cur.id, fields.items);
+                shape.kind, shape.priority, shape.startOn, shape.endOn, shape.startTime, shape.place, now, by, cur.id, pid(personId));
+            if (fields.items !== undefined) syncItems(personId, cur.id, fields.items, by);
             // El estado: el que la persona eligió; si no eligió ninguno y cambió los pasos de una nota con seguimiento, el que dicen los pasos (todos hechos = «Hecho»)
             let status = shape.status;
             if (fields.status === undefined && fields.items !== undefined && en.isTracked({ ...shape, status: cur.status })) {
@@ -265,13 +329,14 @@ module.exports = function createEndNotesDb(db) {
         return info.changes ? { note: getNote(personId, id) } : { error: 'NOT_FOUND' };
     }
     // Marcar o desmarcar UNA casilla suelta (la persona toca la casilla sin abrir el editor); queda quién y cuándo. Si la nota lleva seguimiento, el estado la sigue: el primer paso la pasa a «En curso» y todos los pasos a «Hecho»
-    function toggleItem(personId, noteId, itemId, done) {
+    function toggleItem(personId, noteId, itemId, done, actor) {
+        const by = Number(actor) || pid(personId);
         const note = db.prepare('SELECT * FROM ec_notes WHERE id = ? AND person_id = ?').get(Number(noteId) || 0, pid(personId));
         if (!note) return { error: 'NOT_FOUND' };
         const now = nowIso();
-        const info = db.prepare('UPDATE ec_note_items SET done = ?, done_by = ?, done_at = ? WHERE id = ? AND note_id = ?').run(done ? 1 : 0, done ? pid(personId) : null, done ? now : null, Number(itemId) || 0, note.id);
+        const info = db.prepare('UPDATE ec_note_items SET done = ?, done_by = ?, done_at = ? WHERE id = ? AND note_id = ?').run(done ? 1 : 0, done ? by : null, done ? now : null, Number(itemId) || 0, note.id);
         if (!info.changes) return { error: 'NOT_FOUND' };
-        db.prepare('UPDATE ec_notes SET updated_at = ? WHERE id = ?').run(now, note.id);
+        db.prepare('UPDATE ec_notes SET updated_at = ?, updated_by = ?, rev = rev + 1 WHERE id = ?').run(now, by, note.id);
         if (en.isTracked({ kind: note.kind, status: note.status, startOn: note.start_on, endOn: note.end_on })) {
             const items = itemsOf(note.id); const status = en.autoStatus(note.status, items.length, items.filter((i) => i.done).length);
             if (status !== note.status) setStatus(note.id, status, note.status, note.done_at, now);
@@ -284,7 +349,8 @@ module.exports = function createEndNotesDb(db) {
     }
 
     // ---- «Mis datos de Notas»: descargar y borrar todo (sirven aunque SGN apague el servicio) ----
-    const dataCounts = (personId) => ({ notes: countNotes(personId), cats: countCats(personId), total: countNotes(personId) + countCats(personId) });
+    const countJoined = (personId) => db.prepare('SELECT COUNT(*) AS n FROM ec_note_shares WHERE person_id = ?').get(pid(personId)).n; // las notas o categorías de otras personas que ve
+    const dataCounts = (personId) => ({ notes: countNotes(personId), cats: countCats(personId), joined: countJoined(personId), total: countNotes(personId) + countCats(personId) + countJoined(personId) });
     function exportAll(personId) {
         const cats = listCats(personId);
         const notes = db.prepare('SELECT * FROM ec_notes WHERE person_id = ? ORDER BY id').all(pid(personId)).map(fullBody);
@@ -295,8 +361,16 @@ module.exports = function createEndNotesDb(db) {
         db.transaction(() => {
             db.prepare('DELETE FROM ec_notes WHERE person_id = ?').run(pid(personId)); // sus casillas se van con ellas (ON DELETE CASCADE)
             db.prepare('DELETE FROM ec_note_cats WHERE person_id = ?').run(pid(personId));
+            // Compartir: las personas con quienes compartía se quedan sin esas notas (ya se fueron en cascada); ella sale de lo que otras le compartieron y se borran sus códigos, avisos y silencios.
+            // Lo que ella cambió en notas de otras personas se queda en su historial, pero sin su nombre.
+            db.prepare('DELETE FROM ec_note_shares WHERE person_id = ? OR owner_id = ?').run(pid(personId), pid(personId));
+            db.prepare('DELETE FROM ec_note_invites WHERE owner_id = ?').run(pid(personId));
+            db.prepare('DELETE FROM ec_note_notices WHERE person_id = ?').run(pid(personId));
+            db.prepare('DELETE FROM ec_note_mutes WHERE person_id = ?').run(pid(personId));
+            db.prepare('UPDATE ec_note_log SET actor_id = NULL WHERE actor_id = ?').run(pid(personId));
+            db.prepare('UPDATE ec_note_log SET subject_id = NULL WHERE subject_id = ?').run(pid(personId));
         })();
-        return { notes: n.notes, cats: n.cats };
+        return { notes: n.notes, cats: n.cats, joined: n.joined };
     }
 
     // ---- lo único que ve el equipo de SGN: conteos ANÓNIMOS por mes (jamás qué persona, qué nota ni qué texto) ----

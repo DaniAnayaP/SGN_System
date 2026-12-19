@@ -375,6 +375,15 @@
                 </div>
                 <button type="button" class="btn btn-secondary" id="lr-switch-btn" data-help-key="notes_switch_btn" disabled></button>
             </div>
+            <div class="lg-fin" id="lr-share" data-help-key="notes_share_switch">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.notesShareTitle">Share notes</strong>
+                    <span class="lg-fin-state" id="lr-share-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.notesShareText">Lets people share a note or a whole category with other people who have Umbral (owner, can edit, view only). Closed (the way it starts), nobody sees another person's notes. SGN still sees only anonymous totals.</p>
+                    <p class="admin-hint" id="lr-share-locked" data-i18n="admin.notesShareLocked" hidden>You do not have the “Open or close Share notes” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="lr-share-btn" data-help-key="notes_share_btn" disabled></button>
+            </div>
             <div id="lr-error" class="admin-error" role="alert" hidden></div>
             <p class="admin-hint" id="lr-totals" data-help-key="notes_totals" role="status"></p>
             <p class="admin-hint" data-i18n="admin.notesTableNote">Anonymous totals per month. No names, no people, no texts.</p>

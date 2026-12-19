@@ -34,6 +34,8 @@ const TEXT = {
         calRemind: { 0: 'Tu evento empieza ahora', 10: 'Tu evento empieza en 10 minutos', 60: 'Tu evento empieza en 1 hora', 1440: 'Tu evento es mañana' },
         apptConfirmed: 'Tu cita fue confirmada', apptCancelled: 'El negocio canceló tu cita', space: 'Espacios', learn: 'Video nuevo', support: 'Soporte', phrase: 'Frase del día', offer: 'Promoción nueva', celebration: 'Hoy es una celebración', reminder: 'Te lo quería recordar',
         supportKinds: { reply: 'Soporte respondió tu solicitud.', confirm: 'Tu solicitud está por confirmar: ¿ya quedó resuelto?', closed: 'Tu solicitud se cerró.' },
+        notes: 'Notas',
+        notesKinds: { shared: 'Alguien compartió contigo una nota.', joined: 'Alguien aceptó tu invitación a una nota.', items: 'Alguien marcó pendientes en una nota que compartes.', edited: 'Alguien cambió una nota que compartes.', removed: 'Ya no tienes acceso a una nota.', left: 'Alguien salió de una nota que compartes.', role: 'Cambió tu permiso en una nota.' },
         spaceKinds: {
             joined: 'Alguien entró a uno de tus espacios.', removed: 'Te quitaron de un espacio.', ownership: 'Ahora eres la dueña de un espacio.', left: 'Alguien salió de uno de tus espacios.',
             payment_pending: 'Un pago espera tu confirmación.', payment_confirmed: 'Confirmaron un pago tuyo.', payment_rejected: 'Rechazaron un pago tuyo.',
@@ -49,6 +51,8 @@ const TEXT = {
         calRemind: { 0: 'Your event starts now', 10: 'Your event starts in 10 minutes', 60: 'Your event starts in 1 hour', 1440: 'Your event is tomorrow' },
         apptConfirmed: 'Your appointment was confirmed', apptCancelled: 'The business cancelled your appointment', space: 'Spaces', learn: 'New video', support: 'Support', phrase: 'Phrase of the day', offer: 'New promotion', celebration: 'Today is a celebration', reminder: 'A reminder you asked for',
         supportKinds: { reply: 'Support answered your request.', confirm: 'Your request is waiting for you: is it solved now?', closed: 'Your request was closed.' },
+        notes: 'Notes',
+        notesKinds: { shared: 'Someone shared a note with you.', joined: 'Someone accepted your invitation to a note.', items: 'Someone checked items in a note you share.', edited: 'Someone changed a note you share.', removed: 'You no longer have access to a note.', left: 'Someone left a note you share.', role: 'Your permission on a note changed.' },
         spaceKinds: {
             joined: 'Someone joined one of your spaces.', removed: 'You were removed from a space.', ownership: 'You are now the owner of a space.', left: 'Someone left one of your spaces.',
             payment_pending: 'A payment is waiting for your confirmation.', payment_confirmed: 'A payment of yours was confirmed.', payment_rejected: 'A payment of yours was rejected.',
@@ -83,6 +87,7 @@ function fullMessage(n, lang) {
         return { title: n.kind === 'cancelled' ? t.apptCancelled : t.apptConfirmed, body: clip(parts.join(' · '), 140) };
     }
     if (n.source === 'space') return t.spaceKinds[n.kind] ? { title: t.space, body: t.spaceKinds[n.kind] } : null;
+    if (n.source === 'notes') return t.notesKinds[n.kind] ? { title: t.notes, body: t.notesKinds[n.kind] } : null; // sin nombres, sin título y sin texto de la nota: solo qué pasó
     if (n.source === 'learn') return { title: t.learn, body: clip([n.businessName, n.title].filter(Boolean).join(': '), 140) };
     if (n.source === 'phrase') return { title: t.phrase, body: clip(lang === 'en' ? n.textEn || n.textEs : n.textEs, 140) }; // la misma frase para todos: no lleva nada de la persona
     if (n.source === 'offer') return { title: t.offer, body: clip([n.businessName, n.title].filter(Boolean).join(': '), 140) }; // el título y el negocio; nunca el precio

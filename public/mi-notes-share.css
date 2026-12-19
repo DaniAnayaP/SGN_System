@@ -1,0 +1,38 @@
+/* «Mi cartera de servicios» · Notas, pieza 3: COMPARTIR (2026-12-19). Solo lo propio de compartir; usa las variables --mi-* de mi-app.css (claro y oscuro) y las clases .nt-* de mi-notes.css. */
+.nt-sh-chip svg, .nt-sh-from svg, .nt-sh-badge svg, .nt-sh-ln svg { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; }
+.nt-sh-badge { gap: .25rem; }
+.nt-sh-from { gap: .3rem; }
+.nt-sh-who { display: block; font-size: .74rem; color: var(--mi-muted); font-weight: 600; margin-top: .1rem; }
+.nt-itc { display: grid; gap: .1rem; min-width: 0; flex: 1 1 auto; }
+.nt-itc > span { min-width: 0; }
+.nt-sh-sw { align-items: flex-start; }
+.nt-sh-sw > span { display: grid; gap: .2rem; min-width: 0; }
+.nt-sh-sw strong, .nt-sh-sw small { display: block; }
+.nt-sh-ln { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
+.nt-sh-ln b { min-width: 0; }
+.nt-sh-own, .nt-sh-banner { display: grid; gap: .65rem; }
+.nt-sh-row { display: flex; gap: .5rem; flex-wrap: wrap; }
+.nt-sh-row .mi-btn { flex: 1 1 auto; }
+.nt-sh-banner small { display: block; }
+/* quién la ve, contactos e invitaciones: renglones con el nombre a la izquierda y lo que se puede hacer a la derecha */
+.nt-sh-people, .nt-sh-contacts { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.nt-sh-people li, .nt-sh-contacts li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .45rem .1rem; border-bottom: 1px solid var(--mi-line); min-width: 0; }
+.nt-sh-people li:last-child, .nt-sh-contacts li:last-child { border-bottom: 0; }
+.nt-sh-people li > div, .nt-sh-contacts li > b { min-width: 0; flex: 1 1 auto; display: grid; gap: .1rem; overflow-wrap: anywhere; }
+.nt-sh-people li > span { font-size: .85rem; color: var(--mi-muted); font-weight: 700; flex: 0 0 auto; }
+.nt-sh-people li > b { min-width: 0; overflow-wrap: anywhere; }
+.nt-sh-sel { flex: 0 0 auto; max-width: 11rem; min-height: 2.5rem; padding: .3rem .6rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-bg); color: var(--mi-text); font: inherit; font-weight: 700; }
+.nt-sh-sel:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+/* el código que se muestra una sola vez */
+.nt-sh-code { display: grid; gap: .5rem; padding: .85rem; border: 1px dashed var(--mi-primary); border-radius: 14px; background: var(--mi-soft); }
+.nt-sh-codev { display: block; font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 1.7rem; font-weight: 800; letter-spacing: .18em; text-align: center; overflow-wrap: anywhere; user-select: all; }
+.nt-sh-codein { text-transform: uppercase; letter-spacing: .15em; font-weight: 800; font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; }
+.nt-sh-code .row { display: flex; gap: .5rem; flex-wrap: wrap; }
+.nt-sh-code .row .mi-btn { flex: 1 1 auto; }
+/* quién cambió qué dentro de la ventana (la tarjeta de la nota usa .nt-hist) */
+.nt-sh-act { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.nt-sh-act li { display: grid; gap: .05rem; padding-left: .8rem; border-left: 3px solid var(--mi-line); }
+.nt-sh-act li span { font-size: .74rem; color: var(--mi-muted); }
+.nt-sh-act li b { font-size: .88rem; font-weight: 600; overflow-wrap: anywhere; }
+.nt-sh-chip { gap: .35rem; }
+@media (max-width: 360px) { .nt-sh-sel { max-width: 8.5rem; } .nt-sh-codev { font-size: 1.4rem; letter-spacing: .12em; } }

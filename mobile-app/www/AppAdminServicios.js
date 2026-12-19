@@ -50,7 +50,7 @@
         // Notas en Mi cartera (Daniel, 2026-12-18; espejo en la App 1, 2026-12-19): igual que Finanzas, SOLO el interruptor global y los totales anónimos por mes (sin topes: no hay tope de cantidad de notas ni de categorías).
         // `totals`: además de la tabla, la línea «En total: N personas, N notas, N categorías y N notas con lista» que también trae la pantalla de la Web (admin.notesTotals).
         'saas-notes': {
-            prefix: 'notes', api: '/api/admin/notes', tableKey: 'notas-mi-cartera', menuKey: 'menu.saasNotes', icon: 'bx-note', kind: 'switch', totals: 'admin.notesTotals',
+            prefix: 'notes', api: '/api/admin/notes', tableKey: 'notas-mi-cartera', menuKey: 'menu.saasNotes', icon: 'bx-note', kind: 'switch', totals: 'admin.notesTotals', share: { stateKey: 'shareEnabled', path: '/share-switch', canKey: 'share', prefix: 'notesShare' }, // 2026-12-19: además de abrir o cerrar Notas, un segundo interruptor «Compartir notas» (apagado de fábrica)
         },
     };
 
@@ -68,7 +68,7 @@
         const p = svc.prefix;
         const tt = (key, params) => t(key, params || {});
         const locale = lang === 'en' ? 'en-US' : 'es-MX';
-        const state = { enabled: false, investEnabled: false, can: {}, limits: {}, settings: {}, ranges: null, defaults: {}, counts: {}, total: null, months: [], privacy: null, loaded: false };
+        const state = { enabled: false, shareEnabled: false, investEnabled: false, can: {}, limits: {}, settings: {}, ranges: null, defaults: {}, counts: {}, total: null, months: [], privacy: null, loaded: false };
         let busy = false;
 
         container.innerHTML = '';
@@ -100,6 +100,7 @@
         function take(out) {
             if (out.enabled !== undefined) state.enabled = !!out.enabled;
             if (out.investEnabled !== undefined) state.investEnabled = !!out.investEnabled;
+            if (out.shareEnabled !== undefined) state.shareEnabled = !!out.shareEnabled;
             if (out.can) state.can = out.can;
             if (out.limits) state.limits = { ...state.limits, ...out.limits };
             if (out.settings) state.settings = out.settings;
@@ -176,6 +177,27 @@
                 sw.appendChild(privacy);
             }
             root.appendChild(sw);
+
+            // --- Notas: el segundo interruptor «Compartir notas» (apagado por omisión; mismo diseño que el de arriba) ---
+            if (svc.share) {
+                const sp = svc.share.prefix;
+                const shareCard = card(tt(`admin.${sp}Title`), tt(`admin.${sp}Text`));
+                const shareRow = document.createElement('p');
+                const shareBadge = document.createElement('span');
+                shareBadge.className = `admin-svc-badge${state.shareEnabled ? ' on' : ''}`;
+                shareBadge.textContent = tt(`admin.${p}${state.shareEnabled ? 'Open' : 'Closed'}`);
+                shareRow.appendChild(shareBadge);
+                shareCard.appendChild(shareRow);
+                const shareBtn = document.createElement('button');
+                shareBtn.type = 'button';
+                shareBtn.className = 'btn';
+                shareBtn.textContent = tt(`admin.${sp}${state.shareEnabled ? 'CloseBtn' : 'OpenBtn'}`);
+                shareBtn.disabled = !state.can[svc.share.canKey] || busy;
+                shareBtn.addEventListener('click', toggleShare);
+                shareCard.appendChild(shareBtn);
+                if (!state.can[svc.share.canKey]) shareCard.appendChild(lockedNote(tt(`admin.${sp}Locked`)));
+                root.appendChild(shareCard);
+            }
 
             // --- los números: el tope/costo/mínimo (adelanto) o los topes (los demás) ---
             drawSettings();
@@ -311,6 +333,22 @@
                 if (svc.kind === 'advance') take(out); else state.enabled = !!out.enabled;
                 banner('');
                 showToast(tt(`admin.${p}${state.enabled ? 'Opened' : 'ClosedToast'}`));
+            } catch (err) { banner(explain(err)); }
+            busy = false; if (!isStale()) draw();
+        }
+
+        async function toggleShare() {
+            if (busy || !svc.share || offlineBlocked()) return;
+            const sp = svc.share.prefix;
+            const opening = !state.shareEnabled;
+            const ok = await simpleConfirm(`${tt(`admin.${sp}Confirm${opening ? 'Open' : 'Close'}Title`)}\n${tt(`admin.${sp}Confirm${opening ? 'Open' : 'Close'}Text`)}`);
+            if (!ok || isStale()) return;
+            busy = true; draw();
+            try {
+                const out = await call('PUT', `${svc.api}${svc.share.path}`, { enabled: opening });
+                state.shareEnabled = !!out.shareEnabled;
+                banner('');
+                showToast(tt(`admin.${sp}${state.shareEnabled ? 'Opened' : 'ClosedToast'}`));
             } catch (err) { banner(explain(err)); }
             busy = false; if (!isStale()) draw();
         }

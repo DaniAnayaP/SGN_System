@@ -211,6 +211,12 @@ const TABLES = {
     ec_note_cats: { action: WIPE, group: 'captures' },
     ec_notes: { action: WIPE, group: 'captures' },
     ec_note_items: { action: WIPE, group: 'captures' },
+    // Notas · compartir (2026-12-19): quién ve cada nota, los códigos de invitación, el historial de cambios, los avisos y los silencios; todo es de las PERSONAS y se va con ellas.
+    ec_note_shares: { action: WIPE, group: 'captures' },
+    ec_note_invites: { action: WIPE, group: 'captures' },
+    ec_note_log: { action: WIPE, group: 'captures' },
+    ec_note_notices: { action: WIPE, group: 'captures' },
+    ec_note_mutes: { action: WIPE, group: 'captures' },
     // Mi cartera · Calendario (2026-12-18): los eventos propios de las PERSONAS se van con ellas (lo que el Calendario junta de otros servicios no se guarda aquí).
     ec_cal_events: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)

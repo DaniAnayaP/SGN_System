@@ -201,7 +201,7 @@ const TOUR_IDS = ['start', 'fin', 'inv', 'space', 'notes', 'calendar'];
 const normTours = (raw) => { const seen = new Set(String(raw || '').split(',')); return TOUR_IDS.filter((id) => seen.has(id)); };
 const PUSH_MODES = ['full', 'one', 'none'];
 const PUSH_MODE_DEFAULT = 'one';
-const PUSH_TYPES = ['appt', 'space', 'learn', 'invoice', 'support', 'offer', 'news', 'calendar']; // «support»: lo que soporte de SGN contestó a una solicitud (Pedir soporte, 2026-12-14) · «offer» = promociones de sus aliados y «news» = Novedades (frase del día y celebraciones; 2026-12-17)
+const PUSH_TYPES = ['appt', 'space', 'learn', 'invoice', 'support', 'offer', 'news', 'calendar', 'notes']; // «support»: lo que soporte de SGN contestó a una solicitud (Pedir soporte, 2026-12-14) · «offer» = promociones de sus aliados y «news» = Novedades (frase del día y celebraciones; 2026-12-17)
 // De qué TIPO de aviso del teléfono es un aviso de la campana: las frases y las celebraciones son «news»; lo demás, su propia fuente
 const pushTypeOf = (n) => (n && (n.source === 'phrase' || n.source === 'dates') ? 'news' : n && n.source);
 const PUSH_QUIET_DEFAULT = { on: true, from: '22:00', to: '07:00' };

@@ -20,7 +20,7 @@ const WINDOW_DAYS = 14; // los avisos de citas y de videos duran 2 semanas
 const MAX_NOTICES = 60;
 
 module.exports = function registerEndNoticesRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, ticketRoutes, umbralRoutes, datesRoutes, phrasesRoutes, calendarRoutes, withPerson, secure, pageLimiter } = deps;
+    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, noteRoutes, ticketRoutes, umbralRoutes, datesRoutes, phrasesRoutes, calendarRoutes, withPerson, secure, pageLimiter } = deps;
     const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `n${req.mi.person.id}` });
 
     const isoOf = (stamp) => (stamp ? String(stamp).replace(' ', 'T') + 'Z' : '');
@@ -60,6 +60,7 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
         const seenAt = person.noticesSeenAt || '';
         const all = [
             ...(spaceRoutes && wants(person, 'space') ? spaceRoutes.noticesFor(person) : []),
+            ...(noteRoutes ? noteRoutes.noticesFor(person) : []), // lo que pasó en las notas compartidas (quién compartió, marcó o cambió; nunca el texto): sale en la campana y, si ella lo eligió, en el teléfono
             ...(wants(person, 'appt') ? apptNotices(person) : []),
             ...(learnRoutes && wants(person, 'learn') ? learnRoutes.noticesFor(person) : []),
             ...(offerRoutes && wants(person, 'offer') ? offerRoutes.noticesFor(person) : []), // ofertas nuevas de sus aliados (Cuenta › Notificaciones › «Ofertas»)
@@ -68,7 +69,7 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
             ...(datesRoutes ? datesRoutes.noticesFor(person) : []), // sus «Recordarme» de «Ver celebración» que ya llegaron: tampoco se apagan (ella los pidió)
             ...(calendarRoutes ? calendarRoutes.noticesFor(person) : []), // sus «Avisarme antes» del Calendario que ya llegaron: tampoco se apagan aquí (ella los pidió; el nivel en el teléfono sí se elige)
             ...(wants(person, 'news') ? newsNotices(person) : []), // la frase del día y las celebraciones que empiezan (Cuenta › Notificaciones › «Novedades»)
-        ].map((n) => ({ ...n, read: n.source === 'space' ? !!n.read || (!!seenAt && n.at <= seenAt) : !!seenAt && n.at <= seenAt }));
+        ].map((n) => ({ ...n, read: n.source === 'space' || n.source === 'notes' ? !!n.read || (!!seenAt && n.at <= seenAt) : !!seenAt && n.at <= seenAt }));
         all.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : (a.key < b.key ? 1 : -1)));
         return all.slice(0, MAX_NOTICES);
     }
@@ -81,6 +82,7 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
         const person = req.mi.person;
         const upTo = req.body && typeof req.body.upTo === 'string' ? req.body.upTo.slice(0, 40) : '';
         if (spaceRoutes) spaceRoutes.markNoticesSeen(person);
+        if (noteRoutes) noteRoutes.markNoticesSeen(person);
         const updated = store.markNoticesSeen(person.id, upTo);
         res.json(bodyFor(updated || person));
     });

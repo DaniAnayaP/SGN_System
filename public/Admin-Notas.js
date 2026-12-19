@@ -23,7 +23,7 @@ const t = (key, params) => {
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX');
-const state = { enabled: false, can: {}, total: {}, months: [], loaded: false };
+const state = { enabled: false, shareEnabled: false, can: {}, total: {}, months: [], loaded: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -73,7 +73,7 @@ const noLeafTitle = () => t('admin.notesNoLeaf');
 async function load() {
     try {
         const out = await call('GET', API);
-        state.enabled = !!out.enabled; state.can = out.can || {}; state.total = out.total || {}; state.months = out.months || []; state.loaded = true;
+        state.enabled = !!out.enabled; state.shareEnabled = !!out.shareEnabled; state.can = out.can || {}; state.total = out.total || {}; state.months = out.months || []; state.loaded = true;
         showError('');
     } catch (err) {
         showError(explain(err));
@@ -104,6 +104,31 @@ async function toggleSwitch() {
         showError('');
         renderSwitch();
         Dashboard.showToast(t(state.enabled ? 'admin.notesOpened' : 'admin.notesClosedToast'), 'success');
+    } catch (err) { showError(explain(err)); }
+}
+
+// ---- el interruptor «Compartir notas» (apagado por omisión): sin él nadie ve notas de otra persona ---------------------------------------------------
+function renderShare() {
+    const on = state.shareEnabled;
+    const badge = $('lr-share-state');
+    badge.textContent = t(on ? 'admin.notesOpen' : 'admin.notesClosed');
+    badge.classList.toggle('on', on);
+    const btn = $('lr-share-btn');
+    btn.textContent = t(on ? 'admin.notesShareCloseBtn' : 'admin.notesShareOpenBtn');
+    btn.disabled = !state.can.share;
+    btn.title = state.can.share ? '' : noLeafTitle();
+    $('lr-share-locked').hidden = !!state.can.share;
+}
+async function toggleShare() {
+    const opening = !state.shareEnabled;
+    const ok = await confirmBox(t(opening ? 'admin.notesShareConfirmOpenTitle' : 'admin.notesShareConfirmCloseTitle'), t(opening ? 'admin.notesShareConfirmOpenText' : 'admin.notesShareConfirmCloseText'), t(opening ? 'admin.notesShareOpenBtn' : 'admin.notesShareCloseBtn'));
+    if (!ok) return;
+    try {
+        const out = await call('PUT', `${API}/share-switch`, { enabled: opening });
+        state.shareEnabled = !!out.shareEnabled;
+        showError('');
+        renderShare();
+        Dashboard.showToast(t(state.shareEnabled ? 'admin.notesShareOpened' : 'admin.notesShareClosedToast'), 'success');
     } catch (err) { showError(explain(err)); }
 }
 
@@ -194,6 +219,7 @@ function applyFilters() {
 }
 function renderAll() {
     renderSwitch();
+    renderShare();
     renderTotals();
     renderTable();
     applyFilters();
@@ -202,6 +228,7 @@ Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboa
 
 function wire() {
     $('lr-switch-btn').addEventListener('click', toggleSwitch);
+    $('lr-share-btn').addEventListener('click', toggleShare);
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
     document.addEventListener('dashboard:language-changed', () => { renderAll(); });
