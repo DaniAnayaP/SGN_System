@@ -23,6 +23,7 @@ const TXT = {
         c_layers_title: 'Capas', c_layers_sub: 'Elige qué se junta en tu calendario. Todo es solo tuyo y nunca se muestran montos.', c_layer_events: 'Mis eventos', c_layer_events_d: 'Lo que escribes aquí en el Calendario.', c_layer_notes: 'Notas', c_layer_notes_d: 'Tus notas, planes, eventos y pasos con fecha, y lo que ya terminaste.',
         c_layer_locked: 'Para ver esta capa necesitas el servicio {svc}. Lo pruebas o lo contratas en Servicios.', c_svc_notes: 'Notas', c_svc_finance: 'Finanzas', c_svc_invoices: 'Facturas', c_svc_loans: 'Préstamos',
         c_sec_services: 'De tus servicios', c_late: 'Vencida',
+        c_fl_aria: 'Filtrar lo que ves en el calendario', c_fl_all: 'Todo', c_fl_remind: 'Con aviso', c_fl_link: 'Con enlace', c_fl_empty: 'No hay nada con este filtro. Toca «Todo» para ver todo otra vez.',
         c_layer_finance: 'Finanzas', c_layer_finance_d: 'La fecha límite de tus deudas y préstamos que siguen abiertos.', c_layer_invoices: 'Facturas', c_layer_invoices_d: 'El último día para pedir la factura de tus compras.',
         c_layer_loans: 'Préstamos', c_layer_loans_d: 'Las cuotas que te faltan de tu préstamo con un aliado.', c_layer_advances: 'Adelantos', c_layer_advances_d: 'El día de pago en que se descuenta tu adelanto de quincena.',
         c_layer_activity: 'Lo que pasó', c_layer_activity_d: 'Cuántas cosas hiciste cada día en tus servicios. Solo el número, nunca montos.',
@@ -52,6 +53,7 @@ const TXT = {
         c_layers_title: 'Layers', c_layers_sub: 'Choose what is gathered in your calendar. It is all only yours and amounts are never shown.', c_layer_events: 'My events', c_layer_events_d: 'What you write here in the Calendar.', c_layer_notes: 'Notes', c_layer_notes_d: 'Your notes, plans, events and steps with a date, and what you already finished.',
         c_layer_locked: 'To see this layer you need the {svc} service. You can try it or get it in Services.', c_svc_notes: 'Notes', c_svc_finance: 'Finance', c_svc_invoices: 'Invoices', c_svc_loans: 'Loans',
         c_sec_services: 'From your services', c_late: 'Overdue',
+        c_fl_aria: 'Filter what you see in the calendar', c_fl_all: 'All', c_fl_remind: 'With reminder', c_fl_link: 'With link', c_fl_empty: 'There is nothing with this filter. Tap “All” to see everything again.',
         c_layer_finance: 'Finance', c_layer_finance_d: 'The due date of your debts and loans that are still open.', c_layer_invoices: 'Invoices', c_layer_invoices_d: 'The last day to ask for the invoice of your purchases.',
         c_layer_loans: 'Loans', c_layer_loans_d: 'The installments you still owe on your loan with an ally.', c_layer_advances: 'Advances', c_layer_advances_d: 'The payday when your paycheck advance is deducted.',
         c_layer_activity: 'What happened', c_layer_activity_d: 'How many things you did each day in your services. Only the number, never amounts.',
@@ -88,7 +90,7 @@ const HELP = {
         m_cal_day: 'Marca este día y abajo salen sus cosas: tus eventos, lo de tus Notas y lo que ya terminaste.', m_cal_day_e: 'Tocas el 24 y ves la cena de Navidad.',
         m_cal_new: 'Abre la hoja para escribir un evento propio: título, día, hora, lugar y color.', m_cal_new_e: 'Anotas la cena del viernes con su hora.', m_cal_ev: 'Abre este evento para cambiarlo o borrarlo.', m_cal_ev_e: 'La cena cambió de hora.', m_cal_notes: 'Abre el servicio Notas, donde vive eso que ves aquí.', m_cal_notes_e: 'Marcar un paso de tu plan como hecho.',
         m_cal_mode: 'Cambia entre lo que viene y lo que ya pasó.', m_cal_mode_e: 'Para ver lo que terminaste esta semana.', m_cal_more: 'Muestra más días en la agenda.', m_cal_more_e: 'Cuando quieres ver más allá de dos semanas.',
-        m_cal_layer: 'Enciende o apaga lo que se junta en tu calendario. Apagarla solo la oculta aquí: no borra nada.', m_cal_layer_e: 'Ocultas las Notas para ver solo tus eventos.', m_cal_retry: 'Vuelve a intentar cargar el calendario.', m_cal_retry_e: 'Cuando se cortó la señal.',
+        m_cal_layer: 'Enciende o apaga lo que se junta en tu calendario. Apagarla solo la oculta aquí: no borra nada.', m_cal_layer_e: 'Ocultas las Notas para ver solo tus eventos.', m_cal_filter: 'Muestra solo lo que tiene aviso («Avisarme antes») o lo que te lleva a otro servicio al tocarlo. «Todo» lo muestra todo. No borra nada: solo oculta aquí.', m_cal_filter_e: 'Tocas «Con aviso» y ves solo los eventos que te van a avisar.', m_cal_retry: 'Vuelve a intentar cargar el calendario.', m_cal_retry_e: 'Cuando se cortó la señal.',
         m_cal_remind: 'Elige cuánto antes quieres que Umbral te avise de este evento: a la hora, 10 minutos, 1 hora o 1 día antes. El aviso llega a tu campana y, si activaste los avisos del teléfono, también a tu celular.', m_cal_remind_e: 'Por ejemplo: «10 minutos antes» te avisa a las 9:50 si tu evento es a las 10:00.',
         m_cal_color: 'Elige el color del evento. Se ve en los puntitos del mes.', m_cal_color_e: 'Rojo para lo importante.', m_cal_clear: 'Quita este dato (el día final o la hora) y lo deja vacío.', m_cal_clear_e: 'El evento ya no termina otro día.',
         m_cal_cancel: 'Sales sin guardar. Si escribiste algo, te pregunta antes.', m_cal_cancel_e: 'Te arrepentiste del evento.', m_cal_delask: 'Borra este evento. Pide confirmación y no se puede deshacer.', m_cal_delask_e: 'Un evento que se canceló.',
@@ -110,7 +112,7 @@ const HELP = {
         m_cal_day: 'Marks this day and below it shows its things: your events, what comes from your Notes and what you already finished.', m_cal_day_e: 'You tap the 24th and see the Christmas dinner.',
         m_cal_new: 'Opens the sheet to write your own event: title, day, time, place and color.', m_cal_new_e: 'You note Friday’s dinner with its time.', m_cal_ev: 'Opens this event to change or delete it.', m_cal_ev_e: 'The dinner changed time.', m_cal_notes: 'Opens the Notes service, where what you see here lives.', m_cal_notes_e: 'Mark a step of your plan as done.',
         m_cal_mode: 'Switches between what is coming and what already happened.', m_cal_mode_e: 'To see what you finished this week.', m_cal_more: 'Shows more days in the agenda.', m_cal_more_e: 'When you want to look past two weeks.',
-        m_cal_layer: 'Turns on or off what is gathered in your calendar. Turning one off only hides it here: nothing is deleted.', m_cal_layer_e: 'You hide Notes to see only your events.', m_cal_retry: 'Tries to load the calendar again.', m_cal_retry_e: 'When the signal dropped.',
+        m_cal_layer: 'Turns on or off what is gathered in your calendar. Turning one off only hides it here: nothing is deleted.', m_cal_layer_e: 'You hide Notes to see only your events.', m_cal_filter: 'Shows only what has a reminder (“Remind me before”) or what takes you to another service when you tap it. “All” shows everything. It deletes nothing: it only hides here.', m_cal_filter_e: 'You tap “With reminder” and see only the events that will notify you.', m_cal_retry: 'Tries to load the calendar again.', m_cal_retry_e: 'When the signal dropped.',
         m_cal_remind: 'Choose how long before the event you want Umbral to remind you: at the time, 10 minutes, 1 hour or 1 day before. The reminder arrives in your bell and, if you turned on phone notifications, on your phone too.', m_cal_remind_e: 'For example: “10 minutes before” reminds you at 9:50 if your event is at 10:00.',
         m_cal_color: 'Chooses the color of the event. It shows in the dots of the month.', m_cal_color_e: 'Red for what matters.', m_cal_clear: 'Removes this value (the final day or the time) and leaves it empty.', m_cal_clear_e: 'The event no longer ends another day.',
         m_cal_cancel: 'You leave without saving. If you wrote something, it asks first.', m_cal_cancel_e: 'You changed your mind about the event.', m_cal_delask: 'Deletes this event. It asks to confirm and cannot be undone.', m_cal_delask_e: 'An event that was canceled.',
@@ -168,7 +170,7 @@ window.MiCal = function MiCal(H) {
     const err = (e) => { const k = `c_e_${(e && e.code) || 'ERROR'}`; return T(k) !== k ? T(k) : H.errText(e); };
     const newUid = () => { const a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a); return Array.from(a, (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 32); };
     const C = {
-        screen: 'month', ym: '', sel: '', feed: null, error: '', allowed: ['events'], layers: LAYERS_ON(), mode: 'next', days: AGENDA_STEP, past: AGENDA_STEP, agenda: null,
+        screen: 'month', ym: '', sel: '', feed: null, error: '', allowed: ['events'], layers: LAYERS_ON(), filter: 'all', mode: 'next', days: AGENDA_STEP, past: AGENDA_STEP, agenda: null,
         form: null, queue: { items: [], failed: [] }, syncing: false, seq: 0, cache: null, offlineShown: false,
     };
     const repaint = () => { if (S.view === 'calendar' && !S.modal) H.render(); };
@@ -312,7 +314,11 @@ window.MiCal = function MiCal(H) {
     const seg = (act, items, label) => `<div class="cl-seg" role="group" aria-label="${esc(label)}">${items.map(([v, text, on]) => `<button type="button" class="${on ? 'on' : ''}" data-act="${act}" data-value="${v}" aria-pressed="${on ? 'true' : 'false'}"><span>${esc(text)}</span></button>`).join('')}</div>`;
 
     // Lo que se ve en una cuadrícula o agenda: lo que trajo el servidor + lo pendiente, solo de las capas encendidas
-    const visibleItems = (feed) => (feed ? overlay(feed.items, feed.from, feed.to).filter(shown) : []);
+    // Los filtros (Daniel, 2026-12-19) solo esconden filas aquí, nunca borran nada y no tocan el servidor: «Con aviso» = eventos con «Avisarme antes»; «Con enlace» = lo que al tocarlo te lleva a otro servicio (Notas, Finanzas, Facturas, Préstamos o la tarjeta de un servicio en «Lo que pasó»)
+    const FILTERS = ['all', 'remind', 'link'];
+    const matchesFilter = (it) => (C.filter === 'remind' ? it.layer === 'events' && REMINDS.includes(it.remind) : C.filter === 'link' ? it.layer === 'notes' || !!goAttrs(it) : true);
+    const visibleItems = (feed) => (feed ? overlay(feed.items, feed.from, feed.to).filter(shown).filter(matchesFilter) : []);
+    const filterBar = () => `<div class="cl-fl" role="group" aria-label="${esc(T('c_fl_aria'))}">${FILTERS.map((v) => `<button type="button" class="cl-chip${C.filter === v ? ' on' : ''}" data-act="cal-filter" data-value="${v}" aria-pressed="${C.filter === v ? 'true' : 'false'}">${esc(T(`c_fl_${v}`))}</button>`).join('')}</div>`;
     // Un evento de varios días ocupa cada uno de sus días dentro del rango
     function byDay(items, from, to) {
         const map = {};
@@ -350,7 +356,7 @@ window.MiCal = function MiCal(H) {
     }
     // Las cosas de UN día, en sus tres bloques: mis eventos, lo de Notas y lo que pasó
     function dayList(list, day, today) {
-        if (!list.length) return `<p class="mi-muted cl-empty">${esc(T('c_day_empty'))}</p>`;
+        if (!list.length) return `<p class="mi-muted cl-empty">${esc(T(C.filter === 'all' ? 'c_day_empty' : 'c_fl_empty'))}</p>`;
         const early = (a, b) => (a.time || '').localeCompare(b.time || ''); // lo de todo el día primero, luego por hora
         const ev = list.filter((i) => i.layer === 'events').sort(early); const nt = list.filter((i) => i.layer === 'notes' && !isDoneKind(i)).sort(early); const sv = list.filter((i) => i.layer !== 'events' && i.layer !== 'notes' && !isDoneKind(i)); const dn = list.filter((i) => i.layer !== 'events' && isDoneKind(i)).sort((x, y) => (x.layer === 'activity' ? 0 : 1) - (y.layer === 'activity' ? 0 : 1) || (x.layer === 'activity' ? rowTitle(x).localeCompare(rowTitle(y)) : 0)); // primero cuántas cosas hizo en cada servicio (por nombre), luego lo terminado en Notas
         const sec = (h, rows) => (rows.length ? `<h3 class="cl-h">${esc(h)}</h3><div class="cl-list">${rows.map((i) => itemRow(i)).join('')}</div>` : '');
@@ -379,7 +385,7 @@ window.MiCal = function MiCal(H) {
         const bar = `<div class="cl-mbar" role="group" aria-label="${esc(T('c_month_aria'))}"><button type="button" class="mi-icon-btn" data-act="cal-prev" aria-label="${esc(T('c_prev'))}">${ICON_CHEV_L}</button><h1 id="mi-cal-mname">${esc(fmtMonth(C.ym))}</h1><button type="button" class="mi-icon-btn" data-act="cal-next" aria-label="${esc(T('c_next'))}">${ICON_CHEV_R}</button><button type="button" class="mi-btn small ghost" data-act="cal-today">${esc(T('c_today'))}</button></div>`;
         const body = !C.feed ? `<p class="mi-muted" role="status">${esc(T('c_loading'))}</p>` : C.feed.failed ? `<section class="mi-card"><p class="mi-err" role="alert" style="margin:0">${esc(C.error)}</p><button type="button" class="mi-btn small ghost" data-act="cal-retry">${esc(T('c_retry'))}</button></section>`
             : `${monthGrid(map, today, from)}<div id="mi-cal-day">${dayPanel(map, today)}</div>${C.feed.truncated ? `<p class="mi-muted">${esc(T('c_truncated'))}</p>` : ''}`;
-        return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div>${bar}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
+        return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div>${bar}${filterBar()}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
     }
     // Al tocar un día solo cambia el panel de abajo y la marca en la cuadrícula (no se repinta todo, para no perder la posición)
     function patchDay() {
@@ -405,9 +411,9 @@ window.MiCal = function MiCal(H) {
             const days = Object.keys(groups).sort(); if (C.mode === 'past') days.reverse();
             const rows = days.map((d) => { const rel = relDay(d, today); return `<section class="cl-ag"><h3 class="cl-h"><button type="button" class="cl-dayl" data-act="cal-day-open" data-day="${d}">${esc(fmtDay(d, true))}</button>${rel ? `<span class="cl-pill">${esc(rel)}</span>` : ''}</h3><div class="cl-list">${groups[d].map((i) => itemRow(i)).join('')}</div></section>`; }).join('');
             const more = C.mode === 'past' ? (C.past < AGENDA_MAX ? `<button type="button" class="mi-btn small ghost block" data-act="cal-more">${esc(T('c_more_past'))}</button>` : '') : (C.days < AGENDA_MAX ? `<button type="button" class="mi-btn small ghost block" data-act="cal-more">${esc(T('c_more_days'))}</button>` : '');
-            body = `<p class="mi-muted cl-range">${esc(T('c_agenda_range', { a: fmtDay(r.from), b: fmtDay(r.to) }))}</p>${rows || `<p class="mi-muted cl-empty">${esc(T(C.mode === 'past' ? 'c_past_empty' : 'c_agenda_empty'))}</p>`}${more}${C.agenda.truncated ? `<p class="mi-muted">${esc(T('c_truncated'))}</p>` : ''}`;
+            body = `<p class="mi-muted cl-range">${esc(T('c_agenda_range', { a: fmtDay(r.from), b: fmtDay(r.to) }))}</p>${rows || `<p class="mi-muted cl-empty">${esc(T(C.filter !== 'all' ? 'c_fl_empty' : C.mode === 'past' ? 'c_past_empty' : 'c_agenda_empty'))}</p>`}${more}${C.agenda.truncated ? `<p class="mi-muted">${esc(T('c_truncated'))}</p>` : ''}`;
         }
-        return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div><h1>${esc(T('c_agenda_title'))}</h1>${head}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
+        return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div><h1>${esc(T('c_agenda_title'))}</h1>${head}${filterBar()}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
     }
     function layersView() {
         const row = (layer) => {
@@ -571,6 +577,7 @@ window.MiCal = function MiCal(H) {
             case 'cal-queue-discard-do': C.queue.items = []; saveQueue(); S.modal = null; H.render(); await reload(); break;
             case 'cal-failed-discard': C.queue.failed.shift(); saveQueue(); H.render(); break;
             case 'cal-layer': break;
+            case 'cal-filter': if (FILTERS.includes(v) && C.filter !== v) { C.filter = v; H.render(); const b = document.querySelector(`[data-act="cal-filter"][data-value="${v}"]`); if (b) b.focus(); } break;
             case 'cal-logout-do': await H.doLogout(); break;
             case 'cal-download': await download(); break;
             case 'cal-data-ask': S.modal = { type: 'cal-data' }; H.render(); break;
