@@ -202,7 +202,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     // Oportunidades · Invertir (pieza 1): sus rutas /api/public/mi/opp/* viven en endOpportunitiesRoutes.js y usan la misma sesión de persona
     const opportunities = endOpportunities ? require('./endOpportunitiesRoutes')(app, { rateLimit, endOpportunities, access: endUmbral, withPerson, secure, pageLimiter, logSaasTableChange }) : null;
     // Oportunidades · Adelanto de quincena (pieza 2): sus rutas /api/public/mi/adv/* viven en endAdvanceRoutes.js y usan la misma sesión de persona. Necesita los dos interruptores (Invertir y el suyo)
-    const advance = endAdvance && endOpportunities ? require('./endAdvanceRoutes')(app, { rateLimit, endAdvance, endOpportunities, access: endUmbral, endPersons: store, ecApi, getClientById, withPerson, secure, pageLimiter, verifyPassword, logTableChange }) : null;
+    const advance = endAdvance && endOpportunities ? require('./endAdvanceRoutes')(app, { rateLimit, endAdvance, endOpportunities, endLoan, access: endUmbral, endPersons: store, ecApi, getClientById, withPerson, secure, pageLimiter, verifyPassword, logTableChange }) : null;
     // Facturas para personas (pieza 1): sus rutas /api/public/mi/inv/* viven en endInvoicesRoutes.js y usan la misma sesión de persona
     const invoices = endInvoices ? require('./endInvoicesRoutes')(app, { rateLimit, endPersons: store, endInvoices, access: endUmbral, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Verificación del celular: sus rutas /api/public/mi/verify/* viven en endVerifyRoutes.js y usan la misma sesión de persona. Va ANTES de Préstamos, que le pide la puerta `requirePhoneVerified`

@@ -18,3 +18,17 @@ button.mi-opp-tab:focus-visible { outline: 3px solid var(--mi-primary); outline-
 .mi-adv-chip.rejected { color: var(--mi-bad); border-color: currentColor; background: transparent; }
 .mi-adv-req .mi-card-title { flex-wrap: wrap; }
 @media (max-width: 340px) { .mi-adv-chip { white-space: normal; } }
+/* ---- el diseño nuevo (2026-12-18/19): Adelanto usa las mismas piezas de Préstamos (mi-ln.css: tarjeta «Tu oferta», vistas, anillo) con SU color, ámbar. Solo se cambian las variables de color dentro de su pantalla. ---- */
+:root { --advc: #94560A; --advc-ink: #ffffff; --advc-g1: #A9650B; --advc-g2: #86500A; --advc-g3: #633A07; --advc-sh: rgba(99, 58, 7, .28); --advc-cta: #6B4208; }
+:root[data-theme="dark"] { --advc: #E6B15E; --advc-ink: #1c1f24; }
+.mi-adv, .mi-adv-modal { --lnc: var(--advc); --lnc-ink: var(--advc-ink); --lnc-g1: var(--advc-g1); --lnc-g2: var(--advc-g2); --lnc-g3: var(--advc-g3); --lnc-sh: var(--advc-sh); --lnc-cta: var(--advc-cta); }
+/* Tu quincena en una barra: la parte llena es lo que se puede adelantar */
+.mi-adv-meter { height: 14px; border-radius: 999px; background: var(--mi-line); overflow: hidden; }
+.mi-adv-meter i { display: block; height: 100%; border-radius: 999px; background: var(--advc); min-width: 14px; }
+.mi-adv-meter-l { display: flex; justify-content: space-between; align-items: flex-start; gap: .8rem; font-size: .8rem; color: var(--mi-muted); }
+.mi-adv-meter-l span { display: grid; gap: .1rem; min-width: 0; overflow-wrap: anywhere; }
+.mi-adv-meter-l span:last-child { text-align: right; }
+.mi-adv-meter-l b { font-size: 1.05rem; color: var(--mi-text); }
+#mi-adv-live { display: grid; gap: .8rem; }
+.mi-adv .mi-ln-sum .hl span small { display: block; color: var(--mi-muted); font-size: .78rem; }
+.mi-adv .mi-ln-sum .hl b { white-space: nowrap; flex: none; }

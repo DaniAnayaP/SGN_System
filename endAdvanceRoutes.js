@@ -22,7 +22,7 @@ const HTTP = {
 };
 
 module.exports = function registerEndAdvanceRoutes(app, deps) {
-    const { rateLimit, endAdvance: adv, endOpportunities: opp, access, endPersons: store, ecApi, getClientById, withPerson, secure, pageLimiter, verifyPassword, logTableChange } = deps;
+    const { rateLimit, endAdvance: adv, endOpportunities: opp, endLoan: loan, access, endPersons: store, ecApi, getClientById, withPerson, secure, pageLimiter, verifyPassword, logTableChange } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const ipLimiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
     const askLimiter = limiter(10 * 60 * 1000, 20);
@@ -66,7 +66,7 @@ module.exports = function registerEndAdvanceRoutes(app, deps) {
         const live = adv.liveRequestOfPerson(personId);
         return {
             settings: settingsBody(settings), authVersion: ea.AUTH_VERSION, authMarker: ea.AUTH_MARKER, workplaces: workplacesBody(personId, settings),
-            current: live ? requestBody(live) : null, history: adv.listRequestsOfPerson(personId, 12).filter((r) => !live || r.id !== live.id).map(requestBody),
+            prefs: { view: loan ? loan.viewPref(personId) : '' }, current: live ? requestBody(live) : null, history: adv.listRequestsOfPerson(personId, 12).filter((r) => !live || r.id !== live.id).map(requestBody),
         };
     }
     // El trabajador de ESTA persona dueño de una confirmación (por sus vínculos): si no es suyo, no existe
@@ -85,6 +85,15 @@ module.exports = function registerEndAdvanceRoutes(app, deps) {
     const money = (n) => `$${Number(n).toLocaleString('en-US')}`;
 
     app.get('/api/public/mi/adv', ...read, (req, res) => res.json(stateBody(req.mi.person.id)));
+
+    // ---- la vista que la persona escoge para pedir (Pestañas / Tarjetas / Botones): es UNA sola para Préstamos y Adelanto, guardada en su cuenta (endLoanDb.viewPref) ----
+    app.post('/api/public/mi/adv/view', ...read, smallLimiter, (req, res) => {
+        const body = req.body && typeof req.body === 'object' ? req.body : {};
+        const view = asText(body.view);
+        if (!loan || !loan.VIEWS.includes(view)) return bad(res, 'VIEW', 400);
+        loan.setViewPref(req.mi.person.id, view);
+        res.json({ prefs: { view: loan.viewPref(req.mi.person.id) } });
+    });
 
     // ---- pedir mi adelanto: casilla de autorización + PIN real ----
     app.post('/api/public/mi/adv/request', ...read, askIpLimiter, askLimiter, async (req, res) => {

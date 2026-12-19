@@ -34,11 +34,11 @@
 @media (max-width: 340px) { .mi-ln-chip { white-space: normal; } .mi-ln-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* ---- el diseño nuevo (2026-12-18): «Tu oferta», medidor, barras de ingresos, tres vistas para elegir plazo, anillo de seguimiento. El color del servicio de Préstamos es --lnc ---- */
-:root { --lnc: #9C3D6B; --lnc-ink: #ffffff; }
+:root { --lnc: #9C3D6B; --lnc-ink: #ffffff; --lnc-g1: #A6446F; --lnc-g2: #7E2E55; --lnc-g3: #5E2243; --lnc-sh: rgba(94, 34, 67, .28); --lnc-cta: #6E2749; } /* el color del servicio; mi-adv.css (Adelanto) cambia estas variables dentro de su pantalla para reusar todo lo demás */
 :root[data-theme="dark"] { --lnc: #D07BA6; --lnc-ink: #1c1f24; }
 .mi-ln-i { width: 1em; height: 1em; flex: none; }
 /* Tu oferta */
-.mi-ln-hero { background: linear-gradient(160deg, #A6446F 0%, #7E2E55 55%, #5E2243 100%); color: #fff; border-radius: 22px; padding: 1rem; display: grid; gap: .65rem; box-shadow: 0 10px 26px rgba(94, 34, 67, .28); }
+.mi-ln-hero { background: linear-gradient(160deg, var(--lnc-g1) 0%, var(--lnc-g2) 55%, var(--lnc-g3) 100%); color: #fff; border-radius: 22px; padding: 1rem; display: grid; gap: .65rem; box-shadow: 0 10px 26px var(--lnc-sh); }
 .mi-ln-hero .k { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; opacity: .88; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .mi-ln-hero .k em { font-style: normal; background: rgba(255, 255, 255, .2); border-radius: 999px; padding: .05rem .55rem; font-size: .66rem; letter-spacing: .06em; }
 .mi-ln-hero .big { display: block; font-size: 2.3rem; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; }
@@ -48,7 +48,7 @@
 .mi-ln-hero .rows div:first-child { border-top: 0; }
 .mi-ln-hero .rows span { font-size: .85rem; opacity: .9; }
 .mi-ln-hero .rows b { font-size: 1.05rem; text-align: right; overflow-wrap: anywhere; }
-.mi-ln-cta { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.1rem; border: 0; border-radius: 15px; background: #fff; color: #6E2749; font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
+.mi-ln-cta { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.1rem; border: 0; border-radius: 15px; background: #fff; color: var(--lnc-cta); font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
 .mi-ln-cta:focus-visible, .mi-ln-go:focus-visible, .mi-ln-back:focus-visible, .mi-ln-vw button:focus-visible, .mi-ln-chip2:focus-visible, .mi-ln-term:focus-visible, .mi-ln-tchip:focus-visible, .mi-ln-seg button:focus-visible, .mi-ln-link:focus-visible, .mi-ln-amtrow:focus-visible, .mi-ln-vopt:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .mi-ln-note { margin: 0; text-align: center; color: var(--mi-muted); font-size: .82rem; }
 /* El medidor de media luna de «Tu nivel» */
