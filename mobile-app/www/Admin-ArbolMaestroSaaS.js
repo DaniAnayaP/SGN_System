@@ -2949,6 +2949,8 @@ function renderList() {
                     apRow.className = 'perm-tree-row perm-tree-depth-1 perm-tree-row-subgroup perm-tree-row-apartado perm-tree-in-subgroup';
                     apRow.dataset.subgroup = apId;
                     apRow.dataset.sgOwner = def.id;
+                    // App móvil: MobileTreeNav.js solo ve las filas con llave (igual que la del subgrupo); sin ella ningún servicio de UMBRAL mostraba sus apartados ni sus pantallas («No hay elementos aquí»).
+                    apRow.dataset.nodeKey = apKey;
                     apRow.appendChild(spacer());
                     apRow.appendChild(apScreens.length ? toggleBtn(apKey, isExpanded(apKey)) : spacer());
                     apRow.appendChild(rollupEl(computeRollup(apLeafKeys, 'web'), computeRollup(apLeafKeys, 'app')));
