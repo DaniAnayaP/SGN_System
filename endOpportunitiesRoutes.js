@@ -16,10 +16,11 @@ const ec = require('./endCustomers');
 const eo = require('./endOpportunities');
 
 module.exports = function registerEndOpportunitiesRoutes(app, deps) {
-    const { rateLimit, endOpportunities: opp, access, withPerson, secure, pageLimiter, logSaasTableChange } = deps;
+    const { rateLimit, endOpportunities: opp, endLoan: loan, access, withPerson, secure, pageLimiter, logSaasTableChange } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const interestLimiter = limiter(10 * 60 * 1000, 20);
     const profileLimiter = limiter(10 * 60 * 1000, 30);
+    const smallLimiter = limiter(10 * 60 * 1000, 40);
     const bad = (res, code, status = 400, extra = {}) => res.status(status).json({ code, ...extra });
     const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
     const personId = (req) => req.mi.person.id;
@@ -51,7 +52,14 @@ module.exports = function registerEndOpportunitiesRoutes(app, deps) {
     const limits = () => ({ withdrawDays: eo.WITHDRAW_DAYS, maxInterests: eo.MAX_INTERESTS_PER_PERSON, capPesos: eo.CAP_PESOS });
 
     app.get('/api/public/mi/opp/status', ...read, (req, res) => res.json({ enabled: true, profile: profileBody(opp.getProfile(personId(req))), limits: limits(), consentVersion: eo.CONSENT_VERSION }));
-    app.get('/api/public/mi/opp/offers', ...read, (req, res) => res.json({ offers: visibleOffers(personId(req)), profile: profileBody(opp.getProfile(personId(req))), limits: limits() }));
+    app.get('/api/public/mi/opp/offers', ...read, (req, res) => res.json({ offers: visibleOffers(personId(req)), profile: profileBody(opp.getProfile(personId(req))), limits: limits(), prefs: { view: loan ? loan.viewPref(personId(req)) : '' } }));
+    // la vista que la persona escoge para elegir su monto (Pestañas / Tarjetas / Botones): es UNA sola para Inversiones, Adelanto y Préstamos, guardada en su cuenta (endLoanDb.viewPref)
+    app.post('/api/public/mi/opp/view', ...read, smallLimiter, (req, res) => {
+        const view = req.body && typeof req.body.view === 'string' ? req.body.view : '';
+        if (!loan || !loan.VIEWS.includes(view)) return bad(res, 'VIEW', 400);
+        loan.setViewPref(req.mi.person.id, view);
+        res.json({ prefs: { view: loan.viewPref(req.mi.person.id) } });
+    });
     app.get('/api/public/mi/opp/offers/:id', ...read, (req, res) => {
         const id = idOf(req.params.id);
         const found = visibleOffers(personId(req)).find((o) => o.id === id);

@@ -200,7 +200,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     const phrasesRoutes = endPhrases ? require('./endPhrasesRoutes')(app, { endPhrases, endPersons: store, withPerson, secure, pageLimiter }) : null; // (también da los avisos de la frase del día a la campana)
     const finance = endFinance ? require('./endFinanceRoutes')(app, { rateLimit, endPersons: store, endCustomers, endFinance, access: endUmbral, ecApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Oportunidades · Invertir (pieza 1): sus rutas /api/public/mi/opp/* viven en endOpportunitiesRoutes.js y usan la misma sesión de persona
-    const opportunities = endOpportunities ? require('./endOpportunitiesRoutes')(app, { rateLimit, endOpportunities, access: endUmbral, withPerson, secure, pageLimiter, logSaasTableChange }) : null;
+    const opportunities = endOpportunities ? require('./endOpportunitiesRoutes')(app, { rateLimit, endOpportunities, endLoan, access: endUmbral, withPerson, secure, pageLimiter, logSaasTableChange }) : null;
     // Oportunidades · Adelanto de quincena (pieza 2): sus rutas /api/public/mi/adv/* viven en endAdvanceRoutes.js y usan la misma sesión de persona. Necesita los dos interruptores (Invertir y el suyo)
     const advance = endAdvance && endOpportunities ? require('./endAdvanceRoutes')(app, { rateLimit, endAdvance, endOpportunities, endLoan, access: endUmbral, endPersons: store, ecApi, getClientById, withPerson, secure, pageLimiter, verifyPassword, logTableChange }) : null;
     // Facturas para personas (pieza 1): sus rutas /api/public/mi/inv/* viven en endInvoicesRoutes.js y usan la misma sesión de persona

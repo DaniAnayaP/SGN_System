@@ -28,3 +28,20 @@
 .mi-opp .mi-sum span { min-width: 0; }
 .mi-opp .mi-sum b { overflow-wrap: anywhere; }
 @media (max-width: 340px) { .mi-opp-nums { grid-template-columns: minmax(0, 1fr); } }
+/* ---- DISEÑO NUEVO (2026-12-19): el mismo de Préstamos y Adelanto (clases mi-ln-* de mi-ln.css); el color propio de Inversiones es azul (--invc) ---- */
+:root { --invc: #245A94; --invc-ink: #ffffff; --invc-g1: #2D68A8; --invc-g2: #22538A; --invc-g3: #183C66; --invc-sh: rgba(24, 60, 102, .28); --invc-cta: #1B4778; }
+:root[data-theme="dark"] { --invc: #7FB2EA; --invc-ink: #10243b; }
+.mi-invest, .mi-invest-modal { --lnc: var(--invc); --lnc-ink: var(--invc-ink); --lnc-g1: var(--invc-g1); --lnc-g2: var(--invc-g2); --lnc-g3: var(--invc-g3); --lnc-sh: var(--invc-sh); --lnc-cta: var(--invc-cta); }
+.mi-opp-h { margin: .4rem 0 0; font-size: 1rem; }
+.mi-opp-mine .mi-card-title { flex-wrap: wrap; }
+.mi-opp-form { display: grid; gap: .8rem; }
+.mi-invest .mi-card h2, .mi-invest .mi-card h3 { overflow-wrap: anywhere; }
+.mi-invest .mi-ln-sum .hl span small { display: block; color: var(--mi-muted); font-size: .78rem; }
+.mi-invest .mi-ln-sum .hl b { white-space: nowrap; flex: none; }
+.mi-invest .mi-ln-amt small { overflow-wrap: anywhere; }
+#mi-opp-live { display: grid; gap: .8rem; }
+.mi-invest .mi-field select { width: 100%; }
+.mi-invest .mi-ln-hero .rows b { white-space: nowrap; flex: none; }
+.mi-invest .mi-ln-hero .rows span { min-width: 0; }
+.mi-invest .mi-ln-sum div b:not(.w), .mi-invest .mi-ln-hero .rows b { white-space: nowrap; overflow-wrap: normal; flex: none; }
+.mi-invest .mi-ln-sum div b.w { overflow-wrap: anywhere; }
