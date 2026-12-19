@@ -344,6 +344,7 @@ const CATEGORY_ITEMS = {
         { id: 'apps', icon: 'bx-grid-alt', breadcrumbKey: 'menu.ourApps' },
         // Pantallas de SGN de «Mi cartera de servicios» (AppAdminServicios.js): el id es el del catalogo de SaaS (saasItemId), asi el orden del Arbol Maestro SaaS tambien las ordena.
         { id: 'saas-finance', icon: 'bx-pie-chart-alt-2', breadcrumbKey: 'menu.saasFinance' }, // Finanzas personales (2026-12-13): el interruptor global y los totales anónimos (AppAdminServicios.js)
+        { id: 'saas-notes', icon: 'bx-note', breadcrumbKey: 'menu.saasNotes' }, // Notas (2026-12-19): el interruptor global y los totales anónimos por mes, igual que la pantalla de la Web (AppAdminServicios.js)
         { id: 'saas-wallet-support', icon: 'bx-support', breadcrumbKey: 'menu.saasWalletSupport' },
         { id: 'saas-invest-offers', icon: 'bx-trending-up', breadcrumbKey: 'menu.saasInvestOffers' },
         { id: 'saas-advance', icon: 'bx-wallet', breadcrumbKey: 'menu.saasAdvance' },
@@ -412,7 +413,7 @@ function renderComingSoon() {
     contentEl.appendChild(empty);
 }
 
-// El modulo de la App que dibuja una pantalla de SGN copiada de la Web (AppAdminServicios.js: Adelanto, Facturas, Aprender, Espacios; AppAdminMiCartera.js: Soporte, Ofertas de
+// El modulo de la App que dibuja una pantalla de SGN copiada de la Web (AppAdminServicios.js: Adelanto, Facturas, Aprender, Espacios, Finanzas, Notas; AppAdminMiCartera.js: Soporte, Ofertas de
 // inversion, Prestamos con aliados), o undefined si el id no es de esas.
 function saasMirrorModule(id) {
     return [window.AppAdminServicios, window.AppAdminMiCartera].find((mod) => mod && mod.SERVICES[id]);

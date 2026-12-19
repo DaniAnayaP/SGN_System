@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// App móvil · Panel Admin · pantallas de SGN (SaaS) de «Mi cartera de servicios» que la Web ya tiene: Adelanto de quincena, Facturas para personas, Aprender en Mi cartera, Espacios compartidos y Finanzas personales.
+// App móvil · Panel Admin · pantallas de SGN (SaaS) de «Mi cartera de servicios» que la Web ya tiene: Adelanto de quincena, Facturas para personas, Aprender en Mi cartera, Espacios compartidos, Finanzas personales y Notas.
 // Archivo PROPIO de la App (no entra en la lista de sync-web-assets.js). UNA sola pantalla genérica que se configura con una descripción por servicio (SERVICES): hacen lo mismo que la de la Web,
 // con las MISMAS rutas (/api/admin/advance|invoices|learn|spaces), los MISMOS permisos (cada acción pide su hoja del árbol de Equipo SaaS; el servidor la vuelve a revisar), los MISMOS campos, topes
 // y mensajes (las claves admin.adv*/inv*/learn*/spaces* son las de la Web). Lo que NO hay aquí a propósito:
@@ -15,6 +15,7 @@
             ['invoiced', 'main.colInvInvoiced'], ['problem', 'main.colInvProblem'], ['noInvoice', 'main.colInvNoInvoice'], ['files', 'main.colInvFiles'], ['size', 'main.colInvSize']],
         'saas-learn': [['businesses', 'main.colLearnBusinesses'], ['videos', 'main.colLearnVideosCount'], ['people', 'main.colLearnPeople'], ['views', 'main.colLearnViews']],
         'saas-finance': [['people', 'main.colFinPeople'], ['movements', 'main.colFinMovements'], ['receipts', 'main.colFinReceipts'], ['goals', 'main.colFinGoals']],
+        'saas-notes': [['people', 'main.colNotesPeople'], ['notes', 'main.colNotesNotes'], ['cats', 'main.colNotesCats']],
     };
     const megabytes = (bytes) => (Number(bytes || 0) / 1048576).toFixed(2);
 
@@ -45,6 +46,11 @@
         // Finanzas personales (Servicios generales, 2026-12-13): SOLO el interruptor global y los totales anónimos por mes (no tiene topes); además dice si el Aviso de privacidad ya está publicado.
         'saas-finance': {
             prefix: 'fin', api: '/api/admin/finance', tableKey: 'finanzas-mi-cartera', menuKey: 'menu.saasFinance', icon: 'bx-pie-chart-alt-2', kind: 'switch',
+        },
+        // Notas en Mi cartera (Daniel, 2026-12-18; espejo en la App 1, 2026-12-19): igual que Finanzas, SOLO el interruptor global y los totales anónimos por mes (sin topes: no hay tope de cantidad de notas ni de categorías).
+        // `totals`: además de la tabla, la línea «En total: N personas, N notas, N categorías y N notas con lista» que también trae la pantalla de la Web (admin.notesTotals).
+        'saas-notes': {
+            prefix: 'notes', api: '/api/admin/notes', tableKey: 'notas-mi-cartera', menuKey: 'menu.saasNotes', icon: 'bx-note', kind: 'switch', totals: 'admin.notesTotals',
         },
     };
 
@@ -263,6 +269,13 @@
         function drawMonths() {
             const cols = MONTH_COLS[serviceId];
             const box = card(tt(svc.menuKey), tt(`admin.${p}TableNote`));
+            if (svc.totals && state.total) {
+                const t0 = state.total;
+                const line = document.createElement('p');
+                line.className = 'admin-svc-note';
+                line.textContent = tt(svc.totals, { people: t0.people || 0, notes: t0.notes || 0, cats: t0.cats || 0, lists: t0.lists || 0 });
+                box.appendChild(line);
+            }
             const rows = [];
             if (state.total) rows.push({ label: x('total'), r: state.total, total: true });
             state.months.forEach((m) => rows.push({ label: monthText(m.month), r: m }));
