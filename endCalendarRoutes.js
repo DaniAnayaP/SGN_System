@@ -12,7 +12,7 @@
 const cal = require('./endCalendar');
 
 module.exports = function registerEndCalendarRoutes(app, deps) {
-    const { rateLimit, endPersons: persons, endCalendar: db, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
+    const { rateLimit, endPersons: persons, endCalendar: db, access, activity, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps; // activity = () => ({ store, ctxFor }) de la pestaña «Actividad» (se arma después que estas rutas, por eso es una función)
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 120);
     const exportLimiter = limiter(60 * 60 * 1000, 10);
@@ -29,6 +29,25 @@ module.exports = function registerEndCalendarRoutes(app, deps) {
     // Las capas que ESTA persona puede ver: sus eventos y cada servicio que tiene abierto
     const layersOf = (person) => cal.LAYERS.filter((l) => l === 'events' || !cal.LAYER_SERVICE[l] || (access && access.can(person.id, cal.LAYER_SERVICE[l])));
 
+    // «Lo que pasó» de TODOS los servicios: cuántas cosas hizo la persona cada día, por categoría de Actividad (la última vez que tocó cada tarjeta). Solo hasta hoy, sin títulos ni montos.
+    function activityItems(person, range, today, tz) {
+        const a = typeof activity === 'function' ? activity() : null;
+        if (!a || !a.store || !a.ctxFor) return [];
+        const last = range.to < today ? range.to : today;
+        if (range.from > last) return [];
+        const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+        const lo = Date.parse(`${range.from}T00:00:00Z`) + tz * 60000; const hi = Date.parse(`${cal.dayAdd(last, 1)}T00:00:00Z`) + tz * 60000; // el día local de la persona, en UTC
+        let cards = [];
+        try { cards = a.store.list(person.id, { cats: cal.ACTIVITY_CATS, since: iso(lo), before: { ts: iso(hi), key: '~' }, attn: 'all', limit: 500, ctx: a.ctxFor(person) }); } catch (e) { console.error(`[calendario] «Lo que pasó» falló: ${e && e.message ? e.message : e}`); return []; }
+        const by = new Map();
+        cards.forEach((c) => {
+            const day = new Date(Date.parse(c.at) - tz * 60000).toISOString().slice(0, 10);
+            if (day < range.from || day > last) return;
+            const k = `${day}|${c.cat}`; by.set(k, (by.get(k) || 0) + 1);
+        });
+        return [...by].map(([k, n]) => { const [day, cat] = k.split('|'); return { layer: 'activity', kind: 'cat', cat, id: 0, title: '', count: n, day, endDay: '', time: '', endTime: '', place: '', status: 'done', done: true }; });
+    }
+
     const meSummary = (person) => { const n = db.dataCounts(person.id); return { visible: open(person), hasData: n.total > 0, events: n.events }; };
 
     app.get('/api/public/mi/calendar/status', ...mid, (req, res) => res.json({ enabled: true, layers: layersOf(req.mi.person), counts: { events: db.countEvents(personId(req)) }, sizes: { title: cal.TITLE_MAX, place: cal.PLACE_MAX, body: cal.BODY_MAX }, colors: cal.COLORS, rangeMax: cal.RANGE_MAX_DAYS }));
@@ -40,7 +59,9 @@ module.exports = function registerEndCalendarRoutes(app, deps) {
         const allowed = layersOf(req.mi.person);
         const asked = typeof req.query.layers === 'string' ? req.query.layers.split(',').map((v) => v.trim()).filter(Boolean) : allowed;
         const layers = allowed.filter((l) => asked.includes(l));
-        res.json({ ...db.feed(personId(req), { from: range.from, to: range.to, today, tz: cal.readTz(req.query.tz), layers }), layers, allowed });
+        const tz = cal.readTz(req.query.tz);
+        const extra = layers.includes('activity') ? activityItems(req.mi.person, range, today, tz) : [];
+        res.json({ ...db.feed(personId(req), { from: range.from, to: range.to, today, tz, layers, extra }), layers, allowed });
     });
 
     // ---- eventos propios ----

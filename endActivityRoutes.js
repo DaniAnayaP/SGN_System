@@ -163,5 +163,5 @@ module.exports = function registerEndActivityRoutes(app, deps) {
         console.error('[actividad] error inesperado:', err && err.stack ? err.stack : err);
         res.status(500).json({ code: 'ERROR' });
     });
-    return {};
+    return { store, ctxFor }; // el Calendario lee de aquí «Lo que pasó» de todos los servicios (endCalendarRoutes.js)
 };

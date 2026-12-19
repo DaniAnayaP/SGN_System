@@ -219,7 +219,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     // Notas (Daniel, 2026-12-18), pieza 1: notas y categorías solo de la persona; sus rutas /api/public/mi/notes/* viven en endNotesRoutes.js y usan la misma sesión de persona (con el interruptor global apagado solo sirven «Descargar mis notas» y «Borrar mis datos»)
     const noteRoutes = endNotes ? require('./endNotesRoutes')(app, { rateLimit, endPersons: store, endNotes, access: endUmbral, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Calendario (Daniel, 2026-12-18): el noveno servicio de UMBRAL; sus rutas /api/public/mi/calendar/* viven en endCalendarRoutes.js (usan la misma sesión de persona; sus capas leen de los demás servicios solo lo de ESTA persona)
-    const calendarRoutes = endCalendar ? require('./endCalendarRoutes')(app, { rateLimit, endPersons: store, endCalendar, access: endUmbral, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
+    let activityApi = null; // la pestaña «Actividad» se arma más abajo; el Calendario la pide con una función porque sus rutas se registran antes
+    const calendarRoutes = endCalendar ? require('./endCalendarRoutes')(app, { rateLimit, endPersons: store, endCalendar, access: endUmbral, activity: () => activityApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Pedir soporte (Daniel, 2026-12-14): las solicitudes de la persona al equipo de soporte de SGN; sus rutas /api/public/mi/support* viven en endPersonTicketsRoutes.js. Lo que soporte contesta llega a la campana
     const ticketRoutes = endPersonTickets ? require('./endPersonTicketsRoutes')(app, { rateLimit, endPersonTickets, withPerson, secure, pageLimiter, logAct }) : null;
     // La campana de avisos (2026-12-13): junta lo que ya existe (avisos de Espacios, cambios de TUS citas, videos nuevos de Aprender); sus rutas /api/public/mi/notices* viven en endNoticesRoutes.js
@@ -227,7 +228,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     // La pestaña «Actividad» (2026-12-14): el historial de la persona; junta lo de todos los servicios de arriba. Sus rutas /api/public/mi/activity* viven en endActivityRoutes.js
     // Notificaciones del teléfono (Daniel, 2026-12-14): avisos que llegan aunque la app esté cerrada, con su nivel por tipo y horario sin avisos; sus rutas /api/public/mi/push* y el envío viven en endPersonsPush.js
     const pushRoutes = require('./endPersonsPush')(app, { rateLimit, endPersons: store, noticesRoutes, withPerson, secure, pageLimiter, logAct });
-    if (endActivity) require('./endActivityRoutes')(app, { endActivity, endInvoices, noticesRoutes, spaceRoutes, learnRoutes, offerRoutes, ecApi, withPerson, secure, pageLimiter });
+    if (endActivity) activityApi = require('./endActivityRoutes')(app, { endActivity, endInvoices, noticesRoutes, spaceRoutes, learnRoutes, offerRoutes, ecApi, withPerson, secure, pageLimiter });
 
     // El nombre e ÍCONO propios de la pantalla de inicio (Daniel, 2026-12-12): sus rutas (/api/public/mi/icon, /mi/i/<token>/… y /mi/m/<token>.webmanifest) viven en endPersonIconRoutes.js
     const iconRoutes = endPersonIcon ? require('./endPersonIconRoutes')(app, { rateLimit, endPersonIcon, withPerson, secure, PUBLIC_DIR, fs, path, logAct }) : null;

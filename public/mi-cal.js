@@ -21,7 +21,14 @@ const TXT = {
         c_agenda_title: 'Agenda', c_next_h: 'Lo que viene', c_past_h: 'Lo que pasó', c_agenda_empty: 'No tienes nada en los próximos días. Toca «Nuevo evento» para agregar uno.', c_past_empty: 'No hay nada que mostrar en estos días.', c_more_days: 'Ver más días', c_more_past: 'Ver más atrás',
         c_agenda_aria: 'Qué ver en la agenda', c_agenda_range: 'Del {a} al {b}', c_truncated: 'Hay muchísimas cosas en estas fechas y no caben todas: ve un tramo más corto.',
         c_layers_title: 'Capas', c_layers_sub: 'Elige qué se junta en tu calendario. Todo es solo tuyo y nunca se muestran montos.', c_layer_events: 'Mis eventos', c_layer_events_d: 'Lo que escribes aquí en el Calendario.', c_layer_notes: 'Notas', c_layer_notes_d: 'Tus notas, planes, eventos y pasos con fecha, y lo que ya terminaste.',
-        c_layer_locked: 'Para ver esta capa necesitas el servicio Notas. Lo pruebas o lo contratas en Servicios.', c_layer_on: 'Se muestra', c_layer_off: 'Oculta',
+        c_layer_locked: 'Para ver esta capa necesitas el servicio {svc}. Lo pruebas o lo contratas en Servicios.', c_svc_notes: 'Notas', c_svc_finance: 'Finanzas', c_svc_invoices: 'Facturas', c_svc_loans: 'Préstamos',
+        c_sec_services: 'De tus servicios', c_late: 'Vencida',
+        c_layer_finance: 'Finanzas', c_layer_finance_d: 'La fecha límite de tus deudas y préstamos que siguen abiertos.', c_layer_invoices: 'Facturas', c_layer_invoices_d: 'El último día para pedir la factura de tus compras.',
+        c_layer_loans: 'Préstamos', c_layer_loans_d: 'Las cuotas que te faltan de tu préstamo con un aliado.', c_layer_advances: 'Adelantos', c_layer_advances_d: 'El día de pago en que se descuenta tu adelanto de quincena.',
+        c_layer_activity: 'Lo que pasó', c_layer_activity_d: 'Cuántas cosas hiciste cada día en tus servicios. Solo el número, nunca montos.',
+        c_k_debt: 'Deuda · vence', c_k_loan_in: 'Te prestaron · vence', c_k_loan_out: 'Te deben · vence', c_k_invoice: 'Facturas · último día', c_k_loan_due: 'Préstamo con aliado', c_k_advance: 'Adelanto de quincena',
+        c_t_invoice1: 'Pedir la factura de 1 compra', c_t_invoice: 'Pedir la factura de {n} compras', c_t_loan_due: 'Cuota {n} de {of}', c_t_advance: 'Día de pago: se descuenta tu adelanto', c_t_advance_done: 'Se descontó tu adelanto',
+        c_cat_fin: 'Finanzas', c_cat_inv: 'Facturas', c_cat_adv: 'Adelantos', c_cat_loan: 'Préstamos', c_cat_opp: 'Inversiones', c_cat_space: 'Espacios', c_cat_learn: 'Aprender', c_cat_biz: 'Negocios', c_layer_on: 'Se muestra', c_layer_off: 'Oculta',
         c_ev_new: 'Nuevo evento', c_ev_edit: 'Editar evento', c_f_title: 'Título', c_f_day: 'Día', c_f_endday: 'Hasta el día (opcional)', c_f_start: 'Hora de inicio', c_f_end: 'Hora de fin', c_f_place: 'Lugar', c_f_place_ph: 'Dónde será', c_f_body: 'Notas del evento', c_f_color: 'Color', c_f_clear: 'Quitar',
         c_save: 'Guardar', c_cancel: 'Cancelar', c_delete: 'Borrar evento', c_del_ask: '¿Borrar este evento? No se puede deshacer.', c_del_yes: 'Sí, borrar', c_saved: 'Evento guardado.', c_saved_off: 'Sin conexión: el evento quedó en este aparato y se enviará solo.', c_deleted: 'Evento borrado.',
         c_discard_ask: '¿Descartar lo que escribiste?', c_discard_yes: 'Sí, descartar', c_keep: 'Seguir escribiendo', c_saving: 'Guardando…',
@@ -43,7 +50,14 @@ const TXT = {
         c_agenda_title: 'Agenda', c_next_h: 'Coming up', c_past_h: 'What happened', c_agenda_empty: 'You have nothing in the next few days. Tap “New event” to add one.', c_past_empty: 'There is nothing to show in these days.', c_more_days: 'See more days', c_more_past: 'See further back',
         c_agenda_aria: 'What to see in the agenda', c_agenda_range: 'From {a} to {b}', c_truncated: 'There are so many things in these dates that they do not all fit: look at a shorter stretch.',
         c_layers_title: 'Layers', c_layers_sub: 'Choose what is gathered in your calendar. It is all only yours and amounts are never shown.', c_layer_events: 'My events', c_layer_events_d: 'What you write here in the Calendar.', c_layer_notes: 'Notes', c_layer_notes_d: 'Your notes, plans, events and steps with a date, and what you already finished.',
-        c_layer_locked: 'To see this layer you need the Notes service. You can try it or get it in Services.', c_layer_on: 'Shown', c_layer_off: 'Hidden',
+        c_layer_locked: 'To see this layer you need the {svc} service. You can try it or get it in Services.', c_svc_notes: 'Notes', c_svc_finance: 'Finance', c_svc_invoices: 'Invoices', c_svc_loans: 'Loans',
+        c_sec_services: 'From your services', c_late: 'Overdue',
+        c_layer_finance: 'Finance', c_layer_finance_d: 'The due date of your debts and loans that are still open.', c_layer_invoices: 'Invoices', c_layer_invoices_d: 'The last day to ask for the invoice of your purchases.',
+        c_layer_loans: 'Loans', c_layer_loans_d: 'The installments you still owe on your loan with an ally.', c_layer_advances: 'Advances', c_layer_advances_d: 'The payday when your paycheck advance is deducted.',
+        c_layer_activity: 'What happened', c_layer_activity_d: 'How many things you did each day in your services. Only the number, never amounts.',
+        c_k_debt: 'Debt · due', c_k_loan_in: 'Borrowed · due', c_k_loan_out: 'Owed to you · due', c_k_invoice: 'Invoices · last day', c_k_loan_due: 'Loan with an ally', c_k_advance: 'Paycheck advance',
+        c_t_invoice1: 'Ask for the invoice of 1 purchase', c_t_invoice: 'Ask for the invoice of {n} purchases', c_t_loan_due: 'Installment {n} of {of}', c_t_advance: 'Payday: your advance is deducted', c_t_advance_done: 'Your advance was deducted',
+        c_cat_fin: 'Finance', c_cat_inv: 'Invoices', c_cat_adv: 'Advances', c_cat_loan: 'Loans', c_cat_opp: 'Investments', c_cat_space: 'Spaces', c_cat_learn: 'Learn', c_cat_biz: 'Businesses', c_layer_on: 'Shown', c_layer_off: 'Hidden',
         c_ev_new: 'New event', c_ev_edit: 'Edit event', c_f_title: 'Title', c_f_day: 'Day', c_f_endday: 'Until day (optional)', c_f_start: 'Start time', c_f_end: 'End time', c_f_place: 'Place', c_f_place_ph: 'Where it will be', c_f_body: 'Event notes', c_f_color: 'Color', c_f_clear: 'Remove',
         c_save: 'Save', c_cancel: 'Cancel', c_delete: 'Delete event', c_del_ask: 'Delete this event? This cannot be undone.', c_del_yes: 'Yes, delete', c_saved: 'Event saved.', c_saved_off: 'No connection: the event is saved on this device and will be sent automatically.', c_deleted: 'Event deleted.',
         c_discard_ask: 'Discard what you wrote?', c_discard_yes: 'Yes, discard', c_keep: 'Keep writing', c_saving: 'Saving…',
@@ -106,8 +120,10 @@ const ICON_PLACE = svg('<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 
 const ICON_CHECK = svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>');
 const ICON_NOTE = svg('<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h6"/>');
 const ICON_LOCK = svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
-const LAYER_COLOR = { events: COLORS.blue, notes: COLORS.gold };
-const LAYERS = ['events', 'notes'];
+const LAYER_COLOR = { events: COLORS.blue, notes: COLORS.gold, finance: COLORS.teal, invoices: COLORS.red, loans: COLORS.violet, advances: COLORS.pink, activity: COLORS.gray };
+const LAYERS = ['events', 'notes', 'finance', 'invoices', 'loans', 'advances', 'activity'];
+const LAYER_SVC = { notes: 'notes', finance: 'finance', invoices: 'invoices', loans: 'loans' }; // la capa que cuelga de un servicio de Umbral (para decir cuál falta)
+const LAYERS_ON = () => Object.fromEntries(LAYERS.map((l) => [l, true]));
 const AGENDA_STEP = 14; const AGENDA_MAX = 98;
 
 window.MiCal = function MiCal(H) {
@@ -132,7 +148,7 @@ window.MiCal = function MiCal(H) {
     const err = (e) => { const k = `c_e_${(e && e.code) || 'ERROR'}`; return T(k) !== k ? T(k) : H.errText(e); };
     const newUid = () => { const a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a); return Array.from(a, (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 32); };
     const C = {
-        screen: 'month', ym: '', sel: '', feed: null, error: '', allowed: ['events'], layers: { events: true, notes: true }, mode: 'next', days: AGENDA_STEP, past: AGENDA_STEP, agenda: null,
+        screen: 'month', ym: '', sel: '', feed: null, error: '', allowed: ['events'], layers: LAYERS_ON(), mode: 'next', days: AGENDA_STEP, past: AGENDA_STEP, agenda: null,
         form: null, queue: { items: [], failed: [] }, syncing: false, seq: 0, cache: null, offlineShown: false,
     };
     const repaint = () => { if (S.view === 'calendar' && !S.modal) H.render(); };
@@ -153,8 +169,9 @@ window.MiCal = function MiCal(H) {
     const relDay = (iso, today) => (iso === today ? T('c_today') : iso === addDays(today, 1) ? T('c_tomorrow') : iso === addDays(today, -1) ? T('c_yesterday') : '');
     const weekdays = () => Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(H.locale(), { weekday: 'narrow' }));
     const lastDay = (it) => it.endDay || it.day;
-    const itemColor = (it) => (it.layer === 'events' ? COLORS[it.color] || COLORS.blue : it.done ? COLORS.green : COLORS.gold);
-    const isDoneKind = (it) => it.kind === 'done' || it.kind === 'stepdone';
+    const itemColor = (it) => (it.layer === 'events' ? COLORS[it.color] || COLORS.blue : it.layer === 'notes' ? (it.done ? COLORS.green : COLORS.gold) : it.done && it.layer !== 'activity' ? COLORS.green : LAYER_COLOR[it.layer] || COLORS.gold);
+    // «Lo que pasó»: lo terminado en Notas y las filas de Actividad (cuántas cosas hizo cada día)
+    const isDoneKind = (it) => it.kind === 'done' || it.kind === 'stepdone' || it.layer === 'activity';
 
     // ---- lo guardado en este aparato: la cola de cambios sin enviar, lo último que se vio y qué capas están encendidas ----
     const KINDS = ['save', 'del'];
@@ -166,7 +183,7 @@ window.MiCal = function MiCal(H) {
         } catch { C.queue = { items: [], failed: [] }; }
     }
     const saveQueue = () => { if (!phoneKey()) return; if (!C.queue.items.length && !C.queue.failed.length) H.store.del(qKey()); else H.store.set(qKey(), JSON.stringify(C.queue)); };
-    function loadLayers() { try { const l = JSON.parse(H.store.get(lKey(), '') || 'null'); C.layers = { events: !(l && l.events === false), notes: !(l && l.notes === false) }; } catch { C.layers = { events: true, notes: true }; } }
+    function loadLayers() { try { const l = JSON.parse(H.store.get(lKey(), '') || 'null'); C.layers = Object.fromEntries(LAYERS.map((k) => [k, !(l && l[k] === false)])); } catch { C.layers = LAYERS_ON(); } }
     const saveLayers = () => { if (phoneKey()) H.store.set(lKey(), JSON.stringify(C.layers)); };
     function loadCache() {
         if (C.cache) return C.cache;
@@ -291,22 +308,33 @@ window.MiCal = function MiCal(H) {
         if (it.endDay && it.endDay !== it.day) return T('c_multi', { a: fmtDay(it.day), b: fmtDay(it.endDay) });
         return '';
     }
+    // Cada fila de otro servicio abre ese servicio con su propio botón «Abrir» (los mismos data-act de la app): así la ayuda y el árbol de accesos siguen mandando
+    const goAttrs = (it) => {
+        const needsConsent = !!(S.me && S.me.spaces && S.me.spaces.needsConsent);
+        const byLayer = { finance: 'data-act="fin-open"', invoices: 'data-act="inv-open"', loans: 'data-act="svc-open" data-svc="loan"', advances: 'data-act="svc-open" data-svc="loan"' };
+        const byCat = { fin: 'data-act="fin-open"', inv: 'data-act="inv-open"', adv: 'data-act="svc-open" data-svc="loan"', loan: 'data-act="svc-open" data-svc="loan"', opp: 'data-act="svc-open" data-svc="opp"', space: needsConsent ? 'data-act="svc-consent"' : 'data-act="sp-open"', learn: 'data-act="svc-open" data-svc="learn"' };
+        return it.layer === 'activity' ? byCat[it.cat] || '' : byLayer[it.layer] || '';
+    };
+    const rowTitle = (it) => (it.kind === 'invoice' ? (it.count === 1 ? T('c_t_invoice1') : T('c_t_invoice', { n: it.count || 0 })) : it.kind === 'loan_due' ? T('c_t_loan_due', { n: it.n || 1, of: it.of || 1 }) : it.kind === 'advance' ? T(it.done ? 'c_t_advance_done' : 'c_t_advance')
+        : it.layer === 'activity' ? T(`c_cat_${it.cat}`) : it.title);
+    const rowLabel = (it) => (it.layer === 'activity' ? T(it.count === 1 ? 'c_cnt1' : 'c_cnt', { n: it.count || 0 }) : it.kind === 'loan_due' ? (it.title || T('c_k_loan_due')) : it.layer === 'events' ? '' : kindLabel(it));
     const kindLabel = (it) => (it.kind === 'step' ? T('c_step_of', { p: it.parent || '…' }) : it.kind === 'stepdone' ? (it.parent ? T('c_step_of', { p: it.parent }) : T('c_k_stepdone')) : it.kind === 'done' ? T('c_k_done') : T(`c_k_${it.kind}`) !== `c_k_${it.kind}` ? T(`c_k_${it.kind}`) : '');
     function itemRow(it) {
-        const col = itemColor(it); const when = itemTime(it); const label = it.layer === 'events' ? '' : kindLabel(it);
+        const col = itemColor(it); const when = itemTime(it); const label = rowLabel(it); const late = !it.done && it.layer !== 'events' && it.layer !== 'notes' && it.layer !== 'activity' && lastDay(it) < todayStr();
         const meta = [when].filter(Boolean).map((t) => `<span class="cl-t">${ICON_CLOCK}${esc(t)}</span>`).join('')
-            + (it.place ? `<span class="cl-t">${ICON_PLACE}${esc(it.place)}</span>` : '') + (label ? `<span class="cl-t k">${esc(label)}</span>` : '') + (it.pending ? `<span class="nt-tag">${esc(T('c_pending_tag'))}</span>` : '');
-        const body = `<i class="cl-bar" style="--cc:${esc(col)}" aria-hidden="true"></i><span class="cl-main"><b>${isDoneKind(it) || it.done ? `<i class="cl-ok" aria-hidden="true">${ICON_CHECK}</i>` : ''}${esc(it.title || '—')}</b><span class="cl-meta">${meta}</span></span>`;
+            + (it.place ? `<span class="cl-t">${ICON_PLACE}${esc(it.place)}</span>` : '') + (label ? `<span class="cl-t k">${esc(label)}</span>` : '') + (late ? `<span class="nt-tag late">${esc(T('c_late'))}</span>` : '') + (it.pending ? `<span class="nt-tag">${esc(T('c_pending_tag'))}</span>` : '');
+        const body = `<i class="cl-bar" style="--cc:${esc(col)}" aria-hidden="true"></i><span class="cl-main"><b>${isDoneKind(it) || it.done ? `<i class="cl-ok" aria-hidden="true">${ICON_CHECK}</i>` : ''}${esc(rowTitle(it) || '—')}</b><span class="cl-meta">${meta}</span></span>`;
         if (it.layer === 'events') return `<button type="button" class="cl-row" data-act="cal-ev" data-id="${esc(it.id || 0)}" data-uid="${esc(it.uid || '')}" aria-label="${esc(`${it.title}. ${T('c_edit')}`)}">${body}</button>`;
+        if (it.layer !== 'notes') { const go = goAttrs(it); return go ? `<button type="button" class="cl-row" ${go} aria-label="${esc(rowTitle(it))}">${body}<span class="cl-go">${ICON_CHEV_R}</span></button>` : `<div class="cl-row" role="group" aria-label="${esc(rowTitle(it))}">${body}</div>`; }
         return `<button type="button" class="cl-row" data-act="cal-notes" aria-label="${esc(`${it.title}. ${T('c_open_notes')}`)}">${body}<span class="cl-go">${ICON_NOTE}</span></button>`;
     }
     // Las cosas de UN día, en sus tres bloques: mis eventos, lo de Notas y lo que pasó
     function dayList(list, day, today) {
         if (!list.length) return `<p class="mi-muted cl-empty">${esc(T('c_day_empty'))}</p>`;
         const early = (a, b) => (a.time || '').localeCompare(b.time || ''); // lo de todo el día primero, luego por hora
-        const ev = list.filter((i) => i.layer === 'events').sort(early); const nt = list.filter((i) => i.layer !== 'events' && !isDoneKind(i)).sort(early); const dn = list.filter((i) => i.layer !== 'events' && isDoneKind(i));
+        const ev = list.filter((i) => i.layer === 'events').sort(early); const nt = list.filter((i) => i.layer === 'notes' && !isDoneKind(i)).sort(early); const sv = list.filter((i) => i.layer !== 'events' && i.layer !== 'notes' && !isDoneKind(i)); const dn = list.filter((i) => i.layer !== 'events' && isDoneKind(i)).sort((x, y) => (x.layer === 'activity' ? 0 : 1) - (y.layer === 'activity' ? 0 : 1) || (x.layer === 'activity' ? rowTitle(x).localeCompare(rowTitle(y)) : 0)); // primero cuántas cosas hizo en cada servicio (por nombre), luego lo terminado en Notas
         const sec = (h, rows) => (rows.length ? `<h3 class="cl-h">${esc(h)}</h3><div class="cl-list">${rows.map((i) => itemRow(i)).join('')}</div>` : '');
-        return `${sec(T('c_sec_events'), ev)}${sec(T('c_sec_notes'), nt)}${sec(T('c_sec_done'), dn)}`;
+        return `${sec(T('c_sec_events'), ev)}${sec(T('c_sec_notes'), nt)}${sec(T('c_sec_services'), sv)}${sec(T('c_sec_done'), dn)}`;
     }
     function dayPanel(map, today) {
         const day = C.sel; const rel = relDay(day, today);
@@ -348,8 +376,8 @@ window.MiCal = function MiCal(H) {
         else if (C.agenda.failed) body = `<section class="mi-card"><p class="mi-err" role="alert" style="margin:0">${esc(C.error)}</p><button type="button" class="mi-btn small ghost" data-act="cal-retry">${esc(T('c_retry'))}</button></section>`;
         else {
             let items = visibleItems(C.agenda);
-            if (C.mode === 'past') items = items.filter((i) => isDoneKind(i) || (i.layer === 'events' && lastDay(i) < today));
-            else items = items.filter((i) => !isDoneKind(i));
+            if (C.mode === 'past') items = items.filter((i) => isDoneKind(i) || i.done || (i.layer === 'events' && lastDay(i) < today));
+            else items = items.filter((i) => !isDoneKind(i) && !i.done);
             // en la agenda cada cosa sale una vez, en su primer día dentro del rango (un evento largo dice «Hasta el…»)
             const groups = {};
             const keyOf = (it) => { const d = isDoneKind(it) ? it.day : C.mode === 'past' ? lastDay(it) : it.day; return d < r.from ? r.from : d > r.to ? r.to : d; };
@@ -364,7 +392,7 @@ window.MiCal = function MiCal(H) {
     function layersView() {
         const row = (layer) => {
             const locked = layer !== 'events' && !C.allowed.includes(layer); const on = !locked && !!C.layers[layer];
-            return `<div class="cl-layer${locked ? ' locked' : ''}"><i class="cl-lc" style="--cc:${esc(LAYER_COLOR[layer])}" aria-hidden="true"></i><span class="cl-lt"><b>${esc(T(`c_layer_${layer}`))}</b><small>${esc(locked ? T('c_layer_locked') : T(`c_layer_${layer}_d`))}</small></span>${locked ? `<span class="cl-lock" aria-hidden="true">${ICON_LOCK}</span>` : `<label class="cl-sw"><input type="checkbox" data-act="cal-layer" data-cal-layer="${layer}"${on ? ' checked' : ''} aria-label="${esc(T(`c_layer_${layer}`))}"><span class="cl-knob" aria-hidden="true"></span><span class="cl-sw-t">${esc(T(on ? 'c_layer_on' : 'c_layer_off'))}</span></label>`}</div>`;
+            return `<div class="cl-layer${locked ? ' locked' : ''}"><i class="cl-lc" style="--cc:${esc(LAYER_COLOR[layer])}" aria-hidden="true"></i><span class="cl-lt"><b>${esc(T(`c_layer_${layer}`))}</b><small>${esc(locked ? T('c_layer_locked', { svc: T(`c_svc_${LAYER_SVC[layer] || layer}`) }) : T(`c_layer_${layer}_d`))}</small></span>${locked ? `<span class="cl-lock" aria-hidden="true">${ICON_LOCK}</span>` : `<label class="cl-sw"><input type="checkbox" data-act="cal-layer" data-cal-layer="${layer}"${on ? ' checked' : ''} aria-label="${esc(T(`c_layer_${layer}`))}"><span class="cl-knob" aria-hidden="true"></span><span class="cl-sw-t">${esc(T(on ? 'c_layer_on' : 'c_layer_off'))}</span></label>`}</div>`;
         };
         return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div><h1>${esc(T('c_layers_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('c_layers_sub'))}</p><section class="mi-card cl-layers">${LAYERS.map(row).join('')}</section>${dataCard(true)}</main>`;
     }

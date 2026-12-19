@@ -80,3 +80,5 @@
 .cl-form input[type="date"], .cl-form input[type="time"], .cl-form textarea { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font: inherit; font-size: 1rem; box-sizing: border-box; }
 .cl-form textarea { min-height: 5rem; resize: vertical; }
 .cl-form input:focus-visible, .cl-form textarea:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.cl-row .nt-tag.late { border-color: var(--mi-bad); color: var(--mi-bad); }
+div.cl-row { cursor: default; }

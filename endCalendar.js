@@ -20,8 +20,13 @@ const ITEMS_CAP = 600;                 // cuántas cosas como máximo devuelve u
 const COLORS = ['violet', 'blue', 'green', 'gold', 'red', 'teal', 'pink', 'gray'];
 const UID_RE = /^[A-Za-z0-9_-]{16,64}$/;
 // Las capas que el Calendario sabe juntar. `events` = los eventos propios; las demás cuelgan de un servicio de UMBRAL (clave del servicio en endUmbralServicesDb)
-const LAYERS = ['events', 'notes'];
-const LAYER_SERVICE = { notes: 'notes' };
+//   finance = fechas límite de deudas y préstamos de Finanzas · invoices = plazos para pedir facturas (Facturas) · loans = cuotas del préstamo con aliado · advances = día de pago de un adelanto de quincena (no es un servicio de UMBRAL: sale si hay datos)
+//   activity = «Lo que pasó» de TODOS los servicios (cuántas cosas hizo cada día, tomadas de la pestaña Actividad; sin títulos ni montos; tampoco es un servicio: sale con lo que ya hay)
+const LAYERS = ['events', 'notes', 'finance', 'invoices', 'loans', 'advances', 'activity'];
+const LAYER_SERVICE = { notes: 'notes', finance: 'finance', invoices: 'invoices', loans: 'loans' };
+// Las categorías de «Actividad» que entran en «Lo que pasó» del Calendario (las de cuenta, fechas especiales y avisos de la campana no: serían ruido en un calendario)
+const ACTIVITY_CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'learn', 'biz'];
+const NO_LIMIT = '9999-12-31'; // «sin límite» de Facturas: nunca vence, no sale en el Calendario
 
 const cleanText = (raw, max) => (typeof raw === 'string' || typeof raw === 'number' ? String(raw).replace(/\r/g, '').trim().slice(0, max + 1) : '');
 const dayAdd = notes.dayAdd;
@@ -77,4 +82,4 @@ function buildText(events, lang) {
     return `﻿${lines.join('\r\n')}\r\n`;
 }
 
-module.exports = { TITLE_MAX, PLACE_MAX, BODY_MAX, RANGE_MAX_DAYS, ITEMS_CAP, COLORS, UID_RE, LAYERS, LAYER_SERVICE, readEvent, checkShape, readRange, readTz, buildText, diffDays, dayAdd };
+module.exports = { TITLE_MAX, PLACE_MAX, BODY_MAX, RANGE_MAX_DAYS, ITEMS_CAP, COLORS, UID_RE, LAYERS, LAYER_SERVICE, ACTIVITY_CATS, NO_LIMIT, readEvent, checkShape, readRange, readTz, buildText, diffDays, dayAdd };

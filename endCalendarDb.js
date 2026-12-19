@@ -7,6 +7,7 @@
 // El interruptor viejo no existe: Calendario es un servicio de UMBRAL desde su nacimiento (prueba, contrato; ver endUmbralServicesDb.js).
 // ---------------------------------------------------------------------------
 const cal = require('./endCalendar');
+const loan = require('./endLoan');
 
 module.exports = function createEndCalendarDb(db) {
     db.exec(`
@@ -89,9 +90,48 @@ module.exports = function createEndCalendarDb(db) {
         return out;
     }
 
-    // Todo lo que se ve en el rango, ya ordenado. `layers` = las capas que la persona puede ver y tiene encendidas (la ruta decide cuáles)
-    function feed(personId, { from, to, today, tz = 0, layers = ['events', 'notes'] }) {
+    // ---- capas de otros servicios: se LEEN al pedirlas, no se copian; todas filtran por la persona y NUNCA llevan montos ----
+    // Finanzas: deudas y préstamos (te deben / debes) con fecha límite que siguen abiertos. Título = el nombre que la persona les puso.
+    function financeIn(personId, from, to) {
+        return db.prepare(`SELECT i.id, i.kind, i.name, i.due_on FROM ec_fin_items i WHERE i.person_id = ? AND i.kind IN ('debt', 'loan_in', 'loan_out') AND i.due_on IS NOT NULL AND i.due_on >= ? AND i.due_on <= ?
+            AND i.amount_cents > COALESCE((SELECT SUM(m.amount_cents) FROM ec_fin_item_events e JOIN ec_fin_movements m ON m.id = e.movement_id WHERE e.item_id = i.id AND e.role = CASE i.kind WHEN 'loan_out' THEN 'collect' ELSE 'pay' END), 0)
+            ORDER BY i.due_on, i.id`).all(pid(personId), from, to)
+            .map((r) => ({ layer: 'finance', kind: r.kind, id: r.id, title: r.name || '', day: r.due_on, endDay: '', time: '', endTime: '', place: '', status: 'todo', done: false }));
+    }
+    // Facturas: los plazos para pedir la factura de compras que siguen por pedir o pedidas. UNA fila por día con cuántas son (el comercio va cifrado y aquí no se abre); los «sin límite» no salen.
+    function invoicesIn(personId, from, to) {
+        return db.prepare("SELECT deadline_on AS day, COUNT(*) AS n FROM ec_inv_expenses WHERE person_id = ? AND status IN ('to_request', 'requested') AND deadline_on >= ? AND deadline_on <= ? AND deadline_on <> ? GROUP BY deadline_on ORDER BY deadline_on")
+            .all(pid(personId), from, to, cal.NO_LIMIT)
+            .map((r) => ({ layer: 'invoices', kind: 'invoice', id: 0, title: '', count: r.n, day: r.day, endDay: '', time: '', endTime: '', place: '', status: 'todo', done: false }));
+    }
+    // Préstamo con aliado: las cuotas que todavía no cubre lo pagado (el calendario de cuotas es una guía: la app no confirma pagos). Título = el nombre del aliado.
+    function loansIn(personId, from, to) {
+        const out = [];
+        db.prepare("SELECT id, ally_name, total_pesos, terms, deposit_on, paid_pesos FROM ec_loan_requests WHERE person_id = ? AND status IN ('deposited', 'current', 'late') AND deposit_on IS NOT NULL AND deposit_on <> '' ORDER BY id").all(pid(personId)).forEach((r) => {
+            let covered = r.paid_pesos || 0;
+            loan.schedule(r.total_pesos, r.terms, String(r.deposit_on).slice(0, 10)).forEach((s) => {
+                const paid = covered >= s.pesos; if (paid) covered -= s.pesos;
+                if (!paid && s.dueOn && s.dueOn >= from && s.dueOn <= to) out.push({ layer: 'loans', kind: 'loan_due', id: r.id, title: r.ally_name || '', n: s.n, of: r.terms, day: s.dueOn, endDay: '', time: '', endTime: '', place: '', status: 'todo', done: false });
+            });
+        });
+        return out;
+    }
+    // Adelantos de quincena: el día de pago en que se descuenta (pedido o aprobado) y, ya descontado, queda como hecho
+    function advancesIn(personId, from, to) {
+        return db.prepare("SELECT id, pay_date, status FROM ec_adv_requests WHERE person_id = ? AND status IN ('requested', 'approved', 'deducted') AND pay_date >= ? AND pay_date <= ? ORDER BY pay_date, id").all(pid(personId), from, to)
+            .map((r) => ({ layer: 'advances', kind: 'advance', id: r.id, title: '', day: r.pay_date, endDay: '', time: '', endTime: '', place: '', status: r.status === 'deducted' ? 'done' : 'todo', done: r.status === 'deducted' }));
+    }
+
+    // Todo lo que se ve en el rango, ya ordenado. `layers` = las capas que la persona puede ver y tiene encendidas (la ruta decide cuáles). `extra` = filas ya armadas por la ruta («Lo que pasó» de Actividad)
+    function feed(personId, { from, to, today, tz = 0, layers = ['events', 'notes'], extra = [] }) {
         let items = [];
+        // una capa de OTRO servicio que falle no tumba el Calendario: se omite y se anota en el registro del servidor
+        const other = (name, read) => { try { read().forEach((x) => items.push(x)); } catch (e) { console.error(`[calendario] la capa «${name}» falló: ${e && e.message ? e.message : e}`); } };
+        if (layers.includes('finance')) other('finance', () => financeIn(personId, from, to));
+        if (layers.includes('invoices')) other('invoices', () => invoicesIn(personId, from, to));
+        if (layers.includes('loans')) other('loans', () => loansIn(personId, from, to));
+        if (layers.includes('advances')) other('advances', () => advancesIn(personId, from, to));
+        if (layers.includes('activity')) extra.forEach((x) => items.push(x));
         if (layers.includes('events')) eventsIn(personId, from, to).forEach((e) => items.push({ layer: 'events', kind: 'event', id: e.id, uid: e.uid, title: e.title, day: e.day, endDay: e.endDay && e.endDay !== e.day ? e.endDay : '', time: e.startTime, endTime: e.endTime, place: e.place, body: e.body, color: e.color, status: '', done: false }));
         if (layers.includes('notes')) {
             notesIn(personId, from, to).forEach((x) => items.push(x));
