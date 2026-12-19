@@ -20,7 +20,7 @@ const MESSAGES = {
 };
 
 module.exports = function registerEndPersonsRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endCalendar, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, endPhrases, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
+    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, endPhrases, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
     // Actividad (Daniel, 2026-12-14): anota los cambios de la cuenta (PIN, sesiones, foto, ícono, celular, negocios quitados) en ec_person_events. Nunca lanza ni cambia lo que responde la ruta.
     const logAct = endActivity ? endActivity.logEvent : () => false;
 
@@ -172,6 +172,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             notes: noteRoutes ? noteRoutes.meSummary(person) : { visible: false, hasData: false, notes: 0, cats: 0 },
             // Calendario (2026-12-18): igual que Notas, solo sale si la persona lo prueba, lo contrata o está abierto para todas; con eventos guardados Cuenta enseña «Mis datos de Calendario» aunque esté cerrado
             calendar: calendarRoutes ? calendarRoutes.meSummary(person) : { visible: false, hasData: false, events: 0 },
+            // Conecta (2026-12-19, pieza 1): solo sale si su interruptor global está abierto y la persona lo prueba o lo contrata; unread = mensajes de negocios sin leer (solo el número)
+            connect: connectRoutes ? connectRoutes.meSummary(person) : { visible: false, unread: 0 },
             // La campana de avisos (2026-12-13): solo el NÚMERO de avisos sin leer; la bandeja se pide aparte (/notices)
             notices: noticesRoutes ? noticesRoutes.meSummary(person) : { unread: 0 },
             // Tiempo de inactividad: lo que la persona eligió (idleMin: avisar a los N minutos sin usar la app, 0 = no avisar; askAgainMin: pedirle el PIN de nuevo cada N minutos) y los topes que valen
@@ -218,6 +220,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     const spaceRoutes = endSpaces && endFinance && finance ? require('./endSpacesRoutes')(app, { rateLimit, endSpaces, endFinance, access: endUmbral, endPersons: store, finInfo: finance.info, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Notas (Daniel, 2026-12-18), pieza 1: notas y categorías solo de la persona; sus rutas /api/public/mi/notes/* viven en endNotesRoutes.js y usan la misma sesión de persona (con el interruptor global apagado solo sirven «Descargar mis notas» y «Borrar mis datos»)
     const noteRoutes = endNotes ? require('./endNotesRoutes')(app, { rateLimit, endPersons: store, endNotes, endNotesShare, access: endUmbral, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
+    // Conecta (Daniel, 2026-12-19), pieza 1: la conversación de la persona con un negocio donde ya es cliente; sus rutas /api/public/mi/connect/* viven en endConnectRoutes.js (NACE APAGADO: mientras su interruptor global esté cerrado todo contesta 403 CONN_OFF)
+    const connectRoutes = endConnect ? require('./endConnectRoutes')(app, { rateLimit, endPersons: store, endConnect, access: endUmbral, ecApi, withPerson, secure, pageLimiter }) : null;
     // Calendario (Daniel, 2026-12-18): el noveno servicio de UMBRAL; sus rutas /api/public/mi/calendar/* viven en endCalendarRoutes.js (usan la misma sesión de persona; sus capas leen de los demás servicios solo lo de ESTA persona)
     let activityApi = null; // la pestaña «Actividad» se arma más abajo; el Calendario la pide con una función porque sus rutas se registran antes
     const calendarRoutes = endCalendar ? require('./endCalendarRoutes')(app, { rateLimit, endPersons: store, endCalendar, access: endUmbral, activity: () => activityApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;

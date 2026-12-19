@@ -20828,6 +20828,8 @@ const TABLE_GRANT_PATHS = {
     'ec-ofertas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-ofertas' },
     // Mi cartera · Fechas especiales de mis aliados (Daniel, 2026-12-16, Pieza 4): «Fechas especiales» (hoja propia); mismo prefijo que db.js
     'ec-fechas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-fechas' },
+    // Mi cartera · Conecta (Daniel, 2026-12-19, pieza 1): «Mensajes de clientes» (hoja propia; NO se reparte sola a nadie). Mantener igual que db.js.
+    'ec-mensajes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-mensajes' },
     // Cobro · pieza 3 (Daniel, 2026-12-13): «Clientes» (la suscripción de cada cliente final; hoja propia); mismo prefijo que db.js
     'ec-clientes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-clientes' },
     // Equipo de Trabajo › Registro (la tabla estándar de esa vista); mismo prefijo que db.js
@@ -21008,6 +21010,7 @@ const SCREEN_GRANT_PATHS = {
     'cat-clientes-negocio-videos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-videos' },
     'cat-clientes-negocio-ofertas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-ofertas' },
     'cat-clientes-negocio-fechas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-fechas' },
+    'cat-clientes-negocio-mensajes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-mensajes' },
     'cat-clientes-negocio-clientes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-clientes' },
     'cat-gestion-pv-transacciones': { sectionId: 'supply-chain', itemId: 'sc-area-point-of-sale', submenuPrefix: 'cat-gestion/cat-gestion-pv-transacciones' },
     'cat-reportes-ti-kpi-soporte': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-reportes/cat-reportes-ti-kpi-soporte' },

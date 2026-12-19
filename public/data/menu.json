@@ -7785,6 +7785,17 @@
             { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true },
             { "id": "iconDownload", "labelKey": "main.downloadReport", "permissionOnly": true }
           ]
+        },
+        {
+          "id": "cat-clientes-negocio-mensajes", "labelKey": "menu.cliMessages", "abbrKeys": ["menu.cliMessagesAbbr1"], "icon": "bx-message-rounded-dots", "href": "CliMensajes.html",
+          "submenu": [
+            {
+              "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
+              "submenu": [
+                { "id": "colMsgReplyAuth", "labelKey": "main.colMsgReplyAuth", "permissionOnly": true }
+              ]
+            }
+          ]
         }
       ]
     }

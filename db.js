@@ -4277,6 +4277,7 @@ const TABLE_CHANGES_SYSTEM_META = {
     'ec-ofertas': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Ofertas' },
     // Mi cartera · Fechas especiales de mis aliados (Daniel, 2026-12-16, Pieza 4): la tabla de «Fechas especiales» del negocio
     'ec-fechas': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Fechas especiales' },
+    'ec-mensajes': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Mensajes de clientes' },
     // Cobro · pieza 3 (Daniel, 2026-12-13): la tabla de «Clientes» del negocio (la suscripción de cada cliente final)
     'ec-clientes': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Clientes' },
     'centros-costo': { area: '', modulo: 'Administración del Negocio', pantalla: 'Servicio Contratado' },
@@ -4659,6 +4660,8 @@ const TABLE_GRANT_PATHS = {
     'ec-ofertas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-ofertas' },
     // Mi cartera · Fechas especiales de mis aliados (Daniel, 2026-12-16, Pieza 4): «Fechas especiales» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
     'ec-fechas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-fechas' },
+    // Mi cartera · Conecta (Daniel, 2026-12-19, pieza 1): «Mensajes de clientes» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
+    'ec-mensajes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-mensajes' },
     // Cobro · pieza 3 (Daniel, 2026-12-13): «Clientes» (la suscripción de cada cliente final; hoja propia, NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
     'ec-clientes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-clientes' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
@@ -15561,6 +15564,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
     'notas-mi-cartera': {
         screenItemId: 'saas-notes', apartadoId: 'tabla',
         columns: ['month', 'people', 'notes', 'cats'],
+    },
+    // Conecta en Mi cartera (pieza 1, 2026-12-19): la tabla de totales anónimos por mes de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
+    'conecta-mi-cartera': {
+        screenItemId: 'saas-connect', apartadoId: 'tabla',
+        columns: ['month', 'threads', 'messages'],
     },
     // Lista de precios (Cobro, pieza 2, 2026-12-13): una fila por apartado con su precio al mes (el orden de las columnas es el de SaasAdminCatalog.js)
     'lista-precios': {
@@ -27455,6 +27463,8 @@ const endSpaces = require('./endSpacesDb')(db, { endPersons });
 const endNotes = require('./endNotesDb')(db);
 // Mi cartera de servicios (Daniel, 2026-12-19), NOTAS pieza 3: compartir una nota o una categoría con otras personas (dueña / puede editar / solo ver). Sus tablas se crean en endNotesDb.js; las reglas viven en endNotesShareDb.js y el interruptor global «Compartir notas» (apagado) en system_state.
 const endNotesShare = require('./endNotesShareDb')(db, { endPersons, endNotes });
+// Mi cartera de servicios (Daniel, 2026-12-19), CONECTA pieza 1: la conversación entre una persona y un negocio donde ya es cliente (App 2 y Mis clientes). Sus tablas ec_conn_* (mensajes CIFRADOS con CONNECT_ENC_KEY) y el interruptor global en system_state viven en endConnectDb.js.
+const endConnect = require('./endConnectDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-18), CALENDARIO: el noveno servicio de UMBRAL (App 2): sus eventos propios (ec_cal_events) viven en endCalendarDb.js; lo demás que muestra lo lee de los otros servicios al pedirlo.
 const endCalendar = require('./endCalendarDb')(db);
 // Mi cartera de servicios (Daniel, 2026-12-12), VERIFICACIÓN DEL CELULAR: sus tablas ec_verify_* y el interruptor global en system_state viven en endVerifyDb.js (el envío de mensajes, SIN proveedor real, en endVerifyTransport.js).
@@ -27499,7 +27509,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endCalendar, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endDatesAllies, billing, endMembership, endActivity,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

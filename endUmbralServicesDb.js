@@ -29,6 +29,8 @@
 // Los ocho servicios (los siete que pidió Daniel y, desde 2026-12-18, Notas), en el orden de la pantalla «Servicios». `ready` = ya hay algo que abrir; connect y gps todavía no.
 const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar'];
 const READY = { finance: true, invoices: true, connect: false, gps: false, invest: true, loans: true, spaces: true, notes: true, calendar: true };
+// Conecta (2026-12-19, pieza 1) nace APAGADO: `ready` sale de su interruptor global (system_state.mi_connect_enabled = '1'; lo abre el equipo de SGN en Web › UMBRAL › Conecta). Cerrado = «Próximamente», como GPS. El getter se instala al crear el módulo (necesita la base).
+const CONNECT_SWITCH = 'mi_connect_enabled';
 // El interruptor GLOBAL viejo de cada servicio (system_state: '1' = abierto para todas, '0' = apagado (ya NO bloquea nada: solo se muestra), sin fila = nunca se tocó). Préstamos cuelga además de «Oportunidades» (invest).
 const OLD_SWITCH = { finance: 'mi_finance_enabled', invoices: 'mi_inv_enabled', invest: 'mi_opp_enabled', loans: 'mi_loan_enabled', spaces: 'mi_space_enabled', notes: 'mi_notes_enabled' };
 const PARENT_SWITCH = { loans: 'mi_opp_enabled' };
@@ -206,6 +208,8 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
     }
 
     const isService = (svc) => typeof svc === 'string' && SERVICES.includes(svc);
+    // «connect» está listo solo con su interruptor global abierto (se lee de la base en cada consulta: abrirlo o cerrarlo surte efecto al instante, sin reiniciar)
+    Object.defineProperty(READY, 'connect', { enumerable: true, configurable: true, get: () => { const r = db.prepare('SELECT value FROM system_state WHERE key = ?').get(CONNECT_SWITCH); return !!r && r.value === '1'; } });
     const mapSettings = (service, r) => ({
         service, planName: r ? r.plan_name : PLAN_DEFAULT, priceCents: r && r.price_cents != null ? r.price_cents : null, currency: CURRENCY, trialDays: r ? r.trial_days : TRIAL_DEFAULT,
         howToPay: r ? r.how_to_pay : '', closedAll: !!(r && r.closed_all), updatedAt: r ? r.updated_at : '', updatedBy: r ? r.updated_by : '', ready: !!READY[service],

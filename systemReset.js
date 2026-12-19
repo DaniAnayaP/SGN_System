@@ -217,6 +217,9 @@ const TABLES = {
     ec_note_log: { action: WIPE, group: 'captures' },
     ec_note_notices: { action: WIPE, group: 'captures' },
     ec_note_mutes: { action: WIPE, group: 'captures' },
+    // Mi cartera · Conecta (2026-12-19, pieza 1): las conversaciones persona ↔ negocio y sus mensajes (cifrados) son capturas de las PERSONAS: se van con ellas. El interruptor global vive en system_state (KEEP).
+    ec_conn_threads: { action: WIPE, group: 'captures' },
+    ec_conn_messages: { action: WIPE, group: 'captures' },
     // Mi cartera · Calendario (2026-12-18): los eventos propios de las PERSONAS se van con ellas (lo que el Calendario junta de otros servicios no se guarda aquí).
     ec_cal_events: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
