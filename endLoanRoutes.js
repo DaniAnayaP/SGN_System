@@ -59,7 +59,7 @@ module.exports = function registerEndLoanRoutes(app, deps) {
         if (full) { out.schedule = sched.schedule; out.payments = loan.listPaymentsOf(r.id).map((p) => ({ amountPesos: p.amountPesos, paidOn: p.paidOn })); out.events = loan.listEvents(r.id).map(eventBody); }
         return out;
     }
-    const incomeBody = (i) => ({ months: i.months, avgPesos: i.avgPesos, minPesos: i.minPesos, maxPesos: i.maxPesos, employerConfirmed: i.employerConfirmed, employerNetPesos: i.employerNetPesos, usedPesos: i.usedPesos, enough: i.enough, minMonths: i.minMonths, window: i.window });
+    const incomeBody = (i) => ({ months: i.months, avgPesos: i.avgPesos, minPesos: i.minPesos, maxPesos: i.maxPesos, employerConfirmed: i.employerConfirmed, employerNetPesos: i.employerNetPesos, usedPesos: i.usedPesos, enough: i.enough, minMonths: i.minMonths, window: i.window, series: i.series });
     // Un aliado como lo ve la persona, ya con lo que ELLA puede pedir (por su nivel y por sus ingresos) en cada plazo
     function allyBody(a, ctx) {
         const limit = Math.min(ctx.levelLimit, a.maxPesos);
@@ -76,7 +76,7 @@ module.exports = function registerEndLoanRoutes(app, deps) {
         return {
             settings: { levels: ctx.settings.levels, cuotaPct: ctx.settings.cuotaPct, minMonths: ctx.settings.minMonths, stepPesos: el.STEP_PESOS, dataDays: el.DATA_DAYS },
             level: { level: ctx.level, count: el.LEVEL_COUNT, limitPesos: ctx.levelLimit, bonus: ctx.bonus, loansPaid: ctx.loansPaid },
-            income: incomeBody(ctx.income), allies: loan.listActiveAllies().map((a) => allyBody(a, ctx)),
+            income: incomeBody(ctx.income), allies: loan.listActiveAllies().map((a) => allyBody(a, ctx)), prefs: { view: loan.viewPref(person.id) },
             // Verificación del celular: solo cuenta con su interruptor abierto (apagado = { enabled: false } y la pantalla se ve como siempre)
             verify: verifyInfo ? verifyInfo(person) : { enabled: false },
             who: { name: person.name, phone: ec.showPhone(person.phone) }, consentVersion: el.CONSENT_VERSION, consentMarker: el.CONSENT_MARKER,
@@ -97,6 +97,32 @@ module.exports = function registerEndLoanRoutes(app, deps) {
         if (pre.error) return bad(res, pre.error, undefined, pre.detail !== undefined ? { detail: pre.detail } : {});
         const c = pre.checked;
         res.json({ quote: { allyId: pre.ally.id, amountPesos: c.amount, terms: c.terms, costBp: pre.ally.costBp, costPesos: c.cost, totalPesos: c.total, cuotaPesos: c.cuota, monthlyPesos: c.burden, capPesos: c.cap } });
+    });
+    // ---- las cotizaciones de TODOS los plazos del aliado para un mismo monto (las vistas «Tarjetas» y «Botones» las enseñan juntas). Igual que /quote: lo calcula el servidor, no guarda nada ni pide el PIN.
+    // Un plazo al que no le alcanza el ingreso sale con su código (ok:false); si el monto o el aliado no sirven para ninguno, contesta el error de siempre. ----
+    app.get('/api/public/mi/loan/quotes', ...read, quoteLimiter, (req, res) => {
+        const q = req.query && typeof req.query === 'object' ? req.query : {};
+        const ally = loan.getAlly(idOf(q.allyId));
+        if (!ally || ally.status !== 'active') return bad(res, 'ALLY');
+        const quotes = [];
+        for (const t of ally.terms) {
+            const pre = loan.checkRequest({ personId: req.mi.person.id, allyId: ally.id, amountRaw: asText(q.amount), termsRaw: String(t) });
+            if (pre.error) {
+                if (pre.error === 'INCOME_CAP' || pre.error === 'INCOME_LOW') { quotes.push({ terms: t, ok: false, code: pre.error, ...(pre.detail !== undefined ? { detail: pre.detail } : {}) }); continue; }
+                return bad(res, pre.error, undefined, pre.detail !== undefined ? { detail: pre.detail } : {});
+            }
+            const c = pre.checked;
+            quotes.push({ terms: c.terms, ok: true, costPesos: c.cost, totalPesos: c.total, cuotaPesos: c.cuota, monthlyPesos: c.burden, capPesos: c.cap });
+        }
+        res.json({ allyId: ally.id, amountPesos: Number(asText(q.amount)) || 0, quotes });
+    });
+    // ---- la vista que la persona escoge para pedir (Pestañas / Tarjetas / Botones): una sola, en su cuenta ----
+    app.post('/api/public/mi/loan/view', ...read, smallLimiter, (req, res) => {
+        const body = req.body && typeof req.body === 'object' ? req.body : {};
+        const view = asText(body.view);
+        if (!loan.VIEWS.includes(view)) return bad(res, 'VIEW', 400);
+        loan.setViewPref(req.mi.person.id, view);
+        res.json({ prefs: { view: loan.viewPref(req.mi.person.id) } });
     });
     app.get('/api/public/mi/loan/:id', ...read, (req, res) => {
         loan.sweep();

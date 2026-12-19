@@ -96,8 +96,11 @@ module.exports = function createEndLoanDb(db, { endPersons, finance, advance }) 
         );
         CREATE INDEX IF NOT EXISTS idx_ec_loan_ev_req ON ec_loan_events(request_id, id);
     `);
+    // La vista que la persona eligió para pedir (Pestañas / Tarjetas / Botones): una sola por persona, en su cuenta; '' = todavía no eligió
+    { const have = db.prepare('PRAGMA table_info(ec_loan_people)').all().map((c) => c.name);
+        if (!have.includes('view_pref')) db.exec("ALTER TABLE ec_loan_people ADD COLUMN view_pref TEXT NOT NULL DEFAULT ''"); }
 
-    const stamp = (ms) => new Date(ms).toISOString().slice(0, 19).replace('T', ' '); // «2026-12-12 10:30:00» en UTC, como el resto de las tablas ec_*
+    const stamp =(ms) => new Date(ms).toISOString().slice(0, 19).replace('T', ' '); // «2026-12-12 10:30:00» en UTC, como el resto de las tablas ec_*
     const nowIso = () => stamp(Date.now());
     const getState = (key) => { const r = db.prepare('SELECT value FROM system_state WHERE key = ?').get(key); return r ? r.value : null; };
     const setState = (key, value) => db.prepare('INSERT INTO system_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value));
@@ -203,6 +206,17 @@ module.exports = function createEndLoanDb(db, { endPersons, finance, advance }) 
         const now = nowIso();
         if (row) db.prepare('UPDATE ec_loan_people SET employer_bonus_at = ? WHERE person_id = ?').run(now, personId);
         else db.prepare('INSERT INTO ec_loan_people (person_id, employer_bonus_at, created_at) VALUES (?, ?, ?)').run(personId, now, now);
+        return true;
+    }
+    const VIEWS = ['tabs', 'cards', 'chips'];
+    function viewPref(personId) {
+        const row = db.prepare('SELECT view_pref FROM ec_loan_people WHERE person_id = ?').get(Number(personId) || 0);
+        return row && VIEWS.includes(row.view_pref) ? row.view_pref : '';
+    }
+    function setViewPref(personId, view) {
+        const pid = Number(personId) || 0;
+        if (!pid || !VIEWS.includes(view)) return false;
+        db.prepare('INSERT INTO ec_loan_people (person_id, created_at, view_pref) VALUES (?, ?, ?) ON CONFLICT(person_id) DO UPDATE SET view_pref = excluded.view_pref').run(pid, nowIso(), view);
         return true;
     }
     function personContext(personId, nowMs = Date.now()) {
@@ -371,5 +385,6 @@ module.exports = function createEndLoanDb(db, { endPersons, finance, advance }) 
     return {
         isEnabled, setEnabled, getSettings, setSettings, getAlly, listAllies, listActiveAllies, liveCountOfAlly, anyCountOfAlly, createAlly, updateAlly, setAllyStatus, personContext, sweep, checkRequest, createRequest, act,
         getRequest, getRequestOfPerson, listRequestsOfPerson, liveRequestOfPerson, listPre, listLoans, listPaymentsOf, listPaymentsAdmin, listEvents, cancelByPerson, revokeData, askHumanReview, counts, deleteAll, stamp,
+        viewPref, setViewPref, VIEWS,
     };
 };

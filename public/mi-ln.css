@@ -32,3 +32,132 @@
 .mi-ln-list li em { font-style: normal; color: var(--mi-muted); font-size: .8rem; }
 .mi-ln-list li.done { color: var(--mi-muted); }
 @media (max-width: 340px) { .mi-ln-chip { white-space: normal; } .mi-ln-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ---- el diseño nuevo (2026-12-18): «Tu oferta», medidor, barras de ingresos, tres vistas para elegir plazo, anillo de seguimiento. El color del servicio de Préstamos es --lnc ---- */
+:root { --lnc: #9C3D6B; --lnc-ink: #ffffff; }
+:root[data-theme="dark"] { --lnc: #D07BA6; --lnc-ink: #1c1f24; }
+.mi-ln-i { width: 1em; height: 1em; flex: none; }
+/* Tu oferta */
+.mi-ln-hero { background: linear-gradient(160deg, #A6446F 0%, #7E2E55 55%, #5E2243 100%); color: #fff; border-radius: 22px; padding: 1rem; display: grid; gap: .65rem; box-shadow: 0 10px 26px rgba(94, 34, 67, .28); }
+.mi-ln-hero .k { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; opacity: .88; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.mi-ln-hero .k em { font-style: normal; background: rgba(255, 255, 255, .2); border-radius: 999px; padding: .05rem .55rem; font-size: .66rem; letter-spacing: .06em; }
+.mi-ln-hero .big { display: block; font-size: 2.3rem; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.mi-ln-hero .sub { display: block; font-size: .85rem; opacity: .92; margin-top: .15rem; overflow-wrap: anywhere; }
+.mi-ln-hero .rows { display: grid; background: rgba(255, 255, 255, .13); border-radius: 15px; }
+.mi-ln-hero .rows div { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; padding: .5rem .8rem; border-top: 1px solid rgba(255, 255, 255, .16); }
+.mi-ln-hero .rows div:first-child { border-top: 0; }
+.mi-ln-hero .rows span { font-size: .85rem; opacity: .9; }
+.mi-ln-hero .rows b { font-size: 1.05rem; text-align: right; overflow-wrap: anywhere; }
+.mi-ln-cta { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.1rem; border: 0; border-radius: 15px; background: #fff; color: #6E2749; font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
+.mi-ln-cta:focus-visible, .mi-ln-go:focus-visible, .mi-ln-back:focus-visible, .mi-ln-vw button:focus-visible, .mi-ln-chip2:focus-visible, .mi-ln-term:focus-visible, .mi-ln-tchip:focus-visible, .mi-ln-seg button:focus-visible, .mi-ln-link:focus-visible, .mi-ln-amtrow:focus-visible, .mi-ln-vopt:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-ln-note { margin: 0; text-align: center; color: var(--mi-muted); font-size: .82rem; }
+/* El medidor de media luna de «Tu nivel» */
+.mi-ln-gauge { position: relative; width: 100%; max-width: 340px; margin: 0 auto; }
+.mi-ln-gauge svg { display: block; width: 100%; height: auto; }
+.mi-ln-gauge path { fill: none; stroke: var(--mi-line); stroke-width: 18; stroke-linecap: round; }
+.mi-ln-gauge path.on { stroke: var(--lnc); }
+.mi-ln-gauge path.now { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--lnc) 55%, transparent)); }
+.mi-ln-gauge .ct { position: absolute; left: 0; right: 0; bottom: 4%; display: grid; gap: .1rem; text-align: center; padding: 0 22%; }
+.mi-ln-gauge .ct b { font-size: 1.8rem; line-height: 1; overflow-wrap: anywhere; }
+.mi-ln-gauge .ct small { color: var(--mi-muted); font-size: .8rem; }
+/* Las barras de los últimos meses */
+.mi-ln-bars { list-style: none; margin: .2rem 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .4rem; align-items: end; }
+.mi-ln-bars li { display: grid; gap: .15rem; justify-items: center; min-width: 0; }
+.mi-ln-bars .b { width: 100%; height: 84px; display: flex; align-items: flex-end; justify-content: center; }
+.mi-ln-bars .b i { display: block; width: 70%; background: var(--lnc); border-radius: 6px 6px 3px 3px; min-height: 4px; }
+.mi-ln-bars li.z .b i { background: var(--mi-line); }
+.mi-ln-bars small { font-size: .72rem; color: var(--mi-muted); text-transform: capitalize; }
+.mi-ln-bars em { font-style: normal; font-size: .62rem; color: var(--mi-muted); text-align: center; overflow-wrap: anywhere; line-height: 1.15; }
+/* Pedir: la barra de arriba con el regreso y los tres íconos de vista */
+.mi-ln-flow .mi-ln-bar { display: flex; align-items: center; gap: .5rem; margin: 0 0 .7rem; }
+.mi-ln-bar h1 { flex: 1; min-width: 0; margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.mi-ln-back { width: 2.6rem; height: 2.6rem; border-radius: 12px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); display: inline-flex; align-items: center; justify-content: center; font-size: 1.3rem; cursor: pointer; flex: none; }
+.mi-ln-vw { display: inline-flex; background: var(--mi-soft); border-radius: 12px; padding: 3px; gap: 2px; flex: none; }
+.mi-ln-vw button { width: 2.4rem; height: 2.4rem; border: 0; border-radius: 9px; background: transparent; color: var(--mi-muted); display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; cursor: pointer; }
+.mi-ln-vw button.on { background: var(--mi-card); color: var(--mi-text); box-shadow: var(--mi-shadow); }
+.mi-ln-flow-body { display: grid; gap: .8rem; }
+.mi-ln-seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--mi-soft); border-radius: 14px; padding: 3px; gap: 3px; }
+.mi-ln-seg button { border: 0; background: transparent; min-height: 2.6rem; border-radius: 11px; font: inherit; font-weight: 800; color: var(--mi-muted); cursor: pointer; }
+.mi-ln-seg button.on { background: var(--mi-card); color: var(--mi-text); box-shadow: var(--mi-shadow); }
+.mi-ln-q { font-size: 1.02rem; font-weight: 800; }
+.mi-ln-q small { display: block; color: var(--mi-muted); font-weight: 600; font-size: .82rem; margin-top: .1rem; }
+.mi-ln-big { font-size: 1.25rem; font-weight: 800; line-height: 1.25; }
+.mi-ln-big small { display: block; color: var(--mi-muted); font-weight: 600; font-size: .85rem; margin-top: .2rem; }
+.mi-ln-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: .5rem; }
+.mi-ln-chip2 { min-height: 3.1rem; border: 1.5px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); border-radius: 14px; font: inherit; font-weight: 800; font-size: 1rem; display: grid; place-content: center; gap: 1px; text-align: center; padding: .4rem .2rem; cursor: pointer; }
+.mi-ln-chip2.on { border-color: var(--lnc); background: color-mix(in srgb, var(--lnc) 12%, var(--mi-card)); }
+.mi-ln-chip2.lk { background: var(--mi-soft); color: var(--mi-muted); border-style: dashed; cursor: default; }
+.mi-ln-chip2 small { font-size: .68rem; font-weight: 700; display: flex; gap: .2rem; align-items: center; justify-content: center; }
+.mi-ln-chip2 small .mi-ln-i { width: .8rem; height: .8rem; }
+.mi-ln-link { border: 0; background: none; color: var(--lnc); font: inherit; font-weight: 800; text-decoration: underline; min-height: 2.3rem; cursor: pointer; justify-self: center; }
+.mi-ln-other { margin: 0; }
+.mi-ln-amt { background: var(--lnc); color: var(--lnc-ink); border-radius: 18px; padding: .8rem; text-align: center; display: grid; gap: 2px; }
+.mi-ln-amt b { font-size: 2rem; line-height: 1.05; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.mi-ln-amt small { font-size: .82rem; opacity: .92; }
+.mi-ln-amtrow { display: flex; align-items: baseline; gap: .6rem; width: 100%; border: 1.5px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); border-radius: 14px; padding: .7rem .9rem; font: inherit; cursor: pointer; text-align: left; min-height: 3rem; }
+.mi-ln-amtrow span { color: var(--mi-muted); }
+.mi-ln-amtrow b { font-size: 1.3rem; }
+.mi-ln-amtrow em { margin-left: auto; font-style: normal; color: var(--lnc); font-weight: 800; text-decoration: underline; }
+#mi-ln-live { display: grid; gap: .8rem; }
+/* Los plazos como tarjetas */
+.mi-ln-terms { display: grid; gap: .5rem; }
+.mi-ln-term { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: .6rem; align-items: center; width: 100%; text-align: left; font: inherit; color: var(--mi-text); background: var(--mi-card); border: 1.5px solid var(--mi-line); border-radius: 16px; padding: .7rem .8rem; cursor: pointer; min-height: 3.6rem; }
+.mi-ln-term .rd { width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 2px solid var(--mi-line); }
+.mi-ln-term.on { border-color: var(--lnc); background: color-mix(in srgb, var(--lnc) 8%, var(--mi-card)); }
+.mi-ln-term.on .rd { border-color: var(--lnc); background: radial-gradient(var(--lnc) 0 45%, transparent 50%); }
+.mi-ln-term .m { display: grid; gap: .1rem; min-width: 0; justify-items: start; }
+.mi-ln-term .m b { font-size: 1rem; }
+.mi-ln-term small { color: var(--mi-muted); font-size: .8rem; }
+.mi-ln-term .bd { font-style: normal; font-size: .7rem; font-weight: 800; color: var(--lnc); border: 1px solid currentColor; border-radius: 999px; padding: .05rem .45rem; }
+.mi-ln-term .r { display: grid; justify-items: end; text-align: right; gap: .05rem; }
+.mi-ln-term .r b { font-size: 1.1rem; }
+.mi-ln-term.off { opacity: .8; border-style: dashed; background: var(--mi-soft); cursor: default; }
+/* Los plazos como botones en una sola fila */
+.mi-ln-tchips { display: grid; grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); gap: .5rem; }
+.mi-ln-tchip { border: 1.5px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); border-radius: 14px; font: inherit; padding: .6rem .2rem; display: grid; gap: .1rem; justify-items: center; cursor: pointer; min-height: 3.6rem; }
+.mi-ln-tchip b { font-size: 1.35rem; line-height: 1; }
+.mi-ln-tchip small { font-size: .68rem; font-weight: 700; color: var(--mi-muted); text-align: center; }
+.mi-ln-tchip.on { border-color: var(--lnc); background: color-mix(in srgb, var(--lnc) 12%, var(--mi-card)); }
+.mi-ln-tchip.lk { background: var(--mi-soft); border-style: dashed; color: var(--mi-muted); cursor: default; }
+/* El resumen y el botón de seguir */
+.mi-ln-sum { display: grid; background: var(--mi-card); border: 1px solid var(--mi-line); border-radius: 16px; overflow: hidden; }
+.mi-ln-sum div { display: flex; justify-content: space-between; gap: .8rem; padding: .55rem .8rem; border-top: 1px solid var(--mi-line); font-size: .92rem; align-items: baseline; }
+.mi-ln-sum div:first-child { border-top: 0; }
+.mi-ln-sum span { color: var(--mi-muted); min-width: 0; overflow-wrap: anywhere; }
+.mi-ln-sum b { text-align: right; overflow-wrap: anywhere; }
+.mi-ln-sum .hl { background: color-mix(in srgb, var(--lnc) 9%, var(--mi-card)); }
+.mi-ln-sum .hl b { font-size: 1.2rem; }
+.mi-ln-go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.1rem; border: 0; border-radius: 15px; background: var(--lnc); color: var(--lnc-ink); font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
+.mi-ln-go:disabled { opacity: .5; cursor: default; }
+.mi-ln-risk { margin: 0; padding: .6rem .8rem; border-radius: 12px; background: color-mix(in srgb, var(--mi-warn) 12%, var(--mi-card)); border: 1px solid color-mix(in srgb, var(--mi-warn) 40%, var(--mi-line)); font-weight: 700; font-size: .9rem; }
+/* Primera vez: ¿cómo quieres ver tus préstamos? */
+.mi-ln-vopts { display: grid; gap: .5rem; }
+.mi-ln-vopt { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: .7rem; align-items: center; text-align: left; font: inherit; color: var(--mi-text); background: var(--mi-card); border: 1.5px solid var(--mi-line); border-radius: 14px; padding: .6rem .7rem; cursor: pointer; min-height: 3.4rem; }
+.mi-ln-vopt.on { border-color: var(--lnc); background: color-mix(in srgb, var(--lnc) 10%, var(--mi-card)); }
+.mi-ln-vopt .ic { width: 2.4rem; height: 2.4rem; border-radius: 10px; background: var(--mi-soft); display: grid; place-items: center; }
+.mi-ln-vopt .ic .mi-ln-i { width: 1.4rem; height: 1.4rem; }
+.mi-ln-vopt .tx { display: grid; gap: .1rem; min-width: 0; }
+.mi-ln-vopt .tx b { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.mi-ln-vopt .tx em { font-style: normal; font-size: .68rem; color: var(--lnc); border: 1px solid currentColor; border-radius: 999px; padding: 0 .4rem; }
+.mi-ln-vopt .tx small { color: var(--mi-muted); }
+/* El anillo de seguimiento del préstamo en curso */
+.mi-ln-ring { position: relative; width: min(100%, 190px); aspect-ratio: 1; margin: .2rem auto; }
+.mi-ln-ring svg { display: block; width: 100%; height: 100%; }
+.mi-ln-ring path, .mi-ln-ring circle { fill: none; stroke: var(--mi-line); stroke-width: 13; stroke-linecap: round; }
+.mi-ln-ring path.on { stroke: var(--lnc); }
+.mi-ln-ring circle.pg { stroke: var(--lnc); }
+.mi-ln-ring circle.pg.bad { stroke: var(--mi-bad); }
+.mi-ln-ring circle.pg.ok { stroke: var(--mi-ok); }
+.mi-ln-ring .ct { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px; padding: 0 16%; }
+.mi-ln-ring .ct b { font-size: 1.7rem; line-height: 1.05; overflow-wrap: anywhere; }
+.mi-ln-ring .ct small, .mi-ln-ring .ct em { color: var(--mi-muted); font-size: .78rem; font-style: normal; font-weight: 700; overflow-wrap: anywhere; }
+.mi-ln-ring .ct .okc { color: var(--mi-ok); font-size: 2.2rem; display: flex; justify-content: center; }
+.mi-ln-stps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; }
+.mi-ln-stps li { font-size: .74rem; text-align: center; padding: .3rem .2rem; border-radius: 999px; border: 1px solid var(--mi-line); color: var(--mi-muted); overflow-wrap: anywhere; }
+.mi-ln-stps li.done { color: var(--mi-text); border-color: var(--lnc); }
+.mi-ln-stps li.now { background: var(--lnc); color: var(--lnc-ink); border-color: var(--lnc); font-weight: 800; }
+.mi-ln-next { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .8rem; align-items: baseline; padding: .7rem .9rem; border-radius: 14px; background: color-mix(in srgb, var(--lnc) 10%, var(--mi-card)); border: 1px solid color-mix(in srgb, var(--lnc) 35%, var(--mi-line)); }
+.mi-ln-next span { color: var(--mi-muted); }
+.mi-ln-next b { font-size: 1.25rem; text-align: right; }
+.mi-ln-next em { grid-column: 1 / -1; font-style: normal; color: var(--mi-muted); font-size: .82rem; }
+@media (max-width: 340px) { .mi-ln-hero .big { font-size: 1.9rem; } .mi-ln-stps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mi-ln-term { grid-template-columns: 1.4rem minmax(0, 1fr); } .mi-ln-term .r { grid-column: 2; justify-items: start; text-align: left; } }

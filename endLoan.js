@@ -109,9 +109,11 @@ function summarizeIncome({ financeRows, employerNetPesos, nowMs, minMonths }) {
     const avgPesos = months ? Math.round(sum / months) : 0;
     const employer = Math.max(0, Number(employerNetPesos) || 0);
     const enough = months >= minMonths;
+    // `series` (los meses de la ventana, del más viejo al más nuevo, 0 = sin ingresos) es SOLO para que la persona vea sus propias barras; NO está en `shareable`, así que jamás se le manda al prestamista
+    const series = windowMonths(nowMs).slice().reverse().map((m) => ({ month: m, pesos: perMonth.get(m) || 0 }));
     return {
         months, avgPesos, minPesos: months ? Math.min(...values) : 0, maxPesos: months ? Math.max(...values) : 0, employerConfirmed: employer > 0, employerNetPesos: employer,
-        usedPesos: enough ? Math.max(avgPesos, employer * 2) : 0, enough, minMonths, window: WINDOW_MONTHS,
+        usedPesos: enough ? Math.max(avgPesos, employer * 2) : 0, enough, minMonths, window: WINDOW_MONTHS, series,
     };
 }
 // Lo que SE COPIA para el prestamista: solo números del resumen, jamás categorías, notas, fotos ni nada más
