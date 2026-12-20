@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// App móvil · Panel Admin · pantallas de SGN (SaaS) de «Mi cartera de servicios» que la Web ya tiene: Adelanto de quincena, Facturas para personas, Aprender en Mi cartera, Espacios compartidos, Finanzas personales y Notas.
+// App móvil · Panel Admin · pantallas de SGN (SaaS) de «Mi cartera de servicios» que la Web ya tiene: Adelanto de quincena, Facturas para personas, Aprender en Mi cartera, Espacios compartidos, Finanzas personales, Notas y Conecta.
 // Archivo PROPIO de la App (no entra en la lista de sync-web-assets.js). UNA sola pantalla genérica que se configura con una descripción por servicio (SERVICES): hacen lo mismo que la de la Web,
 // con las MISMAS rutas (/api/admin/advance|invoices|learn|spaces), los MISMOS permisos (cada acción pide su hoja del árbol de Equipo SaaS; el servidor la vuelve a revisar), los MISMOS campos, topes
 // y mensajes (las claves admin.adv*/inv*/learn*/spaces* son las de la Web). Lo que NO hay aquí a propósito:
@@ -16,6 +16,7 @@
         'saas-learn': [['businesses', 'main.colLearnBusinesses'], ['videos', 'main.colLearnVideosCount'], ['people', 'main.colLearnPeople'], ['views', 'main.colLearnViews']],
         'saas-finance': [['people', 'main.colFinPeople'], ['movements', 'main.colFinMovements'], ['receipts', 'main.colFinReceipts'], ['goals', 'main.colFinGoals']],
         'saas-notes': [['people', 'main.colNotesPeople'], ['notes', 'main.colNotesNotes'], ['cats', 'main.colNotesCats']],
+        'saas-connect': [['threads', 'main.colConnectThreads'], ['messages', 'main.colConnectMessages']],
     };
     const megabytes = (bytes) => (Number(bytes || 0) / 1048576).toFixed(2);
 
@@ -47,6 +48,11 @@
         'saas-finance': {
             prefix: 'fin', api: '/api/admin/finance', tableKey: 'finanzas-mi-cartera', menuKey: 'menu.saasFinance', icon: 'bx-pie-chart-alt-2', kind: 'switch',
         },
+        // Conecta (Daniel, 2026-12-19; Conecta pieza 1): igual que Notas, SOLO el interruptor global y los totales anónimos por mes (conversaciones nuevas y mensajes; sin topes). `keyWarn`: ABRIR exige la llave de cifrado
+        // CONNECT_ENC_KEY en el servidor (el GET trae keyReady/keyState): sin ella el botón de abrir va deshabilitado y la pantalla lo avisa, igual que la de la Web; el servidor además contesta 409 y se explica con admin.connectErr_*.
+        'saas-connect': {
+            prefix: 'connect', api: '/api/admin/connect', tableKey: 'conecta-mi-cartera', menuKey: 'menu.saasConnect', icon: 'bx-conversation', kind: 'switch', totals: 'admin.connectTotals', keyWarn: true,
+        },
         // Notas en Mi cartera (Daniel, 2026-12-18; espejo en la App 1, 2026-12-19): igual que Finanzas, SOLO el interruptor global y los totales anónimos por mes (sin topes: no hay tope de cantidad de notas ni de categorías).
         // `totals`: además de la tabla, la línea «En total: N personas, N notas, N categorías y N notas con lista» que también trae la pantalla de la Web (admin.notesTotals).
         'saas-notes': {
@@ -68,7 +74,7 @@
         const p = svc.prefix;
         const tt = (key, params) => t(key, params || {});
         const locale = lang === 'en' ? 'en-US' : 'es-MX';
-        const state = { enabled: false, shareEnabled: false, investEnabled: false, can: {}, limits: {}, settings: {}, ranges: null, defaults: {}, counts: {}, total: null, months: [], privacy: null, loaded: false };
+        const state = { enabled: false, keyReady: true, keyState: 'ok', shareEnabled: false, investEnabled: false, can: {}, limits: {}, settings: {}, ranges: null, defaults: {}, counts: {}, total: null, months: [], privacy: null, loaded: false };
         let busy = false;
 
         container.innerHTML = '';
@@ -99,6 +105,7 @@
 
         function take(out) {
             if (out.enabled !== undefined) state.enabled = !!out.enabled;
+            if (out.keyReady !== undefined) { state.keyReady = !!out.keyReady; state.keyState = out.keyState || (state.keyReady ? 'ok' : 'missing'); } // Conecta: la llave de cifrado del servidor
             if (out.investEnabled !== undefined) state.investEnabled = !!out.investEnabled;
             if (out.shareEnabled !== undefined) state.shareEnabled = !!out.shareEnabled;
             if (out.can) state.can = out.can;
@@ -163,10 +170,13 @@
             swBtn.type = 'button';
             swBtn.className = 'btn';
             swBtn.textContent = tt(`admin.${p}${state.enabled ? 'CloseBtn' : 'OpenBtn'}`);
-            swBtn.disabled = !state.can.toggle || busy;
+            // Conecta: sin la llave de cifrado buena en el servidor no se puede ABRIR (cerrar siempre se puede); el servidor también lo rechaza con 409
+            const keyBlocks = svc.keyWarn && !state.enabled && !state.keyReady;
+            swBtn.disabled = !state.can.toggle || busy || keyBlocks;
             swBtn.addEventListener('click', toggleSwitch);
             sw.appendChild(swBtn);
             if (!state.can.toggle) sw.appendChild(lockedNote(tt(`admin.${p}SwitchLocked`)));
+            if (svc.keyWarn && !state.keyReady) sw.appendChild(lockedNote(`${tt(state.keyState === 'bad' ? 'admin.connectKeyBad' : 'admin.connectKeyMissing')}${state.enabled ? ` ${tt('admin.connectKeyOpenNote')}` : ''}`));
             if (svc.kind === 'advance' && !state.investEnabled) sw.appendChild(lockedNote(tt('admin.advInvestOff')));
             // Finanzas personales: dice si el Aviso de privacidad ya está publicado (solo informa; abrir sigue siendo decisión de quien tiene el botón)
             if (svc.kind === 'switch' && state.privacy) {
@@ -295,7 +305,7 @@
                 const t0 = state.total;
                 const line = document.createElement('p');
                 line.className = 'admin-svc-note';
-                line.textContent = tt(svc.totals, { people: t0.people || 0, notes: t0.notes || 0, cats: t0.cats || 0, lists: t0.lists || 0 });
+                line.textContent = tt(svc.totals, { people: t0.people || 0, notes: t0.notes || 0, cats: t0.cats || 0, lists: t0.lists || 0, threads: t0.threads || 0, messages: t0.messages || 0 });
                 box.appendChild(line);
             }
             const rows = [];
@@ -333,7 +343,11 @@
                 if (svc.kind === 'advance') take(out); else state.enabled = !!out.enabled;
                 banner('');
                 showToast(tt(`admin.${p}${state.enabled ? 'Opened' : 'ClosedToast'}`));
-            } catch (err) { banner(explain(err)); }
+            } catch (err) {
+                banner(explain(err));
+                // 409 (Conecta sin llave de cifrado): volver a preguntar el estado real al servidor para que el aviso y el botón queden al día
+                if (err.status === 409) { try { take(await call('GET', svc.api)); } catch (e) { /* se queda el aviso de arriba */ } }
+            }
             busy = false; if (!isStale()) draw();
         }
 

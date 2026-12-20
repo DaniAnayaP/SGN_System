@@ -280,6 +280,16 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // Conecta (Mi cartera de servicios, Conecta pieza 1, 2026-12-19): el chat entre una persona y los negocios con los que trata. SGN abre o cierra el servicio para todas las personas (apagado por omisión: cerrado, sale «Próximamente» en Servicios de la App 2); ABRIR exige la llave de cifrado CONNECT_ENC_KEY en el servidor. Sin topes. La pantalla solo muestra totales ANÓNIMOS por mes: SGN nunca ve nombres, negocios ni textos. Admin-Conecta.html + server.js/endConnectAdmin.js.
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endConnectAdmin.js: tabla::a0 abrir o cerrar Conecta). Lo nuevo va al final.
+                itemId: 'saas-connect', labelKey: 'menu.saasConnect', href: 'Admin-Conecta.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Mes', 'Conversaciones nuevas', 'Mensajes'],
+                        ['Abrir o cerrar Conecta']),
+                ],
+            },
+            {
                 // «Base de datos» de Conecta (UMBRAL › Conecta › Administración; Daniel, 2026-12-15, Detalle 6): Conecta todavía no tiene tablas propias de las personas: la pantalla lo dice. SOLO LECTURA y solo CONTEOS ANÓNIMOS por tabla (filas, tamaño aproximado y estado) más la última copia de respaldo de TODA la base;
                 // jamás una fila, un nombre ni un monto. Una sola página para los 8 servicios (Admin-BaseDatos.html?servicio=connect) y una sola ruta (server.js → endUmbralDb.js). Sin botones: ver la pantalla = tener cualquier hoja suya.
                 // El ORDEN de columnas no debe cambiar una vez guardado.
