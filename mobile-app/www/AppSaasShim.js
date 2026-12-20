@@ -51,8 +51,8 @@
             {
                 id: 'um-connect', labelKey: 'menu.umbSvcConnect',
                 abbrKeys: [],
-                apartados: { admin: ['saas-db-connect', 'saas-charge-connect'] },
-                screens: ['saas-db-connect', 'saas-charge-connect'],
+                apartados: { admin: ['saas-connect', 'saas-db-connect', 'saas-charge-connect'] },
+                screens: ['saas-connect', 'saas-db-connect', 'saas-charge-connect'],
             },
             {
                 id: 'um-gps', labelKey: 'menu.umbSvcGps',
