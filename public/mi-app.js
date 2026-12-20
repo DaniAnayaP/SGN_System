@@ -472,15 +472,22 @@ const umbralHome = () => !!(home && S.me && S.me.umbral && !S.view && S.tab === 
 // Cuenta (Daniel, 2026-12-17: «el nombre y número quizá sea bueno subirlo para liberar espacio»; «Si así», maqueta «Cuenta con el nombre en el encabezado»): en la pantalla principal de Cuenta, la barra lleva la foto, el nombre
 // y el número (igual que Inicio lleva la foto y el saludo) en lugar del título «Cuenta» y del bloque grande de abajo. Las pantallas de adentro (Apariencia, Seguridad…) siguen con su título.
 const accountTop = () => (S.me && !S.view && S.tab === 'me' && person()) || null;
+// Cuenta (Daniel, 2026-12-19: «el botón de cuenta vamos a agregarlo a la parte de arriba, en el logo»): ya no es una pestaña de la barra de abajo; es la FOTO de la barra de arriba, en todas las pantallas principales
+// (Inicio, Servicios, Aliados, Novedades, Actividad y la propia Cuenta). Dentro de un servicio no sale: ahí manda el círculo «Umbral» de abajo.
+const MAIN_TABS = ['home', 'services', 'allies', 'news', 'act', 'me'];
+const meTop = () => !!(S.me && !S.view && MAIN_TABS.includes(S.tab));
+const meBtn = () => `<button type="button" class="mi-me-btn" data-act="tab" data-tab="me" aria-label="${esc(T('navMe'))}"${S.tab === 'me' ? ' aria-current="page"' : ''}>${avatar(false)}</button>`;
 const topBar = (bell) => {
     const x = dt && bell ? dt.topBits() : null;
     const hi = bell && umbralHome() ? home.hello({ greeting: greetingText() }) : null;
     const acc = bell && !hi ? accountTop() : null;
     const brand = hi
-        ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${avatar(false)}<div class="mi-hello-txt">${hi.title}${hi.date}${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
+        ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${meBtn()}<div class="mi-hello-txt">${hi.title}${hi.date}${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
         : acc
-            ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${avatar(false)}<div class="mi-hello-txt"><strong class="mi-acc-nm">${esc(acc.name)}</strong><small class="mi-hello-date">${esc(ph ? ph.show(acc.phone) : acc.phone)}</small>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
-            : `<div class="mi-brand${x ? ' dt-brand' : ''}"><strong>${esc(screenTitle())}</strong>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div>`;
+            ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${meBtn()}<div class="mi-hello-txt"><strong class="mi-acc-nm">${esc(acc.name)}</strong><small class="mi-hello-date">${esc(ph ? ph.show(acc.phone) : acc.phone)}</small>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
+            : bell && meTop()
+                ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${meBtn()}<div class="mi-hello-txt"><strong>${esc(screenTitle())}</strong>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
+                : `<div class="mi-brand${x ? ' dt-brand' : ''}"><strong>${esc(screenTitle())}</strong>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div>`;
     return `<header class="mi-top${dt && bell ? dt.topClass() : ''}"${dt && bell ? dt.topAttrs() : ''}>${x ? x.art : ''}${brand}${x ? x.btn : ''}${bell ? bellHtml() : ''}</header>${updateBar()}`;
 };
 function showUpdateBar() { // se pone sin volver a dibujar la pantalla, para no tirar lo que alguien esté escribiendo
@@ -1042,8 +1049,8 @@ function modalView() {
     if (m.type === 'ph-saved') return savedModal(m);
     return '';
 }
-// La barra de abajo: Inicio · Servicios · Aliados · Novedades · Actividad · Cuenta, tenga la persona 0 o 10 servicios. Aprender y Oportunidades se abren desde «Servicios»: mientras están abiertas, la pestaña marcada es Servicios.
-// «Actividad» solo sale si su archivo cargó y el servidor la deja ver (con su número amarillo de pendientes); «Cuenta» enseña la foto de la persona dentro de un círculo (con un aro cuando está abierta).
+// La barra de abajo: Inicio · Servicios · Aliados · Novedades · Actividad, tenga la persona 0 o 10 servicios (Cuenta ya no va aquí: es la foto de la barra de arriba, 2026-12-19). Aprender y Oportunidades se abren desde «Servicios»: mientras están abiertas, la pestaña marcada es Servicios.
+// «Actividad» solo sale si su archivo cargó y el servidor la deja ver (con su número amarillo de pendientes); la foto de la persona, que abre Cuenta, va arriba a la izquierda (con un aro cuando está abierta).
 const navView = () => {
     const here = S.tab === 'learn' && S.backTo === 'allies' ? 'allies' : S.tab === 'learn' || S.tab === 'opp' ? 'services' : S.tab; // Aprender abierto desde Aliados deja marcada la pestaña Aliados
     const on = (id) => (here === id && (!S.view || S.view === 'fin' || S.view === 'inv' || S.view === 'space' || !!ME_SCREENS[S.view] || !!(dt && dt.owns(S.view))) ? ' aria-current="page"' : '');
@@ -1053,8 +1060,8 @@ const navView = () => {
     // «Novedades» (sexto botón): las fechas especiales de la plataforma y de los aliados, solo para ver; un puntito si hoy hay una celebración
     const hot = dt && dt.hasNews(); // hoy hay una celebración o una frase del día que todavía no abriste
     const newsTab = dt ? tab('news', T('navNews'), `<span class="mi-ti">${dt.tabIcon()}${hot ? '<em class="mi-tab-dot" aria-hidden="true"></em>' : ''}</span>`, hot ? ` aria-label="${esc(`${T('navNews')} · ${dt.dotText()}`)}"` : '') : '';
-    const six = [al && al.visible(), actv && actv.visible(), dt].filter(Boolean).length === 3;
-    return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in${six ? ' six' : ''}">${tab('home', T('navHome'), ICONS.home)}${tab('services', T('navServices'), ICONS.services)}${al && al.visible() ? tab('allies', T('navAllies'), ICONS.allies) : ''}${newsTab}${actTab}${tab('me', T('navMe'), `<span class="mi-ph">${avatar(false)}</span>`)}</div></nav>`;
+    const five = [al && al.visible(), actv && actv.visible(), dt].filter(Boolean).length === 3; // con las cinco pestañas (sin Cuenta) los nombres se achican en pantallas angostas
+    return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in${five ? ' n5' : ''}">${tab('home', T('navHome'), ICONS.home)}${tab('services', T('navServices'), ICONS.services)}${al && al.visible() ? tab('allies', T('navAllies'), ICONS.allies) : ''}${newsTab}${actTab}</div></nav>`;
 };
 // El botón «‹ Servicios» (o «‹ Inicio», si se abrió desde la tarjeta de Inicio) de Aprender y Oportunidades, que ya no son pestañas
 const backBar = () => `<div class="mi-backbar"><button type="button" class="mi-btn ghost small" data-act="svc-back">‹ ${esc(T(S.backTo === 'home' ? 'navHome' : S.backTo === 'allies' ? 'navAllies' : 'navServices'))}</button></div>`;

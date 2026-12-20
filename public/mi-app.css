@@ -140,6 +140,16 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 .mi-umb:focus-visible .mi-umb-c { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 body:has(.mi-umb) .mi-shell { padding-bottom: calc(5.6rem + env(safe-area-inset-bottom)); }
 
+/* Cuenta ya no es una pestaña de abajo (Daniel, 2026-12-19): es la FOTO de la barra de arriba, en las pantallas principales */
+.mi-me-btn { flex: 0 0 auto; display: grid; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.mi-me-btn:focus-visible { outline: 3px solid var(--mi-ink); outline-offset: 3px; }
+.mi-me-btn:active .mi-avatar { transform: scale(.94); }
+.mi-me-btn[aria-current="page"] .mi-avatar { box-shadow: 0 0 0 2px var(--mi-primary), 0 0 0 4px var(--mi-ink); }
+/* las cinco pestañas de abajo (Inicio, Servicios, Aliados, Novedades, Actividad): que quepan los nombres en pantallas angostas */
+.mi-nav-in.n5 .mi-tab { min-width: 0; padding-inline: .15rem; }
+.mi-nav-in.n5 .mi-tab > span:not(.mi-ti) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 22rem) { .mi-nav-in.n5 .mi-tab { font-size: .66rem; } }
+
 /* Estructura general (Daniel, 2026-12-13): botón «‹ Servicios» de Aprender y Oportunidades, número «nuevos» de un mosaico y la guía de 3 pasos de Inicio */
 .mi-backbar { padding: .7rem 1rem 0; }
 .mi-badge { display: inline-block; padding: 0 .5rem; border-radius: 999px; background: var(--mi-primary); color: var(--mi-ink); font-size: .72rem; font-weight: 800; line-height: 1.35rem; vertical-align: middle; }
