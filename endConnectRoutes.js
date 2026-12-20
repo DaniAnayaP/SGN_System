@@ -11,6 +11,8 @@
 //   · Toda ruta filtra por SU id de persona: ninguna ruta de un negocio, de administración o de SaaS lee estas tablas con otra identidad. Los errores salen como códigos; la página los escribe en su idioma.
 // ---------------------------------------------------------------------------
 const cn = require('./endConnect');
+const ep = require('./endPersons'); // los nombres de cada giro (GIRO_LABELS), los mismos de Aliados
+const ec = require('./endCustomers');
 
 module.exports = function registerEndConnectRoutes(app, deps) {
     const { rateLimit, endPersons: persons, endConnect: cx, access, ecApi, withPerson, secure, pageLimiter } = deps;
@@ -33,7 +35,8 @@ module.exports = function registerEndConnectRoutes(app, deps) {
     function bizOf(clientId) {
         const view = ecApi ? ecApi.viewOfClient(clientId) : null;
         if (!view) return null;
-        return { clientId, name: view.name, shortName: view.shortName, giro: view.settings.giro, primary: view.primary, ink: view.ink, logoUrl: view.hasLogo ? `/n/${view.settings.token}/logo?v=${view.version}` : '' };
+        const giro = view.settings.giro;
+        return { clientId, name: view.name, shortName: view.shortName, giro, giroLabel: ep.GIRO_LABELS[giro] || ep.GIRO_LABELS[ec.DEFAULT_GIRO], primary: view.primary, ink: view.ink, logoUrl: view.hasLogo ? `/n/${view.settings.token}/logo?v=${view.version}` : '' };
     }
     // El vínculo de esta persona con ese negocio y el negocio disponible; si no, ya contestó el error
     function linked(req, res) {

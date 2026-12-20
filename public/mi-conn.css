@@ -1,0 +1,46 @@
+/* «Mi cartera de servicios» · Conecta, pieza 1 (Daniel, 2026-12-19): bandeja y conversación con el negocio. Usa las variables --mi-* de mi-app.css (claro y oscuro); el color de cada negocio llega en --c y --k (ya validados como #RRGGBB en mi-conn.js). */
+.cn { display: grid; gap: .8rem; align-content: start; }
+.cn h1 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; min-width: 0; }
+.cn-top { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+.cn-newbtn { display: inline-flex; align-items: center; gap: .4rem; }
+.cn-newbtn svg, .cn-backbtn svg { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; }
+.cn-list { display: grid; gap: 0; padding: .25rem; }
+.cn-row { display: flex; align-items: center; gap: .7rem; width: 100%; text-align: left; padding: .65rem .5rem; border: 0; border-bottom: 1px solid var(--mi-line); border-radius: 10px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.cn-row:last-child { border-bottom: 0; }
+.cn-row:focus-visible, .cn-link:focus-visible, .cn-ta:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.cn-row.unread .cn-rt b { font-weight: 800; }
+.cn-row.unread .cn-rt small { color: var(--mi-text); font-weight: 600; }
+.cn-logo { flex: 0 0 auto; width: 2.7rem; height: 2.7rem; border-radius: 50%; display: inline-grid; place-items: center; background: var(--c, var(--mi-primary)); color: var(--k, #fff); font-weight: 800; font-size: 1.05rem; overflow: hidden; }
+.cn-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cn-rt { display: grid; gap: .1rem; min-width: 0; flex: 1 1 auto; }
+.cn-rt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-rt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mi-muted); font-size: .84rem; }
+.cn-meta { display: grid; justify-items: end; gap: .25rem; flex: 0 0 auto; font-size: .74rem; color: var(--mi-muted); }
+.cn-priv { margin: 0; text-align: center; font-size: .78rem; }
+/* conversación: encabezado, mensajes (abajo, como en un chat) y el cuadro para escribir pegado encima de la barra */
+.cn-chat { grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; }
+.cn-head { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.cn-head h1 { flex: 1 1 auto; }
+.cn-msgs { display: grid; gap: .35rem; align-content: end; min-width: 0; }
+.cn-note { margin: .2rem 0; text-align: center; font-size: .78rem; }
+.cn-older { justify-self: center; }
+.cn-day { justify-self: center; font-size: .72rem; font-weight: 800; color: var(--mi-muted); background: var(--mi-soft); padding: .1rem .6rem; border-radius: 999px; margin: .5rem 0 .2rem; }
+.cn-m { display: grid; gap: .1rem; max-width: 84%; min-width: 0; }
+.cn-m.me { justify-self: end; justify-items: end; }
+.cn-m.biz { justify-self: start; justify-items: start; }
+.cn-b { padding: .5rem .75rem; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.35; }
+.cn-m.me .cn-b { background: var(--mi-primary); color: var(--mi-ink); border-bottom-right-radius: 5px; }
+.cn-m.biz .cn-b { background: var(--mi-card); border: 1px solid var(--mi-line); border-bottom-left-radius: 5px; }
+.cn-m small { font-size: .7rem; color: var(--mi-muted); }
+.cn-m.pending .cn-b { opacity: .75; }
+.cn-m.failed .cn-b { background: transparent; color: var(--mi-text); border: 1px dashed var(--mi-bad); opacity: 1; }
+.cn-link { border: 0; background: transparent; padding: 0; color: var(--mi-primary); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.cn-comp { position: sticky; bottom: calc(3.6rem + env(safe-area-inset-bottom)); display: grid; gap: .2rem; background: var(--mi-bg); padding: .5rem 0 .4rem; z-index: 2; box-shadow: 0 .6rem 0 0 var(--mi-bg); } /* la sombra del mismo color tapa la rendija entre el cuadro y la barra de abajo */
+.cn-comp-row { display: flex; gap: .5rem; align-items: flex-end; }
+.cn-ta { flex: 1 1 auto; min-width: 0; resize: none; max-height: 7.5rem; padding: .55rem .8rem; border: 1px solid var(--mi-line); border-radius: 18px; background: var(--mi-card); color: var(--mi-text); font: inherit; line-height: 1.35; }
+.cn-send { flex: 0 0 auto; }
+.cn-count { text-align: right; font-size: .7rem; font-variant-numeric: tabular-nums; }
+.cn-nav .mi-tab { min-width: 0; }
+.cn-nav .mi-tab span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
+.cn-nav .cn-umbral { border-right: 1px solid var(--mi-line); color: var(--mi-text); }
+.mi-modal .cn-list { max-height: 50vh; overflow: auto; padding: 0; }
