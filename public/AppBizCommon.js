@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// App · lo que comparten las pantallas que ESPEJAN una pantalla del NEGOCIO de la Web (Daniel, 2026-12-12): «Adelantos de quincena» (AppAdelantos.js) y «Videos y guías» (AppVideos.js).
+// App · lo que comparten las pantallas que ESPEJAN una pantalla del NEGOCIO de la Web (Daniel, 2026-12-12): «Adelantos de quincena» (AppAdelantos.js), «Videos y guías» (AppVideos.js) y «Mensajes de clientes» (AppMensajes.js).
 // Es la misma regla de todas las pantallas de la App: la App SIEMPRE es el espejo de una pantalla de la Web (mismos datos, mismos criterios, mismo árbol de permisos) y nunca se puede abrir sin la de la Web.
 //   · idioma y estilo (claro, oscuro, institucional, futurista) como el resto de las pantallas de la App; el aviso de «sin señal» y la cola de AppOfflineSync.js;
 //   · cada acción lleva su clave (reintentarla no repite nada), la hora REAL en que se hizo y el idioma de la pantalla; si ya no vale (409/404) el servidor la anota en el historial como «Sin efecto» y aquí sale en «No se aplicó»;
@@ -156,7 +156,8 @@ function errorText(result) {
 }
 
 // --- Una pantalla de estas ------------------------------------------------------------------------------------------------------------------
-// cfg = { api, cachePrefix, recordPrefix, titleKey, offCode, noLeafKey, closedTitleKey, closedTextKey, historyTable, query }   (query() → «d=2026-12-17»: lo que se agrega al pedir la pantalla; «Fechas especiales» manda ahí el día del celular)
+// cfg = { api, cachePrefix, recordPrefix, titleKey, offCode, noLeafKey, closedTitleKey, closedTextKey, historyTable, query, overviewPath, unavailableTitleKey, unavailableTextKey }   (query() → «d=2026-12-17»: lo que se agrega al pedir la pantalla; «Fechas especiales» manda ahí el día del celular;
+//   overviewPath: la ruta que trae la pantalla completa, «/overview» si no se dice —«Mensajes de clientes» la trae en la raíz, ''—; unavailable*: con un 503 el servidor dice «no disponible por ahora» (falta la llave de cifrado de Conecta) y solo sale ese aviso)
 function createScreen(cfg) {
     const titleEl = document.getElementById('carga-title');
     const bodyEl = document.getElementById('carga-body');
@@ -173,11 +174,12 @@ function createScreen(cfg) {
     S.load = async function load() {
         S.offlineView = false;
         try {
-            const res = await fetch(apiUrl(`${cfg.api}/overview?lang=${lang()}${cfg.query ? `&${cfg.query()}` : ''}`), { credentials: 'include' });
+            const res = await fetch(apiUrl(`${cfg.api}${cfg.overviewPath === undefined ? '/overview' : cfg.overviewPath}?lang=${lang()}${cfg.query ? `&${cfg.query()}` : ''}`), { credentials: 'include' });
             if (res.status === 401) { window.location.replace('Login.html'); return; }
             const body = await res.json().catch(() => ({}));
             if (res.ok) { S.absorb(body); saveCache(body); return; }
             if (res.status === 403) { S.data = null; S.ab = {}; S.mode = body.code === cfg.offCode ? 'closed' : 'forbidden'; return; }
+            if (res.status === 503 && cfg.unavailableTitleKey) { S.data = null; S.ab = {}; S.mode = 'unavailable'; return; }
             throw new Error('load');
         } catch {
             // sin señal: se queda con lo último que se vio
@@ -239,6 +241,11 @@ function createScreen(cfg) {
         if (S.mode === 'closed') {
             titleEl.textContent = t(cfg.titleKey);
             bodyEl.appendChild(el('div', 'pm-app-card', `<div class="pm-app-line-main"><p><i class="bx bx-time-five" aria-hidden="true"></i> ${esc(t(cfg.closedTitleKey))}</p></div><p class="pm-app-note">${esc(t(cfg.closedTextKey))}</p>`));
+            return true;
+        }
+        if (S.mode === 'unavailable') {
+            titleEl.textContent = t(cfg.titleKey);
+            bodyEl.appendChild(el('div', 'pm-app-card', `<div class="pm-app-line-main"><p><i class="bx bx-error-circle" aria-hidden="true"></i> ${esc(t(cfg.unavailableTitleKey))}</p></div><p class="pm-app-note">${esc(t(cfg.unavailableTextKey))}</p>`));
             return true;
         }
         if (S.mode === 'forbidden') {
