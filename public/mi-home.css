@@ -245,3 +245,76 @@
 .hm-kf > span { display: grid; gap: .02rem; min-width: 0; }
 .hm-kf b { font-size: .88rem; overflow-wrap: anywhere; }
 @media (max-width: 22rem) { .hm-dn { width: 4.8rem; height: 4.8rem; } .hm-kdn { gap: .6rem; } .hm-lg-r { grid-template-columns: .5rem minmax(0, 1fr) auto 2.1rem; gap: .3rem; font-size: .7rem; } .hm-slg { gap: .3rem .5rem; font-size: .7rem; } }
+
+/* ---- «Tu Umbral»: las tres vistas del encabezado (Daniel, 2026-12-19: la B de fábrica; la A y la C se eligen con el icono chico junto al ojito) ---- */
+.hv-tools { display: inline-flex; align-items: center; gap: .4rem; flex: 0 0 auto; }
+.hv-vbtn { position: relative; flex: 0 0 auto; width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; background: var(--mi-card); border: 1px solid var(--mi-line); color: var(--mi-muted); cursor: pointer; padding: 0; }
+.hv-vbtn::after { content: ""; position: absolute; inset: -.3rem; } /* la zona de toque llega a 2.7 rem aunque el dibujo es chico */
+.hv-vbtn svg { width: 1.05rem; height: 1.05rem; }
+.hv-eb { font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 800; color: var(--hm-acc); }
+.hv-tt { display: block; font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
+/* B · banda de color con números */
+.hm-top.hv-b { display: block; width: calc(100% + 1.6rem); margin: -.9rem -.8rem 0; }
+.hv-band { display: flex; align-items: center; gap: .5rem; padding: .9rem .8rem .9rem 1rem; color: var(--mi-ink); background: var(--mi-primary); background: linear-gradient(135deg, color-mix(in srgb, var(--mi-primary) 86%, #fff), var(--mi-primary) 48%, color-mix(in srgb, var(--mi-primary) 74%, #000)); border-radius: 21px 21px 0 0; }
+.hv-bt { flex: 1 1 auto; min-width: 0; display: grid; gap: .1rem; }
+.hv-band .hv-eb { color: var(--mi-ink); opacity: .8; }
+.hv-band .hv-tt { color: var(--mi-ink); }
+.hv-bn { display: grid; justify-items: end; line-height: 1; flex: 0 0 auto; }
+.hv-bn b { font-size: 2.6rem; font-weight: 800; letter-spacing: -.03em; }
+.hv-bn b small { font-size: 1.2rem; font-weight: 700; opacity: .85; letter-spacing: 0; }
+.hv-bn span { margin-top: .2rem; font-size: .72rem; font-weight: 700; opacity: .9; }
+.hv-band .hv-vbtn, .hv-band .hm-eye { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .3); color: var(--mi-ink); }
+.hv-band .hv-vbtn { background: color-mix(in srgb, var(--mi-ink) 16%, transparent); border-color: color-mix(in srgb, var(--mi-ink) 30%, transparent); }
+.hv-band .hm-eye { background: color-mix(in srgb, var(--mi-ink) 16%, transparent); border-color: color-mix(in srgb, var(--mi-ink) 30%, transparent); }
+.hv-kpis { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: .45rem; padding: .7rem .8rem 0; }
+.hv-k { display: grid; gap: .05rem; padding: .5rem .25rem .45rem; text-align: center; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-card); background: color-mix(in srgb, var(--mi-card) 72%, transparent); min-width: 0; }
+.hv-k b { font-size: 1.5rem; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; }
+.hv-k span { font-size: .68rem; font-weight: 700; color: var(--mi-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hv-k-on b { color: var(--mi-ok); }
+.hv-k-tr b { color: var(--mi-blue); }
+.hv-k-av b { color: var(--hm-acc); }
+.hv-k-so b { color: var(--mi-muted); }
+/* A · título grande y número a la vista */
+.hm-top.hv-a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .25rem .5rem; padding: .05rem .1rem 0; }
+.hv-a .hv-hd { display: grid; gap: .1rem; padding-left: .3rem; min-width: 0; }
+.hv-a .hv-tt { font-size: 1.75rem; }
+.hv-sub { font-size: .8rem; color: var(--mi-muted); font-weight: 600; }
+.hv-a .hv-cnt { grid-column: 1 / -1; display: flex; align-items: baseline; gap: .5rem; padding-left: .3rem; flex-wrap: wrap; }
+.hv-cnt b { font-size: 2.6rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: var(--hm-acc); }
+.hv-cnt span { font-size: 1.1rem; font-weight: 700; color: var(--mi-muted); }
+.hv-cnt em { font-style: normal; font-size: .82rem; font-weight: 700; color: var(--mi-muted); }
+/* C · número enorme al centro */
+.hm-top.hv-c { display: grid; justify-items: center; gap: .25rem; position: relative; padding-top: .1rem; }
+.hv-c .hv-tools { position: absolute; top: 0; right: 0; }
+.hv-c .hv-eb2 { display: grid; justify-items: center; gap: .1rem; margin-top: .15rem; text-align: center; }
+.hv-eb2 > span:last-child { opacity: .75; }
+.hv-big { font-size: 3.7rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; margin-top: .2rem; }
+.hv-big small { font-size: 1.5rem; font-weight: 700; letter-spacing: 0; color: var(--mi-muted); }
+.hv-lab { font-size: .82rem; font-weight: 700; color: var(--mi-muted); margin-top: -.1rem; }
+.hv-rib { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: .25rem; width: 86%; margin-top: .4rem; }
+.hv-rib i { height: .5rem; border-radius: 99px; background: var(--c); }
+.hv-rib i.off { background: var(--mi-line); }
+.hv-line { font-size: .78rem; font-weight: 600; color: var(--mi-muted); text-align: center; }
+/* la hoja para elegir */
+.hv-hint { margin: -.2rem 0 0; font-size: .85rem; color: var(--mi-muted); }
+.hv-opts { display: grid; gap: .5rem; }
+.hv-opt { display: grid; grid-template-columns: auto minmax(0, 1fr) 1.6rem; gap: .75rem; align-items: center; width: 100%; padding: .6rem .7rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); cursor: pointer; text-align: left; }
+.hv-opt.on { border-color: var(--mi-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--mi-primary) 35%, transparent); }
+.hv-mini { width: 3.4rem; height: 2.5rem; border-radius: 9px; display: grid; place-items: center; background: var(--mi-soft); color: var(--hm-acc); }
+.hv-mini svg { width: 2.7rem; height: 2rem; fill: currentColor; }
+.hv-ot { display: grid; gap: .05rem; min-width: 0; }
+.hv-ot b { font-size: .95rem; }
+.hv-ot small { font-size: .78rem; color: var(--mi-muted); line-height: 1.25; }
+.hv-ck svg { width: 1.4rem; height: 1.4rem; color: var(--hm-acc); }
+@media (max-width: 22rem) {
+    .hv-tt { font-size: 1.3rem; }
+    .hv-bn b { font-size: 2.1rem; }
+    .hv-bn b small { font-size: 1rem; }
+    .hv-band { gap: .35rem; padding-inline: .8rem .6rem; }
+    .hv-band .hm-eye { width: 2.4rem; height: 2.4rem; }
+    .hv-vbtn { width: 1.9rem; height: 1.9rem; }
+    .hv-tools { gap: .3rem; }
+    .hv-k span { font-size: .62rem; }
+    .hv-big { font-size: 3.1rem; }
+    .hv-a .hv-tt { font-size: 1.5rem; }
+}

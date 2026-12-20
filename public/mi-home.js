@@ -14,6 +14,10 @@ const TXT = {
         hm_hide: 'Ocultar líneas y montos', hm_show: 'Mostrar líneas y montos',
         hm_attn1: '1 cosa por atender hoy', hm_attn: '{n} cosas por atender hoy', hm_attn_go: 'Ver',
         hm_ov: 'Tu Umbral', hm_ring: 'Tus {t} servicios de Umbral',
+        hv_eb: 'Resumen de todo', hv_sub: 'Tus {t} servicios en una sola vista', hv_of: 'de {t}', hv_act: 'servicios activos', hv_act1: 'servicio activo', hv_short: 'activos', hv_short1: 'activo',
+        hv_on: 'Activos', hv_tr: 'En prueba', hv_av: 'Por activar', hv_so: 'Próximamente', hv_ln_on1: '{n} activo', hv_ln_on: '{n} activos', hv_ln_tr: '{n} en prueba', hv_ln_av: '{n} por activar', hv_ln_so: '{n} próximamente',
+        hv_btn: 'Elegir cómo ver el resumen', hv_sheet_t: 'Cómo ver tu resumen', hv_sheet_s: 'Elige el que más te guste. Se queda así en este teléfono.',
+        hv_a: 'Título grande', hv_a_s: 'El título y el número, sencillos.', hv_b: 'Banda con números', hv_b_s: 'Una banda de color y cuántos servicios hay en cada estado.', hv_c: 'Número al centro', hv_c_s: 'El número enorme, con una cinta de colores.',
         hm_mid1: '1 activo', hm_mid: '{n} activos', hm_mid_of: 'de {t} servicios', hm_mid_0: '0 de {t}', hm_mid_0s: 'servicios',
         hm_chip_s: 'activo de {t}', hm_chip_p: 'activos de {t}', hm_cap_lines: 'Toca una línea para ver cómo va.',
         // Las vistas de la tarjeta del anillo: el anillo y, a la derecha, UNA por cada servicio que ya tienes (Daniel, 2026-12-16)
@@ -46,6 +50,10 @@ const TXT = {
         hm_hide: 'Hide lines and amounts', hm_show: 'Show lines and amounts',
         hm_attn1: '1 thing needs your attention today', hm_attn: '{n} things need your attention today', hm_attn_go: 'See',
         hm_ov: 'Your Umbral', hm_ring: 'Your {t} Umbral services',
+        hv_eb: 'Summary of all', hv_sub: 'Your {t} services at a glance', hv_of: 'of {t}', hv_act: 'active services', hv_act1: 'active service', hv_short: 'active', hv_short1: 'active',
+        hv_on: 'Active', hv_tr: 'In trial', hv_av: 'To activate', hv_so: 'Coming soon', hv_ln_on1: '{n} active', hv_ln_on: '{n} active', hv_ln_tr: '{n} in trial', hv_ln_av: '{n} to activate', hv_ln_so: '{n} coming soon',
+        hv_btn: 'Choose how to see your summary', hv_sheet_t: 'How to see your summary', hv_sheet_s: 'Pick the one you like most. It stays that way on this phone.',
+        hv_a: 'Big title', hv_a_s: 'The title and the number, simple.', hv_b: 'Banner with numbers', hv_b_s: 'A color banner and how many services are in each state.', hv_c: 'Big number', hv_c_s: 'A huge number with a ribbon of colors.',
         hm_mid1: '1 active', hm_mid: '{n} active', hm_mid_of: 'of {t} services', hm_mid_0: '0 of {t}', hm_mid_0s: 'services',
         hm_chip_s: 'active of {t}', hm_chip_p: 'active of {t}', hm_cap_lines: 'Tap a line to see how it is going.',
         // The views of the ring card: the ring and, to the right, ONE for each service you already have (2026-12-16)
@@ -82,6 +90,7 @@ const SVG = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColo
 const ICON = {
     cal: SVG('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
     chev: SVG('<path d="M9 6l6 6-6 6"/>'),
+    views: SVG('<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/><rect x="14" y="13" width="7" height="7" rx="2"/>'),
     eye: SVG('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
     eyeoff: SVG('<path d="M3 3l18 18"/><path d="M10.6 5.2A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.2 6.9C3.6 8.8 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
     clock: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
@@ -95,11 +104,14 @@ window.MiHome = function MiHome(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     // lo que se leyó de Finanzas y Facturas para pintar el Inicio (solo en memoria; se borra al salir). undefined = todavía no se pide; null = no aplica
-    const HM = { fin: undefined, items: [], inv: undefined, at: 0, busy: false, t0: 0, hide: null, page: 0, n: 0, anim: '', dockSig: '', dockOff: '', probe: null }; // probe: arma las vistas de la tarjeta para medirlas. page: 0 = el anillo, 1…n = un servicio (en el orden de ORDER); n = cuántos servicios tienen vista
+    const HM = { fin: undefined, items: [], inv: undefined, at: 0, busy: false, t0: 0, hide: null, page: 0, n: 0, anim: '', dockSig: '', dockOff: '', probe: null, view: null }; // view: cómo se ve el encabezado de la tarjeta (a|b|c). probe: arma las vistas de la tarjeta para medirlas. page: 0 = el anillo, 1…n = un servicio (en el orden de ORDER); n = cuántos servicios tienen vista
     const me = (svc) => (S.me && S.me.umbral && S.me.umbral[svc]) || null;
     const has = (svc) => !!(me(svc) && me(svc).access);
     const listed = (svc) => has(svc) || (svc === 'finance' && !!(H.fin && H.fin.visible())) || (svc === 'invoices' && !!(H.inv && H.inv.visible())) || (svc === 'spaces' && !!(S.me && S.me.spaces && S.me.spaces.visible));
     const hidden = () => { if (HM.hide === null) HM.hide = H.store.get('homeHide', '0') === '1'; return HM.hide; };
+    // Las tres vistas del encabezado de «Tu Umbral» (Daniel, 2026-12-19: «la B de lo de Umbral; deja las 3 vistas y se pueda elegir con un icono pequeño»): B (banda con números) es la de fábrica; A (título grande) y C (número al centro) se eligen con el icono chico junto al ojito. Se guarda en este teléfono.
+    const VIEWS = ['a', 'b', 'c'];
+    const viewMode = () => { if (HM.view === null) { const v = H.store.get('homeView', 'b'); HM.view = VIEWS.includes(v) ? v : 'b'; } return HM.view; };
     const lang = () => H.locale();
     const money = (cents, cur) => { try { return new Intl.NumberFormat(lang(), { style: 'currency', currency: cur || 'MXN', minimumFractionDigits: cents % 100 === 0 ? 0 : 2, maximumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100); } catch { return `$${(cents / 100).toFixed(2)}`; } };
     const moneyC = (cents, cur) => { const big = Math.abs(cents) >= 1000000; try { return new Intl.NumberFormat(lang(), { style: 'currency', currency: cur || 'MXN', ...(big ? { notation: 'compact', maximumFractionDigits: 1 } : { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }).format(cents / 100); } catch { return money(cents, cur); } }; // en el centro de la dona van pesos redondos y, desde $10,000, acortados ($12.3K), para que quepan
@@ -445,6 +457,37 @@ window.MiHome = function MiHome(H) {
             <button type="button" class="mi-btn ghost block" data-act="tab" data-tab="allies" data-open-add="1">${esc(T('hm_code'))}</button>
             <button type="button" class="mi-btn ghost block" data-act="personalize">${esc(T('customize'))}</button></div></section>`;
     }
+    // cuántos servicios hay en cada estado: activos, en prueba, por activar (disponibles, pedidos o vencidos) y próximamente
+    function tally() {
+        const t = { on: 0, tr: 0, av: 0, so: 0 };
+        ORDER.forEach((svc) => {
+            const u = me(svc);
+            if (!u) t.av += 1;
+            else if (u.state === 'open_all' || u.state === 'contracted') t.on += 1;
+            else if (u.state === 'trial') t.tr += 1;
+            else if (u.state === 'not_ready' || u.state === 'closed') t.so += 1;
+            else t.av += 1;
+        });
+        return t;
+    }
+    // El encabezado de la tarjeta según la vista elegida. eye = el ojito
+    function topBlock(eye) {
+        const v = viewMode(); const t = tally(); const n = t.on + t.tr; // los dos cuadros de arriba (activos + en prueba) siempre suman el número grande
+        const tools = `<span class="hv-tools"><button type="button" class="hv-vbtn" data-act="home-view" aria-haspopup="dialog" aria-label="${esc(T('hv_btn'))}">${ICON.views}</button>${eye}</span>`;
+        if (v === 'a') {
+            return `<div class="hm-top hv-a"><div class="hv-hd"><span class="hv-eb">${esc(T('hv_eb'))}</span><strong class="hv-tt">${esc(T('hm_ov'))}</strong><small class="hv-sub">${esc(T('hv_sub', { t: N }))}</small></div>${tools}`
+                + `<div class="hv-cnt"><b>${n}</b><span>${esc(T('hv_of', { t: N }))}</span><em>${esc(T(n === 1 ? 'hv_act1' : 'hv_act'))}</em></div></div>`;
+        }
+        if (v === 'c') {
+            const parts = [t.on ? T(t.on === 1 ? 'hv_ln_on1' : 'hv_ln_on', { n: t.on }) : '', t.tr ? T('hv_ln_tr', { n: t.tr }) : '', t.av ? T('hv_ln_av', { n: t.av }) : '', t.so ? T('hv_ln_so', { n: t.so }) : ''].filter(Boolean);
+            return `<div class="hm-top hv-c">${tools}<span class="hv-eb hv-eb2"><span>${esc(T('hm_ov'))}</span><span>${esc(T('hv_eb'))}</span></span><b class="hv-big">${n}<small> ${esc(T('hv_of', { t: N }))}</small></b><span class="hv-lab">${esc(T(n === 1 ? 'hv_act1' : 'hv_act'))}</span>`
+                + `<span class="hv-rib" aria-hidden="true">${ORDER.map((svc) => `<i style="--c:${COLOR[svc]}"${has(svc) ? '' : ' class="off"'}></i>`).join('')}</span><span class="hv-line">${esc(parts.join(' · '))}</span></div>`;
+        }
+        const tiles = [['on', t.on, true, 'hv_on'], ['tr', t.tr, true, 'hv_tr'], ['av', t.av, false, 'hv_av'], ['so', t.so, false, 'hv_so']].filter((x) => x[2] || x[1] > 0);
+        return `<div class="hm-top hv-b"><div class="hv-band"><div class="hv-bt"><span class="hv-eb">${esc(T('hv_eb'))}</span><strong class="hv-tt">${esc(T('hm_ov'))}</strong></div>`
+            + `<div class="hv-bn"><b>${n}<small>/${N}</small></b><span>${esc(T(n === 1 ? 'hv_short1' : 'hv_short'))}</span></div>${tools}</div>`
+            + `<div class="hv-kpis" style="--n:${tiles.length}">${tiles.map((x) => `<div class="hv-k hv-k-${x[0]}"><b>${x[1]}</b><span>${esc(T(x[3]))}</span></div>`).join('')}</div></div>`;
+    }
     const legend = () => `<div class="hm-leg"><span><i class="hm-l-on"></i>${esc(T('hm_leg_on'))}</span><span><i class="hm-l-tr"></i>${esc(T('hm_leg_trial'))}</span><span><i class="hm-l-rq"></i>${esc(T('hm_leg_req'))}</span><span><i class="hm-l-av"></i>${esc(T('hm_leg_av'))}</span></div>`;
 
     // ctx: { defs (las fichas de Umbral con logo, título, subtítulo y su botón «Abrir»), links (los negocios que se ven), allLinks, avatar, greeting, guide, learn, personalize }
@@ -463,13 +506,12 @@ window.MiHome = function MiHome(H) {
         const mid = emptyAll ? `<div><span class="hm-mav">${ctx.avatar}</span><b>${esc(T('hm_mid_0', { t: N }))}</b><small>${esc(T('hm_mid_0s'))}</small></div>` : `<div><span class="hm-mav">${ctx.avatar}</span></div>`; // el centro es solo de tu foto o logo (el «N activos de {total}» sube a la esquina)
         // arriba: «Tu Umbral», «N activos de {total}» y el ojito (el centro del anillo queda solo para la foto o el logo)
         const lines = !emptyAll && !hideNow; // ojito abierto = líneas con nombre y estado; ojito cerrado = círculo limpio y montos escondidos
-        const count = emptyAll ? '' : `<span class="hm-count"><b>${active.length}</b> ${esc(T(active.length === 1 ? 'hm_chip_s' : 'hm_chip_p', { t: N }))}</span>`;
         // «Tu Umbral» tiene varias vistas en la misma tarjeta (Daniel, 2026-12-16): el anillo y, a la derecha, UNA por cada servicio que ya tienes (con su nombre arriba y lo más importante de ese servicio). Se pasa deslizando, con el botón de abajo o con los puntos.
         const kSvcs = emptyAll ? [] : ORDER.filter((s) => listed(s) && defs.some((d) => d.id === s)); const pager = kSvcs.length > 0;
         HM.n = kSvcs.length;
         const page = pager ? Math.max(0, Math.min(HM.page, kSvcs.length)) : 0; HM.page = page;
         const anim = HM.anim; HM.anim = ''; // la entrada con deslizamiento solo corre al cambiar de vista, no cuando se repinta por otra causa
-        const ringHero = (ln, an) => `<section class="hm-hero ${ln ? 'hm-w-lines' : 'hm-w-clean'}${an ? ` hm-in-${an}` : ''}"${pager ? ' data-pager="1"' : ''} aria-label="${esc(T('hm_ring', { t: N }))}"><div class="hm-top"><span class="hm-ov">${esc(T('hm_ov'))}</span>${count}${emptyAll ? '' : eye}</div>${ring(defs, emptyAll, el, ln)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T(ln ? 'hm_cap_lines' : 'hm_cap'))}</p>${emptyAll || ln ? '' : legend()}${pager ? pagerBar(0, [T('hm_k_ring')].concat(kSvcs.map((id) => defs.find((d) => d.id === id).title))) : ''}</section>`;
+        const ringHero = (ln, an) => `<section class="hm-hero ${ln ? 'hm-w-lines' : 'hm-w-clean'}${an ? ` hm-in-${an}` : ''}"${pager ? ' data-pager="1"' : ''} aria-label="${esc(T('hm_ring', { t: N }))}">${emptyAll ? `<div class="hm-top"><span class="hm-ov">${esc(T('hm_ov'))}</span></div>` : topBlock(eye)}${ring(defs, emptyAll, el, ln)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T(ln ? 'hm_cap_lines' : 'hm_cap'))}</p>${emptyAll || ln ? '' : legend()}${pager ? pagerBar(0, [T('hm_k_ring')].concat(kSvcs.map((id) => defs.find((d) => d.id === id).title))) : ''}</section>`;
         const hero = page > 0 ? numbersCard(defs, kSvcs, page, eye, anim) : ringHero(lines, anim);
         // Para igualar la altura de todas las vistas se miden las de la tarjeta (las dos del anillo y una por servicio) justo después de pintar (ver after)
         HM.probe = pager ? () => { let h = `${ringHero(true, '')}${ringHero(false, '')}`; for (let k = 1; k <= kSvcs.length; k++) h += numbersCard(defs, kSvcs, k, eye, ''); return h; } : null;
@@ -487,7 +529,20 @@ window.MiHome = function MiHome(H) {
     }
 
     // ---------- la hoja al tocar un servicio que ya tiene ----------
+    // la hoja para elegir cómo se ve el encabezado de «Tu Umbral»: tres opciones con su dibujito
+    const MINI = {
+        a: '<svg viewBox="0 0 44 32" aria-hidden="true"><rect x="3" y="4" width="22" height="5" rx="2.5"/><rect x="3" y="11" width="15" height="3" rx="1.5" opacity=".45"/><rect x="3" y="19" width="14" height="9" rx="2.5"/><rect x="20" y="22" width="14" height="3" rx="1.5" opacity=".45"/></svg>',
+        b: '<svg viewBox="0 0 44 32" aria-hidden="true"><rect x="2" y="2" width="40" height="12" rx="3.5"/><rect x="2" y="18" width="12" height="10" rx="2.5" opacity=".45"/><rect x="16" y="18" width="12" height="10" rx="2.5" opacity=".45"/><rect x="30" y="18" width="12" height="10" rx="2.5" opacity=".45"/></svg>',
+        c: '<svg viewBox="0 0 44 32" aria-hidden="true"><rect x="13" y="3" width="18" height="3" rx="1.5" opacity=".45"/><rect x="10" y="9" width="24" height="11" rx="3"/><rect x="5" y="24" width="34" height="4" rx="2" opacity=".45"/></svg>',
+    };
+    function viewSheet() {
+        const cur = viewMode();
+        const opt = (v) => `<button type="button" class="hv-opt${cur === v ? ' on' : ''}" data-act="home-view-set" data-v="${v}" role="radio" aria-checked="${cur === v}"${cur === v ? ' data-hm-first' : ''}><span class="hv-mini">${MINI[v]}</span><span class="hv-ot"><b>${esc(T(`hv_${v}`))}</b><small>${esc(T(`hv_${v}_s`))}</small></span><span class="hv-ck" aria-hidden="true">${cur === v ? ICON.check : ''}</span></button>`;
+        return `<div class="mi-modal-bg hm-bg" role="presentation"><div class="mi-modal hm-sheet" role="dialog" aria-modal="true" aria-labelledby="hm-sheet-t"><span class="hm-grab" aria-hidden="true"></span><h2 id="hm-sheet-t" class="hm-th">${esc(T('hv_sheet_t'))}</h2><p class="hv-hint">${esc(T('hv_sheet_s'))}</p>`
+            + `<div class="hv-opts" role="radiogroup" aria-label="${esc(T('hv_sheet_t'))}">${opt('a')}${opt('b')}${opt('c')}</div><div class="hm-btns"><button type="button" class="mi-btn ghost hm-btn" data-act="home-close">${esc(T('hm_sheet_close'))}</button></div></div></div>`;
+    }
     function modal(m) {
+        if (m.type === 'home-view') return viewSheet();
         const d = H.defs().find((x) => x.id === m.svc); const u = me(m.svc);
         if (!d || !u) return '';
         const svc = m.svc;
@@ -508,7 +563,8 @@ window.MiHome = function MiHome(H) {
     // de «data-act="svc-open" data-svc="opp"» a lo que hay que «apretar»
     const goAct = (attrs) => { const m = /data-act="([^"]+)"/.exec(attrs || ''); return m ? m[1] : ''; };
     const goSvc = (attrs) => { const m = /data-svc="([^"]+)"/.exec(attrs || ''); return m ? m[1] : ''; };
-    const closeSheet = () => { S.modal = null; H.render(); };
+    const backToViewBtn = () => { const b = document.querySelector('.hv-vbtn'); if (b) b.focus(); }; // al cerrar la hoja de vistas, el foco vuelve al icono que la abrió
+    const closeSheet = () => { const wasView = !!(S.modal && S.modal.type === 'home-view'); S.modal = null; H.render(); if (wasView) backToViewBtn(); };
     function focus() { const dlg = document.querySelector('.hm-sheet'); if (!dlg) return; const f = dlg.querySelector('[data-hm-first]') || dlg.querySelector('button'); if (f && !dlg.contains(document.activeElement)) f.focus(); }
 
     // cambia de vista en la tarjeta de arriba: 0 = el anillo, 1…n = un servicio. Si el foco estaba en el botón que se tocó, pasa al botón equivalente de la vista nueva (el de «siguiente» si lo hay, si no el punto de esa vista).
@@ -550,6 +606,8 @@ window.MiHome = function MiHome(H) {
                 if (u && listed(svc)) { S.modal = { type: 'home-svc', svc }; H.render(); if (!HM.at || Date.now() - HM.at > 10000) load(true); } else if (H.um) H.um.click('um-info', el);
                 break;
             }
+            case 'home-view': S.modal = { type: 'home-view' }; H.render(); break;
+            case 'home-view-set': { const v = el.dataset.v; if (VIEWS.includes(v)) { HM.view = v; H.store.set('homeView', v); } S.modal = null; H.render(); backToViewBtn(); break; }
             case 'home-close': closeSheet(); break;
             case 'home-go': { const go = el.dataset.go; const gs = el.dataset.gsvc; S.modal = null; H.press(go, gs ? { svc: gs } : {}); break; }
             case 'home-q-expense': case 'home-q-income': S.modal = null; if (H.fin) H.fin.quickAdd(act === 'home-q-income' ? 'income' : 'expense'); break;
@@ -560,7 +618,7 @@ window.MiHome = function MiHome(H) {
     }
     // Tab no se sale de la hoja mientras está abierta (Esc la cierra, como a todas, en mi-app.js)
     document.addEventListener('keydown', (event) => {
-        if (!S.modal || S.modal.type !== 'home-svc') return;
+        if (!S.modal || (S.modal.type !== 'home-svc' && S.modal.type !== 'home-view')) return;
         if (event.key !== 'Tab') return;
         const dlg = document.querySelector('.hm-sheet'); if (!dlg) return;
         const items = [...dlg.querySelectorAll('button:not([disabled])')]; if (!items.length) return;
