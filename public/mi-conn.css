@@ -42,5 +42,4 @@
 .cn-count { text-align: right; font-size: .7rem; font-variant-numeric: tabular-nums; }
 .cn-nav .mi-tab { min-width: 0; }
 .cn-nav .mi-tab span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
-.cn-nav .cn-umbral { border-right: 1px solid var(--mi-line); color: var(--mi-text); }
 .mi-modal .cn-list { max-height: 50vh; overflow: auto; padding: 0; }

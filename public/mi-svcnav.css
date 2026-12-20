@@ -1,6 +1,5 @@
 /* La barra de abajo DENTRO de un servicio de Umbral (Daniel, 2026-12-18): «Umbral» a la izquierda y las opciones propias del servicio. Usa la misma base que .mi-nav de mi-app.css. */
 .svn-nav .mi-tab { min-width: 0; padding-inline: .15rem; }
 .svn-nav .mi-tab > span:not(.mi-ti) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.svn-nav .svn-umbral { border-right: 1px solid var(--mi-line); color: var(--mi-text); }
 .svn-nav .svn-many .mi-tab { font-size: .68rem; padding-inline: .1rem; }
 @media (max-width: 22rem) { .svn-nav .svn-many .mi-tab { font-size: .6rem; padding-inline: 0; } }

@@ -314,9 +314,9 @@ window.MiConn = function MiConn(H) {
 
     // ---- piezas que mi-app.js pinta ----
     const view = () => (C.screen === 'chat' ? chatView() : inboxView());
-    // La barra de abajo DENTRO de Conecta: las opciones del servicio y, a la izquierda, «Umbral» para volver al menú inicial
+    // La barra de abajo DENTRO de Conecta: las opciones del servicio y, a la izquierda, «Umbral» como círculo aparte (Daniel, 2026-12-19, opción D) para volver al menú inicial
     function nav() {
-        return `<nav class="mi-nav cn-nav" aria-label="${esc(T('cn_title'))}"><div class="mi-nav-in"><button type="button" class="mi-tab cn-umbral" data-act="conn-umbral" aria-label="${esc(T('cn_navUmbralAria'))}">${ICON_UMBRAL}<span>${esc(T('cn_navUmbral'))}</span></button>`
+        return `<nav class="mi-nav cn-nav" aria-label="${esc(T('cn_title'))}"><div class="mi-nav-in"><button type="button" class="mi-tab mi-umb cn-umbral" data-act="conn-umbral" aria-label="${esc(T('cn_navUmbralAria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('cn_navUmbral'))}</span></button>`
             + `<button type="button" class="mi-tab" data-act="conn-tab" aria-current="page">${ICON_CHATS}<span>${esc(T('cn_navChats'))}</span></button></div></nav>`;
     }
     // El mosaico de Servicios (mi-app.js le pone el marco): verde azulado de Conecta

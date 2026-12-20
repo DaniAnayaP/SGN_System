@@ -131,6 +131,15 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 :root[data-theme="dark"] .mi-tab[aria-current="page"] { color: var(--mi-text); }
 .mi-tab[aria-current="page"] svg { stroke-width: 2.4; }
 
+/* «Umbral» DENTRO de un servicio (Daniel, 2026-12-19, opción D): un círculo de color que sobresale de la barra y lleva su nombre; ya no parece una opción más del servicio. Lo usan Finanzas, Facturas, Espacios, Aprender, Oportunidades, Notas, Calendario y Conecta. */
+.mi-nav .mi-umb { flex: 0 0 4.4rem; color: var(--mi-text); }
+.mi-umb-c { display: grid; place-items: center; box-sizing: border-box; width: 3.1rem; height: 3.1rem; margin-top: -1.65rem; border-radius: 50%; background: var(--mi-primary); color: var(--mi-ink); border: .28rem solid var(--mi-bg); box-shadow: 0 .2rem .55rem rgba(0, 0, 0, .3); }
+.mi-umb-c svg { width: 1.5rem; height: 1.5rem; }
+.mi-umb:active .mi-umb-c { transform: scale(.93); }
+.mi-umb:focus-visible { outline: none; }
+.mi-umb:focus-visible .mi-umb-c { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+body:has(.mi-umb) .mi-shell { padding-bottom: calc(5.6rem + env(safe-area-inset-bottom)); }
+
 /* Estructura general (Daniel, 2026-12-13): botón «‹ Servicios» de Aprender y Oportunidades, número «nuevos» de un mosaico y la guía de 3 pasos de Inicio */
 .mi-backbar { padding: .7rem 1rem 0; }
 .mi-badge { display: inline-block; padding: 0 .5rem; border-radius: 999px; background: var(--mi-primary); color: var(--mi-ink); font-size: .72rem; font-weight: 800; line-height: 1.35rem; vertical-align: middle; }

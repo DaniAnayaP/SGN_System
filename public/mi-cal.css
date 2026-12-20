@@ -52,7 +52,6 @@
 .cl-pending h3 { margin: 0; font-size: .95rem; }
 .cl-nav .mi-tab { min-width: 0; }
 .cl-nav .mi-tab span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
-.cl-nav .cl-umbral { border-right: 1px solid var(--mi-line); color: var(--mi-text); }
 .cl-layers { display: grid; gap: .2rem; }
 .cl-layer { display: flex; align-items: center; gap: .7rem; padding: .7rem 0; border-top: 1px solid var(--mi-line); min-width: 0; }
 .cl-layer:first-child { border-top: 0; }

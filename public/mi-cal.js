@@ -424,10 +424,10 @@ window.MiCal = function MiCal(H) {
     }
     function view() { return C.screen === 'agenda' ? agendaView() : C.screen === 'layers' ? layersView() : monthView(); }
 
-    // La barra de abajo DENTRO del Calendario: las opciones del servicio y, a la izquierda, «Umbral» para volver al menú inicial
+    // La barra de abajo DENTRO del Calendario: las opciones del servicio y, a la izquierda, «Umbral» como círculo aparte (Daniel, 2026-12-19, opción D) para volver al menú inicial
     function nav() {
         const tab = (screen, label, icon) => `<button type="button" class="mi-tab" data-act="cal-tab" data-screen="${screen}"${C.screen === screen ? ' aria-current="page"' : ''}>${icon}<span>${esc(label)}</span></button>`;
-        return `<nav class="mi-nav cl-nav" aria-label="${esc(T('c_title'))}"><div class="mi-nav-in"><button type="button" class="mi-tab cl-umbral" data-act="cal-umbral" aria-label="${esc(T('c_navUmbralAria'))}">${ICON_UMBRAL}<span>${esc(T('c_navUmbral'))}</span></button>${tab('month', T('c_navMonth'), ICON_MONTH)}${tab('agenda', T('c_navAgenda'), ICON_AGENDA)}${tab('layers', T('c_navLayers'), ICON_LAYERS)}</div></nav>`;
+        return `<nav class="mi-nav cl-nav" aria-label="${esc(T('c_title'))}"><div class="mi-nav-in"><button type="button" class="mi-tab mi-umb cl-umbral" data-act="cal-umbral" aria-label="${esc(T('c_navUmbralAria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('c_navUmbral'))}</span></button>${tab('month', T('c_navMonth'), ICON_MONTH)}${tab('agenda', T('c_navAgenda'), ICON_AGENDA)}${tab('layers', T('c_navLayers'), ICON_LAYERS)}</div></nav>`;
     }
     // El mosaico de Servicios (mi-app.js le pone el marco): color azul del Calendario
     const logo = `<span class="mi-svc-logo" style="--svc:#2A62C9;--svc-ink:#ffffff" aria-hidden="true">${ICON}</span>`;

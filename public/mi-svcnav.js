@@ -119,7 +119,7 @@ window.MiSvcNav = function MiSvcNav(H) {
         const { name, items } = itemsFor(svc);
         const tabs = items.map((it) => `<button type="button" class="mi-tab" data-act="${it.act}"${attrs(it.data)}${it.current ? ' aria-current="page"' : ''}${it.haspopup ? ' aria-haspopup="dialog"' : ''}${it.badge ? ` aria-label="${esc(`${it.label} (${it.badge})`)}"` : ''}><span class="mi-ti">${it.icon}${it.badge ? `<em class="mi-tab-bd" aria-hidden="true">${it.badge > 9 ? '9+' : it.badge}</em>` : ''}</span><span>${esc(it.label)}</span></button>`).join('');
         const total = items.length + 1;
-        return `<nav class="mi-nav svn-nav" aria-label="${esc(name)}"><div class="mi-nav-in${total >= 5 ? ' svn-many' : ''}"><button type="button" class="mi-tab svn-umbral" data-act="svcnav-umbral" aria-label="${esc(T('svn_umbral_aria'))}"><span class="mi-ti">${IC.umbral}</span><span>${esc(T('svn_umbral'))}</span></button>${tabs}</div></nav>`;
+        return `<nav class="mi-nav svn-nav" aria-label="${esc(name)}"><div class="mi-nav-in${total >= 5 ? ' svn-many' : ''}"><button type="button" class="mi-tab mi-umb svn-umbral" data-act="svcnav-umbral" aria-label="${esc(T('svn_umbral_aria'))}"><span class="mi-umb-c">${IC.umbral}</span><span>${esc(T('svn_umbral'))}</span></button>${tabs}</div></nav>`;
     }
 
     // La ventana «Más» de Finanzas: las secciones que no caben en la barra

@@ -667,10 +667,10 @@ window.MiNotes = function MiNotes(H) {
         return listView();
     }
 
-    // La barra de abajo DENTRO de Notas (Daniel, 2026-12-18): las opciones del servicio y, a la izquierda, «Umbral» para volver al menú inicial
+    // La barra de abajo DENTRO de Notas (Daniel, 2026-12-18): las opciones del servicio y, a la izquierda, «Umbral» como círculo aparte (Daniel, 2026-12-19, opción D) para volver al menú inicial
     function nav() {
         const tab = (screen, label, icon, current) => `<button type="button" class="mi-tab" data-act="nt-tab" data-screen="${screen}"${current ? ' aria-current="page"' : ''}>${icon}<span>${esc(label)}</span></button>`;
-        return `<nav class="mi-nav nt-nav" aria-label="${esc(T('n_title'))}"><div class="mi-nav-in"><button type="button" class="mi-tab nt-umbral" data-act="nt-umbral" aria-label="${esc(T('n_navUmbralAria'))}">${ICON_UMBRAL}<span>${esc(T('n_navUmbral'))}</span></button>${tab('list', T('n_navNotes'), ICON, N.screen !== 'cats')}${tab('cats', T('n_navCats'), ICON_CATS, N.screen === 'cats')}</div></nav>`;
+        return `<nav class="mi-nav nt-nav" aria-label="${esc(T('n_title'))}"><div class="mi-nav-in"><button type="button" class="mi-tab mi-umb nt-umbral" data-act="nt-umbral" aria-label="${esc(T('n_navUmbralAria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('n_navUmbral'))}</span></button>${tab('list', T('n_navNotes'), ICON, N.screen !== 'cats')}${tab('cats', T('n_navCats'), ICON_CATS, N.screen === 'cats')}</div></nav>`;
     }
     // El mosaico de Servicios (mi-app.js le pone el marco): color dorado de Notas
     const logo = `<span class="mi-svc-logo" style="--svc:#B7791F;--svc-ink:#ffffff" aria-hidden="true">${ICON}</span>`;
