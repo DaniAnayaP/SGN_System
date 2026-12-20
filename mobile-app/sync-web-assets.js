@@ -46,7 +46,7 @@ const FILES = [
     'AppPedidoManual.html', 'AppPedidoManual.js', 'SearchSyntax.js',
     'AppIncidentes.html', 'AppIncidentes.js',
     'AppAgendaCitas.html', 'AppAgendaCitas.js',
-    'AppAdelantos.html', 'AppAdelantos.js', 'AppVideos.html', 'AppVideos.js', 'AppBizCommon.js',
+    'AppAdelantos.html', 'AppAdelantos.js', 'AppVideos.html', 'AppVideos.js', 'AppMensajes.html', 'AppMensajes.js', 'AppBizCommon.js',
     'AppFechasEspeciales.html', 'AppFechasEspeciales.js', 'AppDatesCommon.js', 'AppFestiveHeader.js', 'AppFestiveAuto.js',
     'AppSeguridad.html', 'AppSeguridad.js',
     'AppLimpieza.html', 'AppLimpieza.js',

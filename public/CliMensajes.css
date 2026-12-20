@@ -1,0 +1,101 @@
+/* Mis clientes › Mensajes de clientes (Conecta, pieza 1): el chat del negocio. Solo lo que Admin.css todavía no trae para esta pantalla.
+   Dos paneles: las conversaciones a la izquierda y la abierta a la derecha; en el celular se ve una a la vez («‹ Mensajes» regresa a la lista). */
+.cmsg-legal { max-width: 52rem; margin: 0 0 0.2rem; padding-bottom: 0.5rem; }
+.cmsg-secure { margin: 0; padding: 0.6rem 0 0; max-width: 52rem; }
+.cmsg-offline { margin: 0 0 0.5rem; padding: 0.4rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-surface); color: var(--color-text-secondary); font-size: 0.8rem; }
+.cmsg-offline[hidden] { display: none; }
+
+.cmsg-chat { display: grid; grid-template-columns: minmax(15rem, 22rem) minmax(0, 1fr); height: max(26rem, calc(100vh - 19rem)); height: max(26rem, calc(100dvh - 19rem)); border: 1px solid var(--color-border); border-radius: 0.7rem; background: var(--color-surface); overflow: hidden; }
+
+/* la lista */
+.cmsg-list-pane { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--color-border); }
+.cmsg-list-head { padding: 0.7rem 0.8rem 0.55rem; border-bottom: 1px solid var(--color-border); }
+.cmsg-list-title { margin: 0 0 0.5rem; font-size: 0.95rem; display: flex; align-items: center; gap: 0.45rem; }
+.cmsg-search { display: block; width: 100%; margin: 0; box-sizing: border-box; min-height: 2.1rem; padding: 0.3rem 0.6rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-bg); color: var(--color-text-primary); font: inherit; font-size: 0.85rem; }
+.cmsg-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+.cmsg-list > li + li { border-top: 1px solid var(--color-border); }
+.cmsg-item { display: flex; gap: 0.6rem; align-items: flex-start; width: 100%; padding: 0.6rem 0.8rem; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cmsg-item:hover { background: var(--color-bg); }
+.cmsg-item:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.cmsg-item[aria-current="true"] { background: var(--color-accent-soft, rgba(108, 124, 240, 0.12)); }
+.cmsg-av { flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--color-accent); color: var(--color-accent-text); display: grid; place-items: center; font-size: 0.85rem; font-weight: 700; }
+.cmsg-item-main { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; flex: 1 1 auto; }
+.cmsg-item-top, .cmsg-item-bottom { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; }
+.cmsg-item-name { font-size: 0.88rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmsg-item-unread .cmsg-item-name { font-weight: 800; }
+.cmsg-item-time { flex: none; font-size: 0.7rem; color: var(--color-text-secondary); }
+.cmsg-item-phone { font-size: 0.72rem; color: var(--color-text-secondary); }
+.cmsg-item-preview { font-size: 0.8rem; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cmsg-item-unread .cmsg-item-preview { color: var(--color-text-primary); font-weight: 600; }
+.cmsg-badge { flex: none; min-width: 1.25rem; height: 1.25rem; padding: 0 0.35rem; box-sizing: border-box; border-radius: 999px; background: var(--color-accent); color: var(--color-accent-text); font-size: 0.7rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.cmsg-badge[hidden] { display: none; }
+
+/* estados vacíos */
+.cmsg-empty { flex: 1 1 auto; }
+.cmsg-empty, .cmsg-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem; padding: 1.5rem 1rem; text-align: center; color: var(--color-text-secondary); }
+.cmsg-placeholder { height: 100%; box-sizing: border-box; }
+.cmsg-empty[hidden], .cmsg-placeholder[hidden] { display: none; }
+.cmsg-empty > i, .cmsg-placeholder > i { font-size: 2.2rem; opacity: 0.6; }
+.cmsg-empty-title { margin: 0.3rem 0 0; font-weight: 600; color: var(--color-text-primary); }
+.cmsg-empty-hint { margin: 0; font-size: 0.82rem; max-width: 24rem; }
+
+/* la conversación */
+.cmsg-thread-pane { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.cmsg-thread { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.cmsg-thread[hidden] { display: none; }
+.cmsg-thread-head { display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.9rem; border-bottom: 1px solid var(--color-border); }
+.cmsg-thread-who { display: flex; flex-direction: column; min-width: 0; }
+.cmsg-thread-who strong { font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmsg-thread-who span { font-size: 0.75rem; color: var(--color-text-secondary); white-space: nowrap; }
+.cmsg-back { display: none; padding: 0.4rem 0.8rem 0.4rem 0.4rem; align-items: center; gap: 0.1rem; flex: none; }
+.cmsg-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0.7rem 1rem; background: var(--color-bg); overscroll-behavior: contain; }
+.cmsg-older-row { display: flex; justify-content: center; margin-bottom: 0.5rem; }
+.cmsg-older-row:has(> [hidden]) { display: none; }
+.cmsg-older { padding: 0.35rem 1rem; font-size: 0.78rem; }
+.cmsg-older:disabled { opacity: 0.6; cursor: wait; }
+.cmsg-day { width: fit-content; margin: 0.7rem auto 0.4rem; padding: 0.1rem 0.7rem; border-radius: 999px; background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text-secondary); font-size: 0.7rem; }
+.cmsg-row { display: flex; margin: 0.18rem 0; }
+.cmsg-row-biz { justify-content: flex-end; }
+.cmsg-bubble { max-width: min(34rem, 82%); padding: 0.4rem 0.7rem 0.3rem; border-radius: 0.9rem; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-primary); }
+.cmsg-row-person .cmsg-bubble { border-top-left-radius: 0.3rem; }
+.cmsg-row-biz .cmsg-bubble { border-top-right-radius: 0.3rem; background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-text); }
+.cmsg-by { display: block; font-size: 0.7rem; font-weight: 700; opacity: 0.85; }
+.cmsg-body { margin: 0; font-size: 0.88rem; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cmsg-time { display: block; margin-top: 0.1rem; text-align: right; font-size: 0.66rem; opacity: 0.7; }
+.cmsg-new { position: relative; z-index: 1; align-self: center; margin: -2.3rem 0 0.4rem; padding: 0.3rem 0.8rem; border: 0; border-radius: 999px; background: var(--color-accent); color: var(--color-accent-text); font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.2rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.cmsg-new[hidden] { display: none; }
+
+/* la caja para responder */
+.cmsg-composer { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.6rem 0.9rem 0.7rem; border-top: 1px solid var(--color-border); background: var(--color-surface); }
+.cmsg-text { display: block; width: 100%; box-sizing: border-box; min-height: 2.6rem; max-height: 10rem; resize: none; padding: 0.5rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.6rem; background: var(--color-bg); color: var(--color-text-primary); font: inherit; font-size: 0.9rem; line-height: 1.35; }
+.cmsg-text:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.cmsg-text:disabled { opacity: 0.65; cursor: not-allowed; }
+.cmsg-composer-row { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; }
+.cmsg-count { font-size: 0.72rem; color: var(--color-text-secondary); }
+.cmsg-count-warn { color: var(--color-warning, #b26a00); font-weight: 600; }
+.cmsg-count-over { color: var(--color-danger, #c0392b); font-weight: 700; }
+.cmsg-send { display: inline-flex; align-items: center; gap: 0.35rem; }
+.cmsg-send:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
+.cmsg-locked-note { margin: 0; font-size: 0.78rem; color: var(--color-text-secondary); }
+.cmsg-locked-note[hidden] { display: none; }
+.cmsg-error { margin: 0; font-size: 0.8rem; font-weight: 600; color: var(--color-danger, #c0392b); }
+.cmsg-error[hidden] { display: none; }
+
+/* celular: una a la vez */
+@media (max-width: 700px) {
+    .cmsg-chat { grid-template-columns: minmax(0, 1fr); height: max(24rem, calc(100vh - 15.5rem)); height: max(24rem, calc(100dvh - 15.5rem)); border-radius: 0.5rem; }
+    .cmsg-list-pane { border-right: 0; }
+    /* con una conversación abierta se esconde la explicación de arriba: así la caja para responder queda a la vista sin bajar la página */
+    #cmsg-body:has(.cmsg-chat[data-view="thread"]) .cmsg-legal { display: none; }
+    .cmsg-chat[data-view="thread"] { height: max(24rem, calc(100vh - 9.5rem)); height: max(24rem, calc(100dvh - 9.5rem)); }
+    .cmsg-chat[data-view="list"] .cmsg-thread-pane { display: none; }
+    .cmsg-chat[data-view="thread"] .cmsg-list-pane { display: none; }
+    .cmsg-back { display: inline-flex; }
+    .cmsg-bubble { max-width: 88%; }
+    .cmsg-text { font-size: 1rem; } /* 16px: el celular no hace zoom al tocar la caja */
+}
+/* pantallas muy angostas (320 px): «‹ Mensajes» arriba y el nombre debajo, para que el nombre no se corte */
+@media (max-width: 380px) {
+    .cmsg-thread-head { flex-wrap: wrap; gap: 0.3rem; padding: 0.45rem 0.7rem; }
+    .cmsg-thread-who { flex: 1 1 100%; }
+}

@@ -14134,6 +14134,7 @@ function deletePlan(id) {
 const WEB_SCREEN_CATALOG = [
     { key: 'ec-citas', labelKey: 'menu.cliAgendaCitas' }, // Mis clientes › Agenda de citas: la «Agenda» de la App del equipo (Atender la cita)
     { key: 'ec-adv-quincenas', labelKey: 'menu.cliAdelantos' }, // Mis clientes › Mi negocio › Adelantos de quincena: su espejo en la App móvil (AppAdelantos.html); la hoja del árbol es la misma de la Web
+    { key: 'ec-mensajes', labelKey: 'menu.cliMessages' }, // Mis clientes › Mi negocio › Mensajes de clientes («Conecta», pieza 1): su espejo en la App móvil (AppMensajes.html); la hoja del árbol es la misma de la Web
     { key: 'ec-learn-videos', labelKey: 'menu.cliLearn' }, // Mis clientes › Mi negocio › Videos y guías: su espejo en la App móvil (AppVideos.html); la hoja del árbol es la misma de la Web
     { key: 'pedido-manual', labelKey: 'menu.opCentroDistPedidoManual' },
     { key: 'incidentes', labelKey: 'menu.opCentroDistIncidentes' },

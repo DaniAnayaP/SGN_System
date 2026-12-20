@@ -170,6 +170,7 @@ const WEB_SCREEN_PAGES = {
     'ec-citas': { href: 'AppAgendaCitas.html', icon: 'bx-calendar-check' },
     'ec-adv-quincenas': { href: 'AppAdelantos.html', icon: 'bx-money-withdraw' },
     'ec-learn-videos': { href: 'AppVideos.html', icon: 'bx-play-circle' },
+    'ec-mensajes': { href: 'AppMensajes.html', icon: 'bx-message-rounded-dots' },
     'seguridad': { href: 'AppSeguridad.html', icon: 'bx-shield-quarter' },
     'limpieza': { href: 'AppLimpieza.html', icon: 'bx-brush-alt' },
     'temperaturas': { href: 'AppTemperaturas.html', icon: 'bx-fridge' },
@@ -211,6 +212,7 @@ const PANTALLA_ID_TO_WEB_SCREEN_KEY = {
     'cat-clientes-agenda-citas': 'ec-citas',
     'cat-clientes-negocio-adelantos': 'ec-adv-quincenas',
     'cat-clientes-negocio-videos': 'ec-learn-videos',
+    'cat-clientes-negocio-mensajes': 'ec-mensajes',
     'cat-operaciones-centro-dist-seguridad': 'seguridad',
     'cat-operaciones-centro-dist-limpieza': 'limpieza',
     'cat-operaciones-centro-dist-temperaturas': 'temperaturas',
@@ -524,6 +526,8 @@ document.getElementById('home-menu-logout').addEventListener('click', async () =
         if (window.SgnOfflineSync && window.SgnOfflineSync.forgetOwner) window.SgnOfflineSync.forgetOwner(); // su cola NO se borra: queda aislada por dueño
         // lo que el Verificador (AppVerificador.js) guardó de esta persona en el celular (los últimos artículos consultados y su lista de códigos) se va con su sesión
         Object.keys(localStorage).filter((k) => k.startsWith('sgn_app_vf_')).forEach((k) => localStorage.removeItem(k));
+        // los mensajes de clientes que «Mensajes de clientes» (AppMensajes.js) guardó de esta persona (la lista y lo último de cada conversación) también se van con su sesión
+        Object.keys(localStorage).filter((k) => k.startsWith('sgn-am-connect-')).forEach((k) => localStorage.removeItem(k));
         window.location.replace('Login.html');
     }
 });
