@@ -12,7 +12,7 @@
 
 const TXT = {
     es: {
-        n_title: 'Notas', n_tile_sub: 'Tus notas por categoría', n_navUmbral: 'Umbral', n_navUmbralAria: 'Volver a Umbral, el menú inicial', n_navNotes: 'Notas', n_navCats: 'Categorías',
+        n_title: 'Apuntes', n_tile_sub: 'Tus notas por categoría', n_navUmbral: 'Umbral', n_navUmbralAria: 'Volver a Umbral, el menú inicial', n_navNotes: 'Notas', n_navCats: 'Categorías',
         n_search: 'Buscar en tus notas', n_f_all: 'Todas', n_f_pinned: 'Fijadas', n_f_lists: 'Listas', n_f_none: 'Sin categoría', n_filters: 'Filtros', n_pinned_h: 'Fijadas', n_recent_h: 'Recientes',
         n_new: 'Nueva nota', n_empty: 'Todavía no tienes notas. Toca «Nueva nota» para escribir la primera.', n_empty_filter: 'No hay notas con este filtro.', n_empty_search: 'No encontré notas con «{q}».', n_more: 'Ver más', n_retry: 'Reintentar', n_load_err: 'No se pudo cargar. Revisa tu conexión.',
         n_offline: 'Sin conexión: ves lo último guardado en este aparato. Lo que escribas se enviará solo al volver la señal.', n_pending: 'Por enviar ({n})', n_pending_hint: 'Están guardados en este aparato y se mandan solos al volver la conexión.', n_pending_discard: 'Descartar pendientes', n_pending_ask: '¿Descartar los cambios que no se han enviado? No se podrán recuperar.',
@@ -28,14 +28,14 @@ const TXT = {
         n_ic_home: 'Casa', n_ic_briefcase: 'Trabajo', n_ic_heart: 'Corazón', n_ic_cart: 'Compras', n_ic_bulb: 'Idea', n_ic_health: 'Salud', n_ic_star: 'Estrella', n_ic_book: 'Libro',
         n_sug: ['Casa|blue|home', 'Trabajo|gray|briefcase', 'Familia|pink|heart', 'Compras|gold|cart', 'Ideas|violet|bulb', 'Salud|green|health'],
         n_logout_title: 'Notas sin enviar: {n}', n_logout_body: 'Si cierras sesión se pierden: al salir, lo que esté guardado sin enviar en este aparato se borra. Puedes cancelar, esperar a tener internet para que se envíen y salir después.', n_logout_cancel: 'Cancelar, seguir aquí', n_logout_yes: 'Cerrar sesión y perderlas',
-        n_data_title: 'Mis datos de Notas', n_data_hint: 'Tus notas y categorías son solo tuyas: nadie de SGN ni de ningún negocio las lee. Aquí las puedes descargar o borrar.', n_data_yo: 'Tienes notas o categorías guardadas ({n}), aunque Notas no está disponible por ahora.', n_dl: 'Descargar mis notas', n_dl_done: 'Descarga lista.',
-        n_del_data: 'Borrar mis datos de Notas', n_del_data_ask: 'Se borrarán TODAS tus notas, sus pendientes y tus categorías. No se puede deshacer. Escribe tu PIN para confirmar.', n_del_data_btn: 'Borrar todo', n_del_data_done: 'Listo: se borraron tus datos de Notas.',
+        n_data_title: 'Mis datos de Apuntes', n_data_hint: 'Tus notas y categorías son solo tuyas: nadie de SGN ni de ningún negocio las lee. Aquí las puedes descargar o borrar.', n_data_yo: 'Tienes notas o categorías guardadas ({n}), aunque Apuntes no están disponibles por ahora.', n_dl: 'Descargar mis notas', n_dl_done: 'Descarga lista.',
+        n_del_data: 'Borrar mis datos de Apuntes', n_del_data_ask: 'Se borrarán TODAS tus notas, sus pendientes y tus categorías. No se puede deshacer. Escribe tu PIN para confirmar.', n_del_data_btn: 'Borrar todo', n_del_data_done: 'Listo: se borraron tus datos de Apuntes.',
         n_e_TITLE: 'El título puede tener hasta 120 letras.', n_e_BODY: 'El texto es demasiado largo (máximo 20 mil letras).', n_e_ITEMS: 'Hay demasiados pendientes en esta nota (máximo 200).', n_e_ITEM_TEXT: 'Un pendiente puede tener hasta 300 letras.', n_e_EMPTY: 'Escribe un título, un texto o algún pendiente.',
         n_e_CAT_NAME: 'Escribe un nombre de hasta 30 letras.', n_e_CAT_COLOR: 'Elige un color de la lista.', n_e_CAT_ICON: 'Elige un ícono de la lista.', n_e_CAT_EXISTS: 'Ya tienes una categoría con ese nombre.', n_e_CAT_NOT_FOUND: 'Esa categoría ya no existe.', n_e_CAT: 'Esa categoría no es válida.',
-        n_e_NOT_FOUND: 'Eso ya no existe.', n_e_NOTES_OFF: 'Notas no está disponible por ahora.', n_e_PIN: 'El PIN debe ser de 4 a 6 números.',
+        n_e_NOT_FOUND: 'Eso ya no existe.', n_e_NOTES_OFF: 'Apuntes no están disponibles por ahora.', n_e_PIN: 'El PIN debe ser de 4 a 6 números.',
     },
     en: {
-        n_title: 'Notes', n_tile_sub: 'Your notes by category', n_navUmbral: 'Umbral', n_navUmbralAria: 'Back to Umbral, the main menu', n_navNotes: 'Notes', n_navCats: 'Categories',
+        n_title: 'Apuntes', n_tile_sub: 'Your notes by category', n_navUmbral: 'Umbral', n_navUmbralAria: 'Back to Umbral, the main menu', n_navNotes: 'Notes', n_navCats: 'Categories',
         n_search: 'Search your notes', n_f_all: 'All', n_f_pinned: 'Pinned', n_f_lists: 'Lists', n_f_none: 'No category', n_filters: 'Filters', n_pinned_h: 'Pinned', n_recent_h: 'Recent',
         n_new: 'New note', n_empty: 'You have no notes yet. Tap “New note” to write the first one.', n_empty_filter: 'There are no notes with this filter.', n_empty_search: 'I found no notes with “{q}”.', n_more: 'See more', n_retry: 'Try again', n_load_err: 'Could not load. Check your connection.',
         n_offline: 'No connection: you see what was last saved on this device. What you write will be sent automatically when the signal returns.', n_pending: 'Waiting to be sent ({n})', n_pending_hint: 'They are saved on this device and sent automatically when the connection returns.', n_pending_discard: 'Discard pending', n_pending_ask: 'Discard the changes that have not been sent? They cannot be recovered.',
@@ -51,24 +51,24 @@ const TXT = {
         n_ic_home: 'Home', n_ic_briefcase: 'Work', n_ic_heart: 'Heart', n_ic_cart: 'Shopping', n_ic_bulb: 'Idea', n_ic_health: 'Health', n_ic_star: 'Star', n_ic_book: 'Book',
         n_sug: ['Home|blue|home', 'Work|gray|briefcase', 'Family|pink|heart', 'Shopping|gold|cart', 'Ideas|violet|bulb', 'Health|green|health'],
         n_logout_title: 'Notes not sent yet: {n}', n_logout_body: 'If you log out they are lost: when you leave, anything saved but not sent on this device is deleted. You can cancel, wait for internet so they are sent, and log out later.', n_logout_cancel: 'Cancel, stay here', n_logout_yes: 'Log out and lose them',
-        n_data_title: 'My Notes data', n_data_hint: 'Your notes and categories are only yours: nobody at SGN or at any business reads them. Here you can download or delete them.', n_data_yo: 'You have notes or categories saved ({n}), even though Notes is not available right now.', n_dl: 'Download my notes', n_dl_done: 'Download ready.',
-        n_del_data: 'Delete my Notes data', n_del_data_ask: 'ALL your notes, their to-dos and your categories will be deleted. This cannot be undone. Enter your PIN to confirm.', n_del_data_btn: 'Delete everything', n_del_data_done: 'Done: your Notes data was deleted.',
+        n_data_title: 'My Apuntes data', n_data_hint: 'Your notes and categories are only yours: nobody at SGN or at any business reads them. Here you can download or delete them.', n_data_yo: 'You have notes or categories saved ({n}), even though Apuntes is not available right now.', n_dl: 'Download my notes', n_dl_done: 'Download ready.',
+        n_del_data: 'Delete my Apuntes data', n_del_data_ask: 'ALL your notes, their to-dos and your categories will be deleted. This cannot be undone. Enter your PIN to confirm.', n_del_data_btn: 'Delete everything', n_del_data_done: 'Done: your Apuntes data was deleted.',
         n_e_TITLE: 'The title can have up to 120 letters.', n_e_BODY: 'The text is too long (20 thousand letters at most).', n_e_ITEMS: 'There are too many to-dos in this note (200 at most).', n_e_ITEM_TEXT: 'A to-do can have up to 300 letters.', n_e_EMPTY: 'Write a title, some text or a to-do.',
         n_e_CAT_NAME: 'Write a name of up to 30 letters.', n_e_CAT_COLOR: 'Choose a color from the list.', n_e_CAT_ICON: 'Choose an icon from the list.', n_e_CAT_EXISTS: 'You already have a category with that name.', n_e_CAT_NOT_FOUND: 'That category no longer exists.', n_e_CAT: 'That category is not valid.',
-        n_e_NOT_FOUND: 'That no longer exists.', n_e_NOTES_OFF: 'Notes is not available right now.', n_e_PIN: 'The PIN must be 4 to 6 digits.',
+        n_e_NOT_FOUND: 'That no longer exists.', n_e_NOTES_OFF: 'Apuntes is not available right now.', n_e_PIN: 'The PIN must be 4 to 6 digits.',
     },
 };
 
 // Ayuda (Modo ayuda y recorrido «Notas»): el texto de lo que hace cada botón, con un ejemplo; mi-help.js sabe a qué botón corresponde cada uno
 const HELP = {
     es: {
-        h_t_notes: 'Notas', h_t_notes_sub: 'Tus notas por categoría y tus listas',
+        h_t_notes: 'Apuntes', h_t_notes_sub: 'Tus notas por categoría y tus listas',
         h_s_notes1_t: 'Nueva nota', h_s_notes1_w: 'Abre una hoja en blanco para escribir una nota: título, texto y pendientes.', h_s_notes1_e: 'Anotas la lista del súper con sus casillas.',
         h_s_notes2_t: 'Buscar', h_s_notes2_w: 'Escribe una palabra y la lista muestra solo las notas que la tienen.', h_s_notes2_e: 'Escribes «dentista» y ves la nota de tu cita.',
         h_s_notes3_t: 'Filtros y categorías', h_s_notes3_w: 'Cambia entre todas, las fijadas, las listas o una categoría.', h_s_notes3_e: 'Tocas «Casa» y ves solo las notas de la casa.',
         h_s_notes4_t: 'Categorías', h_s_notes4_w: 'Aquí creas y cambias tus categorías, con su color e ícono. Son solo tuyas.', h_s_notes4_e: 'Creas «Familia» en rosa.',
         h_s_notes5_t: 'Volver a Umbral', h_s_notes5_w: 'Este botón te regresa al menú inicial de la app, donde están todos tus servicios.', h_s_notes5_e: 'Terminas de anotar y vuelves a Inicio.',
-        m_nt_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_nt_umbral_e: 'Sales de Notas y regresas a Inicio.', m_nt_tab: 'Cambia de pantalla dentro de Notas: tus notas o tus categorías.', m_nt_tab_e: 'Para pasar de la lista a las categorías.',
+        m_nt_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_nt_umbral_e: 'Sales de Apuntes y regresas a Inicio.', m_nt_tab: 'Cambia de pantalla dentro de Apuntes: tus notas o tus categorías.', m_nt_tab_e: 'Para pasar de la lista a las categorías.',
         m_nt_filter: 'Muestra todas las notas, solo las fijadas o solo las listas con pendientes.', m_nt_filter_e: 'Solo las «Fijadas».', m_nt_catfilter: 'Muestra solo las notas de esa categoría. Tócala otra vez para ver todas.', m_nt_catfilter_e: 'Solo las de «Trabajo».',
         m_nt_new: 'Te deja elegir qué vas a escribir: una nota, una lista, un plan o un evento.', m_nt_new_e: 'Un plan para organizar la posada familiar.', m_nt_note: 'Abre esa nota para leerla.', m_nt_note_e: 'Para ver tu lista y marcar lo que ya compraste.', m_nt_more: 'Muestra más notas de la lista.', m_nt_more_e: 'Cuando tienes muchas notas.',
         m_nt_edit: 'Abre el editor de esta nota para cambiarla.', m_nt_edit_e: 'Agregas un pendiente que se te olvidó.', m_nt_pin: 'Fija la nota arriba de la lista, o la suelta.', m_nt_pin_e: 'La nota que más usas, siempre a la mano.',
@@ -85,13 +85,13 @@ const HELP = {
         m_nt_catdel_do: 'Confirma y borra la categoría.', m_nt_catdel_do_e: 'Sus notas pasan a «Sin categoría».', m_nt_logout_do: 'Cierra sesión y pierde lo que no se había enviado.', m_nt_logout_do_e: 'Solo si ya no lo necesitas.',
     },
     en: {
-        h_t_notes: 'Notes', h_t_notes_sub: 'Your notes by category and your lists',
+        h_t_notes: 'Apuntes', h_t_notes_sub: 'Your notes by category and your lists',
         h_s_notes1_t: 'New note', h_s_notes1_w: 'Opens a blank page to write a note: title, text and to-dos.', h_s_notes1_e: 'You write the grocery list with its checkboxes.',
         h_s_notes2_t: 'Search', h_s_notes2_w: 'Type a word and the list shows only the notes that have it.', h_s_notes2_e: 'You type “dentist” and see the note about your appointment.',
         h_s_notes3_t: 'Filters and categories', h_s_notes3_w: 'Switch between all, pinned, lists or one category.', h_s_notes3_e: 'You tap “Home” and see only the home notes.',
         h_s_notes4_t: 'Categories', h_s_notes4_w: 'Here you create and change your categories, with their color and icon. They are only yours.', h_s_notes4_e: 'You create “Family” in pink.',
         h_s_notes5_t: 'Back to Umbral', h_s_notes5_w: 'This button takes you back to the main menu of the app, where all your services are.', h_s_notes5_e: 'You finish writing and go back to Home.',
-        m_nt_umbral: 'Goes back to Umbral, the main menu of the app.', m_nt_umbral_e: 'You leave Notes and return to Home.', m_nt_tab: 'Switches screens inside Notes: your notes or your categories.', m_nt_tab_e: 'To go from the list to the categories.',
+        m_nt_umbral: 'Goes back to Umbral, the main menu of the app.', m_nt_umbral_e: 'You leave Apuntes and return to Home.', m_nt_tab: 'Switches screens inside Apuntes: your notes or your categories.', m_nt_tab_e: 'To go from the list to the categories.',
         m_nt_filter: 'Shows all notes, only the pinned ones or only the lists with to-dos.', m_nt_filter_e: 'Only the “Pinned”.', m_nt_catfilter: 'Shows only the notes of that category. Tap it again to see all.', m_nt_catfilter_e: 'Only the “Work” ones.',
         m_nt_new: 'Lets you choose what to write: a note, a list, a plan or an event.', m_nt_new_e: 'A plan to organize the family party.', m_nt_note: 'Opens that note to read it.', m_nt_note_e: 'To see your list and check what you already bought.', m_nt_more: 'Shows more notes from the list.', m_nt_more_e: 'When you have many notes.',
         m_nt_edit: 'Opens the editor of this note to change it.', m_nt_edit_e: 'You add a to-do you forgot.', m_nt_pin: 'Pins the note to the top of the list, or unpins it.', m_nt_pin_e: 'The note you use most, always at hand.',
