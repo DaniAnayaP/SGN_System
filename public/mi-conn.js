@@ -76,7 +76,7 @@ const TXT = {
 const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const ICON = svg('<path d="M4 5h16v11H9l-5 4z"/>');
 const ICON_CHATS = svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>');
-const ICON_UMBRAL = svg('<path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M3 21h18"/>');
+const ICON_UMBRAL = svg('<path d="M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21"/><path d="M3 21h18"/><path d="M14.5 12h.01"/>');
 const ICON_PLUS = svg('<path d="M12 5v14M5 12h14"/>');
 const ICON_BACK = svg('<path d="m15 6-6 6 6 6"/>');
 const PERMANENT = ['EMPTY', 'TOO_LONG', 'CARD', 'DAY_LIMIT', 'NOT_LINKED', 'BIZ_GONE']; // el servidor lo rechazó: reintentar igual no sirve (el texto vuelve al cuadro para corregirlo)

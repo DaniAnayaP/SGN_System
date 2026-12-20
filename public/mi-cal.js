@@ -130,7 +130,7 @@ const ICON = svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 1
 const ICON_MONTH = svg('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M9 4v17M15 4v17M3 15h18"/>');
 const ICON_AGENDA = svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>');
 const ICON_LAYERS = svg('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>');
-const ICON_UMBRAL = svg('<path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M3 21h18"/>');
+const ICON_UMBRAL = svg('<path d="M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21"/><path d="M3 21h18"/><path d="M14.5 12h.01"/>');
 const ICON_PLUS = svg('<path d="M12 5v14M5 12h14"/>');
 const ICON_BELL = svg('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>');
 const REMINDS = [0, 10, 60, 1440]; // los mismos minutos que el servidor (endCalendar.js REMINDS)

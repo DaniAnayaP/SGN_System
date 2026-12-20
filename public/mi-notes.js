@@ -171,7 +171,7 @@ const GLYPH = {
 };
 const ICON = svg('<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h6"/>');
 const ICON_CATS = svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>');
-const ICON_UMBRAL = svg('<path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M3 21h18"/>');
+const ICON_UMBRAL = svg('<path d="M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21"/><path d="M3 21h18"/><path d="M14.5 12h.01"/>');
 const ICON_PIN = svg('<path d="M12 17v5"/><path d="M8 3h8l-1 6 3 3H6l3-3z"/>');
 const ICON_PLUS = svg('<path d="M12 5v14M5 12h14"/>');
 const ICON_X = svg('<path d="M6 6l12 12M18 6 6 18"/>');
