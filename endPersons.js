@@ -25,7 +25,7 @@ const sizePct = (v) => {
     const n = typeof v === 'number' ? v : (typeof v === 'string' && /^\d{2,3}$/.test(v) ? Number(v) : NaN);
     return Number.isInteger(n) && n >= SIZE_MIN && n <= SIZE_MAX && n % SIZE_STEP === 0 ? n : null;
 };
-const GREETINGS = ['f', 'm', 'n'];            // «Bienvenida» · «Bienvenido» · «Hola»
+const GREETINGS = ['f', 'm', 'n', 't'];       // «Bienvenida» · «Bienvenido» · «Hola» · «Según la hora» (buenos días / tardes / noches)
 const NAME_MAX = ec.NAME_MAX;                 // nombre real: 60, igual que el del cliente final
 const NICK_MAX = 30;
 const APP_NAME_MAX = 16;                      // Daniel 2026-12-12: «Dani Todo en uno» (antes 12; lo ya guardado de 12 o menos sigue valiendo)
