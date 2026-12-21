@@ -337,9 +337,9 @@ const cl = typeof window.MiCal === 'function'
     ? window.MiCal({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), goUmbral: () => gotoTab('home'), openNotes: () => { if (nt && nt.visible()) nt.open(); }, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Consejos (Daniel, 2026-12-21): el décimo servicio de UMBRAL, PARA TODOS (sin contrato ni prueba; SGN lo enciende y apaga). mi-tips.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin el servicio.
-// goProfile = a dónde va «Completar en Mi perfil» (la etapa y lo que le interesa viven en Mi perfil › Sobre mí, no aquí). Hoy lleva a Cuenta; al unir con Perfil único se cambia por la función que abre «Sobre mí».
+// goProfile = a dónde va «Completar en Mi perfil» (la etapa y lo que le interesa viven en Mi perfil › Sobre mí, no aquí): abre «Sobre mí» y al guardar regresa a Consejos (back 'tips'); sin mi-profile.js lleva a Cuenta.
 const tp = typeof window.MiTips === 'function'
-    ? window.MiTips({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), goUmbral: () => gotoTab('home'), goProfile: () => gotoTab('me'), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiTips({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), goUmbral: () => gotoTab('home'), goProfile: () => { if (pf) pf.openPart('about', 'tips'); else gotoTab('me'); }, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 
 // Conecta, pieza 1 (Daniel, 2026-12-19): la conversación con el negocio donde ya eres cliente. mi-conn.js tampoco hace nada por su cuenta; si el archivo no cargó, el mosaico sigue en «Próximamente». Dentro de Conecta la barra de abajo es la del servicio (cn.nav()).
@@ -363,7 +363,7 @@ const look = typeof window.MiLook === 'function'
 // Mi perfil (Perfil único, Daniel 2026-12-20): la lista de partes (foto y nombre, Sobre mí, perfil de inversionista, razones sociales, celular), «Sobre mí» y sus datos; mi-profile.js tampoco hace nada por su cuenta (sin él «Editar perfil» queda como siempre). Inversiones y Facturas mandan aquí lo que antes llenaban por su lado.
 const pf = typeof window.MiProfile === 'function'
     ? window.MiProfile({ S, T, esc, api, rawGet, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), person: () => person(),
-        mods: () => ({ opp, inv }), openMe: (view) => openMe(view), meScreen: (body, act) => meScreen(body, act), basicView: () => profileView(), goOpp: () => gotoTab('opp'), openInv: () => { if (inv) inv.open(); } })
+        mods: () => ({ opp, inv }), openMe: (view) => openMe(view), meScreen: (body, act) => meScreen(body, act), basicView: () => profileView(), goOpp: () => gotoTab('opp'), openInv: () => { if (inv) inv.open(); }, goTips: () => { S.tab = 'home'; if (tp) tp.open(); } })
     : null;
 if (pf) { if (opp) opp.attachProfile(pf); if (inv) inv.attachProfile(pf); }
 // Actividad (la 3.ª pestaña de la barra de abajo; la constante se llama «actv» porque el manejador de clics ya usa «act» para el data-act): mi-act.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale (nunca una pantalla vacía). Devuelve { visible, view, enter, badge, click, submit, input, change, afterMe, reset }.

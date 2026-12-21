@@ -23,7 +23,7 @@ const TXT = {
         pf_ents: 'Mis razones sociales', pf_ents_none: 'Aún no registras ninguna', pf_ents_sum: '{n} de {max} activas', pf_ents_sum_one: '{n} activa',
         pf_phone: 'Celular verificado', pf_phone_yes: 'Tu celular está verificado', pf_phone_no: 'Verifica tu celular con un código',
         pf_priv: 'Solo tú ves tus respuestas. Los negocios siguen viendo únicamente tu nombre real y tu celular.',
-        pf_back: 'Mi perfil', pf_back_inv: 'Facturas', pf_back_opp: 'Inversiones', pf_load_err: 'No pudimos cargar esta parte de tu perfil. Intenta de nuevo.',
+        pf_back: 'Mi perfil', pf_back_inv: 'Facturas', pf_back_opp: 'Inversiones', pf_back_tips: 'Consejos', pf_load_err: 'No pudimos cargar esta parte de tu perfil. Intenta de nuevo.',
         pf_invest_used: 'Inversiones lo usa para mostrarte solo ofertas que van contigo. Si muestras interés en una oferta, quien la publica ve tu nombre, tu celular, el monto y el resultado de tu perfil; nada más.',
         pf_a_intro: 'Todo es opcional y solo tú lo ves: ningún negocio lo ve. Sirve para que, más adelante, lo que te sugiramos te quede mejor.',
         pf_a_birth: 'Fecha de nacimiento', pf_a_birth_hint: 'Día, mes y año.',
@@ -66,7 +66,7 @@ const TXT = {
         pf_ents: 'My tax profiles', pf_ents_none: 'You have not registered any yet', pf_ents_sum: '{n} of {max} active', pf_ents_sum_one: '{n} active',
         pf_phone: 'Verified mobile number', pf_phone_yes: 'Your mobile number is verified', pf_phone_no: 'Verify your mobile number with a code',
         pf_priv: 'Only you see your answers. Businesses still see only your real name and your mobile number.',
-        pf_back: 'My profile', pf_back_inv: 'Facturas', pf_back_opp: 'Inversiones', pf_load_err: 'We could not load this part of your profile. Try again.',
+        pf_back: 'My profile', pf_back_inv: 'Facturas', pf_back_opp: 'Inversiones', pf_back_tips: 'Consejos', pf_load_err: 'We could not load this part of your profile. Try again.',
         pf_invest_used: 'Inversiones uses it to show you only offers that fit you. If you show interest in an offer, whoever publishes it sees your name, your mobile number, the amount and your profile result; nothing else.',
         pf_a_intro: 'Everything is optional and only you see it: no business does. It is so that, later on, what we suggest fits you better.',
         pf_a_birth: 'Date of birth', pf_a_birth_hint: 'Day, month and year.',
@@ -168,15 +168,16 @@ window.MiProfile = function MiProfile(H) {
 
     // ---- ir y volver ----
     // El texto del botón «‹ …» de las pantallas que se abren desde un servicio: regresa a ese servicio (o a la lista de Mi perfil)
-    const backLabel = () => (P.back === 'inv' ? T('pf_back_inv') : P.back === 'opp' ? T('pf_back_opp') : T('pf_back'));
+    const backLabel = () => (P.back === 'inv' ? T('pf_back_inv') : P.back === 'opp' ? T('pf_back_opp') : P.back === 'tips' ? T('pf_back_tips') : T('pf_back'));
     // De dónde vino la persona: a esa pantalla regresa al terminar (o al tocar «‹ Atrás»); si llegó desde la lista, regresa a la lista
     function leave() {
         const back = P.back; P.back = '';
         if (back === 'opp') { H.goOpp(); return; }
         if (back === 'inv') { H.openInv(); return; }
+        if (back === 'tips') { H.goTips(); return; }
         H.openMe('me-profile');
     }
-    // Abre una parte. back: 'opp' | 'inv' cuando la manda un servicio ('' = desde la lista). opts.newForm: la razón social abre directo el formulario nuevo
+    // Abre una parte. back: 'opp' | 'inv' | 'tips' cuando la manda un servicio ('' = desde la lista). opts.newForm: la razón social abre directo el formulario nuevo
     function openPart(part, back, opts) {
         const m = mods();
         if (part === 'invest' && !(m.opp && m.opp.pfOpen)) return false;
@@ -192,7 +193,7 @@ window.MiProfile = function MiProfile(H) {
     }
     // Una parte que vive en otro servicio ya quedó guardada: si venía de un servicio, regresa a él; si venía de la lista, regresa a la lista
     function saved(part) {
-        if (part === 'ents') { // una razón social dentro de Mi perfil: si llegó desde la lista se queda ahí; si la mandó Buzón, regresa a Buzón en cuanto ya hay al menos una activa
+        if (part === 'ents') { // una razón social dentro de Mi perfil: si llegó desde la lista se queda ahí; si la mandó Facturas, regresa a Facturas en cuanto ya hay al menos una activa
             const s = mods().inv && mods().inv.entSummary();
             if (!P.back || !(s && s.active > 0)) return;
         }
