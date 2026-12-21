@@ -3,103 +3,225 @@
 // (su estado, sus textos, el acceso a la API y el pintado). Las rutas están en endTrainRoutes.js (/api/public/mi/training/*).
 //   · Un mosaico «Capacitación» en Servicios, SOLO si el servidor dice training.visible en /me (su prueba, su contrato, abierto para todas, o ya tiene planes que le asignaron). Apagado: ni se pinta (sin parpadeo).
 //   · Dentro del servicio la barra de abajo es la del servicio: Umbral · Para mí · Que asigné (esta última solo si el servicio está abierto para ella).
-//   · «Para mí»: las invitaciones que esperan su respuesta (Aceptar / Ahora no / Ahora no y no recibir más de esa persona) y sus planes: cada capacitación con «Abrir el material», «Empezar» y «Ya la terminé» (la marca ELLA, con fecha; sin calificación).
-//   · «Que asigné»: los planes que armó, a quién se los dio y cómo van SOLO las personas que aceptaron. «Armar un plan»: nombre, capacitaciones (título, liga, fecha límite) y para quién (ella misma y/o personas con cuenta de Umbral, por su celular).
+//   · «Para mí»: «Mi objetivo» (el plan que ella marca, o el más reciente), los tres números (Todas · Pendientes · Terminadas), el selector Todo · Personal · Laboral, «Mi avance» (dos anillos y, con «Ver todo», cinco gráficas)
+//     y sus planes. Un plan se abre en secciones y actividades; cada actividad dice qué entregar y cómo se evalúa: una PRUEBA precargada (la califica el servidor sola) o la REVISIÓN de una persona (califica quien armó el plan).
+//     Una actividad que depende de otra sale bloqueada («Depende de la 3») hasta que la otra quede aprobada. Cada persona entrega lo suyo y ve SOLO lo suyo.
+//   · «Que asigné»: «Por calificar» (la entrega, una nota de 0 a 100, un comentario, «Calificar» o «Pedir corrección») y «Mis planes» con el avance y la nota de quienes ACEPTARON. «Armar un plan»: en 2 pasos
+//     (el objetivo, su descripción, el tipo, la clase y quién participa · las secciones con sus actividades, responsables, dependencias, entrega y evaluación, y el armado de la prueba).
 //     Si el celular no tiene cuenta se dice «esa persona aún no tiene Umbral» y no se guarda nada de ella. Nadie recibe SMS ni correo: el aviso le llega a su campana.
-//   · «Mis datos de Capacitación»: descargar y borrar (con el PIN). Todo texto que viene del servidor se escapa con esc() antes de pintarse.
+//   · Subir archivos y videos, la biblioteca, los certificados y «De mi negocio» NO están en esta pieza (Archivo y Video salen «Próximamente»).
+//   · «Mis datos de Capacitación»: descargar y borrar (con el PIN). Todo texto que viene del servidor se escapa con esc() antes de pintarse. Las gráficas son SVG y CSS puros (sin librerías) con las variables de tema (claro y oscuro).
 // ---------------------------------------------------------------------------
 (function () {
 'use strict';
 
 const TXT = {
     es: {
-        tr_title: 'Capacitación', tr_tile_sub: 'Planes para ti y para quien quieras', tr_navUmbral: 'Umbral', tr_navUmbralAria: 'Volver a Umbral, el menú inicial', tr_navMine: 'Para mí', tr_navAssigned: 'Que asigné',
+        tr_title: 'Capacitación', tr_tile_sub: 'Tu objetivo, tus planes y tu avance', tr_navUmbral: 'Umbral', tr_navUmbralAria: 'Volver a Umbral, el menú inicial', tr_navMine: 'Para mí', tr_navAssigned: 'Que asigné',
         tr_recv_inv: 'Te dieron un plan de capacitación. Ábrelo para aceptarlo o no.', tr_recv_inv_n: 'Tienes {n} invitaciones a planes de capacitación. Ábrelas para aceptarlas o no.', tr_recv_plans: 'Tienes capacitaciones por hacer.', tr_recv_open: 'Abrir',
-        tr_loading: 'Cargando…', tr_offline: 'Sin internet: se ve lo último que cargó. Armar planes y marcar avances necesita señal.', tr_retry: 'Reintentar',
-        tr_inv_h: 'Te dieron un plan', tr_inv_from: '{who} te dio el plan «{plan}»', tr_inv_n1: '1 capacitación', tr_inv_n: '{n} capacitaciones', tr_accept: 'Aceptar', tr_decline: 'Ahora no', tr_block: 'Ahora no, y no recibir más planes de esta persona',
-        tr_inv_note: 'Si aceptas, quien te lo dio verá solo cómo vas en este plan. Si no, solo sabrá que no lo aceptaste.',
-        tr_mine_h: 'Mis capacitaciones', tr_mine_empty: 'Aún no tienes capacitaciones. Arma un plan para ti o espera a que alguien te dé uno.', tr_mine_empty_closed: 'Aún no tienes capacitaciones. Cuando alguien te dé un plan y lo aceptes, aparecerá aquí.',
-        tr_plan_self: 'Plan tuyo', tr_plan_from: 'De {who}', tr_progress: '{done} de {total}', tr_progress_aria: 'Llevas {done} de {total} capacitaciones',
-        tr_open_mat: 'Abrir el material', tr_start: 'Empezar', tr_finish: 'Ya la terminé', tr_undo: 'Quitar «terminada»', tr_due: 'Fecha límite: {d}', tr_late: 'Vencida', tr_st_pending: 'Por hacer', tr_st_started: 'En curso', tr_st_done: 'Terminada', tr_done_on: 'Terminada el {d}',
+        tr_loading: 'Cargando…', tr_offline: 'Sin internet: se ve lo último que cargó. Armar planes, entregar y hacer pruebas necesita señal.', tr_retry: 'Reintentar', tr_back: 'Atrás', tr_back_aria: 'Volver a la pantalla anterior',
+        tr_inv_h: 'Te dieron un plan', tr_inv_from: '{who} te dio el plan «{plan}»', tr_inv_n1: '1 actividad', tr_inv_n: '{n} actividades', tr_accept: 'Aceptar', tr_decline: 'Ahora no', tr_block: 'Ahora no, y no recibir más planes de esta persona',
+        tr_inv_note: 'Si aceptas, quien te lo dio verá cómo vas y tus calificaciones en este plan. Si no, solo sabrá que no lo aceptaste.',
+        tr_kpi_all: 'Todas', tr_kpi_pending: 'Pendientes', tr_kpi_done: 'Terminadas', tr_kpi_aria: 'Tus planes: filtra la lista',
+        tr_goal_h: 'MI OBJETIVO', tr_goal_none: 'Aún no tienes un objetivo. Arma un plan o acepta uno y aquí verás tu avance.', tr_goal_line: '{done} de {total} actividades', tr_goal_grade: 'Calificación {g}', tr_goal_nograde: 'Aún sin calificación', tr_goal_open: 'Abrir mi objetivo', tr_goal_aria: 'Tu objetivo {name}: {pct} por ciento',
+        tr_area_all: 'Todo', tr_area_personal: 'Personal', tr_area_work: 'Laboral', tr_area_aria: 'Crecimiento: personal o laboral',
+        tr_adv_h: 'Mi avance', tr_adv_all: 'Ver todo', tr_ring_grade: 'Mi calificación', tr_ring_courses: 'Mis capacitaciones', tr_ring_of: 'de 100', tr_ring_plans: '{done} de {all}', tr_ring_nograde: 'sin nota',
+        tr_plans_h: 'Mis planes', tr_plans_empty_f: 'No hay planes en esta lista.', tr_mine_empty: 'Aún no tienes planes. Arma uno para ti o espera a que alguien te dé uno.', tr_mine_empty_closed: 'Aún no tienes planes. Cuando alguien te dé un plan y lo aceptes, aparecerá aquí.',
+        tr_pc_acts: '{done} de {total} actividades', tr_pc_grade: 'Calificación {g}', tr_pc_nograde: 'sin calificación', tr_pc_done: 'Terminado', tr_pc_progress: 'En curso', tr_pc_new: 'Por empezar', tr_plan_self: 'Plan tuyo', tr_plan_from: 'De {who}', tr_pc_noacts: 'Sin actividades tuyas',
+        tr_kind_promotion: 'Promoción', tr_kind_induction: 'Inducción', tr_kind_certification: 'Certificación', tr_kind_development: 'Desarrollo', tr_kind_other: 'Otro', tr_mode_individual: 'Individual', tr_mode_pair: 'Pareja', tr_mode_team: 'Equipo', tr_mode_several: 'Varios',
+        tr_av_title: 'Mi avance', tr_av_goal: 'Mi objetivo', tr_sec_n: 'Sección {n}', tr_sec_nt: 'Sección {n} · {t}', tr_av_vs: 'Mi calificación vs mis capacitaciones', tr_av_avg: 'calificación promedio', tr_av_avg_sub: 'en {n} de {m} planes (los demás aún no llevan calificación)', tr_av_lg_av: 'Avance', tr_av_lg_gr: 'Calificación', tr_av_lg_min: 'Mínimo para aprobar',
+        tr_av_nograde: 'Sin calificación', tr_av_months: 'Terminadas por mes', tr_av_6m: 'últimos 6 meses', tr_av_area: 'Personal y laboral', tr_av_lg_done: 'Terminadas', tr_av_lg_pend: 'Pendientes', tr_av_next: 'Lo que viene', tr_av_next_none: 'No tienes fechas límite por ahora.',
+        tr_av_in_days: 'en {n} días', tr_av_tomorrow: 'mañana', tr_av_today: 'hoy', tr_av_late: 'vencida hace {n} días', tr_av_late1: 'vencida desde ayer', tr_av_empty: 'Aún no hay nada que graficar. Cuando aceptes o armes un plan, aquí verás tu avance.', tr_av_goal_sections: 'Avance por sección',
+        tr_pv_desc: 'DESCRIPCIÓN', tr_pv_others: 'Con {n} personas más', tr_pv_others1: 'Con 1 persona más', tr_pv_others_note: 'Cada persona entrega lo suyo y ve solo lo suyo.', tr_pv_main: 'Que sea mi objetivo', tr_pv_ismain: 'Es mi objetivo', tr_pv_unmain: 'Quitar como mi objetivo',
+        tr_pv_grade: 'Calificación hasta hoy: {g}', tr_pv_due: 'Fecha límite: {d}', tr_pv_dep: 'Depende de la {n}', tr_pv_depsec: 'Depende de la sección {n}', tr_pv_other: 'De otra persona', tr_pv_noacts: 'No tienes actividades en este plan.', tr_pv_finished: 'Terminaste este plan.', tr_pv_sec_done: '{done} de {total}',
+        tr_pv_ent: 'Entrega: {e}', tr_pv_eval: 'Evaluación: {e}', tr_ent_none: 'sin entrega', tr_ent_link: 'liga', tr_ent_text: 'texto', tr_ent_file: 'archivo', tr_ent_video: 'video', tr_ev_none: 'sin evaluación', tr_ev_test: 'prueba', tr_ev_review: 'revisión',
+        tr_st_pending: 'Por hacer', tr_st_started: 'En curso', tr_st_submitted: 'En revisión', tr_st_returned: 'Por corregir', tr_st_done: 'Aprobada', tr_st_failed: 'No aprobada', tr_st_graded: 'Calificada · {g}', tr_st_locked: 'Bloqueada',
+        tr_open_mat: 'Abrir el material', tr_start: 'Empezar', tr_finish: 'Ya la terminé', tr_undo: 'Quitar «terminada»', tr_due: 'Fecha límite: {d}', tr_late: 'Vencida', tr_done_on: 'Terminada el {d}',
+        tr_ac_title: 'Actividad {n}', tr_ac_where: '{s} · Plan «{p}»', tr_ac_what: 'QUÉ HAY QUE HACER', tr_ac_material: 'MATERIAL', tr_ac_entrega: 'TU ENTREGA', tr_ac_eval: 'EVALUACIÓN', tr_ac_locked: 'Esta actividad se abre cuando termines la actividad {n}.', tr_ac_locked_sec: 'Esta actividad se abre cuando termines la sección {n}.',
+        tr_ac_url: 'Pega la liga de tu entrega (https://…)', tr_ac_text: 'Escribe tu entrega', tr_ac_send: 'Entregar', tr_ac_sending: 'Entregando…', tr_ac_sent: 'Ya entregaste. Está en espera de calificación.', tr_ac_yours: 'Lo que entregaste', tr_ac_fix: 'Te pidieron corregir: {note}', tr_ac_fix0: 'Te pidieron corregir tu entrega. Corrígela y vuelve a entregar.',
+        tr_ac_ev_none: 'Sin evaluación: al entregar queda aprobada.', tr_ac_ev_test: 'Prueba precargada · {n} preguntas', tr_ac_ev_min: 'Mínimo para aprobar: {n}', tr_ac_ev_tries: 'Intento {k} de {n}', tr_ac_ev_tries_used: 'Usaste {k} de {n} intentos', tr_ac_ev_review: 'Revisión de {who}: calificación de 0 a 100.', tr_ac_ev_review0: 'Revisión de una persona: calificación de 0 a 100.',
+        tr_ac_do_test: 'Hacer la prueba', tr_ac_resume: 'Seguir con la prueba', tr_ac_graded: 'Tu calificación: {g} de 100', tr_ac_note: 'Comentario: {note}', tr_ac_passed: 'Aprobaste.', tr_ac_notpassed: 'No aprobaste.', tr_ac_noattempts: 'Ya no quedan intentos.', tr_ac_other: 'Esta actividad es de otra persona del plan.', tr_ac_no_ent: 'Esta actividad no pide entrega.',
+        tr_t_q: 'Pregunta {i} de {n}', tr_t_try: 'Intento {k} de {n}', tr_t_next: 'Siguiente', tr_t_prev: 'Atrás', tr_t_finish: 'Terminar la prueba', tr_t_finishing: 'Calificando…', tr_t_leave: 'Salir (lo contestado se guarda)', tr_t_hint: 'Lo que contestas se califica solo al terminar.', tr_t_pick: 'Elige una respuesta para seguir.', tr_t_starting: 'Preparando la prueba…', tr_t_pick_aria: 'Opción {n}',
+        tr_r_ok: '¡Aprobaste la prueba!', tr_r_retry: 'No aprobaste esta vez', tr_r_failed: 'La prueba quedó no aprobada', tr_r_grade: 'Calificación', tr_r_of: 'de 100', tr_r_hits: '{h} de {n} correctas', tr_r_min: 'Mínimo para aprobar: {n}', tr_r_try: 'Intento {k} de {n}', tr_r_left: 'Te quedan {n} intentos.', tr_r_left1: 'Te queda 1 intento.',
+        tr_r_goal: 'Tu plan avanza', tr_r_before: 'Antes', tr_r_now: 'Ahora', tr_r_nochange: 'Si no apruebas, el avance no sube: repites la prueba o queda no aprobada, según lo que decidió quien armó el plan.', tr_r_next: 'Seguir con la actividad {n}', tr_r_back: 'Volver al plan', tr_r_again: 'Intentar otra vez',
         tr_asg_h: 'Planes que asigné', tr_asg_empty: 'Aún no has armado ningún plan.', tr_new: 'Armar un plan', tr_closed_hint: 'Para armar planes necesitas el servicio Capacitación. Lo pruebas o lo contratas en Servicios.', tr_go_svc: 'Ir a Servicios',
-        tr_p_items: '{n} capacitaciones', tr_p_items1: '1 capacitación', tr_p_people: 'Personas', tr_p_me: 'Para mí', tr_s_wait: 'Esperando respuesta', tr_s_declined: 'No aceptó', tr_s_prog: '{done} de {total}', tr_s_all: 'Terminó todo', tr_s_none: 'Aún sin avance',
-        tr_add_people: 'Agregar personas', tr_rm_person: 'Quitar', tr_close_plan: 'Cerrar el plan', tr_edit_name: 'Cambiar nombre',
-        tr_f_h_new: 'Armar un plan', tr_f_name: 'Nombre del plan', tr_f_name_ph: 'Ej. Seguridad en bodega', tr_f_note: 'Nota (opcional)', tr_f_items: 'Capacitaciones', tr_f_item_title: 'Título', tr_f_item_url: 'Liga del material (opcional)', tr_f_item_due: 'Fecha límite (opcional)',
-        tr_f_add_item: '＋ Otra capacitación', tr_f_rm_item: 'Quitar esta capacitación', tr_f_who: 'Para quién', tr_f_self: 'Para mí', tr_f_phone: 'Celular de la persona', tr_f_alias: 'Cómo la llamas (opcional)', tr_f_add_person: '＋ Otra persona', tr_f_rm_person: 'Quitar esta persona',
-        tr_f_who_hint: 'Solo personas que ya tienen Umbral. Les llega un aviso en la app y deciden si lo aceptan. No se manda ningún mensaje ni correo.', tr_f_save: 'Guardar el plan', tr_f_saving: 'Guardando…', tr_f_cancel: 'Cancelar', tr_f_name_edit: 'Cambiar el nombre', tr_f_send: 'Invitar',
+        tr_seg_grade: 'Por calificar · {n}', tr_seg_plans: 'Mis planes', tr_seg_aria: 'Lo que asigné: por calificar o mis planes', tr_gr_empty: 'No tienes entregas por calificar.', tr_gr_act: 'Actividad {n}: {t}', tr_gr_plan: 'Plan «{p}» · avance {a} %', tr_gr_theirs: 'Su entrega', tr_gr_open: 'Abrir la liga', tr_gr_nothing: 'Sin entrega escrita (la actividad se hizo en persona).',
+        tr_gr_grade: 'Calificación (0 a 100)', tr_gr_note: 'Comentario (opcional)', tr_gr_pass: 'Aprueba (mínimo {n})', tr_gr_nopass: 'No aprueba (mínimo {n})', tr_gr_do: 'Calificar', tr_gr_fix: 'Pedir corrección', tr_gr_priv: 'Se guarda con tu nombre y la fecha. Ves solo lo que entregó quien aceptó tu plan.', tr_gr_saved: 'Calificada.', tr_gr_fixed: 'Se pidió la corrección.',
+        tr_p_items: '{n} actividades', tr_p_items1: '1 actividad', tr_p_secs: '{n} secciones', tr_p_secs1: '1 sección', tr_p_people: 'Personas', tr_p_me: 'Para mí', tr_s_wait: 'Esperando respuesta', tr_s_declined: 'No aceptó', tr_s_prog: '{done} de {total}', tr_s_all: 'Terminó todo', tr_s_none: 'Aún sin avance', tr_s_grade: 'calificación {g}',
+        tr_op_view: 'Ver el plan completo', tr_op_people_h: 'Avance de cada persona', tr_op_resp: 'Responsables: {n}', tr_op_resp_all: 'Responden todas las personas del plan', tr_op_q: '{n} preguntas', tr_op_min: 'mínimo {n}', tr_op_tries: '{n} intentos', tr_op_correct: 'Correcta', tr_op_see_q: 'Ver la prueba y sus respuestas',
+        tr_add_people: 'Agregar personas', tr_rm_person: 'Quitar', tr_close_plan: 'Cerrar el plan',
+        tr_f_h_new: 'Armar un plan', tr_f_paso: 'Paso {n} de 2', tr_f_goal: 'Objetivo', tr_f_goal_ph: 'Ej. Supervisor de Operaciones', tr_f_desc: 'Descripción (opcional)', tr_f_desc_ph: 'Ej. Ser el próximo supervisor de Cedis Monterrey', tr_f_mode: 'Tipo', tr_f_kind: 'Plan', tr_f_area: 'Crecimiento',
+        tr_f_mode_hint: 'Individual: una persona. Pareja: dos. Equipo y Varios: hasta 20.', tr_f_who: 'Quién participa', tr_f_self: 'Yo', tr_f_phone: 'Celular de la persona', tr_f_alias: 'Cómo la llamas (opcional)', tr_f_add_person: '＋ Otra persona', tr_f_rm_person: 'Quitar esta persona',
+        tr_f_who_hint: 'Solo personas que ya tienen Umbral. Les llega un aviso en la app y deciden si lo aceptan. No se manda ningún mensaje ni correo.', tr_f_next: 'Siguiente: secciones', tr_f_back: 'Atrás', tr_f_save: 'Guardar el plan', tr_f_saving: 'Guardando…', tr_f_cancel: 'Cancelar', tr_f_send: 'Invitar',
+        tr_f_sec: 'Sección {n}', tr_f_sec_title: 'Nombre de la sección (opcional)', tr_f_sec_title_ph: 'Ej. Teoría', tr_f_dep: 'Depende de', tr_f_dep_none: 'Ninguna', tr_f_dep_sec: 'Sección {n}', tr_f_dep_act: 'Actividad {n}: {t}', tr_f_dep_hint: 'Una actividad (o sección) que depende de otra no se abre hasta que la otra quede aprobada.', tr_f_add_sec: '＋ Otra sección', tr_f_rm_sec: 'Quitar esta sección',
+        tr_f_act: 'Actividad {n}', tr_f_act_title: 'Qué hay que hacer (título)', tr_f_act_title_ph: 'Ej. Leer el manual de operaciones', tr_f_act_descr: 'Instrucciones (opcional)', tr_f_act_url: 'Liga del material (opcional)', tr_f_act_due: 'Fecha límite (opcional)', tr_f_add_item: '＋ Otra actividad', tr_f_rm_item: 'Quitar esta actividad',
+        tr_f_resp: 'Responsables', tr_f_resp_hint: 'Sin elegir: todas las personas del plan. Cada responsable entrega lo suyo.', tr_f_entrega: 'Entrega', tr_f_eval: 'Evaluación', tr_f_soon: 'Próximamente', tr_f_eval_none: 'Sin evaluación', tr_f_eval_test: 'Prueba precargada', tr_f_eval_review: 'Revisión de una persona', tr_f_eval_review_off: 'La revisión necesita a otra persona en el plan: agrégala en el paso 1.',
+        tr_f_min: 'Mínimo para aprobar (0 a 100)', tr_f_attempts: 'Intentos (1 a 5)', tr_f_onfail: 'Si no aprueba', tr_f_onfail_retry: 'Repite la prueba', tr_f_onfail_fail: 'Queda no aprobada', tr_f_test_n: '{n} preguntas', tr_f_test_n1: '1 pregunta', tr_f_test_none: 'Aún sin preguntas', tr_f_test_edit: 'Editar la prueba', tr_f_test_make: 'Armar la prueba',
+        tr_f_test_h: 'Armar la prueba', tr_f_test_for: 'Actividad {n}: {t}', tr_f_q: 'Pregunta {n} de {m}', tr_f_q_text: 'Pregunta', tr_f_q_opt: 'Opción {n}', tr_f_q_correct: 'Correcta', tr_f_q_add: '＋ Otra pregunta', tr_f_q_rm: 'Quitar esta pregunta', tr_f_opt_add: '＋ Otra opción', tr_f_opt_rm: 'Quitar esta opción', tr_f_test_note: 'Las respuestas correctas solo las ves tú. Se califica sola, de 0 a 100.', tr_f_test_save: 'Guardar la prueba',
         tr_res_h: 'Plan guardado', tr_res_h_people: 'Listo', tr_res_invited: '{who}: invitación enviada. Te avisamos en la campana cuando responda.', tr_res_self: 'Para ti: ya está en «Para mí».', tr_res_no_account: '{who}: aún no tiene Umbral. No se guardó nada de esa persona; cuando se haga su cuenta, vuelve a invitarla.',
         tr_res_declined: '{who}: no aceptó.', tr_res_busy: '{who}: ahora no se le pudo invitar; inténtalo más tarde.', tr_res_dup: '{who}: ya estaba en el plan.', tr_res_ok: 'Entendido',
         tr_who_tail: 'persona ••{t}', tr_close_ask: '¿Cerrar este plan? Deja de verse para todas las personas y no se puede deshacer.', tr_close_yes: 'Sí, cerrar el plan', tr_rm_ask: '¿Quitar a esta persona del plan?', tr_rm_yes: 'Sí, quitarla', tr_keep: 'No, dejarlo', tr_cancel: 'Cancelar',
-        tr_data_title: 'Mis datos de Capacitación', tr_data_hint: 'Tus planes y lo que has avanzado son solo tuyos y de quienes aceptaron tu plan. Nadie de SGN ni de ningún negocio los lee.', tr_data_yo: 'Tienes datos de Capacitación guardados. Puedes descargarlos o borrarlos.', tr_dl: 'Descargar mis datos', tr_dl_done: 'Se descargó tu archivo.',
-        tr_del_data: 'Borrar mis datos de Capacitación', tr_del_data_ask: 'Se borran tus planes, lo que recibiste y tu avance. Pide tu PIN y no se puede deshacer.', tr_del_data_btn: 'Borrar todo', tr_del_data_done: 'Se borraron tus datos de Capacitación.',
-        tr_toast_accepted: 'Aceptaste el plan.', tr_toast_declined: 'Listo, no se aceptó.', tr_toast_blocked: 'Listo. Esa persona ya no te puede mandar planes.', tr_toast_closed: 'Plan cerrado.', tr_toast_removed: 'Persona quitada.', tr_toast_saved: 'Guardado.',
-        ac_n_training: 'Capacitación', ac_n_training_h: 'Cuando alguien te da un plan, o acepta o termina el tuyo.',
-        n_tr_invite: '{who} te dio el plan «{plan}». Ábrelo para aceptarlo o no.', n_tr_accepted: '{who} aceptó tu plan «{plan}».', n_tr_completed: '{who} terminó tu plan «{plan}».', n_tr_bell: 'Capacitación', n_tr_someone: 'Alguien',
-        tr_e_NAME: 'Escribe un nombre para el plan (hasta 80 letras).', tr_e_NOTE: 'La nota es muy larga (hasta 300 letras).', tr_e_ITEMS: 'Agrega al menos una capacitación.', tr_e_TOO_MANY_ITEMS: 'Un plan puede tener hasta 30 capacitaciones.', tr_e_ITEM_TITLE: 'Cada capacitación necesita un título (hasta 80 letras).',
-        tr_e_ITEM_URL: 'Una liga no es válida. Debe empezar con https://.', tr_e_ITEM_DUE: 'Una fecha límite no es válida.', tr_e_PEOPLE: 'Revisa las personas del plan.', tr_e_TOO_MANY_PEOPLE: 'Un plan puede tener hasta 20 personas.', tr_e_PHONE: 'Revisa el celular: debe tener 10 números.', tr_e_ALIAS: 'El nombre de la persona es muy largo (hasta 40 letras).',
-        tr_e_NO_ONE: 'Elige para quién es el plan: para ti o para alguna persona.', tr_e_TOO_MANY_PLANS: 'Ya tienes muchos planes abiertos. Cierra alguno para armar otro.', tr_e_NOT_FOUND: 'Eso ya no existe o ya cambió. Se actualizó la pantalla.', tr_e_TRAIN_OFF: 'Capacitación no está disponible para ti por ahora.',
-        tr_e_RATE_LIMIT: 'Hiciste muchas invitaciones en poco tiempo. Espera un rato e inténtalo otra vez.', tr_e_PIN: 'Escribe tu PIN (de 4 a 6 números).', tr_e_BAD_CREDENTIALS: 'El PIN no es correcto.', tr_e_LOCKED: 'Demasiados intentos. Espera unos minutos.', tr_e_NOTHING: 'No hay nada que guardar.',
+        tr_leave_ask: '¿Salir sin guardar el plan? Lo que escribiste se pierde.', tr_leave_yes: 'Sí, salir', tr_leave_keep: 'Seguir armándolo',
+        tr_data_title: 'Mis datos de Capacitación', tr_data_hint: 'Tus planes, tu avance y tus calificaciones son solo tuyos y de quien armó el plan. Nadie de SGN ni de ningún negocio los lee.', tr_data_yo: 'Tienes datos de Capacitación guardados. Puedes descargarlos o borrarlos.', tr_dl: 'Descargar mis datos', tr_dl_done: 'Se descargó tu archivo.',
+        tr_del_data: 'Borrar mis datos de Capacitación', tr_del_data_ask: 'Se borran tus planes, lo que recibiste, tu avance y tus calificaciones. Pide tu PIN y no se puede deshacer.', tr_del_data_btn: 'Borrar todo', tr_del_data_done: 'Se borraron tus datos de Capacitación.',
+        tr_toast_accepted: 'Aceptaste el plan.', tr_toast_declined: 'Listo, no se aceptó.', tr_toast_blocked: 'Listo. Esa persona ya no te puede mandar planes.', tr_toast_closed: 'Plan cerrado.', tr_toast_removed: 'Persona quitada.', tr_toast_saved: 'Guardado.', tr_toast_sent: 'Entregado.', tr_toast_main: 'Ahora este es tu objetivo.', tr_toast_unmain: 'Ya no es tu objetivo marcado.',
+        ac_n_training: 'Capacitación', ac_n_training_h: 'Cuando alguien te da un plan, o acepta, entrega o te califica.',
+        n_tr_invite: '{who} te dio el plan «{plan}». Ábrelo para aceptarlo o no.', n_tr_accepted: '{who} aceptó tu plan «{plan}».', n_tr_completed: '{who} terminó tu plan «{plan}».', n_tr_submitted: '{who} entregó algo de tu plan «{plan}» para que lo califiques.', n_tr_graded: '{who} calificó tu entrega del plan «{plan}».', n_tr_returned: '{who} te pidió corregir tu entrega del plan «{plan}».', n_tr_bell: 'Capacitación', n_tr_someone: 'Alguien',
+        tr_e_NAME: 'Escribe el objetivo del plan (hasta 80 letras).', tr_e_NOTE: 'La descripción es muy larga (hasta 600 letras).', tr_e_KIND: 'Elige la clase de plan.', tr_e_AREA: 'Elige si es personal o laboral.', tr_e_MODE: 'Elige el tipo de plan.', tr_e_MODE_LIMIT: 'Ese tipo de plan no admite tantas personas (individual: 1, pareja: 2).',
+        tr_e_ITEMS: 'Agrega al menos una sección con una actividad.', tr_e_TOO_MANY_SECTIONS: 'Un plan puede tener hasta 10 secciones.', tr_e_SECTION_TITLE: 'El nombre de una sección es muy largo (hasta 60 letras).', tr_e_SECTION_DEP: 'Una sección solo puede depender de una anterior.', tr_e_SECTION_EMPTY: 'Cada sección necesita al menos una actividad.',
+        tr_e_TOO_MANY_ITEMS: 'Un plan puede tener hasta 30 actividades.', tr_e_ITEM_TITLE: 'Cada actividad necesita un título (hasta 80 letras).', tr_e_ITEM_DESCR: 'Las instrucciones de una actividad son muy largas (hasta 600 letras).', tr_e_ITEM_URL: 'Una liga no es válida. Debe empezar con https://.', tr_e_ITEM_DUE: 'Una fecha límite no es válida.',
+        tr_e_NOT_YET: 'Subir archivos y videos todavía no está disponible. Por ahora usa una liga o un texto.', tr_e_ITEM_ENTREGA: 'Revisa el tipo de entrega de una actividad.', tr_e_ITEM_EVAL: 'Revisa la evaluación de una actividad.', tr_e_ITEM_PASS: 'El mínimo para aprobar va de 0 a 100.', tr_e_ITEM_ATTEMPTS: 'Los intentos van de 1 a 5.', tr_e_ITEM_ONFAIL: 'Revisa qué pasa si no aprueba.',
+        tr_e_ITEM_DEP: 'Una actividad solo puede depender de una anterior.', tr_e_ITEM_RESP: 'Revisa los responsables de una actividad.', tr_e_REVIEW_SELF: 'En una revisión, quien califica eres tú: no puedes ser también responsable de esa actividad.', tr_e_REVIEW_NEEDS_OTHER: 'Una revisión necesita a otra persona en el plan. En un plan solo para ti usa pruebas o actividades sin evaluación.',
+        tr_e_TEST_QUESTIONS: 'Una prueba necesita al menos una pregunta.', tr_e_TOO_MANY_QUESTIONS: 'Una prueba puede tener hasta 30 preguntas.', tr_e_Q_TEXT: 'Cada pregunta necesita su texto (hasta 200 letras).', tr_e_Q_OPTIONS: 'Cada pregunta lleva de 2 a 5 opciones con texto (hasta 100 letras).', tr_e_Q_CORRECT: 'Marca la opción correcta de cada pregunta.',
+        tr_e_PEOPLE: 'Revisa las personas del plan.', tr_e_TOO_MANY_PEOPLE: 'Un plan puede tener hasta 20 personas.', tr_e_PHONE: 'Revisa el celular: debe tener 10 números.', tr_e_ALIAS: 'El nombre de la persona es muy largo (hasta 40 letras).', tr_e_NO_ONE: 'Elige quién participa: tú o alguna persona.',
+        tr_e_TOO_MANY_PLANS: 'Ya tienes muchos planes abiertos. Cierra alguno para armar otro.', tr_e_NOT_FOUND: 'Eso ya no existe o ya cambió. Se actualizó la pantalla.', tr_e_NOT_YOURS: 'Esa actividad es de otra persona del plan.', tr_e_TRAIN_OFF: 'Capacitación no está disponible para ti por ahora.', tr_e_ITEM_LOCKED: 'Esa actividad aún está bloqueada: falta terminar de la que depende.',
+        tr_e_ALREADY: 'Eso ya se hizo.', tr_e_NO_ATTEMPTS: 'Ya no quedan intentos.', tr_e_CANNOT_UNDO: 'Una actividad aprobada con prueba o revisión no se puede quitar.', tr_e_NOT_SUBMITTED: 'Esa entrega ya no está esperando calificación.', tr_e_NEEDS_ENTREGA: 'Esa actividad pide una entrega: úsala para terminarla.', tr_e_USE_TEST: 'Esa actividad se termina con la prueba.', tr_e_NO_ENTREGA: 'Esa actividad no pide entrega.',
+        tr_e_ENTREGA_URL: 'La liga de tu entrega no es válida. Debe empezar con https://.', tr_e_ENTREGA_TEXT: 'Escribe tu entrega (hasta 2000 letras).', tr_e_GRADE: 'La calificación va de 0 a 100.', tr_e_NOTE: 'El comentario es muy largo (hasta 500 letras).', tr_e_CHOICE: 'Esa opción no existe.', tr_e_NO_QUESTIONS: 'Esta prueba aún no tiene preguntas.', tr_e_NOT_TEST: 'Esa actividad no tiene prueba.',
+        tr_e_RATE_LIMIT: 'Hiciste muchas acciones en poco tiempo. Espera un rato e inténtalo otra vez.', tr_e_PIN: 'Escribe tu PIN (de 4 a 6 números).', tr_e_BAD_CREDENTIALS: 'El PIN no es correcto.', tr_e_LOCKED: 'Demasiados intentos. Espera unos minutos.', tr_e_NOTHING: 'No hay nada que guardar.',
     },
     en: {
-        tr_title: 'Training', tr_tile_sub: 'Plans for you and for whoever you want', tr_navUmbral: 'Umbral', tr_navUmbralAria: 'Back to Umbral, the main menu', tr_navMine: 'For me', tr_navAssigned: 'I assigned',
+        tr_title: 'Training', tr_tile_sub: 'Your goal, your plans and your progress', tr_navUmbral: 'Umbral', tr_navUmbralAria: 'Back to Umbral, the main menu', tr_navMine: 'For me', tr_navAssigned: 'I assigned',
         tr_recv_inv: 'You were given a training plan. Open it to accept it or not.', tr_recv_inv_n: 'You have {n} invitations to training plans. Open them to accept them or not.', tr_recv_plans: 'You have trainings to do.', tr_recv_open: 'Open',
-        tr_loading: 'Loading…', tr_offline: 'No internet: you see the last thing loaded. Making plans and marking progress needs a signal.', tr_retry: 'Retry',
-        tr_inv_h: 'You were given a plan', tr_inv_from: '{who} gave you the plan “{plan}”', tr_inv_n1: '1 training', tr_inv_n: '{n} trainings', tr_accept: 'Accept', tr_decline: 'Not now', tr_block: 'Not now, and no more plans from this person',
-        tr_inv_note: 'If you accept, the person who gave it to you will only see how you are doing in this plan. If not, they will only know you did not accept it.',
-        tr_mine_h: 'My trainings', tr_mine_empty: 'You have no trainings yet. Make a plan for yourself or wait for someone to give you one.', tr_mine_empty_closed: 'You have no trainings yet. When someone gives you a plan and you accept it, it will show up here.',
-        tr_plan_self: 'Your own plan', tr_plan_from: 'From {who}', tr_progress: '{done} of {total}', tr_progress_aria: 'You have done {done} of {total} trainings',
-        tr_open_mat: 'Open the material', tr_start: 'Start', tr_finish: 'I finished it', tr_undo: 'Remove “finished”', tr_due: 'Due: {d}', tr_late: 'Overdue', tr_st_pending: 'To do', tr_st_started: 'In progress', tr_st_done: 'Finished', tr_done_on: 'Finished on {d}',
+        tr_loading: 'Loading…', tr_offline: 'No internet: you see the last thing loaded. Making plans, handing in work and taking tests needs a signal.', tr_retry: 'Retry', tr_back: 'Back', tr_back_aria: 'Go back to the previous screen',
+        tr_inv_h: 'You were given a plan', tr_inv_from: '{who} gave you the plan “{plan}”', tr_inv_n1: '1 activity', tr_inv_n: '{n} activities', tr_accept: 'Accept', tr_decline: 'Not now', tr_block: 'Not now, and no more plans from this person',
+        tr_inv_note: 'If you accept, the person who gave it to you will see how you are doing and your grades in this plan. If not, they will only know you did not accept it.',
+        tr_kpi_all: 'All', tr_kpi_pending: 'Pending', tr_kpi_done: 'Finished', tr_kpi_aria: 'Your plans: filter the list',
+        tr_goal_h: 'MY GOAL', tr_goal_none: 'You have no goal yet. Make a plan or accept one and your progress will show here.', tr_goal_line: '{done} of {total} activities', tr_goal_grade: 'Grade {g}', tr_goal_nograde: 'No grade yet', tr_goal_open: 'Open my goal', tr_goal_aria: 'Your goal {name}: {pct} percent',
+        tr_area_all: 'All', tr_area_personal: 'Personal', tr_area_work: 'Work', tr_area_aria: 'Growth: personal or work',
+        tr_adv_h: 'My progress', tr_adv_all: 'See all', tr_ring_grade: 'My grade', tr_ring_courses: 'My trainings', tr_ring_of: 'out of 100', tr_ring_plans: '{done} of {all}', tr_ring_nograde: 'no grade',
+        tr_plans_h: 'My plans', tr_plans_empty_f: 'There are no plans in this list.', tr_mine_empty: 'You have no plans yet. Make one for yourself or wait for someone to give you one.', tr_mine_empty_closed: 'You have no plans yet. When someone gives you a plan and you accept it, it will show up here.',
+        tr_pc_acts: '{done} of {total} activities', tr_pc_grade: 'Grade {g}', tr_pc_nograde: 'no grade', tr_pc_done: 'Finished', tr_pc_progress: 'In progress', tr_pc_new: 'Not started', tr_plan_self: 'Your own plan', tr_plan_from: 'From {who}', tr_pc_noacts: 'No activities of yours',
+        tr_kind_promotion: 'Promotion', tr_kind_induction: 'Induction', tr_kind_certification: 'Certification', tr_kind_development: 'Development', tr_kind_other: 'Other', tr_mode_individual: 'Individual', tr_mode_pair: 'Pair', tr_mode_team: 'Team', tr_mode_several: 'Several',
+        tr_av_title: 'My progress', tr_av_goal: 'My goal', tr_sec_n: 'Section {n}', tr_sec_nt: 'Section {n} · {t}', tr_av_vs: 'My grade vs my trainings', tr_av_avg: 'average grade', tr_av_avg_sub: 'in {n} of {m} plans (the others have no grade yet)', tr_av_lg_av: 'Progress', tr_av_lg_gr: 'Grade', tr_av_lg_min: 'Passing mark',
+        tr_av_nograde: 'No grade', tr_av_months: 'Finished per month', tr_av_6m: 'last 6 months', tr_av_area: 'Personal and work', tr_av_lg_done: 'Finished', tr_av_lg_pend: 'Pending', tr_av_next: 'Coming up', tr_av_next_none: 'You have no due dates for now.',
+        tr_av_in_days: 'in {n} days', tr_av_tomorrow: 'tomorrow', tr_av_today: 'today', tr_av_late: 'overdue by {n} days', tr_av_late1: 'overdue since yesterday', tr_av_empty: 'There is nothing to chart yet. When you accept or make a plan, your progress will show here.', tr_av_goal_sections: 'Progress by section',
+        tr_pv_desc: 'DESCRIPTION', tr_pv_others: 'With {n} more people', tr_pv_others1: 'With 1 more person', tr_pv_others_note: 'Each person hands in their own work and sees only their own.', tr_pv_main: 'Make it my goal', tr_pv_ismain: 'It is my goal', tr_pv_unmain: 'Remove as my goal',
+        tr_pv_grade: 'Grade so far: {g}', tr_pv_due: 'Due: {d}', tr_pv_dep: 'Depends on #{n}', tr_pv_depsec: 'Depends on section {n}', tr_pv_other: 'Someone else’s', tr_pv_noacts: 'You have no activities in this plan.', tr_pv_finished: 'You finished this plan.', tr_pv_sec_done: '{done} of {total}',
+        tr_pv_ent: 'Hand-in: {e}', tr_pv_eval: 'Evaluation: {e}', tr_ent_none: 'no hand-in', tr_ent_link: 'link', tr_ent_text: 'text', tr_ent_file: 'file', tr_ent_video: 'video', tr_ev_none: 'no evaluation', tr_ev_test: 'test', tr_ev_review: 'review',
+        tr_st_pending: 'To do', tr_st_started: 'In progress', tr_st_submitted: 'In review', tr_st_returned: 'To fix', tr_st_done: 'Approved', tr_st_failed: 'Not approved', tr_st_graded: 'Graded · {g}', tr_st_locked: 'Locked',
+        tr_open_mat: 'Open the material', tr_start: 'Start', tr_finish: 'I finished it', tr_undo: 'Remove “finished”', tr_due: 'Due: {d}', tr_late: 'Overdue', tr_done_on: 'Finished on {d}',
+        tr_ac_title: 'Activity {n}', tr_ac_where: '{s} · Plan “{p}”', tr_ac_what: 'WHAT TO DO', tr_ac_material: 'MATERIAL', tr_ac_entrega: 'YOUR HAND-IN', tr_ac_eval: 'EVALUATION', tr_ac_locked: 'This activity opens when you finish activity {n}.', tr_ac_locked_sec: 'This activity opens when you finish section {n}.',
+        tr_ac_url: 'Paste the link of your hand-in (https://…)', tr_ac_text: 'Write your hand-in', tr_ac_send: 'Hand in', tr_ac_sending: 'Handing in…', tr_ac_sent: 'You already handed it in. It is waiting to be graded.', tr_ac_yours: 'What you handed in', tr_ac_fix: 'You were asked to fix it: {note}', tr_ac_fix0: 'You were asked to fix your hand-in. Fix it and hand it in again.',
+        tr_ac_ev_none: 'No evaluation: when you hand it in, it is approved.', tr_ac_ev_test: 'Preloaded test · {n} questions', tr_ac_ev_min: 'Passing mark: {n}', tr_ac_ev_tries: 'Attempt {k} of {n}', tr_ac_ev_tries_used: 'You used {k} of {n} attempts', tr_ac_ev_review: 'Review by {who}: a grade from 0 to 100.', tr_ac_ev_review0: 'Review by a person: a grade from 0 to 100.',
+        tr_ac_do_test: 'Take the test', tr_ac_resume: 'Continue the test', tr_ac_graded: 'Your grade: {g} out of 100', tr_ac_note: 'Comment: {note}', tr_ac_passed: 'You passed.', tr_ac_notpassed: 'You did not pass.', tr_ac_noattempts: 'No attempts left.', tr_ac_other: 'This activity belongs to someone else in the plan.', tr_ac_no_ent: 'This activity does not ask for a hand-in.',
+        tr_t_q: 'Question {i} of {n}', tr_t_try: 'Attempt {k} of {n}', tr_t_next: 'Next', tr_t_prev: 'Back', tr_t_finish: 'Finish the test', tr_t_finishing: 'Grading…', tr_t_leave: 'Leave (what you answered is saved)', tr_t_hint: 'What you answer is graded automatically at the end.', tr_t_pick: 'Choose an answer to continue.', tr_t_starting: 'Getting the test ready…', tr_t_pick_aria: 'Option {n}',
+        tr_r_ok: 'You passed the test!', tr_r_retry: 'You did not pass this time', tr_r_failed: 'The test ended as not approved', tr_r_grade: 'Grade', tr_r_of: 'out of 100', tr_r_hits: '{h} of {n} correct', tr_r_min: 'Passing mark: {n}', tr_r_try: 'Attempt {k} of {n}', tr_r_left: 'You have {n} attempts left.', tr_r_left1: 'You have 1 attempt left.',
+        tr_r_goal: 'Your plan moves forward', tr_r_before: 'Before', tr_r_now: 'Now', tr_r_nochange: 'If you do not pass, progress does not go up: you repeat the test or it ends as not approved, as decided by whoever made the plan.', tr_r_next: 'Continue with activity {n}', tr_r_back: 'Back to the plan', tr_r_again: 'Try again',
         tr_asg_h: 'Plans I assigned', tr_asg_empty: 'You have not made any plan yet.', tr_new: 'Make a plan', tr_closed_hint: 'To make plans you need the Training service. You can try it or sign up in Services.', tr_go_svc: 'Go to Services',
-        tr_p_items: '{n} trainings', tr_p_items1: '1 training', tr_p_people: 'People', tr_p_me: 'For me', tr_s_wait: 'Waiting for an answer', tr_s_declined: 'Did not accept', tr_s_prog: '{done} of {total}', tr_s_all: 'Finished everything', tr_s_none: 'No progress yet',
-        tr_add_people: 'Add people', tr_rm_person: 'Remove', tr_close_plan: 'Close the plan', tr_edit_name: 'Change name',
-        tr_f_h_new: 'Make a plan', tr_f_name: 'Plan name', tr_f_name_ph: 'E.g. Warehouse safety', tr_f_note: 'Note (optional)', tr_f_items: 'Trainings', tr_f_item_title: 'Title', tr_f_item_url: 'Material link (optional)', tr_f_item_due: 'Due date (optional)',
-        tr_f_add_item: '＋ Another training', tr_f_rm_item: 'Remove this training', tr_f_who: 'For whom', tr_f_self: 'For me', tr_f_phone: 'Person’s mobile number', tr_f_alias: 'What you call them (optional)', tr_f_add_person: '＋ Another person', tr_f_rm_person: 'Remove this person',
-        tr_f_who_hint: 'Only people who already have Umbral. They get a notice in the app and decide whether to accept. No text message or email is sent.', tr_f_save: 'Save the plan', tr_f_saving: 'Saving…', tr_f_cancel: 'Cancel', tr_f_name_edit: 'Change the name', tr_f_send: 'Invite',
+        tr_seg_grade: 'To grade · {n}', tr_seg_plans: 'My plans', tr_seg_aria: 'What I assigned: to grade or my plans', tr_gr_empty: 'You have nothing to grade.', tr_gr_act: 'Activity {n}: {t}', tr_gr_plan: 'Plan “{p}” · progress {a} %', tr_gr_theirs: 'Their hand-in', tr_gr_open: 'Open the link', tr_gr_nothing: 'No written hand-in (the activity was done in person).',
+        tr_gr_grade: 'Grade (0 to 100)', tr_gr_note: 'Comment (optional)', tr_gr_pass: 'Passes (mark {n})', tr_gr_nopass: 'Does not pass (mark {n})', tr_gr_do: 'Grade', tr_gr_fix: 'Ask for a fix', tr_gr_priv: 'It is saved with your name and the date. You only see what was handed in by people who accepted your plan.', tr_gr_saved: 'Graded.', tr_gr_fixed: 'The fix was requested.',
+        tr_p_items: '{n} activities', tr_p_items1: '1 activity', tr_p_secs: '{n} sections', tr_p_secs1: '1 section', tr_p_people: 'People', tr_p_me: 'For me', tr_s_wait: 'Waiting for an answer', tr_s_declined: 'Did not accept', tr_s_prog: '{done} of {total}', tr_s_all: 'Finished everything', tr_s_none: 'No progress yet', tr_s_grade: 'grade {g}',
+        tr_op_view: 'See the whole plan', tr_op_people_h: 'Progress of each person', tr_op_resp: 'In charge: {n}', tr_op_resp_all: 'Everyone in the plan does it', tr_op_q: '{n} questions', tr_op_min: 'mark {n}', tr_op_tries: '{n} attempts', tr_op_correct: 'Correct', tr_op_see_q: 'See the test and its answers',
+        tr_add_people: 'Add people', tr_rm_person: 'Remove', tr_close_plan: 'Close the plan',
+        tr_f_h_new: 'Make a plan', tr_f_paso: 'Step {n} of 2', tr_f_goal: 'Goal', tr_f_goal_ph: 'E.g. Operations Supervisor', tr_f_desc: 'Description (optional)', tr_f_desc_ph: 'E.g. Become the next supervisor at the Monterrey DC', tr_f_mode: 'Type', tr_f_kind: 'Plan', tr_f_area: 'Growth',
+        tr_f_mode_hint: 'Individual: one person. Pair: two. Team and Several: up to 20.', tr_f_who: 'Who takes part', tr_f_self: 'Me', tr_f_phone: 'Person’s mobile number', tr_f_alias: 'What you call them (optional)', tr_f_add_person: '＋ Another person', tr_f_rm_person: 'Remove this person',
+        tr_f_who_hint: 'Only people who already have Umbral. They get a notice in the app and decide whether to accept. No text message or email is sent.', tr_f_next: 'Next: sections', tr_f_back: 'Back', tr_f_save: 'Save the plan', tr_f_saving: 'Saving…', tr_f_cancel: 'Cancel', tr_f_send: 'Invite',
+        tr_f_sec: 'Section {n}', tr_f_sec_title: 'Section name (optional)', tr_f_sec_title_ph: 'E.g. Theory', tr_f_dep: 'Depends on', tr_f_dep_none: 'None', tr_f_dep_sec: 'Section {n}', tr_f_dep_act: 'Activity {n}: {t}', tr_f_dep_hint: 'An activity (or section) that depends on another does not open until the other one is approved.', tr_f_add_sec: '＋ Another section', tr_f_rm_sec: 'Remove this section',
+        tr_f_act: 'Activity {n}', tr_f_act_title: 'What to do (title)', tr_f_act_title_ph: 'E.g. Read the operations manual', tr_f_act_descr: 'Instructions (optional)', tr_f_act_url: 'Material link (optional)', tr_f_act_due: 'Due date (optional)', tr_f_add_item: '＋ Another activity', tr_f_rm_item: 'Remove this activity',
+        tr_f_resp: 'In charge', tr_f_resp_hint: 'If you pick no one: everyone in the plan. Each person in charge hands in their own work.', tr_f_entrega: 'Hand-in', tr_f_eval: 'Evaluation', tr_f_soon: 'Coming soon', tr_f_eval_none: 'No evaluation', tr_f_eval_test: 'Preloaded test', tr_f_eval_review: 'Review by a person', tr_f_eval_review_off: 'A review needs another person in the plan: add them in step 1.',
+        tr_f_min: 'Passing mark (0 to 100)', tr_f_attempts: 'Attempts (1 to 5)', tr_f_onfail: 'If they do not pass', tr_f_onfail_retry: 'They repeat the test', tr_f_onfail_fail: 'It ends as not approved', tr_f_test_n: '{n} questions', tr_f_test_n1: '1 question', tr_f_test_none: 'No questions yet', tr_f_test_edit: 'Edit the test', tr_f_test_make: 'Make the test',
+        tr_f_test_h: 'Make the test', tr_f_test_for: 'Activity {n}: {t}', tr_f_q: 'Question {n} of {m}', tr_f_q_text: 'Question', tr_f_q_opt: 'Option {n}', tr_f_q_correct: 'Correct', tr_f_q_add: '＋ Another question', tr_f_q_rm: 'Remove this question', tr_f_opt_add: '＋ Another option', tr_f_opt_rm: 'Remove this option', tr_f_test_note: 'Only you can see the correct answers. It is graded automatically, from 0 to 100.', tr_f_test_save: 'Save the test',
         tr_res_h: 'Plan saved', tr_res_h_people: 'Done', tr_res_invited: '{who}: invitation sent. We will tell you in the bell when they answer.', tr_res_self: 'For you: it is now in “For me”.', tr_res_no_account: '{who}: does not have Umbral yet. Nothing about that person was saved; when they make their account, invite them again.',
         tr_res_declined: '{who}: did not accept.', tr_res_busy: '{who}: could not be invited right now; try again later.', tr_res_dup: '{who}: was already in the plan.', tr_res_ok: 'Got it',
         tr_who_tail: 'person ••{t}', tr_close_ask: 'Close this plan? It stops showing for everyone and cannot be undone.', tr_close_yes: 'Yes, close the plan', tr_rm_ask: 'Remove this person from the plan?', tr_rm_yes: 'Yes, remove them', tr_keep: 'No, keep it', tr_cancel: 'Cancel',
-        tr_data_title: 'My Training data', tr_data_hint: 'Your plans and your progress are only yours and of those who accepted your plan. Nobody at SGN or at any business reads them.', tr_data_yo: 'You have Training data saved. You can download or delete it.', tr_dl: 'Download my data', tr_dl_done: 'Your file was downloaded.',
-        tr_del_data: 'Delete my Training data', tr_del_data_ask: 'Your plans, what you received and your progress are deleted. It asks for your PIN and cannot be undone.', tr_del_data_btn: 'Delete everything', tr_del_data_done: 'Your Training data was deleted.',
-        tr_toast_accepted: 'You accepted the plan.', tr_toast_declined: 'Done, it was not accepted.', tr_toast_blocked: 'Done. That person can no longer send you plans.', tr_toast_closed: 'Plan closed.', tr_toast_removed: 'Person removed.', tr_toast_saved: 'Saved.',
-        ac_n_training: 'Training', ac_n_training_h: 'When someone gives you a plan, or accepts or finishes yours.',
-        n_tr_invite: '{who} gave you the plan “{plan}”. Open it to accept it or not.', n_tr_accepted: '{who} accepted your plan “{plan}”.', n_tr_completed: '{who} finished your plan “{plan}”.', n_tr_bell: 'Training', n_tr_someone: 'Someone',
-        tr_e_NAME: 'Write a name for the plan (up to 80 letters).', tr_e_NOTE: 'The note is too long (up to 300 letters).', tr_e_ITEMS: 'Add at least one training.', tr_e_TOO_MANY_ITEMS: 'A plan can have up to 30 trainings.', tr_e_ITEM_TITLE: 'Each training needs a title (up to 80 letters).',
-        tr_e_ITEM_URL: 'A link is not valid. It must start with https://.', tr_e_ITEM_DUE: 'A due date is not valid.', tr_e_PEOPLE: 'Check the people in the plan.', tr_e_TOO_MANY_PEOPLE: 'A plan can have up to 20 people.', tr_e_PHONE: 'Check the mobile number: it must have 10 digits.', tr_e_ALIAS: 'The person’s name is too long (up to 40 letters).',
-        tr_e_NO_ONE: 'Choose who the plan is for: you or someone else.', tr_e_TOO_MANY_PLANS: 'You already have many open plans. Close one to make another.', tr_e_NOT_FOUND: 'That no longer exists or has changed. The screen was refreshed.', tr_e_TRAIN_OFF: 'Training is not available for you right now.',
-        tr_e_RATE_LIMIT: 'You sent many invitations in a short time. Wait a while and try again.', tr_e_PIN: 'Enter your PIN (4 to 6 digits).', tr_e_BAD_CREDENTIALS: 'The PIN is not correct.', tr_e_LOCKED: 'Too many attempts. Wait a few minutes.', tr_e_NOTHING: 'There is nothing to save.',
+        tr_leave_ask: 'Leave without saving the plan? What you wrote is lost.', tr_leave_yes: 'Yes, leave', tr_leave_keep: 'Keep making it',
+        tr_data_title: 'My Training data', tr_data_hint: 'Your plans, your progress and your grades are only yours and of whoever made the plan. Nobody at SGN or at any business reads them.', tr_data_yo: 'You have Training data saved. You can download or delete it.', tr_dl: 'Download my data', tr_dl_done: 'Your file was downloaded.',
+        tr_del_data: 'Delete my Training data', tr_del_data_ask: 'Your plans, what you received, your progress and your grades are deleted. It asks for your PIN and cannot be undone.', tr_del_data_btn: 'Delete everything', tr_del_data_done: 'Your Training data was deleted.',
+        tr_toast_accepted: 'You accepted the plan.', tr_toast_declined: 'Done, it was not accepted.', tr_toast_blocked: 'Done. That person can no longer send you plans.', tr_toast_closed: 'Plan closed.', tr_toast_removed: 'Person removed.', tr_toast_saved: 'Saved.', tr_toast_sent: 'Handed in.', tr_toast_main: 'Now this is your goal.', tr_toast_unmain: 'It is no longer your marked goal.',
+        ac_n_training: 'Training', ac_n_training_h: 'When someone gives you a plan, or accepts, hands in or grades you.',
+        n_tr_invite: '{who} gave you the plan “{plan}”. Open it to accept it or not.', n_tr_accepted: '{who} accepted your plan “{plan}”.', n_tr_completed: '{who} finished your plan “{plan}”.', n_tr_submitted: '{who} handed in something from your plan “{plan}” for you to grade.', n_tr_graded: '{who} graded your hand-in of the plan “{plan}”.', n_tr_returned: '{who} asked you to fix your hand-in of the plan “{plan}”.', n_tr_bell: 'Training', n_tr_someone: 'Someone',
+        tr_e_NAME: 'Write the goal of the plan (up to 80 letters).', tr_e_NOTE: 'The description is too long (up to 600 letters).', tr_e_KIND: 'Choose the kind of plan.', tr_e_AREA: 'Choose personal or work.', tr_e_MODE: 'Choose the type of plan.', tr_e_MODE_LIMIT: 'That type of plan does not allow that many people (individual: 1, pair: 2).',
+        tr_e_ITEMS: 'Add at least one section with an activity.', tr_e_TOO_MANY_SECTIONS: 'A plan can have up to 10 sections.', tr_e_SECTION_TITLE: 'A section name is too long (up to 60 letters).', tr_e_SECTION_DEP: 'A section can only depend on an earlier one.', tr_e_SECTION_EMPTY: 'Each section needs at least one activity.',
+        tr_e_TOO_MANY_ITEMS: 'A plan can have up to 30 activities.', tr_e_ITEM_TITLE: 'Each activity needs a title (up to 80 letters).', tr_e_ITEM_DESCR: 'The instructions of an activity are too long (up to 600 letters).', tr_e_ITEM_URL: 'A link is not valid. It must start with https://.', tr_e_ITEM_DUE: 'A due date is not valid.',
+        tr_e_NOT_YET: 'Uploading files and videos is not available yet. For now use a link or a text.', tr_e_ITEM_ENTREGA: 'Check the hand-in type of an activity.', tr_e_ITEM_EVAL: 'Check the evaluation of an activity.', tr_e_ITEM_PASS: 'The passing mark goes from 0 to 100.', tr_e_ITEM_ATTEMPTS: 'Attempts go from 1 to 5.', tr_e_ITEM_ONFAIL: 'Check what happens if they do not pass.',
+        tr_e_ITEM_DEP: 'An activity can only depend on an earlier one.', tr_e_ITEM_RESP: 'Check who is in charge of an activity.', tr_e_REVIEW_SELF: 'In a review you are the one who grades: you cannot also be in charge of that activity.', tr_e_REVIEW_NEEDS_OTHER: 'A review needs another person in the plan. In a plan only for you, use tests or activities without evaluation.',
+        tr_e_TEST_QUESTIONS: 'A test needs at least one question.', tr_e_TOO_MANY_QUESTIONS: 'A test can have up to 30 questions.', tr_e_Q_TEXT: 'Each question needs its text (up to 200 letters).', tr_e_Q_OPTIONS: 'Each question has 2 to 5 options with text (up to 100 letters).', tr_e_Q_CORRECT: 'Mark the correct option of each question.',
+        tr_e_PEOPLE: 'Check the people in the plan.', tr_e_TOO_MANY_PEOPLE: 'A plan can have up to 20 people.', tr_e_PHONE: 'Check the mobile number: it must have 10 digits.', tr_e_ALIAS: 'The person’s name is too long (up to 40 letters).', tr_e_NO_ONE: 'Choose who takes part: you or someone else.',
+        tr_e_TOO_MANY_PLANS: 'You already have many open plans. Close one to make another.', tr_e_NOT_FOUND: 'That no longer exists or has changed. The screen was refreshed.', tr_e_NOT_YOURS: 'That activity belongs to someone else in the plan.', tr_e_TRAIN_OFF: 'Training is not available for you right now.', tr_e_ITEM_LOCKED: 'That activity is still locked: the one it depends on is not finished yet.',
+        tr_e_ALREADY: 'That was already done.', tr_e_NO_ATTEMPTS: 'No attempts left.', tr_e_CANNOT_UNDO: 'An activity approved with a test or a review cannot be removed.', tr_e_NOT_SUBMITTED: 'That hand-in is no longer waiting for a grade.', tr_e_NEEDS_ENTREGA: 'That activity asks for a hand-in: use it to finish it.', tr_e_USE_TEST: 'That activity is finished with the test.', tr_e_NO_ENTREGA: 'That activity does not ask for a hand-in.',
+        tr_e_ENTREGA_URL: 'The link of your hand-in is not valid. It must start with https://.', tr_e_ENTREGA_TEXT: 'Write your hand-in (up to 2000 letters).', tr_e_GRADE: 'The grade goes from 0 to 100.', tr_e_NOTE: 'The comment is too long (up to 500 letters).', tr_e_CHOICE: 'That option does not exist.', tr_e_NO_QUESTIONS: 'This test has no questions yet.', tr_e_NOT_TEST: 'That activity has no test.',
+        tr_e_RATE_LIMIT: 'You did many actions in a short time. Wait a while and try again.', tr_e_PIN: 'Enter your PIN (4 to 6 digits).', tr_e_BAD_CREDENTIALS: 'The PIN is not correct.', tr_e_LOCKED: 'Too many attempts. Wait a few minutes.', tr_e_NOTHING: 'There is nothing to save.',
     },
 };
 // Modo ayuda: lo que dice cada botón y un ejemplo (mi-help.js los busca como m_<clave>)
 const HELP = {
     es: {
-        m_tr_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_tr_umbral_e: 'Sales de Capacitación y regresas a Inicio.', m_tr_tab: 'Cambia de pantalla dentro de Capacitación: lo que te tocó a ti o lo que tú asignaste.', m_tr_tab_e: 'Para pasar de tus capacitaciones a los planes que armaste.',
-        m_tr_accept: 'Aceptas el plan que te dieron. A partir de ahí aparece en «Para mí» y quien te lo dio verá solo cómo vas.', m_tr_accept_e: 'Tu jefa te da «Seguridad en bodega» y lo aceptas para empezarlo.',
+        m_tr_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_tr_umbral_e: 'Sales de Capacitación y regresas a Inicio.', m_tr_tab: 'Cambia de pantalla dentro de Capacitación: lo que te tocó a ti o lo que tú asignaste.', m_tr_tab_e: 'Para pasar de tus planes a lo que tienes por calificar.',
+        m_tr_back: 'Regresa a la pantalla anterior de Capacitación.', m_tr_back_e: 'Sales de una actividad y vuelves a la lista del plan.',
+        m_tr_filter: 'Filtra tus planes: todos, los pendientes o los terminados. Los números cuentan planes, no actividades.', m_tr_filter_e: 'Tocas «Pendientes» para ver solo lo que aún no terminas.',
+        m_tr_area: 'Elige si ves tus planes de crecimiento personal, laboral o todos. Cambia la lista, los números y los anillos.', m_tr_area_e: 'Tocas «Laboral» para ver solo tus capacitaciones del trabajo.',
+        m_tr_avance: 'Abre «Mi avance»: tu objetivo, tu calificación contra tus capacitaciones, lo que terminaste por mes y lo que viene.', m_tr_avance_e: 'Para ver cómo vas con tu objetivo.',
+        m_tr_plan: 'Abre este plan: sus secciones y actividades, tu avance y tu calificación.', m_tr_plan_e: 'Abres «Supervisor de Operaciones» para ver qué te toca.',
+        m_tr_act: 'Abre esta actividad: qué hay que hacer, su material, lo que debes entregar y cómo se evalúa.', m_tr_act_e: 'Abres «Leer el manual» para hacer su prueba.',
+        m_tr_main: 'Marca este plan como tu objetivo: es el que aparece arriba, en tu inicio y en Umbral. Solo uno a la vez.', m_tr_main_e: 'Quieres ver siempre tu avance hacia «Supervisor de Operaciones».',
+        m_tr_entregar: 'Manda lo que escribiste o pegaste como tu entrega. Si tiene revisión, queda en espera de que la califiquen; si no, queda aprobada.', m_tr_entregar_e: 'Pegas la liga de tu reporte y la entregas.',
+        m_tr_test_start: 'Empieza la prueba: se contesta una pregunta a la vez y se califica sola al terminar. Si sales a la mitad, lo contestado se guarda.', m_tr_test_start_e: 'Haces la prueba del manual de operaciones.',
+        m_tr_pick: 'Elige esta respuesta para la pregunta. Puedes cambiarla antes de seguir.', m_tr_pick_e: 'Tocas la opción que crees correcta.',
+        m_tr_tnext: 'Guarda tu respuesta y sigue con la siguiente pregunta; en la última, termina y califica la prueba.', m_tr_tnext_e: 'Contestas la pregunta 3 y pasas a la 4.',
+        m_tr_tprev: 'Vuelve a la pregunta anterior para cambiar tu respuesta.', m_tr_tprev_e: 'Te equivocaste en la pregunta 2.', m_tr_tleave: 'Sales de la prueba sin terminarla. Lo que contestaste se guarda y puedes seguir después.', m_tr_tleave_e: 'Te llaman y sigues más tarde.',
+        m_tr_res_next: 'Abre la siguiente actividad de tu plan que ya puedes hacer.', m_tr_res_next_e: 'Terminas la prueba y sigues con la actividad 2.', m_tr_res_plan: 'Vuelve al plan para ver cómo quedó tu avance.', m_tr_res_plan_e: 'Quieres ver cuánto subió tu objetivo.', m_tr_res_again: 'Empieza otro intento de la prueba (si aún te quedan).', m_tr_res_again_e: 'Sacaste menos del mínimo y te queda un intento.',
+        m_tr_accept: 'Aceptas el plan que te dieron. A partir de ahí aparece en «Para mí» y quien te lo dio verá cómo vas y tus calificaciones.', m_tr_accept_e: 'Tu jefa te da «Seguridad en bodega» y lo aceptas para empezarlo.',
         m_tr_decline: 'No aceptas el plan por ahora. La otra persona solo sabrá que no lo aceptaste.', m_tr_decline_e: 'Ahora no tienes tiempo para ese plan.', m_tr_block: 'No aceptas el plan y esa persona ya no podrá mandarte más planes. Ella no sabrá que la bloqueaste.', m_tr_block_e: 'Alguien que no conoces te mandó un plan.',
-        m_tr_start: 'Marca que ya empezaste esta capacitación: queda «En curso».', m_tr_start_e: 'Abres el video y tocas Empezar.', m_tr_finish: 'Marca esta capacitación como terminada, con la fecha de hoy. Solo tú la marcas; no hay calificación.', m_tr_finish_e: 'Terminaste el curso y lo marcas.',
-        m_tr_undo: 'Quita la marca de «terminada» si te equivocaste. Vuelve a «En curso».', m_tr_undo_e: 'La marcaste sin querer.', m_tr_material: 'Abre la liga del material en otra pestaña (video, documento o página).', m_tr_material_e: 'Abres el video del curso.',
-        m_tr_new: 'Abre la hoja para armar un plan: su nombre, sus capacitaciones y para quién es.', m_tr_new_e: 'Armas «Seguridad en bodega» con tres capacitaciones.', m_tr_additem: 'Agrega otra capacitación al plan (hasta 30).', m_tr_additem_e: 'Agregas «Uso del montacargas».',
-        m_tr_rmitem: 'Quita esta capacitación del plan que estás armando.', m_tr_rmitem_e: 'Te sobró una.', m_tr_addperson: 'Agrega otra persona al plan por su celular (hasta 20). Debe tener cuenta de Umbral.', m_tr_addperson_e: 'Agregas a un compañero con su celular.',
-        m_tr_rmperson: 'Quita esta persona de la hoja que estás llenando.', m_tr_rmperson_e: 'Pusiste un celular que no era.', m_tr_self: 'Marca si el plan también es para ti.', m_tr_self_e: 'Quieres hacerlo tú también.',
-        m_tr_save: 'Guarda el plan y manda la invitación a cada persona. Nadie recibe mensajes de texto ni correos: el aviso llega a su campana en Umbral.', m_tr_save_e: 'Guardas el plan y le avisas a tres compañeros.', m_tr_cancel: 'Sales sin guardar.', m_tr_cancel_e: 'Te arrepentiste del plan.',
+        m_tr_start: 'Marca que ya empezaste esta actividad: queda «En curso».', m_tr_start_e: 'Abres el video y tocas Empezar.', m_tr_finish: 'Marca esta actividad como terminada, con la fecha de hoy. Solo existe en actividades sin entrega ni prueba; si lleva revisión, queda en espera de calificación.', m_tr_finish_e: 'Terminaste el curso y lo marcas.',
+        m_tr_undo: 'Quita la marca de «terminada» si te equivocaste. Vuelve a «En curso». No sirve en pruebas ni revisiones ya aprobadas.', m_tr_undo_e: 'La marcaste sin querer.', m_tr_material: 'Abre la liga del material en otra pestaña (video, documento o página).', m_tr_material_e: 'Abres el video del curso.',
+        m_tr_new: 'Abre la hoja para armar un plan en 2 pasos: el objetivo y quién participa, y luego sus secciones y actividades.', m_tr_new_e: 'Armas «Supervisor de Operaciones» con dos secciones.', m_tr_fchip: 'Elige una de las opciones de este grupo (tipo, clase, crecimiento, entrega, evaluación…).', m_tr_fchip_e: 'Eliges «Promoción» como clase de plan.',
+        m_tr_fresp: 'Elige quién responde de esta actividad. Sin elegir a nadie, responden todas las personas del plan, y cada una entrega lo suyo.', m_tr_fresp_e: 'La actividad 2 solo la hace Luis.',
+        m_tr_step2: 'Pasa al paso 2: las secciones y sus actividades.', m_tr_step2_e: 'Ya escribiste el objetivo y sigues con las secciones.', m_tr_step1: 'Regresa al paso 1 sin perder lo que escribiste.', m_tr_step1_e: 'Quieres cambiar quién participa.',
+        m_tr_addsec: 'Agrega otra sección al plan (hasta 10).', m_tr_addsec_e: 'Agregas «Práctica» después de «Teoría».', m_tr_rmsec: 'Quita esta sección con todas sus actividades del plan que armas.', m_tr_rmsec_e: 'Te sobró una sección.',
+        m_tr_additem: 'Agrega otra actividad a esta sección (hasta 30 en todo el plan).', m_tr_additem_e: 'Agregas «Dirigir una junta de turno».', m_tr_rmitem: 'Quita esta actividad del plan que estás armando.', m_tr_rmitem_e: 'Te sobró una.',
+        m_tr_edittest: 'Abre el armado de la prueba precargada: sus preguntas, opciones y la respuesta correcta de cada una.', m_tr_edittest_e: 'Escribes 12 preguntas del manual.', m_tr_savetest: 'Guarda la prueba y regresa a las actividades.', m_tr_savetest_e: 'Ya escribiste todas las preguntas.',
+        m_tr_addq: 'Agrega otra pregunta a la prueba (hasta 30).', m_tr_addq_e: 'Agregas la pregunta 5.', m_tr_rmq: 'Quita esta pregunta de la prueba.', m_tr_rmq_e: 'Esa pregunta ya no aplica.', m_tr_addopt: 'Agrega otra opción a esta pregunta (hasta 5).', m_tr_addopt_e: 'Agregas una cuarta opción.', m_tr_rmopt: 'Quita esta opción (cada pregunta lleva al menos 2).', m_tr_rmopt_e: 'Sobra una opción.',
+        m_tr_qcorrect: 'Marca esta opción como la correcta. Solo tú la ves; quien contesta nunca la recibe.', m_tr_qcorrect_e: 'La respuesta correcta es «El sello y el folio».',
+        m_tr_addperson: 'Agrega otra persona al plan por su celular. Debe tener cuenta de Umbral.', m_tr_addperson_e: 'Agregas a un compañero con su celular.',
+        m_tr_rmperson: 'Quita esta persona de la hoja que estás llenando.', m_tr_rmperson_e: 'Pusiste un celular que no era.', m_tr_cancel: 'Sales sin guardar.', m_tr_cancel_e: 'Te arrepentiste del plan.',
         m_tr_addpeople: 'Invita a más personas a un plan que ya armaste (por su celular).', m_tr_addpeople_e: 'Llegó alguien nuevo al equipo.', m_tr_rmassign: 'Quita a esta persona de tu plan. Deja de verse su avance.', m_tr_rmassign_e: 'Cambió de puesto.',
         m_tr_closeask: 'Cierra el plan para todas las personas. Pide confirmación y no se puede deshacer.', m_tr_closeask_e: 'El curso ya no aplica.', m_tr_close_do: 'Confirma y cierra el plan.', m_tr_close_do_e: 'Estás segura de cerrarlo.', m_tr_rm_do: 'Confirma y quita a la persona del plan.', m_tr_rm_do_e: 'Estás segura de quitarla.',
+        m_tr_leave_do: 'Confirma que sales sin guardar el plan.', m_tr_leave_do_e: 'Ya no quieres armarlo.',
+        m_tr_seg: 'Cambia entre lo que tienes por calificar y tus planes.', m_tr_seg_e: 'Pasas de «Por calificar» a «Mis planes».', m_tr_oplan: 'Abre el plan completo: sus secciones, actividades, pruebas y el avance de cada persona que aceptó.', m_tr_oplan_e: 'Ves cómo va cada persona de tu equipo.',
+        m_tr_grade: 'Guarda la calificación (0 a 100) y tu comentario. Si llega al mínimo la actividad queda aprobada; si no, no aprobada. Quien entregó recibe un aviso.', m_tr_grade_e: 'Calificas con 88 y comentas «Buen resumen».',
+        m_tr_fix: 'Regresa la entrega para que la persona la corrija y la vuelva a mandar, con tu comentario. No cuenta como calificada.', m_tr_fix_e: 'A la entrega le falta detallar los cierres.',
         m_tr_result_ok: 'Cierra el resumen de las invitaciones.', m_tr_result_ok_e: 'Ya leíste a quién le llegó.', m_tr_go_svc: 'Te lleva a Servicios para probar o contratar Capacitación.', m_tr_go_svc_e: 'Quieres armar planes para tu equipo.',
-        m_tr_download: 'Descarga tus planes y tu avance en un archivo de texto.', m_tr_download_e: 'Para guardar una copia.', m_tr_datadel: 'Borra todos tus planes, lo que recibiste y tu avance. Pide tu PIN y no se puede deshacer.', m_tr_datadel_e: 'Empezar de cero.', m_tr_retry: 'Vuelve a pedir la información.', m_tr_retry_e: 'Se te fue la señal un momento.',
+        m_tr_download: 'Descarga tus planes, tu avance y tus calificaciones en un archivo de texto.', m_tr_download_e: 'Para guardar una copia.', m_tr_datadel: 'Borra todos tus planes, lo que recibiste, tu avance y tus calificaciones. Pide tu PIN y no se puede deshacer.', m_tr_datadel_e: 'Empezar de cero.', m_tr_retry: 'Vuelve a pedir la información.', m_tr_retry_e: 'Se te fue la señal un momento.',
+        m_tr_fsave: 'Guarda el plan completo y manda las invitaciones a las personas que agregaste (si tienen Umbral).', m_tr_fsave_e: 'Ya revisaste las secciones y actividades y lo guardas.', m_tr_cancel_form: 'Sales de armar el plan. Si ya escribiste algo, pregunta antes de perderlo.', m_tr_cancel_form_e: 'Ya no quieres armar este plan.',
     },
     en: {
-        m_tr_umbral: 'Goes back to Umbral, the main menu of the app.', m_tr_umbral_e: 'You leave Training and return to Home.', m_tr_tab: 'Switches screens inside Training: what is for you or what you assigned.', m_tr_tab_e: 'To go from your trainings to the plans you made.',
-        m_tr_accept: 'You accept the plan you were given. From then on it shows in “For me” and the person who gave it to you will only see how you are doing.', m_tr_accept_e: 'Your manager gives you “Warehouse safety” and you accept it to start.',
+        m_tr_umbral: 'Goes back to Umbral, the main menu of the app.', m_tr_umbral_e: 'You leave Training and return to Home.', m_tr_tab: 'Switches screens inside Training: what is for you or what you assigned.', m_tr_tab_e: 'To go from your plans to what you have to grade.',
+        m_tr_back: 'Goes back to the previous Training screen.', m_tr_back_e: 'You leave an activity and return to the plan list.',
+        m_tr_filter: 'Filters your plans: all, pending or finished. The numbers count plans, not activities.', m_tr_filter_e: 'You tap “Pending” to see only what you have not finished.',
+        m_tr_area: 'Choose whether you see your personal growth plans, work plans or all. It changes the list, the numbers and the rings.', m_tr_area_e: 'You tap “Work” to see only your job trainings.',
+        m_tr_avance: 'Opens “My progress”: your goal, your grade against your trainings, what you finished per month and what is coming up.', m_tr_avance_e: 'To see how you are doing with your goal.',
+        m_tr_plan: 'Opens this plan: its sections and activities, your progress and your grade.', m_tr_plan_e: 'You open “Operations Supervisor” to see what is yours.',
+        m_tr_act: 'Opens this activity: what to do, its material, what you must hand in and how it is evaluated.', m_tr_act_e: 'You open “Read the manual” to take its test.',
+        m_tr_main: 'Marks this plan as your goal: it is the one shown on top, in your home and in Umbral. Only one at a time.', m_tr_main_e: 'You always want to see your progress toward “Operations Supervisor”.',
+        m_tr_entregar: 'Sends what you wrote or pasted as your hand-in. If it has a review, it waits to be graded; if not, it is approved.', m_tr_entregar_e: 'You paste the link of your report and hand it in.',
+        m_tr_test_start: 'Starts the test: you answer one question at a time and it is graded automatically at the end. If you leave halfway, what you answered is saved.', m_tr_test_start_e: 'You take the operations manual test.',
+        m_tr_pick: 'Chooses this answer for the question. You can change it before continuing.', m_tr_pick_e: 'You tap the option you think is right.',
+        m_tr_tnext: 'Saves your answer and goes to the next question; on the last one, it finishes and grades the test.', m_tr_tnext_e: 'You answer question 3 and move to 4.',
+        m_tr_tprev: 'Goes back to the previous question to change your answer.', m_tr_tprev_e: 'You got question 2 wrong.', m_tr_tleave: 'You leave the test without finishing. What you answered is saved and you can continue later.', m_tr_tleave_e: 'Someone calls you and you continue later.',
+        m_tr_res_next: 'Opens the next activity of your plan that you can already do.', m_tr_res_next_e: 'You finish the test and continue with activity 2.', m_tr_res_plan: 'Goes back to the plan to see how your progress ended up.', m_tr_res_plan_e: 'You want to see how much your goal went up.', m_tr_res_again: 'Starts another attempt of the test (if you still have any).', m_tr_res_again_e: 'You scored under the mark and have one attempt left.',
+        m_tr_accept: 'You accept the plan you were given. From then on it shows in “For me” and the person who gave it to you will see how you are doing and your grades.', m_tr_accept_e: 'Your manager gives you “Warehouse safety” and you accept it to start.',
         m_tr_decline: 'You do not accept the plan for now. The other person will only know you did not accept it.', m_tr_decline_e: 'You have no time for that plan right now.', m_tr_block: 'You do not accept the plan and that person can no longer send you plans. They will not know you blocked them.', m_tr_block_e: 'Someone you do not know sent you a plan.',
-        m_tr_start: 'Marks that you already started this training: it becomes “In progress”.', m_tr_start_e: 'You open the video and tap Start.', m_tr_finish: 'Marks this training as finished, with today’s date. Only you mark it; there is no grade.', m_tr_finish_e: 'You finished the course and mark it.',
-        m_tr_undo: 'Removes the “finished” mark if you made a mistake. It goes back to “In progress”.', m_tr_undo_e: 'You marked it by accident.', m_tr_material: 'Opens the material link in another tab (video, document or page).', m_tr_material_e: 'You open the course video.',
-        m_tr_new: 'Opens the sheet to make a plan: its name, its trainings and who it is for.', m_tr_new_e: 'You make “Warehouse safety” with three trainings.', m_tr_additem: 'Adds another training to the plan (up to 30).', m_tr_additem_e: 'You add “Forklift use”.',
-        m_tr_rmitem: 'Removes this training from the plan you are making.', m_tr_rmitem_e: 'You have one too many.', m_tr_addperson: 'Adds another person to the plan by mobile number (up to 20). They must have an Umbral account.', m_tr_addperson_e: 'You add a coworker with their number.',
-        m_tr_rmperson: 'Removes this person from the sheet you are filling.', m_tr_rmperson_e: 'You typed the wrong number.', m_tr_self: 'Check it if the plan is also for you.', m_tr_self_e: 'You want to do it too.',
-        m_tr_save: 'Saves the plan and sends the invitation to each person. Nobody gets text messages or emails: the notice arrives in their bell in Umbral.', m_tr_save_e: 'You save the plan and notify three coworkers.', m_tr_cancel: 'You leave without saving.', m_tr_cancel_e: 'You changed your mind about the plan.',
+        m_tr_start: 'Marks that you already started this activity: it becomes “In progress”.', m_tr_start_e: 'You open the video and tap Start.', m_tr_finish: 'Marks this activity as finished, with today’s date. It only exists in activities with no hand-in and no test; with a review it waits to be graded.', m_tr_finish_e: 'You finished the course and mark it.',
+        m_tr_undo: 'Removes the “finished” mark if you made a mistake. It goes back to “In progress”. It does not work on tests or reviews already approved.', m_tr_undo_e: 'You marked it by accident.', m_tr_material: 'Opens the material link in another tab (video, document or page).', m_tr_material_e: 'You open the course video.',
+        m_tr_new: 'Opens the sheet to make a plan in 2 steps: the goal and who takes part, then its sections and activities.', m_tr_new_e: 'You make “Operations Supervisor” with two sections.', m_tr_fchip: 'Chooses one of the options in this group (type, plan, growth, hand-in, evaluation…).', m_tr_fchip_e: 'You choose “Promotion” as the kind of plan.',
+        m_tr_fresp: 'Chooses who is in charge of this activity. If you pick no one, everyone in the plan does it, and each person hands in their own work.', m_tr_fresp_e: 'Activity 2 is only done by Luis.',
+        m_tr_step2: 'Goes to step 2: the sections and their activities.', m_tr_step2_e: 'You wrote the goal and move on to the sections.', m_tr_step1: 'Goes back to step 1 without losing what you wrote.', m_tr_step1_e: 'You want to change who takes part.',
+        m_tr_addsec: 'Adds another section to the plan (up to 10).', m_tr_addsec_e: 'You add “Practice” after “Theory”.', m_tr_rmsec: 'Removes this section with all its activities from the plan you are making.', m_tr_rmsec_e: 'You have one section too many.',
+        m_tr_additem: 'Adds another activity to this section (up to 30 in the whole plan).', m_tr_additem_e: 'You add “Lead a shift meeting”.', m_tr_rmitem: 'Removes this activity from the plan you are making.', m_tr_rmitem_e: 'You have one too many.',
+        m_tr_edittest: 'Opens the preloaded test builder: its questions, options and the correct answer of each.', m_tr_edittest_e: 'You write 12 questions from the manual.', m_tr_savetest: 'Saves the test and goes back to the activities.', m_tr_savetest_e: 'You wrote all the questions.',
+        m_tr_addq: 'Adds another question to the test (up to 30).', m_tr_addq_e: 'You add question 5.', m_tr_rmq: 'Removes this question from the test.', m_tr_rmq_e: 'That question no longer applies.', m_tr_addopt: 'Adds another option to this question (up to 5).', m_tr_addopt_e: 'You add a fourth option.', m_tr_rmopt: 'Removes this option (each question needs at least 2).', m_tr_rmopt_e: 'One option too many.',
+        m_tr_qcorrect: 'Marks this option as the correct one. Only you see it; whoever answers never receives it.', m_tr_qcorrect_e: 'The correct answer is “The seal and the folio”.',
+        m_tr_addperson: 'Adds another person to the plan by mobile number. They must have an Umbral account.', m_tr_addperson_e: 'You add a coworker with their number.',
+        m_tr_rmperson: 'Removes this person from the sheet you are filling.', m_tr_rmperson_e: 'You typed the wrong number.', m_tr_cancel: 'You leave without saving.', m_tr_cancel_e: 'You changed your mind about the plan.',
         m_tr_addpeople: 'Invites more people to a plan you already made (by mobile number).', m_tr_addpeople_e: 'Someone new joined the team.', m_tr_rmassign: 'Removes this person from your plan. Their progress stops showing.', m_tr_rmassign_e: 'They changed jobs.',
         m_tr_closeask: 'Closes the plan for everyone. It asks to confirm and cannot be undone.', m_tr_closeask_e: 'The course no longer applies.', m_tr_close_do: 'Confirms and closes the plan.', m_tr_close_do_e: 'You are sure you want to close it.', m_tr_rm_do: 'Confirms and removes the person from the plan.', m_tr_rm_do_e: 'You are sure you want to remove them.',
+        m_tr_leave_do: 'Confirms that you leave without saving the plan.', m_tr_leave_do_e: 'You no longer want to make it.',
+        m_tr_seg: 'Switches between what you have to grade and your plans.', m_tr_seg_e: 'You go from “To grade” to “My plans”.', m_tr_oplan: 'Opens the whole plan: its sections, activities, tests and the progress of each person who accepted.', m_tr_oplan_e: 'You see how each person on your team is doing.',
+        m_tr_grade: 'Saves the grade (0 to 100) and your comment. If it reaches the mark the activity is approved; if not, not approved. The person who handed in gets a notice.', m_tr_grade_e: 'You grade 88 and comment “Good summary”.',
+        m_tr_fix: 'Sends the hand-in back so the person fixes it and sends it again, with your comment. It does not count as graded.', m_tr_fix_e: 'The hand-in is missing the details of the closings.',
         m_tr_result_ok: 'Closes the summary of the invitations.', m_tr_result_ok_e: 'You already read who got it.', m_tr_go_svc: 'Takes you to Services to try or sign up for Training.', m_tr_go_svc_e: 'You want to make plans for your team.',
-        m_tr_download: 'Downloads your plans and your progress in a text file.', m_tr_download_e: 'To keep a copy.', m_tr_datadel: 'Deletes all your plans, what you received and your progress. It asks for your PIN and cannot be undone.', m_tr_datadel_e: 'Start from zero.', m_tr_retry: 'Asks for the information again.', m_tr_retry_e: 'You lost the signal for a moment.',
+        m_tr_download: 'Downloads your plans, your progress and your grades in a text file.', m_tr_download_e: 'To keep a copy.', m_tr_datadel: 'Deletes all your plans, what you received, your progress and your grades. It asks for your PIN and cannot be undone.', m_tr_datadel_e: 'Start from zero.', m_tr_retry: 'Asks for the information again.', m_tr_retry_e: 'You lost the signal for a moment.',
+        m_tr_fsave: 'Saves the whole plan and sends the invitations to the people you added (if they have Umbral).', m_tr_fsave_e: 'You checked the sections and activities and save it.', m_tr_cancel_form: 'You leave making the plan. If you already wrote something, it asks before you lose it.', m_tr_cancel_form_e: 'You no longer want to make this plan.',
     },
 };
 
@@ -112,7 +234,14 @@ const ICON_PLUS = svg('<path d="M12 5v14M5 12h14"/>');
 const ICON_CHECK = svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>');
 const ICON_LINK = svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>');
 const ICON_X = svg('<path d="M6 6l12 12M18 6 6 18"/>');
-const MAX_ITEMS = 30; const MAX_PEOPLE = 20;
+const ICON_TARGET = svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>');
+const ICON_LOCK = svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
+const ICON_PREV = svg('<path d="M15 6l-6 6 6 6"/>');
+const ICON_NEXT = svg('<path d="M9 6l6 6-6 6"/>');
+const MAX_ITEMS = 30; const MAX_PEOPLE = 20; const MAX_SECTIONS = 10; const MAX_QUESTIONS = 30;
+const KINDS = ['promotion', 'induction', 'certification', 'development', 'other'];
+const MODES = ['individual', 'pair', 'team', 'several'];
+const MODE_MAX = { individual: 1, pair: 2, team: 20, several: 20 };
 
 window.MiTrain = function MiTrain(H) {
     const { S, T, esc } = H;
@@ -127,39 +256,83 @@ window.MiTrain = function MiTrain(H) {
     const canMake = () => !!(me() && me().open); // armar planes pide el servicio; recibir y hacer los que te asignaron, no
     const offline = () => navigator.onLine === false;
     const owns = (view) => view === 'training';
-    const err = (e) => { const k = `tr_e_${(e && e.code) || 'ERROR'}`; return T(k) !== k ? T(k) : H.errText(e); };
-    const C = { screen: 'mine', mine: null, plans: null, error: '', busy: false, form: null, result: null, seqM: 0, seqP: 0, offlineShown: false, markBusy: {} };
+    const err = (e) => {
+        if (e && e.code === 'LOCKED' && e.status === 409) return T('tr_e_ITEM_LOCKED'); // una actividad bloqueada (el «LOCKED» del PIN es otro: 429)
+        const k = `tr_e_${(e && e.code) || 'ERROR'}`; return T(k) !== k ? T(k) : H.errText(e);
+    };
+    const C = {
+        screen: 'mine', stack: [], mine: null, plans: null, toGrade: [], error: '', busy: false, filter: 'all', area: 'all', planId: 0, itemId: 0, oplanId: 0, seg: 'grade',
+        test: null, result: null, drafts: {}, grading: {}, form: null, result2: null, seqM: 0, seqP: 0, offlineShown: false, markBusy: {},
+    };
     const repaint = () => { if (S.view === 'training' && !S.modal) H.render(); };
     // Si el servidor dice que ya no está abierto, se pide /me otra vez; la sesión vencida la atiende la página
     function bad(e, quiet) {
-        if (e && e.code === 'TRAIN_OFF') { H.reloadMe(); if (!quiet) H.toast(err(e)); C.plans = []; if (C.screen === 'assigned') C.screen = 'mine'; return true; }
+        if (e && e.code === 'TRAIN_OFF') { H.reloadMe(); if (!quiet) H.toast(err(e)); C.plans = []; C.toGrade = []; if (C.screen === 'assigned' || C.screen === 'oplan') { C.screen = 'mine'; C.stack = []; } return true; }
         if (e && (e.code === 'UNAUTHENTICATED' || e.code === 'MUST_CHANGE_PIN')) return H.fail(e, true);
         if (!quiet) H.toast(err(e));
         return false;
     }
     const fmtDay = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return ''; const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])); const o = { day: 'numeric', month: 'short' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString(H.locale(), o); };
     const fmtStamp = (iso) => { const t = Date.parse(iso); return Number.isNaN(t) ? '' : new Date(t).toLocaleDateString(H.locale(), { day: 'numeric', month: 'short' }); }; // el servidor guarda UTC; aquí sale en la hora de la persona
+    const dayNum = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000 : NaN; };
+    const daysTo = (iso) => dayNum(iso) - dayNum(todayStr());
+    const whenTxt = (iso) => { const d = daysTo(iso); if (Number.isNaN(d)) return ''; if (d < 0) return d === -1 ? T('tr_av_late1') : T('tr_av_late', { n: -d }); if (d === 0) return T('tr_av_today'); if (d === 1) return T('tr_av_tomorrow'); return T('tr_av_in_days', { n: d }); };
+    const monthShort = (ym) => { const m = /^(\d{4})-(\d{2})$/.exec(ym || ''); return m ? new Date(Number(m[1]), Number(m[2]) - 1, 1).toLocaleDateString(H.locale(), { month: 'short' }) : ''; };
     const who = (a) => (a.alias ? a.alias : T('tr_who_tail', { t: a.tail || '····' }));
+    const kindLabel = (k) => (k ? T(`tr_kind_${k}`) : '');
+    const modeLabel = (m) => T(`tr_mode_${MODES.includes(m) ? m : 'individual'}`);
+    const areaLabel = (a) => T(a === 'personal' ? 'tr_area_personal' : 'tr_area_work');
+    const secName = (s) => (s.title ? T('tr_sec_nt', { n: s.num, t: s.title }) : T('tr_sec_n', { n: s.num }));
 
     // ---- datos: lo último que se vio queda en este aparato para poder LEERLO sin señal ----
-    function loadCache() { try { const c = JSON.parse(H.store.get(cKey(), '') || 'null'); if (c && typeof c === 'object') { if (c.mine && Array.isArray(c.mine.plans)) C.mine = c.mine; if (Array.isArray(c.plans)) C.plans = c.plans; } } catch { /* nada guardado */ } }
-    function saveCache() { try { H.store.set(cKey(), JSON.stringify({ mine: C.mine, plans: C.plans })); } catch { /* sin espacio: no pasa nada */ } }
+    function loadCache() { try { const c = JSON.parse(H.store.get(cKey(), '') || 'null'); if (c && typeof c === 'object') { if (c.mine && Array.isArray(c.mine.plans)) C.mine = c.mine; if (Array.isArray(c.plans)) { C.plans = c.plans; C.toGrade = Array.isArray(c.toGrade) ? c.toGrade : []; } } } catch { /* nada guardado */ } }
+    function saveCache() { try { H.store.set(cKey(), JSON.stringify({ mine: C.mine, plans: C.plans, toGrade: C.toGrade })); } catch { /* sin espacio: no pasa nada */ } }
+    const setMine = (out) => { C.mine = { invites: out.invites || [], plans: out.plans || [], summary: out.summary || null, summaryBy: out.summaryBy || {} }; saveCache(); };
     async function loadMine() {
         const seq = ++C.seqM;
-        try { const out = await H.api('GET', '/training/mine'); if (seq !== C.seqM) return; C.mine = out; C.error = ''; C.offlineShown = false; saveCache(); }
+        try { const out = await H.api('GET', '/training/mine'); if (seq !== C.seqM) return; setMine(out); C.error = ''; C.offlineShown = false; }
         catch (e) { if (seq !== C.seqM) return; if (bad(e, true)) { repaint(); return; } C.error = err(e); C.offlineShown = offline(); }
         repaint();
     }
     async function loadPlans() {
-        if (!canMake()) { C.plans = []; return; }
+        if (!canMake()) { C.plans = []; C.toGrade = []; return; }
         const seq = ++C.seqP;
-        try { const out = await H.api('GET', '/training/plans'); if (seq !== C.seqP) return; C.plans = out.plans || []; C.error = ''; C.offlineShown = false; saveCache(); }
+        try { const out = await H.api('GET', '/training/plans'); if (seq !== C.seqP) return; C.plans = out.plans || []; C.toGrade = out.toGrade || []; C.error = ''; C.offlineShown = false; saveCache(); }
         catch (e) { if (seq !== C.seqP) return; if (bad(e, true)) { repaint(); return; } C.error = err(e); C.offlineShown = offline(); }
         repaint();
     }
-    const reload = () => (C.screen === 'assigned' ? loadPlans() : loadMine());
-    function open() { S.view = 'training'; S.modal = null; C.screen = 'mine'; C.form = null; C.error = ''; C.result = null; C.mine = null; C.plans = null; loadCache(); H.render(); window.scrollTo(0, 0); loadMine(); if (canMake()) loadPlans(); }
-    const leave = () => { C.seqM += 1; C.seqP += 1; C.form = null; S.view = ''; S.modal = null; H.goUmbral(); };
+    const isOwnerScreen = () => C.screen === 'assigned' || C.screen === 'oplan';
+    const reload = () => (isOwnerScreen() ? loadPlans() : loadMine());
+    function open() { S.view = 'training'; S.modal = null; C.screen = 'mine'; C.stack = []; C.form = null; C.error = ''; C.result = null; C.test = null; C.filter = 'all'; C.mine = null; C.plans = null; C.toGrade = []; loadCache(); H.render(); window.scrollTo(0, 0); loadMine(); if (canMake()) loadPlans(); }
+    const leave = () => { C.seqM += 1; C.seqP += 1; C.form = null; C.test = null; S.view = ''; S.modal = null; H.goUmbral(); };
+
+    // ---- navegación dentro del servicio ----
+    const here = () => ({ screen: C.screen, planId: C.planId, itemId: C.itemId, oplanId: C.oplanId, seg: C.seg });
+    function go(screen, p) { C.stack.push(here()); Object.assign(C, p || {}); C.screen = screen; C.error = ''; H.render(); window.scrollTo(0, 0); }
+    function back() {
+        if (C.screen === 'test') { C.test = null; }
+        const t = C.stack.pop();
+        if (t) Object.assign(C, t); else { C.screen = isOwnerScreen() ? 'assigned' : 'mine'; }
+        C.error = ''; H.render(); window.scrollTo(0, 0);
+        if (C.screen === 'mine' || C.screen === 'plan' || C.screen === 'act' || C.screen === 'avance') loadMine(); else if (isOwnerScreen()) loadPlans();
+    }
+    const allPlans = () => (C.mine && C.mine.plans) || [];
+    const planById = (id) => allPlans().find((p) => p.id === id) || null;
+    function findItem(id) {
+        for (const p of allPlans()) for (const s of p.sections) for (const it of s.items) if (it.id === id) return { p, s, it };
+        return null;
+    }
+    const oplanById = (id) => (C.plans || []).find((p) => p.id === id) || null;
+    const areaPlans = () => allPlans().filter((p) => C.area === 'all' || p.area === C.area);
+    const sumry = () => { const m = C.mine; if (!m) return null; return C.area === 'all' ? m.summary : (m.summaryBy && m.summaryBy[C.area]) || m.summary; };
+
+    // ---- gráficas (SVG y CSS puros; los colores salen de las variables del tema) ----
+    function donut(pct, big, small, color, cls) {
+        const r = 38; const c = 2 * Math.PI * r; const p = Math.max(0, Math.min(100, Number(pct) || 0));
+        return `<svg class="tr-dn${cls ? ` ${cls}` : ''}" viewBox="0 0 100 100" role="img" aria-label="${esc(`${big} ${small}`)}"><circle class="tr-dn-k" cx="50" cy="50" r="${r}" fill="none" stroke-width="12"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><text class="tr-dn-b" x="50" y="${small ? 51 : 56}" text-anchor="middle" font-size="19" font-weight="800">${esc(big)}</text>${small ? `<text class="tr-dn-s" x="50" y="65" text-anchor="middle" font-size="8.5" font-weight="700">${esc(small)}</text>` : ''}</svg>`;
+    }
+    const bar = (pct, cls) => `<span class="tr-tr" aria-hidden="true"><i class="${cls || 'tr-av'}" style="width:${Math.max(0, Math.min(100, pct || 0))}%"></i></span>`;
+    const gradeTxt = (g) => (g === null || g === undefined ? T('tr_pc_nograde') : T('tr_pc_grade', { g }));
 
     // ---- pantallas ----
     function banners() {
@@ -168,6 +341,9 @@ window.MiTrain = function MiTrain(H) {
         if (C.error && !offline()) html += `<p class="mi-err" role="alert">${esc(C.error)}</p><button type="button" class="mi-btn small ghost" data-act="tr-retry">${esc(T('tr_retry'))}</button>`;
         return html;
     }
+    const backBar = (title, right) => `<div class="tr-bk"><button type="button" class="mi-icon-btn tr-bkb" data-act="tr-back" aria-label="${esc(T('tr_back_aria'))}">${ICON_PREV}</button><h1>${esc(title)}</h1>${right || ''}</div>`;
+    const tag = (txt, cls) => (txt ? `<span class="tr-tg${cls ? ` ${cls}` : ''}">${esc(txt)}</span>` : '');
+    const chip = (txt, cls) => `<span class="tr-chip${cls ? ` ${cls}` : ''}">${esc(txt)}</span>`;
     function inviteCard(inv) {
         const n = inv.count || (inv.items || []).length;
         const items = (inv.items || []).map((i) => `<li>${esc(i.title)}${i.due ? ` <span class="mi-muted">· ${esc(T('tr_due', { d: fmtDay(i.due) }))}</span>` : ''}</li>`).join('');
@@ -176,98 +352,422 @@ window.MiTrain = function MiTrain(H) {
             <div class="row"><button type="button" class="mi-btn ghost" data-act="tr-decline" data-id="${inv.id}">${esc(T('tr_decline'))}</button><button type="button" class="mi-btn" data-act="tr-accept" data-id="${inv.id}">${esc(T('tr_accept'))}</button></div>
             <button type="button" class="mi-btn small ghost block" data-act="tr-block" data-id="${inv.id}">${esc(T('tr_block'))}</button></section>`;
     }
-    function itemRow(it, today) {
-        const late = it.due && it.due < today && it.status !== 'done';
-        const st = it.status === 'done' ? 'done' : it.status === 'started' ? 'started' : 'pending';
-        const busy = C.markBusy[it.id] ? ' disabled' : '';
-        const act = st === 'done' ? `<button type="button" class="mi-btn small ghost" data-act="tr-undo" data-id="${it.id}"${busy}>${esc(T('tr_undo'))}</button>`
-            : `${st === 'pending' ? `<button type="button" class="mi-btn small ghost" data-act="tr-start" data-id="${it.id}"${busy}>${esc(T('tr_start'))}</button>` : ''}<button type="button" class="mi-btn small" data-act="tr-finish" data-id="${it.id}"${busy}>${esc(T('tr_finish'))}</button>`;
-        const link = it.url ? `<a class="mi-btn small ghost tr-mat" data-act="tr-material" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${ICON_LINK}<span>${esc(T('tr_open_mat'))}</span></a>` : '';
-        return `<li class="tr-item tr-${st}"><div class="tr-item-h"><b>${esc(it.title)}</b><span class="tr-chip tr-chip-${st}">${st === 'done' ? ICON_CHECK : ''}${esc(T(`tr_st_${st}`))}</span></div>
-            <div class="tr-meta">${it.due ? `<span class="tr-t${late ? ' late' : ''}">${esc(T('tr_due', { d: fmtDay(it.due) }))}${late ? ` · ${esc(T('tr_late'))}` : ''}</span>` : ''}${st === 'done' && it.doneAt ? `<span class="tr-t">${esc(T('tr_done_on', { d: fmtStamp(it.doneAt) }))}</span>` : ''}</div>
-            <div class="tr-acts">${link}${act}</div></li>`;
+    // Los tres números (cuentan PLANES); tocar uno filtra la lista
+    function kpis(s, filterable) {
+        const items = [['all', 'tr_kpi_all', s ? s.all : 0, ''], ['pending', 'tr_kpi_pending', s ? s.pending : 0, 'wn'], ['done', 'tr_kpi_done', s ? s.done : 0, 'ok']];
+        return `<div class="tr-kp" role="group" aria-label="${esc(T('tr_kpi_aria'))}">${items.map(([k, key, n, c]) => (filterable
+            ? `<button type="button" class="tr-kt ${c}${C.filter === k ? ' on' : ''}" data-act="tr-filter" data-f="${k}" aria-pressed="${C.filter === k}"><b>${n}</b><small>${esc(T(key))}</small></button>`
+            : `<span class="tr-kt ${c}"><b>${n}</b><small>${esc(T(key))}</small></span>`)).join('')}</div>`;
     }
-    function myPlan(p, today) {
-        const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
-        return `<section class="mi-card tr-plan"><div class="tr-plan-h"><h3>${esc(p.name)}</h3><span class="tr-chip">${esc(p.self ? T('tr_plan_self') : T('tr_plan_from', { who: p.from || T('n_tr_someone') }))}</span></div>
-            ${p.note ? `<p class="mi-muted" style="margin:0">${esc(p.note)}</p>` : ''}
-            <div class="tr-bar" role="img" aria-label="${esc(T('tr_progress_aria', { done: p.done, total: p.total }))}"><i style="width:${pct}%"></i></div><p class="tr-prog">${esc(T('tr_progress', { done: p.done, total: p.total }))}</p>
-            <ul class="tr-items">${p.items.map((i) => itemRow(i, today)).join('')}</ul></section>`;
+    function areaSeg() {
+        return `<div class="tr-seg" role="group" aria-label="${esc(T('tr_area_aria'))}" style="--n:3">${[['all', 'tr_area_all'], ['personal', 'tr_area_personal'], ['work', 'tr_area_work']].map(([k, key]) => `<button type="button" data-act="tr-area" data-a="${k}" aria-pressed="${C.area === k}">${esc(T(key))}</button>`).join('')}</div>`;
+    }
+    function goalCard(s) {
+        const g = s && s.goal;
+        if (!g) return `<section class="mi-card tr-goal tr-goal-none"><small class="tr-eyebrow">${ICON_TARGET}<span>${esc(T('tr_goal_h'))}</span></small><p class="mi-muted" style="margin:0">${esc(T('tr_goal_none'))}</p></section>`;
+        const line = `${T('tr_goal_line', { done: g.done, total: g.total })} · ${g.grade === null ? T('tr_goal_nograde') : T('tr_goal_grade', { g: g.grade })}`;
+        return `<button type="button" class="mi-card tr-goal" data-act="tr-plan" data-id="${g.planId}" aria-label="${esc(T('tr_goal_aria', { name: g.name, pct: g.pct }))}">${donut(g.pct, `${g.pct} %`, `${g.done} / ${g.total}`, 'var(--tr-c)', 'tr-dn-sm')}<span class="tr-goal-t"><small class="tr-eyebrow">${ICON_TARGET}<span>${esc(T('tr_goal_h'))}</span></small><b>${esc(g.name)}</b><span class="tr-goal-l">${esc(line)}</span>${bar(g.pct)}</span></button>`;
+    }
+    function rings(s) {
+        const hasG = s.avg !== null && s.avg !== undefined;
+        const pctP = s.all ? Math.round((s.done / s.all) * 100) : 0;
+        return `<div class="tr-rings"><div class="tr-ring">${donut(hasG ? s.avg : 0, hasG ? String(s.avg) : '—', hasG ? T('tr_ring_of') : T('tr_ring_nograde'), 'var(--mi-warn)', 'tr-dn-sm')}<small>${esc(T('tr_ring_grade'))}</small></div><span class="tr-vs" aria-hidden="true">vs</span><div class="tr-ring">${donut(pctP, `${pctP} %`, T('tr_ring_plans', { done: s.done, all: s.all }), 'var(--mi-ok)', 'tr-dn-sm')}<small>${esc(T('tr_ring_courses'))}</small></div></div>`;
+    }
+    function planCard(p) {
+        const started = p.sections.some((s) => s.items.some((i) => i.mine && i.status !== 'pending'));
+        const st = p.finished ? 'done' : started ? 'progress' : 'new';
+        const from = p.self ? T('tr_plan_self') : T('tr_plan_from', { who: p.from || T('n_tr_someone') });
+        const line = p.total ? `${T('tr_pc_acts', { done: p.done, total: p.total })} · ${gradeTxt(p.grade)}` : T('tr_pc_noacts');
+        return `<button type="button" class="mi-card tr-pc" data-act="tr-plan" data-id="${p.id}"><span class="tr-pc-h"><b>${esc(p.name)}</b>${chip(T(`tr_pc_${st}`), `tr-chip-${st}`)}</span>
+            <span class="tr-tgs">${tag(kindLabel(p.kind))}${tag(modeLabel(p.mode))}${tag(areaLabel(p.area), p.area === 'personal' ? 'tr-tg-p' : 'tr-tg-w')}${p.main && !p.finished ? tag(T('tr_goal_h').toLowerCase().replace(/^./, (c) => c.toUpperCase()), 'tr-tg-g') : ''}</span>
+            <span class="tr-from">${esc(from)}</span>${bar(p.pct, p.finished ? 'tr-ok' : 'tr-av')}<span class="tr-pc-m">${esc(line)}</span></button>`;
     }
     function mineView() {
-        const d = C.mine; const today = todayStr();
-        if (!d) return `<p class="mi-muted" role="status">${esc(T('tr_loading'))}</p>`;
-        const inv = d.invites || [];
-        const plans = d.plans || [];
-        return `${inv.length ? `<h2 class="tr-h">${esc(T('tr_inv_h'))}</h2>${inv.map(inviteCard).join('')}` : ''}<h2 class="tr-h">${esc(T('tr_mine_h'))}</h2>
-            ${plans.length ? plans.map((p) => myPlan(p, today)).join('') : `<p class="mi-muted">${esc(T(canMake() ? 'tr_mine_empty' : 'tr_mine_empty_closed'))}</p>`}
+        if (!C.mine) return `<p class="mi-muted" role="status">${esc(T('tr_loading'))}</p>`;
+        const inv = C.mine.invites || [];
+        const s = sumry() || { all: 0, pending: 0, done: 0, avg: null, goal: null };
+        const list = areaPlans().filter((p) => C.filter === 'all' || (C.filter === 'done' ? p.finished : !p.finished)).sort((a, b) => Number(a.finished) - Number(b.finished));
+        const hasAny = allPlans().length > 0;
+        return `${inv.length ? `<h2 class="tr-h">${esc(T('tr_inv_h'))}</h2>${inv.map(inviteCard).join('')}` : ''}
+            ${hasAny || canMake() ? `${kpis(s, true)}${goalCard(s)}${areaSeg()}${hasAny ? `<section class="mi-card tr-adv" aria-label="${esc(T('tr_adv_h'))}"><div class="tr-adv-h"><b>${esc(T('tr_adv_h'))}</b><button type="button" class="tr-lk" data-act="tr-avance">${esc(T('tr_adv_all'))}${ICON_NEXT}</button></div>${rings(s)}</section>` : ''}` : ''}
+            <h2 class="tr-h">${esc(T('tr_plans_h'))}</h2>
+            ${list.length ? list.map(planCard).join('') : `<p class="mi-muted">${esc(hasAny ? T('tr_plans_empty_f') : T(canMake() ? 'tr_mine_empty' : 'tr_mine_empty_closed'))}</p>`}
             ${canMake() ? '' : `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('tr_closed_hint'))}</p><button type="button" class="mi-btn small" data-act="tr-go-svc">${esc(T('tr_go_svc'))}</button></section>`}`;
     }
-    function personRow(a, planId) {
+
+    // ---- «Mi avance»: cinco gráficas ----
+    function avanceView() {
+        if (!C.mine) return `<p class="mi-muted" role="status">${esc(T('tr_loading'))}</p>`;
+        const s = sumry() || { all: 0, pending: 0, done: 0, avg: null, goal: null, withGrade: 0, perPlan: [], byMonth: [], byArea: { work: { done: 0, pending: 0 }, personal: { done: 0, pending: 0 } }, upcoming: [] };
+        const card = (title, body, extra) => `<section class="mi-card tr-chc"><div class="tr-chh"><b>${esc(title)}</b>${extra || ''}</div>${body}</section>`;
+        const g = s.goal;
+        const goalBody = g ? `<div class="tr-dnrow">${donut(g.pct, `${g.pct} %`, `${g.done} / ${g.total}`, 'var(--tr-c)')}<div class="tr-dnl"><b>${esc(g.name)}</b>${g.note ? `<span class="mi-muted">${esc(g.note)}</span>` : ''}<span>${esc(g.grade === null ? T('tr_goal_nograde') : T('tr_pv_grade', { g: g.grade }))}</span></div></div><h4 class="tr-h4">${esc(T('tr_av_goal_sections'))}</h4>${g.sections.map((x) => `<div class="tr-sgb"><span>${esc(secName(x))}</span>${bar(x.total ? Math.round((x.done / x.total) * 100) : 0, 'tr-ok')}<b>${esc(T('tr_pv_sec_done', { done: x.done, total: x.total }))}</b></div>`).join('')}` : `<p class="mi-muted" style="margin:0">${esc(T('tr_goal_none'))}</p>`;
+        const hasG = s.avg !== null && s.avg !== undefined;
+        const vsBody = `<div class="tr-gbig"><b>${hasG ? s.avg : '—'}</b><span>${esc(T('tr_av_avg'))}<br><small>${esc(T('tr_av_avg_sub', { n: s.withGrade || 0, m: s.all }))}</small></span></div>${(s.perPlan || []).map((x) => `<div class="tr-vsr"><span class="tr-vn">${esc(x.name)}</span><div class="tr-vb">${bar(x.pct, 'tr-av')}<em>${x.pct} %</em></div><div class="tr-vb">${x.grade === null ? `<small class="mi-muted">${esc(T('tr_av_nograde'))}</small>` : `<span class="tr-tr" aria-hidden="true"><i class="tr-gr" style="width:${x.grade}%"></i><s class="tr-min" style="left:${x.min}%"></s></span><em>${x.grade}</em>`}</div></div>`).join('')}<div class="tr-lg"><span><i class="tr-av"></i>${esc(T('tr_av_lg_av'))}</span><span><i class="tr-gr"></i>${esc(T('tr_av_lg_gr'))}</span><span><i class="tr-ln"></i>${esc(T('tr_av_lg_min'))}</span></div>`;
+        // terminadas por mes: los últimos 6 meses
+        const months = (s.byMonth || []); const mx = Math.max(1, ...months.map((m) => m.n));
+        const monthBody = `<div class="tr-mbars" role="img" aria-label="${esc(T('tr_av_months'))}">${months.map((m) => `<div class="tr-mc"><b>${m.n || ''}</b><i class="${m.n ? '' : 'z'}" style="height:${m.n ? Math.max(6, Math.round((m.n / mx) * 54)) : 3}px"></i><small>${esc(monthShort(m.month))}</small></div>`).join('')}</div>`;
+        // personal y laboral
+        const tot = Math.max(1, ...['work', 'personal'].map((a) => (s.byArea[a].done + s.byArea[a].pending)));
+        const areaBody = `${['work', 'personal'].map((a) => { const d = s.byArea[a]; const n = d.done + d.pending; return `<div class="tr-hb"><span>${esc(areaLabel(a))}</span><div class="tr-hw" style="width:${Math.round((n / tot) * 100)}%"><i class="ok" style="flex:${d.done}"></i><i class="wn" style="flex:${d.pending}"></i></div><b>${n}</b></div>`; }).join('')}<div class="tr-lg"><span><i class="tr-ok"></i>${esc(T('tr_av_lg_done'))}</span><span><i class="tr-wn"></i>${esc(T('tr_av_lg_pend'))}</span></div>`;
+        const next = (s.upcoming || []);
+        const nextBody = next.length ? `<div class="tr-tl">${next.map((u) => `<button type="button" class="tr-tp" data-act="tr-act" data-id="${u.itemId}"><i></i><b>${esc(fmtDay(u.due))}</b><span>${esc(T('tr_ac_title', { n: u.num }))} · ${esc(u.title)}<small>${esc(u.plan)} · ${esc(whenTxt(u.due))}</small></span></button>`).join('')}</div>` : `<p class="mi-muted" style="margin:0">${esc(T('tr_av_next_none'))}</p>`;
+        return `${backBar(T('tr_av_title'))}${areaSeg()}${kpis(s, false)}${s.all ? `${card(T('tr_av_goal'), goalBody)}${card(T('tr_av_vs'), vsBody)}${card(T('tr_av_months'), monthBody, `<small>${esc(T('tr_av_6m'))}</small>`)}${card(T('tr_av_area'), areaBody)}${card(T('tr_av_next'), nextBody)}` : `<p class="mi-muted">${esc(T('tr_av_empty'))}</p>`}`;
+    }
+
+    // ---- un plan (lo que me toca a mí) ----
+    const entLabel = (e) => T(`tr_ent_${['none', 'link', 'text', 'file', 'video'].includes(e) ? e : 'none'}`);
+    const evLabel = (e) => T(`tr_ev_${['none', 'test', 'review'].includes(e) ? e : 'none'}`);
+    function statusChip(it) {
+        if (!it.mine) return chip(T('tr_pv_other'), 'tr-chip-other');
+        if (it.locked) return chip(it.lock.type === 'section' ? T('tr_pv_depsec', { n: it.lock.num }) : T('tr_pv_dep', { n: it.lock.num }), 'tr-chip-lock');
+        if (it.status === 'done') return chip(it.grade !== null ? T('tr_st_graded', { g: it.grade }) : T('tr_st_done'), 'tr-chip-done');
+        if (it.status === 'failed') return chip(`${T('tr_st_failed')}${it.grade !== null ? ` · ${it.grade}` : ''}`, 'tr-chip-failed');
+        return chip(T(`tr_st_${it.status}`), `tr-chip-${it.status}`);
+    }
+    function itemRow(it, today, planFrom) {
+        const late = it.due && it.due < today && it.status !== 'done' && it.mine;
+        const simple = it.mine && !it.locked && it.eval === 'none' && it.entrega === 'none'; // las de antes: «Empezar» y «Ya la terminé» aquí mismo
+        const busy = C.markBusy[it.id] ? ' disabled' : '';
+        const act = !simple ? '' : (it.status === 'done' ? `<button type="button" class="mi-btn small ghost" data-act="tr-undo" data-id="${it.id}"${busy}>${esc(T('tr_undo'))}</button>`
+            : `${it.status === 'pending' ? `<button type="button" class="mi-btn small ghost" data-act="tr-start" data-id="${it.id}"${busy}>${esc(T('tr_start'))}</button>` : ''}<button type="button" class="mi-btn small" data-act="tr-finish" data-id="${it.id}"${busy}>${esc(T('tr_finish'))}</button>`);
+        const link = simple && it.url ? `<a class="mi-btn small ghost tr-mat" data-act="tr-material" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${ICON_LINK}<span>${esc(T('tr_open_mat'))}</span></a>` : '';
+        const meta = `${it.due ? `<span class="tr-t${late ? ' late' : ''}">${esc(T('tr_due', { d: fmtDay(it.due) }))}${late ? ` · ${esc(T('tr_late'))}` : ''}</span>` : ''}${it.status === 'done' && it.doneAt ? `<span class="tr-t">${esc(T('tr_done_on', { d: fmtStamp(it.doneAt) }))}</span>` : ''}`;
+        const state = !it.mine ? 'other' : it.locked ? 'lock' : it.status;
+        const inner = `<span class="tr-axn">${it.mine && it.status === 'done' ? ICON_CHECK : it.locked ? ICON_LOCK : it.num}</span><span class="tr-axt"><b>${esc(it.title)}</b><small>${esc(T('tr_pv_ent', { e: entLabel(it.entrega) }))} · ${esc(T('tr_pv_eval', { e: evLabel(it.eval) }))}</small>${meta ? `<span class="tr-meta">${meta}</span>` : ''}</span>${statusChip(it)}`;
+        return `<li class="tr-ax tr-ax-${state}">${it.mine ? `<button type="button" class="tr-axm" data-act="tr-act" data-id="${it.id}">${inner}</button>` : `<div class="tr-axm">${inner}</div>`}${act || link ? `<div class="tr-acts">${link}${act}</div>` : ''}</li>`;
+    }
+    function planDetail() {
+        const p = planById(C.planId);
+        if (!p) return `${backBar(T('tr_title'))}<p class="mi-muted" role="status">${esc(C.mine ? T('tr_e_NOT_FOUND') : T('tr_loading'))}</p>`;
+        const today = todayStr();
+        const from = p.self ? T('tr_plan_self') : T('tr_plan_from', { who: p.from || T('n_tr_someone') });
+        const head = `<section class="mi-card tr-ph">${donut(p.pct, `${p.pct} %`, `${p.done} / ${p.total}`, 'var(--tr-c)', 'tr-dn-sm')}<div class="tr-ph-t">${p.note ? `<div class="tr-od"><small>${esc(T('tr_pv_desc'))}</small><span>${esc(p.note)}</span></div>` : ''}<span class="tr-tgs">${tag(kindLabel(p.kind))}${tag(modeLabel(p.mode))}${tag(areaLabel(p.area), p.area === 'personal' ? 'tr-tg-p' : 'tr-tg-w')}</span><span class="tr-from">${esc(from)}</span></div>
+            <p class="mi-muted tr-small tr-ph-m">${esc(p.grade === null ? T('tr_goal_nograde') : T('tr_pv_grade', { g: p.grade }))}${p.nextDue ? ` · ${esc(T('tr_pv_due', { d: fmtDay(p.nextDue) }))}` : ''}</p>
+            ${p.others > 0 ? `<p class="mi-muted tr-small tr-ph-m">${esc(T(p.others === 1 ? 'tr_pv_others1' : 'tr_pv_others', { n: p.others }))}. ${esc(T('tr_pv_others_note'))}</p>` : ''}
+            ${p.finished ? `<p class="tr-okb">${ICON_CHECK}<span>${esc(T('tr_pv_finished'))}</span></p>` : `<button type="button" class="mi-btn small ${p.main ? '' : 'ghost'}" data-act="tr-main" data-id="${p.assignId}" data-on="${p.main ? '0' : '1'}">${ICON_TARGET}<span>${esc(T(p.main ? 'tr_pv_unmain' : 'tr_pv_main'))}</span></button>`}</section>`;
+        const secs = p.sections.map((s) => `<section class="tr-sec"><div class="tr-sx${s.locked ? ' lock' : ''}"><b>${esc(secName(s))}</b><small>${esc(T('tr_pv_sec_done', { done: s.done, total: s.total }))}${s.locked ? ` · ${esc(T('tr_pv_depsec', { n: s.depNum }))}` : ''}</small></div><ul class="tr-items">${s.items.map((i) => itemRow(i, today, p.from)).join('')}</ul></section>`).join('');
+        return `${backBar(p.name, chip(p.finished ? T('tr_pc_done') : T('tr_pc_progress'), p.finished ? 'tr-chip-done' : 'tr-chip-started'))}${head}${p.total ? '' : `<p class="mi-muted">${esc(T('tr_pv_noacts'))}</p>`}${secs}`;
+    }
+
+    // ---- una actividad ----
+    const draftOf = (id) => { if (!C.drafts[id]) C.drafts[id] = { url: '', text: '', busy: false }; return C.drafts[id]; };
+    function actDetail() {
+        const f = findItem(C.itemId);
+        if (!f) return `${backBar(T('tr_title'))}<p class="mi-muted" role="status">${esc(C.mine ? T('tr_e_NOT_FOUND') : T('tr_loading'))}</p>`;
+        const { p, s, it } = f; const d = draftOf(it.id);
+        const lock = it.locked ? `<p class="tr-lockbox">${ICON_LOCK}<span>${esc(it.lock.type === 'section' ? T('tr_ac_locked_sec', { n: it.lock.num }) : T('tr_ac_locked', { n: it.lock.num }))}</span></p>` : '';
+        const head = `<section class="mi-card tr-ah"><b class="tr-at">${esc(it.title)}</b><small class="mi-muted">${esc(T('tr_ac_where', { s: secName(s), p: p.name }))}</small>${it.descr ? `<div class="tr-od"><small>${esc(T('tr_ac_what'))}</small><span>${esc(it.descr)}</span></div>` : ''}${it.due ? `<small class="mi-muted">${esc(T('tr_due', { d: fmtDay(it.due) }))}</small>` : ''}</section>`;
+        const material = it.url ? `<h2 class="tr-h">${esc(T('tr_ac_material'))}</h2><a class="mi-btn ghost tr-mat" data-act="tr-material" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${ICON_LINK}<span>${esc(T('tr_open_mat'))}</span></a>` : '';
+        let entrega = ''; let evalB = '';
+        const open = it.mine && !it.locked;
+        const noteLine = it.note ? `<p class="mi-muted tr-small">${esc(T('tr_ac_note', { note: it.note }))}</p>` : '';
+        const yours = (it.entregaText || it.entregaUrl) ? `<div class="tr-od"><small>${esc(T('tr_ac_yours'))}</small>${it.entregaText ? `<span>${esc(it.entregaText)}</span>` : ''}${it.entregaUrl ? `<a href="${esc(it.entregaUrl)}" target="_blank" rel="noopener noreferrer">${esc(it.entregaUrl)}</a>` : ''}</div>` : '';
+        if (!it.mine) entrega = `<p class="mi-muted">${esc(T('tr_ac_other'))}</p>`;
+        else if (it.eval === 'test') {
+            const used = it.attemptsUsed || 0;
+            let body;
+            if (it.status === 'done') body = `<p class="tr-okb">${ICON_CHECK}<span>${esc(T('tr_ac_passed'))} ${esc(T('tr_ac_graded', { g: it.grade }))}</span></p>`;
+            else if (it.status === 'failed') body = `<p class="tr-badb"><span>${esc(T('tr_ac_notpassed'))} ${esc(it.grade !== null ? T('tr_ac_graded', { g: it.grade }) : '')} ${esc(T('tr_ac_noattempts'))}</span></p>`;
+            else body = `${used > 0 && it.grade !== null ? `<p class="mi-muted tr-small">${esc(T('tr_ac_graded', { g: it.grade }))} · ${esc(T('tr_ac_ev_tries_used', { k: used, n: it.attempts }))}</p>` : ''}${open ? `<button type="button" class="mi-btn block" data-act="tr-test-start" data-id="${it.id}"${C.busy ? ' disabled' : ''}>${esc(C.busy ? T('tr_t_starting') : T('tr_ac_do_test'))}</button>` : ''}`;
+            evalB = `<h2 class="tr-h">${esc(T('tr_ac_eval'))}</h2><section class="mi-card tr-ev"><b>${esc(T('tr_ac_ev_test', { n: it.questions }))}</b><span class="mi-muted tr-small">${esc(T('tr_ac_ev_min', { n: it.passMin }))} · ${esc(T('tr_ac_ev_tries', { k: Math.min(used + 1, it.attempts), n: it.attempts }))}</span>${body}${noteLine}</section>`;
+        } else {
+            // sin prueba: la entrega (liga o texto) o «Ya la terminé»
+            if (it.entrega === 'none') {
+                if (it.eval === 'none') {
+                    entrega = `<p class="mi-muted tr-small">${esc(T('tr_ac_no_ent'))}</p>${open ? (it.status === 'done' ? `<button type="button" class="mi-btn small ghost" data-act="tr-undo" data-id="${it.id}">${esc(T('tr_undo'))}</button>` : `<div class="tr-acts">${it.status === 'pending' ? `<button type="button" class="mi-btn small ghost" data-act="tr-start" data-id="${it.id}">${esc(T('tr_start'))}</button>` : ''}<button type="button" class="mi-btn small" data-act="tr-finish" data-id="${it.id}">${esc(T('tr_finish'))}</button></div>`) : ''}`;
+                } else if (['pending', 'started', 'returned'].includes(it.status) && open) entrega = `${it.status === 'returned' ? `<p class="tr-warnb">${esc(it.note ? T('tr_ac_fix', { note: it.note }) : T('tr_ac_fix0'))}</p>` : ''}<button type="button" class="mi-btn block" data-act="tr-finish" data-id="${it.id}">${esc(T('tr_finish'))}</button>`;
+            } else if (['pending', 'started', 'returned'].includes(it.status) && open) {
+                entrega = `${it.status === 'returned' ? `<p class="tr-warnb">${esc(it.note ? T('tr_ac_fix', { note: it.note }) : T('tr_ac_fix0'))}</p>` : ''}<div class="mi-field tr-in">${it.entrega === 'link' ? `<input type="url" inputmode="url" autocomplete="off" maxlength="500" placeholder="${esc(T('tr_ac_url'))}" aria-label="${esc(T('tr_ac_url'))}" data-trd="url" data-id="${it.id}" value="${esc(d.url)}">` : `<textarea rows="4" maxlength="2000" placeholder="${esc(T('tr_ac_text'))}" aria-label="${esc(T('tr_ac_text'))}" data-trd="text" data-id="${it.id}">${esc(d.text)}</textarea>`}</div><button type="button" class="mi-btn block" data-act="tr-entregar" data-id="${it.id}"${d.busy ? ' disabled' : ''}>${esc(d.busy ? T('tr_ac_sending') : T('tr_ac_send'))}</button>`;
+            }
+            if (it.status === 'submitted') entrega = `<p class="tr-infob">${esc(T('tr_ac_sent'))}</p>${yours}`;
+            else if (it.status === 'done' && (it.entregaText || it.entregaUrl)) entrega = yours;
+            else if (it.status === 'failed') entrega = yours;
+            if (!entrega && it.status === 'done') entrega = `<p class="tr-okb">${ICON_CHECK}<span>${esc(T('tr_ac_passed'))}</span></p>`;
+            const ev = it.eval === 'review' ? `<b>${esc(p.from ? T('tr_ac_ev_review', { who: p.from }) : T('tr_ac_ev_review0'))}</b><span class="mi-muted tr-small">${esc(T('tr_ac_ev_min', { n: it.passMin }))}</span>${it.status === 'done' || it.status === 'failed' ? `<p class="${it.status === 'done' ? 'tr-okb' : 'tr-badb'}"><span>${esc(it.status === 'done' ? T('tr_ac_passed') : T('tr_ac_notpassed'))} ${esc(it.grade !== null ? T('tr_ac_graded', { g: it.grade }) : '')}</span></p>` : ''}${noteLine}` : `<b>${esc(T('tr_ac_ev_none'))}</b>`;
+            evalB = it.eval === 'none' && it.entrega === 'none' ? '' : `<h2 class="tr-h">${esc(T('tr_ac_eval'))}</h2><section class="mi-card tr-ev">${ev}</section>`;
+        }
+        return `${backBar(T('tr_ac_title', { n: it.num }), statusChip(it))}${lock}${head}${material}${it.eval === 'test' ? '' : `<h2 class="tr-h">${esc(T('tr_ac_entrega'))}</h2><section class="mi-card tr-en">${entrega}</section>`}${evalB}`;
+    }
+
+    // ---- la prueba, una pregunta a la vez ----
+    function testView() {
+        const t = C.test;
+        if (!t) return `<p class="mi-muted" role="status">${esc(T('tr_t_starting'))}</p>`;
+        const q = t.questions[t.idx]; const n = t.questions.length; const sel = t.answers[q.id];
+        const last = t.idx === n - 1;
+        const opts = q.options.map((o, i) => `<button type="button" class="tr-op${sel === i ? ' sel' : ''}" data-act="tr-pick" data-i="${i}" role="radio" aria-checked="${sel === i}" aria-label="${esc(T('tr_t_pick_aria', { n: i + 1 }))}: ${esc(o)}"><i aria-hidden="true"></i><span>${esc(o)}</span></button>`).join('');
+        return `${backBar(T('tr_ac_title', { n: t.num }), chip(T('tr_ev_test')))}<section class="mi-card tr-tq"><small>${esc(T('tr_t_q', { i: t.idx + 1, n }))} · ${esc(T('tr_t_try', { k: t.attempt, n: t.attempts }))}</small>${bar(Math.round(((t.idx + 1) / n) * 100))}<b class="tr-qt">${esc(q.text)}</b><div class="tr-ops" role="radiogroup" aria-label="${esc(q.text)}">${opts}</div></section>
+            ${t.error ? `<p class="mi-err" role="alert">${esc(t.error)}</p>` : `<p class="mi-muted tr-small">${esc(sel === undefined ? T('tr_t_pick') : T('tr_t_hint'))}</p>`}
+            <div class="row tr-trow">${t.idx > 0 ? `<button type="button" class="mi-btn ghost" data-act="tr-tprev">${esc(T('tr_t_prev'))}</button>` : ''}<button type="button" class="mi-btn" data-act="tr-tnext"${sel === undefined || t.busy ? ' disabled' : ''}>${esc(t.busy ? T('tr_t_finishing') : last ? T('tr_t_finish') : T('tr_t_next'))}</button></div>
+            <button type="button" class="mi-btn small ghost block" data-act="tr-tleave">${esc(T('tr_t_leave'))}</button>`;
+    }
+    function resultView() {
+        const r = C.result;
+        if (!r) return `<p class="mi-muted">${esc(T('tr_loading'))}</p>`;
+        const head = r.passed ? `<div class="tr-okb tr-okh">${ICON_CHECK}<span><b>${esc(T('tr_r_ok'))}</b><small>${esc(T('tr_ac_title', { n: r.num }))} · ${esc(r.title)}</small></span></div>`
+            : `<div class="tr-badb tr-okh"><span><b>${esc(r.status === 'failed' ? T('tr_r_failed') : T('tr_r_retry'))}</b><small>${esc(T('tr_ac_title', { n: r.num }))} · ${esc(r.title)}</small></span></div>`;
+        const left = r.attemptsLeft > 0 && !r.passed && r.status === 'started' ? `<p class="tr-small">${esc(T(r.attemptsLeft === 1 ? 'tr_r_left1' : 'tr_r_left', { n: r.attemptsLeft }))}</p>` : '';
+        const pl = r.plan || {};
+        return `${head}<section class="mi-card tr-res">${donut(r.grade, String(r.grade), T('tr_r_of'), r.passed ? 'var(--mi-ok)' : 'var(--mi-bad)')}<div class="tr-dnl"><span>${esc(T('tr_r_grade'))}: <b>${r.grade}</b> ${esc(T('tr_r_of'))}</span><span class="mi-muted">${esc(T('tr_r_hits', { h: r.hits, n: r.total }))}</span><span class="mi-muted">${esc(T('tr_r_min', { n: r.passMin }))}</span><span class="mi-muted">${esc(T('tr_r_try', { k: r.attempt, n: r.attempts }))}</span></div></section>${left}
+            <section class="mi-card tr-chc"><div class="tr-chh"><b>${esc(T('tr_r_goal'))}</b></div><div class="tr-sgb2"><span>${esc(T('tr_r_before'))}</span>${bar(pl.pctBefore || 0)}<b>${pl.pctBefore || 0} %</b></div><div class="tr-sgb2"><span>${esc(T('tr_r_now'))}</span>${bar(pl.pctAfter || 0)}<b>${pl.pctAfter || 0} %</b></div></section>
+            ${r.passed ? '' : `<p class="mi-muted tr-small">${esc(T('tr_r_nochange'))}</p>`}
+            ${r.next && r.passed ? `<button type="button" class="mi-btn block" data-act="tr-res-next" data-id="${r.next.id}">${esc(T('tr_r_next', { n: r.next.num }))}</button>` : ''}${r.status === 'started' ? `<button type="button" class="mi-btn block" data-act="tr-res-again" data-id="${r.itemId}">${esc(T('tr_r_again'))}</button>` : ''}<button type="button" class="mi-btn ${r.next && r.passed ? 'ghost ' : 'ghost '}block" data-act="tr-res-plan" data-id="${pl.id || 0}">${esc(T('tr_r_back'))}</button>`;
+    }
+
+    // ---- «Que asigné» ----
+    const gKey = (g) => `${g.assignId}:${g.itemId}`;
+    function gradeCard(g) {
+        const k = gKey(g); const d = C.grading[k] || (C.grading[k] = { grade: '', note: '', busy: false });
+        const n = d.grade === '' ? NaN : Number(d.grade);
+        const verdict = verdictHtml(n, g.passMin);
+        return `<section class="mi-card tr-gc"><div class="tr-pc-h"><b>${esc(g.who)}</b>${chip(T('tr_st_submitted'), 'tr-chip-submitted')}</div><small class="mi-muted">${esc(T('tr_gr_plan', { p: g.plan, a: g.avance }))}</small>
+            <b class="tr-gact">${esc(T('tr_gr_act', { n: g.num, t: g.title }))}</b>
+            <div class="tr-od"><small>${esc(T('tr_gr_theirs'))}</small>${g.text ? `<span>${esc(g.text)}</span>` : ''}${g.url ? `<a class="mi-btn small ghost tr-mat" href="${esc(g.url)}" target="_blank" rel="noopener noreferrer">${ICON_LINK}<span>${esc(T('tr_gr_open'))}</span></a>` : ''}${!g.text && !g.url ? `<span class="mi-muted">${esc(T('tr_gr_nothing'))}</span>` : ''}</div>
+            <div class="mi-field tr-in"><label for="mi-tr-g-${g.assignId}-${g.itemId}">${esc(T('tr_gr_grade'))}</label><div class="tr-gin"><input id="mi-tr-g-${g.assignId}-${g.itemId}" type="number" inputmode="numeric" min="0" max="100" step="1" data-trg="grade" data-k="${k}" data-min="${g.passMin}" value="${esc(d.grade)}">${verdict}</div></div>
+            <div class="mi-field tr-in"><label for="mi-tr-n-${g.assignId}-${g.itemId}">${esc(T('tr_gr_note'))}</label><textarea id="mi-tr-n-${g.assignId}-${g.itemId}" rows="2" maxlength="500" data-trg="note" data-k="${k}">${esc(d.note)}</textarea></div>
+            <div class="row"><button type="button" class="mi-btn ghost" data-act="tr-fix" data-a="${g.assignId}" data-id="${g.itemId}"${d.busy ? ' disabled' : ''}>${esc(T('tr_gr_fix'))}</button><button type="button" class="mi-btn" data-act="tr-grade" data-a="${g.assignId}" data-id="${g.itemId}"${d.busy ? ' disabled' : ''}>${esc(T('tr_gr_do'))}</button></div><p class="mi-muted tr-small">${esc(T('tr_gr_priv'))}</p></section>`;
+    }
+    function personRow(a) {
         const st = a.status === 'declined' ? T('tr_s_declined') : a.status === 'pending' ? T('tr_s_wait') : !a.total ? T('tr_s_none') : a.done >= a.total ? T('tr_s_all') : a.done || a.started ? T('tr_s_prog', { done: a.done, total: a.total }) : T('tr_s_none');
         const cls = a.status === 'declined' ? 'no' : a.status === 'pending' ? 'wait' : a.total && a.done >= a.total ? 'ok' : '';
-        return `<li class="tr-person"><span class="tr-pn">${esc(a.self ? T('tr_p_me') : who(a))}</span><span class="tr-chip ${cls}">${esc(st)}</span>${a.self ? '' : `<button type="button" class="mi-icon-btn tr-x" data-act="tr-rmassign" data-id="${a.id}" aria-label="${esc(T('tr_rm_person'))}">${ICON_X}</button>`}</li>`;
+        const gr = a.status === 'accepted' && a.grade !== null && a.grade !== undefined ? ` · ${T('tr_s_grade', { g: a.grade })}` : '';
+        return `<li class="tr-person"><span class="tr-pn">${esc(a.self ? T('tr_p_me') : who(a))}</span><span class="tr-chip ${cls}">${esc(st + gr)}</span>${a.self ? '' : `<button type="button" class="mi-icon-btn tr-x" data-act="tr-rmassign" data-id="${a.id}" aria-label="${esc(T('tr_rm_person'))}">${ICON_X}</button>`}</li>`;
     }
     function assignedPlan(p) {
         const hasSelf = p.assigns.some((a) => a.self);
-        return `<section class="mi-card tr-plan"><div class="tr-plan-h"><h3>${esc(p.name)}</h3><span class="tr-chip">${esc(T(p.items.length === 1 ? 'tr_p_items1' : 'tr_p_items', { n: p.items.length }))}</span></div>
+        const nItems = p.items.length; const nSec = p.sections.length;
+        return `<section class="mi-card tr-plan"><div class="tr-plan-h"><h3>${esc(p.name)}</h3>${chip(T(nItems === 1 ? 'tr_p_items1' : 'tr_p_items', { n: nItems }))}</div>
+            <span class="tr-tgs">${tag(kindLabel(p.kind))}${tag(modeLabel(p.mode))}${tag(areaLabel(p.area), p.area === 'personal' ? 'tr-tg-p' : 'tr-tg-w')}${tag(T(nSec === 1 ? 'tr_p_secs1' : 'tr_p_secs', { n: nSec }))}</span>
             ${p.note ? `<p class="mi-muted" style="margin:0">${esc(p.note)}</p>` : ''}
-            <ul class="tr-ul">${p.items.map((i) => `<li>${esc(i.title)}${i.due ? ` <span class="mi-muted">· ${esc(fmtDay(i.due))}</span>` : ''}</li>`).join('')}</ul>
-            <h4 class="tr-h4">${esc(T('tr_p_people'))}</h4><ul class="tr-people">${p.assigns.map((a) => personRow(a, p.id)).join('') || `<li class="mi-muted">—</li>`}</ul>
+            <h4 class="tr-h4">${esc(T('tr_p_people'))}</h4><ul class="tr-people">${p.assigns.map(personRow).join('') || '<li class="mi-muted">—</li>'}</ul>
+            <button type="button" class="mi-btn small block" data-act="tr-oplan" data-id="${p.id}">${esc(T('tr_op_view'))}</button>
             <div class="row"><button type="button" class="mi-btn small ghost" data-act="tr-addpeople" data-id="${p.id}" data-self="${hasSelf ? '1' : '0'}">${esc(T('tr_add_people'))}</button><button type="button" class="mi-btn small danger" data-act="tr-closeask" data-id="${p.id}">${esc(T('tr_close_plan'))}</button></div></section>`;
     }
     function assignedView() {
         if (!canMake()) return `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('tr_closed_hint'))}</p><button type="button" class="mi-btn small" data-act="tr-go-svc">${esc(T('tr_go_svc'))}</button></section>`;
         if (!C.plans) return `<p class="mi-muted" role="status">${esc(T('tr_loading'))}</p>`;
-        return `<h2 class="tr-h">${esc(T('tr_asg_h'))}</h2>${C.plans.length ? C.plans.map(assignedPlan).join('') : `<p class="mi-muted">${esc(T('tr_asg_empty'))}</p>`}`;
+        const n = (C.toGrade || []).length;
+        const seg = `<div class="tr-seg" role="group" aria-label="${esc(T('tr_seg_aria'))}" style="--n:2"><button type="button" data-act="tr-seg" data-s="grade" aria-pressed="${C.seg === 'grade'}">${esc(T('tr_seg_grade', { n }))}</button><button type="button" data-act="tr-seg" data-s="plans" aria-pressed="${C.seg === 'plans'}">${esc(T('tr_seg_plans'))}</button></div>`;
+        if (C.seg === 'grade') return `${seg}${n ? C.toGrade.map(gradeCard).join('') : `<p class="mi-muted">${esc(T('tr_gr_empty'))}</p>`}`;
+        return `${seg}<h2 class="tr-h">${esc(T('tr_asg_h'))}</h2>${C.plans.length ? C.plans.map(assignedPlan).join('') : `<p class="mi-muted">${esc(T('tr_asg_empty'))}</p>`}`;
     }
-    function view() {
-        const body = C.screen === 'assigned' ? assignedView() : mineView();
-        const fab = canMake() ? `<button type="button" class="tr-fab" data-act="tr-new">${ICON_PLUS}<span>${esc(T('tr_new'))}</span></button>` : '';
-        return `<main class="mi-main tr"><h1>${esc(T('tr_title'))}</h1><div id="mi-tr-banners">${banners()}</div>${body}${C.screen === 'mine' && me() && me().hasData ? dataCard(true) : ''}${fab}</main>`;
-    }
-    function nav() {
-        const tab = (screen, label, icon) => `<button type="button" class="mi-tab" data-act="tr-tab" data-screen="${screen}"${C.screen === screen ? ' aria-current="page"' : ''}>${icon}<span>${esc(label)}</span></button>`;
-        return `<nav class="mi-nav tr-nav" aria-label="${esc(T('tr_title'))}"><div class="mi-nav-in"><button type="button" class="mi-tab mi-umb tr-umbral" data-act="tr-umbral" aria-label="${esc(T('tr_navUmbralAria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('tr_navUmbral'))}</span></button>${tab('mine', T('tr_navMine'), ICON_MINE)}${canMake() ? tab('assigned', T('tr_navAssigned'), ICON_ASSIGNED) : ''}</div></nav>`;
-    }
-    const logo = `<span class="mi-svc-logo" style="--svc:#0E7490;--svc-ink:#ffffff" aria-hidden="true">${ICON}</span>`;
-    // Para quien recibió un plan SIN tener el servicio (no se lo ofrece la ficha de Servicios): una tarjeta arriba con la entrada. Con el servicio abierto no sale (ya tiene su ficha)
-    function receiveCard() {
-        const c = me(); if (!c || !c.visible || c.open) return '';
-        const inv = Number(c.invites) || 0;
-        const text = inv ? T(inv === 1 ? 'tr_recv_inv' : 'tr_recv_inv_n', { n: inv }) : T('tr_recv_plans');
-        return `<section class="mi-card tr-recv"><h2>${esc(T('tr_title'))}</h2><p class="mi-muted" style="margin:0">${esc(text)}</p><button type="button" class="mi-btn" data-act="tr-open">${esc(T('tr_recv_open'))}</button></section>`;
-    }
-    // «Mis datos de Capacitación»: solo si tiene algo guardado (planes armados o recibidos), aunque el servicio no esté disponible. Descargar y borrar siempre funcionan mientras haya sesión
-    function dataCard(inService) {
-        const c = me(); if (!c || !c.hasData) return '';
-        return `<section class="mi-card" id="mi-tr-mydata"><h2>${esc(T('tr_data_title'))}</h2><p class="mi-muted" style="margin:0">${esc(c.visible || inService ? T('tr_data_hint') : T('tr_data_yo'))}</p>
-            <button type="button" class="mi-btn ghost block" data-act="tr-download">${esc(T('tr_dl'))}</button><button type="button" class="mi-btn danger block" data-act="tr-data-ask">${esc(T('tr_del_data'))}</button></section>`;
+    // el plan completo, visto por quien lo armó: estructura, pruebas con su respuesta correcta y el avance de cada persona
+    function oplanView() {
+        const p = oplanById(C.oplanId);
+        if (!p) return `${backBar(T('tr_title'))}<p class="mi-muted" role="status">${esc(C.plans ? T('tr_e_NOT_FOUND') : T('tr_loading'))}</p>`;
+        const people = p.assigns.filter((a) => a.status === 'accepted');
+        const prog = people.length ? `<section class="mi-card tr-chc"><div class="tr-chh"><b>${esc(T('tr_op_people_h'))}</b></div>${people.map((a) => `<div class="tr-sgb"><span>${esc(a.self ? T('tr_p_me') : who(a))}</span>${bar(a.pct || 0, 'tr-ok')}<b>${esc(T('tr_pv_sec_done', { done: a.done || 0, total: a.total || 0 }))}${a.grade !== null && a.grade !== undefined ? ` · ${a.grade}` : ''}</b></div>`).join('')}</section>` : '';
+        const secs = p.sections.map((s) => `<section class="tr-sec"><div class="tr-sx"><b>${esc(secName(s))}</b><small>${s.depNum ? esc(T('tr_pv_depsec', { n: s.depNum })) : ''}</small></div><ul class="tr-items">${s.items.map((i) => {
+            const qs = i.questions && i.questions.length ? `<details class="tr-qd"><summary>${esc(T('tr_op_see_q'))} · ${esc(T('tr_op_q', { n: i.questions.length }))}</summary><ol>${i.questions.map((q) => `<li><b>${esc(q.text)}</b><ul>${q.options.map((o, oi) => `<li class="${oi === q.correct ? 'ok' : ''}">${esc(o)}${oi === q.correct ? ` <em>${esc(T('tr_op_correct'))}</em>` : ''}</li>`).join('')}</ul></li>`).join('')}</ol></details>` : '';
+            return `<li class="tr-ax"><div class="tr-axm"><span class="tr-axn">${i.num}</span><span class="tr-axt"><b>${esc(i.title)}</b><small>${esc(T('tr_pv_ent', { e: entLabel(i.entrega) }))} · ${esc(T('tr_pv_eval', { e: evLabel(i.eval) }))}${i.eval !== 'none' ? ` · ${esc(T('tr_op_min', { n: i.passMin }))}` : ''}${i.eval === 'test' ? ` · ${esc(T('tr_op_tries', { n: i.attempts }))}` : ''}</small><span class="tr-meta">${i.depNum ? `<span class="tr-t">${esc(T('tr_pv_dep', { n: i.depNum }))}</span>` : ''}${i.due ? `<span class="tr-t">${esc(T('tr_due', { d: fmtDay(i.due) }))}</span>` : ''}<span class="tr-t">${esc(i.resp && i.resp.length ? T('tr_op_resp', { n: i.resp.length }) : T('tr_op_resp_all'))}</span></span></span></div>${qs}</li>`;
+        }).join('')}</ul></section>`).join('');
+        return `${backBar(p.name)}<section class="mi-card"><span class="tr-tgs">${tag(kindLabel(p.kind))}${tag(modeLabel(p.mode))}${tag(areaLabel(p.area), p.area === 'personal' ? 'tr-tg-p' : 'tr-tg-w')}</span>${p.note ? `<div class="tr-od"><small>${esc(T('tr_pv_desc'))}</small><span>${esc(p.note)}</span></div>` : ''}<h4 class="tr-h4">${esc(T('tr_p_people'))}</h4><ul class="tr-people">${p.assigns.map(personRow).join('')}</ul></section>${prog}${secs}`;
     }
 
-    // ---- el formulario de «Armar un plan» y de «Agregar personas» ----
-    const blankItem = () => ({ title: '', url: '', due: '' });
-    const blankPerson = () => ({ phone: '', alias: '' });
-    function newForm(kind, planId, hasSelf) { return { kind, planId: planId || 0, name: '', note: '', items: [blankItem()], people: [blankPerson()], self: kind === 'plan', hasSelf: !!hasSelf, error: '', busy: false, focus: kind === 'plan' ? 'mi-tr-name' : '[data-trp="0"][data-trf="phone"]' }; }
-    function peopleFields(f) {
+    const verdictHtml = (n, min) => (Number.isInteger(n) && n >= 0 && n <= 100 ? (n >= min ? `<i class="tr-vd ok">${ICON_CHECK}${esc(T('tr_gr_pass', { n: min }))}</i>` : `<i class="tr-vd no">${esc(T('tr_gr_nopass', { n: min }))}</i>`) : '');
+    const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+
+    // ---- armar un plan: 2 pasos (el objetivo y quién participa · las secciones con sus actividades) y el armado de una prueba ----
+    let uidSeq = 0;
+    const uid = () => { uidSeq += 1; return uidSeq; };
+    const blankPerson = () => ({ uid: uid(), phone: '', alias: '' });
+    const blankQ = () => ({ text: '', options: ['', ''], correct: -1 });
+    const blankItem = () => ({ uid: uid(), title: '', descr: '', url: '', due: '', entrega: 'none', eval: 'none', passMin: '70', attempts: '2', onFail: 'retry', dep: 0, resp: [], questions: [] });
+    const blankSec = () => ({ uid: uid(), title: '', dep: 0, items: [blankItem()] });
+    const newForm = () => ({ step: 1, name: '', note: '', mode: 'individual', pkind: '', area: 'work', self: true, people: [], sections: [blankSec()], ts: 0, ti: 0, error: '', busy: false });
+    const filledPeople = (f) => f.people.filter((p) => p.phone.trim() || p.alias.trim());
+    const partCount = (f) => (f.self ? 1 : 0) + filledPeople(f).length;
+    const flatOf = (f) => { const out = []; f.sections.forEach((s, si) => s.items.forEach((it, ii) => out.push({ s, si, it, ii, num: out.length + 1 }))); return out; };
+    const personName = (p) => p.alias.trim() || (p.phone.trim() ? `••${p.phone.replace(/\D/g, '').slice(-4)}` : T('tr_f_phone'));
+    const dirty = (f) => !!(f.name.trim() || f.note.trim() || filledPeople(f).length || f.sections.length > 1 || f.sections.some((s) => s.title.trim() || s.items.length > 1 || s.items.some((i) => i.title.trim() || i.descr.trim() || i.url.trim() || i.questions.length)));
+    function fchips(group, opts, cur, extra) {
+        return `<div class="tr-chips" role="group">${opts.map(([v, l, off, why]) => (off
+            ? `<span class="tr-fc off" aria-disabled="true">${esc(l)}<small>${esc(why || T('tr_f_soon'))}</small></span>`
+            : `<button type="button" class="tr-fc${cur === v ? ' on' : ''}" data-act="tr-fchip" data-g="${group}" data-v="${v}"${extra || ''} aria-pressed="${cur === v}">${esc(l)}</button>`)).join('')}</div>`;
+    }
+    function formHead(f, title) {
+        return `<div class="tr-bk"><button type="button" class="mi-icon-btn tr-bkb" data-act="tr-back" aria-label="${esc(T('tr_back_aria'))}">${ICON_PREV}</button><h1>${esc(title)}</h1>${chip(T('tr_f_paso', { n: f.step === 1 ? 1 : 2 }))}</div>`;
+    }
+    function peopleRows(f) {
         return f.people.map((p, i) => `<div class="tr-prow"><div class="mi-field"><label>${esc(T('tr_f_phone'))}<input type="tel" inputmode="tel" autocomplete="off" maxlength="20" data-trp="${i}" data-trf="phone" value="${esc(p.phone)}"></label></div>
             <div class="mi-field"><label>${esc(T('tr_f_alias'))}<input type="text" autocomplete="off" maxlength="40" data-trp="${i}" data-trf="alias" value="${esc(p.alias)}"></label></div>
-            ${f.people.length > 1 ? `<button type="button" class="mi-icon-btn tr-x" data-act="tr-rmperson" data-i="${i}" aria-label="${esc(T('tr_f_rm_person'))}">${ICON_X}</button>` : ''}</div>`).join('');
+            <button type="button" class="mi-icon-btn tr-x" data-act="tr-rmperson" data-i="${i}" aria-label="${esc(T('tr_f_rm_person'))}">${ICON_X}</button></div>`).join('');
     }
-    function formModal() {
-        const f = C.form; if (!f) return '';
-        const isPlan = f.kind === 'plan';
-        const items = isPlan ? `<div class="mi-field"><span class="mi-label">${esc(T('tr_f_items'))}</span></div>${f.items.map((it, i) => `<fieldset class="tr-iform"><div class="mi-field"><label>${esc(T('tr_f_item_title'))}<input type="text" autocomplete="off" maxlength="80" data-tri="${i}" data-trf="title" value="${esc(it.title)}"></label></div>
-            <div class="mi-field"><label>${esc(T('tr_f_item_url'))}<input type="url" inputmode="url" autocomplete="off" maxlength="500" placeholder="https://" data-tri="${i}" data-trf="url" value="${esc(it.url)}"></label></div>
-            <div class="mi-field"><label>${esc(T('tr_f_item_due'))}<input type="date" data-tri="${i}" data-trf="due" value="${esc(it.due)}"></label></div>
-            ${f.items.length > 1 ? `<button type="button" class="mi-btn small ghost" data-act="tr-rmitem" data-i="${i}">${esc(T('tr_f_rm_item'))}</button>` : ''}</fieldset>`).join('')}${f.items.length < MAX_ITEMS ? `<button type="button" class="mi-btn small ghost" data-act="tr-additem">${esc(T('tr_f_add_item'))}</button>` : ''}` : '';
-        const selfBox = !f.hasSelf ? `<label class="tr-check"><input type="checkbox" data-trself="1"${f.self ? ' checked' : ''}> <span>${esc(T('tr_f_self'))}</span></label>` : '';
-        return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal tr-form" id="mi-tr-form" role="dialog" aria-modal="true" novalidate><h2>${esc(T(isPlan ? 'tr_f_h_new' : 'tr_add_people'))}</h2>
-            ${isPlan ? `<div class="mi-field"><label for="mi-tr-name">${esc(T('tr_f_name'))}</label><input id="mi-tr-name" type="text" maxlength="80" autocomplete="off" placeholder="${esc(T('tr_f_name_ph'))}" value="${esc(f.name)}" required></div>
-            <div class="mi-field"><label for="mi-tr-note">${esc(T('tr_f_note'))}</label><textarea id="mi-tr-note" rows="2" maxlength="300">${esc(f.note)}</textarea></div>` : ''}${items}
-            <div class="mi-field"><span class="mi-label">${esc(T('tr_f_who'))}</span><p class="mi-muted tr-small" style="margin:0">${esc(T('tr_f_who_hint'))}</p></div>${selfBox}${peopleFields(f)}${f.people.length < MAX_PEOPLE ? `<button type="button" class="mi-btn small ghost" data-act="tr-addperson">${esc(T('tr_f_add_person'))}</button>` : ''}
+    function formStep1(f) {
+        return `${formHead(f, T('tr_f_h_new'))}<section class="mi-card tr-fs">
+            <div class="mi-field"><label for="mi-tr-name">${esc(T('tr_f_goal'))}</label><input id="mi-tr-name" type="text" maxlength="80" autocomplete="off" placeholder="${esc(T('tr_f_goal_ph'))}" value="${esc(f.name)}"></div>
+            <div class="mi-field"><label for="mi-tr-note">${esc(T('tr_f_desc'))}</label><textarea id="mi-tr-note" rows="2" maxlength="600" placeholder="${esc(T('tr_f_desc_ph'))}">${esc(f.note)}</textarea></div>
+            <div class="mi-field"><span class="mi-label">${esc(T('tr_f_mode'))}</span>${fchips('mode', MODES.map((m) => [m, modeLabel(m)]), f.mode)}<small class="mi-muted">${esc(T('tr_f_mode_hint'))}</small></div>
+            <div class="mi-field"><span class="mi-label">${esc(T('tr_f_kind'))}</span>${fchips('pkind', KINDS.map((k) => [k, kindLabel(k)]), f.pkind)}</div>
+            <div class="mi-field"><span class="mi-label">${esc(T('tr_f_area'))}</span>${fchips('area', [['work', T('tr_area_work')], ['personal', T('tr_area_personal')]], f.area)}</div></section>
+            <section class="mi-card tr-fs"><span class="mi-label">${esc(T('tr_f_who'))}</span><p class="mi-muted tr-small" style="margin:0">${esc(T('tr_f_who_hint'))}</p>
+            <label class="tr-check"><input type="checkbox" data-trself="1"${f.self ? ' checked' : ''}> <span>${esc(T('tr_f_self'))}</span></label>${peopleRows(f)}${f.people.length < MAX_PEOPLE ? `<button type="button" class="mi-btn small ghost" data-act="tr-addperson">${esc(T('tr_f_add_person'))}</button>` : ''}</section>
+            ${f.error ? `<p class="mi-err" role="alert" id="mi-tr-ferr">${esc(f.error)}</p>` : ''}
+            <button type="button" class="mi-btn block" data-act="tr-step2">${esc(T('tr_f_next'))}</button><button type="button" class="mi-btn small ghost block" data-act="tr-cancel-form">${esc(T('tr_f_cancel'))}</button>`;
+    }
+    function itemCard(f, flat, e) {
+        const { s, si, it, ii, num } = e;
+        const earlier = flat.filter((x) => x.num < num);
+        const people = filledPeople(f);
+        const others = people.length > 0;
+        const parts = [...(f.self && it.eval !== 'review' ? [['self', T('tr_f_self')]] : []), ...people.map((p) => [p.uid, personName(p)])];
+        const respRow = partCount(f) > 1 ? `<div class="mi-field"><span class="mi-label">${esc(T('tr_f_resp'))}</span><div class="tr-chips" role="group">${parts.map(([v, l]) => `<button type="button" class="tr-fc${it.resp.includes(v) ? ' on' : ''}" data-act="tr-fresp" data-s="${si}" data-i="${ii}" data-v="${v}" aria-pressed="${it.resp.includes(v)}">${esc(l)}</button>`).join('')}</div><small class="mi-muted">${esc(T('tr_f_resp_hint'))}</small></div>` : '';
+        const depRow = earlier.length ? `<div class="mi-field"><label>${esc(T('tr_f_dep'))}<select data-trf="dep" data-s="${si}" data-i="${ii}"><option value="0">${esc(T('tr_f_dep_none'))}</option>${earlier.map((x) => `<option value="${x.it.uid}"${it.dep === x.it.uid ? ' selected' : ''}>${esc(T('tr_f_dep_act', { n: x.num, t: x.it.title.trim() || '…' }))}</option>`).join('')}</select></label></div>` : '';
+        const entRow = it.eval === 'test' ? '' : `<div class="mi-field"><span class="mi-label">${esc(T('tr_f_entrega'))}</span>${fchips('entrega', [['none', cap(T('tr_ent_none'))], ['link', cap(T('tr_ent_link'))], ['text', cap(T('tr_ent_text'))], ['file', cap(T('tr_ent_file')), true], ['video', cap(T('tr_ent_video')), true]], it.entrega, ` data-s="${si}" data-i="${ii}"`)}</div>`;
+        const evRow = `<div class="mi-field"><span class="mi-label">${esc(T('tr_f_eval'))}</span>${fchips('eval', [['none', T('tr_f_eval_none')], ['test', T('tr_f_eval_test')], ['review', T('tr_f_eval_review'), !others, T('tr_f_eval_review_off')]], it.eval, ` data-s="${si}" data-i="${ii}"`)}</div>`;
+        const nq = it.questions.length;
+        const evCfg = it.eval === 'none' ? '' : `<div class="tr-two"><div class="mi-field"><label>${esc(T('tr_f_min'))}<input type="number" inputmode="numeric" min="0" max="100" step="1" data-trf="passMin" data-s="${si}" data-i="${ii}" value="${esc(it.passMin)}"></label></div>${it.eval === 'test' ? `<div class="mi-field"><label>${esc(T('tr_f_attempts'))}<input type="number" inputmode="numeric" min="1" max="5" step="1" data-trf="attempts" data-s="${si}" data-i="${ii}" value="${esc(it.attempts)}"></label></div>` : ''}</div>
+            ${it.eval === 'test' ? `<div class="mi-field"><span class="mi-label">${esc(T('tr_f_onfail'))}</span>${fchips('onfail', [['retry', T('tr_f_onfail_retry')], ['fail', T('tr_f_onfail_fail')]], it.onFail, ` data-s="${si}" data-i="${ii}"`)}</div>
+            <button type="button" class="mi-btn small ghost block" data-act="tr-edittest" data-s="${si}" data-i="${ii}">${nq ? ICON_CHECK : ICON_PLUS}<span>${esc(nq ? `${T('tr_f_test_edit')} · ${T(nq === 1 ? 'tr_f_test_n1' : 'tr_f_test_n', { n: nq })}` : `${T('tr_f_test_make')} · ${T('tr_f_test_none')}`)}</span></button>` : ''}`;
+        return `<fieldset class="tr-iform"><legend>${esc(T('tr_f_act', { n: num }))}</legend>
+            <div class="mi-field"><label>${esc(T('tr_f_act_title'))}<input type="text" autocomplete="off" maxlength="80" placeholder="${esc(T('tr_f_act_title_ph'))}" data-trf="title" data-s="${si}" data-i="${ii}" value="${esc(it.title)}"></label></div>
+            <div class="mi-field"><label>${esc(T('tr_f_act_descr'))}<textarea rows="2" maxlength="600" data-trf="descr" data-s="${si}" data-i="${ii}">${esc(it.descr)}</textarea></label></div>
+            <div class="tr-two"><div class="mi-field"><label>${esc(T('tr_f_act_url'))}<input type="url" inputmode="url" autocomplete="off" maxlength="500" placeholder="https://" data-trf="url" data-s="${si}" data-i="${ii}" value="${esc(it.url)}"></label></div><div class="mi-field"><label>${esc(T('tr_f_act_due'))}<input type="date" data-trf="due" data-s="${si}" data-i="${ii}" value="${esc(it.due)}"></label></div></div>
+            ${respRow}${depRow}${entRow}${evRow}${evCfg}
+            ${s.items.length > 1 ? `<button type="button" class="mi-btn small ghost" data-act="tr-rmitem" data-s="${si}" data-i="${ii}">${esc(T('tr_f_rm_item'))}</button>` : ''}</fieldset>`;
+    }
+    function formStep2(f) {
+        const flat = flatOf(f);
+        const secs = f.sections.map((s, si) => {
+            const earlier = f.sections.slice(0, si);
+            const depSel = earlier.length ? `<div class="mi-field"><label>${esc(T('tr_f_dep'))}<select data-trf="sdep" data-s="${si}"><option value="0">${esc(T('tr_f_dep_none'))}</option>${earlier.map((x, xi) => `<option value="${x.uid}"${s.dep === x.uid ? ' selected' : ''}>${esc(T('tr_f_dep_sec', { n: xi + 1 }))}</option>`).join('')}</select></label></div>` : '';
+            return `<section class="mi-card tr-fsec"><div class="tr-chh"><b>${esc(T('tr_f_sec', { n: si + 1 }))}</b>${f.sections.length > 1 ? `<button type="button" class="mi-btn small ghost" data-act="tr-rmsec" data-s="${si}">${esc(T('tr_f_rm_sec'))}</button>` : ''}</div>
+                <div class="mi-field"><label>${esc(T('tr_f_sec_title'))}<input type="text" autocomplete="off" maxlength="60" placeholder="${esc(T('tr_f_sec_title_ph'))}" data-trf="stitle" data-s="${si}" value="${esc(s.title)}"></label></div>${depSel}
+                ${flat.filter((x) => x.si === si).map((x) => itemCard(f, flat, x)).join('')}
+                ${flat.length < MAX_ITEMS ? `<button type="button" class="mi-btn small ghost" data-act="tr-additem" data-s="${si}">${esc(T('tr_f_add_item'))}</button>` : ''}</section>`;
+        }).join('');
+        return `${formHead(f, f.name.trim() || T('tr_f_h_new'))}<p class="mi-muted tr-small">${esc(T('tr_f_dep_hint'))}</p>${secs}
+            ${f.sections.length < MAX_SECTIONS ? `<button type="button" class="mi-btn small ghost block" data-act="tr-addsec">${esc(T('tr_f_add_sec'))}</button>` : ''}
+            ${f.error ? `<p class="mi-err" role="alert" id="mi-tr-ferr">${esc(f.error)}</p>` : ''}
+            <div class="row"><button type="button" class="mi-btn ghost" data-act="tr-step1">${esc(T('tr_f_back'))}</button><button type="button" class="mi-btn" data-act="tr-fsave"${f.busy ? ' disabled' : ''}>${esc(f.busy ? T('tr_f_saving') : T('tr_f_save'))}</button></div>`;
+    }
+    function testEditView(f) {
+        const it = f.sections[f.ts] && f.sections[f.ts].items[f.ti];
+        if (!it) return '';
+        const e = flatOf(f).find((x) => x.it === it);
+        const qs = it.questions;
+        const cards = qs.map((q, qi) => `<section class="mi-card tr-qc"><div class="tr-chh"><b>${esc(T('tr_f_q', { n: qi + 1, m: qs.length }))}</b><button type="button" class="mi-btn small ghost" data-act="tr-rmq" data-q="${qi}">${esc(T('tr_f_q_rm'))}</button></div>
+            <div class="mi-field"><label>${esc(T('tr_f_q_text'))}<textarea rows="2" maxlength="200" data-trq="${qi}" data-trf="qtext">${esc(q.text)}</textarea></label></div>
+            ${q.options.map((o, oi) => `<div class="tr-orow"><button type="button" class="tr-radio${q.correct === oi ? ' on' : ''}" data-act="tr-qcorrect" data-q="${qi}" data-o="${oi}" role="radio" aria-checked="${q.correct === oi}" aria-label="${esc(`${T('tr_f_q_correct')}: ${T('tr_f_q_opt', { n: oi + 1 })}`)}"><i></i></button><input type="text" autocomplete="off" maxlength="100" placeholder="${esc(T('tr_f_q_opt', { n: oi + 1 }))}" aria-label="${esc(T('tr_f_q_opt', { n: oi + 1 }))}" data-trq="${qi}" data-tro="${oi}" data-trf="qopt" value="${esc(o)}">${q.options.length > 2 ? `<button type="button" class="mi-icon-btn tr-x" data-act="tr-rmopt" data-q="${qi}" data-o="${oi}" aria-label="${esc(T('tr_f_opt_rm'))}">${ICON_X}</button>` : ''}</div>`).join('')}
+            ${q.options.length < 5 ? `<button type="button" class="mi-btn small ghost" data-act="tr-addopt" data-q="${qi}">${esc(T('tr_f_opt_add'))}</button>` : ''}</section>`).join('');
+        return `<div class="tr-bk"><button type="button" class="mi-icon-btn tr-bkb" data-act="tr-back" aria-label="${esc(T('tr_back_aria'))}">${ICON_PREV}</button><h1>${esc(T('tr_f_test_h'))}</h1></div><p class="mi-muted tr-small">${esc(T('tr_f_test_for', { n: e ? e.num : 1, t: it.title.trim() || '…' }))}</p><p class="mi-muted tr-small">${esc(T('tr_f_test_note'))}</p>${cards}
+            ${qs.length < MAX_QUESTIONS ? `<button type="button" class="mi-btn small ghost block" data-act="tr-addq">${esc(T('tr_f_q_add'))}</button>` : ''}
+            ${f.error ? `<p class="mi-err" role="alert" id="mi-tr-ferr">${esc(f.error)}</p>` : ''}<button type="button" class="mi-btn block" data-act="tr-savetest">${esc(T('tr_f_test_save'))}</button>`;
+    }
+    const formView = () => { const f = C.form; if (!f) return ''; return f.step === 'test' ? testEditView(f) : f.step === 2 ? formStep2(f) : formStep1(f); };
+    // El cuerpo que se manda al servidor; las referencias (dependencias y responsables) pasan de claves internas a números y celulares
+    function payloadOf(f) {
+        const rows = filledPeople(f);
+        const flat = flatOf(f);
+        const numOf = new Map(flat.map((x) => [x.it.uid, x.num]));
+        const refOf = (tok) => (tok === 'self' ? 'self' : (rows.find((p) => p.uid === tok) || {}).phone);
+        const secNum = new Map(f.sections.map((s, i) => [s.uid, i + 1]));
+        const intOr = (v) => (String(v).trim() === '' ? undefined : Number(v));
+        return {
+            name: f.name, note: f.note, kind: f.pkind, area: f.area, mode: f.mode, self: !!f.self,
+            people: rows.map((p) => ({ phone: p.phone.trim(), alias: p.alias.trim() })),
+            sections: f.sections.map((s, si) => ({
+                title: s.title, dep: secNum.get(s.dep) && secNum.get(s.dep) <= si ? secNum.get(s.dep) : 0,
+                items: s.items.map((it, ii) => {
+                    const me2 = flat.find((x) => x.si === si && x.ii === ii); const dn = numOf.get(it.dep) || 0;
+                    return {
+                        title: it.title, descr: it.descr, url: it.url, due: it.due, entrega: it.eval === 'test' ? 'none' : it.entrega, eval: it.eval,
+                        passMin: intOr(it.passMin), attempts: intOr(it.attempts), onFail: it.onFail, dep: dn && dn < me2.num ? dn : 0,
+                        resp: it.resp.map(refOf).filter(Boolean), questions: it.eval === 'test' ? it.questions.map((q) => ({ text: q.text, options: q.options, correct: q.correct })) : [],
+                    };
+                }),
+            })),
+        };
+    }
+    const STEP1_CODES = new Set(['NAME', 'NOTE', 'KIND', 'AREA', 'MODE', 'MODE_LIMIT', 'PEOPLE', 'TOO_MANY_PEOPLE', 'PHONE', 'ALIAS', 'NO_ONE']);
+    const TEST_CODES = new Set(['TEST_QUESTIONS', 'TOO_MANY_QUESTIONS', 'Q_TEXT', 'Q_OPTIONS', 'Q_CORRECT']);
+    function rerender(focusSel) {
+        const y = window.scrollY; H.render(); window.scrollTo(0, y);
+        if (focusSel) { const el = document.querySelector(focusSel); if (el) el.focus(); }
+    }
+    function showFormError() { H.render(); const el = document.getElementById('mi-tr-ferr'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }
+    function closeForm() { C.form = null; const t = C.stack.pop(); if (t) Object.assign(C, t); else C.screen = 'mine'; C.error = ''; S.modal = null; H.render(); window.scrollTo(0, 0); }
+    function onBack() {
+        const f = C.form;
+        if (C.screen === 'form' && f) {
+            if (f.step === 'test') { f.step = 2; f.error = ''; rerender(); return; }
+            if (f.step === 2) { f.step = 1; f.error = ''; rerender(); return; }
+            if (dirty(f)) { S.modal = { type: 'tr-leave' }; H.render(); return; }
+            closeForm(); return;
+        }
+        back();
+    }
+    function step2() {
+        const f = C.form; if (!f) return;
+        if (!f.name.trim()) { f.error = T('tr_e_NAME'); showFormError(); return; }
+        if (partCount(f) === 0) { f.error = T('tr_e_NO_ONE'); showFormError(); return; }
+        f.error = ''; f.step = 2; H.render(); window.scrollTo(0, 0);
+    }
+    function addPersonTo(f) {
+        f.people.push(blankPerson());
+        const n = partCount(f) + (f.people.length > filledPeople(f).length ? 1 : 0);
+        if (n > MODE_MAX[f.mode]) f.mode = n === 2 ? 'pair' : 'team'; // el tipo sube solo si ya no cabe
+        rerender(`[data-trp="${f.people.length - 1}"][data-trf="phone"]`);
+    }
+    async function saveForm() {
+        const f = C.form; if (!f || f.busy) return;
+        if (partCount(f) === 0) { f.error = T('tr_e_NO_ONE'); f.step = 1; showFormError(); return; }
+        f.busy = true; f.error = ''; H.render();
+        try {
+            const out = await H.api('POST', '/training/plans', payloadOf(f));
+            closeForm(); S.modal = { type: 'tr-result', results: out.results || [], created: true };
+            H.render(); H.reloadMe(); loadPlans(); loadMine();
+        } catch (e) {
+            f.busy = false;
+            if (bad(e, true)) { closeForm(); return; }
+            f.error = err(e);
+            if (STEP1_CODES.has(e && e.code)) f.step = 1;
+            else if (TEST_CODES.has(e && e.code)) f.step = 2;
+            showFormError();
+        }
+    }
+    function saveTest() {
+        const f = C.form; if (!f) return;
+        const it = f.sections[f.ts] && f.sections[f.ts].items[f.ti]; if (!it) return;
+        const qs = it.questions;
+        if (!qs.length) { f.error = T('tr_e_TEST_QUESTIONS'); showFormError(); return; }
+        for (const q of qs) {
+            if (!q.text.trim()) { f.error = T('tr_e_Q_TEXT'); showFormError(); return; }
+            if (q.options.some((o) => !o.trim())) { f.error = T('tr_e_Q_OPTIONS'); showFormError(); return; }
+            if (q.correct < 0 || q.correct >= q.options.length) { f.error = T('tr_e_Q_CORRECT'); showFormError(); return; }
+        }
+        f.error = ''; f.step = 2; H.render(); window.scrollTo(0, 0);
+    }
+
+    // ---- «Agregar personas» a un plan que ya armé (una ventana chica) ----
+    const newPform = (planId, hasSelf) => ({ planId, hasSelf: !!hasSelf, self: false, people: [blankPerson()], error: '', busy: false, focus: '[data-pp="0"][data-trf="phone"]' });
+    function pformModal() {
+        const f = C.pform; if (!f) return '';
+        const rows = f.people.map((p, i) => `<div class="tr-prow"><div class="mi-field"><label>${esc(T('tr_f_phone'))}<input type="tel" inputmode="tel" autocomplete="off" maxlength="20" data-pp="${i}" data-trf="phone" value="${esc(p.phone)}"></label></div>
+            <div class="mi-field"><label>${esc(T('tr_f_alias'))}<input type="text" autocomplete="off" maxlength="40" data-pp="${i}" data-trf="alias" value="${esc(p.alias)}"></label></div>
+            ${f.people.length > 1 ? `<button type="button" class="mi-icon-btn tr-x" data-act="tr-rmperson" data-pp="1" data-i="${i}" aria-label="${esc(T('tr_f_rm_person'))}">${ICON_X}</button>` : ''}</div>`).join('');
+        return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal tr-form" id="mi-tr-pform" role="dialog" aria-modal="true" novalidate><h2>${esc(T('tr_add_people'))}</h2>
+            <div class="mi-field"><span class="mi-label">${esc(T('tr_f_who'))}</span><p class="mi-muted tr-small" style="margin:0">${esc(T('tr_f_who_hint'))}</p></div>
+            ${!f.hasSelf ? `<label class="tr-check"><input type="checkbox" data-trpself="1"${f.self ? ' checked' : ''}> <span>${esc(T('tr_f_self'))}</span></label>` : ''}${rows}${f.people.length < MAX_PEOPLE ? `<button type="button" class="mi-btn small ghost" data-act="tr-addperson" data-pp="1">${esc(T('tr_f_add_person'))}</button>` : ''}
             ${f.error ? `<p class="mi-err" role="alert">${esc(f.error)}</p>` : ''}
-            <div class="row"><button type="button" class="mi-btn ghost" data-act="tr-cancel">${esc(T('tr_f_cancel'))}</button><button type="submit" class="mi-btn"${f.busy ? ' disabled' : ''}>${esc(f.busy ? T('tr_f_saving') : T(isPlan ? 'tr_f_save' : 'tr_f_send'))}</button></div></form></div>`;
+            <div class="row"><button type="button" class="mi-btn ghost" data-act="tr-cancel">${esc(T('tr_f_cancel'))}</button><button type="submit" class="mi-btn"${f.busy ? ' disabled' : ''}>${esc(f.busy ? T('tr_f_saving') : T('tr_f_send'))}</button></div></form></div>`;
+    }
+    async function savePform() {
+        const f = C.pform; if (!f || f.busy) return;
+        const people = f.people.filter((p) => p.phone.trim() || p.alias.trim()).map((p) => ({ phone: p.phone.trim(), alias: p.alias.trim() }));
+        const self = !!f.self && !f.hasSelf;
+        if (!people.length && !self) { f.error = T('tr_e_NO_ONE'); H.render(); return; }
+        f.busy = true; f.error = ''; H.render();
+        try {
+            const out = await H.api('POST', `/training/plans/${f.planId}/people`, { people, self });
+            C.pform = null; S.modal = { type: 'tr-result', results: out.results || [], created: false };
+            H.render(); H.reloadMe(); loadPlans(); loadMine();
+        } catch (e) {
+            f.busy = false;
+            if (bad(e, true)) { C.pform = null; S.modal = null; H.render(); return; }
+            f.error = err(e); H.render();
+        }
     }
     function resultModal(m) {
         const lines = (m.results || []).map((r) => {
@@ -280,10 +780,11 @@ window.MiTrain = function MiTrain(H) {
     function modal(m) {
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
         const ask = (title, doAct, doLabel, cancelLabel) => shell(`<h2>${esc(title)}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(cancelLabel)}</button><button type="button" class="mi-btn danger" data-act="${doAct}">${esc(doLabel)}</button></div>`);
-        if (m.type === 'tr-form') return formModal();
+        if (m.type === 'tr-pform') return pformModal();
         if (m.type === 'tr-result') return resultModal(m);
         if (m.type === 'tr-close') return ask(T('tr_close_ask'), 'tr-close-do', T('tr_close_yes'), T('tr_keep'));
         if (m.type === 'tr-rm') return ask(T('tr_rm_ask'), 'tr-rm-do', T('tr_rm_yes'), T('tr_keep'));
+        if (m.type === 'tr-leave') return ask(T('tr_leave_ask'), 'tr-leave-do', T('tr_leave_yes'), T('tr_leave_keep'));
         if (m.type === 'tr-data') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-tr-data-form" role="dialog" aria-modal="true"><h2>${esc(T('tr_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('tr_del_data_ask'))}</p><div class="mi-field"><label for="mi-tr-data-pin">PIN</label><input id="mi-tr-data-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" required></div><p class="mi-err" id="mi-tr-data-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('tr_cancel'))}</button><button type="submit" class="mi-btn danger">${esc(T('tr_del_data_btn'))}</button></div></form></div>`;
         return '';
     }
@@ -291,45 +792,109 @@ window.MiTrain = function MiTrain(H) {
     function focus() {
         const m = S.modal; if (!m) return;
         let el = null;
-        if (m.type === 'tr-form' && C.form && C.form.focus) { const sel = C.form.focus; C.form.focus = ''; el = sel.charAt(0) === '[' ? document.querySelector(sel) : document.getElementById(sel); }
+        if (m.type === 'tr-pform' && C.pform && C.pform.focus) { const sel = C.pform.focus; C.pform.focus = ''; el = document.querySelector(sel); }
         else if (m.type === 'tr-data') el = document.getElementById('mi-tr-data-pin');
         if (el && document.activeElement !== el) el.focus();
     }
 
-    // ---- acciones ----
-    function readForm(f) {
-        const people = f.people.filter((p) => p.phone.trim() || p.alias.trim()).map((p) => ({ phone: p.phone.trim(), alias: p.alias.trim() }));
-        return { people, self: !!f.self && !f.hasSelf };
+    // ---- la vista y la barra de abajo ----
+    function dataCard(inService) {
+        const c = me(); if (!c || !c.hasData) return '';
+        return `<section class="mi-card" id="mi-tr-mydata"><h2>${esc(T('tr_data_title'))}</h2><p class="mi-muted" style="margin:0">${esc(c.visible || inService ? T('tr_data_hint') : T('tr_data_yo'))}</p>
+            <button type="button" class="mi-btn ghost block" data-act="tr-download">${esc(T('tr_dl'))}</button><button type="button" class="mi-btn danger block" data-act="tr-data-ask">${esc(T('tr_del_data'))}</button></section>`;
     }
-    async function saveForm() {
-        const f = C.form; if (!f || f.busy) return;
-        const r = readForm(f);
-        if (!r.people.length && !r.self) { f.error = T('tr_e_NO_ONE'); H.render(); return; }
-        f.busy = true; f.error = ''; H.render();
-        try {
-            let out; let created = false;
-            if (f.kind === 'plan') { out = await H.api('POST', '/training/plans', { name: f.name, note: f.note, items: f.items.filter((i) => i.title.trim() || i.url.trim() || i.due).map((i) => ({ title: i.title, url: i.url, due: i.due })), people: r.people, self: r.self }); created = true; }
-            else out = await H.api('POST', `/training/plans/${f.planId}/people`, { people: r.people, self: r.self });
-            C.form = null; S.modal = { type: 'tr-result', results: out.results || [], created };
-            H.render(); H.reloadMe(); loadPlans(); loadMine();
-        } catch (e) {
-            f.busy = false;
-            if (bad(e, true)) { C.form = null; S.modal = null; H.render(); return; }
-            f.error = err(e); H.render();
-        }
+    const topScreen = () => C.screen === 'mine' || C.screen === 'assigned';
+    function view() {
+        const body = { mine: mineView, avance: avanceView, plan: planDetail, act: actDetail, test: testView, result: resultView, assigned: assignedView, oplan: oplanView, form: formView }[C.screen] || mineView;
+        const fab = topScreen() && canMake() ? `<button type="button" class="tr-fab" data-act="tr-new">${ICON_PLUS}<span>${esc(T('tr_new'))}</span></button>` : '';
+        return `<main class="mi-main tr">${topScreen() ? `<h1>${esc(T('tr_title'))}</h1>` : ''}<div id="mi-tr-banners">${banners()}</div>${body()}${C.screen === 'mine' && me() && me().hasData ? dataCard(true) : ''}${fab}</main>`;
     }
+    function nav() {
+        const cur = C.screen === 'assigned' || C.screen === 'oplan' || (C.screen === 'form' && C.formFrom === 'assigned') ? 'assigned' : 'mine';
+        const tab = (screen, label, icon) => `<button type="button" class="mi-tab" data-act="tr-tab" data-screen="${screen}"${cur === screen ? ' aria-current="page"' : ''}>${icon}<span>${esc(label)}</span></button>`;
+        return `<nav class="mi-nav tr-nav" aria-label="${esc(T('tr_title'))}"><div class="mi-nav-in"><button type="button" class="mi-tab mi-umb tr-umbral" data-act="tr-umbral" aria-label="${esc(T('tr_navUmbralAria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('tr_navUmbral'))}</span></button>${tab('mine', T('tr_navMine'), ICON_MINE)}${canMake() ? tab('assigned', T('tr_navAssigned'), ICON_ASSIGNED) : ''}</div></nav>`;
+    }
+    const logo = `<span class="mi-svc-logo" style="--svc:#0E7490;--svc-ink:#ffffff" aria-hidden="true">${ICON}</span>`;
+    // Para quien recibió un plan SIN tener el servicio (no se lo ofrece la ficha de Servicios): una tarjeta arriba con la entrada. Con el servicio abierto no sale (ya tiene su ficha)
+    function receiveCard() {
+        const c = me(); if (!c || !c.visible || c.open) return '';
+        const inv = Number(c.invites) || 0;
+        const text = inv ? T(inv === 1 ? 'tr_recv_inv' : 'tr_recv_inv_n', { n: inv }) : T('tr_recv_plans');
+        return `<section class="mi-card tr-recv"><h2>${esc(T('tr_title'))}</h2><p class="mi-muted" style="margin:0">${esc(text)}</p><button type="button" class="mi-btn" data-act="tr-open">${esc(T('tr_recv_open'))}</button></section>`;
+    }
+
+    // ---- acciones que hablan con el servidor ----
     async function answer(id, action) {
         try {
             await H.api('POST', `/training/invites/${id}/answer`, { action });
             H.toast(T(action === 'accept' ? 'tr_toast_accepted' : action === 'block' ? 'tr_toast_blocked' : 'tr_toast_declined'));
             H.reloadMe(); await loadMine();
-        } catch (e) { if (!bad(e)) { /* aviso ya mostrado */ } if (e && e.code === 'NOT_FOUND') loadMine(); }
+        } catch (e) { bad(e); if (e && e.code === 'NOT_FOUND') loadMine(); }
     }
     async function mark(id, action) {
-        if (C.markBusy[id]) return; C.markBusy[id] = true; H.render();
-        try { const out = await H.api('POST', `/training/items/${id}/${action}`); C.mine = { ...(C.mine || {}), invites: out.invites, plans: out.plans }; saveCache(); }
-        catch (e) { bad(e); if (e && e.code === 'NOT_FOUND') loadMine(); }
+        if (C.markBusy[id]) return; C.markBusy[id] = true; repaint();
+        try { const out = await H.api('POST', `/training/items/${id}/${action}`); setMine(out); H.reloadMe(); }
+        catch (e) { bad(e); if (e && ['NOT_FOUND', 'ALREADY', 'LOCKED'].includes(e.code)) loadMine(); }
         delete C.markBusy[id]; repaint();
+    }
+    async function setMain(assignId, on) {
+        try { const out = await H.api('POST', `/training/assigns/${assignId}/main`, { on }); setMine(out); H.toast(T(on ? 'tr_toast_main' : 'tr_toast_unmain')); H.reloadMe(); }
+        catch (e) { bad(e); if (e && e.code === 'NOT_FOUND') loadMine(); }
+        repaint();
+    }
+    async function entregar(id) {
+        const f = findItem(id); if (!f) return; const d = draftOf(id); if (d.busy) return;
+        const body = f.it.entrega === 'link' ? { url: d.url.trim() } : { text: d.text.trim() };
+        d.busy = true; repaint();
+        try { const out = await H.api('POST', `/training/items/${id}/submit`, body); setMine(out); delete C.drafts[id]; H.toast(T('tr_toast_sent')); H.reloadMe(); }
+        catch (e) { d.busy = false; bad(e); if (e && ['NOT_FOUND', 'ALREADY', 'LOCKED'].includes(e.code)) loadMine(); }
+        repaint();
+    }
+    async function startTest(itemId, replace) {
+        if (C.busy) return; C.busy = true; repaint();
+        try {
+            const out = await H.api('POST', `/training/items/${itemId}/test/start`);
+            const first = out.questions.findIndex((q) => out.answers[q.id] === undefined);
+            C.test = { itemId, attemptId: out.attemptId, num: out.num, title: out.title, questions: out.questions, answers: out.answers || {}, idx: first < 0 ? 0 : first, attempt: out.attempt, attempts: out.attempts, passMin: out.passMin, busy: false, error: '' };
+            C.busy = false;
+            if (replace) { C.screen = 'test'; H.render(); window.scrollTo(0, 0); } else go('test');
+        } catch (e) { C.busy = false; bad(e); if (e && ['NOT_FOUND', 'ALREADY', 'NO_ATTEMPTS', 'LOCKED'].includes(e.code)) loadMine(); repaint(); }
+    }
+    function pick(i) {
+        const t = C.test; if (!t || t.busy) return; const q = t.questions[t.idx]; if (!q || !(i >= 0 && i < q.options.length)) return;
+        t.answers[q.id] = i; t.error = ''; H.render();
+        H.api('POST', `/training/attempts/${t.attemptId}/answer`, { q: q.id, choice: i }).catch((e) => { if (C.test === t) { t.error = err(e); if (S.view === 'training' && !S.modal) H.render(); } });
+    }
+    async function finishTest() {
+        const t = C.test; if (!t || t.busy) return; t.busy = true; t.error = ''; H.render();
+        try {
+            const out = await H.api('POST', `/training/attempts/${t.attemptId}/finish`, { answers: t.answers });
+            setMine(out); C.result = out; C.test = null; C.screen = 'result'; H.reloadMe(); H.render(); window.scrollTo(0, 0);
+        } catch (e) {
+            t.busy = false;
+            if (e && ['ALREADY', 'NOT_FOUND'].includes(e.code)) { C.test = null; H.toast(err(e)); back(); loadMine(); return; }
+            if (bad(e, true)) { C.test = null; back(); return; }
+            t.error = err(e); H.render();
+        }
+    }
+    function tnext() {
+        const t = C.test; if (!t) return; const q = t.questions[t.idx];
+        if (!q || t.answers[q.id] === undefined) return;
+        if (t.idx < t.questions.length - 1) { t.idx += 1; t.error = ''; H.render(); window.scrollTo(0, 0); } else finishTest();
+    }
+    async function doGrade(aid, iid, returnIt) {
+        const k = `${aid}:${iid}`; const d = C.grading[k]; if (!d || d.busy) return;
+        let path; let body;
+        if (returnIt) { path = `/training/assigns/${aid}/items/${iid}/return`; body = { note: d.note }; }
+        else {
+            const n = String(d.grade).trim() === '' ? NaN : Number(d.grade);
+            if (!Number.isInteger(n) || n < 0 || n > 100) { H.toast(T('tr_e_GRADE')); return; }
+            path = `/training/assigns/${aid}/items/${iid}/grade`; body = { grade: n, note: d.note };
+        }
+        d.busy = true; repaint();
+        try { const out = await H.api('POST', path, body); C.plans = out.plans || []; C.toGrade = out.toGrade || []; delete C.grading[k]; saveCache(); H.toast(T(returnIt ? 'tr_gr_fixed' : 'tr_gr_saved')); }
+        catch (e) { d.busy = false; bad(e); if (e && ['NOT_SUBMITTED', 'NOT_FOUND'].includes(e.code)) loadPlans(); }
+        repaint();
     }
     async function download() {
         try {
@@ -343,19 +908,28 @@ window.MiTrain = function MiTrain(H) {
         const errEl = document.getElementById('mi-tr-data-err'); errEl.hidden = true;
         try {
             await H.api('DELETE', '/training/data', { pin: document.getElementById('mi-tr-data-pin').value });
-            S.modal = null; purgeLocal(); C.mine = null; C.plans = null;
+            S.modal = null; purgeLocal(); C.mine = null; C.plans = null; C.toGrade = [];
             H.toast(T('tr_del_data_done')); H.reloadMe();
-            if (S.view === 'training') { C.screen = 'mine'; H.render(); loadMine(); } else H.render();
+            if (S.view === 'training') { C.screen = 'mine'; C.stack = []; H.render(); loadMine(); } else H.render();
         } catch (e) { if (bad(e, true)) return; errEl.textContent = err(e); errEl.hidden = false; }
     }
+    const popTo = (set) => { while (C.stack.length && set.includes(C.stack[C.stack.length - 1].screen)) C.stack.pop(); };
+    const itemOf = (f, s, i) => (f && f.sections[s] && f.sections[s].items[i]) || null;
     async function click(act, el) {
-        const id = Number(el.dataset.id) || 0; const i = Number(el.dataset.i);
+        const id = Number(el.dataset.id) || 0; const i = Number(el.dataset.i); const s = Number(el.dataset.s); const f = C.form;
         switch (act) {
             case 'tr-open': open(); break;
             case 'tr-umbral': leave(); break;
-            case 'tr-tab': { const s = el.dataset.screen === 'assigned' ? 'assigned' : 'mine'; if (C.screen !== s) { C.screen = s; C.error = ''; H.render(); window.scrollTo(0, 0); } reload(); break; }
+            case 'tr-tab': { const sc = el.dataset.screen === 'assigned' ? 'assigned' : 'mine'; C.stack = []; C.form = null; C.test = null; C.screen = sc; C.error = ''; H.render(); window.scrollTo(0, 0); reload(); break; }
+            case 'tr-back': onBack(); break;
             case 'tr-retry': C.error = ''; H.render(); await reload(); break;
             case 'tr-go-svc': S.view = ''; S.modal = null; H.goUmbral(); break;
+            case 'tr-filter': C.filter = ['all', 'pending', 'done'].includes(el.dataset.f) ? el.dataset.f : 'all'; H.render(); break;
+            case 'tr-area': C.area = ['all', 'personal', 'work'].includes(el.dataset.a) ? el.dataset.a : 'all'; H.render(); break;
+            case 'tr-avance': go('avance'); loadMine(); break;
+            case 'tr-plan': go('plan', { planId: id }); break;
+            case 'tr-act': go('act', { itemId: id }); break;
+            case 'tr-main': await setMain(id, el.dataset.on === '1'); break;
             case 'tr-accept': await answer(id, 'accept'); break;
             case 'tr-decline': await answer(id, 'decline'); break;
             case 'tr-block': await answer(id, 'block'); break;
@@ -363,48 +937,110 @@ window.MiTrain = function MiTrain(H) {
             case 'tr-finish': await mark(id, 'done'); break;
             case 'tr-undo': await mark(id, 'undo'); break;
             case 'tr-material': break; // es una liga: el navegador la abre en otra pestaña
-            case 'tr-new': C.form = newForm('plan'); S.modal = { type: 'tr-form' }; H.render(); break;
-            case 'tr-addpeople': C.form = newForm('people', id, el.dataset.self === '1'); S.modal = { type: 'tr-form' }; H.render(); break;
-            case 'tr-additem': if (C.form && C.form.items.length < MAX_ITEMS) { C.form.items.push(blankItem()); C.form.focus = `[data-tri="${C.form.items.length - 1}"][data-trf="title"]`; H.render(); } break;
-            case 'tr-rmitem': if (C.form && C.form.items.length > 1 && i >= 0) { C.form.items.splice(i, 1); H.render(); } break;
-            case 'tr-addperson': if (C.form && C.form.people.length < MAX_PEOPLE) { C.form.people.push(blankPerson()); C.form.focus = `[data-trp="${C.form.people.length - 1}"][data-trf="phone"]`; H.render(); } break;
-            case 'tr-rmperson': if (C.form && C.form.people.length > 1 && i >= 0) { C.form.people.splice(i, 1); H.render(); } break;
-            case 'tr-cancel': C.form = null; S.modal = null; H.render(); break;
-            case 'tr-result-ok': S.modal = null; H.render(); break;
+            case 'tr-entregar': await entregar(id); break;
+            case 'tr-test-start': await startTest(id, false); break;
+            case 'tr-pick': pick(i); break;
+            case 'tr-tnext': tnext(); break;
+            case 'tr-tprev': if (C.test && C.test.idx > 0) { C.test.idx -= 1; C.test.error = ''; H.render(); window.scrollTo(0, 0); } break;
+            case 'tr-tleave': C.test = null; back(); break;
+            case 'tr-res-next': { const r = C.result; popTo(['act', 'plan', 'test', 'result']); C.planId = r && r.plan ? r.plan.id : C.planId; C.screen = 'plan'; go('act', { itemId: id }); break; }
+            case 'tr-res-plan': popTo(['act', 'plan', 'test', 'result']); C.planId = id || C.planId; C.screen = 'plan'; C.result = null; H.render(); window.scrollTo(0, 0); break;
+            case 'tr-res-again': C.result = null; await startTest(id, true); break;
+            // lo que asigné
+            case 'tr-seg': C.seg = el.dataset.s === 'plans' ? 'plans' : 'grade'; H.render(); break;
+            case 'tr-oplan': go('oplan', { oplanId: id }); break;
+            case 'tr-grade': await doGrade(Number(el.dataset.a), id, false); break;
+            case 'tr-fix': await doGrade(Number(el.dataset.a), id, true); break;
+            case 'tr-addpeople': C.pform = newPform(id, el.dataset.self === '1'); S.modal = { type: 'tr-pform' }; H.render(); break;
             case 'tr-closeask': S.modal = { type: 'tr-close', id }; H.render(); break;
-            case 'tr-close-do': { const m = S.modal; S.modal = null; try { await H.api('DELETE', `/training/plans/${m.id}`); H.toast(T('tr_toast_closed')); } catch (e) { bad(e); } H.render(); loadPlans(); H.reloadMe(); break; }
+            case 'tr-close-do': { const m = S.modal; S.modal = null; try { await H.api('DELETE', `/training/plans/${m.id}`); H.toast(T('tr_toast_closed')); if (C.screen === 'oplan') { C.stack = []; C.screen = 'assigned'; } } catch (e) { bad(e); } H.render(); loadPlans(); H.reloadMe(); break; }
             case 'tr-rmassign': S.modal = { type: 'tr-rm', id }; H.render(); break;
             case 'tr-rm-do': { const m = S.modal; S.modal = null; try { await H.api('DELETE', `/training/assigns/${m.id}`); H.toast(T('tr_toast_removed')); } catch (e) { bad(e); } H.render(); loadPlans(); break; }
+            // armar un plan
+            case 'tr-new': C.form = newForm(); C.formFrom = isOwnerScreen() ? 'assigned' : 'mine'; go('form'); rerender('#mi-tr-name'); break;
+            case 'tr-cancel-form': onBack(); break;
+            case 'tr-leave-do': S.modal = null; closeForm(); break;
+            case 'tr-step2': step2(); break;
+            case 'tr-step1': if (f) { f.step = 1; f.error = ''; H.render(); window.scrollTo(0, 0); } break;
+            case 'tr-fchip': {
+                if (!f) break; const g = el.dataset.g; const v = el.dataset.v; const it = itemOf(f, s, i);
+                if (g === 'mode' && MODES.includes(v)) f.mode = v;
+                else if (g === 'pkind' && KINDS.includes(v)) f.pkind = f.pkind === v ? '' : v;
+                else if (g === 'area' && (v === 'work' || v === 'personal')) f.area = v;
+                else if (it && g === 'entrega' && ['none', 'link', 'text'].includes(v)) it.entrega = v;
+                else if (it && g === 'eval' && ['none', 'test', 'review'].includes(v)) { it.eval = v; if (v === 'review') it.resp = it.resp.filter((r) => r !== 'self'); if (v === 'test') it.entrega = 'none'; }
+                else if (it && g === 'onfail' && ['retry', 'fail'].includes(v)) it.onFail = v;
+                rerender(); break;
+            }
+            case 'tr-fresp': { const it = itemOf(f, s, i); if (it) { const v = el.dataset.v === 'self' ? 'self' : Number(el.dataset.v); it.resp = it.resp.includes(v) ? it.resp.filter((r) => r !== v) : [...it.resp, v]; rerender(); } break; }
+            case 'tr-addperson': if (el.dataset.pp) { const pf = C.pform; if (pf && pf.people.length < MAX_PEOPLE) { pf.people.push(blankPerson()); pf.focus = `[data-pp="${pf.people.length - 1}"][data-trf="phone"]`; H.render(); } } else if (f && f.people.length < MAX_PEOPLE) addPersonTo(f); break;
+            case 'tr-rmperson':
+                if (el.dataset.pp) { const pf = C.pform; if (pf && pf.people.length > 1 && i >= 0) { pf.people.splice(i, 1); H.render(); } }
+                else if (f && i >= 0 && f.people[i]) { const gone = f.people[i].uid; f.people.splice(i, 1); f.sections.forEach((sc) => sc.items.forEach((it) => { it.resp = it.resp.filter((r) => r !== gone); })); rerender(); }
+                break;
+            case 'tr-addsec': if (f && f.sections.length < MAX_SECTIONS && flatOf(f).length < MAX_ITEMS) { f.sections.push(blankSec()); rerender(`[data-trf="stitle"][data-s="${f.sections.length - 1}"]`); } break;
+            case 'tr-rmsec': if (f && f.sections.length > 1 && f.sections[s]) { const gone = f.sections[s].uid; f.sections.splice(s, 1); f.sections.forEach((sc) => { if (sc.dep === gone) sc.dep = 0; }); rerender(); } break;
+            case 'tr-additem': if (f && f.sections[s] && flatOf(f).length < MAX_ITEMS) { f.sections[s].items.push(blankItem()); rerender(`[data-trf="title"][data-s="${s}"][data-i="${f.sections[s].items.length - 1}"]`); } break;
+            case 'tr-rmitem': if (f && f.sections[s] && f.sections[s].items.length > 1 && f.sections[s].items[i]) { const gone = f.sections[s].items[i].uid; f.sections[s].items.splice(i, 1); f.sections.forEach((sc) => sc.items.forEach((it) => { if (it.dep === gone) it.dep = 0; })); rerender(); } break;
+            case 'tr-edittest': { const it = itemOf(f, s, i); if (it) { f.ts = s; f.ti = i; if (!it.questions.length) it.questions.push(blankQ()); f.step = 'test'; f.error = ''; H.render(); window.scrollTo(0, 0); } break; }
+            case 'tr-savetest': saveTest(); break;
+            case 'tr-addq': { const it = itemOf(f, f && f.ts, f && f.ti); if (it && it.questions.length < MAX_QUESTIONS) { it.questions.push(blankQ()); rerender(`[data-trq="${it.questions.length - 1}"][data-trf="qtext"]`); } break; }
+            case 'tr-rmq': { const it = itemOf(f, f && f.ts, f && f.ti); const q = Number(el.dataset.q); if (it && it.questions[q]) { it.questions.splice(q, 1); rerender(); } break; }
+            case 'tr-addopt': { const it = itemOf(f, f && f.ts, f && f.ti); const q = it && it.questions[Number(el.dataset.q)]; if (q && q.options.length < 5) { q.options.push(''); rerender(`[data-trq="${el.dataset.q}"][data-tro="${q.options.length - 1}"]`); } break; }
+            case 'tr-rmopt': { const it = itemOf(f, f && f.ts, f && f.ti); const q = it && it.questions[Number(el.dataset.q)]; const o = Number(el.dataset.o); if (q && q.options.length > 2 && o >= 0 && o < q.options.length) { q.options.splice(o, 1); if (q.correct === o) q.correct = -1; else if (q.correct > o) q.correct -= 1; rerender(); } break; }
+            case 'tr-qcorrect': { const it = itemOf(f, f && f.ts, f && f.ti); const q = it && it.questions[Number(el.dataset.q)]; if (q) { q.correct = Number(el.dataset.o); rerender(); } break; }
+            case 'tr-fsave': await saveForm(); break;
+            case 'tr-cancel': C.pform = null; S.modal = null; H.render(); break;
+            case 'tr-result-ok': S.modal = null; H.render(); break;
             case 'tr-download': await download(); break;
             case 'tr-data-ask': S.modal = { type: 'tr-data' }; H.render(); break;
             default: break;
         }
     }
     function submit(form) {
-        if (form.id === 'mi-tr-form') saveForm();
+        if (form.id === 'mi-tr-pform') savePform();
         else if (form.id === 'mi-tr-data-form') submitData();
     }
-    // Al escribir se guarda en el borrador sin repintar la ventana (así no se pierde el cursor)
+    // Al escribir se guarda en el borrador sin repintar (así no se pierde el cursor)
     function input(event) {
-        const t = event.target; if (!t) return false;
+        const t = event.target; if (!t || !t.dataset) return false;
+        const d = t.dataset;
         if (t.id === 'mi-tr-data-pin') { t.value = t.value.replace(/\D+/g, '').slice(0, 6); return true; }
+        if (d.trd) { const dr = draftOf(Number(d.id)); if (d.trd === 'url') dr.url = t.value; else if (d.trd === 'text') dr.text = t.value; return true; }
+        if (d.trg) {
+            const g = C.grading[d.k]; if (!g) return true;
+            if (d.trg === 'grade') { g.grade = t.value; const n = String(t.value).trim() === '' ? NaN : Number(t.value); t.parentElement.querySelectorAll('.tr-vd').forEach((x) => x.remove()); t.insertAdjacentHTML('afterend', verdictHtml(n, Number(d.min) || 70)); }
+            else if (d.trg === 'note') g.note = t.value;
+            return true;
+        }
+        if (d.pp !== undefined) { const pf = C.pform; const p = pf && pf.people[Number(d.pp)]; if (p && (d.trf === 'phone' || d.trf === 'alias')) p[d.trf] = t.value; return true; }
         const f = C.form; if (!f) return false;
         if (t.id === 'mi-tr-name') { f.name = t.value; return true; }
         if (t.id === 'mi-tr-note') { f.note = t.value; return true; }
-        const d = t.dataset || {};
-        if (d.tri !== undefined && ['title', 'url', 'due'].includes(d.trf) && f.items[Number(d.tri)]) { f.items[Number(d.tri)][d.trf] = t.value; return true; }
-        if (d.trp !== undefined && ['phone', 'alias'].includes(d.trf) && f.people[Number(d.trp)]) { f.people[Number(d.trp)][d.trf] = t.value; return true; }
+        if (d.trp !== undefined) { const p = f.people[Number(d.trp)]; if (p && (d.trf === 'phone' || d.trf === 'alias')) p[d.trf] = t.value; return true; }
+        if (d.trq !== undefined) {
+            const it = itemOf(f, f.ts, f.ti); const q = it && it.questions[Number(d.trq)]; if (!q) return true;
+            if (d.trf === 'qtext') q.text = t.value; else if (d.trf === 'qopt' && d.tro !== undefined && Number(d.tro) < q.options.length) q.options[Number(d.tro)] = t.value;
+            return true;
+        }
+        if (d.trf === 'stitle') { const sc = f.sections[Number(d.s)]; if (sc) sc.title = t.value; return true; }
+        if (d.s !== undefined && d.i !== undefined && ['title', 'descr', 'url', 'due', 'passMin', 'attempts'].includes(d.trf)) { const it = itemOf(f, Number(d.s), Number(d.i)); if (it) it[d.trf] = t.value; return true; }
         return false;
     }
     function change(event) {
-        const t = event.target; if (!t) return false;
-        if (t.dataset && t.dataset.trself && C.form) { C.form.self = !!t.checked; return true; }
-        if (t.dataset && t.dataset.tri !== undefined && C.form) return input(event);
+        const t = event.target; if (!t || !t.dataset) return false;
+        const d = t.dataset;
+        if (d.trself && C.form) { C.form.self = !!t.checked; if (!t.checked) C.form.sections.forEach((sc) => sc.items.forEach((it) => { it.resp = it.resp.filter((r) => r !== 'self'); })); return true; }
+        if (d.trpself && C.pform) { C.pform.self = !!t.checked; return true; }
+        const f = C.form;
+        if (f && d.trf === 'sdep') { const sc = f.sections[Number(d.s)]; if (sc) sc.dep = Number(t.value) || 0; return true; }
+        if (f && d.trf === 'dep') { const it = itemOf(f, Number(d.s), Number(d.i)); if (it) it.dep = Number(t.value) || 0; return true; }
+        if (f && d.s !== undefined && d.i !== undefined && d.trf === 'due') return input(event);
         return false;
     }
-    window.addEventListener('online', () => { if (S.token && S.view === 'training') { C.offlineShown = false; reload(); } });
-    function afterMe() { if (visible()) loadCache(); }
-    function reset() { C.screen = 'mine'; C.mine = null; C.plans = null; C.error = ''; C.form = null; C.result = null; C.seqM += 1; C.seqP += 1; C.markBusy = {}; C.offlineShown = false; }
+    window.addEventListener('online', () => { if (S.token && S.view === 'training' && !C.form && C.screen !== 'test') { C.offlineShown = false; reload(); } });
+    function afterMe() { if (visible() && !C.mine) loadCache(); }
+    function reset() { C.screen = 'mine'; C.stack = []; C.mine = null; C.plans = null; C.toGrade = []; C.error = ''; C.form = null; C.pform = null; C.test = null; C.result = null; C.drafts = {}; C.grading = {}; C.seqM += 1; C.seqP += 1; C.markBusy = {}; C.offlineShown = false; }
     // Al CERRAR la sesión a propósito, lo último visto en este aparato se borra con ella
     function purgeLocal(key) { const k = key || phoneKey(); if (k) H.store.del(`trc.${k}`); }
     // El texto de un aviso de la campana (mi-app.js lo pide): nunca más que el nombre del plan y de quien lo manda

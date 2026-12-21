@@ -40,7 +40,7 @@ const TXT = {
         hm_f_month: 'Saldo de {month}', hm_f_in: 'Entran', hm_f_out: 'Salen', hm_f_budget: 'Te quedan {amt} de tu presupuesto del mes.', hm_f_over: 'Ya pasaste tu presupuesto del mes por {amt}.', hm_f_empty: 'Aún no anotas movimientos este mes.',
         hm_f_consent: 'Acepta el aviso de privacidad para ver tu resumen.', hm_f_loading: 'Cargando tu resumen…', hm_f_err: 'No pudimos cargar tu resumen. Ábrelo para verlo.',
         hm_i_unit: 'por pedir', hm_i_unit1: 'por pedir', hm_i_ok: 'Al día', hm_i_ok_s: 'No te falta pedir ninguna factura.', hm_i_err: 'Ábrelo para ver tus facturas.', hm_i_loading: 'Cargando…',
-        hm_n_unit: 'notas', hm_n_unit1: 'nota', hm_n_none: 'Aún sin notas', hm_n_cats1: '1 categoría', hm_n_cats: '{n} categorías', hm_c_unit: 'eventos', hm_c_unit1: 'evento', hm_c_none: 'Aún sin eventos', hm_c_sub: 'Tus fechas y lo que pasó.', hm_tp_unit: 'guardados', hm_tp_unit1: 'guardado', hm_tp_none: 'Aún sin guardados', hm_tp_sub: 'Un consejo corto cada día.', hm_tr_none: 'Aún sin planes', hm_tr_unit: 'planes', hm_tr_unit1: 'plan', hm_tr_inv: 'invitaciones', hm_tr_inv1: 'invitación', hm_tr_sub: 'Tus capacitaciones, paso a paso.',
+        hm_n_unit: 'notas', hm_n_unit1: 'nota', hm_n_none: 'Aún sin notas', hm_n_cats1: '1 categoría', hm_n_cats: '{n} categorías', hm_c_unit: 'eventos', hm_c_unit1: 'evento', hm_c_none: 'Aún sin eventos', hm_c_sub: 'Tus fechas y lo que pasó.', hm_tp_unit: 'guardados', hm_tp_unit1: 'guardado', hm_tp_none: 'Aún sin guardados', hm_tp_sub: 'Un consejo corto cada día.', hm_tr_none: 'Aún sin planes', hm_tr_unit: 'planes', hm_tr_unit1: 'plan', hm_tr_inv: 'invitaciones', hm_tr_inv1: 'invitación', hm_tr_sub: 'Tus capacitaciones, paso a paso.', hm_tr_goal: 'MI OBJETIVO', hm_tr_line: '{done} de {total} actividades', hm_tr_gr: 'Calificación {g}', hm_tr_nogr: 'Aún sin calificación', hm_tr_all: 'Todas', hm_tr_pend: 'Pendientes', hm_tr_fin: 'Terminadas', hm_tr_r_gr: 'Mi calificación', hm_tr_r_co: 'Mis capacitaciones', hm_tr_of100: 'de 100', hm_tr_nonote: 'sin nota', hm_tr_empty: 'Aún no tienes un objetivo. Arma un plan o acepta uno y aquí verás tu avance.', hm_tr_aria: 'Tu objetivo: {pct} por ciento',
         hm_s_unit: 'espacios', hm_s_unit1: 'espacio', hm_s_none: 'Aún sin espacios', hm_s_notices1: '1 aviso nuevo.', hm_s_notices: '{n} avisos nuevos.', hm_s_quiet: 'Sin avisos nuevos.', hm_s_consent: 'Acepta el aviso de privacidad para empezar.',
         hm_l_sub: 'Pide o sigue tu préstamo con un prestamista aliado.', hm_o_sub: 'Mira las oportunidades y avisa cuál te interesa.', hm_req_sub: 'El equipo de SGN la está revisando.',
         hm_sheet_open: 'Abrir', hm_sheet_add_expense: '＋ Anotar gasto', hm_sheet_add_inv: '＋ Gasto a facturar', hm_sheet_info: 'Qué es este servicio', hm_sheet_close: 'Cerrar',
@@ -80,7 +80,7 @@ const TXT = {
         hm_f_month: 'Balance for {month}', hm_f_in: 'In', hm_f_out: 'Out', hm_f_budget: 'You have {amt} left in this month’s budget.', hm_f_over: 'You are over this month’s budget by {amt}.', hm_f_empty: 'You have not noted any entries this month.',
         hm_f_consent: 'Accept the privacy notice to see your summary.', hm_f_loading: 'Loading your summary…', hm_f_err: 'We could not load your summary. Open it to see it.',
         hm_i_unit: 'to request', hm_i_unit1: 'to request', hm_i_ok: 'All caught up', hm_i_ok_s: 'You have no invoice left to request.', hm_i_err: 'Open it to see your invoices.', hm_i_loading: 'Loading…',
-        hm_n_unit: 'notes', hm_n_unit1: 'note', hm_n_none: 'No notes yet', hm_n_cats1: '1 category', hm_n_cats: '{n} categories', hm_c_unit: 'events', hm_c_unit1: 'event', hm_c_none: 'No events yet', hm_c_sub: 'Your dates and what happened.', hm_tp_unit: 'saved', hm_tp_unit1: 'saved', hm_tp_none: 'Nothing saved yet', hm_tp_sub: 'A short tip every day.', hm_tr_none: 'No plans yet', hm_tr_unit: 'plans', hm_tr_unit1: 'plan', hm_tr_inv: 'invitations', hm_tr_inv1: 'invitation', hm_tr_sub: 'Your trainings, step by step.',
+        hm_n_unit: 'notes', hm_n_unit1: 'note', hm_n_none: 'No notes yet', hm_n_cats1: '1 category', hm_n_cats: '{n} categories', hm_c_unit: 'events', hm_c_unit1: 'event', hm_c_none: 'No events yet', hm_c_sub: 'Your dates and what happened.', hm_tp_unit: 'saved', hm_tp_unit1: 'saved', hm_tp_none: 'Nothing saved yet', hm_tp_sub: 'A short tip every day.', hm_tr_none: 'No plans yet', hm_tr_unit: 'plans', hm_tr_unit1: 'plan', hm_tr_inv: 'invitations', hm_tr_inv1: 'invitation', hm_tr_sub: 'Your trainings, step by step.', hm_tr_goal: 'MY GOAL', hm_tr_line: '{done} of {total} activities', hm_tr_gr: 'Grade {g}', hm_tr_nogr: 'No grade yet', hm_tr_all: 'All', hm_tr_pend: 'Pending', hm_tr_fin: 'Finished', hm_tr_r_gr: 'My grade', hm_tr_r_co: 'My trainings', hm_tr_of100: 'out of 100', hm_tr_nonote: 'no grade', hm_tr_empty: 'You have no goal yet. Make a plan or accept one and your progress will show here.', hm_tr_aria: 'Your goal: {pct} percent',
         hm_s_unit: 'spaces', hm_s_unit1: 'space', hm_s_none: 'No spaces yet', hm_s_notices1: '1 new notice.', hm_s_notices: '{n} new notices.', hm_s_quiet: 'No new notices.', hm_s_consent: 'Accept the privacy notice to start.',
         hm_l_sub: 'Ask for or follow your loan with an allied lender.', hm_o_sub: 'See the opportunities and say which one interests you.', hm_req_sub: 'The SGN team is reviewing it.',
         hm_sheet_open: 'Open', hm_sheet_add_expense: '＋ Note an expense', hm_sheet_add_inv: '＋ Expense to invoice', hm_sheet_info: 'What this service is', hm_sheet_close: 'Close',
@@ -461,6 +461,19 @@ window.MiHome = function MiHome(H) {
         const two = `<span class="hm-k2"><span><small>${esc(T('hm_g_pend'))}</small><b>${amt(i.pending)}</b></span><span><small>${esc(T('hm_g_billed'))}</small><b>${amt(i.billed)}</b></span></span>`;
         return head + bar + lg + two;
     }
+    // Capacitación (Daniel, 2026-12-21): MI OBJETIVO con su anillo, los tres números y los dos anillos (calificación y capacitaciones). Solo lo que /me ya trae; nunca el nombre de una actividad
+    function trainKpi(u) {
+        const tr = S.me && S.me.training; const inv = Number(tr && tr.invites) || 0;
+        if (!tr || (!tr.all && !inv)) return `<span class="hm-sub">${esc(T('hm_tr_empty'))}</span>`;
+        if (!tr.all) { const m = metricOf('training'); return (m.big ? `<span class="hm-big${m.small ? ' hm-bs' : ''}">${esc(m.big)}${m.unit ? `<small>${esc(m.unit)}</small>` : ''}</span>` : '') + (m.sub ? `<span class="hm-sub">${esc(m.sub)}</span>` : ''); }
+        const g = tr.goal;
+        const ring = (pct, big, small, label, col, cls) => `<span class="hm-dn ${cls || 'hm-trr-dn'}" role="img" aria-label="${esc(label)}"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="none" stroke="var(--mi-soft)" stroke-width="5"/><circle cx="21" cy="21" r="16" pathLength="100" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${Math.max(0, Math.min(100, pct)).toFixed(1)} 100"/></svg><span class="hm-dn-c"><b>${esc(big)}</b>${small ? `<small>${esc(small)}</small>` : ''}</span></span>`;
+        const goal = g ? `<span class="hm-kdn">${ring(g.pct, `${g.pct}%`, `${g.done}/${g.total}`, T('hm_tr_aria', { pct: g.pct }), 'var(--svc)', 'hm-tr-ring')}<span class="hm-kf"><span><small>${esc(T('hm_tr_goal'))}</small><b>${esc(g.name)}</b></span><span><small>${esc(T('hm_tr_line', { done: g.done, total: g.total }))}</small><b>${esc(g.grade === null || g.grade === undefined ? T('hm_tr_nogr') : T('hm_tr_gr', { g: g.grade }))}</b></span></span></span>` : '';
+        const k3 = `<span class="hm-k3"><span><small>${esc(T('hm_tr_all'))}</small><b>${tr.all}</b></span><span><small>${esc(T('hm_tr_pend'))}</small><b style="color:var(--mi-warn)">${tr.pending}</b></span><span><small>${esc(T('hm_tr_fin'))}</small><b style="color:var(--mi-ok)">${tr.done}</b></span></span>`;
+        const hasG = tr.avg !== null && tr.avg !== undefined; const pc = tr.all ? Math.round((tr.done / tr.all) * 100) : 0;
+        const rings = `<span class="hm-trr"><span>${ring(hasG ? tr.avg : 0, hasG ? String(tr.avg) : '—', hasG ? T('hm_tr_of100') : T('hm_tr_nonote'), `${T('hm_tr_r_gr')}: ${hasG ? tr.avg : T('hm_tr_nonote')}`, 'var(--mi-warn)')}<small>${esc(T('hm_tr_r_gr'))}</small></span><span>${ring(pc, `${pc}%`, `${tr.done}/${tr.all}`, `${T('hm_tr_r_co')}: ${pc}%`, 'var(--mi-ok)')}<small>${esc(T('hm_tr_r_co'))}</small></span></span>`;
+        return goal + k3 + rings;
+    }
     function spacesKpi(u) {
         const sp = S.me && S.me.spaces;
         if (sp && sp.needsConsent) return `<span class="hm-sub">${esc(T('hm_s_consent'))}</span>`;
@@ -483,6 +496,7 @@ window.MiHome = function MiHome(H) {
         if (svc === 'finance') body = HM.fin && HM.fin.ok ? finKpi(HM.fin) : finBody();
         else if (svc === 'invoices') body = invKpi();
         else if (svc === 'spaces') body = spacesKpi(u);
+        else if (svc === 'training') body = trainKpi(u);
         else {
             const m = metricOf(svc);
             const stateOnly = svc === 'loans' || svc === 'invest' || svc === 'connect' || svc === 'gps'; // sin números propios todavía: solo su estado (la prueba)

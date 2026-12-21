@@ -367,3 +367,14 @@
 @media (prefers-reduced-motion: reduce) { .hm-mb, .hm-pinned .hm-mb { transition: none; transform: none; } }
 /* el nombre del servicio, arriba en su ficha, también regresa al resumen (Daniel, 2026-12-21) */
 .hm-ovb { border: 0; background: transparent; padding: 0; min-height: 2.75rem; cursor: pointer; text-align: start; }
+
+/* Capacitación en el inicio de Umbral (Daniel, 2026-12-21): tres números y los dos anillos */
+.hm-k3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.hm-k3 > span { display: grid; gap: .05rem; justify-items: center; background: var(--mi-soft); border-radius: 12px; padding: .4rem .3rem; min-width: 0; }
+.hm-k3 small { font-size: .66rem; color: var(--mi-muted); font-weight: 700; overflow-wrap: anywhere; text-align: center; }
+.hm-k3 b { font-size: 1.15rem; }
+.hm-trr { display: flex; align-items: flex-start; justify-content: space-around; gap: .5rem; }
+.hm-trr > span { display: grid; justify-items: center; gap: .15rem; min-width: 0; }
+.hm-trr small { font-size: .68rem; font-weight: 700; color: var(--mi-muted); text-align: center; overflow-wrap: anywhere; }
+.hm-trr-dn { width: 4.4rem; height: 4.4rem; }
+.hm-trr-dn .hm-dn-c b { font-size: 1rem; }
