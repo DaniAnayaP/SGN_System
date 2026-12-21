@@ -50,7 +50,7 @@ const TXT = {
     },
 };
 const MODES = ['full', 'one', 'none'];
-const TYPES = ['appt', 'space', 'learn', 'offer', 'news', 'invoice', 'support', 'calendar', 'notes']; // «news» (Novedades) sale completa de fábrica: es lo mismo para todos, sin datos de la persona
+const TYPES = ['appt', 'space', 'learn', 'offer', 'news', 'invoice', 'support', 'calendar', 'notes', 'training']; // «news» (Novedades) sale completa de fábrica: es lo mismo para todos, sin datos de la persona
 const MODE_RECOMMENDED = 'one';
 const SW_URL = '/mi-sw.js'; const SW_SCOPE = '/mi/';
 
