@@ -225,6 +225,7 @@ const BY_ACT = {
     'nt-download': 'nt_download', 'nt-data-ask': 'nt_datadel', 'nt-queue-ask': 'nt_queue', 'nt-failed-discard': 'nt_failed', 'nt-del-do': 'nt_del_do', 'nt-discard-do': 'nt_discard_do', 'nt-queue-discard-do': 'nt_queue_do', 'nt-cat-del-do': 'nt_catdel_do', 'nt-logout-do': 'nt_logout_do',
     'cal-open': 'svc_open', 'cal-umbral': 'cal_umbral', 'cal-tab': 'cal_tab', 'cal-prev': 'cal_prev', 'cal-next': 'cal_next', 'cal-today': 'cal_today', 'cal-day': 'cal_day', 'cal-day-open': 'cal_day', 'cal-new': 'cal_new', 'cal-ev': 'cal_ev', 'cal-notes': 'cal_notes', 'cal-mode': 'cal_mode', 'cal-more': 'cal_more', 'cal-layer': 'cal_layer', 'cal-filter': 'cal_filter', 'cal-retry': 'cal_retry',
     'cal-color': 'cal_color', 'cal-remind': 'cal_remind', 'cal-clear': 'cal_clear', 'cal-cancel': 'cal_cancel', 'cal-del-ask': 'cal_delask', 'cal-download': 'cal_download', 'cal-data-ask': 'cal_datadel', 'cal-queue-ask': 'cal_queue', 'cal-failed-discard': 'cal_failed', 'cal-del-do': 'cal_del_do', 'cal-discard-do': 'cal_discard_do', 'cal-queue-discard-do': 'cal_queue_do', 'cal-logout-do': 'cal_logout_do',
+    'cal-view': 'cal_view', 'cal-ym': 'cal_ym', 'cal-open-day': 'cal_openday', 'cal-cmp-start': 'cal_cmp', 'cal-cmp-exit': 'cal_cmpexit', 'cal-cmp-rm': 'cal_cmprm', 'cal-cmp-pick': 'cal_cmppick',
     'act-cat-open': 'act_cat', 'act-opts-open': 'act_opts', 'act-download': 'act_download',
 };
 // Conecta (2026-12-19, pieza 1): la bandeja y la conversación con el negocio (mi-conn.js); cada botón trae su explicación (m_conn_*)
@@ -234,7 +235,7 @@ Object.assign(BY_ACT, { 'conn-open': 'svc_open', 'conn-umbral': 'conn_umbral', '
     'nt-sh-edit', 'nt-sh-save', 'nt-sh-cancel', 'nt-sh-leave-ask', 'nt-sh-back', 'nt-sh-more', 'nt-sh-status', 'nt-sh-add-item', 'nt-sh-rm-item', 'nt-sh-retry'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); });
 const TABS = ['home', 'services', 'allies', 'news', 'act', 'me'];
 // Los botones que solo cambian de pantalla: su explicación trae «Ir ahí» (así se puede recorrer toda la app con el Modo ayuda prendido)
-const NAV = new Set(['tab', 'me-open', 'me-back', 'al-open', 'al-home-open', 'al-back', 'svc-open', 'svc-consent', 'svc-back', 'fin-open', 'fin-home', 'fin-sub', 'fin-item-open', 'fin-item-back', 'fin-item-new', 'fin-item-edit', 'fin-item-form-back', 'fin-ev-open', 'fin-val-open', 'inv-open', 'inv-home', 'svcnav-umbral', 'svcnav-more', 'inv-main', 'inv-ents', 'sp-sub', 'sp-list', 'adv-section', 'ln-section', 'ln-pick', 'ln-back-home', 'ln-back-pick', 'adv-pick', 'adv-back-home', 'adv-back-pick', 'opp-open', 'opp-pick', 'opp-back', 'opp-back-detail', 'opp-back-pick', 'opp-profile', 'opp-profile-back', 'learn-back', 'sp-open', 'sp-open-space', 'nt-open', 'nt-umbral', 'nt-tab', 'nt-open-note', 'nt-back', 'nt-cat-open', 'cal-open', 'cal-umbral', 'cal-tab', 'cal-day-open', 'notices-back', 'act-back', 'dt-news', 'dt-next', 'dt-see', 'dt-fest', 'dt-back', 'nt-sh-open', 'nt-sh-note', 'nt-sh-back']);
+const NAV = new Set(['tab', 'me-open', 'me-back', 'al-open', 'al-home-open', 'al-back', 'svc-open', 'svc-consent', 'svc-back', 'fin-open', 'fin-home', 'fin-sub', 'fin-item-open', 'fin-item-back', 'fin-item-new', 'fin-item-edit', 'fin-item-form-back', 'fin-ev-open', 'fin-val-open', 'inv-open', 'inv-home', 'svcnav-umbral', 'svcnav-more', 'inv-main', 'inv-ents', 'sp-sub', 'sp-list', 'adv-section', 'ln-section', 'ln-pick', 'ln-back-home', 'ln-back-pick', 'adv-pick', 'adv-back-home', 'adv-back-pick', 'opp-open', 'opp-pick', 'opp-back', 'opp-back-detail', 'opp-back-pick', 'opp-profile', 'opp-profile-back', 'learn-back', 'sp-open', 'sp-open-space', 'nt-open', 'nt-umbral', 'nt-tab', 'nt-open-note', 'nt-back', 'nt-cat-open', 'cal-open', 'cal-umbral', 'cal-tab', 'cal-day-open', 'cal-view', 'cal-ym', 'cal-open-day', 'notices-back', 'act-back', 'dt-news', 'dt-next', 'dt-see', 'dt-fest', 'dt-back', 'nt-sh-open', 'nt-sh-note', 'nt-sh-back']);
 ['conn-open', 'conn-umbral', 'conn-tab', 'conn-back', 'conn-thread', 'conn-start'].forEach((a) => NAV.add(a)); // Conecta: los botones que solo cambian de pantalla traen «Ir ahí»
 
 window.MiHelp = function MiHelp(H) {
@@ -283,11 +284,13 @@ window.MiHelp = function MiHelp(H) {
             { k: 'notes5', sel: ['[data-act="nt-umbral"]'] },
         ] },
         // Calendario: abre el servicio en la pantalla del mes y espera a que el mes termine de cargar (la cuadrícula) o a que falle (el botón «Reintentar»): si no, «Tus días» y «Lo de ese día» se saltarían por no verse todavía. Sin conexión ni datos esos dos pasos se saltan solos; los de la barra de abajo siempre salen
-        calendar: { open: { tab: 'services', btn: '[data-act="cal-open"]', ready: '.cl-grid, [data-act="cal-retry"]' }, steps: [
+        calendar: { open: { tab: 'services', btn: '[data-act="cal-open"]', ready: '.cl-grid, .cl-yr, .cl-tg, [data-act="cal-retry"]' }, steps: [
+            { k: 'calv', sel: ['.cl-vsel'] },
             { k: 'cal1', sel: ['.cl-mbar'] },
             { k: 'cal2', sel: ['.cl-grid'] },
             { k: 'cal3', sel: ['.cl-day'] },
             { k: 'cal4', sel: ['[data-act="cal-new"]'] },
+            { k: 'calc', sel: ['[data-act="cal-cmp-start"]'] },
             { k: 'cal5', sel: ['[data-act="cal-tab"][data-screen="agenda"]'] },
             { k: 'cal6', sel: ['[data-act="cal-tab"][data-screen="layers"]'] },
             { k: 'cal7', sel: ['[data-act="cal-umbral"]'] },
