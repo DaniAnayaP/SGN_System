@@ -24,7 +24,7 @@ const { todayOf, mxToday } = require('./endDatesDb');
 const TEXT_MAX = 140;
 const ROWS_MAX = 200;
 const MAX_DAYS = 31; // «varios días seguidos»
-const PREVIOUS = 5; // las frases de los días anteriores que se enseñan
+const PREVIOUS = 7; // las frases de los días anteriores que se enseñan (Novedades › «Antes»: los últimos 7 días)
 const MODES = ['daily', 'day', 'range'];
 const LEVELS = ['platform'];
 

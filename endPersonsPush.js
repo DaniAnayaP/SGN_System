@@ -128,7 +128,7 @@ module.exports = function registerEndPersonsPush(app, deps) {
 
     // ---- lo que llega de la campana ----
     // Al activar el primer aparato: lo que ya existía se da por mandado (solo se avisa de lo nuevo)
-    function baseline(person) { const keys = noticesRoutes.collect(person).map((n) => n.key); if (keys.length) store.markPushSent(person.id, keys); }
+    function baseline(person) { const keys = noticesRoutes.collect(person, { push: true }).map((n) => n.key); if (keys.length) store.markPushSent(person.id, keys); }
     // Una persona: lo nuevo que todavía no se mandó. Devuelve cuántos avisos se mandaron (o se dejaron esperando el horario sin avisos: 0)
     function pollPerson(personId) {
         const person = store.getPerson(personId);
@@ -138,7 +138,7 @@ module.exports = function registerEndPersonsPush(app, deps) {
         const prefs = person.pushPrefs;
         const cutoff = Date.now() - FRESH_HOURS * 3600000;
         const toSend = []; const silent = [];
-        for (const n of noticesRoutes.collect(person)) {
+        for (const n of noticesRoutes.collect(person, { push: true })) {
             if (n.read || store.pushWasSent(personId, n.key)) continue; // lo que ya vio en la campana o ya se mandó no se manda
             const at = Date.parse(n.at);
             const type = ep.pushTypeOf(n);
