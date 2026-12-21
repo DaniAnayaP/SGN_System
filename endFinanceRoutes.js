@@ -78,6 +78,13 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         res.json({ ...fin.summary(personId(req), month), currency: req.fin.state.currency });
     });
 
+    // ---- últimos meses para el gráfico del Resumen (solo lectura; misma puerta y mismo límite que el resumen) ----
+    app.get('/api/public/mi/fin/trend', ...mid(), (req, res) => {
+        const to = ef.readTrendTo(req.query.to);
+        const count = ef.readTrendMonths(req.query.months);
+        res.json({ ...fin.trend(personId(req), to, count), currency: req.fin.state.currency });
+    });
+
     // ---- movimientos ----
     app.get('/api/public/mi/fin/movements', ...mid(), (req, res) => {
         const month = ef.readMonthOrAll(req.query.month);

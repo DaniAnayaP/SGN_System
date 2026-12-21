@@ -1,0 +1,25 @@
+/* «Probar demo» de Umbral (App 2, /mi): el botón de la entrada, el cuadro de las dos demos y la banda fija «Estás en la demo». Todo con los colores del tema (claro y oscuro) y sin nada que se salga de la pantalla a 320 px. */
+.dm-entry { margin: 0; text-align: center; font-size: .9rem; }
+.dm-link { border: 0; background: transparent; padding: .35rem .2rem; min-height: 2.2rem; color: var(--mi-text); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.dm-dlg h2 { margin: 0; }
+.dm-opts { display: grid; gap: .6rem; }
+.dm-opt { display: grid; gap: .25rem; text-align: left; width: 100%; padding: .85rem .9rem; border-radius: 14px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; cursor: pointer; min-height: 3.6rem; }
+.dm-opt b { font-size: 1rem; }
+.dm-opt span { color: var(--mi-muted); font-size: .86rem; line-height: 1.35; }
+.dm-opt:hover:not(:disabled), .dm-opt:focus-visible { border-color: var(--mi-primary); outline: 2px solid transparent; box-shadow: 0 0 0 2px var(--mi-primary); }
+.dm-opt.on { border-color: var(--mi-primary); box-shadow: 0 0 0 2px var(--mi-primary); }
+.dm-opt:disabled { opacity: .7; cursor: default; }
+.dm-busy { margin: 0; }
+/* la banda: fija arriba (la barra de siempre se pega justo debajo con --mi-demo-h) */
+.dm-band { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: .4rem; padding: calc(.3rem + env(safe-area-inset-top)) .6rem .3rem; min-height: 2.2rem; box-sizing: border-box; background: #2b2a33; color: #ffffff; font-size: .8rem; line-height: 1.2; border-bottom: 1px solid rgba(255, 255, 255, .25); }
+.dm-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-t small { opacity: .8; font-size: .76rem; }
+.dm-btn { flex: 0 0 auto; border: 1px solid rgba(255, 255, 255, .55); background: transparent; color: #ffffff; border-radius: 999px; padding: .15rem .65rem; min-height: 1.75rem; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.dm-btn:last-child { background: #ffffff; color: #2b2a33; border-color: #ffffff; }
+.dm-btn:disabled { opacity: .55; cursor: default; }
+.dm-btn:focus-visible { outline: 2px solid #ffd54a; outline-offset: 2px; }
+.dm-long { display: none; }
+.dm-short { display: inline; }
+@media (min-width: 420px) { .dm-btn .dm-long, .dm-t .dm-long { display: inline; } .dm-btn .dm-short { display: none; } }
+@media (max-width: 419px) { .dm-t small.dm-long { display: none; } }
+.mi-shell:has(.dm-band) .mi-top { top: var(--mi-demo-h, 2.4rem); }

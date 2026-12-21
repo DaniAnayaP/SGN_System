@@ -19,7 +19,7 @@ const TXT = {
         hv_btn: 'Elegir cómo ver el resumen', hv_sheet_t: 'Cómo ver tu resumen', hv_sheet_s: 'Elige el que más te guste. Se queda así en este teléfono.',
         hv_a: 'Título grande', hv_a_s: 'El título y el número, sencillos.', hv_b: 'Banda con números', hv_b_s: 'Una banda de color y cuántos servicios hay en cada estado.', hv_c: 'Número al centro', hv_c_s: 'El número enorme, con una cinta de colores.',
         hm_mid1: '1 activo', hm_mid: '{n} activos', hm_mid_of: 'de {t} servicios', hm_mid_0: '0 de {t}', hm_mid_0s: 'servicios',
-        hm_chip_s: 'activo de {t}', hm_chip_p: 'activos de {t}', hm_cap_lines: 'Toca una línea para ver cómo va.',
+        hm_chip_s: 'activo de {t}', hm_chip_p: 'activos de {t}', hm_cap_lines: 'Toca una línea para ver cómo va.', hm_strip_prev: 'Ver íconos anteriores', hm_strip_next: 'Ver íconos siguientes',
         // Las vistas de la tarjeta del anillo: el anillo y, a la derecha, UNA por cada servicio que ya tienes (Daniel, 2026-12-16)
         hm_k_open: 'Abrir {svc}', hm_k_back_aria: 'Volver al anillo', hm_k_next_aria: 'Ver {svc}', hm_k_pager: 'Vista de la tarjeta', hm_k_ring: 'Anillo',
         hm_k_trial: 'Prueba: quedan {n} días de {t}', hm_k_trial1: 'Prueba: queda {n} día de {t}',
@@ -47,7 +47,7 @@ const TXT = {
         hm_st2: 'Elegir tu primer servicio', hm_st2b: '{n} días gratis, sin tarjeta', hm_code: 'Tengo el código de un negocio', hm_first_cta: 'Elegir mi primer servicio',
         // Inicio por grupos (Daniel, 2026-12-21: «me gustó por grupo, pero con el warning de Necesita tu atención»)
         hm_attn_t: 'Necesita tu atención', hm_tag_new: 'Nuevo', hm_t_trn1: '1 invitación de capacitación', hm_t_trn: '{n} invitaciones de capacitación', hm_t_trn_s: 'Revísala en Capacitación',
-        hm_gp_money: 'Dinero', hm_gp_day: 'Mi día', hm_gp_learn: 'Aprender', hm_gp_talk: 'Comunicación', hm_soon: 'Próximamente',
+        hm_soon: 'Próximamente',
         hm_k_summary: 'Resumen', hm_mb: 'Tu Umbral · {n} de {t}', hm_mb_aria: 'Subir al resumen de Tu Umbral: {n} de {t} servicios',
     },
     en: {
@@ -59,7 +59,7 @@ const TXT = {
         hv_btn: 'Choose how to see your summary', hv_sheet_t: 'How to see your summary', hv_sheet_s: 'Pick the one you like most. It stays that way on this phone.',
         hv_a: 'Big title', hv_a_s: 'The title and the number, simple.', hv_b: 'Banner with numbers', hv_b_s: 'A color banner and how many services are in each state.', hv_c: 'Big number', hv_c_s: 'A huge number with a ribbon of colors.',
         hm_mid1: '1 active', hm_mid: '{n} active', hm_mid_of: 'of {t} services', hm_mid_0: '0 of {t}', hm_mid_0s: 'services',
-        hm_chip_s: 'active of {t}', hm_chip_p: 'active of {t}', hm_cap_lines: 'Tap a line to see how it is going.',
+        hm_chip_s: 'active of {t}', hm_chip_p: 'active of {t}', hm_cap_lines: 'Tap a line to see how it is going.', hm_strip_prev: 'Show previous icons', hm_strip_next: 'Show next icons',
         // The views of the ring card: the ring and, to the right, ONE for each service you already have (2026-12-16)
         hm_k_open: 'Open {svc}', hm_k_back_aria: 'Back to the ring', hm_k_next_aria: 'See {svc}', hm_k_pager: 'Card view', hm_k_ring: 'Ring',
         hm_k_trial: 'Trial: {n} of {t} days left', hm_k_trial1: 'Trial: {n} of {t} day left',
@@ -87,18 +87,11 @@ const TXT = {
         hm_st2: 'Pick your first service', hm_st2b: '{n} days free, no card', hm_code: 'I have a business code', hm_first_cta: 'Pick my first service',
         // Home by groups (2026-12-21)
         hm_attn_t: 'Needs your attention', hm_tag_new: 'New', hm_t_trn1: '1 training invitation', hm_t_trn: '{n} training invitations', hm_t_trn_s: 'Take a look in Training',
-        hm_gp_money: 'Money', hm_gp_day: 'My day', hm_gp_learn: 'Learn', hm_gp_talk: 'Communication', hm_soon: 'Coming soon',
+        hm_soon: 'Coming soon',
         hm_k_summary: 'Summary', hm_mb: 'Your Umbral · {n} of {t}', hm_mb_aria: 'Go up to the summary of Your Umbral: {n} of {t} services',
     },
 };
 const ORDER = ['finance', 'invoices', 'spaces', 'notes', 'calendar', 'tips', 'training', 'loans', 'invest', 'connect', 'gps']; // Consejos (2026-12-21) es el décimo: va junto a Calendario, y el anillo se reparte solo en 10 tramos
-// Los grupos de Inicio (Daniel, 2026-12-21): cada servicio vive en uno; un grupo sin servicios de la persona no se pinta
-const GROUPS = [
-    { id: 'money', key: 'hm_gp_money', svcs: ['finance', 'invoices', 'loans', 'invest'] },
-    { id: 'day', key: 'hm_gp_day', svcs: ['spaces', 'notes', 'calendar'] },
-    { id: 'learn', key: 'hm_gp_learn', svcs: ['tips', 'training'] },
-    { id: 'talk', key: 'hm_gp_talk', svcs: ['connect', 'gps'] },
-];
 const N = ORDER.length; // cuántos servicios tiene el anillo: de aquí salen los tramos, las líneas y los «N de {t}»
 const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', notes: '#B7791F', calendar: '#2A62C9', training: '#0E7490', tips: '#6B8E23', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B' };
 const SVG = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
@@ -207,8 +200,27 @@ window.MiHome = function MiHome(H) {
         const strip = document.querySelector('.hm-hero .hm-strip'); const on = strip && strip.querySelector('.hm-cn.on'); if (!on) return;
         strip.scrollLeft = Math.max(0, on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2);
     }
+    // las señales de la tira: flecha y degradado donde hay más íconos escondidos, y la barrita con la posición
+    function syncStrip(w) {
+        const s = w && w.querySelector('.hm-strip'); if (!s) return;
+        const max = s.scrollWidth - s.clientWidth; const x = s.scrollLeft;
+        w.classList.toggle('can-l', x > 3); w.classList.toggle('can-r', x < max - 3); w.classList.toggle('has-sc', max > 6);
+        const bar = w.querySelector('.hm-sbar i');
+        if (bar && max > 6) { const f = Math.min(1, s.clientWidth / s.scrollWidth); bar.style.width = `${(f * 100).toFixed(1)}%`; bar.style.left = `${((x / max) * (1 - f) * 100).toFixed(1)}%`; }
+    }
+    const syncStrips = () => document.querySelectorAll('.hm-stripw').forEach(syncStrip);
+    document.addEventListener('scroll', (event) => { const t = event.target; if (t && t.classList && t.classList.contains('hm-strip')) syncStrip(t.parentNode); }, { capture: true, passive: true });
+    const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    // la primera vez en este teléfono, la tira se mueve sola un poquito y regresa para mostrar que se desliza (una sola vez; sin movimiento si la persona pidió menos animaciones)
+    function nudgeStrip() {
+        const strip = document.querySelector('.hm-hero .hm-strip'); if (!strip || strip.scrollWidth <= strip.clientWidth + 8 || reducedMotion()) return;
+        if (H.store.get('homeStripHint', '0') === '1') return;
+        H.store.set('homeStripHint', '1');
+        const base = strip.scrollLeft; const room = strip.scrollWidth - strip.clientWidth; const dx = room - base > 40 ? 44 : -44;
+        window.setTimeout(() => { strip.scrollTo({ left: base + dx, behavior: 'smooth' }); window.setTimeout(() => strip.scrollTo({ left: base, behavior: 'smooth' }), 650); }, 700);
+    }
     function after() {
-        pin(); centerStrip();
+        pin(); centerStrip(); syncStrips(); nudgeStrip();
         const hero = document.querySelector('.hm-hero[data-pager]'); if (!hero || !HM.probe) return;
         const probe = document.createElement('div');
         probe.setAttribute('aria-hidden', 'true'); probe.setAttribute('inert', '');
@@ -413,9 +425,11 @@ window.MiHome = function MiHome(H) {
     const BACK = SVG('<path d="M15 6l-6 6 6 6"/>');
     // La TIRA DE ÍCONOS (Daniel, 2026-12-21, en lugar de los puntitos): «Resumen» y un ícono por cada servicio que tienes; se toca uno para saltar directo a él, sin ir de uno en uno. El de la vista actual va resaltado.
     function pagerBar(page, defs, kSvcs) {
-        const chip = (i, id, name, ico, color) => `<button type="button" id="mi-hm-dot-${i}" class="hm-cn${page === i ? ' on' : ''}" style="--svc:${color}${id === 'ring' ? ';--ico:var(--mi-ink)' : ''}" data-act="home-page" data-page="${i}"${page === i ? ' aria-current="true"' : ''}><span class="hm-cn-i" aria-hidden="true">${ico}</span><span class="hm-cn-t">${esc(name)}</span></button>`;
+        const longWord = (name) => String(name).split(/\s+/).some((w) => w.length >= 11); // una palabra larga (Capacitación, Inversiones) va en letra un poco más chica para que no se corte
+        const chip = (i, id, name, ico, color) => `<button type="button" id="mi-hm-dot-${i}" class="hm-cn${page === i ? ' on' : ''}" style="--svc:${color}${id === 'ring' ? ';--ico:var(--mi-ink)' : ''}" data-act="home-page" data-page="${i}"${page === i ? ' aria-current="true"' : ''}><span class="hm-cn-i" aria-hidden="true">${ico}</span><span class="hm-cn-t${longWord(name) ? ' lg' : ''}">${esc(name)}</span></button>`;
         const items = [chip(0, 'ring', T('hm_k_summary'), ICON.ring, 'var(--mi-primary)')].concat(kSvcs.map((id, k) => { const d = defs.find((x) => x.id === id) || { title: id, logo: '' }; return chip(k + 1, id, d.title, rawIcon(d.logo), COLOR[id]); }));
-        return `<div class="hm-strip" role="group" aria-label="${esc(T('hm_k_pager'))}">${items.join('')}</div>`;
+        // La tira se desliza de lado: donde hay más íconos escondidos se ven un degradado y una flecha (que también se toca), y debajo una barrita dice en qué parte vas (Daniel, 2026-12-21)
+        return `<div class="hm-stripw"><div class="hm-strip" role="group" aria-label="${esc(T('hm_k_pager'))}">${items.join('')}</div><button type="button" class="hm-sa l" data-act="home-strip" data-dir="-1" aria-label="${esc(T('hm_strip_prev'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><button type="button" class="hm-sa r" data-act="home-strip" data-dir="1" aria-label="${esc(T('hm_strip_next'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button><div class="hm-sbar" aria-hidden="true"><i></i></div></div>`;
     }
     function trialLine(u) { // los días que quedan de la prueba, con una barrita
         if (!u || u.state !== 'trial') return '';
@@ -509,33 +523,6 @@ window.MiHome = function MiHome(H) {
         return `<section class="hm-hero hm-k${anim ? ` hm-in-${anim}` : ''}" data-pager="1" style="--svc:${COLOR[d.id]}" aria-label="${esc(d.title)}"><div class="hm-top"><button type="button" id="mi-hm-back" class="hm-back" data-act="home-page" data-page="0" aria-label="${esc(T('hm_k_back_aria'))}">${BACK}</button><button type="button" class="hm-ov hm-ovs hm-ovb" data-act="home-page" data-page="0" aria-label="${esc(T('hm_k_back_aria'))}"><i aria-hidden="true"></i><span>${esc(d.title)}</span></button>${eye}</div>${kpiCard(d)}${pagerBar(page, defs, kSvcs)}</section>`;
     }
 
-    // ---------- los grupos (Daniel, 2026-12-21: «me gustó así por grupo») ----------
-    // Debajo de «Necesita tu atención»: Dinero · Mi día · Aprender · Comunicación. Cada servicio que tienes es una ficha con su número; al tocarla, la tarjeta de arriba salta a ese servicio (con la tira de íconos para ir a otro). Un grupo sin servicios tuyos no se pinta; no hay casillas vacías.
-    function tileBody(svc) {
-        const u = me(svc);
-        if (svc === 'finance') {
-            const f = HM.fin;
-            if (f && f.ok) return { big: amt(f.balance, f.cur), sub: T('hm_f_month', { month: monthName(`${f.month}-01`) }) };
-            if (f && f.consent === false) return { sub: T('hm_f_consent') };
-            if (f && f.err) return { sub: T('hm_f_err') };
-            return { sub: T('hm_f_loading') };
-        }
-        if (['loans', 'invest', 'connect', 'gps'].includes(svc) && u && u.state === 'trial') return {}; // sin números propios todavía: en prueba solo se ve su estado
-        const m = metricOf(svc);
-        return { big: m.big ? esc(m.big) + (m.unit ? `<small>${esc(m.unit)}</small>` : '') : '', small: !!m.small, sub: m.sub || '' };
-    }
-    function groupTile(d) {
-        const svc = d.id; const b = tileBody(svc);
-        return `<button type="button" class="hm-tile hm-gt" style="--svc:${COLOR[svc]}" data-act="home-svc" data-svc="${svc}"><span class="hm-gt-h"><span class="hm-d" aria-hidden="true">${rawIcon(d.logo)}</span><b>${esc(d.title)}</b></span>${b.big ? `<span class="hm-big${b.small ? ' hm-bs' : ''}">${b.big}</span>` : ''}${b.sub ? `<span class="hm-sub">${esc(b.sub)}</span>` : ''}${pill(me(svc))}</button>`;
-    }
-    function groupsBlock(defs, kSvcs) {
-        const out = GROUPS.map((g) => {
-            const ds = g.svcs.filter((s) => kSvcs.includes(s)).map((s) => defs.find((d) => d.id === s)).filter(Boolean);
-            if (!ds.length) return '';
-            return `<section class="hm-sec hm-grp" aria-labelledby="hm-gp-${g.id}"><div class="hm-sl"><span id="hm-gp-${g.id}">${esc(T(g.key))}</span><em>${ds.length}</em></div><div class="hm-gg">${ds.map(groupTile).join('')}</div></section>`;
-        }).join('');
-        return out ? `<div class="hm-groups">${out}</div>` : '';
-    }
     // «Próximamente», al final (Daniel, 2026-12-21): los servicios que aún no abren, en una fila callada y sin tocar
     function soonRow(defs) {
         const ids = ORDER.filter((s) => { const u = me(s); return u && (u.state === 'not_ready' || u.state === 'closed'); });
@@ -625,7 +612,7 @@ window.MiHome = function MiHome(H) {
         } else {
             // Ni «Mis servicios» ni «Puedes agregar» se repiten aquí (Daniel, 2026-12-16): los servicios ya están en la tarjeta de arriba (una vista por servicio, y en las líneas del anillo los que aún no tienes) y en la pestaña Servicios
             body = todayCard(items)
-                + groupsBlock(defs, kSvcs) + soonRow(defs) // los grupos van debajo de «Necesita tu atención»; «Próximamente» al final de ellos
+                + soonRow(defs) // sin fichas por grupo (Daniel, 2026-12-21: con el anillo y la tira de íconos ya se ve todo): «Próximamente» va debajo de «Necesita tu atención»
                 + (ctx.nudge || '') // «Activa los avisos en este teléfono» (mi-push.js): solo sale si este teléfono no los tiene encendidos
                 + (ctx.links.length || ctx.allLinks.length ? alliesCard(ctx) : '') // «Mis aliados» va debajo de «Hoy»
                 + (ctx.learn || '');
@@ -683,7 +670,7 @@ window.MiHome = function MiHome(H) {
     let swipe = null; let swipedAt = 0;
     document.addEventListener('pointerdown', (event) => {
         const hero = event.target && event.target.closest ? event.target.closest('.hm-hero[data-pager]') : null;
-        swipe = hero && event.isPrimary !== false && !event.target.closest('.hm-strip') ? { x: event.clientX, y: event.clientY } : null; // deslizar la tira de íconos solo la mueve a ella; no cambia de vista
+        swipe = hero && event.isPrimary !== false && !event.target.closest('.hm-stripw') ? { x: event.clientX, y: event.clientY } : null; // deslizar la tira de íconos solo la mueve a ella; no cambia de vista
     });
     document.addEventListener('pointercancel', () => { swipe = null; });
     document.addEventListener('pointerup', (event) => {
@@ -705,11 +692,9 @@ window.MiHome = function MiHome(H) {
         switch (act) {
             case 'home-eye': HM.hide = !hidden(); H.store.set('homeHide', HM.hide ? '1' : '0'); H.render(); break;
             case 'home-page': goPage(Number(el.dataset.page) || 0, document.activeElement === el ? 'dot' : ''); break;
-            case 'home-svc': { // la ficha de un grupo: la tarjeta de arriba salta a ese servicio y la pantalla sube para verla
-                const k = HM.svcs.indexOf(el.dataset.svc) + 1; if (k < 1) break;
-                HM.anim = k > HM.page ? 'r' : 'l'; HM.page = k; H.render();
-                window.scrollTo(0, 0); setTimeout(() => { const b = document.querySelector('.hm-hero .hm-cn.on'); if (b) b.focus({ preventScroll: true }); }, 0);
-                break;
+            case 'home-strip': { // la flecha de la tira: avanza (o regresa) casi una pantalla de íconos
+                const strip = el.closest('.hm-stripw') && el.closest('.hm-stripw').querySelector('.hm-strip'); if (!strip) break;
+                strip.scrollBy({ left: (Number(el.dataset.dir) || 1) * strip.clientWidth * 0.8, behavior: reducedMotion() ? 'auto' : 'smooth' }); break;
             }
             case 'home-top': window.scrollTo({ top: 0, behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); break;
             case 'home-today': { HM.dockOff = HM.dockSig; const dk = document.querySelector('.hm-dock'); if (dk) dk.hidden = true; const t = document.getElementById('hm-today'); if (t) { t.scrollIntoView({ behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } break; }

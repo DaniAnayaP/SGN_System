@@ -9,6 +9,7 @@
 // ---------------------------------------------------------------------------
 const ep = require('./endPersons');
 const ec = require('./endCustomers');
+const crypto = require('crypto');
 
 module.exports = function createEndPersonsDb(db, { endCustomers }) {
     db.exec(`
@@ -153,15 +154,24 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
         );
     `);
 
+    // DEMO de Umbral (Daniel, 2026-12-21: «un usuario demo, para ver cómo lo veo desde entrar… sin ocupar el número de celular»): una persona marcada is_demo=1, SIN celular real (su `phone` es un marcador de pura letras que nunca pasa validPhone), sin PIN usable,
+    // con fecha de vencimiento (demo_expires_at, 24 h) y de dos clases: 'data' (con datos de ejemplo), 'empty' (primer uso) y 'helper' (la persona de apoyo «Luis Mendoza» que arma los planes de ejemplo; nunca tiene sesión). demo_owner = la demo a la que pertenece un 'helper'.
+    if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'is_demo')) db.exec('ALTER TABLE ec_persons ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0');
+    if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'demo_kind')) db.exec("ALTER TABLE ec_persons ADD COLUMN demo_kind TEXT NOT NULL DEFAULT ''");
+    if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'demo_expires_at')) db.exec("ALTER TABLE ec_persons ADD COLUMN demo_expires_at TEXT NOT NULL DEFAULT ''");
+    if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'demo_owner')) db.exec('ALTER TABLE ec_persons ADD COLUMN demo_owner INTEGER NOT NULL DEFAULT 0');
+    db.exec('CREATE INDEX IF NOT EXISTS idx_ec_persons_demo ON ec_persons(is_demo, demo_expires_at)');
+
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     // Todo SELECT de la persona pide estas columnas y NUNCA los bytes de la foto (solo getPhoto los lee)
-    const COLS = 'id, phone, pin_hash, must_change_pin, notices_seen_at, notice_prefs, push_prefs, tours_seen, idle_min, ask_again_min, failed_attempts, locked_until, name, nickname, greeting, app_name, accent, theme, text_size, show_next, order_json, hidden_json, photo_mime, photo_updated_at, photo_visible_to_business, avatar_cfg, onboarded, created_at, last_login_at, updated_at';
+    const COLS = 'id, phone, pin_hash, must_change_pin, notices_seen_at, notice_prefs, push_prefs, tours_seen, idle_min, ask_again_min, failed_attempts, locked_until, name, nickname, greeting, app_name, accent, theme, text_size, show_next, order_json, hidden_json, photo_mime, photo_updated_at, photo_visible_to_business, avatar_cfg, onboarded, created_at, last_login_at, updated_at, is_demo, demo_kind, demo_expires_at, demo_owner';
     const ids = (text) => { try { const list = JSON.parse(text); return Array.isArray(list) ? list.filter((n) => Number.isInteger(n)) : []; } catch { return []; } };
     const mapPerson = (r) => (r ? {
         id: r.id, phone: r.phone, pinHash: r.pin_hash, mustChangePin: !!r.must_change_pin, failedAttempts: r.failed_attempts, lockedUntil: r.locked_until, name: r.name, nickname: r.nickname, greeting: ep.GREETINGS.includes(r.greeting) ? r.greeting : 'n',
         appName: ep.appNameOf(r.app_name), accent: ep.normAccent(r.accent) || ep.DEFAULT_ACCENT, theme: ep.THEMES.includes(r.theme) ? r.theme : 'auto', size: ep.sizePct(r.text_size) || ep.SIZE_DEFAULT,
         showNext: !!r.show_next, order: ids(r.order_json), hidden: ids(r.hidden_json), hasPhoto: !!r.photo_mime, photoUpdatedAt: r.photo_updated_at || '', photoVisibleToBusiness: !!r.photo_visible_to_business, avatarCfg: r.photo_mime ? ep.avatarCfgOf(r.avatar_cfg) : null,
         onboarded: !!r.onboarded, createdAt: r.created_at, lastLoginAt: r.last_login_at, updatedAt: r.updated_at, noticesSeenAt: r.notices_seen_at || '', noticePrefs: ep.normNoticePrefs(r.notice_prefs), pushPrefs: ep.normPushPrefs(r.push_prefs), toursSeen: ep.normTours(r.tours_seen),
+        isDemo: !!r.is_demo, demoKind: r.demo_kind || '', demoExpiresAt: r.demo_expires_at || '', demoOwner: r.demo_owner || 0,
         idleMin: Number.isInteger(r.idle_min) && r.idle_min >= 0 ? r.idle_min : ep.IDLE_DEFAULT, askAgainMin: Number.isInteger(r.ask_again_min) && r.ask_again_min >= ep.ASK_AGAIN_MIN ? r.ask_again_min : ep.ASK_AGAIN_DEFAULT,
     } : null);
     const getPerson = (id) => mapPerson(db.prepare(`SELECT ${COLS} FROM ec_persons WHERE id = ?`).get(Number(id) || 0));
@@ -184,10 +194,10 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     const isLocked = (person) => !!(person.lockedUntil && Date.parse(person.lockedUntil) > Date.now());
 
     // ---- sesiones (un token por aparato; solo la huella en la base) ----
-    function createSession(personId) {
+    function createSession(personId, opts) {
         const token = ec.newSessionToken();
         const now = nowIso();
-        const expires = new Date(Date.now() + ep.SESSION_DAYS * 86400000).toISOString();
+        const expires = new Date(Date.now() + (opts && opts.hours ? opts.hours * 3600000 : ep.SESSION_DAYS * 86400000)).toISOString();
         db.prepare('INSERT INTO ec_person_sessions (person_id, token_hash, created_at, expires_at, last_used_at, pin_at) VALUES (?, ?, ?, ?, ?, ?)').run(personId, ec.hashSessionToken(token), now, expires, now, now);
         // se conservan los aparatos más recientes: el resto se cierra
         db.prepare('DELETE FROM ec_person_sessions WHERE person_id = ? AND id NOT IN (SELECT id FROM ec_person_sessions WHERE person_id = ? ORDER BY id DESC LIMIT ?)').run(personId, personId, ep.MAX_SESSIONS);
@@ -501,9 +511,41 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     const prunePushSent = (days) => db.prepare('DELETE FROM ec_person_push_sent WHERE sent_at < ?').run(new Date(Date.now() - days * 86400000).toISOString().replace(/\.\d{3}Z$/, 'Z')).changes
         + db.prepare('DELETE FROM ec_person_push_sent WHERE person_id NOT IN (SELECT id FROM ec_persons)').run().changes;
 
+    // ---- DEMO (ver el comentario de arriba) ----
+    // El marcador del «celular» de una demo: solo letras (así ni validPhone ni phoneKey —que compara los últimos 10 DÍGITOS con el celular de un negocio— lo toman nunca por un celular de verdad)
+    const demoPhone = () => `demo-${crypto.randomBytes(14).toString('hex').replace(/[0-9]/g, (d) => 'ghijklmnop'[Number(d)])}`;
+    function createDemoPerson({ name, kind, pinHash, hours, ownerId }) {
+        const now = nowIso();
+        const expires = new Date(Date.now() + (hours || 24) * 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+        const id = db.prepare('INSERT INTO ec_persons (phone, pin_hash, name, app_name, onboarded, idle_min, ask_again_min, created_at, last_login_at, is_demo, demo_kind, demo_expires_at, demo_owner) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, 1, ?, ?, ?)')
+            .run(demoPhone(), pinHash, name, ep.DEFAULT_APP_NAME, kind === 'data' || kind === 'helper' ? 1 : 0, ep.ASK_AGAIN_MAX, now, now, kind, expires, Number(ownerId) || 0).lastInsertRowid;
+        return getPerson(id);
+    }
+    const isDemoId = (id) => !!db.prepare('SELECT 1 FROM ec_persons WHERE id = ? AND is_demo = 1').get(Number(id) || 0);
+    const countLiveDemos = () => db.prepare("SELECT COUNT(*) AS n FROM ec_persons WHERE is_demo = 1 AND demo_kind <> 'helper'").get().n;
+    // Las demos que ya vencieron (y las de apoyo que se quedaron sin dueña): se borran con todo lo suyo
+    const expiredDemoIds = () => db.prepare("SELECT id FROM ec_persons WHERE is_demo = 1 AND demo_kind <> 'helper' AND demo_expires_at <> '' AND demo_expires_at <= ?").all(nowIso()).map((r) => r.id);
+    const orphanHelperIds = () => db.prepare("SELECT id FROM ec_persons WHERE is_demo = 1 AND demo_kind = 'helper' AND demo_owner NOT IN (SELECT id FROM ec_persons)").all().map((r) => r.id);
+    // Borra UNA demo con su persona de apoyo (y todo lo de ambas: las mismas rutas de «borrar mi cuenta»)
+    function deleteDemoGroup(mainId) {
+        const id = Number(mainId) || 0;
+        const main = db.prepare('SELECT id, is_demo, demo_kind FROM ec_persons WHERE id = ?').get(id);
+        if (!main || !main.is_demo) return 0;
+        let n = 0;
+        if (main.demo_kind !== 'helper') db.prepare("SELECT id FROM ec_persons WHERE is_demo = 1 AND demo_kind = 'helper' AND demo_owner = ?").all(id).forEach((r) => { n += deletePerson(r.id); });
+        return n + deletePerson(id);
+    }
+    function purgeExpiredDemos() {
+        let n = 0;
+        expiredDemoIds().forEach((id) => { n += deleteDemoGroup(id) ? 1 : 0; });
+        orphanHelperIds().forEach((id) => { deletePerson(id); });
+        return n;
+    }
+
     purgeExpiredSessions();
     purgeExpiredResets();
     return {
+        createDemoPerson, isDemoId, countLiveDemos, deleteDemoGroup, purgeExpiredDemos,
         markTourSeen, setPushPrefs, savePushDevice, pushDevices, hasPushDevices, personsWithPush, removePushByToken, removePushById, pruneOrphanPush, notePushResult, dropFailingPush, pushWasSent, markPushSent, prunePushSent,
         getPerson, findByPhone, createPerson, registerFailedLogin, resetFailedLogin, isLocked, createSession, getSessionPerson, getSessionInfo, lockSession, unlockSession, setLockSettings, deleteSession, purgeExpiredSessions, updateProfile,
         savePhoto, removePhoto, getPhoto, photoNeedsAdopt, adoptCurrentPhoto, listSavedPhotos, useSavedPhoto, deleteSavedPhoto, listLinks, listClasses, addClass, updateClass, deleteClass, getMarks, setMark, listClientIdsByContactPhone, getLink, findLinkByClient, addLink, removeLink, deletePerson, onDeletePerson, mintBusinessSession, revokeBusinessSessions,

@@ -376,12 +376,13 @@ module.exports = function createEndNotesDb(db) {
     // ---- lo único que ve el equipo de SGN: conteos ANÓNIMOS por mes (jamás qué persona, qué nota ni qué texto) ----
     function aggregate() {
         const one = (sql) => db.prepare(sql).get().n;
-        const total = { people: one('SELECT COUNT(DISTINCT person_id) AS n FROM ec_notes'), notes: one('SELECT COUNT(*) AS n FROM ec_notes'), cats: one('SELECT COUNT(*) AS n FROM ec_note_cats'), lists: one('SELECT COUNT(DISTINCT note_id) AS n FROM ec_note_items') };
+        // (Las personas DEMO de Umbral —ec_persons.is_demo = 1— nunca cuentan aquí.)
+        const total = { people: one('SELECT COUNT(DISTINCT person_id) AS n FROM ec_notes WHERE person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1)'), notes: one('SELECT COUNT(*) AS n FROM ec_notes WHERE person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1)'), cats: one('SELECT COUNT(*) AS n FROM ec_note_cats WHERE person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1)'), lists: one('SELECT COUNT(DISTINCT note_id) AS n FROM ec_note_items WHERE person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1)') };
         const months = new Map();
         const row = (m) => { if (!months.has(m)) months.set(m, { month: m, people: 0, notes: 0, cats: 0 }); return months.get(m); };
-        db.prepare('SELECT m, COUNT(*) AS n FROM (SELECT person_id, substr(MIN(created_at), 1, 7) AS m FROM ec_notes GROUP BY person_id) GROUP BY m').all().forEach((r) => { row(r.m).people = r.n; }); // personas que escribieron su primera nota ese mes
-        db.prepare('SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM ec_notes GROUP BY m').all().forEach((r) => { row(r.m).notes = r.n; });
-        db.prepare('SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM ec_note_cats GROUP BY m').all().forEach((r) => { row(r.m).cats = r.n; });
+        db.prepare('SELECT m, COUNT(*) AS n FROM (SELECT person_id, substr(MIN(created_at), 1, 7) AS m FROM ec_notes WHERE person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1) GROUP BY person_id) GROUP BY m').all().forEach((r) => { row(r.m).people = r.n; }); // personas que escribieron su primera nota ese mes
+        db.prepare('SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM ec_notes WHERE person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1) GROUP BY m').all().forEach((r) => { row(r.m).notes = r.n; });
+        db.prepare('SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM ec_note_cats WHERE person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1) GROUP BY m').all().forEach((r) => { row(r.m).cats = r.n; });
         return { total, months: Array.from(months.values()).sort((a, b) => (a.month < b.month ? 1 : -1)).slice(0, 12) };
     }
 

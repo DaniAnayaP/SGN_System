@@ -386,7 +386,7 @@ module.exports = function createEndTipsDb(db) {
     // ---- la pantalla de la Web ----
     function adminList(nowMs = Date.now()) {
         const rows = allRows(); const today = mxToday(nowMs);
-        const useful = new Map(db.prepare('SELECT tip_id, COUNT(*) AS n FROM ec_tip_useful GROUP BY tip_id').all().map((r) => [r.tip_id, r.n]));
+        const useful = new Map(db.prepare('SELECT tip_id, COUNT(*) AS n FROM ec_tip_useful WHERE person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1) GROUP BY tip_id').all().map((r) => [r.tip_id, r.n]));
         const hit = pickOfDay(today, rows.filter((r) => r.status === 'published'));
         const summary = rows.map((r) => ({
             id: r.id, kind: r.kind, topic: r.topic, sub: r.sub, stages: r.stages, status: r.status, featureDate: r.featureDate, isExample: r.isExample, reviewedBy: r.reviewedBy,

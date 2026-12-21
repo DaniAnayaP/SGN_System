@@ -332,3 +332,83 @@ button.mi-pill { cursor: pointer; }
     body select,
     body textarea { font-size: max(16px, 1rem) !important; }
 }
+
+/* ===== Finanzas personales CON GRÁFICOS (2026-12-21) · mi-fin-charts.js. Ingresos AZUL, egresos NARANJA, ahorro VERDE-AZULADO; el ROJO solo para «te pasaste» y deudas, siempre con icono y palabras. Todo en rem: crece con «Tamaño del texto». ===== */
+:root {
+    --fc-in: #257de0; --fc-in-ink: #1a5fa8; --fc-out: #f47230; --fc-save: #00b894; --fc-crit: #dc3c3d; --fc-mu: #8a929c; --fc-track: #e8ecf0; --fc-grid: #e7e7e7; --fc-axis: #c2c2c2;
+    --fc-s1: #257de0; --fc-s2: #6aabf1; --fc-s3: #00b894; --fc-s4: #8e7cc3; --fc-s5: #b4bbc4; --fc-chip: #e3f3e8; --fc-chip-warn: #fdecd2; --fc-ok-ink: #006c10;
+}
+:root[data-theme="dark"] {
+    --fc-in: #338ced; --fc-in-ink: #6aabf1; --fc-out: #e76624; --fc-save: #00a888; --fc-crit: #eb6263; --fc-mu: #7d858e; --fc-track: #2c3138; --fc-grid: #303030; --fc-axis: #474747;
+    --fc-s1: #338ced; --fc-s2: #9dc8f7; --fc-s3: #00a888; --fc-s4: #a898d6; --fc-s5: #5d6670; --fc-chip: #16301d; --fc-chip-warn: #3a2c10; --fc-ok-ink: #53c556;
+}
+.fin-amt.in, .fin-tag.in { color: var(--fc-in-ink); }
+.fc-hero { display: grid; gap: 0; }
+.fc-hero > small { color: var(--mi-muted); font-weight: 700; font-size: .8rem; }
+.fc-big { font-size: 2.6rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fc-big span { font-size: 1.15rem; color: var(--mi-muted); font-weight: 700; letter-spacing: 0; }
+.fc-hero.s .fc-big { font-size: 2.05rem; }
+.fc-big.neg, .fc-rl b.neg, .fc-table td.neg { color: var(--mi-bad); }
+.fc-mu { color: var(--mi-muted); font-size: .8rem; font-weight: 600; }
+.fc-two { display: grid; gap: .3rem; }
+.fc-rl { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; font-size: .92rem; }
+.fc-rl > span { min-width: 0; overflow-wrap: anywhere; }
+.fc-rl b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fc-rl em { font-style: normal; color: var(--mi-muted); font-weight: 600; margin-left: .4rem; font-size: .8rem; }
+.fc-sw { display: inline-block; width: .65rem; height: .65rem; border-radius: 3px; margin-right: .4rem; vertical-align: -1px; background: var(--fc-mu); }
+.fc-sw.in, .fc-sw.s1 { background: var(--fc-in); } .fc-sw.out { background: var(--fc-out); } .fc-sw.s2 { background: var(--fc-s2); } .fc-sw.s3 { background: var(--fc-s3); } .fc-sw.s4 { background: var(--fc-s4); } .fc-sw.s5 { background: var(--fc-s5); }
+.fc-tr { position: relative; height: .65rem; border-radius: 4px; background: var(--fc-track); }
+.fc-fl { position: absolute; left: 0; top: 0; bottom: 0; display: block; border-radius: 4px; }
+.fc-fl.in, .fc-fl.s1 { background: var(--fc-in); } .fc-fl.out { background: var(--fc-out); } .fc-fl.s3 { background: var(--fc-save); } .fc-fl.mu { background: var(--fc-mu); } .fc-fl.crit { background: var(--fc-crit); }
+.fc-fl.ov { background: repeating-linear-gradient(45deg, var(--fc-crit) 0 3px, transparent 3px 6px); border: 1.5px solid var(--fc-crit); border-radius: 0 4px 4px 0; top: -1px; bottom: -1px; margin-left: 2px; }
+.fc-tk { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--mi-text); }
+.fc-tk.hoy { width: 0; background: none; border-left: 2px dashed var(--mi-text); }
+.fc-cap { position: absolute; right: 0; top: -1px; bottom: -1px; width: .6rem; border-radius: 0 4px 4px 0; background: repeating-linear-gradient(45deg, var(--fc-crit) 0 3px, transparent 3px 6px); border: 1.5px solid var(--fc-crit); }
+.fc-rb { display: grid; gap: .25rem; margin-top: .15rem; }
+.fc-sb { font-size: .8rem; color: var(--mi-muted); }
+.fc-rb .fc-sb { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+.fc-sb b { color: var(--mi-text); }
+.fc-st { display: inline-flex; align-items: center; gap: .25rem; font-weight: 700; font-size: .8rem; color: var(--mi-text); }
+.fc-st.bad .fc-i { color: var(--fc-crit); } .fc-st.warn .fc-i { color: var(--mi-warn); } .fc-st.ok .fc-i { color: var(--fc-ok-ink); }
+.fc-i { width: .95rem; height: .95rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.fc-chips { display: flex; }
+.fc-chip { display: inline-flex; align-items: center; gap: .3rem; background: var(--fc-chip); border-radius: 999px; padding: .25rem .65rem; font-weight: 700; font-size: .8rem; }
+.fc-chip .fc-i { color: var(--fc-ok-ink); }
+.fc-chip.warn { background: var(--fc-chip-warn); } .fc-chip.warn .fc-i { color: var(--mi-warn); }
+.fc-div { height: 1px; background: var(--mi-line); margin: .1rem 0; }
+.fc-lg { margin: 0; font-size: .8rem; color: var(--mi-muted); display: flex; align-items: center; gap: .4rem; }
+.fc-tkm { display: inline-block; width: 2px; height: .8rem; background: var(--mi-text); flex: none; }
+.fc-cp { display: inline-block; width: .8rem; height: .65rem; border-radius: 2px; flex: none; background: repeating-linear-gradient(45deg, var(--fc-crit) 0 3px, transparent 3px 6px); border: 1.5px solid var(--fc-crit); }
+.fc-link { display: block; width: 100%; min-height: 2.6rem; padding: .3rem; border: 0; background: transparent; color: var(--fc-in-ink); font: inherit; font-weight: 800; font-size: .88rem; text-align: center; cursor: pointer; border-radius: 10px; }
+.fc-link:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+.fc-seg { display: flex; gap: 2px; height: .9rem; }
+.fc-seg i { display: block; min-width: 4px; background: var(--fc-mu); } .fc-seg i:first-child { border-radius: 4px 0 0 4px; } .fc-seg i:last-child { border-radius: 0 4px 4px 0; }
+.fc-seg i.s1 { background: var(--fc-s1); } .fc-seg i.s2 { background: var(--fc-s2); } .fc-seg i.s3 { background: var(--fc-s3); } .fc-seg i.s4 { background: var(--fc-s4); } .fc-seg i.s5 { background: var(--fc-s5); }
+.fc-lgd { display: flex; gap: .9rem; font-size: .8rem; font-weight: 700; flex-wrap: wrap; align-items: center; }
+.fc-trend { width: 100%; height: auto; display: block; }
+.fc-trend .gr { stroke: var(--fc-grid); stroke-width: 1; } .fc-trend .ax { stroke: var(--fc-axis); stroke-width: 1.2; }
+.fc-trend .b-in { fill: var(--fc-in); } .fc-trend .b-out { fill: var(--fc-out); }
+.fc-trend .tx { font: 600 12.5px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--mi-muted); }
+@media (max-width: 28rem) { .fc-trend .tx { font-size: 14px; } }
+:root[data-size="large"] .fc-trend .tx { font-size: 15px; }
+.fc-trend.dense .tx { font-size: 10px !important; }
+.fc-trend .tx.r, .fc-trend .tx.e { text-anchor: end; } .fc-trend .tx.c { text-anchor: middle; } .fc-trend .tx.s { text-anchor: start; }
+.fc-trend .tx.b { fill: var(--mi-text); font-weight: 800; }
+.fc-nt { margin: 0; font-size: .8rem; color: var(--mi-muted); }
+.fc-dv { display: grid; gap: .2rem; }
+.fc-dv.sg .fc-rl { font-size: 1.05rem; font-weight: 800; }
+.fc-dbar { display: grid; grid-template-columns: 1fr 1fr; height: .65rem; }
+.fc-dbar .half { position: relative; background: var(--fc-track); }
+.fc-dbar .half.l { border-radius: 4px 0 0 4px; margin-right: 1px; } .fc-dbar .half.r { border-radius: 0 4px 4px 0; margin-left: 1px; }
+.fc-dbar .half.l .fc-fl { left: auto; right: 0; border-radius: 4px 0 0 4px; } .fc-dbar .half.r .fc-fl { border-radius: 0 4px 4px 0; }
+.fc-ghost { display: flex; align-items: flex-end; gap: .5rem; height: 4.6rem; padding: 0 .4rem; border-bottom: 1px dashed var(--fc-axis); }
+.fc-ghost i { flex: 1; border: 1.5px dashed var(--fc-axis); border-bottom: 0; border-radius: 4px 4px 0 0; opacity: .7; }
+.fc-em { margin: 0; font-size: .88rem; color: var(--mi-muted); } .fc-em b { color: var(--mi-text); }
+.fc-tw { overflow-x: auto; }
+.fc-table { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.fc-table th, .fc-table td { padding: .35rem .3rem; text-align: right; border-top: 1px solid var(--mi-line); white-space: nowrap; }
+.fc-table thead th { border-top: 0; color: var(--mi-muted); font-weight: 700; font-size: .78rem; }
+.fc-table th[scope="row"], .fc-table thead th:first-child { text-align: left; font-weight: 700; }
+.fc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 22rem) { .fc-big { font-size: 2.15rem; } .fc-hero.s .fc-big { font-size: 1.8rem; } .fc-rl { font-size: .88rem; } }
+@media (prefers-reduced-motion: no-preference) { .fc-fl { transition: width .25s ease; } }

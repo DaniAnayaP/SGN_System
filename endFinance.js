@@ -132,6 +132,16 @@ const readMonth = (raw, nowMs = Date.now()) => (typeof raw === 'string' && MONTH
 const readMonthOrAll = (raw, nowMs = Date.now()) => (raw === 'all' ? 'all' : readMonth(raw, nowMs));
 const readKindFilter = (raw) => (raw === 'income' || raw === 'expense' ? raw : '');
 
+// Gráfico «Últimos meses» (Finanzas con gráficos, 2026-12-21): cuántos meses (2 a 12; sin número válido = 6) y hasta qué mes. Solo LECTURA: la misma suma por mes que el resumen, sin guardar nada.
+const TREND_MIN = 2; const TREND_MAX = 12; const TREND_DEFAULT = 6;
+const readTrendMonths = (raw) => { const n = typeof raw === 'string' && /^\d{1,3}$/.test(raw) ? Number(raw) : (typeof raw === 'number' && Number.isInteger(raw) ? raw : NaN); return Number.isFinite(n) ? Math.max(TREND_MIN, Math.min(TREND_MAX, n)) : TREND_DEFAULT; };
+// El mes final: el que llega, o el actual si viene vacío o raro (años fuera de 1990-2100 también se ignoran: no hay datos ahí)
+const readTrendTo = (raw, nowMs = Date.now()) => { const m = readMonth(raw, nowMs); const y = Number(m.slice(0, 4)); return y >= 1990 && y <= 2100 ? m : todayUtc(nowMs).slice(0, 7); };
+// 'YYYY-MM' ± n meses (sin zonas horarias: puro calendario)
+const monthShift = (month, delta) => { const [y, m] = String(month).split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + delta, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
+// Los `count` meses que terminan en `to`, del más viejo al más nuevo: ['2026-07', …, '2026-12']
+const trendMonths = (to, count) => Array.from({ length: count }, (_, i) => monthShift(to, i - count + 1));
+
 // La foto del ticket que llega (JPG, PNG o WebP de hasta 5 MB); el servidor la reduce y la guarda en JPEG. → { mime, data } o null
 const parseReceipt = (raw) => (typeof raw === 'string' && raw.length <= Math.ceil(RECEIPT_MAX_BYTES * 4 / 3) + 64 ? ec.parseImage(raw, RECEIPT_MAX_BYTES) : null);
 
@@ -259,6 +269,6 @@ function buildCsv(rows, lang) {
 
 module.exports = {
     EXPENSE_CATEGORIES, INCOME_CATEGORIES, ACCOUNTS, KINDS, NOTE_MAX, GOAL_NAME_MAX, MAX_MOVEMENTS, MAX_RECEIPTS, MAX_GOALS, AMOUNT_MAX_CENTS, RECEIPT_MAX_BYTES, RECEIPT_SIDE, PAUSE_KEEP_DAYS, PAGE_SIZE_MAX, CONSENT_VERSION,
-    UID_RE, oneLine, chars, categoriesOf, looksLikeCardNumber, parseAmount, todayUtc, dateInRange, readMovement, readBudget, readGoal, readMonth, readMonthOrAll, readKindFilter, parseReceipt, csvCell, centsText, buildCsv,
+    UID_RE, oneLine, chars, categoriesOf, looksLikeCardNumber, parseAmount, todayUtc, dateInRange, readMovement, readBudget, readGoal, readMonth, readMonthOrAll, readKindFilter, TREND_MIN, TREND_MAX, TREND_DEFAULT, readTrendMonths, readTrendTo, monthShift, trendMonths, parseReceipt, csvCell, centsText, buildCsv,
     ITEM_KINDS, ITEM_ROLES, ROLE_MOVEMENT, LINKED_EXPENSE, LINKED_INCOME, ITEM_NAME_MAX, ITEM_WHO_MAX, MAX_ITEMS, readItem, readItemEvent, buildItemsCsv,
 };
