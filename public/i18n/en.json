@@ -4656,6 +4656,7 @@
     "trStSoon": "Due soon",
     "trStart": "Start",
     "trStarted": "It is now in progress.",
+    "trTabEmpty": "There are no trainings in this tab.",
     "trTabAll": "All",
     "trTabDone": "Finished",
     "trTabPending": "Pending",
