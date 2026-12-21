@@ -14,6 +14,7 @@
 const TXT = {
     es: {
         tr_title: 'Capacitación', tr_tile_sub: 'Planes para ti y para quien quieras', tr_navUmbral: 'Umbral', tr_navUmbralAria: 'Volver a Umbral, el menú inicial', tr_navMine: 'Para mí', tr_navAssigned: 'Que asigné',
+        tr_recv_inv: 'Te dieron un plan de capacitación. Ábrelo para aceptarlo o no.', tr_recv_inv_n: 'Tienes {n} invitaciones a planes de capacitación. Ábrelas para aceptarlas o no.', tr_recv_plans: 'Tienes capacitaciones por hacer.', tr_recv_open: 'Abrir',
         tr_loading: 'Cargando…', tr_offline: 'Sin internet: se ve lo último que cargó. Armar planes y marcar avances necesita señal.', tr_retry: 'Reintentar',
         tr_inv_h: 'Te dieron un plan', tr_inv_from: '{who} te dio el plan «{plan}»', tr_inv_n1: '1 capacitación', tr_inv_n: '{n} capacitaciones', tr_accept: 'Aceptar', tr_decline: 'Ahora no', tr_block: 'Ahora no, y no recibir más planes de esta persona',
         tr_inv_note: 'Si aceptas, quien te lo dio verá solo cómo vas en este plan. Si no, solo sabrá que no lo aceptaste.',
@@ -41,6 +42,7 @@ const TXT = {
     },
     en: {
         tr_title: 'Training', tr_tile_sub: 'Plans for you and for whoever you want', tr_navUmbral: 'Umbral', tr_navUmbralAria: 'Back to Umbral, the main menu', tr_navMine: 'For me', tr_navAssigned: 'I assigned',
+        tr_recv_inv: 'You were given a training plan. Open it to accept it or not.', tr_recv_inv_n: 'You have {n} invitations to training plans. Open them to accept them or not.', tr_recv_plans: 'You have trainings to do.', tr_recv_open: 'Open',
         tr_loading: 'Loading…', tr_offline: 'No internet: you see the last thing loaded. Making plans and marking progress needs a signal.', tr_retry: 'Retry',
         tr_inv_h: 'You were given a plan', tr_inv_from: '{who} gave you the plan “{plan}”', tr_inv_n1: '1 training', tr_inv_n: '{n} trainings', tr_accept: 'Accept', tr_decline: 'Not now', tr_block: 'Not now, and no more plans from this person',
         tr_inv_note: 'If you accept, the person who gave it to you will only see how you are doing in this plan. If not, they will only know you did not accept it.',
@@ -126,7 +128,7 @@ window.MiTrain = function MiTrain(H) {
     const offline = () => navigator.onLine === false;
     const owns = (view) => view === 'training';
     const err = (e) => { const k = `tr_e_${(e && e.code) || 'ERROR'}`; return T(k) !== k ? T(k) : H.errText(e); };
-    const C = { screen: 'mine', mine: null, plans: null, error: '', busy: false, form: null, result: null, seq: 0, offlineShown: false, markBusy: {} };
+    const C = { screen: 'mine', mine: null, plans: null, error: '', busy: false, form: null, result: null, seqM: 0, seqP: 0, offlineShown: false, markBusy: {} };
     const repaint = () => { if (S.view === 'training' && !S.modal) H.render(); };
     // Si el servidor dice que ya no está abierto, se pide /me otra vez; la sesión vencida la atiende la página
     function bad(e, quiet) {
@@ -143,21 +145,21 @@ window.MiTrain = function MiTrain(H) {
     function loadCache() { try { const c = JSON.parse(H.store.get(cKey(), '') || 'null'); if (c && typeof c === 'object') { if (c.mine && Array.isArray(c.mine.plans)) C.mine = c.mine; if (Array.isArray(c.plans)) C.plans = c.plans; } } catch { /* nada guardado */ } }
     function saveCache() { try { H.store.set(cKey(), JSON.stringify({ mine: C.mine, plans: C.plans })); } catch { /* sin espacio: no pasa nada */ } }
     async function loadMine() {
-        const seq = ++C.seq;
-        try { const out = await H.api('GET', '/training/mine'); if (seq !== C.seq) return; C.mine = out; C.error = ''; C.offlineShown = false; saveCache(); }
-        catch (e) { if (seq !== C.seq) return; if (bad(e, true)) { repaint(); return; } C.error = err(e); C.offlineShown = offline(); }
+        const seq = ++C.seqM;
+        try { const out = await H.api('GET', '/training/mine'); if (seq !== C.seqM) return; C.mine = out; C.error = ''; C.offlineShown = false; saveCache(); }
+        catch (e) { if (seq !== C.seqM) return; if (bad(e, true)) { repaint(); return; } C.error = err(e); C.offlineShown = offline(); }
         repaint();
     }
     async function loadPlans() {
         if (!canMake()) { C.plans = []; return; }
-        const seq = ++C.seq;
-        try { const out = await H.api('GET', '/training/plans'); if (seq !== C.seq) return; C.plans = out.plans || []; C.error = ''; C.offlineShown = false; saveCache(); }
-        catch (e) { if (seq !== C.seq) return; if (bad(e, true)) { repaint(); return; } C.error = err(e); C.offlineShown = offline(); }
+        const seq = ++C.seqP;
+        try { const out = await H.api('GET', '/training/plans'); if (seq !== C.seqP) return; C.plans = out.plans || []; C.error = ''; C.offlineShown = false; saveCache(); }
+        catch (e) { if (seq !== C.seqP) return; if (bad(e, true)) { repaint(); return; } C.error = err(e); C.offlineShown = offline(); }
         repaint();
     }
     const reload = () => (C.screen === 'assigned' ? loadPlans() : loadMine());
     function open() { S.view = 'training'; S.modal = null; C.screen = 'mine'; C.form = null; C.error = ''; C.result = null; C.mine = null; C.plans = null; loadCache(); H.render(); window.scrollTo(0, 0); loadMine(); if (canMake()) loadPlans(); }
-    const leave = () => { C.seq += 1; C.form = null; S.view = ''; S.modal = null; H.goUmbral(); };
+    const leave = () => { C.seqM += 1; C.seqP += 1; C.form = null; S.view = ''; S.modal = null; H.goUmbral(); };
 
     // ---- pantallas ----
     function banners() {
@@ -229,6 +231,13 @@ window.MiTrain = function MiTrain(H) {
         return `<nav class="mi-nav tr-nav" aria-label="${esc(T('tr_title'))}"><div class="mi-nav-in"><button type="button" class="mi-tab mi-umb tr-umbral" data-act="tr-umbral" aria-label="${esc(T('tr_navUmbralAria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('tr_navUmbral'))}</span></button>${tab('mine', T('tr_navMine'), ICON_MINE)}${canMake() ? tab('assigned', T('tr_navAssigned'), ICON_ASSIGNED) : ''}</div></nav>`;
     }
     const logo = `<span class="mi-svc-logo" style="--svc:#0E7490;--svc-ink:#ffffff" aria-hidden="true">${ICON}</span>`;
+    // Para quien recibió un plan SIN tener el servicio (no se lo ofrece la ficha de Servicios): una tarjeta arriba con la entrada. Con el servicio abierto no sale (ya tiene su ficha)
+    function receiveCard() {
+        const c = me(); if (!c || !c.visible || c.open) return '';
+        const inv = Number(c.invites) || 0;
+        const text = inv ? T(inv === 1 ? 'tr_recv_inv' : 'tr_recv_inv_n', { n: inv }) : T('tr_recv_plans');
+        return `<section class="mi-card tr-recv"><h2>${esc(T('tr_title'))}</h2><p class="mi-muted" style="margin:0">${esc(text)}</p><button type="button" class="mi-btn" data-act="tr-open">${esc(T('tr_recv_open'))}</button></section>`;
+    }
     // «Mis datos de Capacitación»: solo si tiene algo guardado (planes armados o recibidos), aunque el servicio no esté disponible. Descargar y borrar siempre funcionan mientras haya sesión
     function dataCard(inService) {
         const c = me(); if (!c || !c.hasData) return '';
@@ -395,7 +404,7 @@ window.MiTrain = function MiTrain(H) {
     }
     window.addEventListener('online', () => { if (S.token && S.view === 'training') { C.offlineShown = false; reload(); } });
     function afterMe() { if (visible()) loadCache(); }
-    function reset() { C.screen = 'mine'; C.mine = null; C.plans = null; C.error = ''; C.form = null; C.result = null; C.seq += 1; C.markBusy = {}; C.offlineShown = false; }
+    function reset() { C.screen = 'mine'; C.mine = null; C.plans = null; C.error = ''; C.form = null; C.result = null; C.seqM += 1; C.seqP += 1; C.markBusy = {}; C.offlineShown = false; }
     // Al CERRAR la sesión a propósito, lo último visto en este aparato se borra con ella
     function purgeLocal(key) { const k = key || phoneKey(); if (k) H.store.del(`trc.${k}`); }
     // El texto de un aviso de la campana (mi-app.js lo pide): nunca más que el nombre del plan y de quien lo manda
@@ -403,6 +412,6 @@ window.MiTrain = function MiTrain(H) {
         const k = `n_tr_${n.kind}`; if (T(k) === k) return '';
         return T(k, { who: n.from || n.who || T('n_tr_someone'), plan: n.plan || '' });
     }
-    return { visible, owns, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, leave, purgeLocal, pendingCount: () => 0, dataCard: () => dataCard(false), icon: ICON, noticeText };
+    return { visible, owns, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, leave, purgeLocal, pendingCount: () => 0, receiveCard, dataCard: () => dataCard(false), icon: ICON, noticeText };
 };
 })();

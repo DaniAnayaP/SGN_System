@@ -687,7 +687,7 @@ function umDefs() {
     return defs.map((d) => ({ ...d, ...umLook(d.id) }));
 }
 function cartTiles() {
-    return um ? um.list(umDefs()) : ''; // el encabezado con el resumen y las fichas agrupadas por estado (Activos, Disponibles, Próximamente)
+    return (trn ? trn.receiveCard() : '') + (um ? um.list(umDefs()) : ''); // Capacitación: si le dieron un plan sin tener el servicio, aquí está su entrada · el encabezado con el resumen y las fichas agrupadas por estado (Activos, Disponibles, Próximamente)
 }
 
 // ---------- Avisos (la campana) ----------
