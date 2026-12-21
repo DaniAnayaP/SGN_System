@@ -651,6 +651,18 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // «Actualizaciones del sistema» (Configuración SaaS › Plataforma; Daniel, 2026-12-20): la bitácora de cada cambio puesto en producción: cuándo se autorizó, qué cambió y para qué sirve.
+                // Admin-Actualizaciones.html + server.js/endUpdatesAdmin.js. Nunca se borra una entrada (si se quita del sistema queda «Revertido»). Es una bitácora interna, no una firma electrónica.
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endUpdatesAdmin.js: tabla::a0 crear y editar, a1 autorizar). Lo nuevo va al final.
+                // Por omisión solo admin_saas. Quién la autoriza, la pone en producción, la revierte y decide quién la ve (a1) va aparte de «Crear y editar» (a0).
+                itemId: 'saas-updates', labelKey: 'menu.saasUpdates', href: 'Admin-Actualizaciones.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Autorizada el', 'Autorizó', 'Cambio', 'Dónde', 'Estado'],
+                        ['Crear y editar actualizaciones', 'Autorizar, poner en producción, revertir y decidir quién la ve']),
+                ],
+            },
+            {
                 // Reinicio del Sistema: borra los registros de uso y deja la configuración (server.js /api/admin/system-reset/*). El servidor
                 // además exige ser admin_saas, así que este acceso solo decide quién VE la pantalla; por defecto solo admin_saas.
                 itemId: 'saas-system-reset', labelKey: 'menu.systemReset', href: 'Admin-ReinicioSistema.html',

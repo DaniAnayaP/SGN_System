@@ -14672,3 +14672,52 @@ body.dark-mode .fe-bad{ color: #ff9b94; }
     #ph-edit-view .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
     #ph-edit-view textarea, #ph-edit-view input, .fe-filters select{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
 }
+/* Configuración SaaS › «Actualizaciones del sistema» (Admin-Actualizaciones.html; 2026-12-20): reutiliza los .fe-* de «Fechas especiales»; aquí solo lo propio de la bitácora */
+.upd-cards{ grid-template-columns: repeat(4, minmax(7.5rem, 1fr)); }
+.upd-note{ display: flex; align-items: flex-start; gap: 0.55rem; margin: 0 0 0.8rem; padding: 0.55rem 0.8rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-surface); color: var(--color-text-secondary); font-size: 0.85rem; }
+.upd-note i{ flex: none; margin-top: 0.1rem; font-size: 1.15rem; color: var(--color-text-primary); }
+.upd-note span{ min-width: 0; overflow-wrap: anywhere; }
+.upd-pill{ display: inline-block; padding: 0.1rem 0.65rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; border: 1px solid var(--color-border); color: var(--color-text-secondary); white-space: nowrap; }
+.upd-pill-live{ color: #1f6f3a; border-color: #1f6f3a; }
+.upd-pill-pending{ color: #8a5a00; border-color: #c58a00; }
+.upd-pill-reverted{ color: #a2342b; border-color: #a2342b; }
+body.dark-mode .upd-pill-live{ color: #8fd5a6; border-color: #8fd5a6; }
+body.dark-mode .upd-pill-pending{ color: #f1c453; border-color: #d9a420; }
+body.dark-mode .upd-pill-reverted{ color: #ff9b94; border-color: #ff9b94; }
+.upd-row{ cursor: pointer; }
+.upd-row.upd-sel td{ background: var(--color-surface); box-shadow: inset 0 -2px 0 var(--color-text-primary); }
+.upd-detail{ margin-top: 1rem; }
+.upd-dh{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin-bottom: 0.8rem; }
+.upd-dh h3{ margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.upd-dh-btns{ margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.upd-grid{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1.4rem; }
+.upd-grid small{ display: block; margin-bottom: 0.2rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--color-text-secondary); }
+.upd-grid p{ margin: 0; font-size: 0.9rem; overflow-wrap: anywhere; }
+.upd-grid ul{ margin: 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; font-size: 0.9rem; overflow-wrap: anywhere; }
+.upd-grid-who{ grid-column: 1 / -1; }
+.upd-who-list, .upd-scopes{ display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; }
+.upd-who{ display: inline-flex; align-items: flex-start; gap: 0.45rem; font-size: 0.88rem; cursor: pointer; }
+.upd-who input{ margin-top: 0.2rem; }
+.upd-who small{ display: block; margin: 0.1rem 0 0; font-size: 0.75rem; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--color-text-secondary); }
+.upd-who-off{ cursor: default; opacity: 0.75; }
+.upd-dlg-dates{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.upd-dlg-who{ margin: 0.6rem 0 0; padding: 0.5rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.5rem; display: grid; gap: 0.35rem; }
+.upd-dlg-who legend{ padding: 0 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--color-text-secondary); }
+.upd-dlg-who + .admin-form-actions{ margin-top: 0.9rem; }
+.upd-counter{ margin: 0.15rem 0 0; text-align: right; font-variant-numeric: tabular-nums; }
+.upd-card{ display: grid; gap: 0.45rem; padding: 0.9rem 1rem 1rem; font-size: 0.82rem; color: var(--color-text-primary); }
+.upd-card b{ font-size: 0.98rem; line-height: 1.25; overflow-wrap: anywhere; }
+.upd-card-sec{ overflow-wrap: anywhere; }
+.upd-card ul{ margin: 0; padding-left: 1.1rem; display: grid; gap: 0.15rem; }
+.upd-card u{ display: block; margin-bottom: 0.1rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; text-decoration: none; color: var(--color-text-secondary); }
+.upd-card-date{ font-size: 0.72rem; font-weight: 700; color: var(--color-text-secondary); }
+@media (max-width: 900px){
+    .upd-cards{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .upd-grid{ grid-template-columns: 1fr; }
+    .upd-dh-btns{ margin-left: 0; }
+}
+@media (max-width: 640px){
+    .upd-dlg-dates{ grid-template-columns: 1fr; }
+    #upd-edit-view .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
+    #upd-edit-view textarea, #upd-edit-view input, .fe-filters select, .upd-dlg-who input[type="text"]{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
+}

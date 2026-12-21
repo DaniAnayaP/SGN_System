@@ -972,6 +972,7 @@ const SAAS_SCREEN_GRANT_PATHS = {
     'admin-nuestros-respaldos': 'saas-backups',
     'admin-material-apoyo': 'saas-material-apoyo',
     'fechas-especiales': 'saas-nav-dates',
+    'admin-actualizaciones-saas': 'saas-updates', // Actualizaciones del sistema (2026-12-20): la bitácora de cada cambio puesto en producción
 };
 function hasSaasScreenAccess(activePage) {
     const itemId = SAAS_SCREEN_GRANT_PATHS[activePage];
@@ -1009,6 +1010,7 @@ const SAAS_TABLE_ICON_SCREENS = {
     'apps-clientes-saas': { screenItemId: 'saas-client-logins', apartadoId: 'tabla' },
     'admin-nuestros-respaldos': { screenItemId: 'saas-backups', apartadoId: 'tabla' },
     'admin-material-apoyo': { screenItemId: 'saas-material-apoyo', apartadoId: 'tabla' },
+    'actualizaciones-sistema': { screenItemId: 'saas-updates', apartadoId: 'tabla' },
 };
 // UMBRAL › «Base de datos» (Daniel, 2026-12-15, Detalle 6): una pantalla por servicio, la MISMA página (Admin-BaseDatos.html?servicio=…) con su propia hoja (saas-db-<servicio>) y su propia tabla (db-<servicio>).
 const UMBRAL_DB_SERVICES = ['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar'];
@@ -1092,6 +1094,7 @@ const SAAS_CONFIG_SAAS_ORDER_IDS = {
     'admin-equipo-saas': 'saas-team',
     'admin-nuestros-respaldos': 'saas-backups',
     'admin-material-apoyo': 'saas-material-apoyo',
+    'admin-actualizaciones-saas': 'saas-updates',
     'admin-limits-audit': 'saas-limits-audit',
     'admin-system-reset': 'saas-system-reset',
     'admin-access-relations': 'saas-access-relations',
@@ -1234,7 +1237,7 @@ const SAAS_SIDEBAR_SUBGROUPS = {
         {
             id: 'sg-platform', labelKey: 'menu.saasSgPlatform',
             abbrKeys: ['menu.saasSgPlatformAbbr1'],
-            screens: ['saas-backups', 'saas-material-apoyo', 'saas-system-reset'],
+            screens: ['saas-backups', 'saas-material-apoyo', 'saas-updates', 'saas-system-reset'],
         },
     ],
 };
@@ -1454,6 +1457,7 @@ function buildSidebarData(data, role, activePage) {
             // stepping down to something still readable.
             abbrKeys: ['menu.ourSupportMaterialAbbr1', 'menu.ourSupportMaterialAbbr2', 'menu.ourSupportMaterialAbbr3'],
         },
+        { id: 'admin-actualizaciones-saas', labelKey: 'menu.saasUpdates', href: 'Admin-Actualizaciones.html', icon: 'bx-rocket', saasItemId: 'saas-updates', abbrKeys: ['menu.saasUpdatesAbbr1', 'menu.saasUpdatesAbbr2'] }, // Actualizaciones del sistema (Daniel, 2026-12-20): la bitácora de cada cambio puesto en producción (cuándo se autorizó, qué cambió y para qué sirve)
         { id: 'admin-limits-audit', labelKey: 'menu.limitsAudit', href: 'Admin-AuditoriaLimites.html', icon: 'bx-shield-quarter', saasItemId: 'saas-limits-audit' },
         { id: 'admin-access-relations', labelKey: 'menu.accessRelations', href: 'Admin-RelacionAccesos.html', icon: 'bx-git-compare', saasItemId: 'saas-access-relations', abbrKeys: ['menu.accessRelationsAbbr1', 'menu.accessRelationsAbbr2'] },
         { id: 'admin-system-reset', labelKey: 'menu.systemReset', href: 'Admin-ReinicioSistema.html', icon: 'bx-reset', saasItemId: 'saas-system-reset' },

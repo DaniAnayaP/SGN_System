@@ -107,7 +107,7 @@
             {
                 id: 'sg-platform', labelKey: 'menu.saasSgPlatform',
                 abbrKeys: ['menu.saasSgPlatformAbbr1'],
-                screens: ['saas-backups', 'saas-material-apoyo', 'saas-system-reset'],
+                screens: ['saas-backups', 'saas-material-apoyo', 'saas-updates', 'saas-system-reset'],
             },
         ],
     };
