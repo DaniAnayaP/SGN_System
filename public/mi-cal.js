@@ -2,8 +2,11 @@
 // «Mi cartera de servicios» · CALENDARIO, pieza 3a (Daniel, 2026-12-18), dentro de la página /mi (App 2, «Umbral»). Este archivo NO hace nada al cargarse: solo define window.MiCal, y mi-app.js lo arma con lo que necesita
 // (su estado, sus textos, el acceso a la API y el pintado). Las rutas están en endCalendarRoutes.js (/api/public/mi/calendar/*).
 //   · Un mosaico «Calendario» en Servicios, SOLO si el servidor dice calendar.visible en /me (su prueba, su contrato o abierto para todas). Apagado: ni se pinta (sin parpadeo).
-//   · Ya DENTRO del servicio la barra de abajo cambia (como en Notas): Umbral · Mes · Lista · Capas (la pestaña «Lista» era «Agenda» hasta 2026-12-20: se renombró porque el servicio se llama «Agenda»).
-//   · Mes: la cuadrícula con puntitos de color por día; al tocar un día salen debajo sus cosas y «Lo que pasó» (lo que ya se terminó ese día). Lista (data-screen="agenda"): lo que viene (o lo que pasó), día por día.
+//   · Ya DENTRO del servicio la barra de abajo cambia (como en Notas): Umbral · Calendario · Lista · Capas (la pestaña «Lista» se queda con ese nombre aunque los nombres de los servicios volvieron a los de siempre, Daniel 2026-12-20; la pestaña «Mes» pasó a llamarse «Calendario» porque dentro de ella se elige la vista).
+//   · Calendario (data-screen="month"; Daniel, 2026-12-20, maqueta «Calendario en cuatro vistas»): un selector de vista Año · Mes · Semana · Día (se acuerda la última en este aparato; la primera vez abre en Mes). Mes: la cuadrícula con puntitos de color por día; al tocar un día salen debajo sus cosas y «Lo que pasó» (lo que ya se terminó ese día)
+//     y un botón «Abrir el día». Año: los doce meses con los días que tienen algo (tocar un mes abre Mes). Semana: siete columnas con las horas (8:00 a 23:00; si hay algo más temprano o más tarde la cuadrícula se alarga) y, arriba, una franja «todo el día» con lo que no tiene hora o dura varios días.
+//     Día: un solo día con sus horas y la semana de arriba para saltar; ahí mismo «Comparar días» pone de 2 a 5 días (aunque no sean vecinos) lado a lado con las mismas horas. Todo sale de los mismos datos del servidor (/calendar/feed, máximo 100 días por pedido): no se inventa nada.
+//   · Lista (data-screen="agenda"): lo que viene (o lo que pasó), día por día.
 //   · Capas: lo que se junta en el calendario. Hoy: «Mis eventos» (los que escribe la persona aquí) y «Notas» (notas, planes, eventos y pasos con fecha; solo si tiene el servicio Notas). Nunca se muestran montos.
 //   · Sin internet se puede LEER lo último visto y ESCRIBIR eventos propios (crear, editar, borrar): queda en este aparato y se manda solo al volver la señal.
 //   · Solo la persona ve su calendario. Todo texto que viene del servidor se escapa con esc() antes de pintarse.
@@ -13,8 +16,11 @@
 
 const TXT = {
     es: {
-        c_title: 'Calendario', c_tile_sub: 'Tus fechas y lo que pasó', c_navUmbral: 'Umbral', c_navUmbralAria: 'Volver a Umbral, el menú inicial', c_navMonth: 'Mes', c_navAgenda: 'Lista', c_navLayers: 'Capas',
-        c_today: 'Hoy', c_tomorrow: 'Mañana', c_yesterday: 'Ayer', c_prev: 'Mes anterior', c_next: 'Mes siguiente', c_month_aria: 'Cambiar de mes', c_grid_aria: 'Días del mes', c_loading: 'Cargando…',
+        c_title: 'Calendario', c_tile_sub: 'Tus fechas y lo que pasó', c_navUmbral: 'Umbral', c_navUmbralAria: 'Volver a Umbral, el menú inicial', c_navMonth: 'Calendario', c_navAgenda: 'Lista', c_navLayers: 'Capas',
+        c_today: 'Hoy', c_tomorrow: 'Mañana', c_yesterday: 'Ayer', c_prev: 'Mes anterior', c_next: 'Mes siguiente', c_month_aria: 'Cambiar de periodo', c_grid_aria: 'Días del mes', c_loading: 'Cargando…',
+        c_views_aria: 'Cómo ver el calendario', c_v_year: 'Año', c_v_month: 'Mes', c_v_week: 'Semana', c_v_day: 'Día', c_prev_year: 'Año anterior', c_next_year: 'Año siguiente', c_prev_week: 'Semana anterior', c_next_week: 'Semana siguiente', c_prev_day: 'Día anterior', c_next_day: 'Día siguiente',
+        c_year_aria: 'Los doce meses del año', c_year_days: '{n} días con algo', c_year_days1: '1 día con algo', c_year_none: 'sin nada', c_open_day: 'Abrir el día', c_week_aria: 'Los siete días de la semana', c_allday_lbl: 'todo el día', c_more_n: '+{n}', c_hours_aria: 'Horas del día',
+        c_cmp_btn: 'Comparar días', c_cmp_title: 'Comparando {n} días', c_cmp_exit: 'Salir', c_cmp_add: '＋ Día', c_cmp_add_aria: 'Agregar un día para comparar', c_cmp_max: 'Máximo 5', c_cmp_rm: 'Quitar {day}', c_cmp_aria: 'Los días que estás comparando', c_cmp_hint: 'Elige de 2 a 5 días. Quita uno con su ✕ o agrega otro con «＋ Día», aunque sea de otra semana.',
         c_cnt: '{n} cosas', c_cnt1: '1 cosa', c_cnt0: 'nada', c_more_dots: 'y {n} más',
         c_day_empty: 'No hay nada este día.', c_new: 'Nuevo evento', c_sec_events: 'Mis eventos', c_sec_notes: 'De tus Notas', c_sec_done: 'Lo que pasó',
         c_all_day: 'Todo el día', c_multi: 'Del {a} al {b}', c_step_of: 'Paso de «{p}»', c_k_plan: 'Plan', c_k_event: 'Evento', c_k_note: 'Nota', c_k_list: 'Lista', c_k_step: 'Paso', c_k_done: 'Terminada', c_k_stepdone: 'Paso hecho', c_open_notes: 'Abrir Notas', c_edit: 'Editar este evento',
@@ -43,8 +49,11 @@ const TXT = {
         c_e_DAYS: 'El día final no puede ser antes que el día de inicio.', c_e_TIME_NEEDS_START: 'Para poner la hora de fin, pon primero la de inicio.', c_e_TIMES: 'La hora de fin debe ser después de la de inicio.', c_e_RANGE: 'No se pudo leer ese rango de fechas.', c_e_NOT_FOUND: 'Ese evento ya no existe.', c_e_CALENDAR_OFF: 'Calendario no está disponible por ahora.', c_e_PIN: 'El PIN debe ser de 4 a 6 números.', c_e_UID: 'No se pudo guardar. Intenta otra vez.', c_e_NOTHING: 'No hay cambios que guardar.',
     },
     en: {
-        c_title: 'Calendar', c_tile_sub: 'Your dates and what happened', c_navUmbral: 'Umbral', c_navUmbralAria: 'Back to Umbral, the main menu', c_navMonth: 'Month', c_navAgenda: 'List', c_navLayers: 'Layers',
-        c_today: 'Today', c_tomorrow: 'Tomorrow', c_yesterday: 'Yesterday', c_prev: 'Previous month', c_next: 'Next month', c_month_aria: 'Change month', c_grid_aria: 'Days of the month', c_loading: 'Loading…',
+        c_title: 'Calendar', c_tile_sub: 'Your dates and what happened', c_navUmbral: 'Umbral', c_navUmbralAria: 'Back to Umbral, the main menu', c_navMonth: 'Calendar', c_navAgenda: 'List', c_navLayers: 'Layers',
+        c_today: 'Today', c_tomorrow: 'Tomorrow', c_yesterday: 'Yesterday', c_prev: 'Previous month', c_next: 'Next month', c_month_aria: 'Change period', c_grid_aria: 'Days of the month', c_loading: 'Loading…',
+        c_views_aria: 'How to see the calendar', c_v_year: 'Year', c_v_month: 'Month', c_v_week: 'Week', c_v_day: 'Day', c_prev_year: 'Previous year', c_next_year: 'Next year', c_prev_week: 'Previous week', c_next_week: 'Next week', c_prev_day: 'Previous day', c_next_day: 'Next day',
+        c_year_aria: 'The twelve months of the year', c_year_days: '{n} days with something', c_year_days1: '1 day with something', c_year_none: 'nothing', c_open_day: 'Open the day', c_week_aria: 'The seven days of the week', c_allday_lbl: 'all day', c_more_n: '+{n}', c_hours_aria: 'Hours of the day',
+        c_cmp_btn: 'Compare days', c_cmp_title: 'Comparing {n} days', c_cmp_exit: 'Exit', c_cmp_add: '＋ Day', c_cmp_add_aria: 'Add a day to compare', c_cmp_max: 'Maximum 5', c_cmp_rm: 'Remove {day}', c_cmp_aria: 'The days you are comparing', c_cmp_hint: 'Pick 2 to 5 days. Remove one with its ✕ or add another with “＋ Day”, even from another week.',
         c_cnt: '{n} things', c_cnt1: '1 thing', c_cnt0: 'nothing', c_more_dots: 'and {n} more',
         c_day_empty: 'There is nothing on this day.', c_new: 'New event', c_sec_events: 'My events', c_sec_notes: 'From your Notes', c_sec_done: 'What happened',
         c_all_day: 'All day', c_multi: 'From {a} to {b}', c_step_of: 'Step of “{p}”', c_k_plan: 'Plan', c_k_event: 'Event', c_k_note: 'Note', c_k_list: 'List', c_k_step: 'Step', c_k_done: 'Finished', c_k_stepdone: 'Step done', c_open_notes: 'Open Notes', c_edit: 'Edit this event',
@@ -78,15 +87,19 @@ const TXT = {
 const HELP = {
     es: {
         h_t_calendar: 'Calendario', h_t_calendar_sub: 'Tus eventos y lo que viene de tus servicios',
-        h_s_cal1_t: 'El mes', h_s_cal1_w: 'Con las flechas cambias de mes y «Hoy» te regresa a la fecha de hoy.', h_s_cal1_e: 'Estás viendo marzo y tocas «Hoy» para volver al mes actual.',
+        h_s_calv_t: 'Cómo ver tu calendario', h_s_calv_w: 'Elige Año, Mes, Semana o Día. La app recuerda tu última vista en este aparato.', h_s_calv_e: 'Pasas de Mes a Semana para ver tus citas por hora.',
+        h_s_cal1_t: 'El periodo', h_s_cal1_w: 'Con las flechas cambias de año, mes, semana o día, según la vista. «Hoy» te regresa a la fecha de hoy.', h_s_cal1_e: 'Estás viendo marzo y tocas «Hoy» para volver al mes actual.',
         h_s_cal2_t: 'Tus días', h_s_cal2_w: 'Cada cuadro es un día. Los puntos de color dicen que ese día tiene algo. Toca un día para verlo abajo.', h_s_cal2_e: 'Tocas el 15 y abajo ves tu cita del dentista.',
         h_s_cal3_t: 'Lo de ese día', h_s_cal3_w: 'Aquí salen las cosas del día que elegiste: tus eventos, tus notas con fecha y lo de tus otros servicios.', h_s_cal3_e: 'Ves tu evento de las 10:00 y una nota con fecha ese mismo día.',
         h_s_cal4_t: 'Nuevo evento', h_s_cal4_w: 'Abre una hoja para crear un evento: título, día, hora, lugar y color. También puedes pedir que te avise antes.', h_s_cal4_e: 'Creas «Cena de Navidad» y pides un aviso un día antes.',
+        h_s_calc_t: 'Comparar días', h_s_calc_w: 'En la vista Día, pone de 2 a 5 días lado a lado con sus horas, aunque no sean seguidos ni de la misma semana.', h_s_calc_e: 'Pones tu jueves y tu sábado juntos para ver en cuál cabe la comida.',
         h_s_cal5_t: 'Lista', h_s_cal5_w: 'Es la lista de lo que viene, día por día. También puedes ver lo que ya pasó.', h_s_cal5_e: 'Revisas qué tienes en los próximos días sin abrir el mes.',
         h_s_cal6_t: 'Capas', h_s_cal6_w: 'Aquí eliges qué aparece en tu Calendario: tus eventos, tus notas y lo de tus servicios. Lo que no tienes contratado sale con candado.', h_s_cal6_e: 'Apagas «Notas» y dejas solo tus eventos.',
         h_s_cal7_t: 'Volver a Umbral', h_s_cal7_w: 'Este botón te regresa al menú inicial de la app, donde están todos tus servicios.', h_s_cal7_e: 'Terminas de revisar tu día y vuelves a Inicio.',
-        m_cal_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_cal_umbral_e: 'Sales del Calendario y regresas a Inicio.', m_cal_tab: 'Cambia de pantalla dentro del Calendario: el mes, la lista o las capas.', m_cal_tab_e: 'Para pasar del mes a la lista.',
-        m_cal_prev: 'Muestra el mes anterior.', m_cal_prev_e: 'Ver qué hiciste en noviembre.', m_cal_next: 'Muestra el mes siguiente.', m_cal_next_e: 'Ver cómo viene enero.', m_cal_today: 'Te regresa al mes de hoy y marca el día de hoy.', m_cal_today_e: 'Después de revisar otro mes.',
+        m_cal_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_cal_umbral_e: 'Sales del Calendario y regresas a Inicio.', m_cal_tab: 'Cambia de pantalla dentro del Calendario: la vista del calendario, la lista o las capas.', m_cal_tab_e: 'Para pasar del calendario a la lista.',
+        m_cal_view: 'Cambia cómo ves el calendario: todo el año, un mes, una semana con sus horas o un solo día. La app recuerda la última que elegiste.', m_cal_view_e: 'Pasas de Mes a Semana para ver a qué hora es cada cosa.', m_cal_ym: 'Abre ese mes completo, con sus días y lo que tiene cada uno.', m_cal_ym_e: 'Tocas diciembre en la vista Año.',
+        m_cal_openday: 'Abre ese día en la vista Día: sus horas, lo de todo el día y lo que pasó.', m_cal_openday_e: 'Tocas el 24 de la semana para ver la cena con sus horas.', m_cal_cmp: 'Pone de 2 a 5 días lado a lado, con las mismas horas, para ver dónde te queda tiempo. Empieza con el día que ves y el siguiente.', m_cal_cmp_e: 'Comparas tu viernes con tu sábado.', m_cal_cmpexit: 'Sales de comparar y vuelves a ver un solo día.', m_cal_cmpexit_e: 'Ya decidiste qué día te conviene.', m_cal_cmprm: 'Quita este día de la comparación. Siempre quedan al menos 2.', m_cal_cmprm_e: 'Ya no quieres ver el miércoles.', m_cal_cmppick: 'Elige otro día para agregarlo a la comparación, aunque sea de otra semana. Máximo 5 días.', m_cal_cmppick_e: 'Agregas el sábado de la semana que entra.',
+        m_cal_prev: 'Muestra el periodo anterior: el año, el mes, la semana o el día, según la vista que tengas.', m_cal_prev_e: 'Ver qué hiciste el mes pasado.', m_cal_next: 'Muestra el periodo siguiente: el año, el mes, la semana o el día, según la vista que tengas.', m_cal_next_e: 'Ver cómo viene la próxima semana.', m_cal_today: 'Te regresa a hoy, en la misma vista, y marca el día de hoy.', m_cal_today_e: 'Después de revisar otro mes.',
         m_cal_day: 'Marca este día y abajo salen sus cosas: tus eventos, lo de tus Notas y lo que ya terminaste.', m_cal_day_e: 'Tocas el 24 y ves la cena de Navidad.',
         m_cal_new: 'Abre la hoja para escribir un evento propio: título, día, hora, lugar y color.', m_cal_new_e: 'Anotas la cena del viernes con su hora.', m_cal_ev: 'Abre este evento para cambiarlo o borrarlo.', m_cal_ev_e: 'La cena cambió de hora.', m_cal_notes: 'Abre el servicio Notas, donde vive eso que ves aquí.', m_cal_notes_e: 'Marcar un paso de tu plan como hecho.',
         m_cal_mode: 'Cambia entre lo que viene y lo que ya pasó.', m_cal_mode_e: 'Para ver lo que terminaste esta semana.', m_cal_more: 'Muestra más días en la lista.', m_cal_more_e: 'Cuando quieres ver más allá de dos semanas.',
@@ -100,15 +113,19 @@ const HELP = {
     },
     en: {
         h_t_calendar: 'Calendar', h_t_calendar_sub: 'Your events and what comes from your services',
-        h_s_cal1_t: 'The month', h_s_cal1_w: 'Use the arrows to change month. “Today” takes you back to today’s date.', h_s_cal1_e: 'You are looking at March and tap “Today” to return to the current month.',
+        h_s_calv_t: 'How to see your calendar', h_s_calv_w: 'Choose Year, Month, Week or Day. The app remembers your last view on this device.', h_s_calv_e: 'You go from Month to Week to see your appointments by hour.',
+        h_s_cal1_t: 'The period', h_s_cal1_w: 'Use the arrows to change year, month, week or day, depending on the view. “Today” takes you back to today’s date.', h_s_cal1_e: 'You are looking at March and tap “Today” to return to the current month.',
         h_s_cal2_t: 'Your days', h_s_cal2_w: 'Each square is a day. The colored dots mean that day has something. Tap a day to see it below.', h_s_cal2_e: 'You tap the 15th and see your dentist appointment below.',
         h_s_cal3_t: 'That day’s things', h_s_cal3_w: 'Here you see what is on the day you picked: your events, your notes with a date and things from your other services.', h_s_cal3_e: 'You see your 10:00 event and a dated note on the same day.',
         h_s_cal4_t: 'New event', h_s_cal4_w: 'Opens a page to create an event: title, day, time, place and color. You can also ask to be reminded beforehand.', h_s_cal4_e: 'You create “Christmas dinner” and ask for a reminder one day before.',
+        h_s_calc_t: 'Compare days', h_s_calc_w: 'In the Day view, puts 2 to 5 days side by side with their hours, even if they are not consecutive or from the same week.', h_s_calc_e: 'You put your Thursday and your Saturday together to see which one fits the lunch.',
         h_s_cal5_t: 'List', h_s_cal5_w: 'The list of what is coming, day by day. You can also see what already happened.', h_s_cal5_e: 'You check the next few days without opening the month.',
         h_s_cal6_t: 'Layers', h_s_cal6_w: 'Here you choose what shows in your Calendar: your events, your notes and your services. Anything you have not signed up for shows a lock.', h_s_cal6_e: 'You turn off “Notes” and keep only your events.',
         h_s_cal7_t: 'Back to Umbral', h_s_cal7_w: 'This button takes you back to the main menu of the app, where all your services are.', h_s_cal7_e: 'You finish checking your day and go back to Home.',
-        m_cal_umbral: 'Goes back to Umbral, the main menu of the app.', m_cal_umbral_e: 'You leave the Calendar and return to Home.', m_cal_tab: 'Switches screens inside the Calendar: the month, the list or the layers.', m_cal_tab_e: 'To go from the month to the list.',
-        m_cal_prev: 'Shows the previous month.', m_cal_prev_e: 'See what you did in November.', m_cal_next: 'Shows the next month.', m_cal_next_e: 'See how January looks.', m_cal_today: 'Takes you back to this month and marks today.', m_cal_today_e: 'After looking at another month.',
+        m_cal_umbral: 'Goes back to Umbral, the main menu of the app.', m_cal_umbral_e: 'You leave the Calendar and return to Home.', m_cal_tab: 'Switches screens inside the Calendar: the calendar view, the list or the layers.', m_cal_tab_e: 'To go from the calendar to the list.',
+        m_cal_view: 'Changes how you see the calendar: the whole year, one month, one week with its hours or a single day. The app remembers the last one you chose.', m_cal_view_e: 'You go from Month to Week to see at what time each thing is.', m_cal_ym: 'Opens that whole month, with its days and what each one has.', m_cal_ym_e: 'You tap December in the Year view.',
+        m_cal_openday: 'Opens that day in the Day view: its hours, what is all day and what happened.', m_cal_openday_e: 'You tap the 24th in the week to see the dinner with its hours.', m_cal_cmp: 'Puts 2 to 5 days side by side, with the same hours, to see where you have time. It starts with the day you are looking at and the next one.', m_cal_cmp_e: 'You compare your Friday with your Saturday.', m_cal_cmpexit: 'You stop comparing and go back to seeing a single day.', m_cal_cmpexit_e: 'You already decided which day suits you.', m_cal_cmprm: 'Removes this day from the comparison. At least 2 always remain.', m_cal_cmprm_e: 'You no longer want to see Wednesday.', m_cal_cmppick: 'Pick another day to add to the comparison, even from another week. Maximum 5 days.', m_cal_cmppick_e: 'You add the Saturday of next week.',
+        m_cal_prev: 'Shows the previous period: the year, the month, the week or the day, depending on the view you have.', m_cal_prev_e: 'See what you did last month.', m_cal_next: 'Shows the next period: the year, the month, the week or the day, depending on the view you have.', m_cal_next_e: 'See how next week looks.', m_cal_today: 'Takes you back to today, in the same view, and marks today.', m_cal_today_e: 'After looking at another month.',
         m_cal_day: 'Marks this day and below it shows its things: your events, what comes from your Notes and what you already finished.', m_cal_day_e: 'You tap the 24th and see the Christmas dinner.',
         m_cal_new: 'Opens the sheet to write your own event: title, day, time, place and color.', m_cal_new_e: 'You note Friday’s dinner with its time.', m_cal_ev: 'Opens this event to change or delete it.', m_cal_ev_e: 'The dinner changed time.', m_cal_notes: 'Opens the Notes service, where what you see here lives.', m_cal_notes_e: 'Mark a step of your plan as done.',
         m_cal_mode: 'Switches between what is coming and what already happened.', m_cal_mode_e: 'To see what you finished this week.', m_cal_more: 'Shows more days in the list.', m_cal_more_e: 'When you want to look past two weeks.',
@@ -147,6 +164,10 @@ const LAYERS = ['events', 'notes', 'finance', 'invoices', 'loans', 'advances', '
 const LAYER_SVC = { notes: 'notes', finance: 'finance', invoices: 'invoices', loans: 'loans' }; // la capa que cuelga de un servicio de Umbral (para decir cuál falta)
 const LAYERS_ON = () => Object.fromEntries(LAYERS.map((l) => [l, true]));
 const AGENDA_STEP = 14; const AGENDA_MAX = 98;
+const VIEWS = ['year', 'month', 'week', 'day'];          // las cuatro vistas del Calendario (Daniel, 2026-12-20)
+const HOUR_FIRST = 8;                                    // la cuadrícula de horas va de 8:00 a 23:00; si algo empieza más temprano, arranca desde esa hora
+const CMP_MIN = 2; const CMP_MAX = 5;                    // «Comparar días»: de 2 a 5
+const ICON_COMPARE = svg('<rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/>');
 
 window.MiCal = function MiCal(H) {
     const { S, T, esc } = H;
@@ -160,10 +181,12 @@ window.MiCal = function MiCal(H) {
     const monthOf = (iso) => iso.slice(0, 7);
     const addMonths = (ym, n) => { const d = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + n, 1); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; };
     const gridStart = (ym) => { const d = parseDay(`${ym}-01`); return addDays(dayStr(d), -((d.getDay() + 6) % 7)); }; // la semana empieza en lunes
+    const wkStart = (iso) => addDays(iso, -((parseDay(iso).getDay() + 6) % 7)); // el lunes de la semana de ese día
+    const toMin = (hhmm) => { const m = /^(\d{2}):(\d{2})$/.exec(hhmm || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
     const tzOff = () => new Date().getTimezoneOffset();
     const person = () => H.person();
     const phoneKey = () => String((person() && person().phone) || '').replace(/\D/g, '');
-    const qKey = () => `clq.${phoneKey()}`; const cKey = () => `clc.${phoneKey()}`; const lKey = () => `cll.${phoneKey()}`;
+    const qKey = () => `clq.${phoneKey()}`; const cKey = () => `clc.${phoneKey()}`; const lKey = () => `cll.${phoneKey()}`; const vKey = () => `clv.${phoneKey()}`;
     const visible = () => !!(S.me && S.me.calendar && S.me.calendar.visible);
     const offline = () => navigator.onLine === false;
     const owns = (view) => view === 'calendar';
@@ -172,11 +195,12 @@ window.MiCal = function MiCal(H) {
     const C = {
         screen: 'month', ym: '', sel: '', feed: null, error: '', allowed: ['events'], layers: LAYERS_ON(), filter: 'all', mode: 'next', days: AGENDA_STEP, past: AGENDA_STEP, agenda: null,
         form: null, queue: { items: [], failed: [] }, syncing: false, seq: 0, cache: null, offlineShown: false,
+        view: 'month', feeds: [], cmp: false, cmpDays: [], // la vista (se acuerda en este aparato), los pedidos de Año y Comparar (varios), y los días que se comparan
     };
     const repaint = () => { if (S.view === 'calendar' && !S.modal) H.render(); };
     // Si el servidor dice que Calendario ya no está, se vuelve a Inicio y se vuelve a leer /me para que el mosaico desaparezca; la sesión vencida la atiende la página; lo demás se avisa aquí
     function bad(e, quiet) {
-        if (e && e.code === 'CALENDAR_OFF') { S.modal = null; S.view = ''; S.tab = 'home'; C.seq += 1; C.feed = null; C.agenda = null; H.reloadMe(); return true; }
+        if (e && e.code === 'CALENDAR_OFF') { S.modal = null; S.view = ''; S.tab = 'home'; C.seq += 1; C.feed = null; C.feeds = []; C.cmp = false; C.agenda = null; H.reloadMe(); return true; }
         if (e && (e.code === 'UNAUTHENTICATED' || e.code === 'MUST_CHANGE_PIN')) return H.fail(e, true);
         if (!quiet) H.toast(err(e));
         return false;
@@ -191,6 +215,10 @@ window.MiCal = function MiCal(H) {
     const relDay = (iso, today) => (iso === today ? T('c_today') : iso === addDays(today, 1) ? T('c_tomorrow') : iso === addDays(today, -1) ? T('c_yesterday') : '');
     const weekdays = () => Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(H.locale(), { weekday: 'narrow' }));
     const lastDay = (it) => it.endDay || it.day;
+    const wdShort = (iso) => cap(parseDay(iso).toLocaleDateString(H.locale(), { weekday: 'short' }).replace('.', ''));  // «Lun» / «Mon»
+    const monShort = (iso) => parseDay(iso).toLocaleDateString(H.locale(), { month: 'short' }).replace('.', '');        // «dic» / «Dec»
+    // El título de la semana: «14 – 20 dic» o, si cruza de mes, «28 dic – 3 ene» (con el año cuando no es el de hoy)
+    const fmtWeek = (from) => { const a = parseDay(from); const b = parseDay(addDays(from, 6)); const y = a.getFullYear() !== b.getFullYear() || b.getFullYear() !== new Date().getFullYear() ? ` ${b.getFullYear()}` : ''; return a.getMonth() === b.getMonth() ? `${a.getDate()} – ${b.getDate()} ${monShort(addDays(from, 6))}${y}` : `${a.getDate()} ${monShort(from)} – ${b.getDate()} ${monShort(addDays(from, 6))}${y}`; };
     const itemColor = (it) => (it.layer === 'events' ? COLORS[it.color] || COLORS.blue : it.layer === 'notes' ? (it.done ? COLORS.green : COLORS.gold) : it.done && it.layer !== 'activity' ? COLORS.green : LAYER_COLOR[it.layer] || COLORS.gold);
     // «Lo que pasó»: lo terminado en Notas y las filas de Actividad (cuántas cosas hizo cada día)
     const isDoneKind = (it) => it.kind === 'done' || it.kind === 'stepdone' || it.layer === 'activity';
@@ -214,10 +242,18 @@ window.MiCal = function MiCal(H) {
     }
     function cachePut(from, to, out) {
         if (!phoneKey()) return; const c = loadCache(); c.ranges[`${from}_${to}`] = { items: out.items || [], allowed: out.allowed || ['events'], ts: Date.now() };
-        const keys = Object.keys(c.ranges).sort((a, b) => c.ranges[b].ts - c.ranges[a].ts); keys.slice(10).forEach((k) => delete c.ranges[k]);
+        const keys = Object.keys(c.ranges).sort((a, b) => c.ranges[b].ts - c.ranges[a].ts); keys.slice(12).forEach((k) => delete c.ranges[k]);
         try { H.store.set(cKey(), JSON.stringify(c)); } catch { /* sin espacio: se sigue sin guardar lo visto */ }
     }
-    const cacheGet = (from, to) => { const c = loadCache(); return c.ranges[`${from}_${to}`] || null; };
+    // Sin internet: lo guardado para ESE rango, o si no lo hay, lo de otro rango guardado que lo cubra por completo (una semana dentro del mes que se vio)
+    function cacheGet(from, to) {
+        const c = loadCache(); const exact = c.ranges[`${from}_${to}`]; if (exact) return exact;
+        const k = Object.keys(c.ranges).find((key) => { const [a, b] = key.split('_'); return a <= from && b >= to; });
+        return k ? { ...c.ranges[k], items: c.ranges[k].items.filter((it) => it.day <= to && lastDay(it) >= from) } : null;
+    }
+    // La vista que se eligió se acuerda en este aparato (la primera vez abre en «Mes»)
+    function loadViewPref() { const v = H.store.get(vKey(), ''); C.view = VIEWS.includes(v) ? v : 'month'; }
+    const saveViewPref = () => { if (phoneKey()) H.store.set(vKey(), C.view); };
 
     // Lo escrito sin internet y todavía sin enviar se ve encima de lo que trajo el servidor (así se ve al instante, igual que si ya se hubiera guardado)
     const sortItems = (list) => list.sort((a, b) => a.day.localeCompare(b.day) || (a.time || '99:99').localeCompare(b.time || '99:99') || a.layer.localeCompare(b.layer) || String(a.title).localeCompare(String(b.title)));
@@ -234,8 +270,9 @@ window.MiCal = function MiCal(H) {
     const shown = (it) => !!C.layers[it.layer] && (it.layer === 'events' || C.allowed.includes(it.layer));
 
     // ---- datos ----
-    async function fetchRange(from, to) {
-        const seq = ++C.seq;
+    // Un pedido: cada cargador toma UN número (seq) y se lo pasa a todos sus pedidos; si llega otra carga después, las respuestas viejas se tiran
+    async function fetchRange(from, to, token) {
+        const seq = token || ++C.seq;
         try {
             const out = await H.api('GET', `/calendar/feed?from=${from}&to=${to}&today=${todayStr()}&tz=${tzOff()}`);
             if (seq !== C.seq) return null;
@@ -261,12 +298,49 @@ window.MiCal = function MiCal(H) {
         const out = await fetchRange(r.from, r.to); if (!out) return;
         C.agenda = out; repaint();
     }
-    const reload = () => (C.screen === 'agenda' ? loadAgenda() : C.screen === 'month' ? loadMonth() : Promise.resolve());
+    // Semana y Día comparten el pedido de la semana (lunes a domingo); así pasar de un día a otro de la misma semana no vuelve a pedir nada
+    async function loadWeek() {
+        const from = wkStart(C.sel); const to = addDays(from, 6); C.error = '';
+        const out = await fetchRange(from, to); if (!out) return;
+        C.feed = out; repaint();
+    }
+    // Varios pedidos a la vez (Año: cuatro trimestres; Comparar: las semanas de los días elegidos). Todos van con el mismo número; si algo falla, se avisa con «Reintentar»
+    async function loadMany(ranges, keep) {
+        C.error = ''; const seq = ++C.seq;
+        const outs = await Promise.all(ranges.map(([a, b]) => fetchRange(a, b, seq)));
+        if (seq !== C.seq || outs.some((o) => !o)) return;
+        C.feeds = (keep || []).concat(outs); repaint();
+    }
+    const yearRanges = (y) => [[`${y}-01-01`, `${y}-03-31`], [`${y}-04-01`, `${y}-06-30`], [`${y}-07-01`, `${y}-09-30`], [`${y}-10-01`, `${y}-12-31`]]; // cada uno de 100 días o menos, el tope del servidor
+    const loadYear = () => loadMany(yearRanges(C.ym.slice(0, 4)));
+    const cmpWeeks = () => Array.from(new Set(C.cmpDays.map(wkStart))).sort();
+    function loadCompare(fresh) {
+        const keep = fresh ? [] : (C.feeds || []).filter((f) => !f.failed && cmpWeeks().includes(f.from));
+        const missing = cmpWeeks().filter((w) => !keep.some((f) => f.from === w));
+        if (!missing.length) { C.feeds = keep; repaint(); return Promise.resolve(); }
+        return loadMany(missing.map((w) => [w, addDays(w, 6)]), keep);
+    }
+    // Lo que ya está bajado y cubre lo que pide la vista (la semana dentro del mes, el día dentro de la semana) se usa tal cual
+    const has = (from, to) => !!C.feed && !C.feed.failed && C.feed.from <= from && C.feed.to >= to;
+    const yearReady = () => C.feeds.length === 4 && C.feeds[0].from === `${C.ym.slice(0, 4)}-01-01`;
+    function covers() {
+        if (C.cmp) return true;
+        if (C.view === 'month') { const f = gridStart(C.ym); return has(f, addDays(f, 41)); }
+        if (C.view === 'year') return yearReady() && !C.feeds.some((f) => f.failed);
+        const f = wkStart(C.sel); return has(f, addDays(f, 6));
+    }
+    const loadView = (fresh) => (C.cmp ? loadCompare(fresh) : C.view === 'year' ? loadYear() : C.view === 'month' ? loadMonth() : loadWeek());
+    const reload = () => (C.screen === 'agenda' ? loadAgenda() : C.screen === 'month' ? loadView(true) : Promise.resolve());
     function goToday() { const t = todayStr(); C.ym = monthOf(t); C.sel = t; }
+    // Después de cambiar de día, mes, año o vista: si ya se tiene lo necesario solo se pinta; si no, se vacía y se pide
+    async function go() {
+        if (covers()) { H.render(); return; }
+        C.feed = null; C.feeds = []; H.render(); await loadView();
+    }
     async function enter() {
-        C.screen = 'month'; C.form = null; C.feed = null; C.agenda = null; C.error = ''; C.mode = 'next'; C.days = AGENDA_STEP; C.past = AGENDA_STEP; C.cache = null; goToday();
-        loadQueue(); loadLayers(); H.render();
-        await loadMonth(); sync();
+        C.screen = 'month'; C.form = null; C.feed = null; C.feeds = []; C.cmp = false; C.cmpDays = []; C.agenda = null; C.error = ''; C.mode = 'next'; C.days = AGENDA_STEP; C.past = AGENDA_STEP; C.cache = null; goToday();
+        loadQueue(); loadLayers(); loadViewPref(); H.render();
+        await loadView(true); sync();
     }
     function open() { S.view = 'calendar'; S.modal = null; enter(); window.scrollTo(0, 0); }
     const leave = () => { C.seq += 1; C.form = null; S.view = ''; S.modal = null; H.goUmbral(); };
@@ -364,7 +438,7 @@ window.MiCal = function MiCal(H) {
     }
     function dayPanel(map, today) {
         const day = C.sel; const rel = relDay(day, today);
-        return `<section class="mi-card cl-day" aria-live="polite"><div class="cl-day-h"><h2>${esc(fmtLong(day))}</h2>${rel ? `<span class="cl-pill">${esc(rel)}</span>` : ''}</div>${dayList(map[day] || [], day, today)}</section>`;
+        return `<section class="mi-card cl-day" aria-live="polite"><div class="cl-day-h"><h2>${esc(fmtLong(day))}</h2>${rel ? `<span class="cl-pill">${esc(rel)}</span>` : ''}<button type="button" class="mi-btn small ghost cl-opend" data-act="cal-open-day" data-day="${esc(day)}">${esc(T('c_open_day'))}</button></div>${dayList(map[day] || [], day, today)}</section>`;
     }
     function monthGrid(map, today, from) {
         const wd = weekdays(); const ymSel = C.ym;
@@ -379,18 +453,150 @@ window.MiCal = function MiCal(H) {
         }
         return `<div class="cl-grid" role="group" aria-label="${esc(T('c_grid_aria'))}">${head}${cells}</div>`;
     }
-    function monthView() {
-        const today = todayStr(); const from = gridStart(C.ym); const to = addDays(from, 41);
-        const items = visibleItems(C.feed); const map = byDay(items, from, to);
-        const bar = `<div class="cl-mbar" role="group" aria-label="${esc(T('c_month_aria'))}"><button type="button" class="mi-icon-btn" data-act="cal-prev" aria-label="${esc(T('c_prev'))}">${ICON_CHEV_L}</button><h1 id="mi-cal-mname">${esc(fmtMonth(C.ym))}</h1><button type="button" class="mi-icon-btn" data-act="cal-next" aria-label="${esc(T('c_next'))}">${ICON_CHEV_R}</button><button type="button" class="mi-btn small ghost" data-act="cal-today">${esc(T('c_today'))}</button></div>`;
-        const body = !C.feed ? `<p class="mi-muted" role="status">${esc(T('c_loading'))}</p>` : C.feed.failed ? `<section class="mi-card"><p class="mi-err" role="alert" style="margin:0">${esc(C.error)}</p><button type="button" class="mi-btn small ghost" data-act="cal-retry">${esc(T('c_retry'))}</button></section>`
-            : `${monthGrid(map, today, from)}<div id="mi-cal-day">${dayPanel(map, today)}</div>${C.feed.truncated ? `<p class="mi-muted">${esc(T('c_truncated'))}</p>` : ''}`;
-        return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div>${bar}${filterBar()}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
+    // ---- el Calendario: Año · Mes · Semana · Día (y, dentro de Día, «Comparar días») ----
+    // Lo que se muestra mientras carga o si falló (con «Reintentar»); si ya hay datos, vacío
+    const feedState = (ready, failed) => (!ready ? `<p class="mi-muted" role="status">${esc(T('c_loading'))}</p>` : failed ? `<section class="mi-card"><p class="mi-err" role="alert" style="margin:0">${esc(C.error)}</p><button type="button" class="mi-btn small ghost" data-act="cal-retry">${esc(T('c_retry'))}</button></section>` : '');
+    const truncNote = (list) => (list.some((f) => f && f.truncated) ? `<p class="mi-muted">${esc(T('c_truncated'))}</p>` : '');
+    // Lo de varios pedidos junto, por día (cada pedido recorta sus propios días; así lo repetido entre dos pedidos no se cuenta doble)
+    function dayMap(feeds) {
+        const map = {};
+        feeds.forEach((f) => { const m = byDay(visibleItems(f), f.from, f.to); Object.keys(m).forEach((d) => { map[d] = m[d]; }); });
+        return map;
+    }
+    const viewSel = () => `<div class="cl-seg cl-vsel" role="group" aria-label="${esc(T('c_views_aria'))}">${VIEWS.map((v) => `<button type="button" class="${C.view === v ? 'on' : ''}" data-act="cal-view" data-value="${v}" aria-pressed="${C.view === v ? 'true' : 'false'}"><span>${esc(T(`c_v_${v}`))}</span></button>`).join('')}</div>`;
+    function periodBar() {
+        const v = C.view; const title = v === 'year' ? C.ym.slice(0, 4) : v === 'month' ? fmtMonth(C.ym) : v === 'week' ? fmtWeek(wkStart(C.sel)) : fmtLong(C.sel);
+        const prev = v === 'month' ? 'c_prev' : `c_prev_${v}`; const next = v === 'month' ? 'c_next' : `c_next_${v}`;
+        return `<div class="cl-mbar" role="group" aria-label="${esc(T('c_month_aria'))}"><button type="button" class="mi-icon-btn" data-act="cal-prev" aria-label="${esc(T(prev))}">${ICON_CHEV_L}</button><h1 id="mi-cal-mname">${esc(title)}</h1><button type="button" class="mi-icon-btn" data-act="cal-next" aria-label="${esc(T(next))}">${ICON_CHEV_R}</button><button type="button" class="mi-btn small ghost" data-act="cal-today">${esc(T('c_today'))}</button></div>`;
+    }
+    function monthBody(today) {
+        const from = gridStart(C.ym);
+        const st = feedState(!!C.feed, !!(C.feed && C.feed.failed)); if (st) return st;
+        const map = byDay(visibleItems(C.feed), C.feed.from, C.feed.to);
+        return `${monthGrid(map, today, from)}<div id="mi-cal-day">${dayPanel(map, today)}</div>${truncNote([C.feed])}`;
+    }
+
+    // Año: los doce meses chiquitos; los días con algo van en azul clarito y hoy lleno. Tocar un mes abre ese Mes
+    function miniMonth(ym, map, today) {
+        const first = parseDay(`${ym}-01`); const lead = (first.getDay() + 6) % 7; const n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+        let cells = '<i class="cl-md e"></i>'.repeat(lead); let cnt = 0;
+        for (let d = 1; d <= n; d += 1) { const iso = `${ym}-${pad2(d)}`; const has1 = (map[iso] || []).length > 0; if (has1) cnt += 1; cells += `<i class="cl-md${has1 ? ' has' : ''}${iso === today ? ' today' : ''}">${d}</i>`; }
+        const name = cap(first.toLocaleDateString(H.locale(), { month: 'long' }));
+        const cnTxt = cnt === 0 ? T('c_year_none') : cnt === 1 ? T('c_year_days1') : T('c_year_days', { n: cnt });
+        return `<button type="button" class="cl-ym${ym === monthOf(today) ? ' cur' : ''}" data-act="cal-ym" data-ym="${ym}" aria-label="${esc(`${name} ${ym.slice(0, 4)}: ${cnTxt}`)}"><b>${esc(name)}</b><span class="cl-mini" aria-hidden="true">${cells}</span></button>`;
+    }
+    function yearBody(today) {
+        const ready = yearReady(); const st = feedState(ready, ready && C.feeds.some((f) => f.failed)); if (st) return st;
+        const map = dayMap(C.feeds); const y = C.ym.slice(0, 4);
+        return `<section class="cl-yr" role="group" aria-label="${esc(T('c_year_aria'))}">${Array.from({ length: 12 }, (_, i) => miniMonth(`${y}-${pad2(i + 1)}`, map, today)).join('')}</section>${truncNote(C.feeds)}`;
+    }
+
+    // Lo de UN día para las cuadrículas de horas: «todo el día» (varios días o sin hora), lo que tiene hora, y «lo que pasó» (terminado / actividad, que no es un horario)
+    function dayParts(list) {
+        const allDay = []; const timed = []; const done = [];
+        list.forEach((it) => { if (isDoneKind(it)) done.push(it); else if (toMin(it.time) === null || (it.endDay && it.endDay !== it.day)) allDay.push(it); else timed.push(it); });
+        const byTime = (a, b) => toMin(a.time) - toMin(b.time) || String(a.title).localeCompare(String(b.title));
+        return { allDay, timed: timed.sort(byTime), done };
+    }
+    // Lo que pasa al tocar un bloque: lo mismo que la fila de la lista (editar el evento, abrir Notas o el otro servicio)
+    function actAttrs(it) {
+        if (it.layer === 'events') return `data-act="cal-ev" data-id="${esc(it.id || 0)}" data-uid="${esc(it.uid || '')}"`;
+        if (it.layer === 'notes') return 'data-act="cal-notes"';
+        return goAttrs(it);
+    }
+    function tile(it, cls, style, inner, label) {
+        const a = actAttrs(it);
+        return a ? `<button type="button" class="${cls}" style="${esc(style)}" ${a} aria-label="${esc(label)}">${inner}</button>` : `<div class="${cls}" style="${esc(style)}" role="group" aria-label="${esc(label)}">${inner}</div>`;
+    }
+    const tileLabel = (it) => [rowTitle(it) || '—', itemTime(it), it.place, it.layer === 'events' ? T('c_edit') : it.layer === 'notes' ? T('c_open_notes') : ''].filter(Boolean).join('. ');
+    // Los bloques con hora de un día, acomodados en carriles cuando se empalman (sin hora de fin ocupan una hora)
+    function placeBlocks(timed) {
+        const list = timed.map((it) => { const s = toMin(it.time); let e = toMin(it.endTime); if (e === null || e <= s) e = s + 60; return { it, s, e: Math.min(e, 1440), lane: 0, lanes: 1 }; }).sort((a, b) => a.s - b.s || b.e - a.e);
+        let cluster = []; let clusterEnd = -1;
+        const flush = () => { const n = Math.max(...cluster.map((c) => c.lane)) + 1; cluster.forEach((c) => { c.lanes = n; }); cluster = []; clusterEnd = -1; };
+        list.forEach((c) => {
+            if (cluster.length && c.s >= clusterEnd) flush();
+            const used = cluster.filter((o) => o.e > c.s).map((o) => o.lane); let lane = 0; while (used.includes(lane)) lane += 1;
+            c.lane = lane; cluster.push(c); clusterEnd = Math.max(clusterEnd, c.e);
+        });
+        if (cluster.length) flush();
+        return list;
+    }
+    function blockHtml(c, first, px, mode) {
+        const it = c.it; const col = itemColor(it);
+        const style = `top:${((c.s - first * 60) / 60 * px).toFixed(1)}px;height:${Math.max((c.e - c.s) / 60 * px, 20).toFixed(1)}px;left:${(c.lane / c.lanes * 100).toFixed(2)}%;width:${(100 / c.lanes).toFixed(2)}%;--cc:${col}`;
+        const when = mode === 'day' ? itemTime(it) : fmtClock(it.time);
+        const inner = `<b>${esc(rowTitle(it) || '—')}</b><small class="t">${esc(when)}</small>${it.place ? `<small class="p">${esc(it.place)}</small>` : ''}`;
+        return tile(it, `cl-blk${c.lanes > 1 ? ' nar' : ''}`, style, inner, tileLabel(it));
+    }
+    // La franja «todo el día» de una columna: en la semana caben dos y el resto va en «+N» (que abre el día)
+    function allDayHtml(items, day, firstDay, mode) {
+        const lim = mode === 'week' ? 2 : 99; const rows = items.slice(0, lim).map((it) => {
+            const cont = mode === 'week' && it.day < day && day !== firstDay;
+            return tile(it, `cl-ad${cont ? ' cont' : ''}`, `--cc:${itemColor(it)}`, `<span>${esc(rowTitle(it) || '—')}</span>`, tileLabel(it));
+        }).join('');
+        return rows + (items.length > lim ? `<button type="button" class="cl-adm" data-act="cal-open-day" data-day="${esc(day)}" aria-label="${esc(`${fmtLong(day)}: ${T('c_cnt', { n: items.length })}`)}">${esc(T('c_more_n', { n: items.length - lim }))}</button>` : '');
+    }
+    // La cuadrícula de horas (mode: 'week' siete días, 'day' un día grande, 'cmp' los días que se comparan)
+    function timeGrid(days, map, today, mode) {
+        const px = mode === 'week' ? 34 : mode === 'cmp' ? 38 : 46; const parts = days.map((d) => dayParts(map[d] || []));
+        let first = HOUR_FIRST; parts.forEach((p) => p.timed.forEach((it) => { first = Math.min(first, Math.floor(toMin(it.time) / 60)); }));
+        const rows = 24 - first; const multiMonth = new Set(days.map(monthOf)).size > 1;
+        const head = mode === 'day' ? '' : `<div class="cl-tg-h"><span class="cl-gut"></span>${days.map((d) => {
+            const inner = `<small>${esc(wdShort(d))}${mode === 'cmp' && multiMonth ? ` ${esc(monShort(d))}` : ''}</small><b>${Number(d.slice(8, 10))}</b>`; const cls = `cl-th${d === today ? ' today' : ''}`;
+            return mode === 'week' ? `<button type="button" class="${cls}" data-act="cal-open-day" data-day="${d}" aria-label="${esc(fmtLong(d))}">${inner}</button>` : `<div class="${cls}" role="group" aria-label="${esc(fmtLong(d))}">${inner}</div>`;
+        }).join('')}</div>`;
+        const ad = parts.some((p) => p.allDay.length) ? `<div class="cl-tg-ad"><span class="cl-gut cl-gl">${esc(T('c_allday_lbl'))}</span>${days.map((d, i) => `<div class="cl-adc">${allDayHtml(parts[i].allDay, d, days[0], mode)}</div>`).join('')}</div>` : '';
+        const labels = Array.from({ length: 24 - first }, (_, i) => `<span style="top:${i * px}px">${esc(new Date(2000, 0, 1, first + i).toLocaleTimeString(H.locale(), { hour: 'numeric' }))}</span>`).join(''); // «7 a.m.» / «7 AM»: igual que las horas de los eventos
+        const nowM = (() => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); })();
+        const cols = days.map((d, i) => {
+            const blocks = placeBlocks(parts[i].timed).map((c) => blockHtml(c, first, px, mode)).join('');
+            const now = d === today && nowM >= first * 60 ? `<i class="cl-now" style="top:${((nowM - first * 60) / 60 * px).toFixed(1)}px" aria-hidden="true"></i>` : '';
+            return `<div class="cl-tc${d === today ? ' today' : ''}" role="group" aria-label="${esc(fmtLong(d))}">${blocks}${now}</div>`;
+        }).join('');
+        return `<section class="cl-tg cl-tg-${mode}" style="--n:${days.length};--hp:${px}px;--rows:${rows}" data-n="${days.length}" aria-label="${esc(T('c_hours_aria'))}">${head}${ad}<div class="cl-tg-b"><div class="cl-hrs" aria-hidden="true">${labels}</div>${cols}</div></section>`;
+    }
+    function weekBody(today) {
+        const from = wkStart(C.sel); const ok = has(from, addDays(from, 6)); const st = feedState(ok || !!(C.feed && C.feed.failed), !ok && !!(C.feed && C.feed.failed)); if (st) return st;
+        const map = dayMap([C.feed]); const days = Array.from({ length: 7 }, (_, i) => addDays(from, i));
+        return `<div role="group" aria-label="${esc(T('c_week_aria'))}">${timeGrid(days, map, today, 'week')}</div>${truncNote([C.feed])}`;
+    }
+    // Día: la semana arriba para saltar de día, la franja «todo el día», las horas con bloques grandes y, abajo, «Lo que pasó»
+    function dayBody(today) {
+        const from = wkStart(C.sel); const ok = has(from, addDays(from, 6)); const st = feedState(ok || !!(C.feed && C.feed.failed), !ok && !!(C.feed && C.feed.failed)); if (st) return st;
+        const map = dayMap([C.feed]);
+        const strip = `<div class="cl-ws" role="group" aria-label="${esc(T('c_week_aria'))}">${Array.from({ length: 7 }, (_, i) => { const d = addDays(from, i); const n = (map[d] || []).length; return `<button type="button" class="cl-wsd${d === C.sel ? ' on' : ''}${d === today ? ' today' : ''}" data-act="cal-open-day" data-day="${d}" aria-pressed="${d === C.sel ? 'true' : 'false'}" aria-label="${esc(`${fmtLong(d)}: ${n === 0 ? T('c_cnt0') : n === 1 ? T('c_cnt1') : T('c_cnt', { n })}`)}"><small>${esc(wdShort(d))}</small><b>${Number(d.slice(8, 10))}</b><i class="${n ? 'has' : ''}" aria-hidden="true"></i></button>`; }).join('')}</div>`;
+        const list = map[C.sel] || []; const parts = dayParts(list);
+        const cmpBtn = `<div class="cl-dv-top"><button type="button" class="mi-btn small ghost" data-act="cal-cmp-start">${ICON_COMPARE}<span>${esc(T('c_cmp_btn'))}</span></button></div>`;
+        const empty = list.length ? '' : `<p class="mi-muted cl-empty">${esc(T(C.filter === 'all' ? 'c_day_empty' : 'c_fl_empty'))}</p>`;
+        const done = parts.done.length ? `<h3 class="cl-h">${esc(T('c_sec_done'))}</h3><div class="cl-list">${parts.done.map((i) => itemRow(i)).join('')}</div>` : '';
+        return `${strip}${cmpBtn}${empty}${timeGrid([C.sel], map, today, 'day')}${done}${truncNote([C.feed])}`;
+    }
+
+    // Comparar días: de 2 a 5 días lado a lado (pueden ser de semanas distintas), cada uno con sus horas
+    const chipDay = (iso, withMonth) => `${wdShort(iso)} ${Number(iso.slice(8, 10))}${withMonth ? ` ${monShort(iso)}` : ''}`;
+    function cmpHead() {
+        const n = C.cmpDays.length; const multi = new Set(C.cmpDays.map(monthOf)).size > 1;
+        const chips = C.cmpDays.map((d) => `<span class="cl-ch"><span>${esc(chipDay(d, multi))}</span>${n > CMP_MIN ? `<button type="button" class="cl-ch-x" data-act="cal-cmp-rm" data-day="${d}" aria-label="${esc(T('c_cmp_rm', { day: fmtLong(d) }))}">${ICON_X}</button>` : ''}</span>`).join('');
+        const add = n < CMP_MAX ? `<span class="cl-ch-add"><button type="button" class="cl-chip" data-act="cal-cmp-pick" aria-label="${esc(T('c_cmp_add_aria'))}">${esc(T('c_cmp_add'))}</button><input type="date" id="mi-cal-cmp-add" class="cl-hid" tabindex="-1" aria-hidden="true"></span>` : `<span class="cl-ch cl-ch-max">${esc(T('c_cmp_max'))}</span>`;
+        return `<section class="cl-cmph"><div class="cl-cmpt"><h2>${esc(T('c_cmp_title', { n }))}</h2><button type="button" class="mi-btn small ghost" data-act="cal-cmp-exit">${esc(T('c_cmp_exit'))}</button></div><div class="cl-chs" role="group" aria-label="${esc(T('c_cmp_aria'))}">${chips}${add}</div><p class="mi-muted cl-hint">${esc(T('c_cmp_hint'))}</p></section>`;
+    }
+    function compareBody(today) {
+        const weeks = cmpWeeks(); const ready = weeks.every((w) => C.feeds.some((f) => f.from === w));
+        const failed = C.feeds.some((f) => f.failed && weeks.includes(f.from)); const st = feedState(ready || failed, failed);
+        const map = dayMap(C.feeds.filter((f) => weeks.includes(f.from)));
+        return `${cmpHead()}${st || timeGrid(C.cmpDays, map, today, 'cmp')}${truncNote(C.feeds)}`;
+    }
+
+    function calView() {
+        const today = todayStr(); const v = C.cmp ? 'cmp' : C.view;
+        const body = v === 'cmp' ? compareBody(today) : v === 'year' ? yearBody(today) : v === 'week' ? weekBody(today) : v === 'day' ? dayBody(today) : monthBody(today);
+        return `<main class="mi-main cl cl-v-${v}"><div id="mi-cal-banners">${banners()}</div>${viewSel()}${C.cmp ? '' : periodBar()}${filterBar()}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
     }
     // Al tocar un día solo cambia el panel de abajo y la marca en la cuadrícula (no se repinta todo, para no perder la posición)
     function patchDay() {
-        const el = document.getElementById('mi-cal-day'); if (!el || S.view !== 'calendar' || C.screen !== 'month' || !C.feed) return;
-        const today = todayStr(); const from = gridStart(C.ym); const map = byDay(visibleItems(C.feed), from, addDays(from, 41));
+        const el = document.getElementById('mi-cal-day'); if (!el || S.view !== 'calendar' || C.screen !== 'month' || C.view !== 'month' || C.cmp || !C.feed) return;
+        const today = todayStr(); const map = byDay(visibleItems(C.feed), C.feed.from, C.feed.to);
         el.innerHTML = dayPanel(map, today);
         document.querySelectorAll('.cl-cell').forEach((b) => { const on = b.dataset.day === C.sel; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     }
@@ -422,7 +628,7 @@ window.MiCal = function MiCal(H) {
         };
         return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div><h1>${esc(T('c_layers_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('c_layers_sub'))}</p><section class="mi-card cl-layers">${LAYERS.map(row).join('')}</section>${dataCard(true)}</main>`;
     }
-    function view() { return C.screen === 'agenda' ? agendaView() : C.screen === 'layers' ? layersView() : monthView(); }
+    function view() { return C.screen === 'agenda' ? agendaView() : C.screen === 'layers' ? layersView() : calView(); }
 
     // La barra de abajo DENTRO del Calendario: las opciones del servicio y, a la izquierda, «Umbral» como círculo aparte (Daniel, 2026-12-19, opción D) para volver al menú inicial
     function nav() {
@@ -479,7 +685,7 @@ window.MiCal = function MiCal(H) {
     // ---- el evento propio: formulario, guardar, borrar ----
     function newForm(item) {
         if (item) return { id: item.id || 0, uid: item.uid, exists: true, title: item.title || '', day: item.day, endDay: item.endDay && item.endDay !== item.day ? item.endDay : '', startTime: item.time || '', endTime: item.endTime || '', place: item.place || '', body: item.body || '', color: COLOR_KEYS.includes(item.color) ? item.color : 'blue', remind: REMINDS.includes(item.remind) ? item.remind : null, dirty: false, error: '', busy: false };
-        const day = C.screen === 'month' && C.sel ? C.sel : todayStr();
+        const day = C.screen === 'month' && C.sel && C.view !== 'year' ? C.sel : todayStr(); // en Año no hay un día a la vista: se propone hoy
         return { id: 0, uid: newUid(), exists: false, title: '', day, endDay: '', startTime: '', endTime: '', place: '', body: '', color: 'blue', remind: null, dirty: false, error: '', busy: false };
     }
     function problem(x) {
@@ -547,26 +753,65 @@ window.MiCal = function MiCal(H) {
             case 'cal-tab': {
                 const s = el.dataset.screen; if (!['month', 'agenda', 'layers'].includes(s)) break;
                 C.screen = s; C.form = null; H.render(); window.scrollTo(0, 0);
-                if (s === 'month') loadMonth(); else if (s === 'agenda') { C.agenda = null; H.render(); loadAgenda(); }
+                if (s === 'month') loadView(true); else if (s === 'agenda') { C.agenda = null; H.render(); loadAgenda(); }
                 break;
             }
+            // Las flechas mueven un año, un mes, una semana o un día según la vista; «Hoy» regresa a hoy en la misma vista
             case 'cal-prev': case 'cal-next': {
-                C.ym = addMonths(C.ym, act === 'cal-prev' ? -1 : 1); C.sel = C.ym === monthOf(todayStr()) ? todayStr() : `${C.ym}-01`; C.feed = null; H.render(); await loadMonth(); break;
+                const k = act === 'cal-prev' ? -1 : 1;
+                if (C.view === 'week' || C.view === 'day') { C.sel = addDays(C.sel, k * (C.view === 'week' ? 7 : 1)); C.ym = monthOf(C.sel); }
+                else { C.ym = addMonths(C.ym, k * (C.view === 'year' ? 12 : 1)); C.sel = C.ym === monthOf(todayStr()) ? todayStr() : `${C.ym}-01`; }
+                await go(); break;
             }
-            case 'cal-today': { const had = C.ym === monthOf(todayStr()); goToday(); if (had && C.feed) { H.render(); } else { C.feed = null; H.render(); await loadMonth(); } break; }
+            case 'cal-today': goToday(); await go(); break;
             case 'cal-day': C.sel = el.dataset.day; patchDay(); break;
-            case 'cal-day-open': { const d = el.dataset.day; C.screen = 'month'; C.ym = monthOf(d); C.sel = d; C.feed = null; H.render(); window.scrollTo(0, 0); await loadMonth(); break; }
+            // Desde la Lista: se abre ese día en la vista que se estaba usando (en Año se abre el mes)
+            case 'cal-day-open': { const d = el.dataset.day; C.screen = 'month'; C.cmp = false; C.ym = monthOf(d); C.sel = d; if (C.view === 'year') C.view = 'month'; C.feed = null; C.feeds = []; H.render(); window.scrollTo(0, 0); await loadView(); break; }
+            case 'cal-view': {
+                if (!VIEWS.includes(v)) break;
+                const same = C.view === v && !C.cmp; C.view = v; C.cmp = false; C.cmpDays = []; saveViewPref();
+                if (v === 'year' || v === 'month') C.ym = monthOf(C.sel || todayStr());
+                if (!same) { C.feeds = []; if (v === 'year' || v === 'month') C.feed = null; await go(); } else H.render();
+                const b = document.querySelector(`[data-act="cal-view"][data-value="${v}"]`); if (b) b.focus(); break;
+            }
+            // Año: tocar un mes abre ese mes (con hoy marcado si es el mes de hoy)
+            case 'cal-ym': { const ym = el.dataset.ym; if (!/^\d{4}-\d{2}$/.test(ym || '')) break; C.view = 'month'; saveViewPref(); C.ym = ym; C.sel = ym === monthOf(todayStr()) ? todayStr() : `${ym}-01`; C.feed = null; C.feeds = []; H.render(); window.scrollTo(0, 0); await loadMonth(); break; }
+            // «Abrir el día» (en Mes), el número de un día en Semana y los días de arriba en Día: abren ese día en la vista Día
+            case 'cal-open-day': {
+                const d = el.dataset.day; if (!parseDay(d)) break;
+                C.view = 'day'; C.cmp = false; C.cmpDays = []; saveViewPref(); C.sel = d; C.ym = monthOf(d);
+                const had = covers(); if (!had) { C.feed = null; C.feeds = []; } // si ya se tiene esa semana (la del mes o la que se veía) solo se pinta
+                H.render(); window.scrollTo(0, 0); if (!had) await loadView(); break;
+            }
+            // Comparar días: empieza con el día que se ve y el siguiente; de 2 a 5, aunque no sean seguidos ni de la misma semana
+            case 'cal-cmp-start': {
+                if (C.view !== 'day') break;
+                C.cmp = true; C.cmpDays = [C.sel, addDays(C.sel, 1)]; C.feeds = C.feed && !C.feed.failed ? [C.feed] : [];
+                H.render(); window.scrollTo(0, 0); await loadCompare(); break;
+            }
+            case 'cal-cmp-exit': { C.cmp = false; C.cmpDays = []; C.feeds = []; if (!covers()) C.feed = null; H.render(); const b = document.querySelector('[data-act="cal-cmp-start"]'); if (b) b.focus(); if (!C.feed) await loadView(); break; }
+            case 'cal-cmp-rm': {
+                const d = el.dataset.day; if (C.cmpDays.length <= CMP_MIN || !C.cmpDays.includes(d)) break;
+                C.cmpDays = C.cmpDays.filter((x) => x !== d); await loadCompare(); H.render();
+                const b = document.querySelector('[data-act="cal-cmp-pick"], [data-act="cal-cmp-rm"]'); if (b) b.focus(); break;
+            }
+            case 'cal-cmp-pick': {
+                const inp = document.getElementById('mi-cal-cmp-add'); if (!inp) break;
+                try { inp.value = ''; if (typeof inp.showPicker === 'function') inp.showPicker(); else { inp.focus(); inp.click(); } } catch { inp.focus(); inp.click(); }
+                break;
+            }
             case 'cal-new': C.form = newForm(null); S.modal = { type: 'cal-ev' }; H.render(); break;
             case 'cal-ev': {
                 const id = Number(el.dataset.id) || 0; const uid = el.dataset.uid || '';
-                const src = (C.screen === 'agenda' ? C.agenda : C.feed); const it = src ? overlay(src.items, src.from, src.to).find((x) => x.layer === 'events' && ((id && x.id === id) || (uid && x.uid === uid))) : null;
+                const srcs = C.screen === 'agenda' ? [C.agenda] : [C.feed].concat(C.feeds || []); let it = null; // el evento puede estar en cualquier pedido a la vista (mes, semana, comparar)
+                srcs.some((src) => { it = src ? overlay(src.items, src.from, src.to).find((x) => x.layer === 'events' && ((id && x.id === id) || (uid && x.uid === uid))) || null : null; return !!it; });
                 if (it) { C.form = newForm(it); S.modal = { type: 'cal-ev' }; H.render(); }
                 break;
             }
             case 'cal-notes': S.modal = null; if (H.openNotes) H.openNotes(); break;
             case 'cal-mode': if (v === 'next' || v === 'past') { if (C.mode !== v) { C.mode = v; C.agenda = null; H.render(); await loadAgenda(); } } break;
             case 'cal-more': if (C.mode === 'past') C.past = Math.min(AGENDA_MAX, C.past + AGENDA_STEP); else C.days = Math.min(AGENDA_MAX, C.days + AGENDA_STEP); C.agenda = null; H.render(); await loadAgenda(); break;
-            case 'cal-retry': if (C.screen === 'agenda') C.agenda = null; else C.feed = null; C.error = ''; H.render(); await reload(); break;
+            case 'cal-retry': if (C.screen === 'agenda') C.agenda = null; else { C.feed = null; C.feeds = C.cmp ? [] : C.feeds.filter((f) => !f.failed); } C.error = ''; H.render(); await reload(); break;
             case 'cal-color': if (C.form) { C.form.color = v; C.form.dirty = true; H.render(); } break;
             case 'cal-clear': if (C.form && ['endDay', 'startTime', 'endTime'].includes(el.dataset.f)) { C.form[el.dataset.f] = ''; C.form.dirty = true; H.render(); } break;
             case 'cal-cancel': if (C.form && C.form.dirty) { S.modal = { type: 'cal-discard' }; H.render(); } else { C.form = null; S.modal = null; H.render(); } break;
@@ -602,6 +847,11 @@ window.MiCal = function MiCal(H) {
             const layer = t.dataset.calLayer; if (LAYERS.includes(layer)) { C.layers[layer] = t.checked; saveLayers(); H.render(); const el = document.querySelector(`[data-cal-layer="${layer}"]`); if (el) el.focus(); }
             return true;
         }
+        // «＋ Día» de Comparar: la fecha que se eligió se agrega (sin repetir, hasta 5) y se piden solo las semanas que falten
+        if (t.id === 'mi-cal-cmp-add') {
+            const d = t.value; if (C.cmp && parseDay(d) && !C.cmpDays.includes(d) && C.cmpDays.length < CMP_MAX) { C.cmpDays = C.cmpDays.concat(d).sort(); H.render(); loadCompare().then(() => { const b = document.querySelector('[data-act="cal-cmp-pick"]') || document.querySelector('[data-act="cal-cmp-exit"]'); if (b) b.focus(); }); }
+            return true;
+        }
         if (t.id === 'mi-cal-remind' && C.form) { C.form.remind = t.value === '' ? null : Number(t.value); C.form.dirty = true; H.render(); const el = document.getElementById('mi-cal-remind'); if (el) el.focus(); return true; }
         // Al elegir o cambiar una fecha o una hora se repinta la ventana (para que salga o se quite su botón «Quitar»)
         if (C.form && FIELD[t.id] && ['mi-cal-day-in', 'mi-cal-end', 'mi-cal-st', 'mi-cal-et'].includes(t.id)) { input(event); if (t.id === 'mi-cal-day-in' && C.form.endDay && C.form.endDay < C.form.day) C.form.endDay = ''; H.render(); return true; }
@@ -610,7 +860,7 @@ window.MiCal = function MiCal(H) {
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); } });
 
     function afterMe() { if (visible()) { loadQueue(); if (C.queue.items.length) sync(); } }
-    function reset() { C.screen = 'month'; C.ym = ''; C.sel = ''; C.feed = null; C.agenda = null; C.error = ''; C.allowed = ['events']; C.mode = 'next'; C.days = AGENDA_STEP; C.past = AGENDA_STEP; C.form = null; C.queue = { items: [], failed: [] }; C.seq += 1; C.cache = null; C.offlineShown = false; }
+    function reset() { C.screen = 'month'; C.ym = ''; C.sel = ''; C.feed = null; C.feeds = []; C.cmp = false; C.cmpDays = []; C.view = 'month'; C.agenda = null; C.error = ''; C.allowed = ['events']; C.mode = 'next'; C.days = AGENDA_STEP; C.past = AGENDA_STEP; C.form = null; C.queue = { items: [], failed: [] }; C.seq += 1; C.cache = null; C.offlineShown = false; }
     // Al CERRAR la sesión a propósito, lo del Calendario guardado en este aparato (la cola sin enviar y lo último visto) se borra con ella; si la sesión terminó sola, se queda para mandarse al volver a entrar
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`clq.${k}`); H.store.del(`clc.${k}`); } C.cache = null; }
     return { visible, owns, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, leave, purgeLocal, pendingCount, dataCard: () => dataCard(false), icon: ICON };
