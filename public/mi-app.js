@@ -211,12 +211,12 @@ const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: 
 const person = () => (S.me && S.me.person) || null;
 
 // ---------- red ----------
-async function api(method, path, body) {
+async function api(method, path, body, rawType) { // rawType: el cuerpo es un archivo (Blob) y se manda tal cual con ese tipo, sin JSON (la constancia de situación fiscal)
     const headers = {};
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (body !== undefined) headers['Content-Type'] = rawType || 'application/json';
     if (S.token) headers.Authorization = `Bearer ${S.token}`;
     let res;
-    try { res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' }); } catch { throw { code: 'OFFLINE' }; }
+    try { res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : (rawType ? body : JSON.stringify(body)), cache: 'no-store' }); } catch { throw { code: 'OFFLINE' }; }
     const data = await res.json().catch(() => ({}));
     if (res.status === 401 && data.code === 'SESSION_LOCKED' && lk) { lk.onServerLocked(data); throw { status: 401, code: 'SESSION_LOCKED' }; } // el servidor bloqueó esta sesión: se enseña «Pon tu PIN» y nadie más avisa nada
     if (!res.ok) throw Object.assign({ status: res.status }, data, { code: data.code || (res.status === 429 ? 'RATE_LIMIT' : 'ERROR') });

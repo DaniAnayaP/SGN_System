@@ -17,7 +17,7 @@ const REGIMES_PERSON = ['605', '606', '607', '608', '610', '611', '612', '614', 
 const REGIMES_COMPANY = ['601', '603', '610', '620', '622', '623', '624', '626', '628', '629', '630'];
 const USES = ['G01', 'G03', 'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07', 'I08', 'D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07', 'D08', 'D09', 'D10', 'S01'];
 const NOTE_MAX = 120; const MERCHANT_MAX = 80; const FOLIO_MAX = 40; const NAME_MAX = 150; const ALIAS_MAX = 30; const EMAIL_MAX = 100;
-const XML_MAX = 1024 * 1024; const PDF_MAX = 3 * 1024 * 1024; const MAX_CENTS = 9999999999; const PAGE = 50;
+const XML_MAX = 1024 * 1024; const PDF_MAX = 3 * 1024 * 1024; const CS_PDF_MAX = 6 * 1024 * 1024; const CS_IMG_MAX = 7 * 1024 * 1024; const CS_IMG_SIDE = 2600; const MAX_CENTS = 9999999999; const PAGE = 50;
 const VALIDATION = ['UID', 'ENTITY', 'MERCHANT', 'FOLIO', 'AMOUNT', 'CATEGORY', 'PAY', 'DATE', 'DEADLINE', 'NOTE', 'CARD_NUMBER', 'DUPLICATE', 'ENTITY_ARCHIVED', 'TOO_MANY_MONTH', 'TOO_MANY_TOTAL', 'VIATIC', 'CARD_LAST4'];
 // pieza 2
 const SORTS = ['recent', 'due'];
@@ -243,6 +243,60 @@ Object.assign(TXT.en, {
     i_e_MAIL_OFF: 'Email is off for now.', i_e_NO_CONSENT: 'Your authorization for that tax profile is missing.', i_e_ACCEPT: 'Tick the box to authorize the sending.', i_e_MAIL_TO: 'The merchant’s email is not valid (write just one).', i_e_MAIL_REPLY: 'Your email is not valid (write just one).', i_e_CONSENT_VERSION: 'The authorization text changed. Close this window and open it again.',
     i_e_ALREADY_ACTIVE: 'There is already an active request for this expense.', i_e_TOO_MANY_REQUESTS: 'This expense reached the maximum of email requests.', i_e_MAIL_CAP_PERSON: 'You reached today’s maximum of email requests. Try again tomorrow.', i_e_MAIL_CAP_GLOBAL: 'Email is very busy today. Try again tomorrow.', i_e_EXPIRED: 'The time to ask for this invoice has passed.', i_e_NOT_ACTIVE: 'There is no active request to cancel.',
 });
+// CONSTANCIA DE SITUACIÓN FISCAL (Daniel, 2026-12-21): «Nueva razón social» pide primero la constancia (PDF o foto) para que el RFC, el nombre, el código postal y el régimen salgan idénticos a los del SAT. El archivo se lee en el
+// servidor de SGN y NO se guarda: solo quedan esos 4 datos, de dónde salieron y cuándo se leyeron. SGN no valida la constancia ante el SAT ni dice «verificada». [POR CONFIRMAR con contador]
+Object.assign(TXT.es, {
+    i_cs_title: 'Sube tu constancia de situación fiscal', i_cs_why: 'Así tus datos salen idénticos a los del SAT y tu factura no se rechaza por un error al escribirlos. No guardamos el archivo: solo estos 4 datos: RFC, nombre, código postal y régimen.',
+    i_cs_hint: 'Es el PDF que te da el SAT. Si solo tienes una foto o una captura de pantalla, también sirve.', i_cs_pdf: 'Subir PDF', i_cs_photo: 'Tomar foto', i_cs_image: 'Elegir imagen',
+    i_cs_skip: 'No la tengo ahora', i_cs_try: 'Mejor subir mi constancia', i_cs_back: 'Volver a mis datos', i_cs_skip_note: 'Esta razón social se guardará como «Sin constancia». Cuando la tengas, toca «Agregar constancia» en tu lista.',
+    i_cs_reading: 'Leyendo tu constancia…', i_cs_reading_wait: 'Puede tardar unos segundos. Se lee en el servidor de SGN y el archivo no se guarda.', i_cs_cancel: 'Cancelar',
+    i_cs_pdf_banner: 'Datos tomados de tu constancia', i_cs_issued: 'emitida el {date}', i_cs_photo_banner: 'Leímos tu foto. Revisa que cada dato sea igual al de tu constancia antes de guardar.', i_cs_again: 'Subir otra constancia',
+    i_cs_from: 'Tomado de tu constancia', i_cs_locked_edit: 'Tomado de tu constancia. Para cambiarlo, sube tu constancia nueva.', i_cs_check: 'Revisa que sea igual a tu constancia.', i_cs_missing: 'No lo pudimos leer: escríbelo como aparece en tu constancia.',
+    i_cs_society: 'Quitamos el tipo de sociedad (por ejemplo «S.A. de C.V.»). Revisa que sea igual a tu constancia. [POR CONFIRMAR con contador]', i_cs_regime_pick: 'Tu constancia trae varios regímenes: elige con el que vas a pedir tus facturas.',
+    i_cs_pill: 'Constancia leída', i_cs_read_on: 'Constancia leída el {date}', i_cs_photo_rev: 'de foto, revisada por ti', i_cs_pill_hint: 'Tus datos salieron de tu constancia en PDF. SGN no la valida ante el SAT.',
+    i_cs_pill_photo_hint: 'Tus datos salieron de una foto de tu constancia y tú los revisaste. SGN no la valida ante el SAT.', i_cs_add: 'Agregar constancia', i_cs_update: 'Actualizar con mi constancia',
+    i_cs_update_title: 'Actualizar con mi constancia', i_cs_update_h: 'Sube tu constancia nueva', i_cs_update_why: 'Tiene que ser la constancia de este mismo RFC ({rfc}). Antes de guardar te mostramos qué cambió.',
+    i_cs_diff_title: 'Esto cambió respecto a lo que tenías:', i_cs_diff_item: '{field}: antes «{from}», ahora «{to}»', i_cs_nodiff: 'Tus datos ya eran iguales a los de tu constancia.', i_cs_f_name: 'Nombre', i_cs_f_zip: 'Código postal', i_cs_f_regime: 'Régimen',
+    i_cs_e_offline: 'Para leer tu constancia hace falta internet. Puedes llenar tus datos a mano.', i_cs_e_image: 'No pudimos abrir esa imagen. Prueba con otra foto o con el PDF.',
+    i_e_CS_FORMAT: 'Ese archivo no sirve. Sube el PDF de tu constancia o una foto (JPG, PNG o WEBP).', i_e_CS_SIZE: 'El archivo es demasiado grande o trae muchas páginas. El PDF debe pesar máximo 6 MB y la foto 7 MB.',
+    i_e_CS_UNREADABLE: 'No pudimos leer el archivo. Prueba con el PDF original del SAT o con una foto derecha, con buena luz y sin sombras.', i_e_CS_SCANNED: 'Ese PDF es una imagen y no trae texto que podamos leer. Toma una foto de tu constancia o sube una captura de pantalla.',
+    i_e_CS_NOT_CONSTANCIA: 'Ese archivo no parece una constancia de situación fiscal del SAT. Revisa que sea el documento correcto.', i_e_CS_BUSY: 'Hay muchas lecturas en este momento. Espera un minuto e inténtalo de nuevo.',
+    i_e_CS_UNAVAILABLE: 'La lectura de constancias no está disponible por ahora. Puedes llenar tus datos a mano.', i_e_CS_EXPIRED: 'La lectura de tu constancia caducó. Súbela otra vez.', i_e_CS_MISMATCH: 'Los datos no coinciden con tu constancia. Súbela otra vez.',
+    i_e_CS_RFC_MISMATCH: 'Esa constancia es de otro RFC. Sube la constancia de esta misma razón social.',
+    m_inv_cs_pdf: 'Eliges el PDF de tu constancia de situación fiscal y SGN lee tu RFC, nombre, código postal y régimen.', m_inv_cs_pdf_e: 'Así no los escribes y no te equivocas.',
+    m_inv_cs_photo: 'Abre la cámara para fotografiar tu constancia; SGN la lee y tú revisas los datos.', m_inv_cs_photo_e: 'Sirve si solo tienes la hoja impresa.',
+    m_inv_cs_image: 'Eliges una foto o captura de tu constancia que ya tengas en el aparato.', m_inv_cs_image_e: 'Una captura del PDF también sirve.',
+    m_inv_cs_skip: 'Llenas los datos a mano. La razón social queda como «Sin constancia».', m_inv_cs_skip_e: 'Cuando la consigas, toca «Agregar constancia».',
+    m_inv_cs_again: 'Subes otra constancia para volver a leer tus datos.', m_inv_cs_again_e: 'Si cambiaste de domicilio o de régimen.',
+    m_inv_cs_add: 'Lee tu constancia para que estos datos salgan idénticos a los del SAT. Antes de guardar te muestra qué cambió.', m_inv_cs_add_e: 'Solo sirve la constancia del mismo RFC.',
+    m_inv_cs_cancel: 'Dejas de esperar la lectura y regresas.', m_inv_cs_cancel_e: 'Si tardó mucho o elegiste mal el archivo.',
+});
+Object.assign(TXT.en, {
+    i_cs_title: 'Upload your tax situation certificate', i_cs_why: 'This way your details match the tax authority’s exactly and your invoice is not rejected over a typing mistake. We do not keep the file: only these 4 details: RFC, name, postal code and regime.',
+    i_cs_hint: 'It is the PDF the SAT gives you. If you only have a photo or a screenshot, that works too.', i_cs_pdf: 'Upload PDF', i_cs_photo: 'Take a photo', i_cs_image: 'Choose an image',
+    i_cs_skip: 'I do not have it now', i_cs_try: 'Upload my certificate instead', i_cs_back: 'Back to my details', i_cs_skip_note: 'This tax profile will be saved as “No certificate”. When you have it, tap “Add certificate” in your list.',
+    i_cs_reading: 'Reading your certificate…', i_cs_reading_wait: 'It can take a few seconds. It is read on SGN’s server and the file is not kept.', i_cs_cancel: 'Cancel',
+    i_cs_pdf_banner: 'Details taken from your certificate', i_cs_issued: 'issued on {date}', i_cs_photo_banner: 'We read your photo. Check that every detail matches your certificate before saving.', i_cs_again: 'Upload another certificate',
+    i_cs_from: 'Taken from your certificate', i_cs_locked_edit: 'Taken from your certificate. To change it, upload your new certificate.', i_cs_check: 'Check that it matches your certificate.', i_cs_missing: 'We could not read it: type it as it appears on your certificate.',
+    i_cs_society: 'We removed the company type (for example “S.A. de C.V.”). Check that it matches your certificate. [TO BE CONFIRMED with an accountant]', i_cs_regime_pick: 'Your certificate lists several regimes: choose the one you will use to ask for invoices.',
+    i_cs_pill: 'Certificate read', i_cs_read_on: 'Certificate read on {date}', i_cs_photo_rev: 'from a photo, checked by you', i_cs_pill_hint: 'Your details came from your certificate in PDF. SGN does not validate it with the SAT.',
+    i_cs_pill_photo_hint: 'Your details came from a photo of your certificate and you checked them. SGN does not validate it with the SAT.', i_cs_add: 'Add certificate', i_cs_update: 'Update with my certificate',
+    i_cs_update_title: 'Update with my certificate', i_cs_update_h: 'Upload your new certificate', i_cs_update_why: 'It must be the certificate of this same RFC ({rfc}). Before saving we show you what changed.',
+    i_cs_diff_title: 'This changed from what you had:', i_cs_diff_item: '{field}: before “{from}”, now “{to}”', i_cs_nodiff: 'Your details were already the same as your certificate.', i_cs_f_name: 'Name', i_cs_f_zip: 'Postal code', i_cs_f_regime: 'Regime',
+    i_cs_e_offline: 'Reading your certificate needs internet. You can fill in your details by hand.', i_cs_e_image: 'We could not open that image. Try another photo or the PDF.',
+    i_e_CS_FORMAT: 'That file does not work. Upload the PDF of your certificate or a photo (JPG, PNG or WEBP).', i_e_CS_SIZE: 'The file is too big or has too many pages. The PDF can weigh up to 6 MB and the photo up to 7 MB.',
+    i_e_CS_UNREADABLE: 'We could not read the file. Try the original PDF from the SAT or a straight photo with good light and no shadows.', i_e_CS_SCANNED: 'That PDF is an image and has no text we can read. Take a photo of your certificate or upload a screenshot.',
+    i_e_CS_NOT_CONSTANCIA: 'That file does not look like a SAT tax situation certificate. Check that it is the right document.', i_e_CS_BUSY: 'There are many readings right now. Wait a minute and try again.',
+    i_e_CS_UNAVAILABLE: 'Reading certificates is not available right now. You can fill in your details by hand.', i_e_CS_EXPIRED: 'The reading of your certificate expired. Upload it again.', i_e_CS_MISMATCH: 'The details do not match your certificate. Upload it again.',
+    i_e_CS_RFC_MISMATCH: 'That certificate belongs to another RFC. Upload the certificate of this same tax profile.',
+    m_inv_cs_pdf: 'You choose the PDF of your tax situation certificate and SGN reads your RFC, name, postal code and regime.', m_inv_cs_pdf_e: 'This way you do not type them and cannot make a mistake.',
+    m_inv_cs_photo: 'Opens the camera to photograph your certificate; SGN reads it and you check the details.', m_inv_cs_photo_e: 'It works if you only have the printed sheet.',
+    m_inv_cs_image: 'You choose a photo or screenshot of your certificate that is already on the device.', m_inv_cs_image_e: 'A screenshot of the PDF works too.',
+    m_inv_cs_skip: 'You fill in the details by hand. The tax profile stays as “No certificate”.', m_inv_cs_skip_e: 'When you get it, tap “Add certificate”.',
+    m_inv_cs_again: 'You upload another certificate to read your details again.', m_inv_cs_again_e: 'If you moved or changed regime.',
+    m_inv_cs_add: 'Reads your certificate so these details match the SAT’s exactly. Before saving it shows you what changed.', m_inv_cs_add_e: 'Only the certificate of the same RFC works.',
+    m_inv_cs_cancel: 'You stop waiting for the reading and go back.', m_inv_cs_cancel_e: 'If it took too long or you picked the wrong file.',
+});
 // Nombres del catálogo del SAT (régimen fiscal y uso de la factura). [POR CONFIRMAR con contador] la lista de regímenes que aplica a cada tipo de RFC.
 const CATALOG = {
     es: {
@@ -300,7 +354,7 @@ window.MiInv = function MiInv(H) {
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     const I = {
         status: null, loading: false, error: '', page: 'main', filter: 'all', summary: null, list: null, entities: null, entForm: null, entFrom: 'ents', form: null, detail: null, up: null,
-        queue: { items: [], failed: [] }, syncing: false, syncBlocked: '', seq: 0, lastEntity: 0,
+        queue: { items: [], failed: [] }, syncing: false, syncBlocked: '', seq: 0, csSeq: 0, lastEntity: 0,
         sort: 'recent', rules: null, rf: null, wf: null, alerts: null, alertList: null, prefs: null, rulesError: '', alertsError: '', defaultEntityId: null, pickSeq: 0, prevSeq: 0,
         host: '', entSum: null, // Mi perfil (Perfil único, 2026-12-20): host 'profile' = las razones sociales se ven dentro de Cuenta › Mi perfil (S.view 'me-pf-ents'); entSum = {active, max} para la lista de Mi perfil
     };
@@ -518,26 +572,78 @@ window.MiInv = function MiInv(H) {
     }
 
     // ---- razones sociales ----
+    const csDate = (iso) => { const d = new Date(iso || ''); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(H.locale(), { day: 'numeric', month: 'short', year: 'numeric' }); };
+    const certLine = (e) => (e.certSource ? `${T('i_cs_read_on', { date: csDate(e.certReadAt) })}${e.certSource === 'foto' ? ` · ${T('i_cs_photo_rev')}` : ''}` : '');
+    const certPill = (e) => (e.certSource
+        ? `<span class="inv-pill requested" title="${esc(T(e.certSource === 'foto' ? 'i_cs_pill_photo_hint' : 'i_cs_pill_hint'))}">${esc(T('i_cs_pill'))}</span>`
+        : `<span class="inv-pill muted" title="${esc(T('i_ent_nocert_hint'))}">${esc(T('i_ent_nocert'))}</span>`);
     function entitiesView() {
         const list = I.entities || []; const lim = (I.status && I.status.limits) || {}; const full = lim.maxEntities && activeEntities().length >= lim.maxEntities;
-        const rows = list.map((e) => `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(entLabel(e))}</b><span>${esc(e.rfc)} · ${esc(T(e.kind === 'company' ? 'i_ent_kind_company' : 'i_ent_kind_person'))}</span>${e.alias ? `<span>${esc(e.name)}</span>` : ''}<span>${esc(e.expenseCount === 1 ? T('i_ent_count_one') : T('i_ent_count', { n: e.expenseCount }))}${e.ruleCount ? ` · ${esc(e.ruleCount === 1 ? T('i_ent_rules_one') : T('i_ent_rules_n', { n: e.ruleCount }))}` : ''}</span></div>
-            <span class="inv-right"><span class="inv-pill muted" title="${esc(T('i_ent_nocert_hint'))}">${esc(T('i_ent_nocert'))}</span>${e.archived ? `<span class="inv-pill no_invoice">${esc(T('i_ent_archived'))}</span>` : ''}${!e.archived && e.id === I.defaultEntityId ? `<span class="inv-pill muted">${esc(T('i_ent_default_tag'))}</span>` : ''}</span></div>
-            <div class="fin-mov-actions"><button type="button" class="mi-btn small ghost" data-act="inv-ent-edit" data-id="${esc(e.id)}">${esc(T('i_ent_edit'))}</button><button type="button" class="mi-btn small ghost" data-act="inv-ent-archive" data-id="${esc(e.id)}" data-value="${e.archived ? '0' : '1'}">${esc(T(e.archived ? 'i_ent_unarchive' : 'i_ent_archive'))}</button>${e.expenseCount === 0 ? `<button type="button" class="mi-btn small danger" data-act="inv-ent-del-ask" data-id="${esc(e.id)}">${esc(T('i_ent_delete'))}</button>` : ''}</div></article>`).join('');
+        const rows = list.map((e) => `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(entLabel(e))}</b><span>${esc(e.rfc)} · ${esc(T(e.kind === 'company' ? 'i_ent_kind_company' : 'i_ent_kind_person'))}</span>${e.alias ? `<span>${esc(e.name)}</span>` : ''}<span>${esc(e.expenseCount === 1 ? T('i_ent_count_one') : T('i_ent_count', { n: e.expenseCount }))}${e.ruleCount ? ` · ${esc(e.ruleCount === 1 ? T('i_ent_rules_one') : T('i_ent_rules_n', { n: e.ruleCount }))}` : ''}</span>${e.certSource ? `<span class="inv-cs-from">${esc(certLine(e))}</span>` : ''}</div>
+            <span class="inv-right">${certPill(e)}${e.archived ? `<span class="inv-pill no_invoice">${esc(T('i_ent_archived'))}</span>` : ''}${!e.archived && e.id === I.defaultEntityId ? `<span class="inv-pill muted">${esc(T('i_ent_default_tag'))}</span>` : ''}</span></div>
+            <div class="fin-mov-actions"><button type="button" class="mi-btn small ghost" data-act="inv-ent-edit" data-id="${esc(e.id)}">${esc(T('i_ent_edit'))}</button>${e.archived ? '' : `<button type="button" class="mi-btn small ghost" data-act="inv-cs-add" data-id="${esc(e.id)}">${esc(T(e.certSource ? 'i_cs_update' : 'i_cs_add'))}</button>`}<button type="button" class="mi-btn small ghost" data-act="inv-ent-archive" data-id="${esc(e.id)}" data-value="${e.archived ? '0' : '1'}">${esc(T(e.archived ? 'i_ent_unarchive' : 'i_ent_archive'))}</button>${e.expenseCount === 0 ? `<button type="button" class="mi-btn small danger" data-act="inv-ent-del-ask" data-id="${esc(e.id)}">${esc(T('i_ent_delete'))}</button>` : ''}</div></article>`).join('');
         const inPf = I.host === 'profile';
         return `<main class="mi-main">${inPf ? head('inv-pf-back', pfLabel()) : head('inv-ents-back', T('i_title'))}<h1>${esc(T('i_ents_title'))}</h1>
             <section class="mi-card">${lim.maxEntities ? `<p class="mi-muted" style="margin:0">${esc(T(full ? 'i_ent_limit_full' : 'i_ent_limit', { n: activeEntities().length, max: lim.maxEntities }))}</p>` : ''}${rows || `<p class="mi-muted" style="margin:0">${esc(T('i_noent_body'))}</p>`}</section>
             ${full ? '' : `<button type="button" class="mi-btn block" data-act="inv-ent-new">${esc(T('i_ent_new'))}</button>`}${inPf ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button>`}</main>`;
     }
-    const blankEntity = () => ({ id: null, rfc: '', name: '', zip: '', regime: '', cfdiUse: 'G03', alias: '', email: '', error: '', busy: false });
+    // step: 'ask' (pide la constancia) · 'reading' (la está leyendo el servidor) · 'form' (los datos). read = lo que leyó el servidor; readId = su clave; certSource = de dónde salieron los datos ya guardados; orig = lo que había antes (para decir qué cambió)
+    const blankEntity = () => ({ id: null, rfc: '', name: '', zip: '', regime: '', cfdiUse: 'G03', alias: '', email: '', error: '', busy: false, step: 'ask', read: null, readId: '', certSource: '', csError: '', diff: null, manual: false, orig: null });
+    const entFormOf = (e, step) => ({ ...blankEntity(), id: e.id, rfc: e.rfc, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse || 'G03', alias: e.alias || '', email: e.email || '', certSource: e.certSource || '', orig: { name: e.name, zip: e.zip, regime: e.regime }, step });
+    const regimeLabel = (code) => (code ? `${code} · ${catalogName(code)}` : '');
+    function csAskView(f) {
+        const upd = !!f.id; const off = offline(); const dis = off ? 'disabled' : '';
+        const lower = upd ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-cs-skip">${esc(T(f.read ? 'i_cs_back' : 'i_cs_skip'))}</button>`;
+        return `<main class="mi-main">${head('inv-ent-cancel', T('i_ents_btn'))}<h1>${esc(T(upd ? 'i_cs_update_title' : 'i_ent_new'))}</h1>
+            <section class="mi-card inv-cs"><h2>${esc(T(upd ? 'i_cs_update_h' : 'i_cs_title'))}</h2>
+                <p style="margin:0">${esc(T(upd ? 'i_cs_update_why' : 'i_cs_why', { rfc: f.rfc }))}</p><p class="mi-muted" style="margin:0">${esc(T('i_cs_hint'))}</p>
+                ${off ? `<p class="mi-err" role="alert">${esc(T('i_cs_e_offline'))}</p>` : ''}${f.csError && !(off && f.csError === T('i_cs_e_offline')) ? `<p class="mi-err" role="alert">${esc(f.csError)}</p>` : ''}
+                <div class="inv-cs-btns"><button type="button" class="mi-btn block" data-act="inv-cs-pdf" ${dis}>${esc(T('i_cs_pdf'))}</button><button type="button" class="mi-btn ghost block" data-act="inv-cs-photo" ${dis}>${esc(T('i_cs_photo'))}</button><button type="button" class="mi-btn ghost block" data-act="inv-cs-image" ${dis}>${esc(T('i_cs_image'))}</button></div></section>${lower}</main>`;
+    }
+    function csReadingView(f) {
+        return `<main class="mi-main">${head('inv-cs-cancel', T('i_ents_btn'))}<h1>${esc(T(f.id ? 'i_cs_update_title' : 'i_ent_new'))}</h1>
+            <section class="mi-card inv-cs" role="status" aria-live="polite"><div class="mi-loading"><div class="mi-spin" aria-hidden="true"></div></div><p style="margin:0;text-align:center"><b>${esc(T('i_cs_reading'))}</b></p><p class="mi-muted" style="margin:0;text-align:center">${esc(T('i_cs_reading_wait'))}</p></section>
+            <button type="button" class="mi-btn ghost block" data-act="inv-cs-cancel">${esc(T('i_cs_cancel'))}</button></main>`;
+    }
     function entityFormView() {
-        const f = I.entForm; const kind = rfcKind(f.rfc); const regimes = kind === 'company' ? REGIMES_COMPANY : REGIMES_PERSON;
+        const f = I.entForm;
+        if (f.step === 'ask') return csAskView(f);
+        if (f.step === 'reading') return csReadingView(f);
+        const kind = rfcKind(f.rfc); const regimes = kind === 'company' ? REGIMES_COMPANY : REGIMES_PERSON;
+        const rd = f.read; const pdf = !!(rd && rd.source === 'pdf');
+        const okCodes = rd ? (rd.regimes || []).filter((r) => r.known && r.supported).map((r) => r.code) : [];
+        // PDF: lo que se leyó con certeza no se puede escribir encima (para no cometer errores); foto: todo se puede corregir y lo dudoso se marca
+        const lockedRead = (k) => pdf && rd[k].state === 'ok';
+        const lockedSaved = (k) => !rd && !!f.id && f.certSource === 'pdf' && (k === 'name' || k === 'zip'); // una razón ya tomada de un PDF: su nombre y su código postal solo cambian con una constancia nueva
+        const locked = (k) => lockedRead(k) || lockedSaved(k);
+        const fromTag = `<span class="inv-cs-from">✓ ${esc(T('i_cs_from'))}</span>`;
+        const stateNote = (k) => {
+            if (!rd) return lockedSaved(k) ? `<span class="inv-cs-from">${esc(T('i_cs_locked_edit'))}</span>` : '';
+            if (lockedRead(k)) return fromTag;
+            if (rd[k].state === 'falta') return `<span class="inv-check">${esc(T('i_cs_missing'))}</span>`;
+            return `<span class="inv-check">${esc(T(k === 'name' && rd.society ? 'i_cs_society' : 'i_cs_check'))}</span>`;
+        };
+        const pickRegimes = pdf && okCodes.length ? regimes.filter((c) => okCodes.includes(c)) : regimes; // PDF: solo los regímenes que trae la constancia
+        const lockRegime = pdf && okCodes.length === 1 && rd.regime.state === 'ok';
+        let regimeNote = '';
+        if (rd) { if (lockRegime) regimeNote = fromTag; else if (pdf && okCodes.length > 1) regimeNote = `<span class="inv-check">${esc(T('i_cs_regime_pick'))}</span>`; else if (rd.regime.state !== 'ok') regimeNote = `<span class="inv-check">${esc(T(rd.regime.state === 'falta' ? 'i_cs_missing' : 'i_cs_check'))}</span>`; }
         const opt = (code, current) => `<option value="${esc(code)}" ${code === current ? 'selected' : ''}>${esc(`${code} · ${catalogName(code)}`)}</option>`;
+        let top = '';
+        if (rd) {
+            top = `<p class="inv-cs-banner ${pdf ? 'ok' : 'warn'}" role="status"><b>${esc(T(pdf ? 'i_cs_pdf_banner' : 'i_cs_photo_banner'))}</b>${pdf && rd.issuedOn ? ` · ${esc(T('i_cs_issued', { date: dayLabel(rd.issuedOn) }))}` : ''}</p>`;
+            if (f.id) top += f.diff && f.diff.length ? `<div class="inv-cs-banner warn" role="status"><b>${esc(T('i_cs_diff_title'))}</b><ul class="inv-cs-diff">${f.diff.map((d) => `<li>${esc(T('i_cs_diff_item', { field: T(`i_cs_f_${d.k}`), from: d.k === 'regime' ? regimeLabel(d.from) : d.from, to: d.k === 'regime' ? regimeLabel(d.to) : d.to }))}</li>`).join('')}</ul></div>` : `<p class="inv-cs-banner ok" role="status">${esc(T('i_cs_nodiff'))}</p>`;
+            top += `<button type="button" class="mi-btn small ghost" data-act="inv-cs-again">${esc(T('i_cs_again'))}</button>`;
+        } else if (f.id) top = `<button type="button" class="mi-btn small ghost" data-act="inv-cs-again">${esc(T(f.certSource ? 'i_cs_update' : 'i_cs_add'))}</button>`;
+        else if (f.manual) top = `<p class="inv-cs-banner" role="status">${esc(T('i_cs_skip_note'))}</p><button type="button" class="mi-btn small ghost" data-act="inv-cs-again">${esc(T('i_cs_try'))}</button>`;
+        const rfcLocked = !!f.id || lockedRead('rfc');
+        let rfcNote = `<span class="mi-muted">${esc(T('i_ent_rfc_hint'))}</span>`;
+        if (rd && !f.id) rfcNote = lockedRead('rfc') ? fromTag : `<span class="inv-check">${esc(T(rd.rfc.state === 'falta' ? 'i_cs_missing' : 'i_cs_check'))}</span>`;
         return `<main class="mi-main">${head('inv-ent-cancel', T('i_ents_btn'))}<h1>${esc(T(f.id ? 'i_ent_edit_title' : 'i_ent_new'))}</h1>
-            <form class="mi-card" id="mi-inv-ent-form" novalidate>
-                <div class="mi-field"><label for="mi-inv-f-rfc">${esc(T('i_ent_rfc'))}</label><input id="mi-inv-f-rfc" type="text" data-iff="rfc" maxlength="13" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(f.rfc)}" ${f.id ? 'disabled' : ''}><span class="mi-muted">${esc(T('i_ent_rfc_hint'))}</span></div>
-                <div class="mi-field"><label for="mi-inv-f-name">${esc(T('i_ent_name'))}</label><input id="mi-inv-f-name" type="text" data-iff="name" maxlength="${NAME_MAX}" autocomplete="off" value="${esc(f.name)}"></div>
-                <div class="mi-field"><label for="mi-inv-f-zip">${esc(T('i_ent_zip'))}</label><input id="mi-inv-f-zip" type="text" inputmode="numeric" data-iff="zip" maxlength="5" autocomplete="off" value="${esc(f.zip)}"></div>
-                <div class="mi-field"><label for="mi-inv-f-regime">${esc(T('i_ent_regime'))}</label><select id="mi-inv-f-regime" data-iff="regime"><option value="">${esc(T('i_ent_regime_pick'))}</option>${regimes.map((c) => opt(c, f.regime)).join('')}</select><span class="mi-muted">${esc(T('i_ent_regime_note'))}</span></div>
+            <form class="mi-card" id="mi-inv-ent-form" novalidate>${top}
+                <div class="mi-field"><label for="mi-inv-f-rfc">${esc(T('i_ent_rfc'))}</label><input id="mi-inv-f-rfc" type="text" data-iff="rfc" maxlength="13" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(f.rfc)}" ${rfcLocked ? 'disabled' : ''}>${rfcNote}</div>
+                <div class="mi-field"><label for="mi-inv-f-name">${esc(T('i_ent_name'))}</label>${locked('name') ? `<textarea id="mi-inv-f-name" class="inv-ro" data-iff="name" rows="${Math.min(4, Math.max(1, Math.ceil(Array.from(f.name).length / 26)))}" readonly aria-readonly="true">${esc(f.name)}</textarea>` : `<input id="mi-inv-f-name" type="text" data-iff="name" maxlength="${NAME_MAX}" autocomplete="off" value="${esc(f.name)}">`}${stateNote('name')}</div>
+                <div class="mi-field"><label for="mi-inv-f-zip">${esc(T('i_ent_zip'))}</label><input id="mi-inv-f-zip" type="text" inputmode="numeric" data-iff="zip" maxlength="5" autocomplete="off" value="${esc(f.zip)}" ${locked('zip') ? 'readonly aria-readonly="true"' : ''}>${stateNote('zip')}</div>
+                <div class="mi-field"><label for="mi-inv-f-regime">${esc(T('i_ent_regime'))}</label><select id="mi-inv-f-regime" data-iff="regime" ${lockRegime ? 'disabled' : ''}><option value="">${esc(T('i_ent_regime_pick'))}</option>${pickRegimes.map((c) => opt(c, f.regime)).join('')}</select>${regimeNote}<span class="mi-muted">${esc(T('i_ent_regime_note'))}</span></div>
                 <div class="mi-field"><label for="mi-inv-f-use">${esc(T('i_ent_use'))}</label><select id="mi-inv-f-use" data-iff="cfdiUse">${USES.map((c) => opt(c, f.cfdiUse)).join('')}</select></div>
                 <div class="mi-field"><label for="mi-inv-f-alias">${esc(T('i_ent_alias'))}</label><input id="mi-inv-f-alias" type="text" data-iff="alias" maxlength="${ALIAS_MAX}" autocomplete="off" value="${esc(f.alias)}"></div>
                 <div class="mi-field"><label for="mi-inv-f-email">${esc(T('i_ent_email'))}</label><input id="mi-inv-f-email" type="text" inputmode="email" data-iff="email" maxlength="${EMAIL_MAX}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(f.email)}"></div>
@@ -554,18 +660,90 @@ window.MiInv = function MiInv(H) {
         return '';
     }
     async function saveEntity() {
-        const f = I.entForm; if (!f || f.busy) return;
+        const f = I.entForm; if (!f || f.busy || f.step !== 'form') return;
         const bad1 = validateEntity(f);
         if (bad1) { f.error = T(bad1); H.render(); return; }
         f.error = ''; f.busy = true; H.render();
-        const body = { name: f.name.trim(), zip: f.zip.trim(), regime: f.regime, cfdiUse: f.cfdiUse, alias: f.alias.trim(), email: f.email.trim() };
+        const body = { name: f.name.trim(), zip: f.zip.trim(), regime: f.regime, cfdiUse: f.cfdiUse, alias: f.alias.trim(), email: f.email.trim(), ...(f.readId ? { constanciaId: f.readId } : {}) };
         try {
             if (f.id) await H.api('PUT', `/inv/entities/${encodeURIComponent(f.id)}`, body);
             else await H.api('POST', '/inv/entities', { rfc: f.rfc.trim(), ...body });
+            I.csSeq += 1;
             I.entForm = null; I.page = I.entFrom === 'main' && I.host !== 'profile' ? 'main' : 'ents'; H.toast(T('i_ent_saved')); H.render(); window.scrollTo(0, 0);
             if (I.host === 'profile') { reloadData(true).then(() => { if (PF && I.host === 'profile' && S.view === 'me-pf-ents') PF.saved('ents'); }); return; } // dentro de Mi perfil: si Buzón mandó a llenarla, al quedar una activa se regresa a Buzón
             reloadData(true);
-        } catch (e) { if (bad(e, true)) return; f.busy = false; f.error = err(e); H.render(); }
+        } catch (e) {
+            if (bad(e, true)) return;
+            f.busy = false;
+            if (['CS_EXPIRED', 'CS_MISMATCH', 'CS_RFC_MISMATCH'].includes(e && e.code)) { f.read = null; f.readId = ''; f.diff = null; f.step = 'ask'; f.csError = err(e); } else f.error = err(e); // la lectura ya no sirve: se vuelve a pedir la constancia
+            H.render();
+        }
+    }
+    // ---- leer la constancia (PDF o foto): se manda el archivo tal cual al servidor de SGN, que lo lee y NO lo guarda ----
+    // La imagen se reduce y se vuelve JPG en el aparato: pesa poco, el iPhone (HEIC) y el EXIF quedan resueltos y no viaja la ubicación de la foto.
+    async function shrinkImage(file) {
+        let src = null; let w = 0; let h = 0;
+        try { if (window.createImageBitmap) { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); w = src.width; h = src.height; } } catch { src = null; }
+        if (!src) {
+            // sin createImageBitmap (aparatos viejos): la página no deja cargar imágenes «blob:» (img-src solo 'self' y data:), así que se pasa por un data: URL
+            const url = await new Promise((resolve, reject) => { const fr = new FileReader(); fr.onload = () => resolve(String(fr.result)); fr.onerror = () => reject(new Error('img')); fr.readAsDataURL(file); });
+            src = await new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('img')); img.src = url; }); w = src.naturalWidth; h = src.naturalHeight;
+        }
+        if (!w || !h) throw new Error('img');
+        const scale = Math.min(1, CS_IMG_SIDE / Math.max(w, h));
+        const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(w * scale)); canvas.height = Math.max(1, Math.round(h * scale));
+        const ctx = canvas.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+        if (src.close) src.close();
+        const blob = await new Promise((resolve) => { canvas.toBlob(resolve, 'image/jpeg', 0.88); });
+        if (!blob) throw new Error('img');
+        return blob;
+    }
+    const csDiffOf = (f, out) => {
+        const list = []; const o = f.orig || {};
+        if (out.name.value && out.name.value !== o.name) list.push({ k: 'name', from: o.name, to: out.name.value });
+        if (out.zip.value && out.zip.value !== o.zip) list.push({ k: 'zip', from: o.zip, to: out.zip.value });
+        if (out.regime.value && out.regime.value !== o.regime) list.push({ k: 'regime', from: o.regime, to: out.regime.value });
+        return list;
+    };
+    function csApply(f, out) {
+        const okCodes = (out.regimes || []).filter((r) => r.known && r.supported).map((r) => r.code);
+        f.read = out; f.readId = out.readId; f.csError = ''; f.manual = false; f.error = ''; f.step = 'form';
+        if (f.id) { // actualizar una razón ya guardada: el RFC no cambia; lo leído se pone y se dice qué cambió
+            f.diff = csDiffOf(f, out);
+            if (out.name.value) f.name = out.name.value;
+            if (out.zip.value) f.zip = out.zip.value;
+            f.regime = out.regime.value || (okCodes.includes(f.regime) ? f.regime : '');
+        } else { f.rfc = out.rfc.value; f.name = out.name.value; f.zip = out.zip.value; f.regime = out.regime.value; f.diff = null; }
+    }
+    async function csRead(file) {
+        const f = I.entForm; if (!f || f.step !== 'ask') return;
+        if (offline()) { f.csError = T('i_cs_e_offline'); H.render(); return; }
+        I.csSeq += 1; const seq = I.csSeq; f.csError = ''; f.step = 'reading'; H.render(); window.scrollTo(0, 0);
+        const alive = () => I.csSeq === seq && I.entForm === f;
+        let body; let type;
+        try {
+            if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')) {
+                if (file.size > CS_PDF_MAX) throw Object.assign(new Error('big'), { code: 'CS_SIZE' });
+                body = file; type = 'application/pdf';
+            } else {
+                body = await shrinkImage(file); type = 'image/jpeg';
+                if (body.size > CS_IMG_MAX) throw Object.assign(new Error('big'), { code: 'CS_SIZE' });
+            }
+        } catch (e) { if (!alive()) return; f.step = 'ask'; f.csError = e && e.code === 'CS_SIZE' ? T('i_e_CS_SIZE') : T('i_cs_e_image'); H.render(); return; }
+        try {
+            const out = await H.api('POST', `/inv/entities/read-constancia${f.id ? `?entity=${encodeURIComponent(f.id)}` : ''}`, body, type);
+            if (!alive()) return;
+            csApply(f, out); H.render(); window.scrollTo(0, 0);
+        } catch (e) {
+            if (!alive()) return;
+            if (bad(e, true)) return;
+            f.step = 'ask'; f.csError = e && e.code === 'CS_UNREADABLE' && e.scanned ? T('i_e_CS_SCANNED') : err(e); H.render();
+        }
+    }
+    function csPick(kind) {
+        const f = I.entForm; if (!f || f.step !== 'ask') return;
+        if (offline()) { f.csError = T('i_cs_e_offline'); H.render(); return; }
+        pickFile(kind === 'pdf' ? '.pdf,application/pdf' : 'image/*', csRead, kind === 'photo' ? 'environment' : '');
     }
     async function archiveEntity(id, archived) {
         S.modal = null;
@@ -838,8 +1016,8 @@ window.MiInv = function MiInv(H) {
         try { await H.api('DELETE', `/inv/expenses/${encodeURIComponent(id)}`); I.detail = null; I.page = 'main'; H.toast(T('i_deleted')); H.render(); window.scrollTo(0, 0); reloadData(true); } catch (e) { if (bad(e)) return; H.render(); }
     }
     // elegir un archivo del aparato (sin subirlo todavía)
-    function pickFile(accept, done) {
-        const el = document.createElement('input'); el.type = 'file'; el.accept = accept; el.hidden = true;
+    function pickFile(accept, done, capture) {
+        const el = document.createElement('input'); el.type = 'file'; el.accept = accept; el.hidden = true; if (capture) el.setAttribute('capture', capture);
         el.addEventListener('change', () => { const file = el.files && el.files[0]; el.remove(); if (file) done(file); });
         document.body.appendChild(el); el.click();
     }
@@ -1119,12 +1297,19 @@ window.MiInv = function MiInv(H) {
             case 'inv-add': startForm(null); break;
             case 'inv-add-back': { const back = I.form && I.form.id ? 'detail' : 'main'; I.form = null; I.page = back; H.render(); break; }
             case 'inv-ents': if (PF && PF.openPart('ents', 'inv')) break; I.entForm = null; I.page = 'ents'; H.render(); window.scrollTo(0, 0); break; // Perfil único: las razones sociales se llenan en Mi perfil
-            case 'inv-pf-back': I.host = ''; I.entForm = null; I.page = 'main'; if (PF) PF.leave(); window.scrollTo(0, 0); break;
+            case 'inv-pf-back': I.csSeq += 1; I.host = ''; I.entForm = null; I.page = 'main'; if (PF) PF.leave(); window.scrollTo(0, 0); break;
             case 'inv-main': { const was = I.page; I.detail = null; I.up = null; I.form = null; I.entForm = null; I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); if (was === 'alerts') H.reloadMe(); break; } // «Facturas» de la barra de abajo
             case 'inv-ents-back': I.page = 'main'; H.render(); window.scrollTo(0, 0); break;
-            case 'inv-ent-new': case 'inv-ent-new-first': if (act === 'inv-ent-new-first' && PF && PF.openPart('ents', 'inv', { newForm: true })) break; I.entForm = blankEntity(); I.entFrom = act === 'inv-ent-new-first' ? 'main' : 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); break;
-            case 'inv-ent-edit': { const e = entById(Number(id)); if (e) { I.entForm = { ...blankEntity(), id: e.id, rfc: e.rfc, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse || 'G03', alias: e.alias || '', email: e.email || '' }; I.entFrom = 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); } break; }
-            case 'inv-ent-cancel': I.entForm = null; I.page = I.entFrom === 'main' ? 'main' : 'ents'; H.render(); break;
+            case 'inv-ent-new': case 'inv-ent-new-first': if (act === 'inv-ent-new-first' && PF && PF.openPart('ents', 'inv', { newForm: true })) break; I.csSeq += 1; I.entForm = blankEntity(); I.entFrom = act === 'inv-ent-new-first' ? 'main' : 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); break;
+            case 'inv-ent-edit': { const e = entById(Number(id)); if (e) { I.csSeq += 1; I.entForm = entFormOf(e, 'form'); I.entFrom = 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); } break; }
+            case 'inv-ent-cancel': I.csSeq += 1; I.entForm = null; I.page = I.entFrom === 'main' ? 'main' : 'ents'; H.render(); break;
+            case 'inv-cs-add': { const e = entById(Number(id)); if (e) { I.csSeq += 1; I.entForm = entFormOf(e, 'ask'); I.entFrom = 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); } break; }
+            case 'inv-cs-pdf': csPick('pdf'); break;
+            case 'inv-cs-photo': csPick('photo'); break;
+            case 'inv-cs-image': csPick('image'); break;
+            case 'inv-cs-skip': { const f = I.entForm; if (f) { f.step = 'form'; f.csError = ''; if (!f.read) f.manual = true; H.render(); window.scrollTo(0, 0); } break; }
+            case 'inv-cs-again': { const f = I.entForm; if (f) { f.step = 'ask'; f.csError = ''; H.render(); window.scrollTo(0, 0); } break; }
+            case 'inv-cs-cancel': { const f = I.entForm; I.csSeq += 1; if (f) { f.step = 'ask'; f.csError = ''; H.render(); } break; }
             case 'inv-ent-archive': if (v === '1') askArchive(id); else await archiveEntity(Number(id), false); break;
             case 'inv-ent-del-ask': S.modal = { type: 'inv-entdel', id }; H.render(); break;
             case 'inv-ent-del-do': await deleteEntity(id); break;

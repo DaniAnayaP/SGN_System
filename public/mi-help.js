@@ -68,7 +68,7 @@ const TXT = {
         h_s_inv1_t: 'Capturar un gasto', h_s_inv1_w: 'Anotas cada ticket para no olvidar pedir su factura a tiempo.', h_s_inv1_e: 'Cargaste gasolina: lo anotas y ves cuántos días te quedan para pedir la factura.',
         h_s_inv2_t: 'Resumen', h_s_inv2_w: 'Cuánto llevas por facturar y qué falta pedir, qué ya venció o tiene problema.', h_s_inv2_e: 'Ver de un vistazo si algo vence pronto.',
         h_s_inv3_t: 'Filtrar tus gastos', h_s_inv3_w: 'Para ver solo los que falta pedir, los vencidos o los que ya te facturaron.', h_s_inv3_e: 'Solo los «Vencidos».',
-        h_s_inv4_t: 'Mis razones sociales', h_s_inv4_w: 'El nombre y el RFC con los que te van a facturar. Puedes registrar varias.', h_s_inv4_e: 'Una a tu nombre y otra de tu negocio.',
+        h_s_inv4_t: 'Mis razones sociales', h_s_inv4_w: 'El nombre y el RFC con los que te van a facturar. Puedes registrar varias; lo más fácil es subir tu constancia de situación fiscal para que tus datos salgan idénticos.', h_s_inv4_e: 'Una a tu nombre y otra de tu negocio.',
         h_s_inv5_t: 'Mis reglas y plazos', h_s_inv5_w: 'Las reglas eligen solas la razón social cuando capturas un gasto; siempre puedes cambiarla a mano.', h_s_inv5_e: 'Que los viáticos vayan a la razón social de tu negocio.',
         h_s_space1_t: 'Tus espacios', h_s_space1_w: 'Los espacios donde ya estás: gastos y metas compartidos con otras personas.', h_s_space1_e: 'El de tu casa, con tu pareja.',
         h_s_space2_t: 'Crear un espacio', h_s_space2_w: 'Empiezas uno nuevo y le pones nombre. Después invitas a quien quieras.', h_s_space2_e: '«Casa»: lo de la renta, el súper y los servicios.',
@@ -168,7 +168,7 @@ const TXT = {
         h_s_inv1_t: 'Enter an expense', h_s_inv1_w: 'You note each receipt so you do not forget to request its invoice in time.', h_s_inv1_e: 'You filled up on gas: you note it and see how many days you have left to request the invoice.',
         h_s_inv2_t: 'Summary', h_s_inv2_w: 'How much is left to invoice and what is left to request, overdue or has a problem.', h_s_inv2_e: 'To see at a glance if something is about to expire.',
         h_s_inv3_t: 'Filter your expenses', h_s_inv3_w: 'To see only the ones left to request, the overdue ones or the ones already invoiced.', h_s_inv3_e: 'Only the “Overdue” ones.',
-        h_s_inv4_t: 'My tax profiles', h_s_inv4_w: 'The name and tax ID they will invoice you with. You can register several.', h_s_inv4_e: 'One in your name and another for your business.',
+        h_s_inv4_t: 'My tax profiles', h_s_inv4_w: 'The name and tax ID they will invoice you with. You can register several; the easiest way is to upload your tax situation certificate so your details match exactly.', h_s_inv4_e: 'One in your name and another for your business.',
         h_s_inv5_t: 'My rules and deadlines', h_s_inv5_w: 'Rules pick the tax profile for you when you enter an expense; you can always change it by hand.', h_s_inv5_e: 'Travel expenses go to your business tax profile.',
         h_s_space1_t: 'Your spaces', h_s_space1_w: 'The spaces you are already in: expenses and goals shared with other people.', h_s_space1_e: 'The one for your home, with your partner.',
         h_s_space2_t: 'Create a space', h_s_space2_w: 'You start a new one and give it a name. Then you invite whoever you want.', h_s_space2_e: '“Home”: rent, groceries and utilities.',
@@ -242,6 +242,7 @@ Object.assign(BY_ACT, { 'conn-open': 'svc_open', 'conn-umbral': 'conn_umbral', '
 // Compartir notas (2026-12-19): cada botón de mi-notes-share.js trae su explicación (m_nt_sh_*), con el mismo nombre de la acción
 ['nt-sh-open', 'nt-sh-code', 'nt-sh-note', 'nt-sh-share', 'nt-sh-cat', 'nt-sh-scope', 'nt-sh-role', 'nt-sh-add', 'nt-sh-remove', 'nt-sh-invite', 'nt-sh-copy', 'nt-sh-wa', 'nt-sh-inv-cancel', 'nt-sh-done', 'nt-sh-act', 'nt-sh-act-more',
     'nt-sh-edit', 'nt-sh-save', 'nt-sh-cancel', 'nt-sh-leave-ask', 'nt-sh-back', 'nt-sh-more', 'nt-sh-status', 'nt-sh-add-item', 'nt-sh-rm-item', 'nt-sh-retry'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); });
+['inv-cs-pdf', 'inv-cs-photo', 'inv-cs-image', 'inv-cs-skip', 'inv-cs-again', 'inv-cs-add', 'inv-cs-cancel'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Facturas: constancia de situación fiscal (sus textos m_inv_cs_* están en mi-inv.js)
 const TABS = ['home', 'services', 'allies', 'news', 'act', 'me'];
 // Consejos (2026-12-21): su recorrido y la explicación de cada botón del Modo ayuda. Todo con el prefijo m_tp_ / h_s_tp (el nombre del servicio sale de h_t_tips; el de la app, de tp_title en mi-tips.js)
 const TIPS_HELP = {
