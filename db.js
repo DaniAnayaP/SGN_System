@@ -2534,6 +2534,8 @@ const MODULE_CATALOG = [
     { key: 'analysis', labelKey: 'menu.analysis' },
     // Mis clientes: la app del CLIENTE FINAL del negocio (citas por QR, etc.; Daniel, 2026-12-10). Se vende aparte; no se asigna sola a nadie.
     { key: 'my-customers', labelKey: 'menu.myCustomers' },
+    // Capacitación (Daniel, 2026-12-21): el servicio de seguimiento de capacitaciones, centralizadas (por sitio y puesto) y específicas (personas elegidas). Se vende aparte; no se asigna solo a nadie.
+    { key: 'training', labelKey: 'menu.training' },
     // Top-bar buttons — contracted at the client level same as departments;
     // a button only actually shows for a given user when it's BOTH
     // contracted here AND granted to them in Accesos y Permisos (see
@@ -4280,6 +4282,12 @@ const TABLE_CHANGES_SYSTEM_META = {
     'ec-mensajes': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Mensajes de clientes' },
     // Cobro · pieza 3 (Daniel, 2026-12-13): la tabla de «Clientes» del negocio (la suscripción de cada cliente final)
     'ec-clientes': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Clientes' },
+    // Capacitación (Daniel, 2026-12-21): las cinco pantallas del departamento (el historial de cada una)
+    'capacitacion-plan': { area: 'Capacitación', modulo: 'Capacitación', pantalla: 'Plan de capacitación' },
+    'capacitacion-seguimiento': { area: 'Capacitación', modulo: 'Capacitación', pantalla: 'Seguimiento' },
+    'capacitacion-centralizada': { area: 'Capacitación', modulo: 'Capacitación', pantalla: 'Capacitación centralizada' },
+    'capacitacion-especifica': { area: 'Capacitación', modulo: 'Capacitación', pantalla: 'Capacitación específica' },
+    'capacitacion-mias': { area: 'Capacitación', modulo: 'Capacitación', pantalla: 'Mis capacitaciones' },
     'centros-costo': { area: '', modulo: 'Administración del Negocio', pantalla: 'Servicio Contratado' },
     'registro-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Registro Combustible' },
     'carga-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Carga Combustible' },
@@ -4664,6 +4672,12 @@ const TABLE_GRANT_PATHS = {
     'ec-mensajes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-mensajes' },
     // Cobro · pieza 3 (Daniel, 2026-12-13): «Clientes» (la suscripción de cada cliente final; hoja propia, NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
     'ec-clientes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-clientes' },
+    // Capacitación (Daniel, 2026-12-21): una hoja por pantalla del departamento (mantener igual que public/Dashboard.js y trainingRoutes.js)
+    'capacitacion-plan': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-plan' },
+    'capacitacion-seguimiento': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-seguimiento' },
+    'capacitacion-centralizada': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-centralizadas' },
+    'capacitacion-especifica': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-especificas' },
+    'capacitacion-mias': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-mias' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
     'registro-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-combustible' },
     'carga-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-carga-combustible' },
@@ -12529,7 +12543,7 @@ async function releaseWaitingAccess(clientId, deliver) {
 const HR_DEPARTMENT_KEYS = MODULE_CATALOG.filter((m) => String(m.labelKey).startsWith('menu.')).map((m) => m.key);
 const HR_DEPARTMENT_NAMES_ES = {
     'steering-committee': 'Comité Directivo', 'general-management': 'Dirección General', 'management-control': 'Control de Gestión', 'supply-chain': 'Cadena de Suministro', purchasing: 'Compras', commercial: 'Comercial',
-    marketing: 'Mercadotecnia', 'human-resources': 'Recursos Humanos', accounting: 'Contabilidad', finance: 'Finanzas', certifications: 'Certificaciones', 'information-technology': 'Tecnologías de la Información', analysis: 'Análisis', 'my-customers': 'Mis clientes',
+    marketing: 'Mercadotecnia', 'human-resources': 'Recursos Humanos', accounting: 'Contabilidad', finance: 'Finanzas', certifications: 'Certificaciones', 'information-technology': 'Tecnologías de la Información', analysis: 'Análisis', 'my-customers': 'Mis clientes', training: 'Capacitación',
 };
 // Lo guardado: '' = sin asignar todavía (null), 'all' = todos, o un arreglo JSON (departamentos y sitios: sus claves; centros: sus ids).
 function parseHrAssignment(raw) {
@@ -14135,6 +14149,7 @@ const WEB_SCREEN_CATALOG = [
     { key: 'ec-citas', labelKey: 'menu.cliAgendaCitas' }, // Mis clientes › Agenda de citas: la «Agenda» de la App del equipo (Atender la cita)
     { key: 'ec-adv-quincenas', labelKey: 'menu.cliAdelantos' }, // Mis clientes › Mi negocio › Adelantos de quincena: su espejo en la App móvil (AppAdelantos.html); la hoja del árbol es la misma de la Web
     { key: 'ec-mensajes', labelKey: 'menu.cliMessages' }, // Mis clientes › Mi negocio › Mensajes de clientes («Conecta», pieza 1): su espejo en la App móvil (AppMensajes.html); la hoja del árbol es la misma de la Web
+    { key: 'capacitacion-mias', labelKey: 'menu.trMine' }, // Capacitación › Mis capacitaciones: su espejo en la App móvil (AppCapacitacion.html); la hoja del árbol es la misma de la Web
     { key: 'ec-learn-videos', labelKey: 'menu.cliLearn' }, // Mis clientes › Mi negocio › Videos y guías: su espejo en la App móvil (AppVideos.html); la hoja del árbol es la misma de la Web
     { key: 'pedido-manual', labelKey: 'menu.opCentroDistPedidoManual' },
     { key: 'incidentes', labelKey: 'menu.opCentroDistIncidentes' },
@@ -15232,7 +15247,7 @@ function setLevelOrders(level, entityId, rows, updatedBy, clientId = null, defau
 // de las tablas del catálogo de colores, cada una con su orden de menu.json. Solo las de departamentos (no General): son las que
 // el Dashboard del cliente ordena (ver GET /api/business/permission-order).
 // Orden en que el Dashboard del cliente lista los departamentos cuando nadie guardó uno (DEPARTMENTS en public/Dashboard.js; mantener igual).
-const CLIENT_DEPARTMENT_DEFAULT_ORDER = ['finance', 'accounting', 'human-resources', 'marketing', 'commercial', 'purchasing', 'supply-chain', 'management-control', 'general-management', 'steering-committee', 'certifications', 'information-technology', 'analysis', 'my-customers'];
+const CLIENT_DEPARTMENT_DEFAULT_ORDER = ['finance', 'accounting', 'human-resources', 'marketing', 'commercial', 'purchasing', 'supply-chain', 'management-control', 'general-management', 'steering-committee', 'certifications', 'information-technology', 'analysis', 'my-customers', 'training'];
 let cachedOrderListCatalog = null;
 function getOrderListCatalog() {
     if (cachedOrderListCatalog) return cachedOrderListCatalog;
@@ -16614,7 +16629,7 @@ const COLOR_TREE_SECTION_LABEL_KEYS = {
     'general-management': 'menu.generalManagement',
     'steering-committee': 'menu.steeringCommittee',
     certifications: 'menu.certifications',
-    'information-technology': 'menu.informationTechnology', analysis: 'menu.analysis', 'my-customers': 'menu.myCustomers',
+    'information-technology': 'menu.informationTechnology', analysis: 'menu.analysis', 'my-customers': 'menu.myCustomers', training: 'menu.training',
 };
 
 function userCanAuthorizeClientColors(userId, clientId) {
@@ -27478,6 +27493,8 @@ const endNotesShare = require('./endNotesShareDb')(db, { endPersons, endNotes })
 const endConnect = require('./endConnectDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-18), CALENDARIO: el noveno servicio de UMBRAL (App 2): sus eventos propios (ec_cal_events) viven en endCalendarDb.js; lo demás que muestra lo lee de los otros servicios al pedirlo.
 const endCalendar = require('./endCalendarDb')(db);
+// Capacitación (Daniel, 2026-12-21): el servicio nuevo del negocio. Sus tablas (trn_*) y reglas viven en trainingDb.js; las rutas en trainingRoutes.js; la parte de la persona en la App 2 (ec_train_*) en endTrainDb.js.
+const training = require('./trainingDb')(db, { getUserPlaceScope });
 // Mi cartera de servicios (Daniel, 2026-12-12), VERIFICACIÓN DEL CELULAR: sus tablas ec_verify_* y el interruptor global en system_state viven en endVerifyDb.js (el envío de mensajes, SIN proveedor real, en endVerifyTransport.js).
 const endVerify = require('./endVerifyDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12): el NOMBRE e ÍCONO propios de la pantalla de inicio de cada persona (con la banda «by Geipsa» que pone el servidor): su tabla ec_person_icon vive en endPersonIconDb.js.
@@ -27526,7 +27543,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, training, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

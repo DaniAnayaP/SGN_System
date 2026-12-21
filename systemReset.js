@@ -230,6 +230,10 @@ const TABLES = {
     // Mi cartera · Calendario (2026-12-18): los eventos propios de las PERSONAS se van con ellas (lo que el Calendario junta de otros servicios no se guarda aquí).
     ec_cal_events: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
+    // Capacitación (Daniel, 2026-12-21): las capacitaciones del negocio, las personas elegidas y el avance de cada una (cuelgan de clients/trn_trainings: se van con ellos)
+    trn_trainings: { action: WIPE, group: 'captures' },
+    trn_people: { action: WIPE, group: 'captures' },
+    trn_progress: { action: WIPE, group: 'captures' },
     training_session_attendees: { action: WIPE, group: 'captures' },
     implementations: { action: WIPE, group: 'captures' }, // TI › Implementación Inicial (la lleva el implementador de SaaS)
     implementation_levels: { action: WIPE, group: 'captures' },

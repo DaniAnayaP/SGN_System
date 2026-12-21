@@ -1423,7 +1423,7 @@ const GUARD_OPERACION = require('./guardiasOperacion')({ mode: READ_GUARDS_MODE,
 // puestos-trabajo, pedir-alta-codigo, mis-notificaciones, mis-solicitudes-soporte y localizadores (sin nodo propio), y las *-saas (solo administración SaaS).
 const READ_GUARD_TABLES = { registros: ['registros'], 'registros-cargas': ['registros'], analisis: ['analisis'], 'analisis-extracciones': ['analisis'], 'analisis-archivo': ['analisis'], 'business-roles': ['roles'] };
 [
-    'sitios-contratados', 'ventas', 'relacion-sitios', 'relacion-centros', 'todos-registros', 'ec-citas', 'ec-servicios', 'ec-equipo', 'ec-horario', 'ec-qr', 'ec-adv-quincenas', 'ec-adv-pedidos', 'ec-learn-videos', 'ec-ofertas', 'ec-fechas', 'ec-clientes', 'centros-costo', 'registro-combustible', 'carga-combustible', 'tipos-unidad', 'nuestras-unidades',
+    'sitios-contratados', 'ventas', 'relacion-sitios', 'relacion-centros', 'todos-registros', 'ec-citas', 'ec-servicios', 'ec-equipo', 'ec-horario', 'ec-qr', 'ec-adv-quincenas', 'ec-adv-pedidos', 'ec-learn-videos', 'ec-ofertas', 'ec-fechas', 'ec-clientes', 'capacitacion-plan', 'capacitacion-seguimiento', 'capacitacion-centralizada', 'capacitacion-especifica', 'capacitacion-mias', 'centros-costo', 'registro-combustible', 'carga-combustible', 'tipos-unidad', 'nuestras-unidades',
     'mi-recurso-humano', 'transacciones-inteligentes', 'roles', 'layout', 'mapa-calor', 'relacion-codigo', 'udm-distribucion', 'relacion-envio', 'alta-activos', 'calibraciones', 'lecturas', 'actividades-activos', 'mtto-preventivo',
     'mtto-correctivo', 'limpieza', 'pedido-manual', 'capacidad-almacenamiento', 'temperaturas', 'seguridad', 'usuarios', 'respaldos', 'nuestros-cambios', 'nuestros-articulos', 'categorias-inventario', 'categorias-compra',
     'categorias-almacenamiento', 'categorias-rotacion', 'categorias-manejo', 'categorias-riesgo', 'categorias-vidautil', 'categorias-tipocodigo', 'unidad-medida', 'marcas', 'lugares-envio', 'presentaciones-distribucion',
@@ -5101,6 +5101,11 @@ require('./endLearnBusinessRoutes')(app, {
     requireAuth, rateLimit, endLearn: require('./db').endLearn, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById,
     logTableChange, getSystemColumnsForRecord, changedByLabel, endCustomers: require('./db').endCustomers, // endCustomers: las claves de reintento de la App (endBizActions.js)
 });
+// --- CAPACITACIÓN (Daniel, 2026-12-21): las pantallas del departamento «Capacitación» (Plan, Seguimiento, Centralizadas, Específicas y Mis capacitaciones, con su hoja en el árbol); ver trainingRoutes.js y trainingDb.js.
+require('./trainingRoutes')(app, {
+    requireAuth, rateLimit, training: require('./db').training, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById,
+    logTableChange, getSystemColumnsForRecord, changedByLabel, endCustomers: require('./db').endCustomers, listSites, listJobPositions, getDownloadUrl, getSupportMaterialById, isStoredMaterialKeyOf,
+});
 
 // --- SaaS admin: clients + per-client module entitlements ("Contrataciones") -
 // Every route below requires an authenticated admin (requireAuth first so
@@ -7601,7 +7606,7 @@ const ACCESS_REL_SCREEN = 'saas-access-relations';
 const ES_LABELS = require('./public/i18n/es.json');
 const DEPARTMENT_LABEL_KEYS = {
     main: 'menu.mainSection', finance: 'menu.finance', accounting: 'menu.accounting', 'human-resources': 'menu.humanResources', marketing: 'menu.marketing', commercial: 'menu.commercial', purchasing: 'menu.purchasing',
-    'supply-chain': 'menu.supplyChain', 'management-control': 'menu.managementControl', 'general-management': 'menu.generalManagement', 'steering-committee': 'menu.steeringCommittee', certifications: 'menu.certifications', 'information-technology': 'menu.informationTechnology', analysis: 'menu.analysis', 'my-customers': 'menu.myCustomers',
+    'supply-chain': 'menu.supplyChain', 'management-control': 'menu.managementControl', 'general-management': 'menu.generalManagement', 'steering-committee': 'menu.steeringCommittee', certifications: 'menu.certifications', 'information-technology': 'menu.informationTechnology', analysis: 'menu.analysis', 'my-customers': 'menu.myCustomers', training: 'menu.training',
 };
 function esLabel(labelKey, params) {
     let value = String(labelKey || '').split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), ES_LABELS);
@@ -28268,11 +28273,14 @@ app.post('/api/business/hr-workers/:id/resend-credentials-email', requireAuth, r
 // no business backend yet (or GEIPSA-admin-only ones, which have no
 // req.user.clientId) simply degrade to a 404/empty list, same as
 // contracted-modules/branding above.
+const TRAINING_CHANGES_ALIAS = { 'capacitacion-centralizada': 'capacitacion-plan', 'capacitacion-especifica': 'capacitacion-plan' };
 app.get('/api/business/table-changes/:tableKey', requireAuth, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     if (!tableChangesReadable(req, req.params.tableKey)) return res.status(403).json({ code: 'SCREEN_NOT_GRANTED', message: 'Esta pantalla no está en tu árbol de accesos.' });
     const recordId = req.query.recordId ? Number(req.query.recordId) : undefined;
-    res.json({ changes: getTableChanges(req.user.clientId, req.params.tableKey, recordId).filter(workPlanChangeFilter(req)) });
+    // Capacitación: las pantallas de detalle (centralizada y específica) leen el historial que se guarda en la tabla del Plan
+    const changesKey = TRAINING_CHANGES_ALIAS[req.params.tableKey] || req.params.tableKey;
+    res.json({ changes: getTableChanges(req.user.clientId, changesKey, recordId).filter(workPlanChangeFilter(req)) });
 });
 
 // --- Búsqueda Guardada / Acomodo Guardado -------------------------------
