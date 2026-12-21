@@ -21,8 +21,8 @@ const { SERVICES } = require('./endUmbralServicesDb'); // los siete servicios de
 
 // El nombre de cada servicio en los dos idiomas (el mismo que ve la persona en su tarjeta)
 const SERVICE_NAMES = {
-    finance: { es: 'Bolsillo', en: 'Bolsillo' }, invoices: { es: 'Factu', en: 'Factu' }, connect: { es: 'Cerca', en: 'Cerca' }, gps: { es: 'Ubica', en: 'Ubica' },
-    invest: { es: 'Semilla', en: 'Semilla' }, loans: { es: 'Respaldo', en: 'Respaldo' }, spaces: { es: 'Equipo', en: 'Equipo' }, notes: { es: 'Apuntes', en: 'Apuntes' }, calendar: { es: 'Agenda', en: 'Agenda' },
+    finance: { es: 'Alcancía', en: 'Alcancía' }, invoices: { es: 'Buzón', en: 'Buzón' }, connect: { es: 'Interfón', en: 'Interfón' }, gps: { es: 'Ventana', en: 'Ventana' },
+    invest: { es: 'Escalera', en: 'Escalera' }, loans: { es: 'Llave', en: 'Llave' }, spaces: { es: 'Patio', en: 'Patio' }, notes: { es: 'Recados', en: 'Recados' }, calendar: { es: 'Almanaque', en: 'Almanaque' },
 };
 const LEVELS = ['platform', 'service', 'ally'];
 const REVIEWS = ['', 'pending', 'changes', 'approved'];

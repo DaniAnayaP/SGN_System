@@ -35,7 +35,7 @@ const D = {
         myBusinesses: 'Mis negocios',
         svcOwnedTitle: 'Mi negocio', svcOwnedSub: 'Tu negocio, contratado con SGN', svcViewAs: 'Ver como cliente', svcOwnedNote: 'Entras a la app que ven tus clientes, solo para mirarla. No cambia nada de tu negocio.',
         svcAccessTitle: 'Negocios a los que tengo acceso', svcAccessSub: 'Donde eres cliente y tienen su servicio contratado.', svcAccessEmpty: 'Todavía no agregas ningún negocio. Cuando agregues uno, aparecerá aquí con sus citas y ofertas.',
-        svcAddBiz: 'Agregar un aliado', svcAddBizSub: 'Con su código o la dirección de su QR.', svcClose: 'Cerrar', svcTbd: 'Por definir', svcSoon: 'Próximamente', svcSoonToast: 'Este servicio todavía no está disponible.', svcTbdToast: 'Este servicio todavía se está definiendo.', svcInvTitle: 'Semilla', svcLoanTitle: 'Respaldo', svcLoanSub: 'Con un prestamista aliado', svcGpsSub: 'Ubicación', svcTeamTitle: 'Equipo', svcTeamSub: 'Metas con otras personas', svcConnectSub: 'Mensajes', svcLearnSub: 'Videos y guías de tus negocios', svcOppSub: 'Solo información: el dinero no pasa por esta app', svcSpSub: 'Gastos con otras personas', svcNew: '{n} nuevos', svcNew1: '1 nuevo',
+        svcAddBiz: 'Agregar un aliado', svcAddBizSub: 'Con su código o la dirección de su QR.', svcClose: 'Cerrar', svcTbd: 'Por definir', svcSoon: 'Próximamente', svcSoonToast: 'Este servicio todavía no está disponible.', svcTbdToast: 'Este servicio todavía se está definiendo.', svcInvTitle: 'Escalera', svcLoanTitle: 'Llave', svcLoanSub: 'Con un prestamista aliado', svcGpsSub: 'Ubicación', svcTeamTitle: 'Patio', svcTeamSub: 'Metas con otras personas', svcConnectSub: 'Mensajes', svcLearnSub: 'Videos y guías de tus negocios', svcOppSub: 'Solo información: el dinero no pasa por esta app', svcSpSub: 'Gastos con otras personas', svcNew: '{n} nuevos', svcNew1: '1 nuevo',
         guideTitle: 'Empieza aquí', guideCount: '{n} de 3', guideDone: 'Hecho', guideS1: 'Crear tu cuenta', guideS2: 'Agregar tu primer servicio', guideS2b: 'Con el código o el QR de un negocio', guideS3: 'Ponerle tu estilo a la app', guideS3b: 'Foto, nombre y color (es opcional)', guideNote: 'Aquí irá lo de cada servicio que agregues: citas, videos nuevos, pendientes.',
         updBanner: 'Hay una versión nueva de Mi cartera.', updNow: 'Actualizar',
         bell: 'Avisos', bellN: 'Avisos, {n} sin leer', noticesTitle: 'Avisos', noticesBack: 'Volver', noticesAll: 'Marcar todo como leído', noticesEmpty: 'Todo al día', noticesEmptySub: 'No tienes avisos nuevos.', noticesNote: 'Los avisos no muestran montos: ábrelos en cada servicio para ver el detalle.', noticeNewTag: 'Nuevo',
@@ -54,7 +54,7 @@ const D = {
         removeAsk: '¿Quitar «{name}» de tu cartera? Solo se quita de aquí: el negocio conserva tu cuenta y tus citas.', removeYes: 'Sí, quitar', removed: 'Servicio quitado de tu cartera.',
         meTitle: 'Cuenta', customize: 'Personalizar mi app', whatSeesTitle: 'Qué ve cada negocio de mí', whatSeesBody: 'Cada negocio que agregas ve SOLO tu nombre real y tu celular, igual que si te registraras en su app. Tu apodo, tu foto y todo lo que personalizas se quedan en tu cuenta.',
         shownName: 'Nombre real', shownPhone: 'Celular', photoToBiz: 'Dejar que los negocios vean mi foto', photoToBizHint: 'Viene apagado. Hoy ningún negocio ve tu foto; si lo prendes, guardas tu permiso para cuando exista esa opción.',
-        lang: 'Idioma', logout: 'Cerrar sesión', deleteAcct: 'Borrar mi cuenta', deleteAsk: 'Se borrarán tu cuenta, tu foto, tus preferencias, tus servicios ligados y, si usas Bolsillo, todos sus datos (movimientos, fotos de tickets, presupuesto y metas). Los negocios conservan a sus clientes y sus citas. Esto no se puede deshacer. Escribe tu PIN para confirmar.', deleteBtn: 'Borrar todo', deleted: 'Tu cuenta se borró.',
+        lang: 'Idioma', logout: 'Cerrar sesión', deleteAcct: 'Borrar mi cuenta', deleteAsk: 'Se borrarán tu cuenta, tu foto, tus preferencias, tus servicios ligados y, si usas Alcancía, todos sus datos (movimientos, fotos de tickets, presupuesto y metas). Los negocios conservan a sus clientes y sus citas. Esto no se puede deshacer. Escribe tu PIN para confirmar.', deleteBtn: 'Borrar todo', deleted: 'Tu cuenta se borró.',
         noRecover: 'Si olvidas tu PIN, solo el equipo de soporte de SGN puede restablecerlo, después de verificar que eres tú; ningún negocio puede. Guárdalo en un lugar seguro.',
         installTitle: 'Instala la app', installIos: 'En tu iPhone: toca Compartir (el cuadro con la flecha) y luego «Agregar a pantalla de inicio».', installIosAfter: 'Después ábrela desde su ícono nuevo; puede pedirte tu PIN otra vez.', installAndroid: 'Instálala para abrirla como cualquier app.', installBtn: 'Instalar',
         photoTitle: 'Tu foto', pickPhoto: 'Elegir foto', takePhoto: 'Tomar foto', removePhoto: 'Quitar foto', cropTitle: 'Ajusta tu foto', cropHint: 'Arrastra para centrarte. Se recorta cuadrada.', cropZoom: 'Acercar', cropUse: 'Usar esta foto', photoSaved: 'Foto guardada.', photoRemoved: 'Foto quitada.',
@@ -83,7 +83,7 @@ const D = {
         myBusinesses: 'My businesses',
         svcOwnedTitle: 'My business', svcOwnedSub: 'Your business, contracted with SGN', svcViewAs: 'View as a customer', svcOwnedNote: 'You open the app your customers see, just to look at it. Nothing changes in your business.',
         svcAccessTitle: 'Businesses I have access to', svcAccessSub: 'Where you are a customer and they have the service contracted.', svcAccessEmpty: 'You have not added any business yet. When you add one, it will show up here with its bookings and offers.',
-        svcAddBiz: 'Add an ally', svcAddBizSub: 'With its code or the address of its QR.', svcClose: 'Close', svcTbd: 'To be defined', svcSoon: 'Coming soon', svcSoonToast: 'This service is not available yet.', svcTbdToast: 'This service is still being defined.', svcInvTitle: 'Semilla', svcLoanTitle: 'Respaldo', svcLoanSub: 'With an allied lender', svcGpsSub: 'Location', svcTeamTitle: 'Equipo', svcTeamSub: 'Goals with other people', svcConnectSub: 'Messages', svcLearnSub: 'Videos and guides from your businesses', svcOppSub: 'Information only: money does not go through this app', svcSpSub: 'Shared expenses with other people', svcNew: '{n} new', svcNew1: '1 new',
+        svcAddBiz: 'Add an ally', svcAddBizSub: 'With its code or the address of its QR.', svcClose: 'Close', svcTbd: 'To be defined', svcSoon: 'Coming soon', svcSoonToast: 'This service is not available yet.', svcTbdToast: 'This service is still being defined.', svcInvTitle: 'Escalera', svcLoanTitle: 'Llave', svcLoanSub: 'With an allied lender', svcGpsSub: 'Location', svcTeamTitle: 'Patio', svcTeamSub: 'Goals with other people', svcConnectSub: 'Messages', svcLearnSub: 'Videos and guides from your businesses', svcOppSub: 'Information only: money does not go through this app', svcSpSub: 'Shared expenses with other people', svcNew: '{n} new', svcNew1: '1 new',
         guideTitle: 'Start here', guideCount: '{n} of 3', guideDone: 'Done', guideS1: 'Create your account', guideS2: 'Add your first service', guideS2b: 'With a business code or QR', guideS3: 'Make the app yours', guideS3b: 'Photo, name and color (optional)', guideNote: 'Everything from the services you add will show up here: appointments, new videos, to-dos.',
         updBanner: 'There is a new version of Mi cartera.', updNow: 'Update',
         bell: 'Notices', bellN: 'Notices, {n} unread', noticesTitle: 'Notices', noticesBack: 'Back', noticesAll: 'Mark all as read', noticesEmpty: 'All caught up', noticesEmptySub: 'You have no new notices.', noticesNote: 'Notices never show amounts: open each service to see the details.', noticeNewTag: 'New',
@@ -102,7 +102,7 @@ const D = {
         removeAsk: 'Remove “{name}” from your wallet? It is only removed from here: the business keeps your account and your appointments.', removeYes: 'Yes, remove', removed: 'Service removed from your wallet.',
         meTitle: 'Account', customize: 'Customize my app', whatSeesTitle: 'What each business sees about me', whatSeesBody: 'Each business you add sees ONLY your real name and your mobile number, just as if you signed up in its app. Your nickname, your photo and everything you customize stay in your account.',
         shownName: 'Real name', shownPhone: 'Mobile number', photoToBiz: 'Let businesses see my photo', photoToBizHint: 'It starts off. Today no business sees your photo; if you turn it on, you save your permission for when that option exists.',
-        lang: 'Language', logout: 'Log out', deleteAcct: 'Delete my account', deleteAsk: 'Your account, your photo, your preferences, your linked services and, if you use Bolsillo, all of its data (entries, receipt photos, budget and goals) will be deleted. Businesses keep their customers and appointments. This cannot be undone. Enter your PIN to confirm.', deleteBtn: 'Delete everything', deleted: 'Your account was deleted.',
+        lang: 'Language', logout: 'Log out', deleteAcct: 'Delete my account', deleteAsk: 'Your account, your photo, your preferences, your linked services and, if you use Alcancía, all of its data (entries, receipt photos, budget and goals) will be deleted. Businesses keep their customers and appointments. This cannot be undone. Enter your PIN to confirm.', deleteBtn: 'Delete everything', deleted: 'Your account was deleted.',
         noRecover: 'If you forget your PIN, only the SGN support team can reset it, after checking that it is you; no business can. Keep it in a safe place.',
         installTitle: 'Install the app', installIos: 'On your iPhone: tap Share (the square with the arrow) and then “Add to Home Screen”.', installIosAfter: 'Then open it from its new icon; it may ask for your PIN again.', installAndroid: 'Install it to open it like any other app.', installBtn: 'Install',
         photoTitle: 'Your photo', pickPhoto: 'Choose photo', takePhoto: 'Take photo', removePhoto: 'Remove photo', cropTitle: 'Adjust your photo', cropHint: 'Drag to center yourself. It is cropped square.', cropZoom: 'Zoom', cropUse: 'Use this photo', photoSaved: 'Photo saved.', photoRemoved: 'Photo removed.',
@@ -133,11 +133,11 @@ Object.assign(D.es, {
     ac_invite: 'Invitar a un amigo', ac_invite_sub: 'Comparte la app',
     ac_legal: 'Legal', ac_legal_sub: 'Privacidad y términos',
     ac_install_sub: 'Ponla en tu pantalla de inicio para abrirla más rápido.',
-    ac_dataNone: 'Todavía no hay nada tuyo guardado en Bolsillo, Equipo o Factu. Cuando lo haya, aquí podrás descargarlo o borrarlo.',
+    ac_dataNone: 'Todavía no hay nada tuyo guardado en Alcancía, Patio o Buzón. Cuando lo haya, aquí podrás descargarlo o borrarlo.',
     ac_nHead: 'Qué avisos quieres ver', ac_nHint: 'Esto cambia lo que ves en la campana y en Actividad, dentro de la app, y también lo que te llega al teléfono.',
-    ac_n_space: 'Equipo', ac_n_space_h: 'Invitaciones y cambios en tus espacios', ac_n_appt: 'Citas', ac_n_appt_h: 'Cuando un negocio confirma o cancela una cita',
+    ac_n_space: 'Patio', ac_n_space_h: 'Invitaciones y cambios en tus espacios', ac_n_appt: 'Citas', ac_n_appt_h: 'Cuando un negocio confirma o cancela una cita',
     ac_n_offer: 'Ofertas', ac_n_offer_h: 'Ofertas nuevas de tus aliados', nOffer: 'Oferta nueva en {business}: «{title}»', nOfferGroup: 'Ofertas de tus aliados',
-    ac_n_learn: 'Aprender', ac_n_learn_h: 'Videos y guías nuevos de tus negocios', ac_n_news: 'Novedades', ac_n_news_h: 'La frase del día y las celebraciones que empiezan', nPhraseGroup: 'Frase del día', ac_n_invoice: 'Factu', ac_n_invoice_h: 'Avisos de tus facturas',
+    ac_n_learn: 'Aprender', ac_n_learn_h: 'Videos y guías nuevos de tus negocios', ac_n_news: 'Novedades', ac_n_news_h: 'La frase del día y las celebraciones que empiezan', nPhraseGroup: 'Frase del día', ac_n_invoice: 'Buzón', ac_n_invoice_h: 'Avisos de tus facturas',
     ac_n_saved: 'Listo, guardado',
     ac_inv_title: 'Te invito a mi app', ac_inv_text: 'Te invito a usar esta app: ahí junto mis servicios y mis cuentas en un solo lugar.',
     ac_inv_copied: 'Enlace copiado. Pégalo donde quieras compartirlo.', ac_inv_manual: 'Copia este enlace para compartir la app: {url}',
@@ -156,11 +156,11 @@ Object.assign(D.en, {
     ac_invite: 'Invite a friend', ac_invite_sub: 'Share the app',
     ac_legal: 'Legal', ac_legal_sub: 'Privacy and terms',
     ac_install_sub: 'Put it on your home screen to open it faster.',
-    ac_dataNone: 'Nothing of yours is saved in Bolsillo, Equipo or Factu yet. When there is, you will be able to download or delete it here.',
+    ac_dataNone: 'Nothing of yours is saved in Alcancía, Patio or Buzón yet. When there is, you will be able to download or delete it here.',
     ac_nHead: 'Which notices you want to see', ac_nHint: 'This changes what you see in the bell and in Activity, inside the app, and also what reaches your phone.',
-    ac_n_space: 'Equipo', ac_n_space_h: 'Invitations and changes in your spaces', ac_n_appt: 'Appointments', ac_n_appt_h: 'When a business confirms or cancels an appointment',
+    ac_n_space: 'Patio', ac_n_space_h: 'Invitations and changes in your spaces', ac_n_appt: 'Appointments', ac_n_appt_h: 'When a business confirms or cancels an appointment',
     ac_n_offer: 'Offers', ac_n_offer_h: 'New offers from your allies', nOffer: 'New offer at {business}: “{title}”', nOfferGroup: 'Offers from your allies',
-    ac_n_learn: 'Learn', ac_n_learn_h: 'New videos and guides from your businesses', ac_n_news: 'News', ac_n_news_h: 'The phrase of the day and the celebrations that begin', nPhraseGroup: 'Phrase of the day', ac_n_invoice: 'Factu', ac_n_invoice_h: 'Notices about your invoices',
+    ac_n_learn: 'Learn', ac_n_learn_h: 'New videos and guides from your businesses', ac_n_news: 'News', ac_n_news_h: 'The phrase of the day and the celebrations that begin', nPhraseGroup: 'Phrase of the day', ac_n_invoice: 'Buzón', ac_n_invoice_h: 'Notices about your invoices',
     ac_n_saved: 'Done, saved',
     ac_inv_title: 'I invite you to my app', ac_inv_text: 'I invite you to use this app: I keep my services and my accounts together in one place.',
     ac_inv_copied: 'Link copied. Paste it wherever you want to share it.', ac_inv_manual: 'Copy this link to share the app: {url}',
@@ -621,8 +621,8 @@ function umLook(svc) {
     switch (svc) {
         case 'finance': return { logo: fin ? fin.logo : cartLogo('#23744A', ''), title: T('f_title') };
         case 'invoices': return { logo: inv ? inv.logo : cartLogo('#6B4FA0', ''), title: T('i_title') };
-        case 'connect': return { logo: cartLogo('#0F8A7A', CONNECT_ICON), title: 'Cerca' };
-        case 'gps': return { logo: cartLogo('#C0392B', GPS_ICON), title: 'Ubica' };
+        case 'connect': return { logo: cartLogo('#0F8A7A', CONNECT_ICON), title: 'Interfón' };
+        case 'gps': return { logo: cartLogo('#C0392B', GPS_ICON), title: 'Ventana' };
         case 'invest': return { logo: cartLogo('#A85F00', ICONS.opp), title: T('svcInvTitle') };
         case 'loans': return { logo: cartLogo('#9C3D6B', LOAN_ICON), title: T('svcLoanTitle') };
         case 'notes': return { logo: nt ? nt.logo : cartLogo('#B7791F', ''), title: T('n_title') };

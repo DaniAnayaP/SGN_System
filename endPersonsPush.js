@@ -32,9 +32,9 @@ const TEXT = {
     es: {
         oneTitle: '', oneBody: 'Tienes un aviso nuevo. Ábrela para verlo.', manyTitle: '', one: 'Tienes un aviso nuevo.', many: (n) => `Tienes ${n} avisos nuevos.`, testFullTitle: 'Aviso de prueba', testFullBody: 'Así se ve un aviso completo: qué pasó y de qué negocio.',
         calRemind: { 0: 'Tu evento empieza ahora', 10: 'Tu evento empieza en 10 minutos', 60: 'Tu evento empieza en 1 hora', 1440: 'Tu evento es mañana' },
-        apptConfirmed: 'Tu cita fue confirmada', apptCancelled: 'El negocio canceló tu cita', space: 'Equipo', learn: 'Video nuevo', support: 'Soporte', phrase: 'Frase del día', offer: 'Promoción nueva', celebration: 'Hoy es una celebración', reminder: 'Te lo quería recordar',
+        apptConfirmed: 'Tu cita fue confirmada', apptCancelled: 'El negocio canceló tu cita', space: 'Patio', learn: 'Video nuevo', support: 'Soporte', phrase: 'Frase del día', offer: 'Promoción nueva', celebration: 'Hoy es una celebración', reminder: 'Te lo quería recordar',
         supportKinds: { reply: 'Soporte respondió tu solicitud.', confirm: 'Tu solicitud está por confirmar: ¿ya quedó resuelto?', closed: 'Tu solicitud se cerró.' },
-        notes: 'Apuntes',
+        notes: 'Recados',
         notesKinds: { shared: 'Alguien compartió contigo una nota.', joined: 'Alguien aceptó tu invitación a una nota.', items: 'Alguien marcó pendientes en una nota que compartes.', edited: 'Alguien cambió una nota que compartes.', removed: 'Ya no tienes acceso a una nota.', left: 'Alguien salió de una nota que compartes.', role: 'Cambió tu permiso en una nota.' },
         spaceKinds: {
             joined: 'Alguien entró a uno de tus espacios.', removed: 'Te quitaron de un espacio.', ownership: 'Ahora eres la dueña de un espacio.', left: 'Alguien salió de uno de tus espacios.',
@@ -49,9 +49,9 @@ const TEXT = {
     en: {
         oneTitle: '', oneBody: 'You have a new notice. Open the app to see it.', manyTitle: '', one: 'You have a new notice.', many: (n) => `You have ${n} new notices.`, testFullTitle: 'Test notification', testFullBody: 'This is how a full notification looks: what happened and which business.',
         calRemind: { 0: 'Your event starts now', 10: 'Your event starts in 10 minutes', 60: 'Your event starts in 1 hour', 1440: 'Your event is tomorrow' },
-        apptConfirmed: 'Your appointment was confirmed', apptCancelled: 'The business cancelled your appointment', space: 'Equipo', learn: 'New video', support: 'Support', phrase: 'Phrase of the day', offer: 'New promotion', celebration: 'Today is a celebration', reminder: 'A reminder you asked for',
+        apptConfirmed: 'Your appointment was confirmed', apptCancelled: 'The business cancelled your appointment', space: 'Patio', learn: 'New video', support: 'Support', phrase: 'Phrase of the day', offer: 'New promotion', celebration: 'Today is a celebration', reminder: 'A reminder you asked for',
         supportKinds: { reply: 'Support answered your request.', confirm: 'Your request is waiting for you: is it solved now?', closed: 'Your request was closed.' },
-        notes: 'Apuntes',
+        notes: 'Recados',
         notesKinds: { shared: 'Someone shared a note with you.', joined: 'Someone accepted your invitation to a note.', items: 'Someone checked items in a note you share.', edited: 'Someone changed a note you share.', removed: 'You no longer have access to a note.', left: 'Someone left a note you share.', role: 'Your permission on a note changed.' },
         spaceKinds: {
             joined: 'Someone joined one of your spaces.', removed: 'You were removed from a space.', ownership: 'You are now the owner of a space.', left: 'Someone left one of your spaces.',

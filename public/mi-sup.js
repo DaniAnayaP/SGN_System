@@ -11,7 +11,7 @@ const TXT = {
     es: {
         sup_title: 'Pedir soporte', sup_bell: 'Soporte', sup_hint: 'Si algo no funciona o tienes una duda, cuéntanos. Te contestamos aquí mismo.', sup_new_btn: 'Nueva solicitud', sup_mine_btn: 'Mis solicitudes', sup_mine_open: 'Mis solicitudes · {n} abierta(s)',
         sup_list_h: 'Mis solicitudes', sup_empty: 'Todavía no has pedido soporte.', sup_loading: 'Cargando tus solicitudes…', sup_retry: 'Intentar de nuevo', sup_back: 'Atrás',
-        sup_f_what: '¿Qué pasó?', sup_f_what_ph: 'Cuéntanos qué hacías y qué viste en la pantalla.', sup_f_what_hint: 'Mínimo {min} letras.', sup_f_impact: '¿Qué tanto te frena?', sup_f_where: '¿Dónde pasó?', sup_f_where_opt: 'Opcional', sup_f_where_ph: 'Por ejemplo: Bolsillo',
+        sup_f_what: '¿Qué pasó?', sup_f_what_ph: 'Cuéntanos qué hacías y qué viste en la pantalla.', sup_f_what_hint: 'Mínimo {min} letras.', sup_f_impact: '¿Qué tanto te frena?', sup_f_where: '¿Dónde pasó?', sup_f_where_opt: 'Opcional', sup_f_where_ph: 'Por ejemplo: Alcancía',
         sup_i_blocked: 'No puedo usar la app', sup_i_blocked_h: 'Algo me impide seguir.', sup_i_trouble: 'Puedo seguir, pero con problemas', sup_i_trouble_h: 'Funciona mal o a medias.', sup_i_annoying: 'Me estorba, pero puede esperar', sup_i_annoying_h: 'No me detiene.', sup_i_question: 'Es una duda o una mejora', sup_i_question_h: 'Quiero saber cómo se hace o proponer algo.',
         sup_i_s_blocked: 'No puedo usar la app', sup_i_s_trouble: 'Con problemas', sup_i_s_annoying: 'Me estorba', sup_i_s_question: 'Duda o mejora',
         sup_f_shots: 'Capturas', sup_f_shots_hint: 'Opcional, hasta {n}. Se reducen antes de mandarse.', sup_f_add: 'Agregar captura', sup_f_del: 'Quitar captura',
@@ -31,7 +31,7 @@ const TXT = {
     en: {
         sup_title: 'Get support', sup_bell: 'Support', sup_hint: 'If something does not work or you have a question, tell us. We will answer you right here.', sup_new_btn: 'New request', sup_mine_btn: 'My requests', sup_mine_open: 'My requests · {n} open',
         sup_list_h: 'My requests', sup_empty: 'You have not asked for support yet.', sup_loading: 'Loading your requests…', sup_retry: 'Try again', sup_back: 'Back',
-        sup_f_what: 'What happened?', sup_f_what_ph: 'Tell us what you were doing and what you saw on the screen.', sup_f_what_hint: 'At least {min} letters.', sup_f_impact: 'How much does it stop you?', sup_f_where: 'Where did it happen?', sup_f_where_opt: 'Optional', sup_f_where_ph: 'For example: Bolsillo',
+        sup_f_what: 'What happened?', sup_f_what_ph: 'Tell us what you were doing and what you saw on the screen.', sup_f_what_hint: 'At least {min} letters.', sup_f_impact: 'How much does it stop you?', sup_f_where: 'Where did it happen?', sup_f_where_opt: 'Optional', sup_f_where_ph: 'For example: Alcancía',
         sup_i_blocked: 'I cannot use the app', sup_i_blocked_h: 'Something keeps me from going on.', sup_i_trouble: 'I can go on, but with problems', sup_i_trouble_h: 'It works badly or halfway.', sup_i_annoying: 'It bothers me, but it can wait', sup_i_annoying_h: 'It does not stop me.', sup_i_question: 'A question or an idea', sup_i_question_h: 'I want to know how to do something or suggest something.',
         sup_i_s_blocked: 'Cannot use the app', sup_i_s_trouble: 'With problems', sup_i_s_annoying: 'Bothers me', sup_i_s_question: 'Question or idea',
         sup_f_shots: 'Screenshots', sup_f_shots_hint: 'Optional, up to {n}. They are made smaller before they are sent.', sup_f_add: 'Add a screenshot', sup_f_del: 'Remove screenshot',
