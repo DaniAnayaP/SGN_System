@@ -232,8 +232,8 @@ window.MiUmbral = function MiUmbral(H) {
     // ---------- LA CARTERA (Daniel, 2026-12-15: «que dé un boom»): los siete servicios como tarjetas que se deslizan de lado y se voltean ----------
     // Cada tarjeta lleva el color de su servicio. Activas y por confirmar van llenas de color y con su dato; las disponibles llevan borde punteado y un gancho; Conecta y GPS van en gris (Próximamente).
     // Al tocar una tarjeta (o su «i») se voltea: atrás dice qué es, los pasos y los botones. «Conocer» abre la historia del servicio (más abajo). Todo en rem: la letra grande de la persona la respeta.
-    const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B', notes: '#B7791F', calendar: '#2A62C9' };
-    const HOOK = { finance: 'um_hook_finance', invoices: 'um_hook_invoices', invest: 'um_hook_invest', loans: 'um_hook_loans', spaces: 'um_hook_spaces', notes: 'um_hook_notes', calendar: 'um_hook_calendar' };
+    const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B', notes: '#B7791F', calendar: '#2A62C9', tips: '#6B8E23' };
+    const HOOK = { finance: 'um_hook_finance', invoices: 'um_hook_invoices', invest: 'um_hook_invest', loans: 'um_hook_loans', spaces: 'um_hook_spaces', notes: 'um_hook_notes', calendar: 'um_hook_calendar', tips: 'um_hook_tips' };
     let flt = 'all'; let flipped = null; let carX = 0; // el filtro, la tarjeta volteada y cuánto se deslizó la fila (la pantalla se vuelve a dibujar seguido y no debe perder nada de eso)
     // En qué lista cae cada servicio: active (ya lo usa), wait (pidió contratar y falta confirmar), avail (para probar o contratar), soon (todavía no está listo) o closed
     const kindOf = (u) => {

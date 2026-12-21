@@ -15547,6 +15547,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-phrases', apartadoId: 'tabla',
         columns: ['text', 'when', 'status', 'origin'],
     },
+    // Consejos de Sobremesa de SGN (2026-12-20): una fila por consejo (el orden de las columnas es el de SaasAdminCatalog.js)
+    'consejos-umbral': {
+        screenItemId: 'saas-tips', apartadoId: 'tabla',
+        columns: ['title', 'topic', 'stages', 'kind', 'status', 'when', 'reviewed', 'useful'],
+    },
     'fechas-umbral': {
         screenItemId: 'saas-dates', apartadoId: 'tabla',
         columns: ['date', 'name', 'level', 'appliesTo', 'repeat', 'status', 'origin'],
@@ -27488,6 +27493,8 @@ const endDatesAllies = require('./endDatesAlliesDb')(db, { platform: endDatesPla
 const endDates = require('./endDatesDb')(db, { endPersons, platform: endDatesPlatform, allies: endDatesAllies });
 // Frases del día (Daniel, 2026-12-16): las frases cortas que SGN programa para «Novedades» de la App 2; ver endPhrasesDb.js. Configuración de SGN: el Reinicio la conserva.
 const endPhrases = require('./endPhrasesDb')(db);
+// Sobremesa · Consejos (Daniel, 2026-12-20): los consejos que SGN escribe para todas las personas de la App 2 y lo que cada persona guarda; ver endTipsDb.js. Los consejos son configuración de SGN (el Reinicio los conserva); lo guardado es de la persona.
+const endTips = require('./endTipsDb')(db);
 // «Mis fechas» del EQUIPO (Daniel, 2026-12-17): las fechas propias y el interruptor de festivas de quien usa el sistema por dentro (equipo de SGN y usuarios de cada negocio; App 1 y Web). Son capturas del usuario: el Reinicio las borra; ver endDatesUsersDb.js.
 const endDatesUsers = require('./endDatesUsersDb')(db, { dates: endDates });
 // Cobro (Daniel, 2026-12-10), PIEZA 2: la LISTA DE PRECIOS por apartado y el ESTADO DE CUENTA mensual de cada negocio (sus tablas saas_price_* y billing_usage_peaks) viven en billingDb.js. Nunca guarda tarjetas ni mueve dinero.
@@ -27510,7 +27517,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endDatesAllies, billing, endMembership, endActivity,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

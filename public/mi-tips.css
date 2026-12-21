@@ -1,0 +1,94 @@
+/* «Mi cartera de servicios» · Consejos (Daniel 2026-12-21). Usa las variables --mi-* de mi-app.css (claro y oscuro). El verde oliva del servicio es #6B8E23; los fondos con letra blanca usan el oliva oscuro (#587a1f) para que se lea. Todo en rem: la letra grande de la persona se respeta. */
+.tp { display: grid; gap: .8rem; align-content: start; }
+.tp h1 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; min-width: 0; }
+.tp h2 { margin: 0; font-size: 1.02rem; overflow-wrap: anywhere; min-width: 0; }
+.tp svg { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; }
+.tp-h { margin: .2rem 0 0; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--mi-muted); }
+.tp-h1 { display: flex; align-items: center; gap: .6rem; }
+.tp-go { display: inline-grid; place-items: center; color: var(--mi-muted); flex: 0 0 auto; }
+.tp-ex { display: inline-flex; align-items: center; padding: .05rem .55rem; border-radius: 999px; background: rgba(107, 142, 35, .18); color: #4d6a15; font-size: .72rem; font-weight: 800; white-space: nowrap; flex: 0 0 auto; }
+:root[data-theme="dark"] .tp-ex { background: rgba(181, 212, 106, .18); color: #b5d46a; }
+.tp-ex-on { background: rgba(255, 255, 255, .22); color: #ffffff; }
+
+/* El consejo del día (Hoy) */
+.tp-hero { display: grid; gap: .55rem; width: 100%; text-align: left; padding: 1rem 1.05rem; border: 0; border-radius: 18px; background: linear-gradient(145deg, #587a1f, #3f5a12); color: #ffffff; font: inherit; cursor: pointer; box-shadow: var(--mi-shadow); min-width: 0; }
+.tp-hero-top { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+.tp-hero-ico { display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: rgba(255, 255, 255, .2); flex: 0 0 auto; }
+.tp-hero-lab { flex: 1 1 auto; font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .92; min-width: 0; }
+.tp-hero-t { font-size: 1.3rem; line-height: 1.25; overflow-wrap: anywhere; }
+.tp-hero-lead { font-size: .95rem; line-height: 1.4; opacity: .94; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.tp-hero-foot { display: flex; align-items: center; justify-content: space-between; gap: .6rem; font-size: .82rem; opacity: .95; flex-wrap: wrap; }
+.tp-hero-go { display: inline-flex; align-items: center; gap: .15rem; padding: .35rem .75rem .35rem .9rem; border-radius: 999px; background: #ffffff; color: #3f5a12; font-weight: 800; font-size: .88rem; }
+.tp-hero:focus-visible, .tp-row:focus-visible, .tp-tcard:focus-visible, .tp-chip:focus-visible, .tp-act:focus-visible, .tp-seg button:focus-visible, .tp-prof:focus-visible, .tp-hc:focus-visible, .tp-backlink:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+
+/* Para todos / Para mí, Guardados / Leídos hace poco */
+.tp-seg { display: flex; gap: .25rem; padding: .22rem; border-radius: 999px; background: var(--mi-soft); }
+.tp-seg button { flex: 1 1 0; min-width: 0; min-height: 2.7rem; display: inline-flex; align-items: center; justify-content: center; padding: 0 .6rem; border: 0; border-radius: 999px; background: transparent; color: var(--mi-muted); font: inherit; font-weight: 800; font-size: .88rem; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-seg button[aria-pressed="true"] { background: var(--mi-card); color: var(--mi-text); box-shadow: 0 1px 4px rgba(0, 0, 0, .22); }
+.tp-prof { display: flex; align-items: center; gap: .75rem; width: 100%; text-align: left; padding: .8rem .9rem; border: 1px dashed #6B8E23; border-radius: var(--mi-radius); background: rgba(107, 142, 35, .08); color: var(--mi-text); font: inherit; cursor: pointer; min-width: 0; }
+.tp-prof-ico { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #587a1f; color: #ffffff; flex: 0 0 auto; }
+.tp-prof-tx { display: grid; gap: .15rem; min-width: 0; flex: 1 1 auto; }
+.tp-prof-tx b { font-size: .98rem; }
+.tp-prof-tx small { color: var(--mi-muted); font-size: .82rem; line-height: 1.35; }
+
+/* Las listas */
+.tp-list { display: grid; gap: .45rem; }
+.tp-row { display: flex; align-items: center; gap: .7rem; width: 100%; text-align: left; padding: .65rem .75rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); color: var(--mi-text); font: inherit; cursor: pointer; min-width: 0; }
+.tp-ri { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 12px; background: rgba(107, 142, 35, .16); color: #4d6a15; flex: 0 0 auto; }
+:root[data-theme="dark"] .tp-ri { background: rgba(181, 212, 106, .16); color: #b5d46a; }
+.tp-rt { display: grid; gap: .1rem; min-width: 0; flex: 1 1 auto; }
+.tp-rt b { font-size: .98rem; overflow-wrap: anywhere; }
+.tp-rt small { color: var(--mi-muted); font-size: .8rem; overflow-wrap: anywhere; }
+.tp-rs { display: inline-grid; place-items: center; color: #587a1f; flex: 0 0 auto; }
+.tp-rs svg { fill: currentColor; }
+:root[data-theme="dark"] .tp-rs { color: #b5d46a; }
+
+/* Temas */
+.tp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.tp-tcard { display: grid; gap: .25rem; justify-items: start; align-content: start; padding: .85rem; min-height: 6.4rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.tp-tcard b { font-size: 1rem; overflow-wrap: anywhere; }
+.tp-tcard small { color: var(--mi-muted); font-size: .82rem; }
+.tp-ti { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 12px; background: #587a1f; color: #ffffff; flex: 0 0 auto; margin-bottom: .2rem; }
+.tp-h1 .tp-ti { margin: 0; }
+.tp-chips { display: flex; flex-wrap: wrap; gap: .45rem; }
+.tp-chip { flex: 0 1 auto; display: inline-flex; align-items: center; min-height: 2.6rem; padding: .3rem .95rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; font-weight: 700; font-size: .86rem; max-width: 100%; cursor: pointer; }
+.tp-chip[aria-pressed="true"] { background: #587a1f; border-color: #587a1f; color: #ffffff; }
+.tp-backlink { justify-self: start; display: inline-flex; align-items: center; gap: .2rem; min-height: 2.6rem; padding: .3rem .8rem .3rem .4rem; border: 0; border-radius: 999px; background: transparent; color: var(--mi-text); font: inherit; font-weight: 700; cursor: pointer; }
+.tp-search { margin: 0; }
+
+/* El lector */
+.tp-art { display: grid; gap: .8rem; }
+.tp-art-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .6rem; font-size: .82rem; color: var(--mi-muted); font-weight: 700; }
+.tp-art-t { font-size: 1.45rem !important; line-height: 1.25; }
+.tp-body { display: grid; gap: .65rem; }
+.tp-body p { margin: 0; font-size: 1.04rem; line-height: 1.6; overflow-wrap: anywhere; }
+.tp-blk { display: grid; gap: .5rem; padding: .85rem .95rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); }
+.tp-mats { margin: 0; padding-left: 1.2rem; display: grid; gap: .3rem; }
+.tp-mats li { overflow-wrap: anywhere; line-height: 1.45; }
+.tp-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: .6rem; counter-reset: tp; }
+.tp-steps li { counter-increment: tp; display: flex; align-items: flex-start; gap: .7rem; min-width: 0; }
+.tp-steps li::before { content: counter(tp); display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: #587a1f; color: #ffffff; font-weight: 800; font-size: .86rem; flex: 0 0 auto; margin-top: .05rem; }
+.tp-steps li span { line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
+.tp-watch { padding: .75rem .9rem; border-radius: var(--mi-radius); background: rgba(180, 95, 6, .12); border: 1px solid rgba(180, 95, 6, .35); }
+.tp-watch b { color: var(--mi-warn); font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; }
+.tp-watch p { margin: .2rem 0 0; line-height: 1.5; overflow-wrap: anywhere; }
+.tp-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.tp-act { display: grid; justify-items: center; align-content: center; gap: .25rem; min-height: 4rem; padding: .5rem .3rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); color: var(--mi-text); font: inherit; font-weight: 700; font-size: .84rem; cursor: pointer; min-width: 0; }
+.tp-act span { max-width: 100%; text-align: center; overflow-wrap: anywhere; line-height: 1.2; }
+.tp-act[aria-pressed="true"] { background: #587a1f; border-color: #587a1f; color: #ffffff; }
+.tp-act[aria-pressed="true"] svg { fill: currentColor; }
+.tp-rev { margin: 0; display: flex; align-items: center; gap: .45rem; font-size: .85rem; color: var(--mi-muted); }
+.tp-notice { margin: 0; padding: .6rem .8rem; border-radius: 10px; background: var(--mi-soft); font-size: .86rem; color: var(--mi-muted); overflow-wrap: anywhere; }
+
+/* La tarjeta del consejo del día en Inicio (encima del anillo) */
+.tp-hsec { margin: 0 0 .6rem; }
+.tp-hc { display: flex; align-items: center; gap: .7rem; width: 100%; text-align: left; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-left: 5px solid #6B8E23; border-radius: var(--mi-radius); background: var(--mi-card); color: var(--mi-text); font: inherit; cursor: pointer; box-shadow: var(--mi-shadow); min-width: 0; }
+.tp-hc-ico { display: inline-grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: #587a1f; color: #ffffff; flex: 0 0 auto; }
+.tp-hc-ico svg { width: 1.2rem; height: 1.2rem; }
+.tp-hc-tx { display: grid; gap: .1rem; min-width: 0; flex: 1 1 auto; }
+.tp-hc-tx small { color: var(--mi-muted); font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.tp-hc-tx b { font-size: .96rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-hc .tp-go svg { width: 1.2rem; height: 1.2rem; }
+.tp-nav .mi-tab { min-width: 0; }
+.tp-nav .mi-tab span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
+@media (max-width: 340px) { .tp-grid { grid-template-columns: minmax(0, 1fr); } .tp-acts { gap: .35rem; } }

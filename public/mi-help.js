@@ -6,7 +6,7 @@
 //   · MODO AYUDA: mientras está prendido, tocar un botón explica qué es («Qué es», «Ejemplo») SIN ejecutarlo; se apaga con la «×» de la píldora. En las pestañas de abajo, la explicación trae «Ir ahí» para poder recorrer la app sin apagarlo.
 //   · Todo se dibuja FUERA de #root (la app vuelve a dibujar su pantalla a cada rato): nada se pierde. mi-help.js no hace nada por su cuenta: mi-app.js lo arma con lo que necesita (sin él, Ayuda y soporte queda como siempre).
 (function () {
-const SVC = ['fin', 'inv', 'space', 'notes', 'calendar'];
+const SVC = ['fin', 'inv', 'space', 'notes', 'calendar', 'tips'];
 const TXT = {
     es: {
         h_title: 'Recorridos', h_hint: 'Te explican la app sobre la pantalla real, una cosa a la vez.', h_new: 'Nuevo', h_seen: '✓ Visto',
@@ -233,13 +233,71 @@ Object.assign(BY_ACT, { 'conn-open': 'svc_open', 'conn-umbral': 'conn_umbral', '
 ['nt-sh-open', 'nt-sh-code', 'nt-sh-note', 'nt-sh-share', 'nt-sh-cat', 'nt-sh-scope', 'nt-sh-role', 'nt-sh-add', 'nt-sh-remove', 'nt-sh-invite', 'nt-sh-copy', 'nt-sh-wa', 'nt-sh-inv-cancel', 'nt-sh-done', 'nt-sh-act', 'nt-sh-act-more',
     'nt-sh-edit', 'nt-sh-save', 'nt-sh-cancel', 'nt-sh-leave-ask', 'nt-sh-back', 'nt-sh-more', 'nt-sh-status', 'nt-sh-add-item', 'nt-sh-rm-item', 'nt-sh-retry'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); });
 const TABS = ['home', 'services', 'allies', 'news', 'act', 'me'];
+// Consejos (2026-12-21): su recorrido y la explicación de cada botón del Modo ayuda. Todo con el prefijo m_tp_ / h_s_tp (el nombre del servicio sale de h_t_tips; el de la app, de tp_title en mi-tips.js)
+const TIPS_HELP = {
+    es: {
+        h_t_tips: 'Consejos', h_t_tips_sub: 'Un consejo corto cada día y los temas para la casa y el trabajo',
+        h_s_tp1_t: 'El consejo del día', h_s_tp1_w: 'Cada día hay un consejo nuevo. Tócalo para leerlo completo.', h_s_tp1_e: 'Hoy toca uno para ordenar la cocina en cinco minutos.',
+        h_s_tp2_t: 'Para todos o para mí', h_s_tp2_w: 'Cambia entre lo de siempre y lo que va más contigo, según lo que contaste en Mi perfil.', h_s_tp2_e: 'Si contaste que tienes hijos, salen primero los consejos para familias.',
+        h_s_tp3_t: 'Temas', h_s_tp3_w: 'Aquí están todos los consejos agrupados por tema: vida diaria, trabajo, casa…', h_s_tp3_e: 'Buscas ideas para la casa y entras al tema Casa.',
+        h_s_tp4_t: 'Guardados', h_s_tp4_w: 'Aquí quedan los consejos que guardaste y los que leíste hace poco. Puedes buscar por una palabra.', h_s_tp4_e: 'Buscas «cocina» para encontrar otra vez aquel consejo.',
+        h_s_tp5_t: 'Volver a Umbral', h_s_tp5_w: 'Te regresa al menú inicial de la app.', h_s_tp5_e: 'Terminas de leer y vuelves a Inicio.',
+        m_tp_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_tp_umbral_e: 'Terminas de leer y regresas a Inicio.',
+        m_tp_tab: 'Cambia de pantalla dentro de este servicio: Hoy, Temas o Guardados.', m_tp_tab_e: 'Para pasar del consejo del día a los temas.',
+        m_tp_scope: 'Elige qué consejos ver: «Para todos» o «Para mí», que pone primero los que van con lo que contaste de ti en Mi perfil.', m_tp_scope_e: 'Cambias a «Para mí» y salen primero los de tu etapa.',
+        m_tp_profile: 'Te lleva a Mi perfil para contar tu etapa y lo que te interesa. Es opcional y solo sirve para ordenar los consejos.', m_tp_profile_e: 'Cuentas que te gusta cocinar y salen primero los consejos de cocina.',
+        m_tp_topic: 'Abre este tema y muestra sus consejos.', m_tp_topic_e: 'Abres «Casa» para ver ideas de limpieza y orden.',
+        m_tp_topics_back: 'Vuelve a la lista de todos los temas.', m_tp_topics_back_e: 'Para elegir otro tema.',
+        m_tp_sub: 'Muestra solo los consejos de este apartado del tema.', m_tp_sub_e: 'En «Casa» eliges «Cocina».',
+        m_tp_kindf: 'Muestra solo los consejos rápidos o solo los de paso a paso.', m_tp_kindf_e: 'Eliges «Paso a paso» para ver solo los que traen pasos numerados.',
+        m_tp_read: 'Abre este consejo completo.', m_tp_read_e: 'Tocas el consejo del día para leerlo.',
+        m_tp_home_read: 'Abre el consejo del día completo, directo desde Inicio.', m_tp_home_read_e: 'Lees el consejo de hoy sin pasar por Servicios.',
+        m_tp_reader_back: 'Cierra el consejo y vuelve a la lista.', m_tp_reader_back_e: 'Terminaste de leer y sigues con otro.',
+        m_tp_save: 'Guarda este consejo en «Guardados» para encontrarlo después, o lo quita. Sin internet también funciona: se envía al volver la señal.', m_tp_save_e: 'Guardas el consejo para hacerlo el fin de semana.',
+        m_tp_useful: 'Marca que este consejo te sirvió. SGN solo ve cuántas personas lo marcaron, nunca quién.', m_tp_useful_e: 'Pruebas el consejo y te funcionó.',
+        m_tp_share: 'Comparte el texto de este consejo con quien quieras. No lleva ligas.', m_tp_share_e: 'Se lo mandas a un amigo que lo necesita.',
+        m_tp_seg: 'Cambia entre lo que guardaste y lo que leíste hace poco.', m_tp_seg_e: 'Para volver a ese consejo que leíste ayer.',
+        m_tp_retry: 'Vuelve a intentar cargar los consejos.', m_tp_retry_e: 'Si se cortó el internet, toca aquí.',
+        m_tp_download: 'Descarga tus datos de este servicio (guardados, leídos y «Me sirvió») en un archivo de texto.', m_tp_download_e: 'Para guardar una copia.',
+        m_tp_datadel: 'Borra tus guardados, lo que leíste y lo que marcaste «Me sirvió». Pide tu PIN y no se puede deshacer.', m_tp_datadel_e: 'Quieres empezar de cero.',
+    },
+    en: {
+        h_t_tips: 'Tips', h_t_tips_sub: 'A short tip every day and topics for home and work',
+        h_s_tp1_t: 'The tip of the day', h_s_tp1_w: 'There is a new tip every day. Tap it to read it in full.', h_s_tp1_e: 'Today’s is about tidying the kitchen in five minutes.',
+        h_s_tp2_t: 'For everyone or for me', h_s_tp2_w: 'Switch between the usual and what fits you best, based on what you told us in My profile.', h_s_tp2_e: 'If you said you have kids, tips for families come first.',
+        h_s_tp3_t: 'Topics', h_s_tp3_w: 'All the tips grouped by topic: daily life, work, home…', h_s_tp3_e: 'You look for ideas for the house and open the Home topic.',
+        h_s_tp4_t: 'Saved', h_s_tp4_w: 'The tips you saved and the ones you read recently stay here. You can search by a word.', h_s_tp4_e: 'You search “kitchen” to find that tip again.',
+        h_s_tp5_t: 'Back to Umbral', h_s_tp5_w: 'Takes you back to the main menu of the app.', h_s_tp5_e: 'You finish reading and go back to Home.',
+        m_tp_umbral: 'Goes back to Umbral, the main menu of the app.', m_tp_umbral_e: 'You finish reading and return to Home.',
+        m_tp_tab: 'Switches screens inside this service: Today, Topics or Saved.', m_tp_tab_e: 'To go from the tip of the day to the topics.',
+        m_tp_scope: 'Choose which tips to see: “For everyone” or “For me”, which puts first the ones that fit what you told us in My profile.', m_tp_scope_e: 'You switch to “For me” and the ones for your stage come first.',
+        m_tp_profile: 'Takes you to My profile to tell us your stage of life and what you like. It is optional and only used to order the tips.', m_tp_profile_e: 'You say you like cooking and cooking tips come first.',
+        m_tp_topic: 'Opens this topic and shows its tips.', m_tp_topic_e: 'You open “Home” to see cleaning and tidying ideas.',
+        m_tp_topics_back: 'Goes back to the list of all topics.', m_tp_topics_back_e: 'To pick another topic.',
+        m_tp_sub: 'Shows only the tips of this section of the topic.', m_tp_sub_e: 'In “Home” you pick “Kitchen”.',
+        m_tp_kindf: 'Shows only the quick tips or only the step-by-step ones.', m_tp_kindf_e: 'You pick “Step by step” to see only the ones with numbered steps.',
+        m_tp_read: 'Opens this tip in full.', m_tp_read_e: 'You tap the tip of the day to read it.',
+        m_tp_home_read: 'Opens the tip of the day in full, straight from Home.', m_tp_home_read_e: 'You read today’s tip without going through Services.',
+        m_tp_reader_back: 'Closes the tip and goes back to the list.', m_tp_reader_back_e: 'You finished reading and move on to another.',
+        m_tp_save: 'Saves this tip in “Saved” so you can find it later, or removes it. It also works without internet: it is sent when the signal is back.', m_tp_save_e: 'You save the tip to do it on the weekend.',
+        m_tp_useful: 'Marks that this tip helped you. SGN only sees how many people marked it, never who.', m_tp_useful_e: 'You try the tip and it worked.',
+        m_tp_share: 'Shares the text of this tip with whoever you want. It carries no links.', m_tp_share_e: 'You send it to a friend who needs it.',
+        m_tp_seg: 'Switches between what you saved and what you read recently.', m_tp_seg_e: 'To go back to the tip you read yesterday.',
+        m_tp_retry: 'Tries to load the tips again.', m_tp_retry_e: 'If the internet dropped, tap here.',
+        m_tp_download: 'Downloads your data from this service (saved, read and “It helped me”) in a text file.', m_tp_download_e: 'To keep a copy.',
+        m_tp_datadel: 'Deletes what you saved, what you read and what you marked “It helped me”. It asks for your PIN and cannot be undone.', m_tp_datadel_e: 'You want to start from scratch.',
+    },
+};
+Object.assign(BY_ACT, { 'tp-open': 'svc_open', 'tp-umbral': 'tp_umbral', 'tp-tab': 'tp_tab', 'tp-scope': 'tp_scope', 'tp-profile': 'tp_profile', 'tp-topic': 'tp_topic', 'tp-topics-back': 'tp_topics_back', 'tp-sub': 'tp_sub', 'tp-kindf': 'tp_kindf', 'tp-read': 'tp_read', 'tp-home-read': 'tp_home_read', 'tp-reader-back': 'tp_reader_back',
+    'tp-save': 'tp_save', 'tp-useful': 'tp_useful', 'tp-share': 'tp_share', 'tp-seg': 'tp_seg', 'tp-retry': 'tp_retry', 'tp-download': 'tp_download', 'tp-data-ask': 'tp_datadel' });
 // Los botones que solo cambian de pantalla: su explicación trae «Ir ahí» (así se puede recorrer toda la app con el Modo ayuda prendido)
 const NAV = new Set(['tab', 'me-open', 'me-back', 'al-open', 'al-home-open', 'al-back', 'svc-open', 'svc-consent', 'svc-back', 'fin-open', 'fin-home', 'fin-sub', 'fin-item-open', 'fin-item-back', 'fin-item-new', 'fin-item-edit', 'fin-item-form-back', 'fin-ev-open', 'fin-val-open', 'inv-open', 'inv-home', 'svcnav-umbral', 'svcnav-more', 'inv-main', 'inv-ents', 'sp-sub', 'sp-list', 'adv-section', 'ln-section', 'ln-pick', 'ln-back-home', 'ln-back-pick', 'adv-pick', 'adv-back-home', 'adv-back-pick', 'opp-open', 'opp-pick', 'opp-back', 'opp-back-detail', 'opp-back-pick', 'opp-profile', 'opp-profile-back', 'learn-back', 'sp-open', 'sp-open-space', 'nt-open', 'nt-umbral', 'nt-tab', 'nt-open-note', 'nt-back', 'nt-cat-open', 'cal-open', 'cal-umbral', 'cal-tab', 'cal-day-open', 'notices-back', 'act-back', 'dt-news', 'dt-next', 'dt-see', 'dt-fest', 'dt-back', 'nt-sh-open', 'nt-sh-note', 'nt-sh-back']);
 ['conn-open', 'conn-umbral', 'conn-tab', 'conn-back', 'conn-thread', 'conn-start'].forEach((a) => NAV.add(a)); // Conecta: los botones que solo cambian de pantalla traen «Ir ahí»
+['tp-open', 'tp-umbral', 'tp-tab', 'tp-topic', 'tp-topics-back', 'tp-read', 'tp-home-read', 'tp-reader-back', 'tp-profile'].forEach((a) => NAV.add(a)); // Consejos: igual
 
 window.MiHelp = function MiHelp(H) {
     const { S, T, esc } = H;
-    H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
+    H.addTexts('es', TXT.es); H.addTexts('en', TXT.en); H.addTexts('es', TIPS_HELP.es); H.addTexts('en', TIPS_HELP.en);
     const byId = (id) => document.getElementById(id);
     let run = null;            // el recorrido en marcha: { id, steps, i, auto, layer, timer, ... }
     let modeOn = false;        // Modo ayuda prendido
@@ -291,6 +349,14 @@ window.MiHelp = function MiHelp(H) {
             { k: 'cal5', sel: ['[data-act="cal-tab"][data-screen="agenda"]'] },
             { k: 'cal6', sel: ['[data-act="cal-tab"][data-screen="layers"]'] },
             { k: 'cal7', sel: ['[data-act="cal-umbral"]'] },
+        ] },
+        // Consejos: abre el servicio en «Hoy» y espera a que cargue (el consejo del día, los temas o el botón «Reintentar»); sin consejos publicados esos pasos se saltan solos
+        tips: { open: { tab: 'services', btn: '[data-act="tp-open"]', ready: '.tp-hero, .tp-seg, [data-act="tp-retry"], .tp .mi-empty' }, steps: [
+            { k: 'tp1', sel: ['.tp-hero'] },
+            { k: 'tp2', sel: ['.tp-seg'] },
+            { k: 'tp3', sel: ['.tp-nav [data-act="tp-tab"][data-screen="topics"]'] },
+            { k: 'tp4', sel: ['.tp-nav [data-act="tp-tab"][data-screen="saved"]'] },
+            { k: 'tp5', sel: ['[data-act="tp-umbral"]'] },
         ] },
         space: { open: { tab: 'services', btn: '[data-act="sp-open"]', ready: '[data-act="sp-new"], [data-act="sp-join"], [data-act="sp-open-space"]' }, steps: [
             { k: 'space1', sel: ['[data-act="sp-open-space"]'] },
@@ -492,7 +558,7 @@ window.MiHelp = function MiHelp(H) {
     }
 
     // ---- la tarjeta de Cuenta › Ayuda y soporte ----
-    const ICON = { start: '◎', fin: '＄', inv: '▤', space: '⌂', notes: '✎', calendar: '▦' };
+    const ICON = { start: '◎', fin: '＄', inv: '▤', space: '⌂', notes: '✎', calendar: '▦', tips: '✦' };
     function card() {
         const rows = list().map((id) => `<button type="button" class="mih-row-btn" data-act="hlp-tour" data-id="${id}"><i class="mih-ic" aria-hidden="true">${ICON[id]}</i><span class="mih-rt"><b>${esc(T(`h_t_${id}`))}</b><small>${esc(T(`h_t_${id}_sub`))}</small></span><span class="mih-tag${seen(id) ? ' seen' : ''}">${esc(T(seen(id) ? 'h_seen' : 'h_new'))}</span></button>`).join('');
         return `<section class="mi-card mih-card"><h2>${esc(T('h_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('h_hint'))}</p><div class="mih-list">${rows}</div></section>

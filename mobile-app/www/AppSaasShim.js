@@ -93,8 +93,8 @@
             {
                 id: 'um-all', labelKey: 'menu.umbSvcAll',
                 abbrKeys: ['menu.umbSvcAllAbbr1'],
-                apartados: { operations: ['saas-prospects'], admin: ['saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases'], support: ['saas-learn'] },
-                screens: ['saas-prospects', 'saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases', 'saas-learn'],
+                apartados: { operations: ['saas-prospects'], admin: ['saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases', 'saas-tips'], support: ['saas-learn'] },
+                screens: ['saas-prospects', 'saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases', 'saas-tips', 'saas-learn'],
             },
         ],
         // Configuración SaaS (Daniel, 2026-12-07): dos subgrupos. Árbol Maestro SaaS va primero en «Accesos y equipo» mientras no haya un orden guardado (con uno guardado manda el orden del Árbol Maestro SaaS, como siempre).
