@@ -504,7 +504,7 @@ window.SAAS_ADMIN_CATALOG = [
             },
             {
                 // «Cobro del servicio» (UMBRAL › cada servicio › Administración; Daniel, 2026-12-15): lo que la persona ve en la hoja de cobro de su app (plan, precio al mes, días de prueba y «cómo se paga»), cerrar el servicio a todas las personas y atender las solicitudes de «Contratar» (confirmar con una fecha «hasta» o rechazar).
-                // Una sola página para los 7 servicios (Admin-Cobro.html?servicio=…) y una sola familia de rutas (server.js → endUmbralChargeAdmin.js); cada servicio con su propia hoja. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición
+                // Una sola página para los 11 servicios (Admin-Cobro.html?servicio=…) y una sola familia de rutas (server.js → endUmbralChargeAdmin.js); cada servicio con su propia hoja. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición
                 // (LEAVES de endUmbralChargeAdmin.js: tabla::a0 cambiar plan, precio, días y «cómo se paga»; a1 cerrar o abrir el servicio a todas; a2 confirmar o rechazar solicitudes). Por omisión solo admin_saas. A quien atiende solo se le enseña el nombre y el celular tapado; nunca datos de sus servicios. Lo nuevo va al final.
                 itemId: 'saas-charge-finance', labelKey: 'menu.saasChargeFinance', href: 'Admin-Cobro.html?servicio=finance',
                 apartados: [
@@ -611,6 +611,17 @@ window.SAAS_ADMIN_CATALOG = [
                     tablaApartado('tabla',
                         ['Mes', 'Personas nuevas', 'Notas', 'Categorías'],
                         ['Abrir o cerrar Notas', 'Abrir o cerrar Compartir notas']),
+                ],
+            },
+            {
+                // «Cobro · Todos los servicios» (UMBRAL › Para todos › Administración; Daniel, 2026-12-21: «una sola pantalla de Cobro para todos juntos»): la MISMA página del Cobro sin ?servicio=, con las solicitudes de los 11 servicios en una tabla y una fila de servicios
+                // para elegir cuál ver, cobrar o cerrar. Sus tres botones van en las MISMAS posiciones que los de cada servicio (LEAVES de endUmbralChargeAdmin.js: tabla::a0 cambiar plan, precio, días y «cómo se paga», y la cuenta de depósito; a1 cerrar o abrir
+                // un servicio a todas; a2 confirmar o rechazar solicitudes y ver su comprobante) y valen para CADA servicio. Por omisión solo admin_saas. El ORDEN de columnas y botones no debe cambiar una vez guardado. Lo nuevo va al final.
+                itemId: 'saas-charge-all', labelKey: 'menu.saasChargeAll', href: 'Admin-Cobro.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Persona', 'Celular', 'Servicio', 'Solicitada el'],
+                        ['Cambiar el plan, el precio, los días de prueba y «cómo se paga»', 'Cerrar o abrir el servicio a todas las personas', 'Confirmar o rechazar solicitudes de contratación']),
                 ],
             },
         ],

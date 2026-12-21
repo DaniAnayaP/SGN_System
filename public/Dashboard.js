@@ -974,10 +974,13 @@ const SAAS_SCREEN_GRANT_PATHS = {
     'fechas-especiales': 'saas-nav-dates',
     'admin-actualizaciones-saas': 'saas-updates', // Actualizaciones del sistema (2026-12-20): la bitácora de cada cambio puesto en producción
 };
+// Hojas que también abren una pantalla además de la suya (2026-12-21: la hoja «Cobro · Todos los servicios» vale para entrar al Cobro de cada servicio). Se llena junto a la pantalla que las usa.
+const SAAS_SCREEN_GRANT_ALT = {};
 function hasSaasScreenAccess(activePage) {
     const itemId = SAAS_SCREEN_GRANT_PATHS[activePage];
     if (!itemId) return true;
-    return hasSaasScreenGrant(itemId);
+    if (hasSaasScreenGrant(itemId)) return true;
+    return (SAAS_SCREEN_GRANT_ALT[activePage] || []).some((alt) => hasSaasScreenGrant(alt));
 }
 
 // Per-table Iconos Personalización, SaaS side -- mirrors hasIconGrant's own
@@ -1018,12 +1021,16 @@ UMBRAL_DB_SERVICES.forEach((svc) => {
     SAAS_SCREEN_GRANT_PATHS[`admin-db-${svc}`] = `saas-db-${svc}`;
     SAAS_TABLE_ICON_SCREENS[`db-${svc}`] = { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla' };
 });
-// UMBRAL › «Cobro del servicio» (Daniel, 2026-12-15): una pantalla por cada uno de los 7 servicios de la App 2, la MISMA página (Admin-Cobro.html?servicio=…) con su propia hoja (saas-charge-<servicio>) y su propia tabla (charge-<servicio>).
+// UMBRAL › «Cobro del servicio» (Daniel, 2026-12-15): una pantalla por cada uno de los 11 servicios de la App 2, la MISMA página (Admin-Cobro.html?servicio=…) con su propia hoja (saas-charge-<servicio>) y su propia tabla (charge-<servicio>).
 const UMBRAL_CHARGE_SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'training'];
 UMBRAL_CHARGE_SERVICES.forEach((svc) => {
     SAAS_SCREEN_GRANT_PATHS[`admin-charge-${svc}`] = `saas-charge-${svc}`;
+    SAAS_SCREEN_GRANT_ALT[`admin-charge-${svc}`] = ['saas-charge-all'];
     SAAS_TABLE_ICON_SCREENS[`charge-${svc}`] = { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla' };
 });
+// UMBRAL › «Cobro · Todos los servicios» (Daniel, 2026-12-21: «una sola pantalla de Cobro para todos juntos»): la MISMA página sin ?servicio=, con su propia hoja (saas-charge-all) y su propia tabla (charge-all, con la columna «Servicio»).
+SAAS_SCREEN_GRANT_PATHS['admin-charge-all'] = 'saas-charge-all';
+SAAS_TABLE_ICON_SCREENS['charge-all'] = { screenItemId: 'saas-charge-all', apartadoId: 'tabla' };
 // Tablas que guardan sus búsquedas y acomodos del lado de SaaS (rutas
 // /api/admin/saas-saved-*, sin cliente): las siete de arriba y, para una cuenta
 // de SaaS (sin clientId), cualquier otra tabla que vea -- Base de Datos, etc.
@@ -1088,6 +1095,7 @@ const UMBRAL_SAAS_ORDER_IDS = {
     'admin-prestamos-aliados-saas': 'saas-loans', 'admin-espacios-saas': 'saas-spaces', 'admin-notas-saas': 'saas-notes', 'admin-conecta-saas': 'saas-connect', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-precios-saas': 'saas-prices', 'admin-aprender-saas': 'saas-learn', 'admin-prospectos-saas': 'saas-prospects', 'admin-fechas-saas': 'saas-dates', 'admin-frases-saas': 'saas-phrases', 'admin-consejos-saas': 'saas-tips',
     ...Object.fromEntries(UMBRAL_DB_SERVICES.map((svc) => [`admin-db-${svc}`, `saas-db-${svc}`])),
     ...Object.fromEntries(UMBRAL_CHARGE_SERVICES.map((svc) => [`admin-charge-${svc}`, `saas-charge-${svc}`])),
+    'admin-charge-all': 'saas-charge-all',
 };
 const SAAS_CONFIG_SAAS_ORDER_IDS = {
     'admin-saas-master-status': 'saas-master-tree',
@@ -1235,8 +1243,8 @@ const SAAS_SIDEBAR_SUBGROUPS = {
         {
             id: 'um-all', icon: 'bx-group', labelKey: 'menu.umbSvcAll',
             abbrKeys: ['menu.umbSvcAllAbbr1'],
-            apartados: { operations: ['saas-prospects'], admin: ['saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases'], support: ['saas-learn'] },
-            screens: ['saas-prospects', 'saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases', 'saas-learn'],
+            apartados: { operations: ['saas-prospects'], admin: ['saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases', 'saas-charge-all'], support: ['saas-learn'] },
+            screens: ['saas-prospects', 'saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases', 'saas-learn', 'saas-charge-all'],
         },
     ],
     // Configuración SaaS (Daniel, 2026-12-07): dos subgrupos. Árbol Maestro SaaS va primero en «Accesos y equipo» mientras no haya un orden guardado (con uno guardado manda el orden del Árbol Maestro SaaS, como siempre).
@@ -1448,11 +1456,15 @@ function buildSidebarData(data, role, activePage) {
     const umbralDbItems = UMBRAL_DB_SERVICES.map((svc) => ({
         id: `admin-db-${svc}`, labelKey: 'menu.umbDb', href: `Admin-BaseDatos.html?servicio=${svc}`, icon: 'bx-data', saasItemId: `saas-db-${svc}`, abbrKeys: ['menu.umbDbAbbr1'],
     })).filter((item) => hasSaasScreenGrant(item.saasItemId));
-    // UMBRAL › «Cobro del servicio» (2026-12-15): una por cada uno de los 7 servicios, en su apartado «Administración»
+    // UMBRAL › «Cobro del servicio» (2026-12-15): una por cada uno de los 11 servicios, en su apartado «Administración»
     const umbralChargeItems = UMBRAL_CHARGE_SERVICES.map((svc) => ({
         id: `admin-charge-${svc}`, labelKey: 'menu.umbCharge', href: `Admin-Cobro.html?servicio=${svc}`, icon: 'bx-wallet', saasItemId: `saas-charge-${svc}`, abbrKeys: ['menu.umbChargeAbbr1'],
     })).filter((item) => hasSaasScreenGrant(item.saasItemId));
-    const umbralScreens = [...customerServiceSubmenu.filter((item) => umbralScreenIds.has(item.saasItemId)), ...umbralDbItems, ...umbralChargeItems];
+    // «Cobro · Todos los servicios» (2026-12-21): una sola pantalla para los 11, en «Para todos» › Administración
+    const umbralChargeAllItems = [{
+        id: 'admin-charge-all', labelKey: 'menu.saasChargeAll', href: 'Admin-Cobro.html', icon: 'bx-wallet', saasItemId: 'saas-charge-all', abbrKeys: ['menu.umbChargeAllAbbr1', 'menu.umbChargeAllAbbr2'],
+    }].filter((item) => hasSaasScreenGrant(item.saasItemId));
+    const umbralScreens = [...customerServiceSubmenu.filter((item) => umbralScreenIds.has(item.saasItemId)), ...umbralDbItems, ...umbralChargeItems, ...umbralChargeAllItems];
     // Menú por grupos: las pantallas de Servicio a Cliente salen repartidas en subgrupos (SAAS_SIDEBAR_SUBGROUPS); los permisos siguen siendo por pantalla.
     const customerServiceSubmenuOrdered = groupSaasSidebarSubgroups('customerService', customerServiceSubmenu.filter((item) => !umbralScreenIds.has(item.saasItemId)), CUSTOMER_SERVICE_SAAS_ORDER_IDS, activePage);
     const umbralSubmenuOrdered = groupSaasSidebarSubgroups('umbral', umbralScreens, UMBRAL_SAAS_ORDER_IDS, activePage);
