@@ -46,7 +46,7 @@
         'general-management': 'menu.generalManagement',
         'steering-committee': 'menu.steeringCommittee',
         certifications: 'menu.certifications',
-        'information-technology': 'menu.informationTechnology', analysis: 'menu.analysis', 'my-customers': 'menu.myCustomers',
+        'information-technology': 'menu.informationTechnology', analysis: 'menu.analysis', 'my-customers': 'menu.myCustomers', training: 'menu.training',
         'org-empresa': 'menu.orgEmpresa',
     };
 

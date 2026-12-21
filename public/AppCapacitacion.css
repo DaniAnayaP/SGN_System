@@ -1,0 +1,4 @@
+/* App 1 · «Mis capacitaciones» (AppCapacitacion.html): solo lo que no trae AppInicio.css (las pestañas Todas / Pendientes / Terminadas) */
+.tr-app-tabs{ display: flex; gap: 0.4rem; margin: 0.2rem 0 0.7rem; }
+.tr-app-tab{ flex: 1 1 0; min-width: 0; font-family: inherit; font-size: 0.78rem; font-weight: 600; padding: 0.5rem 0.4rem; border-radius: 1rem; border: 1px solid var(--home-border); background: var(--home-surface-2); color: var(--home-text-secondary); cursor: pointer; }
+.tr-app-tab[aria-pressed="true"]{ background: var(--home-accent); border-color: var(--home-accent); color: var(--home-on-accent); }

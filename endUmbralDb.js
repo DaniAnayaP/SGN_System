@@ -52,6 +52,10 @@ const SERVICES = {
         item: 'saas-db-calendar',
         tables: ['ec_cal_events'],
     },
+    training: {
+        item: 'saas-db-training',
+        tables: ['ec_train_plans', 'ec_train_items', 'ec_train_assign', 'ec_train_prog', 'ec_train_blocks'],
+    },
 };
 
 // Por encima de este tamaño de base no se mide cada tabla (recorrer las páginas de una base grande bloquea el servidor un rato): solo se cuentan filas.

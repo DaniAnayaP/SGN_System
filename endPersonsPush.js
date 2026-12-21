@@ -35,6 +35,8 @@ const TEXT = {
         apptConfirmed: 'Tu cita fue confirmada', apptCancelled: 'El negocio canceló tu cita', space: 'Espacios', learn: 'Video nuevo', support: 'Soporte', phrase: 'Frase del día', offer: 'Promoción nueva', celebration: 'Hoy es una celebración', reminder: 'Te lo quería recordar',
         supportKinds: { reply: 'Soporte respondió tu solicitud.', confirm: 'Tu solicitud está por confirmar: ¿ya quedó resuelto?', closed: 'Tu solicitud se cerró.' },
         notes: 'Notas',
+        training: 'Capacitación',
+        trainingKinds: { invite: 'Alguien te dio un plan de capacitación. Ábrelo para aceptarlo o no.', accepted: 'Alguien aceptó tu plan de capacitación.', completed: 'Alguien terminó tu plan de capacitación.' },
         notesKinds: { shared: 'Alguien compartió contigo una nota.', joined: 'Alguien aceptó tu invitación a una nota.', items: 'Alguien marcó pendientes en una nota que compartes.', edited: 'Alguien cambió una nota que compartes.', removed: 'Ya no tienes acceso a una nota.', left: 'Alguien salió de una nota que compartes.', role: 'Cambió tu permiso en una nota.' },
         spaceKinds: {
             joined: 'Alguien entró a uno de tus espacios.', removed: 'Te quitaron de un espacio.', ownership: 'Ahora eres la dueña de un espacio.', left: 'Alguien salió de uno de tus espacios.',
@@ -52,6 +54,8 @@ const TEXT = {
         apptConfirmed: 'Your appointment was confirmed', apptCancelled: 'The business cancelled your appointment', space: 'Spaces', learn: 'New video', support: 'Support', phrase: 'Phrase of the day', offer: 'New promotion', celebration: 'Today is a celebration', reminder: 'A reminder you asked for',
         supportKinds: { reply: 'Support answered your request.', confirm: 'Your request is waiting for you: is it solved now?', closed: 'Your request was closed.' },
         notes: 'Notes',
+        training: 'Training',
+        trainingKinds: { invite: 'Someone gave you a training plan. Open it to accept it or not.', accepted: 'Someone accepted your training plan.', completed: 'Someone finished your training plan.' },
         notesKinds: { shared: 'Someone shared a note with you.', joined: 'Someone accepted your invitation to a note.', items: 'Someone checked items in a note you share.', edited: 'Someone changed a note you share.', removed: 'You no longer have access to a note.', left: 'Someone left a note you share.', role: 'Your permission on a note changed.' },
         spaceKinds: {
             joined: 'Someone joined one of your spaces.', removed: 'You were removed from a space.', ownership: 'You are now the owner of a space.', left: 'Someone left one of your spaces.',
@@ -98,6 +102,7 @@ function fullMessage(n, lang) {
         return null;
     }
     if (n.source === 'calendar') return t.calRemind[n.remind] ? { title: t.calRemind[n.remind], body: clip(n.title, 140) } : null; // el título de SU evento; nunca texto de notas ni montos
+    if (n.source === 'training') return t.trainingKinds[n.kind] ? { title: t.training, body: t.trainingKinds[n.kind] } : null; // sin el nombre del plan ni de la persona: solo qué pasó
     if (n.source === 'support') return t.supportKinds[n.kind] ? { title: t.support, body: t.supportKinds[n.kind] } : null; // nunca el texto de la solicitud ni de la respuesta
     return null;
 }

@@ -27,8 +27,8 @@
 // ---------------------------------------------------------------------------
 
 // Los ocho servicios (los siete que pidió Daniel y, desde 2026-12-18, Notas), en el orden de la pantalla «Servicios». `ready` = ya hay algo que abrir; connect y gps todavía no.
-const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar'];
-const READY = { finance: true, invoices: true, connect: false, gps: false, invest: true, loans: true, spaces: true, notes: true, calendar: true };
+const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'training'];
+const READY = { finance: true, invoices: true, connect: false, gps: false, invest: true, loans: true, spaces: true, notes: true, calendar: true, training: true };
 // Conecta (2026-12-19, pieza 1) nace APAGADO: `ready` sale de su interruptor global (system_state.mi_connect_enabled = '1'; lo abre el equipo de SGN en Web › UMBRAL › Conecta). Cerrado = «Próximamente», como GPS. El getter se instala al crear el módulo (necesita la base).
 const CONNECT_SWITCH = 'mi_connect_enabled';
 // El interruptor GLOBAL viejo de cada servicio (system_state: '1' = abierto para todas, '0' = apagado (ya NO bloquea nada: solo se muestra), sin fila = nunca se tocó). Préstamos cuelga además de «Oportunidades» (invest).
@@ -66,7 +66,7 @@ const PROOF_KEEP_DAYS = 60;        // el comprobante se borra a los 60 días de 
 const PROOF_MAX_BYTES = 5 * 1024 * 1024; // la imagen que llega (el servidor la reduce)
 const NOTICE_DAYS = 14;            // la campana avisa de una decisión durante 2 semanas
 // La palabra del servicio dentro del concepto: en mayúsculas y SIN acentos ni símbolos (los bancos recortan o rechazan los conceptos con caracteres raros)
-const CONCEPT_WORD = { finance: 'FINANZAS', invoices: 'FACTURAS', connect: 'CONECTA', gps: 'GPS', invest: 'INVERSIONES', loans: 'PRESTAMOS', spaces: 'EQUIPO', notes: 'NOTAS', calendar: 'CALENDARIO' };
+const CONCEPT_WORD = { finance: 'FINANZAS', invoices: 'FACTURAS', connect: 'CONECTA', gps: 'GPS', invest: 'INVERSIONES', loans: 'PRESTAMOS', spaces: 'EQUIPO', notes: 'NOTAS', calendar: 'CALENDARIO', training: 'CAPACITACION' };
 // Una CLABE son 18 dígitos y el último es un dígito verificador (pesos 3, 7, 1 repetidos): así se rechaza un número mal copiado y cualquier número de tarjeta (15 o 16 dígitos)
 const clabeOk = (digits) => {
     if (!/^\d{18}$/.test(digits)) return false;

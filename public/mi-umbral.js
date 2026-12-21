@@ -51,6 +51,9 @@ const TXT = {
         um_about_notes_w: 'Un lugar para escribir tus notas y ordenarlas por categoría.',
         um_about_notes_1: 'Escribe notas con título y texto, o con una lista de pendientes que vas marcando.', um_about_notes_2: 'Crea tus categorías con color e ícono y filtra tus notas por ellas.', um_about_notes_3: 'Fija arriba las importantes y búscalas por texto.',
         um_about_notes_n: 'Tus notas son solo tuyas: nadie de SGN ni de ningún negocio las lee. Puedes descargarlas o borrarlas cuando quieras.',
+        um_about_training_w: 'Planes de capacitación para ti y para quien quieras: cada quien los acepta y marca lo que va terminando.',
+        um_about_training_1: 'Arma un plan con sus capacitaciones: un título, la liga del material y una fecha límite si quieres.', um_about_training_2: 'Dáselo a ti o a personas que ya tienen Umbral, por su celular. Cada una decide si lo acepta.', um_about_training_3: 'Ve cómo va cada persona que aceptó. Nadie recibe mensajes de texto ni correos: el aviso llega a su campana.',
+        um_about_training_n: 'Tus planes son solo tuyos y de quienes los aceptan: nadie de SGN ni de ningún negocio los lee. No hay calificaciones. Puedes descargar o borrar tus datos cuando quieras.',
         um_about_calendar_w: 'Tu calendario: tus eventos y lo que va pasando en tus servicios, en un solo lugar.',
         um_about_calendar_1: 'Mira el mes con puntitos de color por día y toca un día para ver lo que hay.', um_about_calendar_2: 'Escribe tus propios eventos con hora, lugar y color, y ve lo que viene en la lista.', um_about_calendar_3: 'Junta las fechas de tus Notas y revisa «Lo que pasó» cada día.',
         um_about_calendar_n: 'Tu calendario es solo tuyo: nadie de SGN ni de ningún negocio lo lee. Nunca muestra montos. Puedes descargar o borrar tus eventos cuando quieras.',
@@ -58,7 +61,7 @@ const TXT = {
         um_e_RATE_LIMIT: 'Demasiados intentos. Espera unos minutos.', um_e_NOT_FOUND: 'Ese servicio no existe.', um_e_ERROR: 'No se pudo. Intenta de nuevo.',
         um_f_all: 'Todos', um_f_active: 'Activos', um_f_avail: 'Disponibles', um_f_wait: 'Por confirmar', um_f_label: 'Mostrar', um_car: 'Servicios de Umbral. Desliza para ver más.',
         um_flip: 'Cómo funciona', um_flip_back: 'Volver a la tarjeta', um_know: 'Conocer', um_story_full: 'Ver la historia completa', um_hook_sub: 'Toca «Conocer» para ver cómo funciona',
-        um_hook_finance: 'Tu dinero, en orden', um_hook_invoices: 'Que no se te pase ninguna factura', um_hook_invest: 'Conoce oportunidades', um_hook_loans: 'Ve el costo total antes de aceptar', um_hook_spaces: 'Gastos y metas, en grupo', um_hook_notes: 'Tus ideas, en orden', um_hook_calendar: 'Tus fechas, en un lugar',
+        um_hook_finance: 'Tu dinero, en orden', um_hook_invoices: 'Que no se te pase ninguna factura', um_hook_invest: 'Conoce oportunidades', um_hook_loans: 'Ve el costo total antes de aceptar', um_hook_spaces: 'Gastos y metas, en grupo', um_hook_notes: 'Tus ideas, en orden', um_hook_calendar: 'Tus fechas, en un lugar', um_hook_training: 'Aprender, paso a paso',
         um_big_trial: 'días de prueba que te quedan', um_big_trial1: 'día de prueba que te queda', um_big_open: 'Abierto', um_big_wait_pay: 'Casi listo', um_big_wait_rev: 'En revisión', um_bar: 'Tu Umbral: {text}',
         um_sl_how: 'Así funciona', um_sl_try: '¿Lo pruebas?', um_sl_sub: '¿Lo contratas?', um_sl_pause: 'Pausar', um_sl_play: 'Seguir', um_sl_prev: 'Anterior', um_sl_next: 'Siguiente', um_sl_tap: 'Toca para seguir · mantén para pausar', um_sl_of: 'Lámina {n} de {t}',
         um_ct_ask: 'Que me contacten', um_ct_view: 'Ver mi solicitud', um_ct_title: 'Que SGN te contacte', um_ct_tag_req: 'SGN te contactará', um_ct_tag_done: 'SGN ya te contactó',
@@ -113,6 +116,9 @@ const TXT = {
         um_about_notes_w: 'A place to write your notes and sort them by category.',
         um_about_notes_1: 'Write notes with a title and text, or with a to-do list you check off.', um_about_notes_2: 'Create your own categories with a color and an icon and filter your notes by them.', um_about_notes_3: 'Pin the important ones on top and search them by text.',
         um_about_notes_n: 'Your notes are only yours: nobody at SGN or at any business reads them. You can download or delete them whenever you want.',
+        um_about_training_w: 'Training plans for you and for whoever you want: each person accepts them and marks what they finish.',
+        um_about_training_1: 'Make a plan with its trainings: a title, the material link and a due date if you want.', um_about_training_2: 'Give it to yourself or to people who already have Umbral, by mobile number. Each one decides whether to accept.', um_about_training_3: 'See how each person who accepted is doing. Nobody gets text messages or emails: the notice arrives in their bell.',
+        um_about_training_n: 'Your plans are only yours and of those who accept them: nobody at SGN or at any business reads them. There are no grades. You can download or delete your data whenever you want.',
         um_about_calendar_w: 'Your calendar: your events and what is happening in your services, in one place.',
         um_about_calendar_1: 'See the month with colored dots per day and tap a day to see what is there.', um_about_calendar_2: 'Write your own events with time, place and color, and see what is coming in the list.', um_about_calendar_3: 'Gather the dates from your Notes and check “What happened” each day.',
         um_about_calendar_n: 'Your calendar is only yours: nobody at SGN or at any business reads it. It never shows amounts. You can download or delete your events whenever you want.',
@@ -120,7 +126,7 @@ const TXT = {
         um_e_RATE_LIMIT: 'Too many attempts. Wait a few minutes.', um_e_NOT_FOUND: 'That service does not exist.', um_e_ERROR: 'It could not be done. Try again.',
         um_f_all: 'All', um_f_active: 'Active', um_f_avail: 'Available', um_f_wait: 'To confirm', um_f_label: 'Show', um_car: 'Umbral services. Swipe to see more.',
         um_flip: 'How it works', um_flip_back: 'Back to the card', um_know: 'Learn more', um_story_full: 'See the full story', um_hook_sub: 'Tap “Learn more” to see how it works',
-        um_hook_finance: 'Your money, in order', um_hook_invoices: 'Never miss an invoice', um_hook_invest: 'Discover opportunities', um_hook_loans: 'See the total cost before you accept', um_hook_spaces: 'Expenses and goals, as a group', um_hook_notes: 'Your ideas, in order', um_hook_calendar: 'Your dates, in one place',
+        um_hook_finance: 'Your money, in order', um_hook_invoices: 'Never miss an invoice', um_hook_invest: 'Discover opportunities', um_hook_loans: 'See the total cost before you accept', um_hook_spaces: 'Expenses and goals, as a group', um_hook_notes: 'Your ideas, in order', um_hook_calendar: 'Your dates, in one place', um_hook_training: 'Learn, step by step',
         um_big_trial: 'trial days left', um_big_trial1: 'trial day left', um_big_open: 'Open', um_big_wait_pay: 'Almost there', um_big_wait_rev: 'In review', um_bar: 'Your Umbral: {text}',
         um_sl_how: 'How it works', um_sl_try: 'Want to try it?', um_sl_sub: 'Want to subscribe?', um_sl_pause: 'Pause', um_sl_play: 'Resume', um_sl_prev: 'Previous', um_sl_next: 'Next', um_sl_tap: 'Tap to continue · hold to pause', um_sl_of: 'Slide {n} of {t}',
         um_ct_ask: 'Contact me', um_ct_view: 'See my request', um_ct_title: 'Let SGN contact you', um_ct_tag_req: 'SGN will contact you', um_ct_tag_done: 'SGN already contacted you',
@@ -232,8 +238,8 @@ window.MiUmbral = function MiUmbral(H) {
     // ---------- LA CARTERA (Daniel, 2026-12-15: «que dé un boom»): los siete servicios como tarjetas que se deslizan de lado y se voltean ----------
     // Cada tarjeta lleva el color de su servicio. Activas y por confirmar van llenas de color y con su dato; las disponibles llevan borde punteado y un gancho; Conecta y GPS van en gris (Próximamente).
     // Al tocar una tarjeta (o su «i») se voltea: atrás dice qué es, los pasos y los botones. «Conocer» abre la historia del servicio (más abajo). Todo en rem: la letra grande de la persona la respeta.
-    const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B', notes: '#B7791F', calendar: '#2A62C9', tips: '#6B8E23' };
-    const HOOK = { finance: 'um_hook_finance', invoices: 'um_hook_invoices', invest: 'um_hook_invest', loans: 'um_hook_loans', spaces: 'um_hook_spaces', notes: 'um_hook_notes', calendar: 'um_hook_calendar', tips: 'um_hook_tips' };
+    const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B', notes: '#B7791F', calendar: '#2A62C9', training: '#0E7490', tips: '#6B8E23' };
+    const HOOK = { finance: 'um_hook_finance', invoices: 'um_hook_invoices', invest: 'um_hook_invest', loans: 'um_hook_loans', spaces: 'um_hook_spaces', notes: 'um_hook_notes', calendar: 'um_hook_calendar', training: 'um_hook_training', tips: 'um_hook_tips' };
     let flt = 'all'; let flipped = null; let carX = 0; // el filtro, la tarjeta volteada y cuánto se deslizó la fila (la pantalla se vuelve a dibujar seguido y no debe perder nada de eso)
     // En qué lista cae cada servicio: active (ya lo usa), wait (pidió contratar y falta confirmar), avail (para probar o contratar), soon (todavía no está listo) o closed
     const kindOf = (u) => {
