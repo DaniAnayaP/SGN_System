@@ -45,6 +45,10 @@ const TXT = {
         hm_l_sub: 'Pide o sigue tu préstamo con un prestamista aliado.', hm_o_sub: 'Mira las oportunidades y avisa cuál te interesa.', hm_req_sub: 'El equipo de SGN la está revisando.',
         hm_sheet_open: 'Abrir', hm_sheet_add_expense: '＋ Anotar gasto', hm_sheet_add_inv: '＋ Gasto a facturar', hm_sheet_info: 'Qué es este servicio', hm_sheet_close: 'Cerrar',
         hm_st2: 'Elegir tu primer servicio', hm_st2b: '{n} días gratis, sin tarjeta', hm_code: 'Tengo el código de un negocio', hm_first_cta: 'Elegir mi primer servicio',
+        // Inicio por grupos (Daniel, 2026-12-21: «me gustó por grupo, pero con el warning de Necesita tu atención»)
+        hm_attn_t: 'Necesita tu atención', hm_tag_new: 'Nuevo', hm_t_trn1: '1 invitación de capacitación', hm_t_trn: '{n} invitaciones de capacitación', hm_t_trn_s: 'Revísala en Capacitación',
+        hm_gp_money: 'Dinero', hm_gp_day: 'Mi día', hm_gp_learn: 'Aprender', hm_gp_talk: 'Comunicación', hm_soon: 'Próximamente',
+        hm_k_summary: 'Resumen', hm_mb: 'Tu Umbral · {n} de {t}', hm_mb_aria: 'Subir al resumen de Tu Umbral: {n} de {t} servicios',
     },
     en: {
         hm_hide: 'Hide lines and amounts', hm_show: 'Show lines and amounts', hm_daily: 'Of the day',
@@ -81,9 +85,20 @@ const TXT = {
         hm_l_sub: 'Ask for or follow your loan with an allied lender.', hm_o_sub: 'See the opportunities and say which one interests you.', hm_req_sub: 'The SGN team is reviewing it.',
         hm_sheet_open: 'Open', hm_sheet_add_expense: '＋ Note an expense', hm_sheet_add_inv: '＋ Expense to invoice', hm_sheet_info: 'What this service is', hm_sheet_close: 'Close',
         hm_st2: 'Pick your first service', hm_st2b: '{n} days free, no card', hm_code: 'I have a business code', hm_first_cta: 'Pick my first service',
+        // Home by groups (2026-12-21)
+        hm_attn_t: 'Needs your attention', hm_tag_new: 'New', hm_t_trn1: '1 training invitation', hm_t_trn: '{n} training invitations', hm_t_trn_s: 'Take a look in Training',
+        hm_gp_money: 'Money', hm_gp_day: 'My day', hm_gp_learn: 'Learn', hm_gp_talk: 'Communication', hm_soon: 'Coming soon',
+        hm_k_summary: 'Summary', hm_mb: 'Your Umbral · {n} of {t}', hm_mb_aria: 'Go up to the summary of Your Umbral: {n} of {t} services',
     },
 };
 const ORDER = ['finance', 'invoices', 'spaces', 'notes', 'calendar', 'tips', 'training', 'loans', 'invest', 'connect', 'gps']; // Consejos (2026-12-21) es el décimo: va junto a Calendario, y el anillo se reparte solo en 10 tramos
+// Los grupos de Inicio (Daniel, 2026-12-21): cada servicio vive en uno; un grupo sin servicios de la persona no se pinta
+const GROUPS = [
+    { id: 'money', key: 'hm_gp_money', svcs: ['finance', 'invoices', 'loans', 'invest'] },
+    { id: 'day', key: 'hm_gp_day', svcs: ['spaces', 'notes', 'calendar'] },
+    { id: 'learn', key: 'hm_gp_learn', svcs: ['tips', 'training'] },
+    { id: 'talk', key: 'hm_gp_talk', svcs: ['connect', 'gps'] },
+];
 const N = ORDER.length; // cuántos servicios tiene el anillo: de aquí salen los tramos, las líneas y los «N de {t}»
 const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', notes: '#B7791F', calendar: '#2A62C9', training: '#0E7490', tips: '#6B8E23', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B' };
 const SVG = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
@@ -96,6 +111,8 @@ const ICON = {
     clock: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     plus: SVG('<path d="M12 5v14M5 12h14"/>'),
     check: SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+    up: SVG('<path d="M6 15l6-6 6 6"/>'),
+    ring: SVG('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>'),
 };
 // el dibujo (solo las líneas) de un ícono de servicio: se saca del logo que ya trae cada ficha
 const rawIcon = (logoHtml) => { const m = /<svg[\s\S]*<\/svg>/.exec(logoHtml || ''); return m ? m[0] : ''; };
@@ -104,7 +121,7 @@ window.MiHome = function MiHome(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     // lo que se leyó de Finanzas y Facturas para pintar el Inicio (solo en memoria; se borra al salir). undefined = todavía no se pide; null = no aplica
-    const HM = { fin: undefined, items: [], inv: undefined, at: 0, busy: false, t0: 0, hide: null, page: 0, n: 0, anim: '', dockSig: '', dockOff: '', probe: null, view: null }; // view: cómo se ve el encabezado de la tarjeta (a|b|c). probe: arma las vistas de la tarjeta para medirlas. page: 0 = el anillo, 1…n = un servicio (en el orden de ORDER); n = cuántos servicios tienen vista
+    const HM = { fin: undefined, items: [], inv: undefined, at: 0, busy: false, t0: 0, hide: null, page: 0, n: 0, anim: '', dockSig: '', dockOff: '', probe: null, view: null, svcs: [], pinned: false }; // svcs: los servicios que tienen vista (para saltar a uno desde su ficha de grupo). pinned: la barra chica de arriba está a la vista porque el anillo ya salió de la pantalla. view: cómo se ve el encabezado de la tarjeta (a|b|c). probe: arma las vistas de la tarjeta para medirlas. page: 0 = el anillo, 1…n = un servicio (en el orden de ORDER); n = cuántos servicios tienen vista
     const me = (svc) => (S.me && S.me.umbral && S.me.umbral[svc]) || null;
     const has = (svc) => !!(me(svc) && me(svc).access);
     const listed = (svc) => has(svc) || (svc === 'finance' && !!(H.fin && H.fin.visible())) || (svc === 'invoices' && !!(H.inv && H.inv.visible())) || (svc === 'spaces' && !!(S.me && S.me.spaces && S.me.spaces.visible));
@@ -171,7 +188,27 @@ window.MiHome = function MiHome(H) {
     }
     // Misma altura en todas las vistas (Daniel, 2026-12-16): la vista más alta manda y las demás se estiran a ella; así lo de abajo no salta al deslizar, ni al tocar el ojito, ni cuando llegan los datos.
     // Justo después de pintar se arman, fuera de pantalla, todas las vistas (el anillo con y sin líneas y una por servicio) y se mide la mayor. Todo pasa antes de que se vea.
+    // La barra chica de «Tu Umbral» (Daniel, 2026-12-21: «el anillo fijo al bajar»): cuando el anillo ya salió de la pantalla por arriba aparece, pegada bajo el encabezado, una cinta con los colores de tus servicios y «N de {total}»; tocarla sube al resumen.
+    let pinIo = null;
+    function pin() {
+        if (pinIo) { pinIo.disconnect(); pinIo = null; }
+        const hero = document.querySelector('.hm-home .hm-hero'); const main = document.querySelector('.hm-home'); const bar = main && main.querySelector('.hm-mb');
+        if (!hero || !bar) { HM.pinned = false; return; }
+        const head = document.querySelector('.mi-top'); const off = head ? Math.round(head.getBoundingClientRect().height) : 56;
+        main.style.setProperty('--hm-top', `${off}px`);
+        const set = (on) => { HM.pinned = on; main.classList.toggle('hm-pinned', on); bar.inert = !on; if (on) bar.removeAttribute('aria-hidden'); else bar.setAttribute('aria-hidden', 'true'); };
+        set(HM.pinned);
+        if (!('IntersectionObserver' in window)) return;
+        pinIo = new IntersectionObserver((es) => { const e = es[es.length - 1]; if (e) set(!e.isIntersecting && e.boundingClientRect.bottom < off + 8); }, { rootMargin: `-${off}px 0px 0px 0px`, threshold: 0 });
+        pinIo.observe(hero);
+    }
+    // la tira de íconos de la tarjeta: el servicio en el que estás queda al centro
+    function centerStrip() {
+        const strip = document.querySelector('.hm-hero .hm-strip'); const on = strip && strip.querySelector('.hm-cn.on'); if (!on) return;
+        strip.scrollLeft = Math.max(0, on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2);
+    }
     function after() {
+        pin(); centerStrip();
         const hero = document.querySelector('.hm-hero[data-pager]'); if (!hero || !HM.probe) return;
         const probe = document.createElement('div');
         probe.setAttribute('aria-hidden', 'true'); probe.setAttribute('inert', '');
@@ -183,7 +220,7 @@ window.MiHome = function MiHome(H) {
         hero.style.minHeight = max ? `${Math.ceil(max)}px` : '';
     }
     let rz = 0; window.addEventListener('resize', () => { window.cancelAnimationFrame(rz); rz = window.requestAnimationFrame(after); }); // al girar el aparato o cambiar el ancho, se vuelve a medir
-    function reset() { HM.fin = undefined; HM.items = []; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.n = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; HM.probe = null; }
+    function reset() { HM.fin = undefined; HM.items = []; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.n = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; HM.probe = null; HM.svcs = []; HM.pinned = false; }
 
     // ---------- el anillo ----------
     const CX = 110; const R = 82; const SW = 32; const SPAN = 360 / N; const GAP = 6;
@@ -285,6 +322,8 @@ window.MiHome = function MiHome(H) {
                 out.push({ icon: rawIcon((defs.find((x) => x.id === 'finance') || {}).logo), color: COLOR.finance, title: T('hm_t_debt', { name: it.name }), subHtml: esc(T(late ? 'hm_t_debt_late' : 'hm_t_debt_due', { date: '\u0001', amt: '\u0002' })).replace('\u0001', esc(shortDate(it.due))).replace('\u0002', amt(it.remainingCents, HM.fin.cur)), tag: late ? T('hm_tag_late') : d <= 7 ? (d === 0 ? T('hm_tag_today') : T(d === 1 ? 'hm_tag_d1' : 'hm_tag_d', { n: d })) : '', tagWarn: true, attrs: opens('finance') });
             }
         }
+        const tr = S.me && S.me.training; const invites = listed('training') && tr ? Number(tr.invites) || 0 : 0; // las invitaciones de capacitación sin responder (lo que /me ya trae; nunca el nombre de un plan)
+        if (invites > 0) out.push({ icon: rawIcon((defs.find((d) => d.id === 'training') || {}).logo), color: COLOR.training, title: T(invites === 1 ? 'hm_t_trn1' : 'hm_t_trn', { n: invites }), sub: T('hm_t_trn_s'), tag: T('hm_tag_new'), tagWarn: true, attrs: opens('training') });
         for (const svc of ORDER) {
             const u = me(svc);
             if (u && u.state === 'trial' && u.daysLeft !== null && u.daysLeft !== undefined && u.daysLeft <= 7) out.push({ icon: rawIcon((defs.find((d) => d.id === svc) || {}).logo), color: COLOR[svc], title: T('hm_t_trial', { svc: title(svc) }), sub: T(u.daysLeft === 1 ? 'hm_t_trial_d1' : 'hm_t_trial_d', { n: u.daysLeft }), attrs: `data-act="um-sub" data-svc="${svc}"` });
@@ -295,7 +334,7 @@ window.MiHome = function MiHome(H) {
     function todayCard(items) {
         if (!items.length) return '';
         const row = (r) => `<button type="button" class="hm-row" ${r.attrs}><span class="hm-d" style="--svc:${r.color}">${r.icon}</span><span class="hm-rt"><b>${esc(r.title)}</b><span>${r.subHtml || esc(r.sub || '')}</span></span>${r.tag ? `<u class="hm-tag">${esc(r.tag)}</u>` : `<span class="hm-ch">${ICON.chev}</span>`}</button>`;
-        return `<section id="hm-today" class="hm-sec" aria-labelledby="hm-today-t"><div class="hm-sl"><span id="hm-today-t">${esc(T('hm_today'))}</span><em>${items.length}</em></div><div class="hm-card">${items.map(row).join('')}</div></section>`;
+        return `<section id="hm-today" class="hm-sec hm-attn" aria-labelledby="hm-today-t"><div class="hm-sl"><span id="hm-today-t">${esc(T('hm_attn_t'))}</span><em>${items.length}</em></div><div class="hm-card">${items.map(row).join('')}</div></section>`; // «Necesita tu atención» (Daniel, 2026-12-21): lo de «Hoy», con el aviso en ámbar; solo sale si hay algo
     }
 
     // ---------- tarjetas de cada servicio ----------
@@ -372,13 +411,11 @@ window.MiHome = function MiHome(H) {
     // La tarjeta de arriba tiene el anillo (vista 0) y, a la derecha, UNA vista por servicio contratado o en prueba (vistas 1…n). Arriba dice el nombre del servicio.
     // Lo que se pidió y aún no se confirma (por ejemplo Facturas) no tiene vista: no tiene números todavía; se ve en las líneas del anillo y en la pestaña Servicios.
     const BACK = SVG('<path d="M15 6l-6 6 6 6"/>');
-    function pagerBar(page, names) {
-        const n = names.length; // names[0] = el anillo; names[k] = el servicio de la vista k
-        const dot = (i) => `<button type="button" id="mi-hm-dot-${i}" class="hm-dot${page === i ? ' on' : ''}" data-act="home-page" data-page="${i}" aria-label="${esc(names[i])}"${page === i ? ' aria-current="true"' : ''}></button>`;
-        const side = page < n - 1
-            ? `<button type="button" id="mi-hm-next" class="hm-pgbtn hm-pg-next" data-act="home-page" data-page="${page + 1}" aria-label="${esc(T('hm_k_next_aria', { svc: names[page + 1] }))}"><span>${esc(names[page + 1])}</span>${ICON.chev}</button>`
-            : '<span></span>';
-        return `<div class="hm-pager${n > 5 ? ' hm-many' : ''}" role="group" aria-label="${esc(T('hm_k_pager'))}"><span class="hm-pg-l"></span><span class="hm-dots">${names.map((_, i) => dot(i)).join('')}</span><span class="hm-pg-r">${side}</span></div>`;
+    // La TIRA DE ÍCONOS (Daniel, 2026-12-21, en lugar de los puntitos): «Resumen» y un ícono por cada servicio que tienes; se toca uno para saltar directo a él, sin ir de uno en uno. El de la vista actual va resaltado.
+    function pagerBar(page, defs, kSvcs) {
+        const chip = (i, id, name, ico, color) => `<button type="button" id="mi-hm-dot-${i}" class="hm-cn${page === i ? ' on' : ''}" style="--svc:${color}${id === 'ring' ? ';--ico:var(--mi-ink)' : ''}" data-act="home-page" data-page="${i}"${page === i ? ' aria-current="true"' : ''}><span class="hm-cn-i" aria-hidden="true">${ico}</span><span class="hm-cn-t">${esc(name)}</span></button>`;
+        const items = [chip(0, 'ring', T('hm_k_summary'), ICON.ring, 'var(--mi-primary)')].concat(kSvcs.map((id, k) => { const d = defs.find((x) => x.id === id) || { title: id, logo: '' }; return chip(k + 1, id, d.title, rawIcon(d.logo), COLOR[id]); }));
+        return `<div class="hm-strip" role="group" aria-label="${esc(T('hm_k_pager'))}">${items.join('')}</div>`;
     }
     function trialLine(u) { // los días que quedan de la prueba, con una barrita
         if (!u || u.state !== 'trial') return '';
@@ -455,8 +492,46 @@ window.MiHome = function MiHome(H) {
     }
     function numbersCard(defs, kSvcs, page, eye, anim) {
         const d = defs.find((x) => x.id === kSvcs[page - 1]);
-        const names = [T('hm_k_ring')].concat(kSvcs.map((id) => ((defs.find((x) => x.id === id) || {}).title || id)));
-        return `<section class="hm-hero hm-k${anim ? ` hm-in-${anim}` : ''}" data-pager="1" style="--svc:${COLOR[d.id]}" aria-label="${esc(d.title)}"><div class="hm-top"><button type="button" id="mi-hm-back" class="hm-back" data-act="home-page" data-page="0" aria-label="${esc(T('hm_k_back_aria'))}">${BACK}</button><span class="hm-ov hm-ovs"><i aria-hidden="true"></i><span>${esc(d.title)}</span></span>${eye}</div>${kpiCard(d)}${pagerBar(page, names)}</section>`;
+        return `<section class="hm-hero hm-k${anim ? ` hm-in-${anim}` : ''}" data-pager="1" style="--svc:${COLOR[d.id]}" aria-label="${esc(d.title)}"><div class="hm-top"><button type="button" id="mi-hm-back" class="hm-back" data-act="home-page" data-page="0" aria-label="${esc(T('hm_k_back_aria'))}">${BACK}</button><span class="hm-ov hm-ovs"><i aria-hidden="true"></i><span>${esc(d.title)}</span></span>${eye}</div>${kpiCard(d)}${pagerBar(page, defs, kSvcs)}</section>`;
+    }
+
+    // ---------- los grupos (Daniel, 2026-12-21: «me gustó así por grupo») ----------
+    // Debajo de «Necesita tu atención»: Dinero · Mi día · Aprender · Comunicación. Cada servicio que tienes es una ficha con su número; al tocarla, la tarjeta de arriba salta a ese servicio (con la tira de íconos para ir a otro). Un grupo sin servicios tuyos no se pinta; no hay casillas vacías.
+    function tileBody(svc) {
+        const u = me(svc);
+        if (svc === 'finance') {
+            const f = HM.fin;
+            if (f && f.ok) return { big: amt(f.balance, f.cur), sub: T('hm_f_month', { month: monthName(`${f.month}-01`) }) };
+            if (f && f.consent === false) return { sub: T('hm_f_consent') };
+            if (f && f.err) return { sub: T('hm_f_err') };
+            return { sub: T('hm_f_loading') };
+        }
+        if (['loans', 'invest', 'connect', 'gps'].includes(svc) && u && u.state === 'trial') return {}; // sin números propios todavía: en prueba solo se ve su estado
+        const m = metricOf(svc);
+        return { big: m.big ? esc(m.big) + (m.unit ? `<small>${esc(m.unit)}</small>` : '') : '', small: !!m.small, sub: m.sub || '' };
+    }
+    function groupTile(d) {
+        const svc = d.id; const b = tileBody(svc);
+        return `<button type="button" class="hm-tile hm-gt" style="--svc:${COLOR[svc]}" data-act="home-svc" data-svc="${svc}"><span class="hm-gt-h"><span class="hm-d" aria-hidden="true">${rawIcon(d.logo)}</span><b>${esc(d.title)}</b></span>${b.big ? `<span class="hm-big${b.small ? ' hm-bs' : ''}">${b.big}</span>` : ''}${b.sub ? `<span class="hm-sub">${esc(b.sub)}</span>` : ''}${pill(me(svc))}</button>`;
+    }
+    function groupsBlock(defs, kSvcs) {
+        const out = GROUPS.map((g) => {
+            const ds = g.svcs.filter((s) => kSvcs.includes(s)).map((s) => defs.find((d) => d.id === s)).filter(Boolean);
+            if (!ds.length) return '';
+            return `<section class="hm-sec hm-grp" aria-labelledby="hm-gp-${g.id}"><div class="hm-sl"><span id="hm-gp-${g.id}">${esc(T(g.key))}</span><em>${ds.length}</em></div><div class="hm-gg">${ds.map(groupTile).join('')}</div></section>`;
+        }).join('');
+        return out ? `<div class="hm-groups">${out}</div>` : '';
+    }
+    // «Próximamente», al final (Daniel, 2026-12-21): los servicios que aún no abren, en una fila callada y sin tocar
+    function soonRow(defs) {
+        const ids = ORDER.filter((s) => { const u = me(s); return u && (u.state === 'not_ready' || u.state === 'closed'); });
+        const chips = ids.map((id) => { const d = defs.find((x) => x.id === id); return d ? `<span class="hm-soonchip" style="--svc:${COLOR[id]}"><span class="hm-d" aria-hidden="true">${rawIcon(d.logo)}</span>${esc(d.title)}</span>` : ''; }).join('');
+        return chips ? `<section class="hm-sec hm-soon" aria-labelledby="hm-soon-t"><div class="hm-sl"><span id="hm-soon-t">${esc(T('hm_soon'))}</span></div><div class="hm-soonrow">${chips}</div></section>` : '';
+    }
+    // la barra chica que se ve al bajar (ver pin): una cinta con los colores de tus servicios y «Tu Umbral · N de {total}»
+    function miniBar() {
+        const t = tally(); const n = t.on + t.tr;
+        return `<button type="button" class="hm-mb" data-act="home-top"${HM.pinned ? '' : ' inert aria-hidden="true"'} aria-label="${esc(T('hm_mb_aria', { n, t: N }))}"><span class="hm-mb-rib" style="--n:${N}" aria-hidden="true">${ORDER.map((svc) => `<i style="--c:${COLOR[svc]}"${has(svc) ? '' : ' class="off"'}></i>`).join('')}</span><span class="hm-mb-t">${esc(T('hm_mb', { n, t: N }))}</span><span class="hm-mb-up" aria-hidden="true">${ICON.up}</span></button>`;
     }
 
     // ---------- la pantalla ----------
@@ -493,7 +568,7 @@ window.MiHome = function MiHome(H) {
         if (v === 'c') {
             const parts = [t.on ? T(t.on === 1 ? 'hv_ln_on1' : 'hv_ln_on', { n: t.on }) : '', t.tr ? T('hv_ln_tr', { n: t.tr }) : '', t.av ? T('hv_ln_av', { n: t.av }) : '', t.so ? T('hv_ln_so', { n: t.so }) : ''].filter(Boolean);
             return `<div class="hm-top hv-c">${tools}<span class="hv-eb hv-eb2"><span>${esc(T('hm_ov'))}</span><span>${esc(T('hv_eb'))}</span></span><b class="hv-big">${n}<small> ${esc(T('hv_of', { t: N }))}</small></b><span class="hv-lab">${esc(T(n === 1 ? 'hv_act1' : 'hv_act'))}</span>`
-                + `<span class="hv-rib" aria-hidden="true">${ORDER.map((svc) => `<i style="--c:${COLOR[svc]}"${has(svc) ? '' : ' class="off"'}></i>`).join('')}</span><span class="hv-line">${esc(parts.join(' · '))}</span></div>`;
+                + `<span class="hv-rib" style="--n:${N}" aria-hidden="true">${ORDER.map((svc) => `<i style="--c:${COLOR[svc]}"${has(svc) ? '' : ' class="off"'}></i>`).join('')}</span><span class="hv-line">${esc(parts.join(' · '))}</span></div>`;
         }
         const tiles = [['on', t.on, true, 'hv_on'], ['tr', t.tr, true, 'hv_tr'], ['av', t.av, false, 'hv_av'], ['so', t.so, false, 'hv_so']].filter((x) => x[2] || x[1] > 0);
         return `<div class="hm-top hv-b"><div class="hv-band"><div class="hv-bt"><span class="hv-eb">${esc(T('hv_eb'))}</span><strong class="hv-tt">${esc(T('hm_ov'))}</strong></div>`
@@ -523,10 +598,10 @@ window.MiHome = function MiHome(H) {
         const lines = !emptyAll && !hideNow; // ojito abierto = líneas con nombre y estado; ojito cerrado = círculo limpio y montos escondidos
         // «Tu Umbral» tiene varias vistas en la misma tarjeta (Daniel, 2026-12-16): el anillo y, a la derecha, UNA por cada servicio que ya tienes (con su nombre arriba y lo más importante de ese servicio). Se pasa deslizando, con el botón de abajo o con los puntos.
         const kSvcs = emptyAll ? [] : ORDER.filter((s) => listed(s) && defs.some((d) => d.id === s)); const pager = kSvcs.length > 0;
-        HM.n = kSvcs.length;
+        HM.n = kSvcs.length; HM.svcs = kSvcs;
         const page = pager ? Math.max(0, Math.min(HM.page, kSvcs.length)) : 0; HM.page = page;
         const anim = HM.anim; HM.anim = ''; // la entrada con deslizamiento solo corre al cambiar de vista, no cuando se repinta por otra causa
-        const ringHero = (ln, an) => `<section class="hm-hero ${ln ? 'hm-w-lines' : 'hm-w-clean'}${an ? ` hm-in-${an}` : ''}"${pager ? ' data-pager="1"' : ''} aria-label="${esc(T('hm_ring', { t: N }))}">${emptyAll ? `<div class="hm-top"><span class="hm-ov">${esc(T('hm_ov'))}</span></div>` : topBlock(eye)}${ring(defs, emptyAll, el, ln)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T(ln ? 'hm_cap_lines' : 'hm_cap'))}</p>${emptyAll || ln ? '' : legend()}${pager ? pagerBar(0, [T('hm_k_ring')].concat(kSvcs.map((id) => defs.find((d) => d.id === id).title))) : ''}</section>`;
+        const ringHero = (ln, an) => `<section class="hm-hero ${ln ? 'hm-w-lines' : 'hm-w-clean'}${an ? ` hm-in-${an}` : ''}"${pager ? ' data-pager="1"' : ''} aria-label="${esc(T('hm_ring', { t: N }))}">${emptyAll ? `<div class="hm-top"><span class="hm-ov">${esc(T('hm_ov'))}</span></div>` : topBlock(eye)}${ring(defs, emptyAll, el, ln)}<div class="hm-mid">${mid}</div></div><p class="hm-cap">${esc(emptyAll ? T('hm_cap_first', { n: trialDays }) : T(ln ? 'hm_cap_lines' : 'hm_cap'))}</p>${emptyAll || ln ? '' : legend()}${pager ? pagerBar(0, defs, kSvcs) : ''}</section>`;
         const hero = page > 0 ? numbersCard(defs, kSvcs, page, eye, anim) : ringHero(lines, anim);
         // Para igualar la altura de todas las vistas se miden las de la tarjeta (las dos del anillo y una por servicio) justo después de pintar (ver after)
         HM.probe = pager ? () => { let h = `${ringHero(true, '')}${ringHero(false, '')}`; for (let k = 1; k <= kSvcs.length; k++) h += numbersCard(defs, kSvcs, k, eye, ''); return h; } : null;
@@ -536,11 +611,12 @@ window.MiHome = function MiHome(H) {
         } else {
             // Ni «Mis servicios» ni «Puedes agregar» se repiten aquí (Daniel, 2026-12-16): los servicios ya están en la tarjeta de arriba (una vista por servicio, y en las líneas del anillo los que aún no tienes) y en la pestaña Servicios
             body = todayCard(items)
+                + groupsBlock(defs, kSvcs) + soonRow(defs) // los grupos van debajo de «Necesita tu atención»; «Próximamente» al final de ellos
                 + (ctx.nudge || '') // «Activa los avisos en este teléfono» (mi-push.js): solo sale si este teléfono no los tiene encendidos
                 + (ctx.links.length || ctx.allLinks.length ? alliesCard(ctx) : '') // «Mis aliados» va debajo de «Hoy»
                 + (ctx.learn || '');
         }
-        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}${dock ? ' hm-dockon' : ''}" style="--el:${el.toFixed(2)}s">${hero}${body}${daily(ctx)}${dock}</main>`; // «Del día» (Daniel, 2026-12-21): la zona de tarjetas del día va AL FINAL de Inicio, después del anillo y de lo demás (antes de la barra fija); ahí cabe «Consejo del día» (mi-tips.js) y, después, otras tarjetas del día apiladas
+        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}${dock ? ' hm-dockon' : ''}${HM.pinned && !emptyAll ? ' hm-pinned' : ''}" style="--el:${el.toFixed(2)}s">${emptyAll ? '' : miniBar()}${hero}${body}${daily(ctx)}${dock}</main>`; // «Del día» (Daniel, 2026-12-21): la zona de tarjetas del día va AL FINAL de Inicio, después del anillo y de lo demás (antes de la barra fija); ahí cabe «Consejo del día» (mi-tips.js) y, después, otras tarjetas del día apiladas
     }
 
     // ---------- la hoja al tocar un servicio que ya tiene ----------
@@ -587,13 +663,13 @@ window.MiHome = function MiHome(H) {
         n = Math.max(0, Math.min(HM.n, n));
         if (HM.page === n) return;
         HM.anim = n > HM.page ? 'r' : 'l'; HM.page = n; H.render();
-        if (keepFocus) setTimeout(() => { const b = document.querySelector(keepFocus === 'dot' || keepFocus === 'key' ? '.hm-hero .hm-dot.on' : '.hm-hero .hm-pg-next') || document.querySelector('.hm-hero .hm-dot.on'); if (b) b.focus({ preventScroll: true }); }, 0);
+        if (keepFocus) setTimeout(() => { const b = document.querySelector('.hm-hero .hm-cn.on'); if (b) b.focus({ preventScroll: true }); }, 0);
     }
     // deslizar la tarjeta: a la izquierda → la vista siguiente; a la derecha → la anterior. Solo en la tarjeta que trae data-pager (hay al menos un servicio con vista).
     let swipe = null; let swipedAt = 0;
     document.addEventListener('pointerdown', (event) => {
         const hero = event.target && event.target.closest ? event.target.closest('.hm-hero[data-pager]') : null;
-        swipe = hero && event.isPrimary !== false ? { x: event.clientX, y: event.clientY } : null;
+        swipe = hero && event.isPrimary !== false && !event.target.closest('.hm-strip') ? { x: event.clientX, y: event.clientY } : null; // deslizar la tira de íconos solo la mueve a ella; no cambia de vista
     });
     document.addEventListener('pointercancel', () => { swipe = null; });
     document.addEventListener('pointerup', (event) => {
@@ -614,7 +690,14 @@ window.MiHome = function MiHome(H) {
     async function click(act, el) {
         switch (act) {
             case 'home-eye': HM.hide = !hidden(); H.store.set('homeHide', HM.hide ? '1' : '0'); H.render(); break;
-            case 'home-page': goPage(Number(el.dataset.page) || 0, document.activeElement === el ? (el.classList.contains('hm-dot') ? 'dot' : 'next') : ''); break;
+            case 'home-page': goPage(Number(el.dataset.page) || 0, document.activeElement === el ? 'dot' : ''); break;
+            case 'home-svc': { // la ficha de un grupo: la tarjeta de arriba salta a ese servicio y la pantalla sube para verla
+                const k = HM.svcs.indexOf(el.dataset.svc) + 1; if (k < 1) break;
+                HM.anim = k > HM.page ? 'r' : 'l'; HM.page = k; H.render();
+                window.scrollTo(0, 0); setTimeout(() => { const b = document.querySelector('.hm-hero .hm-cn.on'); if (b) b.focus({ preventScroll: true }); }, 0);
+                break;
+            }
+            case 'home-top': window.scrollTo({ top: 0, behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); break;
             case 'home-today': { HM.dockOff = HM.dockSig; const dk = document.querySelector('.hm-dock'); if (dk) dk.hidden = true; const t = document.getElementById('hm-today'); if (t) { t.scrollIntoView({ behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } break; }
             case 'home-seg': {
                 const svc = el.dataset.svc; const u = me(svc);
