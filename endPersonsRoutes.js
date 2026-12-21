@@ -173,7 +173,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             notes: noteRoutes ? noteRoutes.meSummary(person) : { visible: false, hasData: false, notes: 0, cats: 0 },
             // Calendario (2026-12-18): igual que Notas, solo sale si la persona lo prueba, lo contrata o está abierto para todas; con eventos guardados Cuenta enseña «Mis datos de Calendario» aunque esté cerrado
             calendar: calendarRoutes ? calendarRoutes.meSummary(person) : { visible: false, hasData: false, events: 0 },
-            // Consejos (2026-12-20): servicio PARA TODOS; solo sale con el interruptor de SGN abierto; con datos guardados Cuenta enseña «Mis datos de Consejos» aunque esté cerrado
+            // Consejos (2026-12-21): un servicio como Notas y Calendario; solo sale si la persona lo prueba, lo contrata o está abierto para todas; con datos guardados Cuenta enseña «Mis datos de Consejos» aunque esté cerrado
             tips: tipsRoutes ? tipsRoutes.meSummary(person) : { visible: false, hasData: false, saved: 0, recent: 0, useful: 0 },
             // Conecta (2026-12-19, pieza 1): solo sale si su interruptor global está abierto y la persona lo prueba o lo contrata; unread = mensajes de negocios sin leer (solo el número)
             connect: connectRoutes ? connectRoutes.meSummary(person) : { visible: false, unread: 0 },
@@ -188,8 +188,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     }
     const newSession = (person) => ({ token: store.createSession(person.id), ...meBody(person) });
     // UMBRAL (Daniel, 2026-12-15): «Probar mes de prueba» / «Contratar» de cada servicio; sus rutas /api/public/mi/umbral* viven en endUmbralServicesRoutes.js. `endUmbral.can(personaId, servicio)` es la PUERTA que usan todos los servicios de abajo
-    let tipsRoutes = null; // Consejos (2026-12-20): sus rutas se registran más abajo; el anillo de UMBRAL lo cuenta con un resumen «abierto para todas» que arma tipsRoutes.umbralSummary
-    const umbralRoutes = endUmbral ? require('./endUmbralServicesRoutes')(app, { rateLimit, endUmbral, endUmbralProspects, withPerson, secure, pageLimiter, extraSummary: (person) => (tipsRoutes ? { tips: tipsRoutes.umbralSummary(person) } : {}) }) : null;
+    let tipsRoutes = null; // Consejos: sus rutas se registran más abajo (el resumen de /me las pide con meSummary); su prueba y su contrato ya salen de endUmbral como los demás servicios
+    const umbralRoutes = endUmbral ? require('./endUmbralServicesRoutes')(app, { rateLimit, endUmbral, endUmbralProspects, withPerson, secure, pageLimiter }) : null;
     // Finanzas personales «Solo yo» (pieza 2): sus rutas /api/public/mi/fin/* viven en endFinanceRoutes.js y usan la misma sesión de persona
     // Fechas especiales (Daniel, 2026-12-16): encabezado festivo de Servicios, «Fechas especiales» y «Ver celebración»; rutas /api/public/mi/dates* en endDatesRoutes.js
     // Pieza 4 (fechas de aliados): los aliados de la persona que siguen disponibles, con su nombre, su logo y su color (negocio vencido o cerrado = no sale = sus fechas se apagan)
@@ -227,8 +227,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     const spaceRoutes = endSpaces && endFinance && finance ? require('./endSpacesRoutes')(app, { rateLimit, endSpaces, endFinance, access: endUmbral, endPersons: store, finInfo: finance.info, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Notas (Daniel, 2026-12-18), pieza 1: notas y categorías solo de la persona; sus rutas /api/public/mi/notes/* viven en endNotesRoutes.js y usan la misma sesión de persona (con el interruptor global apagado solo sirven «Descargar mis notas» y «Borrar mis datos»)
     const noteRoutes = endNotes ? require('./endNotesRoutes')(app, { rateLimit, endPersons: store, endNotes, endNotesShare, access: endUmbral, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
-    // Consejos (Daniel, 2026-12-20): los consejos que escribe SGN para todas las personas; sus rutas /api/public/mi/tips/* viven en endTipsRoutes.js (con el interruptor de SGN apagado solo sirven «Descargar mis datos» y «Borrar mis datos»)
-    tipsRoutes = endTips ? require('./endTipsRoutes')(app, { rateLimit, endPersons: store, endTips, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
+    // Consejos (Daniel, 2026-12-20; desde 2026-12-21 con su mes de prueba y su contrato): los consejos que escribe SGN; sus rutas /api/public/mi/tips/* viven en endTipsRoutes.js (sin acceso solo sirven el anzuelo de Inicio, «Descargar mis datos» y «Borrar mis datos»)
+    tipsRoutes = endTips ? require('./endTipsRoutes')(app, { rateLimit, endPersons: store, endTips, access: endUmbral, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Conecta (Daniel, 2026-12-19), pieza 1: la conversación de la persona con un negocio donde ya es cliente; sus rutas /api/public/mi/connect/* viven en endConnectRoutes.js (NACE APAGADO: mientras su interruptor global esté cerrado todo contesta 403 CONN_OFF)
     const connectRoutes = endConnect ? require('./endConnectRoutes')(app, { rateLimit, endPersons: store, endConnect, access: endUmbral, ecApi, withPerson, secure, pageLimiter }) : null;
     // Calendario (Daniel, 2026-12-18): el noveno servicio de UMBRAL; sus rutas /api/public/mi/calendar/* viven en endCalendarRoutes.js (usan la misma sesión de persona; sus capas leen de los demás servicios solo lo de ESTA persona)

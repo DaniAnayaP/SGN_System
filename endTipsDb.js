@@ -10,7 +10,7 @@
 //     is_example = el primer lote de EJEMPLO (endTipsSeed.js): sale publicado con la marca «Ejemplo» hasta que Daniel lo corrija o lo reemplace.
 //   ec_tip_saves / ec_tip_recent / ec_tip_useful   lo que HIZO cada persona: guardados, últimos leídos y «Me sirvió». Son capturas de la PERSONA: se van con su cuenta (ON DELETE CASCADE) y con el Reinicio.
 //     «Me sirvió» solo se cuenta por consejo: la Web ve un total, nunca quién.
-//   system_state  mi_tips_enabled ('0' = cerrado; sin fila o '1' = abierto, es un servicio PARA TODOS) · tips_notice_es / tips_notice_en (la línea neutra que va debajo de cada consejo) · tips_seed_v1 (el lote de ejemplo ya se sembró).
+//   system_state  mi_tips_enabled ('1' = abierto para todas las personas, sin prueba ni contrato; '0' o sin fila = no abre nada por sí solo: Consejos es un servicio como los demás, con su mes de prueba y su contrato; ver endUmbralServicesDb.js) · tips_notice_es / tips_notice_en (la línea neutra que va debajo de cada consejo) · tips_seed_v1 (el lote de ejemplo ya se sembró).
 //
 // Nada aquí se cobra ni mueve dinero. Las fechas son «AAAA-MM-DD» (el día del calendario) y las horas van en UTC con «Z».
 // ---------------------------------------------------------------------------
@@ -137,8 +137,9 @@ module.exports = function createEndTipsDb(db) {
     // ---- configuración (system_state) ----
     const getState = (key) => { const r = db.prepare('SELECT value FROM system_state WHERE key = ?').get(key); return r ? r.value : null; };
     const setState = (key, value) => db.prepare('INSERT INTO system_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value));
-    const isEnabled = () => getState(KEY_ENABLED) !== '0';
-    const setEnabled = (on) => { setState(KEY_ENABLED, on ? '1' : '0'); return isEnabled(); };
+    // El interruptor viejo de SGN: SOLO '1' = «abierto para todas las personas» (sin prueba ni contrato). Sin fila o '0' no abre ni cierra nada: manda la prueba/contrato de cada persona (endUmbralServicesDb.js `can(persona,'tips')`).
+    const isOpenAll = () => getState(KEY_ENABLED) === '1';
+    const setOpenAll = (on) => { setState(KEY_ENABLED, on ? '1' : '0'); return isOpenAll(); };
     const notices = () => ({ es: getState('tips_notice_es') || NOTICE_DEFAULT.es, en: getState('tips_notice_en') || NOTICE_DEFAULT.en });
     // El aviso de debajo de cada consejo: texto libre por idioma, una línea corta; vacío = vuelve al de fábrica
     function setNotices(raw) {
@@ -303,6 +304,11 @@ module.exports = function createEndTipsDb(db) {
         const n = rows.length;
         return { row: rows[((cal.num(date) % n) + n) % n], kind: 'rotation' };
     }
+    // El ANZUELO de Inicio para quien todavía no tiene Consejos (prueba, contrato o abierto para todas): SOLO el id y el título del consejo del día, en su idioma. Nunca el cuerpo, ni la lista, ni nada de la persona.
+    function teaserFor(clientDate, lang, nowMs = Date.now()) {
+        const hit = pickOfDay(todayOf(clientDate, nowMs), publishedRows());
+        return hit ? { id: hit.row.id, title: pick(hit.row, lang).title } : null;
+    }
     // Lo que pinta «Hoy»: el consejo del día, los temas (con cuántos consejos hay) y las etapas
     function homeFor(personId, clientDate, lang, nowMs = Date.now()) {
         const today = todayOf(clientDate, nowMs); const rows = publishedRows(); const flags = flagsOf(personId); const l = langOf(lang);
@@ -390,7 +396,7 @@ module.exports = function createEndTipsDb(db) {
             total: rows.length, published: rows.filter((r) => r.status === 'published').length, review: rows.filter((r) => r.status === 'review').length, drafts: rows.filter((r) => r.status === 'draft').length,
             examples: rows.filter((r) => r.isExample).length, useful: [...useful.values()].reduce((a, b) => a + b, 0),
         };
-        return { today, todayId: hit ? hit.row.id : 0, todayKind: hit ? hit.kind : '', enabled: isEnabled(), notices: notices(), noticeDefault: NOTICE_DEFAULT, rows: summary, counts, catalog: catalog(), limits: { ...LIMITS } };
+        return { today, todayId: hit ? hit.row.id : 0, todayKind: hit ? hit.kind : '', openAll: isOpenAll(), notices: notices(), noticeDefault: NOTICE_DEFAULT, rows: summary, counts, catalog: catalog(), limits: { ...LIMITS } };
     }
     const catalog = () => ({ topics: Object.keys(TOPICS).map((key) => ({ key, subs: TOPICS[key].subs, sensitive: TOPICS[key].sensitive })), stages: STAGES, kinds: KINDS, names: NAMES });
 
@@ -413,8 +419,8 @@ module.exports = function createEndTipsDb(db) {
 
     return {
         readInput, create, update, setStatus, remove, get: getRow, importRows, adminList, catalog, needsReview,
-        isEnabled, setEnabled, notices, setNotices,
-        homeFor, listFor, detailFor, markSeen, setSaved, setUseful, dataCounts, exportAll, eraseAll, pickOfDay: (date) => pickOfDay(date, publishedRows()),
+        isOpenAll, setOpenAll, notices, setNotices,
+        teaserFor, homeFor, listFor, detailFor, markSeen, setSaved, setUseful, dataCounts, exportAll, eraseAll, pickOfDay: (date) => pickOfDay(date, publishedRows()),
         limits: LIMITS, NAMES, TOPICS, STAGES, KINDS, STATUSES, IMPORT_HEAD, NOTICE_DEFAULT, SERVICE_NAME,
     };
 };
