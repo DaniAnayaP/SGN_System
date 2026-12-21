@@ -1,0 +1,22 @@
+/* «Mi cartera de servicios» · MI PERFIL (Perfil único, Daniel 2026-12-20). Usa las variables --mi-* de mi-app.css (claro y oscuro). */
+.pf-prog { display: grid; gap: .5rem; }
+.pf-prog b { font-size: 1.02rem; }
+.pf-prog small { color: var(--mi-muted); font-size: .84rem; line-height: 1.35; }
+.pf-bar { height: .6rem; border-radius: 999px; background: var(--mi-soft); overflow: hidden; }
+.pf-bar i { display: block; height: 100%; border-radius: 999px; background: var(--mi-primary); transition: width .25s ease; }
+.pf-part .mi-wt small { overflow-wrap: anywhere; }
+.pf-part .pf-use { margin-top: .15rem; font-weight: 600; color: var(--mi-muted); }
+.pf-st { display: inline-flex; align-items: center; gap: .25rem; flex: 0 0 auto; min-height: 1.7rem; padding: .15rem .6rem; border-radius: 999px; font-size: .76rem; font-weight: 800; background: var(--mi-soft); color: var(--mi-muted); }
+.pf-st i { display: inline-grid; width: .85rem; height: .85rem; }
+.pf-st i svg { width: 100%; height: 100%; display: block; }
+.pf-st.ok { color: var(--mi-ok); }
+.pf-st.miss { color: var(--mi-warn); }
+.pf-priv { display: flex; align-items: flex-start; gap: .5rem; }
+.pf-priv i { display: inline-grid; width: 1.1rem; height: 1.1rem; flex: 0 0 auto; margin-top: .1rem; }
+.pf-priv i svg { width: 100%; height: 100%; display: block; }
+.pf-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.pf-chips button { min-height: 2.6rem; padding: .3rem .9rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; font-weight: 700; font-size: .88rem; cursor: pointer; }
+.pf-chips button[aria-pressed="true"] { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
+.pf-chips button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.pf-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.pf-count { color: var(--mi-muted); font-size: .8rem; font-weight: 600; }

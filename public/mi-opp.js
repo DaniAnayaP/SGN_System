@@ -32,7 +32,7 @@ const TXT = {
         o_q_h: '¿Por cuánto tiempo podrías dejar este dinero?', o_a_h1: 'Menos de 1 año', o_a_h2: 'De 1 a 3 años', o_a_h3: 'Más de 3 años',
         o_q_t: 'Si pierdes parte del dinero…', o_a_t1: 'No lo soportaría', o_a_t2: 'Me afectaría, pero lo superaría', o_a_t3: 'Lo entiendo y lo acepto',
         o_q_s: 'Mis ahorros aproximados', o_a_sa: 'Menos de $20,000', o_a_sb: 'De $20,000 a $100,000', o_a_sc: 'Más de $100,000',
-        o_prof_save: 'Guardar mi perfil', o_prof_saved: 'Perfil guardado.', o_prof_card: 'Mi perfil de inversionista', o_prof_result: 'Tu perfil: {name}', o_prof_edit: 'Cambiar mi perfil', o_prof_make: 'Hacer mi perfil',
+        o_prof_save: 'Guardar mi perfil', o_prof_saved: 'Perfil guardado.', o_prof_card: 'Mi perfil de inversionista', o_prof_result: 'Tu perfil: {name}', o_prof_edit: 'Cambiar en Mi perfil', o_prof_make: 'Completar en Mi perfil',
         o_prof_none: 'Aún no tienes perfil. Son tres preguntas y solo tú ves tus respuestas.', o_p_conservative: 'Conservador', o_p_moderate: 'Moderado', o_p_aggressive: 'Arriesgado', o_prof_cap: 'Máximo sugerido por oferta: {n} (10% de tus ahorros).',
         o_join: 'Quiero participar', o_amount: '¿Con cuánto? (en pesos)', o_amount_hint: 'Desde {min} hasta {cap}.',
         o_ack1: 'Entiendo que puedo perder parte o todo mi dinero y que el rendimiento no está garantizado.',
@@ -44,7 +44,7 @@ const TXT = {
         e_ALREADY: 'Ya mostraste interés en esta oferta.', e_OFFER_CLOSED: 'Esta oferta ya no recibe interés.', e_FULL: 'Esta oferta ya no tiene cupo.', e_TOO_MANY_INTERESTS: 'Llegaste al máximo de intereses enviados.',
         e_NOT_WITHDRAWABLE: 'Este interés ya no se puede retirar.', e_WITHDRAW_EXPIRED: 'Ya pasó el plazo para retirarlo sin costo desde la app.',
         // DISEÑO NUEVO (2026-12-19), el mismo de Préstamos y Adelanto: textos i_ (y m_opp_ de la ayuda). El diccionario es UNO solo para todos los módulos: una clave repetida pisa a la otra.
-        i_hero_k: 'Tu perfil de inversionista', i_hero_none: 'Aún sin perfil', i_hero_none_sub: 'Son tres preguntas y solo tú ves tus respuestas. Sin perfil no puedes mostrar interés en una oferta.',
+        i_hero_k: 'Tu perfil de inversionista', i_hero_none: 'Falta tu perfil de inversionista', i_hero_none_sub: 'Se llena una sola vez en Mi perfil y sirve para todos tus servicios. Son tres preguntas y solo tú ves tus respuestas. Sin perfil no puedes mostrar interés en una oferta.',
         i_hero_cap: 'Máximo sugerido por oferta: {n}', i_hero_cap_sub: '10 % de tus ahorros aproximados. Es para que no pongas en riesgo lo que necesitas.',
         i_row_accepts: 'Riesgo que aceptas', i_acc_conservative: 'Solo bajo', i_acc_moderate: 'Bajo y medio', i_acc_aggressive: 'Bajo, medio y alto', i_row_fit: 'Ofertas que van contigo', i_fit_n: '{n} de {m}',
         i_list_h: 'Ofertas publicadas', i_fit_ok: 'Va con tu perfil', i_fit_no: 'Fuera de tu perfil', i_back: 'Regresar',
@@ -61,7 +61,7 @@ const TXT = {
         i_vw_rec: 'Recomendada', i_vw_ask: '¿Cómo quieres ver tus montos?', i_vw_ask_sub: 'Es una sola elección para Escalera, Adelanto y Llave. Puedes cambiarla cuando quieras con los tres íconos de arriba.', i_vw_ok: 'Listo', i_vw_saved_off: 'No se pudo guardar tu elección; por ahora se usa en esta pantalla.',
         m_opp_offer: 'Abre esta oferta para ver sus detalles.', m_opp_offer_e: 'Para leer qué es, en qué se usa y cómo sales antes de participar.',
         m_opp_pick: 'Pasa a escoger con cuánto quieres participar.', m_opp_pick_e: 'Para mostrar interés por $5,000 en esta oferta.', m_opp_back: 'Regresa un paso.', m_opp_back_e: 'De «Revisa y envía» a elegir el monto, o de elegir el monto a la oferta.',
-        m_opp_profile: 'Abre tus tres preguntas de inversionista.', m_opp_profile_e: 'Para cambiar cuánto tiempo puedes dejar tu dinero o tus ahorros.', m_opp_vista: 'Cambia cómo ves los montos: Pestañas, Tarjetas o Botones.', m_opp_vista_e: 'Se guarda en tu cuenta y vale también para Adelanto y Llave.',
+        m_opp_profile: 'Te lleva a Mi perfil, donde están tus tres preguntas de inversionista.', m_opp_profile_e: 'Se llenan una sola vez; al guardarlas regresas aquí.', m_opp_vista: 'Cambia cómo ves los montos: Pestañas, Tarjetas o Botones.', m_opp_vista_e: 'Se guarda en tu cuenta y vale también para Adelanto y Llave.',
         m_opp_vpick: 'Marca la vista que prefieres.', m_opp_vpick_e: 'Tarjetas muestra cada monto con la parte de tu máximo que es.', m_opp_vok: 'Guarda tu elección y sigue.', m_opp_vok_e: 'Después puedes cambiarla con los tres íconos de arriba.',
         m_opp_amt: 'Escoge este monto.', m_opp_amt_e: 'Con $5,000 verás qué parte de tu máximo sugerido es.', m_opp_other: 'Te deja escribir un monto que no está en la lista.', m_opp_other_e: 'Para participar con $3,300.',
         m_opp_tab: 'Cambia entre el monto y su resumen.', m_opp_tab_e: 'Para revisar el resumen antes de seguir.', m_opp_continue: 'Pasa a «Revisa y envía».', m_opp_continue_e: 'Ahí marcas las dos casillas y envías tu interés.',
@@ -83,7 +83,7 @@ const TXT = {
         o_q_h: 'For how long could you leave this money?', o_a_h1: 'Less than 1 year', o_a_h2: '1 to 3 years', o_a_h3: 'More than 3 years',
         o_q_t: 'If you lose part of the money…', o_a_t1: 'I could not bear it', o_a_t2: 'It would hurt, but I would get through it', o_a_t3: 'I understand and accept it',
         o_q_s: 'My approximate savings', o_a_sa: 'Less than $20,000', o_a_sb: '$20,000 to $100,000', o_a_sc: 'More than $100,000',
-        o_prof_save: 'Save my profile', o_prof_saved: 'Profile saved.', o_prof_card: 'My investor profile', o_prof_result: 'Your profile: {name}', o_prof_edit: 'Change my profile', o_prof_make: 'Make my profile',
+        o_prof_save: 'Save my profile', o_prof_saved: 'Profile saved.', o_prof_card: 'My investor profile', o_prof_result: 'Your profile: {name}', o_prof_edit: 'Change it in My profile', o_prof_make: 'Complete it in My profile',
         o_prof_none: 'You do not have a profile yet. It is three questions and only you see your answers.', o_p_conservative: 'Conservative', o_p_moderate: 'Moderate', o_p_aggressive: 'Aggressive', o_prof_cap: 'Suggested maximum per offer: {n} (10% of your savings).',
         o_join: 'I want to take part', o_amount: 'How much? (in pesos)', o_amount_hint: 'From {min} up to {cap}.',
         o_ack1: 'I understand I can lose part or all of my money and that the return is not guaranteed.',
@@ -95,7 +95,7 @@ const TXT = {
         e_ALREADY: 'You already showed interest in this offer.', e_OFFER_CLOSED: 'This offer no longer receives interest.', e_FULL: 'This offer has no capacity left.', e_TOO_MANY_INTERESTS: 'You reached the maximum number of interests sent.',
         e_NOT_WITHDRAWABLE: 'This interest can no longer be withdrawn.', e_WITHDRAW_EXPIRED: 'The period to withdraw it at no cost from the app has passed.',
         // NEW DESIGN (2026-12-19), the same as Loans and Advance: i_ texts (and m_opp_ for help). The dictionary is ONE for all modules: a repeated key overrides the other.
-        i_hero_k: 'Your investor profile', i_hero_none: 'No profile yet', i_hero_none_sub: 'It is three questions and only you see your answers. Without a profile you cannot show interest in an offer.',
+        i_hero_k: 'Your investor profile', i_hero_none: 'Your investor profile is missing', i_hero_none_sub: 'You fill it in once in My profile and it works for all your services. It is three questions and only you see your answers. Without a profile you cannot show interest in an offer.',
         i_hero_cap: 'Suggested maximum per offer: {n}', i_hero_cap_sub: '10% of your approximate savings. It is so you do not put at risk what you need.',
         i_row_accepts: 'Risk you accept', i_acc_conservative: 'Low only', i_acc_moderate: 'Low and medium', i_acc_aggressive: 'Low, medium and high', i_row_fit: 'Offers that fit you', i_fit_n: '{n} of {m}',
         i_list_h: 'Published offers', i_fit_ok: 'Fits your profile', i_fit_no: 'Outside your profile', i_back: 'Back',
@@ -112,7 +112,7 @@ const TXT = {
         i_vw_rec: 'Recommended', i_vw_ask: 'How do you want to see your amounts?', i_vw_ask_sub: 'It is one choice for Escalera, Advance and Llave. You can change it any time with the three icons at the top.', i_vw_ok: 'Done', i_vw_saved_off: 'Your choice could not be saved; for now it is used on this screen.',
         m_opp_offer: 'Opens this offer to see its details.', m_opp_offer_e: 'To read what it is, what the money is used for and how you exit before taking part.',
         m_opp_pick: 'Goes to choosing how much you want to take part with.', m_opp_pick_e: 'To show interest for $5,000 in this offer.', m_opp_back: 'Goes back one step.', m_opp_back_e: 'From «Review and send» to picking the amount, or from picking the amount to the offer.',
-        m_opp_profile: 'Opens your three investor questions.', m_opp_profile_e: 'To change how long you can leave your money or your savings.', m_opp_vista: 'Changes how amounts are shown: Tabs, Cards or Buttons.', m_opp_vista_e: 'It is saved in your account and also applies to Advance and Llave.',
+        m_opp_profile: 'Takes you to My profile, where your three investor questions are.', m_opp_profile_e: 'You fill them in once; when you save them you come back here.', m_opp_vista: 'Changes how amounts are shown: Tabs, Cards or Buttons.', m_opp_vista_e: 'It is saved in your account and also applies to Advance and Llave.',
         m_opp_vpick: 'Marks the view you prefer.', m_opp_vpick_e: 'Cards shows each amount with the part of your maximum it is.', m_opp_vok: 'Saves your choice and goes on.', m_opp_vok_e: 'You can change it later with the three icons at the top.',
         m_opp_amt: 'Picks this amount.', m_opp_amt_e: 'With $5,000 you will see what part of your suggested maximum it is.', m_opp_other: 'Lets you type an amount that is not in the list.', m_opp_other_e: 'To take part with $3,300.',
         m_opp_tab: 'Switches between the amount and its summary.', m_opp_tab_e: 'To review the summary before going on.', m_opp_continue: 'Goes to «Review and send».', m_opp_continue_e: 'There you check the two boxes and send your interest.',
@@ -143,7 +143,9 @@ window.MiOpp = function MiOpp(H) {
     const freshProfile = (p, back) => ({ horizon: p ? String(p.horizon) : '1', tolerance: p ? String(p.tolerance) : '1', savings: p ? p.savings : 'a', error: '', busy: false, back: back || 'list' });
     const freshPick = () => ({ tab: 'amount', other: false });
     // screen: list (el perfil y las ofertas) → detail (una oferta) → pick (elegir el monto, en la vista que escogió la persona) → confirm (revisar y enviar) · profile (las tres preguntas)
-    const O = { screen: 'list', offers: null, profile: null, limits: { withdrawDays: 5 }, prefs: { view: '' }, vista: '', selId: 0, form: freshForm(), pf: freshProfile(null), pick: freshPick(), error: '', seq: 0 };
+    // pf: Mi perfil (Perfil único, 2026-12-20). El perfil de inversionista se llena SOLO en Mi perfil: Inversiones manda para allá (attachProfile). profileKnown = ya se leyó si la persona tiene perfil.
+    let PF = null;
+    const O = { profileKnown: false, screen: 'list', offers: null, profile: null, limits: { withdrawDays: 5 }, prefs: { view: '' }, vista: '', selId: 0, form: freshForm(), pf: freshProfile(null), pick: freshPick(), error: '', seq: 0 };
     const visible = () => !!(S.me && S.me.opportunities && S.me.opportunities.visible);
     const money = (n) => `$${Number(n).toLocaleString(H.locale())}`;
     const days = () => (O.limits && O.limits.withdrawDays) || 5;
@@ -163,7 +165,7 @@ window.MiOpp = function MiOpp(H) {
         if (code === 'AMOUNT') return T('o_e_AMOUNT');
         return H.errText(e);
     }
-    function reset() { O.screen = 'list'; O.offers = null; O.profile = null; O.selId = 0; O.form = freshForm(); O.pf = freshProfile(null); O.pick = freshPick(); O.vista = ''; O.prefs = { view: '' }; O.error = ''; O.seq += 1; }
+    function reset() { O.screen = 'list'; O.offers = null; O.profile = null; O.profileKnown = false; O.selId = 0; O.form = freshForm(); O.pf = freshProfile(null); O.pick = freshPick(); O.vista = ''; O.prefs = { view: '' }; O.error = ''; O.seq += 1; }
 
     // ---- datos ----
     async function load() {
@@ -172,7 +174,7 @@ window.MiOpp = function MiOpp(H) {
         try {
             const out = await H.api('GET', '/opp/offers');
             if (seq !== O.seq) return;
-            O.offers = out.offers || []; O.profile = out.profile || null; O.limits = out.limits || O.limits; O.prefs = out.prefs || O.prefs;
+            O.offers = out.offers || []; O.profile = out.profile || null; O.profileKnown = true; O.limits = out.limits || O.limits; O.prefs = out.prefs || O.prefs;
         } catch (e) {
             if (seq !== O.seq) return;
             if (bad(e, true)) return;
@@ -387,6 +389,31 @@ window.MiOpp = function MiOpp(H) {
                 <button type="submit" class="mi-ln-go" ${p.busy ? 'disabled' : ''}>${esc(T('o_prof_save'))}</button></form></main>`;
     }
 
+    // ---- Mi perfil (Perfil único): el mismo perfil de tres preguntas, ahora dentro de Cuenta › Mi perfil ----
+    const hasProfile = () => (O.profileKnown ? !!O.profile : null); // null = todavía no se sabe
+    const profileName = () => (O.profile ? profileText(O.profile.result) : '');
+    // Lee (en voz baja) si la persona ya tiene perfil: lo usa la lista de Mi perfil y el formulario
+    let pSeq = 0; // (su propio contador: no debe cancelar la lectura de ofertas que ya va en camino)
+    async function profileLoad() {
+        const seq = ++pSeq;
+        try {
+            const out = await H.api('GET', '/opp/status');
+            if (seq !== pSeq) return;
+            O.profile = out.profile || null; O.profileKnown = true; O.error = '';
+        } catch (e) { if (seq !== pSeq) return; if (bad(e, true)) return; O.error = e && e.code === 'OFFLINE' ? T('offline') : T('o_loading_err'); }
+        if (S.view === 'me-profile' || S.view === 'me-pf-invest') H.render();
+    }
+    function pfOpen() { O.pf = freshProfile(O.profile, 'pf'); if (!O.profileKnown) profileLoad().then(() => { if (S.view === 'me-pf-invest') { O.pf = freshProfile(O.profile, 'pf'); H.render(); } }); }
+    function pfForm() {
+        const p = O.pf;
+        if (!O.profileKnown) return `<section class="mi-card">${O.error ? `<p class="mi-err" role="alert">${esc(O.error)}</p><button type="button" class="mi-btn block" data-act="opp-pf-retry">${esc(T('retry'))}</button>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</section>`;
+        const sel = (field, id, label, values, prefix) => `<div class="mi-field"><label for="${id}">${esc(label)}</label><select id="${id}" data-opp="${field}">${values.map((v) => `<option value="${v}" ${String(p[field]) === String(v) ? 'selected' : ''}>${esc(T(`${prefix}${v}`))}</option>`).join('')}</select></div>`;
+        return `<form class="mi-card" id="mi-opp-profile-form" novalidate><h2>${esc(T('o_prof_card'))}</h2><p class="mi-muted" style="margin:0">${esc(T('o_prof_sub'))}</p>
+            ${sel('horizon', 'mi-opp-pH', T('o_q_h'), ['1', '2', '3'], 'o_a_h')}${sel('tolerance', 'mi-opp-pT', T('o_q_t'), ['1', '2', '3'], 'o_a_t')}${sel('savings', 'mi-opp-pS', T('o_q_s'), ['a', 'b', 'c'], 'o_a_s')}
+            ${p.error ? `<p class="mi-err" role="alert">${esc(p.error)}</p>` : ''}
+            <button type="submit" class="mi-btn block" ${p.busy ? 'disabled' : ''}>${esc(T('o_prof_save'))}</button></form>`;
+    }
+
     function view() {
         if (O.screen === 'profile') return profileView();
         const o = selected();
@@ -419,7 +446,9 @@ window.MiOpp = function MiOpp(H) {
         p.busy = true; p.error = ''; H.render();
         try {
             const out = await H.api('PUT', '/opp/profile', { horizon: Number(p.horizon), tolerance: Number(p.tolerance), savings: p.savings });
-            O.profile = out.profile; p.busy = false; O.screen = p.back === 'detail' ? 'detail' : 'list'; H.render(); H.toast(T('o_prof_saved')); window.scrollTo(0, 0);
+            O.profile = out.profile; O.profileKnown = true; p.busy = false;
+            if (PF && S.view === 'me-pf-invest') { H.toast(T('o_prof_saved')); window.scrollTo(0, 0); PF.saved('invest'); return; } // dentro de Mi perfil: se regresa a la lista (o a Inversiones, si de ahí venía)
+            O.screen = p.back === 'detail' ? 'detail' : 'list'; H.render(); H.toast(T('o_prof_saved')); window.scrollTo(0, 0);
         } catch (e) { p.busy = false; if (bad(e, true)) return; p.error = errText(e); H.render(); }
     }
     function checkInterest(o) {
@@ -470,7 +499,9 @@ window.MiOpp = function MiOpp(H) {
         else if (act === 'opp-other') { O.pick.other = !O.pick.other; H.render(); if (O.pick.other) { const i = document.getElementById('mi-opp-amount'); if (i) i.focus(); } }
         else if (act === 'opp-tab') { if (['amount', 'sum'].includes(el.dataset.t)) { O.pick.tab = el.dataset.t; H.render(); window.scrollTo(0, 0); } }
         else if (act === 'opp-continue') { const o = selected(); if (o && localCheck(o).ok) { O.screen = 'confirm'; O.form.error = ''; H.render(); window.scrollTo(0, 0); } }
-        else if (act === 'opp-profile') { O.pf = freshProfile(O.profile, O.screen === 'detail' ? 'detail' : 'list'); O.screen = 'profile'; H.render(); window.scrollTo(0, 0); }
+        else if (act === 'opp-profile' && PF && PF.openPart('invest', 'opp')) { /* Perfil único: el perfil de inversionista se llena en Mi perfil y, al terminar, regresa aquí */ }
+        else if (act === 'opp-pf-retry') { O.error = ''; H.render(); profileLoad(); }
+        else if (act === 'opp-profile') { O.pf = freshProfile(O.profile, O.screen === 'detail' ? 'detail' : 'list'); O.screen = 'profile'; H.render(); window.scrollTo(0, 0); } // (sin mi-profile.js: se edita aquí, como antes)
         else if (act === 'opp-profile-back') { O.screen = O.pf.back === 'detail' ? 'detail' : 'list'; H.render(); window.scrollTo(0, 0); }
         else if (act === 'opp-withdraw-ask') { S.modal = { type: 'opp-withdraw', id: el.dataset.id }; H.render(); }
         else if (act === 'opp-withdraw-do') await withdraw(el.dataset.id);
@@ -505,6 +536,7 @@ window.MiOpp = function MiOpp(H) {
         if (t.dataset && t.dataset.opp) { O.pf[t.dataset.opp] = t.value; return true; }
         return false;
     }
-    return { visible, reset, enter, view, modal, click, submit, input, change, icon: ICON };
+    const attachProfile = (pf) => { PF = pf; };
+    return { visible, reset, enter, view, modal, click, submit, input, change, icon: ICON, attachProfile, hasProfile, profileName, profileLoad, pfOpen, pfForm };
 };
 })();

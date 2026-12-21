@@ -123,7 +123,7 @@ const D = {
 };
 // «Cuenta» (Daniel, 2026-12-14; antes «Yo»): la lista grande al estilo de las apps de mensajes y cada una de sus pantallas internas. La barra de arriba enseña el nombre de la pantalla donde estás.
 Object.assign(D.es, {
-    ac_profile: 'Editar perfil', ac_verified: 'Celular verificado',
+    ac_profile: 'Mi perfil', ac_verified: 'Celular verificado',
     ac_look: 'Apariencia', ac_look_sub: 'Nombre de la app, color, tema, letra e ícono',
     ac_sec: 'Seguridad', ac_sec_sub: 'PIN y otros aparatos',
     ac_priv: 'Privacidad', ac_priv_sub: 'Lo que ven los negocios',
@@ -146,7 +146,7 @@ Object.assign(D.es, {
     ac_ios_why: 'En iPhone el nombre y el ícono se fijan al agregar la app, por eso hay que ponerla otra vez.', ac_ios_ok: 'Entendido',
 });
 Object.assign(D.en, {
-    ac_profile: 'Edit profile', ac_verified: 'Verified mobile number',
+    ac_profile: 'My profile', ac_verified: 'Verified mobile number',
     ac_look: 'Appearance', ac_look_sub: 'App name, color, theme, text size and icon',
     ac_sec: 'Security', ac_sec_sub: 'PIN and other devices',
     ac_priv: 'Privacy', ac_priv_sub: 'What businesses see',
@@ -254,6 +254,7 @@ function endSession(message, opts) {
     if (cl) { if (opts && opts.purge) cl.purgeLocal(); cl.reset(); } // y lo del Calendario, igual
     if (cn) { if (opts && opts.purge) cn.purgeLocal(); cn.reset(); } // y lo de Conecta (borradores y conversación abierta)
     if (inv) { if (opts && opts.purge) inv.purgeLocal(); inv.reset(); } // lo que Facturas tenía en pantalla se olvida (y, al cerrar sesión a propósito, lo guardado sin enviar)
+    if (pf) pf.reset(); // y lo de Mi perfil (Sobre mí) que se había leído
     if (fin) { if (opts && opts.purge) fin.purgeLocal(); fin.reset(); } // lo que Finanzas tenía en pantalla se olvida
     if (sp) sp.reset(); // y lo de Espacios compartidos también
     if (ico) ico.reset(); // y la imagen del ícono que se estaba armando
@@ -346,6 +347,12 @@ const ico = typeof window.MiIcon === 'function'
 const look = typeof window.MiLook === 'function'
     ? window.MiLook({ S, T, esc, person, saveProfile, render, root, store, ACCENTS, hexOf, inkOn, toast: (text) => toast(text), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
+// Mi perfil (Perfil único, Daniel 2026-12-20): la lista de partes (foto y nombre, Sobre mí, perfil de inversionista, razones sociales, celular), «Sobre mí» y sus datos; mi-profile.js tampoco hace nada por su cuenta (sin él «Editar perfil» queda como siempre). Inversiones y Facturas mandan aquí lo que antes llenaban por su lado.
+const pf = typeof window.MiProfile === 'function'
+    ? window.MiProfile({ S, T, esc, api, rawGet, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), person: () => person(),
+        mods: () => ({ opp, inv }), openMe: (view) => openMe(view), meScreen: (body, act) => meScreen(body, act), basicView: () => profileView(), goOpp: () => gotoTab('opp'), openInv: () => { if (inv) inv.open(); } })
+    : null;
+if (pf) { if (opp) opp.attachProfile(pf); if (inv) inv.attachProfile(pf); }
 // Actividad (la 3.ª pestaña de la barra de abajo; la constante se llama «actv» porque el manejador de clics ya usa «act» para el data-act): mi-act.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale (nunca una pantalla vacía). Devuelve { visible, view, enter, badge, click, submit, input, change, afterMe, reset }.
 // Aliados (Daniel, 2026-12-15; la pestaña entre Servicios y Actividad): los negocios de SGN que ofrecen sus servicios y la persona puede pedir. mi-allies.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale. Devuelve { visible, view, enter, modal, focus, click, input, reset }.
 const al = typeof window.MiAllies === 'function'
@@ -853,8 +860,15 @@ const ME_SCREENS = {
     'me-profile': ['ac_profile', () => profileView()], 'me-look': ['ac_look', () => lookView()], 'me-security': ['ac_sec', () => securityView()], 'me-privacy': ['ac_priv', () => privacyView()],
     'me-idle': ['lk_title', () => (lk ? lk.settingsView() : '')], 'me-notif': ['ac_notif', () => notifView()], 'me-data': ['ac_data', () => dataView()], 'me-help': ['ac_help', () => helpView()], 'me-legal': ['ac_legal', () => legalView()], 'me-support': ['sup_title', () => (sup ? sup.view() : '')],
 };
-const meBack = () => `<div class="mi-backbar" style="padding:0 0 .1rem"><button type="button" class="mi-btn ghost small" data-act="me-back">‹ ${esc(T('back'))}</button></div>`;
-const meScreen = (body) => `<main class="mi-main">${meBack()}${body}</main>`;
+// Mi perfil (Perfil único, 2026-12-20): «Mi perfil» pasa a ser la lista de partes y cada parte tiene su pantalla; sin mi-profile.js todo queda como antes («Editar perfil» = foto, nombre, apodo y saludo)
+if (pf) {
+    Object.assign(ME_SCREENS, {
+        'me-profile': ['ac_profile', () => pf.overview()], 'me-pf-basic': ['pf_basic', () => pf.basicView()], 'me-pf-about': ['pf_about', () => pf.aboutView()],
+        'me-pf-invest': ['pf_invest', () => pf.investView()], 'me-pf-ents': ['pf_ents', () => pf.entsView()],
+    });
+}
+const meBack = (act) => `<div class="mi-backbar" style="padding:0 0 .1rem"><button type="button" class="mi-btn ghost small" data-act="${act || 'me-back'}">‹ ${esc(T('back'))}</button></div>`;
+const meScreen = (body, act) => `<main class="mi-main">${meBack(act)}${body}</main>`;
 function meView() {
     const v = S.me.verify;
     const verified = !!(v && v.enabled && v.verified);
@@ -874,7 +888,7 @@ function profileView() {
         <section class="mi-card">
             <div class="mi-field"><label for="mi-f-name">${esc(T('realName'))}</label><input id="mi-f-name" type="text" data-field="name" maxlength="${lim.name}" autocomplete="name" value="${esc(p.name)}"><span class="mi-muted">${esc(T('realNameHint'))}</span></div>
             <div class="mi-field"><label for="mi-f-nick">${esc(T('nickname'))}</label><input id="mi-f-nick" type="text" data-field="nickname" maxlength="${lim.nickname}" autocomplete="off" value="${esc(p.nickname)}"><span class="mi-muted">${esc(T('nicknameHint'))}</span></div>
-            <div class="mi-field"><span class="mi-label">${esc(T('greeting'))}</span>${seg('pick-greeting', p.greeting, [['f', T('greetOptF')], ['m', T('greetOptM')], ['n', T('greetOptN')], ['t', T('greetOptT')]])}</div></section>`);
+            <div class="mi-field"><span class="mi-label">${esc(T('greeting'))}</span>${seg('pick-greeting', p.greeting, [['f', T('greetOptF')], ['m', T('greetOptM')], ['n', T('greetOptN')], ['t', T('greetOptT')]])}</div></section>`, pf ? 'pf-back' : '');
 }
 // Apariencia: nombre de la app, color, tema, tamaño del texto, «Lo que sigue», orden de los servicios e ícono. Todo se ve al instante y se guarda en la cuenta.
 function lookView() {
@@ -899,8 +913,8 @@ function privacyView() {
 }
 // Almacenamiento y datos: descargar o borrar lo que la persona guardó en Finanzas, Espacios y Facturas (las tarjetas de siempre, ahora juntas)
 function dataView() {
-    const m = S.me; const hasAny = !!((m.finance && m.finance.hasData) || (m.spaces && m.spaces.hasData) || (m.invoices && m.invoices.hasData) || (m.notes && m.notes.hasData) || (m.calendar && m.calendar.hasData));
-    const cards = `${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}${nt ? nt.dataCard() : ''}${cl ? cl.dataCard() : ''}`;
+    const m = S.me; const hasAny = !!((m.finance && m.finance.hasData) || (m.spaces && m.spaces.hasData) || (m.invoices && m.invoices.hasData) || (m.notes && m.notes.hasData) || (m.calendar && m.calendar.hasData) || (m.about && (m.about.hasData || m.about.optIn)));
+    const cards = `${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}${nt ? nt.dataCard() : ''}${cl ? cl.dataCard() : ''}${pf ? pf.dataCard() : ''}`;
     if (cards) return meScreen(cards);
     return meScreen(hasAny ? `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>` : `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('ac_dataNone'))}</p></section>`);
 }
@@ -931,6 +945,7 @@ async function saveNotifPref(cat, on) {
 function openMe(view) {
     S.tab = 'me'; S.view = view; S.secOpen = false; S.modal = null;
     if (view === 'me-look') S.lookName0 = person().appName;
+    if (view === 'me-profile' && pf) pf.enter(); // Mi perfil: se leen (en voz baja) las partes que viven en Inversiones y Facturas
     if (view === 'me-notif') { S.prefs = S.prefs || null; loadPrefs(); if (pu) pu.enter(); }
     if (view === 'me-idle' && lk) lk.enter();
     if (view === 'me-help' || view === 'me-legal') loadLegal();
@@ -1039,6 +1054,7 @@ function modalView() {
     if (adv && /^adv-/.test(m.type)) return adv.modal(m);
     if (ln && /^ln-/.test(m.type)) return ln.modal(m);
     if (inv && /^inv-/.test(m.type)) return inv.modal(m);
+    if (pf && /^pf-/.test(m.type)) return pf.modal(m);
     if (nt && /^nt-/.test(m.type)) return nt.modal(m);
     if (cl && /^cal-/.test(m.type)) return cl.modal(m);
     if (cn && /^conn-/.test(m.type)) return cn.modal(m);
@@ -1121,7 +1137,7 @@ function render() {
     if (ico) ico.afterRender(); // la tarjeta del ícono dibuja su vista previa cuando ya está en pantalla
     if (home && home.after && !S.view && S.tab === 'home') home.after(); // la tarjeta del anillo: todas sus vistas miden lo mismo de alto
     if (fin && fin.after) fin.after(); // las pestañas de Finanzas se deslizan de lado: vuelven a donde estaban
-    if (S.view === 'me-profile' && S.token && S.me && !S.me.mustChange) syncPhotos(); // Mis fotos guardadas: se piden al abrir Editar perfil y cuando cambia la foto
+    if (S.view === (pf ? 'me-pf-basic' : 'me-profile') && S.token && S.me && !S.me.mustChange) syncPhotos(); // Mis fotos guardadas: se piden al abrir Editar perfil y cuando cambia la foto
 }
 
 // ---------- datos ----------
@@ -1219,7 +1235,7 @@ async function loadPhotos() {
     try { const out = await api('GET', '/photos'); S.photos = { list: Array.isArray(out.photos) ? out.photos : [], max: Number(out.max) || 6 }; S.photosErr = false; }
     catch (e) { if (fail(e, true)) { S.photosBusy = false; return; } S.photosErr = true; }
     S.photosVer = ver; S.photosBusy = false;
-    if (S.token && S.me && S.view === 'me-profile' && (!S.modal || S.modal.type === 'ph-list') && !S.crop && !isTyping()) render();
+    if (S.token && S.me && S.view === (pf ? 'me-pf-basic' : 'me-profile') && (!S.modal || S.modal.type === 'ph-list') && !S.crop && !isTyping()) render();
 }
 function syncPhotos() {
     const p = person();
@@ -1397,6 +1413,7 @@ root.addEventListener('click', async (event) => {
     if (adv && /^adv-/.test(act)) { if (ln && act === 'adv-section') ln.reset(); await adv.click(act, el); return; }
     if (ln && /^ln-/.test(act)) { if (act === 'ln-section' && adv) adv.reset(); await ln.click(act, el); return; }
     if (inv && /^inv-/.test(act)) { await inv.click(act, el); return; }
+    if (pf && /^pf-/.test(act)) { await pf.click(act, el); return; }
     if (nt && /^nt-/.test(act)) { await nt.click(act, el); return; }
     if (cl && /^cal-/.test(act)) { await cl.click(act, el); return; }
     if (cn && /^conn-/.test(act)) { await cn.click(act, el); return; }
@@ -1493,6 +1510,7 @@ root.addEventListener('submit', (event) => {
     else if (adv && /^mi-adv-/.test(event.target.id)) adv.submit(event.target);
     else if (ln && /^mi-ln-/.test(event.target.id)) ln.submit(event.target);
     else if (inv && /^mi-inv-/.test(event.target.id)) inv.submit(event.target);
+    else if (pf && /^mi-pf-/.test(event.target.id)) pf.submit(event.target);
     else if (nt && /^mi-nt-/.test(event.target.id)) nt.submit(event.target);
     else if (cl && /^mi-cal-/.test(event.target.id)) cl.submit(event.target);
     else if (vf && /^mi-vf-/.test(event.target.id)) vf.submit(event.target);
@@ -1508,6 +1526,7 @@ root.addEventListener('input', (event) => {
     if (adv && adv.input(event)) return;
     if (ln && ln.input(event)) return;
     if (inv && inv.input(event)) return;
+    if (pf && pf.input(event)) return;
     if (nt && nt.input(event)) return;
     if (cl && cl.input(event)) return;
     if (cn && cn.input(event)) return;
@@ -1541,6 +1560,7 @@ root.addEventListener('change', (event) => {
     if (adv && adv.change(event)) return;
     if (ln && ln.change(event)) return;
     if (inv && inv.change(event)) return;
+    if (pf && pf.change(event)) return;
     if (nt && nt.change(event)) return;
     if (cl && cl.change(event)) return;
     if (lrn && lrn.change(event)) return;
