@@ -155,10 +155,7 @@ module.exports = function createEndActivityDb(db) {
             base: 's.person_id = ? AND v.hidden = 0 AND v.client_id IN (SELECT client_id FROM ec_person_links WHERE person_id = ?)', baseArgs: (p) => [p, p], ts: 's.seen_at', key: "('ln:' || s.video_id)",
             select: 's.video_id AS id, v.title AS title',
             map: (r) => ({ kind: 'learn_seen', attn: false, target: { service: 'learn' }, params: { title: r.title } }) },
-        // Fechas especiales que empezaron (festivas o de SGN): solo registro, sin botones que programen nada
-        { id: 'dates_ev', cat: 'dates', fmt: 'A', from: 'ec_person_events', base: `person_id = ? AND kind IN (${eventIn('dates')})`, baseArgs: (p) => [p], ts: 'created_at', key: "('ev:' || id)",
-            select: 'id, kind, params',
-            map: (r) => ({ kind: r.kind, attn: false, target: { service: 'dates' }, params: parseJson(r.params) }) },
+        // (2026-12-20) Las fechas especiales que empezaron ya NO salen en Actividad: son de «Novedades». El registro sigue guardado en ec_person_events, solo no se muestra.
         { id: 'acct_ev', cat: 'acct', fmt: 'A', from: 'ec_person_events', base: `person_id = ? AND kind IN (${eventIn('acct')})`, baseArgs: (p) => [p], ts: 'created_at', key: "('ev:' || id)",
             select: 'id, kind, params',
             map: (r) => ({ kind: r.kind, attn: false, target: { service: 'acct' }, params: parseJson(r.params) }) },

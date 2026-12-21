@@ -223,6 +223,7 @@ module.exports = function createEndDatesDb(db, { endPersons, platform, allies } 
     }
 
     // «Hoy»: lo que va en el encabezado de Servicios, y la «Próxima» fecha
+    const RECENT_DAYS = 7; // los días de atrás que enseña «Antes» en Novedades
     function todayFor(personId, clientDate, lang, nowMs, net) {
         const today = todayOf(clientDate, nowMs); lang = langOf(lang);
         const on = festiveOn(personId);
@@ -239,7 +240,10 @@ module.exports = function createEndDatesDb(db, { endPersons, platform, allies } 
         }
         cands.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.order - b.order));
         const next = cands[0] ? { source: cands[0].view.source, key: cands[0].view.key || '', id: cands[0].view.id || 0, date: cands[0].date, name: cands[0].view.name } : null;
-        return { today, festiveOn: on, current, next, services: on ? servicesOn(today, lang) : {}, allies: alliesOn(net, today, lang) };
+        // «Antes» de Novedades (2026-12-20): la celebración de la plataforma de cada uno de los últimos 7 días (solo lo que ya pasó; nada propio ni de aliados)
+        const recent = [];
+        if (on) for (let i = 1; i <= RECENT_DAYS; i += 1) { const date = cal.addDays(today, -i); const v = platformCurrent(date, lang, true); if (v) recent.push({ date, source: v.source, key: v.key || '', name: v.name, dayIndex: v.dayIndex, days: v.days, unit: v.unit }); }
+        return { today, festiveOn: on, current, next, recent, services: on ? servicesOn(today, lang) : {}, allies: alliesOn(net, today, lang) };
     }
     // «Fechas especiales»: el interruptor, sus fechas y las próximas festivas
     function listFor(personId, clientDate, lang, nowMs, net) {

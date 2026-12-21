@@ -12,7 +12,7 @@
 (function () {
 'use strict';
 
-const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'biz', 'learn', 'acct', 'dates', 'note'];
+const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'biz', 'learn', 'acct', 'note']; // «dates» (Fechas especiales) ya no está: eso es de Novedades
 const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const ICON = {
     fin: svg('<path d="M3 7a2 2 0 0 1 2-2h12v4"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1"/>'),

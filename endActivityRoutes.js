@@ -63,9 +63,9 @@ module.exports = function registerEndActivityRoutes(app, deps) {
         if (n.source === 'space') return { ...base, kind: `note_space_${safeKind(n.kind)}`, target: { service: 'space' }, params: {} };
         if (n.source === 'appt') return { ...base, kind: n.kind === 'cancelled' ? 'note_appt_cancelled' : 'note_appt_confirmed', target: { service: 'biz', id: n.linkId }, params: { businessName: n.businessName || '', serviceName: n.serviceName || '', date: n.date || '', time: n.time || '' } };
         if (n.source === 'learn') return { ...base, kind: 'note_video', target: { service: 'learn' }, params: { businessName: n.businessName || '', title: n.title || '' } };
-        if (n.source === 'offer') return { ...base, kind: 'note_offer', target: { service: 'biz', id: n.linkId }, params: { businessName: n.businessName || '', title: n.title || '' } };
         // la frase del día (Novedades, 2026-12-17): queda en el historial, en los dos idiomas, y lleva a Novedades; no es algo «por atender»
-        if (n.source === 'phrase') return { ...base, attn: false, kind: 'note_phrase', target: { service: 'dates' }, params: { textEs: String(n.textEs || '').slice(0, 200), textEn: String(n.textEn || '').slice(0, 200) } };
+        // La frase del día, las celebraciones y las ofertas nuevas de los aliados son de «Novedades» (marketing), no de lo que la persona hace: no entran a Actividad (Daniel, 2026-12-20)
+        if (n.source === 'phrase' || n.source === 'dates' || n.source === 'offer') return null;
         return null;
     }
     // mode: 'all' | 'only' (solo sin leer) | 'exclude' (solo leídos); mismas reglas de periodo y cursor que las demás fuentes

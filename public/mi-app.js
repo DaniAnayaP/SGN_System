@@ -124,7 +124,10 @@ const D = {
 // «Cuenta» (Daniel, 2026-12-14; antes «Yo»): la lista grande al estilo de las apps de mensajes y cada una de sus pantallas internas. La barra de arriba enseña el nombre de la pantalla donde estás.
 Object.assign(D.es, {
     ac_profile: 'Editar perfil', ac_verified: 'Celular verificado',
-    ac_look: 'Apariencia', ac_look_sub: 'Nombre de la app, color, tema, letra e ícono',
+    ac_look: 'Apariencia', ac_look_sub: 'Color, tema, letra y orden de tus servicios',
+    ac_app: 'Mi app en el celular', ac_app_sub: 'Nombre, ícono e instalación',
+    appLead: 'Aquí eliges cómo se ve tu app en la pantalla de inicio de tu celular.', appInstalled: 'Ya está instalada', appInstalledSub: 'La abres desde su ícono, como cualquier app.',
+    lookFindT: '¿Buscas el nombre o el ícono?', lookFindS: 'Ahora están en «Mi app en el celular».',
     ac_sec: 'Seguridad', ac_sec_sub: 'PIN y otros aparatos',
     ac_priv: 'Privacidad', ac_priv_sub: 'Lo que ven los negocios',
     ac_notif: 'Notificaciones', ac_notif_sub: 'Qué avisos quieres recibir',
@@ -147,7 +150,10 @@ Object.assign(D.es, {
 });
 Object.assign(D.en, {
     ac_profile: 'Edit profile', ac_verified: 'Verified mobile number',
-    ac_look: 'Appearance', ac_look_sub: 'App name, color, theme, text size and icon',
+    ac_look: 'Appearance', ac_look_sub: 'Color, theme, text size and order of your services',
+    ac_app: 'My app on my phone', ac_app_sub: 'Name, icon and installation',
+    appLead: 'Here you choose how your app looks on your phone’s home screen.', appInstalled: 'It is already installed', appInstalledSub: 'You open it from its icon, like any other app.',
+    lookFindT: 'Looking for the name or the icon?', lookFindS: 'They are now in “My app on my phone”.',
     ac_sec: 'Security', ac_sec_sub: 'PIN and other devices',
     ac_priv: 'Privacy', ac_priv_sub: 'What businesses see',
     ac_notif: 'Notifications', ac_notif_sub: 'Which notices you want to get',
@@ -844,13 +850,14 @@ const ACI = {
     clock: aSvg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     bell: aSvg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
     heart: aSvg('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>'),
+    phone: aSvg('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>'),
     scale: aSvg('<path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0z"/>'),
 };
 const acRow = (o) => `<button type="button" class="mi-wr${o.danger ? ' dng' : ''}" data-act="${o.act}"${o.attrs ? ` ${o.attrs}` : ''}><i class="mi-wi" aria-hidden="true">${ACI[o.icon]}</i><span class="mi-wt"><b>${esc(o.title)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span>${o.value ? `<span class="mi-val">${esc(o.value)}</span>` : ''}${o.go === false ? '' : `<i class="mi-chv" aria-hidden="true">${ACI.chev}</i>`}</button>`;
 const openRow = (view, icon, title, sub) => acRow({ act: 'me-open', attrs: `data-view="${view}"`, icon, title, sub });
 // Cada pantalla interna de Cuenta: su vista (para el título de la barra de arriba y para dibujarla)
 const ME_SCREENS = {
-    'me-profile': ['ac_profile', () => profileView()], 'me-look': ['ac_look', () => lookView()], 'me-security': ['ac_sec', () => securityView()], 'me-privacy': ['ac_priv', () => privacyView()],
+    'me-profile': ['ac_profile', () => profileView()], 'me-look': ['ac_look', () => lookView()], 'me-app': ['ac_app', () => appView()], 'me-security': ['ac_sec', () => securityView()], 'me-privacy': ['ac_priv', () => privacyView()],
     'me-idle': ['lk_title', () => (lk ? lk.settingsView() : '')], 'me-notif': ['ac_notif', () => notifView()], 'me-data': ['ac_data', () => dataView()], 'me-help': ['ac_help', () => helpView()], 'me-legal': ['ac_legal', () => legalView()], 'me-support': ['sup_title', () => (sup ? sup.view() : '')],
 };
 const meBack = () => `<div class="mi-backbar" style="padding:0 0 .1rem"><button type="button" class="mi-btn ghost small" data-act="me-back">‹ ${esc(T('back'))}</button></div>`;
@@ -861,9 +868,8 @@ function meView() {
     const legal = !!(S.legal && (S.legal.privacy || S.legal.terms));
     return `<main class="mi-main">
         <div class="mi-chips">${verified ? `<span class="mi-pill ok"><i aria-hidden="true">${ACI.check}</i>${esc(T('ac_verified'))}</span>` : ''}<button type="button" class="mi-pill edit" data-act="me-open" data-view="me-profile">${esc(T('ac_profile'))}<i aria-hidden="true">${ACI.chev}</i></button></div>
-        <div class="mi-wl">${openRow('me-look', 'brush', T('ac_look'), T('ac_look_sub'))}${openRow('me-security', 'shield', T('ac_sec'), T('ac_sec_sub'))}${openRow('me-privacy', 'eye', T('ac_priv'), T('ac_priv_sub'))}${openRow('me-notif', 'bell', T('ac_notif'), T('ac_notif_sub'))}${acRow({ act: 'lang', attrs: `data-lang="${lang === 'es' ? 'en' : 'es'}"`, icon: 'globe', title: T('lang'), value: lang === 'es' ? 'Español' : 'English' })}${openRow('me-data', 'data', T('ac_data'), T('ac_data_sub'))}</div>
+        <div class="mi-wl">${openRow('me-look', 'brush', T('ac_look'), T('ac_look_sub'))}${openRow('me-app', 'phone', T('ac_app'), T('ac_app_sub'))}${openRow('me-security', 'shield', T('ac_sec'), T('ac_sec_sub'))}${openRow('me-privacy', 'eye', T('ac_priv'), T('ac_priv_sub'))}${openRow('me-notif', 'bell', T('ac_notif'), T('ac_notif_sub'))}${acRow({ act: 'lang', attrs: `data-lang="${lang === 'es' ? 'en' : 'es'}"`, icon: 'globe', title: T('lang'), value: lang === 'es' ? 'Español' : 'English' })}${openRow('me-data', 'data', T('ac_data'), T('ac_data_sub'))}</div>
         <div class="mi-wl">${openRow('me-help', 'help', T('ac_help'), T('ac_help_sub'))}${acRow({ act: 'invite', icon: 'heart', title: T('ac_invite'), sub: T('ac_invite_sub'), go: false })}${legal ? openRow('me-legal', 'scale', T('ac_legal'), T('ac_legal_sub')) : ''}</div>
-        ${installCard()}
         <div class="mi-wl">${acRow({ act: 'logout', icon: 'out', title: T('logout'), go: false })}${acRow({ act: 'delete-ask', icon: 'trash', title: T('deleteAcct'), danger: true, go: false })}</div></main>`;
 }
 // Editar perfil: la foto, el nombre, el apodo y el saludo (la foto la dibuja photoBlock, que no cambia)
@@ -878,15 +884,24 @@ function profileView() {
 }
 // Apariencia: nombre de la app, color, tema, tamaño del texto, «Lo que sigue», orden de los servicios e ícono. Todo se ve al instante y se guarda en la cuenta.
 function lookView() {
-    const p = person(); const lim = S.me.limits; const links = orderedLinks();
+    const p = person(); const links = orderedLinks();
     return meScreen(`<p class="mi-muted" style="margin:0">${esc(T('liveHint'))}</p>
         <section class="mi-card">
-            <div class="mi-field"><label for="mi-f-app">${esc(T('appName'))}</label><input id="mi-f-app" type="text" data-field="appName" maxlength="${lim.appName}" autocomplete="off" value="${esc(p.appName)}"><span class="mi-muted">${esc(T('appNameHint'))}</span></div>
             <div class="mi-field"><span class="mi-label">${esc(T('accent'))}</span>${accentRow(p.accent)}</div>
             <div class="mi-field"><span class="mi-label">${esc(T('theme'))}</span>${seg('pick-theme', p.theme, [['auto', T('themeAuto')], ['light', T('themeLight')], ['dark', T('themeDark')]])}</div>
             ${look ? look.sizeField(p) : `<div class="mi-field"><span class="mi-label">${esc(T('textSize'))}</span>${seg('pick-size', p.size >= 120 ? 'large' : 'normal', [['normal', T('sizeNormal')], ['large', T('sizeLarge')]])}</div>`}</section>
         <section class="mi-card"><label class="mi-switch"><strong>${esc(T('showNext'))}</strong><input type="checkbox" data-field="showNext" ${p.showNext ? 'checked' : ''}></label>
-            ${links.length ? `<h3>${esc(T('orderTitle'))}</h3><div class="mi-list">${links.map((l, i) => `<div class="mi-svc">${svcLogo(l)}<div class="mi-svc-body"><strong>${esc(l.name)}</strong></div><div class="mi-svc-actions"><button type="button" class="mi-icon-btn" data-act="move-up" data-id="${l.id}" aria-label="${esc(T('moveUp'))}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="mi-icon-btn" data-act="move-down" data-id="${l.id}" aria-label="${esc(T('moveDown'))}" ${i === links.length - 1 ? 'disabled' : ''}>↓</button><input type="checkbox" data-link-visible="${l.id}" aria-label="${esc(T('visibleHome'))}" ${p.hidden.includes(l.id) ? '' : 'checked'}></div></div>`).join('')}</div>` : ''}</section>${ico ? ico.card() : ''}`);
+            ${links.length ? `<h3>${esc(T('orderTitle'))}</h3><div class="mi-list">${links.map((l, i) => `<div class="mi-svc">${svcLogo(l)}<div class="mi-svc-body"><strong>${esc(l.name)}</strong></div><div class="mi-svc-actions"><button type="button" class="mi-icon-btn" data-act="move-up" data-id="${l.id}" aria-label="${esc(T('moveUp'))}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="mi-icon-btn" data-act="move-down" data-id="${l.id}" aria-label="${esc(T('moveDown'))}" ${i === links.length - 1 ? 'disabled' : ''}>↓</button><input type="checkbox" data-link-visible="${l.id}" aria-label="${esc(T('visibleHome'))}" ${p.hidden.includes(l.id) ? '' : 'checked'}></div></div>`).join('')}</div>` : ''}</section>
+        <div class="mi-wl">${openRow('me-app', 'phone', T('lookFindT'), T('lookFindS'))}</div>`);
+}
+// Mi app en el celular (Daniel, 2026-12-20: «separar de Apariencia la app de descarga, se confunde con el diseño de la app»): lo de la app instalada en el celular —su nombre, su ícono con la banda «by Geipsa» y cómo instalarla—; Apariencia se queda con el diseño de adentro.
+function appView() {
+    const p = person(); const lim = S.me.limits;
+    const done = isStandalone() ? `<section class="mi-card"><p style="margin:0"><strong>${esc(T('appInstalled'))}</strong></p><p class="mi-muted" style="margin:0">${esc(T('appInstalledSub'))}</p></section>` : '';
+    return meScreen(`<p class="mi-muted" style="margin:0">${esc(T('appLead'))}</p>${done}
+        <section class="mi-card">
+            <div class="mi-field"><label for="mi-f-app">${esc(T('appName'))}</label><input id="mi-f-app" type="text" data-field="appName" maxlength="${lim.appName}" autocomplete="off" value="${esc(p.appName)}"><span class="mi-muted">${esc(T('appNameHint'))}</span></div></section>
+        ${ico ? ico.card() : ''}${installCard()}`);
 }
 // Seguridad: cambiar el PIN, cerrar la sesión en otros aparatos y la verificación del celular
 const securityView = () => meScreen(`${lk && S.me.lock ? `<div class="mi-wl">${openRow('me-idle', 'clock', T('lk_title'), lk.summary())}</div>` : ''}${securityCard()}${vf ? vf.card() : ''}`);
@@ -930,7 +945,7 @@ async function saveNotifPref(cat, on) {
 }
 function openMe(view) {
     S.tab = 'me'; S.view = view; S.secOpen = false; S.modal = null;
-    if (view === 'me-look') S.lookName0 = person().appName;
+    if (view === 'me-look' || view === 'me-app') S.lookName0 = person().appName;
     if (view === 'me-notif') { S.prefs = S.prefs || null; loadPrefs(); if (pu) pu.enter(); }
     if (view === 'me-idle' && lk) lk.enter();
     if (view === 'me-help' || view === 'me-legal') loadLegal();
@@ -1378,6 +1393,7 @@ function gotoTab(tab, keep) {
     if (adv && tab === 'opp') adv.reset();
     if (ln && tab === 'opp') ln.reset();
     S.tab = tab; S.view = S.view === 'wizard' ? 'wizard' : ''; S.secOpen = false; render();
+    if (tab === 'news') window.scrollTo(0, 0); // Novedades siempre se abre arriba, donde está «Hoy» (Daniel, 2026-12-20)
     if (S.tab === 'me') loadLegal(); // ¿SGN ya publicó el Aviso de privacidad y los Términos? (el bloque solo sale si sí)
     if (S.tab === 'opp' && opp && opp.visible()) opp.enter(); // (con solo Préstamos abierto, Inversiones no se pide)
     if (S.tab === 'learn' && lrn) lrn.enter();

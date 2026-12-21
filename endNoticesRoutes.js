@@ -56,7 +56,8 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
     // La bandeja de UNA persona: lo más nuevo primero. Un aviso está leído si es de Espacios y ya lo vio, o si es más viejo que el sello «avisos vistos hasta».
     // Cuenta › Notificaciones: solo salen las categorías que la persona dejó activas (todas, de inicio). Un tipo de aviso que no es de ninguna categoría conocida se queda.
     const wants = (person, category) => (person.noticePrefs || {})[category] !== false;
-    function collect(person) {
+    // opts.push = true: la frase del día y las celebraciones que empiezan SOLO se juntan para el aviso al teléfono (Cuenta › Notificaciones › «Novedades»). Ya no salen en la campana ni en Actividad (Daniel, 2026-12-20: eso es de la pantalla «Novedades»).
+    function collect(person, opts) {
         const seenAt = person.noticesSeenAt || '';
         const all = [
             ...(spaceRoutes && wants(person, 'space') ? spaceRoutes.noticesFor(person) : []),
@@ -68,7 +69,7 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
             ...(umbralRoutes ? umbralRoutes.noticesFor(person) : []), // lo que el equipo decidió de su pago al contratar: tampoco se apaga (es la respuesta a lo que ella pidió)
             ...(datesRoutes ? datesRoutes.noticesFor(person) : []), // sus «Recordarme» de «Ver celebración» que ya llegaron: tampoco se apagan (ella los pidió)
             ...(calendarRoutes ? calendarRoutes.noticesFor(person) : []), // sus «Avisarme antes» del Calendario que ya llegaron: tampoco se apagan aquí (ella los pidió; el nivel en el teléfono sí se elige)
-            ...(wants(person, 'news') ? newsNotices(person) : []), // la frase del día y las celebraciones que empiezan (Cuenta › Notificaciones › «Novedades»)
+            ...(opts && opts.push && wants(person, 'news') ? newsNotices(person) : []), // la frase del día y las celebraciones que empiezan: solo para el teléfono (Cuenta › Notificaciones › «Novedades»)
         ].map((n) => ({ ...n, read: n.source === 'space' || n.source === 'notes' ? !!n.read || (!!seenAt && n.at <= seenAt) : !!seenAt && n.at <= seenAt }));
         all.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : (a.key < b.key ? 1 : -1)));
         return all.slice(0, MAX_NOTICES);

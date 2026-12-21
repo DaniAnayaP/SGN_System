@@ -230,7 +230,7 @@
 
         // al cerrar sesión se olvida todo lo que se armó (una imagen elegida no debe verla otra cuenta en el mismo aparato)
         function reset() { st = null; srv = null; drag = null; applyHead(); }
-        function afterRender() { if (S.view === 'me-look' && S.me && document.getElementById('mi-ico-prev')) paint(); }
+        function afterRender() { if (S.view === 'me-app' && S.me && document.getElementById('mi-ico-prev')) paint(); }
         return { card, click, input, change, applyHead, afterRender, reset };
     };
 })();
