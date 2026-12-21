@@ -27520,6 +27520,8 @@ const endPersonTickets = require('./endPersonTicketsDb')(db, { endPersons });
 // UMBRAL (Daniel, 2026-12-15): «Probar mes de prueba» y «Contratar» de cada servicio de la App 2: sus tablas umbral_service_settings (configuración, se conserva en el Reinicio) y umbral_service_access (lo que hizo cada persona)
 // viven en endUmbralServicesDb.js, junto con la PUERTA única `can(personaId, servicio)` que usan las rutas de Finanzas, Facturas, Inversiones, Préstamos y Plan Equipo.
 const endUmbral = require('./endUmbralServicesDb')(db, { endPersons });
+// REVISIÓN AUTOMÁTICA DEL COMPROBANTE (Daniel, 2026-12-21): lee el comprobante en el servidor (endProofOcr.js, local) y compara cuenta, concepto, monto, fecha y «ya se usó»; solo AVISA a quien decide en Cobro (Web). Ver endProofReview.js.
+const endProofReview = require('./endProofReview')({ store: endUmbral });
 // UMBRAL › PROSPECTOS (Daniel, 2026-12-16): lo que ofrece SGN llega a SGN como prospecto con seguimiento («Que me contacten» en la App 2 y la pantalla Web › UMBRAL › Prospectos); tablas umbral_prospects y umbral_prospect_events.
 // Probar y pedir contratar (endUmbral) también dejan al prospecto, sin permiso de contacto. Nunca guarda tarjetas ni mueve dinero.
 const endUmbralProspects = require('./endUmbralProspectsDb')(db, { endPersons, endUmbral });
@@ -27559,7 +27561,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endTrain, training, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endTrain, training, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

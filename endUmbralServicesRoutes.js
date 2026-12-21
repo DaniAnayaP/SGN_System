@@ -26,7 +26,7 @@ const STATUS_OF = { NOT_FOUND: 404, NOT_READY: 409, CLOSED: 403, ALREADY_OPEN: 4
 const PROOF_SIDE = 1600; // la imagen se reduce a este lado máximo (un comprobante se lee bien, y pesa poco)
 
 module.exports = function registerEndUmbralServicesRoutes(app, deps) {
-    const { rateLimit, endUmbral: store, endUmbralProspects: prospects, withPerson, secure, pageLimiter, extraSummary } = deps;
+    const { rateLimit, endUmbral: store, endUmbralProspects: prospects, endProofReview: reviewer, withPerson, secure, pageLimiter, extraSummary } = deps;
     const writeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const proofLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `pp${req.mi.person.id}` });
     const bad = (res, code, extra = {}) => res.status(STATUS_OF[code] || 400).json({ code, ...extra });
@@ -104,6 +104,8 @@ module.exports = function registerEndUmbralServicesRoutes(app, deps) {
         } catch { return bad(res, 'PROOF'); }
         const out = store.saveProof(req.mi.person.id, svc, { mime: 'image/jpeg', data });
         if (out.error) return bad(res, out.error);
+        // La revisión automática del comprobante se hace DESPUÉS, en segundo plano: la respuesta de la persona no espera nada de esto ni cambia (jamás se le enseña el resultado; es un aviso para el equipo)
+        if (reviewer && out.accessId) { try { reviewer.queue(out.accessId); } catch { /* sin revisión automática el comprobante igual llegó */ } }
         noStore(res);
         return res.json({ ok: true, payment: store.paymentFor(req.mi.person.id, svc), service: fullOf(req.mi.person, svc), umbral: meSummary(req.mi.person) });
     });

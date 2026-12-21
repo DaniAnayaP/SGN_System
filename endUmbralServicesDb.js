@@ -65,6 +65,10 @@ const PREFIX_DEFAULT = 'UMBRAL';
 const REASON_MAX = 120;
 const PROOF_KEEP_DAYS = 60;        // el comprobante se borra a los 60 días de que el equipo confirmó o rechazó
 const PROOF_MAX_BYTES = 5 * 1024 * 1024; // la imagen que llega (el servidor la reduce)
+// «Qué revisar» (Daniel, 2026-12-21): las 5 revisiones automáticas del comprobante, en este orden FIJO (se guardan como 5 letras «1/0» en umbral_payment_account.review_checks; el orden nunca cambia, lo nuevo va al final)
+const REVIEW_CHECKS = ['account', 'concept', 'amount', 'date', 'repeat'];
+const checksOf = (text) => Object.fromEntries(REVIEW_CHECKS.map((k, i) => [k, String(text || '').charAt(i) !== '0'])); // sin texto o texto corto = encendida (todas nacen encendidas)
+const checksText = (obj) => REVIEW_CHECKS.map((k) => (obj && obj[k] === false ? '0' : '1')).join('');
 const NOTICE_DAYS = 14;            // la campana avisa de una decisión durante 2 semanas
 // La palabra del servicio dentro del concepto: en mayúsculas y SIN acentos ni símbolos (los bancos recortan o rechazan los conceptos con caracteres raros)
 const CONCEPT_WORD = { finance: 'FINANZAS', invoices: 'FACTURAS', connect: 'CONECTA', gps: 'GPS', invest: 'INVERSIONES', loans: 'PRESTAMOS', spaces: 'EQUIPO', notes: 'NOTAS', calendar: 'CALENDARIO', training: 'CAPACITACION', tips: 'CONSEJOS' };
@@ -104,6 +108,17 @@ function readAccount(body) {
         if (v && !/^[A-Z0-9 ]+$/.test(v)) return { error: 'PREFIX' };
         if (chars(v) > PREFIX_MAX || /\d{5,}/.test(v)) return { error: 'PREFIX' };
         out.prefix = v || PREFIX_DEFAULT;
+    }
+    // «Qué revisar»: { account?, concept?, amount?, date?, repeat? } con true/false (solo se cambia lo que llega)
+    if (b.checks !== undefined) {
+        if (!b.checks || typeof b.checks !== 'object' || Array.isArray(b.checks)) return { error: 'CHECKS' };
+        const c = {};
+        for (const k of Object.keys(b.checks)) {
+            if (!REVIEW_CHECKS.includes(k) || typeof b.checks[k] !== 'boolean') return { error: 'CHECKS' };
+            c[k] = b.checks[k];
+        }
+        if (!Object.keys(c).length) return { error: 'CHECKS' };
+        out.checks = c;
     }
     return { fields: out };
 }
@@ -207,6 +222,29 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
     if (!db.prepare('PRAGMA table_info(umbral_service_access)').all().some((c) => c.name === 'decision_note')) {
         db.exec("ALTER TABLE umbral_service_access ADD COLUMN decision_note TEXT NOT NULL DEFAULT ''");
     }
+    // REVISIÓN AUTOMÁTICA DEL COMPROBANTE (Daniel, 2026-12-21): columnas nuevas, agregadas una por una y sin tocar lo ya guardado (una base vieja las recibe al arrancar).
+    //   umbral_payment_proofs:  img_hash (sha256 de la imagen), key_hash (sha256 de la «clave de rastreo» normalizada: solo el hash, nunca la clave), ocr_state (el peor resultado: ok/wn/bad/un, o «na» = no se pudo revisar),
+    //                           ocr_json (el resultado COMPACTO: un código por revisión, el monto y la fecha leídos y las posiciones 0-1 de las marcas; NUNCA el texto leído), ocr_sig (con qué cuenta, precio e interruptores se revisó), ocr_at.
+    //                           Todo se borra junto con la imagen (a los 60 días) porque vive en el mismo renglón.
+    //   umbral_payment_account: review_checks («Qué revisar»: 5 letras 1/0 en el orden de REVIEW_CHECKS; la cuenta se conserva en el Reinicio y estas letras también).
+    const addColumn = (table, name, ddl) => {
+        if (db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === name)) return false;
+        try { db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${ddl}`); return true; } catch (e) { console.error(`[umbral-comprobantes] no se pudo agregar ${table}.${name}:`, e && e.message); return false; }
+    };
+    const hashAdded = addColumn('umbral_payment_proofs', 'img_hash', "TEXT NOT NULL DEFAULT ''");
+    addColumn('umbral_payment_proofs', 'key_hash', "TEXT NOT NULL DEFAULT ''");
+    addColumn('umbral_payment_proofs', 'ocr_state', "TEXT NOT NULL DEFAULT ''");
+    addColumn('umbral_payment_proofs', 'ocr_json', "TEXT NOT NULL DEFAULT ''");
+    addColumn('umbral_payment_proofs', 'ocr_sig', "TEXT NOT NULL DEFAULT ''");
+    addColumn('umbral_payment_proofs', 'ocr_at', "TEXT NOT NULL DEFAULT ''");
+    addColumn('umbral_payment_account', 'review_checks', "TEXT NOT NULL DEFAULT '11111'");
+    const sha256 = (data) => require('crypto').createHash('sha256').update(data).digest('hex');
+    // Los comprobantes que ya estaban guardados reciben su hash de imagen una sola vez (así «ya se usó» también los alcanza)
+    if (hashAdded) {
+        const upd = db.prepare('UPDATE umbral_payment_proofs SET img_hash = ? WHERE id = ?');
+        for (const r of db.prepare('SELECT id, photo FROM umbral_payment_proofs').all()) { if (r.photo) upd.run(sha256(r.photo), r.id); }
+    }
+    try { db.exec('CREATE INDEX IF NOT EXISTS idx_umbral_proofs_img_hash ON umbral_payment_proofs(img_hash); CREATE INDEX IF NOT EXISTS idx_umbral_proofs_key_hash ON umbral_payment_proofs(key_hash);'); } catch { /* sin índice solo es más lento */ }
 
     const isService = (svc) => typeof svc === 'string' && SERVICES.includes(svc);
     // «connect» está listo solo con su interruptor global abierto (se lee de la base en cada consulta: abrirlo o cerrarlo surte efecto al instante, sin reiniciar)
@@ -314,14 +352,15 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
     // ---- la cuenta de depósito (la misma para todos los servicios) ----
     const getAccount = () => {
         const r = db.prepare('SELECT * FROM umbral_payment_account WHERE id = 1').get();
-        const a = { bank: r ? r.bank : '', holder: r ? r.holder : '', clabe: r ? r.clabe : '', prefix: r && r.concept_prefix ? r.concept_prefix : PREFIX_DEFAULT, updatedAt: r ? r.updated_at : '', updatedBy: r ? r.updated_by : '' };
+        const a = { bank: r ? r.bank : '', holder: r ? r.holder : '', clabe: r ? r.clabe : '', prefix: r && r.concept_prefix ? r.concept_prefix : PREFIX_DEFAULT, updatedAt: r ? r.updated_at : '', updatedBy: r ? r.updated_by : '', checks: checksOf(r ? r.review_checks : '') };
         return { ...a, defined: !!(a.bank && a.holder && a.clabe) };
     };
     function saveAccount(fields, by) {
-        const next = { ...getAccount(), ...fields };
-        db.prepare(`INSERT INTO umbral_payment_account (id, bank, holder, clabe, concept_prefix, updated_at, updated_by) VALUES (1, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET bank = excluded.bank, holder = excluded.holder, clabe = excluded.clabe, concept_prefix = excluded.concept_prefix, updated_at = excluded.updated_at, updated_by = excluded.updated_by`)
-            .run(next.bank, next.holder, next.clabe, next.prefix || PREFIX_DEFAULT, nowIso(), String(by || '').slice(0, 120));
+        const cur = getAccount();
+        const next = { ...cur, ...fields, checks: { ...cur.checks, ...(fields && fields.checks ? fields.checks : {}) } };
+        db.prepare(`INSERT INTO umbral_payment_account (id, bank, holder, clabe, concept_prefix, review_checks, updated_at, updated_by) VALUES (1, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET bank = excluded.bank, holder = excluded.holder, clabe = excluded.clabe, concept_prefix = excluded.concept_prefix, review_checks = excluded.review_checks, updated_at = excluded.updated_at, updated_by = excluded.updated_by`)
+            .run(next.bank, next.holder, next.clabe, next.prefix || PREFIX_DEFAULT, checksText(next.checks), nowIso(), String(by || '').slice(0, 120));
         return getAccount();
     }
     // El concepto de UNA solicitud: «UMBRAL FACTURAS 0042» (prefijo + servicio + número de la solicitud con ceros a la izquierda)
@@ -363,10 +402,12 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
         if (row.request_status === 'rejected') {
             db.prepare("UPDATE umbral_service_access SET request_status = 'requested', requested_at = ?, decided_at = '', decided_by = '', decision_note = '', updated_at = ? WHERE id = ?").run(now, now, row.id);
         }
-        db.prepare(`INSERT INTO umbral_payment_proofs (access_id, mime, photo, bytes, uploaded_at) VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(access_id) DO UPDATE SET mime = excluded.mime, photo = excluded.photo, bytes = excluded.bytes, uploaded_at = excluded.uploaded_at, review_status = 'pending', reviewed_at = ''`)
-            .run(row.id, image.mime, image.data, image.data.length, now);
-        return { ok: true, access: accessFor(personId, service, nowMs) };
+        // La imagen nueva trae su hash y SIN revisión: la revisión automática anterior era de otra imagen (se rehace en segundo plano)
+        db.prepare(`INSERT INTO umbral_payment_proofs (access_id, mime, photo, bytes, uploaded_at, img_hash) VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(access_id) DO UPDATE SET mime = excluded.mime, photo = excluded.photo, bytes = excluded.bytes, uploaded_at = excluded.uploaded_at, review_status = 'pending', reviewed_at = '',
+                img_hash = excluded.img_hash, key_hash = '', ocr_state = '', ocr_json = '', ocr_sig = '', ocr_at = ''`)
+            .run(row.id, image.mime, image.data, image.data.length, now, sha256(image.data));
+        return { ok: true, accessId: row.id, access: accessFor(personId, service, nowMs) };
     });
     const getProof = (personId, service) => {
         purgeProofs();
@@ -382,6 +423,25 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
         if (!row || row.service !== String(service)) return null;
         const p = db.prepare('SELECT photo, mime, uploaded_at, review_status FROM umbral_payment_proofs WHERE access_id = ?').get(row.id);
         return p && p.photo ? { mime: p.mime, data: p.photo, uploadedAt: p.uploaded_at, status: p.review_status, concept: conceptOf(service, row.id) } : null;
+    };
+
+    // ---- la revisión automática del comprobante (endProofReview.js la calcula; aquí solo se guarda y se consulta) ----
+    // La imagen y lo que la revisión necesita de UNA solicitud (cualquier estado mientras el comprobante exista)
+    const proofForReview = (accessId) => {
+        purgeProofs();
+        const r = db.prepare(`SELECT a.id, a.service, pr.photo, pr.mime, pr.uploaded_at, pr.img_hash, pr.ocr_state, pr.ocr_json, pr.ocr_sig FROM umbral_service_access a
+            JOIN umbral_payment_proofs pr ON pr.access_id = a.id WHERE a.id = ?`).get(Number(accessId) || 0);
+        if (!r || !r.photo) return null;
+        return { id: r.id, service: r.service, photo: r.photo, uploadedAt: r.uploaded_at, imgHash: r.img_hash || sha256(r.photo), state: r.ocr_state, json: r.ocr_json, sig: r.ocr_sig };
+    };
+    // Guarda el resultado SOLO si la imagen sigue siendo la que se revisó (si la persona subió otra mientras se leía, ese resultado ya no sirve)
+    const saveReview = (accessId, imgHash, { state, json, sig, keyHash }) => db.prepare(`UPDATE umbral_payment_proofs SET ocr_state = ?, ocr_json = ?, ocr_sig = ?, ocr_at = ?, key_hash = ?, img_hash = ? WHERE access_id = ? AND (img_hash = ? OR img_hash = '')`)
+        .run(String(state || ''), String(json || ''), String(sig || ''), nowIso(), String(keyHash || ''), String(imgHash || ''), Number(accessId) || 0, String(imgHash || '')).changes > 0;
+    // Los OTROS comprobantes que siguen guardados con la misma imagen o la misma «clave de rastreo» (hashes): { id, service, same:'image'|'key', status }; nunca el nombre de la otra persona
+    const findRepeats = (accessId, imgHash, keyHash) => {
+        const rows = db.prepare(`SELECT a.id, a.service, a.request_status, pr.img_hash, pr.key_hash FROM umbral_payment_proofs pr JOIN umbral_service_access a ON a.id = pr.access_id
+            WHERE pr.access_id != ? AND ((? != '' AND pr.img_hash = ?) OR (? != '' AND pr.key_hash = ?)) ORDER BY a.id LIMIT 5`).all(Number(accessId) || 0, imgHash || '', imgHash || '', keyHash || '', keyHash || '');
+        return rows.map((r) => ({ id: r.id, service: r.service, status: r.request_status, same: imgHash && r.img_hash === imgHash ? 'image' : 'key' }));
     };
 
     // ---- lo que ve el equipo de SGN (pantalla «Cobro del servicio»): solo conteos y, para confirmar, el nombre y el celular tapado de la persona; nunca datos de sus servicios ----
@@ -402,17 +462,19 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
     const hideDigits = (phone) => { const d = String(phone || '').replace(/\D+/g, ''); return d.length > 4 ? `••••${d.slice(-4)}` : '••••'; };
     const maskOf = endPersons && typeof endPersons.maskPhone === 'function' ? endPersons.maskPhone : hideDigits;
     // Un renglón de la pantalla del equipo: la persona (nombre y celular TAPADO), su solicitud y, si ya subió, cuándo llegó su comprobante
-    const requestRow = (r) => ({ id: r.id, name: r.name, phoneMasked: maskOf(r.phone), requestedAt: r.requested_at, concept: conceptOf(r.service, r.id), proof: r.proof_at ? { uploadedAt: r.proof_at, status: r.proof_status } : null });
+    // `_rv` = la revisión automática tal cual se guardó (SOLO para la capa de la Web del equipo, que la quita siempre y la convierte en `review` únicamente para quien puede decidir)
+    const requestRow = (r) => ({ id: r.id, name: r.name, phoneMasked: maskOf(r.phone), requestedAt: r.requested_at, concept: conceptOf(r.service, r.id), proof: r.proof_at ? { uploadedAt: r.proof_at, status: r.proof_status } : null,
+        _rv: r.proof_at ? { state: r.rv_state || '', json: r.rv_json || '', sig: r.rv_sig || '', uploadedAt: r.proof_at } : null });
     const listPending = (service) => {
         purgeProofs();
-        return db.prepare(`SELECT a.id, a.service, a.requested_at, p.name, p.phone, pr.uploaded_at AS proof_at, pr.review_status AS proof_status FROM umbral_service_access a JOIN ec_persons p ON p.id = a.person_id
+        return db.prepare(`SELECT a.id, a.service, a.requested_at, p.name, p.phone, pr.uploaded_at AS proof_at, pr.review_status AS proof_status, pr.ocr_state AS rv_state, pr.ocr_json AS rv_json, pr.ocr_sig AS rv_sig FROM umbral_service_access a JOIN ec_persons p ON p.id = a.person_id
             LEFT JOIN umbral_payment_proofs pr ON pr.access_id = a.id WHERE a.service = ? AND a.request_status = 'requested' ORDER BY a.requested_at, a.id LIMIT 200`).all(String(service)).map(requestRow);
     };
     // Lo que el equipo ya decidió en los últimos 60 días (mientras el comprobante todavía se conserva): para volver a ver el comprobante de lo confirmado o rechazado
     const listRecent = (service, nowMs = Date.now()) => {
         purgeProofs(nowMs);
         const cutoff = new Date(nowMs - PROOF_KEEP_DAYS * DAY_MS).toISOString().replace(/\.\d{3}Z$/, 'Z');
-        return db.prepare(`SELECT a.id, a.service, a.requested_at, a.request_status, a.decided_at, a.contracted_until, a.decision_note, p.name, p.phone, pr.uploaded_at AS proof_at, pr.review_status AS proof_status
+        return db.prepare(`SELECT a.id, a.service, a.requested_at, a.request_status, a.decided_at, a.contracted_until, a.decision_note, p.name, p.phone, pr.uploaded_at AS proof_at, pr.review_status AS proof_status, pr.ocr_state AS rv_state, pr.ocr_json AS rv_json, pr.ocr_sig AS rv_sig
             FROM umbral_service_access a JOIN ec_persons p ON p.id = a.person_id LEFT JOIN umbral_payment_proofs pr ON pr.access_id = a.id
             WHERE a.service = ? AND a.request_status IN ('confirmed', 'rejected') AND a.decided_at >= ? ORDER BY a.decided_at DESC, a.id DESC LIMIT 100`).all(String(service), cutoff)
             .map((r) => ({ ...requestRow(r), status: r.request_status, decidedAt: r.decided_at, until: r.request_status === 'confirmed' ? r.contracted_until : '', note: r.decision_note }));
@@ -460,7 +522,7 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
 
     return {
         SERVICES, READY, isService, getSettings, saveSettings, accessFor, can, startTrial, requestContract, setHooks, oldSwitch, counts, listPending, listRecent, getRequest, getRequestAny, confirmRequest, rejectRequest, deleteAllOf,
-        getAccount, saveAccount, conceptOf, paymentFor, saveProof, getProof, getProofOfRequest, purgeProofs, noticesFor,
+        getAccount, saveAccount, conceptOf, paymentFor, saveProof, getProof, getProofOfRequest, purgeProofs, noticesFor, proofForReview, saveReview, findRepeats,
         payLimits: { BANK_MAX, HOLDER_MAX, PREFIX_MAX, PREFIX_DEFAULT, REASON_MAX, PROOF_KEEP_DAYS, PROOF_MAX_BYTES, NOTICE_DAYS },
     };
 };
@@ -473,5 +535,6 @@ module.exports.isDate = isDate;
 module.exports.readAccount = readAccount;
 module.exports.readReason = readReason;
 module.exports.clabeOk = clabeOk;
+module.exports.REVIEW_CHECKS = REVIEW_CHECKS;
 module.exports.maskClabe = maskClabe;
 module.exports.payLimits = { BANK_MAX, HOLDER_MAX, PREFIX_MAX, PREFIX_DEFAULT, REASON_MAX, PROOF_KEEP_DAYS, PROOF_MAX_BYTES, NOTICE_DAYS };

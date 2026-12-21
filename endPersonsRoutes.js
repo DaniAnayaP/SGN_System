@@ -20,7 +20,7 @@ const MESSAGES = {
 };
 
 module.exports = function registerEndPersonsRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endTrain, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endUmbralProspects, endDates, endPhrases, endUpdates, endTips, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
+    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endTrain, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endPhrases, endUpdates, endTips, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
     // Actividad (Daniel, 2026-12-14): anota los cambios de la cuenta (PIN, sesiones, foto, ícono, celular, negocios quitados) en ec_person_events. Nunca lanza ni cambia lo que responde la ruta.
     const logAct = endActivity ? endActivity.logEvent : () => false;
 
@@ -191,7 +191,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     const newSession = (person) => ({ token: store.createSession(person.id), ...meBody(person) });
     // UMBRAL (Daniel, 2026-12-15): «Probar mes de prueba» / «Contratar» de cada servicio; sus rutas /api/public/mi/umbral* viven en endUmbralServicesRoutes.js. `endUmbral.can(personaId, servicio)` es la PUERTA que usan todos los servicios de abajo
     let tipsRoutes = null; // Consejos: sus rutas se registran más abajo (el resumen de /me las pide con meSummary); su prueba y su contrato ya salen de endUmbral como los demás servicios
-    const umbralRoutes = endUmbral ? require('./endUmbralServicesRoutes')(app, { rateLimit, endUmbral, endUmbralProspects, withPerson, secure, pageLimiter }) : null;
+    const umbralRoutes = endUmbral ? require('./endUmbralServicesRoutes')(app, { rateLimit, endUmbral, endUmbralProspects, endProofReview, withPerson, secure, pageLimiter }) : null;
     // Finanzas personales «Solo yo» (pieza 2): sus rutas /api/public/mi/fin/* viven en endFinanceRoutes.js y usan la misma sesión de persona
     // Fechas especiales (Daniel, 2026-12-16): encabezado festivo de Servicios, «Fechas especiales» y «Ver celebración»; rutas /api/public/mi/dates* en endDatesRoutes.js
     // Pieza 4 (fechas de aliados): los aliados de la persona que siguen disponibles, con su nombre, su logo y su color (negocio vencido o cerrado = no sale = sus fechas se apagan)

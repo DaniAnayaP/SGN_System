@@ -13,6 +13,9 @@
 //   POST /api/admin/umbral-charge/:service/requests/:id/reject       → { reason? }   (a2; el motivo opcional lo ve la persona: «El monto no coincide»)
 //   PUT  /api/admin/umbral-charge/:service/account                   → { bank?, holder?, clabe?, prefix? }   la CUENTA DE DEPÓSITO (la misma para todos los servicios; a0). Sin banco, titular y CLABE la app dice «Por definir» y no deja subir comprobante.
 //   GET  /api/admin/umbral-charge/:service/requests/:id/proof        → { image, uploadedAt, status, concept }   el comprobante de pago de esa solicitud (a2; se conserva 60 días después de confirmar o rechazar)
+//   POST /api/admin/umbral-charge/:service/requests/:id/review       → { id, service, review }   REVISIÓN AUTOMÁTICA del comprobante (a2 de ese servicio; 404 si la solicitud no es de ese servicio; 409 UNAVAILABLE sin comprobante): lee la imagen guardada y compara cuenta,
+//                                                                       concepto, monto, fecha y «ya se usó». Solo AVISA, jamás confirma ni rechaza. Los renglones de pending/recent traen `review` (compacta) SOLO para quien tiene a2 en ese servicio.
+//                                                                       «Qué revisar» (5 interruptores, todos encendidos de inicio) viaja en `account.checks` y se guarda con las mismas rutas de la cuenta (PUT …/account con { checks:{ account?, concept?, amount?, date?, repeat? } }, hoja a0).
 //
 //   · Ver la pantalla = tener cualquier hoja de «saas-charge-<servicio>» en el árbol de Equipo SaaS; el administrador principal siempre. Cada acción pide SU hoja (el servidor la revisa aunque la pantalla ya la enseñe bloqueada).
 //     COBRO GENERAL (2026-12-21): la hoja `saas-charge-all` («Cobro · Todos los servicios») vale como la hoja de CADA servicio, con los mismos tres botones en las mismas posiciones (a0, a1, a2): quien la tiene ve y atiende los 11 servicios en una sola pantalla.
@@ -50,10 +53,12 @@ const MESSAGES = {
     PREFIX: 'El prefijo del concepto lleva solo letras y números (hasta 12) y sin números largos.',
     REASON: 'El motivo debe ser un texto corto (hasta 120 caracteres) y sin números largos.',
     NO_PROOF: 'Esa solicitud no tiene comprobante (o ya se borró: se conserva 60 días).',
+    CHECKS: 'Elige qué revisar: cada revisión se enciende o se apaga (sí o no).',
+    UNAVAILABLE: 'La revisión automática no está disponible por ahora. Revisa el comprobante a mano.',
 };
 
 module.exports = function registerEndUmbralChargeAdmin(app, deps) {
-    const { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endUmbral } = deps;
+    const { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endUmbral, endProofReview: reviewer } = deps;
     const { readSettings, readAccount, readReason, maskClabe } = require('./endUmbralServicesDb');
     const limiter = (max) => rateLimit({ windowMs: 10 * 60 * 1000, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT', message: 'Demasiadas acciones seguidas. Espera un momento.' }, keyGenerator: (req) => `u${req.user && req.user.sub}` });
     const readLimiter = limiter(240);
@@ -72,7 +77,15 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
     const priceText = (cents) => (cents == null ? 'Sin definir' : `$${(cents / 100).toFixed(2)} MXN`);
 
     // La cuenta de depósito tal cual la capturó el equipo (la CLABE completa solo la ven quienes tienen la pantalla, que son quienes la capturan)
-    const accountOf = () => { const a = endUmbral.getAccount(); return { bank: a.bank, holder: a.holder, clabe: a.clabe, prefix: a.prefix, defined: a.defined, updatedAt: a.updatedAt }; };
+    const accountOf = () => { const a = endUmbral.getAccount(); return { bank: a.bank, holder: a.holder, clabe: a.clabe, prefix: a.prefix, defined: a.defined, updatedAt: a.updatedAt, checks: a.checks }; };
+    // Un renglón de solicitud ya listo para la Web del equipo: la revisión automática (`_rv`) se quita SIEMPRE y solo vuelve como `review` (compacta: códigos, monto y fecha leídos, posiciones) para quien puede DECIDIR en ese servicio (a2).
+    // Sin esa hoja no se manda ni se pinta nada de la revisión. Con comprobante y sin revisión todavía: { st: 'new' } (la ventana de Decidir la pide al abrirse).
+    const rowOut = (req, service, row) => {
+        const { _rv: rv, ...rest } = row;
+        if (!rv || !can(req, service, 'decide')) return rest;
+        const view = reviewer ? reviewer.viewOf(service, row.id, rv) : null;
+        return { ...rest, review: view || { st: 'new' } };
+    };
     // Lo de UN servicio que no son renglones: lo mismo en la vista de un servicio y en la general
     const head = (req, service) => {
         const set = endUmbral.getSettings(service);
@@ -86,11 +99,11 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
             counts: endUmbral.counts(service),
         };
     };
-    const withService = (service) => (row) => ({ ...row, service });
+    const withService = (req, service) => (row) => ({ ...rowOut(req, service, row), service });
     const full = (req, service) => ({
         ...head(req, service),
-        pending: endUmbral.listPending(service).map(withService(service)),
-        recent: endUmbral.listRecent(service).map(withService(service)), // lo decidido en los últimos 60 días (mientras se conserva su comprobante)
+        pending: endUmbral.listPending(service).map(withService(req, service)),
+        recent: endUmbral.listRecent(service).map(withService(req, service)), // lo decidido en los últimos 60 días (mientras se conserva su comprobante)
         account: accountOf(),
         retentionDays: endUmbral.payLimits.PROOF_KEEP_DAYS,
     });
@@ -101,8 +114,8 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
         const pending = []; const recent = [];
         if (withRows) {
             services.forEach((service) => {
-                pending.push(...endUmbral.listPending(service).map(withService(service)));
-                recent.push(...endUmbral.listRecent(service).map(withService(service)));
+                pending.push(...endUmbral.listPending(service).map(withService(req, service)));
+                recent.push(...endUmbral.listRecent(service).map(withService(req, service)));
             });
             pending.sort((a, b) => (a.requestedAt < b.requestedAt ? -1 : a.requestedAt > b.requestedAt ? 1 : a.id - b.id));
             recent.sort((a, b) => (a.decidedAt < b.decidedAt ? 1 : a.decidedAt > b.decidedAt ? -1 : b.id - a.id));
@@ -133,6 +146,11 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
         if (fields.holder !== undefined) log('main.chargeFieldHolder', before.holder, after.holder);
         if (fields.clabe !== undefined) log('main.chargeFieldClabe', maskClabe(before.clabe) || '—', maskClabe(after.clabe) || '—'); // el historial nunca guarda la CLABE completa
         if (fields.prefix !== undefined) log('main.chargeFieldPrefix', before.prefix, after.prefix);
+        // «Qué revisar» (la revisión automática del comprobante): cada interruptor que cambió, con su nombre (sin datos sensibles)
+        if (fields.checks !== undefined) {
+            const keys = { account: 'main.chargeFieldCheckAccount', concept: 'main.chargeFieldCheckConcept', amount: 'main.chargeFieldCheckAmount', date: 'main.chargeFieldCheckDate', repeat: 'main.chargeFieldCheckRepeat' };
+            Object.keys(fields.checks).forEach((k) => log(keys[k], before.checks[k] ? 'Encendida' : 'Apagada', after.checks[k] ? 'Encendida' : 'Apagada'));
+        }
     };
 
     // Los dos pasos de cada ruta: que el servicio exista y que la persona del equipo vea la pantalla
@@ -160,7 +178,7 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
     app.put('/api/admin/umbral-charge/account', requireAuth, requireAdmin, writeLimiter, (req, res) => {
         if (!hasAllScreen(req)) return fail(res, 403, 'FORBIDDEN');
         const body = req.body && typeof req.body === 'object' ? req.body : {};
-        const read = readAccount({ bank: body.bank, holder: body.holder, clabe: body.clabe, prefix: body.prefix });
+        const read = readAccount({ bank: body.bank, holder: body.holder, clabe: body.clabe, prefix: body.prefix, checks: body.checks });
         if (read.error) return fail(res, 400, read.error);
         if (!Object.keys(read.fields).length) return fail(res, 400, 'EMPTY');
         if (!canAll(req, 'settings')) return fail(res, 403, 'FORBIDDEN');
@@ -175,7 +193,7 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
     app.put('/api/admin/umbral-charge/:service/account', requireAuth, requireAdmin, writeLimiter, (req, res) => {
         const service = guard(req, res); if (!service) return undefined;
         const body = req.body && typeof req.body === 'object' ? req.body : {};
-        const read = readAccount({ bank: body.bank, holder: body.holder, clabe: body.clabe, prefix: body.prefix });
+        const read = readAccount({ bank: body.bank, holder: body.holder, clabe: body.clabe, prefix: body.prefix, checks: body.checks });
         if (read.error) return fail(res, 400, read.error);
         const keys = Object.keys(read.fields);
         if (!keys.length) return fail(res, 400, 'EMPTY');
@@ -223,6 +241,22 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
         if (!proof) return fail(res, 404, 'NO_PROOF');
         noStore(res);
         return res.json({ image: `data:${proof.mime};base64,${Buffer.from(proof.data).toString('base64')}`, uploadedAt: proof.uploadedAt, status: proof.status, concept: proof.concept });
+    });
+
+    // REVISIÓN AUTOMÁTICA del comprobante, a pedido (a2 de ESE servicio): vuelve a leer la imagen guardada y devuelve el resultado. Lo usa la ventana de Decidir cuando la solicitud no tiene revisión (anteriores a esta función)
+    // o cuando la cuenta, el precio o «Qué revisar» cambiaron desde que se revisó. Solo AVISA: nunca confirma ni rechaza. Tarda unos segundos (la lectura de la imagen); si el lector no está, responde 200 con st:'na' y el resto sigue igual.
+    app.post('/api/admin/umbral-charge/:service/requests/:id/review', requireAuth, requireAdmin, writeLimiter, async (req, res) => {
+        const service = guard(req, res); if (!service) return undefined;
+        if (!can(req, service, 'decide')) return fail(res, 403, 'FORBIDDEN');
+        const id = Number(req.params.id);
+        const row = Number.isInteger(id) && id > 0 ? endUmbral.getRequestAny(id) : null;
+        if (!row || row.service !== service) return fail(res, 404, 'NOT_FOUND');
+        if (!reviewer || !endUmbral.proofForReview(row.id)) return fail(res, 409, 'UNAVAILABLE');
+        try {
+            const view = await reviewer.review(row.id);
+            noStore(res);
+            return res.json({ id: row.id, service, review: view && view.st ? view : { st: 'na', why: 'FAILED', overall: '', c: {}, stale: false } });
+        } catch { return res.status(500).json({ code: 'ERROR' }); } // el detalle nunca sale en la respuesta
     });
 
     // La solicitud debe ser de ESTE servicio (el id solo no basta: una pantalla no atiende las solicitudes de otro servicio)
