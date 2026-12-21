@@ -10,6 +10,10 @@
 //   ec_train_assign     a quién se le dio el plan: la persona misma («Para mí», se acepta sola) o alguien con cuenta de Umbral que debe ACEPTAR («Aceptar» / «Ahora no»); `main` = su objetivo principal
 //   ec_train_prog       el avance de cada persona en cada actividad: en curso, entregada (en revisión), por corregir, aprobada o no aprobada, con su nota
 //   ec_train_blocks     quien dijo «Ahora no y no quiero más planes de esta persona»: esa persona ya no le puede mandar planes (sin que se entere: ve solo «No aceptó»)
+//   CERTIFICADOS (pieza 2, 2026-12-21): un certificado POR SECCIÓN, con dos firmas dibujadas (la de quien da la capacitación, que se carga una vez junto con el plan, y la de quien la tomó, que firma con el dedo al terminar)
+//   ec_train_signatures «Mi firma» (un PNG por persona, privado: solo su dueña lo lee) · ec_train_sections.cert / trainer_sig (la sección lleva certificado y la copia de la firma de quien da la capacitación)
+//   ec_train_certs      el certificado EMITIDO: copia del texto (persona, quien dio la capacitación, plan, sección, área, calificación) y de las dos firmas; es de la PERSONA: sobrevive a que el plan se cierre o se borre. Se verifica solo por su `token` (nunca por el folio)
+//   ec_train_cert_seq   el consecutivo del folio por año (nunca se reutiliza)
 // Reglas de privacidad (decisiones de Daniel, 2026-12-21):
 //   · Solo se invita a personas que YA TIENEN cuenta de Umbral (se busca por su celular). Si el celular no tiene cuenta NO se guarda nada de esa persona (ni celular ni nombre) y se le dice a quien arma el plan: «esa persona aún no tiene Umbral».
 //   · Nadie manda SMS ni correo: el aviso llega a la campana (y a «Para mí») de quien debe aceptar. Quien arma el plan SOLO ve el avance, las entregas y las notas de las personas que ACEPTARON; las que no aceptaron (o bloquearon) salen solo como «No aceptó».
@@ -17,8 +21,10 @@
 //   · Topes razonables: 20 personas por plan, 50 planes abiertos por persona, 10 secciones y 30 actividades por plan, 30 preguntas por prueba, 10 invitaciones pendientes por persona, 1 invitación pendiente de la misma persona hacia la misma persona.
 //   · Nada de esto lo lee un negocio, un administrador ni SGN: toda lectura y escritura filtra por la persona.
 // ---------------------------------------------------------------------------
+const crypto = require('crypto');
 const learn = require('./endLearn');
 const ec = require('./endCustomers');
+const certKit = require('./endTrainCert');
 
 const NAME_MAX = 80;
 const NOTE_MAX = 600;
@@ -114,6 +120,8 @@ function readPlan(body, { partial = false } = {}) {
         const rs = rawSections[si] && typeof rawSections[si] === 'object' ? rawSections[si] : {};
         const st = learn.cleanText(rs.title, SEC_TITLE_MAX); if (st.code) return { code: 'SECTION_TITLE' };
         const sdep = intIn(rs.dep, 0, si, 0); if (Number.isNaN(sdep)) return { code: 'SECTION_DEP' }; // solo una sección ANTERIOR (así nunca hay ciclos)
+        let cert = 0; // sin decir nada = sin certificado (así los clientes viejos no cambian); la pantalla nueva manda «sí» por omisión
+        if (rs.cert !== undefined && rs.cert !== null) { if (rs.cert === true || rs.cert === 1) cert = 1; else if (rs.cert === false || rs.cert === 0) cert = 0; else return { code: 'SECTION_CERT' }; }
         if (!Array.isArray(rs.items) || !rs.items.length) return { code: 'SECTION_EMPTY' };
         const items = [];
         for (const it of rs.items) {
@@ -150,7 +158,7 @@ function readPlan(body, { partial = false } = {}) {
             if (evalKind === 'test') { const q = readQuestions(x.questions); if (q.code) return { code: q.code }; questions = q.questions; }
             items.push({ title: t.text, descr: d.text || '', url: u.url || '', due, entrega: evalKind === 'test' ? 'none' : entrega, eval: evalKind, passMin, attempts, onFail, dep, resp, questions });
         }
-        sections.push({ title: st.text || '', dep: sdep, items });
+        sections.push({ title: st.text || '', dep: sdep, cert, items });
     }
     if (hasReview && !people.length) return { code: 'REVIEW_NEEDS_OTHER' }; // un plan solo para ti no puede tener actividades que otra persona califica
     let mode = fields.mode;
@@ -247,6 +255,36 @@ module.exports = function createEndTrainDb(db, { persons }) {
             passed       INTEGER NOT NULL DEFAULT 0
         );
         CREATE INDEX IF NOT EXISTS idx_ec_train_attempts_item ON ec_train_attempts(item_id, recipient_id);
+        CREATE TABLE IF NOT EXISTS ec_train_signatures (
+            person_id  INTEGER PRIMARY KEY REFERENCES ec_persons(id) ON DELETE CASCADE,
+            png        BLOB NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ec_train_cert_seq (
+            year INTEGER PRIMARY KEY,
+            n    INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ec_train_certs (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id     INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            plan_id       INTEGER NOT NULL,
+            section_id    INTEGER NOT NULL,
+            folio         TEXT NOT NULL UNIQUE,
+            token         TEXT NOT NULL UNIQUE,
+            person_name   TEXT NOT NULL DEFAULT '',
+            trainer_id    INTEGER NOT NULL DEFAULT 0,
+            trainer_name  TEXT NOT NULL DEFAULT '',
+            plan_name     TEXT NOT NULL DEFAULT '',
+            section_num   INTEGER NOT NULL DEFAULT 1,
+            section_title TEXT NOT NULL DEFAULT '',
+            area          TEXT NOT NULL DEFAULT 'work',
+            grade         INTEGER,
+            issued_at     TEXT NOT NULL,
+            person_sig    BLOB,
+            trainer_sig   BLOB,
+            UNIQUE (person_id, plan_id, section_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_train_certs_person ON ec_train_certs(person_id, issued_at);
     `);
     // Columnas nuevas (la tabla ya existía en producción): se agregan una sola vez y los planes viejos siguen igual
     const hasCol = (t, c) => db.prepare(`PRAGMA table_info(${t})`).all().some((x) => x.name === c);
@@ -270,6 +308,8 @@ module.exports = function createEndTrainDb(db, { persons }) {
     addCol('ec_train_prog', 'note', "TEXT NOT NULL DEFAULT ''");
     addCol('ec_train_prog', 'attempts_used', 'INTEGER NOT NULL DEFAULT 0');
     addCol('ec_train_assign', 'main', 'INTEGER NOT NULL DEFAULT 0');
+    addCol('ec_train_sections', 'cert', 'INTEGER NOT NULL DEFAULT 0');
+    addCol('ec_train_sections', 'trainer_sig', 'BLOB');
     db.exec('CREATE INDEX IF NOT EXISTS idx_ec_train_items_section ON ec_train_items(section_id)');
     // Los planes de antes: una sola sección (sin título: se muestra «Sección 1») con todas sus capacitaciones como actividades sin entrega ni evaluación («Ya la terminé» sigue igual)
     db.prepare('SELECT DISTINCT plan_id FROM ec_train_items WHERE section_id = 0').all().forEach(({ plan_id: planId }) => db.transaction(() => {
@@ -293,7 +333,7 @@ module.exports = function createEndTrainDb(db, { persons }) {
     // ---------------------------------------------------------------------------------
     function ctxOf(planId) {
         const plan = db.prepare('SELECT * FROM ec_train_plans WHERE id = ?').get(pid(planId)); if (!plan) return null;
-        const sections = db.prepare('SELECT id, pos, title, depends_on_section AS dep FROM ec_train_sections WHERE plan_id = ? ORDER BY pos, id').all(plan.id);
+        const sections = db.prepare('SELECT id, pos, title, depends_on_section AS dep, cert, trainer_sig IS NOT NULL AS has_sig FROM ec_train_sections WHERE plan_id = ? ORDER BY pos, id').all(plan.id);
         const items = db.prepare('SELECT * FROM ec_train_items WHERE plan_id = ? ORDER BY pos, id').all(plan.id);
         items.forEach((it, i) => { it.num = i + 1; });
         sections.forEach((s, i) => { s.num = i + 1; });
@@ -368,12 +408,17 @@ module.exports = function createEndTrainDb(db, { persons }) {
             attemptsUsed: g ? g.attempts_used || 0 : 0, entregaText: g ? g.entrega_text || '' : '', entregaUrl: g ? g.entrega_url || '' : '',
         };
     }
+    // la persona ya terminó TODAS sus actividades de la sección (y tiene al menos una): ya puede firmar su certificado
+    const ownDone = (ctx, sec, rid) => { const mine = ctx.items.filter((i) => i.section_id === sec.id && ctx.respOf(i).includes(rid)); return mine.length > 0 && mine.every((i) => ctx.statusOf(i.id, rid) === 'done'); };
     function planViewFor(ctx, rid, assign) {
         const st = statsFor(ctx, rid);
+        const issued = new Map(db.prepare('SELECT id, section_id FROM ec_train_certs WHERE person_id = ? AND plan_id = ?').all(pid(rid), ctx.plan.id).map((r) => [r.section_id, r.id]));
         const sections = ctx.sections.map((s) => {
             const ss = st.sections.find((x) => x.id === s.id);
             const lock = ctx.sectionLock(s, rid);
-            return { id: s.id, num: s.num, title: s.title, depNum: s.dep && ctx.secById.get(s.dep) ? ctx.secById.get(s.dep).num : 0, locked: !!lock, total: ss.total, done: ss.done, grade: ss.grade, items: ctx.items.filter((i) => i.section_id === s.id).map((i) => itemView(ctx, i, rid)) };
+            // el certificado de la sección: «none» (no lleva), «pending» (lleva, aún no termina), «ready» (terminada: ya puede firmar) o «issued» (ya lo firmó)
+            const certState = issued.has(s.id) ? 'issued' : !s.cert ? 'none' : ownDone(ctx, s, pid(rid)) ? 'ready' : 'pending';
+            return { id: s.id, num: s.num, title: s.title, depNum: s.dep && ctx.secById.get(s.dep) ? ctx.secById.get(s.dep).num : 0, locked: !!lock, total: ss.total, done: ss.done, grade: ss.grade, cert: !!s.cert, certState, certId: issued.get(s.id) || 0, items: ctx.items.filter((i) => i.section_id === s.id).map((i) => itemView(ctx, i, rid)) };
         });
         const pending = st.rows.filter((r) => !(r.prog && r.prog.status === 'done') && r.item.due_on).map((r) => r.item.due_on).sort();
         const owner = ctx.plan.owner_id;
@@ -444,17 +489,20 @@ module.exports = function createEndTrainDb(db, { persons }) {
     function createPlan(ownerId, parsed) {
         if (openPlanCount(ownerId) >= MAX_OPEN_PLANS) return { error: 'TOO_MANY_PLANS' };
         if (!parsed.self && !parsed.people.length) return { error: 'NO_ONE' };
+        // con certificado y OTRAS personas, quien arma el plan debe tener su firma guardada (se copia a la sección: «se carga una vez, junto con la evaluación»); un plan solo para ti se firma solo por ti
+        let trainerSig = null;
+        if (parsed.sections.some((x) => x.cert) && parsed.people.length) { trainerSig = sigBlobOf(ownerId); if (!trainerSig) return { error: 'SIGNATURE_NEEDED' }; }
         const t = nowIso();
         let id = 0; let results = [];
         db.transaction(() => {
             const f = parsed.fields;
             id = db.prepare('INSERT INTO ec_train_plans (owner_id, name, note, status, created_at, updated_at, kind, mode, area) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(pid(ownerId), f.name, f.note || '', 'open', t, t, f.kind || '', f.mode || '', f.area || 'work').lastInsertRowid;
-            const insSec = db.prepare('INSERT INTO ec_train_sections (plan_id, pos, title, depends_on_section) VALUES (?, ?, ?, 0)');
+            const insSec = db.prepare('INSERT INTO ec_train_sections (plan_id, pos, title, depends_on_section, cert, trainer_sig) VALUES (?, ?, ?, 0, ?, ?)');
             const insItem = db.prepare('INSERT INTO ec_train_items (plan_id, pos, title, url, due_on, section_id, descr, entrega, eval, depends_on, pass_min, attempts, on_fail) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)');
             const insQ = db.prepare('INSERT INTO ec_train_questions (item_id, pos, text, options, correct) VALUES (?, ?, ?, ?, ?)');
             const secIds = []; const itemIds = []; const flatItems = []; let pos = 0;
             parsed.sections.forEach((s, si) => {
-                const sid = insSec.run(id, si, s.title).lastInsertRowid; secIds.push(sid);
+                const sid = insSec.run(id, si, s.title, s.cert ? 1 : 0, s.cert && trainerSig ? trainerSig : null).lastInsertRowid; secIds.push(sid);
                 s.items.forEach((it) => {
                     const iid = insItem.run(id, pos, it.title, it.url, it.due, sid, it.descr, it.entrega, it.eval, it.passMin, it.attempts, it.onFail).lastInsertRowid;
                     pos += 1; itemIds.push(iid); flatItems.push(it);
@@ -479,7 +527,10 @@ module.exports = function createEndTrainDb(db, { persons }) {
         const have = planCount(cur.id);
         const limit = cur.mode ? MODE_LIMIT[cur.mode] : MAX_PEOPLE;
         if (have + people.length + (self ? 1 : 0) > limit) return { error: cur.mode && limit < MAX_PEOPLE ? 'MODE_LIMIT' : 'TOO_MANY_PEOPLE' };
+        let sig = null; // si ahora entran OTRAS personas y hay secciones con certificado sin la firma de quien da la capacitación, se toma la suya
+        if (people.length && db.prepare('SELECT COUNT(*) AS n FROM ec_train_sections WHERE plan_id = ? AND cert = 1 AND trainer_sig IS NULL').get(cur.id).n) { sig = sigBlobOf(ownerId); if (!sig) return { error: 'SIGNATURE_NEEDED' }; }
         const results = invite(ownerId, cur.id, people, { self });
+        if (sig) db.prepare('UPDATE ec_train_sections SET trainer_sig = ? WHERE plan_id = ? AND cert = 1 AND trainer_sig IS NULL').run(sig, cur.id);
         return { results };
     }
     function cancelPlan(ownerId, id) {
@@ -507,13 +558,14 @@ module.exports = function createEndTrainDb(db, { persons }) {
                 if (a.status === 'accepted') {
                     const st = statsFor(ctx, a.recipient_id);
                     out.total = st.total; out.done = st.done; out.pct = st.pct; out.grade = st.grade; out.started = st.rows.filter((r) => r.prog && r.prog.status !== 'done' && r.prog.status !== 'pending').length;
+                    out.certs = db.prepare('SELECT section_id FROM ec_train_certs WHERE person_id = ? AND plan_id = ?').all(a.recipient_id, p.id).map((r) => r.section_id); // solo la marca «ya tiene su certificado»: ni firmas ni PDF
                     out.items = st.rows.map((r) => ({ itemId: r.item.id, num: r.item.num, status: r.prog ? r.prog.status : 'pending', grade: r.prog && r.prog.grade !== null && r.prog.grade !== undefined ? r.prog.grade : null }));
                     st.rows.filter((r) => r.prog && r.prog.status === 'submitted' && !self).forEach((r) => toGrade.push({ assignId: a.id, planId: p.id, plan: p.name, who: a.alias || `••${a.tail}`, itemId: r.item.id, num: r.item.num, title: r.item.title, entrega: r.item.entrega, text: r.prog.entrega_text || '', url: r.prog.entrega_url || '', submittedAt: r.prog.submitted_at || '', passMin: r.item.pass_min, avance: st.pct, grade: st.grade }));
                 }
                 return out;
             });
             const sections = ctx.sections.map((s) => ({
-                id: s.id, num: s.num, title: s.title, depNum: s.dep && ctx.secById.get(s.dep) ? ctx.secById.get(s.dep).num : 0,
+                id: s.id, num: s.num, title: s.title, depNum: s.dep && ctx.secById.get(s.dep) ? ctx.secById.get(s.dep).num : 0, cert: !!s.cert, hasSig: !!s.has_sig,
                 items: ctx.items.filter((i) => i.section_id === s.id).map((i) => {
                     const dep = i.depends_on ? ctx.byId.get(i.depends_on) : null;
                     const set = ctx.explicit.get(i.id);
@@ -709,13 +761,103 @@ module.exports = function createEndTrainDb(db, { persons }) {
         return { ok: true };
     }
 
+    // =================================================================================
+    // CERTIFICADOS POR SECCIÓN (pieza 2): mi firma, la firma de quien da la capacitación, firmar al terminar, y mis certificados
+    // =================================================================================
+    const fullName = (id) => { const p = persons().getPerson(id); return p ? String(p.name || p.nickname || '').trim() : ''; };
+    function sigBlobOf(personId) { const r = db.prepare('SELECT png FROM ec_train_signatures WHERE person_id = ?').get(pid(personId)); return r ? r.png : null; }
+    const getSignature = (personId) => certKit.toDataUrl(sigBlobOf(personId));
+    // «Mi firma»: se guarda una sola, y las copias que ya viajan en mis secciones se actualizan (los certificados ya emitidos conservan la que tenían)
+    function setSignature(personId, input) {
+        const p = certKit.parseSignature(input); if (p.code) return { error: p.code };
+        db.transaction(() => {
+            db.prepare('INSERT INTO ec_train_signatures (person_id, png, updated_at) VALUES (?, ?, ?) ON CONFLICT(person_id) DO UPDATE SET png = excluded.png, updated_at = excluded.updated_at').run(pid(personId), p.png, nowIso());
+            db.prepare('UPDATE ec_train_sections SET trainer_sig = ? WHERE trainer_sig IS NOT NULL AND plan_id IN (SELECT id FROM ec_train_plans WHERE owner_id = ?)').run(p.png, pid(personId));
+        })();
+        return { ok: true };
+    }
+    function deleteSignature(personId) {
+        db.transaction(() => {
+            db.prepare('DELETE FROM ec_train_signatures WHERE person_id = ?').run(pid(personId));
+            db.prepare('UPDATE ec_train_sections SET trainer_sig = NULL WHERE plan_id IN (SELECT id FROM ec_train_plans WHERE owner_id = ?)').run(pid(personId));
+        })();
+        return { ok: true };
+    }
+    // Poner o quitar el certificado de una sección de MI plan. Con otras personas en el plan hace falta mi firma guardada.
+    function setSectionCert(ownerId, planId, sectionId, on) {
+        const plan = planRow(ownerId, planId); if (!plan || plan.status !== 'open') return { error: 'NOT_FOUND' };
+        const sec = db.prepare('SELECT id FROM ec_train_sections WHERE id = ? AND plan_id = ?').get(pid(sectionId), plan.id); if (!sec) return { error: 'NOT_FOUND' };
+        if (!on) { db.prepare('UPDATE ec_train_sections SET cert = 0, trainer_sig = NULL WHERE id = ?').run(sec.id); return { ok: true, cert: false }; }
+        const others = !!db.prepare("SELECT 1 FROM ec_train_assign WHERE plan_id = ? AND recipient_id <> ? AND status IN ('pending', 'accepted')").get(plan.id, pid(ownerId));
+        let sig = null;
+        if (others) { sig = sigBlobOf(ownerId); if (!sig) return { error: 'SIGNATURE_NEEDED' }; }
+        db.prepare('UPDATE ec_train_sections SET cert = 1, trainer_sig = ? WHERE id = ?').run(sig, sec.id);
+        return { ok: true, cert: true };
+    }
+    const CERT_COLS = 'id, person_id, plan_id, section_id, folio, token, person_name, trainer_id, trainer_name, plan_name, section_num, section_title, area, grade, issued_at';
+    const certOut = (r, images) => ({ id: r.id, folio: r.folio, person: r.person_name, trainer: r.trainer_name || '', plan: { id: r.plan_id, name: r.plan_name }, section: { id: r.section_id, num: r.section_num, title: r.section_title }, area: r.area, grade: r.grade === null || r.grade === undefined ? null : r.grade, issuedAt: r.issued_at, ...(images ? { token: r.token, personSig: certKit.toDataUrl(r.person_sig), trainerSig: certKit.toDataUrl(r.trainer_sig) } : {}) });
+    // La sección de un plan que ACEPTÉ y sigue abierto, con su certificado: solo así se puede firmar
+    function signTarget(rid, sid) {
+        const row = db.prepare("SELECT s.id, s.plan_id, s.cert, s.trainer_sig, p.owner_id FROM ec_train_sections s JOIN ec_train_plans p ON p.id = s.plan_id JOIN ec_train_assign a ON a.plan_id = p.id WHERE s.id = ? AND a.recipient_id = ? AND a.status = 'accepted' AND p.status = 'open'").get(pid(sid), pid(rid));
+        if (!row || !row.cert) return { error: 'NOT_FOUND' };
+        const ctx = ctxOf(row.plan_id); const sec = ctx.secById.get(row.id);
+        const existing = db.prepare('SELECT id FROM ec_train_certs WHERE person_id = ? AND plan_id = ? AND section_id = ?').get(pid(rid), row.plan_id, row.id);
+        return { row, ctx, sec, existing };
+    }
+    // Lo que ve la persona al ir a firmar: SOLO cuando ya terminó la sección (antes no sale ni el nombre ni la firma de quien da la capacitación)
+    function signInfo(rid, sid) {
+        const f = signTarget(rid, sid); if (f.error) return f;
+        if (f.existing) return { error: 'ALREADY', certId: f.existing.id };
+        if (!ownDone(f.ctx, f.sec, pid(rid))) return { error: 'NOT_DONE' };
+        const self = f.row.owner_id === pid(rid);
+        const st = statsFor(f.ctx, pid(rid)).sections.find((x) => x.id === f.sec.id);
+        return { section: { id: f.sec.id, num: f.sec.num, title: f.sec.title }, plan: { id: f.ctx.plan.id, name: f.ctx.plan.name, area: f.ctx.plan.area || 'work' }, grade: st ? st.grade : null, self, trainer: self ? null : { name: fullName(f.row.owner_id), signature: certKit.toDataUrl(f.row.trainer_sig) } };
+    }
+    function sign(rid, sid, input) {
+        const f = signTarget(rid, sid); if (f.error) return f;
+        if (f.existing) return { cert: certOut(db.prepare(`SELECT ${CERT_COLS} FROM ec_train_certs WHERE id = ?`).get(f.existing.id), false), existing: true };
+        if (!ownDone(f.ctx, f.sec, pid(rid))) return { error: 'NOT_DONE' };
+        const p = certKit.parseSignature(input); if (p.code) return { error: p.code };
+        const self = f.row.owner_id === pid(rid);
+        const st = statsFor(f.ctx, pid(rid)).sections.find((x) => x.id === f.sec.id);
+        const t = nowIso(); const year = Number(t.slice(0, 4));
+        let id = 0;
+        try {
+            db.transaction(() => {
+                db.prepare('INSERT INTO ec_train_cert_seq (year, n) VALUES (?, 1) ON CONFLICT(year) DO UPDATE SET n = n + 1').run(year);
+                const n = db.prepare('SELECT n FROM ec_train_cert_seq WHERE year = ?').get(year).n;
+                const folio = `CERT-${year}-${String(n).padStart(6, '0')}`;
+                const token = crypto.randomBytes(16).toString('base64url'); // 128 bits: lo único que se pide para verificar; el folio NO sirve para buscar
+                id = db.prepare('INSERT INTO ec_train_certs (person_id, plan_id, section_id, folio, token, person_name, trainer_id, trainer_name, plan_name, section_num, section_title, area, grade, issued_at, person_sig, trainer_sig) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                    .run(pid(rid), f.ctx.plan.id, f.sec.id, folio, token, fullName(rid), self ? 0 : f.row.owner_id, self ? '' : fullName(f.row.owner_id), f.ctx.plan.name, f.sec.num, f.sec.title || '', f.ctx.plan.area || 'work', st && st.grade !== null && st.grade !== undefined ? st.grade : null, t, p.png, self ? null : f.row.trainer_sig || null).lastInsertRowid;
+            })();
+        } catch (e) {
+            const again = db.prepare('SELECT id FROM ec_train_certs WHERE person_id = ? AND plan_id = ? AND section_id = ?').get(pid(rid), f.ctx.plan.id, f.sec.id);
+            if (again) return { cert: certOut(db.prepare(`SELECT ${CERT_COLS} FROM ec_train_certs WHERE id = ?`).get(again.id), false), existing: true };
+            throw e;
+        }
+        return { cert: certOut(db.prepare(`SELECT ${CERT_COLS} FROM ec_train_certs WHERE id = ?`).get(id), false) };
+    }
+    const listCerts = (personId) => db.prepare(`SELECT ${CERT_COLS} FROM ec_train_certs WHERE person_id = ? ORDER BY issued_at DESC, id DESC LIMIT 200`).all(pid(personId)).map((r) => certOut(r, false));
+    const certRow = (personId, id) => db.prepare('SELECT * FROM ec_train_certs WHERE id = ? AND person_id = ?').get(pid(id), pid(personId)) || null;
+    function getCert(personId, id) { const r = certRow(personId, id); return r ? certOut(r, true) : null; }
+    function deleteCert(personId, id) { const r = db.prepare('DELETE FROM ec_train_certs WHERE id = ? AND person_id = ?').run(pid(id), pid(personId)); return r.changes ? { ok: true } : { error: 'NOT_FOUND' }; }
+    // La verificación pública (sin sesión): solo por el token; devuelve datos de texto, NUNCA las firmas
+    function verifyCert(token) {
+        if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{22}$/.test(token)) return null;
+        const r = db.prepare(`SELECT ${CERT_COLS} FROM ec_train_certs WHERE token = ?`).get(token); if (!r) return null;
+        return { folio: r.folio, person: r.person_name, section: { num: r.section_num, title: r.section_title }, plan: r.plan_name, grade: r.grade === null || r.grade === undefined ? null : r.grade, issuedAt: r.issued_at, signedBy: [...(r.trainer_name ? [r.trainer_name] : []), r.person_name] };
+    }
+
     // ---- «Mis datos de Capacitación» (descargar y borrar) ----
     function dataCounts(personId) {
         const plans = db.prepare('SELECT COUNT(*) AS n FROM ec_train_plans WHERE owner_id = ?').get(pid(personId)).n;
         const received = db.prepare('SELECT COUNT(*) AS n FROM ec_train_assign WHERE recipient_id = ? AND owner_id <> recipient_id').get(pid(personId)).n;
-        return { plans, received, total: plans + received };
+        const certs = db.prepare('SELECT COUNT(*) AS n FROM ec_train_certs WHERE person_id = ?').get(pid(personId)).n;
+        const sig = sigBlobOf(personId) ? 1 : 0;
+        return { plans, received, certs, sig, total: plans + received + certs + sig };
     }
-    const exportAll = (personId) => ({ mine: plansOf(personId).plans, received: mineFor(personId) });
+    const exportAll = (personId) => ({ mine: plansOf(personId).plans, received: mineFor(personId), certs: listCerts(personId), hasSignature: !!sigBlobOf(personId) });
     function eraseAll(personId) {
         const n = dataCounts(personId);
         db.transaction(() => {
@@ -724,6 +866,8 @@ module.exports = function createEndTrainDb(db, { persons }) {
             db.prepare('DELETE FROM ec_train_prog WHERE recipient_id = ?').run(pid(personId));
             db.prepare('DELETE FROM ec_train_attempts WHERE recipient_id = ?').run(pid(personId));
             db.prepare('DELETE FROM ec_train_blocks WHERE blocker_id = ? OR blocked_id = ?').run(pid(personId), pid(personId));
+            db.prepare('DELETE FROM ec_train_certs WHERE person_id = ?').run(pid(personId)); // los certificados que ella recibió (con las dos firmas) y su firma guardada
+            db.prepare('DELETE FROM ec_train_signatures WHERE person_id = ?').run(pid(personId));
         })();
         return n;
     }
@@ -734,7 +878,7 @@ module.exports = function createEndTrainDb(db, { persons }) {
         const n = dataCounts(personId);
         const { plans, ctxMap } = loadPlansFor(personId);
         const s = buildSummary(plans, ctxMap);
-        return { invites, active: plans.length, plans: n.plans, hasData: n.total > 0, all: s.all, pending: s.pending, done: s.done, avg: s.avg, goal: s.goal ? { name: s.goal.name, pct: s.goal.pct, done: s.goal.done, total: s.goal.total, grade: s.goal.grade } : null };
+        return { invites, active: plans.length, plans: n.plans, certs: n.certs, hasData: n.total > 0, all: s.all, pending: s.pending, done: s.done, avg: s.avg, goal: s.goal ? { name: s.goal.name, pct: s.goal.pct, done: s.goal.done, total: s.goal.total, grade: s.goal.grade } : null };
     }
     // Los avisos de la campana (nunca texto de actividades más allá del nombre del plan y el nombre de quien lo manda):
     //   · invite = alguien te dio un plan y espera tu respuesta · accepted = alguien aceptó tu plan · completed = alguien terminó todo tu plan
@@ -754,9 +898,18 @@ module.exports = function createEndTrainDb(db, { persons }) {
         });
         db.prepare("SELECT g.item_id, g.status, g.graded_at, a.owner_id, p.name FROM ec_train_prog g JOIN ec_train_items i ON i.id = g.item_id JOIN ec_train_plans p ON p.id = i.plan_id JOIN ec_train_assign a ON a.plan_id = p.id AND a.recipient_id = g.recipient_id WHERE g.recipient_id = ? AND i.eval = 'review' AND a.status = 'accepted' AND p.status = 'open' AND g.graded_at >= ? AND g.status IN ('done', 'failed', 'returned') ORDER BY g.graded_at DESC LIMIT 50").all(pid(personId), since)
             .forEach((r) => out.push({ key: `trn:grd:${r.item_id}:${r.graded_at}`, source: 'training', kind: r.status === 'returned' ? 'returned' : 'graded', at: r.graded_at, plan: r.name, from: nameOf(r.owner_id) }));
+        // «Ya puedes firmar tu certificado»: una sección con certificado que ya terminó y aún no firma (solo el nombre de la sección y del plan)
+        db.prepare("SELECT a.plan_id FROM ec_train_assign a JOIN ec_train_plans p ON p.id = a.plan_id WHERE a.recipient_id = ? AND a.status = 'accepted' AND p.status = 'open' ORDER BY a.id DESC LIMIT 50").all(pid(personId)).forEach((r) => {
+            const ctx = ctxOf(r.plan_id); if (!ctx) return;
+            const signed = new Set(db.prepare('SELECT section_id FROM ec_train_certs WHERE person_id = ? AND plan_id = ?').all(pid(personId), r.plan_id).map((x) => x.section_id));
+            ctx.sections.filter((x) => x.cert && !signed.has(x.id) && ownDone(ctx, x, pid(personId))).forEach((x) => {
+                const at = ctx.items.filter((i) => i.section_id === x.id && ctx.respOf(i).includes(pid(personId))).map((i) => (ctx.prog.get(`${i.id}:${pid(personId)}`) || {}).done_at || '').sort().pop() || '';
+                out.push({ key: `trn:sign:${x.id}`, source: 'training', kind: 'sign', at, plan: ctx.plan.name, section: x.title || '', num: x.num });
+            });
+        });
         return out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
     }
-    return { createPlan, updatePlan, addPeople, cancelPlan, removeAssign, plansOf, mineFor, answer, setMain, mark, submit, testStart, testAnswer, testFinish, grade, returnForFix, dataCounts, exportAll, eraseAll, summaryOf, noticesOf };
+    return { createPlan, updatePlan, addPeople, cancelPlan, removeAssign, plansOf, mineFor, answer, setMain, mark, submit, testStart, testAnswer, testFinish, grade, returnForFix, dataCounts, exportAll, eraseAll, summaryOf, noticesOf, getSignature, setSignature, deleteSignature, setSectionCert, signInfo, sign, listCerts, certRow, getCert, deleteCert, verifyCert };
 };
 module.exports.readPlan = readPlan;
 module.exports.LIMITS = { NAME_MAX, NOTE_MAX, TITLE_MAX, SEC_TITLE_MAX, DESCR_MAX, URL_MAX, ALIAS_MAX, Q_MAX, OPT_MAX, ENTREGA_TEXT_MAX, GRADE_NOTE_MAX, MAX_SECTIONS, MAX_ITEMS, MAX_QUESTIONS, MAX_PEOPLE, MAX_OPEN_PLANS, MAX_PENDING_PER_PERSON, PASS_DEFAULT, ATTEMPTS_DEFAULT };

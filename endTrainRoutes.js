@@ -13,7 +13,9 @@
 //   · Pieza 1 del plan nuevo (2026-12-21): secciones y actividades, responsables, dependencias, pruebas precargadas (las califica el SERVIDOR; la respuesta correcta jamás sale hacia quien contesta), revisión de una persona (califica quien armó el plan),
 //     «Mi objetivo» y los números de la persona. Cada persona ve SOLO lo suyo.
 // ---------------------------------------------------------------------------
+const path = require('path');
 const trainDb = require('./endTrainDb');
+const certKit = require('./endTrainCert');
 
 module.exports = function registerEndTrainRoutes(app, deps) {
     const { rateLimit, endPersons: persons, endTrain: db, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
@@ -21,8 +23,11 @@ module.exports = function registerEndTrainRoutes(app, deps) {
     const writeLimiter = limiter(60 * 1000, 120, 'ptw');
     const inviteLimiter = limiter(60 * 60 * 1000, 30, 'pti');
     const exportLimiter = limiter(60 * 60 * 1000, 10, 'pte');
+    const sigLimiter = limiter(60 * 60 * 1000, 40, 'pts'); // guardar mi firma y firmar certificados
+    const pdfLimiter = limiter(60 * 60 * 1000, 40, 'ptp');
+    const pubLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { valid: false, code: 'RATE_LIMIT' } }); // la verificación pública: por IP, frena a quien pruebe códigos
     const bad = (res, code, status = 400, extra = {}) => res.status(status).json({ code, ...extra });
-    const CODE_STATUS = { NOT_FOUND: 404, NOT_YOURS: 403, LOCKED: 409, ALREADY: 409, NO_ATTEMPTS: 409, CANNOT_UNDO: 409, NOT_SUBMITTED: 409, TOO_MANY_PLANS: 409 };
+    const CODE_STATUS = { NOT_FOUND: 404, NOT_YOURS: 403, LOCKED: 409, ALREADY: 409, NO_ATTEMPTS: 409, CANNOT_UNDO: 409, NOT_SUBMITTED: 409, TOO_MANY_PLANS: 409, SIGNATURE_NEEDED: 409, NOT_DONE: 409 };
     const fail = (res, code) => bad(res, code, CODE_STATUS[code] || 400);
     const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
     const personId = (req) => req.mi.person.id;
@@ -39,7 +44,7 @@ module.exports = function registerEndTrainRoutes(app, deps) {
 
     // Lo que /me dice de este servicio: si se ve el mosaico (su prueba o su contrato, o ya tiene planes recibidos) y cuántas invitaciones esperan
     // + sus números (todas, pendientes, terminadas, calificación promedio) y el nombre y avance de SU objetivo: nunca el nombre de una actividad
-    const meSummary = (person) => { const s = db.summaryOf(person.id); const o = open(person); return { visible: o || s.invites > 0 || s.active > 0 || s.plans > 0, open: o, hasData: s.hasData, invites: s.invites, active: s.active, plans: s.plans, all: s.all, pending: s.pending, done: s.done, avg: s.avg, goal: s.goal }; };
+    const meSummary = (person) => { const s = db.summaryOf(person.id); const o = open(person); return { visible: o || s.invites > 0 || s.active > 0 || s.plans > 0, open: o, hasData: s.hasData, invites: s.invites, active: s.active, plans: s.plans, certs: s.certs, all: s.all, pending: s.pending, done: s.done, avg: s.avg, goal: s.goal }; };
 
     app.get('/api/public/mi/training/status', ...midRecv, (req, res) => res.json({ enabled: true, open: open(req.mi.person), limits: trainDb.LIMITS }));
     // Para mí: mis planes y los que me dieron + las invitaciones que esperan mi respuesta
@@ -55,7 +60,7 @@ module.exports = function registerEndTrainRoutes(app, deps) {
         const parsed = trainDb.readPlan(req.body);
         if (parsed.code) return bad(res, parsed.code);
         const out = db.createPlan(personId(req), parsed);
-        if (out.error) return bad(res, out.error, out.error === 'TOO_MANY_PLANS' ? 409 : 400);
+        if (out.error) return fail(res, out.error);
         return created(res, out, 201);
     });
     app.put('/api/public/mi/training/plans/:id', ...midWrite, (req, res) => {
@@ -71,7 +76,7 @@ module.exports = function registerEndTrainRoutes(app, deps) {
         if (parsed.code) return bad(res, parsed.code);
         if (!parsed.people.length && !parsed.self) return bad(res, 'NO_ONE');
         const out = db.addPeople(personId(req), idOf(req.params.id), parsed.people, parsed.self);
-        if (out.error) return bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : 400);
+        if (out.error) return fail(res, out.error);
         return created(res, { id: idOf(req.params.id), results: out.results }, 200);
     });
     app.delete('/api/public/mi/training/plans/:id', ...midWrite, (req, res) => {
@@ -140,6 +145,70 @@ module.exports = function registerEndTrainRoutes(app, deps) {
         res.json({ ok: true, ...db.plansOf(personId(req)) });
     });
 
+    // ---- CERTIFICADOS POR SECCIÓN con dos firmas (pieza 2). Sin la puerta del servicio: firmar y ver mis certificados es de quien RECIBE; solo cambiar el certificado de una sección de MI plan la pide ----
+    const baseUrl = (req) => `${req.protocol}://${req.get('host')}`;
+    const verifyUrl = (req, token) => `${baseUrl(req)}/cert/${token}`;
+    // Mi firma: un dibujo privado; solo su dueña lo lee
+    app.get('/api/public/mi/training/signature', ...midRecv, (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ signature: db.getSignature(personId(req)) }); });
+    app.put('/api/public/mi/training/signature', ...midRecvWrite, sigLimiter, (req, res) => {
+        const out = db.setSignature(personId(req), (req.body || {}).signature);
+        if (out.error) return fail(res, out.error);
+        res.set('Cache-Control', 'no-store'); res.json({ ok: true, signature: db.getSignature(personId(req)) });
+    });
+    app.delete('/api/public/mi/training/signature', ...midRecvWrite, (req, res) => { db.deleteSignature(personId(req)); res.json({ ok: true }); });
+    // Poner o quitar el certificado de una sección de mi plan
+    app.put('/api/public/mi/training/plans/:id/sections/:sid', ...midWrite, (req, res) => {
+        const b = req.body || {};
+        if (typeof b.cert !== 'boolean') return bad(res, 'SECTION_CERT');
+        const out = db.setSectionCert(personId(req), idOf(req.params.id), idOf(req.params.sid), b.cert);
+        if (out.error) return fail(res, out.error);
+        res.json({ ok: true, cert: out.cert, ...db.plansOf(personId(req)) });
+    });
+    // Firmar al terminar la sección: primero lo que se ve (solo si ya terminó), luego la firma de la persona
+    app.get('/api/public/mi/training/sections/:sid/sign-info', ...midRecv, (req, res) => {
+        const out = db.signInfo(personId(req), idOf(req.params.sid));
+        if (out.error === 'ALREADY') return bad(res, 'ALREADY', 409, { certId: out.certId });
+        if (out.error) return fail(res, out.error);
+        res.set('Cache-Control', 'no-store'); res.json(out);
+    });
+    app.post('/api/public/mi/training/sections/:sid/sign', ...midRecvWrite, sigLimiter, (req, res) => {
+        const out = db.sign(personId(req), idOf(req.params.sid), (req.body || {}).signature);
+        if (out.error) return fail(res, out.error);
+        res.status(out.existing ? 200 : 201).json({ cert: out.cert, ...db.mineFor(personId(req)) });
+    });
+    // Mis certificados (la lista no trae firmas); el detalle trae las dos firmas, la liga de verificación y el QR; el PDF se arma al momento
+    app.get('/api/public/mi/training/certificates', ...midRecv, (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ certs: db.listCerts(personId(req)) }); });
+    app.get('/api/public/mi/training/certificates/:id', ...midRecv, (req, res) => {
+        const c = db.getCert(personId(req), idOf(req.params.id)); if (!c) return bad(res, 'NOT_FOUND', 404);
+        const url = verifyUrl(req, c.token);
+        res.set('Cache-Control', 'no-store'); res.json({ cert: { ...c, url, qr: certKit.qrSvg(url) } });
+    });
+    app.get('/api/public/mi/training/certificates/:id/pdf', ...midRecv, pdfLimiter, async (req, res) => {
+        const row = db.certRow(personId(req), idOf(req.params.id)); if (!row) return bad(res, 'NOT_FOUND', 404);
+        const en = String(req.query.lang || '').toLowerCase().startsWith('en');
+        try {
+            const pdf = await certKit.buildPdf(row, { en, url: verifyUrl(req, row.token), tz: certKit.validZone(String(req.query.tz || '')) });
+            res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${en ? 'certificate' : 'certificado'}-${row.folio}.pdf"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+            res.send(pdf);
+        } catch { bad(res, 'ERROR', 500); }
+    });
+    app.delete('/api/public/mi/training/certificates/:id', ...midRecvWrite, (req, res) => {
+        const out = db.deleteCert(personId(req), idOf(req.params.id));
+        if (out.error) return fail(res, out.error);
+        res.json({ ok: true });
+    });
+    // LO PÚBLICO (sin sesión): lo que abre el QR del certificado. Se busca SOLO por el token aleatorio (128 bits); el mismo 404 para uno mal escrito o que no existe. Texto solamente: jamás las firmas.
+    app.get('/cert/:token', pubLimiter, (req, res) => {
+        res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' });
+        res.sendFile(path.join(__dirname, 'public', 'CertificadoPublico.html'));
+    });
+    app.get('/api/public/verify/training-cert/:token', pubLimiter, (req, res) => {
+        res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff' });
+        const v = db.verifyCert(req.params.token);
+        if (!v) return res.status(404).json({ valid: false });
+        return res.json({ valid: true, ...v });
+    });
+
     // ---- descargar mis datos (SIN la puerta del servicio: es SU dato) ----
     app.get('/api/public/mi/training/export', ...read, exportLimiter, (req, res) => {
         const en = String(req.query.lang || '').toLowerCase().startsWith('en');
@@ -166,6 +235,10 @@ module.exports = function registerEndTrainRoutes(app, deps) {
             lines.push(`• ${p.name}${p.from ? ` (${p.from})` : ''} — ${p.done}/${p.total}${p.grade !== null ? ` · ${en ? 'grade' : 'calificación'} ${p.grade}` : ''}`);
             p.sections.forEach((sec) => sec.items.filter((i) => i.mine).forEach((i) => lines.push(`    - ${i.title}: ${ST[i.status] || i.status}${i.grade !== null ? ` · ${i.grade}` : ''}${i.doneAt ? ` ${i.doneAt}` : ''}${i.entregaText ? ` · ${i.entregaText}` : ''}${i.entregaUrl ? ` · ${i.entregaUrl}` : ''}`)));
         });
+        lines.push('', en ? '— My certificates —' : '— Mis certificados —');
+        if (!all.certs.length) lines.push(en ? '(none)' : '(ninguno)');
+        all.certs.forEach((c) => lines.push(`• ${c.folio} · ${c.plan.name} · ${c.section.title || `${en ? 'Section' : 'Sección'} ${c.section.num}`} · ${c.grade === null ? (en ? 'no grade' : 'sin calificación') : c.grade} · ${String(c.issuedAt).slice(0, 10)}${c.trainer ? ` · ${en ? 'signed by' : 'firmado por'} ${c.trainer}` : ''}`));
+        lines.push(en ? `My saved signature: ${all.hasSignature ? 'yes (see “My signature” in the app)' : 'no'}` : `Mi firma guardada: ${all.hasSignature ? 'sí (se ve en «Mi firma», dentro de la app)' : 'no'}`);
         res.set({ 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="${en ? 'my-training' : 'mi-capacitacion'}.txt"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
         res.send(`﻿${lines.join('\r\n')}\r\n`);
     });
@@ -181,11 +254,11 @@ module.exports = function registerEndTrainRoutes(app, deps) {
             return bad(res, 'BAD_CREDENTIALS', 401);
         }
         const out = db.eraseAll(person.id);
-        res.json({ ok: true, plans: out.plans, received: out.received });
+        res.json({ ok: true, plans: out.plans, received: out.received, certs: out.certs });
     });
 
     // Los avisos de la campana: las invitaciones que esperan (sin la puerta del servicio: quien recibe no tiene que contratar nada) y, si el servicio está abierto, lo que pasó con los planes que armó
-    const noticesFor = (person) => db.noticesOf(person.id).filter((n) => n.kind === 'invite' || n.kind === 'graded' || n.kind === 'returned' || open(person));
+    const noticesFor = (person) => db.noticesOf(person.id).filter((n) => n.kind === 'invite' || n.kind === 'graded' || n.kind === 'returned' || n.kind === 'sign' || open(person));
 
     return { meSummary, noticesFor };
 };

@@ -242,6 +242,9 @@ const TABLES = {
     ec_train_resp: { action: WIPE, group: 'captures' },
     ec_train_questions: { action: WIPE, group: 'captures' },
     ec_train_attempts: { action: WIPE, group: 'captures' },
+    ec_train_signatures: { action: WIPE, group: 'captures' },
+    ec_train_certs: { action: WIPE, group: 'captures' },
+    ec_train_cert_seq: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     // Capacitación (Daniel, 2026-12-21): las capacitaciones del negocio, las personas elegidas y el avance de cada una (cuelgan de clients/trn_trainings: se van con ellos)
     trn_trainings: { action: WIPE, group: 'captures' },
