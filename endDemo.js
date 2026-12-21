@@ -201,6 +201,7 @@ module.exports = function registerEndDemo(app, deps) {
             plans += 1;
 
             // 2) «Seguridad en bodega»: un plan propio ya terminado
+            //    (PENDIENTE al llegar los certificados de Capacitación: aquí se podría dejar emitido el certificado de este plan terminado y firmado de ejemplo; las rutas nuevas de certificados quedan BLOQUEADAS para la demo hasta que se agreguen a endDemoRules.js a propósito)
             const c2 = endTrain.createPlan(personId, readOrThrow({ name: x.p2, note: x.p2note, kind: 'induction', area: 'work', self: true, sections: [{ title: '', items: [{ title: x.p2a1 }, { title: x.p2a2 }, { title: x.p2a3 }] }] }));
             if (c2.error) throw new Error(`plan2 ${c2.error}`);
             itemIds(c2.id).forEach((id) => { const m = endTrain.mark(personId, id, 'done'); if (m.error) throw new Error(`mark ${m.error}`); });
