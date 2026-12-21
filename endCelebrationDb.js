@@ -12,7 +12,7 @@
 // «Hoy» es el día del equipo de la persona (la pantalla manda `d`; el servidor solo lo acepta si está a un día de la Ciudad de México). Se guarda en UTC (updated_at).
 // La frase del día es la MISMA que programa SGN para «Novedades» de la App 2 (endPhrasesDb.js): aquí solo se lee. «Ocultar hoy» es por persona y por día (celebration_phrase_hidden).
 // Tablas (Reinicio del Sistema: ver systemReset.js):
-//   celebration_client_settings  un renglón por negocio: styles_on, phrase_on, user_choice, brand_mode ('cambiar'|'conservar'), off_keys (JSON con las claves de fechas que el negocio apagó)
+//   celebration_client_settings  un renglón por negocio: styles_on, phrase_on, user_choice, brand_mode ('conservar' = por omisión: la fecha solo pone adornos, saludo y piecita y los colores del estilo se quedan | 'cambiar' = la fecha viste la barra, el encabezado del menú y los botones), off_keys (JSON con las claves de fechas que el negocio apagó)
 //   celebration_user_prefs       un renglón por persona: phrase_on («Frase del día en Inicio»)
 //   celebration_phrase_hidden    (persona, día): «Ocultar hoy»
 // ---------------------------------------------------------------------------
@@ -22,7 +22,7 @@ const base = require('./endDatesDb');
 const isoNow = (ms = Date.now()) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const langOf = (lang) => (lang === 'en' ? 'en' : 'es');
 const BRAND_MODES = ['cambiar', 'conservar'];
-const DEFAULTS = Object.freeze({ stylesOn: true, phraseOn: true, userChoice: true, brandMode: 'cambiar', offKeys: [] });
+const DEFAULTS = Object.freeze({ stylesOn: true, phraseOn: true, userChoice: true, brandMode: 'conservar', offKeys: [] }); // Daniel, 2026-12-21: «no debe perder los colores del estilo»
 
 // Las fechas grandes con diseño propio (su adorno y su saludo); las demás usan un diseño sencillo hecho con su propio color y acento. El adorno se dibuja en el navegador (Celebration.css), aquí solo va el nombre del diseño.
 const OWN_DESIGNS = ['posadas', 'nochebuena', 'navidad', 'newyear', 'neweve', 'kings', 'muertos', 'independence'];
@@ -70,7 +70,7 @@ module.exports = function createEndCelebrationDb(db, { dates, phrases, endDatesU
     function settingsOf(clientId) {
         const r = clientId ? db.prepare('SELECT * FROM celebration_client_settings WHERE client_id = ?').get(clientId) : null;
         if (!r) return { ...DEFAULTS, offKeys: [], updatedAt: null, updatedBy: '' };
-        return { stylesOn: !!r.styles_on, phraseOn: !!r.phrase_on, userChoice: !!r.user_choice, brandMode: BRAND_MODES.includes(r.brand_mode) ? r.brand_mode : 'cambiar', offKeys: parseOff(r.off_keys), updatedAt: r.updated_at, updatedBy: r.updated_by };
+        return { stylesOn: !!r.styles_on, phraseOn: !!r.phrase_on, userChoice: !!r.user_choice, brandMode: BRAND_MODES.includes(r.brand_mode) ? r.brand_mode : 'conservar', offKeys: parseOff(r.off_keys), updatedAt: r.updated_at, updatedBy: r.updated_by };
     }
     // Lee lo que manda la pantalla del administrador. { value } o { error: 'FIELD' }. Lo que no llega se queda como estaba (la pantalla siempre manda todo; esto solo cuida la forma).
     function readSettingsInput(body, current) {

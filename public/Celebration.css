@@ -2,7 +2,7 @@
    REGLA: solo cambia la ropa —colores de la barra de arriba, del encabezado del menú y de los botones principales, un adorno que NO ocupa lugar, el saludo y la piecita «Qué se celebra»— y nunca el lugar de un botón, una tabla
    ni un dato. El estilo de la persona (Claro, Oscuro, Institucional, Futurista) no se toca: esto se pone encima ese día y desaparece al siguiente. Los colores llegan de Celebration.js ya cuidados (contraste mínimo):
      --cel-main (barra y encabezado del menú) · --cel-bar (degradado de la barra) · --cel-bar-text · --cel-acc (acento de la fecha, para adornos) · --cel-accent / --cel-accent-text (botones y vínculos) · --cel-soft (fila activa).
-   body[data-celebration] = el diseño (posadas, nochebuena, navidad, newyear, neweve, kings, muertos, independence o generic). body[data-cel-dress] = full (todo) | light (solo saludo y piecita: negocio Institucional que conserva su marca). */
+   body[data-celebration] = el diseño (posadas, nochebuena, navidad, newyear, neweve, kings, muertos, independence o generic). body[data-cel-dress] = light (lo de entrada: los colores del estilo se quedan y la fecha solo pone el adorno, el saludo y la piecita) | full (el negocio pidió que la fecha cambie también los colores). */
 
 /* ---------- la ropa: colores ---------- */
 body[data-cel-dress="full"]{ --color-accent: var(--cel-accent); --color-accent-text: var(--cel-accent-text); }
@@ -28,8 +28,8 @@ body[data-cel-dress="full"] .Sidebar .brand span{ color: var(--cel-bar-text); }
 body[data-cel-dress="full"] .menu-item:hover .menu-link,
 body[data-cel-dress="full"] .menu-item.active .menu-link{ background-color: var(--cel-soft); }
 
-/* ---------- el adorno (una tira sobre la barra: es solo un dibujo, no ocupa lugar) ---------- */
-body[data-cel-dress="full"] .top-bar::after{ content: ''; position: absolute; left: 0.9rem; right: 0.9rem; top: 0; height: 7px; border-radius: 0 0 6px 6px; background: var(--cel-orn, none); pointer-events: none; }
+/* ---------- el adorno (una tira sobre la barra: es solo un dibujo, no ocupa lugar; sale con los colores del estilo y con los de la fecha) ---------- */
+body[data-cel-dress] .top-bar::after{ content: ''; position: absolute; left: 0.9rem; right: 0.9rem; top: 0; height: 7px; border-radius: 0 0 6px 6px; background: var(--cel-orn, none); pointer-events: none; }
 body[data-celebration="generic"]{ --cel-orn: repeating-linear-gradient(90deg, var(--cel-acc) 0 12px, transparent 12px 18px); }
 /* Las Posadas: foquitos de colores */
 body[data-celebration="posadas"]{ --cel-orn: radial-gradient(circle at 14px 4px, #F72585 0 3.2px, transparent 4.2px) 0 0 / 56px 7px repeat-x, radial-gradient(circle at 42px 4px, #ffc300 0 3.2px, transparent 4.2px) 0 0 / 56px 7px repeat-x, radial-gradient(circle at 28px 4px, #ffffff 0 2.8px, transparent 3.8px) 0 0 / 56px 7px repeat-x; }
