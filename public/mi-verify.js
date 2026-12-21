@@ -16,7 +16,7 @@ const TXT = {
     es: {
         vf_title: 'Verificar mi celular', vf_ok_title: 'Celular verificado', vf_ok_chip: 'Verificado', vf_off_chip: 'Sin verificar',
         vf_ok_text: 'Tu celular {phone} quedó verificado el {date}. Con él puedes recuperar tu PIN con un código y usar los servicios que lo piden.',
-        vf_text: 'Verifica tu celular con un código que te llega por mensaje. Así podrás recuperar tu PIN tú mismo y usar los servicios que piden el celular verificado (como Llave).',
+        vf_text: 'Verifica tu celular con un código que te llega por mensaje. Así podrás recuperar tu PIN tú mismo y usar los servicios que piden el celular verificado (como Préstamos).',
         vf_unavailable: 'La verificación del celular todavía no está disponible. Cuando lo esté, aquí podrás verificar tu celular. Mientras tanto, nada cambia en tu cuenta.',
         vf_send: 'Enviarme el código', vf_sent: 'Te mandamos un código de 6 números al {phone}. Vence en 10 minutos.', vf_code: 'Código de 6 números', vf_confirm: 'Verificar mi celular',
         vf_resend: 'Pedir otro código', vf_resend_in: 'Pedir otro código ({n} s)', vf_done: 'Listo: tu celular quedó verificado.', vf_attempts: 'El código no es correcto. Te quedan {n} intentos.',
@@ -37,7 +37,7 @@ const TXT = {
     en: {
         vf_title: 'Verify my mobile number', vf_ok_title: 'Mobile number verified', vf_ok_chip: 'Verified', vf_off_chip: 'Not verified',
         vf_ok_text: 'Your mobile number {phone} was verified on {date}. With it you can recover your PIN with a code and use the services that ask for it.',
-        vf_text: 'Verify your mobile number with a code sent to you by message. That way you can recover your PIN yourself and use the services that ask for a verified number (like Llave).',
+        vf_text: 'Verify your mobile number with a code sent to you by message. That way you can recover your PIN yourself and use the services that ask for a verified number (like Loans).',
         vf_unavailable: 'Mobile number verification is not available yet. When it is, you will be able to verify your number here. Meanwhile, nothing changes in your account.',
         vf_send: 'Send me the code', vf_sent: 'We sent a 6-digit code to {phone}. It expires in 10 minutes.', vf_code: '6-digit code', vf_confirm: 'Verify my number',
         vf_resend: 'Ask for another code', vf_resend_in: 'Ask for another code ({n} s)', vf_done: 'Done: your mobile number is verified.', vf_attempts: 'The code is not correct. {n} attempts left.',

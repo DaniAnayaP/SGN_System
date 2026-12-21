@@ -83,7 +83,7 @@ function fireAt(e) {
 // La descarga «Mis datos de Calendario» (texto)
 function buildText(events, lang) {
     const en = lang === 'en';
-    const lines = [en ? 'My Almanaque events (Umbral)' : 'Mis eventos de Almanaque (Umbral)', ''];
+    const lines = [en ? 'My Calendar events (Umbral)' : 'Mis eventos de Calendario (Umbral)', ''];
     if (!events.length) lines.push(en ? '(no events)' : '(sin eventos)');
     events.forEach((e) => {
         const when = `${e.day}${e.endDay && e.endDay !== e.day ? ` → ${e.endDay}` : ''}${e.startTime ? ` ${e.startTime}${e.endTime ? `–${e.endTime}` : ''}` : ''}`;
