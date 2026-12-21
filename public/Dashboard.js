@@ -1161,67 +1161,67 @@ const SAAS_SIDEBAR_SUBGROUPS = {
     // `screens` es la lista plana de todas (para el orden, el Árbol Maestro SaaS y la App). Un apartado sin pantallas visibles para la cuenta no sale en la barra; en el Árbol Maestro SaaS salen todos («Por definir»).
     umbral: [
         {
-            id: 'um-support', labelKey: 'menu.umbSvcSupport',
+            id: 'um-support', icon: 'bx-support', labelKey: 'menu.umbSvcSupport',
             abbrKeys: [],
             apartados: { operations: ['saas-wallet-support'], admin: ['saas-db-support'] },
             screens: ['saas-wallet-support', 'saas-db-support'],
         },
         {
-            id: 'um-finance', labelKey: 'menu.umbSvcFinance',
+            id: 'um-finance', icon: 'bx-dollar-circle', labelKey: 'menu.umbSvcFinance',
             abbrKeys: ['menu.umbSvcFinanceAbbr1', 'menu.umbSvcFinanceAbbr2'],
             apartados: { admin: ['saas-finance', 'saas-db-finance', 'saas-charge-finance'] },
             screens: ['saas-finance', 'saas-db-finance', 'saas-charge-finance'],
         },
         {
-            id: 'um-invoices', labelKey: 'menu.umbSvcInvoices',
+            id: 'um-invoices', icon: 'bx-receipt', labelKey: 'menu.umbSvcInvoices',
             abbrKeys: [],
             apartados: { admin: ['saas-invoices', 'saas-db-invoices', 'saas-charge-invoices'] },
             screens: ['saas-invoices', 'saas-db-invoices', 'saas-charge-invoices'],
         },
         {
-            id: 'um-connect', labelKey: 'menu.umbSvcConnect',
+            id: 'um-connect', icon: 'bx-message-rounded-dots', labelKey: 'menu.umbSvcConnect',
             abbrKeys: [],
             apartados: { admin: ['saas-connect', 'saas-db-connect', 'saas-charge-connect'] },
             screens: ['saas-connect', 'saas-db-connect', 'saas-charge-connect'],
         },
         {
-            id: 'um-gps', labelKey: 'menu.umbSvcGps',
+            id: 'um-gps', icon: 'bx-map-pin', labelKey: 'menu.umbSvcGps',
             abbrKeys: [],
             apartados: { admin: ['saas-db-gps', 'saas-charge-gps'] },
             screens: ['saas-db-gps', 'saas-charge-gps'],
         },
         {
-            id: 'um-invest', labelKey: 'menu.umbSvcInvest',
+            id: 'um-invest', icon: 'bx-trending-up', labelKey: 'menu.umbSvcInvest',
             abbrKeys: ['menu.umbSvcInvestAbbr1'],
             apartados: { catalogs: ['saas-invest-offers'], admin: ['saas-db-invest', 'saas-charge-invest'] },
             screens: ['saas-invest-offers', 'saas-db-invest', 'saas-charge-invest'],
         },
         {
-            id: 'um-loans', labelKey: 'menu.umbSvcLoans',
+            id: 'um-loans', icon: 'bx-transfer', labelKey: 'menu.umbSvcLoans',
             abbrKeys: ['menu.umbSvcLoansAbbr1'],
             apartados: { catalogs: ['saas-loans'], admin: ['saas-db-loans', 'saas-charge-loans'] },
             screens: ['saas-loans', 'saas-db-loans', 'saas-charge-loans'],
         },
         {
-            id: 'um-spaces', labelKey: 'menu.umbSvcSpaces',
+            id: 'um-spaces', icon: 'bx-flag', labelKey: 'menu.umbSvcSpaces',
             abbrKeys: ['menu.umbSvcSpacesAbbr1', 'menu.umbSvcSpacesAbbr2'],
             apartados: { admin: ['saas-spaces', 'saas-db-spaces', 'saas-charge-spaces'] },
             screens: ['saas-spaces', 'saas-db-spaces', 'saas-charge-spaces'],
         },
         {
-            id: 'um-notes', labelKey: 'menu.umbSvcNotes',
+            id: 'um-notes', icon: 'bx-note', labelKey: 'menu.umbSvcNotes',
             abbrKeys: ['menu.umbSvcNotesAbbr1'],
             apartados: { admin: ['saas-notes', 'saas-db-notes', 'saas-charge-notes'] },
             screens: ['saas-notes', 'saas-db-notes', 'saas-charge-notes'],
         },
         {
-            id: 'um-calendar', labelKey: 'menu.umbSvcCalendar',
+            id: 'um-calendar', icon: 'bx-calendar', labelKey: 'menu.umbSvcCalendar',
             abbrKeys: ['menu.umbSvcCalendarAbbr1'],
             apartados: { admin: ['saas-db-calendar', 'saas-charge-calendar'] },
             screens: ['saas-db-calendar', 'saas-charge-calendar'],
         },
         {
-            id: 'um-all', labelKey: 'menu.umbSvcAll',
+            id: 'um-all', icon: 'bx-group', labelKey: 'menu.umbSvcAll',
             abbrKeys: ['menu.umbSvcAllAbbr1'],
             apartados: { operations: ['saas-prospects'], admin: ['saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases', 'saas-tips'], support: ['saas-learn'] },
             screens: ['saas-prospects', 'saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases', 'saas-tips', 'saas-learn'],
@@ -1279,7 +1279,7 @@ function groupSaasSidebarSubgroups(groupId, items, idToCatalogItemId, activePage
         own.forEach((item) => placed.add(item.id));
         // Un servicio de UMBRAL (def.apartados) lleva otro nivel: sus pantallas van repartidas en apartados que se abren y se cierran; el número del servicio cuenta pantallas, no apartados.
         const submenu = def.apartados ? nestSaasSubgroupApartados(def, own, groupId, idToCatalogItemId) : applySaasSidebarOrder(own, groupId, idToCatalogItemId);
-        groups.push({ id: def.id, labelKey: def.labelKey, abbrKeys: def.abbrKeys, subgroup: true, submenu, containsCurrent: submenuHasCurrent(submenu), ...(def.apartados ? { count: own.length } : {}) });
+        groups.push({ id: def.id, labelKey: def.labelKey, abbrKeys: def.abbrKeys, ...(def.icon ? { icon: def.icon } : {}), subgroup: true, submenu, containsCurrent: submenuHasCurrent(submenu), ...(def.apartados ? { count: own.length } : {}) });
     });
     const loose = applySaasSidebarOrder(items.filter((item) => !placed.has(item.id)), groupId, idToCatalogItemId);
     return [...groups, ...loose];
@@ -2204,7 +2204,10 @@ function buildSubmenuGroup(item) {
     count.className = 'sub-menu-group-count';
     count.setAttribute('aria-hidden', 'true');
     count.textContent = String(item.count ?? screens.length);
-    btn.append(chevron, name, here, count);
+    // Un servicio de UMBRAL trae su icono (def.icon, de boxicons) para reconocerlo de un vistazo; los demás subgrupos y los apartados no lo llevan.
+    let svcIcon = null;
+    if (item.icon) { svcIcon = document.createElement('i'); svcIcon.className = `bx ${item.icon} sub-menu-group-icon`; svcIcon.setAttribute('aria-hidden', 'true'); }
+    btn.append(...[chevron, svcIcon, name, here, count].filter(Boolean));
     const body = document.createElement('ul');
     body.className = 'sub-menu-group-body';
     body.id = bodyId;

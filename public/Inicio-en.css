@@ -1044,6 +1044,12 @@
     .sub-menu-group.open > .sub-menu-group-toggle .sub-menu-group-chevron{
         transform: none;
     }
+    /* El icono del servicio (UMBRAL): del mismo color que el nombre, entre la flecha y el nombre */
+    .sub-menu-group-icon{
+        flex: none;
+        font-size: 1.05rem;
+        line-height: 1;
+    }
     .sub-menu-group-name{
         flex: 1;
         min-width: 0;
