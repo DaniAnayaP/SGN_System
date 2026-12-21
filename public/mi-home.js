@@ -11,7 +11,7 @@
 (function () {
 const TXT = {
     es: {
-        hm_hide: 'Ocultar líneas y montos', hm_show: 'Mostrar líneas y montos',
+        hm_hide: 'Ocultar líneas y montos', hm_show: 'Mostrar líneas y montos', hm_daily: 'Del día',
         hm_attn1: '1 cosa por atender hoy', hm_attn: '{n} cosas por atender hoy', hm_attn_go: 'Ver',
         hm_ov: 'Tu Umbral', hm_ring: 'Tus {t} servicios de Umbral',
         hv_eb: 'Resumen de todo', hv_sub: 'Tus {t} servicios en una sola vista', hv_of: 'de {t}', hv_act: 'servicios activos', hv_act1: 'servicio activo', hv_short: 'activos', hv_short1: 'activo',
@@ -47,7 +47,7 @@ const TXT = {
         hm_st2: 'Elegir tu primer servicio', hm_st2b: '{n} días gratis, sin tarjeta', hm_code: 'Tengo el código de un negocio', hm_first_cta: 'Elegir mi primer servicio',
     },
     en: {
-        hm_hide: 'Hide lines and amounts', hm_show: 'Show lines and amounts',
+        hm_hide: 'Hide lines and amounts', hm_show: 'Show lines and amounts', hm_daily: 'Of the day',
         hm_attn1: '1 thing needs your attention today', hm_attn: '{n} things need your attention today', hm_attn_go: 'See',
         hm_ov: 'Your Umbral', hm_ring: 'Your {t} Umbral services',
         hv_eb: 'Summary of all', hv_sub: 'Your {t} services at a glance', hv_of: 'of {t}', hv_act: 'active services', hv_act1: 'active service', hv_short: 'active', hv_short1: 'active',
@@ -496,6 +496,9 @@ window.MiHome = function MiHome(H) {
     const legend = () => `<div class="hm-leg"><span><i class="hm-l-on"></i>${esc(T('hm_leg_on'))}</span><span><i class="hm-l-tr"></i>${esc(T('hm_leg_trial'))}</span><span><i class="hm-l-rq"></i>${esc(T('hm_leg_req'))}</span><span><i class="hm-l-av"></i>${esc(T('hm_leg_av'))}</span></div>`;
 
     // ctx: { defs (las fichas de Umbral con logo, título, subtítulo y su botón «Abrir»), links (los negocios que se ven), allLinks, avatar, greeting, guide, learn, personalize }
+    // La zona «Del día» (Daniel, 2026-12-21): al final de Inicio, una región con las tarjetas del día apiladas. Hoy solo trae «Consejo del día» (o su anzuelo, si aún no tiene el servicio); la «Frase del día» se sumará aquí debajo. Sin tarjetas no se pinta nada (sin hueco ni parpadeo). También sale cuando la persona aún no tiene ningún servicio: justo ahí es donde el anzuelo de Consejos la lleva a probarlo.
+    function daily(ctx) { const cards = (ctx.tips || ''); return cards ? `<div class="hm-daily" role="region" aria-label="${esc(T('hm_daily'))}">${cards}</div>` : ''; }
+
     function view(ctx) {
         const defs = ctx.defs; const hideNow = hidden();
         if (!HM.t0) HM.t0 = Date.now();
@@ -530,7 +533,7 @@ window.MiHome = function MiHome(H) {
                 + (ctx.links.length || ctx.allLinks.length ? alliesCard(ctx) : '') // «Mis aliados» va debajo de «Hoy»
                 + (ctx.learn || '');
         }
-        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}${dock ? ' hm-dockon' : ''}" style="--el:${el.toFixed(2)}s">${emptyAll ? '' : ctx.tips || ''}${hero}${body}${dock}</main>`; // ctx.tips = «Consejo del día» (mi-tips.js), encima del anillo
+        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}${dock ? ' hm-dockon' : ''}" style="--el:${el.toFixed(2)}s">${hero}${body}${daily(ctx)}${dock}</main>`; // «Del día» (Daniel, 2026-12-21): la zona de tarjetas del día va AL FINAL de Inicio, después del anillo y de lo demás (antes de la barra fija); ahí cabe «Consejo del día» (mi-tips.js) y, después, otras tarjetas del día apiladas
     }
 
     // ---------- la hoja al tocar un servicio que ya tiene ----------
