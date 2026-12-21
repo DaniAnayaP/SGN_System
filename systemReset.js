@@ -162,6 +162,7 @@ const TABLES = {
     umbral_prospect_events: { action: WIPE, group: 'captures' },   // el historial de cada prospecto
     umbral_special_dates: { action: KEEP, group: 'saasTeam' },     // las fechas especiales que SGN pone para toda la plataforma (configuración de SGN, no de una persona ni de un negocio)
     umbral_phrases: { action: KEEP, group: 'saasTeam' },           // las frases del día que SGN programa para Novedades (configuración de SGN, no de una persona ni de un negocio)
+    system_updates: { action: KEEP, group: 'saasTeam' },           // la bitácora de actualizaciones del sistema que lleva SGN (cuándo se autorizó cada cambio, qué cambió y para qué sirve): configuración de SGN, nunca se borra
     umbral_festive_off: { action: KEEP, group: 'saasTeam' },       // las festivas de fábrica que SGN apagó
     umbral_phrase_off: { action: KEEP, group: 'saasTeam' },        // las frases de fábrica que SGN apagó (Novedades › Frases)
     umbral_ally_plan_perms: { action: KEEP, group: 'saasTeam' },   // lo que SGN permite a cada plan en las fechas de sus aliados (configuración de SGN; las fechas de un negocio que ya no existe se borran solas)
