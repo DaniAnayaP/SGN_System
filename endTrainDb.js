@@ -773,6 +773,8 @@ module.exports = function createEndTrainDb(db, { persons }) {
         db.transaction(() => {
             db.prepare('INSERT INTO ec_train_signatures (person_id, png, updated_at) VALUES (?, ?, ?) ON CONFLICT(person_id) DO UPDATE SET png = excluded.png, updated_at = excluded.updated_at').run(pid(personId), p.png, nowIso());
             db.prepare('UPDATE ec_train_sections SET trainer_sig = ? WHERE trainer_sig IS NOT NULL AND plan_id IN (SELECT id FROM ec_train_plans WHERE owner_id = ?)').run(p.png, pid(personId));
+            // los planes abiertos que ya tienen a OTRAS personas y sus secciones con certificado aún sin mi firma (la borré o llegó después): también la reciben
+            db.prepare("UPDATE ec_train_sections SET trainer_sig = ? WHERE cert = 1 AND trainer_sig IS NULL AND plan_id IN (SELECT p.id FROM ec_train_plans p WHERE p.owner_id = ? AND p.status = 'open' AND EXISTS (SELECT 1 FROM ec_train_assign a WHERE a.plan_id = p.id AND a.recipient_id <> p.owner_id AND a.status IN ('pending', 'accepted')))").run(p.png, pid(personId));
         })();
         return { ok: true };
     }

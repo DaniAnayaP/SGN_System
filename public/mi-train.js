@@ -79,6 +79,19 @@ const TXT = {
         tr_e_ENTREGA_URL: 'La liga de tu entrega no es válida. Debe empezar con https://.', tr_e_ENTREGA_TEXT: 'Escribe tu entrega (hasta 2000 letras).', tr_e_GRADE: 'La calificación va de 0 a 100.', tr_e_NOTE: 'El comentario es muy largo (hasta 500 letras).', tr_e_CHOICE: 'Esa opción no existe.', tr_e_NO_QUESTIONS: 'Esta prueba aún no tiene preguntas.', tr_e_NOT_TEST: 'Esa actividad no tiene prueba.',
         tr_e_ACTION: 'Esa respuesta no es válida.',
         tr_e_RATE_LIMIT: 'Hiciste muchas acciones en poco tiempo. Espera un rato e inténtalo otra vez.', tr_e_PIN: 'Escribe tu PIN (de 4 a 6 números).', tr_e_BAD_CREDENTIALS: 'El PIN no es correcto.', tr_e_LOCKED: 'Demasiados intentos. Espera unos minutos.', tr_e_NOTHING: 'No hay nada que guardar.',
+        tr_navCerts: 'Certificados', tr_navCertsAria: 'Ir a tus certificados', tr_certs_title: 'Mis certificados', tr_certs_empty: 'Aún no tienes certificados. Cuando termines una sección que lleve certificado, podrás firmarlo con el dedo y aparecerá aquí.', tr_certs_empty_f: 'No hay certificados en este filtro.', tr_cl_issued: 'Emitido el {d}',
+        tr_ready_h: 'Listos para firmar', tr_sig_h: 'Mi firma', tr_sig_none: 'Aún no guardas tu firma. La necesitas para dar certificados a otras personas.', tr_sig_have: 'Esta es tu firma guardada. Solo tú la ves aquí; va en los certificados de los planes que armes para otras personas.', tr_sig_draw: 'Dibujar mi firma', tr_sig_change: 'Cambiar mi firma', tr_sig_del: 'Borrar mi firma', tr_sig_img: 'Tu firma guardada',
+        tr_sigdel_ask: '¿Borrar tu firma guardada? Los certificados que ya se emitieron no cambian.', tr_sigdel_yes: 'Sí, borrarla', tr_sigdel_done: 'Tu firma se borró.',
+        tr_pad_aria: 'Recuadro para dibujar la firma con el dedo', tr_pad_hint: 'Dibuja tu firma con el dedo dentro del recuadro.', tr_pad_clear: 'Borrar y empezar de nuevo',
+        tr_mysig_title: 'Mi firma', tr_mysig_hint: 'Tu firma se guarda en tu cuenta y solo tú la ves. Se copia a los certificados de los planes que armes para otras personas. Es un dibujo hecho en la pantalla, no una firma electrónica avanzada.', tr_mysig_cur: 'Tu firma actual', tr_mysig_save: 'Guardar mi firma', tr_mysig_saving: 'Guardando…', tr_mysig_saved: 'Tu firma se guardó.',
+        tr_cc_issuer: 'Umbral · Capacitación', tr_cc_title: 'Certificado de capacitación', tr_cc_to: 'Se otorga a', tr_cc_done: 'por terminar la sección', tr_cc_of: 'del plan', tr_cc_grade: 'Calificación de la sección: {g} de 100', tr_cc_nograde: 'Sin calificación', tr_cc_trainer: 'Quien da la capacitación', tr_cc_person: 'Quien la tomó', tr_cc_only: 'Firma de quien tomó la capacitación', tr_cc_folio: 'Folio', tr_cc_scan: 'Escanea el QR para verificar', tr_cc_legal: 'Constancia sin valor oficial. [POR CONFIRMAR con el abogado]', tr_cc_qr: 'Código QR para verificar el certificado',
+        tr_cert_pdf: 'Descargar PDF', tr_cert_share: 'Compartir', tr_cert_verify: 'Abrir la verificación', tr_cert_del: 'Borrar certificado', tr_cert_del_ask: '¿Borrar este certificado? Se borra de tu cuenta y su liga de verificación deja de funcionar. No se puede deshacer.', tr_cert_del_yes: 'Sí, borrarlo', tr_cert_deleted: 'El certificado se borró.', tr_cert_pdf_done: 'El PDF se descargó.', tr_cert_copied: 'La liga de verificación se copió.', tr_cert_copy_err: 'No se pudo compartir ni copiar la liga.', tr_cert_share_title: 'Certificado de capacitación', tr_cert_share_text: 'Mi certificado: {sec} · {plan}',
+        tr_sn_title: 'Firmar certificado', tr_sn_done: '¡Terminaste la sección!', tr_sn_intro: 'Firma con el dedo para emitir tu certificado.', tr_sn_trainer_h: 'Firma de quien da la capacitación', tr_sn_trainer_nosig: 'Esta sección no trae la firma de quien da la capacitación; el certificado llevará solo su nombre.', tr_sn_self: 'Tú armaste este plan: el certificado lleva solo tu firma.', tr_sn_yours: 'Tu firma', tr_sn_legal: 'Tu firma es un dibujo en la pantalla: no es una firma electrónica avanzada. Se guarda con el certificado en tu cuenta. Quien verifique el certificado ve tu nombre, nunca tu firma. [POR CONFIRMAR con el abogado]', tr_sn_go: 'Firmar y emitir mi certificado', tr_sn_busy: 'Emitiendo…', tr_sn_issued: 'Tu certificado quedó emitido.',
+        tr_pv_cert_pending: 'Con certificado al terminar la sección', tr_pv_cert_ready: '¡Terminaste la sección! Ya puedes firmar tu certificado.', tr_pv_cert_sign: 'Firmar mi certificado', tr_pv_cert_issued: 'Certificado emitido', tr_pv_cert_view: 'Ver certificado',
+        tr_f_cert: 'Certificado de la sección', tr_f_cert_yes: 'Sí', tr_f_cert_no: 'No', tr_f_cert_hint: 'Al terminar la sección, cada persona firma con el dedo y recibe su certificado con tu firma y la suya.', tr_f_tsig_h: 'Tu firma para los certificados', tr_f_tsig_need: 'Para dar certificados a otras personas necesitas tu firma guardada. Dibújala una vez: irá en los certificados de este plan.', tr_f_tsig_have: 'Esta firma irá en los certificados de este plan.', tr_f_tsig_solo: 'Este plan es solo para ti: tu certificado llevará solo tu firma.',
+        tr_op_cert: 'Certificado de la sección', tr_op_cert_nosig: 'Falta tu firma en este certificado.', tr_op_cert_who: 'Certificado emitido', tr_op_cert_wait: 'Aún no', tr_op_cert_on: 'Se activó el certificado de la sección.', tr_op_cert_off: 'Se quitó el certificado de la sección.',
+        tr_e_SIGNATURE_NEEDED: 'Para dar certificados a otras personas, primero guarda tu firma.', tr_e_NOT_DONE: 'Aún no terminas todas las actividades de esa sección.', tr_e_SIG_FORMAT: 'No se pudo leer tu firma. Dibújala otra vez.', tr_e_SIG_SIZE: 'La firma quedó muy grande o muy chica. Dibújala otra vez.', tr_e_SIG_EMPTY: 'No se ve tu firma. Dibújala otra vez con el dedo.', tr_e_SECTION_CERT: 'No se pudo cambiar el certificado de la sección.',
+        n_tr_sign: 'Ya puedes firmar tu certificado de «{section}» del plan «{plan}».',
     },
     en: {
         tr_title: 'Training', tr_tile_sub: 'Your goal, your plans and your progress', tr_navUmbral: 'Umbral', tr_navUmbralAria: 'Back to Umbral, the main menu', tr_navMine: 'For me', tr_navAssigned: 'I assigned',
@@ -143,6 +156,19 @@ const TXT = {
         tr_e_ENTREGA_URL: 'The link of your hand-in is not valid. It must start with https://.', tr_e_ENTREGA_TEXT: 'Write your hand-in (up to 2000 letters).', tr_e_GRADE: 'The grade goes from 0 to 100.', tr_e_NOTE: 'The comment is too long (up to 500 letters).', tr_e_CHOICE: 'That option does not exist.', tr_e_NO_QUESTIONS: 'This test has no questions yet.', tr_e_NOT_TEST: 'That activity has no test.',
         tr_e_ACTION: 'That answer is not valid.',
         tr_e_RATE_LIMIT: 'You did many actions in a short time. Wait a while and try again.', tr_e_PIN: 'Enter your PIN (4 to 6 digits).', tr_e_BAD_CREDENTIALS: 'The PIN is not correct.', tr_e_LOCKED: 'Too many attempts. Wait a few minutes.', tr_e_NOTHING: 'There is nothing to save.',
+        tr_navCerts: 'Certificates', tr_navCertsAria: 'Go to your certificates', tr_certs_title: 'My certificates', tr_certs_empty: 'You have no certificates yet. When you finish a section that has a certificate, you can sign it with your finger and it will show up here.', tr_certs_empty_f: 'There are no certificates in this filter.', tr_cl_issued: 'Issued on {d}',
+        tr_ready_h: 'Ready to sign', tr_sig_h: 'My signature', tr_sig_none: 'You have not saved your signature yet. You need it to give certificates to other people.', tr_sig_have: 'This is your saved signature. Only you see it here; it goes on the certificates of the plans you make for other people.', tr_sig_draw: 'Draw my signature', tr_sig_change: 'Change my signature', tr_sig_del: 'Delete my signature', tr_sig_img: 'Your saved signature',
+        tr_sigdel_ask: 'Delete your saved signature? Certificates already issued do not change.', tr_sigdel_yes: 'Yes, delete it', tr_sigdel_done: 'Your signature was deleted.',
+        tr_pad_aria: 'Box to draw the signature with your finger', tr_pad_hint: 'Draw your signature with your finger inside the box.', tr_pad_clear: 'Erase and start over',
+        tr_mysig_title: 'My signature', tr_mysig_hint: 'Your signature is saved in your account and only you see it. It is copied onto the certificates of the plans you make for other people. It is a drawing made on the screen, not an advanced electronic signature.', tr_mysig_cur: 'Your current signature', tr_mysig_save: 'Save my signature', tr_mysig_saving: 'Saving…', tr_mysig_saved: 'Your signature was saved.',
+        tr_cc_issuer: 'Umbral · Training', tr_cc_title: 'Training certificate', tr_cc_to: 'Awarded to', tr_cc_done: 'for finishing the section', tr_cc_of: 'of the plan', tr_cc_grade: 'Section grade: {g} out of 100', tr_cc_nograde: 'No grade', tr_cc_trainer: 'Trainer', tr_cc_person: 'Trainee', tr_cc_only: 'Signature of the trainee', tr_cc_folio: 'Folio', tr_cc_scan: 'Scan the QR code to verify', tr_cc_legal: 'Statement with no official value. [TO BE CONFIRMED with the lawyer]', tr_cc_qr: 'QR code to verify the certificate',
+        tr_cert_pdf: 'Download PDF', tr_cert_share: 'Share', tr_cert_verify: 'Open the verification', tr_cert_del: 'Delete certificate', tr_cert_del_ask: 'Delete this certificate? It is deleted from your account and its verification link stops working. This cannot be undone.', tr_cert_del_yes: 'Yes, delete it', tr_cert_deleted: 'The certificate was deleted.', tr_cert_pdf_done: 'The PDF was downloaded.', tr_cert_copied: 'The verification link was copied.', tr_cert_copy_err: 'The link could not be shared or copied.', tr_cert_share_title: 'Training certificate', tr_cert_share_text: 'My certificate: {sec} · {plan}',
+        tr_sn_title: 'Sign certificate', tr_sn_done: 'You finished the section!', tr_sn_intro: 'Sign with your finger to issue your certificate.', tr_sn_trainer_h: 'Trainer signature', tr_sn_trainer_nosig: 'This section does not carry the trainer’s signature; the certificate will only have their name.', tr_sn_self: 'You made this plan yourself: the certificate carries only your signature.', tr_sn_yours: 'Your signature', tr_sn_legal: 'Your signature is a drawing on the screen: it is not an advanced electronic signature. It is saved with the certificate in your account. Whoever verifies the certificate sees your name, never your signature. [TO BE CONFIRMED with the lawyer]', tr_sn_go: 'Sign and issue my certificate', tr_sn_busy: 'Issuing…', tr_sn_issued: 'Your certificate was issued.',
+        tr_pv_cert_pending: 'Has a certificate when you finish the section', tr_pv_cert_ready: 'You finished the section! You can now sign your certificate.', tr_pv_cert_sign: 'Sign my certificate', tr_pv_cert_issued: 'Certificate issued', tr_pv_cert_view: 'View certificate',
+        tr_f_cert: 'Section certificate', tr_f_cert_yes: 'Yes', tr_f_cert_no: 'No', tr_f_cert_hint: 'When the section is finished, each person signs with their finger and gets a certificate with your signature and theirs.', tr_f_tsig_h: 'Your signature for the certificates', tr_f_tsig_need: 'To give certificates to other people you need your saved signature. Draw it once: it will go on the certificates of this plan.', tr_f_tsig_have: 'This signature will go on the certificates of this plan.', tr_f_tsig_solo: 'This plan is only for you: your certificate will carry only your signature.',
+        tr_op_cert: 'Section certificate', tr_op_cert_nosig: 'Your signature is missing on this certificate.', tr_op_cert_who: 'Certificate issued', tr_op_cert_wait: 'Not yet', tr_op_cert_on: 'The section certificate was turned on.', tr_op_cert_off: 'The section certificate was turned off.',
+        tr_e_SIGNATURE_NEEDED: 'To give certificates to other people, save your signature first.', tr_e_NOT_DONE: 'You have not finished all the activities of that section yet.', tr_e_SIG_FORMAT: 'Your signature could not be read. Draw it again.', tr_e_SIG_SIZE: 'The signature came out too big or too small. Draw it again.', tr_e_SIG_EMPTY: 'Your signature cannot be seen. Draw it again with your finger.', tr_e_SECTION_CERT: 'The section certificate could not be changed.',
+        n_tr_sign: 'You can now sign your certificate for “{section}” of the plan “{plan}”.',
     },
 };
 // Modo ayuda: lo que dice cada botón y un ejemplo (mi-help.js los busca como m_<clave>)
@@ -185,6 +211,15 @@ const HELP = {
         m_tr_result_ok: 'Cierra el resumen de las invitaciones.', m_tr_result_ok_e: 'Ya leíste a quién le llegó.', m_tr_go_svc: 'Te lleva a Servicios para probar o contratar Capacitación.', m_tr_go_svc_e: 'Quieres armar planes para tu equipo.',
         m_tr_download: 'Descarga tus planes, tu avance y tus calificaciones en un archivo de texto.', m_tr_download_e: 'Para guardar una copia.', m_tr_datadel: 'Borra todos tus planes, lo que recibiste, tu avance y tus calificaciones. Pide tu PIN y no se puede deshacer.', m_tr_datadel_e: 'Empezar de cero.', m_tr_retry: 'Vuelve a pedir la información.', m_tr_retry_e: 'Se te fue la señal un momento.',
         m_tr_fsave: 'Guarda el plan completo y manda las invitaciones a las personas que agregaste (si tienen Umbral).', m_tr_fsave_e: 'Ya revisaste las secciones y actividades y lo guardas.', m_tr_cancel_form: 'Sales de armar el plan. Si ya escribiste algo, pregunta antes de perderlo.', m_tr_cancel_form_e: 'Ya no quieres armar este plan.',
+        m_tr_mysig: 'Abre la pantalla donde dibujas tu firma con el dedo.', m_tr_mysig_e: 'Para dar certificados a otras personas dibujas tu firma una sola vez.',
+        m_tr_sigdel_ask: 'Pregunta si quieres borrar tu firma guardada.', m_tr_sigdel_ask_e: 'Quieres cambiar de firma y empezar de cero.', m_tr_sigdel_do: 'Borra tu firma guardada. Los certificados que ya se emitieron no cambian.', m_tr_sigdel_do_e: 'Confirmas que quieres borrarla.',
+        m_tr_sig_save: 'Guarda el dibujo como tu firma. Se copia a los certificados de los planes que armes para otras personas.', m_tr_sig_save_e: 'Terminas de dibujar y la guardas.',
+        m_tr_pad_clear: 'Borra lo que dibujaste en el recuadro para empezar de nuevo.', m_tr_pad_clear_e: 'Te salió chueca la firma y quieres volver a intentarlo.',
+        m_tr_sign_open: 'Abre la pantalla para firmar el certificado de una sección que ya terminaste.', m_tr_sign_open_e: 'Terminaste «Teoría» y quieres tu certificado.', m_tr_sign_do: 'Firma con lo que dibujaste y emite tu certificado de la sección. No se puede cambiar después.', m_tr_sign_do_e: 'Dibujas tu firma, tocas aquí y el certificado queda en «Certificados».',
+        m_tr_cert_open: 'Abre un certificado completo, con sus dos firmas y el código QR.', m_tr_cert_open_e: 'Quieres enseñar tu certificado o descargarlo.', m_tr_cert_pdf: 'Descarga el certificado como un archivo PDF.', m_tr_cert_pdf_e: 'Para imprimirlo o mandarlo por correo.',
+        m_tr_cert_share: 'Comparte el PDF del certificado o, si tu celular no puede, la liga para verificarlo.', m_tr_cert_share_e: 'Se lo mandas a tu jefe o a quien te lo pidió.', m_tr_cert_verify: 'Abre en otra pestaña la página pública que confirma que el certificado es válido. Ahí se ve tu nombre, nunca tu firma.', m_tr_cert_verify_e: 'Compruebas cómo lo verá quien escanee el QR.',
+        m_tr_cert_del_ask: 'Pregunta si quieres borrar este certificado de tu cuenta.', m_tr_cert_del_ask_e: 'Ya no lo necesitas en tu lista.', m_tr_cert_del_do: 'Borra el certificado de tu cuenta; su liga de verificación deja de funcionar. No se puede deshacer.', m_tr_cert_del_do_e: 'Confirmas que quieres borrarlo.',
+        m_tr_seccert: 'Activa o quita el certificado de esta sección. Quien termine la sección podrá firmar y recibir su certificado.', m_tr_seccert_e: 'Pones «Sí» en «Teoría» para que quien la termine reciba su certificado.',
     },
     en: {
         m_tr_umbral: 'Goes back to Umbral, the main menu of the app.', m_tr_umbral_e: 'You leave Training and return to Home.', m_tr_tab: 'Switches screens inside Training: what is for you or what you assigned.', m_tr_tab_e: 'To go from your plans to what you have to grade.',
@@ -224,6 +259,15 @@ const HELP = {
         m_tr_result_ok: 'Closes the summary of the invitations.', m_tr_result_ok_e: 'You already read who got it.', m_tr_go_svc: 'Takes you to Services to try or sign up for Training.', m_tr_go_svc_e: 'You want to make plans for your team.',
         m_tr_download: 'Downloads your plans, your progress and your grades in a text file.', m_tr_download_e: 'To keep a copy.', m_tr_datadel: 'Deletes all your plans, what you received, your progress and your grades. It asks for your PIN and cannot be undone.', m_tr_datadel_e: 'Start from zero.', m_tr_retry: 'Asks for the information again.', m_tr_retry_e: 'You lost the signal for a moment.',
         m_tr_fsave: 'Saves the whole plan and sends the invitations to the people you added (if they have Umbral).', m_tr_fsave_e: 'You checked the sections and activities and save it.', m_tr_cancel_form: 'You leave making the plan. If you already wrote something, it asks before you lose it.', m_tr_cancel_form_e: 'You no longer want to make this plan.',
+        m_tr_mysig: 'Opens the screen where you draw your signature with your finger.', m_tr_mysig_e: 'To give certificates to other people you draw your signature just once.',
+        m_tr_sigdel_ask: 'Asks if you want to delete your saved signature.', m_tr_sigdel_ask_e: 'You want to change your signature and start from zero.', m_tr_sigdel_do: 'Deletes your saved signature. Certificates already issued do not change.', m_tr_sigdel_do_e: 'You confirm you want to delete it.',
+        m_tr_sig_save: 'Saves the drawing as your signature. It is copied onto the certificates of the plans you make for other people.', m_tr_sig_save_e: 'You finish drawing and save it.',
+        m_tr_pad_clear: 'Erases what you drew in the box so you can start over.', m_tr_pad_clear_e: 'Your signature came out crooked and you want to try again.',
+        m_tr_sign_open: 'Opens the screen to sign the certificate of a section you already finished.', m_tr_sign_open_e: 'You finished “Theory” and you want your certificate.', m_tr_sign_do: 'Signs with what you drew and issues your certificate for the section. It cannot be changed afterwards.', m_tr_sign_do_e: 'You draw your signature, tap here and the certificate is saved in “Certificates”.',
+        m_tr_cert_open: 'Opens a whole certificate, with its two signatures and the QR code.', m_tr_cert_open_e: 'You want to show your certificate or download it.', m_tr_cert_pdf: 'Downloads the certificate as a PDF file.', m_tr_cert_pdf_e: 'To print it or send it by email.',
+        m_tr_cert_share: 'Shares the certificate PDF or, if your phone cannot, the link to verify it.', m_tr_cert_share_e: 'You send it to your boss or whoever asked for it.', m_tr_cert_verify: 'Opens in another tab the public page that confirms the certificate is valid. It shows your name, never your signature.', m_tr_cert_verify_e: 'You check how it will look to whoever scans the QR code.',
+        m_tr_cert_del_ask: 'Asks if you want to delete this certificate from your account.', m_tr_cert_del_ask_e: 'You no longer need it in your list.', m_tr_cert_del_do: 'Deletes the certificate from your account; its verification link stops working. It cannot be undone.', m_tr_cert_del_do_e: 'You confirm you want to delete it.',
+        m_tr_seccert: 'Turns the certificate of this section on or off. Whoever finishes the section can sign and receive their certificate.', m_tr_seccert_e: 'You set “Yes” on “Theory” so whoever finishes it gets their certificate.',
     },
 };
 
@@ -240,6 +284,8 @@ const ICON_TARGET = svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12
 const ICON_LOCK = svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
 const ICON_PREV = svg('<path d="M15 6l-6 6 6 6"/>');
 const ICON_NEXT = svg('<path d="M9 6l6 6-6 6"/>');
+const ICON_CERT = svg('<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-3 5 3-1.5-7.5"/>');
+const ICON_PEN = svg('<path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14 7l3 3"/>');
 const MAX_ITEMS = 30; const MAX_PEOPLE = 20; const MAX_SECTIONS = 10; const MAX_QUESTIONS = 30;
 const KINDS = ['promotion', 'induction', 'certification', 'development', 'other'];
 const MODES = ['individual', 'pair', 'team', 'several'];
@@ -265,6 +311,7 @@ window.MiTrain = function MiTrain(H) {
     const C = {
         screen: 'mine', stack: [], mine: null, plans: null, toGrade: [], error: '', busy: false, filter: 'all', area: 'all', planId: 0, itemId: 0, oplanId: 0, seg: 'grade',
         test: null, result: null, drafts: {}, grading: {}, form: null, result2: null, seqM: 0, seqP: 0, offlineShown: false, markBusy: {},
+        certs: null, cert: null, certId: 0, secId: 0, sig: undefined, pad: null, sign: null, sigBusy: false, padError: '', pdfBusy: false,
     };
     const repaint = () => { if (S.view === 'training' && !S.modal) H.render(); };
     // Si el servidor dice que ya no está abierto, se pide /me otra vez; la sesión vencida la atiende la página
@@ -304,19 +351,20 @@ window.MiTrain = function MiTrain(H) {
         repaint();
     }
     const isOwnerScreen = () => C.screen === 'assigned' || C.screen === 'oplan';
-    const reload = () => (isOwnerScreen() ? loadPlans() : loadMine());
-    function open() { S.view = 'training'; S.modal = null; C.screen = 'mine'; C.stack = []; C.form = null; C.error = ''; C.result = null; C.test = null; C.filter = 'all'; C.mine = null; C.plans = null; C.toGrade = []; loadCache(); H.render(); window.scrollTo(0, 0); loadMine(); if (canMake()) loadPlans(); }
+    const reload = () => (isOwnerScreen() ? loadPlans() : C.screen === 'certs' ? loadCerts() : loadMine());
+    function open() { S.view = 'training'; S.modal = null; C.screen = 'mine'; C.stack = []; C.form = null; C.error = ''; C.result = null; C.test = null; C.filter = 'all'; C.mine = null; C.plans = null; C.toGrade = []; C.certs = null; C.cert = null; C.sig = undefined; C.pad = null; C.sign = null; loadCache(); H.render(); window.scrollTo(0, 0); loadMine(); if (canMake()) loadPlans(); }
     const leave = () => { C.seqM += 1; C.seqP += 1; C.form = null; C.test = null; S.view = ''; S.modal = null; H.goUmbral(); };
 
     // ---- navegación dentro del servicio ----
-    const here = () => ({ screen: C.screen, planId: C.planId, itemId: C.itemId, oplanId: C.oplanId, seg: C.seg });
-    function go(screen, p) { C.stack.push(here()); Object.assign(C, p || {}); C.screen = screen; C.error = ''; H.render(); window.scrollTo(0, 0); }
+    const here = () => ({ screen: C.screen, planId: C.planId, itemId: C.itemId, oplanId: C.oplanId, seg: C.seg, certId: C.certId, secId: C.secId });
+    function go(screen, p) { C.stack.push(here()); C.pad = null; Object.assign(C, p || {}); C.screen = screen; C.error = ''; H.render(); window.scrollTo(0, 0); }
     function back() {
         if (C.screen === 'test') { C.test = null; }
+        C.pad = null; C.sign = null;
         const t = C.stack.pop();
         if (t) Object.assign(C, t); else { C.screen = isOwnerScreen() ? 'assigned' : 'mine'; }
         C.error = ''; H.render(); window.scrollTo(0, 0);
-        if (C.screen === 'mine' || C.screen === 'plan' || C.screen === 'act' || C.screen === 'avance') loadMine(); else if (isOwnerScreen()) loadPlans();
+        if (C.screen === 'mine' || C.screen === 'plan' || C.screen === 'act' || C.screen === 'avance') loadMine(); else if (C.screen === 'certs') loadCerts(); else if (isOwnerScreen()) loadPlans();
     }
     const allPlans = () => (C.mine && C.mine.plans) || [];
     const planById = (id) => allPlans().find((p) => p.id === id) || null;
@@ -390,7 +438,7 @@ window.MiTrain = function MiTrain(H) {
         const s = sumry() || { all: 0, pending: 0, done: 0, avg: null, goal: null };
         const list = areaPlans().filter((p) => C.filter === 'all' || (C.filter === 'done' ? p.finished : !p.finished)).sort((a, b) => Number(a.finished) - Number(b.finished));
         const hasAny = allPlans().length > 0;
-        return `${inv.length ? `<h2 class="tr-h">${esc(T('tr_inv_h'))}</h2>${inv.map(inviteCard).join('')}` : ''}
+        return `${inv.length ? `<h2 class="tr-h">${esc(T('tr_inv_h'))}</h2>${inv.map(inviteCard).join('')}` : ''}${readyCard()}
             ${hasAny || canMake() ? `${kpis(s, true)}${goalCard(s)}${areaSeg()}${hasAny ? `<section class="mi-card tr-adv" aria-label="${esc(T('tr_adv_h'))}"><div class="tr-adv-h"><b>${esc(T('tr_adv_h'))}</b><button type="button" class="tr-lk" data-act="tr-avance">${esc(T('tr_adv_all'))}${ICON_NEXT}</button></div>${rings(s)}</section>` : ''}` : ''}
             <h2 class="tr-h">${esc(T('tr_plans_h'))}</h2>
             ${list.length ? list.map(planCard).join('') : `<p class="mi-muted">${esc(hasAny ? T('tr_plans_empty_f') : T(canMake() ? 'tr_mine_empty' : 'tr_mine_empty_closed'))}</p>`}
@@ -448,7 +496,7 @@ window.MiTrain = function MiTrain(H) {
             <p class="mi-muted tr-small tr-ph-m">${esc(p.grade === null ? T('tr_goal_nograde') : T('tr_pv_grade', { g: p.grade }))}${p.nextDue ? ` · ${esc(T('tr_pv_due', { d: fmtDay(p.nextDue) }))}` : ''}</p>
             ${p.others > 0 ? `<p class="mi-muted tr-small tr-ph-m">${esc(T(p.others === 1 ? 'tr_pv_others1' : 'tr_pv_others', { n: p.others }))}. ${esc(T('tr_pv_others_note'))}</p>` : ''}
             ${p.finished ? `<p class="tr-okb">${ICON_CHECK}<span>${esc(T('tr_pv_finished'))}</span></p>` : `<button type="button" class="mi-btn small ${p.main ? '' : 'ghost'}" data-act="tr-main" data-id="${p.assignId}" data-on="${p.main ? '0' : '1'}">${ICON_TARGET}<span>${esc(T(p.main ? 'tr_pv_unmain' : 'tr_pv_main'))}</span></button>`}</section>`;
-        const secs = p.sections.map((s) => `<section class="tr-sec"><div class="tr-sx${s.locked ? ' lock' : ''}"><b>${esc(secName(s))}</b><small>${esc(T('tr_pv_sec_done', { done: s.done, total: s.total }))}${s.locked ? ` · ${esc(T('tr_pv_depsec', { n: s.depNum }))}` : ''}</small></div><ul class="tr-items">${s.items.map((i) => itemRow(i, today, p.from)).join('')}</ul></section>`).join('');
+        const secs = p.sections.map((s) => `<section class="tr-sec"><div class="tr-sx${s.locked ? ' lock' : ''}"><b>${esc(secName(s))}</b><small>${esc(T('tr_pv_sec_done', { done: s.done, total: s.total }))}${s.locked ? ` · ${esc(T('tr_pv_depsec', { n: s.depNum }))}` : ''}</small></div>${certRow(s)}<ul class="tr-items">${s.items.map((i) => itemRow(i, today, p.from)).join('')}</ul></section>`).join('');
         return `${backBar(p.name, chip(p.finished ? T('tr_pc_done') : T('tr_pc_progress'), p.finished ? 'tr-chip-done' : 'tr-chip-started'))}${head}${p.total ? '' : `<p class="mi-muted">${esc(T('tr_pv_noacts'))}</p>`}${secs}`;
     }
 
@@ -511,10 +559,219 @@ window.MiTrain = function MiTrain(H) {
             : `<div class="tr-badb tr-okh"><span><b>${esc(r.status === 'failed' ? T('tr_r_failed') : T('tr_r_retry'))}</b><small>${esc(T('tr_ac_title', { n: r.num }))} · ${esc(r.title)}</small></span></div>`;
         const left = r.attemptsLeft > 0 && !r.passed && r.status === 'started' ? `<p class="tr-small">${esc(T(r.attemptsLeft === 1 ? 'tr_r_left1' : 'tr_r_left', { n: r.attemptsLeft }))}</p>` : '';
         const pl = r.plan || {};
-        return `${head}<section class="mi-card tr-res">${donut(r.grade, String(r.grade), T('tr_r_of'), r.passed ? 'var(--mi-ok)' : 'var(--mi-bad)')}<div class="tr-dnl"><span>${esc(T('tr_r_grade'))}: <b>${r.grade}</b> ${esc(T('tr_r_of'))}</span><span class="mi-muted">${esc(T('tr_r_hits', { h: r.hits, n: r.total }))}</span><span class="mi-muted">${esc(T('tr_r_min', { n: r.passMin }))}</span><span class="mi-muted">${esc(T('tr_r_try', { k: r.attempt, n: r.attempts }))}</span></div></section>${left}
+        return `${head}<section class="mi-card tr-res">${donut(r.grade, String(r.grade), T('tr_r_of'), r.passed ? 'var(--mi-ok)' : 'var(--mi-bad)')}<div class="tr-dnl"><span>${esc(T('tr_r_grade'))}: <b>${r.grade}</b> ${esc(T('tr_r_of'))}</span><span class="mi-muted">${esc(T('tr_r_hits', { h: r.hits, n: r.total }))}</span><span class="mi-muted">${esc(T('tr_r_min', { n: r.passMin }))}</span><span class="mi-muted">${esc(T('tr_r_try', { k: r.attempt, n: r.attempts }))}</span></div></section>${left}${resultReady(r)}
             <section class="mi-card tr-chc"><div class="tr-chh"><b>${esc(T('tr_r_goal'))}</b></div><div class="tr-sgb2"><span>${esc(T('tr_r_before'))}</span>${bar(pl.pctBefore || 0)}<b>${pl.pctBefore || 0} %</b></div><div class="tr-sgb2"><span>${esc(T('tr_r_now'))}</span>${bar(pl.pctAfter || 0)}<b>${pl.pctAfter || 0} %</b></div></section>
             ${r.passed ? '' : `<p class="mi-muted tr-small">${esc(T('tr_r_nochange'))}</p>`}
             ${r.next && r.passed ? `<button type="button" class="mi-btn block" data-act="tr-res-next" data-id="${r.next.id}">${esc(T('tr_r_next', { n: r.next.num }))}</button>` : ''}${r.status === 'started' ? `<button type="button" class="mi-btn block" data-act="tr-res-again" data-id="${r.itemId}">${esc(T('tr_r_again'))}</button>` : ''}<button type="button" class="mi-btn ${r.next && r.passed ? 'ghost ' : 'ghost '}block" data-act="tr-res-plan" data-id="${pl.id || 0}">${esc(T('tr_r_back'))}</button>`;
+    }
+
+    const secLabel = (sec) => (sec && sec.title ? sec.title : T('tr_sec_n', { n: (sec && sec.num) || 1 }));
+    const fmtFull = (iso) => { const t = Date.parse(iso); return Number.isNaN(t) ? '' : new Date(t).toLocaleDateString(H.locale(), { day: 'numeric', month: 'long', year: 'numeric' }); }; // el servidor guarda UTC; aquí sale en la hora de la persona
+    const sigBox = (src, alt) => (src ? `<span class="tr-sigbox"><img src="${esc(src)}" alt="${esc(alt)}"></span>` : '');
+    const newPad = () => ({ strokes: [], cur: null });
+    const padPoints = () => (C.pad ? C.pad.strokes.reduce((n, st) => n + st.length, 0) : 0);
+    const padReady = () => padPoints() >= 10; // un toquecito suelto no es una firma
+    function syncPad() {
+        const go2 = document.getElementById('tr-pad-go'); if (go2) go2.disabled = !padReady() || !!C.sigBusy || !!(C.sign && C.sign.busy);
+        const clr = document.getElementById('tr-pad-clear'); if (clr) clr.disabled = padPoints() === 0;
+    }
+    function padBox() {
+        return `<div class="tr-pad"><canvas id="tr-pad" width="600" height="200" role="img" aria-label="${esc(T('tr_pad_aria'))}"></canvas><span class="tr-pad-x" aria-hidden="true">✕</span></div>
+            <p class="mi-muted tr-small" style="margin:0">${esc(T('tr_pad_hint'))}</p>
+            <button type="button" class="mi-btn small ghost" id="tr-pad-clear" data-act="tr-pad-clear"${padPoints() ? '' : ' disabled'}>${esc(T('tr_pad_clear'))}</button>`;
+    }
+    function afterRender() {
+        const cv = document.getElementById('tr-pad');
+        if (!cv || !C.pad || cv.dataset.bound === '1') return;
+        cv.dataset.bound = '1';
+        const g = cv.getContext('2d'); if (!g) return;
+        const pad = C.pad;
+        g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#1b1b1b'; g.fillStyle = '#1b1b1b';
+        const dot = (p) => { g.beginPath(); g.arc(p[0], p[1], 2.5, 0, Math.PI * 2); g.fill(); };
+        const seg = (a, b) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
+        pad.strokes.forEach((st) => { if (st.length === 1) dot(st[0]); else for (let k = 1; k < st.length; k += 1) seg(st[k - 1], st[k]); });
+        const pt = (e) => { const r = cv.getBoundingClientRect(); const w = r.width || cv.width; const h = r.height || cv.height; return [Math.max(0, Math.min(cv.width, ((e.clientX - r.left) * cv.width) / w)), Math.max(0, Math.min(cv.height, ((e.clientY - r.top) * cv.height) / h))]; };
+        cv.addEventListener('pointerdown', (e) => {
+            if (C.pad !== pad || (typeof e.button === 'number' && e.button > 0)) return;
+            e.preventDefault();
+            try { cv.setPointerCapture(e.pointerId); } catch { /* sin captura: sigue dibujando mientras el dedo esté dentro del recuadro */ }
+            const p = pt(e); pad.cur = [p]; pad.strokes.push(pad.cur); dot(p);
+        });
+        cv.addEventListener('pointermove', (e) => {
+            if (C.pad !== pad || !pad.cur) return;
+            e.preventDefault();
+            const p = pt(e); const last = pad.cur[pad.cur.length - 1];
+            if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < 1) return;
+            pad.cur.push(p); seg(last, p);
+        });
+        const end = () => { if (C.pad !== pad || !pad.cur) return; pad.cur = null; syncPad(); };
+        cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);
+        syncPad();
+    }
+    async function loadSig() {
+        try { const out = await H.api('GET', '/training/signature'); C.sig = out.signature || null; }
+        catch (e) { if (bad(e, true)) { repaint(); return; } }
+        repaint();
+    }
+    async function loadCerts() {
+        try { const out = await H.api('GET', '/training/certificates'); C.certs = out.certs || []; C.error = ''; C.offlineShown = false; }
+        catch (e) { if (bad(e, true)) { repaint(); return; } C.error = err(e); C.offlineShown = offline(); }
+        repaint();
+    }
+    async function loadCert(id) {
+        try { const out = await H.api('GET', `/training/certificates/${id}`); if (C.certId === id) { C.cert = out.cert; C.error = ''; } }
+        catch (e) { if (bad(e, true)) { repaint(); return; } C.error = err(e); }
+        repaint();
+    }
+    function mysigView() {
+        const cur = C.sig ? `<div class="tr-sigcur"><small>${esc(T('tr_mysig_cur'))}</small>${sigBox(C.sig, T('tr_sig_img'))}</div>` : '';
+        return `${backBar(T('tr_mysig_title'))}<section class="mi-card tr-fs"><p class="mi-muted tr-small" style="margin:0">${esc(T('tr_mysig_hint'))}</p>${cur}${padBox()}</section>
+            ${C.padError ? `<p class="mi-err" role="alert">${esc(C.padError)}</p>` : ''}
+            <button type="button" class="mi-btn block" id="tr-pad-go" data-act="tr-sig-save"${padReady() && !C.sigBusy ? '' : ' disabled'}>${esc(C.sigBusy ? T('tr_mysig_saving') : T('tr_mysig_save'))}</button>`;
+    }
+    async function saveSig() {
+        if (C.sigBusy || !padReady()) return;
+        const cv = document.getElementById('tr-pad'); if (!cv) return;
+        const data = cv.toDataURL('image/png');
+        C.sigBusy = true; C.padError = ''; H.render();
+        try { const out = await H.api('PUT', '/training/signature', { signature: data }); C.sig = out.signature || null; C.sigBusy = false; H.toast(T('tr_mysig_saved')); back(); }
+        catch (e) { C.sigBusy = false; if (bad(e, true)) return; C.padError = err(e); H.render(); }
+    }
+    async function openSign(secId) {
+        C.sign = { secId, info: null, busy: false, error: '' }; C.padError = '';
+        go('sign', { secId, pad: newPad() });
+        try { const info = await H.api('GET', `/training/sections/${secId}/sign-info`); if (C.sign && C.sign.secId === secId) C.sign.info = info; }
+        catch (e) {
+            if (e && e.code === 'ALREADY' && e.certId) { C.sign = null; C.pad = null; C.cert = null; C.screen = 'cert'; C.certId = e.certId; H.render(); loadCert(e.certId); return; }
+            C.sign = null; C.pad = null;
+            if (!bad(e)) { back(); }
+            return;
+        }
+        repaint();
+    }
+    function signView() {
+        const sg = C.sign;
+        if (!sg || !sg.info) return `${backBar(T('tr_sn_title'))}<p class="mi-muted" role="status">${esc(T('tr_loading'))}</p>`;
+        const i = sg.info; const tr = i.trainer;
+        const trainer = tr ? `<section class="mi-card tr-fs"><span class="mi-label">${esc(T('tr_sn_trainer_h'))}</span>${tr.signature ? sigBox(tr.signature, T('tr_cc_trainer')) : `<p class="mi-muted tr-small" style="margin:0">${esc(T('tr_sn_trainer_nosig'))}</p>`}<b>${esc(tr.name)}</b><small class="mi-muted">${esc(T('tr_cc_trainer'))}</small></section>` : `<p class="mi-muted tr-small" style="margin:0">${esc(T('tr_sn_self'))}</p>`;
+        return `${backBar(T('tr_sn_title'))}<div class="tr-okb tr-okh">${ICON_CHECK}<span><b>${esc(T('tr_sn_done'))}</b><small>${esc(secLabel(i.section))} · ${esc(i.plan.name)}</small></span></div>
+            <p class="tr-small" style="margin:0">${esc(i.grade === null || i.grade === undefined ? T('tr_cc_nograde') : T('tr_cc_grade', { g: i.grade }))}</p>${trainer}
+            <section class="mi-card tr-fs"><span class="mi-label">${esc(T('tr_sn_yours'))}</span><p class="mi-muted tr-small" style="margin:0">${esc(T('tr_sn_intro'))}</p>${padBox()}</section>
+            <p class="mi-muted tr-small" style="margin:0">${esc(T('tr_sn_legal'))}</p>
+            ${sg.error ? `<p class="mi-err" role="alert">${esc(sg.error)}</p>` : ''}
+            <button type="button" class="mi-btn block" id="tr-pad-go" data-act="tr-sign-do"${padReady() && !sg.busy ? '' : ' disabled'}>${esc(sg.busy ? T('tr_sn_busy') : T('tr_sn_go'))}</button>`;
+    }
+    async function doSign() {
+        const sg = C.sign; if (!sg || sg.busy || !padReady()) return;
+        const cv = document.getElementById('tr-pad'); if (!cv) return;
+        const data = cv.toDataURL('image/png');
+        sg.busy = true; sg.error = ''; H.render();
+        try {
+            const out = await H.api('POST', `/training/sections/${sg.secId}/sign`, { signature: data });
+            setMine(out); H.reloadMe(); H.toast(T('tr_sn_issued'));
+            C.sign = null; C.pad = null; C.cert = null; C.certs = null; C.screen = 'cert'; C.certId = out.cert.id; H.render(); window.scrollTo(0, 0); loadCert(out.cert.id);
+        } catch (e) {
+            sg.busy = false;
+            if (e && e.code === 'ALREADY') { C.sign = null; C.pad = null; back(); loadMine(); return; }
+            if (bad(e, true)) return;
+            sg.error = err(e); H.render();
+            if (e && ['NOT_FOUND', 'NOT_DONE'].includes(e.code)) loadMine();
+        }
+    }
+    const qrOk = (svgStr) => typeof svgStr === 'string' && /^<svg [^<>]*><path fill="currentColor" d="[A-Za-z0-9 .\-]*"\/><\/svg>$/.test(svgStr);
+    function certCard(c) {
+        const sig = (src, name, role) => `<div class="tr-cc-s">${src ? `<span class="tr-cc-img"><img src="${esc(src)}" alt="${esc(`${role}: ${name}`)}"></span>` : '<span class="tr-cc-img none"></span>'}<b>${esc(name)}</b><small>${esc(role)}</small></div>`;
+        const sigs = c.trainer ? `<div class="tr-cc-sigs">${sig(c.trainerSig, c.trainer, T('tr_cc_trainer'))}${sig(c.personSig, c.person, T('tr_cc_person'))}</div>` : `<div class="tr-cc-sigs one">${sig(c.personSig, c.person, T('tr_cc_only'))}</div>`;
+        return `<article class="tr-cc" aria-label="${esc(T('tr_cc_title'))}"><small class="tr-cc-iss">${esc(T('tr_cc_issuer'))}</small><h2>${esc(T('tr_cc_title'))}</h2><span class="tr-cc-to">${esc(T('tr_cc_to'))}</span><b class="tr-cc-name">${esc(c.person)}</b>
+            <span class="tr-cc-to">${esc(T('tr_cc_done'))}</span><b class="tr-cc-sec">«${esc(secLabel(c.section))}»</b><span class="tr-cc-to">${esc(T('tr_cc_of'))} «${esc(c.plan.name)}»</span>
+            <span class="tr-cc-g">${esc(c.grade === null || c.grade === undefined ? T('tr_cc_nograde') : T('tr_cc_grade', { g: c.grade }))}</span><span class="tr-cc-d">${esc(fmtFull(c.issuedAt))}</span>${sigs}
+            <div class="tr-cc-v">${qrOk(c.qr) ? `<span class="tr-cc-qr" role="img" aria-label="${esc(T('tr_cc_qr'))}">${c.qr}</span>` : ''}<span class="tr-cc-f"><small>${esc(T('tr_cc_folio'))}</small><b>${esc(c.folio)}</b><small>${esc(T('tr_cc_scan'))}</small></span></div>
+            <p class="tr-cc-legal">${esc(T('tr_cc_legal'))}</p></article>`;
+    }
+    function certView() {
+        const c = C.cert && C.cert.id === C.certId ? C.cert : null;
+        if (!c) return `${backBar(T('tr_cc_title'))}${C.error ? '' : `<p class="mi-muted" role="status">${esc(T('tr_loading'))}</p>`}`;
+        return `${backBar(T('tr_cc_title'))}${certCard(c)}
+            <div class="row"><button type="button" class="mi-btn" data-act="tr-cert-pdf">${esc(T('tr_cert_pdf'))}</button><button type="button" class="mi-btn ghost" data-act="tr-cert-share">${esc(T('tr_cert_share'))}</button></div>
+            <a class="mi-btn small ghost block" data-act="tr-cert-verify" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${ICON_LINK}<span>${esc(T('tr_cert_verify'))}</span></a>
+            <button type="button" class="mi-btn small danger block" data-act="tr-cert-del-ask">${esc(T('tr_cert_del'))}</button>`;
+    }
+    const tzName = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
+    const pdfName = (c) => `${H.lang() === 'en' ? 'certificate' : 'certificado'}-${c.folio}.pdf`;
+    async function fetchPdf(c) {
+        const res = await H.rawGet(`/training/certificates/${c.id}/pdf?lang=${H.lang()}&tz=${encodeURIComponent(tzName())}`);
+        if (!res.ok) { const data = await res.json().catch(() => ({})); throw { code: data.code || 'ERROR', status: res.status }; }
+        return res.blob();
+    }
+    async function downloadPdf() {
+        const c = C.cert; if (!c || C.pdfBusy) return; C.pdfBusy = true;
+        try { const blob = await fetchPdf(c); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = pdfName(c); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); H.toast(T('tr_cert_pdf_done')); }
+        catch (e) { bad(e); }
+        C.pdfBusy = false;
+    }
+    async function shareCert() {
+        const c = C.cert; if (!c || C.pdfBusy) return; C.pdfBusy = true;
+        const title = T('tr_cert_share_title'); const text = T('tr_cert_share_text', { sec: secLabel(c.section), plan: c.plan.name });
+        const aborted = (e) => !!(e && e.name === 'AbortError');
+        try {
+            if (navigator.share && navigator.canShare) {
+                try { const blob = await fetchPdf(c); const file = new File([blob], pdfName(c), { type: 'application/pdf' }); if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title, text }); C.pdfBusy = false; return; } } catch (e) { if (aborted(e)) { C.pdfBusy = false; return; } }
+            }
+            if (navigator.share) { try { await navigator.share({ title, text, url: c.url }); C.pdfBusy = false; return; } catch (e) { if (aborted(e)) { C.pdfBusy = false; return; } } }
+            await navigator.clipboard.writeText(c.url); H.toast(T('tr_cert_copied'));
+        } catch { H.toast(T('tr_cert_copy_err')); }
+        C.pdfBusy = false;
+    }
+    function certsView() {
+        const sigCard = `<section class="mi-card tr-sigc" aria-label="${esc(T('tr_sig_h'))}"><div class="tr-chh"><b>${esc(T('tr_sig_h'))}</b></div>${C.sig === undefined ? `<p class="mi-muted tr-small" role="status" style="margin:0">${esc(T('tr_loading'))}</p>`
+            : C.sig ? `<p class="mi-muted tr-small" style="margin:0">${esc(T('tr_sig_have'))}</p>${sigBox(C.sig, T('tr_sig_img'))}<div class="row"><button type="button" class="mi-btn small ghost" data-act="tr-mysig">${ICON_PEN}<span>${esc(T('tr_sig_change'))}</span></button><button type="button" class="mi-btn small danger" data-act="tr-sigdel-ask">${esc(T('tr_sig_del'))}</button></div>`
+                : `<p class="mi-muted tr-small" style="margin:0">${esc(T('tr_sig_none'))}</p><button type="button" class="mi-btn small" data-act="tr-mysig">${ICON_PEN}<span>${esc(T('tr_sig_draw'))}</span></button>`}</section>`;
+        if (!C.certs) return `${sigCard}<p class="mi-muted" role="status">${esc(T('tr_loading'))}</p>`;
+        const list = C.certs.filter((c) => C.area === 'all' || c.area === C.area);
+        const items = list.map((c) => `<button type="button" class="mi-card tr-pc tr-ci" data-act="tr-cert-open" data-id="${c.id}"><span class="tr-pc-h"><b>${esc(secLabel(c.section))}</b>${chip(c.grade === null || c.grade === undefined ? T('tr_cc_nograde') : `${c.grade} / 100`, 'tr-chip-done')}</span>
+            <span class="tr-from">${esc(c.plan.name)}</span><span class="tr-tgs">${tag(areaLabel(c.area), c.area === 'personal' ? 'tr-tg-p' : 'tr-tg-w')}</span><span class="tr-pc-m">${esc(T('tr_cl_issued', { d: fmtFull(c.issuedAt) }))} · ${esc(c.folio)}</span></button>`).join('');
+        return `${sigCard}${areaSeg()}${items || `<p class="mi-muted">${esc(C.certs.length ? T('tr_certs_empty_f') : T('tr_certs_empty'))}</p>`}`;
+    }
+    function readyCard() {
+        const rows = [];
+        allPlans().forEach((p) => p.sections.forEach((s) => { if (s.certState === 'ready') rows.push([p, s]); }));
+        if (!rows.length) return '';
+        return `<section class="mi-card tr-ready" aria-label="${esc(T('tr_ready_h'))}"><h3>${ICON_PEN}<span>${esc(T('tr_ready_h'))}</span></h3>${rows.map(([p, s]) => `<div class="tr-cr ready"><span>${esc(secLabel(s))} · ${esc(p.name)}</span><button type="button" class="mi-btn small" data-act="tr-sign-open" data-id="${s.id}">${esc(T('tr_pv_cert_sign'))}</button></div>`).join('')}</section>`;
+    }
+    const certRow = (s) => {
+        if (!s.cert) return '';
+        if (s.certState === 'issued') return `<div class="tr-cr ok">${ICON_CHECK}<span>${esc(T('tr_pv_cert_issued'))}</span><button type="button" class="mi-btn small ghost" data-act="tr-cert-open" data-id="${s.certId}">${esc(T('tr_pv_cert_view'))}</button></div>`;
+        if (s.certState === 'ready') return `<div class="tr-cr ready">${ICON_PEN}<span>${esc(T('tr_pv_cert_ready'))}</span><button type="button" class="mi-btn small" data-act="tr-sign-open" data-id="${s.id}">${esc(T('tr_pv_cert_sign'))}</button></div>`;
+        return `<div class="tr-cr">${ICON_CERT}<span>${esc(T('tr_pv_cert_pending'))}</span></div>`;
+    };
+    function resultReady(r) {
+        const f = findItem(r.itemId);
+        return f && f.s && f.s.certState === 'ready' ? `<section class="mi-card tr-ready"><h3>${ICON_PEN}<span>${esc(T('tr_pv_cert_ready'))}</span></h3><button type="button" class="mi-btn block" data-act="tr-sign-open" data-id="${f.s.id}">${esc(T('tr_pv_cert_sign'))}</button></section>` : '';
+    }
+    function ownerCert(p, s) {
+        const others = p.assigns.some((a) => !a.self && (a.status === 'accepted' || a.status === 'pending'));
+        const chips = `<div class="tr-chips" role="group" aria-label="${esc(T('tr_op_cert'))}">${[['1', T('tr_f_cert_yes'), !!s.cert], ['0', T('tr_f_cert_no'), !s.cert]].map(([v, l, on]) => `<button type="button" class="tr-fc${on ? ' on' : ''}" data-act="tr-seccert" data-id="${s.id}" data-on="${v}" aria-pressed="${on}">${esc(l)}</button>`).join('')}</div>`;
+        const warn = s.cert && others && !s.hasSig ? `<p class="mi-err tr-small" role="alert" style="margin:0">${esc(T('tr_op_cert_nosig'))}</p><button type="button" class="mi-btn small" data-act="tr-mysig">${ICON_PEN}<span>${esc(T('tr_sig_draw'))}</span></button>` : '';
+        const people = s.cert ? p.assigns.filter((a) => a.status === 'accepted' && (a.items || []).some((x) => s.items.some((i) => i.id === x.itemId))) : [];
+        const issued = people.length ? `<ul class="tr-cps" aria-label="${esc(T('tr_op_cert_who'))}">${people.map((a) => { const done = (a.certs || []).includes(s.id); return `<li class="${done ? 'ok' : ''}">${done ? ICON_CHECK : ''}<span>${esc(a.self ? T('tr_p_me') : who(a))}</span><small>${esc(done ? T('tr_op_cert_who') : T('tr_op_cert_wait'))}</small></li>`; }).join('')}</ul>` : '';
+        return `<div class="tr-oc"><span class="mi-label">${esc(T('tr_op_cert'))}</span>${chips}${warn}${issued}</div>`;
+    }
+    async function setSecCert(secId, on) {
+        const p = oplanById(C.oplanId); if (!p) return;
+        try { const out = await H.api('PUT', `/training/plans/${p.id}/sections/${secId}`, { cert: !!on }); C.plans = out.plans || []; C.toGrade = out.toGrade || []; saveCache(); H.toast(T(on ? 'tr_op_cert_on' : 'tr_op_cert_off')); }
+        catch (e) {
+            if (e && e.code === 'SIGNATURE_NEEDED') { H.toast(err(e)); C.padError = ''; go('mysig', { pad: newPad() }); return; } // se pide la firma primero; al guardarla se regresa aquí
+            bad(e); if (e && e.code === 'NOT_FOUND') loadPlans();
+        }
+        repaint();
+    }
+    const hasCertSec = (f) => f.sections.some((s) => s.cert);
+    function tsigBlock(f) {
+        if (!hasCertSec(f)) return '';
+        if (!filledPeople(f).length) return `<section class="mi-card tr-fs"><b>${esc(T('tr_f_tsig_h'))}</b><p class="mi-muted tr-small" style="margin:0">${esc(T('tr_f_tsig_solo'))}</p></section>`;
+        const body = C.sig ? `<p class="mi-muted tr-small" style="margin:0">${esc(T('tr_f_tsig_have'))}</p>${sigBox(C.sig, T('tr_sig_img'))}<button type="button" class="mi-btn small ghost" data-act="tr-mysig">${ICON_PEN}<span>${esc(T('tr_sig_change'))}</span></button>`
+            : `<p class="mi-muted tr-small" style="margin:0">${esc(C.sig === undefined ? T('tr_loading') : T('tr_f_tsig_need'))}</p>${C.sig === null ? `<button type="button" class="mi-btn small" data-act="tr-mysig">${ICON_PEN}<span>${esc(T('tr_sig_draw'))}</span></button>` : ''}`;
+        return `<section class="mi-card tr-fs"><b>${esc(T('tr_f_tsig_h'))}</b>${body}</section>`;
     }
 
     // ---- «Que asigné» ----
@@ -560,7 +817,7 @@ window.MiTrain = function MiTrain(H) {
         if (!p) return `${backBar(T('tr_title'))}<p class="mi-muted" role="status">${esc(C.plans ? T('tr_e_NOT_FOUND') : T('tr_loading'))}</p>`;
         const people = p.assigns.filter((a) => a.status === 'accepted');
         const prog = people.length ? `<section class="mi-card tr-chc"><div class="tr-chh"><b>${esc(T('tr_op_people_h'))}</b></div>${people.map((a) => `<div class="tr-sgb"><span>${esc(a.self ? T('tr_p_me') : who(a))}</span>${bar(a.pct || 0, 'tr-ok')}<b>${esc(T('tr_pv_sec_done', { done: a.done || 0, total: a.total || 0 }))}${a.grade !== null && a.grade !== undefined ? ` · ${a.grade}` : ''}</b></div>`).join('')}</section>` : '';
-        const secs = p.sections.map((s) => `<section class="tr-sec"><div class="tr-sx"><b>${esc(secName(s))}</b><small>${s.depNum ? esc(T('tr_pv_depsec', { n: s.depNum })) : ''}</small></div><ul class="tr-items">${s.items.map((i) => {
+        const secs = p.sections.map((s) => `<section class="tr-sec"><div class="tr-sx"><b>${esc(secName(s))}</b><small>${s.depNum ? esc(T('tr_pv_depsec', { n: s.depNum })) : ''}</small></div>${ownerCert(p, s)}<ul class="tr-items">${s.items.map((i) => {
             const qs = i.questions && i.questions.length ? `<details class="tr-qd"><summary>${esc(T('tr_op_see_q'))} · ${esc(T('tr_op_q', { n: i.questions.length }))}</summary><ol>${i.questions.map((q) => `<li><b>${esc(q.text)}</b><ul>${q.options.map((o, oi) => `<li class="${oi === q.correct ? 'ok' : ''}">${esc(o)}${oi === q.correct ? ` <em>${esc(T('tr_op_correct'))}</em>` : ''}</li>`).join('')}</ul></li>`).join('')}</ol></details>` : '';
             return `<li class="tr-ax"><div class="tr-axm"><span class="tr-axn">${i.num}</span><span class="tr-axt"><b>${esc(i.title)}</b><small>${esc(T('tr_pv_ent', { e: entLabel(i.entrega) }))} · ${esc(T('tr_pv_eval', { e: evLabel(i.eval) }))}${i.eval !== 'none' ? ` · ${esc(T('tr_op_min', { n: i.passMin }))}` : ''}${i.eval === 'test' ? ` · ${esc(T('tr_op_tries', { n: i.attempts }))}` : ''}</small><span class="tr-meta">${i.depNum ? `<span class="tr-t">${esc(T('tr_pv_dep', { n: i.depNum }))}</span>` : ''}${i.due ? `<span class="tr-t">${esc(T('tr_due', { d: fmtDay(i.due) }))}</span>` : ''}<span class="tr-t">${esc(i.resp && i.resp.length ? T('tr_op_resp', { n: i.resp.length }) : T('tr_op_resp_all'))}</span></span></span></div>${qs}</li>`;
         }).join('')}</ul></section>`).join('');
@@ -576,7 +833,7 @@ window.MiTrain = function MiTrain(H) {
     const blankPerson = () => ({ uid: uid(), phone: '', alias: '' });
     const blankQ = () => ({ text: '', options: ['', ''], correct: -1 });
     const blankItem = () => ({ uid: uid(), title: '', descr: '', url: '', due: '', entrega: 'none', eval: 'none', passMin: '70', attempts: '2', onFail: 'retry', dep: 0, resp: [], questions: [] });
-    const blankSec = () => ({ uid: uid(), title: '', dep: 0, items: [blankItem()] });
+    const blankSec = () => ({ uid: uid(), title: '', dep: 0, cert: true, items: [blankItem()] });
     const newForm = () => ({ step: 1, name: '', note: '', mode: 'individual', pkind: '', area: 'work', self: true, people: [], sections: [blankSec()], ts: 0, ti: 0, error: '', busy: false });
     const filledPeople = (f) => f.people.filter((p) => p.phone.trim() || p.alias.trim());
     const partCount = (f) => (f.self ? 1 : 0) + filledPeople(f).length;
@@ -636,10 +893,11 @@ window.MiTrain = function MiTrain(H) {
             const depSel = earlier.length ? `<div class="mi-field"><label>${esc(T('tr_f_dep'))}<select data-trf="sdep" data-s="${si}"><option value="0">${esc(T('tr_f_dep_none'))}</option>${earlier.map((x, xi) => `<option value="${x.uid}"${s.dep === x.uid ? ' selected' : ''}>${esc(T('tr_f_dep_sec', { n: xi + 1 }))}</option>`).join('')}</select></label></div>` : '';
             return `<section class="mi-card tr-fsec"><div class="tr-chh"><b>${esc(T('tr_f_sec', { n: si + 1 }))}</b>${f.sections.length > 1 ? `<button type="button" class="mi-btn small ghost" data-act="tr-rmsec" data-s="${si}">${esc(T('tr_f_rm_sec'))}</button>` : ''}</div>
                 <div class="mi-field"><label>${esc(T('tr_f_sec_title'))}<input type="text" autocomplete="off" maxlength="60" placeholder="${esc(T('tr_f_sec_title_ph'))}" data-trf="stitle" data-s="${si}" value="${esc(s.title)}"></label></div>${depSel}
+                <div class="mi-field"><span class="mi-label">${esc(T('tr_f_cert'))}</span>${fchips('cert', [['yes', T('tr_f_cert_yes')], ['no', T('tr_f_cert_no')]], s.cert ? 'yes' : 'no', ` data-s="${si}"`)}<small class="mi-muted">${esc(T('tr_f_cert_hint'))}</small></div>
                 ${flat.filter((x) => x.si === si).map((x) => itemCard(f, flat, x)).join('')}
                 ${flat.length < MAX_ITEMS ? `<button type="button" class="mi-btn small ghost" data-act="tr-additem" data-s="${si}">${esc(T('tr_f_add_item'))}</button>` : ''}</section>`;
         }).join('');
-        return `${formHead(f, f.name.trim() || T('tr_f_h_new'))}<p class="mi-muted tr-small">${esc(T('tr_f_dep_hint'))}</p>${secs}
+        return `${formHead(f, f.name.trim() || T('tr_f_h_new'))}<p class="mi-muted tr-small">${esc(T('tr_f_dep_hint'))}</p>${tsigBlock(f)}${secs}
             ${f.sections.length < MAX_SECTIONS ? `<button type="button" class="mi-btn small ghost block" data-act="tr-addsec">${esc(T('tr_f_add_sec'))}</button>` : ''}
             ${f.error ? `<p class="mi-err" role="alert" id="mi-tr-ferr">${esc(f.error)}</p>` : ''}
             <div class="row"><button type="button" class="mi-btn ghost" data-act="tr-step1">${esc(T('tr_f_back'))}</button><button type="button" class="mi-btn" data-act="tr-fsave"${f.busy ? ' disabled' : ''}>${esc(f.busy ? T('tr_f_saving') : T('tr_f_save'))}</button></div>`;
@@ -670,7 +928,7 @@ window.MiTrain = function MiTrain(H) {
             name: f.name, note: f.note, kind: f.pkind, area: f.area, mode: f.mode, self: !!f.self,
             people: rows.map((p) => ({ phone: p.phone.trim(), alias: p.alias.trim() })),
             sections: f.sections.map((s, si) => ({
-                title: s.title, dep: secNum.get(s.dep) && secNum.get(s.dep) <= si ? secNum.get(s.dep) : 0,
+                title: s.title, cert: !!s.cert, dep: secNum.get(s.dep) && secNum.get(s.dep) <= si ? secNum.get(s.dep) : 0,
                 items: s.items.map((it, ii) => {
                     const me2 = flat.find((x) => x.si === si && x.ii === ii); const dn = numOf.get(it.dep) || 0;
                     return {
@@ -715,6 +973,7 @@ window.MiTrain = function MiTrain(H) {
     async function saveForm() {
         const f = C.form; if (!f || f.busy) return;
         if (partCount(f) === 0) { f.error = T('tr_e_NO_ONE'); f.step = 1; showFormError(); return; }
+        if (hasCertSec(f) && filledPeople(f).length && C.sig === null) { f.error = T('tr_e_SIGNATURE_NEEDED'); f.step = 2; showFormError(); return; } // con certificados y otras personas hace falta MI firma guardada
         f.busy = true; f.error = ''; H.render();
         try {
             const out = await H.api('POST', '/training/plans', payloadOf(f));
@@ -786,6 +1045,8 @@ window.MiTrain = function MiTrain(H) {
         if (m.type === 'tr-result') return resultModal(m);
         if (m.type === 'tr-close') return ask(T('tr_close_ask'), 'tr-close-do', T('tr_close_yes'), T('tr_keep'));
         if (m.type === 'tr-rm') return ask(T('tr_rm_ask'), 'tr-rm-do', T('tr_rm_yes'), T('tr_keep'));
+        if (m.type === 'tr-sigdel') return ask(T('tr_sigdel_ask'), 'tr-sigdel-do', T('tr_sigdel_yes'), T('tr_keep'));
+        if (m.type === 'tr-cdel') return ask(T('tr_cert_del_ask'), 'tr-cert-del-do', T('tr_cert_del_yes'), T('tr_keep'));
         if (m.type === 'tr-leave') return ask(T('tr_leave_ask'), 'tr-leave-do', T('tr_leave_yes'), T('tr_leave_keep'));
         if (m.type === 'tr-data') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-tr-data-form" role="dialog" aria-modal="true"><h2>${esc(T('tr_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('tr_del_data_ask'))}</p><div class="mi-field"><label for="mi-tr-data-pin">PIN</label><input id="mi-tr-data-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" required></div><p class="mi-err" id="mi-tr-data-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('tr_cancel'))}</button><button type="submit" class="mi-btn danger">${esc(T('tr_del_data_btn'))}</button></div></form></div>`;
         return '';
@@ -805,16 +1066,16 @@ window.MiTrain = function MiTrain(H) {
         return `<section class="mi-card" id="mi-tr-mydata"><h2>${esc(T('tr_data_title'))}</h2><p class="mi-muted" style="margin:0">${esc(c.visible || inService ? T('tr_data_hint') : T('tr_data_yo'))}</p>
             <button type="button" class="mi-btn ghost block" data-act="tr-download">${esc(T('tr_dl'))}</button><button type="button" class="mi-btn danger block" data-act="tr-data-ask">${esc(T('tr_del_data'))}</button></section>`;
     }
-    const topScreen = () => C.screen === 'mine' || C.screen === 'assigned';
+    const topScreen = () => C.screen === 'mine' || C.screen === 'assigned' || C.screen === 'certs';
     function view() {
-        const body = { mine: mineView, avance: avanceView, plan: planDetail, act: actDetail, test: testView, result: resultView, assigned: assignedView, oplan: oplanView, form: formView }[C.screen] || mineView;
-        const fab = topScreen() && canMake() ? `<button type="button" class="tr-fab" data-act="tr-new">${ICON_PLUS}<span>${esc(T('tr_new'))}</span></button>` : '';
-        return `<main class="mi-main tr">${topScreen() ? `<h1>${esc(T('tr_title'))}</h1>` : ''}<div id="mi-tr-banners">${banners()}</div>${body()}${C.screen === 'mine' && me() && me().hasData ? dataCard(true) : ''}${fab}</main>`;
+        const body = { mine: mineView, avance: avanceView, plan: planDetail, act: actDetail, test: testView, result: resultView, assigned: assignedView, oplan: oplanView, form: formView, certs: certsView, cert: certView, sign: signView, mysig: mysigView }[C.screen] || mineView;
+        const fab = (C.screen === 'mine' || C.screen === 'assigned') && canMake() ? `<button type="button" class="tr-fab" data-act="tr-new">${ICON_PLUS}<span>${esc(T('tr_new'))}</span></button>` : '';
+        return `<main class="mi-main tr">${topScreen() ? `<h1>${esc(C.screen === 'certs' ? T('tr_certs_title') : T('tr_title'))}</h1>` : ''}<div id="mi-tr-banners">${banners()}</div>${body()}${C.screen === 'mine' && me() && me().hasData ? dataCard(true) : ''}${fab}</main>`;
     }
     function nav() {
-        const cur = C.screen === 'assigned' || C.screen === 'oplan' || (C.screen === 'form' && C.formFrom === 'assigned') ? 'assigned' : 'mine';
+        const cur = C.screen === 'certs' || C.screen === 'cert' ? 'certs' : C.screen === 'assigned' || C.screen === 'oplan' || (C.screen === 'form' && C.formFrom === 'assigned') ? 'assigned' : 'mine';
         const tab = (screen, label, icon) => `<button type="button" class="mi-tab" data-act="tr-tab" data-screen="${screen}"${cur === screen ? ' aria-current="page"' : ''}>${icon}<span>${esc(label)}</span></button>`;
-        return `<nav class="mi-nav tr-nav" aria-label="${esc(T('tr_title'))}"><div class="mi-nav-in"><button type="button" class="mi-tab mi-umb tr-umbral" data-act="tr-umbral" aria-label="${esc(T('tr_navUmbralAria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('tr_navUmbral'))}</span></button>${tab('mine', T('tr_navMine'), ICON_MINE)}${canMake() ? tab('assigned', T('tr_navAssigned'), ICON_ASSIGNED) : ''}</div></nav>`;
+        return `<nav class="mi-nav tr-nav" aria-label="${esc(T('tr_title'))}"><div class="mi-nav-in n5"><button type="button" class="mi-tab mi-umb tr-umbral" data-act="tr-umbral" aria-label="${esc(T('tr_navUmbralAria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('tr_navUmbral'))}</span></button>${tab('mine', T('tr_navMine'), ICON_MINE)}${canMake() ? tab('assigned', T('tr_navAssigned'), ICON_ASSIGNED) : ''}${tab('certs', T('tr_navCerts'), ICON_CERT)}</div></nav>`;
     }
     const logo = `<span class="mi-svc-logo" style="--svc:#0E7490;--svc-ink:#ffffff" aria-hidden="true">${ICON}</span>`;
     // Para quien recibió un plan SIN tener el servicio (no se lo ofrece la ficha de Servicios): una tarjeta arriba con la entrada. Con el servicio abierto no sale (ya tiene su ficha)
@@ -922,7 +1183,7 @@ window.MiTrain = function MiTrain(H) {
         switch (act) {
             case 'tr-open': open(); break;
             case 'tr-umbral': leave(); break;
-            case 'tr-tab': { const sc = el.dataset.screen === 'assigned' ? 'assigned' : 'mine'; C.stack = []; C.form = null; C.test = null; C.screen = sc; C.error = ''; H.render(); window.scrollTo(0, 0); reload(); break; }
+            case 'tr-tab': { const sc = ['assigned', 'certs'].includes(el.dataset.screen) ? el.dataset.screen : 'mine'; C.stack = []; C.form = null; C.test = null; C.pad = null; C.sign = null; C.screen = sc; C.error = ''; H.render(); window.scrollTo(0, 0); if (sc === 'certs') loadSig(); reload(); break; }
             case 'tr-back': onBack(); break;
             case 'tr-retry': C.error = ''; H.render(); await reload(); break;
             case 'tr-go-svc': S.view = ''; S.modal = null; H.goUmbral(); break;
@@ -959,14 +1220,15 @@ window.MiTrain = function MiTrain(H) {
             case 'tr-rmassign': S.modal = { type: 'tr-rm', id }; H.render(); break;
             case 'tr-rm-do': { const m = S.modal; S.modal = null; try { await H.api('DELETE', `/training/assigns/${m.id}`); H.toast(T('tr_toast_removed')); } catch (e) { bad(e); } H.render(); loadPlans(); break; }
             // armar un plan
-            case 'tr-new': C.form = newForm(); C.formFrom = isOwnerScreen() ? 'assigned' : 'mine'; go('form'); rerender('#mi-tr-name'); break;
+            case 'tr-new': C.form = newForm(); C.formFrom = isOwnerScreen() ? 'assigned' : 'mine'; go('form'); rerender('#mi-tr-name'); if (C.sig === undefined) loadSig(); break;
             case 'tr-cancel-form': onBack(); break;
             case 'tr-leave-do': S.modal = null; closeForm(); break;
             case 'tr-step2': step2(); break;
             case 'tr-step1': if (f) { f.step = 1; f.error = ''; H.render(); window.scrollTo(0, 0); } break;
             case 'tr-fchip': {
                 if (!f) break; const g = el.dataset.g; const v = el.dataset.v; const it = itemOf(f, s, i);
-                if (g === 'mode' && MODES.includes(v)) f.mode = v;
+                if (g === 'cert' && f.sections[s] && (v === 'yes' || v === 'no')) f.sections[s].cert = v === 'yes';
+                else if (g === 'mode' && MODES.includes(v)) f.mode = v;
                 else if (g === 'pkind' && KINDS.includes(v)) f.pkind = f.pkind === v ? '' : v;
                 else if (g === 'area' && (v === 'work' || v === 'personal')) f.area = v;
                 else if (it && g === 'entrega' && ['none', 'link', 'text'].includes(v)) it.entrega = v;
@@ -994,6 +1256,21 @@ window.MiTrain = function MiTrain(H) {
             case 'tr-fsave': await saveForm(); break;
             case 'tr-cancel': C.pform = null; S.modal = null; H.render(); break;
             case 'tr-result-ok': S.modal = null; H.render(); break;
+            // certificados y firma
+            case 'tr-mysig': C.padError = ''; go('mysig', { pad: newPad() }); break;
+            case 'tr-pad-clear': if (C.pad) { C.pad.strokes = []; C.pad.cur = null; const cv = document.getElementById('tr-pad'); const g2 = cv && cv.getContext('2d'); if (g2) g2.clearRect(0, 0, cv.width, cv.height); syncPad(); } break;
+            case 'tr-sig-save': await saveSig(); break;
+            case 'tr-sigdel-ask': S.modal = { type: 'tr-sigdel' }; H.render(); break;
+            case 'tr-sigdel-do': { S.modal = null; try { await H.api('DELETE', '/training/signature'); C.sig = null; H.toast(T('tr_sigdel_done')); } catch (e) { bad(e); } H.render(); break; }
+            case 'tr-sign-open': await openSign(id); break;
+            case 'tr-sign-do': await doSign(); break;
+            case 'tr-cert-open': C.cert = null; go('cert', { certId: id }); loadCert(id); break;
+            case 'tr-cert-pdf': await downloadPdf(); break;
+            case 'tr-cert-share': await shareCert(); break;
+            case 'tr-cert-verify': break; // es una liga: el navegador la abre en otra pestaña
+            case 'tr-cert-del-ask': S.modal = { type: 'tr-cdel' }; H.render(); break;
+            case 'tr-cert-del-do': { S.modal = null; try { await H.api('DELETE', `/training/certificates/${C.certId}`); H.toast(T('tr_cert_deleted')); C.cert = null; C.certs = null; back(); H.reloadMe(); } catch (e) { bad(e); H.render(); } break; }
+            case 'tr-seccert': await setSecCert(id, el.dataset.on === '1'); break;
             case 'tr-download': await download(); break;
             case 'tr-data-ask': S.modal = { type: 'tr-data' }; H.render(); break;
             default: break;
@@ -1042,14 +1319,14 @@ window.MiTrain = function MiTrain(H) {
     }
     window.addEventListener('online', () => { if (S.token && S.view === 'training' && !C.form && C.screen !== 'test') { C.offlineShown = false; reload(); } });
     function afterMe() { if (visible() && !C.mine) loadCache(); }
-    function reset() { C.screen = 'mine'; C.stack = []; C.mine = null; C.plans = null; C.toGrade = []; C.error = ''; C.form = null; C.pform = null; C.test = null; C.result = null; C.drafts = {}; C.grading = {}; C.seqM += 1; C.seqP += 1; C.markBusy = {}; C.offlineShown = false; }
+    function reset() { C.certs = null; C.cert = null; C.sig = undefined; C.pad = null; C.sign = null; C.sigBusy = false; C.padError = ''; C.pdfBusy = false; C.screen = 'mine'; C.stack = []; C.mine = null; C.plans = null; C.toGrade = []; C.error = ''; C.form = null; C.pform = null; C.test = null; C.result = null; C.drafts = {}; C.grading = {}; C.seqM += 1; C.seqP += 1; C.markBusy = {}; C.offlineShown = false; }
     // Al CERRAR la sesión a propósito, lo último visto en este aparato se borra con ella
     function purgeLocal(key) { const k = key || phoneKey(); if (k) H.store.del(`trc.${k}`); }
     // El texto de un aviso de la campana (mi-app.js lo pide): nunca más que el nombre del plan y de quien lo manda
     function noticeText(n) {
         const k = `n_tr_${n.kind}`; if (T(k) === k) return '';
-        return T(k, { who: n.from || n.who || T('n_tr_someone'), plan: n.plan || '' });
+        return T(k, { who: n.from || n.who || T('n_tr_someone'), plan: n.plan || '', section: n.section || T('tr_sec_n', { n: n.num || 1 }) });
     }
-    return { visible, owns, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, leave, purgeLocal, pendingCount: () => 0, receiveCard, dataCard: () => dataCard(false), icon: ICON, noticeText };
+    return { visible, owns, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, leave, purgeLocal, pendingCount: () => 0, receiveCard, dataCard: () => dataCard(false), icon: ICON, noticeText, afterRender };
 };
 })();

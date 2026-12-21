@@ -255,3 +255,59 @@ button.tr-axm:focus-visible { outline: 3px solid var(--mi-primary); outline-offs
 .tr-orow input[type="text"] { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font: inherit; font-size: 1rem; }
 .tr-orow input[type="text"]:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .tr-check input { width: 1.3rem; height: 1.3rem; accent-color: var(--tr-c); }
+
+/* ---- Certificados (pieza 2): mi firma, el recuadro para firmar, la fila del certificado en cada sección y el certificado en pantalla ---- */
+.tr-sigbox { display: block; background: #fffdf6; border: 1px solid var(--mi-line); border-radius: 12px; padding: .35rem; max-width: 20rem; }
+.tr-sigbox img { display: block; width: 100%; height: auto; max-height: 7.5rem; object-fit: contain; }
+.tr-sigcur { display: grid; gap: .3rem; }
+.tr-sigcur small { color: var(--mi-muted); font-weight: 700; }
+.tr-pad { position: relative; background: #fffdf6; border: 2px dashed #c9a24b; border-radius: 14px; overflow: hidden; }
+.tr-pad canvas { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.tr-pad-x { position: absolute; left: .7rem; bottom: .4rem; color: #b8a77a; font-size: .95rem; font-weight: 800; pointer-events: none; }
+.tr-pad::after { content: ""; position: absolute; left: 2.2rem; right: .9rem; bottom: .95rem; border-top: 1px solid #d9cfae; pointer-events: none; }
+.tr-sigc { display: grid; gap: .55rem; }
+.tr-cr { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .5rem .65rem; border-radius: var(--mi-radius); border: 1px dashed var(--mi-line); color: var(--mi-muted); font-size: .88rem; font-weight: 700; }
+.tr-cr > span { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
+.tr-cr svg { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; }
+.tr-cr.ok { border-style: solid; border-color: var(--mi-ok); color: var(--mi-ok); }
+.tr-cr.ready { border-style: solid; border-color: var(--tr-c); color: var(--mi-text); background: var(--mi-soft); }
+.tr-ready { display: grid; gap: .5rem; border: 1px solid var(--tr-c); }
+.tr-ready h3 { display: flex; align-items: center; gap: .4rem; }
+.tr-ready h3 svg { width: 1.3rem; height: 1.3rem; flex: 0 0 auto; color: var(--tr-c); }
+.tr-oc { display: grid; gap: .4rem; padding: .55rem .65rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); }
+.tr-cps { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+.tr-cps li { display: flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--mi-muted); }
+.tr-cps li span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; color: var(--mi-text); font-weight: 700; }
+.tr-cps li svg { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; }
+.tr-cps li.ok { color: var(--mi-ok); }
+.tr-ci { text-align: left; }
+/* el certificado: papel crema con borde dorado, igual en claro y en oscuro (así se ve como el PDF) */
+.tr-cc { --cc-ink: #2b2416; --cc-mut: #6a5d38; --cc-gold: #c9a24b; display: grid; justify-items: center; gap: .25rem; padding: 1.1rem .9rem 1rem; background: #fbf3dd; color: var(--cc-ink); border: 2px solid var(--cc-gold); border-radius: 14px; box-shadow: inset 0 0 0 4px #fbf3dd, inset 0 0 0 5px var(--cc-gold), var(--mi-shadow); text-align: center; }
+.tr-cc > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.tr-cc-iss { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; color: var(--cc-mut); }
+.tr-cc h2 { font-family: Georgia, "Times New Roman", serif; font-size: 1.45rem; color: var(--cc-ink); text-wrap: balance; }
+.tr-cc-to { font-size: .8rem; color: var(--cc-mut); margin-top: .35rem; }
+.tr-cc-name { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 1.4rem; line-height: 1.2; }
+.tr-cc-sec { font-family: Georgia, "Times New Roman", serif; font-size: 1.1rem; line-height: 1.25; }
+.tr-cc-g { font-size: .88rem; font-weight: 700; margin-top: .4rem; }
+.tr-cc-d { font-size: .82rem; color: var(--cc-mut); }
+.tr-cc-sigs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; width: 100%; margin-top: .7rem; }
+.tr-cc-sigs.one { grid-template-columns: minmax(0, 1fr); max-width: 14rem; }
+.tr-cc-s { display: grid; gap: .1rem; justify-items: center; align-content: end; border-top: 0; min-width: 0; }
+.tr-cc-img { display: block; width: 100%; min-height: 3.2rem; border-bottom: 1px solid var(--cc-gold); }
+.tr-cc-img img { display: block; width: 100%; height: auto; max-height: 4.4rem; object-fit: contain; }
+.tr-cc-s b { font-size: .82rem; line-height: 1.2; overflow-wrap: anywhere; }
+.tr-cc-s small { font-size: .7rem; color: var(--cc-mut); }
+.tr-cc-v { display: flex; align-items: center; justify-content: center; gap: .75rem; margin-top: .8rem; flex-wrap: wrap; }
+.tr-cc-qr { display: block; width: 5.6rem; height: 5.6rem; padding: .2rem; background: #fffdf6; border: 1px solid var(--cc-gold); color: #000; flex: 0 0 auto; }
+.tr-cc-qr svg { display: block; width: 100%; height: 100%; }
+.tr-cc-f { display: grid; gap: .1rem; text-align: left; min-width: 0; }
+.tr-cc-f small { font-size: .68rem; color: var(--cc-mut); }
+.tr-cc-f b { font-size: .88rem; overflow-wrap: anywhere; }
+.tr-cc-legal { margin: .5rem 0 0; font-size: .68rem; font-style: italic; color: var(--cc-mut); text-wrap: balance; }
+@media (max-width: 360px) {
+    .tr-cc { padding-inline: .6rem; }
+    .tr-cc h2 { font-size: 1.25rem; }
+    .tr-cc-name { font-size: 1.2rem; }
+    .tr-cc-qr { width: 4.8rem; height: 4.8rem; }
+}
