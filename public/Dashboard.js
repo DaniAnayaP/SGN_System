@@ -1013,13 +1013,13 @@ const SAAS_TABLE_ICON_SCREENS = {
     'actualizaciones-sistema': { screenItemId: 'saas-updates', apartadoId: 'tabla' },
 };
 // UMBRAL › «Base de datos» (Daniel, 2026-12-15, Detalle 6): una pantalla por servicio, la MISMA página (Admin-BaseDatos.html?servicio=…) con su propia hoja (saas-db-<servicio>) y su propia tabla (db-<servicio>).
-const UMBRAL_DB_SERVICES = ['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar'];
+const UMBRAL_DB_SERVICES = ['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'training'];
 UMBRAL_DB_SERVICES.forEach((svc) => {
     SAAS_SCREEN_GRANT_PATHS[`admin-db-${svc}`] = `saas-db-${svc}`;
     SAAS_TABLE_ICON_SCREENS[`db-${svc}`] = { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla' };
 });
 // UMBRAL › «Cobro del servicio» (Daniel, 2026-12-15): una pantalla por cada uno de los 7 servicios de la App 2, la MISMA página (Admin-Cobro.html?servicio=…) con su propia hoja (saas-charge-<servicio>) y su propia tabla (charge-<servicio>).
-const UMBRAL_CHARGE_SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar'];
+const UMBRAL_CHARGE_SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'training'];
 UMBRAL_CHARGE_SERVICES.forEach((svc) => {
     SAAS_SCREEN_GRANT_PATHS[`admin-charge-${svc}`] = `saas-charge-${svc}`;
     SAAS_TABLE_ICON_SCREENS[`charge-${svc}`] = { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla' };
@@ -1219,6 +1219,12 @@ const SAAS_SIDEBAR_SUBGROUPS = {
             abbrKeys: ['menu.umbSvcCalendarAbbr1'],
             apartados: { admin: ['saas-db-calendar', 'saas-charge-calendar'] },
             screens: ['saas-db-calendar', 'saas-charge-calendar'],
+        },
+        {
+            id: 'um-training', labelKey: 'menu.umbSvcTraining',
+            abbrKeys: ['menu.umbSvcTrainingAbbr1'],
+            apartados: { admin: ['saas-db-training', 'saas-charge-training'] },
+            screens: ['saas-db-training', 'saas-charge-training'],
         },
         {
             id: 'um-all', labelKey: 'menu.umbSvcAll',

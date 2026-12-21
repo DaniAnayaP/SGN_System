@@ -229,6 +229,12 @@ const TABLES = {
     ec_conn_messages: { action: WIPE, group: 'captures' },
     // Mi cartera · Calendario (2026-12-18): los eventos propios de las PERSONAS se van con ellas (lo que el Calendario junta de otros servicios no se guarda aquí).
     ec_cal_events: { action: WIPE, group: 'captures' },
+    // Mi cartera · Capacitación (2026-12-21): los planes, las capacitaciones, a quién se le dio cada plan, el avance de cada persona y los bloqueos son de las PERSONAS: se van con ellas.
+    ec_train_plans: { action: WIPE, group: 'captures' },
+    ec_train_items: { action: WIPE, group: 'captures' },
+    ec_train_assign: { action: WIPE, group: 'captures' },
+    ec_train_prog: { action: WIPE, group: 'captures' },
+    ec_train_blocks: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     // Capacitación (Daniel, 2026-12-21): las capacitaciones del negocio, las personas elegidas y el avance de cada una (cuelgan de clients/trn_trainings: se van con ellos)
     trn_trainings: { action: WIPE, group: 'captures' },

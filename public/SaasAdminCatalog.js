@@ -392,6 +392,16 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // «Base de datos» de Capacitación (UMBRAL › Capacitación › Administración; Daniel, 2026-12-21): ver el del Calendario (saas-db-calendar). Solo CONTEOS ANÓNIMOS de ec_train_* (planes, capacitaciones, personas y avance); jamás un nombre de plan ni un nombre de persona. Misma página
+                // (Admin-BaseDatos.html?servicio=training) y misma ruta. El ORDEN de columnas no debe cambiar una vez guardado.
+                itemId: 'saas-db-training', labelKey: 'menu.saasDbTraining', href: 'Admin-BaseDatos.html?servicio=training',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
+                ],
+            },
+            {
                 // «Base de datos» de Notas (UMBRAL › Notas › Administración; Daniel, 2026-12-18: Notas es un servicio como Finanzas): ver el de Plan Equipo (saas-db-spaces). Solo CONTEOS ANÓNIMOS de ec_note_cats, ec_notes y ec_note_items;
                 // jamás un título, un texto ni un nombre. Misma página (Admin-BaseDatos.html?servicio=notes) y misma ruta. El ORDEN de columnas no debe cambiar una vez guardado.
                 itemId: 'saas-db-notes', labelKey: 'menu.saasDbNotes', href: 'Admin-BaseDatos.html?servicio=notes',
@@ -550,6 +560,15 @@ window.SAAS_ADMIN_CATALOG = [
             {
                 // «Cobro del servicio» del Calendario (UMBRAL; Daniel, 2026-12-18): ver el primero de esta lista (saas-charge-finance). Misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar una vez guardado.
                 itemId: 'saas-charge-calendar', labelKey: 'menu.saasChargeCalendar', href: 'Admin-Cobro.html?servicio=calendar',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Persona', 'Celular', 'Solicitada el'],
+                        ['Cambiar el plan, el precio, los días de prueba y «cómo se paga»', 'Cerrar o abrir el servicio a todas las personas', 'Confirmar o rechazar solicitudes de contratación']),
+                ],
+            },
+            {
+                // «Cobro del servicio» de Capacitación (UMBRAL; Daniel, 2026-12-21): ver el primero de esta lista (saas-charge-finance). Misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar una vez guardado.
+                itemId: 'saas-charge-training', labelKey: 'menu.saasChargeTraining', href: 'Admin-Cobro.html?servicio=training',
                 apartados: [
                     tablaApartado('tabla',
                         ['Persona', 'Celular', 'Solicitada el'],
