@@ -10,6 +10,8 @@
 // Datos: GET /api/admin/umbral-charge (vista general), GET …/:servicio, PUT …/:servicio/settings, PUT …/:servicio/account (o PUT …/account desde la general), GET …/:servicio/requests/:id/proof y POST …/requests/:id/confirm|reject
 // (server.js → endUmbralChargeAdmin.js); historial en /api/admin/saas-table-changes/charge-<servicio> y, para todo junto, charge-all.
 // Permisos: cada botón pide su hoja (la del servicio O la general, con los mismos tres botones: a0 plan/precio/cuenta, a1 cerrar, a2 decidir y ver comprobantes). Sin su hoja el botón se ve BLOQUEADO, no oculto, y el servidor lo rechaza igual.
+// REVISIÓN AUTOMÁTICA DEL COMPROBANTE (Daniel, 2026-12-21): el servidor lee la imagen y avisa (NUNCA confirma ni rechaza solo). Aquí se ve en tres lugares, solo para quien puede decidir (a2): la tarjeta «Revisión automática» de la ventana «Decidir» con
+// marcas numeradas SOBRE la imagen, la columna «Revisión» de la tabla y, en «Cuenta de depósito», la tarjeta «Qué revisar» (5 interruptores, los guarda quien puede cambiar la cuenta, a0). POST …/requests/:id/review vuelve a leer la imagen.
 // Shell comes from Dashboard.js.
 // ---------------------------------------------------------------------------
 // Envuelto en una función: Dashboard.js ya declara globales como t, y chocarían con los de esta pantalla.
@@ -45,7 +47,7 @@ const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX')
 const svcName = (svc) => t(`menu.umbSvc${cap(svc)}`);
 const state = {
     loaded: false, general: false, canAll: {}, svc: {}, pending: [], recent: [], retentionDays: 60,
-    account: { bank: '', holder: '', clabe: '', prefix: 'UMBRAL', defined: false, updatedAt: '' },
+    account: { bank: '', holder: '', clabe: '', prefix: 'UMBRAL', defined: false, updatedAt: '', checks: { account: true, concept: true, amount: true, date: true, repeat: true } },
     scope: fixed || 'all', tab: 'sum', filter: 'all',
 };
 
@@ -266,6 +268,95 @@ function renderSummary() {
     }).join('') + (pend.length > shown.length ? `<li class="ch-attn-more"><button type="button" class="ch-step-go" data-go="req">${esc(t('admin.chargeAttnMore', { n: pend.length }))}<i class="bx bx-right-arrow-alt" aria-hidden="true"></i></button></li>` : '');
 }
 
+// ---- Revisión automática del comprobante (solo con la hoja de decidir: el servidor no manda nada más) ----------------------------------------------------
+const RV_ORDER = ['account', 'concept', 'amount', 'date', 'repeat'];
+const RV_ICON = { ok: 'bx-check', wn: 'bx-error', bad: 'bx-x', un: 'bx-question-mark' };
+const rvShown = (rv) => RV_ORDER.filter((k) => rv && rv.c && rv.c[k]); // solo las revisiones encendidas en «Qué revisar»
+const rvDone = (rv) => !!(rv && rv.c && rv.st && rv.st !== 'new');
+// El resumen de arriba: todo coincide, la imagen no se lee, ya se usó, o «revísalo a mano»
+function rvSummary(rv) {
+    const keys = rvShown(rv);
+    if (rv.st === 'na') return { tone: 'un', key: 'na' };
+    if (!keys.length) return { tone: 'un', key: 'none' };
+    if (rv.c.repeat && rv.c.repeat.s === 'bad') return { tone: 'bad', key: 'repeat' };
+    if (keys.every((k) => rv.c[k].s === 'un')) return { tone: 'un', key: 'unread' };
+    if (keys.every((k) => rv.c[k].s === 'ok')) return { tone: 'ok', key: 'ok' };
+    return { tone: rv.overall === 'bad' ? 'bad' : rv.overall === 'wn' ? 'wn' : 'un', key: 'hand' };
+}
+// La etiqueta de la tabla: «5 de 5 coinciden», «2 con aviso · ver», «Comprobante repetido», «No se pudo leer»
+function rvChip(rv) {
+    if (!rvDone(rv)) return { tone: 'un', text: t('admin.chargeRvChipNew') };
+    const sum = rvSummary(rv);
+    const keys = rvShown(rv);
+    if (sum.key === 'repeat') return { tone: 'bad', text: t('admin.chargeRvChipRepeat') };
+    if (sum.key === 'na' || sum.key === 'unread') return { tone: 'un', text: t('admin.chargeRvChipUnread') };
+    if (sum.key === 'none') return { tone: 'un', text: t('admin.chargeRvChipNone') };
+    if (sum.key === 'ok') return { tone: 'ok', text: t('admin.chargeRvChipAll', { n: keys.length }) };
+    return { tone: sum.tone, text: t('admin.chargeRvChipWarn', { n: keys.filter((k) => rv.c[k].s !== 'ok').length }) };
+}
+const mxYmd = (iso) => new Date(Date.parse(iso) - 6 * 3600 * 1000).toISOString().slice(0, 10); // el día en que se subió, en la Ciudad de México
+const daysBetween = (fromYmd, toYmd) => Math.round((Date.parse(`${toYmd}T00:00:00Z`) - Date.parse(`${fromYmd}T00:00:00Z`)) / 86400000);
+// Una frase corta por revisión, con los datos que haga falta (el servidor solo manda códigos, el monto y la fecha leídos; el idioma de la frase es el de la pantalla)
+function rvDetail(row, rv, key, unread) {
+    const c = rv.c[key];
+    if (unread) return t('admin.chargeRv_unread'); // con la imagen ilegible, cada renglón dice lo mismo en vez de «no se encontró»
+    const params = {};
+    if (key === 'concept') params.concept = row.concept;
+    if (key === 'amount') { params.read = rv.amountCents != null ? money(rv.amountCents) : ''; params.price = rv.priceCents != null ? money(rv.priceCents) : ''; }
+    if (key === 'date' && rv.date) { params.date = fmtYmd(rv.date); params.days = row.proof ? Math.abs(daysBetween(rv.date, mxYmd(row.proof.uploadedAt))) : 0; }
+    if (key === 'repeat' && c.ref) params.concept = c.ref.concept;
+    const textKey = `admin.chargeRv_${key}_${c.code}`;
+    return Dashboard.t(textKey) === textKey ? '' : t(textKey, params);
+}
+const rvTitle = (rv, key) => t(key === 'repeat' && rv.c.repeat.s === 'ok' ? 'admin.chargeRvT_repeatNew' : `admin.chargeRvT_${key}`);
+// El motivo ya escrito al rechazar: el primero en rojo, o «No se lee el comprobante» si nada se pudo leer (el equipo lo puede cambiar)
+function rvReason(rv) {
+    if (!rvDone(rv)) return '';
+    const bad = RV_ORDER.find((k) => rv.c[k] && rv.c[k].s === 'bad');
+    if (bad) return t(`admin.chargeRvReason_${bad}`);
+    const sum = rvSummary(rv);
+    return sum.key === 'unread' || sum.key === 'na' ? t('admin.chargeRvReason_unreadable') : '';
+}
+// La tarjeta de la ventana «Decidir»: cinco renglones numerados (los mismos números van sobre la imagen) y un resumen
+function rvHtml(row, rv, checking) {
+    const head = `<div class="ch-rv-h"><i class="bx bx-scan" aria-hidden="true"></i><b>${esc(t('admin.chargeRvTitle'))}</b>${checking ? `<span class="ch-rv-wait" role="status"><i class="bx bx-loader-alt bx-spin" aria-hidden="true"></i>${esc(t('admin.chargeRvChecking'))}</span>` : ''}</div>`;
+    if (!rvDone(rv)) return `${head}${checking ? '' : `<p class="ch-rv-fail">${esc(t('admin.chargeRvFail'))}</p><button type="button" class="ch-step-go" id="ch-rv-again" data-help-key="charge_rv_again"><i class="bx bx-refresh" aria-hidden="true"></i>${esc(t('admin.chargeRvAgain'))}</button>`}`;
+    const unreadAll = rvSummary(rv).key === 'unread';
+    const rows = rvShown(rv).map((k, i) => {
+        const c = rv.c[k];
+        return `<li class="ch-rv-row ${c.s}"><span class="ch-rv-ic"><i class="bx ${RV_ICON[c.s]}" aria-hidden="true"></i><span class="ch-sr">${esc(t(`admin.chargeRvTone_${c.s}`))}</span></span>
+            <span class="ch-rv-t"><b><em class="ch-rv-n" aria-hidden="true">${i + 1}</em>${esc(rvTitle(rv, k))}</b><small>${esc(rvDetail(row, rv, k, unreadAll))}</small></span></li>`;
+    }).join('');
+    const sum = rvSummary(rv);
+    const again = rv.stale || sum.key === 'na' || sum.key === 'unread';
+    return `${head}
+        ${rv.stale ? `<p class="ch-rv-stale" role="status"><i class="bx bx-time-five" aria-hidden="true"></i>${esc(t('admin.chargeRvStale'))}</p>` : ''}
+        <ol class="ch-rv-list">${rows}</ol>
+        <div class="ch-rv-sum ${sum.tone}" role="status"><i class="bx ${RV_ICON[sum.tone]}" aria-hidden="true"></i><span><b>${esc(t(`admin.chargeRvSum_${sum.key}`))}</b><small>${esc(t(`admin.chargeRvSumD_${sum.key}`))}</small></span></div>
+        ${again ? `<button type="button" class="ch-step-go" id="ch-rv-again" data-help-key="charge_rv_again"><i class="bx bx-refresh" aria-hidden="true"></i>${esc(t('admin.chargeRvAgain'))}</button>` : ''}`;
+}
+// Las marcas con su número sobre la imagen, con las posiciones 0-1 que guardó el servidor (sin posición, esa marca no se dibuja; el número de la lista siempre está)
+function rvMarks(layer, rv) {
+    layer.textContent = '';
+    if (!rvDone(rv)) return;
+    rvShown(rv).forEach((k, i) => {
+        const m = rv.c[k].m;
+        if (!Array.isArray(m) || m.length !== 4 || !m.every((v) => Number.isFinite(v) && v >= 0 && v <= 1) || m[2] <= m[0] || m[3] <= m[1]) return;
+        const mark = document.createElement('span');
+        mark.className = `ch-mk ${rv.c[k].s}`;
+        mark.style.left = `${(m[0] * 100).toFixed(2)}%`;
+        mark.style.top = `${(m[1] * 100).toFixed(2)}%`;
+        mark.style.width = `${((m[2] - m[0]) * 100).toFixed(2)}%`;
+        mark.style.height = `${((m[3] - m[1]) * 100).toFixed(2)}%`;
+        mark.title = rvTitle(rv, k);
+        const n = document.createElement('em');
+        n.textContent = String(i + 1);
+        n.setAttribute('aria-hidden', 'true');
+        mark.appendChild(n);
+        layer.appendChild(mark);
+    });
+}
+
 // ---- Solicitudes (la tabla) ---------------------------------------------------------------------------------------------------------------------------
 function cell(col, value, extraClass) {
     const td = document.createElement('td');
@@ -363,12 +454,28 @@ function proofCell(r) {
     td.appendChild(btn);
     return td;
 }
+// La celda «Revisión»: una etiqueta de color que abre la ventana de Decidir (solo hay `review` para quien puede decidir; sin comprobante o sin permiso, un guion)
+function reviewCell(r) {
+    const td = document.createElement('td');
+    td.dataset.col = 'review';
+    if (!r.proof || !r.review) { td.textContent = '—'; return td; }
+    const chip = rvChip(r.review);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `ch-rvchip ${chip.tone}${r.review.stale ? ' stale' : ''}`;
+    btn.setAttribute('data-help-key', 'charge_rv_chip');
+    btn.textContent = chip.text;
+    btn.title = r.review.stale ? t('admin.chargeRvStale') : t('admin.chargeRvChipOpen');
+    btn.addEventListener('click', () => openDecision(r, 'confirm'));
+    td.appendChild(btn);
+    return td;
+}
 function buildRow(r) {
     const tr = document.createElement('tr');
     tr.dataset.recordId = String(r.id);
     const cells = [...systemCells(r.requestedAt), cell('person', r.name), cell('phone', r.phoneMasked)];
     if (!fixed) cells.push(serviceCell(r));
-    cells.push(cell('requestedAt', fmtDateTime(r.requestedAt)), cell('concept', r.concept), proofCell(r), statusCell(r), actionsCell(r));
+    cells.push(cell('requestedAt', fmtDateTime(r.requestedAt)), cell('concept', r.concept), proofCell(r), statusCell(r), reviewCell(r), actionsCell(r));
     tr.append(...cells);
     if (!r.status) tr.classList.add('ch-row-today');
     return tr;
@@ -438,6 +545,7 @@ function openDecision(row, preset) {
                 ${kv(t('admin.chargeDecAsked'), fmtDateTime(row.requestedAt))}
                 ${kv(t('admin.chargeDecConcept'), row.concept, true)}
                 ${kv(t('admin.chargeDecPrice'), h.settings.priceCents != null ? `${money(h.settings.priceCents)} ${t('admin.chargePvPerMonth')}` : t('admin.chargeValUndef'))}
+                ${row.proof ? '<div class="ch-rv" id="ch-rv" data-help-key="charge_rv_card" aria-live="polite"></div>' : ''}
                 ${decision}
             </div>
         </div>
@@ -451,12 +559,54 @@ function openDecision(row, preset) {
             const box = modal.$('#ch-dec-img');
             if (!box || !box.isConnected) return;
             box.textContent = '';
+            const wrap = document.createElement('div');
+            wrap.className = 'ch-img-wrap';
             const img = document.createElement('img');
             img.alt = t('admin.chargeProofAlt');
             img.src = out.image;
-            box.appendChild(img);
+            const layer = document.createElement('div');
+            layer.className = 'ch-mks';
+            layer.setAttribute('data-help-key', 'charge_rv_marks');
+            wrap.append(img, layer);
+            box.appendChild(wrap);
+            marksLayer = layer;
+            rvMarks(layer, rv);
         }).catch((err) => { const box = modal.$('#ch-dec-img'); if (box && box.isConnected) box.textContent = explain(err); });
     }
+    // La revisión automática: lo guardado se enseña de inmediato; si no hay (solicitudes anteriores a esta función) se pide sola y mientras tanto solo dice «Revisando…» (nunca bloquea Confirmar ni Rechazar)
+    let rv = row.review && rvDone(row.review) ? row.review : null;
+    let checking = false;
+    let marksLayer = null;
+    const paintReview = () => {
+        const box = modal.$('#ch-rv');
+        if (!box || !box.isConnected) return;
+        box.innerHTML = rvHtml(row, rv, checking);
+        if (marksLayer) rvMarks(marksLayer, rv);
+        box.querySelector('#ch-rv-again')?.addEventListener('click', runReview);
+        prefillReason();
+    };
+    async function runReview() {
+        checking = true;
+        paintReview();
+        try {
+            const out = await call('POST', `${API}/${row.service}/requests/${row.id}/review`);
+            rv = out.review && rvDone(out.review) ? out.review : null;
+            row.review = rv || row.review; // la tabla de atrás se pinta con lo nuevo
+        } catch { rv = rv && rvDone(rv) ? rv : null; }
+        checking = false;
+        if (!modal.overlay.isConnected) return;
+        paintReview();
+        renderTable();
+        applyFilters();
+    }
+    // Con «Rechazar» elegido, el motivo sale ya escrito con lo primero en rojo (se puede cambiar); no se pisa lo que la persona del equipo ya escribió
+    function prefillReason() {
+        const input = modal.$('#ch-reason');
+        const radio = modal.overlay.querySelector('input[name="ch-dec-opt"]:checked');
+        if (!input || !radio || radio.value !== 'reject' || input.dataset.touched === '1' || input.value) return;
+        input.value = rvReason(rv).slice(0, 120);
+    }
+    if (row.proof) { paintReview(); if (!rv) runReview(); }
     if (decided) { modal.$('#ch-dlg-no').focus(); return; }
     const yes = modal.$('#ch-dlg-yes');
     const mode = () => modal.overlay.querySelector('input[name="ch-dec-opt"]:checked').value;
@@ -465,7 +615,9 @@ function openDecision(row, preset) {
         modal.$('#ch-dec-until-box').hidden = !confirming;
         modal.$('#ch-dec-reason-box').hidden = confirming;
         yes.textContent = t(confirming ? 'admin.chargeDecDoConfirm' : 'admin.chargeDecDoReject');
+        prefillReason();
     };
+    modal.$('#ch-reason').addEventListener('input', (event) => { event.target.dataset.touched = '1'; });
     modal.overlay.querySelectorAll('input[name="ch-dec-opt"]').forEach((input) => input.addEventListener('change', syncMode));
     syncMode();
     modal.$('#ch-dec-setprice')?.addEventListener('click', () => { modal.close(); selectScope(row.service); setTab('price'); $('ch-price').focus(); });
@@ -591,6 +743,31 @@ async function saveAccount() {
 }
 function discardAccount() { fillAccount(); renderAll(); }
 
+// ---- «Qué revisar»: 5 interruptores globales (los 11 servicios), los guarda quien puede guardar la cuenta; cada cambio queda en el historial ------------------
+function renderChecks() {
+    const list = $('ch-checks-list');
+    if (!list) return;
+    const can = canAccount();
+    const checks = state.account.checks || {};
+    list.innerHTML = RV_ORDER.map((k) => {
+        const on = checks[k] !== false;
+        return `<li class="ch-sw-row"><button type="button" class="ch-sw${on ? ' on' : ''}" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-labelledby="ch-chk-t-${k}" data-check="${k}" data-help-key="charge_check_switch"${can ? '' : ` disabled title="${esc(t('admin.chargeNoLeaf'))}"`}><span class="ch-sw-knob" aria-hidden="true"></span></button>
+            <span class="ch-sw-t"><b id="ch-chk-t-${k}">${esc(t(`admin.chargeChk_${k}`))}</b><small>${esc(t(`admin.chargeChkD_${k}`))}</small></span></li>`;
+    }).join('');
+    $('ch-checks-locked').hidden = can || !state.loaded;
+}
+async function toggleCheck(key) {
+    const now = (state.account.checks || {})[key] !== false;
+    try {
+        const out = await call('PUT', fixed ? `${API}/${fixed}/account` : `${API}/account`, { checks: { [key]: !now } });
+        await afterWrite(out);
+        showError('');
+        renderAll();
+        $('ch-checks-list')?.querySelector(`[data-check="${key}"]`)?.focus();
+        Dashboard.showToast(t('admin.chargeChecksSaved'), 'success');
+    } catch (err) { showError(explain(err)); renderChecks(); }
+}
+
 // ---- El celular: lo MISMO que ve la persona en «Contratar · paso 2 de 3» (mi-pay.js), con lo que se está escribiendo ---------------------------------
 function phoneHtml(kind) {
     const svc = state.scope === 'all' ? null : state.scope;
@@ -712,6 +889,7 @@ function renderAll() {
     renderFilters();
     renderForm();
     renderAccount();
+    renderChecks();
     renderClose();
     renderTable();
     applyFilters();
@@ -725,6 +903,7 @@ function wire() {
     $('ch-account-save').addEventListener('click', saveAccount);
     $('ch-account-discard').addEventListener('click', discardAccount);
     $('ch-close-btn').addEventListener('click', toggleClose);
+    $('ch-checks-list').addEventListener('click', (event) => { const btn = event.target.closest('button[data-check]'); if (btn && !btn.disabled) toggleCheck(btn.dataset.check); });
     $('ch-history').addEventListener('click', openHistory);
     $('ch-refresh').addEventListener('click', async () => { if (await load()) { fillForm(); fillAccount(); renderAll(); } });
     ['ch-plan', 'ch-price', 'ch-trial', 'ch-how'].forEach((id) => $(id).addEventListener('input', () => { renderForm(); renderPreviews(); }));
