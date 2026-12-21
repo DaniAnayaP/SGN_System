@@ -263,6 +263,7 @@ function endSession(message, opts) {
     if (pu) pu.reset(); // y este teléfono deja de recibir avisos
     if (hp) hp.reset(); // y se apaga el recorrido o el Modo ayuda que estuviera abierto
     if (sup) sup.reset(); // y se borra el borrador de «Pedir soporte» (y la última pantalla que visitó)
+    if (upd) upd.reset(); // y lo que se había leído de las actualizaciones del sistema
     if (um) um.reset(); // y lo que se había leído de la hoja de cobro de cada servicio
     if (home) home.reset(); // y lo que el Inicio había leído (saldo del mes, facturas por pedir)
     if (pay) pay.reset(); // y la hoja de pago que estaba abierta (con el comprobante que había elegido)
@@ -368,6 +369,10 @@ const hp = typeof window.MiHelp === 'function'
     ? window.MiHelp({ S, T, esc, api, fail, toast, addTexts: (code, texts) => Object.assign(D[code], texts), person: () => (S.me && S.me.person) || null, visible: (id) => (id === 'fin' ? !!(fin && fin.visible()) : id === 'inv' ? !!(inv && inv.visible()) : id === 'space' ? !!(sp && sp.visible()) : id === 'notes' ? !!(nt && nt.visible()) : id === 'calendar' ? !!(cl && cl.visible()) : false), go: (tab) => gotoTab(tab), locked: () => !!(lk && lk.locked()), rerender: () => render(), setMe: (out) => { S.me = out; } })
     : null;
 // Pedir soporte (Daniel, 2026-12-14): en Ayuda y soporte, contarle a soporte de SGN qué pasó (con capturas) y seguir la solicitud aquí; mi-sup.js tampoco hace nada por su cuenta (sin él, Ayuda y soporte queda como siempre).
+// Actualizaciones (Daniel, 2026-12-20): en Cuenta, «Qué hay de nuevo en el sistema» (lo que SGN puso en producción y marcó para las personas, con «Qué cambió» y «Para qué te sirve»); mi-upd.js tampoco hace nada por su cuenta (sin él, Cuenta queda como siempre).
+const upd = typeof window.MiUpdates === 'function'
+    ? window.MiUpdates({ S, T, esc, store, api, fail, render, lang: () => lang, locale: () => locale(), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
 const sup = typeof window.MiSupport === 'function'
     ? window.MiSupport({ S, T, esc, api, fail, errText, toast, render, locale: () => locale(), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
@@ -845,6 +850,7 @@ const ACI = {
     bell: aSvg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
     heart: aSvg('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>'),
     scale: aSvg('<path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0z"/>'),
+    spark: aSvg('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>'),
 };
 const acRow = (o) => `<button type="button" class="mi-wr${o.danger ? ' dng' : ''}" data-act="${o.act}"${o.attrs ? ` ${o.attrs}` : ''}><i class="mi-wi" aria-hidden="true">${ACI[o.icon]}</i><span class="mi-wt"><b>${esc(o.title)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span>${o.value ? `<span class="mi-val">${esc(o.value)}</span>` : ''}${o.go === false ? '' : `<i class="mi-chv" aria-hidden="true">${ACI.chev}</i>`}</button>`;
 const openRow = (view, icon, title, sub) => acRow({ act: 'me-open', attrs: `data-view="${view}"`, icon, title, sub });
@@ -853,6 +859,7 @@ const ME_SCREENS = {
     'me-profile': ['ac_profile', () => profileView()], 'me-look': ['ac_look', () => lookView()], 'me-security': ['ac_sec', () => securityView()], 'me-privacy': ['ac_priv', () => privacyView()],
     'me-idle': ['lk_title', () => (lk ? lk.settingsView() : '')], 'me-notif': ['ac_notif', () => notifView()], 'me-data': ['ac_data', () => dataView()], 'me-help': ['ac_help', () => helpView()], 'me-legal': ['ac_legal', () => legalView()], 'me-support': ['sup_title', () => (sup ? sup.view() : '')],
 };
+ME_SCREENS['me-updates'] = ['upd_title', () => (upd ? upd.view() : '')]; // Cuenta › Actualizaciones (mi-upd.js)
 const meBack = () => `<div class="mi-backbar" style="padding:0 0 .1rem"><button type="button" class="mi-btn ghost small" data-act="me-back">‹ ${esc(T('back'))}</button></div>`;
 const meScreen = (body) => `<main class="mi-main">${meBack()}${body}</main>`;
 function meView() {
@@ -862,6 +869,7 @@ function meView() {
     return `<main class="mi-main">
         <div class="mi-chips">${verified ? `<span class="mi-pill ok"><i aria-hidden="true">${ACI.check}</i>${esc(T('ac_verified'))}</span>` : ''}<button type="button" class="mi-pill edit" data-act="me-open" data-view="me-profile">${esc(T('ac_profile'))}<i aria-hidden="true">${ACI.chev}</i></button></div>
         <div class="mi-wl">${openRow('me-look', 'brush', T('ac_look'), T('ac_look_sub'))}${openRow('me-security', 'shield', T('ac_sec'), T('ac_sec_sub'))}${openRow('me-privacy', 'eye', T('ac_priv'), T('ac_priv_sub'))}${openRow('me-notif', 'bell', T('ac_notif'), T('ac_notif_sub'))}${acRow({ act: 'lang', attrs: `data-lang="${lang === 'es' ? 'en' : 'es'}"`, icon: 'globe', title: T('lang'), value: lang === 'es' ? 'Español' : 'English' })}${openRow('me-data', 'data', T('ac_data'), T('ac_data_sub'))}</div>
+        ${upd ? upd.row(acRow) : ''}
         <div class="mi-wl">${openRow('me-help', 'help', T('ac_help'), T('ac_help_sub'))}${acRow({ act: 'invite', icon: 'heart', title: T('ac_invite'), sub: T('ac_invite_sub'), go: false })}${legal ? openRow('me-legal', 'scale', T('ac_legal'), T('ac_legal_sub')) : ''}</div>
         ${installCard()}
         <div class="mi-wl">${acRow({ act: 'logout', icon: 'out', title: T('logout'), go: false })}${acRow({ act: 'delete-ask', icon: 'trash', title: T('deleteAcct'), danger: true, go: false })}</div></main>`;
@@ -933,6 +941,7 @@ function openMe(view) {
     if (view === 'me-look') S.lookName0 = person().appName;
     if (view === 'me-notif') { S.prefs = S.prefs || null; loadPrefs(); if (pu) pu.enter(); }
     if (view === 'me-idle' && lk) lk.enter();
+    if (view === 'me-updates' && upd) upd.enter();
     if (view === 'me-help' || view === 'me-legal') loadLegal();
     render(); window.scrollTo(0, 0);
 }
@@ -1410,6 +1419,7 @@ root.addEventListener('click', async (event) => {
     if (pu && /^pu-/.test(act)) { await pu.click(act, el); return; }
     if (hp && /^hlp-/.test(act)) { await hp.click(act, el); return; }
     if (sup && /^sup-/.test(act)) { await sup.click(act, el); return; }
+    if (upd && /^upd-/.test(act)) { upd.click(act, el); return; }
     if (um && /^um-/.test(act)) { await um.click(act, el); return; }
     if (dt && /^dt-/.test(act)) { await dt.click(act, el); return; }
     if (home && /^home-/.test(act)) { await home.click(act, el); return; }

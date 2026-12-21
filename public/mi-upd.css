@@ -1,0 +1,17 @@
+/* «Mi cartera» · Actualizaciones (mi-upd.js): Cuenta › Actualizaciones. Solo colores de la app (--mi-*): se ve bien en claro y en oscuro. */
+.mi-upd-wl .mi-wr .mi-val { flex: 0 0 auto; padding: .15rem .6rem; border-radius: 999px; background: var(--mi-primary); color: var(--mi-ink); font-size: .78rem; font-weight: 800; white-space: nowrap; }
+.mi-upd-hint { margin: .2rem 0 .4rem; }
+.mi-upd-msg { margin: .8rem 0; text-align: center; }
+.mi-upd-chips { display: flex; flex-wrap: wrap; gap: .45rem; margin: .2rem 0 .7rem; }
+.mi-upd-chip { min-height: 2.4rem; padding: .3rem .9rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
+.mi-upd-chip[aria-pressed="true"] { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
+.mi-upd-chip:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-upd-list { display: grid; gap: .7rem; }
+.mi-upd { position: relative; display: grid; gap: .3rem; padding: .85rem 1rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); box-shadow: var(--mi-shadow); }
+.mi-upd.new { border-color: var(--mi-primary); }
+.mi-upd b { font-size: 1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.mi-upd-sec { margin: .15rem 0 0; font-size: .92rem; line-height: 1.4; overflow-wrap: anywhere; }
+.mi-upd u { display: block; margin-bottom: .1rem; font-size: .7rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; text-decoration: none; color: var(--mi-primary); }
+.mi-upd ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .15rem; }
+.mi-upd-dt { color: var(--mi-muted); font-size: .76rem; font-weight: 700; }
+.mi-upd-nw { position: absolute; top: .7rem; right: .8rem; padding: .05rem .6rem; border-radius: 999px; background: var(--mi-primary); color: var(--mi-ink); font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
