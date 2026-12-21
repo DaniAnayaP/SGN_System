@@ -341,10 +341,10 @@ const trn = typeof window.MiTrain === 'function'
 const cl = typeof window.MiCal === 'function'
     ? window.MiCal({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), goUmbral: () => gotoTab('home'), openNotes: () => { if (nt && nt.visible()) nt.open(); }, act: () => actv, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
-// Consejos (Daniel, 2026-12-21): el décimo servicio de UMBRAL, PARA TODOS (sin contrato ni prueba; SGN lo enciende y apaga). mi-tips.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin el servicio.
+// Consejos (Daniel, 2026-12-21): el décimo servicio de UMBRAL; desde el mismo día es un servicio como Notas y Calendario (su mes de prueba y su contrato; «abierto para todas» solo si SGN lo prende). mi-tips.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin el servicio.
 // goProfile = a dónde va «Completar en Mi perfil» (la etapa y lo que le interesa viven en Mi perfil › Sobre mí, no aquí): abre «Sobre mí» y al guardar regresa a Consejos (back 'tips'); sin mi-profile.js lleva a Cuenta.
 const tp = typeof window.MiTips === 'function'
-    ? window.MiTips({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), goUmbral: () => gotoTab('home'), goProfile: () => { if (pf) pf.openPart('about', 'tips'); else gotoTab('me'); }, addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiTips({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), goUmbral: () => gotoTab('home'), goProfile: () => { if (pf) pf.openPart('about', 'tips'); else gotoTab('me'); }, canPitch: () => !!um, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 
 // Conecta, pieza 1 (Daniel, 2026-12-19): la conversación con el negocio donde ya eres cliente. mi-conn.js tampoco hace nada por su cuenta; si el archivo no cargó, el mosaico sigue en «Próximamente». Dentro de Conecta la barra de abajo es la del servicio (cn.nav()).
@@ -621,7 +621,7 @@ function guideCard() {
         <button type="button" class="mi-btn ghost block" data-act="personalize">${esc(T('customize'))}</button></section>`;
 }
 function homeView() {
-    if (home && S.me.umbral) return home.view({ defs: umDefs(), links: visibleLinks(), allLinks: S.me.links, avatar: avatar(true), greeting: greetingText(), learn: lrn && lrn.visible() ? lrn.homeCard() : '', nudge: pu ? pu.nudgeCard() : '', tips: tp ? tp.homeCard() : '' }); // el Inicio nuevo (mi-home.js); tips = «Consejo del día», encima del anillo
+    if (home && S.me.umbral) return home.view({ defs: umDefs(), links: visibleLinks(), allLinks: S.me.links, avatar: avatar(true), greeting: greetingText(), learn: lrn && lrn.visible() ? lrn.homeCard() : '', nudge: pu ? pu.nudgeCard() : '', tips: tp ? tp.homeCard() : '' }); // el Inicio nuevo (mi-home.js); tips = «Consejo del día» (o su anzuelo), en la zona «Del día» al final
     const p = person(); const all = S.me.links; const links = visibleLinks();
     const finTile = (fin && fin.visible() ? fin.tile() : '') + (inv && inv.visible() ? inv.tile() : ''); // Finanzas y Facturas personales solo sale si el servidor lo permite (el interruptor global de SGN abierto; ya no depende de un negocio)
     const emptyAll = !all.length && !finTile; // nada que enseñar todavía: la guía de 3 pasos
@@ -681,8 +681,8 @@ function umDefs() {
         { id: 'spaces', tile: 'team', sub: T('svcTeamSub'), ...mk(needsConsent ? 'data-act="svc-consent"' : 'data-act="sp-open"') }, // Plan Equipo = Espacios compartidos
         { id: 'notes', tile: 'notes', sub: T('n_tile_sub'), ...mk('data-act="nt-open"') }, // Notas (Daniel, 2026-12-18: «debe ser también un servicio como Finanzas»): su prueba y su contrato, como los demás
         { id: 'calendar', tile: 'calendar', sub: T('c_tile_sub'), ...mk('data-act="cal-open"') }, // Calendario (2026-12-18, pieza 3a): lo que juntan los demás servicios más los eventos propios; su prueba y su contrato, como los demás
+        { id: 'tips', tile: 'tips', sub: T('tp_tile_sub'), ...mk('data-act="tp-open"') }, // Consejos (2026-12-21): su prueba y su contrato como los demás; «Abrir» solo sale con acceso (lo decide el servidor)
         { id: 'training', tile: 'training', sub: T('tr_tile_sub'), ...mk('data-act="tr-open"') }, // Capacitación (2026-12-21): su prueba y su contrato, como los demás; armar planes pide el servicio, recibirlos no
-        { id: 'tips', tile: 'tips', sub: T('tp_tile_sub'), ...mk('data-act="tp-open"') }, // Consejos (2026-12-21): para todos, sin prueba ni contrato; solo sale si el servidor lo deja ver
     ];
     return defs.map((d) => ({ ...d, ...umLook(d.id) }));
 }

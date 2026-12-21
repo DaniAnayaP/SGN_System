@@ -38,7 +38,7 @@ module.exports = function registerEndUmbralServicesRoutes(app, deps) {
     });
     // «contact»: el estado de SU solicitud de que SGN la contacte (sin correo; el correo solo lo ve en su hoja de contacto)
     const contactOf = (person, svc) => { if (!prospects) return { state: 'none', requestedAt: '', pref: '', contactedAt: '' }; const c = prospects.contactFor(person.id, svc); return { state: c.state, requestedAt: c.requestedAt, pref: c.pref, contactedAt: c.contactedAt }; };
-    // `extraSummary(person)` (2026-12-20): servicios PARA TODOS que no pasan por prueba ni contrato (Consejos); se suman al resumen para que el anillo y «Servicios» los pinten igual que a los demás
+    // `extraSummary(person)`: gancho para sumar al resumen un servicio que NO pase por prueba ni contrato (hoy ninguno: Consejos ya es un servicio como los demás, desde 2026-12-21)
     const meSummary = (person) => ({ ...Object.fromEntries(us.SERVICES.map((svc) => [svc, { ...summaryOf(store.accessFor(person.id, svc)), contact: contactOf(person, svc) }])), ...(extraSummary ? extraSummary(person) : {}) });
     // El servicio con la hoja de cobro (plan, precio, días, «cómo se paga») y el estado de ESTA persona
     const fullOf = (person, svc) => {

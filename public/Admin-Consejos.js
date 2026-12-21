@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------------
-// UMBRAL › «Consejos» (Daniel, 2026-12-20; maqueta «Consejos en Umbral»), en UMBRAL › Para todos › Administración: el equipo de SGN escribe, revisa y publica aquí los consejos que ve TODA la gente en el servicio «Consejos» de la App 2
-// (Hoy, Temas y Guardados). Dos tipos: «Consejo» (se lee en un minuto) y «Paso a paso» (lo que necesitas, los pasos y un «Ojo»). Estados: borrador → en revisión → publicado; solo los PUBLICADOS los ve la gente.
+// UMBRAL › «Consejos» (Daniel, 2026-12-20; maqueta «Consejos en Umbral»), en UMBRAL › Consejos › Administración: el equipo de SGN escribe, revisa y publica aquí los consejos que ve quien usa el servicio «Consejos» de la App 2 (con su mes de prueba o su contrato; desde 2026-12-21 ya no es «para todos»)
+// (Hoy, Temas y Guardados). Dos tipos: «Consejo» (se lee en un minuto) y «Paso a paso» (lo que necesitas, los pasos y un «Ojo»). Estados: borrador → en revisión → publicado; solo los PUBLICADOS los ve la gente que lo usa.
 // REGLA DE CUIDADO: los temas delicados (salud, leyes, dinero) no se publican sin «Revisado por» un profesional, con su nombre (aquí se avisa y el servidor lo exige igual).
-// Español obligatorio; inglés opcional por consejo (vacío = se muestra el español). El tiempo de lectura sale solo. «Importar de Excel» crea BORRADORES (nunca publica). El servicio y su aviso corto se abren, cierran y cambian en la tarjeta de abajo.
+// Español obligatorio; inglés opcional por consejo (vacío = se muestra el español). El tiempo de lectura sale solo. «Importar de Excel» crea BORRADORES (nunca publica). «Abierto para todas las personas» (sin prueba ni contrato) y el aviso corto se cambian en la tarjeta de abajo; el precio y los días de prueba, en «Cobro · Consejos».
 // Datos: GET /api/admin/umbral-tips, GET …/:id, POST/PUT/DELETE …, POST …/:id/status, POST …/import, PUT …/settings (server.js → endTipsAdmin.js); historial en /api/admin/saas-table-changes/consejos-umbral.
 // Cada botón sin su hoja del árbol (saas-tips) se ve BLOQUEADO (no oculto) y el servidor lo rechaza igual. El marco (menú, barra) lo pone Dashboard.js.
 // ---------------------------------------------------------------------------
@@ -27,7 +27,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isEn = () => localStorage.getItem('lang') === 'en';
 const locale = () => (isEn() ? 'en-US' : 'es-MX');
-const state = { loaded: false, can: {}, rows: [], counts: {}, today: '', todayId: 0, todayKind: '', enabled: true, notices: { es: '', en: '' }, noticeDefault: { es: '', en: '' }, catalog: { topics: [], stages: [], kinds: [] }, limits: {}, topic: '', status: '', form: null, saving: false };
+const state = { loaded: false, can: {}, rows: [], counts: {}, today: '', todayId: 0, todayKind: '', openAll: false, notices: { es: '', en: '' }, noticeDefault: { es: '', en: '' }, catalog: { topics: [], stages: [], kinds: [] }, limits: {}, topic: '', status: '', form: null, saving: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -122,10 +122,10 @@ function renderFilterOptions() {
 // ---- el servicio y su aviso ----------------------------------------------------------------------------------------------------------------------------
 function renderSettings() {
     const sw = $('tp-switch');
-    sw.checked = !!state.enabled;
+    sw.checked = !!state.openAll;
     sw.disabled = !state.can.settings;
     sw.title = state.can.settings ? '' : t('admin.fesNoLeaf');
-    $('tp-switch-state').textContent = t(state.enabled ? 'admin.tpsSetOn' : 'admin.tpsSetOff');
+    $('tp-switch-state').textContent = t(state.openAll ? 'admin.tpsSetOn' : 'admin.tpsSetOff');
     const es = $('tp-notice-es');
     const en = $('tp-notice-en');
     if (document.activeElement !== es) es.value = state.notices.es || '';
@@ -138,15 +138,16 @@ function renderSettings() {
     $('tp-notice-save').title = state.can.settings ? '' : t('admin.fesNoLeaf');
 }
 async function doSwitch(on) {
-    if (!on) {
-        const ok = await confirmDialog({ title: t('admin.tpsDlgCloseTitle'), text: t('admin.tpsDlgCloseText'), yesLabel: t('admin.tpsDlgCloseYes'), danger: true });
-        if (!ok) { renderSettings(); return; }
-    }
+    // Abrir para todas (sin prueba ni contrato) y volver a lo normal piden confirmación, como Notas (Daniel, 2026-12-21: Consejos es un servicio con su prueba y su contrato)
+    const ok = await confirmDialog(on
+        ? { title: t('admin.tpsDlgOpenTitle'), text: t('admin.tpsDlgOpenText'), yesLabel: t('admin.tpsDlgOpenYes'), danger: false }
+        : { title: t('admin.tpsDlgCloseTitle'), text: t('admin.tpsDlgCloseText'), yesLabel: t('admin.tpsDlgCloseYes'), danger: true });
+    if (!ok) { renderSettings(); return; }
     try {
-        const out = await call('PUT', `${API}/settings`, { enabled: on });
-        state.enabled = out.enabled; state.notices = out.notices || state.notices;
+        const out = await call('PUT', `${API}/settings`, { openAll: on });
+        state.openAll = out.openAll; state.notices = out.notices || state.notices;
         showError(''); renderSettings();
-        Dashboard.showToast(t(out.enabled ? 'admin.tpsDone_open' : 'admin.tpsDone_closed'), 'success');
+        Dashboard.showToast(t(out.openAll ? 'admin.tpsDone_open' : 'admin.tpsDone_closed'), 'success');
     } catch (err) { showError(explain(err)); await load(); renderSettings(); }
 }
 async function saveNotice() {
@@ -559,7 +560,7 @@ function apply(out) {
     state.today = out.today || '';
     state.todayId = out.todayId || 0;
     state.todayKind = out.todayKind || '';
-    state.enabled = out.enabled !== false;
+    state.openAll = out.openAll === true;
     state.notices = out.notices || state.notices;
     state.noticeDefault = out.noticeDefault || state.noticeDefault;
     state.catalog = out.catalog || state.catalog;

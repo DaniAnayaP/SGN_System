@@ -1,16 +1,16 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // UMBRAL · CONSEJOS de SGN (Daniel, 2026-12-20; maqueta «Consejos en Umbral»): donde el equipo de SGN escribe, revisa y publica los consejos que ve TODA la gente en el servicio «Consejos» de la App 2.
-// En UMBRAL › Para todos › Administración; una sola hoja en el árbol de Equipo SaaS: saas-tips. Los datos y las reglas viven en endTipsDb.js; las rutas de la persona, en endTipsRoutes.js.
+// En UMBRAL › Consejos › Administración (desde 2026-12-21, cuando Consejos pasó a ser un servicio con su prueba y su contrato; antes iba en «Para todos»); la hoja del árbol de Equipo SaaS sigue siendo una sola: saas-tips (el cobro y la base de datos llevan las suyas: saas-charge-tips y saas-db-tips). Los datos y las reglas viven en endTipsDb.js; las rutas de la persona, en endTipsRoutes.js.
 //
-//   GET    /api/admin/umbral-tips              → { can, today, todayId, enabled, notices, rows:[…], counts, catalog, limits }
+//   GET    /api/admin/umbral-tips              → { can, today, todayId, openAll, notices, rows:[…], counts, catalog, limits }
 //   GET    /api/admin/umbral-tips/:id          → { tip:{…con los dos idiomas}, can }
 //   POST   /api/admin/umbral-tips              → crea (borrador, o con { status:'review'|'published' })     «Crear y editar» (a0) [+ «Publicar y retirar» (a1) si no es borrador]
 //   PUT    /api/admin/umbral-tips/:id          → cambia el consejo (y su estado si viene { status })        a0 [+ a1 si cambia el estado]
 //   POST   /api/admin/umbral-tips/:id/status   → { status:'draft'|'review'|'published' }                     «Publicar y retirar» (a1)
 //   DELETE /api/admin/umbral-tips/:id          →                                                             «Eliminar» (a2)
 //   POST   /api/admin/umbral-tips/import       → { rows:[[…]] } crea BORRADORES desde un Excel               a0
-//   PUT    /api/admin/umbral-tips/settings     → { enabled?, notices?:{es,en} }  abre o cierra el servicio y cambia el aviso   «Abrir o cerrar y cambiar el aviso» (a3)
+//   PUT    /api/admin/umbral-tips/settings     → { openAll?, notices?:{es,en} }  «abierto para todas las personas» (sin prueba ni contrato) o vuelve a lo normal, y cambia el aviso   «Abrir o cerrar y cambiar el aviso» (a3)
 //
 //   · Ver la pantalla = tener cualquier hoja de «saas-tips» en el árbol de Equipo SaaS; el administrador principal siempre. Cada acción pide SU hoja (el servidor la revisa aunque la pantalla ya la enseñe bloqueada).
 //     Ninguna ruta de un negocio ni de administración de compañía llega aquí (requireAdmin = solo el lado SaaS). Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0 a a3. Lo nuevo va al final.
@@ -43,7 +43,7 @@ const MESSAGES = {
     STATUS: 'Ese cambio de estado no se puede hacer desde el estado actual.',
     IMPORT_SIZE: 'El archivo trae demasiados renglones (hasta 200 por vez).',
     IMPORT_EMPTY: 'El archivo no trae renglones para importar.',
-    ENABLED: 'Elige si el servicio queda abierto o cerrado.',
+    ENABLED: 'Elige si el servicio queda abierto para todas las personas o no.',
     FORBIDDEN: 'No tienes permiso para hacer esto.',
 };
 const HTTP = { NOT_FOUND: 404, LIMIT: 409, STATUS: 409 };
@@ -125,20 +125,20 @@ module.exports = function registerEndTipsAdmin(app, deps) {
         if (!guard(req, res)) return undefined;
         if (!can(req, 'settings')) return fail(res, 'FORBIDDEN', 403);
         const body = req.body || {};
-        if (body.enabled !== undefined && typeof body.enabled !== 'boolean') return fail(res, 'ENABLED');
+        if (body.openAll !== undefined && typeof body.openAll !== 'boolean') return fail(res, 'ENABLED');
         if (body.notices !== undefined) {
             const before = store.notices();
             const done = store.setNotices(body.notices);
             if (done.error) return fail(res, done.error);
             for (const l of ['es', 'en']) if (before[l] !== done.notices[l]) logSaasChange(req, TABLE_KEY, `tips-notice-${l}`, store.SERVICE_NAME.es, 'main.tpFieldNotice', clip(before[l]), clip(done.notices[l]), 'update');
         }
-        if (typeof body.enabled === 'boolean') {
-            const before = store.isEnabled();
-            const after = before === body.enabled ? before : store.setEnabled(body.enabled);
-            if (before !== after) logSaasChange(req, TABLE_KEY, 'tips-switch', store.SERVICE_NAME.es, 'main.tpFieldSwitch', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
+        if (typeof body.openAll === 'boolean') {
+            const before = store.isOpenAll();
+            const after = before === body.openAll ? before : store.setOpenAll(body.openAll);
+            if (before !== after) logSaasChange(req, TABLE_KEY, 'tips-switch', store.SERVICE_NAME.es, 'main.tpFieldSwitch', before ? 'Abierto para todas' : 'Con prueba y contrato', after ? 'Abierto para todas' : 'Con prueba y contrato', 'update');
         }
         noStore(res);
-        return res.json({ enabled: store.isEnabled(), notices: store.notices(), can: canAll(req) });
+        return res.json({ openAll: store.isOpenAll(), notices: store.notices(), can: canAll(req) });
     });
     app.put('/api/admin/umbral-tips/:id(\\d+)', requireAuth, requireAdmin, writeLimiter, (req, res) => {
         if (!guard(req, res)) return undefined;

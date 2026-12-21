@@ -2,7 +2,8 @@
 // «Mi cartera de servicios» · CONSEJOS (Daniel, 2026-12-21), dentro de la página /mi (App 2, «Umbral»). Este archivo NO hace nada al cargarse: solo define window.MiTips, y mi-app.js lo arma con lo que necesita
 // (su estado, sus textos, el acceso a la API y el pintado). Las rutas están en endTipsRoutes.js (/api/public/mi/tips/*); los consejos los escribe SGN desde la Web (UMBRAL › Consejos).
 //   · EL NOMBRE del servicio está en UNA sola llave de texto: `tp_title` (es «Consejos», en «Tips»). Para cambiarlo basta esa llave (y, en el servidor, SERVICE_NAME de endTipsDb.js).
-//   · Es un servicio PARA TODOS: sin contrato, sin prueba y sin precios. Sale en Servicios y en el anillo como «Abierto» mientras SGN no lo apague (S.me.tips.visible).
+//   · Es un servicio como Notas y Calendario (Daniel, 2026-12-21: «al final del día es un servicio»): su mes de prueba y su contrato salen de mi-umbral.js (S.me.umbral.tips); «Abrir» y todo lo de abajo solo funcionan con acceso (S.me.tips.visible).
+//     Quien NO lo tiene ve en Inicio el ANZUELO: el título del consejo del día (nada más) y, al tocarlo, la hoja «Conocer» de Consejos con «Probar mes de prueba» y «Contratar» (data-act="um-info"; la hoja la pinta mi-umbral.js).
 //   · Dentro del servicio la barra de abajo cambia (como en Notas y Calendario): Umbral · Hoy · Temas · Guardados.
 //       - Hoy: el «Consejo del día» (el que SGN marcó para hoy o, si no hay, uno que rota por día) y debajo «Para todos» / «Para mí».
 //       - Temas: Vida diaria, Trabajo, Casa… → sus apartados → la lista. Un consejo es «Consejo» (se lee rápido) o «Paso a paso» (con pasos numerados).
@@ -32,7 +33,7 @@ const TXT = {
         tp_data_title: 'Mis datos de {name}', tp_data_hint: 'Tus guardados, lo que leíste hace poco y lo que te sirvió. Puedes descargarlos o borrarlos cuando quieras.', tp_data_yo: 'Aunque el servicio esté cerrado, tus datos siguen contigo. Puedes descargarlos o borrarlos.',
         tp_dl: 'Descargar mis datos', tp_dl_done: 'Descarga lista.', tp_del_data: 'Borrar mis datos', tp_del_data_ask: 'Se borran tus guardados, lo que leíste y lo que marcaste «Me sirvió». No se puede deshacer. Escribe tu PIN para confirmar.',
         tp_pin: 'PIN', tp_cancel: 'Cancelar', tp_del_do: 'Borrar', tp_del_data_done: 'Listo: se borraron tus datos de {name}.',
-        tp_home_aria: 'Abrir el consejo del día', um_hook_tips: 'Un consejo corto cada día',
+        tp_home_aria: 'Abrir el consejo del día', tp_teaser_aria: 'Conocer el servicio Consejos: {title}', um_hook_tips: 'Un consejo corto cada día',
         um_about_tips_w: 'Consejos cortos y fáciles de leer para la casa, el trabajo y el día a día.', um_about_tips_1: 'Cada día hay un consejo nuevo para ti.', um_about_tips_2: 'Guarda los que te sirven y búscalos después por una palabra.', um_about_tips_3: 'Algunos van paso a paso, con una lista de lo que necesitas.',
         um_about_tips_n: 'Es una guía general. Tus guardados son solo tuyos y puedes descargarlos o borrarlos cuando quieras.',
     },
@@ -54,7 +55,7 @@ const TXT = {
         tp_data_title: 'My {name} data', tp_data_hint: 'What you saved, what you read recently and what helped you. You can download or delete it whenever you want.', tp_data_yo: 'Even if the service is closed, your data stays with you. You can download or delete it.',
         tp_dl: 'Download my data', tp_dl_done: 'Download ready.', tp_del_data: 'Delete my data', tp_del_data_ask: 'This deletes what you saved, what you read and what you marked “It helped me”. It cannot be undone. Type your PIN to confirm.',
         tp_pin: 'PIN', tp_cancel: 'Cancel', tp_del_do: 'Delete', tp_del_data_done: 'Done: your {name} data was deleted.',
-        tp_home_aria: 'Open the tip of the day', um_hook_tips: 'A short tip every day',
+        tp_home_aria: 'Open the tip of the day', tp_teaser_aria: 'Learn about the Tips service: {title}', um_hook_tips: 'A short tip every day',
         um_about_tips_w: 'Short, easy-to-read tips for home, work and everyday life.', um_about_tips_1: 'A new tip for you every day.', um_about_tips_2: 'Save the ones that help and find them later by a word.', um_about_tips_3: 'Some go step by step, with a list of what you need.',
         um_about_tips_n: 'It is a general guide. What you save is only yours and you can download or delete it whenever you want.',
     },
@@ -102,7 +103,7 @@ window.MiTips = function MiTips(H) {
     const fold = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     const K = {
         screen: 'today', scope: 'all', topic: '', sub: '', kindF: '', seg: 'saved', q: '', qT: 0,
-        home: null, homeLang: '', homeDay: '', homeP: null, homeTry: 0, base: 'idle', all: null, saved: null, recent: null, search: null,
+        home: null, homeLang: '', homeDay: '', homeP: null, homeTry: 0, teaser: null, teaserLang: '', teaserDay: '', teaserP: null, teaserTry: 0, base: 'idle', all: null, saved: null, recent: null, search: null,
         reader: null, readerId: 0, queue: { items: [] }, syncing: false, seq: 0, bSeq: 0, sSeq: 0, sFlight: '', cache: null, offlineShown: false, error: '', // seq: el lector · bSeq: Hoy y Temas · sSeq: Guardados
     };
     const repaint = () => { if (S.view === 'tips' && !S.modal) H.render(); };
@@ -136,7 +137,7 @@ window.MiTips = function MiTips(H) {
     function loadCache() {
         if (K.cache) return K.cache;
         try { const c = JSON.parse(H.store.get(cKey(), '') || 'null'); K.cache = c && typeof c === 'object' ? c : {}; } catch { K.cache = {}; }
-        for (const k of ['home', 'all', 'saved', 'recent', 'tips']) if (!K.cache[k] || typeof K.cache[k] !== 'object') K.cache[k] = {};
+        for (const k of ['home', 'all', 'saved', 'recent', 'tips', 'teaser']) if (!K.cache[k] || typeof K.cache[k] !== 'object') K.cache[k] = {};
         return K.cache;
     }
     function cachePut(kind, key, value) {
@@ -394,14 +395,44 @@ window.MiTips = function MiTips(H) {
     // El mosaico de Servicios (mi-app.js le pone el marco): verde oliva
     const logo = `<span class="mi-svc-logo" style="--svc:${COLOR};--svc-ink:#ffffff" aria-hidden="true">${ICON}</span>`;
 
-    // «El consejo del día» en Inicio, encima del anillo: una tarjeta corta que abre el consejo. Solo sale si el servicio está abierto y ya se sabe cuál es (sin parpadeo: no se pinta nada antes).
+    // «El consejo del día» en Inicio, en la zona «Del día» de abajo (mi-home.js): una tarjeta corta. Sin parpadeo: no se pinta nada hasta saber cuál es.
+    //   · CON acceso (prueba, contrato o abierto para todas): abre el consejo completo.
+    //   · SIN acceso (nunca probó, prueba o contrato terminados): el ANZUELO. Solo el título del consejo del día (GET /tips/teaser: jamás el cuerpo) y, al tocarla, la hoja «Conocer» de Consejos con «Probar mes de prueba» y «Contratar».
+    //     No sale si SGN cerró el servicio a todas las personas, si no hay consejos publicados o si mi-umbral.js no cargó (no habría a dónde llevar).
+    function loadTeaser() { // una sola petición a la vez, y el título de hoy se guarda en este aparato para verlo sin internet
+        const day = todayStr();
+        if (K.teaserP) return K.teaserP;
+        K.teaserTry = Date.now();
+        K.teaserP = (async () => {
+            try {
+                const out = await H.api('GET', `/tips/teaser?d=${day}&lang=${L()}`);
+                K.teaser = out && out.tip && out.tip.id > 0 ? { id: out.tip.id, title: String(out.tip.title || '') } : { id: 0, title: '' };
+                K.teaserLang = L(); K.teaserDay = day; cachePut('teaser', L(), { ...K.teaser, day });
+            } catch (e) {
+                const c = cacheGet('teaser', L());
+                if (c && c.day === day) { K.teaser = { id: c.id, title: c.title }; K.teaserLang = L(); K.teaserDay = day; }
+            }
+        })().finally(() => { K.teaserP = null; });
+        return K.teaserP;
+    }
+    function teaserCard() {
+        const u = S.me && S.me.umbral && S.me.umbral.tips;
+        if (!u || !u.ready || u.state === 'closed' || u.state === 'not_ready' || !H.canPitch()) return '';
+        if (!K.teaser) { const c = cacheGet('teaser', L()); if (c && c.day === todayStr()) { K.teaser = { id: c.id, title: c.title }; K.teaserLang = L(); K.teaserDay = c.day; } }
+        if ((!K.teaser || K.teaserLang !== L() || K.teaserDay !== todayStr()) && !K.teaserP && Date.now() - K.teaserTry > 60000) {
+            loadTeaser().then(() => { if (S.token && !S.view && S.tab === 'home' && !S.modal) H.render(); });
+        }
+        const t = K.teaser && K.teaserLang === L() && K.teaserDay === todayStr() && K.teaser.id > 0 && K.teaser.title ? K.teaser : null; if (!t) return '';
+        const cta = u.state === 'requested' ? 'um_st_requested' : u.trialUsed || u.state === 'trial_ended' || u.state === 'contract_ended' || u.state === 'rejected' ? 'um_sub' : 'um_try'; // lo mismo que dicen las tarjetas de Servicios
+        return `<section class="tp-hsec"><button type="button" class="tp-hc tp-hc-teaser" data-act="um-info" data-svc="tips" aria-label="${esc(T('tp_teaser_aria', { title: t.title }))}"><span class="tp-hc-ico" aria-hidden="true">${ICON}</span><span class="tp-hc-tx"><small>${esc(T('tp_today_label'))}</small><b>${esc(t.title)}</b><span class="tp-hc-cta">${esc(T(cta))}</span></span><span class="tp-go" aria-hidden="true">${ICON_CHEV}</span></button></section>`;
+    }
     function homeCard() {
-        if (!visible()) return '';
+        if (!visible()) return teaserCard();
         if (!K.home) { const c = cacheGet('home', L()); if (c && c.day === todayStr()) { K.home = c; K.homeLang = L(); K.homeDay = c.day; } }
         if ((!K.home || K.homeLang !== L() || K.homeDay !== todayStr()) && !K.homeP && Date.now() - K.homeTry > 60000) {
             loadHome(true).then(() => { if (S.token && !S.view && S.tab === 'home' && !S.modal) H.render(); });
         }
-        const t = K.home && K.homeLang === L() && K.homeDay === todayStr() ? K.home.tip : null; if (!t) return '';
+        const t = K.home && K.home.tip && K.homeLang === L() && K.homeDay === todayStr() ? K.home.tip : null; if (!t) return '';
         return `<section class="tp-hsec"><button type="button" class="tp-hc" data-act="tp-home-read" data-id="${t.id}" aria-label="${esc(`${T('tp_home_aria')}: ${t.title}`)}"><span class="tp-hc-ico" aria-hidden="true">${ICON}</span><span class="tp-hc-tx"><small>${esc(T('tp_today_label'))}</small><b>${esc(t.title)}</b></span><span class="tp-go" aria-hidden="true">${ICON_CHEV}</span></button></section>`;
     }
 
@@ -493,7 +524,7 @@ window.MiTips = function MiTips(H) {
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); } });
 
     function afterMe() { if (visible()) { loadQueue(); if (K.queue.items.length) sync(); } }
-    function reset() { K.screen = 'today'; K.scope = 'all'; K.topic = ''; K.sub = ''; K.kindF = ''; K.seg = 'saved'; K.q = ''; clearTimeout(K.qT); K.home = null; K.homeLang = ''; K.homeDay = ''; K.homeP = null; K.homeTry = 0; K.base = 'idle'; K.bSeq += 1; K.sSeq += 1; K.sFlight = ''; K.all = null; K.saved = null; K.recent = null; K.search = null; K.reader = null; K.readerId = 0; K.queue = { items: [] }; K.seq += 1; K.cache = null; K.offlineShown = false; K.error = ''; }
+    function reset() { K.screen = 'today'; K.scope = 'all'; K.topic = ''; K.sub = ''; K.kindF = ''; K.seg = 'saved'; K.q = ''; clearTimeout(K.qT); K.home = null; K.homeLang = ''; K.homeDay = ''; K.homeP = null; K.homeTry = 0; K.teaser = null; K.teaserLang = ''; K.teaserDay = ''; K.teaserP = null; K.teaserTry = 0; K.base = 'idle'; K.bSeq += 1; K.sSeq += 1; K.sFlight = ''; K.all = null; K.saved = null; K.recent = null; K.search = null; K.reader = null; K.readerId = 0; K.queue = { items: [] }; K.seq += 1; K.cache = null; K.offlineShown = false; K.error = ''; }
     // Al CERRAR la sesión a propósito, lo de Consejos guardado en este aparato (la cola sin enviar y lo último visto) se borra con ella; si la sesión terminó sola, se queda para mandarse al volver a entrar
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`tpq.${k}`); H.store.del(`tpc.${k}`); } K.cache = null; }
     return { visible, owns, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, leave, purgeLocal, dataCard: () => dataCard(false), homeCard, profileTips, icon: ICON, color: COLOR };

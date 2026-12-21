@@ -4,11 +4,13 @@
 // Las reglas y las tablas están en endTipsDb.js; la pantalla de SGN que escribe los consejos, en endTipsAdmin.js.
 //
 //   Reglas que se cumplen aquí, en el servidor:
-//   · Consejos es un servicio PARA TODOS (Daniel, 2026-12-20): sin contrato, sin prueba y sin precios. Lo apaga o enciende SGN con su interruptor (endTipsDb.js › mi_tips_enabled, abierto de fábrica). Apagado => las rutas de leer y guardar
-//     contestan 403 TIPS_OFF y /me dice tips.visible = false. Las ÚNICAS que siguen sirviendo sin esa puerta son las de SU dato: descargar («Descargar mis datos de Consejos») y borrar («Borrar mis datos de Consejos», con su PIN).
+//   · Consejos es un SERVICIO de UMBRAL como Notas y Calendario (Daniel, 2026-12-21: «al final del día es un servicio»): access.can(persona, 'tips') (endUmbralServicesDb.js) = lo abre SU prueba, su contrato o el interruptor «abierto para todas»
+//     (endTipsDb.js › mi_tips_enabled = '1'). Sin eso => las rutas de leer y guardar contestan 403 TIPS_OFF y /me dice tips.visible = false. Las ÚNICAS que siguen sirviendo sin esa puerta son las de SU dato: descargar («Descargar mis datos de Consejos»)
+//     y borrar («Borrar mis datos de Consejos», con su PIN), y el ANZUELO de Inicio (/tips/teaser: solo el id y el título del consejo del día, nunca el cuerpo).
 //   · La persona solo ve los consejos PUBLICADOS. Guardar, «Me sirvió» y «Recientes» son de ella: filtran por SU id. La Web solo ve el total de «Me sirvió» por consejo, nunca quién.
 //   · Los errores salen como códigos; la página los escribe en su idioma.
 //
+//   GET    /api/public/mi/tips/teaser?d=&lang=               → { tip: { id, title } | null }   SIN la puerta del servicio: el anzuelo de Inicio para quien aún no lo tiene (null si SGN cerró el servicio a todas o no hay consejos publicados)
 //   GET    /api/public/mi/tips/home?d=&lang=                 → { today, tip, topics, stages, total, saved, notice }   «Hoy»: el consejo del día, los temas y las etapas
 //   GET    /api/public/mi/tips/list?topic=&sub=&stage=&kind=&scope=saved|recent&q=&lang=   → { items:[…], total }
 //   GET    /api/public/mi/tips/:id?lang=                     → { tip }   el consejo completo
@@ -19,10 +21,11 @@
 //   DELETE /api/public/mi/tips/data        { pin }           → borra SUS datos de Consejos (siempre se puede; pide el PIN)
 // ---------------------------------------------------------------------------
 module.exports = function registerEndTipsRoutes(app, deps) {
-    const { rateLimit, endPersons: persons, endTips: store, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
+    const { rateLimit, endPersons: persons, endTips: store, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 120);       // cada guardado o «Me sirvió» (la cola sin internet manda de a uno)
     const exportLimiter = limiter(60 * 60 * 1000, 10);  // descargas
+    const teaserLimiter = limiter(60 * 1000, 30);       // el anzuelo de Inicio (una por pintada; la página lo guarda y no lo repite)
     const bad = (res, code, status = 400, extra = {}) => res.status(status).json({ code, ...extra });
     const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
     const personId = (req) => req.mi.person.id;
@@ -31,15 +34,24 @@ module.exports = function registerEndTipsRoutes(app, deps) {
     const langOf = (req) => (q(req, 'lang').toLowerCase().startsWith('en') ? 'en' : 'es');
     const fail = (res, out) => bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : out.error === 'LIMIT' ? 409 : 400);
 
-    // Puerta de cada ruta: el interruptor de SGN
-    const gate = (req, res, next) => (store.isEnabled() ? next() : bad(res, 'TIPS_OFF', 403));
+    // Puerta de cada ruta: su prueba, su contrato o «abierto para todas» (la misma puerta de Notas y Calendario)
+    const open = (person) => (access ? access.can(person.id, 'tips') : false);
+    const gate = (req, res, next) => (open(req.mi.person) ? next() : bad(res, 'TIPS_OFF', 403));
     const read = [pageLimiter, secure, withPerson];
     const mid = [...read, gate];
     const midWrite = [...read, writeLimiter, gate];
 
     // Lo que /me le cuenta a la página: si debe mostrar el servicio y si hay datos guardados (con datos, Cuenta enseña «Mis datos de Consejos» aunque el servicio esté apagado)
-    const meSummary = (person) => { const n = store.dataCounts(person.id); return { visible: store.isEnabled(), hasData: n.total > 0, saved: n.saved, recent: n.recent, useful: n.useful }; };
+    const meSummary = (person) => { const n = store.dataCounts(person.id); return { visible: open(person), hasData: n.total > 0, saved: n.saved, recent: n.recent, useful: n.useful }; };
 
+    // El ANZUELO de Inicio (Daniel, 2026-12-21): quien aún no tiene Consejos ve el TÍTULO del consejo del día y, al tocarlo, llega a probarlo o contratarlo. SIN la puerta del servicio, pero solo devuelve { id, title }: nunca el cuerpo, la lista ni nada de la persona.
+    // Si SGN cerró el servicio a todas las personas («cerrado a todas») o no hay consejos publicados, no hay anzuelo.
+    app.get('/api/public/mi/tips/teaser', ...read, teaserLimiter, (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        const st = access ? access.accessFor(personId(req), 'tips').state : 'closed';
+        if (st === 'closed' || st === 'not_ready') return res.json({ tip: null });
+        return res.json({ tip: store.teaserFor(q(req, 'd'), langOf(req)) });
+    });
     app.get('/api/public/mi/tips/home', ...mid, (req, res) => {
         res.set('Cache-Control', 'no-store');
         res.json({ ...store.homeFor(personId(req), q(req, 'd'), langOf(req)), notice: store.notices()[langOf(req)] });
@@ -101,11 +113,6 @@ module.exports = function registerEndTipsRoutes(app, deps) {
         return out.error ? fail(res, out) : res.json({ useful: out.useful });
     });
 
-    // El resumen que el anillo y «Servicios» de UMBRAL leen como a cualquier otro servicio (mismos campos que endUmbralServicesRoutes.js): Consejos es PARA TODOS, así que, abierto, siempre sale «abierto para todas»; sin contrato, sin prueba y sin precio
-    const umbralSummary = () => {
-        const on = store.isEnabled();
-        return { ready: true, access: on, state: on ? 'open_all' : 'closed', daysLeft: 0, until: '', requested: false, trialUsed: false, trialDays: 0, proof: '', note: '', contact: { state: 'none', requestedAt: '', pref: '', contactedAt: '' } };
-    };
-
-    return { meSummary, umbralSummary };
+    // El resumen del anillo y de «Servicios» ya NO se arma aquí: Consejos es un servicio más de endUmbralServicesDb.js (su prueba, su contrato, su precio y su cuenta de pago salen de ahí).
+    return { meSummary };
 };

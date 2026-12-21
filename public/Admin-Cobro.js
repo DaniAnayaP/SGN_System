@@ -10,7 +10,7 @@
 // ---------------------------------------------------------------------------
 // Envuelto en una función: Dashboard.js ya declara globales como t, y chocarían con los de esta pantalla.
 (function () {
-const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'training'];
+const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'training'];
 const WITH_OLD_SWITCH = ['finance', 'invoices', 'invest', 'loans', 'spaces', 'notes']; // Conecta y GPS nunca tuvieron un interruptor global anterior
 const requested = new URLSearchParams(window.location.search).get('servicio');
 const service = SERVICES.includes(requested) ? requested : null;

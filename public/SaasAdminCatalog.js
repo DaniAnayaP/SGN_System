@@ -402,6 +402,16 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // «Base de datos» de Consejos (UMBRAL › Consejos › Administración; Daniel, 2026-12-21: Consejos es un servicio como los demás): ver el de Plan Equipo (saas-db-spaces). Solo CONTEOS ANÓNIMOS de ec_tip_saves, ec_tip_recent y ec_tip_useful (lo que HIZO cada persona);
+                // jamás quién guardó qué. Misma página (Admin-BaseDatos.html?servicio=tips) y misma ruta. El ORDEN de columnas no debe cambiar una vez guardado.
+                itemId: 'saas-db-tips', labelKey: 'menu.saasDbTips', href: 'Admin-BaseDatos.html?servicio=tips',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
+                ],
+            },
+            {
                 // «Base de datos» de Notas (UMBRAL › Notas › Administración; Daniel, 2026-12-18: Notas es un servicio como Finanzas): ver el de Plan Equipo (saas-db-spaces). Solo CONTEOS ANÓNIMOS de ec_note_cats, ec_notes y ec_note_items;
                 // jamás un título, un texto ni un nombre. Misma página (Admin-BaseDatos.html?servicio=notes) y misma ruta. El ORDEN de columnas no debe cambiar una vez guardado.
                 itemId: 'saas-db-notes', labelKey: 'menu.saasDbNotes', href: 'Admin-BaseDatos.html?servicio=notes',
@@ -481,15 +491,15 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
-                // «Consejos» (UMBRAL › Para todos › Administración; Daniel, 2026-12-20): los consejos que ve toda la gente en el servicio «Consejos» de la App 2 (Hoy, Temas y Guardados). Admin-Consejos.html + server.js/endTipsAdmin.js.
+                // «Consejos» (UMBRAL › Consejos › Administración; Daniel, 2026-12-20; desde 2026-12-21 es un servicio con su prueba y su contrato, como Notas): los consejos que ve quien lo usa en el servicio «Consejos» de la App 2 (Hoy, Temas y Guardados). Admin-Consejos.html + server.js/endTipsAdmin.js.
                 // Estados: borrador, en revisión y publicado; solo los PUBLICADOS los ve la gente. Un tema delicado (salud, leyes o dinero) no se publica sin «Revisado por» un profesional.
-                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endTipsAdmin.js: tabla::a0 crear y editar, a1 publicar y retirar, a2 eliminar, a3 abrir o cerrar el servicio y cambiar el aviso). Lo nuevo va al final.
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endTipsAdmin.js: tabla::a0 crear y editar, a1 publicar y retirar, a2 eliminar, a3 abrir para todas las personas y cambiar el aviso). Lo nuevo va al final.
                 // Por omisión solo admin_saas. Lo que se publica lo ve toda la gente en su app, así que «Publicar y retirar» (a1) va aparte de «Crear y editar» (a0).
                 itemId: 'saas-tips', labelKey: 'menu.saasTips', href: 'Admin-Consejos.html',
                 apartados: [
                     tablaApartado('tabla',
                         ['Consejo', 'Tema', 'Etapas', 'Tipo', 'Estado', 'Cuándo sale', 'Revisado por', 'Me sirvió'],
-                        ['Crear y editar consejos', 'Publicar y retirar consejos', 'Eliminar consejos', 'Abrir o cerrar el servicio y cambiar el aviso']),
+                        ['Crear y editar consejos', 'Publicar y retirar consejos', 'Eliminar consejos', 'Abrir para todas las personas y cambiar el aviso']),
                 ],
             },
             {
@@ -569,6 +579,15 @@ window.SAAS_ADMIN_CATALOG = [
             {
                 // «Cobro del servicio» de Capacitación (UMBRAL; Daniel, 2026-12-21): ver el primero de esta lista (saas-charge-finance). Misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar una vez guardado.
                 itemId: 'saas-charge-training', labelKey: 'menu.saasChargeTraining', href: 'Admin-Cobro.html?servicio=training',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Persona', 'Celular', 'Solicitada el'],
+                        ['Cambiar el plan, el precio, los días de prueba y «cómo se paga»', 'Cerrar o abrir el servicio a todas las personas', 'Confirmar o rechazar solicitudes de contratación']),
+                ],
+            },
+            {
+                // «Cobro del servicio» de Consejos (UMBRAL; Daniel, 2026-12-21: «al final del día es un servicio»): ver el primero de esta lista (saas-charge-finance). Misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar una vez guardado.
+                itemId: 'saas-charge-tips', labelKey: 'menu.saasChargeTips', href: 'Admin-Cobro.html?servicio=tips',
                 apartados: [
                     tablaApartado('tabla',
                         ['Persona', 'Celular', 'Solicitada el'],

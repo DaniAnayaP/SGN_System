@@ -81,7 +81,7 @@
 .tp-notice { margin: 0; padding: .6rem .8rem; border-radius: 10px; background: var(--mi-soft); font-size: .86rem; color: var(--mi-muted); overflow-wrap: anywhere; }
 
 /* La tarjeta del consejo del día en Inicio (encima del anillo) */
-.tp-hsec { margin: 0 0 .6rem; }
+.tp-hsec { margin: 0; } /* la zona «Del día» de Inicio (mi-home.css) pone el espacio entre tarjetas */
 .tp-hc { display: flex; align-items: center; gap: .7rem; width: 100%; text-align: left; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-left: 5px solid #6B8E23; border-radius: var(--mi-radius); background: var(--mi-card); color: var(--mi-text); font: inherit; cursor: pointer; box-shadow: var(--mi-shadow); min-width: 0; }
 .tp-hc-ico { display: inline-grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: #587a1f; color: #ffffff; flex: 0 0 auto; }
 .tp-hc-ico svg { width: 1.2rem; height: 1.2rem; }
@@ -89,6 +89,10 @@
 .tp-hc-tx small { color: var(--mi-muted); font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
 .tp-hc-tx b { font-size: .96rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tp-hc .tp-go svg { width: 1.2rem; height: 1.2rem; }
+/* El anzuelo de Consejos (quien aún no lo tiene): el título puede ir en dos renglones y debajo la invitación a probarlo o contratarlo */
+.tp-hc-teaser .tp-hc-tx b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tp-hc-cta { color: #3f5a12; font-size: .8rem; font-weight: 800; }
+:root[data-theme="dark"] .tp-hc-cta { color: #b7d37a; }
 .tp-nav .mi-tab { min-width: 0; }
 .tp-nav .mi-tab span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
 @media (max-width: 340px) { .tp-grid { grid-template-columns: minmax(0, 1fr); } .tp-acts { gap: .35rem; } }
