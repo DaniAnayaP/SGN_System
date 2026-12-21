@@ -15,6 +15,7 @@ const iv = require('./endInvoices');
 
 module.exports = function registerEndInvoicesRoutes(app, deps) {
     const { rateLimit, endPersons: persons, endInvoices: inv, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
+    const logAct = deps.logAct || (() => false); // Actividad: anota «agregaste o cambiaste una razón social» (sin su nombre ni sus datos)
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 90);                    // cada captura, edición o borrado (la cola sin internet manda de a una)
     const uploadLimiter = limiter(10 * 60 * 1000, 30);              // subir una factura (XML y PDF)
@@ -83,6 +84,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
         if (parsed.code) return bad(res, parsed.code);
         const made = inv.createEntity(personId(req), parsed.fields);
         if (made.error) return fail(res, made);
+        logAct(personId(req), 'profile_entity', { op: 'new' });
         res.status(201).json({ entity: entityBody(made.entity) });
     });
     app.put('/api/public/mi/inv/entities/:id', ...midWrite, (req, res) => {
@@ -93,6 +95,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
         if (!Object.keys(parsed.fields).length) return bad(res, 'NOTHING');
         const out = inv.updateEntity(personId(req), existing.id, parsed.fields);
         if (out.error) return fail(res, out);
+        logAct(personId(req), 'profile_entity', { op: 'edit' });
         res.json({ entity: entityBody(out.entity) });
     });
     app.post('/api/public/mi/inv/entities/:id/archive', ...midWrite, (req, res) => {

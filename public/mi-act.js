@@ -1,18 +1,18 @@
 // ---------------------------------------------------------------------------
-// «Mi cartera» · ACTIVIDAD (Daniel, 2026-12-14), dentro de la página /mi: el historial de TODO lo que le pasa a la persona, como la pestaña «Actividad» de Uber. Este archivo NO hace nada al cargarse: solo define window.MiActivity, y mi-app.js
+// «Mi cartera» · ACTIVIDAD (Daniel, 2026-12-14; como calendario y con filtros, 2026-12-21), dentro de la página /mi: el historial de TODO lo que le pasa a la persona, como la pestaña «Actividad» de Uber. Este archivo NO hace nada al cargarse: solo define window.MiActivity, y mi-app.js
 // lo arma con lo que necesita (su estado, sus textos, el acceso a la API y el pintado), igual que mi-fin.js o mi-learn.js. Las rutas están en endActivityRoutes.js (/api/public/mi/activity*).
-//   · Arriba dos filtros: «Categoría» (hoja con las categorías de los servicios que la persona tiene activos o que ya tienen historial, y cuántas tarjetas tiene cada una; una o varias) y «Opciones» (solo lo por atender, periodo: este mes / 3 meses / todo, y descargar).
+//   · Se ve como Lista · Mes · Semana (se acuerda la última en este aparato). Arriba, siete TIPOS con su color (Mis servicios, Aliados, Celebraciones, Frases, Actualizaciones, Mi perfil, App en el celular; Celebraciones y Frases nacen apagados) y dos botones: «Filtros» (la hoja de mi-actfilter.js: servicio, cuándo, estado y monto, buscar, «Mis filtros») y «Excel» (baja lo filtrado).
+//   · Mes: la cuadrícula con puntitos de color y la tarjeta del día con «Abrir este día en el Calendario». Semana: siete renglones con lo de cada día y la misma tarjeta del día.
 //   · «Por atender» (con su número) arriba y «Anteriores» abajo, agrupadas por día; 30 tarjetas y «Mostrar más». Cada tarjeta: ícono del servicio, categoría · hora, qué pasó, detalle, estado y un botón que lleva al servicio.
 //   · Tocar una tarjeta abre su historia (solicitado → en revisión → resultado) y un botón «Ir a …». Solo la persona ve su actividad: los negocios no.
 //   · El servidor manda CÓDIGOS y datos (kind, status, params); aquí se vuelven frases en el idioma de la pantalla. Las fechas llegan en UTC y se muestran en la hora del aparato. Nada de montos en los avisos.
 //   · Descargar: se junta lo que ya trae el servidor, página por página, y se arma un CSV para Excel (con BOM y sin fórmulas ejecutables) aquí mismo.
 //   · Todo texto que viene del servidor se escapa con esc() antes de pintarse. Para ir a un servicio no toca el estado de mi-app.js: «hace clic» con las mismas acciones (data-act) que ya usan sus botones.
-// Lo que mi-app.js llama: visible(), view(), enter(), badge() (el número de «Por atender»), click(act, el), submit(), input(), change(), afterMe(), reset().
+// Lo que mi-app.js llama: visible(), view(), enter(), badge() (el número de «Por atender»), click(act, el), modal(m) (la hoja de filtros), submit(), input(), change(), afterMe(), reset(). El Calendario usa openDay(), describeCal() y typeColor().
 // ---------------------------------------------------------------------------
 (function () {
 'use strict';
 
-const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'biz', 'learn', 'acct', 'note']; // «dates» (Fechas especiales) ya no está: eso es de Novedades
 const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const ICON = {
     fin: svg('<path d="M3 7a2 2 0 0 1 2-2h12v4"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1"/>'),
@@ -26,6 +26,9 @@ const ICON = {
     acct: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),
     dates: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>'),
     note: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
+    app: svg('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>'),
+    phr: svg('<path d="M7 7h4v4H9c0 1.5.8 2.5 2 3v2c-2.5-.5-4-2.4-4-5zm7 0h4v4h-2c0 1.5.8 2.5 2 3v2c-2.5-.5-4-2.4-4-5z"/>'),
+    upd: svg('<path d="M12 19V6M6 11l6-6 6 6"/>'),
     all: svg('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>'),
     down: svg('<path d="M6 9l6 6 6-6"/>'),
     check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
@@ -36,16 +39,14 @@ const PAGE = 30; const DOWNLOAD_PAGES = 50; // hasta 5,000 tarjetas por descarga
 
 const TXT = {
     es: {
-        act_cat: 'Categoría', act_opts: 'Opciones', act_attn: 'Por atender', act_past: 'Anteriores', act_more: 'Mostrar más', act_loading_more: 'Cargando…', act_retry: 'Reintentar',
+        act_attn: 'Por atender', act_past: 'Anteriores', act_more: 'Mostrar más', act_loading_more: 'Cargando…', act_retry: 'Reintentar',
         act_err: 'No se pudo cargar tu actividad. Revisa tu conexión.', act_err_more: 'No se pudieron cargar más. Inténtalo otra vez.',
         act_empty: 'Todavía no hay actividad. Cuando uses la app, aquí verás lo que haces y lo que te pasa, por fecha.', act_empty_filter: 'No hay actividad con estos filtros.', act_empty_attn: 'Todo al día: no tienes nada por atender.', act_clear_filters: 'Quitar los filtros',
-        act_sheet_cat: 'Categoría', act_all: 'Todo', act_clear: 'Limpiar', act_close: 'Cerrar', act_see: 'Ver {n} resultados', act_see1: 'Ver 1 resultado', act_see0: 'Ver resultados',
-        act_sheet_opts: 'Opciones', act_only_attn: 'Solo lo por atender', act_only_attn_hint: 'Lo que tiene plazo o está sin leer.', act_period: 'Periodo', act_p_month: 'Este mes', act_p_3m: '3 meses', act_p_all: 'Todo', act_done: 'Listo',
         act_download: 'Descargar a Excel', act_dl_busy: 'Preparando…', act_dl_done: 'Descarga lista.', act_dl_err: 'No se pudo preparar la descarga. Inténtalo otra vez.', act_dl_none: 'No hay nada que descargar con estos filtros.',
-        act_csv_head: 'Fecha,Hora,Categoría,Qué pasó,Detalle,Monto,Estado', act_csv_file: 'mi-actividad.csv',
-        act_c_fin: 'Finanzas', act_c_inv: 'Facturas', act_c_adv: 'Adelantos', act_c_loan: 'Préstamos', act_c_opp: 'Oportunidades', act_c_space: 'Espacios', act_c_biz: 'Negocios', act_c_learn: 'Aprender', act_c_acct: 'Mi cuenta', act_c_dates: 'Fechas especiales', act_c_note: 'Avisos',
+        act_csv_head: 'Fecha,Hora,Tipo,Servicio o categoría,Qué pasó,Detalle,Monto,Estado', act_csv_file: 'mi-actividad.csv',
+        act_c_fin: 'Finanzas personales', act_c_inv: 'Facturas', act_c_adv: 'Adelantos', act_c_loan: 'Préstamos', act_c_opp: 'Inversiones', act_c_space: 'Plan Equipo', act_c_biz: 'Negocios', act_c_learn: 'Aprender', act_c_acct: 'Mi perfil', act_c_dates: 'Celebración', act_c_note: 'Avisos', act_c_app: 'App en el celular', act_c_phr: 'Frase del día', act_c_upd: 'Actualizaciones',
         act_b_see: 'Ver', act_b_read: 'Leer', act_b_invoice: 'Pedir factura', act_b_space: 'Ver el espacio',
-        act_go_fin: 'Ir a Finanzas', act_go_inv: 'Ir a Facturas', act_go_adv: 'Ir a Adelanto de quincena', act_go_loan: 'Ir a Préstamos', act_go_opp: 'Ir a Oportunidades', act_go_space: 'Ir a Espacios', act_go_biz: 'Ir a Servicios', act_go_learn: 'Ir a Aprender', act_go_note: 'Ver mis avisos', act_go_acct: 'Ir a Cuenta',
+        act_go_fin: 'Ir a Finanzas personales', act_go_inv: 'Ir a Facturas', act_go_adv: 'Ir a Adelanto de quincena', act_go_loan: 'Ir a Préstamos', act_go_opp: 'Ir a Inversiones', act_go_space: 'Ir a Plan Equipo', act_go_biz: 'Ir a Servicios', act_go_learn: 'Ir a Aprender', act_go_note: 'Ver mis avisos', act_go_acct: 'Ir a Cuenta',
         act_detail: 'Detalle', act_private: 'Solo tú ves tu actividad. Los negocios no la ven.', act_back: 'Volver', act_facts: 'Datos',
         act_step_result: 'Resultado', act_pending: 'Pendiente',
         act_step_inv_created: 'Lo registraste', act_step_inv_requested: 'Pediste la factura', act_step_inv_invoiced: 'Te llegó la factura', act_step_inv_problem: 'La factura tuvo un problema', act_step_inv_no_invoice: 'Lo marcaste «sin factura»',
@@ -83,20 +84,23 @@ const TXT = {
         act_k_space_payment_marked: 'Anotaste un pago en «{space}»', act_k_space_payment_marked_to: 'Anotaron un pago contigo en «{space}»', act_k_space_payment_confirmed: 'Confirmaste un pago en «{space}»', act_k_space_payment_confirmed_to: 'Confirmaron un pago tuyo en «{space}»',
         act_k_space_payment_rejected: 'Rechazaste un pago en «{space}»', act_k_space_payment_rejected_to: 'Rechazaron un pago tuyo en «{space}»', act_k_space_payment_cancelled: 'Cancelaste un pago en «{space}»', act_k_space_payment_cancelled_to: 'Cancelaron un pago contigo en «{space}»',
         act_k_space_goal_added: 'Creaste una meta en «{space}»', act_k_space_goal_edited: 'Editaste una meta en «{space}»', act_k_space_goal_deleted: 'Borraste una meta en «{space}»', act_k_space_goal_contribution: 'Aportaste a una meta en «{space}»', act_k_space_goal_contribution_removed: 'Quitaste un aporte en «{space}»',
+        act_view_aria: 'Cómo ver tu actividad', act_v_list: 'Lista', act_v_month: 'Mes', act_v_week: 'Semana', act_period_aria: 'Cambiar de periodo', act_prev_month: 'Mes anterior', act_next_month: 'Mes siguiente', act_prev_week: 'Semana anterior', act_next_week: 'Semana siguiente', act_today: 'Hoy',
+        act_grid_aria: 'Días del mes', act_week_aria: 'Los siete días de la semana', act_legend_aria: 'Colores de los tipos', act_day_n: '{n} cosas', act_day_n1: '1 cosa', act_day_n0: 'nada', act_day_empty: 'No hay actividad este día con estos filtros.', act_more_n: '+{n} más', act_open_cal: 'Abrir este día en el Calendario', act_range_trunc: 'Hay muchísima actividad en estas fechas y no cabe toda: usa los filtros para acortar.',
+        act_k_phrase_daily: 'Frase del día', act_k_system_update: 'Umbral se actualizó: {title}', act_k_profile_basic: 'Cambiaste tu perfil', act_k_profile_about: 'Cambiaste «Sobre mí»', act_k_profile_invest: 'Cambiaste tu perfil de inversionista', act_k_profile_entity: 'Agregaste o cambiaste una razón social', act_k_app_installed: 'Instalaste la app en tu celular', act_k_app_renamed: 'Cambiaste el nombre de tu app',
+        m_af_view: 'Cambia cómo ves tu actividad: una lista, un mes con puntitos de color o una semana con lo de cada día. La app recuerda la última que elegiste.', m_af_view_e: 'Pasas de Lista a Mes para ver en qué días hiciste más cosas.', m_af_prev: 'Muestra el periodo anterior: el mes o la semana, según la vista que tengas.', m_af_prev_e: 'Ver qué hiciste el mes pasado.', m_af_next: 'Muestra el periodo siguiente: el mes o la semana, según la vista que tengas.', m_af_next_e: 'Volver al mes de hoy.', m_af_today: 'Te regresa a hoy, en la misma vista.', m_af_today_e: 'Después de mirar meses atrás.',
+        m_af_day: 'Marca ese día y abajo salen sus cosas, con la hora de cada una. Toca una para ver su detalle.', m_af_day_e: 'Tocas el 18 y ves lo que hiciste ese día.', m_af_opencal: 'Abre ese mismo día en el Calendario, con tus eventos y esta actividad juntos.', m_af_opencal_e: 'Quieres ver qué tenías agendado el día que pediste la factura.',
         act_f_category: 'Categoría', act_f_account: 'Cuenta', act_f_date: 'Fecha', act_f_receipt: 'Con ticket', act_f_yes: 'Sí', act_f_no: 'No', act_f_purchased: 'Fecha de la compra', act_f_deadline: 'Fecha límite', act_f_no_limit: 'Sin límite', act_f_paydate: 'Fecha de pago', act_f_cost: 'Costo',
         act_f_ally: 'Aliado', act_f_cuota: 'Cada pago', act_f_terms: 'Pagos', act_f_offer: 'Oferta', act_f_issuer: 'La ofrece', act_f_goal: 'Meta', act_f_saved: 'Ahorrado', act_f_space: 'Espacio', act_f_business: 'Negocio', act_f_service: 'Servicio', act_f_when: 'Cuándo',
     },
     en: {
-        act_cat: 'Category', act_opts: 'Options', act_attn: 'To do', act_past: 'Earlier', act_more: 'Show more', act_loading_more: 'Loading…', act_retry: 'Try again',
+        act_attn: 'To do', act_past: 'Earlier', act_more: 'Show more', act_loading_more: 'Loading…', act_retry: 'Try again',
         act_err: 'Could not load your activity. Check your connection.', act_err_more: 'Could not load more. Try again.',
         act_empty: 'No activity yet. When you use the app, you will see what you do and what happens to you here, by date.', act_empty_filter: 'No activity with these filters.', act_empty_attn: 'All caught up: nothing needs your attention.', act_clear_filters: 'Clear filters',
-        act_sheet_cat: 'Category', act_all: 'All', act_clear: 'Clear', act_close: 'Close', act_see: 'See {n} results', act_see1: 'See 1 result', act_see0: 'See results',
-        act_sheet_opts: 'Options', act_only_attn: 'Only what needs attention', act_only_attn_hint: 'What has a deadline or is unread.', act_period: 'Period', act_p_month: 'This month', act_p_3m: '3 months', act_p_all: 'All', act_done: 'Done',
         act_download: 'Download to Excel', act_dl_busy: 'Preparing…', act_dl_done: 'Download ready.', act_dl_err: 'Could not prepare the download. Try again.', act_dl_none: 'There is nothing to download with these filters.',
-        act_csv_head: 'Date,Time,Category,What happened,Details,Amount,Status', act_csv_file: 'my-activity.csv',
-        act_c_fin: 'Finances', act_c_inv: 'Invoices', act_c_adv: 'Advances', act_c_loan: 'Loans', act_c_opp: 'Opportunities', act_c_space: 'Spaces', act_c_biz: 'Businesses', act_c_learn: 'Learn', act_c_acct: 'My account', act_c_dates: 'Special dates', act_c_note: 'Notices',
+        act_csv_head: 'Date,Time,Kind,Service or category,What happened,Details,Amount,Status', act_csv_file: 'my-activity.csv',
+        act_c_fin: 'Personal finances', act_c_inv: 'Invoices', act_c_adv: 'Advances', act_c_loan: 'Loans', act_c_opp: 'Investments', act_c_space: 'Team Plan', act_c_biz: 'Businesses', act_c_learn: 'Learn', act_c_acct: 'My profile', act_c_dates: 'Celebration', act_c_note: 'Notices', act_c_app: 'App on the phone', act_c_phr: 'Phrase of the day', act_c_upd: 'Updates',
         act_b_see: 'View', act_b_read: 'Read', act_b_invoice: 'Request invoice', act_b_space: 'View the space',
-        act_go_fin: 'Go to Finances', act_go_inv: 'Go to Invoices', act_go_adv: 'Go to Payday advance', act_go_loan: 'Go to Loans', act_go_opp: 'Go to Opportunities', act_go_space: 'Go to Spaces', act_go_biz: 'Go to Services', act_go_learn: 'Go to Learn', act_go_note: 'See my notices', act_go_acct: 'Go to Account',
+        act_go_fin: 'Go to Personal finances', act_go_inv: 'Go to Invoices', act_go_adv: 'Go to Payday advance', act_go_loan: 'Go to Loans', act_go_opp: 'Go to Investments', act_go_space: 'Go to Team Plan', act_go_biz: 'Go to Services', act_go_learn: 'Go to Learn', act_go_note: 'See my notices', act_go_acct: 'Go to Account',
         act_detail: 'Details', act_private: 'Only you see your activity. Businesses do not.', act_back: 'Back', act_facts: 'Information',
         act_step_result: 'Result', act_pending: 'Pending',
         act_step_inv_created: 'You saved it', act_step_inv_requested: 'You requested the invoice', act_step_inv_invoiced: 'The invoice arrived', act_step_inv_problem: 'The invoice had a problem', act_step_inv_no_invoice: 'You marked it «no invoice»',
@@ -134,6 +138,11 @@ const TXT = {
         act_k_space_payment_marked: 'You noted a payment in «{space}»', act_k_space_payment_marked_to: 'A payment with you was noted in «{space}»', act_k_space_payment_confirmed: 'You confirmed a payment in «{space}»', act_k_space_payment_confirmed_to: 'A payment of yours was confirmed in «{space}»',
         act_k_space_payment_rejected: 'You rejected a payment in «{space}»', act_k_space_payment_rejected_to: 'A payment of yours was rejected in «{space}»', act_k_space_payment_cancelled: 'You cancelled a payment in «{space}»', act_k_space_payment_cancelled_to: 'A payment with you was cancelled in «{space}»',
         act_k_space_goal_added: 'You created a goal in «{space}»', act_k_space_goal_edited: 'You edited a goal in «{space}»', act_k_space_goal_deleted: 'You deleted a goal in «{space}»', act_k_space_goal_contribution: 'You contributed to a goal in «{space}»', act_k_space_goal_contribution_removed: 'You removed a contribution in «{space}»',
+        act_view_aria: 'How to see your activity', act_v_list: 'List', act_v_month: 'Month', act_v_week: 'Week', act_period_aria: 'Change period', act_prev_month: 'Previous month', act_next_month: 'Next month', act_prev_week: 'Previous week', act_next_week: 'Next week', act_today: 'Today',
+        act_grid_aria: 'Days of the month', act_week_aria: 'The seven days of the week', act_legend_aria: 'Colors of the kinds', act_day_n: '{n} things', act_day_n1: '1 thing', act_day_n0: 'nothing', act_day_empty: 'There is no activity on this day with these filters.', act_more_n: '+{n} more', act_open_cal: 'Open this day in the Calendar', act_range_trunc: 'There is so much activity in these dates that it does not all fit: use the filters to shorten it.',
+        act_k_phrase_daily: 'Phrase of the day', act_k_system_update: 'Umbral was updated: {title}', act_k_profile_basic: 'You changed your profile', act_k_profile_about: 'You changed “About me”', act_k_profile_invest: 'You changed your investor profile', act_k_profile_entity: 'You added or changed a tax entity', act_k_app_installed: 'You installed the app on your phone', act_k_app_renamed: 'You changed the name of your app',
+        m_af_view: 'Changes how you see your activity: a list, a month with colored dots or a week with what happened each day. The app remembers the last one you chose.', m_af_view_e: 'You go from List to Month to see on which days you did the most.', m_af_prev: 'Shows the previous period: the month or the week, depending on the view you have.', m_af_prev_e: 'See what you did last month.', m_af_next: 'Shows the next period: the month or the week, depending on the view you have.', m_af_next_e: 'Go back to this month.', m_af_today: 'Takes you back to today, in the same view.', m_af_today_e: 'After looking at months back.',
+        m_af_day: 'Marks that day and shows its things below, with the time of each one. Tap one to see its details.', m_af_day_e: 'You tap the 18th and see what you did that day.', m_af_opencal: 'Opens that same day in the Calendar, with your events and this activity together.', m_af_opencal_e: 'You want to see what you had scheduled the day you requested the invoice.',
         act_f_category: 'Category', act_f_account: 'Account', act_f_date: 'Date', act_f_receipt: 'With receipt', act_f_yes: 'Yes', act_f_no: 'No', act_f_purchased: 'Purchase date', act_f_deadline: 'Deadline', act_f_no_limit: 'No limit', act_f_paydate: 'Pay date', act_f_cost: 'Cost',
         act_f_ally: 'Lender', act_f_cuota: 'Each payment', act_f_terms: 'Payments', act_f_offer: 'Offer', act_f_issuer: 'Offered by', act_f_goal: 'Goal', act_f_saved: 'Saved', act_f_space: 'Space', act_f_business: 'Business', act_f_service: 'Service', act_f_when: 'When',
     },
@@ -142,14 +151,20 @@ const TXT = {
 window.MiActivity = function MiActivity(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const fresh = () => ({ screen: 'list', cats: [], onlyAttn: false, period: 'all', data: null, error: '', busy: false, more: false, moreError: '', sheet: null, draft: null, sum: null, sumSeq: 0, sel: null, seq: 0, dl: false, badge: 0, badgeAt: 0 });
+    // Actividad como calendario y filtros (2026-12-21): los filtros, «Mis filtros» y la hoja viven en mi-actfilter.js, que comparte con el Calendario
+    const F = window.MiActFilter(H, {
+        text: (ev) => { const d = describe(ev); return [d.title, d.detail, d.chip ? d.chip.text : '', catText(ev.cat), ev.type ? T(`af_t_${ev.type}`) : ''].join(' '); },
+        svcOn: (key) => svcActive(key),
+        onChange: (ctx) => { if (ctx === 'cal') { const c = H.cal ? H.cal() : null; if (c && c.refilter) c.refilter(); } else refilter(); },
+    });
+    const fresh = () => ({ screen: 'list', view: 'list', viewLoaded: false, data: null, error: '', busy: false, more: false, moreError: '', sel: null, seq: 0, dl: false, badge: 0, badgeAt: 0, inflight: '', stale: false, scrollY: 0, ym: '', day: '', range: null, rseq: 0, jump: '' });
     let A = fresh();
     const visible = () => !!(S.token && S.me && !S.me.mustChange);
     const shown = () => !!document.querySelector('.mi-act'); // mi vista está en pantalla (así un dato que llega tarde no repinta otra pantalla)
     // El número de «Por atender» de la barra de abajo. Cada vez que la barra se pinta se vuelve a preguntar (como mucho cada 20 segundos), así un cambio en Cuenta › Notificaciones se nota sin recargar
     const badge = () => { if (!visible()) return 0; refreshBadge(false); return A.badge; };
     const tr = (key, fallback) => { const v = T(key); return v === key ? fallback : v; };
-    function reset() { A = fresh(); }
+    function reset() { A = fresh(); F.reset(); }
 
     // ---- formato: las fechas llegan en UTC y se muestran en la hora del aparato ----
     const valid = (iso) => !!iso && !Number.isNaN(Date.parse(iso));
@@ -268,9 +283,11 @@ window.MiActivity = function MiActivity(H) {
                 bits.push(p.end && p.end !== p.start ? `${a} – ${b}` : a); break;
             }
             case 'learn_seen': title = T('act_k_learn_seen', { title: p.title }); bits.push(T('act_d_learn_seen')); break;
+            case 'phrase_daily': title = T('act_k_phrase_daily'); bits.push(H.lang && H.lang() === 'en' ? p.textEn || p.textEs : p.textEs || p.textEn); break; // la frase de ese día, en el idioma de la pantalla
+            case 'system_update': title = T('act_k_system_update', { title: (H.lang && H.lang() === 'en' ? p.titleEn || p.titleEs : p.titleEs || p.titleEn) || '' }); break;
             case 'lock_settings': title = T('act_k_lock_settings'); bits.push(T('act_d_lock_settings', { idle: p.idle > 0 ? minText(p.idle) : T('act_d_lock_off'), again: minText(p.again) })); break;
             case 'sessions_closed': title = T('act_k_sessions_closed'); bits.push(p.n > 0 ? T('act_d_sessions_n', { n: p.n }) : T('act_d_sessions_closed')); break;
-            case 'support_sent': case 'support_reply': case 'support_resolved': case 'support_reopened': case 'push_on': case 'push_off': case 'push_prefs': case 'account_created': case 'pin_set': case 'pin_changed': case 'pin_reset_code': case 'pin_reset_support': case 'photo_set': case 'photo_removed': case 'photo_deleted': case 'icon_set': case 'icon_removed': case 'phone_verified':
+            case 'support_sent': case 'support_reply': case 'support_resolved': case 'support_reopened': case 'push_on': case 'push_off': case 'push_prefs': case 'account_created': case 'pin_set': case 'pin_changed': case 'pin_reset_code': case 'pin_reset_support': case 'photo_set': case 'photo_removed': case 'photo_deleted': case 'icon_set': case 'icon_removed': case 'phone_verified': case 'profile_basic': case 'profile_about': case 'profile_invest': case 'profile_entity': case 'app_installed': case 'app_renamed':
                 title = T(`act_k_${ev.kind}`); if (T(`act_d_${ev.kind}`) !== `act_d_${ev.kind}`) bits.push(T(`act_d_${ev.kind}`)); break;
             case 'note_appt_confirmed': case 'note_appt_cancelled': {
                 title = T(`act_k_${ev.kind}`);
@@ -315,24 +332,65 @@ window.MiActivity = function MiActivity(H) {
         return rows;
     }
 
+    // ---- las fechas de Mes y Semana, en la hora del aparato ----
+    const pad = (n) => String(n).padStart(2, '0');
+    const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const ymdDate = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null; };
+    const addDay = (s, n) => { const d = ymdDate(s); d.setDate(d.getDate() + n); return ymd(d); };
+    const monday = (s) => addDay(s, -((ymdDate(s).getDay() + 6) % 7)); // la semana empieza en lunes
+    const addMonth = (ym, n) => { const d = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+    const cap = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+    const todayYmd = () => ymd(new Date());
+    const longDay = (s) => { const d = ymdDate(s); return d ? cap(d.toLocaleDateString(H.locale(), { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })) : ''; };
+    const monthTitle = (ym) => cap(new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1).toLocaleDateString(H.locale(), { month: 'long', year: 'numeric' }));
+    const wdShort = (s) => cap(ymdDate(s).toLocaleDateString(H.locale(), { weekday: 'short' }).replace('.', ''));
+    const monShort2 = (s) => ymdDate(s).toLocaleDateString(H.locale(), { month: 'short' }).replace('.', '');
+    const weekTitle = (from) => { const to = addDay(from, 6); const a = ymdDate(from); const b = ymdDate(to); const y = a.getFullYear() !== b.getFullYear() || b.getFullYear() !== new Date().getFullYear() ? ` ${b.getFullYear()}` : ''; return a.getMonth() === b.getMonth() ? `${a.getDate()} – ${b.getDate()} ${monShort2(to)}${y}` : `${a.getDate()} ${monShort2(from)} – ${b.getDate()} ${monShort2(to)}${y}`; };
+    const dayOf = (iso) => ymd(new Date(iso));
+    const narrowWd = () => Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(H.locale(), { weekday: 'narrow' }));
+    const cnt = (n) => (n === 0 ? T('act_day_n0') : n === 1 ? T('act_day_n1') : T('act_day_n', { n }));
+
+    // qué servicios tiene la persona activos (para que la hoja de filtros no le enseñe servicios que no usa; los que ya tienen historial sí salen)
+    function svcActive(key) {
+        const m = S.me || {}; const o = m.opportunities || {};
+        switch (key) {
+            case 'fin': return !!(m.finance && m.finance.visible);
+            case 'inv': return !!(m.invoices && m.invoices.visible);
+            case 'space': return !!(m.spaces && m.spaces.visible);
+            case 'loan': return !!((o.advance && o.advance.visible) || (o.loan && o.loan.visible));
+            case 'opp': return !!o.visible;
+            default: return false;
+        }
+    }
+    const cal = () => (H.cal ? H.cal() : null);
+    const calOn = () => { const c = cal(); return !!(c && c.visible && c.visible() && c.openDay); };
+
     // ---- datos ----
+    const MAX_PAGES = 12; // lo más que se pide de golpe cuando hay que filtrar aquí (12 × 100 tarjetas)
     function query(extra) {
-        const q = new URLSearchParams();
-        if (A.cats.length) q.set('cat', A.cats.join(','));
-        if (A.period !== 'all') { q.set('period', A.period); q.set('since', sinceOf(A.period)); }
-        if (A.onlyAttn) q.set('attn', '1');
+        const q = new URLSearchParams(F.params(F.get('act')));
         for (const [k, v] of Object.entries(extra || {})) q.set(k, String(v));
         return q.toString();
     }
+    // El número de la barra de abajo se puede sacar de la lista solo si la lista trae TODO lo por atender (sin filtros que lo recorten)
+    const badgeOk = (f) => f.types.includes('sv') && f.types.includes('al') && !f.svcs.length && !f.st && !f.q && !f.mo;
     async function load() {
-        const url = `/activity?${query({ limit: PAGE })}`;
+        const f = F.get('act'); const client = F.clientOnly(f);
+        const url = `/activity?${query({ limit: client ? 100 : PAGE })}`;
         if (A.busy && A.inflight === url) return; // la misma lista ya viene en camino (por ejemplo, pintar la pantalla y entrar a la pestaña piden lo mismo)
         const seq = ++A.seq; A.error = ''; A.moreError = ''; A.more = false; A.busy = true; A.inflight = url;
         try {
             const out = await H.api('GET', url);
             if (seq !== A.seq) return;
-            A.data = { attn: out.attn || [], attnTotal: Number(out.attnTotal) || 0, items: out.items || [], next: out.next || null };
-            if (!A.cats.length) A.badge = A.data.attnTotal; // sin filtro de categoría, ese número ya es el de la barra de abajo
+            const attn = (out.attn || []).filter((e) => F.keep(e, f)); let items = (out.items || []).filter((e) => F.keep(e, f)); let next = out.next || null;
+            // lo que el servidor no sabe filtrar (texto, monto, sin leer, terminado) se filtra aquí: se piden más páginas hasta juntar una pantalla
+            for (let pages = 1; client && next && items.length < PAGE && pages < MAX_PAGES; pages += 1) {
+                const more2 = await H.api('GET', `/activity?${query({ limit: 100, before: next })}`);
+                if (seq !== A.seq) return;
+                items = items.concat((more2.items || []).filter((e) => F.keep(e, f))); next = more2.next || null;
+            }
+            A.data = { attn, attnTotal: client ? attn.length : (Number(out.attnTotal) || attn.length), items, next };
+            if (badgeOk(f)) A.badge = Number(out.attnTotal) || 0; // sin filtros que recorten, ese número ya es el de la barra de abajo
         } catch (e) {
             if (seq !== A.seq) return;
             if (H.fail(e, true)) return;
@@ -342,15 +400,19 @@ window.MiActivity = function MiActivity(H) {
         if (shown()) H.render();
     }
     async function more() {
-        const d = A.data;
+        const d = A.data; const f = F.get('act');
         if (!d || !d.next || A.more) return;
         const seq = A.seq; A.more = true; A.moreError = ''; H.render();
         try {
-            const out = await H.api('GET', `/activity?${query({ limit: PAGE, before: d.next })}`);
-            if (seq !== A.seq) return;
-            const have = new Set(d.items.map((x) => x.key));
-            d.items = d.items.concat((out.items || []).filter((x) => !have.has(x.key)));
-            d.next = out.next || null;
+            const client = F.clientOnly(f); let next = d.next; let added = 0;
+            for (let pages = 0; next && (pages === 0 || (client && added < PAGE && pages < MAX_PAGES)); pages += 1) {
+                const out = await H.api('GET', `/activity?${query({ limit: client ? 100 : PAGE, before: next })}`);
+                if (seq !== A.seq) return;
+                const have = new Set(d.items.map((x) => x.key));
+                const fresh2 = (out.items || []).filter((x) => !have.has(x.key) && F.keep(x, f));
+                d.items = d.items.concat(fresh2); added += fresh2.length; next = out.next || null;
+            }
+            d.next = next;
         } catch (e) {
             if (seq !== A.seq) return;
             if (H.fail(e, true)) return;
@@ -359,7 +421,47 @@ window.MiActivity = function MiActivity(H) {
         A.more = false;
         if (shown()) H.render();
     }
-    function enter() { A.screen = 'list'; A.sheet = null; A.sel = null; load(); }
+    // Mes y Semana: todo lo del periodo (con los mismos filtros), por páginas de 100; lo por atender viene aparte y se recorta a las fechas
+    function viewRange() { if (A.view === 'month') { const gs = monday(`${A.ym}-01`); return { from: gs, to: addDay(gs, 41) }; } const ws = monday(A.day); return { from: ws, to: addDay(ws, 6) }; }
+    async function loadRange() {
+        const f = F.get('act'); const r = viewRange(); const key = `${A.view}|${r.from}|${r.to}`; const seq = ++A.rseq;
+        A.range = { key, loading: true, items: [], byDay: {}, truncated: false, failed: false };
+        const lo = isoSec(ymdDate(r.from)); const hi = isoSec(ymdDate(addDay(r.to, 1))); const base = F.params(f, { noWhen: true });
+        let items = []; let before = ''; let truncated = false; let failed = '';
+        try {
+            for (let pages = 0; pages < MAX_PAGES; pages += 1) {
+                const q = new URLSearchParams({ ...base, since: lo, until: hi, limit: '100' }); if (before) q.set('before', before);
+                const out = await H.api('GET', `/activity?${q.toString()}`);
+                if (seq !== A.rseq) return;
+                if (pages === 0) items = items.concat(out.attn || []);
+                items = items.concat(out.items || []);
+                before = out.next || '';
+                if (!before || base.attn) break;
+                if (pages === MAX_PAGES - 1) truncated = true;
+            }
+        } catch (e) {
+            if (seq !== A.rseq) return;
+            if (H.fail(e, true)) return;
+            failed = e && e.code === 'OFFLINE' ? T('offline') : T('act_err');
+        }
+        const seen = new Set(); const byDay = {};
+        items = items.filter((e) => { if (seen.has(e.key) || e.at < lo || e.at >= hi || !F.keep(e, f)) return false; seen.add(e.key); return true; }).sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+        items.forEach((e) => { const k = dayOf(e.at); (byDay[k] = byDay[k] || []).push(e); });
+        A.range = { key, loading: false, items, byDay, truncated, failed: !!failed, error: failed };
+        if (shown()) H.render();
+    }
+    const refresh = () => (A.view === 'list' ? load() : loadRange());
+    function refilter() { A.data = null; A.range = null; A.error = ''; A.busy = false; A.stale = false; A.seq += 1; H.render(); refresh(); } // cambió un filtro: todo se pide de nuevo
+    const viewKey = () => `av.${String((H.person() && H.person().phone) || '').replace(/\D/g, '')}`;
+    function enter() {
+        A.screen = 'list'; A.sel = null;
+        if (!A.viewLoaded) { const v = H.store.get(viewKey(), ''); A.view = ['list', 'month', 'week'].includes(v) ? v : 'list'; A.viewLoaded = true; }
+        if (A.jump) { A.view = 'month'; A.day = A.jump; A.ym = A.jump.slice(0, 7); A.jump = ''; A.range = null; } // el Calendario mandó a un día
+        if (A.view !== 'list' && !A.day) { A.day = todayYmd(); A.ym = A.day.slice(0, 7); }
+        refresh();
+    }
+    // Desde el Calendario: «Ver todo en Actividad» abre este día en la vista Mes
+    function openDay(day) { if (!ymdDate(day)) return; A.jump = day; press('tab', { tab: 'act' }); }
     // El número de «Por atender» de la barra de abajo: una llamada barata (solo cuentas), cada 20 segundos como mucho
     async function refreshBadge(force) {
         if (!visible()) return;
@@ -373,72 +475,23 @@ window.MiActivity = function MiActivity(H) {
             if (n !== A.badge) { A.badge = n; if (!S.modal && !typing) H.render(); }
         } catch (e) { H.fail(e, true); }
     }
-    const afterMe = () => { refreshBadge(true); };
+    // «Instalaste la app» (2026-12-21): la primera vez que la app abre YA instalada en el celular se anota (una sola vez; el aparato lo recuerda y el servidor tampoco lo repite)
+    function reportInstalled() {
+        const installed = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+        if (!installed || !visible()) return;
+        const key = `ai.${String((H.person() && H.person().phone) || '').replace(/\D/g, '')}`;
+        if (H.store.get(key, '')) return;
+        H.api('POST', '/activity/installed', {}).then(() => H.store.set(key, '1')).catch(() => { /* sin señal: se intenta la próxima vez */ });
+    }
+    const afterMe = () => { refreshBadge(true); reportInstalled(); };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshBadge(false); });
-    // Teclado: Escape cierra la hoja y Tab no se sale de ella; al abrir el foco entra a la hoja y al cerrar vuelve al botón que la abrió
-    const focusSoon = (selector) => setTimeout(() => { const el = document.querySelector(selector); if (el) el.focus(); }, 30);
-    function renderKeep() { // repinta sin perder el botón que tenía el foco (las hojas se pintan de nuevo en cada cambio)
-        const a = document.activeElement; const act = a && a.dataset ? a.dataset.act : ''; const val = a && a.dataset ? a.dataset.value : '';
-        H.render();
-        if (act) { const el = document.querySelector(`[data-act="${act}"]${val ? `[data-value="${val}"]` : ''}`); if (el && el !== document.activeElement) el.focus(); }
-    }
-    function closeSheet() { const was = A.sheet; A.sheet = null; H.render(); focusSoon(was === 'opts' ? '[data-act="act-opts-open"]' : '[data-act="act-cat-open"]'); }
-    document.addEventListener('keydown', (event) => {
-        if (!A.sheet || !shown()) return;
-        if (event.key === 'Escape') { closeSheet(); return; }
-        if (event.key !== 'Tab') return;
-        const items = [...document.querySelectorAll('.mi-act-sheet button:not([disabled])')];
-        if (!items.length) return;
-        const first = items[0]; const last = items[items.length - 1];
-        if (!document.querySelector('.mi-act-sheet').contains(document.activeElement)) { event.preventDefault(); first.focus(); }
-        else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-    });
-
-    // los números de la hoja de categorías (según el periodo que ya está puesto)
-    async function loadSummary() {
-        const seq = ++A.sumSeq;
-        const q = new URLSearchParams();
-        if (A.period !== 'all') { q.set('period', A.period); q.set('since', sinceOf(A.period)); }
-        try {
-            const out = await H.api('GET', `/activity/summary${q.toString() ? `?${q.toString()}` : ''}`);
-            if (seq !== A.sumSeq) return;
-            A.sum = out;
-        } catch (e) { if (seq === A.sumSeq && H.fail(e, true)) return; }
-        if (A.sheet === 'cat' && shown()) renderKeep();
-    }
-    const catCount = (key) => { const c = A.sum && A.sum.byCat && A.sum.byCat[key]; return c ? (A.onlyAttn ? c.attn : c.n + c.attn) : null; };
-    // Qué categorías enseña la hoja (Daniel, 2026-12-14: «¿por qué me salen categorías si no las tengo activas?»): las de un servicio que la persona TIENE activo ahora, y las que ya tienen historial
-    // (un servicio que ya canceló conserva su historial: debe seguir saliendo). «Mi cuenta» siempre. Mientras llega el resumen solo se ven las de servicios activos.
-    const catOn = (key) => {
-        const m = S.me || {}; const o = m.opportunities || {}; const links = Array.isArray(m.links) && m.links.length > 0;
-        switch (key) {
-            case 'fin': return !!(m.finance && m.finance.visible);
-            case 'inv': return !!(m.invoices && m.invoices.visible);
-            case 'adv': return !!(o.advance && o.advance.visible);
-            case 'loan': return !!(o.loan && o.loan.visible);
-            case 'opp': return !!o.visible;
-            case 'space': return !!(m.spaces && m.spaces.visible);
-            case 'learn': return !!(m.learn && m.learn.visible);
-            case 'biz': return links;
-            case 'note': return links || !!(m.spaces && m.spaces.visible) || !!(m.learn && m.learn.visible); // los avisos de la campana vienen de Espacios, citas y Aprender
-            case 'acct': return true;
-            default: return false;
-        }
-    };
-    const catHas = (key) => !!(A.sum && A.sum.has && A.sum.has[key]);
-    const shownCats = () => CATS.filter((key) => catOn(key) || catHas(key) || (A.draft && A.draft.cats.includes(key)));
-    const resultsCount = () => {
-        if (!A.sum || !A.sum.byCat) return null;
-        const keys = A.draft && A.draft.cats.length ? A.draft.cats : CATS;
-        return keys.reduce((s, k) => s + (catCount(k) || 0), 0);
-    };
 
     // ---- descargar: se pide lo mismo que se ve (con los mismos filtros), de 100 en 100, y se arma el CSV aquí ----
     const csvCell = (value) => { let s = String(value == null ? '' : value).replace(/\r\n?|\n/g, ' '); if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; };
     async function download() {
         if (A.dl) return;
         A.dl = true; H.render();
+        const f = F.get('act');
         try {
             let rows = []; let before = '';
             for (let i = 0; i < DOWNLOAD_PAGES; i += 1) {
@@ -446,17 +499,17 @@ window.MiActivity = function MiActivity(H) {
                 if (i === 0) rows = rows.concat(out.attn || []);
                 rows = rows.concat(out.items || []);
                 before = out.next || '';
-                if (!before || A.onlyAttn) break;
+                if (!before || f.st === 'attn') break;
             }
+            rows = rows.filter((e) => F.keep(e, f));
             if (!rows.length) { H.toast(T('act_dl_none')); }
             else {
                 const lines = [T('act_csv_head').split(',').map(csvCell).join(',')];
                 for (const ev of rows) {
                     const d = describe(ev);
-                    const day = new Date(ev.at); const ymd = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-                    lines.push([ymd, timeText(ev.at), catText(ev.cat), d.title, d.detail, ev.amountCents != null ? (ev.amountCents / 100).toFixed(2) : '', d.chip ? d.chip.text : ''].map(csvCell).join(','));
+                    lines.push([ymd(new Date(ev.at)), timeText(ev.at), ev.type ? T(`af_t_${ev.type}`) : '', catText(ev.cat), d.title, d.detail, ev.amountCents != null ? (ev.amountCents / 100).toFixed(2) : '', d.chip ? d.chip.text : ''].map(csvCell).join(','));
                 }
-                const blob = new Blob([`\uFEFF${lines.join('\r\n')}\r\n`], { type: 'text/csv;charset=utf-8' });
+                const blob = new Blob([`﻿${lines.join('\r\n')}\r\n`], { type: 'text/csv;charset=utf-8' });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob); a.download = T('act_csv_file');
                 document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -468,7 +521,9 @@ window.MiActivity = function MiActivity(H) {
     }
 
     // ---- piezas ----
-    const tile = (cat, small) => `<span class="mi-act-tile${small ? ' sm' : ''}" data-c="${esc(cat)}">${ICON[cat] || ''}</span>`;
+    const typeColor = (t) => F.COLOR[t] || '#9aa5b3';
+    const tileIcon = (ev) => (ev.type === 'sv' ? ICON[ev.cat] || F.ICON.sv : F.ICON[ev.type] || ICON[ev.cat] || '');
+    const tile = (ev, small) => `<span class="mi-act-tile${small ? ' sm' : ''}" data-t="${esc(ev.type || 'sv')}">${tileIcon(ev)}</span>`;
     const chipHtml = (chip) => (chip ? `<em class="mi-act-st ${esc(chip.tone)}">${esc(chip.text)}</em>` : '');
     function card(ev, showDate) {
         const d = describe(ev);
@@ -478,100 +533,145 @@ window.MiActivity = function MiActivity(H) {
             ? `<div class="mi-act-dt" aria-hidden="true"><span>${esc(monthShort(ev.at))}</span><b>${esc(when.getDate())}</b>${when.getFullYear() !== thisYear ? `<small>${esc(when.getFullYear())}</small>` : ''}</div>`
             : '<div class="mi-act-dt blank" aria-hidden="true"></div>';
         const go2 = d.btn && canGo(svcOf(ev)) ? `<button type="button" class="mi-act-go" data-act="act-go" data-key="${esc(ev.key)}">${esc(d.btn)}</button>` : '';
-        return `<div class="mi-act-ev">${dt}<div class="mi-act-card${ev.attn ? ' attn' : ''}"><button type="button" class="mi-act-main" data-act="act-open" data-key="${esc(ev.key)}">${tile(ev.cat)}<span class="mi-act-txt"><small>${esc(catText(ev.cat))} · ${esc(timeText(ev.at))}<span class="mi-sr"> · ${esc(fullDate(ev.at))}</span></small><strong>${esc(d.title)}</strong>${d.detail || d.chip ? `<span class="mi-act-det">${esc(d.detail)}${d.detail && d.chip ? ' · ' : ''}${chipHtml(d.chip)}</span>` : ''}</span></button>${go2}</div></div>`;
+        return `<div class="mi-act-ev">${dt}<div class="mi-act-card${ev.attn ? ' attn' : ''}"><button type="button" class="mi-act-main" data-act="act-open" data-key="${esc(ev.key)}">${tile(ev)}<span class="mi-act-txt"><small>${esc(catText(ev.cat))} · ${esc(timeText(ev.at))}<span class="mi-sr"> · ${esc(fullDate(ev.at))}</span></small><strong>${esc(d.title)}</strong>${d.detail || d.chip ? `<span class="mi-act-det">${esc(d.detail)}${d.detail && d.chip ? ' · ' : ''}${chipHtml(d.chip)}</span>` : ''}</span></button>${go2}</div></div>`;
     }
     function cards(list) {
         let last = '';
         return list.map((ev) => { const k = valid(ev.at) ? dayKey(ev.at) : ''; const show = k !== last; last = k; return card(ev, show); }).join('');
     }
+    const isDefaultFilter = (f) => F.activeCount(f) === 0 && f.types.length === 5 && ['sv', 'al', 'ac', 'pe', 'ap'].every((k) => f.types.includes(k));
     function listBody() {
-        const d = A.data;
+        const d = A.data; const f = F.get('act');
         if (d === null && !A.error) return `<p class="mi-muted" role="status">${esc(T('loading'))}</p>`;
         if (A.error && !d) return `<p class="mi-err" role="alert">${esc(A.error)}</p><button type="button" class="mi-btn block" data-act="act-reload">${esc(T('act_retry'))}</button>`;
-        const filtered = A.cats.length > 0 || A.onlyAttn || A.period !== 'all';
+        const filtered = !isDefaultFilter(f);
         let html = A.error ? `<p class="mi-err" role="alert">${esc(A.error)}</p>` : '';
         if (d.attn.length) html += `<h2 class="mi-act-sec">${esc(T('act_attn'))} <span class="mi-act-cnt">${esc(d.attnTotal)}</span></h2>${cards(d.attn)}`;
-        if (!A.onlyAttn && d.items.length) html += `<h2 class="mi-act-sec">${esc(T('act_past'))}</h2>${cards(d.items)}`;
+        if (f.st !== 'attn' && d.items.length) html += `<h2 class="mi-act-sec">${esc(T('act_past'))}</h2>${cards(d.items)}`;
         if (!d.attn.length && !d.items.length) {
-            html += `<p class="mi-empty">${esc(A.onlyAttn ? T('act_empty_attn') : (filtered ? T('act_empty_filter') : T('act_empty')))}</p>`;
+            html += `<p class="mi-empty">${esc(f.st === 'attn' ? T('act_empty_attn') : (filtered ? T('act_empty_filter') : T('act_empty')))}</p>`;
             if (filtered) html += `<button type="button" class="mi-btn ghost block" data-act="act-clear-filters">${esc(T('act_clear_filters'))}</button>`;
         }
         if (A.moreError) html += `<p class="mi-err" role="alert">${esc(A.moreError)}</p>`;
-        if (d.next && !A.onlyAttn) html += `<button type="button" class="mi-btn ghost block mi-act-more" data-act="act-more" ${A.more ? 'disabled' : ''}>${esc(A.more ? T('act_loading_more') : T('act_more'))}</button>`;
+        if (d.next && f.st !== 'attn') html += `<button type="button" class="mi-btn ghost block mi-act-more" data-act="act-more" ${A.more ? 'disabled' : ''}>${esc(A.more ? T('act_loading_more') : T('act_more'))}</button>`;
         return html;
     }
+    // ---- Mes y Semana ----
+    const viewSel = () => `<div class="mi-act-seg" role="group" aria-label="${esc(T('act_view_aria'))}">${['list', 'month', 'week'].map((v) => `<button type="button" class="${A.view === v ? 'on' : ''}" data-act="act-view" data-value="${v}" aria-pressed="${A.view === v ? 'true' : 'false'}"><span>${esc(T(`act_v_${v}`))}</span></button>`).join('')}</div>`;
+    function periodBar() {
+        const month = A.view === 'month'; const title = month ? monthTitle(A.ym) : weekTitle(monday(A.day));
+        return `<div class="mi-act-pbar" role="group" aria-label="${esc(T('act_period_aria'))}"><button type="button" class="mi-icon-btn" data-act="act-prev" aria-label="${esc(T(month ? 'act_prev_month' : 'act_prev_week'))}">${ICON.back}</button><h1>${esc(title)}</h1><button type="button" class="mi-icon-btn" data-act="act-next" aria-label="${esc(T(month ? 'act_next_month' : 'act_next_week'))}"><span class="mi-act-flip">${ICON.back}</span></button><button type="button" class="mi-btn small ghost" data-act="act-today">${esc(T('act_today'))}</button></div>`;
+    }
+    function dayCard(byDay) {
+        const day = A.day; const list = byDay[day] || [];
+        const rows = list.map((ev) => { const d = describe(ev); return `<button type="button" class="mi-act-drow" style="--c:${esc(typeColor(ev.type))}" data-act="act-open" data-key="${esc(ev.key)}"><i class="rb" aria-hidden="true"></i><span><b>${esc(d.title)}</b><small>${esc(catText(ev.cat))} · ${esc(timeText(ev.at))}${d.detail ? ` · ${esc(d.detail)}` : ''}</small></span></button>`; }).join('');
+        const open = calOn() ? `<button type="button" class="mi-btn small ghost block" data-act="act-open-cal" data-day="${esc(day)}">${esc(T('act_open_cal'))}</button>` : '';
+        return `<section class="mi-card mi-act-dcard" aria-live="polite"><div class="mi-act-dh"><h2>${esc(longDay(day))}</h2><span class="mi-act-pill">${esc(cnt(list.length))}</span></div>${rows || `<p class="mi-muted" style="margin:0">${esc(T('act_day_empty'))}</p>`}${open}</section>`;
+    }
+    function rangeState() {
+        const r = A.range;
+        if (!r || r.loading) return `<p class="mi-muted" role="status">${esc(T('loading'))}</p>`;
+        if (r.failed) return `<p class="mi-err" role="alert">${esc(r.error || T('act_err'))}</p><button type="button" class="mi-btn block" data-act="act-reload">${esc(T('act_retry'))}</button>`;
+        return '';
+    }
+    function monthBody() {
+        const st = rangeState(); if (st) return st;
+        const r = A.range; const today = todayYmd(); const gs = monday(`${A.ym}-01`); const f = F.get('act');
+        const head = narrowWd().map((w) => `<span class="mi-act-wd" aria-hidden="true">${esc(w)}</span>`).join('');
+        let cells = '';
+        for (let i = 0; i < 42; i += 1) {
+            const d = addDay(gs, i); const list = r.byDay[d] || []; const n = list.length; const out = d.slice(0, 7) !== A.ym;
+            const types = F.TYPES.filter((k) => list.some((e) => e.type === k)).slice(0, 3);
+            const dots = types.map((k) => `<i style="--c:${esc(typeColor(k))}"></i>`).join('');
+            cells += `<button type="button" class="mi-act-cell${out ? ' out' : ''}${d === today ? ' today' : ''}${d === A.day ? ' sel' : ''}" data-act="act-day" data-day="${d}" aria-pressed="${d === A.day ? 'true' : 'false'}"${d === today ? ' aria-current="date"' : ''} aria-label="${esc(`${longDay(d)}: ${cnt(n)}`)}"><b>${Number(d.slice(8, 10))}</b><span class="mi-act-dots" aria-hidden="true">${dots}</span>${n > 3 ? `<s aria-hidden="true">${n}</s>` : ''}</button>`;
+        }
+        const legend = `<div class="mi-act-lg" aria-label="${esc(T('act_legend_aria'))}">${F.TYPES.map((k) => `<span class="${f.types.includes(k) ? '' : 'off'}"><i style="--c:${esc(typeColor(k))}"></i>${esc(F.typeName(k))}</span>`).join('')}</div>`;
+        return `<div class="mi-act-grid" role="group" aria-label="${esc(T('act_grid_aria'))}">${head}${cells}</div>${legend}${dayCard(r.byDay)}${r.truncated ? `<p class="mi-muted">${esc(T('act_range_trunc'))}</p>` : ''}`;
+    }
+    function weekBody() {
+        const st = rangeState(); if (st) return st;
+        const r = A.range; const today = todayYmd(); const ws = monday(A.day);
+        const rows = Array.from({ length: 7 }, (_, i) => {
+            const d = addDay(ws, i); const list = r.byDay[d] || [];
+            const chips = list.slice(0, 2).map((ev) => `<span class="mi-act-wch" style="--c:${esc(typeColor(ev.type))}">${esc(describe(ev).title)}</span>`).join('') + (list.length > 2 ? `<span class="mi-act-wmore">${esc(T('act_more_n', { n: list.length - 2 }))}</span>` : '');
+            return `<button type="button" class="mi-act-wr${d === A.day ? ' sel' : ''}${d === today ? ' today' : ''}" data-act="act-day" data-day="${d}" aria-pressed="${d === A.day ? 'true' : 'false'}" aria-label="${esc(`${longDay(d)}: ${cnt(list.length)}`)}"><span class="mi-act-wl"><small>${esc(wdShort(d))}</small><b>${Number(d.slice(8, 10))}</b></span><span class="mi-act-wc">${chips}</span></button>`;
+        }).join('');
+        return `<div class="mi-act-wk" role="group" aria-label="${esc(T('act_week_aria'))}">${rows}</div>${dayCard(r.byDay)}${r.truncated ? `<p class="mi-muted">${esc(T('act_range_trunc'))}</p>` : ''}`;
+    }
     function listView() {
-        if (A.stale && !A.busy) { A.stale = false; setTimeout(load, 0); }
-        if (A.data === null && !A.busy && !A.error) { A.busy = true; setTimeout(load, 0); } // por si la pantalla se pinta antes de que alguien llame a enter()
-        const catOn = A.cats.length > 0; const optOn = A.onlyAttn || A.period !== 'all';
-        const chips = `<div class="mi-act-chips"><button type="button" class="mi-act-chip${catOn ? ' on' : ''}" data-act="act-cat-open" aria-haspopup="dialog">${esc(T('act_cat'))}${catOn ? ` · ${esc(A.cats.length)}` : ''}<i>${ICON.down}</i></button><button type="button" class="mi-act-chip${optOn ? ' on' : ''}" data-act="act-opts-open" aria-haspopup="dialog">${esc(T('act_opts'))}<i>${ICON.down}</i></button></div>`;
-        return `<main class="mi-main mi-act">${chips}${listBody()}</main>${sheetView()}`;
+        if (A.stale && !A.busy) { A.stale = false; setTimeout(refresh, 0); }
+        if (A.view === 'list') { if (A.data === null && !A.busy && !A.error) { A.busy = true; setTimeout(load, 0); } } // por si la pantalla se pinta antes de que alguien llame a enter()
+        else if (!A.range) { if (!A.day) { A.day = todayYmd(); A.ym = A.day.slice(0, 7); } setTimeout(() => { if (!A.range) loadRange(); }, 0); }
+        const body = A.view === 'list' ? listBody() : A.view === 'month' ? monthBody() : weekBody();
+        return `<main class="mi-main mi-act">${viewSel()}${A.view === 'list' ? '' : periodBar()}${F.typeRow('act')}${F.toolsRow('act', true, A.dl)}${body}</main>`;
     }
     function detailView() {
         const ev = A.sel; const d = describe(ev);
         const tl = timeline(ev); const rows = facts(ev);
-        const goBtn = canGo(svcOf(ev)) ? `<button type="button" class="mi-btn block" data-act="act-go" data-key="${esc(ev.key)}">${esc(T(`act_go_${svcOf(ev)}`))}</button>` : '';
+        const goBtn = canGo(svcOf(ev)) && T(`act_go_${svcOf(ev)}`) !== `act_go_${svcOf(ev)}` ? `<button type="button" class="mi-btn block" data-act="act-go" data-key="${esc(ev.key)}">${esc(T(`act_go_${svcOf(ev)}`))}</button>` : '';
         const tlHtml = tl ? `<ol class="mi-act-tl">${tl.map((s) => `<li class="mi-act-step ${esc(s.state)}"><i aria-hidden="true">${s.state === 'done' ? ICON.check : ''}</i><div><b>${esc(s.label)}</b><small>${esc(s.state === 'pending' ? T('act_pending') : (s.at ? `${fullDate(s.at)} · ${timeText(s.at)}` : ''))}</small></div></li>`).join('')}</ol>` : '';
         const factsHtml = rows.length ? `<section class="mi-card mi-act-facts"><h2>${esc(T('act_facts'))}</h2><dl>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>` : '';
         return `<main class="mi-main mi-act mi-act-detail"><div class="mi-act-back"><button type="button" class="mi-act-backbtn" data-act="act-back" aria-label="${esc(T('act_back'))}">${ICON.back}</button><h1>${esc(T('act_detail'))}</h1></div>
-            <div class="mi-act-hero">${tile(ev.cat)}<div><small>${esc(catText(ev.cat))} · ${esc(fullDate(ev.at))}, ${esc(timeText(ev.at))}</small><strong>${esc(d.title)}</strong>${ev.amountCents != null ? `<span class="mi-act-amt">${esc(money(ev.amountCents, (ev.params || {}).currency))}</span>` : ''}${d.chip ? `<span class="mi-act-det">${chipHtml(d.chip)}</span>` : ''}${!ev.amountCents && d.detail ? `<span class="mi-act-det">${esc(d.detail)}</span>` : ''}</div></div>
+            <div class="mi-act-hero">${tile(ev)}<div><small>${esc(catText(ev.cat))} · ${esc(fullDate(ev.at))}, ${esc(timeText(ev.at))}</small><strong>${esc(d.title)}</strong>${ev.amountCents != null ? `<span class="mi-act-amt">${esc(money(ev.amountCents, (ev.params || {}).currency))}</span>` : ''}${d.chip ? `<span class="mi-act-det">${chipHtml(d.chip)}</span>` : ''}${!ev.amountCents && d.detail ? `<span class="mi-act-det">${esc(d.detail)}</span>` : ''}</div></div>
             ${tlHtml}${factsHtml}${goBtn}<p class="mi-act-private">${esc(T('act_private'))}</p></main>`;
-    }
-    function sheetView() {
-        if (!A.sheet || !A.draft) return '';
-        const shell = (title, inner) => `<div class="mi-modal-bg mi-act-bg" role="presentation"><button type="button" class="mi-act-scrim" data-act="act-sheet-close" aria-label="${esc(T('act_close'))}"></button><div class="mi-modal mi-act-sheet" role="dialog" aria-modal="true" aria-labelledby="mi-act-sheet-h"><div class="mi-act-grab" aria-hidden="true"></div><h2 id="mi-act-sheet-h">${esc(title)}</h2>${inner}</div></div>`;
-        if (A.sheet === 'cat') {
-            const sel = A.draft.cats;
-            const item = (key) => {
-                const n = catCount(key); const on = sel.includes(key);
-                return `<button type="button" class="mi-act-cat${on ? ' sel' : ''}" data-act="act-cat-toggle" data-value="${esc(key)}" aria-pressed="${on ? 'true' : 'false'}">${tile(key, true)}<span class="mi-act-catname">${esc(catText(key))}</span>${n !== null ? `<small>${esc(n)}</small>` : ''}${on ? `<i class="mi-act-tick" aria-hidden="true">${ICON.check}</i>` : ''}</button>`;
-            };
-            const all = `<button type="button" class="mi-act-cat${sel.length ? '' : ' sel'}" data-act="act-cat-clear" aria-pressed="${sel.length ? 'false' : 'true'}">${tile('all', true)}<span class="mi-act-catname">${esc(T('act_all'))}</span>${sel.length ? '' : `<i class="mi-act-tick" aria-hidden="true">${ICON.check}</i>`}</button>`;
-            const n = resultsCount();
-            const label = n === null ? T('act_see0') : (n === 1 ? T('act_see1') : T('act_see', { n }));
-            return shell(T('act_sheet_cat'), `<div class="mi-act-cats">${all}${shownCats().map(item).join('')}</div><div class="row"><button type="button" class="mi-btn ghost" data-act="act-cat-clear">${esc(T('act_clear'))}</button><button type="button" class="mi-btn" data-act="act-cat-apply">${esc(label)}</button></div>`);
-        }
-        const dr = A.draft;
-        const period = (key) => `<button type="button" class="mi-act-opt${dr.period === key ? ' sel' : ''}" data-act="act-period" data-value="${key}" aria-pressed="${dr.period === key ? 'true' : 'false'}">${esc(T(`act_p_${key}`))}</button>`;
-        return shell(T('act_sheet_opts'), `<button type="button" class="mi-act-switch" data-act="act-only-toggle" role="switch" aria-checked="${dr.only ? 'true' : 'false'}"><span><b>${esc(T('act_only_attn'))}</b><small>${esc(T('act_only_attn_hint'))}</small></span><i class="mi-act-sw${dr.only ? ' on' : ''}" aria-hidden="true"></i></button>
-            <div class="mi-act-group"><b>${esc(T('act_period'))}</b><div class="mi-act-opts">${['month', '3m', 'all'].map(period).join('')}</div></div>
-            <button type="button" class="mi-btn ghost block" data-act="act-download" ${A.dl ? 'disabled' : ''}>${esc(A.dl ? T('act_dl_busy') : T('act_download'))}</button>
-            <button type="button" class="mi-btn block" data-act="act-opts-apply">${esc(T('act_done'))}</button>`);
     }
     const view = () => (A.screen === 'detail' && A.sel ? detailView() : listView());
 
+    // Lo que el Calendario necesita de aquí: cómo se dice cada fila de la capa «Actividad» (la misma frase que en esta pestaña, sin montos) y de dónde viene
+    function describeCal(it) {
+        const ev = { kind: it.evKind, cat: it.cat, type: it.type, svc: it.svc, params: it.params || {}, status: it.astatus || '', attn: !!it.attn, at: '', key: it.key };
+        const d = describe(ev);
+        return { title: d.title, detail: d.detail, chip: d.chip, src: catText(it.cat), typeName: it.type ? T(`af_t_${it.type}`) : '' };
+    }
+
     // ---- acciones ----
-    const findEv = (key) => { const d = A.data; return d ? (d.attn.find((x) => x.key === key) || d.items.find((x) => x.key === key) || null) : null; };
+    const findEv = (key) => { const d = A.data; const r = A.range; return (d ? (d.attn.find((x) => x.key === key) || d.items.find((x) => x.key === key)) : null) || (r && r.items ? r.items.find((x) => x.key === key) : null) || null; };
+    function setView(v) {
+        if (!['list', 'month', 'week'].includes(v) || A.view === v) return;
+        A.view = v; H.store.set(viewKey(), v); A.range = null;
+        if (v !== 'list') { if (!A.day) A.day = todayYmd(); A.ym = A.day.slice(0, 7); }
+        H.render(); refresh();
+        const b = document.querySelector(`[data-act="act-view"][data-value="${v}"]`); if (b) b.focus();
+    }
+    function moveTo(day) { A.day = day; A.ym = day.slice(0, 7); A.range = null; H.render(); loadRange(); }
     function click(a, b) {
         const act = typeof a === 'string' ? a : (a && a.dataset ? a.dataset.act : '');
         const el = typeof a === 'string' ? b : a;
         const val = el && el.dataset ? el.dataset.value : '';
+        if (F.click(act, el)) return;
         switch (act) {
-            case 'act-cat-open': A.sheet = 'cat'; A.draft = { cats: [...A.cats], only: A.onlyAttn, period: A.period }; H.render(); loadSummary(); focusSoon('.mi-act-sheet .mi-act-cat'); break;
-            case 'act-opts-open': A.sheet = 'opts'; A.draft = { cats: [...A.cats], only: A.onlyAttn, period: A.period }; H.render(); focusSoon('.mi-act-sheet .mi-act-switch'); break;
-            case 'act-sheet-close': closeSheet(); break;
-            case 'act-cat-toggle': if (A.draft) { A.draft.cats = A.draft.cats.includes(val) ? A.draft.cats.filter((c) => c !== val) : [...A.draft.cats, val]; renderKeep(); } break;
-            case 'act-cat-clear': if (A.draft) { A.draft.cats = []; renderKeep(); } break;
-            case 'act-cat-apply': { if (A.draft) { A.cats = CATS.filter((c) => A.draft.cats.includes(c)); } A.sheet = null; A.data = null; H.render(); load(); focusSoon('[data-act="act-cat-open"]'); break; }
-            case 'act-only-toggle': if (A.draft) { A.draft.only = !A.draft.only; renderKeep(); } break;
-            case 'act-period': if (A.draft && ['month', '3m', 'all'].includes(val)) { A.draft.period = val; renderKeep(); } break;
-            case 'act-opts-apply': { if (A.draft) { A.onlyAttn = A.draft.only; A.period = A.draft.period; } A.sheet = null; A.data = null; A.sum = null; H.render(); load(); focusSoon('[data-act="act-opts-open"]'); break; }
-            case 'act-clear-filters': A.cats = []; A.onlyAttn = false; A.period = 'all'; A.sum = null; A.data = null; H.render(); load(); break;
+            case 'act-view': setView(val); break;
+            case 'act-prev': case 'act-next': {
+                const k = act === 'act-prev' ? -1 : 1;
+                if (A.view === 'month') { const ym = addMonth(A.ym, k); moveTo(ym === todayYmd().slice(0, 7) ? todayYmd() : `${ym}-01`); } else moveTo(addDay(A.day, k * 7));
+                break;
+            }
+            case 'act-today': moveTo(todayYmd()); break;
+            case 'act-day': { const d = el.dataset.day; if (!ymdDate(d)) break; if (A.view === 'month' && d.slice(0, 7) !== A.ym) { moveTo(d); break; } A.day = d; H.render(); break; }
+            case 'act-open-cal': { const c = cal(); if (c && c.openDay) c.openDay(el.dataset.day); break; }
+            case 'act-clear-filters': F.set('act', {}); refilter(); break;
             case 'act-more': more(); break;
-            case 'act-reload': A.data = null; A.error = ''; H.render(); load(); break;
+            case 'act-reload': A.data = null; A.range = null; A.error = ''; H.render(); refresh(); break;
             case 'act-open': { const ev = findEv(el.dataset.key); if (ev) { A.scrollY = window.scrollY; A.sel = ev; A.screen = 'detail'; H.render(); window.scrollTo(0, 0); } break; }
             case 'act-back': { A.screen = 'list'; A.sel = null; H.render(); window.scrollTo(0, A.scrollY || 0); break; }
             case 'act-go': { const ev = findEv(el.dataset.key) || A.sel; if (ev) go(ev.cat === 'note' ? { service: 'note' } : ev.target); break; }
-            case 'act-download': { // lo que se descarga es lo que la persona dejó marcado en la hoja (también se aplica a la lista de atrás)
-                if (A.draft && (A.draft.only !== A.onlyAttn || A.draft.period !== A.period)) { A.onlyAttn = A.draft.only; A.period = A.draft.period; A.sum = null; A.data = null; load(); }
-                download(); break;
-            }
+            case 'act-download': download(); break;
             default: break;
         }
     }
-    const submit = () => {};
-    const input = () => false;
-    const change = () => false;
-    return { visible, view, enter, badge, click, submit, input, change, afterMe, reset };
+    const submit = (form) => F.submit(form);
+    const input = (event) => F.input(event);
+    const change = (event) => F.change(event);
+    // Teclado: Tab no se sale de la hoja de filtros mientras está abierta
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Tab' || !S.modal || S.modal.type !== 'act-sheet') return;
+        const sheet = document.querySelector('.mi-actf-sheet'); if (!sheet) return;
+        const items = [...sheet.querySelectorAll('button:not([disabled]), input:not([disabled])')]; if (!items.length) return;
+        const first = items[0]; const last = items[items.length - 1];
+        if (!sheet.contains(document.activeElement)) { event.preventDefault(); first.focus(); }
+        else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
+    return { visible, view, enter, badge, click, submit, input, change, afterMe, reset, modal: F.modal, openDay, describeCal, typeColor, filters: F };
 };
 })();

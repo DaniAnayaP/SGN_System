@@ -21,13 +21,13 @@ module.exports = function registerEndPhrasesRoutes(app, deps) {
         res.json(store.todayFor(q(req, 'd'), q(req, 'lang')));
     });
     // Los avisos de la frase del día de UNA persona. Nada antes de que ella existiera (una cuenta nueva no recibe las frases de días pasados).
-    function noticesFor(person, nowMs = Date.now()) {
+    function noticesFor(person, nowMs = Date.now(), days = NOTICE_DAYS) { // `days`: la campana y el teléfono usan hoy y ayer; Actividad pide más días atrás
         const out = [];
         try {
             const tz = time.deviceTz(endPersons ? endPersons.pushDevices(person.id) : []);
             const today = time.localYmd(nowMs, tz);
             const created = Date.parse(person.createdAt || '') || 0;
-            for (let i = 0; i < NOTICE_DAYS; i += 1) {
+            for (let i = 0; i < days; i += 1) {
                 const date = time.addDays(today, -i);
                 const at = time.zonedIso(date, time.MORNING, tz);
                 if (Date.parse(at) > nowMs || Date.parse(at) < created) continue; // todavía no es su hora, o la cuenta es más nueva

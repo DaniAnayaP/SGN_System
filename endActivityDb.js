@@ -16,10 +16,14 @@
 //   Las fechas se leen en el formato de cada tabla (ISO con «Z» o «2026-12-12 10:30:00») y salen SIEMPRE en UTC con «Z». «Por atender» (attn) = lo que pide una acción de la persona (ver `attn` de cada fuente).
 // Lo único que ESCRIBE es logEvent (ec_person_events, hasta 300 por persona, se borra con la cuenta). Nunca lanza: un fallo al anotar no puede romper la acción de verdad.
 // ---------------------------------------------------------------------------
-const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'biz', 'learn', 'acct', 'dates', 'note'];
+// 2026-12-21 (Actividad como calendario y filtros): 'app' = App en el celular (aviso en un teléfono, ícono, nombre, instalación), 'phr' = la frase del día y 'upd' = actualizaciones del sistema; las dos últimas no viven en una tabla: las arma endActivityRoutes.js
+const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'biz', 'learn', 'acct', 'app', 'dates', 'phr', 'upd', 'note'];
+// Los SIETE TIPOS que ve la persona (cada uno con su color) y el SERVICIO de cada fuente (solo los de «Mis servicios»). Un tipo junta varias categorías; el tipo de un aviso de la campana se decide por su origen (endActivityRoutes.js)
+const TYPES = ['sv', 'al', 'ce', 'fr', 'ac', 'pe', 'ap'];
+const SVCS = ['fin', 'inv', 'space', 'loan', 'opp'];
 // Lo que se anota en ec_person_events y a qué categoría pertenece (cualquier otro tipo se rechaza)
 const EVENT_CAT = {
-    account_created: 'acct', pin_set: 'acct', pin_changed: 'acct', pin_reset_code: 'acct', pin_reset_support: 'acct', sessions_closed: 'acct', photo_set: 'acct', photo_removed: 'acct', photo_deleted: 'acct', lock_settings: 'acct', push_on: 'acct', push_off: 'acct', push_prefs: 'acct', icon_set: 'acct', icon_removed: 'acct', phone_verified: 'acct', support_sent: 'acct', support_reply: 'acct', support_resolved: 'acct', support_reopened: 'acct',
+    account_created: 'acct', pin_set: 'acct', pin_changed: 'acct', pin_reset_code: 'acct', pin_reset_support: 'acct', sessions_closed: 'acct', photo_set: 'acct', photo_removed: 'acct', photo_deleted: 'acct', lock_settings: 'acct', push_on: 'app', push_off: 'app', push_prefs: 'app', icon_set: 'app', icon_removed: 'app', phone_verified: 'acct', support_sent: 'acct', support_reply: 'acct', support_resolved: 'acct', support_reopened: 'acct', app_installed: 'app', app_renamed: 'app', profile_basic: 'acct', profile_about: 'acct', profile_invest: 'acct', profile_entity: 'acct',
     biz_linked: 'biz', biz_unlinked: 'biz',
     date_started: 'dates', // Novedades (2026-12-17): la fecha especial que empezó (festiva o de SGN); solo se mira
 };
@@ -72,14 +76,14 @@ module.exports = function createEndActivityDb(db) {
     // ts = expresión SQL de la hora del evento; key = expresión SQL del identificador estable (también desempata el orden); base = filtro de la persona (los «?» se llenan con baseArgs)
     const eventIn = (cat) => Object.keys(EVENT_CAT).filter((k) => EVENT_CAT[k] === cat).map((k) => `'${k}'`).join(', ');
     const SOURCES = [
-        { id: 'fin_mov', cat: 'fin', fmt: 'A', from: 'ec_fin_movements', base: 'person_id = ? AND space_id IS NULL', baseArgs: (p) => [p], ts: 'created_at', key: "('fin:' || id)",
+        { id: 'fin_mov', type: 'sv', svc: 'fin', cat: 'fin', fmt: 'A', from: 'ec_fin_movements', base: 'person_id = ? AND space_id IS NULL', baseArgs: (p) => [p], ts: 'created_at', key: "('fin:' || id)",
             select: 'id, kind, amount_cents, category, account, note, occurred_on, has_receipt',
             map: (r) => ({ kind: r.kind === 'income' ? 'fin_income' : 'fin_expense', amountCents: r.amount_cents, attn: false, target: { service: 'fin' }, params: { category: r.category, account: r.account, note: r.note || '', date: r.occurred_on, receipt: !!r.has_receipt } }) },
-        { id: 'fin_goal', cat: 'fin', fmt: 'A', from: 'ec_fin_goals', base: 'person_id = ? AND space_id IS NULL', baseArgs: (p) => [p], ts: 'created_at', key: "('fing:' || id)",
+        { id: 'fin_goal', type: 'sv', svc: 'fin', cat: 'fin', fmt: 'A', from: 'ec_fin_goals', base: 'person_id = ? AND space_id IS NULL', baseArgs: (p) => [p], ts: 'created_at', key: "('fing:' || id)",
             select: 'id, name, target_cents, saved_cents',
             map: (r) => ({ kind: 'fin_goal', amountCents: r.target_cents, attn: false, target: { service: 'fin' }, params: { name: r.name, savedCents: r.saved_cents } }) },
         // Facturas: la tarjeta cambia de hora cuando la persona la toca (updated_at). «Por atender»: sigue por pedir/pedida y el plazo se cierra en ≤7 días (los «sin límite» no cuentan), o tiene un problema.
-        { id: 'inv_exp', cat: 'inv', fmt: 'A', from: 'ec_inv_expenses', base: 'person_id = ?', baseArgs: (p) => [p], ts: 'COALESCE(updated_at, created_at)', key: "('inv:' || id)",
+        { id: 'inv_exp', type: 'sv', svc: 'inv', cat: 'inv', fmt: 'A', from: 'ec_inv_expenses', base: 'person_id = ?', baseArgs: (p) => [p], ts: 'COALESCE(updated_at, created_at)', key: "('inv:' || id)",
             select: 'id, amount_cents, category, status, purchased_on, deadline_on, requested_at, invoiced_at, created_at, updated_at, problem',
             // Cuenta › Notificaciones › «Facturas» apagada (ctx.invoiceAttn === false): la factura sigue en el historial pero ya no «pide atención» ni cuenta en el número
             attn: (ctx) => (ctx.invoiceAttn === false ? { sql: '0', args: [] } : { sql: `(status IN ('to_request', 'requested') AND deadline_on <> '${NO_LIMIT}' AND deadline_on >= ? AND deadline_on <= ?) OR status = 'problem'`, args: [ctx.today, ctx.soon] }),
@@ -95,14 +99,14 @@ module.exports = function createEndActivityDb(db) {
                         r.status === 'problem' || r.status === 'no_invoice' ? { code: `inv_${r.status}`, at: isoA(r.updated_at || r.created_at) } : null]),
                 };
             } },
-        { id: 'inv_mail', cat: 'inv', fmt: 'A', from: 'ec_inv_mail_req', base: 'person_id = ?', baseArgs: (p) => [p], ts: 'created_at', key: "('invm:' || id)",
+        { id: 'inv_mail', type: 'sv', svc: 'inv', cat: 'inv', fmt: 'A', from: 'ec_inv_mail_req', base: 'person_id = ?', baseArgs: (p) => [p], ts: 'created_at', key: "('invm:' || id)",
             select: 'id, expense_id, state, stop_reason, created_at, first_sent_at, stopped_at',
             map: (r) => ({
                 kind: 'inv_mail', status: r.state, attn: false, target: { service: 'inv' }, params: { reason: r.stop_reason || '', sent: !!r.first_sent_at },
                 steps: steps([{ code: 'mail_created', at: isoA(r.created_at) }, { code: 'mail_sent', at: isoA(r.first_sent_at) }, { code: 'mail_stopped', at: isoA(r.stopped_at) }]),
             }) },
         // Adelanto de quincena (hora en formato «B»): la hora de la tarjeta es la del último cambio
-        { id: 'adv', cat: 'adv', fmt: 'B', from: 'ec_adv_requests', base: 'person_id = ?', baseArgs: (p) => [p],
+        { id: 'adv', type: 'sv', svc: 'loan', cat: 'adv', fmt: 'B', from: 'ec_adv_requests', base: 'person_id = ?', baseArgs: (p) => [p],
             ts: 'MAX(requested_at, COALESCE(decided_at, requested_at), COALESCE(deducted_at, requested_at), COALESCE(cancelled_at, requested_at))', key: "('adv:' || id)",
             select: 'id, status, amount_pesos, cost_pesos, pay_date, requested_at, decided_at, deducted_at, cancelled_at',
             map: (r) => ({
@@ -110,7 +114,7 @@ module.exports = function createEndActivityDb(db) {
                 steps: steps([{ code: 'adv_requested', at: isoB(r.requested_at) }, { code: r.status === 'rejected' ? 'adv_rejected' : 'adv_approved', at: isoB(r.decided_at) }, { code: 'adv_deducted', at: isoB(r.deducted_at) }, { code: 'adv_cancelled', at: isoB(r.cancelled_at) }]),
             }) },
         // Préstamos con aliado. «Por atender»: con atraso (la persona tiene que pagar)
-        { id: 'loan', cat: 'loan', fmt: 'B', from: 'ec_loan_requests', base: 'person_id = ?', baseArgs: (p) => [p],
+        { id: 'loan', type: 'sv', svc: 'loan', cat: 'loan', fmt: 'B', from: 'ec_loan_requests', base: 'person_id = ?', baseArgs: (p) => [p],
             ts: 'MAX(requested_at, COALESCE(reviewed_at, requested_at), COALESCE(human_review_at, requested_at), COALESCE(decided_at, requested_at), COALESCE(deposited_at, requested_at), COALESCE(closed_at, requested_at), COALESCE(cancelled_at, requested_at))', key: "('loan:' || id)",
             select: 'id, status, ally_name, amount_pesos, terms, cuota_pesos, requested_at, reviewed_at, human_review_at, decided_at, deposited_at, closed_at, cancelled_at',
             attn: () => ({ sql: "status = 'late'", args: [] }),
@@ -120,7 +124,7 @@ module.exports = function createEndActivityDb(db) {
                     { code: 'loan_deposited', at: isoB(r.deposited_at) }, { code: 'loan_paid', at: r.status === 'paid' ? isoB(r.closed_at) : '' }, { code: 'loan_cancelled', at: isoB(r.cancelled_at) }]),
             }) },
         // Oportunidades: ofertas donde mostró interés. «Por atender»: la invitaron a conversar
-        { id: 'opp', cat: 'opp', fmt: 'A', from: 'ec_opp_interests i JOIN ec_opp_offers o ON o.id = i.offer_id', base: 'i.person_id = ?', baseArgs: (p) => [p],
+        { id: 'opp', type: 'sv', svc: 'opp', cat: 'opp', fmt: 'A', from: 'ec_opp_interests i JOIN ec_opp_offers o ON o.id = i.offer_id', base: 'i.person_id = ?', baseArgs: (p) => [p],
             ts: 'MAX(i.created_at, COALESCE(i.updated_at, i.created_at), COALESCE(i.handled_at, i.created_at))', key: "('opp:' || i.id)",
             select: 'i.id AS id, i.status AS status, i.amount_cents AS amount_cents, i.created_at AS created_at, i.updated_at AS updated_at, i.handled_at AS handled_at, o.name AS offer_name, o.issuer_name AS issuer_name',
             attn: () => ({ sql: "i.status = 'invited'", args: [] }),
@@ -129,7 +133,7 @@ module.exports = function createEndActivityDb(db) {
                 steps: steps([{ code: 'opp_interest', at: isoA(r.created_at) }, r.status === 'interest' ? null : { code: `opp_${r.status}`, at: isoA(r.status === 'withdrawn' ? (r.updated_at || r.handled_at) : (r.handled_at || r.updated_at)) }]),
             }) },
         // Espacios: solo lo que la persona hizo (actor) o le hicieron (subject), y solo mientras fue miembro (como su historial: hasta que salió o la quitaron). Sin nombres de otras personas.
-        { id: 'space', cat: 'space', fmt: 'B', gate: (ctx) => !!ctx.spacesVisible,
+        { id: 'space', type: 'sv', svc: 'space', cat: 'space', fmt: 'B', gate: (ctx) => !!ctx.spacesVisible,
             from: 'ec_space_log l JOIN ec_space_members m ON m.space_id = l.space_id JOIN ec_space_spaces s ON s.id = l.space_id',
             base: "m.person_id = ? AND (l.actor_id = ? OR l.subject_id = ?) AND (m.status = 'active' OR m.left_at IS NULL OR l.at <= m.left_at)", baseArgs: (p) => [p, p, p], ts: 'l.at', key: "('sp:' || l.id)",
             select: 'l.id AS id, l.kind AS kind, l.actor_id AS actor_id, l.subject_id AS subject_id, l.detail AS detail, l.space_id AS space_id, s.name AS space_name, s.currency AS space_currency',
@@ -143,22 +147,29 @@ module.exports = function createEndActivityDb(db) {
                 };
             } },
         // Negocios ligados (los que ya se quitaron quedan en ec_person_events)
-        { id: 'biz_link', cat: 'biz', fmt: 'A', from: 'ec_person_links', base: 'person_id = ?', baseArgs: (p) => [p], ts: 'created_at', key: "('biz:' || id)",
+        { id: 'biz_link', type: 'al', svc: '', cat: 'biz', fmt: 'A', from: 'ec_person_links', base: 'person_id = ?', baseArgs: (p) => [p], ts: 'created_at', key: "('biz:' || id)",
             select: 'id, client_id',
             map: (r) => ({ kind: 'biz_linked', attn: false, target: { service: 'biz' }, params: { linkId: r.id }, clientId: r.client_id }) },
-        { id: 'biz_ev', cat: 'biz', fmt: 'A', from: 'ec_person_events', base: `person_id = ? AND kind IN (${eventIn('biz')})`, baseArgs: (p) => [p], ts: 'created_at', key: "('ev:' || id)",
+        { id: 'biz_ev', type: 'al', svc: '', cat: 'biz', fmt: 'A', from: 'ec_person_events', base: `person_id = ? AND kind IN (${eventIn('biz')})`, baseArgs: (p) => [p], ts: 'created_at', key: "('ev:' || id)",
             select: 'id, kind, params',
             map: (r) => ({ kind: r.kind, attn: false, target: { service: 'biz' }, params: parseJson(r.params) }) },
         // Aprender: los videos que marcó como vistos (solo de negocios que sigue teniendo ligados y que no ocultaron el video)
-        { id: 'learn', cat: 'learn', fmt: 'B', gate: (ctx) => !!ctx.learnVisible,
+        { id: 'learn', type: 'al', svc: '', cat: 'learn', fmt: 'B', gate: (ctx) => !!ctx.learnVisible,
             from: 'ec_learn_seen s JOIN ec_learn_videos v ON v.id = s.video_id',
             base: 's.person_id = ? AND v.hidden = 0 AND v.client_id IN (SELECT client_id FROM ec_person_links WHERE person_id = ?)', baseArgs: (p) => [p, p], ts: 's.seen_at', key: "('ln:' || s.video_id)",
             select: 's.video_id AS id, v.title AS title',
             map: (r) => ({ kind: 'learn_seen', attn: false, target: { service: 'learn' }, params: { title: r.title } }) },
-        // (2026-12-20) Las fechas especiales que empezaron ya NO salen en Actividad: son de «Novedades». El registro sigue guardado en ec_person_events, solo no se muestra.
-        { id: 'acct_ev', cat: 'acct', fmt: 'A', from: 'ec_person_events', base: `person_id = ? AND kind IN (${eventIn('acct')})`, baseArgs: (p) => [p], ts: 'created_at', key: "('ev:' || id)",
+        // Celebraciones (2026-12-21: vuelven como tipo FILTRABLE y apagado de entrada): el registro de «la fecha especial que empezó», anotado una sola vez cuando la persona la vio en Novedades (kind date_started)
+        { id: 'dates_ev', type: 'ce', svc: '', cat: 'dates', fmt: 'A', from: 'ec_person_events', base: `person_id = ? AND kind IN (${eventIn('dates')})`, baseArgs: (p) => [p], ts: 'created_at', key: "('ev:' || id)",
+            select: 'id, kind, params',
+            map: (r) => ({ kind: r.kind, attn: false, target: { service: 'dates' }, params: parseJson(r.params) }) },
+        // Mi perfil (pe): cuenta, PIN, foto, «Sobre mí», razones sociales, soporte… y App en el celular (ap): avisos del teléfono, ícono, nombre, instalación. Las dos salen de ec_person_events, separadas por tipo de registro
+        { id: 'acct_ev', type: 'pe', svc: '', cat: 'acct', fmt: 'A', from: 'ec_person_events', base: `person_id = ? AND kind IN (${eventIn('acct')})`, baseArgs: (p) => [p], ts: 'created_at', key: "('ev:' || id)",
             select: 'id, kind, params',
             map: (r) => ({ kind: r.kind, attn: false, target: { service: 'acct' }, params: parseJson(r.params) }) },
+        { id: 'app_ev', type: 'ap', svc: '', cat: 'app', fmt: 'A', from: 'ec_person_events', base: `person_id = ? AND kind IN (${eventIn('app')})`, baseArgs: (p) => [p], ts: 'created_at', key: "('ev:' || id)",
+            select: 'id, kind, params',
+            map: (r) => ({ kind: r.kind, attn: false, target: { service: 'app' }, params: parseJson(r.params) }) },
     ];
 
     const cache = new Map();
@@ -167,11 +178,14 @@ module.exports = function createEndActivityDb(db) {
     function where(src, personId, o) {
         const parts = [src.base]; const args = src.baseArgs(personId);
         if (o.since) { parts.push(`${src.ts} >= ?`); args.push(conv(src, o.since)); }
+        if (o.until) { parts.push(`${src.ts} < ?`); args.push(conv(src, o.until)); } // «hasta» (sin incluirlo): lo usan Mes, Semana y las fechas a elegir
         if (o.before) { const t = conv(src, o.before.ts); parts.push(`(${src.ts} < ? OR (${src.ts} = ? AND ${src.key} < ?))`); args.push(t, t, o.before.key); }
         if (src.attn && o.attn !== 'all') { const a = src.attn(o.ctx); parts.push(o.attn === 'only' ? `COALESCE((${a.sql}), 0)` : `NOT COALESCE((${a.sql}), 0)`); args.push(...a.args); }
         return { sql: parts.join(' AND '), args };
     }
-    const usable = (src, o) => (!o.cats || o.cats.includes(src.cat)) && (!src.gate || src.gate(o.ctx)) && !(o.attn === 'only' && !src.attn);
+    // Los servicios (o.svcs) solo recortan lo del tipo «Mis servicios»: los demás tipos no tienen servicio
+    const typeOk = (type, svc, o) => (!o.types || o.types.includes(type)) && !(type === 'sv' && o.svcs && o.svcs.length && !o.svcs.includes(svc));
+    const usable = (src, o) => (!o.cats || o.cats.includes(src.cat)) && typeOk(src.type, src.svc, o) && (!src.gate || src.gate(o.ctx)) && !(o.attn === 'only' && !src.attn);
 
     // Las tarjetas más nuevas de cada fuente (hasta `limit` de cada una), ya juntas y ordenadas de la más nueva a la más vieja.
     //   o = { cats?: [...], since?: ISO, before?: { ts, key }, attn: 'all'|'only'|'exclude', limit, ctx: { personId, today, soon, spacesVisible, learnVisible } }
@@ -183,7 +197,7 @@ module.exports = function createEndActivityDb(db) {
             const rows = prep(`SELECT ${src.select}, ${src.ts} AS _ts, ${src.key} AS _key FROM ${src.from} WHERE ${w.sql} ORDER BY ${src.ts} DESC, ${src.key} DESC LIMIT ?`).all(...w.args, o.limit);
             for (const r of rows) {
                 const ev = src.map(r, o.ctx);
-                out.push({ ...ev, key: r._key, cat: src.cat, at: src.fmt === 'B' ? isoB(r._ts) : isoA(r._ts), attn: o.attn === 'only' ? true : o.attn === 'exclude' ? false : !!ev.attn });
+                out.push({ ...ev, key: r._key, cat: src.cat, type: src.type, svc: src.svc, at: src.fmt === 'B' ? isoB(r._ts) : isoA(r._ts), attn: o.attn === 'only' ? true : o.attn === 'exclude' ? false : !!ev.attn });
             }
         }
         out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : (a.key < b.key ? 1 : a.key > b.key ? -1 : 0)));
@@ -195,8 +209,9 @@ module.exports = function createEndActivityDb(db) {
         for (const cat of CATS) by[cat] = { n: 0, attn: 0 };
         for (const src of SOURCES) {
             if (o.cats && !o.cats.includes(src.cat)) continue;
+            if (!typeOk(src.type, src.svc, o)) continue;
             if (src.gate && !src.gate(o.ctx)) continue;
-            const wn = where(src, personId, { since: o.since, attn: 'exclude', ctx: o.ctx });
+            const wn = where(src, personId, { since: o.since, until: o.until, attn: 'exclude', ctx: o.ctx });
             by[src.cat].n += prep(`SELECT COUNT(*) AS n FROM ${src.from} WHERE ${wn.sql}`).get(...wn.args).n;
             if (src.attn) {
                 const wa = where(src, personId, { attn: 'only', ctx: o.ctx });
@@ -214,7 +229,9 @@ module.exports = function createEndActivityDb(db) {
             return logEvent(pid, kind, { ...(params || {}), u }, at);
         } catch { return false; }
     }
-    return { logEvent, logEventOnce, list, counts, CATS, EVENT_CAT, MAX_EVENTS, SOON_DAYS, NO_LIMIT, addDays };
+    return { logEvent, logEventOnce, list, counts, CATS, TYPES, SVCS, typeOk, EVENT_CAT, MAX_EVENTS, SOON_DAYS, NO_LIMIT, addDays };
 };
 module.exports.CATS = CATS;
+module.exports.TYPES = TYPES;
+module.exports.SVCS = SVCS;
 module.exports.EVENT_CAT = EVENT_CAT;

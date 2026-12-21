@@ -17,6 +17,7 @@ const eo = require('./endOpportunities');
 
 module.exports = function registerEndOpportunitiesRoutes(app, deps) {
     const { rateLimit, endOpportunities: opp, endLoan: loan, access, withPerson, secure, pageLimiter, logSaasTableChange } = deps;
+    const logAct = deps.logAct || (() => false); // Actividad: anota «cambiaste tu perfil de inversionista» (nunca cambia lo que responde la ruta)
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const interestLimiter = limiter(10 * 60 * 1000, 20);
     const profileLimiter = limiter(10 * 60 * 1000, 30);
@@ -71,7 +72,9 @@ module.exports = function registerEndOpportunitiesRoutes(app, deps) {
     app.put('/api/public/mi/opp/profile', ...read, profileLimiter, (req, res) => {
         const parsed = eo.readProfile(req.body);
         if (parsed.code) return bad(res, parsed.code);
-        res.json({ profile: profileBody(opp.saveProfile(personId(req), parsed.fields)) });
+        const saved = opp.saveProfile(personId(req), parsed.fields);
+        logAct(personId(req), 'profile_invest');
+        res.json({ profile: profileBody(saved) });
     });
 
     // ---- «Me interesa» ----

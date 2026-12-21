@@ -231,8 +231,10 @@ const BY_ACT = {
     'cal-open': 'svc_open', 'cal-umbral': 'cal_umbral', 'cal-tab': 'cal_tab', 'cal-prev': 'cal_prev', 'cal-next': 'cal_next', 'cal-today': 'cal_today', 'cal-day': 'cal_day', 'cal-day-open': 'cal_day', 'cal-new': 'cal_new', 'cal-ev': 'cal_ev', 'cal-notes': 'cal_notes', 'cal-mode': 'cal_mode', 'cal-more': 'cal_more', 'cal-layer': 'cal_layer', 'cal-filter': 'cal_filter', 'cal-retry': 'cal_retry',
     'cal-color': 'cal_color', 'cal-remind': 'cal_remind', 'cal-clear': 'cal_clear', 'cal-cancel': 'cal_cancel', 'cal-del-ask': 'cal_delask', 'cal-download': 'cal_download', 'cal-data-ask': 'cal_datadel', 'cal-queue-ask': 'cal_queue', 'cal-failed-discard': 'cal_failed', 'cal-del-do': 'cal_del_do', 'cal-discard-do': 'cal_discard_do', 'cal-queue-discard-do': 'cal_queue_do', 'cal-logout-do': 'cal_logout_do',
     'cal-view': 'cal_view', 'cal-ym': 'cal_ym', 'cal-open-day': 'cal_openday', 'cal-cmp-start': 'cal_cmp', 'cal-cmp-exit': 'cal_cmpexit', 'cal-cmp-rm': 'cal_cmprm', 'cal-cmp-pick': 'cal_cmppick',
-    'act-cat-open': 'act_cat', 'act-opts-open': 'act_opts', 'act-download': 'act_download',
+    'act-download': 'act_download',
 };
+// Actividad como calendario y filtros (2026-12-21): los botones de mi-act.js y de la hoja de mi-actfilter.js (sus explicaciones m_af_* viven en esos dos archivos); «cal-act-all» es de mi-cal.js (m_cal_actall)
+Object.assign(BY_ACT, { 'act-view': 'af_view', 'act-prev': 'af_prev', 'act-next': 'af_next', 'act-today': 'af_today', 'act-day': 'af_day', 'act-open-cal': 'af_opencal', 'act-ty': 'af_ty', 'act-f-open': 'af_open', 'act-f-close': 'af_close', 'act-f-ty': 'af_fty', 'act-f-svc': 'af_fsvc', 'act-f-when': 'af_fwhen', 'act-f-st': 'af_fst', 'act-f-mo': 'af_fmo', 'act-f-clear': 'af_clear', 'act-f-apply': 'af_apply', 'act-f-saved': 'af_saved', 'act-f-saved-del': 'af_saved_del', 'act-f-save': 'af_save', 'act-f-save-do': 'af_save_do', 'act-f-save-cancel': 'af_save_cancel', 'cal-act-all': 'cal_actall' });
 // Mi perfil (Perfil único, 2026-12-20): los botones de mi-profile.js; sus explicaciones (m_pf_*) viven en ese archivo
 Object.assign(BY_ACT, { 'pf-open': 'pf_open', 'pf-back': 'pf_back', 'inv-pf-back': 'pf_back', 'pf-stage': 'pf_stage', 'pf-taste': 'pf_taste', 'pf-reco': 'pf_reco', 'pf-download': 'pf_download', 'pf-erase-ask': 'pf_erase', 'pf-erase-do': 'pf_erase_do' });
 // Conecta (2026-12-19, pieza 1): la bandeja y la conversación con el negocio (mi-conn.js); cada botón trae su explicación (m_conn_*)
@@ -243,7 +245,7 @@ Object.assign(BY_ACT, { 'conn-open': 'svc_open', 'conn-umbral': 'conn_umbral', '
 const TABS = ['home', 'services', 'allies', 'news', 'act', 'me'];
 // Los botones que solo cambian de pantalla: su explicación trae «Ir ahí» (así se puede recorrer toda la app con el Modo ayuda prendido)
 const NAV = new Set(['tab', 'me-open', 'me-back', 'al-open', 'al-home-open', 'al-back', 'svc-open', 'svc-consent', 'svc-back', 'fin-open', 'fin-home', 'fin-sub', 'fin-item-open', 'fin-item-back', 'fin-item-new', 'fin-item-edit', 'fin-item-form-back', 'fin-ev-open', 'fin-val-open', 'inv-open', 'inv-home', 'svcnav-umbral', 'svcnav-more', 'inv-main', 'inv-ents', 'sp-sub', 'sp-list', 'adv-section', 'ln-section', 'ln-pick', 'ln-back-home', 'ln-back-pick', 'adv-pick', 'adv-back-home', 'adv-back-pick', 'opp-open', 'opp-pick', 'opp-back', 'opp-back-detail', 'opp-back-pick', 'opp-profile', 'opp-profile-back', 'learn-back', 'sp-open', 'sp-open-space', 'nt-open', 'nt-umbral', 'nt-tab', 'nt-open-note', 'nt-back', 'nt-cat-open', 'cal-open', 'cal-umbral', 'cal-tab', 'cal-day-open', 'cal-view', 'cal-ym', 'cal-open-day', 'notices-back', 'act-back', 'dt-news', 'dt-more', 'dt-disc', 'dt-next', 'dt-see', 'dt-fest', 'dt-back', 'nt-sh-open', 'nt-sh-note', 'nt-sh-back']);
-['conn-open', 'conn-umbral', 'conn-tab', 'conn-back', 'conn-thread', 'conn-start', 'pf-open', 'pf-back', 'inv-pf-back'].forEach((a) => NAV.add(a)); // Conecta: los botones que solo cambian de pantalla traen «Ir ahí»
+['conn-open', 'conn-umbral', 'conn-tab', 'conn-back', 'conn-thread', 'conn-start', 'pf-open', 'pf-back', 'inv-pf-back', 'act-open-cal', 'cal-act-all'].forEach((a) => NAV.add(a)); // Conecta: los botones que solo cambian de pantalla traen «Ir ahí»
 
 window.MiHelp = function MiHelp(H) {
     const { S, T, esc } = H;
@@ -440,6 +442,7 @@ window.MiHelp = function MiHelp(H) {
         const act = el.dataset ? el.dataset.act : '';
         if (act === 'tab' && TABS.includes(el.dataset.tab)) return `tab_${el.dataset.tab}`;
         if (act === 'me-open' && el.dataset.view) { const k = `me_${el.dataset.view.replace(/^me-/, '')}`; return TXT.es[`m_${k}`] ? k : ''; }
+        if ((act === 'act-ty' || act === 'act-f-ty') && el.dataset.value === 'all') return 'af_all'; // «Todo» de los tipos de Actividad
         if (act && BY_ACT[act]) return BY_ACT[act];
         return '';
     }

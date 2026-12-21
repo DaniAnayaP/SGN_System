@@ -333,7 +333,7 @@ const nt = typeof window.MiNotes === 'function'
     : null;
 // Calendario (Daniel, 2026-12-18; pieza 3a): el noveno servicio de UMBRAL. mi-cal.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin el servicio. Dentro del Calendario la barra de abajo es la del servicio (cl.nav()). Lo que viene de Notas se abre con openNotes.
 const cl = typeof window.MiCal === 'function'
-    ? window.MiCal({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), goUmbral: () => gotoTab('home'), openNotes: () => { if (nt && nt.visible()) nt.open(); }, addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiCal({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), goUmbral: () => gotoTab('home'), openNotes: () => { if (nt && nt.visible()) nt.open(); }, act: () => actv, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 
 // Conecta, pieza 1 (Daniel, 2026-12-19): la conversación con el negocio donde ya eres cliente. mi-conn.js tampoco hace nada por su cuenta; si el archivo no cargó, el mosaico sigue en «Próximamente». Dentro de Conecta la barra de abajo es la del servicio (cn.nav()).
@@ -367,7 +367,7 @@ const al = typeof window.MiAllies === 'function'
         addBlock: () => addBlock(), openLearn: (linkId) => openLearnFor(linkId), learn: () => lrn, person: () => person(), learnTile: () => learnTile(), focusAdd: () => focusAdd(), dates: () => dt, gotoTab: (tab, keep) => gotoTab(tab, keep) })
     : null;
 const actv = typeof window.MiActivity === 'function'
-    ? window.MiActivity({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, dates: () => dt, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiActivity({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, dates: () => dt, cal: () => cl, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Tiempo de inactividad (Daniel, 2026-12-14): el aviso de inactividad, la pantalla de «Pon tu PIN» y Cuenta › Seguridad › Tiempo de inactividad; mi-lock.js tampoco hace nada por su cuenta (sin él la app sigue como siempre; el servidor igual bloquea).
 const lk = typeof window.MiLock === 'function'
