@@ -29,23 +29,22 @@ module.exports = function registerEndCalendarRoutes(app, deps) {
     // Las capas que ESTA persona puede ver: sus eventos y cada servicio que tiene abierto
     const layersOf = (person) => cal.LAYERS.filter((l) => l === 'events' || !cal.LAYER_SERVICE[l] || (access && access.can(person.id, cal.LAYER_SERVICE[l])));
 
-    // «Lo que pasó» de TODOS los servicios: cuántas cosas hizo la persona cada día, por categoría de Actividad (la última vez que tocó cada tarjeta). Solo hasta hoy, sin títulos ni montos.
+    // «Actividad» (2026-12-21; antes «Lo que pasó» solo contaba): QUÉ hizo y vio la persona cada día, de todos los tipos (mis servicios, aliados, celebraciones, frases, actualizaciones, mi perfil y la app en el celular). Solo hasta hoy y NUNCA montos
+    // (la tarjeta lleva el código del hecho y sus datos sin dinero; la página lo escribe en su idioma con los mismos textos de la pestaña Actividad).
+    const ACTIVITY_CAP = 400;
     function activityItems(person, range, today, tz) {
         const a = typeof activity === 'function' ? activity() : null;
-        if (!a || !a.store || !a.ctxFor) return [];
+        if (!a || !a.store || !a.eventsBetween) return [];
         const last = range.to < today ? range.to : today;
         if (range.from > last) return [];
         const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
         const lo = Date.parse(`${range.from}T00:00:00Z`) + tz * 60000; const hi = Date.parse(`${cal.dayAdd(last, 1)}T00:00:00Z`) + tz * 60000; // el día local de la persona, en UTC
         let cards = [];
-        try { cards = a.store.list(person.id, { cats: cal.ACTIVITY_CATS, since: iso(lo), before: { ts: iso(hi), key: '~' }, attn: 'all', limit: 500, ctx: a.ctxFor(person) }); } catch (e) { console.error(`[calendario] «Lo que pasó» falló: ${e && e.message ? e.message : e}`); return []; }
-        const by = new Map();
-        cards.forEach((c) => {
-            const day = new Date(Date.parse(c.at) - tz * 60000).toISOString().slice(0, 10);
-            if (day < range.from || day > last) return;
-            const k = `${day}|${c.cat}`; by.set(k, (by.get(k) || 0) + 1);
-        });
-        return [...by].map(([k, n]) => { const [day, cat] = k.split('|'); return { layer: 'activity', kind: 'cat', cat, id: 0, title: '', count: n, day, endDay: '', time: '', endTime: '', place: '', status: 'done', done: true }; });
+        try { cards = a.eventsBetween(person, iso(lo), iso(hi), ACTIVITY_CAP); } catch (e) { console.error(`[calendario] «Actividad» falló: ${e && e.message ? e.message : e}`); return []; }
+        return cards.map((c) => {
+            const local = new Date(Date.parse(c.at) - tz * 60000).toISOString();
+            return { layer: 'activity', kind: 'ev', id: 0, key: c.key, cat: c.cat, type: c.type, svc: c.svc || '', evKind: c.kind, astatus: c.status || '', attn: !!c.attn, params: c.params || {}, target: c.target || null, title: '', day: local.slice(0, 10), endDay: '', time: local.slice(11, 16), endTime: '', place: '', status: 'done', done: true };
+        }).filter((x) => x.day >= range.from && x.day <= last);
     }
 
     const meSummary = (person) => { const n = db.dataCounts(person.id); return { visible: open(person), hasData: n.total > 0, events: n.events }; };

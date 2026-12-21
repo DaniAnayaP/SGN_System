@@ -3,11 +3,11 @@
 // (su estado, sus textos, el acceso a la API y el pintado). Las rutas están en endCalendarRoutes.js (/api/public/mi/calendar/*).
 //   · Un mosaico «Calendario» en Servicios, SOLO si el servidor dice calendar.visible en /me (su prueba, su contrato o abierto para todas). Apagado: ni se pinta (sin parpadeo).
 //   · Ya DENTRO del servicio la barra de abajo cambia (como en Notas): Umbral · Calendario · Lista · Capas (la pestaña «Lista» se queda con ese nombre aunque los nombres de los servicios volvieron a los de siempre, Daniel 2026-12-20; la pestaña «Mes» pasó a llamarse «Calendario» porque dentro de ella se elige la vista).
-//   · Calendario (data-screen="month"; Daniel, 2026-12-20, maqueta «Calendario en cuatro vistas»): un selector de vista Año · Mes · Semana · Día (se acuerda la última en este aparato; la primera vez abre en Mes). Mes: la cuadrícula con puntitos de color por día; al tocar un día salen debajo sus cosas y «Lo que pasó» (lo que ya se terminó ese día)
+//   · Calendario (data-screen="month"; Daniel, 2026-12-20, maqueta «Calendario en cuatro vistas»): un selector de vista Año · Mes · Semana · Día (se acuerda la última en este aparato; la primera vez abre en Mes). Mes: la cuadrícula con puntitos de color por día; al tocar un día salen debajo «Tus eventos» y «Actividad · lo que pasó» (lo que hizo y vio ese día, SIN montos, con un botón «Ver todo en Actividad»)
 //     y un botón «Abrir el día». Año: los doce meses con los días que tienen algo (tocar un mes abre Mes). Semana: siete columnas con las horas (8:00 a 23:00; si hay algo más temprano o más tarde la cuadrícula se alarga) y, arriba, una franja «todo el día» con lo que no tiene hora o dura varios días.
 //     Día: un solo día con sus horas y la semana de arriba para saltar; ahí mismo «Comparar días» pone de 2 a 5 días (aunque no sean vecinos) lado a lado con las mismas horas. Todo sale de los mismos datos del servidor (/calendar/feed, máximo 100 días por pedido): no se inventa nada.
 //   · Lista (data-screen="agenda"): lo que viene (o lo que pasó), día por día.
-//   · Capas: lo que se junta en el calendario. Hoy: «Mis eventos» (los que escribe la persona aquí) y «Notas» (notas, planes, eventos y pasos con fecha; solo si tiene el servicio Notas). Nunca se muestran montos.
+//   · Capas: lo que se junta en el calendario. Hoy: «Mis eventos» (los que escribe la persona aquí), «Notas» (notas, planes, eventos y pasos con fecha; solo si tiene el servicio Notas) y «Actividad» (2026-12-21: lo que ya pasó, en los siete tipos de la pestaña Actividad, con aros de color junto a los puntos y sus propios filtros: mi-actfilter.js). Nunca se muestran montos.
 //   · Sin internet se puede LEER lo último visto y ESCRIBIR eventos propios (crear, editar, borrar): queda en este aparato y se manda solo al volver la señal.
 //   · Solo la persona ve su calendario. Todo texto que viene del servidor se escapa con esc() antes de pintarse.
 // ---------------------------------------------------------------------------
@@ -22,7 +22,7 @@ const TXT = {
         c_year_aria: 'Los doce meses del año', c_year_days: '{n} días con algo', c_year_days1: '1 día con algo', c_year_none: 'sin nada', c_open_day: 'Abrir el día', c_week_aria: 'Los siete días de la semana', c_allday_lbl: 'todo el día', c_more_n: '+{n}', c_hours_aria: 'Horas del día',
         c_cmp_btn: 'Comparar días', c_cmp_title: 'Comparando {n} días', c_cmp_exit: 'Salir', c_cmp_add: '＋ Día', c_cmp_add_aria: 'Agregar un día para comparar', c_cmp_max: 'Máximo 5', c_cmp_rm: 'Quitar {day}', c_cmp_aria: 'Los días que estás comparando', c_cmp_hint: 'Elige de 2 a 5 días. Quita uno con su ✕ o agrega otro con «＋ Día», aunque sea de otra semana.',
         c_cnt: '{n} cosas', c_cnt1: '1 cosa', c_cnt0: 'nada', c_more_dots: 'y {n} más',
-        c_day_empty: 'No hay nada este día.', c_new: 'Nuevo evento', c_sec_events: 'Mis eventos', c_sec_notes: 'De tus Notas', c_sec_done: 'Lo que pasó',
+        c_day_empty: 'No hay nada este día.', c_new: 'Nuevo evento', c_sec_events: 'Tus eventos', c_sec_notes: 'De tus Notas', c_sec_done: 'Lo que terminaste', c_sec_act: 'Actividad · lo que pasó', c_act_nomoney: 'sin montos', c_act_all: 'Ver todo en Actividad', c_act_chip: 'Actividad · {n}', c_act_chip0: 'Actividad', c_act_types_aria: 'Tipos de actividad que se muestran', c_act_more: 'Más filtros…', c_layers_next: 'Lo que viene', c_layers_past: 'Lo que ya pasó', c_new_tag: 'NUEVO',
         c_all_day: 'Todo el día', c_multi: 'Del {a} al {b}', c_step_of: 'Paso de «{p}»', c_k_plan: 'Plan', c_k_event: 'Evento', c_k_note: 'Nota', c_k_list: 'Lista', c_k_step: 'Paso', c_k_done: 'Terminada', c_k_stepdone: 'Paso hecho', c_open_notes: 'Abrir Notas', c_edit: 'Editar este evento',
         c_agenda_title: 'Lista', c_next_h: 'Lo que viene', c_past_h: 'Lo que pasó', c_agenda_empty: 'No tienes nada en los próximos días. Toca «Nuevo evento» para agregar uno.', c_past_empty: 'No hay nada que mostrar en estos días.', c_more_days: 'Ver más días', c_more_past: 'Ver más atrás',
         c_agenda_aria: 'Qué ver en la lista', c_agenda_range: 'Del {a} al {b}', c_truncated: 'Hay muchísimas cosas en estas fechas y no caben todas: ve un tramo más corto.',
@@ -32,7 +32,7 @@ const TXT = {
         c_fl_aria: 'Filtrar lo que ves en el calendario', c_fl_all: 'Todo', c_fl_remind: 'Con aviso', c_fl_link: 'Con enlace', c_fl_empty: 'No hay nada con este filtro. Toca «Todo» para ver todo otra vez.',
         c_layer_finance: 'Finanzas', c_layer_finance_d: 'La fecha límite de tus deudas y préstamos que siguen abiertos.', c_layer_invoices: 'Facturas', c_layer_invoices_d: 'El último día para pedir la factura de tus compras.',
         c_layer_loans: 'Préstamos', c_layer_loans_d: 'Las cuotas que te faltan de tu préstamo con un aliado.', c_layer_advances: 'Adelantos', c_layer_advances_d: 'El día de pago en que se descuenta tu adelanto de quincena.',
-        c_layer_activity: 'Lo que pasó', c_layer_activity_d: 'Cuántas cosas hiciste cada día en tus servicios. Solo el número, nunca montos.',
+        c_layer_activity: 'Actividad', c_layer_activity_d: 'Lo que hiciste y lo que viste, día por día. Nunca se muestran montos.',
         c_k_debt: 'Deuda · vence', c_k_loan_in: 'Te prestaron · vence', c_k_loan_out: 'Te deben · vence', c_k_invoice: 'Facturas · último día', c_k_loan_due: 'Préstamo con aliado', c_k_advance: 'Adelanto de quincena',
         c_t_invoice1: 'Pedir la factura de 1 compra', c_t_invoice: 'Pedir la factura de {n} compras', c_t_loan_due: 'Cuota {n} de {of}', c_t_advance: 'Día de pago: se descuenta tu adelanto', c_t_advance_done: 'Se descontó tu adelanto',
         c_cat_fin: 'Finanzas', c_cat_inv: 'Facturas', c_cat_adv: 'Adelantos', c_cat_loan: 'Préstamos', c_cat_opp: 'Inversiones', c_cat_space: 'Espacios', c_cat_learn: 'Aprender', c_cat_biz: 'Negocios', c_layer_on: 'Se muestra', c_layer_off: 'Oculta',
@@ -55,7 +55,7 @@ const TXT = {
         c_year_aria: 'The twelve months of the year', c_year_days: '{n} days with something', c_year_days1: '1 day with something', c_year_none: 'nothing', c_open_day: 'Open the day', c_week_aria: 'The seven days of the week', c_allday_lbl: 'all day', c_more_n: '+{n}', c_hours_aria: 'Hours of the day',
         c_cmp_btn: 'Compare days', c_cmp_title: 'Comparing {n} days', c_cmp_exit: 'Exit', c_cmp_add: '＋ Day', c_cmp_add_aria: 'Add a day to compare', c_cmp_max: 'Maximum 5', c_cmp_rm: 'Remove {day}', c_cmp_aria: 'The days you are comparing', c_cmp_hint: 'Pick 2 to 5 days. Remove one with its ✕ or add another with “＋ Day”, even from another week.',
         c_cnt: '{n} things', c_cnt1: '1 thing', c_cnt0: 'nothing', c_more_dots: 'and {n} more',
-        c_day_empty: 'There is nothing on this day.', c_new: 'New event', c_sec_events: 'My events', c_sec_notes: 'From your Notes', c_sec_done: 'What happened',
+        c_day_empty: 'There is nothing on this day.', c_new: 'New event', c_sec_events: 'Your events', c_sec_notes: 'From your Notes', c_sec_done: 'What you finished', c_sec_act: 'Activity · what happened', c_act_nomoney: 'no amounts', c_act_all: 'See all in Activity', c_act_chip: 'Activity · {n}', c_act_chip0: 'Activity', c_act_types_aria: 'Kinds of activity shown', c_act_more: 'More filters…', c_layers_next: 'What is coming', c_layers_past: 'What already happened', c_new_tag: 'NEW',
         c_all_day: 'All day', c_multi: 'From {a} to {b}', c_step_of: 'Step of “{p}”', c_k_plan: 'Plan', c_k_event: 'Event', c_k_note: 'Note', c_k_list: 'List', c_k_step: 'Step', c_k_done: 'Finished', c_k_stepdone: 'Step done', c_open_notes: 'Open Notes', c_edit: 'Edit this event',
         c_agenda_title: 'List', c_next_h: 'Coming up', c_past_h: 'What happened', c_agenda_empty: 'You have nothing in the next few days. Tap “New event” to add one.', c_past_empty: 'There is nothing to show in these days.', c_more_days: 'See more days', c_more_past: 'See further back',
         c_agenda_aria: 'What to see in the list', c_agenda_range: 'From {a} to {b}', c_truncated: 'There are so many things in these dates that they do not all fit: look at a shorter stretch.',
@@ -65,7 +65,7 @@ const TXT = {
         c_fl_aria: 'Filter what you see in the calendar', c_fl_all: 'All', c_fl_remind: 'With reminder', c_fl_link: 'With link', c_fl_empty: 'There is nothing with this filter. Tap “All” to see everything again.',
         c_layer_finance: 'Finance', c_layer_finance_d: 'The due date of your debts and loans that are still open.', c_layer_invoices: 'Invoices', c_layer_invoices_d: 'The last day to ask for the invoice of your purchases.',
         c_layer_loans: 'Loans', c_layer_loans_d: 'The installments you still owe on your loan with an ally.', c_layer_advances: 'Advances', c_layer_advances_d: 'The payday when your paycheck advance is deducted.',
-        c_layer_activity: 'What happened', c_layer_activity_d: 'How many things you did each day in your services. Only the number, never amounts.',
+        c_layer_activity: 'Activity', c_layer_activity_d: 'What you did and what you saw, day by day. Amounts are never shown.',
         c_k_debt: 'Debt · due', c_k_loan_in: 'Borrowed · due', c_k_loan_out: 'Owed to you · due', c_k_invoice: 'Invoices · last day', c_k_loan_due: 'Loan with an ally', c_k_advance: 'Paycheck advance',
         c_t_invoice1: 'Ask for the invoice of 1 purchase', c_t_invoice: 'Ask for the invoice of {n} purchases', c_t_loan_due: 'Installment {n} of {of}', c_t_advance: 'Payday: your advance is deducted', c_t_advance_done: 'Your advance was deducted',
         c_cat_fin: 'Finance', c_cat_inv: 'Invoices', c_cat_adv: 'Advances', c_cat_loan: 'Loans', c_cat_opp: 'Investments', c_cat_space: 'Spaces', c_cat_learn: 'Learn', c_cat_biz: 'Businesses', c_layer_on: 'Shown', c_layer_off: 'Hidden',
@@ -96,6 +96,7 @@ const HELP = {
         h_s_cal5_t: 'Lista', h_s_cal5_w: 'Es la lista de lo que viene, día por día. También puedes ver lo que ya pasó.', h_s_cal5_e: 'Revisas qué tienes en los próximos días sin abrir el mes.',
         h_s_cal6_t: 'Capas', h_s_cal6_w: 'Aquí eliges qué aparece en tu Calendario: tus eventos, tus notas y lo de tus servicios. Lo que no tienes contratado sale con candado.', h_s_cal6_e: 'Apagas «Notas» y dejas solo tus eventos.',
         h_s_cal7_t: 'Volver a Umbral', h_s_cal7_w: 'Este botón te regresa al menú inicial de la app, donde están todos tus servicios.', h_s_cal7_e: 'Terminas de revisar tu día y vuelves a Inicio.',
+        m_cal_actall: 'Abre la pestaña Actividad en este mismo día, con todo lo que hiciste y viste, en la vista Mes.', m_cal_actall_e: 'Ves tus eventos del 18 y, con un toque, todo lo que pasó ese día en tus servicios.',
         m_cal_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_cal_umbral_e: 'Sales del Calendario y regresas a Inicio.', m_cal_tab: 'Cambia de pantalla dentro del Calendario: la vista del calendario, la lista o las capas.', m_cal_tab_e: 'Para pasar del calendario a la lista.',
         m_cal_view: 'Cambia cómo ves el calendario: todo el año, un mes, una semana con sus horas o un solo día. La app recuerda la última que elegiste.', m_cal_view_e: 'Pasas de Mes a Semana para ver a qué hora es cada cosa.', m_cal_ym: 'Abre ese mes completo, con sus días y lo que tiene cada uno.', m_cal_ym_e: 'Tocas diciembre en la vista Año.',
         m_cal_openday: 'Abre ese día en la vista Día: sus horas, lo de todo el día y lo que pasó.', m_cal_openday_e: 'Tocas el 24 de la semana para ver la cena con sus horas.', m_cal_cmp: 'Pone de 2 a 5 días lado a lado, con las mismas horas, para ver dónde te queda tiempo. Empieza con el día que ves y el siguiente.', m_cal_cmp_e: 'Comparas tu viernes con tu sábado.', m_cal_cmpexit: 'Sales de comparar y vuelves a ver un solo día.', m_cal_cmpexit_e: 'Ya decidiste qué día te conviene.', m_cal_cmprm: 'Quita este día de la comparación. Siempre quedan al menos 2.', m_cal_cmprm_e: 'Ya no quieres ver el miércoles.', m_cal_cmppick: 'Elige otro día para agregarlo a la comparación, aunque sea de otra semana. Máximo 5 días.', m_cal_cmppick_e: 'Agregas el sábado de la semana que entra.',
@@ -122,6 +123,7 @@ const HELP = {
         h_s_cal5_t: 'List', h_s_cal5_w: 'The list of what is coming, day by day. You can also see what already happened.', h_s_cal5_e: 'You check the next few days without opening the month.',
         h_s_cal6_t: 'Layers', h_s_cal6_w: 'Here you choose what shows in your Calendar: your events, your notes and your services. Anything you have not signed up for shows a lock.', h_s_cal6_e: 'You turn off “Notes” and keep only your events.',
         h_s_cal7_t: 'Back to Umbral', h_s_cal7_w: 'This button takes you back to the main menu of the app, where all your services are.', h_s_cal7_e: 'You finish checking your day and go back to Home.',
+        m_cal_actall: 'Opens the Activity tab on this same day, with everything you did and saw, in the Month view.', m_cal_actall_e: 'You see your events of the 18th and, with one tap, everything that happened that day in your services.',
         m_cal_umbral: 'Goes back to Umbral, the main menu of the app.', m_cal_umbral_e: 'You leave the Calendar and return to Home.', m_cal_tab: 'Switches screens inside the Calendar: the calendar view, the list or the layers.', m_cal_tab_e: 'To go from the calendar to the list.',
         m_cal_view: 'Changes how you see the calendar: the whole year, one month, one week with its hours or a single day. The app remembers the last one you chose.', m_cal_view_e: 'You go from Month to Week to see at what time each thing is.', m_cal_ym: 'Opens that whole month, with its days and what each one has.', m_cal_ym_e: 'You tap December in the Year view.',
         m_cal_openday: 'Opens that day in the Day view: its hours, what is all day and what happened.', m_cal_openday_e: 'You tap the 24th in the week to see the dinner with its hours.', m_cal_cmp: 'Puts 2 to 5 days side by side, with the same hours, to see where you have time. It starts with the day you are looking at and the next one.', m_cal_cmp_e: 'You compare your Friday with your Saturday.', m_cal_cmpexit: 'You stop comparing and go back to seeing a single day.', m_cal_cmpexit_e: 'You already decided which day suits you.', m_cal_cmprm: 'Removes this day from the comparison. At least 2 always remain.', m_cal_cmprm_e: 'You no longer want to see Wednesday.', m_cal_cmppick: 'Pick another day to add to the comparison, even from another week. Maximum 5 days.', m_cal_cmppick_e: 'You add the Saturday of next week.',
@@ -157,6 +159,7 @@ const ICON_CHEV_R = svg('<path d="m9 6 6 6-6 6"/>');
 const ICON_CLOCK = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
 const ICON_PLACE = svg('<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>');
 const ICON_CHECK = svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>');
+const ICON_FILTER = svg('<path d="M4 6h16M7 12h10M10 18h4"/>');
 const ICON_NOTE = svg('<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h6"/>');
 const ICON_LOCK = svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
 const LAYER_COLOR = { events: COLORS.blue, notes: COLORS.gold, finance: COLORS.teal, invoices: COLORS.red, loans: COLORS.violet, advances: COLORS.pink, activity: COLORS.gray };
@@ -185,6 +188,7 @@ window.MiCal = function MiCal(H) {
     const toMin = (hhmm) => { const m = /^(\d{2}):(\d{2})$/.exec(hhmm || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
     const tzOff = () => new Date().getTimezoneOffset();
     const person = () => H.person();
+    const act = () => (H.act ? H.act() : null); // la pestaña Actividad (mi-act.js): cómo se dice cada fila de la capa «Actividad», su color y los filtros que comparten
     const phoneKey = () => String((person() && person().phone) || '').replace(/\D/g, '');
     const qKey = () => `clq.${phoneKey()}`; const cKey = () => `clc.${phoneKey()}`; const lKey = () => `cll.${phoneKey()}`; const vKey = () => `clv.${phoneKey()}`;
     const visible = () => !!(S.me && S.me.calendar && S.me.calendar.visible);
@@ -219,7 +223,7 @@ window.MiCal = function MiCal(H) {
     const monShort = (iso) => parseDay(iso).toLocaleDateString(H.locale(), { month: 'short' }).replace('.', '');        // «dic» / «Dec»
     // El título de la semana: «14 – 20 dic» o, si cruza de mes, «28 dic – 3 ene» (con el año cuando no es el de hoy)
     const fmtWeek = (from) => { const a = parseDay(from); const b = parseDay(addDays(from, 6)); const y = a.getFullYear() !== b.getFullYear() || b.getFullYear() !== new Date().getFullYear() ? ` ${b.getFullYear()}` : ''; return a.getMonth() === b.getMonth() ? `${a.getDate()} – ${b.getDate()} ${monShort(addDays(from, 6))}${y}` : `${a.getDate()} ${monShort(from)} – ${b.getDate()} ${monShort(addDays(from, 6))}${y}`; };
-    const itemColor = (it) => (it.layer === 'events' ? COLORS[it.color] || COLORS.blue : it.layer === 'notes' ? (it.done ? COLORS.green : COLORS.gold) : it.done && it.layer !== 'activity' ? COLORS.green : LAYER_COLOR[it.layer] || COLORS.gold);
+    const itemColor = (it) => (it.layer === 'activity' ? (act() ? act().typeColor(it.type) : COLORS.gray) : it.layer === 'events' ? COLORS[it.color] || COLORS.blue : it.layer === 'notes' ? (it.done ? COLORS.green : COLORS.gold) : it.done && it.layer !== 'activity' ? COLORS.green : LAYER_COLOR[it.layer] || COLORS.gold);
     // «Lo que pasó»: lo terminado en Notas y las filas de Actividad (cuántas cosas hizo cada día)
     const isDoneKind = (it) => it.kind === 'done' || it.kind === 'stepdone' || it.layer === 'activity';
 
@@ -267,7 +271,9 @@ window.MiCal = function MiCal(H) {
         });
         return sortItems(out);
     }
-    const shown = (it) => !!C.layers[it.layer] && (it.layer === 'events' || C.allowed.includes(it.layer));
+    // Actividad (2026-12-21): una fila por cosa que pasó; sus tipos y filtros son los de la hoja «Filtros» (lo guardado de antes, que solo traía números, ya no se enseña)
+    const actShown = (it) => { const a = act(); return !!(it.evKind && a && a.filters && a.filters.keepCal(it)); };
+    const shown = (it) => !!C.layers[it.layer] && (it.layer === 'events' || C.allowed.includes(it.layer)) && (it.layer !== 'activity' || actShown(it));
 
     // ---- datos ----
     // Un pedido: cada cargador toma UN número (seq) y se lo pasa a todos sus pedidos; si llega otra carga después, las respuestas viejas se tiran
@@ -337,12 +343,15 @@ window.MiCal = function MiCal(H) {
         if (covers()) { H.render(); return; }
         C.feed = null; C.feeds = []; H.render(); await loadView();
     }
-    async function enter() {
+    async function enter(day) {
         C.screen = 'month'; C.form = null; C.feed = null; C.feeds = []; C.cmp = false; C.cmpDays = []; C.agenda = null; C.error = ''; C.mode = 'next'; C.days = AGENDA_STEP; C.past = AGENDA_STEP; C.cache = null; goToday();
-        loadQueue(); loadLayers(); loadViewPref(); H.render();
+        if (day) { C.ym = monthOf(day); C.sel = day; } // «Abrir este día en el Calendario» (desde Actividad): ese día, en la vista Mes (la que tiene la tarjeta del día)
+        loadQueue(); loadLayers(); loadViewPref(); if (day) C.view = 'month'; H.render();
         await loadView(true); sync();
     }
-    function open() { S.view = 'calendar'; S.modal = null; enter(); window.scrollTo(0, 0); }
+    function open(day) { S.view = 'calendar'; S.modal = null; enter(typeof day === 'string' && parseDay(day) ? day : ''); window.scrollTo(0, 0); }
+    function openDay(day) { if (!visible() || typeof day !== 'string' || !parseDay(day)) return false; open(day); return true; }
+    const refilter = () => { if (S.view === 'calendar') H.render(); }; // cambiaron los tipos de Actividad: solo se vuelve a pintar (los datos ya están)
     const leave = () => { C.seq += 1; C.form = null; S.view = ''; S.modal = null; H.goUmbral(); };
 
     // ---- la cola de cambios sin internet ----
@@ -392,7 +401,17 @@ window.MiCal = function MiCal(H) {
     const FILTERS = ['all', 'remind', 'link'];
     const matchesFilter = (it) => (C.filter === 'remind' ? it.layer === 'events' && REMINDS.includes(it.remind) : C.filter === 'link' ? it.layer === 'notes' || !!goAttrs(it) : true);
     const visibleItems = (feed) => (feed ? overlay(feed.items, feed.from, feed.to).filter(shown).filter(matchesFilter) : []);
-    const filterBar = () => `<div class="cl-fl" role="group" aria-label="${esc(T('c_fl_aria'))}">${FILTERS.map((v) => `<button type="button" class="cl-chip${C.filter === v ? ' on' : ''}" data-act="cal-filter" data-value="${v}" aria-pressed="${C.filter === v ? 'true' : 'false'}">${esc(T(`c_fl_${v}`))}</button>`).join('')}</div>`;
+    // «Actividad · N»: abre la hoja de filtros de la Actividad (los mismos de la pestaña Actividad); N = lo que hay en lo que se ve
+    function actCount() {
+        const feeds = C.screen === 'agenda' ? [C.agenda] : (C.cmp || C.view === 'year' ? C.feeds : [C.feed]);
+        return feeds.filter(Boolean).reduce((sum, f) => sum + (f.items || []).filter((it) => it.layer === 'activity' && shown(it)).length, 0);
+    }
+    function actChip() {
+        const a = act(); if (!C.layers.activity || !a || !a.filters) return '';
+        const n = actCount(); const f = a.filters; const touched = f.activeCount(f.get('cal')) > 0;
+        return `<button type="button" class="cl-chip cl-actchip${touched ? ' on' : ''}" data-act="act-f-open" data-ctx="cal" aria-haspopup="dialog"><i class="cl-ringd" aria-hidden="true"></i>${esc(n ? T('c_act_chip', { n }) : T('c_act_chip0'))}</button>`;
+    }
+    const filterBar = () => `<div class="cl-fl" role="group" aria-label="${esc(T('c_fl_aria'))}">${FILTERS.map((v) => `<button type="button" class="cl-chip${C.filter === v ? ' on' : ''}" data-act="cal-filter" data-value="${v}" aria-pressed="${C.filter === v ? 'true' : 'false'}">${esc(T(`c_fl_${v}`))}</button>`).join('')}${actChip()}</div>`;
     // Un evento de varios días ocupa cada uno de sus días dentro del rango
     function byDay(items, from, to) {
         const map = {};
@@ -415,15 +434,16 @@ window.MiCal = function MiCal(H) {
         const byCat = { fin: 'data-act="fin-open"', inv: 'data-act="inv-open"', adv: 'data-act="svc-open" data-svc="loan"', loan: 'data-act="svc-open" data-svc="loan"', opp: 'data-act="svc-open" data-svc="opp"', space: needsConsent ? 'data-act="svc-consent"' : 'data-act="sp-open"', learn: 'data-act="svc-open" data-svc="learn"' };
         return it.layer === 'activity' ? byCat[it.cat] || '' : byLayer[it.layer] || '';
     };
+    const actText = (it) => (act() ? act().describeCal(it) : { title: T('c_layer_activity'), detail: '', chip: null, src: '', typeName: '' }); // lo mismo que dice la pestaña Actividad
     const rowTitle = (it) => (it.kind === 'invoice' ? (it.count === 1 ? T('c_t_invoice1') : T('c_t_invoice', { n: it.count || 0 })) : it.kind === 'loan_due' ? T('c_t_loan_due', { n: it.n || 1, of: it.of || 1 }) : it.kind === 'advance' ? T(it.done ? 'c_t_advance_done' : 'c_t_advance')
-        : it.layer === 'activity' ? T(`c_cat_${it.cat}`) : it.title);
-    const rowLabel = (it) => (it.layer === 'activity' ? T(it.count === 1 ? 'c_cnt1' : 'c_cnt', { n: it.count || 0 }) : it.kind === 'loan_due' ? (it.title || T('c_k_loan_due')) : it.layer === 'events' ? '' : kindLabel(it));
+        : it.layer === 'activity' ? actText(it).title : it.title);
+    const rowLabel = (it) => (it.layer === 'activity' ? actText(it).src : it.kind === 'loan_due' ? (it.title || T('c_k_loan_due')) : it.layer === 'events' ? '' : kindLabel(it));
     const kindLabel = (it) => (it.kind === 'step' ? T('c_step_of', { p: it.parent || '…' }) : it.kind === 'stepdone' ? (it.parent ? T('c_step_of', { p: it.parent }) : T('c_k_stepdone')) : it.kind === 'done' ? T('c_k_done') : T(`c_k_${it.kind}`) !== `c_k_${it.kind}` ? T(`c_k_${it.kind}`) : '');
     function itemRow(it) {
         const col = itemColor(it); const when = itemTime(it); const label = rowLabel(it); const late = !it.done && it.layer !== 'events' && it.layer !== 'notes' && it.layer !== 'activity' && lastDay(it) < todayStr();
         const meta = [when].filter(Boolean).map((t) => `<span class="cl-t">${ICON_CLOCK}${esc(t)}</span>`).join('')
             + (it.place ? `<span class="cl-t">${ICON_PLACE}${esc(it.place)}</span>` : '') + (it.layer === 'events' && REMINDS.includes(it.remind) ? `<span class="cl-t">${ICON_BELL}${esc(T(`c_rs_${it.remind}`))}</span>` : '') + (label ? `<span class="cl-t k">${esc(label)}</span>` : '') + (late ? `<span class="nt-tag late">${esc(T('c_late'))}</span>` : '') + (it.pending ? `<span class="nt-tag">${esc(T('c_pending_tag'))}</span>` : '');
-        const body = `<i class="cl-bar" style="--cc:${esc(col)}" aria-hidden="true"></i><span class="cl-main"><b>${isDoneKind(it) || it.done ? `<i class="cl-ok" aria-hidden="true">${ICON_CHECK}</i>` : ''}${esc(rowTitle(it) || '—')}</b><span class="cl-meta">${meta}</span></span>`;
+        const body = `<i class="cl-bar" style="--cc:${esc(col)}" aria-hidden="true"></i><span class="cl-main"><b>${it.layer !== 'activity' && (isDoneKind(it) || it.done) ? `<i class="cl-ok" aria-hidden="true">${ICON_CHECK}</i>` : ''}${esc(rowTitle(it) || '—')}</b><span class="cl-meta">${meta}</span></span>`;
         if (it.layer === 'events') return `<button type="button" class="cl-row" data-act="cal-ev" data-id="${esc(it.id || 0)}" data-uid="${esc(it.uid || '')}" aria-label="${esc(`${it.title}. ${T('c_edit')}`)}">${body}</button>`;
         if (it.layer !== 'notes') { const go = goAttrs(it); return go ? `<button type="button" class="cl-row" ${go} aria-label="${esc(rowTitle(it))}">${body}<span class="cl-go">${ICON_CHEV_R}</span></button>` : `<div class="cl-row" role="group" aria-label="${esc(rowTitle(it))}">${body}</div>`; }
         return `<button type="button" class="cl-row" data-act="cal-notes" aria-label="${esc(`${it.title}. ${T('c_open_notes')}`)}">${body}<span class="cl-go">${ICON_NOTE}</span></button>`;
@@ -432,9 +452,15 @@ window.MiCal = function MiCal(H) {
     function dayList(list, day, today) {
         if (!list.length) return `<p class="mi-muted cl-empty">${esc(T(C.filter === 'all' ? 'c_day_empty' : 'c_fl_empty'))}</p>`;
         const early = (a, b) => (a.time || '').localeCompare(b.time || ''); // lo de todo el día primero, luego por hora
-        const ev = list.filter((i) => i.layer === 'events').sort(early); const nt = list.filter((i) => i.layer === 'notes' && !isDoneKind(i)).sort(early); const sv = list.filter((i) => i.layer !== 'events' && i.layer !== 'notes' && !isDoneKind(i)); const dn = list.filter((i) => i.layer !== 'events' && isDoneKind(i)).sort((x, y) => (x.layer === 'activity' ? 0 : 1) - (y.layer === 'activity' ? 0 : 1) || (x.layer === 'activity' ? rowTitle(x).localeCompare(rowTitle(y)) : 0)); // primero cuántas cosas hizo en cada servicio (por nombre), luego lo terminado en Notas
+        const ev = list.filter((i) => i.layer === 'events').sort(early); const nt = list.filter((i) => i.layer === 'notes' && !isDoneKind(i)).sort(early); const sv = list.filter((i) => i.layer !== 'events' && i.layer !== 'notes' && !isDoneKind(i)); const dn = list.filter((i) => i.layer !== 'events' && i.layer !== 'activity' && isDoneKind(i)).sort(early); const ac = list.filter((i) => i.layer === 'activity').sort((x, y) => (y.time || '').localeCompare(x.time || '')); // lo terminado en Notas y, aparte, la Actividad (lo más nuevo arriba)
         const sec = (h, rows) => (rows.length ? `<h3 class="cl-h">${esc(h)}</h3><div class="cl-list">${rows.map((i) => itemRow(i)).join('')}</div>` : '');
-        return `${sec(T('c_sec_events'), ev)}${sec(T('c_sec_notes'), nt)}${sec(T('c_sec_services'), sv)}${sec(T('c_sec_done'), dn)}`;
+        return `${sec(T('c_sec_events'), ev)}${sec(T('c_sec_notes'), nt)}${sec(T('c_sec_services'), sv)}${sec(T('c_sec_done'), dn)}${actSec(ac, day)}`;
+    }
+    // «Actividad · lo que pasó» de un día (sin montos) y el botón que abre ese mismo día en la pestaña Actividad
+    function actSec(rows, day) {
+        if (!rows.length) return '';
+        const a = act(); const link = a && a.openDay ? `<button type="button" class="mi-btn small ghost block cl-actall" data-act="cal-act-all" data-day="${esc(day)}">${ICON_NOTE}<span>${esc(T('c_act_all'))}</span></button>` : '';
+        return `<h3 class="cl-h cl-h-act"><i class="cl-ringd" aria-hidden="true"></i>${esc(T('c_sec_act'))} <em>${esc(T('c_act_nomoney'))}</em></h3><div class="cl-list">${rows.map((i) => itemRow(i)).join('')}</div>${link}`;
     }
     function dayPanel(map, today) {
         const day = C.sel; const rel = relDay(day, today);
@@ -446,8 +472,8 @@ window.MiCal = function MiCal(H) {
         let cells = '';
         for (let i = 0; i < 42; i += 1) {
             const d = addDays(from, i); const list = map[d] || []; const out = monthOf(d) !== ymSel; const n = list.length;
-            const colors = []; list.forEach((it) => { const c = itemColor(it); if (!colors.includes(c)) colors.push(c); });
-            const dots = colors.slice(0, 3).map((c) => `<i style="--cc:${esc(c)}"></i>`).join('') + (n > 3 ? '<em>+</em>' : '');
+            const colors = []; const rings = []; let nEv = 0; list.forEach((it) => { const c = itemColor(it); const arr = it.layer === 'activity' ? rings : colors; if (it.layer !== 'activity') nEv += 1; if (!arr.includes(c)) arr.push(c); });
+            const dots = colors.slice(0, 3).map((c) => `<i style="--cc:${esc(c)}"></i>`).join('') + (nEv > 3 ? '<em>+</em>' : '') + (rings.length ? `<span class="cl-rings">${rings.slice(0, 3).map((c) => `<i class="ring" style="--cc:${esc(c)}"></i>`).join('')}</span>` : '');
             const label = `${fmtLong(d)}: ${n === 0 ? T('c_cnt0') : n === 1 ? T('c_cnt1') : T('c_cnt', { n })}`;
             cells += `<button type="button" class="cl-cell${out ? ' out' : ''}${d === today ? ' today' : ''}${d === C.sel ? ' sel' : ''}" data-act="cal-day" data-day="${d}" aria-pressed="${d === C.sel ? 'true' : 'false'}"${d === today ? ' aria-current="date"' : ''} aria-label="${esc(label)}"><b>${Number(d.slice(8, 10))}</b><span class="cl-dots" aria-hidden="true">${dots}</span></button>`;
         }
@@ -569,7 +595,8 @@ window.MiCal = function MiCal(H) {
         const list = map[C.sel] || []; const parts = dayParts(list);
         const cmpBtn = `<div class="cl-dv-top"><button type="button" class="mi-btn small ghost" data-act="cal-cmp-start">${ICON_COMPARE}<span>${esc(T('c_cmp_btn'))}</span></button></div>`;
         const empty = list.length ? '' : `<p class="mi-muted cl-empty">${esc(T(C.filter === 'all' ? 'c_day_empty' : 'c_fl_empty'))}</p>`;
-        const done = parts.done.length ? `<h3 class="cl-h">${esc(T('c_sec_done'))}</h3><div class="cl-list">${parts.done.map((i) => itemRow(i)).join('')}</div>` : '';
+        const doneRows = parts.done.filter((i) => i.layer !== 'activity'); const actRows = parts.done.filter((i) => i.layer === 'activity').sort((x, y) => (y.time || '').localeCompare(x.time || ''));
+        const done = (doneRows.length ? `<h3 class="cl-h">${esc(T('c_sec_done'))}</h3><div class="cl-list">${doneRows.map((i) => itemRow(i)).join('')}</div>` : '') + actSec(actRows, C.sel);
         return `${strip}${cmpBtn}${empty}${timeGrid([C.sel], map, today, 'day')}${done}${truncNote([C.feed])}`;
     }
 
@@ -626,7 +653,9 @@ window.MiCal = function MiCal(H) {
             const locked = layer !== 'events' && !C.allowed.includes(layer); const on = !locked && !!C.layers[layer];
             return `<div class="cl-layer${locked ? ' locked' : ''}"><i class="cl-lc" style="--cc:${esc(LAYER_COLOR[layer])}" aria-hidden="true"></i><span class="cl-lt"><b>${esc(T(`c_layer_${layer}`))}</b><small>${esc(locked ? T('c_layer_locked', { svc: T(`c_svc_${LAYER_SVC[layer] || layer}`) }) : T(`c_layer_${layer}_d`))}</small></span>${locked ? `<span class="cl-lock" aria-hidden="true">${ICON_LOCK}</span>` : `<label class="cl-sw"><input type="checkbox" data-act="cal-layer" data-cal-layer="${layer}"${on ? ' checked' : ''} aria-label="${esc(T(`c_layer_${layer}`))}"><span class="cl-knob" aria-hidden="true"></span><span class="cl-sw-t">${esc(T(on ? 'c_layer_on' : 'c_layer_off'))}</span></label>`}</div>`;
         };
-        return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div><h1>${esc(T('c_layers_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('c_layers_sub'))}</p><section class="mi-card cl-layers">${LAYERS.map(row).join('')}</section>${dataCard(true)}</main>`;
+        const a = act(); const actOn = C.layers.activity;
+        const sub = actOn && a && a.filters ? `<div class="cl-lsub" role="group" aria-label="${esc(T('c_act_types_aria'))}">${a.filters.typeSwitches()}<button type="button" class="cl-lmore" data-act="act-f-open" data-ctx="cal">${ICON_FILTER}<span>${esc(T('c_act_more'))}</span></button></div>` : '';
+        return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div><h1>${esc(T('c_layers_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('c_layers_sub'))}</p><section class="mi-card cl-layers"><h2 class="cl-lh">${esc(T('c_layers_next'))}</h2>${LAYERS.filter((l) => l !== 'activity').map(row).join('')}</section><section class="mi-card cl-layers"><h2 class="cl-lh">${esc(T('c_layers_past'))} <span class="cl-new">${esc(T('c_new_tag'))}</span></h2>${row('activity')}${sub}</section>${dataCard(true)}</main>`;
     }
     function view() { return C.screen === 'agenda' ? agendaView() : C.screen === 'layers' ? layersView() : calView(); }
 
@@ -809,6 +838,8 @@ window.MiCal = function MiCal(H) {
                 break;
             }
             case 'cal-notes': S.modal = null; if (H.openNotes) H.openNotes(); break;
+            // «Ver todo en Actividad»: se sale del Calendario y se abre la pestaña Actividad en ese día (vista Mes)
+            case 'cal-act-all': { const d = el.dataset.day; const a = H.act ? H.act() : null; if (a && a.openDay && parseDay(d)) { C.seq += 1; C.form = null; S.modal = null; S.view = ''; a.openDay(d); } break; }
             case 'cal-mode': if (v === 'next' || v === 'past') { if (C.mode !== v) { C.mode = v; C.agenda = null; H.render(); await loadAgenda(); } } break;
             case 'cal-more': if (C.mode === 'past') C.past = Math.min(AGENDA_MAX, C.past + AGENDA_STEP); else C.days = Math.min(AGENDA_MAX, C.days + AGENDA_STEP); C.agenda = null; H.render(); await loadAgenda(); break;
             case 'cal-retry': if (C.screen === 'agenda') C.agenda = null; else { C.feed = null; C.feeds = C.cmp ? [] : C.feeds.filter((f) => !f.failed); } C.error = ''; H.render(); await reload(); break;
@@ -863,6 +894,6 @@ window.MiCal = function MiCal(H) {
     function reset() { C.screen = 'month'; C.ym = ''; C.sel = ''; C.feed = null; C.feeds = []; C.cmp = false; C.cmpDays = []; C.view = 'month'; C.agenda = null; C.error = ''; C.allowed = ['events']; C.mode = 'next'; C.days = AGENDA_STEP; C.past = AGENDA_STEP; C.form = null; C.queue = { items: [], failed: [] }; C.seq += 1; C.cache = null; C.offlineShown = false; }
     // Al CERRAR la sesión a propósito, lo del Calendario guardado en este aparato (la cola sin enviar y lo último visto) se borra con ella; si la sesión terminó sola, se queda para mandarse al volver a entrar
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`clq.${k}`); H.store.del(`clc.${k}`); } C.cache = null; }
-    return { visible, owns, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, leave, purgeLocal, pendingCount, dataCard: () => dataCard(false), icon: ICON };
+    return { visible, owns, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, openDay, refilter, leave, purgeLocal, pendingCount, dataCard: () => dataCard(false), icon: ICON };
 };
 })();

@@ -31,6 +31,7 @@ module.exports = function registerEndPersonAboutRoutes(app, deps) {
         const read = epa.readAbout(req.body);
         if (read.code) return bad(res, read.code);
         const saved = store.save(req.mi.person.id, read.fields);
+        if (deps.logAct) deps.logAct(req.mi.person.id, 'profile_about'); // Actividad: «cambiaste Sobre mí» (nunca lo que dice)
         res.json({ about: body(saved), summary: meSummary(req.mi.person) });
     });
     app.get('/api/public/mi/about/export', secure, withPerson, readLimiter, (req, res) => {

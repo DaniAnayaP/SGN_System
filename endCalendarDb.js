@@ -148,12 +148,13 @@ module.exports = function createEndCalendarDb(db) {
         if (layers.includes('invoices')) other('invoices', () => invoicesIn(personId, from, to));
         if (layers.includes('loans')) other('loans', () => loansIn(personId, from, to));
         if (layers.includes('advances')) other('advances', () => advancesIn(personId, from, to));
-        if (layers.includes('activity')) extra.forEach((x) => items.push(x));
         if (layers.includes('events')) eventsIn(personId, from, to).forEach((e) => items.push({ layer: 'events', kind: 'event', id: e.id, uid: e.uid, title: e.title, day: e.day, endDay: e.endDay && e.endDay !== e.day ? e.endDay : '', remind: e.remind, time: e.startTime, endTime: e.endTime, place: e.place, body: e.body, color: e.color, status: '', done: false }));
         if (layers.includes('notes')) {
             notesIn(personId, from, to).forEach((x) => items.push(x));
             if (from <= today) notesDone(personId, from, to < today ? to : today, tz).forEach((x) => items.push(x)); // lo que pasó solo hasta hoy
         }
+        // Actividad entra al final y solo en lo que sobre del tope: nunca desplaza a tus eventos ni a lo de Notas
+        if (layers.includes('activity')) extra.slice(0, Math.max(0, cal.ITEMS_CAP - items.length)).forEach((x) => items.push(x));
         items.sort((a, b) => a.day.localeCompare(b.day) || (a.time || '99:99').localeCompare(b.time || '99:99') || a.layer.localeCompare(b.layer) || String(a.title).localeCompare(String(b.title)));
         const truncated = items.length > cal.ITEMS_CAP; if (truncated) items = items.slice(0, cal.ITEMS_CAP);
         return { from, to, today, items, truncated };
