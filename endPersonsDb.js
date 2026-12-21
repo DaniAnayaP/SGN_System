@@ -21,7 +21,7 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
             name                      TEXT NOT NULL,
             nickname                  TEXT NOT NULL DEFAULT '',
             greeting                  TEXT NOT NULL DEFAULT 'n',
-            app_name                  TEXT NOT NULL DEFAULT 'Mi cartera',
+            app_name                  TEXT NOT NULL DEFAULT 'Umbral',
             accent                    TEXT NOT NULL DEFAULT 'teal',
             theme                     TEXT NOT NULL DEFAULT 'auto',
             text_size                 TEXT NOT NULL DEFAULT 'normal',
@@ -159,7 +159,7 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     const ids = (text) => { try { const list = JSON.parse(text); return Array.isArray(list) ? list.filter((n) => Number.isInteger(n)) : []; } catch { return []; } };
     const mapPerson = (r) => (r ? {
         id: r.id, phone: r.phone, pinHash: r.pin_hash, mustChangePin: !!r.must_change_pin, failedAttempts: r.failed_attempts, lockedUntil: r.locked_until, name: r.name, nickname: r.nickname, greeting: ep.GREETINGS.includes(r.greeting) ? r.greeting : 'n',
-        appName: r.app_name || ep.DEFAULT_APP_NAME, accent: ep.normAccent(r.accent) || ep.DEFAULT_ACCENT, theme: ep.THEMES.includes(r.theme) ? r.theme : 'auto', size: ep.sizePct(r.text_size) || ep.SIZE_DEFAULT,
+        appName: ep.appNameOf(r.app_name), accent: ep.normAccent(r.accent) || ep.DEFAULT_ACCENT, theme: ep.THEMES.includes(r.theme) ? r.theme : 'auto', size: ep.sizePct(r.text_size) || ep.SIZE_DEFAULT,
         showNext: !!r.show_next, order: ids(r.order_json), hidden: ids(r.hidden_json), hasPhoto: !!r.photo_mime, photoUpdatedAt: r.photo_updated_at || '', photoVisibleToBusiness: !!r.photo_visible_to_business, avatarCfg: r.photo_mime ? ep.avatarCfgOf(r.avatar_cfg) : null,
         onboarded: !!r.onboarded, createdAt: r.created_at, lastLoginAt: r.last_login_at, updatedAt: r.updated_at, noticesSeenAt: r.notices_seen_at || '', noticePrefs: ep.normNoticePrefs(r.notice_prefs), pushPrefs: ep.normPushPrefs(r.push_prefs), toursSeen: ep.normTours(r.tours_seen),
         idleMin: Number.isInteger(r.idle_min) && r.idle_min >= 0 ? r.idle_min : ep.IDLE_DEFAULT, askAgainMin: Number.isInteger(r.ask_again_min) && r.ask_again_min >= ep.ASK_AGAIN_MIN ? r.ask_again_min : ep.ASK_AGAIN_DEFAULT,

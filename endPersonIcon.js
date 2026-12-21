@@ -1,7 +1,7 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // «Mi cartera de servicios» · Nombre e ÍCONO propios de la pantalla de inicio (Daniel, 2026-12-12: «yo ponerle el nombre que quiera… que la imagen pueda ponerla yo… pero que sí diga by Geipsa»).
-// Lógica PURA (validación) y la que arma el ícono: la imagen que escoge la persona (o el ícono neutral de SGN) + la BANDA «by Geipsa» abajo. La banda la pone SIEMPRE el servidor, nunca la página: no hay ningún campo
+// Lógica PURA (validación) y la que arma el ícono: la imagen que escoge la persona (o el logo de Umbral, el ícono de fábrica) + la BANDA «by Geipsa» abajo. La banda la pone SIEMPRE el servidor, nunca la página: no hay ningún campo
 // que la apague. La banda es un PNG ya dibujado (public/icons/by-geipsa-band.png, 512×108: fondo oscuro translucido + el texto) para que el servidor no dependa de fuentes del sistema; su alto es 108/512 (21 %) del ícono.
 // El texto de la banda está en UN solo lugar: ese archivo (y la constante BAND_TEXT de abajo, que solo documenta qué dice).
 // ---------------------------------------------------------------------------
@@ -57,7 +57,7 @@ async function buildBase(parsed) {
 // El armador de íconos: arte base (JPEG) o el neutral de SGN + la banda, a un tamaño. Se guarda en memoria lo ya armado (tope de entradas).
 function createIconComposer({ publicDir, fs, path }) {
     const bandFile = path.join(publicDir, 'icons', 'by-geipsa-band.png');
-    const neutralFile = path.join(publicDir, 'icons', 'icon-512.png');
+    const neutralFile = path.join(publicDir, 'icons', 'umbral-1024.png');
     const bandCache = new Map(); const out = new Map(); let neutral = null;
     async function bandFor(size) {
         if (!bandCache.has(size)) bandCache.set(size, await require('sharp')(bandFile).resize(size, Math.round(size * BAND_RATIO), { fit: 'fill' }).png().toBuffer());

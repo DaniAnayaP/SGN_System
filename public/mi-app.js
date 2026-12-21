@@ -25,7 +25,7 @@ function readableOn(hex, bg) {
 // ---------- textos ----------
 const D = {
     es: {
-        appDefault: 'Mi cartera', loading: 'Cargando…', retry: 'Reintentar', back: 'Atrás', next: 'Siguiente', skip: 'Saltar por ahora', done: 'Listo', cancel: 'Cancelar', close: 'Cerrar', yes: 'Sí', no: 'No',
+        appDefault: 'Umbral', loading: 'Cargando…', retry: 'Reintentar', back: 'Atrás', next: 'Siguiente', skip: 'Saltar por ahora', done: 'Listo', cancel: 'Cancelar', close: 'Cerrar', yes: 'Sí', no: 'No',
         offline: 'No hay conexión. Revisa tu internet e intenta de nuevo.', sessionEnded: 'Tu sesión terminó. Entra otra vez.', loggedOut: 'Saliste de tu cuenta.', saved: 'Guardado.',
         authSub: 'Todos tus servicios en una sola app.', tabRegister: 'Crear cuenta', tabLogin: 'Entrar', fName: 'Tu nombre', fNameHint: 'Tu nombre real: así te ven los negocios que agregues.', fPhone: 'Tu celular', fPhoneHint: 'Con lada, solo números.',
         fPin: 'Tu PIN', fPinHint: 'De 4 a 6 números. Con tu celular y tu PIN entras a tu cuenta; no lo compartas. Si lo olvidas, solo el equipo de soporte de SGN puede restablecerlo: guárdalo bien.', btnRegister: 'Crear mi cuenta', btnLogin: 'Entrar',
@@ -37,7 +37,7 @@ const D = {
         svcAccessTitle: 'Negocios a los que tengo acceso', svcAccessSub: 'Donde eres cliente y tienen su servicio contratado.', svcAccessEmpty: 'Todavía no agregas ningún negocio. Cuando agregues uno, aparecerá aquí con sus citas y ofertas.',
         svcAddBiz: 'Agregar un aliado', svcAddBizSub: 'Con su código o la dirección de su QR.', svcClose: 'Cerrar', svcTbd: 'Por definir', svcSoon: 'Próximamente', svcSoonToast: 'Este servicio todavía no está disponible.', svcTbdToast: 'Este servicio todavía se está definiendo.', svcInvTitle: 'Inversiones', svcLoanTitle: 'Préstamos', svcLoanSub: 'Con un prestamista aliado', svcGpsSub: 'Ubicación', svcTeamTitle: 'Plan Equipo', svcTeamSub: 'Metas con otras personas', svcConnectSub: 'Mensajes', svcLearnSub: 'Videos y guías de tus negocios', svcOppSub: 'Solo información: el dinero no pasa por esta app', svcSpSub: 'Gastos con otras personas', svcNew: '{n} nuevos', svcNew1: '1 nuevo',
         guideTitle: 'Empieza aquí', guideCount: '{n} de 3', guideDone: 'Hecho', guideS1: 'Crear tu cuenta', guideS2: 'Agregar tu primer servicio', guideS2b: 'Con el código o el QR de un negocio', guideS3: 'Ponerle tu estilo a la app', guideS3b: 'Foto, nombre y color (es opcional)', guideNote: 'Aquí irá lo de cada servicio que agregues: citas, videos nuevos, pendientes.',
-        updBanner: 'Hay una versión nueva de Mi cartera.', updNow: 'Actualizar',
+        updBanner: 'Hay una versión nueva de Umbral.', updNow: 'Actualizar',
         bell: 'Avisos', bellN: 'Avisos, {n} sin leer', noticesTitle: 'Avisos', noticesBack: 'Volver', noticesAll: 'Marcar todo como leído', noticesEmpty: 'Todo al día', noticesEmptySub: 'No tienes avisos nuevos.', noticesNote: 'Los avisos no muestran montos: ábrelos en cada servicio para ver el detalle.', noticeNewTag: 'Nuevo',
         nApptConfirmed: 'Tu cita del {date} a las {time} fue confirmada.', nApptCancelled: 'El negocio canceló tu cita del {date} a las {time}.', nVideo: 'Video nuevo: {title}',
         secTitle: 'Seguridad', secPinBtn: 'Cambiar mi PIN', secPinCur: 'Tu PIN actual', secPinSave: 'Guardar PIN nuevo', secPinHint: 'Al cambiar tu PIN también se cierra tu sesión en tus otros aparatos.', secPinDone: 'Listo: tu PIN cambió y cerramos tu sesión en los otros aparatos.',
@@ -73,7 +73,7 @@ const D = {
         e_RATE_LIMIT: 'Muchas solicitudes. Espera un momento e intenta de nuevo.', e_ERROR: 'Algo salió mal. Intenta de nuevo.', days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
     },
     en: {
-        appDefault: 'My wallet', loading: 'Loading…', retry: 'Retry', back: 'Back', next: 'Next', skip: 'Skip for now', done: 'Done', cancel: 'Cancel', close: 'Close', yes: 'Yes', no: 'No',
+        appDefault: 'Umbral', loading: 'Loading…', retry: 'Retry', back: 'Back', next: 'Next', skip: 'Skip for now', done: 'Done', cancel: 'Cancel', close: 'Close', yes: 'Yes', no: 'No',
         offline: 'No connection. Check your internet and try again.', sessionEnded: 'Your session ended. Please log in again.', loggedOut: 'You logged out.', saved: 'Saved.',
         authSub: 'All your services in a single app.', tabRegister: 'Sign up', tabLogin: 'Log in', fName: 'Your name', fNameHint: 'Your real name: this is how the businesses you add will see you.', fPhone: 'Your mobile number', fPhoneHint: 'Include area code, digits only.',
         fPin: 'Your PIN', fPinHint: '4 to 6 digits. You log in with your mobile number and PIN; do not share it. If you forget it, only the SGN support team can reset it: keep it safe.', btnRegister: 'Create my account', btnLogin: 'Log in',
@@ -85,7 +85,7 @@ const D = {
         svcAccessTitle: 'Businesses I have access to', svcAccessSub: 'Where you are a customer and they have the service contracted.', svcAccessEmpty: 'You have not added any business yet. When you add one, it will show up here with its bookings and offers.',
         svcAddBiz: 'Add an ally', svcAddBizSub: 'With its code or the address of its QR.', svcClose: 'Close', svcTbd: 'To be defined', svcSoon: 'Coming soon', svcSoonToast: 'This service is not available yet.', svcTbdToast: 'This service is still being defined.', svcInvTitle: 'Investments', svcLoanTitle: 'Loans', svcLoanSub: 'With an allied lender', svcGpsSub: 'Location', svcTeamTitle: 'Team plan', svcTeamSub: 'Goals with other people', svcConnectSub: 'Messages', svcLearnSub: 'Videos and guides from your businesses', svcOppSub: 'Information only: money does not go through this app', svcSpSub: 'Shared expenses with other people', svcNew: '{n} new', svcNew1: '1 new',
         guideTitle: 'Start here', guideCount: '{n} of 3', guideDone: 'Done', guideS1: 'Create your account', guideS2: 'Add your first service', guideS2b: 'With a business code or QR', guideS3: 'Make the app yours', guideS3b: 'Photo, name and color (optional)', guideNote: 'Everything from the services you add will show up here: appointments, new videos, to-dos.',
-        updBanner: 'There is a new version of Mi cartera.', updNow: 'Update',
+        updBanner: 'There is a new version of Umbral.', updNow: 'Update',
         bell: 'Notices', bellN: 'Notices, {n} unread', noticesTitle: 'Notices', noticesBack: 'Back', noticesAll: 'Mark all as read', noticesEmpty: 'All caught up', noticesEmptySub: 'You have no new notices.', noticesNote: 'Notices never show amounts: open each service to see the details.', noticeNewTag: 'New',
         nApptConfirmed: 'Your appointment on {date} at {time} was confirmed.', nApptCancelled: 'The business cancelled your appointment on {date} at {time}.', nVideo: 'New video: {title}',
         secTitle: 'Security', secPinBtn: 'Change my PIN', secPinCur: 'Your current PIN', secPinSave: 'Save new PIN', secPinHint: 'Changing your PIN also logs you out of your other devices.', secPinDone: 'Done: your PIN changed and we logged you out of your other devices.',

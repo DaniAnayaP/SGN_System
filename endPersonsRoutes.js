@@ -35,7 +35,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     const pageHtmlRaw = () => `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
 <title>${ep.DEFAULT_APP_NAME}</title><meta name="theme-color" content="#1F6F78">
-<link rel="manifest" href="/mi/manifest.webmanifest"><link rel="icon" href="/mi/icon-192.png"><link rel="apple-touch-icon" href="/mi/icon-192.png">
+<link rel="manifest" href="/mi/manifest.webmanifest"><link rel="icon" href="/mi/icon-192.png"><link rel="apple-touch-icon" href="/mi/icon-180.png">
 <link rel="stylesheet" href="/mi-profile.css?v=${assetVersion('mi-profile.css')}"><script src="/mi-profile.js?v=${assetVersion('mi-profile.js')}"></script>
 <meta name="apple-mobile-web-app-title" content="${ep.DEFAULT_APP_NAME}"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="/mi-app.css?v=${assetVersion('mi-app.css')}"><link rel="stylesheet" href="/mi-opp.css?v=${assetVersion('mi-opp.css')}"><link rel="stylesheet" href="/mi-adv.css?v=${assetVersion('mi-adv.css')}"><link rel="stylesheet" href="/mi-ln.css?v=${assetVersion('mi-ln.css')}"><link rel="stylesheet" href="/mi-inv.css?v=${assetVersion('mi-inv.css')}"><link rel="stylesheet" href="/mi-learn.css?v=${assetVersion('mi-learn.css')}"><link rel="stylesheet" href="/mi-space.css?v=${assetVersion('mi-space.css')}"><link rel="stylesheet" href="/mi-notes.css?v=${assetVersion('mi-notes.css')}"><link rel="stylesheet" href="/mi-notes-share.css?v=${assetVersion('mi-notes-share.css')}"><link rel="stylesheet" href="/mi-cal.css?v=${assetVersion('mi-cal.css')}"><link rel="stylesheet" href="/mi-conn.css?v=${assetVersion('mi-conn.css')}"><link rel="stylesheet" href="/mi-svcnav.css?v=${assetVersion('mi-svcnav.css')}"><link rel="stylesheet" href="/mi-verify.css?v=${assetVersion('mi-verify.css')}"><link rel="stylesheet" href="/mi-icon.css?v=${assetVersion('mi-icon.css')}"><link rel="stylesheet" href="/mi-look.css?v=${assetVersion('mi-look.css')}"><link rel="stylesheet" href="/mi-avatar.css?v=${assetVersion('mi-avatar.css')}"><link rel="stylesheet" href="/mi-act.css?v=${assetVersion('mi-act.css')}"><link rel="stylesheet" href="/mi-allies.css?v=${assetVersion('mi-allies.css')}"><link rel="stylesheet" href="/mi-lock.css?v=${assetVersion('mi-lock.css')}"><link rel="stylesheet" href="/mi-push.css?v=${assetVersion('mi-push.css')}"><link rel="stylesheet" href="/mi-help.css?v=${assetVersion('mi-help.css')}"><link rel="stylesheet" href="/mi-sup.css?v=${assetVersion('mi-sup.css')}"><link rel="stylesheet" href="/mi-open.css?v=${assetVersion('mi-open.css')}"><link rel="stylesheet" href="/mi-umbral.css?v=${assetVersion('mi-umbral.css')}"><link rel="stylesheet" href="/mi-home.css?v=${assetVersion('mi-home.css')}"><link rel="stylesheet" href="/mi-pay.css?v=${assetVersion('mi-pay.css')}"><link rel="stylesheet" href="/mi-dates.css?v=${assetVersion('mi-dates.css')}"><link rel="stylesheet" href="/mi-upd.css?v=${assetVersion('mi-upd.css')}"><link rel="stylesheet" href="/mi-tips.css?v=${assetVersion('mi-tips.css')}"><script src="/mi-open.js?v=${assetVersion('mi-open.js')}"></script></head>
@@ -64,13 +64,13 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         let icon = null;
         try { icon = endPersonIcon ? endPersonIcon.getByToken(String(req.params.token || '')) : null; } catch { icon = null; }
         if (icon) {
-            const name = escAttr(icon.appName || ep.DEFAULT_APP_NAME);
+            const name = escAttr(ep.appNameOf(icon.appName));
             const swap = (from, to) => { if (html.includes(from)) html = html.replace(from, () => to); };
             swap(`<title>${ep.DEFAULT_APP_NAME}</title>`, `<title>${name}</title>`);
             swap('<link rel="manifest" href="/mi/manifest.webmanifest">', `<link rel="manifest" href="/mi/m/${icon.token}.webmanifest" data-neutral="/mi/manifest.webmanifest">`);
             if (icon.mode !== 'none') { // con ícono propio; sin él (solo el nombre) se quedan los neutrales
                 swap('<link rel="icon" href="/mi/icon-192.png">', `<link rel="icon" href="/mi/i/${icon.token}/192.png" data-neutral="/mi/icon-192.png">`);
-                swap('<link rel="apple-touch-icon" href="/mi/icon-192.png">', `<link rel="apple-touch-icon" href="/mi/i/${icon.token}/180.png" data-neutral="/mi/icon-192.png">`);
+                swap('<link rel="apple-touch-icon" href="/mi/icon-180.png">', `<link rel="apple-touch-icon" href="/mi/i/${icon.token}/180.png" data-neutral="/mi/icon-180.png">`);
             }
             swap(`<meta name="apple-mobile-web-app-title" content="${ep.DEFAULT_APP_NAME}">`, `<meta name="apple-mobile-web-app-title" content="${name}" data-personal="1">`);
         }
@@ -85,12 +85,12 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             icons: [{ src: '/mi/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/mi/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }],
         }));
     });
-    // El ícono neutral de SGN, a su tamaño (el archivo del sistema es de 1024); se arma una vez
+    // El logo de Umbral (el ícono de fábrica), a su tamaño (el archivo del sistema es de 1024, cuadrado y sin transparencia: el iPhone y Android le ponen sus esquinas); se arma una vez
     const iconCache = new Map();
-    app.get('/mi/icon-:size(192|512).png', pageLimiter, async (req, res) => {
+    app.get('/mi/icon-:size(180|192|512).png', pageLimiter, async (req, res) => {
         const size = Number(req.params.size);
         res.set({ ...SECURITY, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
-        const file = path.join(PUBLIC_DIR, 'icons', 'icon-512.png');
+        const file = path.join(PUBLIC_DIR, 'icons', 'umbral-1024.png');
         try {
             if (!iconCache.has(size)) iconCache.set(size, await require('sharp')(file).resize(size, size).png().toBuffer());
             res.type('image/png').send(iconCache.get(size));

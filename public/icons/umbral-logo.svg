@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <title>Umbral</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a8be6"/><stop offset="1" stop-color="#0d3a6b"/></linearGradient>
+    <radialGradient id="halo"><stop offset="0" stop-color="#ffc94d" stop-opacity=".55"/><stop offset="1" stop-color="#ffc94d" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="214" r="92" fill="url(#halo)"/>
+  <path d="M158 132V296a98 98 0 0 0 196 0V132" fill="none" stroke="#fff" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="226" r="30" fill="#ffc94d"/>
+</svg>

@@ -16,7 +16,7 @@ const D = {
     es: {
         pv_bar: 'Estás viendo {name} como la ve un cliente', pv_exit: 'Salir', pv_readonly: 'Es solo para mirar: aquí no se guarda nada.', pv_noBook: 'Es solo para mirar: no se creó ninguna cita.',
         pv_sample: 'Ejemplo: así ven tus clientes sus citas.', pv_account: 'Aquí tus clientes ven su nombre y su celular, y pueden cerrar sesión o borrar su cuenta.',
-        walletBack: 'Mi cartera', walletBackLabel: 'Volver a Mi cartera', navHome: 'Inicio', navAppts: 'Citas', navAccount: 'Cuenta', loading: 'Cargando…', retry: 'Reintentar', back: 'Atrás', next: 'Siguiente', yes: 'Sí', no: 'No', close: 'Cerrar',
+        walletBack: 'Umbral', walletBackLabel: 'Volver a Umbral', navHome: 'Inicio', navAppts: 'Citas', navAccount: 'Cuenta', loading: 'Cargando…', retry: 'Reintentar', back: 'Atrás', next: 'Siguiente', yes: 'Sí', no: 'No', close: 'Cerrar',
         brokenLink: 'Este enlace ya no funciona. Pídele al negocio su QR actual.', offline: 'No hay conexión. Revisa tu internet e intenta de nuevo.',
         authSub: 'Agenda tu cita en un momento.', tabRegister: 'Crear cuenta', tabLogin: 'Entrar',
         fName: 'Tu nombre', fPhone: 'Tu celular', fPhoneHint: 'Con lada, solo números.', fPin: 'Tu PIN', fPinHint: 'De 4 a 6 números. Con tu celular y tu PIN entras a tu cuenta; no lo compartas.',
@@ -56,7 +56,7 @@ const D = {
     en: {
         pv_bar: 'You are viewing {name} as a customer sees it', pv_exit: 'Exit', pv_readonly: 'View only: nothing is saved here.', pv_noBook: 'View only: no appointment was created.',
         pv_sample: 'Example: this is how your customers see their appointments.', pv_account: 'Here your customers see their name and mobile number, and can log out or delete their account.',
-        walletBack: 'My wallet', walletBackLabel: 'Back to My wallet', navHome: 'Home', navAppts: 'Bookings', navAccount: 'Account', loading: 'Loading…', retry: 'Retry', back: 'Back', next: 'Next', yes: 'Yes', no: 'No', close: 'Close',
+        walletBack: 'Umbral', walletBackLabel: 'Back to Umbral', navHome: 'Home', navAppts: 'Bookings', navAccount: 'Account', loading: 'Loading…', retry: 'Retry', back: 'Back', next: 'Next', yes: 'Yes', no: 'No', close: 'Close',
         brokenLink: 'This link no longer works. Ask the business for its current QR.', offline: 'No connection. Check your internet and try again.',
         authSub: 'Book your appointment in a moment.', tabRegister: 'Sign up', tabLogin: 'Log in',
         fName: 'Your name', fPhone: 'Your mobile number', fPhoneHint: 'Include area code, digits only.', fPin: 'Your PIN', fPinHint: '4 to 6 digits. You log in with your mobile number and PIN; do not share it.',

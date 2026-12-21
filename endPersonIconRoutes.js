@@ -9,6 +9,7 @@
 //   El token es de 32 bytes al azar, no lleva celular ni id, cambia en cada guardado y un token falso (o viejo) contesta SIEMPRE lo mismo (404).
 // ---------------------------------------------------------------------------
 const epi = require('./endPersonIcon');
+const ep = require('./endPersons');
 
 module.exports = function registerEndPersonIconRoutes(app, deps) {
     const { rateLimit, endPersonIcon: store, withPerson, secure, PUBLIC_DIR, fs, path } = deps;
@@ -52,7 +53,7 @@ module.exports = function registerEndPersonIconRoutes(app, deps) {
         const m = /^([A-Za-z0-9_-]{43})\.webmanifest$/.exec(String(req.params.file || ''));
         const icon = m ? store.getByToken(m[1]) : null;
         if (!icon) return notFound(res);
-        const name = icon.appName || 'Mi cartera';
+        const name = ep.appNameOf(icon.appName);
         res.set({ ...SECURITY, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Type': 'application/manifest+json; charset=utf-8' }).send(JSON.stringify({
             id: '/mi/', name, short_name: name, description: 'Todos tus servicios en una sola app', start_url: '/mi/', scope: '/mi/', display: 'standalone', background_color: '#ffffff', theme_color: '#1F6F78', lang: 'es',
             icons: icon.mode === 'none'

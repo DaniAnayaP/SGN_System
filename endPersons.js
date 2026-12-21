@@ -29,7 +29,9 @@ const GREETINGS = ['f', 'm', 'n', 't'];       // «Bienvenida» · «Bienvenido�
 const NAME_MAX = ec.NAME_MAX;                 // nombre real: 60, igual que el del cliente final
 const NICK_MAX = 30;
 const APP_NAME_MAX = 16;                      // Daniel 2026-12-12: «Dani Todo en uno» (antes 12; lo ya guardado de 12 o menos sigue valiendo)
-const DEFAULT_APP_NAME = 'Mi cartera';
+const DEFAULT_APP_NAME = 'Umbral';            // Daniel 2026-12-21: la app de la persona se llama Umbral desde el primer día (antes «Mi cartera», que queda solo como nombre interno)
+const LEGACY_APP_NAME = 'Mi cartera';         // el nombre que ya traían guardado las cuentas anteriores: se lee como «Umbral» (sin tocar la base)
+const appNameOf = (raw) => { const v = typeof raw === 'string' ? raw.trim() : ''; return v && v !== LEGACY_APP_NAME ? v : DEFAULT_APP_NAME; };
 const PHOTO_MAX_BYTES = 5 * 1024 * 1024;      // la foto que llega (el servidor la reduce y la guarda en JPEG)
 const PHOTO_SIDE = 512;
 const PHOTO_SAVED_MAX = 6;                    // «Mis fotos guardadas» (Daniel, 2026-12-14): las fotos y avatares que ya usó la persona; al llenarse, la nueva borra la más vieja que no está en uso
@@ -120,7 +122,7 @@ function readProfile(body, ownLinkIds) {
         if (typeof b.appName !== 'string') return { code: 'APP_NAME' };
         const app = oneLine(b.appName);
         if (chars(app) > APP_NAME_MAX) return { code: 'APP_NAME' };
-        out.appName = app || DEFAULT_APP_NAME;
+        out.appName = appNameOf(app);
     }
     if (b.accent !== undefined) { const accent = normAccent(b.accent); if (!accent) return { code: 'ACCENT' }; out.accent = accent; }
     if (b.theme !== undefined) { if (!THEMES.includes(b.theme)) return { code: 'THEME' }; out.theme = b.theme; }
@@ -275,7 +277,7 @@ const avatarCfgOf = (text) => { if (!text) return null; try { const cfg = JSON.p
 
 module.exports = {
     NOTICE_CATEGORIES, normNoticePrefs, readNoticePrefs,
-    ACCENTS, DEFAULT_ACCENT, normAccent, THEMES, SIZES, SIZE_MIN, SIZE_MAX, SIZE_STEP, SIZE_DEFAULT, sizePct, GREETINGS, NAME_MAX, NICK_MAX, APP_NAME_MAX, DEFAULT_APP_NAME, PHOTO_MAX_BYTES, PHOTO_SIDE, PHOTO_SAVED_MAX, PHOTO_THUMB, MAX_LINKS, MAX_SESSIONS, SESSION_DAYS, PIN_MAX_FAILS, PIN_LOCK_MINUTES, DIRECTORY_MAX,
+    ACCENTS, DEFAULT_ACCENT, normAccent, THEMES, SIZES, SIZE_MIN, SIZE_MAX, SIZE_STEP, SIZE_DEFAULT, sizePct, GREETINGS, NAME_MAX, NICK_MAX, APP_NAME_MAX, DEFAULT_APP_NAME, appNameOf, PHOTO_MAX_BYTES, PHOTO_SIDE, PHOTO_SAVED_MAX, PHOTO_THUMB, MAX_LINKS, MAX_SESSIONS, SESSION_DAYS, PIN_MAX_FAILS, PIN_LOCK_MINUTES, DIRECTORY_MAX,
     CLASS_MAX, CLASS_NAME_MAX, CLASS_COLORS, RECURRENT_VISITS, RECURRENT_DAYS, readClassBody,
     GIRO_LABELS, oneLine, chars, clip, readProfile, parseBusinessCode, parsePhoto, AVATAR_OPTIONS, AVATAR_CFG_MAX_BYTES, readAvatarCfg, avatarCfgOf,
     TEMP_PIN_HOURS, RESETS_PER_PERSON_PER_DAY, generateTempPin, maskPhone, resetState,

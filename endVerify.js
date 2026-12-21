@@ -43,12 +43,12 @@ function safeEqualHex(a, b) {
 
 const MESSAGES = {
     es: {
-        'verify-phone': 'Tu código para verificar tu celular en Mi cartera es {code}. Vence en 10 minutos. Si no lo pediste, ignora este mensaje y no compartas el código.',
-        'reset-pin': 'Tu código para recuperar tu PIN de Mi cartera es {code}. Vence en 10 minutos. Si no lo pediste, ignora este mensaje y no compartas el código.',
+        'verify-phone': 'Tu código para verificar tu celular en Umbral es {code}. Vence en 10 minutos. Si no lo pediste, ignora este mensaje y no compartas el código.',
+        'reset-pin': 'Tu código para recuperar tu PIN de Umbral es {code}. Vence en 10 minutos. Si no lo pediste, ignora este mensaje y no compartas el código.',
     },
     en: {
-        'verify-phone': 'Your code to verify your mobile number in My wallet is {code}. It expires in 10 minutes. If you did not ask for it, ignore this message and do not share the code.',
-        'reset-pin': 'Your code to recover your My wallet PIN is {code}. It expires in 10 minutes. If you did not ask for it, ignore this message and do not share the code.',
+        'verify-phone': 'Your code to verify your mobile number in Umbral is {code}. It expires in 10 minutes. If you did not ask for it, ignore this message and do not share the code.',
+        'reset-pin': 'Your code to recover your Umbral PIN is {code}. It expires in 10 minutes. If you did not ask for it, ignore this message and do not share the code.',
     },
 };
 const messageFor = (purpose, code, lang) => (MESSAGES[cleanLang(lang)][purpose] || MESSAGES.es['verify-phone']).replace('{code}', code);

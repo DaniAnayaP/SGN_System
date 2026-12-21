@@ -11,7 +11,7 @@ self.addEventListener('push', (event) => {
     const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
     const body = text(data.body, 200);
     // El título puede venir VACÍO a propósito (el aviso «Solo un aviso» dice solo la app y el mensaje, Daniel 2026-12-17): se respeta. Solo si no llegó nada (ni título ni mensaje) se pone «Mi cartera» para que el aviso nunca salga en blanco.
-    const title = typeof data.title === 'string' && (data.title || body) ? text(data.title, 80) : 'Mi cartera';
+    const title = typeof data.title === 'string' && (data.title || body) ? text(data.title, 80) : 'Umbral';
     event.waitUntil(self.registration.showNotification(title, {
         body,
         icon: '/mi/icon-192.png',
