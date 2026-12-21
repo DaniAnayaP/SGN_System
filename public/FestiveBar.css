@@ -1,6 +1,6 @@
-/* Web · «Fechas especiales» (Daniel, 2026-12-17; Pieza 3): lo de la barra festiva de arriba, la ventanita «Qué se celebra», la celebración y la pantalla «Mis fechas».
-   Va junto con FestiveBar.js (lo carga Dashboard.js solo a quien tiene la hoja) y FechasEspeciales.html. Los colores de cada fecha llegan en --fb (fondo) y --fa (acento); los demás salen de los colores del sistema,
-   así que se ve bien en claro, oscuro, futurista e institucional. */
+/* Web · «Fechas especiales» (Daniel, 2026-12-17; Pieza 3): las tarjetas de una fecha, la ventanita «Qué se celebra», la celebración y la pantalla «Mis fechas».
+   Las carga Celebration.js (al abrir la ventanita) y FechasEspeciales.html. Los colores de cada fecha llegan en --fb (fondo) y --fa (acento); los demás salen de los colores del sistema, así que se ve bien en claro, oscuro, futurista e
+   institucional. (La barra de arriba vestida de fiesta ya no está aquí: desde 2026-12-21 la fecha celebre es un ESTILO del sistema, ver Celebration.css.) */
 
 /* ---- la tarjeta de una fecha (ventanita, celebración y pantalla) ---- */
 .fd-hero{ --fb: #8A1C4A; --fa: #FFC300; position: relative; overflow: hidden; border-radius: 0.9rem; padding: 0.9rem 1rem; min-height: 5.6rem; color: #fff; text-align: left; margin: 0 0 0.7rem; background: linear-gradient(135deg, var(--fb), color-mix(in srgb, var(--fb) 62%, #000)); }
@@ -19,19 +19,6 @@
 .fd-trad b{ display: block; font-size: 0.84rem; color: var(--color-text-primary); }
 .fd-trad span{ display: block; font-size: 0.78rem; color: var(--color-text-secondary); }
 .fd-foot{ margin: 0.2rem 0 0.8rem; text-align: center; font-size: 0.72rem; color: var(--color-text-secondary); }
-
-/* ---- la barra de arriba vestida de fiesta ---- */
-.top-bar.top-bar-festive{ color: #fff; background: linear-gradient(135deg, var(--fb), color-mix(in srgb, var(--fb) 60%, #000)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--fb) 70%, #000); }
-.top-bar-festive .fd-bar-art{ position: absolute; right: 0; top: 0; height: 100%; width: auto; max-width: 16rem; z-index: -1; color: var(--fa); opacity: 0.75; pointer-events: none; clip-path: inset(0 round 0 0.5rem 0.5rem 0); }
-.top-bar-festive .welcome-text, .top-bar-festive .top-bar-title{ color: #fff; }
-.top-bar-festive .fd-bar-msg{ flex: 0 1 auto; min-width: 0; max-width: 24rem; margin: 0 0.9rem; font-size: 0.82rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
-.top-bar.top-bar-festive .top-bar-actions button{ color: #fff; }
-.top-bar.top-bar-festive .top-bar-actions button:hover{ background-color: rgba(255, 255, 255, 0.22); color: #fff; }
-.top-bar.top-bar-festive .top-bar-collapse-toggle{ color: #fff; }
-.top-bar.top-bar-festive.top-bar-collapsed .fd-bar-msg{ display: none; }
-/* el botón blanco «Qué se celebra»: se nota entre los demás íconos y abre la ventanita */
-.top-bar.top-bar-festive .top-bar-actions button.fd-bar-fx, .top-bar.top-bar-festive .top-bar-actions button.fd-bar-fx:hover{ background-color: #fff; color: var(--fb); box-shadow: 0 0 0 3px color-mix(in srgb, #fff 40%, transparent); }
-@media (max-width: 560px){ .top-bar-festive .fd-bar-msg{ display: none; } }
 
 /* ---- la ventanita que sale del botón ---- */
 .fd-pop{ position: fixed; z-index: 95; width: min(21rem, calc(100vw - 1rem)); padding: 0.7rem; border-radius: 0.9rem; background: var(--color-surface); color: var(--color-text-primary); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.32), 0 0 0 1px var(--color-border); }

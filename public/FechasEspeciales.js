@@ -117,7 +117,7 @@ function openForm(row) {
 
 // ---------- acciones ----------
 // la barra de arriba vuelve a preguntar «qué se celebra hoy» (una fecha propia puede cambiarla)
-const refreshBar = () => { if (window.WebFestive) window.WebFestive.refresh(); };
+const refreshBar = () => { if (window.WebCelebration) window.WebCelebration.refresh(); };
 async function setFestive(on) {
     try { absorb(await api('PUT', '/prefs', { festiveOn: on, d: D.localDate(), lang: lang() })); render(); refreshBar(); } catch (err) { Dashboard.showToast(errText(err), 'error'); render(); }
 }

@@ -1,0 +1,147 @@
+/* Web · FECHAS CELEBRES COMO UN ESTILO MÁS DEL SISTEMA + FRASE DEL DÍA (Daniel, 2026-12-21; maqueta v2). Lo carga Celebration.js (todas las cuentas) y la pantalla Business-FechasFrases.html.
+   REGLA: solo cambia la ropa —colores de la barra de arriba, del encabezado del menú y de los botones principales, un adorno que NO ocupa lugar, el saludo y la piecita «Qué se celebra»— y nunca el lugar de un botón, una tabla
+   ni un dato. El estilo de la persona (Claro, Oscuro, Institucional, Futurista) no se toca: esto se pone encima ese día y desaparece al siguiente. Los colores llegan de Celebration.js ya cuidados (contraste mínimo):
+     --cel-main (barra y encabezado del menú) · --cel-bar (degradado de la barra) · --cel-bar-text · --cel-acc (acento de la fecha, para adornos) · --cel-accent / --cel-accent-text (botones y vínculos) · --cel-soft (fila activa).
+   body[data-celebration] = el diseño (posadas, nochebuena, navidad, newyear, neweve, kings, muertos, independence o generic). body[data-cel-dress] = full (todo) | light (solo saludo y piecita: negocio Institucional que conserva su marca). */
+
+/* ---------- la ropa: colores ---------- */
+body[data-cel-dress="full"]{ --color-accent: var(--cel-accent); --color-accent-text: var(--cel-accent-text); }
+body[data-cel-dress="full"] .top-bar{ background: var(--cel-bar); color: var(--cel-bar-text); box-shadow: 0 0 0 1px color-mix(in srgb, var(--cel-main) 70%, #000); }
+body[data-cel-dress="full"] .top-bar .welcome-text,
+body[data-cel-dress="full"] .top-bar .top-bar-title{ color: var(--cel-bar-text); }
+body[data-cel-dress="full"] .top-bar .dept-picker-btn,
+body[data-cel-dress="full"] .top-bar .cc-picker-btn{ background-color: rgba(255, 255, 255, 0.2); color: var(--cel-bar-text); }
+body[data-cel-dress="full"] .top-bar .dept-picker-btn:hover,
+body[data-cel-dress="full"] .top-bar .dept-picker.open .dept-picker-btn,
+body[data-cel-dress="full"] .top-bar .cc-picker-btn:hover{ background-color: rgba(255, 255, 255, 0.3); color: var(--cel-bar-text); }
+/* los íconos redondos de la barra (no las opciones de los menús que se abren de ellos) */
+body[data-cel-dress="full"] .top-bar-actions > button,
+body[data-cel-dress="full"] .top-bar-actions-list > button,
+body[data-cel-dress="full"] .top-bar-actions-list > div > button:first-child,
+body[data-cel-dress="full"] .top-bar > .top-bar-collapse-toggle,
+body[data-cel-dress="full"] .top-bar .sidebars-btn{ color: var(--cel-bar-text); }
+body[data-cel-dress="full"] .top-bar-actions > button:hover,
+body[data-cel-dress="full"] .top-bar-actions-list > button:hover,
+body[data-cel-dress="full"] .top-bar-actions-list > div > button:first-child:hover{ background-color: rgba(255, 255, 255, 0.22); color: var(--cel-bar-text); }
+body[data-cel-dress="full"] .Sidebar .brand{ background-color: var(--cel-main); border-radius: 0.4rem; padding: 0.5rem 0.455rem; margin: -0.2rem -0.2rem 1.6rem -0.2rem; }
+body[data-cel-dress="full"] .Sidebar .brand span{ color: var(--cel-bar-text); }
+body[data-cel-dress="full"] .menu-item:hover .menu-link,
+body[data-cel-dress="full"] .menu-item.active .menu-link{ background-color: var(--cel-soft); }
+
+/* ---------- el adorno (una tira sobre la barra: es solo un dibujo, no ocupa lugar) ---------- */
+body[data-cel-dress="full"] .top-bar::after{ content: ''; position: absolute; left: 0.9rem; right: 0.9rem; top: 0; height: 7px; border-radius: 0 0 6px 6px; background: var(--cel-orn, none); pointer-events: none; }
+body[data-celebration="generic"]{ --cel-orn: repeating-linear-gradient(90deg, var(--cel-acc) 0 12px, transparent 12px 18px); }
+/* Las Posadas: foquitos de colores */
+body[data-celebration="posadas"]{ --cel-orn: radial-gradient(circle at 14px 4px, #F72585 0 3.2px, transparent 4.2px) 0 0 / 56px 7px repeat-x, radial-gradient(circle at 42px 4px, #ffc300 0 3.2px, transparent 4.2px) 0 0 / 56px 7px repeat-x, radial-gradient(circle at 28px 4px, #ffffff 0 2.8px, transparent 3.8px) 0 0 / 56px 7px repeat-x; }
+/* Nochebuena: velitas doradas y estrellas blancas */
+body[data-celebration="nochebuena"]{ --cel-orn: radial-gradient(circle at 12px 4px, #ffc300 0 3.2px, transparent 4.2px) 0 0 / 48px 7px repeat-x, radial-gradient(circle at 36px 4px, #ffffff 0 2.2px, transparent 3.2px) 0 0 / 48px 7px repeat-x; }
+/* Navidad: bastones de dulce */
+body[data-celebration="navidad"]{ --cel-orn: repeating-linear-gradient(135deg, #ffffff 0 6px, #c8102e 6px 12px); }
+/* Año Nuevo y fin de año: confeti dorado */
+body[data-celebration="newyear"]{ --cel-orn: radial-gradient(circle at 10px 4px, #ffc300 0 3px, transparent 4px) 0 0 / 40px 7px repeat-x, radial-gradient(circle at 24px 3px, #ffffff 0 2.2px, transparent 3.2px) 0 0 / 40px 7px repeat-x, radial-gradient(circle at 33px 4px, #8ec5ff 0 2.4px, transparent 3.4px) 0 0 / 40px 7px repeat-x; }
+body[data-celebration="neweve"]{ --cel-orn: radial-gradient(circle at 12px 4px, #ffc300 0 3px, transparent 4px) 0 0 / 36px 7px repeat-x, radial-gradient(circle at 30px 3px, #d9d9e6 0 2.2px, transparent 3.2px) 0 0 / 36px 7px repeat-x; }
+/* Día de Reyes: rombos de oro y morado */
+body[data-celebration="kings"]{ --cel-orn: repeating-linear-gradient(45deg, #ffc300 0 7px, #7a1f5c 7px 14px); }
+/* Día de Muertos: papel picado de cempasúchil */
+body[data-celebration="muertos"]{ --cel-orn: repeating-linear-gradient(90deg, #ff8a00 0 22px, #e0489a 22px 44px, #ffd23f 44px 66px, #8b5cf6 66px 88px); }
+/* Independencia: el tricolor */
+body[data-celebration="independence"]{ --cel-orn: linear-gradient(90deg, #0b6b3a 0 33.3%, #ffffff 33.3% 66.6%, #d7263d 66.6%); }
+
+/* ---------- la piecita blanca «Qué se celebra» (al lado del saludo) ---------- */
+.cel-pill{ display: inline-flex; align-items: center; gap: 0.45rem; flex: 0 1 auto; min-width: 0; max-width: 15rem; margin-left: 0.2rem; padding: 0.15rem 0.7rem 0.15rem 0.2rem; border: 0; border-radius: 999px; background: #fff; color: #2c2236; cursor: pointer; white-space: nowrap; font-family: inherit; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.cel-pill:hover{ box-shadow: 0 0 0 3px color-mix(in srgb, #fff 45%, transparent); }
+.cel-pill:focus-visible{ outline: 2px solid #fff; outline-offset: 2px; }
+.cel-pill .cel-pill-ic{ flex: none; width: 1.55rem; height: 1.55rem; display: grid; place-items: center; border-radius: 50%; background: var(--cel-pill-ic, #f1ecf6); color: var(--cel-main, #6b2a7a); font-size: 1rem; }
+.cel-pill-t{ display: grid; line-height: 1.1; min-width: 0; text-align: left; }
+.cel-pill-t b{ font-size: 0.75rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; color: #2c2236; }
+.cel-pill-t small{ font-size: 0.63rem; font-weight: 700; color: #5d4d69; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1100px){ .cel-pill-t small{ display: none; } }
+@media (max-width: 700px){ .cel-pill{ padding: 0.15rem; } .cel-pill-t{ display: none; } }
+
+/* ---------- la ventanita que sale de la piecita (usa .fd-pop de FestiveBar.css) ---------- */
+.cel-pop .cel-off{ display: flex; align-items: center; justify-content: center; gap: 0.4rem; width: 100%; margin-top: 0.6rem; padding: 0.45rem 0.7rem; border-radius: 0.6rem; border: 1px dashed var(--color-border); background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.cel-pop .cel-off:hover:not(:disabled){ background: var(--color-bg); color: var(--color-text-primary); }
+.cel-pop .cel-off:disabled, .cel-pop [data-go="mine"]:disabled{ opacity: 0.6; cursor: not-allowed; }
+.cel-pop .cel-off-note{ display: block; margin-top: 0.3rem; font-size: 0.68rem; line-height: 1.3; color: var(--color-text-secondary); text-align: center; }
+
+/* ---------- la vista previa («Ver cómo queda»: no se guarda) ---------- */
+.cel-preview-bar{ position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); z-index: 9000; display: flex; align-items: center; gap: 0.8rem; max-width: calc(100vw - 2rem); padding: 0.55rem 0.7rem 0.55rem 1rem; border-radius: 999px; background: var(--color-surface); color: var(--color-text-primary); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--color-border); font-size: 0.82rem; }
+.cel-preview-bar span{ display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.cel-preview-bar .btn{ flex: none; width: auto; padding: 0.35rem 0.9rem; border-radius: 999px; font-size: 0.78rem; }
+
+/* ---------- el apartado «De celebración» del menú Configuración › Estilo ---------- */
+#style-submenu{ max-height: min(62vh, 34rem); }
+#style-submenu .cel-menu{ display: block; margin-top: 0.35rem; padding: 0.5rem 0.4rem 0.3rem 0.5rem; border-top: 1px solid var(--color-border); }
+#style-submenu .cel-menu-h{ display: flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0.2rem 0.4rem; font-size: 0.78rem; color: var(--color-text-primary); }
+#style-submenu .cel-menu-h i{ font-size: 1rem; color: var(--color-accent); }
+#style-submenu .cel-row{ display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.45rem 0.4rem; border-radius: 0.6rem; }
+#style-submenu .cel-row-t{ flex: 1; min-width: 0; }
+#style-submenu .cel-row-t b{ display: block; font-size: 0.78rem; line-height: 1.25; color: var(--color-text-primary); }
+#style-submenu .cel-row-t small{ display: block; margin-top: 0.1rem; font-size: 0.68rem; line-height: 1.3; color: var(--color-text-secondary); white-space: normal; }
+#style-submenu .cel-row-t small.cel-lock{ display: flex; align-items: flex-start; gap: 0.25rem; margin-top: 0.25rem; color: var(--color-text-primary); font-weight: 600; }
+#style-submenu .cel-row-t small.cel-lock i{ flex: none; font-size: 0.85rem; }
+#style-submenu .cel-sw{ flex: none; position: relative; width: 2.35rem; height: 1.35rem; min-width: 2.35rem; padding: 0; margin-top: 0.1rem; border-radius: 999px; background: #b9b2c4; transition: background-color 0.18s ease; }
+#style-submenu .cel-sw:hover{ background: #b9b2c4; }
+#style-submenu .cel-sw i{ position: absolute; top: 0.14rem; left: 0.14rem; width: 1.07rem; height: 1.07rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: left 0.18s ease; }
+#style-submenu .cel-sw.on, #style-submenu .cel-sw.on:hover{ background: var(--color-accent); }
+#style-submenu .cel-sw.on i{ left: 1.07rem; }
+#style-submenu .cel-sw.locked{ opacity: 0.55; cursor: not-allowed; }
+#style-submenu .cel-dates{ list-style: none; display: grid; gap: 0.05rem; margin: 0.1rem 0 0.35rem 0.2rem; padding: 0; max-height: 11.5rem; overflow-y: auto; }
+#style-submenu .cel-date{ display: flex; align-items: center; gap: 0.3rem; padding: 0.22rem 0.3rem; border-radius: 0.5rem; }
+#style-submenu .cel-date.is-today{ background: var(--color-bg); }
+#style-submenu .cel-dot{ flex: none; width: 0.7rem; height: 0.7rem; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18); margin-right: -0.05rem; }
+#style-submenu .cel-date-n{ flex: 1; min-width: 0; margin-left: 0.25rem; }
+#style-submenu .cel-date-n b{ display: block; font-size: 0.72rem; font-weight: 600; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#style-submenu .cel-date-n small{ display: block; font-size: 0.64rem; color: var(--color-text-secondary); }
+#style-submenu .cel-today{ flex: none; font-style: normal; font-size: 0.58rem; font-weight: 800; background: var(--color-accent); color: var(--color-accent-text); border-radius: 0.4rem; padding: 0 0.35rem; }
+#style-submenu .cel-try{ flex: none; width: auto; padding: 0.12rem 0.55rem; border: 1px solid var(--color-border); border-radius: 999px; background: transparent; color: var(--color-accent); font-size: 0.64rem; font-weight: 700; white-space: nowrap; }
+#style-submenu .cel-try:hover, #style-submenu .cel-try.on{ background: var(--color-accent); color: var(--color-accent-text); }
+#style-submenu .cel-show-again{ width: auto; margin: 0.1rem 0 0.2rem 0.4rem; padding: 0.25rem 0.6rem; border: 1px dashed var(--color-border); border-radius: 999px; font-size: 0.7rem; }
+
+/* ---------- la frase del día (Inicio) ---------- */
+.cel-phrase{ display: flex; align-items: center; gap: 0.8rem; margin: 1rem 0 0; padding: 0.7rem 0.9rem; border-radius: 0.9rem; background: var(--color-surface); color: var(--color-text-primary); box-shadow: 0 0 0 1px var(--color-border); border-left: 4px solid var(--color-accent); }
+body[data-cel-dress="full"] .cel-phrase{ background: color-mix(in srgb, var(--cel-main) 8%, var(--color-surface)); }
+.cel-phrase-ic{ flex: none; width: 2.3rem; height: 2.3rem; display: grid; place-items: center; border-radius: 0.7rem; background: var(--color-bg); color: var(--color-accent); font-size: 1.25rem; }
+.cel-phrase-t{ flex: 1; min-width: 0; }
+.cel-phrase-t small{ display: block; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-accent); }
+.cel-phrase-t p{ margin: 0.1rem 0 0; font-size: 0.92rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; color: var(--color-text-primary); }
+.cel-phrase-acts{ flex: none; display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
+.cel-pbtn{ display: inline-flex; align-items: center; gap: 0.3rem; width: auto; height: auto; padding: 0.3rem 0.75rem; border: 1px solid var(--color-border); border-radius: 999px; background: transparent; color: var(--color-text-primary); font: inherit; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
+.cel-pbtn:hover{ background: var(--color-bg); }
+.cel-pbtn.muted{ color: var(--color-text-secondary); }
+@media (max-width: 640px){ .cel-phrase{ flex-wrap: wrap; } .cel-phrase-acts{ width: 100%; justify-content: flex-start; } }
+
+/* ---------- la pantalla del administrador (Business-FechasFrases.html) ---------- */
+.cel-adm{ display: grid; gap: 1rem; max-width: 62rem; }
+.cel-adm-card{ background: var(--color-surface); border-radius: 0.9rem; padding: 1rem 1.1rem; box-shadow: 0 0 0 1px var(--color-border); display: grid; gap: 0.7rem; }
+.cel-adm-card h3{ margin: 0; font-size: 1rem; color: var(--color-text-primary); }
+.cel-adm-card p{ margin: 0; font-size: 0.82rem; color: var(--color-text-secondary); }
+.cel-adm-row{ display: flex; align-items: flex-start; gap: 0.8rem; }
+.cel-adm-row > div{ flex: 1; min-width: 0; }
+.cel-adm-row b{ display: block; font-size: 0.88rem; color: var(--color-text-primary); }
+.cel-adm-row small{ display: block; margin-top: 0.1rem; font-size: 0.74rem; color: var(--color-text-secondary); }
+.cel-adm .cel-sw{ flex: none; position: relative; width: 2.6rem; height: 1.5rem; min-width: 2.6rem; padding: 0; border: 0; border-radius: 999px; background: #b9b2c4; cursor: pointer; transition: background-color 0.18s ease; }
+.cel-adm .cel-sw i{ position: absolute; top: 0.16rem; left: 0.16rem; width: 1.18rem; height: 1.18rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: left 0.18s ease; }
+.cel-adm .cel-sw.on{ background: var(--color-accent); }
+.cel-adm .cel-sw.on i{ left: 1.26rem; }
+.cel-adm .cel-sw:disabled{ opacity: 0.55; cursor: not-allowed; }
+.cel-adm-dates{ list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.cel-adm-date{ display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.5rem; border-radius: 0.6rem; }
+.cel-adm-date.off{ opacity: 0.55; }
+.cel-adm-date .cel-dot{ flex: none; width: 0.85rem; height: 0.85rem; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18); margin-right: -0.2rem; }
+.cel-adm-date .cel-date-n{ flex: 1; min-width: 0; margin-left: 0.3rem; }
+.cel-adm-date .cel-date-n b{ display: block; font-size: 0.82rem; font-weight: 600; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cel-adm-date .cel-date-n small{ display: block; font-size: 0.7rem; color: var(--color-text-secondary); }
+.cel-adm-date .cel-today{ font-style: normal; font-size: 0.6rem; font-weight: 800; background: var(--color-accent); color: var(--color-accent-text); border-radius: 0.4rem; padding: 0 0.35rem; }
+.cel-adm-date .cel-sw{ transform: scale(0.85); transform-origin: right center; }
+.cel-adm-radio{ display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.4rem 0.2rem; font-size: 0.85rem; color: var(--color-text-primary); cursor: pointer; }
+.cel-adm-radio input{ margin-top: 0.2rem; accent-color: var(--color-accent); }
+.cel-adm-radio small{ display: block; font-size: 0.74rem; color: var(--color-text-secondary); }
+.cel-adm-save{ display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.cel-adm-save small{ color: var(--color-text-secondary); font-size: 0.74rem; }
+.cel-adm-msg{ font-size: 0.8rem; font-weight: 600; color: var(--color-text-primary); }
+.cel-adm-msg.err{ color: #c0392b; }
+.cel-adm-hist{ width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.cel-adm-hist th{ text-align: left; padding: 0.35rem 0.5rem; font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-text-secondary); border-bottom: 1px solid var(--color-border); }
+.cel-adm-hist td{ padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--color-border); color: var(--color-text-primary); vertical-align: top; overflow-wrap: anywhere; }
+.cel-adm-hist-wrap{ overflow-x: auto; max-height: 20rem; overflow-y: auto; }

@@ -3733,6 +3733,9 @@ function renderUserProfile() {
 // Solo se escribe donde el título TODAVÍA es el saludo: si la pantalla ya puso su propio nombre (o el ajuste de la barra lo abrevió), no se toca.
 function welcomeGreetingText(nickname, sex) {
     const nick = String(nickname || '').trim();
+    // Fechas celebres como estilo (2026-12-21): ese día el saludo es el de la fecha («Felices Posadas, Dany»); la fecha de prueba del menú Estilo también
+    const celebration = window.WebCelebration ? window.WebCelebration.greeting() : '';
+    if (celebration) return nick ? `${celebration}, ${nick}` : celebration;
     const base = t(sex === 'F' ? 'main.welcomeF' : 'main.welcome');
     return nick ? `${base} ${nick}` : base;
 }
@@ -14970,8 +14973,8 @@ function placeTeamWorkButton() {
     });
 }
 
-// Fechas especiales (Daniel, 2026-12-17): el ícono de la barra de arriba para «Mis fechas». Nace escondido y syncTopBarButtonVisibility lo muestra con la hoja main/fechas-especiales (en SGN, con saas-nav-dates). Un día normal lleva
-// a la pantalla; si HOY se celebra algo, FestiveBar.js lo vuelve el botón blanco «Qué se celebra» (ventanita con la fecha, «Ver celebración» y «Mis fechas») y pinta la barra de fiesta.
+// Fechas especiales (Daniel, 2026-12-17): el ícono de la barra de arriba para «Mis fechas». Nace escondido y syncTopBarButtonVisibility lo muestra con la hoja main/fechas-especiales (en SGN, con saas-nav-dates) y lleva a la pantalla.
+// Fechas celebres como un ESTILO (Daniel, 2026-12-21): lo de «qué se celebra hoy» (piecita blanca, ventanita, colores y saludo) ya no es de este ícono ni de la hoja: lo hace Celebration.js para todas las cuentas (initCelebration).
 document.querySelectorAll('.top-bar-actions').forEach((container) => {
     if (container.querySelector('#special-dates-btn')) return;
     const specialDatesBtn = document.createElement('button');
@@ -14985,7 +14988,6 @@ document.querySelectorAll('.top-bar-actions').forEach((container) => {
     if (document.body.dataset.activePage === 'fechas-especiales') specialDatesBtn.setAttribute('aria-current', 'page');
     specialDatesBtn.addEventListener('click', (event) => {
         event.stopPropagation();
-        if (window.WebFestive && window.WebFestive.onButton(specialDatesBtn)) return;
         if (document.body.dataset.activePage !== 'fechas-especiales') location.href = 'FechasEspeciales.html';
     });
     container.appendChild(specialDatesBtn);
@@ -15001,18 +15003,18 @@ function placeSpecialDatesButton() {
 function canSeeSpecialDates() {
     return currentRole === 'admin' ? hasSaasScreenGrant('saas-nav-dates') : hasMainButtonPermission('fechas-especiales');
 }
-// La barra festiva se carga solo para quien tiene la hoja (no pesa en las demás cuentas) y se prepara una vez por pantalla.
-let specialDatesBarStarted = false;
-async function initSpecialDatesBar() {
-    if (specialDatesBarStarted || !canSeeSpecialDates()) return;
-    specialDatesBarStarted = true;
+// Fechas celebres como un ESTILO del sistema + Frase del día (Daniel, 2026-12-21): Celebration.js se carga para TODAS las cuentas con sesión (el interruptor del administrador del negocio y el de cada persona mandan, no la hoja del árbol) y
+// se prepara una vez por pantalla. «Mis fechas» de la ventanita sí sigue la hoja (canSeeSpecialDates).
+let celebrationStarted = false;
+async function initCelebration() {
+    if (celebrationStarted) return;
+    celebrationStarted = true;
     try {
-        await loadScriptOnce('AppDatesCommon.js');
-        await loadScriptOnce('FestiveBar.js');
-        window.WebFestive.init({ t, userId: String((currentUser && (currentUser.sub ?? currentUser.username)) || '') });
+        await loadScriptOnce('Celebration.js');
+        window.WebCelebration.init({ t, userId: String((currentUser && (currentUser.sub ?? currentUser.username)) || ''), canSeeDates: canSeeSpecialDates });
     } catch (err) {
-        specialDatesBarStarted = false;
-        console.warn('La barra festiva no se pudo cargar:', err);
+        celebrationStarted = false;
+        console.warn('Los estilos de celebración no se pudieron cargar:', err);
     }
 }
 
@@ -15536,6 +15538,7 @@ const SCREEN_DESCRIPTION_KEYS = {
     'Admin-ReinicioSistema.html': 'admin.systemResetSubtitle',
     'Admin-RelacionAccesos.html': 'admin.relAccSubtitle',
     'Business-Config.html': 'business.configSubtitle',
+    'Business-FechasFrases.html': 'business.datesPhrasesSubtitle',
     'Business-DatosCliente.html': 'business.clientDataSubtitle',
     'Business-EstatusRH.html': 'business.hrStatusCatalogSubtitle',
     'Business-EstructuraOrganizacional.html': 'business.orgChartSubtitle',
@@ -20760,7 +20763,7 @@ async function initDashboardInner({ activePage } = {}) {
     syncTopBarButtonVisibility();
     syncSaasNavIconVisibility();
     syncSettingsSubmenuVisibility();
-    initSpecialDatesBar();
+    initCelebration();
     if (role !== 'admin') syncMiAppLabel();
     // Restore the saved style now that clientBranding (needed for
     // Institutional's real colors) has loaded — every other page load was
@@ -22252,6 +22255,8 @@ window.Dashboard = {
     umbralApartados: UMBRAL_APARTADOS,
     orderSaasSubgroupDefs,
     maybeStartTour,
+    applyWelcomeGreeting, // Celebration.js lo llama al vestir o desvestir el sistema: vuelve a escribir el saludo de la barra
+    scheduleTopBarFit: scheduleTopBarFitCheck,
     tourStepAllowed,
     tourScreenList,
     startScreenTour,
