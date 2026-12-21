@@ -38,6 +38,7 @@ const TXT = {
         i_list_title: 'Mis gastos', i_sum_title: 'Resumen', i_sum_pending: 'Por facturar', i_sum_open: 'Por pedir', i_sum_overdue: 'Vencidos', i_sum_problem: 'Con problema', i_sum_invoiced: 'Facturados', i_sum_pending_amount: 'Por facturar: {amount}', i_soon_title: 'Vencen pronto',
         i_empty: 'Aún no has capturado gastos. Anota cada ticket para no olvidar pedir su factura a tiempo.', i_empty_filter: 'No hay gastos con este filtro.', i_more: 'Ver más', i_add_expense: '＋ Capturar un gasto',
         i_noent_title: 'Primero registra tu razón social', i_noent_body: 'Es el nombre y el RFC con los que te van a facturar. Puedes registrar varias (por ejemplo, tú y tu negocio).', i_noent_archived: 'Todas tus razones sociales están archivadas. Reactiva una para capturar gastos.', i_add_entity: 'Agregar mi razón social',
+        i_noent_go: 'Completar en Mi perfil', i_noent_pf: 'Se llena una sola vez en Mi perfil y sirve para todos tus servicios.', i_pf_back: 'Mi perfil',
         i_ents_btn: 'Mis razones sociales', i_ents_title: 'Mis razones sociales', i_ent_new: 'Nueva razón social', i_ent_edit_title: 'Editar razón social', i_ent_limit: 'Tienes {n} de {max} razones sociales activas.', i_ent_limit_full: 'Llegaste al máximo de razones sociales activas ({max}). Archiva una para agregar otra.',
         i_ent_rfc: 'RFC', i_ent_rfc_hint: '12 caracteres para persona moral y 13 para persona física. No se puede cambiar después.', i_ent_name: 'Nombre o razón social (como aparece en tu constancia)', i_ent_zip: 'Código postal fiscal', i_ent_regime: 'Régimen fiscal', i_ent_regime_pick: 'Elige tu régimen',
         i_ent_regime_note: 'Revisa tu constancia de situación fiscal: el nombre de cada régimen está por confirmar. [POR CONFIRMAR con contador]', i_ent_use: 'Uso de la factura', i_ent_alias: 'Apodo (opcional)', i_ent_email: 'Correo para recibirla (opcional)',
@@ -91,6 +92,7 @@ const TXT = {
         i_list_title: 'My expenses', i_sum_title: 'Summary', i_sum_pending: 'Still to invoice', i_sum_open: 'To request', i_sum_overdue: 'Overdue', i_sum_problem: 'Problem', i_sum_invoiced: 'Invoiced', i_sum_pending_amount: 'Still to invoice: {amount}', i_soon_title: 'Due soon',
         i_empty: 'You have not entered any expenses yet. Note each receipt so you do not forget to request its invoice in time.', i_empty_filter: 'There are no expenses with this filter.', i_more: 'See more', i_add_expense: '＋ Enter an expense',
         i_noent_title: 'First register your tax profile', i_noent_body: 'It is the name and tax ID (RFC) the invoices will be issued to. You can register several (for example, you and your business).', i_noent_archived: 'All your tax profiles are archived. Reactivate one to enter expenses.', i_add_entity: 'Add my tax profile',
+        i_noent_go: 'Complete it in My profile', i_noent_pf: 'You fill it in once in My profile and it works for all your services.', i_pf_back: 'My profile',
         i_ents_btn: 'My tax profiles', i_ents_title: 'My tax profiles', i_ent_new: 'New tax profile', i_ent_edit_title: 'Edit tax profile', i_ent_limit: 'You have {n} of {max} active tax profiles.', i_ent_limit_full: 'You reached the maximum of active tax profiles ({max}). Archive one to add another.',
         i_ent_rfc: 'RFC (tax ID)', i_ent_rfc_hint: '12 characters for a company and 13 for an individual. It cannot be changed later.', i_ent_name: 'Name or legal name (as it appears on your tax certificate)', i_ent_zip: 'Tax postal code', i_ent_regime: 'Tax regime', i_ent_regime_pick: 'Choose your regime',
         i_ent_regime_note: 'Check your tax situation certificate: the name of each regime is still to be confirmed. [TO BE CONFIRMED with an accountant]', i_ent_use: 'Invoice use', i_ent_alias: 'Nickname (optional)', i_ent_email: 'Email to receive it (optional)',
@@ -300,7 +302,9 @@ window.MiInv = function MiInv(H) {
         status: null, loading: false, error: '', page: 'main', filter: 'all', summary: null, list: null, entities: null, entForm: null, entFrom: 'ents', form: null, detail: null, up: null,
         queue: { items: [], failed: [] }, syncing: false, syncBlocked: '', seq: 0, lastEntity: 0,
         sort: 'recent', rules: null, rf: null, wf: null, alerts: null, alertList: null, prefs: null, rulesError: '', alertsError: '', defaultEntityId: null, pickSeq: 0, prevSeq: 0,
+        host: '', entSum: null, // Mi perfil (Perfil único, 2026-12-20): host 'profile' = las razones sociales se ven dentro de Cuenta › Mi perfil (S.view 'me-pf-ents'); entSum = {active, max} para la lista de Mi perfil
     };
+    let PF = null; // mi-profile.js (si cargó): Buzón le manda a Mi perfil lo de las razones sociales
     const person = () => H.person();
     const phoneKey = () => String((person() && person().phone) || '').replace(/\D/g, '');
     const qKey = () => `invq.${phoneKey()}`;
@@ -311,14 +315,14 @@ window.MiInv = function MiInv(H) {
     const err = (e) => { const k = `i_e_${(e && e.code) || 'ERROR'}`; return T(k) !== k ? T(k) : H.errText(e); };
     // Si el servidor dice que Facturas ya no está (interruptor cerrado), se vuelve a Inicio y se vuelve a leer /me para que el mosaico desaparezca; la sesión vencida la atiende la página; lo demás se avisa aquí
     function bad(e, quiet) {
-        if (e && e.code === 'INV_OFF') { S.modal = null; S.view = ''; S.tab = 'home'; I.page = 'main'; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.seq += 1; H.reloadMe(); return true; }
+        if (e && e.code === 'INV_OFF') { S.modal = null; S.view = ''; S.tab = 'home'; I.page = 'main'; I.host = ''; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.seq += 1; H.reloadMe(); return true; }
         if (e && (e.code === 'UNAUTHENTICATED' || e.code === 'MUST_CHANGE_PIN')) return H.fail(e, true);
         if (!quiet) H.toast(err(e));
         return false;
     }
 
     // Repintar tras leer datos en segundo plano: no mientras la persona escribe en un formulario (se perdería el cursor); lo escrito ya está en el estado, así que al cerrar el formulario todo se ve al día
-    const repaint = () => { if (S.view === 'inv' && !S.modal && I.page !== 'add' && I.page !== 'ent' && I.page !== 'rules') H.render(); };
+    const repaint = () => { if ((S.view === 'inv' || (S.view === 'me-pf-ents' && I.host === 'profile')) && !S.modal && I.page !== 'add' && I.page !== 'ent' && I.page !== 'rules') H.render(); };
 
     // ---- formato ----
     const money = (cents) => { try { return new Intl.NumberFormat(H.locale(), { style: 'currency', currency: 'MXN' }).format(cents / 100); } catch { return `$${centsText(Math.abs(cents))}`; } };
@@ -369,6 +373,7 @@ window.MiInv = function MiInv(H) {
         I.summary = summary; I.entities = ents.entities; I.list = list; I.defaultEntityId = ents.defaultEntityId || null;
         if (al) I.alerts = { unseen: al.unseen, total: al.total, quiet: al.quiet };
         I.status.limits = { ...(I.status.limits || {}), maxEntities: ents.maxEntities, entities: ents.active };
+        I.entSum = { active: ents.active, max: ents.maxEntities };
         cacheNow();
     }
     async function refresh() {
@@ -396,7 +401,7 @@ window.MiInv = function MiInv(H) {
         repaint();
     }
     function open() {
-        S.view = 'inv'; I.page = 'main'; I.filter = 'all'; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.error = '';
+        S.view = 'inv'; I.host = ''; I.page = 'main'; I.filter = 'all'; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.error = '';
         loadQueue();
         H.render(); window.scrollTo(0, 0);
         return refresh().then(() => sync());
@@ -430,7 +435,7 @@ window.MiInv = function MiInv(H) {
         else repaint();
     }
     function afterMe() { if (visible()) { loadQueue(); if (I.queue.items.length) sync(); } }
-    function reset() { I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; }
+    function reset() { I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; }
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`invq.${k}`); H.store.del(`inv.cache.${k}`); } }
     // Cuántos gastos guardados sin internet siguen sin enviarse (se lee del aparato: sirve aunque Facturas no se haya abierto en esta sesión). Cerrar sesión los borra, así que antes se avisa.
     function pendingCount() { loadQueue(); return I.queue.items.length; }
@@ -494,7 +499,7 @@ window.MiInv = function MiInv(H) {
             return `<main class="mi-main">${top}${off}${pendingBox()}${rows ? `<section class="mi-card">${rows}</section>` : ''}${addBtn}</main>`;
         }
         const noEnt = !(I.entities || []).length; const allArchived = !noEnt && !activeEntities().length;
-        const entCard = noEnt || allArchived ? `<section class="mi-card"><h2>${esc(T('i_noent_title'))}</h2><p style="margin:0">${esc(T(noEnt ? 'i_noent_body' : 'i_noent_archived'))}</p><button type="button" class="mi-btn block" data-act="${noEnt ? 'inv-ent-new-first' : 'inv-ents'}">${esc(T(noEnt ? 'i_add_entity' : 'i_ents_btn'))}</button></section>` : '';
+        const entCard = noEnt || allArchived ? `<section class="mi-card"><h2>${esc(T('i_noent_title'))}</h2><p style="margin:0">${esc(T(noEnt ? 'i_noent_body' : 'i_noent_archived'))}</p>${PF ? `<p class="mi-muted" style="margin:0">${esc(T('i_noent_pf'))}</p>` : ''}<button type="button" class="mi-btn block" data-act="${noEnt ? 'inv-ent-new-first' : 'inv-ents'}">${esc(T(noEnt ? (PF ? 'i_noent_go' : 'i_add_entity') : 'i_ents_btn'))}</button></section>` : '';
         const chips = `<div class="inv-chips" role="group" aria-label="${esc(T('i_filter_label'))}">${FILTERS.map((f) => `<button type="button" data-act="inv-filter" data-value="${f}" aria-pressed="${I.filter === f}">${esc(T(`i_f_${f}`))}</button>`).join('')}</div>`;
         const sorts = `<div class="inv-chips inv-sort" role="group" aria-label="${esc(T('i_sort_label'))}">${SORTS.map((s) => `<button type="button" data-act="inv-sort" data-value="${s}" aria-pressed="${I.sort === s}">${esc(T(`i_sort_${s}`))}</button>`).join('')}</div>`;
         const queued = I.queue.items.map(queuedRow).join('');
@@ -518,9 +523,10 @@ window.MiInv = function MiInv(H) {
         const rows = list.map((e) => `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(entLabel(e))}</b><span>${esc(e.rfc)} · ${esc(T(e.kind === 'company' ? 'i_ent_kind_company' : 'i_ent_kind_person'))}</span>${e.alias ? `<span>${esc(e.name)}</span>` : ''}<span>${esc(e.expenseCount === 1 ? T('i_ent_count_one') : T('i_ent_count', { n: e.expenseCount }))}${e.ruleCount ? ` · ${esc(e.ruleCount === 1 ? T('i_ent_rules_one') : T('i_ent_rules_n', { n: e.ruleCount }))}` : ''}</span></div>
             <span class="inv-right"><span class="inv-pill muted" title="${esc(T('i_ent_nocert_hint'))}">${esc(T('i_ent_nocert'))}</span>${e.archived ? `<span class="inv-pill no_invoice">${esc(T('i_ent_archived'))}</span>` : ''}${!e.archived && e.id === I.defaultEntityId ? `<span class="inv-pill muted">${esc(T('i_ent_default_tag'))}</span>` : ''}</span></div>
             <div class="fin-mov-actions"><button type="button" class="mi-btn small ghost" data-act="inv-ent-edit" data-id="${esc(e.id)}">${esc(T('i_ent_edit'))}</button><button type="button" class="mi-btn small ghost" data-act="inv-ent-archive" data-id="${esc(e.id)}" data-value="${e.archived ? '0' : '1'}">${esc(T(e.archived ? 'i_ent_unarchive' : 'i_ent_archive'))}</button>${e.expenseCount === 0 ? `<button type="button" class="mi-btn small danger" data-act="inv-ent-del-ask" data-id="${esc(e.id)}">${esc(T('i_ent_delete'))}</button>` : ''}</div></article>`).join('');
-        return `<main class="mi-main">${head('inv-ents-back', T('i_title'))}<h1>${esc(T('i_ents_title'))}</h1>
+        const inPf = I.host === 'profile';
+        return `<main class="mi-main">${inPf ? head('inv-pf-back', pfLabel()) : head('inv-ents-back', T('i_title'))}<h1>${esc(T('i_ents_title'))}</h1>
             <section class="mi-card">${lim.maxEntities ? `<p class="mi-muted" style="margin:0">${esc(T(full ? 'i_ent_limit_full' : 'i_ent_limit', { n: activeEntities().length, max: lim.maxEntities }))}</p>` : ''}${rows || `<p class="mi-muted" style="margin:0">${esc(T('i_noent_body'))}</p>`}</section>
-            ${full ? '' : `<button type="button" class="mi-btn block" data-act="inv-ent-new">${esc(T('i_ent_new'))}</button>`}<button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button></main>`;
+            ${full ? '' : `<button type="button" class="mi-btn block" data-act="inv-ent-new">${esc(T('i_ent_new'))}</button>`}${inPf ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button>`}</main>`;
     }
     const blankEntity = () => ({ id: null, rfc: '', name: '', zip: '', regime: '', cfdiUse: 'G03', alias: '', email: '', error: '', busy: false });
     function entityFormView() {
@@ -556,7 +562,9 @@ window.MiInv = function MiInv(H) {
         try {
             if (f.id) await H.api('PUT', `/inv/entities/${encodeURIComponent(f.id)}`, body);
             else await H.api('POST', '/inv/entities', { rfc: f.rfc.trim(), ...body });
-            I.entForm = null; I.page = I.entFrom === 'main' ? 'main' : 'ents'; H.toast(T('i_ent_saved')); H.render(); window.scrollTo(0, 0); reloadData(true);
+            I.entForm = null; I.page = I.entFrom === 'main' && I.host !== 'profile' ? 'main' : 'ents'; H.toast(T('i_ent_saved')); H.render(); window.scrollTo(0, 0);
+            if (I.host === 'profile') { reloadData(true).then(() => { if (PF && I.host === 'profile' && S.view === 'me-pf-ents') PF.saved('ents'); }); return; } // dentro de Mi perfil: si Buzón mandó a llenarla, al quedar una activa se regresa a Buzón
+            reloadData(true);
         } catch (e) { if (bad(e, true)) return; f.busy = false; f.error = err(e); H.render(); }
     }
     async function archiveEntity(id, archived) {
@@ -1049,6 +1057,31 @@ window.MiInv = function MiInv(H) {
         return '';
     }
 
+    // ---- Mi perfil (Perfil único, 2026-12-20): las razones sociales se llenan en Cuenta › Mi perfil; esta es la misma pantalla, con su propio «‹ Mi perfil» ----
+    const attachProfile = (pf) => { PF = pf; };
+    const pfLabel = () => (PF && PF.backLabel ? PF.backLabel() : T('i_pf_back')); // «‹ Buzón» si de ahí venía; si no, «‹ Mi perfil»
+    const entSummary = () => I.entSum;
+    // Lee (en voz baja) cuántas razones sociales activas tiene, para la lista de Mi perfil
+    async function entSummaryLoad() {
+        if (!visible()) return;
+        try { const ents = await H.api('GET', '/inv/entities'); I.entSum = { active: ents.active, max: ents.maxEntities }; } catch (e) { if (e && e.code === 'INV_OFF') { bad(e, true); return; } }
+        if (S.view === 'me-profile') H.render();
+    }
+    function pfOpen(newForm) {
+        I.host = 'profile'; I.error = ''; I.form = null; I.detail = null; I.up = null;
+        I.entForm = newForm ? blankEntity() : null; I.entFrom = 'ents'; I.page = newForm ? 'ent' : 'ents';
+        S.tab = 'me'; S.view = 'me-pf-ents'; S.secOpen = false; S.modal = null;
+        loadQueue(); H.render(); window.scrollTo(0, 0);
+        return I.status && !I.status.offlineCache ? reloadData(true) : refresh();
+    }
+    function pfView() {
+        if (I.page === 'ent' && I.entForm) return entityFormView();
+        if (!I.entities || !I.status) {
+            return `<main class="mi-main">${head('inv-pf-back', pfLabel())}<h1>${esc(T('i_ents_title'))}</h1>${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p><button type="button" class="mi-btn block" data-act="inv-retry">${esc(T('retry'))}</button>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</main>`;
+        }
+        return entitiesView();
+    }
+
     function view() {
         if (I.page === 'detail') return detailView();
         if (I.page === 'add' && I.form) return expenseFormView();
@@ -1085,10 +1118,11 @@ window.MiInv = function MiInv(H) {
             case 'inv-more': await moreExpenses(); break;
             case 'inv-add': startForm(null); break;
             case 'inv-add-back': { const back = I.form && I.form.id ? 'detail' : 'main'; I.form = null; I.page = back; H.render(); break; }
-            case 'inv-ents': I.entForm = null; I.page = 'ents'; H.render(); window.scrollTo(0, 0); break;
+            case 'inv-ents': if (PF && PF.openPart('ents', 'inv')) break; I.entForm = null; I.page = 'ents'; H.render(); window.scrollTo(0, 0); break; // Perfil único: las razones sociales se llenan en Mi perfil
+            case 'inv-pf-back': I.host = ''; I.entForm = null; I.page = 'main'; if (PF) PF.leave(); window.scrollTo(0, 0); break;
             case 'inv-main': { const was = I.page; I.detail = null; I.up = null; I.form = null; I.entForm = null; I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); if (was === 'alerts') H.reloadMe(); break; } // «Facturas» de la barra de abajo
             case 'inv-ents-back': I.page = 'main'; H.render(); window.scrollTo(0, 0); break;
-            case 'inv-ent-new': case 'inv-ent-new-first': I.entForm = blankEntity(); I.entFrom = act === 'inv-ent-new-first' ? 'main' : 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); break;
+            case 'inv-ent-new': case 'inv-ent-new-first': if (act === 'inv-ent-new-first' && PF && PF.openPart('ents', 'inv', { newForm: true })) break; I.entForm = blankEntity(); I.entFrom = act === 'inv-ent-new-first' ? 'main' : 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); break;
             case 'inv-ent-edit': { const e = entById(Number(id)); if (e) { I.entForm = { ...blankEntity(), id: e.id, rfc: e.rfc, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse || 'G03', alias: e.alias || '', email: e.email || '' }; I.entFrom = 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); } break; }
             case 'inv-ent-cancel': I.entForm = null; I.page = I.entFrom === 'main' ? 'main' : 'ents'; H.render(); break;
             case 'inv-ent-archive': if (v === '1') askArchive(id); else await archiveEntity(Number(id), false); break;
@@ -1191,6 +1225,6 @@ window.MiInv = function MiInv(H) {
     }
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); repaint(); } });
     window.addEventListener('offline', () => { repaint(); });
-    return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: changed, afterMe, reset, purgeLocal, open, quickAdd, pendingCount, dataCard, navState };
+    return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: changed, afterMe, reset, purgeLocal, open, quickAdd, pendingCount, dataCard, navState, attachProfile, entSummary, entSummaryLoad, pfOpen, pfView };
 };
 })();
