@@ -46,7 +46,7 @@ const DEPARTMENT_LABEL_KEYS = {
     accounting: 'menu.accounting',
     finance: 'menu.finance',
     certifications: 'menu.certifications',
-    'information-technology': 'menu.informationTechnology', analysis: 'menu.analysis', 'my-customers': 'menu.myCustomers',
+    'information-technology': 'menu.informationTechnology', analysis: 'menu.analysis', 'my-customers': 'menu.myCustomers', training: 'menu.training',
 };
 
 function pad(n, len = 2) {

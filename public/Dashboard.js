@@ -1316,7 +1316,12 @@ const ANALYSIS_EXTRA_SECTIONS = {
     'an-registros': [{ id: 'an-sec-todos-registros', category: 'cat-todos-registros', labelKey: 'menu.anSecMisRegistros', icon: 'bx-user-pin' }],
 };
 // Las secciones vienen ABIERTAS de fábrica: en el almacén de subgrupos (que solo guardaba los abiertos) su id significa «la dejó cerrada».
-const SIDEBAR_DEFAULT_OPEN_IDS = new Set([...Object.values(ANALYSIS_AREA_SECTIONS), ...Object.values(ANALYSIS_EXTRA_SECTIONS).flat()].map((def) => def.id));
+// Capacitación (Daniel, 2026-12-21): bajo «Plan de capacitación» y «Seguimiento», dos secciones, «Centralizadas» y «Específicas», cada una con sus capacitaciones y su «＋ Agregar nueva» (ver buildTrainingSidebarItems).
+const TRAINING_SECTIONS = {
+    central: { id: 'tr-sec-central', labelKey: 'menu.trSecCentral', abbrKeys: ['menu.trSecCentralAbbr1'], icon: 'bx-buildings' },
+    specific: { id: 'tr-sec-specific', labelKey: 'menu.trSecSpecific', abbrKeys: ['menu.trSecSpecificAbbr1'], icon: 'bx-user-check' },
+};
+const SIDEBAR_DEFAULT_OPEN_IDS = new Set([...Object.values(ANALYSIS_AREA_SECTIONS), ...Object.values(ANALYSIS_EXTRA_SECTIONS).flat(), ...Object.values(TRAINING_SECTIONS)].map((def) => def.id));
 // «Registros Información» (Cargas Manuales de C. Distribución) es la pantalla y el permiso de origen de Análisis › Registros: se ve con ese mismo permiso, sin hojas nuevas en el árbol (grantFrom).
 const REGISTROS_GRANT = { dept: 'supply-chain', area: 'sc-area-distribution-center', path: 'cat-cargas-manuales/cat-cargas-manuales-registros' };
 // Análisis › Centralizados (Daniel, 2026-12-08): «＋ Agregar nuevo análisis», cada análisis centralizado y «Todos los análisis» se ven con el permiso de la lista de Análisis › Específicos (grantFrom): las MISMAS pantallas y el mismo permiso, sin hojas nuevas en el árbol.
@@ -1550,7 +1555,9 @@ const DEPARTMENTS = [
     // Análisis: sus áreas son los departamentos del cliente (ver availableAreasForDepartment); se vende aparte (adicional).
     { key: 'analysis', labelKey: 'menu.analysis', abbrKey: 'sidebar.deptAbbr.analysis', icon: 'bx-analyse' },
     // Mis clientes: la app del cliente final del negocio (citas por QR); se vende aparte y no se asigna sola a nadie.
-    { key: 'my-customers', labelKey: 'menu.myCustomers', abbrKey: 'sidebar.deptAbbr.myCustomers', icon: 'bx-user-check' }
+    { key: 'my-customers', labelKey: 'menu.myCustomers', abbrKey: 'sidebar.deptAbbr.myCustomers', icon: 'bx-user-check' },
+    // Capacitación (Daniel, 2026-12-21): seguimiento de capacitaciones, centralizadas (por sitio y puesto) y específicas (personas elegidas); se vende aparte y no se asigna solo a nadie.
+    { key: 'training', labelKey: 'menu.training', abbrKey: 'sidebar.deptAbbr.training', icon: 'bx-book-reader' }
 ];
 const ALWAYS_VISIBLE_SECTIONS = ['main'];
 
@@ -1667,6 +1674,10 @@ const AREAS_BY_DEPARTMENT = {
     // Mis clientes (Daniel, 2026-12-10): por ahora una sola área genérica; el giro (barbería…) solo cambia las palabras de la app del cliente final, no el menú.
     'my-customers': [
         { key: 'mc-atencion', labelKey: 'menu.area.mcAtencion', icon: 'bx-user-voice', helpKey: 'areaMcAtencion' }
+    ],
+    // Capacitación (Daniel, 2026-12-21): una sola área; «Centralizadas» y «Específicas» son secciones de su barra lateral (ver buildTrainingSidebarItems).
+    training: [
+        { key: 'tr-capacitacion', labelKey: 'menu.area.trArea', icon: 'bx-book-reader', helpKey: 'areaTrCapacitacion' }
     ]
 };
 
@@ -1710,7 +1721,7 @@ let sidebarClientSites = []; // los sitios activos del cliente (registros propio
 // Un apartado marcado hideWhenEmpty (menu.json: «Cargas Manuales») solo sale en las áreas que le tienen pantallas propias (areaOverrides); en las demás ni se dibuja.
 const isHiddenEmptyCategory = (cat) => !!cat.hideWhenEmpty && !(cat.submenu && cat.submenu.length);
 // Departamentos donde Panel.html no cuenta un apartado sin pantallas para esta persona (en los demás lo muestra con 0). La barra lateral ya no dibuja ningún apartado vacío (Daniel, 2026-11-30); Análisis solo tiene sus dos apartados (2026-11-25).
-const HIDE_EMPTY_CATEGORIES_IN = new Set(['analysis', 'my-customers']);
+const HIDE_EMPTY_CATEGORIES_IN = new Set(['analysis', 'my-customers', 'training']);
 function effectiveAreaCategories(data) {
     const base = data.areaCategories || [];
     const overrides = (data.areaOverrides || {})[`${selectedDepartment}/${selectedArea}`];
@@ -2287,6 +2298,20 @@ function markCurrentInSection(screens, page) {
 function countSectionScreens(screens) {
     return (screens || []).filter((s) => !s.permissionOnly).reduce((sum, s) => sum + (s.addNew ? 0 : (hasNavigableChildren(s.submenu) ? countSectionScreens(s.submenu) : 1)), 0);
 }
+// Capacitación: las pantallas ya filtradas por permiso del área. «Plan de capacitación» y «Seguimiento» sueltas arriba, luego las secciones «Centralizadas» y «Específicas» (cada capacitación de la compañía y «＋ Agregar nueva», marcadas
+// con trSection) y, al final, «Mis capacitaciones». Una sección sin ninguna pantalla visible no sale.
+function buildTrainingSidebarItems(categories) {
+    const screens = categories.flatMap((cat) => (cat.submenu || []).filter((p) => !p.permissionOnly));
+    const sections = Object.entries(TRAINING_SECTIONS).map(([key, def]) => {
+        const own = screens.filter((s) => s.trSection === key);
+        if (!own.length) return null;
+        const { items, has } = markCurrentInSection(own, currentPageFile());
+        return { id: def.id, labelKey: def.labelKey, abbrKeys: def.abbrKeys, icon: def.icon, menuSection: true, submenu: items, containsCurrent: has };
+    }).filter(Boolean);
+    const loose = screens.filter((s) => !s.trSection);
+    const mine = loose.filter((s) => s.id === 'cat-capacitacion-mias');
+    return [...loose.filter((s) => s.id !== 'cat-capacitacion-mias'), ...sections, ...mine];
+}
 function buildAnalysisSidebarItems(categories) {
     const def = ANALYSIS_AREA_SECTIONS[selectedArea];
     const screensOf = (cat) => (cat.submenu || []).filter((p) => !p.permissionOnly);
@@ -2548,6 +2573,7 @@ function renderMenu(data) {
         let items = (section.items || []).filter((i) => !i.permissionOnly);
         // Análisis (Daniel, 2026-12-07 y 2026-12-08): sin apartados en la barra lateral; bajo «Tablero», UNA sección que abre y cierra con las pantallas propias de cada área (Registros, Centralizados, Específicos). Los apartados siguen en el árbol, en Panel y en los permisos.
         if (section.id === 'analysis') items = buildAnalysisSidebarItems(items);
+        if (section.id === 'training') items = buildTrainingSidebarItems(items);
         // "Administración del Negocio" no longer gets its own sidebar
         // shortcut — it's reachable from the top-bar Settings dropdown
         // instead (renderBusinessAdminSettingsMenu below), so just drop it
@@ -4081,7 +4107,7 @@ const SECTION_LABEL_KEYS = {
     'general-management': 'menu.generalManagement',
     'steering-committee': 'menu.steeringCommittee',
     certifications: 'menu.certifications',
-    'information-technology': 'menu.informationTechnology', analysis: 'menu.analysis', 'my-customers': 'menu.myCustomers',
+    'information-technology': 'menu.informationTechnology', analysis: 'menu.analysis', 'my-customers': 'menu.myCustomers', training: 'menu.training',
 };
 function sectionGrantLabel(sectionId) {
     if (sectionId === 'main') return t('menu.mainSection');
@@ -19761,6 +19787,35 @@ async function loadManualAnalysesMenu() {
     }
 }
 
+// Capacitación (Daniel, 2026-12-21): las capacitaciones de la compañía en la barra lateral, dentro de «Centralizadas» y «Específicas» (cada una con el permiso de su hoja: grantAs) y «＋ Agregar nueva» para quien tiene el botón de crear. El nombre es
+// dato del cliente: va en item.label. Al volver a armarse se quita lo dinámico anterior; las hojas fijas se quedan (las dos de detalle salen solo dentro de su sección: sidebarHidden).
+const TRAINING_KEY = 'training/tr-capacitacion';
+let trainingMenuBody = null;
+function applyTrainingMenu() {
+    const overrides = menuData && menuData.areaOverrides;
+    const list = overrides && overrides[TRAINING_KEY] && overrides[TRAINING_KEY]['cat-capacitacion'];
+    if (!Array.isArray(list) || !trainingMenuBody) return;
+    const base = list.filter((n) => !n.dynamicTraining);
+    const add = (key, leaf, page, area) => {
+        const body = trainingMenuBody[key] || [];
+        const items = body.map((x) => ({ id: `cat-capacitacion-${area}-${x.id}`, label: x.name, icon: area === 'central' ? 'bx-buildings' : 'bx-user-check', href: `${page}?id=${x.id}`, grantAs: leaf, dynamicTraining: true, trSection: area, status: x.overall }));
+        const canAdd = trainingMenuBody.abilities && trainingMenuBody.abilities.canCreate && (area === 'central' ? trainingMenuBody.abilities.canCentral : trainingMenuBody.abilities.canSpecific);
+        if (canAdd) items.push({ id: `cat-capacitacion-${area}-nuevo`, labelKey: 'main.trNew', abbrKeys: ['main.trNewAbbr1', 'main.trNewAbbr2'], icon: 'bx-plus', href: `TrPlan.html?nueva=${area}`, grantAs: leaf, dynamicTraining: true, addNew: true, trSection: area });
+        return items;
+    };
+    overrides[TRAINING_KEY]['cat-capacitacion'] = [...base, ...add('central', 'cat-capacitacion-centralizadas', 'TrCentralizada.html', 'central'), ...add('specific', 'cat-capacitacion-especificas', 'TrEspecifica.html', 'specific')];
+}
+async function loadTrainingMenu() {
+    try {
+        const res = await fetch('/api/business/training/menu', { credentials: 'include', cache: 'no-store' });
+        if (!res.ok) return;
+        trainingMenuBody = await res.json();
+        applyTrainingMenu();
+        renderFilteredMenu();
+    } catch (err) {
+        console.error('Capacitación: no se pudo cargar el menú', err);
+    }
+}
 // "Reportes > Personalizados" — sidebar. menuData.areaCategories is the ONE
 // shared template every área's own "Reportes" reads from (see
 // effectiveAreaCategories) — mutating cat-reportes here once means every
@@ -20753,6 +20808,7 @@ async function initDashboardInner({ activePage } = {}) {
         }
         await loadPersonalizedReports(loads.reports);
         await loadManualAnalysesMenu();
+        if (selectedDepartment === 'training') await loadTrainingMenu(); // Capacitación: sus capacitaciones en la barra lateral
     } else {
         document.getElementById('cc-picker')?.classList.add('cc-picker-disabled');
     }
@@ -20838,6 +20894,12 @@ const TABLE_GRANT_PATHS = {
     'ec-mensajes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-mensajes' },
     // Cobro · pieza 3 (Daniel, 2026-12-13): «Clientes» (la suscripción de cada cliente final; hoja propia); mismo prefijo que db.js
     'ec-clientes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-clientes' },
+    // Capacitación (Daniel, 2026-12-21): una hoja por pantalla (mantener igual que db.js y trainingRoutes.js)
+    'capacitacion-plan': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-plan' },
+    'capacitacion-seguimiento': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-seguimiento' },
+    'capacitacion-centralizada': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-centralizadas' },
+    'capacitacion-especifica': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-especificas' },
+    'capacitacion-mias': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-mias' },
     // Equipo de Trabajo › Registro (la tabla estándar de esa vista); mismo prefijo que db.js
     'equipo-registro': { sectionId: 'main', itemId: 'equipo-trabajo', submenuPrefix: 'et-registro/et-registro-tabla' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
@@ -21018,6 +21080,11 @@ const SCREEN_GRANT_PATHS = {
     'cat-clientes-negocio-fechas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-fechas' },
     'cat-clientes-negocio-mensajes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-mensajes' },
     'cat-clientes-negocio-clientes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-clientes' },
+    'cat-capacitacion-plan': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-plan' },
+    'cat-capacitacion-seguimiento': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-seguimiento' },
+    'cat-capacitacion-centralizadas': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-centralizadas' },
+    'cat-capacitacion-especificas': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-especificas' },
+    'cat-capacitacion-mias': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-mias' },
     'cat-gestion-pv-transacciones': { sectionId: 'supply-chain', itemId: 'sc-area-point-of-sale', submenuPrefix: 'cat-gestion/cat-gestion-pv-transacciones' },
     'cat-reportes-ti-kpi-soporte': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-reportes/cat-reportes-ti-kpi-soporte' },
     'cat-catalogos-ti-soporte-ayuda': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-catalogos/cat-catalogos-ti-soporte-ayuda' },
@@ -22246,6 +22313,7 @@ window.Dashboard = {
     getSharedItems,
     markSharedSeen,
     refreshPageChrome,
+    refreshTrainingMenu: loadTrainingMenu, // vuelve a leer las capacitaciones del barra lateral (crear, archivar o cambiar de área una capacitación)
     refreshAnalysesMenu: loadManualAnalysesMenu, // vuelve a leer los análisis del menú (cambiar de área mueve un análisis de Centralizados a Específicos y al revés)
     // Menú por grupos de la barra SaaS: la misma lista de subgrupos que dibuja la barra la usa Árbol Maestro SaaS para ordenarlos
     saasSidebarSubgroups: SAAS_SIDEBAR_SUBGROUPS,
