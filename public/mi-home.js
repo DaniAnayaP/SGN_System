@@ -629,8 +629,7 @@ window.MiHome = function MiHome(H) {
     });
     // Daniel, 2026-12-17: «quitar Inicio y subir lo de Hola, Dani». El saludo (con la foto) vive en la barra de arriba de Inicio: mi-app.js lo pide aquí.
     function hello(ctx) {
-        const date = new Date().toLocaleDateString(lang(), { weekday: 'long', day: 'numeric', month: 'long' });
-        return { title: `<strong class="mi-greet" data-bind="greeting" style="--gn:${Array.from(String(ctx.greeting)).length}">${esc(ctx.greeting)}</strong>`, date: `<small class="mi-hello-date">${esc(date)}</small>` };
+        return { title: `<strong class="mi-greet" data-bind="greeting" style="--gn:${Array.from(String(ctx.greeting)).length}">${esc(ctx.greeting)}</strong>` };
     }
     return { view, hello, modal, click, focus, load, reset, after };
 };

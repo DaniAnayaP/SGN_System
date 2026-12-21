@@ -300,6 +300,7 @@
 .al-hmv-ht .al-tags { margin-top: .05rem; }
 .al-hmv-hd .al-chev { color: var(--mi-muted); margin-inline-start: 0; }
 .al-hmv-lbl { margin: 0 0 .35rem; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; color: var(--mi-muted); }
+.al-hmv-lblrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem .6rem; } /* «Lo que viene» a la izquierda y «Hoy · dom 20 dic» a la derecha; si no caben juntos, la fecha baja */
 .al-hmv-pd { display: grid; gap: .4rem; align-content: start; }
 .al-hmv-pi { display: flex; align-items: center; gap: .6rem; min-width: 0; padding: .5rem .6rem; border-radius: 12px; background: var(--mi-soft); }
 .al-hmv-pc { flex: 0 0 auto; display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 9px; background: color-mix(in srgb, var(--hm-acc) 14%, var(--mi-card)); color: var(--hm-acc); }

@@ -488,7 +488,7 @@ const topBar = (bell) => {
     const hi = bell && umbralHome() ? home.hello({ greeting: greetingText() }) : null;
     const acc = bell && !hi ? accountTop() : null;
     const brand = hi
-        ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${meBtn()}<div class="mi-hello-txt mi-hello-gq">${hi.title}${hi.date}${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
+        ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${meBtn()}<div class="mi-hello-txt mi-hello-gq">${hi.title}${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
         : acc
             ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${meBtn()}<div class="mi-hello-txt"><strong class="mi-acc-nm">${esc(acc.name)}</strong><small class="mi-hello-date">${esc(ph ? ph.show(acc.phone) : acc.phone)}</small>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
             : bell && meTop()
