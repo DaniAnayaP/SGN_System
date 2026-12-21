@@ -109,7 +109,8 @@ window.MiActFilter = function MiActFilter(H, opts) {
     const reset = () => { mem = { phone: null, act: null, cal: null, saved: [] }; D = null; sum = null; sumSeq += 1; };
 
     // ---- qué se pide al servidor y qué se filtra aquí ----
-    const clientOnly = (f) => !!(f.q || f.mo || f.st === 'unread' || f.st === 'done');
+    // «Por atender» no depende de las fechas en el servidor: si además se eligió un periodo, se recorta aquí
+    const clientOnly = (f) => !!(f.q || f.mo || f.st === 'unread' || f.st === 'done' || (f.st === 'attn' && f.when !== 'all'));
     const activeCount = (f) => (f.svcs.length ? 1 : 0) + (f.when !== 'all' && !(f.when === 'range' && !f.from && !f.to) ? 1 : 0) + (f.st ? 1 : 0) + (f.mo ? 1 : 0) + (f.q ? 1 : 0);
     function whenRange(f) { // el inicio y el fin (sin incluirlo) en la hora del aparato, en UTC
         const n = new Date(); const day0 = new Date(n.getFullYear(), n.getMonth(), n.getDate());

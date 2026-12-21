@@ -382,7 +382,8 @@ window.MiActivity = function MiActivity(H) {
         try {
             const out = await H.api('GET', url);
             if (seq !== A.seq) return;
-            const attn = (out.attn || []).filter((e) => F.keep(e, f)); let items = (out.items || []).filter((e) => F.keep(e, f)); let next = out.next || null;
+            const wr = F.whenRange(f); const inWhen = (e) => (!wr.since || e.at >= wr.since) && (!wr.until || e.at < wr.until); // «Por atender» viene sin importar las fechas: se recorta al periodo elegido
+            const attn = (out.attn || []).filter((e) => inWhen(e) && F.keep(e, f)); let items = (out.items || []).filter((e) => F.keep(e, f)); let next = out.next || null;
             // lo que el servidor no sabe filtrar (texto, monto, sin leer, terminado) se filtra aquí: se piden más páginas hasta juntar una pantalla
             for (let pages = 1; client && next && items.length < PAGE && pages < MAX_PAGES; pages += 1) {
                 const more2 = await H.api('GET', `/activity?${query({ limit: 100, before: next })}`);
