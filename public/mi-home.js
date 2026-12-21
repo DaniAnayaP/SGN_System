@@ -40,7 +40,7 @@ const TXT = {
         hm_f_month: 'Saldo de {month}', hm_f_in: 'Entran', hm_f_out: 'Salen', hm_f_budget: 'Te quedan {amt} de tu presupuesto del mes.', hm_f_over: 'Ya pasaste tu presupuesto del mes por {amt}.', hm_f_empty: 'Aún no anotas movimientos este mes.',
         hm_f_consent: 'Acepta el aviso de privacidad para ver tu resumen.', hm_f_loading: 'Cargando tu resumen…', hm_f_err: 'No pudimos cargar tu resumen. Ábrelo para verlo.',
         hm_i_unit: 'por pedir', hm_i_unit1: 'por pedir', hm_i_ok: 'Al día', hm_i_ok_s: 'No te falta pedir ninguna factura.', hm_i_err: 'Ábrelo para ver tus facturas.', hm_i_loading: 'Cargando…',
-        hm_n_unit: 'notas', hm_n_unit1: 'nota', hm_n_none: 'Aún sin notas', hm_n_cats1: '1 categoría', hm_n_cats: '{n} categorías', hm_c_unit: 'eventos', hm_c_unit1: 'evento', hm_c_none: 'Aún sin eventos', hm_c_sub: 'Tus fechas y lo que pasó.',
+        hm_n_unit: 'notas', hm_n_unit1: 'nota', hm_n_none: 'Aún sin notas', hm_n_cats1: '1 categoría', hm_n_cats: '{n} categorías', hm_c_unit: 'eventos', hm_c_unit1: 'evento', hm_c_none: 'Aún sin eventos', hm_c_sub: 'Tus fechas y lo que pasó.', hm_tp_unit: 'guardados', hm_tp_unit1: 'guardado', hm_tp_none: 'Aún sin guardados', hm_tp_sub: 'Un consejo corto cada día.',
         hm_s_unit: 'espacios', hm_s_unit1: 'espacio', hm_s_none: 'Aún sin espacios', hm_s_notices1: '1 aviso nuevo.', hm_s_notices: '{n} avisos nuevos.', hm_s_quiet: 'Sin avisos nuevos.', hm_s_consent: 'Acepta el aviso de privacidad para empezar.',
         hm_l_sub: 'Pide o sigue tu préstamo con un prestamista aliado.', hm_o_sub: 'Mira las oportunidades y avisa cuál te interesa.', hm_req_sub: 'El equipo de SGN la está revisando.',
         hm_sheet_open: 'Abrir', hm_sheet_add_expense: '＋ Anotar gasto', hm_sheet_add_inv: '＋ Gasto a facturar', hm_sheet_info: 'Qué es este servicio', hm_sheet_close: 'Cerrar',
@@ -76,16 +76,16 @@ const TXT = {
         hm_f_month: 'Balance for {month}', hm_f_in: 'In', hm_f_out: 'Out', hm_f_budget: 'You have {amt} left in this month’s budget.', hm_f_over: 'You are over this month’s budget by {amt}.', hm_f_empty: 'You have not noted any entries this month.',
         hm_f_consent: 'Accept the privacy notice to see your summary.', hm_f_loading: 'Loading your summary…', hm_f_err: 'We could not load your summary. Open it to see it.',
         hm_i_unit: 'to request', hm_i_unit1: 'to request', hm_i_ok: 'All caught up', hm_i_ok_s: 'You have no invoice left to request.', hm_i_err: 'Open it to see your invoices.', hm_i_loading: 'Loading…',
-        hm_n_unit: 'notes', hm_n_unit1: 'note', hm_n_none: 'No notes yet', hm_n_cats1: '1 category', hm_n_cats: '{n} categories', hm_c_unit: 'events', hm_c_unit1: 'event', hm_c_none: 'No events yet', hm_c_sub: 'Your dates and what happened.',
+        hm_n_unit: 'notes', hm_n_unit1: 'note', hm_n_none: 'No notes yet', hm_n_cats1: '1 category', hm_n_cats: '{n} categories', hm_c_unit: 'events', hm_c_unit1: 'event', hm_c_none: 'No events yet', hm_c_sub: 'Your dates and what happened.', hm_tp_unit: 'saved', hm_tp_unit1: 'saved', hm_tp_none: 'Nothing saved yet', hm_tp_sub: 'A short tip every day.',
         hm_s_unit: 'spaces', hm_s_unit1: 'space', hm_s_none: 'No spaces yet', hm_s_notices1: '1 new notice.', hm_s_notices: '{n} new notices.', hm_s_quiet: 'No new notices.', hm_s_consent: 'Accept the privacy notice to start.',
         hm_l_sub: 'Ask for or follow your loan with an allied lender.', hm_o_sub: 'See the opportunities and say which one interests you.', hm_req_sub: 'The SGN team is reviewing it.',
         hm_sheet_open: 'Open', hm_sheet_add_expense: '＋ Note an expense', hm_sheet_add_inv: '＋ Expense to invoice', hm_sheet_info: 'What this service is', hm_sheet_close: 'Close',
         hm_st2: 'Pick your first service', hm_st2b: '{n} days free, no card', hm_code: 'I have a business code', hm_first_cta: 'Pick my first service',
     },
 };
-const ORDER = ['finance', 'invoices', 'spaces', 'notes', 'calendar', 'loans', 'invest', 'connect', 'gps'];
+const ORDER = ['finance', 'invoices', 'spaces', 'notes', 'calendar', 'tips', 'loans', 'invest', 'connect', 'gps']; // Consejos (2026-12-21) es el décimo: va junto a Calendario, y el anillo se reparte solo en 10 tramos
 const N = ORDER.length; // cuántos servicios tiene el anillo: de aquí salen los tramos, las líneas y los «N de {t}»
-const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', notes: '#B7791F', calendar: '#2A62C9', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B' };
+const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', notes: '#B7791F', calendar: '#2A62C9', tips: '#6B8E23', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B' };
 const SVG = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const ICON = {
     cal: SVG('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
@@ -341,6 +341,11 @@ window.MiHome = function MiHome(H) {
             if (!n) return { big: T('hm_c_none'), small: true, sub: T('hm_c_sub') };
             return { big: String(n), unit: T(n === 1 ? 'hm_c_unit1' : 'hm_c_unit'), sub: T('hm_c_sub') };
         }
+        if (svc === 'tips') { // cuántos consejos guardó (lo que /me ya trae; nunca cuáles)
+            const tp = S.me && S.me.tips; const n = Number(tp && tp.saved) || 0;
+            if (!n) return { big: T('hm_tp_none'), small: true, sub: T('hm_tp_sub') };
+            return { big: String(n), unit: T(n === 1 ? 'hm_tp_unit1' : 'hm_tp_unit'), sub: T('hm_tp_sub') };
+        }
         if (svc === 'loans') return { sub: u && u.state === 'requested' ? T('hm_req_sub') : T('hm_l_sub') };
         if (svc === 'invest') return { sub: T('hm_o_sub') };
         return { sub: '' };
@@ -525,7 +530,7 @@ window.MiHome = function MiHome(H) {
                 + (ctx.links.length || ctx.allLinks.length ? alliesCard(ctx) : '') // «Mis aliados» va debajo de «Hoy»
                 + (ctx.learn || '');
         }
-        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}${dock ? ' hm-dockon' : ''}" style="--el:${el.toFixed(2)}s">${hero}${body}${dock}</main>`;
+        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}${dock ? ' hm-dockon' : ''}" style="--el:${el.toFixed(2)}s">${emptyAll ? '' : ctx.tips || ''}${hero}${body}${dock}</main>`; // ctx.tips = «Consejo del día» (mi-tips.js), encima del anillo
     }
 
     // ---------- la hoja al tocar un servicio que ya tiene ----------

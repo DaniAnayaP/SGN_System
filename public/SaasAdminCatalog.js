@@ -471,6 +471,18 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // «Consejos» (UMBRAL › Para todos › Administración; Daniel, 2026-12-20): los consejos que ve toda la gente en el servicio «Consejos» de la App 2 (Hoy, Temas y Guardados). Admin-Consejos.html + server.js/endTipsAdmin.js.
+                // Estados: borrador, en revisión y publicado; solo los PUBLICADOS los ve la gente. Un tema delicado (salud, leyes o dinero) no se publica sin «Revisado por» un profesional.
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endTipsAdmin.js: tabla::a0 crear y editar, a1 publicar y retirar, a2 eliminar, a3 abrir o cerrar el servicio y cambiar el aviso). Lo nuevo va al final.
+                // Por omisión solo admin_saas. Lo que se publica lo ve toda la gente en su app, así que «Publicar y retirar» (a1) va aparte de «Crear y editar» (a0).
+                itemId: 'saas-tips', labelKey: 'menu.saasTips', href: 'Admin-Consejos.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Consejo', 'Tema', 'Etapas', 'Tipo', 'Estado', 'Cuándo sale', 'Revisado por', 'Me sirvió'],
+                        ['Crear y editar consejos', 'Publicar y retirar consejos', 'Eliminar consejos', 'Abrir o cerrar el servicio y cambiar el aviso']),
+                ],
+            },
+            {
                 // «Cobro del servicio» (UMBRAL › cada servicio › Administración; Daniel, 2026-12-15): lo que la persona ve en la hoja de cobro de su app (plan, precio al mes, días de prueba y «cómo se paga»), cerrar el servicio a todas las personas y atender las solicitudes de «Contratar» (confirmar con una fecha «hasta» o rechazar).
                 // Una sola página para los 7 servicios (Admin-Cobro.html?servicio=…) y una sola familia de rutas (server.js → endUmbralChargeAdmin.js); cada servicio con su propia hoja. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición
                 // (LEAVES de endUmbralChargeAdmin.js: tabla::a0 cambiar plan, precio, días y «cómo se paga»; a1 cerrar o abrir el servicio a todas; a2 confirmar o rechazar solicitudes). Por omisión solo admin_saas. A quien atiende solo se le enseña el nombre y el celular tapado; nunca datos de sus servicios. Lo nuevo va al final.

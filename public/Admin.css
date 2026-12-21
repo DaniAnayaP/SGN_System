@@ -14721,3 +14721,39 @@ body.dark-mode .upd-pill-reverted{ color: #ff9b94; border-color: #ff9b94; }
     #upd-edit-view .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
     #upd-edit-view textarea, #upd-edit-view input, .fe-filters select, .upd-dlg-who input[type="text"]{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
 }
+/* UMBRAL › «Consejos» (Admin-Consejos.html; 2026-12-20): reutiliza los .fe-* de «Fechas especiales» y los .ph-* de las frases; aquí solo lo propio de los consejos */
+.tp-cards{ grid-template-columns: minmax(14rem, 1.8fr) repeat(5, minmax(7rem, 1fr)); }
+.tp-cards .fe-card-now strong{ font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.tp-ex{ display: inline-block; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; font-style: normal; color: #6B8E23; border: 1px solid #6B8E23; vertical-align: middle; }
+.tp-import-result{ margin: 0 0 0.8rem; padding: 0.6rem 0.8rem; border: 1px solid var(--color-border); border-radius: 0.6rem; background: var(--color-surface); }
+.tp-import-result ul{ margin: 0.3rem 0 0; padding-left: 1.2rem; font-size: 0.82rem; }
+.tp-settings{ margin-top: 1rem; display: grid; gap: 0.6rem; }
+.tp-settings h4{ margin: 0.2rem 0 0; font-size: 0.9rem; }
+.tp-switch{ display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.25rem; font-weight: 600; cursor: pointer; }
+.tp-switch input{ width: 1.2rem; height: 1.2rem; }
+.tp-switch em{ font-style: normal; font-size: 0.78rem; font-weight: 700; color: var(--color-text-secondary); }
+.tp-notice-grid, .tp-row2{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+.tp-lawyer{ font-style: italic; }
+.tp-kinds{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tp-stages{ margin: 0.6rem 0 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; }
+.tp-stages legend{ padding: 0; margin-bottom: 0.3rem; font-size: 0.82rem; font-weight: 600; color: var(--color-text-secondary); }
+.tp-check{ display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2rem; cursor: pointer; }
+.tp-check input{ width: 1.1rem; height: 1.1rem; }
+.tp-counter{ margin: 0.15rem 0 0; text-align: right; font-variant-numeric: tabular-nums; }
+.tp-card{ display: grid; gap: 0.35rem; }
+.tp-ptitle{ margin: 0; font-size: 1.05rem; line-height: 1.25; overflow-wrap: anywhere; }
+.tp-pmeta{ margin: 0; font-size: 0.75rem; color: var(--color-text-secondary); }
+.tp-ppar{ margin: 0; font-size: 0.86rem; line-height: 1.4; overflow-wrap: anywhere; }
+.tp-psec{ margin: 0.3rem 0 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-text-secondary); }
+.tp-plist{ margin: 0; padding-left: 1.2rem; font-size: 0.84rem; line-height: 1.4; }
+.tp-pwatch{ margin: 0.2rem 0 0; padding: 0.4rem 0.55rem; border-left: 3px solid #B7791F; background: color-mix(in srgb, #B7791F 10%, transparent); font-size: 0.82rem; overflow-wrap: anywhere; }
+.tp-pnotice{ margin: 0.3rem 0 0; font-size: 0.72rem; color: var(--color-text-secondary); }
+@media (max-width: 900px){
+    .tp-cards{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tp-cards .fe-card-now{ grid-column: 1 / -1; }
+}
+@media (max-width: 640px){
+    .tp-notice-grid, .tp-row2, .tp-kinds{ grid-template-columns: 1fr; }
+    #tp-edit-view .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
+    #tp-edit-view textarea, #tp-edit-view input, #tp-edit-view select, .tp-settings input, .fe-filters select{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
+}

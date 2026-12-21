@@ -26,7 +26,7 @@ const STATUS_OF = { NOT_FOUND: 404, NOT_READY: 409, CLOSED: 403, ALREADY_OPEN: 4
 const PROOF_SIDE = 1600; // la imagen se reduce a este lado máximo (un comprobante se lee bien, y pesa poco)
 
 module.exports = function registerEndUmbralServicesRoutes(app, deps) {
-    const { rateLimit, endUmbral: store, endUmbralProspects: prospects, withPerson, secure, pageLimiter } = deps;
+    const { rateLimit, endUmbral: store, endUmbralProspects: prospects, withPerson, secure, pageLimiter, extraSummary } = deps;
     const writeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const proofLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `pp${req.mi.person.id}` });
     const bad = (res, code, extra = {}) => res.status(STATUS_OF[code] || 400).json({ code, ...extra });
@@ -38,7 +38,8 @@ module.exports = function registerEndUmbralServicesRoutes(app, deps) {
     });
     // «contact»: el estado de SU solicitud de que SGN la contacte (sin correo; el correo solo lo ve en su hoja de contacto)
     const contactOf = (person, svc) => { if (!prospects) return { state: 'none', requestedAt: '', pref: '', contactedAt: '' }; const c = prospects.contactFor(person.id, svc); return { state: c.state, requestedAt: c.requestedAt, pref: c.pref, contactedAt: c.contactedAt }; };
-    const meSummary = (person) => Object.fromEntries(us.SERVICES.map((svc) => [svc, { ...summaryOf(store.accessFor(person.id, svc)), contact: contactOf(person, svc) }]));
+    // `extraSummary(person)` (2026-12-20): servicios PARA TODOS que no pasan por prueba ni contrato (Consejos); se suman al resumen para que el anillo y «Servicios» los pinten igual que a los demás
+    const meSummary = (person) => ({ ...Object.fromEntries(us.SERVICES.map((svc) => [svc, { ...summaryOf(store.accessFor(person.id, svc)), contact: contactOf(person, svc) }])), ...(extraSummary ? extraSummary(person) : {}) });
     // El servicio con la hoja de cobro (plan, precio, días, «cómo se paga») y el estado de ESTA persona
     const fullOf = (person, svc) => {
         const set = store.getSettings(svc); const a = store.accessFor(person.id, svc);
