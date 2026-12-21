@@ -14626,6 +14626,8 @@ body.dark-mode .ch-clabe-bad{ color: #ff9d94; }
 .pv-b1{ text-align: center; padding: 0.45rem; border-radius: 0.6rem; background: #1a5fa8; color: #fff; font-weight: 600; font-size: 0.82rem; }
 .pv-b2{ text-align: center; color: #1a5fa8; font-size: 0.78rem; }
 
+/* Las ventanas de Cobro (Decidir y las de confirmar): el texto toma el color del tema; sin esto, en modo oscuro salía negro sobre fondo oscuro */
+.exp-panel.ch-panel{ color: var(--color-text-primary); }
 /* La ventana «Decidir»: el comprobante a la izquierda y la solicitud con su decisión a la derecha */
 .exp-panel.ch-dec-panel{ width: min(58rem, 96vw); max-width: none; }
 .ch-dec-panel [hidden]{ display: none !important; }

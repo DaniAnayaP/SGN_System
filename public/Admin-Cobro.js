@@ -63,7 +63,7 @@ function makeModal(html, panelClass) {
     const opener = document.activeElement;
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay exp-overlay';
-    overlay.innerHTML = `<div class="modal-panel exp-panel${panelClass ? ` ${panelClass}` : ''}" role="dialog" aria-modal="true">${html}</div>`;
+    overlay.innerHTML = `<div class="modal-panel exp-panel ch-panel${panelClass ? ` ${panelClass}` : ''}" role="dialog" aria-modal="true">${html}</div>`;
     document.body.appendChild(overlay);
     const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus(); };
     const onKey = (event) => { if (event.key === 'Escape') close(); };
