@@ -4,8 +4,8 @@
 //   · Pregunta al servidor «¿qué se celebra hoy y qué quiere ver esta persona?» (GET /api/celebration/state). Sin internet se usa lo último que se supo, solo si ese «hoy» es de HOY.
 //   · Con una fecha de hoy el sistema se viste de ella: SOLO colores (barra de arriba, encabezado del menú, botones principales), un adorno (una tira que no ocupa lugar), el saludo («Felices Posadas») y la piecita
 //     blanca «Qué se celebra» (ventanita: la fecha, la próxima, «Ver celebración», «Mis fechas» y «Apagar para mí»). Nunca mueve un botón, una tabla ni un dato; el logo y el nombre del negocio se quedan.
-//   · No es un estilo GUARDADO: el estilo de la persona (localStorage.style: Claro, Oscuro, Institucional, Futurista) no se toca; la fecha se pone encima ese día y desaparece al siguiente. Con el estilo Institucional
-//     el administrador elige si la fecha cambia los colores de la marca (brandMode «cambiar») o los conserva («conservar»: solo el saludo y la piecita).
+//   · No es un estilo GUARDADO: el estilo de la persona (localStorage.style: Claro, Oscuro, Institucional, Futurista) no se toca; la fecha se pone encima ese día y desaparece al siguiente. Con cualquier estilo
+//     el administrador elige si la fecha cambia los colores (brandMode «cambiar») o los conserva («conservar», lo de entrada: la barra, el encabezado del menú y los botones se quedan con los colores del estilo; la fecha solo pone el adorno, el saludo y la piecita).
 //   · Las letras siempre pasan el contraste mínimo: si un color de la fecha no lo logra, aquí se aclara o se oscurece solo (adjust).
 //   · El menú Configuración › Estilo gana el apartado «De celebración» (interruptor, lista de fechas con «Ver cómo queda» —una vista previa que NO se guarda— e interruptor de la frase). Con lo apagado por el administrador
 //     los interruptores salen BLOQUEADOS con candado y el motivo, no ocultos.
@@ -137,11 +137,10 @@ function paint() {
     closePop();
     if (c) {
         const b = document.body;
-        const institutional = b.classList.contains('institutional-mode');
         b.dataset.celebration = c.design || 'generic';
-        b.dataset.celebrationBrand = c.brandMode || 'cambiar';
-        // «light» = solo el saludo y la piecita: el negocio con estilo Institucional pidió conservar los colores de su marca
-        b.dataset.celDress = institutional && (c.brandMode === 'conservar') ? 'light' : 'full';
+        b.dataset.celebrationBrand = c.brandMode || 'conservar';
+        // «light» = solo el adorno, el saludo y la piecita: los colores del estilo se quedan (lo de entrada; Daniel, 2026-12-21). «full» = el negocio pidió que la fecha cambie también los colores
+        b.dataset.celDress = (c.brandMode || 'conservar') === 'conservar' ? 'light' : 'full';
         paintColors(c);
         paintPill(c);
     }
@@ -247,7 +246,7 @@ async function setPrefs(body) {
 
 // ---------- la vista previa («Ver cómo queda»: no se guarda) ----------
 function startPreview(item) {
-    preview = { key: item.key, design: item.design, name: item.name, headline: item.headline, greeting: item.greeting, bg: item.bg, accent: item.accent, art: item.art, startDate: item.start, endDate: item.end, days: item.days, unit: item.unit, dayIndex: 1, brandMode: (flags().brandMode || 'cambiar') };
+    preview = { key: item.key, design: item.design, name: item.name, headline: item.headline, greeting: item.greeting, bg: item.bg, accent: item.accent, art: item.art, startDate: item.start, endDate: item.end, days: item.days, unit: item.unit, dayIndex: 1, brandMode: (flags().brandMode || 'conservar') };
     paint();
 }
 function endPreview() { preview = null; paint(); }

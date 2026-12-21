@@ -492,7 +492,7 @@ window.MiHome = function MiHome(H) {
     }
     function numbersCard(defs, kSvcs, page, eye, anim) {
         const d = defs.find((x) => x.id === kSvcs[page - 1]);
-        return `<section class="hm-hero hm-k${anim ? ` hm-in-${anim}` : ''}" data-pager="1" style="--svc:${COLOR[d.id]}" aria-label="${esc(d.title)}"><div class="hm-top"><button type="button" id="mi-hm-back" class="hm-back" data-act="home-page" data-page="0" aria-label="${esc(T('hm_k_back_aria'))}">${BACK}</button><span class="hm-ov hm-ovs"><i aria-hidden="true"></i><span>${esc(d.title)}</span></span>${eye}</div>${kpiCard(d)}${pagerBar(page, defs, kSvcs)}</section>`;
+        return `<section class="hm-hero hm-k${anim ? ` hm-in-${anim}` : ''}" data-pager="1" style="--svc:${COLOR[d.id]}" aria-label="${esc(d.title)}"><div class="hm-top"><button type="button" id="mi-hm-back" class="hm-back" data-act="home-page" data-page="0" aria-label="${esc(T('hm_k_back_aria'))}">${BACK}</button><button type="button" class="hm-ov hm-ovs hm-ovb" data-act="home-page" data-page="0" aria-label="${esc(T('hm_k_back_aria'))}"><i aria-hidden="true"></i><span>${esc(d.title)}</span></button>${eye}</div>${kpiCard(d)}${pagerBar(page, defs, kSvcs)}</section>`;
     }
 
     // ---------- los grupos (Daniel, 2026-12-21: «me gustó así por grupo») ----------
@@ -729,6 +729,8 @@ window.MiHome = function MiHome(H) {
     function hello(ctx) {
         return { title: `<strong class="mi-greet" data-bind="greeting" style="--gn:${Array.from(String(ctx.greeting)).length}">${esc(ctx.greeting)}</strong>` };
     }
-    return { view, hello, modal, click, focus, load, reset, after };
+    // Daniel, 2026-12-21: «dar clic en el nombre (abajo, «Inicio») para que se actualice Inicio». Tocar «Inicio» en la barra de abajo regresa al resumen (el anillo), sube al principio y vuelve a leer los datos, estés donde estés (en la ficha de un servicio, abajo en la pantalla o en otra pestaña).
+    function toRing() { HM.anim = HM.page > 0 ? 'l' : ''; HM.page = 0; HM.dockOff = ''; HM.at = 0; }
+    return { view, hello, modal, click, focus, load, reset, after, toRing };
 };
 })();

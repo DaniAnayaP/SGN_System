@@ -76,8 +76,8 @@ function render() {
         </section>
         <section class="cel-adm-card" data-help-key="celAdmBrand">
             <p><b>${esc(t('business.celBrandT'))}</b></p>
-            <label class="cel-adm-radio"><input type="radio" name="cel-brand" value="cambiar"${draft.brandMode === 'cambiar' ? ' checked' : ''}><span>${esc(t('business.celBrandChange'))}</span></label>
             <label class="cel-adm-radio"><input type="radio" name="cel-brand" value="conservar"${draft.brandMode === 'conservar' ? ' checked' : ''}><span>${esc(t('business.celBrandKeep'))}</span></label>
+            <label class="cel-adm-radio"><input type="radio" name="cel-brand" value="cambiar"${draft.brandMode === 'cambiar' ? ' checked' : ''}><span>${esc(t('business.celBrandChange'))}</span></label>
         </section>
         <section class="cel-adm-card">
             <div class="cel-adm-row"><div><h3>${esc(t('business.celPhraseT'))}</h3><p>${esc(t('business.celPhraseS'))}</p></div>${sw('phrase', draft.phraseOn, t('business.celPhraseT'), 'celAdmPhrase')}</div>
