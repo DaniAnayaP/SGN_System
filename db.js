@@ -4306,6 +4306,7 @@ const TABLE_CHANGES_SYSTEM_META = {
     'capacidad-almacenamiento': { area: 'C. Distribución', modulo: 'Cadena de Suministro', pantalla: 'Capacidad Almacenamiento' },
     'incidentes': { area: 'C. Distribución', modulo: 'Cadena de Suministro', pantalla: 'Incidentes' },
     'work_plans': { area: '', modulo: 'General', pantalla: 'Planes de trabajo' },
+    'celebration-settings': { area: '', modulo: 'General', pantalla: 'Fechas y frases' },
 };
 
 // "Nuestros Cambios" — every row any pantalla has ever logged via
@@ -12964,6 +12965,15 @@ function seedMaterialApoyoScreenLeaf() {
     console.log(`[db] Seeded Material de apoyo › Por Pantalla for pre-existing access (one-time migration): ${JSON.stringify(counts)}.`);
 }
 seedMaterialApoyoScreenLeaf();
+// --- Siembra única (2026-12-21): Configuración › Administración del Negocio › «Fechas y frases» para quien YA tiene «Configuración del Negocio» -------------------------------------------------------------------------
+// Fechas celebres como un estilo del sistema (Daniel, 2026-12-21): la pantalla nueva del administrador del negocio (public/Business-FechasFrases.html, hoja main/btn-configuracion/btn-admin-negocio/ab-dates-phrases) debe llegarle por
+// defecto a todo negocio que ya tiene su pantalla hermana «Diseño de la Compañía» (ab-business-config), SOLO en lo contratado (plan, adicionales del cliente y giro): quien la reciba en su puesto o usuario lo decide el administrador desde el árbol.
+// Una sola vez: quien después se la quite a propósito no la recupera. Un negocio nuevo la trae en su plan como cualquier otra hoja del Árbol Maestro.
+const CELEBRATION_SCREEN_SEED_KEY = 'seed-celebration-dates-phrases-screen-v1';
+function seedCelebrationScreenLeaf() {
+    seedLeavesForScreenHolders(CELEBRATION_SCREEN_SEED_KEY, { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-business-config' }, ['btn-admin-negocio/ab-dates-phrases'], 'the Fechas y frases screen', { contractOnly: true });
+}
+seedCelebrationScreenLeaf();
 
 // --- One-time data migration (2026-12-02): Material de apoyo > «Por Acceso» para quien ya tiene Material de apoyo ------------------------------------------------------------------------------------
 // Misma idea que «Por Pantalla»: la hoja se da donde ya hay cualquier pantalla o columna de Material de apoyo, una sola vez (quien después se la quite a propósito no la recupera).
@@ -27506,6 +27516,8 @@ const endUpdates = require('./endUpdatesDb')(db);
 const endTips = require('./endTipsDb')(db);
 // «Mis fechas» del EQUIPO (Daniel, 2026-12-17): las fechas propias y el interruptor de festivas de quien usa el sistema por dentro (equipo de SGN y usuarios de cada negocio; App 1 y Web). Son capturas del usuario: el Reinicio las borra; ver endDatesUsersDb.js.
 const endDatesUsers = require('./endDatesUsersDb')(db, { dates: endDates });
+// Fechas celebres como un ESTILO del sistema + «Frase del día» (Daniel, 2026-12-21): lo que decide cada negocio (su administrador) y cada persona; el calendario es de SGN. Ver endCelebrationDb.js. Son ajustes del negocio y de la persona: el Reinicio los borra con ellos.
+const endCelebration = require('./endCelebrationDb')(db, { dates: endDates, phrases: endPhrases, endDatesUsers });
 // Cobro (Daniel, 2026-12-10), PIEZA 2: la LISTA DE PRECIOS por apartado y el ESTADO DE CUENTA mensual de cada negocio (sus tablas saas_price_* y billing_usage_peaks) viven en billingDb.js. Nunca guarda tarjetas ni mueve dinero.
 billing = require('./billingDb')(db, {
     getClientById, getPlanByName, getClientAddenda, countClientActiveUsers, countCostCenters, getModuleCatalog: () => MODULE_CATALOG, timeZone: SAAS_TIME_ZONE,
@@ -27526,7 +27538,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

@@ -173,6 +173,9 @@ const TABLES = {
     user_special_dates: { action: PARTIAL, group: 'clientUsers', where: 'user_id NOT IN (SELECT id FROM users WHERE client_id IS NULL)' },      // «Mis fechas» de quien usa el sistema: se van las de las cuentas de negocios; las del equipo SaaS (que se conserva) se quedan
     user_special_date_prefs: { action: PARTIAL, group: 'clientUsers', where: 'user_id NOT IN (SELECT id FROM users WHERE client_id IS NULL)' }, // su interruptor «Fechas festivas automáticas», con el mismo criterio
     user_special_date_actions: { action: PARTIAL, group: 'clientUsers', where: 'user_id NOT IN (SELECT id FROM users WHERE client_id IS NULL)' }, // las claves de reintento de la App sin internet, con el mismo criterio
+    celebration_client_settings: { action: WIPE, group: 'clients' },   // Fechas celebres como estilo (2026-12-21): lo que decide el administrador de CADA negocio (estilos, fechas apagadas, frase del día, marca); se va con su compañía
+    celebration_user_prefs: { action: PARTIAL, group: 'clientUsers', where: 'user_id NOT IN (SELECT id FROM users WHERE client_id IS NULL)' },     // su interruptor «Frase del día en Inicio» (las del equipo SaaS, que se conserva, se quedan)
+    celebration_phrase_hidden: { action: PARTIAL, group: 'clientUsers', where: 'user_id NOT IN (SELECT id FROM users WHERE client_id IS NULL)' },  // su «Ocultar hoy» de la frase, con el mismo criterio
     ec_opp_offers: { action: KEEP, group: 'saasTeam' }, // las ofertas de inversión que SGN publica: valen para todos y no son de ninguna compañía (sin intereses, vuelven a cupo 0)
     // Oportunidades · Adelanto de quincena (2026-12-12, pieza 2): los trabajadores dados de alta, las quincenas confirmadas, los adelantos y la autorización por escrito de cada descuento son datos de cada compañía y de su gente: se van con ellos.
     // Los ajustes globales (interruptor, tope, costo y mínimo) viven en system_state (KEEP): un reinicio no los cambia.

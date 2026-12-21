@@ -5039,7 +5039,16 @@ function canUseMyDates(req) {
     if (!isMainScreenStatusVisible(u.clientId, u.sub, MY_DATES_ITEM)) return false;
     return !!u.isClientAdmin || isTupleGranted(getUserEffectiveGrants(u.sub), 'main', MY_DATES_ITEM, null);
 }
-require('./endDatesUsersRoutes')(app, { requireAuth, rateLimit, endDatesUsers: require('./db').endDatesUsers, canUse: canUseMyDates });
+// Fechas celebres como un ESTILO del sistema + Frase del día (Daniel, 2026-12-21): la App 1 (sus encabezados festivos) respeta los mismos interruptores que la Web (negocio y persona) a través de celebrationAdjust.
+require('./endDatesUsersRoutes')(app, { requireAuth, rateLimit, endDatesUsers: require('./db').endDatesUsers, canUse: canUseMyDates, celebrationAdjust: (req, data, c) => require('./db').endCelebration.adjustMyDatesToday({ sub: req.user.sub, clientId: req.user.clientId || null }, data, c.d, c.lang) });
+// La pantalla «Fechas y frases» es del administrador del negocio (Configuración › Administración del Negocio) o de quien tenga su hoja en el Árbol Maestro; el equipo de SGN (sin negocio) no la tiene. Las rutas del estado y de los interruptores de cada persona entran con cualquier sesión.
+const CELEBRATION_ADMIN_PATH = { sectionId: 'main', itemId: 'btn-configuracion', submenuId: 'btn-admin-negocio/ab-dates-phrases' };
+function celebrationAdminGate(req) {
+    const u = req.user;
+    if (!u || !u.clientId) return false;
+    return !!u.isClientAdmin || isTupleGranted(getUserEffectiveGrants(u.sub), CELEBRATION_ADMIN_PATH.sectionId, CELEBRATION_ADMIN_PATH.itemId, CELEBRATION_ADMIN_PATH.submenuId);
+}
+require('./endCelebrationRoutes')(app, { requireAuth, rateLimit, endCelebration: require('./db').endCelebration, adminGate: celebrationAdminGate, logTableChange, getTableChanges, changedByLabel });
 // --- Mi cartera de servicios (Daniel, 2026-12-11), pieza 1: la cuenta única de persona, «Mis servicios» y «Personalizar mi app» (página /mi y API pública /api/public/mi). Todo vive en endPersonsRoutes.js / endPersonsDb.js.
 require('./endPersonsRoutes')(app, {
     rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, endInvoices: require('./db').endInvoices, endLoan: require('./db').endLoan, endLearn: require('./db').endLearn, endOffers: require('./db').endOffers, endSpaces: require('./db').endSpaces, endNotes: require('./db').endNotes, endNotesShare: require('./db').endNotesShare, endConnect: require('./db').endConnect, endCalendar: require('./db').endCalendar, endVerify: require('./db').endVerify, endPersonIcon: require('./db').endPersonIcon, endPersonAbout: require('./db').endPersonAbout, endPersonTickets: require('./db').endPersonTickets, endUmbral: require('./db').endUmbral, endUmbralProspects: require('./db').endUmbralProspects, endDates: require('./db').endDates, endPhrases: require('./db').endPhrases, endUpdates: require('./db').endUpdates, endTips: require('./db').endTips, endActivity: require('./db').endActivity, verifySecret: JWT_SECRET, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,

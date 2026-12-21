@@ -4,7 +4,8 @@
 // de la App 2. Las reglas y las tablas están en endDatesUsersDb.js; el calendario festivo, en endDatesCalendar.js. Daniel, 2026-12-17.
 // Todas aceptan `d` (la fecha de HOY en el equipo del usuario, «AAAA-MM-DD») y `lang` (es|en): el servidor usa la fecha del usuario solo si está a un día de la de la Ciudad de México.
 //
-//   GET    /api/my-dates/today        →  { today, festiveOn, current, next }  lo del encabezado festivo: la fecha de HOY (la suya gana sobre la de SGN y la festiva; null = encabezado normal) y la próxima
+//   GET    /api/my-dates/today        →  { today, festiveOn, current, next, celebration }  lo del encabezado festivo: la fecha de HOY (la suya gana sobre la de SGN y la festiva; null = encabezado normal) y la próxima. `celebration` = { on, phrase, brandMode }:
+//                                         los interruptores del negocio y de la persona (endCelebrationDb.js); con ellos apagados la festiva no sale.
 //   GET    /api/my-dates/overview     →  { abilities, hero:{today,festiveOn,current,next}, today, festiveOn, own:[…], festive:[…], limits, styles }  la pantalla «Fechas especiales» (la App la pide con este nombre)
 //   GET    /api/my-dates              →  lo mismo sin `abilities` ni `hero`
 //   PUT    /api/my-dates/prefs        →  { festiveOn: true|false }  el interruptor «Fechas festivas automáticas»
@@ -26,7 +27,7 @@ const cleanActionId = (raw) => (typeof raw === 'string' && /^[A-Za-z0-9_.-]{1,80
 const ABILITIES = { canAdd: true, canEdit: true, canDelete: true, canToggle: true };
 
 module.exports = function registerEndDatesUsersRoutes(app, deps) {
-    const { requireAuth, rateLimit, endDatesUsers: store, canUse } = deps;
+    const { requireAuth, rateLimit, endDatesUsers: store, canUse, celebrationAdjust } = deps;
     const gate = (req, res, next) => (canUse(req) ? next() : res.status(403).json({ code: 'FORBIDDEN' }));
     const writeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `md${req.user.sub}` });
     const readLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `mr${req.user.sub}` });
@@ -63,7 +64,8 @@ module.exports = function registerEndDatesUsersRoutes(app, deps) {
         return false;
     }
 
-    app.get('/api/my-dates/today', requireAuth, readLimiter, gate, (req, res) => { const c = ctx(req); res.json(store.todayFor(c.id, c.d, c.lang)); });
+    // celebrationAdjust: lo festivo de hoy solo sale si el negocio y la persona lo dejan (Fechas celebres como estilo, 2026-12-21); una fecha PROPIA de la persona sale siempre
+    app.get('/api/my-dates/today', requireAuth, readLimiter, gate, (req, res) => { const c = ctx(req); const data = store.todayFor(c.id, c.d, c.lang); res.json(celebrationAdjust ? celebrationAdjust(req, data, c) : data); });
     app.get('/api/my-dates/overview', requireAuth, readLimiter, gate, (req, res) => res.json(overview(req)));
     app.get('/api/my-dates/celebration', requireAuth, readLimiter, gate, (req, res) => {
         const c = ctx(req);
