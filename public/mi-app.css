@@ -300,6 +300,11 @@ body:has(.mi-umb) .mi-shell { padding-bottom: calc(5.6rem + env(safe-area-inset-
 
 /* Cuenta: la lista grande (ícono + nombre + una línea de ayuda + flecha) en bloques redondeados sin títulos. El nombre, el número y la foto viven en la barra de arriba (2026-12-17): el nombre, en un solo renglón (si es largo, termina en «…») */
 .mi-hello-txt strong.mi-acc-nm { font-size: 1.15rem; -webkit-line-clamp: 1; line-clamp: 1; overflow-wrap: normal; }
+/* El saludo de Inicio («Buenas noches, Ana») va siempre en UN renglón (Daniel, 2026-12-20). La letra se ajusta sola al ancho que deja la foto y, en día festivo, los dos botones (--gn = cuántas letras tiene el saludo; la unidad cqi mide el ancho de su caja);
+   si el apodo es larguísimo y ni a la letra mínima cabe, termina en «…». En un aparato muy viejo sin cqi se queda con el tamaño de siempre y el «…». */
+.mi-hello-txt.mi-hello-gq { container-type: inline-size; }
+.mi-hello-txt strong.mi-greet { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; -webkit-line-clamp: unset; line-clamp: unset; -webkit-box-orient: initial; }
+@supports (font-size: 1cqi) { .mi-hello-txt strong.mi-greet { font-size: clamp(.82rem, calc(100cqi / (var(--gn, 12) * .65)), 1.3rem); } }
 .mi-chips { display: flex; gap: .45rem; flex-wrap: wrap; }
 .mi-pill { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.1rem; padding: .3rem .8rem; border-radius: 10px; border: 0; background: var(--mi-soft); color: var(--mi-text); font: inherit; font-size: .8rem; font-weight: 700; }
 .mi-pill i { display: inline-grid; width: .9rem; height: .9rem; }

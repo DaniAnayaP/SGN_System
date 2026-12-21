@@ -440,7 +440,7 @@ const initialOf = () => (Array.from(person() ? (person().nickname || person().na
 const timeGreetKey = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'TM' : h >= 5 && h < 19 ? 'TA' : 'TN'; };
 const greetingText = () => { const p = person(); return T(`greet${p.greeting === 't' ? timeGreetKey() : p.greeting === 'f' ? 'F' : p.greeting === 'm' ? 'M' : 'N'}`, { name: p.nickname || firstWord(p.name) }); };
 // Con «Según la hora» el saludo se pone al día solo (al volver a la app y cada minuto), sin volver a dibujar la pantalla: así no se tira nada de lo que alguien esté escribiendo.
-const refreshGreeting = () => { const p = person(); if (!p || p.greeting !== 't') return; const text = greetingText(); document.querySelectorAll('[data-bind="greeting"]').forEach((n) => { if (n.textContent !== text) n.textContent = text; }); };
+const refreshGreeting = () => { const p = person(); if (!p || p.greeting !== 't') return; const text = greetingText(); document.querySelectorAll('[data-bind="greeting"]').forEach((n) => { if (n.textContent !== text) { n.textContent = text; n.style.setProperty('--gn', Array.from(text).length); } }); };
 setInterval(refreshGreeting, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshGreeting(); });
 const avatar = (big) => `<span class="mi-avatar${big ? ' big' : ''}" aria-hidden="true">${S.photo ? `<img src="${esc(S.photo)}" alt="">` : `<span>${esc(initialOf())}</span>`}</span>`;
@@ -488,7 +488,7 @@ const topBar = (bell) => {
     const hi = bell && umbralHome() ? home.hello({ greeting: greetingText() }) : null;
     const acc = bell && !hi ? accountTop() : null;
     const brand = hi
-        ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${meBtn()}<div class="mi-hello-txt">${hi.title}${hi.date}${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
+        ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${meBtn()}<div class="mi-hello-txt mi-hello-gq">${hi.title}${hi.date}${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
         : acc
             ? `<div class="mi-brand mi-hello-brand${x ? ' dt-brand' : ''}">${meBtn()}<div class="mi-hello-txt"><strong class="mi-acc-nm">${esc(acc.name)}</strong><small class="mi-hello-date">${esc(ph ? ph.show(acc.phone) : acc.phone)}</small>${x ? `<small class="dt-top-line">${x.line}</small>` : ''}</div></div>`
             : bell && meTop()
