@@ -27472,6 +27472,8 @@ const endCalendar = require('./endCalendarDb')(db);
 const endVerify = require('./endVerifyDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12): el NOMBRE e ÍCONO propios de la pantalla de inicio de cada persona (con la banda «by Geipsa» que pone el servidor): su tabla ec_person_icon vive en endPersonIconDb.js.
 const endPersonIcon = require('./endPersonIconDb')(db, { endPersons });
+// Mi cartera (Daniel, 2026-12-20), PERFIL ÚNICO: «Sobre mí» (fecha de nacimiento, etapa de vida, ocupación, ciudad, gustos y el interruptor de recomendaciones), solo de la persona: su tabla ec_person_about vive en endPersonAboutDb.js.
+const endPersonAbout = require('./endPersonAboutDb')(db, { endPersons });
 // Mi cartera (Daniel, 2026-12-14): PEDIR SOPORTE, las solicitudes de las personas al equipo de soporte de SGN (tablas ec_person_ticket* en endPersonTicketsDb.js; las reglas puras en endPersonTickets.js).
 const endPersonTickets = require('./endPersonTicketsDb')(db, { endPersons });
 // UMBRAL (Daniel, 2026-12-15): «Probar mes de prueba» y «Contratar» de cada servicio de la App 2: sus tablas umbral_service_settings (configuración, se conserva en el Reinicio) y umbral_service_access (lo que hizo cada persona)
@@ -27510,7 +27512,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endVerify, endPersonIcon, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endDatesAllies, billing, endMembership, endActivity,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

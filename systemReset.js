@@ -113,6 +113,7 @@ const TABLES = {
     ec_person_classes: { action: WIPE, group: 'captures' },      // «Mis aliados» (Daniel, 2026-12-16): las clasificaciones propias que cada persona le pone a sus negocios (nombre y color); se van con la cuenta
     ec_person_pin_resets: { action: WIPE, group: 'captures' },   // PIN perdido (Pulido de Mi cartera, 2026-12-12): los restablecimientos que hizo soporte (solo el hash del PIN temporal, que se borra al usarse o vencer); son de las personas
     ec_person_icon: { action: WIPE, group: 'captures' },         // el ícono propio de la pantalla de inicio (Daniel, 2026-12-12): la imagen que eligió la persona y su enlace público; se va con la cuenta
+    ec_person_about: { action: WIPE, group: 'captures' },        // Mi perfil › Sobre mí (Daniel, 2026-12-20): fecha de nacimiento, etapa de vida, ocupación, ciudad, gustos y el interruptor de recomendaciones; son de la persona y se van con su cuenta
     ec_person_photos: { action: WIPE, group: 'captures' },       // Mis fotos guardadas (Daniel, 2026-12-14): las fotos y avatares que la persona usó antes; se van con la cuenta
     ec_person_push: { action: WIPE, group: 'captures' },         // Notificaciones del teléfono (Daniel, 2026-12-14): los aparatos de la persona con avisos activos (la suscripción que da el teléfono); se van con la cuenta
     ec_person_push_sent: { action: WIPE, group: 'captures' },    // lo que ya se le mandó al teléfono (para no repetir avisos); se va con la cuenta
