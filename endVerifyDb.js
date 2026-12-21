@@ -114,8 +114,8 @@ module.exports = function createEndVerifyDb(db, { endPersons }) {
         const day = isoAgo(86400000); const month = isoAgo(30 * 86400000);
         const n = (sql, ...args) => db.prepare(sql).get(...args).n;
         return {
-            people: n('SELECT COUNT(*) AS n FROM ec_persons'),
-            verified: n('SELECT COUNT(*) AS n FROM ec_verify_phones v JOIN ec_persons p ON p.id = v.person_id WHERE v.phone = p.phone'),
+            people: n('SELECT COUNT(*) AS n FROM ec_persons WHERE is_demo = 0'), // (las personas DEMO de Umbral no cuentan)
+            verified: n('SELECT COUNT(*) AS n FROM ec_verify_phones v JOIN ec_persons p ON p.id = v.person_id WHERE v.phone = p.phone AND p.is_demo = 0'),
             sentDay: n('SELECT COUNT(*) AS n FROM ec_verify_sends WHERE created_at >= ?', day),
             sentMonth: n('SELECT COUNT(*) AS n FROM ec_verify_sends WHERE created_at >= ?', month),
         };

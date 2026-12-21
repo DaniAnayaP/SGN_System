@@ -14,9 +14,11 @@
 const crypto = require('crypto');
 const ec = require('./endCustomers');
 const ep = require('./endPersons');
+const demoRules = require('./endDemoRules'); // la DEMO de Umbral (endDemo.js): qué puede hacer una persona demo
 
 const MESSAGES = {
     NAME: 'Escribe tu nombre (hasta 60 letras).', PHONE: 'Escribe tu celular completo, solo números (de 8 a 15 dígitos).', PIN: 'El PIN debe ser de 4 a 6 números.',
+    DEMO_LIMIT: 'Esto no se puede en la demo. Con tu cuenta de Umbral sí.',
 };
 
 module.exports = function registerEndPersonsRoutes(app, deps) {
@@ -106,7 +108,14 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         const info = token ? store.getSessionInfo(token) : null;
         if (!info) return res.status(401).json({ code: 'UNAUTHENTICATED' });
         if (info.locked && !allowLocked) return res.status(401).json({ code: 'SESSION_LOCKED', why: info.locked, phone: ep.maskPhone(info.person.phone) });
-        req.mi = { person: info.person, sessionToken: token };
+        // DEMO de Umbral: una demo vencida se borra con todo lo suyo (401); una demo solo puede lo que dice la lista blanca de endDemoRules.js (lo demás: 403 DEMO_LIMIT, y toda ruta nueva queda bloqueada por omisión)
+        const p = info.person;
+        if (p.isDemo) {
+            if (p.demoKind === 'helper') return res.status(401).json({ code: 'UNAUTHENTICATED' });
+            if (p.demoExpiresAt && Date.parse(p.demoExpiresAt) <= Date.now()) { store.deleteDemoGroup(p.id); return res.status(401).json({ code: 'DEMO_EXPIRED' }); }
+            if (demoRules.demoBlocks(req)) return res.status(403).json({ code: 'DEMO_LIMIT', message: MESSAGES.DEMO_LIMIT });
+        }
+        req.mi = { person: p, sessionToken: token };
         next();
     };
     const authPerson = (req, res, next) => authPersonOrLocked(req, res, next, false);
@@ -149,7 +158,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         return {
             mustChange: !!person.mustChangePin, // (la clave no lleva «pin»: la prueba de fugas la rechazaría) PIN temporal: la página solo enseña «Elige tu PIN nuevo» hasta que lo cambie
             person: {
-                name: person.name, phone: ec.showPhone(person.phone), nickname: person.nickname, greeting: person.greeting, appName: person.appName, accent: person.accent, theme: person.theme, size: person.size, showNext: person.showNext,
+                name: person.name, phone: person.isDemo ? '' : ec.showPhone(person.phone), nickname: person.nickname, greeting: person.greeting, appName: person.appName, accent: person.accent, theme: person.theme, size: person.size, showNext: person.showNext,
                 order: person.order, hidden: person.hidden, hasPhoto: person.hasPhoto, photoVersion: person.photoUpdatedAt, photoVisibleToBusiness: person.photoVisibleToBusiness, avatarCfg: person.avatarCfg || null, onboarded: person.onboarded, toursSeen: person.toursSeen, createdAt: person.createdAt,
             },
             links: links.map(linkBody),
@@ -186,9 +195,11 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             limits: { name: ep.NAME_MAX, nickname: ep.NICK_MAX, appName: ep.APP_NAME_MAX, links: ep.MAX_LINKS, photoBytes: ep.PHOTO_MAX_BYTES, photoSide: ep.PHOTO_SIDE },
             about: aboutRoutes ? aboutRoutes.meSummary(person) : { hasData: false, optIn: false, ready: false, lifeStage: '', tastes: [] }, // «Sobre mí» (Mi perfil): solo un resumen suyo; lo completo se pide en /about
             link: iconRoutes ? iconRoutes.linkOf(person) : null, icon: iconRoutes ? iconRoutes.meSummary(person) : null, // su ícono propio de la pantalla de inicio (null = el neutral de siempre)
+            demo: person.isDemo ? { kind: person.demoKind, expiresAt: person.demoExpiresAt, hours: demoRules.DEMO_HOURS } : undefined, // solo una persona DEMO lo trae (la banda «Estás en la demo»)
         };
     }
     const newSession = (person) => ({ token: store.createSession(person.id), ...meBody(person) });
+    const newDemoSession = (person) => ({ token: store.createSession(person.id, { hours: demoRules.DEMO_HOURS }), ...meBody(person) }); // la sesión de una demo dura 24 h, como la demo
     // UMBRAL (Daniel, 2026-12-15): «Probar mes de prueba» / «Contratar» de cada servicio; sus rutas /api/public/mi/umbral* viven en endUmbralServicesRoutes.js. `endUmbral.can(personaId, servicio)` es la PUERTA que usan todos los servicios de abajo
     let tipsRoutes = null; // Consejos: sus rutas se registran más abajo (el resumen de /me las pide con meSummary); su prueba y su contrato ya salen de endUmbral como los demás servicios
     const umbralRoutes = endUmbral ? require('./endUmbralServicesRoutes')(app, { rateLimit, endUmbral, endUmbralProspects, endProofReview, withPerson, secure, pageLimiter }) : null;
@@ -252,6 +263,9 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
 
     // Mi perfil › «Sobre mí» (Perfil único, Daniel 2026-12-20): sus rutas /api/public/mi/about* viven en endPersonAboutRoutes.js (solo la propia persona lo lee y lo escribe)
     const aboutRoutes = endPersonAbout ? require('./endPersonAboutRoutes')(app, { rateLimit, endPersonAbout, withPerson, secure, persons: store, verifyPassword, logAct }) : null;
+
+    // DEMO de Umbral (2026-12-21): «Probar demo» en la pantalla de entrada; sus rutas /api/public/mi/demo* viven en endDemo.js
+    require('./endDemo')(app, { rateLimit, store, secure, withPerson, newDemoSession, hashPassword, endFinance, endNotes, endCalendar, endTrain, endDates, logAct });
 
     app.post('/api/public/mi/register', authLimiter, secure, async (req, res) => {
         const body = req.body || {};
