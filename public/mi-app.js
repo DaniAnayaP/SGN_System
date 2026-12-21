@@ -1487,7 +1487,7 @@ root.addEventListener('click', async (event) => {
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); if (dt) dt.langChanged(); break; // los textos de las fechas vienen del servidor: se piden otra vez en el idioma nuevo
-        case 'tab': if (el.dataset.openAdd) S.addOpen = true; /* «Agregar mi primer servicio» de Inicio: llega con el formulario ya abierto */ gotoTab(el.dataset.tab); if (el.dataset.openAdd) focusAdd(); break;
+        case 'tab': if (el.dataset.openAdd) S.addOpen = true; /* «Agregar mi primer servicio» de Inicio: llega con el formulario ya abierto */ if (el.dataset.tab === 'home' && el.classList.contains('mi-tab') && home && home.toRing) { home.toRing(); window.scrollTo(0, 0); } /* tocar «Inicio» en la barra de abajo: de vuelta al resumen y con los datos al día (Daniel, 2026-12-21) */ gotoTab(el.dataset.tab); if (el.dataset.openAdd) focusAdd(); break;
         case 'svc-open': { // «Inversiones», «Préstamos» y «Adelanto de quincena» abren cada uno su propia pantalla (por dentro comparten la pestaña 'opp'); Aprender, la suya
             S.backTo = S.tab === 'home' ? 'home' : S.tab === 'allies' ? 'allies' : 'services';
             const svc = el.dataset.svc;
