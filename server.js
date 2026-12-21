@@ -6507,6 +6507,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (req.params.tableKey === financeAdmin.TABLE_KEY && !financeAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a Finanzas personales.' });
     // el historial del «Cobro del servicio» de UMBRAL (quién cambió el plan, el precio, los días de prueba o «cómo se paga», cerró el servicio o decidió una solicitud) solo lo lee quien ve la pantalla de ESE servicio
     if (umbralCharge.isTableKey(req.params.tableKey) && !umbralCharge.hasScreen(req, umbralCharge.serviceOfTableKey(req.params.tableKey))) return res.status(403).json({ message: 'No tienes acceso a este cobro.' });
+    // el historial de la vista GENERAL del cobro (todos los servicios juntos) solo lo lee quien tiene la hoja general «Cobro · Todos los servicios»
+    if (req.params.tableKey === umbralCharge.ALL_TABLE && !umbralCharge.hasAllScreen(req)) return res.status(403).json({ message: 'No tienes acceso al cobro de todos los servicios.' });
     // el historial de los Prospectos de UMBRAL (quién registró un contacto, programó un seguimiento o cambió un estado) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === umbralProspects.TABLE_KEY && !umbralProspects.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Prospectos.' });
     // el historial de las Frases del día de SGN (quién escribió, programó o retiró una frase) solo lo lee quien ve esa pantalla

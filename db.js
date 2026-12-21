@@ -15645,6 +15645,8 @@ const SAAS_TABLE_COLUMN_LEAVES = {
     ...Object.fromEntries(['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'training'].map((svc) => [`db-${svc}`, { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla', columns: ['what', 'table', 'rows', 'size', 'state'] }])),
     // UMBRAL › «Cobro del servicio» (2026-12-15): una tabla de solicitudes de «Contratar» por servicio (charge-<servicio>), las mismas tres columnas (el orden es el de SaasAdminCatalog.js; Admin-Cobro.js)
     ...Object.fromEntries(['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'training'].map((svc) => [`charge-${svc}`, { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla', columns: ['person', 'phone', 'requestedAt'] }])),
+    // UMBRAL › «Cobro · Todos los servicios» (2026-12-21): la tabla de la vista general (charge-all), con la columna «Servicio» (el orden es el de SaasAdminCatalog.js; Admin-Cobro.js sin ?servicio=)
+    'charge-all': { screenItemId: 'saas-charge-all', apartadoId: 'tabla', columns: ['person', 'phone', 'service', 'requestedAt'] },
 };
 // {dataCol: {own: {bg,text}, nested: {bg,text}}} de una tabla real de SaaS, con lo ya autorizado.
 function getSaasTableColumnColors(tableKey) {

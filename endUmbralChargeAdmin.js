@@ -1,9 +1,12 @@
 'use strict';
 // ---------------------------------------------------------------------------
-// UMBRAL · «Cobro del servicio» (Daniel, 2026-12-15): una pantalla de la Web por servicio (Finanzas personales, Facturas, Conecta, GPS, Inversiones, Préstamos y Plan Equipo), en su apartado «Administración» del grupo UMBRAL,
+// UMBRAL · «Cobro del servicio» (Daniel, 2026-12-15): una pantalla de la Web por servicio (los 11 de la App 2) y, desde 2026-12-21, una pantalla GENERAL para todos juntos («Cobro · Todos los servicios», UMBRAL › Para todos › Administración),
 // donde el equipo de SGN captura lo que ve la persona en la hoja de cobro de su app (App 2) y atiende las solicitudes de «Contratar». UNA página (Admin-Cobro.html?servicio=…) y UNA familia de rutas, parametrizadas por servicio;
 // cada servicio tiene su propia hoja en el árbol de Equipo SaaS (saas-charge-<servicio>, apartado «tabla»). Los datos viven en endUmbralServicesDb.js (umbral_service_settings y umbral_service_access).
 //
+//   GET  /api/admin/umbral-charge                                    → la VISTA GENERAL (2026-12-21, «Cobro para todos juntos»): { general, canAll, services:[{ service, ready, can, settings, oldSwitch, counts }], pending, recent, account, retentionDays } solo de los servicios que la cuenta ve
+//                                                                       (?rows=0 trae solo los servicios, sin renglones de solicitudes); cada renglón de pending/recent lleva su `service`
+//   PUT  /api/admin/umbral-charge/account                             → { bank?, holder?, clabe?, prefix? }   la misma cuenta, desde la pantalla general (pide la hoja general «saas-charge-all» y su botón a0)
 //   GET  /api/admin/umbral-charge/:service                           → { service, ready, can:{settings,close,decide}, settings, oldSwitch, counts, pending:[{ id, name, phoneMasked, requestedAt }] }
 //   PUT  /api/admin/umbral-charge/:service/settings                  → { plan?, price?, trialDays?, howToPay?, closedAll? }   plan/precio/días/«cómo se paga» = a0; «Cerrar este servicio a todas las personas» = a1
 //   POST /api/admin/umbral-charge/:service/requests/:id/confirm      → { until: 'AAAA-MM-DD' }   (a2: queda «contratado hasta» esa fecha)
@@ -12,6 +15,8 @@
 //   GET  /api/admin/umbral-charge/:service/requests/:id/proof        → { image, uploadedAt, status, concept }   el comprobante de pago de esa solicitud (a2; se conserva 60 días después de confirmar o rechazar)
 //
 //   · Ver la pantalla = tener cualquier hoja de «saas-charge-<servicio>» en el árbol de Equipo SaaS; el administrador principal siempre. Cada acción pide SU hoja (el servidor la revisa aunque la pantalla ya la enseñe bloqueada).
+//     COBRO GENERAL (2026-12-21): la hoja `saas-charge-all` («Cobro · Todos los servicios») vale como la hoja de CADA servicio, con los mismos tres botones en las mismas posiciones (a0, a1, a2): quien la tiene ve y atiende los 11 servicios en una sola pantalla.
+//     Cada acción se revisa por servicio (el permiso efectivo = su hoja propia O la general) y se anota en el historial de su tabla (charge-<servicio>) Y en el de la general (charge-all, que solo lee quien tiene la hoja general).
 //     Ninguna ruta de un negocio ni de administración de compañía llega aquí (requireAdmin = solo el lado SaaS). Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0, a1 y a2. Lo nuevo va al final.
 //   · A quien atiende solicitudes se le enseña lo MÍNIMO de la persona, igual que en el Soporte de Mi cartera: su nombre y su celular TAPADO (••••1234). Nunca datos financieros ni nada de lo que la persona captura en sus servicios.
 //   · SGN no cobra ni guarda tarjetas: «Cómo se paga» es un texto libre (máx. 300 caracteres) que NO admite números largos (13 o más dígitos seguidos). Contratar solo crea una solicitud; aquí se confirma a mano con una fecha «hasta».
@@ -21,6 +26,8 @@
 // ---------------------------------------------------------------------------
 const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'training'];
 const LEAVES = { settings: 'tabla::a0', close: 'tabla::a1', decide: 'tabla::a2' };
+const ALL_ITEM = 'saas-charge-all'; // la hoja de «Cobro · Todos los servicios» (UMBRAL › Para todos › Administración); sus tres botones van en las mismas posiciones que los de cada servicio
+const ALL_TABLE = 'charge-all'; // su tabla (y su historial): las solicitudes de TODOS los servicios, con la columna «Servicio»
 const SERVICE_NAMES = { finance: 'Finanzas personales', invoices: 'Facturas', connect: 'Conecta', gps: 'GPS', invest: 'Inversiones', loans: 'Préstamos', spaces: 'Plan Equipo', notes: 'Notas', calendar: 'Calendario', training: 'Capacitación', tips: 'Consejos' };
 const MESSAGES = {
     PLAN: 'Escribe un nombre de plan corto (hasta 30 letras).',
@@ -55,15 +62,19 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
     const itemOf = (service) => `saas-charge-${service}`;
     const tableKeyOf = (service) => `charge-${service}`;
     const isService = (service) => Object.prototype.hasOwnProperty.call(SERVICE_NAMES, String(service));
-    const hasScreen = (req, service) => !!req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === itemOf(service));
-    const can = (req, service, key) => !!req.user.isSaasSuperAdmin || hasSaasGrant(getSaasUserGrants(req.user.sub), itemOf(service), LEAVES[key]);
+    // Ver un servicio = su hoja propia O la general; poder hacer algo en él = ese botón de su hoja propia O el mismo botón de la general (el administrador principal siempre)
+    const hasAllScreen = (req) => !!req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === ALL_ITEM);
+    const hasScreen = (req, service) => !!req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === itemOf(service) || g.itemId === ALL_ITEM);
+    const can = (req, service, key) => !!req.user.isSaasSuperAdmin || hasSaasGrant(getSaasUserGrants(req.user.sub), itemOf(service), LEAVES[key]) || hasSaasGrant(getSaasUserGrants(req.user.sub), ALL_ITEM, LEAVES[key]);
+    const canAll = (req, key) => !!req.user.isSaasSuperAdmin || hasSaasGrant(getSaasUserGrants(req.user.sub), ALL_ITEM, LEAVES[key]);
     const noStore = (res) => res.set('Cache-Control', 'no-store');
     const fail = (res, status, code) => res.status(status).json({ code, message: MESSAGES[code] || MESSAGES.FORBIDDEN });
     const priceText = (cents) => (cents == null ? 'Sin definir' : `$${(cents / 100).toFixed(2)} MXN`);
 
     // La cuenta de depósito tal cual la capturó el equipo (la CLABE completa solo la ven quienes tienen la pantalla, que son quienes la capturan)
     const accountOf = () => { const a = endUmbral.getAccount(); return { bank: a.bank, holder: a.holder, clabe: a.clabe, prefix: a.prefix, defined: a.defined, updatedAt: a.updatedAt }; };
-    const full = (req, service) => {
+    // Lo de UN servicio que no son renglones: lo mismo en la vista de un servicio y en la general
+    const head = (req, service) => {
         const set = endUmbral.getSettings(service);
         return {
             service,
@@ -73,11 +84,55 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
             // El interruptor viejo del servicio, solo para que se vea: 'open' (abierto para todas), 'closed' (apagado; ya no bloquea la prueba ni el contrato) o 'unset' (nunca se tocó)
             oldSwitch: endUmbral.oldSwitch(service),
             counts: endUmbral.counts(service),
-            pending: endUmbral.listPending(service),
-            recent: endUmbral.listRecent(service), // lo decidido en los últimos 60 días (mientras se conserva su comprobante)
+        };
+    };
+    const withService = (service) => (row) => ({ ...row, service });
+    const full = (req, service) => ({
+        ...head(req, service),
+        pending: endUmbral.listPending(service).map(withService(service)),
+        recent: endUmbral.listRecent(service).map(withService(service)), // lo decidido en los últimos 60 días (mientras se conserva su comprobante)
+        account: accountOf(),
+        retentionDays: endUmbral.payLimits.PROOF_KEEP_DAYS,
+    });
+    // La vista general: SOLO los servicios que la cuenta ve (su hoja propia o la general), con sus renglones juntos (pendientes del más viejo al más nuevo; decididas, las más recientes primero)
+    const visibleServices = (req) => SERVICES.filter((service) => hasScreen(req, service));
+    const overview = (req, withRows) => {
+        const services = visibleServices(req);
+        const pending = []; const recent = [];
+        if (withRows) {
+            services.forEach((service) => {
+                pending.push(...endUmbral.listPending(service).map(withService(service)));
+                recent.push(...endUmbral.listRecent(service).map(withService(service)));
+            });
+            pending.sort((a, b) => (a.requestedAt < b.requestedAt ? -1 : a.requestedAt > b.requestedAt ? 1 : a.id - b.id));
+            recent.sort((a, b) => (a.decidedAt < b.decidedAt ? 1 : a.decidedAt > b.decidedAt ? -1 : b.id - a.id));
+        }
+        return {
+            general: hasAllScreen(req),
+            canAll: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, canAll(req, k)])),
+            services: services.map((service) => head(req, service)),
+            pending, recent,
             account: accountOf(),
             retentionDays: endUmbral.payLimits.PROOF_KEEP_DAYS,
         };
+    };
+    // Todo cambio y toda decisión queda en el historial de su servicio Y en el de la vista general
+    const logBoth = (req, service, recordId, recordLabel, fieldKey, oldValue, newValue) => {
+        logSaasChange(req, tableKeyOf(service), recordId, recordLabel, fieldKey, oldValue, newValue, 'update');
+        logSaasChange(req, ALL_TABLE, recordId, recordLabel, fieldKey, oldValue, newValue, 'update');
+    };
+
+    // Los cambios de la cuenta de depósito: con un servicio van a su historial y al general; desde la pantalla general (service = null), solo al general
+    const logAccountChanges = (req, service, before, after, fields) => {
+        const log = (fieldKey, oldValue, newValue) => {
+            if (String(oldValue) === String(newValue)) return;
+            if (service) logBoth(req, service, 'account', 'Cuenta de depósito', fieldKey, oldValue, newValue);
+            else logSaasChange(req, ALL_TABLE, 'account', 'Cuenta de depósito', fieldKey, oldValue, newValue, 'update');
+        };
+        if (fields.bank !== undefined) log('main.chargeFieldBank', before.bank, after.bank);
+        if (fields.holder !== undefined) log('main.chargeFieldHolder', before.holder, after.holder);
+        if (fields.clabe !== undefined) log('main.chargeFieldClabe', maskClabe(before.clabe) || '—', maskClabe(after.clabe) || '—'); // el historial nunca guarda la CLABE completa
+        if (fields.prefix !== undefined) log('main.chargeFieldPrefix', before.prefix, after.prefix);
     };
 
     // Los dos pasos de cada ruta: que el servicio exista y que la persona del equipo vea la pantalla
@@ -88,13 +143,35 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
         return service;
     };
 
+    // La vista general: cualquier cuenta con al menos un servicio la puede pedir; solo trae los servicios que ve
+    app.get('/api/admin/umbral-charge', requireAuth, requireAdmin, readLimiter, (req, res) => {
+        if (!visibleServices(req).length) return fail(res, 403, 'FORBIDDEN');
+        noStore(res);
+        return res.json(overview(req, String(req.query.rows || '1') !== '0'));
+    });
+
     app.get('/api/admin/umbral-charge/:service', requireAuth, requireAdmin, readLimiter, (req, res) => {
         const service = guard(req, res); if (!service) return undefined;
         noStore(res);
         return res.json(full(req, service));
     });
 
-    // La cuenta de depósito: la misma para los 7 servicios, pero se captura desde la pantalla de cualquiera de ellos con su hoja «Cambiar plan, precio, días de prueba y cómo se paga» (a0)
+    // La cuenta de depósito desde la pantalla GENERAL: es de todos los servicios, así que pide la hoja general (no la de un servicio) y su botón a0. Queda solo en el historial general.
+    app.put('/api/admin/umbral-charge/account', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasAllScreen(req)) return fail(res, 403, 'FORBIDDEN');
+        const body = req.body && typeof req.body === 'object' ? req.body : {};
+        const read = readAccount({ bank: body.bank, holder: body.holder, clabe: body.clabe, prefix: body.prefix });
+        if (read.error) return fail(res, 400, read.error);
+        if (!Object.keys(read.fields).length) return fail(res, 400, 'EMPTY');
+        if (!canAll(req, 'settings')) return fail(res, 403, 'FORBIDDEN');
+        const before = endUmbral.getAccount();
+        const after = endUmbral.saveAccount(read.fields, changedByLabel(req));
+        logAccountChanges(req, null, before, after, read.fields);
+        noStore(res);
+        return res.json(overview(req, true));
+    });
+
+    // La cuenta de depósito: la misma para los 11 servicios, pero se captura desde la pantalla de cualquiera de ellos con su hoja «Cambiar plan, precio, días de prueba y cómo se paga» (a0)
     app.put('/api/admin/umbral-charge/:service/account', requireAuth, requireAdmin, writeLimiter, (req, res) => {
         const service = guard(req, res); if (!service) return undefined;
         const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -105,11 +182,7 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
         if (!can(req, service, 'settings')) return fail(res, 403, 'FORBIDDEN');
         const before = endUmbral.getAccount();
         const after = endUmbral.saveAccount(read.fields, changedByLabel(req));
-        const log = (fieldKey, oldValue, newValue) => { if (String(oldValue) !== String(newValue)) logSaasChange(req, tableKeyOf(service), 'account', 'Cuenta de depósito', fieldKey, oldValue, newValue, 'update'); };
-        if (read.fields.bank !== undefined) log('main.chargeFieldBank', before.bank, after.bank);
-        if (read.fields.holder !== undefined) log('main.chargeFieldHolder', before.holder, after.holder);
-        if (read.fields.clabe !== undefined) log('main.chargeFieldClabe', maskClabe(before.clabe) || '—', maskClabe(after.clabe) || '—'); // el historial nunca guarda la CLABE completa
-        if (read.fields.prefix !== undefined) log('main.chargeFieldPrefix', before.prefix, after.prefix);
+        logAccountChanges(req, service, before, after, read.fields);
         noStore(res);
         return res.json(full(req, service));
     });
@@ -130,7 +203,7 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
         const before = endUmbral.getSettings(service);
         const after = endUmbral.saveSettings(service, fields, changedByLabel(req));
         const label = SERVICE_NAMES[service];
-        const log = (fieldKey, oldValue, newValue) => { if (String(oldValue) !== String(newValue)) logSaasChange(req, tableKeyOf(service), service, label, fieldKey, oldValue, newValue, 'update'); };
+        const log = (fieldKey, oldValue, newValue) => { if (String(oldValue) !== String(newValue)) logBoth(req, service, service, label, fieldKey, oldValue, newValue); };
         if (fields.planName !== undefined) log('main.chargeFieldPlan', before.planName, after.planName);
         if (fields.priceCents !== undefined) log('main.chargeFieldPrice', priceText(before.priceCents), priceText(after.priceCents));
         if (fields.trialDays !== undefined) log('main.chargeFieldTrial', before.trialDays, after.trialDays);
@@ -167,7 +240,7 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
         const until = String((req.body || {}).until || '');
         const out = endUmbral.confirmRequest(row.id, until, changedByLabel(req));
         if (out.error) return fail(res, out.error === 'NOT_FOUND' ? 404 : 400, out.error);
-        logSaasChange(req, tableKeyOf(service), row.id, `${SERVICE_NAMES[service]} · ${row.name}`, 'main.chargeFieldDecision', 'Solicitada', `Contratado hasta ${until}`, 'update');
+        logBoth(req, service, row.id, `${SERVICE_NAMES[service]} · ${row.name}`, 'main.chargeFieldDecision', 'Solicitada', `Contratado hasta ${until}`);
         noStore(res);
         return res.json(full(req, service));
     });
@@ -179,7 +252,7 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
         if (why.error) return fail(res, 400, why.error);
         const out = endUmbral.rejectRequest(row.id, changedByLabel(req), why.reason);
         if (out.error) return fail(res, out.error === 'NOT_FOUND' ? 404 : 400, out.error);
-        logSaasChange(req, tableKeyOf(service), row.id, `${SERVICE_NAMES[service]} · ${row.name}`, 'main.chargeFieldDecision', 'Solicitada', why.reason ? `Rechazada: ${why.reason}` : 'Rechazada', 'update');
+        logBoth(req, service, row.id, `${SERVICE_NAMES[service]} · ${row.name}`, 'main.chargeFieldDecision', 'Solicitada', why.reason ? `Rechazada: ${why.reason}` : 'Rechazada');
         noStore(res);
         return res.json(full(req, service));
     });
@@ -190,7 +263,9 @@ module.exports = function registerEndUmbralChargeAdmin(app, deps) {
         if (!(err && (err.status === 400 || err.status === 413))) console.error('[umbral-cobro] error inesperado:', err && err.stack ? err.stack : err); // el detalle queda en el registro del servidor, nunca en la respuesta
         res.status(err && (err.status === 400 || err.status === 413) ? err.status : 500).json({ code: 'ERROR' });
     });
-    return { SERVICES, LEAVES, hasScreen, tableKeyOf, tableKeys: SERVICES.map(tableKeyOf), isTableKey: (key) => SERVICES.some((s) => tableKeyOf(s) === key), serviceOfTableKey: (key) => SERVICES.find((s) => tableKeyOf(s) === key) || null };
+    return { SERVICES, LEAVES, ALL_ITEM, ALL_TABLE, hasScreen, hasAllScreen, tableKeyOf, tableKeys: [...SERVICES.map(tableKeyOf), ALL_TABLE], isTableKey: (key) => SERVICES.some((s) => tableKeyOf(s) === key), serviceOfTableKey: (key) => SERVICES.find((s) => tableKeyOf(s) === key) || null };
 };
 module.exports.SERVICES = SERVICES;
 module.exports.LEAVES = LEAVES;
+module.exports.ALL_ITEM = ALL_ITEM;
+module.exports.ALL_TABLE = ALL_TABLE;
