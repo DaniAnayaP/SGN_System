@@ -1,28 +1,39 @@
 // ---------------------------------------------------------------------------
-// UMBRAL › «Cobro del servicio» (Daniel, 2026-12-15). UNA página para los 7 servicios de la App 2 (?servicio=finance|invoices|connect|gps|invest|loans|spaces), en el apartado «Administración» de cada uno: el equipo de SGN captura
-// lo que la persona ve en la hoja de cobro de su app (plan, precio al mes, días de prueba y «cómo se paga»), puede cerrar el servicio a TODAS las personas (emergencia) y atiende las solicitudes de «Contratar»
-// (confirmar con una fecha «hasta» o rechazar, con su motivo). Son solo conteos y, para confirmar, el nombre y el celular TAPADO de la persona: nunca datos de lo que captura en sus servicios. SGN no cobra ni guarda tarjetas.
-// PAGO POR TRANSFERENCIA (2026-12-15): aquí también se captura la CUENTA DE DEPÓSITO (banco, titular, CLABE y el prefijo del concepto; la misma para los 7 servicios) y en cada solicitud se ve el CONCEPTO de pago y el COMPROBANTE que subió
-// la persona (una imagen que solo ve quien tiene la hoja de decidir solicitudes; se conserva 60 días después de confirmar o rechazar). SGN sigue sin cobrar ni mover dinero.
-// Datos: GET /api/admin/umbral-charge/:servicio, PUT …/settings y POST …/requests/:id/confirm|reject (server.js → endUmbralChargeAdmin.js); historial en /api/admin/saas-table-changes/charge-<servicio>.
-// Cada servicio tiene su propia hoja en el árbol (saas-charge-<servicio>; Dashboard.js la pide con el id de página admin-charge-<servicio>). El botón sin su hoja se ve BLOQUEADO (no oculto) y el servidor lo rechaza igual.
+// UMBRAL › «Cobro» (Daniel, 2026-12-15; «una sola pantalla de Cobro para todos juntos», 2026-12-21). UNA página con dos modos:
+//   · GENERAL (Admin-Cobro.html, sin ?servicio=; su hoja es «saas-charge-all», UMBRAL › Para todos › Administración): una fila de servicios («Todos» y los 11) con sus solicitudes pendientes; «Todos» enseña el resumen de los 11 y todas las
+//     solicitudes en UNA tabla; al elegir un servicio las pestañas se ocupan de ese servicio (precio y prueba, cerrar). La cuenta de depósito es una sola para los 11.
+//   · UN SERVICIO (Admin-Cobro.html?servicio=finance|invoices|connect|gps|invest|loans|spaces|notes|calendar|tips|training; su hoja es «saas-charge-<servicio>»): lo de siempre de ese servicio, con las mismas cinco pestañas y su propia tabla (charge-<servicio>).
+// Cinco pestañas: Resumen (¿listo para cobrar?) · Solicitudes (la tabla; «Decidir» junta el comprobante y la decisión en una sola ventana) · Precio y prueba (con el celular en vivo) · Cuenta de depósito · Cerrar servicio.
+// Qué captura el equipo: lo que la persona ve en la hoja de cobro de su app (plan, precio al mes, días de prueba y «cómo se paga»), la CUENTA DE DEPÓSITO (banco, titular, CLABE y prefijo del concepto; la misma para los 11 servicios), cerrar un servicio
+// a TODAS las personas (emergencia) y atender las solicitudes de «Contratar» (confirmar con una fecha «hasta» o rechazar con su motivo, viendo el comprobante que subió la persona; se conserva 60 días). Solo conteos y, para decidir, el nombre y el celular
+// TAPADO de la persona: nunca datos de lo que captura en sus servicios. SGN no cobra, no guarda tarjetas y no mueve dinero.
+// Datos: GET /api/admin/umbral-charge (vista general), GET …/:servicio, PUT …/:servicio/settings, PUT …/:servicio/account (o PUT …/account desde la general), GET …/:servicio/requests/:id/proof y POST …/requests/:id/confirm|reject
+// (server.js → endUmbralChargeAdmin.js); historial en /api/admin/saas-table-changes/charge-<servicio> y, para todo junto, charge-all.
+// Permisos: cada botón pide su hoja (la del servicio O la general, con los mismos tres botones: a0 plan/precio/cuenta, a1 cerrar, a2 decidir y ver comprobantes). Sin su hoja el botón se ve BLOQUEADO, no oculto, y el servidor lo rechaza igual.
 // Shell comes from Dashboard.js.
 // ---------------------------------------------------------------------------
 // Envuelto en una función: Dashboard.js ya declara globales como t, y chocarían con los de esta pantalla.
 (function () {
 const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'training'];
+const ICONS = {
+    finance: 'bx-dollar-circle', invoices: 'bx-receipt', connect: 'bx-message-rounded-dots', gps: 'bx-map-pin', invest: 'bx-trending-up', loans: 'bx-transfer',
+    spaces: 'bx-flag', notes: 'bx-note', calendar: 'bx-calendar', tips: 'bx-bulb', training: 'bx-chalkboard',
+};
 const WITH_OLD_SWITCH = ['finance', 'invoices', 'invest', 'loans', 'spaces', 'notes']; // Conecta y GPS nunca tuvieron un interruptor global anterior
+const API = '/api/admin/umbral-charge';
 const requested = new URLSearchParams(window.location.search).get('servicio');
-const service = SERVICES.includes(requested) ? requested : null;
-const TABLE_KEY = `charge-${service || 'finance'}`;
-const SCREEN_LABEL_KEY = service ? `menu.saasCharge${service[0].toUpperCase()}${service.slice(1)}` : 'menu.umbCharge';
-const API = `/api/admin/umbral-charge/${service || 'finance'}`;
+const fixed = SERVICES.includes(requested) ? requested : null; // modo «un servicio»
+const badService = !!requested && !fixed; // ?servicio=algo-que-no-existe: solo se avisa
+const TABLE_KEY = fixed ? `charge-${fixed}` : 'charge-all';
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const SCREEN_LABEL_KEY = fixed ? `menu.saasCharge${cap(fixed)}` : 'menu.saasChargeAll';
 const SYSTEM_COLUMN_KEYS = [
     'colSysEmpresa', 'colSysArea', 'colSysModulo', 'colSysPantalla', 'colSysCentroCostos',
     'colSysFecha', 'colSysDiaNum', 'colSysDiaTexto', 'colSysMesNum', 'colSysMesTexto',
     'colSysAnio', 'colSysSemana', 'colSysHora',
 ];
-const SEARCH_COLUMNS = ['person', 'phone', 'requestedAt', 'concept', 'status'];
+const SEARCH_COLUMNS = fixed ? ['person', 'phone', 'requestedAt', 'concept', 'status'] : ['person', 'phone', 'service', 'requestedAt', 'concept', 'status'];
+const TABS = ['sum', 'req', 'price', 'acct', 'close'];
 const t = (key, params) => {
     let text = Dashboard.t(key);
     Object.entries(params || {}).forEach(([name, value]) => { text = text.split(`{${name}}`).join(String(value)); });
@@ -31,50 +42,45 @@ const t = (key, params) => {
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX');
-const state = { loaded: false, ready: true, can: {}, settings: { planName: '', priceCents: null, trialDays: 30, howToPay: '', closedAll: false, updatedAt: '' }, oldSwitch: 'unset', counts: { trialsActive: 0, contracted: 0, pending: 0, expired: 0 }, pending: [], recent: [], account: { bank: '', holder: '', clabe: '', prefix: 'UMBRAL', defined: false, updatedAt: '' }, retentionDays: 60 };
+const svcName = (svc) => t(`menu.umbSvc${cap(svc)}`);
+const state = {
+    loaded: false, general: false, canAll: {}, svc: {}, pending: [], recent: [], retentionDays: 60,
+    account: { bank: '', holder: '', clabe: '', prefix: 'UMBRAL', defined: false, updatedAt: '' },
+    scope: fixed || 'all', tab: 'sum', filter: 'all',
+};
 
-// La tabla de esta página lleva el id del servicio ANTES de que el tablero arme sus iconos y columnas (el id decide qué hojas del árbol la gobiernan), y el título y el saludo salen del nombre del servicio.
+// La tabla de esta página lleva el id de su modo ANTES de que el tablero arme sus iconos y columnas (el id decide qué hojas del árbol la gobiernan), y el título y el saludo salen del nombre de la pantalla.
 const wrapper = $('ch-table-wrapper');
 if (wrapper) wrapper.setAttribute('data-table-id', TABLE_KEY);
+if (fixed) $('ch-th-service')?.remove(); // un solo servicio: la columna «Servicio» sobra y la tabla conserva sus columnas de siempre
 document.querySelector('title')?.setAttribute('data-i18n', SCREEN_LABEL_KEY);
 document.querySelector('.welcome-text')?.setAttribute('data-i18n', SCREEN_LABEL_KEY);
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
-function makeModal(html) {
+function makeModal(html, panelClass) {
+    const opener = document.activeElement;
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay exp-overlay';
-    overlay.innerHTML = `<div class="modal-panel exp-panel" role="dialog" aria-modal="true">${html}</div>`;
+    overlay.innerHTML = `<div class="modal-panel exp-panel${panelClass ? ` ${panelClass}` : ''}" role="dialog" aria-modal="true">${html}</div>`;
     document.body.appendChild(overlay);
-    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus(); };
     const onKey = (event) => { if (event.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
     overlay.addEventListener('click', (event) => { if (event.target === overlay) close(); });
     return { overlay, close, $: (sel) => overlay.querySelector(sel) };
 }
-// Una ventana con un cuerpo (opcional), dos botones y, si hace falta, un campo de fecha; devuelve una promesa con { ok, value } (ok=false si cancela).
-function dialog({ title, text, yesLabel, withDate, withReason }) {
+// Una ventana con un cuerpo y dos botones; devuelve una promesa con { ok } (ok=false si cancela).
+function dialog({ title, text, yesLabel }) {
     return new Promise((resolve) => {
-        const dateField = withDate
-            ? `<div class="admin-field"><label for="ch-until">${esc(t('admin.chargeUntil'))}</label><input type="date" id="ch-until" min="${esc(withDate.min)}" value="${esc(withDate.value)}" required></div>`
-            : '';
-        const reasonField = withReason
-            ? `<div class="admin-field"><label for="ch-reason">${esc(t('admin.chargeReason'))}</label><input type="text" id="ch-reason" maxlength="120" autocomplete="off" placeholder="${esc(t('admin.chargeReasonHint'))}"></div>`
-            : '';
-        const modal = makeModal(`<h3>${esc(title)}</h3><p class="exp-note">${esc(text)}</p>${dateField}${reasonField}<p class="admin-error" id="ch-dlg-error" role="alert" hidden></p>
+        const modal = makeModal(`<h3>${esc(title)}</h3><p class="exp-note">${esc(text)}</p>
             <div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="ch-dlg-no">${esc(t('admin.chargeCancel'))}</button><button type="button" class="btn" id="ch-dlg-yes">${esc(yesLabel)}</button></div>`);
         let done = false;
         const finish = (value) => { if (done) return; done = true; modal.close(); resolve(value); };
-        modal.$('#ch-dlg-yes').addEventListener('click', () => {
-            if (withReason) { finish({ ok: true, reason: modal.$('#ch-reason').value.trim() }); return; }
-            if (!withDate) { finish({ ok: true }); return; }
-            const value = modal.$('#ch-until').value;
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) { const err = modal.$('#ch-dlg-error'); err.textContent = t('admin.chargeErr_DATE'); err.hidden = false; return; }
-            finish({ ok: true, value });
-        });
+        modal.$('#ch-dlg-yes').addEventListener('click', () => finish({ ok: true }));
         modal.$('#ch-dlg-no').addEventListener('click', () => finish({ ok: false }));
         modal.overlay.addEventListener('click', (event) => { if (event.target === modal.overlay) finish({ ok: false }); });
         document.addEventListener('keydown', function onEsc(event) { if (event.key === 'Escape') { document.removeEventListener('keydown', onEsc); finish({ ok: false }); } });
-        (withDate ? modal.$('#ch-until') : withReason ? modal.$('#ch-reason') : modal.$('#ch-dlg-no')).focus();
+        modal.$('#ch-dlg-no').focus();
     });
 }
 async function call(method, path, body) {
@@ -99,118 +105,168 @@ const fmtNumber = (n) => Number(n || 0).toLocaleString(locale());
 // Fechas y horas: el servidor las guarda en UTC (ISO) y aquí se muestran en la hora local de quien mira.
 const fmtDateTime = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }); };
 const fmtYmd = (ymd) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
+const money = (cents) => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'MXN' }).format(cents / 100);
 const clabeShow = (digits) => String(digits || '').replace(/^(\d{4})(\d{4})(\d{4})(\d{4})(\d{2})$/, '$1 $2 $3 $4 $5');
-// El concepto de ejemplo con el prefijo que se está escribiendo (el real lleva el número de cada solicitud)
-const conceptExample = (prefix) => `${(String(prefix || '').trim() || 'UMBRAL').toUpperCase()} ${t(`admin.chargeConceptWord_${service || 'finance'}`)} 0001`;
 const priceToInput = (cents) => (cents == null ? '' : (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2)));
+// El precio que se está escribiendo, en centavos (null = vacío o no válido: la persona vería «Sin definir»)
+const priceFromInput = (text) => { const m = /^\s*(\d{1,7})(?:[.,](\d{1,2}))?\s*$/.exec(String(text || '')); return m ? Number(m[1]) * 100 + Number(((m[2] || '') + '00').slice(0, 2)) : null; };
 const todayPlus = (days) => { const d = new Date(); d.setDate(d.getDate() + days); const pad = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+// Una CLABE válida: 18 dígitos y su dígito verificador (pesos 3, 7, 1)
+const clabeValid = (digits) => {
+    if (!/^\d{18}$/.test(digits)) return false;
+    const w = [3, 7, 1];
+    const sum = digits.slice(0, 17).split('').reduce((acc, d, i) => acc + ((Number(d) * w[i % 3]) % 10), 0);
+    return (10 - (sum % 10)) % 10 === Number(digits[17]);
+};
+// El concepto de ejemplo con el prefijo que se está escribiendo (el real lleva el número de cada solicitud)
+const conceptExample = (prefix, svc) => `${(String(prefix || '').trim() || 'UMBRAL').toUpperCase()} ${t(`admin.chargeConceptWord_${svc || 'finance'}`)} 0001`;
 
-// ---- los conteos ---------------------------------------------------------------------------------------------------------------------------------------
-function renderCounts() {
-    const c = state.counts;
-    $('ch-count-trials').textContent = state.loaded ? fmtNumber(c.trialsActive) : '—';
-    $('ch-count-contracted').textContent = state.loaded ? fmtNumber(c.contracted) : '—';
-    $('ch-count-pending').textContent = state.loaded ? fmtNumber(c.pending) : '—';
-    $('ch-count-expired').textContent = state.loaded ? fmtNumber(c.expired) : '—';
-    $('ch-notready').hidden = !(state.loaded && !state.ready);
+// ---- lo que hay en pantalla ---------------------------------------------------------------------------------------------------------------------------
+const head = () => (state.scope === 'all' ? null : state.svc[state.scope] || null); // el servicio elegido (null = «Todos»)
+const inScope = (row) => state.scope === 'all' || row.service === state.scope;
+const rowKind = (row) => (row.status === 'confirmed' ? 'confirmed' : row.status === 'rejected' ? 'rejected' : 'pending');
+const rowsInScope = () => [...state.pending, ...state.recent].filter(inScope);
+const scopedHeads = () => (state.scope === 'all' ? SERVICES.map((svc) => state.svc[svc]).filter(Boolean) : [head()].filter(Boolean));
+const totals = () => scopedHeads().reduce((acc, h) => ({
+    trialsActive: acc.trialsActive + h.counts.trialsActive, contracted: acc.contracted + h.counts.contracted, pending: acc.pending + h.counts.pending, expired: acc.expired + h.counts.expired,
+}), { trialsActive: 0, contracted: 0, pending: 0, expired: 0 });
+// ¿Está listo para cobrar? Falta precio o cuenta (lo que la persona vería como «Sin definir» o «Todavía no está lista»); el «cómo se paga» es opcional
+function readiness(h) {
+    const s = h.settings;
+    const steps = [
+        { key: 'plan', ok: !!s.planName, value: s.planName || t('admin.chargeValUndef'), go: 'price' },
+        { key: 'price', ok: s.priceCents != null, value: s.priceCents != null ? `${money(s.priceCents)} ${t('admin.chargePvPerMonth')}` : t('admin.chargeValUndef'), go: 'price' },
+        { key: 'trial', ok: true, value: t('admin.chargeValDays', { n: s.trialDays }), go: 'price' },
+        { key: 'how', ok: !!s.howToPay, opt: true, value: s.howToPay ? s.howToPay : t('admin.chargeValTbd'), go: 'price' },
+        { key: 'account', ok: !!state.account.defined, value: t(state.account.defined ? 'admin.chargeValAccDone' : 'admin.chargeValAccMissing'), go: 'acct' },
+        { key: 'open', ok: !s.closedAll, value: t(s.closedAll ? 'admin.chargeValClosed' : 'admin.chargeValOpen'), go: 'close' },
+        { key: 'app', ok: !!h.ready, value: t(h.ready ? 'admin.chargeValAppYes' : 'admin.chargeValAppNo') },
+    ];
+    const missing = steps.filter((st) => !st.ok && (st.key === 'plan' || st.key === 'price' || st.key === 'account')).map((st) => t(`admin.chargeStep_${st.key}`));
+    const status = !h.ready ? 'notready' : s.closedAll ? 'closed' : missing.length ? 'missing' : 'ready';
+    return { steps, missing, status };
 }
+// El estado de un servicio como una etiqueta de color: lista para cobrar, lo que falta, cerrada o todavía no está en la app
+function chipParts(r) {
+    if (r.status === 'ready') return { cls: 'ok', text: t('admin.chargeReadyYes') };
+    if (r.status === 'missing') return { cls: 'wn', text: t('admin.chargeReadyMissing', { what: r.missing.join(', ') }) };
+    if (r.status === 'closed') return { cls: 'no', text: t('admin.chargeStateClosed') };
+    return { cls: 'mu', text: t('admin.chargeReadyNotApp') };
+}
+const statusChip = (r) => { const p = chipParts(r); return `<span class="lg-fin-state ${p.cls}">${esc(p.text)}</span>`; };
 
-// ---- lo que ve la persona (plan, precio, días de prueba, «cómo se paga») ------------------------------------------------------------------------
-// Los campos se llenan SOLO al cargar o guardar (no al cambiar de idioma): así no se pisa lo que alguien está escribiendo.
-function fillForm() {
-    const s = state.settings;
-    $('ch-plan').value = s.planName || '';
-    $('ch-price').value = priceToInput(s.priceCents);
-    $('ch-trial').value = String(s.trialDays || '');
-    $('ch-how').value = s.howToPay || '';
+// ---- encabezado, fila de servicios y pestañas -----------------------------------------------------------------------------------------------------
+function renderHead() {
+    const h = head();
+    $('ch-title').textContent = h ? t('admin.chargeOneTitle', { service: svcName(state.scope) }) : t('admin.chargeAllTitle');
+    $('ch-sub').textContent = h ? t('admin.chargeSubtitle') : t('admin.chargeAllSub');
+    const chip = $('ch-head-state');
+    chip.hidden = !(h && state.loaded);
+    if (h) {
+        chip.textContent = t(h.settings.closedAll ? 'admin.chargeStateClosed' : 'admin.chargeStateOpen');
+        chip.className = `lg-fin-state ${h.settings.closedAll ? 'no' : 'ok'}`;
+    }
+    $('ch-see-all').hidden = !(fixed && state.general); // «Ver todos los servicios»: solo si su cuenta tiene la hoja general
+    $('ch-notready').hidden = !(h && state.loaded && !h.ready);
 }
-function renderForm() {
-    const can = !!state.can.settings;
-    ['ch-plan', 'ch-price', 'ch-trial', 'ch-how'].forEach((id) => { $(id).disabled = !can; });
-    const save = $('ch-save');
-    save.disabled = !can;
-    save.title = can ? '' : t('admin.chargeNoLeaf');
-    $('ch-form-locked').hidden = can || !state.loaded;
-    const untouched = state.loaded && !state.settings.updatedAt;
-    $('ch-updated').textContent = !state.loaded ? '' : (untouched ? t('admin.chargeNeverSet') : t('admin.chargeUpdated', { date: fmtDateTime(state.settings.updatedAt) }));
+function renderServices() {
+    const nav = $('ch-svcs');
+    const mk = (key, iconClass, label, pending, locked, on) => {
+        const n = pending > 0 ? `<span class="ch-svc-n">${esc(fmtNumber(pending))}</span>` : '';
+        const cls = `ch-svc${on ? ' on' : ''}`;
+        const inner = `<i class="bx ${locked ? 'bx-lock-alt' : iconClass}" aria-hidden="true"></i><span>${esc(label)}</span>${n}`;
+        if (locked) return `<span class="${cls}" aria-disabled="true" tabindex="0" title="${esc(t('admin.chargeSvcLocked'))}" aria-label="${esc(`${label} · ${t('admin.chargeSvcLocked')}`)}">${inner}</span>`;
+        if (!fixed) return `<button type="button" class="${cls}" data-svc="${esc(key)}" aria-pressed="${on ? 'true' : 'false'}">${inner}</button>`;
+        const href = key === 'all' ? 'Admin-Cobro.html' : `Admin-Cobro.html?servicio=${key}`;
+        return `<a class="${cls}" href="${href}"${on ? ' aria-current="page"' : ''}>${inner}</a>`;
+    };
+    const pendingOf = (svc) => (state.svc[svc] ? state.svc[svc].counts.pending : 0);
+    const allPending = SERVICES.reduce((acc, svc) => acc + pendingOf(svc), 0);
+    const allLocked = fixed ? !state.general : false;
+    nav.innerHTML = `<span class="ch-svcs-label">${esc(t('admin.chargeSvcLabel'))}</span>${mk('all', 'bx-grid-alt', t('admin.chargeSvcAll'), allLocked ? 0 : allPending, allLocked, state.scope === 'all')}${
+        SERVICES.map((svc) => mk(svc, ICONS[svc], svcName(svc), pendingOf(svc), !state.svc[svc], state.scope === svc)).join('')}`;
+    nav.setAttribute('aria-label', t('admin.chargeSvcLabel'));
 }
-async function saveForm() {
-    const body = { plan: $('ch-plan').value, price: $('ch-price').value, trialDays: $('ch-trial').value, howToPay: $('ch-how').value };
-    try {
-        const out = await call('PUT', `${API}/settings`, body);
-        apply(out);
-        fillForm();
-        showError('');
-        renderAll();
-        Dashboard.showToast(t('admin.chargeSaved'), 'success');
-    } catch (err) { showError(explain(err)); }
-}
-
-// ---- la cuenta de depósito (la misma para los 7 servicios) ---------------------------------------------------------------------------------------
-// Se llena SOLO al cargar o guardar (no al cambiar de idioma), como el resto del formulario.
-function fillAccount() {
-    const a = state.account;
-    $('ch-bank').value = a.bank || '';
-    $('ch-holder').value = a.holder || '';
-    $('ch-clabe').value = clabeShow(a.clabe);
-    $('ch-prefix').value = a.prefix || 'UMBRAL';
-}
-function renderAccount() {
-    const can = !!state.can.settings;
-    ['ch-bank', 'ch-holder', 'ch-clabe', 'ch-prefix'].forEach((id) => { $(id).disabled = !can; });
-    const save = $('ch-account-save');
-    save.disabled = !can;
-    save.title = can ? '' : t('admin.chargeNoLeaf');
-    $('ch-account-locked').hidden = can || !state.loaded;
-    const badge = $('ch-account-state');
-    badge.textContent = !state.loaded ? '' : t(state.account.defined ? 'admin.chargeAccountDone' : 'admin.chargeAccountMissing');
-    badge.classList.toggle('on', !!state.account.defined);
-    $('ch-concept-example').textContent = t('admin.chargeConceptExample', { concept: conceptExample($('ch-prefix').value) });
-    $('ch-account-updated').textContent = !state.loaded ? '' : (state.account.updatedAt ? t('admin.chargeUpdated', { date: fmtDateTime(state.account.updatedAt) }) : t('admin.chargeNeverSet'));
-}
-async function saveAccount() {
-    const body = { bank: $('ch-bank').value, holder: $('ch-holder').value, clabe: $('ch-clabe').value, prefix: $('ch-prefix').value };
-    try {
-        const out = await call('PUT', `${API}/account`, body);
-        apply(out);
-        fillAccount();
-        showError('');
-        renderAll();
-        Dashboard.showToast(t('admin.chargeSaved'), 'success');
-    } catch (err) { showError(explain(err)); }
-}
-
-// ---- cerrar el servicio a todas las personas (emergencia) ---------------------------------------------------------------------------------------
-function renderClose() {
-    const closed = !!state.settings.closedAll;
-    const badge = $('ch-close-state');
-    badge.textContent = t(closed ? 'admin.chargeStateClosed' : 'admin.chargeStateOpen');
-    badge.classList.toggle('on', !closed);
-    const btn = $('ch-close-btn');
-    btn.textContent = t(closed ? 'admin.chargeOpenBtn' : 'admin.chargeCloseBtn');
-    btn.disabled = !state.can.close;
-    btn.title = state.can.close ? '' : t('admin.chargeNoLeaf');
-    $('ch-close-locked').hidden = !!state.can.close || !state.loaded;
-    // el interruptor global ANTERIOR del SaaS: solo se muestra (se cambia en su pantalla de siempre)
-    const old = WITH_OLD_SWITCH.includes(service) ? state.oldSwitch : 'none';
-    $('ch-old').textContent = state.loaded ? `${t('admin.chargeOldTitle')}: ${t(`admin.chargeOld_${old}`)}` : '';
-}
-async function toggleClose() {
-    const closing = !state.settings.closedAll;
-    const answer = await dialog({
-        title: t(closing ? 'admin.chargeConfirmCloseTitle' : 'admin.chargeConfirmOpenTitle'), text: t(closing ? 'admin.chargeConfirmCloseText' : 'admin.chargeConfirmOpenText'), yesLabel: t(closing ? 'admin.chargeCloseBtn' : 'admin.chargeOpenBtn'),
+function renderTabs() {
+    $('ch-tabs').querySelectorAll('[data-ch-tab]').forEach((btn) => {
+        const on = btn.dataset.chTab === state.tab;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        btn.tabIndex = on ? 0 : -1;
+        $(`ch-pane-${btn.dataset.chTab}`).hidden = !on;
     });
-    if (!answer.ok) return;
-    try {
-        const out = await call('PUT', `${API}/settings`, { closedAll: closing });
-        apply(out);
-        showError('');
-        renderAll();
-        Dashboard.showToast(t(state.settings.closedAll ? 'admin.chargeClosedToast' : 'admin.chargeOpenedToast'), 'success');
-    } catch (err) { showError(explain(err)); }
+    $('ch-tab-n-req').textContent = state.loaded ? fmtNumber(totals().pending) : '0';
+    $('ch-tab-n-acct').hidden = !(state.loaded && !state.account.defined);
+    $('ch-tab-n-acct').title = t('admin.chargeAccountMissing');
+}
+function setTab(tab) {
+    if (!TABS.includes(tab)) return;
+    state.tab = tab;
+    renderTabs();
+    renderPreviews();
+}
+function selectScope(scope) {
+    if (scope !== 'all' && !state.svc[scope]) return;
+    state.scope = scope;
+    fillForm();
+    renderAll();
 }
 
-// ---- las solicitudes pendientes (la tabla) ------------------------------------------------------------------------------------------------------------
+// ---- Resumen ---------------------------------------------------------------------------------------------------------------------------------------------
+function renderSummary() {
+    const h = head();
+    const tot = totals();
+    $('ch-counts-title').textContent = t(h ? 'admin.chargeCountsTitle' : 'admin.chargeCountsAllTitle');
+    $('ch-count-trials').textContent = state.loaded ? fmtNumber(tot.trialsActive) : '—';
+    $('ch-count-contracted').textContent = state.loaded ? fmtNumber(tot.contracted) : '—';
+    $('ch-count-pending').textContent = state.loaded ? fmtNumber(tot.pending) : '—';
+    $('ch-count-expired').textContent = state.loaded ? fmtNumber(tot.expired) : '—';
+    $('ch-count-pending-box').classList.toggle('ch-count-hot', tot.pending > 0);
+    // «Listo para cobrar» de un servicio
+    $('ch-ready-box').hidden = !h;
+    if (h) {
+        const r = readiness(h);
+        const p = chipParts(r);
+        const chip = $('ch-ready-state');
+        chip.className = `lg-fin-state ${p.cls}`;
+        chip.textContent = p.text;
+        $('ch-steps').innerHTML = r.steps.map((st) => {
+            const go = !st.ok && st.go ? `<button type="button" class="ch-step-go" data-go="${st.go}" data-help-key="charge_go">${esc(t(`admin.chargeGo_${st.go}`))}<i class="bx bx-right-arrow-alt" aria-hidden="true"></i></button>` : '';
+            const opt = !st.ok && st.opt ? ` · ${esc(t('admin.chargeOptional'))}` : '';
+            return `<li class="ch-step ${st.ok ? 'ok' : 'td'}"><span class="ch-step-i"><i class="bx ${st.ok ? 'bx-check' : 'bx-time-five'}" aria-hidden="true"></i></span><span class="ch-step-t"><b>${esc(t(`admin.chargeStep_${st.key}`))}</b><small>${esc(st.value)}${opt}</small></span>${go}</li>`;
+        }).join('');
+    }
+    // los 11 de un vistazo (solo con «Todos»)
+    $('ch-list-box').hidden = !!h;
+    if (!h) {
+        $('ch-svc-list').innerHTML = SERVICES.filter((svc) => state.svc[svc]).map((svc) => {
+            const sh = state.svc[svc];
+            const price = sh.settings.priceCents != null ? `${esc(money(sh.settings.priceCents))} ${esc(t('admin.chargePvPerMonth'))}` : `<span class="und">${esc(t('admin.chargeValUndef'))}</span>`;
+            return `<li class="ch-svc-row"><span class="ch-svc-name"><i class="bx ${ICONS[svc]}" aria-hidden="true"></i>${esc(svcName(svc))}</span>
+                <span class="ch-svc-meta"><b>${esc(sh.settings.planName || '—')}</b><span>${price}</span></span>
+                <span class="ch-svc-meta"><span>${esc(t('admin.chargeCountTrials'))}: <b>${esc(fmtNumber(sh.counts.trialsActive))}</b> · ${esc(t('admin.chargeCountContracted'))}: <b>${esc(fmtNumber(sh.counts.contracted))}</b></span><span>${esc(t('admin.chargeCountPending'))}: <b>${esc(fmtNumber(sh.counts.pending))}</b></span></span>
+                <span class="ch-svc-state">${statusChip(readiness(sh))}</span>
+                <button type="button" class="btn btn-secondary" data-open-svc="${svc}" data-help-key="charge_open_svc">${esc(t('admin.chargeOpenSvc'))}</button></li>`;
+        }).join('');
+    }
+    // lo que espera tu respuesta
+    const pend = state.pending.filter(inScope);
+    $('ch-attn-n').textContent = state.loaded && pend.length ? t('admin.chargeAttnN', { n: pend.length }) : '';
+    $('ch-attn-n').hidden = !(state.loaded && pend.length);
+    $('ch-attn-none').hidden = !(state.loaded && !pend.length);
+    const shown = pend.slice(0, 5);
+    $('ch-attn').innerHTML = shown.map((r) => {
+        const hh = state.svc[r.service];
+        const canDecide = !!(hh && hh.can.decide);
+        const initials = String(r.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+        const chip = `<span class="ch-chip ${r.proof ? 'wn' : ''}">${esc(t(r.proof ? 'admin.chargeStPendingProof' : 'admin.chargeStPending'))}</span>`;
+        const where = state.scope === 'all' ? `${esc(svcName(r.service))} · ` : '';
+        return `<li class="ch-attn-row"><span class="ch-ava" aria-hidden="true">${esc(initials)}</span><span class="ch-attn-t"><b>${esc(r.name)} <small>${esc(r.phoneMasked)}</small></b><small>${where}${esc(fmtDateTime(r.requestedAt))} · ${esc(r.concept)}</small></span>${chip}
+            <button type="button" class="btn" data-decide="${r.id}"${canDecide ? '' : ` disabled title="${esc(t('admin.chargeNoLeaf'))}"`} data-help-key="charge_decide">${esc(t('admin.chargeDecideBtn'))}</button></li>`;
+    }).join('') + (pend.length > shown.length ? `<li class="ch-attn-more"><button type="button" class="ch-step-go" data-go="req">${esc(t('admin.chargeAttnMore', { n: pend.length }))}<i class="bx bx-right-arrow-alt" aria-hidden="true"></i></button></li>` : '');
+}
+
+// ---- Solicitudes (la tabla) ---------------------------------------------------------------------------------------------------------------------------
 function cell(col, value, extraClass) {
     const td = document.createElement('td');
     td.dataset.col = col;
@@ -250,10 +306,11 @@ function actionsCell(row) {
     const td = document.createElement('td');
     td.dataset.col = 'actions';
     td.className = 'admin-table-actions';
-    const can = !!state.can.decide;
+    const h = state.svc[row.service];
+    const can = !!(h && h.can.decide);
     if (!row.status) { // solo las solicitudes pendientes se confirman o rechazan; las ya decididas se quedan para ver su comprobante
-        td.appendChild(iconButton('bx-check', 'admin.chargeActConfirm', 'charge_confirm', can, () => decide(row, true)));
-        td.appendChild(iconButton('bx-x', 'admin.chargeActReject', 'charge_reject', can, () => decide(row, false)));
+        td.appendChild(iconButton('bx-check', 'admin.chargeActConfirm', 'charge_confirm', can, () => openDecision(row, 'confirm')));
+        td.appendChild(iconButton('bx-x', 'admin.chargeActReject', 'charge_reject', can, () => openDecision(row, 'reject')));
     }
     const history = document.createElement('button');
     history.type = 'button';
@@ -262,8 +319,8 @@ function actionsCell(row) {
     history.setAttribute('aria-label', t('main.solHistory'));
     history.title = t('main.solHistory');
     history.innerHTML = '<i class="bx bx-history" aria-hidden="true"></i>';
-    // el historial de esta pantalla es el de TODA la tabla (cambios del cobro y decisiones de este servicio), no el de una fila
-    history.addEventListener('click', () => Dashboard.openChangeHistoryWithRows(t('main.changeHistoryTitle'), Dashboard.saasTableChangesLoader(TABLE_KEY)));
+    // el historial de esta pantalla es el de TODA la tabla (cambios del cobro y decisiones), no el de una fila
+    history.addEventListener('click', openHistory);
     td.appendChild(history);
     return td;
 }
@@ -273,12 +330,28 @@ function statusText(r) {
     if (r.status === 'rejected') return r.note ? t('admin.chargeStRejectedWhy', { why: r.note }) : t('admin.chargeStRejected');
     return t(r.proof ? 'admin.chargeStPendingProof' : 'admin.chargeStPending');
 }
-// La celda del comprobante: un botón «Ver» si la persona ya subió su imagen (se pide solo al tocarlo y solo con la hoja de decidir)
+function statusCell(r) {
+    const td = document.createElement('td');
+    td.dataset.col = 'status';
+    const chip = document.createElement('span');
+    chip.className = `ch-chip ${r.status === 'confirmed' ? 'ok' : r.status === 'rejected' ? 'no' : r.proof ? 'wn' : ''}`;
+    chip.textContent = statusText(r);
+    td.appendChild(chip);
+    return td;
+}
+function serviceCell(r) {
+    const td = document.createElement('td');
+    td.dataset.col = 'service';
+    td.innerHTML = `<span class="ch-svc-cell"><i class="bx ${ICONS[r.service] || 'bx-wallet'}" aria-hidden="true"></i>${esc(svcName(r.service))}</span>`;
+    return td;
+}
+// La celda del comprobante: un botón «Ver» si la persona ya subió su imagen (se pide solo al abrir la ventana y solo con la hoja de decidir)
 function proofCell(r) {
     const td = document.createElement('td');
     td.dataset.col = 'proof';
     if (!r.proof) { td.textContent = '—'; return td; }
-    const can = !!state.can.decide;
+    const h = state.svc[r.service];
+    const can = !!(h && h.can.decide);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn btn-secondary ch-proof-btn';
@@ -286,32 +359,19 @@ function proofCell(r) {
     btn.textContent = t('admin.chargeProofView');
     btn.disabled = !can;
     btn.title = can ? '' : t('admin.chargeNoLeaf');
-    if (can) btn.addEventListener('click', () => viewProof(r));
+    if (can) btn.addEventListener('click', () => openDecision(r, 'confirm'));
     td.appendChild(btn);
     return td;
 }
 function buildRow(r) {
     const tr = document.createElement('tr');
     tr.dataset.recordId = String(r.id);
-    tr.append(...systemCells(r.requestedAt), cell('person', r.name), cell('phone', r.phoneMasked), cell('requestedAt', fmtDateTime(r.requestedAt)), cell('concept', r.concept), proofCell(r), cell('status', statusText(r)), actionsCell(r));
+    const cells = [...systemCells(r.requestedAt), cell('person', r.name), cell('phone', r.phoneMasked)];
+    if (!fixed) cells.push(serviceCell(r));
+    cells.push(cell('requestedAt', fmtDateTime(r.requestedAt)), cell('concept', r.concept), proofCell(r), statusCell(r), actionsCell(r));
+    tr.append(...cells);
+    if (!r.status) tr.classList.add('ch-row-today');
     return tr;
-}
-// Ver el comprobante: una ventana con la imagen y su concepto. La imagen viaja solo cuando se pide y no se guarda en la página.
-async function viewProof(row) {
-    try {
-        const out = await call('GET', `${API}/requests/${row.id}/proof`);
-        const modal = makeModal(`<h3>${esc(t('admin.chargeProofTitle', { name: row.name }))}</h3>
-            <p class="exp-note">${esc(out.concept || '')} · ${esc(fmtDateTime(out.uploadedAt))}</p>
-            <img class="ch-proof-img" alt="${esc(t('admin.chargeProofAlt'))}">
-            <p class="exp-note">${esc(t('admin.chargeProofKeep', { days: state.retentionDays }))}</p>
-            <div class="admin-form-actions"><button type="button" class="btn" id="ch-proof-close">${esc(t('admin.chargeClose'))}</button></div>`);
-        modal.$('.ch-proof-img').src = out.image;
-        modal.$('#ch-proof-close').addEventListener('click', () => modal.close());
-        modal.$('#ch-proof-close').focus();
-    } catch (err) {
-        showError(explain(err));
-        if (err.status === 404 && await load()) renderAll(); // el comprobante ya se borró (pasaron los 60 días)
-    }
 }
 const getTbody = () => document.querySelector(`[data-table-id="${TABLE_KEY}"] table.data-table`).tBodies[0];
 function ensureEmptyState(tbody) {
@@ -326,10 +386,17 @@ function ensureEmptyState(tbody) {
     tr.appendChild(td);
     tbody.appendChild(tr);
 }
+function renderFilters() {
+    const rows = rowsInScope();
+    const count = (k) => rows.filter((r) => rowKind(r) === k).length;
+    const defs = [['all', rows.length], ['pending', count('pending')], ['confirmed', count('confirmed')], ['rejected', count('rejected')]];
+    $('ch-filters').innerHTML = defs.map(([key, n]) => `<button type="button" class="ss-tab${state.filter === key ? ' on' : ''}" data-filter="${key}" aria-pressed="${state.filter === key ? 'true' : 'false'}">${esc(t(`admin.chargeFlt_${key}`))} <em>${esc(fmtNumber(n))}</em></button>`).join('');
+    $('ch-filters').setAttribute('aria-label', t('main.colChargeStatus'));
+}
 function renderTable() {
     const tbody = getTbody();
     tbody.innerHTML = '';
-    const rows = [...state.pending, ...state.recent];
+    const rows = rowsInScope().filter((r) => state.filter === 'all' || rowKind(r) === state.filter);
     if (!rows.length) { ensureEmptyState(tbody); return; }
     const fragment = document.createDocumentFragment();
     rows.forEach((row) => fragment.appendChild(buildRow(row)));
@@ -344,31 +411,271 @@ function applyFilters() {
         tr.hidden = !SearchSyntax.matches('contains', text, haystack);
     });
 }
-// Confirmar (con una fecha «hasta») o rechazar una solicitud
-async function decide(row, confirming) {
-    const answer = confirming
-        ? await dialog({ title: t('admin.chargeReqTitle', { name: row.name }), text: t('admin.chargeReqText'), yesLabel: t('admin.chargeConfirmBtn'), withDate: { min: todayPlus(0), value: todayPlus(Math.max(1, state.settings.trialDays || 30)) } })
-        : await dialog({ title: t('admin.chargeRejectTitle', { name: row.name }), text: t('admin.chargeRejectText'), yesLabel: t('admin.chargeRejectBtn'), withReason: true });
-    if (!answer.ok) return;
+function openHistory() { Dashboard.openChangeHistoryWithRows(t('main.changeHistoryTitle'), Dashboard.saasTableChangesLoader(TABLE_KEY)); }
+
+// ---- «Decidir»: el comprobante y la decisión en una sola ventana -----------------------------------------------------------------------------------
+function openDecision(row, preset) {
+    const h = state.svc[row.service];
+    if (!h || !h.can.decide) return;
+    const decided = !!row.status;
+    const noPrice = h.settings.priceCents == null;
+    const kv = (label, value, mono) => `<div class="ch-kv"><small>${esc(label)}</small><b${mono ? ' class="mono"' : ''}>${esc(value)}</b></div>`;
+    const decision = decided
+        ? `<div class="ch-dec-done" role="status"><b>${esc(statusText(row))}</b>${row.decidedAt ? `<br><small>${esc(t('admin.chargeDecDecided', { date: fmtDateTime(row.decidedAt) }))}</small>` : ''}</div>`
+        : `${noPrice ? `<div class="ch-warnb" role="status"><i class="bx bx-error" aria-hidden="true"></i><span>${esc(t('admin.chargeDecNoPrice'))}${h.can.settings ? ` <button type="button" id="ch-dec-setprice">${esc(t('admin.chargeDecSetPrice'))}</button>` : ''}</span></div>` : ''}
+            <div class="ch-opts" role="radiogroup" aria-label="${esc(t('admin.chargeDecideBtn'))}">
+                <label class="ch-opt"><input type="radio" name="ch-dec-opt" value="confirm"${preset === 'reject' ? '' : ' checked'}><span><b>${esc(t('admin.chargeActConfirm'))}</b><small>${esc(t('admin.chargeDecOptConfirmText'))}</small></span></label>
+                <label class="ch-opt"><input type="radio" name="ch-dec-opt" value="reject"${preset === 'reject' ? ' checked' : ''}><span><b>${esc(t('admin.chargeActReject'))}</b><small>${esc(t('admin.chargeDecOptRejectText'))}</small></span></label>
+            </div>
+            <div class="admin-field" id="ch-dec-until-box"><label for="ch-until">${esc(t('admin.chargeUntil'))}</label><input type="date" id="ch-until" min="${esc(todayPlus(0))}" value="${esc(todayPlus(Math.max(1, h.settings.trialDays || 30)))}"><span class="admin-hint">${esc(t('admin.chargeDecUntilHint', { days: h.settings.trialDays || 30 }))}</span></div>
+            <div class="admin-field" id="ch-dec-reason-box" hidden><label for="ch-reason">${esc(t('admin.chargeReason'))}</label><input type="text" id="ch-reason" maxlength="120" autocomplete="off" placeholder="${esc(t('admin.chargeReasonHint'))}"></div>`;
+    const modal = makeModal(`<h3>${esc(t('admin.chargeDecTitle', { name: row.name, service: svcName(row.service) }))}</h3>
+        <div class="ch-dec">
+            <div class="ch-dec-l"><small>${esc(t('admin.chargeDecReceipt'))}</small><div class="ch-dec-img" id="ch-dec-img" role="status">${esc(row.proof ? t('admin.chargeDecLoading') : t('admin.chargeDecNoProof'))}</div><small>${esc(t('admin.chargeProofKeep', { days: state.retentionDays }))}</small></div>
+            <div class="ch-dec-r">
+                ${kv(t('admin.chargeDecPerson'), `${row.name} · ${row.phoneMasked}`)}
+                ${kv(t('admin.chargeDecService'), svcName(row.service))}
+                ${kv(t('admin.chargeDecAsked'), fmtDateTime(row.requestedAt))}
+                ${kv(t('admin.chargeDecConcept'), row.concept, true)}
+                ${kv(t('admin.chargeDecPrice'), h.settings.priceCents != null ? `${money(h.settings.priceCents)} ${t('admin.chargePvPerMonth')}` : t('admin.chargeValUndef'))}
+                ${decision}
+            </div>
+        </div>
+        <p class="admin-error" id="ch-dlg-error" role="alert" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="ch-dlg-no">${esc(t(decided ? 'admin.chargeClose' : 'admin.chargeCancel'))}</button>${decided ? '' : '<button type="button" class="btn" id="ch-dlg-yes"></button>'}</div>`, 'ch-dec-panel');
+    const showDlgError = (message) => { const el = modal.$('#ch-dlg-error'); el.textContent = message || ''; el.hidden = !message; };
+    modal.$('#ch-dlg-no').addEventListener('click', () => modal.close());
+    // el comprobante: la imagen viaja solo cuando se pide y no se guarda en la página
+    if (row.proof) {
+        call('GET', `${API}/${row.service}/requests/${row.id}/proof`).then((out) => {
+            const box = modal.$('#ch-dec-img');
+            if (!box || !box.isConnected) return;
+            box.textContent = '';
+            const img = document.createElement('img');
+            img.alt = t('admin.chargeProofAlt');
+            img.src = out.image;
+            box.appendChild(img);
+        }).catch((err) => { const box = modal.$('#ch-dec-img'); if (box && box.isConnected) box.textContent = explain(err); });
+    }
+    if (decided) { modal.$('#ch-dlg-no').focus(); return; }
+    const yes = modal.$('#ch-dlg-yes');
+    const mode = () => modal.overlay.querySelector('input[name="ch-dec-opt"]:checked').value;
+    const syncMode = () => {
+        const confirming = mode() === 'confirm';
+        modal.$('#ch-dec-until-box').hidden = !confirming;
+        modal.$('#ch-dec-reason-box').hidden = confirming;
+        yes.textContent = t(confirming ? 'admin.chargeDecDoConfirm' : 'admin.chargeDecDoReject');
+    };
+    modal.overlay.querySelectorAll('input[name="ch-dec-opt"]').forEach((input) => input.addEventListener('change', syncMode));
+    syncMode();
+    modal.$('#ch-dec-setprice')?.addEventListener('click', () => { modal.close(); selectScope(row.service); setTab('price'); $('ch-price').focus(); });
+    yes.addEventListener('click', async () => {
+        const confirming = mode() === 'confirm';
+        let body;
+        if (confirming) {
+            const until = modal.$('#ch-until').value;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(until)) { showDlgError(t('admin.chargeErr_DATE')); return; }
+            body = { until };
+        } else body = { reason: modal.$('#ch-reason').value.trim() };
+        yes.disabled = true;
+        try {
+            const out = await call('POST', `${API}/${row.service}/requests/${row.id}/${confirming ? 'confirm' : 'reject'}`, body);
+            modal.close();
+            await afterWrite(out);
+            showError('');
+            renderAll();
+            Dashboard.showToast(t(confirming ? 'admin.chargeConfirmed' : 'admin.chargeRejected'), 'success');
+        } catch (err) {
+            yes.disabled = false;
+            showDlgError(explain(err));
+            if (err.status === 404) { modal.close(); showError(explain(err)); if (await load()) renderAll(); } // la solicitud ya no estaba pendiente: se vuelve a leer la lista
+        }
+    });
+    modal.overlay.querySelector('input[name="ch-dec-opt"]:checked').focus();
+}
+
+// ---- «Precio y prueba» (con el celular en vivo) -----------------------------------------------------------------------------------------------------
+// Los campos se llenan SOLO al cargar, guardar, descartar o cambiar de servicio (no al cambiar de idioma): así no se pisa lo que alguien está escribiendo.
+function fillForm() {
+    const h = head();
+    const s = h ? h.settings : { planName: '', priceCents: null, trialDays: '', howToPay: '' };
+    $('ch-plan').value = s.planName || '';
+    $('ch-price').value = priceToInput(s.priceCents);
+    $('ch-trial').value = String(s.trialDays || '');
+    $('ch-how').value = s.howToPay || '';
+}
+const formValues = () => ({ plan: $('ch-plan').value, price: $('ch-price').value, trialDays: $('ch-trial').value, howToPay: $('ch-how').value });
+function formDirty() {
+    const h = head();
+    if (!h) return false;
+    const s = h.settings;
+    const v = formValues();
+    return v.plan.trim() !== (s.planName || '') || v.price.trim() !== priceToInput(s.priceCents) || String(v.trialDays).trim() !== String(s.trialDays || '') || v.howToPay.trim() !== (s.howToPay || '');
+}
+function renderForm() {
+    const h = head();
+    const can = !!(h && h.can.settings);
+    ['ch-plan', 'ch-price', 'ch-trial', 'ch-how'].forEach((id) => { $(id).disabled = !can; });
+    const dirty = can && formDirty();
+    const save = $('ch-save');
+    save.disabled = !dirty;
+    save.title = can ? '' : t('admin.chargeNoLeaf');
+    $('ch-discard').disabled = !dirty;
+    $('ch-form-locked').hidden = can || !state.loaded || !h;
+    const untouched = state.loaded && h && !h.settings.updatedAt;
+    $('ch-updated').textContent = !state.loaded || !h ? '' : (untouched ? t('admin.chargeNeverSet') : t('admin.chargeUpdated', { date: fmtDateTime(h.settings.updatedAt) }));
+    $('ch-how-count').textContent = `${$('ch-how').value.length} / 300`;
+    $('ch-pick-price').hidden = !!h;
+    $('ch-price-box').hidden = !h;
+}
+async function saveForm() {
+    const h = head();
+    if (!h) return;
     try {
-        const out = await call('POST', `${API}/requests/${row.id}/${confirming ? 'confirm' : 'reject'}`, confirming ? { until: answer.value } : { reason: answer.reason });
-        apply(out);
+        const out = await call('PUT', `${API}/${state.scope}/settings`, formValues());
+        await afterWrite(out);
+        fillForm();
         showError('');
         renderAll();
-        Dashboard.showToast(t(confirming ? 'admin.chargeConfirmed' : 'admin.chargeRejected'), 'success');
-    } catch (err) {
-        showError(explain(err));
-        if (err.status === 404) { if (await load()) renderAll(); } // la solicitud ya no estaba pendiente: se vuelve a leer la lista
-    }
+        Dashboard.showToast(t('admin.chargeSaved'), 'success');
+    } catch (err) { showError(explain(err)); }
+}
+function discardForm() { fillForm(); renderAll(); }
+
+// ---- la cuenta de depósito (la misma para los 11 servicios) ----------------------------------------------------------------------------------------
+// Se llena SOLO al cargar, guardar o descartar (no al cambiar de idioma), como el resto del formulario.
+function fillAccount() {
+    const a = state.account;
+    $('ch-bank').value = a.bank || '';
+    $('ch-holder').value = a.holder || '';
+    $('ch-clabe').value = clabeShow(a.clabe);
+    $('ch-prefix').value = a.prefix || 'UMBRAL';
+}
+const accountValues = () => ({ bank: $('ch-bank').value, holder: $('ch-holder').value, clabe: $('ch-clabe').value, prefix: $('ch-prefix').value });
+function accountDirty() {
+    const a = state.account;
+    const v = accountValues();
+    return v.bank.trim() !== (a.bank || '') || v.holder.trim() !== (a.holder || '') || v.clabe.replace(/\D+/g, '') !== (a.clabe || '') || v.prefix.trim() !== (a.prefix || 'UMBRAL');
+}
+// ¿Puede esta cuenta cambiar la cuenta de depósito? Con la pantalla general, su hoja general; con un servicio, su hoja (la propia o la general)
+const canAccount = () => (fixed ? !!(state.svc[fixed] && state.svc[fixed].can.settings) : !!(state.canAll && state.canAll.settings));
+function renderAccount() {
+    const can = canAccount();
+    ['ch-bank', 'ch-holder', 'ch-clabe', 'ch-prefix'].forEach((id) => { $(id).disabled = !can; });
+    const dirty = can && accountDirty();
+    const save = $('ch-account-save');
+    save.disabled = !dirty;
+    save.title = can ? '' : t('admin.chargeNoLeaf');
+    $('ch-account-discard').disabled = !dirty;
+    $('ch-account-locked').hidden = can || !state.loaded;
+    const badge = $('ch-account-state');
+    badge.textContent = !state.loaded ? '' : t(state.account.defined ? 'admin.chargeAccountDone' : 'admin.chargeAccountMissing');
+    badge.classList.toggle('on', !!state.account.defined);
+    $('ch-concept-example').textContent = t('admin.chargeConceptExample', { concept: conceptExample($('ch-prefix').value, state.scope === 'all' ? null : state.scope) });
+    $('ch-account-updated').textContent = !state.loaded ? '' : (state.account.updatedAt ? t('admin.chargeUpdated', { date: fmtDateTime(state.account.updatedAt) }) : t('admin.chargeNeverSet'));
+    const digits = $('ch-clabe').value.replace(/\D+/g, '');
+    const hint = $('ch-clabe-hint');
+    if (!digits) { hint.textContent = t('admin.chargeClabeHint'); hint.className = 'admin-hint'; }
+    else if (clabeValid(digits)) { hint.textContent = t('admin.chargeClabeOk'); hint.className = 'admin-hint ch-clabe-ok'; }
+    else { hint.textContent = t('admin.chargeClabeBad', { n: digits.length }); hint.className = 'admin-hint ch-clabe-bad'; }
+}
+async function saveAccount() {
+    try {
+        const out = await call('PUT', fixed ? `${API}/${fixed}/account` : `${API}/account`, accountValues());
+        await afterWrite(out);
+        fillAccount();
+        showError('');
+        renderAll();
+        Dashboard.showToast(t('admin.chargeSaved'), 'success');
+    } catch (err) { showError(explain(err)); }
+}
+function discardAccount() { fillAccount(); renderAll(); }
+
+// ---- El celular: lo MISMO que ve la persona en «Contratar · paso 2 de 3» (mi-pay.js), con lo que se está escribiendo ---------------------------------
+function phoneHtml(kind) {
+    const svc = state.scope === 'all' ? null : state.scope;
+    const live = kind === 'price' ? formValues() : null;
+    const plan = svc ? ((live ? live.plan.trim() : head().settings.planName) || '') : '';
+    const cents = svc ? (live ? priceFromInput(live.price) : head().settings.priceCents) : null;
+    const how = svc ? ((live ? live.howToPay.trim() : head().settings.howToPay) || '') : '';
+    const acc = accountValues();
+    const clabeDigits = acc.clabe.replace(/\D+/g, '');
+    const accDefined = !!(acc.bank.trim() && acc.holder.trim() && clabeDigits.length === 18);
+    const hi = (k) => (kind === k ? ' hi' : '');
+    const undef = `<b class="pv-undef">${esc(t('admin.chargePvPriceUndef'))}</b>`;
+    const amountCard = svc
+        ? `<div class="pv-card${hi('price')}"><div class="pv-amt"><span>${esc(t('admin.chargePvPlan', { name: plan }))}<br>${esc(t('admin.chargePvToPay'))}</span>${cents != null ? `<b>${esc(money(cents))} <small>${esc(t('admin.chargePvPerMonth'))}</small></b>` : undef}</div>${cents == null ? `<small>${esc(t('admin.chargePvPriceNote'))}</small>` : ''}</div>`
+        : `<div class="pv-card"><small>${esc(t('admin.chargePvAllPlan'))}</small></div>`;
+    const line = (label, value, mono) => `<div class="pv-row"><small>${esc(label)}</small><b${mono ? ' class="mono"' : ''}>${esc(value)}</b><span class="pv-cp">${esc(t('admin.chargePvCopy'))}</span></div>`;
+    const howCard = svc ? `<div class="pv-card pv-how${hi('price')}"><small>${esc(t('admin.chargePvHowH'))}</small><p${how ? '' : ' class="und"'}>${esc(how || t('admin.chargeValTbd'))}</p></div>` : '';
+    const accountCard = accDefined
+        ? `<div class="pv-card${hi('acct')}">${line(t('admin.chargePvBank'), acc.bank.trim())}${line(t('admin.chargePvHolder'), acc.holder.trim())}${line(t('admin.chargePvClabe'), clabeShow(clabeDigits), true)}${line(t('admin.chargePvConcept'), conceptExample(acc.prefix, svc), true)}</div>
+           <p class="pv-tip">${esc(t('admin.chargePvTipHow'))}</p>${howCard}`
+        : `<div class="pv-msg${hi('acct')}" role="status"><b>${esc(t('admin.chargePvAccMissH'))}</b><span>${esc(t('admin.chargePvAccMiss'))}</span></div>${howCard}`;
+    const foot = accDefined ? `<div class="pv-foot"><span class="pv-b1">${esc(t('admin.chargePvPaid'))}</span><span class="pv-b2">${esc(t('admin.chargePvLater'))}</span></div>` : '';
+    return `<div class="pv-hd"><small>${esc(t('admin.chargePvSub'))}</small><b><i class="bx ${svc ? ICONS[svc] : 'bx-grid-alt'}" aria-hidden="true"></i>${esc(svc ? svcName(svc) : t('admin.chargePvAllName'))}</b></div>
+        <ol class="pv-steps"><li class="done">${esc(t('admin.chargePvStReq'))}</li><li class="now" aria-current="step">${esc(t('admin.chargePvStPay'))}</li><li>${esc(t('admin.chargePvStConf'))}</li></ol>
+        ${amountCard}${accountCard}<p class="pv-tip">${esc(t('admin.chargePvNoCard'))}</p>${foot}`;
+}
+function renderPreviews() {
+    if (state.tab === 'price' && head()) $('ch-phone-price').innerHTML = phoneHtml('price');
+    if (state.tab === 'acct') $('ch-phone-acct').innerHTML = phoneHtml('acct');
+}
+
+// ---- cerrar el servicio a todas las personas (emergencia) ---------------------------------------------------------------------------------------
+function renderClose() {
+    const h = head();
+    $('ch-pick-close').hidden = !!h;
+    $('ch-close').hidden = !h;
+    if (!h) return;
+    const closed = !!h.settings.closedAll;
+    const badge = $('ch-close-state');
+    badge.textContent = t(closed ? 'admin.chargeStateClosed' : 'admin.chargeStateOpen');
+    badge.classList.toggle('on', !closed);
+    const btn = $('ch-close-btn');
+    btn.textContent = t(closed ? 'admin.chargeOpenBtn' : 'admin.chargeCloseBtn');
+    btn.disabled = !h.can.close;
+    btn.title = h.can.close ? '' : t('admin.chargeNoLeaf');
+    $('ch-close-locked').hidden = !!h.can.close || !state.loaded;
+    // el interruptor global ANTERIOR del SaaS: solo se muestra (se cambia en su pantalla de siempre)
+    const old = WITH_OLD_SWITCH.includes(state.scope) ? h.oldSwitch : 'none';
+    $('ch-old').textContent = state.loaded ? `${t('admin.chargeOldTitle')}: ${t(`admin.chargeOld_${old}`)}` : '';
+}
+async function toggleClose() {
+    const h = head();
+    if (!h) return;
+    const closing = !h.settings.closedAll;
+    const answer = await dialog({
+        title: t(closing ? 'admin.chargeConfirmCloseTitle' : 'admin.chargeConfirmOpenTitle'), text: t(closing ? 'admin.chargeConfirmCloseText' : 'admin.chargeConfirmOpenText'), yesLabel: t(closing ? 'admin.chargeCloseBtn' : 'admin.chargeOpenBtn'),
+    });
+    if (!answer.ok) return;
+    try {
+        const out = await call('PUT', `${API}/${state.scope}/settings`, { closedAll: closing });
+        await afterWrite(out);
+        showError('');
+        renderAll();
+        Dashboard.showToast(t(head() && head().settings.closedAll ? 'admin.chargeClosedToast' : 'admin.chargeOpenedToast'), 'success');
+    } catch (err) { showError(explain(err)); }
 }
 
 // ---- datos ---------------------------------------------------------------------------------------------------------------------------------------------
-function apply(out) {
-    state.ready = out.ready !== false;
-    state.can = out.can || {};
-    state.settings = out.settings || state.settings;
-    state.oldSwitch = out.oldSwitch || 'unset';
-    state.counts = out.counts || state.counts;
+const pickHead = (out) => ({ service: out.service, ready: out.ready, can: out.can, settings: out.settings, oldSwitch: out.oldSwitch, counts: out.counts });
+// La vista general: los servicios que la cuenta ve (y, con rows, sus solicitudes juntas y la cuenta de depósito)
+function applyOverview(out, withRows) {
+    state.general = !!out.general;
+    state.canAll = out.canAll || {};
+    state.svc = Object.fromEntries((out.services || []).map((h) => [h.service, h]));
+    if (withRows) {
+        state.pending = out.pending || [];
+        state.recent = out.recent || [];
+        state.account = out.account || state.account;
+        state.retentionDays = out.retentionDays || state.retentionDays;
+    }
+    state.loaded = true;
+}
+// Un servicio (la respuesta de GET/PUT/POST de /:servicio): sus datos y sus solicitudes
+function applyOne(out) {
+    state.svc[out.service] = pickHead(out);
     state.pending = out.pending || [];
     state.recent = out.recent || [];
     state.account = out.account || state.account;
@@ -377,7 +684,12 @@ function apply(out) {
 }
 async function load() {
     try {
-        apply(await call('GET', API));
+        if (fixed) {
+            // la fila de servicios (sin renglones) y el servicio de esta página, a la vez
+            const [one, ov] = await Promise.all([call('GET', `${API}/${fixed}`), call('GET', `${API}?rows=0`).catch(() => null)]);
+            if (ov) applyOverview(ov, false);
+            applyOne(one);
+        } else applyOverview(await call('GET', API), true);
         showError('');
     } catch (err) {
         showError(explain(err));
@@ -385,34 +697,71 @@ async function load() {
     }
     return true;
 }
+// Después de guardar, cerrar o decidir: con un servicio la respuesta ya trae todo; con la vista general se vuelve a leer todo junto (cambió un servicio y los totales)
+async function afterWrite(out) {
+    if (fixed) { applyOne(out); return; }
+    if (out && Array.isArray(out.services)) { applyOverview(out, true); return; } // la cuenta (PUT …/account) ya devuelve la vista general
+    if (!(await load())) throw Object.assign(new Error('reload'), { status: 0, body: {} });
+}
 function renderAll() {
-    renderCounts();
+    if (state.loaded && state.scope !== 'all' && !state.svc[state.scope]) state.scope = 'all';
+    renderHead();
+    renderServices();
+    renderTabs();
+    renderSummary();
+    renderFilters();
     renderForm();
     renderAccount();
     renderClose();
     renderTable();
     applyFilters();
+    renderPreviews();
 }
 Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboard.saasTableChangesLoader(TABLE_KEY));
 
 function wire() {
     $('ch-save').addEventListener('click', saveForm);
+    $('ch-discard').addEventListener('click', discardForm);
     $('ch-account-save').addEventListener('click', saveAccount);
-    $('ch-prefix').addEventListener('input', () => { $('ch-concept-example').textContent = t('admin.chargeConceptExample', { concept: conceptExample($('ch-prefix').value) }); });
+    $('ch-account-discard').addEventListener('click', discardAccount);
     $('ch-close-btn').addEventListener('click', toggleClose);
+    $('ch-history').addEventListener('click', openHistory);
     $('ch-refresh').addEventListener('click', async () => { if (await load()) { fillForm(); fillAccount(); renderAll(); } });
+    ['ch-plan', 'ch-price', 'ch-trial', 'ch-how'].forEach((id) => $(id).addEventListener('input', () => { renderForm(); renderPreviews(); }));
+    ['ch-bank', 'ch-holder', 'ch-clabe', 'ch-prefix'].forEach((id) => $(id).addEventListener('input', () => { renderAccount(); renderPreviews(); }));
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
     document.addEventListener('dashboard:language-changed', () => { renderAll(); });
+    // pestañas (con las flechas del teclado)
+    $('ch-tabs').addEventListener('click', (event) => { const btn = event.target.closest('[data-ch-tab]'); if (btn) setTab(btn.dataset.chTab); });
+    $('ch-tabs').addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        const next = TABS[(TABS.indexOf(state.tab) + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+        setTab(next);
+        $(`ch-tab-${next}`).focus();
+        event.preventDefault();
+    });
+    // la fila de servicios (solo en la pantalla general; con un servicio son enlaces)
+    $('ch-svcs').addEventListener('click', (event) => { const btn = event.target.closest('button[data-svc]'); if (btn) selectScope(btn.dataset.svc); });
+    // lo que está dentro del resumen: pasos que llevan a otra pestaña, «Abrir» de la lista y «Decidir»
+    $('ch-pane-sum').addEventListener('click', (event) => {
+        const go = event.target.closest('[data-go]');
+        if (go) { setTab(go.dataset.go); return; }
+        const open = event.target.closest('[data-open-svc]');
+        if (open) { selectScope(open.dataset.openSvc); return; }
+        const dec = event.target.closest('[data-decide]');
+        if (dec && !dec.disabled) { const row = state.pending.find((r) => String(r.id) === dec.dataset.decide); if (row) openDecision(row, 'confirm'); }
+    });
+    $('ch-filters').addEventListener('click', (event) => { const btn = event.target.closest('[data-filter]'); if (btn) { state.filter = btn.dataset.filter; renderFilters(); renderTable(); applyFilters(); } });
 }
 
 (async function init() {
     try {
-        const role = await Dashboard.initDashboard({ activePage: service ? `admin-charge-${service}` : undefined });
+        const role = await Dashboard.initDashboard({ activePage: badService ? undefined : (fixed ? `admin-charge-${fixed}` : 'admin-charge-all') });
         if (!role) return;
         if (role !== 'admin') { window.location.replace('Inicio-en.html'); return; }
         wire();
-        if (!service) { showError(t('admin.chargeErr_SERVICE')); renderAll(); return; }
+        if (badService) { showError(t('admin.chargeErr_SERVICE')); renderAll(); return; }
         const ok = await load();
         if (ok) { fillForm(); fillAccount(); }
         renderAll();

@@ -364,127 +364,209 @@
             </div>
         </div>
 
-        <section class="admin-panel op-panel" data-help-key="charge_screen">
-            <p class="admin-subtitle" data-i18n="admin.chargeSubtitle">Here SGN sets what the person sees in the billing sheet of their app for this service and handles the “Subscribe” requests. SGN does not charge or store cards: it only records who gets the service confirmed and until when.</p>
+        <section class="admin-panel op-panel ch-panel" data-help-key="charge_screen">
+            <header class="ch-head">
+                <span class="ch-head-ico" aria-hidden="true"><i class="bx bx-wallet"></i></span>
+                <div class="ch-head-text">
+                    <h3 id="ch-title">Billing · All services</h3>
+                    <p class="admin-subtitle" id="ch-sub">All 11 Umbral services in one screen. SGN does not charge or store cards: it only records who gets the service confirmed and until when.</p>
+                </div>
+                <span class="lg-fin-state" id="ch-head-state" role="status" hidden></span>
+                <div class="ch-head-actions">
+                    <a class="btn btn-secondary" id="ch-see-all" href="Admin-Cobro.html" data-help-key="charge_see_all" hidden><i class="bx bx-grid-alt" aria-hidden="true"></i> <span data-i18n="admin.chargeSeeAll">See all services</span></a>
+                    <button type="button" class="btn btn-secondary" id="ch-history" data-help-key="charge_history"><i class="bx bx-history" aria-hidden="true"></i> <span data-i18n="admin.chargeHistoryBtn">History</span></button>
+                    <button type="button" class="btn btn-secondary" id="ch-refresh" data-help-key="charge_refresh"><i class="bx bx-refresh" aria-hidden="true"></i> <span data-i18n="admin.chargeRefresh">Refresh</span></button>
+                </div>
+            </header>
             <div id="ch-error" class="admin-error" role="alert" hidden></div>
             <p class="admin-hint" id="ch-notready" role="status" data-i18n="admin.chargeNotReady" hidden>This service is not ready in the app yet: its buttons say “This service is not ready yet” and for now no one can try or subscribe to it. You can still prepare its billing.</p>
 
-            <div class="lg-fin" id="ch-counts-box" data-help-key="charge_counts">
-                <div class="lg-fin-text">
-                    <strong data-i18n="admin.chargeCountsTitle">How this service is doing</strong>
-                    <dl class="ch-counts" id="ch-counts">
-                        <div class="ch-count"><dt data-i18n="admin.chargeCountTrials">Active trials</dt><dd id="ch-count-trials">—</dd></div>
-                        <div class="ch-count"><dt data-i18n="admin.chargeCountContracted">Subscribed</dt><dd id="ch-count-contracted">—</dd></div>
-                        <div class="ch-count"><dt data-i18n="admin.chargeCountPending">Pending requests</dt><dd id="ch-count-pending">—</dd></div>
-                        <div class="ch-count"><dt data-i18n="admin.chargeCountExpired">Expired</dt><dd id="ch-count-expired">—</dd></div>
-                    </dl>
-                </div>
-                <button type="button" class="btn btn-secondary" id="ch-refresh" data-help-key="charge_refresh" data-i18n="admin.chargeRefresh">Refresh</button>
+            <nav class="ch-svcs" id="ch-svcs" aria-label="Service" data-help-key="charge_svcrow"></nav>
+
+            <div class="ss-tabs ch-tabs" id="ch-tabs" role="tablist" data-help-key="charge_tabs">
+                <button type="button" class="ss-tab on" role="tab" id="ch-tab-sum" aria-selected="true" aria-controls="ch-pane-sum" data-ch-tab="sum"><i class="bx bx-home-alt" aria-hidden="true"></i><span data-i18n="admin.chargeTabSum">Summary</span></button>
+                <button type="button" class="ss-tab" role="tab" id="ch-tab-req" aria-selected="false" aria-controls="ch-pane-req" data-ch-tab="req"><i class="bx bx-user-check" aria-hidden="true"></i><span data-i18n="admin.chargeTabReq">Requests</span> <b class="ss-count" id="ch-tab-n-req">0</b></button>
+                <button type="button" class="ss-tab" role="tab" id="ch-tab-price" aria-selected="false" aria-controls="ch-pane-price" data-ch-tab="price"><i class="bx bx-dollar-circle" aria-hidden="true"></i><span data-i18n="admin.chargeTabPrice">Price and trial</span></button>
+                <button type="button" class="ss-tab" role="tab" id="ch-tab-acct" aria-selected="false" aria-controls="ch-pane-acct" data-ch-tab="acct"><i class="bx bxs-bank" aria-hidden="true"></i><span data-i18n="admin.chargeTabAcct">Deposit account</span> <b class="ss-count ch-warn-n" id="ch-tab-n-acct" hidden>!</b></button>
+                <button type="button" class="ss-tab" role="tab" id="ch-tab-close" aria-selected="false" aria-controls="ch-pane-close" data-ch-tab="close"><i class="bx bx-power-off" aria-hidden="true"></i><span data-i18n="admin.chargeTabClose">Close service</span></button>
             </div>
 
-            <div class="lg-fin ch-form" id="ch-form" data-help-key="charge_form">
-                <div class="lg-fin-text">
-                    <strong data-i18n="admin.chargeFormTitle">Billing for this service</strong>
-                    <p class="admin-hint" data-i18n="admin.chargeFormText">This is what the person sees when they tap “Start free trial” or “Subscribe”.</p>
-                    <div class="admin-form-grid">
-                        <div class="admin-field">
-                            <label for="ch-plan" data-i18n="admin.chargePlan">Plan</label>
-                            <input type="text" id="ch-plan" maxlength="30" autocomplete="off" disabled>
-                            <span class="admin-hint" data-i18n="admin.chargePlanHint">Short plan name.</span>
-                        </div>
-                        <div class="admin-field">
-                            <label for="ch-price" data-i18n="admin.chargePrice">Price per month (MXN)</label>
-                            <input type="text" id="ch-price" inputmode="decimal" maxlength="10" autocomplete="off" disabled>
-                            <span class="admin-hint" data-i18n="admin.chargePriceHint">Only the amount in pesos.</span>
-                        </div>
-                        <div class="admin-field">
-                            <label for="ch-trial" data-i18n="admin.chargeTrial">Trial days</label>
-                            <input type="number" id="ch-trial" min="1" max="90" step="1" inputmode="numeric" disabled>
-                            <span class="admin-hint" data-i18n="admin.chargeTrialHint">From 1 to 90.</span>
-                        </div>
-                        <div class="admin-field admin-field-full">
-                            <label for="ch-how" data-i18n="admin.chargeHow">How it is paid</label>
-                            <textarea id="ch-how" rows="3" maxlength="300" disabled></textarea>
-                            <span class="admin-hint" data-i18n="admin.chargeHowHint">Free text, up to 300 characters.</span>
+            <div class="ch-pane" id="ch-pane-sum" role="tabpanel" aria-labelledby="ch-tab-sum">
+                <div class="ch-card" id="ch-ready-box" data-help-key="charge_ready">
+                    <div class="ch-card-h"><strong id="ch-ready-title" data-i18n="admin.chargeReadyTitle">Ready to charge</strong><span class="lg-fin-state" id="ch-ready-state" role="status"></span></div>
+                    <p class="admin-hint" data-i18n="admin.chargeReadyText">This is how it looks to the person when they tap “Subscribe”. A pending step breaks nothing: they see “Not set yet” or “To be defined”.</p>
+                    <ul class="ch-steps" id="ch-steps"></ul>
+                </div>
+
+                <div class="lg-fin" id="ch-counts-box" data-help-key="charge_counts">
+                    <div class="lg-fin-text">
+                        <strong id="ch-counts-title">How this service is doing</strong>
+                        <dl class="ch-counts" id="ch-counts">
+                            <div class="ch-count"><dt data-i18n="admin.chargeCountTrials">Active trials</dt><dd id="ch-count-trials">—</dd></div>
+                            <div class="ch-count"><dt data-i18n="admin.chargeCountContracted">Subscribed</dt><dd id="ch-count-contracted">—</dd></div>
+                            <div class="ch-count ch-count-hot" id="ch-count-pending-box"><dt data-i18n="admin.chargeCountPending">Pending requests</dt><dd id="ch-count-pending">—</dd></div>
+                            <div class="ch-count"><dt data-i18n="admin.chargeCountExpired">Expired</dt><dd id="ch-count-expired">—</dd></div>
+                        </dl>
+                    </div>
+                </div>
+
+                <div class="ch-card" id="ch-list-box" data-help-key="charge_svclist">
+                    <div class="ch-card-h"><strong data-i18n="admin.chargeListTitle">The services at a glance</strong></div>
+                    <p class="admin-hint" data-i18n="admin.chargeListText">Tap a service to see and manage it.</p>
+                    <ul class="ch-svc-list" id="ch-svc-list"></ul>
+                </div>
+
+                <div class="ch-card" id="ch-attn-box" data-help-key="charge_attn">
+                    <div class="ch-card-h"><strong data-i18n="admin.chargeAttnTitle">Waiting for your answer</strong><span class="lg-fin-state ch-wn" id="ch-attn-n" role="status"></span></div>
+                    <ul class="ch-attn" id="ch-attn"></ul>
+                    <p class="admin-hint" id="ch-attn-none" data-i18n="admin.chargeAttnNone" hidden>No pending requests.</p>
+                </div>
+            </div>
+
+            <div class="ch-pane" id="ch-pane-req" role="tabpanel" aria-labelledby="ch-tab-req" hidden>
+                <div class="ch-filters" id="ch-filters" role="group" data-help-key="charge_filters" aria-label="Status"></div>
+                <p class="admin-hint" data-i18n="admin.chargeTableNote">Pending subscription requests and the ones decided in the last 60 days. You only see each person’s name and masked phone number.</p>
+                <div class="data-table-wrapper" id="ch-table-wrapper" data-table-id="charge-finance" data-header-tools="row" data-help-key="charge_table">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="main.colSysEmpresa" data-col="colSysEmpresa" data-group-table="menu.classControlInterno" class="col-system">Company</th>
+                                <th data-i18n="main.colSysArea" data-col="colSysArea" data-group-table="menu.classControlInterno" class="col-system">Area</th>
+                                <th data-i18n="main.colSysModulo" data-col="colSysModulo" data-group-table="menu.classControlInterno" class="col-system">Module</th>
+                                <th data-i18n="main.colSysPantalla" data-col="colSysPantalla" data-group-table="menu.classControlInterno" class="col-system">Screen</th>
+                                <th data-i18n="main.colSysCentroCostos" data-col="colSysCentroCostos" data-group-table="menu.classControlInterno" class="col-system">Cost Center</th>
+                                <th data-i18n="main.colSysFecha" data-col="colSysFecha" data-group-table="menu.classControlInterno" class="col-system">Date (dd/mmm/yyyy)</th>
+                                <th data-i18n="main.colSysDiaNum" data-col="colSysDiaNum" data-group-table="menu.classControlInterno" class="col-system">Day (dd)</th>
+                                <th data-i18n="main.colSysDiaTexto" data-col="colSysDiaTexto" data-group-table="menu.classControlInterno" class="col-system">Day (ddd)</th>
+                                <th data-i18n="main.colSysMesNum" data-col="colSysMesNum" data-group-table="menu.classControlInterno" class="col-system">Month (mm)</th>
+                                <th data-i18n="main.colSysMesTexto" data-col="colSysMesTexto" data-group-table="menu.classControlInterno" class="col-system">Month (mmm)</th>
+                                <th data-i18n="main.colSysAnio" data-col="colSysAnio" data-group-table="menu.classControlInterno" class="col-system">Year (yyyy)</th>
+                                <th data-i18n="main.colSysSemana" data-col="colSysSemana" data-group-table="menu.classControlInterno" class="col-system">Week (wk+yyyy)</th>
+                                <th data-i18n="main.colSysHora" data-col="colSysHora" data-group-table="menu.classControlInterno" class="col-system">Time (hh:mm:ss)</th>
+                                <th data-group="menu.classSaasPersona" data-fill-type="auto" data-i18n="main.colChargePerson" data-col="person">Person</th>
+                                <th data-group="menu.classSaasPersona" data-fill-type="auto" data-i18n="main.colChargePhone" data-col="phone">Phone (masked)</th>
+                                <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colChargeService" data-col="service" id="ch-th-service">Service</th>
+                                <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colChargeRequested" data-col="requestedAt">Requested on</th>
+                                <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colChargeConcept" data-col="concept">Payment concept</th>
+                                <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colChargeProof" data-col="proof">Receipt</th>
+                                <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colChargeStatus" data-col="status">Status</th>
+                                <th data-i18n="main.colActions" data-col="actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ch-rows"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="ch-pane" id="ch-pane-price" role="tabpanel" aria-labelledby="ch-tab-price" hidden>
+                <div class="ch-pick" id="ch-pick-price" hidden>
+                    <i class="bx bx-pointer" aria-hidden="true"></i>
+                    <div><strong data-i18n="admin.chargePickTitle">Choose a service above</strong><p class="admin-hint" data-i18n="admin.chargePickText">This part is for one service at a time: choose one in the row above to see and change its plan, price and trial. The deposit account is a single one for all services.</p></div>
+                </div>
+                <div class="ch-two" id="ch-price-box">
+                    <div class="ch-form lg-fin" id="ch-form" data-help-key="charge_form">
+                        <div class="lg-fin-text">
+                            <strong data-i18n="admin.chargeFormTitle">Billing for this service</strong>
+                            <p class="admin-hint" data-i18n="admin.chargeFormText">This is what the person sees when they tap “Start free trial” or “Subscribe”.</p>
+                            <div class="admin-form-grid">
+                                <div class="admin-field">
+                                    <label for="ch-plan" data-i18n="admin.chargePlan">Plan</label>
+                                    <input type="text" id="ch-plan" maxlength="30" autocomplete="off" disabled>
+                                    <span class="admin-hint" data-i18n="admin.chargePlanHint">Short plan name.</span>
+                                </div>
+                                <div class="admin-field">
+                                    <label for="ch-price" data-i18n="admin.chargePrice">Price per month (MXN)</label>
+                                    <input type="text" id="ch-price" inputmode="decimal" maxlength="10" autocomplete="off" disabled>
+                                    <span class="admin-hint" data-i18n="admin.chargePriceHint">Only the amount in pesos.</span>
+                                </div>
+                                <div class="admin-field">
+                                    <label for="ch-trial" data-i18n="admin.chargeTrial">Trial days</label>
+                                    <input type="number" id="ch-trial" min="1" max="90" step="1" inputmode="numeric" disabled>
+                                    <span class="admin-hint" data-i18n="admin.chargeTrialHint">From 1 to 90.</span>
+                                </div>
+                                <div class="admin-field admin-field-full">
+                                    <label for="ch-how" data-i18n="admin.chargeHow">How it is paid</label>
+                                    <textarea id="ch-how" rows="3" maxlength="300" disabled></textarea>
+                                    <span class="admin-hint"><b id="ch-how-count">0 / 300</b> · <span data-i18n="admin.chargeHowHint">Free text, up to 300 characters.</span></span>
+                                </div>
+                            </div>
+                            <p class="ch-note" role="note"><i class="bx bx-shield-quarter" aria-hidden="true"></i><span data-i18n="admin.chargePriceNote">Prices are never invented: with an empty price the person sees “Not set yet” and the team can keep receiving requests.</span></p>
+                            <p class="admin-hint" id="ch-updated" role="status"></p>
+                            <p class="admin-hint" id="ch-form-locked" data-i18n="admin.chargeLocked" hidden>You do not have the “Change the plan, price, trial days and how it is paid” button in your access tree.</p>
+                            <div class="ch-form-actions">
+                                <button type="button" class="btn btn-secondary" id="ch-discard" data-help-key="charge_discard" data-i18n="admin.chargeDiscard" disabled>Discard changes</button>
+                                <button type="button" class="btn" id="ch-save" data-help-key="charge_save" data-i18n="admin.chargeSave" disabled>Save</button>
+                            </div>
                         </div>
                     </div>
-                    <p class="admin-hint" id="ch-updated" role="status"></p>
-                    <p class="admin-hint" id="ch-form-locked" data-i18n="admin.chargeLocked" hidden>You do not have the “Change the plan, price, trial days and how it is paid” button in your access tree.</p>
+                    <div class="ch-pw" data-help-key="charge_phone">
+                        <div class="ch-pw-h"><i class="bx bx-mobile-alt" aria-hidden="true"></i><b data-i18n="admin.chargePvTitle">How the person sees it</b><em data-i18n="admin.chargePvLive">live</em></div>
+                        <div class="ch-pw-frame" id="ch-phone-price"></div>
+                        <small data-i18n="admin.chargePvCapPrice">It moves while you type. What you have not filled in looks as the person would see it.</small>
+                    </div>
                 </div>
-                <button type="button" class="btn" id="ch-save" data-help-key="charge_save" data-i18n="admin.chargeSave" disabled>Save</button>
             </div>
 
-            <div class="lg-fin ch-form" id="ch-account" data-help-key="charge_account">
-                <div class="lg-fin-text">
-                    <strong data-i18n="admin.chargeAccountTitle">Deposit account</strong>
-                    <span class="lg-fin-state" id="ch-account-state" role="status"></span>
-                    <p class="admin-hint" data-i18n="admin.chargeAccountText">It is the same for all services. People see it when they tap “Subscribe”, pay from their own bank and upload their receipt. SGN does not charge or move money.</p>
-                    <div class="admin-form-grid">
-                        <div class="admin-field">
-                            <label for="ch-bank" data-i18n="admin.chargeBank">Bank</label>
-                            <input type="text" id="ch-bank" maxlength="40" autocomplete="off" disabled>
-                        </div>
-                        <div class="admin-field">
-                            <label for="ch-holder" data-i18n="admin.chargeHolder">Account holder</label>
-                            <input type="text" id="ch-holder" maxlength="60" autocomplete="off" disabled>
-                        </div>
-                        <div class="admin-field">
-                            <label for="ch-clabe" data-i18n="admin.chargeClabe">CLABE (18 digits)</label>
-                            <input type="text" id="ch-clabe" inputmode="numeric" maxlength="23" autocomplete="off" disabled>
-                            <span class="admin-hint" data-i18n="admin.chargeClabeHint">Only the 18-digit CLABE. Card numbers are rejected.</span>
-                        </div>
-                        <div class="admin-field">
-                            <label for="ch-prefix" data-i18n="admin.chargePrefix">Concept prefix</label>
-                            <input type="text" id="ch-prefix" maxlength="12" autocomplete="off" disabled>
-                            <span class="admin-hint" id="ch-concept-example"></span>
+            <div class="ch-pane" id="ch-pane-acct" role="tabpanel" aria-labelledby="ch-tab-acct" hidden>
+                <div class="ch-two">
+                    <div class="ch-form lg-fin" id="ch-account" data-help-key="charge_account">
+                        <div class="lg-fin-text">
+                            <strong data-i18n="admin.chargeAccountTitle">Deposit account</strong>
+                            <span class="lg-fin-state" id="ch-account-state" role="status"></span>
+                            <div class="ch-shared" role="note"><i class="bx bx-group" aria-hidden="true"></i><div><b data-i18n="admin.chargeAcctShared">The same account for the 11 services</b><small data-i18n="admin.chargeAcctSharedText">What you change here changes in all of them.</small></div></div>
+                            <p class="admin-hint" data-i18n="admin.chargeAccountText">It is the same for all services. People see it when they tap “Subscribe”, pay from their own bank and upload their receipt. SGN does not charge or move money.</p>
+                            <div class="admin-form-grid">
+                                <div class="admin-field">
+                                    <label for="ch-bank" data-i18n="admin.chargeBank">Bank</label>
+                                    <input type="text" id="ch-bank" maxlength="40" autocomplete="off" disabled>
+                                </div>
+                                <div class="admin-field">
+                                    <label for="ch-holder" data-i18n="admin.chargeHolder">Account holder</label>
+                                    <input type="text" id="ch-holder" maxlength="60" autocomplete="off" disabled>
+                                </div>
+                                <div class="admin-field">
+                                    <label for="ch-clabe" data-i18n="admin.chargeClabe">CLABE (18 digits)</label>
+                                    <input type="text" id="ch-clabe" inputmode="numeric" maxlength="23" autocomplete="off" disabled>
+                                    <span class="admin-hint" id="ch-clabe-hint" data-i18n="admin.chargeClabeHint">Only the 18-digit CLABE. Card numbers are rejected.</span>
+                                </div>
+                                <div class="admin-field">
+                                    <label for="ch-prefix" data-i18n="admin.chargePrefix">Concept prefix</label>
+                                    <input type="text" id="ch-prefix" maxlength="12" autocomplete="off" disabled>
+                                    <span class="admin-hint" id="ch-concept-example"></span>
+                                </div>
+                            </div>
+                            <p class="ch-note" role="note"><i class="bx bx-shield-quarter" aria-hidden="true"></i><span data-i18n="admin.chargeAcctNote">SGN does not charge or move money: here it only shows the account and receives the image of the receipt.</span></p>
+                            <p class="admin-hint" id="ch-account-updated" role="status"></p>
+                            <p class="admin-hint" id="ch-account-locked" data-i18n="admin.chargeLocked" hidden>You do not have the “Change the plan, price, trial days and how it is paid” button in your access tree.</p>
+                            <div class="ch-form-actions">
+                                <button type="button" class="btn btn-secondary" id="ch-account-discard" data-help-key="charge_discard" data-i18n="admin.chargeDiscard" disabled>Discard changes</button>
+                                <button type="button" class="btn" id="ch-account-save" data-help-key="charge_account_save" data-i18n="admin.chargeSaveAccount" disabled>Save account</button>
+                            </div>
                         </div>
                     </div>
-                    <p class="admin-hint" id="ch-account-updated" role="status"></p>
-                    <p class="admin-hint" id="ch-account-locked" data-i18n="admin.chargeLocked" hidden>You do not have the “Change the plan, price, trial days and how it is paid” button in your access tree.</p>
+                    <div class="ch-pw" data-help-key="charge_phone">
+                        <div class="ch-pw-h"><i class="bx bx-mobile-alt" aria-hidden="true"></i><b data-i18n="admin.chargePvTitle">How the person sees it</b><em data-i18n="admin.chargePvLive">live</em></div>
+                        <div class="ch-pw-frame" id="ch-phone-acct"></div>
+                        <small data-i18n="admin.chargePvCapAcct">Each item has its “Copy” button. If the bank, holder or CLABE is missing, the person sees “Not ready yet” and cannot upload a receipt.</small>
+                    </div>
                 </div>
-                <button type="button" class="btn" id="ch-account-save" data-help-key="charge_account_save" data-i18n="admin.chargeSave" disabled>Save</button>
             </div>
 
-            <div class="lg-fin" id="ch-close" data-help-key="charge_close">
-                <div class="lg-fin-text">
-                    <strong data-i18n="admin.chargeCloseTitle">Close this service for everyone</strong>
-                    <span class="lg-fin-state" id="ch-close-state" role="status"></span>
-                    <p class="admin-hint" data-i18n="admin.chargeCloseText">For emergencies: while closed, no one can try, subscribe or open the service.</p>
-                    <p class="admin-hint" id="ch-old" role="status"></p>
-                    <p class="admin-hint" id="ch-close-locked" data-i18n="admin.chargeCloseLocked" hidden>You do not have the “Close or open the service for everyone” button in your access tree.</p>
+            <div class="ch-pane" id="ch-pane-close" role="tabpanel" aria-labelledby="ch-tab-close" hidden>
+                <div class="ch-pick" id="ch-pick-close" hidden>
+                    <i class="bx bx-pointer" aria-hidden="true"></i>
+                    <div><strong data-i18n="admin.chargePickTitle">Choose a service above</strong><p class="admin-hint" data-i18n="admin.chargePickCloseText">A service is closed or opened one at a time: choose one in the row above. Closing all of them at once does not exist.</p></div>
                 </div>
-                <button type="button" class="btn btn-secondary" id="ch-close-btn" disabled></button>
-            </div>
-
-            <p class="admin-hint" data-i18n="admin.chargeTableNote">Pending subscription requests and the ones decided in the last 60 days. You only see each person’s name and masked phone number.</p>
-            <div class="data-table-wrapper" id="ch-table-wrapper" data-table-id="charge-finance" data-header-tools="row" data-help-key="charge_table">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th data-i18n="main.colSysEmpresa" data-col="colSysEmpresa" data-group-table="menu.classControlInterno" class="col-system">Company</th>
-                            <th data-i18n="main.colSysArea" data-col="colSysArea" data-group-table="menu.classControlInterno" class="col-system">Area</th>
-                            <th data-i18n="main.colSysModulo" data-col="colSysModulo" data-group-table="menu.classControlInterno" class="col-system">Module</th>
-                            <th data-i18n="main.colSysPantalla" data-col="colSysPantalla" data-group-table="menu.classControlInterno" class="col-system">Screen</th>
-                            <th data-i18n="main.colSysCentroCostos" data-col="colSysCentroCostos" data-group-table="menu.classControlInterno" class="col-system">Cost Center</th>
-                            <th data-i18n="main.colSysFecha" data-col="colSysFecha" data-group-table="menu.classControlInterno" class="col-system">Date (dd/mmm/yyyy)</th>
-                            <th data-i18n="main.colSysDiaNum" data-col="colSysDiaNum" data-group-table="menu.classControlInterno" class="col-system">Day (dd)</th>
-                            <th data-i18n="main.colSysDiaTexto" data-col="colSysDiaTexto" data-group-table="menu.classControlInterno" class="col-system">Day (ddd)</th>
-                            <th data-i18n="main.colSysMesNum" data-col="colSysMesNum" data-group-table="menu.classControlInterno" class="col-system">Month (mm)</th>
-                            <th data-i18n="main.colSysMesTexto" data-col="colSysMesTexto" data-group-table="menu.classControlInterno" class="col-system">Month (mmm)</th>
-                            <th data-i18n="main.colSysAnio" data-col="colSysAnio" data-group-table="menu.classControlInterno" class="col-system">Year (yyyy)</th>
-                            <th data-i18n="main.colSysSemana" data-col="colSysSemana" data-group-table="menu.classControlInterno" class="col-system">Week (wk+yyyy)</th>
-                            <th data-i18n="main.colSysHora" data-col="colSysHora" data-group-table="menu.classControlInterno" class="col-system">Time (hh:mm:ss)</th>
-                            <th data-group="menu.classSaasPersona" data-fill-type="auto" data-i18n="main.colChargePerson" data-col="person">Person</th>
-                            <th data-group="menu.classSaasPersona" data-fill-type="auto" data-i18n="main.colChargePhone" data-col="phone">Phone (masked)</th>
-                            <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colChargeRequested" data-col="requestedAt">Requested on</th>
-                            <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colChargeConcept" data-col="concept">Payment concept</th>
-                            <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colChargeProof" data-col="proof">Receipt</th>
-                            <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colChargeStatus" data-col="status">Status</th>
-                            <th data-i18n="main.colActions" data-col="actions">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="ch-rows"></tbody>
-                </table>
+                <div class="lg-fin" id="ch-close" data-help-key="charge_close">
+                    <div class="lg-fin-text">
+                        <strong id="ch-close-title" data-i18n="admin.chargeCloseTitle">Close this service for everyone</strong>
+                        <span class="lg-fin-state" id="ch-close-state" role="status"></span>
+                        <p class="admin-hint" data-i18n="admin.chargeCloseText">For emergencies: while closed, no one can try, subscribe or open the service.</p>
+                        <p class="admin-hint" id="ch-old" role="status"></p>
+                        <p class="admin-hint" id="ch-close-locked" data-i18n="admin.chargeCloseLocked" hidden>You do not have the “Close or open the service for everyone” button in your access tree.</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" id="ch-close-btn" disabled></button>
+                </div>
             </div>
         </section>
     </main>
