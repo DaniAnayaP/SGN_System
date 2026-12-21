@@ -13,6 +13,20 @@
 .inv-chips button:focus-visible, .inv-rowbtn:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .inv-rowbtn { display: block; width: 100%; padding: .15rem 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
 .inv-right { display: grid; justify-items: end; gap: .3rem; flex: 0 0 auto; }
+/* constancia de situación fiscal (2026-12-21): pedirla primero, leerla, y marcar lo que hay que revisar */
+.inv-cs { display: grid; gap: .7rem; }
+.inv-cs h2 { margin: 0; overflow-wrap: anywhere; }
+.inv-cs-btns { display: grid; gap: .5rem; }
+.inv-cs-banner { margin: 0; padding: .6rem .75rem; border-radius: 12px; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-text); overflow-wrap: anywhere; }
+.inv-cs-banner.ok { border-color: var(--mi-ok); }
+.inv-cs-banner.warn { border-color: var(--mi-warn); }
+.inv-cs-diff { margin: .4rem 0 0; padding-left: 1.1rem; display: grid; gap: .25rem; }
+.inv-cs-from { color: var(--mi-ok); font-size: .8rem; font-weight: 700; overflow-wrap: anywhere; }
+.inv-check { color: var(--mi-warn); font-size: .8rem; font-weight: 700; overflow-wrap: anywhere; }
+.mi-field input[type="text"][readonly], .mi-field textarea.inv-ro { background: var(--mi-soft); color: var(--mi-text); }
+.mi-field textarea.inv-ro { width: 100%; box-sizing: border-box; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; font: inherit; font-size: 1rem; line-height: 1.35; resize: none; overflow-wrap: anywhere; }
+.inv-cs .mi-loading { min-height: 0; padding: 1.1rem 0 .3rem; }
+.mi-field select:disabled { opacity: .85; }
 .inv-pill { display: inline-block; max-width: 100%; padding: .15rem .6rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-text); font-size: .75rem; font-weight: 700; white-space: nowrap; }
 .inv-pill.to_request { border-color: var(--mi-warn); color: var(--mi-warn); background: transparent; }
 .inv-pill.requested { border-color: var(--mi-blue); color: var(--mi-blue); background: transparent; }

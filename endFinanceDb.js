@@ -232,6 +232,22 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
         return { month, incomeCents: income, expenseCents: expense, balanceCents: income - expense, categories, earned, budgetTotalCents: budgetTotal, budgetLeftCents: budgetTotal - budgetSpent, accounts, monthsWithIncome: months, movementCount: countMovements(personId), position: itemsTotals(listItems(personId)) };
     }
 
+    // ---- últimos meses (gráfico de Finanzas): ingresos y egresos de cada mes, con la MISMA cuenta que el resumen (solo lo personal, sin Espacios; todo movimiento cuenta, también los ligados a deudas e inversiones) ----
+    // Una sola lectura con el índice (persona, fecha) sobre el rango completo; los meses sin movimientos salen en ceros y con hasData = false (el gráfico los deja vacíos).
+    function trend(personId, to, count) {
+        const months = ef.trendMonths(to, count);
+        const rows = db.prepare("SELECT substr(occurred_on, 1, 7) AS month, kind, SUM(amount_cents) AS cents, COUNT(*) AS n FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND occurred_on >= ? AND occurred_on < ? GROUP BY month, kind")
+            .all(personId, `${months[0]}-01`, `${ef.monthShift(to, 1)}-01`);
+        const by = Object.fromEntries(months.map((m) => [m, { month: m, incomeCents: 0, expenseCents: 0, balanceCents: 0, hasData: false }]));
+        for (const r of rows) {
+            const x = by[r.month]; if (!x) continue;
+            if (r.kind === 'income') x.incomeCents += r.cents; else x.expenseCents += r.cents;
+            x.hasData = true;
+        }
+        for (const x of Object.values(by)) x.balanceCents = x.incomeCents - x.expenseCents;
+        return { to, count, months: months.map((m) => by[m]) };
+    }
+
     // ---- deudas, inversiones y préstamos (Daniel, 2026-12-15) ----
     const eventRowsOf = (personId, itemId) => db.prepare(`SELECT e.id, e.item_id, e.role, e.movement_id, m.amount_cents AS cents, m.occurred_on AS date, m.account, m.note
         FROM ec_fin_item_events e JOIN ec_fin_movements m ON m.id = e.movement_id WHERE e.person_id = ?${itemId ? ' AND e.item_id = ?' : ''} ORDER BY e.id`).all(...(itemId ? [personId, itemId] : [personId]));
@@ -400,23 +416,24 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
 
     // El agregado ANÓNIMO para el equipo de SGN (pantalla «Finanzas personales»): solo CUENTAS por mes «AAAA-MM» (personas que empezaron, movimientos, tickets con foto y metas del espacio «Solo yo»); jamás quién, qué monto,
     // qué categoría, qué nota ni qué comercio. Se usa created_at / consent_at (guardados en UTC). Devuelve los últimos 12 meses, del más nuevo al más viejo, y el total de todo el tiempo.
+    // (Las personas DEMO de Umbral —ec_persons.is_demo = 1— nunca cuentan aquí: son de mentiras y se borran a las 24 h.)
     function aggregate() {
         const one = (sql) => db.prepare(sql).get().n;
         const total = {
-            people: one('SELECT COUNT(*) AS n FROM ec_fin_state WHERE consent_at IS NOT NULL'), movements: one('SELECT COUNT(*) AS n FROM ec_fin_movements WHERE space_id IS NULL'),
-            receipts: one('SELECT COUNT(*) AS n FROM ec_fin_receipts'), goals: one('SELECT COUNT(*) AS n FROM ec_fin_goals WHERE space_id IS NULL'),
+            people: one('SELECT COUNT(*) AS n FROM ec_fin_state WHERE consent_at IS NOT NULL AND person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1)'), movements: one('SELECT COUNT(*) AS n FROM ec_fin_movements WHERE space_id IS NULL AND person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1)'),
+            receipts: one('SELECT COUNT(*) AS n FROM ec_fin_receipts WHERE person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1)'), goals: one('SELECT COUNT(*) AS n FROM ec_fin_goals WHERE space_id IS NULL AND person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1)'),
         };
         const months = new Map();
         const row = (m) => { if (!months.has(m)) months.set(m, { month: m, people: 0, movements: 0, receipts: 0, goals: 0 }); return months.get(m); };
-        db.prepare('SELECT substr(consent_at, 1, 7) AS m, COUNT(*) AS n FROM ec_fin_state WHERE consent_at IS NOT NULL GROUP BY m').all().forEach((r) => { row(r.m).people = r.n; });
-        db.prepare('SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM ec_fin_movements WHERE space_id IS NULL GROUP BY m').all().forEach((r) => { row(r.m).movements = r.n; });
-        db.prepare('SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM ec_fin_receipts GROUP BY m').all().forEach((r) => { row(r.m).receipts = r.n; });
-        db.prepare('SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM ec_fin_goals WHERE space_id IS NULL GROUP BY m').all().forEach((r) => { row(r.m).goals = r.n; });
+        db.prepare('SELECT substr(consent_at, 1, 7) AS m, COUNT(*) AS n FROM ec_fin_state WHERE consent_at IS NOT NULL AND person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1) GROUP BY m').all().forEach((r) => { row(r.m).people = r.n; });
+        db.prepare('SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM ec_fin_movements WHERE space_id IS NULL AND person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1) GROUP BY m').all().forEach((r) => { row(r.m).movements = r.n; });
+        db.prepare('SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM ec_fin_receipts WHERE person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1) GROUP BY m').all().forEach((r) => { row(r.m).receipts = r.n; });
+        db.prepare('SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM ec_fin_goals WHERE space_id IS NULL AND person_id NOT IN (SELECT id FROM ec_persons WHERE is_demo = 1) GROUP BY m').all().forEach((r) => { row(r.m).goals = r.n; });
         return { total, months: Array.from(months.values()).sort((a, b) => (a.month < b.month ? 1 : -1)).slice(0, 12) };
     }
 
     return {
         incomeByMonth, aggregate, isEnabled, setEnabled, getState, acceptConsent, syncPause, pauseExpired, listStates, getMovement, findByUid, findSuspect, createMovement, updateMovement, deleteMovement, listMovements, allMovements, countMovements,
-        saveReceipt, removeReceipt, getReceipt, summary, listItems, itemsTotals, getItem, createItem, updateItem, deleteItem, addItemEvent, deleteItemEvent, allItems, listBudgets, setBudget, listGoals, getGoal, createGoal, updateGoal, deleteGoal, deleteAll, dataCounts,
+        saveReceipt, removeReceipt, getReceipt, summary, trend, listItems, itemsTotals, getItem, createItem, updateItem, deleteItem, addItemEvent, deleteItemEvent, allItems, listBudgets, setBudget, listGoals, getGoal, createGoal, updateGoal, deleteGoal, deleteAll, dataCounts,
     };
 };

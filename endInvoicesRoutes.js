@@ -11,7 +11,9 @@
 //   · El XML se lee con el lector estricto de endInvoices.js (sin DTD, sin entidades, sin red, con topes). Los archivos se descargan siempre como adjunto, con nosniff y sin caché.
 //   · Los errores salen como códigos; la página los escribe en su idioma.
 // ---------------------------------------------------------------------------
+const express = require('express');
 const iv = require('./endInvoices');
+const csr = require('./endConstanciaReader'); // constancia de situación fiscal (2026-12-21): lectura local de su PDF o foto; no guarda el archivo
 
 module.exports = function registerEndInvoicesRoutes(app, deps) {
     const { rateLimit, endPersons: persons, endInvoices: inv, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
@@ -25,7 +27,8 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     const personId = (req) => req.mi.person.id;
     const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
     const todayFor = (req) => inv.todayOf(personId(req));
-    const CONFLICTS = new Set(['RFC_TAKEN', 'TOO_MANY_ENTITIES', 'TOO_MANY_TOTAL', 'TOO_MANY_MONTH', 'HAS_EXPENSES', 'DUPLICATE', 'ENTITY_LOCKED', 'LOCKED_INVOICED', 'STATE', 'ALREADY_INVOICED', 'NOT_INVOICED', 'STORAGE_FULL', 'ENTITY_ARCHIVED', 'RULE_EXISTS', 'TOO_MANY_RULES']);
+    const CONFLICTS = new Set(['RFC_TAKEN', 'TOO_MANY_ENTITIES', 'TOO_MANY_TOTAL', 'TOO_MANY_MONTH', 'HAS_EXPENSES', 'DUPLICATE', 'ENTITY_LOCKED', 'LOCKED_INVOICED', 'STATE', 'ALREADY_INVOICED', 'NOT_INVOICED', 'STORAGE_FULL', 'ENTITY_ARCHIVED', 'RULE_EXISTS', 'TOO_MANY_RULES', 'CS_EXPIRED', 'CS_MISMATCH', 'CS_RFC_MISMATCH']);
+    const CS_STATUS = { CS_FORMAT: 415, CS_SIZE: 413, CS_UNREADABLE: 422, CS_NOT_CONSTANCIA: 422, CS_BUSY: 503, CS_UNAVAILABLE: 503 };
     const fail = (res, out) => bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : CONFLICTS.has(out.error) ? 409 : 400, out.existing ? { existing: { id: out.existing.id, merchant: out.existing.merchant, folio: out.existing.folio, purchasedOn: out.existing.purchasedOn } } : {});
 
     // CIFRADO (fieldCrypto.js): sin la llave INVOICES_ENC_KEY buena nada de Facturas se lee ni se escribe (falla cerrado: 503). Solo «Borrar mis datos» sigue sirviendo, porque borrar no necesita abrir nada.
@@ -43,7 +46,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     // pieza 2: además, cuántos avisos sin ver tiene (el número de la ficha; 0 en horas tranquilas). Solo se calcula con el servicio abierto y con datos guardados.
     const meSummary = (person) => { const n = inv.dataCounts(person.id); const on = open(person.id); return { visible: on, keyReady: inv.cryptoReady(), hasData: n.total > 0, dataCount: n.total, alerts: on && inv.cryptoReady() && n.total > 0 ? inv.alertBadge(person.id) : 0 }; };
 
-    const entityBody = (e, ruleCounts) => ({ id: e.id, rfc: e.rfc, kind: e.kind, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse, alias: e.alias, email: e.email, archived: e.archived, expenseCount: e.expenseCount, ruleCount: (ruleCounts && ruleCounts[e.id]) || 0, createdAt: e.createdAt });
+    const entityBody = (e, ruleCounts) => ({ id: e.id, rfc: e.rfc, kind: e.kind, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse, alias: e.alias, email: e.email, archived: e.archived, expenseCount: e.expenseCount, ruleCount: (ruleCounts && ruleCounts[e.id]) || 0, createdAt: e.createdAt, certSource: e.certSource || '', certReadAt: e.certReadAt || '', certIssuedOn: e.certIssuedOn || '' });
     const expenseBody = (e, today) => {
         const noLimit = iv.isNoLimit(e.deadlineOn); const open = e.status === 'to_request' || e.status === 'requested';
         return {
@@ -79,22 +82,95 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
 
     // ---- razones sociales ----
     app.get('/api/public/mi/inv/entities', ...mid, (req, res) => { const counts = inv.ruleCountByEntity(personId(req)); res.json({ entities: inv.listEntities(personId(req), { archived: true }).map((e) => entityBody(e, counts)), maxEntities: inv.getLimits().maxEntities, active: inv.countActiveEntities(personId(req)), defaultEntityId: inv.activeDefault(personId(req)) }); });
+    // ---- constancia de situación fiscal (2026-12-21) ----
+    // Leer NO crea nada: devuelve los datos y un readId (en memoria, de esa persona, 15 minutos). Guardar la razón social lo manda de vuelta y el servidor revisa que lo guardado coincida con lo leído del PDF.
+    // El archivo y su texto nunca se guardan ni se anotan; se leen aquí mismo (nunca en un servicio externo).
+    const csIpLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
+    const csPersonLimiter = limiter(60 * 60 * 1000, 10);
+    const CS_MAX_ACTIVE = 4; let csActive = 0; // cuántas lecturas a la vez (cada archivo ocupa hasta 7 MB en memoria)
+    const csGuard = (req, res, next) => {
+        if (csActive >= CS_MAX_ACTIVE) return bad(res, 'CS_BUSY', 503, { retryAfter: 20 });
+        csActive += 1; let freed = false;
+        const free = () => { if (!freed) { freed = true; csActive -= 1; } };
+        res.on('close', free); res.on('finish', free);
+        return next();
+    };
+    const csRaw = express.raw({ type: () => true, limit: csr.limits.BODY_MAX_BYTES });
+    const csBody = (req, res, next) => csRaw(req, res, (err) => {
+        if (err) return bad(res, err.type === 'entity.too.large' ? 'CS_SIZE' : 'CS_FORMAT', err.type === 'entity.too.large' ? 413 : 415);
+        return next();
+    });
+    app.post('/api/public/mi/inv/entities/read-constancia', ...mid, csIpLimiter, csPersonLimiter, csGuard, csBody, async (req, res) => {
+        const pid = personId(req);
+        let target = null;
+        if (req.query.entity !== undefined) { target = inv.getEntity(pid, idOf(req.query.entity)); if (!target) return bad(res, 'NOT_FOUND', 404); }
+        const buf = Buffer.isBuffer(req.body) ? req.body : null;
+        if (!buf || !buf.length) return bad(res, 'CS_FORMAT', 415);
+        let out;
+        try { out = await csr.read(buf); } catch { out = { ok: false, code: 'CS_UNREADABLE' }; }
+        if (!out.ok) return bad(res, out.code, CS_STATUS[out.code] || 422, out.scanned ? { scanned: true } : {});
+        const d = out.data;
+        // «Actualizar con mi constancia»: tiene que ser la MISMA razón social (mismo RFC). Si lo leído no coincide, no se guarda nada y se dice
+        if (target && d.rfc.value && d.rfc.value !== target.rfc) return bad(res, 'CS_RFC_MISMATCH', 409);
+        const readId = csr.put(pid, d);
+        res.json({ readId, expiresInMin: Math.round(csr.limits.READ_TTL_MS / 60000), ...d });
+    });
+    // Lo que se guarda de una constancia leída: solo de dónde salió, cuándo se leyó y su fecha de emisión. Si el origen fue un PDF, lo que se guarda tiene que ser igual a lo que se leyó (en lo que se leyó con certeza).
+    function useConstancia(req, fields, entity) {
+        const pid = personId(req);
+        const read = csr.get(pid, (req.body || {}).constanciaId);
+        if (!read) return { error: 'CS_EXPIRED' };
+        if (entity && read.rfc.value && read.rfc.value !== entity.rfc) return { error: 'CS_RFC_MISMATCH' };
+        if (read.source === 'pdf') {
+            const same = (st, a, b) => st.state !== 'ok' || a === b;
+            if (fields.rfc !== undefined && !same(read.rfc, read.rfc.value, fields.rfc)) return { error: 'CS_MISMATCH' };
+            if (fields.name !== undefined && !same(read.name, read.name.value, fields.name)) return { error: 'CS_MISMATCH' };
+            if (fields.zip !== undefined && !same(read.zip, read.zip.value, fields.zip)) return { error: 'CS_MISMATCH' };
+            const okRegimes = read.regimes.filter((r) => r.known && r.supported).map((r) => r.code);
+            if (fields.regime !== undefined && okRegimes.length && !okRegimes.includes(fields.regime)) return { error: 'CS_MISMATCH' };
+        }
+        return { read, cert: { source: read.source, readAt: new Date().toISOString(), issuedOn: read.issuedOn || '' } };
+    }
     app.post('/api/public/mi/inv/entities', ...midWrite, (req, res) => {
         const parsed = iv.readEntity(req.body);
         if (parsed.code) return bad(res, parsed.code);
+        let used = null;
+        if ((req.body || {}).constanciaId !== undefined) {
+            used = useConstancia(req, parsed.fields, null);
+            if (used.error) return fail(res, used);
+            parsed.fields.cert = used.cert;
+        }
         const made = inv.createEntity(personId(req), parsed.fields);
         if (made.error) return fail(res, made);
+        if (used) csr.drop(String(req.body.constanciaId));
         logAct(personId(req), 'profile_entity', { op: 'new' });
         res.status(201).json({ entity: entityBody(made.entity) });
     });
     app.put('/api/public/mi/inv/entities/:id', ...midWrite, (req, res) => {
         const existing = inv.getEntity(personId(req), idOf(req.params.id));
         if (!existing) return bad(res, 'NOT_FOUND', 404);
-        const parsed = iv.readEntity(req.body, { partial: true, existing });
+        const body = req.body && typeof req.body === 'object' ? { ...req.body } : {};
+        let used = null;
+        if (body.constanciaId !== undefined) {
+            // con la constancia, lo que no venga en el cuerpo se toma de lo leído (el régimen solo si el actual sigue entre los de la constancia)
+            const peek = csr.get(personId(req), body.constanciaId);
+            if (!peek) return fail(res, { error: 'CS_EXPIRED' });
+            if (peek.rfc.value && peek.rfc.value !== existing.rfc) return fail(res, { error: 'CS_RFC_MISMATCH' }); // es de otra razón social: no se mezcla
+            if (body.name === undefined && peek.name.value) body.name = peek.name.value;
+            if (body.zip === undefined && peek.zip.value) body.zip = peek.zip.value;
+            if (body.regime === undefined) { const codes = peek.regimes.filter((r) => r.known && r.supported).map((r) => r.code); const pick = codes.includes(existing.regime) ? existing.regime : (peek.regime.value || ''); if (pick) body.regime = pick; }
+        }
+        const parsed = iv.readEntity(body, { partial: true, existing });
         if (parsed.code) return bad(res, parsed.code);
+        if (body.constanciaId !== undefined) {
+            used = useConstancia(req, parsed.fields, existing);
+            if (used.error) return fail(res, used);
+            parsed.fields.cert = used.cert;
+        }
         if (!Object.keys(parsed.fields).length) return bad(res, 'NOTHING');
         const out = inv.updateEntity(personId(req), existing.id, parsed.fields);
         if (out.error) return fail(res, out);
+        if (used) csr.drop(String(body.constanciaId));
         logAct(personId(req), 'profile_entity', { op: 'edit' });
         res.json({ entity: entityBody(out.entity) });
     });

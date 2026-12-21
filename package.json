@@ -24,6 +24,7 @@
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
     "nodemailer": "^10.6.6",
+    "pdfjs-dist": "4.10.38",
     "pdfkit": "^0.19.1",
     "pptxgenjs": "^4.0.1",
     "qrcode": "^1.5.4",

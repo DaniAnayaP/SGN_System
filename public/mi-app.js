@@ -211,12 +211,12 @@ const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: 
 const person = () => (S.me && S.me.person) || null;
 
 // ---------- red ----------
-async function api(method, path, body) {
+async function api(method, path, body, rawType) { // rawType: el cuerpo es un archivo (Blob) y se manda tal cual con ese tipo, sin JSON (la constancia de situación fiscal)
     const headers = {};
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (body !== undefined) headers['Content-Type'] = rawType || 'application/json';
     if (S.token) headers.Authorization = `Bearer ${S.token}`;
     let res;
-    try { res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' }); } catch { throw { code: 'OFFLINE' }; }
+    try { res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : (rawType ? body : JSON.stringify(body)), cache: 'no-store' }); } catch { throw { code: 'OFFLINE' }; }
     const data = await res.json().catch(() => ({}));
     if (res.status === 401 && data.code === 'SESSION_LOCKED' && lk) { lk.onServerLocked(data); throw { status: 401, code: 'SESSION_LOCKED' }; } // el servidor bloqueó esta sesión: se enseña «Pon tu PIN» y nadie más avisa nada
     if (!res.ok) throw Object.assign({ status: res.status }, data, { code: data.code || (res.status === 429 ? 'RATE_LIMIT' : 'ERROR') });
@@ -250,7 +250,7 @@ async function rawGet(path) {
 }
 // opts.purge = la persona CERRÓ su sesión a propósito: lo de Finanzas guardado en este aparato (movimientos sin enviar y el estado en caché) se borra con ella. Si la sesión terminó sola (venció o soporte restableció el PIN)
 // no se borra: son capturas de la persona que se mandan al volver a entrar con su celular.
-function endSession(message, opts) {
+function forgetSession(opts) { // todo lo que la página recordaba de la sesión se olvida (sin dibujar nada): lo usan «Cerrar sesión» y «Reiniciar demo»
     if (opp) opp.reset();
     if (adv) adv.reset();
     if (ln) ln.reset();
@@ -279,6 +279,9 @@ function endSession(message, opts) {
     if (dt) dt.reset(); // y las fechas especiales que se habían leído (y la que se estaba escribiendo)
     if (av) av.reset(); // y el avatar que se estaba armando
     S.addOpen = false; S.token = ''; S.me = null; S.next = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false; S.photos = null; S.photosVer = null; S.photosErr = false; S.photosBusy = false;
+}
+function endSession(message, opts) {
+    forgetSession(opts);
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
     store.del('session');
     if (op) op.forget(); // la apertura ya no recuerda ni el color ni el ícono de esta persona en este teléfono
@@ -289,6 +292,7 @@ function endSession(message, opts) {
 // un error que dice que la sesión ya no vale cierra la sesión de este aparato; cualquier otro se avisa
 function fail(err, quiet) {
     if (err && err.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return true; }
+    if (err && err.code === 'DEMO_EXPIRED') { endSession(T('dm_expired')); return true; } // la demo ya venció (24 h): se borró en el servidor
     if (err && err.code === 'SESSION_LOCKED') return true; // la sesión se bloqueó: la pantalla de «Pon tu PIN» ya se está enseñando
     if (err && err.code === 'MUST_CHANGE_PIN') { if (!(S.me && S.me.mustChange)) loadMe(true); return true; } // entró con un PIN temporal: la página solo enseña «Elige tu PIN nuevo»
     if (!quiet) toast(errText(err));
@@ -308,6 +312,10 @@ const ph = typeof window.MiPhone === 'function'
 // Verificación del celular: mi-verify.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue exactamente igual (sin tarjeta, sin «Olvidé mi PIN» por código y sin aviso en Préstamos).
 const vf = typeof window.MiVerify === 'function'
     ? window.MiVerify({ S, T, esc, api, fail, errText, toast, render, locale, phone: ph, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), langSwitch: (center) => langSwitch(center), goMe: () => { S.tab = 'me'; S.view = 'me-security'; render(); window.scrollTo(0, 0); } })
+    : null;
+// Probar demo (2026-12-21): mi-demo.js tampoco hace nada por su cuenta; si el archivo no cargó, la entrada queda como siempre (sin «Probar demo»).
+const demo = typeof window.MiDemo === 'function'
+    ? window.MiDemo({ S, T, esc, api, fail, errText, toast, render, lang: () => lang, enter: (out) => enterSession(out), forget: (opts) => forgetSession(opts), endSession: (message, opts) => endSession(message, opts), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Oportunidades · Invertir (pieza 1): mi-opp.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin la pestaña.
 // Oportunidades · Adelanto de quincena (pieza 2): vive dentro de la pestaña Oportunidades; mi-adv.js tampoco hace nada por su cuenta. desde 2026-12-19 cada servicio es su propia pantalla (sin la tira «Invertir | Adelanto | Préstamos»).
@@ -591,7 +599,7 @@ function authView() {
             <p class="mi-err" id="mi-auth-err" role="alert" hidden></p>
             <button type="submit" class="mi-btn block" id="mi-auth-go">${esc(T(reg ? 'btnRegister' : 'btnLogin'))}</button>
             ${reg ? '' : `<p class="mi-muted" style="margin:0">${esc(T('forgotPin'))}</p>`}
-        </form>${reg || !vf ? '' : vf.forgotLink()}${langSwitch(true)}</main>`;
+        </form>${reg || !vf ? '' : vf.forgotLink()}${demo ? demo.entry() : ''}${langSwitch(true)}</main>`;
 }
 // Entró con un PIN temporal que le dio soporte: no puede usar nada hasta elegir su PIN nuevo (el servidor también lo exige: 403 MUST_CHANGE_PIN en todo lo demás)
 function pinChangeView() {
@@ -1148,9 +1156,9 @@ function render() {
         root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${S.offline ? `<main class="mi-main"><p class="mi-empty">${esc(T('offline'))}</p><button type="button" class="mi-btn block" data-act="reload">${esc(T('retry'))}</button></main>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</div>`;
         return;
     }
-    if (!S.token) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${S.authMode === 'forgot' && vf && vf.forgotAvailable() ? vf.forgotView() : authView()}</div>`; S.notice = ''; if (S.authMode === 'forgot' && !(vf && vf.forgotAvailable())) S.authMode = 'login'; return; }
+    if (!S.token) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${S.authMode === 'forgot' && vf && vf.forgotAvailable() ? vf.forgotView() : authView()}</div>${demo ? demo.dialog() : ''}`; S.notice = ''; if (S.authMode === 'forgot' && !(vf && vf.forgotAvailable())) S.authMode = 'login'; return; }
     if (S.me.mustChange) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${pinChangeView()}</div>${modalView()}`; const el = (active && /^mi-/.test(active) && document.getElementById(active)) || document.getElementById('mi-newpin'); if (el && !S.modal) el.focus(); return; }
-    if (S.view === 'wizard') { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${wizardView()}</div>${modalView()}`; }
+    if (S.view === 'wizard') { root.innerHTML = `<div class="mi-shell no-nav">${demo ? demo.band() : ''}${topBar()}${wizardView()}</div>${modalView()}`; }
     else {
         if (S.tab === 'opp' && !(opp && (opp.visible() || (ln && ln.visible()) || (adv && adv.visible())))) S.tab = 'home'; // (con solo Préstamos abierto la pestaña también vale) // Oportunidades se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.tab === 'allies' && !(al && al.visible())) S.tab = 'home'; // Aliados no cargó: se vuelve a Inicio sin mostrar nada
@@ -1166,7 +1174,7 @@ function render() {
         if (S.view === 'calendar' && !(cl && cl.visible())) { S.view = ''; S.tab = 'home'; } // Calendario se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'connect' && !(cn && cn.visible())) { S.view = ''; S.tab = 'home'; } // Conecta se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'notes' ? nt.view() : S.view === 'calendar' ? cl.view() : S.view === 'training' ? trn.view() : S.view === 'tips' ? tp.view() : S.view === 'connect' ? cn.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'news' && dt ? dt.newsView() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
-        root.innerHTML = `<div class="mi-shell">${topBar(true)}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : S.view === 'calendar' && cl ? cl.nav() : S.view === 'training' && trn ? trn.nav() : S.view === 'tips' && tp ? tp.nav() : S.view === 'connect' && cn ? cn.nav() : sn && sn.which() ? sn.nav() : navView()}${modalView()}`;
+        root.innerHTML = `<div class="mi-shell">${demo ? demo.band() : ''}${topBar(true)}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : S.view === 'calendar' && cl ? cl.nav() : S.view === 'training' && trn ? trn.nav() : S.view === 'tips' && tp ? tp.nav() : S.view === 'connect' && cn ? cn.nav() : sn && sn.which() ? sn.nav() : navView()}${modalView()}`;
     }
     if (S.view === 'training' && trn && trn.afterRender) trn.afterRender(); // Capacitación: el recuadro donde se dibuja la firma se conecta (y se repinta) después de cada pintada
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
@@ -1181,6 +1189,7 @@ function render() {
     else if (S.modal && cn && /^conn-/.test(S.modal.type)) cn.focus(); // la de Conecta: el primer negocio de la lista
     else if (S.modal && pay && S.modal.type === 'pay-sheet') pay.focus(); // y la de pago
     else if (active && document.getElementById(active) && /^mi-/.test(active)) document.getElementById(active).focus();
+    if (demo) demo.measure(); // la banda de la demo: se mide para que la barra de siempre se pegue justo debajo
     if (sup) sup.noteScreen(screenTitle(), S.view, S.tab); // «Pedir soporte» propone «¿Dónde pasó?» con la última pantalla que la persona visitó
     if (um && um.after) um.after(); // la fila de tarjetas de Umbral vuelve a donde estaba y la historia de un servicio retoma su reloj
     if (ico) ico.afterRender(); // la tarjeta del ícono dibuja su vista previa cuando ya está en pantalla
@@ -1209,6 +1218,7 @@ async function loadMe(quiet) {
         if (!S.me.person.onboarded && S.view !== 'wizard' && !S.modal) { S.view = 'wizard'; S.wiz = { step: 1 }; }
     } catch (e) {
         if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; }
+        if (e.code === 'DEMO_EXPIRED') { endSession(T('dm_expired')); return; }
         if (!S.me) { S.offline = true; render(); return; }
         if (!quiet) toast(errText(e));
         return;
@@ -1314,6 +1324,15 @@ async function photoRemove() {
 // ---------- acciones ----------
 // La copia que la página guarda de /me, a partir de una respuesta que ya trae el cuerpo completo (entrar, crear cuenta, agregar un negocio): se quita solo lo que no es de /me
 function meFrom(out) { const me = Object.assign({}, out); delete me.token; delete me.link; delete me.already; return me; }
+// Ya hay una sesión (entró con celular y PIN, o abrió una demo): la página se pone a su nombre y arranca los servicios
+async function enterSession(out) {
+    S.authDraft = null; // ya entró: lo escrito en el formulario se olvida (el PIN no se queda en la página)
+    S.token = out.token; store.set('session', out.token);
+    S.me = meFrom(out); S.me.mustChange = !!out.mustChange; // TODO lo que dice el servidor (ícono, avisos, Aprender, bloqueo…), no solo unos campos: en la app instalada se entra por aquí
+    S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null;
+    if (S.me.mustChange) { render(); return; } // entró con el PIN temporal: primero elige el nuevo
+    await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (trn) trn.afterMe(); if (tp) tp.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
+}
 async function submitAuth(form) {
     const reg = S.authMode === 'register';
     const err = document.getElementById('mi-auth-err'); const go = document.getElementById('mi-auth-go');
@@ -1324,12 +1343,7 @@ async function submitAuth(form) {
     err.hidden = true; go.disabled = true;
     try {
         const out = await api('POST', reg ? '/register' : '/login', body);
-        S.authDraft = null; // ya entró: lo escrito en el formulario se olvida (el PIN no se queda en la página)
-        S.token = out.token; store.set('session', out.token);
-        S.me = meFrom(out); S.me.mustChange = !!out.mustChange; // TODO lo que dice el servidor (ícono, avisos, Aprender, bloqueo…), no solo unos campos: en la app instalada se entra por aquí
-        S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null;
-        if (S.me.mustChange) { render(); return; } // entró con el PIN temporal: primero elige el nuevo
-        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (trn) trn.afterMe(); if (tp) tp.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
+        await enterSession(out);
     } catch (e) { go.disabled = false; err.textContent = errText(e); err.hidden = false; }
 }
 // El PIN nuevo tras entrar con el temporal: se escribe dos veces; el servidor lo vuelve a revisar, cierra los otros aparatos y deja entrar
@@ -1413,6 +1427,7 @@ async function deleteAccount() {
 }
 // Cerrar sesión: si hay movimientos de Finanzas sin enviar se avisa ANTES (se perderían) y se puede cancelar; al salir, lo de Finanzas guardado en este aparato se borra
 async function logout(confirmed) {
+    if (demo && demo.isDemo()) { await demo.leave(); return; } // en una demo «Cerrar sesión» es «Salir de la demo»: se borra todo
     const invPending = inv ? inv.pendingCount() : 0;
     const pending = fin ? fin.pendingCount() : 0;
     const ntPending = nt ? nt.pendingCount() : 0;
@@ -1471,6 +1486,7 @@ root.addEventListener('click', async (event) => {
     if (cn && /^conn-/.test(act)) { await cn.click(act, el); return; }
     if (lrn && /^learn-/.test(act)) { await lrn.click(act, el); return; }
     if (vf && /^vf-/.test(act)) { await vf.click(act, el); return; }
+    if (demo && /^demo-/.test(act)) { await demo.click(act, el); return; }
     if (ico && /^ico-/.test(act)) { await ico.click(act, el); return; }
     if (look && /^look-/.test(act)) { await look.click(act, el); return; }
     if (actv && /^act-/.test(act)) { await actv.click(act, el); return; }

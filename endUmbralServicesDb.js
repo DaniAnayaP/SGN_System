@@ -275,6 +275,10 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
         return 'unset';
     }
 
+    // DEMO de Umbral (2026-12-21): solo estos servicios se abren a una persona demo (todo lo suyo queda dentro de su cuenta; el resto —facturas, préstamos, inversiones, espacios, Conecta— sigue como cualquier cuenta sin contrato y sus botones están bloqueados por endDemoRules.js)
+    const DEMO_SERVICES = ['finance', 'notes', 'calendar', 'tips', 'training'];
+    const isDemoPersonStmt = db.prepare('SELECT 1 FROM ec_persons WHERE id = ? AND is_demo = 1');
+    const isDemoPerson = (personId) => !!isDemoPersonStmt.get(Number(personId) || 0);
     // La fila de la persona con ese servicio + el estado de su comprobante (pending, confirmed, rejected o '' si no ha subido ninguno)
     const getRow = (personId, service) => db.prepare(`SELECT a.*, COALESCE((SELECT p.review_status FROM umbral_payment_proofs p WHERE p.access_id = a.id), '') AS proof_status
         FROM umbral_service_access a WHERE a.person_id = ? AND a.service = ?`).get(Number(personId) || 0, String(service)) || null;
@@ -297,6 +301,7 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
         };
         if (!READY[service]) return { ...out, state: 'not_ready', access: false };
         if (set.closedAll) return { ...out, state: 'closed', access: false }; // el interruptor viejo apagado ('closed') NO cierra: la prueba y el contrato siguen disponibles
+        if (DEMO_SERVICES.includes(service) && isDemoPerson(personId)) return { ...out, state: 'open_all', access: true }; // la DEMO (endDemoRules.js) ve abiertos los servicios que se pueden probar sin mandar nada fuera de su cuenta; sin prueba ni contrato
         if (sw === 'open') return { ...out, state: 'open_all', access: true };
         if (contractLive) return { ...out, state: 'contracted', access: true };
         if (trialLive) return { ...out, state: 'trial', access: true };
