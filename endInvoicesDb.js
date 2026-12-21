@@ -109,6 +109,11 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     addColumn('ec_inv_entities', 'rfc_idx', "TEXT NOT NULL DEFAULT ''");
     addColumn('ec_inv_expenses', 'uuid_idx', "TEXT NOT NULL DEFAULT ''");
     addColumn('ec_inv_files', 'enc_kid', "TEXT NOT NULL DEFAULT ''");
+    // CONSTANCIA DE SITUACIÓN FISCAL (2026-12-21): de dónde salieron los datos de la razón social. cert_source = '' (capturada a mano: «Sin constancia») | 'pdf' (tomada de su constancia en PDF) | 'foto' (leída de una foto y revisada por la persona);
+    // cert_read_at = cuándo se leyó; cert_issued_on = la fecha de emisión que traía la constancia (si se pudo leer). Solo eso: el archivo, su texto, el CURP y el domicilio NUNCA se guardan. SGN no la valida ante el SAT.
+    addColumn('ec_inv_entities', 'cert_source', "TEXT NOT NULL DEFAULT ''");
+    addColumn('ec_inv_entities', 'cert_read_at', "TEXT NOT NULL DEFAULT ''");
+    addColumn('ec_inv_entities', 'cert_issued_on', "TEXT NOT NULL DEFAULT ''");
     db.exec(`
         DROP INDEX IF EXISTS idx_ec_inv_expenses_uuid;
         CREATE UNIQUE INDEX IF NOT EXISTS idx_ec_inv_entities_rfc_idx ON ec_inv_entities(person_id, rfc_idx) WHERE rfc_idx <> '';
@@ -154,7 +159,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     const E = 'ec_inv_entities';
     const mapEntity = (r) => (r ? {
         expenseCount: r.expense_count || 0, id: r.id, rfc: unseal(E, 'rfc', r.id, r.rfc), kind: r.kind, name: unseal(E, 'name', r.id, r.name), zip: unseal(E, 'zip', r.id, r.zip), regime: r.regime, cfdiUse: r.cfdi_use, alias: unseal(E, 'alias', r.id, r.alias), email: unseal(E, 'email', r.id, r.email),
-        archived: !!r.archived_at, archivedAt: r.archived_at || '', createdAt: r.created_at, updatedAt: r.updated_at || '',
+        archived: !!r.archived_at, archivedAt: r.archived_at || '', createdAt: r.created_at, updatedAt: r.updated_at || '', certSource: r.cert_source || '', certReadAt: r.cert_read_at || '', certIssuedOn: r.cert_issued_on || '',
     } : null);
     const SELECT_ENTITY = 'SELECT *, (SELECT COUNT(*) FROM ec_inv_expenses x WHERE x.entity_id = ec_inv_entities.id) AS expense_count FROM ec_inv_entities';
     const getEntity = (personId, id) => mapEntity(db.prepare(`${SELECT_ENTITY} WHERE person_id = ? AND id = ?`).get(pid(personId), Number(id) || 0));
@@ -168,8 +173,9 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         const rfcIdx = blind(personId, 'rfc', f.rfc);
         if (db.prepare('SELECT 1 FROM ec_inv_entities WHERE person_id = ? AND rfc_idx = ?').get(pid(personId), rfcIdx)) return { error: 'RFC_TAKEN' };
         if (countActiveEntities(personId) >= getLimits().maxEntities) return { error: 'TOO_MANY_ENTITIES' };
-        const id = db.prepare("INSERT INTO ec_inv_entities (person_id, rfc, rfc_idx, kind, name, zip, regime, cfdi_use, alias, email, created_at) VALUES (?, '', ?, ?, '', '', ?, ?, '', '', ?)")
-            .run(pid(personId), rfcIdx, f.kind, f.regime, f.cfdiUse, nowIso()).lastInsertRowid;
+        const cert = f.cert || { source: '', readAt: '', issuedOn: '' };
+        const id = db.prepare("INSERT INTO ec_inv_entities (person_id, rfc, rfc_idx, kind, name, zip, regime, cfdi_use, alias, email, created_at, cert_source, cert_read_at, cert_issued_on) VALUES (?, '', ?, ?, '', '', ?, ?, '', '', ?, ?, ?, ?)")
+            .run(pid(personId), rfcIdx, f.kind, f.regime, f.cfdiUse, nowIso(), cert.source || '', cert.readAt || '', cert.issuedOn || '').lastInsertRowid;
         sealEntity(id, f);
         return { entity: getEntity(personId, id) };
     })();
@@ -179,6 +185,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         const next = { name: f.name !== undefined ? f.name : cur.name, zip: f.zip !== undefined ? f.zip : cur.zip, regime: f.regime !== undefined ? f.regime : cur.regime, cfdiUse: f.cfdiUse !== undefined ? f.cfdiUse : cur.cfdiUse, alias: f.alias !== undefined ? f.alias : cur.alias, email: f.email !== undefined ? f.email : cur.email };
         db.prepare('UPDATE ec_inv_entities SET name = ?, zip = ?, regime = ?, cfdi_use = ?, alias = ?, email = ?, updated_at = ? WHERE person_id = ? AND id = ?')
             .run(seal(E, 'name', cur.id, next.name), seal(E, 'zip', cur.id, next.zip), next.regime, next.cfdiUse, seal(E, 'alias', cur.id, next.alias), seal(E, 'email', cur.id, next.email), nowIso(), pid(personId), cur.id);
+        // la constancia con la que se actualizó (si la hubo): de dónde salieron los datos y cuándo se leyó
+        if (f.cert) db.prepare('UPDATE ec_inv_entities SET cert_source = ?, cert_read_at = ?, cert_issued_on = ? WHERE person_id = ? AND id = ?').run(f.cert.source || '', f.cert.readAt || '', f.cert.issuedOn || '', pid(personId), cur.id);
         return { entity: getEntity(personId, cur.id), before: cur };
     }
     function setEntityArchived(personId, id, archived) {
