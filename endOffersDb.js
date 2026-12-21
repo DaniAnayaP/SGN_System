@@ -153,6 +153,14 @@ module.exports = function createEndOffersDb(db, { endPersons, endCustomers }) {
             .slice(0, eo.MAX_OFFERS)
             .map((r) => publicOffer(r, today));
     }
+    // Las promociones que TERMINARON en los últimos `days` días (Daniel, 2026-12-20: «Novedades › Antes» las deja unos días, marcadas «terminó»). Solo título y fecha: nunca precio ni cupos.
+    // El día se cuenta en la zona del negocio (`todayOf`); una oferta oculta o de un servicio apagado no sale.
+    function listEnded(clientId, days = 7) {
+        const today = todayOf(clientId); const base = Date.parse(`${today}T00:00:00Z`); if (!Number.isFinite(base)) return [];
+        const iso = (n) => new Date(base - n * 86400000).toISOString().slice(0, 10);
+        return db.prepare("SELECT o.id, o.title, o.valid_to AS valid_to FROM ec_offers o JOIN ec_services s ON s.id = o.service_id WHERE o.client_id = ? AND o.hidden = 0 AND s.active = 1 AND o.valid_to <> '' AND o.valid_to >= ? AND o.valid_to < ? ORDER BY o.valid_to DESC, o.id DESC LIMIT 5")
+            .all(pid(clientId), iso(days), today).map((r) => ({ id: r.id, title: r.title, to: r.valid_to }));
+    }
     // Una oferta vista desde la agenda del negocio (el cliente con sesión): lo que hace falta para pintar el precio. No dice nada del día (lo escoge la persona en la agenda; el servidor lo revisa al confirmar).
     function viewForCustomer(clientId, customer, offerId) {
         const link = db.prepare('SELECT person_id FROM ec_person_links WHERE client_id = ? AND customer_id = ?').get(pid(clientId), pid(customer.id));
@@ -188,7 +196,7 @@ module.exports = function createEndOffersDb(db, { endPersons, endCustomers }) {
     if (endCustomers && typeof endCustomers.setOfferHook === 'function') endCustomers.setOfferHook({ priceFor });
 
     return {
-        listOffersOfClient, getOfferOfClient, countOffers, listServices, createOffer, updateOffer, deleteOffer, priceFor, listPublic, viewForCustomer, markSeen, deleteAll,
+        listOffersOfClient, getOfferOfClient, countOffers, listServices, createOffer, updateOffer, deleteOffer, priceFor, listPublic, listEnded, viewForCustomer, markSeen, deleteAll,
         limits: { title: eo.TITLE_MAX, description: eo.DESC_MAX, maxOffers: eo.MAX_OFFERS, cupo: eo.CUPO_MAX },
     };
 };

@@ -30,7 +30,7 @@ const TXT = {
         dt_cat_aria: 'Categorías', dt_cat_all: 'Todo', dt_cat_cel: 'Celebraciones', dt_cat_fra: 'Frases', dt_cat_pro: 'Promociones', dt_n_nothing: 'Por ahora no hay nada en estas categorías.',
         dt_q_tag: 'Frase de hoy', dt_q_by: 'SGN', dt_q_share: 'Compartir', dt_q_prev: 'Frases anteriores', dt_yesterday: 'Ayer',
         dt_promo_t: 'Promociones', dt_promo_from: 'De tus aliados', dt_promo_pill: 'Oferta', dt_promo_new: 'Nueva', dt_promo_all: 'Ver todas en Aliados',
-        dt_hoy: 'Hoy', dt_before: 'Antes', dt_before_s: 'Los últimos 7 días', dt_hoy_allies: 'Hoy, de tus aliados', dt_more: 'Ver más en Novedades', dt_k_phrase: 'Frase', dt_k_cel: 'Celebración', dt_before_empty: 'Todavía no hay nada de días anteriores.',
+        dt_disc_t: 'Para descubrir', dt_disc_s: 'Un negocio de Umbral', dt_ex: 'Ejemplo', dt_k_ended: 'Promoción · terminó', dt_hoy: 'Hoy', dt_before: 'Antes', dt_before_s: 'Los últimos 7 días', dt_hoy_allies: 'Hoy, de tus aliados', dt_more: 'Ver más en Novedades', dt_k_phrase: 'Frase', dt_k_cel: 'Celebración', dt_before_empty: 'Todavía no hay nada de días anteriores.',
     },
     en: {
         navNews: 'News', dt_celeb_t: 'Celebration', dt_n_open: 'See today’s news', dt_n_dot: 'there is a celebration today',
@@ -49,7 +49,7 @@ const TXT = {
         dt_cat_aria: 'Categories', dt_cat_all: 'All', dt_cat_cel: 'Celebrations', dt_cat_fra: 'Phrases', dt_cat_pro: 'Promotions', dt_n_nothing: 'Nothing in these categories for now.',
         dt_q_tag: 'Phrase of the day', dt_q_by: 'SGN', dt_q_share: 'Share', dt_q_prev: 'Previous phrases', dt_yesterday: 'Yesterday',
         dt_promo_t: 'Promotions', dt_promo_from: 'From your allies', dt_promo_pill: 'Offer', dt_promo_new: 'New', dt_promo_all: 'See all in Allies',
-        dt_hoy: 'Today', dt_before: 'Before', dt_before_s: 'The last 7 days', dt_hoy_allies: 'Today, from your allies', dt_more: 'See more in News', dt_k_phrase: 'Phrase', dt_k_cel: 'Celebration', dt_before_empty: 'Nothing from previous days yet.',
+        dt_disc_t: 'To discover', dt_disc_s: 'A business on Umbral', dt_ex: 'Example', dt_k_ended: 'Promotion · ended', dt_hoy: 'Today', dt_before: 'Before', dt_before_s: 'The last 7 days', dt_hoy_allies: 'Today, from your allies', dt_more: 'See more in News', dt_k_phrase: 'Phrase', dt_k_cel: 'Celebration', dt_before_empty: 'Nothing from previous days yet.',
     },
 };
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -57,6 +57,7 @@ const svg = (inner, sw) => `<svg viewBox="0 0 24 24" fill="none" stroke="current
 const ICON = {
     cal: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none"/>'),
     chev: svg('<path d="M9 5l7 7-7 7"/>', 2.4),
+    tag: svg('<path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/>'),
     share: svg('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>'),
     music: svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
     star: svg('<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>'),
@@ -277,11 +278,19 @@ window.MiDates = function MiDates(H) {
             + `${offers.length > HOY_PROMOS ? `<button type="button" class="mi-btn ghost block" data-act="dt-promo-all">${esc(T('dt_promo_all'))}</button>` : ''}</section>` : '';
         return `<section class="dt-hoy" aria-label="${esc(T('dt_hoy'))}"><div class="dt-hoyh"><h2>${esc(T('dt_hoy'))}</h2><span>${esc(todayLabel())}</span></div>${phrase ? quoteCard(phrase) : ''}${head}<div class="dt-strip">${nextBtn()}</div>${promos}</section>`;
     }
+    // «PARA DESCUBRIR» (solo en Novedades; no en la pantalla corta «Hoy»): un negocio que todavía no es tu aliado, uno por día. Tocarlo abre su espacio en Aliados.
+    function discoverCard() {
+        const A = allies(); const d = A && A.newsDiscover ? A.newsDiscover() : null; if (!d) return '';
+        return `<section class="mi-card dt-sec dt-dsc"><div class="mi-card-title"><h2>${esc(T('dt_disc_t'))}</h2><span class="mi-muted">${esc(T('dt_disc_s'))}</span></div>`
+            + `<button type="button" class="dt-row dt-promo" data-act="dt-disc" data-i="${esc(d.i)}"><span class="dt-pm">${d.mark}</span><span class="dt-rt"><b>${esc(d.name)}</b><small>${esc(d.sub)}</small></span>${d.demo ? `<em class="dt-tag soft">${esc(T('dt_ex'))}</em>` : ''}<i class="dt-chv" aria-hidden="true">${ICON.chev}</i></button></section>`;
+    }
     // «ANTES»: lo de los últimos 7 días, por día (la frase de cada día y la celebración que había). Los filtros de arriba (Celebraciones, Frases, Promociones) mueven solo esta parte.
     function beforeDays() {
         const by = {};
         for (const x of prevPhrases()) { by[x.date] = by[x.date] || { date: x.date }; by[x.date].phrase = x.text; }
         for (const x of (st.today && Array.isArray(st.today.recent) ? st.today.recent : [])) { by[x.date] = by[x.date] || { date: x.date }; by[x.date].cel = x; }
+        const A = allies(); const ended = A && A.newsEnded ? A.newsEnded() : [];
+        for (const x of ended) { if (!x.to) continue; by[x.to] = by[x.to] || { date: x.to }; (by[x.to].ended = by[x.to].ended || []).push(x); }
         return Object.keys(by).sort().reverse().map((d) => by[d]);
     }
     const celLine = (x) => (x.days > 1 && x.dayIndex ? `${x.name} · ${T('dt_counter_s', { unit: T(x.unit === 'night' ? 'dt_unit_night' : 'dt_unit_day'), i: x.dayIndex, n: x.days })}` : x.name);
@@ -300,16 +309,17 @@ window.MiDates = function MiDates(H) {
         }
         const A = allies(); const offers = A ? A.newsOffers() : [];
         const days = beforeDays();
-        const counts = { cel: days.filter((d) => d.cel).length, fra: days.filter((d) => d.phrase).length, pro: offers.length };
-        const showCel = catOn('cel'); const showFra = catOn('fra');
+        const counts = { cel: days.filter((d) => d.cel).length, fra: days.filter((d) => d.phrase).length, pro: offers.length + days.reduce((n, d) => n + (d.ended ? d.ended.length : 0), 0) };
+        const showCel = catOn('cel'); const showFra = catOn('fra'); const showPro = catOn('pro');
         const dayRows = days.map((d) => {
             const items = [];
             if (showFra && d.phrase) items.push(miniRow(ICON.quote, T('dt_k_phrase'), d.phrase));
             if (showCel && d.cel) items.push(miniRow(ICON.cal, T('dt_k_cel'), celLine(d.cel)));
+            if (showPro && d.ended) d.ended.forEach((o) => items.push(miniRow(ICON.tag, T('dt_k_ended'), `${o.biz} · ${o.title}`)));
             return items.length ? `<div class="dt-day"><small>${esc(dayLabel(d.date))}</small>${items.join('')}</div>` : '';
         }).join('');
-        const body = [hoyBlock(), `<div class="dt-bh"><h2>${esc(T('dt_before'))}</h2><span>${esc(T('dt_before_s'))}</span></div>`, catBar(counts)];
-        if (showCel || showFra) body.push(dayRows ? `<div class="dt-days">${dayRows}</div>` : `<p class="mi-muted dt-empty" role="status">${esc(T('dt_before_empty'))}</p>`);
+        const body = [hoyBlock(), discoverCard(), `<div class="dt-bh"><h2>${esc(T('dt_before'))}</h2><span>${esc(T('dt_before_s'))}</span></div>`, catBar(counts)];
+        if (showCel || showFra || showPro) body.push(dayRows ? `<div class="dt-days">${dayRows}</div>` : `<p class="mi-muted dt-empty" role="status">${esc(T('dt_before_empty'))}</p>`);
         if (st.cats.pro && offers.length) body.push(promoCard(offers)); // «Promociones» escogido a propósito: todas las ofertas vivas; en «Todo» ya salen arriba, en «Hoy»
         if (showCel) body.push(lists);
         return `<main class="mi-main dt-main">${body.join('')}</main>`;
@@ -371,6 +381,7 @@ window.MiDates = function MiDates(H) {
             case 'dt-phrase-share': await sharePhrase(); break;
             case 'dt-promo': { const A = allies(); if (A && A.openFromNews) { A.openFromNews(el.dataset.link); H.gotoTab('allies', true); window.scrollTo(0, 0); } break; } // abre al negocio en Aliados
             case 'dt-promo-all': H.gotoTab('allies'); break;
+            case 'dt-disc': { const A = allies(); if (A && A.openDiscover) { A.openDiscover(el.dataset.i); H.gotoTab('allies', true); window.scrollTo(0, 0); } break; } // abre el espacio de ese negocio en Aliados
             case 'dt-back': {
                 if (S.view === 'today') { const b = st.todayBack; st.todayBack = null; S.tab = b && b.tab ? b.tab : 'home'; go(b ? b.view : ''); break; }
                 if (S.view !== 'celeb') break;

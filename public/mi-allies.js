@@ -746,6 +746,18 @@ window.MiAllies = function MiAllies(H) {
     const newsOffers = () => (visible() ? allOffers().map((x) => ({ linkId: x.l.id, biz: x.l.name, title: x.o.title, price: offerPrice(x.o, x.cur), isNew: !!x.o.isNew, mark: `<span ${brand(x.l)}>${logo(x.l)}</span>` })) : []);
     async function newsLoad() { if (!visible() || A.newsBusy || Date.now() - (A.newsAt || 0) < (A.data ? 120000 : 30000)) return false; A.newsBusy = true; try { await load(); } finally { A.newsAt = Date.now(); A.newsBusy = false; } return true; } // (cada 2 minutos como mucho; si la lectura falló, se espera 30 segundos para volver a intentar)
     const openFromNews = (linkId) => { A.sel = Number(linkId) || 0; A.sp = -1; A.y = 0; }; // después se llama a gotoTab('allies', true): así el aliado queda abierto
+    // «Novedades» › Antes (2026-12-20): las promociones de MIS aliados que terminaron en los últimos 7 días (título y fecha; nunca precio). Las de ejemplo no tienen.
+    const newsEnded = () => (visible() ? rows().flatMap((r) => ((r.st && r.st.ended) || []).map((o) => ({ linkId: r.l.id, biz: r.l.name, title: o.title, to: o.to }))) : []);
+    // «Novedades» › Para descubrir (2026-12-20): un negocio que todavía no es mi aliado, uno por día (cambia a medianoche); si hay negocios de verdad, no sale el de ejemplo. Tocarlo abre su espacio en Aliados.
+    function newsDiscover() {
+        if (!visible() || !A.data) return null;
+        const disc = discoverList(); if (!disc.length) return null;
+        const real = disc.filter((x) => !x.a.demo); const pool = real.length ? real : disc;
+        const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * -60000) / 86400000); // el día de calendario de la persona
+        const x = pool[((day % pool.length) + pool.length) % pool.length]; const a = x.a; const nSvc = a.services.length;
+        return { i: x.i, name: a.name, demo: !!a.demo, sub: [giroText(a), T(nSvc === 1 ? 'al_svc_n1' : 'al_svc_n', { n: nSvc })].filter(Boolean).join(' · '), mark: H.svcLogo(a) };
+    }
+    const openDiscover = (i) => { A.sel = 0; A.sp = Number(i); A.spTab = 'promos'; A.y = 0; }; // después se llama a gotoTab('allies', true)
 
     // «Inicio» › «Mis aliados» (Daniel, 2026-12-16): una tarjeta con VARIAS VISTAS, como la de «Tu Umbral». La PRIMERA es el resumen de TODOS los aliados juntos (lo que viene, el mes sumado y en qué negocio se gasta) y, a la derecha, UNA por cada negocio:
     // lo que se tiene pendiente con él (citas pedidas que el negocio aún no confirma y confirmadas por venir), su mes (visitas y gasto contra el mes pasado) y el ritmo con que se suele ir. Se pasa con el botón de abajo, con los puntitos o deslizando.
@@ -880,6 +892,6 @@ window.MiAllies = function MiAllies(H) {
         const t = e.target; if (!(t && t.closest && t.closest('.al-hmv-card'))) return;
         e.preventDefault(); goHome((A.hp || 0) + (e.key === 'ArrowRight' ? 1 : -1), 'key');
     });
-    return { visible, view, enter, afterLinks, modal, focus, click, input, reset, newsOffers, newsLoad, openFromNews, homeCard };
+    return { visible, view, enter, afterLinks, modal, focus, click, input, reset, newsOffers, newsEnded, newsDiscover, openDiscover, newsLoad, openFromNews, homeCard };
 };
 })();

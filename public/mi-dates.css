@@ -149,3 +149,6 @@
 .dt-mn p { margin: 0; }
 .dt-top-line:empty { display: none; }
 .dt-top-dot { position: absolute; top: .1rem; right: .1rem; width: .62rem; height: .62rem; border-radius: 50%; background: #F2B84B; border: 2px solid #fff; box-sizing: content-box; }
+
+/* ---- «Para descubrir» (2026-12-20) ---- */
+.dt-dsc .dt-row { width: 100%; }

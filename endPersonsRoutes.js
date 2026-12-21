@@ -468,7 +468,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             const lastSvcId = stats.last ? (stats.last.finalServiceId || stats.last.serviceId || 0) : 0;
             const again = lastSvcId ? services.find((x) => x.id === lastSvcId) : null; // solo si ese servicio todavía existe y está activo
             mine.push({
-                offers: endOffers ? endOffers.listPublic(link.clientId, { personId: req.mi.person.id, customerId: link.customerId }) : [], linkId: link.id, since: customer.createdAt || link.createdAt || '', currency: endCustomers.currencyOf(link.clientId),
+                offers: endOffers ? endOffers.listPublic(link.clientId, { personId: req.mi.person.id, customerId: link.customerId }) : [], ended: endOffers ? endOffers.listEnded(link.clientId) : [], linkId: link.id, since: customer.createdAt || link.createdAt || '', currency: endCustomers.currencyOf(link.clientId),
                 visits: stats.visits, lastDate: stats.last ? stats.last.date : '', favorite: stats.favorite ? stats.favorite.name : '',
                 starred: mk.favorite, classId: mk.classId, recent: stats.recent, recurrent: stats.recent >= ep.RECURRENT_VISITS,
                 again: again ? { serviceId: again.id, name: again.name, price: again.price, durationMin: again.durationMin, staffId: stats.last.staffId || 0, staffName: stats.last.staffName || '' } : null,
