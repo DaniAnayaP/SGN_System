@@ -1013,13 +1013,13 @@ const SAAS_TABLE_ICON_SCREENS = {
     'actualizaciones-sistema': { screenItemId: 'saas-updates', apartadoId: 'tabla' },
 };
 // UMBRAL › «Base de datos» (Daniel, 2026-12-15, Detalle 6): una pantalla por servicio, la MISMA página (Admin-BaseDatos.html?servicio=…) con su propia hoja (saas-db-<servicio>) y su propia tabla (db-<servicio>).
-const UMBRAL_DB_SERVICES = ['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar'];
+const UMBRAL_DB_SERVICES = ['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips'];
 UMBRAL_DB_SERVICES.forEach((svc) => {
     SAAS_SCREEN_GRANT_PATHS[`admin-db-${svc}`] = `saas-db-${svc}`;
     SAAS_TABLE_ICON_SCREENS[`db-${svc}`] = { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla' };
 });
 // UMBRAL › «Cobro del servicio» (Daniel, 2026-12-15): una pantalla por cada uno de los 7 servicios de la App 2, la MISMA página (Admin-Cobro.html?servicio=…) con su propia hoja (saas-charge-<servicio>) y su propia tabla (charge-<servicio>).
-const UMBRAL_CHARGE_SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar'];
+const UMBRAL_CHARGE_SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips'];
 UMBRAL_CHARGE_SERVICES.forEach((svc) => {
     SAAS_SCREEN_GRANT_PATHS[`admin-charge-${svc}`] = `saas-charge-${svc}`;
     SAAS_TABLE_ICON_SCREENS[`charge-${svc}`] = { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla' };
@@ -1221,10 +1221,16 @@ const SAAS_SIDEBAR_SUBGROUPS = {
             screens: ['saas-db-calendar', 'saas-charge-calendar'],
         },
         {
+            id: 'um-tips', labelKey: 'menu.umbSvcTips', // Consejos (2026-12-21): ya es un servicio con su prueba y su contrato; su pantalla de consejos pasa de «Para todos» a su propio grupo
+            abbrKeys: ['menu.umbSvcTipsAbbr1'],
+            apartados: { admin: ['saas-tips', 'saas-db-tips', 'saas-charge-tips'] },
+            screens: ['saas-tips', 'saas-db-tips', 'saas-charge-tips'],
+        },
+        {
             id: 'um-all', labelKey: 'menu.umbSvcAll',
             abbrKeys: ['menu.umbSvcAllAbbr1'],
-            apartados: { operations: ['saas-prospects'], admin: ['saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases', 'saas-tips'], support: ['saas-learn'] },
-            screens: ['saas-prospects', 'saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases', 'saas-tips', 'saas-learn'],
+            apartados: { operations: ['saas-prospects'], admin: ['saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases'], support: ['saas-learn'] },
+            screens: ['saas-prospects', 'saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases', 'saas-learn'],
         },
     ],
     // Configuración SaaS (Daniel, 2026-12-07): dos subgrupos. Árbol Maestro SaaS va primero en «Accesos y equipo» mientras no haya un orden guardado (con uno guardado manda el orden del Árbol Maestro SaaS, como siempre).
