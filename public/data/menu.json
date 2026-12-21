@@ -275,6 +275,7 @@
             },
             { "id": "ab-expansions", "labelKey": "menu.expansions", "href": "#", "icon": "bx-trending-up" },
             { "id": "ab-business-config", "labelKey": "menu.businessConfig", "abbrKeys": ["menu.businessConfigAbbr1", "menu.businessConfigAbbr2"], "href": "Business-Config.html", "icon": "bx-palette" },
+            { "id": "ab-dates-phrases", "labelKey": "menu.datesPhrases", "abbrKeys": ["menu.datesPhrasesAbbr1", "menu.datesPhrasesAbbr2"], "href": "Business-FechasFrases.html", "icon": "bx-party" },
             { "id": "ab-client-data", "labelKey": "menu.clientData", "abbrKeys": ["menu.clientDataAbbr1", "menu.clientDataAbbr2"], "href": "Business-DatosCliente.html", "icon": "bx-id-card" },
             {
               "id": "ab-roles", "labelKey": "menu.roles", "href": "Business-Roles.html", "icon": "bx-shield",
