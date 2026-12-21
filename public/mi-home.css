@@ -365,3 +365,5 @@
 .hm-mb-up { flex: 0 0 auto; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; background: var(--mi-soft); color: var(--hm-acc); }
 .hm-mb-up svg { width: 1.1rem; height: 1.1rem; }
 @media (prefers-reduced-motion: reduce) { .hm-mb, .hm-pinned .hm-mb { transition: none; transform: none; } }
+/* el nombre del servicio, arriba en su ficha, también regresa al resumen (Daniel, 2026-12-21) */
+.hm-ovb { border: 0; background: transparent; padding: 0; min-height: 2.75rem; cursor: pointer; text-align: start; }
