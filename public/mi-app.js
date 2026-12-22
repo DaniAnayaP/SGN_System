@@ -390,7 +390,7 @@ const fr = typeof window.MiFrases === 'function'
 
 // Conecta, pieza 1 (Daniel, 2026-12-19): la conversación con el negocio donde ya eres cliente. mi-conn.js tampoco hace nada por su cuenta; si el archivo no cargó, el mosaico sigue en «Próximamente». Dentro de Conecta la barra de abajo es la del servicio (cn.nav()).
 const cn = typeof window.MiConn === 'function'
-    ? window.MiConn({ S, T, esc, locale, api, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), goUmbral: () => gotoTab('home'), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiConn({ S, T, esc, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), goUmbral: () => gotoTab('home'), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 
 // Barra de abajo DENTRO de cada servicio (Daniel, 2026-12-18: «su propia opción y el botón de Umbral»): mi-svcnav.js tampoco hace nada por su cuenta; sin él, la barra de siempre. Notas trae la suya (nt.nav()).
@@ -1000,8 +1000,8 @@ function privacyView() {
 }
 // Almacenamiento y datos: descargar o borrar lo que la persona guardó en Finanzas, Espacios y Facturas (las tarjetas de siempre, ahora juntas)
 function dataView() {
-    const m = S.me; const hasAny = !!((m.finance && m.finance.hasData) || (m.spaces && m.spaces.hasData) || (m.invoices && m.invoices.hasData) || (m.notes && m.notes.hasData) || (m.calendar && m.calendar.hasData) || (m.training && m.training.hasData) || (m.about && (m.about.hasData || m.about.optIn)) || (m.tips && m.tips.hasData));
-    const cards = `${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}${nt ? nt.dataCard() : ''}${cl ? cl.dataCard() : ''}${trn ? trn.dataCard() : ''}${pf ? pf.dataCard() : ''}${tp ? tp.dataCard() : ''}${fr ? fr.dataCard() : ''}`;
+    const m = S.me; const hasAny = !!((m.finance && m.finance.hasData) || (m.spaces && m.spaces.hasData) || (m.invoices && m.invoices.hasData) || (m.notes && m.notes.hasData) || (m.calendar && m.calendar.hasData) || (m.training && m.training.hasData) || (m.about && (m.about.hasData || m.about.optIn)) || (m.tips && m.tips.hasData) || (m.connect && m.connect.hasData));
+    const cards = `${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}${nt ? nt.dataCard() : ''}${cl ? cl.dataCard() : ''}${trn ? trn.dataCard() : ''}${pf ? pf.dataCard() : ''}${tp ? tp.dataCard() : ''}${fr ? fr.dataCard() : ''}${cn ? cn.dataCard() : ''}`;
     if (cards) return meScreen(cards);
     return meScreen(hasAny ? `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>` : `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('ac_dataNone'))}</p></section>`);
 }

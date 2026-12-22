@@ -44,6 +44,13 @@ function readSpaceMessage(body) {
     return { text, card, key };
 }
 const readSpaceLevel = (body) => { const v = body && typeof body === 'object' ? body.level : undefined; return typeof v === 'string' && LEVELS.includes(v) ? { level: v } : { code: 'LEVEL' }; };
+// «Voy / No puedo» (resto del lote 2): { messageId, answer } → { messageId, answer: 'yes' | 'no' | 'none' } o { code: 'BAD_REPLY' }
+function readReply(body) {
+    const b = body && typeof body === 'object' ? body : {};
+    if (!Number.isInteger(b.messageId) || b.messageId < 1) return { code: 'BAD_REPLY' };
+    if (b.answer !== 'yes' && b.answer !== 'no' && b.answer !== 'none') return { code: 'BAD_REPLY' };
+    return { messageId: b.messageId, answer: b.answer };
+}
 const readReceipts = (body) => { const v = body && typeof body === 'object' ? body.receipts : undefined; return typeof v === 'boolean' ? { receipts: v } : { code: 'RECEIPTS' }; };
 
 // El resumen mínimo de una tarjeta (lo único que se cifra y se guarda): solo texto corto y fechas, jamás montos ni contenido de notas
@@ -52,4 +59,4 @@ function cardSummary(kind, src) {
     return { title: clipTitle(src.title), list: !!src.list };
 }
 
-module.exports = { PER_DAY_MAX, CARD_KINDS, CARD_TITLE_MAX, LEVELS, LEVEL_DEFAULT, readSpaceMessage, readSpaceLevel, readReceipts, cardSummary, clipTitle };
+module.exports = { PER_DAY_MAX, CARD_KINDS, CARD_TITLE_MAX, LEVELS, LEVEL_DEFAULT, readSpaceMessage, readSpaceLevel, readReceipts, readReply, cardSummary, clipTitle };

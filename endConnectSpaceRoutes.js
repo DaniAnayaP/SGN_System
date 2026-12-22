@@ -12,7 +12,7 @@ const cs = require('./endConnectSpace');
 
 module.exports = function registerEndConnectSpaceRoutes(app, deps) {
     const { endConnectSpace: sx, spaceInfo, access, gate, read, midWrite, bad, idOf, personId, isDemo, demo, langOf, open } = deps;
-    const STATUS = { NOT_FOUND: 404, BAD_CARD: 400, NOT_SHARED: 409, NO_SERVICE: 409, DAY_LIMIT: 429, EMPTY: 400, TOO_LONG: 400, CARD: 400, LEVEL: 400, RECEIPTS: 400 };
+    const STATUS = { NOT_FOUND: 404, BAD_CARD: 400, NOT_SHARED: 409, NO_SERVICE: 409, DAY_LIMIT: 429, EMPTY: 400, TOO_LONG: 400, CARD: 400, LEVEL: 400, RECEIPTS: 400, BAD_REPLY: 400, OWN_CARD: 409 };
     // Espacios a la vista para ESTA persona (su prueba o su contrato y su aviso aceptado); si no, la página enseña el candado y la razón
     const spacesOn = (person) => { try { return !!(spaceInfo && spaceInfo(person).visible); } catch (e) { return false; } };
     const spacesGate = (req, res, next) => (req.mi.person.isDemo || spacesOn(req.mi.person) ? next() : bad(res, 'SPACES_OFF', 403)); // la demo ve su espacio de mentiras sin pedir Espacios
@@ -60,6 +60,16 @@ module.exports = function registerEndConnectSpaceRoutes(app, deps) {
         const out = sx.addMessage(pid, id, { text: parsed.text, card, key: parsed.key });
         if (out.error) return fail(res, out.error);
         res.status(out.duplicate ? 200 : 201).json({ message: out.message, duplicate: !!out.duplicate });
+    });
+    // «Voy / No puedo» en una tarjeta de EVENTO de otra persona de ESTE espacio: { messageId, answer: 'yes' | 'no' | 'none' } → los conteos (sin nombres) y su voto. Un voto por persona; se cambia o se quita con 'none'
+    app.put('/api/public/mi/connect/space/:id/reply', ...writeMid, (req, res) => {
+        const id = idOf(req.params.id); const pid = personId(req);
+        if (!id || !sx.access(pid, id)) return bad(res, 'NOT_FOUND', 404);
+        const parsed = cs.readReply(req.body);
+        if (parsed.code) return fail(res, parsed.code);
+        const out = sx.setEventReply(pid, id, parsed.messageId, parsed.answer);
+        if (out.error) return fail(res, out.error);
+        res.json({ reply: out.reply });
     });
     // Cuánto dice el aviso del teléfono de ESTE espacio: 'name' | 'full' | 'one' | 'mute'
     app.put('/api/public/mi/connect/space/:id/notify', ...writeMid, (req, res) => {

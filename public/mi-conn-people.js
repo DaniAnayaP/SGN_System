@@ -238,7 +238,7 @@ window.MiConnPeople = function MiConnPeople(H, X) {
     // ---- los mensajes ----
     function msgHtml(m) {
         const mine = !!m.mine;
-        const body = `${m.card ? ui.cardHtml(m.card) : ''}${m.text ? `<div class="cn-b-t">${esc(m.text)}</div>` : ''}`;
+        const body = `${m.card ? ui.cardHtml(m.card, { scope: 'person', id: m.id, mine, act: 'conn-pp-reply', chat: P.cur }) : ''}${m.text ? `<div class="cn-b-t">${esc(m.text)}</div>` : ''}`;
         return `<div class="cn-m ${mine ? 'me' : 'biz'}" data-mid="${Number(m.id)}"><div class="cn-b${m.card ? ' cn-hascard' : ''}">${body}</div><small>${esc(X.fmtClock(m.at))}${mine ? ui.tickHtml(m.tick) : ''}</small></div>`;
     }
     function outHtml(o) {
@@ -358,7 +358,7 @@ window.MiConnPeople = function MiConnPeople(H, X) {
         try {
             const out = await H.api('GET', `/connect/people/${id}`);
             if (P.cur !== id || C().screen !== 'person' || !P.chat) return;
-            const sig = (list) => list.map((m) => `${m.id}:${m.tick || ''}`).join(',');
+            const sig = (list) => list.map((m) => `${m.id}:${m.tick || ''}:${m.card && m.card.reply ? `${m.card.reply.yes}.${m.card.reply.no}.${m.card.reply.mine}` : ''}`).join(',');
             const before = sig(P.chat.messages.slice(-(out.messages || []).length));
             const was = `${P.chat.person.closed}|${P.chat.person.iBlocked}|${P.chat.person.status ? P.chat.person.status.state : ''}`;
             P.chat.person = out.person || P.chat.person; P.receipts = out.receipts !== false;
@@ -600,6 +600,7 @@ window.MiConnPeople = function MiConnPeople(H, X) {
         return `<main class="mi-main cn cp-card" style="${pf ? pf.accStyle(p0.color) : ''}">${head}
             <section class="mi-card cp-hero">${avatar(k.id, p0.name)}<h2>${esc(p0.name || T('cn_pp_noname'))}</h2>${p0.nick ? `<small class="mi-muted">${esc(p.name || '')}</small>` : ''}<small class="mi-muted">${esc(T('cn_pp_since', { date: fmtDate(p.since) }))}</small>${d.blocked ? `<span class="cn-kd">${esc(T('cn_pp_blocked_tag'))}</span>` : ''}</section>
             ${d.blocked ? `<p class="cn-locked" role="note">${esc(T('cn_pp_iblocked'))}</p>` : `<button type="button" class="mi-btn block" data-act="conn-pp-card-chat" data-id="${Number(k.id)}">${esc(T('cn_pp_card_chat'))}</button>`}
+            ${d.blocked ? '' : `<h2 class="cn-sec">${esc(T('cn_call_h'))}</h2><section class="mi-card">${ui.callRows(['voice', 'video'])}</section>`}
             <h2 class="cn-sec">${esc(T('cn_pp_status_h'))}</h2><section class="mi-card">${st}</section>
             <h2 class="cn-sec">${esc(T('cn_pp_shared_h'))}</h2><section class="mi-card"><p class="mi-muted" style="margin:0 0 .5rem">${esc(T('cn_pp_shared_d'))}</p>${sharedBody}</section>
             <h2 class="cn-sec">${esc(T('cn_pp_media_h'))}</h2><section class="mi-card cn-list">${soonRow(ICON.IMAGE, T('cn_pp_media_photo'))}${soonRow(ICON.FILE, T('cn_pp_media_file'))}${soonRow(ICON.MIC, T('cn_pp_media_voice'))}</section>
@@ -621,6 +622,7 @@ window.MiConnPeople = function MiConnPeople(H, X) {
             case 'conn-pp-open': S.modal = null; await openPerson(el.dataset.id); return true;
             case 'conn-pp-send': await send(); return true;
             case 'conn-pp-older': await older(); return true;
+            case 'conn-pp-reply': await ui.sendReply(el, { path: `/connect/people/${P.cur}`, list: () => (P.chat ? P.chat.messages : []), patch: () => { if (S.view === 'connect' && C().screen === 'person') patchMsgs(false); }, gone }); return true;
             case 'conn-pp-retry': { const id = P.cur; const item = (P.outbox[id] || []).find((o) => o.key === el.dataset.key); if (item) await post(id, item); return true; }
             case 'conn-pp-drop': { const id = P.cur; const item = (P.outbox[id] || []).find((o) => o.key === el.dataset.key); if (item) { dropOut(id, item); patchMsgs(false); } return true; }
             case 'conn-pp-bell': S.modal = { type: 'conn-pp-bell' }; H.render(); return true;
