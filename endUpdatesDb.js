@@ -383,6 +383,42 @@ const SEEDS = [
         },
     },
     {
+        key: 'spaces-charts-2026-12-22', authorizedAt: '2026-12-22T10:00:00Z', liveAt: '2026-12-22T10:00:00Z', scopes: ['app2'],
+        title: { es: 'Espacios: gráficos de inicio para ver cómo van tus cuentas de un vistazo', en: 'Spaces: home charts to see how your shared accounts are doing at a glance' },
+        what: {
+            es: 'Al abrir «Mis espacios» ahora ves primero cómo vas: lo que te deben, lo que debes, los pagos que te toca confirmar, los que esperas y las metas que ya lograron. Cada tarjeta de espacio muestra su saldo en una barra y los gastos de la semana. Más abajo ves en qué se va tu parte (este mes, 3 meses o el año), tu parte mes a mes y el avance de cada meta compartida. Todo se puede ver también como tabla. Solo cuenta tu parte de cada gasto, no el total del grupo.',
+            en: 'When you open “My spaces” you now see how you are doing first: what you are owed, what you owe, the payments you have to confirm, the ones you are waiting for and the goals already reached. Each space card shows its balance as a bar and the week’s expenses. Further down you see where your share goes (this month, 3 months or the year), your share month by month and the progress of each shared goal. Everything can also be read as a table. Only your share of each expense counts, not the group total.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo cuánto te deben y cuánto debes, sin abrir cada espacio.', 'Los pagos que te toca confirmar salen marcados con un icono y su palabra, para que no se te pasen.', 'Tocas una cifra y llegas directo a «Cuentas» o a «Metas» del espacio que toca.', 'Ves en qué categorías se va tu parte y cómo cambia mes a mes.', 'Cada meta compartida muestra su avance y cuáles ya se lograron.', 'Todo se puede leer también como tabla, con letra grande y en claro u oscuro.'],
+            en: ['You see at a glance how much you are owed and how much you owe, without opening each space.', 'Payments you have to confirm are marked with an icon and a word, so none slips by.', 'You tap a figure and land right on “Balances” or “Goals” of the space that matters.', 'You see which categories your share goes to and how it changes month by month.', 'Each shared goal shows its progress and which ones are already reached.', 'Everything can also be read as a table, with large text and in light or dark.'],
+        },
+    },
+    {
+        key: 'notes-charts-2026-12-22', authorizedAt: '2026-12-22T10:10:00Z', liveAt: '2026-12-22T10:10:00Z', scopes: ['app2'],
+        title: { es: 'Notas: gráficos de inicio para ver cómo van tus notas de un vistazo', en: 'Notes: home charts to see how your notes are doing at a glance' },
+        what: {
+            es: 'Al abrir Notas ahora ves primero cómo van: un anillo con el porcentaje hecho de tus notas con fecha, estado, plan o evento, y cuatro cifras (por hacer, en curso, hecho, en pausa) que puedes tocar para ver solo esas notas. Con «Ver más gráficos» aparecen lo que viene en los próximos 7 días, tu actividad de las últimas 8 semanas (notas creadas y hechas) y tus categorías; toca una para filtrar la lista. Todo se puede ver también como tabla. Solo se cuentan notas: ningún texto sale en los gráficos.',
+            en: 'When you open Notes you now see how they are doing first: a ring with the percentage done of your notes with a date, status, plan or event, and four figures (to do, in progress, done, on hold) you can tap to see only those notes. With “See more charts” you get what is coming in the next 7 days, your activity over the last 8 weeks (notes created and done) and your categories; tap one to filter the list. Everything can also be read as a table. Only notes are counted: no text appears in the charts.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo cuántas notas llevas hechas y cuántas faltan.', 'Tocas un estado o una categoría y la lista de abajo se filtra sola.', 'Ves cuántas notas tocan cada día de la semana, para planear con calma.', 'Ves cuántas notas creas y terminas cada semana.', 'Las gráficas solo cuentan notas: tus textos no aparecen en ellas.', 'Todo se puede leer también como tabla, con letra grande y en claro u oscuro.'],
+            en: ['You see at a glance how many notes you have done and how many are left.', 'You tap a status or a category and the list below filters by itself.', 'You see how many notes fall on each day of the week, to plan calmly.', 'You see how many notes you create and finish each week.', 'The charts only count notes: your texts do not appear in them.', 'Everything can also be read as a table, with large text and in light or dark.'],
+        },
+    },
+    {
+        key: 'calendar-charts-2026-12-22', authorizedAt: '2026-12-22T10:20:00Z', liveAt: '2026-12-22T10:20:00Z', scopes: ['app2'],
+        title: { es: 'Calendario: tu semana de un vistazo, con lo que sigue y lo que ya se te pasó', en: 'Calendar: your week at a glance, with what is next and what has already slipped' },
+        what: {
+            es: 'Al abrir la vista Mes del Calendario ahora ves primero cuatro cifras: lo pendiente de hoy, de mañana y de los próximos 7 días, y lo que ya venció y sigue sin hacerse. Tócalas para abrir ese día, la semana o lo vencido. Con «Ver más gráficos» aparecen el día por día de la semana, lo que sigue en orden, en qué se va tu semana por tipo (eventos, notas, facturas, préstamos…) y la lista de lo por atender, donde cada fila abre su servicio. Todo se puede ver también como tabla. Los gráficos no muestran montos.',
+            en: 'When you open the Month view of the Calendar you now see four figures first: what is pending today, tomorrow and over the next 7 days, and what is already overdue and still not done. Tap them to open that day, the week or what is overdue. With “See more charts” you get the day-by-day of the week, what is next in order, where your week goes by type (events, notes, invoices, loans…) and the list of what to handle, where each row opens its service. Everything can also be read as a table. The charts show no amounts.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo cuántas cosas tienes hoy, mañana y en la semana.', 'Lo vencido sale marcado con un icono y su palabra, para que no se te pase.', 'Tocas una cifra o una fila y llegas directo a ese día o a su servicio.', 'Ves qué día de la semana está más cargado y en qué tipo de cosas se va.', 'Si no tienes nada pendiente, te lo dice en una frase, sin tablas vacías.', 'Todo se puede leer también como tabla, con letra grande y en claro u oscuro.'],
+            en: ['You see at a glance how many things you have today, tomorrow and this week.', 'What is overdue is marked with an icon and a word, so it does not slip by.', 'You tap a figure or a row and land right on that day or its service.', 'You see which day of the week is the busiest and what kind of things take it.', 'If nothing is pending, it tells you in one sentence, with no empty tables.', 'Everything can also be read as a table, with large text and in light or dark.'],
+        },
+    },
+    {
         key: 'mis-botones-marcadores-2026-12-23', authorizedAt: '2026-12-22T10:00:00Z', liveAt: '2026-12-22T10:00:00Z', scopes: ['web'],
         title: { es: 'Marcadores: tus pantallas más usadas y tus favoritas, a un clic', en: 'Bookmarks: your most used and favorite screens, one click away' },
         what: {
@@ -404,6 +440,30 @@ const SEEDS = [
         benefits: {
             es: ['Traes un grupo de columnas con una sola marca, sin elegir una por una.', 'Cada columna queda suelta: la puedes editar o quitar por separado.', 'Ves cuántos renglones tendrá cada columna antes de agregarlas.'],
             en: ['You bring a group of columns with one tick, without picking them one by one.', 'Each column stands on its own: you can edit or remove it separately.', 'You see how many rows each column will have before adding them.'],
+        },
+    },
+    {
+        key: 'analisis-paso-condiciones-2026-12-23', authorizedAt: '2026-12-23T11:00:00Z', liveAt: '2026-12-23T11:00:00Z', scopes: ['web'],
+        title: { es: 'Análisis: condiciones en «Paso a paso»', en: 'Analysis: conditions in “Step by step”' },
+        what: {
+            es: 'En una columna de operación, después de los pasos ahora puedes pulsar «Según el resultado, pongo…» y agregar reglas «si… entonces…»: miran el cálculo de arriba o cualquier columna y ponen un texto, un número, otra columna o el mismo cálculo. La primera que se cumple gana; si ninguna, queda el cálculo. En «Fórmula» y en Excel se ve como un SI. Además, el aviso rojo de un intento de pasar de pestaña ya no se queda al cambiar de pestaña.',
+            en: 'In an operation column, after the steps you can now press “Depending on the result, I put…” and add “if… then…” rules: they look at the calculation above or any column and put a text, a number, another column or the calculation itself. The first one that holds wins; if none does, the calculation stays. In “Formula” and in Excel it shows as an IF. Also, the red notice from a failed attempt to move to the next tab no longer stays when you change tabs.',
+        },
+        benefits: {
+            es: ['Cambias el resultado según lo que dé, sin salir de «Paso a paso».', 'Hasta 20 reglas, cada una con hasta 5 condiciones.', 'Lo que armas aquí se ve igual en «Fórmula» y en Excel.', 'Si la fórmula no cabe en Excel, el aviso sale antes de guardar.'],
+            en: ['You change the result depending on what comes out, without leaving “Step by step”.', 'Up to 20 rules, each with up to 5 conditions.', 'What you build here looks the same in “Formula” and in Excel.', 'If the formula does not fit in Excel, you are told before saving.'],
+        },
+    },
+    {
+        key: 'capacitacion-graficos-2026-12-22', authorizedAt: '2026-12-23T08:30:00Z', liveAt: '2026-12-23T08:30:00Z', scopes: ['app2'],
+        title: { es: 'Capacitación: un panel al entrar con tus actividades y certificados', en: 'Training: a panel on entry with your activities and certificates' },
+        what: {
+            es: 'Al abrir Capacitación ves arriba, en 5 segundos, cómo vas: cuántas actividades de tus planes ya terminaste, cuántas faltan, cuáles están en revisión y cuáles ya vencieron (con su palabra y su icono, no solo en rojo). Tocas una cifra y se abre la lista de esas actividades. También ves «Lo que sigue» con su fecha límite y tus certificados: los de la app y los externos que anotaste, con aviso de los vencidos o por vencer (solo los externos con fecha de vigencia). Cada gráfica tiene su «Ver como tabla». Es solo para mirar: no cambia nada de tus planes.',
+            en: 'When you open Training you see at the top, in 5 seconds, how you are doing: how many activities of your plans you finished, how many are left, which are in review and which are already overdue (with a word and an icon, not just red). Tap a figure and the list of those activities opens. You also see “What is next” with its due date and your certificates: the ones from the app and the external ones you added, with a notice of expired or expiring ones (only external ones with a valid-until date). Every chart has its “View as a table”. It only shows things: nothing in your plans changes.',
+        },
+        benefits: {
+            es: ['Sabes en 5 segundos cuántas actividades te faltan y cuáles ya vencieron.', 'Tocas una cifra y ves justo esas actividades, sin buscarlas en cada plan.', '«Lo que sigue» te muestra primero lo vencido y luego lo que viene, con su fecha.', 'Ves tus certificados y cuándo vence cada externo, para renovarlo a tiempo.', 'Cada gráfica se puede leer también como tabla.', 'Respeta tu tipo de plan: Todo, Personal o Laboral.'],
+            en: ['You know in 5 seconds how many activities are left and which ones are overdue.', 'You tap a figure and see exactly those activities, without hunting through each plan.', '“What is next” shows what is overdue first and then what is coming, with its date.', 'You see your certificates and when each external one expires, so you can renew it on time.', 'Every chart can also be read as a table.', 'It follows your plan type: All, Personal or Work.'],
         },
     },
     {

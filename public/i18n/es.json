@@ -1835,6 +1835,21 @@
     "connectCapHint": "Un número de 1 a 1000. Déjalo vacío para quitar el tope.",
     "connectCapSave": "Guardar tope",
     "connectCapSaved": "Tope guardado.",
+    "connectRepTitle": "Reportes de «Bloquear y reportar»",
+    "connectRepNote": "Cuando una persona bloquea a un negocio, aquí llega el motivo y su nota. Nunca ves quién reportó.",
+    "connectRepSum": "{open} sin atender · {total} en total.",
+    "connectRepMark": "Marcar atendido",
+    "connectRepUnmark": "Marcar pendiente",
+    "connectRepHandled": "Atendido",
+    "connectRepPending": "Pendiente",
+    "connectRepSaved": "Reporte actualizado.",
+    "connectRepLocked": "No tienes el botón «Marcar un reporte como atendido» en tu árbol de accesos.",
+    "connectRepReason_spam": "Publicidad o spam que no pidió",
+    "connectRepReason_unknown": "No conoce al negocio",
+    "connectRepReason_inappropriate": "Contenido inapropiado",
+    "connectRepReason_other": "Otro",
+    "connectErr_HANDLED": "Elige si el reporte queda atendido o pendiente.",
+    "connectErr_REPORT_NOT_FOUND": "Ese reporte ya no existe.",
     "finSubtitle": "Aquí SGN abre o cierra el servicio «Finanzas personales» de Mi cartera para todas las personas. SGN solo ve totales anónimos por mes: sin nombres, sin celulares, sin montos y sin nada de lo que cada persona anota.",
     "finSwitchText": "Abre o cierra Finanzas personales (ingresos, gastos, presupuesto y metas) para todas las personas con cuenta en Mi cartera. Los datos son de cada persona: ningún negocio ni nadie del equipo de SGN los ve. Viene cerrado. Mientras esté cerrado, Mi cartera no muestra Finanzas y nadie puede verlas ni capturar; los datos no se borran.",
     "finPrivacyOk": "Aviso de privacidad publicado (versión {version}).",
@@ -4645,6 +4660,12 @@
     "colConnectThreads": "Conversaciones nuevas",
     "colConnectMessages": "Mensajes",
     "colConnectAnnouncements": "Comunicados",
+    "colConnectRepDate": "Fecha",
+    "colConnectRepBusiness": "Negocio",
+    "colConnectRepReason": "Motivo",
+    "colConnectRepNote": "Nota",
+    "colConnectRepStatus": "Estado",
+    "connectReportHandled": "Reporte atendido",
     "colConnectAnnSent": "Comunicado enviado",
     "colConnectAnnRetired": "Comunicado retirado",
     "connectFieldAnnCap": "Tope de comunicados por mes",
@@ -10761,6 +10782,12 @@
     "anCond_notEmpty": "no está vacío",
     "anCond_blankZero": "no tiene valor (vacío o 0)",
     "anErr_ADDED_RULES": "Revisa las reglas: cada una necesita su condición y su resultado.",
+    "anOpRulesTitle": "Según el resultado, pongo…",
+    "anOpRulesHint": "¿Quieres cambiar lo que sale según el resultado? Agrega reglas «si… entonces…»: gana la primera que se cumpla; si ninguna, queda el cálculo de arriba.",
+    "anOpRulesDrop": "Quitar las condiciones",
+    "anCalcUp": "el cálculo de arriba",
+    "anRes_calc": "el cálculo de arriba",
+    "anErr_ADDED_FORMULA_LONG": "La fórmula quedaría demasiado larga para Excel. Quita algunos pasos o reglas.",
     "anErr_ADDED_BLOCK": "Revisa el bloque: elige qué calcular, las columnas de inicio y fin y, en «Cuántas cumplen…», el número de la condición.",
     "anAddColumnFile": "Agregar columna",
     "anAcQ1": "¿De dónde sale el dato de esta columna?",
@@ -10960,7 +10987,7 @@
     "anFxFn_ENTRE": "Está entre este y este (con los extremos)",
     "anFxFn_FUERADE": "Está fuera de este rango",
     "anFxFn_ESBLANCO": "No tiene dato",
-    "anFxNoStepsView": "Esta fórmula no se puede ver paso a paso (lleva paréntesis o varias columnas mezcladas). Está guardada como fórmula: edítala en la pestaña «Fórmula».",
+    "anFxNoStepsView": "Esta fórmula no se puede ver paso a paso (lleva paréntesis, un SI o varias columnas mezcladas). Está guardada como fórmula: edítala en la pestaña «Fórmula».",
     "anErr_ADDED_NAME": "Ponle un nombre a la columna.",
     "anErr_ADDED_STEPS": "Revisa los pasos: cada uno necesita su columna o su valor.",
     "anErr_ADDED_KIND": "Ese tipo de columna todavía no se puede agregar.",
@@ -14273,6 +14300,9 @@
     "cliMsgErr_CONN_KEY_MISSING": "Conecta no está disponible por ahora: falta la llave de cifrado en el servidor.",
     "cliMsgErr_CONN_KEY_BAD": "Conecta no está disponible por ahora: la llave de cifrado no sirve.",
     "cliMsgErr_CONN_NOT_FOUND": "Esa conversación ya no existe.",
+    "cliMsgErr_CONN_PERSON_BLOCKED": "Esta persona ya no recibe mensajes por Conecta.",
+    "cliMsgBlockedNote": "Esta persona ya no recibe mensajes por Conecta: no puedes escribirle.",
+    "cliMsgBlockedTag": "No recibe",
     "cliMsgErr_CONN_EMPTY": "Escribe tu respuesta.",
     "cliMsgErr_CONN_TOO_LONG": "El mensaje es muy largo (hasta {max} letras).",
     "cliMsgErr_CONN_CARD": "No escribas números de tarjeta aquí: Conecta no maneja pagos.",
@@ -17593,6 +17623,9 @@
     "connect_cap_btn": { "what": "Cambia el tope de comunicados. Pide el número (de 1 a 1000) o lo deja vacío para quitarlo. Queda en el historial.", "example": "Escribes 4 y pulsas «Guardar tope»." },
     "connect_totals": { "what": "El total de todos los meses: conversaciones empezadas, mensajes y comunicados enviados. Solo conteos.", "example": "12 conversaciones, 80 mensajes y 3 comunicados." },
     "connect_table": { "what": "Por mes: conversaciones nuevas, mensajes y comunicados enviados. Sin nombres, celulares, negocios ni textos.", "example": "diciembre 2026 · 4 conversaciones · 31 mensajes · 2 comunicados." },
+    "connect_rep_sum": { "what": "Cuántos reportes siguen sin atender y cuántos hay en total. Solo conteos.", "example": "3 sin atender · 12 en total." },
+    "connect_rep_table": { "what": "Los reportes que mandan las personas al bloquear a un negocio: fecha, negocio, motivo y la nota si la hubo. Nunca quién reportó.", "example": "22/dic · Barbería Centro · Publicidad o spam · «Me escriben cada día»." },
+    "connect_rep_mark": { "what": "Marca el reporte como atendido (o lo regresa a pendiente). Solo lo usa quien tiene el botón en su árbol. Queda en el historial.", "example": "Hablaste con el negocio y marcas el reporte como atendido." },
     "fin_screen": { "what": "Aquí SGN abre o cierra «Finanzas personales» de Mi cartera para todas las personas. Solo se ven totales anónimos por mes.", "example": "Abres Finanzas y las personas empiezan a llevar sus ingresos y gastos." },
     "fin_switch": { "what": "El interruptor general de «Finanzas personales». Cerrado (así empieza), nadie lo ve y nadie puede capturar nada. También dice si el Aviso de privacidad ya está publicado.", "example": "Estado: Cerrado · Aviso de privacidad publicado (versión 1)." },
     "fin_switch_btn": { "what": "Abre o cierra el servicio. Pide confirmación y solo lo usa quien tiene el botón en su árbol.", "example": "Pulsas «Abrir Finanzas personales» y confirmas." },
@@ -24051,6 +24084,26 @@
     "analisis_crAddRule": {
       "what": "Agrega otra regla de «si… entonces…» debajo. Las reglas se revisan de arriba abajo y gana la primera que se cumple.",
       "example": "si existencia es menor que 10, «Pedir»; otra regla: si es mayor que 100, «Exceso»."
+    },
+    "anOpRules": {
+      "what": "Reglas «si… entonces…» que se revisan DESPUÉS de los pasos. Cada una mira el cálculo de arriba (el resultado de los pasos) o una columna, y pone un texto, un número, otra columna o el mismo cálculo. Gana la primera que se cumple; si ninguna, se pone lo de «Si ninguna se cumple» (por omisión, el cálculo). En «Fórmula» y en Excel se ve como un SI.",
+      "example": "pasos: Existencia × Costo; reglas: si el cálculo de arriba es mayor que 1000 → «Alto»; si no, queda el número."
+    },
+    "anOpRulesAdd": {
+      "what": "Agrega al final de los pasos una lista de reglas que cambian lo que sale según el resultado. Las armas igual que en «Reglas», pero aquí puedes mirar el cálculo de arriba.",
+      "example": "si el cálculo de arriba es menor que 0 → vacío."
+    },
+    "anOpRulesDrop": {
+      "what": "Quita todas las condiciones y deja solo los pasos: la columna vuelve a dar el cálculo tal cual.",
+      "example": "ya no quieres el texto «Alto»: pulsas aquí y queda el número."
+    },
+    "anOpRuleCol": {
+      "what": "Qué se revisa en esta condición: «el cálculo de arriba» (el resultado de los pasos) o una columna de la tabla.",
+      "example": "eliges «el cálculo de arriba» y «es mayor que» 1000."
+    },
+    "anOpRuleRes": {
+      "what": "Qué se pone cuando se cumple la regla: un texto, un número, el valor de una columna, el mismo cálculo de arriba o vacío.",
+      "example": "eliges «el texto» y escribes Alto; o «el cálculo de arriba» para dejarlo como estaba."
     },
     "analisis_crCol": {
       "what": "La columna de la tabla que revisa esta condición.",

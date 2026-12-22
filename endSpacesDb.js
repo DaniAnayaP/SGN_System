@@ -711,10 +711,14 @@ module.exports = function createEndSpacesDb(db, { endPersons }) {
         return { total, months: Array.from(months.values()).sort((a, b) => (a.month < b.month ? 1 : -1)).slice(0, 12) };
     }
 
+    const chartsX = require('./endSpacesChartsDb')(db, { pid, listSpaces });
+
     return {
         tx, isEnabled, setEnabled, getLimits, setLimits, notice, unseenCount, listNotices, markNoticesSeen, createSpace, renameSpace, listSpaces, createInvite, listInvites, cancelInvite, acceptInvite, setRole, removeMember, transferOwnership, leave, restoreSpace,
         createExpense, updateExpense, deleteExpense, moveOut, createPayment, resolvePayment, createGoal, updateGoal, deleteGoal, contribute, removeContribution, detail, listLog, exportRows, memberships, memberCount, hasMembership, myAll, purgePerson, sweep, aggregate, getErasure, requestErase, cancelErase,
         // para las pruebas y para el chat de Conecta (lote 2): quién sigue dentro del espacio y con qué nombre lo ven los demás
         balanceMap, getExpense, getPayment, activeMember, activeMembers, nameOfMember,
+        // GRÁFICOS DE INICIO (2026-12-22, solo lectura, sin tablas): la lectura única que dibuja «Mis espacios» vive en endSpacesChartsDb.js
+        overview: chartsX.overview,
     };
 };

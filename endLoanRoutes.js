@@ -90,6 +90,8 @@ module.exports = function registerEndLoanRoutes(app, deps) {
     };
 
     app.get('/api/public/mi/loan', ...read, (req, res) => res.json(stateBody(req.mi.person)));
+    // gráficos de inicio (endLoanChartsRoutes.js; solo lectura). VA AQUÍ, antes de «/loan/:id», para que «overview» no se lea como un número de préstamo
+    require('./endLoanChartsRoutes')(app, { loan, read, personId: (req) => req.mi.person.id, scheduleBody });
     // ---- el simulador: SIEMPRE lo calcula el servidor (costo total, cuota, tope por ingreso); no guarda nada ni pide el PIN ----
     app.get('/api/public/mi/loan/quote', ...read, quoteLimiter, (req, res) => {
         const q = req.query && typeof req.query === 'object' ? req.query : {};

@@ -287,6 +287,8 @@ window.SAAS_ADMIN_CATALOG = [
                     tablaApartado('tabla',
                         ['Mes', 'Conversaciones nuevas', 'Mensajes', 'Comunicados'],
                         ['Abrir o cerrar Conecta', 'Definir el tope de comunicados']),
+                    // Lote 3 (2026-12-22): los reportes de «Bloquear y reportar» (sin quién los mandó). Su hoja va por posición: reportes::a0 = marcar un reporte como atendido
+                    { id: 'reportes', label: 'Tabla: Reportes', columnas: ['Fecha', 'Negocio', 'Motivo', 'Nota', 'Estado'], controlInterno: true, acciones: ['Marcar un reporte como atendido'] },
                 ],
             },
             {

@@ -14,6 +14,7 @@
 //   · PIEZA 3 · avisos del teléfono: en cada chat, la campana elige cuánto dice la pantalla de bloqueo de ESA conversación («Con el nombre», de fábrica; «Completo»; «Solo un aviso»). Nunca montos.
 //   · Los mensajes se guardan cifrados en el servidor (no es cifrado de punta a punta; no se promete). No se aceptan números de tarjeta y aquí nunca se mueve dinero.
 //   · Todo texto que viene del servidor se escapa con esc() antes de pintarse.
+//   · LOTE 3 (piezas 6 y 7, 2026-12-22): lo que ve SOLO la persona (apodo, color, fondo, fijar, silenciar), la ficha del negocio, bloquear y reportar, tu estado con «No molestar» y el buscador viven en mi-conn-pref.js (si no cargó, Conecta sigue igual).
 // ---------------------------------------------------------------------------
 (function () {
 'use strict';
@@ -133,7 +134,7 @@ const ICON_BELL = svg('<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7.5 2 7.5H4S6 15 6 9z"
 const ICON_MEGA = svg('<path d="M4 10v4h3l7 4V6L7 10z"/><path d="M17.5 9.5a4 4 0 0 1 0 5"/>');
 const ICON_CHECK = svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>');
 const LEVELS = ['name', 'full', 'one']; // cuánto dice el aviso del teléfono de una conversación (el mismo orden del servidor)
-const PERMANENT = ['EMPTY', 'TOO_LONG', 'CARD', 'DAY_LIMIT', 'NOT_LINKED', 'BIZ_GONE']; // el servidor lo rechazó: reintentar igual no sirve (el texto vuelve al cuadro para corregirlo)
+const PERMANENT = ['EMPTY', 'TOO_LONG', 'CARD', 'DAY_LIMIT', 'NOT_LINKED', 'BIZ_GONE', 'BLOCKED']; // el servidor lo rechazó: reintentar igual no sirve (el texto vuelve al cuadro para corregirlo)
 const GONE = ['CONN_OFF', 'CONN_KEY_MISSING', 'CONN_KEY_BAD']; // Conecta se apagó: se vuelve a Inicio
 const POLL_MS = 12000; const TEXT_MAX = 1000;
 
@@ -180,7 +181,7 @@ window.MiConn = function MiConn(H) {
         return `<span class="cn-logo" style="${style}" aria-hidden="true">${url ? `<img src="${esc(url)}" alt="" loading="lazy">` : esc(ini.toUpperCase())}</span>`;
     };
     const spin = () => `<section class="mi-card"><p class="mi-muted" role="status" style="margin:0">${esc(T('cn_loading'))}</p></section>`;
-    const totalUnread = () => C.threads.reduce((s, t) => s + (Number(t.unread) || 0), 0);
+    const totalUnread = () => C.threads.reduce((s, t) => s + (look('biz', t.clientId, '').muted ? 0 : Number(t.unread) || 0), 0); // una conversación silenciada no suma al contador (el servidor cuenta igual)
     const pendingCount = () => C.announcements.reduce((s, a) => s + (a.enterado ? 0 : 1), 0);
     function syncUnread() { if (S.me && S.me.connect) S.me.connect.unread = totalUnread() + pendingCount() + (sx ? sx.spaceUnread() : 0); } // la insignia del mosaico: mensajes sin leer + comunicados sin «Enterado» (solo el número)
     const q = () => `?lang=${H.lang() === 'en' ? 'en' : 'es'}`; // la demo escribe sus textos de mentira en el idioma de la pantalla
@@ -191,8 +192,14 @@ window.MiConn = function MiConn(H) {
     function toInbox() { C.seq += 1; C.screen = 'inbox'; C.cur = 0; C.chat = null; C.ann = null; S.modal = null; if (sx) sx.closeChat(); H.render(); window.scrollTo(0, 0); loadInbox(true); }
     // PIEZAS 4 y 5 (lote 2): el chat de los espacios y sus tarjetas viven en mi-conn-space.js (si no cargó, Conecta sigue igual, sin espacios). Se le prestan los ayudantes de esta pantalla.
     const sx = typeof window.MiConnSpace === 'function'
-        ? window.MiConnSpace(H, { C: () => C, TEXT_MAX, GONE, fmtShort, fmtClock, fmtDayLabel, dayKey, syncUnread, bad, err, newKey, q, toInbox: () => toInbox() })
+        ? window.MiConnSpace(H, { C: () => C, TEXT_MAX, GONE, fmtShort, fmtClock, fmtDayLabel, dayKey, syncUnread, bad, err, newKey, q, toInbox: () => toInbox(), look: (kind, id, name) => look(kind, id, name), pf: () => pf })
         : null;
+    // PIEZAS 6 y 7 (lote 3): personalizar, ficha, bloquear y reportar, estado y buscador (mi-conn-pref.js)
+    const pf = typeof window.MiConnPref === 'function'
+        ? window.MiConnPref(H, { C: () => C, q, bad, err, syncUnread, toInbox: () => toInbox(), openThread: (id) => openThread(id), openSpace: (id) => (sx ? sx.openSpace(id) : null), openSpaceInfo: () => (sx ? sx.current() : null), logo, fmtShort })
+        : null;
+    // Cómo se ve una conversación o un espacio para ESTA persona (su apodo, color, fondo, si está fijada o silenciada); sin mi-conn-pref.js, todo de fábrica
+    function look(kind, id, name) { return pf ? pf.look(kind, id, name) : { name: name || '', nick: '', color: '', bg: '', pin: false, muted: false }; }
 
     // ---- la bandeja ----
     async function loadInbox(quiet) {
@@ -203,6 +210,7 @@ window.MiConn = function MiConn(H) {
             if (seq !== C.seq) return;
             C.threads = Array.isArray(out.threads) ? out.threads : []; C.starters = Array.isArray(out.starters) ? out.starters : []; C.announcements = Array.isArray(out.announcements) ? out.announcements : [];
             if (sx) sx.setInbox(out);
+            if (pf) pf.setInbox(out);
             C.loaded = true; C.loading = false; C.error = ''; syncUnread();
         } catch (e) {
             if (seq !== C.seq) return;
@@ -213,12 +221,13 @@ window.MiConn = function MiConn(H) {
         if (S.view === 'connect' && C.screen === 'inbox' && (!S.modal || S.modal.type === 'conn-new')) H.render();
     }
     function threadRow(t) {
-        const unread = Number(t.unread) || 0;
+        const unread = Number(t.unread) || 0; const lk = look('biz', t.clientId, t.name);
         const last = t.last && typeof t.last.text === 'string' ? `${t.last.side === 'person' ? T('cn_you') : ''}${t.last.text}` : '';
         const aria = unread ? `, ${T(unread === 1 ? 'cn_unread1' : 'cn_unread', { n: unread })}` : '';
-        return `<button type="button" class="cn-row${unread ? ' unread' : ''}" data-act="conn-thread" data-id="${Number(t.clientId)}" aria-label="${esc(`${t.name || ''}${aria}`)}">${logo(t)}
-            <span class="cn-rt"><b>${esc(t.name || '')}</b><small>${esc(last)}</small></span>
-            <span class="cn-meta"><span>${esc(t.at ? fmtShort(t.at) : '')}</span>${unread ? `<span class="mi-badge cn-badge">${unread > 99 ? '99+' : unread}</span>` : ''}</span></button>`;
+        const acc = pf ? pf.accStyle(lk.color) : '';
+        return `<button type="button" class="cn-row${unread ? ' unread' : ''}${lk.color ? ' cn-colored' : ''}"${acc ? ` style="${acc}"` : ''} data-act="conn-thread" data-id="${Number(t.clientId)}" aria-label="${esc(`${lk.name}${aria}`)}">${logo(t)}
+            <span class="cn-rt"><b>${esc(lk.name)}</b><small>${esc(last)}</small></span>
+            <span class="cn-meta"><span>${esc(t.at ? fmtShort(t.at) : '')}</span><span class="cp-icos">${pf ? pf.rowIcons(lk) : ''}${unread ? `<span class="mi-badge cn-badge${lk.muted ? ' cn-badge-mute' : ''}">${unread > 99 ? '99+' : unread}</span>` : ''}</span></span></button>`;
     }
     // Un comunicado en la bandeja: sin «Enterado» va FIJADO arriba con su botón; con «Enterado» baja a «Recientes» con su palomita
     function annRow(a) {
@@ -241,9 +250,11 @@ window.MiConn = function MiConn(H) {
             return `${pinned.length ? `${label('cn_pinned')}<section class="mi-card cn-list" aria-label="${esc(T('cn_pinned'))}">${pinned.map(annRow).join('')}</section>` : ''}${doneAnns.length ? `${label('cn_recent')}<section class="mi-card cn-list" aria-label="${esc(T('cn_recent'))}">${doneAnns.map(annRow).join('')}</section>` : ''}`;
         }
         // «Todo»: lo fijado arriba y, abajo, las conversaciones y los comunicados ya enterados, lo más nuevo primero
-        const recent = [...C.threads.map((t) => ({ at: t.at || '', html: threadRow(t) })), ...C.announcements.filter((a) => a.enterado).map((a) => ({ at: a.at || '', html: annRow(a) })), ...(sx ? sx.mixRows() : [])].sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
-        if (!pinned.length && !recent.length) return `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('cn_empty'))}</p></section>`;
-        return `${pinned.length ? `${label('cn_pinned')}<section class="mi-card cn-list" aria-label="${esc(T('cn_pinned'))}">${pinned.map(annRow).join('')}</section>` : ''}${recent.length ? `${pinned.length ? label('cn_recent') : ''}<section class="mi-card cn-list" aria-label="${esc(T('cn_inbox_h'))}">${recent.map((r) => r.html).join('')}</section>` : ''}`;
+        const recent = [...C.threads.map((t) => ({ at: t.at || '', pin: look('biz', t.clientId, '').pin, html: threadRow(t) })), ...C.announcements.filter((a) => a.enterado).map((a) => ({ at: a.at || '', pin: false, html: annRow(a) })), ...(sx ? sx.mixRows() : [])]
+            .sort((x, y) => (!!x.pin !== !!y.pin ? (x.pin ? -1 : 1) : x.at < y.at ? 1 : x.at > y.at ? -1 : 0)); // lo que ELLA fijó va arriba; lo demás, lo más nuevo primero
+        const blocked = pf ? pf.blockedSection() : '';
+        if (!pinned.length && !recent.length) return `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('cn_empty'))}</p></section>${blocked}`;
+        return `${pinned.length ? `${label('cn_pinned')}<section class="mi-card cn-list" aria-label="${esc(T('cn_pinned'))}">${pinned.map(annRow).join('')}</section>` : ''}${recent.length ? `${pinned.length ? label('cn_recent') : ''}<section class="mi-card cn-list" aria-label="${esc(T('cn_inbox_h'))}">${recent.map((r) => r.html).join('')}</section>` : ''}${blocked}`;
     }
     function chips() {
         const n = pendingCount();
@@ -256,7 +267,7 @@ window.MiConn = function MiConn(H) {
         if (C.loading && !C.loaded) body = spin();
         else if (C.error && !C.loaded) body = `<section class="mi-card"><p class="mi-empty">${esc(C.error)}</p><button type="button" class="mi-btn block" data-act="conn-reload">${esc(T('cn_retry'))}</button></section>`;
         else body = `${chips()}${inboxBody()}`;
-        return `<main class="mi-main cn"><div class="cn-top"><h1>${esc(T('cn_inbox_h'))}</h1><button type="button" class="mi-btn cn-newbtn" data-act="conn-new">${ICON_PLUS}<span>${esc(T('cn_new'))}</span></button></div>${body}<p class="mi-muted cn-priv">${esc(T('cn_priv'))}</p></main>`;
+        return `<main class="mi-main cn"><div class="cn-top"><h1>${esc(T('cn_inbox_h'))}</h1><button type="button" class="mi-btn cn-newbtn" data-act="conn-new">${ICON_PLUS}<span>${esc(T('cn_new'))}</span></button></div>${pf && C.loaded ? pf.tools() : ''}${body}<p class="mi-muted cn-priv">${esc(T('cn_priv'))}</p></main>`;
     }
 
     // ---- un comunicado (aquí no se contesta: «Enterado» o ir al chat) ----
@@ -363,7 +374,10 @@ window.MiConn = function MiConn(H) {
     function chatView() {
         const ch = C.chat; const b = (ch && ch.biz) || {};
         const draft = C.drafts[C.cur] || '';
-        return `<main class="mi-main cn cn-chat"><div class="cn-top"><div class="cn-head"><button type="button" class="mi-icon-btn cn-backbtn" data-act="conn-back" aria-label="${esc(T('cn_back'))}">${ICON_BACK}</button>${logo(b)}<h1>${esc(b.name || '')}</h1><button type="button" class="mi-icon-btn cn-bellbtn" data-act="conn-bell" aria-label="${esc(T('cn_bell'))}" title="${esc(T('cn_bell'))}">${ICON_BELL}</button></div>${annStrip(b)}</div>
+        const lk = look('biz', C.cur, b.name); const acc = pf ? pf.accStyle(lk.color) : '';
+        // tocar el logo o el nombre abre la ficha del negocio; la paleta abre «Esta conversación» (mi-conn-pref.js)
+        const who = pf ? `<button type="button" class="cn-headbtn" data-act="conn-pf-card" data-id="${Number(C.cur)}" data-from="chat" aria-label="${esc(lk.name)}">${logo(b)}</button><h1><button type="button" class="cn-headname" data-act="conn-pf-card" data-id="${Number(C.cur)}" data-from="chat">${esc(lk.name)}</button></h1>` : `${logo(b)}<h1>${esc(b.name || '')}</h1>`;
+        return `<main class="mi-main cn cn-chat${pf ? pf.bgClass(lk.bg) : ''}"${acc ? ` style="${acc}"` : ''}><div class="cn-top"><div class="cn-head"><button type="button" class="mi-icon-btn cn-backbtn" data-act="conn-back" aria-label="${esc(T('cn_back'))}">${ICON_BACK}</button>${who}${pf ? pf.headBtn('biz') : ''}<button type="button" class="mi-icon-btn cn-bellbtn" data-act="conn-bell" aria-label="${esc(T('cn_bell'))}" title="${esc(T('cn_bell'))}">${ICON_BELL}</button></div>${annStrip(b)}</div>
             <div id="mi-conn-msgs" class="cn-msgs" role="log" aria-live="polite" aria-relevant="additions">${msgsHtml()}</div>
             <div class="cn-comp"><div class="cn-comp-row"><textarea id="mi-conn-text" class="cn-ta" data-act="conn-compose" rows="1" maxlength="${TEXT_MAX}" placeholder="${esc(T('cn_ph'))}" aria-label="${esc(T('cn_ph'))}">${esc(draft)}</textarea>
             <button type="button" class="mi-btn cn-send" id="mi-conn-send" data-act="conn-send"${draft.trim() ? '' : ' disabled'}>${esc(T('cn_send'))}</button></div>
@@ -385,6 +399,7 @@ window.MiConn = function MiConn(H) {
         } catch (e) {
             if (seq !== C.seq || C.cur !== id || !C.chat) return;
             C.chat.loading = false;
+            if (e && e.code === 'BLOCKED' && pf) { pf.openCard(id, 'inbox'); return; } // bloqueado: se abre su ficha para poder desbloquearlo
             if (bad(e, true)) return;
             C.chat.error = err(e);
         }
@@ -466,7 +481,7 @@ window.MiConn = function MiConn(H) {
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && ev.target && ev.target.id === 'mi-conn-text') { ev.preventDefault(); send(); } });
 
     // ---- piezas que mi-app.js pinta ----
-    const view = () => (C.screen === 'space' && sx ? sx.view() : C.screen === 'chat' ? chatView() : C.screen === 'ann' ? annView() : inboxView());
+    const view = () => (pf && (C.screen === 'card' || C.screen === 'search') ? pf.view() : C.screen === 'space' && sx ? sx.view() : C.screen === 'chat' ? chatView() : C.screen === 'ann' ? annView() : inboxView());
     // La barra de abajo DENTRO de Conecta: las opciones del servicio y, a la izquierda, «Umbral» como círculo aparte (Daniel, 2026-12-19, opción D) para volver al menú inicial
     function nav() {
         return `<nav class="mi-nav cn-nav" aria-label="${esc(T('cn_title'))}"><div class="mi-nav-in"><button type="button" class="mi-tab mi-umb cn-umbral" data-act="conn-umbral" aria-label="${esc(T('cn_navUmbralAria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('cn_navUmbral'))}</span></button>`
@@ -494,6 +509,7 @@ window.MiConn = function MiConn(H) {
     }
     function modal(m) {
         if (m.type === 'conn-bell') return bellModal();
+        if (pf && /^conn-pf-/.test(m.type)) return pf.modal(m);
         if (sx && /^conn-sp-/.test(m.type)) return sx.modal(m);
         if (m.type !== 'conn-new') return '';
         const rows = C.starters.map((b) => `<button type="button" class="cn-row" data-act="conn-start" data-id="${Number(b.clientId)}">${logo(b)}<span class="cn-rt"><b>${esc(b.name || '')}</b><small>${esc((b.giroLabel && b.giroLabel[H.lang()]) || '')}</small></span></button>`).join('');
@@ -502,10 +518,11 @@ window.MiConn = function MiConn(H) {
             ${rows ? `<p class="mi-muted" style="margin:0">${esc(T('cn_new_hint'))}</p><div class="cn-list">${rows}</div>` : `<p class="mi-muted" style="margin:0">${esc(T('cn_new_empty'))}</p>`}${sx ? sx.newSheetExtras() : ''}
             <div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cn_close'))}</button></div></div></div>`;
     }
-    function focus() { if (sx && S.modal && /^conn-sp-/.test(S.modal.type)) { sx.focus(); return; } const b = document.querySelector('.mi-modal [data-act="conn-start"], .mi-modal .cn-level.on, .mi-modal [data-act="modal-close"]'); if (b) b.focus(); }
+    function focus() { if (pf && S.modal && /^conn-pf-/.test(S.modal.type)) { pf.focus(); return; } if (sx && S.modal && /^conn-sp-/.test(S.modal.type)) { sx.focus(); return; } const b = document.querySelector('.mi-modal [data-act="conn-start"], .mi-modal .cn-level.on, .mi-modal [data-act="modal-close"]'); if (b) b.focus(); }
 
     // ---- eventos ----
     async function click(act, el) {
+        if (pf && /^conn-pf-/.test(act) && await pf.click(act, el)) return;
         if (sx && /^conn-sp-/.test(act) && await sx.click(act, el)) return;
         switch (act) {
             case 'conn-open': open(); break;
@@ -531,6 +548,7 @@ window.MiConn = function MiConn(H) {
     }
     // Al escribir se guarda el borrador sin repintar (así no se pierde el cursor)
     function input(event) {
+        if (pf && pf.input(event)) return true;
         if (sx && sx.input(event)) return true;
         const t = event.target; if (!t || t.id !== 'mi-conn-text') return false;
         if (C.cur) C.drafts[C.cur] = t.value;
@@ -539,7 +557,7 @@ window.MiConn = function MiConn(H) {
     // La campana: «<negocio> te escribió.» o «<negocio> te mandó un comunicado.» (nunca el texto del mensaje)
     const noticeText = (n) => (n.kind === 'space-message' && sx ? sx.noticeName(n) : T(n.kind === 'announcement' ? 'cn_n_ann' : 'cn_n_msg', { name: n.businessName || '' }));
     const afterMe = () => { /* la bandeja se pide al abrir Conecta */ };
-    function reset() { C = fresh(); if (sx) sx.reset(); }
+    function reset() { C = fresh(); if (sx) sx.reset(); if (pf) pf.reset(); }
     const purgeLocal = () => { /* nada se guarda en el aparato: los borradores viven solo en la memoria de la página */ };
     return { visible, view, nav, modal, focus, click, input, afterMe, reset, open, leave, purgeLocal, noticeText, unread: () => (visible() ? Number(S.me.connect.unread) || 0 : 0), logo: logoTile, icon: ICON };
 };
