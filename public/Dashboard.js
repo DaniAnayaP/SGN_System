@@ -177,6 +177,25 @@ function limitDroppedMessage(dropped) {
     return t('admin.limitDroppedNotice', { count: dropped.count });
 }
 
+// <alt-windows>
+// ---- UNA sola pantalla alterna a la vez, solo en SOPORTE (Daniel, 2026-12-01: «se pasmó la pantalla, abrí otra y se sobrepuso la pantalla alterna») --------------------------------------------------------------------------------
+// Cada ventana o panel de Soporte (la solicitud de soporte, el «¿Qué pasó?» de un aviso y «Subir/Bajar de nivel» y «Resolver» del caso) se anota aquí con cómo saber si está abierta y cómo cerrarla: al abrir una,
+// se cierra la que estuviera abierta (la solicitud guarda lo escrito como borrador). Si la otra todavía no se puede cerrar (está enviando), la nueva NO se abre y se avisa. Una ventana que se cierra sola no tiene que avisar nada.
+const altWindows = new Map();
+function registerAltWindow(name, { isOpen, close }) { altWindows.set(name, { isOpen, close }); }
+function openAltWindow(name) {
+    for (const [other, win] of altWindows) {
+        if (other === name) continue;
+        let open = false;
+        try { open = !!win.isOpen(); } catch { open = false; }
+        if (!open) continue;
+        let closed = true;
+        try { closed = win.close() !== false; } catch { closed = true; }
+        if (!closed) { showToast(t('main.altWinBusy'), 'info'); return false; }
+    }
+    return true;
+}
+// </alt-windows>
 // Un aviso de error o de alerta que trae el texto de una ayuda de «Errores y ayuda» (TI › Catálogos) se explica solo: «¿Qué pasó?» abre qué pasó, qué se requiere, el manual y «me sirvió» / «pedir ayuda». La lista se pide una sola vez por página.
 let supportHelpPromise = null;
 function loadSupportHelp() {
@@ -204,6 +223,8 @@ function openSupportExplain(article, message) {
     const e = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     let overlay = document.getElementById('support-explain-modal');
     if (!overlay) { overlay = document.createElement('div'); overlay.id = 'support-explain-modal'; overlay.className = 'modal-overlay'; overlay.hidden = true; document.body.appendChild(overlay); }
+    registerAltWindow('support-explain', { isOpen: () => !overlay.hidden, close: () => { overlay.hidden = true; return true; } });
+    if (!openAltWindow('support-explain')) return;
     const external = /^https?:/i.test(article.manualUrl || '');
     overlay.innerHTML = `<div class="modal-panel support-explain-panel" role="dialog" aria-modal="true"><h3>${e(article.title)}</h3>${article.what ? `<div><b>${e(t('main.soWhat'))}</b><p class="sp-pre">${e(article.what)}</p></div>` : ''}${article.need ? `<div><b>${e(t('main.soNeed'))}</b><p class="sp-pre">${e(article.need)}</p></div>` : ''}${article.manualUrl ? `<p><a class="btn btn-secondary" data-help-key="dash_soManual" href="${e(article.manualUrl)}"${external ? ' target="_blank" rel="noopener"' : ''}>${e(article.manualTitle || t('main.soManual'))}</a></p>` : ''}<div class="admin-form-actions"><button type="button" class="btn" data-help-key="dash_soHelped" data-se="yes">${e(t('main.soHelped'))}</button><button type="button" class="btn btn-secondary" data-help-key="dash_soNotHelped" data-se="no">${e(t('main.soNotHelped'))}</button><button type="button" class="btn btn-secondary" data-se="close">${e(t('main.close'))}</button></div></div>`;
     overlay.onclick = async (event) => {
@@ -15195,11 +15216,23 @@ function loadScriptOnce(src) {
 // «coloco pedir soporte y manda a esto y luego ya lleva a la pantalla correcta»). El formulario se carga la primera vez que se pide; al crearse el caso la persona se queda donde estaba
 // (el aviso «Solicitud … enviada» ya sale) y la pantalla de Soporte, si es donde está, se pone al día con el evento sgn:support-created.
 const SUPPORT_REQUEST_CFG = { form: '/api/business/my-support/form', screens: '/api/business/my-support/screens', create: '/api/business/my-support', cases: '/api/business/support-cases' };
+// Los programas de la solicitud se bajan UNA sola vez (varios toques seguidos esperan la misma descarga); si tardan (la primera vez en esta pantalla) sale «Cargando…»; si es rápido no sale nada.
+let supportScriptsPromise = null;
+function loadSupportScripts() {
+    if (window.SupportRequestForm) return Promise.resolve();
+    if (!supportScriptsPromise) {
+        const slow = setTimeout(() => showToast(t('main.spLoading'), 'info', { duration: 2500 }), 400);
+        supportScriptsPromise = (async () => {
+            await loadScriptOnce('SupportRules.js');
+            await loadScriptOnce('SupportRecorder.js');
+            await loadScriptOnce('SupportRequestForm.js');
+        })().finally(() => clearTimeout(slow)).catch((err) => { supportScriptsPromise = null; throw err; });
+    }
+    return supportScriptsPromise;
+}
 async function openSupportRequest(prefill = {}, options = {}) {
     try {
-        await loadScriptOnce('SupportRules.js');
-        await loadScriptOnce('SupportRecorder.js');
-        await loadScriptOnce('SupportRequestForm.js');
+        await loadSupportScripts();
     } catch {
         showToast(t('admin.saveError'), 'error');
         return;
@@ -23054,6 +23087,8 @@ window.Dashboard = {
     hasNotificationTabPermission,
     loadNotifications,
     openSupportRequest,
+    registerAltWindow,
+    openAltWindow,
     // Todos mis botones (MisBotones.js) y lo que se programa ahí para Descargar, Crear y Autorizar
     getButtonMode,
     confirmAuthorize,

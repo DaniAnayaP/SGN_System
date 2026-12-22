@@ -23,6 +23,9 @@ const ICON = {
     space: svg('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.6.2 4.5 1.9 4.5 4.9"/>'),
     biz: svg('<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9"/><path d="M5 11v9h14v-9"/>'),
     learn: svg('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>'),
+    notes: svg('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'),
+    tips: svg('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>'),
+    conn: svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'),
     acct: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),
     dates: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>'),
     note: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
@@ -48,9 +51,9 @@ const TXT = {
         act_empty: 'Todavía no hay actividad. Cuando uses la app, aquí verás lo que haces y lo que te pasa, por fecha.', act_empty_filter: 'No hay actividad con estos filtros.', act_empty_attn: 'Todo al día: no tienes nada por atender.', act_clear_filters: 'Quitar los filtros',
         act_download: 'Descargar a Excel', act_dl_busy: 'Preparando…', act_dl_done: 'Descarga lista.', act_dl_err: 'No se pudo preparar la descarga. Inténtalo otra vez.', act_dl_none: 'No hay nada que descargar con estos filtros.',
         act_csv_head: 'Fecha,Hora,Tipo,Servicio o categoría,Qué pasó,Detalle,Monto,Estado', act_csv_file: 'mi-actividad.csv',
-        act_c_fin: 'Finanzas personales', act_c_inv: 'Facturas', act_c_adv: 'Adelantos', act_c_loan: 'Préstamos', act_c_opp: 'Inversiones', act_c_space: 'Plan Equipo', act_c_biz: 'Negocios', act_c_learn: 'Aprender', act_c_acct: 'Mi perfil', act_c_dates: 'Celebración', act_c_note: 'Avisos', act_c_app: 'App en el celular', act_c_phr: 'Frase del día', act_c_upd: 'Actualizaciones',
+        act_c_fin: 'Finanzas personales', act_c_inv: 'Facturas', act_c_adv: 'Adelantos', act_c_loan: 'Préstamos', act_c_opp: 'Inversiones', act_c_space: 'Plan Equipo', act_c_biz: 'Negocios', act_c_learn: 'Aprender', act_c_notes: 'Notas', act_c_cal: 'Calendario', act_c_tips: 'Consejos', act_c_conn: 'Conecta', act_c_acct: 'Mi perfil', act_c_dates: 'Celebración', act_c_note: 'Avisos', act_c_app: 'App en el celular', act_c_phr: 'Frase del día', act_c_upd: 'Actualizaciones',
         act_b_see: 'Ver', act_b_read: 'Leer', act_b_invoice: 'Pedir factura', act_b_space: 'Ver el espacio',
-        act_go_fin: 'Ir a Finanzas personales', act_go_inv: 'Ir a Facturas', act_go_adv: 'Ir a Adelanto de quincena', act_go_loan: 'Ir a Préstamos', act_go_opp: 'Ir a Inversiones', act_go_space: 'Ir a Plan Equipo', act_go_biz: 'Ir a Servicios', act_go_learn: 'Ir a Aprender', act_go_note: 'Ver mis avisos', act_go_acct: 'Ir a Cuenta',
+        act_go_fin: 'Ir a Finanzas personales', act_go_inv: 'Ir a Facturas', act_go_adv: 'Ir a Adelanto de quincena', act_go_loan: 'Ir a Préstamos', act_go_opp: 'Ir a Inversiones', act_go_space: 'Ir a Plan Equipo', act_go_biz: 'Ir a Servicios', act_go_learn: 'Ir a Aprender', act_go_notes: 'Ir a Notas', act_go_cal: 'Ir al Calendario', act_go_tips: 'Ir a Consejos', act_go_conn: 'Ir a Conecta', act_go_note: 'Ver mis avisos', act_go_acct: 'Ir a Cuenta',
         act_detail: 'Detalle', act_private: 'Solo tú ves tu actividad. Los negocios no la ven.', act_back: 'Volver', act_facts: 'Datos',
         act_step_result: 'Resultado', act_pending: 'Pendiente',
         act_step_inv_created: 'Lo registraste', act_step_inv_requested: 'Pediste la factura', act_step_inv_invoiced: 'Te llegó la factura', act_step_inv_problem: 'La factura tuvo un problema', act_step_inv_no_invoice: 'Lo marcaste «sin factura»',
@@ -100,6 +103,9 @@ const TXT = {
         m_af_cmp: 'Abre la lista de años para comparar este año con otro: arriba el total de cada uno y, mes por mes, una barra por año. Cuenta solo lo que tengas prendido en los botoncitos de colores.', m_af_cmp_e: 'Estás en 2027 y lo comparas con 2026 para ver en qué mes hiciste más.', m_af_cmpy: 'Compara el año que estás viendo con este año. Puedes cambiar a otro cuando quieras.', m_af_cmpy_e: 'Eliges 2026.', m_af_cmpoff: 'Quita la comparación y regresa a los doce meses del año.', m_af_cmpoff_e: 'Ya terminaste de comparar.',
         m_af_ym: 'Abre ese mes en la vista Mes, con sus días y lo que hiciste en cada uno.', m_af_ym_e: 'Tocas octubre y ves qué pasó cada día.', m_af_oy: 'Te lleva a este mismo día, pero de ese año.', m_af_oy_e: 'Tocas 2026 y ves lo que hiciste el año pasado ese día.',
         act_f_category: 'Categoría', act_f_account: 'Cuenta', act_f_date: 'Fecha', act_f_receipt: 'Con ticket', act_f_yes: 'Sí', act_f_no: 'No', act_f_purchased: 'Fecha de la compra', act_f_deadline: 'Fecha límite', act_f_no_limit: 'Sin límite', act_f_paydate: 'Fecha de pago', act_f_cost: 'Costo',
+        act_k_notes_new: 'Creaste «{title}» en Notas', act_k_notes_edit: 'Cambiaste «{title}» en Notas', act_k_notes_new_nameless: 'Creaste una nota', act_k_notes_edit_nameless: 'Cambiaste una nota', act_nk_note: 'Nota', act_nk_list: 'Lista', act_nk_plan: 'Plan', act_nk_event: 'Evento', act_st_notes_doing: 'En proceso', act_st_notes_done: 'Terminado', act_st_notes_paused: 'En pausa',
+        act_k_cal_new: 'Creaste el evento «{title}»', act_k_cal_edit: 'Cambiaste el evento «{title}»', act_k_tip_saved: 'Guardaste el consejo «{title}»', act_k_tip_useful: 'Marcaste «Me sirvió» en «{title}»',
+        act_k_conn_thread: 'Tu conversación con «{name}»', act_k_conn_thread_nameless: 'Tu conversación con un negocio', act_d_conn_thread: 'Aquí se ve cuándo fue el último mensaje, nunca lo que dice.', act_k_conn_ack: 'Diste «Enterado» a un comunicado de «{name}»', act_k_conn_ack_nameless: 'Diste «Enterado» a un comunicado', act_f_nkind: 'Tipo', act_f_time: 'Hora',
         act_f_ally: 'Aliado', act_f_cuota: 'Cada pago', act_f_terms: 'Pagos', act_f_offer: 'Oferta', act_f_issuer: 'La ofrece', act_f_goal: 'Meta', act_f_saved: 'Ahorrado', act_f_space: 'Espacio', act_f_business: 'Negocio', act_f_service: 'Servicio', act_f_when: 'Cuándo',
     },
     en: {
@@ -108,9 +114,9 @@ const TXT = {
         act_empty: 'No activity yet. When you use the app, you will see what you do and what happens to you here, by date.', act_empty_filter: 'No activity with these filters.', act_empty_attn: 'All caught up: nothing needs your attention.', act_clear_filters: 'Clear filters',
         act_download: 'Download to Excel', act_dl_busy: 'Preparing…', act_dl_done: 'Download ready.', act_dl_err: 'Could not prepare the download. Try again.', act_dl_none: 'There is nothing to download with these filters.',
         act_csv_head: 'Date,Time,Kind,Service or category,What happened,Details,Amount,Status', act_csv_file: 'my-activity.csv',
-        act_c_fin: 'Personal finances', act_c_inv: 'Invoices', act_c_adv: 'Advances', act_c_loan: 'Loans', act_c_opp: 'Investments', act_c_space: 'Team Plan', act_c_biz: 'Businesses', act_c_learn: 'Learn', act_c_acct: 'My profile', act_c_dates: 'Celebration', act_c_note: 'Notices', act_c_app: 'App on the phone', act_c_phr: 'Phrase of the day', act_c_upd: 'Updates',
+        act_c_fin: 'Personal finances', act_c_inv: 'Invoices', act_c_adv: 'Advances', act_c_loan: 'Loans', act_c_opp: 'Investments', act_c_space: 'Team Plan', act_c_biz: 'Businesses', act_c_learn: 'Learn', act_c_notes: 'Notes', act_c_cal: 'Calendar', act_c_tips: 'Tips', act_c_conn: 'Connect', act_c_acct: 'My profile', act_c_dates: 'Celebration', act_c_note: 'Notices', act_c_app: 'App on the phone', act_c_phr: 'Phrase of the day', act_c_upd: 'Updates',
         act_b_see: 'View', act_b_read: 'Read', act_b_invoice: 'Request invoice', act_b_space: 'View the space',
-        act_go_fin: 'Go to Personal finances', act_go_inv: 'Go to Invoices', act_go_adv: 'Go to Payday advance', act_go_loan: 'Go to Loans', act_go_opp: 'Go to Investments', act_go_space: 'Go to Team Plan', act_go_biz: 'Go to Services', act_go_learn: 'Go to Learn', act_go_note: 'See my notices', act_go_acct: 'Go to Account',
+        act_go_fin: 'Go to Personal finances', act_go_inv: 'Go to Invoices', act_go_adv: 'Go to Payday advance', act_go_loan: 'Go to Loans', act_go_opp: 'Go to Investments', act_go_space: 'Go to Team Plan', act_go_biz: 'Go to Services', act_go_learn: 'Go to Learn', act_go_notes: 'Go to Notes', act_go_cal: 'Go to Calendar', act_go_tips: 'Go to Tips', act_go_conn: 'Go to Connect', act_go_note: 'See my notices', act_go_acct: 'Go to Account',
         act_detail: 'Details', act_private: 'Only you see your activity. Businesses do not.', act_back: 'Back', act_facts: 'Information',
         act_step_result: 'Result', act_pending: 'Pending',
         act_step_inv_created: 'You saved it', act_step_inv_requested: 'You requested the invoice', act_step_inv_invoiced: 'The invoice arrived', act_step_inv_problem: 'The invoice had a problem', act_step_inv_no_invoice: 'You marked it «no invoice»',
@@ -160,6 +166,9 @@ const TXT = {
         m_af_cmp: 'Opens the list of years to compare this year with another: the total of each one on top and, month by month, one bar per year. It counts only what you have turned on in the colored buttons.', m_af_cmp_e: 'You are in 2027 and compare it with 2026 to see in which month you did more.', m_af_cmpy: 'Compares the year you are looking at with this year. You can switch to another one whenever you want.', m_af_cmpy_e: 'You pick 2026.', m_af_cmpoff: 'Removes the comparison and goes back to the twelve months of the year.', m_af_cmpoff_e: 'You are done comparing.',
         m_af_ym: 'Opens that month in the Month view, with its days and what you did on each one.', m_af_ym_e: 'You tap October and see what happened each day.', m_af_oy: 'Takes you to this same day, but in that year.', m_af_oy_e: 'You tap 2026 and see what you did that day last year.',
         act_f_category: 'Category', act_f_account: 'Account', act_f_date: 'Date', act_f_receipt: 'With receipt', act_f_yes: 'Yes', act_f_no: 'No', act_f_purchased: 'Purchase date', act_f_deadline: 'Deadline', act_f_no_limit: 'No limit', act_f_paydate: 'Pay date', act_f_cost: 'Cost',
+        act_k_notes_new: 'You created «{title}» in Notes', act_k_notes_edit: 'You changed «{title}» in Notes', act_k_notes_new_nameless: 'You created a note', act_k_notes_edit_nameless: 'You changed a note', act_nk_note: 'Note', act_nk_list: 'List', act_nk_plan: 'Plan', act_nk_event: 'Event', act_st_notes_doing: 'In progress', act_st_notes_done: 'Done', act_st_notes_paused: 'Paused',
+        act_k_cal_new: 'You created the event «{title}»', act_k_cal_edit: 'You changed the event «{title}»', act_k_tip_saved: 'You saved the tip «{title}»', act_k_tip_useful: 'You marked «It helped me» on «{title}»',
+        act_k_conn_thread: 'Your conversation with «{name}»', act_k_conn_thread_nameless: 'Your conversation with a business', act_d_conn_thread: 'It shows when the last message was, never what it says.', act_k_conn_ack: 'You tapped «Noted» on an announcement from «{name}»', act_k_conn_ack_nameless: 'You tapped «Noted» on an announcement', act_f_nkind: 'Kind', act_f_time: 'Time',
         act_f_ally: 'Lender', act_f_cuota: 'Each payment', act_f_terms: 'Payments', act_f_offer: 'Offer', act_f_issuer: 'Offered by', act_f_goal: 'Goal', act_f_saved: 'Saved', act_f_space: 'Space', act_f_business: 'Business', act_f_service: 'Service', act_f_when: 'When',
     },
 };
@@ -206,6 +215,10 @@ window.MiActivity = function MiActivity(H) {
             case 'adv': return !!(opp.visible && opp.advance && opp.advance.visible);
             case 'loan': return !!(opp.visible && opp.loan && opp.loan.visible);
             case 'learn': return !!(me.learn && me.learn.visible);
+            case 'notes': return !!(me.notes && me.notes.visible);
+            case 'cal': return !!(me.calendar && me.calendar.visible);
+            case 'tips': return !!(me.tips && me.tips.visible);
+            case 'conn': return !!(me.connect && me.connect.visible);
             case 'biz': case 'acct': case 'note': return true;
             case 'dates': return !!(H.dates && H.dates());
             default: return false;
@@ -233,6 +246,10 @@ window.MiActivity = function MiActivity(H) {
             case 'adv': press('svc-open', { svc: 'opp' }); press('adv-section', { id: 'adv' }); break;
             case 'loan': press('svc-open', { svc: 'opp' }); press('ln-section', { id: 'loan' }); break;
             case 'learn': press('svc-open', { svc: 'learn' }); break;
+            case 'notes': press('nt-open'); break;
+            case 'cal': press('cal-open'); break;
+            case 'tips': press('tp-open'); break;
+            case 'conn': press('conn-open'); break;
             case 'biz': press('tab', { tab: 'services' }); break;
             case 'acct': press('tab', { tab: 'me' }); break;
             case 'dates': press('tab', { tab: 'news' }); break; // Novedades: solo se mira
@@ -299,6 +316,25 @@ window.MiActivity = function MiActivity(H) {
                 bits.push(p.end && p.end !== p.start ? `${a} – ${b}` : a); break;
             }
             case 'learn_seen': title = T('act_k_learn_seen', { title: p.title }); bits.push(T('act_d_learn_seen')); break;
+            case 'notes_item': { // Notas (2026-12-23): una tarjeta por nota, lista, plan o evento; el texto de la nota nunca sale aquí
+                title = T(`act_k_notes_${p.made ? 'new' : 'edit'}${p.title ? '' : '_nameless'}`, { title: p.title });
+                bits.push(tr(`act_nk_${p.nkind}`, ''));
+                if (['doing', 'done', 'paused'].includes(st)) chip = { text: T(`act_st_notes_${st}`), tone: st === 'done' ? 'ok' : (st === 'paused' ? 'mute' : 'info') };
+                btn = T('act_b_see'); break;
+            }
+            case 'cal_event': { // Calendario: el título y el día del evento (el evento mismo se ve en el Calendario)
+                title = T(p.made ? 'act_k_cal_new' : 'act_k_cal_edit', { title: p.title });
+                const a = ymdText(p.day); const b = p.endDay && p.endDay !== p.day ? ymdText(p.endDay) : '';
+                bits.push(b ? `${a} – ${b}` : a); if (p.time) bits.push(hmText(p.time));
+                btn = T('act_b_see'); break;
+            }
+            case 'tip_saved': case 'tip_useful': { // Consejos: el título en el idioma de la pantalla
+                const en = H.lang && H.lang() === 'en';
+                title = T(ev.kind === 'tip_saved' ? 'act_k_tip_saved' : 'act_k_tip_useful', { title: (en ? p.titleEn || p.titleEs : p.titleEs || p.titleEn) || '' });
+                btn = T('act_b_see'); break;
+            }
+            case 'conn_thread': title = p.name ? T('act_k_conn_thread', { name: p.name }) : T('act_k_conn_thread_nameless'); bits.push(T('act_d_conn_thread')); btn = T('act_b_see'); break; // Conecta: solo CUÁNDO fue el último mensaje, nunca el texto
+            case 'conn_ack': title = p.name ? T('act_k_conn_ack', { name: p.name }) : T('act_k_conn_ack_nameless'); btn = T('act_b_see'); break;
             case 'phrase_daily': title = T('act_k_phrase_daily'); bits.push(H.lang && H.lang() === 'en' ? p.textEn || p.textEs : p.textEs || p.textEn); break; // la frase de ese día, en el idioma de la pantalla
             case 'system_update': title = T('act_k_system_update', { title: (H.lang && H.lang() === 'en' ? p.titleEn || p.titleEs : p.titleEs || p.titleEn) || '' }); break;
             case 'lock_settings': title = T('act_k_lock_settings'); bits.push(T('act_d_lock_settings', { idle: p.idle > 0 ? minText(p.idle) : T('act_d_lock_off'), again: minText(p.again) })); break;
@@ -342,6 +378,8 @@ window.MiActivity = function MiActivity(H) {
             case 'adv_request': add('act_f_paydate', ymdText(p.payDate)); add('act_f_cost', money(p.costCents)); break;
             case 'loan_request': add('act_f_ally', p.allyName); add('act_f_cuota', money(p.cuotaCents)); add('act_f_terms', p.terms); break;
             case 'opp_interest': add('act_f_offer', p.offerName); add('act_f_issuer', p.issuerName); break;
+            case 'notes_item': add('act_f_nkind', tr(`act_nk_${p.nkind}`, '')); break;
+            case 'cal_event': add('act_f_date', p.endDay && p.endDay !== p.day ? `${ymdText(p.day)} – ${ymdText(p.endDay)}` : ymdText(p.day)); add('act_f_time', p.time ? hmText(p.time) : ''); break;
             case 'note_appt_confirmed': case 'note_appt_cancelled': add('act_f_business', p.businessName); add('act_f_service', p.serviceName); add('act_f_when', [ymdText(p.date), hmText(p.time)].filter(Boolean).join(' · ')); break;
             default: if (ev.kind.startsWith('space_')) add('act_f_space', p.spaceName);
         }
@@ -387,6 +425,10 @@ window.MiActivity = function MiActivity(H) {
             case 'space': return !!(m.spaces && m.spaces.visible);
             case 'loan': return !!((o.advance && o.advance.visible) || (o.loan && o.loan.visible));
             case 'opp': return !!o.visible;
+            case 'notes': return !!(m.notes && m.notes.visible);
+            case 'cal': return !!(m.calendar && m.calendar.visible);
+            case 'tips': return !!(m.tips && m.tips.visible);
+            case 'conn': return !!(m.connect && m.connect.visible);
             default: return false;
         }
     }

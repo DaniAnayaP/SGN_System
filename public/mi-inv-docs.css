@@ -93,6 +93,13 @@
 .dc-stage { display: grid; place-items: center; min-height: 14rem; max-height: 70vh; overflow: auto; border-radius: 12px; background: var(--mi-soft); border: 1px solid var(--mi-line); touch-action: pan-x pan-y pinch-zoom; }
 .dc-img { display: block; max-width: 100%; max-height: 70vh; object-fit: contain; }
 .dc-stage.zoom { place-items: start; }
+/* PDF dentro del visor (2026-12-23): el marco ocupa el escenario; sin marco, una tarjeta con el aviso */
+.dc-stage.pdf { display: block; max-height: none; overflow: hidden; background: #fff; touch-action: auto; }
+.dc-pdf { display: block; width: 100%; height: 58vh; min-height: 20rem; border: 0; background: #fff; }
+.dc-pdfcard { display: grid; justify-items: center; align-content: center; gap: .6rem; min-height: 14rem; padding: 1.4rem 1rem; text-align: center; color: var(--mi-text); background: var(--mi-soft); }
+.dc-pdfcard .dc-ic { width: 2.6rem; height: 2.6rem; color: var(--mi-primary); }
+.dc-pdfcard p { margin: 0; max-width: 28rem; }
+.dc-pdfnote { font-size: .85rem; }
 .dc-stage.zoom .dc-img { max-width: none; max-height: none; width: 220%; }
 .dc-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
 .dc-nav .mi-btn { flex: 1 1 auto; min-width: 0; }

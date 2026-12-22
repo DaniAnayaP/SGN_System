@@ -3285,6 +3285,25 @@ button.fd-today{ display: block; width: 100%; border: 0; padding: 0; background:
 .abm-star-btn.on{ color: #d99a00; }
 .abm-toast{ position: fixed; left: 50%; bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; max-width: 90vw; padding: 0.6rem 1rem; border-radius: 0.8rem; background: var(--home-text-primary); color: var(--home-surface); font-size: 0.8rem; box-shadow: 0 6px 20px var(--home-shadow); }
 
+/* App · «Mensajes de clientes» (Conecta, lote 4, pieza 9, 2026-12-22): filtros, notas internas por conversación y «Atender desde Umbral». AppMensajes.js */
+.cm-filters{ display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.6rem; }
+.cm-filter{ display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.2rem; padding: 0.1rem 0.75rem; border-radius: 999px; border: 1px solid var(--home-border); background: var(--home-surface); color: var(--home-text-primary); font-family: inherit; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
+.cm-filter b{ font-size: 0.68rem; font-weight: 800; }
+.cm-filter-on{ background: var(--home-accent-strong-1); border-color: var(--home-accent-strong-1); color: var(--home-on-accent, #fff); }
+.cm-item-tags{ display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.1rem; }
+.cm-chip{ display: inline-flex; align-items: center; gap: 0.15rem; padding: 0 0.45rem; border-radius: 999px; border: 1px solid var(--home-border); font-size: 0.64rem; font-weight: 800; line-height: 1.55; color: var(--home-text-secondary); }
+.cm-chip-urgente{ border-color: #C43A3F; color: #C43A3F; }
+.cm-chip-done{ border-color: #1F7A4D; color: #1F7A4D; }
+.cm-meta{ flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin: 0 0 0.4rem; }
+.cm-meta > button{ grid-column: 1 / -1; }
+.cm-meta-f{ display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; font-size: 0.64rem; font-weight: 800; color: var(--home-text-muted); }
+.cm-meta-sel{ min-height: 2.4rem; padding: 0.25rem 0.45rem; font-size: 0.85rem; }
+.cm-steps{ margin: 0 0 0.7rem; padding-left: 1.2rem; font-size: 0.8rem; color: var(--home-text-secondary); }
+.cm-code{ display: grid; gap: 0.4rem; margin: 0.7rem 0; text-align: center; }
+.cm-code-v{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.45rem; letter-spacing: 0.1em; }
+.cm-linkrow{ display: grid; gap: 0.4rem; }
+@media (max-width: 340px){ .cm-meta{ grid-template-columns: 1fr; } }
+
 /* Configuración de botones de la compañía (Pieza 2): lo que la compañía fijó con candado (Idioma, Estilo) se ve apagado y con su candadito; al tocarlo avisa «Lo fija tu compañía» y no cambia nada. */
 .sgn-company-locked{ opacity: 0.55; }
 #home-menu-language.sgn-company-locked::after,

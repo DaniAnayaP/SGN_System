@@ -34,7 +34,7 @@ module.exports = function registerEndConnectAdmin(app, deps) {
     const noStore = (res) => res.set('Cache-Control', 'no-store');
     const keyCode = () => (cx.cryptoState() === 'bad' ? 'CONN_KEY_BAD' : 'CONN_KEY_MISSING');
     // Solo conteos: ni una persona, ni un negocio, ni un texto
-    const full = (req) => { const agg = cx.aggregate(); return { enabled: cx.isEnabled(), annCap: cx.annCap(), keyReady: cx.cryptoReady(), keyState: cx.cryptoState(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), total: agg.total, months: agg.months, reports: cx.reportCounts() }; };
+    const full = (req) => { const agg = cx.aggregate(); return { enabled: cx.isEnabled(), peopleEnabled: cx.peopleSwitchOn(), annCap: cx.annCap(), keyReady: cx.cryptoReady(), keyState: cx.cryptoState(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), total: agg.total, months: agg.months, reports: cx.reportCounts() }; };
 
     app.get('/api/admin/connect', requireAuth, requireAdmin, (req, res) => {
         if (!hasScreen(req)) return noScreen(res);
@@ -53,6 +53,19 @@ module.exports = function registerEndConnectAdmin(app, deps) {
         if (before !== after) logSaasChange(req, TABLE_KEY, 'mi-connect-switch', 'Conecta', 'main.connectFieldSwitch', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
         noStore(res);
         return res.json({ enabled: after });
+    });
+    // Lote 4 · el interruptor del chat de PERSONAS con personas (pieza 8): aparte del de Conecta, cerrado por omisión («persona con persona al final, después del abogado»). Usa la MISMA hoja de abrir/cerrar (tabla::a0) para no mover el catálogo. Queda en el historial de la tabla.
+    app.put('/api/admin/connect/people-switch', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, 'toggle')) return noLeaf(res);
+        const wanted = (req.body || {}).enabled;
+        if (typeof wanted !== 'boolean') return fail(res, 'ENABLED');
+        if (wanted && !cx.cryptoReady()) return fail(res, keyCode(), 409);
+        const before = cx.peopleSwitchOn();
+        const after = before === wanted ? before : cx.setPeopleEnabled(wanted);
+        if (before !== after) logSaasChange(req, TABLE_KEY, 'mi-connect-people-switch', 'Conecta', 'main.connectFieldPeopleSwitch', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
+        noStore(res);
+        return res.json({ peopleEnabled: after });
     });
     // El tope de comunicados por mes y por negocio (pieza 2): { cap: número | null } (null = sin tope). Queda en el historial de la tabla. Sin cifra por omisión.
     app.put('/api/admin/connect/ann-cap', requireAuth, requireAdmin, writeLimiter, (req, res) => {

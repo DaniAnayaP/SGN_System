@@ -1267,7 +1267,7 @@ async function loadMe(quiet) {
         return;
     }
     render();
-    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (trn) trn.afterMe(); if (chk) chk.afterMe(); if (tp) tp.afterMe(); if (fr) fr.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe(); }
+    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (cn) cn.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (trn) trn.afterMe(); if (chk) chk.afterMe(); if (tp) tp.afterMe(); if (fr) fr.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe(); }
 }
 // Guarda un cambio de la cuenta: se ve al instante y el servidor lo valida; si lo rechaza, se vuelve a lo que tiene guardado. Los cambios se mandan en orden.
 let saving = Promise.resolve();
@@ -1374,7 +1374,7 @@ async function enterSession(out) {
     S.me = meFrom(out); S.me.mustChange = !!out.mustChange; // TODO lo que dice el servidor (ícono, avisos, Aprender, bloqueo…), no solo unos campos: en la app instalada se entra por aquí
     S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null;
     if (S.me.mustChange) { render(); return; } // entró con el PIN temporal: primero elige el nuevo
-    await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (trn) trn.afterMe(); if (chk) chk.afterMe(); if (tp) tp.afterMe(); if (fr) fr.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
+    await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (cn) cn.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (trn) trn.afterMe(); if (chk) chk.afterMe(); if (tp) tp.afterMe(); if (fr) fr.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
 }
 async function submitAuth(form) {
     const reg = S.authMode === 'register';
@@ -1401,7 +1401,7 @@ async function savePin() {
         S.me = await api('POST', '/pin', { newPin: a });
         S.view = S.me.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.tab = 'home';
         await ensurePhoto(); render(); toast(T('pinSaved'));
-        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (trn) trn.afterMe(); if (chk) chk.afterMe(); if (tp) tp.afterMe(); if (fr) fr.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
+        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (dt) dt.prefetch(); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (cn) cn.afterMe(); if (inv) inv.afterMe(); if (nt) nt.afterMe(); if (cl) cl.afterMe(); if (trn) trn.afterMe(); if (chk) chk.afterMe(); if (tp) tp.afterMe(); if (fr) fr.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
     } catch (e) { go.disabled = false; if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; } err.textContent = errText(e); err.hidden = false; }
 }
 async function addLink(code, pin) {

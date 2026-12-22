@@ -14,7 +14,7 @@ const cn = require('./endConnect');
 const ec = require('./endCustomers');
 
 module.exports = function registerEndConnectPrefRoutes(app, deps) {
-    const { endConnect: cx, endConnectSpace: sx, endCustomers, endLearn, endCalendar, endNotes, access, gate, read, midWrite, bad, idOf, personId, isDemo, demo, langOf, linked, bizOf, spacesOn, notifyOf } = deps;
+    const { endConnect: cx, endConnectSpace: sx, endConnectPeople: px, endCustomers, endLearn, endCalendar, endNotes, access, gate, read, midWrite, bad, idOf, personId, isDemo, demo, langOf, linked, bizOf, spacesOn, notifyOf } = deps;
     const mid = [...read, gate];
     const STATUS = { PREF: 400, NICK_LONG: 400, CARD: 400, MUTE: 400, REASON: 400, NOTE_LONG: 400, STATE: 400, UNTIL: 400, VISIBLE: 400, QUERY: 400, NOT_FOUND: 404 };
     const fail = (res, code) => bad(res, code, STATUS[code] || 400);
@@ -93,7 +93,7 @@ module.exports = function registerEndConnectPrefRoutes(app, deps) {
     app.get('/api/public/mi/connect/search', ...mid, (req, res) => {
         const parsed = cn.readQuery(typeof req.query.q === 'string' ? req.query.q : '');
         if (parsed.code) return fail(res, parsed.code);
-        const empty = { q: parsed.q, messages: [], spaces: [], businesses: [], services: { events: [], notes: [], locked: [] } };
+        const empty = { q: parsed.q, messages: [], spaces: [], businesses: [], people: [], peopleMessages: [], services: { events: [], notes: [], locked: [] } };
         if (isDemo(req)) return res.json(empty);
         const person = req.mi.person; const pid = person.id; const norm = parsed.norm;
         const prefs = cx.listPrefs(pid);
@@ -114,6 +114,10 @@ module.exports = function registerEndConnectPrefRoutes(app, deps) {
             const nick = (prefs.biz[link.clientId] || {}).nick || '';
             if (cn.fold(`${b.name} ${b.shortName || ''} ${nick}`).includes(norm)) businesses.push({ ...b, nick });
         }
+        // lote 4: las personas conectadas (por nombre o apodo) y sus mensajes; solo con el chat de personas abierto
+        const peopleOn = !!(px && cx.peopleEnabled());
+        const people = peopleOn ? px.searchPeople(pid, norm, prefs.person) : [];
+        const peopleMessages = peopleOn ? px.searchMessages(pid, norm).map((h) => ({ id: h.linkId, name: h.name, nick: (prefs.person[h.linkId] || {}).nick || '', messageId: h.messageId, mine: h.mine, at: h.at, snippet: cn.snippet(h.text, norm) })) : [];
         const services = { events: [], notes: [], locked: [] };
         if (endCalendar && svcOn(person, 'calendar')) {
             const day = (ms) => new Date(ms).toISOString().slice(0, 10); const now = Date.now();
@@ -124,8 +128,8 @@ module.exports = function registerEndConnectPrefRoutes(app, deps) {
             services.notes = endNotes.listNotes(pid, { q: parsed.q, limit: 5 }).notes.map((n) => ({ id: n.id, title: n.title, snippet: n.snippet }));
         }
         if (access && !svcOn(person, 'invoices')) services.locked.push('invoices'); // Facturas sin contratar: sale con candado (no se esconde)
-        res.json({ q: parsed.q, messages, spaces, businesses, services });
+        res.json({ q: parsed.q, messages, spaces, businesses, people, peopleMessages, services });
     });
 
-    return { prefBody, presenceBody };
+    return { prefBody, presenceBody, REPORTS_PER_DAY };
 };

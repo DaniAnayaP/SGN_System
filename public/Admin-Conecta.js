@@ -27,7 +27,7 @@ const t = (key, params) => {
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX');
-const state = { enabled: false, annCap: null, keyReady: true, keyState: 'ok', can: {}, total: {}, months: [], loaded: false, reports: [], repCounts: { total: 0, open: 0 }, repLoaded: false };
+const state = { enabled: false, peopleEnabled: false, annCap: null, keyReady: true, keyState: 'ok', can: {}, total: {}, months: [], loaded: false, reports: [], repCounts: { total: 0, open: 0 }, repLoaded: false };
 const REP_SEARCH = ['date', 'business', 'reason', 'note', 'status'];
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
@@ -78,7 +78,7 @@ const noLeafTitle = () => t('admin.connectNoLeaf');
 async function load() {
     try {
         const out = await call('GET', API);
-        state.enabled = !!out.enabled; state.annCap = out.annCap || null; state.keyReady = out.keyReady !== false; state.keyState = out.keyState || (state.keyReady ? 'ok' : 'missing');
+        state.enabled = !!out.enabled; state.peopleEnabled = !!out.peopleEnabled; state.annCap = out.annCap || null; state.keyReady = out.keyReady !== false; state.keyState = out.keyState || (state.keyReady ? 'ok' : 'missing');
         state.can = out.can || {}; state.total = out.total || {}; state.months = out.months || []; state.loaded = true;
         showError('');
     } catch (err) {
@@ -129,6 +129,35 @@ async function toggleSwitch() {
     } catch (err) {
         showError(explain(err));
         // si la llave faltaba, que la pantalla vuelva a preguntar el estado real al servidor
+        if (err.status === 409) { await load(); showError(explain(err)); renderAll(); }
+    }
+}
+
+// ---- el interruptor del chat entre personas (lote 4; aparte del de Conecta, apagado por omisión; usa la misma hoja de abrir o cerrar) --------------------------------
+function renderPeople() {
+    const on = state.peopleEnabled;
+    const badge = $('lr-people-state');
+    badge.textContent = t(on ? 'admin.connectOpen' : 'admin.connectClosed');
+    badge.classList.toggle('on', on);
+    const btn = $('lr-people-btn');
+    btn.textContent = t(on ? 'admin.connectPeopleCloseBtn' : 'admin.connectPeopleOpenBtn');
+    const blocks = !on && state.loaded && !state.keyReady; // abrir sin la llave de cifrado no se puede (el servidor también lo rechaza con 409)
+    btn.disabled = !state.can.toggle || blocks;
+    btn.title = !state.can.toggle ? noLeafTitle() : (blocks ? t(state.keyState === 'bad' ? 'admin.connectKeyBad' : 'admin.connectKeyMissing') : '');
+    $('lr-people-locked').hidden = !!state.can.toggle;
+}
+async function togglePeople() {
+    const opening = !state.peopleEnabled;
+    const ok = await confirmBox(t(opening ? 'admin.connectPeopleConfirmOpenTitle' : 'admin.connectPeopleConfirmCloseTitle'), t(opening ? 'admin.connectPeopleConfirmOpenText' : 'admin.connectPeopleConfirmCloseText'), t(opening ? 'admin.connectPeopleOpenBtn' : 'admin.connectPeopleCloseBtn'));
+    if (!ok) return;
+    try {
+        const out = await call('PUT', `${API}/people-switch`, { enabled: opening });
+        state.peopleEnabled = !!out.peopleEnabled;
+        showError('');
+        renderAll();
+        Dashboard.showToast(t(state.peopleEnabled ? 'admin.connectPeopleOpened' : 'admin.connectPeopleClosedToast'), 'success');
+    } catch (err) {
+        showError(explain(err));
         if (err.status === 409) { await load(); showError(explain(err)); renderAll(); }
     }
 }
@@ -320,6 +349,7 @@ async function toggleHandled(r) {
 function renderAll() {
     renderKey();
     renderSwitch();
+    renderPeople();
     renderCap();
     renderTotals();
     renderTable();
@@ -331,6 +361,7 @@ Dashboard.registerSaasTableHistory(REPORTS_KEY, 'main.changeHistoryTitle', Dashb
 
 function wire() {
     $('lr-switch-btn').addEventListener('click', toggleSwitch);
+    $('lr-people-btn').addEventListener('click', togglePeople);
     $('lr-cap-btn').addEventListener('click', editCap);
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);

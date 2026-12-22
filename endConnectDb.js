@@ -16,6 +16,7 @@ const cn = require('./endConnect');
 const { fromEnv } = require('./fieldCrypto');
 
 const SWITCH_KEY = 'mi_connect_enabled';
+const PEOPLE_SWITCH_KEY = require('./endConnectPeople').SWITCH_KEY; // 'mi_connect_people_enabled'
 
 module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOverride } = {}) {
     // La llave se lee UNA vez, del entorno (o la pasa una prueba). Nunca se guarda en otro lado ni se escribe en logs.
@@ -75,11 +76,11 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
             updated_at   TEXT NOT NULL,
             PRIMARY KEY (person_id, client_id)
         );
-        -- Piezas 6 y 7 (lote 3): lo que SOLO ve la persona. Apodo CIFRADO; color/fondo de una lista corta; fijar; silenciar hasta una hora. kind = 'biz' (ref_id = client_id) o 'space' (ref_id = id del espacio).
+        -- Piezas 6 y 7 (lote 3): lo que SOLO ve la persona. Apodo CIFRADO; color/fondo de una lista corta; fijar; silenciar hasta una hora. kind = 'biz' (ref_id = client_id), 'space' (ref_id = id del espacio) o, desde el lote 4, 'person' (ref_id = id de la conexión con esa persona).
         CREATE TABLE IF NOT EXISTS ec_conn_chat_prefs (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,
             person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
-            kind       TEXT NOT NULL CHECK (kind IN ('biz', 'space')),
+            kind       TEXT NOT NULL CHECK (kind IN ('biz', 'space', 'person')),
             ref_id     INTEGER NOT NULL,
             nick       TEXT NOT NULL DEFAULT '',
             color      TEXT NOT NULL DEFAULT '',
@@ -120,11 +121,28 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
         );
     `);
 
+    // Lote 4 (pieza 8): una conversación con otra PERSONA también se personaliza. SQLite no cambia un CHECK: en una base que ya tenía la tabla se reconstruye UNA vez (mismas columnas, mismo orden, mismos datos).
+    const prefsSql = (db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'ec_conn_chat_prefs'").get() || {}).sql || '';
+    if (prefsSql && !prefsSql.includes("'person'")) {
+        db.transaction(() => {
+            db.exec(prefsSql.replace('ec_conn_chat_prefs', 'ec_conn_chat_prefs_new').replace("('biz', 'space')", "('biz', 'space', 'person')"));
+            db.exec('INSERT INTO ec_conn_chat_prefs_new SELECT * FROM ec_conn_chat_prefs; DROP TABLE ec_conn_chat_prefs; ALTER TABLE ec_conn_chat_prefs_new RENAME TO ec_conn_chat_prefs;');
+        })();
+    }
+    // Lote 4: los reportes también pueden ser de una PERSONA (kind = 'person'; el equipo ve su número, nunca su celular ni quién reportó)
+    const repCols = db.prepare('PRAGMA table_info(ec_conn_reports)').all().map((c) => c.name);
+    if (!repCols.includes('kind')) db.exec("ALTER TABLE ec_conn_reports ADD COLUMN kind TEXT NOT NULL DEFAULT 'biz'");
+    if (!repCols.includes('target_person_id')) db.exec('ALTER TABLE ec_conn_reports ADD COLUMN target_person_id INTEGER REFERENCES ec_persons(id) ON DELETE SET NULL');
+
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     const readSetting = (key) => { const r = db.prepare('SELECT value FROM system_state WHERE key = ?').get(key); return r ? r.value : null; };
     const writeSetting = (key, value) => db.prepare('INSERT INTO system_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value));
     const isEnabled = () => readSetting(SWITCH_KEY) === '1';
     function setEnabled(on) { writeSetting(SWITCH_KEY, on ? '1' : '0'); return isEnabled(); }
+    // Lote 4: el chat de persona con persona tiene su PROPIO interruptor (apagado por omisión): se abre aparte de Conecta, después de la revisión del abogado. Solo vale con Conecta abierto.
+    const peopleEnabled = () => isEnabled() && readSetting(PEOPLE_SWITCH_KEY) === '1';
+    const peopleSwitchOn = () => readSetting(PEOPLE_SWITCH_KEY) === '1';
+    function setPeopleEnabled(on) { writeSetting(PEOPLE_SWITCH_KEY, on ? '1' : '0'); return peopleSwitchOn(); }
     const cryptoReady = () => fc.ready();
     const cryptoState = () => fc.state();
 
@@ -318,9 +336,9 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
     const AAD_NOTE = (id) => `ec_conn_reports|note|${id}`;
     const mapPref = (r) => (r ? { kind: r.kind, refId: r.ref_id, nick: r.nick ? fc.open(r.nick, AAD_NICK(r.id)) : '', color: r.color, bg: r.bg, pin: r.pinned === 1, muteUntil: r.mute_until, muted: cn.muteActive(r.mute_until) } : null);
     const getPref = (personId, kind, refId) => mapPref(db.prepare('SELECT * FROM ec_conn_chat_prefs WHERE person_id = ? AND kind = ? AND ref_id = ?').get(Number(personId) || 0, kind, Number(refId) || 0));
-    // Todo lo personalizado de la persona: { biz: { [clientId]: pref }, space: { [spaceId]: pref } } (solo las que tienen algo distinto a lo de fábrica)
+    // Todo lo personalizado de la persona: { biz: { [clientId]: pref }, space: { [spaceId]: pref }, person: { [id de la conexión]: pref } } (solo las que tienen algo distinto a lo de fábrica)
     function listPrefs(personId) {
-        const out = { biz: {}, space: {} };
+        const out = { biz: {}, space: {}, person: {} };
         for (const r of db.prepare('SELECT * FROM ec_conn_chat_prefs WHERE person_id = ?').all(Number(personId) || 0)) {
             const p = mapPref(r);
             if (!p.nick && !p.color && !p.bg && !p.pin && !p.muted) continue;
@@ -362,9 +380,17 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
             return { blocked: true, fresh, reportId, reported: reportId > 0 };
         })();
     }
+    // Lote 4: reportar a una PERSONA (al bloquearla). El equipo ve «Persona #número» y el motivo, nunca el celular ni quién reportó. Un reporte por cada bloqueo nuevo.
+    function reportPerson(personId, targetId, { reason, note = '' }) {
+        const now = nowIso(); const tid = Number(targetId) || 0;
+        const info = db.prepare("INSERT INTO ec_conn_reports (person_id, client_id, business_name, reason, note, created_at, kind, target_person_id) VALUES (?, NULL, ?, ?, '', ?, 'person', ?)").run(Number(personId) || 0, `Persona #${tid}`, reason, now, tid);
+        const id = Number(info.lastInsertRowid);
+        if (note) db.prepare('UPDATE ec_conn_reports SET note = ? WHERE id = ?').run(fc.seal(note, AAD_NOTE(id)), id);
+        return id;
+    }
     const unblockBusiness = (personId, clientId) => db.prepare('DELETE FROM ec_conn_blocks WHERE person_id = ? AND client_id = ?').run(Number(personId) || 0, Number(clientId) || 0).changes > 0;
     // Los reportes para la pantalla del equipo de Umbral: SIN quién reportó (solo fecha, negocio, motivo y nota)
-    const mapReport = (r) => ({ id: r.id, at: r.created_at, businessName: r.business_name, reason: r.reason, note: r.note ? fc.open(r.note, AAD_NOTE(r.id)) : '', handled: !!r.handled_at, handledAt: r.handled_at, handledBy: r.handled_by });
+    const mapReport = (r) => ({ id: r.id, at: r.created_at, kind: r.kind === 'person' ? 'person' : 'biz', businessName: r.business_name, reason: r.reason, note: r.note ? fc.open(r.note, AAD_NOTE(r.id)) : '', handled: !!r.handled_at, handledAt: r.handled_at, handledBy: r.handled_by });
     const listReports = (limit = 200) => db.prepare('SELECT * FROM ec_conn_reports ORDER BY id DESC LIMIT ?').all(Math.max(1, Math.min(500, Number(limit) || 200))).map(mapReport);
     const getReport = (id) => { const r = db.prepare('SELECT * FROM ec_conn_reports WHERE id = ?').get(Number(id) || 0); return r ? mapReport(r) : null; };
     function setReportHandled(id, handled, by = '', nowMs = Date.now()) {
@@ -427,13 +453,13 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
     const dataCounts = (personId) => ({ threads: db.prepare('SELECT COUNT(*) AS n FROM ec_conn_threads WHERE person_id = ?').get(Number(personId) || 0).n, blocks: db.prepare('SELECT COUNT(*) AS n FROM ec_conn_blocks WHERE person_id = ?').get(Number(personId) || 0).n });
 
     return {
-        SWITCH_KEY, crypto: fc, isEnabled, setEnabled, cryptoReady, cryptoState, getThread, getThreadById, linkOf, ensureThread, addMessage, sentToday, listMessages, listAfter, markRead,
+        SWITCH_KEY, PEOPLE_SWITCH_KEY, crypto: fc, isEnabled, setEnabled, peopleEnabled, peopleSwitchOn, setPeopleEnabled, cryptoReady, cryptoState, getThread, getThreadById, linkOf, ensureThread, addMessage, sentToday, listMessages, listAfter, markRead,
         inboxOfPerson, unreadForPerson, inboxOfBusiness, unreadForBusiness, threadOfBusiness, aggregate, dataCounts,
         // pieza 2 (comunicados con «Enterado») y pieza 3 (avisos de mensajes)
         annCap, setAnnCap, annSentThisMonth, audienceOf, createAnnouncement, listAnnouncementsOfBusiness, getAnnouncementOfBusiness, retireAnnouncement, listAnnouncementsOfPerson, getAnnouncementOfPerson, markEnterado, pendingAnnouncementsOf,
         levelOf, setLevel, unreadMessageNotices,
         // piezas 6 y 7 (lote 3): personalizar, bloquear y reportar, estado y «No molestar»
-        getPref, listPrefs, setPref, mutedNow, searchMessages, isBlocked, blockedIds, blockBusiness, unblockBusiness, reportsSince, listReports, getReport, setReportHandled, reportCounts, getStatus, setStatus, dndActive,
+        getPref, listPrefs, setPref, mutedNow, searchMessages, isBlocked, blockedIds, blockBusiness, reportPerson, unblockBusiness, reportsSince, listReports, getReport, setReportHandled, reportCounts, getStatus, setStatus, dndActive,
     };
 };
 module.exports.SWITCH_KEY = SWITCH_KEY;

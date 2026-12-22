@@ -35,7 +35,7 @@ const TEXT = {
         apptConfirmed: 'Tu cita fue confirmada', apptCancelled: 'El negocio canceló tu cita', space: 'Espacios', learn: 'Video nuevo', support: 'Soporte', phrase: 'Frase del día', offer: 'Promoción nueva', celebration: 'Hoy es una celebración', reminder: 'Te lo quería recordar',
         supportKinds: { reply: 'Soporte respondió tu solicitud.', confirm: 'Tu solicitud está por confirmar: ¿ya quedó resuelto?', closed: 'Tu solicitud se cerró.' },
         notes: 'Notas',
-        connectMsg: (biz) => `${biz} te escribió.`, connectAnn: (biz) => `${biz} te mandó un comunicado.`, connectSpace: (name) => `Hay mensajes nuevos en ${name}.`,
+        connectMsg: (biz) => `${biz} te escribió.`, connectAnn: (biz) => `${biz} te mandó un comunicado.`, connectSpace: (name) => `Hay mensajes nuevos en ${name}.`, connectPerson: (name) => `${name} te escribió.`,
         training: 'Capacitación',
         trainingKinds: { invite: 'Alguien te dio un plan de capacitación. Ábrelo para aceptarlo o no.', accepted: 'Alguien aceptó tu plan de capacitación.', completed: 'Alguien terminó tu plan de capacitación.', submitted: 'Alguien entregó algo de tu plan de capacitación para que lo califiques.', graded: 'Te calificaron una entrega de capacitación.', returned: 'Te pidieron corregir una entrega de capacitación.', sign: 'Ya puedes firmar un certificado de capacitación.' },
         notesKinds: { shared: 'Alguien compartió contigo una nota.', joined: 'Alguien aceptó tu invitación a una nota.', items: 'Alguien marcó pendientes en una nota que compartes.', edited: 'Alguien cambió una nota que compartes.', removed: 'Ya no tienes acceso a una nota.', left: 'Alguien salió de una nota que compartes.', role: 'Cambió tu permiso en una nota.' },
@@ -55,7 +55,7 @@ const TEXT = {
         apptConfirmed: 'Your appointment was confirmed', apptCancelled: 'The business cancelled your appointment', space: 'Spaces', learn: 'New video', support: 'Support', phrase: 'Phrase of the day', offer: 'New promotion', celebration: 'Today is a celebration', reminder: 'A reminder you asked for',
         supportKinds: { reply: 'Support answered your request.', confirm: 'Your request is waiting for you: is it solved now?', closed: 'Your request was closed.' },
         notes: 'Notes',
-        connectMsg: (biz) => `${biz} wrote to you.`, connectAnn: (biz) => `${biz} sent you an announcement.`, connectSpace: (name) => `New messages in ${name}.`,
+        connectMsg: (biz) => `${biz} wrote to you.`, connectAnn: (biz) => `${biz} sent you an announcement.`, connectSpace: (name) => `New messages in ${name}.`, connectPerson: (name) => `${name} wrote to you.`,
         training: 'Training',
         trainingKinds: { invite: 'Someone gave you a training plan. Open it to accept it or not.', accepted: 'Someone accepted your training plan.', completed: 'Someone finished your training plan.', submitted: 'Someone handed in something from your training plan for you to grade.', graded: 'A training hand-in of yours was graded.', returned: 'You were asked to fix a training hand-in.', sign: 'You can now sign a training certificate.' },
         notesKinds: { shared: 'Someone shared a note with you.', joined: 'Someone accepted your invitation to a note.', items: 'Someone checked items in a note you share.', edited: 'Someone changed a note you share.', removed: 'You no longer have access to a note.', left: 'Someone left a note you share.', role: 'Your permission on a note changed.' },
@@ -111,6 +111,7 @@ function fullMessage(n, lang) {
         if (n.kind === 'announcement') return { title: '', body: n.level === 'full' && n.title ? clip(`${biz}: ${n.title}`, 140) : t.connectAnn(biz) };
         if (n.kind === 'message') return { title: '', body: n.level === 'full' && n.preview ? clip(`${biz}: ${n.preview}`, 140) : t.connectMsg(biz) };
         if (n.kind === 'space-message') { const sp = clip(n.businessName, 60) || (lang === 'en' ? 'a space' : 'un espacio'); return { title: '', body: n.level === 'full' && n.preview ? clip(`${sp} · ${n.preview}`, 140) : t.connectSpace(sp) }; } // el nombre del ESPACIO; «completo» agrega quién y las primeras palabras (ella lo pidió para ese espacio)
+        if (n.kind === 'person-message') { const who = clip(n.businessName, 60) || (lang === 'en' ? 'Someone' : 'Alguien'); return { title: '', body: n.level === 'full' && n.preview ? clip(`${who}: ${n.preview}`, 140) : t.connectPerson(who) }; } // lote 4: una persona conectada (el nombre de su perfil, nunca su celular)
         return null;
     }
     return null;
@@ -176,7 +177,7 @@ module.exports = function registerEndPersonsPush(app, deps) {
         const sepFull = full.length <= FULL_MAX ? full : []; // más de 3 completos juntos: un solo aviso que dice cuántos
         const count = one.length + (full.length <= FULL_MAX ? 0 : full.length);
         sepFull.forEach((x) => {
-            const tag = x.n.source === 'connect' && x.n.kind === 'message' ? `mi-cn-${Number(x.n.clientId) || 0}` : x.n.source === 'connect' && x.n.kind === 'space-message' ? `mi-cs-${Number(x.n.spaceId) || 0}` : `mi-${String(x.n.key).replace(/[^a-z0-9:_-]/gi, '').slice(0, 40)}`; // un mensaje nuevo del mismo negocio reemplaza al anterior en la pantalla de bloqueo
+            const tag = x.n.source === 'connect' && x.n.kind === 'message' ? `mi-cn-${Number(x.n.clientId) || 0}` : x.n.source === 'connect' && x.n.kind === 'space-message' ? `mi-cs-${Number(x.n.spaceId) || 0}` : x.n.source === 'connect' && x.n.kind === 'person-message' ? `mi-cp-${Number(x.n.linkId) || 0}` : `mi-${String(x.n.key).replace(/[^a-z0-9:_-]/gi, '').slice(0, 40)}`; // un mensaje nuevo del mismo negocio reemplaza al anterior en la pantalla de bloqueo
             fire(devices, (lang) => ({ ...(fullMessage(x.n, lang) || generic(lang, 1)), tag, category: x.n.source }));
         });
         if (count) fire(devices, (lang) => ({ ...generic(lang, count), tag: 'mi-notice', category: 'notice' }));

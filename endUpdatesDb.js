@@ -516,6 +516,30 @@ const SEEDS = [
         },
     },
     {
+        key: 'actividad-filtros-servicios-2026-12-23', authorizedAt: '2026-12-22T09:20:00Z', liveAt: '2026-12-22T09:20:00Z', scopes: ['app2'],
+        title: { es: 'Actividad: ahora también filtra por Notas, Calendario y Consejos', en: 'Activity: you can now also filter by Notes, Calendar and Tips' },
+        what: {
+            es: 'En Actividad, la hoja «Filtros» tiene tres servicios más en «Servicio»: Notas, Calendario y Consejos. Ya salen sus tarjetas: cuando creas o cambias una nota, lista, plan o evento de Notas; cuando creas o cambias un evento del Calendario; y cuando guardas un consejo o marcas «Me sirvió». Solo ves los servicios que tienes abiertos. Las tarjetas nunca llevan el texto de tus notas ni montos, y también aparecen en la capa «Actividad» del Calendario.',
+            en: 'In Activity, the “Filters” sheet has three more services under “Service”: Notes, Calendar and Tips. Their cards now show up: when you create or change a note, list, plan or event in Notes; when you create or change a Calendar event; and when you save a tip or mark “It helped me”. You only see the services you have open. The cards never carry the text of your notes or any amounts, and they also appear in the “Activity” layer of the Calendar.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo lo que hiciste en Notas, Calendario y Consejos.', 'Filtras por un solo servicio con un toque.', 'Tus notas no se muestran: solo que las creaste o cambiaste.', 'Solo salen los servicios que tienes abiertos.'],
+            en: ['See at a glance what you did in Notes, Calendar and Tips.', 'Filter by a single service with one tap.', 'Your notes are not shown: only that you created or changed them.', 'Only the services you have open show up.'],
+        },
+    },
+    {
+        key: 'facturas-visor-pdf-2026-12-23', authorizedAt: '2026-12-22T09:35:00Z', liveAt: '2026-12-22T09:35:00Z', scopes: ['app2'],
+        title: { es: 'Facturas: ahora ves el PDF de tu factura dentro de la app', en: 'Invoices: you can now see your invoice PDF inside the app' },
+        what: {
+            es: 'En los documentos de un gasto, al tocar «Ver» en una factura (PDF), o en un ticket que subiste como PDF, ya se abre en la misma pantalla donde ves las fotos, sin descargarlo antes. Si tu teléfono no puede mostrar un PDF dentro de la app, te lo dice y te deja tocar «Abrir» para verlo en el visor de tu teléfono, o «Descargar» para guardarlo. El XML se sigue descargando. Tus archivos siguen protegidos y solo tú los ves.',
+            en: 'In an expense’s documents, tapping “View” on an invoice (PDF), or on a receipt you uploaded as a PDF, now opens it on the same screen where you see photos, without downloading it first. If your phone cannot show a PDF inside the app, it tells you and lets you tap “Open” to see it in your phone’s viewer, or “Download” to save it. The XML is still downloaded. Your files stay protected and only you can see them.',
+        },
+        benefits: {
+            es: ['Revisas tu factura sin salir de la app.', 'Los mismos botones que con las fotos: reemplazar o borrar.', 'Si tu teléfono no la muestra aquí, «Abrir» la ve en su propio visor.', 'No se instala nada ni se usa ningún servicio externo.'],
+            en: ['Check your invoice without leaving the app.', 'The same buttons as with photos: replace or delete.', 'If your phone does not show it here, “Open” sees it in its own viewer.', 'Nothing to install and no outside service is used.'],
+        },
+    },
+    {
         key: 'activos-por-colocar-2026-12-23', authorizedAt: '2026-12-22T09:10:00Z', liveAt: '2026-12-22T09:10:00Z', scopes: ['web'],
         title: { es: 'Operaciones: «Activos por colocar» te dice qué ya puedes poner en el Layout', en: 'Operations: “Assets to place” tells you what you can already put in the Layout' },
         what: {
@@ -549,6 +573,18 @@ const SEEDS = [
         benefits: {
             es: ['Dejas el idioma o el estilo de toda tu compañía en un solo lugar.', 'Quien ya eligió lo suyo lo conserva, salvo lo que marques con candado.', 'Cada selección solo se ofrece donde existe: Web, App o las dos.', 'Ves lo que falta por llegar: lo que dice «Próximamente».'],
             en: ['You set the language or style for your whole company in one place.', 'Whoever already chose their own keeps it, except what you lock.', 'Each choice is only offered where it exists: Web, App or both.', 'You see what is still to come: whatever says “Coming soon”.'],
+        },
+    },
+    {
+        key: 'soporte-una-ventana-2026-12-23', authorizedAt: '2026-12-23T12:00:00Z', liveAt: '2026-12-23T12:00:00Z', scopes: ['web'],
+        title: { es: 'Soporte: una sola ventana a la vez y «Cargando…» al instante', en: 'Support: one window at a time and an instant “Loading…”' },
+        what: {
+            es: 'En Soporte, cuando abres una ventana o panel (la solicitud de soporte, el «¿Qué pasó?» de un aviso, o «Subir de nivel», «Devolver» y «Marcar como resuelto» de un caso), la que estaba abierta se cierra sola: ya no se encima una sobre otra ni se queda la pantalla pasmada. Lo que escribías en la solicitud queda de borrador. Si la otra ventana todavía está enviando, te avisa y espera a que termine. Además, «Pedir soporte» muestra «Cargando…» enseguida si tarda en abrir.',
+            en: 'In Support, when you open a window or panel (the support request, the “What happened?” of a notice, or “Move up a level”, “Send back” and “Mark as solved” of a case), the one that was open closes by itself: they no longer pile up and the screen no longer looks frozen. What you were writing in the request is kept as a draft. If the other window is still sending, you are told and it waits until it finishes. Also, “Ask for support” shows “Loading…” right away if it takes a moment to open.',
+        },
+        benefits: {
+            es: ['Ya no se encima una ventana sobre otra.', 'Lo que escribías queda de borrador: no se pierde.', 'Si algo se está enviando, te avisa en vez de quedarse pasmado.', 'Ves «Cargando…» al instante si la solicitud tarda en abrir.'],
+            en: ['One window no longer piles on top of another.', 'What you were writing is kept as a draft: it is not lost.', 'If something is being sent, you are told instead of the screen freezing.', 'You see “Loading…” right away if the request takes a moment to open.'],
         },
     },
 ];

@@ -7,6 +7,8 @@
 //     inv    ec_inv_expenses (gastos con factura: estado y plazo) y ec_inv_mail_req (pedidos de factura por correo)
 //     adv    ec_adv_requests (adelantos de quincena)            loan  ec_loan_requests (solicitudes de préstamo)
 //     opp    ec_opp_interests (ofertas donde mostró interés)    space ec_space_log (solo lo que ella hizo o le hicieron, solo mientras es miembro)
+//     notes ec_notes (una tarjeta por nota, lista, plan o evento de Notas; sin el texto)   cal ec_cal_events (un evento del Calendario: título y día)   tips ec_tip_saves y ec_tip_useful (consejos que guardó o marcó «Me sirvió»)
+//     conn ec_conn_threads (una tarjeta por conversación, sin los mensajes) y ec_conn_ann_recipients (comunicados con «Enterado»)  (estos cuatro solo cuando el servicio está abierto para la persona)
 //     biz    ec_person_links (negocios ligados) y ec_person_events (negocios quitados)
 //     learn  ec_learn_seen (videos que marcó como vistos, de negocios que sigue ligados)
 //     acct   ec_person_events (PIN, sesiones cerradas, foto, ícono, celular verificado)
@@ -17,10 +19,11 @@
 // Lo único que ESCRIBE es logEvent (ec_person_events, hasta 300 por persona, se borra con la cuenta). Nunca lanza: un fallo al anotar no puede romper la acción de verdad.
 // ---------------------------------------------------------------------------
 // 2026-12-21 (Actividad como calendario y filtros): 'app' = App en el celular (aviso en un teléfono, ícono, nombre, instalación), 'phr' = la frase del día y 'upd' = actualizaciones del sistema; las dos últimas no viven en una tabla: las arma endActivityRoutes.js
-const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'biz', 'learn', 'acct', 'app', 'dates', 'phr', 'upd', 'note'];
+// 2026-12-23: notes (Notas), cal (Calendario), tips (Consejos) y conn (Conecta) se suman a «Mis servicios»; GPS no está aquí porque todavía no guarda nada (es «Próximamente»)
+const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'notes', 'cal', 'tips', 'conn', 'biz', 'learn', 'acct', 'app', 'dates', 'phr', 'upd', 'note'];
 // Los SIETE TIPOS que ve la persona (cada uno con su color) y el SERVICIO de cada fuente (solo los de «Mis servicios»). Un tipo junta varias categorías; el tipo de un aviso de la campana se decide por su origen (endActivityRoutes.js)
 const TYPES = ['sv', 'al', 'ce', 'fr', 'ac', 'pe', 'ap'];
-const SVCS = ['fin', 'inv', 'space', 'loan', 'opp'];
+const SVCS = ['fin', 'inv', 'space', 'loan', 'opp', 'notes', 'cal', 'tips', 'conn'];
 // Lo que se anota en ec_person_events y a qué categoría pertenece (cualquier otro tipo se rechaza)
 const EVENT_CAT = {
     account_created: 'acct', pin_set: 'acct', pin_changed: 'acct', pin_reset_code: 'acct', pin_reset_support: 'acct', sessions_closed: 'acct', photo_set: 'acct', photo_removed: 'acct', photo_deleted: 'acct', lock_settings: 'acct', push_on: 'app', push_off: 'app', push_prefs: 'app', icon_set: 'app', icon_removed: 'app', phone_verified: 'acct', support_sent: 'acct', support_reply: 'acct', support_resolved: 'acct', support_reopened: 'acct', app_installed: 'app', app_renamed: 'app', profile_basic: 'acct', profile_about: 'acct', profile_invest: 'acct', profile_entity: 'acct',
@@ -146,6 +149,29 @@ module.exports = function createEndActivityDb(db) {
                     params: { spaceId: r.space_id, spaceName: r.space_name, currency: r.space_currency || 'MXN', mine, aboutMe: r.subject_id === ctx.personId },
                 };
             } },
+        // Notas, Calendario, Consejos y Conecta (2026-12-23): solo lo que cada servicio YA guarda con su hora; nada de textos ni de mensajes. Cada uno solo sale si el servicio está abierto para la persona (ctx.notesVisible…).
+        // La hora se corta a segundos («…Z») para que el cursor de «Mostrar más» no repita tarjetas cuando la tabla guarda milisegundos.
+        // Notas: una tarjeta por nota/lista/plan/evento (la hora es la del último cambio); «made» = nunca se ha vuelto a guardar (se dice «Creaste» y no «Cambiaste»). Solo las PROPIAS (person_id): lo que otra persona comparte no es actividad de esta
+        { id: 'notes', type: 'sv', svc: 'notes', cat: 'notes', fmt: 'A', gate: (ctx) => !!ctx.notesVisible, from: 'ec_notes', base: 'person_id = ?', baseArgs: (p) => [p], ts: "(substr(updated_at, 1, 19) || 'Z')", key: "('nt:' || id)",
+            select: 'id, kind, title, status, created_at, updated_at',
+            map: (r) => ({ kind: 'notes_item', status: r.status, attn: false, target: { service: 'notes' }, params: { title: r.title || '', nkind: r.kind, made: String(r.created_at).slice(0, 19) === String(r.updated_at).slice(0, 19) } }) },
+        { id: 'cal', type: 'sv', svc: 'cal', cat: 'cal', fmt: 'A', gate: (ctx) => !!ctx.calendarVisible, from: 'ec_cal_events', base: 'person_id = ?', baseArgs: (p) => [p], ts: "(substr(updated_at, 1, 19) || 'Z')", key: "('ca:' || id)",
+            select: 'id, title, day, end_day, start_time, created_at, updated_at',
+            map: (r) => ({ kind: 'cal_event', attn: false, target: { service: 'cal' }, params: { title: r.title || '', day: r.day, endDay: r.end_day || '', time: r.start_time || '', made: String(r.created_at).slice(0, 19) === String(r.updated_at).slice(0, 19) } }) },
+        // Consejos: lo que la persona HIZO (guardar, «Me sirvió»); solo de consejos que siguen publicados. Lo que leyó no entra: la tabla guarda nada más los últimos y los reescribe cada vez
+        { id: 'tip_save', type: 'sv', svc: 'tips', cat: 'tips', fmt: 'A', gate: (ctx) => !!ctx.tipsVisible, from: 'ec_tip_saves s JOIN umbral_tips t ON t.id = s.tip_id', base: "s.person_id = ? AND t.status = 'published'", baseArgs: (p) => [p], ts: 's.at', key: "('tps:' || s.tip_id)",
+            select: 's.tip_id AS id, t.title_es AS title_es, t.title_en AS title_en',
+            map: (r) => ({ kind: 'tip_saved', attn: false, target: { service: 'tips' }, params: { titleEs: r.title_es || '', titleEn: r.title_en || '' } }) },
+        { id: 'tip_useful', type: 'sv', svc: 'tips', cat: 'tips', fmt: 'A', gate: (ctx) => !!ctx.tipsVisible, from: 'ec_tip_useful u JOIN umbral_tips t ON t.id = u.tip_id', base: "u.person_id = ? AND t.status = 'published'", baseArgs: (p) => [p], ts: 'u.at', key: "('tpu:' || u.tip_id)",
+            select: 'u.tip_id AS id, t.title_es AS title_es, t.title_en AS title_en',
+            map: (r) => ({ kind: 'tip_useful', attn: false, target: { service: 'tips' }, params: { titleEs: r.title_es || '', titleEn: r.title_en || '' } }) },
+        // Conecta (hoy APAGADO para todas las personas: la puerta es ctx.connectVisible): una tarjeta por conversación con un negocio (la hora es la del último mensaje; NUNCA el texto) y una por cada comunicado donde dio «Enterado». Los negocios que bloqueó no salen.
+        { id: 'conn_thread', type: 'sv', svc: 'conn', cat: 'conn', fmt: 'A', gate: (ctx) => !!ctx.connectVisible, from: 'ec_conn_threads', base: 'person_id = ? AND client_id NOT IN (SELECT client_id FROM ec_conn_blocks WHERE person_id = ?)', baseArgs: (p) => [p, p], ts: 'last_at', key: "('cn:' || id)",
+            select: 'id, client_id',
+            map: (r) => ({ kind: 'conn_thread', attn: false, target: { service: 'conn' }, params: {}, clientId: r.client_id }) },
+        { id: 'conn_ack', type: 'sv', svc: 'conn', cat: 'conn', fmt: 'A', gate: (ctx) => !!ctx.connectVisible, from: 'ec_conn_ann_recipients r JOIN ec_conn_announcements a ON a.id = r.announcement_id', base: "r.person_id = ? AND r.enterado_at <> '' AND a.client_id NOT IN (SELECT client_id FROM ec_conn_blocks WHERE person_id = ?)", baseArgs: (p) => [p, p], ts: 'r.enterado_at', key: "('cna:' || a.id)",
+            select: 'a.id AS id, a.client_id AS client_id',
+            map: (r) => ({ kind: 'conn_ack', attn: false, target: { service: 'conn' }, params: {}, clientId: r.client_id }) },
         // Negocios ligados (los que ya se quitaron quedan en ec_person_events)
         { id: 'biz_link', type: 'al', svc: '', cat: 'biz', fmt: 'A', from: 'ec_person_links', base: 'person_id = ?', baseArgs: (p) => [p], ts: 'created_at', key: "('biz:' || id)",
             select: 'id, client_id',

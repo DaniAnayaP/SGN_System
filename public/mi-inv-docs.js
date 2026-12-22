@@ -47,7 +47,7 @@ const TXT = {
         i_e_STORAGE_FULL: 'Se llenó tu espacio de documentos. Descarga y borra los viejos para subir más.',
         dc_del_title: '¿Borrar «{name}»?', dc_del_body: 'Se borra de SGN y no se puede recuperar. Si quieres conservarlo, descárgalo antes. Los demás documentos del gasto no se tocan.', dc_del_dl: 'Descargar antes', dc_del_yes: 'Sí, borrar', dc_deleted: 'Documento borrado.', dc_saved: 'Documento guardado.',
         dc_more_title: 'Opciones de «{name}»',
-        dc_v_back: 'Documentos', dc_v_zoom: 'Acercar', dc_v_unzoom: 'Alejar', dc_v_prev: 'Anterior', dc_v_next: 'Siguiente', dc_v_loading: 'Cargando…', dc_v_pdf: 'Los PDF se descargan para abrirlos en el visor de tu teléfono.', dc_v_err: 'No se pudo abrir este documento.', dc_v_alt: 'Documento del gasto',
+        dc_v_back: 'Documentos', dc_v_zoom: 'Acercar', dc_v_unzoom: 'Alejar', dc_v_prev: 'Anterior', dc_v_next: 'Siguiente', dc_v_loading: 'Cargando…', dc_v_pdf: 'Si tu teléfono no muestra el PDF aquí, toca «Abrir» para verlo en su propio visor.', dc_v_open: 'Abrir', dc_v_pdf_title: 'Vista del PDF', dc_v_nopdf: 'Este navegador no muestra PDF dentro de la app. Toca «Abrir» para verlo en su visor o «Descargar» para guardarlo.', dc_v_err: 'No se pudo abrir este documento.', dc_v_alt: 'Documento del gasto',
         dc_space_link: 'Tu espacio: {used} de {max} · Ver', dc_space_title: 'Mi espacio', dc_space_of: '{used} de {max}', dc_space_pct: '{n} % usado', dc_space_almost: 'Casi lleno', dc_space_full: 'Lleno', dc_space_ok: 'Con espacio', dc_space_scale: 'Escala del espacio', dc_space_back: 'Mis datos',
         dc_br_title: 'Lo que más pesa', dc_br_photo: 'Fotos del gasto', dc_br_ticket: 'Tickets (compra y pago)', dc_br_pdf: 'Facturas (PDF)', dc_br_xml: 'XML', dc_br_n_one: '1 archivo', dc_br_n: '{n} archivos', dc_space_hint: 'Cuenta todo lo que subes a tus gastos: fotos, tickets, facturas y XML. Capturar gastos sigue funcionando aunque se llene.',
         dc_full_title: 'Tu espacio está lleno', dc_full_body: 'Usas {used} de {max}. Puedes seguir capturando gastos; para subir más documentos, libera espacio.', dc_almost_title: 'Tu espacio está casi lleno', dc_almost_body: 'Usas {used} de {max}. Puedes seguir subiendo.', dc_full_dl: 'Descargar y borrar viejos', dc_full_see: 'Ver mi espacio',
@@ -58,7 +58,7 @@ const TXT = {
         i_ev_doc_added: 'Documento agregado', i_ev_doc_replaced: 'Documento reemplazado', i_ev_doc_removed: 'Documento quitado',
         m_inv_doc_add: 'Agrega este documento al gasto: una foto, un archivo o una foto nueva con la cámara. Las fotos se reducen en tu teléfono antes de subir.', m_inv_doc_add_e: 'La foto del ticket de la gasolinera.',
         m_inv_doc_pick: 'Elige de dónde viene el documento: la cámara, la galería o un archivo.', m_inv_doc_pick_e: 'Tomar la foto en el momento.',
-        m_inv_doc_view: 'Abre el documento. Las fotos se ven a pantalla completa; los PDF se descargan.', m_inv_doc_view_e: 'Revisar que el ticket se lea bien.',
+        m_inv_doc_view: 'Abre el documento. Las fotos y los PDF se ven aquí mismo, a pantalla completa; el XML se descarga.', m_inv_doc_view_e: 'Revisar que el ticket se lea bien.', m_inv_doc_open: 'Abre el PDF en el visor de tu teléfono o de tu navegador, en otra pestaña, para verlo más grande o compartirlo.', m_inv_doc_open_e: 'Ver la factura completa con las herramientas de tu visor.',
         m_inv_doc_more: 'Abre las opciones de este documento: descargar, reemplazar o borrar.', m_inv_doc_more_e: 'Cambiar una foto borrosa.',
         m_inv_doc_dl: 'Baja una copia del documento a tu teléfono.', m_inv_doc_dl_e: 'Guardar el ticket fuera de la app.', m_inv_doc_replace: 'Cambia este documento por otro. El anterior se borra.', m_inv_doc_replace_e: 'La foto salió movida.',
         m_inv_doc_rm_ask: 'Pide confirmar antes de borrar este documento. No se puede recuperar.', m_inv_doc_rm_ask_e: 'Una foto que subiste por error.', m_inv_doc_rm_do: 'Borra el documento de SGN. Los demás documentos del gasto no se tocan.', m_inv_doc_rm_do_e: 'Quitar el ticket equivocado.',
@@ -88,7 +88,7 @@ const TXT = {
         i_e_STORAGE_FULL: 'Your document space is full. Download and delete old ones to upload more.',
         dc_del_title: 'Delete “{name}”?', dc_del_body: 'It is deleted from SGN and cannot be recovered. If you want to keep it, download it first. The other documents of the expense are not touched.', dc_del_dl: 'Download first', dc_del_yes: 'Yes, delete', dc_deleted: 'Document deleted.', dc_saved: 'Document saved.',
         dc_more_title: 'Options for “{name}”',
-        dc_v_back: 'Documents', dc_v_zoom: 'Zoom in', dc_v_unzoom: 'Zoom out', dc_v_prev: 'Previous', dc_v_next: 'Next', dc_v_loading: 'Loading…', dc_v_pdf: 'PDFs are downloaded so you can open them in your phone’s viewer.', dc_v_err: 'This document could not be opened.', dc_v_alt: 'Document of the expense',
+        dc_v_back: 'Documents', dc_v_zoom: 'Zoom in', dc_v_unzoom: 'Zoom out', dc_v_prev: 'Previous', dc_v_next: 'Next', dc_v_loading: 'Loading…', dc_v_pdf: 'If your phone does not show the PDF here, tap “Open” to see it in its own viewer.', dc_v_open: 'Open', dc_v_pdf_title: 'PDF preview', dc_v_nopdf: 'This browser does not show PDFs inside the app. Tap “Open” to see it in its viewer or “Download” to save it.', dc_v_err: 'This document could not be opened.', dc_v_alt: 'Document of the expense',
         dc_space_link: 'Your space: {used} of {max} · See', dc_space_title: 'My space', dc_space_of: '{used} of {max}', dc_space_pct: '{n} % used', dc_space_almost: 'Almost full', dc_space_full: 'Full', dc_space_ok: 'Space available', dc_space_scale: 'Space scale', dc_space_back: 'My data',
         dc_br_title: 'What takes the most', dc_br_photo: 'Expense photos', dc_br_ticket: 'Receipts (purchase and payment)', dc_br_pdf: 'Invoices (PDF)', dc_br_xml: 'XML', dc_br_n_one: '1 file', dc_br_n: '{n} files', dc_space_hint: 'It counts everything you upload to your expenses: photos, receipts, invoices and XML. Entering expenses keeps working even when it is full.',
         dc_full_title: 'Your space is full', dc_full_body: 'You use {used} of {max}. You can keep entering expenses; to upload more documents, free up space.', dc_almost_title: 'Your space is almost full', dc_almost_body: 'You use {used} of {max}. You can keep uploading.', dc_full_dl: 'Download and delete old ones', dc_full_see: 'See my space',
@@ -99,7 +99,7 @@ const TXT = {
         i_ev_doc_added: 'Document added', i_ev_doc_replaced: 'Document replaced', i_ev_doc_removed: 'Document removed',
         m_inv_doc_add: 'Adds this document to the expense: a photo, a file or a new photo with the camera. Photos are shrunk on your phone before uploading.', m_inv_doc_add_e: 'The photo of the gas station receipt.',
         m_inv_doc_pick: 'Choose where the document comes from: the camera, the gallery or a file.', m_inv_doc_pick_e: 'Taking the photo right away.',
-        m_inv_doc_view: 'Opens the document. Photos open full screen; PDFs are downloaded.', m_inv_doc_view_e: 'Checking that the receipt is readable.',
+        m_inv_doc_view: 'Opens the document. Photos and PDFs show right here, full screen; the XML is downloaded.', m_inv_doc_view_e: 'Checking that the receipt is readable.', m_inv_doc_open: 'Opens the PDF in your phone’s or browser’s own viewer, in another tab, to see it larger or share it.', m_inv_doc_open_e: 'Seeing the whole invoice with your viewer’s tools.',
         m_inv_doc_more: 'Opens the options of this document: download, replace or delete.', m_inv_doc_more_e: 'Changing a blurry photo.',
         m_inv_doc_dl: 'Saves a copy of the document on your phone.', m_inv_doc_dl_e: 'Keeping the receipt outside the app.', m_inv_doc_replace: 'Swaps this document for another one. The old one is deleted.', m_inv_doc_replace_e: 'The photo came out blurry.',
         m_inv_doc_rm_ask: 'Asks you to confirm before deleting this document. It cannot be recovered.', m_inv_doc_rm_ask_e: 'A photo you uploaded by mistake.', m_inv_doc_rm_do: 'Deletes the document from SGN. The other documents of the expense are not touched.', m_inv_doc_rm_do_e: 'Removing the wrong receipt.',
@@ -118,6 +118,10 @@ const TXT = {
 window.MiInvDocs = function MiInvDocs(deps) {
     const { H, I, S, T, esc, offline, err, bad, stamp, phoneKey, saveBlob, openDetail, loadDetail, reloadData } = deps;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
+    let pdfUrl = ''; // el PDF que se está viendo (una dirección blob: temporal; se libera al cerrar el visor)
+    const freePdf = () => { if (pdfUrl) { try { URL.revokeObjectURL(pdfUrl); } catch { /* ya liberada */ } pdfUrl = ''; } };
+    const isPdf = (d) => !!d && d.kind !== 'photo' && String(d.mime || '').toLowerCase() === 'application/pdf';
+    const canEmbedPdf = () => { try { return navigator.pdfViewerEnabled === true; } catch { return false; } }; // si el navegador puede mostrar un PDF dentro de la página (en varios celulares no)
     const Dc = { list: null, busy: {}, thumbs: new Map(), space: null, spaceLoading: false, viewer: null, sheet: null, page: '', from: null, pend: { items: [], n: 0, bytes: 0 }, jobs: 0, flushing: false };
 
     // ---- formato ----
@@ -241,7 +245,7 @@ window.MiInvDocs = function MiInvDocs(deps) {
     function refreshViewer(id) {
         const v = Dc.viewer; if (!v || v.id !== id || !Dc.list || Dc.list.id !== id) return;
         const cur1 = v.items[v.idx]; const docs = Dc.list.docs.filter((x) => x.kind === cur1.kind).sort((a, b) => a.number - b.number);
-        if (!docs.length) { Dc.viewer = null; return; }
+        if (!docs.length) { closeViewer(); return; }
         const same = v.items.length === docs.length && v.items.every((x, i) => x.number === docs[i].number && x.size === docs[i].size && x.createdAt === docs[i].createdAt);
         if (same) return;
         v.items = docs; v.idx = Math.max(0, docs.findIndex((x) => x.number === cur1.number)); viewerLoad();
@@ -326,7 +330,7 @@ window.MiInvDocs = function MiInvDocs(deps) {
             const out = await H.api('DELETE', docUrl(id, slot, slot === 'photo' ? number : 1));
             if (I.detail && I.detail.id === id && out.expense) I.detail.expense = out.expense;
             Dc.thumbs.delete(`${id}/${slot}/${number}`); touched(); H.toast(T('dc_deleted'));
-            if (Dc.viewer) { Dc.viewer = null; }
+            if (Dc.viewer) closeViewer();
             await loadList(id, true); reloadData(true); H.render();
         } catch (e) { if (!bad(e)) H.render(); }
     }
@@ -364,13 +368,21 @@ window.MiInvDocs = function MiInvDocs(deps) {
         const docs = (Dc.list && Dc.list.id === id ? Dc.list.docs : []);
         const d = docs.find((x) => x.kind === slot && x.number === Number(number));
         if (!d) return;
-        if (!/^image\//.test(d.mime || '')) { await saveFile(id, slot, number); return; } // PDF y XML: se descargan
+        if (!/^image\//.test(d.mime || '') && !isPdf(d)) { await saveFile(id, slot, number); return; } // el XML se descarga; las fotos y los PDF se ven aquí (2026-12-23: el PDF ya no se descarga)
         const items = slot === 'photo' ? docs.filter((x) => x.kind === 'photo').sort((a, b) => a.number - b.number) : [d];
-        Dc.viewer = { id, items, idx: Math.max(0, items.findIndex((x) => x.number === d.number && x.kind === d.kind)), src: '', loading: true, zoom: false, error: '' };
+        Dc.viewer = { id, items, idx: Math.max(0, items.findIndex((x) => x.number === d.number && x.kind === d.kind)), src: '', blob: null, loading: true, zoom: false, error: '' };
         H.render(); window.scrollTo(0, 0); await viewerLoad();
     }
+    function closeViewer() { freePdf(); Dc.viewer = null; }
     async function viewerLoad() {
-        const v = Dc.viewer; if (!v) return; const it = v.items[v.idx]; v.loading = true; v.error = ''; v.src = '';
+        const v = Dc.viewer; if (!v) return; const it = v.items[v.idx]; v.loading = true; v.error = ''; v.src = ''; v.blob = null; freePdf();
+        if (isPdf(it)) { // PDF: se baja con la sesión de la persona (nunca con una liga abierta) y se muestra desde una dirección blob: temporal
+            let blob = null;
+            try { const res = await H.rawGet(docUrl(v.id, it.kind, it.kind === 'photo' ? it.number : 1)); if (!res.ok) throw new Error('dl'); blob = new Blob([await res.blob()], { type: 'application/pdf' }); } catch { blob = null; }
+            if (Dc.viewer !== v || v.items[v.idx] !== it) return;
+            v.loading = false; v.blob = blob; if (blob) { pdfUrl = URL.createObjectURL(blob); v.src = pdfUrl; v.error = ''; } else v.error = T('dc_v_err');
+            H.render(); return;
+        }
         const url = await thumbOf(v.id, it.kind, it.number, true);
         if (Dc.viewer !== v) return;
         v.loading = false; v.src = url; v.error = url ? '' : T('dc_v_err'); H.render();
@@ -587,11 +599,15 @@ window.MiInvDocs = function MiInvDocs(deps) {
     function viewerView() {
         const v = Dc.viewer; const it = v.items[v.idx]; const e = cur();
         const cap = it.kind === 'photo' ? T('dc_ph_of', { i: v.idx + 1, n: v.items.length }) : kindName(it.kind);
+        const pdf = isPdf(it);
+        const stage = v.loading ? `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('dc_v_loading'))}"></div></div>` : v.error ? `<p class="mi-err" role="alert">${esc(v.error)}</p>`
+            : pdf ? (canEmbedPdf() ? `<iframe class="dc-pdf" src="${esc(v.src)}#view=FitH" title="${esc(T('dc_v_pdf_title'))}"></iframe>` : `<div class="dc-pdfcard">${ic('file')}<p>${esc(T('dc_v_nopdf'))}</p></div>`)
+            : `<img src="${esc(v.src)}" alt="${esc(T('dc_v_alt'))}" class="dc-img">`;
         return `<main class="mi-main dc-vmain"><div class="mi-card-title"><button type="button" class="mi-btn ghost small" data-act="inv-doc-viewer-back">‹ ${esc(T('dc_v_back'))}</button></div>
             <section class="mi-card dc-v" id="dc-viewer"><h2>${esc(cap)}</h2>${e ? `<p class="mi-muted" style="margin:0">${esc(e.merchant)} · ${esc(fmtSize(it.size))}</p>` : ''}
-            <div class="dc-stage ${v.zoom ? 'zoom' : ''}">${v.loading ? `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('dc_v_loading'))}"></div></div>` : v.error ? `<p class="mi-err" role="alert">${esc(v.error)}</p>` : `<img src="${esc(v.src)}" alt="${esc(T('dc_v_alt'))}" class="dc-img">`}</div>
+            <div class="dc-stage ${pdf ? 'pdf' : v.zoom ? 'zoom' : ''}">${stage}</div>${pdf && !v.loading && !v.error && canEmbedPdf() ? `<p class="mi-muted dc-pdfnote" style="margin:0">${esc(T('dc_v_pdf'))}</p>` : ''}
             ${v.items.length > 1 ? `<div class="dc-nav"><button type="button" class="mi-btn ghost" data-act="inv-doc-prev">‹ ${esc(T('dc_v_prev'))}</button><span class="dc-pager" aria-hidden="true">${v.items.map((_, i) => `<i class="${i === v.idx ? 'on' : ''}"></i>`).join('')}</span><button type="button" class="mi-btn ghost" data-act="inv-doc-next">${esc(T('dc_v_next'))} ›</button></div>` : ''}
-            <div class="dc-vacts"><button type="button" class="mi-btn ghost" data-act="inv-doc-zoom" aria-pressed="${v.zoom ? 'true' : 'false'}">${esc(T(v.zoom ? 'dc_v_unzoom' : 'dc_v_zoom'))}</button><button type="button" class="mi-btn ghost" data-act="inv-doc-dl" data-id="${esc(v.id)}" data-value="${esc(it.kind)}" data-n="${esc(it.number)}">${esc(T('dc_download'))}</button><button type="button" class="mi-btn ghost" data-act="inv-doc-replace" data-id="${esc(v.id)}" data-value="${esc(it.kind)}" data-n="${esc(it.number)}">${esc(T('dc_replace'))}</button><button type="button" class="mi-btn danger" data-act="inv-doc-rm-ask" data-id="${esc(v.id)}" data-value="${esc(it.kind)}" data-n="${esc(it.number)}">${esc(T('dc_delete'))}</button></div></section></main>`;
+            <div class="dc-vacts">${pdf ? `<button type="button" class="mi-btn" data-act="inv-doc-open" ${v.blob ? '' : 'disabled'}>${esc(T('dc_v_open'))}</button>` : `<button type="button" class="mi-btn ghost" data-act="inv-doc-zoom" aria-pressed="${v.zoom ? 'true' : 'false'}">${esc(T(v.zoom ? 'dc_v_unzoom' : 'dc_v_zoom'))}</button>`}<button type="button" class="mi-btn ghost" data-act="inv-doc-dl" data-id="${esc(v.id)}" data-value="${esc(it.kind)}" data-n="${esc(it.number)}">${esc(T('dc_download'))}</button><button type="button" class="mi-btn ghost" data-act="inv-doc-replace" data-id="${esc(v.id)}" data-value="${esc(it.kind)}" data-n="${esc(it.number)}">${esc(T('dc_replace'))}</button><button type="button" class="mi-btn danger" data-act="inv-doc-rm-ask" data-id="${esc(v.id)}" data-value="${esc(it.kind)}" data-n="${esc(it.number)}">${esc(T('dc_delete'))}</button></div></section></main>`;
     }
     // lo que espera en este teléfono (la tarjeta «Pendientes de subir»)
     function pendingBox() {
@@ -640,9 +656,13 @@ window.MiInvDocs = function MiInvDocs(deps) {
             case 'inv-doc-fopen': { const f = I.form; if (f) { fdocs(f).open = true; H.render(); } break; }
             case 'inv-doc-fadd': { const f = I.form; if (!f) break; fdocs(f); if (v === 'xml') formAdd('xml', 'file'); else if (v === 'pdf') formAdd('pdf', 'file'); else { Dc.sheet = { id: 0, slot: v, number: 'new', form: true }; S.modal = { type: 'inv-doc-sheet' }; H.render(); } break; }
             case 'inv-doc-fclear': { const f = I.form; if (!f || !f.docs) break; if (v === 'photo') f.docs.photos.splice(n, 1); else delete f.docs.items[v]; f.docs.err = ''; H.render(); break; }
-            case 'inv-doc-space': Dc.from = { view: S.view, tab: S.tab, page: I.page }; Dc.page = 'space'; Dc.viewer = null; S.view = 'inv'; Dc.space = null; H.render(); window.scrollTo(0, 0); loadSpace(true); break;
+            case 'inv-doc-space': Dc.from = { view: S.view, tab: S.tab, page: I.page }; Dc.page = 'space'; closeViewer(); S.view = 'inv'; Dc.space = null; H.render(); window.scrollTo(0, 0); loadSpace(true); break;
             case 'inv-doc-space-back': { Dc.page = ''; const fr = Dc.from || { view: 'inv', tab: S.tab, page: 'main' }; Dc.from = null; S.view = fr.view; if (fr.tab) S.tab = fr.tab; I.page = fr.page || 'main'; H.render(); window.scrollTo(0, 0); break; }
-            case 'inv-doc-viewer-back': Dc.viewer = null; H.render(); break;
+            case 'inv-doc-viewer-back': closeViewer(); H.render(); break;
+            case 'inv-doc-open': { // el PDF en el visor propio del teléfono o del navegador (otra pestaña); su dirección se libera a los 10 minutos
+                const v = Dc.viewer; if (!v || !v.blob) break;
+                const url = URL.createObjectURL(v.blob); window.open(url, '_blank', 'noopener'); setTimeout(() => { try { URL.revokeObjectURL(url); } catch { /* ya liberada */ } }, 10 * 60 * 1000); break;
+            }
             case 'inv-doc-prev': viewerStep(-1); break;
             case 'inv-doc-next': viewerStep(1); break;
             case 'inv-doc-zoom': if (Dc.viewer) { Dc.viewer.zoom = !Dc.viewer.zoom; H.render(); } break;
@@ -655,8 +675,8 @@ window.MiInvDocs = function MiInvDocs(deps) {
         }
     }
     // al salir del visor o de «Mi espacio» (un botón de la barra, volver al gasto…)
-    function leave() { Dc.viewer = null; Dc.sheet = null; Dc.page = ''; Dc.from = null; }
-    function reset() { Dc.list = null; Dc.busy = {}; Dc.thumbs.clear(); Dc.space = null; Dc.viewer = null; Dc.sheet = null; Dc.page = ''; Dc.from = null; }
+    function leave() { closeViewer(); Dc.sheet = null; Dc.page = ''; Dc.from = null; }
+    function reset() { Dc.list = null; Dc.busy = {}; Dc.thumbs.clear(); Dc.space = null; closeViewer(); Dc.sheet = null; Dc.page = ''; Dc.from = null; }
     // al abrir Facturas o volver la red: se leen y se suben los pendientes de este teléfono
     function start() {
         (async () => {

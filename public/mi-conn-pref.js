@@ -139,14 +139,14 @@ window.MiConnPref = function MiConnPref(H, X) {
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     const C = () => X.C();
     const fresh = () => ({
-        prefs: { biz: {}, space: {} }, blocked: [], blockedOpen: false, presence: { state: 'available', until: '', visibleTo: 'people', dnd: false },
+        prefs: { biz: {}, space: {}, person: {} }, blocked: [], blockedOpen: false, presence: { state: 'available', until: '', visibleTo: 'people', dnd: false },
         target: null, nick: '', blk: { reason: '', note: '', busy: false }, st: null, card: null, search: { q: '', f: 'all', loading: false, out: null, error: '', seq: 0, timer: 0 },
     });
     let P = fresh();
 
     // ---- lo que llega con la bandeja ----
     function setInbox(out) {
-        P.prefs = { biz: (out && out.prefs && out.prefs.biz) || {}, space: (out && out.prefs && out.prefs.space) || {} };
+        P.prefs = { biz: (out && out.prefs && out.prefs.biz) || {}, space: (out && out.prefs && out.prefs.space) || {}, person: (out && out.prefs && out.prefs.person) || {} };
         P.blocked = Array.isArray(out && out.blocked) ? out.blocked : [];
         if (out && out.presence) P.presence = out.presence;
     }
@@ -203,7 +203,7 @@ window.MiConnPref = function MiConnPref(H, X) {
     // ---- guardar una preferencia de una conversación o un espacio ----
     async function savePref(kind, id, change) {
         try {
-            const out = await H.api('PUT', kind === 'biz' ? `/connect/with/${id}/pref` : `/connect/space/${id}/pref`, change);
+            const out = await H.api('PUT', kind === 'biz' ? `/connect/with/${id}/pref` : kind === 'person' ? `/connect/people/${id}/pref` : `/connect/space/${id}/pref`, change);
             storePref(kind, id, out && out.pref);
             return true;
         } catch (e) { X.bad(e); return false; }
@@ -246,7 +246,7 @@ window.MiConnPref = function MiConnPref(H, X) {
         const auto = `<button type="button" class="cp-sw cp-sw-auto${!p.color ? ' on' : ''}" data-act="conn-pf-color" data-v="" role="radio" aria-checked="${!p.color ? 'true' : 'false'}" aria-label="${esc(T('cp_color_auto'))}"><span>A</span></button>`;
         const bgs = BGS.map((bg) => `<button type="button" class="cp-bgopt${(p.bg || '') === bg ? ' on' : ''}" data-act="conn-pf-bg" data-v="${bg}" role="radio" aria-checked="${(p.bg || '') === bg ? 'true' : 'false'}"><span class="cp-bgprev cn-bg-${bg || 'plain'}" aria-hidden="true"></span><span>${esc(T(`cp_bg_${bg || 'plain'}`))}</span></button>`).join('');
         const lvl = t.level ? T(`cn_lv_${t.level}`) : '';
-        const notifyAct = t.kind === 'space' ? 'conn-sp-bell' : 'conn-bell';
+        const notifyAct = t.kind === 'space' ? 'conn-sp-bell' : t.kind === 'person' ? 'conn-pp-bell' : 'conn-bell';
         return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal cn-sheet cp-sheet" role="dialog" aria-modal="true" aria-label="${esc(T('cp_pref_h'))}">
             <h2>${esc(T('cp_pref_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('cp_pref_sub'))}</p>
             <label class="cp-lab" for="cn-pf-nick">${esc(T('cp_nick'))}</label>
@@ -258,7 +258,7 @@ window.MiConnPref = function MiConnPref(H, X) {
                 ${t.from === 'card' ? '' : `<button type="button" class="cp-row" data-act="${notifyAct}"><span class="cp-rt"><b>${esc(T('cp_notify'))}</b>${lvl ? `<small>${esc(lvl)}</small>` : ''}</span><span class="cp-chev">${I.chev}</span></button>`}
                 ${row('conn-pf-mute', T('cp_mute'), muteValue(p))}
                 <button type="button" class="cp-row" data-act="conn-pf-pin" role="switch" aria-checked="${p.pin ? 'true' : 'false'}"><span class="cp-rt"><b>${esc(T('cp_pin'))}</b></span><span class="cp-switch${p.pin ? ' on' : ''}" aria-hidden="true"><i></i></span></button>
-                ${t.kind === 'biz' ? `<button type="button" class="cp-row cp-danger" data-act="conn-pf-block"><span class="cp-rt"><b>${esc(T('cp_block'))}</b><small>${esc(T('cp_block_d'))}</small></span><span class="cp-chev">${I.chev}</span></button>` : ''}
+                ${t.kind === 'biz' || t.kind === 'person' ? `<button type="button" class="cp-row cp-danger" data-act="conn-pf-block"><span class="cp-rt"><b>${esc(T('cp_block'))}</b><small>${esc(T(t.kind === 'person' ? 'cp_block_d_p' : 'cp_block_d'))}</small></span><span class="cp-chev">${I.chev}</span></button>` : ''}
             </div>
             <div class="row"><button type="button" class="mi-btn" data-act="conn-pf-done">${esc(T('cp_done'))}</button></div></div></div>`;
     }
@@ -290,13 +290,13 @@ window.MiConnPref = function MiConnPref(H, X) {
     // ---- bloquear y reportar / desbloquear ----
     function blockModal() {
         const t = P.target; if (!t) return '';
-        const name = look('biz', t.id, t.real).name || t.real;
+        const name = look(t.kind || 'biz', t.id, t.real).name || t.real; const pp = t.kind === 'person';
         if (t.unblock) {
-            return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal cn-sheet" role="dialog" aria-modal="true" aria-label="${esc(T('cp_unblock_h', { name }))}"><h2>${esc(T('cp_unblock_h', { name }))}</h2><p class="mi-muted" style="margin:0">${esc(T('cp_unblock_hint'))}</p>
+            return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal cn-sheet" role="dialog" aria-modal="true" aria-label="${esc(T('cp_unblock_h', { name }))}"><h2>${esc(T('cp_unblock_h', { name }))}</h2><p class="mi-muted" style="margin:0">${esc(T(pp ? 'cp_unblock_hint_p' : 'cp_unblock_hint'))}</p>
                 <div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cp_cancel'))}</button><button type="button" class="mi-btn" data-act="conn-pf-unblock-do"${P.blk.busy ? ' disabled' : ''}>${esc(T('cp_unblock'))}</button></div></div></div>`;
         }
         const reasons = REASONS.map((r) => `<button type="button" role="radio" class="cn-level${P.blk.reason === r ? ' on' : ''}" aria-checked="${P.blk.reason === r ? 'true' : 'false'}" data-act="conn-pf-reason" data-v="${r}"><span class="cn-radio" aria-hidden="true"></span><span class="cn-rt"><b>${esc(T(`cp_r_${r}`))}</b></span></button>`).join('');
-        return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal cn-sheet cp-sheet" role="dialog" aria-modal="true" aria-label="${esc(T('cp_blk_h', { name }))}"><h2>${esc(T('cp_blk_h', { name }))}</h2><p class="mi-muted" style="margin:0">${esc(T('cp_blk_hint'))}</p>
+        return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal cn-sheet cp-sheet" role="dialog" aria-modal="true" aria-label="${esc(T('cp_blk_h', { name }))}"><h2>${esc(T('cp_blk_h', { name }))}</h2><p class="mi-muted" style="margin:0">${esc(T(pp ? 'cp_blk_hint_p' : 'cp_blk_hint'))}</p>
             <span class="cp-lab" id="cp-why-l">${esc(T('cp_blk_why'))}</span><div class="cn-levels" role="radiogroup" aria-labelledby="cp-why-l">${reasons}</div>
             <textarea id="cn-pf-note" class="cp-input" rows="2" maxlength="${NOTE_MAX}" data-act="conn-pf-note" placeholder="${esc(T('cp_blk_note_ph'))}" aria-label="${esc(T('cp_blk_note_ph'))}">${esc(P.blk.note)}</textarea>
             <div class="row"><button type="button" class="mi-btn ghost" data-act="conn-pf-sheet-back">${esc(T('cp_back'))}</button><button type="button" class="mi-btn cp-dangerbtn" data-act="conn-pf-block-do"${P.blk.reason && !P.blk.busy ? '' : ' disabled'}>${esc(T('cp_blk_do'))}</button></div></div></div>`;
@@ -305,6 +305,11 @@ window.MiConnPref = function MiConnPref(H, X) {
         const t = P.target; if (!t || !P.blk.reason || P.blk.busy) return;
         P.blk.busy = true;
         try {
+            if (t.kind === 'person') { // lote 4: una persona (no un negocio): su lista y sus avisos viven en mi-conn-people.js
+                const outp = await H.api('POST', `/connect/people/${t.id}/block`, { reason: P.blk.reason, note: P.blk.note.trim() });
+                if (X.personBlocked) X.personBlocked(outp && outp.person);
+                S.modal = null; P.blk = { reason: '', note: '', busy: false }; X.syncUnread(); X.toInbox(); H.toast(T('cp_blk_done', { name: (outp && outp.person && outp.person.name) || t.real })); return;
+            }
             const out = await H.api('POST', `/connect/with/${t.id}/block`, { reason: P.blk.reason, note: P.blk.note.trim() });
             const b = (out && out.business) || { clientId: t.id, name: t.real };
             P.blocked = [b, ...P.blocked.filter((x) => x.clientId !== t.id)];
@@ -316,6 +321,13 @@ window.MiConnPref = function MiConnPref(H, X) {
         const t = P.target; if (!t || P.blk.busy) return;
         P.blk.busy = true;
         try {
+            if (t.kind === 'person') {
+                const outp = await H.api('DELETE', `/connect/people/${t.id}/block`);
+                if (X.personBlocked) X.personBlocked(outp && outp.person);
+                S.modal = null; P.blk = { reason: '', note: '', busy: false }; H.toast(T('cp_unblocked', { name: (outp && outp.person && outp.person.name) || t.real }));
+                if (X.personCardOpen && X.personCardOpen() === t.id) X.openPersonCard(t.id); else X.toInbox();
+                return;
+            }
             const out = await H.api('DELETE', `/connect/with/${t.id}/block`);
             const b = (out && out.business) || { clientId: t.id, name: t.real };
             P.blocked = P.blocked.filter((x) => x.clientId !== t.id);
@@ -428,9 +440,13 @@ window.MiConnPref = function MiConnPref(H, X) {
         const spRow = (m) => { const lk = look('space', m.spaceId, m.name); return `<button type="button" class="cn-row" data-act="conn-pf-s-space" data-id="${Number(m.spaceId)}"><span class="cn-logo cp-sp-av" style="--c:#0F8A7A;--k:#ffffff" aria-hidden="true">${I.people}</span><span class="cn-rt"><b class="cn-sp-name"><span class="cn-sp-n">${esc(lk.name)}</span><span class="cn-kd">${esc(T('cp_s_space'))}</span></b><small class="cp-snip">${m.mine ? `${esc(T('cp_s_you'))}: ` : (m.by ? `${esc(m.by)}: ` : '')}${hilite(m.snippet, q)}</small></span><span class="cn-meta"><span>${esc(m.at ? X.fmtShort(m.at) : '')}</span></span></button>`; };
         const bizRow = (b) => `<button type="button" class="cn-row" data-act="conn-pf-s-open" data-id="${Number(b.clientId)}">${X.logo(b)}<span class="cn-rt"><b>${hilite(look('biz', b.clientId, b.name).name, q)}</b>${b.nick ? `<small>${esc(b.name || '')}</small>` : ''}</span></button>`;
         const sec = (key, html) => `<h2 class="cn-sec">${esc(T(key))}</h2><section class="mi-card cn-list">${html}</section>`;
-        const msgs = [...o.messages.map(msgRow), ...o.spaces.map(spRow)];
+        const pAv = (id, name) => (X.personAvatar ? X.personAvatar(id, name) : '');
+        const pmRow = (m) => { const lk = look('person', m.id, m.name); return `<button type="button" class="cn-row" data-act="conn-pf-s-person" data-id="${Number(m.id)}">${pAv(m.id, lk.name)}<span class="cn-rt"><b>${esc(lk.name)}</b><small class="cp-snip">${m.mine ? `${esc(T('cp_s_you'))}: ` : ''}${hilite(m.snippet, q)}</small></span><span class="cn-meta"><span>${esc(m.at ? X.fmtShort(m.at) : '')}</span></span></button>`; };
+        const peRow = (b) => `<button type="button" class="cn-row" data-act="conn-pf-s-person" data-id="${Number(b.id)}">${pAv(b.id, look('person', b.id, b.name).name)}<span class="cn-rt"><b>${hilite(look('person', b.id, b.name).name, q)}</b>${b.nick ? `<small>${esc(b.name || '')}</small>` : ''}</span></button>`;
+        const msgs = [...o.messages.map(msgRow), ...o.spaces.map(spRow), ...(o.peopleMessages || []).map(pmRow)];
         if (show('msgs') && msgs.length) parts.push(sec('cp_s_in_msgs', msgs.join('')));
         if (show('biz') && o.businesses.length) parts.push(sec('cp_s_in_biz', o.businesses.map(bizRow).join('')));
+        if (show('pp') && (o.people || []).length) parts.push(sec('cp_s_in_people', o.people.map(peRow).join('')));
         if (show('svc')) {
             const sv = o.services || { events: [], notes: [], locked: [] };
             const rows = [
@@ -440,12 +456,12 @@ window.MiConnPref = function MiConnPref(H, X) {
             ];
             if (rows.length) parts.push(sec('cp_s_in_svc', rows.join('')));
         }
-        const real = (show('msgs') && msgs.length) || (show('biz') && o.businesses.length) || (show('svc') && o.services && (o.services.events.length || o.services.notes.length));
+        const real = (show('msgs') && msgs.length) || (show('biz') && o.businesses.length) || (show('pp') && (o.people || []).length) || (show('svc') && o.services && (o.services.events.length || o.services.notes.length));
         return real ? parts.join('') : `<p class="mi-muted cn-note">${esc(T('cp_s_none', { q }))}</p>${parts.join('')}`; // sin coincidencias, el candado de Facturas se queda a la vista
     }
     function chipsHtml() {
         const s = P.search;
-        return `<div class="cn-chips" role="group" aria-label="${esc(T('cp_s_f_label'))}">${[['all', 'cp_s_all'], ['msgs', 'cp_s_msgs'], ['biz', 'cp_s_biz'], ['svc', 'cp_s_svc']].map(([f, k]) => `<button type="button" class="cn-chip${s.f === f ? ' on' : ''}" data-act="conn-pf-sf" data-v="${f}" aria-pressed="${s.f === f ? 'true' : 'false'}">${esc(T(k))}</button>`).join('')}</div>`;
+        return `<div class="cn-chips" role="group" aria-label="${esc(T('cp_s_f_label'))}">${[['all', 'cp_s_all'], ['msgs', 'cp_s_msgs'], ['biz', 'cp_s_biz'], ...(X.peopleOn && X.peopleOn() ? [['pp', 'cp_s_pp']] : []), ['svc', 'cp_s_svc']].map(([f, k]) => `<button type="button" class="cn-chip${s.f === f ? ' on' : ''}" data-act="conn-pf-sf" data-v="${f}" aria-pressed="${s.f === f ? 'true' : 'false'}">${esc(T(k))}</button>`).join('')}</div>`;
     }
     const patchResults = () => { const el = document.getElementById('cn-pf-sres'); if (el) el.innerHTML = `${chipsHtml()}${resultsHtml()}`; };
     function searchView() {
@@ -461,7 +477,7 @@ window.MiConnPref = function MiConnPref(H, X) {
         try {
             const out = await H.api('GET', `/connect/search?q=${encodeURIComponent(q)}&lang=${H.lang() === 'en' ? 'en' : 'es'}`);
             if (seq !== s.seq) return;
-            s.out = { messages: out.messages || [], spaces: out.spaces || [], businesses: out.businesses || [], services: out.services || { events: [], notes: [], locked: [] } }; s.loading = false;
+            s.out = { messages: out.messages || [], spaces: out.spaces || [], businesses: out.businesses || [], people: out.people || [], peopleMessages: out.peopleMessages || [], services: out.services || { events: [], notes: [], locked: [] } }; s.loading = false;
         } catch (e) {
             if (seq !== s.seq) return;
             s.loading = false; s.out = null;
@@ -487,20 +503,22 @@ window.MiConnPref = function MiConnPref(H, X) {
     }
     function focus() { const b = document.querySelector('.mi-modal .cp-sw.on, .mi-modal .cn-level.on, .mi-modal .cn-level, .mi-modal [data-act="modal-close"], .mi-modal .mi-btn'); if (b) b.focus(); }
     // Desde la ficha el objetivo es el negocio de la ficha; desde el chat, el chat abierto
-    const cardTarget = () => (P.card ? { kind: 'biz', id: P.card.id, real: (P.card.biz && P.card.biz.name) || '', level: (P.card.data && P.card.data.notify && P.card.data.notify.level) || '', from: 'card' } : null);
+    const cardTarget = () => (C().screen === 'pcard' && X.personCardTarget ? X.personCardTarget() : P.card ? { kind: 'biz', id: P.card.id, real: (P.card.biz && P.card.biz.name) || '', level: (P.card.data && P.card.data.notify && P.card.data.notify.level) || '', from: 'card' } : null); // lote 4: la ficha de una persona la arma mi-conn-people.js
     // La conversación o el espacio que se está personalizando, desde el chat que está abierto
     function targetOfOpenChat(kind) {
         const c = C();
         if (kind === 'space') { const sp = X.openSpaceInfo(); return sp ? { kind: 'space', id: sp.id, real: sp.name, level: sp.level } : null; }
+        if (kind === 'person') { const pe = X.openPersonInfo ? X.openPersonInfo() : null; return pe ? { kind: 'person', id: pe.id, real: pe.name, level: pe.level } : null; }
         return c.cur && c.chat ? { kind: 'biz', id: c.cur, real: (c.chat.biz && c.chat.biz.name) || '', level: (c.chat.notify && c.chat.notify.level) || '' } : null;
     }
     async function click(act, el) {
         switch (act) {
             case 'conn-pf-search': openSearch(); return true;
             case 'conn-pf-s-back': if (P.search.timer) { clearTimeout(P.search.timer); P.search.timer = 0; } P.search.seq += 1; X.toInbox(); return true;
-            case 'conn-pf-sf': P.search.f = ['all', 'msgs', 'biz', 'svc'].includes(el.dataset.v) ? el.dataset.v : 'all'; patchResults(); return true;
+            case 'conn-pf-sf': P.search.f = ['all', 'msgs', 'biz', 'pp', 'svc'].includes(el.dataset.v) ? el.dataset.v : 'all'; patchResults(); return true;
             case 'conn-pf-s-open': S.modal = null; await X.openThread(el.dataset.id); return true;
             case 'conn-pf-s-space': S.modal = null; await X.openSpace(el.dataset.id); return true;
+            case 'conn-pf-s-person': S.modal = null; if (X.openPerson) await X.openPerson(el.dataset.id); return true;
             case 'conn-pf-status': openStatus(); return true;
             case 'conn-pf-state': if (P.st && STATES.includes(el.dataset.v)) { P.st.state = el.dataset.v; H.render(); } return true;
             case 'conn-pf-dur': if (P.st) { P.st.dur = el.dataset.v; H.render(); } return true;
@@ -512,8 +530,8 @@ window.MiConnPref = function MiConnPref(H, X) {
             case 'conn-pf-card-back': await cardBack(); return true;
             case 'conn-pf-card-chat': S.modal = null; P.card = null; await X.openThread(el.dataset.id); return true;
             case 'conn-pf-sheet': {
-                const fromCard = (el.dataset.from === 'card' || C().screen === 'card') && P.card;
-                const t = fromCard ? cardTarget() : targetOfOpenChat(el.dataset.k === 'space' || C().screen === 'space' ? 'space' : 'biz');
+                const fromCard = (el.dataset.from === 'card' || C().screen === 'card' || C().screen === 'pcard') && cardTarget();
+                const t = fromCard ? cardTarget() : targetOfOpenChat(el.dataset.k === 'space' || C().screen === 'space' ? 'space' : el.dataset.k === 'person' || C().screen === 'person' ? 'person' : 'biz');
                 if (!t) return true;
                 P.target = { ...t, from: fromCard ? 'card' : 'chat' }; P.nick = look(t.kind, t.id, '').nick; S.modal = { type: 'conn-pf-sheet', from: P.target.from }; H.render(); return true;
             }
@@ -522,20 +540,20 @@ window.MiConnPref = function MiConnPref(H, X) {
             case 'conn-pf-color': { const t = P.target; if (t && await savePref(t.kind, t.id, { color: COLORS.includes(el.dataset.v) ? el.dataset.v : '' })) H.render(); return true; }
             case 'conn-pf-bg': { const t = P.target; if (t && await savePref(t.kind, t.id, { bg: BGS.includes(el.dataset.v) ? el.dataset.v : '' })) H.render(); return true; }
             case 'conn-pf-pin': {
-                if (el.dataset.from === 'card' && P.card) P.target = cardTarget();
+                if (el.dataset.from === 'card' && cardTarget()) P.target = cardTarget();
                 const t = P.target; if (!t) return true;
                 if (await savePref(t.kind, t.id, { pin: !(raw(t.kind, t.id) || {}).pin })) { X.syncUnread(); H.render(); }
                 return true;
             }
             case 'conn-pf-mute': {
-                if (el.dataset.from === 'card' && P.card) P.target = cardTarget();
+                if (el.dataset.from === 'card' && cardTarget()) P.target = cardTarget();
                 if (!P.target) return true;
                 S.modal = { type: 'conn-pf-mute' }; H.render(); return true;
             }
             case 'conn-pf-mute-do': await doMute(el.dataset.v); return true;
             case 'conn-pf-block': {
-                if (el.dataset.from === 'card' && P.card) P.target = cardTarget();
-                if (!P.target || P.target.kind !== 'biz') return true;
+                if (el.dataset.from === 'card' && cardTarget()) P.target = cardTarget();
+                if (!P.target || (P.target.kind !== 'biz' && P.target.kind !== 'person')) return true;
                 P.target = { ...P.target, unblock: false }; P.blk = { reason: '', note: '', busy: false }; S.modal = { type: 'conn-pf-block' }; H.render(); return true;
             }
             case 'conn-pf-reason': if (REASONS.includes(el.dataset.v)) { P.blk.reason = el.dataset.v; H.render(); } return true;
@@ -560,6 +578,9 @@ window.MiConnPref = function MiConnPref(H, X) {
         else if (ev.target.id === 'cn-pf-q') { ev.preventDefault(); if (P.search.timer) { clearTimeout(P.search.timer); P.search.timer = 0; } runSearch(); }
     });
     function reset() { if (P.search.timer) clearTimeout(P.search.timer); P = fresh(); }
-    return { setInbox, look, accStyle, bgClass, tools, blockedSection, rowIcons, headBtn, view, modal, focus, click, input, reset, openCard, presence: presenceNow };
+    // Lote 4: la ficha de una persona pide aquí la ventana de bloquear y reportar / desbloquear (la misma de los negocios, con sus textos)
+    function askBlock(t) { P.target = { ...t, unblock: false }; P.blk = { reason: '', note: '', busy: false }; S.modal = { type: 'conn-pf-block' }; H.render(); }
+    function askUnblock(t) { P.target = { ...t, unblock: true }; P.blk = { reason: '', note: '', busy: false }; S.modal = { type: 'conn-pf-block' }; H.render(); }
+    return { askBlock, askUnblock, raw, muteValue, setInbox, look, accStyle, bgClass, tools, blockedSection, rowIcons, headBtn, view, modal, focus, click, input, reset, openCard, presence: presenceNow };
 };
 })();

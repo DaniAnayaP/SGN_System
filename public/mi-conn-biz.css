@@ -1,0 +1,35 @@
+/* «Mi cartera de servicios» · Conecta, LOTE 4 (pieza 9; Daniel, 2026-12-22): «Tu negocio desde la misma app». Usa las variables de color de la app (--mi-*) y las clases de mi-conn.css y mi-conn-pref.css. */
+.cbz-switch { display: flex; gap: .25rem; padding: .25rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-soft); }
+.cbz-tab { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.5rem; padding: .3rem .8rem; border: 0; border-radius: 999px; background: transparent; color: var(--mi-text); font: inherit; font-weight: 800; font-size: .9rem; cursor: pointer; }
+.cbz-tab.on { background: var(--mi-primary); color: var(--mi-ink); }
+.cbz-tab:focus-visible, .cbz-meta:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.cbz-n { display: inline-block; min-width: 1.1rem; padding: 0 .3rem; border-radius: 999px; background: var(--mi-soft); color: var(--mi-text); font-size: .72rem; font-weight: 800; text-align: center; }
+.cn-chip.on .cbz-n { background: rgba(255, 255, 255, .25); color: inherit; }
+.cn-top.cbz-top { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.cbz-top h1 { margin: 0; }
+.cbz-head { display: flex; align-items: center; gap: .7rem; }
+.cbz-lost { display: grid; gap: .6rem; border-color: #C43A3F; }
+.cbz-search { position: relative; }
+.cbz-search .cp-input { padding-left: 2.3rem; }
+.cbz-search-i { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); display: inline-grid; color: var(--mi-muted); pointer-events: none; }
+.cbz-search-i svg { width: 1.1rem; height: 1.1rem; }
+.cbz-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .15rem; }
+.cbz-tag { display: inline-flex; align-items: center; gap: .25rem; padding: .05rem .5rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-soft); color: var(--mi-text); font-size: .7rem; font-weight: 800; }
+.cbz-tag svg { width: .8rem; height: .8rem; }
+.cbz-tag.tag-urgente { border-color: #C43A3F; color: #C43A3F; }
+.cbz-tag.done { color: #1F7A4D; border-color: #1F7A4D; }
+.cbz-metabar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.cbz-meta { display: flex; align-items: center; gap: .4rem; min-width: 0; padding: .45rem .55rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.cbz-meta[disabled] { opacity: .55; cursor: default; }
+.cbz-meta.on { border-color: var(--mi-primary); }
+.cbz-meta svg { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; }
+.cbz-meta .cn-rt { min-width: 0; }
+.cbz-meta small { display: block; color: var(--mi-muted); font-size: .66rem; }
+.cbz-meta b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
+.cbz-code { letter-spacing: .12em; text-transform: uppercase; }
+.cbz-mrow { cursor: default; }
+/* pantallas muy angostas (320 px): los tres controles siguen en una sola fila; el rótulo chico queda solo para el lector de pantalla */
+@media (max-width: 360px) { .cbz-meta { padding: .4rem .45rem; gap: .25rem; } .cbz-meta b { font-size: .72rem; } .cbz-meta small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+/* la conversación del negocio: la cabecera con las notas internas se queda fija arriba, igual que en los espacios */
+.cbz-chat .cn-top { position: sticky; top: var(--cn-bar, 5.2rem); z-index: 4; background: var(--mi-bg); padding-bottom: .4rem; }
+.cbz .cn-chips .cn-chip { padding-inline: .65rem; font-size: .84rem; }
