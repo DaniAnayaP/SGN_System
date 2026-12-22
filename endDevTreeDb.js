@@ -31,6 +31,7 @@ const QUERY_MAX = 80;
 const PAGE_MAX = 200;
 const PAGE_DEFAULT = 100;
 const OFFSET_MAX = 20000;
+const NO_NOTES = Object.freeze({ count: 0, agreement: null });
 const NA = -1; // «No aplica» puesto a propósito (NULL = sin marca propia)
 const MEASURES = ['web', 'app1', 'app2', 'tested', 'on'];
 const COLUMNS = ['web', 'app1', 'app2', 'tested', 'on_state'];
@@ -70,7 +71,7 @@ const readMark = (raw) => {
 const lastSeg = (key) => { const parts = String(key).split('::'); const tail = parts[2] || parts[1] || parts[0] || ''; return tail.split('/').pop() || String(key); };
 const roundPct = (fraction) => Math.round(fraction * 100);
 
-module.exports = function createEndDevTreeDb(db, { getCatalog, seeds } = {}) {
+module.exports = function createEndDevTreeDb(db, { getCatalog, seeds, getNotes } = {}) {
     db.exec(`
         CREATE TABLE IF NOT EXISTS dev_registry_marks (
             access_key  TEXT PRIMARY KEY,
@@ -281,7 +282,7 @@ module.exports = function createEndDevTreeDb(db, { getCatalog, seeds } = {}) {
     const globalRules = (R) => [...R.rules.values()].filter((r) => r.active && !r.keys.length);
 
     // ---- una fila de la lista --------------------------------------------------------------------------------------------------------------
-    function rowOf(n, st, R, lang, names, withRoute) {
+    function rowOf(n, st, R, lang, names, withRoute, sums) {
         const { inside, kids } = structure();
         const e = st.eff.get(n.k);
         const own = st.marks.get(n.k);
@@ -298,11 +299,13 @@ module.exports = function createEndDevTreeDb(db, { getCatalog, seeds } = {}) {
             help: clip(helpOf(n, lang), 200),
             rules: { own: rl.own.map((r) => ({ id: r.id, text: r.text })), inherited: rl.inherited.length },
             markedAt: own ? own.updated_at : '', markedBy: own ? own.updated_by : '',
+            notes: (sums && sums.get(n.k)) || NO_NOTES, // PIEZA 3: cuántas notas de comentarios y acuerdo tiene y su acuerdo final vigente
         };
         if (withRoute) row.route = routeOf(n.k, lang);
         return row;
     }
 
+    const notesFor = (keys) => { const notes = getNotes ? getNotes() : null; return notes ? notes.summaries('access', keys) : null; };
     function readQuery(q) {
         const query = typeof q === 'string' ? oneLine(q) : '';
         if (chars(query) > QUERY_MAX) return { error: 'QUERY' };
@@ -334,10 +337,11 @@ module.exports = function createEndDevTreeDb(db, { getCatalog, seeds } = {}) {
             pool = pk ? (kids.get(pk) || []) : roots;
         }
         const slice = pool.slice(off, off + lim);
+        const sums = notesFor(slice.map((n) => n.k).concat(pk ? [pk] : []));
         return {
             mode: searching ? 'search' : 'children', parent: pk, crumbs: pk ? crumbsOf(pk, lang) : [], total: pool.length, offset: off, more: off + lim < pool.length,
-            rows: slice.map((n) => rowOf(n, st, R, lang, names, searching)),
-            parentRow: pk ? rowOf(index.get(pk), st, R, lang, names, false) : null,
+            rows: slice.map((n) => rowOf(n, st, R, lang, names, searching, sums)),
+            parentRow: pk ? rowOf(index.get(pk), st, R, lang, names, false, sums) : null,
         };
     }
 
@@ -365,7 +369,7 @@ module.exports = function createEndDevTreeDb(db, { getCatalog, seeds } = {}) {
         const names = namesOf(lang);
         const st = computeState();
         const R = loadRules();
-        const row = rowOf(n, st, R, lang, names, true);
+        const row = rowOf(n, st, R, lang, names, true, notesFor([key]));
         const own = st.marks.get(key);
         const rl = rulesFor(key, R);
         row.help = helpOf(n, lang);

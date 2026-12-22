@@ -18,12 +18,12 @@
 //   POST /api/admin/dev-tree/rules/:id/unlink     { key }  la quita de ese acceso (la regla queda)             (a1)
 //
 //   · Ver la pantalla = tener cualquier hoja de «saas-dev-tree» en el árbol de Equipo SaaS; el administrador principal siempre. Cada acción pide SU hoja (el servidor la revisa aunque la pantalla ya la enseñe bloqueada).
-//     Ninguna ruta de un negocio ni de administración de compañía llega aquí (requireAdmin = solo el lado SaaS). Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0 y a1.
+//     Ninguna ruta de un negocio ni de administración de compañía llega aquí (requireAdmin = solo el lado SaaS). Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0, a1 y a2 (comentar y dejar el acuerdo).
 //   · Nunca se carga el árbol completo: cada lectura trae UN nivel (o una página de resultados de hasta 200). Todo cambio queda en el historial de su tabla (accesos-sistema).
 // ---------------------------------------------------------------------------
 const TABLE_KEY = 'accesos-sistema';
 const ITEM = 'saas-dev-tree';
-const LEAVES = { mark: 'tabla::a0', note: 'tabla::a1' };
+const LEAVES = { mark: 'tabla::a0', note: 'tabla::a1', comment: 'tabla::a2' }; // a2 «Comentar y dejar el acuerdo» (PIEZA 3): lo exige endDevNotesAdmin.js
 const MESSAGES = {
     NOT_FOUND: 'Ese acceso o esa regla ya no existe.',
     NOT_FOUND_KEY: 'Ese acceso ya no existe.',

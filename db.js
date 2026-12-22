@@ -15755,7 +15755,7 @@ const SAAS_TABLE_COLUMN_LEAVES = {
     // Accesos del sistema de SGN (2026-12-22, Registro del sistema PIEZA 2): una fila por acceso del árbol, un nivel por vez (el orden de las columnas es el de SaasAdminCatalog.js)
     'accesos-sistema': {
         screenItemId: 'saas-dev-tree', apartadoId: 'tabla',
-        columns: ['type', 'name', 'what', 'web', 'app1', 'app2', 'tested', 'on', 'progress', 'rules', 'inside'],
+        columns: ['type', 'name', 'what', 'web', 'app1', 'app2', 'tested', 'on', 'progress', 'rules', 'inside', 'comments'],
     },
     // Consejos de Sobremesa de SGN (2026-12-20): una fila por consejo (el orden de las columnas es el de SaasAdminCatalog.js)
     'consejos-umbral': {
@@ -27871,9 +27871,11 @@ const endPhrases = require('./endPhrasesDb')(db);
 // Actualizaciones del sistema (Daniel, 2026-12-20): la bitácora de cada cambio puesto en producción (cuándo se autorizó, qué cambió y para qué sirve); ver endUpdatesDb.js. Configuración de SGN: el Reinicio la conserva.
 const endUpdates = require('./endUpdatesDb')(db);
 // Registro del sistema (Daniel, 2026-12-22): la matriz de todo lo construido y lo que falta, con su % de avance (Configuración SaaS › Desarrollo Web); ver endDevRegistryDb.js. Configuración interna de SGN: el Reinicio la conserva.
-const endDevRegistry = require('./endDevRegistryDb')(db);
+const endDevRegistry = require('./endDevRegistryDb')(db, { getNotes: () => endDevNotes });
 // Accesos del sistema (Daniel, 2026-12-22; Registro del sistema PIEZA 2): el Registro del sistema acceso por acceso, sobre el árbol real de accesos (buildAccessCatalog); ver endDevTreeDb.js. Son marcas pocas (con herencia) y las «reglas que se quedaron»; configuración interna de SGN: el Reinicio las conserva.
-const endDevTree = require('./endDevTreeDb')(db, { getCatalog: () => buildAccessCatalog() });
+const endDevTree = require('./endDevTreeDb')(db, { getCatalog: () => buildAccessCatalog(), getNotes: () => endDevNotes });
+// Comentarios y acuerdo del Registro del sistema (PIEZA 3): lo que SGN recomienda, lo que responde Daniel y el acuerdo final, por parte del sistema y por acceso; solo se agrega, nunca se edita ni se borra; ver endDevNotesDb.js
+const endDevNotes = require('./endDevNotesDb')(db);
 // Sobremesa · Consejos (Daniel, 2026-12-20): los consejos que SGN escribe para todas las personas de la App 2 y lo que cada persona guarda; ver endTipsDb.js. Los consejos son configuración de SGN (el Reinicio los conserva); lo guardado es de la persona.
 const endTips = require('./endTipsDb')(db);
 // Frases (Daniel, 2026-12-21; construido 2026-12-22): el catálogo de frases, poemas y poesía por autor y por todo lo que se pueda categorizar, y la frase del día que sale de él; ver endFrasesDb.js. El catálogo es configuración de SGN (el Reinicio lo conserva); lo que cada persona guarda es de ella.
@@ -27904,7 +27906,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endDevRegistry, endDevTree, endCustomers, endPersons, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorTeam, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endDevRegistry, endDevTree, endDevNotes, endCustomers, endPersons, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorTeam, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

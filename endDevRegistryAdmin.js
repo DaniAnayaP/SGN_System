@@ -11,12 +11,12 @@
 //
 //   · NO hay ruta para borrar: una fila nunca se elimina (se desactiva y deja de contar en el avance). Es un registro interno de trabajo, NO un documento legal.
 //   · Ver la pantalla = tener cualquier hoja de «saas-dev-registry» en el árbol de Equipo SaaS; el administrador principal siempre. Cada acción pide SU hoja (el servidor la revisa aunque la pantalla ya la enseñe bloqueada).
-//     Ninguna ruta de un negocio ni de administración de compañía llega aquí (requireAdmin = solo el lado SaaS). Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0 y a1. Lo nuevo va al final.
+//     Ninguna ruta de un negocio ni de administración de compañía llega aquí (requireAdmin = solo el lado SaaS). Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0, a1 y a2 (comentar y dejar el acuerdo). Lo nuevo va al final.
 //   · Todo cambio queda en el historial de su tabla (registro-sistema).
 // ---------------------------------------------------------------------------
 const TABLE_KEY = 'registro-sistema';
 const ITEM = 'saas-dev-registry';
-const LEAVES = { edit: 'tabla::a0', deactivate: 'tabla::a1' };
+const LEAVES = { edit: 'tabla::a0', deactivate: 'tabla::a1', comment: 'tabla::a2' }; // a2 «Comentar y dejar el acuerdo» (PIEZA 3): lo exige endDevNotesAdmin.js
 const MESSAGES = {
     NOT_FOUND: 'Esa fila ya no existe.',
     GROUP: 'Escribe la parte del sistema (hasta 90 letras, sin números largos).',

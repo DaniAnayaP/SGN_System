@@ -16,7 +16,8 @@ const SYSTEM_COLUMN_KEYS = [
     'colSysFecha', 'colSysDiaNum', 'colSysDiaTexto', 'colSysMesNum', 'colSysMesTexto',
     'colSysAnio', 'colSysSemana', 'colSysHora',
 ];
-const SEARCH_COLUMNS = ['group', 'route', 'web', 'app1', 'app2', 'tested', 'on', 'progress', 'missing'];
+const SEARCH_COLUMNS = ['group', 'route', 'web', 'app1', 'app2', 'tested', 'on', 'progress', 'missing', 'comments'];
+const NOTE_FILTERS = [['', 'bx-list-ul', 'admin.devNoteFilterAll'], ['agreed', 'bx-check-shield', 'admin.devNoteFilterAgreed'], ['noagreement', 'bx-message-x', 'admin.devNoteFilterNoAgreement'], ['pending', 'bx-message-dots', 'admin.devNoteFilterPending']];
 const MEASURE_KEYS = ['web', 'app1', 'app2', 'tested', 'on'];
 const STATES = ['ready', 'build', 'test', 'on', 'inactive'];
 const t = (key, params) => {
@@ -28,7 +29,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isEn = () => localStorage.getItem('lang') === 'en';
 const locale = () => (isEn() ? 'en-US' : 'es-MX');
-const state = { loaded: false, can: {}, rows: [], summary: {}, limits: {}, group: '', state: '', saving: false };
+const state = { loaded: false, can: {}, rows: [], summary: {}, limits: {}, group: '', state: '', notes: '', saving: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -116,6 +117,20 @@ function renderGroups() {
         applyFilters();
     }));
 }
+// Los chips de «Comentarios y acuerdo»: Todos · Con acuerdo final · Sin acuerdo · Con comentarios sin acuerdo (con sus conteos; «Sin acuerdo» incluye también lo que aún no tiene comentarios)
+function renderNoteFilters() {
+    const box = $('dev-note-filters');
+    box.setAttribute('aria-label', t('admin.devNoteTitle'));
+    const live = state.rows.filter((r) => r.active);
+    const count = (id) => (id === '' ? live.length : live.filter((r) => { const s = DevNotes.stateOf(r.notes); return id === 'agreed' ? s === 'agreed' : id === 'pending' ? s === 'pending' : s !== 'agreed'; }).length);
+    box.innerHTML = NOTE_FILTERS.map(([id, icon, label]) => `<button type="button" class="dt-chip" data-note="${id}" aria-pressed="${state.notes === id ? 'true' : 'false'}"><i class="bx ${icon}" aria-hidden="true"></i><span>${esc(t(label))}</span><b>${esc(fmtNumber(count(id)))}</b></button>`).join('');
+    box.querySelectorAll('[data-note]').forEach((btn) => btn.addEventListener('click', () => {
+        state.notes = state.notes === btn.dataset.note ? '' : btn.dataset.note;
+        renderNoteFilters();
+        renderTable();
+        applyFilters();
+    }));
+}
 function renderFilterOptions() {
     const gr = $('dev-filter-group');
     const st = $('dev-filter-state');
@@ -196,6 +211,15 @@ function progressHtml(row) {
     if (row.progress === null) return '<span class="dev-v dev-v-na">—</span>';
     return `<span class="dev-prog"><b>${esc(pctText(row.progress))}</b><span class="dev-meter dev-meter-sm" aria-hidden="true"><i style="width:${row.progress}%"></i></span></span>`;
 }
+// PIEZA 3: «Comentarios y acuerdo» de la fila. Un botón con el estado de un vistazo (icono + palabra); abre la línea de tiempo de ESTA parte del sistema.
+function commentsCell(r) {
+    const td = htmlCell('comments', '', 'dn-cell');
+    td.appendChild(DevNotes.statusButton(r.notes, r.route, () => openNotes(r)));
+    return td;
+}
+function openNotes(row) {
+    DevNotes.open({ scope: 'module', ref: String(row.id), onChange: (summary) => { row.notes = summary; renderTable(); applyFilters(); renderNoteFilters(); } });
+}
 function buildRow(r) {
     const tr = document.createElement('tr');
     tr.dataset.recordId = String(r.id);
@@ -204,7 +228,7 @@ function buildRow(r) {
         cell('group', r.group), cell('route', r.route),
         ...MEASURE_KEYS.map((k) => htmlCell(k, measureHtml(r[k]))),
         htmlCell('progress', progressHtml(r)), cell('missing', r.missing),
-        htmlCell('comments', `<span class="dev-soon">${esc(t('admin.devCommentsEmpty'))}</span>`), actionsCell(r));
+        commentsCell(r), actionsCell(r));
     return tr;
 }
 const getTbody = () => document.querySelector(`[data-table-id="${TABLE_KEY}"] table.data-table`).tBodies[0];
@@ -220,11 +244,14 @@ function ensureEmptyState(tbody) {
     tr.appendChild(td);
     tbody.appendChild(tr);
 }
+// En qué estado están los comentarios de una fila: 'agreed' (acuerdo final vigente) · 'pending' (comentarios sin acuerdo) · 'none' (sin comentarios)
+const noteStateOf = (r) => { const s = DevNotes.stateOf(r.notes); return s === 'none' ? 'noagreement' : s; };
 // «Todas» muestra las filas activas; «Desactivadas» solo las que se desactivaron; cada estado, las activas que lo cumplen
 const visibleRows = () => state.rows.filter((r) => {
     if (state.group && r.group !== state.group) return false;
     if (state.state === 'inactive') return !r.active;
     if (!r.active) return false;
+    if (state.notes && noteStateOf(r) !== state.notes) return false;
     return !state.state || r.flags.includes(state.state);
 });
 function renderTable() {
@@ -344,6 +371,7 @@ function renderAll() {
     renderSummary();
     renderGroups();
     renderFilterOptions();
+    renderNoteFilters();
     renderTable();
     applyFilters();
     $('dev-new').disabled = !state.can.edit;

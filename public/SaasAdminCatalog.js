@@ -818,25 +818,25 @@ window.SAAS_ADMIN_CATALOG = [
             {
                 // «Registro del sistema» (Configuración SaaS › Desarrollo Web; Daniel, 2026-12-22): la matriz de TODO lo construido y lo que falta, con su % de avance (Web, App 1, App 2, tu prueba y encendida).
                 // Admin-RegistroSistema.html + server.js/endDevRegistryAdmin.js. Una fila nunca se borra (se desactiva y deja de contar). Es un registro interno de trabajo, no un documento legal.
-                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endDevRegistryAdmin.js: tabla::a0 crear y editar, a1 desactivar y reactivar). Lo nuevo va al final.
-                // «Comentarios y acuerdo» queda vacía hasta la pieza 3 (lo que SGN recomienda, lo que responde Daniel y el acuerdo final). Por omisión solo admin_saas.
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endDevRegistryAdmin.js: tabla::a0 crear y editar, a1 desactivar y reactivar, a2 comentar y dejar el acuerdo). Lo nuevo va al final.
+                // «Comentarios y acuerdo» (PIEZA 3): la línea de tiempo de lo que SGN recomienda, lo que responde Daniel y el acuerdo final; solo se agrega (endDevNotesAdmin.js). Por omisión solo admin_saas.
                 itemId: 'saas-dev-registry', labelKey: 'menu.saasDevRegistry', href: 'Admin-RegistroSistema.html',
                 apartados: [
                     tablaApartado('tabla',
                         ['Parte del sistema', 'Ruta', 'Web', 'App 1', 'App 2', 'Tu prueba', 'Encendida', 'Avance', 'Qué falta', 'Comentarios y acuerdo'],
-                        ['Crear y editar filas del registro', 'Desactivar y reactivar filas']),
+                        ['Crear y editar filas del registro', 'Desactivar y reactivar filas', 'Comentar y dejar el acuerdo']),
                 ],
             },
             {
                 // «Accesos del sistema» (Configuración SaaS › Desarrollo Web; Daniel, 2026-12-22; Registro del sistema PIEZA 2): el Registro del sistema ACCESO POR ACCESO, sobre el árbol real de accesos (departamentos, áreas, apartados,
                 // pantallas, bloques de columnas, columnas, botones e iconos), un nivel por vez, con marcas que se heredan y las «reglas que se quedaron». Admin-AccesosSistema.html + server.js/endDevTreeAdmin.js.
-                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endDevTreeAdmin.js: tabla::a0 marcar accesos, a1 anotar qué hace y reglas). Lo nuevo va al final.
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endDevTreeAdmin.js: tabla::a0 marcar accesos, a1 anotar qué hace y reglas, a2 comentar y dejar el acuerdo). Lo nuevo va al final.
                 // Es un registro interno de trabajo, no un documento legal. Por omisión solo admin_saas.
                 itemId: 'saas-dev-tree', labelKey: 'menu.saasDevTree', href: 'Admin-AccesosSistema.html',
                 apartados: [
                     tablaApartado('tabla',
-                        ['Tipo', 'Acceso', 'Qué es o qué hace', 'Web', 'App 1', 'App 2', 'Tu prueba', 'Encendida', 'Avance', 'Reglas que se quedaron', 'Cuántos hay adentro'],
-                        ['Marcar accesos', 'Anotar qué hace y reglas']),
+                        ['Tipo', 'Acceso', 'Qué es o qué hace', 'Web', 'App 1', 'App 2', 'Tu prueba', 'Encendida', 'Avance', 'Reglas que se quedaron', 'Cuántos hay adentro', 'Comentarios'],
+                        ['Marcar accesos', 'Anotar qué hace y reglas', 'Comentar y dejar el acuerdo']),
                 ],
             },
         ],

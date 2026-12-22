@@ -21,7 +21,8 @@
 const GROUP_MAX = 90;
 const ROUTE_MAX = 140;
 const MISSING_MAX = 200;
-const NOTES_MAX = 600; // para la pieza 3 (comentarios y acuerdo); todavía no se guarda nada ahí
+const NOTES_MAX = 600; // el texto de una nota (comentarios y acuerdo: dev_registry_notes, ver endDevNotesDb.js)
+const NO_NOTES = Object.freeze({ count: 0, agreement: null });
 const ROWS_MAX = 1000;
 const MEASURES = ['web', 'app1', 'app2', 'tested', 'on'];
 const BUILD_MEASURES = ['web', 'app1', 'app2'];
@@ -71,7 +72,7 @@ const averagePct = (rows) => {
     return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
 };
 
-module.exports = function createEndDevRegistryDb(db, { seeds } = {}) {
+module.exports = function createEndDevRegistryDb(db, { seeds, getNotes } = {}) {
     db.exec(`
         CREATE TABLE IF NOT EXISTS dev_registry_modules (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -159,6 +160,10 @@ module.exports = function createEndDevRegistryDb(db, { seeds } = {}) {
     // La lista completa (activas y desactivadas) en su orden, con el resumen: avance general, conteos y avance por grupo (solo con filas activas)
     function adminList() {
         const rows = db.prepare('SELECT * FROM dev_registry_modules ORDER BY sort_order ASC, id ASC').all().map(rowOf);
+        // PIEZA 3: cada fila trae a la vista cuántas notas tiene y su acuerdo final vigente (la línea de tiempo completa se pide aparte)
+        const notes = getNotes ? getNotes() : null;
+        const sums = notes ? notes.summaries('module', rows.map((r) => r.id)) : new Map();
+        rows.forEach((r) => { r.notes = sums.get(String(r.id)) || NO_NOTES; });
         const active = rows.filter((r) => r.active);
         const groups = [];
         const byName = new Map();

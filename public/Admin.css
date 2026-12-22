@@ -15092,7 +15092,6 @@ body.dark-mode .dev-v-done{ color: #8fd5a6; }
 body.dark-mode .dev-v-half{ color: #f1c453; }
 body.dark-mode .dev-v-missing{ color: #ff9b94; }
 tr.dev-off td{ opacity: 0.6; }
-.dev-soon{ font-size: 0.8rem; font-style: italic; color: var(--color-text-secondary); }
 .dev-dlg{ width: min(38rem, 94vw); max-width: none; }
 .dev-measures{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0.4rem 0; }
 .dev-measures .admin-field{ margin: 0; min-width: 0; }
@@ -15202,6 +15201,59 @@ tr.dt-has-kids{ cursor: pointer; }
     #dt-search, #dt-f-note, #dt-r-new, #dt-rule-text, .dt-rule-row select, .dt-mark select{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
     .dt-dlg-wide .admin-form-actions > .btn, .dev-dlg .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
     .dt-rules-head .btn{ width: 100%; }
+}
+/* Registro del sistema PIEZA 3 (2026-12-22) › «Comentarios y acuerdo» (public/DevNotes.js; lo usan Admin-RegistroSistema.html y Admin-AccesosSistema.html): el estado de una fila de un vistazo y su línea de tiempo. Colores solo por variables (claro/oscuro); nunca solo color: siempre icono + palabra. */
+td.dn-cell{ vertical-align: top; }
+.dn-open{ display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; min-width: 13rem; max-width: 22rem; width: 100%; padding: 0.3rem 0.5rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-bg); color: var(--color-text-primary); font: inherit; font-size: 0.82rem; line-height: 1.35; text-align: left; white-space: normal; cursor: pointer; }
+.dn-open:hover{ background: var(--color-surface); }
+.dn-open:focus-visible{ outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
+.dn-open .dt-src{ padding-left: 1.45rem; }
+.dn-state{ display: inline-flex; align-items: flex-start; gap: 0.35rem; font-weight: 600; overflow-wrap: anywhere; }
+.dn-state i{ flex: none; font-size: 1.1rem; line-height: 1.2; }
+.dn-state-agreed i, .dn-state-agreed b{ color: #1f6f3a; }
+.dn-state-agreed > span{ font-weight: 500; }
+.dn-state-pending{ color: #8a5a00; }
+.dn-state-none{ color: var(--color-text-secondary); font-weight: 500; }
+body.dark-mode .dn-state-agreed i, body.dark-mode .dn-state-agreed b{ color: #8fd5a6; }
+body.dark-mode .dn-state-pending{ color: #f1c453; }
+.dn-dlg{ width: min(40rem, 94vw); }
+.dn-dlg h3{ margin: 0; }
+.dn-sub{ margin: 0.2rem 0 0.7rem; font-size: 0.88rem; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.dn-current{ margin: 0 0 0.9rem; padding: 0.7rem 0.9rem; border: 2px solid var(--color-text-primary); border-radius: 0.6rem; background: var(--color-surface); }
+.dn-current-head, .dn-item-head{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; }
+.dn-current-none{ display: flex; align-items: flex-start; gap: 0.6rem; border: 1px dashed var(--color-border); background: transparent; }
+.dn-current-none > i{ flex: none; font-size: 1.4rem; color: var(--color-text-secondary); }
+.dn-current-none p{ margin: 0.15rem 0 0; font-size: 0.82rem; line-height: 1.4; color: var(--color-text-secondary); }
+.dn-tag{ padding: 0.05rem 0.5rem; border: 1px solid currentColor; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+.dn-kind{ display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.82rem; font-weight: 700; }
+.dn-kind i{ font-size: 1.15rem; }
+.dn-kind-agreement{ color: #1f6f3a; }
+body.dark-mode .dn-kind-agreement{ color: #8fd5a6; }
+.dn-meta{ font-size: 0.75rem; color: var(--color-text-secondary); }
+.dn-text{ margin: 0.4rem 0 0; font-size: 0.9rem; line-height: 1.45; overflow-wrap: anywhere; }
+.dn-line-title{ margin: 0.2rem 0 0.5rem; font-size: 0.92rem; }
+.dn-line-count{ display: inline-block; min-width: 1.4rem; padding: 0 0.4rem; border-radius: 999px; background: var(--color-surface); font-size: 0.75rem; text-align: center; font-variant-numeric: tabular-nums; }
+.dn-line{ display: grid; gap: 0.6rem; max-height: 38vh; margin: 0 0 0.9rem; padding: 0.1rem 0.2rem 0.1rem 1.1rem; border-left: 2px solid var(--color-border); list-style: none; overflow-y: auto; }
+.dn-item{ position: relative; padding: 0.45rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-bg); }
+.dn-item::before{ content: ""; position: absolute; left: -1.5rem; top: 0.85rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--color-text-secondary); }
+.dn-old{ opacity: 0.7; }
+.dn-replaced{ display: flex; align-items: center; gap: 0.3rem; margin: 0.35rem 0 0; font-size: 0.75rem; font-weight: 600; color: var(--color-text-secondary); }
+.dn-empty{ margin: 0 0 0.9rem; padding: 0.6rem 0.8rem; border: 1px dashed var(--color-border); border-radius: 0.5rem; font-size: 0.85rem; color: var(--color-text-secondary); }
+.dn-form{ margin: 0; padding-top: 0.6rem; border-top: 1px solid var(--color-border); }
+.dn-form fieldset{ min-width: 0; margin: 0; padding: 0; border: 0; }
+.dn-form select, .dn-form textarea{ width: 100%; }
+.dn-form textarea{ min-height: 5rem; resize: vertical; }
+.dn-count{ display: block; margin-top: 0.15rem; font-size: 0.75rem; text-align: right; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.dn-locked, .dn-warn{ display: flex; align-items: flex-start; gap: 0.4rem; margin: 0 0 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-surface); font-size: 0.82rem; line-height: 1.4; }
+.dn-locked i, .dn-warn i{ flex: none; font-size: 1.1rem; }
+.dn-warn[hidden]{ display: none; }
+.dn-form .admin-hint{ margin: 0.4rem 0; }
+.dn-form .admin-form-actions{ margin-top: 0.8rem; }
+@media (max-width: 640px){
+    .dn-dlg .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
+    #dn-text, #dn-kind{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
+    .dn-line{ max-height: 30vh; padding-left: 0.9rem; }
+    .dn-item::before{ left: -1.25rem; }
 }
 /* UMBRAL › «Consejos» (Admin-Consejos.html; 2026-12-20): reutiliza los .fe-* de «Fechas especiales» y los .ph-* de las frases; aquí solo lo propio de los consejos */
 .tp-cards{ grid-template-columns: minmax(14rem, 1.8fr) repeat(5, minmax(7rem, 1fr)); }

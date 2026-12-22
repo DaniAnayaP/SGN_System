@@ -16,7 +16,7 @@ const SYSTEM_COLUMN_KEYS = [
     'colSysFecha', 'colSysDiaNum', 'colSysDiaTexto', 'colSysMesNum', 'colSysMesTexto',
     'colSysAnio', 'colSysSemana', 'colSysHora',
 ];
-const SEARCH_COLUMNS = ['type', 'name', 'what', 'web', 'app1', 'app2', 'tested', 'on', 'progress', 'rules', 'inside'];
+const SEARCH_COLUMNS = ['type', 'name', 'what', 'web', 'app1', 'app2', 'tested', 'on', 'progress', 'rules', 'inside', 'comments'];
 const MEASURE_KEYS = ['web', 'app1', 'app2', 'tested', 'on'];
 const MEASURE_LABELS = { web: 'admin.devLabelWeb', app1: 'admin.devLabelApp1', app2: 'admin.devLabelApp2', tested: 'admin.devLabelTested', on: 'admin.devLabelOn' };
 const TYPES = ['department', 'area', 'apartado', 'pantalla', 'group', 'column', 'button', 'icon'];
@@ -256,6 +256,15 @@ function insideHtml(r) {
     if (!entries.length) return '<span class="dev-v dev-v-na">—</span>';
     return `<span class="dt-inside">${entries.map((ty) => `<span><span>${esc(t(`admin.devTreeTypes_${ty}`))}</span> <b>${esc(fmtNumber(r.inside[ty]))}</b></span>`).join('')}</span>`;
 }
+// PIEZA 3: «Comentarios» del acceso. Un botón con el estado de un vistazo (icono + palabra); abre la línea de tiempo de ESTE acceso (Mi recomendación · Tu respuesta · Acuerdo final).
+function commentsCell(r) {
+    const td = htmlCell('comments', '', 'dn-cell');
+    td.appendChild(DevNotes.statusButton(r.notes, r.route || r.name, () => openNotes(r)));
+    return td;
+}
+function openNotes(row) {
+    DevNotes.open({ scope: 'access', ref: row.key, onChange: (summary) => { row.notes = summary; const tr = getTbody().querySelector(`tr[data-record-id="${CSS.escape(row.key)}"]`); if (tr) tr.replaceWith(buildRow(row)); } });
+}
 function buildRow(r) {
     const tr = document.createElement('tr');
     tr.dataset.recordId = r.key;
@@ -267,7 +276,7 @@ function buildRow(r) {
     const nameCell = htmlCell('name', `${nameInner}${r.route ? `<small class="dt-route" title="${esc(r.key)}">${esc(r.route)}</small>` : ''}`);
     tr.append(...systemCells(r.markedAt || ''), typeCell, nameCell, htmlCell('what', whatHtml(r)),
         ...MEASURE_KEYS.map((k, i) => measureCell(k, r.values[i])),
-        htmlCell('progress', progressHtml(r)), htmlCell('rules', rulesHtml(r)), htmlCell('inside', insideHtml(r)), actionsCell(r));
+        htmlCell('progress', progressHtml(r)), htmlCell('rules', rulesHtml(r)), htmlCell('inside', insideHtml(r)), commentsCell(r), actionsCell(r));
     if (r.kids) {
         tr.addEventListener('click', (event) => { if (!event.target.closest('button, a, input, select, textarea')) goTo(r.key); });
         tr.querySelector('.dt-go').addEventListener('click', (event) => { event.stopPropagation(); goTo(r.key); });
