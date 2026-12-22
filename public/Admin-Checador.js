@@ -2,7 +2,8 @@
 // «Checador» (UMBRAL › Servicios, lado SaaS; Daniel, 2026-12-22): SGN abre o cierra aquí el servicio «Checador» (RH › Checador de la Web, «Mi checador» y el servicio de Umbral y de la App) para TODOS (cerrado por omisión).
 // Para ABRIRLO hace falta la llave de cifrado (CHECADOR_ENC_KEY) buena en el servidor: la ubicación y las notas de cada checada se guardan cifradas. Esta pantalla NUNCA muestra ni guarda la llave: solo dice si está lista.
 // La pantalla solo muestra totales ANÓNIMOS de todo el sistema: SGN nunca ve qué negocio, qué persona, a qué hora ni dónde checó alguien.
-// Datos: GET /api/admin/checador y PUT /api/admin/checador/switch (server.js → endChecadorAdmin.js); historial en /api/admin/saas-table-changes/checador-saas.
+// Dos interruptores: el del Checador del NEGOCIO (tabla::a0) y el del Checador PERSONAL de Umbral (tabla::a1; 2026-12-22), cada uno con su botón del árbol.
+// Datos: GET /api/admin/checador, PUT /api/admin/checador/switch y PUT /api/admin/checador/personal-switch (server.js → endChecadorAdmin.js); historial en /api/admin/saas-table-changes/checador-saas.
 // El botón sin su hoja del árbol se ve BLOQUEADO (no oculto) y el servidor lo rechaza igual. Shell comes from Dashboard.js.
 // ---------------------------------------------------------------------------
 // Envuelto en una función: Dashboard.js ya declara globales como t, y chocarían con los de esta pantalla.
@@ -22,7 +23,7 @@ const t = (key, params) => {
 };
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const state = { enabled: false, keyReady: false, keyState: '', can: {}, total: {}, loaded: false };
+const state = { enabled: false, personalEnabled: false, keyReady: false, keyState: '', can: {}, total: {}, loaded: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -71,7 +72,7 @@ const showError = (message) => { const el = $('ck-error'); el.textContent = mess
 async function load() {
     try {
         const out = await call('GET', API);
-        state.enabled = !!out.enabled; state.keyReady = !!out.keyReady; state.keyState = out.keyState || ''; state.can = out.can || {}; state.total = out.total || {}; state.loaded = true;
+        state.enabled = !!out.enabled; state.personalEnabled = !!out.personalEnabled; state.keyReady = !!out.keyReady; state.keyState = out.keyState || ''; state.can = out.can || {}; state.total = out.total || {}; state.loaded = true;
         showError('');
     } catch (err) {
         showError(explain(err));
@@ -92,6 +93,17 @@ function renderSwitch() {
     btn.title = state.can.toggle ? '' : t('admin.chkAdmNoLeaf');
     $('ck-switch-locked').hidden = !!state.can.toggle;
 }
+function renderPersonalSwitch() {
+    const on = state.personalEnabled;
+    const badge = $('ck-pswitch-state');
+    badge.textContent = t(on ? 'admin.chkAdmOpen' : 'admin.chkAdmClosed');
+    badge.classList.toggle('on', on);
+    const btn = $('ck-pswitch-btn');
+    btn.textContent = t(on ? 'admin.chkAdmPersonalCloseBtn' : 'admin.chkAdmPersonalOpenBtn');
+    btn.disabled = !state.can.togglePersonal;
+    btn.title = state.can.togglePersonal ? '' : t('admin.chkAdmNoLeaf');
+    $('ck-pswitch-locked').hidden = !!state.can.togglePersonal;
+}
 function renderKey() {
     const badge = $('ck-key-state');
     badge.textContent = t(state.keyReady ? 'admin.chkAdmKeyOk' : state.keyState === 'bad' ? 'admin.chkAdmKeyBad' : 'admin.chkAdmKeyMissing');
@@ -107,6 +119,22 @@ async function toggleSwitch() {
         showError('');
         renderSwitch();
         Dashboard.showToast(t(state.enabled ? 'admin.chkAdmOpened' : 'admin.chkAdmClosedToast'), 'success');
+        await load();
+        renderAll();
+    } catch (err) { showError(explain(err)); }
+}
+
+// El interruptor del Checador PERSONAL de Umbral (el de cada persona para ella sola): su propio botón del árbol y su propia confirmación
+async function togglePersonalSwitch() {
+    const opening = !state.personalEnabled;
+    const ok = await confirmBox(t(opening ? 'admin.chkAdmPersonalConfirmOpenTitle' : 'admin.chkAdmPersonalConfirmCloseTitle'), t(opening ? 'admin.chkAdmPersonalConfirmOpenText' : 'admin.chkAdmPersonalConfirmCloseText'), t(opening ? 'admin.chkAdmPersonalOpenBtn' : 'admin.chkAdmPersonalCloseBtn'));
+    if (!ok) return;
+    try {
+        const out = await call('PUT', `${API}/personal-switch`, { enabled: opening });
+        state.personalEnabled = !!out.personalEnabled;
+        showError('');
+        renderPersonalSwitch();
+        Dashboard.showToast(t(state.personalEnabled ? 'admin.chkAdmPersonalOpened' : 'admin.chkAdmPersonalClosedToast'), 'success');
         await load();
         renderAll();
     } catch (err) { showError(explain(err)); }
@@ -192,6 +220,7 @@ function applyFilters() {
 }
 function renderAll() {
     renderSwitch();
+    renderPersonalSwitch();
     renderKey();
     renderTable();
     applyFilters();
@@ -200,6 +229,7 @@ Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboa
 
 function wire() {
     $('ck-switch-btn').addEventListener('click', toggleSwitch);
+    $('ck-pswitch-btn').addEventListener('click', togglePersonalSwitch);
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
     document.addEventListener('dashboard:language-changed', () => { renderAll(); });

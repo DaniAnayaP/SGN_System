@@ -1,0 +1,153 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// CHECADOR PERSONAL (App 2) · las rutas de la PERSONA (/api/public/mi/chkp/*), con su sesión de persona (Bearer, sin cookies), igual que el resto de /api/public/mi/*. endPersonsRoutes.js las registra con UNA llamada.
+// Las reglas y las tablas están en endChecadorPersonalDb.js. Es el checador de la persona PARA ELLA: nadie más ve nada (ni el negocio, ni el equipo de SGN, que solo ve conteos).
+//
+//   Reglas que se cumplen aquí, en el servidor:
+//   · El servicio «checador» es de UMBRAL como Notas o Frases: lo abre SU mes de prueba o su contrato (endUmbralServicesDb.js) Y el interruptor global del Checador personal (chk_personal_enabled, cerrado de fábrica).
+//     Sin eso => 403 CHK_OFF (la pantalla ya sabe leerlo). Las ÚNICAS rutas que siguen sirviendo sin esa puerta son las de SU dato: descargar («Descargar mis datos del Checador») y borrar («Borrar mis datos», con su PIN).
+//   · Todo se filtra por SU id de persona (IDOR): un número de checada o de lugar de otra persona contesta 404, igual que uno que no existe. Ninguna ruta toma la persona de la petición.
+//   · La ubicación solo se guarda si aceptó el aviso (el servidor lo revisa) y va cifrada con CHECADOR_ENC_KEY; sin llave buena el servicio no abre (503).
+//   · Los errores salen como { code, message } con el mensaje en el idioma de la pantalla (?lang= o lang en el cuerpo).
+//
+//   GET    /api/public/mi/chkp/state?tz=&lang=                      → «Hoy»: { open, onBreak, workedMin, canUndoId, consent, … }
+//   GET    /api/public/mi/chkp/days?from=&to=&tz=&lang=             → { days, series, weeks, total, jornada }   el análisis de un periodo (hasta 62 días)
+//   GET    /api/public/mi/chkp/where?date=&lang=                    → los puntos de ese día con su ubicación
+//   POST   /api/public/mi/chkp/punch { kind, at, tz, geo?, geoReason?, actionId, offline?, lang }
+//   POST   /api/public/mi/chkp/undo { punchId }                     → anula SU última checada si pasaron menos de 30 s
+//   POST   /api/public/mi/chkp/consent { accept }                   → acepta o quita el aviso de la ubicación
+//   GET    /api/public/mi/chkp/jornada · PUT { minutes:[7] }        → su jornada (minutos del lunes al domingo)
+//   GET    /api/public/mi/chkp/places · POST · PUT /:id · DELETE /:id   → sus lugares (hasta 20)
+//   GET    /api/public/mi/chkp/export?lang=                         → texto con TODO lo suyo (siempre se puede)
+//   DELETE /api/public/mi/chkp/data { pin }                         → borra TODO lo suyo del Checador personal (siempre se puede; pide el PIN)
+// ---------------------------------------------------------------------------
+const MESSAGES = {
+    es: {
+        CHK_OFF: 'El Checador personal no está disponible ahora.', CHK_KEY_MISSING: 'El servicio todavía no está listo. Inténtalo más tarde.', CHK_KEY_BAD: 'El servicio todavía no está listo. Inténtalo más tarde.',
+        CHK_KIND: 'Esa checada no se entiende.', CHK_TZ: 'La zona horaria no es válida.', CHK_ACTION_ID: 'La checada no se pudo identificar. Inténtalo de nuevo.', CHK_GEO: 'La ubicación no es válida.', CHK_AT: 'La hora de la checada no es válida.',
+        CHK_TOO_OLD: 'Esa checada es de hace más de 7 días y ya no se puede guardar.', CHK_ALREADY_IN: 'Ya tienes una entrada abierta. Checa tu salida primero.', CHK_NOT_IN: 'Primero checa tu entrada.', CHK_ALREADY_BREAK: 'Ya estás en descanso.', CHK_NOT_BREAK: 'No estás en descanso.',
+        CHK_NOT_FOUND: 'No encontramos esa checada.', CHK_UNDO_LATE: 'Ya no se puede deshacer: pasaron más de 30 segundos o ya hay otra checada después.', CHKP_FORGOT: 'Tu turno anterior quedó abierto desde hace más de 16 horas. Empieza uno nuevo con «Entrada».',
+        CHKP_TOO_MANY: 'Ya hiciste demasiadas checadas hoy.', CHKP_JORNADA: 'Tu jornada no es válida: cada día va de 0 a 16 horas, de 5 en 5 minutos.', CHKP_PLACE_NAME: 'Escribe un nombre para el lugar.', CHKP_PLACE_RADIUS: 'El radio debe ser de 20 a 2000 metros.',
+        CHKP_PLACE_GEO: 'La ubicación del lugar no es válida.', CHKP_PLACE_LIMIT: 'Ya tienes 20 lugares. Quita uno para agregar otro.', CHKP_PLACE_DUP: 'Ya tienes un lugar con ese nombre.', CHKP_NOT_FOUND: 'No lo encontramos.', BAD_INPUT: 'Algo de lo que mandaste no es válido.',
+        PIN: 'Escribe tu PIN de 4 a 6 números.', BAD_CREDENTIALS: 'El PIN no es correcto.', LOCKED: 'Demasiados intentos. Espera un momento.', RATE_LIMIT: 'Demasiadas acciones seguidas. Espera un momento.',
+    },
+    en: {
+        CHK_OFF: 'The personal time clock is not available right now.', CHK_KEY_MISSING: 'The service is not ready yet. Try again later.', CHK_KEY_BAD: 'The service is not ready yet. Try again later.',
+        CHK_KIND: 'That punch is not understood.', CHK_TZ: 'The time zone is not valid.', CHK_ACTION_ID: 'The punch could not be identified. Try again.', CHK_GEO: 'The location is not valid.', CHK_AT: 'The time of the punch is not valid.',
+        CHK_TOO_OLD: 'That punch is more than 7 days old and can no longer be saved.', CHK_ALREADY_IN: 'You already have an open clock-in. Clock out first.', CHK_NOT_IN: 'Clock in first.', CHK_ALREADY_BREAK: 'You are already on break.', CHK_NOT_BREAK: 'You are not on break.',
+        CHK_NOT_FOUND: 'We could not find that punch.', CHK_UNDO_LATE: 'It can no longer be undone: more than 30 seconds passed or there is another punch after it.', CHKP_FORGOT: 'Your previous shift stayed open for more than 16 hours. Start a new one with “Clock in”.',
+        CHKP_TOO_MANY: 'You already made too many punches today.', CHKP_JORNADA: 'Your schedule is not valid: each day goes from 0 to 16 hours, in 5-minute steps.', CHKP_PLACE_NAME: 'Write a name for the place.', CHKP_PLACE_RADIUS: 'The radius must be 20 to 2000 meters.',
+        CHKP_PLACE_GEO: 'The location of the place is not valid.', CHKP_PLACE_LIMIT: 'You already have 20 places. Remove one to add another.', CHKP_PLACE_DUP: 'You already have a place with that name.', CHKP_NOT_FOUND: 'We could not find it.', BAD_INPUT: 'Something you sent is not valid.',
+        PIN: 'Write your PIN of 4 to 6 digits.', BAD_CREDENTIALS: 'The PIN is not correct.', LOCKED: 'Too many attempts. Wait a moment.', RATE_LIMIT: 'Too many actions in a row. Wait a moment.',
+    },
+};
+
+module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
+    const { rateLimit, endPersons: persons, endChecadorPersonal: store, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
+    const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
+    const writeLimiter = limiter(60 * 1000, 120); // cada checada (la cola sin internet manda de a una)
+    const exportLimiter = limiter(60 * 60 * 1000, 10);
+    const readLimiter = limiter(60 * 1000, 240);
+    const langOf = (req) => (/^en/i.test(String((req.query && req.query.lang) || (req.body && req.body.lang) || '')) ? 'en' : 'es');
+    const bad = (req, res, code, status = 400, extra = {}) => res.status(status).json({ code, message: (MESSAGES[langOf(req)] || MESSAGES.es)[code] || (MESSAGES[langOf(req)] || MESSAGES.es).BAD_INPUT, ...extra });
+    const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
+    const personId = (req) => req.mi.person.id;
+    const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
+    const q = (req, name) => (typeof req.query[name] === 'string' ? req.query[name].slice(0, 80) : '');
+    const noStore = (res) => res.set('Cache-Control', 'no-store');
+    // El servicio lo abre su prueba o su contrato (endUmbralServicesDb.js) Y el interruptor global del Checador personal
+    const open = (person) => !!(access && store.isEnabled() && access.can(person.id, 'checador'));
+    const gate = (req, res, next) => (open(req.mi.person) ? next() : bad(req, res, 'CHK_OFF', 403));
+    const read = [pageLimiter, secure, withPerson];
+    const mid = [...read, readLimiter, gate];
+    const midWrite = [...read, writeLimiter, gate];
+    // La respuesta de una operación de la base: { error, status } → su error con mensaje; si no, lo que haya
+    const reply = (req, res, out, okStatus = 200) => { noStore(res); return out && out.error ? bad(req, res, out.error, out.status || 400) : res.status(okStatus).json(out); };
+
+    // Lo que /me le cuenta a la página: si el servicio está abierto para ella y si hay datos guardados (con datos, Cuenta enseña «Mis datos del Checador» aunque el servicio esté apagado)
+    const meSummary = (person) => {
+        const n = store.dataCounts(person.id);
+        return { on: store.isEnabled(), visible: open(person), hasData: n.total > 0, punches: n.punches, places: n.places, jornada: n.jornada };
+    };
+
+    app.get('/api/public/mi/chkp/state', ...mid, (req, res) => { noStore(res); res.json(store.stateOf(personId(req), { tz: q(req, 'tz') })); });
+    app.get('/api/public/mi/chkp/days', ...mid, (req, res) => {
+        const from = q(req, 'from'); const to = q(req, 'to');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || Number.isNaN(Date.parse(`${from}T00:00:00Z`)) || Number.isNaN(Date.parse(`${to}T00:00:00Z`))) return bad(req, res, 'BAD_INPUT');
+        const span = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
+        if (span < 0 || span > store.MAX_RANGE_DAYS) return bad(req, res, 'BAD_INPUT');
+        const tz = Number(q(req, 'tz')); const tzv = Number.isInteger(tz) && tz >= -840 && tz <= 840 ? tz : -360;
+        const today = new Date(Date.now() + tzv * 60000).toISOString().slice(0, 10);
+        noStore(res);
+        return res.json(store.daysOf(personId(req), from, to, today));
+    });
+    app.get('/api/public/mi/chkp/where', ...mid, (req, res) => {
+        const date = q(req, 'date');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) return bad(req, res, 'BAD_INPUT');
+        noStore(res); return res.json(store.whereFor(personId(req), date));
+    });
+    app.post('/api/public/mi/chkp/punch', ...midWrite, (req, res) => reply(req, res, store.punch(personId(req), req.body)));
+    app.post('/api/public/mi/chkp/undo', ...midWrite, (req, res) => reply(req, res, store.undo(personId(req), idOf((req.body || {}).punchId))));
+    app.post('/api/public/mi/chkp/consent', ...midWrite, (req, res) => {
+        const accept = (req.body || {}).accept;
+        if (typeof accept !== 'boolean') return bad(req, res, 'BAD_INPUT');
+        return reply(req, res, { ok: true, consent: !!store.setConsent(personId(req), accept) });
+    });
+
+    // ---- su jornada ----
+    app.get('/api/public/mi/chkp/jornada', ...mid, (req, res) => { noStore(res); res.json({ jornada: store.jornadaOf(personId(req)) }); });
+    app.put('/api/public/mi/chkp/jornada', ...midWrite, (req, res) => {
+        const r = store.readJornada(req.body);
+        if (r.error) return bad(req, res, r.error);
+        return reply(req, res, { jornada: store.saveJornada(personId(req), r.minutes) });
+    });
+
+    // ---- sus lugares ----
+    app.get('/api/public/mi/chkp/places', ...mid, (req, res) => { noStore(res); res.json({ places: store.placesOf(personId(req)), max: store.MAX_PLACES }); });
+    app.post('/api/public/mi/chkp/places', ...midWrite, (req, res) => {
+        const r = store.readPlace(req.body);
+        if (r.error) return bad(req, res, r.error);
+        return reply(req, res, store.createPlace(personId(req), r.fields), 201);
+    });
+    app.put('/api/public/mi/chkp/places/:id(\\d+)', ...midWrite, (req, res) => {
+        const r = store.readPlace(req.body, { partial: true });
+        if (r.error) return bad(req, res, r.error);
+        return reply(req, res, store.updatePlace(personId(req), idOf(req.params.id), r.fields));
+    });
+    app.delete('/api/public/mi/chkp/places/:id(\\d+)', ...midWrite, (req, res) => reply(req, res, store.deletePlace(personId(req), idOf(req.params.id))));
+
+    // ---- descargar mis datos (texto para leer en cualquier aparato). SIN la puerta del servicio: es SU dato, se puede SIEMPRE con sesión ----
+    app.get('/api/public/mi/chkp/export', ...read, exportLimiter, (req, res) => {
+        const en = langOf(req) === 'en';
+        const all = store.exportAll(personId(req));
+        const DAYS = en ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] : ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+        const KIND = en ? { in: 'Clock in', out: 'Clock out', break_start: 'Break', break_end: 'Back from break', open: 'Opened the app' } : { in: 'Entrada', out: 'Salida', break_start: 'Descanso', break_end: 'Regreso del descanso', open: 'Abrió la app' };
+        const hm = (m) => `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
+        const L = en
+            ? { head: 'My personal time clock data', note: 'This is your personal account: it is not a payroll and does not replace your contract.', jor: 'My schedule', rest: 'rest', places: 'My places', none: '(nothing)', punches: 'My punches', consent: 'Location notice accepted', no: 'no', loc: 'location', inside: 'inside', outside: 'outside', noLoc: 'no location', radius: 'radius' }
+            : { head: 'Mis datos del Checador personal', note: 'Es tu cuenta personal: no es una nómina ni sustituye a tu contrato.', jor: 'Mi jornada', rest: 'descanso', places: 'Mis lugares', none: '(nada)', punches: 'Mis checadas', consent: 'Aviso de ubicación aceptado', no: 'no', loc: 'ubicación', inside: 'dentro', outside: 'fuera', noLoc: 'sin ubicación', radius: 'radio' };
+        const jor = all.jornada.minutes.map((m, i) => `· ${DAYS[i]}: ${m ? hm(m) : L.rest}`).join('\n');
+        const places = all.places.length ? all.places.map((p) => `· ${p.name} (${L.radius} ${p.radiusM} m)${p.readable ? ` ${p.lat}, ${p.lng}` : ''}`).join('\n') : `  ${L.none}`;
+        const lines = all.punches.length ? all.punches.map((p) => `· ${p.localDate} ${p.time} ${KIND[p.kind] || p.kind} — ${p.inside === true ? L.inside : p.inside === false ? L.outside : L.noLoc}${p.geo ? ` (${L.loc}: ${p.geo.lat}, ${p.geo.lng})` : ''}`).join('\n') : `  ${L.none}`;
+        res.set({ 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="${en ? 'my-time-clock' : 'mi-checador'}.txt"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
+        res.send(`${L.head}\n${L.note}\n\n${L.consent}: ${all.consent ? all.consent.at.slice(0, 10) : L.no}\n\n${L.jor}\n${all.jornada.defined ? jor : `  ${L.none}`}\n\n${L.places}\n${places}\n\n${L.punches}\n${lines}\n`);
+    });
+
+    // ---- borrar TODOS mis datos del Checador personal. Pide el PIN. Se permite SIEMPRE con sesión. ----
+    app.delete('/api/public/mi/chkp/data', pageLimiter, authLimiter, secure, withPerson, async (req, res) => {
+        const pin = asText((req.body || {}).pin);
+        if (!/^\d{4,6}$/.test(pin)) return bad(req, res, 'PIN');
+        const person = req.mi.person;
+        if (persons.isLocked(person)) return bad(req, res, 'LOCKED', 429, { until: person.lockedUntil });
+        if (!(await verifyPassword(pin, person.pinHash))) {
+            const after = persons.registerFailedLogin(person);
+            if (persons.isLocked(after)) return bad(req, res, 'LOCKED', 429, { until: after.lockedUntil });
+            return bad(req, res, 'BAD_CREDENTIALS', 401);
+        }
+        const out = store.eraseAll(person.id);
+        return res.json({ ok: true, punches: out.punches, places: out.places });
+    });
+
+    return { meSummary, open };
+};
+module.exports.MESSAGES = MESSAGES;

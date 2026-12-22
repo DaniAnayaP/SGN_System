@@ -984,7 +984,9 @@
     "saasChecador": "Checador",
     "saasChecadorAbbr1": "Checador",
     "umbSvcChecador": "Checador",
-    "umbSvcChecadorAbbr1": "Checador"
+    "umbSvcChecadorAbbr1": "Checador",
+    "saasDbChecador": "Base de datos · Checador",
+    "saasChargeChecador": "Cobro · Checador"
   },
   "admin": {
     "invMailTitle": "Pedir facturas por correo",
@@ -4860,7 +4862,22 @@
     "chkAdmErr_RATE_LIMIT": "Demasiadas acciones seguidas. Espera un momento.",
     "chkAdmErr_CHK_KEY_MISSING": "No se puede abrir: falta la llave de cifrado (CHECADOR_ENC_KEY) en el servidor.",
     "chkAdmErr_CHK_KEY_BAD": "No se puede abrir: la llave de cifrado no sirve; debe ser de 32 bytes en base64.",
-    "chkAdmErr_default": "No se pudo completar. Inténtalo de nuevo."
+    "chkAdmErr_default": "No se pudo completar. Inténtalo de nuevo.",
+    "chkAdmPersonalTitle": "Checador personal (Umbral)",
+    "chkAdmPersonalText": "Abre o cierra el Checador PERSONAL de Umbral: la persona checa para ella sola, con su propia jornada y su tiempo extra. Cerrado (así empieza), nadie lo ve y no se guarda nada. Para abrirlo hace falta la llave de cifrado en el servidor. Su mes de prueba y su contrato se ven en «Cobro · Checador».",
+    "chkAdmPersonalLocked": "No tienes el botón «Abrir o cerrar Checador personal» en tu árbol de accesos.",
+    "chkAdmPersonalOpenBtn": "Abrir Checador personal",
+    "chkAdmPersonalCloseBtn": "Cerrar Checador personal",
+    "chkAdmPersonalConfirmOpenTitle": "¿Abrir el Checador personal?",
+    "chkAdmPersonalConfirmOpenText": "Las personas de Umbral podrán empezar su mes de prueba del Checador y checar para ellas solas. La ubicación se guarda cifrada y solo con el permiso de cada persona. [POR CONFIRMAR con el abogado: aviso de privacidad y reglas de horas]",
+    "chkAdmPersonalConfirmCloseTitle": "¿Cerrar el Checador personal?",
+    "chkAdmPersonalConfirmCloseText": "Nadie podrá checar ni verlo en Umbral. Lo que cada persona ya guardó se conserva y puede descargarlo o borrarlo.",
+    "chkAdmPersonalOpened": "Checador personal abierto.",
+    "chkAdmPersonalClosedToast": "Checador personal cerrado.",
+    "umbDbTbl_chkp_places": "Lugares de las personas en su Checador personal (cifrados)",
+    "umbDbTbl_chkp_jornada": "Jornadas que las personas definieron",
+    "umbDbTbl_chkp_punches": "Checadas personales (la ubicación va cifrada)",
+    "umbDbTbl_chkp_consents": "Avisos de ubicación aceptados"
   },
   "business": {
     "usersTitle": "Usuarios",
@@ -18303,7 +18320,8 @@
     "colChkAdmLast30": "Checadas en los últimos 30 días",
     "colChkAdmPlaces": "Lugares de trabajo",
     "colChkAdmShifts": "Turnos",
-    "colChkAdmRequests": "Solicitudes de tiempo libre"
+    "colChkAdmRequests": "Solicitudes de tiempo libre",
+    "checadorFieldSwitchPersonal": "Servicio de Checador personal (abierto o cerrado)"
   },
   "home": {
     "agAmount": "Monto cobrado",
@@ -32649,7 +32667,9 @@
     "chk_adm_switch": { "what": "El interruptor general del Checador. Cerrado (así empieza), nadie lo ve y no se guarda nada.", "example": "Estado: Cerrado." },
     "chk_adm_switch_btn": { "what": "Abre o cierra el servicio. Pide confirmación y solo lo usa quien tiene el botón en su árbol. Para abrir hace falta la llave de cifrado.", "example": "Pulsas «Abrir Checador» y confirmas." },
     "chk_adm_key": { "what": "Dice si la llave de cifrado del servidor está lista. Nunca se muestra la llave.", "example": "Llave: Lista." },
-    "chk_adm_table": { "what": "Totales de todo el sistema: checadas, lugares, turnos y solicitudes de tiempo libre. Sin nombres de negocios ni de personas, sin horas ni ubicaciones.", "example": "120 checadas · 4 lugares · 9 turnos." }
+    "chk_adm_table": { "what": "Totales de todo el sistema: checadas, lugares, turnos y solicitudes de tiempo libre. Sin nombres de negocios ni de personas, sin horas ni ubicaciones.", "example": "120 checadas · 4 lugares · 9 turnos." },
+    "chk_adm_pswitch": { "what": "El interruptor del Checador personal de Umbral (el de cada persona para ella sola). Cerrado (así empieza), nadie lo ve y no se guarda nada.", "example": "Estado: Cerrado." },
+    "chk_adm_pswitch_btn": { "what": "Abre o cierra el Checador personal. Pide confirmación y solo lo usa quien tiene el botón en su árbol. Para abrir hace falta la llave de cifrado.", "example": "Pulsas «Abrir Checador personal» y confirmas." }
   },
   "activities": {
     "temperatura": {

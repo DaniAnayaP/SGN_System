@@ -15826,9 +15826,9 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         columns: ['materialTitle', 'materialFileName', 'materialUploadedBy', 'materialUploadDate'],
     },
     // UMBRAL › «Base de datos» (Detalle 6, 2026-12-15): una tabla por servicio (db-<servicio>), las mismas cinco columnas (el orden es el de SaasAdminCatalog.js; Admin-BaseDatos.js)
-    ...Object.fromEntries(['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training'].map((svc) => [`db-${svc}`, { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla', columns: ['what', 'table', 'rows', 'size', 'state'] }])),
+    ...Object.fromEntries(['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador'].map((svc) => [`db-${svc}`, { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla', columns: ['what', 'table', 'rows', 'size', 'state'] }])),
     // UMBRAL › «Cobro del servicio» (2026-12-15): una tabla de solicitudes de «Contratar» por servicio (charge-<servicio>), las mismas tres columnas (el orden es el de SaasAdminCatalog.js; Admin-Cobro.js)
-    ...Object.fromEntries(['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training'].map((svc) => [`charge-${svc}`, { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla', columns: ['person', 'phone', 'requestedAt'] }])),
+    ...Object.fromEntries(['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador'].map((svc) => [`charge-${svc}`, { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla', columns: ['person', 'phone', 'requestedAt'] }])),
     // UMBRAL › «Cobro · Todos los servicios» (2026-12-21): la tabla de la vista general (charge-all), con la columna «Servicio» (el orden es el de SaasAdminCatalog.js; Admin-Cobro.js sin ?servicio=)
     'charge-all': { screenItemId: 'saas-charge-all', apartadoId: 'tabla', columns: ['person', 'phone', 'service', 'requestedAt'] },
 };
@@ -27830,6 +27830,8 @@ endTrain.biz = endTrainBiz;
 training.umbral = endTrainBiz;
 // CHECADOR (Daniel, 2026-12-22): el servicio de checadas del negocio (RH › Checador, Mi checador y Umbral › De mi negocio). Sus tablas chk_* y reglas viven en endChecadorDb.js; NACE APAGADO (system_state.chk_enabled) y sin la llave CHECADOR_ENC_KEY no abre.
 const endChecador = require('./endChecadorDb')(db, { workers: (clientId, isTest) => training.workers(clientId, isTest) });
+// CHECADOR PERSONAL (Daniel, 2026-12-22: «un checador personal y un checador de un empleador»): el servicio «checador» de Umbral PARA LA PERSONA (su jornada, sus lugares y su tiempo extra); aparte del del negocio y con la misma llave. Sus tablas chkp_* viven en endChecadorPersonalDb.js; NACE APAGADO (system_state.chk_personal_enabled).
+const endChecadorPersonal = require('./endChecadorPersonalDb')(db, { crypto: endChecador.crypto, endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12), VERIFICACIÓN DEL CELULAR: sus tablas ec_verify_* y el interruptor global en system_state viven en endVerifyDb.js (el envío de mensajes, SIN proveedor real, en endVerifyTransport.js).
 const endVerify = require('./endVerifyDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12): el NOMBRE e ÍCONO propios de la pantalla de inicio de cada persona (con la banda «by Geipsa» que pone el servidor): su tabla ec_person_icon vive en endPersonIconDb.js.
@@ -27886,7 +27888,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endCustomers, endPersons, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endCustomers, endPersons, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

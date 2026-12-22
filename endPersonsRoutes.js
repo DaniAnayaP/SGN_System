@@ -23,7 +23,7 @@ const MESSAGES = {
 };
 
 module.exports = function registerEndPersonsRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, bizAccess, endCalendar, endTrain, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endPhrases, endUpdates, endTips, endFrases, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
+    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, bizAccess, endCalendar, endTrain, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endPhrases, endUpdates, endTips, endFrases, endChecadorPersonal, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
     // Actividad (Daniel, 2026-12-14): anota los cambios de la cuenta (PIN, sesiones, foto, ícono, celular, negocios quitados) en ec_person_events. Nunca lanza ni cambia lo que responde la ruta.
     const logAct = endActivity ? endActivity.logEvent : () => false;
 
@@ -192,6 +192,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             // Consejos (2026-12-21): un servicio como Notas y Calendario; solo sale si la persona lo prueba, lo contrata o está abierto para todas; con datos guardados Cuenta enseña «Mis datos de Consejos» aunque esté cerrado
             tips: tipsRoutes ? tipsRoutes.meSummary(person) : { visible: false, hasData: false, saved: 0, recent: 0, useful: 0 },
             frases: frasesRoutes ? frasesRoutes.meSummary(person) : { visible: false, hasData: false, saved: 0 },
+            chkp: chkpRoutes ? chkpRoutes.meSummary(person) : { on: false, visible: false, hasData: false, punches: 0, places: 0, jornada: false }, // Checador personal: solo conteos (nunca una hora ni una ubicación)
             // Conecta (2026-12-19, pieza 1): solo sale si su interruptor global está abierto y la persona lo prueba o lo contrata; unread = mensajes de negocios sin leer (solo el número)
             connect: connectRoutes ? connectRoutes.meSummary(person) : { visible: false, unread: 0 },
             // La campana de avisos (2026-12-13): solo el NÚMERO de avisos sin leer; la bandeja se pide aparte (/notices)
@@ -216,6 +217,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     const newDemoSession = (person) => ({ token: store.createSession(person.id, { hours: demoRules.DEMO_HOURS }), ...meBody(person) }); // la sesión de una demo dura 24 h, como la demo
     // UMBRAL (Daniel, 2026-12-15): «Probar mes de prueba» / «Contratar» de cada servicio; sus rutas /api/public/mi/umbral* viven en endUmbralServicesRoutes.js. `endUmbral.can(personaId, servicio)` es la PUERTA que usan todos los servicios de abajo
     let frasesRoutes = null; // Frases: sus rutas se registran más abajo (el resumen de /me las pide con meSummary)
+    let chkpRoutes = null; // Checador personal (Daniel, 2026-12-22): sus rutas se registran más abajo (el resumen de /me las pide con meSummary)
     let tipsRoutes = null; // Consejos: sus rutas se registran más abajo (el resumen de /me las pide con meSummary); su prueba y su contrato ya salen de endUmbral como los demás servicios
     const umbralRoutes = endUmbral ? require('./endUmbralServicesRoutes')(app, { rateLimit, endUmbral, endUmbralProspects, endProofReview, withPerson, secure, pageLimiter }) : null;
     // Finanzas personales «Solo yo» (pieza 2): sus rutas /api/public/mi/fin/* viven en endFinanceRoutes.js y usan la misma sesión de persona
@@ -259,6 +261,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     tipsRoutes = endTips ? require('./endTipsRoutes')(app, { rateLimit, endPersons: store, endTips, access: endUmbral, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Frases (Daniel, 2026-12-21; construido 2026-12-22): el catálogo de frases, poemas y poesía; sus rutas /api/public/mi/frases/* viven en endFrasesRoutes.js (sin acceso solo sirven «Descargar mis datos» y «Borrar mis datos»)
     frasesRoutes = endFrases ? require('./endFrasesRoutes')(app, { rateLimit, endPersons: store, endFrases, access: endUmbral, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
+    // Checador PERSONAL (Daniel, 2026-12-22): el checador de la persona para ella sola (su jornada, sus lugares y su tiempo extra); sus rutas /api/public/mi/chkp/* viven en endChecadorPersonalRoutes.js (sin acceso solo sirven «Descargar mis datos» y «Borrar mis datos»)
+    chkpRoutes = endChecadorPersonal ? require('./endChecadorPersonalRoutes')(app, { rateLimit, endPersons: store, endChecadorPersonal, access: endUmbral, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Conecta (Daniel, 2026-12-19), pieza 1: la conversación de la persona con un negocio donde ya es cliente; sus rutas /api/public/mi/connect/* viven en endConnectRoutes.js (NACE APAGADO: mientras su interruptor global esté cerrado todo contesta 403 CONN_OFF)
     const connectRoutes = endConnect ? require('./endConnectRoutes')(app, { rateLimit, endPersons: store, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, bizAccess, logTableChange, endCustomers, endLearn, endCalendar, endNotes, spaceInfo: spaceRoutes ? spaceRoutes.info : null, access: endUmbral, ecApi, withPerson, secure, pageLimiter }) : null;
     // Calendario (Daniel, 2026-12-18): el noveno servicio de UMBRAL; sus rutas /api/public/mi/calendar/* viven en endCalendarRoutes.js (usan la misma sesión de persona; sus capas leen de los demás servicios solo lo de ESTA persona)

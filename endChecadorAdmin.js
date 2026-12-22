@@ -6,11 +6,12 @@
 //   · Ver la pantalla = tener cualquier hoja de «Checador» (saas-checador) en el árbol de Equipo SaaS; el administrador principal siempre. La acción pide SU hoja (tabla::a0, abrir o cerrar); el servidor la revisa aunque la pantalla
 //     ya la enseñe bloqueada. Ninguna ruta de un negocio ni de administración de compañía llega aquí (requireAdmin = solo el lado SaaS).
 //   · ABRIR exige la llave de cifrado (CHECADOR_ENC_KEY) buena en el servidor: sin ella no se abre (409). Cerrar siempre se puede. Nace CERRADO.
+//   · El Checador PERSONAL de la persona en Umbral (Daniel, 2026-12-22) tiene su PROPIO interruptor (system_state.chk_personal_enabled, cerrado de fábrica) con su propio botón del árbol (tabla::a1); mismas reglas (abrir pide llave buena, cerrar siempre se puede).
 //   · El equipo solo ve CONTEOS (checadas, lugares, turnos, solicitudes); jamás una persona, un negocio, una hora ni una ubicación. Toda acción queda en el historial de su tabla (checador-saas).
 // ---------------------------------------------------------------------------
 const ITEM = 'saas-checador';
 const TABLE_KEY = 'checador-saas';
-const LEAVES = { toggle: 'tabla::a0' };
+const LEAVES = { toggle: 'tabla::a0', togglePersonal: 'tabla::a1' };
 const MESSAGES = {
     ENABLED: 'Elige si «Checador» queda abierto o cerrado.', FORBIDDEN: 'No tienes permiso para hacer esto.',
     CHK_KEY_MISSING: 'No se puede abrir: falta la llave de cifrado (CHECADOR_ENC_KEY). Ponla en el servidor y vuelve a intentar.',
@@ -18,13 +19,13 @@ const MESSAGES = {
 };
 
 module.exports = function registerEndChecadorAdmin(app, deps) {
-    const { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endChecador: chk } = deps;
+    const { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endChecador: chk, endChecadorPersonal: chkp } = deps;
     const writeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT', message: 'Demasiadas acciones seguidas. Espera un momento.' }, keyGenerator: (req) => `u${req.user && req.user.sub}` });
     const hasScreen = (req) => !!req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === ITEM);
     const can = (req, key) => !!req.user.isSaasSuperAdmin || hasSaasGrant(getSaasUserGrants(req.user.sub), ITEM, LEAVES[key]);
     const noStore = (res) => res.set('Cache-Control', 'no-store');
     const keyCode = () => (chk.cryptoState() === 'bad' ? 'CHK_KEY_BAD' : 'CHK_KEY_MISSING');
-    const full = (req) => ({ enabled: chk.isEnabled(), keyReady: chk.cryptoReady(), keyState: chk.cryptoState(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), total: chk.aggregate() });
+    const full = (req) => ({ enabled: chk.isEnabled(), personalEnabled: chkp ? chkp.isEnabled() : false, keyReady: chk.cryptoReady(), keyState: chk.cryptoState(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), total: chk.aggregate() });
 
     app.get('/api/admin/checador', requireAuth, requireAdmin, (req, res) => {
         if (!hasScreen(req)) return res.status(403).json({ code: 'FORBIDDEN', message: 'No tienes acceso a Checador.' });
@@ -43,6 +44,20 @@ module.exports = function registerEndChecadorAdmin(app, deps) {
         if (before !== after) logSaasChange(req, TABLE_KEY, 'chk-switch', 'Checador', 'main.checadorFieldSwitch', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
         noStore(res);
         return res.json({ enabled: after });
+    });
+    // El interruptor global del Checador PERSONAL de Umbral (cerrado por omisión): su propio botón del árbol (tabla::a1) y su propia línea en el historial
+    app.put('/api/admin/checador/personal-switch', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!chkp) return res.status(404).json({ code: 'NOT_FOUND' });
+        if (!hasScreen(req)) return res.status(403).json({ code: 'FORBIDDEN', message: 'No tienes acceso a Checador.' });
+        if (!can(req, 'togglePersonal')) return res.status(403).json({ code: 'FORBIDDEN', message: MESSAGES.FORBIDDEN });
+        const wanted = (req.body || {}).enabled;
+        if (typeof wanted !== 'boolean') return res.status(400).json({ code: 'ENABLED', message: MESSAGES.ENABLED });
+        if (wanted && !chk.cryptoReady()) { const code = keyCode(); return res.status(409).json({ code, message: MESSAGES[code] }); }
+        const before = chkp.isEnabled();
+        const after = before === wanted ? before : chkp.setEnabled(wanted);
+        if (before !== after) logSaasChange(req, TABLE_KEY, 'chk-switch-personal', 'Checador personal', 'main.checadorFieldSwitchPersonal', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
+        noStore(res);
+        return res.json({ personalEnabled: after });
     });
     app.use('/api/admin/checador', (err, req, res, next) => { // eslint-disable-line no-unused-vars
         if (res.headersSent) return;

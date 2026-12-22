@@ -64,6 +64,10 @@ const SERVICES = {
         item: 'saas-db-frases',
         tables: ['ec_frase_saves'],
     },
+    checador: {
+        item: 'saas-db-checador',
+        tables: ['chkp_places', 'chkp_jornada', 'chkp_punches', 'chkp_consents'],
+    },
 };
 
 // Por encima de este tamaño de base no se mide cada tabla (recorrer las páginas de una base grande bloquea el servidor un rato): solo se cuentan filas.

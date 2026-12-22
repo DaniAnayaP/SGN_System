@@ -310,6 +310,11 @@ const TABLES = {
     chk_punches: { action: WIPE, group: 'captures' }, // cada checada (la ubicación va cifrada con CHECADOR_ENC_KEY)
     chk_tt_requests: { action: WIPE, group: 'captures' }, // las solicitudes de «tiempo por tiempo»
     chk_consents: { action: WIPE, group: 'captures' }, // quién aceptó el aviso de la ubicación
+    // CHECADOR PERSONAL (2026-12-22): lo que cada PERSONA de Umbral guarda para ella sola (cuelga de ec_persons; sin client_id)
+    chkp_places: { action: WIPE, group: 'captures' }, // sus lugares (el punto va cifrado con CHECADOR_ENC_KEY)
+    chkp_jornada: { action: WIPE, group: 'captures' }, // su jornada (minutos por día de la semana)
+    chkp_punches: { action: WIPE, group: 'captures' }, // cada checada suya (la ubicación va cifrada)
+    chkp_consents: { action: WIPE, group: 'captures' }, // si aceptó el aviso de la ubicación
     ec_train_cert_seq: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     // Capacitación (Daniel, 2026-12-21): las capacitaciones del negocio, las personas elegidas y el avance de cada una (cuelgan de clients/trn_trainings: se van con ellos)

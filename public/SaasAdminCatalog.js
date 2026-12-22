@@ -271,12 +271,12 @@ window.SAAS_ADMIN_CATALOG = [
             {
                 // Checador (Daniel, 2026-12-22; UMBRAL › Checador): SGN abre o cierra el servicio «Checador» para todos (cerrado por omisión; para abrirlo hace falta la llave CHECADOR_ENC_KEY en el servidor).
                 // La pantalla solo muestra totales ANÓNIMOS de todo el sistema: SGN nunca ve un negocio, una persona, una hora ni una ubicación. Admin-Checador.html + server.js/endChecadorAdmin.js. El ORDEN de columnas y botones no debe
-                // cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endChecadorAdmin.js: tabla::a0 abrir o cerrar el servicio).
+                // cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endChecadorAdmin.js: tabla::a0 abrir o cerrar el servicio del negocio; tabla::a1 abrir o cerrar el Checador PERSONAL de Umbral, su propio interruptor).
                 itemId: 'saas-checador', labelKey: 'menu.saasChecador', href: 'Admin-Checador.html',
                 apartados: [
                     tablaApartado('tabla',
                         ['Checadas en total', 'Checadas en los últimos 30 días', 'Lugares de trabajo', 'Turnos', 'Solicitudes de tiempo libre'],
-                        ['Abrir o cerrar Checador']),
+                        ['Abrir o cerrar Checador', 'Abrir o cerrar Checador personal']),
                 ],
             },
             {
@@ -427,6 +427,16 @@ window.SAAS_ADMIN_CATALOG = [
             {
                 // «Base de datos» de Frases (UMBRAL › Frases › Administración; 2026-12-22): ver el de Consejos (saas-db-tips). Solo CONTEOS ANÓNIMOS de ec_frase_saves (lo que HIZO cada persona); jamás quién guardó qué. Misma página (Admin-BaseDatos.html?servicio=frases) y misma ruta. El ORDEN de columnas no debe cambiar una vez guardado.
                 itemId: 'saas-db-frases', labelKey: 'menu.saasDbFrases', href: 'Admin-BaseDatos.html?servicio=frases',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
+                ],
+            },
+            {
+                // «Base de datos» del Checador personal (UMBRAL › Checador › Administración; 2026-12-22): ver el de Frases (saas-db-frases). Solo CONTEOS ANÓNIMOS de chkp_places, chkp_jornada, chkp_punches y chkp_consents (lo que HIZO cada persona); jamás quién checó, cuándo ni dónde.
+                // Misma página (Admin-BaseDatos.html?servicio=checador) y misma ruta. El ORDEN de columnas no debe cambiar una vez guardado.
+                itemId: 'saas-db-checador', labelKey: 'menu.saasDbChecador', href: 'Admin-BaseDatos.html?servicio=checador',
                 apartados: [
                     tablaApartado('tabla',
                         ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
@@ -641,6 +651,15 @@ window.SAAS_ADMIN_CATALOG = [
             {
                 // «Cobro del servicio» de Frases (UMBRAL; 2026-12-22): ver el primero de esta lista (saas-charge-finance). Misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar una vez guardado.
                 itemId: 'saas-charge-frases', labelKey: 'menu.saasChargeFrases', href: 'Admin-Cobro.html?servicio=frases',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Persona', 'Celular', 'Solicitada el'],
+                        ['Cambiar el plan, el precio, los días de prueba y «cómo se paga»', 'Cerrar o abrir el servicio a todas las personas', 'Confirmar o rechazar solicitudes de contratación']),
+                ],
+            },
+            {
+                // «Cobro del servicio» del Checador (UMBRAL; 2026-12-22): ver el primero de esta lista (saas-charge-finance). Misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar una vez guardado. El mes de prueba y el contrato son los de todos los servicios.
+                itemId: 'saas-charge-checador', labelKey: 'menu.saasChargeChecador', href: 'Admin-Cobro.html?servicio=checador',
                 apartados: [
                     tablaApartado('tabla',
                         ['Persona', 'Celular', 'Solicitada el'],

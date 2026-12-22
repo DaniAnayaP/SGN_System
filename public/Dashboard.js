@@ -1265,10 +1265,10 @@ const SAAS_SIDEBAR_SUBGROUPS = {
             screens: ['saas-frases-catalog', 'saas-frases-authors', 'saas-phrases', 'saas-db-frases', 'saas-charge-frases'],
         },
         {
-            id: 'um-checador', icon: 'bx-time-five', labelKey: 'menu.umbSvcChecador', // Checador (2026-12-22): su pantalla de interruptor; «Base de datos» y «Cobro» del servicio se agregan cuando Daniel decida su cobro
+            id: 'um-checador', icon: 'bx-time-five', labelKey: 'menu.umbSvcChecador', // Checador (2026-12-22): su pantalla de interruptores (el del negocio y el personal), «Base de datos» y «Cobro del servicio» (el mes de prueba y el contrato del Checador personal)
             abbrKeys: ['menu.umbSvcChecadorAbbr1'],
-            apartados: { admin: ['saas-checador'] },
-            screens: ['saas-checador'],
+            apartados: { admin: ['saas-checador', 'saas-db-checador', 'saas-charge-checador'] },
+            screens: ['saas-checador', 'saas-db-checador', 'saas-charge-checador'],
         },
         {
             id: 'um-training', icon: 'bx-chalkboard', labelKey: 'menu.umbSvcTraining',

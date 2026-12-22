@@ -984,7 +984,9 @@
     "saasChecador": "Time clock",
     "saasChecadorAbbr1": "Time clock",
     "umbSvcChecador": "Time clock",
-    "umbSvcChecadorAbbr1": "Clock"
+    "umbSvcChecadorAbbr1": "Clock",
+    "saasDbChecador": "Database · Time clock",
+    "saasChargeChecador": "Billing · Time clock"
   },
   "admin": {
     "invMailTitle": "Invoice requests by email",
@@ -4861,7 +4863,22 @@
     "chkAdmErr_RATE_LIMIT": "Too many actions in a row. Wait a moment.",
     "chkAdmErr_CHK_KEY_MISSING": "It cannot be opened: the encryption key (CHECADOR_ENC_KEY) is missing on the server.",
     "chkAdmErr_CHK_KEY_BAD": "It cannot be opened: the encryption key is not valid; it must be 32 bytes in base64.",
-    "chkAdmErr_default": "It could not be completed. Try again."
+    "chkAdmErr_default": "It could not be completed. Try again.",
+    "chkAdmPersonalTitle": "Personal time clock (Umbral)",
+    "chkAdmPersonalText": "Opens or closes the PERSONAL time clock of Umbral: the person clocks only for themself, with their own schedule and overtime. Closed (the way it starts), nobody sees it and nothing is saved. To open it the encryption key must be set on the server. Its trial month and contract are in “Billing · Time clock”.",
+    "chkAdmPersonalLocked": "You do not have the “Open or close the personal time clock” button in your access tree.",
+    "chkAdmPersonalOpenBtn": "Open the personal time clock",
+    "chkAdmPersonalCloseBtn": "Close the personal time clock",
+    "chkAdmPersonalConfirmOpenTitle": "Open the personal time clock?",
+    "chkAdmPersonalConfirmOpenText": "People in Umbral will be able to start their trial month of the time clock and clock only for themselves. The location is saved encrypted and only with each person’s permission. [TO BE CONFIRMED with the lawyer: privacy notice and hours rules]",
+    "chkAdmPersonalConfirmCloseTitle": "Close the personal time clock?",
+    "chkAdmPersonalConfirmCloseText": "Nobody will be able to clock in or see it in Umbral. What each person already saved is kept and they can download or delete it.",
+    "chkAdmPersonalOpened": "Personal time clock opened.",
+    "chkAdmPersonalClosedToast": "Personal time clock closed.",
+    "umbDbTbl_chkp_places": "Places of people in their personal time clock (encrypted)",
+    "umbDbTbl_chkp_jornada": "Schedules people defined",
+    "umbDbTbl_chkp_punches": "Personal punches (location is encrypted)",
+    "umbDbTbl_chkp_consents": "Accepted location notices"
   },
   "business": {
     "usersTitle": "Users",
@@ -18303,7 +18320,8 @@
     "colChkAdmLast30": "Clock-ins in the last 30 days",
     "colChkAdmPlaces": "Workplaces",
     "colChkAdmShifts": "Shifts",
-    "colChkAdmRequests": "Time-off requests"
+    "colChkAdmRequests": "Time-off requests",
+    "checadorFieldSwitchPersonal": "Personal time clock service (open or closed)"
   },
   "home": {
     "agAmount": "Amount charged",
@@ -32649,7 +32667,9 @@
     "chk_adm_switch": { "what": "The general switch of the time clock. Closed (the way it starts), nobody sees it and nothing is saved.", "example": "Status: Closed." },
     "chk_adm_switch_btn": { "what": "Opens or closes the service. It asks for confirmation and only works for whoever has the button in their tree. Opening needs the encryption key.", "example": "You tap “Open the time clock” and confirm." },
     "chk_adm_key": { "what": "Tells whether the server’s encryption key is ready. The key itself is never shown.", "example": "Key: Ready." },
-    "chk_adm_table": { "what": "Totals for the whole system: clock-ins, places, shifts and time-off requests. No business or people names, no times, no locations.", "example": "120 clock-ins · 4 places · 9 shifts." }
+    "chk_adm_table": { "what": "Totals for the whole system: clock-ins, places, shifts and time-off requests. No business or people names, no times, no locations.", "example": "120 clock-ins · 4 places · 9 shifts." },
+    "chk_adm_pswitch": { "what": "The switch of the personal time clock in Umbral (each person’s own). Closed (the way it starts), nobody sees it and nothing is saved.", "example": "Status: Closed." },
+    "chk_adm_pswitch_btn": { "what": "Opens or closes the personal time clock. It asks for confirmation and only works for whoever has the button in their tree. Opening needs the encryption key.", "example": "You tap “Open the personal time clock” and confirm." }
   },
   "activities": {
     "temperatura": {
