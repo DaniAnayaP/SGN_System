@@ -745,8 +745,8 @@ function umDefs() {
         { id: 'tips', tile: 'tips', sub: T('tp_tile_sub'), ...mk('data-act="tp-open"') }, // Consejos (2026-12-21): su prueba y su contrato como los demás; «Abrir» solo sale con acceso (lo decide el servidor)
         { id: 'training', tile: 'training', sub: T('tr_tile_sub'), ...mk('data-act="tr-open"') }, // Capacitación (2026-12-21): su prueba y su contrato, como los demás; armar planes pide el servicio, recibirlos no
     ];
-    // Checador (Daniel, 2026-12-22: «un checador personal y un checador de un empleador»): la ficha sale SOLO si el servidor tiene abierto el Checador personal (sin parpadeo: cerrado, ni se pinta); «Abrir» abre el selector Personal · De mi negocio (mi-chk.js)
-    if (chk && S.me && ((S.me.chkp && S.me.chkp.on) || (S.me.chkt && S.me.chkt.on))) defs.push({ id: 'checador', tile: 'checador', sub: T('chk_tile_sub'), ...mk('data-act="chk-open"') });
+    // Checador (Daniel, 2026-12-22: «un checador personal y un checador de un empleador»; «No veo el servicio de checador!!»): la ficha SIEMPRE sale, como Conecta y GPS. Con los dos interruptores globales cerrados el servidor la marca `not_ready` y la ficha dice «Próximamente» (sin abrir nada, sin prueba ni contrato); con alguno abierto es un servicio como los demás. «Abrir» abre el selector Personal · De mi negocio (mi-chk.js)
+    if (chk) defs.push({ id: 'checador', tile: 'checador', sub: T('chk_tile_sub'), ...mk('data-act="chk-open"') });
     return defs.map((d) => ({ ...d, ...umLook(d.id) }));
 }
 function cartTiles() {
