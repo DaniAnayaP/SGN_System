@@ -349,3 +349,34 @@ button.tr-axm:focus-visible { outline: 3px solid var(--mi-primary); outline-offs
 .tr-pickm .mi-btn svg, .tr-viewer .mi-btn svg, .tr-pickm .tr-prow2 svg, .tr-pickm .tr-fc-i svg { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; }
 .tr-pickm .tr-fc-i svg, .tr-viewer .tr-fc-i svg { width: 1.3rem; height: 1.3rem; }
 .tr-pickm .mi-btn, .tr-viewer .mi-btn.block { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }
+
+/* BIBLIOTECA ↔ CAPACITACIONES (2026-12-21): la hoja «¿Con qué capacitación tiene que ver?» y el «Usado en» de cada archivo */
+.tr-used { font-size: .82rem; color: var(--mi-muted); }
+.tr-used summary { cursor: pointer; min-height: 2.2rem; display: flex; align-items: center; font-weight: 700; color: var(--mi-text); }
+.tr-used summary:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.tr-used ul { margin: .1rem 0 .2rem; padding-left: 1.1rem; display: grid; gap: .2rem; }
+.tr-used li { overflow-wrap: anywhere; }
+.tr-used em { font-style: normal; font-weight: 700; color: var(--mi-warn); }
+.tr-lkfile { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.tr-lklist { display: grid; gap: .5rem; }
+.tr-lkp { display: grid; gap: .3rem; padding: .4rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-bg); min-width: 0; }
+.tr-lkp-lock { background: var(--mi-soft); color: var(--mi-muted); }
+.tr-lkl { display: flex; align-items: center; gap: .6rem; padding: .3rem .35rem; min-height: 2.75rem; }
+.tr-lkl > svg { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; }
+.tr-lkl small, .tr-lkc small { display: block; font-size: .76rem; color: var(--mi-muted); font-weight: 600; }
+.tr-lkc { display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 2.9rem; padding: .35rem .45rem; border: 0; border-radius: 10px; background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.tr-lkc > span:not(.tr-box) { min-width: 0; flex: 1 1 auto; }
+.tr-lkc b { font-size: .92rem; overflow-wrap: anywhere; }
+.tr-lkc:disabled { opacity: .6; cursor: not-allowed; }
+.tr-lkc:focus-visible, .tr-lkmore:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.tr-box { flex: 0 0 auto; display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 7px; border: 2px solid var(--mi-muted); background: var(--mi-card); color: var(--mi-ink); }
+.tr-box.on { background: var(--mi-primary); border-color: var(--mi-primary); }
+.tr-box.off { border-style: dashed; }
+.tr-box svg { width: 1rem; height: 1rem; }
+.tr-lkmore { justify-self: start; min-height: 2.5rem; padding: .3rem .6rem; border: 0; background: transparent; color: var(--mi-text); font: inherit; font-weight: 700; font-size: .85rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: 8px; }
+.tr-lkrows { display: grid; gap: .15rem; padding-left: .5rem; border-left: 3px solid var(--mi-line); margin-left: .75rem; }
+.tr-lki { min-height: 2.75rem; }
+.tr-lk-sec { margin-top: .3rem; font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; color: var(--mi-muted); font-weight: 800; }
+.tr-lk-note { margin: 0; padding: 0 .5rem .3rem 2.6rem; }
+.tr-lksum { margin: 0; font-weight: 700; font-size: .88rem; }
+

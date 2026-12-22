@@ -4,6 +4,7 @@
 //   ec_train_files       un archivo de UNA persona (su biblioteca): nombre, tipo REAL, tamaño, Personal/Laboral, carpeta (Videos, Documentos, Imágenes, Otros) y la llave en el almacenamiento (R2). Solo ella lo ve.
 //                        `pending` = ya se pidió la liga de subida y falta confirmar; `ready` = ya se revisó su tipo y tamaño. Cuenta para el espacio de la persona (1 GB, sugerencia).
 //   ec_train_file_links  dónde se usa un archivo: MATERIAL de una actividad (lo pone quien armó el plan; lo ven solo quienes responden de esa actividad) o ENTREGA (lo pone quien responde; lo ven solo ella y quien califica)
+//   ec_train_plan_files  (2026-12-21, biblioteca ↔ capacitaciones) archivos que son material de TODO un plan: los ven quienes aceptaron ese plan abierto, desde cualquier actividad. Va aparte de ec_train_file_links porque ahí item_id apunta a una actividad.
 //   ec_train_ext_certs   certificados de OTRAS instituciones (el archivo + nombre, institución, fecha y vigencia opcional). SIEMPRE «Sin verificar»: sin folio, sin QR, sin firma de SGN.
 // Reglas (decisiones de Daniel, 2026-12-21): la biblioteca es PRIVADA de la persona (ningún negocio, administrador ni SGN la lee); un archivo de material no lo ve quien no responde de esa actividad; una entrega no la ve nadie más que quien califica.
 // ---------------------------------------------------------------------------
@@ -42,6 +43,13 @@ module.exports = function createEndTrainFiles(db, { pid, nowIso, mineItem, ownsP
             PRIMARY KEY (file_id, kind, item_id, recipient_id)
         );
         CREATE INDEX IF NOT EXISTS idx_ec_train_file_links_item ON ec_train_file_links(item_id, kind);
+        CREATE TABLE IF NOT EXISTS ec_train_plan_files (
+            file_id    INTEGER NOT NULL REFERENCES ec_train_files(id) ON DELETE CASCADE,
+            plan_id    INTEGER NOT NULL REFERENCES ec_train_plans(id) ON DELETE CASCADE,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (file_id, plan_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_train_plan_files_plan ON ec_train_plan_files(plan_id);
         CREATE TABLE IF NOT EXISTS ec_train_ext_certs (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
             person_id   INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
@@ -59,10 +67,16 @@ module.exports = function createEndTrainFiles(db, { pid, nowIso, mineItem, ownsP
     const view = (r) => ({ id: r.id, name: r.name, ext: r.ext, mime: r.mime, folder: r.folder, size: r.size, area: r.area, createdAt: r.created_at, inline: !!(kit.TYPES[kit.EXT_TO_KIND[r.ext]] || {}).inline, status: r.status });
     const ownRow = (personId, id) => db.prepare('SELECT * FROM ec_train_files WHERE id = ? AND person_id = ?').get(pid(id), pid(personId)) || null;
 
+    // El espacio: TODAS las filas de la persona (listas y por confirmar) y, aparte, cuánto es de cada carpeta (Videos, Documentos, Imágenes, Otros); la suma de las carpetas es siempre `used`
     function usage(personId) {
         const r = db.prepare('SELECT COALESCE(SUM(size), 0) AS used, COUNT(*) AS n FROM ec_train_files WHERE person_id = ?').get(pid(personId));
+        const byFolder = {}; kit.FOLDERS.forEach((k) => { byFolder[k] = { bytes: 0, n: 0 }; });
+        db.prepare('SELECT folder, COALESCE(SUM(size), 0) AS bytes, COUNT(*) AS n FROM ec_train_files WHERE person_id = ? GROUP BY folder').all(pid(personId)).forEach((x) => {
+            const k = byFolder[x.folder] ? x.folder : 'other';
+            byFolder[k].bytes += x.bytes; byFolder[k].n += x.n;
+        });
         const l = kit.limits();
-        return { used: r.used, count: r.n, quota: l.quotaBytes, max: l.maxBytes, maxFiles: l.maxFiles, maxMaterial: l.maxMaterial };
+        return { used: r.used, count: r.n, quota: l.quotaBytes, max: l.maxBytes, maxFiles: l.maxFiles, maxMaterial: l.maxMaterial, maxPlanMaterial: l.maxPlanMaterial, byFolder };
     }
     // Las subidas que nunca se confirmaron (más de 2 horas): se descartan y se devuelven sus llaves para borrarlas del almacenamiento
     function purgeStale(personId) {
@@ -107,12 +121,26 @@ module.exports = function createEndTrainFiles(db, { pid, nowIso, mineItem, ownsP
         return r.storage_key;
     }
 
+    // DÓNDE se usa cada archivo mío como MATERIAL: de una actividad o de todo el plan (de mis planes, abiertos o ya cerrados). Los números de actividad son los de la pantalla (por orden dentro del plan).
+    function usedInMap(personId) {
+        const out = new Map(); const put = (fid, x) => { if (!out.has(fid)) out.set(fid, []); out.get(fid).push(x); };
+        const nums = new Map();
+        const numOf = (planId, itemId) => {
+            if (!nums.has(planId)) { const m = new Map(); db.prepare('SELECT id FROM ec_train_items WHERE plan_id = ? ORDER BY pos, id').all(planId).forEach((r, i) => m.set(r.id, i + 1)); nums.set(planId, m); }
+            return nums.get(planId).get(itemId) || 0;
+        };
+        db.prepare("SELECT l.file_id, i.id AS item_id, i.title, p.id AS plan_id, p.name, p.status FROM ec_train_file_links l JOIN ec_train_files f ON f.id = l.file_id JOIN ec_train_items i ON i.id = l.item_id JOIN ec_train_plans p ON p.id = i.plan_id WHERE l.kind = 'material' AND f.person_id = ? AND p.owner_id = ? ORDER BY p.id DESC, i.pos, i.id").all(pid(personId), pid(personId))
+            .forEach((r) => put(r.file_id, { kind: 'item', planId: r.plan_id, plan: r.name, itemId: r.item_id, num: numOf(r.plan_id, r.item_id), title: r.title, closed: r.status !== 'open' }));
+        db.prepare("SELECT pf.file_id, p.id AS plan_id, p.name, p.status FROM ec_train_plan_files pf JOIN ec_train_files f ON f.id = pf.file_id JOIN ec_train_plans p ON p.id = pf.plan_id WHERE f.person_id = ? AND p.owner_id = ? ORDER BY p.id DESC").all(pid(personId), pid(personId))
+            .forEach((r) => put(r.file_id, { kind: 'plan', planId: r.plan_id, plan: r.name, itemId: 0, num: 0, title: '', closed: r.status !== 'open' }));
+        return out;
+    }
     function list(personId) {
         const rows = db.prepare("SELECT * FROM ec_train_files WHERE person_id = ? AND status = 'ready' ORDER BY created_at DESC, id DESC LIMIT 600").all(pid(personId));
-        const mat = new Map(db.prepare("SELECT file_id, COUNT(*) AS n FROM ec_train_file_links WHERE kind = 'material' GROUP BY file_id").all().map((r) => [r.file_id, r.n]));
         const ent = new Map(db.prepare("SELECT file_id, COUNT(*) AS n FROM ec_train_file_links WHERE kind = 'entrega' GROUP BY file_id").all().map((r) => [r.file_id, r.n]));
         const cert = new Set(db.prepare('SELECT file_id FROM ec_train_ext_certs WHERE person_id = ?').all(pid(personId)).map((r) => r.file_id));
-        return { files: rows.map((r) => ({ ...view(r), uses: { material: mat.get(r.id) || 0, entrega: ent.get(r.id) || 0, cert: cert.has(r.id) } })), usage: usage(personId) };
+        const used = usedInMap(personId);
+        return { files: rows.map((r) => { const u = used.get(r.id) || []; return { ...view(r), usedIn: u, uses: { material: u.filter((x) => x.kind === 'item').length, plan: u.filter((x) => x.kind === 'plan').length, entrega: ent.get(r.id) || 0, cert: cert.has(r.id) } }; }), usage: usage(personId) };
     }
     function rename(personId, id, body) {
         const r = ownRow(personId, id); if (!r || r.status !== 'ready') return { error: 'NOT_FOUND' };
@@ -131,6 +159,7 @@ module.exports = function createEndTrainFiles(db, { pid, nowIso, mineItem, ownsP
         db.transaction(() => {
             db.prepare('DELETE FROM ec_train_ext_certs WHERE file_id = ?').run(r.id);
             db.prepare('DELETE FROM ec_train_file_links WHERE file_id = ?').run(r.id);
+            db.prepare('DELETE FROM ec_train_plan_files WHERE file_id = ?').run(r.id);
             db.prepare('DELETE FROM ec_train_files WHERE id = ?').run(r.id);
         })();
         return { ok: true, key: r.storage_key };
@@ -140,9 +169,9 @@ module.exports = function createEndTrainFiles(db, { pid, nowIso, mineItem, ownsP
     const fileBrief = (r) => ({ id: r.id, name: r.name, ext: r.ext, mime: r.mime, folder: r.folder, size: r.size, inline: !!(kit.TYPES[kit.EXT_TO_KIND[r.ext]] || {}).inline });
     const materialOf = (itemId) => db.prepare("SELECT f.* FROM ec_train_file_links l JOIN ec_train_files f ON f.id = l.file_id WHERE l.kind = 'material' AND l.item_id = ? AND f.status = 'ready' ORDER BY l.created_at, f.id").all(pid(itemId)).map(fileBrief);
     // Valida los archivos que quien arma el plan quiere adjuntar a una actividad: míos, ya listos, sin repetir y con tope
-    function readMaterialIds(ownerId, raw) {
+    function readMaterialIds(ownerId, raw, max) {
         if (raw === undefined || raw === null) return { ids: [] };
-        if (!Array.isArray(raw) || raw.length > kit.MAX_MATERIAL_PER_ITEM) return { error: 'MATERIAL_FILE' };
+        if (!Array.isArray(raw) || raw.length > (max || kit.MAX_MATERIAL_PER_ITEM)) return { error: 'MATERIAL_FILE' };
         const ids = [];
         for (const v of raw) {
             const n = typeof v === 'number' ? v : (typeof v === 'string' && /^\d{1,12}$/.test(v) ? Number(v) : 0);
@@ -165,6 +194,74 @@ module.exports = function createEndTrainFiles(db, { pid, nowIso, mineItem, ownsP
         const m = readMaterialIds(ownerId, raw); if (m.error) return m;
         db.transaction(() => linkMaterial(it.id, m.ids))();
         return { ok: true, material: materialOf(it.id) };
+    }
+
+    // ---- MATERIAL de TODO el plan (lo ven quienes aceptaron el plan, desde cualquier actividad) ----
+    const planMaterialOf = (planId) => db.prepare("SELECT f.* FROM ec_train_plan_files pf JOIN ec_train_files f ON f.id = pf.file_id WHERE pf.plan_id = ? AND f.status = 'ready' ORDER BY pf.created_at, f.id").all(pid(planId)).map(fileBrief);
+    const linkPlanMaterial = (planId, ids) => {
+        db.prepare('DELETE FROM ec_train_plan_files WHERE plan_id = ?').run(pid(planId));
+        const ins = db.prepare('INSERT OR IGNORE INTO ec_train_plan_files (file_id, plan_id, created_at) VALUES (?, ?, ?)');
+        ids.forEach((fid) => ins.run(fid, pid(planId), nowIso()));
+    };
+    const openPlanOf = (ownerId, planId) => db.prepare("SELECT id FROM ec_train_plans WHERE id = ? AND owner_id = ? AND status = 'open'").get(pid(planId), pid(ownerId)) || null;
+    // Cambiar el material de TODO mi plan (abierto): la lista completa de archivos mía y ya listos
+    function setPlanMaterial(ownerId, planId, raw) {
+        const pl = openPlanOf(ownerId, planId); if (!pl) return { error: 'NOT_FOUND' };
+        const m = readMaterialIds(ownerId, raw, kit.MAX_MATERIAL_PER_PLAN); if (m.error) return m;
+        db.transaction(() => linkPlanMaterial(pl.id, m.ids))();
+        return { ok: true, material: planMaterialOf(pl.id) };
+    }
+    // LIGAR UN ARCHIVO de mi biblioteca a mis capacitaciones, de una sola vez: `items` = actividades donde es material, `plans` = planes donde es material de todo el plan.
+    // Es el conjunto COMPLETO que se quiere dentro de mis planes ABIERTOS (lo que ya estaba y no viene, se quita). Lo de planes CERRADOS no se toca. Si algo no es mío, el mismo NOT_FOUND.
+    function setFileLinks(ownerId, fileId, body) {
+        const f = ownRow(ownerId, fileId); if (!f || f.status !== 'ready') return { error: 'NOT_FOUND' };
+        const b = body && typeof body === 'object' ? body : {};
+        const ids = (raw) => {
+            if (raw === undefined || raw === null) return [];
+            if (!Array.isArray(raw) || raw.length > 300) return null;
+            const out = [];
+            for (const v of raw) { const n = typeof v === 'number' ? v : (typeof v === 'string' && /^\d{1,12}$/.test(v) ? Number(v) : 0); if (!Number.isInteger(n) || n < 1) return null; if (!out.includes(n)) out.push(n); }
+            return out;
+        };
+        const wantItems = ids(b.items); const wantPlans = ids(b.plans);
+        if (!wantItems || !wantPlans) return { error: 'LINK_BAD' };
+        // cada actividad y cada plan deben ser MÍOS; uno cerrado no se puede cambiar (409), uno ajeno o que no existe = 404
+        const itemRows = [];
+        for (const iid of wantItems) {
+            const r = db.prepare('SELECT i.id, i.plan_id, p.status FROM ec_train_items i JOIN ec_train_plans p ON p.id = i.plan_id WHERE i.id = ? AND p.owner_id = ?').get(iid, pid(ownerId));
+            if (!r) return { error: 'NOT_FOUND' };
+            if (r.status !== 'open') return { error: 'LINK_CLOSED' };
+            itemRows.push(r);
+        }
+        for (const plid of wantPlans) {
+            const r = db.prepare('SELECT id, status FROM ec_train_plans WHERE id = ? AND owner_id = ?').get(plid, pid(ownerId));
+            if (!r) return { error: 'NOT_FOUND' };
+            if (r.status !== 'open') return { error: 'LINK_CLOSED' };
+        }
+        const curItems = db.prepare("SELECT l.item_id FROM ec_train_file_links l JOIN ec_train_items i ON i.id = l.item_id JOIN ec_train_plans p ON p.id = i.plan_id WHERE l.kind = 'material' AND l.file_id = ? AND p.owner_id = ? AND p.status = 'open'").all(f.id, pid(ownerId)).map((r) => r.item_id);
+        const curPlans = db.prepare("SELECT pf.plan_id FROM ec_train_plan_files pf JOIN ec_train_plans p ON p.id = pf.plan_id WHERE pf.file_id = ? AND p.owner_id = ? AND p.status = 'open'").all(f.id, pid(ownerId)).map((r) => r.plan_id);
+        const addItems = wantItems.filter((x) => !curItems.includes(x)); const addPlans = wantPlans.filter((x) => !curPlans.includes(x));
+        // los topes: 5 archivos por actividad y 10 por plan (solo cuenta lo que se AGREGA; lo que ya estaba no estorba)
+        for (const iid of addItems) {
+            const n = db.prepare("SELECT COUNT(DISTINCT l.file_id) AS n FROM ec_train_file_links l JOIN ec_train_files g ON g.id = l.file_id WHERE l.kind = 'material' AND l.item_id = ? AND g.status = 'ready'").get(iid).n;
+            if (n >= kit.MAX_MATERIAL_PER_ITEM) return { error: 'LINK_CAP', itemId: iid };
+        }
+        for (const plid of addPlans) {
+            const n = db.prepare("SELECT COUNT(*) AS n FROM ec_train_plan_files pf JOIN ec_train_files g ON g.id = pf.file_id WHERE pf.plan_id = ? AND g.status = 'ready'").get(plid).n;
+            if (n >= kit.MAX_MATERIAL_PER_PLAN) return { error: 'LINK_CAP', planId: plid };
+        }
+        db.transaction(() => {
+            const delI = db.prepare("DELETE FROM ec_train_file_links WHERE kind = 'material' AND file_id = ? AND item_id = ?");
+            curItems.filter((x) => !wantItems.includes(x)).forEach((iid) => delI.run(f.id, iid));
+            const insI = db.prepare("INSERT OR IGNORE INTO ec_train_file_links (file_id, kind, item_id, recipient_id, created_at) VALUES (?, 'material', ?, 0, ?)");
+            addItems.forEach((iid) => insI.run(f.id, iid, nowIso()));
+            const delP = db.prepare('DELETE FROM ec_train_plan_files WHERE file_id = ? AND plan_id = ?');
+            curPlans.filter((x) => !wantPlans.includes(x)).forEach((plid) => delP.run(f.id, plid));
+            const insP = db.prepare('INSERT OR IGNORE INTO ec_train_plan_files (file_id, plan_id, created_at) VALUES (?, ?, ?)');
+            addPlans.forEach((plid) => insP.run(f.id, plid, nowIso()));
+        })();
+        const one = list(ownerId).files.find((x) => x.id === f.id) || null;
+        return { ok: true, file: one };
     }
 
     // ---- ENTREGA de una actividad (archivo o video) ----
@@ -192,6 +289,9 @@ module.exports = function createEndTrainFiles(db, { pid, nowIso, mineItem, ownsP
     function canRead(personId, fileId) {
         const f = db.prepare("SELECT * FROM ec_train_files WHERE id = ? AND status = 'ready'").get(pid(fileId)); if (!f) return null;
         if (f.person_id === pid(personId)) return { file: f, as: 'owner' };
+        // material de TODO un plan: quien lo aceptó (y el plan sigue abierto)
+        const wide = db.prepare("SELECT 1 FROM ec_train_plan_files pf JOIN ec_train_plans p ON p.id = pf.plan_id JOIN ec_train_assign a ON a.plan_id = p.id WHERE pf.file_id = ? AND p.status = 'open' AND p.owner_id = ? AND a.recipient_id = ? AND a.status = 'accepted' LIMIT 1").get(f.id, f.person_id, pid(personId));
+        if (wide) return { file: f, as: 'recipient' };
         const links = db.prepare('SELECT kind, item_id, recipient_id FROM ec_train_file_links WHERE file_id = ?').all(f.id);
         for (const l of links) {
             if (l.kind === 'material') {
@@ -241,16 +341,17 @@ module.exports = function createEndTrainFiles(db, { pid, nowIso, mineItem, ownsP
 
     // ---- «Mis datos»: contar, exportar (SOLO la lista, nunca los bytes) y borrar ----
     const counts = (personId) => ({ files: db.prepare("SELECT COUNT(*) AS n FROM ec_train_files WHERE person_id = ? AND status = 'ready'").get(pid(personId)).n, extCerts: db.prepare('SELECT COUNT(*) AS n FROM ec_train_ext_certs WHERE person_id = ?').get(pid(personId)).n });
-    const exportFiles = (personId) => ({ files: list(personId).files.map((f) => ({ name: f.name, ext: f.ext, folder: f.folder, area: f.area, size: f.size, createdAt: f.createdAt })), extCerts: listExt(personId) });
+    const exportFiles = (personId) => ({ files: list(personId).files.map((f) => ({ name: f.name, ext: f.ext, folder: f.folder, area: f.area, size: f.size, createdAt: f.createdAt, usedIn: f.usedIn.map((u) => ({ plan: u.plan, num: u.num, title: u.title })) })), extCerts: listExt(personId) });
     const keysOf = (personId) => db.prepare('SELECT storage_key FROM ec_train_files WHERE person_id = ?').all(pid(personId)).map((r) => r.storage_key);
     // Borra las filas y devuelve las llaves para que quien llama las quite del almacenamiento (en su propia transacción: db.transaction anida bien)
     function eraseFiles(personId) {
         const keys = keysOf(personId);
         db.prepare('DELETE FROM ec_train_ext_certs WHERE person_id = ?').run(pid(personId));
         db.prepare('DELETE FROM ec_train_file_links WHERE file_id IN (SELECT id FROM ec_train_files WHERE person_id = ?)').run(pid(personId));
+        db.prepare('DELETE FROM ec_train_plan_files WHERE file_id IN (SELECT id FROM ec_train_files WHERE person_id = ?)').run(pid(personId));
         db.prepare('DELETE FROM ec_train_files WHERE person_id = ?').run(pid(personId));
         return keys;
     }
 
-    return { filesUsage: usage, purgeStaleFiles: purgeStale, startUpload, pendingOf, finishUpload, dropPending, listFiles: list, renameFile: rename, removeFile: remove, fileRow: ownRow, materialOf, readMaterialIds, linkMaterial, setMaterial, entregaOf, pickEntrega, linkEntrega, canReadFile: canRead, listExt, addExt, updateExt, deleteExt, fileCounts: counts, exportFiles, fileKeysOf: keysOf, eraseFiles, fileBrief };
+    return { filesUsage: usage, purgeStaleFiles: purgeStale, startUpload, pendingOf, finishUpload, dropPending, listFiles: list, renameFile: rename, removeFile: remove, fileRow: ownRow, materialOf, readMaterialIds, linkMaterial, setMaterial, planMaterialOf, linkPlanMaterial, setPlanMaterial, setFileLinks, entregaOf, pickEntrega, linkEntrega, canReadFile: canRead, listExt, addExt, updateExt, deleteExt, fileCounts: counts, exportFiles, fileKeysOf: keysOf, eraseFiles, fileBrief };
 };

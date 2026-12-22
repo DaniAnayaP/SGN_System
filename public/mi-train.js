@@ -104,6 +104,16 @@ const TXT = {
         tr_pick_h_ent: 'Elige un archivo de tu biblioteca', tr_pick_h_mat: 'Material de la actividad', tr_pick_h_ext: 'Elige el archivo del certificado', tr_pick_max: 'Hasta {n} archivos por actividad.', tr_pick_empty: 'No tienes archivos de este tipo en tu biblioteca.', tr_pick_empty_v: 'No tienes videos en tu biblioteca.', tr_pick_up: 'Subir uno nuevo', tr_pick_done: 'Listo',
         tr_ent_soon: 'Subir archivos todavía no está disponible. Avísale a quien armó el plan.', tr_ent_none_f: 'Aún no elegiste ningún archivo.', tr_ent_none_v: 'Aún no elegiste ningún video.', tr_ent_up_f: 'Subir archivo', tr_ent_up_v: 'Subir video', tr_ent_pick: 'Elegir de mi biblioteca', tr_ent_clear: 'Quitar el archivo elegido', tr_ent_hint: 'Hasta {max}. Solo lo ven quien califica y tú.', tr_ent_noeval: 'Con «Sin evaluación» nadie más verá el archivo: solo quien lo entrega. Elige «Revisión de una persona» si quieres verlo.',
         tr_f_material: 'Material de apoyo', tr_f_material_add: 'Agregar archivo', tr_f_material_hint: 'Lo ven solo las personas que responden de esta actividad.', tr_matf_rm_aria: 'Quitar {n}',
+        tr_pick_h_plan: 'Material de todo el plan', tr_pick_max_plan: 'Hasta {n} archivos para todo el plan.', tr_f_planmat: 'Material de todo el plan', tr_f_planmat_add: 'Agregar archivo', tr_f_planmat_hint: 'Lo ven todas las personas del plan, desde cualquier actividad. Cada actividad puede tener además su propio material.',
+        tr_pv_planmat: 'Material del plan', tr_pv_planmat_note: 'Es para todo el plan: lo puedes abrir desde cualquier actividad.', tr_op_planmat: 'Material de todo el plan',
+        tr_lk_use: 'Usar en…', tr_lk_h: '¿Con qué capacitación tiene que ver?', tr_lk_h2: 'Usar este archivo en…', tr_lk_sub: 'Marca todo un plan o solo algunas actividades. Solo lo verán las personas que participan en lo que marques.',
+        tr_lk_whole: 'Todo el plan · {n} actividades', tr_lk_whole1: 'Todo el plan · 1 actividad', tr_lk_whole_note: 'Todas las actividades del plan lo verán.', tr_lk_pick: 'Elegir actividades', tr_lk_hide: 'Ocultar actividades',
+        tr_lk_item_full: 'Ya tiene {n} archivos de material', tr_lk_plan_full: 'Ya tiene {n} archivos para todo el plan', tr_lk_closed: 'Plan cerrado', tr_lk_closed_why: 'Ya no se puede cambiar.', tr_lk_closed_tag: '(plan cerrado)',
+        tr_lk_none: 'Aún no armas capacitaciones. Cuando armes un plan, aquí podrás ligarle tus archivos.', tr_lk_noload: 'No se pudieron cargar tus planes. Revisa tu señal y vuelve a intentar.',
+        tr_lk_p1: '1 plan completo', tr_lk_pn: '{n} planes completos', tr_lk_a1: '1 actividad', tr_lk_an: '{n} actividades', tr_lk_sum: 'Elegiste: {x}', tr_lk_sum0: 'Por ahora no está ligado a ninguna capacitación.',
+        tr_lk_save: 'Guardar', tr_lk_saving: 'Guardando…', tr_lk_later: 'Ahora no', tr_lk_saved: 'Listo: quedó guardado.',
+        tr_lk_used1: 'Usado en 1 lugar', tr_lk_used: 'Usado en {n} lugares', tr_lk_u_plan: 'Todo el plan «{p}»', tr_lk_u_item: 'Actividad {n} «{t}» · Plan «{p}»', tr_fl_del_plan: 'También se quita del material de {n} plan(es) completo(s).',
+        tr_e_LINK_CAP_ITEM: 'La actividad {n} «{t}» ya tiene {max} archivos de material. Quita uno o elige otra.', tr_e_LINK_CAP_PLAN: 'El plan «{p}» ya tiene {max} archivos para todo el plan. Quita uno o elige otro.', tr_e_LINK_CAP: 'Ahí ya no caben más archivos.', tr_e_LINK_CLOSED: 'Ese plan ya está cerrado: no se puede cambiar.', tr_e_LINK_BAD: 'Revisa lo que elegiste e inténtalo de nuevo.',
         tr_x_h: 'De otras instituciones', tr_x_hint: 'Son certificados que te dieron otras instituciones. Umbral no los verifica: se guardan como «Sin verificar».', tr_x_unverified: 'Sin verificar', tr_x_add: 'Agregar certificado de otra institución', tr_x_new_h: 'Nuevo certificado', tr_x_edit_h: 'Cambiar certificado',
         tr_x_name: 'Nombre del certificado', tr_x_inst: 'Institución', tr_x_date: 'Fecha en que te lo dieron', tr_x_until: 'Vigente hasta (opcional)', tr_x_file: 'Archivo del certificado', tr_x_nofile: 'Aún no elegiste el archivo.', tr_x_up: 'Subir archivo', tr_x_save: 'Guardar', tr_x_saving: 'Guardando…', tr_x_saved: 'Certificado guardado.', tr_x_deleted: 'Certificado quitado.',
         tr_x_issued: 'Fecha: {d}', tr_x_valid: 'Vigente hasta {d}', tr_x_expired: 'Venció el {d}', tr_x_view: 'Ver archivo', tr_x_del_ask: '¿Quitar este certificado de «Mis certificados»? El archivo se queda en tu biblioteca.', tr_x_del_yes: 'Sí, quitar',
@@ -200,6 +210,16 @@ const TXT = {
         tr_pick_h_ent: 'Pick a file from your library', tr_pick_h_mat: 'Activity material', tr_pick_h_ext: 'Pick the certificate file', tr_pick_max: 'Up to {n} files per activity.', tr_pick_empty: 'You have no files of this kind in your library.', tr_pick_empty_v: 'You have no videos in your library.', tr_pick_up: 'Upload a new one', tr_pick_done: 'Done',
         tr_ent_soon: 'Uploading files is not available yet. Let whoever made the plan know.', tr_ent_none_f: 'You have not picked a file yet.', tr_ent_none_v: 'You have not picked a video yet.', tr_ent_up_f: 'Upload file', tr_ent_up_v: 'Upload video', tr_ent_pick: 'Pick from my library', tr_ent_clear: 'Remove the picked file', tr_ent_hint: 'Up to {max}. Only whoever grades and you can see it.', tr_ent_noeval: 'With “No evaluation” no one else will see the file: only the person who hands it in. Pick “Review by a person” if you want to see it.',
         tr_f_material: 'Supporting material', tr_f_material_add: 'Add file', tr_f_material_hint: 'Only the people in charge of this activity see it.', tr_matf_rm_aria: 'Remove {n}',
+        tr_pick_h_plan: 'Material for the whole plan', tr_pick_max_plan: 'Up to {n} files for the whole plan.', tr_f_planmat: 'Material for the whole plan', tr_f_planmat_add: 'Add file', tr_f_planmat_hint: 'Everyone in the plan sees it, from any activity. Each activity can also have its own material.',
+        tr_pv_planmat: 'Plan material', tr_pv_planmat_note: 'It is for the whole plan: you can open it from any activity.', tr_op_planmat: 'Material for the whole plan',
+        tr_lk_use: 'Use in…', tr_lk_h: 'Which training is it for?', tr_lk_h2: 'Use this file in…', tr_lk_sub: 'Mark a whole plan or only some activities. Only the people taking part in what you mark will see it.',
+        tr_lk_whole: 'Whole plan · {n} activities', tr_lk_whole1: 'Whole plan · 1 activity', tr_lk_whole_note: 'All the activities of the plan will see it.', tr_lk_pick: 'Pick activities', tr_lk_hide: 'Hide activities',
+        tr_lk_item_full: 'Already has {n} material files', tr_lk_plan_full: 'Already has {n} files for the whole plan', tr_lk_closed: 'Closed plan', tr_lk_closed_why: 'It can no longer be changed.', tr_lk_closed_tag: '(closed plan)',
+        tr_lk_none: 'You have not built any training yet. When you build a plan, you will be able to link your files to it here.', tr_lk_noload: 'Your plans could not be loaded. Check your signal and try again.',
+        tr_lk_p1: '1 whole plan', tr_lk_pn: '{n} whole plans', tr_lk_a1: '1 activity', tr_lk_an: '{n} activities', tr_lk_sum: 'You picked: {x}', tr_lk_sum0: 'For now it is not linked to any training.',
+        tr_lk_save: 'Save', tr_lk_saving: 'Saving…', tr_lk_later: 'Not now', tr_lk_saved: 'Done: saved.',
+        tr_lk_used1: 'Used in 1 place', tr_lk_used: 'Used in {n} places', tr_lk_u_plan: 'Whole plan “{p}”', tr_lk_u_item: 'Activity {n} “{t}” · Plan “{p}”', tr_fl_del_plan: 'It is also removed from the material of {n} whole plan(s).',
+        tr_e_LINK_CAP_ITEM: 'Activity {n} “{t}” already has {max} material files. Remove one or pick another.', tr_e_LINK_CAP_PLAN: 'Plan “{p}” already has {max} files for the whole plan. Remove one or pick another.', tr_e_LINK_CAP: 'No more files fit there.', tr_e_LINK_CLOSED: 'That plan is closed: it cannot be changed.', tr_e_LINK_BAD: 'Check what you picked and try again.',
         tr_x_h: 'From other institutions', tr_x_hint: 'These are certificates other institutions gave you. Umbral does not verify them: they are saved as “Unverified”.', tr_x_unverified: 'Unverified', tr_x_add: 'Add a certificate from another institution', tr_x_new_h: 'New certificate', tr_x_edit_h: 'Change certificate',
         tr_x_name: 'Certificate name', tr_x_inst: 'Institution', tr_x_date: 'Date you received it', tr_x_until: 'Valid until (optional)', tr_x_file: 'Certificate file', tr_x_nofile: 'You have not picked the file yet.', tr_x_up: 'Upload file', tr_x_save: 'Save', tr_x_saving: 'Saving…', tr_x_saved: 'Certificate saved.', tr_x_deleted: 'Certificate removed.',
         tr_x_issued: 'Date: {d}', tr_x_valid: 'Valid until {d}', tr_x_expired: 'Expired on {d}', tr_x_view: 'View file', tr_x_del_ask: 'Remove this certificate from “My certificates”? The file stays in your library.', tr_x_del_yes: 'Yes, remove',
@@ -277,6 +297,13 @@ const HELP = {
         m_tr_pick_done: 'Agrega a la actividad los archivos que marcaste como material de apoyo.', m_tr_pick_done_e: 'Marcaste el manual y la presentación.',
         m_tr_matf_add: 'Abre tu biblioteca para adjuntar archivos de apoyo a esta actividad (hasta 5). Solo los ven quienes responden de ella.', m_tr_matf_add_e: 'Adjuntas el manual de recibo.',
         m_tr_matf_rm: 'Quita este archivo del material de la actividad. No lo borra de tu biblioteca.', m_tr_matf_rm_e: 'Ya no quieres que lo vean.',
+        m_tr_flink: 'Elige en qué capacitación quieres usar este archivo: todo un plan o solo algunas actividades. Quienes participan en lo que marques podrán verlo.', m_tr_flink_e: 'Subes el manual y lo ligas al plan «Supervisor de Operaciones».',
+        m_tr_lk_plan: 'Marca o desmarca todo el plan: el archivo queda como material de todas sus actividades.', m_tr_lk_plan_e: 'Marcas «Supervisor de Operaciones» para que todos vean el manual.',
+        m_tr_lk_item: 'Marca o desmarca una actividad: solo quienes responden de ella verán este archivo. Cada actividad admite hasta 5.', m_tr_lk_item_e: 'Marcas «Leer el manual» y nada más.',
+        m_tr_lk_open: 'Muestra u oculta las actividades de este plan para elegir una por una.', m_tr_lk_open_e: 'Abres el plan para marcar solo su primera actividad.',
+        m_tr_lk_save: 'Guarda lo que marcaste: lo desmarcado se quita de ahí y lo nuevo se agrega. Tus archivos nunca se borran.', m_tr_lk_save_e: 'Guardas el manual en dos actividades.',
+        m_tr_planmat_add: 'Agrega un archivo de tu biblioteca como material de todo el plan, para que se vea desde cualquier actividad.', m_tr_planmat_add_e: 'Eliges el reglamento para todo el plan.',
+        m_tr_planmat_rm: 'Quita este archivo del material de todo el plan. No lo borra de tu biblioteca.', m_tr_planmat_rm_e: 'Ya no quieres que lo vean en este plan.',
         m_tr_xnew: 'Abre la hoja para guardar un certificado que te dio otra institución, con su archivo. Queda «Sin verificar».', m_tr_xnew_e: 'Te dieron una constancia en un curso externo.',
         m_tr_xedit: 'Abre el certificado de otra institución para cambiar sus datos o su archivo.', m_tr_xedit_e: 'Corriges la fecha.',
         m_tr_xdel_ask: 'Pregunta si quieres quitar este certificado de «Mis certificados». El archivo se queda en tu biblioteca.', m_tr_xdel_ask_e: 'Ya venció y no lo quieres en la lista.',
@@ -351,6 +378,13 @@ const HELP = {
         m_tr_pick_done: 'Adds to the activity the files you marked as supporting material.', m_tr_pick_done_e: 'You marked the manual and the presentation.',
         m_tr_matf_add: 'Opens your library to attach supporting files to this activity (up to 5). Only the people in charge of it see them.', m_tr_matf_add_e: 'You attach the receiving manual.',
         m_tr_matf_rm: 'Removes this file from the activity material. It does not delete it from your library.', m_tr_matf_rm_e: 'You no longer want them to see it.',
+        m_tr_flink: 'Pick which training you want to use this file in: a whole plan or only some activities. People taking part in what you mark will be able to see it.', m_tr_flink_e: 'You upload the manual and link it to the “Operations Supervisor” plan.',
+        m_tr_lk_plan: 'Marks or unmarks the whole plan: the file becomes material of all its activities.', m_tr_lk_plan_e: 'You mark “Operations Supervisor” so everyone sees the manual.',
+        m_tr_lk_item: 'Marks or unmarks one activity: only the people in charge of it will see this file. Each activity takes up to 5.', m_tr_lk_item_e: 'You mark “Read the manual” and nothing else.',
+        m_tr_lk_open: 'Shows or hides the activities of this plan so you can pick them one by one.', m_tr_lk_open_e: 'You open the plan to mark only its first activity.',
+        m_tr_lk_save: 'Saves what you marked: what you unmarked is removed from there and what is new is added. Your files are never deleted.', m_tr_lk_save_e: 'You save the manual in two activities.',
+        m_tr_planmat_add: 'Adds a file from your library as material for the whole plan, so it can be seen from any activity.', m_tr_planmat_add_e: 'You pick the rulebook for the whole plan.',
+        m_tr_planmat_rm: 'Removes this file from the material of the whole plan. It does not delete it from your library.', m_tr_planmat_rm_e: 'You no longer want them to see it in this plan.',
         m_tr_xnew: 'Opens the sheet to save a certificate another institution gave you, with its file. It stays “Unverified”.', m_tr_xnew_e: 'You got a certificate in an outside course.',
         m_tr_xedit: 'Opens the certificate from another institution to change its data or file.', m_tr_xedit_e: 'You fix the date.',
         m_tr_xdel_ask: 'Asks if you want to remove this certificate from “My certificates”. The file stays in your library.', m_tr_xdel_ask_e: 'It expired and you do not want it in the list.',
@@ -405,6 +439,12 @@ window.MiTrain = function MiTrain(H) {
         if (e && e.code === 'FILE_TOO_BIG') return T('tr_e_FILE_TOO_BIG', { mb: Math.max(1, Math.round((e.maxBytes || 0) / 1048576)) });
         if (e && e.code === 'QUOTA') return T('tr_e_QUOTA', { used: fmtSize(e.used), quota: fmtSize(e.quota) });
         if (e && e.code === 'LOCKED' && e.status === 409) return T('tr_e_ITEM_LOCKED'); // una actividad bloqueada (el «LOCKED» del PIN es otro: 429)
+        if (e && e.code === 'LINK_CAP') {
+            const lim = (C.fl && C.fl.limits) || {};
+            const it = e.itemId ? ownItem(e.itemId) : null; const pl = e.planId ? (C.plans || []).find((x) => x.id === e.planId) : null;
+            if (it) return T('tr_e_LINK_CAP_ITEM', { n: it.i.num, t: it.i.title, max: lim.maxMaterial || 5 });
+            if (pl) return T('tr_e_LINK_CAP_PLAN', { p: pl.name, max: lim.maxPlanMaterial || 10 });
+        }
         const k = `tr_e_${(e && e.code) || 'ERROR'}`; return T(k) !== k ? T(k) : H.errText(e);
     };
     const C = {
@@ -597,7 +637,8 @@ window.MiTrain = function MiTrain(H) {
             ${p.others > 0 ? `<p class="mi-muted tr-small tr-ph-m">${esc(T(p.others === 1 ? 'tr_pv_others1' : 'tr_pv_others', { n: p.others }))}. ${esc(T('tr_pv_others_note'))}</p>` : ''}
             ${p.finished ? `<p class="tr-okb">${ICON_CHECK}<span>${esc(T('tr_pv_finished'))}</span></p>` : `<button type="button" class="mi-btn small ${p.main ? '' : 'ghost'}" data-act="tr-main" data-id="${p.assignId}" data-on="${p.main ? '0' : '1'}">${ICON_TARGET}<span>${esc(T(p.main ? 'tr_pv_unmain' : 'tr_pv_main'))}</span></button>`}</section>`;
         const secs = p.sections.map((s) => `<section class="tr-sec"><div class="tr-sx${s.locked ? ' lock' : ''}"><b>${esc(secName(s))}</b><small>${esc(T('tr_pv_sec_done', { done: s.done, total: s.total }))}${s.locked ? ` · ${esc(T('tr_pv_depsec', { n: s.depNum }))}` : ''}</small></div>${certRow(s)}<ul class="tr-items">${s.items.map((i) => itemRow(i, today, p.from)).join('')}</ul></section>`).join('');
-        return `${backBar(p.name, chip(p.finished ? T('tr_pc_done') : T('tr_pc_progress'), p.finished ? 'tr-chip-done' : 'tr-chip-started'))}${head}${p.total ? '' : `<p class="mi-muted">${esc(T('tr_pv_noacts'))}</p>`}${secs}`;
+        const planMat = p.material && p.material.length ? `<section class="mi-card"><h2 class="tr-h">${esc(T('tr_pv_planmat'))}</h2><p class="mi-muted tr-small" style="margin:0">${esc(T('tr_pv_planmat_note'))}</p><div class="tr-ownmat">${matButtons(p.material)}</div></section>` : '';
+        return `${backBar(p.name, chip(p.finished ? T('tr_pc_done') : T('tr_pc_progress'), p.finished ? 'tr-chip-done' : 'tr-chip-started'))}${head}${planMat}${p.total ? '' : `<p class="mi-muted">${esc(T('tr_pv_noacts'))}</p>`}${secs}`;
     }
 
     // ---- una actividad ----
@@ -608,7 +649,8 @@ window.MiTrain = function MiTrain(H) {
         const { p, s, it } = f; const d = draftOf(it.id);
         const lock = it.locked ? `<p class="tr-lockbox">${ICON_LOCK}<span>${esc(it.lock.type === 'section' ? T('tr_ac_locked_sec', { n: it.lock.num }) : T('tr_ac_locked', { n: it.lock.num }))}</span></p>` : '';
         const head = `<section class="mi-card tr-ah"><b class="tr-at">${esc(it.title)}</b><small class="mi-muted">${esc(T('tr_ac_where', { s: secName(s), p: p.name }))}</small>${it.descr ? `<div class="tr-od"><small>${esc(T('tr_ac_what'))}</small><span>${esc(it.descr)}</span></div>` : ''}${it.due ? `<small class="mi-muted">${esc(T('tr_due', { d: fmtDay(it.due) }))}</small>` : ''}</section>`;
-        const material = (it.url || (it.material && it.material.length)) ? `<h2 class="tr-h">${esc(T('tr_ac_material'))}</h2>${it.url ? `<a class="mi-btn ghost tr-mat" data-act="tr-material" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${ICON_LINK}<span>${esc(T('tr_open_mat'))}</span></a>` : ''}${matButtons(it.material || [])}` : '';
+        const planWide = it.mine && !it.locked && p.material && p.material.length ? `<h2 class="tr-h">${esc(T('tr_pv_planmat'))}</h2>${matButtons(p.material)}` : '';
+        const material = planWide + ((it.url || (it.material && it.material.length)) ? `<h2 class="tr-h">${esc(T('tr_ac_material'))}</h2>${it.url ? `<a class="mi-btn ghost tr-mat" data-act="tr-material" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${ICON_LINK}<span>${esc(T('tr_open_mat'))}</span></a>` : ''}${matButtons(it.material || [])}` : '');
         let entrega = ''; let evalB = '';
         const open = it.mine && !it.locked;
         const noteLine = it.note ? `<p class="mi-muted tr-small">${esc(T('tr_ac_note', { note: it.note }))}</p>` : '';
@@ -922,7 +964,8 @@ window.MiTrain = function MiTrain(H) {
             const qs = i.questions && i.questions.length ? `<details class="tr-qd"><summary>${esc(T('tr_op_see_q'))} · ${esc(T('tr_op_q', { n: i.questions.length }))}</summary><ol>${i.questions.map((q) => `<li><b>${esc(q.text)}</b><ul>${q.options.map((o, oi) => `<li class="${oi === q.correct ? 'ok' : ''}">${esc(o)}${oi === q.correct ? ` <em>${esc(T('tr_op_correct'))}</em>` : ''}</li>`).join('')}</ul></li>`).join('')}</ol></details>` : '';
             return `<li class="tr-ax"><div class="tr-axm"><span class="tr-axn">${i.num}</span><span class="tr-axt"><b>${esc(i.title)}</b><small>${esc(T('tr_pv_ent', { e: entLabel(i.entrega) }))} · ${esc(T('tr_pv_eval', { e: evLabel(i.eval) }))}${i.eval !== 'none' ? ` · ${esc(T('tr_op_min', { n: i.passMin }))}` : ''}${i.eval === 'test' ? ` · ${esc(T('tr_op_tries', { n: i.attempts }))}` : ''}</small><span class="tr-meta">${i.depNum ? `<span class="tr-t">${esc(T('tr_pv_dep', { n: i.depNum }))}</span>` : ''}${i.due ? `<span class="tr-t">${esc(T('tr_due', { d: fmtDay(i.due) }))}</span>` : ''}<span class="tr-t">${esc(i.resp && i.resp.length ? T('tr_op_resp', { n: i.resp.length }) : T('tr_op_resp_all'))}</span></span></span></div>${qs}${ownerMaterial(i)}</li>`;
         }).join('')}</ul></section>`).join('');
-        return `${backBar(p.name)}<section class="mi-card"><span class="tr-tgs">${tag(kindLabel(p.kind))}${tag(modeLabel(p.mode))}${tag(areaLabel(p.area), p.area === 'personal' ? 'tr-tg-p' : 'tr-tg-w')}</span>${p.note ? `<div class="tr-od"><small>${esc(T('tr_pv_desc'))}</small><span>${esc(p.note)}</span></div>` : ''}<h4 class="tr-h4">${esc(T('tr_p_people'))}</h4><ul class="tr-people">${p.assigns.map(personRow).join('')}</ul></section>${prog}${secs}`;
+        const ownPlanMat = p.material && p.material.length ? `<section class="mi-card"><h2 class="tr-h">${esc(T('tr_op_planmat'))}</h2><div class="tr-ownmat">${matButtons(p.material)}</div></section>` : '';
+        return `${backBar(p.name)}<section class="mi-card"><span class="tr-tgs">${tag(kindLabel(p.kind))}${tag(modeLabel(p.mode))}${tag(areaLabel(p.area), p.area === 'personal' ? 'tr-tg-p' : 'tr-tg-w')}</span>${p.note ? `<div class="tr-od"><small>${esc(T('tr_pv_desc'))}</small><span>${esc(p.note)}</span></div>` : ''}<h4 class="tr-h4">${esc(T('tr_p_people'))}</h4><ul class="tr-people">${p.assigns.map(personRow).join('')}</ul></section>${prog}${ownPlanMat}${secs}`;
     }
 
     const verdictHtml = (n, min) => (Number.isInteger(n) && n >= 0 && n <= 100 ? (n >= min ? `<i class="tr-vd ok">${ICON_CHECK}${esc(T('tr_gr_pass', { n: min }))}</i>` : `<i class="tr-vd no">${esc(T('tr_gr_nopass', { n: min }))}</i>`) : '');
@@ -935,12 +978,12 @@ window.MiTrain = function MiTrain(H) {
     const blankQ = () => ({ text: '', options: ['', ''], correct: -1 });
     const blankItem = () => ({ uid: uid(), title: '', descr: '', url: '', due: '', material: [], entrega: 'none', eval: 'none', passMin: '70', attempts: '2', onFail: 'retry', dep: 0, resp: [], questions: [] });
     const blankSec = () => ({ uid: uid(), title: '', dep: 0, cert: true, items: [blankItem()] });
-    const newForm = () => ({ step: 1, name: '', note: '', mode: 'individual', pkind: '', area: 'work', self: true, people: [], sections: [blankSec()], ts: 0, ti: 0, error: '', busy: false });
+    const newForm = () => ({ step: 1, name: '', note: '', mode: 'individual', pkind: '', area: 'work', self: true, people: [], sections: [blankSec()], material: [], ts: 0, ti: 0, error: '', busy: false });
     const filledPeople = (f) => f.people.filter((p) => p.phone.trim() || p.alias.trim());
     const partCount = (f) => (f.self ? 1 : 0) + filledPeople(f).length;
     const flatOf = (f) => { const out = []; f.sections.forEach((s, si) => s.items.forEach((it, ii) => out.push({ s, si, it, ii, num: out.length + 1 }))); return out; };
     const personName = (p) => p.alias.trim() || (p.phone.trim() ? `••${p.phone.replace(/\D/g, '').slice(-4)}` : T('tr_f_phone'));
-    const dirty = (f) => !!(f.name.trim() || f.note.trim() || filledPeople(f).length || f.sections.length > 1 || f.sections.some((s) => s.title.trim() || s.items.length > 1 || s.items.some((i) => i.title.trim() || i.descr.trim() || i.url.trim() || i.questions.length)));
+    const dirty = (f) => !!(f.name.trim() || f.note.trim() || f.material.length || filledPeople(f).length || f.sections.length > 1 || f.sections.some((s) => s.title.trim() || s.items.length > 1 || s.items.some((i) => i.title.trim() || i.descr.trim() || i.url.trim() || i.questions.length)));
     function fchips(group, opts, cur, extra) {
         return `<div class="tr-chips" role="group">${opts.map(([v, l, off, why]) => (off
             ? `<span class="tr-fc off" aria-disabled="true">${esc(l)}<small>${esc(why || T('tr_f_soon'))}</small></span>`
@@ -998,7 +1041,7 @@ window.MiTrain = function MiTrain(H) {
                 ${flat.filter((x) => x.si === si).map((x) => itemCard(f, flat, x)).join('')}
                 ${flat.length < MAX_ITEMS ? `<button type="button" class="mi-btn small ghost" data-act="tr-additem" data-s="${si}">${esc(T('tr_f_add_item'))}</button>` : ''}</section>`;
         }).join('');
-        return `${formHead(f, f.name.trim() || T('tr_f_h_new'))}<p class="mi-muted tr-small">${esc(T('tr_f_dep_hint'))}</p>${tsigBlock(f)}${secs}
+        return `${formHead(f, f.name.trim() || T('tr_f_h_new'))}<p class="mi-muted tr-small">${esc(T('tr_f_dep_hint'))}</p>${tsigBlock(f)}${planMaterialRow(f)}${secs}
             ${f.sections.length < MAX_SECTIONS ? `<button type="button" class="mi-btn small ghost block" data-act="tr-addsec">${esc(T('tr_f_add_sec'))}</button>` : ''}
             ${f.error ? `<p class="mi-err" role="alert" id="mi-tr-ferr">${esc(f.error)}</p>` : ''}
             <div class="row"><button type="button" class="mi-btn ghost" data-act="tr-step1">${esc(T('tr_f_back'))}</button><button type="button" class="mi-btn" data-act="tr-fsave"${f.busy ? ' disabled' : ''}>${esc(f.busy ? T('tr_f_saving') : T('tr_f_save'))}</button></div>`;
@@ -1026,7 +1069,7 @@ window.MiTrain = function MiTrain(H) {
         const secNum = new Map(f.sections.map((s, i) => [s.uid, i + 1]));
         const intOr = (v) => (String(v).trim() === '' ? undefined : Number(v));
         return {
-            name: f.name, note: f.note, kind: f.pkind, area: f.area, mode: f.mode, self: !!f.self,
+            name: f.name, note: f.note, kind: f.pkind, area: f.area, mode: f.mode, self: !!f.self, material: (f.material || []).map((x) => x.id),
             people: rows.map((p) => ({ phone: p.phone.trim(), alias: p.alias.trim() })),
             sections: f.sections.map((s, si) => ({
                 title: s.title, cert: !!s.cert, dep: secNum.get(s.dep) && secNum.get(s.dep) <= si ? secNum.get(s.dep) : 0,
@@ -1152,11 +1195,12 @@ window.MiTrain = function MiTrain(H) {
         if (m.type === 'tr-data') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-tr-data-form" role="dialog" aria-modal="true"><h2>${esc(T('tr_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('tr_del_data_ask'))}</p><div class="mi-field"><label for="mi-tr-data-pin">PIN</label><input id="mi-tr-data-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" required></div><p class="mi-err" id="mi-tr-data-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('tr_cancel'))}</button><button type="submit" class="mi-btn danger">${esc(T('tr_del_data_btn'))}</button></div></form></div>`;
         if (m.type === 'tr-fview') return viewerModal(m);
         if (m.type === 'tr-fpick') return pickModal(m);
+        if (m.type === 'tr-link') return linkModal(m);
         if (m.type === 'tr-xdel') return ask(T('tr_x_del_ask'), 'tr-xdel-do', T('tr_x_del_yes'), T('tr_keep'));
         if (m.type === 'tr-fedit') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-tr-fedit-form" role="dialog" aria-modal="true"><h2>${esc(T('tr_fl_edit_h'))}</h2><div class="mi-field"><label for="mi-tr-fedit-name">${esc(T('tr_fl_name'))}</label><input id="mi-tr-fedit-name" type="text" maxlength="100" autocomplete="off" required value="${esc(m.name)}"></div><div class="mi-field"><span class="mi-label">${esc(T('tr_f_area'))}</span><div class="tr-chips" role="group">${[['work', T('tr_area_work')], ['personal', T('tr_area_personal')]].map(([v, l]) => `<button type="button" class="tr-fc${m.area === v ? ' on' : ''}" data-act="tr-fedit-area" data-v="${v}" aria-pressed="${m.area === v}">${esc(l)}</button>`).join('')}</div></div><p class="mi-err" id="mi-tr-fedit-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('tr_cancel'))}</button><button type="submit" class="mi-btn">${esc(T('tr_x_save'))}</button></div></form></div>`;
         if (m.type === 'tr-fdel') {
             const u = m.file.uses || {};
-            const warn = [u.material ? T('tr_fl_del_mat', { n: u.material }) : '', u.cert ? T('tr_fl_del_cert') : '', u.entrega ? T('tr_fl_del_ent') : ''].filter(Boolean).map((x) => `<p class="mi-muted tr-small" style="margin:0">${esc(x)}</p>`).join('');
+            const warn = [u.material ? T('tr_fl_del_mat', { n: u.material }) : '', u.plan ? T('tr_fl_del_plan', { n: u.plan }) : '', u.cert ? T('tr_fl_del_cert') : '', u.entrega ? T('tr_fl_del_ent') : ''].filter(Boolean).map((x) => `<p class="mi-muted tr-small" style="margin:0">${esc(x)}</p>`).join('');
             return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true"><h2>${esc(T('tr_fl_del_ask', { name: fileLine(m.file) }))}</h2>${warn}<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('tr_keep'))}</button><button type="button" class="mi-btn danger" data-act="tr-fdel-do">${esc(T('tr_fl_del_yes'))}</button></div></div></div>`;
         }
         return '';
@@ -1259,15 +1303,14 @@ window.MiTrain = function MiTrain(H) {
     };
     function fileUses(f) {
         const u = f.uses || {}; const out = [];
-        if (u.material) out.push(T('tr_fl_use_mat', { n: u.material }));
         if (u.entrega) out.push(T('tr_fl_use_ent'));
         if (u.cert) out.push(T('tr_fl_use_cert'));
         return out.map((x) => `<span class="tr-t">${esc(x)}</span>`).join('');
     }
     function fileCard(f) {
         return `<article class="mi-card tr-fcard"><div class="tr-fc-h"><span class="tr-fc-i" aria-hidden="true">${folderIcon(f.folder)}</span><span class="tr-fc-t"><b>${esc(fileLine(f))}</b><small class="mi-muted">${esc(fmtSize(f.size))} · ${esc(fmtStamp(f.createdAt))}</small></span>${tag(areaLabel(f.area), f.area === 'personal' ? 'tr-tg-p' : 'tr-tg-w')}</div>
-            ${fileUses(f) ? `<span class="tr-meta">${fileUses(f)}</span>` : ''}
-            <div class="tr-acts"><button type="button" class="mi-btn small" data-act="tr-fview" data-id="${f.id}">${esc(T('tr_fl_view'))}</button><button type="button" class="mi-btn small ghost" data-act="tr-fdl" data-id="${f.id}">${esc(T('tr_fl_dl'))}</button><button type="button" class="mi-btn small ghost" data-act="tr-fedit" data-id="${f.id}">${esc(T('tr_fl_edit'))}</button><button type="button" class="mi-btn small danger" data-act="tr-fdel-ask" data-id="${f.id}">${esc(T('tr_fl_del'))}</button></div></article>`;
+            ${fileUses(f) ? `<span class="tr-meta">${fileUses(f)}</span>` : ''}${usedHtml(f)}
+            <div class="tr-acts"><button type="button" class="mi-btn small" data-act="tr-fview" data-id="${f.id}">${esc(T('tr_fl_view'))}</button>${filesOn() && canMake() ? `<button type="button" class="mi-btn small ghost" data-act="tr-flink" data-id="${f.id}">${ICON_LINK}<span>${esc(T('tr_lk_use'))}</span></button>` : ''}<button type="button" class="mi-btn small ghost" data-act="tr-fdl" data-id="${f.id}">${esc(T('tr_fl_dl'))}</button><button type="button" class="mi-btn small ghost" data-act="tr-fedit" data-id="${f.id}">${esc(T('tr_fl_edit'))}</button><button type="button" class="mi-btn small danger" data-act="tr-fdel-ask" data-id="${f.id}">${esc(T('tr_fl_del'))}</button></div></article>`;
     }
     const fileListHtml = () => {
         const list = visibleFiles();
@@ -1313,8 +1356,8 @@ window.MiTrain = function MiTrain(H) {
         const L = pickList(m); const sel = new Set(m.sel || []);
         const rows = L.length ? L.map((f) => `<button type="button" class="tr-prow2${sel.has(f.id) ? ' on' : ''}" data-act="tr-pick-file" data-id="${f.id}" aria-pressed="${sel.has(f.id)}"><span class="tr-fc-i" aria-hidden="true">${folderIcon(f.folder)}</span><span class="tr-fc-t"><b>${esc(fileLine(f))}</b><small class="mi-muted">${esc(fmtSize(f.size))} · ${esc(areaLabel(f.area))}</small></span>${sel.has(f.id) ? ICON_CHECK : ''}</button>`).join('') : `<p class="mi-muted tr-small" style="margin:0">${esc(C.fl ? T(m.kind === 'video' ? 'tr_pick_empty_v' : 'tr_pick_empty') : T('tr_loading'))}</p>`;
         const upBtn = filesOn() && canMake() ? `<button type="button" class="mi-btn small ghost" data-act="tr-pick-up"${C.up ? ' disabled' : ''}>${ICON_UPLOAD}<span>${esc(T('tr_pick_up'))}</span></button>${fileInput('pick', ` accept="${pickAccept(m)}"`)}` : '';
-        const multi = m.mode === 'material';
-        return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal tr-pickm" role="dialog" aria-modal="true"><h2>${esc(T(m.mode === 'material' ? 'tr_pick_h_mat' : m.mode === 'ext' ? 'tr_pick_h_ext' : 'tr_pick_h_ent'))}</h2>${m.mode === 'material' ? `<small class="mi-muted">${esc(T('tr_pick_max', { n: (C.fl && C.fl.limits && C.fl.limits.maxMaterial) || 5 }))}</small>` : ''}<div class="tr-picklist">${rows}</div>${upBox()}${upBtn}<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(multi ? T('tr_cancel') : T('tr_fl_close'))}</button>${multi ? `<button type="button" class="mi-btn" data-act="tr-pick-done">${esc(T('tr_pick_done'))}</button>` : ''}</div></div></div>`;
+        const multi = m.mode === 'material' || m.mode === 'planmat';
+        return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal tr-pickm" role="dialog" aria-modal="true"><h2>${esc(T(m.mode === 'planmat' ? 'tr_pick_h_plan' : m.mode === 'material' ? 'tr_pick_h_mat' : m.mode === 'ext' ? 'tr_pick_h_ext' : 'tr_pick_h_ent'))}</h2>${m.mode === 'material' ? `<small class="mi-muted">${esc(T('tr_pick_max', { n: (C.fl && C.fl.limits && C.fl.limits.maxMaterial) || 5 }))}</small>` : m.mode === 'planmat' ? `<small class="mi-muted">${esc(T('tr_pick_max_plan', { n: (C.fl && C.fl.limits && C.fl.limits.maxPlanMaterial) || 10 }))}</small>` : ''}<div class="tr-picklist">${rows}</div>${upBox()}${upBtn}<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(multi ? T('tr_cancel') : T('tr_fl_close'))}</button>${multi ? `<button type="button" class="mi-btn" data-act="tr-pick-done">${esc(T('tr_pick_done'))}</button>` : ''}</div></div></div>`;
     }
     function openPicker(p) { S.modal = { type: 'tr-fpick', ...p }; H.render(); if (!C.fl) loadFiles(); }
     // lo que se eligió se anota donde se pidió: la entrega de una actividad, el material de una actividad que se está armando o el archivo de un certificado externo
@@ -1322,6 +1365,7 @@ window.MiTrain = function MiTrain(H) {
         if (m.mode === 'entrega') { draftOf(m.itemId).file = fbrief(f); }
         else if (m.mode === 'ext' && C.xform) C.xform.file = fbrief(f);
         else if (m.mode === 'material' && C.form) { const it = itemOf(C.form, m.s, m.i); if (it && !it.material.some((x) => x.id === f.id) && it.material.length < 5) it.material.push(fbrief(f)); }
+        else if (m.mode === 'planmat' && C.form) { if (!C.form.material.some((x) => x.id === f.id) && C.form.material.length < planMax()) C.form.material.push(fbrief(f)); }
     }
     async function pickUpload(file, m) {
         const kind = fileExts(pickAccept(m));
@@ -1330,7 +1374,7 @@ window.MiTrain = function MiTrain(H) {
         const made = await uploadFile(file, { purpose: m.mode === 'entrega' ? 'entrega' : m.mode === 'ext' ? 'cert' : 'material', itemId: m.itemId, area: m.mode === 'ext' ? (C.xform && C.xform.area) || 'work' : 'work' });
         if (made) {
             applyPick(m, made);
-            if (m.mode === 'material') { m.sel = [...(m.sel || []), made.id]; H.render(); } else { S.modal = null; H.render(); }
+            if (m.mode === 'material' || m.mode === 'planmat') { m.sel = [...(m.sel || []), made.id]; H.render(); } else { S.modal = null; H.render(); }
         }
     }
 
@@ -1354,6 +1398,106 @@ window.MiTrain = function MiTrain(H) {
         return `<div class="mi-field"><span class="mi-label">${esc(T('tr_f_material'))}</span>${chips ? `<div class="tr-chips">${chips}</div>` : ''}${it.material.length < 5 ? `<button type="button" class="mi-btn small ghost" data-act="tr-matf-add" data-s="${si}" data-i="${ii}">${ICON_PLUS}<span>${esc(T('tr_f_material_add'))}</span></button>` : ''}<small class="mi-muted">${esc(T('tr_f_material_hint'))}</small></div>`;
     }
     const ownerMaterial = (i) => (i.material && i.material.length ? `<div class="tr-ownmat">${matButtons(i.material)}</div>` : '');
+
+    // =================================================================================
+    // BIBLIOTECA ↔ CAPACITACIONES (2026-12-21): un archivo de mi biblioteca se LIGA a mis planes (a todo el plan o a algunas actividades) desde dos lados:
+    //   · la biblioteca: al subir algo («¿Con qué capacitación tiene que ver?») y en cada tarjeta («Usar en…»)
+    //   · armar el plan: el material de cada actividad y, nuevo, el «Material de todo el plan»
+    // Quien participa en el plan lo ve; nadie más. El servidor revisa que el archivo y el plan sean MÍOS y que el plan siga abierto (uno cerrado solo se muestra).
+    // =================================================================================
+    const planMax = () => (C.fl && C.fl.limits && C.fl.limits.maxPlanMaterial) || 10;
+    const linkFile = (id) => fl().files.find((x) => x.id === id) || null;
+    function ownItem(itemId) { for (const p of C.plans || []) for (const sc of p.sections) for (const i of sc.items) if (i.id === itemId) return { p, s: sc, i }; return null; }
+    // «Usado en N»: la lista corta de dónde es material este archivo (se abre con un toque)
+    function usedHtml(f) {
+        const u = f.usedIn || []; if (!u.length) return '';
+        const li = u.map((x) => `<li>${esc(x.kind === 'plan' ? T('tr_lk_u_plan', { p: x.plan }) : T('tr_lk_u_item', { n: x.num, t: x.title, p: x.plan }))}${x.closed ? ` <em>${esc(T('tr_lk_closed_tag'))}</em>` : ''}</li>`).join('');
+        return `<details class="tr-used"><summary>${esc(T(u.length === 1 ? 'tr_lk_used1' : 'tr_lk_used', { n: u.length }))}</summary><ul>${li}</ul></details>`;
+    }
+    const lkIsOpen = (m, p, plans) => (m.openPl ? m.openPl.includes(p.id) : plans.length === 1 || p.sections.some((sc) => sc.items.some((i) => m.items.includes(i.id))));
+    function linkModal(m) {
+        const fo = linkFile(m.id); if (!fo) return '';
+        const lim = (C.fl && C.fl.limits) || {}; const maxI = lim.maxMaterial || 5; const maxP = planMax();
+        const plans = C.plans || []; const whole = new Set(m.plans); const sel = new Set(m.items);
+        const box = (on, off) => `<i class="tr-box${on ? ' on' : ''}${off ? ' off' : ''}" aria-hidden="true">${on ? ICON_CHECK : ''}</i>`;
+        const closed = [...new Map((fo.usedIn || []).filter((u) => u.closed).map((u) => [u.planId, u])).values()];
+        const planBlock = (p) => {
+            const isWhole = whole.has(p.id);
+            const nAct = p.sections.reduce((n, sc) => n + sc.items.length, 0);
+            const full = !isWhole && (p.material || []).filter((x) => x.id !== m.id).length >= maxP;
+            const open = !isWhole && lkIsOpen(m, p, plans);
+            const nSel = p.sections.reduce((n, sc) => n + sc.items.filter((i) => sel.has(i.id)).length, 0);
+            const rows = open ? p.sections.map((sc) => `${p.sections.length > 1 ? `<small class="tr-lk-sec">${esc(secName(sc))}</small>` : ''}${sc.items.map((i) => {
+                const on = sel.has(i.id); const fullI = !on && (i.material || []).filter((x) => x.id !== m.id).length >= maxI;
+                return `<button type="button" class="tr-lkc tr-lki" data-act="tr-lk-item" data-id="${i.id}" role="checkbox" aria-checked="${on}"${fullI ? ' disabled' : ''}>${box(on, fullI)}<span><b>${esc(T('tr_ac_title', { n: i.num }))} · ${esc(i.title)}</b>${fullI ? `<small>${esc(T('tr_lk_item_full', { n: maxI }))}</small>` : ''}</span></button>`;
+            }).join('')}`).join('') : '';
+            return `<section class="tr-lkp"><button type="button" class="tr-lkc" data-act="tr-lk-plan" data-id="${p.id}" role="checkbox" aria-checked="${isWhole}"${full ? ' disabled' : ''}>${box(isWhole, full)}<span><b>${esc(p.name)}</b><small>${esc(full ? T('tr_lk_plan_full', { n: maxP }) : T(nAct === 1 ? 'tr_lk_whole1' : 'tr_lk_whole', { n: nAct }))}</small></span></button>
+                ${isWhole ? `<p class="mi-muted tr-small tr-lk-note">${esc(T('tr_lk_whole_note'))}</p>` : `<button type="button" class="tr-lkmore" data-act="tr-lk-open" data-id="${p.id}" aria-expanded="${open}">${esc(open ? T('tr_lk_hide') : `${T('tr_lk_pick')}${nSel ? ` · ${nSel}` : ''}`)}</button>${open ? `<div class="tr-lkrows" role="group" aria-label="${esc(p.name)}">${rows}</div>` : ''}`}</section>`;
+        };
+        const lockBlock = (u) => `<section class="tr-lkp tr-lkp-lock"><span class="tr-lkl">${ICON_LOCK}<span><b>${esc(u.plan)}</b><small>${esc(T('tr_lk_closed'))} · ${esc(T('tr_lk_closed_why'))}</small></span></span></section>`;
+        let body;
+        if (C.plans === null) body = `<p class="mi-muted" role="status">${esc(C.error ? T('tr_lk_noload') : T('tr_loading'))}</p>`;
+        else if (!plans.length && !closed.length) body = `<p class="mi-muted tr-small" style="margin:0">${esc(T('tr_lk_none'))}</p>`;
+        else body = `<div class="tr-lklist">${plans.map(planBlock).join('')}${closed.map(lockBlock).join('')}</div>`;
+        const nI = m.items.filter((id) => { const it = ownItem(id); return !it || !whole.has(it.p.id); }).length;
+        const parts = []; if (whole.size) parts.push(T(whole.size === 1 ? 'tr_lk_p1' : 'tr_lk_pn', { n: whole.size })); if (nI) parts.push(T(nI === 1 ? 'tr_lk_a1' : 'tr_lk_an', { n: nI }));
+        const sum = plans.length || closed.length ? `<p class="tr-lksum" role="status" aria-live="polite">${esc(parts.length ? T('tr_lk_sum', { x: parts.join(' · ') }) : T('tr_lk_sum0'))}</p>` : '';
+        const canSave = C.plans !== null && (plans.length > 0);
+        return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal tr-pickm tr-lkm" role="dialog" aria-modal="true" aria-labelledby="mi-tr-lk-h"><h2 id="mi-tr-lk-h">${esc(m.fresh ? T('tr_lk_h') : T('tr_lk_h2'))}</h2><div class="tr-lkfile"><span class="tr-fc-i" aria-hidden="true">${folderIcon(fo.folder)}</span><span class="tr-fc-t"><b>${esc(fileLine(fo))}</b><small class="mi-muted">${esc(fmtSize(fo.size))}</small></span></div><p class="mi-muted tr-small" style="margin:0">${esc(T('tr_lk_sub'))}</p>${body}${sum}${m.err ? `<p class="mi-err" role="alert">${esc(m.err)}</p>` : ''}<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(m.fresh ? T('tr_lk_later') : T('tr_cancel'))}</button>${canSave ? `<button type="button" class="mi-btn" data-act="tr-lk-save"${m.busy ? ' disabled' : ''}>${esc(m.busy ? T('tr_lk_saving') : T('tr_lk_save'))}</button>` : ''}</div></div></div>`;
+    }
+    // repinta la hoja SIN perder dónde ibas (la lista de planes puede ser larga) ni el botón que tocaste
+    function lkRender() {
+        const box0 = document.querySelector('.tr-lkm'); const y = box0 ? box0.scrollTop : 0;
+        const a = document.activeElement; const act = a && a.dataset ? a.dataset.act : ''; const aid = a && a.dataset ? a.dataset.id : '';
+        H.render();
+        const box1 = document.querySelector('.tr-lkm'); if (box1) box1.scrollTop = y;
+        if (act) { const el = document.querySelector(`.tr-lkm [data-act="${act}"]${aid ? `[data-id="${aid}"]` : ''}`); if (el && !el.disabled) el.focus({ preventScroll: true }); }
+    }
+    const lkModal = () => (S.modal && S.modal.type === 'tr-link' ? S.modal : null);
+    function linkTogglePlan(id) { const m = lkModal(); if (!m) return; const k = m.plans.indexOf(id); if (k >= 0) m.plans.splice(k, 1); else m.plans.push(id); m.err = ''; lkRender(); }
+    function linkToggleItem(id) { const m = lkModal(); if (!m) return; const k = m.items.indexOf(id); if (k >= 0) m.items.splice(k, 1); else m.items.push(id); m.err = ''; lkRender(); }
+    function linkToggleOpen(id) {
+        const m = lkModal(); if (!m) return; const plans = C.plans || [];
+        if (!m.openPl) m.openPl = plans.filter((p) => lkIsOpen(m, p, plans)).map((p) => p.id);
+        const k = m.openPl.indexOf(id); if (k >= 0) m.openPl.splice(k, 1); else m.openPl.push(id); lkRender();
+    }
+    async function openLink(fileId, fresh) {
+        const fo = linkFile(fileId); if (!fo) return;
+        const m = { type: 'tr-link', id: fileId, fresh: !!fresh, items: [], plans: [], openPl: null, busy: false, err: '' };
+        (fo.usedIn || []).forEach((u) => { if (u.closed) return; if (u.kind === 'plan') m.plans.push(u.planId); else m.items.push(u.itemId); });
+        S.modal = m; H.render();
+        await loadPlans(); // siempre se vuelven a pedir los planes: así los topes (5 por actividad, 10 por plan) están al día
+        if (lkModal() === m) lkRender();
+    }
+    // Al subir un archivo nuevo a la biblioteca: si ya armó planes, se le pregunta con cuál tiene que ver (puede decir «Ahora no»)
+    async function offerLink(made) {
+        if (!made || !filesOn() || !canMake()) return;
+        if (C.plans === null) await loadPlans();
+        if (!(C.plans || []).length || S.view !== 'training' || S.modal) return;
+        await openLink(made.id, true);
+    }
+    async function saveLink() {
+        const m = lkModal(); if (!m || m.busy) return;
+        if (offline()) { m.err = T('tr_fl_offline'); lkRender(); return; } // sin señal: lo elegido se queda en la hoja
+        const whole = new Set(m.plans);
+        const items = m.items.filter((id) => { const it = ownItem(id); return !it || !whole.has(it.p.id); }); // lo que ya cubre «todo el plan» no se repite
+        m.busy = true; m.err = ''; lkRender();
+        try {
+            await H.api('PUT', `/training/files/${m.id}/links`, { items, plans: m.plans });
+            S.modal = null; H.toast(T('tr_lk_saved')); await loadFiles(); loadPlans(); H.render();
+        } catch (e) {
+            m.busy = false;
+            if (bad(e, true)) { S.modal = null; H.render(); return; }
+            m.err = err(e); lkRender();
+            if (e && (e.code === 'NOT_FOUND' || e.code === 'LINK_CAP' || e.code === 'LINK_CLOSED')) { await loadPlans(); if (lkModal() === m) lkRender(); }
+        }
+    }
+    // armar el plan: el material de TODO el plan (lo ven todas las personas, desde cualquier actividad)
+    function planMaterialRow(f) {
+        if (!filesOn()) return '';
+        const chips = f.material.map((x) => `<span class="tr-fc on tr-matchip"><span>${esc(fileLine(x))}</span><button type="button" class="tr-chipx" data-act="tr-planmat-rm" data-id="${x.id}" aria-label="${esc(T('tr_matf_rm_aria', { n: fileLine(x) }))}">${ICON_X}</button></span>`).join('');
+        return `<section class="mi-card tr-fs"><span class="mi-label">${esc(T('tr_f_planmat'))}</span>${chips ? `<div class="tr-chips">${chips}</div>` : ''}${f.material.length < planMax() ? `<button type="button" class="mi-btn small ghost" data-act="tr-planmat-add">${ICON_PLUS}<span>${esc(T('tr_f_planmat_add'))}</span></button>` : ''}<small class="mi-muted">${esc(T('tr_f_planmat_hint'))}</small></section>`;
+    }
 
     // ---- certificados de OTRAS instituciones ----
     const todayIso = () => todayStr();
@@ -1610,6 +1754,13 @@ window.MiTrain = function MiTrain(H) {
             case 'tr-data-ask': S.modal = { type: 'tr-data' }; H.render(); break;
             // ---- archivos (pieza 3) ----
             case 'tr-files-up': { const inp = document.getElementById('mi-tr-file-lib'); if (inp) inp.click(); break; }
+            case 'tr-flink': await openLink(id, false); break;
+            case 'tr-lk-plan': linkTogglePlan(id); break;
+            case 'tr-lk-item': linkToggleItem(id); break;
+            case 'tr-lk-open': linkToggleOpen(id); break;
+            case 'tr-lk-save': await saveLink(); break;
+            case 'tr-planmat-add': if (f) openPicker({ mode: 'planmat', kind: 'any', sel: [] }); break;
+            case 'tr-planmat-rm': if (f) { f.material = f.material.filter((x) => x.id !== id); rerender(); } break;
             case 'tr-ffolder': C.fset.seg = ['all', ...FOLDERS].includes(el.dataset.f) ? el.dataset.f : 'all'; H.render(); break;
             case 'tr-farea': C.fset.area = ['all', 'personal', 'work'].includes(el.dataset.a) ? el.dataset.a : 'all'; H.render(); break;
             case 'tr-fview': case 'tr-mat-open': case 'tr-ent-view': case 'tr-gr-view': case 'tr-xview': await openFile(id); break;
@@ -1623,7 +1774,7 @@ window.MiTrain = function MiTrain(H) {
             case 'tr-ent-clear': draftOf(id).file = null; H.render(); break;
             case 'tr-pick-file': {
                 const m = S.modal; const fo = fl().files.find((x) => x.id === id); if (!m || m.type !== 'tr-fpick' || !fo) break;
-                if (m.mode === 'material') { m.sel = m.sel || []; const k = m.sel.indexOf(id); if (k >= 0) m.sel.splice(k, 1); else m.sel.push(id); H.render(); }
+                if (m.mode === 'material' || m.mode === 'planmat') { m.sel = m.sel || []; const k = m.sel.indexOf(id); if (k >= 0) m.sel.splice(k, 1); else m.sel.push(id); H.render(); }
                 else { applyPick(m, fo); S.modal = null; H.render(); }
                 break;
             }
@@ -1682,7 +1833,7 @@ window.MiTrain = function MiTrain(H) {
         if (d.trfile) {
             const file = t.files && t.files[0]; if (!file) return true;
             const ext = String(file.name.split('.').pop() || '').toLowerCase();
-            if (d.trfile === 'lib') uploadFile(file, { purpose: 'lib', area: C.fset.area === 'personal' ? 'personal' : 'work' });
+            if (d.trfile === 'lib') uploadFile(file, { purpose: 'lib', area: C.fset.area === 'personal' ? 'personal' : 'work' }).then((made) => offerLink(made));
             else if (d.trfile === 'ent') {
                 const itemId = Number(d.id); const fi = findItem(itemId); const kind = fi && fi.it.entrega === 'video' ? 'video' : 'file';
                 if (!fileExts(kind === 'video' ? VIDEO_ACCEPT : DOC_ACCEPT).includes(ext)) { H.toast(T('tr_e_ENTREGA_FILE_KIND')); return true; }

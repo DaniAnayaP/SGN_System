@@ -31,7 +31,7 @@ module.exports = function registerEndTrainRoutes(app, deps) {
     const fileUrlLimiter = limiter(60 * 1000, 120, 'ptl'); // pedir ligas de lectura
     const pubLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { valid: false, code: 'RATE_LIMIT' } }); // la verificación pública: por IP, frena a quien pruebe códigos
     const bad = (res, code, status = 400, extra = {}) => res.status(status).json({ code, ...extra });
-    const CODE_STATUS = { NOT_FOUND: 404, NOT_YOURS: 403, LOCKED: 409, ALREADY: 409, NO_ATTEMPTS: 409, CANNOT_UNDO: 409, NOT_SUBMITTED: 409, TOO_MANY_PLANS: 409, SIGNATURE_NEEDED: 409, NOT_DONE: 409, IN_USE: 409, QUOTA: 409, TOO_MANY_FILES: 409, TOO_MANY_EXT: 409, FILE_TOO_BIG: 413, FILES_OFF: 503, FILE_MISSING: 409, ENTREGA_FILE_KIND: 409 };
+    const CODE_STATUS = { NOT_FOUND: 404, NOT_YOURS: 403, LOCKED: 409, ALREADY: 409, NO_ATTEMPTS: 409, CANNOT_UNDO: 409, NOT_SUBMITTED: 409, TOO_MANY_PLANS: 409, SIGNATURE_NEEDED: 409, NOT_DONE: 409, IN_USE: 409, QUOTA: 409, TOO_MANY_FILES: 409, TOO_MANY_EXT: 409, FILE_TOO_BIG: 413, FILES_OFF: 503, FILE_MISSING: 409, ENTREGA_FILE_KIND: 409, LINK_CAP: 409, LINK_CLOSED: 409, LINK_BAD: 400 };
     const fail = (res, code) => bad(res, code, CODE_STATUS[code] || 400);
     const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
     const personId = (req) => req.mi.person.id;
@@ -52,7 +52,7 @@ module.exports = function registerEndTrainRoutes(app, deps) {
 
     // Los archivos funcionan SOLO si el almacenamiento (R2) está configurado en el servidor (las 4 variables R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY y R2_BUCKET_NAME); si no, la pantalla dice «Próximamente»
     const filesOn = () => r2.isConfigured();
-    const fileLimits = () => { const l = fileKit.limits(); return { enabled: filesOn(), maxMb: Math.round(l.maxBytes / fileKit.MB), quotaMb: Math.round(l.quotaBytes / fileKit.MB), maxFiles: l.maxFiles, maxMaterial: l.maxMaterial }; };
+    const fileLimits = () => { const l = fileKit.limits(); return { enabled: filesOn(), maxMb: Math.round(l.maxBytes / fileKit.MB), quotaMb: Math.round(l.quotaBytes / fileKit.MB), maxFiles: l.maxFiles, maxMaterial: l.maxMaterial, maxPlanMaterial: l.maxPlanMaterial }; };
     app.get('/api/public/mi/training/status', ...midRecv, (req, res) => res.json({ enabled: true, open: open(req.mi.person), limits: trainDb.LIMITS, files: fileLimits() }));
     // Para mí: mis planes y los que me dieron + las invitaciones que esperan mi respuesta
     app.get('/api/public/mi/training/mine', ...midRecv, (req, res) => res.json({ ...db.mineFor(personId(req)), open: open(req.mi.person) }));
@@ -301,6 +301,18 @@ module.exports = function registerEndTrainRoutes(app, deps) {
         if (out.error) return out.error === 'NOT_FOUND' ? bad(res, out.error, 404) : fail(res, out.error);
         res.json({ ok: true, material: out.material });
     });
+    // El material de TODO mi plan (abierto): la lista completa de archivos de mi biblioteca
+    app.put('/api/public/mi/training/plans/:id/material', ...midWrite, (req, res) => {
+        const out = db.setPlanMaterial(personId(req), idOf(req.params.id), (req.body || {}).files);
+        if (out.error) return out.error === 'NOT_FOUND' ? bad(res, out.error, 404) : fail(res, out.error);
+        res.json({ ok: true, material: out.material });
+    });
+    // LIGAR un archivo de mi biblioteca a mis capacitaciones de una vez: las actividades (`items`) y los planes completos (`plans`) donde es material
+    app.put('/api/public/mi/training/files/:id/links', ...midWrite, (req, res) => {
+        const out = db.setFileLinks(personId(req), idOf(req.params.id), req.body);
+        if (out.error) return out.error === 'NOT_FOUND' ? bad(res, out.error, 404) : bad(res, out.error, CODE_STATUS[out.error] || 400, { ...(out.itemId ? { itemId: out.itemId } : {}), ...(out.planId ? { planId: out.planId } : {}) });
+        res.json({ ok: true, file: out.file });
+    });
     // Certificados de OTRAS instituciones: el archivo (de mi biblioteca) + nombre, institución, fecha y vigencia opcional. Siempre «Sin verificar».
     app.get('/api/public/mi/training/ext-certs', ...midRecv, (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ certs: db.listExt(personId(req)) }); });
     app.post('/api/public/mi/training/ext-certs', ...midRecvWrite, (req, res) => {
@@ -330,10 +342,12 @@ module.exports = function registerEndTrainRoutes(app, deps) {
         if (!all.mine.length) lines.push(en ? '(none)' : '(ninguno)');
         all.mine.forEach((p) => {
             lines.push(`• ${p.name}${p.note ? ` — ${p.note}` : ''}`);
+            if ((p.material || []).length) lines.push(`    ${en ? 'Material for the whole plan' : 'Material de todo el plan'}: ${p.material.map((m) => `${m.name}.${m.ext}`).join(', ')}`);
             p.sections.forEach((sec) => {
                 lines.push(`    ${en ? 'Section' : 'Sección'} ${sec.num}${sec.title ? `: ${sec.title}` : ''}`);
                 sec.items.forEach((i) => {
                     lines.push(`      ${i.num}. ${i.title}${i.due ? ` (${i.due})` : ''}${i.url ? ` ${i.url}` : ''} · ${EV[i.eval] || ''}${i.eval !== 'none' ? ` · ${en ? 'min' : 'mín.'} ${i.passMin}` : ''}`);
+                    if ((i.material || []).length) lines.push(`          ${en ? 'Material' : 'Material'}: ${i.material.map((m) => `${m.name}.${m.ext}`).join(', ')}`);
                     (i.questions || []).forEach((q, qi) => lines.push(`          ${qi + 1}) ${q.text} [${q.options.map((o, oi) => `${oi === q.correct ? '*' : ''}${o}`).join(' | ')}]`));
                 });
             });
@@ -350,7 +364,7 @@ module.exports = function registerEndTrainRoutes(app, deps) {
         all.certs.forEach((c) => lines.push(`• ${c.folio} · ${c.plan.name} · ${c.section.title || `${en ? 'Section' : 'Sección'} ${c.section.num}`} · ${c.grade === null ? (en ? 'no grade' : 'sin calificación') : c.grade} · ${String(c.issuedAt).slice(0, 10)}${c.trainer ? ` · ${en ? 'signed by' : 'firmado por'} ${c.trainer}` : ''}`));
         lines.push('', en ? '— My library (names only, not the files) —' : '— Mi biblioteca (solo los nombres, no los archivos) —');
         if (!all.files.length) lines.push(en ? '(none)' : '(ninguno)');
-        all.files.forEach((f) => lines.push(`• ${f.name}.${f.ext} · ${f.folder} · ${f.area === 'personal' ? (en ? 'Personal' : 'Personal') : (en ? 'Work' : 'Laboral')} · ${Math.max(1, Math.round(f.size / 1024))} KB · ${String(f.createdAt).slice(0, 10)}`));
+        all.files.forEach((f) => lines.push(`• ${f.name}.${f.ext} · ${f.folder} · ${f.area === 'personal' ? (en ? 'Personal' : 'Personal') : (en ? 'Work' : 'Laboral')} · ${Math.max(1, Math.round(f.size / 1024))} KB · ${String(f.createdAt).slice(0, 10)}${(f.usedIn || []).length ? ` · ${en ? 'used in' : 'usado en'}: ${f.usedIn.map((u) => (u.num ? `${u.plan} (${en ? 'activity' : 'actividad'} ${u.num})` : `${u.plan} (${en ? 'whole plan' : 'todo el plan'})`)).join('; ')}` : ''}`));
         lines.push('', en ? '— Certificates from other institutions (unverified) —' : '— Certificados de otras instituciones (sin verificar) —');
         if (!all.extCerts.length) lines.push(en ? '(none)' : '(ninguno)');
         all.extCerts.forEach((c) => lines.push(`• ${c.name} · ${c.institution} · ${c.issuedOn}${c.validUntil ? ` → ${c.validUntil}` : ''}`));

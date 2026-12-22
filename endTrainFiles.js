@@ -33,11 +33,12 @@ const DEFAULT_MAX_MB = 100;
 const DEFAULT_QUOTA_MB = 1024;
 const MAX_FILES_PER_PERSON = 500;
 const MAX_MATERIAL_PER_ITEM = 5;
+const MAX_MATERIAL_PER_PLAN = 10; // el material de TODO el plan (se ve desde cualquier actividad); aparte de los 5 de cada actividad
 const NAME_MAX = 100;
 const INSTITUTION_MAX = 80;
 const PENDING_TTL_MS = 2 * 60 * 60 * 1000; // una subida que nunca se confirmó se descarta a las 2 horas
 const envMb = (name, dflt) => { const n = Number(String(process.env[name] || '').trim()); return Number.isInteger(n) && n >= 1 && n <= 100000 ? n : dflt; };
-const limits = () => ({ maxBytes: envMb('TRAIN_FILE_MAX_MB', DEFAULT_MAX_MB) * MB, quotaBytes: envMb('TRAIN_QUOTA_MB', DEFAULT_QUOTA_MB) * MB, maxFiles: MAX_FILES_PER_PERSON, maxMaterial: MAX_MATERIAL_PER_ITEM });
+const limits = () => ({ maxBytes: envMb('TRAIN_FILE_MAX_MB', DEFAULT_MAX_MB) * MB, quotaBytes: envMb('TRAIN_QUOTA_MB', DEFAULT_QUOTA_MB) * MB, maxFiles: MAX_FILES_PER_PERSON, maxMaterial: MAX_MATERIAL_PER_ITEM, maxPlanMaterial: MAX_MATERIAL_PER_PLAN });
 
 // El nombre que se enseña: sin ruta, sin caracteres de control ni de ruta, sin la extensión (esa la pone el servidor), máximo 100.
 function cleanName(raw) {
@@ -132,4 +133,4 @@ function decide(head, declaredExt, zipKind) {
 // Lo que acepta cada tipo de entrega de una actividad
 const entregaAccepts = (entrega, folder) => (entrega === 'video' ? folder === 'videos' : entrega === 'file' ? folder !== 'videos' : false);
 
-module.exports = { TYPES, FOLDERS, EXT_TO_KIND, MB, limits, cleanName, extOf, downloadName, sniff, zipNames, ooxmlKind, decide, entregaAccepts, NAME_MAX, INSTITUTION_MAX, PENDING_TTL_MS, MAX_MATERIAL_PER_ITEM, MAX_FILES_PER_PERSON };
+module.exports = { TYPES, FOLDERS, EXT_TO_KIND, MB, limits, cleanName, extOf, downloadName, sniff, zipNames, ooxmlKind, decide, entregaAccepts, NAME_MAX, INSTITUTION_MAX, PENDING_TTL_MS, MAX_MATERIAL_PER_ITEM, MAX_MATERIAL_PER_PLAN, MAX_FILES_PER_PERSON };

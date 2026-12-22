@@ -25,6 +25,7 @@ const crypto = require('crypto');
 const learn = require('./endLearn');
 const ec = require('./endCustomers');
 const certKit = require('./endTrainCert');
+const fileKit = require('./endTrainFiles');
 
 const NAME_MAX = 80;
 const NOTE_MAX = 600;
@@ -168,7 +169,10 @@ function readPlan(body, { partial = false } = {}) {
     fields.mode = mode;
     if (!fields.area) fields.area = 'work';
     if (fields.kind === undefined) fields.kind = '';
-    return { fields, sections, people, self };
+    // el material de TODO el plan (archivos de la biblioteca de quien lo arma; la base revisa que sean suyos y listos)
+    let planMaterial = [];
+    if (b.material !== undefined && b.material !== null) { if (!Array.isArray(b.material) || b.material.length > fileKit.MAX_MATERIAL_PER_PLAN) return { code: 'MATERIAL_FILE' }; planMaterial = b.material; }
+    return { fields, sections, people, self, planMaterial };
 }
 
 module.exports = function createEndTrainDb(db, { persons }) {
@@ -427,7 +431,7 @@ module.exports = function createEndTrainDb(db, { persons }) {
         const owner = ctx.plan.owner_id;
         return {
             id: ctx.plan.id, assignId: assign.id, name: ctx.plan.name, note: ctx.plan.note || '', self: owner === rid, from: owner === rid ? '' : nameOf(owner), kind: ctx.plan.kind || '', mode: modeOf(ctx.plan, ctx.assigns.length), area: ctx.plan.area || 'work',
-            main: !!assign.main, others: Math.max(0, ctx.accepted.length - 1), sections, total: st.total, done: st.done, pct: st.pct, grade: st.grade, finished: st.finished, doneAt: st.doneAt, nextDue: pending[0] || '', createdAt: ctx.plan.created_at,
+            main: !!assign.main, others: Math.max(0, ctx.accepted.length - 1), material: files.planMaterialOf(ctx.plan.id), sections, total: st.total, done: st.done, pct: st.pct, grade: st.grade, finished: st.finished, doneAt: st.doneAt, nextDue: pending[0] || '', createdAt: ctx.plan.created_at,
         };
     }
 
@@ -498,6 +502,7 @@ module.exports = function createEndTrainDb(db, { persons }) {
         // el material de cada actividad: archivos MÍOS y ya listos (la base lo revisa; el navegador solo manda los números)
         const matIds = [];
         for (const s of parsed.sections) for (const it of s.items) { const m = files.readMaterialIds(ownerId, it.material); if (m.error) return { error: 'MATERIAL_FILE' }; matIds.push(m.ids); }
+        const planMat = files.readMaterialIds(ownerId, parsed.planMaterial, fileKit.MAX_MATERIAL_PER_PLAN); if (planMat.error) return { error: 'MATERIAL_FILE' };
         const t = nowIso();
         let id = 0; let results = [];
         db.transaction(() => {
@@ -518,6 +523,7 @@ module.exports = function createEndTrainDb(db, { persons }) {
             parsed.sections.forEach((s, si) => { if (s.dep) db.prepare('UPDATE ec_train_sections SET depends_on_section = ? WHERE id = ?').run(secIds[s.dep - 1], secIds[si]); });
             flatItems.forEach((it, i) => { if (it.dep) db.prepare('UPDATE ec_train_items SET depends_on = ? WHERE id = ?').run(itemIds[it.dep - 1], itemIds[i]); });
             matIds.forEach((ids, i) => { if (ids.length) files.linkMaterial(itemIds[i], ids); });
+            if (planMat.ids.length) files.linkPlanMaterial(id, planMat.ids);
             results = invite(ownerId, id, parsed.people, { self: parsed.self });
             const insResp = db.prepare('INSERT OR IGNORE INTO ec_train_resp (item_id, assign_id) VALUES (?, ?)');
             flatItems.forEach((it, i) => { it.resp.forEach((ref) => { const a = assignOfRef(id, ownerId, ref); if (a) insResp.run(itemIds[i], a.id); }); });
@@ -579,7 +585,7 @@ module.exports = function createEndTrainDb(db, { persons }) {
                     return { id: i.id, num: i.num, title: i.title, descr: i.descr || '', url: i.url || '', due: i.due_on || '', entrega: i.entrega || 'none', eval: i.eval || 'none', passMin: i.pass_min, attempts: i.attempts, onFail: i.on_fail, depNum: dep ? dep.num : 0, resp: set ? [...set] : [], questions: i.eval === 'test' ? questionsOf(i.id, true) : [], material: files.materialOf(i.id) };
                 }),
             }));
-            return { id: p.id, name: p.name, note: p.note || '', createdAt: p.created_at, kind: p.kind || '', mode: modeOf(p, ctx.assigns.length), area: p.area || 'work', sections, items: ctx.items.map((i) => ({ id: i.id, num: i.num, title: i.title, due: i.due_on || '' })), assigns };
+            return { id: p.id, name: p.name, note: p.note || '', createdAt: p.created_at, kind: p.kind || '', mode: modeOf(p, ctx.assigns.length), area: p.area || 'work', material: files.planMaterialOf(p.id), sections, items: ctx.items.map((i) => ({ id: i.id, num: i.num, title: i.title, due: i.due_on || '' })), assigns };
         });
         toGrade.sort((a, b) => String(a.submittedAt).localeCompare(String(b.submittedAt)));
         return { plans, toGrade };

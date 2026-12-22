@@ -250,6 +250,7 @@ const TABLES = {
     ec_train_certs: { action: WIPE, group: 'captures' },
     ec_train_files: { action: WIPE, group: 'captures' }, // la biblioteca de cada persona (los archivos viven en R2 bajo train/)
     ec_train_file_links: { action: WIPE, group: 'captures' },
+    ec_train_plan_files: { action: WIPE, group: 'captures' }, // archivos que son material de TODO un plan
     ec_train_ext_certs: { action: WIPE, group: 'captures' },
     ec_train_cert_seq: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
