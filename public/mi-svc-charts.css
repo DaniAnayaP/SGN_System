@@ -26,3 +26,9 @@ button.sc-day:active { background: var(--mi-soft); }
 .sc-item small { color: var(--mi-muted); font-weight: 700; white-space: nowrap; }
 /* Notas: al tocar un estado o una categoría la pantalla baja hasta la lista, dejando libre la barra de arriba */
 #mi-nt-tiles { scroll-margin-top: 6rem; }
+/* Calendario: las 4 cifras compactas (nombre a la izquierda, número a la derecha) y el puntito del tipo (siempre con su nombre al lado) */
+.ic-fc.cc-t { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .75rem; min-height: 2.9rem; }
+.ic-fc.cc-t .ic-t { min-width: 0; }
+.ic-fc.cc-t .ic-n.cc-n { font-size: 1.35rem; line-height: 1; }
+.cc-dot { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; flex: none; }
+#mi-cal-late { scroll-margin-top: 6rem; }

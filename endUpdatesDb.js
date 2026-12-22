@@ -394,6 +394,18 @@ const SEEDS = [
             en: ['You see at a glance how many notes you have done and how many are left.', 'You tap a status or a category and the list below filters by itself.', 'You see how many notes fall on each day of the week, to plan calmly.', 'You see how many notes you create and finish each week.', 'The charts only count notes: your texts do not appear in them.', 'Everything can also be read as a table, with large text and in light or dark.'],
         },
     },
+    {
+        key: 'calendar-charts-2026-12-22', authorizedAt: '2026-12-22T10:20:00Z', liveAt: '2026-12-22T10:20:00Z', scopes: ['app2'],
+        title: { es: 'Calendario: tu semana de un vistazo, con lo que sigue y lo que ya se te pasó', en: 'Calendar: your week at a glance, with what is next and what has already slipped' },
+        what: {
+            es: 'Al abrir la vista Mes del Calendario ahora ves primero cuatro cifras: lo pendiente de hoy, de mañana y de los próximos 7 días, y lo que ya venció y sigue sin hacerse. Tócalas para abrir ese día, la semana o lo vencido. Con «Ver más gráficos» aparecen el día por día de la semana, lo que sigue en orden, en qué se va tu semana por tipo (eventos, notas, facturas, préstamos…) y la lista de lo por atender, donde cada fila abre su servicio. Todo se puede ver también como tabla. Los gráficos no muestran montos.',
+            en: 'When you open the Month view of the Calendar you now see four figures first: what is pending today, tomorrow and over the next 7 days, and what is already overdue and still not done. Tap them to open that day, the week or what is overdue. With “See more charts” you get the day-by-day of the week, what is next in order, where your week goes by type (events, notes, invoices, loans…) and the list of what to handle, where each row opens its service. Everything can also be read as a table. The charts show no amounts.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo cuántas cosas tienes hoy, mañana y en la semana.', 'Lo vencido sale marcado con un icono y su palabra, para que no se te pase.', 'Tocas una cifra o una fila y llegas directo a ese día o a su servicio.', 'Ves qué día de la semana está más cargado y en qué tipo de cosas se va.', 'Si no tienes nada pendiente, te lo dice en una frase, sin tablas vacías.', 'Todo se puede leer también como tabla, con letra grande y en claro u oscuro.'],
+            en: ['You see at a glance how many things you have today, tomorrow and this week.', 'What is overdue is marked with an icon and a word, so it does not slip by.', 'You tap a figure or a row and land right on that day or its service.', 'You see which day of the week is the busiest and what kind of things take it.', 'If nothing is pending, it tells you in one sentence, with no empty tables.', 'Everything can also be read as a table, with large text and in light or dark.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
