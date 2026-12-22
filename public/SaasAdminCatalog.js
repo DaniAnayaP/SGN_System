@@ -815,6 +815,18 @@ window.SAAS_ADMIN_CATALOG = [
                     { id: 'controles', label: 'Controles de la pantalla', acciones: ['Ver el reinicio'] },
                 ],
             },
+            {
+                // «Registro del sistema» (Configuración SaaS › Desarrollo Web; Daniel, 2026-12-22): la matriz de TODO lo construido y lo que falta, con su % de avance (Web, App 1, App 2, tu prueba y encendida).
+                // Admin-RegistroSistema.html + server.js/endDevRegistryAdmin.js. Una fila nunca se borra (se desactiva y deja de contar). Es un registro interno de trabajo, no un documento legal.
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endDevRegistryAdmin.js: tabla::a0 crear y editar, a1 desactivar y reactivar). Lo nuevo va al final.
+                // «Comentarios y acuerdo» queda vacía hasta la pieza 3 (lo que SGN recomienda, lo que responde Daniel y el acuerdo final). Por omisión solo admin_saas.
+                itemId: 'saas-dev-registry', labelKey: 'menu.saasDevRegistry', href: 'Admin-RegistroSistema.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Parte del sistema', 'Ruta', 'Web', 'App 1', 'App 2', 'Tu prueba', 'Encendida', 'Avance', 'Qué falta', 'Comentarios y acuerdo'],
+                        ['Crear y editar filas del registro', 'Desactivar y reactivar filas']),
+                ],
+            },
         ],
     },
 ];

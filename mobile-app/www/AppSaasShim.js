@@ -109,6 +109,12 @@
                 abbrKeys: ['menu.saasSgPlatformAbbr1'],
                 screens: ['saas-backups', 'saas-material-apoyo', 'saas-updates', 'saas-system-reset'],
             },
+            // Desarrollo Web (2026-12-22): copia del subgrupo de Dashboard.js. Su pantalla todavía NO tiene tarjeta en la App SaaS (llega después), así que en la App no se ve.
+            {
+                id: 'sg-dev', labelKey: 'menu.saasSgDev',
+                abbrKeys: ['menu.saasSgDevAbbr1', 'menu.saasSgDevAbbr2'],
+                screens: ['saas-dev-registry'],
+            },
         ],
     };
 

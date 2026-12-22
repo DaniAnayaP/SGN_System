@@ -995,6 +995,7 @@ const SAAS_SCREEN_GRANT_PATHS = {
     'admin-fichas-acceso-saas': 'saas-eval-sheets', // Fichas de acceso (2026-12-23): la ficha y las 15 preguntas de cada pantalla
     'fechas-especiales': 'saas-nav-dates',
     'admin-actualizaciones-saas': 'saas-updates', // Actualizaciones del sistema (2026-12-20): la bitácora de cada cambio puesto en producción
+    'admin-registro-sistema-saas': 'saas-dev-registry', // Registro del sistema (2026-12-22): la matriz de todo lo construido y lo que falta, con su avance
 };
 // Hojas que también abren una pantalla además de la suya (2026-12-21: la hoja «Cobro · Todos los servicios» vale para entrar al Cobro de cada servicio). Se llena junto a la pantalla que las usa.
 const SAAS_SCREEN_GRANT_ALT = {};
@@ -1037,6 +1038,7 @@ const SAAS_TABLE_ICON_SCREENS = {
     'admin-material-apoyo': { screenItemId: 'saas-material-apoyo', apartadoId: 'tabla' },
     'fichas-acceso-saas': { screenItemId: 'saas-eval-sheets', apartadoId: 'tabla' },
     'actualizaciones-sistema': { screenItemId: 'saas-updates', apartadoId: 'tabla' },
+    'registro-sistema': { screenItemId: 'saas-dev-registry', apartadoId: 'tabla' },
 };
 // UMBRAL › «Base de datos» (Daniel, 2026-12-15, Detalle 6): una pantalla por servicio, la MISMA página (Admin-BaseDatos.html?servicio=…) con su propia hoja (saas-db-<servicio>) y su propia tabla (db-<servicio>).
 const UMBRAL_DB_SERVICES = ['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training'];
@@ -1127,6 +1129,7 @@ const SAAS_CONFIG_SAAS_ORDER_IDS = {
     'admin-material-apoyo': 'saas-material-apoyo',
     'admin-fichas-acceso-saas': 'saas-eval-sheets',
     'admin-actualizaciones-saas': 'saas-updates',
+    'admin-registro-sistema-saas': 'saas-dev-registry',
     'admin-limits-audit': 'saas-limits-audit',
     'admin-system-reset': 'saas-system-reset',
     'admin-access-relations': 'saas-access-relations',
@@ -1294,6 +1297,12 @@ const SAAS_SIDEBAR_SUBGROUPS = {
             id: 'sg-platform', labelKey: 'menu.saasSgPlatform',
             abbrKeys: ['menu.saasSgPlatformAbbr1'],
             screens: ['saas-backups', 'saas-material-apoyo', 'saas-eval-sheets', 'saas-updates', 'saas-system-reset'],
+        },
+        // Desarrollo Web (Daniel, 2026-12-22): lo que SGN lleva de su propio trabajo (el registro de todo lo construido y lo que falta). Después vendrán el mapa de relaciones y lo suelto.
+        {
+            id: 'sg-dev', labelKey: 'menu.saasSgDev',
+            abbrKeys: ['menu.saasSgDevAbbr1', 'menu.saasSgDevAbbr2'],
+            screens: ['saas-dev-registry'],
         },
     ],
 };
@@ -1528,6 +1537,7 @@ function buildSidebarData(data, role, activePage) {
         },
         { id: 'admin-fichas-acceso-saas', labelKey: 'menu.saasEvalSheets', href: 'Admin-FichasAcceso.html', icon: 'bx-task', saasItemId: 'saas-eval-sheets', abbrKeys: ['menu.saasEvalSheetsAbbr1', 'menu.saasEvalSheetsAbbr2'] }, // Fichas de acceso (Daniel, maqueta «Material de apoyo por acceso»; 2026-12-23): la ficha y las 15 preguntas de evaluación de cada pantalla, y el interruptor de las evaluaciones (apagadas por omisión)
         { id: 'admin-actualizaciones-saas', labelKey: 'menu.saasUpdates', href: 'Admin-Actualizaciones.html', icon: 'bx-rocket', saasItemId: 'saas-updates', abbrKeys: ['menu.saasUpdatesAbbr1', 'menu.saasUpdatesAbbr2'] }, // Actualizaciones del sistema (Daniel, 2026-12-20): la bitácora de cada cambio puesto en producción (cuándo se autorizó, qué cambió y para qué sirve)
+        { id: 'admin-registro-sistema-saas', labelKey: 'menu.saasDevRegistry', href: 'Admin-RegistroSistema.html', icon: 'bx-list-check', saasItemId: 'saas-dev-registry', abbrKeys: ['menu.saasDevRegistryAbbr1', 'menu.saasDevRegistryAbbr2'] }, // Registro del sistema (Daniel, 2026-12-22): la matriz de todo lo construido y lo que falta, con su % de avance (Desarrollo Web)
         { id: 'admin-limits-audit', labelKey: 'menu.limitsAudit', href: 'Admin-AuditoriaLimites.html', icon: 'bx-shield-quarter', saasItemId: 'saas-limits-audit' },
         { id: 'admin-access-relations', labelKey: 'menu.accessRelations', href: 'Admin-RelacionAccesos.html', icon: 'bx-git-compare', saasItemId: 'saas-access-relations', abbrKeys: ['menu.accessRelationsAbbr1', 'menu.accessRelationsAbbr2'] },
         { id: 'admin-system-reset', labelKey: 'menu.systemReset', href: 'Admin-ReinicioSistema.html', icon: 'bx-reset', saasItemId: 'saas-system-reset' },

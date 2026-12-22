@@ -180,6 +180,7 @@ const TABLES = {
     umbral_prospect_events: { action: WIPE, group: 'captures' },   // el historial de cada prospecto
     umbral_special_dates: { action: KEEP, group: 'saasTeam' },     // las fechas especiales que SGN pone para toda la plataforma (configuración de SGN, no de una persona ni de un negocio)
     umbral_phrases: { action: KEEP, group: 'saasTeam' },           // las frases del día que SGN programa para Novedades (configuración de SGN, no de una persona ni de un negocio)
+    dev_registry_modules: { action: KEEP, group: 'saasTeam' },     // el Registro del sistema que lleva SGN (la matriz de todo lo construido y lo que falta, con su avance): configuración interna de SGN, nunca se borra
     system_updates: { action: KEEP, group: 'saasTeam' },           // la bitácora de actualizaciones del sistema que lleva SGN (cuándo se autorizó cada cambio, qué cambió y para qué sirve): configuración de SGN, nunca se borra
     umbral_tips: { action: KEEP, group: 'saasTeam' },              // los consejos que SGN escribe para el servicio Consejos de la App 2 (configuración de SGN, no de una persona ni de un negocio); el interruptor y el aviso viven en system_state (KEEP)
     // Material de apoyo › Evaluación de 15 preguntas (2026-12-23): las fichas, sus preguntas y el interruptor son configuración de SGN (el Reinicio los conserva); lo que cada PERSONA debe, intentó y quedó dispensada es de ella y se va (el historial de la tabla de fichas va en saas_table_changes).
