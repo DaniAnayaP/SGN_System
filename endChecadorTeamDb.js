@@ -318,11 +318,13 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
     }
     // Si alguien sale (o lo quitan, o borra su cuenta) con el turno abierto, el turno se cierra en ese momento: así quien administra conserva las horas exactas y nadie queda «trabajando» para siempre.
     function closeOpenShift(mid, nowMs = Date.now()) {
-        const at = isoOf(nowMs); const st = stateBefore(mid, at); if (!st.open || isForgot(st, nowMs)) return;
-        const last = db.prepare("SELECT * FROM chkt_punches WHERE member_id = ? AND voided_at = '' ORDER BY at_utc DESC, id DESC LIMIT 1").get(id0(mid)); if (!last) return;
-        const loc = localOf(nowMs, last.tz_min); const ins = "INSERT INTO chkt_punches (group_id, member_id, kind, at_utc, tz_min, local_date, received_at, geo_state, flags) VALUES (?, ?, ?, ?, ?, ?, ?, 'none', 'auto')";
-        if (st.onBreak) db.prepare(ins).run(last.group_id, last.member_id, 'break_end', at, last.tz_min, loc.date, at);
-        db.prepare(ins).run(last.group_id, last.member_id, 'out', at, last.tz_min, loc.date, at);
+        const last = db.prepare("SELECT * FROM chkt_punches WHERE member_id = ? AND voided_at = '' ORDER BY at_utc DESC, id DESC LIMIT 1").get(id0(mid));
+        if (!last || last.kind === 'out') return; // sin turno abierto
+        const lastMs = Date.parse(last.at_utc); if (nowMs - lastMs > FORGOT_AFTER_H * HOUR_MS) return; // turno olvidado: no se inventa una salida
+        const atMs = Math.max(nowMs, lastMs); const at = isoOf(atMs); const loc = localOf(atMs, last.tz_min);
+        const ins = "INSERT INTO chkt_punches (group_id, member_id, kind, at_utc, tz_min, local_date, received_at, geo_state, flags) VALUES (?, ?, ?, ?, ?, ?, ?, 'none', 'auto')";
+        if (last.kind === 'break_start') db.prepare(ins).run(last.group_id, last.member_id, 'break_end', at, last.tz_min, loc.date, isoOf(nowMs));
+        db.prepare(ins).run(last.group_id, last.member_id, 'out', at, last.tz_min, loc.date, isoOf(nowMs));
     }
     function leave(pid, gid) {
         const m = activeMemberOf(pid, gid); if (!m) return { error: 'CHKT_NOT_FOUND', status: 404 };
