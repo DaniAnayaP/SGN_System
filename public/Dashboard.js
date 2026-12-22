@@ -2118,6 +2118,57 @@ function hasNavigableChildren(submenu) {
 }
 
 const submenuHasCurrent = (items) => (items || []).some((x) => x.current || submenuHasCurrent(x.submenu));
+// Contador rojo de la barra lateral (Operaciones › Activos por colocar, 2026-12-23): cuántos activos del sitio elegido arriba ya están LISTOS para colocarse en su Layout. Solo se ve si son más de 0 y hay UN sitio elegido (el Layout es
+// del sitio). La pantalla misma pone el número al día con lo que ya leyó (sgn:apc-count); además se lee al cambiar de sitio, al volver a la pestaña y cada 2 minutos. Es un número con su texto para lectores de pantalla (no solo color).
+const APC_LEAF_ID = 'cat-operaciones-centro-dist-activos-por-colocar';
+const apcBadges = new Set();
+let apcBadgeToken = 0;
+function setApcBadges(n) {
+    apcBadges.forEach((badge) => {
+        badge.textContent = n > 99 ? '99+' : String(n);
+        badge.hidden = !(n > 0);
+        const text = t('main.apcBadgeAria', { n });
+        badge.title = text;
+        // el enlace ya trae su propio aria-label (el nombre de la hoja): el número se le suma ahí para que lo lea un lector de pantalla
+        const link = badge.parentElement;
+        if (link) {
+            if (link.dataset.apcBase === undefined) link.dataset.apcBase = link.getAttribute('aria-label') || '';
+            link.setAttribute('aria-label', n > 0 ? `${link.dataset.apcBase}, ${text}` : link.dataset.apcBase);
+        }
+        badge.setAttribute('aria-hidden', 'true');
+    });
+}
+async function refreshApcBadges() {
+    // los contadores de una barra que ya se volvió a armar se sueltan (uno recién creado todavía no está en la página: se le da un rato)
+    [...apcBadges].forEach((badge) => { if (!badge.isConnected && Date.now() - Number(badge.dataset.born || 0) > 10000) apcBadges.delete(badge); });
+    if (!apcBadges.size) return;
+    const siteCode = getSingleSelectedSiteCode();
+    if (!siteCode) { setApcBadges(0); return; }
+    const token = ++apcBadgeToken;
+    try {
+        const res = await fetch(`/api/business/fixed-assets/to-place?siteCode=${encodeURIComponent(siteCode)}&summary=1`, { credentials: 'include', cache: 'no-store' });
+        if (!res.ok || token !== apcBadgeToken) return;
+        const body = await res.json();
+        if (token === apcBadgeToken && body && body.counts) setApcBadges(Number(body.counts.ready) || 0);
+    } catch { /* sin conexión: el contador se queda como estaba */ }
+}
+document.addEventListener('sgn:cost-centers-changed', refreshApcBadges);
+document.addEventListener('sgn:apc-count', (event) => {
+    const detail = event.detail || {};
+    if (detail.siteCode && detail.siteCode === getSingleSelectedSiteCode()) { apcBadgeToken += 1; setApcBadges(Number(detail.ready) || 0); }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshApcBadges(); });
+setInterval(() => { if (!document.hidden) refreshApcBadges(); }, 120000);
+function attachApcBadge(a) {
+    const badge = document.createElement('span');
+    badge.className = 'sub-menu-count-badge';
+    badge.hidden = true;
+    badge.dataset.born = String(Date.now());
+    a.appendChild(badge);
+    apcBadges.add(badge);
+    refreshApcBadges();
+    setTimeout(refreshApcBadges, 1800); // al armar la barra los sitios todavía pueden estar cargándose
+}
 function buildSubmenu(items) {
     const ul = document.createElement('ul');
     ul.className = 'sub-menu';
@@ -2165,6 +2216,7 @@ function buildSubmenu(items) {
             span.dataset.abbrLadder = JSON.stringify([fullLabel, ...item.abbrKeys.map((k) => t(k))]);
         }
         a.appendChild(span);
+        if (item.id === APC_LEAF_ID && !item.locked) attachApcBadge(a);
         if (item.locked) {
             const lockIcon = document.createElement('i');
             lockIcon.className = 'bx bx-lock-alt sub-menu-lock';
@@ -21438,6 +21490,7 @@ const TABLE_GRANT_PATHS = {
     'relacion-envio': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-relacion-envio' },
     'alta-activos': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-alta-activos' },
     'calibraciones': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-calibraciones' },
+    'activos-por-colocar': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-activos-por-colocar' },
     'lecturas': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-lecturas' },
     'actividades-activos': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-gestion/cat-gestion-centro-dist-actividades-activos' },
     'mtto-preventivo': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-mtto-preventivo' },
@@ -21469,6 +21522,8 @@ const SCREEN_GRANT_PATHS = {
     'cat-catalogos-puestos-trabajo': { sectionId: 'human-resources', itemId: 'hr-area-personnel-admin', submenuPrefix: 'cat-catalogos/cat-catalogos-puestos-trabajo' },
     'cat-gestion-reglas-orden': TABLE_GRANT_PATHS['reglas-orden-llenado'],
     'cat-operaciones-centro-dist-layout': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-layout' },
+    // Operaciones > Activos por colocar (2026-12-23): los activos de Alta Activos que ya se pueden (o todavía no) colocar en el Layout del sitio, solo lectura.
+    'cat-operaciones-centro-dist-activos-por-colocar': TABLE_GRANT_PATHS['activos-por-colocar'],
     'cat-operaciones-centro-dist-verificador-sku': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-verificador-sku' },
     'cat-operaciones-centro-dist-relacion-codigo': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-relacion-codigo' },
     'cat-operaciones-centro-dist-udm-distribucion': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-udm-distribucion' },

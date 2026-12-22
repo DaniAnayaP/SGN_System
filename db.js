@@ -4725,6 +4725,7 @@ const TABLE_GRANT_PATHS = {
     'relacion-envio': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-relacion-envio' },
     'alta-activos': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-alta-activos' },
     'calibraciones': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-calibraciones' },
+    'activos-por-colocar': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-activos-por-colocar' },
     'lecturas': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-lecturas' },
     'actividades-activos': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-gestion/cat-gestion-centro-dist-actividades-activos' },
     'mtto-preventivo': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-mtto-preventivo' },
@@ -9874,6 +9875,13 @@ function updateFixedAsset(id, clientId, patch, forTestAccount = false) {
 // de la empresa, no de la cuenta) y leen y escriben el Layout tal como está guardado (sin normalizar y sin cambiar su versión: lo que se sincroniza no es una edición de quien lo tenía abierto).
 function getFixedAssetAnyScope(id, clientId) {
     return db.prepare('SELECT * FROM fixed_assets WHERE id = ? AND client_id = ?').get(id, clientId);
+}
+// «Listo desde» (Operaciones › Activos por colocar, 2026-12-23): el día en que el activo quedó autorizado para usarse = la última autorización de USO aprobada (también las que se dio quien lo completó). Los activos de antes de la
+// autorización (sin solicitud) no tienen fecha propia: el servidor usa la de su alta. Devuelve Map(id del activo → 'AAAA-MM-DD HH:MM:SS' en UTC).
+function assetUseReadySinceMap(clientId) {
+    const out = new Map();
+    db.prepare("SELECT asset_id, MAX(resolved_at) AS at FROM asset_authorizations WHERE client_id = ? AND kind = 'use' AND status = 'approved' AND resolved_at IS NOT NULL GROUP BY asset_id").all(clientId).forEach((r) => out.set(r.asset_id, r.at));
+    return out;
 }
 function listFixedAssetsOfCenterAnyScope(clientId, costCenterId) {
     return db.prepare('SELECT * FROM fixed_assets WHERE client_id = ? AND cost_center_id = ? ORDER BY code_letter ASC, code_number ASC, id ASC').all(clientId, costCenterId);
@@ -25745,6 +25753,17 @@ function seedActividadesActivosGrants() {
     if (!aa) return;
     seedLeavesForScreenHolders(ACTIVIDADES_ACTIVOS_SEED_KEY, gestion, [aa.submenuPrefix], 'the Actividades Activos screen (Gestión)');
 }
+// Operaciones > Activos por colocar (2026-12-23): la pantalla (solo lectura; el botón abre el Layout, que pide sus propias hojas) la reciben, una sola vez, quienes ya tienen Alta Activos; su hoja «Formato de columnas»
+// solo en lo contratado, como las demás tablas. El administrador del cliente reparte la hoja nueva desde el árbol a quien deba verla.
+const ACTIVOS_POR_COLOCAR_SCREEN_SEED_KEY = 'seed-activos-por-colocar-pantalla-v1';
+const ACTIVOS_POR_COLOCAR_FORMAT_SEED_KEY = 'seed-activos-por-colocar-formato-v1';
+function seedActivosPorColocarGrants() {
+    const alta = TABLE_GRANT_PATHS['alta-activos'];
+    const apc = TABLE_GRANT_PATHS['activos-por-colocar'];
+    if (!alta || !apc) return;
+    seedLeavesForScreenHolders(ACTIVOS_POR_COLOCAR_SCREEN_SEED_KEY, alta, [apc.submenuPrefix], 'the Activos por colocar screen');
+    seedLeavesForScreenHolders(ACTIVOS_POR_COLOCAR_FORMAT_SEED_KEY, apc, [`${apc.submenuPrefix}/iconTableFormat`], 'the Activos por colocar column-format leaf', { contractOnly: true });
+}
 const LECTURAS_SCREEN_SEED_KEY = 'seed-lecturas-pantalla-v1';
 const LECTURAS_BUTTON_SEED_KEY = 'seed-lecturas-boton-v1';
 function seedLecturasGrants() {
@@ -27496,6 +27515,7 @@ seedEcAgendaGrants();
 seedImplementationActivityButton();
 seedMttoDeleteSoloVer();
 seedLecturasGrants();
+seedActivosPorColocarGrants();
 seedActividadesActivosGrants();
 migrateCalibrationSensorTypesOnce();
 migrateAssetTypeUsageOnce();
@@ -27929,7 +27949,7 @@ module.exports = {
     countFixedAssetsByType,
     countFixedAssetsByClass,
     getFixedAssetAnyScope,
-    listFixedAssetsOfCenterAnyScope,
+    listFixedAssetsOfCenterAnyScope, assetUseReadySinceMap,
     listArticleCategoriesAnyScope,
     listRawClientLayouts,
     readRawClientLayout,

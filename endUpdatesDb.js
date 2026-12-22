@@ -478,6 +478,18 @@ const SEEDS = [
             en: ['You reach your usual screens without hunting through areas and departments.', 'You save the screen you are on with the ★ in the header.', 'It works with no signal and syncs on its own later.', 'You can clear your screen history whenever you want.'],
         },
     },
+    {
+        key: 'activos-por-colocar-2026-12-23', authorizedAt: '2026-12-22T09:10:00Z', liveAt: '2026-12-22T09:10:00Z', scopes: ['web'],
+        title: { es: 'Operaciones: «Activos por colocar» te dice qué ya puedes poner en el Layout', en: 'Operations: “Assets to place” tells you what you can already put in the Layout' },
+        what: {
+            es: 'Nueva pantalla en Operaciones, después de Alta Activos. Con el sitio que elegiste arriba, muestra los activos de Alta Activos que aparecen en su Layout y aún no están colocados, en dos pestañas: «Listos para colocar» (completos, autorizados y con medidas) y «Aún no listos» (con lo que les falta). Cada listo dice cuántos días lleva sin colocarse (desde 7, en ámbar). «Colocar en el Layout» abre el Layout en Editar con el activo ya marcado: solo eliges la huella. Un número rojo en la barra lateral dice cuántos hay listos. Solo se lee.',
+            en: 'A new screen in Operations, after Asset Registration. With the site you chose above, it shows the assets from Asset Registration that appear in its Layout and are not placed yet, in two tabs: “Ready to place” (complete, authorized and with measures) and “Not ready yet” (with what they are missing). Each ready one says how many days it has waited (from 7, in amber). “Place in the Layout” opens the Layout in Edit mode with the asset already ticked: you only pick the footprint. A red number in the sidebar says how many are ready. It is read-only.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo qué activos ya se pueden colocar y cuáles todavía no, y por qué.', 'Los listos que llevan una semana o más sin colocarse se notan en ámbar.', 'Un toque te lleva al Layout con el activo ya elegido.', 'El número rojo de la barra lateral te avisa sin abrir la pantalla.', 'Solo se lee: no mueve ni cambia nada de Alta Activos ni del Layout.'],
+            en: ['You see at a glance which assets can be placed and which cannot yet, and why.', 'Ready ones that have waited a week or more stand out in amber.', 'One tap takes you to the Layout with the asset already chosen.', 'The red number in the sidebar tells you without opening the screen.', 'It is read-only: it does not move or change anything in Asset Registration or the Layout.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

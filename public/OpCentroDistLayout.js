@@ -5313,7 +5313,20 @@ function openPlaceAssets(opts = {}) {
         renderPanel();
         refreshLive();
     });
+    // «Activos por colocar» (Operaciones) abre esta ventana con la pieza ya elegida: el Tipo y el Modelo puestos y la casilla marcada; solo falta la huella (o, en un sensor, lo que pida su uso).
+    if (opts.preselect && typeSel && modelSel) {
+        const pick = list.find((a) => a.id === opts.preselect);
+        if (pick) {
+            typeSel.value = String(pick.typeId || 0);
+            typeSel.dispatchEvent(new Event('change'));
+            modelSel.value = String(pick.modelId || 0);
+            modelSel.dispatchEvent(new Event('change'));
+            const box = placeModalEl.querySelector(`[data-place-asset="${pick.id}"]`);
+            if (box && !box.disabled) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); }
+        }
+    }
     placeModalEl.hidden = false;
+    if (opts.preselect) { const first = placeModalEl.querySelector(sensors ? '#layout-place-ok' : '#layout-place-zone'); if (first) first.focus(); }
 }
 // Las clasificaciones y los tipos de activo del cliente (catálogos Nuestras Clasificaciones de Activos y Nuestros Activos Fijos). Si no se pueden leer, el paso Activos sale sin opciones.
 async function loadAssetLists() {
@@ -8581,11 +8594,34 @@ $('layout-qr-pop').addEventListener('click', async (event) => {
     }
 });
 
+// Llegar desde Operaciones › Activos por colocar (?place=<id del activo>): pasa a Editar, enciende el paso Activos (o Sensores, si es un sensor) y abre la ventana de colocar con el activo ya elegido. Si algo no se puede (no hay Layout,
+// el activo ya no está disponible o faltan permisos) lo dice con un aviso y deja el Layout como siempre. La dirección se limpia para que recargar no lo repita.
+async function handlePlaceDeepLink() {
+    const id = Number(new URLSearchParams(window.location.search).get('place'));
+    if (!id) return;
+    try { window.history.replaceState(null, '', window.location.pathname); } catch (err) { /* sin historial: da igual */ }
+    if (!state.draft) { Dashboard.showToast(t('main.layoutPlaceNoLayout'), 'warning'); return; }
+    const asset = (state.fixedAssets || []).find((a) => a.id === id);
+    const placed = new Set([...state.draft.spaces, ...(state.draft.sensors || [])].map((s) => s.assetRef).filter(Boolean));
+    if (!asset || asset.status !== 'active' || !asset.showInLayout || placed.has(asset.id)) { Dashboard.showToast(t('main.layoutPlaceGone'), 'warning'); return; }
+    const sensors = asset.typeKind === 'sensor';
+    const step = sensors ? 'sensores' : 'activos';
+    if (!stepVisible(step)) { Dashboard.showToast(t('main.layoutPlaceNoEdit'), 'warning'); return; }
+    goEdit();
+    if (state.mode !== 'edit') { Dashboard.showToast(t('main.layoutPlaceNoEdit'), 'warning'); return; }
+    showStep(step);
+    renderPanel();
+    refreshLive();
+    if (!canEdit(step)) { Dashboard.showToast(t('main.layoutPlaceNoEdit'), 'warning'); return; }
+    openPlaceAssets({ sensors, preselect: id });
+}
+
 (async function init() {
     try {
         const role = await Dashboard.initDashboard({ activePage: 'cat-operaciones-centro-dist-layout' });
         if (!role) return;
         await loadLayout();
+        await handlePlaceDeepLink();
     } catch (err) {
         console.error('Layout failed to initialize:', err);
     }
