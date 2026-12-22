@@ -268,4 +268,4 @@
 .mi-act-cmr .n { display: grid; text-align: right; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .mi-act-cmr .n b { font-size: .8rem; }
 .mi-act-cmr .n s { text-decoration: none; font-size: .68rem; color: var(--mi-muted); }
-@media (max-width: 22rem) { .mi-act-agr { grid-template-columns: 3rem .7rem minmax(0, 1fr); } .mi-act-oyy { flex-basis: 3.4rem; } .mi-act-grid.wk { grid-template-columns: 1.2rem repeat(7, minmax(0, 1fr)); } }
+@media (max-width: 22rem) { .mi-act-seg.five { gap: .1rem; padding: .18rem; } .mi-act-seg.five button { font-size: .75rem; padding: 0 .1rem; } .mi-act-agr { grid-template-columns: 3rem .7rem minmax(0, 1fr); } .mi-act-oyy { flex-basis: 3.4rem; } .mi-act-grid.wk { grid-template-columns: 1.2rem repeat(7, minmax(0, 1fr)); } }
