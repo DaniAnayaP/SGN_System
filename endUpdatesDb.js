@@ -455,6 +455,18 @@ const SEEDS = [
         },
     },
     {
+        key: 'analisis-arbol-sin-relleno-2026-12-23', authorizedAt: '2026-12-23T14:00:00Z', liveAt: '2026-12-23T14:00:00Z', scopes: ['web'],
+        title: { es: 'Árbol de accesos de Análisis: sin pantallas de relleno', en: 'Analysis access tree: no filler screens' },
+        what: {
+            es: 'En los árboles de accesos y permisos, las áreas de Análisis (Registros, Centralizados, Específicos y Compartidos) ya no muestran Catálogos, Operaciones, Gestión ni Admin con pantallas de ejemplo (Cat 1, Ope 1, «Pedir alta de código», «Reglas de Orden de Llenado»…): esas pantallas nunca existieron en Análisis y no se podían abrir. Ahora el árbol muestra solo lo que de verdad hay en cada área, igual que el menú lateral. No cambia ningún permiso que ya estuviera dado.',
+            en: 'In the access and permission trees, the Analysis areas (Records, Centralized, Specific and Shared) no longer show Catalogs, Operations, Management or Admin with sample screens (Cat 1, Ope 1, “Request code registration”, “Fill order rules”…): those screens never existed in Analysis and could not be opened. The tree now shows only what each area really has, just like the side menu. No permission already granted changes.',
+        },
+        benefits: {
+            es: ['El árbol de Análisis muestra solo pantallas que sí existen.', 'Ya no hay cuatro copias de las mismas pantallas de relleno.', 'El árbol y el menú lateral cuentan la misma historia.', 'Los permisos ya dados no cambian.'],
+            en: ['The Analysis tree shows only screens that exist.', 'There are no longer four copies of the same filler screens.', 'The tree and the side menu tell the same story.', 'Permissions already granted do not change.'],
+        },
+    },
+    {
         key: 'analisis-paso-condiciones-2026-12-23', authorizedAt: '2026-12-23T11:00:00Z', liveAt: '2026-12-23T11:00:00Z', scopes: ['web'],
         title: { es: 'Análisis: condiciones en «Paso a paso»', en: 'Analysis: conditions in “Step by step”' },
         what: {

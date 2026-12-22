@@ -120,14 +120,17 @@
         return ordered;
     }
 
-    function categoriesForArea(sectionId, areaId, categories, areaOverrides) {
-        const overrides = areaOverrides && areaOverrides[`${sectionId}/${areaId}`];
-        // un apartado hideWhenEmpty (Cargas Manuales) solo sale en las áreas que le tienen pantallas propias
-        const hidden = (cat) => !!cat.hideWhenEmpty && !(cat.submenu && cat.submenu.length);
-        if (!overrides) return categories.filter((cat) => !hidden(cat));
-        return categories.map((cat) => (
-            overrides[cat.id] && overrides[cat.id].length ? { ...cat, submenu: overrides[cat.id] } : cat
-        )).filter((cat) => !hidden(cat));
+    // blankApartados (menu.json): { "depto/área": [apartados] }. En esas áreas un apartado con la lista vacía en areaOverrides queda SIN pantallas (igual que en la barra lateral) en vez de traer las de relleno de la plantilla (Cat 1, Ope 1…): el árbol no ofrece hojas que el área nunca tiene (hoy solo Análisis).
+    function categoriesForArea(sectionId, areaId, categories, areaOverrides, blankApartados) {
+        const key = `${sectionId}/${areaId}`;
+        const overrides = areaOverrides && areaOverrides[key];
+        const blank = (blankApartados && blankApartados[key]) || [];
+        // un apartado hideWhenEmpty (Cargas Manuales) o en blanco (blankApartados) solo sale en las áreas que le tienen pantallas propias
+        const hidden = (cat) => (!!cat.hideWhenEmpty || blank.includes(cat.id)) && !(cat.submenu && cat.submenu.length);
+        return categories.map((cat) => {
+            if (blank.includes(cat.id)) return { ...cat, submenu: (overrides && overrides[cat.id]) || [] };
+            return overrides && overrides[cat.id] && overrides[cat.id].length ? { ...cat, submenu: overrides[cat.id] } : cat;
+        }).filter((cat) => !hidden(cat));
     }
 
     function leafKeysUnder(section, item) {
@@ -2036,7 +2039,7 @@
             // grants, ignored in every other mode.
             async init(initialGrants, initialCosts, clientGrants, sectorDefaultGrants, exclusions) {
                 sectorDefaultSet = new Set((sectorDefaultGrants || []).map((g) => keyOf(g.sectionId, g.itemId, g.submenuId)));
-                const { sections: allSections, areaCategories, areaOverrides, areas } = await loadMenuData();
+                const { sections: allSections, areaCategories, areaOverrides, areas, blankApartados } = await loadMenuData();
                 const mainSection = allSections.find((s) => s.id === 'main');
                 const generalItems = (mainSection?.items || []).filter((i) => ['home', 'panel', 'dashboard'].includes(i.id));
                 const adminBusinessItem = mainSection?.items.find((i) => i.id === 'admin-business');
@@ -2063,7 +2066,7 @@
                             labelKey: area.labelKey,
                             labelParams: area.labelParams,
                             // Apartados, pantallas y columnas en su orden; cada uno se clona para no reordenar la plantilla compartida.
-                            submenu: applyOrder(categoriesForArea(s.id, area.id, areaCategories || [], areaOverrides), ord.apartadoOrders && ord.apartadoOrders[`${s.id}::${area.id}`]).map((cat) => ({
+                            submenu: applyOrder(categoriesForArea(s.id, area.id, areaCategories || [], areaOverrides, blankApartados), ord.apartadoOrders && ord.apartadoOrders[`${s.id}::${area.id}`]).map((cat) => ({
                                 ...cat,
                                 submenu: cat.submenu
                                     ? [...applyOrder(cat.submenu, ord.pantallaOrders && ord.pantallaOrders[`${s.id}::${area.id}::${cat.id}`])].map((subSm) => {

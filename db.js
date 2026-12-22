@@ -5846,6 +5846,27 @@ function splitAnalysisAreasOnce() {
     db.prepare("SELECT DISTINCT plan_id AS id FROM plan_grants WHERE section_id = 'analysis'").all().forEach(({ id }) => { try { syncPlanModulesFromGrants(id); } catch (err) { console.error('[db] Análisis: no se pudo abrir el departamento en el plan', id, err.message); } });
     console.log(`[db] Análisis en dos áreas, Centralizados y Específicos (una vez): ${JSON.stringify(stats)}.`);
 }
+// Relación de Accesos (SaaS): las reglas que colgaban de apartados que Análisis ya no tiene (Catálogos, Operaciones, Gestión y Admin de relleno: «Pedir alta de código» y demás) se borran, y con ellas las del área vieja (an-area-supply-chain) que la mudanza
+// de 2026-12-08 no tocó (cuatro reglas de «Pedir alta de código» de la carga inicial de Códigos de TI). Son filas sin acceso en el árbol (el catálogo ya no las ofrece: ver blankApartados en menu.json). Una sola vez; no se toca nada más.
+const ANALYSIS_DEAD_RELATIONS_KEY = 'seed-analisis-relaciones-sin-nodo-v1';
+function dropDeadAnalysisAccessRelationsOnce() {
+    if (db.prepare('SELECT 1 FROM schema_migrations_data WHERE key = ?').get(ANALYSIS_DEAD_RELATIONS_KEY)) return;
+    const areas = ['an-area-supply-chain', 'an-registros', 'an-centralizados', 'an-especificos', 'an-compartidos'];
+    const apartados = ['cat-catalogos', 'cat-operaciones', 'cat-gestion', 'cat-admin'];
+    const like = [];
+    areas.forEach((area) => {
+        if (area === 'an-area-supply-chain') like.push(`analysis::${area}::%`); // el área vieja ya no existe: nada de ella tiene nodo
+        else apartados.forEach((cat) => { like.push(`analysis::${area}::${cat}`, `analysis::${area}::${cat}/%`); });
+    });
+    const where = like.map(() => '(access_key LIKE ? OR related_key LIKE ?)').join(' OR ');
+    const args = like.flatMap((l) => [l, l]);
+    const deleted = db.transaction(() => {
+        const n = db.prepare(`DELETE FROM access_relations WHERE ${where}`).run(...args).changes;
+        db.prepare('INSERT INTO schema_migrations_data (key) VALUES (?)').run(ANALYSIS_DEAD_RELATIONS_KEY);
+        return n;
+    })();
+    console.log(`[db] Análisis: ${deleted} regla(s) de la Relación de Accesos sin nodo en el árbol borradas (una vez).`);
+}
 // El botón «Crear registro» (colRegCrearAuth) es nuevo: quien ya tiene la pantalla Registros Información lo recibe en lo contratado (Solo ver + Ver y operar); quien lo use en su puesto o usuario lo decide el administrador desde el árbol.
 const REG_CREATE_BUTTON_SEED_KEY = 'seed-registros-crear-boton-v1';
 function seedRegistrosCreateButton() {
@@ -13929,12 +13950,16 @@ const SCREEN_VISIBILITY_SEED_KEY = 'seed-screen-visibility-v1';
 // fallback área list for any department with no real named áreas.
 const GENERIC_AREA_IDS = ['area-1', 'area-2', 'area-3'];
 
-function categoriesForAreaServer(sectionId, areaId, categories, areaOverrides) {
-    const overrides = areaOverrides && areaOverrides[`${sectionId}/${areaId}`];
-    if (!overrides) return categories;
-    return categories.map((cat) => (
-        overrides[cat.id] && overrides[cat.id].length ? { ...cat, submenu: overrides[cat.id] } : cat
-    ));
+// blankApartados (menu.json): { "depto/área": [apartados] } — en esas áreas un apartado con la lista vacía en areaOverrides queda SIN pantallas (como en la barra lateral y en los árboles de PermissionTree.js) y ni siquiera es un nodo del catálogo.
+function categoriesForAreaServer(sectionId, areaId, categories, areaOverrides, blankApartados) {
+    const key = `${sectionId}/${areaId}`;
+    const overrides = areaOverrides && areaOverrides[key];
+    const blank = (blankApartados && blankApartados[key]) || [];
+    if (!overrides && !blank.length) return categories;
+    return categories.map((cat) => {
+        if (blank.includes(cat.id)) return { ...cat, submenu: (overrides && overrides[cat.id]) || [] };
+        return overrides && overrides[cat.id] && overrides[cat.id].length ? { ...cat, submenu: overrides[cat.id] } : cat;
+    }).filter((cat) => !(blank.includes(cat.id) && !(cat.submenu && cat.submenu.length)));
 }
 
 function seedScreenVisibilityGrants() {
@@ -13967,7 +13992,7 @@ function seedScreenVisibilityGrants() {
                     `).all(sectionId, itemId, sectionId);
                     if (!owners.length) continue;
 
-                    const categories = categoriesForAreaServer(sectionId, itemId, areaCategories, areaOverrides);
+                    const categories = categoriesForAreaServer(sectionId, itemId, areaCategories, areaOverrides, menuJson.blankApartados);
                     const submenuIds = categories.flatMap((cat) => (cat.submenu || []).map((pantalla) => `${cat.id}/${pantalla.id}`));
                     if (!submenuIds.length) continue;
 
@@ -17257,7 +17282,7 @@ function buildPlanTreeSections() {
             const deptAreaIds = areasByDept[s.id] ? areasByDept[s.id].map((a) => a.id) : GENERIC_AREA_IDS;
             const areaItems = deptAreaIds.map((areaId) => ({
                 id: areaId,
-                submenu: categoriesForAreaServer(s.id, areaId, areaCategories, areaOverrides),
+                submenu: categoriesForAreaServer(s.id, areaId, areaCategories, areaOverrides, menuJson.blankApartados),
             }));
             return { id: s.id, items: areaItems };
         }
@@ -17361,7 +17386,7 @@ function buildAccessCatalog() {
         areaDefs.forEach((a) => {
             const areaKey = T(s.id, a.id, null);
             add(areaKey, deptKey, 'area', a.labelKey || '', a.labelParams);
-            categoriesForAreaServer(s.id, a.id, areaCategories, areaOverrides).forEach((cat) => {
+            categoriesForAreaServer(s.id, a.id, areaCategories, areaOverrides, menuJson.blankApartados).forEach((cat) => {
                 const catKey = T(s.id, a.id, cat.id);
                 add(catKey, areaKey, 'apartado', cat.labelKey);
                 (cat.submenu || []).forEach((p) => {
@@ -27515,6 +27540,7 @@ try { removeControlInternoFromCargasManualesOnce(); } catch (err) { console.erro
 try { removeControlInternoFromPedidosSitioOnce(); } catch (err) { console.error('[db] Pedidos por sitio: no se pudo limpiar Control Interno (se reintentará al arrancar):', err.message); }
 try { removeImportFromRelacionSitiosOnce(); } catch (err) { console.error('[db] Relaciones › Sitios: no se pudo limpiar «Importar» (se reintentará al arrancar):', err.message); }
 try { splitAnalysisAreasOnce(); } catch (err) { console.error('[db] Análisis: no se pudo partir en Centralizados y Específicos (se reintentará al arrancar):', err.message); }
+try { dropDeadAnalysisAccessRelationsOnce(); } catch (err) { console.error('[db] Análisis: no se pudieron limpiar las reglas de la Relación de Accesos sin nodo (se reintentará al arrancar):', err.message); }
 try { seedRegistrosCreateButton(); } catch (err) { console.error('[db] Registros: no se pudo sembrar el botón Crear registro (se reintentará al arrancar):', err.message); }
 try { seedRegistrosRowButtons(); } catch (err) { console.error('[db] Registros: no se pudieron sembrar los botones Agregar y Editar renglón (se reintentará al arrancar):', err.message); }
 try { seedRegistrosLinkButton(); } catch (err) { console.error('[db] Registros: no se pudo sembrar el botón Traer columnas de otros registros (se reintentará al arrancar):', err.message); }
