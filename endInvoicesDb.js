@@ -5,7 +5,7 @@
 //   ec_inv_entities   las razones sociales de la persona (varios RFC): RFC, nombre, código postal, régimen, uso de la factura, correo opcional. Una razón con gastos se ARCHIVA, no se borra
 //   ec_inv_expenses   los gastos (tickets) que quiere facturar: comercio, folio, importe en centavos, categoría, forma de pago, fecha de compra, fecha límite, estado y la razón social a la que se factura.
 //                     `uid` lo genera el aparato: repetirlo no duplica (captura sin internet). Un comercio + un folio (normalizados) no se repiten por persona; un UUID de factura tampoco
-//   ec_inv_files      el XML y el PDF de la factura de un gasto (solo se guardan si el XML pasó la revisión)
+//   ec_inv_files      los DOCUMENTOS de un gasto (llave: gasto + tipo + número): el XML y el PDF de la factura (el XML solo se guarda si pasó la revisión), ticket de compra, ticket de pago y hasta 8 fotos (endInvoicesDocsDb.js)
 //   ec_inv_events     la bitácora de cada gasto (creado, pedida, facturada, con problema…), sin importes ni datos fiscales
 //   ec_inv_csf_versions / ec_inv_csf_pending   el REGISTRO de la constancia de situación fiscal (todos sus datos y su archivo, CIFRADOS, una versión por constancia nueva): endInvoicesCsfDb.js
 // Los datos son de la PERSONA: ninguna ruta de un negocio, de administración o de SaaS lee estas tablas (solo un agregado anónimo de conteos para el equipo de SGN). Toda lectura y escritura filtra por el id de la persona.
@@ -17,6 +17,7 @@
 // ---------------------------------------------------------------------------
 const iv = require('./endInvoices');
 const { fromEnv } = require('./fieldCrypto');
+const docsMod = require('./endInvoicesDocsDb'); // documentos de cada gasto (2026-12-22): la tabla ec_inv_files, su migración y sus consultas
 
 const SWITCH_KEY = 'mi_inv_enabled';
 const MAX_ENTITIES_KEY = 'mi_inv_max_entities';
@@ -82,15 +83,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         CREATE INDEX IF NOT EXISTS idx_ec_inv_expenses_person_date ON ec_inv_expenses(person_id, purchased_on, id);
         CREATE INDEX IF NOT EXISTS idx_ec_inv_expenses_entity ON ec_inv_expenses(entity_id);
         CREATE UNIQUE INDEX IF NOT EXISTS idx_ec_inv_expenses_dup ON ec_inv_expenses(person_id, merchant_key, folio_key) WHERE folio_key <> '';
-        CREATE TABLE IF NOT EXISTS ec_inv_files (
-            expense_id INTEGER NOT NULL REFERENCES ec_inv_expenses(id) ON DELETE CASCADE,
-            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
-            kind       TEXT NOT NULL CHECK (kind IN ('xml', 'pdf')),
-            data       BLOB NOT NULL,
-            size       INTEGER NOT NULL,
-            created_at TEXT NOT NULL,
-            PRIMARY KEY (expense_id, kind)
-        );
+        ${docsMod.FILES_DDL('ec_inv_files')};
         CREATE TABLE IF NOT EXISTS ec_inv_events (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,
             person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
@@ -110,6 +103,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     addColumn('ec_inv_entities', 'rfc_idx', "TEXT NOT NULL DEFAULT ''");
     addColumn('ec_inv_expenses', 'uuid_idx', "TEXT NOT NULL DEFAULT ''");
     addColumn('ec_inv_files', 'enc_kid', "TEXT NOT NULL DEFAULT ''");
+    addColumn('ec_inv_state', 'docs_notice', 'INTEGER NOT NULL DEFAULT 1'); // el aviso discreto «Faltan documentos» (viene prendido)
+    docsMod.migrate(db); // base de ANTES de los documentos (llave gasto+tipo): pasa a gasto+tipo+número, sin tocar lo cifrado; una base nueva ya nace así
     // CONSTANCIA DE SITUACIÓN FISCAL (2026-12-21): de dónde salieron los datos de la razón social. cert_source = '' (capturada a mano: «Sin constancia») | 'pdf' (tomada de su constancia en PDF) | 'foto' (leída de una foto y revisada por la persona);
     // cert_read_at = cuándo se leyó; cert_issued_on = la fecha de emisión que traía la constancia (si se pudo leer). Aquí solo van esos tres datos; TODO lo demás que trae la constancia (CURP, domicilio, regímenes con fechas,
     // actividades, obligaciones) y el archivo se guardan, CIFRADOS, como versiones en ec_inv_csf_versions (2026-12-22, endInvoicesCsfDb.js). El TEXTO leído nunca se guarda. SGN no la valida ante el SAT.
@@ -180,6 +175,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     let csfX = null; // el registro de la constancia (endInvoicesCsfDb.js): versiones y archivo en espera; se arma antes de devolver
     let projX = null; // PROYECTOS, VIAJES Y EMPRESAS (endInvoicesProjDb.js); igual que `extras`, se arma antes de devolver
     let bizX = null; // «Negocios» (endInvoicesBizDb.js): los lugares de compra y lo que la persona guarda de cada uno; igual que `extras`, se arma antes de devolver
+    let docsX = null; // DOCUMENTOS DE CADA GASTO (endInvoicesDocsDb.js): tickets, fotos y PDF por gasto y el medidor de espacio; igual que `extras`, se arma antes de devolver
     const E = 'ec_inv_entities';
     const mapEntity = (r) => (r ? {
         expenseCount: r.expense_count || 0, id: r.id, rfc: unseal(E, 'rfc', r.id, r.rfc), kind: r.kind, name: unseal(E, 'name', r.id, r.name), zip: unseal(E, 'zip', r.id, r.zip), regime: r.regime, cfdiUse: r.cfdi_use, alias: unseal(E, 'alias', r.id, r.alias), email: unseal(E, 'email', r.id, r.email),
@@ -246,12 +242,13 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     const mapExpense = (r) => (r ? {
         id: r.id, uid: r.uid, entityId: r.entity_id, merchant: unseal(X, 'merchant', r.id, r.merchant), folio: unseal(X, 'folio', r.id, r.folio), amountCents: r.amount_cents, category: r.category, payMethod: r.pay_method, purchasedOn: r.purchased_on, deadlineOn: r.deadline_on,
         status: r.status, problems: r.problem ? r.problem.split(',') : [], note: unseal(X, 'note', r.id, r.note), uuid: unseal(X, 'uuid', r.id, r.uuid), cfdi: r.cfdi_json ? safeJson(unseal(X, 'cfdi_json', r.id, r.cfdi_json)) : null, requestedAt: r.requested_at || '', invoicedAt: r.invoiced_at || '',
-        hasXml: !!r.has_xml, hasPdf: !!r.has_pdf, createdAt: r.created_at, updatedAt: r.updated_at || '', viatic: !!r.viatic, cardLast4: r.card_last4 || '', ruleVia: r.rule_via || '',
+        hasXml: !!r.has_xml, hasPdf: !!r.has_pdf, hasTicketBuy: !!r.has_tbuy, hasTicketPay: !!r.has_tpay, photos: r.photos || 0, createdAt: r.created_at, updatedAt: r.updated_at || '', viatic: !!r.viatic, cardLast4: r.card_last4 || '', ruleVia: r.rule_via || '',
         scope: r.scope || 'personal', projectId: r.project_id || null, projectName: r.project_id ? unseal('ec_inv_projects', 'name', r.project_id, r.project_name || '') : '', tripId: r.trip_id || null, tripName: r.trip_id ? unseal('ec_inv_trips', 'name', r.trip_id, r.trip_name || '') : '',
         payKind: r.pay_kind || 'own', reimbStatus: r.reimb_status || '', reimbCents: r.reimb_cents || 0, reimbOn: r.reimb_on || '',
     } : null);
     function safeJson(text) { try { return JSON.parse(text); } catch { return null; } }
     const SELECT_EXPENSE = `SELECT e.*, (SELECT COUNT(*) FROM ec_inv_files f WHERE f.expense_id = e.id AND f.kind = 'xml') AS has_xml, (SELECT COUNT(*) FROM ec_inv_files f WHERE f.expense_id = e.id AND f.kind = 'pdf') AS has_pdf,
+        (SELECT COUNT(*) FROM ec_inv_files f WHERE f.expense_id = e.id AND f.kind = 'ticket_buy') AS has_tbuy, (SELECT COUNT(*) FROM ec_inv_files f WHERE f.expense_id = e.id AND f.kind = 'ticket_pay') AS has_tpay, (SELECT COUNT(*) FROM ec_inv_files f WHERE f.expense_id = e.id AND f.kind = 'photo') AS photos,
         (SELECT p.name FROM ec_inv_projects p WHERE p.id = e.project_id) AS project_name, (SELECT t.name FROM ec_inv_trips t WHERE t.id = e.trip_id) AS trip_name FROM ec_inv_expenses e`;
     const getExpense = (personId, id) => mapExpense(db.prepare(`${SELECT_EXPENSE} WHERE e.person_id = ? AND e.id = ?`).get(pid(personId), Number(id) || 0));
     const findByUid = (personId, uid) => mapExpense(db.prepare(`${SELECT_EXPENSE} WHERE e.person_id = ? AND e.uid = ?`).get(pid(personId), String(uid)));
@@ -380,12 +377,12 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
 
     // ---- la factura de un gasto ----
     const storageUsed = (personId) => db.prepare('SELECT COALESCE(SUM(size), 0) AS n FROM ec_inv_files WHERE person_id = ?').get(pid(personId)).n;
-    // El archivo se guarda CIFRADO entero (AAD = tabla|xml o pdf|id del gasto); `size` es el tamaño del archivo de verdad (el tope de espacio cuenta eso) y `enc_kid` la huella de la llave que lo cerró
+    // El archivo se guarda CIFRADO entero (AAD = tabla|tipo (con su número si es foto o ticket)|id del gasto: iv.fileAad); `size` es el tamaño del archivo de verdad (el tope de espacio cuenta eso), `mime` su tipo REAL (lo decide el servidor por su contenido) y `enc_kid` la huella de la llave que lo cerró
     const FILE_T = 'ec_inv_files';
-    const putFile = (personId, expenseId, kind, data) => db.prepare('INSERT INTO ec_inv_files (expense_id, person_id, kind, data, size, enc_kid, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(expense_id, kind) DO UPDATE SET data = excluded.data, size = excluded.size, enc_kid = excluded.enc_kid, created_at = excluded.created_at')
-        .run(expenseId, pid(personId), kind, fc.sealBuf(data, AAD(FILE_T, kind, expenseId)), data.length, fc.kid(), nowIso());
-    const openFile = (r) => (r && r.data ? { data: fc.openBuf(Buffer.from(r.data), AAD(FILE_T, r.kind, r.expense_id)), size: r.size } : null);
-    const getFile = (personId, expenseId, kind) => openFile(db.prepare('SELECT expense_id, kind, data, size FROM ec_inv_files WHERE person_id = ? AND expense_id = ? AND kind = ?').get(pid(personId), Number(expenseId) || 0, kind));
+    const putFile = (personId, expenseId, kind, data, number = 1, mime = '') => db.prepare('INSERT INTO ec_inv_files (expense_id, person_id, kind, number, mime, data, size, enc_kid, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(expense_id, kind, number) DO UPDATE SET mime = excluded.mime, data = excluded.data, size = excluded.size, enc_kid = excluded.enc_kid, created_at = excluded.created_at')
+        .run(expenseId, pid(personId), kind, number, mime || (kind === 'xml' ? iv.DOC_MIMES.xml : iv.DOC_MIMES.pdf), fc.sealBuf(data, AAD(FILE_T, iv.fileAad(kind, number), expenseId)), data.length, fc.kid(), nowIso());
+    const openFile = (r) => (r && r.data ? { data: fc.openBuf(Buffer.from(r.data), AAD(FILE_T, iv.fileAad(r.kind, r.number), r.expense_id)), size: r.size, mime: r.mime } : null);
+    const getFile = (personId, expenseId, kind, number = 1) => openFile(db.prepare('SELECT expense_id, kind, number, mime, data, size FROM ec_inv_files WHERE person_id = ? AND expense_id = ? AND kind = ? AND number = ?').get(pid(personId), Number(expenseId) || 0, kind, number));
     // problems = las razones por las que el XML NO coincide (ya revisadas en la ruta). Con razones: el gasto pasa a «Con problema» y NO se guarda ningún archivo. Sin razones: se archiva el XML (y el PDF si vino) y queda «Facturada».
     function attachInvoice(personId, id, { xml, pdf, cfdi, problems }) {
         return db.transaction(() => {
@@ -439,7 +436,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
             const cur = getExpense(personId, id);
             if (!cur) return { error: 'NOT_FOUND' };
             if (cur.status !== 'invoiced') return { error: 'NOT_INVOICED' };
-            db.prepare('DELETE FROM ec_inv_files WHERE expense_id = ? AND person_id = ?').run(cur.id, pid(personId));
+            db.prepare("DELETE FROM ec_inv_files WHERE expense_id = ? AND person_id = ? AND kind IN ('xml', 'pdf')").run(cur.id, pid(personId)); // los tickets y las fotos NO se quitan con la factura
             db.prepare("UPDATE ec_inv_expenses SET status = ?, uuid = '', uuid_idx = '', cfdi_json = '', problem = '', invoiced_at = NULL, updated_at = ? WHERE person_id = ? AND id = ?").run(cur.requestedAt ? 'requested' : 'to_request', nowIso(), pid(personId), cur.id);
             addEvent(personId, cur.id, 'invoice_removed');
             return { expense: getExpense(personId, cur.id) };
@@ -495,7 +492,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
 
     // ---- para descargar ----
     const allExpenses = (personId) => db.prepare(`${SELECT_EXPENSE} WHERE e.person_id = ? ORDER BY e.purchased_on DESC, e.id DESC`).all(pid(personId)).map(mapExpense);
-    const allFiles = (personId) => db.prepare('SELECT expense_id, kind, data, size FROM ec_inv_files WHERE person_id = ? ORDER BY expense_id, kind').all(pid(personId)).map((r) => ({ expenseId: r.expense_id, kind: r.kind, data: openFile(r).data }));
+    const allFiles = (personId) => db.prepare('SELECT expense_id, kind, number, mime, data, size FROM ec_inv_files WHERE person_id = ? ORDER BY expense_id, kind, number').all(pid(personId)).map((r) => ({ expenseId: r.expense_id, kind: r.kind, number: r.number, mime: r.mime, data: openFile(r).data }));
 
     // ---- el agregado ANÓNIMO para el equipo de SGN: solo conteos por mes; jamás nombres, RFC, comercios ni importes ----
     function aggregate(todayUtc = new Date().toISOString().slice(0, 10)) {
@@ -542,6 +539,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     // GRÁFICOS DE INICIO (2026-12-22, solo lectura, sin tablas): la lectura única que dibuja el inicio de Facturas vive en endInvoicesChartsDb.js
     // PROYECTOS, VIAJES Y EMPRESAS (2026-12-22): sus tablas, sus sumas y el reembolso viven en endInvoicesProjDb.js
     projX = require('./endInvoicesProjDb')(db, { iv, getEntity, selectExpense: SELECT_EXPENSE, mapExpense, nowIso, pid, seal, unseal, blind });
+    // DOCUMENTOS DE CADA GASTO (2026-12-22): subir, ver, reemplazar y borrar tickets, fotos y PDF; el medidor de espacio (endInvoicesDocsDb.js)
+    docsX = require('./endInvoicesDocsDb')(db, { fc, AAD, pid, nowIso, getExpense, addEvent, putFile, storageUsed });
     // la razón social de un gasto: primero la regla «Proyecto» (si el proyecto la tiene encendida), luego viático > tarjeta > categoría > predeterminada (endInvoicesRulesDb.js)
     const pickEntityFor = (personId, x) => (x.projectId ? projX.projPickFor(personId, x.projectId) : null) || extras.pickEntityFor(personId, x);
     const chartsX = require('./endInvoicesChartsDb')(db, { pid, unseal, projects: (personId, today, range) => projX.projChartRows(personId, today, range), hasProjects: (personId) => projX.projProjects(personId) > 0 });
@@ -571,6 +570,6 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         listEvents, attachInvoice, setPdf, removePdf, removeInvoice, getFile, storageUsed, listExpenses, summary, dataCounts, allExpenses, allFiles, aggregate, deleteAll,
         cryptoState: fc.state, cryptoReady: fc.ready, cryptoStatus: crypt.status,
         createEntityWithConstancia, updateEntityWithConstancia,
-        ...extras, ...mailX, ...csfX, ...bizX, ...chartsX, ...selfX, ...projX, pickEntityFor,
+        ...extras, ...mailX, ...csfX, ...bizX, ...chartsX, ...selfX, ...projX, ...docsX, pickEntityFor,
     };
 };

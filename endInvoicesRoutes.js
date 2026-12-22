@@ -57,6 +57,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
             problems: e.problems, note: e.note, uuid: e.uuid, issuerName: e.cfdi ? e.cfdi.issuerName : '', hasXml: e.hasXml, hasPdf: e.hasPdf, requestedAt: e.requestedAt, invoicedAt: e.invoicedAt, createdAt: e.createdAt,
             viatic: e.viatic, cardLast4: e.cardLast4, ruleVia: e.ruleVia,
             scope: e.scope || 'personal', projectId: e.projectId || null, projectName: e.projectName || '', tripId: e.tripId || null, tripName: e.tripName || '', payKind: e.payKind || 'own', reimbStatus: e.reimbStatus || '', reimbCents: e.reimbCents || 0, reimbOn: e.reimbOn || '',
+            docs: { ticketBuy: !!e.hasTicketBuy, ticketPay: !!e.hasTicketPay, pdf: !!e.hasPdf, xml: !!e.hasXml, photos: e.photos || 0 }, // cuántos documentos tiene (sin traer ningún archivo)
         };
     };
     const limitsBody = (personIdValue) => {
@@ -65,6 +66,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
             maxEntities: lim.maxEntities, maxPerMonth: lim.maxPerMonth, maxRules: lim.maxRules, cardAlias: iv.CARD_ALIAS_MAX, entities: inv.countActiveEntities(personIdValue), storageUsed: inv.storageUsed(personIdValue), storageMax: iv.STORAGE_MAX_BYTES, xmlBytes: iv.XML_MAX_BYTES, pdfBytes: iv.PDF_MAX_BYTES,
             name: iv.NAME_MAX, alias: iv.ALIAS_MAX, email: iv.EMAIL_MAX, merchant: iv.MERCHANT_MAX, folio: iv.FOLIO_MAX, note: iv.NOTE_MAX, expensesTotal: iv.MAX_EXPENSES_TOTAL,
             csfVersions: inv.csfLimits.versions, csfFilesBytes: inv.csfLimits.filesBytes, projects: iv.MAX_PROJECTS, tripsPerProject: iv.MAX_TRIPS_PER_PROJECT, projectName: 80,
+            docPhotos: iv.DOC_PHOTO_MAX, docImgBytes: iv.DOC_IMG_MAX_BYTES, docNotice: inv.docsNotice(personIdValue),
         };
     };
 
@@ -347,10 +349,12 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
         res.send(file.data);
     });
 
-    // ---- descargar mis facturas y gastos (CSV para Excel y ZIP con los archivos) ----
     // SIN la puerta del servicio: es SU dato, así que se puede descargar SIEMPRE que haya sesión, aunque el interruptor global esté apagado.
     const entitiesMap = (id) => Object.fromEntries(inv.listEntities(id, { archived: true }).map((e) => [e.id, e]));
     const langOf = (req) => (String(req.query.lang || '').toLowerCase().startsWith('en') ? 'en' : 'es');
+    // ---- documentos de cada gasto (2026-12-22; endInvoicesDocsRoutes.js): tickets, fotos, PDF y XML por gasto, el medidor de espacio y el .zip con una carpeta por gasto ----
+    const docsR = require('./endInvoicesDocsRoutes')(app, { iv, inv, read, gate, keyGate, mid, midWrite, limiter, bad, idOf, personId, todayFor, expenseBody, langOf });
+    // ---- descargar mis facturas y gastos (CSV para Excel y ZIP con los archivos) ----
     app.get('/api/public/mi/inv/export', ...read, keyGate, exportLimiter, (req, res) => {
         const id = personId(req); const lang = langOf(req);
         res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${lang === 'en' ? 'my-expenses-and-invoices' : 'mis-gastos-y-facturas'}.csv"`, 'X-Content-Type-Options': 'nosniff' });
@@ -361,16 +365,14 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
         const files = [{ name: lang === 'en' ? 'my-expenses-and-invoices.csv' : 'mis-gastos-y-facturas.csv', data: Buffer.from(iv.buildCsv(expenses, entitiesMap(id), lang, todayFor(req)), 'utf8') }];
         if (inv.bizCount(id)) files.push({ name: lang === 'en' ? 'my-merchants.csv' : 'mis-negocios.csv', data: Buffer.from(inv.bizCsv(id, lang), 'utf8') }); // Negocios guardados a mano
         if (inv.projProjects(id)) { files.push({ name: lang === 'en' ? 'my-projects.csv' : 'mis-proyectos.csv', data: Buffer.from(inv.projCsv(id, lang), 'utf8') }); files.push({ name: lang === 'en' ? 'my-trips.csv' : 'mis-viajes.csv', data: Buffer.from(inv.tripsCsv(id, lang), 'utf8') }); } // proyectos y viajes
-        const byId = Object.fromEntries(expenses.map((e) => [e.id, e]));
-        for (const f of inv.allFiles(id)) { const e = byId[f.expenseId]; if (e) files.push({ name: `${lang === 'en' ? 'invoices' : 'facturas'}/${e.purchasedOn}_${e.id}.${f.kind}`, data: f.data }); }
         // el registro de sus constancias: los datos de cada versión (JSON) y su archivo; los nombres llevan solo números y la fecha de emisión, nunca un dato personal
         for (const v of inv.csfExport(id)) {
             const base = `${lang === 'en' ? 'tax-certificates' : 'constancias'}/${lang === 'en' ? 'tax-profile' : 'razon'}-${v.entityId}/${v.issuedOn || (lang === 'en' ? 'no-date' : 'sin-fecha')}_v${v.id}`;
             files.push({ name: `${base}.json`, data: Buffer.from(JSON.stringify({ issuedOn: v.issuedOn, readAt: v.readAt, source: v.source, changes: v.changes, data: v.data }, null, 2), 'utf8') });
             if (v.file) files.push({ name: `${base}.${v.file.ext}`, data: v.file.data });
         }
-        res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${lang === 'en' ? 'my-invoices' : 'mis-facturas'}.zip"`, 'X-Content-Type-Options': 'nosniff' });
-        res.send(iv.buildZip(files));
+        // los documentos de cada gasto van en SU carpeta («gastos/2026-12-11_0842/…») y se arman de a un archivo (docsR.sendZip)
+        docsR.sendZip(res, `${lang === 'en' ? 'my-invoices' : 'mis-facturas'}.zip`, files, docsR.docRefs(id, expenses), lang);
     });
 
     // ---- borrar TODOS mis datos de Facturas (razones sociales, gastos, archivos y bitácora). Pide el PIN. Se permite SIEMPRE con sesión: con el interruptor global apagado también. ----
@@ -395,7 +397,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     require('./endInvoicesBizRoutes')(app, { iv, inv, mid, midWrite, bad, idOf, personId, todayFor, expenseBody });
 
     // ---- proyectos, viajes y empresas (endInvoicesProjRoutes.js) ----
-    require('./endInvoicesProjRoutes')(app, { iv, inv, mid, midWrite, read, keyGate, exportLimiter, bad, idOf, personId, todayFor, expenseBody, entitiesMap, langOf, asText });
+    require('./endInvoicesProjRoutes')(app, { iv, inv, mid, midWrite, read, keyGate, exportLimiter, bad, idOf, personId, todayFor, expenseBody, entitiesMap, langOf, asText, docsR });
 
     // ---- gráficos de inicio (endInvoicesChartsRoutes.js; solo lectura) ----
     require('./endInvoicesChartsRoutes')(app, { inv, mid, personId, todayFor });

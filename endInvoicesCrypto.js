@@ -91,15 +91,15 @@ module.exports = function createEndInvoicesCrypto(db, { fc, AAD, say = (line) =>
         }
     }
     function migrateFiles(stats) {
-        const todo = db.prepare(`SELECT expense_id, kind, enc_kid FROM ${FILES} WHERE enc_kid <> ? ORDER BY expense_id, kind`).all(fc.kid());
+        const todo = db.prepare(`SELECT expense_id, kind, number, enc_kid FROM ${FILES} WHERE enc_kid <> ? ORDER BY expense_id, kind, number`).all(fc.kid());
         for (const t of todo) {
             try {
                 db.transaction(() => {
-                    const row = db.prepare(`SELECT data FROM ${FILES} WHERE expense_id = ? AND kind = ?`).get(t.expense_id, t.kind);
-                    const aad = AAD(FILES, t.kind, t.expense_id);
+                    const row = db.prepare(`SELECT data FROM ${FILES} WHERE expense_id = ? AND kind = ? AND number = ?`).get(t.expense_id, t.kind, t.number);
+                    const aad = AAD(FILES, iv.fileAad(t.kind, t.number), t.expense_id); // el tipo y el número van en el dato asociado (documentos de cada gasto)
                     const raw = Buffer.from(row.data);
                     const plain = t.enc_kid === '' ? raw : fc.openBuf(raw, aad);
-                    db.prepare(`UPDATE ${FILES} SET data = ?, enc_kid = ? WHERE expense_id = ? AND kind = ?`).run(fc.sealBuf(plain, aad), fc.kid(), t.expense_id, t.kind);
+                    db.prepare(`UPDATE ${FILES} SET data = ?, enc_kid = ? WHERE expense_id = ? AND kind = ? AND number = ?`).run(fc.sealBuf(plain, aad), fc.kid(), t.expense_id, t.kind, t.number);
                 })();
                 stats.files += 1;
                 if (t.enc_kid === '') stats.plainFiles += 1;
