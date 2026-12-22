@@ -163,13 +163,14 @@ window.MiConnSpace = function MiConnSpace(H, X) {
     function soonRow(icon, title, sub) {
         return `<div class="cn-row cn-soon" aria-disabled="true"><span class="cn-logo cn-sp-av cn-gray" aria-hidden="true">${icon}</span><span class="cn-rt"><b>${esc(title)}</b><small>${esc(sub)}</small></span><span class="cn-lockico">${ICON_LOCK}</span><span class="cn-soontag">${esc(T('cn_soon'))}</span></div>`;
     }
-    function newSheetExtras() {
+    function newSheetExtras(opts) {
+        const peopleHtml = opts && typeof opts.people === 'string' ? opts.people : null; // lote 4: con el chat de personas cargado, esa fila ya no es «Próximamente»: mi-conn-people.js manda su bloque ya armado
         const h = (k) => `<h3 class="cn-sheet-h">${esc(T(k))}</h3>`;
         let spaces;
         if (!P.on) spaces = `<div class="cn-row cn-soon" aria-disabled="true"><span class="cn-logo cn-sp-av cn-gray" aria-hidden="true">${ICON_PEOPLE}</span><span class="cn-rt"><b>${esc(T('cn_sp_locked_h'))}</b><small>${esc(T('cn_sheet_space_lock'))}</small></span><span class="cn-lockico">${ICON_LOCK}</span></div>`;
         else if (!P.spaces.length) spaces = `<p class="mi-muted" style="margin:0">${esc(T('cn_sheet_space_empty'))}</p>`;
         else spaces = `<div class="cn-list">${P.spaces.map((s) => `<button type="button" class="cn-row" data-act="conn-sp-open" data-id="${Number(s.spaceId)}">${avatar()}<span class="cn-rt"><b>${esc(s.name || '')}</b><small>${esc(T(Number(s.members) === 1 ? 'cn_sp_members1' : 'cn_sp_members', { n: Number(s.members) || 0 }))}</small></span></button>`).join('')}</div>`;
-        return `${h('cn_sheet_space')}${spaces}${h('cn_sheet_later')}${soonRow(ICON_PEOPLE, T('cn_sheet_people'), T('cn_sheet_people_d'))}${soonRow(ICON_MIC, T('cn_sheet_call'), T('cn_sheet_call_d'))}`;
+        return `${h('cn_sheet_space')}${spaces}${peopleHtml !== null ? peopleHtml : ''}${h('cn_sheet_later')}${peopleHtml === null ? soonRow(ICON_PEOPLE, T('cn_sheet_people'), T('cn_sheet_people_d')) : ''}${soonRow(ICON_MIC, T('cn_sheet_call'), T('cn_sheet_call_d'))}`;
     }
 
     // ---- abrir y cerrar un espacio ----
@@ -459,6 +460,8 @@ window.MiConnSpace = function MiConnSpace(H, X) {
 
     // Lote 3: el espacio abierto (para «Esta conversación»)
     const current = () => (P.cur ? { id: P.cur, name: (P.chat && P.chat.space && P.chat.space.name) || '', level: (P.chat && P.chat.notify && P.chat.notify.level) || '' } : null);
-    return { current, setInbox, count, spaceUnread, mixRows, listBody, chip, newSheetExtras, view, modal, focus, click, input, poll, closeChat, reset, openSpace, reopen: () => (P.cur ? openSpace(P.cur) : null), isOpen: () => P.cur > 0, noticeName: (n) => T('cn_n_space', { name: n.businessName || '' }) };
+    // Lote 4: piezas que el chat de personas (mi-conn-people.js) comparte con éste: las palomitas, las tarjetas, el día y los íconos
+    const ui = { tickHtml, cardHtml, dayLabel, svcOn, ICON: { PEOPLE: ICON_PEOPLE, CAL: ICON_CAL, NOTE: ICON_NOTE, LOCK: ICON_LOCK, PLUS: ICON_PLUS, BACK: ICON_BACK, BELL: ICON_BELL, BELL_OFF: ICON_BELL_OFF, IMAGE: ICON_IMAGE, FILE: ICON_FILE, PIN: ICON_PIN, MIC: ICON_MIC, CHAT: ICON_CHAT } };
+    return { ui, current, setInbox, count, spaceUnread, mixRows, listBody, chip, newSheetExtras, view, modal, focus, click, input, poll, closeChat, reset, openSpace, reopen: () => (P.cur ? openSpace(P.cur) : null), isOpen: () => P.cur > 0, noticeName: (n) => T('cn_n_space', { name: n.businessName || '' }) };
 };
 })();

@@ -105,7 +105,7 @@ const NICK_MAX = 40;
 const REPORT_NOTE_MAX = 300;
 const COLORS = ['#7C4DCC', '#2A62C9', '#1F7A4D', '#B7791F', '#C43A3F', '#C0467A']; // los seis de la maqueta (pantalla 9); '' = el color de Apariencia
 const BGS = ['', 'dots', 'soft'];                                                       // liso (de fábrica) · puntitos · degradado suave
-const PREF_KINDS = ['biz', 'space'];
+const PREF_KINDS = ['biz', 'space', 'person'];
 const FOREVER = '9999-12-31T00:00:00Z';                                                 // «silenciar hasta que yo lo cambie»
 const MUTE_MAX_DAYS = 400;                                                              // lo más lejos que se puede fijar una hora de silencio (un dedazo no deja el chat mudo «para siempre» sin saberlo)
 const REPORT_REASONS = ['spam', 'unknown', 'inappropriate', 'other'];                   // * motivos: sugerencia mía

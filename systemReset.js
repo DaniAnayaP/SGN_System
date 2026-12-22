@@ -250,6 +250,14 @@ const TABLES = {
     ec_conn_blocks: { action: WIPE, group: 'captures' },
     ec_conn_reports: { action: WIPE, group: 'captures' },
     ec_conn_status: { action: WIPE, group: 'captures' },
+    // Lote 4 (pieza 8, personas e invitaciones): las invitaciones, las conexiones entre dos personas y sus mensajes (cifrados) son capturas de las PERSONAS: se van con ellas. El interruptor del chat de personas vive en system_state (KEEP).
+    ec_conn_invites: { action: WIPE, group: 'captures' },
+    ec_conn_people: { action: WIPE, group: 'captures' },
+    ec_conn_pmessages: { action: WIPE, group: 'captures' },
+    // Lote 4 (pieza 9, «tu negocio desde la misma app»): los códigos y las ligas de una persona con una cuenta del negocio, y lo que el negocio anota de cada conversación (etiqueta, asignada a, resuelta), se van con las personas, las cuentas y las conversaciones.
+    ec_conn_biz_codes: { action: WIPE, group: 'captures' },
+    ec_conn_biz_links: { action: WIPE, group: 'captures' },
+    ec_conn_thread_meta: { action: WIPE, group: 'captures' },
     // Mi cartera · Calendario (2026-12-18): los eventos propios de las PERSONAS se van con ellas (lo que el Calendario junta de otros servicios no se guarda aquí).
     ec_cal_events: { action: WIPE, group: 'captures' },
     // Mi cartera · Capacitación (2026-12-21): los planes, las capacitaciones, a quién se le dio cada plan, el avance de cada persona y los bloqueos son de las PERSONAS: se van con ellas.
