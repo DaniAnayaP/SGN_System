@@ -27,7 +27,7 @@ module.exports = function registerEndTrainRoutes(app, deps) {
     const exportLimiter = limiter(60 * 60 * 1000, 10, 'pte');
     const sigLimiter = limiter(60 * 60 * 1000, 40, 'pts'); // guardar mi firma y firmar certificados
     const pdfLimiter = limiter(60 * 60 * 1000, 40, 'ptp');
-    const uploadLimiter = limiter(60 * 60 * 1000, 60, 'ptu'); // pedir ligas de subida de archivos
+    const uploadLimiter = limiter(60 * 60 * 1000, 200, 'ptu'); // pedir ligas de subida de archivos (el espacio y el tope de archivos son el freno de verdad)
     const fileUrlLimiter = limiter(60 * 1000, 120, 'ptl'); // pedir ligas de lectura
     const pubLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { valid: false, code: 'RATE_LIMIT' } }); // la verificación pública: por IP, frena a quien pruebe códigos
     const bad = (res, code, status = 400, extra = {}) => res.status(status).json({ code, ...extra });
@@ -245,12 +245,12 @@ module.exports = function registerEndTrainRoutes(app, deps) {
         } catch (e) { db.dropPending(personId(req), out.id); bad(res, 'FILES_OFF', 503); }
     });
     // Ya se subió: se revisa el tamaño y el tipo REAL (por sus primeros bytes; los Office, por dentro). Si algo no cuadra, el archivo se borra y se dice por qué.
-    app.post('/api/public/mi/training/files/:id/confirm', ...midRecvWrite, uploadLimiter, async (req, res) => {
+    app.post('/api/public/mi/training/files/:id/confirm', ...midRecvWrite, async (req, res) => {
         if (!filesOn()) return bad(res, 'FILES_OFF', 503);
         const pidv = personId(req); const id = idOf(req.params.id);
         const f = db.pendingOf(pidv, id);
         if (!f) { const own = db.fileRow(pidv, id); return own && own.status === 'ready' ? res.json({ ok: true, file: db.listFiles(pidv).files.find((x) => x.id === id) || null }) : bad(res, 'NOT_FOUND', 404); }
-        const reject = (code, status) => { const key = db.dropPending(pidv, id); if (key) r2.deleteObject(key).catch(() => {}); return bad(res, code, status || CODE_STATUS[code] || 400); };
+        const reject = async (code, status) => { const key = db.dropPending(pidv, id); if (key) { try { await r2.deleteObject(key); } catch { /* si no se pudo, queda huérfano y no cuenta: la fila ya no existe */ } } return bad(res, code, status || CODE_STATUS[code] || 400); };
         try {
             const head = await r2.headObject(f.storage_key);
             if (!head) { db.dropPending(pidv, id); return bad(res, 'FILE_MISSING', 409); }
