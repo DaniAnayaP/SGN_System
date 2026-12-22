@@ -4299,6 +4299,14 @@ const TABLE_CHANGES_SYSTEM_META = {
     'capacitacion-centralizada': { area: 'Capacitación', modulo: 'Capacitación', pantalla: 'Capacitación centralizada' },
     'capacitacion-especifica': { area: 'Capacitación', modulo: 'Capacitación', pantalla: 'Capacitación específica' },
     'capacitacion-mias': { area: 'Capacitación', modulo: 'Capacitación', pantalla: 'Mis capacitaciones' },
+    // Checador (Daniel, 2026-12-22): las siete pantallas de Recursos Humanos › Checador (el historial de cada una)
+    'chk-checadas': { area: 'Recursos Humanos', modulo: 'Checador', pantalla: 'Checadas' },
+    'chk-analisis': { area: 'Recursos Humanos', modulo: 'Checador', pantalla: 'Análisis de checadas' },
+    'chk-tiempo': { area: 'Recursos Humanos', modulo: 'Checador', pantalla: 'Tiempo por tiempo' },
+    'chk-lugares': { area: 'Recursos Humanos', modulo: 'Checador', pantalla: 'Lugares de checada' },
+    'chk-turnos': { area: 'Recursos Humanos', modulo: 'Checador', pantalla: 'Turnos' },
+    'chk-reglas': { area: 'Recursos Humanos', modulo: 'Checador', pantalla: 'Reglas del checador' },
+    'chk-mi': { area: 'Recursos Humanos', modulo: 'Checador', pantalla: 'Mi checador' },
     'centros-costo': { area: '', modulo: 'Administración del Negocio', pantalla: 'Servicio Contratado' },
     'registro-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Registro Combustible' },
     'carga-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Carga Combustible' },
@@ -4690,6 +4698,14 @@ const TABLE_GRANT_PATHS = {
     'capacitacion-centralizada': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-centralizadas' },
     'capacitacion-especifica': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-especificas' },
     'capacitacion-mias': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-mias' },
+    // Checador (Daniel, 2026-12-22): una hoja por pantalla (mantener igual que public/Dashboard.js y endChecadorRoutes.js)
+    'chk-checadas': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-checadas' },
+    'chk-analisis': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-analisis' },
+    'chk-tiempo': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-tiempo' },
+    'chk-lugares': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-lugares' },
+    'chk-turnos': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-turnos' },
+    'chk-reglas': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-reglas' },
+    'chk-mi': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-mi' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
     'registro-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-combustible' },
     'carga-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-carga-combustible' },
@@ -14170,6 +14186,7 @@ const WEB_SCREEN_CATALOG = [
     { key: 'ec-citas', labelKey: 'menu.cliAgendaCitas' }, // Mis clientes › Agenda de citas: la «Agenda» de la App del equipo (Atender la cita)
     { key: 'ec-adv-quincenas', labelKey: 'menu.cliAdelantos' }, // Mis clientes › Mi negocio › Adelantos de quincena: su espejo en la App móvil (AppAdelantos.html); la hoja del árbol es la misma de la Web
     { key: 'ec-mensajes', labelKey: 'menu.cliMessages' }, // Mis clientes › Mi negocio › Mensajes de clientes («Conecta», pieza 1): su espejo en la App móvil (AppMensajes.html); la hoja del árbol es la misma de la Web
+    { key: 'chk-mi', labelKey: 'menu.chkMi' }, // Recursos Humanos › Checador › Mi checador: su espejo en la App móvil (AppChecador.html); la hoja del árbol es la misma de la Web
     { key: 'capacitacion-mias', labelKey: 'menu.trMine' }, // Capacitación › Mis capacitaciones: su espejo en la App móvil (AppCapacitacion.html); la hoja del árbol es la misma de la Web
     { key: 'ec-learn-videos', labelKey: 'menu.cliLearn' }, // Mis clientes › Mi negocio › Videos y guías: su espejo en la App móvil (AppVideos.html); la hoja del árbol es la misma de la Web
     { key: 'pedido-manual', labelKey: 'menu.opCentroDistPedidoManual' },
@@ -15571,6 +15588,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
     'facturas-personas': {
         screenItemId: 'saas-invoices', apartadoId: 'tabla',
         columns: ['month', 'people', 'entities', 'expenses', 'open', 'overdue', 'invoiced', 'problem', 'noInvoice', 'files', 'size'],
+    },
+    // Checador (2026-12-22): la fila de totales anónimos de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
+    'checador-saas': {
+        screenItemId: 'saas-checador', apartadoId: 'tabla',
+        columns: ['total', 'last30', 'places', 'shifts', 'requests'],
     },
     // Aprender en Mi cartera (pieza 3, 2026-12-12): la tabla de totales anónimos por mes de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
     'aprender-mi-cartera': {
@@ -27580,6 +27602,8 @@ const training = require('./trainingDb')(db, { getUserPlaceScope });
 const endTrainBiz = require('./endTrainBizDb')(db);
 endTrain.biz = endTrainBiz;
 training.umbral = endTrainBiz;
+// CHECADOR (Daniel, 2026-12-22): el servicio de checadas del negocio (RH › Checador, Mi checador y Umbral › De mi negocio). Sus tablas chk_* y reglas viven en endChecadorDb.js; NACE APAGADO (system_state.chk_enabled) y sin la llave CHECADOR_ENC_KEY no abre.
+const endChecador = require('./endChecadorDb')(db, { workers: (clientId, isTest) => training.workers(clientId, isTest) });
 // Mi cartera de servicios (Daniel, 2026-12-12), VERIFICACIÓN DEL CELULAR: sus tablas ec_verify_* y el interruptor global en system_state viven en endVerifyDb.js (el envío de mensajes, SIN proveedor real, en endVerifyTransport.js).
 const endVerify = require('./endVerifyDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12): el NOMBRE e ÍCONO propios de la pantalla de inicio de cada persona (con la banda «by Geipsa» que pone el servidor): su tabla ec_person_icon vive en endPersonIconDb.js.
@@ -27634,7 +27658,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endCustomers, endPersons, endFinance, endFrases, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endCalendar, endTrain, training, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endCustomers, endPersons, endFinance, endFrases, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endCalendar, endTrain, training, endChecador, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,
