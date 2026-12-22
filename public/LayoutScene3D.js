@@ -827,7 +827,12 @@
         }
 
         // ---- arma la escena con el Layout (metros; el centro de la nave queda en el origen)
+        let lastUpdateMs = 0;
         function update(layout, opts) {
+            const tUpd0 = performance.now();
+            try { updateBody(layout, opts); } finally { lastUpdateMs = Math.round((performance.now() - tUpd0) * 10) / 10; }
+        }
+        function updateBody(layout, opts) {
             if (opts && typeof opts.labels === 'boolean') labelsOn = opts.labels;
             if (opts && opts.layers) LAYER_NAMES.forEach((n) => { if (typeof opts.layers[n] === 'boolean') layerOn[n] = opts.layers[n]; });
             if (opts && 'contourPick' in opts) contourPickMode = opts.contourPick === 'sides' || opts.contourPick === 'corners' ? opts.contourPick : null;
@@ -2561,7 +2566,18 @@
             renderer.dispose();
             canvas.remove();
         }
-        return { update, setLabels, setLayer, setHiddenAssets, highlight, focusOn, setView, zoom, resize, destroy, canvas, walkStart, walkStop, walkTo, walkSetEye, walkKeys, walkPoint, isWalking: () => walk.on, layers: LAYER_NAMES.slice(), measuredCount: () => measuredGroup.children.length / 2 };
+        // Solo para medir (rendimiento): dibuja `frames` cuadros seguidos esperando a la tarjeta gráfica y devuelve lo que cuesta cada uno, con lo que lleva la escena. No la usa ninguna pantalla.
+        function benchmark(frames) {
+            const n = Math.max(1, Math.min(200, Number(frames) || 20));
+            const gl = renderer.getContext();
+            renderer.render(scene, cam); if (gl.finish) gl.finish();
+            const t0 = performance.now();
+            for (let i = 0; i < n; i++) { renderer.render(scene, cam); if (gl.finish) gl.finish(); }
+            const ms = (performance.now() - t0) / n;
+            const info = renderer.info;
+            return { frameMs: Math.round(ms * 100) / 100, calls: info.render.calls, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures, lastUpdateMs: lastUpdateMs };
+        }
+        return { update, setLabels, setLayer, setHiddenAssets, highlight, focusOn, setView, zoom, resize, destroy, canvas, benchmark, walkStart, walkStop, walkTo, walkSetEye, walkKeys, walkPoint, isWalking: () => walk.on, layers: LAYER_NAMES.slice(), measuredCount: () => measuredGroup.children.length / 2 };
     }
 
     root.LayoutScene3D = { create, LAYERS: LAYER_NAMES.slice() };
