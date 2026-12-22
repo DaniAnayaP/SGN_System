@@ -424,7 +424,7 @@ const look = typeof window.MiLook === 'function'
 // Mi perfil (Perfil único, Daniel 2026-12-20): la lista de partes (foto y nombre, Sobre mí, perfil de inversionista, razones sociales, celular), «Sobre mí» y sus datos; mi-profile.js tampoco hace nada por su cuenta (sin él «Editar perfil» queda como siempre). Inversiones y Facturas mandan aquí lo que antes llenaban por su lado.
 const pf = typeof window.MiProfile === 'function'
     ? window.MiProfile({ S, T, esc, api, rawGet, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), person: () => person(),
-        mods: () => ({ opp, inv }), openMe: (view) => openMe(view), meScreen: (body, act) => meScreen(body, act), basicView: () => profileView(), goOpp: () => gotoTab('opp'), openInv: () => { if (inv) inv.open(); }, goTips: () => { S.tab = 'home'; if (tp) tp.open(); } })
+        mods: () => ({ opp, inv, rec: actv && actv.rec ? actv : null }), openMe: (view) => openMe(view), meScreen: (body, act) => meScreen(body, act), basicView: () => profileView(), goOpp: () => gotoTab('opp'), openInv: () => { if (inv) inv.open(); }, goTips: () => { S.tab = 'home'; if (tp) tp.open(); } })
     : null;
 if (pf) { if (opp) opp.attachProfile(pf); if (inv) inv.attachProfile(pf); }
 // Actividad (la 3.ª pestaña de la barra de abajo; la constante se llama «actv» porque el manejador de clics ya usa «act» para el data-act): mi-act.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale (nunca una pantalla vacía). Devuelve { visible, view, enter, badge, click, submit, input, change, afterMe, reset }.
@@ -434,7 +434,7 @@ const al = typeof window.MiAllies === 'function'
         addBlock: () => addBlock(), openLearn: (linkId) => openLearnFor(linkId), learn: () => lrn, person: () => person(), learnTile: () => learnTile(), focusAdd: () => focusAdd(), dates: () => dt, gotoTab: (tab, keep) => gotoTab(tab, keep) })
     : null;
 const actv = typeof window.MiActivity === 'function'
-    ? window.MiActivity({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, dates: () => dt, cal: () => cl, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiActivity({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, openMe: (view) => openMe(view), meScreen: (body, act) => meScreen(body, act), lang: () => lang, dates: () => dt, cal: () => cl, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Tiempo de inactividad (Daniel, 2026-12-14): el aviso de inactividad, la pantalla de «Pon tu PIN» y Cuenta › Seguridad › Tiempo de inactividad; mi-lock.js tampoco hace nada por su cuenta (sin él la app sigue como siempre; el servidor igual bloquea).
 const lk = typeof window.MiLock === 'function'
@@ -1003,6 +1003,7 @@ if (pf) {
     });
 }
 ME_SCREENS['me-updates'] = ['upd_title', () => (upd ? upd.view() : '')]; // Cuenta › Actualizaciones (mi-upd.js)
+ME_SCREENS['me-pf-rec'] = ['pf_rec', () => (actv && actv.rec ? actv.recView() : '')]; // Cuenta › Mi perfil › Actividad recurrente (mi-actrec.js, armado por mi-act.js)
 const meBack = (act) => `<div class="mi-backbar" style="padding:0 0 .1rem"><button type="button" class="mi-btn ghost small" data-act="${act || 'me-back'}">‹ ${esc(T('back'))}</button></div>`;
 const meScreen = (body, act) => `<main class="mi-main">${meBack(act)}${body}</main>`;
 function meView() {
@@ -1058,7 +1059,7 @@ function privacyView() {
 }
 // Almacenamiento y datos: descargar o borrar lo que la persona guardó en Finanzas, Espacios y Facturas (las tarjetas de siempre, ahora juntas)
 function dataView() {
-    const m = S.me; const hasAny = !!((m.finance && m.finance.hasData) || (m.spaces && m.spaces.hasData) || (m.invoices && m.invoices.hasData) || (m.notes && m.notes.hasData) || (m.calendar && m.calendar.hasData) || (m.training && m.training.hasData) || (m.about && (m.about.hasData || m.about.optIn)) || (m.tips && m.tips.hasData) || (m.connect && m.connect.hasData) || (m.chkp && m.chkp.hasData) || (m.chkt && m.chkt.hasData));
+    const m = S.me; const hasAny = !!((m.finance && m.finance.hasData) || (m.spaces && m.spaces.hasData) || (m.invoices && m.invoices.hasData) || (m.notes && m.notes.hasData) || (m.calendar && m.calendar.hasData) || (m.training && m.training.hasData) || (m.about && (m.about.hasData || m.about.optIn || m.about.recCustom)) || (m.tips && m.tips.hasData) || (m.connect && m.connect.hasData) || (m.chkp && m.chkp.hasData) || (m.chkt && m.chkt.hasData));
     const cards = `${chk ? chk.dataCard() : ''}${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}${nt ? nt.dataCard() : ''}${cl ? cl.dataCard() : ''}${trn ? trn.dataCard() : ''}${pf ? pf.dataCard() : ''}${tp ? tp.dataCard() : ''}${fr ? fr.dataCard() : ''}${cn ? cn.dataCard() : ''}`;
     if (cards) return meScreen(cards);
     return meScreen(hasAny ? `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>` : `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('ac_dataNone'))}</p></section>`);
@@ -1094,6 +1095,7 @@ function openMe(view) {
     if (view === 'me-notif') { S.prefs = S.prefs || null; loadPrefs(); if (pu) pu.enter(); }
     if (view === 'me-idle' && lk) lk.enter();
     if (view === 'me-updates' && upd) upd.enter();
+    if (view === 'me-pf-rec' && actv && actv.rec) actv.recEnter();
     if (view === 'me-help' || view === 'me-legal') loadLegal();
     render(); window.scrollTo(0, 0);
 }

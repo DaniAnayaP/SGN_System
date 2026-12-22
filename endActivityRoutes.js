@@ -9,6 +9,9 @@
 //     → { attn: [...], attnTotal, items: [...], next }   «attn» y «attnTotal» solo vienen en la primera página (sin `before`); «Por atender» no depende del periodo y no se repite en «items»
 //       type    (2026-12-21) uno o varios de los SIETE TIPOS separados por coma: sv (Mis servicios), al (Aliados), ce (Celebraciones), fr (Frases), ac (Actualizaciones), pe (Mi perfil), ap (App en el celular)
 //       svc     uno o varios servicios (fin, inv, space, loan, opp, notes, cal, tips, conn, chk, trn) que recortan SOLO el tipo «Mis servicios»      until  (ISO UTC) hasta ese momento, sin incluirlo (Mes, Semana, «Elegir fechas»)
+//       group   (2026-12-22, ACTIVIDAD RECURRENTE) sin él: lo que se repite y la persona eligió en Mi perfil sale en UN renglón con contador (`rec: { n, first, occ, more }`, puesto en la fecha de su ÚLTIMA vez);
+//               none = sin juntar nada (Excel baja cada vez) · day (+ tz) = junta lo de CADA día por separado (Día, Semana y Mes). Nunca se junta lo «por atender», lo que lleva monto ni lo que ella no eligió (endActivityGroups.js)
+//   GET|PUT|DELETE /api/public/mi/activity/recurrence  → su regla de «recurrente» (cuántas veces cuenta, 2–10, y qué tipos se ven una sola vez); la elige en Mi perfil › Actividad recurrente. Solo la persona de la sesión.
 //   POST /api/public/mi/activity/installed  → anota UNA vez «instalaste la app» (la página lo manda cuando la app abre ya instalada). Responde { ok: true }
 //   GET /api/public/mi/activity/summary?cat=&type=&svc=&period=&since=&until=  → { attn, total (con esos filtros), byCat: { <cat>: { n, attn } }, has: { <cat>: true|false } }  (barato: solo cuentas; el número del botón de abajo y los totales del filtro; `has` = la categoría tiene historial en TODO el tiempo, sin importar el periodo)
 // Cada tarjeta: { key, kind, cat, at (UTC), amountCents?, status?, attn, target: { service, id? }, params, steps? }. NUNCA lleva frases en un idioma: solo códigos y datos; la página los traduce (regla de mensajes en el idioma de la interfaz).
@@ -20,6 +23,8 @@
 //   descargar, firmar…) lo anota UN observador (endActivityRecorder.js) en ec_person_events, sin montos, sin ubicaciones y sin el cuerpo de la petición. El Calendario lee las mismas tarjetas por eventsBetween.
 // Respeta Cuenta › Notificaciones (ec_persons.notice_prefs): una categoría apagada (Espacios, Citas, Aprender) no sale como aviso ni cuenta; «Facturas» apagada quita el «por atender» de los gastos con factura (siguen en el historial).
 // ---------------------------------------------------------------------------
+const groups = require('./endActivityGroups'); // Actividad recurrente: las reglas puras de qué se junta en un renglón
+const { catOfKind } = require('./endActivityDb');
 const checadorBridge = require('./checadorBridge'); // el Checador del negocio se registra aquí al arrancar (solo se pregunta si está encendido)
 const LIMIT_DEFAULT = 30;
 const LIMIT_MAX = 100;
@@ -30,7 +35,7 @@ const CURSOR_RE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)~([a-z]{1,8}:[A-Za-z0-
 const safeKind = (v) => (/^[a-z_]{1,30}$/.test(String(v)) ? String(v) : 'unknown');
 
 module.exports = function registerEndActivityRoutes(app, deps) {
-    const { endActivity: store, endInvoices, endUpdates, phrasesRoutes, noticesRoutes, spaceRoutes, learnRoutes, offerRoutes, ecApi, access, endConnect, chkpRoutes, chktRoutes, endChecadorTeam, trainRoutes, withPerson, secure, pageLimiter } = deps; // access = la puerta de los servicios de UMBRAL (Notas, Calendario, Consejos, Conecta); endConnect = para saber si Conecta tiene su llave
+    const { endActivity: store, endInvoices, endUpdates, phrasesRoutes, noticesRoutes, spaceRoutes, learnRoutes, offerRoutes, ecApi, access, endConnect, chkpRoutes, chktRoutes, endChecadorTeam, trainRoutes, endActivityPrefs: prefsStore, rateLimit, withPerson, secure, pageLimiter } = deps; // access = la puerta de los servicios de UMBRAL (Notas, Calendario, Consejos, Conecta); endConnect = para saber si Conecta tiene su llave
     const { CATS, TYPES, SVCS } = store;
     const HISTORY_DAYS = 60; // cuántos días atrás salen las frases del día (una por día, desde que existe la cuenta)
     // Cuenta › Notificaciones: categorías de avisos que la persona dejó activas (space, appt, learn, invoice). Los avisos de la campana ya llegan filtrados por collect(); «Facturas» apaga lo «por atender» de los gastos (siguen en el historial)
@@ -55,7 +60,7 @@ module.exports = function registerEndActivityRoutes(app, deps) {
     const one = (v) => (v === undefined ? undefined : Array.isArray(v) ? v.join(',') : (typeof v === 'string' ? v : null));
     const monthStart = (monthsBack) => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - monthsBack, 1)).toISOString().replace(/\.\d{3}Z$/, 'Z'); };
     function parseQuery(query) {
-        const out = { cats: null, types: null, svcs: null, since: null, until: null, before: null, limit: LIMIT_DEFAULT, onlyAttn: false };
+        const out = { cats: null, types: null, svcs: null, since: null, until: null, before: null, limit: LIMIT_DEFAULT, onlyAttn: false, group: '', tz: '' };
         const type = one(query.type); const svc = one(query.svc); const until = one(query.until);
         if (type === null || svc === null || until === null) return { error: 'BAD_QUERY' };
         const cat = one(query.cat); const period = one(query.period); const since = one(query.since); const before = one(query.before); const limit = one(query.limit); const attn = one(query.attn);
@@ -76,6 +81,11 @@ module.exports = function registerEndActivityRoutes(app, deps) {
         if (limit) { if (!/^\d{1,3}$/.test(limit) || Number(limit) < 1 || Number(limit) > LIMIT_MAX) return { error: 'BAD_LIMIT' }; out.limit = Number(limit); }
         if (attn !== undefined && attn !== '' && attn !== '0' && attn !== '1') return { error: 'BAD_ATTN' };
         out.onlyAttn = attn === '1';
+        const group = one(query.group); const gtz = one(query.tz);
+        if (group === null || gtz === null) return { error: 'BAD_QUERY' };
+        if (group !== undefined && group !== '' && group !== 'none' && group !== 'day') return { error: 'BAD_GROUP' };
+        out.group = group || '';
+        if (group === 'day') { const z = zoneOf(gtz); if (!z) return { error: 'BAD_TZ' }; out.tz = z; }
         return out;
     }
 
@@ -152,6 +162,26 @@ module.exports = function registerEndActivityRoutes(app, deps) {
         });
     }
 
+    // ---- ACTIVIDAD RECURRENTE (2026-12-22): lo que se repite sale en UN renglón con contador, según lo que la persona eligió en Mi perfil (endActivityPrefsDb.js; reglas puras en endActivityGroups.js) ----
+    // → null (no se junta nada: sin tienda, sin pedirlo, solo «por atender») o { prefs, cats (las categorías donde algo se junta), min, bucket (el día de la persona, solo en Día/Semana/Mes) }
+    function recPlan(person, q) {
+        if (!prefsStore || q.group === 'none' || q.onlyAttn) return null;
+        const prefs = prefsStore.effective(person.id);
+        const cats = new Set(groups.DEFAULT_ON_CATS);
+        for (const [kind, on] of Object.entries(prefs.kinds)) if (on === true) { const c = catOfKind(kind); if (c) cats.add(c); }
+        const list = CATS.filter((c) => cats.has(c) && (!q.cats || q.cats.includes(c)));
+        if (!list.length) return null;
+        return { prefs, cats: list, min: prefs.minCount, bucket: q.group === 'day' ? localDayFn(q.tz) : null };
+    }
+    // Las tarjetas de esas categorías, TODAS las del periodo pedido (sin el cursor), ya juntadas, de la más nueva a la más vieja. null = alguna fuente llegó a su tope (no se junta nada y la lista sale como siempre)
+    function groupedRows(person, q, flt, plan, ctx, nev) {
+        const o = { ...flt, cats: plan.cats, since: q.since, until: q.until, attn: 'exclude', limit: groups.SCAN_CAP, ctx };
+        const stored = store.list(person.id, o);
+        if (stored.capped) return null;
+        const rows = [...stored, ...memRows(nev, o, 'exclude')].sort(newestFirst);
+        return groups.apply(rows, { on: (ev) => groups.isOn(plan.prefs, ev.kind, ev.cat), min: plan.min, bucket: plan.bucket });
+    }
+
     app.get('/api/public/mi/activity', pageLimiter, secure, withPerson, (req, res) => {
         const person = req.mi.person;
         const q = parseQuery(req.query || {});
@@ -169,7 +199,15 @@ module.exports = function registerEndActivityRoutes(app, deps) {
         }
         if (!q.onlyAttn) {
             const o = { ...flt, since: q.since, until: q.until, before: q.before, attn: 'exclude', limit: q.limit + 1, ctx };
-            const all = [...store.list(person.id, o), ...memRows(nev, o, 'exclude')].sort(newestFirst).slice(0, q.limit + 1);
+            // Lo que se junta (según Mi perfil) se calcula con TODO el periodo y luego se pagina; lo demás sale por páginas como siempre. Las dos mitades se mezclan por fecha
+            const plan = recPlan(person, q);
+            const gRows = plan ? groupedRows(person, q, flt, plan, ctx, nev) : null;
+            let normal;
+            if (gRows) { const rest = (q.cats || CATS).filter((c) => !plan.cats.includes(c)); const oN = { ...o, cats: rest }; normal = rest.length ? [...store.list(person.id, oN), ...memRows(nev, oN, 'exclude')] : []; }
+            else normal = [...store.list(person.id, o), ...memRows(nev, o, 'exclude')];
+            const b = q.before;
+            const grouped = gRows ? gRows.filter((ev) => !b || ev.at < b.ts || (ev.at === b.ts && ev.key < b.key)) : [];
+            const all = [...normal, ...grouped].sort(newestFirst).slice(0, q.limit + 1);
             const page = all.slice(0, q.limit);
             body.items = finish(person, page);
             if (all.length > q.limit) { const last = page[page.length - 1]; body.next = `${last.at}~${last.key}`; }
@@ -194,6 +232,12 @@ module.exports = function registerEndActivityRoutes(app, deps) {
             byCat[c].n = memRows(nev, { ...flt, cats: [c], since: q.since, until: q.until }, 'exclude').length;
             byCat[c].attn = memRows(nev, { ...flt, cats: [c] }, 'only').length;
             has[c] = memRows(nev, { cats: [c] }, 'all').length > 0;
+        }
+        // Actividad recurrente: lo que se junta cuenta UNA vez por renglón, así «Ver N resultados» es exactamente lo que se ve en la lista (lo «por atender» y «has» no cambian)
+        const plan = recPlan(person, q);
+        if (plan) {
+            const gRows = groupedRows(person, q, flt, plan, ctx, nev);
+            if (gRows) for (const c of plan.cats) byCat[c].n = gRows.filter((ev) => ev.cat === c).length;
         }
         const attn = Object.values(byCat).reduce((s, c) => s + c.attn, 0);
         const total = Object.values(byCat).reduce((s, c) => s + c.n, 0) + attn;
@@ -307,6 +351,45 @@ module.exports = function registerEndActivityRoutes(app, deps) {
         const rows = [...store.list(person.id, o), ...memRows(memEvents(person), o, 'all')].sort(newestFirst).slice(0, cap);
         return finish(person, rows).map((ev) => { const out = { ...ev, params: moneyFree(ev.params) }; delete out.amountCents; delete out.steps; return out; });
     }
+
+    // ---- Mi perfil › «Actividad recurrente» (2026-12-22): la regla de la persona. Solo ELLA la lee y la cambia; una demo no la cambia (no está en la lista blanca de endDemoRules.js) ----
+    // Esta pantalla NO deja un renglón propio en Actividad (es un ajuste de la misma pantalla: sería ruido y se vería a sí misma); el observador no tiene regla para estas rutas.
+    const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+    const noLimit = (req, res, next) => next();
+    const mk = (windowMs, max, prefix) => (typeof rateLimit === 'function' ? rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `${prefix}${req.mi.person.id}` }) : noLimit);
+    const recRead = mk(60 * 1000, 60, 'arr');
+    const recSave = mk(15 * 60 * 1000, 120, 'ars');
+    const recBody = (e) => ({ minCount: e.minCount, custom: !!e.custom, kinds: e.kinds, minMin: groups.MIN_MIN, minMax: groups.MIN_MAX, minDefault: groups.MIN_DEFAULT });
+    // Los tipos que ELLA tiene (lo que ya hizo y se puede juntar, sin dinero), con cuántas veces; más lo que ya había elegido aunque hoy no tenga
+    app.get('/api/public/mi/activity/recurrence', secure, withPerson, recRead, (req, res) => {
+        if (!prefsStore) return res.status(404).json({ code: 'NOT_FOUND' });
+        const person = req.mi.person;
+        const e = prefsStore.effective(person.id);
+        const ctx = ctxFor(person);
+        const stored = store.list(person.id, { attn: 'all', limit: groups.SCAN_CAP, ctx });
+        const seen = new Map();
+        for (const ev of [...stored, ...memEvents(person)]) {
+            if (ev.attn || ev.amountCents != null || groups.noGroup(ev.kind) || !catOfKind(ev.kind)) continue;
+            seen.set(ev.kind, (seen.get(ev.kind) || 0) + 1);
+        }
+        for (const kind of Object.keys(e.kinds)) if (!seen.has(kind)) seen.set(kind, 0);
+        // Solo lo que ya se repite (2 o más veces) o lo que ella ya había elegido: lo que pasó una sola vez no tiene nada que juntar
+        const kinds = [...seen.entries()].filter(([kind, n]) => n >= 2 || has(e.kinds, kind)).map(([kind, n]) => { const cat = catOfKind(kind); const dflt = groups.defaultOn(cat); return { kind, cat, n, dflt, on: groups.isOn(e, kind, cat) }; })
+            .sort((a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat) || b.n - a.n || (a.kind < b.kind ? -1 : 1));
+        res.json({ ...recBody(e), types: kinds, partial: !!stored.capped });
+    });
+    app.put('/api/public/mi/activity/recurrence', secure, withPerson, recSave, (req, res) => {
+        if (!prefsStore) return res.status(404).json({ code: 'NOT_FOUND' });
+        const read = groups.readBody(req.body, (k) => prefsStore.kindOk(k));
+        if (read.code) return res.status(400).json({ code: read.code });
+        res.json(recBody(prefsStore.save(req.mi.person.id, read)));
+    });
+    // «Restablecer»: vuelve a lo de inicio
+    app.delete('/api/public/mi/activity/recurrence', secure, withPerson, recSave, (req, res) => {
+        if (!prefsStore) return res.status(404).json({ code: 'NOT_FOUND' });
+        prefsStore.erase(req.mi.person.id);
+        res.json(recBody(prefsStore.effective(req.mi.person.id)));
+    });
 
     // Un error en estas rutas nunca enseña detalles
     app.use('/api/public/mi/activity', (err, req, res, next) => { // eslint-disable-line no-unused-vars

@@ -41,6 +41,7 @@ const ICON = {
     next: svg('<path d="m9 6 6 6-6 6"/>'),
     layers: svg('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'),
     cal: svg('<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'),
+    repeat: svg('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'),
 };
 const FINAL = { adv_request: ['deducted', 'rejected', 'cancelled'], loan_request: ['paid', 'rejected', 'cancelled'], opp_interest: ['invested', 'declined', 'withdrawn'], inv_expense: ['invoiced', 'no_invoice'], inv_mail: ['stopped'], chk_punch: ['ok', 'voided'], chk_team_member: ['active', 'left', 'removed'], chk_team_invite: ['used', 'revoked', 'expired'], chk_tt: ['approved', 'rejected', 'cancelled'] };
 const PAGE = 30; const DOWNLOAD_PAGES = 50; // hasta 5,000 tarjetas por descarga
@@ -56,7 +57,7 @@ const TXT = {
         act_c_fin: 'Finanzas personales', act_c_inv: 'Facturas', act_c_adv: 'Adelantos', act_c_loan: 'Préstamos', act_c_opp: 'Inversiones', act_c_space: 'Plan Equipo', act_c_biz: 'Negocios', act_c_learn: 'Aprender', act_c_notes: 'Notas', act_c_cal: 'Calendario', act_c_tips: 'Consejos', act_c_conn: 'Conecta', act_c_acct: 'Mi perfil', act_c_dates: 'Celebración', act_c_note: 'Avisos', act_c_app: 'App en el celular', act_c_phr: 'Frase del día', act_c_upd: 'Actualizaciones',
         act_b_see: 'Ver', act_b_read: 'Leer', act_b_invoice: 'Pedir factura', act_b_space: 'Ver el espacio',
         act_go_fin: 'Ir a Finanzas personales', act_go_inv: 'Ir a Facturas', act_go_adv: 'Ir a Adelanto de quincena', act_go_loan: 'Ir a Préstamos', act_go_opp: 'Ir a Inversiones', act_go_space: 'Ir a Plan Equipo', act_go_biz: 'Ir a Servicios', act_go_learn: 'Ir a Aprender', act_go_notes: 'Ir a Notas', act_go_cal: 'Ir al Calendario', act_go_tips: 'Ir a Consejos', act_go_conn: 'Ir a Conecta', act_go_note: 'Ver mis avisos', act_go_acct: 'Ir a Cuenta',
-        act_detail: 'Detalle', act_private: 'Solo tú ves tu actividad. Los negocios no la ven.', act_back: 'Volver', act_facts: 'Datos',
+        act_detail: 'Detalle', act_rec_n: '{n} veces', act_rec_since: 'desde {date}', act_rec_each: 'Cada vez ({n})', act_rec_more: 'y {n} más', act_rec_last: 'Última vez', act_rec_hint: 'Lo juntamos en un solo renglón porque se repite. Tú eliges cuáles en Mi perfil.', act_rec_change: 'Cambiar en Mi perfil', act_private: 'Solo tú ves tu actividad. Los negocios no la ven.', act_back: 'Volver', act_facts: 'Datos',
         act_step_result: 'Resultado', act_pending: 'Pendiente',
         act_step_inv_created: 'Lo registraste', act_step_inv_requested: 'Pediste la factura', act_step_inv_invoiced: 'Te llegó la factura', act_step_inv_problem: 'La factura tuvo un problema', act_step_inv_no_invoice: 'Lo marcaste «sin factura»',
         act_step_mail_created: 'Pediste la factura por correo', act_step_mail_sent: 'Se mandó el correo', act_step_mail_stopped: 'El pedido terminó',
@@ -170,7 +171,7 @@ const TXT = {
         act_c_fin: 'Personal finances', act_c_inv: 'Invoices', act_c_adv: 'Advances', act_c_loan: 'Loans', act_c_opp: 'Investments', act_c_space: 'Team Plan', act_c_biz: 'Businesses', act_c_learn: 'Learn', act_c_notes: 'Notes', act_c_cal: 'Calendar', act_c_tips: 'Tips', act_c_conn: 'Connect', act_c_acct: 'My profile', act_c_dates: 'Celebration', act_c_note: 'Notices', act_c_app: 'App on the phone', act_c_phr: 'Phrase of the day', act_c_upd: 'Updates',
         act_b_see: 'View', act_b_read: 'Read', act_b_invoice: 'Request invoice', act_b_space: 'View the space',
         act_go_fin: 'Go to Personal finances', act_go_inv: 'Go to Invoices', act_go_adv: 'Go to Payday advance', act_go_loan: 'Go to Loans', act_go_opp: 'Go to Investments', act_go_space: 'Go to Team Plan', act_go_biz: 'Go to Services', act_go_learn: 'Go to Learn', act_go_notes: 'Go to Notes', act_go_cal: 'Go to Calendar', act_go_tips: 'Go to Tips', act_go_conn: 'Go to Connect', act_go_note: 'See my notices', act_go_acct: 'Go to Account',
-        act_detail: 'Details', act_private: 'Only you see your activity. Businesses do not.', act_back: 'Back', act_facts: 'Information',
+        act_detail: 'Details', act_rec_n: '{n} times', act_rec_since: 'since {date}', act_rec_each: 'Each time ({n})', act_rec_more: 'and {n} more', act_rec_last: 'Last time', act_rec_hint: 'We put it on a single line because it repeats. You choose which ones in My profile.', act_rec_change: 'Change in My profile', act_private: 'Only you see your activity. Businesses do not.', act_back: 'Back', act_facts: 'Information',
         act_step_result: 'Result', act_pending: 'Pending',
         act_step_inv_created: 'You saved it', act_step_inv_requested: 'You requested the invoice', act_step_inv_invoiced: 'The invoice arrived', act_step_inv_problem: 'The invoice had a problem', act_step_inv_no_invoice: 'You marked it «no invoice»',
         act_step_mail_created: 'You requested the invoice by email', act_step_mail_sent: 'The email was sent', act_step_mail_stopped: 'The request ended',
@@ -285,6 +286,8 @@ window.MiActivity = function MiActivity(H) {
         svcOn: (key) => svcActive(key),
         onChange: (ctx) => { if (ctx === 'cal') { const c = H.cal ? H.cal() : null; if (c && c.refilter) c.refilter(); } else refilter(); },
     });
+    // Actividad recurrente (2026-12-22): la pantalla Mi perfil › «Actividad recurrente» vive en mi-actrec.js (la regla de qué se junta en un renglón); sin ese archivo todo sale una por una como antes
+    const R = typeof window.MiActRec === 'function' ? window.MiActRec(H, { catText: (cat) => T(`act_c_${cat}`), icon: (key) => ICON[key] || '' }) : null;
     const fresh = () => ({ screen: 'list', view: 'list', viewLoaded: false, data: null, error: '', busy: false, more: false, moreError: '', sel: null, seq: 0, dl: false, badge: 0, badgeAt: 0, inflight: '', stale: false, scrollY: 0, ym: '', day: '', range: null, rseq: 0, jump: '', yr: '', yload: null, yseq: 0, ydata: {}, cmp: '', pick: false, same: null, sseq: 0 });
     let A = fresh();
     const visible = () => !!(S.token && S.me && !S.me.mustChange);
@@ -292,7 +295,7 @@ window.MiActivity = function MiActivity(H) {
     // El número de «Por atender» de la barra de abajo. Cada vez que la barra se pinta se vuelve a preguntar (como mucho cada 20 segundos), así un cambio en Cuenta › Notificaciones se nota sin recargar
     const badge = () => { if (!visible()) return 0; refreshBadge(false); return A.badge; };
     const tr = (key, fallback) => { const v = T(key); return v === key ? fallback : v; };
-    function reset() { A = fresh(); F.reset(); }
+    function reset() { A = fresh(); F.reset(); if (R) R.reset(); }
 
     // ---- formato: las fechas llegan en UTC y se muestran en la hora del aparato ----
     const valid = (iso) => !!iso && !Number.isNaN(Date.parse(iso));
@@ -633,7 +636,7 @@ window.MiActivity = function MiActivity(H) {
         let items = []; let before = ''; let truncated = false; let failed = '';
         try {
             for (let pages = 0; pages < MAX_PAGES; pages += 1) {
-                const q = new URLSearchParams({ ...base, since: lo, until: hi, limit: '100' }); if (before) q.set('before', before);
+                const q = new URLSearchParams({ ...base, since: lo, until: hi, limit: '100', group: 'day', tz: tzName() || 'UTC' }); if (before) q.set('before', before); // Día, Semana y Mes juntan lo que se repite DENTRO de cada día
                 const out = await H.api('GET', `/activity?${q.toString()}`);
                 if (seq !== A.rseq) return;
                 if (pages === 0) items = items.concat(out.attn || []);
@@ -753,7 +756,7 @@ window.MiActivity = function MiActivity(H) {
         try {
             let rows = []; let before = '';
             for (let i = 0; i < DOWNLOAD_PAGES; i += 1) {
-                const out = await H.api('GET', `/activity?${query({ limit: 100, ...(before ? { before } : {}), ...(bounds ? { since: bounds.lo, until: bounds.hi } : {}) })}`);
+                const out = await H.api('GET', `/activity?${query({ limit: 100, group: 'none', ...(before ? { before } : {}), ...(bounds ? { since: bounds.lo, until: bounds.hi } : {}) })}`);
                 if (i === 0) rows = rows.concat(out.attn || []);
                 rows = rows.concat(out.items || []);
                 before = out.next || '';
@@ -783,6 +786,10 @@ window.MiActivity = function MiActivity(H) {
     const tileIcon = (ev) => (ev.type === 'sv' ? ICON[ev.cat] || F.ICON.sv : F.ICON[ev.type] || ICON[ev.cat] || '');
     const tile = (ev, small) => `<span class="mi-act-tile${small ? ' sm' : ''}" data-t="${esc(ev.type || 'sv')}">${tileIcon(ev)}</span>`;
     const chipHtml = (chip) => (chip ? `<em class="mi-act-st ${esc(chip.tone)}">${esc(chip.text)}</em>` : '');
+    // Actividad recurrente (2026-12-22): lo que se repite sale en UN renglón con contador. `ev.rec` = { n, first, occ (las horas de cada vez, la más nueva primero), more }; la tarjeta está en la fecha de su ÚLTIMA vez
+    const recChip = (ev) => (ev.rec ? `<span class="mi-act-rec"><i aria-hidden="true">${ICON.repeat}</i>${esc(T('act_rec_n', { n: ev.rec.n }))}</span>` : '');
+    const shortDay = (iso) => (valid(iso) ? new Date(iso).toLocaleDateString(H.locale(), new Date(iso).getFullYear() === new Date().getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+    const recLine = (ev) => (ev.rec ? `<span class="mi-act-recl">${recChip(ev)}${ev.rec.first && dayKey(ev.rec.first) !== dayKey(ev.at) ? `<span>${esc(T('act_rec_since', { date: shortDay(ev.rec.first) }))}</span>` : ''}</span>` : '');
     function card(ev, showDate) {
         const d = describe(ev);
         const thisYear = new Date().getFullYear();
@@ -791,7 +798,7 @@ window.MiActivity = function MiActivity(H) {
             ? `<div class="mi-act-dt" aria-hidden="true"><span>${esc(monthShort(ev.at))}</span><b>${esc(when.getDate())}</b>${when.getFullYear() !== thisYear ? `<small>${esc(when.getFullYear())}</small>` : ''}</div>`
             : '<div class="mi-act-dt blank" aria-hidden="true"></div>';
         const go2 = d.btn && canGo(svcOf(ev)) ? `<button type="button" class="mi-act-go" data-act="act-go" data-key="${esc(ev.key)}">${esc(d.btn)}</button>` : '';
-        return `<div class="mi-act-ev">${dt}<div class="mi-act-card${ev.attn ? ' attn' : ''}"><button type="button" class="mi-act-main" data-act="act-open" data-key="${esc(ev.key)}">${tile(ev)}<span class="mi-act-txt"><small>${esc(catText(ev.cat))} · ${esc(timeText(ev.at))}<span class="mi-sr"> · ${esc(fullDate(ev.at))}</span></small><strong>${esc(d.title)}</strong>${d.detail || d.chip ? `<span class="mi-act-det">${esc(d.detail)}${d.detail && d.chip ? ' · ' : ''}${chipHtml(d.chip)}</span>` : ''}</span></button>${go2}</div></div>`;
+        return `<div class="mi-act-ev">${dt}<div class="mi-act-card${ev.attn ? ' attn' : ''}"><button type="button" class="mi-act-main" data-act="act-open" data-key="${esc(ev.key)}">${tile(ev)}<span class="mi-act-txt"><small>${esc(catText(ev.cat))} · ${esc(timeText(ev.at))}<span class="mi-sr"> · ${esc(fullDate(ev.at))}</span></small><strong>${esc(d.title)}</strong>${d.detail || d.chip ? `<span class="mi-act-det">${esc(d.detail)}${d.detail && d.chip ? ' · ' : ''}${chipHtml(d.chip)}</span>` : ''}${recLine(ev)}</span></button>${go2}</div></div>`;
     }
     function cards(list) {
         let last = '';
@@ -827,7 +834,7 @@ window.MiActivity = function MiActivity(H) {
     }
     function dayCard(byDay) {
         const day = A.day; const list = byDay[day] || [];
-        const rows = list.map((ev) => { const d = describe(ev); return `<button type="button" class="mi-act-drow" style="--c:${esc(typeColor(ev.type))}" data-act="act-open" data-key="${esc(ev.key)}"><i class="rb" aria-hidden="true"></i><span><b>${esc(d.title)}</b><small>${esc(catText(ev.cat))} · ${esc(timeText(ev.at))}${d.detail ? ` · ${esc(d.detail)}` : ''}</small></span></button>`; }).join('');
+        const rows = list.map((ev) => { const d = describe(ev); return `<button type="button" class="mi-act-drow" style="--c:${esc(typeColor(ev.type))}" data-act="act-open" data-key="${esc(ev.key)}"><i class="rb" aria-hidden="true"></i><span><b>${esc(d.title)}</b><small>${esc(catText(ev.cat))} · ${esc(timeText(ev.at))}${d.detail ? ` · ${esc(d.detail)}` : ''}</small>${recChip(ev)}</span></button>`; }).join('');
         const open = calOn() ? `<button type="button" class="mi-btn small ghost block" data-act="act-open-cal" data-day="${esc(day)}">${esc(T('act_open_cal'))}</button>` : '';
         return `<section class="mi-card mi-act-dcard" aria-live="polite"><div class="mi-act-dh"><h2>${esc(longDay(day))}</h2><span class="mi-act-pill">${esc(cnt(list.length))}</span></div>${rows || `<p class="mi-muted" style="margin:0">${esc(T('act_day_empty'))}</p>`}${open}</section>`;
     }
@@ -857,7 +864,7 @@ window.MiActivity = function MiActivity(H) {
         const r = A.range; const today = todayYmd(); const ws = monday(A.day);
         const rows = Array.from({ length: 7 }, (_, i) => {
             const d = addDay(ws, i); const list = r.byDay[d] || [];
-            const chips = list.slice(0, 2).map((ev) => `<span class="mi-act-wch" style="--c:${esc(typeColor(ev.type))}">${esc(describe(ev).title)}</span>`).join('') + (list.length > 2 ? `<span class="mi-act-wmore">${esc(T('act_more_n', { n: list.length - 2 }))}</span>` : '');
+            const chips = list.slice(0, 2).map((ev) => `<span class="mi-act-wch" style="--c:${esc(typeColor(ev.type))}">${esc(describe(ev).title)}${ev.rec ? ` ×${esc(ev.rec.n)}` : ''}</span>`).join('') + (list.length > 2 ? `<span class="mi-act-wmore">${esc(T('act_more_n', { n: list.length - 2 }))}</span>` : '');
             return `<button type="button" class="mi-act-wr${d === A.day ? ' sel' : ''}${d === today ? ' today' : ''}" data-act="act-day" data-day="${d}" aria-pressed="${d === A.day ? 'true' : 'false'}" aria-label="${esc(`${longDay(d)}: ${cnt(list.length)}`)}"><span class="mi-act-wl"><small>${esc(wdShort(d))}</small><b>${Number(d.slice(8, 10))}</b></span><span class="mi-act-wc">${chips}</span></button>`;
         }).join('');
         return `<div class="mi-act-wk" role="group" aria-label="${esc(T('act_week_aria'))}">${rows}</div>${dayCard(r.byDay)}${r.truncated ? `<p class="mi-muted">${esc(T('act_range_trunc'))}</p>` : ''}`;
@@ -865,7 +872,7 @@ window.MiActivity = function MiActivity(H) {
     // ---- Día: lo de ese día en orden de hora (la más temprana arriba) y, abajo, «Este día en otros años» ----
     function agendaRow(ev) {
         const d = describe(ev);
-        return `<div class="mi-act-agr" role="listitem" style="--c:${esc(typeColor(ev.type))}"><span class="mi-act-agh">${esc(timeText(ev.at))}</span><i class="mi-act-agd" aria-hidden="true"></i><button type="button" class="mi-act-agc" data-act="act-open" data-key="${esc(ev.key)}">${tile(ev, true)}<span class="mi-act-agt"><small>${esc(catText(ev.cat))}</small><b>${esc(d.title)}</b>${d.detail || d.chip ? `<em>${esc(d.detail)}${d.detail && d.chip ? ' · ' : ''}${chipHtml(d.chip)}</em>` : ''}</span></button></div>`;
+        return `<div class="mi-act-agr" role="listitem" style="--c:${esc(typeColor(ev.type))}"><span class="mi-act-agh">${esc(timeText(ev.at))}</span><i class="mi-act-agd" aria-hidden="true"></i><button type="button" class="mi-act-agc" data-act="act-open" data-key="${esc(ev.key)}">${tile(ev, true)}<span class="mi-act-agt"><small>${esc(catText(ev.cat))}</small><b>${esc(d.title)}</b>${d.detail || d.chip ? `<em>${esc(d.detail)}${d.detail && d.chip ? ' · ' : ''}${chipHtml(d.chip)}</em>` : ''}${recChip(ev)}</span></button></div>`;
     }
     const yearsAgo = (n) => (n > 0 ? (n === 1 ? T('act_oy_ago1') : T('act_oy_ago', { n })) : (n === -1 ? T('act_oy_ahead1') : T('act_oy_ahead', { n: -n })));
     function sameBlock() {
@@ -958,10 +965,11 @@ window.MiActivity = function MiActivity(H) {
         const tl = timeline(ev); const rows = facts(ev);
         const goBtn = canGo(svcOf(ev)) && T(`act_go_${svcOf(ev)}`) !== `act_go_${svcOf(ev)}` ? `<button type="button" class="mi-btn block" data-act="act-go" data-key="${esc(ev.key)}">${esc(T(`act_go_${svcOf(ev)}`))}</button>` : '';
         const tlHtml = tl ? `<ol class="mi-act-tl">${tl.map((s) => `<li class="mi-act-step ${esc(s.state)}"><i aria-hidden="true">${s.state === 'done' ? ICON.check : ''}</i><div><b>${esc(s.label)}</b><small>${esc(s.state === 'pending' ? T('act_pending') : (s.at ? `${fullDate(s.at)} · ${timeText(s.at)}` : ''))}</small></div></li>`).join('')}</ol>` : '';
+        const occHtml = ev.rec ? `<section class="mi-card mi-act-facts mi-act-occ"><h2>${esc(T('act_rec_each', { n: ev.rec.n }))}</h2><ol>${ev.rec.occ.map((at) => `<li><b>${esc(fullDate(at))}</b><span>${esc(timeText(at))}</span></li>`).join('')}</ol>${ev.rec.more > 0 ? `<p class="mi-muted">${esc(T('act_rec_more', { n: ev.rec.more }))}</p>` : ''}<p class="mi-muted">${esc(T('act_rec_hint'))}</p><button type="button" class="mi-btn ghost block" data-act="act-rec-open">${esc(T('act_rec_change'))}</button></section>` : '';
         const factsHtml = rows.length ? `<section class="mi-card mi-act-facts"><h2>${esc(T('act_facts'))}</h2><dl>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>` : '';
         return `<main class="mi-main mi-act mi-act-detail"><div class="mi-act-back"><button type="button" class="mi-act-backbtn" data-act="act-back" aria-label="${esc(T('act_back'))}">${ICON.back}</button><h1>${esc(T('act_detail'))}</h1></div>
-            <div class="mi-act-hero">${tile(ev)}<div><small>${esc(catText(ev.cat))} · ${esc(fullDate(ev.at))}, ${esc(timeText(ev.at))}</small><strong>${esc(d.title)}</strong>${ev.amountCents != null ? `<span class="mi-act-amt">${esc(money(ev.amountCents, (ev.params || {}).currency))}</span>` : ''}${d.chip ? `<span class="mi-act-det">${chipHtml(d.chip)}</span>` : ''}${!ev.amountCents && d.detail ? `<span class="mi-act-det">${esc(d.detail)}</span>` : ''}</div></div>
-            ${tlHtml}${factsHtml}${goBtn}<p class="mi-act-private">${esc(T('act_private'))}</p></main>`;
+            <div class="mi-act-hero">${tile(ev)}<div><small>${esc(catText(ev.cat))} · ${ev.rec ? `${esc(T('act_rec_last'))}: ` : ''}${esc(fullDate(ev.at))}, ${esc(timeText(ev.at))}</small><strong>${esc(d.title)}</strong>${ev.rec ? recLine(ev) : ''}${ev.amountCents != null ? `<span class="mi-act-amt">${esc(money(ev.amountCents, (ev.params || {}).currency))}</span>` : ''}${d.chip ? `<span class="mi-act-det">${chipHtml(d.chip)}</span>` : ''}${!ev.amountCents && d.detail ? `<span class="mi-act-det">${esc(d.detail)}</span>` : ''}</div></div>
+            ${tlHtml}${occHtml}${factsHtml}${goBtn}<p class="mi-act-private">${esc(T('act_private'))}</p></main>`;
     }
     const view = () => (A.screen === 'detail' && A.sel ? detailView() : listView());
 
@@ -994,6 +1002,7 @@ window.MiActivity = function MiActivity(H) {
         const el = typeof a === 'string' ? b : a;
         const val = el && el.dataset ? el.dataset.value : '';
         if (F.click(act, el)) return;
+        if (R && R.click(act, el)) return;
         switch (act) {
             case 'act-view': setView(val); break;
             case 'act-prev': case 'act-next': {
@@ -1022,12 +1031,13 @@ window.MiActivity = function MiActivity(H) {
             case 'act-back': { A.screen = 'list'; A.sel = null; H.render(); window.scrollTo(0, A.scrollY || 0); break; }
             case 'act-go': { const ev = findEv(el.dataset.key) || A.sel; if (ev) go(ev.cat === 'note' ? { service: 'note' } : ev.target); break; }
             case 'act-download': download(); break;
+            case 'act-rec-open': if (H.openMe) H.openMe('me-pf-rec'); break; // el detalle de una tarjeta juntada lleva a donde se elige qué se junta
             default: break;
         }
     }
     const submit = (form) => F.submit(form);
     const input = (event) => F.input(event);
-    const change = (event) => F.change(event);
+    const change = (event) => (R && R.change(event)) || F.change(event);
     // Teclado: Tab no se sale de la hoja de filtros mientras está abierta
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Tab' || !S.modal || S.modal.type !== 'act-sheet') return;
@@ -1038,6 +1048,6 @@ window.MiActivity = function MiActivity(H) {
         else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
-    return { visible, view, enter, badge, click, submit, input, change, afterMe, reset, modal: F.modal, openDay, describeCal, typeColor, filters: F };
+    return { visible, view, enter, badge, click, submit, input, change, afterMe, reset, rec: !!R, recView: () => (R ? R.view() : ''), recEnter: () => { if (R) R.enter(); }, modal: F.modal, openDay, describeCal, typeColor, filters: F };
 };
 })();

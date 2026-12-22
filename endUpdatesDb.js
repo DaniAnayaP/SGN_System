@@ -648,6 +648,18 @@ const SEEDS = [
         },
     },
     {
+        key: 'umbral-actividad-recurrente-2026-12-22', authorizedAt: '2026-12-22T19:30:00Z', liveAt: '2026-12-22T19:30:00Z', scopes: ['app2'],
+        title: { es: 'Actividad recurrente: lo que se repite sale una sola vez, con su contador', en: 'Recurring activity: what repeats shows just once, with its counter' },
+        what: {
+            es: 'En Actividad, lo que haces una y otra vez ahora puede salir en un solo renglón con su contador, por ejemplo «Cambiaste tu foto · 5 veces · desde 20 dic». Tocas el renglón y ves cada vez con su fecha y su hora. Tú decides qué se junta en Cuenta › Mi perfil › Actividad recurrente: eliges desde cuántas veces cuenta como recurrente (de 2 a 10) y qué tipos quieres ver una sola vez. De inicio solo se juntan lo de tu cuenta, la app en el celular y los avisos. Lo que lleva dinero nunca se junta ni lo que está por atender.',
+            en: 'In Activity, what you do again and again can now show on a single line with its counter, for example “You changed your photo · 5 times · since Dec 20”. Tap the line and you see every time with its date and hour. You decide what is put together in Account › My profile › Recurring activity: you choose from how many times it counts as recurring (2 to 10) and which kinds you want to see just once. At first only your account, the phone app and notices are put together. Anything with money is never put together, and neither is what needs your attention.',
+        },
+        benefits: {
+            es: ['Tu Actividad ya no se llena de lo mismo.', 'Tocas el renglón y ves cada vez con su fecha y su hora.', 'Tú eliges qué se junta y desde cuántas veces, y puedes volver a lo de inicio.', 'Los gastos, préstamos y lo por atender siempre se ven completos.'],
+            en: ['Your Activity no longer fills up with the same thing.', 'Tap the line and you see every time with its date and hour.', 'You choose what is put together and from how many times, and you can go back to the defaults.', 'Expenses, loans and anything needing your attention always show in full.'],
+        },
+    },
+    {
         key: 'umbral-checador-proximamente-2026-12-22', authorizedAt: '2026-12-22T19:00:00Z', liveAt: '2026-12-22T19:05:00Z', scopes: ['app2'],
         title: { es: 'Umbral: el Checador ya aparece en Servicios como «Próximamente»', en: 'Umbral: the Time clock now shows in Services as “Coming soon”' },
         what: {

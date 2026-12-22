@@ -41,9 +41,9 @@ const TXT = {
         pf_reco_more: 'Lo puedes apagar, descargar o borrar cuando quieras (Cuenta › Almacenamiento y datos). Todavía no se hacen recomendaciones: por ahora solo se guarda.',
         pf_legal_pending: 'Aviso de privacidad completo: [POR CONFIRMAR con el abogado]',
         pf_reco_on_done: 'Listo, prendimos tus recomendaciones.', pf_reco_off_done: 'Listo, apagamos tus recomendaciones.',
-        pf_data_title: 'Mis datos de «Sobre mí»', pf_data_hint: 'Descarga lo que contaste de ti o bórralo. También se borra junto con tu cuenta.',
+        pf_data_title: 'Mis datos de «Sobre mí»', pf_data_hint: 'Descarga lo que contaste de ti (y cómo ves tu actividad recurrente) o bórralo. También se borra junto con tu cuenta.',
         pf_dl: 'Descargar mis datos de «Sobre mí»', pf_dl_done: 'Descargamos tus datos de «Sobre mí».', pf_del: 'Borrar mis datos de «Sobre mí»',
-        pf_del_title: 'Borrar «Sobre mí»', pf_del_ask: 'Se borra todo lo que contaste de ti y se apaga el uso de tu perfil para recomendaciones. No se puede deshacer. Escribe tu PIN para confirmar.',
+        pf_del_title: 'Borrar «Sobre mí»', pf_del_ask: 'Se borra todo lo que contaste de ti, se apaga el uso de tu perfil para recomendaciones y tu «Actividad recurrente» vuelve a como venía. No se puede deshacer. Escribe tu PIN para confirmar.',
         pf_del_no: 'No, conservar', pf_del_yes: 'Sí, borrar', pf_del_done: 'Borramos tus datos de «Sobre mí».',
         pf_e_ABOUT_BIRTH: 'Revisa la fecha de nacimiento.', pf_e_ABOUT_STAGE: 'Elige una etapa de vida de la lista.', pf_e_ABOUT_TEXT: 'La ocupación, la ciudad o el estado son demasiado largos.',
         pf_e_ABOUT_TASTES: 'Puedes elegir hasta {n} gustos.', pf_e_ABOUT_OPTIN: 'No pudimos cambiar tus recomendaciones. Intenta de nuevo.', pf_e_ABOUT_EMPTY: 'No hay nada que guardar.',
@@ -85,9 +85,9 @@ const TXT = {
         pf_reco_more: 'You can turn it off, download it or delete it whenever you want (Account › Storage and data). No recommendations are made yet: for now it is only kept.',
         pf_legal_pending: 'Full privacy notice: [TO BE CONFIRMED with the lawyer]',
         pf_reco_on_done: 'Done, your recommendations are on.', pf_reco_off_done: 'Done, your recommendations are off.',
-        pf_data_title: 'My “About me” data', pf_data_hint: 'Download what you told us about you, or delete it. It is also deleted with your account.',
+        pf_data_title: 'My “About me” data', pf_data_hint: 'Download what you told us about you (and how you see your recurring activity), or delete it. It is also deleted with your account.',
         pf_dl: 'Download my “About me” data', pf_dl_done: 'We downloaded your “About me” data.', pf_del: 'Delete my “About me” data',
-        pf_del_title: 'Delete “About me”', pf_del_ask: 'Everything you told us about you is deleted and the use of your profile for recommendations is turned off. It cannot be undone. Type your PIN to confirm.',
+        pf_del_title: 'Delete “About me”', pf_del_ask: 'Everything you told us about you is deleted, the use of your profile for recommendations is turned off and your “Recurring activity” goes back to how it came. It cannot be undone. Type your PIN to confirm.',
         pf_del_no: 'No, keep it', pf_del_yes: 'Yes, delete', pf_del_done: 'We deleted your “About me” data.',
         pf_e_ABOUT_BIRTH: 'Check the date of birth.', pf_e_ABOUT_STAGE: 'Choose a life stage from the list.', pf_e_ABOUT_TEXT: 'The occupation, city or state is too long.',
         pf_e_ABOUT_TASTES: 'You can choose up to {n} interests.', pf_e_ABOUT_OPTIN: 'We could not change your recommendations. Try again.', pf_e_ABOUT_EMPTY: 'There is nothing to save.',
@@ -113,6 +113,7 @@ const IC = {
     check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
     chev: svg('<path d="M9 6l6 6-6 6"/>'),
     lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+    repeat: svg('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'),
     idcard: svg('<rect x="3" y="5" width="18" height="14" rx="2.2"/><circle cx="9" cy="11" r="2.1"/><path d="M5.8 16.2a3.4 3.4 0 0 1 6.4 0M14.5 10h3.5M14.5 13.5h2.5"/>'),
 };
 const DEFAULT_TASTES = ['food', 'cooking', 'music', 'movies', 'reading', 'sports', 'travel', 'nature', 'pets', 'tech', 'games', 'art', 'fashion', 'cars', 'home', 'finance', 'startups', 'wellness', 'family'];
@@ -148,6 +149,7 @@ window.MiProfile = function MiProfile(H) {
             list.push({ id: 'rfc', icon: 'idcard', title: T('pf_rfc'), sum: s && s.self ? `${s.self.label} · ${s.self.rfc}` : T('pf_rfc_none'), uses: T('pf_use_ents'), ok: s ? !!s.self : null });
             list.push({ id: 'ents', icon: 'receipt', title: T('pf_ents'), sum: s ? (s.active ? (s.max ? T('pf_ents_sum', { n: s.active, max: s.max }) : T('pf_ents_sum_one', { n: s.active })) : T('pf_ents_none')) : T('pf_ents_none'), uses: T('pf_use_ents'), ok: s ? (s.active > 0 ? true : 'opt') : null, count: false });
         }
+        if (m.rec) list.push({ id: 'rec', icon: 'repeat', title: T('pf_rec'), sum: T('pf_rec_sum'), uses: T('pf_use_rec'), ok: 'opt', count: false }); // Actividad recurrente (2026-12-22): opcional, no cuenta para el avance
         const v = S.me && S.me.verify;
         if (v && v.enabled) list.push({ id: 'phone', icon: 'phone', title: T('pf_phone'), sum: v.verified ? T('pf_phone_yes') : T('pf_phone_no'), uses: T('pf_use_phone'), ok: !!v.verified });
         return list;
@@ -189,12 +191,14 @@ window.MiProfile = function MiProfile(H) {
         const m = mods();
         if (part === 'invest' && !(m.opp && m.opp.pfOpen)) return false;
         if ((part === 'ents' || part === 'rfc') && !(m.inv && m.inv.pfOpen)) return false;
+        if (part === 'rec' && !m.rec) return false;
         if (!(opts && opts.keepBack)) P.back = back || '';
         if (part === 'basic') H.openMe('me-pf-basic');
         else if (part === 'about') { P.form = null; P.error = ''; H.openMe('me-pf-about'); loadAbout(); }
         else if (part === 'invest') { m.opp.pfOpen(); H.openMe('me-pf-invest'); }
         else if (part === 'ents') m.inv.pfOpen(!!(opts && opts.newForm), 'ents');
         else if (part === 'rfc') m.inv.pfOpen(!!(opts && opts.newForm), 'rfc');
+        else if (part === 'rec') H.openMe('me-pf-rec');
         else if (part === 'phone') H.openMe('me-security');
         else return false;
         return true;
@@ -271,7 +275,7 @@ window.MiProfile = function MiProfile(H) {
     // «Mis datos de Sobre mí»: solo si la persona guardó algo (o prendió el interruptor). Descargar y borrar siempre funcionan mientras haya sesión.
     function dataCard() {
         const a = S.me && S.me.about;
-        if (!a || !(a.hasData || a.optIn)) return '';
+        if (!a || !(a.hasData || a.optIn || a.recCustom)) return '';
         return `<section class="mi-card" id="mi-pf-mydata"><h2>${esc(T('pf_data_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('pf_data_hint'))}</p>
             <button type="button" class="mi-btn ghost block" data-act="pf-download">${esc(T('pf_dl'))}</button><button type="button" class="mi-btn danger block" data-act="pf-erase-ask">${esc(T('pf_del'))}</button></section>`;
     }

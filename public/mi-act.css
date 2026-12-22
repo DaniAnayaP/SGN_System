@@ -269,3 +269,31 @@
 .mi-act-cmr .n b { font-size: .8rem; }
 .mi-act-cmr .n s { text-decoration: none; font-size: .68rem; color: var(--mi-muted); }
 @media (max-width: 22rem) { .mi-act-seg.five { gap: .1rem; padding: .18rem; } .mi-act-seg.five button { font-size: .75rem; padding: 0 .1rem; } .mi-act-agr { grid-template-columns: 3rem .7rem minmax(0, 1fr); } .mi-act-oyy { flex-basis: 3.4rem; } .mi-act-grid.wk { grid-template-columns: 1.2rem repeat(7, minmax(0, 1fr)); } }
+
+/* ACTIVIDAD RECURRENTE (2026-12-22): el contador de lo que se repite (ícono + palabra, nunca solo color), el detalle «Cada vez» y la pantalla de Mi perfil donde se elige qué se junta */
+.mi-act-rec { display: inline-flex; align-items: center; gap: .3rem; max-width: 100%; vertical-align: top; font-weight: 700; font-size: .76rem; line-height: 1.25; border-radius: 999px; padding: .08rem .55rem .08rem .45rem; background: color-mix(in srgb, var(--mi-blue) 14%, var(--mi-card)); color: var(--mi-blue); border: 1px solid color-mix(in srgb, var(--mi-blue) 35%, var(--mi-card)); white-space: nowrap; }
+.mi-act-rec i { display: inline-grid; flex: 0 0 .85rem; width: .85rem; height: .85rem; }
+.mi-act-rec i svg { width: 100%; height: 100%; }
+.mi-act-recl { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .55rem; margin-top: .15rem; font-size: .8rem; color: var(--mi-muted); }
+.mi-act-drow > span .mi-act-rec, .mi-act-agt .mi-act-rec { justify-self: start; margin-top: .1rem; }
+.mi-act-occ ol { list-style: none; margin: .3rem 0 0; padding: 0; display: grid; }
+.mi-act-occ li { display: flex; justify-content: space-between; gap: .8rem; padding: .45rem 0; border-top: 1px solid var(--mi-line); font-size: .9rem; }
+.mi-act-occ li:first-child { border-top: 0; }
+.mi-act-occ li b { font-weight: 600; }
+.mi-act-occ li span { color: var(--mi-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mi-ar-intro h2, .mi-ar-cat h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.05rem; margin: 0 0 .25rem; }
+.mi-ar-intro h2 i, .mi-ar-cat h2 i { display: inline-grid; flex: 0 0 1.3rem; width: 1.3rem; height: 1.3rem; color: var(--mi-primary); }
+.mi-ar-intro h2 i svg, .mi-ar-cat h2 i svg { width: 100%; height: 100%; }
+.mi-ar-min h2 { font-size: 1.05rem; margin: 0 0 .35rem; }
+.mi-ar-step { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: .2rem 0 .5rem; }
+.mi-ar-btn { width: 3rem; height: 3rem; border-radius: 50%; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: 1.5rem; font-weight: 700; line-height: 1; cursor: pointer; }
+.mi-ar-btn:disabled { opacity: .4; cursor: not-allowed; }
+.mi-ar-btn:focus-visible, .mi-ar-row input:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-ar-val { min-width: 7rem; text-align: center; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mi-ar-h { font-size: 1.05rem; font-weight: 800; margin: .5rem 0 0; }
+.mi-ar-p { margin: 0 0 .1rem; }
+.mi-ar-cat { display: grid; gap: .1rem; }
+.mi-ar-row { padding: .5rem 0; border-top: 1px solid var(--mi-line); cursor: pointer; }
+.mi-ar-cat h2 + .mi-ar-row { border-top: 0; }
+.mi-ar-row input { width: 1.5rem; height: 1.5rem; }
+.mi-ar-money { margin: 0; }
