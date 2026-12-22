@@ -122,6 +122,7 @@ const TABLES = {
     ec_person_ticket_msgs: { action: WIPE, group: 'captures' },  // lo que se dijeron soporte y la persona en cada solicitud
     ec_person_ticket_files: { action: WIPE, group: 'captures' }, // las capturas que la persona agregó a una solicitud (JPEG sin datos de cámara)
     ec_person_events: { action: WIPE, group: 'captures' },       // Actividad (Daniel, 2026-12-14): el rastro de los cambios de su cuenta (PIN, sesiones, foto, ícono) y de los negocios que quitó; se va con la cuenta
+    ec_person_priority_marks: { action: WIPE, group: 'captures' }, // Inicio de Umbral (Daniel, 2026-12-22): lo que la persona eligió con el «⋮» (qué tan importante es cada renglón); se va con la cuenta
     ec_person_activity_prefs: { action: WIPE, group: 'captures' }, // Actividad recurrente (Daniel, 2026-12-22): la regla de cada persona (cuántas veces cuenta como recurrente y qué tipos ve una sola vez); se va con la cuenta
     ec_person_biz_sessions: { action: WIPE, group: 'captures' }, // las huellas de las sesiones de negocio que acuñó /mi, para cerrarlas al quitar un servicio o restablecer el PIN
     // Mi cartera de servicios (2026-12-11, pieza 2): Finanzas personales «Solo yo». Son datos de la PERSONA (movimientos, fotos de tickets, topes y metas); se van junto con la cuenta de persona.

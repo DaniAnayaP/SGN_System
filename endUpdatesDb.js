@@ -671,6 +671,18 @@ const SEEDS = [
             en: ['You already know the Time clock is on its way and what it will do.', 'You do not have to look for it: it will appear in the same place when it is ready.', 'Nothing of yours is saved while it is closed.'],
         },
     },
+    {
+        key: 'umbral-inicio-hoy-manana-2026-12-22', authorizedAt: '2026-12-22T20:30:00Z', liveAt: '2026-12-22T20:30:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: Inicio ahora separa Hoy, Mañana y Lo próximo, y los ordena por importancia', en: 'Umbral: Home now splits Today, Tomorrow and Coming up, sorted by importance' },
+        what: {
+            es: 'En Inicio, «Necesita tu atención» se juntó con «Hoy»: ahí ves lo de hoy ordenado en Urgente, Importante y No importante, y puedes filtrarlo con un botón. Abajo está «Mañana» y después «Lo próximo». Lo que se te pasó (un pago o una factura sin atender) sale arriba como «Atrasado». Umbral decide solo qué tan importante es cada cosa (por ejemplo, un pago que vence hoy es Urgente), y con el «⋮» de cada renglón tú puedes cambiarlo o volver a dejarlo en automático. Hoy y Mañana cambian a las 12 de la noche de tu hora.',
+            en: 'On Home, “Needs your attention” is now part of “Today”: you see today sorted into Urgent, Important and Not important, and you can filter it with one button. Below it are “Tomorrow” and then “Coming up”. Anything you missed (an unpaid bill or an invoice you did not handle) shows on top as “Overdue”. Umbral decides on its own how important each thing is (for example, a payment due today is Urgent), and with the “⋮” on each line you can change it or leave it automatic again. Today and Tomorrow change at midnight of your own time.',
+        },
+        benefits: {
+            es: ['Ves primero lo que no puede esperar.', 'Filtras lo de hoy por Urgente, Importante o No importante con un toque.', 'Si no estás de acuerdo con la importancia que puso Umbral, la cambias tú con el «⋮».', 'Tus pagos, citas, eventos, notas con fecha y fechas especiales están en un solo lugar.', 'Nada de lo que ya veías en Inicio se perdió: solo cambió de lugar.'],
+            en: ['You see first what cannot wait.', 'You filter today by Urgent, Important or Not important with one tap.', 'If you do not agree with the importance Umbral chose, you change it with the “⋮”.', 'Your payments, appointments, events, dated notes and special dates are in one place.', 'Nothing you used to see on Home was lost: it only moved.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

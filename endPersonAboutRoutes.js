@@ -11,7 +11,7 @@
 const epa = require('./endPersonAbout');
 
 module.exports = function registerEndPersonAboutRoutes(app, deps) {
-    const { rateLimit, endPersonAbout: store, endActivityPrefs: actPrefs, withPerson, secure, persons, verifyPassword } = deps;
+    const { rateLimit, endPersonAbout: store, endActivityPrefs: actPrefs, endPriority: prioMarks, withPerson, secure, persons, verifyPassword } = deps;
     // Guardar: 60 por cada 15 minutos por persona (se guarda al ir llenando). Borrar con PIN: 10 por cada 15 minutos (el PIN no se puede adivinar a golpes)
     const saveLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `ab${req.mi.person.id}` });
     const eraseLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `abx${req.mi.person.id}` });
@@ -37,7 +37,7 @@ module.exports = function registerEndPersonAboutRoutes(app, deps) {
     app.get('/api/public/mi/about/export', secure, withPerson, readLimiter, (req, res) => {
         const lang = String(req.query.lang || '').toLowerCase().startsWith('en') ? 'en' : 'es';
         res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="${lang === 'en' ? 'about-me' : 'sobre-mi'}.json"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
-        res.send(JSON.stringify({ exportedAt: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), ...store.exportAll(req.mi.person.id), ...(actPrefs ? actPrefs.exportAll(req.mi.person.id) : {}) }, null, 2));
+        res.send(JSON.stringify({ exportedAt: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), ...store.exportAll(req.mi.person.id), ...(actPrefs ? actPrefs.exportAll(req.mi.person.id) : {}), ...(prioMarks ? prioMarks.exportAll(req.mi.person.id) : {}) }, null, 2));
     });
     app.delete('/api/public/mi/about', secure, withPerson, eraseLimiter, async (req, res) => {
         const pin = typeof (req.body || {}).pin === 'string' ? req.body.pin : '';
@@ -51,6 +51,7 @@ module.exports = function registerEndPersonAboutRoutes(app, deps) {
         }
         store.erase(person.id);
         if (actPrefs) actPrefs.erase(person.id); // «Actividad recurrente» también es de Mi perfil: se borra junto
+        if (prioMarks) prioMarks.erase(person.id); // y lo que eligió con el «⋮» en el Inicio (importancia de cada renglón)
         res.json({ ok: true });
     });
 

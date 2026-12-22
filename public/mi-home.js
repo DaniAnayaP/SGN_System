@@ -9,6 +9,7 @@
 // Los montos solo se leen con la sesión de la persona (las mismas rutas que ya usan Finanzas y Facturas, con sus mismas puertas); nada nuevo sale del servidor. mi-home.js no hace nada por su cuenta: mi-app.js lo arma
 // (sin él, el Inicio de siempre).
 (function () {
+if (!window.MiPrio) return; // «Hoy · Mañana · Lo próximo» necesita mi-prio.js (sus reglas de importancia); sin él, mi-app.js usa el Inicio de siempre
 const TXT = {
     es: {
         hm_hide: 'Ocultar líneas y montos', hm_show: 'Mostrar líneas y montos', hm_daily: 'Del día',
@@ -97,7 +98,7 @@ const TXT = {
     },
 };
 const ORDER = ['finance', 'invoices', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'loans', 'invest', 'connect', 'gps']; // Consejos (2026-12-21) es el décimo: va junto a Calendario; Frases (2026-12-22) el undécimo, junto a Consejos; el anillo se reparte solo en 12 tramos
-const NEXT_DAYS = 30; const NEXT_MAX = 5; // «Lo próximo»: cuántos días hacia adelante se miran y cuántas filas se muestran
+const NEXT_DAYS = window.MiPrio.RULES.PROXIMO_DAYS; // «Lo próximo»: cuántos días hacia adelante se miran (la regla y el tope de filas viven en mi-prio.js)
 let N = ORDER.length; // cuántos servicios tiene el anillo (con el Checador personal abierto son uno más: syncOrder()): de aquí salen los tramos, las líneas y los «N de {t}»
 const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', notes: '#B7791F', calendar: '#2A62C9', training: '#0E7490', checador: '#1F6F78', tips: '#6B8E23', frases: '#4A5D7A', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B' };
 const SVG = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
@@ -118,9 +119,10 @@ const rawIcon = (logoHtml) => { const m = /<svg[\s\S]*<\/svg>/.exec(logoHtml || 
 
 window.MiHome = function MiHome(H) {
     const { S, T, esc } = H;
+    const P = window.MiPrio; const prio = P.create(H); // las reglas de importancia y las elecciones de la persona (mi-prio.js)
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     // lo que se leyó de Finanzas y Facturas para pintar el Inicio (solo en memoria; se borra al salir). undefined = todavía no se pide; null = no aplica
-    const HM = { fin: undefined, items: [], dues: [], cal: undefined, nextDone: false, nextChanged: false, inv: undefined, at: 0, busy: false, t0: 0, hide: null, page: 0, n: 0, anim: '', dockSig: '', dockOff: '', probe: null, view: null, svcs: [], pinned: false }; // svcs: los servicios que tienen vista (para saltar a uno desde su ficha de grupo). pinned: la barra chica de arriba está a la vista porque el anillo ya salió de la pantalla. view: cómo se ve el encabezado de la tarjeta (a|b|c). probe: arma las vistas de la tarjeta para medirlas. page: 0 = el anillo, 1…n = un servicio (en el orden de ORDER); n = cuántos servicios tienen vista
+    const HM = { fin: undefined, items: [], dues: [], cal: undefined, nextDone: false, nextChanged: false, inv: undefined, at: 0, busy: false, t0: 0, hide: null, page: 0, n: 0, anim: '', dockSig: '', dockOff: '', probe: null, view: null, svcs: [], pinned: false, open: { today: false, tomorrow: false, next: false }, day: '', sig: '', defs: null, rowIndex: new Map(), midT: 0, tickT: 0, keep: null }; // svcs: los servicios que tienen vista (para saltar a uno desde su ficha de grupo). open: «Ver N más» ya tocado en cada lista. day: el día (en la hora de la persona) con el que se pintó Hoy. sig: la huella de lo que se ve. defs: las fichas del último pintado. rowIndex: los renglones por llave. midT/tickT: los relojes de la medianoche y del minuto. keep: el botón que debe seguir con el foco aunque el Inicio se vuelva a pintar (se lee de nuevo cada pocos segundos). pinned: la barra chica de arriba está a la vista porque el anillo ya salió de la pantalla. view: cómo se ve el encabezado de la tarjeta (a|b|c). probe: arma las vistas de la tarjeta para medirlas. page: 0 = el anillo, 1…n = un servicio (en el orden de ORDER); n = cuántos servicios tienen vista
     const me = (svc) => (S.me && S.me.umbral && S.me.umbral[svc]) || null;
     const has = (svc) => !!(me(svc) && me(svc).access);
     const listed = (svc) => has(svc) || (svc === 'finance' && !!(H.fin && H.fin.visible())) || (svc === 'invoices' && !!(H.inv && H.inv.visible())) || (svc === 'spaces' && !!(S.me && S.me.spaces && S.me.spaces.visible));
@@ -166,14 +168,14 @@ window.MiHome = function MiHome(H) {
         } catch (e) { if (H.fail(e, true)) return false; HM.inv = HM.inv && HM.inv.ok ? HM.inv : { err: true }; }
         return true;
     }
-    // «Lo próximo» (Daniel, 2026-12-22). Los eventos de TU Calendario de hoy a 30 días: solo si el servicio está abierto para esta persona (si no, ni se pide). Si falla se queda lo que se tenía.
+    // «Hoy · Mañana · Lo próximo» (Daniel, 2026-12-22). Los eventos de TU Calendario y las notas con fecha de hoy a 30 días: solo si el servicio está abierto para esta persona (si no, ni se pide). Si falla se queda lo que se tenía.
     const calOn = () => !!(S.me && S.me.calendar && S.me.calendar.visible);
     async function loadCal() {
         if (!calOn()) { if (HM.cal !== null) HM.nextChanged = true; HM.cal = null; return true; }
         const today = ymdLocal(); const to = ymdLocal(new Date(Date.now() + NEXT_DAYS * 86400000));
         try {
-            const f = await H.api('GET', `/calendar/feed?from=${today}&to=${to}&today=${today}&tz=${new Date().getTimezoneOffset()}&layers=events`);
-            const rows = (f.items || []).filter((x) => x.layer === 'events' && x.day).map((x) => ({ id: x.id, title: String(x.title || ''), day: x.day, endDay: x.endDay || '', time: x.time || '', endTime: x.endTime || '', place: x.place || '' }));
+            const f = await H.api('GET', `/calendar/feed?from=${today}&to=${to}&today=${today}&tz=${new Date().getTimezoneOffset()}&layers=events,notes`);
+            const rows = (f.items || []).filter((x) => x.day && ((x.layer === 'events') || (x.layer === 'notes' && !x.done && x.kind !== 'done' && x.kind !== 'stepdone'))).map((x) => ({ layer: x.layer, id: x.id, itemId: x.itemId || '', title: String(x.title || ''), parent: String(x.parent || ''), day: x.day, endDay: x.endDay || '', time: x.time || '', endTime: x.endTime || '', place: x.place || '' }));
             if (JSON.stringify(rows) !== JSON.stringify(HM.cal)) HM.nextChanged = true;
             HM.cal = rows;
         } catch (e) { if (H.fail(e, true)) return false; if (HM.cal === undefined) HM.cal = null; }
@@ -195,7 +197,7 @@ window.MiHome = function MiHome(H) {
         try {
             const jobs = [];
             let other = 0; let alDid = false; HM.nextChanged = false;
-            if (ORDER.some((s) => listed(s)) || (S.me.links && S.me.links.length)) jobs.push(loadCal(), loadDates()); // «Lo próximo»: en paralelo con lo de Finanzas y Facturas (no frena a Inicio); quien aún no tiene servicios ni aliados ve los primeros pasos, no esta tarjeta
+            if (ORDER.some((s) => listed(s)) || (S.me.links && S.me.links.length)) jobs.push(loadCal(), loadDates(), prio.load(false).then((r) => { if (r.changed) HM.nextChanged = true; return r.ok; })); // «Hoy · Mañana · Lo próximo»: en paralelo con lo de Finanzas y Facturas (no frena a Inicio); quien aún no tiene servicios ni aliados ve los primeros pasos, no esta tarjeta
             if (listed('finance')) { jobs.push(loadFin()); other += 1; } else { HM.fin = null; HM.items = []; HM.dues = []; }
             if (listed('invoices')) { jobs.push(loadInv()); other += 1; } else HM.inv = null;
             // los aliados (para la tarjeta «Mis aliados»): mi-allies.js los pide como mucho cada 2 minutos; si no hay nada nuevo, no se repinta
@@ -252,6 +254,7 @@ window.MiHome = function MiHome(H) {
     }
     function after() {
         syncOrder();
+        if (HM.keep) { if (Date.now() > HM.keep.until) HM.keep = null; else if (!document.activeElement || document.activeElement === document.body) { const e = HM.keep.find(); if (e) e.focus({ preventScroll: true }); } }
         pin(); centerStrip(); syncStrips(); nudgeStrip();
         const hero = document.querySelector('.hm-hero[data-pager]'); if (!hero || !HM.probe) return;
         const probe = document.createElement('div');
@@ -270,7 +273,7 @@ window.MiHome = function MiHome(H) {
         N = ORDER.length; SPAN = 360 / N;
     }
     let rz = 0; window.addEventListener('resize', () => { window.cancelAnimationFrame(rz); rz = window.requestAnimationFrame(after); }); // al girar el aparato o cambiar el ancho, se vuelve a medir
-    function reset() { HM.fin = undefined; HM.items = []; HM.dues = []; HM.cal = undefined; HM.nextDone = false; HM.nextChanged = false; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.n = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; HM.probe = null; HM.svcs = []; HM.pinned = false; }
+    function reset() { HM.fin = undefined; HM.items = []; HM.dues = []; HM.cal = undefined; HM.nextDone = false; HM.nextChanged = false; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.n = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; HM.probe = null; HM.svcs = []; HM.pinned = false; HM.open = { today: false, tomorrow: false, next: false }; HM.day = ''; HM.sig = ''; HM.defs = null; HM.rowIndex = new Map(); HM.keep = null; stopTimers(); prio.st.marks = {}; prio.st.loaded = false; prio.st.at = 0; }
 
     // ---------- el anillo ----------
     const CX = 110; const R = 82; const SW = 32; let SPAN = 360 / N; const GAP = 6;
@@ -351,41 +354,6 @@ window.MiHome = function MiHome(H) {
     }
     const pillCls = (u) => (!u ? 'av' : ['open_all', 'contracted', 'trial'].includes(u.state) ? 'ok' : u.state === 'requested' ? 'wt' : ['trial_ended', 'contract_ended', 'rejected'].includes(u.state) ? 'wn' : u.state === 'not_ready' || u.state === 'closed' ? 'so' : 'av');
     const pill = (u) => `<span class="hm-pill hm-p-${pillCls(u)}">${esc(pillText(u))}</span>`;
-
-    // ---------- «Hoy» ----------
-    function todayItems(defs) {
-        const out = []; const sp = S.me && S.me.spaces;
-        const title = (svc) => ((defs.find((d) => d.id === svc) || {}).title || svc);
-        const opens = (svc) => ((defs.find((d) => d.id === svc) || {}).openAttrs || '');
-        const p = S.me && S.me.person;
-        if (p && p.showNext && Array.isArray(S.next)) for (const a of S.next.slice(0, 2)) out.push({ icon: ICON.cal, color: 'var(--mi-primary)', title: `${H.fmtDate(a.date)} · ${H.fmtTime(a.time)}`, sub: `${a.serviceName} · ${a.businessName}`, attrs: `data-act="open" data-id="${esc(String(a.linkId))}"` });
-        const inv = HM.inv;
-        if (listed('invoices') && inv && inv.ok && inv.open > 0) {
-            const sub = inv.overdue > 0 ? T(inv.overdue === 1 ? 'hm_t_inv_late1' : 'hm_t_inv_late', { n: inv.overdue }) : (inv.next ? T('hm_t_inv_next', { date: shortDate(inv.next) }) : '');
-            const tag = inv.overdue > 0 ? T('hm_tag_late') : (inv.nextDays !== null && inv.nextDays <= 3 ? (inv.nextDays <= 0 ? T('hm_tag_today') : T(inv.nextDays === 1 ? 'hm_tag_d1' : 'hm_tag_d', { n: inv.nextDays })) : '');
-            out.push({ icon: rawIcon((defs.find((d) => d.id === 'invoices') || {}).logo), color: COLOR.invoices, title: T(inv.open === 1 ? 'hm_t_inv1' : 'hm_t_inv', { n: inv.open }), sub, tag, tagWarn: true, attrs: opens('invoices') });
-        }
-        if (listed('finance') && HM.fin && HM.fin.ok) {
-            const today = ymdLocal();
-            for (const it of HM.items) {
-                const d = daysTo(it.due, today); const late = d < 0;
-                out.push({ icon: rawIcon((defs.find((x) => x.id === 'finance') || {}).logo), color: COLOR.finance, title: T('hm_t_debt', { name: it.name }), subHtml: esc(T(late ? 'hm_t_debt_late' : 'hm_t_debt_due', { date: '\u0001', amt: '\u0002' })).replace('\u0001', esc(shortDate(it.due))).replace('\u0002', amt(it.remainingCents, HM.fin.cur)), tag: late ? T('hm_tag_late') : d <= 7 ? (d === 0 ? T('hm_tag_today') : T(d === 1 ? 'hm_tag_d1' : 'hm_tag_d', { n: d })) : '', tagWarn: true, attrs: opens('finance') });
-            }
-        }
-        const tr = S.me && S.me.training; const invites = listed('training') && tr ? Number(tr.invites) || 0 : 0; // las invitaciones de capacitación sin responder (lo que /me ya trae; nunca el nombre de un plan)
-        if (invites > 0) out.push({ icon: rawIcon((defs.find((d) => d.id === 'training') || {}).logo), color: COLOR.training, title: T(invites === 1 ? 'hm_t_trn1' : 'hm_t_trn', { n: invites }), sub: T('hm_t_trn_s'), tag: T('hm_tag_new'), tagWarn: true, attrs: opens('training') });
-        for (const svc of ORDER) {
-            const u = me(svc);
-            if (u && u.state === 'trial' && u.daysLeft !== null && u.daysLeft !== undefined && u.daysLeft <= 7) out.push({ icon: rawIcon((defs.find((d) => d.id === svc) || {}).logo), color: COLOR[svc], title: T('hm_t_trial', { svc: title(svc) }), sub: T(u.daysLeft === 1 ? 'hm_t_trial_d1' : 'hm_t_trial_d', { n: u.daysLeft }), attrs: `data-act="um-sub" data-svc="${svc}"` });
-        }
-        if (listed('spaces') && sp && Number(sp.notices) > 0) out.push({ icon: rawIcon((defs.find((d) => d.id === 'spaces') || {}).logo), color: COLOR.spaces, title: T(sp.notices === 1 ? 'hm_t_space1' : 'hm_t_space', { n: sp.notices }), sub: T('hm_t_space_s'), attrs: opens('spaces') });
-        return out.slice(0, 6);
-    }
-    function todayCard(items) {
-        if (!items.length) return '';
-        const row = (r) => `<button type="button" class="hm-row" ${r.attrs}><span class="hm-d" style="--svc:${r.color}">${r.icon}</span><span class="hm-rt"><b>${esc(r.title)}</b><span>${r.subHtml || esc(r.sub || '')}</span></span>${r.tag ? `<u class="hm-tag">${esc(r.tag)}</u>` : `<span class="hm-ch">${ICON.chev}</span>`}</button>`;
-        return `<section id="hm-today" class="hm-sec hm-attn" aria-labelledby="hm-today-t"><div class="hm-sl"><span id="hm-today-t">${esc(T('hm_attn_t'))}</span><em>${items.length}</em></div><div class="hm-card">${items.map(row).join('')}</div></section>`; // «Necesita tu atención» (Daniel, 2026-12-21): lo de «Hoy», con el aviso en ámbar; solo sale si hay algo
-    }
 
     // ---------- tarjetas de cada servicio ----------
     const smallLogo = (d) => d.logo;
@@ -571,78 +539,188 @@ window.MiHome = function MiHome(H) {
         return `<section class="hm-hero hm-k${anim ? ` hm-in-${anim}` : ''}" data-pager="1" style="--svc:${COLOR[d.id]}" aria-label="${esc(d.title)}"><div class="hm-top"><button type="button" id="mi-hm-back" class="hm-back" data-act="home-page" data-page="0" aria-label="${esc(T('hm_k_back_aria'))}">${BACK}</button><button type="button" class="hm-ov hm-ovs hm-ovb" data-act="home-page" data-page="0" aria-label="${esc(T('hm_k_back_aria'))}"><i aria-hidden="true"></i><span>${esc(d.title)}</span></button>${eye}</div>${kpiCard(d)}${pagerBar(page, defs, kSvcs)}</section>`;
     }
 
-    // «Lo próximo» (Daniel, 2026-12-22): lo que viene, ordenado por día y abajo del anillo. Reúne lo que Inicio ya sabe: la celebración de hoy y las que vienen, tus fechas especiales, los eventos de tu Calendario,
-    // las citas que no caben en «Necesita tu atención», los pagos de Finanzas que vencen más adelante y las fechas límite de Capacitación. No repite lo de «Necesita tu atención». Máximo 5 filas.
+    // ---------- HOY · MAÑANA · LO PRÓXIMO, con importancia (Daniel, 2026-12-22: «ver así como Hoy y poder filtrar por urgente / importante / no importante… y abajo lo de mañana, y después ya lo próximo») ----------
+    // «Necesita tu atención» ya NO es un bloque aparte: lo de hoy sube a «Hoy» (lo urgente, primero) y lo que ya se atrasó (tenía una acción y no se hizo: pagos, facturas, Capacitación) va en «Atrasado», justo arriba de «Hoy».
+    // Reúne lo que Inicio ya sabe: tus citas con aliados, las facturas por pedir, los pagos de Finanzas, las invitaciones y fechas límite de Capacitación, las pruebas que terminan, los avisos de Plan Equipo, las fechas festivas
+    // y tus fechas especiales, y los eventos y notas con fecha de tu Calendario. Cada renglón dice de dónde viene, cuándo y qué tan importante es (ícono + palabra). La importancia automática vive en mi-prio.js; la persona manda con el «⋮».
+    // «Hoy» y «Mañana» cambian a las 12 de la noche de SU hora. Los montos siguen la regla de siempre (el ojito los esconde).
     const wkDay = (ymd) => { const t = utc(ymd); if (Number.isNaN(t)) return ''; const w = new Date(t).toLocaleDateString(lang(), { weekday: 'short', timeZone: 'UTC' }).replace('.', ''); return w ? w.charAt(0).toUpperCase() + w.slice(1) : ''; };
-    function dayLabel(date, today) {
-        const d = daysTo(date, today);
-        if (d <= 0) return { text: T('hm_tag_today'), cls: ' today' };
-        if (d === 1) return { text: T('hm_n_tom'), cls: ' soon' };
-        if (d <= 7) return { text: T('hm_n_in', { n: d }), cls: ' soon' };
-        return { text: `${wkDay(date)} ${shortDate(date)}`.trim(), cls: '' };
-    }
+    const dateLabel = (ymd) => `${wkDay(ymd)} ${shortDate(ymd)}`.trim();
     const SPARK = SVG('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>');
-    function nextRows(defs) {
-        const today = ymdLocal(); const out = [];
+    const safe = (v) => String(v == null ? '' : v).replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 34); // las llaves de las elecciones solo llevan letras, números y _ . -
+    const rel = (m) => (m < 60 ? T('hp_in_min', { n: Math.max(1, m) }) : m % 60 === 0 ? T('hp_in_h', { h: m / 60 }) : T('hp_in_hm', { h: Math.floor(m / 60), m: m % 60 }));
+    function agendaRows(defs, now) {
+        const today = now.today; const rows = [];
+        const nowHm = `${String(Math.floor(now.min / 60)).padStart(2, '0')}:${String(now.min % 60).padStart(2, '0')}`;
         const logo = (svc) => rawIcon((defs.find((d) => d.id === svc) || {}).logo);
         const opens = (svc) => ((defs.find((d) => d.id === svc) || {}).openAttrs || '');
-        const nowHm = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
-        // (a) fechas festivas de hoy y las que vienen + tus fechas especiales (lo trae mi-dates.js)
+        const svcTitle = (svc) => ((defs.find((d) => d.id === svc) || {}).title || svc);
+        const p = S.me && S.me.person;
+        // (a) las citas con tus aliados
+        if (p && p.showNext && Array.isArray(S.next)) for (const a of S.next) {
+            if (!a.date || a.date < today) continue;
+            if (a.date === today && (a.endTime || a.time) && (a.endTime || a.time) < nowHm) continue; // la de hoy que ya pasó, ya no cuenta (lo que ya pasó no se muestra)
+            rows.push({ key: `appt:${safe(a.linkId)}:${safe(a.appointmentId || `${a.date}${a.time}`)}`, kind: 'appt', ord: 2, date: a.date, time: a.time || '', endTime: a.endTime || '', icon: ICON.cal, color: 'var(--mi-primary)', title: `${a.serviceName} · ${a.businessName}`, src: T('hp_src_appt'), attrs: `data-act="open" data-id="${esc(String(a.linkId))}"` });
+        }
+        // (b) Facturas: un solo renglón con lo que falta por pedir (si ya venció alguna, va en «Atrasado»)
+        const inv = HM.inv;
+        if (listed('invoices') && inv && inv.ok && inv.open > 0) {
+            const late = inv.overdue > 0 || !!(inv.next && inv.next < today); const near = !late && !!inv.next && daysTo(inv.next, today) <= NEXT_DAYS; // sin fecha límite a la vista, las facturas por pedir se quedan en «Hoy» (nada se pierde)
+            rows.push({ key: 'inv:open', kind: 'inv', ord: 3, date: near ? inv.next : today, late, noDeadline: !late && !near, noDate: true, icon: logo('invoices'), color: COLOR.invoices, title: T(inv.open === 1 ? 'hm_t_inv1' : 'hm_t_inv', { n: inv.open }), src: svcTitle('invoices'), detail: late ? T(inv.overdue === 1 ? 'hm_t_inv_late1' : 'hm_t_inv_late', { n: inv.overdue }) : (inv.next ? T('hm_t_inv_next', { date: shortDate(inv.next) }) : ''), attrs: opens('invoices') });
+        }
+        // (c) Finanzas: pagos que vencen (los dos más urgentes, con los vencidos, y los de los próximos 30 días); con el ojito cerrado el monto se esconde
+        if (listed('finance') && HM.fin && HM.fin.ok) {
+            for (const it of [...HM.items, ...HM.dues]) {
+                if (!it.due) continue;
+                const d = daysTo(it.due, today); if (d > NEXT_DAYS) continue;
+                const when = d < 0 ? T('hp_duelate', { date: shortDate(it.due) }) : d === 0 ? T('hp_due0') : T('hp_dueon', { date: shortDate(it.due) });
+                rows.push({ key: `fin:${safe(it.id)}`, kind: 'pay', ord: 3, date: it.due, late: d < 0, noDate: true, icon: logo('finance'), color: COLOR.finance, title: T('hm_t_debt', { name: it.name }), src: svcTitle('finance'), detailHtml: `${esc(when)} · ${amt(it.remainingCents, HM.fin.cur)}`, attrs: opens('finance') });
+            }
+        }
+        // (d) Capacitación: invitaciones sin responder (sin fecha: van en «Hoy») y fechas límite (por plan y por día; nunca el nombre de una actividad)
+        const tr = S.me && S.me.training; const invites = listed('training') && tr ? Number(tr.invites) || 0 : 0;
+        if (invites > 0) rows.push({ key: 'trn:invites', kind: 'invite', ord: 4, date: today, icon: logo('training'), color: COLOR.training, title: T(invites === 1 ? 'hm_t_trn1' : 'hm_t_trn', { n: invites }), src: svcTitle('training'), detail: T('hm_t_trn_s'), attrs: opens('training') });
+        if (listed('training') && tr && Array.isArray(tr.upcoming)) {
+            for (const u of tr.upcoming) {
+                if (!u.due) continue;
+                const d = daysTo(u.due, today); if (d > NEXT_DAYS) continue;
+                rows.push({ key: `trn:${safe(u.planId)}:${u.due}`, kind: 'trn', ord: 3, date: u.due, late: d < 0, icon: logo('training'), color: COLOR.training, title: u.plan, src: svcTitle('training'), detail: T(u.n === 1 ? 'hm_n_trn1' : 'hm_n_trn', { n: u.n }), attrs: opens('training') });
+            }
+        }
+        // (e) las pruebas que terminan en una semana o menos
+        for (const svc of ORDER) {
+            const u = me(svc);
+            if (u && u.state === 'trial' && u.daysLeft !== null && u.daysLeft !== undefined && u.daysLeft <= 7) {
+                const n = Math.max(0, Number(u.daysLeft) || 0);
+                rows.push({ key: `trial:${svc}`, kind: 'trial', ord: 4, date: P.addDays(today, n), noDate: true, icon: logo(svc), color: COLOR[svc], title: T('hm_t_trial', { svc: svcTitle(svc) }), detail: T(u.daysLeft === 1 ? 'hm_t_trial_d1' : 'hm_t_trial_d', { n: u.daysLeft }), attrs: `data-act="um-sub" data-svc="${svc}"` });
+            }
+        }
+        // (f) los avisos nuevos de Plan Equipo (sin fecha: van en «Hoy»)
+        const sp = S.me && S.me.spaces;
+        if (listed('spaces') && sp && Number(sp.notices) > 0) rows.push({ key: 'spaces:notices', kind: 'spaces', ord: 4, date: today, icon: logo('spaces'), color: COLOR.spaces, title: T(sp.notices === 1 ? 'hm_t_space1' : 'hm_t_space', { n: sp.notices }), detail: T('hm_t_space_s'), attrs: opens('spaces') });
+        // (g) fechas festivas de hoy y las que vienen + tus fechas especiales (lo trae mi-dates.js)
         const D = H.dates && H.dates();
         if (D && D.homeRows) {
             let fest = 0; // de las festivas que vienen solo caben 2 (para que no tapen tus eventos); las de hoy y las tuyas siempre entran
             for (const r of D.homeRows(today, NEXT_DAYS)) {
                 if (!r.own && r.date !== today) { if (fest >= 2) continue; fest += 1; }
                 const counter = r.days > 1 && r.dayIndex ? T('dt_counter_s', { unit: T(r.unit === 'night' ? 'dt_unit_night' : 'dt_unit_day'), i: r.dayIndex, n: r.days }) : '';
-                const sub = counter || (r.own ? T('hm_n_own') : (r.days > 1 ? T('hm_n_fest_d', { n: r.days }) : T('hm_n_fest')));
-                out.push({ date: r.date, ord: r.own ? 0 : 1, key: '', icon: SPARK, color: 'var(--mi-primary)', title: r.name, sub, attrs: `data-act="dt-see" data-source="${esc(r.source)}" data-ref="${esc(r.ref)}"` });
+                rows.push({ key: `dt:${safe(r.source)}:${safe(r.ref)}:${r.date}`, kind: r.own ? 'own' : 'fest', ord: r.own ? 0 : 1, date: r.date, icon: SPARK, color: 'var(--mi-primary)', title: r.name, detail: counter || (r.own ? T('hm_n_own') : (r.days > 1 ? T('hm_n_fest_d', { n: r.days }) : T('hm_n_fest'))), attrs: `data-act="dt-see" data-source="${esc(r.source)}" data-ref="${esc(r.ref)}"` });
             }
         }
-        // (b) eventos de tu Calendario (solo si el servicio está abierto: si no, HM.cal es null y no hay nada que mostrar)
+        // (h) eventos y notas con fecha de tu Calendario (solo si el servicio está abierto: si no, HM.cal es null y no hay nada que mostrar)
         if (calOn() && Array.isArray(HM.cal)) {
             for (const e of HM.cal) {
                 const last = e.endDay && e.endDay > e.day ? e.endDay : e.day;
                 if (last < today) continue;
                 const date = e.day < today ? today : e.day;
-                if (date === today && last === today && (e.endTime || e.time) && (e.endTime || e.time) < nowHm) continue; // el de hoy que ya pasó, ya no es «lo próximo»
-                const when = e.time ? (e.endTime ? `${H.fmtTime(e.time)} – ${H.fmtTime(e.endTime)}` : H.fmtTime(e.time)) : T('hm_n_allday');
-                out.push({ date, ord: 2, key: e.time || '00:00', icon: ICON.cal, color: COLOR.calendar, title: e.title || T('hm_next_t'), sub: e.place ? `${when} · ${e.place}` : when, attrs: `data-act="home-next-cal" data-day="${esc(date)}"` });
+                if (date === today && last === today && (e.endTime || e.time) && (e.endTime || e.time) < nowHm) continue; // el de hoy que ya pasó, ya no cuenta
+                const note = e.layer === 'notes';
+                rows.push({ key: note ? `note:${safe(e.id)}:${safe(e.itemId)}:${e.day}` : `cal:${safe(e.id)}:${e.day}`, kind: note ? 'note' : 'event', ord: 2, date, time: e.time, endTime: e.endTime, allDay: !note && !e.time, icon: note ? (logo('notes') || ICON.cal) : ICON.cal, color: note ? COLOR.notes : COLOR.calendar, title: e.title || T('hm_next_t'), src: svcTitle(note ? 'notes' : 'calendar'), detail: note ? (e.parent || '') : (e.place || ''), attrs: `data-act="home-next-cal" data-day="${esc(date)}"` });
             }
         }
-        // (c) las citas con tus aliados que no caben en «Necesita tu atención» (ahí van las dos primeras)
-        const p = S.me && S.me.person;
-        if (p && p.showNext && Array.isArray(S.next)) for (const a of S.next.slice(2, 5)) {
-            if (!a.date || a.date < today) continue;
-            out.push({ date: a.date, ord: 2, key: a.time || '00:00', icon: ICON.cal, color: 'var(--mi-primary)', title: `${a.serviceName} · ${a.businessName}`, sub: a.time ? H.fmtTime(a.time) : '', attrs: `data-act="open" data-id="${esc(String(a.linkId))}"` });
-        }
-        // (d) Finanzas: pagos que vencen en los próximos 30 días y aún no son urgentes (los dos más urgentes ya están arriba); con el ojito cerrado el monto se esconde
-        if (listed('finance') && HM.fin && HM.fin.ok) {
-            for (const it of HM.dues) out.push({ date: it.due, ord: 3, key: '', icon: logo('finance'), color: COLOR.finance, title: T('hm_t_debt', { name: it.name }), subHtml: esc(T('hm_t_debt_due', { date: '\u0001', amt: '\u0002' })).replace('\u0001', esc(shortDate(it.due))).replace('\u0002', amt(it.remainingCents, HM.fin.cur)), attrs: opens('finance') });
-        }
-        // (e) Capacitación: por plan y por día, cuántas actividades vencen (nunca el nombre de una actividad)
-        const tr = S.me && S.me.training;
-        if (listed('training') && tr && Array.isArray(tr.upcoming)) {
-            for (const u of tr.upcoming) {
-                if (!u.due || u.due < today || daysTo(u.due, today) > NEXT_DAYS) continue;
-                out.push({ date: u.due, ord: 3, key: '', icon: logo('training'), color: COLOR.training, title: u.plan, sub: T(u.n === 1 ? 'hm_n_trn1' : 'hm_n_trn', { n: u.n }), attrs: opens('training') });
-            }
-        }
-        out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.ord - b.ord) || String(a.key).localeCompare(String(b.key))));
-        return out.slice(0, NEXT_MAX).map((r) => ({ ...r, when: dayLabel(r.date, today) }));
+        return rows;
     }
+    // Todo lo del Inicio ya clasificado: { now, ag: { late, today, tomorrow, next } } (con la importancia de cada renglón: la que la persona eligió o, si no, la automática)
+    function agendaOf(defs) {
+        const now = P.nowOf();
+        return { now, ag: P.build(agendaRows(defs, now), prio.marks(), now) };
+    }
+    // La línea de abajo del título de cada renglón: de dónde viene · lo que es · el día (si no es hoy ni mañana) · la hora
+    function rowSub(r, bucket, now) {
+        const parts = [];
+        if (r.src) parts.push(esc(r.src));
+        if (r.detailHtml) parts.push(r.detailHtml); else if (r.detail) parts.push(esc(r.detail));
+        if (!r.noDate && (bucket === 'next' || bucket === 'late')) {
+            const d = daysTo(r.date, now.today);
+            parts.push(esc(bucket === 'next' && d <= 7 ? `${dateLabel(r.date)} · ${T('hp_rel_days', { n: d })}` : dateLabel(r.date)));
+        }
+        if (r.time) {
+            let s = r.endTime ? `${H.fmtTime(r.time)} – ${H.fmtTime(r.endTime)}` : H.fmtTime(r.time);
+            if (bucket === 'today') { const m = P.minutesLeft(r, now); if (m !== null && m <= 0) s += ` (${T('hp_now')})`; else if (m !== null && m < P.RULES.URGENT_MINUTES) s += ` (${rel(m)})`; }
+            parts.push(esc(s));
+        } else if (r.allDay) parts.push(esc(T('hm_n_allday')));
+        return parts.join(' · ');
+    }
+    const lvCls = (lv) => (lv === 'urgent' ? 'u' : lv === 'important' ? 'i' : 'n');
+    const lvTag = (lv) => `<em class="hp-pr ${lvCls(lv)}">${P.ICON[lv]}${esc(T(`hp_lv_${lv}`))}</em>`;
+    function agRow(r, bucket, now) {
+        const tags = `${bucket === 'late' ? `<em class="hp-lt">${P.ICON.late}${esc(T('hp_late'))}</em>` : ''}${lvTag(r.level)}${r.manual ? `<em class="hp-mn">${P.ICON.pen}${esc(T('hp_manual'))}</em>` : ''}`;
+        return `<div class="hp-row"><button type="button" class="hp-main" ${r.attrs || ''}><span class="hm-d" style="--svc:${r.color}">${r.icon || ''}</span><span class="hm-rt"><b>${esc(r.title)}</b><span>${rowSub(r, bucket, now)}</span><span class="hp-tags">${tags}</span></span></button>`
+            + `<button type="button" class="hp-dots" data-act="home-prio" data-key="${esc(r.key)}" aria-haspopup="dialog" aria-label="${esc(T('hp_dots_aria', { title: r.title }))}">${P.ICON.dots}</button></div>`;
+    }
+    const agCard = (rows, bucket, now) => `<div class="hm-card hp-list">${rows.map((r) => agRow(r, bucket, now)).join('')}</div>`;
+    // una lista con su tope: hasta `max` renglones (lo Urgente siempre entra) y «Ver N más», que abre el resto ahí mismo
+    function capped(sec, rows, max, bucket, now) {
+        const c = P.cap(rows, max, false); const open = !!HM.open[sec] && c.hidden > 0;
+        const btn = c.hidden > 0 ? `<button type="button" class="hp-more" data-act="home-more" data-sec="${sec}" aria-expanded="${open ? 'true' : 'false'}">${esc(open ? T('hp_less') : T('hp_more', { n: c.hidden }))}</button>` : '';
+        return `${agCard(open ? rows : c.shown, bucket, now)}${btn}`;
+    }
+    const emptyCard = (title, sub, btn) => `<div class="hm-card hm-nonext hp-empty"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${btn || ''}</div>`;
+    // el filtro de «Hoy» se recuerda SOLO durante el día (al día siguiente vuelve a «Todo»)
+    function curFlt(today) { const [f, d] = String(H.store.get('homeFlt', '')).split('|'); return d === today && P.LEVELS.includes(f) ? f : 'all'; }
+    function hoySection(A) {
+        const { now, ag } = A; const flt = curFlt(now.today); const c = P.counts(ag.today); const list = P.filtered(ag.today, flt);
+        const head = `<div class="hm-sl"><span id="hp-hoy-t">${esc(T('hm_today'))} · ${esc(dateLabel(now.today))}</span>${c.all || HM.nextDone ? `<em>${c.all}</em>` : ''}</div>`;
+        const chips = c.all ? `<div class="hp-flt" role="group" aria-label="${esc(T('hp_f_aria'))}">${P.FILTERS.map((f) => `<button type="button" class="hp-fc f-${f}" data-act="home-flt" data-f="${f}" aria-pressed="${flt === f}"><span class="hp-fi">${P.ICON[f]}</span><span>${esc(T(`hp_f_${f}`))}</span><em>${c[f]}</em></button>`).join('')}</div>` : '';
+        let body;
+        if (!c.all) body = !HM.nextDone ? `<div class="hm-card hm-skel" aria-hidden="true"><span></span><span></span></div>` : emptyCard(T('hp_none_today'), T('hp_none_today_s'));
+        else if (!list.length) { body = emptyCard(T(`hp_nof_${flt}`), T(c.all === 1 ? 'hp_nof_rest1' : 'hp_nof_rest', { n: c.all }), `<button type="button" class="mi-btn ghost hp-all" data-act="home-flt" data-f="all">${esc(T('hp_nof_all'))}</button>`); }
+        else {
+            body = `${flt !== 'all' ? `<p class="hp-showing" role="status">${esc(T('hp_showing', { n: list.length, t: c.all }))} · <button type="button" class="hp-link" data-act="home-flt" data-f="all">${esc(T('hp_f_clear'))}</button></p>` : ''}${capped('today', list, P.RULES.HOY_MAX, 'today', now)}`;
+        }
+        return `<section class="hm-sec hp-hoy" aria-labelledby="hp-hoy-t">${head}${chips}${body}</section>`;
+    }
+    function lateSection(A) {
+        const { now, ag } = A; if (!ag.late.length) return '';
+        return `<section class="hm-sec hp-late" aria-labelledby="hp-late-t"><div class="hm-sl"><span id="hp-late-t">${P.ICON.late}${esc(T('hp_late'))}</span><em>${ag.late.length}</em></div><p class="hp-late-s">${esc(T('hp_late_s'))}</p>${agCard(ag.late, 'late', now)}</section>`;
+    }
+    function listSection(sec, id, head, rows, max, bucket, now, empty) {
+        const body = rows.length ? capped(sec, rows, max, bucket, now) : empty;
+        return `<section id="${id}" class="hm-sec hp-${sec}" aria-labelledby="${id}-t"><div class="hm-sl"><span id="${id}-t">${esc(head)}</span>${bucket === 'next' ? '' : `<em>${rows.length}</em>`}</div>${body}</section>`;
+    }
+    // Todo el bloque: [Atrasado] + Hoy (con filtro) + Mañana + Lo próximo. Sin nada en ninguna parte, sale el aviso de siempre «No hay nada próximo por ahora» (o los dos renglones apagados mientras llega lo primero).
+    function agendaHtml(defs, A) {
+        if (!A) return '';
+        const { now, ag } = A;
+        HM.rowIndex = new Map();
+        [['late', ag.late], ['today', ag.today], ['tomorrow', ag.tomorrow], ['next', ag.next]].forEach(([b, rows]) => rows.forEach((r) => HM.rowIndex.set(r.key, { r, bucket: b })));
+        HM.sig = P.signature(ag);
+        const total = ag.late.length + ag.today.length + ag.tomorrow.length + ag.next.length;
+        if (!total) {
+            const body = !HM.nextDone ? `<div class="hm-card hm-skel" aria-hidden="true"><span></span><span></span></div>` : `<div class="hm-card hm-nonext"><b>${esc(T('hm_next_none'))}</b><span>${esc(T('hm_next_none_s'))}</span></div>`;
+            return `<section id="hm-next" class="hm-sec hm-next" aria-labelledby="hm-next-t"${!HM.nextDone ? ' aria-busy="true"' : ''}><div class="hm-sl"><span id="hm-next-t">${esc(T('hm_next_t'))}</span></div>${body}${soonLine(defs)}</section>`;
+        }
+        const tom = P.addDays(now.today, 1);
+        return `<div id="hm-today" class="hp-grp">${lateSection(A)}${hoySection(A)}</div>`
+            + listSection('tomorrow', 'hp-tom', `${T('hm_n_tom')} · ${dateLabel(tom)}`, ag.tomorrow, P.RULES.MANANA_MAX, 'tomorrow', now, emptyCard(T('hp_none_tom'), T('hp_none_tom_s')))
+            + `<div id="hm-next" class="hp-nextwrap">${listSection('next', 'hp-next', T('hm_next_t'), ag.next, P.RULES.PROXIMO_MAX, 'next', now, emptyCard(T('hp_none_next'), ''))}${soonLine(defs)}</div>`;
+    }
+    // Hoy y Mañana cambian a las 12 de la noche de SU hora: un reloj sale a esa hora y vuelve a leer y a pintar. Y una vez por minuto se mira si algo cambió de lugar o de importancia (por ejemplo, una cita que ya está a menos de 3 horas)
+    function armTimers() {
+        if (HM.midT) window.clearTimeout(HM.midT);
+        const n = new Date(); const next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 1);
+        HM.midT = window.setTimeout(onNewDay, Math.max(1000, Math.min(next.getTime() - n.getTime(), 2147000000)));
+        if (!HM.tickT) HM.tickT = window.setInterval(tick, 60000);
+    }
+    function stopTimers() { if (HM.midT) window.clearTimeout(HM.midT); if (HM.tickT) window.clearInterval(HM.tickT); HM.midT = 0; HM.tickT = 0; }
+    const homeIdle = () => document.visibilityState === 'visible' && S.tab === 'home' && !S.view && !S.modal && !!S.token && !!HM.defs;
+    function onNewDay() {
+        HM.midT = 0; HM.at = 0;
+        load(true).catch(() => { /* se queda con lo que tenía */ }).then(() => { if (homeIdle()) H.render(); else if (S.token) armTimers(); });
+    }
+    function tick() {
+        if (!P || !homeIdle()) return;
+        const now = P.nowOf();
+        if (HM.day && HM.day !== now.today) { onNewDay(); return; }
+        try { if (P.signature(agendaOf(HM.defs).ag) !== HM.sig) H.render(); } catch (e) { /* sin cambios */ }
+    }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && HM.day && HM.day !== P.nowOf().today && S.token) onNewDay(); });
+
     // «Próximamente: GPS»: los servicios que aún no abren, en una línea chica y callada al final de la tarjeta
     function soonLine(defs) {
         const names = ORDER.filter((s) => { const u = me(s); return u && (u.state === 'not_ready' || u.state === 'closed'); }).map((id) => (defs.find((x) => x.id === id) || {}).title).filter(Boolean);
         return names.length ? `<p class="hm-soonline">${esc(T('hm_soon_line', { names: names.join(', ') }))}</p>` : '';
-    }
-    function nextCard(defs) {
-        const rows = nextRows(defs);
-        const row = (r) => `<button type="button" class="hm-row" ${r.attrs}><span class="hm-d" style="--svc:${r.color}">${r.icon}</span><span class="hm-rt"><b>${esc(r.title)}</b><span>${r.subHtml || esc(r.sub || '')}</span></span><u class="hm-when${r.when.cls}">${esc(r.when.text)}</u></button>`;
-        let body;
-        if (rows.length) body = `<div class="hm-card">${rows.map(row).join('')}</div>`;
-        else if (!HM.nextDone) body = `<div class="hm-card hm-skel" aria-hidden="true"><span></span><span></span></div>`; // mientras llega lo primero: dos renglones apagados (la tarjeta no salta)
-        else body = `<div class="hm-card hm-nonext"><b>${esc(T('hm_next_none'))}</b><span>${esc(T('hm_next_none_s'))}</span></div>`;
-        return `<section id="hm-next" class="hm-sec hm-next" aria-labelledby="hm-next-t"${!rows.length && !HM.nextDone ? ' aria-busy="true"' : ''}><div class="hm-sl"><span id="hm-next-t">${esc(T('hm_next_t'))}</span></div>${body}${soonLine(defs)}</section>`;
     }
     // la barra chica que se ve al bajar (ver pin): una cinta con los colores de tus servicios y «Tu Umbral · N de {total}»
     function miniBar() {
@@ -706,10 +784,14 @@ window.MiHome = function MiHome(H) {
         const el = (Date.now() - HM.t0) / 1000; const go = el < 2.2; // la animación de entrada solo corre al abrir la app; si se repinta a la mitad, sigue donde iba (no vuelve a empezar)
         const active = ORDER.filter((s) => has(s)); const emptyAll = !ctx.allLinks.length && !ORDER.some((s) => listed(s));
         const eye = `<button type="button" class="hm-eye${hideNow ? ' off' : ''}" data-act="home-eye" aria-pressed="${hideNow}" aria-label="${esc(T(hideNow ? 'hm_show' : 'hm_hide'))}">${hideNow ? ICON.eyeoff : ICON.eye}</button>`;
-        const items = emptyAll ? [] : todayItems(defs);
-        // El aviso solo sale si hay algo por atender, y se esconde al tocar «Ver» mientras sean los mismos pendientes (si cambian, vuelve a salir)
-        HM.dockSig = items.map((r) => r.title).join('|');
-        const dock = emptyAll || !items.length || HM.dockOff === HM.dockSig ? '' : `<button type="button" class="hm-dock" data-act="home-today"><i></i><span>${esc(T(items.length === 1 ? 'hm_attn1' : 'hm_attn', { n: items.length }))}</span><em>${esc(T('hm_attn_go'))}${ICON.chev}</em></button>`;
+        HM.defs = defs;
+        const A = emptyAll ? null : agendaOf(defs); // Hoy · Mañana · Lo próximo, ya con la importancia de cada renglón (mi-prio.js)
+        if (A) HM.day = A.now.today;
+        // El aviso de abajo cuenta lo que se atrasó y lo Urgente de Hoy (antes: «Necesita tu atención»); solo sale si hay algo, y se esconde al tocar «Ver» mientras sean los mismos pendientes (si cambian, vuelve a salir)
+        const attn = A ? [...A.ag.late, ...A.ag.today.filter((r) => r.level === 'urgent')] : [];
+        HM.dockSig = attn.map((r) => r.key).join('|');
+        const dock = emptyAll || !attn.length || HM.dockOff === HM.dockSig ? '' : `<button type="button" class="hm-dock" data-act="home-today"><i></i><span>${esc(T(attn.length === 1 ? 'hm_attn1' : 'hm_attn', { n: attn.length }))}</span><em>${esc(T('hm_attn_go'))}${ICON.chev}</em></button>`;
+        if (!emptyAll && S.token) armTimers();
         const trialDays = (me('finance') && me('finance').trialDays) || 30;
         const mid = emptyAll ? `<div><span class="hm-mav">${ctx.avatar}</span><b>${esc(T('hm_mid_0', { t: N }))}</b><small>${esc(T('hm_mid_0s'))}</small></div>` : `<div><span class="hm-mav">${ctx.avatar}</span></div>`; // el centro es solo de tu foto o logo (el «N activos de {total}» sube a la esquina)
         // arriba: «Tu Umbral», «N activos de {total}» y el ojito (el centro del anillo queda solo para la foto o el logo)
@@ -728,9 +810,8 @@ window.MiHome = function MiHome(H) {
             body = firstCard(trialDays);
         } else {
             // Ni «Mis servicios» ni «Puedes agregar» se repiten aquí (Daniel, 2026-12-16): los servicios ya están en la tarjeta de arriba (una vista por servicio, y en las líneas del anillo los que aún no tienes) y en la pestaña Servicios
-            body = todayCard(items)
-                + daily(ctx) // «Del día» (Daniel, 2026-12-22: «primero lo del día, luego lo próximo»): Consejo y Frase van justo debajo de «Necesita tu atención» y ANTES de «Lo próximo»
-                + nextCard(defs) // «Lo próximo» (Daniel, 2026-12-22): debajo de «Necesita tu atención»; «Próximamente: GPS» quedó como una línea chica al final de esa tarjeta
+            body = daily(ctx) // «Del día» (Daniel, 2026-12-22: «primero lo del día, luego lo próximo»): Consejo y Frase van arriba de todo lo demás
+                + agendaHtml(defs, A) // «Atrasado», «Hoy», «Mañana» y «Lo próximo» (Daniel, 2026-12-22); «Necesita tu atención» ya no es un bloque aparte: se juntó con «Hoy». «Próximamente: GPS» sigue como una línea chica al final de «Lo próximo»
                 + (ctx.nudge || '') // «Activa los avisos en este teléfono» (mi-push.js): solo sale si este teléfono no los tiene encendidos
                 + (ctx.links.length || ctx.allLinks.length ? alliesCard(ctx) : '') // «Mis aliados» va debajo de «Hoy»
                 + (ctx.learn || '');
@@ -752,8 +833,21 @@ window.MiHome = function MiHome(H) {
         return `<div class="mi-modal-bg hm-bg" role="presentation"><div class="mi-modal hm-sheet" role="dialog" aria-modal="true" aria-labelledby="hm-sheet-t"><span class="hm-grab" aria-hidden="true"></span><h2 id="hm-sheet-t" class="hm-th">${esc(T('hv_sheet_t'))}</h2><p class="hv-hint">${esc(T('hv_sheet_s'))}</p>`
             + `<div class="hv-opts" role="radiogroup" aria-label="${esc(T('hv_sheet_t'))}">${opt('a')}${opt('b')}${opt('c')}</div><div class="hm-btns"><button type="button" class="mi-btn ghost hm-btn" data-act="home-close">${esc(T('hm_sheet_close'))}</button></div></div></div>`;
     }
+    // «¿Qué tan importante es?» (el «⋮» de cada renglón de Hoy · Mañana · Lo próximo): tres opciones y «Volver a automático». Lo que se elige se guarda en el servidor y manda sobre lo que Umbral decide solo.
+    function prioSheet(m) {
+        const cur = m.mark || m.auto;
+        const lvName = (lv) => T(`hp_lv_${lv}`);
+        const opt = (lv) => `<button type="button" class="hv-opt hp-opt${cur === lv ? ' on' : ''}" data-act="home-prio-set" data-lv="${lv}" role="radio" aria-checked="${cur === lv}"${cur === lv ? ' data-hm-first' : ''}${m.busy ? ' disabled' : ''}><span class="hp-oi hp-pr-${lvCls(lv)}">${P.ICON[lv]}</span><span class="hv-ot"><b>${esc(lvName(lv))}</b><small>${esc(T(`hp_lvs_${lv}`))}</small></span><span class="hv-ck" aria-hidden="true">${cur === lv ? ICON.check : ''}</span></button>`;
+        const status = m.mark ? T('hp_you', { level: lvName(m.mark) }) : T('hp_now_auto', { level: lvName(m.auto), why: T(`hp_why_${m.why}`) });
+        const err = m.err ? `<p class="mi-err" role="alert">${esc(T(m.err === 'DEMO_LIMIT' ? 'hp_demo' : 'hp_err'))}</p>` : '';
+        return `<div class="mi-modal-bg hm-bg" role="presentation"><div class="mi-modal hm-sheet" role="dialog" aria-modal="true" aria-labelledby="hm-sheet-t"><span class="hm-grab" aria-hidden="true"></span><h2 id="hm-sheet-t" class="hm-th">${esc(T('hp_sheet_t'))}</h2><p class="hv-hint"><b>${esc(m.title)}</b></p>`
+            + `<div class="hv-opts" role="radiogroup" aria-label="${esc(T('hp_sheet_t'))}">${opt('urgent')}${opt('important')}${opt('low')}</div>`
+            + `<p class="hv-hint hp-status" role="status">${m.busy ? esc(T('hp_saving')) : esc(status)}</p>${err}`
+            + `<div class="hm-btns">${m.mark ? `<button type="button" class="mi-btn ghost hm-btn" data-act="home-prio-auto"${m.busy ? ' disabled' : ''}>${esc(T('hp_auto'))}</button>` : ''}<button type="button" class="mi-btn hm-btn" data-act="home-close">${esc(T('hp_done'))}</button></div></div></div>`;
+    }
     function modal(m) {
         syncOrder();
+        if (m.type === 'home-prio') return prioSheet(m);
         if (m.type === 'home-view') return viewSheet();
         const d = H.defs().find((x) => x.id === m.svc); const u = me(m.svc);
         if (!d || !u) return '';
@@ -776,7 +870,10 @@ window.MiHome = function MiHome(H) {
     const goAct = (attrs) => { const m = /data-act="([^"]+)"/.exec(attrs || ''); return m ? m[1] : ''; };
     const goSvc = (attrs) => { const m = /data-svc="([^"]+)"/.exec(attrs || ''); return m ? m[1] : ''; };
     const backToViewBtn = () => { const b = document.querySelector('.hv-vbtn'); if (b) b.focus(); }; // al cerrar la hoja de vistas, el foco vuelve al icono que la abrió
-    const closeSheet = () => { const wasView = !!(S.modal && S.modal.type === 'home-view'); S.modal = null; H.render(); if (wasView) backToViewBtn(); };
+    // El Inicio se vuelve a pintar solo (se lee de nuevo cada pocos segundos): el botón que la persona acaba de tocar conserva el foco unos segundos, para no perder el lugar con el teclado o el lector de pantalla
+    const keepFocus = (find) => { HM.keep = { find, until: Date.now() + 4000 }; const e = find(); if (e) e.focus({ preventScroll: true }); };
+    const backToDots = (key) => { if (key) keepFocus(() => [...document.querySelectorAll('.hp-dots')].find((x) => x.dataset.key === key)); };
+    const closeSheet = () => { const wasView = !!(S.modal && S.modal.type === 'home-view'); const prioKey = S.modal && S.modal.type === 'home-prio' ? S.modal.key : ''; S.modal = null; H.render(); if (wasView) backToViewBtn(); else if (prioKey) backToDots(prioKey); };
     function focus() { const dlg = document.querySelector('.hm-sheet'); if (!dlg) return; const f = dlg.querySelector('[data-hm-first]') || dlg.querySelector('button'); if (f && !dlg.contains(document.activeElement)) f.focus(); }
 
     // cambia de vista en la tarjeta de arriba: 0 = el anillo, 1…n = un servicio. Si el foco estaba en el botón que se tocó, pasa al botón equivalente de la vista nueva (el de «siguiente» si lo hay, si no el punto de esa vista).
@@ -825,6 +922,32 @@ window.MiHome = function MiHome(H) {
                 break;
             }
             case 'home-next-cal': { const C = H.cal && H.cal(); if (C && C.openDay) C.openDay(el.dataset.day); else H.press('cal-open'); break; } // una fila de «Lo próximo»: ese día en el Calendario
+            case 'home-flt': { // el filtro de «Hoy»: Todo · Urgente · Importante · No importante (solo vale por hoy)
+                const f = el.dataset.f; const today = P.nowOf().today;
+                H.store.set('homeFlt', P.LEVELS.includes(f) ? `${f}|${today}` : ''); H.render();
+                const want = P.LEVELS.includes(f) ? f : 'all'; keepFocus(() => [...document.querySelectorAll('.hp-fc')].find((x) => x.dataset.f === want));
+                break;
+            }
+            case 'home-more': { const sec = el.dataset.sec; if (sec in HM.open) { HM.open[sec] = !HM.open[sec]; H.render(); keepFocus(() => [...document.querySelectorAll('.hp-more')].find((x) => x.dataset.sec === sec)); } break; }
+            case 'home-prio': { // el «⋮» de un renglón
+                const hit = HM.rowIndex.get(el.dataset.key); if (!hit) break;
+                HM.keep = null;
+                S.modal = { type: 'home-prio', key: hit.r.key, title: hit.r.title, auto: hit.r.auto, why: hit.r.why, mark: hit.r.manual ? hit.r.level : '', err: '', busy: false }; H.render(); break;
+            }
+            case 'home-prio-set': case 'home-prio-auto': {
+                const m = S.modal; if (!m || m.type !== 'home-prio' || m.busy) break;
+                const lv = act === 'home-prio-auto' ? '' : el.dataset.lv; if (lv && !P.LEVELS.includes(lv)) break;
+                if (lv === m.mark) break;
+                const before = m.mark; m.mark = lv; m.err = ''; m.busy = true; H.render(); // se ve al instante; si el servidor no lo guarda, regresa
+                const code = await prio.set(m.key, lv);
+                if (S.modal !== m) break; // mientras tanto cerró la hoja o salió de la sesión
+                m.busy = false;
+                if (code === 'SESSION') break;
+                if (code) { m.mark = before; m.err = code; }
+                H.render();
+                const nb = document.querySelector('.hm-sheet [data-hm-first]') || document.querySelector('.hm-sheet button'); if (nb) nb.focus({ preventScroll: true });
+                break;
+            }
             case 'home-view': S.modal = { type: 'home-view' }; H.render(); break;
             case 'home-view-set': { const v = el.dataset.v; if (VIEWS.includes(v)) { HM.view = v; H.store.set('homeView', v); } S.modal = null; H.render(); backToViewBtn(); break; }
             case 'home-close': closeSheet(); break;
@@ -837,7 +960,7 @@ window.MiHome = function MiHome(H) {
     }
     // Tab no se sale de la hoja mientras está abierta (Esc la cierra, como a todas, en mi-app.js)
     document.addEventListener('keydown', (event) => {
-        if (!S.modal || (S.modal.type !== 'home-svc' && S.modal.type !== 'home-view')) return;
+        if (!S.modal || (S.modal.type !== 'home-svc' && S.modal.type !== 'home-view' && S.modal.type !== 'home-prio')) return;
         if (event.key !== 'Tab') return;
         const dlg = document.querySelector('.hm-sheet'); if (!dlg) return;
         const items = [...dlg.querySelectorAll('button:not([disabled])')]; if (!items.length) return;
