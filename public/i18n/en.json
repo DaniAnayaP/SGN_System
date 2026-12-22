@@ -10661,6 +10661,33 @@
     "an2Preview": "Preview",
     "an2WillMake": "{n} columns will be created: {names}.",
     "an2WillMake1": "1 column will be created: “{name}”.",
+    "an2ModeLabel": "How to pick the columns",
+    "an2ModeCol": "By column",
+    "an2ModeCls": "By classification",
+    "an2ClsRow1": "1 column",
+    "an2ClsRowN": "{n} columns",
+    "an2ClsRowPart": "{k} of {n} columns",
+    "an2ClsNone": "No classification",
+    "an2ClsPickedTitle": "Columns that will be brought ({n})",
+    "an2ClsPickedRemove": "Remove “{name}”",
+    "an2ClsPickedHint": "Tap one to remove it. Each column stands on its own: you can edit or remove it separately later.",
+    "an2ClsPickHint": "Tick a classification to bring all of its columns.",
+    "an2KeepClsTitle": "Classification of the new columns",
+    "an2KeepClsKeep": "Keep {names}",
+    "an2KeepClsKeepHint": "Same name and color as in the source analysis. If this analysis already uses that name, its color is respected.",
+    "an2KeepClsOwn": "Give them another classification…",
+    "an2KeepClsOwnHint": "All the new columns will get the one you type below.",
+    "an2KeepClsSummary": "Keeps {names}",
+    "an2WillMakeMany": "{n} columns will be created: {names} and {more} more.",
+    "an2AggAutoMixed": "The sum for number columns and the first for text columns",
+    "an2SumMore": "and {n} more",
+    "an2TooManyCols": "An analysis takes up to {max} file columns. It has {now} today and with these {n} it would go over. Remove some from the list.",
+    "an2PrevNewCols": "{n} new columns",
+    "an2PrevRowsInAnalysis": "rows in the analysis",
+    "an2PrevColHead": "Column",
+    "an2PrevCovHead": "Rows with a value",
+    "an2PrevLimited": "The first {n} of {total} columns were calculated; the rest is added just the same.",
+    "anErr_COL_TOO_MANY": "An analysis takes up to 80 file columns.",
     "anFdTabCreate": "Create",
     "anFdTabRelation": "Relation data",
     "anFdTabFormat": "Format",
@@ -27402,6 +27429,18 @@
     "anFdSummary": {
       "what": "A read-only summary of what will be added: the file, the value, the key, the conditions, how values are joined if the key repeats, and the format and classification. To change something, tap the matching tab.",
       "example": "Key: Site ← Unit · Code ← Code; If repeated: The sum."
+    },
+    "anFdByClass": {
+      "what": "To bring several columns at once. “By classification” shows the classifications the source analysis already has, each with how many columns it holds: ticking one ticks all of its columns (the box shows a dash if you ticked only some). Below you see the chosen columns and you remove any you do not want with the ×. “By column” is the usual list; both ways are the same selection, so you can mix classifications with loose columns. Every column that is created stands on its own; you choose the key in “Relation data”.",
+      "example": "You tick “HISTORICAL” (3 columns) and remove “Oct consumption” with the × → 2 columns are created."
+    },
+    "anFdKeepCls": {
+      "what": "Which classification the new columns get. “Keep” gives them the same one they had in the source analysis, with the same name and color (if this analysis already uses that name, the color it already has here is respected). Columns that had no classification there stay without one. “Give them another classification…” gives all of them the one you type. You can change it later, column by column.",
+      "example": "Keep “HISTORICAL” → the new columns show in the HISTORICAL band, same color."
+    },
+    "anFdCovers": {
+      "what": "How many analysis rows will have a value in each new column: “103,803 of 118,146” means those rows did find data with the key you linked. If a column says “0 of …”, check the key in “Relation data”: it is flagged with a warning.",
+      "example": "Sep consumption: 103,803 of 118,146 (88%)."
     },
     "anFdWillMake": {
       "what": "With several chips marked in “Value of which column”, each one becomes a new Analysis column; before adding them, this says how many are created and what each will be called (the name you typed + the chip). If it says more columns than you wanted, unmark the extra ones. What comes marked when the window opens (usually “The latest”) is only a suggestion: it unmarks itself as soon as you mark another chip.",
