@@ -164,8 +164,12 @@ window.MiChk = function MiChk(H) {
         const P = window.ChkPersonal;
         return {
             lang: () => H.lang(), scope: `${phoneKey()}.personal`, ownNav: false, helpActs: true, toast: (m) => H.toast(m), texts: P.TEXTS, tabs: P.TABS, rangeOf: P.rangeOf, ext: P.make(), afterDraw: () => syncNav(),
+            queueOnAuth: true, // SESIÓN ÚNICA: una checada con la sesión ya cerrada se guarda en este celular y se manda al volver a entrar (ver ChkMine.js)
             api: async (method, sub, body) => {
-                try { const json = await H.api(method, `/chkp${sub}`, body); return { status: 200, json }; } catch (e) { return { status: e && e.status ? e.status : 0, json: e || {}, net: !!(e && e.code === 'OFFLINE') }; }
+                try { const json = await H.api(method, `/chkp${sub}`, body); return { status: 200, json }; } catch (e) {
+                    if (e && e.code === 'UNAUTHENTICATED') setTimeout(() => H.fail(e, true), 0); // la sesión ya no vale (p. ej. otro aparato entró con la cuenta): se enseña la pantalla de entrar, DESPUÉS de que la checada quede guardada
+                    return { status: e && e.status ? e.status : 0, json: e || {}, net: !!(e && e.code === 'OFFLINE') };
+                }
             },
         };
     }

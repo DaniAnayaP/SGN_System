@@ -37,7 +37,10 @@ const PHOTO_SIDE = 512;
 const PHOTO_SAVED_MAX = 6;                    // «Mis fotos guardadas» (Daniel, 2026-12-14): las fotos y avatares que ya usó la persona; al llenarse, la nueva borra la más vieja que no está en uso
 const PHOTO_THUMB = 128;                      // la miniatura que se enseña en esa lista
 const MAX_LINKS = 30;                         // negocios que una persona puede tener ligados
-const MAX_SESSIONS = 10;                      // aparatos con sesión abierta a la vez (se cierran los más viejos)
+const MAX_SESSIONS = 1;                       // SESIÓN ÚNICA (Daniel, 2026-12-22: «solo debería dejar tener 1 sesión abierta… pida el cambio de sesión como la app1»): una persona = UN aparato con sesión abierta. Entrar desde otro pregunta «¿continuar aquí?» y, si dice que sí, cierra el anterior
+const DEMO_MAX_SESSIONS = 10;                 // la DEMO de Umbral queda exenta: varias sesiones a la vez (es una cuenta de prueba que vive 24 h)
+const REPLACED_KEEP_DAYS = 30;                // cuánto se recuerda que un aparato fue desplazado por otro (para decirle «tu sesión se cerró porque entraste desde otro aparato» y no el aviso genérico)
+const REPLACED_MAX_PER_PERSON = 20;
 const SESSION_DAYS = ec.SESSION_DAYS;
 const PIN_MAX_FAILS = ec.PIN_MAX_FAILS;
 const PIN_LOCK_MINUTES = ec.PIN_LOCK_MINUTES;
@@ -276,6 +279,7 @@ function readAvatarCfg(raw) {
 const avatarCfgOf = (text) => { if (!text) return null; try { const cfg = JSON.parse(text); return readAvatarCfg(cfg) ? cfg : null; } catch { return null; } };
 
 module.exports = {
+    DEMO_MAX_SESSIONS, REPLACED_KEEP_DAYS, REPLACED_MAX_PER_PERSON,
     NOTICE_CATEGORIES, normNoticePrefs, readNoticePrefs,
     ACCENTS, DEFAULT_ACCENT, normAccent, THEMES, SIZES, SIZE_MIN, SIZE_MAX, SIZE_STEP, SIZE_DEFAULT, sizePct, GREETINGS, NAME_MAX, NICK_MAX, APP_NAME_MAX, DEFAULT_APP_NAME, appNameOf, PHOTO_MAX_BYTES, PHOTO_SIDE, PHOTO_SAVED_MAX, PHOTO_THUMB, MAX_LINKS, MAX_SESSIONS, SESSION_DAYS, PIN_MAX_FAILS, PIN_LOCK_MINUTES, DIRECTORY_MAX,
     CLASS_MAX, CLASS_NAME_MAX, CLASS_COLORS, RECURRENT_VISITS, RECURRENT_DAYS, readClassBody,

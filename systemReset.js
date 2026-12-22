@@ -109,6 +109,7 @@ const TABLES = {
     // Mi cartera de servicios (2026-12-11, pieza 1): la cuenta única de persona (con su foto y su personalización), sus aparatos con sesión y sus vínculos con los negocios. Se van junto con los clientes finales a los que están ligados
     ec_persons: { action: WIPE, group: 'captures' },
     ec_person_sessions: { action: WIPE, group: 'captures' },
+    ec_person_session_replaced: { action: WIPE, group: 'captures' },
     ec_person_links: { action: WIPE, group: 'captures' },
     ec_person_classes: { action: WIPE, group: 'captures' },      // «Mis aliados» (Daniel, 2026-12-16): las clasificaciones propias que cada persona le pone a sus negocios (nombre y color); se van con la cuenta
     ec_person_pin_resets: { action: WIPE, group: 'captures' },   // PIN perdido (Pulido de Mi cartera, 2026-12-12): los restablecimientos que hizo soporte (solo el hash del PIN temporal, que se borra al usarse o vencer); son de las personas

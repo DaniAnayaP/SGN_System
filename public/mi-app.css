@@ -425,3 +425,10 @@ button.mi-pill { cursor: pointer; }
 .mi-legal-read { flex: none; padding: .55rem .3rem; font-weight: 700; color: var(--mi-primary); text-decoration: underline; text-underline-offset: 2px; }
 .mi-legal-read:focus-visible, .mi-legal-row input:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .mi-legal-more { margin-top: .75rem; }
+/* SESIÓN ÚNICA (Daniel, 2026-12-22): el aviso «Ya tienes Umbral abierto en otro aparato» al entrar, y la nota de «Un solo aparato a la vez» en Seguridad */
+.mi-ses-ic { flex: none; display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: rgba(127, 127, 127, .16); background: color-mix(in srgb, var(--mi-primary) 14%, transparent); color: var(--mi-primary); }
+.mi-ses-ic svg { width: 1.35rem; height: 1.35rem; }
+.mi-ses-ask h2 { display: flex; align-items: center; gap: .6rem; margin: 0; font-size: 1.15rem; line-height: 1.25; }
+.mi-ses-facts { list-style: none; margin: 0; padding: .6rem .75rem; display: grid; gap: .25rem; border-radius: 12px; background: rgba(127, 127, 127, .1); background: color-mix(in srgb, var(--mi-primary) 8%, transparent); font-weight: 600; }
+.mi-ses-one { display: flex; align-items: flex-start; gap: .7rem; }
+.mi-ses-one b { display: block; }
