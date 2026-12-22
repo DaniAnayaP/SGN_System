@@ -15714,6 +15714,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-phrases', apartadoId: 'tabla',
         columns: ['text', 'when', 'status', 'origin'],
     },
+    // Fichas de acceso de SGN (2026-12-23): una fila por pantalla con su ficha y sus 15 preguntas (el orden de las columnas es el de SaasAdminCatalog.js)
+    'fichas-acceso-saas': {
+        screenItemId: 'saas-eval-sheets', apartadoId: 'tabla',
+        columns: ['screen', 'summary', 'questions', 'status'],
+    },
     // Actualizaciones del sistema de SGN (2026-12-20): una fila por cambio puesto en producción (el orden de las columnas es el de SaasAdminCatalog.js)
     'actualizaciones-sistema': {
         screenItemId: 'saas-updates', apartadoId: 'tabla',
@@ -25426,7 +25431,14 @@ function getUserEffectiveGrantsRaw(userId) {
 // sigue guardado (los editores lo muestran y se puede quitar) pero no vale. Es el único punto por el que pasa toda comprobación de acceso y el
 // menú. No se filtra a las cuentas del equipo SaaS (sin cliente) ni al administrador del cliente: su acceso lo da ser administrador, no una
 // lista (con la lista vacía el administrador pasa a "sin restricciones"; filtrarlo ahí le SUBIRÍA el acceso, no se lo bajaría).
-function getUserEffectiveGrants(userId) {
+// Material de apoyo › Evaluación (2026-12-23; materialEvalDb.js): lo que tiene bloqueado una persona por una evaluación OBLIGATORIA sin aprobar se le quita aquí, en el único punto por el que pasan las comprobaciones y el menú.
+// Apagado (por omisión) o sin nada pendiente = la misma lista, sin tocarla. `{ ignoreEvalLocks: true }` devuelve lo que la persona tiene guardado (la vista de SGN sobre sus accesos).
+function evalLocked(userId, grants, opts) {
+    if (!matEval || (opts && opts.ignoreEvalLocks)) return grants;
+    const lock = matEval.lockFor(userId);
+    return lock ? matEval.applyLocks(grants, lock) : grants;
+}
+function getUserEffectiveGrants(userId, opts) {
     const combined = applyUserExclusions(getUserEffectiveGrantsRaw(userId), getUserExclusions(userId)); // lo que se le quitó a esta persona no vale
     const account = db.prepare('SELECT client_id AS clientId, is_client_admin AS isClientAdmin, is_test_account AS isTest FROM users WHERE id = ?').get(userId);
     if (!account || !account.clientId || account.isClientAdmin) return combined;
@@ -25435,7 +25447,7 @@ function getUserEffectiveGrants(userId) {
     // Los centros de su asignación se suman ANTES de los límites (así también pasan por el Estatus) y la asignación los recorta DESPUÉS (lo que el Rol da de más y no está asignado no vale).
     const assignment = hrWorkerAssignmentOf(userId);
     const withAssigned = assignment ? addHrAssignedCenterGrants(combined, assignment) : combined;
-    return applyHrAssignmentLimits(userId, withAssigned.filter((g) => limitKindsForGrant(g, ctx, visible, !!account.isTest).length === 0), assignment);
+    return evalLocked(userId, applyHrAssignmentLimits(userId, withAssigned.filter((g) => limitKindsForGrant(g, ctx, visible, !!account.isTest).length === 0), assignment), opts);
 }
 
 // Lo asignado en «Asignación a laborar» (Mi Recurso Humano) es lo que HABILITA a la persona: un centro de costos que no tiene asignado no vale aunque su Rol se lo dé (el Rol dice qué puede hacer y la asignación, dónde); los departamentos y las áreas, en cambio, solo LIMITAN cuando se eligen (sin elegir valen los del árbol).
@@ -27772,6 +27784,8 @@ const endUpdates = require('./endUpdatesDb')(db);
 const endTips = require('./endTipsDb')(db);
 // Frases (Daniel, 2026-12-21; construido 2026-12-22): el catálogo de frases, poemas y poesía por autor y por todo lo que se pueda categorizar, y la frase del día que sale de él; ver endFrasesDb.js. El catálogo es configuración de SGN (el Reinicio lo conserva); lo que cada persona guarda es de ella.
 const endFrases = require('./endFrasesDb')(db, { phrases: endPhrases });
+// Material de apoyo › Evaluación de 15 preguntas (Daniel, 2026-12-02; construido 2026-12-23, APAGADA por omisión): las fichas que escribe SGN, lo que cada persona debe revisar y el bloqueo de lo obligatorio; ver materialEvalDb.js. `var` a propósito: getUserEffectiveGrants la lee y se puede llamar antes de esta línea.
+var matEval = require('./materialEvalDb')(db, { rootDir: __dirname }); // eslint-disable-line no-var
 // «Mis fechas» del EQUIPO (Daniel, 2026-12-17): las fechas propias y el interruptor de festivas de quien usa el sistema por dentro (equipo de SGN y usuarios de cada negocio; App 1 y Web). Son capturas del usuario: el Reinicio las borra; ver endDatesUsersDb.js.
 const endDatesUsers = require('./endDatesUsersDb')(db, { dates: endDates });
 // Fechas celebres como un ESTILO del sistema + «Frase del día» (Daniel, 2026-12-21): lo que decide cada negocio (su administrador) y cada persona; el calendario es de SGN. Ver endCelebrationDb.js. Son ajustes del negocio y de la persona: el Reinicio los borra con ellos.
@@ -27796,7 +27810,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endCustomers, endPersons, endFinance, endFrases, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endCustomers, endPersons, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

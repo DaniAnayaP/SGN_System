@@ -416,6 +416,7 @@ const {
     clientLayoutAccess,
     resolveClientLayoutAuthorizer,
     getUserEffectiveGrantsRaw,
+    matEval,
     listClientColorTargets,
     getJobPositionByIdAnyClient,
     hasRecentScreenAccessDeniedAlert,
@@ -5167,6 +5168,9 @@ const systemUpdates = require('./endUpdatesAdmin')(app, { requireAuth, requireAd
 const umbralTips = require('./endTipsAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endTips: require('./db').endTips });
 // --- UMBRAL (Daniel, 2026-12-21; construido 2026-12-22): «Frases» de SGN (el catálogo de frases, poemas y poesía y sus autores; lo que entra de Excel nace «Por revisar»); ver endFrasesAdmin.js. Dos hojas: saas-frases-catalog (a0 crear y editar, a1 publicar y retirar, a2 eliminar, a3 importar de Excel) y saas-frases-authors (a0 crear y editar autores, a1 eliminar autores).
 const umbralFrases = require('./endFrasesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endFrases: require('./db').endFrases });
+// --- Material de apoyo › Evaluación de 15 preguntas (Daniel, 2026-12-02; construido 2026-12-23, APAGADA por omisión): «Fichas de acceso» de SGN (la ficha y las 15 preguntas de cada pantalla, escritas una sola vez para todas las compañías) y las rutas de cada persona y de la administración de su compañía; ver materialEvalAdmin.js, materialEvalRoutes.js y materialEvalDb.js. Una hoja SaaS: saas-eval-sheets (a0 crear y editar, a1 publicar y retirar, a2 eliminar, a3 encender y apagar).
+const materialEvalAdmin = require('./materialEvalAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, matEval });
+require('./materialEvalRoutes')(app, { requireAuth, requireClientAdmin, rateLimit, getUserById, getUserEffectiveGrantsRaw, changedByLabel, matEval });
 const umbralProspects = require('./endUmbralProspectsAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endUmbralProspects: require('./db').endUmbralProspects });
 // --- Cobro, PIEZA 2 (Daniel, 2026-12-13): la pantalla «Lista de precios» de SGN (un precio por apartado, la moneda y la cuota por cliente final; todo nace «sin definir») y el ESTADO DE CUENTA mensual de un negocio, visto por SGN (Nuestros Clientes) y
 // por la administración del propio negocio. Los datos y el cálculo viven en billingDb.js y las rutas en billingRoutes.js. SGN no guarda tarjetas ni mueve dinero: solo calcula lo que se le cobrará al negocio.
@@ -5768,7 +5772,7 @@ app.get('/api/admin/clients/:id/business-users/:userId/access', requireAuth, req
     res.json({
         jobPositionGrants: getUserJobPositionGrants(req.params.userId),
         extraGrants: getUserGrants(req.params.userId),
-        effectiveGrants: getUserEffectiveGrants(req.params.userId),
+        effectiveGrants: getUserEffectiveGrants(req.params.userId, { ignoreEvalLocks: true }), // lo que la persona tiene dado, aunque hoy una evaluación obligatoria le bloquee algo
     });
 });
 
@@ -6547,7 +6551,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['checador-saas', 'frases-umbral', 'frases-catalogo-umbral', 'frases-autores-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
+const SAAS_TABLE_CHANGES_KEYS = ['checador-saas', 'fichas-acceso-saas', 'frases-umbral', 'frases-catalogo-umbral', 'frases-autores-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
@@ -6588,6 +6592,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (req.params.tableKey === umbralPhrases.TABLE_KEY && !umbralPhrases.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a las Frases del día.' });
     // el historial de las Frases de UMBRAL (quién escribió, importó, publicó o retiró un texto y quién cambió un autor) solo lo lee quien ve la pantalla de ESA tabla (el catálogo o los autores)
     if (umbralFrases.TABLE_KEYS.includes(req.params.tableKey) && !umbralFrases.hasScreenFor(req, req.params.tableKey)) return res.status(403).json({ message: 'No tienes acceso a las Frases.' });
+    // el historial de las Fichas de acceso (quién escribió, publicó o quitó una ficha y quién encendió las evaluaciones) solo lo lee quien ve esa pantalla
+    if (req.params.tableKey === materialEvalAdmin.TABLE_KEY && !materialEvalAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a las Fichas de acceso.' });
     // el historial de las Actualizaciones del sistema (quién anotó, autorizó, puso en producción o revirtió un cambio) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === systemUpdates.TABLE_KEY && !systemUpdates.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a las Actualizaciones del sistema.' });
     // el historial de los Consejos de Sobremesa (quién escribió, revisó, publicó o retiró un consejo y quién abrió o cerró el servicio) solo lo lee quien ve esa pantalla
@@ -8728,6 +8734,8 @@ app.put('/api/business/users/:id/grants', requireAuth, requireClientAdmin, (req,
     if (error) return res.status(400).json({ message: error });
     const grantsBefore = getUserGrants(req.params.id);
     if (rejectUncontractedNewGrants(res, req.user.clientId, grantsBefore, grants)) return;
+    // Evaluación de 15 preguntas (apagada por omisión): las pantallas que esta persona ya tenía, para saber cuáles son NUEVAS al guardar
+    const evalHeldBefore = matEval.enabled() ? matEval.screensHeldBy(getUserEffectiveGrants(req.params.id, { ignoreEvalLocks: true })) : null;
     // Las exclusiones que van a quedar: las que llegan (la lista completa) o, sin ellas, las guardadas. Se revisan antes de guardar nada porque lo que se le quita a esta persona cambia lo que cuenta como lo que ya tiene.
     const sendsExclusions = !!(req.body && Object.prototype.hasOwnProperty.call(req.body, 'exclusions'));
     let exclusionsAfter = getUserExclusions(req.params.id);
@@ -8761,7 +8769,13 @@ app.put('/api/business/users/:id/grants', requireAuth, requireClientAdmin, (req,
         logBusinessChange(req, 'usuarios', user.id, user.name || user.username, 'business.historyExtraGrants', grantsBefore.length, savedGrants.length);
         notifyAccessChange({ req, affectedUsers: [{ id: user.id, name: user.name || user.username }], scopeKind: 'usuario', before: grantsBefore, after: savedGrants });
     }
-    res.json({ grants: savedGrants, exclusions: getUserExclusions(req.params.id).exclude, dropped: summarizeDroppedGrants(limited.dropped), autoEnabled: auto.autoEnabled, blocked: auto.blocked });
+    // Evaluación de 15 preguntas: lo nuevo que ya tiene ficha publicada queda como revisión «recomendada» y se le pregunta a quien da el acceso si la hace obligatoria (evalAsk; vacío si está apagada)
+    let evalAsk = [];
+    if (evalHeldBefore) {
+        const evalHeldAfter = matEval.screensHeldBy(getUserEffectiveGrants(req.params.id, { ignoreEvalLocks: true }));
+        evalAsk = matEval.offerFor({ clientId: req.user.clientId, userId: Number(req.params.id), hrefs: [...evalHeldAfter].filter((h) => !evalHeldBefore.has(h)), actor: changedByLabel(req) });
+    }
+    res.json({ grants: savedGrants, exclusions: getUserExclusions(req.params.id).exclude, dropped: summarizeDroppedGrants(limited.dropped), autoEnabled: auto.autoEnabled, blocked: auto.blocked, evalAsk });
 });
 
 // Per-node "Cambios" for the tree above -- same reasoning as the client

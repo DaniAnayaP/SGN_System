@@ -19,7 +19,16 @@ const esc = M.esc;
 
 function create(cfg) {
     const SELF = cfg.self;
-    const state = { cats: [], q: '', showLocked: true, openCat: '', sel: { type: 'start' }, paso: 0, info: null, steps: [], visited: new Set(), moreOpen: false, token: 0, banner: '', news: null };
+    const state = { cats: [], q: '', showLocked: true, openCat: '', sel: { type: 'start' }, paso: 0, info: null, steps: [], visited: new Set(), moreOpen: false, token: 0, banner: '', news: null, evalLocked: new Map() };
+    // Evaluación de 15 preguntas (apagada por omisión): las pantallas que HOY están bloqueadas porque falta aprobar su evaluación obligatoria (href → su revisión); vacío si está apagada o no se pudo leer
+    async function loadEvalLocked() {
+        try {
+            const res = await fetch('/api/business/material-eval/me', { credentials: 'include', cache: 'no-store' });
+            const data = res.ok ? await res.json() : null;
+            state.evalLocked = new Map(((data && data.enabled && data.items) || []).filter((i) => i.status === 'pending' && i.published && (i.mode === 'screen' || i.mode === 'system')).map((i) => [i.href, i]));
+        } catch { state.evalLocked = new Map(); }
+    }
+    const evalPending = (s) => !s.allowed && state.evalLocked.has(s.href);
 
     // Los apartados del menú con sus pantallas: [{ id, label, icon, screens: [{ href, label, icon, allowed, catId, catLabel }] }] (sin esta misma hoja y sin repetidas).
     function loadTree() {
@@ -68,7 +77,7 @@ function create(cfg) {
 
     // ------------------------------------------------------------------------------------------------------------------------------------ tarjetas
     function cardHtml(s, withCat) {
-        const tag = s.allowed ? `<span class="mp-tag ok"><i class="bx bx-check-circle" aria-hidden="true"></i> ${esc(t('main.mpHave'))}</span>` : `<span class="mp-tag"><i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(t('main.paLocked'))}</span>`;
+        const tag = s.allowed ? `<span class="mp-tag ok"><i class="bx bx-check-circle" aria-hidden="true"></i> ${esc(t('main.mpHave'))}</span>` : `<span class="mp-tag"><i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(t(evalPending(s) ? 'main.evLockedTag' : 'main.paLocked'))}</span>`;
         return `<button type="button" class="mp-card${s.allowed ? '' : ' locked'}" data-mp-screen="${esc(s.href)}" data-help-key="${s.allowed ? 'mpPantalla' : 'paBloqueada'}"><b><i class="bx ${s.allowed ? esc(s.icon) : 'bx-lock-alt'}" aria-hidden="true"></i><span>${esc(s.label)}</span></b>${withCat ? `<small>${esc(s.catLabel)}</small>` : ''}${tag}</button>`;
     }
     const tourN = () => Dashboard.tourScreenList().length;
@@ -92,12 +101,16 @@ function create(cfg) {
     // ----------------------------------------------------------------------------------------------------------------------------- el espacio: pantalla
     const routeFor = (s) => M.routeHtml([{ label: t(cfg.titleKey), attr: 'data-mp-home' }, { label: s.catLabel, attr: `data-mp-cat="${esc(s.catId)}"` }, { label: s.label }]);
     function headHtml(s, actions) {
-        return `<header class="mp-fhead"><span class="mp-badge" aria-hidden="true"><i class="bx ${s.allowed ? esc(s.icon) : 'bx-lock-alt'}"></i></span><div class="mp-ftitle"><h3>${esc(s.label)}</h3>${s.allowed ? `<span class="mp-tag ok"><i class="bx bx-check-circle" aria-hidden="true"></i> ${esc(t('main.mpHave'))}</span>` : `<span class="mp-tag"><i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(t('main.paLocked'))}</span>`}</div>${actions ? `<div class="mp-fact">${actions}</div>` : ''}</header>`;
+        return `<header class="mp-fhead"><span class="mp-badge" aria-hidden="true"><i class="bx ${s.allowed ? esc(s.icon) : 'bx-lock-alt'}"></i></span><div class="mp-ftitle"><h3>${esc(s.label)}</h3>${s.allowed ? `<span class="mp-tag ok"><i class="bx bx-check-circle" aria-hidden="true"></i> ${esc(t('main.mpHave'))}</span>` : `<span class="mp-tag"><i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(t(evalPending(s) ? 'main.evLockedTag' : 'main.paLocked'))}</span>`}</div>${actions ? `<div class="mp-fact">${actions}</div>` : ''}</header>`;
     }
     const openLink = (s) => `<a class="btn btn-secondary" href="${esc(s.href)}" data-help-key="ppAbrir">${esc(t('main.mpOpen'))}</a>`;
     const loadingHtml = (s) => `<article class="mp-view">${routeFor(s)}${headHtml(s, '')}<p class="pp-loading" role="status"><i class="bx bx-loader-alt bx-spin" aria-hidden="true"></i> ${esc(t('main.ppReading', { name: s.label }))}</p></article>`;
     const failedHtml = (s) => `<article class="mp-view">${routeFor(s)}${headHtml(s, openLink(s))}<p class="pp-empty">${esc(t('main.ppReadFailed'))}</p></article>`;
-    const lockedHtml = (s) => `<article class="mp-view mp-lockedview" data-help-key="paBloqueada">${routeFor(s)}${headHtml(s, askButton(s))}<p class="pa-lockmsg"><i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(t('main.paLockedMsg'))}</p></article>`;
+    // Bloqueada por una evaluación obligatoria sin aprobar: se dice y se lleva a «Mis evaluaciones» (en lugar de «pedir el acceso»: el acceso ya lo tiene)
+    const evalGo = (s) => `<a class="btn" href="MaterialApoyo-Evaluacion.html#href=${encodeURIComponent(s.href)}" data-help-key="evIr">${esc(t('main.evLockedGo'))}</a>`;
+    const lockedHtml = (s) => (evalPending(s)
+        ? `<article class="mp-view mp-lockedview" data-help-key="evBloqueada">${routeFor(s)}${headHtml(s, evalGo(s))}<p class="pa-lockmsg"><i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(t('main.evLockedMsg'))}</p></article>`
+        : `<article class="mp-view mp-lockedview" data-help-key="paBloqueada">${routeFor(s)}${headHtml(s, askButton(s))}<p class="pa-lockmsg"><i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(t('main.paLockedMsg'))}</p></article>`);
     const stepBoxArgs = () => ({ info: state.info, steps: state.steps, i: state.paso, visited: state.visited, moreOpen: state.moreOpen });
     function screenHtml(s) {
         const tour = `<button type="button" class="btn" data-mp-tour="${esc(s.href)}" data-help-key="mpRecorrer">${esc(t('main.mpFullTour'))}</button>${openLink(s)}`;
@@ -222,6 +235,7 @@ function create(cfg) {
         try {
             const role = await Dashboard.initDashboard({ activePage: document.body.dataset.activePage });
             if (!role) return;
+            await loadEvalLocked();
             state.cats = loadTree();
             const h = M.parseHash();
             // regresó de un recorrido completo: el aviso dice de qué (la dirección ya trae el mismo apartado/pantalla/paso)
