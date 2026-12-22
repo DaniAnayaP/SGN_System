@@ -408,13 +408,14 @@
                             <th data-i18n="main.colCalLaboratorio" data-col="colCalLaboratorio" data-group="menu.opCentroDistCalibraciones">Laboratory</th>
                             <th data-i18n="main.colCalResultado" data-col="colCalResultado" data-group="menu.opCentroDistCalibraciones">Result</th>
                             <th data-i18n="main.colCalObservaciones" data-col="colCalObservaciones" data-group="menu.opCentroDistCalibraciones">Notes</th>
+                            <th data-i18n="main.colCalPuntos" data-col="colCalPuntos" data-group="menu.opCentroDistCalibraciones">Measured points</th>
                             <th data-i18n="main.colCalArchivo" data-col="colCalArchivo" data-group="menu.opCentroDistCalibraciones">Certificate file</th>
                             <th data-i18n="main.colActions" data-col="actions">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
-                            <td class="data-table-empty-cell" colspan="25">
+                            <td class="data-table-empty-cell" colspan="26">
                                 <div class="data-table-empty-inner" data-i18n="main.emptyStateText">No data yet.</div>
                             </td>
                         </tr>
@@ -472,6 +473,64 @@
                     <button type="button" class="btn btn-secondary" id="new-cal-cancel" data-i18n="admin.cancel">Cancel</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="cal-points-modal" hidden>
+        <div class="modal-panel cal-points-panel" role="dialog" aria-modal="true" aria-labelledby="cal-points-title">
+            <h3 id="cal-points-title" data-i18n="main.calPointsTitle">Measured points</h3>
+            <p class="cal-points-of" id="cal-points-of"></p>
+            <p class="admin-hint" data-i18n="main.calPointsIntro">What the laboratory measured at each point.</p>
+            <p class="cal-points-warn" id="cal-points-warn" role="status" hidden></p>
+            <div class="cal-points-tablewrap" data-help-key="calPointsTable">
+                <table class="cal-points-table">
+                    <thead>
+                        <tr>
+                            <th data-i18n="main.calPointsColNum">No.</th>
+                            <th data-i18n="main.calPointsColRef">Reference value</th>
+                            <th data-i18n="main.calPointsColMeas">Measured value</th>
+                            <th data-i18n="main.calPointsColDiff">Difference</th>
+                            <th data-i18n="main.calPointsColTol">Tolerance (±)</th>
+                            <th data-i18n="main.calPointsColResult">Result</th>
+                            <th class="cal-points-actions-col" data-i18n-aria="main.colActions" aria-label="Actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="cal-points-body"></tbody>
+                </table>
+            </div>
+            <p class="admin-hint cal-points-empty" id="cal-points-empty" data-i18n="main.calPointsEmpty" hidden>This certificate has no measured points yet.</p>
+            <p class="admin-hint" data-i18n="main.calPointsLegend">Within: the difference does not go past the declared tolerance.</p>
+            <form id="cal-points-form" class="admin-form cal-points-form" novalidate hidden>
+                <h4 id="cal-points-form-title" data-i18n="main.calPointsAddTitle">Add a point</h4>
+                <div class="admin-form-grid">
+                    <div class="admin-field">
+                        <label for="cal-points-ref" data-i18n="main.calPointsColRef">Reference value</label>
+                        <input id="cal-points-ref" name="referenceValue" type="text" inputmode="decimal" autocomplete="off" maxlength="22" data-help-key="calPointsAdd">
+                    </div>
+                    <div class="admin-field">
+                        <label for="cal-points-meas" data-i18n="main.calPointsColMeas">Measured value</label>
+                        <input id="cal-points-meas" name="measuredValue" type="text" inputmode="decimal" autocomplete="off" maxlength="22" data-help-key="calPointsAdd">
+                    </div>
+                    <div class="admin-field">
+                        <label for="cal-points-tol" data-i18n="main.calPointsColTol">Tolerance (±)</label>
+                        <input id="cal-points-tol" name="tolerance" type="text" inputmode="decimal" autocomplete="off" maxlength="22" data-help-key="calPointsAdd">
+                    </div>
+                    <div class="admin-field">
+                        <label for="cal-points-unit" data-i18n="main.calPointsColUnit">Unit</label>
+                        <input id="cal-points-unit" name="unit" type="text" autocomplete="off" maxlength="12" data-i18n-placeholder="main.calPointsUnitHint" placeholder="°C, %RH…" data-help-key="calPointsAdd">
+                    </div>
+                </div>
+                <p class="cal-points-preview" id="cal-points-preview" role="status"></p>
+                <div id="cal-points-form-error" class="admin-error" role="alert" hidden></div>
+                <div class="admin-form-actions">
+                    <button type="submit" class="btn" id="cal-points-save" data-help-key="calPointsAdd"><span data-i18n="main.calPointsAddBtn">Add point</span></button>
+                    <button type="button" class="btn btn-secondary" id="cal-points-cancel-edit" data-i18n="admin.cancel" hidden>Cancel</button>
+                </div>
+            </form>
+            <p class="admin-hint" id="cal-points-readonly" data-i18n="main.calPointsReadOnly" hidden>You can only see the points.</p>
+            <div class="admin-form-actions">
+                <button type="button" class="btn btn-secondary" id="cal-points-close" data-i18n="main.calPointsClose">Close</button>
+            </div>
         </div>
     </div>
 

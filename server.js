@@ -278,6 +278,7 @@ const {
     countAssetModelsByType,
     CALIBRATION_RESULTS, CALIBRATION_SOON_DAYS, CALIBRATION_PATCHABLE_FIELDS, listAssetCalibrations, getAssetCalibrationById, createAssetCalibration, updateAssetCalibration, setAssetCalibrationFile,
     getAssetCalibrationFile, latestCalibrationMap, latestCalibrationOfAsset, countAssetCalibrationsByAsset, recordCalibrationAlert, clearCalibrationAlerts, publishCalibrationNotice, listColumnNotifyRecipientUserIds,
+    CALIBRATION_POINT_MAX, CALIBRATION_POINT_UNIT_MAX, CALIBRATION_POINT_VALUE_LIMIT, roundPointNumber, calibrationPointInTolerance, listCalibrationPoints, getCalibrationPoint, calibrationPointsSummaryMap, createCalibrationPoint, updateCalibrationPoint, deleteCalibrationPoint,
     MAINTENANCE_UNITS, MAINTENANCE_PRIORITIES, MAINTENANCE_FAULT_STATUSES, MAINTENANCE_SOON_DAYS, MAINTENANCE_STALE_DAYS, MAINTENANCE_MAX_PHOTOS, MAINTENANCE_PROGRAM_PATCHABLE_FIELDS, MAINTENANCE_FAULT_PATCHABLE_FIELDS,
     listActiveUsersBrief, maintenancePersonLabel, listMaintenancePrograms, getMaintenanceProgramById, createMaintenanceProgram, updateMaintenanceProgram, listMaintenanceRunsOfProgram, createMaintenanceRun, getMaintenanceRunById,
     latestMaintenanceRunMap, maintenanceRunCountMap, listMaintenanceFaults, listMaintenanceFaultsAnyScope, getMaintenanceFaultById, createMaintenanceFault, findMaintenanceFaultByRef, countRecentQrFaultsOfAsset, countRecentAppFaults, updateMaintenanceFault,
@@ -26499,7 +26500,7 @@ function calibrationContext(req) {
     const { clientId, isTestAccount } = req.user;
     return { ...fixedAssetContext(req), assets: new Map(listFixedAssets(clientId, isTestAccount).map((a) => [a.id, a])), latest: latestCalibrationMap(clientId) };
 }
-function mapCalibration(row, ctx, todayIso, counts, pendingByRecord, companyName) {
+function mapCalibration(row, ctx, todayIso, counts, pendingByRecord, companyName, pointsSummary = null) {
     const asset = ctx.assets.get(row.asset_id);
     const type = asset ? ctx.types.get(asset.type_id) : null;
     const model = asset && asset.model_id ? ctx.models.get(asset.model_id) : null;
@@ -26507,7 +26508,9 @@ function mapCalibration(row, ctx, todayIso, counts, pendingByRecord, companyName
     const current = !!latest && latest.id === row.id;
     const st = current ? calibrationStatus(row, todayIso) : { key: 'history', daysLeft: null };
     const cc = ctx.centers.get(row.cost_center_id);
+    const pts = (pointsSummary && pointsSummary.get(row.id)) || { count: 0, out: 0 };
     return {
+        pointsCount: pts.count, pointsOut: pts.out,
         id: row.id, registroUnico: row.db_id, assetId: row.asset_id, assetCode: asset ? fixedAssetCodeOf(asset) : '', assetSerial: asset ? asset.serial_number : '',
         assetName: asset ? (asset.custom_name || asset.purchase_name) : '', assetModel: model ? assetModelLabel(model) : (asset ? asset.model : ''), typeName: type ? type.name : '',
         certificateNumber: row.certificate_number, laboratory: row.laboratory, calibratedOn: row.calibrated_on, dueOn: row.due_on, result: row.result, resultLabel: CALIBRATION_RESULT_LABELS[row.result] || row.result,
@@ -26570,9 +26573,12 @@ app.get('/api/business/calibrations', requireAuth, S4A.calibraciones, (req, res)
     const counts = new Map();
     rows.forEach((r) => counts.set(r.asset_id, (counts.get(r.asset_id) || 0) + 1));
     const pendingByRecord = getPendingColumnsByRecord(clientId, CALIBRATION_TABLE_KEY);
+    const pointsLevel = calibrationPointsLevel(req);
+    const pointsSummary = pointsLevel === 'none' ? null : calibrationPointsSummaryMap(clientId);
     res.set('Cache-Control', 'no-store');
     res.json({
-        calibrations: rows.map((r) => mapCalibration(r, ctx, todayIso, counts, pendingByRecord, client?.company_name)),
+        pointsLevel, pointsMax: CALIBRATION_POINT_MAX,
+        calibrations: rows.map((r) => mapCalibration(r, ctx, todayIso, counts, pendingByRecord, client?.company_name, pointsSummary)),
         assets: calibrationPickList(ctx),
         laboratories: [...new Set(rows.map((r) => r.laboratory).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es')),
         resultOptions: CALIBRATION_RESULTS, soonDays: CALIBRATION_SOON_DAYS, maxFileBytes: CALIBRATION_FILE_MAX_BYTES,
@@ -26621,7 +26627,7 @@ app.post('/api/business/calibrations', requireAuth, requireCostCenter, (req, res
     generateCalibrationAlerts(clientId, true);
     const counts = new Map([[asset.id, countAssetCalibrationsByAsset(clientId, asset.id)]]);
     const fresh = calibrationContext(req);
-    res.status(201).json({ calibration: mapCalibration(row, fresh, calibrationToday(req), counts, null, getClientById(clientId)?.company_name) });
+    res.status(201).json({ calibration: mapCalibration(row, fresh, calibrationToday(req), counts, null, getClientById(clientId)?.company_name, null) });
 });
 app.patch('/api/business/calibrations/:id', requireAuth, S4A.calibraciones, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
@@ -26645,7 +26651,8 @@ app.patch('/api/business/calibrations/:id', requireAuth, S4A.calibraciones, requ
     generateCalibrationAlerts(clientId, true);
     const ctx = calibrationContext(req);
     const counts = new Map([[existing.asset_id, countAssetCalibrationsByAsset(clientId, existing.asset_id)]]);
-    res.json({ calibration: mapCalibration(row, ctx, calibrationToday(req), counts, null, getClientById(clientId)?.company_name), pendingFields, rejectedFields, conflictFields });
+    const pointsSummary = calibrationPointsLevel(req) === 'none' ? null : calibrationPointsSummaryMap(clientId);
+    res.json({ calibration: mapCalibration(row, ctx, calibrationToday(req), counts, null, getClientById(clientId)?.company_name, pointsSummary), pendingFields, rejectedFields, conflictFields });
 });
 // El archivo del certificado (foto o PDF). La primera vez lo sube quien registra (botón de crear); cambiar uno ya subido pide «Modificar» en la columna Certificado.
 app.put('/api/business/calibrations/:id/file', requireAuth, S4A.calibraciones, calibrationFileRaw, (req, res) => {
@@ -26675,6 +26682,136 @@ app.get('/api/business/calibrations/:id/file', requireAuth, S4A.calibraciones, (
     res.set({ 'Content-Type': file.mime, 'Content-Disposition': `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(file.name || 'certificado')}`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' });
     res.send(file.data);
 });
+
+// --- Puntos medidos del certificado (2026-12-23) ---------------------------------------------------------------------------------------------------------------------------
+// Cada certificado trae sus puntos medidos (valor patrón, valor leído y tolerancia declarada ±), capturados a mano. Todo se gobierna con UNA columna del árbol, «Puntos medidos» (colCalPuntos): «Solo ver» los ve, «Ver y operar»
+// agrega puntos y «Modificar» corrige o quita los ya capturados (el administrador del cliente puede todo). Lo único que se calcula es «Dentro / Fuera de la tolerancia declarada»; NO cambia el resultado del certificado ni el estado
+// del activo. Cada alta, corrección o baja queda en el registro de cambios del certificado y avisa a quien tenga «Notificar» en la columna.
+const CALIBRATION_POINTS_COL = 'colCalPuntos';
+const CALIBRATION_POINTS_FIELD = 'main.colCalPuntos';
+function calibrationPointsLevel(req) {
+    if (req.user.isClientAdmin) return 'editar';
+    const grants = getUserEffectiveGrants(req.user.sub);
+    return hasColumnGrant(grants, CALIBRATION_TABLE_KEY, CALIBRATION_POINTS_COL) ? getColumnGrantLevel(grants, CALIBRATION_TABLE_KEY, CALIBRATION_POINTS_COL) : 'none';
+}
+const calibrationPointsCan = (level) => ({ see: level !== 'none', add: level === 'ver-y-operar' || level === 'editar', change: level === 'editar' });
+const mapCalibrationPoint = (p) => ({
+    id: p.id, referenceValue: p.reference_value, measuredValue: p.measured_value, tolerance: p.tolerance, unit: p.unit,
+    difference: roundPointNumber(p.measured_value - p.reference_value), inTolerance: calibrationPointInTolerance(p.reference_value, p.measured_value, p.tolerance),
+    createdBy: p.created_by, createdAt: p.created_at,
+});
+const calibrationPointText = (p) => `${p.reference_value}${p.unit ? ` ${p.unit}` : ''} → ${p.measured_value} (±${p.tolerance})`;
+// Un número que escribe una persona: solo cifras con punto decimal (la pantalla ya cambió la coma por punto), de hasta 6 decimales y sin pasarse del límite. Devuelve null si no sirve.
+function parseCalibrationPointNumber(raw, allowNegative) {
+    if (raw === null || raw === undefined || typeof raw === 'boolean') return null;
+    let n;
+    if (typeof raw === 'number') n = raw;
+    else {
+        const text = String(raw).trim();
+        if (!/^-?\d{1,10}(\.\d{1,9})?$/.test(text)) return null;
+        n = Number(text);
+    }
+    if (!Number.isFinite(n) || Math.abs(n) > CALIBRATION_POINT_VALUE_LIMIT) return null;
+    if (!allowNegative && n < 0) return null;
+    return roundPointNumber(n) + 0; // + 0: el -0 pasa a 0
+}
+function normalizeCalibrationPointValues(input, requireAll) {
+    const bad = (message, code) => ({ error: { status: 400, message, code } });
+    const has = (key) => Object.prototype.hasOwnProperty.call(input, key);
+    const values = {};
+    if (requireAll || has('referenceValue')) {
+        const n = parseCalibrationPointNumber(input.referenceValue, true);
+        if (n === null) return bad('Escribe el valor patrón (un número).', 'POINT_REF');
+        values.referenceValue = n;
+    }
+    if (requireAll || has('measuredValue')) {
+        const n = parseCalibrationPointNumber(input.measuredValue, true);
+        if (n === null) return bad('Escribe el valor que leyó el sensor (un número).', 'POINT_MEAS');
+        values.measuredValue = n;
+    }
+    if (requireAll || has('tolerance')) {
+        const n = parseCalibrationPointNumber(input.tolerance, false);
+        if (n === null) return bad('Escribe la tolerancia declarada (un número de 0 en adelante).', 'POINT_TOL');
+        values.tolerance = n;
+    }
+    if (requireAll || has('unit')) {
+        const unit = String(input.unit === null || input.unit === undefined ? '' : input.unit).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (unit.length > CALIBRATION_POINT_UNIT_MAX) return bad(`La unidad es muy larga (máximo ${CALIBRATION_POINT_UNIT_MAX} letras).`, 'POINT_UNIT');
+        values.unit = unit;
+    }
+    return { values };
+}
+// need: 'see' | 'add' | 'change'. Contesta el error y devuelve null si no se puede; si sí, { cal, level }.
+function calibrationPointsAccess(req, res, need) {
+    if (!req.user.clientId) { res.status(404).json({ message: 'No client for this account.' }); return null; }
+    const level = calibrationPointsLevel(req);
+    if (!calibrationPointsCan(level)[need]) {
+        res.status(403).json({ message: need === 'see' ? 'No tienes permiso para ver los puntos medidos.' : 'No tienes permiso para esta acción en los puntos medidos.', code: 'POINTS_FORBIDDEN' });
+        return null;
+    }
+    const cal = getAssetCalibrationById(intOf(req.params.id), req.user.clientId, req.user.isTestAccount);
+    if (!cal) { res.status(404).json({ message: 'Calibration not found.' }); return null; }
+    return { cal, level };
+}
+function logCalibrationPointChange(req, cal, oldText, newText) {
+    const asset = getFixedAssetAnyScope(cal.asset_id, cal.client_id);
+    const label = `${asset ? fixedAssetCodeOf(asset) : cal.asset_id} · ${cal.certificate_number}`;
+    logTableChange({ clientId: cal.client_id, tableKey: CALIBRATION_TABLE_KEY, recordId: cal.id, recordLabel: label, action: 'update', fieldKey: CALIBRATION_POINTS_FIELD, oldValue: oldText, newValue: newText, changedBy: changedByLabel(req) });
+    notifyDataChange({ clientId: cal.client_id, tableKey: CALIBRATION_TABLE_KEY, recordLabel: label, fieldKey: CALIBRATION_POINTS_FIELD, oldValue: oldText, newValue: newText, actorUserId: req.user.sub, actorLabel: changedByLabel(req) });
+}
+function calibrationPointsPayload(cal, level) {
+    const can = calibrationPointsCan(level);
+    return { calibrationId: cal.id, certificateResult: cal.result, level, canAdd: can.add, canChange: can.change, max: CALIBRATION_POINT_MAX, points: listCalibrationPoints(cal.id, cal.client_id).map(mapCalibrationPoint) };
+}
+app.get('/api/business/calibrations/:id/points', requireAuth, S4A.calibraciones, (req, res) => {
+    const access = calibrationPointsAccess(req, res, 'see');
+    if (!access) return;
+    res.set('Cache-Control', 'no-store');
+    res.json(calibrationPointsPayload(access.cal, access.level));
+});
+app.post('/api/business/calibrations/:id/points', requireAuth, S4A.calibraciones, requireCostCenter, (req, res) => {
+    const access = calibrationPointsAccess(req, res, 'add');
+    if (!access) return;
+    const body = req.body || {};
+    const norm = normalizeCalibrationPointValues(body, true);
+    if (norm.error) return res.status(norm.error.status).json({ message: norm.error.message, code: norm.error.code });
+    const clientRef = String(body.clientRef || '');
+    if (clientRef && !/^[A-Za-z0-9:_-]{1,64}$/.test(clientRef)) return res.status(400).json({ message: 'La referencia del punto no es válida.', code: 'POINT_REF_ID' });
+    const v = norm.values;
+    const made = createCalibrationPoint({
+        clientId: access.cal.client_id, calibrationId: access.cal.id, referenceValue: v.referenceValue, measuredValue: v.measuredValue, tolerance: v.tolerance, unit: v.unit, clientRef,
+        createdBy: changedByLabel(req), createdByUserId: req.user.sub,
+    });
+    if (made.full) return res.status(409).json({ message: `Un certificado puede tener hasta ${CALIBRATION_POINT_MAX} puntos medidos.`, code: 'POINT_MAX' });
+    if (!made.duplicate) logCalibrationPointChange(req, access.cal, '', calibrationPointText(made.point));
+    res.status(made.duplicate ? 200 : 201).json({ point: mapCalibrationPoint(made.point), ...calibrationPointsPayload(access.cal, access.level) });
+});
+app.patch('/api/business/calibrations/:id/points/:pointId', requireAuth, S4A.calibraciones, requireCostCenter, (req, res) => {
+    const access = calibrationPointsAccess(req, res, 'change');
+    if (!access) return;
+    const existing = getCalibrationPoint(intOf(req.params.pointId), access.cal.id, access.cal.client_id);
+    if (!existing) return res.status(404).json({ message: 'Point not found.', code: 'POINT_GONE' });
+    const norm = normalizeCalibrationPointValues(req.body || {}, false);
+    if (norm.error) return res.status(norm.error.status).json({ message: norm.error.message, code: norm.error.code });
+    const changed = {};
+    Object.entries(norm.values).forEach(([key, value]) => { if (String(existing[CALIBRATION_POINT_COLUMNS_SERVER[key]]) !== String(value)) changed[key] = value; });
+    let point = existing;
+    if (Object.keys(changed).length) {
+        point = updateCalibrationPoint(existing.id, access.cal.id, access.cal.client_id, changed);
+        logCalibrationPointChange(req, access.cal, calibrationPointText(existing), calibrationPointText(point));
+    }
+    res.json({ point: mapCalibrationPoint(point), ...calibrationPointsPayload(access.cal, access.level) });
+});
+app.delete('/api/business/calibrations/:id/points/:pointId', requireAuth, S4A.calibraciones, requireCostCenter, (req, res) => {
+    const access = calibrationPointsAccess(req, res, 'change');
+    if (!access) return;
+    const existing = getCalibrationPoint(intOf(req.params.pointId), access.cal.id, access.cal.client_id);
+    if (!existing) return res.status(404).json({ message: 'Point not found.', code: 'POINT_GONE' });
+    deleteCalibrationPoint(existing.id, access.cal.id, access.cal.client_id);
+    logCalibrationPointChange(req, access.cal, calibrationPointText(existing), '');
+    res.json(calibrationPointsPayload(access.cal, access.level));
+});
+const CALIBRATION_POINT_COLUMNS_SERVER = { referenceValue: 'reference_value', measuredValue: 'measured_value', tolerance: 'tolerance', unit: 'unit' };
 
 // Los avisos de la campana: uno 30 días antes del vencimiento y otro el día que vence (o si ya venció), por certificado y una sola vez. Le llegan a quien registró la calibración, a su jefe directo y a quienes tienen «Notificar» en la
 // columna «Vence». Se generan cuando alguien abre la campana (cada 5 minutos como máximo por empresa) y al registrar o corregir un certificado.

@@ -10208,6 +10208,22 @@ db.exec(`
         created_at      TEXT NOT NULL DEFAULT (datetime('now')),
         PRIMARY KEY (calibration_id, kind)
     );
+    CREATE TABLE IF NOT EXISTS asset_calibration_points (
+        id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id           INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        calibration_id      INTEGER NOT NULL REFERENCES asset_calibrations(id) ON DELETE CASCADE,
+        reference_value     REAL NOT NULL,
+        measured_value      REAL NOT NULL,
+        tolerance           REAL NOT NULL DEFAULT 0,
+        unit                TEXT NOT NULL DEFAULT '',
+        client_ref          TEXT NOT NULL DEFAULT '',
+        created_by          TEXT NOT NULL DEFAULT '',
+        created_by_user_id  INTEGER,
+        created_at          TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at          TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_asset_calibration_points_cal ON asset_calibration_points (calibration_id, reference_value, id);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_asset_calibration_points_ref ON asset_calibration_points (calibration_id, client_ref) WHERE client_ref <> '';
 `);
 const CALIBRATION_PATCHABLE_FIELDS = {
     certificateNumber: { column: 'certificate_number', fieldKey: 'main.colCalCertificado' },
@@ -10266,6 +10282,66 @@ function latestCalibrationOfAsset(assetId, clientId) {
 }
 function countAssetCalibrationsByAsset(clientId, assetId) {
     return db.prepare('SELECT COUNT(*) AS n FROM asset_calibrations WHERE client_id = ? AND asset_id = ?').get(clientId, assetId).n;
+}
+// --- Puntos medidos del certificado (2026-12-23) -------------------------------------------------------------------------------------------------------------------
+// Cada certificado puede traer sus PUNTOS MEDIDOS, tal como los declara el laboratorio: el valor patrón (contra el que se midió), el valor que leyó el sensor y la tolerancia declarada (±). Se capturan a mano por quien tiene el
+// permiso de la columna «Puntos medidos». El único cálculo es «¿la diferencia entre lo leído y el patrón cabe dentro de la tolerancia declarada?» (Dentro / Fuera): NO cambia el resultado del certificado ni el estado del activo,
+// y no aprueba nada. Los puntos viven y mueren con su certificado (ON DELETE CASCADE); se muestran del valor patrón más bajo al más alto.
+const CALIBRATION_POINT_MAX = 50; // puntos por certificado
+const CALIBRATION_POINT_UNIT_MAX = 12;
+const CALIBRATION_POINT_VALUE_LIMIT = 1e9;
+const roundPointNumber = (n) => Math.round(n * 1e6) / 1e6; // 6 decimales: así 20.6 − 20.1 con tolerancia 0.5 no sale «fuera» por el error de la coma flotante
+function calibrationPointInTolerance(reference, measured, tolerance) {
+    return roundPointNumber(Math.abs(measured - reference)) <= roundPointNumber(tolerance);
+}
+const CALIBRATION_POINT_COLUMNS = { referenceValue: 'reference_value', measuredValue: 'measured_value', tolerance: 'tolerance', unit: 'unit' };
+function listCalibrationPoints(calibrationId, clientId) {
+    return db.prepare('SELECT * FROM asset_calibration_points WHERE calibration_id = ? AND client_id = ? ORDER BY reference_value ASC, id ASC').all(calibrationId, clientId);
+}
+function getCalibrationPoint(id, calibrationId, clientId) {
+    return db.prepare('SELECT * FROM asset_calibration_points WHERE id = ? AND calibration_id = ? AND client_id = ?').get(id, calibrationId, clientId);
+}
+// Map(id del certificado → { count, out }) de toda la empresa: cuántos puntos tiene cada certificado y cuántos quedaron fuera de su tolerancia.
+function calibrationPointsSummaryMap(clientId) {
+    const map = new Map();
+    db.prepare('SELECT calibration_id, reference_value, measured_value, tolerance FROM asset_calibration_points WHERE client_id = ?').all(clientId).forEach((p) => {
+        const entry = map.get(p.calibration_id) || { count: 0, out: 0 };
+        entry.count += 1;
+        if (!calibrationPointInTolerance(p.reference_value, p.measured_value, p.tolerance)) entry.out += 1;
+        map.set(p.calibration_id, entry);
+    });
+    return map;
+}
+// Agrega un punto. clientRef (lo manda la App al guardar sin señal) evita duplicar el punto si la misma petición llega dos veces. Devuelve { point, duplicate } o { full: true } si el certificado ya tiene el máximo.
+function createCalibrationPoint({ clientId, calibrationId, referenceValue, measuredValue, tolerance, unit = '', clientRef = '', createdBy = '', createdByUserId = null }) {
+    return db.transaction(() => {
+        if (clientRef) {
+            const dup = db.prepare('SELECT * FROM asset_calibration_points WHERE calibration_id = ? AND client_id = ? AND client_ref = ?').get(calibrationId, clientId, clientRef);
+            if (dup) return { point: dup, duplicate: true };
+        }
+        const n = db.prepare('SELECT COUNT(*) AS n FROM asset_calibration_points WHERE calibration_id = ? AND client_id = ?').get(calibrationId, clientId).n;
+        if (n >= CALIBRATION_POINT_MAX) return { full: true };
+        const info = db.prepare(`
+            INSERT INTO asset_calibration_points (client_id, calibration_id, reference_value, measured_value, tolerance, unit, client_ref, created_by, created_by_user_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(clientId, calibrationId, referenceValue, measuredValue, tolerance, unit, clientRef, String(createdBy || '').slice(0, 120), createdByUserId);
+        return { point: getCalibrationPoint(info.lastInsertRowid, calibrationId, clientId), duplicate: false };
+    })();
+}
+function updateCalibrationPoint(id, calibrationId, clientId, patch) {
+    const sets = [];
+    const args = [];
+    Object.entries(patch || {}).forEach(([key, value]) => {
+        const column = CALIBRATION_POINT_COLUMNS[key];
+        if (!column) return;
+        sets.push(`${column} = ?`);
+        args.push(value);
+    });
+    if (sets.length) db.prepare(`UPDATE asset_calibration_points SET ${sets.join(', ')}, updated_at = datetime('now') WHERE id = ? AND calibration_id = ? AND client_id = ?`).run(...args, id, calibrationId, clientId);
+    return getCalibrationPoint(id, calibrationId, clientId);
+}
+function deleteCalibrationPoint(id, calibrationId, clientId) {
+    return db.prepare('DELETE FROM asset_calibration_points WHERE id = ? AND calibration_id = ? AND client_id = ?').run(id, calibrationId, clientId).changes > 0;
 }
 // Aviso de la campana ya generado para ese certificado y momento ('soon' = faltan 30 días o menos, 'due' = llegó el día)? recordCalibrationAlert devuelve true solo la primera vez.
 function recordCalibrationAlert(calibrationId, kind) {
@@ -27417,6 +27493,15 @@ function seedCalibrationGrants() {
     }
     if (fijos) seedLeavesForScreenHolders(CALIBRATION_CATALOG_SEED_KEY, fijos, ['colActivoFijoCalibracion', 'colActModVigenciaCal'].flatMap((col) => ['ver-y-operar', 'editar'].map((level) => `${fijos.submenuPrefix}/${col}/${level}`)), 'the calibration catalog columns', { contractOnly: true });
 }
+// Calibraciones > «Puntos medidos» (2026-12-23): columna nueva de la pantalla. Ver los puntos (Solo ver), capturarlos (Ver y operar) y corregirlos o quitarlos (Modificar) ESCRIBEN o muestran datos nuevos: se agrega, UNA vez, solo a lo
+// contratado (planes, adicionales del cliente y giros) de quien ya tiene la pantalla Calibraciones, con sus tres niveles (sin «Solo ver» el árbol del cliente marca ese tramo en gris «−»). A puestos y usuarios no se les da solo: el
+// administrador del cliente (que no depende de hojas) lo reparte desde el árbol.
+const CALIBRATION_POINTS_SEED_KEY = 'seed-calibraciones-puntos-v1';
+function seedCalibrationPointsGrants() {
+    const cal = TABLE_GRANT_PATHS.calibraciones;
+    if (!cal) return;
+    seedLeavesForScreenHolders(CALIBRATION_POINTS_SEED_KEY, cal, ['solo-ver', 'ver-y-operar', 'editar'].map((level) => `${cal.submenuPrefix}/colCalPuntos/${level}`), 'the Calibraciones measured-points column', { contractOnly: true });
+}
 // Mantenimiento de activos (2026-11-13): las dos pantallas nuevas (Preventivo y Correctivo) las reciben, una sola vez, quienes ya tienen Alta Activos; sus botones (Nuevo programa, Registrar, Desactivar, Reportar falla, Atender y Cerrar falla) ESCRIBEN
 // datos: solo en lo contratado (planes, adicionales del cliente y giros); el administrador del cliente los reparte desde el árbol.
 const MTTO_SCREENS_SEED_KEY = 'seed-mtto-activos-pantallas-v1';
@@ -27565,6 +27650,7 @@ backfillManualLegacyDeliveriesOnce();
 seedAssetModelLeaves();
 seedAssetAuthorizeLeaf();
 seedCalibrationGrants();
+seedCalibrationPointsGrants();
 seedMaintenanceGrants();
 seedEcAgendaGrants();
 seedImplementationActivityButton();
@@ -27999,6 +28085,7 @@ module.exports = {
     countAssetModelsByType,
     CALIBRATION_RESULTS, CALIBRATION_SOON_DAYS, CALIBRATION_PATCHABLE_FIELDS, listAssetCalibrations, getAssetCalibrationById, createAssetCalibration, updateAssetCalibration, setAssetCalibrationFile,
     getAssetCalibrationFile, latestCalibrationMap, latestCalibrationOfAsset, countAssetCalibrationsByAsset, recordCalibrationAlert, clearCalibrationAlerts, publishCalibrationNotice,
+    CALIBRATION_POINT_MAX, CALIBRATION_POINT_UNIT_MAX, CALIBRATION_POINT_VALUE_LIMIT, roundPointNumber, calibrationPointInTolerance, listCalibrationPoints, getCalibrationPoint, calibrationPointsSummaryMap, createCalibrationPoint, updateCalibrationPoint, deleteCalibrationPoint,
     MAINTENANCE_UNITS, MAINTENANCE_PRIORITIES, MAINTENANCE_FAULT_STATUSES, MAINTENANCE_SOON_DAYS, MAINTENANCE_STALE_DAYS, MAINTENANCE_MAX_PHOTOS, MAINTENANCE_PROGRAM_PATCHABLE_FIELDS, MAINTENANCE_FAULT_PATCHABLE_FIELDS,
     listActiveUsersBrief, maintenancePersonLabel, listMaintenancePrograms, getMaintenanceProgramById, createMaintenanceProgram, updateMaintenanceProgram, listMaintenanceRunsOfProgram, createMaintenanceRun, getMaintenanceRunById,
     latestMaintenanceRunMap, maintenanceRunCountMap, listMaintenanceFaults, listMaintenanceFaultsAnyScope, getMaintenanceFaultById, createMaintenanceFault, findMaintenanceFaultByRef, countRecentQrFaultsOfAsset, countRecentAppFaults, updateMaintenanceFault,
