@@ -36,6 +36,18 @@ const EVENT_CAT = {
     date_started: 'dates', // Novedades (2026-12-17): la fecha especial que empezó (festiva o de SGN); solo se mira
     ...recorder.KIND_CAT,
 };
+// Los kinds que salen de LEER una tabla (no de ec_person_events) o de la campana, y su categoría: junto con EVENT_CAT son TODOS los kinds que existen (Actividad recurrente los usa para saber cuáles se pueden juntar). space_* (Espacios) se reconoce por su prefijo
+const TABLE_KIND_CAT = {
+    fin_goal: 'fin', fin_income: 'fin', fin_expense: 'fin', inv_expense: 'inv', inv_mail: 'inv', adv_request: 'adv', loan_request: 'loan', opp_interest: 'opp', notes_item: 'notes', cal_event: 'cal', tip_saved: 'tips', tip_useful: 'tips',
+    conn_thread: 'conn', conn_ack: 'conn', chk_punch: 'chk', chk_consent: 'chk', chk_team_member: 'chk', chk_team_group: 'chk', chk_team_invite: 'chk', chk_team_removed: 'chk', chk_tt: 'chk', learn_seen: 'learn',
+    note_appt_confirmed: 'note', note_appt_cancelled: 'note', note_video: 'note', note_offer: 'note', phrase_daily: 'phr', system_update: 'upd',
+};
+const KIND_CAT = { ...TABLE_KIND_CAT, ...EVENT_CAT };
+const catOfKind = (kind) => {
+    const k = String(kind || '');
+    if (Object.prototype.hasOwnProperty.call(KIND_CAT, k)) return KIND_CAT[k];
+    return k.startsWith('note_space_') ? 'note' : k.startsWith('space_') ? 'space' : null;
+};
 const MAX_EVENTS = 1000; // (2026-12-22: eran 300; con «cada acción» una persona activa los llenaba en semanas)
 const NO_LIMIT = '9999-12-31'; // «sin límite»: así guarda Facturas la fecha límite de lo que nunca vence
 const SOON_DAYS = 7; // «por atender» en Facturas: el plazo se cierra en 7 días o menos
@@ -325,17 +337,19 @@ module.exports = function createEndActivityDb(db) {
     // Las tarjetas más nuevas de cada fuente (hasta `limit` de cada una), ya juntas y ordenadas de la más nueva a la más vieja.
     //   o = { cats?: [...], since?: ISO, before?: { ts, key }, attn: 'all'|'only'|'exclude', limit, ctx: { personId, today, soon, spacesVisible, learnVisible } }
     function list(personId, o) {
-        const out = [];
+        const out = []; let capped = false;
         for (const src of SOURCES) {
             if (!usable(src, o)) continue;
             const w = where(src, personId, o);
             const rows = prep(`SELECT ${src.select}, ${src.ts} AS _ts, ${src.key} AS _key FROM ${src.from} WHERE ${w.sql} ORDER BY ${src.ts} DESC, ${src.key} DESC LIMIT ?`).all(...w.args, o.limit);
+            if (rows.length >= o.limit) capped = true;
             for (const r of rows) {
                 const ev = src.map(r, o.ctx);
                 out.push({ ...ev, key: r._key, cat: src.cat, type: src.type, svc: src.svc, at: src.fmt === 'B' ? isoB(r._ts) : isoA(r._ts), attn: o.attn === 'only' ? true : o.attn === 'exclude' ? false : !!ev.attn });
             }
         }
         out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : (a.key < b.key ? 1 : a.key > b.key ? -1 : 0)));
+        if (capped) out.capped = true; // alguna fuente llegó a su tope: hay más atrás (Actividad recurrente no junta nada cuando pasa)
         return out;
     }
     // Cuántas tarjetas hay por categoría: n = «anteriores» (dentro del periodo) y attn = «por atender» (sin periodo). Las de la campana (note) las suma la ruta.
@@ -401,3 +415,5 @@ module.exports.CATS = CATS;
 module.exports.TYPES = TYPES;
 module.exports.SVCS = SVCS;
 module.exports.EVENT_CAT = EVENT_CAT;
+module.exports.KIND_CAT = KIND_CAT;
+module.exports.catOfKind = catOfKind;
