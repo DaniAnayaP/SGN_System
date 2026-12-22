@@ -94,11 +94,14 @@
 .dc-img { display: block; max-width: 100%; max-height: 70vh; object-fit: contain; }
 .dc-stage.zoom { place-items: start; }
 .dc-stage.zoom .dc-img { max-width: none; max-height: none; width: 220%; }
-.dc-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.dc-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.dc-nav .mi-btn { flex: 1 1 auto; min-width: 0; }
+.dc-pager { order: 3; width: 100%; justify-content: center; }
+@media (min-width: 400px) { .dc-pager { order: 0; width: auto; } .dc-nav .mi-btn { flex: 0 0 auto; } }
 .dc-nav .mi-btn { min-height: 2.75rem; }
 .dc-pager { display: inline-flex; gap: .3rem; align-items: center; }
 .dc-pager i { display: block; width: .55rem; height: .55rem; border-radius: 999px; border: 1px solid var(--mi-muted); }
 .dc-pager i.on { background: var(--mi-primary); border-color: var(--mi-primary); }
-.dc-vacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .45rem; }
+.dc-vacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr)); gap: .45rem; }
 .dc-vacts .mi-btn { min-height: 2.75rem; }
 @media (max-width: 340px) { .dc-ring { width: 6rem; height: 6rem; } .dc-slot { grid-template-columns: 2.1rem minmax(0, 1fr); } .dc-ico { width: 2.1rem; height: 2.1rem; } }
