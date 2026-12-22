@@ -15184,6 +15184,6 @@ body.dark-mode .upd-pill-reverted{ color: #ff9b94; border-color: #ff9b94; }
 @media (max-width: 600px) {
     .ev-opt{ grid-template-columns: auto minmax(0, 1fr); } .ev-opt .ev-o-en{ grid-column: 2; }
     .ev-panel input, .ev-panel select, .ev-panel textarea, .ev-teambar input, .ev-teambar select{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
-    .ev-bar .btn{ flex: 1 1 100%; min-height: 2.75rem; } .ev-bar span{ flex: 1 1 100%; }
+    .ev-bar{ padding: 0.45rem 0.6rem; gap: 0.4rem; } .ev-bar .btn{ flex: 1 1 calc(50% - 0.25rem); min-height: 2.75rem; } .ev-bar span{ flex: 1 1 100%; }
     .ev-home-card .btn{ flex: 1 1 100%; text-align: center; min-height: 2.75rem; }
 }

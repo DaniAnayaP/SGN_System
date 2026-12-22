@@ -67,7 +67,7 @@ function create(cfg) {
             const catOn = state.sel.type === 'cat' && state.sel.id === cat.id;
             const screens = isOpen ? `<div class="mp-screens">${list.map((s) => {
                 const on = state.sel.type === 'screen' && state.sel.href === s.href;
-                return `<button type="button" class="mp-screen${on ? ' on' : ''}${s.allowed ? '' : ' locked'}" data-mp-screen="${esc(s.href)}" data-help-key="${s.allowed ? 'mpPantalla' : 'paBloqueada'}"${on ? ' aria-current="true"' : ''}${s.allowed ? '' : ` title="${esc(t('main.paLocked'))}"`}><i class="bx ${s.allowed ? esc(s.icon) : 'bx-lock-alt'}" aria-hidden="true"></i><span>${esc(s.label)}</span></button>`;
+                return `<button type="button" class="mp-screen${on ? ' on' : ''}${s.allowed ? '' : ' locked'}" data-mp-screen="${esc(s.href)}" data-help-key="${s.allowed ? 'mpPantalla' : (evalPending(s) ? 'evBloqueada' : 'paBloqueada')}"${on ? ' aria-current="true"' : ''}${s.allowed ? '' : ` title="${esc(t(evalPending(s) ? 'main.evLockedTag' : 'main.paLocked'))}"`}><i class="bx ${s.allowed ? esc(s.icon) : 'bx-lock-alt'}" aria-hidden="true"></i><span>${esc(s.label)}</span></button>`;
             }).join('')}</div>` : '';
             return `<section class="mp-cat${isOpen ? ' open' : ''}"><button type="button" class="mp-cat-btn${catOn ? ' on' : ''}" data-mp-cat="${esc(cat.id)}" aria-expanded="${isOpen ? 'true' : 'false'}" data-help-key="mpApartado"><i class="bx ${esc(cat.icon)}" aria-hidden="true"></i><span>${esc(cat.label)}</span><small>${esc(t('main.paOf', { n: have, m: cat.screens.length }))}</small><i class="bx ${isOpen ? 'bx-chevron-up' : 'bx-chevron-down'} mp-chev" aria-hidden="true"></i></button>${screens}</section>`;
         }).join('');
