@@ -68,7 +68,8 @@ const langOf = (lang) => (lang === 'en' ? 'en' : 'es');
 const splitLines = (text) => (text ? String(text).split('\n').filter(Boolean) : []);
 const scopesOf = (csv) => SCOPES.filter((s) => String(csv || '').split(',').includes(s));
 
-// Las tres actualizaciones reales del 2026-12-20 (hora de Ciudad de México = UTC−6; ver el encabezado). Van del más viejo al más nuevo: con la misma hora de autorización, la lista pone arriba la que se sembró después
+// Las actualizaciones reales: las tres del 2026-12-20 y las del 2026-12-21 (hora de Ciudad de México = UTC−6; ver el encabezado). Van del más viejo al más nuevo: con la misma hora de autorización, la lista pone arriba la que se sembró después.
+// A PARTIR DE AHORA cada cambio que se sube y que la persona nota lleva aquí su entrada (clave nueva, «Qué cambió» y «Para qué te sirve»); si no, la lista de Cuenta › Actualizaciones no lo muestra.
 const SEEDS = [
     {
         key: 'almanac-list-2026-12-20', authorizedAt: '2026-12-21T03:40:00Z', liveAt: '2026-12-21T03:45:00Z', scopes: ['app2'],
@@ -104,6 +105,115 @@ const SEEDS = [
         benefits: {
             es: ['Cada servicio se sigue reconociendo por el nombre de siempre.'],
             en: ['Each service is still recognised by its usual name.'],
+        },
+    },
+    // ---- Lo que se subió el 2026-12-21 (hora de Ciudad de México = UTC−6; las horas son aproximadas, tomadas de cuando entró cada cambio: SGN las puede corregir en la pantalla). Solo lo que ya está encendido y lo ve la persona ----
+    {
+        key: 'umbral-name-2026-12-21', authorizedAt: '2026-12-21T16:30:00Z', liveAt: '2026-12-21T16:34:00Z', scopes: ['app2'],
+        title: { es: 'La app ahora se llama Umbral', en: 'The app is now called Umbral' },
+        what: {
+            es: 'La app de la persona arranca con el nombre Umbral y con su logo, una U. Puedes cambiar el nombre y el logo cuando quieras, como antes.',
+            en: 'Your app now starts with the name Umbral and its logo, a U. You can still change the name and the logo whenever you want.',
+        },
+        benefits: {
+            es: ['La app se reconoce de un vistazo desde el primer día.'],
+            en: ['You recognise the app at a glance from day one.'],
+        },
+    },
+    {
+        key: 'training-service-2026-12-21', authorizedAt: '2026-12-21T21:25:00Z', liveAt: '2026-12-21T21:30:00Z', scopes: ['app2'],
+        title: { es: 'Capacitación: planes con objetivo, secciones y pruebas', en: 'Training: plans with a goal, sections and tests' },
+        what: {
+            es: 'Capacitación es un servicio con dos pestañas: «Para mí» (lo que te asignaron) y «Que asigné» (lo que armas para otras personas). Cada plan tiene objetivo, secciones y actividades, con pruebas que se califican solas, y muestra el avance con números y gráficos.',
+            en: 'Training is a service with two tabs: “For me” (what was assigned to you) and “Assigned by me” (what you build for other people). Each plan has a goal, sections and activities, with tests that grade themselves, and shows progress with numbers and charts.',
+        },
+        benefits: {
+            es: ['Ves qué te toca y cuánto llevas.', 'Quien arma un plan ve el avance de cada persona.'],
+            en: ['You see what is yours and how far along you are.', 'Whoever builds a plan sees each person’s progress.'],
+        },
+    },
+    {
+        key: 'home-urgent-first-2026-12-21', authorizedAt: '2026-12-21T22:25:00Z', liveAt: '2026-12-21T22:30:00Z', scopes: ['app2'],
+        title: { es: 'Inicio: lo urgente primero y una tira de iconos que se desliza', en: 'Home: urgent things first and a strip of icons that slides' },
+        what: {
+            es: 'En Inicio, «Necesita tu atención» va arriba con lo que vence pronto. La tira de iconos ahora avisa que se desliza (flechas y un empujoncito), y al tocar «Inicio» abajo o el nombre del servicio regresas al resumen.',
+            en: 'On Home, “Needs your attention” sits at the top with what is due soon. The strip of icons now shows that it slides (arrows and a small nudge), and tapping “Home” below or the service name takes you back to the summary.',
+        },
+        benefits: {
+            es: ['Lo que vence se ve primero.', 'Sabes que hay más iconos a los lados.', 'Siempre puedes volver al resumen con un toque.'],
+            en: ['What is due is seen first.', 'You can tell there are more icons to the sides.', 'You can always get back to the summary with one tap.'],
+        },
+    },
+    {
+        key: 'finance-charts-2026-12-21', authorizedAt: '2026-12-21T22:40:00Z', liveAt: '2026-12-21T22:45:00Z', scopes: ['app2'],
+        title: { es: 'Finanzas personales con gráficos', en: 'Personal finances with charts' },
+        what: {
+            es: 'Resumen, Presupuesto, Metas y Movimientos ahora muestran gráficos: barras de los últimos 6 meses, una raya con tu tope, la marca de hoy y cuánto te queda «Disponible hoy».',
+            en: 'Summary, Budget, Goals and Transactions now show charts: bars for the last 6 months, a line for your limit, today’s mark and how much you have left “Available today”.',
+        },
+        benefits: {
+            es: ['Entiendes de un vistazo cómo vas con tu dinero.', 'Ves cuánto te queda por gastar hoy.'],
+            en: ['You understand at a glance how you are doing with your money.', 'You see how much you have left to spend today.'],
+        },
+    },
+    {
+        key: 'invoices-tax-certificate-2026-12-21', authorizedAt: '2026-12-21T23:15:00Z', liveAt: '2026-12-21T23:20:00Z', scopes: ['app2'],
+        title: { es: 'Facturas: empieza con tu constancia de situación fiscal', en: 'Invoices: start with your tax status certificate' },
+        what: {
+            es: 'Al dar de alta tus datos fiscales, la app te pide primero tu constancia de situación fiscal (PDF o foto) y llena los datos por ti. Los que vienen del PDF quedan bloqueados; si no la tienes, eliges «Sin constancia» y los escribes a mano. También puedes actualizarlos con una constancia nueva.',
+            en: 'When you add your tax details, the app first asks for your tax status certificate (PDF or photo) and fills in the details for you. The ones that come from the PDF are locked; if you do not have it, choose “No certificate” and type them in. You can also update them with a new certificate.',
+        },
+        benefits: {
+            es: ['Menos datos que escribir y menos errores.', 'La lectura se hace en el servidor de SGN y el archivo no se guarda.'],
+            en: ['Less to type and fewer mistakes.', 'It is read on SGN’s own server and the file is not kept.'],
+        },
+    },
+    {
+        key: 'training-certificates-2026-12-21', authorizedAt: '2026-12-21T23:25:00Z', liveAt: '2026-12-21T23:30:00Z', scopes: ['app2'],
+        title: { es: 'Capacitación: certificados por sección con firma y QR', en: 'Training: certificates per section with signature and QR' },
+        what: {
+            es: 'Al terminar una sección de un plan puedes recibir un certificado firmado por quien da la capacitación y por ti, con un código QR para verificarlo y descarga en PDF. Es una constancia de SGN sin valor oficial.',
+            en: 'When you finish a section of a plan you can receive a certificate signed by whoever gives the training and by you, with a QR code to verify it and a PDF download. It is an SGN record with no official value.',
+        },
+        benefits: {
+            es: ['Guardas una prueba de lo que ya terminaste.', 'Con el QR cualquiera puede comprobar que el certificado es verdadero.'],
+            en: ['You keep proof of what you have finished.', 'With the QR anyone can check that the certificate is genuine.'],
+        },
+    },
+    {
+        key: 'activity-views-2026-12-21', authorizedAt: '2026-12-22T00:15:00Z', liveAt: '2026-12-22T00:20:00Z', scopes: ['app2'],
+        title: { es: 'Actividad: vistas Día, Semana y Año', en: 'Activity: Day, Week and Year views' },
+        what: {
+            es: 'En Actividad ahora puedes ver tu día, la semana completa con su número, el año entero, comparar un año contra otro y ver «Este día en otros años». Al descargar el Excel baja solo el periodo que estás viendo.',
+            en: 'In Activity you can now see your day, the whole week with its number, the whole year, compare one year with another and see “This day in other years”. Downloading the Excel file now gives only the period you are viewing.',
+        },
+        benefits: {
+            es: ['Encuentras un día o una semana más rápido.', 'Comparas cómo te fue en años distintos.'],
+            en: ['You find a day or a week faster.', 'You compare how things went in different years.'],
+        },
+    },
+    {
+        key: 'training-library-2026-12-21', authorizedAt: '2026-12-22T00:55:00Z', liveAt: '2026-12-22T01:00:00Z', scopes: ['app2'],
+        title: { es: 'Capacitación: Mi biblioteca, archivos y videos', en: 'Training: My library, files and videos' },
+        what: {
+            es: 'Nueva pestaña «Biblioteca» para guardar tus videos, documentos e imágenes (hasta 100 MB cada uno y 1 GB en total). Puedes usarlos como material de una actividad, entregar archivos o videos en una actividad y guardar certificados de otras instituciones. Solo tú ves tu biblioteca.',
+            en: 'A new “Library” tab to keep your videos, documents and images (up to 100 MB each and 1 GB in total). You can use them as material for an activity, hand in files or videos in an activity and keep certificates from other institutions. Only you see your library.',
+        },
+        benefits: {
+            es: ['Todo tu material queda en un solo lugar.', 'Quien arma un plan solo ve lo que tú entregas en sus actividades.'],
+            en: ['All your material stays in one place.', 'Whoever builds a plan only sees what you hand in for their activities.'],
+        },
+    },
+    {
+        key: 'training-from-my-business-2026-12-21', authorizedAt: '2026-12-22T01:35:00Z', liveAt: '2026-12-22T01:40:00Z', scopes: ['web', 'app1', 'app2'],
+        title: { es: 'Capacitación: «De mi negocio»', en: 'Training: “From my business”' },
+        what: {
+            es: 'Si trabajas en un negocio que usa SGN, puedes ligar tu Umbral con tu cuenta de empleado con un código de un solo uso (dura 15 minutos) que generas tú en la Web o en la app del negocio. Así ves y haces aquí las capacitaciones que tu negocio te asignó. El negocio solo sabe que ligaste; nunca ve tu biblioteca, tus planes ni tus certificados de Umbral. Puedes quitar la liga cuando quieras.',
+            en: 'If you work at a business that uses SGN, you can link your Umbral with your employee account using a one-time code (it lasts 15 minutes) that you generate on the Web or in the business app. That way you see and do here the training your business assigned to you. The business only knows that you linked; it never sees your library, your plans or your Umbral certificates. You can remove the link whenever you want.',
+        },
+        benefits: {
+            es: ['Haces las capacitaciones del trabajo desde tu app.', 'Tú decides cuándo ligar y cuándo quitar la liga.'],
+            en: ['You do your work training from your own app.', 'You decide when to link and when to remove the link.'],
         },
     },
 ];
