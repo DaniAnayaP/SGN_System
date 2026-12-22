@@ -10,7 +10,7 @@
 (function () {
 'use strict';
 
-const K = typeof window !== 'undefined' ? window.MiSvcCharts : require('./mi-svc-charts.js');
+const K = typeof window !== 'undefined' ? window.MiChartKit : require('./mi-chartkit.js');
 const LAYER_ORDER = ['events', 'notes', 'finance', 'invoices', 'loans', 'advances'];
 const THROTTLE_MS = 1500;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -96,7 +96,7 @@ function MiCalCharts(H, C) {
         const list = d.days.map((x) => `${P.dayLong(x.day, loc())}: ${x.n}`).join('; ');
         const svg = U.columns({ cols, series: [{ key: 'v', cls: 's1' }], scale: P.niceScale(max, true), fmt: (v) => String(Math.round(v)), tick: (v) => String(Math.round(v)), aria: T('ccs_days_aria', { list }), labels: 'all' });
         const table = U.tableBlock('cal-ch-table', 'days', ST.open.days, [T('ccs_th_day'), T('ccs_th_n')], d.days.map((x) => [esc(P.dayLong(x.day, loc())), x.n]), T('ccs_days_note'));
-        return U.card(T('ccs_days_title'), `${head}<div class="sc-chart">${svg}</div>${table}`);
+        return U.card(T('ccs_days_title'), `${head}<div class="cx-chart">${svg}</div>${table}`);
     }
 
     // ---- Lo que sigue (las próximas cosas; tocar abre ese día)

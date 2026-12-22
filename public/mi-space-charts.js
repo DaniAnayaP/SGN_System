@@ -10,7 +10,7 @@
 (function () {
 'use strict';
 
-const K = typeof window !== 'undefined' ? window.MiSvcCharts : require('./mi-svc-charts.js');
+const K = typeof window !== 'undefined' ? window.MiChartKit : require('./mi-chartkit.js');
 const PERIODS = ['month', '3m', 'year'];
 const TOP_CATEGORIES = 5;
 const GOALS_SHOWN = 4;
@@ -69,7 +69,7 @@ function MiSpaceCharts(H, C) {
     const full = (cents, cc) => C.money(cents, cc || cur());
     const expTxt = (n) => T(n === 1 ? 'spc_exp_one' : 'spc_exp_many', { n });
     const ready = () => !!(ST.data && !ST.data.empty && navigator.onLine !== false);
-    const loadingCard = () => U.card(T('spc_how'), `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('sc_loading'))}"></div></div>`, 'ic-hero');
+    const loadingCard = () => U.card(T('spc_how'), `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('cx_loading'))}"></div></div>`, 'ic-hero');
 
     // ---- arriba: Cómo van tus espacios
     function hero() {
@@ -99,21 +99,21 @@ function MiSpaceCharts(H, C) {
         const week = s.weekN ? T('spc_sp_week', { exp: expTxt(s.weekN), amount: cm(s.weekCents, s.currency) }) : T('spc_sp_quiet');
         const flag = s.toConfirm ? `<span class="ic-st bad">${ic('hourglass')}${esc(T(s.toConfirm === 1 ? 'spc_sp_confirm_one' : 'spc_sp_confirm_many', { n: s.toConfirm }))}</span>`
             : s.waiting ? `<span class="ic-st">${ic('clock')}${esc(T(s.waiting === 1 ? 'spc_sp_wait_one' : 'spc_sp_wait_many', { n: s.waiting }))}</span>` : '';
-        return `<span class="sc-x">${bar}<span class="ic-sb"><span>${esc(week)}</span>${flag}</span></span>`;
+        return `<span class="cx-x">${bar}<span class="ic-sb"><span>${esc(week)}</span>${flag}</span></span>`;
     }
 
     // ---- el periodo y «En qué se va tu parte»
     function byCategory() {
         if (!ready()) return '';
         const d = ST.data; const c = d.categories;
-        const seg = U.seg('sp-ch-period', T('sc_per_label'), PERIODS.map((p) => [p, T(`sc_per_${p}`)]), ST.period);
-        const err = ST.periodErr ? `<p class="mi-err" role="alert">${esc(T('sc_err_period'))}</p>` : '';
+        const seg = U.seg('sp-ch-period', T('cx_per_label'), PERIODS.map((p) => [p, T(`cx_per_${p}`)]), ST.period);
+        const err = ST.periodErr ? `<p class="mi-err" role="alert">${esc(T('cx_err_period'))}</p>` : '';
         const head = `<p class="ic-sub">${esc(T('spc_cat_sub'))}</p>${seg}${err}`;
         if (!c.rows.length) return U.card(T('spc_cat_title'), `${head}<p class="ic-em">${esc(T('spc_cat_none'))}</p>`, '', '', ST.busy);
         const { shown, all } = P.topRows(c.rows, TOP_CATEGORIES);
         const max = Math.max(...shown.map((r) => r.cents));
-        const name = (r) => (r.key === '_others' ? T('sc_others') : T(`sp_c_${r.key}`));
-        const line = `<div class="ic-rl"><span class="ic-mu">${esc(T(`sc_per_${ST.period}`))} · ${esc(P.rangeLabel(ST.period, d.range, T, loc()))}</span><b>${esc(cm(c.totalCents))}</b></div>`;
+        const name = (r) => (r.key === '_others' ? T('cx_others') : T(`sp_c_${r.key}`));
+        const line = `<div class="ic-rl"><span class="ic-mu">${esc(T(`cx_per_${ST.period}`))} · ${esc(P.rangeLabel(ST.period, d.range, T, loc()))}</span><b>${esc(cm(c.totalCents))}</b></div>`;
         const rows = shown.map((r) => `<div class="ic-rb"><div class="ic-rl"><span>${esc(name(r))}</span><b>${esc(cm(r.cents))} <em>${esc(P.pctLabel(r.pct, r.cents))} %</em></b></div>${U.bar(P.barWidth(r.cents, max, 3), 'nt2')}<div class="ic-sb">${esc(expTxt(r.n))}${r.key === '_others' ? ` · ${esc(T('spc_others_n', { n: r.count }))}` : ''}</div></div>`).join('');
         const table = U.tableBlock('sp-ch-table', 'cat', ST.open.cat, [T('spc_th_cat'), T('spc_th_n'), T('spc_th_amount'), T('spc_th_pct')],
             all.map((r) => [esc(T(`sp_c_${r.key}`)), r.n, esc(full(r.cents)), `${esc(P.pctLabel(r.pct, r.cents))} %`]), T('spc_cat_note'));
@@ -133,7 +133,7 @@ function MiSpaceCharts(H, C) {
         const fact = now.cents > 0 && prev && prev.cents > 0 ? T('spc_months_fact', { now: full(now.cents), prev: full(prev.cents) }) : now.cents > 0 ? T('spc_months_fact_new', { now: full(now.cents) }) : '';
         const table = U.tableBlock('sp-ch-table', 'months', ST.open.months, [T('spc_th_month'), T('spc_th_n'), T('spc_th_amount')],
             ms.map((m) => [esc(`${P.longMonth(m.key, loc())} ${m.key.slice(0, 4)}`), m.n, esc(full(m.cents))]), T('spc_months_note'));
-        return U.card(T('spc_months_title'), `<p class="ic-sub">${esc(T('spc_months_sub'))}</p><div class="sc-chart">${svg}</div>${fact ? `<p class="ic-tx2">${esc(fact)}</p>` : ''}${table}`);
+        return U.card(T('spc_months_title'), `<p class="ic-sub">${esc(T('spc_months_sub'))}</p><div class="cx-chart">${svg}</div>${fact ? `<p class="ic-tx2">${esc(fact)}</p>` : ''}${table}`);
     }
 
     // ---- Metas compartidas

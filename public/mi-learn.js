@@ -36,16 +36,24 @@ const TXT = {
 window.MiLearn = function MiLearn(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const L = { screen: 'list', data: null, filter: 'all', selId: 0, error: '', busy: false, seq: 0 };
+    const L = { screen: 'list', data: null, filter: 'all', pf: '', selId: 0, error: '', busy: false, seq: 0 };
     const visible = () => !!(S.me && S.me.learn && S.me.learn.visible);
     const newCount = () => (visible() ? Number(S.me.learn.newCount) || 0 : 0);
+    // Gráficos de inicio (2026-12-22, mi-learn-charts.js): se calculan aquí mismo con la lista que ya llegó (sin lectura nueva). Tocar una cifra, un negocio o un servicio deja abajo solo esos videos (L.pf = filtro del panel; L.filter = el negocio de siempre).
+    const scrollToList = () => setTimeout(() => { const el = document.getElementById('mi-learn-list'); if (el) el.scrollIntoView({ block: 'start' }); }, 0);
+    const CH = typeof window.MiLearnCharts === 'function' ? window.MiLearnCharts(H, {
+        tz: () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } },
+        goFilter: (kind) => { L.pf = kind; H.render(); scrollToList(); },
+        goBiz: (linkId) => { L.filter = String(linkId); L.pf = ''; H.render(); scrollToList(); },
+        goSvc: (name) => { L.pf = `svc:${name}`; H.render(); scrollToList(); },
+    }) : null;
 
     // Si el servidor dice que Aprender ya no está (interruptor cerrado), se vuelve a Inicio y se vuelve a leer /me para que la pestaña desaparezca
     function bad(e, quiet) {
         if (e && e.code === 'LEARN_OFF') { S.modal = null; S.view = ''; S.tab = 'home'; reset(); H.reloadMe(); return true; }
         return H.fail(e, quiet);
     }
-    function reset() { L.screen = 'list'; L.data = null; L.filter = 'all'; L.selId = 0; L.error = ''; L.busy = false; L.seq += 1; }
+    function reset() { if (CH) CH.reset(); L.pf = ''; L.screen = 'list'; L.data = null; L.filter = 'all'; L.selId = 0; L.error = ''; L.busy = false; L.seq += 1; }
 
     // ---- datos ----
     // El estado que manda el servidor reemplaza al de la pantalla; la cuenta de «nuevos» de Inicio se mantiene al día sin volver a leer /me
@@ -69,9 +77,9 @@ window.MiLearn = function MiLearn(H) {
         }
         if (S.tab === 'learn' && !S.view && !S.modal) H.render();
     }
-    function enter() { L.screen = 'list'; load(); }
+    function enter() { L.screen = 'list'; L.pf = ''; load(); }
     // Aliados › «Ver sus videos»: Aprender se abre ya filtrado por ese negocio (si ya no tiene videos, `take` lo regresa a «todos»); sin número, muestra todos
-    function setFilter(linkId) { L.filter = linkId ? String(linkId) : 'all'; L.screen = 'list'; }
+    function setFilter(linkId) { L.filter = linkId ? String(linkId) : 'all'; L.pf = ''; L.screen = 'list'; }
 
     // ---- piezas ----
     // Un enlace solo se pinta como enlace si es https:// (el servidor ya lo revisó; aquí se vuelve a revisar por si acaso)
@@ -91,7 +99,14 @@ window.MiLearn = function MiLearn(H) {
         if (d.businesses.length < 2) return '';
         return `<div class="mi-field"><label for="mi-learn-filter">${esc(T('l_filter'))}</label><select id="mi-learn-filter" data-learn="filter"><option value="all" ${L.filter === 'all' ? 'selected' : ''}>${esc(T('l_all'))}</option>${d.businesses.map((b) => `<option value="${esc(b.linkId)}" ${String(L.filter) === String(b.linkId) ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>`;
     }
-    const shown = (d) => (L.filter === 'all' ? d.videos : d.videos.filter((v) => String(v.linkId) === String(L.filter)));
+    const byBusiness = (d) => (L.filter === 'all' ? d.videos : d.videos.filter((v) => String(v.linkId) === String(L.filter)));
+    const shown = (d) => (CH && L.pf ? byBusiness(d).filter((v) => CH.pure.matches(v, L.pf)) : byBusiness(d));
+    // «Mostrando: Por ver» + «Ver todos» (solo cuando el filtro viene del panel de arriba)
+    function panelChip() {
+        if (!CH || !L.pf) return '';
+        const label = L.pf.startsWith('svc:') ? (L.pf.slice(4) || T('lrc_general')) : T(`lrc_f_${L.pf}`);
+        return `<p class="sc-filter"><span>${esc(T('lrc_filter_on', { s: label }))}</span><button type="button" data-act="learn-ic-clear">${esc(T('lrc_filter_clear'))}</button></p>`;
+    }
 
     function listView() {
         const d = L.data;
@@ -100,7 +115,10 @@ window.MiLearn = function MiLearn(H) {
         else if (L.error && !d.videos.length) body = `<p class="mi-err" role="alert">${esc(L.error)}</p><button type="button" class="mi-btn block" data-act="learn-reload">${esc(T('l_retry'))}</button>`;
         else {
             const list = shown(d);
-            body = `${progressCard(d.progress)}${filterField(d)}${list.length ? `<div class="mi-list">${list.map(videoCard).join('')}</div>` : `<p class="mi-empty">${esc(L.filter === 'all' ? T('l_empty') : T('l_empty_filter'))}</p>`}`;
+            const panel = CH ? CH.view(d) : '';
+            const none = L.pf ? T('lrc_filter_none') : L.filter === 'all' ? T('l_empty') : T('l_empty_filter');
+            // con el panel arriba, su anillo ya dice «visto N de M»: la barrita de siempre sobra
+            body = `${panel || progressCard(d.progress)}<div id="mi-learn-list" class="sc-anchor">${filterField(d)}${panelChip()}${list.length ? `<div class="mi-list">${list.map(videoCard).join('')}</div>` : `<p class="mi-empty">${esc(none)}</p>`}</div>`;
         }
         return `<main class="mi-main mi-learn"><h1>${esc(T('l_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('l_sub'))}</p>${body}<p class="mi-learn-legal">${esc(T('l_legal'))}</p></main>`;
     }
@@ -145,6 +163,8 @@ window.MiLearn = function MiLearn(H) {
         else if (act === 'learn-mark') await mark(el.dataset.id, true);
         else if (act === 'learn-unmark') await mark(el.dataset.id, false);
         else if (act === 'learn-home') { reset(); H.goTab('learn'); }
+        else if (act === 'learn-ic-clear') { L.pf = ''; H.render(); }
+        else if (CH && /^learn-ic-/.test(act)) await CH.click(act, el);
     }
     const submit = () => {};
     const input = () => false;

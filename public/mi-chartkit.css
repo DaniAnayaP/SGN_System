@@ -1,0 +1,34 @@
+/* ===== Gráficos de inicio de Espacios, Notas y Calendario (2026-12-22) · mi-chartkit.js. Usa los colores y las clases de mi-inv-charts.css (--ic-*, .ic-*): azul = lo normal, verde-azulado = lo logrado, gris = lo neutro, rojo RAYADO solo para lo que necesita atención (siempre con icono Y palabra).
+   Todo en rem: crece con «Tamaño del texto». Claro y oscuro con :root[data-theme="dark"] como el resto de la app (los colores ya cambian solos con --ic-*). ===== */
+/* dentro de una tarjeta que es un botón (la tarjeta de cada espacio): su barra y su renglón */
+.cx-x { display: grid; gap: .3rem; margin-top: .55rem; text-align: left; }
+.cx-x .ic-tr { display: block; }
+.cx-x .ic-sb { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .6rem; }
+/* gráfico de columnas en SVG propio */
+.cx-chart { width: 100%; min-width: 0; }
+.cx-cols { width: 100%; height: auto; display: block; }
+.cx-cols .gr { stroke: var(--ic-gr); stroke-width: 1; } .cx-cols .ax { stroke: var(--ic-ax); stroke-width: 1; }
+.cx-cols .tx { fill: var(--mi-muted); font-size: 11px; font-weight: 600; } .cx-cols .tx.r { text-anchor: end; } .cx-cols .tx.c { text-anchor: middle; } .cx-cols .tx.b { fill: var(--mi-text); font-weight: 800; }
+.cx-cols .ex { stroke: var(--ic-sf); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1 4; }
+.cx-cols .s1 { fill: var(--ic-pb); } .cx-cols .s2 { fill: var(--ic-gg); } .cx-cols .s3 { fill: var(--ic-sf); } .cx-cols .s4 { fill: var(--ic-sl); }
+.cx-cols .sh { fill: url(#cx-hat); stroke: var(--ic-crit); stroke-width: 1.2; }
+.cx-cols .hb1 { fill: var(--ic-atbg); } .cx-cols .hb2 { fill: var(--ic-crit); }
+/* leyenda del gráfico (cuadrito + palabra) */
+.cx-lg { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .8rem; color: var(--mi-muted); margin: 0; }
+.cx-lg span { display: inline-flex; align-items: center; }
+/* fila de «lo que viene»: un día por renglón con su cuenta escrita */
+.cx-day { display: grid; gap: .2rem; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: .35rem .4rem; margin: 0 -.4rem; width: calc(100% + .8rem); min-height: 2.75rem; border-radius: 10px; min-width: 0; }
+button.cx-day { cursor: pointer; }
+button.cx-day:active { background: var(--mi-soft); }
+.cx-day.today .ic-rl > span:first-child { font-weight: 800; }
+.cx-day .ic-rl > span { min-width: 0; }
+.cx-item { display: flex; align-items: baseline; gap: .4rem; font-size: .85rem; min-width: 0; overflow-wrap: anywhere; }
+.cx-item small { color: var(--mi-muted); font-weight: 700; white-space: nowrap; }
+/* Notas: al tocar un estado o una categoría la pantalla baja hasta la lista, dejando libre la barra de arriba */
+#mi-nt-tiles { scroll-margin-top: 6rem; }
+/* Calendario: las 4 cifras compactas (nombre a la izquierda, número a la derecha) y el puntito del tipo (siempre con su nombre al lado) */
+.ic-fc.cc-t { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .75rem; min-height: 2.9rem; }
+.ic-fc.cc-t .ic-t { min-width: 0; }
+.ic-fc.cc-t .ic-n.cc-n { font-size: 1.35rem; line-height: 1; }
+.cc-dot { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; flex: none; }
+#mi-cal-late { scroll-margin-top: 6rem; }

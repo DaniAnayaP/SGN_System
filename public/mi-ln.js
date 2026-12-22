@@ -152,11 +152,18 @@ window.MiLoan = function MiLoan(H) {
     const freshForm = () => ({ allyId: 0, terms: 0, amount: '', ack: false, pin: '', error: '', busy: false });
     // pick.screen: home (la oferta) → pick (elegir monto y plazo, en la vista que escogió la persona) → confirm (revisar, permiso y PIN)
     const freshPick = () => ({ screen: 'home', tab: 'amount', other: false, changing: false });
-    const L = { on: false, data: null, error: '', seq: 0, form: freshForm(), pick: freshPick(), vista: '', qs: { key: '', list: [], err: '' }, qseq: 0, qtimer: 0 };
+    const L = { hfilter: '', on: false, data: null, error: '', seq: 0, form: freshForm(), pick: freshPick(), vista: '', qs: { key: '', list: [], err: '' }, qseq: 0, qtimer: 0 };
     const loan = () => (S.me && S.me.opportunities && S.me.opportunities.loan) || null;
     const visible = () => !!(loan() && loan().visible);
     const active = () => L.on && visible();
     const money = (n) => `$${Number(n).toLocaleString(H.locale())}`;
+    // Gráficos de inicio (2026-12-22, mi-ln-charts.js): arriba de la pantalla; si la lectura no llegó (sin internet, error) la pantalla queda como siempre. Tocar una cifra lleva a la tarjeta del préstamo; tocar un grupo del historial deja solo esos.
+    const scrollTo = (id) => setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ block: 'start' }); }, 0);
+    const CH = typeof window.MiLoanCharts === 'function' ? window.MiLoanCharts(H, {
+        money, tz: () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } },
+        goCurrent: () => scrollTo('mi-ln-current'), goHistory: (kind) => { L.hfilter = kind; H.render(); scrollTo('mi-ln-history'); },
+    }) : null;
+    const histKind = (status) => (status === 'paid' || status === 'rejected' || status === 'cancelled' ? status : 'active');
     const dayText = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).toLocaleDateString(H.locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
     const whenText = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(H.locale(), { dateStyle: 'medium', timeStyle: 'short' }); };
     const monthsText = (n) => { const m = n / 2; return m === 1 ? T('l_months_one') : T('l_months_n', { n: Number.isInteger(m) ? String(m) : m.toLocaleString(H.locale(), { maximumFractionDigits: 1 }) }); };
@@ -179,7 +186,7 @@ window.MiLoan = function MiLoan(H) {
         if (TXT.es[`l_e_${code}`]) return T(`l_e_${code}`);
         return H.errText(e);
     }
-    function reset() { clearTimeout(L.qtimer); L.on = false; L.data = null; L.error = ''; L.form = freshForm(); L.pick = freshPick(); L.vista = ''; L.qs = { key: '', list: [], err: '' }; L.qseq += 1; L.seq += 1; }
+    function reset() { if (CH) CH.reset(); L.hfilter = ''; clearTimeout(L.qtimer); L.on = false; L.data = null; L.error = ''; L.form = freshForm(); L.pick = freshPick(); L.vista = ''; L.qs = { key: '', list: [], err: '' }; L.qseq += 1; L.seq += 1; }
 
     // ---- datos ----
     async function load() {
@@ -189,6 +196,7 @@ window.MiLoan = function MiLoan(H) {
             const out = await H.api('GET', '/loan');
             if (seq !== L.seq) return;
             L.data = out;
+            if (CH) CH.load().then(() => { if (seq === L.seq && active() && S.tab === 'opp' && !S.view && !S.modal && L.pick.screen === 'home') H.render(); });
         } catch (e) {
             if (seq !== L.seq) return;
             if (bad(e, true)) return;
@@ -197,7 +205,7 @@ window.MiLoan = function MiLoan(H) {
         }
         if (active() && S.tab === 'opp' && !S.view && !S.modal) H.render();
     }
-    function enter() { L.on = true; L.form = freshForm(); L.pick = freshPick(); load(); }
+    function enter() { L.hfilter = ''; L.on = true; L.form = freshForm(); L.pick = freshPick(); load(); }
 
     // ---- lo que se puede pedir (todo viene calculado del servidor: aquí solo se escoge y se enseña) ----
     const rowOf = (label, value) => `<div><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
@@ -502,13 +510,20 @@ window.MiLoan = function MiLoan(H) {
     function homeBody(d) {
         const cards = [];
         if (L.error) cards.push(`<p class="mi-err" role="alert">${esc(L.error)}</p><button type="button" class="mi-btn block" data-act="ln-reload">${esc(T('o_retry'))}</button>`);
-        if (d.current) cards.push(requestCard(d.current, true));
+        const panel = CH ? CH.view() : '';
+        if (panel && !CH.isEmpty()) cards.push(panel);
+        if (d.current) cards.push(`<div id="mi-ln-current" class="sc-anchor">${requestCard(d.current, true)}</div>`);
         else if (!d.allies.length) cards.push(`<section class="mi-card"><h2>${esc(T('l_ask_title'))}</h2><p class="mi-empty">${esc(T('l_no_allies'))}</p></section>`);
         else if (d.income.enough && !d.allies.some(hasRoom)) cards.push(`<section class="mi-card"><h2>${esc(T('l_ask_title'))}</h2><p class="mi-note" style="margin:0">${esc(T('l_no_fit'))}</p></section>`);
         else if (canAsk(d)) { ensureForm(d); cards.push(heroHtml(d, allyOf(d))); if (needsVerify(d)) cards.push(H.verifyBanner(d.verify)); } // con la verificación abierta, sin celular verificado no sale el botón de pedir: sale el aviso con su botón
+        if (panel && CH.isEmpty()) cards.push(panel); // sin préstamos todavía: la invitación va DESPUÉS de la oferta, no antes
         cards.push(levelCard(d));
         if (!d.current) cards.push(incomeCard(d));
-        if (d.history && d.history.length) cards.push(`<h2 class="mi-ln-h2">${esc(T('l_history'))}</h2>${d.history.map((r) => requestCard(r, false)).join('')}`);
+        if (d.history && d.history.length) {
+            const hs = L.hfilter ? d.history.filter((r) => histKind(r.status) === L.hfilter) : d.history;
+            const chip = L.hfilter ? `<p class="sc-filter"><span>${esc(T('lnc_filter_on', { s: T(`lnc_h_${L.hfilter}`) }))}</span><button type="button" data-act="ln-ic-clear">${esc(T('lnc_filter_clear'))}</button></p>` : '';
+            cards.push(`<div id="mi-ln-history" class="sc-anchor"><h2 class="mi-ln-h2">${esc(T('l_history'))}</h2>${chip}${hs.length ? hs.map((r) => requestCard(r, false)).join('') : `<p class="mi-empty">${esc(T('lnc_filter_none'))}</p>`}</div>`);
+        }
         return cards.join('');
     }
     function view() {
@@ -616,6 +631,8 @@ window.MiLoan = function MiLoan(H) {
         else if (act === 'ln-revoke-do') await post(`/loan/${encodeURIComponent(el.dataset.id)}/revoke`, T('l_revoked'));
         else if (act === 'ln-review') await post(`/loan/${encodeURIComponent(el.dataset.id)}/review`, T('l_review_done'));
         else if (act === 'ln-reload') { L.data = null; H.render(); await load(); }
+        else if (act === 'ln-ic-clear') { L.hfilter = ''; H.render(); }
+        else if (CH && /^ln-ic-/.test(act)) await CH.click(act, el);
     }
     function submit(form) { if (form.id === 'mi-ln-form') send(); }
     // Al corregir algo se quita el aviso rojo (sin repintar toda la pantalla)

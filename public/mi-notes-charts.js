@@ -10,7 +10,7 @@
 (function () {
 'use strict';
 
-const K = typeof window !== 'undefined' ? window.MiSvcCharts : require('./mi-svc-charts.js');
+const K = typeof window !== 'undefined' ? window.MiChartKit : require('./mi-chartkit.js');
 const STATES = ['todo', 'doing', 'done', 'paused'];
 const STATE_ICON = { todo: 'list', doing: 'play', done: 'check', paused: 'pause' };
 const STATE_KIND = { todo: 'b', doing: 'b', done: 'g', paused: 'b' };
@@ -90,7 +90,7 @@ function MiNotesCharts(H, C) {
         const list = d.next.map((x) => `${P.dayLong(x.day, loc())}: ${x.n}`).join('; ');
         const svg = U.columns({ cols, series: [{ key: 'v', cls: 's1' }], scale: P.niceScale(max, true), fmt: (v) => String(Math.round(v)), tick: (v) => String(Math.round(v)), aria: T('ncs_next_aria', { list }), labels: 'all' });
         const table = U.tableBlock('nt-ch-table', 'next', ST.open.next, [T('ncs_th_day'), T('ncs_th_notes')], d.next.map((x) => [esc(P.dayLong(x.day, loc())), x.n]), T('ncs_next_note'));
-        return U.card(T('ncs_next_title'), `${head}<div class="sc-chart">${svg}</div>${table}`);
+        return U.card(T('ncs_next_title'), `${head}<div class="cx-chart">${svg}</div>${table}`);
     }
 
     // ---- Tu actividad (8 semanas: creadas y hechas)
@@ -103,10 +103,10 @@ function MiNotesCharts(H, C) {
         const cols = w.map((x, i) => ({ key: x.from, label: lbl(x, i), values: { c: x.created, d: x.done }, bold: i === w.length - 1 }));
         const list = w.map((x) => `${T('ncs_week_of', { day: P.dayMonth(x.from, loc()) })}: ${T('ncs_created')} ${x.created}, ${T('ncs_finished')} ${x.done}`).join('; ');
         const svg = U.columns({ cols, series: [{ key: 'c', cls: 's1' }, { key: 'd', cls: 's2' }], scale: P.niceScale(max, true), fmt: (v) => String(Math.round(v)), tick: (v) => String(Math.round(v)), aria: T('ncs_act_aria', { list }), labels: 'all' });
-        const legend = `<p class="sc-lg"><span>${U.sw('pb')}${esc(T('ncs_created'))}</span><span>${U.sw('gg')}${esc(T('ncs_finished'))}</span></p>`;
+        const legend = `<p class="cx-lg"><span>${U.sw('pb')}${esc(T('ncs_created'))}</span><span>${U.sw('gg')}${esc(T('ncs_finished'))}</span></p>`;
         const now = w[w.length - 1]; const fact = now.created || now.done ? `<p class="ic-tx2">${esc(T('ncs_act_fact', { created: now.created, done: now.done }))}</p>` : '';
         const table = U.tableBlock('nt-ch-table', 'act', ST.open.act, [T('ncs_th_week'), T('ncs_created'), T('ncs_finished')], w.map((x) => [esc(P.dayMonth(x.from, loc())), x.created, x.done]), T('ncs_act_note'));
-        return U.card(T('ncs_act_title'), `${head}${legend}<div class="sc-chart">${svg}</div>${fact}${table}`);
+        return U.card(T('ncs_act_title'), `${head}${legend}<div class="cx-chart">${svg}</div>${fact}${table}`);
     }
 
     // ---- Por categoría (tocable: filtra la lista)
@@ -121,7 +121,7 @@ function MiNotesCharts(H, C) {
         const max = Math.max(...shown.map((r) => r.n));
         const pend = (r) => (r.pending ? T(r.pending === 1 ? 'ncs_pending_one' : 'ncs_pending_many', { n: r.pending }) : T('ncs_pending_zero'));
         const body = shown.map((r) => {
-            if (r.key === '_others') return `<div class="ic-rb"><div class="ic-rl"><span>${esc(T('sc_others'))}</span><b>${esc(nTxt(r.n))}</b></div>${U.bar(P.barWidth(r.n, max, 3), 'nt2')}<div class="ic-sb">${esc(T('ncs_cats_more', { n: r.count }))}</div></div>`;
+            if (r.key === '_others') return `<div class="ic-rb"><div class="ic-rl"><span>${esc(T('cx_others'))}</span><b>${esc(nTxt(r.n))}</b></div>${U.bar(P.barWidth(r.n, max, 3), 'nt2')}<div class="ic-sb">${esc(T('ncs_cats_more', { n: r.count }))}</div></div>`;
             const inner = `<div class="ic-rl"><span>${C.catDot({ color: r.color })}${esc(r.name)}</span><b>${esc(nTxt(r.n))}</b></div>${U.bar(P.barWidth(r.n, max, 3), 'nt2')}<div class="ic-sb">${esc(pend(r))}</div>`;
             return `<button type="button" class="ic-rb ic-tap" data-act="nt-ch-cat" data-value="${esc(r.key)}" aria-label="${esc(`${r.name}: ${nTxt(r.n)} · ${pend(r)}`)}">${inner}</button>`;
         }).join('');

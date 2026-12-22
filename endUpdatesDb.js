@@ -442,6 +442,18 @@ const SEEDS = [
             en: ['You bring a group of columns with one tick, without picking them one by one.', 'Each column stands on its own: you can edit or remove it separately.', 'You see how many rows each column will have before adding them.'],
         },
     },
+    {
+        key: 'capacitacion-graficos-2026-12-22', authorizedAt: '2026-12-23T08:30:00Z', liveAt: '2026-12-23T08:30:00Z', scopes: ['app2'],
+        title: { es: 'Capacitación: un panel al entrar con tus actividades y certificados', en: 'Training: a panel on entry with your activities and certificates' },
+        what: {
+            es: 'Al abrir Capacitación ves arriba, en 5 segundos, cómo vas: cuántas actividades de tus planes ya terminaste, cuántas faltan, cuáles están en revisión y cuáles ya vencieron (con su palabra y su icono, no solo en rojo). Tocas una cifra y se abre la lista de esas actividades. También ves «Lo que sigue» con su fecha límite y tus certificados: los de la app y los externos que anotaste, con aviso de los vencidos o por vencer (solo los externos con fecha de vigencia). Cada gráfica tiene su «Ver como tabla». Es solo para mirar: no cambia nada de tus planes.',
+            en: 'When you open Training you see at the top, in 5 seconds, how you are doing: how many activities of your plans you finished, how many are left, which are in review and which are already overdue (with a word and an icon, not just red). Tap a figure and the list of those activities opens. You also see “What is next” with its due date and your certificates: the ones from the app and the external ones you added, with a notice of expired or expiring ones (only external ones with a valid-until date). Every chart has its “View as a table”. It only shows things: nothing in your plans changes.',
+        },
+        benefits: {
+            es: ['Sabes en 5 segundos cuántas actividades te faltan y cuáles ya vencieron.', 'Tocas una cifra y ves justo esas actividades, sin buscarlas en cada plan.', '«Lo que sigue» te muestra primero lo vencido y luego lo que viene, con su fecha.', 'Ves tus certificados y cuándo vence cada externo, para renovarlo a tiempo.', 'Cada gráfica se puede leer también como tabla.', 'Respeta tu tipo de plan: Todo, Personal o Laboral.'],
+            en: ['You know in 5 seconds how many activities are left and which ones are overdue.', 'You tap a figure and see exactly those activities, without hunting through each plan.', '“What is next” shows what is overdue first and then what is coming, with its date.', 'You see your certificates and when each external one expires, so you can renew it on time.', 'Every chart can also be read as a table.', 'It follows your plan type: All, Personal or Work.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
