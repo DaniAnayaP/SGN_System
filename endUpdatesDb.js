@@ -346,6 +346,18 @@ const SEEDS = [
             en: ['You keep personal, business and each company separate.', 'You see the cost of a project or a trip in one place.', 'You know how much you are still owed and which trips are already paid.', 'You download a report ready to hand in to your company.', 'Logging an expense of a trip leaves the project and the trip already picked.'],
         },
     },
+    {
+        key: 'invoices-documents-2026-12-22', authorizedAt: '2026-12-22T09:00:00Z', liveAt: '2026-12-22T09:00:00Z', scopes: ['app2'],
+        title: { es: 'Facturas: documentos de cada gasto (tickets, factura, XML y hasta 8 fotos)', en: 'Invoices: documents for each expense (receipts, invoice, XML and up to 8 photos)' },
+        what: {
+            es: 'En Facturas, cada gasto ahora puede llevar sus documentos: el ticket de compra, el ticket de pago, la factura en PDF, el XML y hasta 8 fotos. Todo es opcional. Las fotos se reducen en tu teléfono antes de subir. Tienes 500 MB para todos tus documentos y ves cuánto llevas en «Mi espacio». Si no hay internet, los documentos esperan en tu teléfono y suben solos al volver la red; si cierras sesión antes, se pierden. En la lista ves qué documentos tiene cada gasto, y un aviso discreto «Faltan documentos» que puedes apagar.',
+            en: 'In Invoices, each expense can now carry its documents: the purchase receipt, the payment receipt, the PDF invoice, the XML and up to 8 photos. All of it is optional. Photos are shrunk on your phone before uploading. You get 500 MB for all your documents and you see how much you use in “My space”. With no internet, the documents wait on your phone and upload by themselves when the connection is back; if you sign out first, they are lost. The list shows which documents each expense has, plus a discreet “Documents missing” notice you can turn off.',
+        },
+        benefits: {
+            es: ['Guardas el ticket y la foto junto al gasto, sin buscarlos después.', 'Subes hasta 8 fotos por gasto, tomadas con la cámara o de tu galería.', 'Ves cuánto espacio llevas de tus 500 MB y qué es lo que más pesa.', 'Si no hay internet, el gasto y sus documentos suben solos al volver la red.', 'Al descargar tus datos, cada gasto trae su propia carpeta con sus documentos.', 'El aviso «Faltan documentos» es discreto y lo prendes o apagas cuando quieras.'],
+            en: ['You keep the receipt and the photo next to the expense, with nothing to hunt for later.', 'You upload up to 8 photos per expense, taken with the camera or from your gallery.', 'You see how much of your 500 MB you use and what takes the most.', 'With no internet, the expense and its documents upload by themselves when the connection is back.', 'When you download your data, each expense comes with its own folder of documents.', 'The “Documents missing” notice is discreet and you turn it on or off whenever you like.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

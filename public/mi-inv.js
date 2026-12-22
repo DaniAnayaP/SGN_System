@@ -467,6 +467,7 @@ window.MiInv = function MiInv(H) {
     };
     let PF = null; // mi-profile.js (si cargó): Buzón le manda a Mi perfil lo de las razones sociales
     let BIZ = null; // mi-inv-biz.js (si cargó): la pantalla «Negocios»; se arma al final de este archivo
+    let DOCS = null; // mi-inv-docs.js (si cargó): los documentos de cada gasto (tickets, factura PDF, XML y fotos); se arma al final de este archivo
     let PJ = null; // mi-inv-proj.js (si cargó): proyectos, viajes, empresas y reembolsos; se arma al final de este archivo
     const person = () => H.person();
     const phoneKey = () => String((person() && person().phone) || '').replace(/\D/g, '');
@@ -578,6 +579,7 @@ window.MiInv = function MiInv(H) {
         S.view = 'inv'; I.host = ''; I.page = 'main'; I.filter = 'all'; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.error = ''; I.backTo = '';
         if (BIZ) BIZ.reset();
         if (PJ) PJ.reset();
+        if (DOCS) DOCS.leave();
         loadQueue();
         H.render(); window.scrollTo(0, 0);
         return refresh().then(() => sync());
@@ -595,8 +597,8 @@ window.MiInv = function MiInv(H) {
             while (I.queue.items.length) {
                 const it = I.queue.items[0];
                 try {
-                    await H.api('POST', '/inv/expenses', { uid: it.uid, entityId: it.entityId, merchant: it.merchant, folio: it.folio, amount: it.amount, category: it.category, payMethod: it.payMethod, purchasedOn: it.purchasedOn, ...(it.deadlineOn ? { deadlineOn: it.deadlineOn } : {}), note: it.note, ...(it.viatic ? { viatic: true } : {}), ...(it.cardLast4 ? { cardLast4: it.cardLast4 } : {}), ...(it.scope ? { scope: it.scope } : {}), ...(it.projectId ? { projectId: it.projectId } : {}), ...(it.tripId ? { tripId: it.tripId } : {}), ...(it.payKind ? { payKind: it.payKind } : {}) });
-                    I.queue.items.shift(); sent += 1; saveQueue();
+                    const out = await H.api('POST', '/inv/expenses', { uid: it.uid, entityId: it.entityId, merchant: it.merchant, folio: it.folio, amount: it.amount, category: it.category, payMethod: it.payMethod, purchasedOn: it.purchasedOn, ...(it.deadlineOn ? { deadlineOn: it.deadlineOn } : {}), note: it.note, ...(it.viatic ? { viatic: true } : {}), ...(it.cardLast4 ? { cardLast4: it.cardLast4 } : {}), ...(it.scope ? { scope: it.scope } : {}), ...(it.projectId ? { projectId: it.projectId } : {}), ...(it.tripId ? { tripId: it.tripId } : {}), ...(it.payKind ? { payKind: it.payKind } : {}) });
+                    I.queue.items.shift(); sent += 1; saveQueue(); if (DOCS && out && out.expense) DOCS.afterSynced(it.uid, out.expense.id); // sus documentos (guardados en este teléfono) ya pueden subirse
                 } catch (e) {
                     if (e.code === 'UNAUTHENTICATED' || e.code === 'MUST_CHANGE_PIN') { bad(e, true); break; }
                     if (e.code === 'INV_OFF') { bad(e, true); break; }
@@ -613,16 +615,16 @@ window.MiInv = function MiInv(H) {
         if (sent) { H.toast(T('i_sync_done', { n: sent })); if (S.view === 'inv') await reloadData(true); }
         else repaint();
     }
-    function afterMe() { if (visible()) { loadQueue(); if (I.queue.items.length) sync(); } }
-    function reset() { if (BIZ) BIZ.reset(); if (PJ) PJ.reset(); I.scope = 'all'; I.scopeEnt = 0; I.backTo = ''; I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; if (CH) CH.reset(); }
-    function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`invq.${k}`); H.store.del(`inv.cache.${k}`); } }
+    function afterMe() { if (visible()) { loadQueue(); if (I.queue.items.length) sync(); if (DOCS) DOCS.start(); } }
+    function reset() { if (BIZ) BIZ.reset(); if (PJ) PJ.reset(); if (DOCS) DOCS.reset(); I.scope = 'all'; I.scopeEnt = 0; I.backTo = ''; I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; if (CH) CH.reset(); }
+    function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`invq.${k}`); H.store.del(`inv.cache.${k}`); if (DOCS) DOCS.purge(k); } }
     // Cuántos gastos guardados sin internet siguen sin enviarse (se lee del aparato: sirve aunque Facturas no se haya abierto en esta sesión). Cerrar sesión los borra, así que antes se avisa.
-    function pendingCount() { loadQueue(); return I.queue.items.length; }
+    function pendingCount() { loadQueue(); return I.queue.items.length + (DOCS ? DOCS.pendCount() : 0); } // los documentos esperando en este teléfono también se perderían al cerrar sesión
     // «Mis datos de Facturas» en «Yo»: solo si la persona tiene datos guardados (conteo > 0), aunque el servicio no esté disponible. Descargar y borrar siempre funcionan mientras haya sesión.
     function dataCard() {
         const inv = S.me && S.me.invoices;
         if (!inv || !inv.hasData) return '';
-        return `<section class="mi-card" id="mi-inv-mydata"><h2>${esc(T('i_data_title'))}</h2><p class="mi-muted" style="margin:0">${esc(inv.visible ? T('i_data_hint') : T('i_data_yo', { n: inv.dataCount }))}</p>
+        return `<section class="mi-card" id="mi-inv-mydata"><h2>${esc(T('i_data_title'))}</h2><p class="mi-muted" style="margin:0">${esc(inv.visible ? T('i_data_hint') : T('i_data_yo', { n: inv.dataCount }))}</p>${DOCS ? DOCS.dataBlock() : ''}
             <button type="button" class="mi-btn ghost block" data-act="inv-download" data-value="csv">${esc(T('i_dl_csv'))}</button><button type="button" class="mi-btn ghost block" data-act="inv-download" data-value="zip">${esc(T('i_dl_zip'))}</button>
             <button type="button" class="mi-btn danger block" data-act="inv-data-ask">${esc(T('i_del_data'))}</button></section>`;
     }
@@ -643,13 +645,13 @@ window.MiInv = function MiInv(H) {
         const n = I.queue.items.length; const f = I.queue.failed; let html = '';
         if (n) html += `<section class="mi-card fin-pending"><h3>${esc(T('i_pending', { n }))}</h3><p class="mi-muted" style="margin:0">${esc(T('i_pending_hint'))}</p>${I.syncBlocked ? `<p class="mi-muted" style="margin:0">${esc(T('i_sync_blocked', { why: err({ code: I.syncBlocked }) }))}</p>` : ''}<button type="button" class="mi-btn small ghost" data-act="inv-queue-discard">${esc(T('i_pending_discard'))}</button></section>`;
         if (f.length) html += `<section class="mi-card fin-failed"><h3>${esc(T('i_failed_title', { n: f.length }))}</h3><p class="mi-muted" style="margin:0">${esc(T('i_failed_hint'))}</p>${f.map((it, i) => `<div class="fin-row"><div class="fin-row-body"><b>${esc(it.merchant)} · ${esc(it.amount)}</b><span>${esc(err({ code: it.code }))}</span></div><button type="button" class="mi-btn small ghost" data-act="inv-failed-discard" data-id="${i}">${esc(T('i_failed_discard'))}</button></div>`).join('')}</section>`;
-        return html;
+        return html + (DOCS ? DOCS.pendingBox() : '');
     }
     // act = lo que hace el toque (por omisión abre el detalle; en un proyecto o viaje lo abre «viniendo de» ahí)
     function rowHtml(e, act) {
         const ent = entById(e.entityId);
         const sub = [dayLabel(e.purchasedOn), ent ? entLabel(ent) : '', daysText(e)].filter(Boolean).join(' · ');
-        return `<article class="fin-mov"><button type="button" class="inv-rowbtn" data-act="${act}" data-id="${esc(e.id)}"><span class="fin-row"><span class="fin-row-body"><b>${esc(e.merchant)}</b><span>${esc(sub)}</span>${PJ ? PJ.chips(e) : ''}</span><span class="inv-right"><span class="fin-amt">${esc(money(e.amountCents))}</span>${pill(e.state)}</span></span></button></article>`;
+        return `<article class="fin-mov"><button type="button" class="inv-rowbtn" data-act="${act}" data-id="${esc(e.id)}"><span class="fin-row"><span class="fin-row-body"><b>${esc(e.merchant)}</b><span>${esc(sub)}</span>${PJ ? PJ.chips(e) : ''}${DOCS ? DOCS.chips(e) : ''}</span><span class="inv-right"><span class="fin-amt">${esc(money(e.amountCents))}</span>${pill(e.state)}</span></span></button></article>`;
     }
     const expenseRow = (e) => rowHtml(e, 'inv-detail');
     function queuedRow(it) {
@@ -1119,6 +1121,7 @@ window.MiInv = function MiInv(H) {
                 <div class="mi-field"><label for="mi-inv-f-date">${esc(T('i_exp_date'))}</label><input id="mi-inv-f-date" type="date" data-iff="purchasedOn" max="${dayShift(1)}" value="${esc(f.purchasedOn)}" ${dis}></div>
                 <div class="mi-field"><label for="mi-inv-f-deadline">${esc(T('i_exp_deadline'))}</label><input id="mi-inv-f-deadline" type="date" data-iff="deadlineOn" value="${esc(f.deadlineOn)}" ${dis}><span class="mi-muted">${esc(T('i_exp_deadline_hint'))}</span>${prev ? `<span class="inv-pick" role="status">${esc(prev)}</span>` : ''}</div>
                 <div class="mi-field"><label for="mi-inv-f-note">${esc(T('i_exp_note'))}</label><input id="mi-inv-f-note" type="text" data-iff="note" maxlength="${NOTE_MAX}" autocomplete="off" value="${esc(f.note)}"><span class="mi-muted">${esc(T('i_exp_note_hint'))}</span></div>
+                ${DOCS ? DOCS.formBlock(f) : ''}
                 ${dup}${f.error ? `<p class="mi-err" role="alert">${esc(f.error)}</p>` : ''}
                 <button type="submit" class="mi-btn block" ${f.busy ? 'disabled' : ''}>${esc(T(f.busy ? 'i_saving' : 'i_save'))}</button></form></main>`;
     }
@@ -1170,8 +1173,10 @@ window.MiInv = function MiInv(H) {
         f.busy = true; H.render();
         try {
             const out = await H.api('POST', '/inv/expenses', { uid: f.uid, entityId: f.entityId, merchant: f.merchant.trim(), folio: f.folio.trim(), amount: normAmount(f.amount), category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, ...(f.deadlineOn ? { deadlineOn: f.deadlineOn } : {}), note: f.note, ...(f.viatic && !(PJ && f.scope === 'company') ? { viatic: true } : {}), ...(CARD_PAY.includes(f.payMethod) && f.cardLast4 ? { cardLast4: f.cardLast4 } : {}), ...(PJ ? PJ.formBody(f) : {}) });
-            I.lastEntity = f.entityId; void out;
-            I.form = null; H.toast(T('i_saved')); if (!backToBiz()) { I.page = 'main'; H.render(); window.scrollTo(0, 0); } reloadData(true);
+            I.lastEntity = f.entityId;
+            I.form = null; H.toast(T('i_saved'));
+            if (DOCS && out && out.expense && DOCS.carry(f, out.expense, I.backTo)) { reloadData(true); return; } // con documentos: se abre el gasto ya guardado y ahí se suben, uno por uno
+            if (!backToBiz()) { I.page = 'main'; H.render(); window.scrollTo(0, 0); } reloadData(true);
         } catch (e) {
             if (e.code === 'OFFLINE') { f.busy = false; enqueue(f); return; }
             if (bad(e, true)) return;
@@ -1181,6 +1186,7 @@ window.MiInv = function MiInv(H) {
         }
     }
     function enqueue(f) {
+        if (DOCS && !I.queue.items.some((it) => it.uid === f.uid) && DOCS.formHas(f)) DOCS.keepForQueue(f); // sus documentos se guardan en este teléfono (ya reducidos) y suben al llegar el gasto
         if (!I.queue.items.some((it) => it.uid === f.uid)) I.queue.items.push({ uid: f.uid, entityId: f.entityId, merchant: f.merchant.trim(), folio: f.folio.trim(), amount: normAmount(f.amount), category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, deadlineOn: f.deadlineOn || '', note: f.note, viatic: !!f.viatic && !(PJ && f.scope === 'company'), cardLast4: CARD_PAY.includes(f.payMethod) ? f.cardLast4 : '', ...(PJ ? PJ.queueFields(f) : {}), ts: Date.now() });
         saveQueue(); I.lastEntity = f.entityId; I.form = null; I.page = 'main'; H.toast(T('i_saved_offline')); H.render(); window.scrollTo(0, 0);
     }
@@ -1202,6 +1208,7 @@ window.MiInv = function MiInv(H) {
 
     // ---- el detalle de un gasto ----
     async function openDetail(id, from) {
+        if (DOCS) DOCS.leave();
         I.backTo = from || ''; I.page = 'detail'; I.detail = { id: Number(id), expense: null, events: [], loading: true, error: '' }; I.up = null; I.form = null; S.modal = null;
         H.render(); window.scrollTo(0, 0);
         await loadDetail();
@@ -1239,12 +1246,12 @@ window.MiInv = function MiInv(H) {
         if (st === 'no_invoice') act.push(btn('inv-status', 'i_a_reopen', '', 'data-value="reopen"'));
         const problems = st === 'problem' && e.problems && e.problems.length ? `<section class="mi-card fin-failed"><h2>${esc(T('i_prob_title'))}</h2><ul class="inv-probs">${e.problems.map((c) => `<li>${esc(probText(c, e, ent))}</li>`).join('')}</ul><p class="mi-muted" style="margin:0">${esc(T('i_prob_hint'))}</p></section>` : '';
         const files = st === 'invoiced' ? `<section class="mi-card"><h2>${esc(T('i_s_invoiced'))}</h2>
-            ${btn('inv-file', 'i_a_dl_xml', 'ghost', 'data-value="xml"')}${e.hasPdf ? `${btn('inv-file', 'i_a_dl_pdf', 'ghost', 'data-value="pdf"')}${btn('inv-pdf-rm', 'i_a_rm_pdf', 'ghost')}` : btn('inv-pdf-add', 'i_a_add_pdf', 'ghost')}${btn('inv-rm-ask', 'i_a_rm_invoice', 'danger')}</section>` : '';
+            ${DOCS ? '' : `${btn('inv-file', 'i_a_dl_xml', 'ghost', 'data-value="xml"')}${e.hasPdf ? `${btn('inv-file', 'i_a_dl_pdf', 'ghost', 'data-value="pdf"')}${btn('inv-pdf-rm', 'i_a_rm_pdf', 'ghost')}` : btn('inv-pdf-add', 'i_a_add_pdf', 'ghost')}`}${btn('inv-rm-ask', 'i_a_rm_invoice', 'danger')}</section>` : '';
         const events = d.events.length ? `<section class="mi-card"><h3>${esc(T('i_d_events'))}</h3><ul class="inv-events">${d.events.map((ev) => { const k = `i_ev_${ev.kind}`; return `<li><span>${esc(stamp(ev.at))}</span><b>${esc(T(k) !== k ? T(k) : ev.kind)}</b></li>`; }).join('')}</ul></section>` : '';
         return `<main class="mi-main">${back}<div class="inv-title"><h1>${esc(e.merchant)}</h1>${pill(e.state)}</div>
             <section class="mi-card"><div class="inv-kv">${kv(T('i_d_total'), money(e.amountCents))}${kv(T('i_d_date'), dayLabel(e.purchasedOn))}${kv(T('i_d_entity'), ent ? `${entLabel(ent)} · ${ent.rfc}` : '')}${kv(T('i_d_folio'), e.folio)}${kv(T('i_d_cat'), catName(e.category))}${kv(T('i_d_pay'), payName(e.payMethod))}${e.cardLast4 ? kv(T('i_d_card'), T('i_card_mask', { n: e.cardLast4 })) : ''}${e.viatic ? kv(T('i_d_viatic'), T('i_yes')) : ''}${PJ ? PJ.detailRows(e, kv) : ''}${['viatic', 'card', 'category', 'default', 'project'].includes(e.ruleVia) ? kv(T('i_d_rule'), T(`i_dv_${e.ruleVia}`)) : ''}${kv(T('i_d_note'), e.note)}
                 ${OPEN_STATES.includes(st) ? kv(T('i_d_deadline'), e.noLimit ? T('i_no_limit') : `${dayLabel(e.deadlineOn)}${daysText(e) ? ` · ${daysText(e)}` : ''}`) : ''}${kv(T('i_d_requested'), e.requestedAt ? stamp(e.requestedAt) : '')}${kv(T('i_d_invoiced'), e.invoicedAt ? stamp(e.invoicedAt) : '')}${kv(T('i_d_issuer'), e.issuerName)}${kv(T('i_d_uuid'), e.uuid)}</div></section>
-            ${problems}${act.length ? `<section class="mi-card">${act.join('')}</section>` : ''}${PJ ? PJ.detailActions(e) : ''}${mailCard(d)}${uploadCard()}${files}${events}
+            ${problems}${act.length ? `<section class="mi-card">${act.join('')}</section>` : ''}${PJ ? PJ.detailActions(e) : ''}${mailCard(d)}${uploadCard()}${DOCS ? DOCS.detailCard(e) : ''}${files}${events}
             <section class="mi-card"><button type="button" class="mi-btn ghost block" data-act="inv-edit" data-id="${esc(e.id)}">${esc(T('i_a_edit'))}</button><button type="button" class="mi-btn danger block" data-act="inv-del-ask" data-id="${esc(e.id)}">${esc(T('i_a_delete'))}</button></section></main>`;
     }
     // ---- PIEZA 3 · «Pedir por correo»: la tarjeta solo EXPLICA el estado (apagado, sin autorización, en cola, enviado, recordatorios); el servidor decide si el correo está encendido ----
@@ -1511,6 +1518,7 @@ window.MiInv = function MiInv(H) {
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
         const ask = (title, doAct, doLabel, id) => shell(`<h2>${esc(title)}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="${doAct}" data-id="${esc(id || '')}">${esc(doLabel)}</button></div>`);
         if (PJ && /^inv-pj-/.test(m.type)) return PJ.modal(m);
+        if (DOCS && /^inv-doc-/.test(m.type)) return DOCS.modal(m);
         if (BIZ && m.type === 'inv-bizrm') return BIZ.modal(m);
         if (m.type === 'inv-del') return ask(T('i_del_ask'), 'inv-del-do', T('i_a_delete'), m.id);
         if (m.type === 'inv-csfdel') return ask(T('i_csf_del_ask'), 'inv-csf-del-do', T('i_csf_del'), m.id);
@@ -1575,6 +1583,7 @@ window.MiInv = function MiInv(H) {
     function view() {
         if (BIZ && BIZ.owns()) return BIZ.view();
         if (PJ && PJ.owns()) return PJ.view();
+        if (DOCS && DOCS.owns()) return DOCS.view();
         if (I.page === 'detail') return detailView();
         if (I.page === 'add' && I.form) return expenseFormView();
         if (I.page === 'ent' && I.entForm) return entityFormView();
@@ -1591,7 +1600,7 @@ window.MiInv = function MiInv(H) {
     // «Negocios» marcado en la barra: su lista, su detalle, su formulario, y el gasto o el formulario que se abrió desde un negocio
     // fromInv (2026-12-22, Daniel: «que se quede la barra de Facturas»): «Mi RFC» y «Mis RFC» se abrieron DESDE Facturas (siguen siendo pantallas de Mi perfil, pero la barra de abajo es la de Facturas)
     const fromInv = () => I.host === 'profile' && (S.view === 'me-pf-rfc' || S.view === 'me-pf-ents') && !!PF && !!PF.cameFrom && PF.cameFrom() === 'inv';
-    const navState = () => ({ fromInv: fromInv(), page: PJ && PJ.owns() ? 'main' : I.page, biz: I.page === 'biz' || I.page === 'bizd' || I.page === 'biza' || ((I.page === 'detail' || I.page === 'add') && I.backTo === 'bizd'), hasEntities: (I.entities || []).length > 0, unseen: Number(I.alerts && I.alerts.unseen) || 0 });
+    const navState = () => ({ fromInv: fromInv(), page: (PJ && PJ.owns()) || (DOCS && DOCS.spaceOpen()) ? 'main' : I.page, biz: I.page === 'biz' || I.page === 'bizd' || I.page === 'biza' || ((I.page === 'detail' || I.page === 'add') && I.backTo === 'bizd'), hasEntities: (I.entities || []).length > 0, unseen: Number(I.alerts && I.alerts.unseen) || 0 });
 
     // ---- eventos que mi-app.js nos pasa ----
     // «Negocios»: de un gasto o un formulario abierto desde un negocio se regresa a ese negocio
@@ -1602,6 +1611,8 @@ window.MiInv = function MiInv(H) {
     async function click(act, el) {
         const v = el.dataset.value; const id = el.dataset.id;
         if (BAR_ACTS.has(act) && fromInv()) leaveProfileForBar();
+        if (DOCS && DOCS.owns() && !/^inv-doc-|^inv-download$|^inv-data-ask$|^inv-logout-do$/.test(act)) DOCS.leave(); // un botón de la barra o «volver»: se sale del visor o de «Mi espacio»
+        if (DOCS && /^inv-doc-/.test(act)) { await DOCS.click(act, el); return; }
         if (PJ && /^inv-pj-/.test(act)) { await PJ.click(act, el); return; }
         if (BIZ && /^inv-biz/.test(act)) { await BIZ.click(act, el); return; }
         switch (act) {
@@ -1683,8 +1694,8 @@ window.MiInv = function MiInv(H) {
             case 'inv-data-ask': S.modal = { type: 'inv-data' }; H.render(); break;
             case 'inv-logout-do': await H.doLogout(); break;
             case 'inv-queue-discard': S.modal = { type: 'inv-queue' }; H.render(); break;
-            case 'inv-queue-discard-do': I.queue.items = []; saveQueue(); S.modal = null; H.render(); break;
-            case 'inv-failed-discard': I.queue.failed.splice(Number(id), 1); saveQueue(); H.render(); break;
+            case 'inv-queue-discard-do': if (DOCS) DOCS.dropUids(I.queue.items.map((it) => it.uid)); I.queue.items = []; saveQueue(); S.modal = null; H.render(); break;
+            case 'inv-failed-discard': if (DOCS && I.queue.failed[Number(id)]) DOCS.dropUids([I.queue.failed[Number(id)].uid]); I.queue.failed.splice(Number(id), 1); saveQueue(); H.render(); break;
             default: if (CH && act.indexOf('inv-ic-') === 0) await CH.click(act, el); break;
         }
     }
@@ -1767,6 +1778,8 @@ window.MiInv = function MiInv(H) {
     BIZ = typeof window.MiInvBiz === 'function' ? window.MiInvBiz({ H, I, T, esc, head, money, dayLabel, pill, entById, entLabel, daysText, activeEntities, offline, err, bad, windowRule, openDetail, startForm }) : null;
     // «Proyectos, viajes y empresas» (2026-12-22): proyectos, viajes, reembolsos y el tipo de cada RFC; viven en mi-inv-proj.js (si no cargó, Facturas sigue sin ellos)
     PJ = typeof window.MiInvProj === 'function' ? window.MiInvProj({ H, I, T, esc, head, money, dayLabel, entById, entLabel, activeEntities, offline, err, bad, openDetail, startForm, rowHtml, download, centsText, normAmount, parseAmount, localDate, dayShift, validDate, lastEntity: () => I.lastEntity, pick: () => pickEntity(), reload: (quiet) => reloadData(quiet), afterExpenseChange: () => { loadDetail(); reloadData(true); } }) : null;
+    // «Documentos de cada gasto» (2026-12-22): tickets, factura PDF, XML y hasta 8 fotos por gasto; viven en mi-inv-docs.js (si no cargó, Facturas sigue como antes, sin ellos)
+    DOCS = typeof window.MiInvDocs === 'function' ? window.MiInvDocs({ H, I, S, T, esc, offline, err, bad, stamp, phoneKey, saveBlob, openDetail, loadDetail, reloadData, openUpload: () => { I.up = { xml: null, pdf: null, busy: false, error: '' }; H.render(); const c = document.getElementById('mi-inv-upload'); if (c) c.scrollIntoView({ block: 'center' }); }, queuedUids: () => I.queue.items.concat(I.queue.failed).map((it) => it.uid) }) : null;
     if (PJ) window.MiProyectos = { openProject: (id) => PJ.openProject(id), openList: () => PJ.openList() }; // los gráficos del inicio abren un proyecto o la lista por aquí
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); repaint(); } });
     window.addEventListener('offline', () => { repaint(); });

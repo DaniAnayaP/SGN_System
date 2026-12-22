@@ -239,6 +239,28 @@ function toast(text) {
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 3600);
 }
+// Subir un archivo CON barra de avance (XMLHttpRequest: fetch no sabe cuánto se mandó). Devuelve una promesa con .abort(); falla igual que api() (OFFLINE sin red, ABORT si se cancela). Lo usa mi-inv-docs.js.
+function upload(method, path, blob, type, onProgress) {
+    const xhr = new XMLHttpRequest();
+    const promise = new Promise((resolve, reject) => {
+        xhr.open(method, `${BASE}${path}`);
+        if (S.token) xhr.setRequestHeader('Authorization', `Bearer ${S.token}`);
+        xhr.setRequestHeader('Content-Type', type || 'application/octet-stream');
+        xhr.responseType = 'text';
+        if (onProgress && xhr.upload) xhr.upload.onprogress = (ev) => { if (ev.lengthComputable && ev.total) onProgress(Math.min(99, Math.round((ev.loaded / ev.total) * 100))); };
+        xhr.onload = () => {
+            let data = {}; try { data = JSON.parse(xhr.responseText || '{}'); } catch { data = {}; }
+            if (xhr.status === 401 && data.code === 'SESSION_LOCKED' && lk) { lk.onServerLocked(data); reject({ status: 401, code: 'SESSION_LOCKED' }); return; }
+            if (xhr.status >= 200 && xhr.status < 300) resolve(data); else reject(Object.assign({ status: xhr.status }, data, { code: data.code || (xhr.status === 429 ? 'RATE_LIMIT' : 'ERROR') }));
+        };
+        xhr.onerror = () => reject({ code: 'OFFLINE' });
+        xhr.ontimeout = () => reject({ code: 'OFFLINE' });
+        xhr.onabort = () => reject({ code: 'ABORT' });
+        xhr.send(blob);
+    });
+    promise.abort = () => xhr.abort();
+    return promise;
+}
 // Lo que Finanzas personales (mi-fin.js) necesita de esta página. mi-fin.js no hace nada por su cuenta: aquí se arma y, si el archivo no cargó, la app sigue sin el servicio.
 async function rawGet(path) {
     const headers = {};
@@ -335,7 +357,7 @@ const lrn = typeof window.MiLearn === 'function'
     : null;
 // Facturas para personas (pieza 1): mi-inv.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin el servicio.
 const inv = typeof window.MiInv === 'function'
-    ? window.MiInv({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiInv({ S, T, esc, person, store, locale, api, rawGet, upload, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Notas (Daniel, 2026-12-18; pieza 1): mi-notes.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin el servicio. Dentro de Notas la barra de abajo es la del servicio (nt.nav()) y su primer botón, «Umbral», vuelve a Inicio.
 const nt = typeof window.MiNotes === 'function'

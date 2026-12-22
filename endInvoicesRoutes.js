@@ -66,7 +66,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
             maxEntities: lim.maxEntities, maxPerMonth: lim.maxPerMonth, maxRules: lim.maxRules, cardAlias: iv.CARD_ALIAS_MAX, entities: inv.countActiveEntities(personIdValue), storageUsed: inv.storageUsed(personIdValue), storageMax: iv.STORAGE_MAX_BYTES, xmlBytes: iv.XML_MAX_BYTES, pdfBytes: iv.PDF_MAX_BYTES,
             name: iv.NAME_MAX, alias: iv.ALIAS_MAX, email: iv.EMAIL_MAX, merchant: iv.MERCHANT_MAX, folio: iv.FOLIO_MAX, note: iv.NOTE_MAX, expensesTotal: iv.MAX_EXPENSES_TOTAL,
             csfVersions: inv.csfLimits.versions, csfFilesBytes: inv.csfLimits.filesBytes, projects: iv.MAX_PROJECTS, tripsPerProject: iv.MAX_TRIPS_PER_PROJECT, projectName: 80,
-            docPhotos: iv.DOC_PHOTO_MAX, docImgBytes: iv.DOC_IMG_MAX_BYTES, docNotice: inv.docsNotice(personIdValue),
+            docPhotos: iv.DOC_PHOTO_MAX, docImgBytes: iv.DOC_IMG_MAX_BYTES, docNotice: inv.docsNotice(personIdValue), docUsed: (() => { const u = inv.docUsage(personIdValue).by; return u.photo.count + u.ticket.count > 0; })(),
         };
     };
 
