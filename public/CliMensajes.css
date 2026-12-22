@@ -131,3 +131,39 @@
     .cmsg-thread-head { flex-wrap: wrap; gap: 0.3rem; padding: 0.45rem 0.7rem; }
     .cmsg-thread-who { flex: 1 1 100%; }
 }
+
+/* LOTE 4 (pieza 9, 2026-12-22): filtros, notas internas por conversación y la pestaña «Atender desde Umbral». Mismas variables de color que el resto de la pantalla. */
+.cmsg-filters { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.45rem; }
+.cmsg-filter { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2rem; padding: 0.1rem 0.65rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text-primary); font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.cmsg-filter[aria-pressed="true"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-text); }
+.cmsg-filter b { font-size: 0.7rem; font-weight: 800; }
+.cmsg-filter:focus-visible, .cmsg-resolve:focus-visible, .cmsg-meta select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.cmsg-item-tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.2rem; }
+.cmsg-chip { display: inline-flex; align-items: center; gap: 0.15rem; padding: 0 0.45rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text-secondary); font-size: 0.68rem; font-weight: 700; line-height: 1.5; }
+.cmsg-chip-urgente { border-color: #C43A3F; color: #C43A3F; }
+.cmsg-chip-done { border-color: #1F7A4D; color: #1F7A4D; }
+.cmsg-meta { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin-left: auto; }
+.cmsg-meta-f { display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.68rem; font-weight: 700; color: var(--color-text-secondary); }
+.cmsg-meta select { min-height: 2.1rem; max-width: 11rem; padding: 0.2rem 0.4rem; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text-primary); font: inherit; font-size: 0.82rem; }
+.cmsg-meta select:disabled, .cmsg-resolve:disabled { opacity: 0.6; cursor: not-allowed; }
+.cmsg-resolve { min-height: 2.1rem; padding: 0.2rem 0.7rem; font-size: 0.82rem; }
+.cmsg-resolve-on { border-color: #1F7A4D; color: #1F7A4D; }
+.cmsg-link { max-width: 44rem; }
+.cmsg-link-h { margin: 0 0 0.3rem; font-size: 1.05rem; }
+.cmsg-link-steps { margin: 0.4rem 0 0.8rem; padding-left: 1.2rem; font-size: 0.88rem; color: var(--color-text-secondary); }
+.cmsg-link-bar { margin-bottom: 0.7rem; }
+.cmsg-link-code { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.8rem 1rem; margin-bottom: 0.8rem; border: 1px solid var(--color-accent); border-radius: 12px; background: var(--color-surface); }
+.cmsg-link-value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.5rem; letter-spacing: 0.12em; }
+.cmsg-link-exp { flex: 1 1 12rem; font-size: 0.8rem; color: var(--color-text-secondary); }
+.cmsg-link-list { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+.cmsg-link-item { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; padding: 0.55rem 0.8rem; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
+.cmsg-link-who { display: flex; flex-direction: column; min-width: 0; }
+.cmsg-link-who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmsg-link-who small { color: var(--color-text-secondary); font-size: 0.75rem; }
+@media (max-width: 700px) {
+    .cmsg-meta { flex: 1 1 100%; margin-left: 0; }
+    .cmsg-meta-f { flex: 1 1 8rem; }
+    .cmsg-meta select { max-width: none; width: 100%; font-size: 1rem; }
+    .cmsg-resolve { flex: 1 1 100%; justify-content: center; }
+    .cmsg-link-value { font-size: 1.25rem; }
+}

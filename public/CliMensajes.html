@@ -386,6 +386,7 @@
                 <div class="cmsg-tabs" role="tablist" data-help-key="cliMsgTabs" data-i18n-aria="main.cliMsgTabsAria" aria-label="What do you want to see">
                     <button type="button" role="tab" class="cmsg-tab" id="cmsg-tab-chats" aria-selected="true" aria-controls="cmsg-chat"><i class="bx bx-message-rounded-dots" aria-hidden="true"></i> <span data-i18n="main.cliMsgTabChats">Conversations</span></button>
                     <button type="button" role="tab" class="cmsg-tab" id="cmsg-tab-ann" aria-selected="false" aria-controls="cmsg-ann" tabindex="-1"><i class="bx bx-broadcast" aria-hidden="true"></i> <span data-i18n="main.cliMsgTabAnn">Announcements</span></button>
+                    <button type="button" role="tab" class="cmsg-tab" id="cmsg-tab-link" aria-selected="false" aria-controls="cmsg-link" tabindex="-1"><i class="bx bx-link" aria-hidden="true"></i> <span data-i18n="main.cliMsgTabLink">Attend from Umbral</span></button>
                 </div>
 
                 <div class="cmsg-chat" id="cmsg-chat" data-view="list" data-help-key="cliMsgChat">
@@ -393,6 +394,12 @@
                         <div class="cmsg-list-head">
                             <h2 class="cmsg-list-title"><span data-i18n="main.cliMsgListTitle">Conversations</span> <span class="cmsg-badge" id="cmsg-unread-total" hidden></span></h2>
                             <input type="search" id="cmsg-search" class="cmsg-search" data-help-key="cliMsgSearch" data-i18n-placeholder="main.cliMsgSearch" data-i18n-aria="main.cliMsgSearch" placeholder="Search customer or phone…" autocomplete="off">
+                            <div class="cmsg-filters" id="cmsg-filters" role="group" data-help-key="cliMsgFilters" data-i18n-aria="main.cliMsgFiltersAria" aria-label="Filter the conversations">
+                                <button type="button" class="cmsg-filter" data-f="all" aria-pressed="true"><span data-i18n="main.cliMsgFAll">All</span> <b></b></button>
+                                <button type="button" class="cmsg-filter" data-f="unread" aria-pressed="false"><span data-i18n="main.cliMsgFUnread">Unread</span> <b></b></button>
+                                <button type="button" class="cmsg-filter" data-f="mine" aria-pressed="false"><span data-i18n="main.cliMsgFMine">Mine</span> <b></b></button>
+                                <button type="button" class="cmsg-filter" data-f="resolved" aria-pressed="false"><span data-i18n="main.cliMsgFResolved">Resolved</span> <b></b></button>
+                            </div>
                         </div>
                         <ul class="cmsg-list" id="cmsg-list" data-i18n-aria="main.cliMsgListAria" aria-label="Conversations"></ul>
                         <div class="cmsg-empty" id="cmsg-list-empty" hidden>
@@ -414,6 +421,11 @@
                                 <div class="cmsg-thread-who">
                                     <strong id="cmsg-thread-name"></strong>
                                     <span id="cmsg-thread-phone"></span>
+                                </div>
+                                <div class="cmsg-meta" id="cmsg-meta" role="group" data-help-key="cliMsgMeta" data-i18n-aria="main.cliMsgMetaAria" aria-label="Internal notes of this conversation">
+                                    <label class="cmsg-meta-f"><span data-i18n="main.cliMsgTagLbl">Tag</span><select id="cmsg-tag"></select></label>
+                                    <label class="cmsg-meta-f"><span data-i18n="main.cliMsgAssignLbl">Assigned to</span><select id="cmsg-assign"></select></label>
+                                    <button type="button" class="btn btn-secondary cmsg-resolve" id="cmsg-resolve"><i class="bx bx-check-circle" aria-hidden="true"></i> <span id="cmsg-resolve-label" data-i18n="main.cliMsgResolve">Mark as resolved</span></button>
                                 </div>
                             </header>
                             <div class="cmsg-scroll" id="cmsg-scroll">
@@ -461,6 +473,27 @@
                     <h3 class="cmsg-ann-h" data-i18n="main.cliMsgAnnListTitle">Announcements sent</h3>
                     <ul class="cmsg-ann-list" id="cmsg-ann-list" data-help-key="cliMsgAnnList"></ul>
                     <p class="admin-hint" id="cmsg-ann-empty" data-i18n="main.cliMsgAnnEmpty" hidden>You have not sent any announcements yet.</p>
+                </section>
+                <section class="cmsg-link" id="cmsg-link" role="tabpanel" aria-labelledby="cmsg-tab-link" data-help-key="cliMsgLink" hidden>
+                    <h2 class="cmsg-link-h" data-i18n="main.cliMsgLinkTitle">Attend your business from Umbral</h2>
+                    <p class="admin-hint" data-i18n="main.cliMsgLinkIntro">Link your account to your Umbral app with a code, and answer your customers from your phone. The code works once and lasts 15 minutes. You never type your password in Umbral.</p>
+                    <ol class="cmsg-link-steps">
+                        <li data-i18n="main.cliMsgLinkStep1">Tap “Generate code” here.</li>
+                        <li data-i18n="main.cliMsgLinkStep2">In Umbral tap ＋ and then “I have a code from my business”.</li>
+                        <li data-i18n="main.cliMsgLinkStep3">Type the code. Done.</li>
+                    </ol>
+                    <div class="cmsg-link-bar">
+                        <button type="button" class="btn" id="cmsg-link-new" data-help-key="cliMsgLinkNewBtn"><i class="bx bx-key" aria-hidden="true"></i> <span data-i18n="main.cliMsgLinkNew">Generate code</span></button>
+                    </div>
+                    <div class="cmsg-link-code" id="cmsg-link-code" role="status" hidden>
+                        <strong class="cmsg-link-value" id="cmsg-link-value" translate="no"></strong>
+                        <span class="cmsg-link-exp" id="cmsg-link-exp"></span>
+                        <button type="button" class="btn btn-secondary" id="cmsg-link-copy"><i class="bx bx-copy" aria-hidden="true"></i> <span data-i18n="main.cliMsgLinkCopy">Copy</span></button>
+                    </div>
+                    <p class="cmsg-error" id="cmsg-link-error" role="alert" hidden></p>
+                    <h3 class="cmsg-ann-h" data-i18n="main.cliMsgLinkListTitle">Linked accounts</h3>
+                    <ul class="cmsg-link-list" id="cmsg-link-list" data-help-key="cliMsgLinkList"></ul>
+                    <p class="admin-hint" id="cmsg-link-empty" data-i18n="main.cliMsgLinkEmpty" hidden>Nobody has linked an account yet.</p>
                 </section>
                 <p class="admin-hint cmsg-secure"><i class="bx bx-lock-alt" aria-hidden="true"></i> <span data-i18n="main.cliMsgSecure"></span></p>
             </div>
