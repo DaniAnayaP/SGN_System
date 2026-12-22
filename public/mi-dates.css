@@ -152,3 +152,17 @@
 
 /* ---- «Para descubrir» (2026-12-20) ---- */
 .dt-dsc .dt-row { width: 100%; }
+
+/* ---- «Frase del día» en la zona «Del día» de Inicio (Daniel, 2026-12-22): tarjeta chica debajo de «Consejo del día»; al tocarla abre «Hoy» ---- */
+.dt-hphr-sec { margin: 0; }
+.dt-hphr { display: flex; align-items: center; gap: .7rem; width: 100%; text-align: left; padding: .65rem .8rem; border: 1px solid var(--mi-line); border-left: 5px solid var(--mi-primary); border-radius: var(--mi-radius); background: var(--mi-card); color: var(--mi-text); font: inherit; cursor: pointer; box-shadow: var(--mi-shadow); min-width: 0; }
+.dt-hphr:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.dt-hphr:active { transform: scale(.99); }
+.dt-hphr-ico { display: inline-grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: var(--mi-primary); color: var(--mi-ink); flex: 0 0 auto; }
+.dt-hphr-ico svg { width: 1.3rem; height: 1.3rem; }
+.dt-hphr-tx { display: grid; gap: .15rem; min-width: 0; flex: 1 1 auto; }
+.dt-hphr-tx small { color: var(--mi-muted); font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.dt-hphr-tx b { font-size: .96rem; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; }
+.dt-hphr-go { display: inline-grid; place-items: center; color: var(--mi-muted); flex: 0 0 auto; }
+.dt-hphr-go svg { width: 1.2rem; height: 1.2rem; }
+@media (prefers-reduced-motion: reduce) { .dt-hphr:active { transform: none; } }

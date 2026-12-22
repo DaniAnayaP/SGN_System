@@ -28,7 +28,7 @@ const TXT = {
         dt_back_prev: 'Volver', dt_n_remind: 'Te lo recordamos: {name}.', dt_bell: 'Celebraciones', dt_n_started: 'Hoy empieza: {name}.',
         dt_n_dot_p: 'hay una frase nueva', dt_n_dot_b: 'hoy hay una celebración y una frase nueva',
         dt_cat_aria: 'Categorías', dt_cat_all: 'Todo', dt_cat_cel: 'Celebraciones', dt_cat_fra: 'Frases', dt_cat_pro: 'Promociones', dt_n_nothing: 'Por ahora no hay nada en estas categorías.',
-        dt_q_tag: 'Frase de hoy', dt_q_by: 'SGN', dt_q_share: 'Compartir', dt_q_prev: 'Frases anteriores', dt_yesterday: 'Ayer',
+        dt_q_tag: 'Frase de hoy', dt_hphr_tag: 'Frase del día', dt_q_by: 'SGN', dt_q_share: 'Compartir', dt_q_prev: 'Frases anteriores', dt_yesterday: 'Ayer',
         dt_promo_t: 'Promociones', dt_promo_from: 'De tus aliados', dt_promo_pill: 'Oferta', dt_promo_new: 'Nueva', dt_promo_all: 'Ver todas en Aliados',
         dt_disc_t: 'Para descubrir', dt_disc_s: 'Un negocio de Umbral', dt_ex: 'Ejemplo', dt_k_ended: 'Promoción · terminó', dt_hoy: 'Hoy', dt_before: 'Antes', dt_before_s: 'Los últimos 7 días', dt_hoy_allies: 'Hoy, de tus aliados', dt_more: 'Ver más en Novedades', dt_k_phrase: 'Frase', dt_k_cel: 'Celebración', dt_before_empty: 'Todavía no hay nada de días anteriores.',
     },
@@ -47,7 +47,7 @@ const TXT = {
         dt_back_prev: 'Back', dt_n_remind: 'Your reminder: {name}.', dt_bell: 'Celebrations', dt_n_started: 'Starts today: {name}.',
         dt_n_dot_p: 'there is a new phrase', dt_n_dot_b: 'today there is a celebration and a new phrase',
         dt_cat_aria: 'Categories', dt_cat_all: 'All', dt_cat_cel: 'Celebrations', dt_cat_fra: 'Phrases', dt_cat_pro: 'Promotions', dt_n_nothing: 'Nothing in these categories for now.',
-        dt_q_tag: 'Phrase of the day', dt_q_by: 'SGN', dt_q_share: 'Share', dt_q_prev: 'Previous phrases', dt_yesterday: 'Yesterday',
+        dt_q_tag: 'Phrase of the day', dt_hphr_tag: 'Phrase of the day', dt_q_by: 'SGN', dt_q_share: 'Share', dt_q_prev: 'Previous phrases', dt_yesterday: 'Yesterday',
         dt_promo_t: 'Promotions', dt_promo_from: 'From your allies', dt_promo_pill: 'Offer', dt_promo_new: 'New', dt_promo_all: 'See all in Allies',
         dt_disc_t: 'To discover', dt_disc_s: 'A business on Umbral', dt_ex: 'Example', dt_k_ended: 'Promotion · ended', dt_hoy: 'Today', dt_before: 'Before', dt_before_s: 'The last 7 days', dt_hoy_allies: 'Today, from your allies', dt_more: 'See more in News', dt_k_phrase: 'Phrase', dt_k_cel: 'Celebration', dt_before_empty: 'Nothing from previous days yet.',
     },
@@ -293,6 +293,12 @@ window.MiDates = function MiDates(H) {
     };
     const quoteCard = (p) => `<section class="dt-quote" aria-label="${esc(T('dt_q_tag'))}"><span class="dt-q-tag"><i aria-hidden="true">${ICON.quote}</i>${esc(T('dt_q_tag'))}</span><p class="dt-q-text">${esc(p.text)}</p>`
         + `<div class="dt-q-by"><span class="dt-q-lg" aria-hidden="true">S</span><b>${esc(T('dt_q_by'))}</b><button type="button" class="dt-q-share" data-act="dt-phrase-share"><i aria-hidden="true">${ICON.share}</i>${esc(T('dt_q_share'))}</button></div></section>`;
+    // «Frase del día» en Inicio (Daniel, 2026-12-22): una tarjeta chica en la zona «Del día», debajo de «Consejo del día»; es la MISMA frase de «Hoy» (la de SGN) y al tocarla abre «Hoy». Sin frase de hoy no se pinta nada (sin hueco ni parpadeo).
+    function homeCard() {
+        const p = phraseToday();
+        if (!p) { loadPhrases(false); return ''; } // si aún no llegó, se pide (no repite: loadPhrases se frena sola) y Inicio se repinta al llegar
+        return `<section class="dt-hphr-sec"><button type="button" class="dt-hphr" data-act="dt-phrase-open" aria-label="${esc(`${T('dt_hphr_tag')}: ${p.text}`)}"><span class="dt-hphr-ico" aria-hidden="true">${ICON.quote}</span><span class="dt-hphr-tx"><small>${esc(T('dt_hphr_tag'))}</small><b>${esc(p.text)}</b></span><span class="dt-hphr-go" aria-hidden="true">${ICON.chev}</span></button></section>`;
+    }
     const prevCard = (list) => `<section class="mi-card dt-sec"><div class="mi-card-title"><h2>${esc(T('dt_q_prev'))}</h2></div><div class="dt-prev">${list.map((x) => `<div class="dt-pv"><small>${esc(dayLabel(x.date))}</small><p>${esc(x.text)}</p></div>`).join('')}</div></section>`;
     const promoRow = (o) => `<button type="button" class="dt-row dt-promo" data-act="dt-promo" data-link="${esc(o.linkId)}"><span class="dt-pm">${o.mark}</span><span class="dt-rt"><b>${esc(o.title)}</b><small>${esc([o.biz, o.price].filter(Boolean).join(' · '))}</small></span><em class="dt-tag${o.isNew ? '' : ' soft'}">${esc(T(o.isNew ? 'dt_promo_new' : 'dt_promo_pill'))}</em><i class="dt-chv" aria-hidden="true">${ICON.chev}</i></button>`;
     const PROMO_MAX = 5;
@@ -420,6 +426,7 @@ window.MiDates = function MiDates(H) {
                 break;
             }
             case 'dt-see': case 'dt-next': case 'dt-fest': openCeleb(el.dataset.source || 'auto', el.dataset.ref || '', { view: S.view, tab: S.tab }); break;
+            case 'dt-phrase-open': openToday(); break; // la tarjeta «Frase del día» de Inicio: abre «Hoy»
             case 'dt-news': if (S.tab === 'news' && !S.view) window.scrollTo({ top: 0, behavior: 'smooth' }); else openToday(); break; // el destello de la barra (sale todos los días y en todas las pantallas): abre «Hoy»
             case 'dt-more': st.todayBack = null; H.gotoTab('news'); break; // «Ver más en Novedades»: la pestaña completa, siempre arriba
             case 'dt-share': await share(); break;
@@ -443,6 +450,7 @@ window.MiDates = function MiDates(H) {
             if (S.tab === 'news' && !S.view) { loadList(); loadPromos(); if (hasUnseen()) { markSeen(); render(); } } // al abrir Novedades lo de hoy ya se vio: se apaga el puntito
         },
         prefetch: () => { loadToday(false); loadPhrases(false); },
+        homeCard, // «Frase del día» en la zona «Del día» de Inicio (mi-home.js la apila debajo de «Consejo del día»)
         homeLoad: (force) => { loadToday(false); return loadUp(force); }, homeRows, // «Lo próximo» de Inicio (mi-home.js): leer y entregar las fechas que vienen
         // Al cambiar de idioma los textos de las fechas y las frases se piden otra vez, pero lo que ya se tenía SE QUEDA mientras llega lo nuevo: antes se borraba y, si la persona estaba en Cuenta (o en otra pantalla
         // que no es de las vigiladas), la barra festiva perdía su frase y su destello hasta que cambiara de pestaña (Daniel, 2026-12-17: «cuando cambié de idioma se quitó lo de novedades en el encabezado»).

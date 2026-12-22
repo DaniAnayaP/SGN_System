@@ -252,6 +252,18 @@ const SEEDS = [
             en: ['You see at a glance how much space is left and what takes the most.', 'Whoever receives your plan finds the material right where it is needed.'],
         },
     },
+    {
+        key: 'home-daily-phrase-2026-12-21', authorizedAt: '2026-12-22T02:40:00Z', liveAt: '2026-12-22T02:50:00Z', scopes: ['app2'],
+        title: { es: 'Inicio: la frase del día', en: 'Home: the phrase of the day' },
+        what: {
+            es: 'En Inicio, al final, debajo de «Consejo del día», ahora sale una tarjeta con la frase del día: la misma que ves en «Hoy». Al tocarla se abre «Hoy», donde puedes leerla completa y compartirla.',
+            en: 'On Home, at the bottom, below “Tip of the day”, there is now a card with the phrase of the day: the same one you see in “Today”. Tap it to open “Today”, where you can read it in full and share it.',
+        },
+        benefits: {
+            es: ['La frase del día ya no está escondida: la ves apenas entras.', 'Si no hay frase para hoy, no sale ninguna tarjeta.'],
+            en: ['The phrase of the day is no longer hidden: you see it as soon as you open the app.', 'If there is no phrase for today, no card is shown.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

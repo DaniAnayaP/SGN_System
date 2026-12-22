@@ -676,8 +676,8 @@ window.MiHome = function MiHome(H) {
     const legend = () => `<div class="hm-leg"><span><i class="hm-l-on"></i>${esc(T('hm_leg_on'))}</span><span><i class="hm-l-tr"></i>${esc(T('hm_leg_trial'))}</span><span><i class="hm-l-rq"></i>${esc(T('hm_leg_req'))}</span><span><i class="hm-l-av"></i>${esc(T('hm_leg_av'))}</span></div>`;
 
     // ctx: { defs (las fichas de Umbral con logo, título, subtítulo y su botón «Abrir»), links (los negocios que se ven), allLinks, avatar, greeting, guide, learn, personalize }
-    // La zona «Del día» (Daniel, 2026-12-21): al final de Inicio, una región con las tarjetas del día apiladas. Hoy solo trae «Consejo del día» (o su anzuelo, si aún no tiene el servicio); la «Frase del día» se sumará aquí debajo. Sin tarjetas no se pinta nada (sin hueco ni parpadeo). También sale cuando la persona aún no tiene ningún servicio: justo ahí es donde el anzuelo de Consejos la lleva a probarlo.
-    function daily(ctx) { const cards = (ctx.tips || ''); return cards ? `<div class="hm-daily" role="region" aria-label="${esc(T('hm_daily'))}">${cards}</div>` : ''; }
+    // La zona «Del día» (Daniel, 2026-12-21): al final de Inicio, una región con las tarjetas del día apiladas. Hoy solo trae «Consejo del día» (o su anzuelo, si aún no tiene el servicio); la «Frase del día» (la misma de «Hoy», Daniel 2026-12-22) va debajo. Sin tarjetas no se pinta nada (sin hueco ni parpadeo). También sale cuando la persona aún no tiene ningún servicio: justo ahí es donde el anzuelo de Consejos la lleva a probarlo.
+    function daily(ctx) { const cards = (ctx.tips || '') + (ctx.phrase || ''); return cards ? `<div class="hm-daily" role="region" aria-label="${esc(T('hm_daily'))}">${cards}</div>` : ''; }
 
     function view(ctx) {
         const defs = ctx.defs; const hideNow = hidden();
