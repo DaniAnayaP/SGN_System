@@ -122,7 +122,7 @@ const HELP = {
         m_cal_cancel: 'Sales sin guardar. Si escribiste algo, te pregunta antes.', m_cal_cancel_e: 'Te arrepentiste del evento.', m_cal_delask: 'Borra este evento. Pide confirmación y no se puede deshacer.', m_cal_delask_e: 'Un evento que se canceló.',
         m_cal_download: 'Descarga tus eventos del Calendario en un archivo de texto.', m_cal_download_e: 'Para guardar una copia.', m_cal_datadel: 'Borra todos tus eventos del Calendario. Pide tu PIN y no se puede deshacer. Tus notas no se tocan.', m_cal_datadel_e: 'Empezar de cero.',
         m_cal_queue: 'Tira los cambios que están guardados en este aparato y todavía no se han enviado.', m_cal_queue_e: 'Escribiste un evento sin internet y ya no lo quieres.', m_cal_failed: 'Quita el aviso de lo que el servidor no aceptó.', m_cal_failed_e: 'Un evento que ya no cabía.',
-        m_cal_del_do: 'Confirma y borra el evento.', m_cal_del_do_e: 'Estás seguro de borrarlo.', m_cal_discard_do: 'Sales y se pierde lo que escribiste.', m_cal_discard_do_e: 'Ya no quieres ese evento.', m_cal_queue_do: 'Confirma que se tiran los cambios sin enviar.', m_cal_queue_do_e: 'Empezar limpio.', m_cal_logout_do: 'Cierra sesión y pierde lo que no se había enviado.', m_cal_logout_do_e: 'Solo si ya no lo necesitas.',
+        m_cal_del_do: 'Confirma y borra el evento.', m_cal_del_do_e: 'Estás seguro de borrarlo.', m_cal_keep: 'Vuelves al evento para seguir escribiendo: no se pierde nada de lo que ya pusiste.', m_cal_keep_e: 'Te equivocaste al tocar Cancelar.', m_cal_discard_do: 'Sales y se pierde lo que escribiste.', m_cal_discard_do_e: 'Ya no quieres ese evento.', m_cal_queue_do: 'Confirma que se tiran los cambios sin enviar.', m_cal_queue_do_e: 'Empezar limpio.', m_cal_logout_do: 'Cierra sesión y pierde lo que no se había enviado.', m_cal_logout_do_e: 'Solo si ya no lo necesitas.',
     },
     en: {
         h_t_calendar: 'Calendar', h_t_calendar_sub: 'Your events and what comes from your services',
@@ -154,7 +154,7 @@ const HELP = {
         m_cal_cancel: 'You leave without saving. If you wrote something, it asks first.', m_cal_cancel_e: 'You changed your mind about the event.', m_cal_delask: 'Deletes this event. It asks to confirm and cannot be undone.', m_cal_delask_e: 'An event that was canceled.',
         m_cal_download: 'Downloads your Calendar events in a text file.', m_cal_download_e: 'To keep a copy.', m_cal_datadel: 'Deletes all your Calendar events. It asks for your PIN and cannot be undone. Your notes are not touched.', m_cal_datadel_e: 'Start from zero.',
         m_cal_queue: 'Throws away the changes saved on this device that have not been sent yet.', m_cal_queue_e: 'You wrote an event without internet and no longer want it.', m_cal_failed: 'Removes the notice about what the server did not accept.', m_cal_failed_e: 'An event that no longer fit.',
-        m_cal_del_do: 'Confirms and deletes the event.', m_cal_del_do_e: 'You are sure you want to delete it.', m_cal_discard_do: 'You leave and lose what you wrote.', m_cal_discard_do_e: 'You no longer want that event.', m_cal_queue_do: 'Confirms that the unsent changes are thrown away.', m_cal_queue_do_e: 'Start clean.', m_cal_logout_do: 'Logs out and loses what had not been sent.', m_cal_logout_do_e: 'Only if you no longer need it.',
+        m_cal_del_do: 'Confirms and deletes the event.', m_cal_del_do_e: 'You are sure you want to delete it.', m_cal_keep: 'You go back to the event to keep writing: nothing you already put is lost.', m_cal_keep_e: 'You tapped Cancel by mistake.', m_cal_discard_do: 'You leave and lose what you wrote.', m_cal_discard_do_e: 'You no longer want that event.', m_cal_queue_do: 'Confirms that the unsent changes are thrown away.', m_cal_queue_do_e: 'Start clean.', m_cal_logout_do: 'Logs out and loses what had not been sent.', m_cal_logout_do_e: 'Only if you no longer need it.',
     },
 };
 
@@ -585,7 +585,7 @@ window.MiCal = function MiCal(H) {
     }
     // La cuadrícula de horas (mode: 'week' siete días, 'day' un día grande, 'cmp' los días que se comparan)
     function timeGrid(days, map, today, mode) {
-        const px = mode === 'week' ? 34 : mode === 'cmp' ? 38 : 46; const parts = days.map((d) => dayParts(map[d] || []));
+        const px = mode === 'week' ? 40 : mode === 'cmp' ? 38 : 46; // la hora de Semana mide 40 px para que tocar una hora vacía sea cómodo (antes 34) const parts = days.map((d) => dayParts(map[d] || []));
         let first = HOUR_FIRST; parts.forEach((p) => p.timed.forEach((it) => { first = Math.min(first, Math.floor(toMin(it.time) / 60)); }));
         const rows = 24 - first; const multiMonth = new Set(days.map(monthOf)).size > 1;
         const head = mode === 'day' ? '' : `<div class="cl-tg-h"><span class="cl-gut"></span>${days.map((d) => {
@@ -738,7 +738,7 @@ window.MiCal = function MiCal(H) {
             <div class="cl-q" role="group" aria-labelledby="cl-q-col"><p class="cl-ql" id="cl-q-col">${esc(T('c_f_color'))}</p><div class="cl-qsws">${swatchBtns(f)}</div></div>
             <button type="button" class="cl-more" data-act="cal-more-details" aria-expanded="false"><span>${esc(T('c_q_more'))}</span>${ICON_CHEV_D}</button>
             ${errP(f)}
-            <button type="submit" class="mi-btn block cl-go"${f.busy ? ' disabled' : ''}>${esc(f.busy ? T('c_saving') : T('c_save'))}</button>`);
+            <button type="submit" class="mi-btn block cl-save"${f.busy ? ' disabled' : ''}>${esc(f.busy ? T('c_saving') : T('c_save'))}</button>`);
     }
     // E) La lista completa: cada dato es una fila con su valor siempre a la vista; tocar la fila abre el selector del teléfono; «Guardar» arriba
     function fullSheet(f, anim) {
@@ -773,9 +773,9 @@ window.MiCal = function MiCal(H) {
     // ---- ventanas ----
     function modal(m) {
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
-        const ask = (title, doAct, doLabel, cancelLabel) => shell(`<h2>${esc(title)}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(cancelLabel || T('c_cancel'))}</button><button type="button" class="mi-btn danger" data-act="${doAct}">${esc(doLabel)}</button></div>`);
-        if (m.type === 'cal-del') return ask(T('c_del_ask'), 'cal-del-do', T('c_del_yes'), T('c_cancel'));
-        if (m.type === 'cal-discard') return ask(T('c_discard_ask'), 'cal-discard-do', T('c_discard_yes'), T('c_keep'));
+        const ask = (title, doAct, doLabel, cancelLabel, cancelAct) => shell(`<h2>${esc(title)}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="${cancelAct || 'modal-close'}">${esc(cancelLabel || T('c_cancel'))}</button><button type="button" class="mi-btn danger" data-act="${doAct}">${esc(doLabel)}</button></div>`);
+        if (m.type === 'cal-del') return ask(T('c_del_ask'), 'cal-del-do', T('c_del_yes'), T('c_cancel'), C.form ? 'cal-keep' : ''); // Cancelar vuelve al evento (no lo cierra)
+        if (m.type === 'cal-discard') return ask(T('c_discard_ask'), 'cal-discard-do', T('c_discard_yes'), T('c_keep'), 'cal-keep'); // «Seguir escribiendo» vuelve a la hoja con lo escrito (antes cerraba todo y se perdía)
         if (m.type === 'cal-queue') return ask(T('c_pending_ask'), 'cal-queue-discard-do', T('c_pending_discard'), T('c_cancel'));
         if (m.type === 'cal-logout') return shell(`<h2>${esc(T('c_logout_title', { n: m.n }))}</h2><p class="mi-muted" style="margin:0">${esc(T('c_logout_body'))}</p><div class="row"><button type="button" class="mi-btn" data-act="modal-close">${esc(T('c_logout_cancel'))}</button><button type="button" class="mi-btn danger" data-act="cal-logout-do">${esc(T('c_logout_yes'))}</button></div>`);
         if (m.type === 'cal-data') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-cal-data-form" role="dialog" aria-modal="true"><h2>${esc(T('c_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('c_del_data_ask'))}</p><div class="mi-field"><label for="mi-cal-data-pin">PIN</label><input id="mi-cal-data-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" required></div><p class="mi-err" id="mi-cal-data-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('c_cancel'))}</button><button type="submit" class="mi-btn danger">${esc(T('c_del_data_btn'))}</button></div></form></div>`;
@@ -801,7 +801,7 @@ window.MiCal = function MiCal(H) {
     // ---- el evento propio: formulario, guardar, borrar ----
     // item: un evento que ya existe (se abre la lista completa). pre: {day, time} cuando se abre desde un día (Mes) o una hora vacía (Día y Semana)
     function newForm(item, pre) {
-        if (item) return { id: item.id || 0, uid: item.uid, exists: true, full: true, anim: true, focusTitle: false, focusSel: '', dur: 60, title: item.title || '', day: item.day, endDay: item.endDay && item.endDay !== item.day ? item.endDay : '', startTime: item.time || '', endTime: item.endTime || '', place: item.place || '', body: item.body || '', color: COLOR_KEYS.includes(item.color) ? item.color : 'blue', remind: REMINDS.includes(item.remind) ? item.remind : null, dirty: false, error: '', busy: false };
+        if (item) return { id: item.id || 0, uid: item.uid, exists: true, full: true, anim: true, focusTitle: false, focusSel: '.cl-tb-c', dur: 60, title: item.title || '', day: item.day, endDay: item.endDay && item.endDay !== item.day ? item.endDay : '', startTime: item.time || '', endTime: item.endTime || '', place: item.place || '', body: item.body || '', color: COLOR_KEYS.includes(item.color) ? item.color : 'blue', remind: REMINDS.includes(item.remind) ? item.remind : null, dirty: false, error: '', busy: false };
         const day = (pre && pre.day) || (C.screen === 'month' && C.sel && C.view !== 'year' ? C.sel : todayStr()); // en Año no hay un día a la vista: se propone hoy
         const f = { id: 0, uid: newUid(), exists: false, full: false, anim: true, focusTitle: true, focusSel: '', dur: 60, title: '', day, endDay: '', startTime: '', endTime: '', place: '', body: '', color: 'blue', remind: null, dirty: false, error: '', busy: false };
         if (pre && pre.time) { setStart(f, pre.time); f.dirty = false; }
@@ -948,6 +948,7 @@ window.MiCal = function MiCal(H) {
             case 'cal-clear': if (C.form && ['endDay', 'startTime', 'endTime'].includes(el.dataset.f)) { if (el.dataset.f === 'startTime') setStart(C.form, ''); else { C.form[el.dataset.f] = ''; C.form.dirty = true; } H.render(); } break;
             case 'cal-cancel': if (C.form && C.form.dirty) { S.modal = { type: 'cal-discard' }; H.render(); } else { C.form = null; S.modal = null; H.render(); } break;
             case 'cal-discard-do': C.form = null; S.modal = null; H.render(); break;
+            case 'cal-keep': if (C.form) { C.form.focusSel = '.cl-tb-c, #mi-cal-title'; S.modal = { type: 'cal-ev' }; H.render(); } break;
             case 'cal-del-ask': S.modal = { type: 'cal-del' }; H.render(); break;
             case 'cal-del-do': await deleteEvent(); break;
             case 'cal-queue-ask': S.modal = { type: 'cal-queue' }; H.render(); break;
