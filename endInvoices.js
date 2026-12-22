@@ -17,7 +17,7 @@ const ef = require('./endFinance');
 const MAX_ENTITIES_DEFAULT = 20; const MAX_ENTITIES_CEIL = 50;
 const MAX_MONTH_DEFAULT = 300; const MAX_MONTH_CEIL = 2000;
 const MAX_EXPENSES_TOTAL = 6000;                    // por persona, de todo el tiempo
-const STORAGE_MAX_BYTES = 150 * 1024 * 1024;        // XML + PDF guardados por persona
+const STORAGE_MAX_BYTES = 500 * 1024 * 1024;        // TODOS los documentos guardados por persona (XML, PDF, tickets y fotos; antes 150 MB solo para XML y PDF)
 const XML_MAX_BYTES = 1024 * 1024;
 const PDF_MAX_BYTES = 3 * 1024 * 1024;
 const PDF_B64_MAX = Math.ceil(PDF_MAX_BYTES * 4 / 3) + 8; // el PDF llega en base64: más largo que esto ya no cabe
@@ -517,22 +517,65 @@ function readPdf(raw) {
 }
 
 // ---------------------------------------------------------------------------
+// DOCUMENTOS DE CADA GASTO (2026-12-22): ticket de compra, ticket de pago, factura (PDF), XML y hasta 8 fotos. Aquí solo van las reglas PURAS (qué tipos hay, cuánto pesan, de qué tipo es un archivo por su CONTENIDO);
+// la tabla y sus consultas viven en endInvoicesDocsDb.js y las rutas en endInvoicesDocsRoutes.js. Todo archivo subido es un dato NO confiable: jamás se ejecuta ni se interpreta.
+// ---------------------------------------------------------------------------
+const DOC_KINDS = ['ticket_buy', 'ticket_pay', 'pdf', 'xml', 'photo'];
+const DOC_UPLOAD_KINDS = ['ticket_buy', 'ticket_pay', 'pdf', 'photo']; // el XML NO entra por aquí: solo por su revisión (PUT …/invoice)
+const DOC_PHOTO_MAX = 8;                                    // fotos por gasto
+const DOC_IMG_MAX_BYTES = 4 * 1024 * 1024;                  // una foto o un ticket en imagen (ya reducida en el teléfono; el servidor igual lo revisa)
+const DOC_BODY_MAX_BYTES = DOC_IMG_MAX_BYTES + 64 * 1024;
+const DOC_MIMES = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf', xml: 'application/xml' };
+// El tipo REAL de un archivo por sus primeros bytes (nunca por su nombre ni por el tipo que dice el navegador): JPEG, PNG, WebP o PDF. Cualquier otra cosa (texto, ejecutable, SVG, HTML, HEIC) → ''.
+function sniffDoc(buf) {
+    if (!Buffer.isBuffer(buf) || buf.length < 12) return '';
+    if (buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF) return DOC_MIMES.jpg;
+    if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) && buf.subarray(12, 16).toString('latin1') === 'IHDR') return DOC_MIMES.png;
+    if (buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') return DOC_MIMES.webp;
+    if (buf.subarray(0, 5).toString('latin1') === '%PDF-') return DOC_MIMES.pdf;
+    return '';
+}
+// ¿Sirve este archivo para este espacio? → { mime } o { code }: DOC_KIND (espacio que no existe o que no se sube así), DOC_BAD (vacío o no es un archivo válido), DOC_TYPE (válido, pero no es de lo que va aquí), DOC_TOO_BIG
+function checkDoc(kind, buf) {
+    if (!DOC_UPLOAD_KINDS.includes(kind)) return { code: 'DOC_KIND' };
+    if (!Buffer.isBuffer(buf) || !buf.length) return { code: 'DOC_BAD' };
+    const mime = sniffDoc(buf);
+    if (!mime) return { code: 'DOC_BAD' };
+    const isPdf = mime === DOC_MIMES.pdf;
+    if (kind === 'pdf' && !isPdf) return { code: 'DOC_TYPE' };
+    if (kind === 'photo' && isPdf) return { code: 'DOC_TYPE' };
+    if (buf.length > (isPdf ? PDF_MAX_BYTES : DOC_IMG_MAX_BYTES)) return { code: 'DOC_TOO_BIG' };
+    return { mime };
+}
+// Lo que se usa como «dato asociado» al cifrar un archivo: el tipo y el NÚMERO (así una foto no se puede pasar por otra). El XML y el PDF son siempre el número 1 y conservan su valor de siempre (los archivos de antes se abren sin tocarlos).
+const fileAad = (kind, number) => ((kind === 'xml' || kind === 'pdf') && Number(number) === 1 ? kind : `${kind}#${Number(number)}`);
+// el nombre de un archivo al descargarlo: lo pone el SERVIDOR (tipo + número + extensión del tipo real), jamás el nombre que traía la persona
+const docExt = (mime) => (mime === DOC_MIMES.jpg ? 'jpg' : mime === DOC_MIMES.png ? 'png' : mime === DOC_MIMES.webp ? 'webp' : mime === DOC_MIMES.pdf ? 'pdf' : 'xml');
+const DOC_NAMES = {
+    es: { ticket_buy: 'ticket-compra', ticket_pay: 'ticket-pago', pdf: 'factura', xml: 'factura', photo: 'foto' },
+    en: { ticket_buy: 'purchase-receipt', ticket_pay: 'payment-receipt', pdf: 'invoice', xml: 'invoice', photo: 'photo' },
+};
+const docFileName = (kind, number, mime, lang) => `${(DOC_NAMES[lang === 'en' ? 'en' : 'es'][kind] || 'doc')}${kind === 'photo' ? `-${number}` : ''}.${docExt(mime)}`;
+
+// ---------------------------------------------------------------------------
 // Descargas: CSV para Excel (las celdas que empiezan con = + - @ van protegidas contra fórmulas) y ZIP (sin librerías: método «deflate» o «store»)
 // ---------------------------------------------------------------------------
 const CSV_HEADERS = {
-    es: ['Fecha de compra', 'Comercio', 'Folio', 'Razón social', 'RFC', 'Importe', 'Categoría', 'Forma de pago', 'Estado', 'Fecha límite', 'Pedida el', 'Facturada el', 'UUID de la factura', 'Nota', 'Ámbito', 'Proyecto', 'Viaje', 'Cómo te lo pagan', 'Reembolso'],
-    en: ['Purchase date', 'Merchant', 'Folio', 'Legal entity', 'RFC', 'Amount', 'Category', 'Payment method', 'Status', 'Deadline', 'Requested on', 'Invoiced on', 'Invoice UUID', 'Note', 'Scope', 'Project', 'Trip', 'How it is paid', 'Reimbursement'],
+    es: ['Fecha de compra', 'Comercio', 'Folio', 'Razón social', 'RFC', 'Importe', 'Categoría', 'Forma de pago', 'Estado', 'Fecha límite', 'Pedida el', 'Facturada el', 'UUID de la factura', 'Nota', 'Ámbito', 'Proyecto', 'Viaje', 'Cómo te lo pagan', 'Reembolso', 'Documentos'],
+    en: ['Purchase date', 'Merchant', 'Folio', 'Legal entity', 'RFC', 'Amount', 'Category', 'Payment method', 'Status', 'Deadline', 'Requested on', 'Invoiced on', 'Invoice UUID', 'Note', 'Scope', 'Project', 'Trip', 'How it is paid', 'Reimbursement', 'Documents'],
 };
 const CSV_WORDS = {
     es: { to_request: 'Falta pedirla', requested: 'Pedida', invoiced: 'Facturada', problem: 'Con problema', no_invoice: 'Sin factura', overdue: 'Vencida',
         food: 'Comida', transport: 'Transporte', fuel: 'Gasolina', health: 'Salud', education: 'Educación', home: 'Casa', services: 'Servicios', clothes: 'Ropa', fun: 'Diversión', work: 'Trabajo', other: 'Otros',
         cash: 'Efectivo', debit: 'Tarjeta de débito', credit: 'Tarjeta de crédito', transfer: 'Transferencia',
-        personal: 'Personal', business: 'Mi negocio', company: 'Empresa', own: 'Es mío', reimburse: 'Reembolso', viatic: 'Viático', pending: 'Por reembolsar', sent: 'Enviado a la empresa', paid: 'Reembolsado' },
+        personal: 'Personal', business: 'Mi negocio', company: 'Empresa', own: 'Es mío', reimburse: 'Reembolso', viatic: 'Viático', pending: 'Por reembolsar', sent: 'Enviado a la empresa', paid: 'Reembolsado', doc_buy: 'Compra', doc_pay: 'Pago', doc_pdf: 'Factura', doc_xml: 'XML', doc_photo_one: '1 foto', doc_photos: '{n} fotos' },
     en: { to_request: 'Not requested yet', requested: 'Requested', invoiced: 'Invoiced', problem: 'Has a problem', no_invoice: 'No invoice', overdue: 'Overdue',
         food: 'Food', transport: 'Transport', fuel: 'Fuel', health: 'Health', education: 'Education', home: 'Home', services: 'Services', clothes: 'Clothes', fun: 'Fun', work: 'Work', other: 'Other',
         cash: 'Cash', debit: 'Debit card', credit: 'Credit card', transfer: 'Transfer',
-        personal: 'Personal', business: 'My business', company: 'Company', own: 'Mine', reimburse: 'Reimbursement', viatic: 'Per diem', pending: 'To be reimbursed', sent: 'Sent to the company', paid: 'Reimbursed' },
+        personal: 'Personal', business: 'My business', company: 'Company', own: 'Mine', reimburse: 'Reimbursement', viatic: 'Per diem', pending: 'To be reimbursed', sent: 'Sent to the company', paid: 'Reimbursed', doc_buy: 'Purchase', doc_pay: 'Payment', doc_pdf: 'Invoice', doc_xml: 'XML', doc_photo_one: '1 photo', doc_photos: '{n} photos' },
 };
+// los documentos de un gasto, en palabras («Compra · Pago · Factura · XML · 3 fotos»); vacío si no tiene ninguno
+const docsText = (e, w) => [e.hasTicketBuy && w.doc_buy, e.hasTicketPay && w.doc_pay, e.hasPdf && w.doc_pdf, e.hasXml && w.doc_xml, e.photos > 0 && (e.photos === 1 ? w.doc_photo_one : w.doc_photos.replace('{n}', e.photos))].filter(Boolean).join(' · ');
 function buildCsv(expenses, entitiesById, lang, today) {
     const L = lang === 'en' ? 'en' : 'es'; const w = CSV_WORDS[L];
     const lines = [CSV_HEADERS[L].map(ef.csvCell).join(',')];
@@ -540,7 +583,7 @@ function buildCsv(expenses, entitiesById, lang, today) {
         const ent = entitiesById[e.entityId] || { name: '', rfc: '' };
         const st = effectiveStatus(e.status, e.deadlineOn, today);
         lines.push([e.purchasedOn, e.merchant, e.folio, ent.name, ent.rfc, ef.centsText(e.amountCents), w[e.category] || e.category, w[e.payMethod] || w.other || e.payMethod, w[st] || st, isNoLimit(e.deadlineOn) ? '' : e.deadlineOn, (e.requestedAt || '').slice(0, 10), (e.invoicedAt || '').slice(0, 10), e.uuid, e.note,
-            w[e.scope || 'personal'] || '', e.projectName || '', e.tripName || '', e.payKind && e.payKind !== 'own' ? w[e.payKind] : (e.viatic ? w.viatic : (e.scope === 'company' ? w.own : '')), e.payKind === 'reimburse' ? (w[e.reimbStatus] || '') : ''].map(ef.csvCell).join(','));
+            w[e.scope || 'personal'] || '', e.projectName || '', e.tripName || '', e.payKind && e.payKind !== 'own' ? w[e.payKind] : (e.viatic ? w.viatic : (e.scope === 'company' ? w.own : '')), e.payKind === 'reimburse' ? (w[e.reimbStatus] || '') : '', docsText(e, w)].map(ef.csvCell).join(','));
     }
     return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
@@ -554,30 +597,52 @@ function crc32(buf) {
 const zipSeg = (seg) => String(seg || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^\.+/, '').slice(0, 80);
 // un nombre dentro del .zip puede llevar carpetas («facturas/2026-12-12_5.xml»): cada tramo se limpia por separado (sin «..», sin letras raras)
 const zipName = (name) => String(name || 'archivo').split('/').map(zipSeg).filter(Boolean).join('/') || 'archivo';
-// files = [{ name, data: Buffer }] → Buffer del .zip
-function buildZip(files, nowMs = Date.now()) {
+// Un .zip que se arma de a un archivo (así una descarga grande NO tiene que tener todo en memoria a la vez). `add` devuelve los trozos de ese archivo; `finish` devuelve el directorio central. Máximo 65 000 archivos (sin ZIP64).
+const ZIP_MAX_ENTRIES = 65000;
+function createZipWriter(nowMs = Date.now()) {
     const d = new Date(nowMs);
     const dosTime = (d.getUTCHours() << 11) | (d.getUTCMinutes() << 5) | (d.getUTCSeconds() >> 1);
     const dosDate = (Math.max(0, d.getUTCFullYear() - 1980) << 9) | ((d.getUTCMonth() + 1) << 5) | d.getUTCDate();
-    const chunks = []; const central = []; let offset = 0; const used = new Set();
-    for (const f of files) {
-        let name = zipName(f.name); let n = 2;
-        while (used.has(name)) { name = zipName(`${f.name}_${n}`); n += 1; }
-        used.add(name);
-        const nameBuf = Buffer.from(name, 'utf8'); const data = Buffer.isBuffer(f.data) ? f.data : Buffer.from(String(f.data || ''), 'utf8');
-        const deflated = zlib.deflateRawSync(data);
-        const useDeflate = deflated.length < data.length; const body = useDeflate ? deflated : data; const method = useDeflate ? 8 : 0; const crc = crc32(data);
-        const local = Buffer.alloc(30); local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(0x0800, 6); local.writeUInt16LE(method, 8); local.writeUInt16LE(dosTime, 10); local.writeUInt16LE(dosDate, 12);
-        local.writeUInt32LE(crc, 14); local.writeUInt32LE(body.length, 18); local.writeUInt32LE(data.length, 22); local.writeUInt16LE(nameBuf.length, 26); local.writeUInt16LE(0, 28);
-        chunks.push(local, nameBuf, body);
-        const cd = Buffer.alloc(46); cd.writeUInt32LE(0x02014b50, 0); cd.writeUInt16LE(20, 4); cd.writeUInt16LE(20, 6); cd.writeUInt16LE(0x0800, 8); cd.writeUInt16LE(method, 10); cd.writeUInt16LE(dosTime, 12); cd.writeUInt16LE(dosDate, 14);
-        cd.writeUInt32LE(crc, 16); cd.writeUInt32LE(body.length, 20); cd.writeUInt32LE(data.length, 24); cd.writeUInt16LE(nameBuf.length, 28); cd.writeUInt32LE(offset, 42);
-        central.push(cd, nameBuf);
-        offset += 30 + nameBuf.length + body.length;
-    }
-    const cdBuf = Buffer.concat(central);
-    const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(cdBuf.length, 12); end.writeUInt32LE(offset, 16);
-    return Buffer.concat([...chunks, cdBuf, end]);
+    const central = []; const used = new Set(); let offset = 0; let count = 0;
+    return {
+        get count() { return count; },
+        // store = true: sin comprimir (fotos y PDF ya vienen comprimidos: no se gasta tiempo intentándolo)
+        add(rawName, rawData, { store = false } = {}) {
+            if (count >= ZIP_MAX_ENTRIES) throw new Error('ZIP_TOO_MANY');
+            let name = zipName(rawName); let n = 2;
+            while (used.has(name)) { name = zipName(`${rawName}_${n}`); n += 1; }
+            used.add(name);
+            const nameBuf = Buffer.from(name, 'utf8'); const data = Buffer.isBuffer(rawData) ? rawData : Buffer.from(String(rawData || ''), 'utf8');
+            const deflated = store ? null : zlib.deflateRawSync(data);
+            const useDeflate = !!deflated && deflated.length < data.length; const body = useDeflate ? deflated : data; const method = useDeflate ? 8 : 0; const crc = crc32(data);
+            const local = Buffer.alloc(30); local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(0x0800, 6); local.writeUInt16LE(method, 8); local.writeUInt16LE(dosTime, 10); local.writeUInt16LE(dosDate, 12);
+            local.writeUInt32LE(crc, 14); local.writeUInt32LE(body.length, 18); local.writeUInt32LE(data.length, 22); local.writeUInt16LE(nameBuf.length, 26); local.writeUInt16LE(0, 28);
+            const cd = Buffer.alloc(46); cd.writeUInt32LE(0x02014b50, 0); cd.writeUInt16LE(20, 4); cd.writeUInt16LE(20, 6); cd.writeUInt16LE(0x0800, 8); cd.writeUInt16LE(method, 10); cd.writeUInt16LE(dosTime, 12); cd.writeUInt16LE(dosDate, 14);
+            cd.writeUInt32LE(crc, 16); cd.writeUInt32LE(body.length, 20); cd.writeUInt32LE(data.length, 24); cd.writeUInt16LE(nameBuf.length, 28); cd.writeUInt32LE(offset, 42);
+            central.push(cd, nameBuf);
+            offset += 30 + nameBuf.length + body.length; count += 1;
+            return [local, nameBuf, body];
+        },
+        finish() {
+            const cdBuf = Buffer.concat(central);
+            const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(count, 8); end.writeUInt16LE(count, 10); end.writeUInt32LE(cdBuf.length, 12); end.writeUInt32LE(offset, 16);
+            return Buffer.concat([cdBuf, end]);
+        },
+    };
+}
+// files = [{ name, data: Buffer }] → Buffer del .zip
+function buildZip(files, nowMs = Date.now()) {
+    const z = createZipWriter(nowMs); const chunks = [];
+    for (const f of files) chunks.push(...z.add(f.name, f.data));
+    chunks.push(z.finish());
+    return Buffer.concat(chunks);
+}
+// La ruta de un documento dentro del .zip: una CARPETA por gasto («gastos/2026-12-11_0842/ticket-compra.jpg», fotos en «fotos/foto-1.jpg»). Solo lleva la fecha y el número del gasto: nada de comercios ni de nombres.
+function docZipPath(lang, expense, doc) {
+    const L = lang === 'en' ? 'en' : 'es';
+    const folder = `${L === 'en' ? 'expenses' : 'gastos'}/${expense.purchasedOn}_${String(expense.id).padStart(4, '0')}`;
+    const file = docFileName(doc.kind, doc.number, doc.mime, L);
+    return doc.kind === 'photo' ? `${folder}/${L === 'en' ? 'photos' : 'fotos'}/${file}` : `${folder}/${file}`;
 }
 
 module.exports = {
@@ -588,4 +653,5 @@ module.exports = {
     isNoLimit, readCardLast4, cardOf, readRule, readWindow, windowDeadline, pickWindow, pickRule, alertKind, readPrefs, inQuietHours,
     oneLine, chars, endOfMonth, daysBetween, todayIn, readTz, purchaseInRange, effectiveStatus, daysLeft, merchantKey, folioKey, parseRfc, regimesFor, readEntity, readExpense, readQuick, deadlineOk,
     parseXml, readCfdi, checkCfdi, checkPdf, xmlFromText, readPdf, buildCsv, buildZip, crc32, zipName,
+    createZipWriter, ZIP_MAX_ENTRIES, docZipPath, DOC_KINDS, DOC_UPLOAD_KINDS, DOC_PHOTO_MAX, DOC_IMG_MAX_BYTES, DOC_BODY_MAX_BYTES, DOC_MIMES, sniffDoc, checkDoc, fileAad, docExt, docFileName, docsText,
 };

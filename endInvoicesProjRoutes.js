@@ -9,7 +9,7 @@
 // ---------------------------------------------------------------------------
 const proj = require('./endInvoicesProjDb');
 
-module.exports = function registerEndInvoicesProjRoutes(app, { iv, inv, mid, midWrite, read, keyGate, exportLimiter, bad, idOf, personId, todayFor, expenseBody, entitiesMap, langOf, asText }) {
+module.exports = function registerEndInvoicesProjRoutes(app, { iv, inv, mid, midWrite, read, keyGate, exportLimiter, bad, idOf, personId, todayFor, expenseBody, entitiesMap, langOf, asText, docsR }) {
     const CONFLICTS = new Set(['PROJECT_EXISTS', 'TRIP_EXISTS', 'HAS_EXPENSES', 'TOO_MANY_PROJECTS', 'TOO_MANY_TRIPS', 'PROJECT_CLOSED', 'STATE', 'NOT_REIMBURSABLE', 'ENTITY_ARCHIVED']);
     const fail = (res, out) => bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : CONFLICTS.has(out.error) ? 409 : 400);
     const periodOf = (req) => (proj.PERIODS.includes(req.query.period) ? req.query.period : 'all');
@@ -137,9 +137,9 @@ module.exports = function registerEndInvoicesProjRoutes(app, { iv, inv, mid, mid
         res.set({ 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
         if (req.query.format === 'zip') {
             const files = [{ name: `${base}.csv`, data: csv }];
-            for (const e of expenses) for (const kind of ['xml', 'pdf']) { const f = inv.getFile(id, e.id, kind); if (f) files.push({ name: `${lang === 'en' ? 'invoices' : 'facturas'}/${e.purchasedOn}_${e.id}.${kind}`, data: f.data }); }
-            res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${base}.zip"` });
-            return res.send(iv.buildZip(files));
+            // cada gasto con TODOS sus documentos en su carpeta («gastos/2026-12-11_0842/…»), armado de a un archivo
+            docsR.sendZip(res, `${base}.zip`, files, docsR.docRefs(id, expenses), lang);
+            return undefined;
         }
         res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${base}.csv"` });
         return res.send(csv);

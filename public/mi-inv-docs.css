@@ -1,0 +1,107 @@
+/* «Mi cartera de servicios» · Facturas · DOCUMENTOS DE CADA GASTO (2026-12-22). Usa las variables --mi-* de mi-app.css (claro y oscuro) y las clases fin-* / inv-* de Facturas. Nada se dice solo con color: cada estado lleva icono y palabra. */
+.dc-ic { width: 1.1em; height: 1.1em; flex: 0 0 auto; vertical-align: -.18em; }
+/* la tarjeta «Documentos» del detalle */
+.dc-card { display: grid; gap: .1rem; }
+.dc-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.dc-head h2, .dc-head h3 { margin: 0; }
+.dc-slot { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: .4rem .7rem; align-items: start; padding: .7rem 0; border-top: 1px solid var(--mi-line); }
+.dc-slot:first-of-type { border-top: 0; }
+.dc-ico { display: inline-flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem; border-radius: 12px; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-muted); }
+.dc-ico .dc-ic { width: 1.25rem; height: 1.25rem; }
+.dc-ico.on { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
+.dc-body { display: grid; gap: .2rem; min-width: 0; }
+.dc-body b { overflow-wrap: anywhere; }
+.dc-body .mi-muted, .dc-body .dc-ok, .dc-body .dc-state, .dc-body .dc-err, .dc-body .dc-pendtag { font-size: .88rem; overflow-wrap: anywhere; }
+.dc-acts { grid-column: 2; display: flex; flex-wrap: wrap; gap: .4rem; }
+.dc-b { min-height: 2.75rem; min-width: 2.75rem; }
+.dc-dots .dc-ic { width: 1.25rem; height: 1.25rem; }
+.dc-ok { display: inline-flex; align-items: center; gap: .3rem; color: var(--mi-ok); font-weight: 800; }
+.dc-err { display: inline-flex; align-items: flex-start; gap: .3rem; color: var(--mi-bad); font-weight: 700; }
+.dc-pendtag { display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .55rem; border-radius: 999px; border: 1px dashed var(--mi-blue); color: var(--mi-blue); font-weight: 800; width: fit-content; }
+.dc-state { color: var(--mi-muted); }
+.dc-state.ok { color: var(--mi-ok); font-weight: 800; }
+.dc-state.almost { color: var(--mi-warn); font-weight: 800; }
+.dc-state.full { color: var(--mi-bad); font-weight: 800; }
+.dc-state.ok, .dc-state.almost, .dc-state.full { display: inline-flex; align-items: center; gap: .3rem; }
+/* la barra de avance de una subida */
+.dc-prog { position: relative; display: block; height: 1.7rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-soft); overflow: hidden; }
+.dc-prog > i { position: absolute; inset: 0 auto 0 0; background: var(--mi-primary); opacity: .55; transition: width .2s linear; }
+.dc-prog > span { position: relative; display: block; text-align: center; font-size: .82rem; font-weight: 800; line-height: 1.6rem; color: var(--mi-text); }
+@media (prefers-reduced-motion: reduce) { .dc-prog > i { transition: none; } }
+/* fotos: cuadrícula de mosaicos */
+.dc-phgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr)); gap: .45rem; margin-top: .2rem; }
+.dc-ph { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1; min-height: 2.75rem; padding: 0; border-radius: 12px; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-muted); font: inherit; cursor: pointer; overflow: visible; }
+.dc-ph img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 11px; }
+.dc-ph .dc-ic { width: 1.6rem; height: 1.6rem; }
+.dc-ph.add { border-style: dashed; border-color: var(--mi-primary); color: var(--mi-primary); font-weight: 800; background: transparent; }
+.dc-ph.add span { padding: .2rem; text-align: center; font-size: .85rem; line-height: 1.15; overflow-wrap: anywhere; }
+.dc-ph.on { cursor: default; }
+.dc-num { position: absolute; left: .25rem; bottom: .25rem; min-width: 1.3rem; height: 1.3rem; padding: 0 .3rem; border-radius: 999px; background: var(--mi-text); color: var(--mi-card); font-size: .75rem; font-weight: 800; line-height: 1.3rem; text-align: center; }
+.dc-x { position: absolute; right: -.3rem; top: -.3rem; width: 1.7rem; height: 1.7rem; padding: 0; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; font-weight: 800; line-height: 1; cursor: pointer; }
+.dc-x::after { content: ''; position: absolute; inset: -.55rem; }
+.dc-ph:focus-visible, .dc-x:focus-visible, .dc-link:focus-visible, .dc-opt:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.dc-phbusy { margin-top: .2rem; }
+/* el aviso de espacio lleno */
+.dc-banner { display: flex; gap: .6rem; align-items: flex-start; padding: .7rem .8rem; margin: .4rem 0; border-radius: 12px; border: 1px solid var(--mi-bad); background: var(--mi-soft); }
+.dc-banner > div { display: grid; gap: .35rem; min-width: 0; }
+.dc-banner span { overflow-wrap: anywhere; font-size: .92rem; }
+.dc-bacts { display: flex; flex-wrap: wrap; gap: .4rem; }
+.dc-link { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; margin-top: .3rem; padding: .3rem .2rem; border: 0; background: transparent; color: var(--mi-primary); font: inherit; font-weight: 800; text-align: left; text-decoration: underline; cursor: pointer; overflow-wrap: anywhere; }
+/* el bloque del formulario de captura */
+.dc-form { display: grid; gap: .1rem; margin: .3rem 0; padding: .4rem .7rem; border: 1px dashed var(--mi-line); border-radius: 14px; }
+.dc-form .dc-slot:first-of-type { border-top: 0; }
+.dc-note { margin: .3rem 0 0; font-size: .85rem; }
+/* chips en la lista de gastos: con icono y palabra */
+.dc-chips { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; min-width: 0; }
+.dc-chip { display: inline-flex; align-items: center; gap: .25rem; max-width: 100%; padding: .1rem .5rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-text); font-size: .78rem; font-weight: 700; overflow-wrap: anywhere; }
+.dc-chip.miss { border-style: dashed; background: transparent; color: var(--mi-muted); }
+/* hojas de opciones (agregar, más opciones, borrar) */
+.dc-opts { display: grid; gap: .45rem; }
+.dc-opt { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 3.1rem; padding: .55rem .8rem; border-radius: 12px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; }
+.dc-opt .dc-ic { width: 1.4rem; height: 1.4rem; color: var(--mi-primary); }
+.dc-opt > span { display: grid; gap: .1rem; min-width: 0; }
+.dc-opt b { overflow-wrap: anywhere; }
+.dc-opt small { color: var(--mi-muted); overflow-wrap: anywhere; }
+.dc-opt.danger { border-color: var(--mi-bad); }
+.dc-opt.danger .dc-ic, .dc-opt.danger b { color: var(--mi-bad); }
+/* «Mi espacio» */
+.dc-space { display: grid; gap: .8rem; }
+.dc-ringrow { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.dc-ringrow > div { display: grid; gap: .3rem; min-width: 0; }
+.dc-ring { width: 7.5rem; height: 7.5rem; flex: 0 0 auto; color: var(--mi-text); }
+.dc-big { font-size: 1.15rem; overflow-wrap: anywhere; }
+.dc-bar { position: relative; height: 1.1rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-soft); overflow: hidden; }
+.dc-bar.sm { display: block; height: .8rem; }
+.dc-bar > i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--mi-line); }
+.dc-fill { display: block; height: 100%; min-width: 2px; background: var(--mi-primary); }
+.dc-fill.almost { background: repeating-linear-gradient(135deg, var(--mi-warn) 0 6px, var(--mi-primary) 6px 12px); }
+.dc-fill.full { background: repeating-linear-gradient(135deg, var(--mi-bad) 0 6px, var(--mi-ink) 6px 12px); }
+.dc-scale { display: flex; justify-content: space-between; gap: .3rem; color: var(--mi-muted); font-size: .72rem; }
+.dc-br { display: grid; gap: .1rem; margin: 0; padding: 0; list-style: none; }
+.dc-br li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 .6rem; padding: .55rem 0; border-top: 1px solid var(--mi-line); }
+.dc-br li:first-child { border-top: 0; }
+.dc-br li > span { overflow-wrap: anywhere; }
+.dc-br li b { text-align: right; font-variant-numeric: tabular-nums; }
+.dc-br li small { grid-column: 1 / -1; color: var(--mi-muted); }
+.dc-switch { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; cursor: pointer; overflow-wrap: anywhere; }
+.dc-switch input { width: 1.5rem; height: 1.5rem; flex: 0 0 auto; }
+.dc-mini { display: grid; gap: .4rem; }
+.dc-pending { border-style: dashed; }
+/* el visor de fotos */
+.dc-v { display: grid; gap: .7rem; }
+.dc-v h2 { margin: 0; }
+.dc-stage { display: grid; place-items: center; min-height: 14rem; max-height: 70vh; overflow: auto; border-radius: 12px; background: var(--mi-soft); border: 1px solid var(--mi-line); touch-action: pan-x pan-y pinch-zoom; }
+.dc-img { display: block; max-width: 100%; max-height: 70vh; object-fit: contain; }
+.dc-stage.zoom { place-items: start; }
+.dc-stage.zoom .dc-img { max-width: none; max-height: none; width: 220%; }
+.dc-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.dc-nav .mi-btn { flex: 1 1 auto; min-width: 0; }
+.dc-pager { order: 3; width: 100%; justify-content: center; }
+@media (min-width: 400px) { .dc-pager { order: 0; width: auto; } .dc-nav .mi-btn { flex: 0 0 auto; } }
+.dc-nav .mi-btn { min-height: 2.75rem; }
+.dc-pager { display: inline-flex; gap: .3rem; align-items: center; }
+.dc-pager i { display: block; width: .55rem; height: .55rem; border-radius: 999px; border: 1px solid var(--mi-muted); }
+.dc-pager i.on { background: var(--mi-primary); border-color: var(--mi-primary); }
+.dc-vacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr)); gap: .45rem; }
+.dc-vacts .mi-btn { min-height: 2.75rem; }
+@media (max-width: 340px) { .dc-ring { width: 6rem; height: 6rem; } .dc-slot { grid-template-columns: 2.1rem minmax(0, 1fr); } .dc-ico { width: 2.1rem; height: 2.1rem; } }
