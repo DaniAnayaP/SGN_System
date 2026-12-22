@@ -285,7 +285,7 @@ div.cl-blk { cursor: default; }
 .cl-yl-i .cl-md { width: 1.15rem; flex: 0 0 auto; }
 .cl-yl-i b { color: var(--mi-text); font-variant-numeric: tabular-nums; }
 /* «Lo que pasó» en las horas: un aro chiquito en su hora, pegado al borde derecho de su día */
-.cl-mk { position: absolute; z-index: 1; width: .7rem; height: .7rem; margin: 0; padding: 0; border: 2px solid var(--cc, var(--mi-muted)); border-radius: 50%; background: var(--mi-card); cursor: pointer; }
+.cl-mk { position: absolute; z-index: 1; width: .8rem; height: .8rem; margin: 0; padding: 0; border: 2px solid var(--cc, var(--mi-muted)); border-radius: 50%; background: var(--mi-card); cursor: pointer; }
 .cl-mk::before { content: ""; position: absolute; inset: -.55rem; }
 .cl-mk:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 /* La hoja de detalle */
@@ -315,3 +315,5 @@ div.cl-blk { cursor: default; }
 .cl-d-rel .cl-row { padding-block: .45rem; }
 .cl-d-foot { grid-template-columns: minmax(0, 1fr); }
 .cl-row:focus-visible, .cl-more:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.cl-mk-hint { display: flex; align-items: center; gap: .45rem; margin-top: .4rem; }
+.cl-mk-demo { flex: 0 0 auto; width: .8rem; height: .8rem; border: 2px solid var(--mi-muted); border-radius: 50%; background: var(--mi-card); }

@@ -16,10 +16,10 @@
 
 const TXT = {
     es: {
-        c_detail_open: 'Ver el detalle', c_d_close: 'Cerrar', c_d_when: 'Cuándo', c_d_time: 'Hora exacta', c_d_place: 'Lugar', c_d_remind: 'Aviso', c_d_status: 'Estado', c_d_what: 'Qué pasó', c_d_body: 'Notas del evento', c_d_story: 'Su historia', c_d_steps: 'Pasos', c_d_steps_n: '{d} de {n} hechos', c_d_steps_more: 'y {n} pasos más, en Notas', c_d_loading: 'Buscando su historia…', c_d_off: 'Sin internet: su historia se ve cuando vuelva la señal.', c_d_err: 'No pudimos traer su historia. Lo de arriba sí está completo.', c_d_same: 'Ese mismo día', c_d_same_more: 'Ver todo ese día', c_d_done: 'Hecho', c_d_todo: 'Pendiente', c_d_actnote: 'Esto ya pasó. Aquí nunca se muestran montos.', c_d_step_due: 'para el {d}', c_d_nosteps: 'Sin pasos',
+        c_detail_open: 'Ver el detalle', c_d_close: 'Cerrar', c_d_when: 'Cuándo', c_d_range: 'Del {a} al {b}', c_d_time: 'Hora exacta', c_d_place: 'Lugar', c_d_remind: 'Aviso', c_d_status: 'Estado', c_d_what: 'Qué pasó', c_d_body: 'Notas del evento', c_d_story: 'Su historia', c_d_steps: 'Pasos', c_d_steps_n: '{d} de {n} hechos', c_d_steps_more: 'y {n} pasos más, en Notas', c_d_loading: 'Buscando su historia…', c_d_off: 'Sin internet: su historia se ve cuando vuelva la señal.', c_d_err: 'No pudimos traer su historia. Lo de arriba sí está completo.', c_d_same: 'Ese mismo día', c_d_same_more: 'Ver todo ese día', c_d_done: 'Hecho', c_d_todo: 'Pendiente', c_d_actnote: 'Esto ya pasó. Aquí nunca se muestran montos.', c_d_step_due: 'para el {d}', c_d_nosteps: 'Sin pasos',
         c_go_finance: 'Abrir Finanzas', c_go_fin: 'Abrir Finanzas', c_go_invoices: 'Abrir Facturas', c_go_inv: 'Abrir Facturas', c_go_loans: 'Abrir Préstamos', c_go_advances: 'Abrir Préstamos', c_go_adv: 'Abrir Préstamos', c_go_loan: 'Abrir Préstamos', c_go_opp: 'Abrir Inversiones', c_go_notes: 'Abrir Notas', c_go_tips: 'Abrir Consejos', c_go_conn: 'Abrir Conecta', c_go_space: 'Abrir Equipo', c_go_learn: 'Abrir Capacitación', c_go_default: 'Ir a esa pantalla',
         c_vd_year: 'Año: de un vistazo, en qué días tienes cosas. Toca un mes o un día.', c_vd_month: 'Mes: todos los días y, abajo, lo del día que elijas.', c_vd_week: 'Semana: las horas de lunes a domingo, una columna por día.', c_vd_day: 'Día: las horas de un solo día, con su semana arriba.', c_vd_cmp: 'Comparar: de 2 a 5 días lado a lado.',
-        c_year_sum: '{n} cosas en {d} días', c_year_sum1: '1 cosa en 1 día', c_year_legend_aria: 'Qué tan lleno está cada día', c_year_legend: 'Cosas por día', c_year_note: 'El Año cuenta por capas, tipos y servicios. El texto, el estado y los filtros rápidos se aplican en Mes, Semana y Día.', c_year_trunc: 'Hay tantas cosas este año que el conteo puede quedar corto.', c_mark_aria: '{t}, a las {h}',
+        c_year_sum: '{n} cosas en {d} días', c_year_sum1: '1 cosa en 1 día', c_year_legend_aria: 'Qué tan lleno está cada día', c_year_legend: 'Cosas por día', c_year_note: 'El Año cuenta por capas, tipos y servicios. El texto, el estado y los filtros rápidos se aplican en Mes, Semana y Día.', c_year_trunc: 'Hay tantas cosas este año que el conteo puede quedar corto.', c_mark_aria: '{t}, a las {h}', c_marks_hint: 'Cada aro es algo que ya pasó, en su hora. Tócalo para ver el detalle.',
         c_title: 'Calendario', c_tile_sub: 'Tus fechas y lo que pasó', c_navUmbral: 'Umbral', c_navUmbralAria: 'Volver a Umbral, el menú inicial', c_navMonth: 'Calendario', c_navAgenda: 'Lista', c_navLayers: 'Capas',
         c_today: 'Hoy', c_tomorrow: 'Mañana', c_yesterday: 'Ayer', c_prev: 'Mes anterior', c_next: 'Mes siguiente', c_month_aria: 'Cambiar de periodo', c_grid_aria: 'Días del mes', c_loading: 'Cargando…',
         c_views_aria: 'Cómo ver el calendario', c_v_year: 'Año', c_v_month: 'Mes', c_v_week: 'Semana', c_v_day: 'Día', c_prev_year: 'Año anterior', c_next_year: 'Año siguiente', c_prev_week: 'Semana anterior', c_next_week: 'Semana siguiente', c_prev_day: 'Día anterior', c_next_day: 'Día siguiente',
@@ -57,10 +57,10 @@ const TXT = {
         c_e_DAYS: 'El día final no puede ser antes que el día de inicio.', c_e_TIME_NEEDS_START: 'Para poner la hora de fin, pon primero la de inicio.', c_e_TIMES: 'La hora de fin debe ser después de la de inicio.', c_e_RANGE: 'No se pudo leer ese rango de fechas.', c_e_NOT_FOUND: 'Ese evento ya no existe.', c_e_CALENDAR_OFF: 'Calendario no está disponible por ahora.', c_e_PIN: 'El PIN debe ser de 4 a 6 números.', c_e_UID: 'No se pudo guardar. Intenta otra vez.', c_e_NOTHING: 'No hay cambios que guardar.',
     },
     en: {
-        c_detail_open: 'See the details', c_d_close: 'Close', c_d_when: 'When', c_d_time: 'Exact time', c_d_place: 'Place', c_d_remind: 'Reminder', c_d_status: 'Status', c_d_what: 'What happened', c_d_body: 'Event notes', c_d_story: 'Its story', c_d_steps: 'Steps', c_d_steps_n: '{d} of {n} done', c_d_steps_more: 'and {n} more steps, in Notes', c_d_loading: 'Looking for its story…', c_d_off: 'No internet: its story shows when the signal is back.', c_d_err: 'We could not bring its story. Everything above is complete.', c_d_same: 'The same day', c_d_same_more: 'See that whole day', c_d_done: 'Done', c_d_todo: 'Pending', c_d_actnote: 'This already happened. Amounts are never shown here.', c_d_step_due: 'for {d}', c_d_nosteps: 'No steps',
+        c_detail_open: 'See the details', c_d_close: 'Close', c_d_when: 'When', c_d_range: 'From {a} to {b}', c_d_time: 'Exact time', c_d_place: 'Place', c_d_remind: 'Reminder', c_d_status: 'Status', c_d_what: 'What happened', c_d_body: 'Event notes', c_d_story: 'Its story', c_d_steps: 'Steps', c_d_steps_n: '{d} of {n} done', c_d_steps_more: 'and {n} more steps, in Notes', c_d_loading: 'Looking for its story…', c_d_off: 'No internet: its story shows when the signal is back.', c_d_err: 'We could not bring its story. Everything above is complete.', c_d_same: 'The same day', c_d_same_more: 'See that whole day', c_d_done: 'Done', c_d_todo: 'Pending', c_d_actnote: 'This already happened. Amounts are never shown here.', c_d_step_due: 'for {d}', c_d_nosteps: 'No steps',
         c_go_finance: 'Open Finance', c_go_fin: 'Open Finance', c_go_invoices: 'Open Invoices', c_go_inv: 'Open Invoices', c_go_loans: 'Open Loans', c_go_advances: 'Open Loans', c_go_adv: 'Open Loans', c_go_loan: 'Open Loans', c_go_opp: 'Open Investments', c_go_notes: 'Open Notes', c_go_tips: 'Open Tips', c_go_conn: 'Open Connect', c_go_space: 'Open Team', c_go_learn: 'Open Training', c_go_default: 'Go to that screen',
         c_vd_year: 'Year: at a glance, which days have things. Tap a month or a day.', c_vd_month: 'Month: every day and, below, what is on the day you pick.', c_vd_week: 'Week: the hours from Monday to Sunday, one column per day.', c_vd_day: 'Day: the hours of a single day, with its week on top.', c_vd_cmp: 'Compare: 2 to 5 days side by side.',
-        c_year_sum: '{n} things on {d} days', c_year_sum1: '1 thing on 1 day', c_year_legend_aria: 'How full each day is', c_year_legend: 'Things per day', c_year_note: 'Year counts by layers, types and services. Text, status and quick filters apply in Month, Week and Day.', c_year_trunc: 'There are so many things this year that the count may fall short.', c_mark_aria: '{t}, at {h}',
+        c_year_sum: '{n} things on {d} days', c_year_sum1: '1 thing on 1 day', c_year_legend_aria: 'How full each day is', c_year_legend: 'Things per day', c_year_note: 'Year counts by layers, types and services. Text, status and quick filters apply in Month, Week and Day.', c_year_trunc: 'There are so many things this year that the count may fall short.', c_mark_aria: '{t}, at {h}', c_marks_hint: 'Each ring is something that already happened, at its hour. Tap it to see the details.',
         c_title: 'Calendar', c_tile_sub: 'Your dates and what happened', c_navUmbral: 'Umbral', c_navUmbralAria: 'Back to Umbral, the main menu', c_navMonth: 'Calendar', c_navAgenda: 'List', c_navLayers: 'Layers',
         c_today: 'Today', c_tomorrow: 'Tomorrow', c_yesterday: 'Yesterday', c_prev: 'Previous month', c_next: 'Next month', c_month_aria: 'Change period', c_grid_aria: 'Days of the month', c_loading: 'Loading…',
         c_views_aria: 'How to see the calendar', c_v_year: 'Year', c_v_month: 'Month', c_v_week: 'Week', c_v_day: 'Day', c_prev_year: 'Previous year', c_next_year: 'Next year', c_prev_week: 'Previous week', c_next_week: 'Next week', c_prev_day: 'Previous day', c_next_day: 'Next day',
@@ -671,19 +671,19 @@ window.MiCal = function MiCal(H) {
             const blocks = placeBlocks(parts[i].timed).map((c) => blockHtml(c, first, px, mode)).join('');
             const now = d === today && nowM >= first * 60 ? `<i class="cl-now" style="top:${((nowM - first * 60) / 60 * px).toFixed(1)}px" aria-hidden="true"></i>` : '';
             const slots = mode === 'cmp' ? '' : `<div class="cl-slots" aria-hidden="true">${Array.from({ length: rows }, (_, k) => `<div class="cl-slot" data-act="cal-slot" data-day="${d}" data-h="${first + k}"></div>`).join('')}</div>`; // cada hora vacía se puede tocar para agregar un evento ahí
-            return `<div class="cl-tc${d === today ? ' today' : ''}" role="group" aria-label="${esc(fmtLong(d))}">${slots}${blocks}${marksHtml(parts[i].marks, first, px)}${now}</div>`;
+            return `<div class="cl-tc${d === today ? ' today' : ''}" role="group" aria-label="${esc(fmtLong(d))}">${slots}${blocks}${marksHtml(parts[i].marks, first, px, mode === 'week' ? 1 : 5)}${now}</div>`;
         }).join('');
-        return `<section class="cl-tg cl-tg-${mode}" style="--n:${days.length};--hp:${px}px;--rows:${rows}" data-n="${days.length}" aria-label="${esc(T('c_hours_aria'))}">${head}${ad}<div class="cl-tg-b"><div class="cl-hrs" aria-hidden="true">${labels}</div>${cols}</div></section>`;
+        return `<section class="cl-tg cl-tg-${mode}" style="--n:${days.length};--hp:${px}px;--rows:${rows}" data-n="${days.length}" aria-label="${esc(T('c_hours_aria'))}">${head}${ad}<div class="cl-tg-b"><div class="cl-hrs" aria-hidden="true">${labels}</div>${cols}</div></section>${parts.some((p) => p.marks.length) ? `<p class="mi-muted cl-hint cl-mk-hint"><i class="cl-mk-demo" aria-hidden="true"></i>${esc(T('c_marks_hint'))}</p>` : ''}`;
     }
     // Lo que pasó en ese día (Actividad) como marcas chiquitas en su hora, pegadas al borde derecho; si dos caen casi juntas, la segunda se corre a un lado. Antes de las 6:00 se pegan arriba (su hora exacta está en el detalle)
-    function marksHtml(marks, first, px) {
+    function marksHtml(marks, first, px, maxLane) {
         if (!marks.length) return '';
         const lanes = [];
         return marks.slice(0, 60).map((it) => {
             const top = (Math.max(toMin(it.time), first * 60) - first * 60) / 60 * px;
-            let lane = 0; while (lane < 3 && lanes[lane] !== undefined && top - lanes[lane] < 13) lane += 1;
+            let lane = 0; while (lane < maxLane && lanes[lane] !== undefined && top - lanes[lane] < 15) lane += 1;
             lanes[lane] = top;
-            return `<button type="button" class="cl-mk" style="top:${top.toFixed(1)}px;right:${(2 + lane * 14)}px;--cc:${esc(itemColor(it))}" ${detailAttrs(it)} aria-label="${esc(T('c_mark_aria', { t: rowTitle(it) || '—', h: fmtClock(it.time) }))}"></button>`;
+            return `<button type="button" class="cl-mk" style="top:${top.toFixed(1)}px;right:${(2 + lane * 16)}px;--cc:${esc(itemColor(it))}" ${detailAttrs(it)} aria-label="${esc(T('c_mark_aria', { t: rowTitle(it) || '—', h: fmtClock(it.time) }))}"></button>`;
         }).join('');
     }
     function weekBody(today) {
@@ -859,17 +859,19 @@ window.MiCal = function MiCal(H) {
     // lo demás de ese mismo día y un botón principal («Editar» o «Abrir …»). Lo que viene de Actividad nunca lleva montos. Sin ubicación exacta de nada.
     const ICON_CIRCLE = svg('<circle cx="12" cy="12" r="8"/>');
     const LAYER_ICON = { events: ICON, notes: ICON_NOTE, finance: ICON_COIN, invoices: ICON_RECEIPT, loans: ICON_BANK, advances: ICON_COIN, activity: ICON_CLOCK };
+    const CAT_ICON = { fin: ICON_COIN, inv: ICON_RECEIPT, adv: ICON_BANK, loan: ICON_BANK, notes: ICON_NOTE, cal: ICON };
+    const iconOf = (it) => (it.layer === 'activity' ? CAT_ICON[it.cat] || ICON_CLOCK : LAYER_ICON[it.layer] || ICON_CLOCK);
     const GO_ACTS = ['fin-open', 'inv-open', 'svc-open', 'nt-open', 'tp-open', 'conn-open', 'svc-consent', 'sp-open'];
     const svcName = (it) => (it.layer === 'activity' ? (actText(it).src || T('c_layer_activity')) : T(`c_layer_${it.layer}`));
     const sig = (it) => `${it.layer}|${it.kind}|${it.id || 0}|${it.key || it.uid || ''}|${it.itemId || ''}|${it.day}|${it.time || ''}`;
     const stepLabel = (code) => { const k = `act_step_${code}`; const t = T(k); return t !== k ? t : ''; };
     const localWhen = (iso) => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? d.toLocaleString(H.locale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''; };
     // Lo demás de ese día que ya está bajado (la misma lista que se ve en Mes, Semana o Día, con las mismas capas y filtros)
-    function sameDay(it) {
+    function sameDay(it, day) {
         const seen = new Set(); const out = [];
         [C.feed, C.agenda].concat(C.feeds || []).forEach((f) => {
-            if (!f || f.failed || f.from > it.day || f.to < it.day || seen.has(f)) return; seen.add(f);
-            visibleItems(f).forEach((x) => { if (sig(x) !== sig(it) && x.day <= it.day && lastDay(x) >= it.day && !out.some((y) => sig(y) === sig(x))) out.push(x); });
+            if (!f || f.failed || f.from > day || f.to < day || seen.has(f)) return; seen.add(f);
+            visibleItems(f).forEach((x) => { if (sig(x) !== sig(it) && x.day <= day && lastDay(x) >= day && !out.some((y) => sig(y) === sig(x))) out.push(x); });
         });
         return out.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99') || a.layer.localeCompare(b.layer));
     }
@@ -886,8 +888,9 @@ window.MiCal = function MiCal(H) {
         const today = todayStr(); const rel = relDay(it.day, today); const ac = it.layer === 'activity' ? actText(it) : null;
         const title = rowTitle(it) || '—'; const kind = ac ? ac.typeName : rowLabel(it);
         const facts = []; const fact = (label, html) => { if (html) facts.push(`<div class="cl-dr"><dt>${esc(label)}</dt><dd>${html}</dd></div>`); };
-        fact(T('c_d_when'), `${esc(fmtLong(it.day))}${rel ? ` <span class="cl-pill">${esc(rel)}</span>` : ''}`);
-        fact(T('c_d_time'), esc(ac ? (it.time ? fmtClock(it.time) : '') : itemTime(it)));
+        const multi = !!(it.endDay && it.endDay !== it.day);
+        fact(T('c_d_when'), multi ? esc(T('c_d_range', { a: fmtLong(it.day), b: fmtLong(it.endDay) })) : `${esc(fmtLong(it.day))}${rel ? ` <span class="cl-pill">${esc(rel)}</span>` : ''}`);
+        fact(T('c_d_time'), esc(ac || multi ? (toMin(it.time) !== null ? fmtClock(it.time) : '') : itemTime(it)));
         fact(T('c_d_place'), esc(it.place || ''));
         if (it.layer === 'events' && REMINDS.includes(it.remind)) fact(T('c_d_remind'), esc(T(`c_rs_${it.remind}`)));
         let st = ''; let late = false;
@@ -911,16 +914,21 @@ window.MiCal = function MiCal(H) {
                 if (n.total > n.steps.length) story += `<p class="mi-muted">${esc(T('c_d_steps_more', { n: n.total - n.steps.length }))}</p>`;
             }
         }
-        const more = sameDay(it);
-        const related = more.length ? `<h3 class="cl-ql">${esc(T('c_d_same'))}</h3><div class="cl-list cl-d-rel">${more.slice(0, 5).map((x) => itemRow(x)).join('')}</div>${more.length > 5 ? `<button type="button" class="cl-more" data-act="cal-detail-day" data-day="${esc(it.day)}"><span>${esc(T('c_d_same_more'))}</span>${ICON_CHEV_R}</button>` : ''}` : '';
+        const more = sameDay(it, d.day);
+        const related = more.length ? `<h3 class="cl-ql">${esc(T('c_d_same'))} · ${esc(fmtDay(d.day))}</h3><div class="cl-list cl-d-rel">${more.slice(0, 5).map((x) => itemRow(x)).join('')}</div>${more.length > 5 ? `<button type="button" class="cl-more" data-act="cal-detail-day" data-day="${esc(d.day)}"><span>${esc(T('c_d_same_more'))}</span>${ICON_CHEV_R}</button>` : ''}` : '';
         const go = goFor(it);
-        const foot = `<div class="cl-qfoot cl-d-foot">${go ? `<button type="button" class="mi-btn block" ${go.attrs}>${esc(go.label)}</button>` : ''}${ac ? `<button type="button" class="mi-btn ghost block" data-act="cal-act-all" data-day="${esc(it.day)}">${esc(T('c_act_all'))}</button>` : ''}<button type="button" class="mi-btn ghost block" data-act="cal-detail-close">${esc(T('c_d_close'))}</button></div>`;
-        return `<div class="mi-modal-bg cl-sheet-bg" role="presentation"><div class="cl-scrim" data-act="cal-detail-close" aria-hidden="true"></div><div class="mi-modal cl-sheet cl-quick cl-detail${anim ? ' cl-in' : ''}" role="dialog" aria-modal="true" aria-labelledby="mi-cal-dt"><div class="cl-hrow"><span class="cl-hdl" aria-hidden="true"></span><button type="button" class="mi-icon-btn cl-x" data-act="cal-detail-close" aria-label="${esc(T('c_d_close'))}">${ICON_X}</button></div><div class="cl-qbody" style="--cc:${esc(col)}"><p class="cl-d-svc">${LAYER_ICON[it.layer] || ICON_CLOCK}<span>${esc(svcName(it))}</span>${kind ? `<em>${esc(kind)}</em>` : ''}</p><h2 id="mi-cal-dt" class="cl-d-t" tabindex="-1">${esc(title)}</h2><dl class="cl-d-facts">${facts.join('')}</dl>${story}${related}</div>${foot}</div></div>`;
+        const foot = `<div class="cl-qfoot cl-d-foot">${go ? `<button type="button" class="mi-btn block" ${go.attrs}>${esc(go.label)}</button>` : ''}${ac ? `<button type="button" class="mi-btn ghost block" data-act="cal-act-all" data-day="${esc(d.day)}">${esc(T('c_act_all'))}</button>` : ''}<button type="button" class="mi-btn ghost block" data-act="cal-detail-close">${esc(T('c_d_close'))}</button></div>`;
+        return `<div class="mi-modal-bg cl-sheet-bg" role="presentation"><div class="cl-scrim" data-act="cal-detail-close" aria-hidden="true"></div><div class="mi-modal cl-sheet cl-quick cl-detail${anim ? ' cl-in' : ''}" role="dialog" aria-modal="true" aria-labelledby="mi-cal-dt"><div class="cl-hrow"><span class="cl-hdl" aria-hidden="true"></span><button type="button" class="mi-icon-btn cl-x" data-act="cal-detail-close" aria-label="${esc(T('c_d_close'))}">${ICON_X}</button></div><div class="cl-qbody" style="--cc:${esc(col)}"><p class="cl-d-svc">${iconOf(it)}<span>${esc(svcName(it))}</span>${kind ? `<em>${esc(kind)}</em>` : ''}</p><h2 id="mi-cal-dt" class="cl-d-t" tabindex="-1">${esc(title)}</h2><dl class="cl-d-facts">${facts.join('')}</dl>${story}${related}</div>${foot}</div></div>`;
+    }
+    // Al cerrar el detalle, el foco vuelve al botón que lo abrió (para quien navega con teclado o lector de pantalla)
+    function refocusItem(it) {
+        if (!it) return; const s0 = sig(it);
+        setTimeout(() => { const i = C.refs.findIndex((x) => sig(x) === s0); const b = i >= 0 ? document.querySelector(`[data-act="cal-detail"][data-ref="${i}"]`) : null; if (b) b.focus({ preventScroll: true }); }, 0);
     }
     function openDetail(it) {
         const fresh = !(S.modal && S.modal.type === 'cal-detail'); // desde «Ese mismo día» la hoja ya está abierta: no vuelve a subir
         const need = (it.layer === 'activity' && !!it.key) || (it.layer === 'notes' && Number(it.id) > 0);
-        const d = { it, anim: fresh, state: need ? 'loading' : 'ok', data: null, seq: ++C.dseq };
+        const d = { it, anim: fresh, state: need ? 'loading' : 'ok', data: null, seq: ++C.dseq, day: C.sel && C.sel >= it.day && C.sel <= lastDay(it) ? C.sel : it.day };
         C.detail = d; S.modal = { type: 'cal-detail' }; H.render();
         if (need) loadDetail(d);
     }
@@ -1116,7 +1124,7 @@ window.MiCal = function MiCal(H) {
                 break;
             }
             case 'cal-detail': { const it = C.refs[Number(el.dataset.ref)]; if (it) openDetail(it); break; }
-            case 'cal-detail-close': C.detail = null; S.modal = null; H.render(); break;
+            case 'cal-detail-close': { const it = C.detail && C.detail.it; C.detail = null; S.modal = null; H.render(); refocusItem(it); break; }
             case 'cal-detail-edit': { const it = C.detail && C.detail.it; C.detail = null; if (it) openSheet(it); else { S.modal = null; H.render(); } break; }
             case 'cal-detail-go': { const t = el.dataset.go; const svc = el.dataset.svc; C.detail = null; S.modal = null; H.render(); if (t === 'notes') { if (H.openNotes) H.openNotes(); } else pressGo(t, svc); break; }
             case 'cal-detail-day': { const day = el.dataset.day; C.detail = null; S.modal = null; await click('cal-open-day', { dataset: { day } }); break; }
