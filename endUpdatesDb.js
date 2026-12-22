@@ -228,6 +228,18 @@ const SEEDS = [
             en: ['You see at a glance what is coming, without opening each service.', 'With the eye closed the amounts are hidden.'],
         },
     },
+    {
+        key: 'calendar-new-event-2026-12-21', authorizedAt: '2026-12-22T02:05:00Z', liveAt: '2026-12-22T02:15:00Z', scopes: ['app2'],
+        title: { es: 'Calendario: agregar un evento es más fácil', en: 'Calendar: adding an event is easier' },
+        what: {
+            es: '«Nuevo evento» abre una hoja corta con título, cuándo (Hoy, Mañana u otro día), a qué hora (Todo el día, una hora sugerida u otra), cuánto dura y color; «Guardar» queda siempre a la vista. «Más detalles» abre la lista completa (lugar, notas, hasta qué día, aviso). En Día y Semana puedes tocar una hora vacía para empezar un evento ahí, y en Mes sale «Agregar a este día». Además, «Seguir escribiendo» ya no pierde lo que escribiste.',
+            en: '“New event” opens a short sheet with title, when (Today, Tomorrow or another day), what time (All day, a suggested time or another), how long it lasts and colour; “Save” is always in view. “More details” opens the full list (place, notes, until which day, reminder). In Day and Week you can tap an empty hour to start an event there, and in Month there is “Add to this day”. Also, “Keep writing” no longer loses what you typed.',
+        },
+        benefits: {
+            es: ['Un evento sencillo se agrega en pocos toques.', 'Los datos del evento son los mismos y los eventos que ya tienes no cambian.'],
+            en: ['A simple event takes only a few taps.', 'The event details are the same and your existing events do not change.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
