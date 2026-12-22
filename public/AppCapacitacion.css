@@ -2,3 +2,8 @@
 .tr-app-tabs{ display: flex; gap: 0.4rem; margin: 0.2rem 0 0.7rem; }
 .tr-app-tab{ flex: 1 1 0; min-width: 0; font-family: inherit; font-size: 0.78rem; font-weight: 600; padding: 0.5rem 0.4rem; border-radius: 1rem; border: 1px solid var(--home-border); background: var(--home-surface-2); color: var(--home-text-secondary); cursor: pointer; }
 .tr-app-tab[aria-pressed="true"]{ background: var(--home-accent); border-color: var(--home-accent); color: var(--home-on-accent); }
+
+/* Ligar con mi Umbral (pieza 4) */
+.tr-app-umbral{ margin-top: 0.9rem; }
+.tr-app-code-box{ display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.7rem; margin: 0.4rem 0; border: 1px dashed var(--home-border); border-radius: 0.8rem; background: var(--home-surface-2); color: var(--home-text-secondary); font-size: 0.8rem; }
+.tr-app-code{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.7rem; font-weight: 800; letter-spacing: 0.18em; color: var(--home-text-primary, inherit); user-select: all; }

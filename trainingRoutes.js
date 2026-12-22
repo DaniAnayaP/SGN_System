@@ -51,6 +51,9 @@ const MESSAGES = {
     TRN_NO_MATERIAL: 'Esta capacitación no tiene material.',
     TRN_NOT_PERSON: 'Tu cuenta todavía no está ligada a una persona en Mi Recurso Humano.',
     TRN_ACTION: 'Esa acción no es válida.',
+    TRN_UMBRAL_LINKED: 'Tu cuenta ya está ligada a un Umbral. Quita la liga primero si quieres ligar otro.',
+    TRN_UMBRAL_RATE: 'Pediste muchos códigos seguidos. Espera un rato e inténtalo de nuevo.',
+    TRN_UMBRAL_OFF: 'Tu cuenta no está ligada a ningún Umbral.',
 };
 const MESSAGES_EN = {
     TRN_FORBIDDEN: 'You do not have permission for this in Training.',
@@ -83,6 +86,9 @@ const MESSAGES_EN = {
     TRN_NO_MATERIAL: 'This training has no material.',
     TRN_NOT_PERSON: 'Your account is not linked to a person in My Human Resources yet.',
     TRN_ACTION: 'That action is not valid.',
+    TRN_UMBRAL_LINKED: 'Your account is already linked to an Umbral. Remove the link first if you want to link another one.',
+    TRN_UMBRAL_RATE: 'You asked for many codes in a row. Wait a while and try again.',
+    TRN_UMBRAL_OFF: 'Your account is not linked to any Umbral.',
 };
 const ACTION_ES = { 'trn-create': 'Crear capacitación', 'trn-update': 'Editar capacitación', 'trn-archive': 'Archivar capacitación', 'trn-restore': 'Reactivar capacitación', 'trn-start': 'Empezar capacitación', 'trn-done': 'Marcar capacitación terminada', 'trn-undo': 'Quitar «terminada»' };
 const STATUS_ES = { ok: 'Terminada', venc: 'Vencida', curso: 'En curso', pend: 'Pendiente' };
@@ -110,7 +116,7 @@ module.exports = function registerTrainingRoutes(app, deps) {
         return {
             contracted: true, canPlan: sees(LEAF.plan), canTrack: sees(LEAF.track), canCentral: sees(LEAF.central), canSpecific: sees(LEAF.specific), canMine: sees(LEAF.mine),
             canCreate: btn(T.plan, 'colTrCrearAuth'), canEdit: btn(T.plan, 'colTrEditarAuth'), canArchive: btn(T.plan, 'colTrArchivarAuth'),
-            canStart: btn(T.mine, 'colTrEmpezarAuth'), canFinish: btn(T.mine, 'colTrTerminarAuth'),
+            canStart: btn(T.mine, 'colTrEmpezarAuth'), canFinish: btn(T.mine, 'colTrTerminarAuth'), canUmbral: btn(T.mine, 'colTrUmbralAuth'),
         };
     }
     // null si ya se contestó el error. need = la pantalla (hoja) o el botón que se exige
@@ -139,7 +145,7 @@ module.exports = function registerTrainingRoutes(app, deps) {
         noEffect: recordId ? (code) => logChange(req, table, recordId, '', 'update', 'main.cliNoEffect', '', `${ACTION_ES[action] || action} · ${MESSAGES[code] || code}`) : null,
     });
 
-    const FIELD_KEYS = { name: 'main.colTrName', description: 'main.colTrDescription', area: 'main.colTrArea', material: 'main.colTrMaterial', dueDate: 'main.colTrDue', repeat: 'main.colTrRepeat', sites: 'main.colTrSites', positions: 'main.colTrPositions', people: 'main.colTrPeople', status: 'main.colTrStatus', progress: 'main.colTrProgress' };
+    const FIELD_KEYS = { name: 'main.colTrName', description: 'main.colTrDescription', area: 'main.colTrArea', material: 'main.colTrMaterial', dueDate: 'main.colTrDue', repeat: 'main.colTrRepeat', sites: 'main.colTrSites', positions: 'main.colTrPositions', people: 'main.colTrPeople', status: 'main.colTrStatus', progress: 'main.colTrProgress', umbral: 'main.colTrUmbral' };
     const AREA_ES = { central: 'Centralizada', specific: 'Específica' };
     const MATERIAL_ES = { none: 'Sin material', link: 'Liga', video: 'Video', support: 'Material de apoyo' };
 
@@ -258,16 +264,19 @@ module.exports = function registerTrainingRoutes(app, deps) {
         if (!t || !areaAllowed(ab, t.area)) return fail(res, 'TRN_NOT_FOUND', 404);
         return sendMaterial(req, res, t);
     });
-    async function sendMaterial(req, res, t) {
-        if (t.materialKind === 'link' || t.materialKind === 'video') return res.json({ kind: t.materialKind, url: t.materialUrl });
-        if (t.materialKind !== 'support') return fail(res, 'TRN_NO_MATERIAL', 404);
+    // El material de una capacitación como { status, body } (la Web, la App 1 y «De mi negocio» de Umbral lo piden igual; una liga o un video se abren tal cual, un archivo de Material de apoyo con una dirección corta)
+    const failBody = (req, code) => ({ code, message: (wantsEnglish(req) && MESSAGES_EN[code]) || MESSAGES[code] || code });
+    async function materialOf(req, t) {
+        if (t.materialKind === 'link' || t.materialKind === 'video') return { status: 200, body: { kind: t.materialKind, url: t.materialUrl } };
+        if (t.materialKind !== 'support') return { status: 404, body: failBody(req, 'TRN_NO_MATERIAL') };
         const material = getSupportMaterialById(Number(t.materialRef), req.user.clientId);
-        if (!material || !isStoredMaterialKeyOf(material.storage_key, req.user.clientId)) return fail(res, 'TRN_MATERIAL_UNKNOWN', 404);
-        try { const url = await getDownloadUrl(material.storage_key, material.title || material.original_filename); return res.json({ kind: 'support', url, name: material.title || material.original_filename }); } catch (err) {
+        if (!material || !isStoredMaterialKeyOf(material.storage_key, req.user.clientId)) return { status: 404, body: failBody(req, 'TRN_MATERIAL_UNKNOWN') };
+        try { const url = await getDownloadUrl(material.storage_key, material.title || material.original_filename); return { status: 200, body: { kind: 'support', url, name: material.title || material.original_filename } }; } catch (err) {
             console.error('[capacitacion] material:', err && err.message);
-            return fail(res, 'TRN_MATERIAL_OFF', 503);
+            return { status: 503, body: failBody(req, 'TRN_MATERIAL_OFF') };
         }
     }
+    async function sendMaterial(req, res, t) { const r = await materialOf(req, t); return res.status(r.status).json(r.body); }
 
     // ---- altas y cambios ----
     const describeSites = (req, v) => (v === 'all' ? 'Todos los sitios' : (v || []).map((c) => (siteNamesOf(req)[c] ? `${c} · ${siteNamesOf(req)[c]}` : c)).join(', '));
@@ -366,27 +375,31 @@ module.exports = function registerTrainingRoutes(app, deps) {
         noStore(res); res.json(mineView(req, ab));
     });
     const WHO = { start: ['canStart', 'trn-start'], done: ['canFinish', 'trn-done'], undo: ['canFinish', 'trn-undo'] };
+    // Empezar / terminar / deshacer (la misma lógica para la Web, la App 1 y «De mi negocio» de Umbral): { error, status } o { ok: true }
+    function applyMark(req, ab, id, action) {
+        const today = todayOf(req);
+        const out = training.mark(req.user.clientId, isTest(req), id, req.user.sub, action, today);
+        if (out.error) return { error: out.error === 'ACTION' ? 'TRN_ACTION' : 'TRN_NOT_FOUND', status: out.error === 'ACTION' ? 400 : 404 };
+        if (!out.unchanged) {
+            const mineName = (training.workers(req.user.clientId, isTest(req)).find((w) => w.userId === req.user.sub) || {}).name || req.user.name;
+            logChange(req, tableOfArea(out.training.area), out.training.id, out.training.name, 'update', FIELD_KEYS.progress, STATUS_ES[out.beforeStatus] || '', STATUS_ES[out.status] || '', mineName);
+        }
+        return { ok: true };
+    }
     app.post('/api/business/training/mine/:id/:action(start|done|undo)', requireAuth, writeLimiter, (req, res) => {
         const ab = gate(req, res, 'canMine'); if (!ab) return;
         const [need, action] = WHO[req.params.action];
         if (!ab[need]) return fail(res, 'TRN_FORBIDDEN', 403);
         const id = idOf(req.params.id);
         if (once(req, res, ab, action, id, T.mine, () => mineView(req, ab))) return;
-        const today = todayOf(req);
-        const out = training.mark(req.user.clientId, isTest(req), id, req.user.sub, req.params.action, today);
-        if (out.error) return fail(res, out.error === 'ACTION' ? 'TRN_ACTION' : 'TRN_NOT_FOUND', out.error === 'ACTION' ? 400 : 404);
-        if (!out.unchanged) {
-            const mineName = (training.workers(req.user.clientId, isTest(req)).find((w) => w.userId === req.user.sub) || {}).name || req.user.name;
-            logChange(req, tableOfArea(out.training.area), out.training.id, out.training.name, 'update', FIELD_KEYS.progress, STATUS_ES[out.beforeStatus] || '', STATUS_ES[out.status] || '', mineName);
-        }
+        const r = applyMark(req, ab, id, req.params.action);
+        if (r.error) return fail(res, r.error, r.status);
         noStore(res); res.json(mineView(req, ab));
     });
-    // Abrir el material (la persona): si todavía no había empezado, queda «En curso»
-    app.post('/api/business/training/mine/:id/material', requireAuth, writeLimiter, async (req, res) => {
-        const ab = gate(req, res, 'canMine'); if (!ab) return;
-        const id = idOf(req.params.id);
+    // Abrir el material (la persona): si todavía no había empezado, queda «En curso». { status, body } (la Web y la App 1 lo mandan tal cual; «De mi negocio» de Umbral lo pide con el usuario ligado)
+    async function openMine(req, ab, id) {
         const t = training.isMine(req.user.clientId, isTest(req), id, req.user.sub);
-        if (!t) return fail(res, 'TRN_NOT_FOUND', 404);
+        if (!t) return { status: 404, body: failBody(req, 'TRN_NOT_FOUND') };
         if (ab.canStart) {
             const out = training.mark(req.user.clientId, isTest(req), id, req.user.sub, 'start', todayOf(req));
             if (out && !out.error && !out.unchanged) {
@@ -394,8 +407,62 @@ module.exports = function registerTrainingRoutes(app, deps) {
                 logChange(req, tableOfArea(t.area), t.id, t.name, 'update', FIELD_KEYS.progress, STATUS_ES[out.beforeStatus] || '', STATUS_ES[out.status] || '', mineName);
             }
         }
-        return sendMaterial(req, res, t);
+        return materialOf(req, t);
+    }
+    app.post('/api/business/training/mine/:id/material', requireAuth, writeLimiter, async (req, res) => {
+        const ab = gate(req, res, 'canMine'); if (!ab) return;
+        const r = await openMine(req, ab, idOf(req.params.id));
+        return res.status(r.status).json(r.body);
     });
+
+    // ---- «Mis capacitaciones» ↔ UMBRAL (pieza 4, «De mi negocio»): el empleado liga SU cuenta con SU Umbral (App 2) con un código de un solo uso de 15 minutos ----
+    // El negocio solo sabe que hay liga y desde cuándo; la persona de Umbral jamás se le enseña (ni su biblioteca, ni sus planes, ni sus certificados). Cada lado puede quitarla.
+    const umbral = training.umbral;
+    const umbralView = (req, ab) => { const l = umbral ? umbral.linkOfUser(req.user.sub) : null; return { linked: !!l, linkedAt: l ? l.linkedAt : null, canLink: !!ab.canUmbral, ttlMinutes: Math.round((umbral ? umbral.CODE_TTL_MS : 900000) / 60000) }; };
+    app.get('/api/business/training/umbral', requireAuth, (req, res) => {
+        const ab = gate(req, res, 'canMine'); if (!ab) return;
+        noStore(res); res.json(umbralView(req, ab));
+    });
+    app.post('/api/business/training/umbral/code', requireAuth, writeLimiter, (req, res) => {
+        const ab = gate(req, res, 'canMine'); if (!ab) return;
+        if (!ab.canUmbral || !umbral) return fail(res, 'TRN_FORBIDDEN', 403);
+        if (!training.mineFor(req.user.clientId, isTest(req), req.user.sub, todayOf(req), {}).person) return fail(res, 'TRN_NOT_PERSON', 409);
+        const out = umbral.createCode(req.user.sub, req.user.clientId);
+        if (out.error === 'ALREADY_LINKED') return fail(res, 'TRN_UMBRAL_LINKED', 409);
+        if (out.error) return fail(res, 'TRN_UMBRAL_RATE', 429);
+        logChange(req, T.mine, req.user.sub, 'Umbral', 'update', FIELD_KEYS.umbral, '', 'Código de un solo uso generado para ligar Umbral'); // el código NUNCA se anota
+        noStore(res); res.status(201).json({ code: out.code, expiresAt: out.expiresAt, ...umbralView(req, ab) });
+    });
+    app.post('/api/business/training/umbral/unlink', requireAuth, writeLimiter, (req, res) => {
+        const ab = gate(req, res, 'canMine'); if (!ab) return;
+        if (!ab.canUmbral || !umbral) return fail(res, 'TRN_FORBIDDEN', 403);
+        if (!umbral.unlinkByUser(req.user.sub)) return fail(res, 'TRN_UMBRAL_OFF', 404);
+        logChange(req, T.mine, req.user.sub, 'Umbral', 'update', FIELD_KEYS.umbral, 'Ligado a Umbral', 'Liga quitada');
+        noStore(res); res.json(umbralView(req, ab));
+    });
+
+    // El PUENTE hacia la App 2: «De mi negocio» le pide a ESTA misma lógica (las mismas reglas, los mismos permisos del árbol y el mismo historial) lo de un empleado ligado. u = { id, name, clientId, isClientAdmin, isTest }
+    const employeeReq = (u, today, lang) => ({ user: { sub: u.id, name: u.name, clientId: u.clientId, isClientAdmin: !!u.isClientAdmin, isTestAccount: !!u.isTest }, query: { today, lang }, body: {}, headers: {}, bizOfflineNote: ' · desde Umbral' });
+    const MINE_KEYS = ['id', 'name', 'description', 'area', 'material', 'dueDate', 'repeat', 'round', 'why', 'status', 'startedAt', 'doneAt'];
+    function employeeMine(u, today, lang) {
+        const req = employeeReq(u, today, lang); const ab = abilities(req);
+        if (!ab.contracted || !ab.canMine) return { state: 'off' };
+        const v = mineView(req, ab);
+        if (v.person === null) return { state: 'notperson' };
+        return { state: 'ok', canStart: !!ab.canStart, canFinish: !!ab.canFinish, today: v.today, items: v.items.map((i) => Object.fromEntries(MINE_KEYS.map((k) => [k, i[k]]))) };
+    }
+    function employeeMark(u, id, action, today, lang) {
+        const req = employeeReq(u, today, lang); const ab = abilities(req);
+        if (!ab.contracted || !ab.canMine || !WHO[action] || !ab[WHO[action][0]]) return { error: 'TRN_FORBIDDEN', status: 403 };
+        const r = applyMark(req, ab, id, action);
+        return r.error ? r : employeeMine(u, today, lang);
+    }
+    async function employeeMaterial(u, id, today, lang) {
+        const req = employeeReq(u, today, lang); const ab = abilities(req);
+        if (!ab.contracted || !ab.canMine) return { status: 403, body: failBody(req, 'TRN_FORBIDDEN') };
+        return openMine(req, ab, id);
+    }
+    require('./trainingBridge').set({ mine: employeeMine, mark: employeeMark, material: employeeMaterial });
 
     // Un error en estas rutas nunca enseña detalles
     app.use('/api/business/training', (err, req, res, next) => { // eslint-disable-line no-unused-vars

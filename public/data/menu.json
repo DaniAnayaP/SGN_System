@@ -8036,7 +8036,8 @@
               "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
               "submenu": [
                 { "id": "colTrEmpezarAuth", "labelKey": "main.colTrEmpezarAuth", "permissionOnly": true },
-                { "id": "colTrTerminarAuth", "labelKey": "main.colTrTerminarAuth", "permissionOnly": true }
+                { "id": "colTrTerminarAuth", "labelKey": "main.colTrTerminarAuth", "permissionOnly": true },
+                { "id": "colTrUmbralAuth", "labelKey": "main.colTrUmbralAuth", "permissionOnly": true }
               ]
             }
           ],
