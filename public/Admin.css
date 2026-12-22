@@ -15144,6 +15144,11 @@ body.dark-mode .upd-pill-reverted{ color: #ff9b94; border-color: #ff9b94; }
     #fr-edit-view .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
     #fr-edit-view textarea, #fr-edit-view input, #fr-edit-view select, #fr-search, #fa-search, .exp-panel input, .exp-panel textarea, .exp-panel select{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
 }
+/* Peticiones de privacidad (Pieza 3): las dos opciones de «Atender» con aire entre ellas */
+.privreq-choice{ display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0; font-size: 0.85rem; cursor: pointer; }
+.privreq-choice input{ width: auto; margin: 0; }
+#privreq-answer{ width: 100%; box-sizing: border-box; }
+.privreq-field{ margin-top: 0.75rem; }
 
 /* ===== Material de apoyo › Evaluación de 15 preguntas (2026-12-23) ================================================================================================================ */
 /* Fichas de acceso (SaaS): el aviso del interruptor, la ventana del editor y la lista de lo que falta documentar */

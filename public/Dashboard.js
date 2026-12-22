@@ -15743,6 +15743,7 @@ const SCREEN_DESCRIPTION_KEYS = {
     'Business-ReglasOrden.html': 'main.fieldRulesSubtitle',
     'Business-Roles.html': 'business.rolesSubtitle',
     'Business-Usuarios.html': 'business.usersSubtitle',
+    'Business-PeticionesPrivacidad.html': 'main.privReqSubtitle',
     'PlanesTrabajo.html': 'main.wpSubtitle',
     'FechasEspeciales.html': 'main.myDatesSubtitle',
     'Conecta.html': 'main.msgFullSubtitle',
@@ -17179,6 +17180,33 @@ function renderLegalNoticeRow(item) {
     row.append(tag, meta, desc, actions);
     return row;
 }
+// Aviso de la campana por peticiones de privacidad NUEVAS (Pieza 3 de Privacidad y términos; solo la administración, solo en la Web): lleva a la pantalla «Peticiones de privacidad»; se apaga solo cuando ya no queda ninguna nueva.
+function renderPrivacyNoticeRow(item) {
+    const row = document.createElement('div');
+    row.className = 'notifications-item notifications-item-unseen';
+    const tag = document.createElement('div');
+    tag.className = 'notifications-item-meta';
+    tag.style.fontWeight = '700';
+    tag.textContent = t('main.privNoticeTag');
+    const meta = document.createElement('div');
+    meta.className = 'notifications-item-meta';
+    meta.textContent = formatNotificationDate(item.createdAt);
+    meta.title = timeStampTitle(item.createdAt);
+    const desc = document.createElement('div');
+    desc.className = 'notifications-item-desc';
+    desc.textContent = t('main.privNoticeText', { n: item.count });
+    const actions = document.createElement('div');
+    actions.className = 'notifications-item-actions';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn';
+    btn.dataset.helpKey = 'privNoticeOpen';
+    btn.textContent = t('main.privNoticeBtn');
+    btn.addEventListener('click', () => { window.location.href = 'Business-PeticionesPrivacidad.html'; });
+    actions.appendChild(btn);
+    row.append(tag, meta, desc, actions);
+    return row;
+}
 function renderTreeNoticeRow(item) {
     if (item.kind === 'support') return renderSupportNoticeRow(item);
     if (item.kind === 'asset-alert' || item.kind === 'asset-activity') return renderAssetNoticeRow(item);
@@ -17948,6 +17976,7 @@ function renderActiveNotificationTab() {
         items.forEach((item) => {
             let row;
             if (item.kind === 'legal-notice') row = renderLegalNoticeRow(item);
+            else if (item.kind === 'privacy-notice') row = renderPrivacyNoticeRow(item);
             else if (item.kind === 'color-updated' || item.kind === 'order-updated' || item.kind === 'notice-sent' || item.kind === 'access-denied' || item.kind === 'data-change' || item.kind === 'access-change' || item.kind === 'calibration' || item.kind === 'maintenance' || item.kind === 'asset-alert' || item.kind === 'asset-activity' || item.kind === 'support' || item.kind === 'sku-request' || item.kind === 'expansion' || item.kind === 'training' || item.kind === 'implementation' || item.kind === 'team-activity' || item.kind === 'explain-ready' || item.kind === 'shared-item') {
                 row = renderTreeNoticeRow(item);
                 // en Avisos, cada aviso llega contraído y se marca con «Ya lo revisé» (ver buildNoticeCard)
@@ -17965,7 +17994,7 @@ function renderActiveNotificationTab() {
     }
     if (activeNotificationTab === 'avisos') {
         // la barra de «Expandir todo» / «Ya revisé todos» solo si hay avisos por revisar; «Mis Avisos» siempre
-        if (items.some((a) => a.reviewable && a.kind !== 'legal-notice')) notificationsListEl.prepend(buildNoticesBar());
+        if (items.some((a) => a.reviewable && a.kind !== 'legal-notice' && a.kind !== 'privacy-notice')) notificationsListEl.prepend(buildNoticesBar());
         notificationsListEl.appendChild(buildNoticesHistButton());
     }
     // la pantalla completa con todo el historial (Avisos, Alertas, Solicitudes y Autorizar)

@@ -889,7 +889,7 @@ function helpCard() {
 function legalCard() {
     const l = S.legal;
     if (!l || (!l.privacy && !l.terms)) return '';
-    return `<section class="mi-card"><h2>${esc(T('legalTitle'))}</h2>${legalAcceptedLines()}<div class="mi-linklist">${l.privacy ? `<a href="/Privacidad.html" target="_blank" rel="noopener">${esc(T('legalPrivacy'))}</a>` : ''}${l.terms ? `<a href="/Terminos.html" target="_blank" rel="noopener">${esc(T('legalTerms'))}</a>` : ''}</div></section>`;
+    return `<section class="mi-card"><h2>${esc(T('legalTitle'))}</h2>${legalAcceptedLines()}<div class="mi-linklist">${l.privacy ? `<a href="/Privacidad.html" target="_blank" rel="noopener">${esc(T('legalPrivacy'))}</a>` : ''}${l.terms ? `<a href="/Terminos.html" target="_blank" rel="noopener">${esc(T('legalTerms'))}</a>` : ''}</div>${l.privacy ? `<div class="mi-wl mi-legal-more">${openRow('me-data', 'data', T('ac_data'), T('ac_data_sub'))}</div>` : ''}</section>`;
 }
 async function loadLegal() {
     let next = { privacy: false, terms: false, accepted: [] };

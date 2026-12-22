@@ -4882,6 +4882,40 @@ $('layout-roof-btn').addEventListener('click', () => {
     updateRoofBtn();
     scheduleScene3d();
 });
+// Ver adentro de los refrigeradores (solo 3D, 2026-12-23): abre los refrigeradores para ver sus repisas y los sensores de adentro con su última lectura. Empieza apagado (un Layout grande pesa más con todos abiertos), se recuerda
+// en este navegador y es solo de pantalla; solo lo ve quien tiene el icono en el árbol. El refrigerador elegido en una tabla o tocado en el 3D se abre aunque esté apagado.
+const INSIDE_KEY = 'sgn_layout_inside';
+state.showInside = false;
+try { state.showInside = localStorage.getItem(INSIDE_KEY) === '1'; } catch (err) { /* sin almacenamiento: apagado */ }
+function updateInsideBtn() {
+    const btn = $('layout-inside-btn');
+    btn.hidden = !(state.perms && state.perms.canToggleInside);
+    btn.setAttribute('aria-pressed', String(state.showInside));
+    btn.classList.toggle('off', !state.showInside);
+    const label = t(state.showInside ? 'main.layoutVerAdentroOcultar' : 'main.layoutVerAdentroVer');
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+}
+$('layout-inside-btn').addEventListener('click', () => {
+    state.showInside = !state.showInside;
+    try { localStorage.setItem(INSIDE_KEY, state.showInside ? '1' : '0'); } catch (err) { /* no se recuerda */ }
+    updateInsideBtn();
+    if (scene3d && scene3d.setSeeInside) scene3d.setSeeInside(state.showInside && !!(state.perms && state.perms.canToggleInside));
+});
+// La última lectura de cada sensor (la que se capturó en Temperaturas) para rotular los sensores del 3D: se pide al abrir el 3D y, como mucho, una vez por minuto; sin permiso de Temperaturas (o sin conexión) simplemente no hay lecturas.
+let sensorLastFetchedAt = 0;
+async function refreshSensorLast() {
+    if (!state.draft || !state.saved || !(state.saved.sensors || []).length || Date.now() - sensorLastFetchedAt < 60000) return;
+    sensorLastFetchedAt = Date.now();
+    try {
+        const res = await fetch(layoutUrl('/api/business/layout/sensor-last'), { credentials: 'include' });
+        if (!res.ok) return;
+        const next = (await res.json()).sensorLast || {};
+        if (JSON.stringify(next) === JSON.stringify(state.sensorLast || {})) return;
+        state.sensorLast = next;
+        if (scene3d && scene3d.setSensorLast) scene3d.setSensorLast(next);
+    } catch (err) { /* sin conexión: se queda lo que ya se tenía */ }
+}
 const LEVELS_KEY = 'sgn_layout_levels';
 function updateLevelsBtn() {
     const btn = $('layout-levels-btn');
@@ -5229,6 +5263,7 @@ function showEditor() {
     updateOpeningBtn();
     updateLevelsBtn();
     updateRoofBtn();
+    updateInsideBtn();
     updateTextsMenu();
     updateZoomUi();
     $('layout-empty').hidden = true;
@@ -5536,6 +5571,7 @@ async function loadLayoutNow(opts = {}) {
     state.version = body.version;
     state.saved = body.layout;
     state.safetyLast = body.safetyLast || {};
+    state.sensorLast = {}; sensorLastFetchedAt = 0; // las lecturas de otro centro no valen aquí
     state.fixedAssets = body.fixedAssets || []; // los activos de Alta Activos de este centro (los que se pueden colocar y los colocados)
     sfLastFetchedAt = Date.now();
     state.creating = false;
@@ -7505,6 +7541,7 @@ $('layout-walk-peg').addEventListener('pointerdown', (event) => {
 });
 function refreshScene3d() {
     if (!(scene3d && state.view3d && state.draft)) return;
+    refreshSensorLast();
     // el selector se actualiza con el borrador (lo que se ocultó y ya no existe se olvida) y la escena se arma una sola vez
     const fv3 = findView3d(); // con un enfoque, el 3D solo trae lo enfocado (o todo, con lo enfocado resaltado)
     const shown = fv3.shown;
@@ -7513,7 +7550,7 @@ function refreshScene3d() {
         picker3d.setFocus(fv3.focus ? fv3.focus.spaces : null);
         scene3d.setHiddenAssets(picker3d.getHidden(), false, !!state.findDim);
     }
-    scene3d.update({ ...shown, safetyLast: state.safetyLast || {} }, { positions: stepOn('ubicaciones'), pieces: piecesVisible() ? state.pieces : [], bayFmt: stepOn('posiciones') ? (state.draft.bayFmt || {}) : null, fronts: Object.fromEntries((state.draft.spaces || []).map((s) => [s.id, (LC.activoFront(state.draft, s) || {}).side])), labels: scene3dLabels, layers: effective3dLayers(), openings: !!state.showOpening, levels: !!state.showLevels, roof: !!state.showRoof && !!(state.perms && state.perms.canToggleRoof), marks: find3dMarks(), floorsShow: stepOn('pisos') || stepOn('zonas') || !!(activeFind() && activeFind().kind === 'zone'), rampsShow: stepOn('rampas') || stepOn('zonas') || !!(activeFind() && activeFind().kind === 'zone'), neutralZones: (stepOn('pisos') || stepOn('rampas')) && !stepOn('zonas') && !(state.find && state.find.kind === 'zone'), clashDoors: state.showOpening ? doorClashIds() : [], focus: fv3.focus, dimLayers: dim3dLayers(), focusLevel: fxFocusLevel(), contourPick: state.focus === 'contorno' ? state.contornoMode : null });
+    scene3d.update({ ...shown, safetyLast: state.safetyLast || {} }, { positions: stepOn('ubicaciones'), pieces: piecesVisible() ? state.pieces : [], bayFmt: stepOn('posiciones') ? (state.draft.bayFmt || {}) : null, fronts: Object.fromEntries((state.draft.spaces || []).map((s) => [s.id, (LC.activoFront(state.draft, s) || {}).side])), labels: scene3dLabels, layers: effective3dLayers(), openings: !!state.showOpening, levels: !!state.showLevels, roof: !!state.showRoof && !!(state.perms && state.perms.canToggleRoof), seeInside: !!state.showInside && !!(state.perms && state.perms.canToggleInside), sensorLast: state.sensorLast || {}, marks: find3dMarks(), floorsShow: stepOn('pisos') || stepOn('zonas') || !!(activeFind() && activeFind().kind === 'zone'), rampsShow: stepOn('rampas') || stepOn('zonas') || !!(activeFind() && activeFind().kind === 'zone'), neutralZones: (stepOn('pisos') || stepOn('rampas')) && !stepOn('zonas') && !(state.find && state.find.kind === 'zone'), clashDoors: state.showOpening ? doorClashIds() : [], focus: fv3.focus, dimLayers: dim3dLayers(), focusLevel: fxFocusLevel(), contourPick: state.focus === 'contorno' ? state.contornoMode : null });
     if (find3dReframe) {
         find3dReframe = false;
         scene3d.setView('general');

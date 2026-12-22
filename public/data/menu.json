@@ -295,6 +295,7 @@
                 { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true }
               ]
             },
+            { "id": "ab-privacy-requests", "labelKey": "menu.privacyRequests", "abbrKeys": ["menu.privacyRequestsAbbr1", "menu.privacyRequestsAbbr2"], "href": "Business-PeticionesPrivacidad.html", "icon": "bx-lock-alt" },
             { "id": "ab-upcoming-updates", "labelKey": "menu.upcomingUpdates", "abbrKeys": ["menu.upcomingUpdatesAbbr1", "menu.upcomingUpdatesAbbr2", "menu.upcomingUpdatesAbbr3"], "href": "#", "icon": "bx-calendar" },
             { "id": "ab-training-sessions", "labelKey": "menu.trainingSessions", "abbrKeys": ["menu.trainingSessionsAbbr1", "menu.trainingSessionsAbbr2", "menu.trainingSessionsAbbr3"], "href": "#", "icon": "bx-chalkboard" }
           ]
@@ -2866,6 +2867,7 @@
             { "id": "iconLayoutFormatoEspacio", "labelKey": "main.layoutFormatoEspacioBtn", "permissionOnly": true },
             { "id": "iconLayoutPiezas", "labelKey": "main.layoutPiezasBtn", "permissionOnly": true },
             { "id": "iconLayoutTecho", "labelKey": "main.layoutTechoBtn", "permissionOnly": true },
+            { "id": "iconLayoutVerAdentro", "labelKey": "main.layoutVerAdentroBtn", "permissionOnly": true },
             { "id": "iconLayoutCodigosLocalizador", "labelKey": "main.layoutCodigosLocalizadorBtn", "permissionOnly": true },
             { "id": "iconLayoutRelacionarCodigo", "labelKey": "main.layoutRelacionarCodigoBtn", "permissionOnly": true },
             { "id": "iconLayoutQrLimpieza", "labelKey": "main.layoutQrLimpiezaBtn", "permissionOnly": true },
