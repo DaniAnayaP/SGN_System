@@ -194,7 +194,7 @@ window.MiHome = function MiHome(H) {
         try {
             const jobs = [];
             let other = 0; let alDid = false; HM.nextChanged = false;
-            jobs.push(loadCal(), loadDates()); // «Lo próximo»: en paralelo con lo de Finanzas y Facturas (no frena a Inicio)
+            if (ORDER.some((s) => listed(s)) || (S.me.links && S.me.links.length)) jobs.push(loadCal(), loadDates()); // «Lo próximo»: en paralelo con lo de Finanzas y Facturas (no frena a Inicio); quien aún no tiene servicios ni aliados ve los primeros pasos, no esta tarjeta
             if (listed('finance')) { jobs.push(loadFin()); other += 1; } else { HM.fin = null; HM.items = []; HM.dues = []; }
             if (listed('invoices')) { jobs.push(loadInv()); other += 1; } else HM.inv = null;
             // los aliados (para la tarjeta «Mis aliados»): mi-allies.js los pide como mucho cada 2 minutos; si no hay nada nuevo, no se repinta
