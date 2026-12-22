@@ -240,6 +240,18 @@ const SEEDS = [
             en: ['A simple event takes only a few taps.', 'The event details are the same and your existing events do not change.'],
         },
     },
+    {
+        key: 'training-library-chart-2026-12-21', authorizedAt: '2026-12-22T02:30:00Z', liveAt: '2026-12-22T02:45:00Z', scopes: ['app2'],
+        title: { es: 'Mi biblioteca: gráfico de espacio y archivos ligados a capacitaciones', en: 'My library: space chart and files linked to trainings' },
+        what: {
+            es: 'En Mi biblioteca, el espacio ahora se ve como un anillo con cuánto llevas usado y cuatro escalones por tipo (Videos, Documentos, Imágenes y Otros); tocas un escalón para ver solo ese tipo. «Subir archivo» queda ancho dentro del mismo cuadro. Cuando falta poco para llenarse sale «Casi lleno» y al llegar al tope sale «Lleno». Además, cada archivo puede ligarse a las capacitaciones que armaste: a todo el plan o a una actividad, desde «Usar en…», al subirlo o al armar el plan («Material de todo el plan»).',
+            en: 'In My library, space now shows as a ring with how much you have used and four steps by type (Videos, Documents, Images and Other); tap a step to see only that type. “Upload file” is wide inside the same box. When it is almost full you see “Almost full” and at the limit “Full”. Also, each file can be linked to the trainings you built: to the whole plan or to one activity, from “Use in…”, when uploading it or when building the plan (“Material for the whole plan”).',
+        },
+        benefits: {
+            es: ['Ves de un vistazo cuánto espacio te queda y qué ocupa más.', 'Quien recibe tu plan encuentra el material justo donde lo necesita.'],
+            en: ['You see at a glance how much space is left and what takes the most.', 'Whoever receives your plan finds the material right where it is needed.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
