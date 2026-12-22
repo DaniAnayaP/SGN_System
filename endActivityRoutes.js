@@ -2,13 +2,13 @@
 // ---------------------------------------------------------------------------
 // «Mi cartera» · ACTIVIDAD (Daniel, 2026-12-14): las rutas de la pestaña «Actividad» (historial de la persona, como la de Uber). Los datos los junta endActivityDb.js; aquí solo se valida lo que se pide y se arma la respuesta.
 //   GET /api/public/mi/activity?cat=&period=&since=&before=&limit=&attn=
-//       cat     una o varias categorías separadas por coma: fin, inv, adv, loan, opp, space, biz, learn, acct, dates, note (sin cat = todas)
+//       cat     una o varias categorías separadas por coma: fin, inv, adv, loan, opp, space, notes, cal, tips, conn, biz, learn, acct, dates, note (sin cat = todas)
 //       period  month | 3m | all (por defecto all). `since` (ISO UTC, opcional) fija desde cuándo cuenta «este mes» / «3 meses»: la página manda la hora LOCAL del inicio del mes; sin ella se usa el mes UTC
 //       before  cursor «hora~clave» que devolvió la página anterior (de la más nueva a la más vieja)
 //       limit   1 a 100 (por defecto 30)         attn=1  solo lo «por atender»
 //     → { attn: [...], attnTotal, items: [...], next }   «attn» y «attnTotal» solo vienen en la primera página (sin `before`); «Por atender» no depende del periodo y no se repite en «items»
 //       type    (2026-12-21) uno o varios de los SIETE TIPOS separados por coma: sv (Mis servicios), al (Aliados), ce (Celebraciones), fr (Frases), ac (Actualizaciones), pe (Mi perfil), ap (App en el celular)
-//       svc     uno o varios servicios (fin, inv, space, loan, opp) que recortan SOLO el tipo «Mis servicios»      until  (ISO UTC) hasta ese momento, sin incluirlo (Mes, Semana, «Elegir fechas»)
+//       svc     uno o varios servicios (fin, inv, space, loan, opp, notes, cal, tips, conn) que recortan SOLO el tipo «Mis servicios»      until  (ISO UTC) hasta ese momento, sin incluirlo (Mes, Semana, «Elegir fechas»)
 //   POST /api/public/mi/activity/installed  → anota UNA vez «instalaste la app» (la página lo manda cuando la app abre ya instalada). Responde { ok: true }
 //   GET /api/public/mi/activity/summary?cat=&type=&svc=&period=&since=&until=  → { attn, total (con esos filtros), byCat: { <cat>: { n, attn } }, has: { <cat>: true|false } }  (barato: solo cuentas; el número del botón de abajo y los totales del filtro; `has` = la categoría tiene historial en TODO el tiempo, sin importar el periodo)
 // Cada tarjeta: { key, kind, cat, at (UTC), amountCents?, status?, attn, target: { service, id? }, params, steps? }. NUNCA lleva frases en un idioma: solo códigos y datos; la página los traduce (regla de mensajes en el idioma de la interfaz).
@@ -27,7 +27,7 @@ const CURSOR_RE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)~([a-z]{1,8}:[A-Za-z0-
 const safeKind = (v) => (/^[a-z_]{1,30}$/.test(String(v)) ? String(v) : 'unknown');
 
 module.exports = function registerEndActivityRoutes(app, deps) {
-    const { endActivity: store, endInvoices, endUpdates, phrasesRoutes, noticesRoutes, spaceRoutes, learnRoutes, offerRoutes, ecApi, withPerson, secure, pageLimiter } = deps;
+    const { endActivity: store, endInvoices, endUpdates, phrasesRoutes, noticesRoutes, spaceRoutes, learnRoutes, offerRoutes, ecApi, access, endConnect, withPerson, secure, pageLimiter } = deps; // access = la puerta de los servicios de UMBRAL (Notas, Calendario, Consejos, Conecta); endConnect = para saber si Conecta tiene su llave
     const { CATS, TYPES, SVCS } = store;
     const HISTORY_DAYS = 60; // cuántos días atrás salen las frases del día (una por día, desde que existe la cuenta)
     // Cuenta › Notificaciones: categorías de avisos que la persona dejó activas (space, appt, learn, invoice). Los avisos de la campana ya llegan filtrados por collect(); «Facturas» apaga lo «por atender» de los gastos (siguen en el historial)
@@ -35,9 +35,12 @@ module.exports = function registerEndActivityRoutes(app, deps) {
     const isoSec = (s) => (s ? `${String(s).slice(0, 19)}Z` : '');
 
     // Lo que dicen los servicios que tienen sus propios interruptores y la fecha de «hoy» de la persona (para el plazo de las facturas)
+    // Notas, Calendario, Consejos y Conecta salen en la actividad SOLO si el servicio está abierto para la persona (la misma puerta que usan sus rutas)
+    const canUse = (person, svc) => { try { return !!(access && access.can(person.id, svc)); } catch { return false; } };
+    const connectReady = () => { try { return !!(endConnect && endConnect.cryptoReady && endConnect.cryptoReady()); } catch { return false; } };
     function ctxFor(person) {
         const today = endInvoices ? endInvoices.todayOf(person.id) : new Date().toISOString().slice(0, 10);
-        return { personId: person.id, today, soon: store.addDays(today, store.SOON_DAYS), spacesVisible: !!(spaceRoutes && spaceRoutes.info(person).visible), learnVisible: !!(learnRoutes && learnRoutes.meSummary(person).visible), invoiceAttn: wants(person, 'invoice') };
+        return { personId: person.id, today, notesVisible: canUse(person, 'notes'), calendarVisible: canUse(person, 'calendar'), tipsVisible: canUse(person, 'tips'), connectVisible: canUse(person, 'connect') && connectReady(), soon: store.addDays(today, store.SOON_DAYS), spacesVisible: !!(spaceRoutes && spaceRoutes.info(person).visible), learnVisible: !!(learnRoutes && learnRoutes.meSummary(person).visible), invoiceAttn: wants(person, 'invoice') };
     }
     const one = (v) => (v === undefined ? undefined : Array.isArray(v) ? v.join(',') : (typeof v === 'string' ? v : null));
     const monthStart = (monthsBack) => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - monthsBack, 1)).toISOString().replace(/\.\d{3}Z$/, 'Z'); };
@@ -127,7 +130,7 @@ module.exports = function registerEndActivityRoutes(app, deps) {
             if (ev.kind === 'inv_expense' && endInvoices && ev.refId) {
                 try { const e = endInvoices.getExpense(person.id, ev.refId); if (e && e.merchant) params.merchant = String(e.merchant).slice(0, 80); } catch { /* sin nombre: la tarjeta se ve igual */ }
             }
-            if (ev.kind === 'biz_linked' && ev.clientId && ecApi) {
+            if ((ev.kind === 'biz_linked' || ev.kind === 'conn_thread' || ev.kind === 'conn_ack') && ev.clientId && ecApi) {
                 try { const v = ecApi.viewOfClient(ev.clientId); if (v && v.name) params.name = String(v.name).slice(0, 80); } catch { /* el negocio ya no está disponible */ }
             }
             delete out.refId; delete out.clientId;
