@@ -10762,6 +10762,12 @@
     "anCond_notEmpty": "is not empty",
     "anCond_blankZero": "has no value (empty or 0)",
     "anErr_ADDED_RULES": "Check the rules: each one needs its condition and its result.",
+    "anOpRulesTitle": "Depending on the result, I put…",
+    "anOpRulesHint": "Want to change what comes out depending on the result? Add “if… then…” rules: the first one that holds wins; if none does, the calculation above stays.",
+    "anOpRulesDrop": "Remove the conditions",
+    "anCalcUp": "the calculation above",
+    "anRes_calc": "the calculation above",
+    "anErr_ADDED_FORMULA_LONG": "The formula would be too long for Excel. Remove some steps or rules.",
     "anErr_ADDED_BLOCK": "Check the block: choose what to calculate, the first and last columns and, for “How many meet…”, the number of the condition.",
     "anAddColumnFile": "Add column",
     "anAcQ1": "Where does the data for this column come from?",
@@ -10961,7 +10967,7 @@
     "anFxFn_ENTRE": "Is between this and this (ends included)",
     "anFxFn_FUERADE": "Is outside this range",
     "anFxFn_ESBLANCO": "Has no data",
-    "anFxNoStepsView": "This formula cannot be shown step by step (it has parentheses or several columns mixed). It is saved as a formula: edit it in the “Formula” tab.",
+    "anFxNoStepsView": "This formula cannot be shown step by step (it has parentheses, an IF or several columns mixed). It is saved as a formula: edit it in the “Formula” tab.",
     "anErr_ADDED_NAME": "Give the column a name.",
     "anErr_ADDED_STEPS": "Check the steps: each one needs its column or its value.",
     "anErr_ADDED_KIND": "That kind of column cannot be added yet.",
@@ -23958,6 +23964,26 @@
     "analisis_crAddRule": {
       "what": "Adds another «if… then…» rule below. The rules are checked from top to bottom and the first one that is met wins.",
       "example": "if stock is below 10, «Order»; another rule: if it is above 100, «Excess»."
+    },
+    "anOpRules": {
+      "what": "“If… then…” rules checked AFTER the steps. Each one looks at the calculation above (the result of the steps) or a column, and puts a text, a number, another column or the calculation itself. The first one that holds wins; if none does, the “If none holds” value is used (by default, the calculation). In “Formula” and in Excel it shows as an IF.",
+      "example": "steps: Stock × Cost; rules: if the calculation above is greater than 1000 → “High”; otherwise the number stays."
+    },
+    "anOpRulesAdd": {
+      "what": "Adds, after the steps, a list of rules that change what comes out depending on the result. You build them as in “Rules”, but here you can look at the calculation above.",
+      "example": "if the calculation above is less than 0 → empty."
+    },
+    "anOpRulesDrop": {
+      "what": "Removes all the conditions and keeps only the steps: the column gives the calculation as it is again.",
+      "example": "you no longer want the text “High”: press here and the number stays."
+    },
+    "anOpRuleCol": {
+      "what": "What this condition checks: “the calculation above” (the result of the steps) or a table column.",
+      "example": "you pick “the calculation above” and “is greater than” 1000."
+    },
+    "anOpRuleRes": {
+      "what": "What is put when the rule holds: a text, a number, a column value, the calculation above itself, or empty.",
+      "example": "you pick “the text” and type High; or “the calculation above” to leave it as it was."
     },
     "analisis_crCol": {
       "what": "The table column this condition checks.",

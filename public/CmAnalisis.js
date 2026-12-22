@@ -258,7 +258,7 @@ function errorText(body) {
         const col = [st.design, st.analysis && st.analysis.design].reduce((found, d) => found || ((d && d.columns) || []).find((c) => c.id === body.field), null);
         if (col && isAnKey(col.registry)) return t(`main.anErr_${code}_AN`);
     }
-    return ['AN_NAME_REQUIRED', 'AN_NAME_TAKEN', 'DESIGN_REGISTRIES', 'DESIGN_COLUMN_REGISTRY', 'DESIGN_COLUMN_PERIODS', 'ADDED_NAME', 'ADDED_STEPS', 'ADDED_RULES', 'ADDED_KIND', 'ADDED_OPTIONS', 'SELECT_COLUMN', 'SELECT_KEY', 'SELECT_OPTION', 'ADDED_TOO_MANY', 'COL_TOO_MANY', 'BASE_KEY', 'BASE_MISSING', 'COL_REGISTRY', 'COL_KEY', 'COL_VALUE', 'COL_COND', 'COL_NOT_FOUND', 'AN_NO_COLUMNS', 'AN_EMPTY', 'AN_INACTIVE', 'AN_BUSY', 'AN_FORBIDDEN', 'AN_ERROR', 'LIST_EMPTY', 'LIST_TOO_MANY_ROWS', 'LIST_TOO_MANY_COLS', 'LIST_KEY_MISSING', 'LIST_CHANGED', 'LIST_NOT_FOUND', 'LIST_MODE', 'AN_CENTRAL_SPECIFIC', 'AN_REL_MISSING', 'AN_REL_SELF', 'AN_REL_CYCLE', 'AN_REL_DEPTH', 'AN_REL_BROKEN'].includes(code) ? t(`main.anErr_${code}`) : t('admin.saveError');
+    return ['AN_NAME_REQUIRED', 'AN_NAME_TAKEN', 'DESIGN_REGISTRIES', 'DESIGN_COLUMN_REGISTRY', 'DESIGN_COLUMN_PERIODS', 'ADDED_NAME', 'ADDED_STEPS', 'ADDED_RULES', 'ADDED_FORMULA_LONG', 'ADDED_KIND', 'ADDED_OPTIONS', 'SELECT_COLUMN', 'SELECT_KEY', 'SELECT_OPTION', 'ADDED_TOO_MANY', 'COL_TOO_MANY', 'BASE_KEY', 'BASE_MISSING', 'COL_REGISTRY', 'COL_KEY', 'COL_VALUE', 'COL_COND', 'COL_NOT_FOUND', 'AN_NO_COLUMNS', 'AN_EMPTY', 'AN_INACTIVE', 'AN_BUSY', 'AN_FORBIDDEN', 'AN_ERROR', 'LIST_EMPTY', 'LIST_TOO_MANY_ROWS', 'LIST_TOO_MANY_COLS', 'LIST_KEY_MISSING', 'LIST_CHANGED', 'LIST_NOT_FOUND', 'LIST_MODE', 'AN_CENTRAL_SPECIFIC', 'AN_REL_MISSING', 'AN_REL_SELF', 'AN_REL_CYCLE', 'AN_REL_DEPTH', 'AN_REL_BROKEN'].includes(code) ? t(`main.anErr_${code}`) : t('admin.saveError');
 }
 function readFilters() {
     document.querySelectorAll('[data-an-filter]').forEach((input) => {
@@ -1299,9 +1299,17 @@ function openAddedDialog(editId, opts) {
         ? { op: s.op, kind: s.arg && s.arg.col !== undefined ? 'col' : 'value', col: s.arg && s.arg.col !== undefined ? s.arg.col : '', value: s.arg && s.arg.value !== undefined ? String(s.arg.value) : '' }
         : { op: s.op, kind: 'value', col: '', value: '' });
     const first = pickable[0];
+    // «Según el resultado, pongo…» (Daniel, 2026-12-09, pieza 2): reglas «si… entonces…» al final de los pasos; miran el cálculo de arriba (CALC) o una columna y ponen un texto, un número, una columna o el cálculo de arriba
+    const CALC = window.AnOpRules.CALC;
+    const OPRULE_COND_GROUPS = COND_GROUPS.filter(([g]) => g !== 'text'); // aquí no hay «contiene» (la fórmula de SI de la pestaña «Fórmula» y de Excel no lo tiene)
+    const OPRULE_RESULT_TYPES = ['text', 'value', 'col', 'calc', 'empty'];
+    const ruleRes = (type) => ({ type, text: '', value: '', col: first ? first.key : '' });
+    const ruleResOf = (r) => { if (!r || r.empty) return ruleRes('empty'); if (r.calc) return ruleRes('calc'); if (r.col !== undefined) return { ...ruleRes('col'), col: r.col }; if (r.text !== undefined) return { ...ruleRes('text'), text: r.text }; return { ...ruleRes('value'), value: String(r.value) }; };
+    const ruleCond = () => ({ col: CALC, op: 'gt', value: '', value2: '' });
+    const ruleDraft = (r) => ({ conds: r.conds.map((c) => ({ col: c.col, op: c.op, value: c.value === undefined ? '' : String(c.value), value2: c.value2 === undefined ? '' : String(c.value2) })), join: r.join === 'or' ? 'or' : 'and', res: ruleResOf(r.result) });
     const draft = editing
-        ? { name: editing.name, cls: editing.cls || '', decimals: editing.decimals, steps: editing.steps ? editing.steps.map(toDraftStep) : [], expr: editing.expr || null }
-        : { name: '', cls: '', decimals: 1, steps: [{ op: 'start', kind: 'col', col: first ? first.key : '', value: '' }], expr: null }; // expr: la fórmula libre (no cabe en pasos); si hay, manda sobre los pasos
+        ? { name: editing.name, cls: editing.cls || '', decimals: editing.decimals, steps: editing.steps ? editing.steps.map(toDraftStep) : [], expr: editing.expr || null, rules: editing.rules ? editing.rules.map(ruleDraft) : null, otherwise: editing.rules && editing.otherwise ? ruleResOf(editing.otherwise) : ruleRes('calc') }
+        : { name: '', cls: '', decimals: 1, steps: [{ op: 'start', kind: 'col', col: first ? first.key : '', value: '' }], expr: null, rules: null, otherwise: ruleRes('calc') }; // expr: la fórmula libre (no cabe en pasos); si hay, manda sobre los pasos. rules: las condiciones de «Según el resultado, pongo…» (null = sin condiciones)
     const hooks = {}; // lo arma setup() cuando la ventana ya existe: toDef (la columna lista para guardar o null), fxMsg (lo que no se entendió de la fórmula escrita) y formula (el texto de la fórmula de Excel)
     // Las 4 pestañas del diseño B (Daniel, 2026-12-07, etapa 2b): Crear · Pasos · Formato · Previsualización (el marco es frameModal, el mismo de comentarios y selección)
     const pane0 = `${frameTypeLine('calc', 'op')}
@@ -1317,6 +1325,7 @@ function openAddedDialog(editId, opts) {
             <p class="reg-field-label">${esc(t('main.anAddedSteps'))}</p>
             <div class="an-steps" id="an-ad-steps"></div>
             <p><button type="button" class="btn btn-secondary" data-an-addstep data-help-key="analisis_opAddStep"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddStep'))}</button></p>
+            <div class="an-oprules" id="an-ad-rulesbox"></div>
         </div>
         <div id="an-ad-pane-fx" role="tabpanel" aria-labelledby="an-ad-tab-fx" hidden>
             <div class="an-fx-wrap"><textarea id="an-ad-fx" data-help-key="analisis_opFx" class="an-fx" rows="3" spellcheck="false" autocomplete="off" placeholder="=H*I" aria-label="${esc(t('main.anAdTabFx'))}" aria-describedby="an-ad-fx-where an-ad-fx-err"></textarea><div class="an-fx-hl" aria-hidden="true"><div class="an-fx-hl-in"></div></div></div>
@@ -1393,17 +1402,23 @@ function openAddedDialog(editId, opts) {
             };
             return `=${text(expr, null, null)}`;
         };
-        const currentFormula = () => (draft.expr ? exprFormula(draft.expr) : draftFormula(draft.steps));
+        const currentFormula = () => {
+            if (draft.expr) return exprFormula(draft.expr);
+            if (draft.rules) { const d = buildDef(); return d ? exprFormula(window.AnOpRules.fullTree(d)) : null; } // pasos + condiciones: el mismo SI que arma el servidor
+            return draftFormula(draft.steps);
+        };
         // lo que la fórmula no puede usar, para explicarlo bien: las columnas de esta y las que van después (aún no existen para ella) y las de comentarios, selección o referencia
         const fxLater = new Set([newLetter]); const fxSkipped = new Set();
         allCols.forEach((c, i) => { if (i >= editAt) fxLater.add(columnLetter(i)); else if (c.group === 'reference' || c.kind === 'comment' || c.kind === 'select') fxSkipped.add(columnLetter(i)); });
         const fxUi = window.AnFxUi.attach({ box: $('#an-ad-fx'), where: $('#an-ad-fx-where'), notes: $('#an-ad-fx-err'), t });
         let fxFix = null; // el arreglo seguro que ofrece el error de ahora (un clic): { text, … } o null
-        const applyFx = (text) => {
+        const applyFx = (text, adopt = true) => {
             const r = parseFormula(text, letterKeys, { later: fxLater, skipped: fxSkipped });
             fxUi.update(r, text);
+            if (!adopt) { fxError = ''; fxFix = null; return; } // solo se mira: las condiciones armadas en «Paso a paso» siguen siendo lo que se guarda hasta que se escriba otra cosa
             if (r.err) { fxError = window.AnFxUi.errorText(r, t); fxFix = r.fix || null; return; }
             fxError = ''; fxFix = null;
+            draft.rules = null; // lo que se escribe en «Fórmula» manda: ya no se arman las condiciones por pasos
             if (r.expr) draft.expr = r.expr; else { draft.expr = null; draft.steps = r.steps.map(toDraftStep); } // cabe en pasos → pasos de siempre; si no → fórmula libre
             stepsBadge();
         };
@@ -1432,7 +1447,7 @@ function openAddedDialog(editId, opts) {
             if (next === mode) return;
             api.err(''); // el aviso rojo de abajo (de un intento de pasar de pestaña) no se queda al cambiar entre «Paso a paso» y «Fórmula»
             window.AnFxUi.closePicker();
-            if (next === 'fx') { const box = $('#an-ad-fx'); box.value = currentFormula() || '='; mode = 'fx'; applyFx(box.value); } else { mode = 'steps'; fxError = ''; fxFix = null; drawSteps(); }
+            if (next === 'fx') { const box = $('#an-ad-fx'); box.value = currentFormula() || '='; mode = 'fx'; applyFx(box.value, !draft.rules); } else { mode = 'steps'; fxError = ''; fxFix = null; drawSteps(); drawRules(); }
             $('#an-ad-pane-steps').hidden = mode !== 'steps'; $('#an-ad-pane-fx').hidden = mode !== 'fx';
             if (mode === 'fx') fxUi.sync(); // el cuadro estaba oculto al armarse: se mide de nuevo ahora que se ve
             overlay.querySelectorAll('[data-an-adtab]').forEach((b) => { const on = b.dataset.anAdtab === mode; b.classList.toggle('reg-tab-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
@@ -1458,9 +1473,85 @@ function openAddedDialog(editId, opts) {
                 return `<div class="an-step"><b>${i + 1}</b>${opSel}${arg}<button type="button" class="admin-icon-btn" data-an-delstep="${i}" data-help-key="analisis_opDelStep" aria-label="${esc(t('main.anRemoveStep'))}" title="${esc(t('main.anRemoveStep'))}"><i class="bx bx-x" aria-hidden="true"></i></button></div>`;
             }).join('');
         };
+        // ---- «Según el resultado, pongo…»: las reglas de abajo de los pasos ----
+        const ruleColSel = (value, attrs) => `<select ${attrs}><option value="${CALC}"${value === CALC ? ' selected' : ''}>${esc(t('main.anCalcUp'))}</option>${pickable.map((c) => `<option value="${esc(c.key)}"${value === c.key ? ' selected' : ''}>${esc(c.letter)} · ${esc(c.title)}</option>`).join('')}</select>`;
+        const ruleResEditor = (res, scope) => {
+            const typeSel = `<select data-or="${scope}" data-f="rtype" data-help-key="anOpRuleRes" aria-label="${esc(t('main.anThen'))}">${OPRULE_RESULT_TYPES.map((r) => `<option value="${r}"${res.type === r ? ' selected' : ''}>${esc(t(`main.anRes_${r}`))}</option>`).join('')}</select>`;
+            if (res.type === 'text') return `${typeSel}<input type="text" maxlength="80" data-or="${scope}" data-f="rtext" data-help-key="analisis_crResText" value="${esc(res.text)}" placeholder="${esc(t('main.anResTextPh'))}" aria-label="${esc(t('main.anRes_text'))}">`;
+            if (res.type === 'value') return `${typeSel}<input type="text" inputmode="decimal" data-or="${scope}" data-f="rvalue" data-help-key="analisis_crResValue" value="${esc(res.value)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anRes_value'))}">`;
+            if (res.type === 'col') return `${typeSel}<select data-or="${scope}" data-f="rcol" data-help-key="analisis_crResCol" aria-label="${esc(t('main.anBkColumn'))}">${pickable.map((c) => `<option value="${esc(c.key)}"${res.col === c.key ? ' selected' : ''}>${esc(c.letter)} · ${esc(c.title)}</option>`).join('')}</select>`;
+            return typeSel;
+        };
+        const drawRules = () => {
+            const box = $('#an-ad-rulesbox');
+            box.hidden = !!draft.expr; // una fórmula libre (escrita en «Fórmula») no se ve por pasos, ni sus condiciones
+            if (draft.expr) { box.innerHTML = ''; return; }
+            if (!draft.rules) {
+                box.innerHTML = `<p><button type="button" class="btn btn-secondary" data-an-rules-on data-help-key="anOpRulesAdd"><i class="bx bx-git-branch" aria-hidden="true"></i> ${esc(t('main.anOpRulesTitle'))}</button></p><p class="admin-hint an-oprules-hint">${esc(t('main.anOpRulesHint'))}</p>`;
+                return;
+            }
+            const cards = draft.rules.map((rule, i) => {
+                const conds = rule.conds.map((c, j) => {
+                    const lead = j === 0 ? t('main.anIf') : t(rule.join === 'or' ? 'main.anOrElse' : 'main.anAndAlso');
+                    const attrs = (f) => `data-or="${i}" data-c="${j}" data-f="${f}"`;
+                    let vals = '';
+                    if (!NO_VALUE_COND_OPS.has(c.op)) {
+                        vals = `<input type="text" ${NUMERIC_COND_OPS.has(c.op) ? 'inputmode="decimal"' : ''} ${attrs('value')} data-help-key="analisis_crValue" value="${esc(c.value)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anArgValuePh'))}">`;
+                        if (c.op === 'between' || c.op === 'notBetween') vals += `<span>${esc(t('main.anBetweenAnd'))}</span><input type="text" inputmode="decimal" ${attrs('value2')} data-help-key="analisis_crValue" value="${esc(c.value2)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anArgValuePh'))}">`;
+                    }
+                    return `<div class="an-cond"><span class="an-lead">${esc(lead)}</span>${ruleColSel(c.col, `${attrs('col')} data-help-key="anOpRuleCol" aria-label="${esc(t('main.anIf'))}"`)}<select ${attrs('op')} data-help-key="analisis_crOp" aria-label="${esc(t('main.anTypeCriterion'))}">${groupedOptions(OPRULE_COND_GROUPS, 'anCondGroup', 'anCond', c.op)}</select>${vals}${rule.conds.length > 1 ? `<button type="button" class="admin-icon-btn" data-an-delopcond="${i}:${j}" data-help-key="analisis_crDelCond" aria-label="${esc(t('main.anRemoveCond'))}" title="${esc(t('main.anRemoveCond'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : ''}</div>`;
+                }).join('');
+                const join = rule.conds.length > 1 ? `<div class="an-cond"><span class="an-lead">${esc(t('main.anJoinLabel'))}</span><select data-or="${i}" data-f="join" data-help-key="analisis_crJoin" aria-label="${esc(t('main.anJoinLabel'))}"><option value="and"${rule.join === 'and' ? ' selected' : ''}>${esc(t('main.anJoinAnd'))}</option><option value="or"${rule.join === 'or' ? ' selected' : ''}>${esc(t('main.anJoinOr'))}</option></select></div>` : '';
+                return `<div class="an-rule"><div class="an-rulehead"><b>${esc(t('main.anRuleN', { n: i + 1 }))}</b>${draft.rules.length > 1 ? `<button type="button" class="admin-icon-btn" data-an-delophrule="${i}" data-help-key="analisis_crDelRule" aria-label="${esc(t('main.anRemoveRule'))}" title="${esc(t('main.anRemoveRule'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : ''}</div>${conds}${rule.conds.length < 5 ? `<div><button type="button" class="btn btn-secondary" data-an-addopcond="${i}" data-help-key="analisis_crAddCond"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddCond'))}</button></div>` : ''}${join}<div class="an-cond"><span class="an-lead">${esc(t('main.anThen'))}</span>${ruleResEditor(rule.res, String(i))}</div></div>`;
+            }).join('');
+            box.innerHTML = `<p class="reg-field-label" data-help-key="anOpRules">${esc(t('main.anOpRulesTitle'))}</p><p class="admin-hint an-oprules-hint">${esc(t('main.anOpRulesHint'))}</p><div class="an-rules">${cards}</div><p>${draft.rules.length < 20 ? `<button type="button" class="btn btn-secondary" data-an-addoprule data-help-key="analisis_crAddRule"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddRule'))}</button> ` : ''}<button type="button" class="btn btn-secondary" data-an-rules-off data-help-key="anOpRulesDrop"><i class="bx bx-trash" aria-hidden="true"></i> ${esc(t('main.anOpRulesDrop'))}</button></p><div class="an-step"><b>·</b><span>${esc(t('main.anNoneMatch'))}</span>${ruleResEditor(draft.otherwise, 'o')}</div>`;
+        };
+        // lo que se escribe o se elige en una regla; true = hay que volver a dibujar las reglas
+        const applyRuleField = (el) => {
+            const scope = el.dataset.or; const f = el.dataset.f;
+            const rule = scope === 'o' || !draft.rules ? null : draft.rules[Number(scope)];
+            if (scope !== 'o' && !rule) return false;
+            const res = scope === 'o' ? draft.otherwise : rule.res;
+            if (f === 'rtype') { res.type = el.value; return true; }
+            if (f === 'rtext') { res.text = el.value; return false; }
+            if (f === 'rvalue') { res.value = el.value; return false; }
+            if (f === 'rcol') { res.col = el.value; return false; }
+            if (f === 'join') { rule.join = el.value === 'or' ? 'or' : 'and'; return true; }
+            const c = rule.conds[Number(el.dataset.c)];
+            if (!c) return false;
+            if (f === 'col') c.col = el.value; else if (f === 'op') { c.op = el.value; return true; } else if (f === 'value') c.value = el.value; else if (f === 'value2') c.value2 = el.value;
+            return false;
+        };
+        const parseRuleRes = (res) => {
+            if (res.type === 'empty') return { empty: true };
+            if (res.type === 'calc') return { calc: true };
+            if (res.type === 'text') { const tx = res.text.trim(); return tx ? { text: tx } : null; }
+            if (res.type === 'value') { const n = numOf(res.value); return n === null ? null : { value: n }; }
+            return res.col ? { col: res.col } : null;
+        };
+        // las reglas listas para guardar ({ rules, otherwise }) o null si alguna no está completa
+        const buildRules = () => {
+            const rules = [];
+            for (const rule of draft.rules) {
+                const conds = [];
+                for (const c of rule.conds) {
+                    if (!c.col) return null;
+                    if (NO_VALUE_COND_OPS.has(c.op)) { conds.push({ col: c.col, op: c.op }); continue; }
+                    if (c.op === 'between' || c.op === 'notBetween') { const a = numOf(c.value); const b = numOf(c.value2); if (a === null || b === null) return null; conds.push({ col: c.col, op: c.op, value: a, value2: b }); continue; }
+                    if (NUMERIC_COND_OPS.has(c.op)) { const n = numOf(c.value); if (n === null) return null; conds.push({ col: c.col, op: c.op, value: n }); continue; }
+                    const text = String(c.value).trim();
+                    if (!text) return null;
+                    conds.push({ col: c.col, op: c.op, value: text });
+                }
+                const result = parseRuleRes(rule.res);
+                if (!result) return null;
+                rules.push({ conds, join: rule.join, result });
+            }
+            const otherwise = parseRuleRes(draft.otherwise);
+            return otherwise ? { rules, otherwise } : null;
+        };
         const colorFor = (cls) => colorOfClass(cls, editing); // el mismo nombre de clasificación lleva el mismo color en las columnas consultadas y en las agregadas
-        const toDef = () => {
-            if (mode === 'fx' && fxError) return null; // la fórmula escrita no se entiende: no hay nada que calcular ni guardar
+        const stepsDef = () => {
             if (draft.expr) return { id: editing ? editing.id : undefined, kind: 'op', name: draft.name.trim(), cls: draft.cls.trim(), color: colorFor(draft.cls.trim()), decimals: draft.decimals, expr: draft.expr };
             const steps = [];
             for (const s of draft.steps) {
@@ -1471,33 +1562,45 @@ function openAddedDialog(editId, opts) {
             }
             return { id: editing ? editing.id : undefined, kind: 'op', name: draft.name.trim(), cls: draft.cls.trim(), color: colorFor(draft.cls.trim()), decimals: draft.decimals, steps };
         };
+        // la columna lista para guardar: los pasos y, si hay, sus condiciones («Según el resultado, pongo…»); null si algo no está completo
+        const buildDef = () => {
+            const def = stepsDef();
+            if (!def || draft.expr || !draft.rules) return def;
+            const built = buildRules();
+            return built ? { ...def, rules: built.rules, otherwise: built.otherwise } : null;
+        };
+        const toDef = () => (mode === 'fx' && fxError ? null : buildDef()); // la fórmula escrita no se entiende: no hay nada que calcular ni guardar
         hooks.toDef = toDef;
         hooks.fxMsg = () => (mode === 'fx' && fxError ? fxError : '');
+        hooks.failMsg = () => hooks.fxMsg() || (draft.rules && !draft.expr && stepsDef() ? t('main.anErr_ADDED_RULES') : t('main.anErr_ADDED_STEPS')); // qué avisar cuando no se puede pasar: la fórmula, las condiciones o los pasos
         hooks.formula = () => ($('#an-ad-formula').textContent || '—');
         // la fórmula y los primeros renglones los calcula el servidor (el mismo cálculo de siempre): se pide un momento después del último cambio
-        let timer = null; let seq = 0;
+        let timer = null; let seq = 0; let tooLong = false; // tooLong: el servidor dijo que la fórmula no cabe en Excel (no se deja pasar de pestaña hasta quitar pasos o reglas)
+        hooks.tooLong = () => tooLong;
         const preview = () => {
             clearTimeout(timer);
             const def = toDef();
             const box = $('#an-ad-preview'); const fx = $('#an-ad-formula');
-            if (!def) { fx.textContent = '—'; box.innerHTML = ''; return; }
+            if (!def) { tooLong = false; fx.textContent = '—'; box.innerHTML = ''; return; }
             timer = setTimeout(async () => {
                 const mine = ++seq;
                 try {
                     const res = await fetch(`${API}/${st.id}/extractions/${st.extraction.id}/added-preview`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ def: { ...def, name: def.name || 'x' } }) });
                     const out = await res.json().catch(() => ({}));
                     if (mine !== seq) return;
-                    if (!res.ok) { fx.textContent = '—'; box.innerHTML = ''; return; }
+                    tooLong = out.code === 'ADDED_FORMULA_LONG';
+                    if (!res.ok) { fx.textContent = '—'; box.innerHTML = out.code === 'ADDED_FORMULA_LONG' ? `<p class="an-fx-note">${esc(t('main.anErr_ADDED_FORMULA_LONG'))}</p>` : ''; return; } // la fórmula no cabe en Excel: se dice aquí, antes de guardar
                     fx.textContent = out.formula;
                     const numCls = (out.rows || []).some((r) => typeof r.value === 'string') ? '' : ' class="col-num"'; // un resultado de texto (la fórmula con SI) va a la izquierda
                     box.innerHTML = `<div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr><th>${esc(t('main.regDim_codigo'))}</th><th${numCls}>${esc(newLetter)} · ${esc(def.name || t('main.anAddedTitle'))}</th></tr></thead><tbody>${(out.rows || []).map((r) => `<tr><td>${esc(r.label)}</td><td${numCls}>${r.value === null ? '—' : esc(fmtCell(r.value, def.decimals))}</td></tr>`).join('')}</tbody></table></div>`;
                 } catch { /* sin vista previa */ }
             }, 250);
         };
-        drawSteps(); preview();
+        drawSteps(); drawRules(); preview();
         if (draft.expr) setMode('fx'); // una fórmula libre guardada se abre en «Fórmula»: no se ve en pasos
         overlay.addEventListener('input', (event) => {
             const el = event.target;
+            if (el.dataset && el.dataset.or !== undefined) { applyRuleField(el); preview(); return; } // una caja de las condiciones
             if (el.id === 'an-ad-name') { draft.name = el.value; preview(); return; } // la vista previa lleva el nombre en su encabezado
             if (el.id === 'an-ad-cls') { draft.cls = el.value; return; }
             if (el.id === 'an-ad-fx') { applyFx(el.value); preview(); return; }
@@ -1507,6 +1610,7 @@ function openAddedDialog(editId, opts) {
             const el = event.target;
             if (el.id === 'an-ad-dec') { draft.decimals = el.value === '' ? null : Number(el.value); preview(); return; } // la vista previa se ve con esos decimales
             if (el.id === 'an-ad-cls') { draft.cls = el.value; return; }
+            if (el.dataset && el.dataset.or !== undefined) { if (applyRuleField(el)) drawRules(); preview(); return; } // un selector de las condiciones
             if (!el.dataset || el.dataset.st === undefined) return;
             const s = draft.steps[Number(el.dataset.st)];
             if (el.dataset.f === 'op') { s.op = el.value; if (OPS_VALUE_ONLY.has(s.op)) s.kind = 'value'; }
@@ -1524,6 +1628,19 @@ function openAddedDialog(editId, opts) {
                 const box = $('#an-ad-fx'); box.value = fxFix.text; box.focus(); try { box.setSelectionRange(box.value.length, box.value.length); } catch { /* sin cursor */ }
                 applyFx(box.value); preview(); return;
             }
+            // las condiciones de «Según el resultado, pongo…»: prender, quitar, agregar o quitar una regla o una condición
+            const rulesEdit = ['[data-an-rules-on]', '[data-an-rules-off]', '[data-an-addoprule]', '[data-an-delophrule]', '[data-an-addopcond]', '[data-an-delopcond]'].map((sel) => event.target.closest(sel));
+            if (rulesEdit.some(Boolean)) {
+                const [on, off, addRule, delRule, addCond, delCond] = rulesEdit;
+                if (on) { draft.rules = [{ conds: [ruleCond()], join: 'and', res: ruleRes('text') }]; draft.otherwise = ruleRes('calc'); }
+                else if (off) draft.rules = null;
+                else if (!draft.rules) return;
+                else if (addRule) { if (draft.rules.length < 20) draft.rules.push({ conds: [ruleCond()], join: 'and', res: ruleRes('text') }); }
+                else if (delRule) { if (draft.rules.length > 1) draft.rules.splice(Number(delRule.dataset.anDelophrule), 1); }
+                else if (addCond) { const rule = draft.rules[Number(addCond.dataset.anAddopcond)]; if (rule && rule.conds.length < 5) rule.conds.push(ruleCond()); }
+                else if (delCond) { const [i, j] = delCond.dataset.anDelopcond.split(':').map(Number); const rule = draft.rules[i]; if (rule && rule.conds.length > 1) rule.conds.splice(j, 1); }
+                drawRules(); preview(); return;
+            }
             if (event.target.closest('[data-an-addstep]')) { draft.steps.push({ op: 'add', kind: 'value', col: '', value: '' }); drawSteps(); preview(); return; }
             if (del) { draft.steps.splice(Number(del.dataset.anDelstep), 1); drawSteps(); preview(); }
         });
@@ -1537,14 +1654,15 @@ function openAddedDialog(editId, opts) {
         // no se pasa de pestaña (ni se guarda) si falta el nombre, si los pasos no están completos o si la fórmula escrita no se entiende
         guard: (n) => {
             if (n >= 1 && !draft.name.trim()) return { tab: 0, msg: t('main.anErr_ADDED_NAME') };
-            if (n >= 2 && !hooks.toDef()) return { tab: 1, msg: hooks.fxMsg() || t('main.anErr_ADDED_STEPS') };
+            if (n >= 2 && !hooks.toDef()) return { tab: 1, msg: hooks.failMsg() };
+            if (n >= 2 && hooks.tooLong && hooks.tooLong()) return { tab: 1, msg: t('main.anErr_ADDED_FORMULA_LONG') };
             if (n >= 3 && !editing && added.length >= 40) return { tab: 0, msg: t('main.anErr_ADDED_TOO_MANY') };
             return null;
         },
         onShow: (n, api) => {
             if (n !== 3 || !hooks.toDef) return;
             const decimals = draft.decimals === null || draft.decimals === undefined ? t('main.anFmtAuto') : t('main.anFmtDecimals', { n: draft.decimals });
-            const rows = [[t('main.anCgSumType'), `${t('main.anAcG_calc')} › ${t('main.anAcK_op')}`], [t('main.anCgSumName'), draft.name.trim() || '—'], [t('main.anAddedClass'), draft.cls.trim() || t('main.anAddedClassNone')], [t('main.anAddedFormat'), decimals], [t('main.anAdTabFx'), hooks.formula()]];
+            const rows = [[t('main.anCgSumType'), `${t('main.anAcG_calc')} › ${t('main.anAcK_op')}`], [t('main.anCgSumName'), draft.name.trim() || '—'], [t('main.anAddedClass'), draft.cls.trim() || t('main.anAddedClassNone')], [t('main.anAddedFormat'), decimals], ...(draft.rules && !draft.expr ? [[t('main.anOpRulesTitle'), String(draft.rules.length)]] : []), [t('main.anAdTabFx'), hooks.formula()]];
             api.$('#an-ad-sum').innerHTML = `<p class="reg-field-label">${esc(t('main.anFdSumTitle'))} <small>${esc(t('main.anFdSumHint'))}</small></p><dl class="an-fd-sumlist">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
         },
         ready: setup,

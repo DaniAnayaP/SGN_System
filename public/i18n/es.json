@@ -10761,6 +10761,12 @@
     "anCond_notEmpty": "no está vacío",
     "anCond_blankZero": "no tiene valor (vacío o 0)",
     "anErr_ADDED_RULES": "Revisa las reglas: cada una necesita su condición y su resultado.",
+    "anOpRulesTitle": "Según el resultado, pongo…",
+    "anOpRulesHint": "¿Quieres cambiar lo que sale según el resultado? Agrega reglas «si… entonces…»: gana la primera que se cumpla; si ninguna, queda el cálculo de arriba.",
+    "anOpRulesDrop": "Quitar las condiciones",
+    "anCalcUp": "el cálculo de arriba",
+    "anRes_calc": "el cálculo de arriba",
+    "anErr_ADDED_FORMULA_LONG": "La fórmula quedaría demasiado larga para Excel. Quita algunos pasos o reglas.",
     "anErr_ADDED_BLOCK": "Revisa el bloque: elige qué calcular, las columnas de inicio y fin y, en «Cuántas cumplen…», el número de la condición.",
     "anAddColumnFile": "Agregar columna",
     "anAcQ1": "¿De dónde sale el dato de esta columna?",
@@ -10960,7 +10966,7 @@
     "anFxFn_ENTRE": "Está entre este y este (con los extremos)",
     "anFxFn_FUERADE": "Está fuera de este rango",
     "anFxFn_ESBLANCO": "No tiene dato",
-    "anFxNoStepsView": "Esta fórmula no se puede ver paso a paso (lleva paréntesis o varias columnas mezcladas). Está guardada como fórmula: edítala en la pestaña «Fórmula».",
+    "anFxNoStepsView": "Esta fórmula no se puede ver paso a paso (lleva paréntesis, un SI o varias columnas mezcladas). Está guardada como fórmula: edítala en la pestaña «Fórmula».",
     "anErr_ADDED_NAME": "Ponle un nombre a la columna.",
     "anErr_ADDED_STEPS": "Revisa los pasos: cada uno necesita su columna o su valor.",
     "anErr_ADDED_KIND": "Ese tipo de columna todavía no se puede agregar.",
@@ -23958,6 +23964,26 @@
     "analisis_crAddRule": {
       "what": "Agrega otra regla de «si… entonces…» debajo. Las reglas se revisan de arriba abajo y gana la primera que se cumple.",
       "example": "si existencia es menor que 10, «Pedir»; otra regla: si es mayor que 100, «Exceso»."
+    },
+    "anOpRules": {
+      "what": "Reglas «si… entonces…» que se revisan DESPUÉS de los pasos. Cada una mira el cálculo de arriba (el resultado de los pasos) o una columna, y pone un texto, un número, otra columna o el mismo cálculo. Gana la primera que se cumple; si ninguna, se pone lo de «Si ninguna se cumple» (por omisión, el cálculo). En «Fórmula» y en Excel se ve como un SI.",
+      "example": "pasos: Existencia × Costo; reglas: si el cálculo de arriba es mayor que 1000 → «Alto»; si no, queda el número."
+    },
+    "anOpRulesAdd": {
+      "what": "Agrega al final de los pasos una lista de reglas que cambian lo que sale según el resultado. Las armas igual que en «Reglas», pero aquí puedes mirar el cálculo de arriba.",
+      "example": "si el cálculo de arriba es menor que 0 → vacío."
+    },
+    "anOpRulesDrop": {
+      "what": "Quita todas las condiciones y deja solo los pasos: la columna vuelve a dar el cálculo tal cual.",
+      "example": "ya no quieres el texto «Alto»: pulsas aquí y queda el número."
+    },
+    "anOpRuleCol": {
+      "what": "Qué se revisa en esta condición: «el cálculo de arriba» (el resultado de los pasos) o una columna de la tabla.",
+      "example": "eliges «el cálculo de arriba» y «es mayor que» 1000."
+    },
+    "anOpRuleRes": {
+      "what": "Qué se pone cuando se cumple la regla: un texto, un número, el valor de una columna, el mismo cálculo de arriba o vacío.",
+      "example": "eliges «el texto» y escribes Alto; o «el cálculo de arriba» para dejarlo como estaba."
     },
     "analisis_crCol": {
       "what": "La columna de la tabla que revisa esta condición.",
