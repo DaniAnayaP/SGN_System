@@ -57,7 +57,10 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         return versionCache.value;
     };
     const pageHtml = () => { const html = pageHtmlRaw(); return html.replace('<meta name="robots"', `<meta name="mi-version" content="${pageVersion(html)}"><meta name="robots"`); };
-    app.get('/mi', pageLimiter, (req, res) => res.set({ ...SECURITY, 'Content-Type': 'text/html; charset=utf-8' }).send(pageHtml()));
+    // Visor de PDF de los documentos de un gasto (2026-12-23): el PDF se baja con la sesión de la persona (nunca con una liga abierta) y se muestra desde una dirección blob: dentro de un marco. Por eso, y SOLO en las páginas de Umbral, `frame-src` admite también blob: (sin eso Chrome
+    // deja el marco con la carita triste; probado: `object-src 'none'` NO estorba, se queda como estaba). Nada más cambia en la política; las rutas de los archivos siguen con la suya (default-src 'none'; sandbox).
+    const allowPdfFrames = (res) => { const csp = res.get('Content-Security-Policy'); if (typeof csp === 'string' && /(^|;)\s*frame-src\s/.test(csp)) res.set('Content-Security-Policy', csp.replace(/(^|;)(\s*)frame-src\s+([^;]*)/, '$1$2frame-src $3 blob:')); };
+    app.get('/mi', pageLimiter, (req, res) => { allowPdfFrames(res); res.set({ ...SECURITY, 'Content-Type': 'text/html; charset=utf-8' }).send(pageHtml()); });
     // La página con el NOMBRE y el ÍCONO de UNA persona ya puestos en la cabecera (Daniel, 2026-12-17: «me sigue descargando sin el nombre que le di»): el iPhone lee el manifiesto y el nombre cuando la página CARGA, y lo que la app cambiaba
     // después con JavaScript no le llegaba (proponía «Mi cartera» con el ícono propio). El token es el mismo de /mi/i/<token>/… y /mi/m/<token>.webmanifest (32 bytes al azar, solo lo trae la propia app de la persona); uno falso o viejo da la
     // página neutral de siempre, igual que /mi, sin distinguirse. Nada más cambia: la app arranca igual (entrar con celular y PIN) y su inicio sigue siendo /mi/.
@@ -77,7 +80,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             }
             swap(`<meta name="apple-mobile-web-app-title" content="${ep.DEFAULT_APP_NAME}">`, `<meta name="apple-mobile-web-app-title" content="${name}" data-personal="1">`);
         }
-        res.set({ ...SECURITY, 'Content-Type': 'text/html; charset=utf-8' }).send(html);
+        allowPdfFrames(res); res.set({ ...SECURITY, 'Content-Type': 'text/html; charset=utf-8' }).send(html);
     });
     app.get('/api/public/mi/version', pageLimiter, secure, (req, res) => res.json({ version: pageVersion(pageHtmlRaw()) }));
     app.get('/mi/manifest.webmanifest', pageLimiter, (req, res) => {
