@@ -515,6 +515,18 @@ const SEEDS = [
             en: ['You set the language or style for your whole company in one place.', 'Whoever already chose their own keeps it, except what you lock.', 'Each choice is only offered where it exists: Web, App or both.', 'You see what is still to come: whatever says “Coming soon”.'],
         },
     },
+    {
+        key: 'soporte-una-ventana-2026-12-23', authorizedAt: '2026-12-23T12:00:00Z', liveAt: '2026-12-23T12:00:00Z', scopes: ['web'],
+        title: { es: 'Soporte: una sola ventana a la vez y «Cargando…» al instante', en: 'Support: one window at a time and an instant “Loading…”' },
+        what: {
+            es: 'En Soporte, cuando abres una ventana o panel (la solicitud de soporte, el «¿Qué pasó?» de un aviso, o «Subir de nivel», «Devolver» y «Marcar como resuelto» de un caso), la que estaba abierta se cierra sola: ya no se encima una sobre otra ni se queda la pantalla pasmada. Lo que escribías en la solicitud queda de borrador. Si la otra ventana todavía está enviando, te avisa y espera a que termine. Además, «Pedir soporte» muestra «Cargando…» enseguida si tarda en abrir.',
+            en: 'In Support, when you open a window or panel (the support request, the “What happened?” of a notice, or “Move up a level”, “Send back” and “Mark as solved” of a case), the one that was open closes by itself: they no longer pile up and the screen no longer looks frozen. What you were writing in the request is kept as a draft. If the other window is still sending, you are told and it waits until it finishes. Also, “Ask for support” shows “Loading…” right away if it takes a moment to open.',
+        },
+        benefits: {
+            es: ['Ya no se encima una ventana sobre otra.', 'Lo que escribías queda de borrador: no se pierde.', 'Si algo se está enviando, te avisa en vez de quedarse pasmado.', 'Ves «Cargando…» al instante si la solicitud tarda en abrir.'],
+            en: ['One window no longer piles on top of another.', 'What you were writing is kept as a draft: it is not lost.', 'If something is being sent, you are told instead of the screen freezing.', 'You see “Loading…” right away if the request takes a moment to open.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

@@ -2,7 +2,7 @@
 // «Nueva solicitud» de Soporte (Daniel, 2026-12-01: «una pantalla alterna, más sencilla»): un PANEL LATERAL que se abre sin cambiar de pantalla y pide lo mínimo: qué pasó, qué tanto te frena (4 opciones que llenan solas los impactos
 // y el «¿cuándo?») y la categoría (sugerida). La pantalla donde pasó viene de donde estabas (Dashboard guarda la última pantalla) y el error se muestra con una captura (también pegada con Ctrl+V), una grabación de pantalla o escrito.
 // El detalle de cada impacto y las evidencias que pide la categoría siguen disponibles. Reglas: UNA solicitud a la vez (abrirla otra vez no tapa ni reinicia la que está abierta), sale al instante con «Cargando…» y lo escrito se guarda
-// como borrador. Lo usan la lista de Operaciones › Casos de soporte y la pantalla «Soporte» de todos los usuarios; cada una dice a qué rutas llamar y qué hacer al crearse el caso:
+// como borrador, y es UNA sola pantalla alterna a la vez de Soporte: al abrirse cierra la que hubiera abierta («¿Qué pasó?», «Subir/Bajar de nivel», «Resolver»; Dashboard.openAltWindow) y esas la cierran a ella. Lo usan la lista de Operaciones › Casos de soporte y la pantalla «Soporte» de todos los usuarios; cada una dice a qué rutas llamar y qué hacer al crearse el caso:
 // SupportRequestForm.open(prefill, { form, screens, create, cases, onCreated }). Primero se crea el caso y luego se suben las evidencias una por una.
 // ---------------------------------------------------------------------------
 (function () {
@@ -83,17 +83,27 @@ function ensureDrawer() {
     formEl.addEventListener('change', onFormChange);
     formEl.addEventListener('paste', onFormPaste);
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && form && !formEl.hidden) requestClose(); });
+    // si otra pantalla alterna de Soporte pide abrirse, este panel se cierra (lo escrito queda de borrador); mientras envía no se deja cerrar y la otra no se abre
+    if (Dashboard.registerAltWindow) Dashboard.registerAltWindow('support-form', { isOpen: () => !!formEl && !formEl.hidden, close: () => (form ? requestClose() : (setShown(false), true)) });
 }
 const setShown = (on) => { if (formEl) formEl.hidden = !on; if (veilEl) veilEl.hidden = !on; document.body.classList.toggle('sp-drawer-open', !!on); };
-// Cerrar: lo escrito queda de borrador (se recupera al volver a abrir); no se cierra mientras se envía ni se graba.
+// Mostrar el panel: antes se cierra cualquier otra pantalla alterna de Soporte que estuviera abierta; si esa no se puede cerrar todavía (está enviando), el panel NO se muestra (regresa false).
+function showDrawer() {
+    if (Dashboard.openAltWindow && !Dashboard.openAltWindow('support-form')) return false;
+    setShown(true);
+    return true;
+}
+// Cerrar: lo escrito queda de borrador (se recupera al volver a abrir); no se cierra mientras se envía ni se graba (regresa false si no se pudo).
 function requestClose() {
-    if (!form || form.sending || form.rec) return;
+    if (!form) return true;
+    if (form.sending || form.rec) return false;
     const had = isDirty(true);
     saveDraft();
     setShown(false);
     hideRecordingFloat();
     form = null;
     if (had) Dashboard.showToast(t('main.spDraftSaved'), 'info');
+    return true;
 }
 function closeAfterSend() {
     clearDraft();
@@ -304,7 +314,7 @@ async function openForm(prefill, options) {
     form = newForm(prefill);
     form.loading = true;
     renderLoading();
-    setShown(true); // sale al instante con «Cargando…» (antes esperaba al servidor sin decir nada y parecía que no pasaba nada)
+    if (!showDrawer()) { form = null; opening = false; return; } // sale al instante con «Cargando…» (antes esperaba al servidor sin decir nada y parecía que no pasaba nada)
     try {
         await loadFormOptions();
     } catch (err) {
@@ -466,7 +476,7 @@ async function resumeAfterRecording(options, givenSlot) {
     const pending = await SupportRecorder.takePending();
     if (form && formEl && !opening) {
         form.rec = null;
-        setShown(true);
+        showDrawer();
         renderForm();
     } else {
         await openForm({}, options);
@@ -494,7 +504,7 @@ function hideRecordingFloat() {
 function finishRecording(slotId, blob) {
     hideRecordingFloat();
     if (!form) return;
-    setShown(true);
+    showDrawer();
     form.rec = null;
     const limit = formOptions.limits.bytes.recording;
     if (blob.size > limit) { Dashboard.showToast(t('main.spTooBig', { name: t('main.spFRecord'), mb: Math.round(limit / 1048576) }), 'warning'); renderForm(); return; }

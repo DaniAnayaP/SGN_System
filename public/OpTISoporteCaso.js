@@ -516,6 +516,7 @@ function renderMoveForm() {
 }
 function closeMove() { if (moveState.form && moveState.form.rec) { try { moveState.form.rec.ctl.stop(); } catch (err) { /* ya terminó */ } } if (moveEl) moveEl.hidden = true; moveState.form = null; }
 function openMove(dir) {
+    if (!Dashboard.openAltWindow('case-move')) return; // una sola pantalla alterna a la vez: se cierra la que hubiera abierta (si está enviando, no se abre esta)
     const d = moveState.data;
     if (!moveEl) {
         moveEl = document.createElement('div');
@@ -527,6 +528,7 @@ function openMove(dir) {
         moveEl.addEventListener('input', onMoveInput);
         moveEl.addEventListener('change', onMoveChange);
         document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && moveState.form && !moveState.form.sending) closeMove(); });
+        Dashboard.registerAltWindow('case-move', { isOpen: () => !!moveEl && !moveEl.hidden, close: () => { if (moveState.form && moveState.form.sending) return false; closeMove(); return true; } });
     }
     moveState.form = { dir, to: (dir === 'up' ? d.upTo : d.downTo)[0], reason: '', did: '', notes: '', files: [], confirmMissing: false, rec: null, sending: false };
     moveEl.querySelector('#mv-cancel').textContent = t('main.spFCancel');
@@ -874,6 +876,7 @@ function renderResolveForm() {
 }
 function closeResolve() { if (resolveState.form && resolveState.form.rec) { try { resolveState.form.rec.ctl.stop(); } catch (err) { /* ya terminó */ } } if (resolveEl) resolveEl.hidden = true; resolveState.form = null; }
 function openResolve(general) {
+    if (!Dashboard.openAltWindow('case-resolve')) return; // una sola pantalla alterna a la vez: se cierra la que hubiera abierta (si está enviando, no se abre esta)
     if (!resolveEl) {
         resolveEl = document.createElement('div');
         resolveEl.className = 'modal-overlay';
@@ -888,6 +891,7 @@ function openResolve(general) {
             await addEvidenceFiles(f, picked); renderResolveForm();
         });
         document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && resolveState.form && !resolveState.form.sending) closeResolve(); });
+        Dashboard.registerAltWindow('case-resolve', { isOpen: () => !!resolveEl && !resolveEl.hidden, close: () => { if (resolveState.form && resolveState.form.sending) return false; closeResolve(); return true; } });
     }
     resolveState.form = { general: !!general, did: '', blobs: [], rec: null, sending: false };
     resolveEl.querySelector('#rs-cancel').textContent = t('main.spFCancel');
