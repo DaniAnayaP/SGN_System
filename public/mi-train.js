@@ -106,6 +106,7 @@ const TXT = {
         tr_f_material: 'Material de apoyo', tr_f_material_add: 'Agregar archivo', tr_f_material_hint: 'Lo ven solo las personas que responden de esta actividad.', tr_matf_rm_aria: 'Quitar {n}',
         tr_pick_h_plan: 'Material de todo el plan', tr_pick_max_plan: 'Hasta {n} archivos para todo el plan.', tr_f_planmat: 'Material de todo el plan', tr_f_planmat_add: 'Agregar archivo', tr_f_planmat_hint: 'Lo ven todas las personas del plan, desde cualquier actividad. Cada actividad puede tener además su propio material.',
         tr_pv_planmat: 'Material del plan', tr_pv_planmat_note: 'Es para todo el plan: lo puedes abrir desde cualquier actividad.', tr_op_planmat: 'Material de todo el plan',
+        tr_fl_space: 'Mi espacio', tr_fl_of: 'de {quota}', tr_fl_ring_aria: 'Usas {used} de {quota}, {pct}.', tr_fl_nearly: 'Casi lleno', tr_fl_full: 'Lleno', tr_fl_none: 'Aún no subes nada.', tr_fl_row_aria: '{name}: {n} archivos, {size}', tr_fl_row_aria1: '{name}: {n} archivo, {size}', tr_fl_showing: 'Mostrando solo {f}', tr_fl_unfilter: 'Quitar filtro',
         tr_lk_use: 'Usar en…', tr_lk_h: '¿Con qué capacitación tiene que ver?', tr_lk_h2: 'Usar este archivo en…', tr_lk_sub: 'Marca todo un plan o solo algunas actividades. Solo lo verán las personas que participan en lo que marques.',
         tr_lk_whole: 'Todo el plan · {n} actividades', tr_lk_whole1: 'Todo el plan · 1 actividad', tr_lk_whole_note: 'Todas las actividades del plan lo verán.', tr_lk_pick: 'Elegir actividades', tr_lk_hide: 'Ocultar actividades',
         tr_lk_item_full: 'Ya tiene {n} archivos de material', tr_lk_plan_full: 'Ya tiene {n} archivos para todo el plan', tr_lk_closed: 'Plan cerrado', tr_lk_closed_why: 'Ya no se puede cambiar.', tr_lk_closed_tag: '(plan cerrado)',
@@ -212,6 +213,7 @@ const TXT = {
         tr_f_material: 'Supporting material', tr_f_material_add: 'Add file', tr_f_material_hint: 'Only the people in charge of this activity see it.', tr_matf_rm_aria: 'Remove {n}',
         tr_pick_h_plan: 'Material for the whole plan', tr_pick_max_plan: 'Up to {n} files for the whole plan.', tr_f_planmat: 'Material for the whole plan', tr_f_planmat_add: 'Add file', tr_f_planmat_hint: 'Everyone in the plan sees it, from any activity. Each activity can also have its own material.',
         tr_pv_planmat: 'Plan material', tr_pv_planmat_note: 'It is for the whole plan: you can open it from any activity.', tr_op_planmat: 'Material for the whole plan',
+        tr_fl_space: 'My space', tr_fl_of: 'of {quota}', tr_fl_ring_aria: 'You use {used} of {quota}, {pct}.', tr_fl_nearly: 'Almost full', tr_fl_full: 'Full', tr_fl_none: 'You have not uploaded anything yet.', tr_fl_row_aria: '{name}: {n} files, {size}', tr_fl_row_aria1: '{name}: {n} file, {size}', tr_fl_showing: 'Showing only {f}', tr_fl_unfilter: 'Clear filter',
         tr_lk_use: 'Use in…', tr_lk_h: 'Which training is it for?', tr_lk_h2: 'Use this file in…', tr_lk_sub: 'Mark a whole plan or only some activities. Only the people taking part in what you mark will see it.',
         tr_lk_whole: 'Whole plan · {n} activities', tr_lk_whole1: 'Whole plan · 1 activity', tr_lk_whole_note: 'All the activities of the plan will see it.', tr_lk_pick: 'Pick activities', tr_lk_hide: 'Hide activities',
         tr_lk_item_full: 'Already has {n} material files', tr_lk_plan_full: 'Already has {n} files for the whole plan', tr_lk_closed: 'Closed plan', tr_lk_closed_why: 'It can no longer be changed.', tr_lk_closed_tag: '(closed plan)',
@@ -280,7 +282,7 @@ const HELP = {
         m_tr_cert_del_ask: 'Pregunta si quieres borrar este certificado de tu cuenta.', m_tr_cert_del_ask_e: 'Ya no lo necesitas en tu lista.', m_tr_cert_del_do: 'Borra el certificado de tu cuenta; su liga de verificación deja de funcionar. No se puede deshacer.', m_tr_cert_del_do_e: 'Confirmas que quieres borrarlo.',
         m_tr_seccert: 'Activa o quita el certificado de esta sección. Quien termine la sección podrá firmar y recibir su certificado.', m_tr_seccert_e: 'Pones «Sí» en «Teoría» para que quien la termine reciba su certificado.',
         m_tr_files_up: 'Abre tu teléfono para elegir un archivo (PDF, imagen, Word, Excel, PowerPoint, video o audio) y lo guarda en tu biblioteca.', m_tr_files_up_e: 'Subes el manual de tu curso en PDF.',
-        m_tr_ffolder: 'Muestra solo los archivos de esa carpeta: Videos, Documentos, Imágenes u Otros. «Todo» los muestra todos.', m_tr_ffolder_e: 'Tocas «Videos» para ver solo tus videos.',
+        m_tr_ffolder: 'Toca un tipo para ver solo esos archivos: Videos, Documentos, Imágenes u Otros. Tócalo otra vez para ver todos. La barra compara cuánto pesa contra el tipo más pesado.', m_tr_ffolder_e: 'Tocas «Videos» para ver solo tus videos.',
         m_tr_farea: 'Filtra tu biblioteca por Personal o Laboral. «Todo» no filtra.', m_tr_farea_e: 'Solo quieres ver lo de tu trabajo.',
         m_tr_fview: 'Abre el archivo para verlo: un video o una imagen se ve aquí mismo; un PDF se abre en otra pestaña; lo demás se descarga.', m_tr_fview_e: 'Abres tu video de práctica para revisarlo.',
         m_tr_fdl: 'Descarga el archivo a tu teléfono con su nombre.', m_tr_fdl_e: 'Quieres guardar una copia en tu teléfono.',
@@ -298,6 +300,9 @@ const HELP = {
         m_tr_matf_add: 'Abre tu biblioteca para adjuntar archivos de apoyo a esta actividad (hasta 5). Solo los ven quienes responden de ella.', m_tr_matf_add_e: 'Adjuntas el manual de recibo.',
         m_tr_matf_rm: 'Quita este archivo del material de la actividad. No lo borra de tu biblioteca.', m_tr_matf_rm_e: 'Ya no quieres que lo vean.',
         m_tr_flink: 'Elige en qué capacitación quieres usar este archivo: todo un plan o solo algunas actividades. Quienes participan en lo que marques podrán verlo.', m_tr_flink_e: 'Subes el manual y lo ligas al plan «Supervisor de Operaciones».',
+        m_tr_fring: 'Es tu espacio: cuánto llevas guardado de lo que te cabe en total. El arco crece al subir archivos y cambia de color cuando se está llenando.', m_tr_fring_e: 'Ves «354 MB de 1 GB, 35 %».',
+        m_tr_fwarn: 'Te avisa que tu espacio está casi lleno o ya lleno. Es solo un aviso: borra archivos que ya no uses para tener lugar.', m_tr_fwarn_e: 'Dice «Casi lleno» cuando pasas del 80 %.',
+        m_tr_fclear: 'Quita el filtro y vuelve a mostrar todos tus archivos.', m_tr_fclear_e: 'Estabas viendo solo Videos y vuelves a ver todo.',
         m_tr_lk_plan: 'Marca o desmarca todo el plan: el archivo queda como material de todas sus actividades.', m_tr_lk_plan_e: 'Marcas «Supervisor de Operaciones» para que todos vean el manual.',
         m_tr_lk_item: 'Marca o desmarca una actividad: solo quienes responden de ella verán este archivo. Cada actividad admite hasta 5.', m_tr_lk_item_e: 'Marcas «Leer el manual» y nada más.',
         m_tr_lk_open: 'Muestra u oculta las actividades de este plan para elegir una por una.', m_tr_lk_open_e: 'Abres el plan para marcar solo su primera actividad.',
@@ -361,7 +366,7 @@ const HELP = {
         m_tr_cert_del_ask: 'Asks if you want to delete this certificate from your account.', m_tr_cert_del_ask_e: 'You no longer need it in your list.', m_tr_cert_del_do: 'Deletes the certificate from your account; its verification link stops working. It cannot be undone.', m_tr_cert_del_do_e: 'You confirm you want to delete it.',
         m_tr_seccert: 'Turns the certificate of this section on or off. Whoever finishes the section can sign and receive their certificate.', m_tr_seccert_e: 'You set “Yes” on “Theory” so whoever finishes it gets their certificate.',
         m_tr_files_up: 'Opens your phone to pick a file (PDF, image, Word, Excel, PowerPoint, video or audio) and saves it in your library.', m_tr_files_up_e: 'You upload your course manual as a PDF.',
-        m_tr_ffolder: 'Shows only the files in that folder: Videos, Documents, Images or Other. “All” shows them all.', m_tr_ffolder_e: 'You tap “Videos” to see only your videos.',
+        m_tr_ffolder: 'Tap a type to see only those files: Videos, Documents, Images or Other. Tap it again to see them all. The bar compares its weight against the heaviest type.', m_tr_ffolder_e: 'You tap “Videos” to see only your videos.',
         m_tr_farea: 'Filters your library by Personal or Work. “All” does not filter.', m_tr_farea_e: 'You only want to see what belongs to your job.',
         m_tr_fview: 'Opens the file to see it: a video or an image shows right here; a PDF opens in another tab; anything else is downloaded.', m_tr_fview_e: 'You open your practice video to review it.',
         m_tr_fdl: 'Downloads the file to your phone with its name.', m_tr_fdl_e: 'You want to keep a copy on your phone.',
@@ -379,6 +384,9 @@ const HELP = {
         m_tr_matf_add: 'Opens your library to attach supporting files to this activity (up to 5). Only the people in charge of it see them.', m_tr_matf_add_e: 'You attach the receiving manual.',
         m_tr_matf_rm: 'Removes this file from the activity material. It does not delete it from your library.', m_tr_matf_rm_e: 'You no longer want them to see it.',
         m_tr_flink: 'Pick which training you want to use this file in: a whole plan or only some activities. People taking part in what you mark will be able to see it.', m_tr_flink_e: 'You upload the manual and link it to the “Operations Supervisor” plan.',
+        m_tr_fring: 'This is your space: how much you have saved out of the total that fits. The arc grows as you upload files and changes color when it is filling up.', m_tr_fring_e: 'You see “354 MB of 1 GB, 35 %”.',
+        m_tr_fwarn: 'Warns you that your space is almost full or already full. It is only a notice: delete files you no longer use to make room.', m_tr_fwarn_e: 'It says “Almost full” when you pass 80 %.',
+        m_tr_fclear: 'Clears the filter and shows all your files again.', m_tr_fclear_e: 'You were seeing only Videos and you go back to everything.',
         m_tr_lk_plan: 'Marks or unmarks the whole plan: the file becomes material of all its activities.', m_tr_lk_plan_e: 'You mark “Operations Supervisor” so everyone sees the manual.',
         m_tr_lk_item: 'Marks or unmarks one activity: only the people in charge of it will see this file. Each activity takes up to 5.', m_tr_lk_item_e: 'You mark “Read the manual” and nothing else.',
         m_tr_lk_open: 'Shows or hides the activities of this plan so you can pick them one by one.', m_tr_lk_open_e: 'You open the plan to mark only its first activity.',
@@ -416,6 +424,8 @@ const ICON_FOLDER = svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2
 const ICON_VIDEO = svg('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/>');
 const ICON_IMAGE = svg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-9 9"/>');
 const ICON_AUDIO = svg('<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>');
+const ICON_TRI = svg('<path d="M12 4 3 20h18z"/><path d="M12 10v4M12 17v.5"/>');
+const ICON_FULLX = svg('<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>');
 const ICON_UPLOAD = svg('<path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/>');
 const MAX_ITEMS = 30; const MAX_PEOPLE = 20; const MAX_SECTIONS = 10; const MAX_QUESTIONS = 30;
 const KINDS = ['promotion', 'induction', 'certification', 'development', 'other'];
@@ -1319,18 +1329,45 @@ window.MiTrain = function MiTrain(H) {
     };
     const upBox = () => (C.up ? `<section class="mi-card tr-upbox" role="status" aria-live="polite"><b>${esc(T('tr_fl_uploading', { name: C.up.name }))}</b><span class="tr-tr" aria-hidden="true"><i class="tr-av" id="mi-tr-up-bar" style="width:${C.up.pct}%"></i></span><small class="mi-muted" id="mi-tr-up-pct">${C.up.pct}%</small></section>` : '');
     const fileInput = (kind, extra) => `<input type="file" id="mi-tr-file-${kind}" class="tr-fileinput" data-trfile="${kind}"${extra || ''} hidden>`;
+    // ---- el bloque «Mi espacio» (forma A que eligió Daniel, 2026-12-21): un anillo de un color + un escalón por tipo + «Subir archivo» ancho, todo en una tarjeta ----
+    const SPACE_WARN = 80; // desde este % se avisa «Casi lleno» (cifra sugerida; solo es un aviso, no cambia los topes del servidor)
+    const sizeParts = (n) => { const t = n ? fmtSize(n) : '0 MB'; const k = t.lastIndexOf(' '); return [t.slice(0, k), t.slice(k + 1)]; };
+    const fmtPct = (p) => (p > 0 && p < 0.1 ? `< ${(0.1).toLocaleString(H.locale())} %` : `${p.toLocaleString(H.locale(), { maximumFractionDigits: p < 10 ? 1 : 0 })} %`);
+    const spaceState = (u) => { const pct = u.quota ? (u.used / u.quota) * 100 : 0; return { pct, st: pct >= 100 ? 'full' : pct >= SPACE_WARN ? 'warn' : 'ok' }; };
+    function spaceRing(u) {
+        const { pct, st } = spaceState(u);
+        const arc = u.used > 0 ? Math.min(100, Math.max(1.5, pct)) : 0; // con algo guardado el arco se alcanza a ver aunque sea poquito
+        const [num, unit] = sizeParts(u.used); const pctT = fmtPct(Math.min(100, pct));
+        const aria = `${T('tr_fl_ring_aria', { used: fmtSize(u.used || 0), quota: fmtSize(u.quota), pct: pctT })}${st === 'warn' ? ` ${T('tr_fl_nearly')}.` : st === 'full' ? ` ${T('tr_fl_full')}.` : ''}`;
+        return `<div class="tr-rg tr-rg-${st}" data-act="tr-fring" role="img" aria-label="${esc(u.used ? aria : T('tr_fl_none'))}"><svg viewBox="0 0 100 100" aria-hidden="true" fill="none"><circle class="tr-rg-k" cx="50" cy="50" r="42" stroke-width="10"/>${arc ? `<circle class="tr-rg-a" cx="50" cy="50" r="42" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="${arc.toFixed(2)} 100"/>` : ''}</svg><div class="tr-rg-ct" aria-hidden="true"><b>${esc(num)}<i>${esc(unit)}</i></b><small>${esc(T('tr_fl_of', { quota: fmtSize(u.quota) }))}</small><em>${esc(pctT)}</em></div></div>`;
+    }
+    // un escalón por tipo, SIEMPRE los cuatro y en el mismo orden; el largo es contra el tipo más pesado; tocarlo filtra la lista
+    function spaceSteps(u, counts) {
+        const bf = u.byFolder || {}; const bytesOf = (k) => (bf[k] && bf[k].bytes) || 0;
+        const max = Math.max(0, ...FOLDERS.map(bytesOf));
+        return `<div class="tr-stp" role="group" aria-label="${esc(T('tr_fl_folders'))}">${FOLDERS.map((k) => {
+            const b = bytesOf(k); const n = counts[k] || 0; const w = b > 0 && max > 0 ? Math.max(4, Math.round((b / max) * 100)) : 0; const on = C.fset.seg === k;
+            const size = b ? fmtSize(b) : '0 KB';
+            return `<button type="button" class="tr-st${on ? ' on' : ''}${b ? '' : ' z'}" data-act="tr-ffolder" data-f="${k}" aria-pressed="${on}" aria-label="${esc(T(n === 1 ? 'tr_fl_row_aria1' : 'tr_fl_row_aria', { name: folderLabel(k), n, size }))}"><span class="tr-sr"><span class="tr-sn"><span class="tr-snt">${esc(folderLabel(k))}</span><small> · ${n}</small></span><b>${esc(size)}</b></span><span class="tr-bt" aria-hidden="true">${w ? `<u style="width:${w}%"></u>` : ''}</span></button>`;
+        }).join('')}</div>`;
+    }
+    function spaceBlock(L) {
+        const u = L.usage; const { st } = spaceState(u);
+        const counts = {}; L.files.forEach((f) => { counts[f.folder] = (counts[f.folder] || 0) + 1; });
+        const alert = st === 'ok' ? '' : `<span class="tr-fu-al ${st}" data-act="tr-fwarn" role="status">${st === 'full' ? ICON_FULLX : ICON_TRI}<span>${esc(T(st === 'full' ? 'tr_fl_full' : 'tr_fl_nearly'))}</span></span>`;
+        const up = canMake() ? `<button type="button" class="mi-btn block tr-fu-up" data-act="tr-files-up"${C.up ? ' disabled' : ''}>${ICON_UPLOAD}<span>${esc(T('tr_fl_upload'))}</span></button>${fileInput('lib', ` accept="${FILE_ACCEPT}"`)}<small class="tr-fu-lim">${esc(T('tr_fl_limit', { max: fmtSize(u.max) }))}</small>` : '';
+        return `<section class="mi-card tr-fusage" aria-label="${esc(T('tr_fl_space'))}"><div class="tr-fu-h"><small>${esc(T('tr_fl_space'))}</small>${alert}</div><div class="tr-fu-b">${spaceRing(u)}${spaceSteps(u, counts)}</div>${u.used ? '' : `<p class="mi-muted tr-small tr-fu-none">${esc(T('tr_fl_none'))}</p>`}${up}</section>`;
+    }
     function filesView() {
-        const L = fl(); const u = L.usage; const on = filesOn();
-        const pct = u.quota ? Math.min(100, Math.round((u.used / u.quota) * 100)) : 0;
+        const L = fl(); const on = filesOn();
         if (!C.fl && !C.flErr) return `<p class="mi-muted" role="status">${esc(T('tr_loading'))}</p>`;
         if (!canMake() && !L.files.length) return `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('tr_fl_closed'))}</p><button type="button" class="mi-btn small" data-act="tr-go-svc">${esc(T('tr_go_svc'))}</button></section>`;
-        const head = on ? `<section class="mi-card tr-fusage"><b>${esc(T('tr_fl_usage', { used: fmtSize(u.used), quota: fmtSize(u.quota) }))}</b><span class="tr-tr" aria-hidden="true"><i class="${pct >= 90 ? 'tr-bad' : 'tr-av'}" style="width:${pct}%"></i></span><small class="mi-muted">${esc(T('tr_fl_limit', { max: fmtSize(u.max) }))}</small></section>`
+        const head = on ? spaceBlock(L)
             : `<section class="mi-card tr-fsoon"><b>${esc(T('tr_fl_soon_h'))}</b><p class="mi-muted" style="margin:0">${esc(T('tr_fl_soon'))}</p></section>`;
-        const upBtn = on && canMake() ? `<button type="button" class="mi-btn block" data-act="tr-files-up"${C.up ? ' disabled' : ''}>${ICON_UPLOAD}<span>${esc(T('tr_fl_upload'))}</span></button>${fileInput('lib', ` accept="${FILE_ACCEPT}"`)}` : '';
         const seg = `<div class="tr-seg" role="group" aria-label="${esc(T('tr_area_aria'))}" style="--n:3">${[['all', 'tr_area_all'], ['personal', 'tr_area_personal'], ['work', 'tr_area_work']].map(([a, k]) => `<button type="button" class="tr-sg${C.fset.area === a ? ' on' : ''}" data-act="tr-farea" data-a="${a}" aria-pressed="${C.fset.area === a}">${esc(T(k))}</button>`).join('')}</div>`;
-        const counts = {}; L.files.forEach((f) => { counts[f.folder] = (counts[f.folder] || 0) + 1; });
-        const chips = `<div class="tr-chips" role="group" aria-label="${esc(T('tr_fl_folders'))}">${[['all', T('tr_fld_all'), L.files.length], ...FOLDERS.map((k) => [k, folderLabel(k), counts[k] || 0])].map(([k, l, n]) => `<button type="button" class="tr-fc${C.fset.seg === k ? ' on' : ''}" data-act="tr-ffolder" data-f="${k}" aria-pressed="${C.fset.seg === k}">${esc(l)} · ${n}</button>`).join('')}</div>`;
-        return `${head}${upBtn}${upBox()}${C.flErr ? `<p class="mi-err" role="alert">${esc(C.flErr)}</p>` : ''}${L.files.length ? `${seg}${chips}<div class="mi-field tr-in"><input type="search" inputmode="search" autocomplete="off" maxlength="60" placeholder="${esc(T('tr_fl_search'))}" aria-label="${esc(T('tr_fl_search'))}" data-trs="q" value="${esc(C.fset.q)}"></div>` : ''}<div id="mi-tr-fl-list">${fileListHtml()}</div><p class="mi-muted tr-small">${esc(T('tr_fl_priv'))}</p>`;
+        const sel = FOLDERS.includes(C.fset.seg) ? C.fset.seg : '';
+        const filterLine = sel ? `<p class="tr-fl-filter" role="status">${esc(T('tr_fl_showing', { f: folderLabel(sel) }))} · <button type="button" class="tr-fl-clear" data-act="tr-fclear">${esc(T('tr_fl_unfilter'))}</button></p>` : '';
+        return `${head}${upBox()}${C.flErr ? `<p class="mi-err" role="alert">${esc(C.flErr)}</p>` : ''}${L.files.length ? `${seg}<div class="mi-field tr-in"><input type="search" inputmode="search" autocomplete="off" maxlength="60" placeholder="${esc(T('tr_fl_search'))}" aria-label="${esc(T('tr_fl_search'))}" data-trs="q" value="${esc(C.fset.q)}"></div>` : ''}${filterLine}<div id="mi-tr-fl-list">${fileListHtml()}</div><p class="mi-muted tr-small">${esc(T('tr_fl_priv'))}</p>`;
     }
     async function editFileSave(form) {
         const m = S.modal; if (!m || m.type !== 'tr-fedit') return;
@@ -1761,7 +1798,9 @@ window.MiTrain = function MiTrain(H) {
             case 'tr-lk-save': await saveLink(); break;
             case 'tr-planmat-add': if (f) openPicker({ mode: 'planmat', kind: 'any', sel: [] }); break;
             case 'tr-planmat-rm': if (f) { f.material = f.material.filter((x) => x.id !== id); rerender(); } break;
-            case 'tr-ffolder': C.fset.seg = ['all', ...FOLDERS].includes(el.dataset.f) ? el.dataset.f : 'all'; H.render(); break;
+            case 'tr-ffolder': C.fset.seg = FOLDERS.includes(el.dataset.f) && C.fset.seg !== el.dataset.f ? el.dataset.f : 'all'; H.render(); break; // tocar el mismo tipo otra vez quita el filtro
+            case 'tr-fclear': C.fset.seg = 'all'; H.render(); break;
+            case 'tr-fring': case 'tr-fwarn': break; // el anillo y el aviso solo se explican en el Modo ayuda
             case 'tr-farea': C.fset.area = ['all', 'personal', 'work'].includes(el.dataset.a) ? el.dataset.a : 'all'; H.render(); break;
             case 'tr-fview': case 'tr-mat-open': case 'tr-ent-view': case 'tr-gr-view': case 'tr-xview': await openFile(id); break;
             case 'tr-fdl': await openFile(id, 'download'); break;

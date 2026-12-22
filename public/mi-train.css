@@ -380,3 +380,53 @@ button.tr-axm:focus-visible { outline: 3px solid var(--mi-primary); outline-offs
 .tr-lk-note { margin: 0; padding: 0 .5rem .3rem 2.6rem; }
 .tr-lksum { margin: 0; font-weight: 700; font-size: .88rem; }
 
+/* «Mi espacio» (2026-12-21): anillo de un color + escalones por tipo + «Subir archivo» ancho. Solo tokens de la app; los dos colores de aviso son los de estado (ámbar y rojo) y siempre van con ícono y palabra. Sin animación del llenado. */
+.tr-fusage { gap: .55rem; padding: .65rem .8rem .8rem; }
+.tr-fu-h { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 1.6rem; }
+.tr-fu-h > small { font-size: .66rem; font-weight: 800; letter-spacing: .07em; color: var(--mi-muted); text-transform: uppercase; }
+.tr-fu-al { display: inline-flex; align-items: center; gap: .3rem; font-size: .78rem; font-weight: 800; color: var(--mi-text); }
+.tr-fu-al.warn { --fu-c: #fbb315; }
+.tr-fu-al.full { --fu-c: #dc3c3d; }
+.tr-fu-al svg { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; color: var(--fu-c); }
+.tr-fu-b { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: .75rem; align-items: center; }
+.tr-rg { position: relative; width: 112px; height: 112px; }
+.tr-rg > svg { width: 100%; height: 100%; display: block; transform: rotate(-90deg); }
+.tr-rg-k { stroke: var(--mi-soft); }
+.tr-rg-a { stroke: var(--tr-c); }
+.tr-rg-warn .tr-rg-a { stroke: #fbb315; }
+.tr-rg-full .tr-rg-a { stroke: #dc3c3d; }
+.tr-rg-ct { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.12; }
+.tr-rg-ct b { font-size: 1.35rem; color: var(--mi-text); }
+.tr-rg-ct b i { font-style: normal; font-size: .75rem; font-weight: 800; margin-left: .12rem; }
+.tr-rg-ct small { font-size: .66rem; color: var(--mi-muted); font-weight: 700; }
+.tr-rg-ct em { font-style: normal; font-size: .72rem; font-weight: 800; color: var(--mi-text); }
+.tr-rg-warn .tr-rg-ct em { color: var(--mi-warn); }
+.tr-rg-full .tr-rg-ct em { color: var(--mi-bad); }
+.tr-stp { display: grid; gap: 1px; min-width: 0; }
+.tr-st { display: grid; gap: 4px; width: 100%; min-width: 0; min-height: 2.5rem; padding: 4px 7px; border-radius: 10px; border: 1.5px solid transparent; background: transparent; color: var(--mi-text); font: inherit; text-align: left; align-content: center; cursor: pointer; }
+.tr-st.on { border-color: var(--tr-c); background: var(--mi-soft); }
+.tr-st:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.tr-sr { display: flex; justify-content: space-between; align-items: baseline; gap: .4rem; font-size: .78rem; font-weight: 800; min-width: 0; }
+.tr-sn { display: flex; min-width: 0; white-space: nowrap; }
+.tr-snt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tr-sn small { flex: 0 0 auto; margin-left: .25em; font-size: .72rem; font-weight: 700; color: var(--mi-muted); }
+.tr-sr b { flex: 0 0 auto; font-size: .78rem; }
+.tr-st.z { opacity: .7; }
+.tr-st.z .tr-sr { color: var(--mi-muted); }
+.tr-bt { display: block; height: 8px; border-radius: 4px; background: var(--mi-soft); overflow: hidden; }
+.tr-st.on .tr-bt { background: var(--mi-card); }
+.tr-bt u { display: block; height: 100%; background: var(--tr-c); text-decoration: none; border-radius: 0 4px 4px 0; }
+.tr-fu-none { margin: 0; text-align: center; }
+.tr-fu-up { min-height: 2.9rem; }
+.tr-fu-lim { text-align: center; font-size: .72rem; color: var(--mi-muted); font-weight: 600; }
+.tr-fl-filter { margin: 0; font-size: .82rem; color: var(--mi-muted); font-weight: 700; }
+.tr-fl-clear { border: 0; background: transparent; padding: .2rem .1rem; min-height: 2rem; font: inherit; font-weight: 800; color: var(--mi-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tr-fl-clear:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; border-radius: 6px; }
+@media (max-width: 22.5rem) {
+    .tr-fu-b { grid-template-columns: 96px minmax(0, 1fr); gap: .55rem; }
+    .tr-rg { width: 96px; height: 96px; }
+    .tr-rg-ct b { font-size: 1.15rem; }
+    .tr-rg-ct small, .tr-rg-ct em { font-size: .62rem; }
+    .tr-st { padding: 4px 5px; }
+    .tr-sr, .tr-sr b { font-size: .74rem; }
+}
