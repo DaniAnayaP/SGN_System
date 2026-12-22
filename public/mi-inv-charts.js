@@ -112,13 +112,17 @@ const pctLabel = (p, cents) => (p === 0 && num(cents) > 0 ? '<1' : String(p));
 // ancho de una barra dentro de su pista (0 a 100, un decimal); lo que existe nunca se ve más angosto que `min`
 const barWidth = (value, max, min) => (num(value) > 0 && num(max) > 0 ? round1(clamp(Math.max(min || 0, value / max * 100), 0, 100)) : 0);
 // Importe compacto en pesos (en centavos adentro): «$8,430» · «$12.4 mil» · «$1.2 M» (en inglés «$12.4K» · «$1.2M»)
+// El símbolo del peso como lo escribe el resto de Facturas en ese idioma («$» en español de México, «MX$» en inglés), para que el inicio y la lista no se contradigan
+function pesoSign(en, locale) {
+    try { const p = new Intl.NumberFormat(locale || (en ? 'en-US' : 'es-MX'), { style: 'currency', currency: 'MXN' }).formatToParts(1).find((x) => x.type === 'currency'); return p ? p.value : '$'; } catch { return '$'; }
+}
 function compactMoney(cents, lang, locale) {
-    const pesos = Math.abs(num(cents)) / 100; const sign = num(cents) < 0 ? '-' : ''; const en = lang === 'en';
+    const pesos = Math.abs(num(cents)) / 100; const sign = num(cents) < 0 ? '-' : ''; const en = lang === 'en'; const $ = pesoSign(en, locale);
     const f1 = (n) => String(round1(n)).replace(/\.0$/, '');
-    if (pesos >= 1e6) return `${sign}$${f1(pesos / 1e6)}${en ? 'M' : ' M'}`;
-    if (pesos >= 1e4) return `${sign}$${f1(pesos / 1e3)}${en ? 'K' : ' mil'}`;
+    if (pesos >= 1e6) return `${sign}${$}${f1(pesos / 1e6)}${en ? 'M' : ' M'}`;
+    if (pesos >= 1e4) return `${sign}${$}${f1(pesos / 1e3)}${en ? 'K' : ' mil'}`;
     let body; try { body = new Intl.NumberFormat(locale || (en ? 'en-US' : 'es-MX'), { maximumFractionDigits: 0 }).format(Math.round(pesos)); } catch { body = String(Math.round(pesos)); }
-    return `${sign}$${body}`;
+    return `${sign}${$}${body}`;
 }
 // Categorías: las TOP_CATEGORIES mayores y «Otras» (solo si sobran 2 o más; si sobra 1 se ve completa). Los porcentajes se reparten UNA vez entre todas (suman 100) y «Otras» suma los de las suyas.
 function categoryRows(rows, keep) {
