@@ -75,7 +75,7 @@
         const p = svc.prefix;
         const tt = (key, params) => t(key, params || {});
         const locale = lang === 'en' ? 'en-US' : 'es-MX';
-        const state = { enabled: false, keyReady: true, keyState: 'ok', shareEnabled: false, investEnabled: false, can: {}, limits: {}, settings: {}, ranges: null, defaults: {}, counts: {}, total: null, months: [], privacy: null, loaded: false };
+        const state = { enabled: false, keyReady: true, keyState: 'ok', shareEnabled: false, investEnabled: false, can: {}, limits: {}, settings: {}, ranges: null, defaults: {}, counts: {}, total: null, months: [], privacy: null, loaded: false, reports: [], repCounts: { total: 0, open: 0 }, repLoaded: false };
         let busy = false;
 
         container.innerHTML = '';
@@ -261,6 +261,7 @@
                 root.appendChild(counts);
             } else {
                 drawMonths();
+                if (serviceId === 'saas-connect') drawReports();
             }
 
             const hist = document.createElement('button');
@@ -371,6 +372,45 @@
             root.appendChild(box);
         }
 
+        // Conecta, lote 3 (2026-12-22): los REPORTES de «Bloquear y reportar» (fecha, negocio, motivo y nota; NUNCA quién reportó) y «Marcar atendido» (necesita su hoja: sin ella el botón se ve con candado y el servidor lo rechaza igual)
+        function drawReports() {
+            const box = card(tt('admin.connectRepTitle'), tt('admin.connectRepNote'));
+            if (!state.repLoaded) { root.appendChild(box); return; }
+            const sum = document.createElement('p'); sum.className = 'admin-svc-note'; sum.textContent = tt('admin.connectRepSum', { open: (state.repCounts && state.repCounts.open) || 0, total: (state.repCounts && state.repCounts.total) || 0 }); box.appendChild(sum);
+            if (!state.reports.length) { const empty = document.createElement('p'); empty.className = 'admin-svc-note'; empty.textContent = x('noMonths'); box.appendChild(empty); }
+            state.reports.forEach((r) => {
+                const item = document.createElement('div'); item.className = 'admin-svc-month';
+                const head = document.createElement('strong'); const d = new Date(r.at);
+                head.textContent = `${r.businessName || '—'} · ${Number.isNaN(d.getTime()) ? '' : d.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}`; item.appendChild(head);
+                const list = document.createElement('dl');
+                const add = (k, v) => { const dt = document.createElement('dt'); dt.textContent = tt(k); const dd = document.createElement('dd'); dd.textContent = v || '—'; list.append(dt, dd); };
+                add('main.colConnectRepReason', ['spam', 'unknown', 'inappropriate', 'other'].includes(r.reason) ? tt(`admin.connectRepReason_${r.reason}`) : r.reason);
+                add('main.colConnectRepNote', r.note);
+                add('main.colConnectRepStatus', tt(r.handled ? 'admin.connectRepHandled' : 'admin.connectRepPending'));
+                item.appendChild(list);
+                const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn btn-secondary admin-svc-btn';
+                btn.textContent = tt(r.handled ? 'admin.connectRepUnmark' : 'admin.connectRepMark'); btn.disabled = !state.can.handle || busy; btn.title = state.can.handle ? '' : tt('admin.connectNoLeaf');
+                btn.addEventListener('click', () => markReport(r));
+                item.appendChild(btn);
+                if (!state.can.handle) item.appendChild(lockedNote(tt('admin.connectRepLocked')));
+                box.appendChild(item);
+            });
+            root.appendChild(box);
+        }
+        async function markReport(r) {
+            if (busy || !state.can.handle || offlineBlocked()) return;
+            busy = true; draw();
+            try {
+                const out = await call('PUT', `${svc.api}/reports/${r.id}`, { handled: !r.handled });
+                const i = state.reports.findIndex((y) => y.id === r.id);
+                if (i >= 0 && out.report) state.reports[i] = out.report;
+                if (out.counts) state.repCounts = out.counts;
+                banner('');
+                showToast(tt('admin.connectRepSaved'));
+            } catch (err) { banner(explain(err)); }
+            busy = false; if (!isStale()) draw();
+        }
+
         async function toggleSwitch() {
             if (busy || offlineBlocked()) return;
             const opening = !state.enabled;
@@ -449,6 +489,9 @@
             try {
                 take(await call('GET', svc.api));
                 state.loaded = true;
+                if (serviceId === 'saas-connect') { // los reportes: si fallan, el resto de la pantalla sigue igual
+                    try { const rep = await call('GET', `${svc.api}/reports`); state.reports = rep.reports || []; state.repCounts = rep.counts || { total: 0, open: 0 }; state.repLoaded = true; if (rep.can) state.can = { ...state.can, handle: !!rep.can.handle }; } catch (e) { state.repLoaded = false; }
+                }
                 if (isStale()) return;
                 draw();
             } catch (err) {

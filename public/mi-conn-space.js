@@ -126,7 +126,8 @@ window.MiConnSpace = function MiConnSpace(H, X) {
     function setInbox(out) {
         P.spaces = Array.isArray(out && out.spaces) ? out.spaces : []; P.on = !!(out && out.spacesOn); P.receipts = !(out && out.receipts === false);
     }
-    const spaceUnread = () => P.spaces.reduce((s, x) => s + (x.level === 'mute' ? 0 : Number(x.unread) || 0), 0);
+    const lookOf = (id, name) => (X.look ? X.look('space', id, name) : { name: name || '', color: '', bg: '', pin: false, muted: false, nick: '' }); // lote 3: apodo, color, fondo, fijar y silenciar de ESTA persona
+    const spaceUnread = () => P.spaces.reduce((s, x) => s + (x.level === 'mute' || lookOf(x.spaceId, '').muted ? 0 : Number(x.unread) || 0), 0);
     const count = () => P.spaces.length;
 
     // ---- las filas de la bandeja ----
@@ -137,14 +138,15 @@ window.MiConnSpace = function MiConnSpace(H, X) {
         return `${l.mine ? T('cn_you') : (l.by ? `${l.by}: ` : '')}${body}`;
     }
     function row(s) {
-        const unread = Number(s.unread) || 0; const muted = s.level === 'mute';
+        const lk = lookOf(s.spaceId, s.name); const unread = Number(s.unread) || 0; const muted = s.level === 'mute' || lk.muted;
         const aria = unread ? `, ${T(unread === 1 ? 'cn_unread1' : 'cn_unread', { n: unread })}` : '';
-        return `<button type="button" class="cn-row${unread ? ' unread' : ''}" data-act="conn-sp-open" data-id="${Number(s.spaceId)}" aria-label="${esc(`${s.name || ''}, ${T('cn_sp_badge')}${aria}`)}">${avatar()}
-            <span class="cn-rt"><b class="cn-sp-name"><span class="cn-sp-n">${esc(s.name || '')}</span><span class="cn-kd">${esc(T('cn_sp_badge'))}</span></b><small>${esc(lastLine(s))}</small></span>
-            <span class="cn-meta"><span>${esc(s.at ? X.fmtShort(s.at) : '')}</span>${muted ? `<span class="cn-muted-ico" aria-label="${esc(T('cn_sp_lv_mute'))}">${ICON_BELL_OFF}</span>` : ''}${unread ? `<span class="mi-badge cn-badge${muted ? ' cn-badge-mute' : ''}">${unread > 99 ? '99+' : unread}</span>` : ''}</span></button>`;
+        const pf = X.pf ? X.pf() : null; const acc = pf ? pf.accStyle(lk.color) : '';
+        return `<button type="button" class="cn-row${unread ? ' unread' : ''}${lk.color ? ' cn-colored' : ''}"${acc ? ` style="${acc}"` : ''} data-act="conn-sp-open" data-id="${Number(s.spaceId)}" aria-label="${esc(`${lk.name}, ${T('cn_sp_badge')}${aria}`)}">${avatar()}
+            <span class="cn-rt"><b class="cn-sp-name"><span class="cn-sp-n">${esc(lk.name)}</span><span class="cn-kd">${esc(T('cn_sp_badge'))}</span></b><small>${esc(lastLine(s))}</small></span>
+            <span class="cn-meta"><span>${esc(s.at ? X.fmtShort(s.at) : '')}</span><span class="cp-icos">${lk.pin && pf ? pf.rowIcons({ pin: true, muted: false }) : ''}${muted ? `<span class="cn-muted-ico" aria-label="${esc(T('cn_sp_lv_mute'))}">${ICON_BELL_OFF}</span>` : ''}${unread ? `<span class="mi-badge cn-badge${muted ? ' cn-badge-mute' : ''}">${unread > 99 ? '99+' : unread}</span>` : ''}</span></span></button>`;
     }
     // Las filas que se mezclan en «Todo» (solo los espacios que ya tienen mensajes; los demás salen en «＋» y en el filtro «Espacios»)
-    const mixRows = () => P.spaces.filter((s) => s.last).map((s) => ({ at: s.at || '', html: row(s) }));
+    const mixRows = () => P.spaces.filter((s) => s.last).map((s) => ({ at: s.at || '', pin: lookOf(s.spaceId, '').pin, html: row(s) }));
     function lockedCard() {
         return `<section class="mi-card cn-sp-lock"><div class="cn-sp-lockh"><span class="cn-lockico">${ICON_LOCK}</span><b>${esc(T('cn_sp_locked_h'))}</b></div><p class="mi-muted" style="margin:0">${esc(T('cn_sp_locked'))}</p>
             <button type="button" class="mi-btn" data-act="conn-umbral">${esc(T('cn_sp_locked_go'))}</button></section>`;
@@ -153,7 +155,7 @@ window.MiConnSpace = function MiConnSpace(H, X) {
     function listBody() {
         if (!P.on) return lockedCard();
         if (!P.spaces.length) return `<section class="mi-card"><p class="mi-muted" style="margin:0 0 .6rem">${esc(T('cn_sp_empty'))}</p>${hasSvc('spaces') ? `<button type="button" class="mi-btn" data-act="sp-open">${esc(T('cn_sp_empty_go'))}</button>` : ''}</section>`;
-        return `<section class="mi-card cn-list" aria-label="${esc(T('cn_f_sp'))}">${P.spaces.slice().sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).map(row).join('')}</section>`;
+        return `<section class="mi-card cn-list" aria-label="${esc(T('cn_f_sp'))}">${P.spaces.slice().sort((a, b) => { const pa = lookOf(a.spaceId, '').pin; const pb = lookOf(b.spaceId, '').pin; return pa !== pb ? (pa ? -1 : 1) : (a.at < b.at ? 1 : a.at > b.at ? -1 : 0); }).map(row).join('')}</section>`;
     }
     const chip = () => { const n = spaceUnread(); return `${esc(T('cn_f_sp'))}${n ? `<span class="mi-badge cn-badge" aria-label="${esc(T(n === 1 ? 'cn_unread1' : 'cn_unread', { n }))}">${n > 99 ? '99+' : n}</span>` : ''}${P.on ? '' : `<span class="cn-lockmini">${ICON_LOCK}</span>`}`; };
 
@@ -281,9 +283,10 @@ window.MiConnSpace = function MiConnSpace(H, X) {
         const ch = P.chat || { space: { name: '', members: 0 }, notify: { level: 'name' } }; const sid = P.cur;
         const draft = P.drafts[sid] || ''; const muted = ch.notify && ch.notify.level === 'mute';
         const members = Number(ch.space.members) || 0;
-        return `<main class="mi-main cn cn-chat cn-spchat"><div class="cn-top"><div class="cn-head"><button type="button" class="mi-icon-btn cn-backbtn" data-act="conn-back" aria-label="${esc(T('cn_sp_back'))}">${ICON_BACK}</button>${avatar()}
-            <div class="cn-headt"><h1>${esc(ch.space.name || '')}</h1>${members ? `<small class="mi-muted">${esc(T(members === 1 ? 'cn_sp_members1' : 'cn_sp_members', { n: members }))}</small>` : ''}</div>
-            <button type="button" class="mi-icon-btn cn-bellbtn" data-act="conn-sp-bell" aria-label="${esc(T('cn_sp_bell'))}" title="${esc(T('cn_sp_bell'))}">${muted ? ICON_BELL_OFF : ICON_BELL}</button></div>${tabsHtml()}</div>
+        const lk = lookOf(sid, ch.space.name); const pf = X.pf ? X.pf() : null; const acc = pf ? pf.accStyle(lk.color) : '';
+        return `<main class="mi-main cn cn-chat cn-spchat${pf ? pf.bgClass(lk.bg) : ''}"${acc ? ` style="${acc}"` : ''}><div class="cn-top"><div class="cn-head"><button type="button" class="mi-icon-btn cn-backbtn" data-act="conn-back" aria-label="${esc(T('cn_sp_back'))}">${ICON_BACK}</button>${avatar()}
+            <div class="cn-headt"><h1>${esc(lk.name)}</h1>${members ? `<small class="mi-muted">${esc(T(members === 1 ? 'cn_sp_members1' : 'cn_sp_members', { n: members }))}</small>` : ''}</div>
+            ${pf ? pf.headBtn('space') : ''}<button type="button" class="mi-icon-btn cn-bellbtn" data-act="conn-sp-bell" aria-label="${esc(T('cn_sp_bell'))}" title="${esc(T('cn_sp_bell'))}">${muted ? ICON_BELL_OFF : ICON_BELL}</button></div>${tabsHtml()}</div>
             <div id="mi-conn-msgs" class="cn-msgs" role="log" aria-live="polite" aria-relevant="additions">${msgsHtml()}</div>
             <div class="cn-comp"><div class="cn-comp-row"><button type="button" class="mi-icon-btn cn-plusbtn" data-act="conn-sp-plus" aria-label="${esc(T('cn_sp_plus_aria'))}" title="${esc(T('cn_sp_plus'))}">${ICON_PLUS}</button>
             <textarea id="mi-conn-sp-text" class="cn-ta" data-act="conn-sp-compose" rows="1" maxlength="${TEXT_MAX}" placeholder="${esc(T('cn_sp_ph'))}" aria-label="${esc(T('cn_sp_ph'))}">${esc(draft)}</textarea>
@@ -454,6 +457,8 @@ window.MiConnSpace = function MiConnSpace(H, X) {
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && ev.target && ev.target.id === 'mi-conn-sp-text') { ev.preventDefault(); send(); } });
     const reset = () => { P = fresh(); };
 
-    return { setInbox, count, spaceUnread, mixRows, listBody, chip, newSheetExtras, view, modal, focus, click, input, poll, closeChat, reset, openSpace, reopen: () => (P.cur ? openSpace(P.cur) : null), isOpen: () => P.cur > 0, noticeName: (n) => T('cn_n_space', { name: n.businessName || '' }) };
+    // Lote 3: el espacio abierto (para «Esta conversación»)
+    const current = () => (P.cur ? { id: P.cur, name: (P.chat && P.chat.space && P.chat.space.name) || '', level: (P.chat && P.chat.notify && P.chat.notify.level) || '' } : null);
+    return { current, setInbox, count, spaceUnread, mixRows, listBody, chip, newSheetExtras, view, modal, focus, click, input, poll, closeChat, reset, openSpace, reopen: () => (P.cur ? openSpace(P.cur) : null), isOpen: () => P.cur > 0, noticeName: (n) => T('cn_n_space', { name: n.businessName || '' }) };
 };
 })();
