@@ -717,10 +717,13 @@ window.MiHome = function MiHome(H) {
     }
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P && HM.day && HM.day !== P.nowOf().today && S.token) onNewDay(); });
 
-    // «Próximamente: GPS»: los servicios que aún no abren, en una línea chica y callada al final de la tarjeta
+    // «Próximamente»: los servicios que aún no abren, como fichas chicas (logo + nombre) en una fila que se desliza; cada una abre su pantalla «Qué es» (mi-soon.js, acción «soon-open»). Las que SGN ocultó del Inicio (S.soonHidden) no salen.
     function soonLine(defs) {
-        const names = ORDER.filter((s) => { const u = me(s); return u && (u.state === 'not_ready' || u.state === 'closed'); }).map((id) => (defs.find((x) => x.id === id) || {}).title).filter(Boolean);
-        return names.length ? `<p class="hm-soonline">${esc(T('hm_soon_line', { names: names.join(', ') }))}</p>` : '';
+        const hidden = Array.isArray(S.soonHidden) ? S.soonHidden : [];
+        const items = ORDER.filter((s) => { const u = me(s); return u && (u.state === 'not_ready' || u.state === 'closed') && !hidden.includes(s); }).map((id) => defs.find((x) => x.id === id)).filter((d) => d && d.title);
+        if (!items.length) return '';
+        const chip = (d) => `<button type="button" class="hm-soonchip" data-act="soon-open" data-svc="${esc(d.id)}" style="--svc:${COLOR[d.id] || '#4F46E5'}" aria-label="${esc(T('soon_chip_aria', { name: d.title }))}"><span class="hm-soonico" aria-hidden="true">${rawIcon(d.logo)}</span><span>${esc(d.title)}</span></button>`;
+        return `<div class="hm-soonrow" role="group" aria-label="${esc(T('soon_label'))}"><span class="hm-soonlbl">${esc(T('soon_label'))}</span><div class="hm-soonchips">${items.map(chip).join('')}</div></div>`;
     }
     // la barra chica que se ve al bajar (ver pin): una cinta con los colores de tus servicios y «Tu Umbral · N de {total}»
     function miniBar() {

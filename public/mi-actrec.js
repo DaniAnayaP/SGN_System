@@ -29,7 +29,7 @@ const TXT = {
         // Nombres cortos de los tipos que no tienen un título propio o cuyo título lleva un dato en medio (el resto se arma con el título de la tarjeta, sin el dato)
         act_tn_notes_item: 'Crear o cambiar notas, listas y planes', act_tn_cal_event: 'Crear o cambiar eventos del Calendario', act_tn_chk_punch: 'Checadas: entradas, salidas y descansos', act_tn_tip_useful: 'Marcar «Me sirvió» en un consejo',
         act_tn_learn_seen: 'Videos que marcaste como vistos', act_tn_biz_linked: 'Ligar tu cuenta con un negocio', act_tn_service_trial: 'Empezar la prueba de un servicio', act_tn_service_contact: 'Dejar tu contacto para un servicio',
-        act_tn_service_contact_removed: 'Quitar tu contacto de un servicio', act_tn_service_proof: 'Mandar el comprobante de pago de un servicio', act_tn_support_sent: 'Mandar una solicitud a soporte', act_tn_support_reply: 'Contestar a soporte',
+        act_tn_service_contact_removed: 'Quitar tu contacto de un servicio', act_tn_service_proof: 'Mandar el comprobante de pago de un servicio', act_tn_service_soon_notify: 'Pedir que te avisen cuando abra un servicio', act_tn_service_soon_unnotify: 'Quitar el aviso de cuando abra un servicio', act_tn_support_sent: 'Mandar una solicitud a soporte', act_tn_support_reply: 'Contestar a soporte',
         act_tn_support_resolved: 'Marcar una solicitud de soporte como resuelta', act_tn_support_reopened: 'Volver a abrir una solicitud de soporte', act_tn_chk_team_invite: 'Invitar a alguien a un grupo del Checador', act_tn_chk_team_removed: 'Quitar a alguien de un grupo del Checador',
         act_tn_conn_thread: 'Conversaciones con un negocio', act_tn_conn_ack: 'Dar «Enterado» a un comunicado', act_tn_chk_team_group: 'Crear o cambiar un grupo del Checador',
     },
@@ -50,7 +50,7 @@ const TXT = {
         m_pf_rec: 'Opens the screen where you choose which activity to see just once.', m_pf_rec_e: 'So your Activity does not fill up with the same thing.',
         act_tn_notes_item: 'Create or change notes, lists and plans', act_tn_cal_event: 'Create or change Calendar events', act_tn_chk_punch: 'Time clock: in, out and breaks', act_tn_tip_useful: 'Mark “It helped me” on a tip',
         act_tn_learn_seen: 'Videos you marked as watched', act_tn_biz_linked: 'Link your account with a business', act_tn_service_trial: 'Start the trial of a service', act_tn_service_contact: 'Leave your contact for a service',
-        act_tn_service_contact_removed: 'Remove your contact from a service', act_tn_service_proof: 'Send the payment receipt of a service', act_tn_support_sent: 'Send a request to support', act_tn_support_reply: 'Reply to support',
+        act_tn_service_contact_removed: 'Remove your contact from a service', act_tn_service_proof: 'Send the payment receipt of a service', act_tn_service_soon_notify: 'Ask to be told when a service opens', act_tn_service_soon_unnotify: 'Remove the alert for when a service opens', act_tn_support_sent: 'Send a request to support', act_tn_support_reply: 'Reply to support',
         act_tn_support_resolved: 'Mark a support request as solved', act_tn_support_reopened: 'Reopen a support request', act_tn_chk_team_invite: 'Invite someone to a Time clock group', act_tn_chk_team_removed: 'Remove someone from a Time clock group',
         act_tn_conn_thread: 'Conversations with a business', act_tn_conn_ack: 'Tap “Noted” on an announcement', act_tn_chk_team_group: 'Create or change a Time clock group',
     },

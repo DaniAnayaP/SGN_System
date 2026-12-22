@@ -210,6 +210,9 @@ R('POST', /^\/umbral\/([a-z]+)\/request$/, 'service_request', 'acct', { when: (r
 R('POST', /^\/umbral\/([a-z]+)\/contact$/, 'service_contact', 'acct', { when: (req, res, m) => SERVICE_KEYS.includes(m[1]), dyn: svcOf });
 R('DELETE', /^\/umbral\/([a-z]+)\/contact$/, 'service_contact_removed', 'acct', { when: (req, res, m) => SERVICE_KEYS.includes(m[1]), dyn: svcOf });
 R('PUT', /^\/umbral\/([a-z]+)\/proof$/, 'service_proof', 'acct', { when: (req, res, m) => SERVICE_KEYS.includes(m[1]), dyn: svcOf });
+// «Avísame cuando esté» de Próximamente (2026-12-22): pedir el aviso y quitarlo; no deja otra huella (solo el servicio, nunca más)
+R('POST', /^\/soon\/([a-z]+)\/notify$/, 'service_soon_notify', 'acct', { when: (req, res, m) => SERVICE_KEYS.includes(m[1]), dyn: svcOf });
+R('DELETE', /^\/soon\/([a-z]+)\/notify$/, 'service_soon_unnotify', 'acct', { when: (req, res, m) => SERVICE_KEYS.includes(m[1]), dyn: svcOf });
 R('POST', /^\/classes$/, 'class_added', 'biz', { body: { name: 'name' } });
 R('PUT', /^\/classes\/(\d+)$/, 'class_edited', 'biz', { label: { name: ['class', 1] } });
 R('DELETE', /^\/classes\/(\d+)$/, 'class_deleted', 'biz', { label: { name: ['class', 1] }, pre: true });

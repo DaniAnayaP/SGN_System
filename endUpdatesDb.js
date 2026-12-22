@@ -683,6 +683,18 @@ const SEEDS = [
             en: ['You see first what cannot wait.', 'You filter today by Urgent, Important or Not important with one tap.', 'If you do not agree with the importance Umbral chose, you change it with the “⋮”.', 'Your payments, appointments, events, dated notes and special dates are in one place.', 'Nothing you used to see on Home was lost: it only moved.'],
         },
     },
+    {
+        key: 'umbral-proximamente-fichas-2026-12-22', authorizedAt: '2026-12-22T22:00:00Z', liveAt: '2026-12-22T22:05:00Z', scopes: ['app2'],
+        title: { es: 'Próximamente ahora con logo: toca un servicio y mira qué es y qué te dará', en: 'Coming soon now with a logo: tap a service and see what it is and what you will get' },
+        what: {
+            es: 'Al final del Inicio, «Próximamente» ahora muestra el logo de cada servicio que aún no abre, en fichas chicas. Toca una ficha y se abre «Qué es»: de qué se trata, sus beneficios y cuándo llega. La misma pantalla se abre desde la tarjeta «Próximamente» de Servicios. Si quieres, toca «Avísame cuando esté»: solo se guarda que quieres el aviso y, cuando el servicio abra, te lo decimos en la campana, una sola vez. Lo puedes quitar cuando quieras.',
+            en: 'At the bottom of Home, “Coming soon” now shows the logo of each service that is not open yet, as small cards. Tap a card and “What it is” opens: what it is about, its benefits and when it arrives. The same screen opens from the “Coming soon” card in Services. If you like, tap “Tell me when it is ready”: we only save that you want the alert and, when the service opens, we tell you in the bell, just once. You can remove it any time.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo qué servicios vienen en camino.', 'Un toque y sabes qué es cada uno y qué te dará.', 'Pides el aviso sin dar ningún dato más.', 'Quitas el aviso cuando quieras.'],
+            en: ['You see at a glance which services are on their way.', 'One tap and you know what each one is and what you will get.', 'You ask for the alert without giving any more data.', 'You can remove the alert any time.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

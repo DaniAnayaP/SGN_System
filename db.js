@@ -15747,6 +15747,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-updates', apartadoId: 'tabla',
         columns: ['authorizedAt', 'authorizedBy', 'change', 'scopes', 'status'],
     },
+    // «Servicios próximos» de UMBRAL (2026-12-22): los textos de «Qué es» de cada servicio que aún no abre (el orden de las columnas es el de SaasAdminCatalog.js)
+    'servicios-proximos': {
+        screenItemId: 'saas-soon', apartadoId: 'tabla',
+        columns: ['service', 'whatEs', 'whatEn', 'benefitsEs', 'benefitsEn', 'whenEs', 'whenEn', 'shown', 'status'],
+    },
     // Registro del sistema de SGN (2026-12-22): una fila por parte del sistema (el orden de las columnas es el de SaasAdminCatalog.js)
     'registro-sistema': {
         screenItemId: 'saas-dev-registry', apartadoId: 'tabla',
@@ -27907,6 +27912,8 @@ const endActivity = require('./endActivityDb')(db);
 const endActivityPrefs = require('./endActivityPrefsDb')(db, { endPersons });
 // Inicio de Umbral: Hoy · Mañana · Lo próximo (Daniel, 2026-12-22): la importancia que la persona elige con el «⋮» de cada renglón (ec_person_priority_marks; se borra con la cuenta). La prioridad automática se calcula en el teléfono (public/mi-prio.js).
 const endPriority = require('./endPriorityDb')(db, { endPersons });
+// «Próximamente» con fichas y pantalla «Qué es» (Daniel, 2026-12-22): los textos que SGN escribe de cada servicio que aún no abre (umbral_soon_texts) y el «Avísame cuando esté» de cada persona (ec_person_soon_notify; se borra con la cuenta).
+const endSoon = require('./endSoonDb')(db, { endPersons, endUmbral });
 
 // Sesión única por cuenta (Daniel, 2026-12-10): tablas user_sessions y user_session_events y sus funciones viven en userSessionsDb.js. Los topes de vida de la sesión (8 h sin actividad, 24 h en total) son los mismos de
 // SESSION_TTL_SECONDS / SESSION_MAX_SECONDS de server.js; server.js revisa al arrancar que coincidan.
@@ -27918,7 +27925,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endDevRegistry, endDevTree, endDevNotes, endDevMap, endCustomers, endPersons, endActivityPrefs, endPriority, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorTeam, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endDevRegistry, endDevTree, endDevNotes, endDevMap, endCustomers, endPersons, endActivityPrefs, endPriority, endSoon, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorTeam, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

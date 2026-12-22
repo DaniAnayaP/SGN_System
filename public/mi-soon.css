@@ -1,0 +1,44 @@
+/* «Próximamente» (App 2, Umbral): la pantalla «Qué es» de un servicio que aún no abre y las fichas chicas del Inicio (Daniel, 2026-12-22). El color de cada servicio llega en --svc. */
+.soon-sheet { --soon-acc: var(--mi-primary-text, var(--mi-primary)); display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
+:root[data-theme="dark"] .soon-sheet { --soon-acc: var(--mi-primary-text, color-mix(in srgb, var(--mi-primary) 55%, #fff)); }
+.soon-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 1.2rem 1rem .8rem; display: grid; grid-auto-rows: max-content; gap: .85rem; align-content: start; }
+.soon-hd { display: grid; justify-items: center; gap: .45rem; text-align: center; }
+.soon-hd h2 { margin: 0; font-size: 1.3rem; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.soon-logo .mi-svc-logo { width: 4.2rem; height: 4.2rem; border-radius: 20px; background: var(--svc, var(--mi-primary)); background: linear-gradient(150deg, color-mix(in srgb, var(--svc, var(--mi-primary)) 76%, #fff), var(--svc, var(--mi-primary))); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 6px 14px rgba(20, 30, 40, .18); }
+.soon-logo .mi-svc-logo svg { width: 2.2rem; height: 2.2rem; }
+.soon-tag { margin: 0; display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .7rem; border-radius: 99px; background: var(--mi-soft); color: var(--mi-text); font-size: .8rem; font-weight: 800; border: 1px solid var(--mi-line); }
+.soon-tag svg { width: .95rem; height: .95rem; color: var(--mi-muted); }
+.soon-sec { display: grid; gap: .3rem; }
+.soon-sec h3 { margin: 0; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--mi-muted); }
+.soon-sec p { margin: 0; font-size: .98rem; line-height: 1.45; overflow-wrap: anywhere; }
+.soon-what { font-weight: 700; }
+.soon-ben { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.soon-ben li { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: .55rem; align-items: start; font-size: .95rem; line-height: 1.4; overflow-wrap: anywhere; }
+.soon-bi { width: 1.4rem; height: 1.4rem; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--mi-ok) 16%, var(--mi-card)); color: var(--mi-ok); }
+.soon-bi svg { width: .8rem; height: .8rem; }
+.soon-legend { margin: 0; padding: .7rem .8rem; border-radius: 12px; background: var(--mi-soft); font-weight: 700; text-align: center; }
+.soon-nouse { margin: 0; display: flex; align-items: center; gap: .55rem; background: var(--mi-soft); border-radius: 12px; padding: .6rem .7rem; font-size: .82rem; color: var(--mi-muted); }
+.soon-nouse svg { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; }
+.soon-foot { flex: 0 0 auto; display: grid; gap: .25rem; padding: .7rem 1rem calc(.9rem + env(safe-area-inset-bottom)); background: var(--mi-card); border-top: 1px solid var(--mi-line); }
+.soon-btn { min-height: 46px; padding: .5rem 1rem; font-size: .95rem; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
+.soon-btn svg { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; }
+.soon-foot .soon-btn.block { width: 100%; }
+.soon-link { min-height: 44px; width: 100%; padding: 0 .7rem; border: 0; background: transparent; color: var(--soon-acc); font-weight: 800; font-size: .9rem; border-radius: 12px; cursor: pointer; }
+.soon-link:disabled, .soon-btn:disabled { opacity: .6; cursor: default; }
+.soon-privacy { margin: 0; text-align: center; font-size: .78rem; color: var(--mi-muted); }
+.soon-ok { margin: 0; display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .65rem .8rem; border-radius: 12px; background: color-mix(in srgb, var(--mi-ok) 14%, var(--mi-card)); color: var(--mi-text); font-weight: 700; font-size: .92rem; text-align: left; }
+.soon-ok svg { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; color: var(--mi-ok); }
+.soon-btn:focus-visible, .soon-link:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .soon-sheet, .soon-btn, .soon-link { transition: none; animation: none; } }
+
+/* las fichas chicas del Inicio (las dibuja mi-home.js) */
+.hm-soonrow { display: grid; gap: .35rem; margin: .15rem 0 0; }
+.hm-soonlbl { color: var(--mi-muted); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; margin: 0 .25rem; display: inline-flex; align-items: center; gap: .3rem; }
+.hm-soonlbl svg { width: .85rem; height: .85rem; }
+.hm-soonchips { display: flex; gap: .45rem; overflow-x: auto; padding: .15rem .1rem .35rem; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.hm-soonchip { flex: 0 0 auto; scroll-snap-align: start; display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: .25rem .8rem .25rem .3rem; border-radius: 99px; border: 1px dashed color-mix(in srgb, var(--svc, var(--mi-primary)) 55%, var(--mi-line)); background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.hm-soonchip:hover { background: var(--mi-soft); }
+.hm-soonchip:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.hm-soonico { width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; background: var(--svc, var(--mi-primary)); color: #fff; flex: 0 0 auto; }
+.hm-soonico svg { width: 1.05rem; height: 1.05rem; }
+@media (max-width: 22rem) { .hm-soonchip { padding-right: .65rem; font-size: .8rem; } }

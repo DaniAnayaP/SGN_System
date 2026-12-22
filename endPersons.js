@@ -208,7 +208,7 @@ const PUSH_MODES = ['full', 'one', 'none'];
 const PUSH_MODE_DEFAULT = 'one';
 const PUSH_TYPES = ['appt', 'space', 'learn', 'invoice', 'support', 'offer', 'news', 'calendar', 'notes', 'training', 'connect']; // «connect» = Conecta (2026-12-21): mensajes de un negocio y comunicados; «Nada en la pantalla» lo calla del todo, y cuánto dice cada conversación se elige en su chat · «training» = Capacitación (2026-12-21): una invitación a un plan, o que alguien aceptó / terminó el tuyo · «support»: lo que soporte de SGN contestó a una solicitud (Pedir soporte, 2026-12-14) · «offer» = promociones de sus aliados y «news» = Novedades (frase del día y celebraciones; 2026-12-17)
 // De qué TIPO de aviso del teléfono es un aviso de la campana: las frases y las celebraciones son «news»; lo demás, su propia fuente
-const pushTypeOf = (n) => (n && (n.source === 'phrase' || n.source === 'dates') ? 'news' : n && n.source);
+const pushTypeOf = (n) => (n && (n.source === 'phrase' || n.source === 'dates' || n.source === 'soon') ? 'news' : n && n.source); // «soon» (Próximamente: «ya abrió lo que pediste») cuenta como Novedades
 const PUSH_QUIET_DEFAULT = { on: true, from: '22:00', to: '07:00' };
 const PUSH_DEVICES_MAX = 5;                   // aparatos con avisos activos a la vez (se quitan los más viejos)
 const validHm = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
