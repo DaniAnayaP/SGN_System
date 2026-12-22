@@ -265,7 +265,7 @@ module.exports = function registerChecadorRoutes(app, deps) {
         return ok({ ok: true });
     }
     const core = { abilitiesOf, state: mineView, punch: minePunch, undo: mineUndo, consent: mineConsent, days: mineDays, where: mineWhere, tt: mineTt, ttCreate: mineTtCreate, ttCancel: mineTtCancel };
-    bridge.set({ ...core, user: (u) => ({ id: u.id, name: u.name, clientId: u.clientId, isClientAdmin: !!u.isClientAdmin, isTest: !!u.isTest, by: `${u.name} · Umbral` }), isOn: () => chk.isEnabled() });
+    bridge.set({ ...core, user: (u) => ({ id: u.id, name: u.name, clientId: u.clientId, isClientAdmin: !!u.isClientAdmin, isTest: !!u.isTest, by: `${u.name} · Umbral` }), isOn: () => chk.isEnabled() && chk.cryptoReady() });
 
     // ---- la persona, con su sesión de la Web / App 1 ----
     app.get('/api/business/checador/mine/state', requireAuth, (req, res) => send(res, core.state(userOf(req), req.query, enOf(req))));
