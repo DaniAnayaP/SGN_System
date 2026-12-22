@@ -3286,6 +3286,9 @@ for (const [col, ddl] of [['custom_name', "TEXT NOT NULL DEFAULT ''"], ['model_n
     ['depth_cm', 'REAL NOT NULL DEFAULT 0'], ['weight_kg', 'REAL NOT NULL DEFAULT 0'], ['volume_m3', 'REAL NOT NULL DEFAULT 0'], ['needs_serial', 'INTEGER NOT NULL DEFAULT 1'],
     // Apariencia del MODELO en el Layout (2026-11-13, Daniel: «que se elija conforme el modelo cómo se verá en el layout»): '' = la del Tipo (como se dibujaba hasta hoy); si no, una de las apariencias de ese tipo (ver ASSET_LOOKS en server.js).
     ['look', "TEXT NOT NULL DEFAULT ''"],
+    // Repisas y puerta de cristal del MODELO de un refrigerador o cámara fría (2026-12-23): cuántas repisas tiene por dentro (de abajo hacia arriba; 4 por omisión, sugerencia nuestra) y si su puerta es de cristal (se ve adentro en el 3D). Solo las llevan los modelos
+    // de un Tipo de uso Frío que no es sensor; los activos de ese modelo las heredan (no se capturan activo por activo).
+    ['shelves', 'INTEGER NOT NULL DEFAULT 4'], ['glass_door', 'INTEGER NOT NULL DEFAULT 0'],
     // Calibración (2026-11-13): needs_calibration es del TIPO (1 = sus activos llevan calibración: los sensores; 0 = no) y calibration_months es del MODELO (cada cuántos meses se vuelve a calibrar; con él se propone la fecha de vencimiento).
     ['needs_calibration', 'INTEGER NOT NULL DEFAULT 0'], ['calibration_months', 'INTEGER NOT NULL DEFAULT 0'],
     // Criterios y avisos de activos (2026-11-13): del catálogo «Qué se mide» (activos-criterios): unit = su unidad (°C, %, kg, h) y builtin_key = a cuál de los de fábrica corresponde ('' = lo creó la empresa); kind = cómo se limita
@@ -11596,6 +11599,8 @@ const ARTICLE_CATEGORY_EXTRA_FIELDS = {
         volume: { column: 'volume_m3', fieldKey: 'main.colActModVolumen' },
         look: { column: 'look', fieldKey: 'main.colActModApariencia' },
         calibrationMonths: { column: 'calibration_months', fieldKey: 'main.colActModVigenciaCal' },
+        shelves: { column: 'shelves', fieldKey: 'main.colActModRepisas' },
+        glassDoor: { column: 'glass_door', fieldKey: 'main.colActModCristal' },
         criteriaIds: { column: 'criteria_ids', fieldKey: 'main.colActModCriterios' },
         avisoIds: { column: 'aviso_ids', fieldKey: 'main.colActModAvisos' },
     },
@@ -11630,7 +11635,7 @@ function articleCategoryPatchableFields(categoryType) {
 }
 const ARTICLE_CATEGORY_UPDATE_COLUMNS = { ...ARTICLE_CATEGORY_PATCHABLE_FIELDS, parentId: { column: 'parent_id' }, kind: { column: 'kind' }, locations: { column: 'locations' }, classificationIds: { column: 'classification_ids' }, widthM: { column: 'width_m' }, lengthM: { column: 'length_m' }, heightM: { column: 'height_m' }, letter: { column: 'letter' },
     needsSerial: { column: 'needs_serial' }, customName: { column: 'custom_name' }, modelNumber: { column: 'model_number' }, shape: { column: 'shape' }, height: { column: 'height_cm' }, length: { column: 'length_cm' }, depth: { column: 'depth_cm' },
-    weight: { column: 'weight_kg' }, volume: { column: 'volume_m3' }, look: { column: 'look' }, needsCalibration: { column: 'needs_calibration' }, calibrationMonths: { column: 'calibration_months' },
+    weight: { column: 'weight_kg' }, volume: { column: 'volume_m3' }, look: { column: 'look' }, needsCalibration: { column: 'needs_calibration' }, calibrationMonths: { column: 'calibration_months' }, shelves: { column: 'shelves' }, glassDoor: { column: 'glass_door' },
     unit: { column: 'unit' }, criteriaIds: { column: 'criteria_ids' }, avisoIds: { column: 'aviso_ids' }, usage: { column: 'use_kind' },
     firstResponseMin: { column: 'first_response_min' }, evidenceIds: { column: 'evidence_ids' } };
 
@@ -15717,6 +15722,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
     'frases-umbral': {
         screenItemId: 'saas-phrases', apartadoId: 'tabla',
         columns: ['text', 'when', 'status', 'origin'],
+    },
+    // Fichas de acceso de SGN (2026-12-23): una fila por pantalla con su ficha y sus 15 preguntas (el orden de las columnas es el de SaasAdminCatalog.js)
+    'fichas-acceso-saas': {
+        screenItemId: 'saas-eval-sheets', apartadoId: 'tabla',
+        columns: ['screen', 'summary', 'questions', 'status'],
     },
     // Actualizaciones del sistema de SGN (2026-12-20): una fila por cambio puesto en producción (el orden de las columnas es el de SaasAdminCatalog.js)
     'actualizaciones-sistema': {
@@ -25430,7 +25440,14 @@ function getUserEffectiveGrantsRaw(userId) {
 // sigue guardado (los editores lo muestran y se puede quitar) pero no vale. Es el único punto por el que pasa toda comprobación de acceso y el
 // menú. No se filtra a las cuentas del equipo SaaS (sin cliente) ni al administrador del cliente: su acceso lo da ser administrador, no una
 // lista (con la lista vacía el administrador pasa a "sin restricciones"; filtrarlo ahí le SUBIRÍA el acceso, no se lo bajaría).
-function getUserEffectiveGrants(userId) {
+// Material de apoyo › Evaluación (2026-12-23; materialEvalDb.js): lo que tiene bloqueado una persona por una evaluación OBLIGATORIA sin aprobar se le quita aquí, en el único punto por el que pasan las comprobaciones y el menú.
+// Apagado (por omisión) o sin nada pendiente = la misma lista, sin tocarla. `{ ignoreEvalLocks: true }` devuelve lo que la persona tiene guardado (la vista de SGN sobre sus accesos).
+function evalLocked(userId, grants, opts) {
+    if (!matEval || (opts && opts.ignoreEvalLocks)) return grants;
+    const lock = matEval.lockFor(userId);
+    return lock ? matEval.applyLocks(grants, lock) : grants;
+}
+function getUserEffectiveGrants(userId, opts) {
     const combined = applyUserExclusions(getUserEffectiveGrantsRaw(userId), getUserExclusions(userId)); // lo que se le quitó a esta persona no vale
     const account = db.prepare('SELECT client_id AS clientId, is_client_admin AS isClientAdmin, is_test_account AS isTest FROM users WHERE id = ?').get(userId);
     if (!account || !account.clientId || account.isClientAdmin) return combined;
@@ -25439,7 +25456,7 @@ function getUserEffectiveGrants(userId) {
     // Los centros de su asignación se suman ANTES de los límites (así también pasan por el Estatus) y la asignación los recorta DESPUÉS (lo que el Rol da de más y no está asignado no vale).
     const assignment = hrWorkerAssignmentOf(userId);
     const withAssigned = assignment ? addHrAssignedCenterGrants(combined, assignment) : combined;
-    return applyHrAssignmentLimits(userId, withAssigned.filter((g) => limitKindsForGrant(g, ctx, visible, !!account.isTest).length === 0), assignment);
+    return evalLocked(userId, applyHrAssignmentLimits(userId, withAssigned.filter((g) => limitKindsForGrant(g, ctx, visible, !!account.isTest).length === 0), assignment), opts);
 }
 
 // Lo asignado en «Asignación a laborar» (Mi Recurso Humano) es lo que HABILITA a la persona: un centro de costos que no tiene asignado no vale aunque su Rol se lo dé (el Rol dice qué puede hacer y la asignación, dónde); los departamentos y las áreas, en cambio, solo LIMITAN cuando se eligen (sin elegir valen los del árbol).
@@ -27483,6 +27500,8 @@ function seedAssetModelLeaves() {
     if (fijos) seedLeavesForScreenHolders('seed-activos-modelos-apariencia-v1', fijos, levels.map((level) => `${fijos.submenuPrefix}/colActModApariencia/${level}`), 'the asset model look column', { contractOnly: true });
     // La columna «Fotos» del catálogo de modelos (2026-11-13): subir, cambiar y quitar las fotos de las 6 caras; solo en lo contratado (escribe datos: quién la recibe lo decide el administrador desde el árbol).
     if (fijos) seedLeavesForScreenHolders('seed-activos-modelos-fotos-v1', fijos, levels.map((level) => `${fijos.submenuPrefix}/colActModFotos/${level}`), 'the asset model photos column', { contractOnly: true });
+    // Las columnas «Repisas» y «Puerta de cristal» del catálogo de modelos (2026-12-23): escriben datos; solo en lo contratado y el administrador del cliente las reparte desde el árbol.
+    if (fijos) seedLeavesForScreenHolders('seed-activos-modelos-repisas-v1', fijos, ['colActModRepisas', 'colActModCristal'].flatMap((col) => levels.map((level) => `${fijos.submenuPrefix}/${col}/${level}`)), 'the asset model shelves and glass door columns', { contractOnly: true });
 }
 
 // Gestión > Activos (2026-11-12): la pantalla nueva y su botón Editar los reciben, una sola vez, quienes ya tienen la pantalla Alta Activos (como Códigos y Edición Código con Alta Artículos).
@@ -27818,6 +27837,8 @@ const endUpdates = require('./endUpdatesDb')(db);
 const endTips = require('./endTipsDb')(db);
 // Frases (Daniel, 2026-12-21; construido 2026-12-22): el catálogo de frases, poemas y poesía por autor y por todo lo que se pueda categorizar, y la frase del día que sale de él; ver endFrasesDb.js. El catálogo es configuración de SGN (el Reinicio lo conserva); lo que cada persona guarda es de ella.
 const endFrases = require('./endFrasesDb')(db, { phrases: endPhrases });
+// Material de apoyo › Evaluación de 15 preguntas (Daniel, 2026-12-02; construido 2026-12-23, APAGADA por omisión): las fichas que escribe SGN, lo que cada persona debe revisar y el bloqueo de lo obligatorio; ver materialEvalDb.js. `var` a propósito: getUserEffectiveGrants la lee y se puede llamar antes de esta línea.
+var matEval = require('./materialEvalDb')(db, { rootDir: __dirname }); // eslint-disable-line no-var
 // «Mis fechas» del EQUIPO (Daniel, 2026-12-17): las fechas propias y el interruptor de festivas de quien usa el sistema por dentro (equipo de SGN y usuarios de cada negocio; App 1 y Web). Son capturas del usuario: el Reinicio las borra; ver endDatesUsersDb.js.
 const endDatesUsers = require('./endDatesUsersDb')(db, { dates: endDates });
 // Fechas celebres como un ESTILO del sistema + «Frase del día» (Daniel, 2026-12-21): lo que decide cada negocio (su administrador) y cada persona; el calendario es de SGN. Ver endCelebrationDb.js. Son ajustes del negocio y de la persona: el Reinicio los borra con ellos.
@@ -27842,7 +27863,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endCustomers, endPersons, endFinance, endFrases, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endCustomers, endPersons, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

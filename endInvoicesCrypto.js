@@ -20,6 +20,7 @@ const PLAN = [
     { table: 'ec_inv_rules', label: 'rules', text: ['card_alias'], blind: [] },
     { table: 'ec_inv_log', label: 'log', text: ['detail'], blind: [] },
     { table: 'ec_inv_mail_req', label: 'mail', text: ['to_email', 'reply_email'], blind: [] }, // pieza 3: el correo del comercio y el correo donde la persona recibe la factura
+    { table: 'ec_inv_wa_req', label: 'wa', text: ['to_phone', 'reply_email'], blind: [] }, // pieza 6: el WhatsApp del comercio y el correo donde la persona recibe la factura (lo que va por WhatsApp de SGN)
     { table: 'ec_inv_csf_versions', label: 'csf', text: ['data'], blind: [{ col: 'data_idx', from: 'data', scope: 'csf', norm: csfDb.canonText }] }, // el registro de la constancia: todos sus datos (JSON) y la huella ciega de su contenido
     { table: 'ec_inv_projects', label: 'projects', text: ['name', 'note'], blind: [{ col: 'name_key', from: 'name', scope: 'project', norm: iv.merchantKey }] }, // Proyectos (2026-12-22): su nombre y su nota; la llave ciega del nombre es única por persona y empresa
     { table: 'ec_inv_trips', label: 'trips', text: ['name', 'note'], blind: [{ col: 'name_key', from: 'name', scope: 'trip', norm: iv.merchantKey }] }, // Viajes: su nombre y su nota; la llave ciega del nombre es única por proyecto

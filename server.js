@@ -416,6 +416,7 @@ const {
     clientLayoutAccess,
     resolveClientLayoutAuthorizer,
     getUserEffectiveGrantsRaw,
+    matEval,
     listClientColorTargets,
     getJobPositionByIdAnyClient,
     hasRecentScreenAccessDeniedAlert,
@@ -5229,6 +5230,8 @@ require('./endAdvanceBusinessRoutes')(app, {
 const invoicesAdmin = require('./endInvoicesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endInvoices: require('./db').endInvoices });
 // Pieza 3 (pedir la factura por correo, APAGADO por omisión): el reloj que manda la cola de salida y los recordatorios a los 3 y 7 días. Sin proveedor de correo o con un interruptor cerrado no manda nada (endInvoicesMailDb.js).
 require('./db').endInvoices.mailStartScheduler(Number(process.env.SGN_INV_MAIL_TICK_MS) || 60000);
+// Pieza 6 (pedir la factura por WhatsApp, APAGADO por omisión y SIN proveedor de mensajes): el mismo reloj para la parte «que SGN lo mande». Sin proveedor (MSG_TRANSPORT) o con un interruptor cerrado no manda nada (endInvoicesWaDb.js).
+require('./db').endInvoices.waStartScheduler(Number(process.env.SGN_INV_WA_TICK_MS) || 60000);
 // --- Oportunidades · Préstamos con un prestamista aliado (Daniel, 2026-12-12), pieza 3: la pantalla «Préstamos con aliados» del equipo de SGN (Servicio a Cliente): el interruptor, los niveles, los aliados y lo que el aliado le dice a SGN (revisar, aprobar, depósito, pagos). Todo vive en endLoanAdmin.js; la sección de la persona (/api/public/mi/loan) en endLoanRoutes.js, que registra endPersonsRoutes.js.
 const loansAdmin = require('./endLoanAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endLoan: require('./db').endLoan, endOpportunities: require('./db').endOpportunities });
 // --- Mi cartera · Aprender (Daniel, 2026-12-12), pieza 3: videos y guías (solo ENLACES) que el negocio publica para sus clientes. La pantalla del equipo de SGN (el interruptor, el tope y totales anónimos por mes) vive en endLearnAdmin.js; la pantalla
@@ -5263,6 +5266,9 @@ const systemUpdates = require('./endUpdatesAdmin')(app, { requireAuth, requireAd
 const umbralTips = require('./endTipsAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endTips: require('./db').endTips });
 // --- UMBRAL (Daniel, 2026-12-21; construido 2026-12-22): «Frases» de SGN (el catálogo de frases, poemas y poesía y sus autores; lo que entra de Excel nace «Por revisar»); ver endFrasesAdmin.js. Dos hojas: saas-frases-catalog (a0 crear y editar, a1 publicar y retirar, a2 eliminar, a3 importar de Excel) y saas-frases-authors (a0 crear y editar autores, a1 eliminar autores).
 const umbralFrases = require('./endFrasesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endFrases: require('./db').endFrases });
+// --- Material de apoyo › Evaluación de 15 preguntas (Daniel, 2026-12-02; construido 2026-12-23, APAGADA por omisión): «Fichas de acceso» de SGN (la ficha y las 15 preguntas de cada pantalla, escritas una sola vez para todas las compañías) y las rutas de cada persona y de la administración de su compañía; ver materialEvalAdmin.js, materialEvalRoutes.js y materialEvalDb.js. Una hoja SaaS: saas-eval-sheets (a0 crear y editar, a1 publicar y retirar, a2 eliminar, a3 encender y apagar).
+const materialEvalAdmin = require('./materialEvalAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, matEval });
+require('./materialEvalRoutes')(app, { requireAuth, requireClientAdmin, rateLimit, getUserById, getUserEffectiveGrantsRaw, changedByLabel, matEval });
 const umbralProspects = require('./endUmbralProspectsAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endUmbralProspects: require('./db').endUmbralProspects });
 // --- Cobro, PIEZA 2 (Daniel, 2026-12-13): la pantalla «Lista de precios» de SGN (un precio por apartado, la moneda y la cuota por cliente final; todo nace «sin definir») y el ESTADO DE CUENTA mensual de un negocio, visto por SGN (Nuestros Clientes) y
 // por la administración del propio negocio. Los datos y el cálculo viven en billingDb.js y las rutas en billingRoutes.js. SGN no guarda tarjetas ni mueve dinero: solo calcula lo que se le cobrará al negocio.
@@ -5864,7 +5870,7 @@ app.get('/api/admin/clients/:id/business-users/:userId/access', requireAuth, req
     res.json({
         jobPositionGrants: getUserJobPositionGrants(req.params.userId),
         extraGrants: getUserGrants(req.params.userId),
-        effectiveGrants: getUserEffectiveGrants(req.params.userId),
+        effectiveGrants: getUserEffectiveGrants(req.params.userId, { ignoreEvalLocks: true }), // lo que la persona tiene dado, aunque hoy una evaluación obligatoria le bloquee algo
     });
 });
 
@@ -6643,7 +6649,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['checador-saas', 'frases-umbral', 'frases-catalogo-umbral', 'frases-autores-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
+const SAAS_TABLE_CHANGES_KEYS = ['checador-saas', 'fichas-acceso-saas', 'frases-umbral', 'frases-catalogo-umbral', 'frases-autores-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
@@ -6684,6 +6690,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (req.params.tableKey === umbralPhrases.TABLE_KEY && !umbralPhrases.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a las Frases del día.' });
     // el historial de las Frases de UMBRAL (quién escribió, importó, publicó o retiró un texto y quién cambió un autor) solo lo lee quien ve la pantalla de ESA tabla (el catálogo o los autores)
     if (umbralFrases.TABLE_KEYS.includes(req.params.tableKey) && !umbralFrases.hasScreenFor(req, req.params.tableKey)) return res.status(403).json({ message: 'No tienes acceso a las Frases.' });
+    // el historial de las Fichas de acceso (quién escribió, publicó o quitó una ficha y quién encendió las evaluaciones) solo lo lee quien ve esa pantalla
+    if (req.params.tableKey === materialEvalAdmin.TABLE_KEY && !materialEvalAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a las Fichas de acceso.' });
     // el historial de las Actualizaciones del sistema (quién anotó, autorizó, puso en producción o revirtió un cambio) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === systemUpdates.TABLE_KEY && !systemUpdates.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a las Actualizaciones del sistema.' });
     // el historial de los Consejos de Sobremesa (quién escribió, revisó, publicó o retiró un consejo y quién abrió o cerró el servicio) solo lo lee quien ve esa pantalla
@@ -8824,6 +8832,8 @@ app.put('/api/business/users/:id/grants', requireAuth, requireClientAdmin, (req,
     if (error) return res.status(400).json({ message: error });
     const grantsBefore = getUserGrants(req.params.id);
     if (rejectUncontractedNewGrants(res, req.user.clientId, grantsBefore, grants)) return;
+    // Evaluación de 15 preguntas (apagada por omisión): las pantallas que esta persona ya tenía, para saber cuáles son NUEVAS al guardar
+    const evalHeldBefore = matEval.enabled() ? matEval.screensHeldBy(getUserEffectiveGrants(req.params.id, { ignoreEvalLocks: true })) : null;
     // Las exclusiones que van a quedar: las que llegan (la lista completa) o, sin ellas, las guardadas. Se revisan antes de guardar nada porque lo que se le quita a esta persona cambia lo que cuenta como lo que ya tiene.
     const sendsExclusions = !!(req.body && Object.prototype.hasOwnProperty.call(req.body, 'exclusions'));
     let exclusionsAfter = getUserExclusions(req.params.id);
@@ -8857,7 +8867,13 @@ app.put('/api/business/users/:id/grants', requireAuth, requireClientAdmin, (req,
         logBusinessChange(req, 'usuarios', user.id, user.name || user.username, 'business.historyExtraGrants', grantsBefore.length, savedGrants.length);
         notifyAccessChange({ req, affectedUsers: [{ id: user.id, name: user.name || user.username }], scopeKind: 'usuario', before: grantsBefore, after: savedGrants });
     }
-    res.json({ grants: savedGrants, exclusions: getUserExclusions(req.params.id).exclude, dropped: summarizeDroppedGrants(limited.dropped), autoEnabled: auto.autoEnabled, blocked: auto.blocked });
+    // Evaluación de 15 preguntas: lo nuevo que ya tiene ficha publicada queda como revisión «recomendada» y se le pregunta a quien da el acceso si la hace obligatoria (evalAsk; vacío si está apagada)
+    let evalAsk = [];
+    if (evalHeldBefore) {
+        const evalHeldAfter = matEval.screensHeldBy(getUserEffectiveGrants(req.params.id, { ignoreEvalLocks: true }));
+        evalAsk = matEval.offerFor({ clientId: req.user.clientId, userId: Number(req.params.id), hrefs: [...evalHeldAfter].filter((h) => !evalHeldBefore.has(h)), actor: changedByLabel(req) });
+    }
+    res.json({ grants: savedGrants, exclusions: getUserExclusions(req.params.id).exclude, dropped: summarizeDroppedGrants(limited.dropped), autoEnabled: auto.autoEnabled, blocked: auto.blocked, evalAsk });
 });
 
 // Per-node "Cambios" for the tree above -- same reasoning as the client
@@ -19545,8 +19561,9 @@ app.get('/api/business/temperaturas/options', requireAuth, opTemperaturasScreen,
         (row.layout.sensors || []).filter((s) => s && s.code && SENSOR_ID_RE.test(String(s.id || ''))).forEach((s) => {
             const zone = (row.layout.zones || []).find((z) => z.id === s.zoneId) || null;
             // Sensores de frío y de ambiente (2026-11-17): dónde está colocado, para que la App lo diga igual que la Web (sobre una pared —lo de siempre, sin texto—, «En la nave» o «Dentro de F001»).
-            const box = s.place === 'inside' ? (row.layout.spaces || []).find((sp) => sp && sp.id === s.spaceId) : null;
-            points.push({ kind: 'sensor', id: s.id, code: s.code, type: s.type || 'both', locator: [zone && zone.code, s.code].filter(Boolean).join('.'), zoneName: zone ? zone.name : '', footprintCode: '', limits: {}, ...(s.place === 'free' || s.place === 'inside' ? { place: s.place } : {}), ...(box && box.code ? { insideCode: box.code } : {}) });
+            const box = s.place === 'inside' || s.place === 'onAsset' ? (row.layout.spaces || []).find((sp) => sp && sp.id === s.spaceId) : null;
+            // 2026-12-23: la repisa y el lado de un sensor de frío, y la cara del activo donde va uno «Sobre un activo»
+            points.push({ kind: 'sensor', id: s.id, code: s.code, type: s.type || 'both', locator: [zone && zone.code, s.code].filter(Boolean).join('.'), zoneName: zone ? zone.name : '', footprintCode: '', limits: {}, ...(s.place === 'free' || s.place === 'inside' || s.place === 'onAsset' ? { place: s.place } : {}), ...(box && box.code ? { insideCode: box.code } : {}), ...(s.place === 'inside' && Number(s.shelf) > 0 ? { shelf: Math.round(Number(s.shelf)), ...(s.shelfSide ? { side: s.shelfSide } : {}) } : {}), ...(s.place === 'onAsset' && s.face ? { face: s.face } : {}) });
         });
         pointsByCenter[cc] = points;
         const last = {};
@@ -23131,6 +23148,20 @@ function prepareAssetModelPatch(req, categoryType, existing, patch) {
         if (!Number.isInteger(n) || n < 0 || n > 240) return bad(400, 'La vigencia de calibración son meses completos, de 0 a 240.', 'CAL_MONTHS');
         out.calibrationMonths = n;
     }
+    // «Repisas» y «Puerta de cristal» (2026-12-23): solo las llevan los modelos de un Tipo de uso Frío que no es sensor (refrigeradores y cámaras). Los activos de ese modelo las heredan. Repisas: entero de 1 a LayoutCalc.LIMITS.shelves; no se puede
+    // bajar por debajo de la repisa donde ya hay un sensor colocado en el Layout (primero se mueve el sensor).
+    if (has('shelves') || has('glassDoor')) {
+        const typeRow = existing.parent_id ? getArticleCategoryById(existing.parent_id, req.user.clientId, req.user.isTestAccount) : null;
+        if (!typeRow || typeUsageOf(typeRow) !== 'cold' || typeRow.kind === 'sensor') return bad(400, 'Las repisas y la puerta de cristal solo las llevan los modelos de un tipo de uso Frío (refrigeradores y cámaras frías).', 'SHELVES_TYPE');
+    }
+    if (has('shelves')) {
+        const n = patch.shelves === '' || patch.shelves == null ? NaN : Number(patch.shelves);
+        if (!Number.isInteger(n) || n < 1 || n > LayoutCalc.LIMITS.shelves) return bad(400, `Las repisas son un número entero de 1 a ${LayoutCalc.LIMITS.shelves}.`, 'SHELVES');
+        const used = sensorsAboveShelf(req.user.clientId, existing.id, n);
+        if (used) return bad(409, `Hay ${used === 1 ? 'un sensor colocado' : `${used} sensores colocados`} en una repisa más alta que ${n} en el Layout de activos de este modelo. Muévelos a otra repisa antes de bajar el número de repisas.`, 'SHELVES_IN_USE');
+        out.shelves = n;
+    }
+    if (has('glassDoor')) out.glassDoor = patch.glassDoor === true || patch.glassDoor === 1 || patch.glassDoor === '1' || patch.glassDoor === 'true' ? 1 : 0;
     const shape = has('shape') ? out.shape : existing.shape;
     if (has('volume') && shape !== 'irregular') return bad(400, 'El volumen se calcula solo con las medidas. Solo en la forma Irregular se escribe.', 'VOLUME_CALC');
     if (has('depth') && shape === 'cilindrica') return bad(400, 'En una forma cilíndrica la profundidad es igual al largo (el diámetro).', 'DEPTH_CALC');
@@ -23140,7 +23171,7 @@ function prepareAssetModelPatch(req, categoryType, existing, patch) {
         const changed = ASSET_MODEL_LOCKED_KEYS.filter((key) => has(key) && String(out[key]) !== String(existing[colOf[key]]));
         if (changed.length) return bad(409, `Ya hay ${used === 1 ? 'un activo' : `${used} activos`} con este modelo: su forma, sus medidas y su peso están cerrados. Da de alta otro modelo y deja este como Inactivo.`, 'MODEL_LOCKED');
     }
-    return { patch: out, sanitizers: { shape: (v) => FIXED_ASSET_SHAPE_LABELS[v] || String(v == null ? '' : v), look: (v) => ASSET_LOOK_LABELS[v == null ? '' : v] || String(v), calibrationMonths: (v) => (Number(v) > 0 ? `${Number(v)} meses` : '') } };
+    return { patch: out, sanitizers: { shape: (v) => FIXED_ASSET_SHAPE_LABELS[v] || String(v == null ? '' : v), look: (v) => ASSET_LOOK_LABELS[v == null ? '' : v] || String(v), calibrationMonths: (v) => (Number(v) > 0 ? `${Number(v)} meses` : ''), shelves: (v) => (Number(v) > 0 ? `${Number(v)} repisas` : ''), glassDoor: (v) => (Number(v) === 1 || v === true ? 'Sí' : 'No') } };
 }
 // Después de guardar un cambio del modelo: el volumen (y la profundidad de una cilíndrica) se recalculan con las medidas y, si cambió algún nombre, todos los activos que lo usan lo reciben (queda en el historial de cada activo).
 function finishAssetModelPatch(req, existing, category, appliedPatch) {
@@ -23263,6 +23294,17 @@ const ASSET_CLASS_METRIC_LABELS = { m2: 'm² (activo para operar)', m3: 'm³ (ac
 const ASSET_USAGES = ['ambient', 'cold'];
 const ASSET_USAGE_LABELS = { ambient: 'Ambiente', cold: 'Frío' };
 const typeUsageOf = (type) => (type && type.use_kind === 'cold' ? 'cold' : 'ambient');
+// Cuántos sensores de los Layouts del cliente van en una repisa MÁS ALTA que `n` dentro de un activo de este modelo (para no bajar las repisas del modelo y dejarlos sin lugar).
+function sensorsAboveShelf(clientId, modelId, n) {
+    let total = 0;
+    listRawClientLayouts(clientId).forEach(({ layout }) => {
+        const high = ((layout && layout.sensors) || []).filter((sn) => sn && sn.place === 'inside' && Number(sn.shelf) > n);
+        if (!high.length) return;
+        const boxes = new Map(((layout && layout.spaces) || []).filter((sp) => sp && sp.assetRef).map((sp) => [sp.id, sp.assetRef]));
+        high.forEach((sn) => { const ref = boxes.get(sn.spaceId); const a = ref ? getFixedAssetAnyScope(ref, clientId) : null; if (a && a.model_id === modelId) total += 1; });
+    });
+    return total;
+}
 // Cuántos activos colocados en el Layout dejarían de cumplir la regla si el Tipo cambia a ese Uso: sensores del Tipo (de Frío van dentro de un activo de frío, de Ambiente fuera) y activos de frío del Tipo que llevan sensores adentro.
 function typeUsageConflicts(clientId, typeId, kind, newUsage) {
     let n = 0;
@@ -23434,7 +23476,7 @@ function mapArticleCategoryRecord(row, pendingByRecord, companyName, ctx = null)
         ...(row.category_type === 'activos-modelos' ? {
             parentId: row.parent_id, customName: row.custom_name || '', modelNumber: row.model_number || '', shape: row.shape || 'rectangular',
             height: row.height_cm, length: row.length_cm, depth: row.depth_cm, weight: row.weight_kg, volume: row.volume_m3,
-            complete: isAssetModelComplete(row), usedBy: ctx && ctx.modelUse ? (ctx.modelUse.get(row.id) || 0) : 0, look: row.look || '', photos: ctx && ctx.modelPhotos ? (ctx.modelPhotos.get(row.id) || {}) : {}, calibrationMonths: row.calibration_months || 0,
+            complete: isAssetModelComplete(row), usedBy: ctx && ctx.modelUse ? (ctx.modelUse.get(row.id) || 0) : 0, look: row.look || '', photos: ctx && ctx.modelPhotos ? (ctx.modelPhotos.get(row.id) || {}) : {}, calibrationMonths: row.calibration_months || 0, shelves: row.shelves > 0 ? row.shelves : 4, glassDoor: row.glass_door === 1,
             criteriaIds: parseClassificationIds(row.criteria_ids), avisoIds: parseClassificationIds(row.aviso_ids),
         } : {}),
         ...(row.category_type === 'incidentes-criterios' ? { kind: row.kind } : {}),
@@ -26002,7 +26044,9 @@ function layoutWithSensorLooks(clientId, centerId, layout) {
             const a = sp && sp.assetRef ? assets.get(sp.assetRef) : null;
             const m = a && a.model_id ? models.get(a.model_id) : null;
             const photos = photosOf(m);
-            return photos ? { ...sp, look: 'photos', modelId: m.id, photos } : sp;
+            // un refrigerador o cámara fría trae las repisas y la puerta de su MODELO (solo para ubicar y dibujar los sensores de adentro; no se guardan)
+            const cold = m && sp.type === 'cold' ? { shelves: m.shelves > 0 ? m.shelves : 4, glassDoor: m.glass_door === 1 } : null;
+            return photos ? { ...sp, look: 'photos', modelId: m.id, photos, ...(cold || {}) } : (cold ? { ...sp, ...cold } : sp);
         });
     }
     return out;
@@ -26037,14 +26081,20 @@ function applyFixedAssetsToLayout(layoutIn, { clientId, centerId, previous }) {
         // Sensores de frío y de ambiente (2026-11-17): el Uso del Tipo del sensor decide dónde va. Frío: solo DENTRO de un activo de uso Frío. Ambiente: sobre una pared o suelto en la nave, nunca dentro de un refrigerador.
         if (asSensor) {
             const usage = typeUsageOf(cat.types.get(row.type_id));
-            const where = item.place === 'inside' ? 'inside' : (item.place === 'free' ? 'free' : 'wall');
+            const where = item.place === 'inside' ? 'inside' : (item.place === 'free' ? 'free' : (item.place === 'onAsset' ? 'onAsset' : 'wall'));
             if (usage === 'cold' && where !== 'inside') return fail(`El sensor ${code} es de uso Frío: solo se coloca dentro de un activo de uso Frío (un refrigerador o una cámara fría).`);
-            if (usage !== 'cold' && where === 'inside') return fail(`El sensor ${code} es de uso Ambiente: no va dentro de un refrigerador. Colócalo sobre una pared o en la nave, o cambia su Tipo.`);
+            if (usage !== 'cold' && where === 'inside') return fail(`El sensor ${code} es de uso Ambiente: no va dentro de un refrigerador. Colócalo sobre una pared, sobre un activo o en la nave, o cambia su Tipo.`);
+            // «Sobre un activo» (2026-12-23): solo sensores de uso Ambiente; el activo (cualquiera de los ya colocados) tiene que seguir en el Layout
+            if (where === 'onAsset' && !spaces.some((sp) => sp && sp.id === item.spaceId)) return fail(`El sensor ${code} va sobre un activo que ya no está en el Layout: elige otro activo.`);
             if (where === 'inside') {
                 const box = spaces.find((sp) => sp && sp.id === item.spaceId);
                 if (!box) return fail(`El sensor ${code} va dentro de un activo que ya no está en el Layout: elige otro activo de frío.`);
                 const boxRow = Math.round(Number(box.assetRef)) > 0 ? getFixedAssetAnyScope(Math.round(Number(box.assetRef)), clientId) : null;
                 if (!boxRow || typeUsageOf(cat.types.get(boxRow.type_id)) !== 'cold') return fail(`El sensor ${code} va dentro de ${box.code || 'un activo'}, que no es un activo de uso Frío.`);
+                // la repisa tiene que existir en el modelo del activo (las del modelo; 4 si el modelo no las trae)
+                const boxModel = boxRow.model_id ? cat.models.get(boxRow.model_id) : null;
+                const shelves = boxModel && boxModel.shelves > 0 ? boxModel.shelves : 4;
+                if (Number(item.shelf) > shelves) return fail(`El sensor ${code} está en la repisa ${item.shelf}, pero ${box.code || 'ese activo'} tiene ${shelves} ${shelves === 1 ? 'repisa' : 'repisas'}: elige una que exista.`);
             }
         }
         if (!before.has(ref)) {
@@ -26075,6 +26125,20 @@ function syncFixedAssetIntoLayout(clientId, row) {
     if (inSensors) raw.sensors = raw.sensors.map((s) => (s && s.assetRef === row.id ? { ...s, code: fixedAssetCodeOf(row) } : s));
     writeRawClientLayout(clientId, row.cost_center_id, raw);
 }
+// El texto de dónde está un sensor que no va sobre una pared (2026-12-23): «Dentro de F001, repisa 2 izquierda», «Sobre R012 (frente)» o «En la nave». null = sobre una pared (lo de siempre, lo pone quien llama).
+const SHELF_SIDE_TEXT_ES = { left: 'izquierda', center: 'centro', right: 'derecha' };
+const ASSET_FACE_TEXT_ES = { top: 'arriba', front: 'frente', back: 'atrás', left: 'izquierda', right: 'derecha' };
+function sensorPlaceText(sensor, spaces) {
+    if (!sensor) return null;
+    if (sensor.place === 'free') return 'En la nave';
+    const box = sensor.place === 'inside' || sensor.place === 'onAsset' ? (spaces || []).find((sp) => sp && sp.id === sensor.spaceId) : null;
+    if (sensor.place === 'inside') {
+        const shelf = Number(sensor.shelf) > 0 ? `, repisa ${Math.round(Number(sensor.shelf))}${SHELF_SIDE_TEXT_ES[sensor.shelfSide] ? ` ${SHELF_SIDE_TEXT_ES[sensor.shelfSide]}` : ''}` : '';
+        return `Dentro de ${box && box.code ? box.code : 'un activo de frío'}${shelf}`;
+    }
+    if (sensor.place === 'onAsset') return `Sobre ${box && box.code ? box.code : 'un activo'}${ASSET_FACE_TEXT_ES[sensor.face] ? ` (${ASSET_FACE_TEXT_ES[sensor.face]})` : ''}`;
+    return null;
+}
 // ¿Está este activo dibujado en el Layout de su centro? (en una huella, o un sensor sobre una pared) Devuelve dónde: { zone, footprint } (de un sensor, footprint es el código de su pared).
 function fixedAssetPlacementOf(clientId, row) {
     const raw = readRawClientLayout(clientId, row.cost_center_id);
@@ -26090,8 +26154,7 @@ function fixedAssetPlacementOf(clientId, row) {
     if (sensor) {
         const zone = zones.get(sensor.zoneId);
         const wall = (raw.obstacles || []).find((o) => o.id === sensor.wallId);
-        const box = sensor.place === 'inside' ? (raw.spaces || []).find((sp) => sp.id === sensor.spaceId) : null;
-        return { zone: zone ? (zone.name || zone.code || '') : '', footprint: sensor.place === 'inside' ? `Dentro de ${box && box.code ? box.code : 'un activo de frío'}` : (sensor.place === 'free' ? 'En la nave' : (wall ? (wall.code || wall.name || '') : '')) };
+        return { zone: zone ? (zone.name || zone.code || '') : '', footprint: sensorPlaceText(sensor, raw.spaces) || (wall ? (wall.code || wall.name || '') : '') };
     }
     return null;
 }
@@ -26112,8 +26175,7 @@ function fixedAssetPlacementsMap(clientId) {
             if (!s || !s.assetRef) return;
             const zone = zones.get(s.zoneId);
             const wall = (layout.obstacles || []).find((o) => o.id === s.wallId);
-            const box = s.place === 'inside' ? (layout.spaces || []).find((sp) => sp.id === s.spaceId) : null;
-            map.set(s.assetRef, placementText({ zone: zone ? (zone.name || zone.code || '') : '', footprint: s.place === 'inside' ? `Dentro de ${box && box.code ? box.code : 'un activo de frío'}` : (s.place === 'free' ? 'En la nave' : (wall ? (wall.code || wall.name || '') : '')) }));
+            map.set(s.assetRef, placementText({ zone: zone ? (zone.name || zone.code || '') : '', footprint: sensorPlaceText(s, layout.spaces) || (wall ? (wall.code || wall.name || '') : '') }));
         });
     });
     return map;
@@ -26133,6 +26195,8 @@ function layoutFixedAssetsFor(req, layoutRow, centerId) {
             // solo los activos completos Y autorizados para usarse se pueden colocar en el Layout; el selector dice qué le falta a los demás (awaitingAuth: está completo y espera la autorización de uso)
             ...(() => { const done = fixedAssetCompleteness(a, type); const authorized = !!a.use_auth; return { complete: done.complete && authorized, missing: done.missing, photoCount: done.photos, awaitingAuth: done.complete && !authorized && !a.editing }; })(),
             shape: a.shape, length: a.length_cm, depth: a.depth_cm, height: a.height_cm, status: a.status, showInLayout: !!a.show_in_layout,
+            // un refrigerador o cámara fría lleva las repisas y la puerta de su modelo (para dibujar y ubicar sus sensores)
+            ...(() => { const m = cat.models.get(a.model_id); return m && type && typeUsageOf(type) === 'cold' && type.kind !== 'sensor' ? { shelves: m.shelves > 0 ? m.shelves : 4, glassDoor: m.glass_door === 1 } : {}; })(),
         };
     });
 }

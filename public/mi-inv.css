@@ -69,6 +69,10 @@
 .inv-mail-consent input[type="checkbox"] { margin-top: .1rem; }
 .mi-field input[type="email"] { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font-size: 1rem; }
 
+/* pieza 6 · «Pedir por WhatsApp»: el mensaje que se va a mandar se ve completo (con sus saltos de línea) y se puede desplazar si es largo */
+.inv-wa-msg { margin: 0; padding: .7rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-soft); color: var(--mi-text); font: inherit; font-size: .9rem; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 34vh; overflow: auto; }
+.inv-wa-sub { margin: .9rem 0 .25rem; padding-top: .7rem; border-top: 1px solid var(--mi-line); font-size: 1rem; }
+
 /* REGISTRO de la constancia (2026-12-22): regímenes con fechas, historial de versiones y detalle de cada una */
 .inv-csf-read { display: grid; gap: .6rem; }
 .inv-csf-read h3, .inv-csf-sec h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }

@@ -181,7 +181,9 @@ function typeLabel(kind, type) {
 }
 const pointText = (kind, code, type) => `${code || ''}${code ? ' · ' : ''}${typeLabel(kind, type)}`;
 // Dónde está colocado un sensor (Sensores de frío y de ambiente, 2026-11-17): «Dentro de F001» (un sensor de frío, dentro de su refrigerador), «En la nave» (suelto) o nada (sobre una pared, como siempre).
-const placeText = (p) => (!p || p.kind !== 'sensor' ? '' : p.place === 'inside' ? `${t('main.layoutSensorDentroDeFijo')} ${p.insideCode || ''}`.trim() : p.place === 'free' ? t('main.layoutSensorEnNave') : '');
+// Dónde está un sensor que no va sobre una pared: «Dentro de F001, repisa 2 izquierda», «Sobre R012 (frente)» o «En la nave».
+const shelfPhrase = (p) => (p.shelf > 0 ? `, ${t('main.layoutSensorRepisaN', { n: p.shelf }).toLowerCase()}${p.side ? ` ${t(`main.layoutSensorLadoRepisa_${p.side}`).toLowerCase()}` : ''}` : '');
+const placeText = (p) => (!p || p.kind !== 'sensor' ? '' : p.place === 'inside' ? `${t('main.layoutSensorDentroDeFijo')} ${p.insideCode || ''}${shelfPhrase(p)}`.trim() : p.place === 'onAsset' ? `${t('main.layoutSensorSobreFijo')} ${p.insideCode || ''}${p.face ? ` (${t(`main.layoutSensorCara_${p.face}`).toLowerCase()})` : ''}`.trim() : p.place === 'free' ? t('main.layoutSensorEnNave') : '');
 const pointKeyOf = (kind, id) => `${kind === 'sensor' ? 's' : 'f'}:${id}`;
 const centerOf = (ccId) => costCenters.find((c) => c.id === Number(ccId));
 const centerText = (cc) => (cc ? `${cc.code ? `${cc.code} · ` : ''}${cc.name}` : '');

@@ -440,8 +440,10 @@ function cardInfo(sel) {
     if (sel.type === 'sensor') {
         const x = find(d.sensors); if (!x) return null;
         // Sensores de frío y de ambiente (2026-11-17): dentro de un activo de frío («Dentro de F001»), suelto en la nave o sobre una pared (sin texto, como siempre)
-        const box = x.place === 'inside' ? (d.spaces || []).find((s) => s.id === x.spaceId) : null;
-        const where = x.place === 'inside' ? `${t('main.layoutSensorDentroDeFijo')} ${(box && box.code) || ''}`.trim() : (x.place === 'free' ? t('main.layoutSensorEnNave') : '');
+        const box = x.place === 'inside' || x.place === 'onAsset' ? (d.spaces || []).find((s) => s.id === x.spaceId) : null;
+        // 2026-12-23: «Dentro de F001, repisa 2 izquierda» y «Sobre R012 (frente)»
+        const shelfWord = Number(x.shelf) > 0 ? `, ${t('main.layoutSensorRepisaN', { n: Math.round(Number(x.shelf)) }).toLowerCase()}${x.shelfSide ? ` ${t(`main.layoutSensorLadoRepisa_${x.shelfSide}`).toLowerCase()}` : ''}` : '';
+        const where = x.place === 'inside' ? `${t('main.layoutSensorDentroDeFijo')} ${(box && box.code) || ''}${shelfWord}`.trim() : (x.place === 'onAsset' ? `${t('main.layoutSensorSobreFijo')} ${(box && box.code) || ''}${x.face ? ` (${t(`main.layoutSensorCara_${x.face}`).toLowerCase()})` : ''}`.trim() : (x.place === 'free' ? t('main.layoutSensorEnNave') : ''));
         return { title: typeLabel('sensor', x.type), code: x.code, lines: [where, zoneName(x.zoneId)] };
     }
     if (sel.type === 'power') { const x = find(d.power); return x && { title: typeLabel('power', x.type), code: x.code, lines: [] }; }
