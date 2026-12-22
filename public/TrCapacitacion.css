@@ -49,3 +49,9 @@
 .cli-panel { max-height: 92vh; overflow: auto; }
 .admin-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .data-table-new-record-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---- Ligar con mi Umbral (Capacitación pieza 4) ---- */
+#tr-umbral .tr-umbral-box { display: inline-flex; flex-direction: column; gap: 0.25rem; padding: 0.7rem 1.1rem; margin: 0.3rem 0; border: 1px dashed var(--color-border); border-radius: 0.6rem; background: var(--color-surface); }
+#tr-umbral .tr-umbral-lbl { font-size: 0.8rem; color: var(--color-text-secondary); }
+#tr-umbral .tr-umbral-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.7rem; font-weight: 800; letter-spacing: 0.18em; user-select: all; }
+#tr-umbral .tr-umbral-state { margin: 0.2rem 0 0.5rem; font-weight: 600; }

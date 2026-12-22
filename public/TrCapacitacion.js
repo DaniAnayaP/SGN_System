@@ -285,6 +285,7 @@ function applyMine(body) {
         tabs.appendChild(b);
     });
     drawMine();
+    if (st.umbral === undefined) loadUmbral(); else drawUmbral();
 }
 function drawMine() {
     const ab = st.ab;
@@ -321,6 +322,65 @@ async function finish(i) {
 async function openAndStart(i) {
     const body = await openMaterial(`/mine/${i.id}/material`, 'POST');
     if (body) { try { applyMine(await C.api('GET', url('/mine'))); } catch { /* la pantalla ya estaba al día */ } }
+}
+
+// ======================= Ligar con mi Umbral (Capacitación pieza 4) =======================
+// La persona genera aquí un código de un solo uso (15 minutos) y lo escribe en SU Umbral (App 2, Capacitación › De mi negocio). El negocio solo sabe que hay liga y desde cuándo; nunca quién es ni nada de su Umbral.
+// El código se muestra una sola vez (el servidor solo guarda su huella) y se esconde solo al vencer.
+async function loadUmbral() {
+    st.umbral = null;
+    try { st.umbral = await C.api('GET', url('/umbral')); } catch { st.umbral = null; }
+    drawUmbral();
+}
+function clockText(iso) { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); }
+function drawUmbral() {
+    const box = $('tr-umbral'); if (!box) return;
+    const u = st.umbral; const person = st.data && st.data.person;
+    box.hidden = !u || !person;
+    if (box.hidden) return;
+    const ab = st.ab || {};
+    const code = st.code && Date.parse(st.code.expiresAt) > Date.now() ? st.code : null;
+    if (st.codeTimer) { clearTimeout(st.codeTimer); st.codeTimer = null; }
+    if (code) st.codeTimer = setTimeout(() => { st.code = null; st.codeGone = true; drawUmbral(); }, Math.max(1000, Date.parse(code.expiresAt) - Date.now() + 500));
+    box.innerHTML = `<h2 class="cli-h">${esc(t('main.trUmbralTitle'))}</h2><p class="admin-hint">${esc(t('main.trUmbralText'))}</p>`;
+    const add = (html) => { const d = document.createElement('div'); d.innerHTML = html; box.appendChild(d.firstElementChild); };
+    const btn = (cls, icon, key, help, fn) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.setAttribute('data-help-key', help);
+        b.innerHTML = `<i class="bx ${icon}" aria-hidden="true"></i> ${esc(t(key))}`;
+        if (!ab.canUmbral) { b.disabled = true; b.title = t('main.trNoLeaf'); }
+        b.addEventListener('click', fn);
+        return b;
+    };
+    const actions = document.createElement('div'); actions.className = 'tr-head-actions';
+    if (u.linked) {
+        add(`<p class="tr-umbral-state">${esc(t('main.trUmbralLinked', { date: whenText(u.linkedAt) }))}</p>`);
+        actions.appendChild(btn('btn btn-secondary', 'bx-unlink', 'main.trUmbralUnlink', 'trUmbralUnlink', unlinkUmbral));
+    } else {
+        if (code) {
+            add(`<div class="tr-umbral-box"><span class="tr-umbral-lbl">${esc(t('main.trUmbralCodeLabel'))}</span><output class="tr-umbral-code" aria-live="polite">${esc(code.code)}</output><span class="admin-hint">${esc(t('main.trUmbralExpires', { time: clockText(code.expiresAt) }))}</span></div>`);
+            add(`<p class="admin-hint">${esc(t('main.trUmbralShare', { min: u.ttlMinutes || 15 }))}</p>`);
+        } else if (st.codeGone) add(`<p class="admin-hint">${esc(t('main.trUmbralExpired'))}</p>`);
+        actions.appendChild(btn('btn', 'bx-link', code || st.codeGone ? 'main.trUmbralNew' : 'main.trUmbralGen', 'trUmbralGen', genUmbral));
+    }
+    box.appendChild(actions);
+}
+async function genUmbral() {
+    if (navigator.onLine === false) { Dashboard.showToast(t('main.trUmbralOffline'), 'error'); return; }
+    try {
+        const out = await C.api('POST', url('/umbral/code'), {});
+        st.umbral = { linked: out.linked, linkedAt: out.linkedAt, canLink: out.canLink, ttlMinutes: out.ttlMinutes };
+        st.code = { code: out.code, expiresAt: out.expiresAt }; st.codeGone = false;
+        drawUmbral();
+    } catch (err) { fail(err); }
+}
+async function unlinkUmbral() {
+    if (!(await Dashboard.confirm(t('main.trUmbralUnlinkAsk')))) return;
+    try {
+        const out = await C.api('POST', url('/umbral/unlink'), {});
+        st.umbral = out; st.code = null; st.codeGone = false;
+        Dashboard.showToast(t('main.trUmbralUnlinked'), 'success');
+        drawUmbral();
+    } catch (err) { fail(err); }
 }
 
 // ======================= Nueva capacitación / editar =======================
