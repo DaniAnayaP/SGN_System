@@ -8,7 +8,8 @@
 //   · Cada mensaje lleva una clave de reintento (key): si el envío se corta y se vuelve a intentar con el mismo texto, el servidor no lo duplica.
 //   · Se refresca solo cada 10 segundos MIENTRAS la pestaña está a la vista (pide solo los mensajes nuevos con «after»); «Cargar mensajes anteriores» pide los viejos con «before».
 //   · Con el interruptor general «Conecta» cerrado por SGN solo se ve el aviso «todavía no está abierto».
-// Rutas en endConnectBusinessRoutes.js (/api/business/connect/*). Sin tabla, sin Control Interno y sin historial de cambios: lo escrito nunca se copia a otro lado.
+// COMUNICADOS (pieza 2, 2026-12-21): una pestaña aparte con el mismo aviso para todos los clientes ligados a Umbral (ver más abajo). «Enviar comunicados» (colMsgAnnounceAuth) es otra hoja del árbol.
+// Rutas en endConnectBusinessRoutes.js (/api/business/connect/*). Sin tabla y sin Control Interno: lo escrito nunca se copia a otro lado (el historial de cambios solo dice «Comunicado #N enviado a N clientes», sin el texto).
 // ---------------------------------------------------------------------------
 (function () {
 const C = window.CliCommon;
@@ -356,6 +357,136 @@ async function send() {
     }
 }
 
+// ---- comunicados (pieza 2): el mismo aviso para todos los clientes ligados; ellos dan «Enterado» y aquí solo se ve CUÁNTOS ----
+// Ver la pestaña es la misma hoja de la pantalla; «Enviar comunicados» (colMsgAnnounceAuth) es otra hoja: sin ella el botón se ve con candado (no escondido) y el servidor la rechaza igual.
+// El texto va cifrado en el servidor y NUNCA al historial de cambios (solo «Comunicado #N enviado a N clientes»). Un envío lleva clave de reintento: si se corta y se repite, no sale doble.
+const ann = { items: [], audience: 0, cap: { limit: null, used: 0 }, limits: { title: 80, text: 1000 }, loaded: false, tab: 'chats', busy: false, confirming: false, key: '', timer: null };
+const annErr = (err) => {
+    const code = err && err.body && err.body.code;
+    const key = `main.cliMsgAnnErr_${code}`;
+    if (code && t(key) !== key) return t(key, { title: ann.limits.title, text: ann.limits.text });
+    return errText(err, 'main.cliMsgSendError');
+};
+const showAnnError = (text) => { const p = $('cmsg-ann-error'); p.textContent = text || ''; p.hidden = !text; };
+function applyAnn(body) {
+    if (body.perms) st.ab = body.perms;
+    ann.items = Array.isArray(body.announcements) ? body.announcements : [];
+    ann.audience = Number(body.audience) || 0;
+    ann.cap = body.cap || { limit: null, used: 0 };
+    if (body.limits) ann.limits = body.limits;
+    ann.loaded = true;
+    renderAnn();
+}
+function annItem(a) {
+    const li = document.createElement('li'); li.className = `cmsg-ann-item${a.retired ? ' is-retired' : ''}`; li.dataset.id = String(a.id);
+    const head = document.createElement('div'); head.className = 'cmsg-ann-item-head';
+    const title = document.createElement('h4'); title.className = 'cmsg-ann-item-title'; title.textContent = a.title;
+    const d = parseAt(a.at);
+    const meta = document.createElement('span'); meta.className = 'cmsg-ann-item-meta'; meta.textContent = [d ? fullStamp(d) : '', a.by ? t('main.cliMsgAnnBy', { name: a.by }) : ''].filter(Boolean).join(' · ');
+    head.append(title, meta);
+    const body = document.createElement('p'); body.className = 'cmsg-ann-item-body'; body.textContent = a.text;
+    const foot = document.createElement('div'); foot.className = 'cmsg-ann-item-foot';
+    const box = document.createElement('div'); box.className = 'cmsg-ann-enterados';
+    const label = document.createElement('span'); label.textContent = t('main.cliMsgAnnEnterados', { n: a.enterados, m: a.recipients });
+    const track = document.createElement('span'); track.className = 'cmsg-ann-bar-track'; track.setAttribute('aria-hidden', 'true');
+    const fill = document.createElement('span'); fill.className = 'cmsg-ann-bar-fill'; fill.style.width = `${a.recipients ? Math.min(100, Math.round((a.enterados / a.recipients) * 100)) : 0}%`;
+    track.appendChild(fill); box.append(label, track);
+    foot.appendChild(box);
+    if (a.retired) { const tag = document.createElement('span'); tag.className = 'cmsg-ann-retired-tag'; tag.textContent = t('main.cliMsgAnnRetired'); foot.appendChild(tag); }
+    else {
+        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn btn-secondary'; btn.dataset.retire = String(a.id); btn.setAttribute('data-help-key', 'cliMsgAnnRetire');
+        const locked = !st.ab.canAnnounce;
+        btn.innerHTML = `<i class="bx ${locked ? 'bx-lock-alt' : 'bx-block'}" aria-hidden="true"></i> `;
+        btn.appendChild(document.createTextNode(t('main.cliMsgAnnRetire')));
+        btn.disabled = locked || ann.busy; if (locked) btn.title = t('main.cliMsgAnnNewLocked');
+        foot.appendChild(btn);
+    }
+    li.append(head, body, foot);
+    return li;
+}
+function renderAnn() {
+    const can = !!st.ab.canAnnounce;
+    const newBtn = $('cmsg-ann-new');
+    newBtn.disabled = !can || ann.busy;
+    newBtn.querySelector('i').className = `bx ${can ? 'bx-plus' : 'bx-lock-alt'}`;
+    newBtn.title = can ? '' : t('main.cliMsgAnnNewLocked');
+    $('cmsg-ann-locked').hidden = can;
+    const cap = $('cmsg-ann-cap');
+    cap.hidden = !ann.cap.limit; if (ann.cap.limit) cap.textContent = t('main.cliMsgAnnCapUsed', { used: ann.cap.used, limit: ann.cap.limit });
+    const n = ann.audience;
+    $('cmsg-ann-audience').textContent = t(n === 0 ? 'main.cliMsgAnnAudience0' : n === 1 ? 'main.cliMsgAnnAudience1' : 'main.cliMsgAnnAudienceN', { n });
+    const list = $('cmsg-ann-list');
+    list.textContent = '';
+    ann.items.forEach((a) => list.appendChild(annItem(a)));
+    $('cmsg-ann-empty').hidden = ann.items.length > 0 || !ann.loaded;
+    annCount();
+}
+function annCount() {
+    const n = charCount($('cmsg-ann-text').value);
+    const c = $('cmsg-ann-count'); c.textContent = `${n}/${ann.limits.text}`;
+    c.classList.toggle('cmsg-count-warn', n >= ann.limits.text * 0.9 && n <= ann.limits.text);
+    c.classList.toggle('cmsg-count-over', n > ann.limits.text);
+}
+async function loadAnn() {
+    try { applyAnn(await get(`${API}/announcements`)); if (st.gate) showGate(''); setOffline(false); }
+    catch (err) { const gate = gateOf(err); if (gate) showGate(gate); else if (isNetworkError(err)) setOffline(true); else Dashboard.showToast(t('main.cliLoadError'), 'error'); }
+}
+function setTab(tab) {
+    ann.tab = tab === 'ann' ? 'ann' : 'chats';
+    const onAnn = ann.tab === 'ann';
+    $('cmsg-chat').hidden = onAnn; $('cmsg-ann').hidden = !onAnn;
+    const a = $('cmsg-tab-ann'); const c = $('cmsg-tab-chats');
+    a.setAttribute('aria-selected', onAnn ? 'true' : 'false'); c.setAttribute('aria-selected', onAnn ? 'false' : 'true');
+    a.tabIndex = onAnn ? 0 : -1; c.tabIndex = onAnn ? -1 : 0;
+    if (onAnn) { renderAnn(); loadAnn(); }
+}
+function openAnnForm() {
+    if (!st.ab.canAnnounce) return;
+    ann.key = newKey(); ann.confirming = false;
+    $('cmsg-ann-title').value = ''; $('cmsg-ann-text').value = ''; showAnnError('');
+    $('cmsg-ann-form').hidden = false; annConfirmView(false); annCount();
+    $('cmsg-ann-title').focus({ preventScroll: false });
+}
+function closeAnnForm() { $('cmsg-ann-form').hidden = true; ann.confirming = false; ann.key = ''; annConfirmView(false); showAnnError(''); $('cmsg-ann-new').focus({ preventScroll: true }); }
+function annConfirmView(on) {
+    ann.confirming = on;
+    $('cmsg-ann-confirm').hidden = !on;
+    $('cmsg-ann-title').readOnly = on; $('cmsg-ann-text').readOnly = on;
+    $('cmsg-ann-go-label').textContent = t(on ? 'main.cliMsgAnnConfirmYes' : 'main.cliMsgAnnReview');
+    if (on) { $('cmsg-ann-confirm-title').textContent = t('main.cliMsgAnnConfirmTitle', { n: ann.audience }); $('cmsg-ann-confirm-text').textContent = t('main.cliMsgAnnConfirmText'); }
+}
+async function submitAnn() {
+    if (ann.busy || !st.ab.canAnnounce) return;
+    const title = $('cmsg-ann-title').value.trim(); const text = $('cmsg-ann-text').value.trim();
+    if (!title) { showAnnError(t('main.cliMsgAnnErr_CONN_TITLE')); $('cmsg-ann-title').focus(); return; }
+    if (!text) { showAnnError(t('main.cliMsgAnnErr_CONN_EMPTY')); $('cmsg-ann-text').focus(); return; }
+    if (charCount(title) > ann.limits.title) { showAnnError(t('main.cliMsgAnnErr_CONN_TITLE_LONG', { title: ann.limits.title })); return; }
+    if (charCount(text) > ann.limits.text) { showAnnError(t('main.cliMsgAnnErr_CONN_TOO_LONG', { text: ann.limits.text })); return; }
+    if (!ann.audience) { showAnnError(t('main.cliMsgAnnErr_CONN_ANN_NOBODY')); return; }
+    if (!ann.confirming) { showAnnError(''); annConfirmView(true); return; } // primero se le enseña a cuántos va
+    ann.busy = true; $('cmsg-ann-go').disabled = true; showAnnError('');
+    try {
+        const out = await post(`${API}/announcements`, { title, text, key: ann.key });
+        applyAnn(out);
+        closeAnnForm();
+        Dashboard.showToast(t('main.cliMsgAnnSent'), 'success');
+    } catch (err) {
+        annConfirmView(false);
+        const gate = gateOf(err);
+        if (gate && gate !== 'locked') showGate(gate);
+        else showAnnError(annErr(err)); // el texto se queda en el formulario; la misma clave evita que un reintento salga doble
+        if (isNetworkError(err)) setOffline(true);
+    } finally { ann.busy = false; $('cmsg-ann-go').disabled = false; renderAnn(); }
+}
+async function retireAnn(id) {
+    if (ann.busy || !st.ab.canAnnounce) return;
+    if (!window.confirm(t('main.cliMsgAnnRetireAsk'))) return;
+    ann.busy = true; renderAnn();
+    try { applyAnn(await post(`${API}/announcements/${id}/retire`, {})); Dashboard.showToast(t('main.cliMsgAnnRetireDone'), 'success'); }
+    catch (err) { Dashboard.showToast(annErr(err), 'error'); }
+    finally { ann.busy = false; renderAnn(); }
+}
+
 // ---- arranque ----
 function wire() {
     $('cmsg-list').addEventListener('click', (event) => {
@@ -374,8 +505,17 @@ function wire() {
         if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('cmsg-composer').requestSubmit(); }
     });
     $('cmsg-composer').addEventListener('submit', (event) => { event.preventDefault(); send(); });
+    // comunicados
+    $('cmsg-tab-chats').addEventListener('click', () => setTab('chats'));
+    $('cmsg-tab-ann').addEventListener('click', () => setTab('ann'));
+    $('cmsg-ann-new').addEventListener('click', openAnnForm);
+    $('cmsg-ann-cancel').addEventListener('click', () => { if (ann.confirming) annConfirmView(false); else closeAnnForm(); });
+    $('cmsg-ann-form').addEventListener('submit', (event) => { event.preventDefault(); submitAnn(); });
+    $('cmsg-ann-text').addEventListener('input', () => { annCount(); if ($('cmsg-ann-error').textContent) showAnnError(''); });
+    $('cmsg-ann-title').addEventListener('input', () => { if ($('cmsg-ann-error').textContent) showAnnError(''); });
+    $('cmsg-ann-list').addEventListener('click', (event) => { const b = event.target.closest('[data-retire]'); if (b) retireAnn(Number(b.dataset.retire)); });
     // el refresco automático solo corre con la pestaña a la vista; al volver a verla se pone al día de inmediato
-    st.timer = setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, POLL_MS);
+    st.timer = setInterval(() => { if (document.visibilityState !== 'visible') return; if (ann.tab === 'ann') { if (!ann.busy && $('cmsg-ann-form').hidden) loadAnn(); } else refresh(); }, POLL_MS); // en «Comunicados» se refresca cuántos dieron «Enterado» (sin tocar el formulario abierto)
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
     window.addEventListener('online', () => refresh());
     window.addEventListener('offline', () => setOffline(true));
@@ -385,6 +525,7 @@ function wire() {
         renderList(true);
         if (st.thread) { renderBubbles(); }
         syncComposer();
+        renderAnn(); if (ann.confirming) annConfirmView(true);
     });
 }
 (async function init() {

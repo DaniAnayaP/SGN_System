@@ -3063,6 +3063,18 @@ button.pm-app-pill-btn i{ font-size: 0.9rem; }
 .cm-composer-row > button{ flex: 0 0 auto; width: auto; padding-left: 1.1rem; padding-right: 1.1rem; }
 .cm-count{ font-size: 0.68rem; color: var(--home-text-muted); }
 .cm-count-over{ color: #d9534f; font-weight: 800; }
+/* Comunicados (pieza 2): el botón de la lista, las tarjetas y el formulario */
+.cm-annbtn{ width: 100%; margin: 0 0 0.6rem; }
+.cm-ann-h{ margin: 0.8rem 0 0.4rem; font-size: 0.85rem; }
+.cm-annlist{ display: grid; gap: 0.5rem; }
+.cm-ann-retired{ opacity: 0.65; }
+.cm-ann-meta{ margin: 0.1rem 0 0; font-size: 0.68rem; color: var(--home-text-muted); }
+.cm-ann-text{ margin: 0.3rem 0; font-size: 0.82rem; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cm-ann-enterados{ display: grid; gap: 0.25rem; margin: 0.3rem 0 0.4rem; font-size: 0.74rem; font-weight: 700; }
+.cm-ann-track{ display: block; height: 0.4rem; border-radius: 999px; background: var(--home-border); overflow: hidden; }
+.cm-ann-fill{ display: block; height: 100%; background: var(--home-accent-strong-1); }
+.cm-ann-lbl{ display: block; margin: 0.6rem 0 0.2rem; font-size: 0.78rem; font-weight: 800; }
+.cm-ann-confirm{ border-color: var(--home-accent-strong-1); }
 .pm-app-card textarea.pm-app-input{ resize: vertical; }
 .am-pill-off{ color: var(--home-text-muted); background: var(--home-surface-2); border: 1px solid var(--home-border); }
 

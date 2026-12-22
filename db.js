@@ -15604,7 +15604,7 @@ const SAAS_TABLE_COLUMN_LEAVES = {
     // Conecta en Mi cartera (pieza 1, 2026-12-19): la tabla de totales anónimos por mes de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
     'conecta-mi-cartera': {
         screenItemId: 'saas-connect', apartadoId: 'tabla',
-        columns: ['month', 'threads', 'messages'],
+        columns: ['month', 'threads', 'messages', 'announcements'],
     },
     // Lista de precios (Cobro, pieza 2, 2026-12-13): una fila por apartado con su precio al mes (el orden de las columnas es el de SaasAdminCatalog.js)
     'lista-precios': {
@@ -27509,6 +27509,10 @@ const endCalendar = require('./endCalendarDb')(db);
 const endTrain = require('./endTrainDb')(db, { persons: () => endPersons });
 // Capacitación (Daniel, 2026-12-21): el servicio nuevo del negocio. Sus tablas (trn_*) y reglas viven en trainingDb.js; las rutas en trainingRoutes.js; la parte de la persona en la App 2 (ec_train_*) en endTrainDb.js.
 const training = require('./trainingDb')(db, { getUserPlaceScope });
+// Capacitación pieza 4 (Daniel, 2026-12-21), «DE MI NEGOCIO»: la liga entre una persona de Umbral y su cuenta de empleado en un negocio, por un código de un solo uso (ec_train_biz_codes, ec_person_employee_links; endTrainBizDb.js). Se cuelga de `endTrain.biz` (rutas de la persona) y de `training.umbral` (rutas del negocio) para no tocar sus listas de dependencias.
+const endTrainBiz = require('./endTrainBizDb')(db);
+endTrain.biz = endTrainBiz;
+training.umbral = endTrainBiz;
 // Mi cartera de servicios (Daniel, 2026-12-12), VERIFICACIÓN DEL CELULAR: sus tablas ec_verify_* y el interruptor global en system_state viven en endVerifyDb.js (el envío de mensajes, SIN proveedor real, en endVerifyTransport.js).
 const endVerify = require('./endVerifyDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12): el NOMBRE e ÍCONO propios de la pantalla de inicio de cada persona (con la banda «by Geipsa» que pone el servidor): su tabla ec_person_icon vive en endPersonIconDb.js.

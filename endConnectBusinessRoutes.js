@@ -1,7 +1,8 @@
 'use strict';
 // ---------------------------------------------------------------------------
-// «Mi cartera de servicios» · CONECTA, PIEZA 1 (persona ↔ negocio): las rutas del NEGOCIO (/api/business/connect/*) de la pantalla «Mensajes de clientes» (Mis clientes › Atención a clientes › Mi negocio).
-// server.js las registra con UNA llamada. Las rutas de la persona (la app /mi) viven en endConnectRoutes.js y las del equipo de SGN (el interruptor) en endConnectAdmin.js.
+// «Mi cartera de servicios» · CONECTA, PIEZAS 1 y 2 (persona ↔ negocio): las rutas del NEGOCIO (/api/business/connect/*) de la pantalla «Mensajes de clientes» (Mis clientes › Atención a clientes › Mi negocio).
+// server.js las registra con UNA llamada. PIEZA 2 = «Comunicados»: el negocio manda el mismo aviso a TODOS sus clientes ligados; ellos dan «Enterado» y el negocio solo ve CUÁNTOS lo dieron (nunca quién). El botón «Enviar comunicados»
+// (colMsgAnnounceAuth) es otra hoja del árbol; hay un tope de comunicados por mes que define el equipo de SGN (sin cifra por omisión). Un comunicado queda en el historial de la tabla SIN su texto (solo cuántos clientes lo recibieron). Las rutas de la persona (la app /mi) viven en endConnectRoutes.js y las del equipo de SGN (el interruptor) en endConnectAdmin.js.
 //
 //   · Con sesión del sistema (requireAuth) y el departamento «Mis clientes» contratado. Ver la pantalla = tener su hoja en el árbol (la administración del cliente entra siempre a lo contratado); el botón «Responder»
 //     pide SU hoja y el servidor la revisa aunque la pantalla ya la enseñe bloqueada.
@@ -30,6 +31,11 @@ const MESSAGES = {
     CONN_CARD: 'No escribas números de tarjeta aquí: Conecta no maneja pagos.',
     CONN_DAY_LIMIT: 'Ya mandaste muchos mensajes a este cliente hoy. Intenta mañana.',
     CONN_RATE: 'Demasiadas acciones seguidas. Espera un momento.',
+    CONN_TITLE: 'Escribe el título del comunicado.',
+    CONN_TITLE_LONG: `El título es muy largo (hasta ${cn.ANN_TITLE_MAX} letras).`,
+    CONN_ANN_CAP: 'Ya mandaste los {n} comunicados que puedes mandar este mes. El mes que entra se renueva.',
+    CONN_ANN_NOBODY: 'Todavía no tienes clientes ligados a su cuenta de Umbral: no hay a quién mandarle el comunicado.',
+    CONN_ANN_NOT_FOUND: 'Ese comunicado ya no existe.',
 };
 const MESSAGES_EN = {
     EC_FORBIDDEN: 'You do not have permission for this in My customers.',
@@ -42,25 +48,31 @@ const MESSAGES_EN = {
     CONN_CARD: 'Do not write card numbers here: Conecta does not handle payments.',
     CONN_DAY_LIMIT: 'You already sent many messages to this customer today. Try again tomorrow.',
     CONN_RATE: 'Too many actions in a row. Wait a moment.',
+    CONN_TITLE: 'Write the announcement title.',
+    CONN_TITLE_LONG: `The title is too long (up to ${cn.ANN_TITLE_MAX} letters).`,
+    CONN_ANN_CAP: 'You already sent the {n} announcements you can send this month. It renews next month.',
+    CONN_ANN_NOBODY: 'You have no customers linked to their Umbral account yet: there is nobody to send the announcement to.',
+    CONN_ANN_NOT_FOUND: 'That announcement no longer exists.',
 };
 const wantsEnglish = (req) => /^en/i.test(String((req && req.body && req.body.lang) || (req && req.query && req.query.lang) || ''));
 
 module.exports = function registerEndConnectBusinessRoutes(app, deps) {
-    const { requireAuth, rateLimit, endConnect: cx, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys } = deps;
+    const { requireAuth, rateLimit, endConnect: cx, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, logTableChange, changedByLabel } = deps;
     const writeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 200, standardHeaders: true, legacyHeaders: false, message: { code: 'CONN_RATE', message: MESSAGES.CONN_RATE }, keyGenerator: (req) => `u${req.user && req.user.sub}` });
+    const annLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, message: { code: 'CONN_RATE', message: MESSAGES.CONN_RATE }, keyGenerator: (req) => `ua${req.user && req.user.sub}` }); // un comunicado llega a TODOS los clientes: 20 por hora y por usuario es de sobra
     const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
     const noStore = (res) => res.set('Cache-Control', 'no-store');
-    const fail = (res, code, status = 400, extra = {}, req = null) => res.status(status).json({ code, message: ((req && wantsEnglish(req) ? MESSAGES_EN : MESSAGES)[code]) || MESSAGES[code] || 'No se pudo completar.', ...extra });
+    const fail = (res, code, status = 400, extra = {}, req = null) => res.status(status).json({ code, message: String(((req && wantsEnglish(req) ? MESSAGES_EN : MESSAGES)[code]) || MESSAGES[code] || 'No se pudo completar.').replace('{n}', extra.cap != null ? extra.cap : ''), ...extra });
 
     const contracted = (clientId) => getClientModuleKeys(clientId).includes(DEPT);
     // Lo que puede hacer esta cuenta. Sin el departamento contratado, nada (ni la administración del cliente).
     function abilities(req) {
         const clientId = req.user.clientId;
-        const none = { contracted: false, canView: false, canReply: false };
+        const none = { contracted: false, canView: false, canReply: false, canAnnounce: false };
         if (!clientId || !contracted(clientId)) return none;
         const admin = !!req.user.isClientAdmin;
         const grants = admin ? null : getUserEffectiveGrants(req.user.sub);
-        return { contracted: true, canView: admin || isTupleGranted(grants, DEPT, AREA, LEAF), canReply: admin || canCreateColumn(grants, TABLE, 'colMsgReplyAuth') };
+        return { contracted: true, canView: admin || isTupleGranted(grants, DEPT, AREA, LEAF), canReply: admin || canCreateColumn(grants, TABLE, 'colMsgReplyAuth'), canAnnounce: admin || canCreateColumn(grants, TABLE, 'colMsgAnnounceAuth') };
     }
     // null si ya se contestó el error. need = el botón que se exige (además de ver la pantalla)
     function gate(req, res, need) {
@@ -117,6 +129,43 @@ module.exports = function registerEndConnectBusinessRoutes(app, deps) {
         noStore(res);
         res.status(out.duplicate ? 200 : 201).json({ message: msgBody(out.message), duplicate: !!out.duplicate });
     });
+    // ---- PIEZA 2 · comunicados con «Enterado» ----
+    // Un comunicado como lo ve el negocio: su texto y CUÁNTOS dieron «Enterado» (el número; jamás quién)
+    const annRow = (a) => ({ id: a.id, title: a.title, text: a.text, at: a.at, by: a.authorName, recipients: a.recipients, enterados: a.enterados || 0, retired: a.retired });
+    const annOverview = (req, ab) => {
+        const clientId = req.user.clientId; const cap = cx.annCap();
+        return { perms: ab, announcements: cx.listAnnouncementsOfBusiness(clientId).map(annRow), // «perms» y no «abilities»: la App 1 reemplaza la pantalla con todo lo que traiga «abilities» y aquí no vienen las conversaciones
+            audience: cx.audienceOf(clientId), cap: { limit: cap, used: cx.annSentThisMonth(clientId) }, limits: { title: cn.ANN_TITLE_MAX, text: cn.ANN_TEXT_MAX } };
+    };
+    // Sin el texto: solo qué se hizo y a cuántos clientes (el historial de la tabla nunca guarda lo que se escribió)
+    const logAnn = (req, a, action, fieldKey, newValue) => { try { logTableChange({ clientId: req.user.clientId, tableKey: TABLE, recordId: a.id, recordLabel: `Comunicado #${a.id}`, action, fieldKey, oldValue: '', newValue, changedBy: changedByLabel(req) }); } catch (err) { console.error('[conecta] historial de comunicados:', err && err.message); } };
+    app.get('/api/business/connect/announcements', requireAuth, (req, res) => {
+        const ab = gate(req, res); if (!ab) return;
+        noStore(res);
+        res.json(annOverview(req, ab));
+    });
+    app.post('/api/business/connect/announcements', requireAuth, writeLimiter, annLimiter, (req, res) => {
+        const ab = gate(req, res, 'canAnnounce'); if (!ab) return;
+        const parsed = cn.readAnnouncement(req.body);
+        if (parsed.code) return fail(res, `CONN_${parsed.code}`, 400, {}, req);
+        const out = cx.createAnnouncement(req.user.clientId, { title: parsed.title, text: parsed.text, authorName: req.user.name, key: parsed.key });
+        if (out.error === 'CAP') return fail(res, 'CONN_ANN_CAP', 429, { cap: out.cap }, req);
+        if (out.error === 'NOBODY') return fail(res, 'CONN_ANN_NOBODY', 409, {}, req);
+        if (!out.duplicate) logAnn(req, out.announcement, 'create', 'main.colConnectAnnSent', `${out.announcement.recipients} ${out.announcement.recipients === 1 ? 'cliente' : 'clientes'}`);
+        noStore(res);
+        res.status(out.duplicate ? 200 : 201).json({ announcement: annRow({ ...out.announcement, enterados: 0 }), duplicate: !!out.duplicate, ...annOverview(req, ab) });
+    });
+    // «Retirar»: deja de verse para los clientes (los que ya dieron «Enterado» no se tocan en las cuentas del negocio); no se devuelve al tope del mes
+    app.post('/api/business/connect/announcements/:id/retire', requireAuth, writeLimiter, (req, res) => {
+        const ab = gate(req, res, 'canAnnounce'); if (!ab) return;
+        const before = cx.getAnnouncementOfBusiness(req.user.clientId, idOf(req.params.id));
+        if (!before) return fail(res, 'CONN_ANN_NOT_FOUND', 404, {}, req);
+        const after = cx.retireAnnouncement(req.user.clientId, before.id);
+        if (!before.retired) logAnn(req, after, 'update', 'main.colConnectAnnRetired', 'Retirado');
+        noStore(res);
+        res.json(annOverview(req, ab));
+    });
+
     // Un error en estas rutas nunca enseña detalles
     app.use('/api/business/connect', (err, req, res, next) => { // eslint-disable-line no-unused-vars
         if (res.headersSent) return;

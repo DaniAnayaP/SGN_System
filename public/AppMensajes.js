@@ -6,6 +6,7 @@
 //   · la respuesta sirve SIN internet: queda en la cola («En cola») y se manda sola al volver la señal. Cada mensaje lleva su clave (key): si el envío se corta y se repite, el servidor no lo duplica;
 //   · un mensaje: hasta 1000 letras, sin números de tarjeta; el servidor los guarda cifrados. Lo último que se vio queda en este celular, por cuenta, y SE VA al cerrar sesión (AppInicio.js, «sgn-am-connect-»);
 //   · se refresca solo cada 10 segundos con la pantalla a la vista y con señal (pide solo los mensajes nuevos).
+// COMUNICADOS (pieza 2, 2026-12-21): un botón «Comunicados» arriba de la lista abre su lista y su formulario (ver más abajo); «Enviar comunicados» (colMsgAnnounceAuth) es otra hoja del árbol.
 // Lo compartido (idioma, estilo, cola, avisos, candados) vive en AppBizCommon.js.
 // ---------------------------------------------------------------------------
 (function () {
@@ -151,6 +152,9 @@ function buildList() {
     if (S.gate()) { built = ''; return; }
     if (!S.data) { S.bodyEl.appendChild(el('p', 'home-carga-empty-note', esc(t('home.amNothingSaved')))); built = ''; return; }
     S.bodyEl.appendChild(el('p', 'pm-app-note', esc(t('main.cliMsgLegal'))));
+    const annBtn = el('button', 'home-carga-secondary-btn cm-annbtn', `<i class="bx bx-broadcast" aria-hidden="true"></i><span>${esc(t('main.cliMsgTabAnn'))}</span>`);
+    annBtn.type = 'button'; annBtn.setAttribute('data-help-key', 'cliMsgTabs'); annBtn.addEventListener('click', openAnnView);
+    S.bodyEl.appendChild(annBtn);
     ui.summary = el('p', 'cm-summary');
     const input = el('input', 'pm-app-input cm-search');
     input.type = 'search'; input.value = search; input.placeholder = t('main.cliMsgSearch'); input.setAttribute('aria-label', t('main.cliMsgSearch')); input.autocomplete = 'off'; input.setAttribute('data-help-key', 'cliMsgSearch');
@@ -355,9 +359,153 @@ async function send() {
     showErr(result.status === 0 ? t('main.cliMsgSendError') : errMessage(result)); // el texto se queda en la caja para intentarlo otra vez
 }
 
+
+// --- COMUNICADOS (pieza 2): el mismo aviso para todos los clientes ligados a Umbral; ellos dan «Enterado» y aquí solo se ve CUÁNTOS ----------------------------
+// Mismas rutas y reglas que la Web (/api/business/connect/announcements*). «Enviar comunicados» (colMsgAnnounceAuth) es otra hoja: sin ella el botón se ve con candado (no escondido) y el servidor lo rechaza igual.
+// Mandar un comunicado sirve SIN internet: queda en la cola («En cola») y sale solo al volver la señal; lleva su clave, así que un reintento nunca sale doble. Lo último que se vio queda en este celular, por cuenta.
+const ann = { items: [], audience: 0, cap: { limit: null, used: 0 }, limits: { title: 80, text: 1000 }, loaded: false, failed: false };
+const annDraft = { title: '', text: '', key: '', confirming: false };
+let annSending = false;
+const annCacheKey = () => `${S.cfg.cachePrefix}ann-${userKey()}`;
+function absorbAnn(body) {
+    if (body.perms) S.ab = body.perms;
+    ann.items = Array.isArray(body.announcements) ? body.announcements : [];
+    ann.audience = Number(body.audience) || 0; ann.cap = body.cap || { limit: null, used: 0 };
+    if (body.limits) ann.limits = body.limits;
+    ann.loaded = true; ann.failed = false;
+}
+async function loadAnn() {
+    let out = null;
+    try { out = await getJson(`${API}/announcements?lang=${lang()}`); } catch { out = null; }
+    if (out && out.status === 401) { window.location.replace('Login.html'); return; }
+    if (out && out.ok) { S.offlineView = false; absorbAnn(out.body); try { localStorage.setItem(annCacheKey(), JSON.stringify(out.body)); } catch { /* sin espacio */ } return; }
+    if (out && out.status === 403) { S.mode = out.body && out.body.code === 'CONN_OFF' ? 'closed' : 'forbidden'; return; }
+    if (out && out.status === 503) { S.mode = 'unavailable'; return; }
+    try { const cached = JSON.parse(localStorage.getItem(annCacheKey()) || 'null'); if (cached) { absorbAnn(cached); S.offlineView = true; return; } } catch { /* sin copia */ }
+    ann.failed = true; S.offlineView = true;
+}
+function annErrMessage(result) {
+    const code = result && result.body && result.body.code;
+    const key = `main.cliMsgAnnErr_${code}`;
+    if (code && t(key) !== key) return t(key, { title: ann.limits.title, text: ann.limits.text });
+    return (result && result.body && result.body.message) || t('main.cliMsgSendError');
+}
+// Los comunicados que están en la cola de este celular (se ven ya, marcados «En cola»)
+const queuedAnn = () => S.queue.filter((p) => p.method === 'POST' && p.rel === '/announcements' && p.body && p.body.title).map((p, i) => ({ id: `q${i}`, title: p.body.title, text: p.body.text || '', at: p.queuedAt, queued: true }));
+function annCardEl(a) {
+    const d = parseAt(a.at);
+    const card = el('div', `pm-app-card cm-anncard${a.retired ? ' cm-ann-retired' : ''}`);
+    const meta = [d ? d.toLocaleString(loc(), { dateStyle: 'medium', timeStyle: 'short' }) : '', a.by ? t('main.cliMsgAnnBy', { name: a.by }) : ''].filter(Boolean).join(' · ');
+    const pct = a.recipients ? Math.min(100, Math.round(((a.enterados || 0) / a.recipients) * 100)) : 0;
+    card.innerHTML = `<div class="pm-app-line-main"><p><strong>${esc(a.title)}</strong></p></div>${meta || a.queued ? `<p class="cm-ann-meta">${a.queued ? `<i class="bx bx-cloud-upload" aria-hidden="true"></i> ${esc(t('home.agInQueue'))}${meta ? ' · ' : ''}` : ''}${esc(meta)}</p>` : ''}
+        <p class="cm-ann-text">${esc(a.text)}</p>
+        ${a.queued ? '' : `<div class="cm-ann-enterados"><span>${esc(t('main.cliMsgAnnEnterados', { n: a.enterados || 0, m: a.recipients || 0 }))}</span><span class="cm-ann-track" aria-hidden="true"><span class="cm-ann-fill" style="width:${pct}%"></span></span></div>`}`;
+    if (a.retired) card.appendChild(el('p', 'cm-ann-meta', esc(t('main.cliMsgAnnRetired'))));
+    else if (!a.queued) card.appendChild(S.button({ helpKey: 'cliMsgAnnRetire', icon: 'bx-block', label: t('main.cliMsgAnnRetire'), allowed: !!S.ab.canAnnounce, secondary: true, onClick: () => retireAnn(a.id) }));
+    return card;
+}
+function buildAnn() {
+    S.bodyEl.classList.remove('cm-thread-mode');
+    S.bodyEl.innerHTML = '';
+    S.titleEl.textContent = t('main.cliMsgTabAnn');
+    S.banners();
+    if (S.gate()) { built = ''; return; }
+    S.bodyEl.appendChild(el('p', 'pm-app-note', esc(t('main.cliMsgAnnIntro'))));
+    const can = !!S.ab.canAnnounce;
+    S.bodyEl.appendChild(S.button({ helpKey: 'cliMsgAnnNew', icon: 'bx-plus', label: t('main.cliMsgAnnNew'), allowed: can, onClick: openAnnForm }));
+    if (!can) S.bodyEl.appendChild(el('p', 'pm-app-note cm-lock', `<i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(t('main.cliMsgAnnNewLocked'))}`));
+    if (ann.cap.limit) S.bodyEl.appendChild(el('p', 'pm-app-note', esc(t('main.cliMsgAnnCapUsed', { used: ann.cap.used, limit: ann.cap.limit }))));
+    S.bodyEl.appendChild(el('h3', 'cm-ann-h', esc(t('main.cliMsgAnnListTitle'))));
+    if (ann.failed && !ann.loaded) { S.bodyEl.appendChild(el('p', 'home-carga-empty-note', esc(t('home.amNothingSaved')))); built = 'ann'; return; }
+    const all = queuedAnn().concat(ann.items);
+    const box = el('div', 'cm-annlist'); box.setAttribute('data-help-key', 'cliMsgAnnList');
+    all.forEach((a) => box.appendChild(annCardEl(a)));
+    S.bodyEl.appendChild(box);
+    if (!all.length) S.bodyEl.appendChild(el('p', 'home-carga-empty-note', esc(t('main.cliMsgAnnEmpty'))));
+    built = 'ann';
+}
+async function openAnnView() {
+    saveCurrentDraft();
+    view = 'ann'; built = '';
+    render();
+    await loadAnn();
+    if (view === 'ann') { built = ''; render(); }
+}
+function buildAnnForm() {
+    S.bodyEl.classList.remove('cm-thread-mode');
+    S.bodyEl.innerHTML = '';
+    S.titleEl.textContent = t('main.cliMsgAnnNew');
+    S.banners();
+    const n = ann.audience;
+    const title = el('input', 'pm-app-input'); title.type = 'text'; title.maxLength = ann.limits.title; title.id = 'cm-ann-title'; title.value = annDraft.title; title.placeholder = t('main.cliMsgAnnTitlePh'); title.autocomplete = 'off';
+    const text = el('textarea', 'pm-app-input cm-text'); text.rows = 6; text.maxLength = ann.limits.text; text.id = 'cm-ann-text'; text.value = annDraft.text; text.placeholder = t('main.cliMsgAnnTextPh');
+    const count = el('span', 'cm-count', `${charCount(annDraft.text)}/${ann.limits.text}`);
+    const err = el('p', 'pm-app-note am-error', ''); err.hidden = true; err.setAttribute('role', 'alert');
+    const confirm = el('div', 'pm-app-card cm-ann-confirm', `<p><strong>${esc(t('main.cliMsgAnnConfirmTitle', { n }))}</strong></p><p class="pm-app-note">${esc(t('main.cliMsgAnnConfirmText'))}</p>`);
+    confirm.hidden = !annDraft.confirming; confirm.setAttribute('role', 'alertdialog');
+    title.readOnly = annDraft.confirming; text.readOnly = annDraft.confirming;
+    title.addEventListener('input', () => { annDraft.title = title.value; err.hidden = true; });
+    text.addEventListener('input', () => { annDraft.text = text.value; count.textContent = `${charCount(text.value)}/${ann.limits.text}`; count.classList.toggle('cm-count-over', charCount(text.value) > ann.limits.text); err.hidden = true; });
+    const fail = (msg) => { err.textContent = msg; err.hidden = false; };
+    const lblT = el('label', 'cm-ann-lbl', esc(t('main.cliMsgAnnTitleLbl'))); lblT.htmlFor = 'cm-ann-title';
+    const lblM = el('label', 'cm-ann-lbl', esc(t('main.cliMsgAnnTextLbl'))); lblM.htmlFor = 'cm-ann-text';
+    const go = S.button({ helpKey: 'cliMsgAnnNew', icon: 'bx-send', label: t(annDraft.confirming ? 'main.cliMsgAnnConfirmYes' : 'main.cliMsgAnnReview'), allowed: !!S.ab.canAnnounce, onClick: async () => {
+        const ti = annDraft.title.trim(); const tx = annDraft.text.trim();
+        if (!ti) { fail(t('main.cliMsgAnnErr_CONN_TITLE')); return; }
+        if (!tx) { fail(t('main.cliMsgAnnErr_CONN_EMPTY')); return; }
+        if (charCount(ti) > ann.limits.title) { fail(t('main.cliMsgAnnErr_CONN_TITLE_LONG', { title: ann.limits.title })); return; }
+        if (charCount(tx) > ann.limits.text) { fail(t('main.cliMsgAnnErr_CONN_TOO_LONG', { text: ann.limits.text })); return; }
+        if (!ann.audience) { fail(t('main.cliMsgAnnErr_CONN_ANN_NOBODY')); return; }
+        if (!annDraft.confirming) { annDraft.confirming = true; built = ''; render(); return; } // primero se le enseña a cuántos va
+        await sendAnn(ti, tx, fail);
+    } });
+    const cancel = S.button({ helpKey: 'cliMsgAnnNew', icon: 'bx-x', label: t('main.cliMsgAnnCancel'), allowed: true, secondary: true, onClick: () => { if (annDraft.confirming) { annDraft.confirming = false; built = ''; render(); } else closeAnnForm(); } });
+    S.bodyEl.append(lblT, title, lblM, text, el('div', 'cm-composer-row', ''), el('p', 'pm-app-note', esc(t(n === 0 ? 'main.cliMsgAnnAudience0' : n === 1 ? 'main.cliMsgAnnAudience1' : 'main.cliMsgAnnAudienceN', { n }))), err, confirm, go, cancel);
+    S.bodyEl.querySelector('.cm-composer-row').appendChild(count);
+    built = 'annform';
+}
+function openAnnForm() {
+    if (!S.ab.canAnnounce) return;
+    annDraft.title = ''; annDraft.text = ''; annDraft.key = newKey(); annDraft.confirming = false;
+    view = 'annform'; built = ''; render();
+}
+function closeAnnForm() { annDraft.confirming = false; annDraft.key = ''; view = 'ann'; built = ''; render(); }
+async function sendAnn(title, text, fail) {
+    if (annSending || !S.ab.canAnnounce) return;
+    annSending = true;
+    const result = await S.act({ method: 'POST', path: '/announcements', body: { title, text, key: annDraft.key }, description: `${t('menu.cliMessages')} · ${t('main.cliMsgTabAnn')} · ${title}`, recordKey: `ann-${annDraft.key}` });
+    annSending = false;
+    if (result.ok) {
+        if (result.queued) showToast(t('main.cliMsgPending'));
+        else { if (result.body && result.body.announcements) { absorbAnn(result.body); try { localStorage.setItem(annCacheKey(), JSON.stringify(result.body)); } catch { /* sin espacio */ } } showToast(t('main.cliMsgAnnSent')); }
+        annDraft.title = ''; annDraft.text = ''; annDraft.key = ''; annDraft.confirming = false;
+        view = 'ann'; built = ''; render();
+        return;
+    }
+    annDraft.confirming = false;
+    if (S.mode !== 'ok') { view = 'list'; built = ''; render(); return; } // «Conecta» se cerró mientras tanto
+    built = ''; render();
+    const again = document.querySelector('.pm-app-note.am-error');
+    if (again) { again.textContent = result.status === 0 ? t('main.cliMsgSendError') : annErrMessage(result); again.hidden = false; } // el texto se queda en el formulario; la misma clave evita que un reintento salga doble
+}
+async function retireAnn(id) {
+    if (!S.ab.canAnnounce) return;
+    if (!window.confirm(t('main.cliMsgAnnRetireAsk'))) return;
+    const result = await S.act({ method: 'POST', path: `/announcements/${id}/retire`, body: {}, description: `${t('menu.cliMessages')} · ${t('main.cliMsgTabAnn')} · ${t('main.cliMsgAnnRetire')}`, recordKey: `annr-${id}` });
+    if (result.ok) {
+        if (result.queued) showToast(t('main.cliMsgPending'));
+        else { if (result.body && result.body.announcements) { absorbAnn(result.body); try { localStorage.setItem(annCacheKey(), JSON.stringify(result.body)); } catch { /* sin espacio */ } } showToast(t('main.cliMsgAnnRetireDone')); }
+        built = ''; render();
+        return;
+    }
+    showToast(annErrMessage(result));
+}
+
 // --- pintar --------------------------------------------------------------------------------------------------------------------------------
 function render() {
     if (S.mode !== 'ok') { view = 'list'; cur = null; built = ''; }
+    if (view === 'ann') { if (built === 'ann') { refreshBanners(); return; } buildAnn(); return; }
+    if (view === 'annform') { if (built === 'annform') { refreshBanners(); return; } buildAnnForm(); return; }
     if (view === 'thread' && cur) {
         if (built === 'thread') {
             // lo mismo, sin recrear la caja: los avisos, los mensajes y el candado de «Responder»
@@ -382,6 +530,8 @@ async function poll() {
     if (polling || sending || !visible()) return;
     polling = true;
     try {
+        if (view === 'annform') return; // con el formulario abierto no se toca la pantalla
+        if (view === 'ann') { const sig = JSON.stringify([S.mode, ann.items, ann.cap, S.queue.length]); await loadAnn(); if (JSON.stringify([S.mode, ann.items, ann.cap, S.queue.length]) !== sig && view === 'ann') { built = ''; render(); } return; } // se refresca cuántos dieron «Enterado»
         if (view === 'thread' && cur && !cur.loading) { try { await pullNew(); } catch { /* sin señal: se reintenta */ } }
         const before = JSON.stringify([S.mode, S.offlineView, threads()]);
         await S.load();
@@ -390,9 +540,15 @@ async function poll() {
     } finally { polling = false; }
 }
 
-S.onBack = () => { if (view === 'thread') { closeThread(); return true; } return false; };
+S.onBack = () => {
+    if (view === 'thread') { closeThread(); return true; }
+    if (view === 'annform') { if (annDraft.confirming) { annDraft.confirming = false; built = ''; render(); } else closeAnnForm(); return true; }
+    if (view === 'ann') { view = 'list'; built = ''; render(); refreshList(); return true; }
+    return false;
+};
 document.addEventListener('sgn:offline-queue-changed', async () => {
     // al salir la cola, los mensajes ya existen en el servidor: se pide lo nuevo de la conversación abierta (primero se lee la cola, porque este aviso llega antes que el de AppBizCommon.js)
+    if (view === 'ann') { await S.refreshQueue(); if (navigator.onLine) await loadAnn(); if (view === 'ann') { built = ''; render(); } return; } // los comunicados que salieron de la cola ya aparecen con su conteo
     if (view !== 'thread' || !cur) return;
     await S.refreshQueue();
     if (cur && !queuedCountOf(cur.id) && navigator.onLine) pullNew().catch(() => {});
