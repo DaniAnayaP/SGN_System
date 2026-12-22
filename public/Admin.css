@@ -15092,7 +15092,7 @@ body.dark-mode .dev-v-done{ color: #8fd5a6; }
 body.dark-mode .dev-v-half{ color: #f1c453; }
 body.dark-mode .dev-v-missing{ color: #ff9b94; }
 tr.dev-off td{ opacity: 0.6; }
-.dev-dlg{ width: min(38rem, 94vw); max-width: none; }
+.dev-dlg{ width: min(38rem, 94vw); max-width: none; color: var(--color-text-primary); }
 .dev-measures{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0.4rem 0; }
 .dev-measures .admin-field{ margin: 0; min-width: 0; }
 .dev-measures select{ width: 100%; min-width: 0; }
@@ -15204,6 +15204,7 @@ tr.dt-has-kids{ cursor: pointer; }
 }
 /* Registro del sistema PIEZA 3 (2026-12-22) › «Comentarios y acuerdo» (public/DevNotes.js; lo usan Admin-RegistroSistema.html y Admin-AccesosSistema.html): el estado de una fila de un vistazo y su línea de tiempo. Colores solo por variables (claro/oscuro); nunca solo color: siempre icono + palabra. */
 td.dn-cell{ vertical-align: top; }
+#dev-table-wrapper th[data-col="comments"], #dt-table-wrapper th[data-col="comments"]{ min-width: 17rem; } /* la columna nace del ancho de su encabezado: así cabe el botón con el estado y el acuerdo */
 .dn-open{ display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; min-width: 13rem; max-width: 22rem; width: 100%; padding: 0.3rem 0.5rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-bg); color: var(--color-text-primary); font: inherit; font-size: 0.82rem; line-height: 1.35; text-align: left; white-space: normal; cursor: pointer; }
 .dn-open:hover{ background: var(--color-surface); }
 .dn-open:focus-visible{ outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
@@ -15216,7 +15217,7 @@ td.dn-cell{ vertical-align: top; }
 .dn-state-none{ color: var(--color-text-secondary); font-weight: 500; }
 body.dark-mode .dn-state-agreed i, body.dark-mode .dn-state-agreed b{ color: #8fd5a6; }
 body.dark-mode .dn-state-pending{ color: #f1c453; }
-.dn-dlg{ width: min(40rem, 94vw); }
+.dn-dlg{ width: min(40rem, 94vw); color: var(--color-text-primary); }
 .dn-dlg h3{ margin: 0; }
 .dn-sub{ margin: 0.2rem 0 0.7rem; font-size: 0.88rem; color: var(--color-text-secondary); overflow-wrap: anywhere; }
 .dn-current{ margin: 0 0 0.9rem; padding: 0.7rem 0.9rem; border: 2px solid var(--color-text-primary); border-radius: 0.6rem; background: var(--color-surface); }

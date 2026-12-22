@@ -1537,7 +1537,7 @@
     "phsErr_STATUS": "Ese cambio de estado no se puede hacer desde el estado actual.",
     "phsErr_ERROR": "Algo falló. Intenta de nuevo.",
     "devIntro": "La matriz de todo lo que se ha construido y lo que falta: una fila por parte del sistema, con su avance en la Web, la App 1, la App 2, tu prueba y si ya está encendida.",
-    "devNotice": "Es un registro interno de trabajo de SGN, no un documento legal. Una fila nunca se borra: se desactiva y deja de contar en el avance. «Comentarios y acuerdo» se llena en la siguiente pieza.",
+    "devNotice": "Es un registro interno de trabajo de SGN, no un documento legal. Una fila nunca se borra: se desactiva y deja de contar en el avance. En «Comentarios y acuerdo» queda lo que SGN recomienda, lo que respondes y el acuerdo final.",
     "devGeneralTitle": "de avance general",
     "devGeneralHint": "Cada fila pesa lo mismo. Mide cinco cosas: Web, App 1, App 2, tu prueba y que esté encendida y repartida. Lo que no aplica a una fila no cuenta.",
     "devGeneralNone": "Sin filas activas",

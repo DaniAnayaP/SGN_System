@@ -1537,7 +1537,7 @@
     "phsErr_STATUS": "That status change cannot be made from the current status.",
     "phsErr_ERROR": "Something failed. Try again.",
     "devIntro": "The matrix of everything that has been built and what is still missing: one row per part of the system, with its progress on the Web, App 1, App 2, your test and whether it is already turned on.",
-    "devNotice": "This is an internal working record of SGN, not a legal document. A row is never deleted: it is deactivated and stops counting toward progress. “Comments and agreement” is filled in by the next piece.",
+    "devNotice": "This is an internal working record of SGN, not a legal document. A row is never deleted: it is deactivated and stops counting toward progress. “Comments and agreement” keeps what SGN recommends, what you answer and the final agreement.",
     "devGeneralTitle": "overall progress",
     "devGeneralHint": "Every row weighs the same. It measures five things: Web, App 1, App 2, your test and being turned on and handed out. What does not apply to a row does not count.",
     "devGeneralNone": "No active rows",

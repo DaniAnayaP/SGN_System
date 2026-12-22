@@ -3,7 +3,7 @@
 // Una fila por parte del sistema (una pantalla o un servicio completo) con cinco medidas: Web, App 1, App 2, Tu prueba y Encendida (Listo · A medias · Falta · No aplica).
 // El avance de una fila es el promedio de las medidas que SÍ aplican; el avance general, el promedio de las filas activas (cada fila pesa lo mismo). Las cuentas las hace el servidor (endDevRegistryDb.js);
 // aquí solo se pintan: la cifra general, los conteos, el avance por grupo y la tabla estándar con sus 13 columnas de Control Interno.
-// Una fila NUNCA se borra: se desactiva y deja de contar. «Comentarios y acuerdo» queda vacía hasta la pieza 3.
+// Una fila NUNCA se borra: se desactiva y deja de contar. «Comentarios y acuerdo» (pieza 3, DevNotes.js): lo que SGN recomienda, lo que responde Daniel y el acuerdo final; solo se agrega.
 // Datos: GET /api/admin/dev-registry, GET …/:id, POST/PUT …, POST …/:id/active (server.js → endDevRegistryAdmin.js); historial en /api/admin/saas-table-changes/registro-sistema.
 // Cada botón sin su hoja del árbol (saas-dev-registry) se ve BLOQUEADO (no oculto) y el servidor lo rechaza igual. El marco (menú, barra) lo pone Dashboard.js.
 // ---------------------------------------------------------------------------

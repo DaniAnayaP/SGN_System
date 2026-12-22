@@ -136,7 +136,7 @@ async function open({ scope, ref, onChange }) {
     }
     const modal = makeModal('<div id="dn-body"></div>');
     let busy = false;
-    const render = (focusText) => {
+    const render = () => {
         const timeline = data.notes.filter((n) => n.id !== data.current);
         modal.$('#dn-body').innerHTML = `<h3 id="dn-title">${esc(t('admin.devNoteTitle'))}</h3>
             <p class="dn-sub">${esc(data.title)}</p>
@@ -165,7 +165,8 @@ async function open({ scope, ref, onChange }) {
                     data = await call('POST', `${API}?lang=${isEn() ? 'en' : 'es'}`, { scope, ref, kind: kind.value, text: text.value });
                     Dashboard.showToast(t('admin.devNoteAdded'), 'success');
                     if (onChange) onChange(data.summary, data);
-                    render(true);
+                    render();
+                    modal.panel.scrollTop = 0; // arriba: se ve el acuerdo vigente y, debajo, lo demás
                 } catch (err) {
                     showError(explain(err));
                     add.disabled = false;
@@ -173,12 +174,11 @@ async function open({ scope, ref, onChange }) {
                     busy = false;
                 }
             });
-            if (focusText) text.focus();
         } else {
-            modal.$('#dn-close').focus();
+            modal.$('#dn-close').focus({ preventScroll: true });
         }
     };
-    render(false);
+    render();
 }
 
 window.DevNotes = { open, statusHtml, statusButton, stateOf, plainText, countText };
