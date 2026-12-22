@@ -27,7 +27,7 @@ const ic = (n) => `<svg class="pj-ic" viewBox="0 0 24 24" fill="none" stroke="cu
 
 const TXT = {
     es: {
-        pj_title: 'Mis proyectos', pj_back_to_pj: 'Proyecto', pj_back_to_trip: 'Viaje', pj_back_list: 'Mis proyectos', pj_back_inv: 'Facturas',
+        pj_title: 'Mis proyectos', pj_back_to_pj: 'Proyecto', pj_back_to_trip: 'Viaje', pj_back_list: 'Mis proyectos', pj_back_inv: 'Facturas', pj_back_form: 'Capturar un gasto',
         pj_sc_all: 'Todo', pj_sc_personal: 'Personal', pj_sc_business: 'Mi negocio', pj_sc_company: 'Empresas', pj_sc_group: 'De quién son los gastos', pj_ent_group: 'Empresa', pj_ent_all: 'Todas',
         pj_rel_payroll: 'Nómina', pj_rel_consulting: 'Consultoría', pj_rel_none: 'Empresa',
         pj_blk_title: 'Mis proyectos', pj_blk_empty: 'Agrupa los gastos de un trabajo o viaje.', pj_blk_create: '＋ Crear proyecto', pj_blk_all: 'Ver todos mis proyectos ({n})',
@@ -104,7 +104,7 @@ const TXT = {
         m_inv_pj_new_in_form: 'Crea un proyecto o viaje nuevo y regresa a este gasto.', m_inv_pj_new_in_form_e: 'El proyecto todavía no existe.',
     },
     en: {
-        pj_title: 'My projects', pj_back_to_pj: 'Project', pj_back_to_trip: 'Trip', pj_back_list: 'My projects', pj_back_inv: 'Invoices',
+        pj_title: 'My projects', pj_back_to_pj: 'Project', pj_back_to_trip: 'Trip', pj_back_list: 'My projects', pj_back_inv: 'Invoices', pj_back_form: 'Log an expense',
         pj_sc_all: 'All', pj_sc_personal: 'Personal', pj_sc_business: 'My business', pj_sc_company: 'Companies', pj_sc_group: 'Whose expenses', pj_ent_group: 'Company', pj_ent_all: 'All',
         pj_rel_payroll: 'Payroll', pj_rel_consulting: 'Consulting', pj_rel_none: 'Company',
         pj_blk_title: 'My projects', pj_blk_empty: 'Group the expenses of a job or a trip.', pj_blk_create: '＋ Create project', pj_blk_all: 'See all my projects ({n})',
@@ -214,7 +214,8 @@ window.MiInvProj = function MiInvProj(X) {
     // las etiquetas de un renglón de la lista de gastos: el ámbito solo cuando se ven todos juntos; el proyecto y el viaje siempre
     const chips = (e) => {
         const parts = [];
-        if (!I.scope || I.scope === 'all') parts.push(scopeChip(e)); else if (I.scope === 'company' && !I.scopeEnt) parts.push(scopeChip(e));
+        const quiet = e.scope === 'personal' && !relevant(); // quien solo usa Facturas para lo personal no ve etiquetas nuevas
+        if (quiet) { /* nada */ } else if (!I.scope || I.scope === 'all') parts.push(scopeChip(e)); else if (I.scope === 'company' && !I.scopeEnt) parts.push(scopeChip(e));
         if (e.projectName) parts.push(chip('folder', e.projectName, 'pj'));
         if (e.tripName) parts.push(chip('plane', e.tripName, 'pj'));
         return parts.length ? `<span class="pj-tags">${parts.join('')}</span>` : '';
@@ -260,7 +261,7 @@ window.MiInvProj = function MiInvProj(X) {
             ${owed > 0 ? `<span class="pj-kv"><small>${esc(T('pj_t_owed'))}</small><b>${esc(cm(owed))}</b></span>` : `<span class="pj-kv"><small>${esc(T('pj_t_reimb'))}</small><b>${esc(T('pj_t_na'))}</b></span>`}</button>`;
     };
     function homeBlock() {
-        if (I.scope === 'personal') return '';
+        if (I.scope === 'personal' || !relevant()) return ''; // quien solo usa Facturas para lo personal no ve nada nuevo
         if (!P.home) return '';
         const list = homeProjects(); const total = P.home.all || 0;
         if (!total) return `<section class="mi-card pj-block"><h2>${esc(T('pj_blk_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('pj_blk_empty'))}</p><button type="button" class="mi-btn small" data-act="inv-pj-new">${esc(T('pj_blk_create'))}</button></section>`;
@@ -335,7 +336,7 @@ window.MiInvProj = function MiInvProj(X) {
     function projectFormView() {
         const f = P.form; const edit = !!f.id; const list = entForScope(f.scope);
         const backAct = P.ret === 'form' ? 'inv-pj-form-back' : (edit ? 'inv-pj-back' : (P.list || !P.home ? 'inv-pj-list' : 'inv-main'));
-        const top = `${X.head(backAct, T(P.ret === 'form' ? 'pj_back_inv' : (edit ? 'pj_back_to_pj' : 'pj_back_list')))}<h1>${esc(T(edit ? 'pj_edit_title' : 'pj_new_title'))}</h1>`;
+        const top = `${X.head(backAct, T(P.ret === 'form' ? 'pj_back_form' : (edit ? 'pj_back_to_pj' : 'pj_back_list')))}<h1>${esc(T(edit ? 'pj_edit_title' : 'pj_new_title'))}</h1>`;
         const ent = list.find((e) => e.id === f.entityId) || entOf(f.entityId);
         const scopeSel = edit ? '' : `<div class="mi-field"><label id="pj-f-scope-l">${esc(T('pj_f_scope'))}</label><div class="pj-opts" role="group" aria-labelledby="pj-f-scope-l"><button type="button" data-act="inv-pj-pscope" data-value="business" aria-pressed="${f.scope === 'business'}">${ic('store')}${esc(T('pj_sc_business'))}</button><button type="button" data-act="inv-pj-pscope" data-value="company" aria-pressed="${f.scope === 'company'}">${ic('building')}${esc(T('pj_sc_company'))}</button></div><span class="mi-muted">${esc(T('pj_f_scope_hint'))}</span></div>`;
         let entSel;
@@ -447,7 +448,7 @@ window.MiInvProj = function MiInvProj(X) {
     function tripFormView() {
         const f = P.tform; const edit = !!f.id;
         const backAct = P.ret === 'form' ? 'inv-pj-form-back' : (edit ? 'inv-pj-trip-back' : 'inv-pj-back');
-        const top = `${X.head(backAct, T(P.ret === 'form' ? 'pj_back_inv' : (edit ? 'pj_back_to_trip' : 'pj_back_to_pj')))}<h1>${esc(T(edit ? 'pj_tr_edit_title' : 'pj_tr_new_title'))}</h1>`;
+        const top = `${X.head(backAct, T(P.ret === 'form' ? 'pj_back_form' : (edit ? 'pj_back_to_trip' : 'pj_back_to_pj')))}<h1>${esc(T(edit ? 'pj_tr_edit_title' : 'pj_tr_new_title'))}</h1>`;
         const kinds = ['reimburse', 'viatic'];
         return `<main class="mi-main">${top}<form class="mi-card" id="mi-inv-tr-form" novalidate>
             <div class="mi-field"><label for="mi-inv-tr-name">${esc(T('pj_tr_f_name'))}</label><input id="mi-inv-tr-name" type="text" data-iff="pj.t.name" maxlength="${NAME_MAX}" autocomplete="off" value="${esc(f.name)}"></div>

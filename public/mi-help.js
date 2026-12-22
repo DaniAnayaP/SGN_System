@@ -325,6 +325,8 @@ const NAV = new Set(['tab', 'me-open', 'me-back', 'al-open', 'al-home-open', 'al
 ['tr-umbral', 'tr-tab', 'tr-go-svc', 'tr-back', 'tr-filter', 'tr-area', 'tr-plan', 'tr-avance', 'tr-act', 'tr-oplan', 'tr-seg', 'tr-step2', 'tr-step1', 'tr-res-next', 'tr-res-plan', 'tr-mysig', 'tr-sign-open', 'tr-cert-open', 'conn-open', 'conn-umbral', 'conn-tab', 'conn-back', 'conn-thread', 'conn-start', 'conn-ann-open', 'conn-ann-chat', 'conn-ann-biz', 'conn-filter', 'conn-sp-open', 'conn-sp-pick', 'conn-sp-pick-back', 'pf-open', 'pf-back', 'inv-pf-back', 'act-open-cal', 'cal-act-all'].forEach((a) => NAV.add(a)); // Conecta: los botones que solo cambian de pantalla traen «Ir ahí»
 ['tp-open', 'tp-umbral', 'tp-tab', 'tp-topic', 'tp-topics-back', 'tp-read', 'tp-home-read', 'tp-reader-back', 'tp-profile'].forEach((a) => NAV.add(a));
 ['inv-biz', 'inv-biz-open', 'inv-biz-back', 'inv-biz-add', 'inv-biz-exp'].forEach((a) => NAV.add(a));
+// Proyectos, viajes y empresas: lo que solo lleva a otra pantalla se puede abrir con «Ir ahí»
+['inv-pj-open', 'inv-pj-list', 'inv-pj-new', 'inv-pj-back', 'inv-pj-form-back', 'inv-pj-trip-back', 'inv-pj-trip', 'inv-pj-trip-new', 'inv-pj-trip-all', 'inv-pj-edit', 'inv-pj-trip-edit', 'inv-pj-cancel', 'inv-pj-exp', 'inv-pj-trip-capture', 'inv-pj-report', 'inv-pj-fnew-proj', 'inv-pj-fnew-trip'].forEach((a) => NAV.add(a));
 ['inv-self-open', 'inv-self-go', 'inv-ents-go', 'inv-self-pick', 'inv-self-pick-back'].forEach((a) => NAV.add(a)); // Facturas › «Mi RFC» / «Mis RFC» (2026-12-22): solo llevan a otra pantalla // Facturas › Negocios (2026-12-22): solo llevan a otra pantalla // Consejos: igual
 
 window.MiHelp = function MiHelp(H) {
