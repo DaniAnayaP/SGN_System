@@ -1589,19 +1589,13 @@ window.MiInv = function MiInv(H) {
 
     // Para la barra de abajo del servicio (mi-svcnav.js): en qué pantalla está, si ya tiene razones sociales y cuántos avisos nuevos hay
     // «Negocios» marcado en la barra: su lista, su detalle, su formulario, y el gasto o el formulario que se abrió desde un negocio
-    // fromInv (2026-12-22, Daniel: «que se quede la barra de Facturas»): «Mi RFC» y «Mis RFC» se abrieron DESDE Facturas (siguen siendo pantallas de Mi perfil, pero la barra de abajo es la de Facturas)
-    const fromInv = () => I.host === 'profile' && (S.view === 'me-pf-rfc' || S.view === 'me-pf-ents') && !!PF && !!PF.cameFrom && PF.cameFrom() === 'inv';
-    const navState = () => ({ fromInv: fromInv(), page: PJ && PJ.owns() ? 'main' : I.page, biz: I.page === 'biz' || I.page === 'bizd' || I.page === 'biza' || ((I.page === 'detail' || I.page === 'add') && I.backTo === 'bizd'), hasEntities: (I.entities || []).length > 0, unseen: Number(I.alerts && I.alerts.unseen) || 0 });
+    const navState = () => ({ page: PJ && PJ.owns() ? 'main' : I.page, biz: I.page === 'biz' || I.page === 'bizd' || I.page === 'biza' || ((I.page === 'detail' || I.page === 'add') && I.backTo === 'bizd'), hasEntities: (I.entities || []).length > 0, unseen: Number(I.alerts && I.alerts.unseen) || 0 });
 
     // ---- eventos que mi-app.js nos pasa ----
     // «Negocios»: de un gasto o un formulario abierto desde un negocio se regresa a ese negocio
     const backToBiz = () => { if ((I.backTo === 'trd' || I.backTo === 'pjd') && PJ) { const w = I.backTo; I.backTo = ''; PJ.reopen(w); return true; } if (I.backTo !== 'bizd' || !BIZ) return false; I.backTo = ''; BIZ.reopen(); return true; };
-    // Un botón de la barra de Facturas tocado desde «Mi RFC» / «Mis RFC»: se sale de Mi perfil (sin guardar lo que estaba a medias, como con el «‹») y se sigue con lo que el botón ya hacía
-    const BAR_ACTS = new Set(['inv-main', 'inv-alerts', 'inv-biz', 'inv-rules']);
-    function leaveProfileForBar() { I.csSeq += 1; I.host = ''; I.entForm = null; I.csf = null; I.error = ''; S.modal = null; S.view = 'inv'; if (PF && PF.dropBack) PF.dropBack(); }
     async function click(act, el) {
         const v = el.dataset.value; const id = el.dataset.id;
-        if (BAR_ACTS.has(act) && fromInv()) leaveProfileForBar();
         if (PJ && /^inv-pj-/.test(act)) { await PJ.click(act, el); return; }
         if (BIZ && /^inv-biz/.test(act)) { await BIZ.click(act, el); return; }
         switch (act) {
@@ -1625,7 +1619,7 @@ window.MiInv = function MiInv(H) {
             case 'inv-add': I.backTo = ''; startForm(null); break;
             case 'inv-add-back': { const isNew = !(I.form && I.form.id); I.form = null; if (isNew && backToBiz()) break; I.page = isNew ? 'main' : 'detail'; H.render(); break; }
             case 'inv-ents': if (PF && PF.openPart('ents', 'inv')) break; I.entForm = null; I.page = 'ents'; H.render(); window.scrollTo(0, 0); break; // Perfil único: las razones sociales se llenan en Mi perfil
-            case 'inv-pf-back': I.csSeq += 1; I.host = ''; I.entForm = null; I.page = 'main'; if (PF) PF.leave(); window.scrollTo(0, 0); break;
+            case 'inv-pf-back': I.csSeq += 1; I.host = ''; I.entForm = null; I.page = 'main'; if (PF) PF.leaveBack(); window.scrollTo(0, 0); break;
             case 'inv-main': { const was = I.page; I.backTo = ''; I.detail = null; I.up = null; I.form = null; I.entForm = null; I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); if (was === 'alerts') H.reloadMe(); break; } // «Facturas» de la barra de abajo
             case 'inv-ents-back': I.page = 'main'; H.render(); window.scrollTo(0, 0); break;
             // «Mi RFC» (2026-12-22): el propio de la persona; «Mis RFC» = los demás

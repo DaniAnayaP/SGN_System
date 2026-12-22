@@ -173,11 +173,10 @@ window.MiProfile = function MiProfile(H) {
 
     // ---- ir y volver ----
     // El texto del botón «‹ …» de las pantallas que se abren desde un servicio: regresa a ese servicio (o a la lista de Mi perfil)
-    const backLabel = () => (P.back === 'inv' ? T('pf_back_inv') : P.back === 'opp' ? T('pf_back_opp') : P.back === 'tips' ? T('pf_back_tips') : T('pf_back'));
+    const backLabel = () => (P.back === 'opp' ? T('pf_back_opp') : P.back === 'tips' ? T('pf_back_tips') : T('pf_back'));
     // De dónde vino la persona: a esa pantalla regresa al terminar (o al tocar «‹ Atrás»); si llegó desde la lista, regresa a la lista
-    // Facturas (2026-12-22): su barra de abajo se queda en «Mi RFC» y «Mis RFC» cuando se abrieron desde Facturas; al tocarla se sale de Mi perfil sin pasar por «‹»
-    const cameFrom = () => P.back;
-    const dropBack = () => { P.back = ''; };
+    // «Mi RFC» y «Mis RFC» abiertos desde Facturas son Mi perfil de verdad (Daniel, 2026-12-22): su «‹ Mi perfil» regresa a la LISTA de Mi perfil, con la barra de siempre; lo único que sigue mandando a Facturas es terminar de guardar (saved)
+    function leaveBack() { if (P.back === 'inv') { P.back = ''; H.openMe('me-profile'); return; } leave(); }
     function leave() {
         const back = P.back; P.back = '';
         if (back === 'opp') { H.goOpp(); return; }
@@ -346,6 +345,6 @@ window.MiProfile = function MiProfile(H) {
         return false;
     }
 
-    return { overview, enter, openPart, saved, leave, cameFrom, dropBack, backLabel, aboutView, investView, entsView, rfcView, basicView, dataCard, modal, click, submit, input, change, reset };
+    return { overview, enter, openPart, saved, leave, leaveBack, backLabel, aboutView, investView, entsView, rfcView, basicView, dataCard, modal, click, submit, input, change, reset };
 };
 })();
