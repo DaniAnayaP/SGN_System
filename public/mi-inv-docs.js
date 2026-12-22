@@ -222,12 +222,29 @@ window.MiInvDocs = function MiInvDocs(deps) {
         if (Dc.list && Dc.list.id !== id) Dc.thumbs.clear();
         const cur0 = cur(); const sig = cur0 && cur0.id === id ? sigOf(cur0) : '';
         Dc.list = { id, sig, docs: Dc.list && Dc.list.id === id ? Dc.list.docs : [], loading: true, error: '' };
-        try { const out = await H.api('GET', `/inv/expenses/${encodeURIComponent(id)}/docs`); if (!Dc.list || Dc.list.id !== id) return; Dc.list = { id, sig, docs: out.docs || [], loading: false, error: '' }; } catch (e) {
+        const prev = Dc.list && Dc.list.id === id ? Dc.list.docs : [];
+        try {
+            const out = await H.api('GET', `/inv/expenses/${encodeURIComponent(id)}/docs`); if (!Dc.list || Dc.list.id !== id) return;
+            const docs = out.docs || [];
+            // un documento que se REEMPLAZÓ (mismo lugar, otro archivo) ya no debe verse con su miniatura vieja
+            for (const d of docs) { const o = prev.find((x) => x.kind === d.kind && x.number === d.number); if (o && (o.size !== d.size || o.createdAt !== d.createdAt)) Dc.thumbs.delete(`${id}/${d.kind}/${d.number}`); }
+            Dc.list = { id, sig, docs, loading: false, error: '' };
+            refreshViewer(id);
+        } catch (e) {
             if (!Dc.list || Dc.list.id !== id) return;
             if (bad(e, true)) return;
             Dc.list = { id, sig, docs: Dc.list.docs, loading: false, error: err(e) };
         }
         if (I.page === 'detail' || Dc.viewer) bg();
+    }
+    // si el visor está abierto sobre este gasto, que muestre lo que hay AHORA (reemplazar una foto, quitar otra…)
+    function refreshViewer(id) {
+        const v = Dc.viewer; if (!v || v.id !== id || !Dc.list || Dc.list.id !== id) return;
+        const cur1 = v.items[v.idx]; const docs = Dc.list.docs.filter((x) => x.kind === cur1.kind).sort((a, b) => a.number - b.number);
+        if (!docs.length) { Dc.viewer = null; return; }
+        const same = v.items.length === docs.length && v.items.every((x, i) => x.number === docs[i].number && x.size === docs[i].size && x.createdAt === docs[i].createdAt);
+        if (same) return;
+        v.items = docs; v.idx = Math.max(0, docs.findIndex((x) => x.number === cur1.number)); viewerLoad();
     }
     async function loadSpace(force) {
         if (Dc.spaceLoading || (Dc.space && !force)) return;
