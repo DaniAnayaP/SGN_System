@@ -15115,6 +15115,82 @@ tr.dev-off td{ opacity: 0.6; }
 @media (max-width: 420px){
     .dev-measures{ grid-template-columns: 1fr; }
 }
+/* Configuración SaaS › Desarrollo Web › «Accesos del sistema» (Admin-AccesosSistema.html; 2026-12-22, Registro del sistema PIEZA 2): reutiliza lo del Registro (.dev-*, .fe-*, .upd-note); aquí solo lo propio del árbol de accesos. Todo estado lleva ICONO y PALABRA, nunca solo color. */
+.dt-cards{ grid-template-columns: repeat(4, minmax(6.5rem, 1fr)); }
+.dt-types{ display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.7rem; }
+.dt-chip{ display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.65rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-bg); color: var(--color-text-primary); font: inherit; font-size: 0.82rem; cursor: pointer; }
+.dt-chip i{ font-size: 1.05rem; }
+.dt-chip b{ font-variant-numeric: tabular-nums; font-weight: 700; }
+.dt-chip:hover{ background: var(--color-surface); }
+.dt-chip[aria-pressed="true"]{ border-color: var(--color-text-primary); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-text-primary); }
+.dt-crumbs{ margin: 0 0 0.7rem; }
+.dt-crumb-list{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
+.dt-crumb-list li + li::before{ content: "›"; margin: 0 0.4rem; color: var(--color-text-secondary); }
+.dt-crumb{ padding: 0.15rem 0.3rem; border: 0; border-radius: 0.3rem; background: transparent; color: var(--color-text-primary); font: inherit; text-decoration: underline; cursor: pointer; overflow-wrap: anywhere; }
+.dt-crumb:hover{ background: var(--color-surface); }
+.dt-crumb-now{ padding: 0.15rem 0.3rem; font-weight: 700; overflow-wrap: anywhere; }
+.dt-search{ min-width: min(22rem, 100%); }
+.dt-search input{ width: 100%; }
+.dt-scope{ display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; align-self: flex-end; padding-bottom: 0.5rem; }
+.dt-scope[hidden]{ display: none; }
+.dt-status{ margin: 0.2rem 0 0.4rem; min-height: 1.2rem; font-size: 0.85rem; color: var(--color-text-secondary); }
+.dt-more{ display: flex; justify-content: center; margin: 0.8rem 0 0.2rem; }
+.dt-more[hidden], #dt-more[hidden]{ display: none; }
+.dt-type{ display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; font-size: 0.85rem; font-weight: 600; }
+.dt-type i{ font-size: 1.1rem; }
+.dt-go{ display: inline-flex; align-items: center; gap: 0.2rem; max-width: 100%; padding: 0.15rem 0.3rem; border: 0; border-radius: 0.3rem; background: transparent; color: var(--color-text-primary); font: inherit; font-weight: 700; text-align: left; cursor: pointer; text-decoration: underline; overflow-wrap: anywhere; }
+.dt-go:hover{ background: var(--color-surface); }
+.dt-go i{ font-size: 1.1rem; flex: none; }
+.dt-leaf{ font-weight: 600; overflow-wrap: anywhere; }
+tr.dt-has-kids{ cursor: pointer; }
+.dt-route{ display: block; margin-top: 0.15rem; font-size: 0.74rem; line-height: 1.3; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.dt-what{ display: block; min-width: 14rem; max-width: 26rem; font-size: 0.84rem; line-height: 1.35; white-space: normal; }
+.dt-src{ display: block; margin-top: 0.1rem; font-size: 0.72rem; color: var(--color-text-secondary); white-space: normal; }
+.dt-src-note{ font-weight: 700; }
+.dt-src-own{ font-weight: 700; color: var(--color-text-primary); }
+.dt-value{ min-width: 6.2rem; }
+.dev-v-unset{ color: var(--color-text-secondary); font-weight: 500; }
+.dt-rule-chip{ display: flex; align-items: flex-start; gap: 0.25rem; margin-bottom: 0.2rem; font-size: 0.78rem; line-height: 1.3; white-space: normal; min-width: 11rem; max-width: 20rem; }
+.dt-rule-chip i{ font-size: 0.95rem; flex: none; margin-top: 0.05rem; }
+.dt-inside{ display: grid; gap: 0.1rem; font-size: 0.78rem; white-space: nowrap; }
+.dt-inside b{ font-variant-numeric: tabular-nums; }
+.dt-rules{ margin-top: 0; }
+.dt-rules-head{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.dt-rules-head h3{ margin: 0; }
+.dt-rules-list, .dt-rule-list, .dt-links-list{ display: grid; gap: 0.4rem; margin: 0.4rem 0; padding: 0; list-style: none; }
+.dt-rule-item{ display: grid; gap: 0.2rem; padding: 0.5rem 0.65rem; border: 1px solid var(--color-border); border-radius: 0.45rem; background: var(--color-surface); }
+.dt-rule-item.dt-rule-off .dt-rule-text{ opacity: 0.65; }
+.dt-rule-inh{ background: transparent; border-style: dashed; }
+.dt-rule-text{ font-size: 0.88rem; line-height: 1.35; overflow-wrap: anywhere; }
+.dt-rule-item small{ font-size: 0.74rem; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.dt-rule-btns{ display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.15rem; }
+.dt-rule-none{ font-size: 0.85rem; color: var(--color-text-secondary); font-style: italic; }
+.dt-rule-add{ margin: 0.6rem 0 0; }
+.dt-rule-add label{ display: block; margin-bottom: 0.25rem; font-size: 0.85rem; font-weight: 600; }
+.dt-rule-row{ display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.dt-rule-row select, .dt-rule-row input{ flex: 1 1 14rem; min-width: 0; }
+.dt-dlg-wide{ width: min(46rem, 94vw); }
+.dt-dlg-route{ margin: 0 0 0.6rem; font-size: 0.82rem; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.dt-dlg-route i{ vertical-align: -0.1rem; }
+.dt-measures{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dt-mark .dt-now{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.25rem; font-size: 0.74rem; color: var(--color-text-secondary); }
+.dt-layers{ margin: 0 0 0.7rem; padding: 0.55rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.45rem; background: var(--color-bg); }
+.dt-layers h4, .dt-rules-here h4{ margin: 0 0 0.3rem; font-size: 0.9rem; }
+.dt-layers p{ margin: 0.2rem 0; font-size: 0.82rem; line-height: 1.4; }
+.dt-inline-actions{ margin: 0.3rem 0 0.7rem; }
+.dt-links-list{ max-height: 45vh; overflow: auto; }
+.dt-links-list .dt-go{ font-weight: 600; font-size: 0.85rem; }
+@media (max-width: 900px){
+    .dt-cards{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px){
+    .dt-chip{ font-size: 0.78rem; padding: 0.28rem 0.5rem; }
+    .dt-search{ min-width: 100%; }
+    .dt-measures{ grid-template-columns: 1fr; }
+    #dt-search, #dt-f-note, #dt-r-new, #dt-rule-text, .dt-rule-row select, .dt-mark select{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
+    .dt-dlg-wide .admin-form-actions > .btn, .dev-dlg .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
+    .dt-rules-head .btn{ width: 100%; }
+}
 /* UMBRAL › «Consejos» (Admin-Consejos.html; 2026-12-20): reutiliza los .fe-* de «Fechas especiales» y los .ph-* de las frases; aquí solo lo propio de los consejos */
 .tp-cards{ grid-template-columns: minmax(14rem, 1.8fr) repeat(5, minmax(7rem, 1fr)); }
 .tp-cards .fe-card-now strong{ font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
