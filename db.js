@@ -15582,6 +15582,15 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-tips', apartadoId: 'tabla',
         columns: ['title', 'topic', 'stages', 'kind', 'status', 'when', 'reviewed', 'useful'],
     },
+    // Frases (2026-12-22): el catálogo (una fila por texto) y los autores (una fila por autor); el orden de las columnas es el de SaasAdminCatalog.js
+    'frases-catalogo-umbral': {
+        screenItemId: 'saas-frases-catalog', apartadoId: 'tabla',
+        columns: ['text', 'author', 'kind', 'themes', 'lang', 'legal', 'status'],
+    },
+    'frases-autores-umbral': {
+        screenItemId: 'saas-frases-authors', apartadoId: 'tabla',
+        columns: ['name', 'years', 'country', 'epoch', 'texts', 'published'],
+    },
     'fechas-umbral': {
         screenItemId: 'saas-dates', apartadoId: 'tabla',
         columns: ['date', 'name', 'level', 'appliesTo', 'repeat', 'status', 'origin'],
@@ -15642,9 +15651,9 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         columns: ['materialTitle', 'materialFileName', 'materialUploadedBy', 'materialUploadDate'],
     },
     // UMBRAL › «Base de datos» (Detalle 6, 2026-12-15): una tabla por servicio (db-<servicio>), las mismas cinco columnas (el orden es el de SaasAdminCatalog.js; Admin-BaseDatos.js)
-    ...Object.fromEntries(['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'training'].map((svc) => [`db-${svc}`, { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla', columns: ['what', 'table', 'rows', 'size', 'state'] }])),
+    ...Object.fromEntries(['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training'].map((svc) => [`db-${svc}`, { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla', columns: ['what', 'table', 'rows', 'size', 'state'] }])),
     // UMBRAL › «Cobro del servicio» (2026-12-15): una tabla de solicitudes de «Contratar» por servicio (charge-<servicio>), las mismas tres columnas (el orden es el de SaasAdminCatalog.js; Admin-Cobro.js)
-    ...Object.fromEntries(['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'training'].map((svc) => [`charge-${svc}`, { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla', columns: ['person', 'phone', 'requestedAt'] }])),
+    ...Object.fromEntries(['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training'].map((svc) => [`charge-${svc}`, { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla', columns: ['person', 'phone', 'requestedAt'] }])),
     // UMBRAL › «Cobro · Todos los servicios» (2026-12-21): la tabla de la vista general (charge-all), con la columna «Servicio» (el orden es el de SaasAdminCatalog.js; Admin-Cobro.js sin ?servicio=)
     'charge-all': { screenItemId: 'saas-charge-all', apartadoId: 'tabla', columns: ['person', 'phone', 'service', 'requestedAt'] },
 };
@@ -27543,6 +27552,8 @@ const endPhrases = require('./endPhrasesDb')(db);
 const endUpdates = require('./endUpdatesDb')(db);
 // Sobremesa · Consejos (Daniel, 2026-12-20): los consejos que SGN escribe para todas las personas de la App 2 y lo que cada persona guarda; ver endTipsDb.js. Los consejos son configuración de SGN (el Reinicio los conserva); lo guardado es de la persona.
 const endTips = require('./endTipsDb')(db);
+// Frases (Daniel, 2026-12-21; construido 2026-12-22): el catálogo de frases, poemas y poesía por autor y por todo lo que se pueda categorizar, y la frase del día que sale de él; ver endFrasesDb.js. El catálogo es configuración de SGN (el Reinicio lo conserva); lo que cada persona guarda es de ella.
+const endFrases = require('./endFrasesDb')(db, { phrases: endPhrases });
 // «Mis fechas» del EQUIPO (Daniel, 2026-12-17): las fechas propias y el interruptor de festivas de quien usa el sistema por dentro (equipo de SGN y usuarios de cada negocio; App 1 y Web). Son capturas del usuario: el Reinicio las borra; ver endDatesUsersDb.js.
 const endDatesUsers = require('./endDatesUsersDb')(db, { dates: endDates });
 // Fechas celebres como un ESTILO del sistema + «Frase del día» (Daniel, 2026-12-21): lo que decide cada negocio (su administrador) y cada persona; el calendario es de SGN. Ver endCelebrationDb.js. Son ajustes del negocio y de la persona: el Reinicio los borra con ellos.
@@ -27567,7 +27578,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endCalendar, endTrain, training, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endCustomers, endPersons, endFinance, endFrases, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endCalendar, endTrain, training, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

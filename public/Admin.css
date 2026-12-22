@@ -15008,3 +15008,31 @@ body.dark-mode .upd-pill-reverted{ color: #ff9b94; border-color: #ff9b94; }
     #tp-edit-view .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
     #tp-edit-view textarea, #tp-edit-view input, #tp-edit-view select, .tp-settings input, .fe-filters select{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
 }
+
+/* ---- Frases (2026-12-22): catálogo y autores de UMBRAL › Frases › Administración ---- */
+.fr-cards{ grid-template-columns: repeat(5, minmax(7rem, 1fr)); }
+.fr-kinds{ grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fr-legal-review{ color: #B45309; font-weight: 600; }
+.fr-lawyer{ font-style: italic; }
+.fr-more{ display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.fr-counter{ text-align: right; margin: 0.15rem 0 0; }
+.fr-card{ display: grid; gap: 0.4rem; }
+.fr-ptext{ margin: 0; font-size: 1rem; line-height: 1.5; font-family: Georgia, 'Times New Roman', serif; overflow-wrap: anywhere; }
+.fr-pauthor{ margin: 0; font-size: 0.85rem; font-weight: 600; }
+.fr-pmeta, .fr-psource{ margin: 0; font-size: 0.75rem; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.fr-pwarn{ margin: 0; padding: 0.4rem 0.55rem; border-left: 3px solid #B45309; background: color-mix(in srgb, #B45309 10%, transparent); font-size: 0.8rem; }
+.fr-seal{ justify-self: start; display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; border: 1px solid currentColor; }
+.fr-seal-public{ color: #1B7A4B; }
+.fr-seal-quote{ color: #2A62C9; }
+.fr-seal-permission{ color: #6B4FA0; }
+.fr-seal-sgn{ color: #0E7490; }
+.fr-chips{ display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.fr-chip{ padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.7rem; background: color-mix(in srgb, var(--color-text-secondary) 14%, transparent); }
+@media (max-width: 900px){
+    .fr-cards{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px){
+    .fr-kinds{ grid-template-columns: 1fr; }
+    #fr-edit-view .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
+    #fr-edit-view textarea, #fr-edit-view input, #fr-edit-view select, #fr-search, #fa-search, .exp-panel input, .exp-panel textarea, .exp-panel select{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
+}

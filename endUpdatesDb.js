@@ -370,6 +370,18 @@ const SEEDS = [
             en: ['You keep the receipt and the photo next to the expense, with nothing to hunt for later.', 'You upload up to 8 photos per expense, taken with the camera or from your gallery.', 'You see how much of your 500 MB you use and what takes the most.', 'With no internet, the expense and its documents upload by themselves when the connection is back.', 'When you download your data, each expense comes with its own folder of documents.', 'The “Documents missing” notice is discreet and you turn it on or off whenever you like.'],
         },
     },
+    {
+        key: 'frases-servicio-2026-12-22', authorizedAt: '2026-12-22T10:00:00Z', liveAt: '2026-12-22T10:00:00Z', scopes: ['app2'],
+        title: { es: 'Servicio nuevo: Frases, poemas y poesía para explorar', en: 'New service: Phrases, poems and poetry to explore' },
+        what: {
+            es: 'Ya está «Frases» en Servicios, con su mes de prueba. Ves la frase del día con su autor y exploras un catálogo de frases, poemas y poesía por autor, tema, tipo, época, país u ocasión; también puedes buscar una palabra o mezclar filtros. Cada texto dice de dónde sale y bajo qué permiso se muestra. Guardas los que te gustan y los compartes o copias como texto. Tus guardadas son solo tuyas y puedes descargarlas o borrarlas.',
+            en: '“Phrases” is now in Services, with its free trial month. You see the phrase of the day with its author and explore a catalog of phrases, poems and poetry by author, topic, type, epoch, country or occasion; you can also search a word or mix filters. Each text says where it comes from and under which permission it is shown. You save the ones you like and share or copy them as text. What you save is only yours and you can download or delete it.',
+        },
+        benefits: {
+            es: ['Encuentras un poema o una frase por autor, tema u ocasión.', 'Cada texto muestra su fuente y su sello de permiso.', 'Guardas, compartes o copias solo el texto, sin ligas.', 'Funciona sin internet para leer lo último que abriste.'],
+            en: ['You find a poem or a phrase by author, topic or occasion.', 'Each text shows its source and its permission seal.', 'You save, share or copy only the text, with no links.', 'It works without internet to read what you opened last.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
