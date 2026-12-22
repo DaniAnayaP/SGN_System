@@ -15,7 +15,7 @@ const { isAddress } = require('./endMailAdapter');
 module.exports = function registerEndInvoicesMailRoutes(app, { inv, mid, midWrite, bad, idOf, personId, limiter }) {
     const mailLimiter = limiter(60 * 60 * 1000, 30);   // pedir un correo o dar el consentimiento: 30 por hora y por persona
     const writeMail = [...midWrite, mailLimiter];
-    const STATUS = { NOT_FOUND: 404, NOT_ACTIVE: 409, STATE: 409, EXPIRED: 409, NO_CONSENT: 409, ALREADY_ACTIVE: 409, TOO_MANY_REQUESTS: 409, ENTITY_ARCHIVED: 409, CONSENT_VERSION: 409, MAIL_CAP_PERSON: 429, MAIL_CAP_GLOBAL: 429, MAIL_OFF: 503 };
+    const STATUS = { NOT_FOUND: 404, NOT_ACTIVE: 409, STATE: 409, INCOMPLETE: 409, EXPIRED: 409, NO_CONSENT: 409, ALREADY_ACTIVE: 409, TOO_MANY_REQUESTS: 409, ENTITY_ARCHIVED: 409, CONSENT_VERSION: 409, MAIL_CAP_PERSON: 429, MAIL_CAP_GLOBAL: 429, MAIL_OFF: 503 };
     const fail = (res, out) => bad(res, out.error, STATUS[out.error] || 400, out.reason ? { reason: out.reason } : {});
     // Puerta de lo que manda o autoriza un correo
     const mailGate = (req, res, next) => { const av = inv.mailAvailability(); return av.available ? next() : bad(res, 'MAIL_OFF', 503, { reason: av.reason }); };

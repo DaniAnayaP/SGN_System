@@ -201,6 +201,7 @@ module.exports = function createEndInvoicesMailDb(db, deps) {
             if (!exp) return { error: 'NOT_FOUND' };
             reconcileExpense(personId, exp.id, nowMs);
             if (!['to_request', 'requested'].includes(exp.status)) return { error: 'STATE' };
+            if (exp.incomplete) return { error: 'INCOMPLETE' }; // gasto rápido: primero se revisa lo que se puso solo
             if (!iv.isNoLimit(exp.deadlineOn) && todayOf(personId, nowMs) > exp.deadlineOn) return { error: 'EXPIRED' };
             const ent = getEntity(personId, exp.entityId);
             if (!ent || ent.archived) return { error: 'ENTITY_ARCHIVED' };

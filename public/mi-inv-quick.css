@@ -1,0 +1,83 @@
+/* «Gasto rápido» y «Por completar» (Facturas, App 2, 2026-12-22). Todo con las variables --mi-* de mi-app.css: se ve bien en claro y oscuro y nada se sale de 320 px.
+   Lo que dice cada pantalla va en una línea («para qué sirve»); el botón principal es uno solo; ningún estado depende solo del color (siempre hay icono y palabra). */
+.iq-ic { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; }
+.iq-link:focus-visible, .iq-cn:focus-visible, .iq-chips button:focus-visible, .iq-opts button:focus-visible, .iq-x:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+
+/* el botón de siempre de Facturas: «Gasto rápido», pegado abajo a la derecha, encima de la barra */
+.iq-fab { position: sticky; bottom: calc(4.3rem + env(safe-area-inset-bottom)); justify-self: end; z-index: 5; min-height: 3.2rem; padding: .7rem 1.25rem; border-radius: 999px; font-size: 1rem; box-shadow: 0 6px 18px rgba(0, 0, 0, .28); }
+:root[data-theme="dark"] .iq-fab { box-shadow: 0 6px 18px rgba(0, 0, 0, .6); }
+
+/* la hoja: sube desde abajo y se ajusta a la parte que de verdad se ve cuando sale el teclado */
+.iq-bg { top: var(--iq-vvt, 0px); bottom: auto; height: var(--iq-vvh, 100dvh); }
+.iq-scrim { position: absolute; inset: 0; }
+.iq-sheet { position: relative; z-index: 1; min-width: 0; max-height: min(92dvh, calc(var(--iq-vvh, 100dvh) - .5rem)); overflow-y: auto; overscroll-behavior: contain; box-shadow: 0 -10px 30px rgba(0, 0, 0, .28); gap: .9rem; }
+.iq-sheet.iq-in { animation: iq-up .22s ease-out; }
+@keyframes iq-up { from { transform: translateY(1.5rem); opacity: 0; } to { transform: none; opacity: 1; } }
+.iq-hd { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.iq-hd h2 { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.15rem; min-width: 0; overflow-wrap: anywhere; }
+.iq-x { flex: 0 0 auto; width: 2.75rem; height: 2.75rem; }
+.iq-why { display: flex; gap: .5rem; align-items: flex-start; margin: 0; padding: .55rem .75rem; border-radius: 12px; background: var(--mi-soft); color: var(--mi-text); font-size: .88rem; line-height: 1.35; overflow-wrap: anywhere; }
+.iq-why .iq-ic { margin-top: .1rem; }
+.iq-amt { display: grid; gap: .3rem; justify-items: stretch; min-width: 0; }
+.iq-amt label, .iq-where .mi-label { font-weight: 700; font-size: .88rem; color: var(--mi-muted); }
+.iq-amt label { text-align: center; }
+.iq-amt input { width: 100%; min-width: 0; min-height: 4rem; padding: .4rem .8rem; border: 2px solid var(--mi-primary); border-radius: 14px; background: var(--mi-bg); color: var(--mi-text); font: inherit; font-size: 2.2rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; box-sizing: border-box; }
+.iq-amt input::placeholder { color: var(--mi-muted); font-weight: 600; }
+.iq-amt input:focus-visible, .iq-where input:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.iq-where { display: grid; gap: .5rem; min-width: 0; }
+.iq-where input { width: 100%; min-width: 0; min-height: 3rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font: inherit; font-size: 1rem; box-sizing: border-box; }
+.iq-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.iq-chips button, .iq-opts button { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; max-width: 100%; padding: .4rem .9rem; border-radius: 14px; border: 1.5px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; font-weight: 700; font-size: .92rem; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.iq-chips button[aria-pressed="true"], .iq-opts button[aria-pressed="true"] { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
+.iq-chips button > span, .iq-opts button > span { min-width: 0; overflow-wrap: anywhere; }
+.iq-go { min-height: 3.3rem; font-size: 1.05rem; }
+/* «Guardar» se queda a la vista (pegado abajo de la hoja) aunque el teclado deje poco espacio; lo demás se desliza arriba de él */
+.iq-foot { position: sticky; bottom: 0; z-index: 2; margin: 0 -.2rem; padding: .45rem .2rem; background: var(--mi-card); box-shadow: 0 -8px 8px -8px rgba(0, 0, 0, .35); }
+.iq-link { display: block; width: 100%; min-height: 2.75rem; padding: .4rem; border: 0; background: transparent; color: var(--mi-primary-text, var(--mi-primary)); font: inherit; font-weight: 800; font-size: .92rem; text-align: center; cursor: pointer; overflow-wrap: anywhere; }
+.iq-link:disabled { opacity: .5; cursor: default; }
+:root[data-theme="dark"] .iq-link { color: var(--mi-text); text-decoration: underline; }
+
+/* «Por completar» en la lista, el detalle y la tarjeta del inicio */
+.inv-pill.iq-pend { border-color: var(--mi-warn); color: var(--mi-warn); background: transparent; }
+.fin-row-body .iq-auto-line, .iq-auto-line { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .1rem .4rem; margin: 0; color: var(--mi-warn); font-size: .8rem; font-weight: 600; overflow-wrap: anywhere; }
+.iq-auto-line .iq-ic { margin-top: .12rem; }
+.fin-row-body .iq-auto-line b, .iq-auto-line b { grid-column: 1 / -1; color: var(--mi-primary-text, var(--mi-primary)); font-weight: 800; }
+:root[data-theme="dark"] .iq-auto-line b, :root[data-theme="dark"] .fin-row-body .iq-auto-line b { color: var(--mi-text); }
+.iq-auto-line .iq-ic { width: .95rem; height: .95rem; }
+.iq-card { gap: .6rem; }
+.iq-cn { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem .6rem; width: 100%; min-height: 2.75rem; padding: .1rem 0; border: 0; background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.iq-cn b { font-size: 2.4rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.iq-cn span { font-size: 1.05rem; font-weight: 800; min-width: 0; overflow-wrap: anywhere; }
+.iq-cn em { margin-left: auto; font-style: normal; font-weight: 800; font-size: .88rem; color: var(--mi-primary-text, var(--mi-primary)); }
+:root[data-theme="dark"] .iq-cn em { color: var(--mi-text); }
+.iq-note { margin: 0; padding: .45rem .7rem; border-radius: 10px; background: var(--mi-soft); color: var(--mi-muted); font-size: .8rem; line-height: 1.35; overflow-wrap: anywhere; }
+.iq-banner { border-color: var(--mi-warn); }
+.iq-banner h2 { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+
+/* «Completar gasto» (abrir el gasto) y «uno por uno» */
+.iq-ttl { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem .75rem; }
+.iq-ttl h1 { flex: 1 1 auto; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.iq-sum { display: grid; gap: .15rem; min-width: 0; }
+.iq-sum b { font-size: 1.6rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.iq-sum span { color: var(--mi-muted); font-size: .88rem; overflow-wrap: anywhere; }
+.iq-auto { display: inline-flex; align-items: center; gap: .25rem; margin-left: .5rem; color: var(--mi-warn); font-size: .78rem; font-weight: 800; }
+.iq-auto .iq-ic { width: .9rem; height: .9rem; }
+.mi-field.iq-hl select { border: 2px solid var(--mi-warn); }
+.mi-field:not(.iq-hl) .iq-auto { display: none; } /* ya lo eligió la persona: deja de decir «Se puso solo» */
+.iq-prog { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.iq-prog i { height: 6px; border-radius: 3px; background: var(--mi-line); }
+.iq-prog i.on { background: var(--mi-primary); }
+:root[data-theme="dark"] .iq-prog i.on { background: var(--mi-text); }
+.iq-prl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; font-size: .75rem; color: var(--mi-muted); font-weight: 700; }
+.iq-prl span:nth-child(2) { text-align: center; }
+.iq-prl span:nth-child(3) { text-align: right; }
+.iq-prl span.on { color: var(--mi-text); }
+.iq-q { margin: 0; font-size: 1.15rem; }
+.iq-opts { display: flex; flex-wrap: wrap; gap: .5rem; }
+.iq-opts.ent { display: grid; grid-template-columns: minmax(0, 1fr); }
+.iq-opts.ent button { width: 100%; }
+.iq-opts button small { display: block; color: inherit; opacity: .8; font-weight: 600; font-size: .78rem; overflow-wrap: anywhere; }
+.iq-opts button b { font-weight: 800; }
+
+@media (max-width: 22rem) { .iq-amt input { font-size: 1.9rem; } .iq-chips button, .iq-opts button { padding: .4rem .7rem; } .iq-cn b { font-size: 2rem; } }
+@media (prefers-reduced-motion: reduce) { .iq-sheet.iq-in { animation: none; } .iq-chips button, .iq-opts button { transition: none; } }
