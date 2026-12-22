@@ -511,6 +511,18 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // «Servicios próximos» (UMBRAL › Para todos; Daniel, 2026-12-22: «el logo en pequeño y al dar clic te mande a qué es, beneficios, etc.»): lo que dice la pantalla «Qué es» de la App 2 (Umbral) de cada servicio que aún no abre: una línea de qué es,
+                // hasta tres beneficios y «Cuándo», en español y en inglés, y si su ficha se ve en el Inicio. Qué servicio sale como «Próximamente» lo decide el sistema (sus interruptores), no esta pantalla. Una fila nunca se borra (se oculta su ficha).
+                // Admin-ServiciosProximos.html + server.js/endSoonAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endSoonAdmin.js: tabla::a0 escribir los textos, a1 mostrar u ocultar la ficha). Lo nuevo va al final.
+                // Los textos son de UNA línea y siempre se muestran como texto (nunca HTML). Por omisión solo admin_saas. Lo que se escribe lo ve toda la gente en su app, así que «Mostrar u ocultar la ficha» (a1) va aparte de «Escribir los textos» (a0).
+                itemId: 'saas-soon', labelKey: 'menu.saasSoon', href: 'Admin-ServiciosProximos.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Servicio', 'Qué es (español)', 'Qué es (inglés)', 'Beneficios (español)', 'Beneficios (inglés)', 'Cuándo (español)', 'Cuándo (inglés)', 'Ficha en el Inicio', 'Estado'],
+                        ['Escribir los textos', 'Mostrar u ocultar la ficha']),
+                ],
+            },
+            {
                 // «Frases del día» (UMBRAL › Para todos › Administración; Daniel, 2026-12-16): las frases cortas que ve toda la gente en «Novedades» de la App 2 (la tarjeta «Frase de hoy» y «Frases anteriores»).
                 // Admin-Frases.html + server.js/endPhrasesAdmin.js. Cada frase sale cada día (rotación), un día concreto o varios días seguidos; solo las PROGRAMADAS las ve la gente. Pieza 1: solo las de SGN.
                 // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endPhrasesAdmin.js: tabla::a0 crear y editar, a1 programar y retirar, a2 eliminar). Lo nuevo va al final.

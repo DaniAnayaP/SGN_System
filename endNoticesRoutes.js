@@ -6,6 +6,7 @@
 //   · Aprender: videos nuevos (menos de 14 días y sin ver) de sus negocios.
 //   · Ofertas: una oferta nueva (menos de 14 días y sin ver) de un negocio ligado; solo el título y el negocio, nunca el precio.
 //   · Soporte: lo que el equipo de SGN contestó a una solicitud suya (sin el texto: solo que respondió, que está por confirmar o que se cerró).
+//   · Próximamente (2026-12-22): un servicio que ella pidió «Avísame cuando esté» ya abrió (una vez; solo el nombre del servicio).
 //   · Umbral: lo que el equipo de SGN decidió de su pago al contratar un servicio (confirmado hasta tal fecha, o no confirmado con su motivo); sin cifras ni datos de la cuenta.
 //   · Conecta (2026-12-21, pieza 3): un mensaje de un negocio sin leer (uno por conversación) y los comunicados que esperan su «Enterado»; solo el nombre del negocio, nunca montos.
 //   · Novedades (2026-12-17): la frase del día (a las 8:00 del teléfono de la persona) y la celebración que empieza (festiva o de SGN). Son lo mismo para todos: no llevan nada de la persona. Se pueden apagar en Cuenta › Notificaciones › «Novedades».
@@ -21,7 +22,7 @@ const WINDOW_DAYS = 14; // los avisos de citas y de videos duran 2 semanas
 const MAX_NOTICES = 60;
 
 module.exports = function registerEndNoticesRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, noteRoutes, ticketRoutes, umbralRoutes, datesRoutes, phrasesRoutes, calendarRoutes, trainRoutes, connectRoutes, withPerson, secure, pageLimiter } = deps;
+    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, noteRoutes, ticketRoutes, umbralRoutes, soonRoutes, datesRoutes, phrasesRoutes, calendarRoutes, trainRoutes, connectRoutes, withPerson, secure, pageLimiter } = deps;
     const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `n${req.mi.person.id}` });
 
     const isoOf = (stamp) => (stamp ? String(stamp).replace(' ', 'T') + 'Z' : '');
@@ -68,6 +69,7 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
             ...(offerRoutes && wants(person, 'offer') ? offerRoutes.noticesFor(person) : []), // ofertas nuevas de sus aliados (Cuenta › Notificaciones › «Ofertas»)
             ...(ticketRoutes ? ticketRoutes.noticesFor(person) : []), // lo que soporte de SGN contestó: no se puede apagar (es la respuesta a lo que ella pidió)
             ...(umbralRoutes ? umbralRoutes.noticesFor(person) : []), // lo que el equipo decidió de su pago al contratar: tampoco se apaga (es la respuesta a lo que ella pidió)
+            ...(soonRoutes ? soonRoutes.noticesFor(person) : []), // «Avísame cuando esté» de Próximamente: el servicio que ella pidió ya abrió (solo el servicio; tampoco se apaga: ella lo pidió)
             ...(datesRoutes ? datesRoutes.noticesFor(person) : []), // sus «Recordarme» de «Ver celebración» que ya llegaron: tampoco se apagan (ella los pidió)
             ...(trainRoutes ? trainRoutes.noticesFor(person) : []), // Capacitación: las invitaciones que esperan su respuesta y lo que pasó con los planes que armó (nombre del plan y de quien; nunca más)
             ...(calendarRoutes ? calendarRoutes.noticesFor(person) : []), // sus «Avisarme antes» del Calendario que ya llegaron: tampoco se apagan aquí (ella los pidió; el nivel en el teléfono sí se elige)

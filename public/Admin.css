@@ -15500,3 +15500,25 @@ body.dark-mode .dn-kind-agreement{ color: #8fd5a6; }
 .ck-status-list li{ display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 .ck-status-lbl{ flex: 1 1 14rem; min-width: 0; font-weight: 600; }
 .ck-status-next{ margin: 0.8rem 0 0; font-weight: 600; }
+
+/* UMBRAL › Servicios próximos (2026-12-22): los textos de «Qué es» de la App 2 */
+.soon-cards{ grid-template-columns: repeat(3, minmax(7.5rem, 1fr)); }
+.soon-v{ display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; font-size: 0.82rem; font-weight: 600; }
+.soon-v i{ font-size: 1.05rem; }
+.soon-v-ok{ color: #1f6f3a; }
+.soon-v-half{ color: #8a5a00; }
+.soon-v-missing{ color: #a2342b; }
+.soon-v-off{ color: var(--color-text-secondary); font-weight: 500; }
+.soon-off td{ opacity: 0.8; }
+body.dark-mode .soon-v-ok{ color: #8fd5a6; }
+body.dark-mode .soon-v-half{ color: #f1c453; }
+body.dark-mode .soon-v-missing{ color: #ff9b94; }
+.soon-dlg{ width: min(46rem, 94vw); max-width: none; max-height: 92vh; overflow-y: auto; color: var(--color-text-primary); }
+.soon-dlg .admin-form-actions{ margin-top: 1rem; }
+.soon-langs{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+.soon-lang{ margin: 0; padding: 0.6rem 0.8rem 0.4rem; border: 1px solid var(--color-border); border-radius: 0.5rem; min-width: 0; }
+.soon-lang legend{ padding: 0 0.4rem; font-weight: 700; font-size: 0.85rem; }
+.soon-lang .admin-field{ margin: 0 0 0.5rem; min-width: 0; }
+.soon-lang input{ width: 100%; min-width: 0; }
+.soon-fixed{ margin: 0 0 0.4rem; font-size: 1.05rem; }
+@media (max-width: 40rem){ .soon-langs{ grid-template-columns: minmax(0, 1fr); } .soon-cards{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }

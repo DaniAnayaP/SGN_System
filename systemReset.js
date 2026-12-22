@@ -123,6 +123,7 @@ const TABLES = {
     ec_person_ticket_files: { action: WIPE, group: 'captures' }, // las capturas que la persona agregó a una solicitud (JPEG sin datos de cámara)
     ec_person_events: { action: WIPE, group: 'captures' },       // Actividad (Daniel, 2026-12-14): el rastro de los cambios de su cuenta (PIN, sesiones, foto, ícono) y de los negocios que quitó; se va con la cuenta
     ec_person_activity_prefs: { action: WIPE, group: 'captures' }, // Actividad recurrente (Daniel, 2026-12-22): la regla de cada persona (cuántas veces cuenta como recurrente y qué tipos ve una sola vez); se va con la cuenta
+    ec_person_soon_notify: { action: WIPE, group: 'captures' },     // «Avísame cuando esté» de Próximamente (Daniel, 2026-12-22): qué servicio que aún no abre pidió cada persona; se va con la cuenta
     ec_person_biz_sessions: { action: WIPE, group: 'captures' }, // las huellas de las sesiones de negocio que acuñó /mi, para cerrarlas al quitar un servicio o restablecer el PIN
     // Mi cartera de servicios (2026-12-11, pieza 2): Finanzas personales «Solo yo». Son datos de la PERSONA (movimientos, fotos de tickets, topes y metas); se van junto con la cuenta de persona.
     // El interruptor global «Finanzas personales para clientes» vive en system_state (KEEP): un reinicio no lo prende ni lo apaga.
@@ -187,6 +188,7 @@ const TABLES = {
     dev_registry_rule_links: { action: KEEP, group: 'saasTeam' },  // a qué accesos se pega cada regla del Registro del sistema: configuración interna de SGN
     dev_registry_notes: { action: KEEP, group: 'saasTeam' },       // los comentarios y el acuerdo final del Registro del sistema (lo que SGN recomienda, lo que responde Daniel): configuración interna de SGN, solo se agrega
     dev_registry_modules: { action: KEEP, group: 'saasTeam' },     // el Registro del sistema que lleva SGN (la matriz de todo lo construido y lo que falta, con su avance): configuración interna de SGN, nunca se borra
+    umbral_soon_texts: { action: KEEP, group: 'saasTeam' },        // «Servicios próximos» (Daniel, 2026-12-22): los textos de «Qué es» que SGN escribe de cada servicio que aún no abre; configuración de SGN, nunca se borra
     system_updates: { action: KEEP, group: 'saasTeam' },           // la bitácora de actualizaciones del sistema que lleva SGN (cuándo se autorizó cada cambio, qué cambió y para qué sirve): configuración de SGN, nunca se borra
     umbral_tips: { action: KEEP, group: 'saasTeam' },              // los consejos que SGN escribe para el servicio Consejos de la App 2 (configuración de SGN, no de una persona ni de un negocio); el interruptor y el aviso viven en system_state (KEEP)
     // Material de apoyo › Evaluación de 15 preguntas (2026-12-23): las fichas, sus preguntas y el interruptor son configuración de SGN (el Reinicio los conserva); lo que cada PERSONA debe, intentó y quedó dispensada es de ella y se va (el historial de la tabla de fichas va en saas_table_changes).

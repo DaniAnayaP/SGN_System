@@ -35,6 +35,7 @@ const TEXT = {
         apptConfirmed: 'Tu cita fue confirmada', apptCancelled: 'El negocio canceló tu cita', space: 'Espacios', learn: 'Video nuevo', support: 'Soporte', phrase: 'Frase del día', offer: 'Promoción nueva', celebration: 'Hoy es una celebración', reminder: 'Te lo quería recordar',
         supportKinds: { reply: 'Soporte respondió tu solicitud.', confirm: 'Tu solicitud está por confirmar: ¿ya quedó resuelto?', closed: 'Tu solicitud se cerró.' },
         notes: 'Notas',
+        soonOpen: (name) => `«${name}» ya está abierto en tu Umbral.`, // «Avísame cuando esté» de Próximamente: solo el nombre del servicio
         connectMsg: (biz) => `${biz} te escribió.`, connectAnn: (biz) => `${biz} te mandó un comunicado.`, connectSpace: (name) => `Hay mensajes nuevos en ${name}.`, connectPerson: (name) => `${name} te escribió.`,
         training: 'Capacitación',
         trainingKinds: { invite: 'Alguien te dio un plan de capacitación. Ábrelo para aceptarlo o no.', accepted: 'Alguien aceptó tu plan de capacitación.', completed: 'Alguien terminó tu plan de capacitación.', submitted: 'Alguien entregó algo de tu plan de capacitación para que lo califiques.', graded: 'Te calificaron una entrega de capacitación.', returned: 'Te pidieron corregir una entrega de capacitación.', sign: 'Ya puedes firmar un certificado de capacitación.' },
@@ -55,6 +56,7 @@ const TEXT = {
         apptConfirmed: 'Your appointment was confirmed', apptCancelled: 'The business cancelled your appointment', space: 'Spaces', learn: 'New video', support: 'Support', phrase: 'Phrase of the day', offer: 'New promotion', celebration: 'Today is a celebration', reminder: 'A reminder you asked for',
         supportKinds: { reply: 'Support answered your request.', confirm: 'Your request is waiting for you: is it solved now?', closed: 'Your request was closed.' },
         notes: 'Notes',
+        soonOpen: (name) => `“${name}” is now open in your Umbral.`,
         connectMsg: (biz) => `${biz} wrote to you.`, connectAnn: (biz) => `${biz} sent you an announcement.`, connectSpace: (name) => `New messages in ${name}.`, connectPerson: (name) => `${name} wrote to you.`,
         training: 'Training',
         trainingKinds: { invite: 'Someone gave you a training plan. Open it to accept it or not.', accepted: 'Someone accepted your training plan.', completed: 'Someone finished your training plan.', submitted: 'Someone handed in something from your training plan for you to grade.', graded: 'A training hand-in of yours was graded.', returned: 'You were asked to fix a training hand-in.', sign: 'You can now sign a training certificate.' },
@@ -105,6 +107,7 @@ function fullMessage(n, lang) {
     }
     if (n.source === 'calendar') return t.calRemind[n.remind] ? { title: t.calRemind[n.remind], body: clip(n.title, 140) } : null; // el título de SU evento; nunca texto de notas ni montos
     if (n.source === 'training') return t.trainingKinds[n.kind] ? { title: t.training, body: t.trainingKinds[n.kind] } : null; // sin el nombre del plan ni de la persona: solo qué pasó
+    if (n.source === 'soon') return { title: '', body: t.soonOpen(clip(lang === 'en' ? n.nameEn || n.nameEs : n.nameEs || n.nameEn, 60)) }; // un servicio que ella pidió ya abrió: solo su nombre, nada más
     if (n.source === 'support') return t.supportKinds[n.kind] ? { title: t.support, body: t.supportKinds[n.kind] } : null; // nunca el texto de la solicitud ni de la respuesta
     if (n.source === 'connect') { // Conecta (pieza 3): «con el nombre» = solo qué pasó y de qué negocio; «completo» agrega el título del comunicado o las primeras palabras del mensaje (las pidió ella, por conversación). Título vacío: la pantalla de bloqueo dice solo la app y el mensaje
         const biz = clip(n.businessName, 60) || (lang === 'en' ? 'A business' : 'Un negocio');

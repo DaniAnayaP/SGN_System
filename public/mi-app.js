@@ -309,6 +309,7 @@ function forgetSession(opts) { // todo lo que la página recordaba de la sesión
     if (sup) sup.reset(); // y se borra el borrador de «Pedir soporte» (y la última pantalla que visitó)
     if (upd) upd.reset(); // y lo que se había leído de las actualizaciones del sistema
     if (um) um.reset(); // y lo que se había leído de la hoja de cobro de cada servicio
+    if (soon) soon.reset(); // y lo que se había leído de los servicios que aún no abren (y su «Avísame»)
     if (home) home.reset(); // y lo que el Inicio había leído (saldo del mes, facturas por pedir)
     if (pay) pay.reset(); // y la hoja de pago que estaba abierta (con el comprobante que había elegido)
     if (dt) dt.reset(); // y las fechas especiales que se habían leído (y la que se estaba escribiendo)
@@ -457,8 +458,12 @@ const sup = typeof window.MiSupport === 'function'
     ? window.MiSupport({ S, T, esc, api, fail, errText, toast, render, locale: () => locale(), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // UMBRAL (Daniel, 2026-12-15): «Probar mes de prueba» y «Contratar» en cada ficha de Servicios de Umbral y la hoja de cobro; mi-umbral.js tampoco hace nada por su cuenta (sin él, las fichas salen sin esos botones).
+// «Próximamente» con fichas y «Qué es» (Daniel, 2026-12-22): las fichas chicas del Inicio y la tarjeta de Servicios abren la pantalla que cuenta qué es el servicio, sus beneficios y el «Avísame cuando esté». mi-soon.js tampoco hace nada por su cuenta: sin él, todo queda como siempre.
+const soon = typeof window.MiSoon === 'function'
+    ? window.MiSoon({ S, T, esc, api, fail, render, lang: () => lang, look: (svc) => umLook(svc), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
 const um = typeof window.MiUmbral === 'function'
-    ? window.MiUmbral({ S, T, esc, store, api, fail, toast, render, locale: () => locale(), reloadMe: () => loadMe(true), look: (svc) => umLook(svc), addTexts: (code, texts) => Object.assign(D[code], texts), openPay: typeof window.MiPay === 'function' ? (svc, step) => pay.open(svc, step) : undefined, ribbon: (svc) => (dt ? dt.ribbon(svc) : '') })
+    ? window.MiUmbral({ S, T, esc, store, api, fail, toast, render, locale: () => locale(), reloadMe: () => loadMe(true), look: (svc) => umLook(svc), hasSoon: () => !!soon, addTexts: (code, texts) => Object.assign(D[code], texts), openPay: typeof window.MiPay === 'function' ? (svc, step) => pay.open(svc, step) : undefined, ribbon: (svc) => (dt ? dt.ribbon(svc) : '') })
     : null;
 // Pago por transferencia (Daniel, 2026-12-15): después de «Contratar», la cuenta de depósito, el concepto y subir el comprobante de pago. mi-pay.js tampoco hace nada por su cuenta: sin él, «Contratar» termina con el aviso de siempre.
 const pay = typeof window.MiPay === 'function'
@@ -769,15 +774,16 @@ const noticeText = (n) => {
     if (n.source === 'notes') return nt && nt.noticeText ? nt.noticeText(n) : ''; // lo que pasó en una nota compartida (quién y qué; nunca el texto de la nota)
     if (n.source === 'connect') return cn ? cn.noticeText(n) : ''; // Conecta: solo el nombre del negocio y si fue un mensaje o un comunicado (el texto no sale en la campana)
     if (n.source === 'phrase') return (lang === 'en' ? n.textEn || n.textEs : n.textEs || n.textEn) || ''; // la frase del día (la misma para todos)
+    if (n.source === 'soon') return soon ? soon.noticeText(n) : ''; // «Avísame cuando esté»: el servicio que pidió ya abrió (solo su nombre)
     return '';
 };
-const NOTICE_LOOK = { space: ['#1F6F78', () => ICONS.space], learn: ['#2A62C9', () => ICONS.learn || ''], offer: ['#1B7A4B', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>'], appt: ['#6F46C2', null], support: ['#0E7490', null], umbral: ['#0B4CC8', null], calendar: ['#2A62C9', () => (cl && cl.icon ? cl.icon : '')], training: ['#0E7490', () => (trn && trn.icon ? trn.icon : '')], dates: ['#8A1C4A', () => (dt ? dt.icon() : '')], phrase: ['#8A1C4A', () => (dt ? dt.tabIcon() : '')], notes: ['#B7791F', () => (nt && nt.icon ? nt.icon : '')], connect: ['#0F8A7A', () => (cn && cn.icon ? cn.icon : '')] };
+const NOTICE_LOOK = { space: ['#1F6F78', () => ICONS.space], learn: ['#2A62C9', () => ICONS.learn || ''], offer: ['#1B7A4B', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>'], appt: ['#6F46C2', null], support: ['#0E7490', null], umbral: ['#0B4CC8', null], calendar: ['#2A62C9', () => (cl && cl.icon ? cl.icon : '')], training: ['#0E7490', () => (trn && trn.icon ? trn.icon : '')], dates: ['#8A1C4A', () => (dt ? dt.icon() : '')], phrase: ['#8A1C4A', () => (dt ? dt.tabIcon() : '')], notes: ['#B7791F', () => (nt && nt.icon ? nt.icon : '')], connect: ['#0F8A7A', () => (cn && cn.icon ? cn.icon : '')], soon: ['#5B6472', () => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'] };
 function noticeGroups(list) {
     const groups = []; const index = new Map();
     for (const n of list) {
         if (!noticeText(n)) continue;
         const key = n.source === 'appt' ? `appt:${n.linkId}` : n.source;
-        if (!index.has(key)) { const g = { key, source: n.source, label: n.source === 'space' ? T('sp_title') : n.source === 'learn' ? T('navLearn') : n.source === 'offer' ? T('nOfferGroup') : n.source === 'support' ? T('sup_bell') : n.source === 'umbral' ? T('py_bell') : n.source === 'dates' ? T('dt_bell') : n.source === 'calendar' ? T('c_bell') : n.source === 'training' ? T('n_tr_bell') : n.source === 'phrase' ? T('nPhraseGroup') : n.source === 'notes' ? T('n_sh_bell') : n.source === 'connect' ? T('cn_n_group') : n.businessName, items: [] }; index.set(key, g); groups.push(g); }
+        if (!index.has(key)) { const g = { key, source: n.source, label: n.source === 'space' ? T('sp_title') : n.source === 'learn' ? T('navLearn') : n.source === 'offer' ? T('nOfferGroup') : n.source === 'support' ? T('sup_bell') : n.source === 'umbral' ? T('py_bell') : n.source === 'dates' ? T('dt_bell') : n.source === 'calendar' ? T('c_bell') : n.source === 'training' ? T('n_tr_bell') : n.source === 'phrase' ? T('nPhraseGroup') : n.source === 'soon' ? T('soon_bell') : n.source === 'notes' ? T('n_sh_bell') : n.source === 'connect' ? T('cn_n_group') : n.businessName, items: [] }; index.set(key, g); groups.push(g); }
         index.get(key).items.push(n);
     }
     return groups; // la lista ya viene de lo más nuevo a lo más viejo: los grupos quedan ordenados por su aviso más nuevo
@@ -1217,6 +1223,7 @@ function modalView() {
     if (m.type === 'ios-note') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true" aria-labelledby="mi-ios-t"><h2 id="mi-ios-t">${esc(T('ac_ios_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_ios_why'))}</p><ol class="mi-ios-steps"><li>${esc(T('ac_ios_1'))}</li><li>${esc(T('ac_ios_2'))}</li><li>${esc(T('ac_ios_3'))}</li></ol><button type="button" class="mi-btn block" data-act="ios-safari">${esc(T('ac_ios_safari'))}</button><button type="button" class="mi-btn ghost block" data-act="ios-copy">${esc(T('ac_ios_copy'))}</button><button type="button" class="mi-btn ghost block" data-act="modal-close">${esc(T('ac_ios_ok'))}</button></div></div>`;
     if (av && /^av-/.test(m.type)) return av.modal(m);
     if (um && /^um-/.test(m.type)) return um.modal(m);
+    if (soon && /^soon-/.test(m.type)) return soon.modal(m);
     if (home && /^home-/.test(m.type)) return home.modal(m);
     if (pay && m.type === 'pay-sheet') return pay.modal(m);
     if (m.type === 'ph-list') return savedListModal();
@@ -1285,6 +1292,7 @@ function render() {
     else if (S.modal && S.modal.type === 'crop') drawCrop();
     else if (S.modal && al && /^al-/.test(S.modal.type)) al.focus(); // la hoja de «Pedir» lleva el foco a «Continuar»
     else if (S.modal && um && /^um-/.test(S.modal.type)) um.focus(); // la hoja de cobro lleva el foco a su primer botón
+    else if (S.modal && soon && /^soon-/.test(S.modal.type)) soon.focus(); // y la de «Qué es» (Próximamente) también
     else if (S.modal && home && /^home-/.test(S.modal.type)) home.focus(); // y la del Inicio también
     else if (S.modal && nt && /^nt-/.test(S.modal.type)) nt.focus(); // la de Notas: el nombre de la categoría o el PIN
     else if (S.modal && tp && /^tp-/.test(S.modal.type)) tp.focus(); // la de Consejos: el PIN
@@ -1298,6 +1306,7 @@ function render() {
     if (demo) demo.measure(); // la banda de la demo: se mide para que la barra de siempre se pegue justo debajo
     if (sup) sup.noteScreen(screenTitle(), S.view, S.tab); // «Pedir soporte» propone «¿Dónde pasó?» con la última pantalla que la persona visitó
     if (um && um.after) um.after(); // la fila de tarjetas de Umbral vuelve a donde estaba y la historia de un servicio retoma su reloj
+    if (soon && soon.after) soon.after(); // Próximamente: pide (una vez) lo que SGN escribió de los servicios que aún no abren, para saber qué fichas se ven en el Inicio
     if (ico) ico.afterRender(); // la tarjeta del ícono dibuja su vista previa cuando ya está en pantalla
     if (home && home.after && !S.view && S.tab === 'home') home.after(); // la tarjeta del anillo: todas sus vistas miden lo mismo de alto
     if (fin && fin.after) fin.after(); // las pestañas de Finanzas se deslizan de lado: vuelven a donde estaban
@@ -1656,6 +1665,7 @@ root.addEventListener('click', async (event) => {
     if (sup && /^sup-/.test(act)) { await sup.click(act, el); return; }
     if (upd && /^upd-/.test(act)) { upd.click(act, el); return; }
     if (um && /^um-/.test(act)) { await um.click(act, el); return; }
+    if (soon && /^soon-/.test(act)) { await soon.click(act, el); return; }
     if (dt && /^dt-/.test(act)) { await dt.click(act, el); return; }
     if (home && /^home-/.test(act)) { await home.click(act, el); return; }
     if (pay && /^pay-/.test(act)) { pay.click(act, el); return; }
