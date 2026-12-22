@@ -997,6 +997,8 @@ const SAAS_SCREEN_GRANT_PATHS = {
     'admin-actualizaciones-saas': 'saas-updates', // Actualizaciones del sistema (2026-12-20): la bitácora de cada cambio puesto en producción
     'admin-registro-sistema-saas': 'saas-dev-registry', // Registro del sistema (2026-12-22): la matriz de todo lo construido y lo que falta, con su avance
     'admin-accesos-sistema-saas': 'saas-dev-tree', // Accesos del sistema (2026-12-22, Registro del sistema PIEZA 2): el registro acceso por acceso, sobre el árbol real de accesos
+    'admin-mapa-relaciones-saas': 'saas-dev-map', // Mapa de relaciones (2026-12-22, Registro del sistema PIEZA 4): el mapa general y la cadena por servicio; solo lectura
+    'admin-sueltos-saas': 'saas-dev-loose', // Sueltos (2026-12-22, Registro del sistema PIEZA 4): lo suelto o a medias, detectado por el servidor; solo lectura
 };
 // Hojas que también abren una pantalla además de la suya (2026-12-21: la hoja «Cobro · Todos los servicios» vale para entrar al Cobro de cada servicio). Se llena junto a la pantalla que las usa.
 const SAAS_SCREEN_GRANT_ALT = {};
@@ -1041,6 +1043,8 @@ const SAAS_TABLE_ICON_SCREENS = {
     'actualizaciones-sistema': { screenItemId: 'saas-updates', apartadoId: 'tabla' },
     'registro-sistema': { screenItemId: 'saas-dev-registry', apartadoId: 'tabla' },
     'accesos-sistema': { screenItemId: 'saas-dev-tree', apartadoId: 'tabla' },
+    'cadena-servicios': { screenItemId: 'saas-dev-map', apartadoId: 'tabla' },
+    'sueltos': { screenItemId: 'saas-dev-loose', apartadoId: 'tabla' },
 };
 // UMBRAL › «Base de datos» (Daniel, 2026-12-15, Detalle 6): una pantalla por servicio, la MISMA página (Admin-BaseDatos.html?servicio=…) con su propia hoja (saas-db-<servicio>) y su propia tabla (db-<servicio>).
 const UMBRAL_DB_SERVICES = ['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training'];
@@ -1133,6 +1137,8 @@ const SAAS_CONFIG_SAAS_ORDER_IDS = {
     'admin-actualizaciones-saas': 'saas-updates',
     'admin-registro-sistema-saas': 'saas-dev-registry',
     'admin-accesos-sistema-saas': 'saas-dev-tree',
+    'admin-mapa-relaciones-saas': 'saas-dev-map',
+    'admin-sueltos-saas': 'saas-dev-loose',
     'admin-limits-audit': 'saas-limits-audit',
     'admin-system-reset': 'saas-system-reset',
     'admin-access-relations': 'saas-access-relations',
@@ -1305,7 +1311,7 @@ const SAAS_SIDEBAR_SUBGROUPS = {
         {
             id: 'sg-dev', labelKey: 'menu.saasSgDev',
             abbrKeys: ['menu.saasSgDevAbbr1', 'menu.saasSgDevAbbr2'],
-            screens: ['saas-dev-registry', 'saas-dev-tree'],
+            screens: ['saas-dev-registry', 'saas-dev-tree', 'saas-dev-map', 'saas-dev-loose'],
         },
     ],
 };
@@ -1542,6 +1548,8 @@ function buildSidebarData(data, role, activePage) {
         { id: 'admin-actualizaciones-saas', labelKey: 'menu.saasUpdates', href: 'Admin-Actualizaciones.html', icon: 'bx-rocket', saasItemId: 'saas-updates', abbrKeys: ['menu.saasUpdatesAbbr1', 'menu.saasUpdatesAbbr2'] }, // Actualizaciones del sistema (Daniel, 2026-12-20): la bitácora de cada cambio puesto en producción (cuándo se autorizó, qué cambió y para qué sirve)
         { id: 'admin-registro-sistema-saas', labelKey: 'menu.saasDevRegistry', href: 'Admin-RegistroSistema.html', icon: 'bx-list-check', saasItemId: 'saas-dev-registry', abbrKeys: ['menu.saasDevRegistryAbbr1', 'menu.saasDevRegistryAbbr2'] }, // Registro del sistema (Daniel, 2026-12-22): la matriz de todo lo construido y lo que falta, con su % de avance (Desarrollo Web)
         { id: 'admin-accesos-sistema-saas', labelKey: 'menu.saasDevTree', href: 'Admin-AccesosSistema.html', icon: 'bx-sitemap', saasItemId: 'saas-dev-tree', abbrKeys: ['menu.saasDevTreeAbbr1', 'menu.saasDevTreeAbbr2'] }, // Accesos del sistema (Daniel, 2026-12-22; Registro del sistema PIEZA 2): el registro acceso por acceso, sobre el árbol real de accesos (Desarrollo Web)
+        { id: 'admin-mapa-relaciones-saas', labelKey: 'menu.saasDevMap', href: 'Admin-MapaRelaciones.html', icon: 'bx-git-compare', saasItemId: 'saas-dev-map', abbrKeys: ['menu.saasDevMapAbbr1', 'menu.saasDevMapAbbr2'] }, // Mapa de relaciones (Daniel, 2026-12-22; Registro del sistema PIEZA 4): el mapa general y la cadena por servicio (solo lectura)
+        { id: 'admin-sueltos-saas', labelKey: 'menu.saasDevLoose', href: 'Admin-Sueltos.html', icon: 'bx-unlink', saasItemId: 'saas-dev-loose', abbrKeys: ['menu.saasDevLooseAbbr1', 'menu.saasDevLooseAbbr2'] }, // Sueltos (Daniel, 2026-12-22; Registro del sistema PIEZA 4): lo suelto o a medias, detectado por el servidor (solo lectura)
         { id: 'admin-limits-audit', labelKey: 'menu.limitsAudit', href: 'Admin-AuditoriaLimites.html', icon: 'bx-shield-quarter', saasItemId: 'saas-limits-audit' },
         { id: 'admin-access-relations', labelKey: 'menu.accessRelations', href: 'Admin-RelacionAccesos.html', icon: 'bx-git-compare', saasItemId: 'saas-access-relations', abbrKeys: ['menu.accessRelationsAbbr1', 'menu.accessRelationsAbbr2'] },
         { id: 'admin-system-reset', labelKey: 'menu.systemReset', href: 'Admin-ReinicioSistema.html', icon: 'bx-reset', saasItemId: 'saas-system-reset' },

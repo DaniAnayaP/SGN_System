@@ -15456,3 +15456,38 @@ body.dark-mode .dn-kind-agreement{ color: #8fd5a6; }
 .iv-pg-steps { display: grid; gap: .4rem; }
 .iv-pg-step { display: grid; grid-template-columns: minmax(10rem, 1.2fr) minmax(8rem, 2fr) auto auto auto; gap: .4rem; align-items: center; }
 @media (max-width: 40rem) { .iv-pg-step { grid-template-columns: 1fr 1fr; } .iv-pg-step input[type="text"] { grid-column: 1 / -1; } }
+
+/* ---- Mapa de relaciones y Sueltos (Registro del sistema PIEZA 4): solo lectura ------------------------------------------------------------ */
+.dev-calc{ margin: 0; align-self: center; font-size: 0.85rem; color: var(--color-text-secondary); }
+.dev-h{ margin: 0.9rem 0 0.2rem; font-size: 1rem; }
+.mp-box{ overflow-x: auto; max-width: 100%; margin: 0 0 0.9rem; padding: 0.6rem; border: 1px solid var(--color-border); border-radius: 0.6rem; background: var(--color-bg); }
+.mp-svg{ display: block; width: 100%; min-width: 46rem; height: auto; }
+.mp-svg text{ font-family: inherit; font-size: 13px; fill: var(--color-text-primary); }
+.mp-svg .mp-col-title{ font-size: 15px; font-weight: 700; }
+.mp-node rect{ fill: var(--color-surface); stroke: var(--color-border); stroke-width: 1.5; }
+.mp-arrow{ fill: none; stroke: var(--color-text-secondary); stroke-width: 2; }
+.mp-arrow.mp-end{ marker-end: url(#mp-head); }
+.mp-arrow.mp-both{ marker-start: url(#mp-head); }
+#mp-head path{ fill: var(--color-text-secondary); }
+.mp-num circle{ fill: var(--color-text-primary); }
+.mp-svg .mp-num text{ fill: var(--color-bg); font-size: 13px; font-weight: 700; }
+.mp-legend-list{ display: grid; gap: 0.45rem; margin: 0 0 0.6rem; padding: 0; list-style: none; }
+.mp-legend-list li{ display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.9rem; }
+.mp-num-badge{ flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--color-text-primary); color: var(--color-bg); font-size: 0.8rem; }
+.mp-st{ display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.mp-st i{ font-size: 1.05rem; }
+.mp-ok i{ color: var(--color-success); }
+.mp-warn i{ color: var(--color-warning); }
+.mp-bad i{ color: var(--color-danger); }
+.mp-no i, .mp-na i{ color: var(--color-text-secondary); }
+#mp-table-wrapper th[data-col="admin"]{ min-width: 13rem; }
+#mp-table-wrapper th[data-col="switch"], #mp-table-wrapper th[data-col="calendar"]{ min-width: 11rem; }
+.ls-cards{ grid-template-columns: repeat(4, minmax(7.5rem, 1fr)); margin: 0 0 0.8rem; }
+.ls-note{ display: block; margin-top: 0.15rem; font-size: 0.78rem; color: var(--color-text-secondary); font-weight: 400; }
+.ls-name{ overflow-wrap: anywhere; }
+.ls-more{ margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--color-text-secondary); }
+.ls-more p{ margin: 0.2rem 0; }
+#ls-table-wrapper th[data-col="rule"], #ls-table-wrapper th[data-col="what"], #ls-table-wrapper th[data-col="where"]{ min-width: 15rem; }
+#ls-table-wrapper th[data-col="why"], #ls-table-wrapper th[data-col="todo"]{ min-width: 17rem; }
+#ls-table-wrapper th[data-col="state"]{ min-width: 11rem; }
+@media (max-width: 40rem){ .ls-cards{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -192,6 +192,14 @@ module.exports = function createEndDevTreeDb(db, { getCatalog, seeds, getNotes }
         return '';
     }
 
+    // Qué pantallas del árbol tienen texto de Modo ayuda propio en cada idioma (sin el respaldo del español: «Sueltos» del Registro, PIEZA 4)
+    function helpCoverage() {
+        const ES = labelsOf('es').help || {};
+        const EN = labelsOf('en').help || {};
+        const ok = (L, n) => [lastSeg(n.k), (n.l || '').split('.').pop()].some((k) => { if (!k || !has(L, k)) return false; const h = L[k]; return !!(h && typeof h.what === 'string' && h.what); });
+        return structure().nodes.filter((n) => n.ty === 'pantalla').map((n) => ({ k: n.k, es: ok(ES, n), en: ok(EN, n) }));
+    }
+
     // ---- marcas, herencia y avance (se calcula en cada lectura: 7,504 accesos, unos milisegundos) -----------------------------------------------
     // Estado: para cada acceso, por medida: v = número | 'na' | null (sin marcar) · s = 0 automática / 1 heredada / 2 propia · f = de qué acceso viene
     function computeState() {
@@ -521,7 +529,7 @@ module.exports = function createEndDevTreeDb(db, { getCatalog, seeds, getNotes }
         ensureSeed, list, summary, node, setMarks, clearMarks, setWhat, readMarks, createRule, updateRule, setRuleActive, linkRule, unlinkRule, rulesList, ruleLinks,
         shortRoute: (key, lang) => routeOf(key, langOf(lang), Math.max(0, ancestorsOf(key).length - 2)),
         nameOf: (key, lang) => namesOf(langOf(lang)).get(key) || key,
-        structure, namesOf, computeState, descendantsOf, ancestorsOf, helpOf,
+        structure, namesOf, computeState, descendantsOf, ancestorsOf, helpOf, helpCoverage,
         constants: { WHAT_MAX, RULE_MAX, RULES_MAX, LINKS_MAX, QUERY_MAX, PAGE_MAX, PAGE_DEFAULT, MEASURES, TYPES },
     };
 };

@@ -15757,6 +15757,9 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-dev-tree', apartadoId: 'tabla',
         columns: ['type', 'name', 'what', 'web', 'app1', 'app2', 'tested', 'on', 'progress', 'rules', 'inside', 'comments'],
     },
+    // Mapa de relaciones y Sueltos (2026-12-22; Registro del sistema PIEZA 4): dos pantallas de SOLO LECTURA (el orden de las columnas es el de SaasAdminCatalog.js)
+    'cadena-servicios': { screenItemId: 'saas-dev-map', apartadoId: 'tabla', columns: ['service', 'switch', 'admin', 'db', 'charge', 'activity', 'calendar', 'help', 'ready'] },
+    'sueltos': { screenItemId: 'saas-dev-loose', apartadoId: 'tabla', columns: ['rule', 'what', 'where', 'why', 'todo', 'state'] },
     // Consejos de Sobremesa de SGN (2026-12-20): una fila por consejo (el orden de las columnas es el de SaasAdminCatalog.js)
     'consejos-umbral': {
         screenItemId: 'saas-tips', apartadoId: 'tabla',
@@ -27876,6 +27879,11 @@ const endDevRegistry = require('./endDevRegistryDb')(db, { getNotes: () => endDe
 const endDevTree = require('./endDevTreeDb')(db, { getCatalog: () => buildAccessCatalog(), getNotes: () => endDevNotes });
 // Comentarios y acuerdo del Registro del sistema (PIEZA 3): lo que SGN recomienda, lo que responde Daniel y el acuerdo final, por parte del sistema y por acceso; solo se agrega, nunca se edita ni se borra; ver endDevNotesDb.js
 const endDevNotes = require('./endDevNotesDb')(db);
+// «Mapa de relaciones» y «Sueltos» del Registro del sistema (PIEZA 4): dos pantallas de solo lectura que se calculan de las fuentes reales (nada se guarda); ver endDevMapDb.js
+const endDevMap = require('./endDevMapDb')(db, {
+    getUmbral: () => endUmbral, getTree: () => endDevTree, getActivityCats: () => endActivity.CATS, getCalendar: () => require('./endCalendar'),
+    getTableKeys: () => Object.keys(SAAS_TABLE_COLUMN_LEAVES), getResetTables: () => require('./systemReset').TABLES,
+});
 // Sobremesa · Consejos (Daniel, 2026-12-20): los consejos que SGN escribe para todas las personas de la App 2 y lo que cada persona guarda; ver endTipsDb.js. Los consejos son configuración de SGN (el Reinicio los conserva); lo guardado es de la persona.
 const endTips = require('./endTipsDb')(db);
 // Frases (Daniel, 2026-12-21; construido 2026-12-22): el catálogo de frases, poemas y poesía por autor y por todo lo que se pueda categorizar, y la frase del día que sale de él; ver endFrasesDb.js. El catálogo es configuración de SGN (el Reinicio lo conserva); lo que cada persona guarda es de ella.
@@ -27906,7 +27914,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endDevRegistry, endDevTree, endDevNotes, endCustomers, endPersons, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorTeam, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endDevRegistry, endDevTree, endDevNotes, endDevMap, endCustomers, endPersons, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorTeam, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

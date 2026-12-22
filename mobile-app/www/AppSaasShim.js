@@ -113,7 +113,7 @@
             {
                 id: 'sg-dev', labelKey: 'menu.saasSgDev',
                 abbrKeys: ['menu.saasSgDevAbbr1', 'menu.saasSgDevAbbr2'],
-                screens: ['saas-dev-registry', 'saas-dev-tree'],
+                screens: ['saas-dev-registry', 'saas-dev-tree', 'saas-dev-map', 'saas-dev-loose'],
             },
         ],
     };

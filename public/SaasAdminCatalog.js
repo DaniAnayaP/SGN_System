@@ -839,6 +839,26 @@ window.SAAS_ADMIN_CATALOG = [
                         ['Marcar accesos', 'Anotar qué hace y reglas', 'Comentar y dejar el acuerdo']),
                 ],
             },
+            {
+                // «Mapa de relaciones» (Configuración SaaS › Desarrollo Web; Daniel, 2026-12-22; Registro del sistema PIEZA 4): el mapa general (SGN, cliente contratado, persona) y la cadena de cada servicio de UMBRAL. SOLO LECTURA:
+                // no guarda nada. Admin-MapaRelaciones.html + server.js/endDevMapAdmin.js. Una hoja: tabla::a0 «Ver y actualizar el cálculo» (el servidor la lee por su posición: NO cambiar el orden). Por omisión solo admin_saas.
+                itemId: 'saas-dev-map', labelKey: 'menu.saasDevMap', href: 'Admin-MapaRelaciones.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Servicio', 'Interruptor', 'Pantalla en SGN', 'Base de datos', 'Cobro', 'Actividad', 'Calendario', 'Modo ayuda', 'Estado'],
+                        ['Ver y actualizar el cálculo']),
+                ],
+            },
+            {
+                // «Sueltos» (Configuración SaaS › Desarrollo Web; Daniel, 2026-12-22; Registro del sistema PIEZA 4): lo que quedó suelto o a medias, detectado AUTOMÁTICAMENTE por el servidor (11 reglas). SOLO LECTURA: no guarda nada.
+                // Admin-Sueltos.html + server.js/endDevMapAdmin.js. Una hoja: tabla::a0 «Ver y actualizar el cálculo» (por posición: NO cambiar el orden). Por omisión solo admin_saas.
+                itemId: 'saas-dev-loose', labelKey: 'menu.saasDevLoose', href: 'Admin-Sueltos.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Regla', 'Qué es', 'Dónde está', 'Por qué importa', 'Qué hacer', 'Estado'],
+                        ['Ver y actualizar el cálculo']),
+                ],
+            },
         ],
     },
 ];
