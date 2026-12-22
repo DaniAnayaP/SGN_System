@@ -66,6 +66,7 @@ const ICONS = {
     ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z M12 10v4.5M12 17.5h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
+const ACT_OF = (a) => (a.startsWith('tab:') ? 'chk-tab' : a.startsWith('range:') ? 'chk-range' : a.startsWith('where:') ? 'chk-where' : a.startsWith('cancel:') ? 'chk-ttcancel' : a === 'in' ? 'chk-in' : a === 'out' ? 'chk-out' : a === 'break_start' || a === 'break_end' ? 'chk-break' : a === 'undo' ? 'chk-undo' : a === 'privacy' ? 'chk-privacy' : a === 'locon' || a === 'locoff' ? 'chk-loc' : a === 'ttform' ? 'chk-ttsend' : 'chk-sheet');
 const KIND_TEXT = { in: 'wherePointIn', out: 'wherePointOut', open: 'wherePointOpen', break_start: 'wherePointBreak', break_end: 'wherePointBreakEnd' };
 const DONE_TEXT = { in: 'savedIn', out: 'savedOut', break_start: 'savedBreakStart', break_end: 'savedBreakEnd' };
 
@@ -119,6 +120,8 @@ function mount(root0, ad) {
     const noLoc = () => localStorage.getItem(nlKey()) === '1';
     const errText = (r) => (r && r.json && r.json.message) || T('errGeneric');
     const toast = (m) => (ad.toast ? ad.toast(m) : null);
+    // Umbral (App 2) explica cada botón por su data-act: se le pone a cada uno el suyo (la acción real sigue siendo data-a; mi-chk.js ignora estos clics)
+    const tag = (el) => { if (!ad.helpActs) return; el.querySelectorAll('[data-a]').forEach((b) => { if (b.tagName === 'FORM') { const sb = b.querySelector('button[type="submit"]'); if (sb) sb.dataset.act = 'chk-ttsend'; } else b.dataset.act = ACT_OF(b.dataset.a); }); };
 
     async function call(method, sub, body) {
         try { return await ad.api(method, sub, body); } catch { return { status: 0, json: {}, net: true }; }
@@ -166,7 +169,7 @@ function mount(root0, ad) {
             const sheet = document.createElement('div'); sheet.className = 'chk-sheet-wrap';
             sheet.innerHTML = `<div class="chk-sheet" role="dialog" aria-modal="true"><h3>${esc(T('consentTitle'))}</h3><p>${esc(T('consentText'))}</p><p class="chk-muted">${esc(T('consentNever'))}</p><p class="chk-muted">${esc(T('legalPending'))}</p>
                 <button type="button" class="chk-btn chk-primary" data-a="allow">${esc(T('consentAllow'))}</button><button type="button" class="chk-btn" data-a="skip">${esc(T('consentSkip'))}</button><button type="button" class="chk-link" data-a="cancel">${esc(T('consentCancel'))}</button></div>`;
-            root.appendChild(sheet);
+            root.appendChild(sheet); tag(sheet);
             sheet.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; sheet.remove(); resolve(b.dataset.a); });
         });
     }
@@ -260,7 +263,7 @@ function mount(root0, ad) {
         if (r.status !== 200 || !r.json.points || !r.json.points.some((p) => p.geo)) inner = `<p>${esc(T('whereEmpty'))}</p>`;
         else inner = croquis(r.json) + `<p class="chk-muted">${esc(T('whereNote'))}</p>`;
         sheet.innerHTML = `<div class="chk-sheet" role="dialog" aria-modal="true"><h3>${esc(T('whereTitle', { day: dayText(date) }))}</h3>${inner}<button type="button" class="chk-btn" data-a="close">${esc(T('close'))}</button></div>`;
-        root.appendChild(sheet);
+        root.appendChild(sheet); tag(sheet);
         sheet.addEventListener('click', (e) => { if (e.target.closest('[data-a="close"]') || e.target === sheet) sheet.remove(); });
     }
     const croquis = (w) => croquisOf(w, { T, clock, hhmm });
@@ -339,6 +342,7 @@ function mount(root0, ad) {
         const keep = Array.from(root.querySelectorAll('.chk-sheet-wrap'));
         root.innerHTML = `<div class="chk"><div class="chk-body" data-help-key="chkBody">${body}</div>${ad.ownNav === false ? '' : `<nav class="chk-tabs" role="tablist" aria-label="Checador">${tabs.map(([k, l, i]) => `<button type="button" role="tab" aria-selected="${S.tab === k}" data-a="tab:${k}" data-help-key="chkTab${k[0].toUpperCase()}${k.slice(1)}">${ICONS[i]}<span>${esc(T(l))}</span></button>`).join('')}</nav>`}</div>`;
         keep.forEach((k) => root.appendChild(k));
+        tag(root);
         const big = root.querySelector('.chk-big'); if (big) big.dataset.helpKey = S.st && S.st.open ? 'chkOut' : 'chkIn';
         const br = root.querySelector('[data-a="break_start"],[data-a="break_end"]'); if (br) br.dataset.helpKey = 'chkBreak';
         const un = root.querySelector('#chk-undo'); if (un) un.dataset.helpKey = 'chkUndo';
@@ -353,7 +357,7 @@ function mount(root0, ad) {
         if (a.startsWith('cancel:')) return cancelTime(Number(a.slice(7)));
         if (a === 'undo') return undo();
         if (['in', 'out', 'break_start', 'break_end'].includes(a)) return doPunch(a);
-        if (a === 'privacy') { const sheet = document.createElement('div'); sheet.className = 'chk-sheet-wrap'; sheet.innerHTML = `<div class="chk-sheet" role="dialog" aria-modal="true"><h3>${esc(T('privacyTitle'))}</h3><p>${esc(T('privacyBody'))}</p><p class="chk-muted">${esc(T('legalPending'))}</p><button type="button" class="chk-btn" data-a="close">${esc(T('close'))}</button></div>`; root.appendChild(sheet); sheet.addEventListener('click', (ev) => { if (ev.target.closest('[data-a="close"]') || ev.target === sheet) sheet.remove(); }); return; }
+        if (a === 'privacy') { const sheet = document.createElement('div'); sheet.className = 'chk-sheet-wrap'; sheet.innerHTML = `<div class="chk-sheet" role="dialog" aria-modal="true"><h3>${esc(T('privacyTitle'))}</h3><p>${esc(T('privacyBody'))}</p><p class="chk-muted">${esc(T('legalPending'))}</p><button type="button" class="chk-btn" data-a="close">${esc(T('close'))}</button></div>`; root.appendChild(sheet); tag(sheet); sheet.addEventListener('click', (ev) => { if (ev.target.closest('[data-a="close"]') || ev.target === sheet) sheet.remove(); }); return; }
         if (a === 'locon') { const r = await askConsent(); if (r === 'allow') { await setConsent(true); S.notice = null; } draw(); return; }
         if (a === 'locoff') { await setConsent(false); draw(); }
     };
