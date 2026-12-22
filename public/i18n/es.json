@@ -10432,6 +10432,33 @@
     "an2PickValue": "Elige qué columna se trae.",
     "an2WillMake": "Se crearán {n} columnas: {names}.",
     "an2WillMake1": "Se creará 1 columna: «{name}».",
+    "an2ModeLabel": "Cómo elegir las columnas",
+    "an2ModeCol": "Por columna",
+    "an2ModeCls": "Por clasificación",
+    "an2ClsRow1": "1 columna",
+    "an2ClsRowN": "{n} columnas",
+    "an2ClsRowPart": "{k} de {n} columnas",
+    "an2ClsNone": "Sin clasificación",
+    "an2ClsPickedTitle": "Columnas que se traerán ({n})",
+    "an2ClsPickedRemove": "Quitar «{name}»",
+    "an2ClsPickedHint": "Toca una para quitarla. Cada columna queda suelta: después la puedes editar o quitar por separado.",
+    "an2ClsPickHint": "Marca una clasificación para traer todas sus columnas.",
+    "an2KeepClsTitle": "Clasificación de las columnas nuevas",
+    "an2KeepClsKeep": "Conservar {names}",
+    "an2KeepClsKeepHint": "Mismo nombre y color que en el análisis de origen. Si este análisis ya usa ese nombre, se respeta su color.",
+    "an2KeepClsOwn": "Ponerles otra clasificación…",
+    "an2KeepClsOwnHint": "Todas las columnas nuevas llevarán la que escribas abajo.",
+    "an2KeepClsSummary": "Conserva {names}",
+    "an2WillMakeMany": "Se crearán {n} columnas: {names} y {more} más.",
+    "an2AggAutoMixed": "La suma en las de números y el primero en las de texto",
+    "an2SumMore": "y {n} más",
+    "an2TooManyCols": "Un análisis admite hasta {max} columnas de archivo. Hoy tiene {now} y con estas {n} pasaría de ese tope. Quita algunas de la lista.",
+    "an2PrevNewCols": "{n} columnas nuevas",
+    "an2PrevRowsInAnalysis": "renglones en el análisis",
+    "an2PrevColHead": "Columna",
+    "an2PrevCovHead": "Renglones con valor",
+    "an2PrevLimited": "Se calcularon las primeras {n} de {total} columnas; el resto se agrega igual.",
+    "anErr_COL_TOO_MANY": "Un análisis admite hasta 80 columnas de archivo.",
     "anFdTabCreate": "Crear",
     "anFdTabRelation": "Datos de relación",
     "anFdTabFormat": "Formato",
@@ -27144,6 +27171,18 @@
     "anFdSummary": {
       "what": "Un resumen de solo lectura de lo que se va a agregar: el archivo, el valor, la llave, las condiciones, cómo se juntan los valores si la llave se repite, y el formato y la clasificación. Para cambiar algo, toca la pestaña que corresponde.",
       "example": "Llave: Sitio ← Unidad · Codigo ← Codigo; Si se repite: La suma."
+    },
+    "anFdByClass": {
+      "what": "Para traer varias columnas de golpe. «Por clasificación» muestra las clasificaciones que ya tiene el análisis de origen, cada una con cuántas columnas lleva: al marcar una se marcan todas sus columnas (la casilla queda «a medias» si solo marcaste algunas). Abajo ves las columnas elegidas y con la × quitas las que no quieras. «Por columna» es la lista de siempre; las dos formas son la misma selección, así que puedes mezclar clasificaciones con columnas sueltas. Cada columna que se crea queda suelta e independiente; la llave la eliges tú en «Datos de relación».",
+      "example": "Marcas «HISTÓRICO» (3 columnas) y quitas con la × «Consumo oct» → se crean 2 columnas."
+    },
+    "anFdKeepCls": {
+      "what": "Qué clasificación llevan las columnas nuevas. «Conservar» les pone la misma que tenían en el análisis de origen, con el mismo nombre y color (si este análisis ya usa ese nombre, se respeta el color que ya tiene aquí). Las columnas que allá no tenían clasificación quedan sin ella. «Ponerles otra clasificación…» le da a todas la que escribas. Se puede cambiar después, columna por columna.",
+      "example": "Conservar «HISTÓRICO» → las columnas nuevas salen en la banda HISTÓRICO, del mismo color."
+    },
+    "anFdCovers": {
+      "what": "Cuántos renglones del análisis tendrá cada columna nueva con valor: «103,803 de 118,146» quiere decir que a esos renglones sí se les encontró dato con la llave que ligaste. Si una columna dice «0 de …», revisa la llave en «Datos de relación»: sale marcada con un aviso.",
+      "example": "Consumo sep: 103,803 de 118,146 (88%)."
     },
     "anFdWillMake": {
       "what": "Con varias fichas marcadas en «Valor de qué columna», cada una es una columna nueva del Análisis; antes de agregarlas, aquí se dice cuántas se crean y cómo se llamará cada una (tu nombre escrito + la ficha). Si dice más columnas de las que querías, desmarca las que sobran. Lo que ya viene marcado al abrir (por lo general «La más reciente») es solo una propuesta: se desmarca sola en cuanto marcas otra ficha.",

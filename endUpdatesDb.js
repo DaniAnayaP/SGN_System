@@ -359,6 +359,18 @@ const SEEDS = [
         },
     },
     {
+        key: 'invoices-quick-capture-2026-12-22', authorizedAt: '2026-12-22T06:40:00Z', liveAt: '2026-12-22T06:40:00Z', scopes: ['app2'],
+        title: { es: 'Facturas: «Gasto rápido» y «Por completar»', en: 'Invoices: “Quick expense” and “To complete”' },
+        what: {
+            es: 'En Facturas, el botón «Gasto rápido» guarda un gasto con solo el total y el lugar: la fecha es hoy y tu RFC, la categoría y la forma de pago se ponen solos. El gasto queda marcado «Por completar»: lo revisas cuando puedas, abriéndolo o con «Completar uno por uno», y tocas «Todo bien». Tu plazo para pedir la factura sigue corriendo desde la compra, y mientras esté por completar no se puede marcar como pedido ni subir su factura. Las gráficas cuentan lo que se puso solo; esas cifras pueden cambiar.',
+            en: 'In Invoices, the “Quick expense” button saves an expense with just the total and the place: the date is today and your RFC, category and payment method fill themselves in. The expense is marked “To complete”: you review it when you can, by opening it or with “Complete one by one”, and tap “All good”. Your time to request the invoice keeps running from the purchase, and while it is to complete it cannot be marked as requested or have its invoice uploaded. The charts count what was filled in; those figures may change.',
+        },
+        benefits: {
+            es: ['Guardas un gasto en 3 toques: total, lugar y Guardar.', 'Tus últimos lugares salen como botones; no los vuelves a escribir.', 'Sin internet también se guarda y se envía solo al volver la señal.', 'Cada gasto dice qué se puso solo: RFC, categoría o pago.', 'En el iPhone, el campo de fecha ya no se sale de su cuadro.'],
+            en: ['You save an expense in 3 taps: total, place and Save.', 'Your latest places show up as buttons; you do not type them again.', 'Without internet it is also saved and sent by itself when the signal returns.', 'Each expense says what was filled in: RFC, category or payment.', 'On the iPhone, the date field no longer spills out of its box.'],
+        },
+    },
+    {
         key: 'invoices-documents-2026-12-22', authorizedAt: '2026-12-22T09:00:00Z', liveAt: '2026-12-22T09:00:00Z', scopes: ['app2'],
         title: { es: 'Facturas: documentos de cada gasto (tickets, factura, XML y hasta 8 fotos)', en: 'Invoices: documents for each expense (receipts, invoice, XML and up to 8 photos)' },
         what: {
@@ -368,6 +380,18 @@ const SEEDS = [
         benefits: {
             es: ['Guardas el ticket y la foto junto al gasto, sin buscarlos después.', 'Subes hasta 8 fotos por gasto, tomadas con la cámara o de tu galería.', 'Ves cuánto espacio llevas de tus 500 MB y qué es lo que más pesa.', 'Si no hay internet, el gasto y sus documentos suben solos al volver la red.', 'Al descargar tus datos, cada gasto trae su propia carpeta con sus documentos.', 'El aviso «Faltan documentos» es discreto y lo prendes o apagas cuando quieras.'],
             en: ['You keep the receipt and the photo next to the expense, with nothing to hunt for later.', 'You upload up to 8 photos per expense, taken with the camera or from your gallery.', 'You see how much of your 500 MB you use and what takes the most.', 'With no internet, the expense and its documents upload by themselves when the connection is back.', 'When you download your data, each expense comes with its own folder of documents.', 'The “Documents missing” notice is discreet and you turn it on or off whenever you like.'],
+        },
+    },
+    {
+        key: 'analisis-traer-clasificacion-2026-12-23', authorizedAt: '2026-12-23T10:00:00Z', liveAt: '2026-12-23T10:00:00Z', scopes: ['web'],
+        title: { es: 'Análisis: traer columnas de otro análisis por clasificación', en: 'Analysis: bring columns from another analysis by classification' },
+        what: {
+            es: 'Al agregar una columna «De otro análisis» ahora puedes elegir «Por clasificación»: marcas una clasificación y se marcan todas sus columnas (con la × quitas las que no quieras). Las columnas nuevas pueden conservar la clasificación y el color de origen, o llevar otra. La Previsualización muestra todas juntas y cuántos renglones tiene cada una.',
+            en: 'When you add a “From another analysis” column you can now pick “By classification”: tick a classification and all its columns get ticked (remove any you do not want with the ×). The new columns can keep the source classification and color, or get another one. The Preview shows them all together and how many rows each has.',
+        },
+        benefits: {
+            es: ['Traes un grupo de columnas con una sola marca, sin elegir una por una.', 'Cada columna queda suelta: la puedes editar o quitar por separado.', 'Ves cuántos renglones tendrá cada columna antes de agregarlas.'],
+            en: ['You bring a group of columns with one tick, without picking them one by one.', 'Each column stands on its own: you can edit or remove it separately.', 'You see how many rows each column will have before adding them.'],
         },
     },
 ];
