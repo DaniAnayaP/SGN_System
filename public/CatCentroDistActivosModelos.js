@@ -270,6 +270,34 @@ const AssetModels = (() => {
         });
     }
 
+    // «Repisas» y «Puerta de cristal» (2026-12-23): solo las llevan los modelos de un Tipo de uso Frío que no es sensor (refrigeradores y cámaras). Los activos de ese modelo las heredan: con ellas el Layout ubica cada sensor de adentro
+    // por repisa y lado, y su 3D abre el refrigerador de puerta de cristal. 4 repisas por omisión (sugerencia nuestra; hasta 12).
+    function coldModel(model) {
+        const type = types.find((r) => r.id === model.parentId);
+        return !!type && type.usage === 'cold' && type.kind !== 'sensor';
+    }
+    function shelvesCell(model) {
+        if (!coldModel(model)) return readonlyCell('colActModRepisas', '', '', t('main.assetModelNoCold'), 'assetModelShelves');
+        return inlineCell({ ...model, shelves: model.shelves > 0 ? model.shelves : 4 }, 'colActModRepisas', 'shelves', {
+            inputType: 'number', unit: t('main.assetShelvesUnit'), helpKey: 'assetModelShelves', toValue: (v) => parseInt(v, 10) || 0,
+        });
+    }
+    function glassDoorCell(model) {
+        if (!coldModel(model)) return readonlyCell('colActModCristal', '', '', t('main.assetModelNoCold'), 'assetModelGlass');
+        const td = document.createElement('td');
+        td.dataset.col = 'colActModCristal';
+        td.setAttribute('data-help-key', 'assetModelGlass');
+        const select = document.createElement('select');
+        select.className = 'editable-cell-select asset-select';
+        select.innerHTML = `<option value="0">${t('main.assetNo')}</option><option value="1">${t('main.assetYes')}</option>`;
+        select.value = model.glassDoor ? '1' : '0';
+        select.disabled = isPending(model, 'glassDoor') || !Dashboard.canEditField(TABLE, 'colActModCristal', model.id ? (model.glassDoor ? '1' : '0') : '');
+        if (select.disabled) select.title = t(isPending(model, 'glassDoor') ? 'main.changePending' : 'main.fieldLocked');
+        select.addEventListener('change', () => commit(model, { glassDoor: select.value === '1' }));
+        td.appendChild(select);
+        return td;
+    }
+
     function buildRow(model) {
         const used = model.usedBy || 0;
         const closedTitle = used ? fillText('main.assetModelClosedTip', { n: used }) : '';
@@ -295,6 +323,8 @@ const AssetModels = (() => {
             lookCell(model),
             photosCell(model),
             calibrationMonthsCell(model),
+            shelvesCell(model),
+            glassDoorCell(model),
             pickerCell(model, 'criteria'),
             pickerCell(model, 'avisos'),
             statusCell(model),
@@ -636,7 +666,7 @@ const AssetModels = (() => {
     const COLUMNS = [
         ['colActModNombreCompra', 'main.colActModNombreCompra'], ['colActModNombrePersonalizado', 'main.colActModNombrePersonalizado'], ['colActModModelo', 'main.colActModModelo'], ['colActModForma', 'main.colActModForma'],
         ['colActModAlto', 'main.colActModAlto'], ['colActModLargo', 'main.colActModLargo'], ['colActModProfundidad', 'main.colActModProfundidad'], ['colActModPeso', 'main.colActModPeso'],
-        ['colActModVolumen', 'main.colActModVolumen'], ['colActModApariencia', 'main.colActModApariencia'], ['colActModFotos', 'main.colActModFotos'], ['colActModVigenciaCal', 'main.colActModVigenciaCal'], ['colActModCriterios', 'main.colActModCriterios'], ['colActModAvisos', 'main.colActModAvisos'], ['colCatStatus', 'main.colCatStatus'], ['colActModUso', 'main.colActModUso'], ['actions', 'main.colActions'],
+        ['colActModVolumen', 'main.colActModVolumen'], ['colActModApariencia', 'main.colActModApariencia'], ['colActModFotos', 'main.colActModFotos'], ['colActModVigenciaCal', 'main.colActModVigenciaCal'], ['colActModRepisas', 'main.colActModRepisas'], ['colActModCristal', 'main.colActModCristal'], ['colActModCriterios', 'main.colActModCriterios'], ['colActModAvisos', 'main.colActModAvisos'], ['colCatStatus', 'main.colCatStatus'], ['colActModUso', 'main.colActModUso'], ['actions', 'main.colActions'],
     ];
     function ensurePanel() {
         if (panel && panel.isConnected) return panel;

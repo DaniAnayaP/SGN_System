@@ -15,6 +15,7 @@ const crypto = require('crypto');
 const ec = require('./endCustomers');
 const ep = require('./endPersons');
 const demoRules = require('./endDemoRules'); // la DEMO de Umbral (endDemo.js): qué puede hacer una persona demo
+const legalAccept = require('./legalAccept'); // «Acepto» (Privacidad y términos, Pieza 2): lo que la persona todavía no aceptó de los textos legales que SGN publicó (nada, mientras no publique ninguno)
 
 const MESSAGES = {
     NAME: 'Escribe tu nombre (hasta 60 letras).', PHONE: 'Escribe tu celular completo, solo números (de 8 a 15 dígitos).', PIN: 'El PIN debe ser de 4 a 6 números.',
@@ -201,7 +202,15 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             about: aboutRoutes ? aboutRoutes.meSummary(person) : { hasData: false, optIn: false, ready: false, lifeStage: '', tastes: [] }, // «Sobre mí» (Mi perfil): solo un resumen suyo; lo completo se pide en /about
             link: iconRoutes ? iconRoutes.linkOf(person) : null, icon: iconRoutes ? iconRoutes.meSummary(person) : null, // su ícono propio de la pantalla de inicio (null = el neutral de siempre)
             demo: person.isDemo ? { kind: person.demoKind, expiresAt: person.demoExpiresAt, hours: demoRules.DEMO_HOURS } : undefined, // solo una persona DEMO lo trae (la banda «Estás en la demo»)
+            legal: legalOf(person), // «Acepto» (Pieza 2): { pending: [{ kind, version }] }; vacío mientras SGN no publique textos (y siempre vacío en una demo)
         };
+    }
+    // Lo que la persona todavía no aceptó (solo tipo y versión; el texto se lee en /Privacidad.html y /Terminos.html). Nunca rompe /me: si algo falla, no pide nada.
+    function legalOf(person) {
+        try {
+            if (person.isDemo) return { pending: [] };
+            return { pending: legalAccept.pendingFor(require('./db'), 'person', person.id).map((p) => ({ kind: p.kind, version: p.version })) };
+        } catch { return { pending: [] }; }
     }
     const newSession = (person) => ({ token: store.createSession(person.id), ...meBody(person) });
     const newDemoSession = (person) => ({ token: store.createSession(person.id, { hours: demoRules.DEMO_HOURS }), ...meBody(person) }); // la sesión de una demo dura 24 h, como la demo
@@ -312,6 +321,18 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     });
     app.post('/api/public/mi/logout', pageLimiter, secure, (req, res) => { const token = bearer(req); if (token) { store.deleteSession(token); store.pruneOrphanPush(); } res.json({ ok: true }); });
     app.get('/api/public/mi/me', pageLimiter, secure, authPerson, (req, res) => res.json(meBody(req.mi.person)));
+    // «Acepto» (Privacidad y términos, Pieza 2): el mismo trato que en la Web, para la persona de Umbral. GET = qué falta y qué ya aceptó (con la fecha); POST = aceptar TODO lo que falta con las versiones vigentes (409 STALE si SGN publicó otra
+    // mientras leía; 409 INCOMPLETE si faltó una casilla). Una demo no acepta nada (nunca se le pide).
+    const LEGAL_MSG = { NOTHING_PENDING: 'No tienes nada pendiente por aceptar.', BAD_REQUEST: 'La petición no es válida.', INCOMPLETE: 'Falta aceptar uno de los textos.', STALE: 'Los textos cambiaron mientras los leías: léelos de nuevo.' };
+    app.get('/api/public/mi/legal', pageLimiter, secure, withPerson, (req, res) => {
+        if (req.mi.person.isDemo) return res.json({ enabled: false, pending: [], accepted: [] });
+        res.json(legalAccept.stateFor(require('./db'), 'person', req.mi.person.id));
+    });
+    app.post('/api/public/mi/legal/accept', authLimiter, secure, withPerson, (req, res) => {
+        const result = legalAccept.accept(require('./db'), 'person', req.mi.person.id, (req.body || {}).accept, 'mi');
+        if (result.error) return res.status(result.code === 'BAD_REQUEST' ? 400 : 409).json({ code: result.code, message: LEGAL_MSG[result.code] || 'No se pudo guardar.', pending: result.pending });
+        res.json({ accepted: result.accepted, ...legalAccept.stateFor(require('./db'), 'person', req.mi.person.id) });
+    });
     // Elegir el PIN nuevo tras entrar con el PIN temporal. Solo vale para quien está obligado (409 si no); no pide el viejo porque no lo tiene. Se cierran sus OTROS aparatos y el temporal vigente.
     app.post('/api/public/mi/pin', authLimiter, secure, authPerson, async (req, res) => {
         if (!req.mi.person.mustChangePin) return res.status(409).json({ code: 'NOT_REQUIRED' });

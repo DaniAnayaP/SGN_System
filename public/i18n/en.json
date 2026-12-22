@@ -6637,6 +6637,41 @@
     "layoutSensorEnPared": "Wall",
     "layoutSensorEnNave": "In the facility",
     "layoutSensorDentroDeFijo": "Inside",
+    "colActModRepisas": "Shelves",
+    "colActModCristal": "Glass door",
+    "assetShelvesUnit": "shelves",
+    "assetModelNoCold": "Only refrigerators and cold rooms have this.",
+    "layoutSensorDentroSobre": "Inside / On",
+    "layoutSensorLugarExacto": "Exact spot",
+    "layoutSensorSobreActivo": "On an asset",
+    "layoutSensorElegirActivo": "Choose an asset…",
+    "layoutSensorRepisa": "Shelf",
+    "layoutSensorLadoRepisa": "Side on the shelf",
+    "layoutSensorRepisaSinElegir": "Shelf not chosen",
+    "layoutSensorRepisaN": "Shelf {n}",
+    "layoutSensorLadoRepisa_left": "Left",
+    "layoutSensorLadoRepisa_center": "Center",
+    "layoutSensorLadoRepisa_right": "Right",
+    "layoutSensorCara": "Side of the asset",
+    "layoutSensorCara_top": "Top",
+    "layoutSensorCara_front": "Front",
+    "layoutSensorCara_back": "Back",
+    "layoutSensorCara_left": "Left",
+    "layoutSensorCara_right": "Right",
+    "layoutSensorDesdeEsquina": "From the left corner (m)",
+    "layoutSensorCasilla": "Shelf {n}, {side}",
+    "layoutSensorSobreFijo": "On",
+    "layoutColocarSobreDe": "On which asset",
+    "layoutColocarAlMedio": "Centered",
+    "layoutColocarRepisaTitulo": "Shelf and side (optional)",
+    "layoutColocarRepisaPista": "Tap the spot, looking at the refrigerator from the front. If you do not choose, the sensor is spread along the refrigerator.",
+    "layoutColocarRepisaElegida": "Shelf {n}, {side}. Tap the same cell again to clear it.",
+    "layoutColocarSinActivoSobre": "Choose which asset the sensors go on.",
+    "layoutColocarSinActivosColocados": "First place an asset in the Assets step.",
+    "layoutColocarDesdeEsquinaMal": "The distance from the left corner must fit within the width of that side.",
+    "layoutColocarAlturaMal": "The height must be greater than 0 and not exceed the height of the asset.",
+    "layoutEliminarEspacioSensoresSobre": "It has {n} ambient sensor(s) on it: they are removed from the Layout too.",
+    "layoutSensoresSobreQuitados": "{n} ambient sensor(s) that were on the asset you removed were removed too (they remain in Asset Registration).",
     "layoutSensorElegirFrio": "Choose a cold asset…",
     "layoutColocarDentroDe": "Inside",
     "layoutColocarDondeVa": "Where it goes",
@@ -8893,6 +8928,36 @@
     "acctPrivText": "Your account was created by your company’s administrator. The system stores your account data, what you record while you work and the security history of your sessions (above). It only uses the cookies needed to keep your session open and protect your forms; it uses no advertising or analytics cookies. The full detail is in these texts:",
     "acctPrivLinkPrivacy": "Privacy notice",
     "acctPrivLinkTerms": "Terms and conditions",
+    "legalAccTitleFirst": "Before you continue",
+    "legalAccTitleUpdate": "We updated our texts",
+    "legalAccBodyFirst": "To use SGN you need to read and accept these texts.",
+    "legalAccBodyUpdate": "These texts changed. Read and accept them to keep going.",
+    "legalAccNamePrivacy": "Privacy notice",
+    "legalAccNameTerms": "Terms and conditions",
+    "legalAccCheckPrivacy": "I read the Privacy notice",
+    "legalAccCheckTerms": "I accept the Terms and conditions",
+    "legalAccVersion": "Version {n}",
+    "legalAccRead": "Read",
+    "legalAccReadLabel": "Read: {name} (opens in another tab)",
+    "legalAccHintOne": "Tick the box to continue.",
+    "legalAccHintMany": "Tick both boxes to continue.",
+    "legalAccContinue": "Continue",
+    "legalAccSaving": "Saving…",
+    "legalAccExit": "Sign out",
+    "legalAccLater": "Not now",
+    "legalAccStale": "SGN updated the texts while you were reading. Read them again and tick the boxes again.",
+    "legalAccFail": "Your acceptance could not be saved. Check your connection and try again.",
+    "legalAccDoneTitle": "Done",
+    "legalAccDoneBody": "Your acceptance was saved, with today’s date.",
+    "legalNoticeTag": "Legal texts",
+    "legalNoticeNew": "SGN published: {name}. Review it and accept it.",
+    "legalNoticeUpdated": "SGN updated: {name} (version {n}). Review it and accept it.",
+    "legalNoticeBtn": "Review and accept",
+    "acctPrivAccepted": "You accepted: {name} (version {n}) on {date}.",
+    "acctPrivPendingText": "You still need to accept: {names}.",
+    "acctPrivReviewBtn": "Review and accept",
+    "colLegalAceptaron": "Accepted by",
+    "legalAcceptedCell": "{users} accounts · {persons} Umbral people",
     "acctEventsNone": "No activity yet.",
     "acctEvLogin": "Signed in",
     "acctEvReplace": "A new session replaced another",
@@ -28011,6 +28076,38 @@
       "what": "A short summary of what the system stores about you and the links to the Privacy notice and the Terms and conditions. It only appears once SGN has published those texts.",
       "example": "You tap “Privacy notice” and the full text opens in another tab."
     },
+    "legalAcceptDialog": {
+      "what": "The “Before you continue” screen: it shows up when you sign in if SGN published a Privacy notice or Terms you have not accepted yet. You cannot go on without accepting or signing out.",
+      "example": "You read the texts with “Read”, tick the boxes and tap “Continue”."
+    },
+    "legalAcceptBox": {
+      "what": "The box to accept a text. It always starts empty: you tick it yourself, on purpose, after reading.",
+      "example": "You tick “I read the Privacy notice”."
+    },
+    "legalAcceptRead": {
+      "what": "Opens the full text in another tab, without losing this screen.",
+      "example": "You tap “Read”, read it and come back here."
+    },
+    "legalAcceptContinue": {
+      "what": "Saves your acceptance (with the date and version) and lets you in. It turns on when you tick every box.",
+      "example": "You tick both boxes and tap “Continue”."
+    },
+    "legalAcceptExit": {
+      "what": "Closes the session you just opened. You cannot get in without accepting the texts.",
+      "example": "If you do not want to accept, you tap “Sign out”."
+    },
+    "legalAcceptLater": {
+      "what": "Closes this screen without accepting. The notice stays in the bell and is asked again when you sign in.",
+      "example": "You tap “Not now” and keep working."
+    },
+    "legalNoticeReview": {
+      "what": "Opens the screen to read and accept the new or updated legal text. Once you accept, the notice leaves the bell.",
+      "example": "You tap “Review and accept”."
+    },
+    "acctPrivReview": {
+      "what": "Tells you which legal texts you accepted and when. If one is missing, you can read and accept it right here.",
+      "example": "You see “You accepted: Privacy notice (version 1) on December 12, 2026”."
+    },
     "crl_saasOnly": {
       "what": "This screen is SaaS-side only: companies do not see it.",
       "example": "A company sees the preview with your changes already applied, but cannot edit them."
@@ -30324,13 +30421,21 @@
       "example": "A refrigerator sensor is Cold use; a wall thermohygrometer is Ambient use."
     },
     "layoutSensorDondeVa": {
-      "what": "Where the sensor is placed. Cold-use sensors always go «Inside» a cold asset. Ambient sensors go on a wall (with side, distance and height) or in the facility (with X, Y and height in meters).",
+      "what": "Where the sensor is placed. Cold-use sensors always go «Inside» a cold asset (with their shelf and side, if chosen). Ambient sensors go on a wall (with side, distance and height), in the facility (with X, Y and height in meters) or «On an asset» (on one of its sides, at some meters from the left corner and at a height).",
       "example": "A thermohygrometer «In the facility» at X 12.4, Y 6.0; a refrigerator sensor «Inside» F001."
     },
     "layoutSensorDentroDe": {
-      "what": "The cold asset where the cold-use sensor goes: only refrigerators and cold rooms of Cold use already placed in the Assets step are listed. It can hold several sensors. The sensor zone is its asset zone, and if you move the asset its sensors move with it.",
+      "what": "The cold asset where the cold-use sensor goes: only refrigerators and cold rooms of Cold use already placed in the Assets step are listed. It can hold several sensors, each on its shelf and side. The sensor zone is its asset zone, and if you move the asset its sensors move with it.",
       "example": "F001 · Refrigerator holds sensors S003 and S004."
     },
+    "layoutSensorRepisa": { "what": "The refrigerator shelf where the cold sensor is: 1 is the bottom one and the rest go up to the last (how many there are comes from the refrigerator model in Catalogs > Fixed Assets). Not chosen: the sensor is spread along the refrigerator as before; nothing is lost. Two sensors can share a shelf and side.", "example": "Sensor HT004 on «Shelf 2» of refrigerator F001." },
+    "layoutSensorLadoRepisa": { "what": "Which side of the shelf the sensor is on, looking at the refrigerator from the front: left, center or right. It can only be chosen once there is a shelf.", "example": "Shelf 2 · Left: the sensor is on the left of whoever opens the door." },
+    "layoutSensorSobreDe": { "what": "The asset the Ambient-use sensor sits on: any of those already placed in the Assets step (a rack, a cabinet, a pallet or even a refrigerator from the outside). If you move or turn the asset, the sensor goes with it and its zone is the asset zone. If you remove the asset from the Layout, the sensor is removed too (it remains in Asset Registration).", "example": "R012 · Selective rack carries thermohygrometer HT007." },
+    "layoutSensorCara": { "what": "Which side of the asset the sensor is attached to: top, front, back, left or right. Sides are counted as seen by someone looking at the asset from the front (the front is the side facing the main aisle).", "example": "Front: the sensor is on the side facing the aisle." },
+    "layoutSensorDesdeEsquina": { "what": "How many meters from the left corner of that side the sensor is, looking at the side from the outside, face on. It cannot exceed the width of the side. For the top it counts from the left corner of the front.", "example": "0.5 m: the sensor is half a meter from the left corner." },
+    "layoutSensorAlturaSobre": { "what": "The height from the floor of the sensor on the asset side, in meters. It cannot exceed the height of the asset. The top has no height: the sensor sits on top of the asset. Empty: half the height of the asset.", "example": "1.2 m on a rack that is 3 m tall." },
+    "assetModelShelves": { "what": "How many shelves this refrigerator or cold room model has inside (1 to 12; 4 by default). Every asset of this model inherits them: the Layout lets you choose which shelf and side each cold sensor is on. They cannot be lowered below a shelf that already holds a placed sensor. Only models of a Cold-use type have it.", "example": "4 shelves: a sensor can go on shelf 1 (bottom) to 4 (top)." },
+    "assetModelGlass": { "what": "Whether the door of this model is glass. Yes = in the Layout 3D the refrigerator looks transparent and its sensors show on their shelf; No = the door is metal and the refrigerator looks closed (it opens when you choose it in the table or tap it). Only models of a Cold-use type have it.", "example": "Display refrigerator: Yes. Cold room: No." },
     "layoutSensorLado": {
       "what": "Which side of the wall the sensor is mounted on. Each wall has a Side A and a Side B and each side faces a zone (shown in each option). «Zone where it is» comes from it. «Automatic» is the usual side: it is used by older sensors until you choose their side. Changing the wall goes back to Automatic.",
       "example": "the wall separates Reception and Zone 7 and the sensor is on the Reception side: you choose «Side A · Reception» and «Zone where it is» says Reception."

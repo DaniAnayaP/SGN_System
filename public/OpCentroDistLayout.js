@@ -741,21 +741,52 @@ function coldBoxOptions(selected) {
     const empty = selected && boxes.some((b) => b.id === selected) ? '' : `<option value="" selected>${esc(t('main.layoutSensorElegirFrio'))}</option>`;
     return empty + boxes.map((b) => `<option value="${esc(b.id)}"${b.id === selected ? ' selected' : ''}>${esc(b.code || b.id)}${b.name ? ` · ${esc(b.name)}` : ''}</option>`).join('');
 }
+// Sensores «Sobre un activo» (2026-12-23): solo los de uso Ambiente; el activo es cualquiera de los ya colocados en el Layout (con lugar y medidas), también un refrigerador por fuera.
+function assetBoxes() {
+    return (state.draft.spaces || []).filter((sp) => sp && Number(sp.l) > 0 && Number(sp.d) > 0);
+}
+function assetBoxOptions(selected) {
+    const boxes = assetBoxes();
+    const empty = selected && boxes.some((b) => b.id === selected) ? '' : `<option value="" selected>${esc(t('main.layoutSensorElegirActivo'))}</option>`;
+    return empty + boxes.map((b) => `<option value="${esc(b.id)}"${b.id === selected ? ' selected' : ''}>${esc(b.code || b.id)}${b.name ? ` · ${esc(b.name)}` : ''}</option>`).join('');
+}
+const boxOfSensor = (x) => (state.draft.spaces || []).find((sp) => sp && sp.id === x.spaceId) || null;
+// «Lugar exacto» (2026-12-23): de un sensor de frío, su repisa y su lado (mirando el refrigerador de frente); de uno «Sobre un activo», su cara y a cuántos metros de la esquina izquierda de esa cara.
+function sensorExactCell(x, i, dis) {
+    if (x.place === 'inside') {
+        const box = boxOfSensor(x);
+        const cur = Math.round(Number(x.shelf)) || 0;
+        const n = Math.max(box ? LC.shelvesOfBox(box) : LC.DEFAULT_SHELVES, cur);
+        const shelfOpts = `<option value=""${cur ? '' : ' selected'}>${esc(t('main.layoutSensorRepisaSinElegir'))}</option>${Array.from({ length: n }, (_, k) => k + 1).map((k) => `<option value="${k}"${cur === k ? ' selected' : ''}>${esc(t('main.layoutSensorRepisaN', { n: k }))}</option>`).join('')}`;
+        const side = LC.SHELF_SIDES.includes(x.shelfSide) ? x.shelfSide : 'center';
+        const sideOpts = LC.SHELF_SIDES.map((sd) => `<option value="${sd}"${side === sd ? ' selected' : ''}>${esc(t(`main.layoutSensorLadoRepisa_${sd}`))}</option>`).join('');
+        return `<td class="layout-calc layout-exact"><select data-l="sensors" data-i="${i}" data-k="shelf" data-help-key="layoutSensorRepisa" aria-label="${esc(t('main.layoutSensorRepisa'))}"${dis ? ' disabled' : ''}>${shelfOpts}</select><select data-l="sensors" data-i="${i}" data-k="shelfSide" data-help-key="layoutSensorLadoRepisa" aria-label="${esc(t('main.layoutSensorLadoRepisa'))}"${dis || !cur ? ' disabled' : ''}>${sideOpts}</select></td>`;
+    }
+    if (x.place === 'onAsset') {
+        const face = LC.ASSET_FACES.includes(x.face) ? x.face : 'front';
+        const faceOpts = LC.ASSET_FACES.map((f) => `<option value="${f}"${face === f ? ' selected' : ''}>${esc(t(`main.layoutSensorCara_${f}`))}</option>`).join('');
+        const box = boxOfSensor(x);
+        const wide = box ? Math.round(LC.assetFaceWidth(state.draft, box, face) * 100) / 100 : 0;
+        return `<td class="layout-calc layout-exact"><select data-l="sensors" data-i="${i}" data-k="face" data-help-key="layoutSensorCara" aria-label="${esc(t('main.layoutSensorCara'))}"${dis ? ' disabled' : ''}>${faceOpts}</select><input type="number" step="0.05" min="0"${wide ? ` max="${wide}"` : ''} data-l="sensors" data-i="${i}" data-k="along" data-help-key="layoutSensorDesdeEsquina" aria-label="${esc(t('main.layoutSensorDesdeEsquina'))}" title="${esc(t('main.layoutSensorDesdeEsquina'))}" value="${x.along === undefined ? '' : x.along}"${dis ? ' disabled' : ''}></td>`;
+    }
+    return '<td class="layout-calc">—</td>';
+}
 function sensorPlaceCells(x, i, d, dis) {
     const usage = sensorUsageOf(x);
-    const place = x.place === 'free' || x.place === 'inside' ? x.place : 'wall';
+    const place = x.place === 'free' || x.place === 'inside' || x.place === 'onAsset' ? x.place : 'wall';
     const na = '<td class="layout-calc">—</td>';
     const pill = `<td class="layout-calc"><span class="layout-use layout-use-${usage}" data-help-key="layoutSensorUso">${esc(t(usage === 'cold' ? 'main.layoutUsoFrio' : 'main.layoutUsoAmbiente'))}</span></td>`;
     const opt = (value, key) => `<option value="${value}"${place === value ? ' selected' : ''}>${esc(t(key))}</option>`;
-    const where = usage === 'cold' ? `<td class="layout-calc" data-help-key="layoutSensorDondeVa">${esc(t('main.layoutSensorDentroDeFijo'))}</td>` : cellSelect('sensors', i, 'place', opt('wall', 'main.layoutSensorEnPared') + opt('free', 'main.layoutSensorEnNave'), dis, 'layoutSensorDondeVa');
+    const where = usage === 'cold' ? `<td class="layout-calc" data-help-key="layoutSensorDondeVa">${esc(t('main.layoutSensorDentroDeFijo'))}</td>` : cellSelect('sensors', i, 'place', opt('wall', 'main.layoutSensorEnPared') + opt('free', 'main.layoutSensorEnNave') + opt('onAsset', 'main.layoutSensorSobreActivo'), dis, 'layoutSensorDondeVa');
     const wallCells = [
         cellSelect('sensors', i, 'wallId', wallPickHtml(x.wallId), dis),
-        place === 'inside' ? cellSelect('sensors', i, 'spaceId', coldBoxOptions(x.spaceId), dis, 'layoutSensorDentroDe') : na,
+        place === 'inside' ? cellSelect('sensors', i, 'spaceId', coldBoxOptions(x.spaceId), dis, 'layoutSensorDentroDe') : (place === 'onAsset' ? cellSelect('sensors', i, 'spaceId', assetBoxOptions(x.spaceId), dis, 'layoutSensorSobreDe') : na),
+        sensorExactCell(x, i, dis),
         place === 'wall' ? sensorSideCell(x, i, dis) : na,
         place === 'wall' ? cellNum('sensors', i, 'dist', x.dist, dis) : na,
         place === 'free' ? cellNum('sensors', i, 'x', x.x, dis) : na,
         place === 'free' ? cellNum('sensors', i, 'y', x.y, dis) : na,
-        place === 'inside' ? na : cellNum('sensors', i, 'height', x.height, dis),
+        place === 'inside' || (place === 'onAsset' && x.face === 'top') ? na : cellNum('sensors', i, 'height', x.height, dis),
     ];
     if (place !== 'wall') wallCells[0] = na;
     const info = place === 'wall'
@@ -763,9 +794,21 @@ function sensorPlaceCells(x, i, d, dis) {
         : `${na}${na}`;
     return pill + where + wallCells.join('') + info;
 }
-// Pasar un sensor de ambiente de pared a la nave (y al revés): el renglón se queda con lo que le toca.
+// Pasar un sensor de ambiente de pared a la nave o sobre un activo (y al revés): el renglón se queda con lo que le toca.
+const round2m = (n) => Math.round(Number(n) * 100) / 100;
 function setSensorPlace(row, place) {
-    if (place === 'free') {
+    delete row.spaceId; delete row.face; delete row.along; delete row.shelf; delete row.shelfSide;
+    if (place === 'onAsset') {
+        // sobre el primer activo colocado, en la cara del frente, a la mitad de ella y a la mitad de su altura (el sensor nace en el centro de la cara; después se mueve)
+        const box = assetBoxes()[0] || null;
+        row.place = 'onAsset';
+        row.spaceId = box ? box.id : '';
+        row.face = 'front';
+        row.along = box ? round2m(LC.assetFaceWidth(state.draft, box, 'front') / 2) : 0;
+        row.height = box && Number(box.h) > 0 ? round2m(box.h / 2) : 1;
+        row.dist = 0;
+        delete row.wallId; delete row.wall; delete row.side; delete row.x; delete row.y;
+    } else if (place === 'free') {
         const vs = state.draft.vertices || [];
         const cx = vs.length ? vs.reduce((acc, p) => acc + Number(p[0]), 0) / vs.length : 0;
         const cy = vs.length ? vs.reduce((acc, p) => acc + Number(p[1]), 0) / vs.length : 0;
@@ -782,14 +825,39 @@ function setSensorPlace(row, place) {
         if (!(Number(row.height) > 0)) row.height = 2.5;
     }
 }
-// Al quitar un activo de frío se van con él los sensores que llevaba adentro (siguen existiendo en Alta Activos). Devuelve cuántos.
+// Elegir otro activo para un sensor que va dentro o sobre uno: la repisa que ya no existe en el activo nuevo se quita y la distancia y la altura se ajustan a lo que mide su cara.
+function setSensorBox(row, id) {
+    row.spaceId = id;
+    const box = (state.draft.spaces || []).find((sp) => sp.id === id);
+    if (!box) return;
+    if (row.place === 'inside') {
+        if (Math.round(Number(row.shelf)) > LC.shelvesOfBox(box)) { delete row.shelf; delete row.shelfSide; }
+    } else if (row.place === 'onAsset') {
+        const wide = LC.assetFaceWidth(state.draft, box, row.face);
+        if (!(Number(row.along) >= 0) || Number(row.along) > wide) row.along = round2m(wide / 2);
+        if (row.face !== 'top' && Number(box.h) > 0 && !(Number(row.height) > 0 && Number(row.height) <= box.h)) row.height = round2m(box.h / 2);
+    }
+}
+// Elegir otra cara para un sensor sobre un activo: nace a la mitad de la cara; la de arriba no lleva altura y las demás, la mitad del alto del activo si no traía una.
+function setSensorFace(row, face) {
+    if (!LC.ASSET_FACES.includes(face)) return;
+    row.face = face;
+    const box = boxOfSensor(row);
+    if (face === 'top') row.height = 0;
+    else if (box && Number(box.h) > 0 && !(Number(row.height) > 0)) row.height = round2m(box.h / 2);
+    if (box) row.along = round2m(LC.assetFaceWidth(state.draft, box, face) / 2);
+}
+// Al quitar un activo se van con él los sensores que llevaba adentro (los de frío) o encima (los de ambiente); siguen existiendo en Alta Activos. Devuelve cuántos.
 function dropOrphanInsideSensors() {
     const ids = new Set((state.draft.spaces || []).map((sp) => sp.id));
-    const before = (state.draft.sensors || []).length;
-    state.draft.sensors = (state.draft.sensors || []).filter((sn) => sn.place !== 'inside' || ids.has(sn.spaceId));
-    const dropped = before - state.draft.sensors.length;
-    if (dropped) Dashboard.showToast(t('main.layoutSensoresDentroQuitados', { n: dropped }), 'warning');
-    return dropped;
+    const kept = (state.draft.sensors || []).filter((sn) => (sn.place !== 'inside' && sn.place !== 'onAsset') || ids.has(sn.spaceId));
+    const gone = (state.draft.sensors || []).filter((sn) => !kept.includes(sn));
+    state.draft.sensors = kept;
+    const inside = gone.filter((sn) => sn.place === 'inside').length;
+    const onTop = gone.length - inside;
+    if (inside) Dashboard.showToast(t('main.layoutSensoresDentroQuitados', { n: inside }), 'warning');
+    if (onTop) Dashboard.showToast(t('main.layoutSensoresSobreQuitados', { n: onTop }), 'warning');
+    return gone.length;
 }
 function sensorZonesCell(x, i, d, dis) {
     const zoneOf = (id) => (d.zones || []).find((z) => z.id === id);
@@ -1771,7 +1839,7 @@ function stepHtml(step) {
         const equip = (x) => { const a = assetOf(x); return a && a.serialNumber ? a.serialNumber : '—'; };
         const equipFull = (x) => { const a = assetOf(x); return a ? [a.name, a.model, a.serialNumber ? `S/N ${a.serialNumber}` : ''].filter(Boolean).join(' · ') : ''; };
         const rows = (d.sensors || []).map((x, i) => `<tr><td class="layout-calc"><b data-sensor-code="${i}">${esc(x.code || '')}</b></td><td class="layout-calc" title="${esc([equipFull(x), t('main.layoutActivoDeRegistro')].filter(Boolean).join(' — '))}" data-help-key="layoutSensorEquipo">${esc(equip(x))}</td>${cellSelect('sensors', i, 'type', optionsHtml('sensor', LC.SENSOR_TYPES, x.type), dis)}${sensorPlaceCells(x, i, d, dis)}<td class="layout-calc" data-sensor-zone="${i}">${esc(zoneName(x.zoneId))}</td>${x.place === 'inside' ? '<td class="layout-calc">—</td>' : sensorZonesCell(x, i, d, dis)}${removeCell('sensors', i, dis)}</tr>`);
-        return `${table(['main.layoutCodigo', 'main.layoutSensorEquipo', 'main.layoutTipo', 'main.layoutSensorUso', 'main.layoutSensorDondeVa', 'main.layoutParedPuerta', 'main.layoutSensorDentroDe', 'main.layoutSensorLado', 'main.layoutDistanciaPared', 'main.layoutSensorX', 'main.layoutSensorY', 'main.layoutAlturaPiso', 'main.layoutPuertaParedLargo', 'main.layoutPuertaParedAlto', 'main.layoutSensorZonaColocado', 'main.layoutSensorZonasMide', ''], rows, 'layout-sensores')}${canEdit('sensores') && !dis ? `<button type="button" class="btn btn-secondary layout-add" data-place-assets="sensors" data-main-add="1" data-help-key="layoutColocarSensor">${esc(t('main.layoutColocarSensor'))}</button>` : ''}<div class="layout-vio" data-wi-issues="sensors" hidden></div>`;
+        return `${table(['main.layoutCodigo', 'main.layoutSensorEquipo', 'main.layoutTipo', 'main.layoutSensorUso', 'main.layoutSensorDondeVa', 'main.layoutParedPuerta', 'main.layoutSensorDentroSobre', 'main.layoutSensorLugarExacto', 'main.layoutSensorLado', 'main.layoutDistanciaPared', 'main.layoutSensorX', 'main.layoutSensorY', 'main.layoutAlturaPiso', 'main.layoutPuertaParedLargo', 'main.layoutPuertaParedAlto', 'main.layoutSensorZonaColocado', 'main.layoutSensorZonasMide', ''], rows, 'layout-sensores')}${canEdit('sensores') && !dis ? `<button type="button" class="btn btn-secondary layout-add" data-place-assets="sensors" data-main-add="1" data-help-key="layoutColocarSensor">${esc(t('main.layoutColocarSensor'))}</button>` : ''}<div class="layout-vio" data-wi-issues="sensors" hidden></div>`;
     }
     if (step === 'seguridad') {
         // Cada renglón es un ELEMENTO de seguridad (extintor, hidrante, puerta de emergencia, botiquín, alarma o pulsador, regadera y lavaojos, punto de reunión o ruta de evacuación): un punto puesto en el plano con X e Y, en metros.
@@ -5258,13 +5326,55 @@ function openPlaceAssets(opts = {}) {
         modelSel.addEventListener('change', () => { clearChecks(); applyRows(); });
     }
     if (search) search.addEventListener('input', applyRows);
+    // la casilla elegida en el dibujo del refrigerador (repisa y lado; null = sin elegir: el sensor se reparte a lo largo del activo) y si el sensor de ambiente va «Sobre un activo»
+    let shelfPick = null;
+    const onAssetPick = () => (placeModalEl.querySelector('input[name="layout-place-ambient"]:checked') || {}).value === 'onAsset';
     // Sensores de frío y de ambiente (2026-11-17): al marcar sensores sale lo que falta según su Uso. Frío: dentro de qué activo de frío van (solo los de uso Frío ya colocados). Ambiente: sobre una pared (como siempre) o en la nave.
     if (sensors) {
         placeModalEl.querySelector('#layout-place-error').insertAdjacentHTML('beforebegin', `<div id="layout-place-where" class="admin-form-grid" hidden>
             <div class="admin-field" id="layout-place-inside-wrap" hidden><label for="layout-place-inside">${esc(t('main.layoutColocarDentroDe'))}</label><select id="layout-place-inside" data-help-key="layoutSensorDentroDe">${coldBoxOptions('')}</select></div>
-            <div class="admin-field" id="layout-place-ambient-wrap" hidden><label>${esc(t('main.layoutColocarDondeVa'))}</label><div class="layout-place-radios" data-help-key="layoutSensorDondeVa"><label><input type="radio" name="layout-place-ambient" value="wall" data-help-key="layoutSensorDondeVa" checked> ${esc(t('main.layoutColocarSobrePared'))}</label><label><input type="radio" name="layout-place-ambient" value="free" data-help-key="layoutSensorDondeVa"> ${esc(t('main.layoutSensorEnNave'))}</label></div></div>
+            <div class="admin-field" id="layout-place-shelf-wrap" hidden><label>${esc(t('main.layoutColocarRepisaTitulo'))}</label><div id="layout-shelf-grid" data-help-key="layoutSensorRepisa"></div><p class="layout-muted" id="layout-shelf-note"></p></div>
+            <div class="admin-field" id="layout-place-ambient-wrap" hidden><label>${esc(t('main.layoutColocarDondeVa'))}</label><div class="layout-place-radios" data-help-key="layoutSensorDondeVa"><label><input type="radio" name="layout-place-ambient" value="wall" data-help-key="layoutSensorDondeVa" checked> ${esc(t('main.layoutColocarSobrePared'))}</label><label><input type="radio" name="layout-place-ambient" value="free" data-help-key="layoutSensorDondeVa"> ${esc(t('main.layoutSensorEnNave'))}</label><label><input type="radio" name="layout-place-ambient" value="onAsset" data-help-key="layoutSensorDondeVa"> ${esc(t('main.layoutSensorSobreActivo'))}</label></div></div>
+            <div class="admin-field" id="layout-place-onasset-wrap" hidden><label for="layout-place-onasset">${esc(t('main.layoutColocarSobreDe'))}</label><select id="layout-place-onasset" data-help-key="layoutSensorSobreDe">${assetBoxOptions('')}</select></div>
+            <div class="admin-field" id="layout-place-face-wrap" hidden><label for="layout-place-face">${esc(t('main.layoutSensorCara'))}</label><select id="layout-place-face" data-help-key="layoutSensorCara">${LC.ASSET_FACES.map((f) => `<option value="${f}"${f === 'front' ? ' selected' : ''}>${esc(t(`main.layoutSensorCara_${f}`))}</option>`).join('')}</select></div>
+            <div class="admin-field" id="layout-place-along-wrap" hidden><label for="layout-place-along">${esc(t('main.layoutSensorDesdeEsquina'))}</label><input type="number" id="layout-place-along" step="0.05" min="0" data-help-key="layoutSensorDesdeEsquina" placeholder="${esc(t('main.layoutColocarAlMedio'))}"></div>
+            <div class="admin-field" id="layout-place-height-wrap" hidden><label for="layout-place-height">${esc(t('main.layoutAlturaPiso'))}</label><input type="number" id="layout-place-height" step="0.05" min="0" data-help-key="layoutSensorAlturaSobre" placeholder="${esc(t('main.layoutColocarAlMedio'))}"></div>
         </div>`);
         const whereEl = placeModalEl.querySelector('#layout-place-where');
+        const shelfWrap = placeModalEl.querySelector('#layout-place-shelf-wrap');
+        const drawShelves = () => {
+            const insideSel = placeModalEl.querySelector('#layout-place-inside');
+            const box = (d.spaces || []).find((sp) => sp.id === insideSel.value);
+            const wanted = !placeModalEl.querySelector('#layout-place-inside-wrap').hidden && !!box;
+            shelfWrap.hidden = !wanted;
+            if (!wanted) { shelfPick = null; return; }
+            const n = LC.shelvesOfBox(box);
+            if (shelfPick && shelfPick.shelf > n) shelfPick = null;
+            const head = LC.SHELF_SIDES.map((sd) => `<span class="layout-shelf-head">${esc(t(`main.layoutSensorLadoRepisa_${sd}`))}</span>`).join('');
+            const rowsHtml = Array.from({ length: n }, (_, k) => n - k).map((k) => `<span class="layout-shelf-n">${k}</span>${LC.SHELF_SIDES.map((sd) => {
+                const on = !!shelfPick && shelfPick.shelf === k && shelfPick.side === sd;
+                return `<button type="button" class="layout-shelf-cell${on ? ' is-on' : ''}" data-shelf-pick="${k}:${sd}" aria-pressed="${on}" aria-label="${esc(t('main.layoutSensorCasilla', { n: k, side: t(`main.layoutSensorLadoRepisa_${sd}`) }))}" data-help-key="layoutSensorRepisa">${on ? '●' : ''}</button>`;
+            }).join('')}`).join('');
+            shelfWrap.querySelector('#layout-shelf-grid').innerHTML = `<div class="layout-shelf-fridge${box.glassDoor ? ' is-glass' : ''}"><span></span>${head}${rowsHtml}</div>`;
+            shelfWrap.querySelector('#layout-shelf-note').textContent = shelfPick ? t('main.layoutColocarRepisaElegida', { n: shelfPick.shelf, side: t(`main.layoutSensorLadoRepisa_${shelfPick.side}`) }) : t('main.layoutColocarRepisaPista');
+        };
+        shelfWrap.addEventListener('click', (event) => {
+            const cell = event.target.closest('[data-shelf-pick]');
+            if (!cell) return;
+            const [k, sd] = cell.getAttribute('data-shelf-pick').split(':');
+            shelfPick = shelfPick && shelfPick.shelf === Number(k) && shelfPick.side === sd ? null : { shelf: Number(k), side: sd }; // tocar otra vez la misma casilla la quita
+            drawShelves();
+        });
+        placeModalEl.querySelector('#layout-place-inside').addEventListener('change', drawShelves);
+        // «Sobre un activo»: el activo, la cara y, con la cara, cuánto mide para pedir la distancia dentro de ella
+        const refreshOnAsset = () => {
+            const anyAmbient = !placeModalEl.querySelector('#layout-place-ambient-wrap').hidden;
+            const on = anyAmbient && onAssetPick();
+            ['#layout-place-onasset-wrap', '#layout-place-face-wrap', '#layout-place-along-wrap'].forEach((sel) => { placeModalEl.querySelector(sel).hidden = !on; });
+            placeModalEl.querySelector('#layout-place-height-wrap').hidden = !on || placeModalEl.querySelector('#layout-place-face').value === 'top';
+        };
+        placeModalEl.querySelectorAll('input[name="layout-place-ambient"]').forEach((el) => el.addEventListener('change', refreshOnAsset));
+        placeModalEl.querySelector('#layout-place-face').addEventListener('change', refreshOnAsset);
         const refreshWhere = () => {
             const picked = Array.from(placeModalEl.querySelectorAll('[data-place-asset]:checked')).map((el) => (state.fixedAssets || []).find((x) => x.id === Number(el.dataset.placeAsset))).filter(Boolean);
             const anyCold = picked.some((a) => a.typeUsage === 'cold');
@@ -5272,6 +5382,8 @@ function openPlaceAssets(opts = {}) {
             whereEl.hidden = !anyCold && !anyAmbient;
             placeModalEl.querySelector('#layout-place-inside-wrap').hidden = !anyCold;
             placeModalEl.querySelector('#layout-place-ambient-wrap').hidden = !anyAmbient;
+            drawShelves();
+            refreshOnAsset();
         };
         if (listEl) listEl.addEventListener('change', refreshWhere);
         if (typeSel) typeSel.addEventListener('change', refreshWhere);
@@ -5286,6 +5398,23 @@ function openPlaceAssets(opts = {}) {
         const insideBox = sensors ? placeModalEl.querySelector('#layout-place-inside') : null;
         const coldPicked = sensors && picked.some((id) => { const a = (state.fixedAssets || []).find((x) => x.id === id); return a && a.typeUsage === 'cold'; });
         if (coldPicked && !insideBox.value) { err(coldBoxes().length ? 'main.layoutColocarSinActivoFrio' : 'main.layoutColocarSinFrioColocado'); return; }
+        // un sensor de ambiente «Sobre un activo»: el activo, la cara y (si se escribieron) la distancia y la altura tienen que caber en lo que mide el activo; lo que se deja vacío nace a la mitad
+        const ambientPicked = sensors && picked.some((id) => { const a = (state.fixedAssets || []).find((x) => x.id === id); return a && a.typeUsage !== 'cold'; });
+        let onAssetPlan = null;
+        if (ambientPicked && onAssetPick()) {
+            const boxId = placeModalEl.querySelector('#layout-place-onasset').value;
+            const targetBox = assetBoxes().find((b) => b.id === boxId);
+            if (!targetBox) { err(assetBoxes().length ? 'main.layoutColocarSinActivoSobre' : 'main.layoutColocarSinActivosColocados'); return; }
+            const face = placeModalEl.querySelector('#layout-place-face').value;
+            const wide = LC.assetFaceWidth(state.draft, targetBox, face);
+            const rawAlong = placeModalEl.querySelector('#layout-place-along').value.trim();
+            const rawHeight = placeModalEl.querySelector('#layout-place-height').value.trim();
+            const along = rawAlong === '' ? round2m(wide / 2) : Number(rawAlong);
+            const height = face === 'top' ? 0 : (rawHeight === '' ? round2m((Number(targetBox.h) > 0 ? targetBox.h : 1) / 2) : Number(rawHeight));
+            if (!Number.isFinite(along) || along < 0 || along > wide + 0.001) { err('main.layoutColocarDesdeEsquinaMal'); return; }
+            if (face !== 'top' && (!Number.isFinite(height) || height <= 0 || (Number(targetBox.h) > 0 && height > targetBox.h + 0.001))) { err('main.layoutColocarAlturaMal'); return; }
+            onAssetPlan = { spaceId: boxId, face, along: round2m(along), height: round2m(height) };
+        }
         const total = (sensors ? (d.sensors || []).length : d.spaces.length) + picked.length;
         if (total > (sensors ? LC.LIMITS.sensors : LC.LIMITS.spaces)) { Dashboard.showToast(t('main.layoutHuellaActivosTope', { n: sensors ? LC.LIMITS.sensors : LC.LIMITS.spaces }), 'warning'); return; }
         clearFilterOf(sensors ? 'sensors' : 'activos');
@@ -5299,13 +5428,14 @@ function openPlaceAssets(opts = {}) {
                 s.look = a.look || ''; // solo para dibujarlo (no se guarda): la apariencia de su modelo y las medidas del equipo
                 if (a.look === 'photos' && a.photos) { s.modelId = a.modelId; s.photos = a.photos; }
                 s.dim = { w: a.length || 0, h: a.height || 0, d: a.depth || 0 };
-                if (a.typeUsage === 'cold') { s.place = 'inside'; s.spaceId = insideBox.value; s.wallId = ''; s.dist = 0; s.height = 0; } else if ((placeModalEl.querySelector('input[name="layout-place-ambient"]:checked') || {}).value === 'free') setSensorPlace(s, 'free');
+                if (a.typeUsage === 'cold') { s.place = 'inside'; s.spaceId = insideBox.value; s.wallId = ''; s.dist = 0; s.height = 0; if (shelfPick) { s.shelf = shelfPick.shelf; s.shelfSide = shelfPick.side; } } else if (onAssetPlan) { Object.assign(s, { place: 'onAsset', dist: 0 }, onAssetPlan); delete s.wallId; } else if ((placeModalEl.querySelector('input[name="layout-place-ambient"]:checked') || {}).value === 'free') setSensorPlace(s, 'free');
                 (d.sensors = d.sensors || []).push(s);
                 return;
             }
             const s = LC.applyAssetToSpace(ROW_FACTORY.spaces(), a, { typeKind: a.typeKind, metric: a.metric });
             s.footprintId = footprintId;
             if (a.look === 'photos' && a.photos) { s.look = 'photos'; s.modelId = a.modelId; s.photos = a.photos; } // solo para dibujarlo (no se guarda)
+            if (a.shelves > 0) { s.shelves = a.shelves; s.glassDoor = !!a.glassDoor; } // las repisas y la puerta de su modelo (solo para ubicar sus sensores; no se guardan)
             d.spaces.push(s);
         });
         closePlaceAssets();
@@ -5793,6 +5923,21 @@ function onEdit(event) {
             if (LC.ROOF_COLORS[el.value]) row.color = el.value; else delete row.color;
         } else if (list === 'sensors' && key === 'place') {
             setSensorPlace(row, el.value);
+        } else if (list === 'sensors' && key === 'spaceId') {
+            setSensorBox(row, el.value);
+        } else if (list === 'sensors' && key === 'face') {
+            setSensorFace(row, el.value);
+        } else if (list === 'sensors' && key === 'shelf') {
+            // la repisa (1 = la de abajo): sin elegir se quita junto con su lado y el sensor vuelve a repartirse a lo largo del refrigerador
+            const n = Math.round(parseFloat(el.value));
+            if (n >= 1 && n <= LC.LIMITS.shelves) { row.shelf = n; if (!LC.SHELF_SIDES.includes(row.shelfSide)) row.shelfSide = 'center'; } else { delete row.shelf; delete row.shelfSide; }
+        } else if (list === 'sensors' && key === 'shelfSide') {
+            if (LC.SHELF_SIDES.includes(el.value)) row.shelfSide = el.value;
+        } else if (list === 'sensors' && key === 'along') {
+            // a cuántos metros de la esquina izquierda de la cara (vista desde fuera); vacío = sin dato (no se deja guardar así)
+            const raw = String(el.value).trim();
+            const n = parseFloat(raw);
+            if (raw !== '' && Number.isFinite(n) && n >= 0) row.along = Math.min(n, LC.LIMITS.maxM); else delete row.along;
         } else if (list === 'sensors' && key === 'side') {
             // el lado de la pared donde está el sensor (A o B); vacío = automático (el lado de siempre)
             if (el.value === 'a' || el.value === 'b') row.side = el.value; else delete row.side;
@@ -5868,7 +6013,7 @@ function onEdit(event) {
     // Al cambiar cómo abre una puerta, la bisagra y el lado se apagan si es fija.
     if (event.type === 'change' && list === 'doors' && el.getAttribute('data-k') === 'open') renderPanel();
     // Al cambiar dónde va un sensor cambian las celdas de su renglón.
-    if (event.type === 'change' && list === 'sensors' && el.getAttribute('data-k') === 'place') renderPanel();
+    if (event.type === 'change' && list === 'sensors' && ['place', 'spaceId', 'face', 'shelf'].includes(el.getAttribute('data-k'))) renderPanel();
     // Al cambiar la pared de un sensor, el lado vuelve a «Automático» (el lado A y el B son de la pared nueva) y las dos opciones del lado se vuelven a escribir con las zonas de esa pared.
     if (event.type === 'change' && list === 'sensors' && el.getAttribute('data-k') === 'wallId') { const sn = state.draft.sensors[Number(el.getAttribute('data-i'))]; if (sn) delete sn.side; renderPanel(); }
     // Al cambiar de persona a montacargas cambian sus medidas (si eran las de partida) y su nombre.
@@ -6073,7 +6218,8 @@ $('layout-panel').addEventListener('click', (event) => {
         const row = state.draft[list][Number(index)];
         const name = list === 'zones' || list === 'floors' || list === 'ramps' ? row.name : row.code;
         const insideN = list === 'spaces' && row ? (state.draft.sensors || []).filter((sn) => sn.place === 'inside' && sn.spaceId === row.id).length : 0;
-        const message = t(list === 'zones' ? 'main.layoutEliminarZonaConfirm' : (list === 'floors' ? 'main.layoutEliminarPisoConfirm' : (list === 'ramps' ? 'main.layoutEliminarRampaConfirm' : 'main.layoutEliminarEspacioConfirm'))).replace('{name}', name) + (insideN ? ` ${t('main.layoutEliminarEspacioSensores', { n: insideN })}` : '');
+        const onTopN = list === 'spaces' && row ? (state.draft.sensors || []).filter((sn) => sn.place === 'onAsset' && sn.spaceId === row.id).length : 0;
+        const message = t(list === 'zones' ? 'main.layoutEliminarZonaConfirm' : (list === 'floors' ? 'main.layoutEliminarPisoConfirm' : (list === 'ramps' ? 'main.layoutEliminarRampaConfirm' : 'main.layoutEliminarEspacioConfirm'))).replace('{name}', name) + (insideN ? ` ${t('main.layoutEliminarEspacioSensores', { n: insideN })}` : '') + (onTopN ? ` ${t('main.layoutEliminarEspacioSensoresSobre', { n: onTopN })}` : '');
         Dashboard.confirm(message).then((ok) => {
             if (!ok) return;
             const current = state.draft[list].findIndex((r) => r.id === row.id);
