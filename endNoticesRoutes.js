@@ -7,6 +7,7 @@
 //   · Ofertas: una oferta nueva (menos de 14 días y sin ver) de un negocio ligado; solo el título y el negocio, nunca el precio.
 //   · Soporte: lo que el equipo de SGN contestó a una solicitud suya (sin el texto: solo que respondió, que está por confirmar o que se cerró).
 //   · Umbral: lo que el equipo de SGN decidió de su pago al contratar un servicio (confirmado hasta tal fecha, o no confirmado con su motivo); sin cifras ni datos de la cuenta.
+//   · Conecta (2026-12-21, pieza 3): un mensaje de un negocio sin leer (uno por conversación) y los comunicados que esperan su «Enterado»; solo el nombre del negocio, nunca montos.
 //   · Novedades (2026-12-17): la frase del día (a las 8:00 del teléfono de la persona) y la celebración que empieza (festiva o de SGN). Son lo mismo para todos: no llevan nada de la persona. Se pueden apagar en Cuenta › Notificaciones › «Novedades».
 // NUNCA lleva montos ni datos de dinero. Cada persona solo ve lo suyo (todo se pide con la persona de SU sesión). Lo único que se guarda es UN sello por persona («avisos vistos hasta», columna notices_seen_at de ec_persons).
 //   GET  /api/public/mi/notices        → { notices: [{ key, source, kind, at, read, … }], unread }
@@ -20,7 +21,7 @@ const WINDOW_DAYS = 14; // los avisos de citas y de videos duran 2 semanas
 const MAX_NOTICES = 60;
 
 module.exports = function registerEndNoticesRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, noteRoutes, ticketRoutes, umbralRoutes, datesRoutes, phrasesRoutes, calendarRoutes, trainRoutes, withPerson, secure, pageLimiter } = deps;
+    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, noteRoutes, ticketRoutes, umbralRoutes, datesRoutes, phrasesRoutes, calendarRoutes, trainRoutes, connectRoutes, withPerson, secure, pageLimiter } = deps;
     const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `n${req.mi.person.id}` });
 
     const isoOf = (stamp) => (stamp ? String(stamp).replace(' ', 'T') + 'Z' : '');
@@ -70,8 +71,9 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
             ...(datesRoutes ? datesRoutes.noticesFor(person) : []), // sus «Recordarme» de «Ver celebración» que ya llegaron: tampoco se apagan (ella los pidió)
             ...(trainRoutes ? trainRoutes.noticesFor(person) : []), // Capacitación: las invitaciones que esperan su respuesta y lo que pasó con los planes que armó (nombre del plan y de quien; nunca más)
             ...(calendarRoutes ? calendarRoutes.noticesFor(person) : []), // sus «Avisarme antes» del Calendario que ya llegaron: tampoco se apagan aquí (ella los pidió; el nivel en el teléfono sí se elige)
+            ...(connectRoutes ? connectRoutes.noticesFor(person) : []), // Conecta: un mensaje de un negocio sin leer por conversación y los comunicados sin «Enterado» (el nombre del negocio; el texto solo si ella pidió el aviso «completo» de esa conversación); lo leído en el chat deja de salir
             ...(opts && opts.push && wants(person, 'news') ? newsNotices(person) : []), // la frase del día y las celebraciones que empiezan: solo para el teléfono (Cuenta › Notificaciones › «Novedades»)
-        ].map((n) => ({ ...n, read: n.source === 'space' || n.source === 'notes' ? !!n.read || (!!seenAt && n.at <= seenAt) : !!seenAt && n.at <= seenAt }));
+        ].map((n) => ({ ...n, read: n.source === 'space' || n.source === 'notes' || n.source === 'connect' ? !!n.read || (!!seenAt && n.at <= seenAt) : !!seenAt && n.at <= seenAt }));
         all.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : (a.key < b.key ? 1 : -1)));
         return all.slice(0, MAX_NOTICES);
     }

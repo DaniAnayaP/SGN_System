@@ -3,6 +3,7 @@
 // TODAS las personas (apagado por omisión: cerrado, en «Servicios» de la App 2 sale «Próximamente»). Conecta no tiene topes. Los mensajes se guardan CIFRADOS con la llave CONNECT_ENC_KEY del servidor: sin ella no se puede
 // ABRIR (el servidor contesta 409 y esta pantalla lo avisa de frente); cerrar siempre se puede. La pantalla solo muestra totales ANÓNIMOS por mes (conversaciones nuevas y mensajes): SGN nunca ve qué persona, qué negocio
 // ni qué dijeron.
+// Pieza 2 (2026-12-21): además, el TOPE de comunicados por mes y por negocio (PUT /api/admin/connect/ann-cap; sin cifra de fábrica: lo define SGN) y la columna «Comunicados» del total por mes.
 // Datos: GET /api/admin/connect y PUT /api/admin/connect/switch (server.js → endConnectAdmin.js); historial en /api/admin/saas-table-changes/conecta-mi-cartera.
 // Cada botón sin su hoja del árbol se ve BLOQUEADO (no oculto) y el servidor lo rechaza igual. Shell comes from Dashboard.js.
 // ---------------------------------------------------------------------------
@@ -15,7 +16,7 @@ const SYSTEM_COLUMN_KEYS = [
     'colSysFecha', 'colSysDiaNum', 'colSysDiaTexto', 'colSysMesNum', 'colSysMesTexto',
     'colSysAnio', 'colSysSemana', 'colSysHora',
 ];
-const SEARCH_COLUMNS = ['month', 'threads', 'messages'];
+const SEARCH_COLUMNS = ['month', 'threads', 'messages', 'announcements'];
 const t = (key, params) => {
     let text = Dashboard.t(key);
     Object.entries(params || {}).forEach(([name, value]) => { text = text.split(`{${name}}`).join(String(value)); });
@@ -24,7 +25,7 @@ const t = (key, params) => {
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX');
-const state = { enabled: false, keyReady: true, keyState: 'ok', can: {}, total: {}, months: [], loaded: false };
+const state = { enabled: false, annCap: null, keyReady: true, keyState: 'ok', can: {}, total: {}, months: [], loaded: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -74,7 +75,7 @@ const noLeafTitle = () => t('admin.connectNoLeaf');
 async function load() {
     try {
         const out = await call('GET', API);
-        state.enabled = !!out.enabled; state.keyReady = out.keyReady !== false; state.keyState = out.keyState || (state.keyReady ? 'ok' : 'missing');
+        state.enabled = !!out.enabled; state.annCap = out.annCap || null; state.keyReady = out.keyReady !== false; state.keyState = out.keyState || (state.keyReady ? 'ok' : 'missing');
         state.can = out.can || {}; state.total = out.total || {}; state.months = out.months || []; state.loaded = true;
         showError('');
     } catch (err) {
@@ -127,7 +128,39 @@ async function toggleSwitch() {
 // ---- el total y la tabla (totales anónimos por mes) ----------------------------------------------------------------------------------------------
 function renderTotals() {
     const total = state.total || {};
-    $('lr-totals').textContent = state.loaded ? t('admin.connectTotals', { threads: total.threads || 0, messages: total.messages || 0 }) : '';
+    $('lr-totals').textContent = state.loaded ? t('admin.connectTotals3', { threads: total.threads || 0, messages: total.messages || 0, announcements: total.announcements || 0 }) : '';
+}
+// ---- el tope de comunicados por mes (sin cifra de fábrica) -------------------------------------------------------------------------------------------
+function renderCap() {
+    $('lr-cap-state').textContent = !state.loaded ? '' : (state.annCap ? t('admin.connectCapN', { n: state.annCap }) : t('admin.connectCapNone'));
+    $('lr-cap-state').classList.toggle('on', !!state.annCap);
+    const btn = $('lr-cap-btn');
+    btn.disabled = !state.can.cap || !state.loaded;
+    btn.title = !state.can.cap ? noLeafTitle() : '';
+    $('lr-cap-locked').hidden = !!state.can.cap || !state.loaded;
+}
+function editCap() {
+    const modal = makeModal(`<h3>${esc(t('admin.connectCapModalTitle'))}</h3>
+        <label class="exp-note" for="lr-cap-input">${esc(t('admin.connectCapLabel'))}</label>
+        <input type="number" id="lr-cap-input" min="1" max="1000" step="1" inputmode="numeric" value="${state.annCap ? esc(state.annCap) : ''}" style="width:100%">
+        <p class="admin-hint">${esc(t('admin.connectCapHint'))}</p>
+        <p class="admin-error" id="lr-cap-error" role="alert" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="lr-cap-cancel">${esc(t('admin.connectCancel'))}</button><button type="button" class="btn" id="lr-cap-save">${esc(t('admin.connectCapSave'))}</button></div>`);
+    modal.$('#lr-cap-cancel').addEventListener('click', modal.close);
+    modal.$('#lr-cap-input').focus();
+    modal.$('#lr-cap-save').addEventListener('click', async () => {
+        const raw = modal.$('#lr-cap-input').value.trim();
+        try {
+            const out = await call('PUT', `${API}/ann-cap`, { cap: raw === '' ? null : raw });
+            state.annCap = out.annCap || null;
+            modal.close();
+            showError('');
+            renderCap();
+            Dashboard.showToast(t('admin.connectCapSaved'), 'success');
+        } catch (err) {
+            const box = modal.$('#lr-cap-error'); box.textContent = explain(err); box.hidden = false;
+        }
+    });
 }
 function cell(col, value, extraClass) {
     const td = document.createElement('td');
@@ -174,7 +207,7 @@ function buildRow(r) {
     tr.dataset.recordId = String(r.month);
     tr.append(
         ...systemCells(r.month),
-        cell('month', monthText(r.month)), cell('threads', r.threads), cell('messages', r.messages),
+        cell('month', monthText(r.month)), cell('threads', r.threads), cell('messages', r.messages), cell('announcements', r.announcements || 0),
         actionsCell(),
     );
     return tr;
@@ -212,6 +245,7 @@ function applyFilters() {
 function renderAll() {
     renderKey();
     renderSwitch();
+    renderCap();
     renderTotals();
     renderTable();
     applyFilters();
@@ -220,6 +254,7 @@ Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboa
 
 function wire() {
     $('lr-switch-btn').addEventListener('click', toggleSwitch);
+    $('lr-cap-btn').addEventListener('click', editCap);
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
     document.addEventListener('dashboard:language-changed', () => { renderAll(); });

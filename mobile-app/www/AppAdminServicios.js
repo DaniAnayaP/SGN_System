@@ -16,7 +16,7 @@
         'saas-learn': [['businesses', 'main.colLearnBusinesses'], ['videos', 'main.colLearnVideosCount'], ['people', 'main.colLearnPeople'], ['views', 'main.colLearnViews']],
         'saas-finance': [['people', 'main.colFinPeople'], ['movements', 'main.colFinMovements'], ['receipts', 'main.colFinReceipts'], ['goals', 'main.colFinGoals']],
         'saas-notes': [['people', 'main.colNotesPeople'], ['notes', 'main.colNotesNotes'], ['cats', 'main.colNotesCats']],
-        'saas-connect': [['threads', 'main.colConnectThreads'], ['messages', 'main.colConnectMessages']],
+        'saas-connect': [['threads', 'main.colConnectThreads'], ['messages', 'main.colConnectMessages'], ['announcements', 'main.colConnectAnnouncements']],
     };
     const megabytes = (bytes) => (Number(bytes || 0) / 1048576).toFixed(2);
 
@@ -51,7 +51,8 @@
         // Conecta (Daniel, 2026-12-19; Conecta pieza 1): igual que Notas, SOLO el interruptor global y los totales anónimos por mes (conversaciones nuevas y mensajes; sin topes). `keyWarn`: ABRIR exige la llave de cifrado
         // CONNECT_ENC_KEY en el servidor (el GET trae keyReady/keyState): sin ella el botón de abrir va deshabilitado y la pantalla lo avisa, igual que la de la Web; el servidor además contesta 409 y se explica con admin.connectErr_*.
         'saas-connect': {
-            prefix: 'connect', api: '/api/admin/connect', tableKey: 'conecta-mi-cartera', menuKey: 'menu.saasConnect', icon: 'bx-conversation', kind: 'switch', totals: 'admin.connectTotals', keyWarn: true,
+            prefix: 'connect', api: '/api/admin/connect', tableKey: 'conecta-mi-cartera', menuKey: 'menu.saasConnect', icon: 'bx-conversation', kind: 'switch', totals: 'admin.connectTotals3', keyWarn: true, annCap: true, // 2026-12-21 (pieza 2): además, el TOPE de comunicados por mes y por negocio (sin cifra de fábrica; botón «Definir el tope de comunicados» = hoja tabla::a1) y la columna «Comunicados»
+
         },
         // Notas en Mi cartera (Daniel, 2026-12-18; espejo en la App 1, 2026-12-19): igual que Finanzas, SOLO el interruptor global y los totales anónimos por mes (sin topes: no hay tope de cantidad de notas ni de categorías).
         // `totals`: además de la tabla, la línea «En total: N personas, N notas, N categorías y N notas con lista» que también trae la pantalla de la Web (admin.notesTotals).
@@ -105,6 +106,7 @@
 
         function take(out) {
             if (out.enabled !== undefined) state.enabled = !!out.enabled;
+            if (out.annCap !== undefined) state.annCap = out.annCap || null; // Conecta: tope de comunicados por mes (null = sin tope)
             if (out.keyReady !== undefined) { state.keyReady = !!out.keyReady; state.keyState = out.keyState || (state.keyReady ? 'ok' : 'missing'); } // Conecta: la llave de cifrado del servidor
             if (out.investEnabled !== undefined) state.investEnabled = !!out.investEnabled;
             if (out.shareEnabled !== undefined) state.shareEnabled = !!out.shareEnabled;
@@ -187,6 +189,43 @@
                 sw.appendChild(privacy);
             }
             root.appendChild(sw);
+
+            // --- Conecta: el tope de comunicados por mes y por negocio (sin cifra de fábrica; lo define SGN) ---
+            if (svc.annCap) {
+                const capCard = card(tt('admin.connectCapTitle'), tt('admin.connectCapText'));
+                const capState = document.createElement('p');
+                const capBadge = document.createElement('span');
+                capBadge.className = `admin-svc-badge${state.annCap ? ' on' : ''}`;
+                capBadge.textContent = state.annCap ? tt('admin.connectCapN', { n: state.annCap }) : tt('admin.connectCapNone');
+                capState.appendChild(capBadge);
+                capCard.appendChild(capState);
+                const capForm = document.createElement('form');
+                capForm.className = 'admin-svc-form';
+                capForm.noValidate = true;
+                const capLabel = document.createElement('label');
+                capLabel.className = 'admin-svc-field';
+                const capSpan = document.createElement('span');
+                capSpan.textContent = tt('admin.connectCapLabel');
+                const capInput = document.createElement('input');
+                capInput.type = 'number'; capInput.inputMode = 'numeric'; capInput.name = 'cap'; capInput.min = 1; capInput.max = 1000; capInput.step = 1;
+                capInput.value = state.annCap || '';
+                capInput.disabled = !state.can.cap || busy;
+                capLabel.append(capSpan, capInput);
+                capForm.appendChild(capLabel);
+                const capHint = document.createElement('p');
+                capHint.className = 'admin-svc-note';
+                capHint.textContent = tt('admin.connectCapHint');
+                capForm.appendChild(capHint);
+                const capSave = document.createElement('button');
+                capSave.type = 'submit'; capSave.className = 'btn';
+                capSave.textContent = tt('admin.connectCapSave');
+                capSave.disabled = !state.can.cap || busy;
+                capForm.appendChild(capSave);
+                capForm.addEventListener('submit', (event) => { event.preventDefault(); saveCap(capInput.value.trim()); });
+                capCard.appendChild(capForm);
+                if (!state.can.cap) capCard.appendChild(lockedNote(tt('admin.connectCapLocked')));
+                root.appendChild(capCard);
+            }
 
             // --- Notas: el segundo interruptor «Compartir notas» (apagado por omisión; mismo diseño que el de arriba) ---
             if (svc.share) {
@@ -305,7 +344,7 @@
                 const t0 = state.total;
                 const line = document.createElement('p');
                 line.className = 'admin-svc-note';
-                line.textContent = tt(svc.totals, { people: t0.people || 0, notes: t0.notes || 0, cats: t0.cats || 0, lists: t0.lists || 0, threads: t0.threads || 0, messages: t0.messages || 0 });
+                line.textContent = tt(svc.totals, { people: t0.people || 0, notes: t0.notes || 0, cats: t0.cats || 0, lists: t0.lists || 0, threads: t0.threads || 0, messages: t0.messages || 0, announcements: t0.announcements || 0 });
                 box.appendChild(line);
             }
             const rows = [];
@@ -348,6 +387,18 @@
                 // 409 (Conecta sin llave de cifrado): volver a preguntar el estado real al servidor para que el aviso y el botón queden al día
                 if (err.status === 409) { try { take(await call('GET', svc.api)); } catch (e) { /* se queda el aviso de arriba */ } }
             }
+            busy = false; if (!isStale()) draw();
+        }
+
+        async function saveCap(raw) {
+            if (busy || !state.can.cap || offlineBlocked()) return;
+            busy = true; draw();
+            try {
+                const out = await call('PUT', `${svc.api}/ann-cap`, { cap: raw === '' ? null : raw });
+                state.annCap = out.annCap || null;
+                banner('');
+                showToast(tt('admin.connectCapSaved'));
+            } catch (err) { banner(explain(err)); }
             busy = false; if (!isStale()) draw();
         }
 

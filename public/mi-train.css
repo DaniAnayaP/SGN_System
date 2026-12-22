@@ -311,3 +311,41 @@ button.tr-axm:focus-visible { outline: 3px solid var(--mi-primary); outline-offs
     .tr-cc-name { font-size: 1.2rem; }
     .tr-cc-qr { width: 4.8rem; height: 4.8rem; }
 }
+/* ARCHIVOS (pieza 3, 2026-12-21): biblioteca, selector, visor, entrega con archivo y certificados de otras instituciones */
+.tr-fusage, .tr-fsoon, .tr-upbox { display: grid; gap: .4rem; }
+.tr-fusage .tr-tr i.tr-bad { background: var(--mi-bad); }
+.tr-fcard, .tr-xc { display: grid; gap: .55rem; }
+.tr-fc-h { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.tr-fc-h > .tr-tg, .tr-fc-h > .tr-chip { flex: 0 0 auto; margin-left: auto; }
+.tr-fc-i { display: inline-grid; place-items: center; flex: 0 0 auto; width: 2.4rem; height: 2.4rem; border-radius: 12px; background: var(--mi-soft); color: var(--tr-c, var(--mi-primary)); }
+.tr-fc-i svg { width: 1.3rem; height: 1.3rem; }
+.tr-fc-t { display: grid; gap: .05rem; min-width: 0; flex: 1 1 auto; }
+.tr-fc-t b { overflow-wrap: anywhere; font-size: .95rem; }
+.tr-fc-t small { font-size: .78rem; }
+.tr-chosen { display: flex; align-items: center; gap: .6rem; padding: .5rem .6rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); min-width: 0; }
+.tr-matf { display: flex; width: 100%; justify-content: flex-start; gap: .55rem; text-align: left; min-width: 0; }
+.tr-matf span:not(.tr-fc-i) { flex: 1 1 auto; overflow-wrap: anywhere; min-width: 0; }
+.tr-matf small { flex: 0 0 auto; }
+.tr-ownmat { display: grid; gap: .35rem; margin-top: .35rem; }
+.tr-matchip { flex-direction: row; gap: .35rem; padding-right: .4rem; max-width: 100%; }
+.tr-matchip > span { overflow-wrap: anywhere; text-align: left; }
+.tr-chipx { border: 0; background: transparent; color: inherit; display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 99px; cursor: pointer; padding: 0; }
+.tr-chipx svg { width: .95rem; height: .95rem; }
+.tr-chipx:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.tr-prow2 { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .5rem .6rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-bg); color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; min-height: 3rem; }
+.tr-prow2.on { border-color: var(--tr-c); background: var(--mi-soft); }
+.tr-prow2 > svg { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; color: var(--mi-ok); }
+.tr-prow2:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.tr-picklist { display: grid; gap: .4rem; max-height: 46vh; overflow-y: auto; }
+.tr-pickm, .tr-viewer { max-height: 92vh; overflow-y: auto; display: grid; gap: .6rem; }
+.tr-vimg, .tr-vvid { width: 100%; max-height: 60vh; border-radius: var(--mi-radius); background: var(--mi-soft); object-fit: contain; }
+.tr-vaud { width: 100%; }
+.tr-chip-unv { border: 1px solid var(--mi-warn); color: var(--mi-warn); }
+.tr-t.tr-t-bad { color: var(--mi-bad); font-weight: 800; }
+.tr-fileinput { display: none; }
+@media (max-width: 22rem) { .tr-nav .mi-nav-in.n5 .mi-tab { font-size: .62rem; padding-inline: .05rem; } .tr-nav .mi-nav-in.n5 .mi-tab.mi-umb { flex: .8 1 0; } }
+.mi-modal { --tr-c: #0E7490; --tr-c2: #0b5a71; }
+:root[data-theme="dark"] .mi-modal { --tr-c: #4fc3dd; --tr-c2: #8ad8ea; }
+.tr-pickm .mi-btn svg, .tr-viewer .mi-btn svg, .tr-pickm .tr-prow2 svg, .tr-pickm .tr-fc-i svg { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; }
+.tr-pickm .tr-fc-i svg, .tr-viewer .tr-fc-i svg { width: 1.3rem; height: 1.3rem; }
+.tr-pickm .mi-btn, .tr-viewer .mi-btn.block { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }

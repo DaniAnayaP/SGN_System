@@ -252,7 +252,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     // La campana de avisos (2026-12-13): junta lo que ya existe (avisos de Espacios, cambios de TUS citas, videos nuevos de Aprender); sus rutas /api/public/mi/notices* viven en endNoticesRoutes.js
     // Capacitación (Daniel, 2026-12-21): el servicio de UMBRAL para armar planes de capacitación; sus rutas /api/public/mi/training/* viven en endTrainRoutes.js (misma sesión de persona; nada lo lee un negocio ni SGN)
     const trainRoutes = endTrain ? require('./endTrainRoutes')(app, { rateLimit, endPersons: store, endTrain, access: endUmbral, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
-    const noticesRoutes = require('./endNoticesRoutes')(app, { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, noteRoutes, ticketRoutes, umbralRoutes, datesRoutes, phrasesRoutes, calendarRoutes, trainRoutes, withPerson, secure, pageLimiter });
+    const noticesRoutes = require('./endNoticesRoutes')(app, { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, offerRoutes, spaceRoutes, noteRoutes, ticketRoutes, umbralRoutes, datesRoutes, phrasesRoutes, calendarRoutes, trainRoutes, connectRoutes, withPerson, secure, pageLimiter });
     // La pestaña «Actividad» (2026-12-14): el historial de la persona; junta lo de todos los servicios de arriba. Sus rutas /api/public/mi/activity* viven en endActivityRoutes.js
     // Notificaciones del teléfono (Daniel, 2026-12-14): avisos que llegan aunque la app esté cerrada, con su nivel por tipo y horario sin avisos; sus rutas /api/public/mi/push* y el envío viven en endPersonsPush.js
     const pushRoutes = require('./endPersonsPush')(app, { rateLimit, endPersons: store, noticesRoutes, withPerson, secure, pageLimiter, logAct });
@@ -639,7 +639,10 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             if (store.isLocked(after)) return res.status(429).json({ code: 'LOCKED', until: after.lockedUntil });
             return res.status(401).json({ code: 'BAD_CREDENTIALS' });
         }
+        // los archivos de Capacitación (R2): se anotan las llaves ANTES de borrar la cuenta (la base se las lleva en cascada) y luego se quitan del almacenamiento, sin esperar
+        const fileKeys = endTrain && endTrain.fileKeysOf ? endTrain.fileKeysOf(person.id) : [];
         store.deletePerson(person.id);
+        if (fileKeys.length && require('./r2').isConfigured()) require('./r2').deleteKeys(fileKeys).catch((e) => console.error('Borrar cuenta: no se pudieron borrar archivos', e && e.message));
         res.json({ ok: true });
     });
 

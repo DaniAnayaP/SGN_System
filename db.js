@@ -15604,7 +15604,7 @@ const SAAS_TABLE_COLUMN_LEAVES = {
     // Conecta en Mi cartera (pieza 1, 2026-12-19): la tabla de totales anónimos por mes de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
     'conecta-mi-cartera': {
         screenItemId: 'saas-connect', apartadoId: 'tabla',
-        columns: ['month', 'threads', 'messages'],
+        columns: ['month', 'threads', 'messages', 'announcements'],
     },
     // Lista de precios (Cobro, pieza 2, 2026-12-13): una fila por apartado con su precio al mes (el orden de las columnas es el de SaasAdminCatalog.js)
     'lista-precios': {

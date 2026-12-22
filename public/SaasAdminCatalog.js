@@ -281,12 +281,12 @@ window.SAAS_ADMIN_CATALOG = [
             },
             {
                 // Conecta (Mi cartera de servicios, Conecta pieza 1, 2026-12-19): el chat entre una persona y los negocios con los que trata. SGN abre o cierra el servicio para todas las personas (apagado por omisión: cerrado, sale «Próximamente» en Servicios de la App 2); ABRIR exige la llave de cifrado CONNECT_ENC_KEY en el servidor. Sin topes. La pantalla solo muestra totales ANÓNIMOS por mes: SGN nunca ve nombres, negocios ni textos. Admin-Conecta.html + server.js/endConnectAdmin.js.
-                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endConnectAdmin.js: tabla::a0 abrir o cerrar Conecta). Lo nuevo va al final.
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endConnectAdmin.js: tabla::a0 abrir o cerrar Conecta, tabla::a1 definir el tope de comunicados por mes). Lo nuevo va al final.
                 itemId: 'saas-connect', labelKey: 'menu.saasConnect', href: 'Admin-Conecta.html',
                 apartados: [
                     tablaApartado('tabla',
-                        ['Mes', 'Conversaciones nuevas', 'Mensajes'],
-                        ['Abrir o cerrar Conecta']),
+                        ['Mes', 'Conversaciones nuevas', 'Mensajes', 'Comunicados'],
+                        ['Abrir o cerrar Conecta', 'Definir el tope de comunicados']),
                 ],
             },
             {
