@@ -4878,7 +4878,24 @@
     "umbDbTbl_chkp_places": "Places of people in their personal time clock (encrypted)",
     "umbDbTbl_chkp_jornada": "Schedules people defined",
     "umbDbTbl_chkp_punches": "Personal punches (location is encrypted)",
-    "umbDbTbl_chkp_consents": "Accepted location notices"
+    "umbDbTbl_chkp_consents": "Accepted location notices",
+    "chkAdmTeamTitle": "Team time clock (Umbral)",
+    "chkAdmTeamText": "Opens or closes the TEAM time clock of Umbral: a person creates groups of punches with their work team (even if their business has not hired SGN). Closed (the way it starts), nobody sees it and nothing is saved. To open it the encryption key must be in the server.",
+    "chkAdmTeamLocked": "You do not have the “Open or close the team time clock” button in your access tree.",
+    "chkAdmTeamOpenBtn": "Open the team time clock",
+    "chkAdmTeamCloseBtn": "Close the team time clock",
+    "chkAdmTeamConfirmOpenTitle": "Open the team time clock?",
+    "chkAdmTeamConfirmOpenText": "People in Umbral with a trial month or contract will be able to create groups and invited people will be able to clock for free inside them. The location is saved encrypted and only when clocking. [TO BE CONFIRMED with the lawyer: privacy notice and keeping hours when someone leaves a group.]",
+    "chkAdmTeamConfirmCloseTitle": "Close the team time clock?",
+    "chkAdmTeamConfirmCloseText": "Nobody will be able to clock in or manage groups in Umbral. What was already saved is kept; each person can download it, delete it or leave a group.",
+    "chkAdmTeamOpened": "Team time clock opened.",
+    "chkAdmTeamClosedToast": "Team time clock closed.",
+    "umbDbTbl_chkt_groups": "Groups of punches that people create with their team",
+    "umbDbTbl_chkt_shifts": "Schedules of those groups",
+    "umbDbTbl_chkt_places": "Places of those groups (encrypted)",
+    "umbDbTbl_chkt_members": "Members of the groups and what they accepted",
+    "umbDbTbl_chkt_invites": "One-use invitations (only their fingerprint)",
+    "umbDbTbl_chkt_punches": "Punches inside the groups (location is encrypted)"
   },
   "business": {
     "usersTitle": "Users",
@@ -18321,7 +18338,8 @@
     "colChkAdmPlaces": "Workplaces",
     "colChkAdmShifts": "Shifts",
     "colChkAdmRequests": "Time-off requests",
-    "checadorFieldSwitchPersonal": "Personal time clock service (open or closed)"
+    "checadorFieldSwitchPersonal": "Personal time clock service (open or closed)",
+    "checadorFieldSwitchTeam": "Team time clock service (open or closed)"
   },
   "home": {
     "agAmount": "Amount charged",
@@ -32669,7 +32687,9 @@
     "chk_adm_key": { "what": "Tells whether the server’s encryption key is ready. The key itself is never shown.", "example": "Key: Ready." },
     "chk_adm_table": { "what": "Totals for the whole system: clock-ins, places, shifts and time-off requests. No business or people names, no times, no locations.", "example": "120 clock-ins · 4 places · 9 shifts." },
     "chk_adm_pswitch": { "what": "The switch of the personal time clock in Umbral (each person’s own). Closed (the way it starts), nobody sees it and nothing is saved.", "example": "Status: Closed." },
-    "chk_adm_pswitch_btn": { "what": "Opens or closes the personal time clock. It asks for confirmation and only works for whoever has the button in their tree. Opening needs the encryption key.", "example": "You tap “Open the personal time clock” and confirm." }
+    "chk_adm_pswitch_btn": { "what": "Opens or closes the personal time clock. It asks for confirmation and only works for whoever has the button in their tree. Opening needs the encryption key.", "example": "You tap “Open the personal time clock” and confirm." },
+    "chk_adm_tswitch": { "what": "The switch of the team time clock in Umbral (a person’s groups of punches with their team). Closed (the way it starts), nobody sees it and nothing is saved.", "example": "Status: Closed." },
+    "chk_adm_tswitch_btn": { "what": "Opens or closes the team time clock. It asks for confirmation and only works for whoever has the button in their tree. Opening needs the encryption key.", "example": "You tap “Open the team time clock” and confirm." }
   },
   "activities": {
     "temperatura": {

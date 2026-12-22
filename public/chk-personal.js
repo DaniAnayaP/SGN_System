@@ -70,7 +70,9 @@ const rangeOf = (range, today) => (range === 'week' ? MONDAY(today) : `${today.s
 const HOUR_STEPS = (() => { const a = [0]; for (let m = 30; m <= 960; m += 30) a.push(m); return a; })();
 const RADIUS = [50, 100, 200, 500, 1000];
 
-function make() {
+// opts.team (Checador «MI EQUIPO», 2026-12-22): lo mismo de «Análisis» pero contra el horario DEL GRUPO: sin «Pon tu jornada» y con su aviso legal (chk-team.js le pasa gname())
+function make(opts = {}) {
+    const TEAM = !!opts.team; const LEGAL = TEAM ? 'tmLegal' : 'pLegal'; const gname = () => (opts.gname ? opts.gname() : '');
     const X = { jor: null, places: null, table: false, confirmDel: 0, msg: null, busy: false, fillH: 480, fillD: 'mf' };
 
     const owns = (tab) => tab === 'stats' || tab === 'time';
@@ -93,7 +95,7 @@ function make() {
         if (st.jornadaDefined && st.extraMin > 0) parts.push(`<p class="chk-state chk-extra">${c.esc(T('pExtraToday', { t: c.minText(st.extraMin) }))}</p>`);
         return parts.join('');
     }
-    const punchFoot = (c) => `<p class="chk-muted chk-small">${c.esc(c.T('pLegal'))}</p>`;
+    const punchFoot = (c) => `<p class="chk-muted chk-small">${c.esc(c.T(LEGAL))}</p>`;
 
     // ---------- Análisis ----------
     function statsHtml(c) {
@@ -102,10 +104,10 @@ function make() {
         const seg = `<div class="chk-seg" role="tablist"><button type="button" role="tab" aria-selected="${c.S.range === 'week'}" data-a="range:week">${esc(T('week'))}</button><button type="button" role="tab" aria-selected="${c.S.range === 'month'}" data-a="range:month">${esc(T('month'))}</button></div>`;
         const t = d.total; const def = !!(d.jornada && d.jornada.defined);
         const tiles = `<div class="chk-kpis">${kpi(c, c.minText(t.workedMin), T('pWorked'))}${kpi(c, def ? c.minText(t.targetMin) : '—', T('pTarget'))}${kpi(c, def ? c.minText(t.extraDayMin) : '—', T('pExtraDay'), t.extraDayMin > 0 ? 'chk-good' : '')}${kpi(c, def ? c.minText(t.extraWeekMin) : '—', T('pExtraWeek'), t.extraWeekMin > 0 ? 'chk-good' : '')}</div>`;
-        const head = def ? `<p class="chk-muted chk-small">${esc(T('pExtraNote'))}</p>` : infoBox(c, T('pNoJorStats'), T('pNoJorText'), `<button type="button" class="chk-link" data-a="p:tojor" data-act="chk-p-tojor">${esc(T('pNoJorBtn'))}</button>`);
+        const head = def ? `<p class="chk-muted chk-small">${esc(T('pExtraNote'))}</p>` : TEAM ? `<p class="chk-muted chk-small">${esc(T('tmNoSched', { g: gname() }))}</p>` : infoBox(c, T('pNoJorStats'), T('pNoJorText'), `<button type="button" class="chk-link" data-a="p:tojor" data-act="chk-p-tojor">${esc(T('pNoJorBtn'))}</button>`);
         const any = d.series.some((s) => s.workedMin > 0);
-        if (!any) return `${seg}${tiles}${head}<p class="chk-muted">${esc(T('noDays'))}</p><p class="chk-muted chk-small">${esc(T('pLegal'))}</p>`;
-        return `${seg}${tiles}${head}${chartHtml(c, d)}${weeksHtml(c, d)}<p class="chk-muted chk-small">${esc(T('pLegal'))}</p>`;
+        if (!any) return `${seg}${tiles}${head}<p class="chk-muted">${esc(T('noDays'))}</p><p class="chk-muted chk-small">${esc(T(LEGAL))}</p>`;
+        return `${seg}${tiles}${head}${chartHtml(c, d)}${weeksHtml(c, d)}<p class="chk-muted chk-small">${esc(T(LEGAL))}</p>`;
     }
     const hrs = (m) => Math.round((m / 60) * 10) / 10;
     function chartHtml(c, d) {

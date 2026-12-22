@@ -271,12 +271,12 @@ window.SAAS_ADMIN_CATALOG = [
             {
                 // Checador (Daniel, 2026-12-22; UMBRAL › Checador): SGN abre o cierra el servicio «Checador» para todos (cerrado por omisión; para abrirlo hace falta la llave CHECADOR_ENC_KEY en el servidor).
                 // La pantalla solo muestra totales ANÓNIMOS de todo el sistema: SGN nunca ve un negocio, una persona, una hora ni una ubicación. Admin-Checador.html + server.js/endChecadorAdmin.js. El ORDEN de columnas y botones no debe
-                // cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endChecadorAdmin.js: tabla::a0 abrir o cerrar el servicio del negocio; tabla::a1 abrir o cerrar el Checador PERSONAL de Umbral, su propio interruptor).
+                // cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endChecadorAdmin.js: tabla::a0 abrir o cerrar el servicio del negocio; tabla::a1 abrir o cerrar el Checador PERSONAL de Umbral, su propio interruptor; tabla::a2 abrir o cerrar el Checador «MI EQUIPO» de Umbral, su propio interruptor).
                 itemId: 'saas-checador', labelKey: 'menu.saasChecador', href: 'Admin-Checador.html',
                 apartados: [
                     tablaApartado('tabla',
                         ['Checadas en total', 'Checadas en los últimos 30 días', 'Lugares de trabajo', 'Turnos', 'Solicitudes de tiempo libre'],
-                        ['Abrir o cerrar Checador', 'Abrir o cerrar Checador personal']),
+                        ['Abrir o cerrar Checador', 'Abrir o cerrar Checador personal', 'Abrir o cerrar Checador de equipo']),
                 ],
             },
             {

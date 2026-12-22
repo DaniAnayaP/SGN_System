@@ -11,7 +11,7 @@
 // ---------------------------------------------------------------------------
 const ITEM = 'saas-checador';
 const TABLE_KEY = 'checador-saas';
-const LEAVES = { toggle: 'tabla::a0', togglePersonal: 'tabla::a1' };
+const LEAVES = { toggle: 'tabla::a0', togglePersonal: 'tabla::a1', toggleTeam: 'tabla::a2' };
 const MESSAGES = {
     ENABLED: 'Elige si «Checador» queda abierto o cerrado.', FORBIDDEN: 'No tienes permiso para hacer esto.',
     CHK_KEY_MISSING: 'No se puede abrir: falta la llave de cifrado (CHECADOR_ENC_KEY). Ponla en el servidor y vuelve a intentar.',
@@ -19,13 +19,13 @@ const MESSAGES = {
 };
 
 module.exports = function registerEndChecadorAdmin(app, deps) {
-    const { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endChecador: chk, endChecadorPersonal: chkp } = deps;
+    const { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endChecador: chk, endChecadorPersonal: chkp, endChecadorTeam: chkt } = deps;
     const writeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT', message: 'Demasiadas acciones seguidas. Espera un momento.' }, keyGenerator: (req) => `u${req.user && req.user.sub}` });
     const hasScreen = (req) => !!req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === ITEM);
     const can = (req, key) => !!req.user.isSaasSuperAdmin || hasSaasGrant(getSaasUserGrants(req.user.sub), ITEM, LEAVES[key]);
     const noStore = (res) => res.set('Cache-Control', 'no-store');
     const keyCode = () => (chk.cryptoState() === 'bad' ? 'CHK_KEY_BAD' : 'CHK_KEY_MISSING');
-    const full = (req) => ({ enabled: chk.isEnabled(), personalEnabled: chkp ? chkp.isEnabled() : false, keyReady: chk.cryptoReady(), keyState: chk.cryptoState(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), total: chk.aggregate() });
+    const full = (req) => ({ enabled: chk.isEnabled(), personalEnabled: chkp ? chkp.isEnabled() : false, teamEnabled: chkt ? chkt.isEnabled() : false, keyReady: chk.cryptoReady(), keyState: chk.cryptoState(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), total: chk.aggregate() });
 
     app.get('/api/admin/checador', requireAuth, requireAdmin, (req, res) => {
         if (!hasScreen(req)) return res.status(403).json({ code: 'FORBIDDEN', message: 'No tienes acceso a Checador.' });
@@ -58,6 +58,20 @@ module.exports = function registerEndChecadorAdmin(app, deps) {
         if (before !== after) logSaasChange(req, TABLE_KEY, 'chk-switch-personal', 'Checador personal', 'main.checadorFieldSwitchPersonal', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
         noStore(res);
         return res.json({ personalEnabled: after });
+    });
+    // El interruptor global del Checador «MI EQUIPO» (grupos de checadas de una persona con su equipo; cerrado por omisión): su propio botón del árbol (tabla::a2) y su propia línea en el historial
+    app.put('/api/admin/checador/team-switch', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!chkt) return res.status(404).json({ code: 'NOT_FOUND' });
+        if (!hasScreen(req)) return res.status(403).json({ code: 'FORBIDDEN', message: 'No tienes acceso a Checador.' });
+        if (!can(req, 'toggleTeam')) return res.status(403).json({ code: 'FORBIDDEN', message: MESSAGES.FORBIDDEN });
+        const wanted = (req.body || {}).enabled;
+        if (typeof wanted !== 'boolean') return res.status(400).json({ code: 'ENABLED', message: MESSAGES.ENABLED });
+        if (wanted && !chk.cryptoReady()) { const code = keyCode(); return res.status(409).json({ code, message: MESSAGES[code] }); }
+        const before = chkt.isEnabled();
+        const after = before === wanted ? before : chkt.setEnabled(wanted);
+        if (before !== after) logSaasChange(req, TABLE_KEY, 'chk-switch-team', 'Checador de equipo', 'main.checadorFieldSwitchTeam', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
+        noStore(res);
+        return res.json({ teamEnabled: after });
     });
     app.use('/api/admin/checador', (err, req, res, next) => { // eslint-disable-line no-unused-vars
         if (res.headersSent) return;

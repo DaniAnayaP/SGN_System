@@ -66,7 +66,7 @@ const SERVICES = {
     },
     checador: {
         item: 'saas-db-checador',
-        tables: ['chkp_places', 'chkp_jornada', 'chkp_punches', 'chkp_consents'],
+        tables: ['chkp_places', 'chkp_jornada', 'chkp_punches', 'chkp_consents', 'chkt_groups', 'chkt_shifts', 'chkt_places', 'chkt_members', 'chkt_invites', 'chkt_punches'],
     },
 };
 
