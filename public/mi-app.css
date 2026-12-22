@@ -202,6 +202,9 @@ body:has(.mi-umb) .mi-shell { padding-bottom: calc(5.6rem + env(safe-area-inset-
 
 /* Finanzas personales «Solo yo» (pieza 2, mi-fin.js). Todo con las variables de arriba: se ve bien en claro y oscuro, y nada se sale de 320 px. */
 .mi-field select, .mi-field input[type="date"] { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font-size: 1rem; }
+/* iPhone (Safari): un campo de fecha no se sale de su cuadro; sin esto el selector de fecha se ensancha más que la pantalla (igual que en mi-cal.css y mi-notes.css) */
+.mi-field { grid-template-columns: minmax(0, 1fr); }
+.mi-field input[type="date"] { min-width: 0; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; }
 .mi-field select:focus-visible, .mi-field input[type="date"]:focus-visible, .mi-field input:focus-visible, .mi-seg button:focus-visible, .mi-icon-btn:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .mi-field input.fin-big { font-size: 1.7rem; font-weight: 800; min-height: 3.6rem; }
 .mi-svc-logo.fin-logo svg { width: 1.7rem; height: 1.7rem; }

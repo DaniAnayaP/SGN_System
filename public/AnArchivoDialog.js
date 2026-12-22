@@ -81,13 +81,13 @@ function initialState(design, editId, mode) {
         const autoAgg = regNow ? (editing.valueCols.some((v) => { const c = colsOf(regNow).find((x) => x.key === v); return !!c && c.kind !== 'value'; }) ? 'first' : 'sum') : '';
         const aggAuto = !!regNow && (editing.agg || 'sum') === autoAgg;
         return { editing, registry: editing.registry, valueCols: keptValues, live: [...(editing.live || [])], agg: editing.agg || 'sum', aggTouched: !aggAuto, keyMap, keyOn, kept: false, conds: (editing.conds || []).map((c) => ({ col: c.col, b: c.b === true, values: [...(c.values || [])], vs: !!c.other, other: c.other || '', ob: c.ob === true, not: c.not === true, join: c.join === 'or' ? 'or' : 'and' })),
-            label: editing.label, labelTouched: true, cls: editing.cls || '', color: kit.hasClassColor(editing.color) ? editing.color : null, colorTouched: false, fmt: editing.fmt || 'general', pat: editing.pat || '', style: JSON.parse(JSON.stringify(editing.style || {})) };
+            label: editing.label, labelTouched: true, cls: editing.cls || '', color: kit.hasClassColor(editing.color) ? editing.color : null, colorTouched: false, byClass: false, keepCls: false, fmt: editing.fmt || 'general', pat: editing.pat || '', style: JSON.parse(JSON.stringify(editing.style || {})) };
     }
     const other = mode === 'analysis' ? anSources().find((r) => !r.blocked) : (regs.find((r) => r.key !== design.baseRegistry && r.status === 'active' && !r.obsolete) || regs.find((r) => r.key === design.baseRegistry) || regs[0]);
     const regKey = other ? other.key : design.baseRegistry;
     const km = suggestKeyMap(design, regKey, null);
     const pick = defaultPick(regKey);
-    return { editing: null, registry: regKey, valueCols: pick.valueCols, live: pick.live, dflt: { valueCols: [...pick.valueCols], live: [...pick.live] }, agg: 'sum', aggTouched: false, aggAuto: false, keyMap: km.map, keyOn: km.on, kept: km.kept, conds: [], label: '', labelTouched: false, cls: '', color: null, colorTouched: false, fmt: 'general', pat: '', style: {} };
+    return { editing: null, registry: regKey, valueCols: pick.valueCols, live: pick.live, dflt: { valueCols: [...pick.valueCols], live: [...pick.live] }, agg: 'sum', aggTouched: false, aggAuto: false, keyMap: km.map, keyOn: km.on, kept: km.kept, conds: [], label: '', labelTouched: false, cls: '', color: null, colorTouched: false, byClass: false, keepCls: true, fmt: 'general', pat: '', style: {} };
 }
 const labelOfCol = (regKey, colKey) => { const c = colsOf(sourceOf(regKey)).find((x) => x.key === colKey); return c ? c.label : colKey; };
 // Las columnas que se crean al agregar (Daniel, 2026-12-03): cada ficha marcada (una carga o periodo, o «la más reciente») es una columna nueva; con varias, cada una se llama «tu nombre + la ficha» (name). Con una sola, name queda vacío.
@@ -96,6 +96,55 @@ const pickedColumns = (d) => {
     const many = picks.length > 1;
     return picks.map((p) => ({ ...p, name: many ? `${(d.label || '').trim() ? `${d.label.trim()} ` : ''}${p.v ? labelOfCol(d.registry, p.v) : liveName(liveOpts(d.registry).find((o) => o.id === p.l) || { id: p.l })}`.slice(0, 80) : '' }));
 };
+// «Traer por clasificación» (Daniel, 2026-12-09, pieza 1): de otro análisis, las columnas de valor se pueden elegir por la clasificación que ya tienen allá (una marca = todas sus columnas).
+// Es la MISMA selección (d.valueCols) vista de otra forma: las columnas que se crean son sueltas e independientes, y la llave la elige la persona en «Datos de relación».
+const MAX_FILE_COLUMNS = 80; // lo que admite un análisis de columnas de archivo (manualAnalyses.MAX_COLUMNS)
+const foldCls = (v) => String(v || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ');
+const dataColsOf = (reg) => colsOf(reg).filter((c) => !c.isKey);
+// las clasificaciones del análisis de origen con sus columnas de valor, en el orden en que aparecen; al final las que no tienen clasificación
+function classGroups(reg) {
+    const groups = [];
+    const by = new Map();
+    dataColsOf(reg).forEach((c) => {
+        const name = typeof c.cls === 'string' ? c.cls.trim() : '';
+        const k = name ? foldCls(name) : '';
+        if (!by.has(k)) { const g = { name, color: null, cols: [] }; by.set(k, g); groups.push(g); }
+        const g = by.get(k); g.cols.push(c);
+        if (g.color === null && kit.hasClassColor(c.color)) g.color = c.color;
+    });
+    return [...groups.filter((g) => g.name), ...groups.filter((g) => !g.name)];
+}
+const hasClassGroups = (d) => !d.editing && isAn(d.registry) && classGroups(sourceOf(d.registry)).some((g) => g.name);
+const originOf = (d, key) => { const c = colsOf(sourceOf(d.registry)).find((x) => x.key === key); return c && typeof c.cls === 'string' && c.cls.trim() ? { cls: c.cls.trim(), color: kit.hasClassColor(c.color) ? c.color : null } : null; };
+// los nombres de clasificación (sin repetir) que traen las columnas marcadas
+const keptNames = (d) => { const seen = new Map(); d.valueCols.forEach((v) => { const o = originOf(d, v); if (o && !seen.has(foldCls(o.cls))) seen.set(foldCls(o.cls), o.cls); }); return [...seen.values()]; };
+const keepActive = (d) => !d.editing && isAn(d.registry) && d.keepCls !== false && keptNames(d).length > 0;
+// la clasificación que conserva una columna: el mismo nombre; el color, el de origen, salvo que este análisis ya use ese nombre (un nombre lleva un solo color)
+function keepClassOn(d, entry, valueKey) {
+    delete entry.cls; delete entry.color;
+    const o = originOf(d, valueKey);
+    if (!o) return;
+    entry.cls = o.cls;
+    const known = P.classKnown().some((x) => foldCls(x) === foldCls(o.cls));
+    const color = known ? P.colorOfClass(o.cls, null) : o.color;
+    if (kit.hasClassColor(color)) entry.color = color;
+}
+// las columnas nuevas tal como se van a guardar (la Previsualización calcula las mismas): una por cada ficha marcada; al editar, la columna de siempre
+// de otro análisis, «Si la llave se repite» se pone solo POR COLUMNA mientras la persona no elija otra cosa: la suma en las de números y el primero en las de texto (con la suma un texto saldría vacío)
+const autoAggOf = (d, key) => { const c = colsOf(sourceOf(d.registry)).find((x) => x.key === key); return c && c.kind !== 'value' ? 'first' : 'sum'; };
+const aggMixed = (d) => !d.editing && isAn(d.registry) && !d.aggTouched && new Set(d.valueCols.map((v) => autoAggOf(d, v))).size > 1;
+function entriesFor(d, idPrefix) {
+    if (d.editing) return [columnFrom(d, d.editing.id, d.valueCols, d.live || [])];
+    const picks = pickedColumns(d);
+    if (!picks.length) picks.push({ name: '' });
+    return picks.map((p, k) => {
+        const entry = columnFrom(d, `${idPrefix}${k}`, p.v ? [p.v] : [], p.l ? [p.l] : []);
+        if (p.v && isAn(d.registry) && !d.aggTouched) entry.agg = autoAggOf(d, p.v);
+        if (p.name) entry.label = p.name;
+        if (keepActive(d)) keepClassOn(d, entry, p.v);
+        return entry;
+    });
+}
 function defaultLabel(d) {
     if (d.valueCols.length) return labelOfCol(d.registry, d.valueCols[0]);
     const o = liveOpts(d.registry).find((x) => x.id === (d.live || [])[0]);
@@ -160,6 +209,40 @@ function keyNotesHtml(d, design) {
     const warn = ['sum', 'avg', 'min', 'max'].includes(d.agg) ? `<p class="an-keynote is-warn" role="status">${esc(t('main.an2KeySumWarn', { agg: AGG_LABEL(d.agg), keys: off.join(', ') }))}</p>` : '';
     return `<p class="an-keynote" role="status" data-help-key="anFdKeyUse">${esc(t('main.an2KeyOnly', { keys: on.join(', ') }))} ${esc(t('main.an2KeyNoLook', { keys: off.join(', ') }))}</p>${warn}`;
 }
+// «Valor de qué columna»: las fichas de siempre o, de otro análisis con clasificaciones, la lista de clasificaciones (marcar una marca todas sus columnas) con «Por columna | Por clasificación» para cambiar de forma
+function valuePicker(d, dataFirst, cols) {
+    const chips = `<div class="an-valcols">${chipsFor('v', dataFirst.map((c) => ({ value: c.key, label: c.label, type: c.type })), (v) => d.valueCols.includes(v), 'data-fd-val')}</div>`;
+    if (!hasClassGroups(d)) return `${liveBlock(d)}${chips}`;
+    const byClass = !!d.byClass;
+    const mode = `<div class="an-swrow an-fd-mode" role="group" aria-label="${esc(t('main.an2ModeLabel'))}" data-help-key="anFdByClass"><button type="button" class="an-vchip-btn${byClass ? '' : ' on'}" data-fd-mode="col" aria-pressed="${byClass ? 'false' : 'true'}" data-help-key="anFdByClass">${esc(t('main.an2ModeCol'))}</button><button type="button" class="an-vchip-btn${byClass ? ' on' : ''}" data-fd-mode="cls" aria-pressed="${byClass ? 'true' : 'false'}" data-help-key="anFdByClass">${esc(t('main.an2ModeCls'))}</button></div>`;
+    if (!byClass) return `${mode}${liveBlock(d)}${chips}`;
+    const groups = classGroups(sourceOf(d.registry));
+    const rows = groups.map((g, i) => {
+        const have = g.cols.filter((c) => d.valueCols.includes(c.key)).length;
+        const all = have === g.cols.length;
+        const dot = g.name && kit.hasClassColor(g.color) ? kit.classColor(g.color) : '#8c939c';
+        const count = have && !all ? t('main.an2ClsRowPart', { k: have, n: g.cols.length }) : t(g.cols.length === 1 ? 'main.an2ClsRow1' : 'main.an2ClsRowN', { n: g.cols.length });
+        return `<label class="an-clsrow${have ? ' is-on' : ''}" data-help-key="anFdByClass"><input type="checkbox" data-fd-clsrow="${i}"${all ? ' checked' : ''}${have && !all ? ' data-partial="1"' : ''} data-help-key="anFdByClass"><span class="an-clsdot" style="background:${esc(dot)}" aria-hidden="true"></span><span class="an-clsname">${esc(g.name || t('main.an2ClsNone'))}</span><small>${esc(count)}</small></label>`;
+    }).join('');
+    const picked = d.valueCols.map((v) => cols.find((c) => c.key === v)).filter(Boolean);
+    const list = picked.length
+        ? `<span class="an-live-title" data-help-key="anFdByClass">${esc(t('main.an2ClsPickedTitle', { n: picked.length }))}</span><div class="an-valcols">${picked.map((c) => `<button type="button" class="an-vchip-btn on" data-fd-valx="${esc(c.key)}" data-help-key="anFdByClass" title="${esc(t('main.an2ClsPickedRemove', { name: c.label }))}" aria-label="${esc(t('main.an2ClsPickedRemove', { name: c.label }))}"><span>${esc(c.label)}</span> <i class="bx bx-x" aria-hidden="true"></i></button>`).join('')}</div><p class="admin-hint">${esc(t('main.an2ClsPickedHint'))}</p>`
+        : `<p class="admin-hint">${esc(t('main.an2ClsPickHint'))}</p>`;
+    return `${mode}<div class="an-clsrows">${rows}</div>${list}`;
+}
+// «Clasificación de las columnas nuevas»: conservar la de origen (mismo nombre y color) o ponerles otra
+function keepBlock(d) {
+    if (d.editing || !isAn(d.registry)) return '';
+    const names = keptNames(d);
+    if (!names.length) return '';
+    const keep = d.keepCls !== false;
+    const quoted = names.length > 3 ? `${names.slice(0, 3).map((x) => `«${x}»`).join(', ')} +${names.length - 3}` : names.map((x) => `«${x}»`).join(', ');
+    return `<p class="reg-field-label" data-help-key="anFdKeepCls">${esc(t('main.an2KeepClsTitle'))}</p>
+    <div class="an-opts" role="radiogroup" aria-label="${esc(t('main.an2KeepClsTitle'))}">
+        <label class="an-opt" data-help-key="anFdKeepCls"><input type="radio" name="fd-keepcls" value="keep" data-help-key="anFdKeepCls"${keep ? ' checked' : ''}><span>${esc(t('main.an2KeepClsKeep', { names: quoted }))}<small>${esc(t('main.an2KeepClsKeepHint'))}</small></span></label>
+        <label class="an-opt" data-help-key="anFdKeepCls"><input type="radio" name="fd-keepcls" value="own" data-help-key="anFdKeepCls"${keep ? '' : ' checked'}><span>${esc(t('main.an2KeepClsOwn'))}<small>${esc(t('main.an2KeepClsOwnHint'))}</small></span></label>
+    </div>`;
+}
 function formHtml(d, design) {
     const regs = offeredFiles(design, d.registry);
     const reg = sourceOf(d.registry);
@@ -195,14 +278,16 @@ function formHtml(d, design) {
     ${anMode ? analysisPicker(d) : `<label for="fd-reg" data-help-key="anFdFile">${esc(t('main.an2File'))}</label>
     <select id="fd-reg" data-help-key="anFdFile">${regs.map((r) => `<option value="${esc(r.key)}"${r.key === d.registry ? ' selected' : ''}>${esc(kit.regName(r))}${r.key === design.baseRegistry ? ` · ${esc(t('main.an2IsBase'))}` : ''}${stateTag(r) ? ` · ${esc(t(stateTag(r)))}` : ''}${noData(r) ? ` · ${esc(t('main.an2NoDataTag'))}` : ''}</option>`).join('')}</select>`}
     <p class="reg-field-label" data-help-key="anFdValue">${esc(t('main.an2ValueCols'))} <small>${esc(t(anMode ? 'main.an2RelValueColsHint' : 'main.an2ValueColsHint'))}</small></p>
-    ${liveBlock(d)}<div class="an-valcols">${chipsFor('v', dataFirst.map((c) => ({ value: c.key, label: c.label, type: c.type })), (v) => d.valueCols.includes(v), 'data-fd-val')}</div>
-    ${keyChips.length ? `<span class="an-live-title" data-help-key="anRelKeyCols">${esc(t('main.an2RelKeyCols'))}</span><div class="an-valcols">${chipsFor('v', keyChips.map((c) => ({ value: c.key, label: c.label })), (v) => d.valueCols.includes(v), 'data-fd-val')}</div>` : ''}
+    ${valuePicker(d, dataFirst, cols)}
+    ${keyChips.length && !(d.byClass && hasClassGroups(d)) ? `<span class="an-live-title" data-help-key="anRelKeyCols">${esc(t('main.an2RelKeyCols'))}</span><div class="an-valcols">${chipsFor('v', keyChips.map((c) => ({ value: c.key, label: c.label })), (v) => d.valueCols.includes(v), 'data-fd-val')}</div>` : ''}
     ${noData(reg) ? `<p class="admin-hint">${esc(t('main.an2NoDataNotice'))}</p>` : ''}
     <p class="admin-hint an-fd-willmake" data-fd-will data-help-key="anFdWillMake" hidden></p>
     <label for="fd-label">${esc(t('main.anColLabel'))}</label><input type="text" id="fd-label" data-help-key="analisis_fdLabel" maxlength="80" autocomplete="off" value="${esc(d.label)}" placeholder="${esc(defaultLabel(d))}">
+    <div data-fd-keep>${keepBlock(d)}</div>
+    <div class="an-clsown"${keepActive(d) ? ' hidden' : ''}>
     <label for="fd-cls" data-help-key="anColClass">${esc(t('main.anColClass'))} <small>${esc(t('main.an2ClassHint'))}</small></label>
     <input type="text" id="fd-cls" data-help-key="anColClass" maxlength="40" autocomplete="off" list="fd-cls-list" value="${esc(d.cls)}" placeholder="${esc(t('main.anColClassNone'))}"><datalist id="fd-cls-list">${known.map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist>
-    <div class="an-swrow">${known.length ? `<span class="an-dim">${esc(t('main.an2UsedClasses'))}</span>${known.map((x) => `<button type="button" class="an-vchip-btn" data-fd-usedcls="${esc(x)}" data-help-key="analisis_fdUsedCls">${esc(x)}</button>`).join('')}` : ''}<span class="an-swatches">${PALETTE.map((c, i) => swatch('data-fd-clscolor', i, c, d.color === i, `${t('main.anColClassColor')} ${i + 1}`)).join('')}<label class="an-sw custom${typeof d.color === 'string' ? ' on' : ''}" data-help-key="analisis_fdClsColor" data-fd-clscustomwrap${typeof d.color === 'string' ? ` style="background:${esc(d.color)}"` : ''} title="${esc(t('main.an2OtherColor'))}"><input type="color" data-fd-clscustom data-help-key="analisis_fdClsColor" value="${typeof d.color === 'string' ? esc(d.color) : '#8a3590'}" aria-label="${esc(t('main.an2OtherColor'))}"></label></span></div>
+    <div class="an-swrow">${known.length ? `<span class="an-dim">${esc(t('main.an2UsedClasses'))}</span>${known.map((x) => `<button type="button" class="an-vchip-btn" data-fd-usedcls="${esc(x)}" data-help-key="analisis_fdUsedCls">${esc(x)}</button>`).join('')}` : ''}<span class="an-swatches">${PALETTE.map((c, i) => swatch('data-fd-clscolor', i, c, d.color === i, `${t('main.anColClassColor')} ${i + 1}`)).join('')}<label class="an-sw custom${typeof d.color === 'string' ? ' on' : ''}" data-help-key="analisis_fdClsColor" data-fd-clscustomwrap${typeof d.color === 'string' ? ` style="background:${esc(d.color)}"` : ''} title="${esc(t('main.an2OtherColor'))}"><input type="color" data-fd-clscustom data-help-key="analisis_fdClsColor" value="${typeof d.color === 'string' ? esc(d.color) : '#8a3590'}" aria-label="${esc(t('main.an2OtherColor'))}"></label></span></div></div>
     `,
     `
     <p class="reg-field-label" data-help-key="anFdKey">${esc(t('main.an2KeyTitle'))} <small>${esc(t(anMode ? 'main.an2KeyHintAn' : 'main.an2KeyHint'))}</small></p>
@@ -269,7 +354,8 @@ async function openFileColumn(editId, mode, opts) {
         // «Se creará 1 columna» / «Se crearán N columnas: …» (Daniel, 2026-12-03 y 2026-12-04): antes de agregar se dice cuántas columnas salen y cómo se llamará cada una (cada ficha marcada es una columna nueva); sale en «Crear» y otra vez en «Previsualización»
         const paintWill = () => {
             const cols = d.editing ? [] : pickedColumns(d);
-            const text = cols.length > 1 ? t('main.an2WillMake', { n: numOf(cols.length), names: cols.map((c) => `«${c.name}»`).join(', ') })
+            const text = cols.length > 6 ? t('main.an2WillMakeMany', { n: numOf(cols.length), names: cols.slice(0, 6).map((c) => `«${c.name}»`).join(', '), more: numOf(cols.length - 6) })
+                : cols.length > 1 ? t('main.an2WillMake', { n: numOf(cols.length), names: cols.map((c) => `«${c.name}»`).join(', ') })
                 : (cols.length === 1 ? t('main.an2WillMake1', { name: (d.label || '').trim() || defaultLabel(d) }) : '');
             $$('[data-fd-will]').forEach((el) => { el.hidden = !text; el.textContent = text; });
         };
@@ -280,6 +366,8 @@ async function openFileColumn(editId, mode, opts) {
         const needKey = () => !keysOn().length || keysOn().some((k) => !d.keyMap[k]);
         // el numerito de «Datos de relación»: cuántas llaves están ligadas; la pestaña lleva un «!» cuando falta algo
         const paintKeyN = () => { const el = overlay.querySelector('[data-fd-keyn]'); if (el) el.textContent = String(keysOn().filter((k) => d.keyMap[k]).length); };
+        // al marcar o quitar columnas cambia qué clasificaciones traen: se repinta solo ese bloque (sin tocar las fichas, para no perder el foco del teclado)
+        const paintKeep = () => { const box = overlay.querySelector('[data-fd-keep]'); if (box) box.innerHTML = keepBlock(d); const own = overlay.querySelector('.an-clsown'); if (own) own.hidden = keepActive(d); };
         const paintKeyNotes = () => { const box = overlay.querySelector('[data-fd-keynotes]'); if (box) box.innerHTML = keyNotesHtml(d, design); };
         // lo que cuenta la Previsualización cuando solo se ligan algunas llaves: cuántos renglones encuentran más de uno en el archivo y cuántos tienen datos distintos
         const prevNotes = (s) => {
@@ -289,8 +377,10 @@ async function openFileColumn(editId, mode, opts) {
             if (s.differing > 0) lines.push(`<p class="an-keynote is-warn">${esc(t('main.an2PrevDiffers', { n: numOf(s.differing) }))}</p>`);
             return lines.join('');
         };
+        // un análisis admite hasta 80 columnas de archivo: se avisa antes de pasar de ahí (el servidor no las recorta en silencio)
+        const tooMany = () => { if (d.editing) return null; const n = pickedColumns(d).length || 1; const now = (design.columns || []).length; return now + n > MAX_FILE_COLUMNS ? { now, n, max: MAX_FILE_COLUMNS } : null; };
         const warn = (n, on) => { const b = overlay.querySelector(`[data-fd-tab="${n}"]`); if (b) b.classList.toggle('is-warn', !!on); };
-        const syncWarns = () => { if (!needValue()) warn(0, false); if (!needKey()) warn(1, false); };
+        const syncWarns = () => { if (!needValue() && !tooMany()) warn(0, false); if (!needKey()) warn(1, false); };
         // «Resumen» de Previsualización (solo lectura): lo que se va a agregar, para confirmar antes de «Agregar columna»
         const paintSummary = () => {
             const box = overlay.querySelector('#fd-sum');
@@ -300,11 +390,13 @@ async function openFileColumn(editId, mode, opts) {
             const baseLabel = (col) => ((baseReg ? baseReg.columns : []).find((c) => c.key === col) || {}).label || col;
             const colName = (b, key) => (b ? baseLabel(key) : labelOfCol(d.registry, key));
             const live = (d.live || []).map((id) => { const o = liveOpts(d.registry).find((x) => x.id === id) || { id }; return `⟳ ${liveName(o)}${o.today ? ` (${o.today})` : ''}`; });
-            const value = [...live, ...d.valueCols.map((v) => labelOfCol(d.registry, v))].join(' · ') || t('main.anFdSumNone');
+            const valueNames = [...live, ...d.valueCols.map((v) => labelOfCol(d.registry, v))];
+            const value = (valueNames.length > 6 ? `${valueNames.slice(0, 6).join(' · ')} · ${t('main.an2SumMore', { n: numOf(valueNames.length - 6) })}` : valueNames.join(' · ')) || t('main.anFdSumNone');
             const keys = Object.entries(d.keyMap).map(([base, file]) => (d.keyOn[base] === false ? t('main.anFdKeyNoCount', { name: baseLabel(base) }) : (file ? `${baseLabel(base)} ← ${labelOfCol(d.registry, file)}` : ''))).filter(Boolean).join(' · ') || t('main.anFdSumNone');
             const conds = d.conds.filter((c) => c.col && (c.vs ? c.other : c.values.length)).map((c, i) => `${i ? ` ${t(c.join === 'or' ? 'main.an2Or' : 'main.an2And')} ` : ''}${colName(c.b, c.col)} ${t(c.vs ? (c.not ? 'main.an2IsNotSameCol' : 'main.an2IsSameCol') : (c.not ? 'main.an2IsNot' : 'main.an2Is'))} ${c.vs ? colName(c.ob, c.other) : c.values.join(', ')}`).join('') || t('main.anFdSumNone');
-            const fmt = `${t(`main.anFmt_${d.fmt || 'general'}`)}${d.cls.trim() ? ` · ${d.cls.trim()}` : ''}`;
-            const rows = [[t(isAn(d.registry) ? 'main.an2RelAnalysis' : 'main.an2File'), reg ? kit.regName(reg) : ''], [t('main.anFdSumValue'), value], [t('main.anFdSumKey'), keys], [t('main.anFdSumConds'), conds], [t('main.anFdSumAgg'), AGG_LABEL(d.agg)], [t('main.anFdSumFormat'), fmt]];
+            const clsText = keepActive(d) ? t('main.an2KeepClsSummary', { names: keptNames(d).join(', ') }) : d.cls.trim();
+            const fmt = `${t(`main.anFmt_${d.fmt || 'general'}`)}${clsText ? ` · ${clsText}` : ''}`;
+            const rows = [[t(isAn(d.registry) ? 'main.an2RelAnalysis' : 'main.an2File'), reg ? kit.regName(reg) : ''], [t('main.anFdSumValue'), value], [t('main.anFdSumKey'), keys], [t('main.anFdSumConds'), conds], [t('main.anFdSumAgg'), aggMixed(d) ? t('main.an2AggAutoMixed') : AGG_LABEL(d.agg)], [t('main.anFdSumFormat'), fmt]];
             box.innerHTML = `<p class="reg-field-label">${esc(t('main.anFdSumTitle'))} <small>${esc(t('main.anFdSumHint'))}</small></p><dl class="an-fd-sumlist">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
         };
         // las pestañas y los botones: «Atrás» / «Siguiente» y «Agregar columna» solo en la última; al editar la columna ya existe, así que «Guardar» está en todas y no hay Atrás/Siguiente
@@ -323,12 +415,15 @@ async function openFileColumn(editId, mode, opts) {
         // no se avanza sin el valor (para pasar de «Crear») ni sin las llaves ligadas (para pasar de «Datos de relación»): se queda en la pestaña que falta y lo dice
         function guard(n) {
             if (n >= 1 && needValue()) { warn(0, true); show(0); err(t('main.anErr_COL_VALUE')); return false; }
+            const over = n >= 1 ? tooMany() : null;
+            if (over) { warn(0, true); show(0); err(t('main.an2TooManyCols', { now: numOf(over.now), n: numOf(over.n), max: numOf(over.max) })); return false; }
             if (n >= 2 && needKey()) { warn(1, true); show(1); err(t(keysOn().length ? 'main.anErr_COL_KEY' : 'main.an2KeyNone')); return false; }
             return true;
         }
         $$('[data-fd-tab]').forEach((b) => b.addEventListener('click', () => { const n = Number(b.dataset.fdTab); if (n === step) return; if (n < step || guard(n)) show(n); }));
         overlay.querySelector('[data-fd-next]').addEventListener('click', () => { const n = step + 1; if (guard(n)) show(n); });
         overlay.querySelector('[data-fd-back]').addEventListener('click', () => { if (step === 0 && onBack) { close(); onBack(); } else show(step - 1); });
+        const PREVIEW_MAX = 12; // lo que calcula la vista previa del servidor (el resto se agrega igual)
         const runPreview = debounce(async () => {
             const box = host.querySelector('#fd-prev');
             if (!box) return;
@@ -337,11 +432,22 @@ async function openFileColumn(editId, mode, opts) {
             if (!vals.length && !lives.length && d.agg !== 'count') { box.innerHTML = `<span class="an-dim">${esc(t('main.an2PickValue'))}</span>`; return; }
             if (needKey()) { box.innerHTML = `<span class="an-dim">${esc(t('main.an2PickKey'))}</span>`; return; }
             try {
-                const res = await fetch(`${API}/${st.id}/column-preview`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ column: columnFrom(d, 'preview', vals.slice(0, 1), vals.length ? [] : lives.slice(0, 1)) }) });
+                // al editar, la vista previa mira la primera columna de valor, como siempre; al crear, las columnas nuevas (hasta PREVIEW_MAX)
+                const entries = d.editing ? [columnFrom(d, 'preview', vals.slice(0, 1), vals.length ? [] : lives.slice(0, 1))] : entriesFor(d, 'preview');
+                const res = await fetch(`${API}/${st.id}/column-preview`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ columns: entries.slice(0, PREVIEW_MAX) }) });
                 const out = await res.json().catch(() => ({}));
                 if (!res.ok) { box.innerHTML = `<span class="admin-error">${esc(P.errorText(out))}</span>`; return; }
+                const per = Array.isArray(out.perColumn) && out.perColumn.length ? out.perColumn : [{ label: d.label || defaultLabel(d), withValue: out.withValue, stats: out.stats }];
                 const rows = (out.sample || []).slice(0, 6);
-                box.innerHTML = `<p><b>${esc(numOf(out.withValue))}</b> ${esc(t('main.an2PrevOf'))} <b>${esc(numOf(out.total))}</b> ${esc(t('main.an2PrevWithValue'))}</p>${prevNotes(out.stats)}${rows.length ? `<div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr>${(out.columns || []).map((c) => `<th>${esc(c.label)}</th>`).join('')}<th>${esc(d.label || defaultLabel(d))}</th></tr></thead><tbody>${rows.map((r) => `<tr>${r.base.map((v) => `<td>${esc(v)}</td>`).join('')}<td class="col-num">${esc(kit.fmtValue(r.value, d.fmt, d.pat))}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+                const names = per.map((c, i) => c.label || (entries[i] && entries[i].label) || '');
+                const cell = (r, i) => { const v = Array.isArray(r.values) ? r.values[i] : (i === 0 ? r.value : null); return `<td class="col-num">${esc(v === null || v === undefined ? '' : kit.fmtValue(v, d.fmt, d.pat))}</td>`; };
+                const head = per.length > 1
+                    ? `<p><b>${esc(t('main.an2PrevNewCols', { n: numOf(per.length) }))}</b> · ${esc(numOf(out.total))} ${esc(t('main.an2PrevRowsInAnalysis'))}</p>
+                       <div class="wp-imp-table-wrap an-cov"><table class="wp-imp-table" data-help-key="anFdCovers"><thead><tr><th>${esc(t('main.an2PrevColHead'))}</th><th>${esc(t('main.an2PrevCovHead'))}</th></tr></thead><tbody>${per.map((c, i) => `<tr${c.withValue ? '' : ' class="is-none"'}><td>${esc(names[i])}</td><td class="col-num">${c.withValue ? '' : '<i class="bx bx-error-circle" aria-hidden="true"></i> '}${esc(numOf(c.withValue))} ${esc(t('main.an2PrevOf'))} ${esc(numOf(out.total))}${out.total ? ` (${esc(String(Math.round((c.withValue / out.total) * 100)))}%)` : ''}</td></tr>`).join('')}</tbody></table></div>
+                       ${out.limited ? `<p class="an-keynote">${esc(t('main.an2PrevLimited', { n: numOf(per.length), total: numOf(out.requested) }))}</p>` : (entries.length > PREVIEW_MAX ? `<p class="an-keynote">${esc(t('main.an2PrevLimited', { n: numOf(PREVIEW_MAX), total: numOf(entries.length) }))}</p>` : '')}`
+                    : `<p><b>${esc(numOf(per[0].withValue))}</b> ${esc(t('main.an2PrevOf'))} <b>${esc(numOf(out.total))}</b> ${esc(t('main.an2PrevWithValue'))}</p>`;
+                const shownCount = Math.min(per.length, 12);
+                box.innerHTML = `${head}${prevNotes(per[0].stats)}${rows.length ? `<div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr>${(out.columns || []).map((c) => `<th>${esc(c.label)}</th>`).join('')}${names.slice(0, shownCount).map((n) => `<th>${esc(n || d.label || defaultLabel(d))}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.base.map((v) => `<td>${esc(v)}</td>`).join('')}${names.slice(0, shownCount).map((_, i) => cell(r, i)).join('')}</tr>`).join('')}</tbody></table></div>` : ''}`;
             } catch { box.innerHTML = ''; }
         }, 400);
         const draw = () => {
@@ -352,6 +458,7 @@ async function openFileColumn(editId, mode, opts) {
                 const cond = d.conds[i];
                 kit.multiSelect(el, { selected: cond.values, getOptions: (q) => kit.sourceValues(cond.b ? design.baseRegistry : d.registry, cond.col, q), onChange: (arr) => { cond.values = arr; runPreview(); } });
             });
+            host.querySelectorAll('[data-partial]').forEach((box) => { box.indeterminate = true; }); // una clasificación con solo algunas columnas marcadas: casilla «a medias»
             paintWill(); paintKeyN(); syncWarns();
             if (step === TAB_LAST) paintSummary();
             runPreview();
@@ -363,7 +470,8 @@ async function openFileColumn(editId, mode, opts) {
             if (isAn(d.registry)) {
                 if (!d.aggTouched) {
                     const cols = colsOf(sourceOf(d.registry));
-                    d.agg = d.valueCols.some((v) => { const c = cols.find((x) => x.key === v); return !!c && c.kind !== 'value'; }) ? 'first' : 'sum';
+                    const nonValue = (v) => { const c = cols.find((x) => x.key === v); return !!c && c.kind !== 'value'; };
+                    d.agg = (d.editing ? d.valueCols.some(nonValue) : (d.valueCols.length > 0 && d.valueCols.every(nonValue))) ? 'first' : 'sum';
                 }
             } else if (!d.aggTouched) {
                 const cols = colsOf(sourceOf(d.registry));
@@ -377,7 +485,7 @@ async function openFileColumn(editId, mode, opts) {
             const el = event.target;
             if (el.id === 'fd-reg') {
                 d.registry = el.value; refreshKeys(); d.conds = [];
-                const pick = defaultPick(d.registry); d.valueCols = pick.valueCols; d.live = pick.live;
+                const pick = defaultPick(d.registry); d.valueCols = pick.valueCols; d.live = pick.live; d.byClass = false; d.keepCls = true;
                 if (!d.editing) d.dflt = { valueCols: [...pick.valueCols], live: [...pick.live] };
                 if (!d.labelTouched) d.label = '';
                 syncAgg(); draw(); return;
@@ -403,6 +511,19 @@ async function openFileColumn(editId, mode, opts) {
                 d.live = (d.live || []).filter((v) => !dflt.live.includes(v));
                 return dflt.valueCols.length > 0 || dflt.live.length > 0;
             };
+            // «Por clasificación»: la casilla de una clasificación marca (o desmarca) todas sus columnas; las columnas quedan en el orden del análisis de origen
+            if (el.dataset.fdClsrow !== undefined) {
+                const g = classGroups(sourceOf(d.registry))[Number(el.dataset.fdClsrow)];
+                if (!g) return;
+                const keys = g.cols.map((c) => c.key);
+                const dflt = d.dflt; d.dflt = null; // lo que venía marcado de entrada era solo una propuesta: cede su lugar si no es de esta clasificación
+                if (el.checked && dflt && !keys.some((k) => dflt.valueCols.includes(k))) { d.valueCols = d.valueCols.filter((v) => !dflt.valueCols.includes(v)); d.live = (d.live || []).filter((v) => !dflt.live.includes(v)); }
+                d.valueCols = el.checked ? [...d.valueCols, ...keys.filter((k) => !d.valueCols.includes(k))] : d.valueCols.filter((v) => !keys.includes(v));
+                const order = colsOf(sourceOf(d.registry)).map((c) => c.key);
+                d.valueCols.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+                syncAgg(); draw(); return;
+            }
+            if (el.name === 'fd-keepcls') { d.keepCls = el.value !== 'own'; const own = overlay.querySelector('.an-clsown'); if (own) own.hidden = keepActive(d); if (step === TAB_LAST) paintSummary(); return; }
             if (el.dataset.fdLive !== undefined) { settleDefault('live', el.dataset.fdLive, el.checked); d.live = el.checked ? [...(d.live || []), el.dataset.fdLive] : (d.live || []).filter((v) => v !== el.dataset.fdLive); draw(); return; }
             if (el.dataset.fdVal !== undefined) {
                 const yielded = settleDefault('valueCols', el.dataset.fdVal, el.checked);
@@ -410,7 +531,7 @@ async function openFileColumn(editId, mode, opts) {
                 syncAgg(); const aggSel = host.querySelector('#fd-agg'); if (aggSel) aggSel.value = d.agg;
                 if (yielded) { draw(); return; } // la propuesta se desmarca: se vuelve a pintar el formulario
                 if (!d.labelTouched) { const ph = host.querySelector('#fd-label'); if (ph) ph.placeholder = defaultLabel(d); }
-                paintWill(); syncWarns(); runPreview(); return;
+                paintKeep(); paintWill(); syncWarns(); runPreview(); return;
             }
             // la casilla «Usar» de una llave: la que no se marca no cuenta para esta columna (se vuelve a pintar el formulario con su selector apagado)
             if (el.dataset.fdKeyon !== undefined) { d.keyOn[el.dataset.fdKeyon] = el.checked; d.kept = false; syncAgg(); draw(); return; }
@@ -443,6 +564,8 @@ async function openFileColumn(editId, mode, opts) {
         host.addEventListener('click', (event) => {
             const b = event.target.closest('button');
             if (!b) return;
+            if (b.dataset.fdMode !== undefined) { d.byClass = b.dataset.fdMode === 'cls'; draw(); return; }
+            if (b.dataset.fdValx !== undefined) { d.dflt = null; d.valueCols = d.valueCols.filter((v) => v !== b.dataset.fdValx); syncAgg(); draw(); return; }
             if (b.dataset.fdAddcond !== undefined) { const cols = colsOf(sourceOf(d.registry)); d.conds.push({ col: (cols.find((c) => c.kind !== 'value') || cols[0] || {}).key || '', b: false, values: [], vs: false, other: '', ob: false, not: false, join: 'and' }); draw(); return; }
             if (b.dataset.fdDelcond !== undefined) { d.conds.splice(Number(b.dataset.fdDelcond), 1); draw(); return; }
             if (b.dataset.fdJoin !== undefined) { d.conds[Number(b.dataset.fdJoin)].join = b.dataset.v; draw(); return; }
@@ -467,18 +590,12 @@ async function openFileColumn(editId, mode, opts) {
                     const entry = columnFrom(d, d.editing.id, d.valueCols, d.live || []);
                     list = (design.columns || []).map((c) => (c.id === d.editing.id ? entry : c));
                 } else {
-                    // cada columna de valor elegida (una carga concreta o «la más reciente») es una columna nueva
-                    const picks = pickedColumns(d);
-                    if (!picks.length) picks.push({ name: '' });
-                    const added = picks.map((p, k) => {
-                        const entry = columnFrom(d, `f${stamp}${k}`, p.v ? [p.v] : [], p.l ? [p.l] : []);
-                        if (p.name) entry.label = p.name;
-                        return entry;
-                    });
+                    // cada columna de valor elegida (una carga concreta o «la más reciente», o una de las de una clasificación) es una columna nueva, suelta e independiente
+                    const added = entriesFor(d, `f${stamp}`);
                     list = [...(design.columns || []), ...added];
                 }
                 // el mismo nombre lleva el mismo color: también en las columnas de Operación y Criterio (las agrega el servidor al guardar)
-                const repaint = d.cls.trim() && d.colorTouched && kit.hasClassColor(d.color);
+                const repaint = !keepActive(d) && d.cls.trim() && d.colorTouched && kit.hasClassColor(d.color);
                 if (repaint) P.paintClass(d.cls.trim(), d.color);
                 await P.saveColumns(list, repaint ? { paint: { cls: d.cls.trim(), color: d.color } } : {});
                 close();
