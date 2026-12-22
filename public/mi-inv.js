@@ -11,7 +11,7 @@
 'use strict';
 const CATEGORIES = ['food', 'transport', 'fuel', 'health', 'education', 'home', 'services', 'clothes', 'fun', 'work', 'other'];
 const PAY = ['cash', 'debit', 'credit', 'transfer', 'other'];
-const FILTERS = ['all', 'open', 'overdue', 'invoiced', 'problem', 'no_invoice'];
+const FILTERS = ['all', 'incomplete', 'open', 'overdue', 'invoiced', 'problem', 'no_invoice']; // «incomplete» = «Por completar» (gasto rápido, mi-inv-quick.js): el chip solo sale si hay de esos
 const STATES = ['to_request', 'requested', 'invoiced', 'problem', 'overdue', 'no_invoice'];
 const REGIMES_PERSON = ['605', '606', '607', '608', '610', '611', '612', '614', '615', '616', '621', '622', '625', '626', '629', '630'];
 const REGIMES_COMPANY = ['601', '603', '610', '620', '622', '623', '624', '626', '628', '629', '630'];
@@ -467,6 +467,7 @@ window.MiInv = function MiInv(H) {
     };
     let PF = null; // mi-profile.js (si cargó): Buzón le manda a Mi perfil lo de las razones sociales
     let BIZ = null; // mi-inv-biz.js (si cargó): la pantalla «Negocios»; se arma al final de este archivo
+    let QK = null; // mi-inv-quick.js (si cargó): «Gasto rápido» y «Por completar»; se arma al final de este archivo
     let PJ = null; // mi-inv-proj.js (si cargó): proyectos, viajes, empresas y reembolsos; se arma al final de este archivo
     const person = () => H.person();
     const phoneKey = () => String((person() && person().phone) || '').replace(/\D/g, '');
@@ -485,7 +486,7 @@ window.MiInv = function MiInv(H) {
     }
 
     // Repintar tras leer datos en segundo plano: no mientras la persona escribe en un formulario (se perdería el cursor); lo escrito ya está en el estado, así que al cerrar el formulario todo se ve al día
-    const repaint = () => { if ((S.view === 'inv' || ((S.view === 'me-pf-ents' || S.view === 'me-pf-rfc') && I.host === 'profile')) && !S.modal && I.page !== 'add' && I.page !== 'ent' && I.page !== 'rules' && !(BIZ && BIZ.typing()) && !(PJ && PJ.typing())) H.render(); };
+    const repaint = () => { if ((S.view === 'inv' || ((S.view === 'me-pf-ents' || S.view === 'me-pf-rfc') && I.host === 'profile')) && !S.modal && I.page !== 'add' && I.page !== 'ent' && I.page !== 'rules' && !(BIZ && BIZ.typing()) && !(PJ && PJ.typing()) && !(QK && QK.typing())) H.render(); };
 
     // ---- formato ----
     const money = (cents) => { try { return new Intl.NumberFormat(H.locale(), { style: 'currency', currency: 'MXN' }).format(cents / 100); } catch { return `$${centsText(Math.abs(cents))}`; } };
@@ -520,10 +521,13 @@ window.MiInv = function MiInv(H) {
         && CATEGORIES.includes(it.category) && PAY.includes(it.payMethod) && typeof it.purchasedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(it.purchasedOn) && typeof it.deadlineOn === 'string' && typeof it.note === 'string'
         && (it.viatic === undefined || typeof it.viatic === 'boolean') && (it.cardLast4 === undefined || (typeof it.cardLast4 === 'string' && /^(\d{4})?$/.test(it.cardLast4)))
         && (it.scope === undefined || ['business', 'company'].includes(it.scope)) && (it.projectId === undefined || (Number.isInteger(it.projectId) && it.projectId > 0)) && (it.tripId === undefined || (Number.isInteger(it.tripId) && it.tripId > 0)) && (it.payKind === undefined || ['reimburse', 'viatic', 'own'].includes(it.payKind));
+    // el gasto rápido de la cola lleva SOLO lo que el aparato sabe: id, lugar, total y día (el RFC, la categoría y el pago los pone el servidor al enviarlo)
+    const okQuick = (it) => !!it && typeof it === 'object' && it.quick === true && typeof it.uid === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(it.uid) && typeof it.merchant === 'string' && typeof it.amount === 'string' && typeof it.purchasedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(it.purchasedOn);
+    const okAny = (it) => okQuick(it) || okItem(it);
     function loadQueue() {
         try {
             const q = JSON.parse(H.store.get(qKey(), '') || '{}');
-            I.queue = { items: Array.isArray(q.items) ? q.items.filter(okItem) : [], failed: Array.isArray(q.failed) ? q.failed.filter((it) => okItem(it) && typeof it.code === 'string') : [] };
+            I.queue = { items: Array.isArray(q.items) ? q.items.filter(okAny) : [], failed: Array.isArray(q.failed) ? q.failed.filter((it) => okAny(it) && typeof it.code === 'string') : [] };
         } catch { I.queue = { items: [], failed: [] }; }
     }
     const saveQueue = () => { if (!phoneKey()) return; if (!I.queue.items.length && !I.queue.failed.length) H.store.del(qKey()); else H.store.set(qKey(), JSON.stringify(I.queue)); };
@@ -548,7 +552,9 @@ window.MiInv = function MiInv(H) {
         if (al) I.alerts = { unseen: al.unseen, total: al.total, quiet: al.quiet };
         I.status.limits = { ...(I.status.limits || {}), maxEntities: ents.maxEntities, entities: ents.active };
         I.entSum = { active: ents.active, max: ents.maxEntities, self: selfSum(ents.entities) };
+        if (QK && I.filter === 'incomplete' && !Number(summary && summary.incomplete)) { I.filter = 'all'; try { I.list = await H.api('GET', listUrl('all', I.sort, 0)); } catch { /* se queda la lista vacía de «Por completar» */ } } // ya no queda ninguno por completar: la lista vuelve a «Todos»
         cacheNow();
+        if (QK) QK.prefetch(); // los últimos lugares de «Gasto rápido» quedan listos antes de abrir la hoja
     }
     async function refresh() {
         const seq = ++I.seq;
@@ -584,7 +590,7 @@ window.MiInv = function MiInv(H) {
     }
     // El Inicio (Factura): abre Facturas y deja listo el formulario de un gasto nuevo; si todavía no tiene una razón social, se queda en la pantalla del servicio, donde se agrega
     function quickAdd() {
-        return open().then(() => { if (S.view === 'inv' && I.page === 'main' && !S.modal && activeEntities().length) startForm(null); });
+        return open().then(() => { if (S.view === 'inv' && I.page === 'main' && !S.modal && activeEntities().length) { if (QK && QK.canQuick()) QK.open(); else startForm(null); } });
     }
 
     // ---- cola: enviar lo guardado sin internet (el servidor no duplica si el id se repite) ----
@@ -595,7 +601,7 @@ window.MiInv = function MiInv(H) {
             while (I.queue.items.length) {
                 const it = I.queue.items[0];
                 try {
-                    await H.api('POST', '/inv/expenses', { uid: it.uid, entityId: it.entityId, merchant: it.merchant, folio: it.folio, amount: it.amount, category: it.category, payMethod: it.payMethod, purchasedOn: it.purchasedOn, ...(it.deadlineOn ? { deadlineOn: it.deadlineOn } : {}), note: it.note, ...(it.viatic ? { viatic: true } : {}), ...(it.cardLast4 ? { cardLast4: it.cardLast4 } : {}), ...(it.scope ? { scope: it.scope } : {}), ...(it.projectId ? { projectId: it.projectId } : {}), ...(it.tripId ? { tripId: it.tripId } : {}), ...(it.payKind ? { payKind: it.payKind } : {}) });
+                    await H.api('POST', it.quick ? '/inv/expenses/quick' : '/inv/expenses', it.quick ? { uid: it.uid, merchant: it.merchant, amount: it.amount, purchasedOn: it.purchasedOn } : { uid: it.uid, entityId: it.entityId, merchant: it.merchant, folio: it.folio, amount: it.amount, category: it.category, payMethod: it.payMethod, purchasedOn: it.purchasedOn, ...(it.deadlineOn ? { deadlineOn: it.deadlineOn } : {}), note: it.note, ...(it.viatic ? { viatic: true } : {}), ...(it.cardLast4 ? { cardLast4: it.cardLast4 } : {}), ...(it.scope ? { scope: it.scope } : {}), ...(it.projectId ? { projectId: it.projectId } : {}), ...(it.tripId ? { tripId: it.tripId } : {}), ...(it.payKind ? { payKind: it.payKind } : {}) });
                     I.queue.items.shift(); sent += 1; saveQueue();
                 } catch (e) {
                     if (e.code === 'UNAUTHENTICATED' || e.code === 'MUST_CHANGE_PIN') { bad(e, true); break; }
@@ -614,7 +620,7 @@ window.MiInv = function MiInv(H) {
         else repaint();
     }
     function afterMe() { if (visible()) { loadQueue(); if (I.queue.items.length) sync(); } }
-    function reset() { if (BIZ) BIZ.reset(); if (PJ) PJ.reset(); I.scope = 'all'; I.scopeEnt = 0; I.backTo = ''; I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; if (CH) CH.reset(); }
+    function reset() { if (BIZ) BIZ.reset(); if (PJ) PJ.reset(); if (QK) QK.reset(); I.scope = 'all'; I.scopeEnt = 0; I.backTo = ''; I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; if (CH) CH.reset(); }
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`invq.${k}`); H.store.del(`inv.cache.${k}`); } }
     // Cuántos gastos guardados sin internet siguen sin enviarse (se lee del aparato: sirve aunque Facturas no se haya abierto en esta sesión). Cerrar sesión los borra, así que antes se avisa.
     function pendingCount() { loadQueue(); return I.queue.items.length; }
@@ -649,12 +655,13 @@ window.MiInv = function MiInv(H) {
     function rowHtml(e, act) {
         const ent = entById(e.entityId);
         const sub = [dayLabel(e.purchasedOn), ent ? entLabel(ent) : '', daysText(e)].filter(Boolean).join(' · ');
-        return `<article class="fin-mov"><button type="button" class="inv-rowbtn" data-act="${act}" data-id="${esc(e.id)}"><span class="fin-row"><span class="fin-row-body"><b>${esc(e.merchant)}</b><span>${esc(sub)}</span>${PJ ? PJ.chips(e) : ''}</span><span class="inv-right"><span class="fin-amt">${esc(money(e.amountCents))}</span>${pill(e.state)}</span></span></button></article>`;
+        const inc = !!(QK && e.incomplete); // «Por completar» (gasto rápido): la fila dice qué se puso solo y al tocarla se abre «Completar gasto»
+        return `<article class="fin-mov"><button type="button" class="inv-rowbtn" data-act="${inc && act === 'inv-detail' ? 'inv-qk-complete' : act}" data-id="${esc(e.id)}"><span class="fin-row"><span class="fin-row-body"><b>${esc(e.merchant)}</b><span>${esc(sub)}</span>${inc ? QK.autoLine(e) : ''}${PJ ? PJ.chips(e) : ''}</span><span class="inv-right"><span class="fin-amt">${esc(money(e.amountCents))}</span>${inc ? QK.pill() : pill(e.state)}</span></span></button></article>`;
     }
     const expenseRow = (e) => rowHtml(e, 'inv-detail');
     function queuedRow(it) {
         const ent = entById(it.entityId);
-        return `<article class="fin-mov pend"><div class="fin-row"><div class="fin-row-body"><b>${esc(it.merchant)}</b><span>${esc(dayLabel(it.purchasedOn))}${ent ? ` · ${esc(entLabel(ent))}` : ''} · ${esc(T('i_pending_tag'))}</span></div><span class="fin-amt">${esc(money(parseAmount(it.amount) || 0))}</span></div></article>`;
+        return `<article class="fin-mov pend"><div class="fin-row"><div class="fin-row-body"><b>${esc(it.merchant)}</b><span>${esc(dayLabel(it.purchasedOn))}${ent ? ` · ${esc(entLabel(ent))}` : ''} · ${esc(T('i_pending_tag'))}${it.quick ? ` · ${esc(T('iq_pill'))}` : ''}</span></div><span class="fin-amt">${esc(money(parseAmount(it.amount) || 0))}</span></div></article>`;
     }
     // GRÁFICOS DE INICIO (2026-12-22, mi-inv-charts.js): reemplazan al Resumen de siempre; si la lectura no llegó (sin internet, error) se queda el Resumen simple de abajo. Lo que se «indaga» (tocar una cifra o una barra) deja la lista de «Mis gastos» filtrada.
     // «Negocios» ya existe (BIZ): tocar un negocio de «Dónde más he gastado» abre su detalle. Gancho para lo que todavía no existe: «Proyectos» enchufa window.MiProyectos = { openProject(id), openList() }; sin él ese bloque no sale.
@@ -692,7 +699,8 @@ window.MiInv = function MiInv(H) {
         const top = `${head('inv-home', T('i_home'))}<h1>${esc(T('i_title'))}</h1>`;
         if (!st) return `<main class="mi-main">${top}${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p><button type="button" class="mi-btn block" data-act="inv-retry">${esc(T('retry'))}</button>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</main>`;
         const off = offline() || st.offlineCache ? `<p class="mi-note" role="status">${esc(T('i_offline'))}</p>` : '';
-        const addBtn = activeEntities().length ? `<button type="button" class="mi-btn block fin-add" data-act="inv-add">${esc(T('i_add_expense'))}</button>` : '';
+        const quickOk = !!(QK && QK.canQuick()); // con un RFC personal el botón de siempre es «Gasto rápido»; si no, el formulario completo de antes
+        const addBtn = activeEntities().length ? (quickOk ? QK.fab() : `<button type="button" class="mi-btn block fin-add" data-act="inv-add">${esc(T('i_add_expense'))}</button>`) : '';
         if (st.offlineCache) {
             const rows = I.queue.items.map(queuedRow).join('');
             return `<main class="mi-main">${top}${off}${pendingBox()}${rows ? `<section class="mi-card">${rows}</section>` : ''}${addBtn}</main>`;
@@ -702,15 +710,15 @@ window.MiInv = function MiInv(H) {
         const entCard = noEnt || allArchived ? `<section class="mi-card"><h2>${esc(T('i_noent_title'))}</h2><p style="margin:0">${esc(T(noEnt ? 'i_noent_body' : 'i_noent_archived'))}</p>${PF ? `<p class="mi-muted" style="margin:0">${esc(T('i_noent_pf'))}</p>` : ''}${noEntBtns}</section>` : '';
         // «Mi RFC» (2026-12-22): si ya tiene RFC pero ninguno marcado como suyo, una tarjeta chica lo invita a registrarlo
         const selfAsk = !noEnt && !allArchived && !selfEnt() ? `<section class="mi-card inv-selfask"><h3>${esc(T('i_selfcard_title'))}</h3><p class="mi-muted" style="margin:0">${esc(T('i_selfcard_body'))}</p><button type="button" class="mi-btn small" data-act="inv-self-open">${esc(T('i_selfcard_go'))}</button></section>` : '';
-        const chips = `<div class="inv-chips" role="group" aria-label="${esc(T('i_filter_label'))}">${FILTERS.map((f) => `<button type="button" data-act="inv-filter" data-value="${f}" aria-pressed="${I.filter === f}">${esc(T(`i_f_${f}`))}</button>`).join('')}</div>`;
+        const chips = `<div class="inv-chips" role="group" aria-label="${esc(T('i_filter_label'))}">${FILTERS.filter((f) => f !== 'incomplete' || (QK && QK.showChip())).map((f) => `<button type="button" data-act="inv-filter" data-value="${f}" aria-pressed="${I.filter === f}">${esc(f === 'incomplete' ? QK.chipLabel() : T(`i_f_${f}`))}</button>`).join('')}</div>`;
         const sorts = `<div class="inv-chips inv-sort" role="group" aria-label="${esc(T('i_sort_label'))}">${SORTS.map((s) => `<button type="button" data-act="inv-sort" data-value="${s}" aria-pressed="${I.sort === s}">${esc(T(`i_sort_${s}`))}</button>`).join('')}</div>`;
         const queued = I.queue.items.map(queuedRow).join('');
         const list = I.list
-            ? (I.list.expenses.length || queued ? I.list.expenses.map(expenseRow).join('') + (I.list.expenses.length < I.list.total ? `<button type="button" class="mi-btn small ghost" data-act="inv-more">${esc(T('i_more'))}</button>` : '') : `<p class="mi-muted" style="margin:0">${esc(T(I.filter === 'all' ? 'i_empty' : 'i_empty_filter'))}</p>`)
+            ? (I.list.expenses.length || queued ? I.list.expenses.map(expenseRow).join('') + (I.list.expenses.length < I.list.total ? `<button type="button" class="mi-btn small ghost" data-act="inv-more">${esc(T('i_more'))}</button>` : '') : `<p class="mi-muted" style="margin:0">${esc(T(I.filter === 'all' ? 'i_empty' : I.filter === 'incomplete' ? 'iq_empty' : 'i_empty_filter'))}</p>`)
             : `<p class="mi-muted" style="margin:0">${esc(T('loading'))}</p>`;
-        return `<main class="mi-main">${top}<p class="mi-muted" style="margin:0">${esc(T('i_scope'))}</p>${off}${pendingBox()}${entCard}${selfAsk}${noEnt ? '' : alertsCard()}${noEnt || !PJ ? '' : PJ.homeBar()}${noEnt ? '' : summaryBlock()}${noEnt || !PJ ? '' : PJ.homeBlock()}
-            ${noEnt ? '' : `<section class="mi-card" id="mi-inv-list"><h2>${esc(T('i_list_title'))}</h2>${chips}${sorts}${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p>` : ''}${queued}${list}</section>`}
-            ${noEnt ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-ents">${esc(T('i_ents_btn'))}</button>${BIZ ? `<button type="button" class="mi-btn ghost block" data-act="inv-biz">${esc(T('biz_btn'))}</button>` : ''}<button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button>`}${addBtn}${dataSection()}</main>`;
+        return `<main class="mi-main">${top}<p class="mi-muted" style="margin:0">${esc(T('i_scope'))}</p>${off}${pendingBox()}${entCard}${selfAsk}${noEnt || !QK ? '' : QK.card()}${noEnt ? '' : alertsCard()}${noEnt || !PJ ? '' : PJ.homeBar()}${noEnt ? '' : summaryBlock()}${noEnt || !PJ ? '' : PJ.homeBlock()}
+            ${noEnt ? '' : `<section class="mi-card" id="mi-inv-list"><h2>${esc(T('i_list_title'))}</h2>${chips}${QK ? QK.listHint() : ''}${sorts}${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p>` : ''}${queued}${list}</section>`}
+            ${noEnt ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-ents">${esc(T('i_ents_btn'))}</button>${BIZ ? `<button type="button" class="mi-btn ghost block" data-act="inv-biz">${esc(T('biz_btn'))}</button>` : ''}<button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button>`}${quickOk ? '' : addBtn}${dataSection()}${quickOk ? addBtn : ''}</main>`;
     }
     // pieza 2: la tarjeta de avisos de la pantalla principal (solo un resumen; el detalle está en «Avisos»)
     function alertsCard() {
@@ -1127,6 +1135,7 @@ window.MiInv = function MiInv(H) {
         if (!e && preset) Object.assign(f, preset); // «Capturar un gasto aquí» (Negocios): ya trae el nombre del comercio
         if (PJ) Object.assign(f, PJ.formInit(e, preset));
         if (e) Object.assign(f, { id: e.id, uid: e.uid, entityId: e.entityId, merchant: e.merchant, folio: e.folio, amount: centsText(e.amountCents), category: e.category, payMethod: e.payMethod, purchasedOn: e.purchasedOn, deadlineOn: e.deadlineOn || '', note: e.note, status: e.status, viatic: !!e.viatic, cardLast4: e.cardLast4 || '' });
+        if (e) f.wasIncomplete = !!e.incomplete; // «Por completar»: al guardar el formulario completo el gasto queda completo
         if (e) f.orig = { entityId: f.entityId, merchant: f.merchant, folio: f.folio, amount: f.amount, category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, deadlineOn: f.deadlineOn, note: f.note, viatic: f.viatic, cardLast4: f.cardLast4, scope: f.scope, projectId: f.projectId, tripId: f.tripId, payKind: f.payKind };
         I.form = f; I.page = 'add'; H.render(); window.scrollTo(0, 0);
         if (!e) pickEntity();
@@ -1158,11 +1167,12 @@ window.MiInv = function MiInv(H) {
                 if ('deadlineOn' in body && !body.deadlineOn) delete body.deadlineOn; // vaciar la fecha límite no cambia nada: el servidor la vuelve a calcular al cambiar la fecha de compra
             }
             if (PJ) PJ.formDiff(f, body);
+            if (f.wasIncomplete && f.status !== 'invoiced') body.complete = true;
             if (!Object.keys(body).length) { I.form = null; I.page = 'detail'; H.render(); return; }
             f.busy = true; H.render();
             try {
                 await H.api('PUT', `/inv/expenses/${encodeURIComponent(f.id)}`, body);
-                I.form = null; I.page = 'detail'; H.toast(T('i_edited')); H.render(); loadDetail(); reloadData(true);
+                I.form = null; I.page = 'detail'; H.toast(T(body.complete ? 'iq_c_done' : 'i_edited')); H.render(); loadDetail(); reloadData(true);
             } catch (e) { if (bad(e, true)) return; f.busy = false; f.error = err(e); if (e.code === 'DUPLICATE' && e.existing) f.dup = e.existing; H.render(); }
             return;
         }
@@ -1232,19 +1242,19 @@ window.MiInv = function MiInv(H) {
         if (d.error || !d.expense) return `<main class="mi-main">${back}<p class="mi-err" role="alert">${esc(d.error || T('i_e_NOT_FOUND'))}</p></main>`;
         const e = d.expense; const ent = entById(e.entityId); const st = e.status;
         const btn = (act, key, cls, extra) => `<button type="button" class="mi-btn ${cls || ''} block" data-act="${act}" data-id="${esc(e.id)}" ${extra || ''}>${esc(T(key))}</button>`;
-        const act = [];
-        if (st === 'to_request' || st === 'problem') act.push(btn('inv-status', 'i_a_request', '', 'data-value="request"'));
+        const act = []; const inc = !!(QK && e.incomplete); // «Por completar»: primero se revisa; hasta entonces no se pide ni se sube la factura (el servidor también lo impide)
+        if (!inc && (st === 'to_request' || st === 'problem')) act.push(btn('inv-status', 'i_a_request', '', 'data-value="request"'));
         if (st === 'requested') act.push(btn('inv-status', 'i_a_unrequest', 'ghost', 'data-value="unrequest"'));
-        if (st === 'to_request' || st === 'requested' || st === 'problem') { act.push(btn('inv-up-open', st === 'problem' ? 'i_a_upload_again' : 'i_a_upload', st === 'requested' ? '' : 'ghost')); act.push(btn('inv-status', 'i_a_no_invoice', 'ghost', 'data-value="no_invoice"')); }
+        if (!inc && (st === 'to_request' || st === 'requested' || st === 'problem')) { act.push(btn('inv-up-open', st === 'problem' ? 'i_a_upload_again' : 'i_a_upload', st === 'requested' ? '' : 'ghost')); act.push(btn('inv-status', 'i_a_no_invoice', 'ghost', 'data-value="no_invoice"')); }
         if (st === 'no_invoice') act.push(btn('inv-status', 'i_a_reopen', '', 'data-value="reopen"'));
         const problems = st === 'problem' && e.problems && e.problems.length ? `<section class="mi-card fin-failed"><h2>${esc(T('i_prob_title'))}</h2><ul class="inv-probs">${e.problems.map((c) => `<li>${esc(probText(c, e, ent))}</li>`).join('')}</ul><p class="mi-muted" style="margin:0">${esc(T('i_prob_hint'))}</p></section>` : '';
         const files = st === 'invoiced' ? `<section class="mi-card"><h2>${esc(T('i_s_invoiced'))}</h2>
             ${btn('inv-file', 'i_a_dl_xml', 'ghost', 'data-value="xml"')}${e.hasPdf ? `${btn('inv-file', 'i_a_dl_pdf', 'ghost', 'data-value="pdf"')}${btn('inv-pdf-rm', 'i_a_rm_pdf', 'ghost')}` : btn('inv-pdf-add', 'i_a_add_pdf', 'ghost')}${btn('inv-rm-ask', 'i_a_rm_invoice', 'danger')}</section>` : '';
         const events = d.events.length ? `<section class="mi-card"><h3>${esc(T('i_d_events'))}</h3><ul class="inv-events">${d.events.map((ev) => { const k = `i_ev_${ev.kind}`; return `<li><span>${esc(stamp(ev.at))}</span><b>${esc(T(k) !== k ? T(k) : ev.kind)}</b></li>`; }).join('')}</ul></section>` : '';
-        return `<main class="mi-main">${back}<div class="inv-title"><h1>${esc(e.merchant)}</h1>${pill(e.state)}</div>
-            <section class="mi-card"><div class="inv-kv">${kv(T('i_d_total'), money(e.amountCents))}${kv(T('i_d_date'), dayLabel(e.purchasedOn))}${kv(T('i_d_entity'), ent ? `${entLabel(ent)} · ${ent.rfc}` : '')}${kv(T('i_d_folio'), e.folio)}${kv(T('i_d_cat'), catName(e.category))}${kv(T('i_d_pay'), payName(e.payMethod))}${e.cardLast4 ? kv(T('i_d_card'), T('i_card_mask', { n: e.cardLast4 })) : ''}${e.viatic ? kv(T('i_d_viatic'), T('i_yes')) : ''}${PJ ? PJ.detailRows(e, kv) : ''}${['viatic', 'card', 'category', 'default', 'project'].includes(e.ruleVia) ? kv(T('i_d_rule'), T(`i_dv_${e.ruleVia}`)) : ''}${kv(T('i_d_note'), e.note)}
+        return `<main class="mi-main">${back}<div class="inv-title"><h1>${esc(e.merchant)}</h1>${inc ? QK.pill() : pill(e.state)}</div>
+            ${inc ? QK.banner(e) : ''}<section class="mi-card"><div class="inv-kv">${kv(T('i_d_total'), money(e.amountCents))}${kv(T('i_d_date'), dayLabel(e.purchasedOn))}${kv(T('i_d_entity'), ent ? `${entLabel(ent)} · ${ent.rfc}` : '')}${kv(T('i_d_folio'), e.folio)}${kv(T('i_d_cat'), catName(e.category))}${kv(T('i_d_pay'), payName(e.payMethod))}${e.cardLast4 ? kv(T('i_d_card'), T('i_card_mask', { n: e.cardLast4 })) : ''}${e.viatic ? kv(T('i_d_viatic'), T('i_yes')) : ''}${PJ ? PJ.detailRows(e, kv) : ''}${['viatic', 'card', 'category', 'default', 'project'].includes(e.ruleVia) ? kv(T('i_d_rule'), T(`i_dv_${e.ruleVia}`)) : ''}${kv(T('i_d_note'), e.note)}
                 ${OPEN_STATES.includes(st) ? kv(T('i_d_deadline'), e.noLimit ? T('i_no_limit') : `${dayLabel(e.deadlineOn)}${daysText(e) ? ` · ${daysText(e)}` : ''}`) : ''}${kv(T('i_d_requested'), e.requestedAt ? stamp(e.requestedAt) : '')}${kv(T('i_d_invoiced'), e.invoicedAt ? stamp(e.invoicedAt) : '')}${kv(T('i_d_issuer'), e.issuerName)}${kv(T('i_d_uuid'), e.uuid)}</div></section>
-            ${problems}${act.length ? `<section class="mi-card">${act.join('')}</section>` : ''}${PJ ? PJ.detailActions(e) : ''}${mailCard(d)}${uploadCard()}${files}${events}
+            ${problems}${act.length ? `<section class="mi-card">${act.join('')}</section>` : ''}${PJ ? PJ.detailActions(e) : ''}${inc ? '' : mailCard(d)}${uploadCard()}${files}${events}
             <section class="mi-card"><button type="button" class="mi-btn ghost block" data-act="inv-edit" data-id="${esc(e.id)}">${esc(T('i_a_edit'))}</button><button type="button" class="mi-btn danger block" data-act="inv-del-ask" data-id="${esc(e.id)}">${esc(T('i_a_delete'))}</button></section></main>`;
     }
     // ---- PIEZA 3 · «Pedir por correo»: la tarjeta solo EXPLICA el estado (apagado, sin autorización, en cola, enviado, recordatorios); el servidor decide si el correo está encendido ----
@@ -1510,6 +1520,7 @@ window.MiInv = function MiInv(H) {
     function modal(m) {
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
         const ask = (title, doAct, doLabel, id) => shell(`<h2>${esc(title)}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="${doAct}" data-id="${esc(id || '')}">${esc(doLabel)}</button></div>`);
+        if (QK && m.type === 'inv-qk') return QK.modal(m);
         if (PJ && /^inv-pj-/.test(m.type)) return PJ.modal(m);
         if (BIZ && m.type === 'inv-bizrm') return BIZ.modal(m);
         if (m.type === 'inv-del') return ask(T('i_del_ask'), 'inv-del-do', T('i_a_delete'), m.id);
@@ -1575,6 +1586,7 @@ window.MiInv = function MiInv(H) {
     function view() {
         if (BIZ && BIZ.owns()) return BIZ.view();
         if (PJ && PJ.owns()) return PJ.view();
+        if (QK && QK.owns()) return QK.view();
         if (I.page === 'detail') return detailView();
         if (I.page === 'add' && I.form) return expenseFormView();
         if (I.page === 'ent' && I.entForm) return entityFormView();
@@ -1589,7 +1601,7 @@ window.MiInv = function MiInv(H) {
 
     // Para la barra de abajo del servicio (mi-svcnav.js): en qué pantalla está, si ya tiene razones sociales y cuántos avisos nuevos hay
     // «Negocios» marcado en la barra: su lista, su detalle, su formulario, y el gasto o el formulario que se abrió desde un negocio
-    const navState = () => ({ page: PJ && PJ.owns() ? 'main' : I.page, biz: I.page === 'biz' || I.page === 'bizd' || I.page === 'biza' || ((I.page === 'detail' || I.page === 'add') && I.backTo === 'bizd'), hasEntities: (I.entities || []).length > 0, unseen: Number(I.alerts && I.alerts.unseen) || 0 });
+    const navState = () => ({ page: (PJ && PJ.owns()) || (QK && QK.owns()) ? 'main' : I.page, biz: I.page === 'biz' || I.page === 'bizd' || I.page === 'biza' || ((I.page === 'detail' || I.page === 'add') && I.backTo === 'bizd'), hasEntities: (I.entities || []).length > 0, unseen: Number(I.alerts && I.alerts.unseen) || 0 });
 
     // ---- eventos que mi-app.js nos pasa ----
     // «Negocios»: de un gasto o un formulario abierto desde un negocio se regresa a ese negocio
@@ -1598,6 +1610,7 @@ window.MiInv = function MiInv(H) {
         const v = el.dataset.value; const id = el.dataset.id;
         if (PJ && /^inv-pj-/.test(act)) { await PJ.click(act, el); return; }
         if (BIZ && /^inv-biz/.test(act)) { await BIZ.click(act, el); return; }
+        if (QK && /^inv-qk-/.test(act)) { await QK.click(act, el); return; }
         switch (act) {
             case 'inv-open': open(); break;
             case 'inv-home': S.view = ''; S.tab = 'home'; I.page = 'main'; H.render(); window.scrollTo(0, 0); H.reloadMe(); break; // reloadMe: el número de avisos del mosaico se pone al día
@@ -1616,7 +1629,7 @@ window.MiInv = function MiInv(H) {
             case 'inv-retry': I.error = ''; I.status = null; H.render(); refresh(); break;
             case 'inv-filter': await setFilter(v); break;
             case 'inv-more': await moreExpenses(); break;
-            case 'inv-add': I.backTo = ''; startForm(null); break;
+            case 'inv-add': I.backTo = ''; if (QK && QK.canQuick()) QK.open(); else startForm(null); break; // «Gasto rápido» (la hoja); el formulario completo sigue en su enlace «¿Prefieres poner todos los datos?»
             case 'inv-add-back': { const isNew = !(I.form && I.form.id); I.form = null; if (isNew && backToBiz()) break; I.page = isNew ? 'main' : 'detail'; H.render(); break; }
             case 'inv-ents': if (PF && PF.openPart('ents', 'inv')) break; I.entForm = null; I.page = 'ents'; H.render(); window.scrollTo(0, 0); break; // Perfil único: las razones sociales se llenan en Mi perfil
             case 'inv-pf-back': I.csSeq += 1; I.host = ''; I.entForm = null; I.page = 'main'; if (PF) PF.leaveBack(); window.scrollTo(0, 0); break;
@@ -1689,11 +1702,13 @@ window.MiInv = function MiInv(H) {
         else if (form.id === 'mi-inv-win-form') submitWindow();
         else if (form.id === 'mi-inv-data-form') submitData();
         else if (form.id === 'mi-inv-mail-form') submitMail();
+        else if (QK && QK.submit(form)) { /* gasto rápido o completar */ }
         else if (PJ && PJ.submit(form)) { /* proyecto, viaje o reembolso */ }
         else if (BIZ) BIZ.submit(form);
     }
     // al escribir solo se actualiza lo que se guarda (sin repintar la pantalla, así no se pierde el cursor)
     function field(el) {
+        if (QK && QK.input(el)) return true;
         if (PJ && PJ.input(el)) return true;
         if (BIZ && BIZ.input(el)) return true;
         if (el.id === 'mi-inv-data-pin') { el.value = el.value.replace(/\D+/g, '').slice(0, 6); return true; }
@@ -1732,6 +1747,7 @@ window.MiInv = function MiInv(H) {
     // al terminar de escribir el RFC se repinta el formulario: según tenga 12 o 13 caracteres cambia la lista de regímenes que le corresponden
     function changed(event) {
         const el = event.target;
+        if (QK && QK.change(event)) return true;
         if (PJ && PJ.change(event)) return true;
         if (BIZ && BIZ.change(event)) return true;
         field(el);
@@ -1757,6 +1773,12 @@ window.MiInv = function MiInv(H) {
         }
         return !!(el.dataset && (el.dataset.iff || el.id === 'mi-inv-data-pin'));
     }
+    // «Gasto rápido» y «Por completar» (2026-12-22): viven en mi-inv-quick.js (si no cargó, Facturas sigue con el formulario de siempre)
+    const toMain = () => { I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); };
+    const queueAdd = (item) => { if (!I.queue.items.some((it) => it.uid === item.uid)) I.queue.items.push({ ...item, ts: Date.now() }); saveQueue(); };
+    function editIncomplete(e) { I.detail = { id: e.id, expense: e, events: [], loading: false, error: '' }; I.backTo = ''; startForm(e); loadDetail(); } // «Cambiar algo y guardar»: el formulario completo; su «‹» regresa al gasto
+    function startFull(preset) { I.backTo = ''; startForm(null, preset); }
+    QK = typeof window.MiInvQuick === 'function' ? window.MiInvQuick({ H, I, T, esc, head, money, dayLabel, entById, entOptLabel, entsSorted, personalEntities: () => (PJ ? PJ.entsFor('personal') : activeEntities()), offline, err, bad, parseAmount, normAmount, localDate, newUid, looksLikeCard, MERCHANT_MAX, FOLIO_MAX, CATEGORIES, PAY, catName, payName, openDetail, editFrom: editIncomplete, startFull, reload: (quiet) => reloadData(quiet), toMain, goList, queueAdd }) : null;
     // «Negocios» (2026-12-22): los lugares de compra y cómo pedir su factura; viven en mi-inv-biz.js (si no cargó, Facturas sigue sin ellos)
     BIZ = typeof window.MiInvBiz === 'function' ? window.MiInvBiz({ H, I, T, esc, head, money, dayLabel, pill, entById, entLabel, daysText, activeEntities, offline, err, bad, windowRule, openDetail, startForm }) : null;
     // «Proyectos, viajes y empresas» (2026-12-22): proyectos, viajes, reembolsos y el tipo de cada RFC; viven en mi-inv-proj.js (si no cargó, Facturas sigue sin ellos)
