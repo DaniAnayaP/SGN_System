@@ -1,0 +1,387 @@
+// ---------------------------------------------------------------------------
+// CHECADOR · «Mi checador» (Daniel, 2026-12-22): la pantalla de la PERSONA, UNA sola para los tres lugares donde se usa — la Web («Recursos Humanos › Checador › Mi checador», ChkMi.html),
+// la App 1 (AppChecador.html) y Umbral (App 2, «De mi negocio» → servicio «Checador», mi-chk.js). Cada lugar solo le da un adaptador (cómo hablarle al servidor y qué idioma usa):
+//   ChkMine.mount(contenedor, { lang: () => 'es' | 'en', api: async (método, sub, cuerpo) => { status, json, queued? }, punch?: (cuerpo) => igual que api (para la cola sin señal de la App 1), scope: 'texto único por cuenta',
+//                               toast?: (texto) => …, confirm?: async (texto) => boolean })
+// «sub» es la ruta relativa: /state, /days?from=&to=, /where?date=, /punch, /undo, /consent, /tt, /tt/:id/cancel.
+// Reglas de privacidad que esta pantalla cumple (decisiones de Daniel): la ubicación se pide SOLO al checar y al abrir la app DENTRO de tu turno abierto, con tu permiso, con un aviso visible y sin nada en segundo plano;
+// sin huella ni selfie; «Fuera del lugar» se permite y queda marcado. Si no hay señal la checada se guarda en el celular con su hora REAL y se manda sola cuando regresa. Los textos legales quedan «[POR CONFIRMAR con el abogado]».
+// Lo que dice el servidor manda: aquí solo se pinta y se piden los cambios.
+// ---------------------------------------------------------------------------
+(function () {
+const DICT = {
+    es: {
+        tabPunch: 'Checar', tabDays: 'Mis checadas', tabStats: 'Análisis', tabTime: 'Tiempo',
+        loading: 'Cargando…', retry: 'Reintentar', closedTitle: 'El Checador todavía no está abierto', closedText: 'Cuando SGN lo abra para tu negocio podrás checar desde aquí.',
+        notPerson: 'Tu cuenta todavía no está ligada a una persona en Mi Recurso Humano. Pídele a RH que lo haga.', noShiftTitle: 'Todavía no tienes turno', noShiftText: 'Pídele a RH que te asigne tu horario y tu lugar de trabajo. Aun así puedes checar.',
+        todayShift: 'Hoy · {from} a {to}', noShiftToday: 'Hoy no es día de tu turno ({from} a {to})', place: 'Lugar: {name}', placeNone: 'Sin lugar asignado', inside: 'Dentro del lugar', outside: 'Fuera del lugar', noLoc: 'Sin ubicación', locDenied: 'Sin permiso de ubicación',
+        in: 'Entrada', out: 'Salida', breakStart: 'Descanso', breakEnd: 'Regresé del descanso', undo: 'Deshacer ({s} s)', undoDone: 'Listo, se deshizo.',
+        savedIn: 'Entrada registrada · {time}', savedOut: 'Salida registrada · {time}', savedBreakStart: 'Descanso iniciado · {time}', savedBreakEnd: 'Regreso registrado · {time}', placeIn: 'dentro del lugar', placeOut: 'fuera del lugar', placeNo: 'sin ubicación',
+        working: 'Llevas {t} trabajando hoy', onBreak: 'Estás en descanso', lastDay: 'Hoy llevas {t}',
+        privacy: 'Tu ubicación se guarda solo en el momento de checar. Fuera de tu turno, nunca.', privacyMore: 'Más información', locOn: 'Ubicación activa mientras trabajas. Se apaga sola cuando checas tu salida.',
+        locSettingOn: 'Ubicación: permitida', locSettingOff: 'Ubicación: no permitida', locChange: 'Cambiar', locAllowNow: 'Permitir ubicación', locStop: 'Quitar permiso',
+        consentTitle: 'Antes de tu primera checada', consentText: 'Para saber si checas dentro de tu lugar de trabajo, tu celular puede decir dónde estás en dos momentos: cuando checas y cuando abres esta pantalla durante tu turno.',
+        consentNever: 'Fuera de tu turno nunca se guarda tu ubicación. No hay huella, no hay selfie y no se te sigue con el celular bloqueado. Tu jefe de RH puede ver dónde estuviste; tú ves tu propia ruta.', consentAllow: 'Permitir ubicación y checar', consentSkip: 'Checar sin ubicación', consentCancel: 'Ahora no',
+        privacyTitle: 'Tu privacidad', privacyBody: 'La ubicación solo se guarda al checar Entrada, Salida o Descanso y cuando abres la app dentro de tu turno abierto. Va cifrada. Solo RH de tu negocio con permiso puede verla y queda anotado quién la vio. Tú puedes quitar el permiso cuando quieras: seguirás pudiendo checar, marcado «Sin ubicación».', legalPending: '[POR CONFIRMAR con el abogado]', close: 'Cerrar',
+        pendingN: '{n} checada(s) guardada(s) en tu celular. Se mandan solas cuando haya señal, con la hora en que las hiciste.', savedOffline: 'Sin señal: tu checada quedó guardada en el celular con su hora real. Se manda sola cuando regrese la señal.', pendingFailed: 'Una checada guardada no se pudo aplicar: {msg}',
+        gpsHint: 'Si tu celular no da la ubicación, igual se guarda tu checada como «Sin ubicación» y RH la puede revisar.', gpsRetry: 'Reintentar ubicación',
+        week: 'Semana', month: 'Mes', noDays: 'Todavía no hay checadas en este periodo.', day: 'Día', hours: 'Total', late: 'Tarde', extra: 'Extra', fuera: 'Fuera del lugar', ongoing: 'En curso', noOut: 'Sin salida', absent: 'Falta', fixed: 'Corregida por RH', lateSync: 'Enviada después', whereBtn: 'Ver dónde estuve',
+        statWorked: 'Horas trabajadas', statExtra: 'Tiempo extra', statLate: 'Retardos', statAbsent: 'Faltas', statExtraUndef: 'Por definir', statDays: 'Por día', statBreaks: 'Descansos descontados',
+        whereTitle: 'Dónde estuve · {day}', whereEmpty: 'Ese día no hay ubicaciones guardadas.', wherePlace: 'Tu lugar de trabajo', wherePointIn: 'Entrada', wherePointOut: 'Salida', wherePointOpen: 'Abriste la app', wherePointBreak: 'Descanso', wherePointBreakEnd: 'Regreso', whereNoGeo: 'Sin ubicación', whereMap: 'Abrir en el mapa', whereNote: 'Dibujo aproximado. «Abrir en el mapa» abre un mapa de internet con ese punto.', meters: '{m} m del lugar',
+        ttTitle: 'Tiempo extra y tiempo libre', ttBalance: 'Tu saldo de tiempo libre', ttBalanceUndef: 'Por definir', ttUndefText: 'Tu negocio todavía no define cuánto tiempo libre da cada hora extra. Pregúntale a RH.', ttOtOff: 'Tu negocio todavía no define qué cuenta como tiempo extra.', ttEarned: 'Tiempo extra ganado (último año)', ttUsed: 'Ya usado', ttPending: 'En espera',
+        ttAsk: 'Pedir tiempo libre a cambio', ttDay: 'Día que quieres libre', ttAmount: 'Cuánto tiempo', ttSend: 'Mandar solicitud', ttSent: 'Solicitud enviada. RH te contesta aquí.', ttNone: 'Todavía no has pedido tiempo libre.', ttCancel: 'Cancelar solicitud', ttCancelled: 'Solicitud cancelada.',
+        stPending: 'Pendiente', stApproved: 'Autorizado', stRejected: 'Rechazado', stCancelled: 'Cancelado', decidedBy: 'Lo decidió {name}', legalTt: 'Cómo se cuenta el tiempo extra y el tiempo libre lo define tu negocio.', noBalance: 'No te alcanza el saldo para pedir tiempo libre todavía.',
+        errGeneric: 'No se pudo completar. Inténtalo de nuevo.', errNet: 'No hay señal en este momento.', offlineOld: 'Sin señal: se muestra lo último que se vio. Puedes checar; se guarda en el celular y se manda sola.', h: 'h', min: 'min',
+    },
+    en: {
+        tabPunch: 'Clock', tabDays: 'My punches', tabStats: 'Analysis', tabTime: 'Time',
+        loading: 'Loading…', retry: 'Try again', closedTitle: 'Time clock is not open yet', closedText: 'When SGN opens it for your business you will be able to clock in from here.',
+        notPerson: 'Your account is not linked to a person in My Human Resources yet. Ask HR to do it.', noShiftTitle: 'You do not have a shift yet', noShiftText: 'Ask HR to assign your schedule and your workplace. You can still clock in.',
+        todayShift: 'Today · {from} to {to}', noShiftToday: 'Today is not a day of your shift ({from} to {to})', place: 'Place: {name}', placeNone: 'No place assigned', inside: 'Inside the place', outside: 'Outside the place', noLoc: 'No location', locDenied: 'Location permission off',
+        in: 'Clock in', out: 'Clock out', breakStart: 'Break', breakEnd: 'I am back from break', undo: 'Undo ({s} s)', undoDone: 'Done, it was undone.',
+        savedIn: 'Clock-in saved · {time}', savedOut: 'Clock-out saved · {time}', savedBreakStart: 'Break started · {time}', savedBreakEnd: 'Back from break saved · {time}', placeIn: 'inside the place', placeOut: 'outside the place', placeNo: 'no location',
+        working: 'You have been working {t} today', onBreak: 'You are on break', lastDay: 'Today you have {t}',
+        privacy: 'Your location is saved only at the moment you clock. Outside your shift, never.', privacyMore: 'More information', locOn: 'Location is on while you work. It turns off by itself when you clock out.',
+        locSettingOn: 'Location: allowed', locSettingOff: 'Location: not allowed', locChange: 'Change', locAllowNow: 'Allow location', locStop: 'Remove permission',
+        consentTitle: 'Before your first punch', consentText: 'To know whether you clock inside your workplace, your phone can tell where you are at two moments: when you clock and when you open this screen during your shift.',
+        consentNever: 'Outside your shift your location is never saved. There is no fingerprint, no selfie and you are not followed with a locked phone. HR can see where you were; you see your own route.', consentAllow: 'Allow location and clock', consentSkip: 'Clock without location', consentCancel: 'Not now',
+        privacyTitle: 'Your privacy', privacyBody: 'Location is saved only when you clock in, out or take a break, and when you open the app during your open shift. It is stored encrypted. Only HR of your business with permission can see it, and who saw it is recorded. You can remove the permission any time: you can still clock, marked “No location”.', legalPending: '[TO BE CONFIRMED with the lawyer]', close: 'Close',
+        pendingN: '{n} punch(es) saved on your phone. They are sent by themselves when there is signal, with the time you made them.', savedOffline: 'No signal: your punch was saved on the phone with its real time. It is sent by itself when the signal returns.', pendingFailed: 'A saved punch could not be applied: {msg}',
+        gpsHint: 'If your phone does not give the location, your punch is still saved as “No location” and HR can review it.', gpsRetry: 'Try location again',
+        week: 'Week', month: 'Month', noDays: 'There are no punches in this period yet.', day: 'Day', hours: 'Total', late: 'Late', extra: 'Extra', fuera: 'Outside the place', ongoing: 'In progress', noOut: 'No clock-out', absent: 'Absent', fixed: 'Corrected by HR', lateSync: 'Sent later', whereBtn: 'See where I was',
+        statWorked: 'Hours worked', statExtra: 'Overtime', statLate: 'Late arrivals', statAbsent: 'Absences', statExtraUndef: 'To be defined', statDays: 'By day', statBreaks: 'Breaks subtracted',
+        whereTitle: 'Where I was · {day}', whereEmpty: 'There are no saved locations that day.', wherePlace: 'Your workplace', wherePointIn: 'Clock in', wherePointOut: 'Clock out', wherePointOpen: 'You opened the app', wherePointBreak: 'Break', wherePointBreakEnd: 'Back', whereNoGeo: 'No location', whereMap: 'Open in the map', whereNote: 'Approximate drawing. “Open in the map” opens an internet map with that point.', meters: '{m} m from the place',
+        ttTitle: 'Overtime and time off', ttBalance: 'Your time-off balance', ttBalanceUndef: 'To be defined', ttUndefText: 'Your business has not defined yet how much time off each overtime hour gives. Ask HR.', ttOtOff: 'Your business has not defined yet what counts as overtime.', ttEarned: 'Overtime earned (last year)', ttUsed: 'Already used', ttPending: 'Waiting',
+        ttAsk: 'Ask for time off in exchange', ttDay: 'Day you want off', ttAmount: 'How much time', ttSend: 'Send request', ttSent: 'Request sent. HR answers here.', ttNone: 'You have not asked for time off yet.', ttCancel: 'Cancel request', ttCancelled: 'Request cancelled.',
+        stPending: 'Pending', stApproved: 'Approved', stRejected: 'Rejected', stCancelled: 'Cancelled', decidedBy: 'Decided by {name}', legalTt: 'How overtime and time off are counted is defined by your business.', noBalance: 'Your balance is not enough to ask for time off yet.',
+        errGeneric: 'It could not be completed. Try again.', errNet: 'There is no signal right now.', offlineOld: 'No signal: showing what was seen last. You can punch; it is saved on the phone and sent by itself.', h: 'h', min: 'min',
+    },
+};
+const ICONS = {
+    punch: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v4.5l3 1.8M9 3h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    days: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    stats: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    time: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.8" r="2.4" fill="currentColor"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z M12 10v4.5M12 17.5h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+const ACT_OF = (a) => (a.startsWith('tab:') ? 'chk-tab' : a.startsWith('range:') ? 'chk-range' : a.startsWith('where:') ? 'chk-where' : a.startsWith('cancel:') ? 'chk-ttcancel' : a === 'in' ? 'chk-in' : a === 'out' ? 'chk-out' : a === 'break_start' || a === 'break_end' ? 'chk-break' : a === 'undo' ? 'chk-undo' : a === 'privacy' ? 'chk-privacy' : a === 'locon' || a === 'locoff' ? 'chk-loc' : a === 'ttform' ? 'chk-ttsend' : 'chk-sheet');
+const KIND_TEXT = { in: 'wherePointIn', out: 'wherePointOut', open: 'wherePointOpen', break_start: 'wherePointBreak', break_end: 'wherePointBreakEnd' };
+const DONE_TEXT = { in: 'savedIn', out: 'savedOut', break_start: 'savedBreakStart', break_end: 'savedBreakEnd' };
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const tzNow = () => -new Date().getTimezoneOffset();
+const newId = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 11)}`;
+const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const addDays = (ymd, n) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+
+function tools(langFn) {
+    const L = () => (langFn() === 'en' ? 'en' : 'es');
+    const loc = () => (L() === 'en' ? 'en-US' : 'es-MX');
+    const T = (k, p) => String((DICT[L()][k] !== undefined ? DICT[L()][k] : (DICT.es[k] !== undefined ? DICT.es[k] : k))).replace(/\{(\w+)\}/g, (_, n) => (p && p[n] !== undefined ? p[n] : `{${n}}`));
+    const minText = (m) => { const h = Math.floor(m / 60); const r = m % 60; return h ? `${h} ${T('h')}${r ? ` ${r} ${T('min')}` : ''}` : `${r} ${T('min')}`; };
+    const clock = (min) => new Date(Date.UTC(2000, 0, 1, Math.floor(min / 60) % 24, min % 60)).toLocaleTimeString(loc(), { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' });
+    const hhmm = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? clock(Number(m[1]) * 60 + Number(m[2])) : ''; };
+    const dayText = (ymd, long) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString(loc(), long ? { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' } : { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : ''; };
+    return { L, loc, T, minText, clock, hhmm, dayText };
+}
+function croquisOf(w, { T, clock, hhmm }) {
+    const pts = w.points.filter((p) => p.geo);
+    const lat0 = w.place ? w.place.lat : pts[0].geo.lat; const lng0 = w.place ? w.place.lng : pts[0].geo.lng;
+    const kx = 111320 * Math.cos((lat0 * Math.PI) / 180); const ky = 110540;
+    const xy = (lat, lng) => [(lng - lng0) * kx, -(lat - lat0) * ky];
+    const items = pts.map((p) => ({ p, xy: xy(p.geo.lat, p.geo.lng) }));
+    const rad = w.place ? w.place.radiusM + (w.gpsTolM || 0) : 0;
+    let ext = Math.max(rad, 40, ...items.map((i) => Math.max(Math.abs(i.xy[0]), Math.abs(i.xy[1])))) * 1.25;
+    const W = 300; const H = 220; const sc = Math.min(W, H) / 2 / ext; const cx = W / 2; const cy = H / 2;
+    const px = (v) => [cx + v[0] * sc, cy + v[1] * sc];
+    let svg = `<svg class="chk-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T('whereTitle', { day: '' }))}"><rect width="${W}" height="${H}" rx="12" class="chk-map-bg"/>`;
+    if (w.place) svg += `<circle cx="${cx}" cy="${cy}" r="${(w.place.radiusM * sc).toFixed(1)}" class="chk-map-zone"/><circle cx="${cx}" cy="${cy}" r="${(rad * sc).toFixed(1)}" class="chk-map-tol"/><text x="${cx}" y="${cy - (rad * sc) - 4}" text-anchor="middle" class="chk-map-label">${esc(w.place.name)}</text>`;
+    let list = '';
+    items.forEach((it, i) => {
+        const [x, y] = px(it.xy); const k = it.p.kind; const out = it.p.inside === false;
+        svg += `<g class="chk-map-pt ${out ? 'is-out' : 'is-in'}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9"/><text x="${x.toFixed(1)}" y="${(y + 3.6).toFixed(1)}" text-anchor="middle">${i + 1}</text></g>`;
+        const link = `https://www.openstreetmap.org/?mlat=${it.p.geo.lat}&mlon=${it.p.geo.lng}#map=18/${it.p.geo.lat}/${it.p.geo.lng}`;
+        list += `<li><b>${i + 1}</b> ${esc(T(KIND_TEXT[k] || 'wherePointIn'))} · ${esc(hhmm(it.p.time))} · <span class="chk-chip ${out ? 'chk-bad' : 'chk-good'}">${out ? esc(T('outside')) : it.p.inside === true ? esc(T('inside')) : esc(T('noLoc'))}</span>${it.p.geo.d != null ? ` <span class="chk-muted">${esc(T('meters', { m: it.p.geo.d }))}</span>` : ''} <a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(T('whereMap'))}</a></li>`;
+    });
+    return `${svg}</svg><ol class="chk-where-list">${list}</ol>`;
+}
+
+
+function mount(root0, ad) {
+    let root = root0; let alive = true; const bound = new WeakSet();
+    const { L, loc, T, minText, clock, hhmm, dayText } = tools(ad.lang);
+    const S = { tab: 'punch', st: null, days: null, tt: null, range: 'week', busy: false, notice: null, undoUntil: 0, closed: '', timer: 0, flushTimer: 0, pending: [], pos: null };
+    const qKey = () => `chk.q.${ad.scope || 'x'}`; const nlKey = () => `chk.noloc.${ad.scope || 'x'}`;
+    const readQ = () => { try { return JSON.parse(localStorage.getItem(qKey()) || '[]'); } catch { return []; } };
+    const writeQ = (list) => { try { localStorage.setItem(qKey(), JSON.stringify(list.slice(-50))); } catch { /* sin espacio */ } S.pending = list; };
+    const noLoc = () => localStorage.getItem(nlKey()) === '1';
+    // lo último que se vio de «hoy», para poder checar al abrir sin señal (solo en celulares: la Web de una computadora compartida no guarda nada)
+    const stKey = () => `chk.st.${ad.scope || 'x'}`;
+    const saveSt = () => { if (ad.noQueue || !S.st) return; try { localStorage.setItem(stKey(), JSON.stringify({ at: Date.now(), st: S.st })); } catch { /* sin espacio */ } };
+    const readSt = () => { if (ad.noQueue) return null; try { const c = JSON.parse(localStorage.getItem(stKey()) || 'null'); return c && c.st && Date.now() - c.at < 36 * 3600 * 1000 ? c.st : null; } catch { return null; } };
+    const errText = (r) => (r && r.json && r.json.message) || T('errGeneric');
+    const toast = (m) => (ad.toast ? ad.toast(m) : null);
+    // Umbral (App 2) explica cada botón por su data-act: se le pone a cada uno el suyo (la acción real sigue siendo data-a; mi-chk.js ignora estos clics)
+    const tag = (el) => { if (!ad.helpActs) return; el.querySelectorAll('[data-a]').forEach((b) => { if (b.tagName === 'FORM') { const sb = b.querySelector('button[type="submit"]'); if (sb) sb.dataset.act = 'chk-ttsend'; } else b.dataset.act = ACT_OF(b.dataset.a); }); };
+
+    async function call(method, sub, body) {
+        try { return await ad.api(method, sub, body); } catch { return { status: 0, json: {}, net: true }; }
+    }
+    function setClosed(r) {
+        const c = r.json && r.json.code;
+        if (r.status === 403 && (c === 'CHK_OFF' || c === 'CHK_FORBIDDEN')) S.closed = 'closed';
+        else if (r.status === 503) S.closed = 'closed';
+        else if (r.status === 409 && c === 'CHK_NOT_PERSON') S.closed = 'notperson';
+        else return false;
+        return true;
+    }
+
+    // ---------- cargas ----------
+    async function loadState() {
+        const r = await call('GET', `/state?tz=${tzNow()}&lang=${L()}`);
+        if (r.status === 200) { S.st = r.json; S.closed = ''; saveSt(); if (S.st.canUndoId && !S.undoUntil) S.undoUntil = Date.now() + 30000; } else if (!setClosed(r)) {
+            const old = r.net && !S.st ? readSt() : null; // sin señal al abrir: se ofrece lo último que se vio (la checada se guarda en el celular y se manda sola)
+            if (old) { S.st = { ...old, canUndoId: 0 }; S.notice = { kind: 'warn', text: T('offlineOld') }; } else S.notice = { kind: 'bad', text: r.net ? T('errNet') : errText(r) };
+        }
+        return r;
+    }
+    async function loadDays() {
+        const today = localDate();
+        const from = S.range === 'week' ? addDays(today, -6) : `${today.slice(0, 8)}01`;
+        const r = await call('GET', `/days?tz=${tzNow()}&from=${from}&to=${today}&lang=${L()}`);
+        if (r.status === 200) S.days = r.json; else if (!setClosed(r)) S.notice = { kind: 'bad', text: r.net ? T('errNet') : errText(r) };
+    }
+    async function loadTt() {
+        const r = await call('GET', `/tt?tz=${tzNow()}&lang=${L()}`);
+        if (r.status === 200) S.tt = r.json; else if (!setClosed(r)) S.notice = { kind: 'bad', text: r.net ? T('errNet') : errText(r) };
+    }
+    async function go(tab) {
+        S.tab = tab; S.notice = null; draw();
+        if (tab === 'punch') await loadState(); else if (tab === 'days' || tab === 'stats') await loadDays(); else await loadTt();
+        draw();
+    }
+
+    // ---------- ubicación ----------
+    const getPos = () => new Promise((res) => {
+        if (!navigator.geolocation) return res({ reason: 'unavailable' });
+        navigator.geolocation.getCurrentPosition((p) => res({ geo: { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy } }), (e) => res({ reason: e && e.code === 1 ? 'denied' : 'unavailable' }), { enableHighAccuracy: true, timeout: 12000, maximumAge: 20000 });
+    });
+
+    // ---------- checar ----------
+    async function askConsent() {
+        return new Promise((resolve) => {
+            const sheet = document.createElement('div'); sheet.className = 'chk-sheet-wrap';
+            sheet.innerHTML = `<div class="chk-sheet" role="dialog" aria-modal="true"><h3>${esc(T('consentTitle'))}</h3><p>${esc(T('consentText'))}</p><p class="chk-muted">${esc(T('consentNever'))}</p><p class="chk-muted">${esc(T('legalPending'))}</p>
+                <button type="button" class="chk-btn chk-primary" data-a="allow">${esc(T('consentAllow'))}</button><button type="button" class="chk-btn" data-a="skip">${esc(T('consentSkip'))}</button><button type="button" class="chk-link" data-a="cancel">${esc(T('consentCancel'))}</button></div>`;
+            root.appendChild(sheet); tag(sheet);
+            sheet.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; sheet.remove(); resolve(b.dataset.a); });
+        });
+    }
+    async function setConsent(on) {
+        const r = await call('POST', '/consent', { accept: on, lang: L() });
+        if (r.status === 200) { S.st = { ...S.st, consent: !!r.json.consent }; if (on) localStorage.removeItem(nlKey()); else localStorage.setItem(nlKey(), '1'); return true; }
+        S.notice = { kind: 'bad', text: errText(r) }; return false;
+    }
+    async function doPunch(kind) {
+        if (S.busy) return;
+        if (!S.st.consent && !noLoc() && kind !== 'open') {
+            const a = await askConsent();
+            if (a === 'cancel') return;
+            if (a === 'allow') { if (!(await setConsent(true))) { draw(); return; } } else localStorage.setItem(nlKey(), '1');
+        }
+        S.busy = true; S.notice = null; draw();
+        let pos = {};
+        if (S.st.consent && !noLoc()) pos = await getPos();
+        const at = new Date().toISOString();
+        const body = { kind, tz: tzNow(), at, actionId: newId(), lang: L(), ...(pos.geo ? { geo: pos.geo } : { geoReason: pos.reason || 'declined' }) };
+        const send = ad.punch || ((b) => call('POST', '/punch', b));
+        const r = await send(body);
+        S.busy = false;
+        if (r.queued || r.net || r.status === 0) {
+            if (ad.noQueue) { S.notice = { kind: 'bad', text: T('errNet') }; return draw(); } // la Web no guarda checadas en la computadora (puede ser compartida): sin señal, se avisa
+            queueLocal(body, ad.punch ? false : true); return draw();
+        }
+        if (r.status === 200) afterPunch(r.json);
+        else if (!setClosed(r)) S.notice = { kind: 'bad', text: errText(r) };
+        draw();
+    }
+    function patchLocal(body) { // lo que se ve mientras la checada espera señal
+        const st = S.st || {}; const d = new Date(body.at); const time = d.toLocaleTimeString(loc(), { hour: 'numeric', minute: '2-digit' });
+        S.st = { ...st, open: body.kind === 'in' || body.kind === 'break_end' ? true : body.kind === 'out' ? false : st.open, onBreak: body.kind === 'break_start' ? true : body.kind === 'break_end' || body.kind === 'out' ? false : st.onBreak, canUndoId: 0, last: { kind: body.kind, time, inside: null, geoState: body.geo ? 'ok' : 'declined' } };
+        S.notice = { kind: 'ok', text: T('savedOffline') };
+        saveSt();
+    }
+    function queueLocal(body, own) {
+        if (own) writeQ([...readQ(), { ...body, offline: true }]);
+        else S.pending = [...S.pending];
+        patchLocal(body);
+    }
+    function afterPunch(j) {
+        if (j.state) S.st = { ...j.state, consent: S.st.consent };
+        if (j.ignored) return;
+        const p = j.punch; S.undoUntil = j.state && j.state.canUndoId ? Date.now() + 30000 : 0;
+        const where = p.inside === true ? T('placeIn') : p.inside === false ? T('placeOut') : T('placeNo');
+        S.notice = { kind: p.inside === false ? 'warn' : 'ok', text: `${T(DONE_TEXT[p.kind] || 'savedIn', { time: clock(p.localMin) })}${p.kind === 'in' || p.kind === 'out' ? ` · ${where}` : ''}` };
+    }
+    async function undo() {
+        if (!S.st || !S.st.canUndoId) return;
+        const r = await call('POST', '/undo', { punchId: S.st.canUndoId, lang: L() });
+        if (r.status === 200) { S.st = { ...r.json.state, consent: S.st.consent }; S.notice = { kind: 'ok', text: T('undoDone') }; S.undoUntil = 0; } else S.notice = { kind: 'bad', text: errText(r) };
+        draw();
+    }
+    async function openPing() { // «abrió la app»: solo con el turno abierto, con permiso, y el servidor lo ignora si no corresponde
+        if (!S.st || !S.st.open || !S.st.consent || noLoc()) return;
+        const pos = await getPos(); if (!pos.geo) return;
+        await call('POST', '/punch', { kind: 'open', tz: tzNow(), at: new Date().toISOString(), actionId: newId(), geo: pos.geo, lang: L() });
+    }
+    async function flush() {
+        if (ad.noQueue) return;
+        const q = readQ(); if (!q.length || !navigator.onLine) return;
+        const rest = [];
+        for (let i = 0; i < q.length; i += 1) {
+            const r = await call('POST', '/punch', q[i]);
+            if (r.net || r.status === 0) { rest.push(...q.slice(i)); break; }
+            if (r.status >= 400 && r.status !== 409) { /* no se aplicó */ }
+            if (r.status >= 400) toast(T('pendingFailed', { msg: errText(r) }));
+        }
+        writeQ(rest);
+        if (S.tab === 'punch') { await loadState(); draw(); }
+    }
+
+    // ---------- tiempo libre ----------
+    async function askTime(day, minutes) {
+        const r = await call('POST', '/tt', { day, minutes, tz: tzNow(), lang: L() });
+        if (r.status === 201) { S.notice = { kind: 'ok', text: T('ttSent') }; await loadTt(); } else S.notice = { kind: 'bad', text: errText(r) };
+        draw();
+    }
+    async function cancelTime(id) {
+        const r = await call('POST', `/tt/${id}/cancel`, { lang: L() });
+        if (r.status === 200) { S.notice = { kind: 'ok', text: T('ttCancelled') }; await loadTt(); } else S.notice = { kind: 'bad', text: errText(r) };
+        draw();
+    }
+
+    // ---------- dónde estuve ----------
+    async function showWhere(date) {
+        const r = await call('GET', `/where?date=${date}&lang=${L()}`);
+        const sheet = document.createElement('div'); sheet.className = 'chk-sheet-wrap';
+        let inner;
+        if (r.status !== 200 || !r.json.points || !r.json.points.some((p) => p.geo)) inner = `<p>${esc(T('whereEmpty'))}</p>`;
+        else inner = croquis(r.json) + `<p class="chk-muted">${esc(T('whereNote'))}</p>`;
+        sheet.innerHTML = `<div class="chk-sheet" role="dialog" aria-modal="true"><h3>${esc(T('whereTitle', { day: dayText(date) }))}</h3>${inner}<button type="button" class="chk-btn" data-a="close">${esc(T('close'))}</button></div>`;
+        root.appendChild(sheet); tag(sheet);
+        sheet.addEventListener('click', (e) => { if (e.target.closest('[data-a="close"]') || e.target === sheet) sheet.remove(); });
+    }
+    const croquis = (w) => croquisOf(w, { T, clock, hhmm });
+
+    // ---------- pintar ----------
+    const noticeHtml = () => (S.notice ? `<div class="chk-notice chk-${S.notice.kind}" role="status">${S.notice.kind === 'ok' ? ICONS.ok : ICONS.warn}<span>${esc(S.notice.text)}</span>${S.tab === 'punch' && S.st && S.st.canUndoId && Date.now() < S.undoUntil ? `<button type="button" class="chk-link" data-a="undo" id="chk-undo">${esc(T('undo', { s: Math.max(0, Math.ceil((S.undoUntil - Date.now()) / 1000)) }))}</button>` : ''}</div>` : '');
+    function punchHtml() {
+        const st = S.st; if (!st) return `<p class="chk-muted">${esc(T('loading'))}</p>`;
+        const sh = st.shift;
+        let head;
+        if (!sh) head = `<div class="chk-info"><b>${esc(T('noShiftTitle'))}</b><span>${esc(T('noShiftText'))}</span></div>`;
+        else head = `<p class="chk-shift">${esc(st.isShiftDay ? T('todayShift', { from: clock(sh.startMin), to: clock(sh.endMin) }) : T('noShiftToday', { from: clock(sh.startMin), to: clock(sh.endMin) }))}</p>`;
+        const placeLine = st.place ? `<p class="chk-place">${ICONS.pin}<span>${esc(T('place', { name: st.place.name }))}</span></p>` : (sh ? `<p class="chk-place chk-muted">${ICONS.pin}<span>${esc(T('placeNone'))}</span></p>` : '');
+        const lastKind = st.last && st.last.kind;
+        let buttons;
+        if (!st.open) buttons = `<button type="button" class="chk-big" data-a="in" ${S.busy ? 'disabled' : ''}>${esc(S.busy ? T('loading') : T('in'))}</button>`;
+        else buttons = `<button type="button" class="chk-big chk-out" data-a="out" ${S.busy ? 'disabled' : ''}>${esc(S.busy ? T('loading') : T('out'))}</button><button type="button" class="chk-btn" data-a="${st.onBreak ? 'break_end' : 'break_start'}" ${S.busy ? 'disabled' : ''}>${esc(T(st.onBreak ? 'breakEnd' : 'breakStart'))}</button>`;
+        const state = st.open ? `<p class="chk-state">${esc(st.onBreak ? T('onBreak') : T('working', { t: minText(st.workedMin || 0) }))}</p>` : (st.workedMin ? `<p class="chk-state">${esc(T('lastDay', { t: minText(st.workedMin) }))}</p>` : '');
+        const live = st.open && st.consent && !noLoc() ? `<p class="chk-live">${ICONS.pin}<span>${esc(T('locOn'))}</span></p>` : '';
+        const pend = !ad.noQueue && readQ().length ? `<p class="chk-pending">${esc(T('pendingN', { n: readQ().length }))}</p>` : '';
+        const locSet = `<p class="chk-locset">${esc(st.consent && !noLoc() ? T('locSettingOn') : T('locSettingOff'))} · <button type="button" class="chk-link" data-a="${st.consent && !noLoc() ? 'locoff' : 'locon'}">${esc(st.consent && !noLoc() ? T('locStop') : T('locAllowNow'))}</button></p>`;
+        return `${head}${placeLine}${noticeHtml()}<div class="chk-actions">${buttons}</div>${state}${live}${pend}<p class="chk-privacy">${esc(T('privacy'))} <button type="button" class="chk-link" data-a="privacy">${esc(T('privacyMore'))}</button></p>${locSet}<p class="chk-muted chk-small">${esc(T('gpsHint'))}</p>${lastKind ? '' : ''}`;
+    }
+    function chips(d) {
+        const c = [];
+        if (d.absent) c.push(['bad', T('absent')]);
+        if (d.ongoing) c.push(['info', T('ongoing')]);
+        if (d.noOut) c.push(['warn', T('noOut')]);
+        if (d.lateMin > 0) c.push(['warn', `${T('late')} ${d.lateMin} ${T('min')}`]);
+        if (d.extraMin > 0) c.push(['good', `${T('extra')} ${minText(d.extraMin)}`]);
+        if (d.outside) c.push(['bad', T('fuera')]);
+        else if (d.noLoc && !d.absent) c.push(['muted', T('noLoc')]);
+        return c.map(([k, s]) => `<span class="chk-chip chk-${k}">${esc(s)}</span>`).join('');
+    }
+    function daysHtml() {
+        const d = S.days; if (!d) return `<p class="chk-muted">${esc(T('loading'))}</p>`;
+        const seg = `<div class="chk-seg" role="tablist"><button type="button" role="tab" aria-selected="${S.range === 'week'}" data-a="range:week">${esc(T('week'))}</button><button type="button" role="tab" aria-selected="${S.range === 'month'}" data-a="range:month">${esc(T('month'))}</button></div>`;
+        const rows = [...d.days].reverse().map((x) => `<li class="chk-day"><div class="chk-day-top"><b>${esc(dayText(x.date))}</b><span>${x.absent ? '—' : esc(`${x.inTime ? hhmm(x.inTime) : ''} → ${x.outTime ? hhmm(x.outTime) : '…'}`)}</span></div><div class="chk-day-bot"><span class="chk-total">${x.absent ? '' : esc(minText(x.workedMin))}</span><span class="chk-chips">${chips(x)}</span>${x.absent ? '' : `<button type="button" class="chk-link" data-a="where:${x.date}">${esc(T('whereBtn'))}</button>`}</div></li>`).join('');
+        return `${seg}${noticeHtml()}${rows ? `<ul class="chk-days">${rows}</ul>` : `<p class="chk-muted">${esc(T('noDays'))}</p>`}`;
+    }
+    function statsHtml() {
+        const d = S.days; if (!d) return `<p class="chk-muted">${esc(T('loading'))}</p>`;
+        const t = d.total; const max = Math.max(60, ...d.days.map((x) => x.workedMin));
+        const seg = `<div class="chk-seg" role="tablist"><button type="button" role="tab" aria-selected="${S.range === 'week'}" data-a="range:week">${esc(T('week'))}</button><button type="button" role="tab" aria-selected="${S.range === 'month'}" data-a="range:month">${esc(T('month'))}</button></div>`;
+        const kpi = (n, l, cls) => `<div class="chk-kpi ${cls || ''}"><b>${esc(n)}</b><span>${esc(l)}</span></div>`;
+        const bars = d.days.filter((x) => !x.absent).map((x) => `<li><span class="chk-bar-d">${esc(dayText(x.date))}</span><span class="chk-bar" role="img" aria-label="${esc(minText(x.workedMin))}"><i style="width:${Math.round((x.workedMin / max) * 100)}%"></i></span><span class="chk-bar-v">${esc(minText(x.workedMin))}</span></li>`).join('');
+        return `${seg}<div class="chk-kpis">${kpi(minText(t.workedMin), T('statWorked'))}${kpi(d.rules && d.rules.otOn ? minText(t.extraMin) : T('statExtraUndef'), T('statExtra'))}${kpi(t.lateCount, T('statLate'), t.lateCount ? 'chk-warn' : '')}${kpi(t.absentCount, T('statAbsent'), t.absentCount ? 'chk-bad' : '')}</div>${bars ? `<h4>${esc(T('statDays'))}</h4><ul class="chk-bars">${bars}</ul>` : `<p class="chk-muted">${esc(T('noDays'))}</p>`}`;
+    }
+    function timeHtml() {
+        const tt = S.tt; if (!tt) return `<p class="chk-muted">${esc(T('loading'))}</p>`;
+        const b = tt.balance; const r = tt.rules;
+        let head;
+        if (!r.otOn) head = `<div class="chk-info"><span>${esc(T('ttOtOff'))}</span></div>`;
+        else if (!r.ttDefined) head = `<div class="chk-info"><span>${esc(T('ttUndefText'))}</span></div>`;
+        else head = `<div class="chk-kpis"><div class="chk-kpi chk-wide"><b>${esc(minText(Math.max(0, b.availableMin || 0)))}</b><span>${esc(T('ttBalance'))}</span></div><div class="chk-kpi"><b>${esc(minText(b.earnedExtraMin))}</b><span>${esc(T('ttEarned'))}</span></div><div class="chk-kpi"><b>${esc(minText(b.usedMin + b.pendingMin))}</b><span>${esc(T('ttUsed'))} / ${esc(T('ttPending'))}</span></div></div>`;
+        let form = '';
+        if (r.otOn && r.ttDefined && tt.canAsk) {
+            const max = Math.max(0, b.availableMin || 0);
+            if (max < 15) form = `<p class="chk-muted">${esc(T('noBalance'))}</p>`;
+            else {
+                const opts = []; for (let m = 30; m <= Math.min(max, 480); m += 30) opts.push(`<option value="${m}">${esc(minText(m))}</option>`);
+                if (!opts.length) opts.push(`<option value="${max}">${esc(minText(max))}</option>`);
+                form = `<form class="chk-form" data-a="ttform"><h4>${esc(T('ttAsk'))}</h4><label>${esc(T('ttDay'))}<input type="date" name="day" min="${addDays(localDate(), 1)}" required></label><label>${esc(T('ttAmount'))}<select name="minutes">${opts.join('')}</select></label><button type="submit" class="chk-btn chk-primary">${esc(T('ttSend'))}</button></form>`;
+            }
+        }
+        const ST = { pending: ['info', 'stPending'], approved: ['good', 'stApproved'], rejected: ['bad', 'stRejected'], cancelled: ['muted', 'stCancelled'] };
+        const list = tt.requests.map((x) => `<li class="chk-req"><div><b>${esc(dayText(x.day, true))}</b> · ${esc(minText(x.minutes))}</div><div><span class="chk-chip chk-${ST[x.status][0]}">${esc(T(ST[x.status][1]))}</span>${x.decidedBy ? ` <span class="chk-muted">${esc(T('decidedBy', { name: x.decidedBy }))}</span>` : ''}${x.note ? `<p class="chk-muted">“${esc(x.note)}”</p>` : ''}${x.status === 'pending' && tt.canAsk ? ` <button type="button" class="chk-link" data-a="cancel:${x.id}">${esc(T('ttCancel'))}</button>` : ''}</div></li>`).join('');
+        return `<h3>${esc(T('ttTitle'))}</h3>${noticeHtml()}${head}${form}${list ? `<ul class="chk-reqs">${list}</ul>` : (r.ttDefined ? `<p class="chk-muted">${esc(T('ttNone'))}</p>` : '')}<p class="chk-muted chk-small">${esc(T('legalTt'))} ${esc(T('legalPending'))}</p>`;
+    }
+    function draw() {
+        const tabs = [['punch', 'tabPunch', 'punch'], ['days', 'tabDays', 'days'], ['stats', 'tabStats', 'stats'], ['time', 'tabTime', 'time']];
+        let body;
+        if (S.closed === 'closed') body = `<div class="chk-info"><b>${esc(T('closedTitle'))}</b><span>${esc(T('closedText'))}</span></div>`;
+        else if (S.closed === 'notperson') body = `<div class="chk-info"><span>${esc(T('notPerson'))}</span></div>`;
+        else body = S.tab === 'punch' ? punchHtml() : S.tab === 'days' ? daysHtml() : S.tab === 'stats' ? statsHtml() : timeHtml();
+        const keep = Array.from(root.querySelectorAll('.chk-sheet-wrap'));
+        root.innerHTML = `<div class="chk"><div class="chk-body" data-help-key="chkBody">${body}</div>${ad.ownNav === false ? '' : `<nav class="chk-tabs" role="tablist" aria-label="Checador">${tabs.map(([k, l, i]) => `<button type="button" role="tab" aria-selected="${S.tab === k}" data-a="tab:${k}" data-help-key="chkTab${k[0].toUpperCase()}${k.slice(1)}">${ICONS[i]}<span>${esc(T(l))}</span></button>`).join('')}</nav>`}</div>`;
+        keep.forEach((k) => root.appendChild(k));
+        tag(root);
+        const big = root.querySelector('.chk-big'); if (big) big.dataset.helpKey = S.st && S.st.open ? 'chkOut' : 'chkIn';
+        const br = root.querySelector('[data-a="break_start"],[data-a="break_end"]'); if (br) br.dataset.helpKey = 'chkBreak';
+        const un = root.querySelector('#chk-undo'); if (un) un.dataset.helpKey = 'chkUndo';
+        if (ad.afterDraw) ad.afterDraw(root);
+    }
+    const onClick = async (e) => {
+        const b = e.target.closest('[data-a]'); if (!b || b.closest('.chk-sheet-wrap')) return;
+        const a = b.dataset.a;
+        if (a.startsWith('tab:')) return go(a.slice(4));
+        if (a.startsWith('range:')) { S.range = a.slice(6); S.days = null; draw(); await loadDays(); return draw(); }
+        if (a.startsWith('where:')) return showWhere(a.slice(6));
+        if (a.startsWith('cancel:')) return cancelTime(Number(a.slice(7)));
+        if (a === 'undo') return undo();
+        if (['in', 'out', 'break_start', 'break_end'].includes(a)) return doPunch(a);
+        if (a === 'privacy') { const sheet = document.createElement('div'); sheet.className = 'chk-sheet-wrap'; sheet.innerHTML = `<div class="chk-sheet" role="dialog" aria-modal="true"><h3>${esc(T('privacyTitle'))}</h3><p>${esc(T('privacyBody'))}</p><p class="chk-muted">${esc(T('legalPending'))}</p><button type="button" class="chk-btn" data-a="close">${esc(T('close'))}</button></div>`; root.appendChild(sheet); tag(sheet); sheet.addEventListener('click', (ev) => { if (ev.target.closest('[data-a="close"]') || ev.target === sheet) sheet.remove(); }); return; }
+        if (a === 'locon') { const r = await askConsent(); if (r === 'allow') { await setConsent(true); S.notice = null; } draw(); return; }
+        if (a === 'locoff') { await setConsent(false); draw(); }
+    };
+    const onSubmit = (e) => {
+        const f = e.target.closest('form[data-a="ttform"]'); if (!f) return; e.preventDefault();
+        askTime(f.elements.day.value, Number(f.elements.minutes.value));
+    };
+    function bind(el) { root = el; if (!bound.has(el)) { bound.add(el); el.addEventListener('click', onClick); el.addEventListener('submit', onSubmit); } draw(); }
+    document.addEventListener('visibilitychange', () => { if (alive && document.visibilityState === 'visible' && root.isConnected) { loadState().then(() => { draw(); return openPing(); }); flush(); } });
+    window.addEventListener('online', () => { if (alive && root.isConnected) flush(); });
+    S.timer = setInterval(() => { if (!alive) { clearInterval(S.timer); clearInterval(S.flushTimer); return; } if (!root.isConnected) return; const u = root.querySelector('#chk-undo'); if (u) { const s = Math.ceil((S.undoUntil - Date.now()) / 1000); if (s <= 0) { S.undoUntil = 0; if (S.st) S.st.canUndoId = 0; draw(); } else u.textContent = T('undo', { s }); } }, 1000);
+    S.flushTimer = setInterval(() => { if (alive && root.isConnected) flush(); }, 30000);
+    S.pending = readQ();
+    bind(root);
+    flush().then(() => loadState()).then(() => { draw(); return openPing(); });
+    return { reload: () => go(S.tab), redraw: draw, attach: bind, go, tab: () => S.tab, destroy: () => { alive = false; } };
+}
+window.ChkMine = { mount, DICT, ICONS, tools, where: (w, langFn) => { const k = tools(langFn); return `${w && w.points && w.points.some((p) => p.geo) ? croquisOf(w, k) : `<p>${esc(k.T('whereEmpty'))}</p>`}<p class="chk-muted chk-small">${esc(k.T('whereNote'))}</p>`; } };
+})();

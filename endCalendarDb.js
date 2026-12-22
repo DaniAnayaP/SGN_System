@@ -164,5 +164,8 @@ module.exports = function createEndCalendarDb(db) {
     const exportAll = (personId) => db.prepare('SELECT * FROM ec_cal_events WHERE person_id = ? ORDER BY day, start_time, id').all(pid(personId)).map(view);
     function eraseAll(personId) { const n = countEvents(personId); db.prepare('DELETE FROM ec_cal_events WHERE person_id = ?').run(pid(personId)); return { events: n }; }
 
-    return { remindersFor, countEvents, getEvent, createEvent, updateEvent, deleteEvent, eventsIn, feed, dataCounts, exportAll, eraseAll };
+    // GRÁFICOS DE INICIO (2026-12-22, solo lectura, sin tablas): el resumen que dibuja la pantalla del Calendario vive en endCalendarChartsDb.js y reutiliza esta misma `feed`
+    const chartsX = require('./endCalendarChartsDb')(db, { pid, feed });
+
+    return { remindersFor, countEvents, getEvent, createEvent, updateEvent, deleteEvent, eventsIn, feed, overview: chartsX.overview, dataCounts, exportAll, eraseAll };
 };

@@ -751,7 +751,7 @@ function changedByLabel(req) {
 }
 
 // Las pantallas que no están en la lista de las APPs (WEB_SCREEN_CATALOG) también necesitan su nombre en los avisos y en el historial de cambios.
-const EXTRA_SCREEN_LABEL_KEYS = { 'todos-registros': 'menu.cmTodosRegistros', 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', transacciones: 'menu.gesPvTransacciones', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'explain-docs': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans', 'ec-citas': 'menu.cliAgendaCitas', 'ec-servicios': 'menu.cliServicios', 'ec-equipo': 'menu.cliServicios', 'ec-horario': 'menu.cliServicios', 'ec-qr': 'menu.cliQr', 'ec-adv-quincenas': 'menu.cliAdelantos', 'ec-adv-pedidos': 'menu.cliAdelantos', 'ec-learn-videos': 'menu.cliLearn', 'ec-clientes': 'menu.cliClientes', 'ec-ofertas': 'menu.cliOffers', 'ec-fechas': 'menu.cliDates', 'capacitacion-plan': 'menu.trPlan', 'capacitacion-seguimiento': 'menu.trTrack', 'capacitacion-centralizada': 'menu.trCentral', 'capacitacion-especifica': 'menu.trSpecific', 'capacitacion-mias': 'menu.trMine' };
+const EXTRA_SCREEN_LABEL_KEYS = { 'todos-registros': 'menu.cmTodosRegistros', 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', transacciones: 'menu.gesPvTransacciones', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'explain-docs': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans', 'ec-citas': 'menu.cliAgendaCitas', 'ec-servicios': 'menu.cliServicios', 'ec-equipo': 'menu.cliServicios', 'ec-horario': 'menu.cliServicios', 'ec-qr': 'menu.cliQr', 'ec-adv-quincenas': 'menu.cliAdelantos', 'ec-adv-pedidos': 'menu.cliAdelantos', 'ec-learn-videos': 'menu.cliLearn', 'ec-clientes': 'menu.cliClientes', 'ec-ofertas': 'menu.cliOffers', 'ec-fechas': 'menu.cliDates', 'capacitacion-plan': 'menu.trPlan', 'capacitacion-seguimiento': 'menu.trTrack', 'capacitacion-centralizada': 'menu.trCentral', 'capacitacion-especifica': 'menu.trSpecific', 'capacitacion-mias': 'menu.trMine', 'chk-checadas': 'menu.chkChecadas', 'chk-analisis': 'menu.chkAnalisis', 'chk-tiempo': 'menu.chkTiempo', 'chk-lugares': 'menu.chkLugares', 'chk-turnos': 'menu.chkTurnos', 'chk-reglas': 'menu.chkReglas', 'chk-mi': 'menu.chkMi' };
 const screenLabelKeyOf = (tableKey) => (WEB_SCREEN_CATALOG.find((s) => s.key === tableKey) || {}).labelKey || EXTRA_SCREEN_LABEL_KEYS[tableKey] || tableKey;
 
 // Red de seguridad contra errores (revisión de seguridad 2026-12-10): un manejador async que falla ya no tumba el proceso entero. Ver errorSafety.js.
@@ -1435,7 +1435,7 @@ const GUARD_OPERACION = require('./guardiasOperacion')({ mode: READ_GUARDS_MODE,
 // puestos-trabajo, pedir-alta-codigo, mis-notificaciones, mis-solicitudes-soporte y localizadores (sin nodo propio), y las *-saas (solo administración SaaS).
 const READ_GUARD_TABLES = { registros: ['registros'], 'registros-cargas': ['registros'], analisis: ['analisis'], 'analisis-extracciones': ['analisis'], 'analisis-archivo': ['analisis'], 'business-roles': ['roles'] };
 [
-    'sitios-contratados', 'ventas', 'relacion-sitios', 'relacion-centros', 'todos-registros', 'ec-citas', 'ec-servicios', 'ec-equipo', 'ec-horario', 'ec-qr', 'ec-adv-quincenas', 'ec-adv-pedidos', 'ec-learn-videos', 'ec-ofertas', 'ec-fechas', 'ec-clientes', 'capacitacion-plan', 'capacitacion-seguimiento', 'capacitacion-centralizada', 'capacitacion-especifica', 'capacitacion-mias', 'centros-costo', 'registro-combustible', 'carga-combustible', 'tipos-unidad', 'nuestras-unidades',
+    'sitios-contratados', 'ventas', 'relacion-sitios', 'relacion-centros', 'todos-registros', 'ec-citas', 'ec-servicios', 'ec-equipo', 'ec-horario', 'ec-qr', 'ec-adv-quincenas', 'ec-adv-pedidos', 'ec-learn-videos', 'ec-ofertas', 'ec-fechas', 'ec-clientes', 'capacitacion-plan', 'capacitacion-seguimiento', 'capacitacion-centralizada', 'capacitacion-especifica', 'capacitacion-mias', 'chk-checadas', 'chk-analisis', 'chk-tiempo', 'chk-lugares', 'chk-turnos', 'chk-reglas', 'chk-mi', 'centros-costo', 'registro-combustible', 'carga-combustible', 'tipos-unidad', 'nuestras-unidades',
     'mi-recurso-humano', 'transacciones-inteligentes', 'roles', 'layout', 'mapa-calor', 'relacion-codigo', 'udm-distribucion', 'relacion-envio', 'alta-activos', 'calibraciones', 'lecturas', 'actividades-activos', 'mtto-preventivo',
     'mtto-correctivo', 'limpieza', 'pedido-manual', 'capacidad-almacenamiento', 'temperaturas', 'seguridad', 'usuarios', 'respaldos', 'nuestros-cambios', 'nuestros-articulos', 'categorias-inventario', 'categorias-compra',
     'categorias-almacenamiento', 'categorias-rotacion', 'categorias-manejo', 'categorias-riesgo', 'categorias-vidautil', 'categorias-tipocodigo', 'unidad-medida', 'marcas', 'lugares-envio', 'presentaciones-distribucion',
@@ -2287,7 +2287,9 @@ app.delete('/api/me/favorite-views/:id', requireAuth, (req, res) => {
 // --- «Los que más uso» del icono Marcadores (Daniel, 2026-12-01) ---------------------------------------------------------------------------------------------------------------------------
 // El navegador avisa (una vez por pantalla cada 10 minutos) que la persona abrió una pantalla; aquí se cuentan los últimos 30 días y se devuelven las 5 que más abre. Solo se guarda QUÉ pantalla (el archivo .html, sin filtros
 // ni contenido) y su nombre; es solo suyo y se puede borrar todo. La pantalla tiene que existir en este sistema (lista de archivos de /public) y no ser Inicio, Todos mis botones ni el ingreso: el acceso de verdad lo sigue mandando cada pantalla.
-const SCREEN_VISIT_EXCLUDED = new Set(['Inicio-en.html', 'MisBotones.html', 'Login.html', 'index.html']);
+const SCREEN_VISIT_EXCLUDED = new Set(['Inicio-en.html', 'MisBotones.html', 'Login.html', 'index.html', 'AppInicio.html', 'AppLlamada.html']);
+// ?surface=app = lo de la App 1 (archivos AppXxx.html); sin eso = lo de la Web. Así cada una lista, cuenta y borra solo las pantallas que sí puede abrir.
+const screenVisitSurface = (value) => (value === 'app' ? 'app' : 'web');
 const SCREEN_VISIT_HREF = /^[A-Za-z0-9_.\-]{1,100}\.html$/;
 let screenVisitFilesCache = null;
 const screenVisitKnown = (href) => {
@@ -2305,10 +2307,10 @@ app.post('/api/me/screen-visits', requireAuth, screenVisitLimiter, (req, res) =>
 });
 app.get('/api/me/screen-visits', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.json({ top: listTopScreens(req.user.sub, req.query.limit).filter((r) => screenVisitKnown(r.href)), days: SCREEN_VISITS_DAYS });
+    res.json({ top: listTopScreens(req.user.sub, req.query.limit, screenVisitSurface(req.query.surface)).filter((r) => screenVisitKnown(r.href)), days: SCREEN_VISITS_DAYS });
 });
 app.delete('/api/me/screen-visits', requireAuth, (req, res) => {
-    clearScreenVisits(req.user.sub);
+    clearScreenVisits(req.user.sub, screenVisitSurface(req.query.surface));
     res.json({ top: [], days: SCREEN_VISITS_DAYS });
 });
 
@@ -5165,6 +5167,14 @@ require('./trainingRoutes')(app, {
     requireAuth, rateLimit, training: require('./db').training, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById,
     logTableChange, getSystemColumnsForRecord, changedByLabel, endCustomers: require('./db').endCustomers, listSites, listJobPositions, getDownloadUrl, getSupportMaterialById, isStoredMaterialKeyOf,
 });
+// --- CHECADOR (Daniel, 2026-12-22): RH › Checador (Checadas, Análisis, Tiempo por tiempo, Lugares, Turnos, Reglas) y «Mi checador» (Web y App 1), con su hoja en el árbol; NACE APAGADO (interruptor global en Admin › Checador) y sin la llave CHECADOR_ENC_KEY no abre.
+// Ver endChecadorDb.js (datos y reglas), endChecadorRoutes.js (el negocio), endChecadorPersonRoutes.js (Umbral, por el puente checadorBridge.js) y endChecadorAdmin.js (el interruptor).
+require('./endChecadorRoutes')(app, {
+    requireAuth, rateLimit, chk: require('./db').endChecador, training: require('./db').training, umbral: require('./db').training.umbral, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById,
+    logTableChange, getSystemColumnsForRecord, changedByLabel,
+});
+require('./endChecadorAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endChecador: require('./db').endChecador });
+require('./db').endChecador.boot();
 
 // --- SaaS admin: clients + per-client module entitlements ("Contrataciones") -
 // Every route below requires an authenticated admin (requireAuth first so
@@ -6524,7 +6534,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['frases-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
+const SAAS_TABLE_CHANGES_KEYS = ['checador-saas', 'frases-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }

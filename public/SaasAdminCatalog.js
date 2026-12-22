@@ -269,6 +269,17 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // Checador (Daniel, 2026-12-22; UMBRAL › Checador): SGN abre o cierra el servicio «Checador» para todos (cerrado por omisión; para abrirlo hace falta la llave CHECADOR_ENC_KEY en el servidor).
+                // La pantalla solo muestra totales ANÓNIMOS de todo el sistema: SGN nunca ve un negocio, una persona, una hora ni una ubicación. Admin-Checador.html + server.js/endChecadorAdmin.js. El ORDEN de columnas y botones no debe
+                // cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endChecadorAdmin.js: tabla::a0 abrir o cerrar el servicio).
+                itemId: 'saas-checador', labelKey: 'menu.saasChecador', href: 'Admin-Checador.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Checadas en total', 'Checadas en los últimos 30 días', 'Lugares de trabajo', 'Turnos', 'Solicitudes de tiempo libre'],
+                        ['Abrir o cerrar Checador']),
+                ],
+            },
+            {
                 // «Base de datos» de Facturas (UMBRAL › Facturas › Administración; Daniel, 2026-12-15, Detalle 6): las tablas de Facturas para personas (gastos, archivos, reglas, avisos y correos). SOLO LECTURA y solo CONTEOS ANÓNIMOS por tabla (filas, tamaño aproximado y estado) más la última copia de respaldo de TODA la base;
                 // jamás una fila, un nombre ni un monto. Una sola página para los 8 servicios (Admin-BaseDatos.html?servicio=invoices) y una sola ruta (server.js → endUmbralDb.js). Sin botones: ver la pantalla = tener cualquier hoja suya.
                 // El ORDEN de columnas no debe cambiar una vez guardado.

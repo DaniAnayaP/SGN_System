@@ -18,7 +18,7 @@ const WWW_DIR = path.join(__dirname, 'www');
 
 const FILES = [
     'Login.html', 'Login.css', 'login.js', 'access-screen.js', 'AppClientBrand.js',
-    'AppConfig.js', 'SessionGuard.js', 'AccountSecurity.js', 'ColorPalette.js', 'ColorDialog.js', 'AppOfflineSync.js', 'AccessRules.js', 'PermissionTree.js',
+    'AppConfig.js', 'AppBookmarks.js', 'SessionGuard.js', 'AccountSecurity.js', 'ColorPalette.js', 'ColorDialog.js', 'AppOfflineSync.js', 'AccessRules.js', 'PermissionTree.js',
     'AppInicio.html', 'AppInicio.css', 'AppInicio.js',
     'AppCargaCombustible.html', 'AppCargaCombustible.js',
     'AppTiposUnidad.html', 'AppTiposUnidad.js',
@@ -46,7 +46,7 @@ const FILES = [
     'AppPedidoManual.html', 'AppPedidoManual.js', 'SearchSyntax.js',
     'AppIncidentes.html', 'AppIncidentes.js',
     'AppAgendaCitas.html', 'AppAgendaCitas.js',
-    'AppAdelantos.html', 'AppAdelantos.js', 'AppVideos.html', 'AppVideos.js', 'AppCapacitacion.html', 'AppCapacitacion.js', 'AppCapacitacion.css', 'AppMensajes.html', 'AppMensajes.js', 'AppBizCommon.js',
+    'AppAdelantos.html', 'AppAdelantos.js', 'AppVideos.html', 'AppVideos.js', 'AppCapacitacion.html', 'AppCapacitacion.js', 'AppCapacitacion.css', 'AppChecador.html', 'AppChecador.js', 'ChkMine.js', 'Chk.css', 'AppMensajes.html', 'AppMensajes.js', 'AppBizCommon.js',
     'AppFechasEspeciales.html', 'AppFechasEspeciales.js', 'AppDatesCommon.js', 'AppFestiveHeader.js', 'AppFestiveAuto.js',
     'AppSeguridad.html', 'AppSeguridad.js',
     'AppLimpieza.html', 'AppLimpieza.js',

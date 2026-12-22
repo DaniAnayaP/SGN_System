@@ -188,13 +188,15 @@ window.MiSpace = function MiSpace(H) {
     const memberName = (id) => { const m = P.d && P.d.members.find((x) => x.personId === id); return m ? nameOf(m) : T('sp_left_person'); };
     const activeMembers = () => (P.d ? P.d.members.filter((m) => !m.gone) : []);
     const spaceName = () => (P.d ? P.d.space.name : '');
+    // GRÁFICOS DE INICIO (2026-12-22; mi-space-charts.js): si el archivo no cargó, «Mis espacios» queda exactamente como siempre (sin panel, sin barras)
+    const CH = typeof window.MiSpaceCharts === 'function' ? window.MiSpaceCharts(H, { money: (c, cc) => money(c, cc), today: () => localDate(), openSpace: (id, sub) => openSpace(id, sub) }) : null;
 
     // Si el servidor dice que ya no hay servicio (interruptor cerrado, Finanzas cerrado o sin aviso aceptado), se vuelve a Inicio y se lee /me otra vez para que todo desaparezca
     function bad(e) {
         if (e && ['SPACES_OFF', 'SPACES_UNAVAILABLE', 'SPACES_CONSENT'].includes(e.code)) { S.modal = null; S.view = ''; S.tab = 'home'; reset(); H.reloadMe(); return true; }
         return H.fail(e, true);
     }
-    function reset() { P.page = 'list'; P.sub = 'exp'; P.status = null; P.list = null; P.d = null; P.sid = 0; P.log = null; P.mine = null; P.minePending = false; P.erasure = null; P.error = ''; P.seq += 1; P.expLimit = 100; P.f = null; P.notices = null; }
+    function reset() { P.page = 'list'; P.sub = 'exp'; P.status = null; P.list = null; P.d = null; P.sid = 0; P.log = null; P.mine = null; P.minePending = false; P.erasure = null; P.error = ''; P.seq += 1; P.expLimit = 100; P.f = null; P.notices = null; if (CH) CH.reset(); }
     const fail = (e) => { if (bad(e)) return; if (P.f) { P.f.error = errMsg(e); P.f.busy = false; H.render(); } else H.toast(errMsg(e)); };
 
     // ---- datos ----
@@ -204,6 +206,7 @@ window.MiSpace = function MiSpace(H) {
             const out = await H.api('GET', '/space');
             if (seq !== P.seq) return;
             P.status = out; P.list = out.spaces || []; P.erasure = out.erasure || null;
+            if (CH && P.list.some((s) => s.status === 'active')) CH.load().then(() => { if (S.view === 'space' && P.page === 'list') H.render(); }); // los gráficos se leen aparte: si fallan, la lista sigue igual
             if (out.notices) { try { P.notices = (await H.api('GET', '/space/notices')).notices; } catch { P.notices = []; } } else P.notices = [];
         } catch (e) { if (seq !== P.seq) return; if (bad(e)) return; P.error = e && e.code === 'OFFLINE' ? T('offline') : T('sp_load_err'); if (P.list === null) P.list = []; }
         if (S.view === 'space') H.render();
@@ -226,7 +229,7 @@ window.MiSpace = function MiSpace(H) {
     }
     async function loadLog() { try { P.log = (await H.api('GET', `/space/${encodeURIComponent(P.sid)}/log?limit=200`)).log; } catch (e) { if (!bad(e)) P.log = []; } }
     function open() { S.view = 'space'; P.page = 'list'; H.render(); loadList(); window.scrollTo(0, 0); }
-    function openSpace(id) { P.sid = Number(id); P.page = 'detail'; P.sub = 'exp'; P.d = null; P.log = null; P.expLimit = 100; S.view = 'space'; H.render(); loadDetail(); window.scrollTo(0, 0); }
+    function openSpace(id, sub) { P.sid = Number(id); P.page = 'detail'; P.sub = sub === 'bal' || sub === 'goals' ? sub : 'exp'; P.d = null; P.log = null; P.expLimit = 100; S.view = 'space'; H.render(); loadDetail(); window.scrollTo(0, 0); }
     async function afterAction(msg) { if (msg) H.toast(msg); S.modal = null; P.f = null; if (P.page === 'detail') await loadDetail(true); else await loadList(); H.render(); }
 
     // «Yo»: lo que puedo descargar y borrar aunque el servicio esté apagado (rutas sin puerta)
@@ -262,7 +265,7 @@ window.MiSpace = function MiSpace(H) {
     function spaceCard(s) {
         if (s.status === 'archived') return `<section class="mi-card"><div class="fin-row"><div class="fin-row-body"><b>${esc(s.name)}</b><span>${esc(T('sp_archived', { date: dateOnly(s.purgeAt) }))}</span></div>${paused() ? '' : `<button type="button" class="mi-btn small" data-act="sp-restore" data-id="${esc(s.id)}">${esc(T('sp_restore'))}</button>`}</div></section>`;
         const cls = s.myBalanceCents > 0 ? 'in' : s.myBalanceCents < 0 ? 'bad' : '';
-        return `<button type="button" class="mi-card sp-space" data-act="sp-open-space" data-id="${esc(s.id)}"><span class="fin-row"><span class="fin-row-body"><b>${esc(s.name)}</b><span>${esc(s.memberCount === 1 ? T('sp_people1') : T('sp_people', { n: s.memberCount }))} · ${esc(roleName(s.myRole))}</span></span><span class="fin-amt ${cls}">${esc(balanceLine(s.myBalanceCents, s.currency))}</span></span></button>`;
+        return `<button type="button" class="mi-card sp-space" data-act="sp-open-space" data-id="${esc(s.id)}"><span class="fin-row"><span class="fin-row-body"><b>${esc(s.name)}</b><span>${esc(s.memberCount === 1 ? T('sp_people1') : T('sp_people', { n: s.memberCount }))} · ${esc(roleName(s.myRole))}</span></span><span class="fin-amt ${cls}">${esc(balanceLine(s.myBalanceCents, s.currency))}</span></span>${CH ? CH.spaceExtra(s.id) : ''}</button>`;
     }
     function noticesCard() {
         const unseen = (P.notices || []).filter((n) => !n.seen && T(`sp_n_${n.kind}`) !== `sp_n_${n.kind}`);
@@ -279,7 +282,8 @@ window.MiSpace = function MiSpace(H) {
             const lim = P.status ? P.status.limits : { maxSpaces: 5, maxMembers: 10 };
             const cards = P.list.length ? P.list.map(spaceCard).join('') : explain();
             const actions = paused() ? '' : `<div class="mi-actions"><button type="button" class="mi-btn" data-act="sp-new">${esc(T('sp_create'))}</button><button type="button" class="mi-btn ghost" data-act="sp-join">${esc(T('sp_have_code'))}</button></div>`;
-            body = `${noticesCard()}${cards}${actions}<p class="mi-muted" style="margin:0;font-size:.85rem">${esc(T('sp_limit', { spaces: lim.maxSpaces, members: lim.maxMembers }))}</p>`;
+            const charts = CH && P.list.some((s) => s.status === 'active');
+            body = `${noticesCard()}${charts ? CH.hero() : ''}${cards}${actions}<p class="mi-muted" style="margin:0;font-size:.85rem">${esc(T('sp_limit', { spaces: lim.maxSpaces, members: lim.maxMembers }))}</p>${charts ? CH.rest() : ''}`;
         }
         return `<main class="mi-main sp">${head('sp-fin', T('sp_back_fin'))}<h1>${esc(T('sp_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('sp_sub'))}</p>${P.list && P.list.length ? selector() : ''}${banner()}${offlineNote()}${body}<p class="mi-muted sp-legal">${esc(T('sp_legal'))}</p></main>`;
     }
@@ -564,7 +568,7 @@ window.MiSpace = function MiSpace(H) {
             case 'sp-download': await download(id); break;
             case 'sp-erase-ask': openModal('sp-erase', { mode: 'keep', pin: '' }); break;
             case 'sp-erase-cancel': try { await H.api('DELETE', '/space/erase'); P.erasure = null; H.toast(T('sp_mydata_cancelled')); H.render(); } catch (e) { if (!bad(e)) H.toast(errMsg(e)); } break;
-            default: break;
+            default: if (CH && act.indexOf('sp-ch-') === 0) await CH.click(act, el); break;
         }
     }
     async function leaveSpace(f) {
