@@ -26,7 +26,7 @@ const SERVICES = {
     },
     invoices: {
         item: 'saas-db-invoices',
-        tables: ['ec_inv_state', 'ec_inv_entities', 'ec_inv_expenses', 'ec_inv_files', 'ec_inv_events', 'ec_inv_mail_consent', 'ec_inv_mail_req', 'ec_inv_mail_out', 'ec_inv_wa_consent', 'ec_inv_wa_req', 'ec_inv_wa_out', 'ec_inv_team_cfg', 'ec_inv_team_members', 'ec_inv_team_nudges',
+        tables: ['ec_inv_state', 'ec_inv_entities', 'ec_inv_expenses', 'ec_inv_files', 'ec_inv_events', 'ec_inv_mail_consent', 'ec_inv_mail_req', 'ec_inv_mail_out', 'ec_inv_wa_consent', 'ec_inv_wa_req', 'ec_inv_wa_out', 'ec_inv_team_cfg', 'ec_inv_team_members', 'ec_inv_team_nudges', 'ec_inv_qr_cfg', 'ec_inv_qr_requests', 'ec_inv_qr_files', 'ec_inv_directory',
             'ec_inv_rules', 'ec_inv_windows', 'ec_inv_alerts', 'ec_inv_prefs', 'ec_inv_log'],
     },
     connect: { item: 'saas-db-connect', tables: [] },

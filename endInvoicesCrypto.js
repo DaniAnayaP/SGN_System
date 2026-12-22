@@ -22,6 +22,7 @@ const PLAN = [
     { table: 'ec_inv_mail_req', label: 'mail', text: ['to_email', 'reply_email'], blind: [] }, // pieza 3: el correo del comercio y el correo donde la persona recibe la factura
     { table: 'ec_inv_wa_req', label: 'wa', text: ['to_phone', 'reply_email'], blind: [] }, // pieza 6: el WhatsApp del comercio y el correo donde la persona recibe la factura (lo que va por WhatsApp de SGN)
     { table: 'ec_inv_team_cfg', label: 'team', text: ['co_name', 'co_rfc', 'co_zip'], blind: [] }, // pieza 5: los datos de la razón social de la empresa (nombre, RFC y CP) que comparte con su equipo
+    { table: 'ec_inv_qr_requests', label: 'qr', text: ['rfc', 'name', 'zip', 'email', 'uuid'], blind: [{ col: 'uuid_idx', from: 'uuid', scope: 'qruuid', by: 'client_id' }] }, // pieza 4: lo que la persona pidió por el QR de un ticket (RFC, nombre, CP, correo) y el UUID de lo entregado; el índice ciego del UUID es por comercio
     { table: 'ec_inv_csf_versions', label: 'csf', text: ['data'], blind: [{ col: 'data_idx', from: 'data', scope: 'csf', norm: csfDb.canonText }] }, // el registro de la constancia: todos sus datos (JSON) y la huella ciega de su contenido
     { table: 'ec_inv_projects', label: 'projects', text: ['name', 'note'], blind: [{ col: 'name_key', from: 'name', scope: 'project', norm: iv.merchantKey }] }, // Proyectos (2026-12-22): su nombre y su nota; la llave ciega del nombre es única por persona y empresa
     { table: 'ec_inv_trips', label: 'trips', text: ['name', 'note'], blind: [{ col: 'name_key', from: 'name', scope: 'trip', norm: iv.merchantKey }] }, // Viajes: su nombre y su nota; la llave ciega del nombre es única por proyecto
@@ -30,6 +31,7 @@ const PLAN = [
 const FILES = 'ec_inv_files';
 const CSF_T = 'ec_inv_csf_versions'; // sus archivos (columna `file`, llave en `enc_kid`) y los que esperan en ec_inv_csf_pending (no se rotan: duran 15 minutos, se borran)
 const CSF_P = 'ec_inv_csf_pending';
+const QR_F = 'ec_inv_qr_files'; // pieza 4: el XML y el PDF que entregó un comercio (llave en `enc_kid`; llave primaria compuesta request_id + kind)
 
 module.exports = function createEndInvoicesCrypto(db, { fc, AAD, say = (line) => console.log(line) }) {
     let last = { at: '', sealed: 0, resealed: 0, files: 0, plainFiles: 0, errors: 0, scrubbed: false, skipped: '' };
@@ -44,6 +46,7 @@ module.exports = function createEndInvoicesCrypto(db, { fc, AAD, say = (line) =>
         }
         db.prepare(`SELECT DISTINCT enc_kid AS k FROM ${FILES} WHERE enc_kid <> ''`).all().forEach((r) => kids.add(r.k));
         db.prepare(`SELECT DISTINCT enc_kid AS k FROM ${CSF_T} WHERE file IS NOT NULL AND enc_kid <> ''`).all().forEach((r) => kids.add(r.k));
+        db.prepare(`SELECT DISTINCT enc_kid AS k FROM ${QR_F} WHERE enc_kid <> ''`).all().forEach((r) => kids.add(r.k));
         return [...kids].filter((k) => !fc.knows(k));
     }
 
@@ -60,7 +63,8 @@ module.exports = function createEndInvoicesCrypto(db, { fc, AAD, say = (line) =>
         }
         const files = fc.ready() ? db.prepare(`SELECT COUNT(*) AS n FROM ${FILES} WHERE enc_kid <> ?`).get(fc.kid()).n : db.prepare(`SELECT COUNT(*) AS n FROM ${FILES} WHERE enc_kid = ''`).get().n;
         const csfFiles = fc.ready() ? db.prepare(`SELECT COUNT(*) AS n FROM ${CSF_T} WHERE file IS NOT NULL AND enc_kid <> ?`).get(fc.kid()).n : 0;
-        byTable.files = files + csfFiles; total += files + csfFiles;
+        const qrFiles = fc.ready() ? db.prepare(`SELECT COUNT(*) AS n FROM ${QR_F} WHERE enc_kid <> ?`).get(fc.kid()).n : 0;
+        byTable.files = files + csfFiles + qrFiles; total += files + csfFiles + qrFiles;
         return { total, byTable };
     }
 
@@ -78,13 +82,13 @@ module.exports = function createEndInvoicesCrypto(db, { fc, AAD, say = (line) =>
         for (const b of plan.blind) {
             const want = b.norm(plain[b.from]);
             if (want === '') { if (r[b.col] !== '') sets[b.col] = ''; continue; }
-            if (!fc.blindIsCurrent(r[b.col])) sets[b.col] = fc.blind(`p${r.person_id}|${b.scope}`, want);
+            if (!fc.blindIsCurrent(r[b.col])) sets[b.col] = fc.blind(b.by === 'client_id' ? `c${r.client_id}|${b.scope}` : `p${r.person_id}|${b.scope}`, want); // por persona (lo de siempre) o, en los comercios, por cliente
         }
         const names = Object.keys(sets);
         if (names.length) db.prepare(`UPDATE ${plan.table} SET ${names.map((n) => `${n} = ?`).join(', ')} WHERE id = ?`).run(...names.map((n) => sets[n]), r.id);
     }
     function migrateTable(plan, stats) {
-        const cols = ['id', ...(plan.blind.length ? ['person_id'] : []), ...plan.text, ...plan.blind.map((b) => b.col)]; // person_id solo hace falta para las llaves ciegas (la tabla de las empresas no lo tiene)
+        const cols = ['id', ...(plan.blind.length ? [plan.blind[0].by === 'client_id' ? 'client_id' : 'person_id'] : []), ...plan.text, ...plan.blind.map((b) => b.col)]; // person_id solo hace falta para las llaves ciegas (la tabla de las empresas no lo tiene)
         let lastId = 0;
         for (;;) {
             const rows = db.prepare(`SELECT ${cols.join(', ')} FROM ${plan.table} WHERE id > ? ORDER BY id LIMIT ${BATCH}`).all(lastId);
@@ -126,6 +130,23 @@ module.exports = function createEndInvoicesCrypto(db, { fc, AAD, say = (line) =>
         }
     }
 
+    // Los archivos que entregaron los comercios (pieza 4): se vuelven a cerrar con la llave de ahora (AAD = tabla|tipo|id de la solicitud)
+    function migrateQrFiles(stats) {
+        const todo = db.prepare(`SELECT request_id, kind, enc_kid FROM ${QR_F} WHERE enc_kid <> ? ORDER BY request_id, kind`).all(fc.kid());
+        for (const t of todo) {
+            try {
+                db.transaction(() => {
+                    const row = db.prepare(`SELECT data FROM ${QR_F} WHERE request_id = ? AND kind = ?`).get(t.request_id, t.kind);
+                    const aad = AAD(QR_F, t.kind, t.request_id);
+                    const raw = Buffer.from(row.data);
+                    const plain = t.enc_kid === '' ? raw : fc.openBuf(raw, aad);
+                    db.prepare(`UPDATE ${QR_F} SET data = ?, enc_kid = ? WHERE request_id = ? AND kind = ?`).run(fc.sealBuf(plain, aad), fc.kid(), t.request_id, t.kind);
+                })();
+                stats.files += 1;
+            } catch { stats.errors += 1; }
+        }
+    }
+
     // Al arrancar. Devuelve el resumen (también queda en `status().last`).
     function boot() {
         const stats = { at: new Date().toISOString(), sealed: 0, resealed: 0, files: 0, plainFiles: 0, errors: 0, scrubbed: false, skipped: '' };
@@ -146,7 +167,7 @@ module.exports = function createEndInvoicesCrypto(db, { fc, AAD, say = (line) =>
         // SQLite no borra lo viejo al reescribir: con «secure_delete» lo que se libera se llena de ceros, así el dato en claro no se queda en páginas sueltas del archivo
         const secureBefore = db.pragma('secure_delete', { simple: true });
         db.pragma('secure_delete = ON');
-        try { PLAN.forEach((plan) => migrateTable(plan, stats)); migrateFiles(stats); migrateCsfFiles(stats); } finally { db.pragma(`secure_delete = ${secureBefore ? 'ON' : 'OFF'}`); }
+        try { PLAN.forEach((plan) => migrateTable(plan, stats)); migrateFiles(stats); migrateCsfFiles(stats); migrateQrFiles(stats); } finally { db.pragma(`secure_delete = ${secureBefore ? 'ON' : 'OFF'}`); }
         // Si había datos en claro: se vacía el diario (WAL) y se reconstruye el archivo para que no quede ninguna copia vieja en claro (solo la primera vez)
         if (stats.sealed > 0 || stats.plainFiles > 0) {
             try { db.pragma('wal_checkpoint(TRUNCATE)'); db.exec('VACUUM'); db.pragma('wal_checkpoint(TRUNCATE)'); stats.scrubbed = true; } catch { stats.errors += 1; }

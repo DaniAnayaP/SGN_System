@@ -164,6 +164,10 @@ const TABLES = {
     ec_inv_team_cfg: { action: WIPE, group: 'captures' },
     ec_inv_team_members: { action: WIPE, group: 'captures' },
     ec_inv_team_nudges: { action: WIPE, group: 'captures' },
+    ec_inv_qr_cfg: { action: WIPE, group: 'captures' }, // pieza 4 (comercios con SGN): si cada comercio activó «Facturar por QR»
+    ec_inv_qr_requests: { action: WIPE, group: 'captures' }, // las solicitudes de factura por el QR de un ticket
+    ec_inv_qr_files: { action: WIPE, group: 'captures' }, // lo que entregó cada comercio (XML y PDF)
+    ec_inv_directory: { action: WIPE, group: 'captures' }, // el directorio compartido de comercios (solo datos públicos del comercio)
     // UMBRAL · «Probar mes de prueba» y «Contratar» (Daniel, 2026-12-15): el precio, los días de prueba y el «cómo se paga» de cada servicio los captura el equipo de SGN (CONFIGURACIÓN: se conserva); lo que hizo cada persona
     // (cuándo empezó su prueba, su solicitud de contratar y hasta qué fecha quedó contratada) son CAPTURAS de la persona: se van con su cuenta.
     umbral_service_settings: { action: KEEP, group: 'saasTeam' },
