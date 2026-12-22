@@ -241,7 +241,7 @@ async function doPublishDrafts() {
         const parts = [`<strong>${esc(t('admin.frsBulkDone', { n: fmtNumber(out.published) }))}</strong>`];
         if (skipped.length) parts.push(`<span class="fe-bad">${esc(t('admin.frsBulkSkipped', { n: fmtNumber(skipped.reduce((s, [, n]) => s + n, 0)) }))}</span><ul>${skipped.map(([code, n]) => `<li>${esc(`${explainCode(code)} (${n})`)}</li>`).join('')}</ul>`);
         if (out.more) parts.push(`<span>${esc(t('admin.frsBulkMore'))}</span>`);
-        box.innerHTML = parts.join(''); box.hidden = false;
+        box.innerHTML = parts.join(' '); box.hidden = false;
         Dashboard.showToast(t('admin.frsBulkDone', { n: fmtNumber(out.published) }), 'success');
     } catch (err) { await failed(err); }
 }
@@ -280,7 +280,7 @@ function showImportResult(out) {
         parts.push(`<span class="fe-bad">${esc(t('admin.frsImportErrors', { n: fmtNumber(out.errorCount) }))}</span><ul>${(out.errors || []).slice(0, 12).map((e) => `<li>${esc(t('admin.frsImportRowErr', { row: e.row, msg: explainCode(e.code) }))}</li>`).join('')}</ul>`);
     }
     if (out.created) parts.push(`<span>${esc(t('admin.frsImportReview'))}</span>`);
-    box.innerHTML = parts.join('');
+    box.innerHTML = parts.join(' ');
     box.hidden = !parts.length;
 }
 async function importFile(file) {

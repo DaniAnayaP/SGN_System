@@ -195,6 +195,8 @@ window.MiFrases = function MiFrases(H) {
         K.base = K.home ? 'ok' : 'err'; repaint();
     }
     function repaint() { if (live()) H.render(); }
+    // el lector abierto SÍ se repinta (live() lo excluye a propósito: lo de las listas no debe tocarlo)
+    function repaintOpen() { if (S.view === 'frases' && !S.modal) H.render(); }
 
     const facetKey = (door) => `${door}|${L()}`;
     async function loadFacet(door) {
@@ -241,12 +243,12 @@ window.MiFrases = function MiFrases(H) {
         try {
             const out = await H.api('GET', `/frases/${id}?lang=${L()}`);
             if (seq !== K.seq) return;
-            cachePut('entries', `${id}.${L()}`, out.entry); K.reader = { ...out.entry, saved: flagOf(id, out.entry.saved) }; repaint();
+            cachePut('entries', `${id}.${L()}`, out.entry); K.reader = { ...out.entry, saved: flagOf(id, out.entry.saved) }; repaintOpen();
         } catch (e) {
             if (seq !== K.seq || bad(e, true)) return;
             const c = cacheGet('entries', `${id}.${L()}`);
-            if (c) { K.reader = { ...c, saved: flagOf(id, c.saved) }; K.offlineShown = true; repaint(); return; }
-            K.reader = { id, error: e && e.code === 'NOT_FOUND' ? T('fr_e_NOT_FOUND') : e && e.code === 'OFFLINE' ? H.T('offline') : T('fr_load_err') }; repaint();
+            if (c) { K.reader = { ...c, saved: flagOf(id, c.saved) }; K.offlineShown = true; repaintOpen(); return; }
+            K.reader = { id, error: e && e.code === 'NOT_FOUND' ? T('fr_e_NOT_FOUND') : e && e.code === 'OFFLINE' ? H.T('offline') : T('fr_load_err') }; repaintOpen();
         }
     }
     const closeReader = () => { K.seq += 1; K.reader = null; K.readerId = 0; H.render(); };
@@ -286,7 +288,7 @@ window.MiFrases = function MiFrases(H) {
                 } catch (e) {
                     if (e && (e.code === 'OFFLINE' || e.code === 'FRASES_OFF' || e.code === 'UNAUTHENTICATED' || e.code === 'SESSION_LOCKED' || e.code === 'MUST_CHANGE_PIN' || e.code === 'RATE_LIMIT')) { if (e.code !== 'OFFLINE' && e.code !== 'RATE_LIMIT') bad(e, true); break; }
                     K.queue.items.shift(); saveQueue();
-                    if (e && e.code === 'LIMIT' && it.on) { patchFlag(it.id, false); H.toast(T('fr_e_LIMIT')); repaint(); }
+                    if (e && e.code === 'LIMIT' && it.on) { patchFlag(it.id, false); H.toast(T('fr_e_LIMIT')); repaintOpen(); }
                 }
             }
         } finally { K.syncing = false; }

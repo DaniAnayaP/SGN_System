@@ -15027,6 +15027,9 @@ body.dark-mode .upd-pill-reverted{ color: #ff9b94; border-color: #ff9b94; }
 /* ---- Frases (2026-12-22): catálogo y autores de UMBRAL › Frases › Administración ---- */
 .fr-cards{ grid-template-columns: repeat(5, minmax(7rem, 1fr)); }
 .fr-kinds{ grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#fr-edit-view .fe-form{ grid-template-columns: minmax(0, 1fr); } /* sin esto la columna única se ensancha al contenido y en celular el formulario se sale de la pantalla */
+#fr-edit-view .fe-sec{ min-width: 0; }
+#fr-edit-view .fe-level{ min-width: 0; overflow-wrap: anywhere; }
 .fr-legal-review{ color: #B45309; font-weight: 600; }
 .fr-lawyer{ font-style: italic; }
 .fr-more{ display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
@@ -15048,6 +15051,10 @@ body.dark-mode .upd-pill-reverted{ color: #ff9b94; border-color: #ff9b94; }
 }
 @media (max-width: 640px){
     .fr-kinds{ grid-template-columns: 1fr; }
+    #fr-edit-view .tp-row2{ grid-template-columns: minmax(0, 1fr); }
+    #fr-edit-view .admin-field{ min-width: 0; }
+    #fr-edit-view select, #fr-edit-view input, #fr-edit-view textarea{ max-width: 100%; box-sizing: border-box; }
+    #fr-edit-view .admin-form-actions{ flex-wrap: wrap; }
     #fr-edit-view .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
     #fr-edit-view textarea, #fr-edit-view input, #fr-edit-view select, #fr-search, #fa-search, .exp-panel input, .exp-panel textarea, .exp-panel select{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
 }
