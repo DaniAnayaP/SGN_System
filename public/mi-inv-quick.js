@@ -53,7 +53,7 @@ const TXT = {
         m_iq_complete: 'Abre el gasto para revisar lo que se puso solo.', m_iq_complete_e: 'Revisas que «Comida» sea correcto y tocas «Todo bien».',
         m_iq_back: 'Regresa sin guardar cambios.', m_iq_back_e: 'Quieres revisarlo en otro momento.',
         m_iq_ok: 'Confirma que los datos están bien y quita la marca «Por completar».', m_iq_ok_e: 'Todo se puso bien solo: un toque y listo.',
-        m_iq_change: 'Abre el formulario completo para cambiar más datos. Al guardar, el gasto queda completo.', m_iq_change_e: 'Quieres anotar el folio o la fecha de otro día.',
+        m_iq_change: 'Abre el formulario completo para cambiar más datos. Al guardar, el gasto queda completo.', m_iq_change_e: 'Compraste ayer y quieres cambiar la fecha, o agregar una nota.',
         m_iq_wopt: 'Elige la respuesta para este gasto.', m_iq_wopt_e: 'Era una compra de gasolina.',
         m_iq_wnext: 'Pasa a la siguiente pregunta; en la última guarda el gasto como completo.', m_iq_wnext_e: 'Todo estaba bien como se puso: tocas «Sigue» tres veces.',
         m_iq_wskip: 'Deja este gasto para después y pasa al siguiente.', m_iq_wskip_e: 'No recuerdas qué fue ese gasto.',
@@ -92,7 +92,7 @@ const TXT = {
         m_iq_complete: 'Opens the expense so you can review what was filled in for you.', m_iq_complete_e: 'You check that “Food” is right and tap “All good”.',
         m_iq_back: 'Goes back without saving changes.', m_iq_back_e: 'You want to review it another time.',
         m_iq_ok: 'Confirms the details are right and removes the “To complete” mark.', m_iq_ok_e: 'Everything filled in right: one tap and done.',
-        m_iq_change: 'Opens the full form to change more details. When you save, the expense is complete.', m_iq_change_e: 'You want to add the receipt number or the date of another day.',
+        m_iq_change: 'Opens the full form to change more details. When you save, the expense is complete.', m_iq_change_e: 'You bought it yesterday and want to change the date, or add a note.',
         m_iq_wopt: 'Choose the answer for this expense.', m_iq_wopt_e: 'It was a gas purchase.',
         m_iq_wnext: 'Goes to the next question; on the last one it saves the expense as complete.', m_iq_wnext_e: 'Everything was right: you tap “Next” three times.',
         m_iq_wskip: 'Leaves this expense for later and goes to the next one.', m_iq_wskip_e: 'You do not remember what that expense was.',
@@ -109,7 +109,7 @@ window.MiInvQuick = function MiInvQuick(X) {
     const W = { list: null, i: 0, step: 0, sel: null, loading: false, error: '', done: 0, busy: false, seq: 0 };
 
     const count = () => Number(I.summary && I.summary.incomplete) || 0;
-    const canQuick = () => X.personalEntities().length > 0;
+    const canQuick = () => (!I.scope || I.scope === 'all' || I.scope === 'personal') && !I.scopeEnt && X.personalEntities().length > 0; // solo en «Todo» o «Personal»: en «Mi negocio» o «Empresas», o viendo un solo RFC, el botón de siempre abre el formulario completo de ese ámbito
     const owns = () => I.page === 'qkc' || I.page === 'qkw';
     const typing = () => I.page === 'qkc';
     const focusId = (id) => { const el = document.getElementById(id); if (el) el.focus(); };
