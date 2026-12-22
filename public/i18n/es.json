@@ -948,7 +948,10 @@
     "chkReglasAbbr1": "Reglas checador",
     "chkMi": "Mi checador",
     "chkMiAbbr1": "Mi checador",
-    "saasChecador": "Checador"
+    "saasChecador": "Checador",
+    "saasChecadorAbbr1": "Checador",
+    "umbSvcChecador": "Checador",
+    "umbSvcChecadorAbbr1": "Checador"
   },
   "admin": {
     "invMailTitle": "Pedir facturas por correo",
@@ -4272,7 +4275,34 @@
     "priceErr_PERCENT": "El porcentaje debe ser un número de 0 a 100, con 2 decimales como máximo.",
     "priceFieldFinalMode": "Quién les cobra a los clientes finales",
     "priceFieldSgnPercent": "Porcentaje de SGN",
-    "statementLineCommission": "Comisión de SGN: {percent} de {base} cobrados por el negocio ({n} pagos)"
+    "statementLineCommission": "Comisión de SGN: {percent} de {base} cobrados por el negocio ({n} pagos)",
+    "chkAdmSubtitle": "Aquí SGN abre o cierra el servicio «Checador» para todos los negocios y personas. Solo se ven totales anónimos: nunca una persona, un negocio, una hora ni una ubicación.",
+    "chkAdmSwitchTitle": "Checador",
+    "chkAdmSwitchText": "Abre o cierra el Checador (RH › Checador, Mi checador y el servicio de Umbral y de la App). Cerrado (así empieza), nadie lo ve y no se guarda nada. Para abrirlo hace falta la llave de cifrado en el servidor.",
+    "chkAdmSwitchLocked": "No tienes el botón «Abrir o cerrar Checador» en tu árbol de accesos.",
+    "chkAdmOpen": "Abierto",
+    "chkAdmClosed": "Cerrado",
+    "chkAdmOpenBtn": "Abrir Checador",
+    "chkAdmCloseBtn": "Cerrar Checador",
+    "chkAdmConfirmOpenTitle": "¿Abrir el Checador?",
+    "chkAdmConfirmOpenText": "Los negocios que lo tengan contratado y sus personas empezarán a verlo. La ubicación se guarda cifrada y solo con el permiso de cada persona. [POR CONFIRMAR con el abogado: aviso de privacidad y reglas de horas]",
+    "chkAdmConfirmCloseTitle": "¿Cerrar el Checador?",
+    "chkAdmConfirmCloseText": "Nadie podrá checar ni verlo. Lo que ya se guardó se conserva.",
+    "chkAdmOpened": "Checador abierto.",
+    "chkAdmClosedToast": "Checador cerrado.",
+    "chkAdmKeyTitle": "Llave de cifrado",
+    "chkAdmKeyText": "Con ella se cifran la ubicación y las notas. Sin una llave buena no se puede abrir el servicio. Aquí nunca se muestra ni se guarda: se pone en el servidor.",
+    "chkAdmKeyOk": "Lista",
+    "chkAdmKeyMissing": "Falta (CHECADOR_ENC_KEY)",
+    "chkAdmKeyBad": "No sirve (debe ser de 32 bytes en base64)",
+    "chkAdmTableNote": "Totales anónimos de todo el sistema. Sin nombres de negocios ni de personas, sin horas y sin ubicaciones.",
+    "chkAdmCancel": "Cancelar",
+    "chkAdmNoLeaf": "Tu árbol de accesos no tiene este botón.",
+    "chkAdmErr_FORBIDDEN": "No tienes permiso para hacer esto.",
+    "chkAdmErr_RATE_LIMIT": "Demasiadas acciones seguidas. Espera un momento.",
+    "chkAdmErr_CHK_KEY_MISSING": "No se puede abrir: falta la llave de cifrado (CHECADOR_ENC_KEY) en el servidor.",
+    "chkAdmErr_CHK_KEY_BAD": "No se puede abrir: la llave de cifrado no sirve; debe ser de 32 bytes en base64.",
+    "chkAdmErr_default": "No se pudo completar. Inténtalo de nuevo."
   },
   "business": {
     "usersTitle": "Usuarios",
@@ -16888,7 +16918,12 @@
     "chkUmbralCode": "Generar código",
     "chkUmbralUnlink": "Quitar la liga",
     "chkUmbralUnlinkAsk": "¿Quitar la liga con tu Umbral? Tus checadas se conservan en tu negocio.",
-    "chkUmbralCodeText": "Tu código (vale {min} min):"
+    "chkUmbralCodeText": "Tu código (vale {min} min):",
+    "colChkAdmTotal": "Checadas en total",
+    "colChkAdmLast30": "Checadas en los últimos 30 días",
+    "colChkAdmPlaces": "Lugares de trabajo",
+    "colChkAdmShifts": "Turnos",
+    "colChkAdmRequests": "Solicitudes de tiempo libre"
   },
   "home": {
     "agAmount": "Monto cobrado",
@@ -30893,7 +30928,12 @@
     "chkTabPunch": { "what": "Pantalla para checar.", "example": "Aquí tocas Entrada o Salida." },
     "chkTabDays": { "what": "Tus checadas por día, con horas y etiquetas (Tarde, Extra, Fuera del lugar).", "example": "Revisas que ayer sí checaste tu salida." },
     "chkTabStats": { "what": "Tu análisis: horas trabajadas, tiempo extra, retardos y faltas de la semana o del mes.", "example": "Ves que llevas 38 h esta semana." },
-    "chkTabTime": { "what": "Tu tiempo extra y tu saldo de tiempo libre, y desde aquí pides un día libre a cambio.", "example": "Tienes 3 h de saldo y pides el viernes." }
+    "chkTabTime": { "what": "Tu tiempo extra y tu saldo de tiempo libre, y desde aquí pides un día libre a cambio.", "example": "Tienes 3 h de saldo y pides el viernes." },
+    "chk_adm_screen": { "what": "Aquí SGN abre o cierra el Checador para todos y revisa que la llave de cifrado esté lista. Solo se ven totales anónimos.", "example": "Abres el Checador cuando la llave esté lista." },
+    "chk_adm_switch": { "what": "El interruptor general del Checador. Cerrado (así empieza), nadie lo ve y no se guarda nada.", "example": "Estado: Cerrado." },
+    "chk_adm_switch_btn": { "what": "Abre o cierra el servicio. Pide confirmación y solo lo usa quien tiene el botón en su árbol. Para abrir hace falta la llave de cifrado.", "example": "Pulsas «Abrir Checador» y confirmas." },
+    "chk_adm_key": { "what": "Dice si la llave de cifrado del servidor está lista. Nunca se muestra la llave.", "example": "Llave: Lista." },
+    "chk_adm_table": { "what": "Totales de todo el sistema: checadas, lugares, turnos y solicitudes de tiempo libre. Sin nombres de negocios ni de personas, sin horas ni ubicaciones.", "example": "120 checadas · 4 lugares · 9 turnos." }
   },
   "activities": {
     "temperatura": {

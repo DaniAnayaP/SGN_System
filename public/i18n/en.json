@@ -948,7 +948,10 @@
     "chkReglasAbbr1": "Clock rules",
     "chkMi": "My time clock",
     "chkMiAbbr1": "My clock",
-    "saasChecador": "Time clock"
+    "saasChecador": "Time clock",
+    "saasChecadorAbbr1": "Time clock",
+    "umbSvcChecador": "Time clock",
+    "umbSvcChecadorAbbr1": "Clock"
   },
   "admin": {
     "invMailTitle": "Invoice requests by email",
@@ -4273,7 +4276,34 @@
     "priceErr_PERCENT": "The percentage must be a number from 0 to 100, with 2 decimals at most.",
     "priceFieldFinalMode": "Who charges the final customers",
     "priceFieldSgnPercent": "SGN’s percentage",
-    "statementLineCommission": "SGN’s commission: {percent} of {base} collected by the business ({n} payments)"
+    "statementLineCommission": "SGN’s commission: {percent} of {base} collected by the business ({n} payments)",
+    "chkAdmSubtitle": "Here SGN opens or closes the time clock service for every business and person. Only anonymous totals are shown: never a person, a business, a time or a location.",
+    "chkAdmSwitchTitle": "Time clock",
+    "chkAdmSwitchText": "Opens or closes the time clock (HR › Time clock, My time clock, and the service in Umbral and the App). Closed (the way it starts), nobody sees it and nothing is saved. To open it the encryption key must be set on the server.",
+    "chkAdmSwitchLocked": "You do not have the “Open or close the time clock” button in your access tree.",
+    "chkAdmOpen": "Open",
+    "chkAdmClosed": "Closed",
+    "chkAdmOpenBtn": "Open the time clock",
+    "chkAdmCloseBtn": "Close the time clock",
+    "chkAdmConfirmOpenTitle": "Open the time clock?",
+    "chkAdmConfirmOpenText": "Businesses that have it contracted and their people will start to see it. The location is saved encrypted and only with each person’s permission. [TO BE CONFIRMED with the lawyer: privacy notice and hours rules]",
+    "chkAdmConfirmCloseTitle": "Close the time clock?",
+    "chkAdmConfirmCloseText": "Nobody will be able to clock in or see it. What was already saved is kept.",
+    "chkAdmOpened": "Time clock opened.",
+    "chkAdmClosedToast": "Time clock closed.",
+    "chkAdmKeyTitle": "Encryption key",
+    "chkAdmKeyText": "It encrypts locations and notes. Without a good key the service cannot be opened. It is never shown or stored here: it is set on the server.",
+    "chkAdmKeyOk": "Ready",
+    "chkAdmKeyMissing": "Missing (CHECADOR_ENC_KEY)",
+    "chkAdmKeyBad": "Not valid (it must be 32 bytes in base64)",
+    "chkAdmTableNote": "Anonymous totals for the whole system. No business names, no people, no times, no locations.",
+    "chkAdmCancel": "Cancel",
+    "chkAdmNoLeaf": "Your access tree does not have this button.",
+    "chkAdmErr_FORBIDDEN": "You do not have permission to do this.",
+    "chkAdmErr_RATE_LIMIT": "Too many actions in a row. Wait a moment.",
+    "chkAdmErr_CHK_KEY_MISSING": "It cannot be opened: the encryption key (CHECADOR_ENC_KEY) is missing on the server.",
+    "chkAdmErr_CHK_KEY_BAD": "It cannot be opened: the encryption key is not valid; it must be 32 bytes in base64.",
+    "chkAdmErr_default": "It could not be completed. Try again."
   },
   "business": {
     "usersTitle": "Users",
@@ -16888,7 +16918,12 @@
     "chkUmbralCode": "Generate code",
     "chkUmbralUnlink": "Remove the link",
     "chkUmbralUnlinkAsk": "Remove the link with your Umbral? Your clock-ins are kept in your business.",
-    "chkUmbralCodeText": "Your code (valid {min} min):"
+    "chkUmbralCodeText": "Your code (valid {min} min):",
+    "colChkAdmTotal": "Clock-ins in total",
+    "colChkAdmLast30": "Clock-ins in the last 30 days",
+    "colChkAdmPlaces": "Workplaces",
+    "colChkAdmShifts": "Shifts",
+    "colChkAdmRequests": "Time-off requests"
   },
   "home": {
     "agAmount": "Amount charged",
@@ -30893,7 +30928,12 @@
     "chkTabPunch": { "what": "Screen to clock.", "example": "Here you tap Clock in or out." },
     "chkTabDays": { "what": "Your clock-ins per day, with hours and tags (Late, Overtime, Outside the place).", "example": "You check that you did clock out yesterday." },
     "chkTabStats": { "what": "Your analysis: hours worked, overtime, late arrivals and absences of the week or month.", "example": "You see you have 38 h this week." },
-    "chkTabTime": { "what": "Your overtime and time-off balance, and from here you ask for a day off in exchange.", "example": "You have a 3 h balance and ask for Friday." }
+    "chkTabTime": { "what": "Your overtime and time-off balance, and from here you ask for a day off in exchange.", "example": "You have a 3 h balance and ask for Friday." },
+    "chk_adm_screen": { "what": "Here SGN opens or closes the time clock for everyone and checks that the encryption key is ready. Only anonymous totals are shown.", "example": "You open the time clock once the key is ready." },
+    "chk_adm_switch": { "what": "The general switch of the time clock. Closed (the way it starts), nobody sees it and nothing is saved.", "example": "Status: Closed." },
+    "chk_adm_switch_btn": { "what": "Opens or closes the service. It asks for confirmation and only works for whoever has the button in their tree. Opening needs the encryption key.", "example": "You tap “Open the time clock” and confirm." },
+    "chk_adm_key": { "what": "Tells whether the server’s encryption key is ready. The key itself is never shown.", "example": "Key: Ready." },
+    "chk_adm_table": { "what": "Totals for the whole system: clock-ins, places, shifts and time-off requests. No business or people names, no times, no locations.", "example": "120 clock-ins · 4 places · 9 shifts." }
   },
   "activities": {
     "temperatura": {

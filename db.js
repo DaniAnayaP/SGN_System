@@ -15589,6 +15589,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-invoices', apartadoId: 'tabla',
         columns: ['month', 'people', 'entities', 'expenses', 'open', 'overdue', 'invoiced', 'problem', 'noInvoice', 'files', 'size'],
     },
+    // Checador (2026-12-22): la fila de totales anónimos de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
+    'checador-saas': {
+        screenItemId: 'saas-checador', apartadoId: 'tabla',
+        columns: ['total', 'last30', 'places', 'shifts', 'requests'],
+    },
     // Aprender en Mi cartera (pieza 3, 2026-12-12): la tabla de totales anónimos por mes de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
     'aprender-mi-cartera': {
         screenItemId: 'saas-learn', apartadoId: 'tabla',
