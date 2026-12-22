@@ -640,6 +640,13 @@
       "submenu": []
     }
   ],
+  "blankApartados": {
+    "_nota": "En estas áreas, un apartado con lista vacía en areaOverrides queda SIN pantallas (como en la barra lateral): los árboles y el catálogo del servidor no le ponen las de relleno de la plantilla (Cat 1, Ope 1, Pedir alta de código, Reglas de Orden…). Para otra área, agrégala aquí con sus apartados.",
+    "analysis/an-registros": ["cat-catalogos", "cat-operaciones", "cat-gestion", "cat-admin"],
+    "analysis/an-centralizados": ["cat-catalogos", "cat-operaciones", "cat-gestion", "cat-admin"],
+    "analysis/an-especificos": ["cat-catalogos", "cat-operaciones", "cat-gestion", "cat-admin"],
+    "analysis/an-compartidos": ["cat-catalogos", "cat-operaciones", "cat-gestion", "cat-admin"]
+  },
   "areaOverrides": {
     "analysis/an-registros": {
       "cat-catalogos": [],
@@ -2479,6 +2486,52 @@
             { "id": "iconPin", "labelKey": "main.pinColumns", "permissionOnly": true },
             { "id": "iconVisibility", "labelKey": "main.columnVisibility", "permissionOnly": true },
             { "id": "iconHistory", "labelKey": "main.changeHistory", "permissionOnly": true },
+            { "id": "iconLegend", "labelKey": "main.columnLegendBtn", "permissionOnly": true },
+            { "id": "iconFilter", "labelKey": "main.filterToggle", "permissionOnly": true },
+            { "id": "iconFilterClear", "labelKey": "main.filterClearBtn", "permissionOnly": true },
+            { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
+            { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
+            { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
+            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true }
+          ]
+        },
+        {
+          "id": "cat-operaciones-centro-dist-activos-por-colocar", "labelKey": "menu.opCentroDistActivosPorColocar", "abbrKeys": ["menu.opCentroDistActivosPorColocarAbbr1", "menu.opCentroDistActivosPorColocarAbbr2"], "icon": "bx-location-plus", "href": "OpCentroDistActivosPorColocar.html",
+          "submenu": [
+            {
+              "id": "class-control-interno", "labelKey": "menu.classControlInterno", "isClassification": true,
+              "submenu": [
+                { "id": "colSysEmpresa", "labelKey": "main.colSysEmpresa", "permissionOnly": true },
+                { "id": "colSysArea", "labelKey": "main.colSysArea", "permissionOnly": true },
+                { "id": "colSysModulo", "labelKey": "main.colSysModulo", "permissionOnly": true },
+                { "id": "colSysPantalla", "labelKey": "main.colSysPantalla", "permissionOnly": true },
+                { "id": "colSysCentroCostos", "labelKey": "main.colSysCentroCostos", "permissionOnly": true },
+                { "id": "colSysFecha", "labelKey": "main.colSysFecha", "permissionOnly": true },
+                { "id": "colSysDiaNum", "labelKey": "main.colSysDiaNum", "permissionOnly": true },
+                { "id": "colSysDiaTexto", "labelKey": "main.colSysDiaTexto", "permissionOnly": true },
+                { "id": "colSysMesNum", "labelKey": "main.colSysMesNum", "permissionOnly": true },
+                { "id": "colSysMesTexto", "labelKey": "main.colSysMesTexto", "permissionOnly": true },
+                { "id": "colSysAnio", "labelKey": "main.colSysAnio", "permissionOnly": true },
+                { "id": "colSysSemana", "labelKey": "main.colSysSemana", "permissionOnly": true },
+                { "id": "colSysHora", "labelKey": "main.colSysHora", "permissionOnly": true }
+              ]
+            },
+            { "id": "colApcCodigo", "labelKey": "main.colApcCodigo", "permissionOnly": true },
+            { "id": "colApcTipo", "labelKey": "main.colApcTipo", "permissionOnly": true },
+            { "id": "colApcModelo", "labelKey": "main.colApcModelo", "permissionOnly": true },
+            { "id": "colApcSerie", "labelKey": "main.colApcSerie", "permissionOnly": true },
+            { "id": "colApcClasificacion", "labelKey": "main.colApcClasificacion", "permissionOnly": true },
+            { "id": "colApcMedidas", "labelKey": "main.colApcMedidas", "permissionOnly": true },
+            { "id": "colApcEstado", "labelKey": "main.colApcEstado", "permissionOnly": true },
+            { "id": "colApcListoDesde", "labelKey": "main.colApcListoDesde", "permissionOnly": true },
+            { "id": "colApcDias", "labelKey": "main.colApcDias", "permissionOnly": true }
+          ],
+          "iconsSubmenu": [
+            { "id": "iconZoomOut", "labelKey": "main.decreaseFontSize", "permissionOnly": true },
+            { "id": "iconZoomIn", "labelKey": "main.increaseFontSize", "permissionOnly": true },
+            { "id": "iconPin", "labelKey": "main.pinColumns", "permissionOnly": true },
+            { "id": "iconVisibility", "labelKey": "main.columnVisibility", "permissionOnly": true },
             { "id": "iconLegend", "labelKey": "main.columnLegendBtn", "permissionOnly": true },
             { "id": "iconFilter", "labelKey": "main.filterToggle", "permissionOnly": true },
             { "id": "iconFilterClear", "labelKey": "main.filterClearBtn", "permissionOnly": true },

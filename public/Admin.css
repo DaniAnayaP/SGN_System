@@ -15030,6 +15030,32 @@ body.dark-mode .upd-pill-reverted{ color: #ff9b94; border-color: #ff9b94; }
     #tp-edit-view textarea, #tp-edit-view input, #tp-edit-view select, .tp-settings input, .fe-filters select{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
 }
 
+/* ===== Operaciones › Activos por colocar (2026-12-23): lista de solo lectura de lo que ya puede (o todavía no) colocarse en el Layout del sitio ===== */
+.apc-head{ margin: 0 0 0.6rem; }
+.apc-intro{ margin: 0; max-width: 62rem; font-size: 0.85rem; line-height: 1.45; color: var(--color-text-secondary); }
+.apc-site{ margin: 0.35rem 0 0; font-size: 0.85rem; font-weight: 600; }
+.apc-notice{ display: flex; gap: 0.6rem; align-items: flex-start; margin: 0.5rem 0 0.75rem; padding: 0.7rem 0.9rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-surface); font-size: 0.85rem; line-height: 1.4; }
+.apc-notice[hidden]{ display: none; }
+.apc-notice > i{ flex: none; font-size: 1.25rem; }
+.apc-notice p{ margin: 0 0 0.4rem; }
+.apc-tabs .ss-tab i{ font-size: 1rem; }
+.apc-chip{ --apc-hue: #8a7b91; display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; font-weight: 600; line-height: 1.25; padding: 0.15rem 0.65rem; border-radius: 999px; background: color-mix(in srgb, var(--apc-hue) 16%, transparent); color: color-mix(in srgb, var(--apc-hue) 75%, var(--color-text-primary, #2a1b30)); }
+.apc-chip i{ font-size: 1rem; color: var(--apc-hue); }
+.apc-chip-ready{ --apc-hue: #1d7f55; }
+.apc-chip-missing, .apc-chip-dims{ --apc-hue: #b7791f; }
+.apc-chip-auth, .apc-chip-editing{ --apc-hue: #5a6fa8; }
+.apc-days{ display: inline-flex; align-items: center; gap: 0.3rem; }
+.apc-days.is-late{ font-weight: 700; color: #b7791f; }
+.apc-kind{ font-size: 0.72rem; color: var(--color-text-secondary); }
+.apc-actions{ white-space: nowrap; }
+.apc-place-btn, .apc-alta-btn{ display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; margin-right: 0.35rem; }
+.apc-place-btn.is-locked, .apc-alta-btn.is-locked{ opacity: 0.55; cursor: not-allowed; }
+.apc-place-btn.is-locked::after, .apc-alta-btn.is-locked::after{ content: "\1F512"; font-size: 0.72rem; }
+@media (max-width: 640px){
+    .apc-place-btn, .apc-alta-btn{ min-height: 2.5rem; }
+    .apc-tabs .ss-tab{ flex: 1 1 auto; justify-content: center; min-height: 2.5rem; }
+}
+
 /* ---- Frases (2026-12-22): catálogo y autores de UMBRAL › Frases › Administración ---- */
 .fr-cards{ grid-template-columns: repeat(5, minmax(7rem, 1fr)); }
 .fr-kinds{ grid-template-columns: repeat(3, minmax(0, 1fr)); }

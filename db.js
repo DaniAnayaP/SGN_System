@@ -4725,6 +4725,7 @@ const TABLE_GRANT_PATHS = {
     'relacion-envio': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-relacion-envio' },
     'alta-activos': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-alta-activos' },
     'calibraciones': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-calibraciones' },
+    'activos-por-colocar': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-activos-por-colocar' },
     'lecturas': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-lecturas' },
     'actividades-activos': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-gestion/cat-gestion-centro-dist-actividades-activos' },
     'mtto-preventivo': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-mtto-preventivo' },
@@ -5845,6 +5846,27 @@ function splitAnalysisAreasOnce() {
     // los planes que ahora traen algo de Análisis abren su departamento (como en la primera mudanza)
     db.prepare("SELECT DISTINCT plan_id AS id FROM plan_grants WHERE section_id = 'analysis'").all().forEach(({ id }) => { try { syncPlanModulesFromGrants(id); } catch (err) { console.error('[db] Análisis: no se pudo abrir el departamento en el plan', id, err.message); } });
     console.log(`[db] Análisis en dos áreas, Centralizados y Específicos (una vez): ${JSON.stringify(stats)}.`);
+}
+// Relación de Accesos (SaaS): las reglas que colgaban de apartados que Análisis ya no tiene (Catálogos, Operaciones, Gestión y Admin de relleno: «Pedir alta de código» y demás) se borran, y con ellas las del área vieja (an-area-supply-chain) que la mudanza
+// de 2026-12-08 no tocó (cuatro reglas de «Pedir alta de código» de la carga inicial de Códigos de TI). Son filas sin acceso en el árbol (el catálogo ya no las ofrece: ver blankApartados en menu.json). Una sola vez; no se toca nada más.
+const ANALYSIS_DEAD_RELATIONS_KEY = 'seed-analisis-relaciones-sin-nodo-v1';
+function dropDeadAnalysisAccessRelationsOnce() {
+    if (db.prepare('SELECT 1 FROM schema_migrations_data WHERE key = ?').get(ANALYSIS_DEAD_RELATIONS_KEY)) return;
+    const areas = ['an-area-supply-chain', 'an-registros', 'an-centralizados', 'an-especificos', 'an-compartidos'];
+    const apartados = ['cat-catalogos', 'cat-operaciones', 'cat-gestion', 'cat-admin'];
+    const like = [];
+    areas.forEach((area) => {
+        if (area === 'an-area-supply-chain') like.push(`analysis::${area}::%`); // el área vieja ya no existe: nada de ella tiene nodo
+        else apartados.forEach((cat) => { like.push(`analysis::${area}::${cat}`, `analysis::${area}::${cat}/%`); });
+    });
+    const where = like.map(() => '(access_key LIKE ? OR related_key LIKE ?)').join(' OR ');
+    const args = like.flatMap((l) => [l, l]);
+    const deleted = db.transaction(() => {
+        const n = db.prepare(`DELETE FROM access_relations WHERE ${where}`).run(...args).changes;
+        db.prepare('INSERT INTO schema_migrations_data (key) VALUES (?)').run(ANALYSIS_DEAD_RELATIONS_KEY);
+        return n;
+    })();
+    console.log(`[db] Análisis: ${deleted} regla(s) de la Relación de Accesos sin nodo en el árbol borradas (una vez).`);
 }
 // El botón «Crear registro» (colRegCrearAuth) es nuevo: quien ya tiene la pantalla Registros Información lo recibe en lo contratado (Solo ver + Ver y operar); quien lo use en su puesto o usuario lo decide el administrador desde el árbol.
 const REG_CREATE_BUTTON_SEED_KEY = 'seed-registros-crear-boton-v1';
@@ -9874,6 +9896,13 @@ function updateFixedAsset(id, clientId, patch, forTestAccount = false) {
 // de la empresa, no de la cuenta) y leen y escriben el Layout tal como está guardado (sin normalizar y sin cambiar su versión: lo que se sincroniza no es una edición de quien lo tenía abierto).
 function getFixedAssetAnyScope(id, clientId) {
     return db.prepare('SELECT * FROM fixed_assets WHERE id = ? AND client_id = ?').get(id, clientId);
+}
+// «Listo desde» (Operaciones › Activos por colocar, 2026-12-23): el día en que el activo quedó autorizado para usarse = la última autorización de USO aprobada (también las que se dio quien lo completó). Los activos de antes de la
+// autorización (sin solicitud) no tienen fecha propia: el servidor usa la de su alta. Devuelve Map(id del activo → 'AAAA-MM-DD HH:MM:SS' en UTC).
+function assetUseReadySinceMap(clientId) {
+    const out = new Map();
+    db.prepare("SELECT asset_id, MAX(resolved_at) AS at FROM asset_authorizations WHERE client_id = ? AND kind = 'use' AND status = 'approved' AND resolved_at IS NOT NULL GROUP BY asset_id").all(clientId).forEach((r) => out.set(r.asset_id, r.at));
+    return out;
 }
 function listFixedAssetsOfCenterAnyScope(clientId, costCenterId) {
     return db.prepare('SELECT * FROM fixed_assets WHERE client_id = ? AND cost_center_id = ? ORDER BY code_letter ASC, code_number ASC, id ASC').all(clientId, costCenterId);
@@ -13929,12 +13958,16 @@ const SCREEN_VISIBILITY_SEED_KEY = 'seed-screen-visibility-v1';
 // fallback área list for any department with no real named áreas.
 const GENERIC_AREA_IDS = ['area-1', 'area-2', 'area-3'];
 
-function categoriesForAreaServer(sectionId, areaId, categories, areaOverrides) {
-    const overrides = areaOverrides && areaOverrides[`${sectionId}/${areaId}`];
-    if (!overrides) return categories;
-    return categories.map((cat) => (
-        overrides[cat.id] && overrides[cat.id].length ? { ...cat, submenu: overrides[cat.id] } : cat
-    ));
+// blankApartados (menu.json): { "depto/área": [apartados] } — en esas áreas un apartado con la lista vacía en areaOverrides queda SIN pantallas (como en la barra lateral y en los árboles de PermissionTree.js) y ni siquiera es un nodo del catálogo.
+function categoriesForAreaServer(sectionId, areaId, categories, areaOverrides, blankApartados) {
+    const key = `${sectionId}/${areaId}`;
+    const overrides = areaOverrides && areaOverrides[key];
+    const blank = (blankApartados && blankApartados[key]) || [];
+    if (!overrides && !blank.length) return categories;
+    return categories.map((cat) => {
+        if (blank.includes(cat.id)) return { ...cat, submenu: (overrides && overrides[cat.id]) || [] };
+        return overrides && overrides[cat.id] && overrides[cat.id].length ? { ...cat, submenu: overrides[cat.id] } : cat;
+    }).filter((cat) => !(blank.includes(cat.id) && !(cat.submenu && cat.submenu.length)));
 }
 
 function seedScreenVisibilityGrants() {
@@ -13967,7 +14000,7 @@ function seedScreenVisibilityGrants() {
                     `).all(sectionId, itemId, sectionId);
                     if (!owners.length) continue;
 
-                    const categories = categoriesForAreaServer(sectionId, itemId, areaCategories, areaOverrides);
+                    const categories = categoriesForAreaServer(sectionId, itemId, areaCategories, areaOverrides, menuJson.blankApartados);
                     const submenuIds = categories.flatMap((cat) => (cat.submenu || []).map((pantalla) => `${cat.id}/${pantalla.id}`));
                     if (!submenuIds.length) continue;
 
@@ -17266,7 +17299,7 @@ function buildPlanTreeSections() {
             const deptAreaIds = areasByDept[s.id] ? areasByDept[s.id].map((a) => a.id) : GENERIC_AREA_IDS;
             const areaItems = deptAreaIds.map((areaId) => ({
                 id: areaId,
-                submenu: categoriesForAreaServer(s.id, areaId, areaCategories, areaOverrides),
+                submenu: categoriesForAreaServer(s.id, areaId, areaCategories, areaOverrides, menuJson.blankApartados),
             }));
             return { id: s.id, items: areaItems };
         }
@@ -17370,7 +17403,7 @@ function buildAccessCatalog() {
         areaDefs.forEach((a) => {
             const areaKey = T(s.id, a.id, null);
             add(areaKey, deptKey, 'area', a.labelKey || '', a.labelParams);
-            categoriesForAreaServer(s.id, a.id, areaCategories, areaOverrides).forEach((cat) => {
+            categoriesForAreaServer(s.id, a.id, areaCategories, areaOverrides, menuJson.blankApartados).forEach((cat) => {
                 const catKey = T(s.id, a.id, cat.id);
                 add(catKey, areaKey, 'apartado', cat.labelKey);
                 (cat.submenu || []).forEach((p) => {
@@ -25756,6 +25789,17 @@ function seedActividadesActivosGrants() {
     if (!aa) return;
     seedLeavesForScreenHolders(ACTIVIDADES_ACTIVOS_SEED_KEY, gestion, [aa.submenuPrefix], 'the Actividades Activos screen (Gestión)');
 }
+// Operaciones > Activos por colocar (2026-12-23): la pantalla (solo lectura; el botón abre el Layout, que pide sus propias hojas) la reciben, una sola vez, quienes ya tienen Alta Activos; su hoja «Formato de columnas»
+// solo en lo contratado, como las demás tablas. El administrador del cliente reparte la hoja nueva desde el árbol a quien deba verla.
+const ACTIVOS_POR_COLOCAR_SCREEN_SEED_KEY = 'seed-activos-por-colocar-pantalla-v1';
+const ACTIVOS_POR_COLOCAR_FORMAT_SEED_KEY = 'seed-activos-por-colocar-formato-v1';
+function seedActivosPorColocarGrants() {
+    const alta = TABLE_GRANT_PATHS['alta-activos'];
+    const apc = TABLE_GRANT_PATHS['activos-por-colocar'];
+    if (!alta || !apc) return;
+    seedLeavesForScreenHolders(ACTIVOS_POR_COLOCAR_SCREEN_SEED_KEY, alta, [apc.submenuPrefix], 'the Activos por colocar screen');
+    seedLeavesForScreenHolders(ACTIVOS_POR_COLOCAR_FORMAT_SEED_KEY, apc, [`${apc.submenuPrefix}/iconTableFormat`], 'the Activos por colocar column-format leaf', { contractOnly: true });
+}
 const LECTURAS_SCREEN_SEED_KEY = 'seed-lecturas-pantalla-v1';
 const LECTURAS_BUTTON_SEED_KEY = 'seed-lecturas-boton-v1';
 function seedLecturasGrants() {
@@ -27507,6 +27551,7 @@ seedEcAgendaGrants();
 seedImplementationActivityButton();
 seedMttoDeleteSoloVer();
 seedLecturasGrants();
+seedActivosPorColocarGrants();
 seedActividadesActivosGrants();
 migrateCalibrationSensorTypesOnce();
 migrateAssetTypeUsageOnce();
@@ -27526,6 +27571,7 @@ try { removeControlInternoFromCargasManualesOnce(); } catch (err) { console.erro
 try { removeControlInternoFromPedidosSitioOnce(); } catch (err) { console.error('[db] Pedidos por sitio: no se pudo limpiar Control Interno (se reintentará al arrancar):', err.message); }
 try { removeImportFromRelacionSitiosOnce(); } catch (err) { console.error('[db] Relaciones › Sitios: no se pudo limpiar «Importar» (se reintentará al arrancar):', err.message); }
 try { splitAnalysisAreasOnce(); } catch (err) { console.error('[db] Análisis: no se pudo partir en Centralizados y Específicos (se reintentará al arrancar):', err.message); }
+try { dropDeadAnalysisAccessRelationsOnce(); } catch (err) { console.error('[db] Análisis: no se pudieron limpiar las reglas de la Relación de Accesos sin nodo (se reintentará al arrancar):', err.message); }
 try { seedRegistrosCreateButton(); } catch (err) { console.error('[db] Registros: no se pudo sembrar el botón Crear registro (se reintentará al arrancar):', err.message); }
 try { seedRegistrosRowButtons(); } catch (err) { console.error('[db] Registros: no se pudieron sembrar los botones Agregar y Editar renglón (se reintentará al arrancar):', err.message); }
 try { seedRegistrosLinkButton(); } catch (err) { console.error('[db] Registros: no se pudo sembrar el botón Traer columnas de otros registros (se reintentará al arrancar):', err.message); }
@@ -27942,7 +27988,7 @@ module.exports = {
     countFixedAssetsByType,
     countFixedAssetsByClass,
     getFixedAssetAnyScope,
-    listFixedAssetsOfCenterAnyScope,
+    listFixedAssetsOfCenterAnyScope, assetUseReadySinceMap,
     listArticleCategoriesAnyScope,
     listRawClientLayouts,
     readRawClientLayout,
