@@ -1671,7 +1671,9 @@ const AREAS_BY_DEPARTMENT = {
         { key: 'hr-area-organizational-development', labelKey: 'menu.area.organizationalDevelopment', icon: 'bx-sitemap' },
         { key: 'hr-area-occupational-health-safety', labelKey: 'menu.area.occupationalHealthSafety', icon: 'bx-plus-medical' },
         { key: 'hr-area-hris', labelKey: 'menu.area.hris', icon: 'bx-server' },
-        { key: 'hr-area-hr-analytics', labelKey: 'menu.area.hrAnalytics', icon: 'bx-line-chart' }
+        { key: 'hr-area-hr-analytics', labelKey: 'menu.area.hrAnalytics', icon: 'bx-line-chart' },
+        // Checador (Daniel, 2026-12-22): checadas, análisis, tiempo por tiempo, lugares, turnos, reglas y «Mi checador»
+        { key: 'hr-area-checador', labelKey: 'menu.area.hrChecador', icon: 'bx-time-five', helpKey: 'areaHrChecador' }
     ],
     marketing: GENERIC_AREAS,
     commercial: GENERIC_AREAS,
@@ -20930,6 +20932,13 @@ const TABLE_GRANT_PATHS = {
     'capacitacion-centralizada': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-centralizadas' },
     'capacitacion-especifica': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-especificas' },
     'capacitacion-mias': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-mias' },
+    'chk-checadas': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-checadas' },
+    'chk-analisis': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-analisis' },
+    'chk-tiempo': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-tiempo' },
+    'chk-lugares': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-lugares' },
+    'chk-turnos': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-turnos' },
+    'chk-reglas': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-reglas' },
+    'chk-mi': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-mi' },
     // Equipo de Trabajo › Registro (la tabla estándar de esa vista); mismo prefijo que db.js
     'equipo-registro': { sectionId: 'main', itemId: 'equipo-trabajo', submenuPrefix: 'et-registro/et-registro-tabla' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
@@ -21115,6 +21124,13 @@ const SCREEN_GRANT_PATHS = {
     'cat-capacitacion-centralizadas': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-centralizadas' },
     'cat-capacitacion-especificas': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-especificas' },
     'cat-capacitacion-mias': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-mias' },
+    'cat-checador-checadas': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-checadas' },
+    'cat-checador-analisis': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-analisis' },
+    'cat-checador-tiempo': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-tiempo' },
+    'cat-checador-lugares': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-lugares' },
+    'cat-checador-turnos': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-turnos' },
+    'cat-checador-reglas': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-reglas' },
+    'cat-checador-mi': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-mi' },
     'cat-gestion-pv-transacciones': { sectionId: 'supply-chain', itemId: 'sc-area-point-of-sale', submenuPrefix: 'cat-gestion/cat-gestion-pv-transacciones' },
     'cat-reportes-ti-kpi-soporte': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-reportes/cat-reportes-ti-kpi-soporte' },
     'cat-catalogos-ti-soporte-ayuda': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-catalogos/cat-catalogos-ti-soporte-ayuda' },

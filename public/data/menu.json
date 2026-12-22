@@ -634,6 +634,10 @@
     {
       "id": "cat-capacitacion", "labelKey": "menu.catCapacitacion", "abbrKey": "menu.catCapacitacionAbbr", "icon": "bx-book-reader", "hideWhenEmpty": true,
       "submenu": []
+    },
+    {
+      "id": "cat-checador", "labelKey": "menu.catChecador", "abbrKey": "menu.catChecadorAbbr", "icon": "bx-time-five", "hideWhenEmpty": true,
+      "submenu": []
     }
   ],
   "areaOverrides": {
@@ -8058,6 +8062,335 @@
           ]
         }
       ]
+    },
+    "human-resources/hr-area-checador": {
+      "cat-catalogos": [],
+      "cat-operaciones": [],
+      "cat-gestion": [],
+      "cat-admin": [],
+      "cat-reportes": [],
+      "cat-material-apoyo": [],
+      "cat-checador": [
+        {
+          "id": "cat-checador-checadas", "labelKey": "menu.chkChecadas", "abbrKeys": ["menu.chkChecadasAbbr1"], "icon": "bx-time-five", "href": "ChkChecadas.html",
+          "submenu": [
+            {
+              "id": "class-control-interno", "labelKey": "menu.classControlInterno", "isClassification": true,
+              "submenu": [
+                { "id": "colSysEmpresa", "labelKey": "main.colSysEmpresa", "permissionOnly": true },
+                { "id": "colSysArea", "labelKey": "main.colSysArea", "permissionOnly": true },
+                { "id": "colSysModulo", "labelKey": "main.colSysModulo", "permissionOnly": true },
+                { "id": "colSysPantalla", "labelKey": "main.colSysPantalla", "permissionOnly": true },
+                { "id": "colSysCentroCostos", "labelKey": "main.colSysCentroCostos", "permissionOnly": true },
+                { "id": "colSysFecha", "labelKey": "main.colSysFecha", "permissionOnly": true },
+                { "id": "colSysDiaNum", "labelKey": "main.colSysDiaNum", "permissionOnly": true },
+                { "id": "colSysDiaTexto", "labelKey": "main.colSysDiaTexto", "permissionOnly": true },
+                { "id": "colSysMesNum", "labelKey": "main.colSysMesNum", "permissionOnly": true },
+                { "id": "colSysMesTexto", "labelKey": "main.colSysMesTexto", "permissionOnly": true },
+                { "id": "colSysAnio", "labelKey": "main.colSysAnio", "permissionOnly": true },
+                { "id": "colSysSemana", "labelKey": "main.colSysSemana", "permissionOnly": true },
+                { "id": "colSysHora", "labelKey": "main.colSysHora", "permissionOnly": true }
+              ]
+            },
+            { "id": "colChkPerson", "labelKey": "main.colChkPerson", "permissionOnly": true },
+            { "id": "colChkPosition", "labelKey": "main.colChkPosition", "permissionOnly": true },
+            { "id": "colChkSite", "labelKey": "main.colChkSite", "permissionOnly": true },
+            { "id": "colChkDate", "labelKey": "main.colChkDate", "permissionOnly": true },
+            { "id": "colChkIn", "labelKey": "main.colChkIn", "permissionOnly": true },
+            { "id": "colChkOut", "labelKey": "main.colChkOut", "permissionOnly": true },
+            { "id": "colChkWorked", "labelKey": "main.colChkWorked", "permissionOnly": true },
+            { "id": "colChkState", "labelKey": "main.colChkState", "permissionOnly": true },
+            { "id": "colChkLate", "labelKey": "main.colChkLate", "permissionOnly": true },
+            { "id": "colChkExtra", "labelKey": "main.colChkExtra", "permissionOnly": true },
+            {
+              "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
+              "submenu": [
+                { "id": "colChkCorregirAuth", "labelKey": "main.colChkCorregirAuth", "permissionOnly": true },
+                { "id": "colChkAnularAuth", "labelKey": "main.colChkAnularAuth", "permissionOnly": true },
+                { "id": "colChkDondeAuth", "labelKey": "main.colChkDondeAuth", "permissionOnly": true }
+              ]
+            }
+          ],
+          "iconsSubmenu": [
+            { "id": "iconZoomOut", "labelKey": "main.decreaseFontSize", "permissionOnly": true },
+            { "id": "iconZoomIn", "labelKey": "main.increaseFontSize", "permissionOnly": true },
+            { "id": "iconPin", "labelKey": "main.pinColumns", "permissionOnly": true },
+            { "id": "iconVisibility", "labelKey": "main.columnVisibility", "permissionOnly": true },
+            { "id": "iconHistory", "labelKey": "main.changeHistory", "permissionOnly": true },
+            { "id": "iconLegend", "labelKey": "main.columnLegendBtn", "permissionOnly": true },
+            { "id": "iconFilter", "labelKey": "main.filterToggle", "permissionOnly": true },
+            { "id": "iconFilterClear", "labelKey": "main.filterClearBtn", "permissionOnly": true },
+            { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
+            { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
+            { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true },
+            { "id": "iconDownload", "labelKey": "main.downloadReport", "permissionOnly": true }
+          ]
+        },
+        {
+          "id": "cat-checador-analisis", "labelKey": "menu.chkAnalisis", "abbrKeys": ["menu.chkAnalisisAbbr1"], "icon": "bx-bar-chart-alt-2", "href": "ChkAnalisis.html",
+          "submenu": [
+            {
+              "id": "class-control-interno", "labelKey": "menu.classControlInterno", "isClassification": true,
+              "submenu": [
+                { "id": "colSysEmpresa", "labelKey": "main.colSysEmpresa", "permissionOnly": true },
+                { "id": "colSysArea", "labelKey": "main.colSysArea", "permissionOnly": true },
+                { "id": "colSysModulo", "labelKey": "main.colSysModulo", "permissionOnly": true },
+                { "id": "colSysPantalla", "labelKey": "main.colSysPantalla", "permissionOnly": true },
+                { "id": "colSysCentroCostos", "labelKey": "main.colSysCentroCostos", "permissionOnly": true },
+                { "id": "colSysFecha", "labelKey": "main.colSysFecha", "permissionOnly": true },
+                { "id": "colSysDiaNum", "labelKey": "main.colSysDiaNum", "permissionOnly": true },
+                { "id": "colSysDiaTexto", "labelKey": "main.colSysDiaTexto", "permissionOnly": true },
+                { "id": "colSysMesNum", "labelKey": "main.colSysMesNum", "permissionOnly": true },
+                { "id": "colSysMesTexto", "labelKey": "main.colSysMesTexto", "permissionOnly": true },
+                { "id": "colSysAnio", "labelKey": "main.colSysAnio", "permissionOnly": true },
+                { "id": "colSysSemana", "labelKey": "main.colSysSemana", "permissionOnly": true },
+                { "id": "colSysHora", "labelKey": "main.colSysHora", "permissionOnly": true }
+              ]
+            },
+            { "id": "colChkPerson", "labelKey": "main.colChkPerson", "permissionOnly": true },
+            { "id": "colChkPosition", "labelKey": "main.colChkPosition", "permissionOnly": true },
+            { "id": "colChkSite", "labelKey": "main.colChkSite", "permissionOnly": true },
+            { "id": "colChkDaysWorked", "labelKey": "main.colChkDaysWorked", "permissionOnly": true },
+            { "id": "colChkWorked", "labelKey": "main.colChkWorked", "permissionOnly": true },
+            { "id": "colChkExtra", "labelKey": "main.colChkExtra", "permissionOnly": true },
+            { "id": "colChkLateCount", "labelKey": "main.colChkLateCount", "permissionOnly": true },
+            { "id": "colChkAbsent", "labelKey": "main.colChkAbsent", "permissionOnly": true },
+            { "id": "colChkOutside", "labelKey": "main.colChkOutside", "permissionOnly": true },
+            { "id": "colChkNoLoc", "labelKey": "main.colChkNoLoc", "permissionOnly": true },
+            { "id": "colChkBalance", "labelKey": "main.colChkBalance", "permissionOnly": true }
+          ],
+          "iconsSubmenu": [
+            { "id": "iconZoomOut", "labelKey": "main.decreaseFontSize", "permissionOnly": true },
+            { "id": "iconZoomIn", "labelKey": "main.increaseFontSize", "permissionOnly": true },
+            { "id": "iconPin", "labelKey": "main.pinColumns", "permissionOnly": true },
+            { "id": "iconVisibility", "labelKey": "main.columnVisibility", "permissionOnly": true },
+            { "id": "iconHistory", "labelKey": "main.changeHistory", "permissionOnly": true },
+            { "id": "iconLegend", "labelKey": "main.columnLegendBtn", "permissionOnly": true },
+            { "id": "iconFilter", "labelKey": "main.filterToggle", "permissionOnly": true },
+            { "id": "iconFilterClear", "labelKey": "main.filterClearBtn", "permissionOnly": true },
+            { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
+            { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
+            { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true },
+            { "id": "iconDownload", "labelKey": "main.downloadReport", "permissionOnly": true }
+          ]
+        },
+        {
+          "id": "cat-checador-tiempo", "labelKey": "menu.chkTiempo", "abbrKeys": ["menu.chkTiempoAbbr1", "menu.chkTiempoAbbr2"], "icon": "bx-transfer-alt", "href": "ChkTiempo.html",
+          "submenu": [
+            {
+              "id": "class-control-interno", "labelKey": "menu.classControlInterno", "isClassification": true,
+              "submenu": [
+                { "id": "colSysEmpresa", "labelKey": "main.colSysEmpresa", "permissionOnly": true },
+                { "id": "colSysArea", "labelKey": "main.colSysArea", "permissionOnly": true },
+                { "id": "colSysModulo", "labelKey": "main.colSysModulo", "permissionOnly": true },
+                { "id": "colSysPantalla", "labelKey": "main.colSysPantalla", "permissionOnly": true },
+                { "id": "colSysCentroCostos", "labelKey": "main.colSysCentroCostos", "permissionOnly": true },
+                { "id": "colSysFecha", "labelKey": "main.colSysFecha", "permissionOnly": true },
+                { "id": "colSysDiaNum", "labelKey": "main.colSysDiaNum", "permissionOnly": true },
+                { "id": "colSysDiaTexto", "labelKey": "main.colSysDiaTexto", "permissionOnly": true },
+                { "id": "colSysMesNum", "labelKey": "main.colSysMesNum", "permissionOnly": true },
+                { "id": "colSysMesTexto", "labelKey": "main.colSysMesTexto", "permissionOnly": true },
+                { "id": "colSysAnio", "labelKey": "main.colSysAnio", "permissionOnly": true },
+                { "id": "colSysSemana", "labelKey": "main.colSysSemana", "permissionOnly": true },
+                { "id": "colSysHora", "labelKey": "main.colSysHora", "permissionOnly": true }
+              ]
+            },
+            { "id": "colChkPerson", "labelKey": "main.colChkPerson", "permissionOnly": true },
+            { "id": "colChkTtAsked", "labelKey": "main.colChkTtAsked", "permissionOnly": true },
+            { "id": "colChkTtDay", "labelKey": "main.colChkTtDay", "permissionOnly": true },
+            { "id": "colChkTtMinutes", "labelKey": "main.colChkTtMinutes", "permissionOnly": true },
+            { "id": "colChkTtBalance", "labelKey": "main.colChkTtBalance", "permissionOnly": true },
+            { "id": "colChkTtStatus", "labelKey": "main.colChkTtStatus", "permissionOnly": true },
+            { "id": "colChkTtDecidedBy", "labelKey": "main.colChkTtDecidedBy", "permissionOnly": true },
+            {
+              "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
+              "submenu": [
+                { "id": "colChkDecidirAuth", "labelKey": "main.colChkDecidirAuth", "permissionOnly": true }
+              ]
+            }
+          ],
+          "iconsSubmenu": [
+            { "id": "iconZoomOut", "labelKey": "main.decreaseFontSize", "permissionOnly": true },
+            { "id": "iconZoomIn", "labelKey": "main.increaseFontSize", "permissionOnly": true },
+            { "id": "iconPin", "labelKey": "main.pinColumns", "permissionOnly": true },
+            { "id": "iconVisibility", "labelKey": "main.columnVisibility", "permissionOnly": true },
+            { "id": "iconHistory", "labelKey": "main.changeHistory", "permissionOnly": true },
+            { "id": "iconLegend", "labelKey": "main.columnLegendBtn", "permissionOnly": true },
+            { "id": "iconFilter", "labelKey": "main.filterToggle", "permissionOnly": true },
+            { "id": "iconFilterClear", "labelKey": "main.filterClearBtn", "permissionOnly": true },
+            { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
+            { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
+            { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true },
+            { "id": "iconDownload", "labelKey": "main.downloadReport", "permissionOnly": true }
+          ]
+        },
+        {
+          "id": "cat-checador-lugares", "labelKey": "menu.chkLugares", "abbrKeys": ["menu.chkLugaresAbbr1"], "icon": "bx-map-pin", "href": "ChkLugares.html",
+          "submenu": [
+            {
+              "id": "class-control-interno", "labelKey": "menu.classControlInterno", "isClassification": true,
+              "submenu": [
+                { "id": "colSysEmpresa", "labelKey": "main.colSysEmpresa", "permissionOnly": true },
+                { "id": "colSysArea", "labelKey": "main.colSysArea", "permissionOnly": true },
+                { "id": "colSysModulo", "labelKey": "main.colSysModulo", "permissionOnly": true },
+                { "id": "colSysPantalla", "labelKey": "main.colSysPantalla", "permissionOnly": true },
+                { "id": "colSysCentroCostos", "labelKey": "main.colSysCentroCostos", "permissionOnly": true },
+                { "id": "colSysFecha", "labelKey": "main.colSysFecha", "permissionOnly": true },
+                { "id": "colSysDiaNum", "labelKey": "main.colSysDiaNum", "permissionOnly": true },
+                { "id": "colSysDiaTexto", "labelKey": "main.colSysDiaTexto", "permissionOnly": true },
+                { "id": "colSysMesNum", "labelKey": "main.colSysMesNum", "permissionOnly": true },
+                { "id": "colSysMesTexto", "labelKey": "main.colSysMesTexto", "permissionOnly": true },
+                { "id": "colSysAnio", "labelKey": "main.colSysAnio", "permissionOnly": true },
+                { "id": "colSysSemana", "labelKey": "main.colSysSemana", "permissionOnly": true },
+                { "id": "colSysHora", "labelKey": "main.colSysHora", "permissionOnly": true }
+              ]
+            },
+            { "id": "colChkPlaceName", "labelKey": "main.colChkPlaceName", "permissionOnly": true },
+            { "id": "colChkPlaceRadius", "labelKey": "main.colChkPlaceRadius", "permissionOnly": true },
+            { "id": "colChkPlacePeople", "labelKey": "main.colChkPlacePeople", "permissionOnly": true },
+            { "id": "colChkPlaceCoords", "labelKey": "main.colChkPlaceCoords", "permissionOnly": true },
+            { "id": "colChkPlaceStatus", "labelKey": "main.colChkPlaceStatus", "permissionOnly": true },
+            {
+              "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
+              "submenu": [
+                { "id": "colChkLugarNuevoAuth", "labelKey": "main.colChkLugarNuevoAuth", "permissionOnly": true },
+                { "id": "colChkLugarEditarAuth", "labelKey": "main.colChkLugarEditarAuth", "permissionOnly": true }
+              ]
+            }
+          ],
+          "iconsSubmenu": [
+            { "id": "iconZoomOut", "labelKey": "main.decreaseFontSize", "permissionOnly": true },
+            { "id": "iconZoomIn", "labelKey": "main.increaseFontSize", "permissionOnly": true },
+            { "id": "iconPin", "labelKey": "main.pinColumns", "permissionOnly": true },
+            { "id": "iconVisibility", "labelKey": "main.columnVisibility", "permissionOnly": true },
+            { "id": "iconHistory", "labelKey": "main.changeHistory", "permissionOnly": true },
+            { "id": "iconLegend", "labelKey": "main.columnLegendBtn", "permissionOnly": true },
+            { "id": "iconFilter", "labelKey": "main.filterToggle", "permissionOnly": true },
+            { "id": "iconFilterClear", "labelKey": "main.filterClearBtn", "permissionOnly": true },
+            { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
+            { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
+            { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true },
+            { "id": "iconDownload", "labelKey": "main.downloadReport", "permissionOnly": true }
+          ]
+        },
+        {
+          "id": "cat-checador-turnos", "labelKey": "menu.chkTurnos", "abbrKeys": ["menu.chkTurnosAbbr1"], "icon": "bx-calendar-week", "href": "ChkTurnos.html",
+          "submenu": [
+            {
+              "id": "class-control-interno", "labelKey": "menu.classControlInterno", "isClassification": true,
+              "submenu": [
+                { "id": "colSysEmpresa", "labelKey": "main.colSysEmpresa", "permissionOnly": true },
+                { "id": "colSysArea", "labelKey": "main.colSysArea", "permissionOnly": true },
+                { "id": "colSysModulo", "labelKey": "main.colSysModulo", "permissionOnly": true },
+                { "id": "colSysPantalla", "labelKey": "main.colSysPantalla", "permissionOnly": true },
+                { "id": "colSysCentroCostos", "labelKey": "main.colSysCentroCostos", "permissionOnly": true },
+                { "id": "colSysFecha", "labelKey": "main.colSysFecha", "permissionOnly": true },
+                { "id": "colSysDiaNum", "labelKey": "main.colSysDiaNum", "permissionOnly": true },
+                { "id": "colSysDiaTexto", "labelKey": "main.colSysDiaTexto", "permissionOnly": true },
+                { "id": "colSysMesNum", "labelKey": "main.colSysMesNum", "permissionOnly": true },
+                { "id": "colSysMesTexto", "labelKey": "main.colSysMesTexto", "permissionOnly": true },
+                { "id": "colSysAnio", "labelKey": "main.colSysAnio", "permissionOnly": true },
+                { "id": "colSysSemana", "labelKey": "main.colSysSemana", "permissionOnly": true },
+                { "id": "colSysHora", "labelKey": "main.colSysHora", "permissionOnly": true }
+              ]
+            },
+            { "id": "colChkPerson", "labelKey": "main.colChkPerson", "permissionOnly": true },
+            { "id": "colChkPosition", "labelKey": "main.colChkPosition", "permissionOnly": true },
+            { "id": "colChkSite", "labelKey": "main.colChkSite", "permissionOnly": true },
+            { "id": "colChkShiftTime", "labelKey": "main.colChkShiftTime", "permissionOnly": true },
+            { "id": "colChkShiftDays", "labelKey": "main.colChkShiftDays", "permissionOnly": true },
+            { "id": "colChkShiftPlace", "labelKey": "main.colChkShiftPlace", "permissionOnly": true },
+            {
+              "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
+              "submenu": [
+                { "id": "colChkTurnoGuardarAuth", "labelKey": "main.colChkTurnoGuardarAuth", "permissionOnly": true },
+                { "id": "colChkTurnoQuitarAuth", "labelKey": "main.colChkTurnoQuitarAuth", "permissionOnly": true }
+              ]
+            }
+          ],
+          "iconsSubmenu": [
+            { "id": "iconZoomOut", "labelKey": "main.decreaseFontSize", "permissionOnly": true },
+            { "id": "iconZoomIn", "labelKey": "main.increaseFontSize", "permissionOnly": true },
+            { "id": "iconPin", "labelKey": "main.pinColumns", "permissionOnly": true },
+            { "id": "iconVisibility", "labelKey": "main.columnVisibility", "permissionOnly": true },
+            { "id": "iconHistory", "labelKey": "main.changeHistory", "permissionOnly": true },
+            { "id": "iconLegend", "labelKey": "main.columnLegendBtn", "permissionOnly": true },
+            { "id": "iconFilter", "labelKey": "main.filterToggle", "permissionOnly": true },
+            { "id": "iconFilterClear", "labelKey": "main.filterClearBtn", "permissionOnly": true },
+            { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
+            { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
+            { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true },
+            { "id": "iconDownload", "labelKey": "main.downloadReport", "permissionOnly": true }
+          ]
+        },
+        {
+          "id": "cat-checador-reglas", "labelKey": "menu.chkReglas", "abbrKeys": ["menu.chkReglasAbbr1"], "icon": "bx-slider-alt", "href": "ChkReglas.html",
+          "submenu": [
+            {
+              "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
+              "submenu": [
+                { "id": "colChkReglasGuardarAuth", "labelKey": "main.colChkReglasGuardarAuth", "permissionOnly": true }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cat-checador-mi", "labelKey": "menu.chkMi", "abbrKeys": ["menu.chkMiAbbr1"], "icon": "bx-time", "href": "ChkMi.html",
+          "submenu": [
+            {
+              "id": "class-control-interno", "labelKey": "menu.classControlInterno", "isClassification": true,
+              "submenu": [
+                { "id": "colSysEmpresa", "labelKey": "main.colSysEmpresa", "permissionOnly": true },
+                { "id": "colSysArea", "labelKey": "main.colSysArea", "permissionOnly": true },
+                { "id": "colSysModulo", "labelKey": "main.colSysModulo", "permissionOnly": true },
+                { "id": "colSysPantalla", "labelKey": "main.colSysPantalla", "permissionOnly": true },
+                { "id": "colSysCentroCostos", "labelKey": "main.colSysCentroCostos", "permissionOnly": true },
+                { "id": "colSysFecha", "labelKey": "main.colSysFecha", "permissionOnly": true },
+                { "id": "colSysDiaNum", "labelKey": "main.colSysDiaNum", "permissionOnly": true },
+                { "id": "colSysDiaTexto", "labelKey": "main.colSysDiaTexto", "permissionOnly": true },
+                { "id": "colSysMesNum", "labelKey": "main.colSysMesNum", "permissionOnly": true },
+                { "id": "colSysMesTexto", "labelKey": "main.colSysMesTexto", "permissionOnly": true },
+                { "id": "colSysAnio", "labelKey": "main.colSysAnio", "permissionOnly": true },
+                { "id": "colSysSemana", "labelKey": "main.colSysSemana", "permissionOnly": true },
+                { "id": "colSysHora", "labelKey": "main.colSysHora", "permissionOnly": true }
+              ]
+            },
+            { "id": "colChkDate", "labelKey": "main.colChkDate", "permissionOnly": true },
+            { "id": "colChkIn", "labelKey": "main.colChkIn", "permissionOnly": true },
+            { "id": "colChkOut", "labelKey": "main.colChkOut", "permissionOnly": true },
+            { "id": "colChkWorked", "labelKey": "main.colChkWorked", "permissionOnly": true },
+            { "id": "colChkState", "labelKey": "main.colChkState", "permissionOnly": true },
+            {
+              "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
+              "submenu": [
+                { "id": "colChkChecarAuth", "labelKey": "main.colChkChecarAuth", "permissionOnly": true },
+                { "id": "colChkPedirAuth", "labelKey": "main.colChkPedirAuth", "permissionOnly": true },
+                { "id": "colChkUmbralAuth", "labelKey": "main.colChkUmbralAuth", "permissionOnly": true }
+              ]
+            }
+          ],
+          "iconsSubmenu": [
+            { "id": "iconZoomOut", "labelKey": "main.decreaseFontSize", "permissionOnly": true },
+            { "id": "iconZoomIn", "labelKey": "main.increaseFontSize", "permissionOnly": true },
+            { "id": "iconPin", "labelKey": "main.pinColumns", "permissionOnly": true },
+            { "id": "iconVisibility", "labelKey": "main.columnVisibility", "permissionOnly": true },
+            { "id": "iconHistory", "labelKey": "main.changeHistory", "permissionOnly": true },
+            { "id": "iconLegend", "labelKey": "main.columnLegendBtn", "permissionOnly": true },
+            { "id": "iconFilter", "labelKey": "main.filterToggle", "permissionOnly": true },
+            { "id": "iconFilterClear", "labelKey": "main.filterClearBtn", "permissionOnly": true },
+            { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
+            { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
+            { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true },
+            { "id": "iconDownload", "labelKey": "main.downloadReport", "permissionOnly": true }
+          ]
+        }
+      ]
     }
   },
   "areas": {
@@ -8080,7 +8413,8 @@
       { "id": "hr-area-organizational-development", "labelKey": "menu.area.organizationalDevelopment" },
       { "id": "hr-area-occupational-health-safety", "labelKey": "menu.area.occupationalHealthSafety" },
       { "id": "hr-area-hris", "labelKey": "menu.area.hris" },
-      { "id": "hr-area-hr-analytics", "labelKey": "menu.area.hrAnalytics" }
+      { "id": "hr-area-hr-analytics", "labelKey": "menu.area.hrAnalytics" },
+      { "id": "hr-area-checador", "labelKey": "menu.area.hrChecador" }
     ],
     "certifications": [
       { "id": "cert-area-iso-9001", "labelKey": "menu.area.iso9001" }
