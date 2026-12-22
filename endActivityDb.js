@@ -220,6 +220,37 @@ module.exports = function createEndActivityDb(db) {
         }
         return by;
     }
+    // Cuántas tarjetas hay por DÍA y por TIPO (2026-12-21, vista «Año» y «Este día en otros años»): SOLO cuentas, nunca la lista. `localDay(iso)` dice a qué día de la persona cae cada hora (la pone la ruta, con la zona horaria del aparato).
+    //   o = { cats?, types?, svcs?, since?, until?, attn: 'all'|'only', ctx } → { 'YYYY-MM-DD': { sv: n, al: n, … } }. Son las MISMAS fuentes y filtros que list(): lo contado aquí es lo que sale en la lista de ese periodo.
+    function dayCounts(personId, o, localDay) {
+        const out = {};
+        for (const src of SOURCES) {
+            if (!usable(src, o)) continue;
+            const w = where(src, personId, o);
+            const rows = prep(`SELECT ${src.ts} AS _ts FROM ${src.from} WHERE ${w.sql}`).all(...w.args);
+            for (const r of rows) {
+                const iso = src.fmt === 'B' ? isoB(r._ts) : isoA(r._ts);
+                const day = iso ? localDay(iso) : '';
+                if (!day) continue;
+                const slot = out[day] || (out[day] = {});
+                slot[src.type] = (slot[src.type] || 0) + 1;
+            }
+        }
+        return out;
+    }
+    // La hora más vieja y la más nueva de TODO lo que tiene la persona (sin filtros): de ahí salen los años que se pueden comparar. { first, last } en UTC («» si no hay nada)
+    function span(personId, ctx) {
+        let first = ''; let last = '';
+        for (const src of SOURCES) {
+            if (src.gate && !src.gate(ctx)) continue;
+            const row = prep(`SELECT MIN(${src.ts}) AS a, MAX(${src.ts}) AS b FROM ${src.from} WHERE ${src.base}`).get(...src.baseArgs(personId));
+            if (!row || !row.a) continue;
+            const a = src.fmt === 'B' ? isoB(row.a) : isoA(row.a); const b = src.fmt === 'B' ? isoB(row.b) : isoA(row.b);
+            if (a && (!first || a < first)) first = a;
+            if (b && (!last || b > last)) last = b;
+        }
+        return { first, last };
+    }
     // Como logEvent, pero UNA sola vez por persona y por `uniq` (letras, números, «-», «_»): lo usan las fechas especiales para no repetir el registro cada vez que la app lee «hoy»
     function logEventOnce(personId, kind, uniq, params, at) {
         try {
@@ -229,7 +260,7 @@ module.exports = function createEndActivityDb(db) {
             return logEvent(pid, kind, { ...(params || {}), u }, at);
         } catch { return false; }
     }
-    return { logEvent, logEventOnce, list, counts, CATS, TYPES, SVCS, typeOk, EVENT_CAT, MAX_EVENTS, SOON_DAYS, NO_LIMIT, addDays };
+    return { logEvent, logEventOnce, list, counts, dayCounts, span, CATS, TYPES, SVCS, typeOk, EVENT_CAT, MAX_EVENTS, SOON_DAYS, NO_LIMIT, addDays };
 };
 module.exports.CATS = CATS;
 module.exports.TYPES = TYPES;

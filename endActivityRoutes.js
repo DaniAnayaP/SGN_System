@@ -187,6 +187,99 @@ module.exports = function registerEndActivityRoutes(app, deps) {
         res.json({ attn, total, byCat, has });
     });
 
+    // ---- Año y «Este día en otros años» (2026-12-21): SOLO cuentas por día y por tipo (y unas pocas tarjetas de otros años), nunca toda la lista ----
+    // Los días se cuentan en la zona horaria del aparato (`tz`, por ejemplo «America/Mexico_City»): así un gasto de las 11 de la noche cae en su día y no en el siguiente de UTC.
+    const YEAR_MIN = 2000; const YEAR_MAX = 2100; const OTHER_YEARS_MAX = 30;
+    const TZ_RE = /^[A-Za-z0-9_+\-/]{1,64}$/;
+    // → un nombre de zona válido ('UTC' si no mandan ninguno) o null si no existe
+    function zoneOf(raw) {
+        if (raw === undefined || raw === '') return 'UTC';
+        if (typeof raw !== 'string' || !TZ_RE.test(raw)) return null;
+        try { new Intl.DateTimeFormat('en-US', { timeZone: raw }); return raw; } catch { return null; }
+    }
+    // La hora UTC → el día «YYYY-MM-DD» de esa zona. El desfase solo cambia en múltiplos de 15 minutos, así que se pregunta una vez por cada cuarto de hora distinto
+    function localDayFn(tz) {
+        const fmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
+        const cache = new Map();
+        const offsetOf = (bucket) => {
+            let off = cache.get(bucket);
+            if (off === undefined) {
+                const p = {}; for (const x of fmt.formatToParts(new Date(bucket * 900000))) p[x.type] = Number(x.value);
+                off = Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute) - bucket * 900000;
+                if (cache.size > 60000) cache.clear();
+                cache.set(bucket, off);
+            }
+            return off;
+        };
+        return (iso) => { const ms = Date.parse(iso); return Number.isNaN(ms) ? '' : new Date(ms + offsetOf(Math.floor(ms / 900000))).toISOString().slice(0, 10); };
+    }
+    const realDay = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); if (!m) return false; const t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return t.getUTCFullYear() === +m[1] && t.getUTCMonth() === +m[2] - 1 && t.getUTCDate() === +m[3]; };
+    const addDaysYmd = (s, n) => store.addDays(s, n);
+    // La hora más vieja y la más nueva de lo que tiene la persona, en AÑOS de su zona (sin filtros: de ahí salen los años que se pueden comparar)
+    function yearsSpan(person, ctx, nev, localDay) {
+        const sp = store.span(person.id, ctx);
+        let first = sp.first; let last = sp.last;
+        for (const ev of nev) { if (ev.at && (!first || ev.at < first)) first = ev.at; if (ev.at && (!last || ev.at > last)) last = ev.at; }
+        const yr = (iso) => { const d = iso ? localDay(iso) : ''; return d ? Number(d.slice(0, 4)) : null; };
+        return { first: yr(first), last: yr(last) };
+    }
+    const sumTypes = (slot) => Object.values(slot || {}).reduce((s, n) => s + n, 0);
+
+    // GET /api/public/mi/activity/year?y=2026&tz=America/Mexico_City&type=&svc=&attn=1  → { y, tz, days: { 'YYYY-MM-DD': { sv: n, … } }, total, first, last }   (first/last = el primer y el último AÑO con algo de actividad, sin filtros)
+    app.get('/api/public/mi/activity/year', pageLimiter, secure, withPerson, (req, res) => {
+        const person = req.mi.person; const query = req.query || {};
+        const q = parseQuery(query);
+        if (q.error) return res.status(400).json({ code: q.error });
+        const ys = one(query.y);
+        const y = typeof ys === 'string' && /^\d{4}$/.test(ys) ? Number(ys) : NaN;
+        if (!(y >= YEAR_MIN && y <= YEAR_MAX)) return res.status(400).json({ code: 'BAD_YEAR' });
+        const tzRaw = one(query.tz); const tz = tzRaw === null ? null : zoneOf(tzRaw);
+        if (!tz) return res.status(400).json({ code: 'BAD_TZ' });
+        const localDay = localDayFn(tz); const ctx = ctxFor(person); const nev = memEvents(person);
+        const flt = { cats: q.cats, types: q.types, svcs: q.svcs }; const mode = q.onlyAttn ? 'only' : 'all';
+        const since = `${y - 1}-12-31T00:00:00Z`; const until = `${y + 1}-01-02T00:00:00Z`; // un día de más a cada lado: el recorte final se hace con el día de SU zona
+        const raw = store.dayCounts(person.id, { ...flt, since, until, attn: mode, ctx }, localDay);
+        for (const ev of memRows(nev, { ...flt, since, until }, mode)) { const d = localDay(ev.at); if (!d) continue; const slot = raw[d] || (raw[d] = {}); slot[ev.type] = (slot[ev.type] || 0) + 1; }
+        const days = {}; let total = 0;
+        for (const [d, slot] of Object.entries(raw)) { if (d.slice(0, 4) !== String(y)) continue; days[d] = slot; total += sumTypes(slot); }
+        const sp = yearsSpan(person, ctx, nev, localDay);
+        res.json({ y, tz, days, total, first: sp.first, last: sp.last });
+    });
+
+    // GET /api/public/mi/activity/sameday?d=2026-12-21&tz=…&type=&svc=&attn=1  → { day, hasOther, years: [ { y, n, items: [hasta 3 tarjetas, de la más temprana a la más tarde] } ] }
+    //   «Este día en otros años»: el mismo mes y día en cada OTRO año con actividad (el más cercano primero). hasOther = existe algún otro año con actividad (aunque ese día esté vacío)
+    app.get('/api/public/mi/activity/sameday', pageLimiter, secure, withPerson, (req, res) => {
+        const person = req.mi.person; const query = req.query || {};
+        const q = parseQuery(query);
+        if (q.error) return res.status(400).json({ code: q.error });
+        const dRaw = one(query.d);
+        const day = typeof dRaw === 'string' ? dRaw : '';
+        const y = Number(day.slice(0, 4));
+        if (!realDay(day) || !(y >= YEAR_MIN && y <= YEAR_MAX)) return res.status(400).json({ code: 'BAD_DAY' });
+        const tzRaw = one(query.tz); const tz = tzRaw === null ? null : zoneOf(tzRaw);
+        if (!tz) return res.status(400).json({ code: 'BAD_TZ' });
+        const localDay = localDayFn(tz); const ctx = ctxFor(person); const nev = memEvents(person);
+        const flt = { cats: q.cats, types: q.types, svcs: q.svcs }; const mode = q.onlyAttn ? 'only' : 'all';
+        const sp = yearsSpan(person, ctx, nev, localDay);
+        const body = { day, hasOther: false, years: [] };
+        if (sp.first === null || sp.last === null) return res.json(body);
+        const cand = [];
+        for (let yy = Math.max(sp.first, YEAR_MIN); yy <= Math.min(sp.last, YEAR_MAX); yy += 1) if (yy !== y) cand.push(yy);
+        cand.sort((a, b) => Math.abs(a - y) - Math.abs(b - y) || b - a);
+        body.hasOther = cand.length > 0;
+        for (const yy of cand.slice(0, OTHER_YEARS_MAX)) {
+            const target = `${yy}${day.slice(4)}`;
+            if (!realDay(target)) continue; // el 29 de febrero no existe en todos los años
+            const since = `${addDaysYmd(target, -1)}T00:00:00Z`; const until = `${addDaysYmd(target, 2)}T00:00:00Z`;
+            const o = { ...flt, since, until, attn: mode, ctx };
+            const n = sumTypes(store.dayCounts(person.id, o, localDay)[target]) + memRows(nev, { ...flt, since, until }, mode).filter((ev) => localDay(ev.at) === target).length;
+            if (!n) continue;
+            const rows = [...store.list(person.id, { ...o, limit: 40 }), ...memRows(nev, { ...flt, since, until }, mode)].filter((ev) => localDay(ev.at) === target).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : (a.key < b.key ? -1 : 1))).slice(0, 3);
+            body.years.push({ y: yy, n, items: finish(person, rows).map((ev) => { const out = { ...ev }; delete out.steps; return out; }) });
+        }
+        res.json(body);
+    });
+
     // «Instalaste la app» (2026-12-21): la página lo manda cuando la app abre ya instalada en el celular; se anota UNA sola vez por persona
     app.post('/api/public/mi/activity/installed', pageLimiter, secure, withPerson, (req, res) => {
         store.logEventOnce(req.mi.person.id, 'app_installed', 'installed', {});
