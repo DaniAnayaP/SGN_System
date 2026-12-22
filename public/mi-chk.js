@@ -111,7 +111,7 @@ window.MiChk = function MiChk(H) {
         try { C.info = await H.api('GET', `/chk?lang=${H.lang()}`); } catch (e) { C.info = null; }
         C.loading = false;
     }
-    function afterMe() { load().then(() => { if (S.tab === 'home' && !S.view && !S.modal) H.render(); else if (S.view === 'checador' && !visible()) H.render(); }); }
+    function afterMe() { load().then(() => { if ((S.tab === 'home' || S.tab === 'services') && !S.view && !S.modal) H.render(); else if (S.view === 'checador' && !visible()) H.render(); }); }
     function reset() { if (C.ctl) C.ctl.destroy(); if (C.pctl) C.pctl.destroy(); C.ctl = null; C.pctl = null; C.info = null; C.linkId = 0; C.mode = ''; }
     function purgeLocal() { try { Object.keys(localStorage).filter((k) => k.startsWith('chk.')).forEach((k) => localStorage.removeItem(k)); } catch { /* sin acceso */ } reset(); }
 
