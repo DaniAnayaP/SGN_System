@@ -15209,3 +15209,37 @@ body.dark-mode .upd-pill-reverted{ color: #ff9b94; border-color: #ff9b94; }
     .ev-bar{ padding: 0.45rem 0.6rem; gap: 0.4rem; } .ev-bar .btn{ flex: 1 1 calc(50% - 0.25rem); min-height: 2.75rem; } .ev-bar span{ flex: 1 1 100%; }
     .ev-home-card .btn{ flex: 1 1 100%; text-align: center; min-height: 2.75rem; }
 }
+
+/* ---- Material de apoyo › Centro de explicaciones (2026-12-23): el estado de lo que se puede explicar, una fila por cosa; en celular el estado y el botón bajan debajo del nombre ---- */
+.ce-top, .ce-docs{ min-width: 0; max-width: 100%; }
+.ce-h{ margin: 0; font-size: 0.95rem; }
+.ce-tour .btn{ text-decoration: none; }
+.ce-card{ text-decoration: none; color: inherit; } .ce-card:hover{ text-decoration: none; }
+.ce-bar{ display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.ce-filters{ display: flex; flex-wrap: wrap; gap: 0.35rem; } .ce-f{ cursor: pointer; font: inherit; font-size: 0.76rem; }
+.ce-q{ flex: 1 1 12rem; min-width: 0; max-width: 18rem; }
+.ce-build{ display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; } .ce-build .btn{ padding: 0.3rem 1rem; font-size: 0.78rem; } .ce-build small{ color: var(--color-text-secondary); font-size: 0.74rem; }
+.ce-progress{ margin: 0; display: flex; gap: 0.4rem; align-items: center; font-size: 0.82rem; font-weight: 600; } .ce-progress i{ color: var(--color-accent, #d05bcd); font-size: 1.1rem; }
+.ce-result{ margin: 0; display: flex; gap: 0.4rem; align-items: flex-start; padding: 0.5rem 0.8rem; border-radius: 0.8rem; font-size: 0.82rem; background: color-mix(in srgb, #0f9d3f 12%, var(--color-surface)); } .ce-result i{ font-size: 1.1rem; flex: none; margin-top: 0.05rem; }
+.ce-result.warn{ background: color-mix(in srgb, #e08a1e 16%, var(--color-surface)); }
+.ce-body{ display: grid; gap: 0.8rem; min-width: 0; }
+.ce-group{ display: grid; gap: 0.35rem; min-width: 0; } .ce-group h5{ margin: 0; font-size: 0.86rem; } .ce-group .admin-hint{ margin: 0; }
+.ce-list{ list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.ce-row{ display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0.6rem; align-items: center; padding: 0.5rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.85rem; background: var(--color-surface); min-width: 0; }
+.ce-row.ce-s-locked{ border-style: dashed; opacity: 0.85; }
+.ce-ico{ display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 0.6rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 12%, var(--color-surface)); color: var(--color-accent, #d05bcd); font-size: 1.1rem; }
+.ce-s-locked .ce-ico{ color: var(--color-text-secondary); background: color-mix(in srgb, var(--color-text-secondary, #76657d) 12%, var(--color-surface)); }
+.ce-main{ display: grid; gap: 0.1rem; min-width: 0; } .ce-name{ font-size: 0.84rem; overflow-wrap: anywhere; }
+.ce-cat, .ce-hint{ color: var(--color-text-secondary); font-size: 0.72rem; overflow-wrap: anywhere; }
+.ce-modes{ display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; font-size: 0.72rem; color: var(--color-text-secondary); }
+.ce-mode.current{ color: color-mix(in srgb, #0f9d3f 65%, var(--color-text-primary)); } .ce-mode.stale{ color: #a4410a; font-weight: 600; }
+.ce-state{ justify-self: end; } .ce-open{ padding: 0.25rem 0.9rem; font-size: 0.76rem; text-decoration: none; white-space: nowrap; }
+.mp-tag.warn{ background: color-mix(in srgb, #e08a1e 18%, var(--color-surface)); color: #a4410a; }
+.ce-none{ text-align: center; padding: 1.2rem 0.5rem; }
+@media (max-width: 640px) {
+    .ce-row{ grid-template-columns: auto minmax(0, 1fr); }
+    .ce-row .ce-state{ grid-column: 2; justify-self: start; }
+    .ce-row .ce-open{ grid-column: 1 / -1; text-align: center; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
+    .ce-build .btn, .ce-tour .btn{ flex: 1 1 100%; min-height: 2.75rem; }
+    .ce-q{ max-width: none; font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
+}
