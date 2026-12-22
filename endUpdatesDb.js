@@ -443,6 +443,18 @@ const SEEDS = [
         },
     },
     {
+        key: 'analisis-paso-condiciones-2026-12-23', authorizedAt: '2026-12-23T11:00:00Z', liveAt: '2026-12-23T11:00:00Z', scopes: ['web'],
+        title: { es: 'Análisis: condiciones en «Paso a paso»', en: 'Analysis: conditions in “Step by step”' },
+        what: {
+            es: 'En una columna de operación, después de los pasos ahora puedes pulsar «Según el resultado, pongo…» y agregar reglas «si… entonces…»: miran el cálculo de arriba o cualquier columna y ponen un texto, un número, otra columna o el mismo cálculo. La primera que se cumple gana; si ninguna, queda el cálculo. En «Fórmula» y en Excel se ve como un SI. Además, el aviso rojo de un intento de pasar de pestaña ya no se queda al cambiar de pestaña.',
+            en: 'In an operation column, after the steps you can now press “Depending on the result, I put…” and add “if… then…” rules: they look at the calculation above or any column and put a text, a number, another column or the calculation itself. The first one that holds wins; if none does, the calculation stays. In “Formula” and in Excel it shows as an IF. Also, the red notice from a failed attempt to move to the next tab no longer stays when you change tabs.',
+        },
+        benefits: {
+            es: ['Cambias el resultado según lo que dé, sin salir de «Paso a paso».', 'Hasta 20 reglas, cada una con hasta 5 condiciones.', 'Lo que armas aquí se ve igual en «Fórmula» y en Excel.', 'Si la fórmula no cabe en Excel, el aviso sale antes de guardar.'],
+            en: ['You change the result depending on what comes out, without leaving “Step by step”.', 'Up to 20 rules, each with up to 5 conditions.', 'What you build here looks the same in “Formula” and in Excel.', 'If the formula does not fit in Excel, you are told before saving.'],
+        },
+    },
+    {
         key: 'capacitacion-graficos-2026-12-22', authorizedAt: '2026-12-23T08:30:00Z', liveAt: '2026-12-23T08:30:00Z', scopes: ['app2'],
         title: { es: 'Capacitación: un panel al entrar con tus actividades y certificados', en: 'Training: a panel on entry with your activities and certificates' },
         what: {

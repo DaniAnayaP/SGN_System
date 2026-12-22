@@ -18,6 +18,7 @@
 //   sin argumento:                   sqrt, ln, log10, exp, abs
 // Una celda vacía o que no es número en cualquier columna usada deja el resultado vacío; dividir entre cero, un logaritmo de un número que no es positivo o una raíz negativa también (no se inventa nada).
 
+const AnOpRules = require('./public/AnOpRules.js'); // «Paso a paso con condiciones»: el árbol de pasos + reglas (el mismo de la pantalla)
 const BlockFormula = require('./public/BlockFormula.js'); // los meses por nombre (monthOfLabel, monthText): los mismos de la pantalla
 const MAX_ADDED = 40;
 const MAX_STEPS = 20;
@@ -164,8 +165,12 @@ const numericOf = (v) => {
     const n = typeof v === 'number' ? v : Number(String(v).replace(',', '.'));
     return Number.isFinite(n) && Math.abs(n) <= 1e12 ? n : null;
 };
-function normalizeCond(raw) {
-    if (!raw || typeof raw !== 'object' || typeof raw.col !== 'string' || !COLUMN_KEY.test(raw.col) || !COND_OPS.has(raw.op)) return null;
+// «Paso a paso con condiciones» (Daniel, 2026-12-09, pieza 2): al final de los pasos, «Según el resultado, pongo…» = reglas «si… entonces…» que pueden mirar el cálculo de arriba (CALC) además de las columnas.
+// En esas reglas no hay «contiene» (no existe en la fórmula de SI que se ve en la pestaña «Fórmula» y en Excel).
+const CALC = AnOpRules.CALC;
+const MAX_FORMULA_CHARS = 8000;
+function normalizeCondIn(raw, calc) {
+    if (!raw || typeof raw !== 'object' || typeof raw.col !== 'string' || !(COLUMN_KEY.test(raw.col) || (calc && raw.col === CALC)) || !COND_OPS.has(raw.op) || (calc && raw.op === 'contains')) return null;
     const cond = { col: raw.col, op: raw.op };
     if (raw.op === 'empty' || raw.op === 'notEmpty' || raw.op === 'blankZero') return cond;
     if (raw.op === 'between') {
@@ -186,9 +191,11 @@ function normalizeCond(raw) {
     const v = typeof raw.value === 'number' ? (Number.isFinite(raw.value) ? raw.value : null) : cleanText(raw.value, MAX_TEXT);
     return v === null || v === '' ? null : { ...cond, value: v };
 }
-function normalizeResult(raw, scan) {
+const normalizeCond = (raw) => normalizeCondIn(raw, false); // (no va directo en .map: el segundo argumento de .map sería el índice)
+function normalizeResult(raw, scan, calc) {
     if (!raw || typeof raw !== 'object') return null;
     if (raw.empty === true) return { empty: true };
+    if (calc && raw.calc === true) return { calc: true }; // el cálculo de arriba, tal cual
     if (scan && raw.name === true) return { name: true }; // el nombre de la columna que cumplió (solo en una regla de bloque)
     if (scan && raw.found === true) return { found: true }; // el valor de la columna que cumplió
     if (typeof raw.col === 'string' && COLUMN_KEY.test(raw.col)) return { col: raw.col };
@@ -217,6 +224,20 @@ function normalizeRules(raw) {
         const conds = r.conds.map(normalizeCond);
         if (conds.some((c) => !c)) return null;
         const result = normalizeResult(r.result);
+        if (!result) return null;
+        rules.push({ conds, join: r.join === 'or' ? 'or' : 'and', result });
+    }
+    return rules;
+}
+// Las reglas de «Paso a paso con condiciones»: las mismas «si… entonces…» (hasta 20, cada una con hasta 5 condiciones unidas con «y» u «o»), sin reglas de bloque y con el cálculo de arriba como columna y como resultado.
+function normalizeOpRules(raw) {
+    if (!Array.isArray(raw) || !raw.length || raw.length > MAX_RULES) return null;
+    const rules = [];
+    for (const r of raw) {
+        if (!r || typeof r !== 'object' || r.scan || !Array.isArray(r.conds) || !r.conds.length || r.conds.length > MAX_CONDS) return null;
+        const conds = r.conds.map((c) => normalizeCondIn(c, true));
+        if (conds.some((c) => !c)) return null;
+        const result = normalizeResult(r.result, false, true);
         if (!result) return null;
         rules.push({ conds, join: r.join === 'or' ? 'or' : 'and', result });
     }
@@ -352,6 +373,15 @@ function normalizeAdded(raw) {
                 const steps = normalizeSteps(c.steps);
                 if (!steps) return { error: 'ADDED_STEPS' };
                 body = { steps };
+                if (c.rules !== undefined && c.rules !== null) { // «Según el resultado, pongo…»: reglas sobre el cálculo de los pasos; si ninguna se cumple, por omisión queda el cálculo
+                    const rules = normalizeOpRules(c.rules);
+                    if (!rules) return { error: 'ADDED_RULES' };
+                    let otherwise = { calc: true };
+                    if (c.otherwise !== undefined && c.otherwise !== null) { otherwise = normalizeResult(c.otherwise, false, true); if (!otherwise) return { error: 'ADDED_RULES' }; }
+                    body = { steps, rules, otherwise };
+                    // Excel acepta fórmulas de hasta 8192 caracteres: el cálculo de arriba se repite en cada regla que lo mira; si no cabe, se pide quitar pasos o reglas (con letras de tres caracteres, el peor caso)
+                    if (formulaOfExpr(opFullTree(body), () => 'AAA').length > MAX_FORMULA_CHARS) return { error: 'ADDED_FORMULA_LONG' };
+                }
             }
         } else if (c.kind === 'block') {
             if (c.pieces !== undefined && c.pieces !== null) {
@@ -903,16 +933,27 @@ function runBlock(def, get, ctx, limit) {
     }
     return acc === null ? null : (def.pieces.length === 1 ? acc : round6(acc));
 }
+// ---- pasos + reglas («Según el resultado, pongo…») ----------------------------------------------------------------------------------------------------------
+// Los pasos dan el cálculo de arriba (CALC); las reglas se arman como un SI dentro de SI sobre el mismo árbol de la fórmula libre (public/AnOpRules.js, el mismo que usa la pantalla):
+// así lo que se ve en la pestaña «Fórmula» y en Excel es lo mismo que se calcula.
+const opFullTree = AnOpRules.fullTree;
+function runOpRules(c, get) {
+    const calc = runSteps(c.steps, get); // el cálculo de arriba, ya redondeado como lo sería el resultado de los pasos
+    return runExpr(AnOpRules.rulesTree(c), (key) => (key === CALC ? calc : get(key)));
+}
+const opRulesText = AnOpRules.hasText;
 const runColumn = (c, get, ctx, limit) => {
     if (c.kind === 'comment' || c.kind === 'select') return null; // una columna de comentarios o de selección la llena el servidor con lo que se escribió o se eligió
     if (c.kind === 'criterion') return runCriterion(c, get, ctx, limit);
     if (c.kind === 'block') return runBlock(c, get, ctx, limit);
+    if (c.rules) return runOpRules(c, get);
     return c.expr ? runExpr(c.expr, get) : runSteps(c.steps, get);
 };
 const formulaOfColumn = (c, letterOf, ctx, limit) => {
     if (c.kind === 'comment' || c.kind === 'select') return '';
     if (c.kind === 'criterion') return formulaOfCriterion(c, letterOf, ctx, limit);
     if (c.kind === 'block') return formulaOfBlock(c, ctx, limit, letterOf);
+    if (c.rules) return formulaOfExpr(opFullTree(c), letterOf);
     return c.expr ? formulaOfExpr(c.expr, letterOf) : formulaOfSteps(c.steps, letterOf);
 };
 
@@ -924,7 +965,7 @@ function addedColumnDefs(added, baseColumns) {
     const letterOf = (key) => { const i = all.indexOf(key); return i < 0 ? '' : columnLetter(i); };
     const ctx = makeContext(added, baseColumns);
     return added.map((c, i) => ({
-        key: addedKey(c), group: 'added', id: c.id, kind: c.kind, label: c.name, cls: c.cls || '', color: c.cls ? c.color : null, decimals: c.decimals, ...(c.kind === 'select' ? { options: c.options } : {}), ...(blockIsText(c) || (c.kind === 'op' && c.expr && exprIsText(c.expr)) ? { text: true } : {}),
+        key: addedKey(c), group: 'added', id: c.id, kind: c.kind, label: c.name, cls: c.cls || '', color: c.cls ? c.color : null, decimals: c.decimals, ...(c.kind === 'select' ? { options: c.options } : {}), ...(blockIsText(c) || (c.kind === 'op' && ((c.expr && exprIsText(c.expr)) || (c.rules && opRulesText(c)))) ? { text: true } : {}),
         letter: columnLetter(baseColumns.length + i), formula: formulaOfColumn(c, (key) => (all.indexOf(key) < i + baseColumns.length ? letterOf(key) : ''), ctx, baseColumns.length + i),
     }));
 }
