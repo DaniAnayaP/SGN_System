@@ -197,7 +197,7 @@ div.cl-blk { cursor: default; }
 .cl-qbody { flex: 1 1 auto; min-height: 0; display: grid; gap: .8rem; align-content: start; padding: .4rem 1rem .6rem; overflow-y: auto; overscroll-behavior: contain; }
 .cl-qfoot { flex: 0 0 auto; display: grid; gap: .5rem; padding: .6rem 1rem calc(.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--mi-line); background: var(--mi-card); }
 .cl-hdl { width: 2.6rem; height: .28rem; border-radius: 99px; background: var(--mi-line); }
-.cl-x { position: absolute; right: .4rem; top: .15rem; }
+.cl-x { position: absolute; right: .3rem; top: .1rem; width: 2.75rem; height: 2.75rem; }
 .cl-q { display: grid; gap: .4rem; min-width: 0; }
 .cl-ql { margin: 0; font-size: .74rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--mi-muted); }
 .cl-chips { display: flex; flex-wrap: wrap; gap: .45rem; min-width: 0; }
@@ -207,6 +207,7 @@ div.cl-blk { cursor: default; }
 /* el selector del teléfono (fecha, hora, lista) va encima, transparente, del tamaño de su botón o fila: tocar ahí lo abre, y nada se sale de su caja */
 .cl-ov { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; max-width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; background: transparent; color: inherit; cursor: pointer; box-sizing: border-box; -webkit-appearance: none; appearance: none; }
 .cl-qsws { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); min-width: 0; }
+@media (max-width: 21.5rem) { .cl-qsws { grid-template-columns: repeat(4, minmax(0, 1fr)); } } /* en pantallas muy angostas, 2 filas de 4: cada color sigue midiendo 40 px o más */
 .cl-qsw { height: 2.75rem; min-width: 0; padding: 0; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; }
 .cl-qsw::before { content: ""; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--cc); box-shadow: 0 0 0 2px var(--mi-card), 0 0 0 3px var(--mi-line); }
 .cl-qsw[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--mi-card), 0 0 0 4px var(--mi-text); }
