@@ -28,8 +28,8 @@
 
 // Los servicios de UMBRAL (los siete que pidió Daniel y, después, Notas, Calendario y Consejos), en el orden de la pantalla «Servicios». `ready` = ya hay algo que abrir; connect y gps todavía no.
 // Consejos (Daniel, 2026-12-21: «al final del día es un servicio»): ya NO es «para todos»; tiene su mes de prueba y su contrato como los demás (su interruptor viejo, mi_tips_enabled, solo vale '1' = abierto para todas).
-const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'training'];
-const READY = { finance: true, invoices: true, connect: false, gps: false, invest: true, loans: true, spaces: true, notes: true, calendar: true, tips: true, training: true };
+const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training'];
+const READY = { finance: true, invoices: true, connect: false, gps: false, invest: true, loans: true, spaces: true, notes: true, calendar: true, tips: true, frases: true, training: true };
 // Conecta (2026-12-19, pieza 1) nace APAGADO: `ready` sale de su interruptor global (system_state.mi_connect_enabled = '1'; lo abre el equipo de SGN en Web › UMBRAL › Conecta). Cerrado = «Próximamente», como GPS. El getter se instala al crear el módulo (necesita la base).
 const CONNECT_SWITCH = 'mi_connect_enabled';
 // El interruptor GLOBAL viejo de cada servicio (system_state: '1' = abierto para todas, '0' = apagado (ya NO bloquea nada: solo se muestra), sin fila = nunca se tocó). Préstamos cuelga además de «Oportunidades» (invest).
@@ -71,7 +71,7 @@ const checksOf = (text) => Object.fromEntries(REVIEW_CHECKS.map((k, i) => [k, St
 const checksText = (obj) => REVIEW_CHECKS.map((k) => (obj && obj[k] === false ? '0' : '1')).join('');
 const NOTICE_DAYS = 14;            // la campana avisa de una decisión durante 2 semanas
 // La palabra del servicio dentro del concepto: en mayúsculas y SIN acentos ni símbolos (los bancos recortan o rechazan los conceptos con caracteres raros)
-const CONCEPT_WORD = { finance: 'FINANZAS', invoices: 'FACTURAS', connect: 'CONECTA', gps: 'GPS', invest: 'INVERSIONES', loans: 'PRESTAMOS', spaces: 'EQUIPO', notes: 'NOTAS', calendar: 'CALENDARIO', training: 'CAPACITACION', tips: 'CONSEJOS' };
+const CONCEPT_WORD = { finance: 'FINANZAS', invoices: 'FACTURAS', connect: 'CONECTA', gps: 'GPS', invest: 'INVERSIONES', loans: 'PRESTAMOS', spaces: 'EQUIPO', notes: 'NOTAS', calendar: 'CALENDARIO', training: 'CAPACITACION', tips: 'CONSEJOS', frases: 'FRASES' };
 // Una CLABE son 18 dígitos y el último es un dígito verificador (pesos 3, 7, 1 repetidos): así se rechaza un número mal copiado y cualquier número de tarjeta (15 o 16 dígitos)
 const clabeOk = (digits) => {
     if (!/^\d{18}$/.test(digits)) return false;
@@ -276,7 +276,7 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
     }
 
     // DEMO de Umbral (2026-12-21): solo estos servicios se abren a una persona demo (todo lo suyo queda dentro de su cuenta; el resto —facturas, préstamos, inversiones, espacios, Conecta— sigue como cualquier cuenta sin contrato y sus botones están bloqueados por endDemoRules.js)
-    const DEMO_SERVICES = ['finance', 'notes', 'calendar', 'tips', 'training', 'connect']; // «connect» (2026-12-21): la demo ve Conecta con un negocio de mentiras que vive solo en memoria (endConnectDemo.js); sigue apagado mientras el interruptor global de Conecta esté cerrado
+    const DEMO_SERVICES = ['finance', 'notes', 'calendar', 'tips', 'frases', 'training', 'connect']; // «connect» (2026-12-21): la demo ve Conecta con un negocio de mentiras que vive solo en memoria (endConnectDemo.js); sigue apagado mientras el interruptor global de Conecta esté cerrado
     const isDemoPersonStmt = db.prepare('SELECT 1 FROM ec_persons WHERE id = ? AND is_demo = 1');
     const isDemoPerson = (personId) => !!isDemoPersonStmt.get(Number(personId) || 0);
     // La fila de la persona con ese servicio + el estado de su comprobante (pending, confirmed, rejected o '' si no ha subido ninguno)

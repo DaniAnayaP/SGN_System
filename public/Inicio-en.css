@@ -5355,3 +5355,16 @@
 .bm-dropdown .bm-save:hover:not(:disabled){ background: var(--color-accent); color: var(--color-accent-text); filter: brightness(1.08); }
 .bm-dropdown .bm-save:disabled{ opacity: 0.65; cursor: default; }
 .bm-dropdown .bm-save-text{ display: grid; gap: 0.05rem; } .bm-dropdown .bm-save-text b{ font-size: 0.88rem; } .bm-dropdown .bm-save-text small{ font-size: 0.7rem; opacity: 0.9; }
+
+/* Configuración de botones de la compañía (Pieza 2): lo que la compañía fijó con candado se ve apagado y con su candadito; al pulsarlo no cambia nada (su propio manejador lo frena y avisa «Lo fija tu compañía»). */
+.sgn-company-locked{ cursor: not-allowed; }
+.lang-option.sgn-company-locked:not(.active),
+.style-option.sgn-company-locked:not(.active),
+.data-table-zoom.sgn-company-locked .data-table-zoom-btn,
+.top-bar-collapse-toggle.sgn-company-locked,
+.breadcrumb-toggle.sgn-company-locked{ opacity: 0.55; }
+.lang-option.sgn-company-locked::after,
+.style-option.sgn-company-locked::after{
+    content: ""; display: inline-block; flex-shrink: 0; width: 0.75em; height: 0.75em; margin-left: 0.35em; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.4'%3E%3Crect x='2' y='5.5' width='8' height='5.5' rx='1.2'/%3E%3Cpath d='M4 5.5V4a2 2 0 0 1 4 0v1.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.4'%3E%3Crect x='2' y='5.5' width='8' height='5.5' rx='1.2'/%3E%3Cpath d='M4 5.5V4a2 2 0 0 1 4 0v1.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}

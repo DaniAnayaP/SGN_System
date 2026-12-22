@@ -60,6 +60,9 @@ const TXT = {
         um_about_tips_w: 'Consejos cortos y fáciles de leer para la casa, el trabajo y el día a día.',
         um_about_tips_1: 'Cada día hay un consejo nuevo para ti.', um_about_tips_2: 'Guarda los que te sirven y búscalos después por una palabra.', um_about_tips_3: 'Algunos van paso a paso, con una lista de lo que necesitas.',
         um_about_tips_n: 'Es una guía general. Tus guardados son solo tuyos y puedes descargarlos o borrarlos cuando quieras.',
+        um_about_frases_w: 'Un catálogo de frases, poemas y poesía de todos los tiempos para leer, guardar y compartir.',
+        um_about_frases_1: 'Mira la frase del día y guarda las que te gusten.', um_about_frases_2: 'Explora por autor, tema, tipo, época, país u ocasión, o mézclalos con Filtros.', um_about_frases_3: 'Cada texto dice de dónde sale y bajo qué permiso se muestra.',
+        um_about_frases_n: 'Solo se muestran textos que se pueden mostrar. Lo que guardas es solo tuyo y puedes descargarlo o borrarlo cuando quieras.',
         um_e_CLOSED: 'Este servicio está cerrado por ahora.', um_e_NOT_READY: 'Este servicio todavía no está listo.', um_e_ALREADY_OPEN: 'Este servicio ya está abierto para ti.', um_e_ALREADY_CONTRACTED: 'Ya tienes este servicio contratado.',
         um_e_RATE_LIMIT: 'Demasiados intentos. Espera unos minutos.', um_e_NOT_FOUND: 'Ese servicio no existe.', um_e_ERROR: 'No se pudo. Intenta de nuevo.',
         um_f_all: 'Todos', um_f_active: 'Activos', um_f_avail: 'Disponibles', um_f_wait: 'Por confirmar', um_f_label: 'Mostrar', um_car: 'Servicios de Umbral. Desliza para ver más.',
@@ -128,6 +131,9 @@ const TXT = {
         um_about_tips_w: 'Short, easy-to-read tips for home, work and everyday life.',
         um_about_tips_1: 'A new tip for you every day.', um_about_tips_2: 'Save the ones that help and find them later by a word.', um_about_tips_3: 'Some go step by step, with a list of what you need.',
         um_about_tips_n: 'It is a general guide. What you save is only yours and you can download or delete it whenever you want.',
+        um_about_frases_w: 'A catalog of phrases, poems and poetry from every age to read, save and share.',
+        um_about_frases_1: 'See the phrase of the day and save the ones you like.', um_about_frases_2: 'Explore by author, topic, type, epoch, country or occasion, or mix them with Filters.', um_about_frases_3: 'Each text says where it comes from and under which permission it is shown.',
+        um_about_frases_n: 'Only texts that may be shown are shown. What you save is only yours and you can download or delete it whenever you want.',
         um_e_CLOSED: 'This service is closed for now.', um_e_NOT_READY: 'This service is not ready yet.', um_e_ALREADY_OPEN: 'This service is already open for you.', um_e_ALREADY_CONTRACTED: 'You already subscribed to this service.',
         um_e_RATE_LIMIT: 'Too many attempts. Wait a few minutes.', um_e_NOT_FOUND: 'That service does not exist.', um_e_ERROR: 'It could not be done. Try again.',
         um_f_all: 'All', um_f_active: 'Active', um_f_avail: 'Available', um_f_wait: 'To confirm', um_f_label: 'Show', um_car: 'Umbral services. Swipe to see more.',
@@ -244,8 +250,8 @@ window.MiUmbral = function MiUmbral(H) {
     // ---------- LA CARTERA (Daniel, 2026-12-15: «que dé un boom»): los siete servicios como tarjetas que se deslizan de lado y se voltean ----------
     // Cada tarjeta lleva el color de su servicio. Activas y por confirmar van llenas de color y con su dato; las disponibles llevan borde punteado y un gancho; Conecta y GPS van en gris (Próximamente).
     // Al tocar una tarjeta (o su «i») se voltea: atrás dice qué es, los pasos y los botones. «Conocer» abre la historia del servicio (más abajo). Todo en rem: la letra grande de la persona la respeta.
-    const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B', notes: '#B7791F', calendar: '#2A62C9', training: '#0E7490', tips: '#6B8E23' };
-    const HOOK = { finance: 'um_hook_finance', invoices: 'um_hook_invoices', invest: 'um_hook_invest', loans: 'um_hook_loans', spaces: 'um_hook_spaces', notes: 'um_hook_notes', calendar: 'um_hook_calendar', training: 'um_hook_training', tips: 'um_hook_tips' };
+    const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B', notes: '#B7791F', calendar: '#2A62C9', training: '#0E7490', tips: '#6B8E23', frases: '#4A5D7A' };
+    const HOOK = { finance: 'um_hook_finance', invoices: 'um_hook_invoices', invest: 'um_hook_invest', loans: 'um_hook_loans', spaces: 'um_hook_spaces', notes: 'um_hook_notes', calendar: 'um_hook_calendar', training: 'um_hook_training', tips: 'um_hook_tips', frases: 'um_hook_frases' };
     let flt = 'all'; let flipped = null; let carX = 0; // el filtro, la tarjeta volteada y cuánto se deslizó la fila (la pantalla se vuelve a dibujar seguido y no debe perder nada de eso)
     // En qué lista cae cada servicio: active (ya lo usa), wait (pidió contratar y falta confirmar), avail (para probar o contratar), soon (todavía no está listo) o closed
     const kindOf = (u) => {

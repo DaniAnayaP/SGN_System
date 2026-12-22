@@ -2462,6 +2462,8 @@ app.get('/api/business/button-defaults', requireAuth, requireScreenOrNodeRead([]
         catalog: buttonRulesLib.BUTTON_CATALOG.map((b) => ({
             key: b.key, type: b.type, nameKey: b.nameKey, whereKey: b.whereKey, modes: b.modes, legacy: b.legacy, modeIsValue: !!b.modeIsValue, defaultMode: b.defaultMode || null,
             needsModule: b.needsModule, contracted: !b.needsModule || contracted.has(b.needsModule), configured: b.legacy || !!rules[b.key],
+            // Pieza 2: las selecciones de decisión (Idioma, Estilo…): sus opciones con su texto, dónde se aplican y las que todavía no se pueden fijar («Próximamente»)
+            screenSetting: !!b.screenSetting, soon: !!b.soon, surfaces: buttonRulesLib.surfacesOf(b), modeKeys: b.modeKeys || null, modeRaw: b.modeRaw || null, modeIdeal: b.modeIdeal || null,
         })),
         rules,
         audienceOptions: btnRuleAudienceOptions(req),
@@ -2530,7 +2532,13 @@ function btnRuleAudienceOptions(req) {
     };
 }
 const BTN_RULE_MODE_ES = { last: 'El último que usó', fixed: 'Uno fijo', ask: 'Preguntar al entrar', confirm: 'Pedir confirmación', direct: 'Salir directo', xlsx: 'Excel', csv: 'CSV', pdf: 'PDF', empty: 'Formulario vacío', mine: 'Mi sitio ya puesto', screen: 'Pantalla donde estoy ya puesta', never: 'Nunca (se autoriza directo)', always: 'Siempre' };
-const btnRuleModeText = (key, mode) => (!mode ? 'Como siempre' : (key === 'download' && mode === 'ask') ? 'Preguntar siempre' : (BTN_RULE_MODE_ES[mode] || mode));
+// las selecciones de decisión (Pieza 2) traen sus propias opciones en español (catálogo de buttonRules.js): «Español», «Oscuro», «Cerrada (solo la flechita)»…
+const btnRuleModeText = (key, mode) => {
+    if (!mode) return 'Como siempre';
+    if (key === 'download' && mode === 'ask') return 'Preguntar siempre';
+    const own = (buttonRulesLib.catalogEntry(key) || {}).modeEs;
+    return (own && own[mode]) || BTN_RULE_MODE_ES[mode] || mode;
+};
 function btnRuleAudienceText(audience, opts) {
     const a = audience || buttonRulesLib.defaultAudience();
     const names = (list, fn) => list.map(fn).join(', ');
@@ -5103,7 +5111,7 @@ function celebrationAdminGate(req) {
 require('./endCelebrationRoutes')(app, { requireAuth, rateLimit, endCelebration: require('./db').endCelebration, adminGate: celebrationAdminGate, logTableChange, getTableChanges, changedByLabel });
 // --- Mi cartera de servicios (Daniel, 2026-12-11), pieza 1: la cuenta única de persona, «Mis servicios» y «Personalizar mi app» (página /mi y API pública /api/public/mi). Todo vive en endPersonsRoutes.js / endPersonsDb.js.
 require('./endPersonsRoutes')(app, {
-    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, endInvoices: require('./db').endInvoices, endLoan: require('./db').endLoan, endLearn: require('./db').endLearn, endOffers: require('./db').endOffers, endSpaces: require('./db').endSpaces, endNotes: require('./db').endNotes, endNotesShare: require('./db').endNotesShare, endConnect: require('./db').endConnect, endConnectSpace: require('./db').endConnectSpace, endCalendar: require('./db').endCalendar, endTrain: require('./db').endTrain, endVerify: require('./db').endVerify, endPersonIcon: require('./db').endPersonIcon, endPersonAbout: require('./db').endPersonAbout, endPersonTickets: require('./db').endPersonTickets, endUmbral: require('./db').endUmbral, endProofReview: require('./db').endProofReview, endUmbralProspects: require('./db').endUmbralProspects, endDates: require('./db').endDates, endPhrases: require('./db').endPhrases, endUpdates: require('./db').endUpdates, endTips: require('./db').endTips, endActivity: require('./db').endActivity, verifySecret: JWT_SECRET, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
+    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, endInvoices: require('./db').endInvoices, endLoan: require('./db').endLoan, endLearn: require('./db').endLearn, endOffers: require('./db').endOffers, endSpaces: require('./db').endSpaces, endNotes: require('./db').endNotes, endNotesShare: require('./db').endNotesShare, endConnect: require('./db').endConnect, endConnectSpace: require('./db').endConnectSpace, endCalendar: require('./db').endCalendar, endTrain: require('./db').endTrain, endVerify: require('./db').endVerify, endPersonIcon: require('./db').endPersonIcon, endPersonAbout: require('./db').endPersonAbout, endPersonTickets: require('./db').endPersonTickets, endUmbral: require('./db').endUmbral, endProofReview: require('./db').endProofReview, endUmbralProspects: require('./db').endUmbralProspects, endDates: require('./db').endDates, endPhrases: require('./db').endPhrases, endUpdates: require('./db').endUpdates, endTips: require('./db').endTips, endFrases: require('./db').endFrases, endActivity: require('./db').endActivity, verifySecret: JWT_SECRET, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
 });
 // Pulido de Mi cartera (Daniel, 2026-12-12): PIN perdido. Lo restablece SOLO el equipo de soporte de SGN (pantalla SaaS «Soporte de Mi cartera»); ver endPersonsSupportRoutes.js. Ver la pantalla = cualquier hoja de saas-wallet-support; restablecer = tabla::a0.
 const walletSupport = require('./endPersonsSupportRoutes')(app, {
@@ -5154,6 +5162,8 @@ const umbralPhrases = require('./endPhrasesAdmin')(app, { requireAuth, requireAd
 const systemUpdates = require('./endUpdatesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endUpdates: require('./db').endUpdates });
 // --- UMBRAL (Daniel, 2026-12-20): «Sobremesa · Consejos» de SGN (los consejos que ve toda la gente en el servicio Sobremesa de la App 2); ver endTipsAdmin.js. Una hoja: saas-tips (a0 crear y editar, a1 publicar y retirar, a2 eliminar, a3 abrir o cerrar el servicio y cambiar el aviso).
 const umbralTips = require('./endTipsAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endTips: require('./db').endTips });
+// --- UMBRAL (Daniel, 2026-12-21; construido 2026-12-22): «Frases» de SGN (el catálogo de frases, poemas y poesía y sus autores; lo que entra de Excel nace «Por revisar»); ver endFrasesAdmin.js. Dos hojas: saas-frases-catalog (a0 crear y editar, a1 publicar y retirar, a2 eliminar, a3 importar de Excel) y saas-frases-authors (a0 crear y editar autores, a1 eliminar autores).
+const umbralFrases = require('./endFrasesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endFrases: require('./db').endFrases });
 const umbralProspects = require('./endUmbralProspectsAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endUmbralProspects: require('./db').endUmbralProspects });
 // --- Cobro, PIEZA 2 (Daniel, 2026-12-13): la pantalla «Lista de precios» de SGN (un precio por apartado, la moneda y la cuota por cliente final; todo nace «sin definir») y el ESTADO DE CUENTA mensual de un negocio, visto por SGN (Nuestros Clientes) y
 // por la administración del propio negocio. Los datos y el cálculo viven en billingDb.js y las rutas en billingRoutes.js. SGN no guarda tarjetas ni mueve dinero: solo calcula lo que se le cobrará al negocio.
@@ -6534,7 +6544,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['checador-saas', 'frases-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
+const SAAS_TABLE_CHANGES_KEYS = ['checador-saas', 'frases-umbral', 'frases-catalogo-umbral', 'frases-autores-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
@@ -6573,6 +6583,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (req.params.tableKey === umbralProspects.TABLE_KEY && !umbralProspects.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Prospectos.' });
     // el historial de las Frases del día de SGN (quién escribió, programó o retiró una frase) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === umbralPhrases.TABLE_KEY && !umbralPhrases.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a las Frases del día.' });
+    // el historial de las Frases de UMBRAL (quién escribió, importó, publicó o retiró un texto y quién cambió un autor) solo lo lee quien ve la pantalla de ESA tabla (el catálogo o los autores)
+    if (umbralFrases.TABLE_KEYS.includes(req.params.tableKey) && !umbralFrases.hasScreenFor(req, req.params.tableKey)) return res.status(403).json({ message: 'No tienes acceso a las Frases.' });
     // el historial de las Actualizaciones del sistema (quién anotó, autorizó, puso en producción o revirtió un cambio) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === systemUpdates.TABLE_KEY && !systemUpdates.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a las Actualizaciones del sistema.' });
     // el historial de los Consejos de Sobremesa (quién escribió, revisó, publicó o retiró un consejo y quién abrió o cerró el servicio) solo lo lee quien ve esa pantalla
