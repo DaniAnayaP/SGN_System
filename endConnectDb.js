@@ -450,11 +450,17 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
         a.forEach((r) => { row(r.month).announcements = r.n; });
         return { total, months: [...months.values()].sort((x, y) => (x.month < y.month ? 1 : -1)).slice(0, 12) };
     }
+    // «Descargar mis datos»: lo que la persona escribió a los negocios (solo SU lado: nunca lo que contestó el negocio). Los MÁS RECIENTES hasta `limit`, en orden de lectura.
+    function exportOf(personId, limit = 100000) {
+        return db.prepare("SELECT * FROM (SELECT m.*, t.client_id AS client_id FROM ec_conn_messages m JOIN ec_conn_threads t ON t.id = m.thread_id WHERE t.person_id = ? AND m.side = 'person' ORDER BY m.id DESC LIMIT ?) ORDER BY id").all(Number(personId) || 0, Math.max(1, Math.min(100000, Number(limit) || 100000))).map((r) => ({ clientId: r.client_id, at: r.created_at, text: fc.open(r.body, AAD(r.id)) }));
+    }
+    // ¿Hay algo suyo aquí? (barato: lo usa /me para enseñar «Mis datos de Conecta»)
+    const hasData = (personId) => !!db.prepare('SELECT 1 FROM ec_conn_threads WHERE person_id = ? LIMIT 1').get(Number(personId) || 0);
     const dataCounts = (personId) => ({ threads: db.prepare('SELECT COUNT(*) AS n FROM ec_conn_threads WHERE person_id = ?').get(Number(personId) || 0).n, blocks: db.prepare('SELECT COUNT(*) AS n FROM ec_conn_blocks WHERE person_id = ?').get(Number(personId) || 0).n });
 
     return {
         SWITCH_KEY, PEOPLE_SWITCH_KEY, crypto: fc, isEnabled, setEnabled, peopleEnabled, peopleSwitchOn, setPeopleEnabled, cryptoReady, cryptoState, getThread, getThreadById, linkOf, ensureThread, addMessage, sentToday, listMessages, listAfter, markRead,
-        inboxOfPerson, unreadForPerson, inboxOfBusiness, unreadForBusiness, threadOfBusiness, aggregate, dataCounts,
+        inboxOfPerson, unreadForPerson, inboxOfBusiness, unreadForBusiness, threadOfBusiness, aggregate, dataCounts, exportOf, hasData,
         // pieza 2 (comunicados con «Enterado») y pieza 3 (avisos de mensajes)
         annCap, setAnnCap, annSentThisMonth, audienceOf, createAnnouncement, listAnnouncementsOfBusiness, getAnnouncementOfBusiness, retireAnnouncement, listAnnouncementsOfPerson, getAnnouncementOfPerson, markEnterado, pendingAnnouncementsOf,
         levelOf, setLevel, unreadMessageNotices,

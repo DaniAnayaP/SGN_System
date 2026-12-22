@@ -16,7 +16,7 @@ const cs = require('./endConnectSpace');
 const cn = require('./endConnect');
 const { fromEnv } = require('./fieldCrypto');
 
-module.exports = function createEndConnectSpaceDb(db, { endSpaces, endPersons, endCalendar, endNotes, endNotesShare, crypto: cryptoOverride, muted } = {}) {
+module.exports = function createEndConnectSpaceDb(db, { replies, endSpaces, endPersons, endCalendar, endNotes, endNotesShare, crypto: cryptoOverride, muted } = {}) {
     const isMuted = typeof muted === 'function' ? muted : () => false; // lote 3: «Silenciar hasta…» de un espacio (la tabla vive en endConnectDb.js)
     const fc = cryptoOverride || fromEnv('CONNECT_ENC_KEY');
     const AAD = (id) => `ec_conn_space_messages|body|${id}`;
@@ -36,6 +36,8 @@ module.exports = function createEndConnectSpaceDb(db, { endSpaces, endPersons, e
         CREATE INDEX IF NOT EXISTS idx_ec_conn_space_messages_space ON ec_conn_space_messages(space_id, id);
         CREATE INDEX IF NOT EXISTS idx_ec_conn_space_messages_person ON ec_conn_space_messages(person_id, created_at);
         CREATE UNIQUE INDEX IF NOT EXISTS idx_ec_conn_space_messages_ckey ON ec_conn_space_messages(space_id, person_id, ckey) WHERE ckey <> '';
+        -- «Voy / No puedo» de una tarjeta de evento (ec_conn_event_replies vive en endConnectReplyDb.js): si el mensaje se borra, sus votos también
+        CREATE TRIGGER IF NOT EXISTS trg_ec_conn_space_msg_replies_del AFTER DELETE ON ec_conn_space_messages BEGIN DELETE FROM ec_conn_event_replies WHERE scope = 'space' AND msg_id = OLD.id; END;
         CREATE TABLE IF NOT EXISTS ec_conn_space_reads (
             space_id     INTEGER NOT NULL REFERENCES ec_space_spaces(id) ON DELETE CASCADE,
             person_id    INTEGER NOT NULL,
@@ -177,7 +179,18 @@ module.exports = function createEndConnectSpaceDb(db, { endSpaces, endPersons, e
         const ticks = mine.length ? ticksFor(personId, spaceId, mine) : new Map();
         const showSeen = receiptsOf(personId);
         const messages = rows.map((r) => { const m = mapMessage(r, ctx, personId); if (m.mine) m.tick = !showSeen && ticks.get(r.id) === 'seen' ? 'delivered' : ticks.get(r.id); return m; });
+        if (replies) replies.decorate('space', messages, personId); // conteos «Voy / No puedo» de las tarjetas de evento (sin nombres)
         return { messages, hasMore, members: endSpaces.activeMembers(spaceId).length };
+    }
+
+    // «Voy / No puedo»: solo en una tarjeta de EVENTO que mandó OTRA persona, de un espacio donde la persona SIGUE dentro y desde que entró (igual que leer). → { reply: {yes, no, mine} } o { error }: NOT_FOUND, OWN_CARD
+    function setEventReply(personId, spaceId, messageId, answer) {
+        const a = access(personId, spaceId); if (!a || !replies) return { error: 'NOT_FOUND' };
+        const r = db.prepare('SELECT id, person_id, card_kind, created_at FROM ec_conn_space_messages WHERE id = ? AND space_id = ?').get(pid(messageId), pid(spaceId));
+        if (!r || r.card_kind !== 'event' || r.created_at < a.since) return { error: 'NOT_FOUND' };
+        if (r.person_id === pid(personId)) return { error: 'OWN_CARD' };
+        const reply = replies.set('space', r.id, personId, answer);
+        return reply ? { reply } : { error: 'BAD_REPLY' };
     }
 
     // ---- la bandeja: los espacios de la persona con su último mensaje y lo que le falta por leer ----
@@ -295,13 +308,23 @@ module.exports = function createEndConnectSpaceDb(db, { endSpaces, endPersons, e
     // Totales ANÓNIMOS por mes para el equipo de SGN: cuántos mensajes de espacios; jamás de qué espacio ni de quién
     const aggregate = () => ({ messages: db.prepare('SELECT COUNT(*) AS n FROM ec_conn_space_messages').get().n });
     // «Descargar mis datos»: lo que la persona escribió en espacios (su propio texto y sus tarjetas, nunca lo de las demás)
-    function exportOf(personId) {
-        return db.prepare('SELECT * FROM ec_conn_space_messages WHERE person_id = ? ORDER BY id').all(pid(personId)).map((r) => {
+    // `limit` = tope de mensajes (los MÁS RECIENTES; en orden de lectura). El resumen del evento lleva su fecha y hora para que la descarga las cuente.
+    function exportOf(personId, limit = 100000) {
+        return db.prepare('SELECT * FROM (SELECT * FROM ec_conn_space_messages WHERE person_id = ? ORDER BY id DESC LIMIT ?) ORDER BY id').all(pid(personId), Math.max(1, Math.min(100000, Number(limit) || 100000))).map((r) => {
             const m = mapMessage(r, null);
-            return { spaceId: r.space_id, at: r.created_at, text: m.text, card: m.card ? { kind: m.card.kind, title: m.card.title || '' } : null };
+            return { spaceId: r.space_id, at: r.created_at, text: m.text, card: m.card ? { kind: m.card.kind, title: m.card.title || '', day: m.card.day || '', endDay: m.card.endDay || '', startTime: m.card.startTime || '', endTime: m.card.endTime || '' } : null };
         });
     }
+    // Sus respuestas «Voy / No puedo» a tarjetas de evento de ESTE módulo (el título y la fecha del evento + su respuesta; nada de lo que otras personas respondieron)
+    function exportReplies(personId, limit = 5000) {
+        if (!replies) return [];
+        return db.prepare("SELECT r.msg_id, r.answer, r.updated_at, m.space_id, m.card, m.id AS mid FROM ec_conn_event_replies r JOIN ec_conn_space_messages m ON m.id = r.msg_id WHERE r.scope = 'space' AND r.person_id = ? AND m.card_kind = 'event' ORDER BY r.updated_at DESC, r.msg_id DESC LIMIT ?").all(pid(personId), Math.max(1, Math.min(5000, Number(limit) || 5000))).reverse().map((r) => {
+            const c = safeJson(fc.open(r.card, AAD_CARD(r.mid))) || {};
+            return { spaceId: r.space_id, at: r.updated_at, answer: r.answer, title: c.title || '', day: c.day || '', endDay: c.endDay || '', startTime: c.startTime || '', endTime: c.endTime || '' };
+        });
+    }
+    const hasData = (personId) => !!db.prepare('SELECT 1 FROM ec_conn_space_messages WHERE person_id = ? LIMIT 1').get(pid(personId));
     const dataCounts = (personId) => ({ spaceMessages: db.prepare('SELECT COUNT(*) AS n FROM ec_conn_space_messages WHERE person_id = ?').get(pid(personId)).n });
 
-    return { cryptoReady, searchMessages, access, addMessage, sentToday, listMessages, inbox, unreadForPerson, unreadNotices, markRead, markDelivered, levelOf, setLevel, receiptsOf, setReceipts, buildCard, shareables, purgePerson, aggregate, exportOf, dataCounts };
+    return { cryptoReady, searchMessages, access, addMessage, sentToday, listMessages, inbox, unreadForPerson, unreadNotices, markRead, markDelivered, levelOf, setLevel, receiptsOf, setReceipts, buildCard, shareables, purgePerson, aggregate, exportOf, exportReplies, dataCounts, hasData, setEventReply };
 };

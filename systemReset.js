@@ -259,6 +259,8 @@ const TABLES = {
     ec_conn_invites: { action: WIPE, group: 'captures' },
     ec_conn_people: { action: WIPE, group: 'captures' },
     ec_conn_pmessages: { action: WIPE, group: 'captures' },
+    // Resto del lote 2 (2026-12-23): los votos «Voy / No puedo» de las tarjetas de evento de los chats (solo persona, mensaje y respuesta; sin texto): son capturas de las PERSONAS y se van con ellas
+    ec_conn_event_replies: { action: WIPE, group: 'captures' },
     // Lote 4 (pieza 9, «tu negocio desde la misma app»): los códigos y las ligas de una persona con una cuenta del negocio, y lo que el negocio anota de cada conversación (etiqueta, asignada a, resuelta), se van con las personas, las cuentas y las conversaciones.
     ec_conn_biz_codes: { action: WIPE, group: 'captures' },
     ec_conn_biz_links: { action: WIPE, group: 'captures' },

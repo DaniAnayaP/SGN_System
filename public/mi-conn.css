@@ -168,3 +168,13 @@ button.cn-soon { cursor: pointer; }
 .cn-add-acts .cn-link:disabled { opacity: .55; cursor: default; }
 .cn-row[data-act="conn-sp-call"] .cn-lockico { display: none; }
 .cn-row[data-act="conn-sp-call"] .cn-rt b { white-space: normal; }
+
+/* «Voy / No puedo» en las tarjetas de evento (resto del lote 2): dos botones chicos y debajo cuántos van (sin nombres) */
+.cn-reply { display: grid; gap: .3rem; }
+.cn-rbtns { display: flex; flex-wrap: wrap; gap: .4rem; }
+.cn-rbtn { flex: 1 1 auto; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-height: 2.5rem; padding: .35rem .55rem; border-radius: 999px; border: 1.5px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; font-weight: 800; font-size: .86rem; cursor: pointer; }
+.cn-rbtn svg { width: 1rem; height: 1rem; }
+.cn-rbtn.yes.on { background: #1e7a46; border-color: #1e7a46; color: #fff; }
+.cn-rbtn.no.on { background: #8a3b3b; border-color: #8a3b3b; color: #fff; }
+.cn-rbtn:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.cn-rcount { color: var(--mi-muted, #5a6472); font-size: .8rem; font-weight: 700; }

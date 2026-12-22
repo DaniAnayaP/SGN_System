@@ -36,6 +36,9 @@ const TXT = {
         m_conn_sp_add: 'Copia este evento a TU Calendario (solo el título y la fecha). Si lo vuelves a tocar no se duplica. Lo que cambies en tu copia no cambia el evento de la otra persona.', m_conn_sp_add_e: 'Tu mamá te mandó la cita del dentista y la quieres en tu agenda.',
         m_conn_sp_unadd: 'Quita de tu Calendario la copia que agregaste desde este chat. El mensaje del chat se queda como estaba.', m_conn_sp_unadd_e: 'Ya no vas a ir y no quieres que te lo recuerde tu agenda.',
         cn_call_h: 'Llamadas', cn_call_voice: 'Llamada de voz', cn_call_video: 'Videollamada', cn_call_group: 'Videollamada en grupo', cn_call_d: 'Hablar en vivo', cn_call_toast: 'Las llamadas todavía no están abiertas. Por ahora escribe un mensaje.',
+        cn_rep_group: '¿Vas a ir a este evento?', cn_rep_yes: 'Voy', cn_rep_no: 'No puedo', cn_rep_c_yes_1: '1 va', cn_rep_c_yes_n: '{n} van', cn_rep_c_no_1: '1 no puede', cn_rep_c_no_n: '{n} no pueden',
+        cn_e_OWN_CARD: 'Tú mandaste este evento: no necesitas contestarlo.', cn_e_BAD_REPLY: 'No se pudo guardar tu respuesta. Intenta de nuevo.',
+        m_conn_reply: 'Contesta si vas o no a este evento: toca «Voy» o «No puedo». Tócalo otra vez para quitar tu respuesta.', m_conn_reply_e: 'Se ve cuántas personas van, nunca quiénes. Tu respuesta no agrega el evento a tu Calendario: para eso está «Agregar a mi Calendario».',
         m_conn_call: 'Aquí irá la llamada de voz o de video. Todavía no está abierta: se enciende cuando SGN abra el servicio de llamadas, y mientras tanto se ve con candado y dice «Próximamente». Tocarla no hace nada.', m_conn_call_e: 'Quieres hablar con tu mamá en vivo: por ahora le escribes un mensaje.',
         cn_sp_ev_h: 'Elige un evento de tu Calendario', cn_sp_ev_empty: 'No tienes eventos en los próximos 90 días.', cn_sp_note_h: 'Elige una nota',
         cn_sp_note_empty: 'Aquí salen las notas que ya compartiste con todas las personas de este espacio. Compártela primero desde Notas.', cn_sp_note_go: 'Ir a Notas', cn_sp_pick_back: 'Atrás', cn_sp_load: 'Cargando…',
@@ -79,6 +82,9 @@ const TXT = {
         m_conn_sp_add: 'Copies this event to YOUR Calendar (only the title and the date). Tapping it again does not duplicate it. What you change in your copy does not change the other person’s event.', m_conn_sp_add_e: 'Your mom sent you the dentist appointment and you want it in your agenda.',
         m_conn_sp_unadd: 'Removes from your Calendar the copy you added from this chat. The chat message stays as it was.', m_conn_sp_unadd_e: 'You are not going anymore and you do not want your agenda to remind you.',
         cn_call_h: 'Calls', cn_call_voice: 'Voice call', cn_call_video: 'Video call', cn_call_group: 'Group video call', cn_call_d: 'Talk live', cn_call_toast: 'Calls are not open yet. For now, send a message.',
+        cn_rep_group: 'Are you going to this event?', cn_rep_yes: 'Going', cn_rep_no: 'Can’t go', cn_rep_c_yes_1: '1 going', cn_rep_c_yes_n: '{n} going', cn_rep_c_no_1: '1 can’t go', cn_rep_c_no_n: '{n} can’t go',
+        cn_e_OWN_CARD: 'You sent this event: you do not need to answer it.', cn_e_BAD_REPLY: 'Your answer could not be saved. Try again.',
+        m_conn_reply: 'Answer whether you are going to this event: tap “Going” or “Can’t go”. Tap it again to remove your answer.', m_conn_reply_e: 'You see how many people are going, never who. Your answer does not add the event to your Calendar: that is what “Add to my Calendar” is for.',
         m_conn_call: 'This is where the voice or video call will go. It is not open yet: it turns on when SGN opens the calling service, and until then it shows with a lock and says “Coming soon”. Tapping it does nothing.', m_conn_call_e: 'You want to talk to your mom live: for now you send her a message.',
         cn_sp_ev_h: 'Pick an event from your Calendar', cn_sp_ev_empty: 'You have no events in the next 90 days.', cn_sp_note_h: 'Pick a note',
         cn_sp_note_empty: 'Notes you already shared with everyone in this space show up here. Share it first from Notes.', cn_sp_note_go: 'Go to Notes', cn_sp_pick_back: 'Back', cn_sp_load: 'Loading…',
@@ -117,6 +123,7 @@ const ICON_FILE = svg('<path d="M14 3.5H7a1.5 1.5 0 0 0-1.5 1.5v14A1.5 1.5 0 0 0
 const ICON_PIN = svg('<path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z"/><circle cx="12" cy="11" r="2.2"/>');
 const ICON_MIC = svg('<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>');
 const ICON_CHECK = svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>');
+const ICON_X = svg('<path d="M6 6l12 12M18 6 6 18"/>');
 const ICON_PHONE = svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/>');
 const ICON_VIDEO = svg('<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="m16 10 5-3v10l-5-3z"/>');
 const TICK1 = svg('<path d="m5 13 4.5 4.5L19 7.5"/>');
@@ -129,7 +136,7 @@ window.MiConnSpace = function MiConnSpace(H, X) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     const C = () => X.C(); // el estado de mi-conn.js (se reemplaza en reset(), por eso se pide cada vez)
-    const fresh = () => ({ spaces: [], on: false, receipts: true, cur: 0, chat: null, drafts: {}, outbox: {}, share: null, busy: false, added: {} });
+    const fresh = () => ({ spaces: [], on: false, receipts: true, cur: 0, chat: null, drafts: {}, outbox: {}, share: null, busy: false, added: {}, replyBusy: false });
     let P = fresh();
     const TEXT_MAX = X.TEXT_MAX;
     const hasSvc = (key) => !!(S.me && S.me[key] && S.me[key].visible);
@@ -252,6 +259,29 @@ window.MiConnSpace = function MiConnSpace(H, X) {
         if (st && st.id) return `<div class="cn-add" data-cn-add="${uid}"><span class="cn-added"><span aria-hidden="true">${ICON_CHECK}</span>${esc(T('cn_add_done'))}</span><span class="cn-add-acts"><button type="button" class="cn-link" data-act="cal-open"${dayOk ? ` data-day="${esc(c.day)}"` : ''}>${esc(T('cn_add_view'))}</button><button type="button" class="cn-link" data-act="conn-sp-unadd" data-uid="${uid}"${st.busy ? ' disabled' : ''}>${esc(T('cn_add_remove'))}</button></span></div>`;
         return `<div class="cn-add" data-cn-add="${uid}"><button type="button" class="mi-btn cn-card-btn" data-act="conn-sp-add" data-uid="${uid}" data-title="${esc(c.title || '')}" data-day="${esc(c.day || '')}" data-end="${esc(c.endDay && c.endDay !== c.day ? c.endDay : '')}" data-start="${esc(c.startTime || '')}" data-endtime="${esc(c.endTime || '')}"${st && st.busy ? ' disabled' : ''}>${esc(T('cn_add_btn'))}</button></div>`;
     }
+    // «Voy / No puedo» (resto del lote 2): en un evento que mandó OTRA persona dos botones (el que elegiste queda marcado; tocarlo otra vez quita tu respuesta) y debajo cuántas personas van y cuántas no pueden, NUNCA quiénes.
+    // En un evento que mandaste tú solo salen los conteos. Los conteos vienen del servidor en `card.reply` ({ yes, no, mine }); sin `reply` (la demo, o el servidor viejo) no se pinta nada.
+    function replyHtml(c, ctx) {
+        const r = c.reply; if (c.kind !== 'event' || !r || typeof r !== 'object' || !ctx || !ctx.act) return '';
+        const yes = Math.max(0, Number(r.yes) || 0); const no = Math.max(0, Number(r.no) || 0);
+        const counts = yes || no ? `<small class="cn-rcount" role="status">${esc([yes ? T(yes === 1 ? 'cn_rep_c_yes_1' : 'cn_rep_c_yes_n', { n: yes }) : '', no ? T(no === 1 ? 'cn_rep_c_no_1' : 'cn_rep_c_no_n', { n: no }) : ''].filter(Boolean).join(' · '))}</small>` : '';
+        if (ctx.mine) return counts ? `<div class="cn-reply">${counts}</div>` : '';
+        const btn = (ans) => `<button type="button" class="cn-rbtn ${ans}${r.mine === ans ? ' on' : ''}" data-act="${ctx.act}" data-chat="${Number(ctx.chat) || 0}" data-msg="${Number(ctx.id) || 0}" data-ans="${ans}" aria-pressed="${r.mine === ans ? 'true' : 'false'}">${r.mine === ans ? `<span aria-hidden="true">${ans === 'yes' ? ICON_CHECK : ICON_X}</span>` : ''}<span>${esc(T(ans === 'yes' ? 'cn_rep_yes' : 'cn_rep_no'))}</span></button>`;
+        return `<div class="cn-reply"><div class="cn-rbtns" role="group" aria-label="${esc(T('cn_rep_group'))}">${btn('yes')}${btn('no')}</div>${counts}</div>`;
+    }
+    // Contesta (o quita la respuesta) de una tarjeta de evento. `o` = { path (la ruta del chat), list (sus mensajes), patch (repinta el chat), gone (error de «ya no es tuyo») }. Se ve al instante y, si el servidor dice que no, vuelve a como estaba.
+    async function sendReply(el, o) {
+        if (P.replyBusy) return;
+        const id = Number(el.dataset.msg) || 0; const ans = el.dataset.ans === 'no' ? 'no' : 'yes';
+        const m = (o.list() || []).find((x) => x && x.id === id); if (!m || !m.card || !m.card.reply) return;
+        const prev = m.card.reply; const send = prev.mine === ans ? 'none' : ans;
+        const drop = (k) => Math.max(0, (Number(prev[k]) || 0) - (prev.mine === k ? 1 : 0));
+        m.card.reply = { yes: drop('yes') + (send === 'yes' ? 1 : 0), no: drop('no') + (send === 'no' ? 1 : 0), mine: send === 'none' ? '' : send };
+        P.replyBusy = true; o.patch();
+        try { const out = await H.api('PUT', `${o.path}/reply`, { messageId: id, answer: send }); if (out && out.reply) m.card.reply = out.reply; }
+        catch (e) { m.card.reply = prev; if (!o.gone(e) && !X.bad(e, true)) H.toast(X.err(e)); }
+        P.replyBusy = false; o.patch();
+    }
     function cardHtml(c, ctx) {
         const ev = c.kind === 'event'; const svc = ev ? 'calendar' : 'notes'; const on = svcOn(svc);
         const when = ev ? [dayLabel(c.day), c.allDay ? T('cn_card_allday') : [c.startTime, c.endTime].filter(Boolean).join('–')].filter(Boolean).join(' · ') : '';
@@ -259,12 +289,12 @@ window.MiConnSpace = function MiConnSpace(H, X) {
         const open = canAdd ? addHtml(c, ctx) : on
             ? `<button type="button" class="mi-btn ghost cn-card-btn" data-act="${ev ? 'cal-open' : 'nt-open'}"${ev && /^\d{4}-\d{2}-\d{2}$/.test(c.day || '') ? ` data-day="${esc(c.day)}"` : ''}>${esc(T(ev ? 'cn_card_open_cal' : 'cn_card_open_notes'))}</button>`
             : `<button type="button" class="mi-btn ghost cn-card-btn locked" data-act="conn-sp-locked" data-svc="${svc}" aria-label="${esc(T(`cn_sp_lock_${svc}`))}">${ICON_LOCK}<span>${esc(T(ev ? 'cn_card_lock_cal' : 'cn_card_lock_notes'))}</span></button>`;
-        return `<div class="cn-card ${ev ? 'ev' : 'nt'}"><div class="cn-card-h"><span class="cn-card-ico" aria-hidden="true">${ev ? ICON_CAL : ICON_NOTE}</span><span class="cn-card-t"><small>${esc(T(ev ? 'cn_card_event' : (c.list ? 'cn_card_list' : 'cn_card_note')))}</small><b>${esc(c.title || '')}</b>${when ? `<small>${esc(when)}</small>` : ''}</span></div>${open}</div>`;
+        return `<div class="cn-card ${ev ? 'ev' : 'nt'}"><div class="cn-card-h"><span class="cn-card-ico" aria-hidden="true">${ev ? ICON_CAL : ICON_NOTE}</span><span class="cn-card-t"><small>${esc(T(ev ? 'cn_card_event' : (c.list ? 'cn_card_list' : 'cn_card_note')))}</small><b>${esc(c.title || '')}</b>${when ? `<small>${esc(when)}</small>` : ''}</span></div>${ev ? replyHtml(c, ctx) : ''}${open}</div>`;
     }
     function msgHtml(m) {
         const mine = !!m.mine;
         const who = mine ? '' : `<span class="cn-who">${esc(m.by || T('cn_sp_who_left'))}</span>`;
-        const body = `${m.card ? cardHtml(m.card, { scope: 'space', id: m.id, mine }) : ''}${m.text ? `<div class="cn-b-t">${esc(m.text)}</div>` : ''}`;
+        const body = `${m.card ? cardHtml(m.card, { scope: 'space', id: m.id, mine, act: 'conn-sp-reply', chat: P.cur }) : ''}${m.text ? `<div class="cn-b-t">${esc(m.text)}</div>` : ''}`;
         return `<div class="cn-m ${mine ? 'me' : 'biz'}" data-mid="${Number(m.id)}">${who}<div class="cn-b${m.card ? ' cn-hascard' : ''}">${body}</div><small>${esc(X.fmtClock(m.at))}${mine ? tickHtml(m.tick) : ''}</small></div>`;
     }
     function outHtml(o) {
@@ -381,7 +411,7 @@ window.MiConnSpace = function MiConnSpace(H, X) {
         try {
             const out = await H.api('GET', `/connect/space/${id}${X.q()}`);
             if (P.cur !== id || C().screen !== 'space' || !P.chat) return;
-            const sig = (list) => list.map((m) => `${m.id}:${m.tick || ''}`).join(',');
+            const sig = (list) => list.map((m) => `${m.id}:${m.tick || ''}:${m.card && m.card.reply ? `${m.card.reply.yes}.${m.card.reply.no}.${m.card.reply.mine}` : ''}`).join(',');
             const before = sig(P.chat.messages.slice(-(out.messages || []).length));
             P.chat.space = out.space || P.chat.space; P.receipts = out.receipts !== false;
             addMessages(out.messages);
@@ -512,6 +542,7 @@ window.MiConnSpace = function MiConnSpace(H, X) {
             case 'conn-sp-pick-back': if (P.share) { P.share.step = 'pick'; H.render(); } return true;
             case 'conn-sp-card': await sendCard(el.dataset.kind === 'note' ? 'note' : 'event', el.dataset.id); return true;
             case 'conn-sp-add': await addToCal(el); return true;
+            case 'conn-sp-reply': await sendReply(el, { path: `/connect/space/${P.cur}`, list: () => (P.chat ? P.chat.messages : []), patch: () => { if (S.view === 'connect' && C().screen === 'space') patchMsgs(false); }, gone }); return true;
             case 'conn-sp-unadd': await removeFromCal(el.dataset.uid); return true;
             case 'conn-sp-call': H.toast(T('cn_call_toast')); return true; // lote 5: apagado, solo avisa
             case 'conn-sp-locked': H.toast(T(`cn_sp_lock_${['calendar', 'notes', 'spaces'].includes(el.dataset.svc) ? el.dataset.svc : 'calendar'}`)); return true;
@@ -529,7 +560,7 @@ window.MiConnSpace = function MiConnSpace(H, X) {
     // Lote 3: el espacio abierto (para «Esta conversación»)
     const current = () => (P.cur ? { id: P.cur, name: (P.chat && P.chat.space && P.chat.space.name) || '', level: (P.chat && P.chat.notify && P.chat.notify.level) || '' } : null);
     // Lote 4: piezas que el chat de personas (mi-conn-people.js) comparte con éste: las palomitas, las tarjetas, el día y los íconos
-    const ui = { tickHtml, cardHtml, dayLabel, svcOn, callRows, ICON: { PEOPLE: ICON_PEOPLE, CAL: ICON_CAL, NOTE: ICON_NOTE, LOCK: ICON_LOCK, PLUS: ICON_PLUS, BACK: ICON_BACK, BELL: ICON_BELL, BELL_OFF: ICON_BELL_OFF, IMAGE: ICON_IMAGE, FILE: ICON_FILE, PIN: ICON_PIN, MIC: ICON_MIC, CHAT: ICON_CHAT } };
+    const ui = { tickHtml, cardHtml, sendReply, dayLabel, svcOn, callRows, ICON: { PEOPLE: ICON_PEOPLE, CAL: ICON_CAL, NOTE: ICON_NOTE, LOCK: ICON_LOCK, PLUS: ICON_PLUS, BACK: ICON_BACK, BELL: ICON_BELL, BELL_OFF: ICON_BELL_OFF, IMAGE: ICON_IMAGE, FILE: ICON_FILE, PIN: ICON_PIN, MIC: ICON_MIC, CHAT: ICON_CHAT } };
     return { ui, current, setInbox, count, spaceUnread, mixRows, listBody, chip, newSheetExtras, view, modal, focus, click, input, poll, closeChat, reset, openSpace, reopen: () => (P.cur ? openSpace(P.cur) : null), isOpen: () => P.cur > 0, noticeName: (n) => T('cn_n_space', { name: n.businessName || '' }) };
 };
 })();
