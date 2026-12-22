@@ -4148,6 +4148,7 @@ function deleteClientCompletely(clientId) {
         const profilesDeleted = db.prepare('DELETE FROM profiles WHERE client_id = ?').run(id).changes;
         db.prepare("DELETE FROM legal_acceptances WHERE subject_kind = 'user' AND subject_id IN (SELECT id FROM users WHERE client_id = ?)").run(id); // su constancia de «Acepto» (Privacidad y términos, Pieza 2) se va con sus cuentas
         const usersDeleted = db.prepare('DELETE FROM users WHERE client_id = ?').run(id).changes;
+        db.prepare('DELETE FROM privacy_requests WHERE client_id = ?').run(id); // sus peticiones de privacidad se van con la compañía (Pieza 3)
         db.prepare('DELETE FROM clients WHERE id = ?').run(id);
         return { hrWorkersDeleted, profilesDeleted, usersDeleted };
     });
@@ -4323,6 +4324,7 @@ const TABLE_CHANGES_SYSTEM_META = {
     'reportes-programados': { area: 'Negocio Inteligente', modulo: 'Configuración', pantalla: 'Reportes Programados' },
     'reglas-orden-llenado': { area: '', modulo: 'Configuración', pantalla: 'Reglas de Orden de Llenado' },
     'roles': { area: '', modulo: 'Administración del Negocio', pantalla: 'Roles' },
+    'peticiones-privacidad': { area: '', modulo: 'Administración del Negocio', pantalla: 'Peticiones de privacidad' },
     'layout': { area: 'C. Distribución', modulo: 'Cadena de Suministro', pantalla: 'Layout' },
     'relacion-codigo': { area: 'C. Distribución', modulo: 'Cadena de Suministro', pantalla: 'Relación Código' },
     'udm-distribucion': { area: 'Operaciones TI', modulo: 'Tecnologías de la Información', pantalla: 'Presentaciones de Distribución' },
@@ -4745,6 +4747,7 @@ const TABLE_GRANT_PATHS = {
     'temperaturas': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-temperaturas' },
     'seguridad': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-seguridad' },
     'usuarios': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-users' },
+    'peticiones-privacidad': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-privacy-requests' },
     'respaldos': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-base-datos/bd-respaldos' },
     'nuestros-cambios': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-base-datos/bd-cambios' },
     'nuestros-articulos': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-alta-articulos' },
@@ -13908,6 +13911,13 @@ function seedQrPedidoManualScreenGrants() {
     if (!path) return;
     seedLeavesForScreenHolders(QR_PEDIDO_MANUAL_SCREEN_SEED_KEY, { ...path, submenuPrefix: `${path.submenuPrefix}/class-botones/colPmQr` }, ['cat-operaciones/cat-operaciones-centro-dist-qr-pedido-manual'], "the QR's Pedido manual screen");
 }
+// El icono «Ver adentro de los refrigeradores» (iconLayoutVerAdentro, 2026-12-23): solo queda en lo contratado de quien ya tiene la pantalla Layout; el administrador lo reparte a las personas desde el árbol.
+const LAYOUT_VER_ADENTRO_SEED_KEY = 'seed-layout-ver-adentro-icon-v1';
+function seedLayoutVerAdentroIconGrants() {
+    const path = TABLE_GRANT_PATHS.layout;
+    if (!path) return;
+    seedLeavesForScreenHolders(LAYOUT_VER_ADENTRO_SEED_KEY, path, [`${path.submenuPrefix}/iconLayoutVerAdentro`], 'the Layout see-inside-the-fridges icon (contract only)', { contractOnly: true });
+}
 const LAYOUT_ROOF_SEED_KEY = 'seed-layout-roof-icon-v1';
 function seedLayoutRoofIconGrants() {
     const path = TABLE_GRANT_PATHS.layout;
@@ -15723,6 +15733,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
     'frases-umbral': {
         screenItemId: 'saas-phrases', apartadoId: 'tabla',
         columns: ['text', 'when', 'status', 'origin'],
+    },
+    // Fichas de acceso de SGN (2026-12-23): una fila por pantalla con su ficha y sus 15 preguntas (el orden de las columnas es el de SaasAdminCatalog.js)
+    'fichas-acceso-saas': {
+        screenItemId: 'saas-eval-sheets', apartadoId: 'tabla',
+        columns: ['screen', 'summary', 'questions', 'status'],
     },
     // Actualizaciones del sistema de SGN (2026-12-20): una fila por cambio puesto en producción (el orden de las columnas es el de SaasAdminCatalog.js)
     'actualizaciones-sistema': {
@@ -25436,7 +25451,14 @@ function getUserEffectiveGrantsRaw(userId) {
 // sigue guardado (los editores lo muestran y se puede quitar) pero no vale. Es el único punto por el que pasa toda comprobación de acceso y el
 // menú. No se filtra a las cuentas del equipo SaaS (sin cliente) ni al administrador del cliente: su acceso lo da ser administrador, no una
 // lista (con la lista vacía el administrador pasa a "sin restricciones"; filtrarlo ahí le SUBIRÍA el acceso, no se lo bajaría).
-function getUserEffectiveGrants(userId) {
+// Material de apoyo › Evaluación (2026-12-23; materialEvalDb.js): lo que tiene bloqueado una persona por una evaluación OBLIGATORIA sin aprobar se le quita aquí, en el único punto por el que pasan las comprobaciones y el menú.
+// Apagado (por omisión) o sin nada pendiente = la misma lista, sin tocarla. `{ ignoreEvalLocks: true }` devuelve lo que la persona tiene guardado (la vista de SGN sobre sus accesos).
+function evalLocked(userId, grants, opts) {
+    if (!matEval || (opts && opts.ignoreEvalLocks)) return grants;
+    const lock = matEval.lockFor(userId);
+    return lock ? matEval.applyLocks(grants, lock) : grants;
+}
+function getUserEffectiveGrants(userId, opts) {
     const combined = applyUserExclusions(getUserEffectiveGrantsRaw(userId), getUserExclusions(userId)); // lo que se le quitó a esta persona no vale
     const account = db.prepare('SELECT client_id AS clientId, is_client_admin AS isClientAdmin, is_test_account AS isTest FROM users WHERE id = ?').get(userId);
     if (!account || !account.clientId || account.isClientAdmin) return combined;
@@ -25445,7 +25467,7 @@ function getUserEffectiveGrants(userId) {
     // Los centros de su asignación se suman ANTES de los límites (así también pasan por el Estatus) y la asignación los recorta DESPUÉS (lo que el Rol da de más y no está asignado no vale).
     const assignment = hrWorkerAssignmentOf(userId);
     const withAssigned = assignment ? addHrAssignedCenterGrants(combined, assignment) : combined;
-    return applyHrAssignmentLimits(userId, withAssigned.filter((g) => limitKindsForGrant(g, ctx, visible, !!account.isTest).length === 0), assignment);
+    return evalLocked(userId, applyHrAssignmentLimits(userId, withAssigned.filter((g) => limitKindsForGrant(g, ctx, visible, !!account.isTest).length === 0), assignment), opts);
 }
 
 // Lo asignado en «Asignación a laborar» (Mi Recurso Humano) es lo que HABILITA a la persona: un centro de costos que no tiene asignado no vale aunque su Rol se lo dé (el Rol dice qué puede hacer y la asignación, dónde); los departamentos y las áreas, en cambio, solo LIMITAN cuando se eligen (sin elegir valen los del árbol).
@@ -25997,6 +26019,11 @@ function listAssetLimitsMap(clientId) {
 function latestTemperatureRowsAll(clientId) {
     return db.prepare(`SELECT r.id, r.cost_center_id, r.space_id, r.sensor_id, r.temperature, r.humidity, r.checked_at, r.person_name, r.reporter_user_id FROM temperature_records r
         JOIN (SELECT MAX(id) AS mid FROM temperature_records WHERE client_id = ? GROUP BY cost_center_id, space_id, sensor_id) m ON m.mid = r.id`).all(clientId);
+}
+// La última lectura capturada de cada SENSOR de un centro de costos (solo los que traen sensor_id): lo que el Layout 3D rotula junto a cada sensor. Solo lectura.
+function latestSensorTemperatureRowsOfCenter(clientId, costCenterId) {
+    return db.prepare(`SELECT r.sensor_id, r.temperature, r.humidity, r.checked_at FROM temperature_records r
+        JOIN (SELECT MAX(id) AS mid FROM temperature_records WHERE client_id = ? AND cost_center_id = ? AND sensor_id <> '' GROUP BY sensor_id) m ON m.mid = r.id`).all(clientId, costCenterId || 0);
 }
 function listTemperatureRowsOfPlace(clientId, costCenterId, spaceId, sensorId, limit = 10) {
     if (sensorId) return db.prepare('SELECT id, temperature, humidity, checked_at, person_name FROM temperature_records WHERE client_id = ? AND cost_center_id = ? AND sensor_id = ? ORDER BY checked_at DESC, id DESC LIMIT ?').all(clientId, costCenterId || 0, sensorId, limit);
@@ -27375,6 +27402,29 @@ db.exec(`
     CREATE INDEX IF NOT EXISTS idx_legal_acceptances_doc ON legal_acceptances (doc_kind, version);
     CREATE TRIGGER IF NOT EXISTS legal_acceptances_no_update BEFORE UPDATE ON legal_acceptances BEGIN SELECT RAISE(ABORT, 'legal_acceptances rows never change'); END;
 `);
+// «Pedir copia de mis datos» / «Pedir que eliminen mi cuenta» (Privacidad y términos, Pieza 3; Daniel, 2026-12-11, decisión 5): una PETICIÓN de una cuenta de una compañía a la administración de SU compañía (derechos ARCO); no borra ni descarga nada sola: la
+// administración la revisa, la marca «En revisión» / «Atendida» y contesta con texto. La fila guarda el nombre de quien pidió tal como estaba (si luego se da de baja la cuenta, la petición y su respuesta se quedan como constancia); se va con la compañía.
+// status: new = Nueva, review = En revisión, done = Atendida. Una sola petición ABIERTA por cuenta y tipo. Mientras SGN no publique el Aviso de privacidad nadie puede pedir nada (server.js contesta 409 NOT_ENABLED).
+db.exec(`
+    CREATE TABLE IF NOT EXISTS privacy_requests (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id   INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        user_id     INTEGER NOT NULL,
+        user_name   TEXT NOT NULL DEFAULT '',
+        username    TEXT NOT NULL DEFAULT '',
+        kind        TEXT NOT NULL CHECK (kind IN ('copy', 'delete')),
+        note        TEXT NOT NULL DEFAULT '',
+        status      TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'review', 'done')),
+        surface     TEXT NOT NULL DEFAULT 'web',
+        answer      TEXT NOT NULL DEFAULT '',
+        answered_by TEXT NOT NULL DEFAULT '',
+        answered_at TEXT,
+        created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_privacy_requests_client ON privacy_requests (client_id, status, id);
+    CREATE INDEX IF NOT EXISTS idx_privacy_requests_user ON privacy_requests (user_id, id);
+`);
 db.exec('CREATE TABLE IF NOT EXISTS saas_support_rules (id INTEGER PRIMARY KEY CHECK (id = 1), updated_at TEXT, updated_by TEXT NOT NULL DEFAULT \'\')');
 {
     const have = new Set(db.prepare('PRAGMA table_info(saas_support_rules)').all().map((c) => c.name));
@@ -27639,6 +27689,7 @@ try { seedRelacionCentrosGrants(); } catch (err) { console.error('[db] Relacione
 seedUdmDistribucionScreenGrants();
 seedLayoutCodesIconGrants();
 seedLayoutRoofIconGrants();
+seedLayoutVerAdentroIconGrants();
 seedQrLimpiezaScreenGrants();
 seedQrTemperaturasScreenGrants();
 seedQrPedidoManualScreenGrants();
@@ -27803,6 +27854,8 @@ const endUpdates = require('./endUpdatesDb')(db);
 const endTips = require('./endTipsDb')(db);
 // Frases (Daniel, 2026-12-21; construido 2026-12-22): el catálogo de frases, poemas y poesía por autor y por todo lo que se pueda categorizar, y la frase del día que sale de él; ver endFrasesDb.js. El catálogo es configuración de SGN (el Reinicio lo conserva); lo que cada persona guarda es de ella.
 const endFrases = require('./endFrasesDb')(db, { phrases: endPhrases });
+// Material de apoyo › Evaluación de 15 preguntas (Daniel, 2026-12-02; construido 2026-12-23, APAGADA por omisión): las fichas que escribe SGN, lo que cada persona debe revisar y el bloqueo de lo obligatorio; ver materialEvalDb.js. `var` a propósito: getUserEffectiveGrants la lee y se puede llamar antes de esta línea.
+var matEval = require('./materialEvalDb')(db, { rootDir: __dirname }); // eslint-disable-line no-var
 // «Mis fechas» del EQUIPO (Daniel, 2026-12-17): las fechas propias y el interruptor de festivas de quien usa el sistema por dentro (equipo de SGN y usuarios de cada negocio; App 1 y Web). Son capturas del usuario: el Reinicio las borra; ver endDatesUsersDb.js.
 const endDatesUsers = require('./endDatesUsersDb')(db, { dates: endDates });
 // Fechas celebres como un ESTILO del sistema + «Frase del día» (Daniel, 2026-12-21): lo que decide cada negocio (su administrador) y cada persona; el calendario es de SGN. Ver endCelebrationDb.js. Son ajustes del negocio y de la persona: el Reinicio los borra con ellos.
@@ -27827,7 +27880,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endCustomers, endPersons, endFinance, endFrases, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endCustomers, endPersons, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,
@@ -27844,7 +27897,7 @@ module.exports = {
     listSupportScreens, listSupportScreensForUser, findSupportScreen, reviewSupportAccess, updateSupportCaseContext, setSupportAccessCheck, setSupportUnderstood, createSupportAccessRequest, listSupportAccessRequests, listPendingSupportAccessRequests, getSupportAccessRequest, resolveSupportAccessRequest, supportAccessGrantTuples, publishSupportNotice, listSupportAccessRecipients,
     listTemperatureActivity, hasTemperatureActivityBefore,
     getUserExclusions, setUserExclusions, applyUserExclusions,
-    isAlertNotice, publishAssetNotice, latestTemperatureRowsAll, listTemperatureRowsOfPlace, latestCleaningRowsAll, listCleaningRowsOfSpace, latestAssetDataChanges, listAssetDataChanges,
+    isAlertNotice, publishAssetNotice, latestTemperatureRowsAll, latestSensorTemperatureRowsOfCenter, listTemperatureRowsOfPlace, latestCleaningRowsAll, listCleaningRowsOfSpace, latestAssetDataChanges, listAssetDataChanges,
     latestAssetReadingRows, listAssetReadingsOfAsset, lastAssetReadingTimes, listMaintenanceRunsOfAsset, latestMaintenanceRunRows,
     getAssetLimitsOf, countAssetLimitsOfCriterion, countAssetReadingsOfCatalog,
     listAssetLimitsMap, setAssetLimit, listTemperatureTimesOfPlaceSince, listCleaningFinishedTimesSince, listAssetReadingTimesSince, deleteAssetLimitsOfCriterion, listAssetReadings, getAssetReadingById, createAssetReading, latestAssetReadingValues,

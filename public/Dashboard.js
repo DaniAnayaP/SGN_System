@@ -992,6 +992,7 @@ const SAAS_SCREEN_GRANT_PATHS = {
     'admin-saas-master-status': 'saas-master-tree',
     'admin-nuestros-respaldos': 'saas-backups',
     'admin-material-apoyo': 'saas-material-apoyo',
+    'admin-fichas-acceso-saas': 'saas-eval-sheets', // Fichas de acceso (2026-12-23): la ficha y las 15 preguntas de cada pantalla
     'fechas-especiales': 'saas-nav-dates',
     'admin-actualizaciones-saas': 'saas-updates', // Actualizaciones del sistema (2026-12-20): la bitácora de cada cambio puesto en producción
 };
@@ -1034,6 +1035,7 @@ const SAAS_TABLE_ICON_SCREENS = {
     'apps-clientes-saas': { screenItemId: 'saas-client-logins', apartadoId: 'tabla' },
     'admin-nuestros-respaldos': { screenItemId: 'saas-backups', apartadoId: 'tabla' },
     'admin-material-apoyo': { screenItemId: 'saas-material-apoyo', apartadoId: 'tabla' },
+    'fichas-acceso-saas': { screenItemId: 'saas-eval-sheets', apartadoId: 'tabla' },
     'actualizaciones-sistema': { screenItemId: 'saas-updates', apartadoId: 'tabla' },
 };
 // UMBRAL › «Base de datos» (Daniel, 2026-12-15, Detalle 6): una pantalla por servicio, la MISMA página (Admin-BaseDatos.html?servicio=…) con su propia hoja (saas-db-<servicio>) y su propia tabla (db-<servicio>).
@@ -1123,6 +1125,7 @@ const SAAS_CONFIG_SAAS_ORDER_IDS = {
     'admin-equipo-saas': 'saas-team',
     'admin-nuestros-respaldos': 'saas-backups',
     'admin-material-apoyo': 'saas-material-apoyo',
+    'admin-fichas-acceso-saas': 'saas-eval-sheets',
     'admin-actualizaciones-saas': 'saas-updates',
     'admin-limits-audit': 'saas-limits-audit',
     'admin-system-reset': 'saas-system-reset',
@@ -1290,7 +1293,7 @@ const SAAS_SIDEBAR_SUBGROUPS = {
         {
             id: 'sg-platform', labelKey: 'menu.saasSgPlatform',
             abbrKeys: ['menu.saasSgPlatformAbbr1'],
-            screens: ['saas-backups', 'saas-material-apoyo', 'saas-updates', 'saas-system-reset'],
+            screens: ['saas-backups', 'saas-material-apoyo', 'saas-eval-sheets', 'saas-updates', 'saas-system-reset'],
         },
     ],
 };
@@ -1523,6 +1526,7 @@ function buildSidebarData(data, role, activePage) {
             // stepping down to something still readable.
             abbrKeys: ['menu.ourSupportMaterialAbbr1', 'menu.ourSupportMaterialAbbr2', 'menu.ourSupportMaterialAbbr3'],
         },
+        { id: 'admin-fichas-acceso-saas', labelKey: 'menu.saasEvalSheets', href: 'Admin-FichasAcceso.html', icon: 'bx-task', saasItemId: 'saas-eval-sheets', abbrKeys: ['menu.saasEvalSheetsAbbr1', 'menu.saasEvalSheetsAbbr2'] }, // Fichas de acceso (Daniel, maqueta «Material de apoyo por acceso»; 2026-12-23): la ficha y las 15 preguntas de evaluación de cada pantalla, y el interruptor de las evaluaciones (apagadas por omisión)
         { id: 'admin-actualizaciones-saas', labelKey: 'menu.saasUpdates', href: 'Admin-Actualizaciones.html', icon: 'bx-rocket', saasItemId: 'saas-updates', abbrKeys: ['menu.saasUpdatesAbbr1', 'menu.saasUpdatesAbbr2'] }, // Actualizaciones del sistema (Daniel, 2026-12-20): la bitácora de cada cambio puesto en producción (cuándo se autorizó, qué cambió y para qué sirve)
         { id: 'admin-limits-audit', labelKey: 'menu.limitsAudit', href: 'Admin-AuditoriaLimites.html', icon: 'bx-shield-quarter', saasItemId: 'saas-limits-audit' },
         { id: 'admin-access-relations', labelKey: 'menu.accessRelations', href: 'Admin-RelacionAccesos.html', icon: 'bx-git-compare', saasItemId: 'saas-access-relations', abbrKeys: ['menu.accessRelationsAbbr1', 'menu.accessRelationsAbbr2'] },
@@ -15739,6 +15743,7 @@ const SCREEN_DESCRIPTION_KEYS = {
     'Business-ReglasOrden.html': 'main.fieldRulesSubtitle',
     'Business-Roles.html': 'business.rolesSubtitle',
     'Business-Usuarios.html': 'business.usersSubtitle',
+    'Business-PeticionesPrivacidad.html': 'main.privReqSubtitle',
     'PlanesTrabajo.html': 'main.wpSubtitle',
     'FechasEspeciales.html': 'main.myDatesSubtitle',
     'Conecta.html': 'main.msgFullSubtitle',
@@ -17175,6 +17180,33 @@ function renderLegalNoticeRow(item) {
     row.append(tag, meta, desc, actions);
     return row;
 }
+// Aviso de la campana por peticiones de privacidad NUEVAS (Pieza 3 de Privacidad y términos; solo la administración, solo en la Web): lleva a la pantalla «Peticiones de privacidad»; se apaga solo cuando ya no queda ninguna nueva.
+function renderPrivacyNoticeRow(item) {
+    const row = document.createElement('div');
+    row.className = 'notifications-item notifications-item-unseen';
+    const tag = document.createElement('div');
+    tag.className = 'notifications-item-meta';
+    tag.style.fontWeight = '700';
+    tag.textContent = t('main.privNoticeTag');
+    const meta = document.createElement('div');
+    meta.className = 'notifications-item-meta';
+    meta.textContent = formatNotificationDate(item.createdAt);
+    meta.title = timeStampTitle(item.createdAt);
+    const desc = document.createElement('div');
+    desc.className = 'notifications-item-desc';
+    desc.textContent = t('main.privNoticeText', { n: item.count });
+    const actions = document.createElement('div');
+    actions.className = 'notifications-item-actions';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn';
+    btn.dataset.helpKey = 'privNoticeOpen';
+    btn.textContent = t('main.privNoticeBtn');
+    btn.addEventListener('click', () => { window.location.href = 'Business-PeticionesPrivacidad.html'; });
+    actions.appendChild(btn);
+    row.append(tag, meta, desc, actions);
+    return row;
+}
 function renderTreeNoticeRow(item) {
     if (item.kind === 'support') return renderSupportNoticeRow(item);
     if (item.kind === 'asset-alert' || item.kind === 'asset-activity') return renderAssetNoticeRow(item);
@@ -17944,6 +17976,7 @@ function renderActiveNotificationTab() {
         items.forEach((item) => {
             let row;
             if (item.kind === 'legal-notice') row = renderLegalNoticeRow(item);
+            else if (item.kind === 'privacy-notice') row = renderPrivacyNoticeRow(item);
             else if (item.kind === 'color-updated' || item.kind === 'order-updated' || item.kind === 'notice-sent' || item.kind === 'access-denied' || item.kind === 'data-change' || item.kind === 'access-change' || item.kind === 'calibration' || item.kind === 'maintenance' || item.kind === 'asset-alert' || item.kind === 'asset-activity' || item.kind === 'support' || item.kind === 'sku-request' || item.kind === 'expansion' || item.kind === 'training' || item.kind === 'implementation' || item.kind === 'team-activity' || item.kind === 'explain-ready' || item.kind === 'shared-item') {
                 row = renderTreeNoticeRow(item);
                 // en Avisos, cada aviso llega contraído y se marca con «Ya lo revisé» (ver buildNoticeCard)
@@ -17961,7 +17994,7 @@ function renderActiveNotificationTab() {
     }
     if (activeNotificationTab === 'avisos') {
         // la barra de «Expandir todo» / «Ya revisé todos» solo si hay avisos por revisar; «Mis Avisos» siempre
-        if (items.some((a) => a.reviewable && a.kind !== 'legal-notice')) notificationsListEl.prepend(buildNoticesBar());
+        if (items.some((a) => a.reviewable && a.kind !== 'legal-notice' && a.kind !== 'privacy-notice')) notificationsListEl.prepend(buildNoticesBar());
         notificationsListEl.appendChild(buildNoticesHistButton());
     }
     // la pantalla completa con todo el historial (Avisos, Alertas, Solicitudes y Autorizar)

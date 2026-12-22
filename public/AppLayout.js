@@ -140,6 +140,9 @@ let centerId = null;
 let payload = null;           // lo que trae GET /api/business/layout del centro elegido
 let scene = null;
 let sceneReady = false;
+let seeInside = false;         // «Ver adentro de los refrigeradores»: empieza apagado y solo cuenta con el icono en el árbol (permissions.canToggleInside)
+let sensorLast = {};           // la última lectura de cada sensor (la de Temperaturas), solo para rotular los sensores del 3D
+let sensorLastAt = 0;
 const bodyEl = document.getElementById('carga-body');
 
 function isUnrestrictedClientAdmin() { return isClientAdmin && effectiveGrants.length === 0; }
@@ -210,7 +213,7 @@ function buildShell() {
         </div>
         <div class="lyw-row-block" id="lyw-layers-box" hidden>
             <div class="lyw-cap">${esc(t('home.lywQueVer'))}</div>
-            <div class="lyw-row" id="lyw-layers">${layerChips}</div>
+            <div class="lyw-row" id="lyw-layers">${layerChips}<button type="button" class="lyw-pill" id="lyw-inside-btn" data-help-key="layoutVerAdentro" aria-pressed="false" hidden>${esc(t('home.lywVerAdentro'))}</button></div>
         </div>
     </div>`;
     bindShell();
@@ -233,6 +236,7 @@ async function loadLayout() {
     walkExit();
     showMsg(t('home.lywCargando'));
     payload = null;
+    sensorLast = {}; sensorLastAt = 0; // las lecturas de otro centro no valen aquí
     try {
         const res = await fetch(apiUrl(`/api/business/layout?costCenterId=${encodeURIComponent(centerId)}`), { credentials: 'include' });
         if (!res.ok) throw new Error('layout');
@@ -259,15 +263,34 @@ function ensureScene() {
     });
     return scene;
 }
+// Las lecturas para rotular los sensores: se piden al abrir el 3D y, como mucho, una vez por minuto; sin permiso de Temperaturas o sin señal simplemente no hay lecturas (es solo lectura, no entra a la cola sin conexión).
+async function refreshSensorLast() {
+    if (!payload || !payload.layout || !(payload.layout.sensors || []).length || Date.now() - sensorLastAt < 60000) return;
+    sensorLastAt = Date.now();
+    try {
+        const res = await fetch(apiUrl(`/api/business/layout/sensor-last?costCenterId=${encodeURIComponent(centerId)}`), { credentials: 'include' });
+        if (!res.ok) return;
+        const next = (await res.json()).sensorLast || {};
+        if (JSON.stringify(next) === JSON.stringify(sensorLast)) return;
+        sensorLast = next;
+        if (scene && scene.setSensorLast) scene.setSensorLast(next);
+    } catch { /* sin señal: se queda lo que ya se tenía */ }
+}
+function canInside() { return !!(payload && payload.permissions && payload.permissions.canToggleInside); }
 function drawScene() {
     const L = payload.layout;
+    const insideBtn = $('lyw-inside-btn');
+    insideBtn.hidden = !canInside();
+    insideBtn.setAttribute('aria-pressed', String(seeInside && canInside()));
     ensureScene().update({ ...L, safetyLast: payload.safetyLast || {} }, {
+        seeInside: seeInside && canInside(), sensorLast,
         labels: true, layers: sceneLayers(), openings: true, levels: true, roof: false, floorsShow: true, rampsShow: true, neutralZones: false,
         fronts: Object.fromEntries((L.spaces || []).map((s) => [s.id, (LC.activoFront(L, s) || {}).side])),
     });
     scene.setView('general');
     sceneReady = true;
     setViewPill('general');
+    refreshSensorLast();
 }
 function setViewPill(name) {
     document.querySelectorAll('#lyw-views [data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === name)));
@@ -281,6 +304,11 @@ function bindShell() {
         b.setAttribute('aria-pressed', String(layerChoice[k]));
         if (scene && sceneReady) LAYER_GROUPS[k].forEach((n) => scene.setLayer(n, layerChoice[k]));
     }));
+    $('lyw-inside-btn').addEventListener('click', () => {
+        seeInside = !seeInside;
+        $('lyw-inside-btn').setAttribute('aria-pressed', String(seeInside && canInside()));
+        if (scene && sceneReady && scene.setSeeInside) scene.setSeeInside(seeInside && canInside());
+    });
     $('lyw-walk-btn').addEventListener('click', walkBegin);
     $('lyw-exit').addEventListener('click', walkExit);
     $('lyw-enter').addEventListener('click', () => {

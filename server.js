@@ -248,7 +248,7 @@ const {
     parseFixedAssetBackup,
     startFixedAssetEditionWithFields,
     getUserExclusions, setUserExclusions, userPositionBaseGrants, isTupleExcludedForUser,
-    isAlertNotice, publishAssetNotice, latestTemperatureRowsAll, listTemperatureRowsOfPlace, latestCleaningRowsAll, listCleaningRowsOfSpace, latestAssetDataChanges, listAssetDataChanges,
+    isAlertNotice, publishAssetNotice, latestTemperatureRowsAll, latestSensorTemperatureRowsOfCenter, listTemperatureRowsOfPlace, latestCleaningRowsAll, listCleaningRowsOfSpace, latestAssetDataChanges, listAssetDataChanges,
     latestAssetReadingRows, listAssetReadingsOfAsset, lastAssetReadingTimes, listMaintenanceRunsOfAsset, latestMaintenanceRunRows,
     getAssetLimitsOf, setAssetLimit, listAssetLimitsMap, listTemperatureTimesOfPlaceSince, listCleaningFinishedTimesSince, listAssetReadingTimesSince, deleteAssetLimitsOfCriterion, countAssetLimitsOfCriterion, countAssetReadingsOfCatalog,
     listAssetReadings, getAssetReadingById, createAssetReading, latestAssetReadingValues,
@@ -416,6 +416,7 @@ const {
     clientLayoutAccess,
     resolveClientLayoutAuthorizer,
     getUserEffectiveGrantsRaw,
+    matEval,
     listClientColorTargets,
     getJobPositionByIdAnyClient,
     hasRecentScreenAccessDeniedAlert,
@@ -752,7 +753,7 @@ function changedByLabel(req) {
 }
 
 // Las pantallas que no están en la lista de las APPs (WEB_SCREEN_CATALOG) también necesitan su nombre en los avisos y en el historial de cambios.
-const EXTRA_SCREEN_LABEL_KEYS = { 'todos-registros': 'menu.cmTodosRegistros', 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', transacciones: 'menu.gesPvTransacciones', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'explain-docs': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans', 'ec-citas': 'menu.cliAgendaCitas', 'ec-servicios': 'menu.cliServicios', 'ec-equipo': 'menu.cliServicios', 'ec-horario': 'menu.cliServicios', 'ec-qr': 'menu.cliQr', 'ec-adv-quincenas': 'menu.cliAdelantos', 'ec-adv-pedidos': 'menu.cliAdelantos', 'ec-learn-videos': 'menu.cliLearn', 'ec-inv-team-members': 'menu.cliInvTeam', 'ec-inv-team-expenses': 'menu.cliInvTeam', 'ec-clientes': 'menu.cliClientes', 'ec-ofertas': 'menu.cliOffers', 'ec-fechas': 'menu.cliDates', 'capacitacion-plan': 'menu.trPlan', 'capacitacion-seguimiento': 'menu.trTrack', 'capacitacion-centralizada': 'menu.trCentral', 'capacitacion-especifica': 'menu.trSpecific', 'capacitacion-mias': 'menu.trMine', 'chk-checadas': 'menu.chkChecadas', 'chk-analisis': 'menu.chkAnalisis', 'chk-tiempo': 'menu.chkTiempo', 'chk-lugares': 'menu.chkLugares', 'chk-turnos': 'menu.chkTurnos', 'chk-reglas': 'menu.chkReglas', 'chk-mi': 'menu.chkMi' };
+const EXTRA_SCREEN_LABEL_KEYS = { 'peticiones-privacidad': 'menu.privacyRequests', 'todos-registros': 'menu.cmTodosRegistros', 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', transacciones: 'menu.gesPvTransacciones', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'explain-docs': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans', 'ec-citas': 'menu.cliAgendaCitas', 'ec-servicios': 'menu.cliServicios', 'ec-equipo': 'menu.cliServicios', 'ec-horario': 'menu.cliServicios', 'ec-qr': 'menu.cliQr', 'ec-adv-quincenas': 'menu.cliAdelantos', 'ec-adv-pedidos': 'menu.cliAdelantos', 'ec-learn-videos': 'menu.cliLearn', 'ec-clientes': 'menu.cliClientes', 'ec-ofertas': 'menu.cliOffers', 'ec-fechas': 'menu.cliDates', 'capacitacion-plan': 'menu.trPlan', 'capacitacion-seguimiento': 'menu.trTrack', 'capacitacion-centralizada': 'menu.trCentral', 'capacitacion-especifica': 'menu.trSpecific', 'capacitacion-mias': 'menu.trMine', 'chk-checadas': 'menu.chkChecadas', 'chk-analisis': 'menu.chkAnalisis', 'chk-tiempo': 'menu.chkTiempo', 'chk-lugares': 'menu.chkLugares', 'chk-turnos': 'menu.chkTurnos', 'chk-reglas': 'menu.chkReglas', 'chk-mi': 'menu.chkMi', 'ec-inv-team-members': 'menu.cliInvTeam', 'ec-inv-team-expenses': 'menu.cliInvTeam' };
 const screenLabelKeyOf = (tableKey) => (WEB_SCREEN_CATALOG.find((s) => s.key === tableKey) || {}).labelKey || EXTRA_SCREEN_LABEL_KEYS[tableKey] || tableKey;
 
 // Red de seguridad contra errores (revisión de seguridad 2026-12-10): un manejador async que falla ya no tumba el proceso entero. Ver errorSafety.js.
@@ -1444,6 +1445,7 @@ const READ_GUARD_TABLES = { registros: ['registros'], 'registros-cargas': ['regi
     'soporte-evidencias', 'soporte-causas', 'casos-soporte', 'habilitacion-codigos', 'expansiones', 'sesiones-capacitacion', 'implementacion', 'implementacion-historial', 'soportes-cerrados', 'kpi-soporte', 'ayuda-soporte',
     'mapa-soporte', 'incidentes', 'gestion-activos', 'activos-por-colocar', 'compra-pedido-manual', 'surtido-pedido-manual', 'nuestras-cotizaciones', 'nuestros-traslados', 'tipos-cliente',
 ].forEach((key) => { READ_GUARD_TABLES[key] = [key]; });
+READ_GUARD_TABLES['peticiones-privacidad'] = ['peticiones-privacidad']; // el Registro de cambios de «Peticiones de privacidad» (Pieza 3) solo lo abre quien tiene esa pantalla
 READ_GUARD_TABLES['alta-activos'] = ['alta-activos', 'gestion-activos', 'activos-por-colocar']; // Gestión de Activos muestra la tabla de Alta de Activos; Activos por colocar abre el historial de cada activo
 const READ_GUARD_TABLE_NODES = {
     'registro-combustible': [READ_NODES.bdGlobal, READ_NODES.fuelTrace], // también la abren Base de Datos Global y Trazabilidad de combustible
@@ -3373,6 +3375,7 @@ app.put('/api/admin/change-rules', requireAuth, requireAdmin, (req, res) => {
 // Por defecto solo admin_saas. Las rutas PÚBLICAS (sin sesión) solo dicen qué hay publicado y entregan el texto ya convertido a HTML seguro: sin texto publicado no hay nada que mostrar (404) y nada cambia para nadie.
 const legalDocs = require('./legalDocs');
 const legalAccept = require('./legalAccept'); // «Acepto» (Pieza 2): quién aceptó qué versión de los textos legales
+const privacyRequests = require('./privacyRequests'); // «Pedir copia / Pedir que eliminen mi cuenta» (Pieza 3): peticiones a la administración de la compañía
 const LEGAL_ITEM = 'saas-legal-texts';
 const LEGAL_LEAVES = { publish: 'tabla::a0', miFinance: 'tabla::a1' }; // «Publicar un texto» es el botón 0 de la tabla y «Abrir o cerrar Finanzas personales para clientes» el 1 (SaasAdminCatalog.js): no cambiar el orden
 const legalHasScreen = (req) => !!req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === LEGAL_ITEM);
@@ -3469,6 +3472,74 @@ app.post('/api/me/legal/accept', requireAuth, legalAcceptLimiter, (req, res) => 
 function legalNoticesFor(req) {
     try {
         return legalAccept.pendingFor(impactDb, 'user', req.user.sub).map((p) => ({ kind: 'legal-notice', id: `legal:${p.kind}:${p.version}`, docKind: p.kind, version: p.version, title: p.title, createdAt: p.publishedAt, reviewable: true, seen_at: null }));
+    } catch { return []; }
+}
+// ---- «Pedir copia de mis datos» / «Pedir que eliminen mi cuenta» (Privacidad y términos, Pieza 3; Daniel, 2026-12-11, decisión 5) ----
+// Una cuenta de una compañía le pide a la administración de SU compañía (derechos ARCO); no se descarga ni se borra nada solo: la administración revisa, marca «En revisión» / «Atendida» y contesta por escrito en la pantalla «Peticiones de privacidad»
+// (Configuración › Administración del negocio). INERTE mientras SGN no publique el Aviso de privacidad (409 NOT_ENABLED). Las cuentas del equipo SaaS (sin compañía) no piden por aquí (409 NOT_ELIGIBLE). Una abierta por cuenta y tipo. Quien pidió no contesta la suya.
+const PRIVACY_REQUEST_ERRORS = {
+    NOT_ENABLED: 'Todavía no se pueden hacer peticiones de privacidad.', NOT_ELIGIBLE: 'Esta cuenta no puede hacer peticiones por aquí.', ALREADY_OPEN: 'Ya tienes una petición de este tipo en curso.',
+    BAD_KIND: 'La petición no es válida.', BAD_NOTE: 'El mensaje no es válido.', NOTE_LONG: 'El mensaje es demasiado largo.', BAD_STATUS: 'El estado no es válido.', BAD_ANSWER: 'La respuesta no es válida.', ANSWER_LONG: 'La respuesta es demasiado larga.',
+    ANSWER_REQUIRED: 'Escribe la respuesta para marcarla como atendida.', NOT_FOUND: 'Esa petición no existe.', SELF_REQUEST: 'Tu propia petición la contesta otra persona de la administración.', CLOSED: 'Esa petición ya está atendida.',
+    BACKWARDS: 'Una petición no vuelve a un estado anterior.', NO_CHANGE: 'No hay nada nuevo que guardar.',
+};
+const PRIVACY_REQUEST_LABELS = { new: 'Nueva', review: 'En revisión', done: 'Atendida' };
+const PRIVACY_KIND_LABELS = { copy: 'Copia de mis datos', delete: 'Eliminar mi cuenta' };
+const PRIVACY_REQUEST_HTTP = { BAD_KIND: 400, BAD_NOTE: 400, NOTE_LONG: 400, BAD_STATUS: 400, BAD_ANSWER: 400, ANSWER_LONG: 400, ANSWER_REQUIRED: 400, NOT_FOUND: 404, SELF_REQUEST: 403 };
+const privacyRequestLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT', message: 'Too many requests.' } });
+const privacyRequestsEnabled = () => { try { return !!legalDocs.status(impactDb).privacy; } catch { return false; } };
+const privacyRequestFail = (res, result) => res.status(PRIVACY_REQUEST_HTTP[result.code] || 409).json({ code: result.code, detail: result.detail, message: PRIVACY_REQUEST_ERRORS[result.code] || 'No se pudo guardar.' });
+const privacyRequestLabel = (row) => `${PRIVACY_KIND_LABELS[row.kind] || row.kind} · ${row.userName || row.username}`;
+// Lo que ve la propia persona de sus peticiones (sin datos de otras)
+const privacyRequestMine = (r) => ({ id: r.id, kind: r.kind, status: r.status, note: r.note, answer: r.answer, answeredAt: r.answeredAt, createdAt: r.createdAt });
+app.get('/api/me/privacy-requests', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const eligible = !!req.user.clientId;
+    res.json({ enabled: privacyRequestsEnabled() && eligible, eligible, items: eligible ? privacyRequests.listMine(impactDb, req.user.sub).map(privacyRequestMine) : [] });
+});
+app.post('/api/me/privacy-requests', requireAuth, privacyRequestLimiter, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!req.user.clientId) return privacyRequestFail(res, { code: 'NOT_ELIGIBLE' });
+    if (!privacyRequestsEnabled()) return privacyRequestFail(res, { code: 'NOT_ENABLED' });
+    const body = req.body || {};
+    const result = privacyRequests.create(impactDb, { clientId: req.user.clientId, userId: req.user.sub, userName: req.user.name, username: req.user.username, kind: body.kind, note: body.note, surface: sessionKindOf(req) });
+    if (result.error) return privacyRequestFail(res, result);
+    logTableChange({ clientId: req.user.clientId, tableKey: 'peticiones-privacidad', recordId: result.row.id, recordLabel: privacyRequestLabel(result.row), action: 'create', fieldKey: '', oldValue: '', newValue: '', changedBy: changedByLabel(req) });
+    res.json({ item: privacyRequestMine(result.row) });
+});
+// La administración: todas las de SU compañía con las 13 columnas de Control Interno (la fecha y la hora son las de la petición, en la zona de la compañía). Pasan la administración del cliente y quien tenga la hoja.
+const privacyScreenGuard = [requireAuth, requireScreenRead(['peticiones-privacidad'])];
+app.get('/api/business/privacy-requests', ...privacyScreenGuard, (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const client = getClientById(req.user.clientId);
+    res.set('Cache-Control', 'no-store');
+    res.json({
+        me: req.user.sub,
+        requests: privacyRequests.listForClient(impactDb, req.user.clientId).map((r) => ({
+            id: r.id, kind: r.kind, status: r.status, userName: r.userName, username: r.username, note: r.note, answer: r.answer, answeredBy: r.answeredBy, answeredAt: r.answeredAt, createdAt: r.createdAt, mine: r.userId === req.user.sub,
+            ...getSystemColumnsForRecord({ companyName: client ? client.company_name : '', area: '', modulo: 'Administración del Negocio', pantalla: 'Peticiones de privacidad', centroCostos: '', createdAt: r.createdRaw }),
+        })),
+    });
+});
+app.patch('/api/business/privacy-requests/:id', ...privacyScreenGuard, privacyRequestLimiter, (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const body = req.body || {};
+    const result = privacyRequests.update(impactDb, { clientId: req.user.clientId, id: req.params.id, byUserId: req.user.sub, byName: changedByLabel(req), status: body.status, answer: body.answer });
+    res.set('Cache-Control', 'no-store');
+    if (result.error) return privacyRequestFail(res, result);
+    const label = privacyRequestLabel(result.row);
+    const log = (fieldKey, before, after) => logTableChange({ clientId: req.user.clientId, tableKey: 'peticiones-privacidad', recordId: result.row.id, recordLabel: label, action: 'update', fieldKey, oldValue: before, newValue: after, changedBy: changedByLabel(req) });
+    if (result.before !== result.row.status) log('main.privReqColStatus', PRIVACY_REQUEST_LABELS[result.before], PRIVACY_REQUEST_LABELS[result.row.status]);
+    if (result.row.answer !== result.answerBefore) log('main.privReqColAnswer', result.answerBefore, result.row.answer);
+    res.json({ request: { id: result.row.id, status: result.row.status, answer: result.row.answer, answeredBy: result.row.answeredBy, answeredAt: result.row.answeredAt } });
+});
+// El aviso de la campana (solo la Web de la administración) por peticiones NUEVAS: se calcula al pedir la campana y desaparece solo cuando ya no queda ninguna por revisar. No se guarda ni se manda al celular.
+function privacyNoticesFor(req) {
+    try {
+        if (!req.user.clientId || sessionKindOf(req) !== 'web') return [];
+        if (!req.user.isClientAdmin && !userSeesAnyScreen(req, ['peticiones-privacidad'])) return [];
+        const { n, last } = privacyRequests.countNew(impactDb, req.user.clientId, req.user.sub);
+        return n ? [{ kind: 'privacy-notice', id: 'privacy:new', count: n, createdAt: last, reviewable: false, seen_at: null }] : [];
     } catch { return []; }
 }
 // Aceptar un pendiente MENOR con una nota («Pendiente aceptado») o deshacerlo (pieza 2, Liberar). Lo hace quien puede finalizar la implementación (administrador de la compañía o quien tenga «Finalizar implementación»); SaaS lo hace desde su pantalla.
@@ -5199,6 +5270,9 @@ const systemUpdates = require('./endUpdatesAdmin')(app, { requireAuth, requireAd
 const umbralTips = require('./endTipsAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endTips: require('./db').endTips });
 // --- UMBRAL (Daniel, 2026-12-21; construido 2026-12-22): «Frases» de SGN (el catálogo de frases, poemas y poesía y sus autores; lo que entra de Excel nace «Por revisar»); ver endFrasesAdmin.js. Dos hojas: saas-frases-catalog (a0 crear y editar, a1 publicar y retirar, a2 eliminar, a3 importar de Excel) y saas-frases-authors (a0 crear y editar autores, a1 eliminar autores).
 const umbralFrases = require('./endFrasesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endFrases: require('./db').endFrases });
+// --- Material de apoyo › Evaluación de 15 preguntas (Daniel, 2026-12-02; construido 2026-12-23, APAGADA por omisión): «Fichas de acceso» de SGN (la ficha y las 15 preguntas de cada pantalla, escritas una sola vez para todas las compañías) y las rutas de cada persona y de la administración de su compañía; ver materialEvalAdmin.js, materialEvalRoutes.js y materialEvalDb.js. Una hoja SaaS: saas-eval-sheets (a0 crear y editar, a1 publicar y retirar, a2 eliminar, a3 encender y apagar).
+const materialEvalAdmin = require('./materialEvalAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, matEval });
+require('./materialEvalRoutes')(app, { requireAuth, requireClientAdmin, rateLimit, getUserById, getUserEffectiveGrantsRaw, changedByLabel, matEval });
 const umbralProspects = require('./endUmbralProspectsAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endUmbralProspects: require('./db').endUmbralProspects });
 // --- Cobro, PIEZA 2 (Daniel, 2026-12-13): la pantalla «Lista de precios» de SGN (un precio por apartado, la moneda y la cuota por cliente final; todo nace «sin definir») y el ESTADO DE CUENTA mensual de un negocio, visto por SGN (Nuestros Clientes) y
 // por la administración del propio negocio. Los datos y el cálculo viven en billingDb.js y las rutas en billingRoutes.js. SGN no guarda tarjetas ni mueve dinero: solo calcula lo que se le cobrará al negocio.
@@ -5800,7 +5874,7 @@ app.get('/api/admin/clients/:id/business-users/:userId/access', requireAuth, req
     res.json({
         jobPositionGrants: getUserJobPositionGrants(req.params.userId),
         extraGrants: getUserGrants(req.params.userId),
-        effectiveGrants: getUserEffectiveGrants(req.params.userId),
+        effectiveGrants: getUserEffectiveGrants(req.params.userId, { ignoreEvalLocks: true }), // lo que la persona tiene dado, aunque hoy una evaluación obligatoria le bloquee algo
     });
 });
 
@@ -6579,7 +6653,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['checador-saas', 'frases-umbral', 'frases-catalogo-umbral', 'frases-autores-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
+const SAAS_TABLE_CHANGES_KEYS = ['checador-saas', 'fichas-acceso-saas', 'frases-umbral', 'frases-catalogo-umbral', 'frases-autores-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
@@ -6620,6 +6694,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (req.params.tableKey === umbralPhrases.TABLE_KEY && !umbralPhrases.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a las Frases del día.' });
     // el historial de las Frases de UMBRAL (quién escribió, importó, publicó o retiró un texto y quién cambió un autor) solo lo lee quien ve la pantalla de ESA tabla (el catálogo o los autores)
     if (umbralFrases.TABLE_KEYS.includes(req.params.tableKey) && !umbralFrases.hasScreenFor(req, req.params.tableKey)) return res.status(403).json({ message: 'No tienes acceso a las Frases.' });
+    // el historial de las Fichas de acceso (quién escribió, publicó o quitó una ficha y quién encendió las evaluaciones) solo lo lee quien ve esa pantalla
+    if (req.params.tableKey === materialEvalAdmin.TABLE_KEY && !materialEvalAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a las Fichas de acceso.' });
     // el historial de las Actualizaciones del sistema (quién anotó, autorizó, puso en producción o revirtió un cambio) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === systemUpdates.TABLE_KEY && !systemUpdates.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a las Actualizaciones del sistema.' });
     // el historial de los Consejos de Sobremesa (quién escribió, revisó, publicó o retiró un consejo y quién abrió o cerró el servicio) solo lo lee quien ve esa pantalla
@@ -8760,6 +8836,8 @@ app.put('/api/business/users/:id/grants', requireAuth, requireClientAdmin, (req,
     if (error) return res.status(400).json({ message: error });
     const grantsBefore = getUserGrants(req.params.id);
     if (rejectUncontractedNewGrants(res, req.user.clientId, grantsBefore, grants)) return;
+    // Evaluación de 15 preguntas (apagada por omisión): las pantallas que esta persona ya tenía, para saber cuáles son NUEVAS al guardar
+    const evalHeldBefore = matEval.enabled() ? matEval.screensHeldBy(getUserEffectiveGrants(req.params.id, { ignoreEvalLocks: true })) : null;
     // Las exclusiones que van a quedar: las que llegan (la lista completa) o, sin ellas, las guardadas. Se revisan antes de guardar nada porque lo que se le quita a esta persona cambia lo que cuenta como lo que ya tiene.
     const sendsExclusions = !!(req.body && Object.prototype.hasOwnProperty.call(req.body, 'exclusions'));
     let exclusionsAfter = getUserExclusions(req.params.id);
@@ -8793,7 +8871,13 @@ app.put('/api/business/users/:id/grants', requireAuth, requireClientAdmin, (req,
         logBusinessChange(req, 'usuarios', user.id, user.name || user.username, 'business.historyExtraGrants', grantsBefore.length, savedGrants.length);
         notifyAccessChange({ req, affectedUsers: [{ id: user.id, name: user.name || user.username }], scopeKind: 'usuario', before: grantsBefore, after: savedGrants });
     }
-    res.json({ grants: savedGrants, exclusions: getUserExclusions(req.params.id).exclude, dropped: summarizeDroppedGrants(limited.dropped), autoEnabled: auto.autoEnabled, blocked: auto.blocked });
+    // Evaluación de 15 preguntas: lo nuevo que ya tiene ficha publicada queda como revisión «recomendada» y se le pregunta a quien da el acceso si la hace obligatoria (evalAsk; vacío si está apagada)
+    let evalAsk = [];
+    if (evalHeldBefore) {
+        const evalHeldAfter = matEval.screensHeldBy(getUserEffectiveGrants(req.params.id, { ignoreEvalLocks: true }));
+        evalAsk = matEval.offerFor({ clientId: req.user.clientId, userId: Number(req.params.id), hrefs: [...evalHeldAfter].filter((h) => !evalHeldBefore.has(h)), actor: changedByLabel(req) });
+    }
+    res.json({ grants: savedGrants, exclusions: getUserExclusions(req.params.id).exclude, dropped: summarizeDroppedGrants(limited.dropped), autoEnabled: auto.autoEnabled, blocked: auto.blocked, evalAsk });
 });
 
 // Per-node "Cambios" for the tree above -- same reasoning as the client
@@ -13464,6 +13548,62 @@ app.get('/api/business/explain-sections/:section', requireAuth, (req, res) => {
         })),
     });
 });
+// ---- «Centro de explicaciones» (Daniel, 2026-12-02: «explícame todo lo que tengo activo»; MAQUETA 2 del 2026-12-10, punto D; construido 2026-12-23) ----
+// Material de apoyo › Centro de explicaciones junta en UNA lista todo lo que se puede explicar de lo que esta persona tiene (análisis, pantallas de Registros y Catálogos y sus secciones) y dice, de cada cosa, si su presentación o video
+// está Vigente, Desactualizada, Sin armar o en proceso (explainCenter.js). Solo LEE: no arma nada. «Armar lo pendiente» lo hace la pantalla con las MISMAS rutas de arriba (volver a armar, «Esta sección» y «Cómo funciona»), así que cada
+// una vuelve a pedir su propia hoja del Árbol, su límite y su aviso. Cada cosa pasa por las mismas reglas de siempre: un análisis que no ve no existe para ella, una pantalla que no tiene sale solo como «Sin acceso», y de un documento
+// «Solo yo» de otra persona no se sabe nada (listExplainDocsFor* ya recorta a lo suyo y lo compartido con la empresa).
+const explainCenter = require('./explainCenter');
+const ecLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => `explaincenter:${req.user ? req.user.sub : 'anon'}`, message: { code: 'EXPLAIN_RATE', message: 'Demasiadas consultas seguidas. Espera unos minutos.' } });
+const ecPerson = (req, res, next) => (req.user && req.user.clientId ? next() : res.status(404).json({ message: 'No client for this account.' })); // el equipo de SGN y las cuentas sin compañía no tienen documentos de «Explicar»
+const EC_DOCS_LIMIT = 40;
+function ecDocsOut(req, docs, ctx) {
+    const latest = new Set();
+    const seen = new Set();
+    docs.forEach((d) => { const k = `${d.mode}|${d.format}|${d.lang}`; if (!seen.has(k)) { seen.add(k); latest.add(d.id); } });
+    return docs.map((d) => anDocOut(req, d, { ...ctx, latest }));
+}
+app.get('/api/business/explain-center', requireAuth, ecPerson, ecLimiter, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const lang = req.query.lang === 'en' ? 'en' : 'es';
+    const { clientId, isTestAccount, sub } = req.user;
+    const grants = esGrantsOf(req);
+    // pantallas con «Explicar» (Registros y Catálogos): las que no tiene salen solo con su clave, sin documentos
+    const screens = explainScreens.list().map((screen) => {
+        const ab = esAbilities(req, screen, grants);
+        const base = { kind: 'screen', key: screen.key, page: screen.page, family: screen.family, section: screen.section || '', name: { es: esName(screen, 'es'), en: esName(screen, 'en') }, canSee: ab.canSee, canExplain: ab.canExplain };
+        if (!ab.canSee) return explainCenter.makeItem(base, [], lang);
+        const docs = voiceDb.listExplainDocsForScreen(clientId, screen.key, sub, EC_DOCS_LIMIT);
+        return explainCenter.makeItem(base, ecDocsOut(req, docs, { analysisName: '', canExplain: ab.canExplain }), lang);
+    });
+    // secciones (varias pantallas en un solo documento): se arman con lo ya armado de cada pantalla, sin fotos nuevas
+    const sections = explainScreens.listSections().map((section) => {
+        const ab = esSectionAbilities(req, section, grants);
+        const members = explainScreens.sectionScreens(section);
+        const base = { kind: 'section', key: section.key, pages: members.map((s) => s.page), screens: members.map((s) => s.key), name: { es: esSectionName(section, 'es'), en: esSectionName(section, 'en') }, canSee: ab.canSee, canExplain: ab.canExplain };
+        if (!ab.canSee) return explainCenter.makeItem(base, [], lang);
+        const docs = voiceDb.listExplainDocsForScreen(clientId, explainScreens.sectionKey(section), sub, EC_DOCS_LIMIT).filter((d) => esSectionDocVisible(req, d, grants));
+        const sources = { ok: 0, stale: 0, missing: 0, noaccess: 0 };
+        esSectionSources(req, section, lang).forEach((s) => { sources[s.state] += 1; });
+        return explainCenter.makeItem(base, ecDocsOut(req, docs, { analysisName: '', canExplain: ab.canExplain }), lang, { sources });
+    });
+    // análisis: solo los que la pantalla pide (los de su menú) y que esta persona de verdad ve y están activos
+    const wanted = explainCenter.parseIds(req.query.analysisIds);
+    const analyses = [];
+    const canExplainAnalysis = anAbilities(req).canExplain;
+    if (wanted.ids.length && anTreeOk(req)) {
+        const index = anSharesIndex(req);
+        wanted.ids.forEach((id) => {
+            const found = getAnalysis(id, clientId, isTestAccount);
+            if (!found || found.status !== 'active' || !anCanView(req, found, index)) return;
+            const analysis = analysisSources.upgradeAnalysis(found, clientId, isTestAccount);
+            const docs = voiceDb.listExplainDocsForAnalysis(clientId, analysis.id, sub, EC_DOCS_LIMIT);
+            const out = ecDocsOut(req, docs, { fingerprint: anDocFingerprint(req, analysis), analysisName: analysis.name, canExplain: canExplainAnalysis });
+            analyses.push(explainCenter.makeItem({ kind: 'analysis', key: String(analysis.id), id: analysis.id, area: analysis.area, name: analysis.name, canSee: true, canExplain: canExplainAnalysis }, out, lang));
+        });
+    }
+    res.json({ lang, maxBatch: explainCenter.MAX_BATCH, canExplainAnalysis, analyses, analysesMore: wanted.more, screens, sections });
+});
 app.post('/api/business/explain-sections/:section/explain', requireAuth, anExplainLimiter, async (req, res) => {
     const body = { ...(req.body && typeof req.body === 'object' ? req.body : {}), kind: 'operate' };
     const found = esSectionOf(req, res, body.lang === 'en' ? 'en' : 'es', 'explain');
@@ -17156,6 +17296,8 @@ function layoutPermissions(req) {
         canTogglePieces: admin || hasTableIconGrant(grants, LAYOUT_TABLE_KEY, 'iconLayoutPiezas'),
         // Ver el techo en el 3D (la losa que se apoya sobre la altura de pared de cada esquina) usa el icono Techo (hoja <pantalla>/iconLayoutTecho).
         canToggleRoof: admin || hasTableIconGrant(grants, LAYOUT_TABLE_KEY, 'iconLayoutTecho'),
+        // Abrir los refrigeradores en el 3D para ver sus repisas y los sensores de adentro (interruptor «Ver adentro de los refrigeradores») usa el icono Ver adentro (hoja <pantalla>/iconLayoutVerAdentro).
+        canToggleInside: admin || hasTableIconGrant(grants, LAYOUT_TABLE_KEY, 'iconLayoutVerAdentro'),
         // Ver en el paso Localizadores qué código tiene cada localizador, con su unidad y su capacidad máxima, usa el icono Códigos en Localizadores (hoja <pantalla>/iconLayoutCodigosLocalizador);
         // relacionar un código con un localizador completo (o cambiarlo) desde el Layout, el icono Relacionar código (hoja <pantalla>/iconLayoutRelacionarCodigo).
         canSeeLocatorCodes: admin || hasTableIconGrant(grants, LAYOUT_TABLE_KEY, 'iconLayoutCodigosLocalizador'),
@@ -19930,6 +20072,24 @@ app.get('/api/business/layout/safety-last', requireAuth, S4A.layout, (req, res) 
     if (!row) return;
     res.set('Cache-Control', 'no-store');
     res.json({ safetyLast: (row.layout.safety || []).length ? getSafetyLast(req.user.clientId, row.costCenterId || 0) : {} });
+});
+// La última lectura capturada de cada sensor del Layout de un centro (temperatura, humedad y cuándo, en UTC), para rotularla junto al sensor en el 3D. Solo lectura de lo que ya captura Temperaturas: pide ver el Layout Y la
+// pantalla Temperaturas, el centro sale del Layout (solo los sensores de ESE Layout, de ese cliente) y no se guarda nada.
+app.get('/api/business/layout/sensor-last', requireAuth, S4A.layout, opTemperaturasScreen, (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const row = layoutRowForRequest(req, res);
+    if (!row) return;
+    const mine = new Set((row.layout.sensors || []).filter((e) => e && e.id).map((e) => String(e.id)));
+    const sensorLast = {};
+    if (mine.size) {
+        latestSensorTemperatureRowsOfCenter(req.user.clientId, row.costCenterId || 0).forEach((r) => {
+            if (!mine.has(String(r.sensor_id))) return;
+            const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+            sensorLast[r.sensor_id] = { t: num(r.temperature), h: num(r.humidity), at: isoOfMs(msOfTs(r.checked_at)) };
+        });
+    }
+    res.set('Cache-Control', 'no-store');
+    res.json({ sensorLast });
 });
 // Hoja de QR de seguridad: un QR por elemento (de una zona o de todas) con su dirección fija; la hoja se imprime desde el Layout. Se manda en «spaces» para que sirva el mismo armado de tarjetas de las demás hojas.
 app.get('/api/business/layout/safety-qr', requireAuth, (req, res) => {
@@ -29323,7 +29483,7 @@ app.get('/api/business/notifications', requireAuth, (req, res) => {
     }
     const out = buildClientNotifications(req);
     delete out.resolvedMine;
-    out.avisos = [...legalNoticesFor(req), ...out.avisos]; // los textos legales por aceptar van primero (Pieza 2 de Privacidad y términos)
+    out.avisos = [...legalNoticesFor(req), ...privacyNoticesFor(req), ...out.avisos]; // los textos legales por aceptar van primero (Pieza 2 de Privacidad y términos), luego las peticiones de privacidad por revisar (Pieza 3)
     res.json(out);
 });
 // El contenido de la campana de una cuenta de un cliente. Lo usan la ruta de arriba y el envío de avisos al celular (que arma lo mismo para una cuenta sin sesión abierta: de req solo se lee req.user).
