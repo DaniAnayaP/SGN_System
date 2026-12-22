@@ -181,6 +181,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     let projX = null; // PROYECTOS, VIAJES Y EMPRESAS (endInvoicesProjDb.js); igual que `extras`, se arma antes de devolver
     let bizX = null; // «Negocios» (endInvoicesBizDb.js): los lugares de compra y lo que la persona guarda de cada uno; igual que `extras`, se arma antes de devolver
     let qrX = null; // pieza 4: comercios con SGN (endInvoicesQrDb.js); igual que `teamX`, se arma antes de devolver
+    let portalX = null; // pieza 7: portales guiados (endInvoicesPortalDb.js); igual que `qrX`, se arma antes de devolver
     let teamX = null; // pieza 5: Facturas del equipo (endInvoicesTeamDb.js); igual que `waX`, se arma antes de devolver
     let waX = null; // pieza 6: pedir la factura por WhatsApp (endInvoicesWaDb.js); igual que `mailX`, se arma antes de devolver
     let docsX = null; // DOCUMENTOS DE CADA GASTO (endInvoicesDocsDb.js): tickets, fotos y PDF por gasto y el medidor de espacio; igual que `extras`, se arma antes de devolver
@@ -589,6 +590,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         csfX.csfDeleteAll(personId); // el registro de constancias (versiones y archivos) y los archivos en espera
         mailX.mailDeleteAll(personId); // pieza 3: consentimientos, solicitudes por correo y su registro de envíos
         waX.waDeleteAll(personId); // pieza 6: consentimientos, solicitudes por WhatsApp y su registro de envíos
+        portalX.portalDeleteAll(personId); // pieza 7: sus avisos «algo no coincide» de las guías de portales
         qrX.qrDeleteAll(personId); // pieza 4: sus solicitudes de factura por QR de ticket (datos fiscales, archivos y su liga con ella)
         teamX.teamDeleteAll(personId); // pieza 5: sus membresías en el equipo de una empresa y los avisos de la empresa (apuntan a sus razones sociales y gastos, así que van antes)
         bizX.bizDeleteAll(personId); // Negocios guardados a mano
@@ -614,6 +616,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     teamX = require('./endInvoicesTeamDb')(db, { getEntity, createEntity, getFile, todayOf, addLog: (personId, kind, detail) => extras.addLog(personId, kind, detail), pid, seal, unseal, readSetting, writeSetting, nowIso });
     // PIEZA 4 (comercios con SGN, APAGADO por omisión): la factura de un ticket con QR la entrega el comercio que usa SGN (endInvoicesQrDb.js); usa createExpense/act/attachInvoice de esta persona
     qrX = require('./endInvoicesQrDb')(db, { fc, AAD, getEntity, createExpense, act, attachInvoice, pid, seal, unseal, readSetting, writeSetting, nowIso });
+    // PIEZA 7 (portales guiados, APAGADO por omisión): la guía paso a paso del portal de un comercio sobre su entrada del directorio (endInvoicesPortalDb.js); va DESPUÉS del directorio (pieza 4); la página guardada en «Negocios» se lee con bizX (se arma más abajo)
+    portalX = require('./endInvoicesPortalDb')(db, { pid, readSetting, writeSetting, nowIso, savedWeb: (personId, name) => bizX.bizSavedWeb(personId, name) });
     // GRÁFICOS DE INICIO (2026-12-22, solo lectura, sin tablas): la lectura única que dibuja el inicio de Facturas vive en endInvoicesChartsDb.js
     // PROYECTOS, VIAJES Y EMPRESAS (2026-12-22): sus tablas, sus sumas y el reembolso viven en endInvoicesProjDb.js
     projX = require('./endInvoicesProjDb')(db, { iv, getEntity, selectExpense: SELECT_EXPENSE, mapExpense, nowIso, pid, seal, unseal, blind });
@@ -648,6 +652,6 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         listEvents, attachInvoice, setPdf, removePdf, removeInvoice, getFile, storageUsed, listExpenses, summary, dataCounts, allExpenses, allFiles, aggregate, deleteAll,
         cryptoState: fc.state, cryptoReady: fc.ready, cryptoStatus: crypt.status,
         createEntityWithConstancia, updateEntityWithConstancia,
-        ...extras, ...mailX, ...waX, ...teamX, ...qrX, ...csfX, ...bizX, ...chartsX, ...selfX, ...projX, ...docsX, pickEntityFor,
+        ...extras, ...mailX, ...waX, ...teamX, ...qrX, ...portalX, ...csfX, ...bizX, ...chartsX, ...selfX, ...projX, ...docsX, pickEntityFor,
     };
 };

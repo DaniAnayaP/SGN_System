@@ -15,16 +15,20 @@ const iv = require('./endInvoices');
 const inbox = require('./endInvoicesInbox');
 const tpl = require('./endInvoicesMailTemplate');
 const waTpl = require('./endInvoicesWaTemplate');
+const portalCat = require('./endInvoicesPortalDb'); // pieza 7: solo los catálogos (tipos de paso y datos que pide un portal)
 
 const ITEM = 'saas-invoices';
 const TABLE_KEY = 'facturas-personas';
-const LEAVES = { toggle: 'tabla::a0', limits: 'tabla::a1', mailGlobal: 'tabla::a2', mailService: 'tabla::a3', mailCaps: 'tabla::a4', waGlobal: 'tabla::a5', waService: 'tabla::a6', waCaps: 'tabla::a7', teamGlobal: 'tabla::a8', qrGlobal: 'tabla::a9', qrDirectory: 'tabla::a10' };
+const LEAVES = { toggle: 'tabla::a0', limits: 'tabla::a1', mailGlobal: 'tabla::a2', mailService: 'tabla::a3', mailCaps: 'tabla::a4', waGlobal: 'tabla::a5', waService: 'tabla::a6', waCaps: 'tabla::a7', teamGlobal: 'tabla::a8', qrGlobal: 'tabla::a9', qrDirectory: 'tabla::a10', portalGlobal: 'tabla::a11', portalGuides: 'tabla::a12' };
 const MESSAGES = {
     INV_KEY_MISSING: 'No se puede abrir: falta la llave de cifrado (INVOICES_ENC_KEY). Ponla en el servidor y vuelve a intentar.', INV_KEY_BAD: 'No se puede abrir: la llave de cifrado (INVOICES_ENC_KEY) no sirve o no es la que cerró los datos.',
     MAIL_NOT_READY: 'No se puede abrir: todavía falta configurar el correo (proveedor, correo de soporte o revisión de los textos).', MAIL_CAPS: 'Los topes del correo deben ser números enteros dentro del rango permitido.',
     MSG_NOT_READY: 'No se puede abrir: todavía falta configurar los mensajes (proveedor de WhatsApp, correo de soporte o revisión de los textos).', MSG_CAPS: 'Los topes de WhatsApp deben ser números enteros dentro del rango permitido.',
     TEAM_KEY: 'No se puede abrir: falta la llave de cifrado (INVOICES_ENC_KEY) o no sirve.', QR_KEY: 'No se puede abrir: falta la llave de cifrado (INVOICES_ENC_KEY) o no sirve.',
     NOT_FOUND: 'Eso ya no existe.', QR_DIR_NAME: 'Escribe el nombre del comercio (solo el nombre del lugar, nada de datos de personas).', QR_DIR_URL: 'La página debe empezar con https:// y no llevar usuario, clave ni dirección IP.', QR_DIR_WINDOW: 'El plazo debe ser desconocido, el mes de la compra o un número de días entre 1 y 365.', QR_DIR_STATUS: 'Elige si queda por revisar, publicado u oculto.', QR_DIR_EXISTS: 'Ese comercio ya está en el directorio.', QR_DIR_FULL: 'El directorio llegó a su tope.',
+    PORTAL_KEY: 'No se puede abrir: falta la llave de cifrado (INVOICES_ENC_KEY) o no sirve.', PORTAL_FIELD: 'Solo se puede guardar la guía: pasos, datos que pide, estado y fecha de revisión.', PORTAL_STEPS: 'Elige de 1 a 12 pasos de la lista; cada uno puede llevar una nota corta.',
+    PORTAL_NOTE: 'La nota es una línea corta, sin ligas, correos ni marcas de HTML (y el paso «Otro» necesita su nota).', PORTAL_NEEDS: 'Elige los datos que pide el portal de la lista.', PORTAL_STATUS: 'El estado de la guía debe ser borrador, publicada u oculta.',
+    PORTAL_REVIEWED: 'Escribe la fecha en que revisaste el portal (de hoy o antes). Es obligatoria para publicar.', PORTAL_NO_URL: 'El comercio del directorio no tiene página: agrégala primero en «Comercios con SGN».',
     ENABLED: 'Elige si «Facturas para personas» queda abierto o cerrado.', LIMITS: 'Los topes deben ser números enteros dentro del rango permitido.', NOTHING: 'No hay nada que cambiar.', FORBIDDEN: 'No tienes permiso para hacer esto.',
 };
 
@@ -61,7 +65,9 @@ module.exports = function registerEndInvoicesAdmin(app, deps) {
     const teamBody = () => ({ globalOn: inv.teamGlobalOn(), counts: inv.teamAggregate(), consentVersion: inv.TEAM_CONSENT_VERSION, limits: inv.TEAM_LIMITS });
     // pieza 4 (comercios con SGN, al FINAL): el interruptor global y CONTEOS anónimos (comercios activos y listados, solicitudes por estado, directorio por estado); nunca un comercio, una persona ni un dato fiscal
     const qrBody = () => ({ globalOn: inv.qrGlobalOn(), counts: inv.qrAggregate(), limits: inv.QR_LIMITS });
-    const full = (req) => { const agg = inv.aggregate(); return { enabled: inv.isEnabled(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), limits: limitsBody(), total: agg.total, months: agg.months, crypto: cryptoBody(), mail: mailBody(), wa: waBody(), team: teamBody(), qr: qrBody() }; };
+    // pieza 7 (portales guiados, al FINAL): el interruptor global, CONTEOS anónimos (guías por estado, avisos por tipo) y los catálogos para armar una guía; nunca una persona
+    const portalBody = () => ({ globalOn: inv.portalGlobalOn(), counts: inv.portalAggregate(), limits: inv.PORTAL_LIMITS, stepKinds: portalCat.STEP_KINDS, needKeys: portalCat.NEED_KEYS, defaultSteps: portalCat.DEFAULT_STEPS.map((s) => s.kind), defaultNeeds: portalCat.DEFAULT_NEEDS });
+    const full = (req) => { const agg = inv.aggregate(); return { enabled: inv.isEnabled(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), limits: limitsBody(), total: agg.total, months: agg.months, crypto: cryptoBody(), mail: mailBody(), wa: waBody(), team: teamBody(), qr: qrBody(), portal: portalBody() }; };
 
     app.get('/api/admin/invoices', requireAuth, requireAdmin, (req, res) => {
         if (!hasScreen(req)) return noScreen(res);
@@ -237,6 +243,52 @@ module.exports = function registerEndInvoicesAdmin(app, deps) {
         logSaasChange(req, TABLE_KEY, `mi-inv-qr-dir-${out.before.id}`, out.before.name, 'main.invFieldQrDir', out.before.status === 'listed' ? 'Publicado' : 'Por revisar', 'Quitado', 'delete');
         noStore(res);
         res.json(dirOut());
+    });
+
+    // ---- pieza 7: «Portales guiados». UN interruptor global (apagado por omisión). No se abre sin la llave de cifrado (las rutas de la persona la piden). ----
+    app.put('/api/admin/invoices/portal/switch', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, 'portalGlobal')) return noLeaf(res);
+        const wanted = (req.body || {}).enabled;
+        if (typeof wanted !== 'boolean') return fail(res, 'ENABLED');
+        if (wanted && !inv.cryptoReady()) return fail(res, 'PORTAL_KEY', 409);
+        const before = inv.portalGlobalOn();
+        const after = before === wanted ? before : inv.portalSetGlobal(wanted);
+        if (before !== after) logSaasChange(req, TABLE_KEY, 'mi-inv-portal', 'Facturas para personas', 'main.invFieldPortalGlobal', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
+        noStore(res);
+        res.json({ portal: portalBody() });
+    });
+    // Las GUÍAS: un renglón por comercio del directorio, con su guía (si ya tiene) y cuántas personas avisaron «algo no coincide». Ver = tener la pantalla; guardar y quitar piden su botón (a12).
+    const guidesOut = () => ({ items: inv.portalAdminList(), portal: portalBody() });
+    app.get('/api/admin/invoices/portal/guides', requireAuth, requireAdmin, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        noStore(res);
+        res.json(guidesOut());
+    });
+    app.put('/api/admin/invoices/portal/guides/:id', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, 'portalGuides')) return noLeaf(res);
+        const read = inv.portalReadGuide(req.body);
+        if (read.code) return fail(res, read.code);
+        if (!Object.keys(read.fields).length) return fail(res, 'NOTHING');
+        const out = inv.portalSaveGuide(Number(req.params.id) || 0, read.fields, (req.user && (req.user.username || req.user.email)) || '');
+        if (out.error) return fail(res, out.error, out.error === 'NOT_FOUND' ? 404 : out.error === 'PORTAL_NO_URL' ? 409 : 400);
+        const label = { draft: 'Borrador', published: 'Publicada', hidden: 'Oculta' };
+        const sum = (g) => (g ? `${g.steps.length} pasos · revisada ${g.reviewedOn || '—'}` : '');
+        if (!out.before) logSaasChange(req, TABLE_KEY, `mi-inv-portal-${Number(req.params.id) || 0}`, out.name, 'main.invFieldPortalGuide', '', label[out.guide.status], 'create');
+        else if (out.before.status !== out.guide.status) logSaasChange(req, TABLE_KEY, `mi-inv-portal-${Number(req.params.id) || 0}`, out.name, 'main.invFieldPortalGuide', label[out.before.status], label[out.guide.status], 'update');
+        else logSaasChange(req, TABLE_KEY, `mi-inv-portal-${Number(req.params.id) || 0}`, out.name, 'main.invFieldPortalGuideData', sum(out.before), sum(out.guide), 'update');
+        noStore(res);
+        res.json(guidesOut());
+    });
+    app.delete('/api/admin/invoices/portal/guides/:id', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, 'portalGuides')) return noLeaf(res);
+        const out = inv.portalDeleteGuide(Number(req.params.id) || 0);
+        if (out.error) return fail(res, out.error, 404);
+        logSaasChange(req, TABLE_KEY, `mi-inv-portal-${Number(req.params.id) || 0}`, out.name, 'main.invFieldPortalGuide', { draft: 'Borrador', published: 'Publicada', hidden: 'Oculta' }[out.before.status], 'Quitada', 'delete');
+        noStore(res);
+        res.json(guidesOut());
     });
 
     return { hasScreen, TABLE_KEY };

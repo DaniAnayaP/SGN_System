@@ -168,6 +168,8 @@ const TABLES = {
     ec_inv_qr_requests: { action: WIPE, group: 'captures' }, // las solicitudes de factura por el QR de un ticket
     ec_inv_qr_files: { action: WIPE, group: 'captures' }, // lo que entregó cada comercio (XML y PDF)
     ec_inv_directory: { action: WIPE, group: 'captures' }, // el directorio compartido de comercios (solo datos públicos del comercio)
+    ec_inv_portal_guides: { action: WIPE, group: 'captures' }, // pieza 7 (portales guiados): la guía de cada comercio del directorio (pasos y datos que pide su portal; texto público de SGN)
+    ec_inv_portal_reports: { action: WIPE, group: 'captures' }, // «algo no coincide»: quién avisó de qué guía (solo persona, comercio y tipo)
     // UMBRAL · «Probar mes de prueba» y «Contratar» (Daniel, 2026-12-15): el precio, los días de prueba y el «cómo se paga» de cada servicio los captura el equipo de SGN (CONFIGURACIÓN: se conserva); lo que hizo cada persona
     // (cuándo empezó su prueba, su solicitud de contratar y hasta qué fecha quedó contratada) son CAPTURAS de la persona: se van con su cuenta.
     umbral_service_settings: { action: KEEP, group: 'saasTeam' },

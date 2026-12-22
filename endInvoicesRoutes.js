@@ -75,7 +75,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     app.get('/api/public/mi/inv/status', ...mid, (req, res) => {
         const id = personId(req);
         res.json({
-            enabled: true, tz: inv.getTz(id), today: todayFor(req), limits: limitsBody(id),
+            enabled: true, tz: inv.getTz(id), today: todayFor(req), limits: limitsBody(id), portal: { on: inv.portalGlobalOn() }, // pieza 7: si las guías de portales están abiertas (la página enseña la tarjeta cerrada o abierta)
             catalogs: { regimesPerson: iv.REGIMES_PERSON, regimesCompany: iv.REGIMES_COMPANY, uses: iv.USES, defaultUse: iv.DEFAULT_USE, categories: iv.CATEGORIES, payMethods: iv.PAY_METHODS },
         });
     });
@@ -429,6 +429,8 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     require('./endInvoicesTeamRoutes')(app, { inv, mid, midWrite, bad, idOf, personId, limiter, businessName });
     // ---- pieza 4: «Comercios con SGN» (endInvoicesQrRoutes.js): pedir la factura de un ticket con QR con mi cuenta y el directorio de comercios (APAGADO por omisión: 403 INV_OFF si Facturas está cerrada; la página del QR y el comercio viven en server.js) ----
     require('./endInvoicesQrRoutes').registerPerson(app, { inv, mid, midWrite, bad, idOf, personId, limiter });
+    // ---- pieza 7: «Portales guiados» (endInvoicesPortalRoutes.js): la guía paso a paso del portal de un comercio y «algo no coincide» (APAGADO por omisión: 403 PORTAL_OFF) ----
+    require('./endInvoicesPortalRoutes').registerPerson(app, { inv, mid, midWrite, bad, personId, limiter });
 
     // Si al abrir un dato cifrado algo no cuadra (alterado, o cerrado con otra llave), se contesta SOLO un código, jamás el dato ni el detalle del error
     app.use('/api/public/mi/inv', (err, req, res, next) => {
