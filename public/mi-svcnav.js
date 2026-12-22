@@ -71,6 +71,7 @@ window.MiSvcNav = function MiSvcNav(H) {
     function which() {
         if (S.view === 'fin') return 'fin';
         if (S.view === 'inv') return 'inv';
+        if ((S.view === 'me-pf-rfc' || S.view === 'me-pf-ents') && m().inv && m().inv.navState().fromInv) return 'inv'; // «Mi RFC» / «Mis RFC» abiertos desde Facturas: la barra de Facturas se queda (Daniel, 2026-12-22)
         if (S.view === 'space') return 'space';
         if (!S.view && S.tab === 'opp') return 'opp';
         if (!S.view && S.tab === 'learn') return 'learn';

@@ -1567,13 +1567,19 @@ window.MiInv = function MiInv(H) {
 
     // Para la barra de abajo del servicio (mi-svcnav.js): en qué pantalla está, si ya tiene razones sociales y cuántos avisos nuevos hay
     // «Negocios» marcado en la barra: su lista, su detalle, su formulario, y el gasto o el formulario que se abrió desde un negocio
-    const navState = () => ({ page: I.page, biz: I.page === 'biz' || I.page === 'bizd' || I.page === 'biza' || ((I.page === 'detail' || I.page === 'add') && I.backTo === 'bizd'), hasEntities: (I.entities || []).length > 0, unseen: Number(I.alerts && I.alerts.unseen) || 0 });
+    // fromInv (2026-12-22, Daniel: «que se quede la barra de Facturas»): «Mi RFC» y «Mis RFC» se abrieron DESDE Facturas (siguen siendo pantallas de Mi perfil, pero la barra de abajo es la de Facturas)
+    const fromInv = () => I.host === 'profile' && (S.view === 'me-pf-rfc' || S.view === 'me-pf-ents') && !!PF && !!PF.cameFrom && PF.cameFrom() === 'inv';
+    const navState = () => ({ fromInv: fromInv(), page: I.page, biz: I.page === 'biz' || I.page === 'bizd' || I.page === 'biza' || ((I.page === 'detail' || I.page === 'add') && I.backTo === 'bizd'), hasEntities: (I.entities || []).length > 0, unseen: Number(I.alerts && I.alerts.unseen) || 0 });
 
     // ---- eventos que mi-app.js nos pasa ----
     // «Negocios»: de un gasto o un formulario abierto desde un negocio se regresa a ese negocio
     const backToBiz = () => { if (I.backTo !== 'bizd' || !BIZ) return false; I.backTo = ''; BIZ.reopen(); return true; };
+    // Un botón de la barra de Facturas tocado desde «Mi RFC» / «Mis RFC»: se sale de Mi perfil (sin guardar lo que estaba a medias, como con el «‹») y se sigue con lo que el botón ya hacía
+    const BAR_ACTS = new Set(['inv-main', 'inv-alerts', 'inv-biz', 'inv-rules']);
+    function leaveProfileForBar() { I.csSeq += 1; I.host = ''; I.entForm = null; I.csf = null; I.error = ''; S.modal = null; S.view = 'inv'; if (PF && PF.dropBack) PF.dropBack(); }
     async function click(act, el) {
         const v = el.dataset.value; const id = el.dataset.id;
+        if (BAR_ACTS.has(act) && fromInv()) leaveProfileForBar();
         if (BIZ && /^inv-biz/.test(act)) { await BIZ.click(act, el); return; }
         switch (act) {
             case 'inv-open': open(); break;

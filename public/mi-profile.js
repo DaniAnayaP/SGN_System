@@ -175,6 +175,9 @@ window.MiProfile = function MiProfile(H) {
     // El texto del botón «‹ …» de las pantallas que se abren desde un servicio: regresa a ese servicio (o a la lista de Mi perfil)
     const backLabel = () => (P.back === 'inv' ? T('pf_back_inv') : P.back === 'opp' ? T('pf_back_opp') : P.back === 'tips' ? T('pf_back_tips') : T('pf_back'));
     // De dónde vino la persona: a esa pantalla regresa al terminar (o al tocar «‹ Atrás»); si llegó desde la lista, regresa a la lista
+    // Facturas (2026-12-22): su barra de abajo se queda en «Mi RFC» y «Mis RFC» cuando se abrieron desde Facturas; al tocarla se sale de Mi perfil sin pasar por «‹»
+    const cameFrom = () => P.back;
+    const dropBack = () => { P.back = ''; };
     function leave() {
         const back = P.back; P.back = '';
         if (back === 'opp') { H.goOpp(); return; }
@@ -343,6 +346,6 @@ window.MiProfile = function MiProfile(H) {
         return false;
     }
 
-    return { overview, enter, openPart, saved, leave, backLabel, aboutView, investView, entsView, rfcView, basicView, dataCard, modal, click, submit, input, change, reset };
+    return { overview, enter, openPart, saved, leave, cameFrom, dropBack, backLabel, aboutView, investView, entsView, rfcView, basicView, dataCard, modal, click, submit, input, change, reset };
 };
 })();

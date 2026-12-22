@@ -322,6 +322,18 @@ const SEEDS = [
             en: ['You know how you are doing without going through the whole list.', 'What is overdue shows with an icon and a word, not just a color.', 'You switch between this month, 3 months and the year.', 'It works with large text, in dark mode and in English.'],
         },
     },
+    {
+        key: 'invoices-bar-stays-2026-12-22', authorizedAt: '2026-12-22T04:45:00Z', liveAt: '2026-12-22T04:45:00Z', scopes: ['app2'],
+        title: { es: 'Facturas: la barra de abajo se queda en «Mi RFC» y «Mis RFC»', en: 'Invoices: the bottom bar stays in “My RFC” and “My RFCs”' },
+        what: {
+            es: 'Cuando abres «Mi RFC» o «Mis RFC» desde Facturas, ahora la barra de abajo sigue siendo la de Facturas (Facturas, Avisos, Negocios y Reglas), con el botón de Umbral para salir. Antes cambiaba a la barra general y había que volver con «‹» para regresar. Si tocas uno de sus botones, sales de esa pantalla y sigues en Facturas; lo que estabas escribiendo sin guardar no se guarda, igual que con «‹».',
+            en: 'When you open “My RFC” or “My RFCs” from Invoices, the bottom bar is now still the Invoices one (Invoices, Alerts, Merchants and Rules), with the Umbral button to leave. Before, it switched to the general bar and you had to use “‹” to go back. If you tap one of its buttons you leave that screen and stay in Invoices; what you were typing without saving is not saved, just like with “‹”.',
+        },
+        benefits: {
+            es: ['No pierdes la barra de Facturas al ver tus RFC.', 'Pasas de tus RFC a Avisos, Negocios o Reglas con un toque.', 'El «‹» sigue regresándote a Facturas.'],
+            en: ['You keep the Invoices bar while you look at your RFCs.', 'You go from your RFCs to Alerts, Merchants or Rules with one tap.', 'The “‹” still takes you back to Invoices.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
