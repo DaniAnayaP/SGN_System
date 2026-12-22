@@ -192,7 +192,7 @@ window.MiInvQuick = function MiInvQuick(X) {
         try {
             await H.api('POST', '/inv/expenses/quick', { uid: item.uid, merchant: item.merchant, amount: item.amount, purchasedOn: item.purchasedOn });
             if (Q.uid !== item.uid) { H.toast(T('iq_saved')); X.reload(true); return; } // se cerró la hoja y se abrió otra mientras se guardaba: la nueva no se toca
-            Q.busy = false; Q.places = null; S.modal = null; H.toast(T('iq_saved')); H.render(); X.reload(true); prefetch();
+            Q.busy = false; Q.places = null; S.modal = null; H.toast(T('iq_saved')); H.render(); X.reload(true); // reload() ya vuelve a pedir los lugares
         } catch (e) {
             if (Q.uid !== item.uid) { if (e.code === 'OFFLINE') { X.queueAdd(item); H.toast(T('iq_saved_offline')); H.render(); } return; }
             if (e.code === 'OFFLINE') { Q.busy = false; queueIt(item); return; }
