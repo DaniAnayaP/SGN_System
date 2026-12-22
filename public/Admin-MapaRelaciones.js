@@ -199,7 +199,7 @@ async function refresh() {
         apply(out);
         $('mp-status').textContent = out.recalculated ? t('admin.devRefreshed') : t('admin.devRefreshSoon');
     } catch (err) {
-        showError(err.status === 403 ? t('admin.devRefreshLocked') : (err.status === 429 ? (err.body.message || t('admin.devCalcError')) : t('admin.devCalcError')));
+        showError(err.status === 403 && err.body && err.body.code === 'FORBIDDEN' ? t('admin.devRefreshLocked') : (err.status === 429 ? (err.body.message || t('admin.devCalcError')) : t('admin.devCalcError')));
     } finally {
         state.busy = false;
         renderCalc();

@@ -15480,8 +15480,10 @@ body.dark-mode .dn-kind-agreement{ color: #8fd5a6; }
 .mp-warn i{ color: var(--color-warning); }
 .mp-bad i{ color: var(--color-danger); }
 .mp-no i, .mp-na i{ color: var(--color-text-secondary); }
-#mp-table-wrapper th[data-col="admin"]{ min-width: 13rem; }
-#mp-table-wrapper th[data-col="switch"], #mp-table-wrapper th[data-col="calendar"]{ min-width: 11rem; }
+#mp-table-wrapper th[data-col="admin"]{ min-width: 16rem; }
+#mp-table-wrapper th[data-col="switch"]{ min-width: 15.5rem; }
+#mp-table-wrapper th[data-col="calendar"], #mp-table-wrapper th[data-col="activity"], #mp-table-wrapper th[data-col="help"], #mp-table-wrapper th[data-col="ready"]{ min-width: 12.5rem; }
+#mp-table-wrapper th[data-col="db"], #mp-table-wrapper th[data-col="charge"]{ min-width: 9rem; }
 .ls-cards{ grid-template-columns: repeat(4, minmax(7.5rem, 1fr)); margin: 0 0 0.8rem; }
 .ls-note{ display: block; margin-top: 0.15rem; font-size: 0.78rem; color: var(--color-text-secondary); font-weight: 400; }
 .ls-name{ overflow-wrap: anywhere; }
@@ -15490,4 +15492,5 @@ body.dark-mode .dn-kind-agreement{ color: #8fd5a6; }
 #ls-table-wrapper th[data-col="rule"], #ls-table-wrapper th[data-col="what"], #ls-table-wrapper th[data-col="where"]{ min-width: 15rem; }
 #ls-table-wrapper th[data-col="why"], #ls-table-wrapper th[data-col="todo"]{ min-width: 17rem; }
 #ls-table-wrapper th[data-col="state"]{ min-width: 11rem; }
+#ls-table-wrapper td[data-col="rule"], #ls-table-wrapper td[data-col="what"], #ls-table-wrapper td[data-col="where"], #ls-table-wrapper td[data-col="why"], #ls-table-wrapper td[data-col="todo"]{ white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
 @media (max-width: 40rem){ .ls-cards{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }

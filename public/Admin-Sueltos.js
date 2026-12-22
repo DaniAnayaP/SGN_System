@@ -147,7 +147,7 @@ function renderTable() {
         rule.items.forEach((it, i) => { fragment.appendChild(rowFor(rule, it, i)); total += 1; });
     });
     if (!total) ensureEmptyState(tbody); else tbody.appendChild(fragment);
-    $('ls-status').textContent = state.rules.length ? t('admin.looseRuleCount', { n: nf(total), of: nf(state.rules.reduce((a, r) => a + (r.status === 'unavailable' ? 0 : r.total), 0)) }) : '';
+    $('ls-status').textContent = state.rules.length ? t('admin.looseRuleCount', { n: nf(total), of: nf(shown.reduce((a, r) => a + (r.status === 'unavailable' ? 0 : r.total), 0)) }) : '';
     const more = shown.filter((r) => r.more > 0).map((r) => `<p><i class="bx bx-info-circle" aria-hidden="true"></i> <b>${esc(t(`admin.looseRule_${r.id}`))}</b>: ${esc(t('admin.looseMore', { n: nf(r.more), max: nf((state.limits && state.limits.ITEMS_MAX) || 100) }))}</p>`);
     $('ls-more').innerHTML = more.join('');
     $('ls-more').hidden = !more.length;
@@ -190,7 +190,7 @@ async function refresh() {
         apply(out);
         $('ls-status').textContent = out.recalculated ? t('admin.devRefreshed') : t('admin.devRefreshSoon');
     } catch (err) {
-        showError(err.status === 403 ? t('admin.devRefreshLocked') : (err.status === 429 ? (err.body.message || t('admin.devCalcError')) : t('admin.devCalcError')));
+        showError(err.status === 403 && err.body && err.body.code === 'FORBIDDEN' ? t('admin.devRefreshLocked') : (err.status === 429 ? (err.body.message || t('admin.devCalcError')) : t('admin.devCalcError')));
     } finally {
         state.busy = false;
         renderCalc();
