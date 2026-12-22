@@ -587,6 +587,18 @@ const SEEDS = [
             en: ['One window no longer piles on top of another.', 'What you were writing is kept as a draft: it is not lost.', 'If something is being sent, you are told instead of the screen freezing.', 'You see “Loading…” right away if the request takes a moment to open.'],
         },
     },
+    {
+        key: 'sensores-repisa-2026-12-23', authorizedAt: '2026-12-22T10:32:00Z', liveAt: '2026-12-22T10:32:00Z', scopes: ['web', 'app1'],
+        title: { es: 'Sensores de frío: eliges repisa y lado, y los de ambiente van «Sobre un activo»', en: 'Cold sensors: you pick the shelf and side, and ambient ones go “On an asset”' },
+        what: {
+            es: 'En Catálogos › Activos Fijos, los modelos de refrigerador y cámara fría ahora traen las columnas «Repisas» y «Puerta de cristal». En el Layout, al colocar un sensor de frío dentro de un refrigerador tocas en un dibujo de frente la repisa y el lado (izquierda, centro o derecha) donde va. Un sensor de ambiente puede ir «Sobre un activo»: eliges el activo, la cara, a qué distancia de la esquina izquierda y a qué altura. Lo que ya estaba colocado sigue igual, como «Repisa sin elegir».',
+            en: 'In Catalogs › Fixed Assets, the refrigerator and cold-room models now have the “Shelves” and “Glass door” columns. In the Layout, when you place a cold sensor inside a refrigerator you tap, on a front-view drawing, the shelf and the side (left, center or right) where it goes. An ambient sensor can go “On an asset”: you choose the asset, the face, how far from the left corner and how high. What was already placed stays as it was, as “Shelf not chosen”.',
+        },
+        benefits: {
+            es: ['Dices en qué repisa y de qué lado está cada sensor de frío, sin adivinar.', 'Tocas un dibujo del refrigerador visto de frente: sencillo también en el celular.', 'Un sensor de ambiente puede ir pegado a un rack o refrigerador, por la cara que elijas.', 'Si quitas un activo, antes te avisa cuántos sensores se van con él.', 'Alta Activos y la App muestran el lugar exacto: «Dentro de F001, repisa 2 izquierda».', 'Lo ya colocado no cambia; repisas y puerta de cristal quedan en el historial de cambios.'],
+            en: ['You say on which shelf and which side each cold sensor sits, without guessing.', 'You tap a front-view drawing of the refrigerator: simple on the phone too.', 'An ambient sensor can sit on a rack or refrigerator, on the face you choose.', 'If you remove an asset, you are first told how many sensors go with it.', 'Asset Registration and the App show the exact spot: “Inside F001, shelf 2 left”.', 'What was already placed does not change; shelves and glass door are kept in the change history.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
