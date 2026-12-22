@@ -820,6 +820,17 @@ db.exec(`
         used_at       TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS idx_user_filter_usage_user ON user_filter_usage(user_id, used_at);
+    -- «Los que más uso» del icono Marcadores (Daniel, 2026-12-01; construido 2026-12-23): un renglón por visita de la persona a una pantalla (una cada 10 minutos por pantalla). Solo guarda QUÉ pantalla (el archivo .html, sin filtros ni contenido)
+    -- y su nombre; es solo suyo, se cuentan los últimos 30 días y se puede borrar todo.
+    CREATE TABLE IF NOT EXISTS user_screen_visits (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id       INTEGER NOT NULL,
+        href          TEXT NOT NULL,
+        screen_label  TEXT NOT NULL DEFAULT '',
+        path_label    TEXT NOT NULL DEFAULT '',
+        visited_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_screen_visits_user ON user_screen_visits(user_id, href, visited_at);
     CREATE TABLE IF NOT EXISTS user_filter_usage_hidden (
         user_id    INTEGER NOT NULL,
         href       TEXT NOT NULL,
@@ -19116,7 +19127,8 @@ function setUserButtonModes(userId, partial) {
 }
 
 // ---- Vistas favoritas (ver la tabla user_favorite_views) ----------------------------------------------------------------------------------------------------------------
-const FAVORITE_VIEWS_MAX = 12;
+const FAVORITE_VIEWS_MAX = 500; // antes 12 (Daniel, 2026-12-01: «los favoritos, ahí sí que pueda tener todos los que quiera»); 500 es un tope práctico para que la lista siempre cargue
+const FAVORITE_VIEWS_MAX_BYTES = 1500000; // y la lista completa de una persona no pasa de ~1.5 MB (la leen todas las pantallas al abrir): sugerencia mía*
 function favoriteViewRow(r) {
     const parse = (text, fallback) => { try { return text ? JSON.parse(text) : fallback; } catch { return fallback; } };
     return {
@@ -19128,16 +19140,17 @@ function favoriteViewRow(r) {
 function listFavoriteViews(userId) {
     return db.prepare('SELECT * FROM user_favorite_views WHERE user_id = ? ORDER BY position ASC, id ASC').all(userId).map(favoriteViewRow);
 }
-// Crea una vista al final de la lista. null = ya tiene el máximo (12).
-function createFavoriteView(userId, clientId, { href, tableKey, screenLabel, name, filter, layout, context }) {
-    const count = db.prepare('SELECT COUNT(*) n, COALESCE(MAX(position), 0) top FROM user_favorite_views WHERE user_id = ?').get(userId);
-    if (count.n >= FAVORITE_VIEWS_MAX) return null;
+// Crea una vista al final de la lista. null = ya tiene el máximo (500) o su lista ya pesa demasiado.
+// tableKey '' = una PANTALLA completa, sin filtros (Marcadores: «★ Guardar esta pantalla»); onBar = si sale en la barra «Mis vistas» (por omisión sí; las pantallas completas se crean fuera de la barra).
+function createFavoriteView(userId, clientId, { href, tableKey, screenLabel, name, filter, layout, context, onBar = true }) {
+    const count = db.prepare('SELECT COUNT(*) n, COALESCE(MAX(position), 0) top, COALESCE(SUM(LENGTH(filter_json) + LENGTH(layout_json) + LENGTH(context_json)), 0) bytes FROM user_favorite_views WHERE user_id = ?').get(userId);
+    if (count.n >= FAVORITE_VIEWS_MAX || count.bytes >= FAVORITE_VIEWS_MAX_BYTES) return null;
     const info = db.prepare(`
         INSERT INTO user_favorite_views (user_id, client_id, href, table_key, screen_label, name, filter_json, layout_json, context_json, on_bar, position)
-        VALUES (@userId, @clientId, @href, @tableKey, @screenLabel, @name, @filterJson, @layoutJson, @contextJson, 1, @position)
+        VALUES (@userId, @clientId, @href, @tableKey, @screenLabel, @name, @filterJson, @layoutJson, @contextJson, @onBar, @position)
     `).run({
         userId, clientId: clientId || null, href, tableKey, screenLabel: screenLabel || '', name,
-        filterJson: JSON.stringify(filter || {}), layoutJson: layout ? JSON.stringify(layout) : '', contextJson: context ? JSON.stringify(context) : '', position: count.top + 1,
+        filterJson: JSON.stringify(filter || {}), layoutJson: layout ? JSON.stringify(layout) : '', contextJson: context ? JSON.stringify(context) : '', onBar: onBar ? 1 : 0, position: count.top + 1,
     });
     return favoriteViewRow(db.prepare('SELECT * FROM user_favorite_views WHERE id = ?').get(info.lastInsertRowid));
 }
@@ -19159,6 +19172,42 @@ function reorderFavoriteViews(userId, ids) {
 }
 function deleteFavoriteView(userId, id) {
     return db.prepare('DELETE FROM user_favorite_views WHERE id = ? AND user_id = ?').run(id, userId).changes > 0;
+}
+// La pantalla completa (sin filtros) que ya es favorita de esa persona, si la hay: así «★» no la guarda dos veces.
+function findScreenFavorite(userId, href) {
+    const row = db.prepare("SELECT * FROM user_favorite_views WHERE user_id = ? AND href = ? AND table_key = '' ORDER BY id ASC LIMIT 1").get(userId, href);
+    return row ? favoriteViewRow(row) : null;
+}
+
+// ---- «Los que más uso» (Marcadores; ver la tabla user_screen_visits) -------------------------------------------------------------------------------------------------------------
+const SCREEN_VISITS_DAYS = 30; // la ventana en que se cuenta
+const SCREEN_VISITS_DEDUPE_MIN = 10; // una visita por pantalla cada 10 minutos (recargar no suma)
+const SCREEN_VISITS_CAP = 2000; // lo máximo que se guarda por persona
+// Anota una visita de ESTA persona a una pantalla. false = ya había una hace menos de 10 minutos (no suma).
+function recordScreenVisit(userId, { href, screenLabel, pathLabel }) {
+    const recent = db.prepare(`SELECT 1 FROM user_screen_visits WHERE user_id = ? AND href = ? AND visited_at >= datetime('now', '-${SCREEN_VISITS_DEDUPE_MIN} minutes') LIMIT 1`).get(userId, href);
+    if (recent) return false;
+    db.prepare('INSERT INTO user_screen_visits (user_id, href, screen_label, path_label) VALUES (?, ?, ?, ?)').run(userId, href, screenLabel || '', pathLabel || '');
+    // lo viejo (fuera de la ventana) y lo que pase del tope se va solo
+    db.prepare(`DELETE FROM user_screen_visits WHERE user_id = ? AND visited_at < datetime('now', '-${SCREEN_VISITS_DAYS} days')`).run(userId);
+    db.prepare('DELETE FROM user_screen_visits WHERE user_id = ? AND id NOT IN (SELECT id FROM user_screen_visits WHERE user_id = ? ORDER BY id DESC LIMIT ?)').run(userId, userId, SCREEN_VISITS_CAP);
+    return true;
+}
+// Las pantallas que más abrió en los últimos 30 días (la más abierta primero; a igualdad, la más reciente). Solo de ella.
+function listTopScreens(userId, limit = 5) {
+    const n = Math.max(1, Math.min(10, Number(limit) || 5));
+    return db.prepare(`
+        SELECT href, COUNT(*) AS n, MAX(visited_at) AS lastAt, MAX(id) AS lastId
+        FROM user_screen_visits WHERE user_id = ? AND visited_at >= datetime('now', '-${SCREEN_VISITS_DAYS} days')
+        GROUP BY href ORDER BY n DESC, lastAt DESC, lastId DESC LIMIT ?
+    `).all(userId, n).map((g) => {
+        const row = db.prepare('SELECT screen_label, path_label FROM user_screen_visits WHERE id = ?').get(g.lastId) || {};
+        return { href: g.href, count: g.n, lastAt: g.lastAt, screenLabel: row.screen_label || '', pathLabel: row.path_label || '' };
+    });
+}
+// «Borrar mi historial»: todo lo contado; Marcadores empieza de cero.
+function clearScreenVisits(userId) {
+    return db.prepare('DELETE FROM user_screen_visits WHERE user_id = ?').run(userId).changes;
 }
 
 // ---- Recurrentes (ver las tablas user_filter_usage y user_filter_usage_hidden) -------------------------------------------------------------------------------------------------
@@ -28349,6 +28398,11 @@ module.exports = {
     updateFavoriteView,
     reorderFavoriteViews,
     deleteFavoriteView,
+    findScreenFavorite,
+    SCREEN_VISITS_DAYS,
+    recordScreenVisit,
+    listTopScreens,
+    clearScreenVisits,
     getClientButtonDefaults, setClientButtonDefaults, getEffectiveUserDefaults, getEffectiveUiScale,
     getClientButtonRules, setClientButtonRule, deleteClientButtonRule, bumpClientButtonRuleVersion, getUserButtonNoticesSeen, markUserButtonNoticesSeen, getUserButtonSettings, getButtonRulePerson, listClientPeopleForButtons, userBelongsToClient,
     EXPANSION_TYPES, EXPANSION_STATUSES, getClientContractSummary, estimateExpansionItems, listExpansionRequests, getExpansionRequest, createExpansionRequest,

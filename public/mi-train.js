@@ -600,6 +600,11 @@ window.MiTrain = function MiTrain(H) {
         fl: null, flErr: '', fset: { seg: 'all', area: 'all', q: '' }, up: null, ext: null, xform: null,
         biz: null, bf: null, bizBusy: {}, seqB: 0, // «De mi negocio» (pieza 4): nada de esto se guarda en el aparato
     };
+    // Gráficos de inicio (2026-12-22, mi-train-charts.js): un panel arriba de «Para mí» con las ACTIVIDADES (no los planes), lo que sigue con fecha y los certificados. Solo lecturas; si algo falla, la pantalla queda como siempre.
+    const CH = typeof window.MiTrainCharts === 'function' ? window.MiTrainCharts(H, {
+        today: () => todayStr(),
+        goCerts: () => { C.stack = []; C.form = null; C.test = null; C.pad = null; C.sign = null; C.screen = 'certs'; C.error = ''; H.render(); window.scrollTo(0, 0); loadSig(); reload(); },
+    }) : null;
     const repaint = () => { if (S.view === 'training' && !S.modal) H.render(); };
     // Si el servidor dice que ya no está abierto, se pide /me otra vez; la sesión vencida la atiende la página
     function bad(e, quiet) {
@@ -626,7 +631,7 @@ window.MiTrain = function MiTrain(H) {
     const setMine = (out) => { C.mine = { invites: out.invites || [], plans: out.plans || [], summary: out.summary || null, summaryBy: out.summaryBy || {} }; saveCache(); };
     async function loadMine() {
         const seq = ++C.seqM;
-        try { const out = await H.api('GET', '/training/mine'); if (seq !== C.seqM) return; setMine(out); C.error = ''; C.offlineShown = false; }
+        try { const out = await H.api('GET', '/training/mine'); if (seq !== C.seqM) return; setMine(out); C.error = ''; C.offlineShown = false; if (CH && C.screen === 'mine') CH.load().then(() => { if (seq === C.seqM) repaint(); }); }
         catch (e) { if (seq !== C.seqM) return; if (bad(e, true)) { repaint(); return; } C.error = err(e); C.offlineShown = offline(); }
         repaint();
     }
@@ -639,7 +644,7 @@ window.MiTrain = function MiTrain(H) {
     }
     const isOwnerScreen = () => C.screen === 'assigned' || C.screen === 'oplan';
     const reload = () => (isOwnerScreen() ? loadPlans() : C.screen === 'biz' ? loadBiz() : C.screen === 'certs' ? loadCerts() : C.screen === 'files' ? loadFiles() : loadMine());
-    function open() { S.view = 'training'; S.modal = null; C.screen = 'mine'; C.stack = []; C.form = null; C.error = ''; C.result = null; C.test = null; C.filter = 'all'; C.mine = null; C.plans = null; C.toGrade = []; C.certs = null; C.cert = null; C.sig = undefined; C.pad = null; C.sign = null; loadCache(); H.render(); window.scrollTo(0, 0); loadMine(); if (canMake()) loadPlans(); }
+    function open() { if (CH) CH.reset(); S.view = 'training'; S.modal = null; C.screen = 'mine'; C.stack = []; C.form = null; C.error = ''; C.result = null; C.test = null; C.filter = 'all'; C.mine = null; C.plans = null; C.toGrade = []; C.certs = null; C.cert = null; C.sig = undefined; C.pad = null; C.sign = null; loadCache(); H.render(); window.scrollTo(0, 0); loadMine(); if (canMake()) loadPlans(); }
     const leave = () => { C.seqM += 1; C.seqP += 1; C.form = null; C.test = null; S.view = ''; S.modal = null; H.goUmbral(); };
 
     // ---- navegación dentro del servicio ----
@@ -725,7 +730,7 @@ window.MiTrain = function MiTrain(H) {
         const s = sumry() || { all: 0, pending: 0, done: 0, avg: null, goal: null };
         const list = areaPlans().filter((p) => C.filter === 'all' || (C.filter === 'done' ? p.finished : !p.finished)).sort((a, b) => Number(a.finished) - Number(b.finished));
         const hasAny = allPlans().length > 0;
-        return `${inv.length ? `<h2 class="tr-h">${esc(T('tr_inv_h'))}</h2>${inv.map(inviteCard).join('')}` : ''}${readyCard()}${bizCard()}
+        return `${inv.length ? `<h2 class="tr-h">${esc(T('tr_inv_h'))}</h2>${inv.map(inviteCard).join('')}` : ''}${readyCard()}${CH ? CH.view({ plans: areaPlans(), area: C.area }) : ''}${bizCard()}
             ${hasAny || canMake() ? `${kpis(s, true)}${goalCard(s)}${areaSeg()}${hasAny ? `<section class="mi-card tr-adv" aria-label="${esc(T('tr_adv_h'))}"><div class="tr-adv-h"><b>${esc(T('tr_adv_h'))}</b><button type="button" class="tr-lk" data-act="tr-avance">${esc(T('tr_adv_all'))}${ICON_NEXT}</button></div>${rings(s)}</section>` : ''}` : ''}
             <h2 class="tr-h">${esc(T('tr_plans_h'))}</h2>
             ${list.length ? list.map(planCard).join('') : `<p class="mi-muted">${esc(hasAny ? T('tr_plans_empty_f') : T(canMake() ? 'tr_mine_empty' : 'tr_mine_empty_closed'))}</p>`}
@@ -1930,6 +1935,7 @@ window.MiTrain = function MiTrain(H) {
     const popTo = (set) => { while (C.stack.length && set.includes(C.stack[C.stack.length - 1].screen)) C.stack.pop(); };
     const itemOf = (f, s, i) => (f && f.sections[s] && f.sections[s].items[i]) || null;
     async function click(act, el) {
+        if (CH && /^tr-ic-/.test(act)) { await CH.click(act, el); return; }
         const id = Number(el.dataset.id) || 0; const i = Number(el.dataset.i); const s = Number(el.dataset.s); const f = C.form;
         switch (act) {
             case 'tr-open': open(); break;
