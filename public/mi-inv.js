@@ -44,7 +44,7 @@ const TXT = {
         i_ent_regime_note: 'Revisa tu constancia de situación fiscal: el nombre de cada régimen está por confirmar. [POR CONFIRMAR con contador]', i_ent_use: 'Uso de la factura', i_ent_alias: 'Apodo (opcional)', i_ent_email: 'Correo para recibirla (opcional)',
         i_ent_nocert: 'Sin constancia', i_ent_nocert_hint: 'Todavía no se compara con tu constancia de situación fiscal: revisa que tus datos sean los de ella.', i_ent_archived: 'Archivada', i_ent_count: '{n} gastos', i_ent_count_one: '1 gasto',
         i_ent_save: 'Guardar razón social', i_ent_saved: 'Razón social guardada.', i_ent_edit: 'Editar', i_ent_archive: 'Archivar', i_ent_unarchive: 'Reactivar', i_ent_archived_ok: 'Razón social archivada.', i_ent_unarchived_ok: 'Razón social reactivada.',
-        i_ent_delete: 'Borrar', i_ent_delete_ask: '¿Borrar esta razón social? Solo se puede si no tiene gastos; si tiene, archívala.', i_ent_deleted: 'Razón social borrada.', i_ent_kind_person: 'Persona física', i_ent_kind_company: 'Persona moral',
+        i_ent_delete: 'Borrar', i_ent_delete_ask: '¿Borrar esta razón social? Solo se puede si no tiene gastos; si tiene, archívala. También se borra su historial de constancias.', i_ent_deleted: 'Razón social borrada.', i_ent_kind_person: 'Persona física', i_ent_kind_company: 'Persona moral',
         i_exp_new: 'Capturar un gasto', i_exp_edit: 'Editar el gasto', i_exp_entity: 'Razón social con la que pedirás la factura', i_exp_merchant: 'Comercio', i_exp_folio: 'Folio o número del ticket (opcional)', i_exp_folio_hint: 'Sirve para avisarte si ya habías capturado este ticket.',
         i_exp_amount: 'Total pagado', i_exp_cat: 'Categoría', i_exp_pay: 'Forma de pago', i_exp_date: 'Fecha de la compra', i_exp_deadline: 'Fecha límite para pedirla (opcional)', i_exp_deadline_hint: 'Si la dejas vacía, es el último día del mes de la compra.', i_exp_note: 'Nota (opcional)', i_exp_note_hint: 'Sin números de tarjeta.',
         i_save: 'Guardar', i_saving: 'Guardando…', i_saved: 'Gasto guardado.', i_saved_offline: 'Sin conexión: el gasto quedó guardado en este aparato y se enviará solo.', i_edited: 'Cambios guardados.', i_deleted: 'Gasto borrado.', i_locked_hint: 'Este gasto ya tiene su factura: solo puedes cambiar la nota.', i_entity_locked_hint: 'La razón social queda fija una vez que pediste la factura.',
@@ -98,7 +98,7 @@ const TXT = {
         i_ent_regime_note: 'Check your tax situation certificate: the name of each regime is still to be confirmed. [TO BE CONFIRMED with an accountant]', i_ent_use: 'Invoice use', i_ent_alias: 'Nickname (optional)', i_ent_email: 'Email to receive it (optional)',
         i_ent_nocert: 'No certificate', i_ent_nocert_hint: 'It is not compared with your tax situation certificate yet: check that your data matches it.', i_ent_archived: 'Archived', i_ent_count: '{n} expenses', i_ent_count_one: '1 expense',
         i_ent_save: 'Save tax profile', i_ent_saved: 'Tax profile saved.', i_ent_edit: 'Edit', i_ent_archive: 'Archive', i_ent_unarchive: 'Reactivate', i_ent_archived_ok: 'Tax profile archived.', i_ent_unarchived_ok: 'Tax profile reactivated.',
-        i_ent_delete: 'Delete', i_ent_delete_ask: 'Delete this tax profile? It can only be deleted if it has no expenses; otherwise archive it.', i_ent_deleted: 'Tax profile deleted.', i_ent_kind_person: 'Individual', i_ent_kind_company: 'Company',
+        i_ent_delete: 'Delete', i_ent_delete_ask: 'Delete this tax profile? It can only be deleted if it has no expenses; otherwise archive it. Its certificate history is deleted too.', i_ent_deleted: 'Tax profile deleted.', i_ent_kind_person: 'Individual', i_ent_kind_company: 'Company',
         i_exp_new: 'Enter an expense', i_exp_edit: 'Edit the expense', i_exp_entity: 'Tax profile you will request the invoice with', i_exp_merchant: 'Merchant', i_exp_folio: 'Receipt number (optional)', i_exp_folio_hint: 'It warns you if you had already entered this receipt.',
         i_exp_amount: 'Total paid', i_exp_cat: 'Category', i_exp_pay: 'Payment method', i_exp_date: 'Purchase date', i_exp_deadline: 'Deadline to request it (optional)', i_exp_deadline_hint: 'If left empty, it is the last day of the purchase month.', i_exp_note: 'Note (optional)', i_exp_note_hint: 'No card numbers.',
         i_save: 'Save', i_saving: 'Saving…', i_saved: 'Expense saved.', i_saved_offline: 'No connection: the expense is saved on this device and will be sent automatically.', i_edited: 'Changes saved.', i_deleted: 'Expense deleted.', i_locked_hint: 'This expense already has its invoice: you can only change the note.', i_entity_locked_hint: 'The tax profile is fixed once you requested the invoice.',
@@ -134,7 +134,7 @@ const TXT = {
         i_e_STATE: 'That change no longer applies to the current state of the expense.', i_e_ACTION: 'That action does not exist.', i_e_NOTHING: 'There is nothing to change.', i_e_ALREADY_INVOICED: 'This expense already has its invoice. Remove it first if you want to upload another.', i_e_NOT_INVOICED: 'First upload the invoice (XML) of this expense.',
         i_e_NO_FILE: 'That file does not exist.', i_e_STORAGE_FULL: 'Your file space is full. Remove old invoices (download them first).', i_e_NOT_FOUND: 'Not found (it may have been deleted).', i_e_TZ: 'The time zone is not valid.', i_e_PIN: 'Enter your 4 to 6 digit PIN.',
         i_e_XML_EMPTY: 'The XML file is empty.', i_e_XML_TOO_BIG: 'The XML is larger than 1 MB: it does not look like an invoice.', i_e_XML_BAD: 'The file is not a valid XML.', i_e_XML_DTD: 'The XML has definitions that are not allowed and was not accepted.', i_e_XML_ENTITY: 'The XML has references that are not allowed and was not accepted.',
-        i_e_XML_LIMIT: 'The XML is too complex and was not accepted.', i_e_XML_NOT_CFDI: 'That XML is not an invoice (CFDI).', i_e_PDF_BAD: 'The file is not a valid PDF.', i_e_PDF_TOO_BIG: 'The PDF is larger than 3 MB.', i_e_INV_OFF: 'Invoices is not available right now.', i_e_INVOICE_PROBLEM: 'The invoice does not match your expense.',
+        i_e_XML_LIMIT: 'The XML is too complex and was not accepted.', i_e_INV_KEY_MISSING: 'Invoices is not available right now.', i_e_INV_KEY_BAD: 'Invoices is not available right now.', i_e_INV_DECRYPT: 'This detail could not be opened securely. Try again later.', i_e_XML_NOT_CFDI: 'That XML is not an invoice (CFDI).', i_e_PDF_BAD: 'The file is not a valid PDF.', i_e_PDF_TOO_BIG: 'The PDF is larger than 3 MB.', i_e_INV_OFF: 'Invoices is not available right now.', i_e_INVOICE_PROBLEM: 'The invoice does not match your expense.',
     },
 };
 // ---- PIEZA 2 (reglas de razón social, plazos y avisos DENTRO de la app): textos nuevos, aparte de los de la pieza 1 ----
@@ -244,12 +244,12 @@ Object.assign(TXT.en, {
     i_e_ALREADY_ACTIVE: 'There is already an active request for this expense.', i_e_TOO_MANY_REQUESTS: 'This expense reached the maximum of email requests.', i_e_MAIL_CAP_PERSON: 'You reached today’s maximum of email requests. Try again tomorrow.', i_e_MAIL_CAP_GLOBAL: 'Email is very busy today. Try again tomorrow.', i_e_EXPIRED: 'The time to ask for this invoice has passed.', i_e_NOT_ACTIVE: 'There is no active request to cancel.',
 });
 // CONSTANCIA DE SITUACIÓN FISCAL (Daniel, 2026-12-21): «Nueva razón social» pide primero la constancia (PDF o foto) para que el RFC, el nombre, el código postal y el régimen salgan idénticos a los del SAT. El archivo se lee en el
-// servidor de SGN y NO se guarda: solo quedan esos 4 datos, de dónde salieron y cuándo se leyeron. SGN no valida la constancia ante el SAT ni dice «verificada». [POR CONFIRMAR con contador]
+// servidor de SGN (nunca en un servicio externo). Desde 2026-12-22 se guarda TODO lo que trae y el archivo, CIFRADOS, como versiones (historial); el texto leído no se guarda. SGN no valida la constancia ante el SAT ni dice «verificada». [POR CONFIRMAR con contador]
 Object.assign(TXT.es, {
-    i_cs_title: 'Sube tu constancia de situación fiscal', i_cs_why: 'Así tus datos salen idénticos a los del SAT y tu factura no se rechaza por un error al escribirlos. No guardamos el archivo: solo estos 4 datos: RFC, nombre, código postal y régimen.',
+    i_cs_title: 'Sube tu constancia de situación fiscal', i_cs_why: 'Así tus datos salen idénticos a los del SAT y tu factura no se rechaza por un error al escribirlos. Guardamos tu constancia como registro, cifrada y con su archivo: RFC, nombre, domicilio, regímenes con fechas, actividades y obligaciones.',
     i_cs_hint: 'Es el PDF que te da el SAT. Si solo tienes una foto o una captura de pantalla, también sirve.', i_cs_pdf: 'Subir PDF', i_cs_photo: 'Tomar foto', i_cs_image: 'Elegir imagen',
     i_cs_skip: 'No la tengo ahora', i_cs_try: 'Mejor subir mi constancia', i_cs_back: 'Volver a mis datos', i_cs_skip_note: 'Esta razón social se guardará como «Sin constancia». Cuando la tengas, toca «Agregar constancia» en tu lista.',
-    i_cs_reading: 'Leyendo tu constancia…', i_cs_reading_wait: 'Puede tardar unos segundos. Se lee en el servidor de SGN y el archivo no se guarda.', i_cs_cancel: 'Cancelar',
+    i_cs_reading: 'Leyendo tu constancia…', i_cs_reading_wait: 'Puede tardar unos segundos. Se lee en el servidor de SGN: no se manda a ningún otro servicio.', i_cs_cancel: 'Cancelar',
     i_cs_pdf_banner: 'Datos tomados de tu constancia', i_cs_issued: 'emitida el {date}', i_cs_photo_banner: 'Leímos tu foto. Revisa que cada dato sea igual al de tu constancia antes de guardar.', i_cs_again: 'Subir otra constancia',
     i_cs_from: 'Tomado de tu constancia', i_cs_locked_edit: 'Tomado de tu constancia. Para cambiarlo, sube tu constancia nueva.', i_cs_check: 'Revisa que sea igual a tu constancia.', i_cs_missing: 'No lo pudimos leer: escríbelo como aparece en tu constancia.',
     i_cs_society: 'Quitamos el tipo de sociedad (por ejemplo «S.A. de C.V.»). Revisa que sea igual a tu constancia. [POR CONFIRMAR con contador]', i_cs_regime_pick: 'Tu constancia trae varios regímenes: elige con el que vas a pedir tus facturas.',
@@ -263,7 +263,7 @@ Object.assign(TXT.es, {
     i_e_CS_NOT_CONSTANCIA: 'Ese archivo no parece una constancia de situación fiscal del SAT. Revisa que sea el documento correcto.', i_e_CS_BUSY: 'Hay muchas lecturas en este momento. Espera un minuto e inténtalo de nuevo.',
     i_e_CS_UNAVAILABLE: 'La lectura de constancias no está disponible por ahora. Puedes llenar tus datos a mano.', i_e_CS_EXPIRED: 'La lectura de tu constancia caducó. Súbela otra vez.', i_e_CS_MISMATCH: 'Los datos no coinciden con tu constancia. Súbela otra vez.',
     i_e_CS_RFC_MISMATCH: 'Esa constancia es de otro RFC. Sube la constancia de esta misma razón social.',
-    m_inv_cs_pdf: 'Eliges el PDF de tu constancia de situación fiscal y SGN lee tu RFC, nombre, código postal y régimen.', m_inv_cs_pdf_e: 'Así no los escribes y no te equivocas.',
+    m_inv_cs_pdf: 'Eliges el PDF de tu constancia de situación fiscal; SGN lee tus datos (RFC, nombre, domicilio, regímenes…) y los guarda cifrados, con el archivo, como registro.', m_inv_cs_pdf_e: 'Así no los escribes y no te equivocas.',
     m_inv_cs_photo: 'Abre la cámara para fotografiar tu constancia; SGN la lee y tú revisas los datos.', m_inv_cs_photo_e: 'Sirve si solo tienes la hoja impresa.',
     m_inv_cs_image: 'Eliges una foto o captura de tu constancia que ya tengas en el aparato.', m_inv_cs_image_e: 'Una captura del PDF también sirve.',
     m_inv_cs_skip: 'Llenas los datos a mano. La razón social queda como «Sin constancia».', m_inv_cs_skip_e: 'Cuando la consigas, toca «Agregar constancia».',
@@ -272,10 +272,10 @@ Object.assign(TXT.es, {
     m_inv_cs_cancel: 'Dejas de esperar la lectura y regresas.', m_inv_cs_cancel_e: 'Si tardó mucho o elegiste mal el archivo.',
 });
 Object.assign(TXT.en, {
-    i_cs_title: 'Upload your tax situation certificate', i_cs_why: 'This way your details match the tax authority’s exactly and your invoice is not rejected over a typing mistake. We do not keep the file: only these 4 details: RFC, name, postal code and regime.',
+    i_cs_title: 'Upload your tax situation certificate', i_cs_why: 'This way your details match the tax authority’s exactly and your invoice is not rejected over a typing mistake. We keep your certificate as a record, encrypted and with its file: RFC, name, address, regimes with dates, activities and obligations.',
     i_cs_hint: 'It is the PDF the SAT gives you. If you only have a photo or a screenshot, that works too.', i_cs_pdf: 'Upload PDF', i_cs_photo: 'Take a photo', i_cs_image: 'Choose an image',
     i_cs_skip: 'I do not have it now', i_cs_try: 'Upload my certificate instead', i_cs_back: 'Back to my details', i_cs_skip_note: 'This tax profile will be saved as “No certificate”. When you have it, tap “Add certificate” in your list.',
-    i_cs_reading: 'Reading your certificate…', i_cs_reading_wait: 'It can take a few seconds. It is read on SGN’s server and the file is not kept.', i_cs_cancel: 'Cancel',
+    i_cs_reading: 'Reading your certificate…', i_cs_reading_wait: 'It can take a few seconds. It is read on SGN’s server: it is not sent to any other service.', i_cs_cancel: 'Cancel',
     i_cs_pdf_banner: 'Details taken from your certificate', i_cs_issued: 'issued on {date}', i_cs_photo_banner: 'We read your photo. Check that every detail matches your certificate before saving.', i_cs_again: 'Upload another certificate',
     i_cs_from: 'Taken from your certificate', i_cs_locked_edit: 'Taken from your certificate. To change it, upload your new certificate.', i_cs_check: 'Check that it matches your certificate.', i_cs_missing: 'We could not read it: type it as it appears on your certificate.',
     i_cs_society: 'We removed the company type (for example “S.A. de C.V.”). Check that it matches your certificate. [TO BE CONFIRMED with an accountant]', i_cs_regime_pick: 'Your certificate lists several regimes: choose the one you will use to ask for invoices.',
@@ -289,13 +289,67 @@ Object.assign(TXT.en, {
     i_e_CS_NOT_CONSTANCIA: 'That file does not look like a SAT tax situation certificate. Check that it is the right document.', i_e_CS_BUSY: 'There are many readings right now. Wait a minute and try again.',
     i_e_CS_UNAVAILABLE: 'Reading certificates is not available right now. You can fill in your details by hand.', i_e_CS_EXPIRED: 'The reading of your certificate expired. Upload it again.', i_e_CS_MISMATCH: 'The details do not match your certificate. Upload it again.',
     i_e_CS_RFC_MISMATCH: 'That certificate belongs to another RFC. Upload the certificate of this same tax profile.',
-    m_inv_cs_pdf: 'You choose the PDF of your tax situation certificate and SGN reads your RFC, name, postal code and regime.', m_inv_cs_pdf_e: 'This way you do not type them and cannot make a mistake.',
+    m_inv_cs_pdf: 'You choose the PDF of your tax situation certificate; SGN reads your details (RFC, name, address, regimes…) and keeps them encrypted, with the file, as a record.', m_inv_cs_pdf_e: 'This way you do not type them and cannot make a mistake.',
     m_inv_cs_photo: 'Opens the camera to photograph your certificate; SGN reads it and you check the details.', m_inv_cs_photo_e: 'It works if you only have the printed sheet.',
     m_inv_cs_image: 'You choose a photo or screenshot of your certificate that is already on the device.', m_inv_cs_image_e: 'A screenshot of the PDF works too.',
     m_inv_cs_skip: 'You fill in the details by hand. The tax profile stays as “No certificate”.', m_inv_cs_skip_e: 'When you get it, tap “Add certificate”.',
     m_inv_cs_again: 'You upload another certificate to read your details again.', m_inv_cs_again_e: 'If you moved or changed regime.',
     m_inv_cs_add: 'Reads your certificate so these details match the SAT’s exactly. Before saving it shows you what changed.', m_inv_cs_add_e: 'Only the certificate of the same RFC works.',
     m_inv_cs_cancel: 'You stop waiting for the reading and go back.', m_inv_cs_cancel_e: 'If it took too long or you picked the wrong file.',
+});
+// REGISTRO de la constancia de situación fiscal (Daniel, 2026-12-22): «me debe guardar los regímenes fiscales, todos los datos… y hacer un resguardo de la información como registro, ya que estos datos se actualizan constantemente».
+// Se guarda TODO lo que trae (cifrado) y el archivo, una versión por constancia nueva; aquí van la lectura con todos los regímenes y fechas, el historial y el detalle de cada versión. SGN no la valida ante el SAT.
+Object.assign(TXT.es, {
+    i_csf_store: 'Se guardarán todos los datos de tu constancia (cifrados) y el archivo, como registro. Tu constancia cambia con el tiempo y así conservas cada versión. SGN no la valida ante el SAT.',
+    i_csf_regs_title: 'Regímenes de tu constancia', i_csf_regs_none: 'No pudimos leer los regímenes de tu constancia: elige el tuyo de la lista. [POR CONFIRMAR con contador]',
+    i_csf_reg_range: 'del {from} al {to}', i_csf_reg_since: 'desde el {from}', i_csf_reg_nodate: 'sin fechas', i_csf_reg_ended: 'Ya terminó', i_csf_reg_unk: 'Clave por confirmar',
+    i_csf_reg_unknown_note: 'No reconocimos el nombre de alguno de tus regímenes; su clave está por confirmar. [POR CONFIRMAR con contador]', i_csf_more: 'Ver todo lo que leímos',
+    i_csf_same: 'Esta constancia es igual a la última que tenías guardada: no se creará otra versión, solo se anotará que la volviste a leer.', i_csf_changed: 'Cambió respecto a tu última constancia:',
+    i_csf_unverified: 'Se leyó de una foto: estos datos no están verificados. Revisa que cada uno sea igual a tu constancia.',
+    i_csf_c_first: 'Primera constancia', i_csf_c_name: 'Nombre', i_csf_c_address: 'Domicilio', i_csf_c_regime_added: 'Régimen agregado', i_csf_c_regime_added_n: '{n} regímenes agregados', i_csf_c_regime_removed: 'Régimen quitado', i_csf_c_regime_removed_n: '{n} regímenes quitados',
+    i_csf_c_regime_dates: 'Fechas de un régimen', i_csf_c_regime_dates_n: 'Fechas de {n} regímenes', i_csf_c_status: 'Estatus', i_csf_c_trade_name: 'Nombre comercial', i_csf_c_curp: 'CURP', i_csf_c_started_on: 'Inicio de operaciones', i_csf_c_capital: 'Régimen de capital',
+    i_csf_c_activities: 'Actividades', i_csf_c_obligations: 'Obligaciones', i_csf_c_other: 'Otros datos',
+    i_csf_hist_btn: 'Historial de constancias ({n})', i_csf_hist_title: 'Historial de constancias', i_csf_hist_note: 'Cada constancia nueva con cambios se guarda como una versión, cifrada y con su archivo. Se conservan las últimas {n} de esta razón social. SGN no las valida ante el SAT.',
+    i_csf_files_note: 'Tus archivos de constancias ocupan {used} MB de {max} MB. Si te pasas, se borran los archivos más viejos; sus datos se quedan.', i_csf_empty: 'Esta razón social todavía no tiene constancias guardadas.',
+    i_csf_offline: 'Para ver tu historial hace falta internet: estos datos no se guardan en tu aparato.', i_csf_issued: 'Emitida el {date}', i_csf_issued_none: 'Sin fecha de emisión', i_csf_readon: 'Leída el {date}', i_csf_src_pdf: 'PDF', i_csf_src_foto: 'Foto',
+    i_csf_regs_n: 'Regímenes: {n}', i_csf_file_yes: 'Con archivo', i_csf_file_no: 'Sin archivo', i_csf_open: 'Ver detalle', i_csf_ver_title: 'Constancia del {date}', i_csf_ver_title_none: 'Constancia sin fecha de emisión',
+    i_csf_sat_note: 'Sin validar ante el SAT: esto es lo que decía tu constancia cuando la subiste.', i_csf_s_ident: 'Identificación', i_csf_s_addr: 'Domicilio fiscal', i_csf_s_regs: 'Regímenes (con fechas)', i_csf_s_acts: 'Actividades económicas', i_csf_s_obls: 'Obligaciones',
+    i_csf_l_rfc: 'RFC', i_csf_l_name: 'Nombre o razón social', i_csf_l_kind: 'Tipo', i_csf_l_curp: 'CURP', i_csf_l_trade: 'Nombre comercial', i_csf_l_started: 'Inicio de operaciones', i_csf_l_status: 'Estatus en el padrón', i_csf_l_status_on: 'Último cambio de estado',
+    i_csf_l_idcif: 'idCIF', i_csf_l_capital: 'Régimen de capital', i_csf_l_zip: 'Código postal', i_csf_l_road_type: 'Tipo de vialidad', i_csf_l_road: 'Nombre de vialidad', i_csf_l_ext: 'Número exterior', i_csf_l_int: 'Número interior', i_csf_l_neigh: 'Colonia',
+    i_csf_l_loc: 'Localidad', i_csf_l_mun: 'Municipio o demarcación', i_csf_l_state: 'Entidad federativa', i_csf_l_between: 'Entre calles', i_csf_and: 'y', i_csf_none: 'No se pudo leer esta parte de la constancia.', i_csf_due: 'Vencimiento: {due}',
+    i_csf_dl: 'Descargar archivo', i_csf_del: 'Borrar esta versión', i_csf_del_ask: '¿Borrar esta versión? Se borran sus datos y su archivo; las demás versiones se quedan.', i_csf_deleted: 'Versión borrada.', i_csf_no_file: 'Esta versión no tiene archivo guardado.',
+    i_csf_saved_new: 'Razón social guardada. También guardamos tu constancia como una versión nueva.', i_csf_saved_same: 'Razón social guardada. Esa constancia ya la tenías: no se creó otra versión.', i_csf_trimmed: 'Para no pasarte del espacio se borraron archivos de constancias más viejas (sus datos se quedaron).',
+    m_inv_csf_hist: 'Abre el historial de constancias de esta razón social: una versión por cada constancia nueva, con lo que cambió.', m_inv_csf_hist_e: 'Sirve para ver cómo cambiaron tus regímenes o tu domicilio.',
+    m_inv_csf_back: 'Regresas a la lista de tus razones sociales.', m_inv_csf_back_e: 'Tus versiones se quedan guardadas.',
+    m_inv_csf_ver: 'Abre todos los datos de esa versión: identificación, domicilio, regímenes con fechas, actividades y obligaciones.', m_inv_csf_ver_e: 'Los ves tal como los leímos de tu constancia.',
+    m_inv_csf_ver_back: 'Regresas al historial de constancias.', m_inv_csf_ver_back_e: 'No se borra nada.', m_inv_csf_file: 'Descarga el archivo original que subiste (PDF o foto) de esa versión.', m_inv_csf_file_e: 'Por ejemplo, para mandárselo a tu contador.',
+    m_inv_csf_del_ask: 'Pide confirmar para borrar esa versión con sus datos y su archivo.', m_inv_csf_del_ask_e: 'Las demás versiones se quedan.', m_inv_csf_del_do: 'Borra esa versión para siempre.', m_inv_csf_del_do_e: 'No se puede deshacer.',
+});
+Object.assign(TXT.en, {
+    i_csf_store: 'All the details of your certificate will be saved (encrypted), plus the file, as a record. Your certificate changes over time, and this way you keep every version. SGN does not validate it with the SAT.',
+    i_csf_regs_title: 'Regimes on your certificate', i_csf_regs_none: 'We could not read the regimes on your certificate: choose yours from the list. [TO BE CONFIRMED with an accountant]',
+    i_csf_reg_range: 'from {from} to {to}', i_csf_reg_since: 'since {from}', i_csf_reg_nodate: 'no dates', i_csf_reg_ended: 'Already ended', i_csf_reg_unk: 'Code to be confirmed',
+    i_csf_reg_unknown_note: 'We did not recognize the name of one of your regimes; its code is to be confirmed. [TO BE CONFIRMED with an accountant]', i_csf_more: 'See everything we read',
+    i_csf_same: 'This certificate is the same as the last one you had saved: no new version will be created, we will only note that you read it again.', i_csf_changed: 'What changed since your last certificate:',
+    i_csf_unverified: 'It was read from a photo: these details are not verified. Check that each one matches your certificate.',
+    i_csf_c_first: 'First certificate', i_csf_c_name: 'Name', i_csf_c_address: 'Address', i_csf_c_regime_added: 'Regime added', i_csf_c_regime_added_n: '{n} regimes added', i_csf_c_regime_removed: 'Regime removed', i_csf_c_regime_removed_n: '{n} regimes removed',
+    i_csf_c_regime_dates: 'Dates of one regime', i_csf_c_regime_dates_n: 'Dates of {n} regimes', i_csf_c_status: 'Status', i_csf_c_trade_name: 'Trade name', i_csf_c_curp: 'CURP', i_csf_c_started_on: 'Start of operations', i_csf_c_capital: 'Capital regime',
+    i_csf_c_activities: 'Activities', i_csf_c_obligations: 'Obligations', i_csf_c_other: 'Other details',
+    i_csf_hist_btn: 'Certificate history ({n})', i_csf_hist_title: 'Certificate history', i_csf_hist_note: 'Each new certificate with changes is saved as a version, encrypted and with its file. The last {n} of this tax profile are kept. SGN does not validate them with the SAT.',
+    i_csf_files_note: 'Your certificate files use {used} MB of {max} MB. If you go over, the oldest files are deleted; their details stay.', i_csf_empty: 'This tax profile has no saved certificates yet.',
+    i_csf_offline: 'You need internet to see your history: these details are not stored on your device.', i_csf_issued: 'Issued on {date}', i_csf_issued_none: 'No issue date', i_csf_readon: 'Read on {date}', i_csf_src_pdf: 'PDF', i_csf_src_foto: 'Photo',
+    i_csf_regs_n: 'Regimes: {n}', i_csf_file_yes: 'With file', i_csf_file_no: 'No file', i_csf_open: 'See details', i_csf_ver_title: 'Certificate of {date}', i_csf_ver_title_none: 'Certificate with no issue date',
+    i_csf_sat_note: 'Not validated with the SAT: this is what your certificate said when you uploaded it.', i_csf_s_ident: 'Identification', i_csf_s_addr: 'Tax address', i_csf_s_regs: 'Regimes (with dates)', i_csf_s_acts: 'Economic activities', i_csf_s_obls: 'Obligations',
+    i_csf_l_rfc: 'RFC', i_csf_l_name: 'Name or company name', i_csf_l_kind: 'Type', i_csf_l_curp: 'CURP', i_csf_l_trade: 'Trade name', i_csf_l_started: 'Start of operations', i_csf_l_status: 'Status in the registry', i_csf_l_status_on: 'Last status change',
+    i_csf_l_idcif: 'idCIF', i_csf_l_capital: 'Capital regime', i_csf_l_zip: 'Postal code', i_csf_l_road_type: 'Street type', i_csf_l_road: 'Street name', i_csf_l_ext: 'Outside number', i_csf_l_int: 'Inside number', i_csf_l_neigh: 'Neighborhood',
+    i_csf_l_loc: 'Locality', i_csf_l_mun: 'Municipality', i_csf_l_state: 'State', i_csf_l_between: 'Between streets', i_csf_and: 'and', i_csf_none: 'This part of the certificate could not be read.', i_csf_due: 'Due: {due}',
+    i_csf_dl: 'Download file', i_csf_del: 'Delete this version', i_csf_del_ask: 'Delete this version? Its details and file are deleted; the other versions stay.', i_csf_deleted: 'Version deleted.', i_csf_no_file: 'This version has no saved file.',
+    i_csf_saved_new: 'Tax profile saved. We also saved your certificate as a new version.', i_csf_saved_same: 'Tax profile saved. You already had that certificate: no new version was created.', i_csf_trimmed: 'To stay within your space, older certificate files were deleted (their details stayed).',
+    m_inv_csf_hist: 'Opens the certificate history of this tax profile: one version for each new certificate, with what changed.', m_inv_csf_hist_e: 'Useful to see how your regimes or address changed.',
+    m_inv_csf_back: 'You go back to the list of your tax profiles.', m_inv_csf_back_e: 'Your versions stay saved.',
+    m_inv_csf_ver: 'Opens every detail of that version: identification, address, regimes with dates, activities and obligations.', m_inv_csf_ver_e: 'You see them as we read them from your certificate.',
+    m_inv_csf_ver_back: 'You go back to the certificate history.', m_inv_csf_ver_back_e: 'Nothing is deleted.', m_inv_csf_file: 'Downloads the original file you uploaded (PDF or photo) for that version.', m_inv_csf_file_e: 'For example, to send it to your accountant.',
+    m_inv_csf_del_ask: 'Asks you to confirm deleting that version with its details and file.', m_inv_csf_del_ask_e: 'The other versions stay.', m_inv_csf_del_do: 'Deletes that version for good.', m_inv_csf_del_do_e: 'It cannot be undone.',
 });
 // Nombres del catálogo del SAT (régimen fiscal y uso de la factura). [POR CONFIRMAR con contador] la lista de regímenes que aplica a cada tipo de RFC.
 const CATALOG = {
@@ -354,11 +408,13 @@ window.MiInv = function MiInv(H) {
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     const I = {
         status: null, loading: false, error: '', page: 'main', filter: 'all', summary: null, list: null, entities: null, entForm: null, entFrom: 'ents', form: null, detail: null, up: null,
-        queue: { items: [], failed: [] }, syncing: false, syncBlocked: '', seq: 0, csSeq: 0, lastEntity: 0,
+        queue: { items: [], failed: [] }, syncing: false, syncBlocked: '', seq: 0, csSeq: 0, lastEntity: 0, csf: null,
         sort: 'recent', rules: null, rf: null, wf: null, alerts: null, alertList: null, prefs: null, rulesError: '', alertsError: '', defaultEntityId: null, pickSeq: 0, prevSeq: 0,
+        backTo: '', // «Negocios» (2026-12-22): 'bizd' = el gasto o el formulario se abrió desde un negocio y el «‹» regresa a ese negocio
         host: '', entSum: null, // Mi perfil (Perfil único, 2026-12-20): host 'profile' = las razones sociales se ven dentro de Cuenta › Mi perfil (S.view 'me-pf-ents'); entSum = {active, max} para la lista de Mi perfil
     };
     let PF = null; // mi-profile.js (si cargó): Buzón le manda a Mi perfil lo de las razones sociales
+    let BIZ = null; // mi-inv-biz.js (si cargó): la pantalla «Negocios»; se arma al final de este archivo
     const person = () => H.person();
     const phoneKey = () => String((person() && person().phone) || '').replace(/\D/g, '');
     const qKey = () => `invq.${phoneKey()}`;
@@ -376,7 +432,7 @@ window.MiInv = function MiInv(H) {
     }
 
     // Repintar tras leer datos en segundo plano: no mientras la persona escribe en un formulario (se perdería el cursor); lo escrito ya está en el estado, así que al cerrar el formulario todo se ve al día
-    const repaint = () => { if ((S.view === 'inv' || (S.view === 'me-pf-ents' && I.host === 'profile')) && !S.modal && I.page !== 'add' && I.page !== 'ent' && I.page !== 'rules') H.render(); };
+    const repaint = () => { if ((S.view === 'inv' || (S.view === 'me-pf-ents' && I.host === 'profile')) && !S.modal && I.page !== 'add' && I.page !== 'ent' && I.page !== 'rules' && !(BIZ && BIZ.typing())) H.render(); };
 
     // ---- formato ----
     const money = (cents) => { try { return new Intl.NumberFormat(H.locale(), { style: 'currency', currency: 'MXN' }).format(cents / 100); } catch { return `$${centsText(Math.abs(cents))}`; } };
@@ -455,7 +511,8 @@ window.MiInv = function MiInv(H) {
         repaint();
     }
     function open() {
-        S.view = 'inv'; I.host = ''; I.page = 'main'; I.filter = 'all'; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.error = '';
+        S.view = 'inv'; I.host = ''; I.page = 'main'; I.filter = 'all'; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.error = ''; I.backTo = '';
+        if (BIZ) BIZ.reset();
         loadQueue();
         H.render(); window.scrollTo(0, 0);
         return refresh().then(() => sync());
@@ -489,7 +546,7 @@ window.MiInv = function MiInv(H) {
         else repaint();
     }
     function afterMe() { if (visible()) { loadQueue(); if (I.queue.items.length) sync(); } }
-    function reset() { I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; if (CH) CH.reset(); }
+    function reset() { if (BIZ) BIZ.reset(); I.backTo = ''; I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; if (CH) CH.reset(); }
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`invq.${k}`); H.store.del(`inv.cache.${k}`); } }
     // Cuántos gastos guardados sin internet siguen sin enviarse (se lee del aparato: sirve aunque Facturas no se haya abierto en esta sesión). Cerrar sesión los borra, así que antes se avisa.
     function pendingCount() { loadQueue(); return I.queue.items.length; }
@@ -530,7 +587,7 @@ window.MiInv = function MiInv(H) {
         return `<article class="fin-mov pend"><div class="fin-row"><div class="fin-row-body"><b>${esc(it.merchant)}</b><span>${esc(dayLabel(it.purchasedOn))}${ent ? ` · ${esc(entLabel(ent))}` : ''} · ${esc(T('i_pending_tag'))}</span></div><span class="fin-amt">${esc(money(parseAmount(it.amount) || 0))}</span></div></article>`;
     }
     // GRÁFICOS DE INICIO (2026-12-22, mi-inv-charts.js): reemplazan al Resumen de siempre; si la lectura no llegó (sin internet, error) se queda el Resumen simple de abajo. Lo que se «indaga» (tocar una cifra o una barra) deja la lista de «Mis gastos» filtrada.
-    // Ganchos para lo que todavía no existe: «Negocios» enchufa window.MiNegocios = { openMerchant({ name, ref }), openList() } y «Proyectos» window.MiProyectos = { openProject(id), openList() }; sin ellos esas filas no son tocables.
+    // «Negocios» ya existe (BIZ): tocar un negocio de «Dónde más he gastado» abre su detalle. Gancho para lo que todavía no existe: «Proyectos» enchufa window.MiProyectos = { openProject(id), openList() }; sin él ese bloque no sale.
     const hookOf = (name, fn) => { const o = window[name]; return o && typeof o[fn] === 'function' ? o : null; };
     const soonRows = () => { const s = I.summary; return s && s.soon && s.soon.length ? `<h3>${esc(T('i_soon_title'))}</h3>${s.soon.map(expenseRow).join('')}` : ''; };
     async function goList(filter, sort) {
@@ -540,8 +597,8 @@ window.MiInv = function MiInv(H) {
     }
     const CH = typeof window.MiInvCharts === 'function' ? window.MiInvCharts(H, {
         money: (cents) => money(cents), canAdd: () => activeEntities().length > 0, goList, soonRows,
-        get bizOpen() { const b = hookOf('MiNegocios', 'openMerchant'); return b ? (ref, name) => b.openMerchant({ name, ref }) : null; },
-        get bizList() { const b = hookOf('MiNegocios', 'openList'); return b ? () => b.openList() : null; },
+        get bizOpen() { return BIZ ? (ref) => BIZ.openDetail(ref, 'main') : null; }, // «Negocios» (mi-inv-biz.js): la clave del negocio es la misma `merchant_key` que manda el servidor en `ref`
+        get bizList() { return BIZ ? () => { BIZ.openList(); } : null; },
         get projOpen() { const b = hookOf('MiProyectos', 'openProject'); return b ? (id) => b.openProject(id) : null; },
         get projList() { const b = hookOf('MiProyectos', 'openList'); return b ? () => b.openList() : null; },
     }) : null;
@@ -579,7 +636,7 @@ window.MiInv = function MiInv(H) {
             : `<p class="mi-muted" style="margin:0">${esc(T('loading'))}</p>`;
         return `<main class="mi-main">${top}<p class="mi-muted" style="margin:0">${esc(T('i_scope'))}</p>${off}${pendingBox()}${entCard}${noEnt ? '' : alertsCard()}${noEnt ? '' : summaryBlock()}
             ${noEnt ? '' : `<section class="mi-card" id="mi-inv-list"><h2>${esc(T('i_list_title'))}</h2>${chips}${sorts}${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p>` : ''}${queued}${list}</section>`}
-            ${noEnt ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-ents">${esc(T('i_ents_btn'))}</button><button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button>`}${addBtn}${dataSection()}</main>`;
+            ${noEnt ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-ents">${esc(T('i_ents_btn'))}</button>${BIZ ? `<button type="button" class="mi-btn ghost block" data-act="inv-biz">${esc(T('biz_btn'))}</button>` : ''}<button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button>`}${addBtn}${dataSection()}</main>`;
     }
     // pieza 2: la tarjeta de avisos de la pantalla principal (solo un resumen; el detalle está en «Avisos»)
     function alertsCard() {
@@ -598,12 +655,98 @@ window.MiInv = function MiInv(H) {
         const list = I.entities || []; const lim = (I.status && I.status.limits) || {}; const full = lim.maxEntities && activeEntities().length >= lim.maxEntities;
         const rows = list.map((e) => `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(entLabel(e))}</b><span>${esc(e.rfc)} · ${esc(T(e.kind === 'company' ? 'i_ent_kind_company' : 'i_ent_kind_person'))}</span>${e.alias ? `<span>${esc(e.name)}</span>` : ''}<span>${esc(e.expenseCount === 1 ? T('i_ent_count_one') : T('i_ent_count', { n: e.expenseCount }))}${e.ruleCount ? ` · ${esc(e.ruleCount === 1 ? T('i_ent_rules_one') : T('i_ent_rules_n', { n: e.ruleCount }))}` : ''}</span>${e.certSource ? `<span class="inv-cs-from">${esc(certLine(e))}</span>` : ''}</div>
             <span class="inv-right">${certPill(e)}${e.archived ? `<span class="inv-pill no_invoice">${esc(T('i_ent_archived'))}</span>` : ''}${!e.archived && e.id === I.defaultEntityId ? `<span class="inv-pill muted">${esc(T('i_ent_default_tag'))}</span>` : ''}</span></div>
-            <div class="fin-mov-actions"><button type="button" class="mi-btn small ghost" data-act="inv-ent-edit" data-id="${esc(e.id)}">${esc(T('i_ent_edit'))}</button>${e.archived ? '' : `<button type="button" class="mi-btn small ghost" data-act="inv-cs-add" data-id="${esc(e.id)}">${esc(T(e.certSource ? 'i_cs_update' : 'i_cs_add'))}</button>`}<button type="button" class="mi-btn small ghost" data-act="inv-ent-archive" data-id="${esc(e.id)}" data-value="${e.archived ? '0' : '1'}">${esc(T(e.archived ? 'i_ent_unarchive' : 'i_ent_archive'))}</button>${e.expenseCount === 0 ? `<button type="button" class="mi-btn small danger" data-act="inv-ent-del-ask" data-id="${esc(e.id)}">${esc(T('i_ent_delete'))}</button>` : ''}</div></article>`).join('');
+            <div class="fin-mov-actions"><button type="button" class="mi-btn small ghost" data-act="inv-ent-edit" data-id="${esc(e.id)}">${esc(T('i_ent_edit'))}</button>${e.archived ? '' : `<button type="button" class="mi-btn small ghost" data-act="inv-cs-add" data-id="${esc(e.id)}">${esc(T(e.certSource ? 'i_cs_update' : 'i_cs_add'))}</button>`}${e.csfCount ? `<button type="button" class="mi-btn small ghost" data-act="inv-csf-hist" data-id="${esc(e.id)}">${esc(T('i_csf_hist_btn', { n: e.csfCount }))}</button>` : ''}<button type="button" class="mi-btn small ghost" data-act="inv-ent-archive" data-id="${esc(e.id)}" data-value="${e.archived ? '0' : '1'}">${esc(T(e.archived ? 'i_ent_unarchive' : 'i_ent_archive'))}</button>${e.expenseCount === 0 ? `<button type="button" class="mi-btn small danger" data-act="inv-ent-del-ask" data-id="${esc(e.id)}">${esc(T('i_ent_delete'))}</button>` : ''}</div></article>`).join('');
         const inPf = I.host === 'profile';
         return `<main class="mi-main">${inPf ? head('inv-pf-back', pfLabel()) : head('inv-ents-back', T('i_title'))}<h1>${esc(T('i_ents_title'))}</h1>
             <section class="mi-card">${lim.maxEntities ? `<p class="mi-muted" style="margin:0">${esc(T(full ? 'i_ent_limit_full' : 'i_ent_limit', { n: activeEntities().length, max: lim.maxEntities }))}</p>` : ''}${rows || `<p class="mi-muted" style="margin:0">${esc(T('i_noent_body'))}</p>`}</section>
             ${full ? '' : `<button type="button" class="mi-btn block" data-act="inv-ent-new">${esc(T('i_ent_new'))}</button>`}${inPf ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button>`}</main>`;
     }
+    // ---- REGISTRO de la constancia (2026-12-22): la lectura con TODOS sus datos, el historial de versiones y el detalle de cada una. Se pide al servidor cada vez (no se guarda en el aparato). ----
+    const csfSrc = (src) => T(src === 'foto' ? 'i_csf_src_foto' : 'i_csf_src_pdf');
+    const csfChipText = (c) => { const k = `i_csf_c_${c.code}`; const kn = `${k}_n`; if (c.n > 1 && T(kn) !== kn) return T(kn, { n: c.n }); return T(k) !== k ? T(k) : ''; };
+    const csfChips = (changes) => { const html = (changes || []).map(csfChipText).filter(Boolean).map((t) => `<span class="inv-csf-chip">${esc(t)}</span>`).join(''); return html ? `<div class="inv-csf-chips">${html}</div>` : ''; };
+    const csfRange = (from, to) => (from ? T(to ? 'i_csf_reg_range' : 'i_csf_reg_since', { from: dayLabel(from), to: dayLabel(to) }) : T('i_csf_reg_nodate'));
+    const csfRegimeRow = (r) => `<li class="inv-csf-reg${r.to ? ' ended' : ''}"><b>${esc(r.name)}</b><span class="inv-csf-regmeta">${r.code ? `<span class="inv-csf-code">${esc(r.code)}</span>` : `<span class="inv-csf-code unk">${esc(T('i_csf_reg_unk'))}</span>`}<span>${esc(csfRange(r.from, r.to))}</span>${r.to ? `<span class="inv-csf-ended">${esc(T('i_csf_reg_ended'))}</span>` : ''}</span></li>`;
+    const csfKv = (label, value) => `<div><span>${esc(label)}</span><b>${value ? esc(value) : '—'}</b></div>`;
+    // lo leído (respuesta de «leer constancia») con la misma forma que lo guardado en una versión
+    const csfDataOfRead = (rd) => { const x = rd.extra || {}; return { kind: rd.kind, rfc: rd.rfc.value, name: rd.name.value, unverified: rd.source !== 'pdf' || !!x.unverified, identification: { curp: x.curp, tradeName: x.tradeName, startedOn: x.startedOn, status: x.status, statusChangedOn: x.statusChangedOn, idcif: x.idcif, capitalRegime: x.capitalRegime }, address: x.address || {}, regimes: rd.regimes || [], activities: x.activities || [], obligations: x.obligations || [] }; };
+    function csfSections(d, withRegimes) {
+        const id = d.identification || {}; const a = d.address || {}; const sec = (title, body) => `<section class="inv-csf-sec"><h3>${esc(title)}</h3>${body}</section>`;
+        const between = [a.between1, a.between2].filter(Boolean).join(` ${T('i_csf_and')} `);
+        const ident = `<div class="inv-kv">${csfKv(T('i_csf_l_rfc'), d.rfc)}${csfKv(T('i_csf_l_name'), d.name)}${csfKv(T('i_csf_l_kind'), d.kind ? T(d.kind === 'company' ? 'i_ent_kind_company' : 'i_ent_kind_person') : '')}${d.kind === 'company' ? csfKv(T('i_csf_l_capital'), id.capitalRegime) : csfKv(T('i_csf_l_curp'), id.curp)}${csfKv(T('i_csf_l_trade'), id.tradeName)}${csfKv(T('i_csf_l_started'), id.startedOn ? dayLabel(id.startedOn) : '')}${csfKv(T('i_csf_l_status'), id.status)}${csfKv(T('i_csf_l_status_on'), id.statusChangedOn ? dayLabel(id.statusChangedOn) : '')}${csfKv(T('i_csf_l_idcif'), id.idcif)}</div>`;
+        const addr = `<div class="inv-kv">${csfKv(T('i_csf_l_zip'), a.zip)}${csfKv(T('i_csf_l_road_type'), a.roadType)}${csfKv(T('i_csf_l_road'), a.roadName)}${csfKv(T('i_csf_l_ext'), a.extNumber)}${csfKv(T('i_csf_l_int'), a.intNumber)}${csfKv(T('i_csf_l_neigh'), a.neighborhood)}${csfKv(T('i_csf_l_loc'), a.locality)}${csfKv(T('i_csf_l_mun'), a.municipality)}${csfKv(T('i_csf_l_state'), a.state)}${csfKv(T('i_csf_l_between'), between)}</div>`;
+        const none = `<p class="mi-muted" style="margin:0">${esc(T('i_csf_none'))}</p>`;
+        const regs = (d.regimes || []).length ? `<ul class="inv-csf-regs">${d.regimes.map(csfRegimeRow).join('')}</ul>` : none;
+        const acts = (d.activities || []).length ? `<ol class="inv-csf-list">${d.activities.map((x) => `<li><b>${esc(x.name)}</b><span>${esc(`${x.percent}% · ${csfRange(x.from, x.to)}`)}</span></li>`).join('')}</ol>` : none;
+        const obls = (d.obligations || []).length ? `<ul class="inv-csf-list">${d.obligations.map((x) => `<li><b>${esc(x.name)}</b>${x.due ? `<span>${esc(T('i_csf_due', { due: x.due }))}</span>` : ''}<span>${esc(csfRange(x.from, x.to))}</span></li>`).join('')}</ul>` : none;
+        return `${d.unverified ? `<p class="inv-check">${esc(T('i_csf_unverified'))}</p>` : ''}${sec(T('i_csf_s_ident'), ident)}${sec(T('i_csf_s_addr'), addr)}${withRegimes ? sec(T('i_csf_s_regs'), regs) : ''}${sec(T('i_csf_s_acts'), acts)}${sec(T('i_csf_s_obls'), obls)}`;
+    }
+    // al leer la constancia: TODOS los regímenes con su clave y sus fechas (la persona elige abajo con cuál va a pedir sus facturas), si es igual o qué cambió, y el aviso de lo que se guardará
+    function csReadCard(rd, f) {
+        const regs = rd.regimes || [];
+        const regsHtml = regs.length ? `<h3>${esc(T('i_csf_regs_title'))}</h3><ul class="inv-csf-regs">${regs.map(csfRegimeRow).join('')}</ul>${regs.some((r) => !r.known) ? `<p class="inv-check">${esc(T('i_csf_reg_unknown_note'))}</p>` : ''}` : `<p class="inv-check">${esc(T('i_csf_regs_none'))}</p>`;
+        const c = rd.csf; let status = '';
+        if (f.id && c) status = c.same ? `<p class="inv-cs-banner ok" role="status">${esc(T('i_csf_same'))}</p>` : (c.changes && c.changes.length ? `<div class="inv-cs-banner warn" role="status"><b>${esc(T('i_csf_changed'))}</b>${csfChips(c.changes)}</div>` : '');
+        return `<section class="inv-csf-read">${status}${regsHtml}<details class="inv-csf-more"><summary>${esc(T('i_csf_more'))}</summary>${csfSections(csfDataOfRead(rd), false)}</details><p class="inv-csf-store" role="note">${esc(T('i_csf_store'))}</p></section>`;
+    }
+    const csfHead = (c) => { const e = entById(c.entityId); return e ? `<p class="mi-muted" style="margin:0"><b>${esc(entLabel(e))}</b> · ${esc(e.rfc)}</p>` : ''; };
+    function csfHistView(c) {
+        const lim = c.limits || {}; let body;
+        if (c.loading && !c.versions) body = `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`;
+        else if (c.error) body = `<p class="mi-err" role="alert">${esc(c.error)}</p><button type="button" class="mi-btn small ghost" data-act="inv-csf-hist" data-id="${esc(c.entityId)}">${esc(T('retry'))}</button>`;
+        else if (!(c.versions || []).length) body = `<p class="mi-muted" style="margin:0">${esc(T('i_csf_empty'))}</p>`;
+        else body = c.versions.map((v) => `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(v.issuedOn ? T('i_csf_issued', { date: dayLabel(v.issuedOn) }) : T('i_csf_issued_none'))}</b><span>${esc(T('i_csf_readon', { date: csDate(v.readAt) }))}</span>${csfChips(v.changes)}</div>
+            <span class="inv-right"><span class="inv-pill ${v.source === 'foto' ? 'to_request' : 'requested'}">${esc(csfSrc(v.source))}</span><span class="inv-pill muted">${esc(T(v.hasFile ? 'i_csf_file_yes' : 'i_csf_file_no'))}</span></span></div>
+            <div class="fin-mov-actions"><span class="mi-muted">${esc(T('i_csf_regs_n', { n: v.regimesN }))}</span><button type="button" class="mi-btn small ghost" data-act="inv-csf-ver" data-id="${esc(v.id)}">${esc(T('i_csf_open'))}</button></div></article>`).join('');
+        const used = ((c.filesUsed || 0) / 1048576).toFixed(1); const max = Math.round((lim.filesBytes || 0) / 1048576);
+        return `<main class="mi-main">${head('inv-csf-back', T('i_ents_btn'))}<h1>${esc(T('i_csf_hist_title'))}</h1>${csfHead(c)}
+            <p class="mi-muted" style="margin:0">${esc(T('i_csf_hist_note', { n: lim.versions || 20 }))}</p>
+            <section class="mi-card">${body}</section>
+            ${max && (c.versions || []).length ? `<p class="mi-muted" style="margin:0">${esc(T('i_csf_files_note', { used, max }))}</p>` : ''}
+            <button type="button" class="mi-btn block" data-act="inv-cs-add" data-id="${esc(c.entityId)}" ${offline() ? 'disabled' : ''}>${esc(T('i_cs_update'))}</button></main>`;
+    }
+    function csfVerView(c) {
+        const v = c.ver; const back = head('inv-csf-ver-back', T('i_csf_hist_title'));
+        if (c.vloading || !v) return `<main class="mi-main">${back}<h1>${esc(T('i_csf_hist_title'))}</h1>${c.verror ? `<p class="mi-err" role="alert">${esc(c.verror)}</p>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</main>`;
+        const s0 = v.version;
+        return `<main class="mi-main">${back}<h1>${esc(s0.issuedOn ? T('i_csf_ver_title', { date: dayLabel(s0.issuedOn) }) : T('i_csf_ver_title_none'))}</h1>${csfHead(c)}
+            <p class="mi-muted" style="margin:0"><span class="inv-pill ${s0.source === 'foto' ? 'to_request' : 'requested'}">${esc(csfSrc(s0.source))}</span> ${esc(T('i_csf_readon', { date: csDate(s0.readAt) }))}</p>${csfChips(s0.changes)}
+            <p class="mi-muted" style="margin:0">${esc(T('i_csf_sat_note'))}</p>
+            <section class="mi-card inv-csf-detail">${csfSections(v.data, true)}</section>
+            ${c.verror ? `<p class="mi-err" role="alert">${esc(c.verror)}</p>` : ''}
+            ${s0.hasFile ? `<button type="button" class="mi-btn block" data-act="inv-csf-file" ${offline() ? 'disabled' : ''}>${esc(T('i_csf_dl'))}</button>` : `<p class="mi-muted" style="margin:0">${esc(T('i_csf_no_file'))}</p>`}
+            <button type="button" class="mi-btn danger block" data-act="inv-csf-del-ask" data-id="${esc(s0.id)}">${esc(T('i_csf_del'))}</button></main>`;
+    }
+    const csfView = () => { const c = I.csf; if (!c) return entitiesView(); return c.verId ? csfVerView(c) : csfHistView(c); };
+    async function csfLoad() {
+        const c = I.csf; if (!c) return;
+        c.loading = true; c.error = ''; H.render();
+        if (offline()) { c.loading = false; c.error = T('i_csf_offline'); H.render(); return; }
+        try { const out = await H.api('GET', `/inv/entities/${encodeURIComponent(c.entityId)}/csf`); if (I.csf !== c) return; c.versions = out.versions || []; c.limits = out.limits || {}; c.filesUsed = out.filesUsed || 0; c.loading = false; } catch (e) { if (I.csf !== c) return; if (bad(e, true)) return; c.loading = false; c.error = err(e); }
+        H.render();
+    }
+    async function csfOpen(id) {
+        const e = entById(Number(id)); if (!e) return;
+        I.csf = { entityId: e.id, loading: true, error: '', versions: null, limits: {}, filesUsed: 0, verId: 0, ver: null, vloading: false, verror: '' };
+        I.page = 'csf'; window.scrollTo(0, 0); await csfLoad();
+    }
+    async function csfVerOpen(vid) {
+        const c = I.csf; if (!c) return;
+        c.verId = Number(vid); c.ver = null; c.verror = ''; c.vloading = true; H.render(); window.scrollTo(0, 0);
+        if (offline()) { c.vloading = false; c.verror = T('i_csf_offline'); H.render(); return; }
+        try { const out = await H.api('GET', `/inv/entities/${encodeURIComponent(c.entityId)}/csf/${encodeURIComponent(vid)}`); if (I.csf !== c || c.verId !== Number(vid)) return; c.ver = out; c.vloading = false; } catch (e) { if (I.csf !== c) return; if (bad(e, true)) return; c.vloading = false; c.verror = err(e); }
+        H.render();
+    }
+    async function csfFile() {
+        const c = I.csf; if (!c || !c.ver) return; const v = c.ver.version;
+        await download(`/inv/entities/${encodeURIComponent(c.entityId)}/csf/${encodeURIComponent(v.id)}/file`, `constancia-${v.issuedOn || v.id}.${v.fileKind === 'pdf' ? 'pdf' : 'jpg'}`);
+    }
+    async function csfDelete(id) {
+        const c = I.csf; S.modal = null; if (!c) { H.render(); return; }
+        try { const out = await H.api('DELETE', `/inv/entities/${encodeURIComponent(c.entityId)}/csf/${encodeURIComponent(id)}`); c.versions = out.versions || []; c.verId = 0; c.ver = null; c.verror = ''; H.toast(T('i_csf_deleted')); reloadData(true); } catch (e) { if (bad(e)) return; }
+        H.render(); window.scrollTo(0, 0);
+    }
+
     // step: 'ask' (pide la constancia) · 'reading' (la está leyendo el servidor) · 'form' (los datos). read = lo que leyó el servidor; readId = su clave; certSource = de dónde salieron los datos ya guardados; orig = lo que había antes (para decir qué cambió)
     const blankEntity = () => ({ id: null, rfc: '', name: '', zip: '', regime: '', cfdiUse: 'G03', alias: '', email: '', error: '', busy: false, step: 'ask', read: null, readId: '', certSource: '', csError: '', diff: null, manual: false, orig: null });
     const entFormOf = (e, step) => ({ ...blankEntity(), id: e.id, rfc: e.rfc, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse || 'G03', alias: e.alias || '', email: e.email || '', certSource: e.certSource || '', orig: { name: e.name, zip: e.zip, regime: e.regime }, step });
@@ -649,6 +792,7 @@ window.MiInv = function MiInv(H) {
         if (rd) {
             top = `<p class="inv-cs-banner ${pdf ? 'ok' : 'warn'}" role="status"><b>${esc(T(pdf ? 'i_cs_pdf_banner' : 'i_cs_photo_banner'))}</b>${pdf && rd.issuedOn ? ` · ${esc(T('i_cs_issued', { date: dayLabel(rd.issuedOn) }))}` : ''}</p>`;
             if (f.id) top += f.diff && f.diff.length ? `<div class="inv-cs-banner warn" role="status"><b>${esc(T('i_cs_diff_title'))}</b><ul class="inv-cs-diff">${f.diff.map((d) => `<li>${esc(T('i_cs_diff_item', { field: T(`i_cs_f_${d.k}`), from: d.k === 'regime' ? regimeLabel(d.from) : d.from, to: d.k === 'regime' ? regimeLabel(d.to) : d.to }))}</li>`).join('')}</ul></div>` : `<p class="inv-cs-banner ok" role="status">${esc(T('i_cs_nodiff'))}</p>`;
+            top += csReadCard(rd, f);
             top += `<button type="button" class="mi-btn small ghost" data-act="inv-cs-again">${esc(T('i_cs_again'))}</button>`;
         } else if (f.id) top = `<button type="button" class="mi-btn small ghost" data-act="inv-cs-again">${esc(T(f.certSource ? 'i_cs_update' : 'i_cs_add'))}</button>`;
         else if (f.manual) top = `<p class="inv-cs-banner" role="status">${esc(T('i_cs_skip_note'))}</p><button type="button" class="mi-btn small ghost" data-act="inv-cs-again">${esc(T('i_cs_try'))}</button>`;
@@ -683,10 +827,11 @@ window.MiInv = function MiInv(H) {
         f.error = ''; f.busy = true; H.render();
         const body = { name: f.name.trim(), zip: f.zip.trim(), regime: f.regime, cfdiUse: f.cfdiUse, alias: f.alias.trim(), email: f.email.trim(), ...(f.readId ? { constanciaId: f.readId } : {}) };
         try {
-            if (f.id) await H.api('PUT', `/inv/entities/${encodeURIComponent(f.id)}`, body);
-            else await H.api('POST', '/inv/entities', { rfc: f.rfc.trim(), ...body });
+            const saved = f.id ? await H.api('PUT', `/inv/entities/${encodeURIComponent(f.id)}`, body) : await H.api('POST', '/inv/entities', { rfc: f.rfc.trim(), ...body });
             I.csSeq += 1;
-            I.entForm = null; I.page = I.entFrom === 'main' && I.host !== 'profile' ? 'main' : 'ents'; H.toast(T('i_ent_saved')); H.render(); window.scrollTo(0, 0);
+            let msg = T('i_ent_saved');
+            if (saved && saved.csf) { msg = T(saved.csf.already ? 'i_csf_saved_same' : 'i_csf_saved_new'); if (saved.csf.filesTrimmed) msg += ` ${T('i_csf_trimmed')}`; }
+            I.entForm = null; I.page = I.entFrom === 'main' && I.host !== 'profile' ? 'main' : 'ents'; H.toast(msg); H.render(); window.scrollTo(0, 0);
             if (I.host === 'profile') { reloadData(true).then(() => { if (PF && I.host === 'profile' && S.view === 'me-pf-ents') PF.saved('ents'); }); return; } // dentro de Mi perfil: si Buzón mandó a llenarla, al quedar una activa se regresa a Buzón
             reloadData(true);
         } catch (e) {
@@ -846,8 +991,9 @@ window.MiInv = function MiInv(H) {
                 ${dup}${f.error ? `<p class="mi-err" role="alert">${esc(f.error)}</p>` : ''}
                 <button type="submit" class="mi-btn block" ${f.busy ? 'disabled' : ''}>${esc(T(f.busy ? 'i_saving' : 'i_save'))}</button></form></main>`;
     }
-    function startForm(e) {
+    function startForm(e, preset) {
         const f = blankForm();
+        if (!e && preset) Object.assign(f, preset); // «Capturar un gasto aquí» (Negocios): ya trae el nombre del comercio
         if (e) Object.assign(f, { id: e.id, uid: e.uid, entityId: e.entityId, merchant: e.merchant, folio: e.folio, amount: centsText(e.amountCents), category: e.category, payMethod: e.payMethod, purchasedOn: e.purchasedOn, deadlineOn: e.deadlineOn || '', note: e.note, status: e.status, viatic: !!e.viatic, cardLast4: e.cardLast4 || '' });
         if (e) f.orig = { entityId: f.entityId, merchant: f.merchant, folio: f.folio, amount: f.amount, category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, deadlineOn: f.deadlineOn, note: f.note, viatic: f.viatic, cardLast4: f.cardLast4 };
         I.form = f; I.page = 'add'; H.render(); window.scrollTo(0, 0);
@@ -891,7 +1037,7 @@ window.MiInv = function MiInv(H) {
         try {
             const out = await H.api('POST', '/inv/expenses', { uid: f.uid, entityId: f.entityId, merchant: f.merchant.trim(), folio: f.folio.trim(), amount: normAmount(f.amount), category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, ...(f.deadlineOn ? { deadlineOn: f.deadlineOn } : {}), note: f.note, ...(f.viatic ? { viatic: true } : {}), ...(CARD_PAY.includes(f.payMethod) && f.cardLast4 ? { cardLast4: f.cardLast4 } : {}) });
             I.lastEntity = f.entityId; void out;
-            I.form = null; I.page = 'main'; H.toast(T('i_saved')); H.render(); window.scrollTo(0, 0); reloadData(true);
+            I.form = null; H.toast(T('i_saved')); if (!backToBiz()) { I.page = 'main'; H.render(); window.scrollTo(0, 0); } reloadData(true);
         } catch (e) {
             if (e.code === 'OFFLINE') { f.busy = false; enqueue(f); return; }
             if (bad(e, true)) return;
@@ -921,8 +1067,8 @@ window.MiInv = function MiInv(H) {
     }
 
     // ---- el detalle de un gasto ----
-    async function openDetail(id) {
-        I.page = 'detail'; I.detail = { id: Number(id), expense: null, events: [], loading: true, error: '' }; I.up = null; I.form = null; S.modal = null;
+    async function openDetail(id, from) {
+        I.backTo = from || ''; I.page = 'detail'; I.detail = { id: Number(id), expense: null, events: [], loading: true, error: '' }; I.up = null; I.form = null; S.modal = null;
         H.render(); window.scrollTo(0, 0);
         await loadDetail();
     }
@@ -947,7 +1093,7 @@ window.MiInv = function MiInv(H) {
             ${u.error ? `<p class="mi-err" role="alert">${esc(u.error)}</p>` : ''}<div class="mi-actions"><button type="button" class="mi-btn" data-act="inv-up-go" ${u.busy ? 'disabled' : ''}>${esc(T(u.busy ? 'i_up_busy' : 'i_up_go'))}</button><button type="button" class="mi-btn ghost" data-act="inv-up-cancel" ${u.busy ? 'disabled' : ''}>${esc(T('i_up_cancel'))}</button></div></section>`;
     }
     function detailView() {
-        const d = I.detail; const back = head('inv-detail-back', T('i_title'));
+        const d = I.detail; const back = head('inv-detail-back', I.backTo === 'bizd' && BIZ ? T('biz_title') : T('i_title'));
         if (!d || d.loading) return `<main class="mi-main">${back}<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div></main>`;
         if (d.error || !d.expense) return `<main class="mi-main">${back}<p class="mi-err" role="alert">${esc(d.error || T('i_e_NOT_FOUND'))}</p></main>`;
         const e = d.expense; const ent = entById(e.entityId); const st = e.status;
@@ -1030,7 +1176,7 @@ window.MiInv = function MiInv(H) {
     }
     async function deleteExpense(id) {
         S.modal = null;
-        try { await H.api('DELETE', `/inv/expenses/${encodeURIComponent(id)}`); I.detail = null; I.page = 'main'; H.toast(T('i_deleted')); H.render(); window.scrollTo(0, 0); reloadData(true); } catch (e) { if (bad(e)) return; H.render(); }
+        try { await H.api('DELETE', `/inv/expenses/${encodeURIComponent(id)}`); I.detail = null; H.toast(T('i_deleted')); if (!backToBiz()) { I.page = 'main'; H.render(); window.scrollTo(0, 0); } reloadData(true); } catch (e) { if (bad(e)) return; H.render(); }
     }
     // elegir un archivo del aparato (sin subirlo todavía)
     function pickFile(accept, done, capture) {
@@ -1230,7 +1376,9 @@ window.MiInv = function MiInv(H) {
     function modal(m) {
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
         const ask = (title, doAct, doLabel, id) => shell(`<h2>${esc(title)}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="${doAct}" data-id="${esc(id || '')}">${esc(doLabel)}</button></div>`);
+        if (BIZ && m.type === 'inv-bizrm') return BIZ.modal(m);
         if (m.type === 'inv-del') return ask(T('i_del_ask'), 'inv-del-do', T('i_a_delete'), m.id);
+        if (m.type === 'inv-csfdel') return ask(T('i_csf_del_ask'), 'inv-csf-del-do', T('i_csf_del'), m.id);
         if (m.type === 'inv-entdel') return ask(T('i_ent_delete_ask'), 'inv-ent-del-do', T('i_ent_delete'), m.id);
         if (m.type === 'inv-rm') return ask(T('i_rm_ask'), 'inv-rm-do', T('i_a_rm_invoice'), m.id);
         if (m.type === 'inv-entarch') return ask(T(m.n && m.isDef ? 'i_arch_ask_both' : m.n ? 'i_arch_ask_rules' : 'i_arch_ask_default', { n: m.n }), 'inv-ent-arch-do', T('i_arch_do'), m.id);
@@ -1271,6 +1419,7 @@ window.MiInv = function MiInv(H) {
     }
     function pfView() {
         if (I.page === 'ent' && I.entForm) return entityFormView();
+        if (I.page === 'csf' && I.csf) return csfView();
         if (!I.entities || !I.status) {
             return `<main class="mi-main">${head('inv-pf-back', pfLabel())}<h1>${esc(T('i_ents_title'))}</h1>${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p><button type="button" class="mi-btn block" data-act="inv-retry">${esc(T('retry'))}</button>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</main>`;
         }
@@ -1278,9 +1427,11 @@ window.MiInv = function MiInv(H) {
     }
 
     function view() {
+        if (BIZ && BIZ.owns()) return BIZ.view();
         if (I.page === 'detail') return detailView();
         if (I.page === 'add' && I.form) return expenseFormView();
         if (I.page === 'ent' && I.entForm) return entityFormView();
+        if (I.page === 'csf' && I.csf) return csfView();
         if (I.page === 'ents') return entitiesView();
         if (I.page === 'rules') return rulesView();
         if (I.page === 'alerts') return alertsView();
@@ -1288,11 +1439,15 @@ window.MiInv = function MiInv(H) {
     }
 
     // Para la barra de abajo del servicio (mi-svcnav.js): en qué pantalla está, si ya tiene razones sociales y cuántos avisos nuevos hay
-    const navState = () => ({ page: I.page, hasEntities: (I.entities || []).length > 0, unseen: Number(I.alerts && I.alerts.unseen) || 0 });
+    // «Negocios» marcado en la barra: su lista, su detalle, su formulario, y el gasto o el formulario que se abrió desde un negocio
+    const navState = () => ({ page: I.page, biz: I.page === 'biz' || I.page === 'bizd' || I.page === 'biza' || ((I.page === 'detail' || I.page === 'add') && I.backTo === 'bizd'), hasEntities: (I.entities || []).length > 0, unseen: Number(I.alerts && I.alerts.unseen) || 0 });
 
     // ---- eventos que mi-app.js nos pasa ----
+    // «Negocios»: de un gasto o un formulario abierto desde un negocio se regresa a ese negocio
+    const backToBiz = () => { if (I.backTo !== 'bizd' || !BIZ) return false; I.backTo = ''; BIZ.reopen(); return true; };
     async function click(act, el) {
         const v = el.dataset.value; const id = el.dataset.id;
+        if (BIZ && /^inv-biz/.test(act)) { await BIZ.click(act, el); return; }
         switch (act) {
             case 'inv-open': open(); break;
             case 'inv-home': S.view = ''; S.tab = 'home'; I.page = 'main'; H.render(); window.scrollTo(0, 0); H.reloadMe(); break; // reloadMe: el número de avisos del mosaico se pone al día
@@ -1311,16 +1466,23 @@ window.MiInv = function MiInv(H) {
             case 'inv-retry': I.error = ''; I.status = null; H.render(); refresh(); break;
             case 'inv-filter': await setFilter(v); break;
             case 'inv-more': await moreExpenses(); break;
-            case 'inv-add': startForm(null); break;
-            case 'inv-add-back': { const back = I.form && I.form.id ? 'detail' : 'main'; I.form = null; I.page = back; H.render(); break; }
+            case 'inv-add': I.backTo = ''; startForm(null); break;
+            case 'inv-add-back': { const isNew = !(I.form && I.form.id); I.form = null; if (isNew && backToBiz()) break; I.page = isNew ? 'main' : 'detail'; H.render(); break; }
             case 'inv-ents': if (PF && PF.openPart('ents', 'inv')) break; I.entForm = null; I.page = 'ents'; H.render(); window.scrollTo(0, 0); break; // Perfil único: las razones sociales se llenan en Mi perfil
             case 'inv-pf-back': I.csSeq += 1; I.host = ''; I.entForm = null; I.page = 'main'; if (PF) PF.leave(); window.scrollTo(0, 0); break;
-            case 'inv-main': { const was = I.page; I.detail = null; I.up = null; I.form = null; I.entForm = null; I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); if (was === 'alerts') H.reloadMe(); break; } // «Facturas» de la barra de abajo
+            case 'inv-main': { const was = I.page; I.backTo = ''; I.detail = null; I.up = null; I.form = null; I.entForm = null; I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); if (was === 'alerts') H.reloadMe(); break; } // «Facturas» de la barra de abajo
             case 'inv-ents-back': I.page = 'main'; H.render(); window.scrollTo(0, 0); break;
             case 'inv-ent-new': case 'inv-ent-new-first': if (act === 'inv-ent-new-first' && PF && PF.openPart('ents', 'inv', { newForm: true })) break; I.csSeq += 1; I.entForm = blankEntity(); I.entFrom = act === 'inv-ent-new-first' ? 'main' : 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); break;
             case 'inv-ent-edit': { const e = entById(Number(id)); if (e) { I.csSeq += 1; I.entForm = entFormOf(e, 'form'); I.entFrom = 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); } break; }
             case 'inv-ent-cancel': I.csSeq += 1; I.entForm = null; I.page = I.entFrom === 'main' ? 'main' : 'ents'; H.render(); break;
             case 'inv-cs-add': { const e = entById(Number(id)); if (e) { I.csSeq += 1; I.entForm = entFormOf(e, 'ask'); I.entFrom = 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); } break; }
+            case 'inv-csf-hist': await csfOpen(id); break;
+            case 'inv-csf-back': I.csf = null; I.page = 'ents'; H.render(); window.scrollTo(0, 0); reloadData(true); break;
+            case 'inv-csf-ver': await csfVerOpen(id); break;
+            case 'inv-csf-ver-back': if (I.csf) { I.csf.verId = 0; I.csf.ver = null; I.csf.verror = ''; H.render(); window.scrollTo(0, 0); } break;
+            case 'inv-csf-file': await csfFile(); break;
+            case 'inv-csf-del-ask': S.modal = { type: 'inv-csfdel', id }; H.render(); break;
+            case 'inv-csf-del-do': await csfDelete(id); break;
             case 'inv-cs-pdf': csPick('pdf'); break;
             case 'inv-cs-photo': csPick('photo'); break;
             case 'inv-cs-image': csPick('image'); break;
@@ -1331,7 +1493,7 @@ window.MiInv = function MiInv(H) {
             case 'inv-ent-del-ask': S.modal = { type: 'inv-entdel', id }; H.render(); break;
             case 'inv-ent-del-do': await deleteEntity(id); break;
             case 'inv-detail': await openDetail(id); break;
-            case 'inv-detail-back': I.detail = null; I.up = null; I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); break;
+            case 'inv-detail-back': I.detail = null; I.up = null; if (backToBiz()) break; I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); break;
             case 'inv-edit': if (I.detail && I.detail.expense) startForm(I.detail.expense); break;
             case 'inv-del-ask': S.modal = { type: 'inv-del', id }; H.render(); break;
             case 'inv-del-do': await deleteExpense(id); break;
@@ -1366,9 +1528,11 @@ window.MiInv = function MiInv(H) {
         else if (form.id === 'mi-inv-win-form') submitWindow();
         else if (form.id === 'mi-inv-data-form') submitData();
         else if (form.id === 'mi-inv-mail-form') submitMail();
+        else if (BIZ) BIZ.submit(form);
     }
     // al escribir solo se actualiza lo que se guarda (sin repintar la pantalla, así no se pierde el cursor)
     function field(el) {
+        if (BIZ && BIZ.input(el)) return true;
         if (el.id === 'mi-inv-data-pin') { el.value = el.value.replace(/\D+/g, '').slice(0, 6); return true; }
         const ff = el.dataset && el.dataset.iff; // OJO: no se llama data-ff porque mi-fin.js atiende (y se traga) todo input con ese atributo
         if (!ff) return false;
@@ -1404,6 +1568,7 @@ window.MiInv = function MiInv(H) {
     // al terminar de escribir el RFC se repinta el formulario: según tenga 12 o 13 caracteres cambia la lista de regímenes que le corresponden
     function changed(event) {
         const el = event.target;
+        if (BIZ && BIZ.change(event)) return true;
         field(el);
         const ff0 = el.dataset && el.dataset.iff;
         if (ff0 && I.page === 'rules') { // pieza 2: lo que cambia la forma de la pantalla se repinta; la predeterminada se guarda sola
@@ -1425,6 +1590,8 @@ window.MiInv = function MiInv(H) {
         }
         return !!(el.dataset && (el.dataset.iff || el.id === 'mi-inv-data-pin'));
     }
+    // «Negocios» (2026-12-22): los lugares de compra y cómo pedir su factura; viven en mi-inv-biz.js (si no cargó, Facturas sigue sin ellos)
+    BIZ = typeof window.MiInvBiz === 'function' ? window.MiInvBiz({ H, I, T, esc, head, money, dayLabel, pill, entById, entLabel, daysText, activeEntities, offline, err, bad, windowRule, openDetail, startForm }) : null;
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); repaint(); } });
     window.addEventListener('offline', () => { repaint(); });
     return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: changed, afterMe, reset, purgeLocal, open, quickAdd, pendingCount, dataCard, navState, attachProfile, entSummary, entSummaryLoad, pfOpen, pfView };

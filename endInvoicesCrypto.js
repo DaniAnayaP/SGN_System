@@ -7,6 +7,7 @@
 //   · Lo que se cifra por tabla (PLAN) y qué índice ciego sale de cada dato vive aquí, en un solo lugar.
 // ---------------------------------------------------------------------------
 const iv = require('./endInvoices');
+const csfDb = require('./endInvoicesCsfDb'); // el registro de la constancia: su huella ciega se calcula sobre el contenido canónico
 
 const BATCH = 300;
 const PLAN = [
@@ -19,8 +20,12 @@ const PLAN = [
     { table: 'ec_inv_rules', label: 'rules', text: ['card_alias'], blind: [] },
     { table: 'ec_inv_log', label: 'log', text: ['detail'], blind: [] },
     { table: 'ec_inv_mail_req', label: 'mail', text: ['to_email', 'reply_email'], blind: [] }, // pieza 3: el correo del comercio y el correo donde la persona recibe la factura
+    { table: 'ec_inv_csf_versions', label: 'csf', text: ['data'], blind: [{ col: 'data_idx', from: 'data', scope: 'csf', norm: csfDb.canonText }] }, // el registro de la constancia: todos sus datos (JSON) y la huella ciega de su contenido
+    { table: 'ec_inv_merchants', label: 'merchants', text: ['name', 'web', 'whatsapp', 'email', 'note'], blind: [{ col: 'merchant_key', from: 'name', scope: 'merchant', norm: iv.merchantKey }] }, // Negocios: cómo pedir su factura (misma clave ciega que los gastos y los plazos)
 ];
 const FILES = 'ec_inv_files';
+const CSF_T = 'ec_inv_csf_versions'; // sus archivos (columna `file`, llave en `enc_kid`) y los que esperan en ec_inv_csf_pending (no se rotan: duran 15 minutos, se borran)
+const CSF_P = 'ec_inv_csf_pending';
 
 module.exports = function createEndInvoicesCrypto(db, { fc, AAD, say = (line) => console.log(line) }) {
     let last = { at: '', sealed: 0, resealed: 0, files: 0, plainFiles: 0, errors: 0, scrubbed: false, skipped: '' };
@@ -34,6 +39,7 @@ module.exports = function createEndInvoicesCrypto(db, { fc, AAD, say = (line) =>
             }
         }
         db.prepare(`SELECT DISTINCT enc_kid AS k FROM ${FILES} WHERE enc_kid <> ''`).all().forEach((r) => kids.add(r.k));
+        db.prepare(`SELECT DISTINCT enc_kid AS k FROM ${CSF_T} WHERE file IS NOT NULL AND enc_kid <> ''`).all().forEach((r) => kids.add(r.k));
         return [...kids].filter((k) => !fc.knows(k));
     }
 
@@ -49,7 +55,8 @@ module.exports = function createEndInvoicesCrypto(db, { fc, AAD, say = (line) =>
             byTable[plan.label] = n; total += n;
         }
         const files = fc.ready() ? db.prepare(`SELECT COUNT(*) AS n FROM ${FILES} WHERE enc_kid <> ?`).get(fc.kid()).n : db.prepare(`SELECT COUNT(*) AS n FROM ${FILES} WHERE enc_kid = ''`).get().n;
-        byTable.files = files; total += files;
+        const csfFiles = fc.ready() ? db.prepare(`SELECT COUNT(*) AS n FROM ${CSF_T} WHERE file IS NOT NULL AND enc_kid <> ?`).get(fc.kid()).n : 0;
+        byTable.files = files + csfFiles; total += files + csfFiles;
         return { total, byTable };
     }
 
@@ -98,6 +105,23 @@ module.exports = function createEndInvoicesCrypto(db, { fc, AAD, say = (line) =>
         }
     }
 
+    // Los archivos de las versiones de constancia: se vuelven a cerrar con la llave de ahora (AAD = tabla|file|id de la versión)
+    function migrateCsfFiles(stats) {
+        const todo = db.prepare(`SELECT id, enc_kid FROM ${CSF_T} WHERE file IS NOT NULL AND enc_kid <> ? ORDER BY id`).all(fc.kid());
+        for (const t of todo) {
+            try {
+                db.transaction(() => {
+                    const row = db.prepare(`SELECT file FROM ${CSF_T} WHERE id = ?`).get(t.id);
+                    const aad = AAD(CSF_T, 'file', t.id);
+                    const raw = Buffer.from(row.file);
+                    const plain = t.enc_kid === '' ? raw : fc.openBuf(raw, aad);
+                    db.prepare(`UPDATE ${CSF_T} SET file = ?, enc_kid = ? WHERE id = ?`).run(fc.sealBuf(plain, aad), fc.kid(), t.id);
+                })();
+                stats.files += 1;
+            } catch { stats.errors += 1; }
+        }
+    }
+
     // Al arrancar. Devuelve el resumen (también queda en `status().last`).
     function boot() {
         const stats = { at: new Date().toISOString(), sealed: 0, resealed: 0, files: 0, plainFiles: 0, errors: 0, scrubbed: false, skipped: '' };
@@ -107,6 +131,8 @@ module.exports = function createEndInvoicesCrypto(db, { fc, AAD, say = (line) =>
             say(`[facturas] cifrado: ${fc.state() === 'bad' ? `la llave ${fc.name} no sirve (se espera 32 bytes en base64)` : `falta la llave ${fc.name}`}; el servicio no abrirá hasta ponerla.${p.total ? ` Datos aún en claro: ${p.total}.` : ''}`);
             last = stats; return stats;
         }
+        // lo que espera su guardado dura 15 minutos: con otra llave simplemente se tira (la persona vuelve a subir su constancia)
+        try { db.prepare(`DELETE FROM ${CSF_P} WHERE enc_kid <> ?`).run(fc.kid()); } catch { stats.errors += 1; }
         const unknown = unknownKids();
         if (unknown.length) {
             fc.markBad('unknown_kid'); stats.skipped = 'unknown_kid';
@@ -116,7 +142,7 @@ module.exports = function createEndInvoicesCrypto(db, { fc, AAD, say = (line) =>
         // SQLite no borra lo viejo al reescribir: con «secure_delete» lo que se libera se llena de ceros, así el dato en claro no se queda en páginas sueltas del archivo
         const secureBefore = db.pragma('secure_delete', { simple: true });
         db.pragma('secure_delete = ON');
-        try { PLAN.forEach((plan) => migrateTable(plan, stats)); migrateFiles(stats); } finally { db.pragma(`secure_delete = ${secureBefore ? 'ON' : 'OFF'}`); }
+        try { PLAN.forEach((plan) => migrateTable(plan, stats)); migrateFiles(stats); migrateCsfFiles(stats); } finally { db.pragma(`secure_delete = ${secureBefore ? 'ON' : 'OFF'}`); }
         // Si había datos en claro: se vacía el diario (WAL) y se reconstruye el archivo para que no quede ninguna copia vieja en claro (solo la primera vez)
         if (stats.sealed > 0 || stats.plainFiles > 0) {
             try { db.pragma('wal_checkpoint(TRUNCATE)'); db.exec('VACUUM'); db.pragma('wal_checkpoint(TRUNCATE)'); stats.scrubbed = true; } catch { stats.errors += 1; }

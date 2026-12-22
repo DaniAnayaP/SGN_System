@@ -7,6 +7,7 @@
 //                     `uid` lo genera el aparato: repetirlo no duplica (captura sin internet). Un comercio + un folio (normalizados) no se repiten por persona; un UUID de factura tampoco
 //   ec_inv_files      el XML y el PDF de la factura de un gasto (solo se guardan si el XML pasó la revisión)
 //   ec_inv_events     la bitácora de cada gasto (creado, pedida, facturada, con problema…), sin importes ni datos fiscales
+//   ec_inv_csf_versions / ec_inv_csf_pending   el REGISTRO de la constancia de situación fiscal (todos sus datos y su archivo, CIFRADOS, una versión por constancia nueva): endInvoicesCsfDb.js
 // Los datos son de la PERSONA: ninguna ruta de un negocio, de administración o de SaaS lee estas tablas (solo un agregado anónimo de conteos para el equipo de SGN). Toda lectura y escritura filtra por el id de la persona.
 // CIFRADO (Daniel, 2026-12-12: «Sí, cífralos»): los datos fiscales y los archivos NO se guardan en claro. Llave INVOICES_ENC_KEY (fieldCrypto.js, AES-256-GCM); sin llave el servicio no abre y todo falla cerrado (503).
 //   cifrado: RFC, nombre, CP, correo y apodo de la razón social · comercio, folio, nota, UUID y el resumen del XML del gasto · el comercio de los plazos y el apodo de las tarjetas · el detalle del historial · el XML y el PDF enteros.
@@ -110,7 +111,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     addColumn('ec_inv_expenses', 'uuid_idx', "TEXT NOT NULL DEFAULT ''");
     addColumn('ec_inv_files', 'enc_kid', "TEXT NOT NULL DEFAULT ''");
     // CONSTANCIA DE SITUACIÓN FISCAL (2026-12-21): de dónde salieron los datos de la razón social. cert_source = '' (capturada a mano: «Sin constancia») | 'pdf' (tomada de su constancia en PDF) | 'foto' (leída de una foto y revisada por la persona);
-    // cert_read_at = cuándo se leyó; cert_issued_on = la fecha de emisión que traía la constancia (si se pudo leer). Solo eso: el archivo, su texto, el CURP y el domicilio NUNCA se guardan. SGN no la valida ante el SAT.
+    // cert_read_at = cuándo se leyó; cert_issued_on = la fecha de emisión que traía la constancia (si se pudo leer). Aquí solo van esos tres datos; TODO lo demás que trae la constancia (CURP, domicilio, regímenes con fechas,
+    // actividades, obligaciones) y el archivo se guardan, CIFRADOS, como versiones en ec_inv_csf_versions (2026-12-22, endInvoicesCsfDb.js). El TEXTO leído nunca se guarda. SGN no la valida ante el SAT.
     addColumn('ec_inv_entities', 'cert_source', "TEXT NOT NULL DEFAULT ''");
     addColumn('ec_inv_entities', 'cert_read_at', "TEXT NOT NULL DEFAULT ''");
     addColumn('ec_inv_entities', 'cert_issued_on', "TEXT NOT NULL DEFAULT ''");
@@ -156,6 +158,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     // (las reglas y los plazos de la pieza 2 viven en endInvoicesRulesDb.js; `extras` se arma más abajo, antes de devolver, y estas funciones solo lo usan al ejecutarse)
     let extras = null;
     let mailX = null; // pieza 3: el correo al comercio (endInvoicesMailDb.js); igual que `extras`, se arma antes de devolver
+    let csfX = null; // el registro de la constancia (endInvoicesCsfDb.js): versiones y archivo en espera; se arma antes de devolver
+    let bizX = null; // «Negocios» (endInvoicesBizDb.js): los lugares de compra y lo que la persona guarda de cada uno; igual que `extras`, se arma antes de devolver
     const E = 'ec_inv_entities';
     const mapEntity = (r) => (r ? {
         expenseCount: r.expense_count || 0, id: r.id, rfc: unseal(E, 'rfc', r.id, r.rfc), kind: r.kind, name: unseal(E, 'name', r.id, r.name), zip: unseal(E, 'zip', r.id, r.zip), regime: r.regime, cfdiUse: r.cfdi_use, alias: unseal(E, 'alias', r.id, r.alias), email: unseal(E, 'email', r.id, r.email),
@@ -427,7 +431,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         const entities = one('SELECT COUNT(*) AS n FROM ec_inv_entities WHERE person_id = ?');
         const expenses = one('SELECT COUNT(*) AS n FROM ec_inv_expenses WHERE person_id = ?');
         const files = one('SELECT COUNT(*) AS n FROM ec_inv_files WHERE person_id = ?');
-        return { entities, expenses, files, total: entities + expenses };
+        const merchants = bizX ? bizX.bizCount(personId) : 0; // Negocios guardados a mano (cuentan como datos de la persona: se descargan y se borran con «Mis datos de Facturas»)
+        return { entities, expenses, files, constancias: csfX.csfCount(personId), merchants, total: entities + expenses + merchants };
     };
 
     // ---- para descargar ----
@@ -457,7 +462,9 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
 
     // ---- borrar TODO lo de Facturas de una persona (archivos, bitácora, gastos, razones sociales y su estado) ----
     const deleteAll = db.transaction((personId) => {
+        csfX.csfDeleteAll(personId); // el registro de constancias (versiones y archivos) y los archivos en espera
         mailX.mailDeleteAll(personId); // pieza 3: consentimientos, solicitudes por correo y su registro de envíos
+        bizX.bizDeleteAll(personId); // Negocios guardados a mano
         extras.deleteAllExtras(personId); // pieza 2: avisos, reglas, plazos, preferencias e historial (las reglas apuntan a las razones sociales, así que van antes)
         db.prepare('DELETE FROM ec_inv_files WHERE person_id = ?').run(pid(personId));
         db.prepare('DELETE FROM ec_inv_events WHERE person_id = ?').run(pid(personId));
@@ -475,6 +482,21 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     mailX = require('./endInvoicesMailDb')(db, { getEntity, getExpense, act, addEvent, getTz, todayOf, pid, seal, unseal, readSetting, writeSetting });
     // GRÁFICOS DE INICIO (2026-12-22, solo lectura, sin tablas): la lectura única que dibuja el inicio de Facturas vive en endInvoicesChartsDb.js
     const chartsX = require('./endInvoicesChartsDb')(db, { pid, unseal });
+    // EL REGISTRO DE LA CONSTANCIA (2026-12-22): versiones con todos sus datos y su archivo, CIFRADOS, y el archivo que espera a que se guarde la razón social. Sus tablas se crean aquí, antes del cifrado de arranque.
+    csfX = require('./endInvoicesCsfDb')(db, { fc, AAD, blind, nowIso, pid });
+    // Crear o actualizar la razón social y guardar la versión de su constancia en UNA transacción (o ambas o ninguna)
+    const createEntityWithConstancia = (personId, f, read, readId) => db.transaction(() => {
+        const made = createEntity(personId, f);
+        if (made.error) return made;
+        return { ...made, csf: csfX.csfAdd(personId, made.entity.id, read, readId) };
+    })();
+    const updateEntityWithConstancia = (personId, id, f, read, readId) => db.transaction(() => {
+        const out = updateEntity(personId, id, f);
+        if (out.error) return out;
+        return { ...out, csf: csfX.csfAdd(personId, out.entity.id, read, readId) };
+    })();
+    // NEGOCIOS (los lugares de compra y lo que la persona guarda de cada uno, 2026-12-22): su tabla y sus consultas viven en endInvoicesBizDb.js
+    bizX = require('./endInvoicesBizDb')(db, { iv, extras, getExpense, nowIso, pid, seal, unseal, blind });
     // CIFRADO: al arrancar, vuelve a cifrar lo que estaba en claro o con una llave vieja (idempotente) y deja el estado para la pantalla de SaaS
     const crypt = require('./endInvoicesCrypto')(db, { fc, AAD });
     crypt.boot();
@@ -483,6 +505,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         isEnabled, setEnabled, getLimits, setLimits, getTz, setTz, todayOf, getEntity, listEntities, countActiveEntities, createEntity, updateEntity, setEntityArchived, deleteEntity, getExpense, findByUid, createExpense, updateExpense, deleteExpense, act,
         listEvents, attachInvoice, setPdf, removePdf, removeInvoice, getFile, storageUsed, listExpenses, summary, dataCounts, allExpenses, allFiles, aggregate, deleteAll,
         cryptoState: fc.state, cryptoReady: fc.ready, cryptoStatus: crypt.status,
-        ...extras, ...mailX, ...chartsX,
+        createEntityWithConstancia, updateEntityWithConstancia,
+        ...extras, ...mailX, ...csfX, ...bizX, ...chartsX,
     };
 };

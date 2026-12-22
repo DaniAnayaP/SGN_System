@@ -275,6 +275,29 @@ const SEEDS = [
             es: ['Lo del día se ve sin tener que bajar.', 'Lo urgente sigue arriba de todo.'],
             en: ['You see the day’s cards without scrolling down.', 'Urgent things stay at the very top.'],
         },
+    },    {
+        key: 'invoices-merchants-2026-12-22', authorizedAt: '2026-12-22T03:00:00Z', liveAt: '2026-12-22T03:02:00Z', scopes: ['app2'],
+        title: { es: 'Facturas: «Negocios», los lugares donde compras', en: 'Invoices: “Merchants”, the places where you buy' },
+        what: {
+            es: 'En Facturas, «Negocios» muestra cada lugar donde compras (gasolineras, restaurantes, tiendas…), armado solo con tus gastos. En cada uno ves cuántas facturas faltan por pedir, puedes guardar cómo pedir su factura (página, WhatsApp o correo y una nota) y cambiar su plazo. También puedes agregar un negocio antes de comprar ahí. Son tus datos de apoyo: SGN no se comunica con el negocio.',
+            en: 'In Invoices, “Merchants” shows each place where you buy (gas stations, restaurants, stores…), built on its own from your expenses. For each one you see how many invoices are still to request, you can save how to ask for its invoice (website, WhatsApp or email and a note) and change its deadline. You can also add a merchant before buying there. This is your own support data: SGN does not contact the merchant.',
+        },
+        benefits: {
+            es: ['Ves en qué negocios te falta pedir factura.', 'Guardas dónde y cómo pedirla, y lo abres con un toque.', 'Cada negocio puede tener su propio plazo.', 'Lo guardado va cifrado y puedes quitarlo cuando quieras.'],
+            en: ['You see at which merchants you still have to ask for an invoice.', 'You save where and how to ask for it, and open it with one tap.', 'Each merchant can have its own deadline.', 'What is saved is encrypted and you can remove it whenever you want.'],
+        },
+    },
+    {
+        key: 'invoices-tax-registry-2026-12-22', authorizedAt: '2026-12-22T03:20:00Z', liveAt: '2026-12-22T03:20:00Z', scopes: ['app2'],
+        title: { es: 'Facturas: guarda tu constancia fiscal completa y su historial', en: 'Invoices: keep your full tax certificate and its history' },
+        what: {
+            es: 'Al subir tu constancia de situación fiscal en Facturas ahora se guardan todos sus datos (RFC, domicilio, todos tus regímenes con fechas, actividades y obligaciones) y el archivo, cifrados, como registro. Cada constancia nueva con cambios queda como una versión en «Historial de constancias» de cada razón social (se conservan las últimas 20), con lo que cambió. SGN no la valida ante el SAT.',
+            en: 'When you upload your tax situation certificate in Invoices, all its details (RFC, address, every regime with dates, activities and obligations) and the file are now saved, encrypted, as a record. Each new certificate with changes becomes a version in the “Certificate history” of each tax profile (the last 20 are kept), showing what changed. SGN does not validate it with the SAT.',
+        },
+        benefits: {
+            es: ['Ves todos los regímenes de tu constancia, con sus fechas, y eliges con cuál facturas.', 'Cada constancia nueva se guarda como una versión y ves qué cambió.', 'Puedes descargar el archivo de cualquier versión o borrarla.', 'Tus datos y tus archivos se guardan cifrados.'],
+            en: ['You see every regime on your certificate, with dates, and choose which one you invoice with.', 'Each new certificate is saved as a version and you see what changed.', 'You can download the file of any version or delete it.', 'Your details and files are saved encrypted.'],
+        },
     },
     {
         key: 'invoices-home-charts-2026-12-22', authorizedAt: '2026-12-22T03:10:00Z', liveAt: '2026-12-22T03:15:00Z', scopes: ['app2'],

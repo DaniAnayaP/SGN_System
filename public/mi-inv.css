@@ -68,3 +68,41 @@
 .inv-mail-consent label { align-items: flex-start; font-weight: 400; font-size: .92rem; line-height: 1.35; }
 .inv-mail-consent input[type="checkbox"] { margin-top: .1rem; }
 .mi-field input[type="email"] { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font-size: 1rem; }
+
+/* REGISTRO de la constancia (2026-12-22): regímenes con fechas, historial de versiones y detalle de cada una */
+.inv-csf-read { display: grid; gap: .6rem; }
+.inv-csf-read h3, .inv-csf-sec h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.inv-csf-regs, .inv-csf-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .45rem; }
+.inv-csf-reg, .inv-csf-list li { display: grid; gap: .25rem; padding: .55rem .7rem; border-radius: 12px; border: 1px solid var(--mi-line); background: var(--mi-soft); min-width: 0; }
+.inv-csf-reg b, .inv-csf-list li b { overflow-wrap: anywhere; }
+.inv-csf-reg.ended { opacity: .8; }
+.inv-csf-regmeta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; color: var(--mi-muted); font-size: .85rem; }
+.inv-csf-regmeta > span { overflow-wrap: anywhere; }
+.inv-csf-list li span { color: var(--mi-muted); font-size: .85rem; overflow-wrap: anywhere; }
+.inv-csf-code { padding: .05rem .5rem; border-radius: 999px; border: 1px solid var(--mi-ok); color: var(--mi-ok); font-weight: 800; font-size: .8rem; }
+.inv-csf-code.unk { border-color: var(--mi-warn); color: var(--mi-warn); }
+.inv-csf-ended { padding: .05rem .5rem; border-radius: 999px; border: 1px solid var(--mi-line); font-size: .78rem; font-weight: 700; }
+.inv-csf-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
+.inv-csf-chip { display: inline-block; max-width: 100%; padding: .1rem .55rem; border-radius: 999px; border: 1px solid var(--mi-blue); color: var(--mi-blue); font-size: .78rem; font-weight: 700; overflow-wrap: anywhere; }
+.inv-csf-more { border: 1px solid var(--mi-line); border-radius: 12px; padding: .1rem .7rem .6rem; min-width: 0; }
+.inv-csf-more > summary { cursor: pointer; padding: .55rem 0; font-weight: 700; min-height: 2.5rem; box-sizing: border-box; display: flex; align-items: center; }
+.inv-csf-more > summary:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.inv-csf-more .inv-csf-sec { margin-top: .6rem; }
+.inv-csf-store { margin: 0; padding: .6rem .75rem; border-radius: 12px; border: 1px dashed var(--mi-line); color: var(--mi-text); font-size: .88rem; overflow-wrap: anywhere; }
+.inv-csf-sec { display: grid; gap: .5rem; min-width: 0; }
+.inv-csf-detail { display: grid; gap: 1rem; }
+.inv-csf-detail .inv-kv span { max-width: 42%; }
+/* «Negocios» (2026-12-22): lista, detalle, cómo pedir su factura y plazo; solo variables del tema (claro y oscuro) y nada de anchos fijos */
+.biz-pills, .biz-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .3rem; }
+.biz-chip { display: inline-block; padding: .1rem .55rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-text); font-size: .75rem; font-weight: 700; }
+.biz-win { color: var(--mi-muted); font-size: .8rem; overflow-wrap: anywhere; }
+.biz-how-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--mi-line); }
+.biz-how-row:first-of-type { border-top: 0; }
+.biz-how-body { display: grid; gap: .1rem; min-width: 0; }
+.biz-how-body span { color: var(--mi-muted); font-size: .8rem; font-weight: 700; }
+.biz-how-body b { font-weight: 600; overflow-wrap: anywhere; }
+.biz-how-row a.mi-btn { flex: 0 0 auto; min-height: 2.75rem; display: inline-flex; align-items: center; text-decoration: none; }
+#mi-inv-biz-list { display: grid; gap: .6rem; }
+.mi-field textarea { width: 100%; box-sizing: border-box; min-height: 5rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font: inherit; resize: vertical; }
+.mi-field input[type="search"], .mi-field input[type="tel"], .mi-field input[type="text"], .mi-field select { width: 100%; box-sizing: border-box; }
+.mi-field > .mi-muted { font-size: .8rem; }
