@@ -236,6 +236,16 @@ window.MiNotes = function MiNotes(H) {
     const pad2 = (v) => String(v).padStart(2, '0');
     const dayStr = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
     const todayStr = () => dayStr(new Date());
+    // GRÁFICOS DE INICIO (2026-12-22; mi-notes-charts.js): si el archivo no cargó, la lista queda exactamente como siempre (sin panel arriba)
+    const mKey = () => `ntg.${String((H.person() && H.person().phone) || '').replace(/\D/g, '')}`; // OJO: `ntc.` es la copia de la lista sin internet (cKey); esta es solo «¿tiene abiertos los otros gráficos?»
+    const toList = () => { const el = document.getElementById('mi-nt-tiles') || document.getElementById('mi-nt-list'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); };
+    const CH = typeof window.MiNotesCharts === 'function' ? window.MiNotesCharts(H, {
+        today: () => todayStr(), tz: () => new Date().getTimezoneOffset(), catDot: (c) => catDot(c),
+        more: () => H.store.get(mKey(), '0') === '1', setMore: (on) => H.store.set(mKey(), on ? '1' : '0'),
+        setStatus: async (v) => { N.f = blankF(); N.f.status = [v]; N.filter = 'all'; N.cat = ''; N.q = ''; N.list = null; N.listTotal = 0; H.render(); toList(); await loadList(); },
+        openCat: async (id) => { N.f = blankF(); N.cat = String(id); N.filter = 'all'; N.q = ''; N.list = null; N.listTotal = 0; H.render(); toList(); await loadList(); },
+    }) : null;
+    function patchCharts() { const el = document.getElementById('mi-nt-charts'); if (el && CH && S.view === 'notes' && N.screen === 'list') el.innerHTML = CH.view(); }
     const parseDay = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null; };
     const addDays = (iso, n) => { const d = parseDay(iso); d.setDate(d.getDate() + n); return dayStr(d); };
     const diffDays = (a, b) => Math.round((parseDay(a) - parseDay(b)) / 86400000);
@@ -387,7 +397,7 @@ window.MiNotes = function MiNotes(H) {
         else repaint();
     }
     // Repinta solo los tres números de arriba
-    function patchTiles() { const el = document.getElementById('mi-nt-tiles'); if (el && S.view === 'notes' && N.screen === 'list') { el.innerHTML = tilesHtml(); const v = document.getElementById('mi-nt-view'); if (v) v.innerHTML = viewSwitch(); } }
+    function patchTiles() { const el = document.getElementById('mi-nt-tiles'); if (el && S.view === 'notes' && N.screen === 'list') { el.innerHTML = tilesHtml(); const v = document.getElementById('mi-nt-view'); if (v) v.innerHTML = viewSwitch(); if (CH) CH.touch(patchCharts); } }
     async function enter() {
         N.screen = 'list'; N.from = 'list'; N.filter = 'all'; N.cat = ''; N.q = ''; N.note = null; N.draft = null; N.catForm = null; N.list = null; N.cats = null; N.error = ''; N.f = blankF(); N.fdraft = null; N.sum = null; N.histAll = false; N.goff = 0; { const v = H.store.get(vKey(), 'list'); N.view = VIEWS.includes(v) ? v : 'list'; }
         loadQueue(); H.render();
@@ -561,6 +571,7 @@ window.MiNotes = function MiNotes(H) {
     function listView() {
         const advN = advCount();
         return `<main class="mi-main nt"><div id="mi-nt-banners">${banners()}</div>
+            <div id="mi-nt-charts">${CH ? CH.view() : ''}</div>
             <div id="mi-nt-tiles">${tilesHtml()}</div>
             <div id="mi-nt-view">${viewSwitch()}</div>
             <div class="nt-srbar"><div class="mi-field nt-search"><label class="mi-sr" for="mi-nt-q">${esc(T('n_search'))}</label><input id="mi-nt-q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" maxlength="60" placeholder="${esc(T('n_search'))}" value="${esc(N.q)}"></div>
@@ -974,7 +985,7 @@ window.MiNotes = function MiNotes(H) {
             case 'nt-logout-do': await H.doLogout(); break;
             case 'nt-download': await download(); break;
             case 'nt-data-ask': S.modal = { type: 'nt-data' }; H.render(); break;
-            default: if (SHR && /^nt-sh-/.test(act)) await SHR.click(act, el); break;
+            default: if (CH && /^nt-ch-/.test(act)) await CH.click(act, el); else if (SHR && /^nt-sh-/.test(act)) await SHR.click(act, el); break;
         }
     }
     function addItem() {
@@ -1022,9 +1033,9 @@ window.MiNotes = function MiNotes(H) {
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); } });
 
     function afterMe() { if (visible()) { loadQueue(); if (N.queue.items.length) sync(); } }
-    function reset() { N.screen = 'list'; N.from = 'list'; N.status = null; N.cats = null; N.none = 0; N.total = 0; N.list = null; N.listTotal = 0; N.filter = 'all'; N.cat = ''; N.q = ''; N.error = ''; N.note = null; N.draft = null; N.catForm = null; N.busy = false; N.f = blankF(); N.fdraft = null; N.sum = null; N.histAll = false; N.view = 'list'; N.gspan = '3w'; N.goff = 0; N.queue = { items: [], failed: [] }; N.seq += 1; N.cache = null; N.offlineShown = false; clearTimeout(N.qTimer); if (SHR) SHR.reset(); }
+    function reset() { N.screen = 'list'; N.from = 'list'; N.status = null; N.cats = null; N.none = 0; N.total = 0; N.list = null; N.listTotal = 0; N.filter = 'all'; N.cat = ''; N.q = ''; N.error = ''; N.note = null; N.draft = null; N.catForm = null; N.busy = false; N.f = blankF(); N.fdraft = null; N.sum = null; N.histAll = false; N.view = 'list'; N.gspan = '3w'; N.goff = 0; N.queue = { items: [], failed: [] }; N.seq += 1; N.cache = null; N.offlineShown = false; clearTimeout(N.qTimer); if (CH) CH.reset(); if (SHR) SHR.reset(); }
     // Al CERRAR la sesión a propósito, lo de Notas guardado en este aparato (la cola sin enviar y lo último visto) se borra con ella; si la sesión terminó sola, se queda para mandarse al volver a entrar
-    function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`ntq.${k}`); H.store.del(`ntc.${k}`); } N.cache = null; }
+    function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`ntq.${k}`); H.store.del(`ntc.${k}`); H.store.del(`ntg.${k}`); } N.cache = null; }
     // Compartir notas (pieza 3, 2026-12-19): vive en mi-notes-share.js; si ese archivo no cargó, Notas sigue igual, sin compartir
     SHR = typeof window.MiNotesShare === 'function' ? window.MiNotesShare(H, { N, err, bad, chip, when, norm, statePill, kindTag, isTracked, dateInfo, dueTag, banners, catById }) : null;
     return { visible, owns, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, leave, purgeLocal, pendingCount, dataCard: () => dataCard(false), icon: ICON, noticeText: (n) => (SHR ? SHR.noticeText(n) : '') };

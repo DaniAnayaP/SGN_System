@@ -24,3 +24,5 @@ button.sc-day:active { background: var(--mi-soft); }
 .sc-day .ic-rl > span { min-width: 0; }
 .sc-item { display: flex; align-items: baseline; gap: .4rem; font-size: .85rem; min-width: 0; overflow-wrap: anywhere; }
 .sc-item small { color: var(--mi-muted); font-weight: 700; white-space: nowrap; }
+/* Notas: al tocar un estado o una categoría la pantalla baja hasta la lista, dejando libre la barra de arriba */
+#mi-nt-tiles { scroll-margin-top: 6rem; }

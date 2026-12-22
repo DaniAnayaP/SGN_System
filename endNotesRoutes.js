@@ -11,6 +11,7 @@
 // ---------------------------------------------------------------------------
 const en = require('./endNotes');
 const sh = require('./endNotesShare');
+const kit = require('./endChartsKit');
 
 module.exports = function registerEndNotesRoutes(app, deps) {
     const { rateLimit, endPersons: persons, endNotes: nt, endNotesShare: ns, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
@@ -83,6 +84,12 @@ module.exports = function registerEndNotesRoutes(app, deps) {
     });
     // Los tres números de arriba de la lista (atrasadas, para hoy, de esta semana); `today` es el día de hoy del aparato (AAAA-MM-DD)
     app.get('/api/public/mi/notes/summary', ...mid, (req, res) => res.json({ summary: nt.summary(personId(req), req.query.today) }));
+    // GRÁFICOS DE INICIO (2026-12-22): solo lectura y solo cuentas (ningún texto de notas); el «hoy» y la zona son los del aparato
+    app.get('/api/public/mi/notes/overview', ...mid, (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        const today = kit.readToday(req.query.today);
+        res.json(nt.overview(personId(req), today, req.query.tz));
+    });
     app.get('/api/public/mi/notes/notes/:id', ...mid, (req, res) => {
         const note = nt.getNote(personId(req), idOf(req.params.id));
         if (!note) return bad(res, 'NOT_FOUND', 404);

@@ -382,6 +382,18 @@ const SEEDS = [
             en: ['You see at a glance how much you are owed and how much you owe, without opening each space.', 'Payments you have to confirm are marked with an icon and a word, so none slips by.', 'You tap a figure and land right on “Balances” or “Goals” of the space that matters.', 'You see which categories your share goes to and how it changes month by month.', 'Each shared goal shows its progress and which ones are already reached.', 'Everything can also be read as a table, with large text and in light or dark.'],
         },
     },
+    {
+        key: 'notes-charts-2026-12-22', authorizedAt: '2026-12-22T10:10:00Z', liveAt: '2026-12-22T10:10:00Z', scopes: ['app2'],
+        title: { es: 'Notas: gráficos de inicio para ver cómo van tus notas de un vistazo', en: 'Notes: home charts to see how your notes are doing at a glance' },
+        what: {
+            es: 'Al abrir Notas ahora ves primero cómo van: un anillo con el porcentaje hecho de tus notas con fecha, estado, plan o evento, y cuatro cifras (por hacer, en curso, hecho, en pausa) que puedes tocar para ver solo esas notas. Con «Ver más gráficos» aparecen lo que viene en los próximos 7 días, tu actividad de las últimas 8 semanas (notas creadas y hechas) y tus categorías; toca una para filtrar la lista. Todo se puede ver también como tabla. Solo se cuentan notas: ningún texto sale en los gráficos.',
+            en: 'When you open Notes you now see how they are doing first: a ring with the percentage done of your notes with a date, status, plan or event, and four figures (to do, in progress, done, on hold) you can tap to see only those notes. With “See more charts” you get what is coming in the next 7 days, your activity over the last 8 weeks (notes created and done) and your categories; tap one to filter the list. Everything can also be read as a table. Only notes are counted: no text appears in the charts.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo cuántas notas llevas hechas y cuántas faltan.', 'Tocas un estado o una categoría y la lista de abajo se filtra sola.', 'Ves cuántas notas tocan cada día de la semana, para planear con calma.', 'Ves cuántas notas creas y terminas cada semana.', 'Las gráficas solo cuentan notas: tus textos no aparecen en ellas.', 'Todo se puede leer también como tabla, con letra grande y en claro u oscuro.'],
+            en: ['You see at a glance how many notes you have done and how many are left.', 'You tap a status or a category and the list below filters by itself.', 'You see how many notes fall on each day of the week, to plan calmly.', 'You see how many notes you create and finish each week.', 'The charts only count notes: your texts do not appear in them.', 'Everything can also be read as a table, with large text and in light or dark.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
