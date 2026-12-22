@@ -4293,6 +4293,7 @@ const TABLE_CHANGES_SYSTEM_META = {
     'ec-learn-videos': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Videos y guías' },
     'ec-inv-team-members': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Facturas del equipo' },
     'ec-inv-team-expenses': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Facturas del equipo' },
+    'ec-inv-qr-requests': { area: 'Punto Venta', modulo: 'Cadena de Suministro', pantalla: 'Facturas de tickets' },
     // Mi cartera · Ofertas de mis aliados (Daniel, 2026-12-15): la tabla de «Ofertas» del negocio
     'ec-ofertas': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Ofertas' },
     // Mi cartera · Fechas especiales de mis aliados (Daniel, 2026-12-16, Pieza 4): la tabla de «Fechas especiales» del negocio
@@ -4694,6 +4695,8 @@ const TABLE_GRANT_PATHS = {
     'ec-learn-videos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-videos' },
     'ec-inv-team-members': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-facturas-equipo' },
     'ec-inv-team-expenses': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-facturas-equipo' },
+    // Pieza 4 (comercios con SGN): «Facturas de tickets» (Punto Venta › Gestión; hoja propia, NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
+    'ec-inv-qr-requests': { sectionId: 'supply-chain', itemId: 'sc-area-point-of-sale', submenuPrefix: 'cat-gestion/cat-gestion-pv-facturas-tickets' },
     // Mi cartera · Ofertas de mis aliados (Daniel, 2026-12-15): «Ofertas» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
     'ec-ofertas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-ofertas' },
     // Mi cartera · Fechas especiales de mis aliados (Daniel, 2026-12-16, Pieza 4): «Fechas especiales» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.

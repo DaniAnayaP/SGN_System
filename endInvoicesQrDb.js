@@ -64,6 +64,7 @@ module.exports = function createEndInvoicesQrDb(db, deps) {
             sale_id      INTEGER NOT NULL UNIQUE,
             is_test      INTEGER NOT NULL DEFAULT 0,
             folio        TEXT NOT NULL DEFAULT '',
+            center_code  TEXT NOT NULL DEFAULT '',
             sold_at      TEXT NOT NULL DEFAULT '',
             amount_cents INTEGER NOT NULL,
             expires_on   TEXT NOT NULL,
@@ -153,7 +154,7 @@ module.exports = function createEndInvoicesQrDb(db, deps) {
     const FLAGS = `, (SELECT COUNT(*) FROM ${F} f WHERE f.request_id = r.id AND f.kind = 'xml') AS has_xml, (SELECT COUNT(*) FROM ${F} f WHERE f.request_id = r.id AND f.kind = 'pdf') AS has_pdf`;
     const SEL = `SELECT r.*${FLAGS} FROM ${R} r`;
     const map = (r) => (r ? {
-        id: r.id, clientId: r.client_id, saleId: r.sale_id, isTest: !!r.is_test, folio: r.folio, soldAt: r.sold_at, amountCents: r.amount_cents, expiresOn: r.expires_on, personId: r.person_id || null, expenseId: r.expense_id || null,
+        id: r.id, clientId: r.client_id, saleId: r.sale_id, isTest: !!r.is_test, folio: r.folio, centerCode: r.center_code || '', soldAt: r.sold_at, amountCents: r.amount_cents, expiresOn: r.expires_on, personId: r.person_id || null, expenseId: r.expense_id || null,
         state: r.state, attempts: r.attempts, rfcKind: r.rfc_kind, rfcTail: r.rfc_tail, rejectCode: r.reject_code, requestedAt: r.requested_at, deliveredAt: r.delivered_at || '', decidedAt: r.decided_at || '', decidedBy: r.decided_by || '',
         purgeAfter: r.purge_after || '', purgedAt: r.purged_at || '', filesUntil: r.files_until || '', hasData: !r.purged_at, hasXml: !!r.has_xml, hasPdf: !!r.has_pdf, anonymous: !r.person_id,
     } : null);
@@ -189,8 +190,8 @@ module.exports = function createEndInvoicesQrDb(db, deps) {
         if (db.prepare(`SELECT COUNT(*) AS n FROM ${R} WHERE client_id = ? AND state = 'pending'`).get(sale.clientId).n >= LIMITS.maxPending) return { error: 'QR_TOO_MANY' };
         const secret = crypto.randomBytes(16).toString('hex');
         const now = iso(nowMs);
-        const id = db.prepare(`INSERT INTO ${R} (client_id, sale_id, is_test, folio, sold_at, amount_cents, expires_on, state, attempts, secret_hash, requested_at, purge_after, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 1, ?, ?, ?, ?)`)
-            .run(sale.clientId, sale.id, sale.isTest ? 1 : 0, String(sale.folio || '').slice(0, 40), sale.soldAt || '', sale.totalCents, sale.expiresOn, sha(secret), now, purgeAfterOf(Date.parse(`${sale.expiresOn}T00:00:00Z`) + DAY), now).lastInsertRowid;
+        const id = db.prepare(`INSERT INTO ${R} (client_id, sale_id, is_test, folio, center_code, sold_at, amount_cents, expires_on, state, attempts, secret_hash, requested_at, purge_after, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 1, ?, ?, ?, ?)`)
+            .run(sale.clientId, sale.id, sale.isTest ? 1 : 0, String(sale.folio || '').slice(0, 40), String(sale.centerCode || '').slice(0, 40), sale.soldAt || '', sale.totalCents, sale.expiresOn, sha(secret), now, purgeAfterOf(Date.parse(`${sale.expiresOn}T00:00:00Z`) + DAY), now).lastInsertRowid;
         putData(id, f);
         return { request: map(db.prepare(`${SEL} WHERE r.id = ?`).get(id)), secret };
     });
@@ -238,15 +239,15 @@ module.exports = function createEndInvoicesQrDb(db, deps) {
         const read = iv.readExpense({
             uid: input.uid, entityId: entity.id, merchant: sale.brand || 'Ticket', folio: sale.folio, amount: (sale.totalCents / 100).toFixed(2), category: 'other', payMethod: input.payMethod || 'cash', purchasedOn: sale.purchasedOn,
             scope: entity.scope === 'work' ? 'company' : entity.scope === 'business' ? 'business' : 'personal',
-        }, { today: sale.today });
+        }, { today: sale.personToday || sale.today });
         if (read.code) return { error: 'QR_EXPENSE', field: read.code };
         const made = createExpense(personId, read.fields, nowMs);
         if (made.error) return { error: made.error, existing: made.existing };
         const asked = act(personId, made.expense.id, 'request');
         if (asked.error) return { error: asked.error };
         const now = iso(nowMs);
-        const id = db.prepare(`INSERT INTO ${R} (client_id, sale_id, is_test, folio, sold_at, amount_cents, expires_on, person_id, expense_id, state, attempts, requested_at, purge_after, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 1, ?, ?, ?)`)
-            .run(sale.clientId, sale.id, sale.isTest ? 1 : 0, String(sale.folio || '').slice(0, 40), sale.soldAt || '', sale.totalCents, sale.expiresOn, pid(personId), made.expense.id, now, purgeAfterOf(Date.parse(`${sale.expiresOn}T00:00:00Z`) + DAY), now).lastInsertRowid;
+        const id = db.prepare(`INSERT INTO ${R} (client_id, sale_id, is_test, folio, center_code, sold_at, amount_cents, expires_on, person_id, expense_id, state, attempts, requested_at, purge_after, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 1, ?, ?, ?)`)
+            .run(sale.clientId, sale.id, sale.isTest ? 1 : 0, String(sale.folio || '').slice(0, 40), String(sale.centerCode || '').slice(0, 40), sale.soldAt || '', sale.totalCents, sale.expiresOn, pid(personId), made.expense.id, now, purgeAfterOf(Date.parse(`${sale.expiresOn}T00:00:00Z`) + DAY), now).lastInsertRowid;
         putData(id, form);
         return { request: map(db.prepare(`${SEL} WHERE r.id = ?`).get(id)), expense: made.expense };
     });

@@ -6,7 +6,7 @@
 //   · Ver la pantalla = tener cualquier hoja de «Facturas para personas» (saas-invoices) en el árbol de Equipo SaaS; el administrador principal siempre. Cada acción pide SU hoja (el servidor la revisa aunque
 //     la pantalla ya la enseñe bloqueada). Ninguna ruta de un negocio ni de administración de compañía llega aquí (requireAdmin = solo el lado SaaS).
 //   · Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0 abrir o cerrar «Facturas para personas» · a1 cambiar los topes (razones sociales por persona y gastos por mes) ·
-//     pieza 5 (Facturas del equipo): a8 abrir o cerrar «Facturas del equipo» (global) ·
+//     pieza 5 (Facturas del equipo): a8 abrir o cerrar «Facturas del equipo» (global) · pieza 4 (comercios con SGN): a9 abrir o cerrar «Facturas de tickets» (global) · a10 revisar el directorio de comercios ·
 //     pieza 3 (correo): a2 abrir o cerrar el correo de Mi cartera (global) · a3 abrir o cerrar el correo de Facturas (del servicio) · a4 cambiar los topes del correo.
 //   · Lo único que el equipo ve de las personas es un AGREGADO ANÓNIMO por mes (cuántas personas, razones sociales, gastos, por estado, y cuántos archivos/MB); jamás nombres, RFC, comercios, importes ni facturas.
 //   · Toda acción queda en el historial de su tabla (facturas-personas).
@@ -18,12 +18,13 @@ const waTpl = require('./endInvoicesWaTemplate');
 
 const ITEM = 'saas-invoices';
 const TABLE_KEY = 'facturas-personas';
-const LEAVES = { toggle: 'tabla::a0', limits: 'tabla::a1', mailGlobal: 'tabla::a2', mailService: 'tabla::a3', mailCaps: 'tabla::a4', waGlobal: 'tabla::a5', waService: 'tabla::a6', waCaps: 'tabla::a7', teamGlobal: 'tabla::a8' };
+const LEAVES = { toggle: 'tabla::a0', limits: 'tabla::a1', mailGlobal: 'tabla::a2', mailService: 'tabla::a3', mailCaps: 'tabla::a4', waGlobal: 'tabla::a5', waService: 'tabla::a6', waCaps: 'tabla::a7', teamGlobal: 'tabla::a8', qrGlobal: 'tabla::a9', qrDirectory: 'tabla::a10' };
 const MESSAGES = {
     INV_KEY_MISSING: 'No se puede abrir: falta la llave de cifrado (INVOICES_ENC_KEY). Ponla en el servidor y vuelve a intentar.', INV_KEY_BAD: 'No se puede abrir: la llave de cifrado (INVOICES_ENC_KEY) no sirve o no es la que cerró los datos.',
     MAIL_NOT_READY: 'No se puede abrir: todavía falta configurar el correo (proveedor, correo de soporte o revisión de los textos).', MAIL_CAPS: 'Los topes del correo deben ser números enteros dentro del rango permitido.',
     MSG_NOT_READY: 'No se puede abrir: todavía falta configurar los mensajes (proveedor de WhatsApp, correo de soporte o revisión de los textos).', MSG_CAPS: 'Los topes de WhatsApp deben ser números enteros dentro del rango permitido.',
-    TEAM_KEY: 'No se puede abrir: falta la llave de cifrado (INVOICES_ENC_KEY) o no sirve.',
+    TEAM_KEY: 'No se puede abrir: falta la llave de cifrado (INVOICES_ENC_KEY) o no sirve.', QR_KEY: 'No se puede abrir: falta la llave de cifrado (INVOICES_ENC_KEY) o no sirve.',
+    NOT_FOUND: 'Eso ya no existe.', QR_DIR_NAME: 'Escribe el nombre del comercio (solo el nombre del lugar, nada de datos de personas).', QR_DIR_URL: 'La página debe empezar con https:// y no llevar usuario, clave ni dirección IP.', QR_DIR_WINDOW: 'El plazo debe ser desconocido, el mes de la compra o un número de días entre 1 y 365.', QR_DIR_STATUS: 'Elige si queda por revisar, publicado u oculto.', QR_DIR_EXISTS: 'Ese comercio ya está en el directorio.', QR_DIR_FULL: 'El directorio llegó a su tope.',
     ENABLED: 'Elige si «Facturas para personas» queda abierto o cerrado.', LIMITS: 'Los topes deben ser números enteros dentro del rango permitido.', NOTHING: 'No hay nada que cambiar.', FORBIDDEN: 'No tienes permiso para hacer esto.',
 };
 
@@ -58,7 +59,9 @@ module.exports = function registerEndInvoicesAdmin(app, deps) {
     };
     // pieza 5 (Facturas del equipo, al FINAL): el interruptor global y CONTEOS anónimos (empresas activas, personas invitadas y activas, viáticos compartidos, avisos del mes); nunca una empresa, una persona ni un monto
     const teamBody = () => ({ globalOn: inv.teamGlobalOn(), counts: inv.teamAggregate(), consentVersion: inv.TEAM_CONSENT_VERSION, limits: inv.TEAM_LIMITS });
-    const full = (req) => { const agg = inv.aggregate(); return { enabled: inv.isEnabled(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), limits: limitsBody(), total: agg.total, months: agg.months, crypto: cryptoBody(), mail: mailBody(), wa: waBody(), team: teamBody() }; };
+    // pieza 4 (comercios con SGN, al FINAL): el interruptor global y CONTEOS anónimos (comercios activos y listados, solicitudes por estado, directorio por estado); nunca un comercio, una persona ni un dato fiscal
+    const qrBody = () => ({ globalOn: inv.qrGlobalOn(), counts: inv.qrAggregate(), limits: inv.QR_LIMITS });
+    const full = (req) => { const agg = inv.aggregate(); return { enabled: inv.isEnabled(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), limits: limitsBody(), total: agg.total, months: agg.months, crypto: cryptoBody(), mail: mailBody(), wa: waBody(), team: teamBody(), qr: qrBody() }; };
 
     app.get('/api/admin/invoices', requireAuth, requireAdmin, (req, res) => {
         if (!hasScreen(req)) return noScreen(res);
@@ -179,6 +182,61 @@ module.exports = function registerEndInvoicesAdmin(app, deps) {
         if (before !== after) logSaasChange(req, TABLE_KEY, 'mi-inv-team', 'Facturas para personas', 'main.invFieldTeamGlobal', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
         noStore(res);
         res.json({ team: teamBody() });
+    });
+
+    // ---- pieza 4: «Facturas de tickets» (comercios con SGN). UN interruptor global (apagado por omisión); además cada COMERCIO lo activa en su pantalla de Punto Venta. No se abre sin la llave de cifrado. ----
+    app.put('/api/admin/invoices/qr/switch', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, 'qrGlobal')) return noLeaf(res);
+        const wanted = (req.body || {}).enabled;
+        if (typeof wanted !== 'boolean') return fail(res, 'ENABLED');
+        if (wanted && !inv.cryptoReady()) return fail(res, 'QR_KEY', 409);
+        const before = inv.qrGlobalOn();
+        const after = before === wanted ? before : inv.qrSetGlobal(wanted);
+        if (before !== after) logSaasChange(req, TABLE_KEY, 'mi-inv-qr', 'Facturas para personas', 'main.invFieldQrGlobal', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
+        noStore(res);
+        res.json({ qr: qrBody() });
+    });
+    // El DIRECTORIO compartido de comercios: SOLO datos públicos del comercio (nombre, página https y plazo). Ver la lista = tener la pantalla; agregar, publicar, ocultar y quitar piden su botón (a10).
+    const dirOut = (extra = {}) => ({ items: inv.qrDirList(), qr: qrBody(), ...extra });
+    app.get('/api/admin/invoices/qr/directory', requireAuth, requireAdmin, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        noStore(res);
+        res.json(dirOut());
+    });
+    app.post('/api/admin/invoices/qr/directory', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, 'qrDirectory')) return noLeaf(res);
+        const read = inv.qrDirRead(req.body, { partial: false });
+        if (read.code) return fail(res, read.code);
+        const out = inv.qrDirAdd(read.fields, (req.user && (req.user.username || req.user.email)) || '');
+        if (out.error) return fail(res, out.error, out.error === 'QR_DIR_EXISTS' || out.error === 'QR_DIR_FULL' ? 409 : 400);
+        logSaasChange(req, TABLE_KEY, `mi-inv-qr-dir-${out.entry.id}`, out.entry.name, 'main.invFieldQrDir', '', 'Publicado', 'create');
+        noStore(res);
+        res.status(201).json(dirOut());
+    });
+    app.put('/api/admin/invoices/qr/directory/:id', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, 'qrDirectory')) return noLeaf(res);
+        const read = inv.qrDirRead(req.body, { partial: true });
+        if (read.code) return fail(res, read.code);
+        if (!Object.keys(read.fields).length) return fail(res, 'NOTHING');
+        const out = inv.qrDirUpdate(Number(req.params.id) || 0, read.fields, (req.user && (req.user.username || req.user.email)) || '');
+        if (out.error) return fail(res, out.error, out.error === 'NOT_FOUND' ? 404 : out.error === 'QR_DIR_EXISTS' ? 409 : 400);
+        const label = { pending: 'Por revisar', listed: 'Publicado', hidden: 'Oculto' };
+        if (out.before.status !== out.entry.status) logSaasChange(req, TABLE_KEY, `mi-inv-qr-dir-${out.entry.id}`, out.entry.name, 'main.invFieldQrDir', label[out.before.status], label[out.entry.status], 'update');
+        else logSaasChange(req, TABLE_KEY, `mi-inv-qr-dir-${out.entry.id}`, out.entry.name, 'main.invFieldQrDirData', out.before.name, out.entry.name, 'update');
+        noStore(res);
+        res.json(dirOut());
+    });
+    app.delete('/api/admin/invoices/qr/directory/:id', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, 'qrDirectory')) return noLeaf(res);
+        const out = inv.qrDirDelete(Number(req.params.id) || 0);
+        if (out.error) return fail(res, out.error, 404);
+        logSaasChange(req, TABLE_KEY, `mi-inv-qr-dir-${out.before.id}`, out.before.name, 'main.invFieldQrDir', out.before.status === 'listed' ? 'Publicado' : 'Por revisar', 'Quitado', 'delete');
+        noStore(res);
+        res.json(dirOut());
     });
 
     return { hasScreen, TABLE_KEY };

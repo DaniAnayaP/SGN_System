@@ -427,6 +427,8 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     // ---- pieza 5: «Facturas del equipo» (endInvoicesTeamRoutes.js; la EMPRESA lo activa y la persona acepta; APAGADO por omisión: 403 TEAM_OFF). La parte de la empresa vive en endInvoicesTeamBizRoutes.js ----
     const businessName = (clientId) => { const view = ecApi && ecApi.viewOfClient ? ecApi.viewOfClient(clientId) : null; const client = getClientById ? getClientById(clientId) : null; return view ? view.name : (client ? client.company_name : ''); };
     require('./endInvoicesTeamRoutes')(app, { inv, mid, midWrite, bad, idOf, personId, limiter, businessName });
+    // ---- pieza 4: «Comercios con SGN» (endInvoicesQrRoutes.js): pedir la factura de un ticket con QR con mi cuenta y el directorio de comercios (APAGADO por omisión: 403 INV_OFF si Facturas está cerrada; la página del QR y el comercio viven en server.js) ----
+    require('./endInvoicesQrRoutes').registerPerson(app, { inv, mid, midWrite, bad, idOf, personId, limiter });
 
     // Si al abrir un dato cifrado algo no cuadra (alterado, o cerrado con otra llave), se contesta SOLO un código, jamás el dato ni el detalle del error
     app.use('/api/public/mi/inv', (err, req, res, next) => {
