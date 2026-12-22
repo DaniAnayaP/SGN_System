@@ -5306,3 +5306,52 @@
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent, #3F435D) 22%, transparent);
     font-size: 0;
 }
+
+/* ===== Marcadores › «Mis accesos» (Daniel, 2026-12-23: la propuesta B de «Mis botones») =====
+   Va dentro de .top-bar-actions, cuyos botones son redondos de 2.2rem (.top-bar-actions button, y su :hover con más peso): por eso cada regla de un botón lleva DOS clases (y su :hover aparte) y restablece ancho, alto, borde y fondo. */
+.user-info-dropdown.bm-dropdown{ width: 23rem; max-width: calc(100vw - 1rem); max-height: min(36rem, calc(100vh - 5rem)); padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.bm-dropdown .bm-head{ display: grid; gap: 0.05rem; padding: 0.75rem 0.9rem 0.55rem; border-bottom: 1px solid var(--color-border); }
+.bm-dropdown .bm-head b{ font-size: 0.95rem; color: var(--color-text-primary); } .bm-dropdown .bm-head small{ font-size: 0.72rem; color: var(--color-text-secondary); }
+.bm-dropdown .bm-scroll{ flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0.4rem 0.5rem; }
+.bm-dropdown .bm-sec + .bm-sec{ margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px solid var(--color-border); }
+.bm-dropdown .bm-h{ display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0.2rem 0.4rem 0.3rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-secondary); }
+.bm-dropdown .bm-h small{ font-size: 0.68rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.bm-dropdown .bm-list{ list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1rem; }
+.bm-dropdown .bm-row{ display: flex; align-items: center; gap: 0.2rem; border-radius: 0.6rem; }
+.bm-dropdown .bm-row:hover{ background: var(--color-bg); }
+.bm-dropdown .bm-row.editing{ display: grid; gap: 0; padding: 0.25rem 0 0.35rem; }
+.bm-dropdown .bm-row.editing:hover{ background: transparent; }
+.bm-dropdown .bm-go{ flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: flex-start; gap: 0.6rem; width: auto; height: auto; padding: 0.45rem 0.5rem; border: 0; border-radius: 0.6rem; background: transparent; color: var(--color-text-primary); font: inherit; font-size: 0.84rem; text-align: left; text-decoration: none; cursor: pointer; }
+.bm-dropdown .bm-go:hover, .bm-dropdown .bm-go:focus-visible{ background: var(--color-bg); color: var(--color-text-primary); }
+.bm-dropdown .bm-i{ flex: none; font-size: 1.15rem; color: var(--color-accent); }
+.bm-dropdown .bm-txt{ display: grid; min-width: 0; line-height: 1.25; }
+.bm-dropdown .bm-txt b{ font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-primary); }
+.bm-dropdown .bm-txt small{ font-size: 0.7rem; color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm-dropdown .bm-star{ flex: none; display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-secondary); font-size: 1.15rem; cursor: pointer; }
+.bm-dropdown .bm-star:hover{ background: var(--color-bg); color: var(--color-accent); }
+.bm-dropdown .bm-star.on, .bm-dropdown .bm-star.on:hover{ color: var(--color-accent); }
+.bm-dropdown .bm-empty{ margin: 0.2rem 0.5rem 0.4rem; font-size: 0.78rem; line-height: 1.35; color: var(--color-text-secondary); }
+.bm-dropdown .bm-link{ display: inline-block; width: auto; height: auto; margin: 0.2rem 0.5rem 0.1rem; padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-text-secondary); font-size: 0.72rem; text-decoration: underline; cursor: pointer; }
+.bm-dropdown .bm-link:hover{ background: none; color: var(--color-text-primary); }
+.bm-dropdown .bm-edit{ display: inline-flex; width: auto; height: auto; padding: 0.15rem 0.75rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text-primary); font-size: 0.72rem; font-weight: 600; letter-spacing: 0; text-transform: none; cursor: pointer; }
+.bm-dropdown .bm-edit:hover{ background: var(--color-bg); color: var(--color-text-primary); }
+.bm-dropdown .bm-edit[aria-pressed="true"], .bm-dropdown .bm-edit[aria-pressed="true"]:hover{ background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-text); }
+.bm-dropdown .bm-search{ display: flex; align-items: center; gap: 0.4rem; margin: 0 0.4rem 0.4rem; padding: 0.3rem 0.7rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-bg); }
+.bm-dropdown .bm-search .bm-i{ font-size: 1rem; color: var(--color-text-secondary); }
+.bm-dropdown .bm-search-input{ flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--color-text-primary); font: inherit; font-size: 0.8rem; }
+.bm-dropdown .bm-edit-body{ display: flex; align-items: center; gap: 0.6rem; min-width: 0; padding: 0.3rem 0.5rem 0.1rem; }
+.bm-dropdown .bm-rename{ flex: 1 1 auto; min-width: 0; padding: 0.25rem 0.5rem; border: 1px solid var(--color-accent); border-radius: 0.4rem; background: var(--color-surface); color: var(--color-text-primary); font: inherit; font-size: 0.84rem; }
+.bm-dropdown .bm-ctl{ display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.3rem; padding: 0 0.5rem; }
+.bm-dropdown .bm-ico{ display: flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); color: var(--color-text-primary); font-size: 1.05rem; cursor: pointer; }
+.bm-dropdown .bm-ico:hover:not(:disabled){ background: var(--color-bg); color: var(--color-accent); }
+.bm-dropdown .bm-ico:disabled{ opacity: 0.35; cursor: default; }
+.bm-dropdown .bm-bar{ display: inline-flex; align-items: center; width: auto; height: 1.9rem; padding: 0 0.7rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text-secondary); font-size: 0.72rem; font-weight: 600; cursor: pointer; }
+.bm-dropdown .bm-bar:hover{ background: var(--color-bg); color: var(--color-text-primary); }
+.bm-dropdown .bm-bar.on, .bm-dropdown .bm-bar.on:hover{ border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); color: var(--color-text-primary); }
+.bm-dropdown .bm-bar.on::before{ content: "\2713\00a0"; }
+.bm-dropdown .bm-ask, .bm-dropdown .bm-ask:hover{ display: inline-flex; align-items: center; width: auto; height: 1.9rem; padding: 0 0.8rem; border: 0; border-radius: 999px; background: #d64545; color: #fff; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
+.bm-dropdown .bm-foot{ padding: 0.6rem 0.7rem 0.7rem; border-top: 1px solid var(--color-border); background: var(--color-surface); }
+.bm-dropdown .bm-save{ display: flex; align-items: center; justify-content: flex-start; width: 100%; height: auto; padding: 0.55rem 0.9rem; border: 0; border-radius: 0.8rem; background: var(--color-accent); color: var(--color-accent-text); font: inherit; text-align: left; cursor: pointer; }
+.bm-dropdown .bm-save:hover:not(:disabled){ background: var(--color-accent); color: var(--color-accent-text); filter: brightness(1.08); }
+.bm-dropdown .bm-save:disabled{ opacity: 0.65; cursor: default; }
+.bm-dropdown .bm-save-text{ display: grid; gap: 0.05rem; } .bm-dropdown .bm-save-text b{ font-size: 0.88rem; } .bm-dropdown .bm-save-text small{ font-size: 0.7rem; opacity: 0.9; }

@@ -63,6 +63,15 @@ module.exports = function registerEndCalendarRoutes(app, deps) {
         res.json({ ...db.feed(personId(req), { from: range.from, to: range.to, today, tz, layers, extra }), layers, allowed });
     });
 
+    // GRÁFICOS DE INICIO (2026-12-22): solo lectura; el resumen de hoy, mañana, los próximos 7 días y lo por atender, de las capas que la persona puede ver y tiene encendidas (sin «Actividad»)
+    app.get('/api/public/mi/calendar/overview', ...mid, (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        const today = require('./endNotes').readToday(req.query.today);
+        const allowed = layersOf(req.mi.person).filter((l) => l !== 'activity');
+        const asked = typeof req.query.layers === 'string' ? req.query.layers.split(',').map((v) => v.trim()).filter(Boolean) : allowed;
+        res.json({ ...db.overview(personId(req), { today, tz: cal.readTz(req.query.tz), layers: allowed.filter((l) => asked.includes(l)) }), allowed });
+    });
+
     // ---- eventos propios ----
     app.get('/api/public/mi/calendar/events/:id', ...mid, (req, res) => {
         const event = db.getEvent(personId(req), idOf(req.params.id));

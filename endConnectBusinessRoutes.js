@@ -26,6 +26,7 @@ const MESSAGES = {
     CONN_KEY_MISSING: 'Conecta no está disponible por ahora: falta la llave de cifrado en el servidor.',
     CONN_KEY_BAD: 'Conecta no está disponible por ahora: la llave de cifrado no sirve.',
     CONN_NOT_FOUND: 'Esa conversación ya no existe.',
+    CONN_PERSON_BLOCKED: 'Esta persona ya no recibe mensajes por Conecta.',
     CONN_EMPTY: 'Escribe tu respuesta.',
     CONN_TOO_LONG: `El mensaje es muy largo (hasta ${cn.TEXT_MAX} letras).`,
     CONN_CARD: 'No escribas números de tarjeta aquí: Conecta no maneja pagos.',
@@ -43,6 +44,7 @@ const MESSAGES_EN = {
     CONN_KEY_MISSING: 'Conecta is not available right now: the encryption key is missing on the server.',
     CONN_KEY_BAD: 'Conecta is not available right now: the encryption key does not work.',
     CONN_NOT_FOUND: 'That conversation no longer exists.',
+    CONN_PERSON_BLOCKED: 'This person no longer receives messages through Conecta.',
     CONN_EMPTY: 'Write your reply.',
     CONN_TOO_LONG: `The message is too long (up to ${cn.TEXT_MAX} letters).`,
     CONN_CARD: 'Do not write card numbers here: Conecta does not handle payments.',
@@ -85,7 +87,7 @@ module.exports = function registerEndConnectBusinessRoutes(app, deps) {
     }
 
     const msgBody = (m) => ({ id: m.id, side: m.side, text: m.text, at: m.at, by: m.side === 'biz' ? m.senderName : '' });
-    const threadRow = (r) => ({ id: r.thread.id, name: r.customerName, phone: ec.maskPhone(r.customerPhone), unread: r.unread, last: r.last, at: r.thread.lastAt });
+    const threadRow = (r) => ({ id: r.thread.id, name: r.customerName, phone: ec.maskPhone(r.customerPhone), unread: r.unread, last: r.last, at: r.thread.lastAt, blocked: !!r.blocked }); // blocked = la persona ya no recibe (no se dice quién ni por qué)
     function overview(req, ab) {
         const rows = cx.inboxOfBusiness(req.user.clientId);
         return { abilities: ab, threads: rows.map(threadRow), unread: rows.reduce((s, r) => s + r.unread, 0), limits: { text: cn.TEXT_MAX, page: cn.PAGE_SIZE, perDay: cn.PER_DAY_MAX } };
@@ -107,7 +109,7 @@ module.exports = function registerEndConnectBusinessRoutes(app, deps) {
         else { const page = cx.listMessages(ctx.thread.id, { before }); messages = page.messages; hasMore = page.hasMore; }
         if (!before) cx.markRead(ctx.thread.id, 'biz');
         noStore(res);
-        res.json({ thread: { id: ctx.thread.id, name: ctx.customerName, phone: ec.maskPhone(ctx.customerPhone) }, messages: messages.map(msgBody), hasMore, abilities: ab });
+        res.json({ thread: { id: ctx.thread.id, name: ctx.customerName, phone: ec.maskPhone(ctx.customerPhone), blocked: !!ctx.blocked }, messages: messages.map(msgBody), hasMore, abilities: ab });
     });
     app.post('/api/business/connect/threads/:id/read', requireAuth, writeLimiter, (req, res) => {
         const ab = gate(req, res); if (!ab) return;
@@ -121,6 +123,7 @@ module.exports = function registerEndConnectBusinessRoutes(app, deps) {
         const ab = gate(req, res, 'canReply'); if (!ab) return;
         const ctx = cx.threadOfBusiness(req.user.clientId, idOf(req.params.id));
         if (!ctx) return fail(res, 'CONN_NOT_FOUND', 404, {}, req);
+        if (ctx.blocked) return fail(res, 'CONN_PERSON_BLOCKED', 409, {}, req); // la persona bloqueó a este negocio: el servidor no le deja escribir (no solo la pantalla)
         const parsed = cn.readMessage(req.body);
         if (parsed.code) return fail(res, `CONN_${parsed.code}`, 400, {}, req);
         if (cx.sentToday(ctx.thread.id, 'biz') >= cn.PER_DAY_MAX) return fail(res, 'CONN_DAY_LIMIT', 429, {}, req);

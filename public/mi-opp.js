@@ -145,8 +145,15 @@ window.MiOpp = function MiOpp(H) {
     // screen: list (el perfil y las ofertas) → detail (una oferta) → pick (elegir el monto, en la vista que escogió la persona) → confirm (revisar y enviar) · profile (las tres preguntas)
     // pf: Mi perfil (Perfil único, 2026-12-20). El perfil de inversionista se llena SOLO en Mi perfil: Inversiones manda para allá (attachProfile). profileKnown = ya se leyó si la persona tiene perfil.
     let PF = null;
-    const O = { profileKnown: false, screen: 'list', offers: null, profile: null, limits: { withdrawDays: 5 }, prefs: { view: '' }, vista: '', selId: 0, form: freshForm(), pf: freshProfile(null), pick: freshPick(), error: '', seq: 0 };
+    const O = { filter: '', profileKnown: false, screen: 'list', offers: null, profile: null, limits: { withdrawDays: 5 }, prefs: { view: '' }, vista: '', selId: 0, form: freshForm(), pf: freshProfile(null), pick: freshPick(), error: '', seq: 0 };
     const visible = () => !!(S.me && S.me.opportunities && S.me.opportunities.visible);
+    // Gráficos de inicio (2026-12-22, mi-opp-charts.js): arriba de la lista; si la lectura no llegó (sin internet, error) la pantalla queda como siempre. Tocar una cifra deja la lista filtrada por ese estado.
+    const CH = typeof window.MiOppCharts === 'function' ? window.MiOppCharts(H, {
+        money: (n) => `$${Number(n).toLocaleString(H.locale())}`, withdrawDays: () => (O.limits && O.limits.withdrawDays) || 5,
+        tz: () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } },
+        goStatus: (status) => { O.filter = status; O.screen = 'list'; H.render(); setTimeout(() => { const el = document.getElementById('mi-opp-list'); if (el) el.scrollIntoView({ block: 'start' }); }, 0); },
+        openOffer: (id) => { O.selId = Number(id); O.form = freshForm(); O.pick = freshPick(); O.screen = 'detail'; H.render(); window.scrollTo(0, 0); },
+    }) : null;
     const money = (n) => `$${Number(n).toLocaleString(H.locale())}`;
     const days = () => (O.limits && O.limits.withdrawDays) || 5;
     // La vista que la persona escogió (guardada en su cuenta, la misma de Préstamos y Adelanto); sin escoger, «Tarjetas»
@@ -165,7 +172,7 @@ window.MiOpp = function MiOpp(H) {
         if (code === 'AMOUNT') return T('o_e_AMOUNT');
         return H.errText(e);
     }
-    function reset() { O.screen = 'list'; O.offers = null; O.profile = null; O.profileKnown = false; O.selId = 0; O.form = freshForm(); O.pf = freshProfile(null); O.pick = freshPick(); O.vista = ''; O.prefs = { view: '' }; O.error = ''; O.seq += 1; }
+    function reset() { if (CH) CH.reset(); O.filter = ''; O.screen = 'list'; O.offers = null; O.profile = null; O.profileKnown = false; O.selId = 0; O.form = freshForm(); O.pf = freshProfile(null); O.pick = freshPick(); O.vista = ''; O.prefs = { view: '' }; O.error = ''; O.seq += 1; }
 
     // ---- datos ----
     async function load() {
@@ -175,6 +182,7 @@ window.MiOpp = function MiOpp(H) {
             const out = await H.api('GET', '/opp/offers');
             if (seq !== O.seq) return;
             O.offers = out.offers || []; O.profile = out.profile || null; O.profileKnown = true; O.limits = out.limits || O.limits; O.prefs = out.prefs || O.prefs;
+            if (CH) CH.load().then(() => { if (seq === O.seq && S.tab === 'opp' && !S.view && !S.modal && O.screen === 'list') H.render(); });
         } catch (e) {
             if (seq !== O.seq) return;
             if (bad(e, true)) return;
@@ -183,7 +191,7 @@ window.MiOpp = function MiOpp(H) {
         }
         if (S.tab === 'opp' && !S.view && !S.modal) H.render();
     }
-    function enter() { O.screen = 'list'; O.form = freshForm(); O.pick = freshPick(); load(); }
+    function enter() { O.filter = ''; O.screen = 'list'; O.form = freshForm(); O.pick = freshPick(); load(); }
 
     // ---- piezas ----
     const nb = (s) => String(s).replace(/ /g, ' '); // «11% anual» y «12 meses» no se parten en dos renglones
@@ -251,10 +259,14 @@ window.MiOpp = function MiOpp(H) {
         let body;
         if (O.offers === null) body = `<p class="mi-muted">${esc(T('loading'))}</p>`;
         else if (O.error && !O.offers.length) body = `<p class="mi-err" role="alert">${esc(O.error)}</p><button type="button" class="mi-btn block" data-act="opp-reload">${esc(T('o_retry'))}</button>`;
-        else body = O.offers.length ? `<h2 class="mi-opp-h">${esc(T('i_list_h'))}</h2><div class="mi-list">${O.offers.map(offerCard).join('')}</div>` : `<p class="mi-empty">${esc(T('o_empty'))}</p>`;
+        else {
+            const shown = O.filter ? O.offers.filter((o) => o.mine && o.mine.status === O.filter) : O.offers;
+            const chip = O.filter ? `<p class="sc-filter"><span>${esc(T('ioc_filter_on', { s: T(`ioc_s_${O.filter}`) }))}</span><button type="button" data-act="opp-ic-clear">${esc(T('ioc_filter_clear'))}</button></p>` : '';
+            body = O.offers.length ? `<div id="mi-opp-list" class="sc-anchor"><h2 class="mi-opp-h">${esc(T('i_list_h'))}</h2>${chip}${shown.length ? `<div class="mi-list">${shown.map(offerCard).join('')}</div>` : `<p class="mi-empty">${esc(T('ioc_filter_none'))}</p>`}</div>` : `<p class="mi-empty">${esc(T('o_empty'))}</p>`;
+        }
         // Inversiones es su propia pantalla (Daniel, 2026-12-19): título «Inversiones» y nada de los otros servicios (Préstamos y Adelanto tienen la suya)
         return `<main class="mi-main mi-opp mi-invest"><h1>${esc(T('svcInvTitle'))}</h1>
-            <p class="mi-note">${esc(T('o_info'))}</p>${O.offers === null ? '' : heroHtml()}${body}<p class="mi-opp-legal">${esc(T('o_legal'))}</p></main>`;
+            <p class="mi-note">${esc(T('o_info'))}</p>${O.offers === null ? '' : heroHtml()}${O.offers === null || !CH ? '' : CH.view()}${body}<p class="mi-opp-legal">${esc(T('o_legal'))}</p></main>`;
     }
 
     // ---- pantalla 2: una oferta (y mi participación, con su anillo de 3 pasos reales) ----
@@ -506,6 +518,8 @@ window.MiOpp = function MiOpp(H) {
         else if (act === 'opp-withdraw-ask') { S.modal = { type: 'opp-withdraw', id: el.dataset.id }; H.render(); }
         else if (act === 'opp-withdraw-do') await withdraw(el.dataset.id);
         else if (act === 'opp-reload') { O.offers = null; H.render(); await load(); }
+        else if (act === 'opp-ic-clear') { O.filter = ''; H.render(); }
+        else if (CH && /^opp-ic-/.test(act)) await CH.click(act, el);
     }
     function submit(form) {
         if (form.id === 'mi-opp-profile-form') saveProfile();

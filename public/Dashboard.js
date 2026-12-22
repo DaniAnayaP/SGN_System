@@ -1008,7 +1008,7 @@ const SAAS_TABLE_ICON_SCREENS = {
     'business-sectors': { screenItemId: 'saas-business-sectors', apartadoId: 'tabla' },
     'soporte-saas': { screenItemId: 'saas-support', apartadoId: 'tabla' },
     'expansiones-saas': { screenItemId: 'saas-expansions', apartadoId: 'tabla' },
-    'capacitacion-saas': { screenItemId: 'saas-training', apartadoId: 'tabla' }, 'textos-legales': { screenItemId: 'saas-legal-texts', apartadoId: 'tabla' }, 'soporte-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'tabla' }, 'solicitudes-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'solicitudes' }, 'ofertas-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'tabla' }, 'intereses-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'intereses' }, 'facturas-personas': { screenItemId: 'saas-invoices', apartadoId: 'tabla' }, 'aprender-mi-cartera': { screenItemId: 'saas-learn', apartadoId: 'tabla' }, 'prospectos-umbral': { screenItemId: 'saas-prospects', apartadoId: 'tabla' }, 'fechas-umbral': { screenItemId: 'saas-dates', apartadoId: 'tabla' }, 'frases-umbral': { screenItemId: 'saas-phrases', apartadoId: 'tabla' }, 'consejos-umbral': { screenItemId: 'saas-tips', apartadoId: 'tabla' }, 'frases-catalogo-umbral': { screenItemId: 'saas-frases-catalog', apartadoId: 'tabla' }, 'frases-autores-umbral': { screenItemId: 'saas-frases-authors', apartadoId: 'tabla' }, 'espacios-mi-cartera': { screenItemId: 'saas-spaces', apartadoId: 'tabla' }, 'notas-mi-cartera': { screenItemId: 'saas-notes', apartadoId: 'tabla' }, 'conecta-mi-cartera': { screenItemId: 'saas-connect', apartadoId: 'tabla' }, 'finanzas-mi-cartera': { screenItemId: 'saas-finance', apartadoId: 'tabla' }, 'lista-precios': { screenItemId: 'saas-prices', apartadoId: 'tabla' }, 'prestamos-aliados': { screenItemId: 'saas-loans', apartadoId: 'aliados' }, 'prestamos-solicitudes': { screenItemId: 'saas-loans', apartadoId: 'solicitudes' }, 'prestamos-prestamos': { screenItemId: 'saas-loans', apartadoId: 'prestamos' }, 'prestamos-pagos': { screenItemId: 'saas-loans', apartadoId: 'pagos' },
+    'capacitacion-saas': { screenItemId: 'saas-training', apartadoId: 'tabla' }, 'textos-legales': { screenItemId: 'saas-legal-texts', apartadoId: 'tabla' }, 'soporte-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'tabla' }, 'solicitudes-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'solicitudes' }, 'ofertas-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'tabla' }, 'intereses-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'intereses' }, 'facturas-personas': { screenItemId: 'saas-invoices', apartadoId: 'tabla' }, 'aprender-mi-cartera': { screenItemId: 'saas-learn', apartadoId: 'tabla' }, 'prospectos-umbral': { screenItemId: 'saas-prospects', apartadoId: 'tabla' }, 'fechas-umbral': { screenItemId: 'saas-dates', apartadoId: 'tabla' }, 'frases-umbral': { screenItemId: 'saas-phrases', apartadoId: 'tabla' }, 'consejos-umbral': { screenItemId: 'saas-tips', apartadoId: 'tabla' }, 'frases-catalogo-umbral': { screenItemId: 'saas-frases-catalog', apartadoId: 'tabla' }, 'frases-autores-umbral': { screenItemId: 'saas-frases-authors', apartadoId: 'tabla' }, 'espacios-mi-cartera': { screenItemId: 'saas-spaces', apartadoId: 'tabla' }, 'notas-mi-cartera': { screenItemId: 'saas-notes', apartadoId: 'tabla' }, 'conecta-mi-cartera': { screenItemId: 'saas-connect', apartadoId: 'tabla' }, 'conecta-reportes': { screenItemId: 'saas-connect', apartadoId: 'reportes' }, 'finanzas-mi-cartera': { screenItemId: 'saas-finance', apartadoId: 'tabla' }, 'lista-precios': { screenItemId: 'saas-prices', apartadoId: 'tabla' }, 'prestamos-aliados': { screenItemId: 'saas-loans', apartadoId: 'aliados' }, 'prestamos-solicitudes': { screenItemId: 'saas-loans', apartadoId: 'solicitudes' }, 'prestamos-prestamos': { screenItemId: 'saas-loans', apartadoId: 'prestamos' }, 'prestamos-pagos': { screenItemId: 'saas-loans', apartadoId: 'pagos' },
     'implementaciones-saas': { screenItemId: 'saas-implementations', apartadoId: 'tabla' },
     'apps-clientes-saas': { screenItemId: 'saas-client-logins', apartadoId: 'tabla' },
     'admin-nuestros-respaldos': { screenItemId: 'saas-backups', apartadoId: 'tabla' },
@@ -12772,8 +12772,9 @@ function applySavedSearch(tableId, search) {
 }
 
 // ---- Vistas favoritas (Configuración de Botones, parte 2; Daniel, 2026-12-01) ----------------------------------------------------------------------------------------------------------------
-// Una vista = UNA PANTALLA con sus FILTROS en específico (y, si la persona quiere, su acomodo y el centro de costos que tenía elegido), lista con un clic. Es de una persona y son hasta 12 (user_favorite_views).
-// Se guarda desde el menú Búsqueda de cualquier tabla («★ Guardar esta vista»); sale en la barra «Mis vistas» (bajo la barra de arriba) y en el menú Búsqueda de esa misma tabla; se ordena y se quita en «Todos mis botones › Vistas favoritas».
+// Una vista = UNA PANTALLA con sus FILTROS en específico (y, si la persona quiere, su acomodo y el centro de costos que tenía elegido), lista con un clic; o una PANTALLA completa sin filtros (tableKey ''). Es de una persona y son hasta 500 (antes 12) (user_favorite_views).
+// Se guarda desde el menú Búsqueda de cualquier tabla («★ Guardar esta vista») o desde el icono Marcadores («★ Guardar esta pantalla»); sale en la barra «Mis vistas» (bajo la barra de arriba, las que tienen filtros) y en el menú Búsqueda de esa misma tabla;
+// se ordena, se renombra y se quita en el icono Marcadores › «Mis favoritos» › Editar (Daniel, 2026-12-23: ya no hay pestaña «Vistas favoritas» en «Todos mis botones»).
 const FAV_PENDING_KEY = 'sgn_pending_view';
 let favoriteViews = null; // las vistas de esta persona (se leen una vez por pantalla)
 let favoriteViewsLoading = null;
@@ -12826,6 +12827,8 @@ function favoriteContextDiffers(view) {
 // Un clic en una vista: si ya estás en esa pantalla (y el centro de costos es el mismo) se aplica al momento; si no, se abre la pantalla y ella la aplica al cargar (maybeApplyPendingView).
 function openFavoriteView(view) {
     const here = view.href === currentViewHref();
+    // una pantalla completa (sin tabla ni filtros): solo se abre; si ya estás en ella, se cierra el desplegable
+    if (!view.tableKey) { if (here) closeAllTopBarDropdowns(); else location.href = view.href; return; }
     if (here && !favoriteContextDiffers(view) && applyFavoriteView(view)) { closeAllTopBarDropdowns(); return; }
     try { sessionStorage.setItem(FAV_PENDING_KEY, JSON.stringify(view)); } catch { /* sin almacenamiento: la pantalla abre sin los filtros */ }
     if (here) location.reload(); else location.href = view.href;
@@ -12891,14 +12894,16 @@ function closeFavoriteSaveForm() {
     favoriteSaveOverlay.remove();
     favoriteSaveOverlay = null;
 }
+// tableId null = una pantalla SIN tabla (o una que no tiene nada que filtrar): se guarda la pantalla sola, solo con su nombre (Marcadores › «★ Guardar esta pantalla»).
 function openFavoriteSaveForm(tableId) {
-    if (favoriteSaveOverlay || !dataTableColumnState.get(tableId)) return;
-    const snapshot = collectCurrentFilterSnapshot(tableId);
-    const summary = summarizeSavedSearch(tableId, snapshot);
-    const activeLayout = getActiveSavedLayout(tableId);
-    const customLayout = !!activeLayout || localStorage.getItem(dataTableConfigStorageKey(tableId)) != null;
+    const screenOnly = !tableId;
+    if (favoriteSaveOverlay || (!screenOnly && !dataTableColumnState.get(tableId))) return;
+    const snapshot = screenOnly ? null : collectCurrentFilterSnapshot(tableId);
+    const summary = screenOnly ? '' : summarizeSavedSearch(tableId, snapshot);
+    const activeLayout = screenOnly ? null : getActiveSavedLayout(tableId);
+    const customLayout = !screenOnly && (!!activeLayout || localStorage.getItem(dataTableConfigStorageKey(tableId)) != null);
     const layoutName = activeLayout ? activeLayout.name : t('main.layoutMineName');
-    const hasCenters = !!sidebarCostCenters.length;
+    const hasCenters = !screenOnly && !!sidebarCostCenters.length;
     const centersLabel = selectedCostCenterIds === 'all' ? t('sidebar.costCentersAll') : sidebarCostCenters.filter((cc) => isCostCenterSelected(cc.id)).map((cc) => cc.code).join(', ');
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay fav-save-overlay';
@@ -12908,7 +12913,7 @@ function openFavoriteSaveForm(tableId) {
     panel.setAttribute('aria-modal', 'true');
     panel.dataset.helpKey = 'favSaveForm';
     const title = document.createElement('h3');
-    title.textContent = `★ ${t('main.favSave')}`;
+    title.textContent = `★ ${t(screenOnly ? 'main.bmSaveBtn' : 'main.favSave')}`;
     const screen = document.createElement('p');
     screen.className = 'admin-hint';
     screen.textContent = currentScreenLabel();
@@ -12949,11 +12954,16 @@ function openFavoriteSaveForm(tableId) {
     cancel.className = 'btn btn-secondary';
     cancel.textContent = t('admin.cancel');
     actions.append(save, cancel);
-    panel.append(title, screen, nameLabel,
-        option('fav-save-filters', t('main.favInclFilters'), summary || t('main.favNoFilters'), !!summary, !summary),
-        option('fav-save-layout', t('main.favInclLayout'), customLayout ? layoutName : t('main.favLayoutOriginal'), customLayout, !customLayout),
-        ...(hasCenters ? [option('fav-save-context', t('main.favInclContext'), centersLabel, false, false)] : []),
-        error, actions);
+    if (screenOnly) {
+        nameInput.value = currentScreenLabel().slice(0, 80);
+        panel.append(title, screen, nameLabel, error, actions);
+    } else {
+        panel.append(title, screen, nameLabel,
+            option('fav-save-filters', t('main.favInclFilters'), summary || t('main.favNoFilters'), !!summary, !summary),
+            option('fav-save-layout', t('main.favInclLayout'), customLayout ? layoutName : t('main.favLayoutOriginal'), customLayout, !customLayout),
+            ...(hasCenters ? [option('fav-save-context', t('main.favInclContext'), centersLabel, false, false)] : []),
+            error, actions);
+    }
     overlay.appendChild(panel);
     document.body.appendChild(overlay);
     favoriteSaveOverlay = overlay;
@@ -12963,10 +12973,31 @@ function openFavoriteSaveForm(tableId) {
     overlay.addEventListener('mousedown', (event) => { if (event.target === overlay) closeFavoriteSaveForm(); });
     cancel.addEventListener('click', closeFavoriteSaveForm);
     nameInput.focus();
+    if (screenOnly) nameInput.select();
     const fail = (key) => { error.textContent = t(key); error.hidden = false; save.disabled = false; };
     save.addEventListener('click', async () => {
         const name = nameInput.value.trim();
         if (!name) { fail('main.favNameRequired'); nameInput.focus(); return; }
+        if (screenOnly) {
+            save.disabled = true;
+            error.hidden = true;
+            try {
+                const res = await fetch(`${API_BASE}/me/favorite-views`, {
+                    method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, href: currentViewHref(), tableKey: '', screenLabel: currentScreenLabel(), onBar: false }),
+                });
+                const body = await res.json().catch(() => ({}));
+                if (res.status === 409) { fail('main.favMax'); return; }
+                if (!res.ok) { fail(body.code === 'NAME' ? 'main.favNameRequired' : 'admin.saveError'); return; }
+                favoriteViews = body.views || [];
+                renderFavoriteViewsBar();
+                closeFavoriteSaveForm();
+                showToast(t(body.existing ? 'main.bmAlready' : 'main.bmAdded', { name }), body.existing ? 'info' : 'success');
+            } catch {
+                fail('admin.saveError');
+            }
+            return;
+        }
         const includeFilters = panel.querySelector('#fav-save-filters').checked;
         const includeLayout = panel.querySelector('#fav-save-layout').checked;
         const includeContext = hasCenters && panel.querySelector('#fav-save-context').checked;
@@ -15453,7 +15484,6 @@ const HELP_CONTENT_KEYS = {
     'button-config-size-btn': 'uiScaleDefault',
     'button-config-all-btn': 'mbMenu',
     'push-settings-menu-btn': 'pushOpen',
-    'button-config-favs-btn': 'favMenu',
     'settings-btn': 'settings',
     'user-info-btn': 'userInfo',
     'business-profile-btn': 'businessProfile',
@@ -18085,6 +18115,408 @@ if (document.getElementById('notifications-menu')) {
     }
 }
 
+// --- Marcadores: «Mis accesos» (Daniel, 2026-12-23: la propuesta B de «Mis botones») ---------------------------------------------------------------------------------------------------------------
+// El icono Marcadores de la barra de arriba abre un desplegable con dos listas: «Los que más uso» (las 5 pantallas que más abre esta persona en los últimos 30 días; solo suyas, se cuentan en user_screen_visits) y
+// «Mis favoritos» (las pantallas que ella guardó, sin tope práctico; con buscador si son muchas y «Editar» para ordenar, renombrar o quitar). Al pie, «★ Guardar esta pantalla» (con los filtros que tenga puestos).
+const SCREEN_VISIT_SEEN_KEY = 'sgn_screen_visits_seen'; // por pantalla, la última vez que se avisó (el servidor también cuenta una sola visita por pantalla cada 10 minutos)
+const SCREEN_VISIT_SKIP = new Set(['Inicio-en.html', 'MisBotones.html', 'Login.html', 'index.html']);
+const SCREEN_VISIT_GAP_MS = 10 * 60 * 1000;
+function noteScreenVisit() {
+    const file = currentPageFile();
+    if (!/\.html$/.test(file) || location.search || SCREEN_VISIT_SKIP.has(file)) return;
+    let seen = {};
+    try { seen = JSON.parse(sessionStorage.getItem(SCREEN_VISIT_SEEN_KEY) || '{}') || {}; } catch { seen = {}; }
+    if (seen[file] && Date.now() - seen[file] < SCREEN_VISIT_GAP_MS) return;
+    seen[file] = Date.now();
+    try { sessionStorage.setItem(SCREEN_VISIT_SEEN_KEY, JSON.stringify(seen)); } catch { /* sin almacenamiento: el servidor igual cuenta una cada 10 minutos */ }
+    const crumbs = computeBreadcrumbBase().slice(1).map((c) => String(c.label || '').trim()).filter(Boolean);
+    fetch(`${API_BASE}/me/screen-visits`, {
+        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ href: file, screenLabel: currentScreenLabel(), pathLabel: crumbs.slice(0, -1).join(' › ') }),
+    }).catch(() => { /* sin red: esta visita no se cuenta y no pasa nada */ });
+}
+
+let bookmarksTop = null; // «Los que más uso» (null = todavía no se pide; se vuelve a pedir cada vez que se abre)
+const bmState = { editing: false, query: '', confirmId: null, renamingId: null };
+const bmNorm = (text) => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// El nombre de una pantalla en el idioma de AHORA (lo guardado se escribió con el del momento): sale del menú, si ahí está; si no, lo que se guardó.
+function bmScreenInfo(href, storedLabel, storedPath) {
+    const file = String(href || '').split(/[?#]/)[0];
+    let crumbs = null;
+    try {
+        const mainItems = menuData?.sections?.find((sec) => sec.id === 'main')?.items || [];
+        const trail = findHrefTrail(mainItems, file);
+        crumbs = trail ? trail.map(crumbFromItem) : findAreaCategoryTrail(file);
+    } catch { crumbs = null; }
+    const labels = (crumbs || []).map((c) => String(c.label || '').trim()).filter(Boolean);
+    if (!labels.length) return { label: storedLabel || file.replace(/\.html$/, ''), path: storedPath || '' };
+    return { label: labels[labels.length - 1], path: labels.slice(0, -1).join(' › ') };
+}
+const bmFavFor = (href) => (favoriteViews || []).find((v) => !v.tableKey && v.href === href) || null; // la pantalla completa (sin filtros) que ya es favorita
+const bookmarksOpen = () => !!document.querySelector('#bookmarks-menu.open');
+function closeBookmarksMenu() {
+    document.querySelectorAll('#bookmarks-menu').forEach((menu) => menu.classList.remove('open'));
+    document.querySelectorAll('#bookmarks-btn').forEach((btn) => btn.setAttribute('aria-expanded', 'false'));
+    bmState.editing = false; bmState.query = ''; bmState.confirmId = null; bmState.renamingId = null;
+}
+registerTopBarDropdown(closeBookmarksMenu);
+
+function bmEl(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null && text !== '') node.textContent = text;
+    return node;
+}
+function bmIcon(icon) {
+    const node = bmEl('i', `bx ${icon} bm-i`);
+    node.setAttribute('aria-hidden', 'true');
+    return node;
+}
+// renglón de dos líneas: el nombre arriba y, si hay, lo que lo explica abajo
+function bmTxt(name, detail) {
+    const box = bmEl('span', 'bm-txt');
+    box.appendChild(bmEl('b', '', name));
+    if (detail) box.appendChild(bmEl('small', '', detail));
+    return box;
+}
+function bmIconButton(icon, label, onClick, extraClass = '') {
+    const btn = bmEl('button', `bm-ico${extraClass ? ` ${extraClass}` : ''}`);
+    btn.type = 'button';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    btn.appendChild(bmIcon(icon));
+    btn.addEventListener('click', (event) => { event.stopPropagation(); onClick(btn); });
+    return btn;
+}
+async function bmFavCall(method, path, body) {
+    const res = await fetch(`${API_BASE}/me/favorite-views${path}`, {
+        method, credentials: 'include',
+        ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
+    });
+    const data = await res.json().catch(() => ({}));
+    return { res, data };
+}
+async function bmFetchTop() {
+    try {
+        const res = await fetch(`${API_BASE}/me/screen-visits`, { credentials: 'include', cache: 'no-store' });
+        bookmarksTop = res.ok ? ((await res.json()).top || []) : (bookmarksTop || []);
+    } catch { bookmarksTop = bookmarksTop || []; }
+}
+// Lo que cambió en los favoritos (guardar, quitar, ordenar, renombrar): se actualiza la barra «Mis vistas» y este desplegable
+function bmApply(views) {
+    favoriteViews = Array.isArray(views) ? views : (favoriteViews || []);
+    renderFavoriteViewsBar();
+    if (bookmarksOpen()) renderBookmarksMenu();
+}
+const bmFail = () => showToast(t('admin.saveError'), 'error');
+
+// La ★ de «Los que más uso»: guarda esa pantalla (completa, sin filtros) como favorita, o la quita si ya lo es.
+async function bmToggleScreenFavorite(item, starBtn) {
+    starBtn.disabled = true;
+    const label = bmScreenInfo(item.href, item.screenLabel, '').label;
+    try {
+        const fav = bmFavFor(item.href);
+        if (fav) {
+            const { res, data } = await bmFavCall('DELETE', `/${fav.id}`);
+            if (!res.ok) { bmFail(); starBtn.disabled = false; return; }
+            bmApply(data.views);
+            showToast(t('main.bmRemoved', { name: fav.name }), 'info');
+        } else {
+            const { res, data } = await bmFavCall('POST', '', { name: label.slice(0, 80), href: item.href, tableKey: '', screenLabel: label, onBar: false });
+            if (res.status === 409) { showToast(t('main.favMax'), 'error'); starBtn.disabled = false; return; }
+            if (!res.ok) { bmFail(); starBtn.disabled = false; return; }
+            bmApply(data.views);
+            showToast(t('main.bmAdded', { name: label }), 'success');
+        }
+    } catch { bmFail(); starBtn.disabled = false; }
+}
+async function bmClearTop() {
+    try {
+        const res = await fetch(`${API_BASE}/me/screen-visits`, { method: 'DELETE', credentials: 'include' });
+        if (!res.ok) { bmFail(); return; }
+        bookmarksTop = [];
+        try { sessionStorage.removeItem(SCREEN_VISIT_SEEN_KEY); } catch { /* ignore */ }
+        renderBookmarksMenu();
+        showToast(t('main.bmCleared'), 'success');
+    } catch { bmFail(); }
+}
+
+function bmTopSection() {
+    const sec = bmEl('section', 'bm-sec');
+    sec.dataset.helpKey = 'bmTop';
+    const head = bmEl('h4', 'bm-h');
+    head.append(bmEl('span', '', t('main.bmTopTitle')), bmEl('small', '', t('main.bmTopDays', { n: 30 })));
+    sec.appendChild(head);
+    if (bookmarksTop === null) { sec.appendChild(bmEl('p', 'bm-empty', t('main.bmLoading'))); return sec; }
+    if (!bookmarksTop.length) { sec.appendChild(bmEl('p', 'bm-empty', t('main.bmTopEmpty'))); return sec; }
+    const list = bmEl('ul', 'bm-list');
+    bookmarksTop.forEach((item) => {
+        const fav = bmFavFor(item.href);
+        const row = bmEl('li', 'bm-row');
+        const info = bmScreenInfo(item.href, item.screenLabel, item.pathLabel);
+        const go = bmEl('a', 'bm-go');
+        go.href = item.href;
+        go.append(bmIcon('bx-window-alt'), bmTxt(info.label, [info.path, t(item.count === 1 ? 'main.bmTimesOne' : 'main.bmTimes', { n: item.count })].filter(Boolean).join(' · ')));
+        go.addEventListener('click', (event) => { if (item.href === currentPageFile() && !location.search) { event.preventDefault(); closeBookmarksMenu(); } });
+        const star = bmEl('button', `bm-star${fav ? ' on' : ''}`);
+        star.type = 'button';
+        star.dataset.helpKey = 'bmStar';
+        star.setAttribute('aria-pressed', String(!!fav));
+        star.title = fav ? t('main.bmStarOff') : t('main.bmStarOn');
+        star.setAttribute('aria-label', star.title);
+        star.appendChild(bmIcon(fav ? 'bxs-star' : 'bx-star'));
+        star.addEventListener('click', (event) => { event.stopPropagation(); bmToggleScreenFavorite(item, star); });
+        row.append(go, star);
+        list.appendChild(row);
+    });
+    sec.appendChild(list);
+    const clear = bmEl('button', 'bm-link', t('main.bmClear'));
+    clear.type = 'button';
+    clear.dataset.helpKey = 'bmClear';
+    clear.addEventListener('click', (event) => { event.stopPropagation(); bmClearTop(); });
+    sec.appendChild(clear);
+    return sec;
+}
+
+async function bmMove(view, delta, shown) {
+    const at = shown.findIndex((v) => v.id === view.id);
+    const other = shown[at + delta];
+    if (!other) return;
+    const ids = (favoriteViews || []).map((v) => v.id);
+    const a = ids.indexOf(view.id);
+    const b = ids.indexOf(other.id);
+    [ids[a], ids[b]] = [ids[b], ids[a]];
+    try {
+        const { res, data } = await bmFavCall('PUT', '/order', { order: ids });
+        if (!res.ok) { bmFail(); return; }
+        bmApply(data.views);
+    } catch { bmFail(); }
+}
+async function bmRename(view, name) {
+    bmState.renamingId = null;
+    const clean = String(name || '').trim().slice(0, 80);
+    if (!clean || clean === view.name) { renderBookmarksMenu(); return; }
+    try {
+        const { res, data } = await bmFavCall('PUT', `/${view.id}`, { name: clean });
+        if (!res.ok) { bmFail(); renderBookmarksMenu(); return; }
+        bmApply(data.views);
+        showToast(t('main.bmRenamed'), 'success');
+    } catch { bmFail(); renderBookmarksMenu(); }
+}
+async function bmToggleBar(view) {
+    try {
+        const { res, data } = await bmFavCall('PUT', `/${view.id}`, { onBar: !view.onBar });
+        if (!res.ok) { bmFail(); return; }
+        bmApply(data.views);
+    } catch { bmFail(); }
+}
+async function bmRemove(view) {
+    // dos pasos para no borrar por un clic de más: el primero pide confirmar (3 segundos), el segundo quita
+    if (bmState.confirmId !== view.id) {
+        bmState.confirmId = view.id;
+        renderBookmarksMenu();
+        setTimeout(() => { if (bmState.confirmId === view.id) { bmState.confirmId = null; if (bookmarksOpen()) renderBookmarksMenu(); } }, 3000);
+        return;
+    }
+    bmState.confirmId = null;
+    try {
+        const { res, data } = await bmFavCall('DELETE', `/${view.id}`);
+        if (!res.ok) { bmFail(); return; }
+        bmApply(data.views);
+        showToast(t('main.bmRemoved', { name: view.name }), 'info');
+    } catch { bmFail(); }
+}
+
+function bmFavRow(view, shown) {
+    const filtered = !!view.tableKey;
+    const row = bmEl('li', `bm-row${bmState.editing ? ' editing' : ''}`);
+    row.dataset.viewId = String(view.id);
+    const screenName = bmScreenInfo(view.href, view.screenLabel, '').label;
+    const detail = filtered ? [screenName, favoriteViewSummary(view)].filter(Boolean).join(' · ') : (screenName && screenName !== view.name ? screenName : '');
+    if (!bmState.editing) {
+        const go = filtered ? bmEl('button', 'bm-go') : bmEl('a', 'bm-go');
+        if (filtered) go.type = 'button'; else go.href = view.href;
+        go.title = [view.name, detail].filter(Boolean).join(' · ');
+        go.append(bmIcon(filtered ? 'bx-filter-alt' : 'bxs-star'), bmTxt(view.name, detail));
+        go.addEventListener('click', (event) => {
+            if (filtered) { closeBookmarksMenu(); openFavoriteView(view); return; }
+            if (view.href === currentViewHref()) { event.preventDefault(); closeBookmarksMenu(); }
+        });
+        row.appendChild(go);
+        return row;
+    }
+    // «Editar»: ordenar (↑ ↓), renombrar (✎), mostrar en la barra «Mis vistas» y quitar (✕, con confirmación)
+    const body = bmEl('div', 'bm-edit-body');
+    if (bmState.renamingId === view.id) {
+        const input = bmEl('input', 'bm-rename');
+        input.type = 'text';
+        input.maxLength = 80;
+        input.value = view.name;
+        input.setAttribute('aria-label', t('main.bmRename'));
+        input.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') { event.preventDefault(); bmRename(view, input.value); }
+            if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); bmState.renamingId = null; renderBookmarksMenu(); }
+        });
+        input.addEventListener('blur', () => { if (bmState.renamingId === view.id) bmRename(view, input.value); });
+        body.append(bmIcon(filtered ? 'bx-filter-alt' : 'bxs-star'), input);
+        setTimeout(() => { input.focus(); input.select(); }, 0);
+    } else {
+        body.append(bmIcon(filtered ? 'bx-filter-alt' : 'bxs-star'), bmTxt(view.name, detail));
+    }
+    const at = shown.findIndex((v) => v.id === view.id);
+    const ctl = bmEl('span', 'bm-ctl');
+    const up = bmIconButton('bx-up-arrow-alt', t('main.bmUp'), () => bmMove(view, -1, shown));
+    up.disabled = at <= 0;
+    const down = bmIconButton('bx-down-arrow-alt', t('main.bmDown'), () => bmMove(view, 1, shown));
+    down.disabled = at >= shown.length - 1;
+    up.dataset.helpKey = 'bmMove'; down.dataset.helpKey = 'bmMove';
+    const rename = bmIconButton('bx-pencil', t('main.bmRename'), () => { bmState.renamingId = view.id; renderBookmarksMenu(); });
+    rename.dataset.helpKey = 'bmRename';
+    const bar = bmEl('button', `bm-bar${view.onBar ? ' on' : ''}`, t('main.bmOnBar'));
+    bar.type = 'button';
+    bar.dataset.helpKey = 'bmBar';
+    bar.setAttribute('aria-pressed', String(!!view.onBar));
+    bar.title = t(view.onBar ? 'main.bmOnBarOff' : 'main.bmOnBarOn');
+    bar.addEventListener('click', (event) => { event.stopPropagation(); bmToggleBar(view); });
+    const ask = bmState.confirmId === view.id;
+    const remove = ask ? bmEl('button', 'bm-ask', t('main.bmRemoveAsk')) : bmIconButton('bx-x', t('main.bmRemove'), () => bmRemove(view), 'bm-x');
+    if (ask) { remove.type = 'button'; remove.addEventListener('click', (event) => { event.stopPropagation(); bmRemove(view); }); }
+    remove.dataset.helpKey = 'bmRemove';
+    ctl.append(up, down, rename, bar, remove);
+    row.append(body, ctl);
+    return row;
+}
+
+function bmFavsSection() {
+    const sec = bmEl('section', 'bm-sec');
+    sec.dataset.helpKey = 'bmFavs';
+    const list = favoriteViews || [];
+    const head = bmEl('h4', 'bm-h');
+    head.appendChild(bmEl('span', '', `${t('main.bmFavsTitle')}${list.length ? ` (${list.length})` : ''}`));
+    if (list.length) {
+        const edit = bmEl('button', 'bm-edit', t(bmState.editing ? 'main.bmDone' : 'main.bmEdit'));
+        edit.type = 'button';
+        edit.dataset.helpKey = 'bmEdit';
+        edit.setAttribute('aria-pressed', String(bmState.editing));
+        edit.addEventListener('click', (event) => { event.stopPropagation(); bmState.editing = !bmState.editing; bmState.confirmId = null; bmState.renamingId = null; renderBookmarksMenu(); });
+        head.appendChild(edit);
+    }
+    sec.appendChild(head);
+    if (!list.length) { sec.appendChild(bmEl('p', 'bm-empty', t('main.bmFavsEmpty'))); return sec; }
+    if (list.length > 6) {
+        const search = bmEl('label', 'bm-search');
+        search.dataset.helpKey = 'bmSearch';
+        const input = bmEl('input', 'bm-search-input');
+        input.type = 'search';
+        input.value = bmState.query;
+        input.placeholder = t('main.bmSearch');
+        input.setAttribute('aria-label', t('main.bmSearch'));
+        input.addEventListener('input', () => { bmState.query = input.value; renderBookmarksMenu(); });
+        input.addEventListener('keydown', (event) => { if (event.key === 'Escape' && input.value) { event.stopPropagation(); bmState.query = ''; renderBookmarksMenu(); } });
+        search.append(bmIcon('bx-search'), input);
+        sec.appendChild(search);
+    }
+    const q = bmNorm(bmState.query.trim());
+    const shown = q ? list.filter((v) => bmNorm(`${v.name} ${v.screenLabel}`).includes(q)) : list;
+    if (!shown.length) { sec.appendChild(bmEl('p', 'bm-empty', t('main.bmNoMatch'))); return sec; }
+    const ul = bmEl('ul', 'bm-list');
+    shown.forEach((view) => ul.appendChild(bmFavRow(view, shown)));
+    sec.appendChild(ul);
+    return sec;
+}
+
+// La tabla que se guarda con «★ Guardar esta pantalla»: la que tiene filtros puestos; si ninguna, la primera. null = esta pantalla no tiene tablas (se guarda la pantalla sola).
+function bmPickTable() {
+    const ids = [...dataTableColumnState.keys()];
+    if (!ids.length) return null;
+    const withFilter = ids.find((id) => { try { return !!summarizeSavedSearch(id, collectCurrentFilterSnapshot(id)); } catch { return false; } });
+    return withFilter || ids[0];
+}
+function bmFooter() {
+    const foot = bmEl('div', 'bm-foot');
+    const tableId = bmPickTable();
+    let summary = '';
+    if (tableId) { try { summary = summarizeSavedSearch(tableId, collectCurrentFilterSnapshot(tableId)) || ''; } catch { summary = ''; } }
+    const already = !tableId && !!bmFavFor(currentViewHref());
+    const btn = bmEl('button', 'bm-save');
+    btn.type = 'button';
+    btn.dataset.helpKey = 'bmSave';
+    btn.disabled = already;
+    const text = bmEl('span', 'bm-save-text');
+    text.append(bmEl('b', '', already ? `★ ${t('main.bmSaved')}` : `★ ${t('main.bmSaveBtn')}`), bmEl('small', '', already ? currentScreenLabel() : t(summary ? 'main.bmSaveFilters' : (tableId ? 'main.bmSaveTable' : 'main.bmSaveScreen'))));
+    btn.appendChild(text);
+    btn.addEventListener('click', (event) => { event.stopPropagation(); closeBookmarksMenu(); openFavoriteSaveForm(tableId); });
+    foot.appendChild(btn);
+    return foot;
+}
+
+// En pantalla angosta los iconos de la barra se juntan en una columna a la derecha y el desplegable (alineado a su borde derecho) se salía por la izquierda: se recorre para que quepa y se le da el alto que queda hasta abajo.
+function bmFitDropdown() {
+    const dropdown = document.querySelector('#bookmarks-menu .bm-dropdown');
+    if (!dropdown || !bookmarksOpen()) return;
+    dropdown.style.right = '';
+    dropdown.style.maxHeight = '';
+    const rect = dropdown.getBoundingClientRect();
+    const margin = 8;
+    if (rect.left < margin) dropdown.style.right = `${rect.left - margin}px`; // negativo = se mueve a la derecha
+    dropdown.style.maxHeight = `${Math.max(240, Math.min(window.innerHeight - rect.top - margin, 576))}px`;
+}
+window.addEventListener('resize', () => bmFitDropdown());
+function renderBookmarksMenu() {
+    const dropdown = document.querySelector('#bookmarks-menu .bm-dropdown');
+    if (!dropdown) return;
+    const keepScroll = dropdown.querySelector('.bm-scroll')?.scrollTop || 0;
+    const hadSearchFocus = !!document.activeElement?.classList?.contains('bm-search-input');
+    dropdown.replaceChildren();
+    dropdown.dataset.helpKey = 'bmMenu';
+    const head = bmEl('div', 'bm-head');
+    head.append(bmEl('b', '', t('main.bmTitle')), bmEl('small', '', t('main.bmSub')));
+    const scroll = bmEl('div', 'bm-scroll');
+    scroll.append(bmTopSection(), bmFavsSection());
+    dropdown.append(head, scroll, bmFooter());
+    scroll.scrollTop = keepScroll;
+    if (hadSearchFocus) {
+        const input = dropdown.querySelector('.bm-search-input');
+        if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+    }
+}
+
+document.querySelectorAll('.top-bar-actions-list').forEach((container) => {
+    const btn = container.querySelector('#bookmarks-btn');
+    if (!btn || btn.dataset.dropdownMounted) return;
+    btn.dataset.dropdownMounted = '1';
+    const wrapper = document.createElement('div');
+    wrapper.className = 'user-info-menu bookmarks-menu';
+    wrapper.id = 'bookmarks-menu';
+    btn.replaceWith(wrapper);
+    wrapper.appendChild(btn);
+    btn.setAttribute('aria-haspopup', 'true');
+    btn.setAttribute('aria-expanded', 'false');
+    const dropdown = document.createElement('div');
+    dropdown.className = 'user-info-dropdown bm-dropdown';
+    wrapper.appendChild(dropdown);
+    btn.addEventListener('click', async (event) => {
+        event.stopPropagation();
+        const wasOpen = wrapper.classList.contains('open');
+        closeAllTopBarDropdowns('topBarActions');
+        if (wasOpen) return;
+        wrapper.classList.add('open');
+        btn.setAttribute('aria-expanded', 'true');
+        renderBookmarksMenu();
+        bmFitDropdown();
+        await Promise.all([loadFavoriteViews(true), bmFetchTop()]);
+        if (bookmarksOpen()) renderBookmarksMenu();
+    });
+});
+// Un clic dentro del desplegable lo vuelve a dibujar (el elemento que se tocó ya no está): por eso se mira la ruta del clic, no el elemento
+document.addEventListener('click', (event) => {
+    const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+    if (!path.some((node) => node && node.id === 'bookmarks-menu')) closeBookmarksMenu();
+});
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && bookmarksOpen()) { closeBookmarksMenu(); document.getElementById('bookmarks-btn')?.focus(); }
+});
+
 // --- Sidebar search: live-filters the menu items actually rendered right
 // now (respecting the current department filter, role-based sidebar, and
 // language) instead of a separate hardcoded index, so results always match
@@ -19017,7 +19449,7 @@ const TOP_BAR_BUTTONS = [
     { moduleKey: 'planes-trabajo', elementId: 'work-plans-btn', noContract: true, check: () => hasMainButtonPermission('planes-trabajo') },
     { moduleKey: 'equipo-trabajo', elementId: 'team-work-btn', noContract: true, check: () => hasMainButtonPermission('equipo-trabajo') },
     { moduleKey: 'fechas-especiales', elementId: 'special-dates-btn', noContract: true, check: () => hasMainButtonPermission('fechas-especiales') },
-    { moduleKey: 'btn-marcadores', elementId: 'bookmarks-btn', check: () => hasMainButtonPermission('btn-marcadores') },
+    { moduleKey: 'btn-marcadores', elementId: 'bookmarks-menu', check: () => hasMainButtonPermission('btn-marcadores') },
     { moduleKey: 'btn-configuracion', elementId: 'settings-menu', check: hasSettingsAccess },
     { moduleKey: 'btn-datos-usuario', elementId: 'user-info-menu', check: () => hasMainButtonPermission('btn-datos-usuario') },
     { moduleKey: 'btn-datos-usuario-negocio', elementId: 'business-profile-menu', check: () => hasMainButtonPermission('btn-datos-usuario-negocio') },
@@ -19079,7 +19511,7 @@ const SAAS_NAV_ICON_GATES = {
     'messages-btn': 'saas-nav-messages',
     'chatbot-btn': 'saas-nav-chatbot',
     'notifications-menu': 'saas-nav-notifications',
-    'bookmarks-btn': 'saas-nav-bookmarks',
+    'bookmarks-menu': 'saas-nav-bookmarks',
     'ui-scale-menu': 'saas-nav-ui-scale',
     'settings-menu': 'saas-nav-settings',
     'user-info-menu': 'saas-nav-user',
@@ -19401,11 +19833,7 @@ document.querySelectorAll('#button-config-submenu').forEach((submenu) => {
     li.setAttribute('role', 'none');
     li.innerHTML = '<a href="MisBotones.html" role="menuitem" id="button-config-all-btn"><i class="bx bx-plus" aria-hidden="true"></i><span data-i18n="main.mbMenu">All my buttons…</span></a>';
     submenu.appendChild(li);
-    // «★ Mis vistas favoritas…»: las pantallas con sus filtros (Todos mis botones › Vistas favoritas)
-    const favLi = document.createElement('li');
-    favLi.setAttribute('role', 'none');
-    favLi.innerHTML = '<a href="MisBotones.html#vistas" role="menuitem" id="button-config-favs-btn"><i class="bx bx-star" aria-hidden="true"></i><span data-i18n="main.favMenu">My favorite views…</span></a>';
-    submenu.appendChild(favLi);
+    // (Daniel, 2026-12-23: «★ Mis vistas favoritas…» ya no vive aquí: los favoritos y «Los que más uso» están en el icono Marcadores de la barra de arriba.)
 });
 document.getElementById('button-config-size-btn')?.addEventListener('click', (event) => {
     event.stopPropagation();
@@ -20677,6 +21105,7 @@ async function initDashboard(options = {}) {
             if (pendingEntryAsks.length) setTimeout(runEntryAsks, 250); // lo que programó como «Preguntar» al entrar
             if (pendingButtonNotice) setTimeout(showButtonNotice, 600); // lo que su compañía cambió en sus botones (una sola vez)
             loadFavoriteViews().then(renderFavoriteViewsBar); // la barra «Mis vistas»
+            setTimeout(noteScreenVisit, 1500); // cuenta esta visita para «Los que más uso» del icono Marcadores
             watchSupportRecording(); // la barra «Grabando» mientras la ventana de la grabadora graba
             refreshButtonModesCache(); // lo programado en Todos mis botones (Descargar, Crear) al día
             setTimeout(maybeStartScreenTour, 200); // el recorrido por dentro de las pantallas, si hay uno pendiente para esta
