@@ -470,6 +470,7 @@ window.MiInv = function MiInv(H) {
     let QK = null; // mi-inv-quick.js (si cargó): «Gasto rápido» y «Por completar»; se arma al final de este archivo
     let DOCS = null; // mi-inv-docs.js (si cargó): los documentos de cada gasto (tickets, factura PDF, XML y fotos); se arma al final de este archivo
     let PJ = null; // mi-inv-proj.js (si cargó): proyectos, viajes, empresas y reembolsos; se arma al final de este archivo
+    let QR = null; // mi-inv-qr.js (si cargó): «Facturar un ticket con QR» y «Buscar un comercio» (pieza 4, comercios con SGN); se arma al final de este archivo
     let TEAM = null; // mi-inv-team.js (si cargó): «Mi empresa y mi equipo» (pieza 5, Facturas del equipo: la empresa invita a compartir viáticos); se arma al final de este archivo
     let WA = null; // mi-inv-wa.js (si cargó): «Pedir por WhatsApp» (abrir WhatsApp con el mensaje listo y, apagado, que SGN lo mande); se arma al final de este archivo
     const person = () => H.person();
@@ -623,8 +624,12 @@ window.MiInv = function MiInv(H) {
         if (sent) { H.toast(T('i_sync_done', { n: sent })); if (S.view === 'inv') await reloadData(true); }
         else repaint();
     }
-    function afterMe() { if (visible()) { loadQueue(); if (I.queue.items.length) sync(); if (DOCS) DOCS.start(); } }
-    function reset() { if (TEAM) TEAM.reset(); if (BIZ) BIZ.reset(); if (PJ) PJ.reset(); if (QK) QK.reset(); if (DOCS) DOCS.reset(); if (WA) WA.reset(); I.scope = 'all'; I.scopeEnt = 0; I.backTo = ''; I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; if (CH) CH.reset(); }
+    function afterMe() {
+        if (visible()) { loadQueue(); if (I.queue.items.length) sync(); if (DOCS) DOCS.start(); }
+        const qrToken = QR && QR.afterMe(); // la página del QR del ticket manda a /mi#factura=<código>: se abre Facturas con la hoja de pedir y el ticket ya buscado
+        if (qrToken && visible()) { open(); QR.openClaim(qrToken); }
+    }
+    function reset() { if (QR) QR.reset(); if (TEAM) TEAM.reset(); if (BIZ) BIZ.reset(); if (PJ) PJ.reset(); if (QK) QK.reset(); if (DOCS) DOCS.reset(); if (WA) WA.reset(); I.scope = 'all'; I.scopeEnt = 0; I.backTo = ''; I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; if (CH) CH.reset(); }
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`invq.${k}`); H.store.del(`inv.cache.${k}`); if (DOCS) DOCS.purge(k); } }
     // Cuántos gastos guardados sin internet siguen sin enviarse (se lee del aparato: sirve aunque Facturas no se haya abierto en esta sesión). Cerrar sesión los borra, así que antes se avisa.
     function pendingCount() { loadQueue(); return I.queue.items.length + (DOCS ? DOCS.pendCount() : 0); } // los documentos esperando en este teléfono también se perderían al cerrar sesión
@@ -720,7 +725,7 @@ window.MiInv = function MiInv(H) {
         const list = I.list
             ? (I.list.expenses.length || queued ? I.list.expenses.map(expenseRow).join('') + (I.list.expenses.length < I.list.total ? `<button type="button" class="mi-btn small ghost" data-act="inv-more">${esc(T('i_more'))}</button>` : '') : `<p class="mi-muted" style="margin:0">${esc(T(I.filter === 'all' ? 'i_empty' : I.filter === 'incomplete' ? 'iq_empty' : 'i_empty_filter'))}</p>`)
             : `<p class="mi-muted" style="margin:0">${esc(T('loading'))}</p>`;
-        return `<main class="mi-main">${top}<p class="mi-muted" style="margin:0">${esc(T('i_scope'))}</p>${off}${pendingBox()}${entCard}${selfAsk}${TEAM ? TEAM.card() : ''}${noEnt || !QK ? '' : QK.card()}${noEnt ? '' : alertsCard()}${noEnt || !PJ ? '' : PJ.homeBar()}${noEnt ? '' : summaryBlock()}${noEnt || !PJ ? '' : PJ.homeBlock()}
+        return `<main class="mi-main">${top}<p class="mi-muted" style="margin:0">${esc(T('i_scope'))}</p>${off}${pendingBox()}${entCard}${selfAsk}${TEAM ? TEAM.card() : ''}${QR ? QR.card() : ''}${noEnt || !QK ? '' : QK.card()}${noEnt ? '' : alertsCard()}${noEnt || !PJ ? '' : PJ.homeBar()}${noEnt ? '' : summaryBlock()}${noEnt || !PJ ? '' : PJ.homeBlock()}
             ${noEnt ? '' : `<section class="mi-card" id="mi-inv-list"><h2>${esc(T('i_list_title'))}</h2>${chips}${QK ? QK.listHint() : ''}${sorts}${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p>` : ''}${queued}${list}</section>`}
             ${noEnt ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-ents">${esc(T('i_ents_btn'))}</button>${BIZ ? `<button type="button" class="mi-btn ghost block" data-act="inv-biz">${esc(T('biz_btn'))}</button>` : ''}<button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button>`}${quickOk ? '' : addBtn}${dataSection()}${quickOk ? addBtn : ''}</main>`;
     }
@@ -1534,6 +1539,7 @@ window.MiInv = function MiInv(H) {
         if (DOCS && /^inv-doc-/.test(m.type)) return DOCS.modal(m);
         if (WA && /^inv-wa/.test(m.type)) return WA.modal(m);
         if (TEAM && /^inv-team/.test(m.type)) return TEAM.modal(m);
+        if (QR && /^inv-qr/.test(m.type)) return QR.modal(m);
         if (BIZ && m.type === 'inv-bizrm') return BIZ.modal(m);
         if (m.type === 'inv-del') return ask(T('i_del_ask'), 'inv-del-do', T('i_a_delete'), m.id);
         if (m.type === 'inv-csfdel') return ask(T('i_csf_del_ask'), 'inv-csf-del-do', T('i_csf_del'), m.id);
@@ -1627,6 +1633,7 @@ window.MiInv = function MiInv(H) {
         if (BIZ && /^inv-biz/.test(act)) { await BIZ.click(act, el); return; }
         if (WA && /^inv-wa-/.test(act)) { await WA.click(act, el); return; }
         if (TEAM && /^inv-team-/.test(act)) { await TEAM.click(act, el); return; }
+        if (QR && /^inv-qr-/.test(act)) { await QR.click(act, el); return; }
         if (QK && /^inv-qk-/.test(act)) { await QK.click(act, el); return; }
         switch (act) {
             case 'inv-open': open(); break;
@@ -1721,6 +1728,7 @@ window.MiInv = function MiInv(H) {
         else if (form.id === 'mi-inv-mail-form') submitMail();
         else if (WA && WA.submit(form)) { /* pedir por WhatsApp */ }
         else if (TEAM && TEAM.submit(form)) { /* aceptar compartir viáticos con la empresa */ }
+        else if (QR && QR.submit(form)) { /* pedir la factura de un ticket con QR, buscar o proponer un comercio */ }
         else if (QK && QK.submit(form)) { /* gasto rápido o completar */ }
         else if (PJ && PJ.submit(form)) { /* proyecto, viaje o reembolso */ }
         else if (BIZ) BIZ.submit(form);
@@ -1808,6 +1816,8 @@ window.MiInv = function MiInv(H) {
     WA = typeof window.MiInvWa === 'function' ? window.MiInvWa({ H, I, S, T, esc, entById, entLabel, offline, err, bad, stamp, loadDetail, reloadData }) : null;
     // «Facturas del equipo» (2026-12-23): la empresa donde trabaja la persona la invita a compartir sus viáticos; vive en mi-inv-team.js (si no cargó, Facturas sigue como antes, sin él)
     TEAM = typeof window.MiInvTeam === 'function' ? window.MiInvTeam({ H, I, S, T, esc, entLabel, offline, err, bad, stamp, money, dayLabel, openDetail, reloadData }) : null;
+    // «Comercios con SGN» (2026-12-23): pedir la factura de un ticket con QR con mi cuenta y el directorio de comercios; vive en mi-inv-qr.js (si no cargó, Facturas sigue como antes, sin él)
+    QR = typeof window.MiInvQr === 'function' ? window.MiInvQr({ H, I, S, T, esc, entLabel, activeEntities, offline, err, bad, reloadData }) : null;
     if (PJ) window.MiProyectos = { openProject: (id) => PJ.openProject(id), openList: () => PJ.openList() }; // los gráficos del inicio abren un proyecto o la lista por aquí
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); repaint(); } });
     window.addEventListener('offline', () => { repaint(); });
