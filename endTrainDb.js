@@ -49,8 +49,7 @@ const NOTICE_DAYS = 14;
 const KINDS = ['promotion', 'induction', 'certification', 'development', 'other'];
 const MODE_LIMIT = { individual: 1, pair: 2, team: MAX_PEOPLE, several: MAX_PEOPLE };
 const AREAS = ['work', 'personal'];
-const ENTREGAS = ['none', 'link', 'text'];
-const RESERVED_ENTREGAS = ['file', 'video']; // Pieza 3 (archivos y videos): por ahora se rechazan con NOT_YET
+const ENTREGAS = ['none', 'link', 'text', 'file', 'video']; // pieza 3: «archivo» y «video» se entregan con un archivo de la biblioteca de la persona (endTrainFilesDb.js)
 const EVALS = ['none', 'test', 'review'];
 const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
 // Un entero dentro de un rango (acepta "70" o 70); vacío = el valor de fábrica; fuera de rango = NaN
@@ -134,7 +133,6 @@ function readPlan(body, { partial = false } = {}) {
             const due = x.due === undefined || x.due === null ? '' : String(x.due).trim();
             if (due && !isDay(due)) return { code: 'ITEM_DUE' };
             const entrega = x.entrega === undefined || x.entrega === null || x.entrega === '' ? 'none' : x.entrega;
-            if (RESERVED_ENTREGAS.includes(entrega)) return { code: 'NOT_YET' };
             if (!ENTREGAS.includes(entrega)) return { code: 'ITEM_ENTREGA' };
             const evalKind = x.eval === undefined || x.eval === null || x.eval === '' ? 'none' : x.eval;
             if (!EVALS.includes(evalKind)) return { code: 'ITEM_EVAL' };
@@ -153,10 +151,12 @@ function readPlan(body, { partial = false } = {}) {
                     if (!resp.includes(ref)) resp.push(ref);
                 }
             }
+            let material = [];
+            if (x.material !== undefined && x.material !== null) { if (!Array.isArray(x.material) || x.material.length > 5) return { code: 'MATERIAL_FILE' }; material = x.material; }
             if (evalKind === 'review') { hasReview = true; if (resp.includes('self')) return { code: 'REVIEW_SELF' }; } // quien arma el plan es quien califica: no se califica a sí mismo
             let questions = [];
             if (evalKind === 'test') { const q = readQuestions(x.questions); if (q.code) return { code: q.code }; questions = q.questions; }
-            items.push({ title: t.text, descr: d.text || '', url: u.url || '', due, entrega: evalKind === 'test' ? 'none' : entrega, eval: evalKind, passMin, attempts, onFail, dep, resp, questions });
+            items.push({ title: t.text, descr: d.text || '', url: u.url || '', due, entrega: evalKind === 'test' ? 'none' : entrega, eval: evalKind, passMin, attempts, onFail, dep, resp, questions, material });
         }
         sections.push({ title: st.text || '', dep: sdep, cert, items });
     }
@@ -327,6 +327,8 @@ module.exports = function createEndTrainDb(db, { persons }) {
     const modeOf = (p, n) => p.mode || (n <= 1 ? 'individual' : n === 2 ? 'pair' : 'team');
     const planCount = (planId) => db.prepare("SELECT COUNT(*) AS n FROM ec_train_assign WHERE plan_id = ? AND status <> 'cancelled'").get(pid(planId)).n;
     const avgOf = (arr) => (arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null);
+    // ARCHIVOS (pieza 3): biblioteca, material de actividades, entregas con archivo o video y certificados de otras instituciones (endTrainFilesDb.js)
+    const files = require('./endTrainFilesDb')(db, { pid, nowIso, mineItem: (rid, itemId) => mineItem(rid, itemId), ownsPlan: (ownerId, planId) => !!planRow(ownerId, planId) });
 
     // ---------------------------------------------------------------------------------
     // El plan completo en memoria (una sola vez por consulta): secciones, actividades, quién responde de cada una y el avance de cada persona
@@ -406,6 +408,7 @@ module.exports = function createEndTrainDb(db, { persons }) {
             depNum: dep ? dep.num : 0, mine, people: ctx.respOf(item).length, locked: !!lock, lock,
             status: mine ? (g ? g.status : 'pending') : '', grade: g && g.grade !== null && g.grade !== undefined ? g.grade : null, note: g ? g.note || '' : '', startedAt: g ? g.started_at : '', doneAt: g ? g.done_at : '', submittedAt: g ? g.submitted_at || '' : '', gradedAt: g ? g.graded_at || '' : '',
             attemptsUsed: g ? g.attempts_used || 0 : 0, entregaText: g ? g.entrega_text || '' : '', entregaUrl: g ? g.entrega_url || '' : '',
+            material: mine && !lock ? files.materialOf(item.id) : [], entregaFile: mine ? files.entregaOf(item.id, rid) : null,
         };
     }
     // la persona ya terminó TODAS sus actividades de la sección (y tiene al menos una): ya puede firmar su certificado
@@ -492,6 +495,9 @@ module.exports = function createEndTrainDb(db, { persons }) {
         // con certificado y OTRAS personas, quien arma el plan debe tener su firma guardada (se copia a la sección: «se carga una vez, junto con la evaluación»); un plan solo para ti se firma solo por ti
         let trainerSig = null;
         if (parsed.sections.some((x) => x.cert) && parsed.people.length) { trainerSig = sigBlobOf(ownerId); if (!trainerSig) return { error: 'SIGNATURE_NEEDED' }; }
+        // el material de cada actividad: archivos MÍOS y ya listos (la base lo revisa; el navegador solo manda los números)
+        const matIds = [];
+        for (const s of parsed.sections) for (const it of s.items) { const m = files.readMaterialIds(ownerId, it.material); if (m.error) return { error: 'MATERIAL_FILE' }; matIds.push(m.ids); }
         const t = nowIso();
         let id = 0; let results = [];
         db.transaction(() => {
@@ -511,6 +517,7 @@ module.exports = function createEndTrainDb(db, { persons }) {
             });
             parsed.sections.forEach((s, si) => { if (s.dep) db.prepare('UPDATE ec_train_sections SET depends_on_section = ? WHERE id = ?').run(secIds[s.dep - 1], secIds[si]); });
             flatItems.forEach((it, i) => { if (it.dep) db.prepare('UPDATE ec_train_items SET depends_on = ? WHERE id = ?').run(itemIds[it.dep - 1], itemIds[i]); });
+            matIds.forEach((ids, i) => { if (ids.length) files.linkMaterial(itemIds[i], ids); });
             results = invite(ownerId, id, parsed.people, { self: parsed.self });
             const insResp = db.prepare('INSERT OR IGNORE INTO ec_train_resp (item_id, assign_id) VALUES (?, ?)');
             flatItems.forEach((it, i) => { it.resp.forEach((ref) => { const a = assignOfRef(id, ownerId, ref); if (a) insResp.run(itemIds[i], a.id); }); });
@@ -560,7 +567,7 @@ module.exports = function createEndTrainDb(db, { persons }) {
                     out.total = st.total; out.done = st.done; out.pct = st.pct; out.grade = st.grade; out.started = st.rows.filter((r) => r.prog && r.prog.status !== 'done' && r.prog.status !== 'pending').length;
                     out.certs = db.prepare('SELECT section_id FROM ec_train_certs WHERE person_id = ? AND plan_id = ?').all(a.recipient_id, p.id).map((r) => r.section_id); // solo la marca «ya tiene su certificado»: ni firmas ni PDF
                     out.items = st.rows.map((r) => ({ itemId: r.item.id, num: r.item.num, status: r.prog ? r.prog.status : 'pending', grade: r.prog && r.prog.grade !== null && r.prog.grade !== undefined ? r.prog.grade : null }));
-                    st.rows.filter((r) => r.prog && r.prog.status === 'submitted' && !self).forEach((r) => toGrade.push({ assignId: a.id, planId: p.id, plan: p.name, who: a.alias || `••${a.tail}`, itemId: r.item.id, num: r.item.num, title: r.item.title, entrega: r.item.entrega, text: r.prog.entrega_text || '', url: r.prog.entrega_url || '', submittedAt: r.prog.submitted_at || '', passMin: r.item.pass_min, avance: st.pct, grade: st.grade }));
+                    st.rows.filter((r) => r.prog && r.prog.status === 'submitted' && !self).forEach((r) => toGrade.push({ assignId: a.id, planId: p.id, plan: p.name, who: a.alias || `••${a.tail}`, itemId: r.item.id, num: r.item.num, title: r.item.title, entrega: r.item.entrega, text: r.prog.entrega_text || '', url: r.prog.entrega_url || '', file: files.entregaOf(r.item.id, a.recipient_id), submittedAt: r.prog.submitted_at || '', passMin: r.item.pass_min, avance: st.pct, grade: st.grade }));
                 }
                 return out;
             });
@@ -569,7 +576,7 @@ module.exports = function createEndTrainDb(db, { persons }) {
                 items: ctx.items.filter((i) => i.section_id === s.id).map((i) => {
                     const dep = i.depends_on ? ctx.byId.get(i.depends_on) : null;
                     const set = ctx.explicit.get(i.id);
-                    return { id: i.id, num: i.num, title: i.title, descr: i.descr || '', url: i.url || '', due: i.due_on || '', entrega: i.entrega || 'none', eval: i.eval || 'none', passMin: i.pass_min, attempts: i.attempts, onFail: i.on_fail, depNum: dep ? dep.num : 0, resp: set ? [...set] : [], questions: i.eval === 'test' ? questionsOf(i.id, true) : [] };
+                    return { id: i.id, num: i.num, title: i.title, descr: i.descr || '', url: i.url || '', due: i.due_on || '', entrega: i.entrega || 'none', eval: i.eval || 'none', passMin: i.pass_min, attempts: i.attempts, onFail: i.on_fail, depNum: dep ? dep.num : 0, resp: set ? [...set] : [], questions: i.eval === 'test' ? questionsOf(i.id, true) : [], material: files.materialOf(i.id) };
                 }),
             }));
             return { id: p.id, name: p.name, note: p.note || '', createdAt: p.created_at, kind: p.kind || '', mode: modeOf(p, ctx.assigns.length), area: p.area || 'work', sections, items: ctx.items.map((i) => ({ id: i.id, num: i.num, title: i.title, due: i.due_on || '' })), assigns };
@@ -647,6 +654,16 @@ module.exports = function createEndTrainDb(db, { persons }) {
         else saveProg(item.id, rid, { status: 'done', started_at: cur ? cur.started_at : t, done_at: t });
         return { ok: true };
     }
+    // ¿Puede esta persona subir ahora un archivo/video como entrega de esta actividad? (la ruta de subida lo pregunta ANTES de dar la liga)
+    function deliverCheck(recipientId, itemId) {
+        const f = mineItem(recipientId, itemId); if (f.error) return f;
+        const { ctx, item } = f; const rid = pid(recipientId);
+        if (item.entrega !== 'file' && item.entrega !== 'video') return { error: 'NO_ENTREGA' };
+        if (ctx.lockOf(item, rid)) return { error: 'LOCKED' };
+        const cur = ctx.prog.get(`${item.id}:${rid}`);
+        if (cur && ['done', 'failed', 'submitted'].includes(cur.status)) return { error: 'ALREADY' };
+        return { ok: true, entrega: item.entrega };
+    }
     // Entregar lo de la actividad (una liga o un texto). Sin evaluación: queda aprobada. Con revisión: queda «en revisión» hasta que quien armó el plan la califique.
     function submit(recipientId, itemId, body) {
         const f = mineItem(recipientId, itemId); if (f.error) return f;
@@ -657,12 +674,16 @@ module.exports = function createEndTrainDb(db, { persons }) {
         const cur = ctx.prog.get(`${item.id}:${rid}`);
         if (cur && ['done', 'failed', 'submitted'].includes(cur.status)) return { error: 'ALREADY' };
         const b = body && typeof body === 'object' ? body : {};
-        let text = ''; let url = '';
+        let text = ''; let url = ''; let fileId = 0;
         if (item.entrega === 'link') { const u = learn.readLink(b.url, { required: true }); if (u.code) return { error: 'ENTREGA_URL' }; url = u.url; }
+        else if (item.entrega === 'file' || item.entrega === 'video') { const f = files.pickEntrega(rid, item, b.fileId); if (f.error) return { error: f.error }; fileId = f.id; }
         else { const r = learn.cleanText(b.text, ENTREGA_TEXT_MAX, { required: true }); if (r.code) return { error: 'ENTREGA_TEXT' }; text = r.text; }
         const t = nowIso();
-        if (item.eval === 'review') saveProg(item.id, rid, { status: 'submitted', started_at: cur ? cur.started_at : t, submitted_at: t, entrega_text: text, entrega_url: url, grade: null, graded_at: '' });
-        else saveProg(item.id, rid, { status: 'done', started_at: cur ? cur.started_at : t, submitted_at: t, done_at: t, entrega_text: text, entrega_url: url });
+        db.transaction(() => {
+            if (fileId) files.linkEntrega(item.id, rid, fileId);
+            if (item.eval === 'review') saveProg(item.id, rid, { status: 'submitted', started_at: cur ? cur.started_at : t, submitted_at: t, entrega_text: text, entrega_url: url, grade: null, graded_at: '' });
+            else saveProg(item.id, rid, { status: 'done', started_at: cur ? cur.started_at : t, submitted_at: t, done_at: t, entrega_text: text, entrega_url: url });
+        })();
         return { ok: true };
     }
 
@@ -857,12 +878,15 @@ module.exports = function createEndTrainDb(db, { persons }) {
         const received = db.prepare('SELECT COUNT(*) AS n FROM ec_train_assign WHERE recipient_id = ? AND owner_id <> recipient_id').get(pid(personId)).n;
         const certs = db.prepare('SELECT COUNT(*) AS n FROM ec_train_certs WHERE person_id = ?').get(pid(personId)).n;
         const sig = sigBlobOf(personId) ? 1 : 0;
-        return { plans, received, certs, sig, total: plans + received + certs + sig };
+        const fc = files.fileCounts(personId);
+        return { plans, received, certs, sig, files: fc.files, extCerts: fc.extCerts, total: plans + received + certs + sig + fc.files + fc.extCerts };
     }
-    const exportAll = (personId) => ({ mine: plansOf(personId).plans, received: mineFor(personId), certs: listCerts(personId), hasSignature: !!sigBlobOf(personId) });
+    const exportAll = (personId) => ({ mine: plansOf(personId).plans, received: mineFor(personId), certs: listCerts(personId), hasSignature: !!sigBlobOf(personId), ...files.exportFiles(personId) });
     function eraseAll(personId) {
         const n = dataCounts(personId);
+        let keys = [];
         db.transaction(() => {
+            keys = files.eraseFiles(personId); // la biblioteca y los certificados de otras instituciones (las llaves se devuelven para borrarlas del almacenamiento)
             db.prepare('DELETE FROM ec_train_plans WHERE owner_id = ?').run(pid(personId)); // se llevan sus secciones, actividades, preguntas, responsables y avances
             db.prepare('DELETE FROM ec_train_assign WHERE recipient_id = ?').run(pid(personId));
             db.prepare('DELETE FROM ec_train_prog WHERE recipient_id = ?').run(pid(personId));
@@ -871,7 +895,7 @@ module.exports = function createEndTrainDb(db, { persons }) {
             db.prepare('DELETE FROM ec_train_certs WHERE person_id = ?').run(pid(personId)); // los certificados que ella recibió (con las dos firmas) y su firma guardada
             db.prepare('DELETE FROM ec_train_signatures WHERE person_id = ?').run(pid(personId));
         })();
-        return n;
+        return { ...n, keys };
     }
     // Lo que se muestra en /me: cuántas invitaciones esperan, y si ya tiene algo recibido (aunque el servicio no esté abierto para ella, lo que le asignaron lo puede ver y hacer)
     // + sus números y su objetivo (SOLO conteos, el nombre de su objetivo y su avance; nunca el nombre de una actividad)
@@ -911,7 +935,7 @@ module.exports = function createEndTrainDb(db, { persons }) {
         });
         return out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
     }
-    return { createPlan, updatePlan, addPeople, cancelPlan, removeAssign, plansOf, mineFor, answer, setMain, mark, submit, testStart, testAnswer, testFinish, grade, returnForFix, dataCounts, exportAll, eraseAll, summaryOf, noticesOf, getSignature, setSignature, deleteSignature, setSectionCert, signInfo, sign, listCerts, certRow, getCert, deleteCert, verifyCert };
+    return { createPlan, updatePlan, addPeople, cancelPlan, removeAssign, plansOf, mineFor, answer, setMain, mark, submit, testStart, testAnswer, testFinish, grade, returnForFix, dataCounts, exportAll, eraseAll, summaryOf, noticesOf, getSignature, setSignature, deleteSignature, setSectionCert, signInfo, sign, listCerts, certRow, getCert, deleteCert, verifyCert, deliverCheck, ...files };
 };
 module.exports.readPlan = readPlan;
 module.exports.LIMITS = { NAME_MAX, NOTE_MAX, TITLE_MAX, SEC_TITLE_MAX, DESCR_MAX, URL_MAX, ALIAS_MAX, Q_MAX, OPT_MAX, ENTREGA_TEXT_MAX, GRADE_NOTE_MAX, MAX_SECTIONS, MAX_ITEMS, MAX_QUESTIONS, MAX_PEOPLE, MAX_OPEN_PLANS, MAX_PENDING_PER_PERSON, PASS_DEFAULT, ATTEMPTS_DEFAULT };

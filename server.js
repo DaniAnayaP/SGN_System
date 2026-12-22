@@ -956,6 +956,9 @@ const CSP_SCRIPT_SRC = CSP_STRICT_SCRIPTS ? ["'self'", () => cspInlineHashes()] 
 // before the request ever leaves the machine (no network attempt at all,
 // not even a failed one -- this is CSP, not the bucket's own CORS policy,
 // which is a separate, also-required setting made directly in R2).
+// R2_ENDPOINT (opcional, SOLO pruebas locales con un almacenamiento de mentiras): su origen también se permite para subir y ver archivos. En producción no existe esa variable.
+const R2_TEST_ORIGIN = (() => { try { return process.env.R2_ENDPOINT ? new URL(process.env.R2_ENDPOINT).origin : ''; } catch { return ''; } })();
+const R2_TEST_SRC = R2_TEST_ORIGIN ? [R2_TEST_ORIGIN] : [];
 app.use(helmet({
     contentSecurityPolicy: {
         directives: {
@@ -964,8 +967,10 @@ app.use(helmet({
             'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
             'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
             // la voz de los recorridos (Recorrido.js) reproduce el audio que baja del servidor como un archivo en memoria (blob:)
-            'media-src': ["'self'", 'blob:'],
-            'connect-src': ["'self'", 'https://*.r2.cloudflarestorage.com', 'https://*.daily.co', 'https://*.dailywebrtc.com', 'https://*.dailywebrtc.net', 'wss://*.daily.co', 'wss://*.dailywebrtc.com', 'wss://*.dailywebrtc.net'],
+            'media-src': ["'self'", 'blob:', 'https://*.r2.cloudflarestorage.com', ...R2_TEST_SRC],
+            // Capacitación (archivos, 2026-12-21): ver un video o una imagen de la biblioteca con la liga firmada de R2 (5 minutos, solo lectura)
+            'img-src': ["'self'", 'data:', 'https://*.r2.cloudflarestorage.com', ...R2_TEST_SRC],
+            'connect-src': ["'self'", 'https://*.r2.cloudflarestorage.com', ...R2_TEST_SRC, 'https://*.daily.co', 'https://*.dailywebrtc.com', 'https://*.dailywebrtc.net', 'wss://*.daily.co', 'wss://*.dailywebrtc.com', 'wss://*.dailywebrtc.net'],
             // Llamadas de Conecta (etapa 4): la sala de Daily se abre dentro de un marco
             'frame-src': ["'self'", 'https://*.daily.co', 'https://*.dailywebrtc.com', 'https://*.dailywebrtc.net'],
         },
