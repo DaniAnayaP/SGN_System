@@ -5243,7 +5243,7 @@ require('./endInvoicesTeamBizRoutes')(app, {
 });
 // Pieza 4 (comercios con SGN, APAGADO por omisión): la pantalla «Facturas de tickets» del COMERCIO (Punto Venta › Gestión, con su hoja en el árbol): activar «Facturar por QR», ver los datos para facturar, entregar la factura, rechazar y liberar. Todo vive en endInvoicesQrBizRoutes.js.
 require('./endInvoicesQrBizRoutes')(app, {
-    requireAuth, requireScreenRead, rateLimit, endInvoices: require('./db').endInvoices, getUserEffectiveGrants, canCreateColumn, getClientById, logTableChange, getSystemColumnsForRecord, changedByLabel,
+    requireAuth, requireScreenRead, rateLimit, endInvoices: require('./db').endInvoices, getUserEffectiveGrants, canCreateColumn, getClientById, logTableChange, getSystemColumnsForRecord, changedByLabel, hasCompleteCostCenter,
 });
 // Pieza 3 (pedir la factura por correo, APAGADO por omisión): el reloj que manda la cola de salida y los recordatorios a los 3 y 7 días. Sin proveedor de correo o con un interruptor cerrado no manda nada (endInvoicesMailDb.js).
 require('./db').endInvoices.mailStartScheduler(Number(process.env.SGN_INV_MAIL_TICK_MS) || 60000);

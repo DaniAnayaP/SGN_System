@@ -78,9 +78,11 @@ function apply(body) {
 const matches = (text, ...fields) => !text || fields.join(' ').toLowerCase().includes(text);
 const lockedTitle = () => t('main.invQrNoLeaf');
 // Un botón de renglón: si falta su hoja en el árbol se ve BLOQUEADO (no oculto)
-function actionBtn(icon, title, helpKey, allowed, onClick) {
+// granted = tiene su hoja en el árbol (si no, BLOQUEADO con ese aviso); ready = la fila lo permite ahora (si no, apagado con el motivo, que NO es de permisos)
+function actionBtn(icon, title, helpKey, granted, onClick, ready = true, whyNot = '') {
     const btn = C.iconBtn(icon, title, helpKey, onClick);
-    if (!allowed) { btn.disabled = true; btn.title = `${title} · ${lockedTitle()}`; btn.setAttribute('aria-label', btn.title); }
+    if (!granted) { btn.disabled = true; btn.title = `${title} · ${lockedTitle()}`; btn.setAttribute('aria-label', btn.title); }
+    else if (!ready) { btn.disabled = true; btn.title = `${title} · ${whyNot}`; btn.setAttribute('aria-label', btn.title); }
     return btn;
 }
 function textBtn(text, helpKey, allowed, onClick, secondary) {
@@ -126,9 +128,9 @@ function drawTable() {
     const rows = d.rows.filter((r) => matches(st.text, r.folio, stateText(r), label('main.invQrVia_', r.via), rfcText(r))).map((r) => {
         const pending = r.state === 'pending';
         const actions = [
-            actionBtn('bx-show', t('main.invQrData'), 'invQrData', ab.canData && r.hasData, () => openData(r)),
-            actionBtn('bx-upload', t('main.invQrDeliver'), 'invQrDeliver', ab.canDeliver && pending, () => openDeliver(r)),
-            actionBtn('bx-x-circle', t('main.invQrReject'), 'invQrReject', ab.canReject && pending, () => openReject(r)),
+            actionBtn('bx-show', t('main.invQrData'), 'invQrData', ab.canData, () => openData(r), r.hasData, t('main.invQrWhyPurged')),
+            actionBtn('bx-upload', t('main.invQrDeliver'), 'invQrDeliver', ab.canDeliver, () => openDeliver(r), pending, t('main.invQrWhyPending')),
+            actionBtn('bx-x-circle', t('main.invQrReject'), 'invQrReject', ab.canReject, () => openReject(r), pending, t('main.invQrWhyPending')),
             actionBtn('bx-reset', t('main.invQrRelease'), 'invQrRelease', ab.canRelease, () => release(r)),
             C.iconBtn('bx-history', t('main.changeHistoryTitleRecord'), 'changeHistory', () => Dashboard.openChangeHistory(TB.table, r.id)),
         ];

@@ -12540,7 +12540,7 @@ td.an-cons, th.an-cons{ background: color-mix(in srgb, #f7d9f5 45%, transparent)
 
 /* Cuadros de Análisis y Registros: campos uno debajo de otro y a todo el ancho; la línea de la versión abierta va en su propio renglón */
 .exp-panel > label{ display: block; margin: 0.55rem 0 0.2rem; font-size: 0.78rem; font-weight: 600; }
-.exp-panel > select, .exp-panel > input[type="text"], .exp-panel > textarea{ width: 100%; }
+.exp-panel > select, .exp-panel > input[type="text"], .exp-panel > input[type="url"], .exp-panel > textarea{ width: 100%; }
 .an-file-info{ flex-basis: 100%; margin-left: 0; }
 /* «En vivo»: su «Última actualización» en la fila del título, al lado derecho y en una línea, solo con la hora local (como en Registros Información) */
 .an-file-info.an-file-info-live{ flex: 0 0 auto; margin-left: auto; white-space: nowrap; opacity: 1; color: var(--color-text-secondary); }

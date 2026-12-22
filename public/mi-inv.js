@@ -627,7 +627,7 @@ window.MiInv = function MiInv(H) {
     function afterMe() {
         if (visible()) { loadQueue(); if (I.queue.items.length) sync(); if (DOCS) DOCS.start(); }
         const qrToken = QR && QR.afterMe(); // la página del QR del ticket manda a /mi#factura=<código>: se abre Facturas con la hoja de pedir y el ticket ya buscado
-        if (qrToken && visible()) { open(); QR.openClaim(qrToken); }
+        if (qrToken && visible()) open().then(() => QR.openClaim(qrToken)); // primero se cargan sus razones sociales; si no, la hoja de pedir saldría sin ninguna que elegir
     }
     function reset() { if (QR) QR.reset(); if (TEAM) TEAM.reset(); if (BIZ) BIZ.reset(); if (PJ) PJ.reset(); if (QK) QK.reset(); if (DOCS) DOCS.reset(); if (WA) WA.reset(); I.scope = 'all'; I.scopeEnt = 0; I.backTo = ''; I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; if (CH) CH.reset(); }
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`invq.${k}`); H.store.del(`inv.cache.${k}`); if (DOCS) DOCS.purge(k); } }

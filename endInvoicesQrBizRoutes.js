@@ -18,13 +18,15 @@ const MESSAGES = {
     FORBIDDEN: 'No tienes permiso para esto.', NOT_FOUND: 'Eso ya no existe.', QR_ENABLED: 'Elige si queda activado o apagado.', QR_LISTED: 'Elige si apareces o no en el directorio.', QR_NOTHING: 'No hay nada que cambiar.',
     QR_STATE: 'Esa solicitud ya no está pendiente.', QR_PURGED: 'Los datos de esta solicitud ya se borraron (pasaron 30 días).', QR_XML: 'Sube el XML de la factura (CFDI 4.0).', QR_PDF: 'El PDF no es válido o pesa demasiado.',
     QR_MISMATCH: 'La factura no coincide con lo que pidió la persona.', QR_UUID_USED: 'Ese UUID ya está en otra factura de tu comercio.', QR_REJECT_CODE: 'Elige el motivo del rechazo.', QR_RATE: 'Demasiadas acciones seguidas. Espera un momento.',
+    COST_CENTER_REQUIRED: 'Primero crea un centro de costos completo en Nuestros Centros Costos: toda operación va ligada a uno.',
 };
-const STATUS = { QR_OFF: 403, FORBIDDEN: 403, NOT_FOUND: 404, QR_STATE: 409, QR_PURGED: 410, QR_MISMATCH: 422, QR_RATE: 429, INV_KEY_MISSING: 503, INV_KEY_BAD: 503 };
+const REJECT_TEXT = { data: 'datos fiscales incorrectos', not_found: 'ticket no encontrado', total: 'el total no coincide', other: 'otro motivo' }; // lo que queda en el historial (en el idioma de la base)
+const STATUS = { QR_OFF: 403, FORBIDDEN: 403, NOT_FOUND: 404, QR_STATE: 409, QR_PURGED: 410, QR_MISMATCH: 422, QR_RATE: 429, COST_CENTER_REQUIRED: 409, INV_KEY_MISSING: 503, INV_KEY_BAD: 503 };
 const fail = (res, code, status, extra = {}) => res.status(status || STATUS[code] || 400).json({ code, message: MESSAGES[code] || code, ...extra });
 const FIELD = { enabled: 'main.invQrFldEnabled', listed: 'main.invQrFldListed', data: 'main.invQrFldData', deliver: 'main.invQrFldDeliver', reject: 'main.invQrFldReject', release: 'main.invQrFldRelease' };
 
 module.exports = function registerEndInvoicesQrBizRoutes(app, deps) {
-    const { requireAuth, requireScreenRead, rateLimit, endInvoices: inv, getUserEffectiveGrants, canCreateColumn, getClientById, logTableChange, getSystemColumnsForRecord, changedByLabel } = deps;
+    const { requireAuth, requireScreenRead, rateLimit, endInvoices: inv, getUserEffectiveGrants, canCreateColumn, getClientById, logTableChange, getSystemColumnsForRecord, changedByLabel, hasCompleteCostCenter } = deps;
     const writeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 200, standardHeaders: true, legacyHeaders: false, message: { code: 'QR_RATE', message: MESSAGES.QR_RATE }, keyGenerator: (req) => `u${req.user && req.user.sub}` });
     const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
     const noStore = (res) => res.set('Cache-Control', 'no-store');
@@ -46,11 +48,13 @@ module.exports = function registerEndInvoicesQrBizRoutes(app, deps) {
         if (open) {
             if (!inv.qrGlobalOn()) { fail(res, 'QR_OFF'); return null; }
             if (!inv.cryptoReady()) { fail(res, inv.cryptoState() === 'bad' ? 'INV_KEY_BAD' : 'INV_KEY_MISSING'); return null; }
+            // Toda operación va ligada a un centro de costos: sin uno COMPLETO no se guarda nada en esta pantalla de operación (ver la pantalla: data-requires-site). Ver el listado sí; apagar siempre se puede.
+            if (req.method !== 'GET' && hasCompleteCostCenter && !hasCompleteCostCenter(req.user.clientId, req.user.isTestAccount)) { fail(res, 'COST_CENTER_REQUIRED'); return null; }
         }
         return ab;
     }
     const logChange = (req, recordId, recordLabel, action, fieldKey, oldValue, newValue) => logTableChange({
-        clientId: req.user.clientId, tableKey: TABLE, recordId, recordLabel: recordLabel || '', action, fieldKey: fieldKey || '', oldValue, newValue,
+        clientId: req.user.clientId, tableKey: TABLE, recordId, recordLabel: recordLabel || '', action, fieldKey: fieldKey || '', oldValue, newValue, changedBy: changedByLabel(req),
     });
     const rowOf = (req, r) => ({
         id: r.id, saleId: r.saleId, folio: r.folio, soldAt: r.soldAt, amountCents: r.amountCents, expiresOn: r.expiresOn, state: r.state, attempts: r.attempts, via: r.anonymous ? 'qr' : 'account',
@@ -129,7 +133,7 @@ module.exports = function registerEndInvoicesQrBizRoutes(app, deps) {
         const code = req.body && typeof req.body.code === 'string' ? req.body.code : '';
         const out = inv.qrReject(req.user.clientId, r.id, code, changedByLabel(req));
         if (out.error) return fail(res, out.error);
-        logChange(req, r.id, r.folio, 'update', FIELD.reject, 'Pendiente', `Rechazada (${code})`);
+        logChange(req, r.id, r.folio, 'update', FIELD.reject, 'Pendiente', `Rechazada (${REJECT_TEXT[code] || code})`);
         noStore(res);
         res.json(overview(req, ab));
     });
