@@ -1776,7 +1776,7 @@ window.MiInv = function MiInv(H) {
     // «Gasto rápido» y «Por completar» (2026-12-22): viven en mi-inv-quick.js (si no cargó, Facturas sigue con el formulario de siempre)
     const toMain = () => { I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); };
     const queueAdd = (item) => { if (!I.queue.items.some((it) => it.uid === item.uid)) I.queue.items.push({ ...item, ts: Date.now() }); saveQueue(); };
-    function editIncomplete(e) { I.detail = { id: e.id, expense: e, events: [], loading: false, error: '' }; I.backTo = ''; startForm(e); loadDetail(); } // «Cambiar algo y guardar»: el formulario completo; su «‹» regresa al gasto
+    function editIncomplete(e, pending, from) { I.detail = { id: e.id, expense: e, events: [], loading: false, error: '' }; I.backTo = from || ''; startForm(e); if (pending && I.form) { Object.assign(I.form, pending); H.render(); } loadDetail(); } // «Cambiar algo y guardar»: el formulario completo; su «‹» regresa al gasto
     function startFull(preset) { I.backTo = ''; startForm(null, preset); }
     QK = typeof window.MiInvQuick === 'function' ? window.MiInvQuick({ H, I, T, esc, head, money, dayLabel, entById, entOptLabel, entsSorted, personalEntities: () => (PJ ? PJ.entsFor('personal') : activeEntities()), offline, err, bad, parseAmount, normAmount, localDate, newUid, looksLikeCard, MERCHANT_MAX, FOLIO_MAX, CATEGORIES, PAY, catName, payName, openDetail, editFrom: editIncomplete, startFull, reload: (quiet) => reloadData(quiet), toMain, goList, queueAdd }) : null;
     // «Negocios» (2026-12-22): los lugares de compra y cómo pedir su factura; viven en mi-inv-biz.js (si no cargó, Facturas sigue sin ellos)

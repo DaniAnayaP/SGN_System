@@ -331,8 +331,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
             const rule = pickEntityFor(personId, { viatic: false, cardLast4: '', category, projectId: 0 });
             const byRule = rule && rule.entityId && ents.find((e) => e.id === rule.entityId);
             const self = ents.find((e) => e.isSelf);
-            const last = db.prepare(`SELECT entity_id FROM ec_inv_expenses WHERE person_id = ? AND ${NOT_AUTO('entity')} ORDER BY id DESC LIMIT 1`).get(pid(personId));
-            const byLast = last && ents.find((e) => e.id === last.entity_id);
+            const lastIds = db.prepare(`SELECT entity_id FROM ec_inv_expenses WHERE person_id = ? AND ${NOT_AUTO('entity')} ORDER BY id DESC LIMIT 30`).all(pid(personId)).map((r) => r.entity_id);
+            const byLast = lastIds.map((id) => ents.find((e) => e.id === id)).find(Boolean); // el último RFC confirmado que sea de los personales
             entityId = (byRule || self || byLast || ents[0]).id; auto.push('entity');
         }
         return { entityId, category, payMethod, auto };
@@ -382,7 +382,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
                 if (!entity) return { error: 'ENTITY' };
                 if (entity.archived) return { error: 'ENTITY_ARCHIVED' };
             }
-            if (['scope', 'projectId', 'tripId', 'payKind', 'entityId'].some((k) => changed.includes(k))) {
+            const clearing = f.complete === true && !!cur.incomplete; // «Todo bien»: se vuelve a revisar que el RFC puesto siga siendo de este ámbito (pudo reclasificarse mientras estaba «Por completar»)
+            if (clearing || ['scope', 'projectId', 'tripId', 'payKind', 'entityId'].some((k) => changed.includes(k))) {
                 const linkBad = projX.projLinkCheck(personId, { scope: next.scope, entity: getEntity(personId, next.entityId), projectId: next.projectId, tripId: next.tripId, payKind: next.payKind, projectChanged: changed.includes('projectId') });
                 if (linkBad) return { error: linkBad };
             }
@@ -402,7 +403,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
             }
             if (f.deadlineOn ? !iv.deadlineOk(deadline, next.purchasedOn) : (!iv.isNoLimit(deadline) && !iv.deadlineOk(deadline, next.purchasedOn))) return { error: 'DEADLINE' };
             if (deadline !== cur.deadlineOn) changed.push('deadlineOn');
-            const clear = f.complete === true && cur.incomplete; // la persona revisó lo que se puso solo: se quita «Por completar»
+            const clear = clearing; // la persona revisó lo que se puso solo: se quita «Por completar»
             const ruleVia = changed.includes('entityId') ? '' : cur.ruleVia; // si la persona cambió la razón social, ya no la eligió una regla
             db.prepare(`UPDATE ec_inv_expenses SET entity_id = ?, merchant = ?, merchant_key = ?, folio = ?, folio_key = ?, amount_cents = ?, category = ?, pay_method = ?, purchased_on = ?, deadline_on = ?, note = ?, viatic = ?, card_last4 = ?, rule_via = ?, scope = ?, project_id = ?, trip_id = ?, pay_kind = ?, reimb_status = ?, reimb_cents = ?, reimb_on = ?, incomplete = ?, auto_fields = ?, updated_at = ?
                 WHERE person_id = ? AND id = ?`).run(next.entityId, seal(X, 'merchant', cur.id, next.merchant), blind(personId, 'merchant', iv.merchantKey(next.merchant)), seal(X, 'folio', cur.id, next.folio || ''), blind(personId, 'folio', iv.folioKey(next.folio)), next.amountCents, next.category, next.payMethod, next.purchasedOn, deadline,

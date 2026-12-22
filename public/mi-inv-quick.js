@@ -105,7 +105,7 @@ window.MiInvQuick = function MiInvQuick(X) {
     const { H, I, T, esc } = X; const S = H.S;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     const Q = { amount: '', merchant: '', pick: '', other: false, places: null, fetching: false, busy: false, error: '', uid: '', anim: false };
-    const C = { id: 0, expense: null, loading: false, error: '', entityId: 0, category: '', payMethod: '', folio: '', busy: false, back: 'main', seq: 0 };
+    const C = { id: 0, expense: null, loading: false, error: '', entityId: 0, category: '', payMethod: '', folio: '', busy: false, back: 'main', from: '', seq: 0 };
     const W = { list: null, i: 0, step: 0, sel: null, loading: false, error: '', done: 0, busy: false, seq: 0 };
 
     const count = () => Number(I.summary && I.summary.incomplete) || 0;
@@ -141,7 +141,7 @@ window.MiInvQuick = function MiInvQuick(X) {
     }
     if (window.visualViewport) { window.visualViewport.addEventListener('resize', syncKb); window.visualViewport.addEventListener('scroll', syncKb); }
     const placesList = () => (Q.places && Q.places.length ? Q.places : []);
-    const showInput = () => Q.other || !placesList().length;
+    const showInput = () => Q.other || !placesList().length || !!Q.merchant; // si ya se escribió el lugar, el cuadro se queda aunque lleguen los lugares después
     function whereHtml() {
         const places = placesList();
         const chips = places.length ? `<div class="iq-chips" role="group" aria-labelledby="iq-where-l">${places.map((p, i) => { const on = !Q.other && Q.pick === p.merchant; return `<button type="button" data-act="inv-qk-pick" data-value="${i}" aria-pressed="${on}">${on ? ic('check') : ''}<span>${esc(p.merchant)}</span></button>`; }).join('')}<button type="button" data-act="inv-qk-other" aria-pressed="${Q.other}">${esc(T('iq_other'))}</button></div>` : '';
@@ -191,8 +191,10 @@ window.MiInvQuick = function MiInvQuick(X) {
         Q.busy = true; H.render();
         try {
             await H.api('POST', '/inv/expenses/quick', { uid: item.uid, merchant: item.merchant, amount: item.amount, purchasedOn: item.purchasedOn });
+            if (Q.uid !== item.uid) { H.toast(T('iq_saved')); X.reload(true); return; } // se cerró la hoja y se abrió otra mientras se guardaba: la nueva no se toca
             Q.busy = false; Q.places = null; S.modal = null; H.toast(T('iq_saved')); H.render(); X.reload(true); prefetch();
         } catch (e) {
+            if (Q.uid !== item.uid) { if (e.code === 'OFFLINE') { X.queueAdd(item); H.toast(T('iq_saved_offline')); H.render(); } return; }
             if (e.code === 'OFFLINE') { Q.busy = false; queueIt(item); return; }
             if (X.bad(e, true)) return;
             Q.busy = false; Q.error = e.code === 'ENTITY' ? T('iq_e_ENTITY') : X.err(e); H.render();
@@ -204,12 +206,12 @@ window.MiInvQuick = function MiInvQuick(X) {
     const personalPlus = (id) => { const list = X.personalEntities().slice(); const cur = id ? X.entById(id) : null; if (cur && !list.some((e) => e.id === cur.id)) list.push(cur); return X.entsSorted(list); };
     async function openComplete(id, back) {
         const seq = ++C.seq;
-        Object.assign(C, { id: Number(id), expense: null, loading: true, error: '', busy: false, back: back === 'detail' ? 'detail' : 'main' });
+        Object.assign(C, { id: Number(id), expense: null, loading: true, error: '', busy: false, back: back === 'detail' ? 'detail' : 'main', from: back === 'detail' ? (I.backTo || '') : '' }); // from: de dónde se abrió el gasto (Negocios, proyecto…), para que su «‹» regrese ahí
         S.modal = null; I.page = 'qkc'; H.render(); window.scrollTo(0, 0);
         try {
             const out = await H.api('GET', `/inv/expenses/${encodeURIComponent(id)}`);
             if (seq !== C.seq || I.page !== 'qkc') return;
-            if (!out.expense.incomplete) { C.loading = false; await X.openDetail(out.expense.id); return; } // ya se completó (quizá en otro aparato): se muestra completo
+            if (!out.expense.incomplete) { C.loading = false; await X.openDetail(out.expense.id, C.from); return; } // ya se completó (quizá en otro aparato): se muestra completo
             const e = out.expense; Object.assign(C, { expense: e, loading: false, entityId: e.entityId, category: e.category, payMethod: e.payMethod, folio: e.folio || '' });
         } catch (e) {
             if (seq !== C.seq) return;
@@ -249,7 +251,7 @@ window.MiInvQuick = function MiInvQuick(X) {
         try {
             await H.api('PUT', `/inv/expenses/${encodeURIComponent(C.id)}`, body);
             C.busy = false; H.toast(T('iq_c_done'));
-            if (C.back === 'detail') await X.openDetail(C.id); else X.toMain();
+            if (C.back === 'detail') await X.openDetail(C.id, C.from); else X.toMain();
         } catch (err) {
             C.busy = false; if (X.bad(err, true)) return; C.error = X.err(err); H.render();
         }
@@ -328,9 +330,9 @@ window.MiInvQuick = function MiInvQuick(X) {
             case 'inv-qk-list': await X.goList('incomplete'); break;
             case 'inv-qk-wiz': await openWizard(); break;
             case 'inv-qk-complete': await openComplete(id, el.dataset.from); break;
-            case 'inv-qk-back': if (C.back === 'detail') await X.openDetail(C.id); else X.toMain(); break;
+            case 'inv-qk-back': if (C.back === 'detail') await X.openDetail(C.id, C.from); else X.toMain(); break;
             case 'inv-qk-ok': break; // «Todo bien» manda el formulario por sí solo
-            case 'inv-qk-change': if (C.expense) X.editFrom(C.expense); break;
+            case 'inv-qk-change': if (C.expense) X.editFrom(C.expense, { entityId: C.entityId, category: C.category, payMethod: C.payMethod, folio: C.folio.trim() }, C.from); break; // lo que ya se cambió aquí viaja al formulario completo
             case 'inv-qk-wopt': if (W.sel && !W.busy) { const key = STEPS[W.step].key; W.sel[key] = key === 'entityId' ? Number(v) : v; H.render(); } break;
             case 'inv-qk-wnext': await wizNext(); break;
             case 'inv-qk-wskip': if (W.list && !W.busy) wizAdvance(); break;
