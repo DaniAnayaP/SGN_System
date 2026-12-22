@@ -158,6 +158,9 @@ const TABLES = {
     ec_inv_mail_consent: { action: WIPE, group: 'captures' },
     ec_inv_mail_req: { action: WIPE, group: 'captures' },
     ec_inv_mail_out: { action: WIPE, group: 'captures' },
+    ec_inv_wa_consent: { action: WIPE, group: 'captures' },
+    ec_inv_wa_req: { action: WIPE, group: 'captures' },
+    ec_inv_wa_out: { action: WIPE, group: 'captures' },
     // UMBRAL · «Probar mes de prueba» y «Contratar» (Daniel, 2026-12-15): el precio, los días de prueba y el «cómo se paga» de cada servicio los captura el equipo de SGN (CONFIGURACIÓN: se conserva); lo que hizo cada persona
     // (cuándo empezó su prueba, su solicitud de contratar y hasta qué fecha quedó contratada) son CAPTURAS de la persona: se van con su cuenta.
     umbral_service_settings: { action: KEEP, group: 'saasTeam' },

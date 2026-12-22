@@ -260,12 +260,12 @@ window.SAAS_ADMIN_CATALOG = [
             {
                 // Facturas para personas (Mi cartera de servicios, 2026-12-12): SGN abre o cierra el servicio para todas las personas (apagado por omisión) y fija los topes (razones sociales por persona y gastos por mes).
                 // La pantalla solo muestra totales ANÓNIMOS por mes: SGN nunca ve nombres, RFC, comercios, importes ni archivos de las personas. Admin-Facturas.html + server.js/endInvoicesAdmin.js. El ORDEN de columnas y botones no debe cambiar
-                // una vez guardado: el servidor lee los botones por su posición (LEAVES de endInvoicesAdmin.js: tabla::a0 abrir o cerrar el servicio, a1 cambiar los topes, y del correo por pedir facturas (pieza 3): a2 abrir o cerrar el correo de Mi cartera, a3 abrir o cerrar el correo de Facturas, a4 cambiar los topes del correo). Lo nuevo va al final.
+                // una vez guardado: el servidor lee los botones por su posición (LEAVES de endInvoicesAdmin.js: tabla::a0 abrir o cerrar el servicio, a1 cambiar los topes, y del correo por pedir facturas (pieza 3): a2 abrir o cerrar el correo de Mi cartera, a3 abrir o cerrar el correo de Facturas, a4 cambiar los topes del correo; y del WhatsApp por pedir facturas (pieza 6): a5 abrir o cerrar el WhatsApp de Mi cartera, a6 abrir o cerrar el WhatsApp de Facturas, a7 cambiar los topes del WhatsApp). Lo nuevo va al final.
                 itemId: 'saas-invoices', labelKey: 'menu.saasInvoices', href: 'Admin-Facturas.html',
                 apartados: [
                     tablaApartado('tabla',
                         ['Mes', 'Personas', 'Razones sociales', 'Gastos', 'Por pedir', 'Vencidos', 'Facturados', 'Con problema', 'Sin factura', 'Archivos', 'Tamaño (MB)'],
-                        ['Abrir o cerrar Facturas para personas', 'Cambiar los topes de Facturas', 'Abrir o cerrar el correo de Mi cartera', 'Abrir o cerrar el correo de Facturas', 'Cambiar los topes del correo de Facturas']),
+                        ['Abrir o cerrar Facturas para personas', 'Cambiar los topes de Facturas', 'Abrir o cerrar el correo de Mi cartera', 'Abrir o cerrar el correo de Facturas', 'Cambiar los topes del correo de Facturas', 'Abrir o cerrar el WhatsApp de Mi cartera', 'Abrir o cerrar el WhatsApp de Facturas', 'Cambiar los topes del WhatsApp de Facturas']),
                 ],
             },
             {

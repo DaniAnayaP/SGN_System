@@ -22,7 +22,7 @@ const t = (key, params) => {
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX');
-const state = { enabled: false, can: {}, limits: {}, total: {}, months: [], crypto: null, mail: null, loaded: false };
+const state = { enabled: false, can: {}, limits: {}, total: {}, months: [], crypto: null, mail: null, wa: null, loaded: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -72,7 +72,7 @@ const noLeafTitle = () => t('admin.invNoLeaf');
 async function load() {
     try {
         const out = await call('GET', API);
-        state.enabled = !!out.enabled; state.can = out.can || {}; state.limits = out.limits || {}; state.total = out.total || {}; state.months = out.months || []; state.crypto = out.crypto || null; state.mail = out.mail || null; state.loaded = true;
+        state.enabled = !!out.enabled; state.can = out.can || {}; state.limits = out.limits || {}; state.total = out.total || {}; state.months = out.months || []; state.crypto = out.crypto || null; state.mail = out.mail || null; state.wa = out.wa || null; state.loaded = true;
         showError('');
     } catch (err) {
         showError(explain(err));
@@ -320,6 +320,78 @@ function mailCapsForm() {
         } catch (err) { errorEl.textContent = explain(err); errorEl.hidden = false; modal.$('#iv-mc-save').disabled = false; }
     });
 }
+// ---- el WhatsApp de Facturas (pieza 6, al FINAL de la pantalla): lo mismo que el correo. Hoy NO hay proveedor de mensajes: la pantalla lo dice claro («Sin proveedor de mensajes configurado»), los dos interruptores están cerrados y no se pueden abrir. Solo NOMBRES de variables, jamás valores ----
+const WA_VAR_HELP = { MSG_TRANSPORT: 'admin.invWaVar_MSG_TRANSPORT', MAIL_SUPPORT_EMAIL: 'admin.invWaVar_MAIL_SUPPORT_EMAIL', MSG_TEXTS_REVIEWED: 'admin.invWaVar_MSG_TEXTS_REVIEWED' };
+function renderWa() {
+    const m = state.wa;
+    const set = (id, text, hide) => { const el = $(id); if (!el) return; el.textContent = text || ''; el.hidden = hide !== undefined ? hide : !text; };
+    if (!m) { set('iv-wa-state', ''); set('iv-wa-why', ''); set('iv-wa-counts', ''); return; }
+    const badge = $('iv-wa-state');
+    badge.textContent = t(m.available ? 'admin.invWaAvailable' : `admin.invWaReason_${m.reason || 'PROVIDER'}`);
+    badge.classList.toggle('on', !!m.available);
+    if (m.missing && m.missing.length) set('iv-wa-why', `${t('admin.invWaMissing', { vars: m.missing.join(', ') })} ${m.missing.map((v) => (WA_VAR_HELP[v] ? `${v}: ${t(WA_VAR_HELP[v])}` : v)).join(' ')}`);
+    else set('iv-wa-why', '');
+    const c = m.counts || {};
+    set('iv-wa-counts', t('admin.invWaCounts', { queued: c.queued || 0, sentToday: c.sentToday || 0, failedToday: c.failedToday || 0, sentMonth: c.sentMonth || 0, active: c.active || 0, consents: c.consents || 0, manual: c.manualMonth || 0 }));
+    for (const which of ['global', 'service']) {
+        const on = which === 'global' ? m.globalOn : m.serviceOn;
+        const label = which === 'global' ? 'Global' : 'Service';
+        const badgeEl = $(`iv-wa-${which}-state`); badgeEl.textContent = t(on ? 'admin.invOpen' : 'admin.invClosed'); badgeEl.classList.toggle('on', !!on);
+        const btn = $(`iv-wa-${which}-btn`);
+        btn.textContent = t(on ? `admin.invWa${label}Close` : `admin.invWa${label}Open`);
+        const allowed = !!(state.can && state.can[`wa${label}`]);
+        // abrir exige que el servidor ya esté listo (proveedor, soporte y textos); cerrar siempre se puede
+        btn.disabled = !allowed || (!on && !m.ready);
+        btn.title = !allowed ? noLeafTitle() : (!on && !m.ready ? t('admin.invWaNotReadyTip') : '');
+        $(`iv-wa-${which}-locked`).hidden = allowed;
+    }
+    const cp = (m.caps || {});
+    $('iv-wa-caps-state').textContent = t('admin.invWaCapsNow', { person: cp.perPerson == null ? '—' : cp.perPerson, all: cp.global == null ? '—' : cp.global });
+    const capsBtn = $('iv-wa-caps-btn');
+    capsBtn.disabled = !(state.can && state.can.waCaps);
+    capsBtn.title = capsBtn.disabled ? noLeafTitle() : '';
+    $('iv-wa-caps-locked').hidden = !capsBtn.disabled;
+}
+async function toggleWaSwitch(which) {
+    const m = state.wa; if (!m) return;
+    const opening = !(which === 'global' ? m.globalOn : m.serviceOn);
+    const label = which === 'global' ? 'Global' : 'Service';
+    const ok = await confirmBox(t(opening ? `admin.invWa${label}ConfirmOpenTitle` : `admin.invWa${label}ConfirmCloseTitle`), t(opening ? `admin.invWa${label}ConfirmOpenText` : `admin.invWa${label}ConfirmCloseText`), t(opening ? `admin.invWa${label}Open` : `admin.invWa${label}Close`));
+    if (!ok) return;
+    try {
+        const out = await call('PUT', `${API}/wa/${which}`, { enabled: opening });
+        state.wa = out.wa || state.wa;
+        showError('');
+        renderWa();
+        Dashboard.showToast(t(opening ? 'admin.invWaOpened' : 'admin.invWaClosedToast'), 'success');
+    } catch (err) { showError(explain(err)); await load(); renderWa(); }
+}
+function waCapsForm() {
+    const cp = state.wa.caps || {};
+    const modal = makeModal(`<h3>${esc(t('admin.invWaCapsFormTitle'))}</h3>
+        <label for="iv-wc-person">${esc(t('admin.invWaF_person', { max: cp.perPersonCeil }))}</label>
+        <input type="text" id="iv-wc-person" inputmode="numeric" autocomplete="off" maxlength="3" value="${esc(cp.perPerson)}">
+        <label for="iv-wc-all">${esc(t('admin.invWaF_all', { max: cp.globalCeil }))}</label>
+        <input type="text" id="iv-wc-all" inputmode="numeric" autocomplete="off" maxlength="5" value="${esc(cp.global)}">
+        <div id="iv-wc-error" class="admin-error" role="alert" hidden></div>
+        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="iv-wc-cancel">${esc(t('admin.invCancel'))}</button><button type="button" class="btn" id="iv-wc-save">${esc(t('admin.invSave'))}</button></div>`);
+    modal.$('#iv-wc-cancel').addEventListener('click', modal.close);
+    modal.$('#iv-wc-person').focus();
+    modal.$('#iv-wc-save').addEventListener('click', async () => {
+        const errorEl = modal.$('#iv-wc-error');
+        const person = modal.$('#iv-wc-person').value.trim(); const all = modal.$('#iv-wc-all').value.trim();
+        const inRange = (text, max) => /^\d{1,5}$/.test(text) && Number(text) >= 1 && Number(text) <= max;
+        if (!inRange(person, cp.perPersonCeil) || !inRange(all, cp.globalCeil)) { errorEl.textContent = t('admin.invErr_MSG_CAPS'); errorEl.hidden = false; return; }
+        modal.$('#iv-wc-save').disabled = true; errorEl.hidden = true;
+        try {
+            const out = await call('PUT', `${API}/wa/caps`, { perPerson: Number(person), global: Number(all) });
+            modal.close();
+            state.wa = out.wa || state.wa;
+            renderWa();
+            Dashboard.showToast(t('admin.invWaCapsSaved'), 'success');
+        } catch (err) { errorEl.textContent = explain(err); errorEl.hidden = false; modal.$('#iv-wc-save').disabled = false; }
+    });
+}
 function renderAll() {
     renderSwitch();
     renderLimits();
@@ -327,6 +399,7 @@ function renderAll() {
     applyFilters();
     renderCrypto();
     renderMail();
+    renderWa();
 }
 Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboard.saasTableChangesLoader(TABLE_KEY));
 
@@ -336,6 +409,9 @@ function wire() {
     $('iv-mail-global-btn').addEventListener('click', () => toggleMailSwitch('global'));
     $('iv-mail-service-btn').addEventListener('click', () => toggleMailSwitch('service'));
     $('iv-mail-caps-btn').addEventListener('click', mailCapsForm);
+    $('iv-wa-global-btn').addEventListener('click', () => toggleWaSwitch('global'));
+    $('iv-wa-service-btn').addEventListener('click', () => toggleWaSwitch('service'));
+    $('iv-wa-caps-btn').addEventListener('click', waCapsForm);
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
     document.addEventListener('dashboard:language-changed', () => { renderAll(); });

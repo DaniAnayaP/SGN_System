@@ -470,6 +470,7 @@ window.MiInv = function MiInv(H) {
     let QK = null; // mi-inv-quick.js (si cargó): «Gasto rápido» y «Por completar»; se arma al final de este archivo
     let DOCS = null; // mi-inv-docs.js (si cargó): los documentos de cada gasto (tickets, factura PDF, XML y fotos); se arma al final de este archivo
     let PJ = null; // mi-inv-proj.js (si cargó): proyectos, viajes, empresas y reembolsos; se arma al final de este archivo
+    let WA = null; // mi-inv-wa.js (si cargó): «Pedir por WhatsApp» (abrir WhatsApp con el mensaje listo y, apagado, que SGN lo mande); se arma al final de este archivo
     const person = () => H.person();
     const phoneKey = () => String((person() && person().phone) || '').replace(/\D/g, '');
     const qKey = () => `invq.${phoneKey()}`;
@@ -622,7 +623,7 @@ window.MiInv = function MiInv(H) {
         else repaint();
     }
     function afterMe() { if (visible()) { loadQueue(); if (I.queue.items.length) sync(); if (DOCS) DOCS.start(); } }
-    function reset() { if (BIZ) BIZ.reset(); if (PJ) PJ.reset(); if (QK) QK.reset(); if (DOCS) DOCS.reset(); I.scope = 'all'; I.scopeEnt = 0; I.backTo = ''; I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; if (CH) CH.reset(); }
+    function reset() { if (BIZ) BIZ.reset(); if (PJ) PJ.reset(); if (QK) QK.reset(); if (DOCS) DOCS.reset(); if (WA) WA.reset(); I.scope = 'all'; I.scopeEnt = 0; I.backTo = ''; I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; if (CH) CH.reset(); }
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`invq.${k}`); H.store.del(`inv.cache.${k}`); if (DOCS) DOCS.purge(k); } }
     // Cuántos gastos guardados sin internet siguen sin enviarse (se lee del aparato: sirve aunque Facturas no se haya abierto en esta sesión). Cerrar sesión los borra, así que antes se avisa.
     function pendingCount() { loadQueue(); return I.queue.items.length + (DOCS ? DOCS.pendCount() : 0); } // los documentos esperando en este teléfono también se perderían al cerrar sesión
@@ -1225,8 +1226,8 @@ window.MiInv = function MiInv(H) {
     }
     async function loadDetail() {
         const d = I.detail; if (!d) return;
-        const mailReq = loadMailState(d);
-        try { const out = await H.api('GET', `/inv/expenses/${d.id}`); const mailState = await mailReq; if (I.detail !== d) return; d.expense = out.expense; d.events = out.events; d.mail = mailState; d.loading = false; d.error = ''; } catch (e) {
+        const mailReq = loadMailState(d); const waReq = WA ? WA.load(d) : Promise.resolve(null);
+        try { const out = await H.api('GET', `/inv/expenses/${d.id}`); const mailState = await mailReq; const waState = await waReq; if (I.detail !== d) return; d.expense = out.expense; d.events = out.events; d.mail = mailState; d.wa = waState; d.loading = false; d.error = ''; } catch (e) {
             if (I.detail !== d) return;
             if (bad(e, true)) return;
             d.loading = false; d.error = e.status === 404 ? T('i_e_NOT_FOUND') : err(e);
@@ -1261,7 +1262,7 @@ window.MiInv = function MiInv(H) {
         return `<main class="mi-main">${back}<div class="inv-title"><h1>${esc(e.merchant)}</h1>${inc ? QK.pill() : pill(e.state)}</div>
             ${inc ? QK.banner(e) : ''}<section class="mi-card"><div class="inv-kv">${kv(T('i_d_total'), money(e.amountCents))}${kv(T('i_d_date'), dayLabel(e.purchasedOn))}${kv(T('i_d_entity'), ent ? `${entLabel(ent)} · ${ent.rfc}` : '')}${kv(T('i_d_folio'), e.folio)}${kv(T('i_d_cat'), catName(e.category))}${kv(T('i_d_pay'), payName(e.payMethod))}${e.cardLast4 ? kv(T('i_d_card'), T('i_card_mask', { n: e.cardLast4 })) : ''}${e.viatic ? kv(T('i_d_viatic'), T('i_yes')) : ''}${PJ ? PJ.detailRows(e, kv) : ''}${['viatic', 'card', 'category', 'default', 'project'].includes(e.ruleVia) ? kv(T('i_d_rule'), T(`i_dv_${e.ruleVia}`)) : ''}${kv(T('i_d_note'), e.note)}
                 ${OPEN_STATES.includes(st) ? kv(T('i_d_deadline'), e.noLimit ? T('i_no_limit') : `${dayLabel(e.deadlineOn)}${daysText(e) ? ` · ${daysText(e)}` : ''}`) : ''}${kv(T('i_d_requested'), e.requestedAt ? stamp(e.requestedAt) : '')}${kv(T('i_d_invoiced'), e.invoicedAt ? stamp(e.invoicedAt) : '')}${kv(T('i_d_issuer'), e.issuerName)}${kv(T('i_d_uuid'), e.uuid)}</div></section>
-            ${problems}${act.length ? `<section class="mi-card">${act.join('')}</section>` : ''}${PJ ? PJ.detailActions(e) : ''}${inc ? '' : mailCard(d)}${uploadCard()}${DOCS ? DOCS.detailCard(e) : ''}${files}${events}
+            ${problems}${act.length ? `<section class="mi-card">${act.join('')}</section>` : ''}${PJ ? PJ.detailActions(e) : ''}${inc || !WA ? '' : WA.card(d)}${inc ? '' : mailCard(d)}${uploadCard()}${DOCS ? DOCS.detailCard(e) : ''}${files}${events}
             <section class="mi-card"><button type="button" class="mi-btn ghost block" data-act="inv-edit" data-id="${esc(e.id)}">${esc(T('i_a_edit'))}</button><button type="button" class="mi-btn danger block" data-act="inv-del-ask" data-id="${esc(e.id)}">${esc(T('i_a_delete'))}</button></section></main>`;
     }
     // ---- PIEZA 3 · «Pedir por correo»: la tarjeta solo EXPLICA el estado (apagado, sin autorización, en cola, enviado, recordatorios); el servidor decide si el correo está encendido ----
@@ -1530,6 +1531,7 @@ window.MiInv = function MiInv(H) {
         if (QK && m.type === 'inv-qk') return QK.modal(m);
         if (PJ && /^inv-pj-/.test(m.type)) return PJ.modal(m);
         if (DOCS && /^inv-doc-/.test(m.type)) return DOCS.modal(m);
+        if (WA && /^inv-wa/.test(m.type)) return WA.modal(m);
         if (BIZ && m.type === 'inv-bizrm') return BIZ.modal(m);
         if (m.type === 'inv-del') return ask(T('i_del_ask'), 'inv-del-do', T('i_a_delete'), m.id);
         if (m.type === 'inv-csfdel') return ask(T('i_csf_del_ask'), 'inv-csf-del-do', T('i_csf_del'), m.id);
@@ -1621,6 +1623,7 @@ window.MiInv = function MiInv(H) {
         if (DOCS && /^inv-doc-/.test(act)) { await DOCS.click(act, el); return; }
         if (PJ && /^inv-pj-/.test(act)) { await PJ.click(act, el); return; }
         if (BIZ && /^inv-biz/.test(act)) { await BIZ.click(act, el); return; }
+        if (WA && /^inv-wa-/.test(act)) { await WA.click(act, el); return; }
         if (QK && /^inv-qk-/.test(act)) { await QK.click(act, el); return; }
         switch (act) {
             case 'inv-open': open(); break;
@@ -1713,6 +1716,7 @@ window.MiInv = function MiInv(H) {
         else if (form.id === 'mi-inv-win-form') submitWindow();
         else if (form.id === 'mi-inv-data-form') submitData();
         else if (form.id === 'mi-inv-mail-form') submitMail();
+        else if (WA && WA.submit(form)) { /* pedir por WhatsApp */ }
         else if (QK && QK.submit(form)) { /* gasto rápido o completar */ }
         else if (PJ && PJ.submit(form)) { /* proyecto, viaje o reembolso */ }
         else if (BIZ) BIZ.submit(form);
@@ -1796,6 +1800,8 @@ window.MiInv = function MiInv(H) {
     PJ = typeof window.MiInvProj === 'function' ? window.MiInvProj({ H, I, T, esc, head, money, dayLabel, entById, entLabel, activeEntities, offline, err, bad, openDetail, startForm, rowHtml, download, centsText, normAmount, parseAmount, localDate, dayShift, validDate, lastEntity: () => I.lastEntity, pick: () => pickEntity(), reload: (quiet) => reloadData(quiet), afterExpenseChange: () => { loadDetail(); reloadData(true); } }) : null;
     // «Documentos de cada gasto» (2026-12-22): tickets, factura PDF, XML y hasta 8 fotos por gasto; viven en mi-inv-docs.js (si no cargó, Facturas sigue como antes, sin ellos)
     DOCS = typeof window.MiInvDocs === 'function' ? window.MiInvDocs({ H, I, S, T, esc, offline, err, bad, stamp, phoneKey, saveBlob, openDetail, loadDetail, reloadData, openUpload: () => { I.up = { xml: null, pdf: null, busy: false, error: '' }; H.render(); const c = document.getElementById('mi-inv-upload'); if (c) c.scrollIntoView({ block: 'center' }); }, queuedUids: () => I.queue.items.concat(I.queue.failed).map((it) => it.uid) }) : null;
+    // «Pedir por WhatsApp» (2026-12-23): abrir WhatsApp con el mensaje listo (lo manda la persona) y, apagado, que SGN lo mande; vive en mi-inv-wa.js (si no cargó, Facturas sigue como antes, sin él)
+    WA = typeof window.MiInvWa === 'function' ? window.MiInvWa({ H, I, S, T, esc, entById, entLabel, offline, err, bad, stamp, loadDetail, reloadData }) : null;
     if (PJ) window.MiProyectos = { openProject: (id) => PJ.openProject(id), openList: () => PJ.openList() }; // los gráficos del inicio abren un proyecto o la lista por aquí
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); repaint(); } });
     window.addEventListener('offline', () => { repaint(); });
