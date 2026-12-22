@@ -248,7 +248,7 @@ const {
     parseFixedAssetBackup,
     startFixedAssetEditionWithFields,
     getUserExclusions, setUserExclusions, userPositionBaseGrants, isTupleExcludedForUser,
-    isAlertNotice, publishAssetNotice, latestTemperatureRowsAll, listTemperatureRowsOfPlace, latestCleaningRowsAll, listCleaningRowsOfSpace, latestAssetDataChanges, listAssetDataChanges,
+    isAlertNotice, publishAssetNotice, latestTemperatureRowsAll, latestSensorTemperatureRowsOfCenter, listTemperatureRowsOfPlace, latestCleaningRowsAll, listCleaningRowsOfSpace, latestAssetDataChanges, listAssetDataChanges,
     latestAssetReadingRows, listAssetReadingsOfAsset, lastAssetReadingTimes, listMaintenanceRunsOfAsset, latestMaintenanceRunRows,
     getAssetLimitsOf, setAssetLimit, listAssetLimitsMap, listTemperatureTimesOfPlaceSince, listCleaningFinishedTimesSince, listAssetReadingTimesSince, deleteAssetLimitsOfCriterion, countAssetLimitsOfCriterion, countAssetReadingsOfCatalog,
     listAssetReadings, getAssetReadingById, createAssetReading, latestAssetReadingValues,
@@ -17152,6 +17152,8 @@ function layoutPermissions(req) {
         canTogglePieces: admin || hasTableIconGrant(grants, LAYOUT_TABLE_KEY, 'iconLayoutPiezas'),
         // Ver el techo en el 3D (la losa que se apoya sobre la altura de pared de cada esquina) usa el icono Techo (hoja <pantalla>/iconLayoutTecho).
         canToggleRoof: admin || hasTableIconGrant(grants, LAYOUT_TABLE_KEY, 'iconLayoutTecho'),
+        // Abrir los refrigeradores en el 3D para ver sus repisas y los sensores de adentro (interruptor «Ver adentro de los refrigeradores») usa el icono Ver adentro (hoja <pantalla>/iconLayoutVerAdentro).
+        canToggleInside: admin || hasTableIconGrant(grants, LAYOUT_TABLE_KEY, 'iconLayoutVerAdentro'),
         // Ver en el paso Localizadores qué código tiene cada localizador, con su unidad y su capacidad máxima, usa el icono Códigos en Localizadores (hoja <pantalla>/iconLayoutCodigosLocalizador);
         // relacionar un código con un localizador completo (o cambiarlo) desde el Layout, el icono Relacionar código (hoja <pantalla>/iconLayoutRelacionarCodigo).
         canSeeLocatorCodes: admin || hasTableIconGrant(grants, LAYOUT_TABLE_KEY, 'iconLayoutCodigosLocalizador'),
@@ -19926,6 +19928,24 @@ app.get('/api/business/layout/safety-last', requireAuth, S4A.layout, (req, res) 
     if (!row) return;
     res.set('Cache-Control', 'no-store');
     res.json({ safetyLast: (row.layout.safety || []).length ? getSafetyLast(req.user.clientId, row.costCenterId || 0) : {} });
+});
+// La última lectura capturada de cada sensor del Layout de un centro (temperatura, humedad y cuándo, en UTC), para rotularla junto al sensor en el 3D. Solo lectura de lo que ya captura Temperaturas: pide ver el Layout Y la
+// pantalla Temperaturas, el centro sale del Layout (solo los sensores de ESE Layout, de ese cliente) y no se guarda nada.
+app.get('/api/business/layout/sensor-last', requireAuth, S4A.layout, opTemperaturasScreen, (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const row = layoutRowForRequest(req, res);
+    if (!row) return;
+    const mine = new Set((row.layout.sensors || []).filter((e) => e && e.id).map((e) => String(e.id)));
+    const sensorLast = {};
+    if (mine.size) {
+        latestSensorTemperatureRowsOfCenter(req.user.clientId, row.costCenterId || 0).forEach((r) => {
+            if (!mine.has(String(r.sensor_id))) return;
+            const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+            sensorLast[r.sensor_id] = { t: num(r.temperature), h: num(r.humidity), at: isoOfMs(msOfTs(r.checked_at)) };
+        });
+    }
+    res.set('Cache-Control', 'no-store');
+    res.json({ sensorLast });
 });
 // Hoja de QR de seguridad: un QR por elemento (de una zona o de todas) con su dirección fija; la hoja se imprime desde el Layout. Se manda en «spaces» para que sirva el mismo armado de tarjetas de las demás hojas.
 app.get('/api/business/layout/safety-qr', requireAuth, (req, res) => {

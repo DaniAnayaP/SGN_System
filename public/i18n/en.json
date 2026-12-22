@@ -9339,6 +9339,9 @@
     "layoutTechoBtn": "See the roof in 3D",
     "layoutTechoVer": "Show the roof",
     "layoutTechoOcultar": "Hide the roof",
+    "layoutVerAdentroBtn": "See inside the fridges in 3D",
+    "layoutVerAdentroVer": "See inside the fridges",
+    "layoutVerAdentroOcultar": "Close the fridges",
     "pkRect": "Rectangular",
     "pkCyl": "Cylindrical",
     "pkLevel0": "Main material",
@@ -18065,6 +18068,7 @@
     "lywCapa_ceiling": "Ceiling",
     "lywCapa_zones": "Zones and floors",
     "lywCapa_flow": "Traffic and objects",
+    "lywVerAdentro": "See inside the fridges",
     "segBackToList": "See the checks",
     "segDiscard": "The photo and note you added will be lost. Leave without sending?",
     "incNeedZone": "Pick the zone where it happened.",
@@ -29491,6 +29495,10 @@
     "layoutTecho": {
       "what": "Shows or hides the roof in 3D. The roof rests on the wall measure given in Outline: each corner sets its height and the roof follows them, so if two walls are 3 m and the other two 2.5 m the roof looks tilted. It is translucent so you can see what is inside and it only appears in the 3D of the whole building (not with a zone in focus). It is screen-only: it does not change what is saved.",
       "example": "you set the top wall to 3 m and the bottom one to 2.5 m, turn the roof on and see the slab slope from one side to the other."
+    },
+    "layoutVerAdentro": {
+      "what": "Opens the fridges in 3D as if they were glass: you see their shelves and the sensors inside, each with its code and, if a reading has already been captured in Temperatures, its temperature and humidity (with how many days old it is if not from today). To keep the 3D light, those with sensors open first and up to 60 at a time; the fridge you pick in a table or tap in the 3D always opens, and glass-door ones (set in their model) already show open. Amber discs are sensors stuck to the face of an asset and are always visible. It changes no data: it only looks different.",
+      "example": "you tap a fridge in the 3D and see it open, with its shelf 2 and the sensor “T-001 · 4.2 °C · 58 %”."
     },
     "layoutTxtPiezas": {
       "what": "Shows or hides the pieces that fit in each position: what is placed according to Code Relation (“What is placed”) drawn with its best arrangement, in the plan (one layer seen from above, with the amount and the pieces) and in 3D (all layers). They only show with the Positions step on and in positions that already have a code and what is placed.",

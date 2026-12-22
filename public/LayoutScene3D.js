@@ -51,7 +51,7 @@
         scene.add(sun);
         // Un grupo por capa: así cada una se muestra u oculta sola.
         const group = {};
-        ['floor', 'roof', 'marks', 'contour', 'walls', 'doors', 'power', 'sensors', 'columns', 'zones', 'footprints', 'assets', 'objects', 'transit', 'safety', 'ceiling', 'zoneLabels', 'spaceLabels', 'sensorLabels'].forEach((name) => { group[name] = new THREE.Group(); scene.add(group[name]); });
+        ['floor', 'roof', 'marks', 'contour', 'walls', 'doors', 'power', 'sensors', 'columns', 'zones', 'footprints', 'assets', 'objects', 'transit', 'safety', 'ceiling', 'coldInside', 'zoneLabels', 'spaceLabels', 'sensorLabels'].forEach((name) => { group[name] = new THREE.Group(); scene.add(group[name]); });
         // Con zonas enfocadas y el resto «tenue», lo que no es de lo enfocado se apaga pieza por pieza: lo que se agrega a estas capas mientras se arma un elemento (fxItem) lleva su tipo y su id (userData.fx).
         let fxItem = null;
         ['walls', 'doors', 'power', 'sensors', 'columns', 'transit', 'safety', 'ceiling', 'objects'].forEach((n) => {
@@ -250,6 +250,20 @@
         let hls = []; // todo lo resaltado (puede ser más de una cosa); hl es la primera
         let hl = null; // lo resaltado: { kind: 'zone' | 'floor' | 'footprint' | 'space' | 'bay', id, strong }
         const textureCache = new Map();
+        // Sensores dentro de un refrigerador y sobre un activo (2026-12-23). Un refrigerador (activo de frío liso) se dibuja cerrado y opaco, como siempre; se ABRE (vidrio transparente, repisas y los sensores de adentro con su código y su última
+        // lectura) cuando su puerta es de cristal, cuando se pide «Ver adentro de los refrigeradores» (setSeeInside), cuando se elige en una tabla o cuando se toca. Los que se abren solos (cristal o interruptor) tienen tope (MAX_OPEN_COLD)
+        // para que un Layout grande no se ponga pesado; lo elegido o tocado siempre se abre. Los sensores «sobre un activo» son un disco ámbar pegado a su cara y se ven siempre.
+        let seeInsideAll = false; // el interruptor «Ver adentro de los refrigeradores» de la barra
+        let sensorLast = {}; // { id del sensor: { t, h, at } }: la última lectura capturada en Temperaturas, solo para rotularla (no se calcula nada con ella)
+        let tappedCold = ''; // el refrigerador que se tocó en el 3D
+        let plainCold = new Set(); // ids de los activos de frío que se dibujan como una caja lisa (los únicos que se pueden abrir)
+        let coldInfo = []; // [{ s, cx, cz, fl, color, blkIndex, mat, photo }] de esos activos
+        let blkMesh = null; // la malla (instanciada) donde viven las cajas lisas
+        let openIds = new Set();
+        let assetSensorObjs = []; // lo que armó applyInside: [{ parent, obj }]
+        let assetSensorFree = []; // sus geometrías y materiales propios
+        const MAX_OPEN_COLD = 60;
+        const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
 
         const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
         const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
@@ -459,6 +473,7 @@
             group.zones.visible = layerOn.zones;
             group.footprints.visible = layerOn.footprints;
             group.assets.visible = layerOn.assets;
+            group.coldInside.visible = layerOn.assets;
             group.objects.visible = layerOn.objects;
             group.transit.visible = layerOn.transit;
             group.safety.visible = layerOn.safety;
@@ -554,6 +569,10 @@
                 if (!e || !layerOn.sensors) return null;
                 const sg = root.LayoutCalc && root.LayoutCalc.doorGeometry ? root.LayoutCalc.doorGeometry(lastLayout, { ...e, width: 0 }) : null;
                 if (!sg) return null;
+                if (sg.sensorY !== undefined && (e.place === 'inside' || e.place === 'onAsset')) { // en una repisa o sobre un activo: a su altura (sobre el piso donde está) y un cubo chico
+                    const fz = root.LayoutCalc.floorLevelAt ? root.LayoutCalc.floorLevelAt(lastLayout, sg.a.x, sg.a.y) : 0;
+                    return { x: PX(sg.a.x), y: fz + sg.sensorY, z: PZ(sg.a.y), sx: 0.3, sy: 0.3, sz: 0.3 };
+                }
                 return { x: PX(sg.a.x), y: (sg.base || 0) + Math.max(0.2, Number(e.height) || 1.5), z: PZ(sg.a.y), sx: 0.6, sy: 0.6, sz: 0.6 };
             }
             // un elemento de seguridad, un pasillo o un objeto elegido en las tablas de Seguridad, Tránsito u Objetos
@@ -765,13 +784,14 @@
                 m.rotation.x = -Math.PI / 2;
                 m.position.set(x, y, z);
                 target.add(m);
-                return;
+                return m;
             }
             const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
             s.scale.set(h * ratio, h, 1);
             s.position.set(x, y, z);
             s.renderOrder = 10;
             target.add(s);
+            return s;
         }
 
         function clearGroup(g) {
@@ -851,9 +871,14 @@
             if (opts && 'focusLevel' in opts) focusLevels = Array.isArray(opts.focusLevel) ? opts.focusLevel.filter(Boolean) : (opts.focusLevel ? [opts.focusLevel] : []);
             if (opts && 'fronts' in opts) frontSides = opts.fronts || {}; // el lado del frente de cada activo, sacado de TODO el Layout (el que se ve puede traer sin pasillos)
             if (opts && 'clashDoors' in opts) clashSet = new Set(opts.clashDoors || []);
+            if (opts && 'seeInside' in opts) seeInsideAll = !!opts.seeInside; // el interruptor «Ver adentro de los refrigeradores»
+            if (opts && 'sensorLast' in opts) sensorLast = opts.sensorLast && typeof opts.sensorLast === 'object' ? opts.sensorLast : {}; // la última lectura de cada sensor (solo para rotular)
             lastLayout = layout;
             fxItem = null;
             Object.keys(group).forEach((n) => clearGroup(group[n]));
+            assetSensorFree.forEach((d) => { if (d && d.dispose) d.dispose(); });
+            assetSensorFree = []; assetSensorObjs = []; coldInfo = []; blkMesh = null; openIds = new Set();
+            plainCold = new Set((layout && Array.isArray(layout.spaces) ? layout.spaces : []).filter(isPlainCold).map((s) => s.id));
             outline.visible = false;
             hitSpaces = null;
             spaceList = [];
@@ -1175,6 +1200,7 @@
             // un sensor (de temperatura y/o humedad) va sobre su pared, a su altura del piso, con su código arriba. Con la apariencia de su MODELO (Catálogos > Activos Fijos > Modelos: «Termohigrómetro de pared» o «Registrador con sonda»)
             // se dibuja como el equipo: una cajita con pantalla del tamaño del modelo, pegada a la pared del lado donde está montado; sin apariencia propia («La del Tipo»), el disco turquesa de siempre.
             (layout.sensors || []).forEach((e) => {
+                if (e.place === 'onAsset' || (e.place === 'inside' && plainCold.has(e.spaceId))) return; // estos los dibuja applyInside (sobre su activo o dentro del refrigerador abierto)
                 fxItem = { type: 'sensor', id: e.id };
                 const sg = root.LayoutCalc && root.LayoutCalc.doorGeometry ? root.LayoutCalc.doorGeometry(layout, { ...e, width: 0 }) : null;
                 if (!sg) return;
@@ -2076,6 +2102,7 @@
                     pbox.position.set(cx, fl + s.h / 2, cz);
                     pbox.rotation.y = Math.atan2(fv[0], fv[1]);
                     group.assets.add(pbox);
+                    if (plainCold.has(s.id)) coldInfo.push({ s, cx, cz, fl, color: 0x8cc7e6, blkIndex: -1, mat: null, photo: pbox });
                     spaceList.push({ s, x: cx, z: cz, fl });
                     return;
                 }
@@ -2091,6 +2118,7 @@
                 } else if (s.type === 'cart') {
                     addCart3d(s, cx, cz, fl, lv, own, mute);
                 } else if (s.type === 'cold') {
+                    if (plainCold.has(s.id)) coldInfo.push({ s, cx, cz, fl, color: own !== null ? own : 0x8cc7e6, blkIndex: blk.length, mat: null, photo: null });
                     blk.push({ x: cx, y: s.h / 2 + fl, z: cz, sx: s.l, sy: s.h, sz: s.d, c: mute(own !== null ? own : 0x8cc7e6) });
                 } else {
                     const upC = mute(s.type === 'rackpal' ? 0x3f6fb5 : 0x5d6b86);
@@ -2149,7 +2177,8 @@
             const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
             instanced(group.assets, upr, mat);
             instanced(group.assets, dck, mat);
-            instanced(group.assets, blk, mat);
+            blkMesh = instanced(group.assets, blk, mat);
+            if (blkMesh) coldInfo.forEach((ci) => { if (ci.blkIndex >= 0) { ci.mat = new THREE.Matrix4(); blkMesh.getMatrixAt(ci.blkIndex, ci.mat); } });
             if (cabParts.length) { const cp = instanced(group.assets, cabParts, mat); if (cp) cp.raycast = () => {}; } // los gabinetes no tapan los toques: el activo se elige por su caja
             if (cabEdges.length) {
                 const cg = new THREE.BufferGeometry();
@@ -2270,9 +2299,191 @@
                 marchMats.push(mat);
             });
 
+            applyInside(true);
             applyVisibility();
             if (!placed) { placed = true; go(viewTarget('general'), false); }
         }
+
+        // ---- Abrir los refrigeradores y dibujar los sensores de adentro y los de «sobre un activo» ----
+        function dimOfSpace(s) { return (!!focusSet && !focusSet.spaces.has(s.id)) || (dimHidden && hiddenAssets.has(s.id)); }
+        // Un activo de frío que se dibuja como caja lisa (sin Enfoque de niveles, sin verse tenue ni oculto): el único que se puede abrir.
+        function isPlainCold(s) {
+            if (!s || s.type !== 'cold' || s.active === false || !(s.l > 0) || !(s.d > 0) || !(s.h > 0)) return false;
+            if (hiddenAssets.has(s.id) && !dimHidden) return false;
+            if (dimOfSpace(s)) return false;
+            const LCz = root.LayoutCalc;
+            if (LCz && LCz.levelMeasures && LCz.bayMeasures && focusLevels.some((f) => f.mode === 'hide' && f.id === s.id)) return false;
+            return true;
+        }
+        function ageText(at) {
+            const ms = Date.now() - Date.parse(at || '');
+            return Number.isFinite(ms) && ms >= 86400000 ? `${Math.round(ms / 86400000)} d` : ''; // una lectura de hace más de un día lleva su antigüedad
+        }
+        // El rótulo de un sensor: su código y, si ya hay una lectura capturada, la temperatura y la humedad (y cuántos días tiene si no es de hoy).
+        function sensorText(e) {
+            const parts = [e.code];
+            const r = sensorLast[e.id];
+            if (r) {
+                const t = r.t === null || r.t === undefined || r.t === '' ? NaN : Number(r.t);
+                const h = r.h === null || r.h === undefined || r.h === '' ? NaN : Number(r.h);
+                if (Number.isFinite(t)) parts.push(`${Math.round(t * 10) / 10} °C`);
+                if (Number.isFinite(h)) parts.push(`${Math.round(h)} %`);
+                if (parts.length > 1) { const a = ageText(r.at); if (a) parts.push(a); }
+            }
+            return parts.join(' · ');
+        }
+        // Qué refrigeradores van abiertos: el elegido en una tabla (o el de un sensor elegido), el tocado y, hasta el tope, los de puerta de cristal y todos con el interruptor (primero los que traen sensores).
+        function computeOpen() {
+            const out = new Set();
+            if (!lastLayout || !coldInfo.length) return out;
+            const chosen = new Set();
+            hls.forEach((h) => {
+                if (h.kind === 'space') chosen.add(h.id);
+                else if (h.kind === 'sensor') { const e = (lastLayout.sensors || []).find((x) => x.id === h.id); if (e && e.place === 'inside') chosen.add(e.spaceId); }
+            });
+            if (tappedCold) chosen.add(tappedCold);
+            const withSensors = new Set((lastLayout.sensors || []).filter((e) => e.place === 'inside').map((e) => e.spaceId));
+            const ordered = coldInfo.slice().sort((a, b) => (withSensors.has(b.s.id) ? 1 : 0) - (withSensors.has(a.s.id) ? 1 : 0));
+            let auto = 0;
+            ordered.forEach((ci) => {
+                if (chosen.has(ci.s.id)) { out.add(ci.s.id); return; }
+                if (auto < MAX_OPEN_COLD && (ci.s.glassDoor || seeInsideAll)) { out.add(ci.s.id); auto += 1; }
+            });
+            return out;
+        }
+        function boxEdges(out, cx, cy, cz, sx, sy, sz) {
+            const x0 = cx - sx / 2; const x1 = cx + sx / 2; const y0 = cy - sy / 2; const y1 = cy + sy / 2; const z0 = cz - sz / 2; const z1 = cz + sz / 2;
+            const c = [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]];
+            [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(([a, b]) => out.push(...c[a], ...c[b]));
+        }
+        // Abre o cierra los refrigeradores según computeOpen y arma lo de adentro: el vidrio, las repisas, las aristas y cada sensor con su rótulo; también dibuja los sensores «sobre un activo». force = armar de nuevo aunque lo abierto no cambie.
+        function applyInside(force) {
+            const LCz = root.LayoutCalc;
+            if (!lastLayout || !center || !LCz || !LCz.doorGeometry) return;
+            const next = computeOpen();
+            if (!force && next.size === openIds.size && [...next].every((id) => openIds.has(id))) return;
+            openIds = next;
+            if (blkMesh) {
+                coldInfo.forEach((ci) => { if (ci.blkIndex >= 0 && ci.mat) blkMesh.setMatrixAt(ci.blkIndex, openIds.has(ci.s.id) ? ZERO_M : ci.mat); });
+                blkMesh.instanceMatrix.needsUpdate = true;
+            }
+            coldInfo.forEach((ci) => { if (ci.photo) ci.photo.visible = !openIds.has(ci.s.id); });
+            assetSensorObjs.forEach(({ parent, obj }) => parent.remove(obj));
+            assetSensorObjs = [];
+            assetSensorFree.forEach((d) => { if (d && d.dispose) d.dispose(); });
+            assetSensorFree = [];
+            const keep = (parent, obj, free) => { parent.add(obj); assetSensorObjs.push({ parent, obj }); if (free) assetSensorFree.push(free); };
+            const PX = (x) => x - center.x; const PZ = (y) => y - center.y;
+            const flAt = (x, y) => (LCz.floorLevelAt ? LCz.floorLevelAt(lastLayout, x, y) : 0);
+            const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+            assetSensorFree.push(boxGeo);
+            // el vidrio, las repisas y las aristas de los refrigeradores abiertos
+            const opened = coldInfo.filter((ci) => openIds.has(ci.s.id));
+            if (opened.length) {
+                const glassMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.24, depthWrite: false });
+                const boardMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+                assetSensorFree.push(glassMat, boardMat);
+                const nBoards = opened.reduce((a, ci) => a + LCz.shelvesOfBox(ci.s), 0);
+                const glass = new THREE.InstancedMesh(boxGeo, glassMat, opened.length);
+                const boards = new THREE.InstancedMesh(boxGeo, boardMat, Math.max(1, nBoards));
+                const dummy = new THREE.Object3D(); const col = new THREE.Color(); const white = new THREE.Color(0xffffff);
+                const edgePos = []; let bi = 0;
+                opened.forEach((ci, i) => {
+                    const s = ci.s; const n = LCz.shelvesOfBox(s); const cy = ci.fl + s.h / 2;
+                    dummy.position.set(ci.cx, cy, ci.cz); dummy.scale.set(s.l, s.h, s.d); dummy.updateMatrix();
+                    glass.setMatrixAt(i, dummy.matrix); glass.setColorAt(i, col.setHex(ci.color).lerp(white, s.glassDoor ? 0.55 : 0.4));
+                    boxEdges(edgePos, ci.cx, cy, ci.cz, s.l, s.h, s.d);
+                    for (let k = 1; k <= n; k++) {
+                        dummy.position.set(ci.cx, ci.fl + Math.max(0.03, (s.h * (k - 1)) / n + 0.015), ci.cz); dummy.scale.set(Math.max(s.l - 0.05, 0.02), 0.02, Math.max(s.d - 0.05, 0.02)); dummy.updateMatrix();
+                        boards.setMatrixAt(bi, dummy.matrix); boards.setColorAt(bi, col.setHex(0xdfe5ee)); bi += 1;
+                    }
+                    if (s.glassDoor && LCz.faceVectors && LCz.activoFront) { // el marco de la puerta de cristal, en la cara del frente
+                        const fv = LCz.faceVectors(LCz.activoFront(lastLayout, s).side);
+                        const half = Math.abs(fv.front[0]) * s.l / 2 + Math.abs(fv.front[1]) * s.d / 2;
+                        const wide = Math.abs(fv.left[0]) > 0 ? s.l : s.d;
+                        const px = ci.cx + fv.front[0] * (half + 0.004); const pz = ci.cz + fv.front[1] * (half + 0.004);
+                        const kk = Math.max(wide / 2 - 0.04, 0.02); const y0 = ci.fl + 0.05; const y1 = ci.fl + s.h - 0.05;
+                        const a = [px + fv.left[0] * kk, pz + fv.left[1] * kk]; const b = [px - fv.left[0] * kk, pz - fv.left[1] * kk];
+                        edgePos.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y0, b[1], b[0], y1, b[1], b[0], y1, b[1], a[0], y1, a[1], a[0], y1, a[1], a[0], y0, a[1]);
+                    }
+                });
+                glass.instanceMatrix.needsUpdate = true; if (glass.instanceColor) glass.instanceColor.needsUpdate = true;
+                boards.count = bi; boards.instanceMatrix.needsUpdate = true; if (boards.instanceColor) boards.instanceColor.needsUpdate = true;
+                glass.raycast = () => {}; boards.raycast = () => {}; // el activo se elige por su caja, no por el vidrio
+                keep(group.coldInside, boards, boards); keep(group.coldInside, glass, glass);
+                const eg = new THREE.BufferGeometry();
+                eg.setAttribute('position', new THREE.Float32BufferAttribute(edgePos, 3));
+                const el = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: 0x4a7fa5 }));
+                el.raycast = () => {};
+                keep(group.coldInside, el, eg);
+                assetSensorFree.push(el.material);
+            }
+            // los sensores de adentro (de los refrigeradores abiertos) y los de «sobre un activo»
+            const spaceById = new Map((lastLayout.spaces || []).map((s) => [s.id, s]));
+            const devGeo = new THREE.BoxGeometry(1, 1, 1);
+            const discGeo = new THREE.CylinderGeometry(1, 1, 1, 18);
+            const faceGeo = new THREE.PlaneGeometry(1, 1);
+            const sideMat = new THREE.MeshLambertMaterial({ color: 0xf4f5f8 });
+            const discMat = new THREE.MeshLambertMaterial({ color: 0xe0a030 });
+            assetSensorFree.push(devGeo, discGeo, faceGeo, sideMat, discMat);
+            const faceMats = new Map();
+            const faceMatOf = (kind) => {
+                if (!faceMats.has(kind)) { const m = new THREE.MeshBasicMaterial({ map: sensorFaceTexture('sensor-wall', kind) }); faceMats.set(kind, m); assetSensorFree.push(m); }
+                return faceMats.get(kind);
+            };
+            (lastLayout.sensors || []).forEach((e) => {
+                const isIn = e.place === 'inside' && plainCold.has(e.spaceId) && openIds.has(e.spaceId);
+                const isOn = e.place === 'onAsset';
+                if (!isIn && !isOn) return;
+                const sp = spaceById.get(e.spaceId);
+                if (!sp || sp.active === false || !(sp.l > 0) || !(sp.d > 0) || !(sp.h > 0) || (hiddenAssets.has(sp.id) && !dimHidden)) return;
+                const sg = LCz.doorGeometry(lastLayout, { ...e, width: 0 });
+                if (!sg) return;
+                const x = PX(sg.a.x); const z = PZ(sg.a.y); const fl = flAt(sg.a.x, sg.a.y);
+                let y = fl + (sg.sensorY !== undefined ? sg.sensorY : 1);
+                let labelY; let obj;
+                if (isIn) {
+                    const n = LCz.shelvesOfBox(sp); const shelf = Math.round(Number(sg.shelf));
+                    const total = Math.max(shelf >= 1 ? shelf : 0, n);
+                    const k = clamp((sp.h / total) / 0.3, 0.5, 1);
+                    const dw = 0.1 * k; const dh = 0.07 * k; const dd = 0.03 * k;
+                    if (shelf >= 1) y = fl + Math.max(0.03, (sp.h * (shelf - 1)) / total + 0.015) + 0.01 + dh / 2; // apoyado en su repisa
+                    // el cuerpo (una caja lisa) y su cara con la pantalla (un plano delgado): 2 dibujos, no los 6 de una caja con un material por cara
+                    const dev = new THREE.Group();
+                    const body = new THREE.Mesh(devGeo, sideMat);
+                    body.scale.set(dw, dh, dd);
+                    const faceP = new THREE.Mesh(faceGeo, faceMatOf(e.type));
+                    faceP.scale.set(dw, dh, 1);
+                    faceP.position.z = dd / 2 + 0.0008;
+                    dev.add(body, faceP);
+                    dev.position.set(x, y, z);
+                    const fvF = LCz.faceVectors && LCz.activoFront ? LCz.faceVectors(LCz.activoFront(lastLayout, sp).side).front : [0, 1];
+                    dev.rotation.y = Math.atan2(fvF[0], fvF[1]);
+                    obj = dev; labelY = y + dh / 2 + 0.07;
+                } else {
+                    const g = new THREE.Group();
+                    const disc = new THREE.Mesh(discGeo, discMat);
+                    disc.scale.set(0.07, 0.025, 0.07);
+                    if (sg.onAsset && sg.onAsset.face === 'top') { g.position.set(x, y - 0.0075, z); labelY = y + 0.14; } else { // arriba: el disco queda echado sobre el activo (su sensorY ya viene 2 cm arriba)
+                        disc.rotation.x = Math.PI / 2; // el disco queda pegado a la cara, de canto
+                        g.rotation.y = Math.atan2(sg.nx, sg.ny);
+                        g.position.set(x + sg.nx * 0.013, y, z + sg.ny * 0.013);
+                        labelY = y + 0.13;
+                    }
+                    g.add(disc);
+                    obj = g;
+                }
+                fxItem = { type: 'sensor', id: e.id };
+                keep(group.sensors, obj);
+                fxItem = null;
+                const lab = addLabel(group.sensorLabels, sensorText(e), x, labelY, z, isIn ? 0.12 : 0.13, false);
+                if (lab) { group.sensorLabels.remove(lab); keep(group.sensorLabels, lab, lab.material); }
+            });
+            dirty = true;
+            if (!force) applyVisibility(); // lo recién armado toma lo tenue/encendido de su capa (al armar todo, update ya lo hace)
+        }
+        function setSeeInside(on) { seeInsideAll = !!on; applyInside(); }
+        function setSensorLast(map) { sensorLast = map && typeof map === 'object' ? map : {}; applyInside(true); }
 
         function setLabels(on) { labelsOn = !!on; applyVisibility(); }
         function setLayer(name, on) { if (LAYER_NAMES.includes(name)) { layerOn[name] = !!on; applyVisibility(); } }
@@ -2288,6 +2499,7 @@
             hls = list.filter((e) => e && e.id).map((e) => ({ kind: e.kind, id: e.id, strong: !!e.strong, n: e.n, c: e.c, f: e.f, p: e.p, all: !!e.all }));
             hl = hls[0] || null;
             applyHl();
+            applyInside();
         }
         // Acercar la cámara a lo que está marcado (un nivel, una posición o un localizador): la distancia sale de lo que mide.
         function focusOn() {
@@ -2362,6 +2574,8 @@
                         const e2 = spaceList[sh.instanceId];
                         const bx = e2.box ? { ...e2.box } : { x: e2.x, y: e2.s.h / 2 + e2.fl, z: e2.z, sx: e2.s.l, sy: e2.s.h, sz: e2.s.d };
                         outline.visible = true; outline.position.set(bx.x, bx.y, bx.z); outline.scale.set(bx.sx + 0.06, bx.sy + 0.06, bx.sz + 0.06); dirty = true;
+                        const tapW = e2.s && e2.s.type === 'cold' ? e2.s.id : '';
+                        if (tapW !== tappedCold) { tappedCold = tapW; applyInside(); }
                         if (options.onWalkPick) options.onWalkPick({ kind: 'space', space: e2.s });
                         return;
                     }
@@ -2378,6 +2592,7 @@
                     outline.scale.set(Math.max(s3.x, 0.2) + 0.06, Math.max(s3.y, 0.1) + 0.06, Math.max(s3.z, 0.2) + 0.06);
                 } else outline.visible = false;
                 dirty = true;
+                if (tappedCold) { tappedCold = ''; applyInside(); }
                 if (walk.on) { if (options.onWalkPick) options.onWalkPick(itemPayload); } else if (options.onSelect) options.onSelect(itemPayload);
                 return;
             }
@@ -2408,6 +2623,8 @@
             }
             if (box) { outline.visible = true; outline.position.set(box.x, box.y, box.z); outline.scale.set(box.sx + 0.06, box.sy + 0.06, box.sz + 0.06); } else outline.visible = false;
             dirty = true;
+            const tapId = payload && payload.kind === 'space' && payload.space && payload.space.type === 'cold' ? payload.space.id : '';
+            if (tapId !== tappedCold) { tappedCold = tapId; applyInside(); }
             if (options.onSelect) options.onSelect(payload);
         }
         const onUp = (e) => { if (ptrs.size === 1 && moved < 6) pick(e); ptrs.delete(e.pointerId); };
@@ -2577,7 +2794,7 @@
             const info = renderer.info;
             return { frameMs: Math.round(ms * 100) / 100, calls: info.render.calls, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures, lastUpdateMs: lastUpdateMs };
         }
-        return { update, setLabels, setLayer, setHiddenAssets, highlight, focusOn, setView, zoom, resize, destroy, canvas, benchmark, walkStart, walkStop, walkTo, walkSetEye, walkKeys, walkPoint, isWalking: () => walk.on, layers: LAYER_NAMES.slice(), measuredCount: () => measuredGroup.children.length / 2 };
+        return { update, setLabels, setLayer, setHiddenAssets, highlight, focusOn, setView, zoom, resize, destroy, canvas, benchmark, setSeeInside, setSensorLast, walkStart, walkStop, walkTo, walkSetEye, walkKeys, walkPoint, isWalking: () => walk.on, layers: LAYER_NAMES.slice(), measuredCount: () => measuredGroup.children.length / 2 };
     }
 
     root.LayoutScene3D = { create, LAYERS: LAYER_NAMES.slice() };

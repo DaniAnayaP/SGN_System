@@ -9338,6 +9338,9 @@
     "layoutTechoBtn": "Ver el techo en el 3D",
     "layoutTechoVer": "Ver el techo",
     "layoutTechoOcultar": "Ocultar el techo",
+    "layoutVerAdentroBtn": "Ver adentro de los refrigeradores en el 3D",
+    "layoutVerAdentroVer": "Ver adentro de los refrigeradores",
+    "layoutVerAdentroOcultar": "Cerrar los refrigeradores",
     "pkRect": "Rectangular",
     "pkCyl": "Cilíndrica",
     "pkLevel0": "Material principal",
@@ -18065,6 +18068,7 @@
     "lywCapa_ceiling": "Techos",
     "lywCapa_zones": "Zonas y pisos",
     "lywCapa_flow": "Tránsito y objetos",
+    "lywVerAdentro": "Ver adentro de los refrigeradores",
     "segBackToList": "Ver las revisiones",
     "segDiscard": "Se perderá la foto y la nota que ya agregaste. ¿Salir sin enviar?",
     "incNeedZone": "Elige la zona donde pasó.",
@@ -29491,6 +29495,10 @@
     "layoutTecho": {
       "what": "Muestra u oculta el techo en el 3D. El techo se apoya sobre la medida de pared que se da en Contorno: cada esquina fija su altura y el techo se acomoda a ellas, así que si dos paredes miden 3 m y las otras dos 2.5 m el techo se ve inclinado. Es translúcido para que se vea lo de adentro y solo está en el 3D de toda la nave (con una zona enfocada no se dibuja). Es solo de pantalla: no cambia lo guardado.",
       "example": "pones la pared de arriba a 3 m y la de abajo a 2.5 m, enciendes el techo y ves la losa bajar de un lado al otro."
+    },
+    "layoutVerAdentro": {
+      "what": "Abre en el 3D los refrigeradores como si fueran de vidrio: ves sus repisas y los sensores que van adentro, cada uno con su código y, si ya hay una lectura capturada en Temperaturas, su temperatura y su humedad (con los días que tiene si no es de hoy). Para no cargar el 3D se abren primero los que traen sensores y hasta 60 a la vez; el refrigerador que eliges en una tabla o tocas en el 3D se abre siempre, y los de puerta de cristal (se marca en su modelo) ya se ven abiertos. Los discos ámbar son sensores pegados a la cara de un activo y se ven siempre. No cambia ningún dato: solo se ve distinto.",
+      "example": "tocas un refrigerador en el 3D y lo ves abierto, con su repisa 2 y el sensor «T-001 · 4.2 °C · 58 %»."
     },
     "layoutTxtPiezas": {
       "what": "Muestra u oculta las piezas que caben en cada posición: lo que se acomoda según Relación Código («Se acomoda») dibujado con su mejor acomodo, en el croquis (una capa vista desde arriba, con la cantidad y las piezas) y en el 3D (todas las capas). Solo se ven con el paso Posiciones encendido y en las posiciones que ya tienen código y qué se acomoda.",

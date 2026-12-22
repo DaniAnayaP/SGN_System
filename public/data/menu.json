@@ -2864,6 +2864,7 @@
             { "id": "iconLayoutFormatoEspacio", "labelKey": "main.layoutFormatoEspacioBtn", "permissionOnly": true },
             { "id": "iconLayoutPiezas", "labelKey": "main.layoutPiezasBtn", "permissionOnly": true },
             { "id": "iconLayoutTecho", "labelKey": "main.layoutTechoBtn", "permissionOnly": true },
+            { "id": "iconLayoutVerAdentro", "labelKey": "main.layoutVerAdentroBtn", "permissionOnly": true },
             { "id": "iconLayoutCodigosLocalizador", "labelKey": "main.layoutCodigosLocalizadorBtn", "permissionOnly": true },
             { "id": "iconLayoutRelacionarCodigo", "labelKey": "main.layoutRelacionarCodigoBtn", "permissionOnly": true },
             { "id": "iconLayoutQrLimpieza", "labelKey": "main.layoutQrLimpiezaBtn", "permissionOnly": true },

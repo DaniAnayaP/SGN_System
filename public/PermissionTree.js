@@ -1983,6 +1983,7 @@
             iconLayoutFormatoEspacio: 'bx-palette',
             iconLayoutPiezas: 'bx-package',
             iconLayoutTecho: 'bx-building-house',
+            iconLayoutVerAdentro: 'bx-show',
             iconLayoutCodigosLocalizador: 'bx-barcode',
             iconLayoutRelacionarCodigo: 'bx-link',
             iconLayoutMedidas: 'bx-ruler',

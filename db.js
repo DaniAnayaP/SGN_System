@@ -13904,6 +13904,13 @@ function seedQrPedidoManualScreenGrants() {
     if (!path) return;
     seedLeavesForScreenHolders(QR_PEDIDO_MANUAL_SCREEN_SEED_KEY, { ...path, submenuPrefix: `${path.submenuPrefix}/class-botones/colPmQr` }, ['cat-operaciones/cat-operaciones-centro-dist-qr-pedido-manual'], "the QR's Pedido manual screen");
 }
+// El icono «Ver adentro de los refrigeradores» (iconLayoutVerAdentro, 2026-12-23): solo queda en lo contratado de quien ya tiene la pantalla Layout; el administrador lo reparte a las personas desde el árbol.
+const LAYOUT_VER_ADENTRO_SEED_KEY = 'seed-layout-ver-adentro-icon-v1';
+function seedLayoutVerAdentroIconGrants() {
+    const path = TABLE_GRANT_PATHS.layout;
+    if (!path) return;
+    seedLeavesForScreenHolders(LAYOUT_VER_ADENTRO_SEED_KEY, path, [`${path.submenuPrefix}/iconLayoutVerAdentro`], 'the Layout see-inside-the-fridges icon (contract only)', { contractOnly: true });
+}
 const LAYOUT_ROOF_SEED_KEY = 'seed-layout-roof-icon-v1';
 function seedLayoutRoofIconGrants() {
     const path = TABLE_GRANT_PATHS.layout;
@@ -25994,6 +26001,11 @@ function latestTemperatureRowsAll(clientId) {
     return db.prepare(`SELECT r.id, r.cost_center_id, r.space_id, r.sensor_id, r.temperature, r.humidity, r.checked_at, r.person_name, r.reporter_user_id FROM temperature_records r
         JOIN (SELECT MAX(id) AS mid FROM temperature_records WHERE client_id = ? GROUP BY cost_center_id, space_id, sensor_id) m ON m.mid = r.id`).all(clientId);
 }
+// La última lectura capturada de cada SENSOR de un centro de costos (solo los que traen sensor_id): lo que el Layout 3D rotula junto a cada sensor. Solo lectura.
+function latestSensorTemperatureRowsOfCenter(clientId, costCenterId) {
+    return db.prepare(`SELECT r.sensor_id, r.temperature, r.humidity, r.checked_at FROM temperature_records r
+        JOIN (SELECT MAX(id) AS mid FROM temperature_records WHERE client_id = ? AND cost_center_id = ? AND sensor_id <> '' GROUP BY sensor_id) m ON m.mid = r.id`).all(clientId, costCenterId || 0);
+}
 function listTemperatureRowsOfPlace(clientId, costCenterId, spaceId, sensorId, limit = 10) {
     if (sensorId) return db.prepare('SELECT id, temperature, humidity, checked_at, person_name FROM temperature_records WHERE client_id = ? AND cost_center_id = ? AND sensor_id = ? ORDER BY checked_at DESC, id DESC LIMIT ?').all(clientId, costCenterId || 0, sensorId, limit);
     return db.prepare("SELECT id, temperature, humidity, checked_at, person_name FROM temperature_records WHERE client_id = ? AND cost_center_id = ? AND space_id = ? AND sensor_id = '' ORDER BY checked_at DESC, id DESC LIMIT ?").all(clientId, costCenterId || 0, spaceId, limit);
@@ -27635,6 +27647,7 @@ try { seedRelacionCentrosGrants(); } catch (err) { console.error('[db] Relacione
 seedUdmDistribucionScreenGrants();
 seedLayoutCodesIconGrants();
 seedLayoutRoofIconGrants();
+seedLayoutVerAdentroIconGrants();
 seedQrLimpiezaScreenGrants();
 seedQrTemperaturasScreenGrants();
 seedQrPedidoManualScreenGrants();
@@ -27840,7 +27853,7 @@ module.exports = {
     listSupportScreens, listSupportScreensForUser, findSupportScreen, reviewSupportAccess, updateSupportCaseContext, setSupportAccessCheck, setSupportUnderstood, createSupportAccessRequest, listSupportAccessRequests, listPendingSupportAccessRequests, getSupportAccessRequest, resolveSupportAccessRequest, supportAccessGrantTuples, publishSupportNotice, listSupportAccessRecipients,
     listTemperatureActivity, hasTemperatureActivityBefore,
     getUserExclusions, setUserExclusions, applyUserExclusions,
-    isAlertNotice, publishAssetNotice, latestTemperatureRowsAll, listTemperatureRowsOfPlace, latestCleaningRowsAll, listCleaningRowsOfSpace, latestAssetDataChanges, listAssetDataChanges,
+    isAlertNotice, publishAssetNotice, latestTemperatureRowsAll, latestSensorTemperatureRowsOfCenter, listTemperatureRowsOfPlace, latestCleaningRowsAll, listCleaningRowsOfSpace, latestAssetDataChanges, listAssetDataChanges,
     latestAssetReadingRows, listAssetReadingsOfAsset, lastAssetReadingTimes, listMaintenanceRunsOfAsset, latestMaintenanceRunRows,
     getAssetLimitsOf, countAssetLimitsOfCriterion, countAssetReadingsOfCatalog,
     listAssetLimitsMap, setAssetLimit, listTemperatureTimesOfPlaceSince, listCleaningFinishedTimesSince, listAssetReadingTimesSince, deleteAssetLimitsOfCriterion, listAssetReadings, getAssetReadingById, createAssetReading, latestAssetReadingValues,
