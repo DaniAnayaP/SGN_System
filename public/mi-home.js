@@ -48,6 +48,9 @@ const TXT = {
         // Inicio por grupos (Daniel, 2026-12-21: «me gustó por grupo, pero con el warning de Necesita tu atención»)
         hm_attn_t: 'Necesita tu atención', hm_tag_new: 'Nuevo', hm_t_trn1: '1 invitación de capacitación', hm_t_trn: '{n} invitaciones de capacitación', hm_t_trn_s: 'Revísala en Capacitación',
         hm_soon: 'Próximamente',
+        // «Lo próximo» (Daniel, 2026-12-22): lo que viene, por día
+        hm_next_t: 'Lo próximo', hm_next_none: 'No hay nada próximo por ahora', hm_next_none_s: 'Aquí verás tus eventos, las fechas festivas y las fechas límite de tus servicios.', hm_soon_line: 'Próximamente: {names}',
+        hm_n_tom: 'Mañana', hm_n_in: 'En {n} días', hm_n_fest: 'Fecha festiva', hm_n_fest_d: 'Fecha festiva · {n} días', hm_n_own: 'Tu fecha especial', hm_n_allday: 'Todo el día', hm_n_trn1: '1 actividad con fecha límite', hm_n_trn: '{n} actividades con fecha límite',
         hm_k_summary: 'Resumen', hm_mb: 'Tu Umbral · {n} de {t}', hm_mb_aria: 'Subir al resumen de Tu Umbral: {n} de {t} servicios',
     },
     en: {
@@ -88,10 +91,13 @@ const TXT = {
         // Home by groups (2026-12-21)
         hm_attn_t: 'Needs your attention', hm_tag_new: 'New', hm_t_trn1: '1 training invitation', hm_t_trn: '{n} training invitations', hm_t_trn_s: 'Take a look in Training',
         hm_soon: 'Coming soon',
+        hm_next_t: 'Coming up', hm_next_none: 'Nothing coming up for now', hm_next_none_s: 'Here you will see your events, holidays and the deadlines of your services.', hm_soon_line: 'Coming soon: {names}',
+        hm_n_tom: 'Tomorrow', hm_n_in: 'In {n} days', hm_n_fest: 'Holiday', hm_n_fest_d: 'Holiday · {n} days', hm_n_own: 'Your special date', hm_n_allday: 'All day', hm_n_trn1: '1 activity with a deadline', hm_n_trn: '{n} activities with a deadline',
         hm_k_summary: 'Summary', hm_mb: 'Your Umbral · {n} of {t}', hm_mb_aria: 'Go up to the summary of Your Umbral: {n} of {t} services',
     },
 };
 const ORDER = ['finance', 'invoices', 'spaces', 'notes', 'calendar', 'tips', 'training', 'loans', 'invest', 'connect', 'gps']; // Consejos (2026-12-21) es el décimo: va junto a Calendario, y el anillo se reparte solo en 10 tramos
+const NEXT_DAYS = 30; const NEXT_MAX = 5; // «Lo próximo»: cuántos días hacia adelante se miran y cuántas filas se muestran
 const N = ORDER.length; // cuántos servicios tiene el anillo: de aquí salen los tramos, las líneas y los «N de {t}»
 const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', notes: '#B7791F', calendar: '#2A62C9', training: '#0E7490', tips: '#6B8E23', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B' };
 const SVG = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
@@ -114,7 +120,7 @@ window.MiHome = function MiHome(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     // lo que se leyó de Finanzas y Facturas para pintar el Inicio (solo en memoria; se borra al salir). undefined = todavía no se pide; null = no aplica
-    const HM = { fin: undefined, items: [], inv: undefined, at: 0, busy: false, t0: 0, hide: null, page: 0, n: 0, anim: '', dockSig: '', dockOff: '', probe: null, view: null, svcs: [], pinned: false }; // svcs: los servicios que tienen vista (para saltar a uno desde su ficha de grupo). pinned: la barra chica de arriba está a la vista porque el anillo ya salió de la pantalla. view: cómo se ve el encabezado de la tarjeta (a|b|c). probe: arma las vistas de la tarjeta para medirlas. page: 0 = el anillo, 1…n = un servicio (en el orden de ORDER); n = cuántos servicios tienen vista
+    const HM = { fin: undefined, items: [], dues: [], cal: undefined, nextDone: false, nextChanged: false, inv: undefined, at: 0, busy: false, t0: 0, hide: null, page: 0, n: 0, anim: '', dockSig: '', dockOff: '', probe: null, view: null, svcs: [], pinned: false }; // svcs: los servicios que tienen vista (para saltar a uno desde su ficha de grupo). pinned: la barra chica de arriba está a la vista porque el anillo ya salió de la pantalla. view: cómo se ve el encabezado de la tarjeta (a|b|c). probe: arma las vistas de la tarjeta para medirlas. page: 0 = el anillo, 1…n = un servicio (en el orden de ORDER); n = cuántos servicios tienen vista
     const me = (svc) => (S.me && S.me.umbral && S.me.umbral[svc]) || null;
     const has = (svc) => !!(me(svc) && me(svc).access);
     const listed = (svc) => has(svc) || (svc === 'finance' && !!(H.fin && H.fin.visible())) || (svc === 'invoices' && !!(H.inv && H.inv.visible())) || (svc === 'spaces' && !!(S.me && S.me.spaces && S.me.spaces.visible));
@@ -141,12 +147,14 @@ window.MiHome = function MiHome(H) {
         } catch (e) {
             if (H.fail(e, true)) return false;
             HM.fin = e && e.code === 'FIN_CONSENT' ? { consent: false } : (HM.fin && HM.fin.ok ? HM.fin : { err: true });
-            HM.items = []; return true;
+            HM.items = []; HM.dues = []; return true;
         }
         try {
             const it = await H.api('GET', '/fin/items');
-            const limit = ymdLocal(new Date(Date.now() + 14 * 86400000));
-            HM.items = (it.items || []).filter((x) => (x.kind === 'debt' || x.kind === 'loan_in') && !x.closed && x.due && x.due <= limit).sort((a, b) => String(a.due).localeCompare(String(b.due))).slice(0, 2);
+            const limit = ymdLocal(new Date(Date.now() + 14 * 86400000)); const far = ymdLocal(new Date(Date.now() + NEXT_DAYS * 86400000)); const today = ymdLocal();
+            const all = (it.items || []).filter((x) => (x.kind === 'debt' || x.kind === 'loan_in') && !x.closed && x.due).sort((a, b) => String(a.due).localeCompare(String(b.due)));
+            HM.items = all.filter((x) => x.due <= limit).slice(0, 2); // «Necesita tu atención»: las dos más urgentes (con las vencidas)
+            HM.dues = all.filter((x) => x.due >= today && x.due <= far && !HM.items.some((y) => y.id === x.id)).slice(0, 5); // «Lo próximo»: las demás que vencen en los próximos 30 días (sin repetir las de arriba)
         } catch (e) { if (H.fail(e, true)) return false; }
         return true;
     }
@@ -158,6 +166,26 @@ window.MiHome = function MiHome(H) {
         } catch (e) { if (H.fail(e, true)) return false; HM.inv = HM.inv && HM.inv.ok ? HM.inv : { err: true }; }
         return true;
     }
+    // «Lo próximo» (Daniel, 2026-12-22). Los eventos de TU Calendario de hoy a 30 días: solo si el servicio está abierto para esta persona (si no, ni se pide). Si falla se queda lo que se tenía.
+    const calOn = () => !!(S.me && S.me.calendar && S.me.calendar.visible);
+    async function loadCal() {
+        if (!calOn()) { if (HM.cal !== null) HM.nextChanged = true; HM.cal = null; return true; }
+        const today = ymdLocal(); const to = ymdLocal(new Date(Date.now() + NEXT_DAYS * 86400000));
+        try {
+            const f = await H.api('GET', `/calendar/feed?from=${today}&to=${to}&today=${today}&tz=${new Date().getTimezoneOffset()}&layers=events`);
+            const rows = (f.items || []).filter((x) => x.layer === 'events' && x.day).map((x) => ({ id: x.id, title: String(x.title || ''), day: x.day, endDay: x.endDay || '', time: x.time || '', endTime: x.endTime || '', place: x.place || '' }));
+            if (JSON.stringify(rows) !== JSON.stringify(HM.cal)) HM.nextChanged = true;
+            HM.cal = rows;
+        } catch (e) { if (H.fail(e, true)) return false; if (HM.cal === undefined) HM.cal = null; }
+        return true;
+    }
+    // Las fechas festivas y las propias: las pide mi-dates.js (una sola vez cada 10 minutos); si falla, no pasa nada
+    async function loadDates() {
+        const D = H.dates && H.dates();
+        if (!D || !D.homeLoad) return true;
+        try { if (await D.homeLoad(false)) HM.nextChanged = true; } catch (e) { /* sin fechas: el resto de «Lo próximo» sigue */ }
+        return true;
+    }
     // Se pide al entrar a Inicio (y al volver a abrir la app); si ya se leyó hace segundos, no se vuelve a pedir
     async function load(force) {
         if (!S.token || !S.me || S.me.mustChange || HM.busy) return;
@@ -165,8 +193,9 @@ window.MiHome = function MiHome(H) {
         HM.busy = true;
         try {
             const jobs = [];
-            let other = 0; let alDid = false;
-            if (listed('finance')) { jobs.push(loadFin()); other += 1; } else { HM.fin = null; HM.items = []; }
+            let other = 0; let alDid = false; HM.nextChanged = false;
+            if (ORDER.some((s) => listed(s)) || (S.me.links && S.me.links.length)) jobs.push(loadCal(), loadDates()); // «Lo próximo»: en paralelo con lo de Finanzas y Facturas (no frena a Inicio); quien aún no tiene servicios ni aliados ve los primeros pasos, no esta tarjeta
+            if (listed('finance')) { jobs.push(loadFin()); other += 1; } else { HM.fin = null; HM.items = []; HM.dues = []; }
             if (listed('invoices')) { jobs.push(loadInv()); other += 1; } else HM.inv = null;
             // los aliados (para la tarjeta «Mis aliados»): mi-allies.js los pide como mucho cada 2 minutos; si no hay nada nuevo, no se repinta
             const alm = H.allies && H.allies();
@@ -175,7 +204,8 @@ window.MiHome = function MiHome(H) {
             const done = await Promise.all(jobs);
             if (done.includes(false)) return; // la sesión terminó: ya se avisó
             HM.at = Date.now();
-            if (!other && !alDid) return; // lo único que se pidió no trajo nada nuevo
+            if (!HM.nextDone) { HM.nextDone = true; HM.nextChanged = true; } // la primera vez: se cambia el «cargando» por lo que haya
+            if (!other && !alDid && !HM.nextChanged) return; // lo único que se pidió no trajo nada nuevo
         } finally { HM.busy = false; }
         if (S.tab === 'home' && !S.view && (!S.modal || S.modal.type === 'home-svc')) H.render();
     }
@@ -232,7 +262,7 @@ window.MiHome = function MiHome(H) {
         hero.style.minHeight = max ? `${Math.ceil(max)}px` : '';
     }
     let rz = 0; window.addEventListener('resize', () => { window.cancelAnimationFrame(rz); rz = window.requestAnimationFrame(after); }); // al girar el aparato o cambiar el ancho, se vuelve a medir
-    function reset() { HM.fin = undefined; HM.items = []; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.n = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; HM.probe = null; HM.svcs = []; HM.pinned = false; }
+    function reset() { HM.fin = undefined; HM.items = []; HM.dues = []; HM.cal = undefined; HM.nextDone = false; HM.nextChanged = false; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.n = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; HM.probe = null; HM.svcs = []; HM.pinned = false; }
 
     // ---------- el anillo ----------
     const CX = 110; const R = 82; const SW = 32; const SPAN = 360 / N; const GAP = 6;
@@ -523,11 +553,78 @@ window.MiHome = function MiHome(H) {
         return `<section class="hm-hero hm-k${anim ? ` hm-in-${anim}` : ''}" data-pager="1" style="--svc:${COLOR[d.id]}" aria-label="${esc(d.title)}"><div class="hm-top"><button type="button" id="mi-hm-back" class="hm-back" data-act="home-page" data-page="0" aria-label="${esc(T('hm_k_back_aria'))}">${BACK}</button><button type="button" class="hm-ov hm-ovs hm-ovb" data-act="home-page" data-page="0" aria-label="${esc(T('hm_k_back_aria'))}"><i aria-hidden="true"></i><span>${esc(d.title)}</span></button>${eye}</div>${kpiCard(d)}${pagerBar(page, defs, kSvcs)}</section>`;
     }
 
-    // «Próximamente», al final (Daniel, 2026-12-21): los servicios que aún no abren, en una fila callada y sin tocar
-    function soonRow(defs) {
-        const ids = ORDER.filter((s) => { const u = me(s); return u && (u.state === 'not_ready' || u.state === 'closed'); });
-        const chips = ids.map((id) => { const d = defs.find((x) => x.id === id); return d ? `<span class="hm-soonchip" style="--svc:${COLOR[id]}"><span class="hm-d" aria-hidden="true">${rawIcon(d.logo)}</span>${esc(d.title)}</span>` : ''; }).join('');
-        return chips ? `<section class="hm-sec hm-soon" aria-labelledby="hm-soon-t"><div class="hm-sl"><span id="hm-soon-t">${esc(T('hm_soon'))}</span></div><div class="hm-soonrow">${chips}</div></section>` : '';
+    // «Lo próximo» (Daniel, 2026-12-22): lo que viene, ordenado por día y abajo del anillo. Reúne lo que Inicio ya sabe: la celebración de hoy y las que vienen, tus fechas especiales, los eventos de tu Calendario,
+    // las citas que no caben en «Necesita tu atención», los pagos de Finanzas que vencen más adelante y las fechas límite de Capacitación. No repite lo de «Necesita tu atención». Máximo 5 filas.
+    const wkDay = (ymd) => { const t = utc(ymd); if (Number.isNaN(t)) return ''; const w = new Date(t).toLocaleDateString(lang(), { weekday: 'short', timeZone: 'UTC' }).replace('.', ''); return w ? w.charAt(0).toUpperCase() + w.slice(1) : ''; };
+    function dayLabel(date, today) {
+        const d = daysTo(date, today);
+        if (d <= 0) return { text: T('hm_tag_today'), cls: ' today' };
+        if (d === 1) return { text: T('hm_n_tom'), cls: ' soon' };
+        if (d <= 7) return { text: T('hm_n_in', { n: d }), cls: ' soon' };
+        return { text: `${wkDay(date)} ${shortDate(date)}`.trim(), cls: '' };
+    }
+    const SPARK = SVG('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>');
+    function nextRows(defs) {
+        const today = ymdLocal(); const out = [];
+        const logo = (svc) => rawIcon((defs.find((d) => d.id === svc) || {}).logo);
+        const opens = (svc) => ((defs.find((d) => d.id === svc) || {}).openAttrs || '');
+        const nowHm = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
+        // (a) fechas festivas de hoy y las que vienen + tus fechas especiales (lo trae mi-dates.js)
+        const D = H.dates && H.dates();
+        if (D && D.homeRows) {
+            let fest = 0; // de las festivas que vienen solo caben 2 (para que no tapen tus eventos); las de hoy y las tuyas siempre entran
+            for (const r of D.homeRows(today, NEXT_DAYS)) {
+                if (!r.own && r.date !== today) { if (fest >= 2) continue; fest += 1; }
+                const counter = r.days > 1 && r.dayIndex ? T('dt_counter_s', { unit: T(r.unit === 'night' ? 'dt_unit_night' : 'dt_unit_day'), i: r.dayIndex, n: r.days }) : '';
+                const sub = counter || (r.own ? T('hm_n_own') : (r.days > 1 ? T('hm_n_fest_d', { n: r.days }) : T('hm_n_fest')));
+                out.push({ date: r.date, ord: r.own ? 0 : 1, key: '', icon: SPARK, color: 'var(--mi-primary)', title: r.name, sub, attrs: `data-act="dt-see" data-source="${esc(r.source)}" data-ref="${esc(r.ref)}"` });
+            }
+        }
+        // (b) eventos de tu Calendario (solo si el servicio está abierto: si no, HM.cal es null y no hay nada que mostrar)
+        if (calOn() && Array.isArray(HM.cal)) {
+            for (const e of HM.cal) {
+                const last = e.endDay && e.endDay > e.day ? e.endDay : e.day;
+                if (last < today) continue;
+                const date = e.day < today ? today : e.day;
+                if (date === today && last === today && (e.endTime || e.time) && (e.endTime || e.time) < nowHm) continue; // el de hoy que ya pasó, ya no es «lo próximo»
+                const when = e.time ? (e.endTime ? `${H.fmtTime(e.time)} – ${H.fmtTime(e.endTime)}` : H.fmtTime(e.time)) : T('hm_n_allday');
+                out.push({ date, ord: 2, key: e.time || '00:00', icon: ICON.cal, color: COLOR.calendar, title: e.title || T('hm_next_t'), sub: e.place ? `${when} · ${e.place}` : when, attrs: `data-act="home-next-cal" data-day="${esc(date)}"` });
+            }
+        }
+        // (c) las citas con tus aliados que no caben en «Necesita tu atención» (ahí van las dos primeras)
+        const p = S.me && S.me.person;
+        if (p && p.showNext && Array.isArray(S.next)) for (const a of S.next.slice(2, 5)) {
+            if (!a.date || a.date < today) continue;
+            out.push({ date: a.date, ord: 2, key: a.time || '00:00', icon: ICON.cal, color: 'var(--mi-primary)', title: `${a.serviceName} · ${a.businessName}`, sub: a.time ? H.fmtTime(a.time) : '', attrs: `data-act="open" data-id="${esc(String(a.linkId))}"` });
+        }
+        // (d) Finanzas: pagos que vencen en los próximos 30 días y aún no son urgentes (los dos más urgentes ya están arriba); con el ojito cerrado el monto se esconde
+        if (listed('finance') && HM.fin && HM.fin.ok) {
+            for (const it of HM.dues) out.push({ date: it.due, ord: 3, key: '', icon: logo('finance'), color: COLOR.finance, title: T('hm_t_debt', { name: it.name }), subHtml: esc(T('hm_t_debt_due', { date: '\u0001', amt: '\u0002' })).replace('\u0001', esc(shortDate(it.due))).replace('\u0002', amt(it.remainingCents, HM.fin.cur)), attrs: opens('finance') });
+        }
+        // (e) Capacitación: por plan y por día, cuántas actividades vencen (nunca el nombre de una actividad)
+        const tr = S.me && S.me.training;
+        if (listed('training') && tr && Array.isArray(tr.upcoming)) {
+            for (const u of tr.upcoming) {
+                if (!u.due || u.due < today || daysTo(u.due, today) > NEXT_DAYS) continue;
+                out.push({ date: u.due, ord: 3, key: '', icon: logo('training'), color: COLOR.training, title: u.plan, sub: T(u.n === 1 ? 'hm_n_trn1' : 'hm_n_trn', { n: u.n }), attrs: opens('training') });
+            }
+        }
+        out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.ord - b.ord) || String(a.key).localeCompare(String(b.key))));
+        return out.slice(0, NEXT_MAX).map((r) => ({ ...r, when: dayLabel(r.date, today) }));
+    }
+    // «Próximamente: GPS»: los servicios que aún no abren, en una línea chica y callada al final de la tarjeta
+    function soonLine(defs) {
+        const names = ORDER.filter((s) => { const u = me(s); return u && (u.state === 'not_ready' || u.state === 'closed'); }).map((id) => (defs.find((x) => x.id === id) || {}).title).filter(Boolean);
+        return names.length ? `<p class="hm-soonline">${esc(T('hm_soon_line', { names: names.join(', ') }))}</p>` : '';
+    }
+    function nextCard(defs) {
+        const rows = nextRows(defs);
+        const row = (r) => `<button type="button" class="hm-row" ${r.attrs}><span class="hm-d" style="--svc:${r.color}">${r.icon}</span><span class="hm-rt"><b>${esc(r.title)}</b><span>${r.subHtml || esc(r.sub || '')}</span></span><u class="hm-when${r.when.cls}">${esc(r.when.text)}</u></button>`;
+        let body;
+        if (rows.length) body = `<div class="hm-card">${rows.map(row).join('')}</div>`;
+        else if (!HM.nextDone) body = `<div class="hm-card hm-skel" aria-hidden="true"><span></span><span></span></div>`; // mientras llega lo primero: dos renglones apagados (la tarjeta no salta)
+        else body = `<div class="hm-card hm-nonext"><b>${esc(T('hm_next_none'))}</b><span>${esc(T('hm_next_none_s'))}</span></div>`;
+        return `<section id="hm-next" class="hm-sec hm-next" aria-labelledby="hm-next-t"${!rows.length && !HM.nextDone ? ' aria-busy="true"' : ''}><div class="hm-sl"><span id="hm-next-t">${esc(T('hm_next_t'))}</span></div>${body}${soonLine(defs)}</section>`;
     }
     // la barra chica que se ve al bajar (ver pin): una cinta con los colores de tus servicios y «Tu Umbral · N de {total}»
     function miniBar() {
@@ -612,7 +709,7 @@ window.MiHome = function MiHome(H) {
         } else {
             // Ni «Mis servicios» ni «Puedes agregar» se repiten aquí (Daniel, 2026-12-16): los servicios ya están en la tarjeta de arriba (una vista por servicio, y en las líneas del anillo los que aún no tienes) y en la pestaña Servicios
             body = todayCard(items)
-                + soonRow(defs) // sin fichas por grupo (Daniel, 2026-12-21: con el anillo y la tira de íconos ya se ve todo): «Próximamente» va debajo de «Necesita tu atención»
+                + nextCard(defs) // «Lo próximo» (Daniel, 2026-12-22): debajo de «Necesita tu atención»; «Próximamente: GPS» quedó como una línea chica al final de esa tarjeta
                 + (ctx.nudge || '') // «Activa los avisos en este teléfono» (mi-push.js): solo sale si este teléfono no los tiene encendidos
                 + (ctx.links.length || ctx.allLinks.length ? alliesCard(ctx) : '') // «Mis aliados» va debajo de «Hoy»
                 + (ctx.learn || '');
@@ -703,6 +800,7 @@ window.MiHome = function MiHome(H) {
                 if (u && listed(svc)) { S.modal = { type: 'home-svc', svc }; H.render(); if (!HM.at || Date.now() - HM.at > 10000) load(true); } else if (H.um) H.um.click('um-info', el);
                 break;
             }
+            case 'home-next-cal': { const C = H.cal && H.cal(); if (C && C.openDay) C.openDay(el.dataset.day); else H.press('cal-open'); break; } // una fila de «Lo próximo»: ese día en el Calendario
             case 'home-view': S.modal = { type: 'home-view' }; H.render(); break;
             case 'home-view-set': { const v = el.dataset.v; if (VIEWS.includes(v)) { HM.view = v; H.store.set('homeView', v); } S.modal = null; H.render(); backToViewBtn(); break; }
             case 'home-close': closeSheet(); break;

@@ -251,6 +251,8 @@ const TABLES = {
     ec_train_files: { action: WIPE, group: 'captures' }, // la biblioteca de cada persona (los archivos viven en R2 bajo train/)
     ec_train_file_links: { action: WIPE, group: 'captures' },
     ec_train_ext_certs: { action: WIPE, group: 'captures' },
+    ec_train_biz_codes: { action: WIPE, group: 'captures' }, // «De mi negocio» (pieza 4): los códigos de un solo uso para ligar Umbral con la cuenta de empleado
+    ec_person_employee_links: { action: WIPE, group: 'captures' }, // y las ligas ya hechas (persona ↔ negocio como empleado)
     ec_train_cert_seq: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     // Capacitación (Daniel, 2026-12-21): las capacitaciones del negocio, las personas elegidas y el avance de cada una (cuelgan de clients/trn_trainings: se van con ellos)

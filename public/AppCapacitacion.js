@@ -108,6 +108,56 @@ function card(it) {
     return c;
 }
 
+// --- Ligar con mi Umbral (pieza 4): el código se pide con señal (no se deja en cola: un código no se puede guardar para después) ---------------
+let umbral; let umbralCode = null; let umbralGone = false; let umbralTimer = null;
+async function umbralCall(method, rel, body) {
+    const res = await fetch(apiUrl(`/api/business/training${rel}`), { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    if (res.status === 401) { window.location.replace('Login.html'); return { ok: false, body: {} }; }
+    return { ok: res.ok, body: await res.json().catch(() => ({})) };
+}
+async function loadUmbral() {
+    umbral = null;
+    try { const r = await umbralCall('GET', '/umbral'); umbral = r.ok ? r.body : null; } catch { umbral = null; }
+    render();
+}
+const clock = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); };
+async function genUmbral() {
+    if (navigator.onLine === false) { showToast(t('main.trUmbralOffline')); return; }
+    try {
+        const r = await umbralCall('POST', '/umbral/code', {});
+        if (!r.ok) { showToast(errorText(r)); return; }
+        umbral = { linked: r.body.linked, linkedAt: r.body.linkedAt, canLink: r.body.canLink, ttlMinutes: r.body.ttlMinutes };
+        umbralCode = { code: r.body.code, expiresAt: r.body.expiresAt }; umbralGone = false;
+        render();
+    } catch { showToast(t('main.trUmbralOffline')); }
+}
+async function unlinkUmbral() {
+    if (navigator.onLine === false) { showToast(t('main.trUmbralOffline')); return; }
+    if (!window.confirm(t('main.trUmbralUnlinkAsk'))) return;
+    try {
+        const r = await umbralCall('POST', '/umbral/unlink', {});
+        if (!r.ok) { showToast(errorText(r)); return; }
+        umbral = r.body; umbralCode = null; umbralGone = false; showToast(t('main.trUmbralUnlinked')); render();
+    } catch { showToast(t('main.trUmbralOffline')); }
+}
+function umbralCard() {
+    const c = el('div', 'pm-app-card tr-app-umbral');
+    const code = umbralCode && Date.parse(umbralCode.expiresAt) > Date.now() ? umbralCode : null;
+    if (umbralTimer) { clearTimeout(umbralTimer); umbralTimer = null; }
+    if (code) umbralTimer = setTimeout(() => { umbralCode = null; umbralGone = true; render(); }, Math.max(1000, Date.parse(code.expiresAt) - Date.now() + 500));
+    let html = `<div class="pm-app-line"><div class="pm-app-line-main"><p>${esc(t('main.trUmbralTitle'))}</p></div></div><p class="pm-app-note">${esc(t('main.trUmbralText'))}</p>`;
+    if (umbral.linked) html += `<p class="pm-app-note"><b>${esc(t('main.trUmbralLinked', { date: whenText(String(umbral.linkedAt).replace('T', ' ').replace(/Z$/, '')) }))}</b></p>`;
+    else if (code) html += `<div class="tr-app-code-box"><span>${esc(t('main.trUmbralCodeLabel'))}</span><output class="tr-app-code" aria-live="polite">${esc(code.code)}</output><span>${esc(t('main.trUmbralExpires', { time: clock(code.expiresAt) }))}</span></div><p class="pm-app-note">${esc(t('main.trUmbralShare', { min: umbral.ttlMinutes || 15 }))}</p>`;
+    else if (umbralGone) html += `<p class="pm-app-note">${esc(t('main.trUmbralExpired'))}</p>`;
+    c.innerHTML = html;
+    const row = el('div', 'am-actions');
+    if (umbral.linked) row.appendChild(S.button({ helpKey: 'trUmbralUnlink', icon: 'bx-unlink', label: t('main.trUmbralUnlink'), allowed: S.ab.canUmbral, secondary: true, onClick: unlinkUmbral }));
+    else row.appendChild(S.button({ helpKey: 'trUmbralGen', icon: 'bx-link', label: t(code || umbralGone ? 'main.trUmbralNew' : 'main.trUmbralGen'), allowed: S.ab.canUmbral, onClick: genUmbral }));
+    c.appendChild(row);
+    return c;
+}
+function umbralSection() { if (umbral === undefined) { loadUmbral(); return; } if (umbral && S.data && S.data.person !== null) S.bodyEl.appendChild(umbralCard()); }
+
 function renderTabs() {
     const wrap = el('div', 'tr-app-tabs');
     wrap.setAttribute('data-help-key', 'trTabs');
@@ -129,11 +179,12 @@ function render() {
     if (S.data.person === null) { S.bodyEl.appendChild(el('p', 'home-carga-empty-note', esc(t('main.trNotPerson')))); return; }
     const done = d.items.filter((i) => i.status === 'ok').length;
     S.bodyEl.appendChild(el('p', 'pm-app-note', esc(t('main.trMineLine', { n: d.items.length, done }))));
-    if (!d.items.length) { S.bodyEl.appendChild(el('p', 'home-carga-empty-note', esc(t('main.trMineEmpty')))); return; }
+    if (!d.items.length) { S.bodyEl.appendChild(el('p', 'home-carga-empty-note', esc(t('main.trMineEmpty')))); umbralSection(); return; }
     renderTabs();
     const shown = d.items.filter((i) => (tab === 'done' ? i.status === 'ok' : tab === 'pending' ? i.status !== 'ok' : true));
-    if (!shown.length) { S.bodyEl.appendChild(el('p', 'home-carga-empty-note', esc(t('main.trTabEmpty')))); return; }
+    if (!shown.length) { S.bodyEl.appendChild(el('p', 'home-carga-empty-note', esc(t('main.trTabEmpty')))); umbralSection(); return; }
     shown.forEach((i) => S.bodyEl.appendChild(card(i)));
+    umbralSection();
 }
 S.boot(render);
 })();
