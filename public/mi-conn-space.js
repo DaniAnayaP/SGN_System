@@ -273,7 +273,8 @@ window.MiConnSpace = function MiConnSpace(H, X) {
             + '</div>';
     }
     // El encabezado del chat (nombre y pestañas) se queda fijo debajo de la barra de arriba: se mide esa barra para saber dónde pegarlo
-    const setBar = () => { const t = document.querySelector('.mi-top'); const h = t ? Math.round(t.getBoundingClientRect().height) : 0; if (h > 0) document.documentElement.style.setProperty('--cn-bar', `${h}px`); };
+    // (la altura de la barra más lo que ya ocupa arriba la franja de la demo, si está)
+    const setBar = () => { const t = document.querySelector('.mi-top'); const h = t ? Math.round(t.getBoundingClientRect().height + (parseFloat(getComputedStyle(t).top) || 0)) : 0; if (h > 0) document.documentElement.style.setProperty('--cn-bar', `${h}px`); };
     window.addEventListener('resize', setBar);
     function view() {
         setBar();

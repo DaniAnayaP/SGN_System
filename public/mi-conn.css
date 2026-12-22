@@ -36,7 +36,7 @@
 .cn-m.pending .cn-b { opacity: .75; }
 .cn-m.failed .cn-b { background: transparent; color: var(--mi-text); border: 1px dashed var(--mi-bad); opacity: 1; }
 .cn-link { border: 0; background: transparent; padding: 0; color: var(--mi-primary); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
-.cn-comp { position: sticky; bottom: calc(3.6rem + env(safe-area-inset-bottom)); display: grid; gap: .2rem; background: var(--mi-bg); padding: .5rem 0 .4rem; z-index: 2; box-shadow: 0 .6rem 0 0 var(--mi-bg); } /* la sombra del mismo color tapa la rendija entre el cuadro y la barra de abajo */
+.cn-comp { position: sticky; bottom: calc(3.6rem + env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr); gap: .2rem; background: var(--mi-bg); padding: .5rem 0 .4rem; z-index: 2; box-shadow: 0 .6rem 0 0 var(--mi-bg); } /* la sombra del mismo color tapa la rendija entre el cuadro y la barra de abajo */
 .cn-comp-row { display: flex; gap: .5rem; align-items: flex-end; }
 .cn-ta { flex: 1 1 auto; min-width: 0; resize: none; max-height: 7.5rem; padding: .55rem .8rem; border: 1px solid var(--mi-line); border-radius: 18px; background: var(--mi-card); color: var(--mi-text); font: inherit; line-height: 1.35; }
 .cn-send { flex: 0 0 auto; }
@@ -152,7 +152,7 @@
 .cn-switch.on .cn-sw::after { transform: translateX(1.1rem); }
 .cn-swt { flex: 0 0 auto; font-size: .74rem; font-weight: 800; color: var(--mi-muted); }
 .cn-chip .cn-lockmini { margin-left: .15rem; }
-@media (max-width: 360px) { .cn-sp-tab svg { display: none; } .cn-sp-tab { padding: .3rem .55rem; } }
+@media (max-width: 360px) { .cn-soon .cn-lockico { display: none; } .cn-soon .cn-rt b, .cn-soon .cn-rt small { white-space: normal; } .cn-spchat .cn-send { padding-left: .8rem; padding-right: .8rem; } .cn-spchat .cn-comp-row { gap: .35rem; } .cn-sp-tab svg { display: none; } .cn-sp-tab { padding: .3rem .55rem; } }
 @media (max-width: 340px) { .cn-opts { grid-template-columns: 1fr; } .cn-b.cn-hascard { min-width: 0; } }
 @media (prefers-reduced-motion: reduce) { .cn-sw::after { transition: none; } }
 

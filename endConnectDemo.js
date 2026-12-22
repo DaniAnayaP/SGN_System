@@ -36,7 +36,7 @@ module.exports = function createConnectDemo() {
     const states = new Map(); // personId → { enterado: Set<id>, opened: bool }
     const stateOf = (personId) => {
         const id = Number(personId) || 0;
-        if (!states.has(id)) { if (states.size >= MAX_STATES) states.clear(); states.set(id, { enterado: new Set([2]), opened: false }); } // el comunicado 2 ya viene con su «Enterado»
+        if (!states.has(id)) { if (states.size >= MAX_STATES) states.clear(); states.set(id, { enterado: new Set([2]), at1: '', opened: false }); } // el comunicado 2 ya viene con su «Enterado»
         return states.get(id);
     };
     const tx = (lang) => TXT[lang === 'en' ? 'en' : 'es'];
@@ -47,7 +47,7 @@ module.exports = function createConnectDemo() {
     const annRows = (lang, personId, now = Date.now()) => {
         const x = tx(lang); const st = stateOf(personId);
         return [
-            { id: 1, clientId: DEMO_CLIENT_ID, title: x.a1t, text: x.a1, at: iso(now - 95 * 60000), enteradoAt: st.enterado.has(1) ? iso(now) : '' },
+            { id: 1, clientId: DEMO_CLIENT_ID, title: x.a1t, text: x.a1, at: iso(now - 95 * 60000), enteradoAt: st.enterado.has(1) ? (st.at1 || iso(now)) : '' },
             { id: 2, clientId: DEMO_CLIENT_ID, title: x.a2t, text: x.a2, at: iso(now - 9 * 86400000), enteradoAt: iso(now - 9 * 86400000 + 3600000) },
         ];
     };
@@ -103,7 +103,9 @@ module.exports = function createConnectDemo() {
         enterado(person, id, lang) {
             const n = Number(id);
             if (n !== 1 && n !== 2) return null;
-            stateOf(person.id).enterado.add(n);
+            const st = stateOf(person.id);
+            if (n === 1 && !st.enterado.has(1)) st.at1 = iso(Date.now()); // la hora del «Enterado» se guarda: otra vez no la cambia
+            st.enterado.add(n);
             return this.announcement(person, n, lang);
         },
         // Para la campana y el teléfono: una demo no recibe avisos del teléfono (endDemoRules.js los bloquea); en la campana sale solo el comunicado que espera su «Enterado»
