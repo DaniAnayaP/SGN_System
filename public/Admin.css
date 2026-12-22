@@ -12764,6 +12764,7 @@ body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layou
 .an-sf-btn-ok{ color: #2b8456; }
 .an-sf-ss{ display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
 .an-sf-ss-btn{ padding: 0.2rem 0.7rem; font-size: 0.8rem; }
+.an-sf .an-sf-ss select{ flex: 1 1 9rem; width: auto; }
 .an-sf-ok{ font-size: 0.82rem; padding: 0.5rem 0.8rem; border-radius: 0.7rem; background: color-mix(in srgb, #2b8456 14%, var(--color-surface)); display: flex; gap: 0.4rem; align-items: flex-start; }
 .an-sf-link{ display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.8rem; margin: 0.2rem 0 0.4rem; }
 .an-sf-link small{ color: var(--color-text-secondary); min-width: 0; flex: 1 1 14rem; }
@@ -12786,6 +12787,7 @@ body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layou
 .an-ss-code small{ color: var(--color-text-secondary); font-size: 0.74rem; }
 .an-ss-remember{ display: flex; align-items: flex-start; gap: 0.5rem; margin: 0.5rem 0 0.2rem; font-size: 0.85rem; }
 .an-ss-remember input{ margin-top: 0.2rem; }
+.an-ss-remember[hidden]{ display: none; } /* la casilla «Recordar» solo sale cuando hay códigos sin reconocer */
 .an-ss-links{ margin: 0.3rem 0; font-size: 0.85rem; }
 td[data-via]::after{ content: attr(data-via-tag); display: inline-block; margin-left: 0.45rem; padding: 0 0.4rem; border-radius: 999px; font-size: 0.66rem; font-weight: 600; line-height: 1.35; vertical-align: middle; white-space: nowrap; color: var(--color-text-secondary); background: color-mix(in srgb, var(--color-text-secondary) 14%, transparent); }
 td[data-via="r"]::after{ color: #1f6a43; background: color-mix(in srgb, #2b8456 18%, transparent); }

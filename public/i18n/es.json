@@ -9687,6 +9687,49 @@
     "anErr_AN_SS_SITE": "Uno de los sitios elegidos ya no existe. Abre la ventana de nuevo.",
     "anErr_AN_SS_REMEMBER_FORBIDDEN": "No tienes permiso para guardar abreviaturas en la Relación de Sitios.",
     "anErr_AN_SS_CLASH": "Una de esas abreviaturas ya no se puede guardar: ya es de otro sitio o es el código de un sitio. Abre la ventana de nuevo.",
+    "anCsHead": "Centro de costos Sistema",
+    "anCsChipTip": "Centro de costos Sistema: toca para cambiar de qué columna sale el centro de costos de cada archivo",
+    "anCsRemove": "Quitar la columna Centro de costos Sistema",
+    "anCsMenuHint": "El centro de costos del sistema de cada renglón, con la Relación de Centros de costos",
+    "anCsTitle": "Ligar con los Centros de costos del sistema",
+    "anCsIntro": "Elige, en cada archivo, la columna que trae el centro de costos. El sistema lee sus códigos y los liga con los centros de costos del sistema: el código del sistema se reconoce solo y las abreviaturas de tus reportes (CD) se reconocen con la Relación de Centros de costos.",
+    "anCsFileCol": "Columna que trae el centro de costos",
+    "anCsNoCol": "— este archivo no trae centro de costos —",
+    "anCsPickFirst": "Elige la columna que trae el centro de costos para revisar sus códigos.",
+    "anCsBlank": "{n} renglones no traen código: quedan sin centro.",
+    "anCsBlankOne": "1 renglón no trae código: queda sin centro.",
+    "anCsUnknownNote": "Sin ligar quedan «sin centro»: solo los ve quien tiene todos los centros de costos y la administración.",
+    "anCsWhich": "¿De cuál centro de costos?",
+    "anCsLeave": "Dejar sin centro",
+    "anCsRemember": "Recordar en la Relación de Centros de costos (vale para todos los análisis)",
+    "anCsRememberOff": "Sin recordarlos en la Relación de Centros de costos, estos códigos quedan sin centro.",
+    "anCsRememberNo": "No tienes permiso para guardar en la Relación de Centros de costos: estos códigos quedan sin centro hasta que alguien los relacione.",
+    "anCsSeeRelations": "Ver la Relación de Centros de costos",
+    "anCsDone": "Centro de costos Sistema ligado: {known} códigos reconocidos, {none} sin centro.",
+    "anCsDoneRem": "Se recordaron {n} abreviaturas en la Relación de Centros de costos.",
+    "anCsDoneNoSite": "Para que recorte falta ligar el Sitio en «Filtros del sistema».",
+    "anCsRemoveTitle": "Quitar la columna Centro de costos Sistema",
+    "anCsRemoveText": "El análisis deja de usar esta columna: sus celdas ya no se arman con la Relación de Centros de costos.",
+    "anCsRemoveCuts": "Este análisis recorta con ella: al quitarla deja de recortar por centro de costos y quien tiene centros asignados verá los renglones de todos los centros de sus sitios.",
+    "anCsRemoved": "Se quitó la columna Centro de costos Sistema.",
+    "anCsVia_d": "directo",
+    "anCsVia_r": "por relación",
+    "anCsVia_n": "sin centro",
+    "anCsViaTip_d": "El archivo trae el código del sistema tal cual.",
+    "anCsViaTip_r": "El archivo trae una abreviatura y la Relación de Centros de costos la liga con este centro.",
+    "anCsViaTip_n": "El código del archivo no se reconoce: este renglón solo lo ve quien tiene todos los centros de costos.",
+    "anCentroSistema": "Centro de costos Sistema",
+    "anSfCsBanner": "Centro de costos ligado por la columna Centro de costos Sistema (con la Relación de Centros de costos): cada persona ve solo los renglones de los centros de costos de su «Asignación a laborar».",
+    "anSfCsChange": "Cambiar las columnas del centro de costos",
+    "anSfCsLink": "Ligar con los Centros de costos del sistema…",
+    "anSfCsLinkHint": "Recomendado: reconoce también las abreviaturas de tus reportes (CD) con la Relación de Centros de costos.",
+    "anSfCsValues": "El Sitio debe traer su código (se compara sin importar mayúsculas ni espacios).",
+    "anErr_AN_CS_COLUMN": "Elige, en cada archivo, la columna que trae el centro de costos.",
+    "anErr_AN_CS_FILE": "Uno de esos archivos ya no forma parte de las llaves de este análisis. Abre la ventana de nuevo.",
+    "anErr_AN_CS_NOT_LINKED": "Este análisis no tiene la columna Centro de costos Sistema.",
+    "anErr_AN_CS_CENTER": "Uno de los centros de costos elegidos ya no existe. Abre la ventana de nuevo.",
+    "anErr_AN_CS_REMEMBER_FORBIDDEN": "No tienes permiso para guardar abreviaturas en la Relación de Centros de costos.",
+    "anErr_AN_CS_CLASH": "Una de esas abreviaturas ya no se puede guardar: ya es de otro centro de costos o es el código de un centro de costos. Abre la ventana de nuevo.",
     "anErr_AN_NOT_CENTRAL": "Solo los análisis Centralizados ligan los filtros del sistema.",
     "anErr_AN_SITE_REQUIRED": "Elige la columna que trae el Sitio.",
     "anErr_AN_FILTER_COLUMN": "Esa columna no es una columna base del análisis.",
@@ -24657,6 +24700,54 @@
     "analisis_sfSsLink": {
       "what": "Liga el análisis con los sitios del sistema: reconoce el código del sistema y las abreviaturas de tus reportes con la Relación de Sitios. Es lo recomendado.",
       "example": "en vez de elegir una columna, ligas «Sitio Sistema»."
+    },
+    "analisis_csChip": {
+      "what": "Es la columna «Centro de costos Sistema» de solo lectura: dice el centro de costos del sistema de cada renglón. Tócala para cambiar de qué columna de cada archivo sale el centro de costos.",
+      "example": "el reporte dice CD y esta columna dice HAESPCDI."
+    },
+    "analisis_csOff": {
+      "what": "Quita la columna Centro de costos Sistema del análisis. Si el análisis recortaba con ella, deja de recortar por centro de costos (el Sitio sigue igual).",
+      "example": "dejas de usar la relación y ligas otra columna base como Centro de costos."
+    },
+    "analisis_csPick": {
+      "what": "Agrega la columna «Centro de costos Sistema»: el centro de costos del sistema de cada renglón, reconocido con la Relación de Centros de costos aunque el reporte use otra abreviatura.",
+      "example": "el reporte dice CD y el sistema lo reconoce como HAESPCDI."
+    },
+    "analisis_csFile": {
+      "what": "La columna de este archivo que trae el centro de costos de cada renglón. Si un archivo no lo trae, déjalo sin columna: sus renglones quedan sin centro.",
+      "example": "en el reporte la columna «CC» trae CD, FARM…"
+    },
+    "analisis_csResult": {
+      "what": "Lo que el sistema encontró en esa columna: cuántos códigos distintos trae y cuántos ya se reconocen (porque son un código del sistema o porque están en la Relación de Centros de costos). Se actualiza al elegir otra columna.",
+      "example": "30 códigos distintos: 28 ya se reconocen y 2 todavía no."
+    },
+    "analisis_csUnknown": {
+      "what": "Los códigos que no son un centro de costos del sistema ni están en la Relación de Centros de costos, con cuántos renglones tiene cada uno. Cada uno queda «sin centro» mientras no lo ligues.",
+      "example": "XYZ con 12 renglones: ¿de cuál centro de costos es?"
+    },
+    "analisis_csWhich": {
+      "what": "Elige el centro de costos del sistema al que pertenece ese código, o déjalo sin centro. Lo que dejes sin centro solo lo ve quien tiene todos los centros de costos y la administración.",
+      "example": "CD → HAESPCDI."
+    },
+    "analisis_csRemember": {
+      "what": "Guarda lo que ligaste en la Relación de Centros de costos: vale para todos los análisis y para los archivos nuevos, así no se vuelve a preguntar. Sin marcarla, esos códigos quedan sin centro.",
+      "example": "ligas CD con HAESPCDI una vez y el próximo análisis ya lo reconoce."
+    },
+    "analisis_csRelations": {
+      "what": "Abre la pantalla «Relaciones › Centro Costos» para ver, agregar o quitar abreviaturas de cada centro de costos.",
+      "example": "revisas que CD esté en HAESPCDI."
+    },
+    "analisis_csGo": {
+      "what": "Liga la columna y la agrega al análisis. El recorte por centro de costos la toma sola (cuando el análisis ya tiene el Sitio ligado): cada persona ve solo los renglones de los centros de costos de su «Asignación a laborar». El cambio queda en el registro de cambios.",
+      "example": "quien tiene HAESPCDI asignado ve los renglones de CD y de HAESPCDI."
+    },
+    "analisis_sfCsBanner": {
+      "what": "El Centro de costos de este análisis lo da la columna «Centro de costos Sistema» (con la Relación de Centros de costos): no hay nada que elegir.",
+      "example": "el reporte dice CD y se recorta como HAESPCDI."
+    },
+    "analisis_sfCsLink": {
+      "what": "Liga el análisis con los centros de costos del sistema: reconoce el código del sistema y las abreviaturas de tus reportes con la Relación de Centros de costos. Es lo recomendado.",
+      "example": "en vez de elegir una columna, ligas «Centro de costos Sistema»."
     },
     "analisis_opAddStep": {
       "what": "Agrega otro paso al final: una operación más sobre el resultado de los pasos de arriba.",
