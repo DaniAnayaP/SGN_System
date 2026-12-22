@@ -25,7 +25,7 @@ const TXT = {
         ic_how: 'Cómo vas', ic_ring_aria: '{p} por ciento de lo capturado ya está facturado', ic_ring_word: 'facturado', ic_ring_none: 'sin avance', ic_to_bill: 'Por facturar', ic_incl_overdue: 'Incluye {amount} vencidos', ic_already: 'Ya facturado: {amount}',
         ic_allgood: 'Todo al día: no tienes gastos por pedir ni vencidos.', ic_tap_tiles: 'Toca una cifra para ver esos gastos', ic_no_inv_one: '{n} gasto marcado «Sin factura» ({amount}): no cuenta en el avance.', ic_no_inv_many: '{n} gastos marcados «Sin factura» ({amount}): no cuentan en el avance.',
         ic_n_one: '{n} gasto', ic_n_many: '{n} gastos', ic_none: 'Ninguno', ic_empty_title: 'Aquí verás cómo vas con tus facturas.', ic_empty_body: 'Captura tu primer gasto y este resumen se arma solo: cuánto te falta pedir, qué se vence y cuánto ya te facturaron.',
-        ic_empty_nothing: 'Aún no hay nada que graficar.', ic_empty_btn: '＋ Capturar mi primer gasto', ic_loading: 'Cargando tus gráficos',
+        ic_err_period: 'No pude cargar ese periodo. Revisa tu conexión e inténtalo otra vez.', ic_empty_nothing: 'Aún no hay nada que graficar.', ic_empty_btn: '＋ Capturar mi primer gasto', ic_loading: 'Cargando tus gráficos',
         ic_soon_title: 'Se vencen pronto', ic_soon_sub: 'Lo que aún no te facturan, por los días que te quedan para pedirlo', ic_tap_bars: 'Toca una barra para ver esos gastos',
         ic_tr_overdue: 'Vencidos', ic_tr_d3: 'Hasta 3 días', ic_tr_d7: '4 a 7 días', ic_tr_d15: '8 a 15 días', ic_tr_d30: '16 a 30 días', ic_tr_later: 'Más de 30 o sin límite',
         ic_per_h: 'En qué y dónde gasto', ic_per_label: 'Periodo', ic_per_month: 'Este mes', ic_per_3m: '3 meses', ic_per_year: 'Año',
@@ -59,7 +59,7 @@ const TXT = {
         ic_how: 'How you are doing', ic_ring_aria: '{p} percent of what you entered is already invoiced', ic_ring_word: 'invoiced', ic_ring_none: 'no progress', ic_to_bill: 'Still to invoice', ic_incl_overdue: 'Includes {amount} overdue', ic_already: 'Already invoiced: {amount}',
         ic_allgood: 'All up to date: nothing to request and nothing overdue.', ic_tap_tiles: 'Tap a figure to see those expenses', ic_no_inv_one: '{n} expense marked “No invoice” ({amount}): it does not count in the progress.', ic_no_inv_many: '{n} expenses marked “No invoice” ({amount}): they do not count in the progress.',
         ic_n_one: '{n} expense', ic_n_many: '{n} expenses', ic_none: 'None', ic_empty_title: 'Here you will see how you are doing with your invoices.', ic_empty_body: 'Enter your first expense and this summary builds itself: how much is left to request, what is about to expire and how much is already invoiced.',
-        ic_empty_nothing: 'There is nothing to chart yet.', ic_empty_btn: '＋ Enter my first expense', ic_loading: 'Loading your charts',
+        ic_err_period: 'I could not load that period. Check your connection and try again.', ic_empty_nothing: 'There is nothing to chart yet.', ic_empty_btn: '＋ Enter my first expense', ic_loading: 'Loading your charts',
         ic_soon_title: 'Expiring soon', ic_soon_sub: 'What is not invoiced yet, by the days you have left to request it', ic_tap_bars: 'Tap a bar to see those expenses',
         ic_tr_overdue: 'Overdue', ic_tr_d3: 'Up to 3 days', ic_tr_d7: '4 to 7 days', ic_tr_d15: '8 to 15 days', ic_tr_d30: '16 to 30 days', ic_tr_later: 'More than 30 or no limit',
         ic_per_h: 'What and where I spend', ic_per_label: 'Period', ic_per_month: 'This month', ic_per_3m: '3 months', ic_per_year: 'Year',
@@ -196,7 +196,7 @@ const ic = (name, cls) => `<svg class="ic-i${cls ? ` ${cls}` : ''}" viewBox="0 0
 function MiInvCharts(H, C) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const ST = { period: 'month', places: 'spent', whole: false, company: '', open: {}, data: null, error: false, busy: false, seq: 0 };
+    const ST = { period: 'month', places: 'spent', whole: false, company: '', open: {}, data: null, error: false, periodErr: false, busy: false, seq: 0 };
     const lang = () => H.lang(); const loc = () => H.locale();
     const cm = (cents) => compactMoney(cents, lang(), loc());
     // la cifra grande lleva centavos hasta $99,999.99; de ahí en adelante va compacta («$1.2 M») para que no se parta en dos renglones
@@ -232,7 +232,7 @@ function MiInvCharts(H, C) {
         const on = st.n > 0;
         const inner = `<span class="ic-t">${ic(icon, `ic-${kind}`)}${esc(label)}</span><span class="ic-n">${st.n}</span><span class="ic-a">${on ? esc(cm(st.cents)) : '—'}</span>${on ? ic('next', 'ic-go') : ''}`;
         const cls = `ic-fc${bad ? ' bad' : ''}${on ? '' : ' z'}`;
-        return on ? `<button type="button" class="${cls}" data-act="inv-ic-go" data-value="${value}">${inner}</button>` : `<div class="${cls}">${inner}</div>`;
+        return on ? `<button type="button" class="${cls}" data-act="inv-ic-go" data-value="${value}" aria-label="${esc(`${label}: ${st.n} · ${cm(st.cents)}`)}">${inner}</button>` : `<div class="${cls}">${inner}</div>`;
     };
     function hero(d) {
         const s = d.states;
@@ -257,7 +257,7 @@ function MiInvCharts(H, C) {
             const late = t.id === 'overdue';
             const label = `<span>${late ? ic('clock', 'ic-ni ic-bad') : ''}${esc(T(`ic_tr_${t.id}`))}</span><b>${t.n ? esc(cm(t.cents)) : '—'}</b>`;
             const inner = `<div class="ic-rl">${label}</div>${bar(t.width, late ? 'hat' : 'bl')}<div class="ic-sb">${t.n ? esc(nTxt(t.n)) : esc(T('ic_none'))}</div>`;
-            return t.n ? `<button type="button" class="ic-rb ic-tap" data-act="inv-ic-days" data-value="${t.id}">${inner}</button>` : `<div class="ic-rb z">${inner}</div>`;
+            return t.n ? `<button type="button" class="ic-rb ic-tap" data-act="inv-ic-days" data-value="${t.id}" aria-label="${esc(`${T(`ic_tr_${t.id}`)}: ${cm(t.cents)} · ${nTxt(t.n)}`)}">${inner}</button>` : `<div class="ic-rb z">${inner}</div>`;
         }).join('');
         const list = C.soonRows ? C.soonRows() : '';
         return card(T('ic_soon_title'), `<p class="ic-sub">${esc(T('ic_soon_sub'))}</p>${rows}${hint(T('ic_tap_bars'))}${list ? `<div class="ic-div"></div>${list}` : ''}`);
@@ -267,7 +267,7 @@ function MiInvCharts(H, C) {
     function periodHeader(d) {
         if (d.empty) return '';
         const items = PERIODS.map((p) => [p, T(`ic_per_${p === '3m' ? '3m' : p}`)]);
-        return `<div class="ic-per"><h2>${esc(T('ic_per_h'))}</h2>${seg('inv-ic-period', T('ic_per_label'), items, ST.period)}<p class="ic-note">${esc(T('ic_per_note'))}</p></div>`;
+        return `<div class="ic-per"><h2>${esc(T('ic_per_h'))}</h2>${seg('inv-ic-period', T('ic_per_label'), items, ST.period)}<p class="ic-note">${esc(T('ic_per_note'))}</p>${ST.periodErr ? `<p class="mi-err" role="alert">${esc(T('ic_err_period'))}</p>` : ''}</div>`;
     }
     const periodLine = (d, total) => `<div class="ic-rl"><span class="ic-mu">${esc(T(`ic_per_${ST.period}`))} · ${esc(rangeLabel(ST.period, d.range, T, loc()))}</span><b>${esc(cm(total))}</b></div>`;
     const noPeriod = () => `<p class="ic-em">${esc(T('ic_no_period'))}</p>`;
@@ -289,7 +289,7 @@ function MiInvCharts(H, C) {
         if (d.empty) return '';
         const swc = seg('inv-ic-places', T('ic_sw_label'), [['spent', T('ic_sw_spent')], ['pending', T('ic_sw_pending')]], ST.places);
         const tail = (moreCount) => `${moreCount > 0 ? `<p class="ic-mu">${esc(T(moreCount === 1 ? 'ic_more_one' : 'ic_more_many', { n: moreCount }))}</p>` : ''}${biz() ? `<p class="ic-hint">${ic('next', 'ic-ni')}${esc(T('ic_tap_biz'))}</p>` : ''}${C.bizList ? `<button type="button" class="ic-link" data-act="inv-ic-biz-all">${esc(T('ic_all_biz'))}</button>` : ''}`;
-        const rowEl = (r, inner) => (biz() ? `<button type="button" class="ic-rb ic-tap"${bizRowAttrs(r)}>${inner}</button>` : `<div class="ic-rb">${inner}</div>`);
+        const rowEl = (r, inner) => (biz() ? `<button type="button" class="ic-rb ic-tap"${bizRowAttrs(r)} aria-label="${esc(`${r.name}: ${cm(r.cents)}`)}">${inner}</button>` : `<div class="ic-rb">${inner}</div>`);
         const nm = (r) => esc(r.name || '—');
         if (ST.places === 'pending') {
             const p = d.places.pending; if (!p.rows.length) return card(T('ic_where_pending'), `${swc}<p class="ic-em">${esc(T('ic_pending_none'))}</p>`);
@@ -386,7 +386,7 @@ function MiInvCharts(H, C) {
             if (out && out.states && Array.isArray(out.months)) { ST.data = out; ST.error = false; } else ST.error = true;
         } catch (e) { if (seq !== ST.seq) return; ST.error = true; }
     }
-    function reset() { ST.data = null; ST.error = false; ST.busy = false; ST.seq += 1; ST.period = 'month'; ST.places = 'spent'; ST.whole = false; ST.company = ''; ST.open = {}; }
+    function reset() { ST.data = null; ST.error = false; ST.periodErr = false; ST.busy = false; ST.seq += 1; ST.period = 'month'; ST.places = 'spent'; ST.whole = false; ST.company = ''; ST.open = {}; }
 
     async function click(act, el) {
         const v = el.dataset.value;
@@ -394,7 +394,10 @@ function MiInvCharts(H, C) {
             case 'inv-ic-period':
                 if (!PERIODS.includes(v) || v === ST.period) break;
                 ST.period = v; ST.busy = true; H.render();
-                await load(); ST.busy = false; H.render(); break;
+                await load(); ST.busy = false;
+                // si no cargó: se queda el periodo que SÍ se ve (no un botón marcado con cifras de otro periodo) y se avisa
+                ST.periodErr = !!(ST.error && ST.data && ST.data.period !== ST.period); if (ST.periodErr) ST.period = ST.data.period;
+                H.render(); break;
             case 'inv-ic-places': ST.places = v === 'pending' ? 'pending' : 'spent'; H.render(); break;
             case 'inv-ic-whole': ST.whole = v === 'whole'; H.render(); break;
             case 'inv-ic-company': ST.company = String(v || ''); H.render(); break;

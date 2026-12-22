@@ -98,8 +98,8 @@ button.ic-rb.ic-tap:active { background: var(--mi-soft); }
 /* tabla («Ver como tabla») */
 .ic-tbl-w { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--mi-line); border-radius: 10px; }
 .ic-tbl { width: 100%; border-collapse: collapse; font-size: .82rem; }
-.ic-tbl th, .ic-tbl td { padding: .45rem .55rem; text-align: right; border-bottom: 1px solid var(--mi-line); font-variant-numeric: tabular-nums; vertical-align: top; }
-.ic-tbl th.ic-l { text-align: left; font-weight: 700; overflow-wrap: anywhere; }
+.ic-tbl th, .ic-tbl td { padding: .45rem .4rem; text-align: right; border-bottom: 1px solid var(--mi-line); font-variant-numeric: tabular-nums; vertical-align: top; }
+.ic-tbl th.ic-l { text-align: left; font-weight: 700; overflow-wrap: break-word; } /* break-word (no «anywhere»): la columna no se encoge a una letra; si no cabe, la tabla se desliza de lado dentro de su caja */
 .ic-tbl thead th { color: var(--mi-muted); font-weight: 700; background: var(--mi-soft); white-space: normal; }
 .ic-tbl tbody tr:last-child th, .ic-tbl tbody tr:last-child td { border-bottom: 0; }
 @media (prefers-reduced-motion: no-preference) {
