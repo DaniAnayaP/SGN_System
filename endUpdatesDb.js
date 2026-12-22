@@ -276,6 +276,18 @@ const SEEDS = [
             en: ['You see the day’s cards without scrolling down.', 'Urgent things stay at the very top.'],
         },
     },
+    {
+        key: 'invoices-tax-registry-2026-12-22', authorizedAt: '2026-12-22T03:20:00Z', liveAt: '2026-12-22T03:20:00Z', scopes: ['app2'],
+        title: { es: 'Facturas: guarda tu constancia fiscal completa y su historial', en: 'Invoices: keep your full tax certificate and its history' },
+        what: {
+            es: 'Al subir tu constancia de situación fiscal en Facturas ahora se guardan todos sus datos (RFC, domicilio, todos tus regímenes con fechas, actividades y obligaciones) y el archivo, cifrados, como registro. Cada constancia nueva con cambios queda como una versión en «Historial de constancias» de cada razón social (se conservan las últimas 20), con lo que cambió. SGN no la valida ante el SAT.',
+            en: 'When you upload your tax situation certificate in Invoices, all its details (RFC, address, every regime with dates, activities and obligations) and the file are now saved, encrypted, as a record. Each new certificate with changes becomes a version in the “Certificate history” of each tax profile (the last 20 are kept), showing what changed. SGN does not validate it with the SAT.',
+        },
+        benefits: {
+            es: ['Ves todos los regímenes de tu constancia, con sus fechas, y eliges con cuál facturas.', 'Cada constancia nueva se guarda como una versión y ves qué cambió.', 'Puedes descargar el archivo de cualquier versión o borrarla.', 'Tus datos y tus archivos se guardan cifrados.'],
+            en: ['You see every regime on your certificate, with dates, and choose which one you invoice with.', 'Each new certificate is saved as a version and you see what changed.', 'You can download the file of any version or delete it.', 'Your details and files are saved encrypted.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

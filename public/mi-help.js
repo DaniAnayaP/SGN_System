@@ -248,7 +248,7 @@ Object.assign(BY_ACT, { 'conn-open': 'svc_open', 'conn-umbral': 'conn_umbral', '
 // Compartir notas (2026-12-19): cada botón de mi-notes-share.js trae su explicación (m_nt_sh_*), con el mismo nombre de la acción
 ['nt-sh-open', 'nt-sh-code', 'nt-sh-note', 'nt-sh-share', 'nt-sh-cat', 'nt-sh-scope', 'nt-sh-role', 'nt-sh-add', 'nt-sh-remove', 'nt-sh-invite', 'nt-sh-copy', 'nt-sh-wa', 'nt-sh-inv-cancel', 'nt-sh-done', 'nt-sh-act', 'nt-sh-act-more',
     'nt-sh-edit', 'nt-sh-save', 'nt-sh-cancel', 'nt-sh-leave-ask', 'nt-sh-back', 'nt-sh-more', 'nt-sh-status', 'nt-sh-add-item', 'nt-sh-rm-item', 'nt-sh-retry'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); });
-['inv-cs-pdf', 'inv-cs-photo', 'inv-cs-image', 'inv-cs-skip', 'inv-cs-again', 'inv-cs-add', 'inv-cs-cancel'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Facturas: constancia de situación fiscal (sus textos m_inv_cs_* están en mi-inv.js)
+['inv-cs-pdf', 'inv-cs-photo', 'inv-cs-image', 'inv-cs-skip', 'inv-cs-again', 'inv-cs-add', 'inv-cs-cancel', 'inv-csf-hist', 'inv-csf-back', 'inv-csf-ver', 'inv-csf-ver-back', 'inv-csf-file', 'inv-csf-del-ask', 'inv-csf-del-do'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Facturas: constancia de situación fiscal (sus textos m_inv_cs_* y m_inv_csf_* están en mi-inv.js; el registro/historial de constancias es de 2026-12-22)
 const TABS = ['home', 'services', 'allies', 'news', 'act', 'me'];
 // Consejos (2026-12-21): su recorrido y la explicación de cada botón del Modo ayuda. Todo con el prefijo m_tp_ / h_s_tp (el nombre del servicio sale de h_t_tips; el de la app, de tp_title en mi-tips.js)
 const TIPS_HELP = {

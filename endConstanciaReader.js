@@ -1,12 +1,14 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // «Mi cartera de servicios» · FACTURAS · LECTURA de la constancia de situación fiscal (Daniel, 2026-12-21). Recibe los bytes del archivo que subió la persona (PDF, JPG, PNG o WEBP) y entrega los 4 datos de su razón social
-// (endConstancia.js). Todo corre EN EL SERVIDOR DE SGN: el archivo y su texto NUNCA salen a un servicio externo, NUNCA se guardan (ni en la base, ni en disco, ni en R2, ni en registros) y la lectura vive solo en la memoria de este proceso.
+// y todo lo demás que trae (endConstancia.js). Todo corre EN EL SERVIDOR DE SGN: el archivo y su texto NUNCA salen a un servicio externo y el TEXTO leído no se guarda ni se anota en ningún registro.
+// Daniel (2026-12-22): al guardar la razón social, los datos y el ARCHIVO se conservan como registro de la persona, CIFRADOS (endInvoicesCsfDb.js). Este módulo NO guarda nada en disco: lo que espera su guardado es solo
+// la lectura (datos, en memoria, con topes); el archivo en espera lo guarda endInvoicesCsfDb.js, cifrado y con caducidad, para no sostener archivos de 7 MB en la memoria de este proceso.
 //   · PDF  → pdf.js en un proceso aparte (endConstanciaPdfChild.js): solo el TEXTO, exacto. Un PDF escaneado (sin texto) se pide como foto.
 //   · Foto → el lector local de imágenes (endConstanciaOcrChild.js, tesseract.js con el modelo empaquetado).
 //   Un proceso lector por tarea, perezoso, uno a la vez, cola con tope (CS_BUSY si hay mucha espera), tiempo máximo por archivo y se termina solo sin trabajo: así devuelve toda su memoria.
 // La lectura NO crea nada: devuelve los datos y un `readId` (aleatorio, ligado a la persona, caduca a los 15 minutos, vive en memoria con topes). Para guardar la razón social la persona lo manda junto con sus datos y el servidor
-// revisa que coincidan con lo leído (si el origen fue un PDF). CS_OFF/CS_OCR=off apagan el lector de fotos (para pruebas); CS_JOB_MS y CS_IDLE_MS bajan los tiempos (para pruebas).
+// revisa que coincidan con lo leído (si el origen fue un PDF). CS_OFF/CS_OCR=off apagan el lector de fotos (para pruebas); CS_JOB_MS, CS_IDLE_MS y CS_READ_TTL_MS bajan los tiempos (para pruebas).
 // ---------------------------------------------------------------------------
 const fs = require('fs');
 const path = require('path');
@@ -20,8 +22,8 @@ const BODY_MAX_BYTES = Math.max(PDF_MAX_BYTES, IMG_MAX_BYTES);
 const JOB_MS = Number(process.env.CS_JOB_MS) || 25000;
 const IDLE_MS = Number(process.env.CS_IDLE_MS) || 60000;
 const MAX_QUEUE = Number(process.env.CS_MAX_QUEUE) || 6;
-const READ_TTL_MS = 15 * 60 * 1000;
-const READ_PER_PERSON = 5;
+const READ_TTL_MS = Number(process.env.CS_READ_TTL_MS) || 15 * 60 * 1000;
+const READ_PER_PERSON = 2; // igual que los archivos en espera en disco (endInvoicesCsfDb.js): cada lectura en espera tiene su archivo
 const READ_GLOBAL = 500;
 const LANG_DIR = process.env.CS_OCR_LANG_DIR || path.join(__dirname, 'ocr-data');
 
@@ -64,7 +66,7 @@ async function read(buf) {
     const parsed = parser.parseConstancia(text, source);
     text = ''; // el texto leído no se conserva
     if (!parsed.ok) return { ok: false, code: parsed.code };
-    return { ok: true, data: parsed };
+    return { ok: true, data: parsed, kind };
 }
 function failCode(reason) {
     switch (reason) {
@@ -75,7 +77,7 @@ function failCode(reason) {
     }
 }
 
-// ---- las lecturas que esperan su guardado (solo en memoria) ----
+// ---- las lecturas que esperan su guardado (solo los DATOS, en memoria; el archivo espera cifrado en disco) ----
 const reads = new Map(); // readId → { personId, at, data }
 function sweep(now = Date.now()) { for (const [id, r] of reads) if (now - r.at > READ_TTL_MS) reads.delete(id); }
 const sweepTimer = setInterval(sweep, 5 * 60 * 1000); if (sweepTimer.unref) sweepTimer.unref();

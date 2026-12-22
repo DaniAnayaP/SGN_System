@@ -13,7 +13,7 @@
 // ---------------------------------------------------------------------------
 const express = require('express');
 const iv = require('./endInvoices');
-const csr = require('./endConstanciaReader'); // constancia de situación fiscal (2026-12-21): lectura local de su PDF o foto; no guarda el archivo
+const csr = require('./endConstanciaReader'); // constancia de situación fiscal (2026-12-21): lectura local de su PDF o foto; el registro (versiones y archivo, CIFRADOS) vive en endInvoicesCsfDb.js (2026-12-22)
 
 module.exports = function registerEndInvoicesRoutes(app, deps) {
     const { rateLimit, endPersons: persons, endInvoices: inv, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
@@ -46,7 +46,9 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     // pieza 2: además, cuántos avisos sin ver tiene (el número de la ficha; 0 en horas tranquilas). Solo se calcula con el servicio abierto y con datos guardados.
     const meSummary = (person) => { const n = inv.dataCounts(person.id); const on = open(person.id); return { visible: on, keyReady: inv.cryptoReady(), hasData: n.total > 0, dataCount: n.total, alerts: on && inv.cryptoReady() && n.total > 0 ? inv.alertBadge(person.id) : 0 }; };
 
-    const entityBody = (e, ruleCounts) => ({ id: e.id, rfc: e.rfc, kind: e.kind, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse, alias: e.alias, email: e.email, archived: e.archived, expenseCount: e.expenseCount, ruleCount: (ruleCounts && ruleCounts[e.id]) || 0, createdAt: e.createdAt, certSource: e.certSource || '', certReadAt: e.certReadAt || '', certIssuedOn: e.certIssuedOn || '' });
+    const entityBody = (e, ruleCounts, csfCounts) => ({ id: e.id, rfc: e.rfc, kind: e.kind, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse, alias: e.alias, email: e.email, archived: e.archived, expenseCount: e.expenseCount, ruleCount: (ruleCounts && ruleCounts[e.id]) || 0, createdAt: e.createdAt, certSource: e.certSource || '', certReadAt: e.certReadAt || '', certIssuedOn: e.certIssuedOn || '', csfCount: (csfCounts && csfCounts[e.id]) || 0 });
+    // lo que se cuenta de una versión guardada recién (sin datos): si ya la tenía, qué versión es y si hubo que quitar archivos viejos por espacio
+    const csfBody = (c) => ({ already: !!c.already, version: c.version, filesTrimmed: c.filesTrimmed || 0 });
     const expenseBody = (e, today) => {
         const noLimit = iv.isNoLimit(e.deadlineOn); const open = e.status === 'to_request' || e.status === 'requested';
         return {
@@ -61,6 +63,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
         return {
             maxEntities: lim.maxEntities, maxPerMonth: lim.maxPerMonth, maxRules: lim.maxRules, cardAlias: iv.CARD_ALIAS_MAX, entities: inv.countActiveEntities(personIdValue), storageUsed: inv.storageUsed(personIdValue), storageMax: iv.STORAGE_MAX_BYTES, xmlBytes: iv.XML_MAX_BYTES, pdfBytes: iv.PDF_MAX_BYTES,
             name: iv.NAME_MAX, alias: iv.ALIAS_MAX, email: iv.EMAIL_MAX, merchant: iv.MERCHANT_MAX, folio: iv.FOLIO_MAX, note: iv.NOTE_MAX, expensesTotal: iv.MAX_EXPENSES_TOTAL,
+            csfVersions: inv.csfLimits.versions, csfFilesBytes: inv.csfLimits.filesBytes,
         };
     };
 
@@ -81,10 +84,11 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     });
 
     // ---- razones sociales ----
-    app.get('/api/public/mi/inv/entities', ...mid, (req, res) => { const counts = inv.ruleCountByEntity(personId(req)); res.json({ entities: inv.listEntities(personId(req), { archived: true }).map((e) => entityBody(e, counts)), maxEntities: inv.getLimits().maxEntities, active: inv.countActiveEntities(personId(req)), defaultEntityId: inv.activeDefault(personId(req)) }); });
+    app.get('/api/public/mi/inv/entities', ...mid, (req, res) => { const counts = inv.ruleCountByEntity(personId(req)); const csfCounts = inv.csfCounts(personId(req)); res.json({ entities: inv.listEntities(personId(req), { archived: true }).map((e) => entityBody(e, counts, csfCounts)), maxEntities: inv.getLimits().maxEntities, active: inv.countActiveEntities(personId(req)), defaultEntityId: inv.activeDefault(personId(req)) }); });
     // ---- constancia de situación fiscal (2026-12-21) ----
-    // Leer NO crea nada: devuelve los datos y un readId (en memoria, de esa persona, 15 minutos). Guardar la razón social lo manda de vuelta y el servidor revisa que lo guardado coincida con lo leído del PDF.
-    // El archivo y su texto nunca se guardan ni se anotan; se leen aquí mismo (nunca en un servicio externo).
+    // Leer NO crea ninguna razón social: devuelve los datos y un readId (los datos, en memoria, de esa persona, 15 minutos; el archivo espera CIFRADO en disco con la misma caducidad). Guardar la razón social lo manda de vuelta,
+    // el servidor revisa que lo guardado coincida con lo leído del PDF y, en la misma transacción, guarda la VERSIÓN de la constancia (todos sus datos y el archivo, cifrados). El texto leído nunca se guarda ni se anota;
+    // todo se lee aquí mismo (nunca en un servicio externo).
     const csIpLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
     const csPersonLimiter = limiter(60 * 60 * 1000, 10);
     const CS_MAX_ACTIVE = 4; let csActive = 0; // cuántas lecturas a la vez (cada archivo ocupa hasta 7 MB en memoria)
@@ -113,7 +117,9 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
         // «Actualizar con mi constancia»: tiene que ser la MISMA razón social (mismo RFC). Si lo leído no coincide, no se guarda nada y se dice
         if (target && d.rfc.value && d.rfc.value !== target.rfc) return bad(res, 'CS_RFC_MISMATCH', 409);
         const readId = csr.put(pid, d);
-        res.json({ readId, expiresInMin: Math.round(csr.limits.READ_TTL_MS / 60000), ...d });
+        // el archivo espera su guardado en disco, CIFRADO (no en la memoria del proceso); si no se puede guardar, la lectura no sirve (se avisa, no se pierde en silencio)
+        try { inv.csfPutPending(pid, readId, buf, out.kind); } catch { csr.drop(readId); return bad(res, 'CS_UNAVAILABLE', 503); }
+        res.json({ readId, expiresInMin: Math.round(csr.limits.READ_TTL_MS / 60000), ...d, csf: target ? inv.csfCompare(pid, target.id, d) : null });
     });
     // Lo que se guarda de una constancia leída: solo de dónde salió, cuándo se leyó y su fecha de emisión. Si el origen fue un PDF, lo que se guarda tiene que ser igual a lo que se leyó (en lo que se leyó con certeza).
     function useConstancia(req, fields, entity) {
@@ -140,11 +146,11 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
             if (used.error) return fail(res, used);
             parsed.fields.cert = used.cert;
         }
-        const made = inv.createEntity(personId(req), parsed.fields);
+        const made = used ? inv.createEntityWithConstancia(personId(req), parsed.fields, used.read, String(req.body.constanciaId)) : inv.createEntity(personId(req), parsed.fields);
         if (made.error) return fail(res, made);
         if (used) csr.drop(String(req.body.constanciaId));
         logAct(personId(req), 'profile_entity', { op: 'new' });
-        res.status(201).json({ entity: entityBody(made.entity) });
+        res.status(201).json({ entity: entityBody(made.entity), ...(made.csf ? { csf: csfBody(made.csf) } : {}) });
     });
     app.put('/api/public/mi/inv/entities/:id', ...midWrite, (req, res) => {
         const existing = inv.getEntity(personId(req), idOf(req.params.id));
@@ -168,11 +174,11 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
             parsed.fields.cert = used.cert;
         }
         if (!Object.keys(parsed.fields).length) return bad(res, 'NOTHING');
-        const out = inv.updateEntity(personId(req), existing.id, parsed.fields);
+        const out = used ? inv.updateEntityWithConstancia(personId(req), existing.id, parsed.fields, used.read, String(body.constanciaId)) : inv.updateEntity(personId(req), existing.id, parsed.fields);
         if (out.error) return fail(res, out);
         if (used) csr.drop(String(body.constanciaId));
         logAct(personId(req), 'profile_entity', { op: 'edit' });
-        res.json({ entity: entityBody(out.entity) });
+        res.json({ entity: entityBody(out.entity), ...(out.csf ? { csf: csfBody(out.csf) } : {}) });
     });
     app.post('/api/public/mi/inv/entities/:id/archive', ...midWrite, (req, res) => {
         const archived = (req.body || {}).archived;
@@ -185,6 +191,40 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
         const out = inv.deleteEntity(personId(req), idOf(req.params.id));
         if (out.error) return fail(res, out);
         res.json({ ok: true });
+    });
+
+    // ---- el REGISTRO de la constancia de situación fiscal (2026-12-22): historial de versiones de UNA razón social de la persona ----
+    // Todas filtran por SU id y por la razón social: la de otra persona (o una que no existe) contesta 404, sin distinguir. Los datos y el archivo salen descifrados solo aquí, para su dueña.
+    const csfFileLimiter = limiter(60 * 60 * 1000, 30);
+    const noStore = (res) => res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    const ownEntity = (req, res) => { const e = inv.getEntity(personId(req), idOf(req.params.id)); if (!e) { bad(res, 'NOT_FOUND', 404); return null; } return e; };
+    app.get('/api/public/mi/inv/entities/:id/csf', ...mid, (req, res) => {
+        const e = ownEntity(req, res); if (!e) return;
+        noStore(res);
+        res.json({ entityId: e.id, versions: inv.csfList(personId(req), e.id), limits: { versions: inv.csfLimits.versions, filesBytes: inv.csfLimits.filesBytes }, filesUsed: inv.csfFilesUsed(personId(req)) });
+    });
+    app.get('/api/public/mi/inv/entities/:id/csf/:vid', ...mid, (req, res) => {
+        const e = ownEntity(req, res); if (!e) return;
+        const v = inv.csfGet(personId(req), e.id, idOf(req.params.vid));
+        if (!v) return bad(res, 'NOT_FOUND', 404);
+        noStore(res);
+        res.json({ version: v.version, data: v.data });
+    });
+    app.get('/api/public/mi/inv/entities/:id/csf/:vid/file', ...mid, csfFileLimiter, (req, res) => {
+        const e = ownEntity(req, res); if (!e) return;
+        const vid = idOf(req.params.vid);
+        const f = inv.csfFile(personId(req), e.id, vid);
+        if (!f) return bad(res, 'NOT_FOUND', 404);
+        res.set({
+            'Content-Type': f.type, 'Content-Disposition': `attachment; filename="constancia-${vid}.${f.ext}"`,
+            'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; sandbox",
+        });
+        res.send(f.data);
+    });
+    app.delete('/api/public/mi/inv/entities/:id/csf/:vid', ...midWrite, (req, res) => {
+        const e = ownEntity(req, res); if (!e) return;
+        if (!inv.csfDelete(personId(req), e.id, idOf(req.params.vid))) return bad(res, 'NOT_FOUND', 404);
+        res.json({ ok: true, versions: inv.csfList(personId(req), e.id) });
     });
 
     // ---- gastos ----
@@ -313,6 +353,12 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
         const files = [{ name: lang === 'en' ? 'my-expenses-and-invoices.csv' : 'mis-gastos-y-facturas.csv', data: Buffer.from(iv.buildCsv(expenses, entitiesMap(id), lang, todayFor(req)), 'utf8') }];
         const byId = Object.fromEntries(expenses.map((e) => [e.id, e]));
         for (const f of inv.allFiles(id)) { const e = byId[f.expenseId]; if (e) files.push({ name: `${lang === 'en' ? 'invoices' : 'facturas'}/${e.purchasedOn}_${e.id}.${f.kind}`, data: f.data }); }
+        // el registro de sus constancias: los datos de cada versión (JSON) y su archivo; los nombres llevan solo números y la fecha de emisión, nunca un dato personal
+        for (const v of inv.csfExport(id)) {
+            const base = `${lang === 'en' ? 'tax-certificates' : 'constancias'}/${lang === 'en' ? 'tax-profile' : 'razon'}-${v.entityId}/${v.issuedOn || (lang === 'en' ? 'no-date' : 'sin-fecha')}_v${v.id}`;
+            files.push({ name: `${base}.json`, data: Buffer.from(JSON.stringify({ issuedOn: v.issuedOn, readAt: v.readAt, source: v.source, changes: v.changes, data: v.data }, null, 2), 'utf8') });
+            if (v.file) files.push({ name: `${base}.${v.file.ext}`, data: v.file.data });
+        }
         res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${lang === 'en' ? 'my-invoices' : 'mis-facturas'}.zip"`, 'X-Content-Type-Options': 'nosniff' });
         res.send(iv.buildZip(files));
     });
