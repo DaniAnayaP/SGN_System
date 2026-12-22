@@ -125,7 +125,7 @@ function itemEl(th) {
     const queued = queuedCountOf(th.id);
     b.innerHTML = `<span class="cm-av" aria-hidden="true">${esc((Array.from(name.trim())[0] || '?').toUpperCase())}</span>
         <span class="cm-item-main">
-            <span class="cm-item-top"><strong>${esc(name)}</strong><span class="cm-item-time">${esc(listStamp(th.last ? th.last.at : th.at))}</span></span>
+            <span class="cm-item-top"><strong>${esc(name)}${th.blocked ? ` · ${esc(t('main.cliMsgBlockedTag'))}` : ''}</strong><span class="cm-item-time">${esc(listStamp(th.last ? th.last.at : th.at))}</span></span>
             <span class="cm-item-phone">${esc(th.phone || '')}</span>
             <span class="cm-item-bottom"><span class="cm-item-preview">${esc(preview)}</span>${queued ? `<i class="bx bx-cloud-upload cm-item-q" aria-hidden="true"></i>` : ''}${th.unread ? `<span class="cm-badge">${th.unread > 99 ? '99+' : th.unread}</span>` : ''}</span>
         </span>`;
@@ -201,13 +201,15 @@ function paintMessages(forceBottom) {
 function showErr(text) { if (!ui.err) return; ui.err.textContent = text || ''; ui.err.hidden = !text; }
 function syncComposer() {
     if (!ui.ta) return;
-    const can = !!S.ab.canReply;
+    const blocked = !!(cur && cur.blocked); // lote 3: la persona ya no recibe mensajes por Conecta (no se dice quién ni por qué)
+    const can = !!S.ab.canReply && !blocked;
     const n = charCount(ui.ta.value); const max = limits().text;
     ui.ta.disabled = !can;
     ui.ta.readOnly = sending;
     ui.count.textContent = `${n}/${max}`;
     ui.count.classList.toggle('cm-count-over', n > max);
-    ui.lock.hidden = can;
+    ui.lock.hidden = !!S.ab.canReply;
+    if (ui.blockedNote) ui.blockedNote.hidden = !blocked;
 }
 function autosize() {
     ui.ta.style.height = 'auto';
@@ -221,11 +223,12 @@ function buildComposer() {
     ui.ta.value = drafts.get(cur.id) || '';
     ui.ta.addEventListener('input', () => { autosize(); syncComposer(); if (ui.err && !ui.err.hidden) showErr(''); if (ui.ta.value) drafts.set(cur.id, ui.ta.value); else drafts.delete(cur.id); });
     ui.lock = el('p', 'pm-app-note cm-lock', `<i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(t('main.cliMsgReplyLocked'))}`);
+    ui.blockedNote = el('p', 'pm-app-note cm-lock', `<i class="bx bx-block" aria-hidden="true"></i> ${esc(t('main.cliMsgBlockedNote'))}`); ui.blockedNote.hidden = !(cur && cur.blocked);
     ui.err = el('p', 'pm-app-note am-error', ''); ui.err.hidden = true; ui.err.setAttribute('role', 'alert');
     ui.count = el('span', 'cm-count', `0/${limits().text}`);
     const row = el('div', 'cm-composer-row');
     row.append(ui.count, S.button({ helpKey: 'cliMsgSend', icon: 'bx-send', label: t('main.colMsgReplyAuth'), allowed: can, onClick: send }));
-    box.append(ui.ta, ui.lock, ui.err, row);
+    box.append(ui.ta, ui.lock, ui.blockedNote, ui.err, row);
     ui.canBuilt = can;
     return box;
 }
@@ -277,7 +280,7 @@ async function loadThread(id) {
     if (!cur || cur.id !== id) return;
     if (out && out.status === 401) { window.location.replace('Login.html'); return; }
     if (out && out.ok) {
-        cur.name = out.body.thread.name || cur.name; cur.phone = out.body.thread.phone || cur.phone;
+        cur.name = out.body.thread.name || cur.name; cur.phone = out.body.thread.phone || cur.phone; cur.blocked = !!out.body.thread.blocked;
         cur.messages = out.body.messages || []; cur.hasMore = !!out.body.hasMore; cur.loading = false; cur.failed = false;
         if (out.body.abilities) S.ab = out.body.abilities;
         const th = threadOf(id); if (th) th.unread = 0; // abrirla la marca como leída
@@ -355,6 +358,7 @@ async function send() {
     }
     if (S.mode !== 'ok') { view = 'list'; cur = null; built = ''; render(); return; } // «Conecta» se cerró mientras tanto
     if (result.body && result.body.code === 'CONN_NOT_FOUND') { pending.delete(id); showToast(errMessage(result)); closeThread(); return; }
+    if (result.body && result.body.code === 'CONN_PERSON_BLOCKED') { pending.delete(id); cur.blocked = true; const th = threadOf(id); if (th) th.blocked = true; syncComposer(); showErr(errMessage(result)); return; }
     syncComposer();
     showErr(result.status === 0 ? t('main.cliMsgSendError') : errMessage(result)); // el texto se queda en la caja para intentarlo otra vez
 }

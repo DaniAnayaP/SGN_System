@@ -15606,6 +15606,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-connect', apartadoId: 'tabla',
         columns: ['month', 'threads', 'messages', 'announcements'],
     },
+    // Conecta, lote 3 (2026-12-22): los reportes de «Bloquear y reportar» (sin quién los mandó); el orden de las columnas es el de SaasAdminCatalog.js
+    'conecta-reportes': {
+        screenItemId: 'saas-connect', apartadoId: 'reportes',
+        columns: ['date', 'business', 'reason', 'note', 'status'],
+    },
     // Lista de precios (Cobro, pieza 2, 2026-12-13): una fila por apartado con su precio al mes (el orden de las columnas es el de SaasAdminCatalog.js)
     'lista-precios': {
         screenItemId: 'saas-prices', apartadoId: 'tabla',
@@ -27506,7 +27511,7 @@ const endConnect = require('./endConnectDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-18), CALENDARIO: el noveno servicio de UMBRAL (App 2): sus eventos propios (ec_cal_events) viven en endCalendarDb.js; lo demás que muestra lo lee de los otros servicios al pedirlo.
 const endCalendar = require('./endCalendarDb')(db);
 // Mi cartera de servicios (Daniel, 2026-12-19), CONECTA piezas 4 y 5 (lote 2): el chat de cada ESPACIO y las tarjetas (evento de su Calendario, nota ya compartida). Sus tablas ec_conn_space_* (mensajes y resumen de tarjeta CIFRADOS con la misma CONNECT_ENC_KEY) viven en endConnectSpaceDb.js; quién es del espacio lo sigue decidiendo Espacios.
-const endConnectSpace = require('./endConnectSpaceDb')(db, { endSpaces, endPersons, endCalendar, endNotes, endNotesShare, crypto: endConnect.crypto });
+const endConnectSpace = require('./endConnectSpaceDb')(db, { endSpaces, endPersons, endCalendar, endNotes, endNotesShare, crypto: endConnect.crypto, muted: (personId, spaceId) => endConnect.mutedNow(personId, 'space', spaceId) });
 // Mi cartera de servicios (Daniel, 2026-12-21), CAPACITACIÓN: el servicio de UMBRAL (App 2) para armar planes de capacitación para ti y para otras personas con cuenta de Umbral (ec_train_*, endTrainDb.js).
 const endTrain = require('./endTrainDb')(db, { persons: () => endPersons });
 // Capacitación (Daniel, 2026-12-21): el servicio nuevo del negocio. Sus tablas (trn_*) y reglas viven en trainingDb.js; las rutas en trainingRoutes.js; la parte de la persona en la App 2 (ec_train_*) en endTrainDb.js.

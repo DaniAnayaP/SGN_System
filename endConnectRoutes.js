@@ -20,7 +20,7 @@ const ec = require('./endCustomers');
 const createDemo = require('./endConnectDemo');
 
 module.exports = function registerEndConnectRoutes(app, deps) {
-    const { rateLimit, endPersons: persons, endConnect: cx, endConnectSpace, spaceInfo, access, ecApi, withPerson, secure, pageLimiter } = deps;
+    const { rateLimit, endPersons: persons, endConnect: cx, endConnectSpace, endCustomers, endLearn, endCalendar, endNotes, spaceInfo, access, ecApi, withPerson, secure, pageLimiter } = deps;
     const demo = createDemo();
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 30); // 30 mensajes por minuto por persona: de sobra para escribir, poco para el abuso
@@ -50,18 +50,22 @@ module.exports = function registerEndConnectRoutes(app, deps) {
         return { clientId, name: view.name, shortName: view.shortName, giro, giroLabel: ep.GIRO_LABELS[giro] || ep.GIRO_LABELS[ec.DEFAULT_GIRO], primary: view.primary, ink: view.ink, logoUrl: view.hasLogo ? `/n/${view.settings.token}/logo?v=${view.version}` : '' };
     }
     // El vínculo de esta persona con ese negocio y el negocio disponible; si no, ya contestó el error
-    function linked(req, res) {
+    // Lote 3: un negocio que la persona BLOQUEÓ contesta 409 BLOCKED en todo (leer, escribir, avisos) salvo en la ficha, bloquear y desbloquear (allowBlocked)
+    function linked(req, res, { allowBlocked = false } = {}) {
         const clientId = idOf(req.params.clientId);
         const link = clientId ? cx.linkOf(clientId, personId(req)) : null;
         if (!link) { bad(res, 'NOT_LINKED', 404); return null; }
         const biz = bizOf(clientId);
         if (!biz) { bad(res, 'BIZ_GONE', 409); return null; }
+        if (!allowBlocked && cx.isBlocked(personId(req), clientId)) { bad(res, 'BLOCKED', 409); return null; }
         return { link, biz, clientId };
     }
     const msgBody = (m) => ({ id: m.id, side: m.side, text: m.text, at: m.at, by: m.side === 'biz' ? m.senderName : '' });
     // Un comunicado como lo ve la persona (full = con el texto completo; si no, solo una vista previa para la bandeja)
     const annBody = (a, biz, full) => ({ id: a.id, clientId: a.clientId, business: biz, title: a.title, ...(full ? { text: a.text } : { preview: cn.preview(a.text) }), at: a.at, enterado: !!a.enteradoAt, enteradoAt: a.enteradoAt });
     const notifyOf = (req, clientId) => { const custom = cx.levelOf(personId(req), clientId); return { level: custom || cn.NOTIFY_DEFAULT, custom: !!custom }; };
+    // PIEZAS 6 y 7 (lote 3): personalizar, ficha, bloquear y reportar, estado y «No molestar», buscador (endConnectPrefRoutes.js, con estas mismas puertas)
+    const pf = require('./endConnectPrefRoutes')(app, { endConnect: cx, endConnectSpace, endCustomers, endLearn, endCalendar, endNotes, access, gate, read, midWrite, bad, idOf, personId, isDemo, demo, langOf, linked, bizOf, notifyOf, listLinks: (id) => persons.listLinks(id), spacesOn: (person) => (sp ? sp.spacesOn(person) : false) });
 
     // Lo que /me le cuenta a la página: si debe enseñar el servicio y cuántas cosas esperan (mensajes sin leer + comunicados sin «Enterado»; solo el número, nunca texto)
     const meSummary = (person) => {
@@ -75,9 +79,10 @@ module.exports = function registerEndConnectRoutes(app, deps) {
 
     // La bandeja: sus conversaciones (más reciente primero), los comunicados de sus negocios y los negocios ligados con los que todavía no ha escrito
     app.get('/api/public/mi/connect/inbox', ...mid, (req, res) => {
-        if (isDemo(req)) return res.json({ ...demo.inbox(req.mi.person, langOf(req)), ...spacesBody(req.mi.person, langOf(req)) });
+        if (isDemo(req)) return res.json({ ...demo.inbox(req.mi.person, langOf(req)), ...spacesBody(req.mi.person, langOf(req)), prefs: { biz: {}, space: {} }, blocked: [], presence: pf.presenceBody({ state: 'available', until: '', visibleTo: 'people', dnd: false }) });
         const id = personId(req);
         const rows = cx.inboxOfPerson(id);
+        const blockedSet = new Set(cx.blockedIds(id));
         const threads = []; const talked = new Set();
         for (const r of rows) {
             const biz = bizOf(r.thread.clientId);
@@ -86,7 +91,9 @@ module.exports = function registerEndConnectRoutes(app, deps) {
             threads.push({ ...biz, unread: r.unread, last: r.last, at: r.thread.lastAt });
         }
         const starters = [];
+        const blocked = [];
         for (const link of persons.listLinks(id)) {
+            if (blockedSet.has(link.clientId)) { const b = bizOf(link.clientId); if (b) blocked.push(b); continue; } // los bloqueados salen en su propia lista (para desbloquear)
             if (talked.has(link.clientId)) continue;
             const biz = bizOf(link.clientId);
             if (biz) starters.push(biz);
@@ -94,7 +101,7 @@ module.exports = function registerEndConnectRoutes(app, deps) {
         const bizCache = new Map(); const bizFor = (clientId) => { if (!bizCache.has(clientId)) bizCache.set(clientId, bizOf(clientId)); return bizCache.get(clientId); };
         const announcements = [];
         for (const a of cx.listAnnouncementsOfPerson(id)) { const biz = bizFor(a.clientId); if (biz) announcements.push(annBody(a, biz, false)); }
-        res.json({ threads, starters, unread: threads.reduce((s, t) => s + t.unread, 0), announcements, pending: announcements.filter((a) => !a.enterado).length, ...spacesBody(req.mi.person, langOf(req)) });
+        res.json({ threads, starters, unread: threads.reduce((s, t) => s + t.unread, 0), announcements, pending: announcements.filter((a) => !a.enterado).length, ...spacesBody(req.mi.person, langOf(req)), prefs: cx.listPrefs(id), blocked, presence: pf.presenceBody(cx.getStatus(id)) });
     });
 
     // Una conversación: los últimos mensajes (o los anteriores a `before`, o los nuevos después de `after`). Abrirla (sin before/after) la marca como leída.
@@ -168,6 +175,7 @@ module.exports = function registerEndConnectRoutes(app, deps) {
     function noticesFor(person) {
         if (!open(person) || !cx.cryptoReady()) return [];
         if (person.isDemo) return demo.notices(person);
+        if (cx.dndActive(person.id)) return []; // «No molestar» (pieza 7): ni campana ni teléfono hasta la hora que ella eligió; lo que llegó se ve al abrir Conecta
         const out = []; const cache = new Map();
         const bizFor = (clientId) => { if (!cache.has(clientId)) cache.set(clientId, bizOf(clientId)); return cache.get(clientId); };
         for (const m of cx.unreadMessageNotices(person.id)) {

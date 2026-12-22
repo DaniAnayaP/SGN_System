@@ -16,7 +16,8 @@ const cs = require('./endConnectSpace');
 const cn = require('./endConnect');
 const { fromEnv } = require('./fieldCrypto');
 
-module.exports = function createEndConnectSpaceDb(db, { endSpaces, endPersons, endCalendar, endNotes, endNotesShare, crypto: cryptoOverride } = {}) {
+module.exports = function createEndConnectSpaceDb(db, { endSpaces, endPersons, endCalendar, endNotes, endNotesShare, crypto: cryptoOverride, muted } = {}) {
+    const isMuted = typeof muted === 'function' ? muted : () => false; // lote 3: «Silenciar hasta…» de un espacio (la tabla vive en endConnectDb.js)
     const fc = cryptoOverride || fromEnv('CONNECT_ENC_KEY');
     const AAD = (id) => `ec_conn_space_messages|body|${id}`;
     const AAD_CARD = (id) => `ec_conn_space_messages|card|${id}`;
@@ -200,7 +201,7 @@ module.exports = function createEndConnectSpaceDb(db, { endSpaces, endPersons, e
     function unreadForPerson(personId) {
         let n = 0;
         for (const s of db.prepare(`SELECT s.id FROM ec_space_members m JOIN ec_space_spaces s ON s.id = m.space_id WHERE m.person_id = ? AND m.status = 'active' AND s.status = 'active'`).all(pid(personId))) {
-            if (levelOf(personId, s.id) === 'mute') continue;
+            if (levelOf(personId, s.id) === 'mute' || isMuted(personId, s.id)) continue;
             const a = access(personId, s.id); if (a) n += unreadOf(personId, s.id, a.since);
         }
         return n;
@@ -210,7 +211,7 @@ module.exports = function createEndConnectSpaceDb(db, { endSpaces, endPersons, e
         const out = [];
         for (const s of db.prepare(`SELECT s.id, s.name FROM ec_space_members m JOIN ec_space_spaces s ON s.id = m.space_id WHERE m.person_id = ? AND m.status = 'active' AND s.status = 'active'`).all(pid(personId))) {
             const level = levelOf(personId, s.id);
-            if (level === 'mute') continue;
+            if (level === 'mute' || isMuted(personId, s.id)) continue;
             const a = access(personId, s.id); if (!a) continue;
             const r = readRow(s.id, personId);
             const m = db.prepare('SELECT * FROM ec_conn_space_messages WHERE space_id = ? AND person_id <> ? AND id > ? AND created_at >= ? ORDER BY id DESC LIMIT 1').get(s.id, pid(personId), r.read_id, a.since);
@@ -260,6 +261,28 @@ module.exports = function createEndConnectSpaceDb(db, { endSpaces, endPersons, e
         return out;
     }
 
+    // ---- PIEZA 7 · el buscador: mensajes de los espacios a los que la persona pertenece (solo desde que entró), con tope de mensajes revisados ----
+    function searchMessages(personId, norm, { perSpace = cn.SEARCH_PER_THREAD, budget = cn.SEARCH_BUDGET, limit = cn.SEARCH_RESULTS } = {}) {
+        const rows = db.prepare(`SELECT s.* FROM ec_space_members m JOIN ec_space_spaces s ON s.id = m.space_id WHERE m.person_id = ? AND m.status = 'active' AND s.status = 'active' ORDER BY s.id`).all(pid(personId));
+        const hits = []; let left = budget;
+        for (const s of rows) {
+            if (left <= 0) break;
+            const a = access(personId, s.id); if (!a) continue;
+            const got = db.prepare('SELECT * FROM ec_conn_space_messages WHERE space_id = ? AND created_at >= ? ORDER BY id DESC LIMIT ?').all(s.id, a.since, Math.min(cn.SEARCH_SCAN, left));
+            left -= got.length;
+            const ctx = memberMap(s.id);
+            let n = 0;
+            for (const r of got) {
+                const m = mapMessage(r, ctx, personId);
+                const hay = `${m.text || ''} ${m.card && m.card.title ? m.card.title : ''}`;
+                if (!cn.fold(hay).includes(norm)) continue;
+                hits.push({ spaceId: s.id, spaceName: s.name, messageId: m.id, at: m.at, by: m.mine ? '' : m.by, mine: m.mine, text: m.text || (m.card && m.card.title) || '' });
+                if (++n >= perSpace) break;
+            }
+        }
+        return hits.sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : y.messageId - x.messageId)).slice(0, limit);
+    }
+
     // ---- cuenta borrada ----
     const purgePerson = db.transaction((personId) => {
         db.prepare('DELETE FROM ec_conn_space_messages WHERE person_id = ?').run(pid(personId));
@@ -280,5 +303,5 @@ module.exports = function createEndConnectSpaceDb(db, { endSpaces, endPersons, e
     }
     const dataCounts = (personId) => ({ spaceMessages: db.prepare('SELECT COUNT(*) AS n FROM ec_conn_space_messages WHERE person_id = ?').get(pid(personId)).n });
 
-    return { cryptoReady, access, addMessage, sentToday, listMessages, inbox, unreadForPerson, unreadNotices, markRead, markDelivered, levelOf, setLevel, receiptsOf, setReceipts, buildCard, shareables, purgePerson, aggregate, exportOf, dataCounts };
+    return { cryptoReady, searchMessages, access, addMessage, sentToday, listMessages, inbox, unreadForPerson, unreadNotices, markRead, markDelivered, levelOf, setLevel, receiptsOf, setReceipts, buildCard, shareables, purgePerson, aggregate, exportOf, dataCounts };
 };
