@@ -172,6 +172,7 @@ const WEB_SCREEN_PAGES = {
     'ec-learn-videos': { href: 'AppVideos.html', icon: 'bx-play-circle' },
     'ec-mensajes': { href: 'AppMensajes.html', icon: 'bx-message-rounded-dots' },
     'capacitacion-mias': { href: 'AppCapacitacion.html', icon: 'bx-book-reader' },
+    'chk-mi': { href: 'AppChecador.html', icon: 'bx-time-five' },
     'seguridad': { href: 'AppSeguridad.html', icon: 'bx-shield-quarter' },
     'limpieza': { href: 'AppLimpieza.html', icon: 'bx-brush-alt' },
     'temperaturas': { href: 'AppTemperaturas.html', icon: 'bx-fridge' },
@@ -215,6 +216,7 @@ const PANTALLA_ID_TO_WEB_SCREEN_KEY = {
     'cat-clientes-negocio-videos': 'ec-learn-videos',
     'cat-clientes-negocio-mensajes': 'ec-mensajes',
     'cat-capacitacion-mias': 'capacitacion-mias',
+    'cat-checador-mi': 'chk-mi',
     'cat-operaciones-centro-dist-seguridad': 'seguridad',
     'cat-operaciones-centro-dist-limpieza': 'limpieza',
     'cat-operaciones-centro-dist-temperaturas': 'temperaturas',
@@ -348,11 +350,34 @@ hamburgerBtn.addEventListener('click', (event) => {
     hamburgerBtn.setAttribute('aria-expanded', String(willOpen));
 });
 document.addEventListener('click', closeHamburgerMenu);
-['home-menu-bookmarks', 'home-menu-others'].forEach((id) => {
+['home-menu-others'].forEach((id) => {
     document.getElementById(id).addEventListener('click', () => {
         closeHamburgerMenu();
         showToast(t('home.comingSoon'));
     });
+});
+// Marcadores (2026-12-23): la hoja «Mis accesos» (AppBookmarks.js, lo carga AppConfig.js). Los que más uso + favoritos, los mismos datos que el icono Marcadores de la Web.
+// El nombre de cada pantalla sale del menú en el idioma de AHORA (lo guardado se escribió con el del momento); si no está ahí, se usa el guardado.
+function bookmarkLabelFor(href) {
+    const file = String(href || '').split(/[?#]/)[0];
+    if (!menuData) return '';
+    const groups = [menuData.areaCategories || []];
+    Object.values(menuData.areaOverrides || {}).forEach((overrides) => Object.values(overrides || {}).forEach((submenu) => groups.push([{ submenu }])));
+    for (const categories of groups) {
+        for (const cat of categories) {
+            for (const pantalla of (cat.submenu || [])) {
+                const key = PANTALLA_ID_TO_WEB_SCREEN_KEY[pantalla.id];
+                if (key && WEB_SCREEN_PAGES[key] && WEB_SCREEN_PAGES[key].href === file && pantalla.labelKey) return t(pantalla.labelKey, pantalla.labelParams || {});
+            }
+        }
+    }
+    return '';
+}
+document.getElementById('home-menu-bookmarks').addEventListener('click', async () => {
+    closeHamburgerMenu();
+    const bookmarks = await (window.SgnBookmarksReady || Promise.resolve(null));
+    if (!bookmarks) { showToast(t('admin.saveError')); return; }
+    bookmarks.open({ t, notify: showToast, labelFor: bookmarkLabelFor });
 });
 // Database / Business Intelligence are collapsible groups here too — same
 // shape as Sistema Web's own Settings dropdown (a toggle that reveals its
@@ -452,6 +477,11 @@ function syncTopBarMenuVisibility() {
         if (!el) return;
         el.hidden = !((noContract || contractedModuleKeys.includes(moduleKey)) && check());
     });
+    // Marcadores: las pantallas sueltas (AppBookmarks.js) pintan su ★ solo si esta persona tiene la hoja; Inicio lo calcula aquí (contrato, Estatus y árbol) y se lo recuerda en este celular.
+    const bookmarksEntry = document.getElementById('home-menu-bookmarks');
+    if (bookmarksEntry && sessionUser && sessionUser.sub !== undefined && sessionUser.sub !== null) {
+        try { localStorage.setItem('sgn_bm_gate', JSON.stringify({ u: String(sessionUser.sub), ok: !bookmarksEntry.hidden })); } catch { /* sin almacenamiento: las pantallas sueltas no pintan la ★ */ }
+    }
 }
 
 function getAdminBusinessItem() {

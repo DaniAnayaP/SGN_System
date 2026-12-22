@@ -222,6 +222,23 @@ window.MiCal = function MiCal(H) {
         view: 'month', feeds: [], cmp: false, cmpDays: [], // la vista (se acuerda en este aparato), los pedidos de Año y Comparar (varios), y los días que se comparan
     };
     const repaint = () => { if (S.view === 'calendar' && !S.modal) H.render(); };
+    // GRÁFICOS DE INICIO (2026-12-22; mi-cal-charts.js): si el archivo no cargó, el Calendario queda exactamente como siempre (sin panel arriba). Solo salen en la vista Mes; abrir un día o la semana desde ahí NO cambia la vista que la persona dejó guardada
+    const gKey = () => `clg.${String((H.person() && H.person().phone) || '').replace(/\D/g, '')}`;
+    async function chartGo(view, day) {
+        if (!parseDay(day)) return;
+        C.view = view; C.cmp = false; C.cmpDays = []; C.sel = day; C.ym = monthOf(day);
+        const had = covers(); if (!had) { C.feed = null; C.feeds = []; }
+        H.render(); window.scrollTo(0, 0); if (!had) await loadView();
+    }
+    const CH = typeof window.MiCalCharts === 'function' ? window.MiCalCharts(H, {
+        today: () => todayStr(), tz: () => tzOff(), addDays: (iso, n) => addDays(iso, n), ready: () => !!C.feed && !C.feed.failed,
+        layers: () => LAYERS.filter((l) => l !== 'activity' && C.layers[l] && (l === 'events' || C.allowed.includes(l))),
+        more: () => H.store.get(gKey(), '0') === '1', setMore: (on) => H.store.set(gKey(), on ? '1' : '0'),
+        rowTitle: (it) => rowTitle(it), layerName: (l) => T(`c_layer_${l}`), layerColor: (l) => LAYER_COLOR[l] || COLORS.gray, when: (it) => itemTime(it),
+        goAttrs: (it) => goAttrs(it) || (it.layer === 'notes' ? 'data-act="cal-notes"' : ''), fmtDay: (iso) => fmtDay(iso, true), relDay: (iso, today) => relDay(iso, today),
+        openDay: (day) => chartGo('day', day), openWeek: (day) => chartGo('week', day),
+    }) : null;
+    function patchCharts() { const el = document.getElementById('mi-cal-charts'); if (el && CH && S.view === 'calendar' && C.screen === 'month' && C.view === 'month' && !C.cmp) el.innerHTML = CH.view(); }
     // Si el servidor dice que Calendario ya no está, se vuelve a Inicio y se vuelve a leer /me para que el mosaico desaparezca; la sesión vencida la atiende la página; lo demás se avisa aquí
     function bad(e, quiet) {
         if (e && e.code === 'CALENDAR_OFF') { S.modal = null; S.view = ''; S.tab = 'home'; C.seq += 1; C.feed = null; C.feeds = []; C.cmp = false; C.agenda = null; H.reloadMe(); return true; }
@@ -356,7 +373,7 @@ window.MiCal = function MiCal(H) {
         const f = wkStart(C.sel); return has(f, addDays(f, 6));
     }
     const loadView = (fresh) => (C.cmp ? loadCompare(fresh) : C.view === 'year' ? loadYear() : C.view === 'month' ? loadMonth() : loadWeek());
-    const reload = () => (C.screen === 'agenda' ? loadAgenda() : C.screen === 'month' ? loadView(true) : Promise.resolve());
+    const reload = () => { if (CH) CH.stale(); return C.screen === 'agenda' ? loadAgenda() : C.screen === 'month' ? loadView(true) : Promise.resolve(); };
     function goToday() { const t = todayStr(); C.ym = monthOf(t); C.sel = t; }
     // Después de cambiar de día, mes, año o vista: si ya se tiene lo necesario solo se pinta; si no, se vacía y se pide
     async function go() {
@@ -639,7 +656,9 @@ window.MiCal = function MiCal(H) {
     function calView() {
         const today = todayStr(); const v = C.cmp ? 'cmp' : C.view;
         const body = v === 'cmp' ? compareBody(today) : v === 'year' ? yearBody(today) : v === 'week' ? weekBody(today) : v === 'day' ? dayBody(today) : monthBody(today);
-        return `<main class="mi-main cl cl-v-${v}"><div id="mi-cal-banners">${banners()}</div>${viewSel()}${C.cmp ? '' : periodBar()}${filterBar()}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
+        const charts = CH && v === 'month' ? `<div id="mi-cal-charts">${CH.view()}</div>` : '';
+        if (charts) CH.sync(patchCharts);
+        return `<main class="mi-main cl cl-v-${v}"><div id="mi-cal-banners">${banners()}</div>${charts}${viewSel()}${C.cmp ? '' : periodBar()}${filterBar()}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
     }
     // Al tocar un día solo cambia el panel de abajo y la marca en la cuadrícula (no se repinta todo, para no perder la posición)
     function patchDay() {
@@ -958,7 +977,7 @@ window.MiCal = function MiCal(H) {
             case 'cal-logout-do': await H.doLogout(); break;
             case 'cal-download': await download(); break;
             case 'cal-data-ask': S.modal = { type: 'cal-data' }; H.render(); break;
-            default: break;
+            default: if (CH && /^cal-ch-/.test(act)) await CH.click(act, el); break;
         }
     }
     function submit(form) {
@@ -996,9 +1015,9 @@ window.MiCal = function MiCal(H) {
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); } });
 
     function afterMe() { if (visible()) { loadQueue(); if (C.queue.items.length) sync(); } }
-    function reset() { C.screen = 'month'; C.ym = ''; C.sel = ''; C.feed = null; C.feeds = []; C.cmp = false; C.cmpDays = []; C.view = 'month'; C.agenda = null; C.error = ''; C.allowed = ['events']; C.mode = 'next'; C.days = AGENDA_STEP; C.past = AGENDA_STEP; C.form = null; C.queue = { items: [], failed: [] }; C.seq += 1; C.cache = null; C.offlineShown = false; }
+    function reset() { C.screen = 'month'; C.ym = ''; C.sel = ''; C.feed = null; C.feeds = []; C.cmp = false; C.cmpDays = []; C.view = 'month'; C.agenda = null; C.error = ''; C.allowed = ['events']; C.mode = 'next'; C.days = AGENDA_STEP; C.past = AGENDA_STEP; C.form = null; C.queue = { items: [], failed: [] }; C.seq += 1; C.cache = null; C.offlineShown = false; if (CH) CH.reset(); }
     // Al CERRAR la sesión a propósito, lo del Calendario guardado en este aparato (la cola sin enviar y lo último visto) se borra con ella; si la sesión terminó sola, se queda para mandarse al volver a entrar
-    function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`clq.${k}`); H.store.del(`clc.${k}`); } C.cache = null; }
+    function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`clq.${k}`); H.store.del(`clc.${k}`); H.store.del(`clg.${k}`); } C.cache = null; }
     return { visible, owns, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, openDay, refilter, leave, purgeLocal, pendingCount, dataCard: () => dataCard(false), icon: ICON };
 };
 })();

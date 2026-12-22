@@ -383,6 +383,42 @@ const SEEDS = [
         },
     },
     {
+        key: 'spaces-charts-2026-12-22', authorizedAt: '2026-12-22T10:00:00Z', liveAt: '2026-12-22T10:00:00Z', scopes: ['app2'],
+        title: { es: 'Espacios: gráficos de inicio para ver cómo van tus cuentas de un vistazo', en: 'Spaces: home charts to see how your shared accounts are doing at a glance' },
+        what: {
+            es: 'Al abrir «Mis espacios» ahora ves primero cómo vas: lo que te deben, lo que debes, los pagos que te toca confirmar, los que esperas y las metas que ya lograron. Cada tarjeta de espacio muestra su saldo en una barra y los gastos de la semana. Más abajo ves en qué se va tu parte (este mes, 3 meses o el año), tu parte mes a mes y el avance de cada meta compartida. Todo se puede ver también como tabla. Solo cuenta tu parte de cada gasto, no el total del grupo.',
+            en: 'When you open “My spaces” you now see how you are doing first: what you are owed, what you owe, the payments you have to confirm, the ones you are waiting for and the goals already reached. Each space card shows its balance as a bar and the week’s expenses. Further down you see where your share goes (this month, 3 months or the year), your share month by month and the progress of each shared goal. Everything can also be read as a table. Only your share of each expense counts, not the group total.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo cuánto te deben y cuánto debes, sin abrir cada espacio.', 'Los pagos que te toca confirmar salen marcados con un icono y su palabra, para que no se te pasen.', 'Tocas una cifra y llegas directo a «Cuentas» o a «Metas» del espacio que toca.', 'Ves en qué categorías se va tu parte y cómo cambia mes a mes.', 'Cada meta compartida muestra su avance y cuáles ya se lograron.', 'Todo se puede leer también como tabla, con letra grande y en claro u oscuro.'],
+            en: ['You see at a glance how much you are owed and how much you owe, without opening each space.', 'Payments you have to confirm are marked with an icon and a word, so none slips by.', 'You tap a figure and land right on “Balances” or “Goals” of the space that matters.', 'You see which categories your share goes to and how it changes month by month.', 'Each shared goal shows its progress and which ones are already reached.', 'Everything can also be read as a table, with large text and in light or dark.'],
+        },
+    },
+    {
+        key: 'notes-charts-2026-12-22', authorizedAt: '2026-12-22T10:10:00Z', liveAt: '2026-12-22T10:10:00Z', scopes: ['app2'],
+        title: { es: 'Notas: gráficos de inicio para ver cómo van tus notas de un vistazo', en: 'Notes: home charts to see how your notes are doing at a glance' },
+        what: {
+            es: 'Al abrir Notas ahora ves primero cómo van: un anillo con el porcentaje hecho de tus notas con fecha, estado, plan o evento, y cuatro cifras (por hacer, en curso, hecho, en pausa) que puedes tocar para ver solo esas notas. Con «Ver más gráficos» aparecen lo que viene en los próximos 7 días, tu actividad de las últimas 8 semanas (notas creadas y hechas) y tus categorías; toca una para filtrar la lista. Todo se puede ver también como tabla. Solo se cuentan notas: ningún texto sale en los gráficos.',
+            en: 'When you open Notes you now see how they are doing first: a ring with the percentage done of your notes with a date, status, plan or event, and four figures (to do, in progress, done, on hold) you can tap to see only those notes. With “See more charts” you get what is coming in the next 7 days, your activity over the last 8 weeks (notes created and done) and your categories; tap one to filter the list. Everything can also be read as a table. Only notes are counted: no text appears in the charts.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo cuántas notas llevas hechas y cuántas faltan.', 'Tocas un estado o una categoría y la lista de abajo se filtra sola.', 'Ves cuántas notas tocan cada día de la semana, para planear con calma.', 'Ves cuántas notas creas y terminas cada semana.', 'Las gráficas solo cuentan notas: tus textos no aparecen en ellas.', 'Todo se puede leer también como tabla, con letra grande y en claro u oscuro.'],
+            en: ['You see at a glance how many notes you have done and how many are left.', 'You tap a status or a category and the list below filters by itself.', 'You see how many notes fall on each day of the week, to plan calmly.', 'You see how many notes you create and finish each week.', 'The charts only count notes: your texts do not appear in them.', 'Everything can also be read as a table, with large text and in light or dark.'],
+        },
+    },
+    {
+        key: 'calendar-charts-2026-12-22', authorizedAt: '2026-12-22T10:20:00Z', liveAt: '2026-12-22T10:20:00Z', scopes: ['app2'],
+        title: { es: 'Calendario: tu semana de un vistazo, con lo que sigue y lo que ya se te pasó', en: 'Calendar: your week at a glance, with what is next and what has already slipped' },
+        what: {
+            es: 'Al abrir la vista Mes del Calendario ahora ves primero cuatro cifras: lo pendiente de hoy, de mañana y de los próximos 7 días, y lo que ya venció y sigue sin hacerse. Tócalas para abrir ese día, la semana o lo vencido. Con «Ver más gráficos» aparecen el día por día de la semana, lo que sigue en orden, en qué se va tu semana por tipo (eventos, notas, facturas, préstamos…) y la lista de lo por atender, donde cada fila abre su servicio. Todo se puede ver también como tabla. Los gráficos no muestran montos.',
+            en: 'When you open the Month view of the Calendar you now see four figures first: what is pending today, tomorrow and over the next 7 days, and what is already overdue and still not done. Tap them to open that day, the week or what is overdue. With “See more charts” you get the day-by-day of the week, what is next in order, where your week goes by type (events, notes, invoices, loans…) and the list of what to handle, where each row opens its service. Everything can also be read as a table. The charts show no amounts.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo cuántas cosas tienes hoy, mañana y en la semana.', 'Lo vencido sale marcado con un icono y su palabra, para que no se te pase.', 'Tocas una cifra o una fila y llegas directo a ese día o a su servicio.', 'Ves qué día de la semana está más cargado y en qué tipo de cosas se va.', 'Si no tienes nada pendiente, te lo dice en una frase, sin tablas vacías.', 'Todo se puede leer también como tabla, con letra grande y en claro u oscuro.'],
+            en: ['You see at a glance how many things you have today, tomorrow and this week.', 'What is overdue is marked with an icon and a word, so it does not slip by.', 'You tap a figure or a row and land right on that day or its service.', 'You see which day of the week is the busiest and what kind of things take it.', 'If nothing is pending, it tells you in one sentence, with no empty tables.', 'Everything can also be read as a table, with large text and in light or dark.'],
+        },
+    },
+    {
         key: 'mis-botones-marcadores-2026-12-23', authorizedAt: '2026-12-22T10:00:00Z', liveAt: '2026-12-22T10:00:00Z', scopes: ['web'],
         title: { es: 'Marcadores: tus pantallas más usadas y tus favoritas, a un clic', en: 'Bookmarks: your most used and favorite screens, one click away' },
         what: {
@@ -395,6 +431,18 @@ const SEEDS = [
         },
     },
     {
+        key: 'frases-servicio-2026-12-22', authorizedAt: '2026-12-22T10:00:00Z', liveAt: '2026-12-22T10:00:00Z', scopes: ['app2'],
+        title: { es: 'Servicio nuevo: Frases, poemas y poesía para explorar', en: 'New service: Phrases, poems and poetry to explore' },
+        what: {
+            es: 'Ya está «Frases» en Servicios, con su mes de prueba. Ves la frase del día con su autor y exploras un catálogo de frases, poemas y poesía por autor, tema, tipo, época, país u ocasión; también puedes buscar una palabra o mezclar filtros. Cada texto dice de dónde sale y bajo qué permiso se muestra. Guardas los que te gustan y los compartes o copias como texto. Tus guardadas son solo tuyas y puedes descargarlas o borrarlas.',
+            en: '“Phrases” is now in Services, with its free trial month. You see the phrase of the day with its author and explore a catalog of phrases, poems and poetry by author, topic, type, epoch, country or occasion; you can also search a word or mix filters. Each text says where it comes from and under which permission it is shown. You save the ones you like and share or copy them as text. What you save is only yours and you can download or delete it.',
+        },
+        benefits: {
+            es: ['Encuentras un poema o una frase por autor, tema u ocasión.', 'Cada texto muestra su fuente y su sello de permiso.', 'Guardas, compartes o copias solo el texto, sin ligas.', 'Funciona sin internet para leer lo último que abriste.'],
+            en: ['You find a poem or a phrase by author, topic or occasion.', 'Each text shows its source and its permission seal.', 'You save, share or copy only the text, with no links.', 'It works without internet to read what you opened last.'],
+        },
+    },
+    {
         key: 'analisis-traer-clasificacion-2026-12-23', authorizedAt: '2026-12-23T10:00:00Z', liveAt: '2026-12-23T10:00:00Z', scopes: ['web'],
         title: { es: 'Análisis: traer columnas de otro análisis por clasificación', en: 'Analysis: bring columns from another analysis by classification' },
         what: {
@@ -404,6 +452,31 @@ const SEEDS = [
         benefits: {
             es: ['Traes un grupo de columnas con una sola marca, sin elegir una por una.', 'Cada columna queda suelta: la puedes editar o quitar por separado.', 'Ves cuántos renglones tendrá cada columna antes de agregarlas.'],
             en: ['You bring a group of columns with one tick, without picking them one by one.', 'Each column stands on its own: you can edit or remove it separately.', 'You see how many rows each column will have before adding them.'],
+
+        },
+    },
+    {
+        key: 'analisis-centro-costos-sistema-2026-12-23', authorizedAt: '2026-12-23T13:00:00Z', liveAt: '2026-12-23T13:00:00Z', scopes: ['web'],
+        title: { es: 'Análisis Centralizados: columna «Centro de costos Sistema»', en: 'Centralized analyses: “System Cost Center” column' },
+        what: {
+            es: 'En un análisis Centralizado ahora puedes agregar, junto a «Sitio Sistema», la columna «Centro de costos Sistema»: en «＋ Otra columna › Del sistema» eliges en cada archivo la columna que trae el centro de costos y el sistema reconoce el código del sistema (HAESPCDI) o la abreviatura de tu reporte (CD) con la Relación de Centros de costos. Los códigos que no reconoce los ligas ahí mismo y los recuerdas para todos los análisis. «Filtros del sistema» la toma sola.',
+            en: 'In a Centralized analysis you can now add, next to “System Site”, the “System Cost Center” column: in “＋ Another column › From the system” you choose in each file the column that brings the cost center and the system recognizes the system code (HAESPCDI) or the abbreviation in your report (CD) using the Cost Center Relation. Codes it does not recognize are linked right there and remembered for every analysis. “System filters” takes it by itself.',
+        },
+        benefits: {
+            es: ['Una columna de solo lectura con el centro de costos del sistema de cada renglón.', 'El reporte puede decir CD y el sistema lo reconoce como HAESPCDI.', 'Lo que ligas una vez se recuerda en la Relación de Centros de costos.', 'Cada persona ve solo los centros de costos de su «Asignación a laborar».'],
+            en: ['A read-only column with the system cost center of each row.', 'The report can say CD and the system recognizes it as HAESPCDI.', 'What you link once is remembered in the Cost Center Relation.', 'Each person sees only the cost centers of their “Work assignment”.'],
+        },
+    },
+    {
+        key: 'analisis-paso-condiciones-2026-12-23', authorizedAt: '2026-12-23T11:00:00Z', liveAt: '2026-12-23T11:00:00Z', scopes: ['web'],
+        title: { es: 'Análisis: condiciones en «Paso a paso»', en: 'Analysis: conditions in “Step by step”' },
+        what: {
+            es: 'En una columna de operación, después de los pasos ahora puedes pulsar «Según el resultado, pongo…» y agregar reglas «si… entonces…»: miran el cálculo de arriba o cualquier columna y ponen un texto, un número, otra columna o el mismo cálculo. La primera que se cumple gana; si ninguna, queda el cálculo. En «Fórmula» y en Excel se ve como un SI. Además, el aviso rojo de un intento de pasar de pestaña ya no se queda al cambiar de pestaña.',
+            en: 'In an operation column, after the steps you can now press “Depending on the result, I put…” and add “if… then…” rules: they look at the calculation above or any column and put a text, a number, another column or the calculation itself. The first one that holds wins; if none does, the calculation stays. In “Formula” and in Excel it shows as an IF. Also, the red notice from a failed attempt to move to the next tab no longer stays when you change tabs.',
+        },
+        benefits: {
+            es: ['Cambias el resultado según lo que dé, sin salir de «Paso a paso».', 'Hasta 20 reglas, cada una con hasta 5 condiciones.', 'Lo que armas aquí se ve igual en «Fórmula» y en Excel.', 'Si la fórmula no cabe en Excel, el aviso sale antes de guardar.'],
+            en: ['You change the result depending on what comes out, without leaving “Step by step”.', 'Up to 20 rules, each with up to 5 conditions.', 'What you build here looks the same in “Formula” and in Excel.', 'If the formula does not fit in Excel, you are told before saving.'],
         },
     },
     {
@@ -416,6 +489,18 @@ const SEEDS = [
         benefits: {
             es: ['Sabes en 5 segundos cuántas actividades te faltan y cuáles ya vencieron.', 'Tocas una cifra y ves justo esas actividades, sin buscarlas en cada plan.', '«Lo que sigue» te muestra primero lo vencido y luego lo que viene, con su fecha.', 'Ves tus certificados y cuándo vence cada externo, para renovarlo a tiempo.', 'Cada gráfica se puede leer también como tabla.', 'Respeta tu tipo de plan: Todo, Personal o Laboral.'],
             en: ['You know in 5 seconds how many activities are left and which ones are overdue.', 'You tap a figure and see exactly those activities, without hunting through each plan.', '“What is next” shows what is overdue first and then what is coming, with its date.', 'You see your certificates and when each external one expires, so you can renew it on time.', 'Every chart can also be read as a table.', 'It follows your plan type: All, Personal or Work.'],
+        },
+    },
+    {
+        key: 'marcadores-app-2026-12-23', authorizedAt: '2026-12-23T11:00:00Z', liveAt: '2026-12-23T11:00:00Z', scopes: ['app1'],
+        title: { es: 'App: «Marcadores» abre tus pantallas más usadas y tus favoritas', en: 'App: “Bookmarks” opens your most used and favorite screens' },
+        what: {
+            es: 'En la App, «Marcadores» del menú ☰ ya no dice «Próximamente»: abre «Mis accesos». Arriba ves «Los que más uso» (las 5 pantallas de la App que más abres, últimos 30 días) y abajo «Mis favoritos». Con la ★ guardas o quitas una pantalla en un toque, también desde la ★ nueva del encabezado de cada pantalla. En «Editar» ordenas (↑ ↓), cambias el nombre o quitas. Sin señal se muestra lo último que se supo y lo que guardes se sube solo al volver la red.',
+            en: 'In the App, “Bookmarks” in the ☰ menu no longer says “Coming soon”: it opens “My shortcuts”. At the top you see “Most used” (the 5 App screens you open most, last 30 days) and below, “My favorites”. The ★ saves or removes a screen in one tap, also from the new ★ in the header of every screen. In “Edit” you reorder (↑ ↓), rename or remove. With no signal it shows the last thing it knew and whatever you save uploads on its own when the network returns.',
+        },
+        benefits: {
+            es: ['Llegas a tus pantallas de siempre sin buscar entre áreas y departamentos.', 'Guardas la pantalla donde estás con la ★ del encabezado.', 'Funciona sin señal y se sincroniza solo después.', 'Puedes borrar tu historial de pantallas cuando quieras.'],
+            en: ['You reach your usual screens without hunting through areas and departments.', 'You save the screen you are on with the ★ in the header.', 'It works with no signal and syncs on its own later.', 'You can clear your screen history whenever you want.'],
         },
     },
 ];

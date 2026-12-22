@@ -386,7 +386,11 @@ module.exports = function createEndNotesDb(db) {
         return { total, months: Array.from(months.values()).sort((a, b) => (a.month < b.month ? 1 : -1)).slice(0, 12) };
     }
 
+    // GRÁFICOS DE INICIO (2026-12-22, solo lectura, sin tablas): la lectura única que dibuja la pantalla de Notas vive en endNotesChartsDb.js y usa las mismas reglas de fechas de arriba
+    const chartsX = require('./endNotesChartsDb')(db, { pid, sql: { TRACKED, LATE, ACTIVE, inWindow } });
+
     return {
         isEnabled, setEnabled, listCats, createCat, updateCat, deleteCat, countCats, countNotes, listNotes, summary, getNote, createNote, updateNote, setPinned, toggleItem, deleteNote, dataCounts, exportAll, eraseAll, aggregate,
+        overview: chartsX.overview,
     };
 };

@@ -962,7 +962,7 @@ const SAAS_SCREEN_GRANT_PATHS = {
     'admin-expansiones-saas': 'saas-expansions',
     'admin-capacitacion-saas': 'saas-training',
     'admin-implementaciones-saas': 'saas-implementations',
-    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-aprender-saas': 'saas-learn', 'admin-prospectos-saas': 'saas-prospects', 'admin-fechas-saas': 'saas-dates', 'admin-frases-saas': 'saas-phrases', 'admin-consejos-saas': 'saas-tips', 'admin-espacios-saas': 'saas-spaces', 'admin-notas-saas': 'saas-notes', 'admin-conecta-saas': 'saas-connect', 'admin-prestamos-aliados-saas': 'saas-loans', 'admin-finanzas-saas': 'saas-finance', 'admin-precios-saas': 'saas-prices',
+    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-checador-saas': 'saas-checador', 'admin-aprender-saas': 'saas-learn', 'admin-prospectos-saas': 'saas-prospects', 'admin-fechas-saas': 'saas-dates', 'admin-frases-saas': 'saas-phrases', 'admin-consejos-saas': 'saas-tips', 'admin-frases-catalogo-saas': 'saas-frases-catalog', 'admin-frases-autores-saas': 'saas-frases-authors', 'admin-espacios-saas': 'saas-spaces', 'admin-notas-saas': 'saas-notes', 'admin-conecta-saas': 'saas-connect', 'admin-prestamos-aliados-saas': 'saas-loans', 'admin-finanzas-saas': 'saas-finance', 'admin-precios-saas': 'saas-prices',
     'admin-apps-clientes-saas': 'saas-client-logins',
     'admin-limits-audit': 'saas-limits-audit',
     'admin-system-reset': 'saas-system-reset',
@@ -1008,7 +1008,7 @@ const SAAS_TABLE_ICON_SCREENS = {
     'business-sectors': { screenItemId: 'saas-business-sectors', apartadoId: 'tabla' },
     'soporte-saas': { screenItemId: 'saas-support', apartadoId: 'tabla' },
     'expansiones-saas': { screenItemId: 'saas-expansions', apartadoId: 'tabla' },
-    'capacitacion-saas': { screenItemId: 'saas-training', apartadoId: 'tabla' }, 'textos-legales': { screenItemId: 'saas-legal-texts', apartadoId: 'tabla' }, 'soporte-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'tabla' }, 'solicitudes-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'solicitudes' }, 'ofertas-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'tabla' }, 'intereses-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'intereses' }, 'facturas-personas': { screenItemId: 'saas-invoices', apartadoId: 'tabla' }, 'aprender-mi-cartera': { screenItemId: 'saas-learn', apartadoId: 'tabla' }, 'prospectos-umbral': { screenItemId: 'saas-prospects', apartadoId: 'tabla' }, 'fechas-umbral': { screenItemId: 'saas-dates', apartadoId: 'tabla' }, 'frases-umbral': { screenItemId: 'saas-phrases', apartadoId: 'tabla' }, 'consejos-umbral': { screenItemId: 'saas-tips', apartadoId: 'tabla' }, 'espacios-mi-cartera': { screenItemId: 'saas-spaces', apartadoId: 'tabla' }, 'notas-mi-cartera': { screenItemId: 'saas-notes', apartadoId: 'tabla' }, 'conecta-mi-cartera': { screenItemId: 'saas-connect', apartadoId: 'tabla' }, 'conecta-reportes': { screenItemId: 'saas-connect', apartadoId: 'reportes' }, 'finanzas-mi-cartera': { screenItemId: 'saas-finance', apartadoId: 'tabla' }, 'lista-precios': { screenItemId: 'saas-prices', apartadoId: 'tabla' }, 'prestamos-aliados': { screenItemId: 'saas-loans', apartadoId: 'aliados' }, 'prestamos-solicitudes': { screenItemId: 'saas-loans', apartadoId: 'solicitudes' }, 'prestamos-prestamos': { screenItemId: 'saas-loans', apartadoId: 'prestamos' }, 'prestamos-pagos': { screenItemId: 'saas-loans', apartadoId: 'pagos' },
+    'capacitacion-saas': { screenItemId: 'saas-training', apartadoId: 'tabla' }, 'textos-legales': { screenItemId: 'saas-legal-texts', apartadoId: 'tabla' }, 'soporte-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'tabla' }, 'solicitudes-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'solicitudes' }, 'ofertas-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'tabla' }, 'intereses-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'intereses' }, 'facturas-personas': { screenItemId: 'saas-invoices', apartadoId: 'tabla' }, 'checador-saas': { screenItemId: 'saas-checador', apartadoId: 'tabla' }, 'aprender-mi-cartera': { screenItemId: 'saas-learn', apartadoId: 'tabla' }, 'prospectos-umbral': { screenItemId: 'saas-prospects', apartadoId: 'tabla' }, 'fechas-umbral': { screenItemId: 'saas-dates', apartadoId: 'tabla' }, 'frases-umbral': { screenItemId: 'saas-phrases', apartadoId: 'tabla' }, 'consejos-umbral': { screenItemId: 'saas-tips', apartadoId: 'tabla' }, 'frases-catalogo-umbral': { screenItemId: 'saas-frases-catalog', apartadoId: 'tabla' }, 'frases-autores-umbral': { screenItemId: 'saas-frases-authors', apartadoId: 'tabla' }, 'espacios-mi-cartera': { screenItemId: 'saas-spaces', apartadoId: 'tabla' }, 'notas-mi-cartera': { screenItemId: 'saas-notes', apartadoId: 'tabla' }, 'conecta-mi-cartera': { screenItemId: 'saas-connect', apartadoId: 'tabla' }, 'conecta-reportes': { screenItemId: 'saas-connect', apartadoId: 'reportes' }, 'finanzas-mi-cartera': { screenItemId: 'saas-finance', apartadoId: 'tabla' }, 'lista-precios': { screenItemId: 'saas-prices', apartadoId: 'tabla' }, 'prestamos-aliados': { screenItemId: 'saas-loans', apartadoId: 'aliados' }, 'prestamos-solicitudes': { screenItemId: 'saas-loans', apartadoId: 'solicitudes' }, 'prestamos-prestamos': { screenItemId: 'saas-loans', apartadoId: 'prestamos' }, 'prestamos-pagos': { screenItemId: 'saas-loans', apartadoId: 'pagos' },
     'implementaciones-saas': { screenItemId: 'saas-implementations', apartadoId: 'tabla' },
     'apps-clientes-saas': { screenItemId: 'saas-client-logins', apartadoId: 'tabla' },
     'admin-nuestros-respaldos': { screenItemId: 'saas-backups', apartadoId: 'tabla' },
@@ -1016,13 +1016,13 @@ const SAAS_TABLE_ICON_SCREENS = {
     'actualizaciones-sistema': { screenItemId: 'saas-updates', apartadoId: 'tabla' },
 };
 // UMBRAL › «Base de datos» (Daniel, 2026-12-15, Detalle 6): una pantalla por servicio, la MISMA página (Admin-BaseDatos.html?servicio=…) con su propia hoja (saas-db-<servicio>) y su propia tabla (db-<servicio>).
-const UMBRAL_DB_SERVICES = ['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'training'];
+const UMBRAL_DB_SERVICES = ['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training'];
 UMBRAL_DB_SERVICES.forEach((svc) => {
     SAAS_SCREEN_GRANT_PATHS[`admin-db-${svc}`] = `saas-db-${svc}`;
     SAAS_TABLE_ICON_SCREENS[`db-${svc}`] = { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla' };
 });
 // UMBRAL › «Cobro del servicio» (Daniel, 2026-12-15): una pantalla por cada uno de los 11 servicios de la App 2, la MISMA página (Admin-Cobro.html?servicio=…) con su propia hoja (saas-charge-<servicio>) y su propia tabla (charge-<servicio>).
-const UMBRAL_CHARGE_SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'training'];
+const UMBRAL_CHARGE_SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training'];
 UMBRAL_CHARGE_SERVICES.forEach((svc) => {
     SAAS_SCREEN_GRANT_PATHS[`admin-charge-${svc}`] = `saas-charge-${svc}`;
     SAAS_SCREEN_GRANT_ALT[`admin-charge-${svc}`] = ['saas-charge-all'];
@@ -1086,13 +1086,13 @@ const CUSTOMER_SERVICE_SAAS_ORDER_IDS = {
     'admin-expansiones-saas': 'saas-expansions',
     'admin-capacitacion-saas': 'saas-training',
     'admin-implementaciones-saas': 'saas-implementations',
-    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-aprender-saas': 'saas-learn', 'admin-prospectos-saas': 'saas-prospects', 'admin-fechas-saas': 'saas-dates', 'admin-frases-saas': 'saas-phrases', 'admin-consejos-saas': 'saas-tips', 'admin-espacios-saas': 'saas-spaces', 'admin-notas-saas': 'saas-notes', 'admin-conecta-saas': 'saas-connect', 'admin-prestamos-aliados-saas': 'saas-loans', 'admin-finanzas-saas': 'saas-finance', 'admin-precios-saas': 'saas-prices',
+    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-checador-saas': 'saas-checador', 'admin-aprender-saas': 'saas-learn', 'admin-prospectos-saas': 'saas-prospects', 'admin-fechas-saas': 'saas-dates', 'admin-frases-saas': 'saas-phrases', 'admin-consejos-saas': 'saas-tips', 'admin-frases-catalogo-saas': 'saas-frases-catalog', 'admin-frases-autores-saas': 'saas-frases-authors', 'admin-espacios-saas': 'saas-spaces', 'admin-notas-saas': 'saas-notes', 'admin-conecta-saas': 'saas-connect', 'admin-prestamos-aliados-saas': 'saas-loans', 'admin-finanzas-saas': 'saas-finance', 'admin-precios-saas': 'saas-prices',
     'admin-apps-clientes-saas': 'saas-client-logins',
 };
 // UMBRAL (Daniel, 2026-12-15, Detalle 6): lo mismo para las pantallas del grupo UMBRAL (las 9 que llegaron de Servicio a Cliente con su mismo id y las 8 «Base de datos»).
 const UMBRAL_SAAS_ORDER_IDS = {
-    'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-finanzas-saas': 'saas-finance', 'admin-facturas-saas': 'saas-invoices', 'admin-ofertas-inversion-saas': 'saas-invest-offers',
-    'admin-prestamos-aliados-saas': 'saas-loans', 'admin-espacios-saas': 'saas-spaces', 'admin-notas-saas': 'saas-notes', 'admin-conecta-saas': 'saas-connect', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-precios-saas': 'saas-prices', 'admin-aprender-saas': 'saas-learn', 'admin-prospectos-saas': 'saas-prospects', 'admin-fechas-saas': 'saas-dates', 'admin-frases-saas': 'saas-phrases', 'admin-consejos-saas': 'saas-tips',
+    'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-finanzas-saas': 'saas-finance', 'admin-facturas-saas': 'saas-invoices', 'admin-checador-saas': 'saas-checador', 'admin-ofertas-inversion-saas': 'saas-invest-offers',
+    'admin-prestamos-aliados-saas': 'saas-loans', 'admin-espacios-saas': 'saas-spaces', 'admin-notas-saas': 'saas-notes', 'admin-conecta-saas': 'saas-connect', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-precios-saas': 'saas-prices', 'admin-aprender-saas': 'saas-learn', 'admin-prospectos-saas': 'saas-prospects', 'admin-fechas-saas': 'saas-dates', 'admin-frases-saas': 'saas-phrases', 'admin-consejos-saas': 'saas-tips', 'admin-frases-catalogo-saas': 'saas-frases-catalog', 'admin-frases-autores-saas': 'saas-frases-authors',
     ...Object.fromEntries(UMBRAL_DB_SERVICES.map((svc) => [`admin-db-${svc}`, `saas-db-${svc}`])),
     ...Object.fromEntries(UMBRAL_CHARGE_SERVICES.map((svc) => [`admin-charge-${svc}`, `saas-charge-${svc}`])),
     'admin-charge-all': 'saas-charge-all',
@@ -1235,6 +1235,18 @@ const SAAS_SIDEBAR_SUBGROUPS = {
             screens: ['saas-tips', 'saas-db-tips', 'saas-charge-tips'],
         },
         {
+            id: 'um-frases', icon: 'bxs-quote-alt-left', labelKey: 'menu.umbSvcFrases', // Frases (2026-12-22): el catálogo de frases, poemas y poesía con sus autores; «Frase del día» (la de siempre) pasa de «Para todos» a este grupo
+            abbrKeys: ['menu.umbSvcFrasesAbbr1'],
+            apartados: { admin: ['saas-frases-catalog', 'saas-frases-authors', 'saas-phrases', 'saas-db-frases', 'saas-charge-frases'] },
+            screens: ['saas-frases-catalog', 'saas-frases-authors', 'saas-phrases', 'saas-db-frases', 'saas-charge-frases'],
+        },
+        {
+            id: 'um-checador', icon: 'bx-time-five', labelKey: 'menu.umbSvcChecador', // Checador (2026-12-22): su pantalla de interruptor; «Base de datos» y «Cobro» del servicio se agregan cuando Daniel decida su cobro
+            abbrKeys: ['menu.umbSvcChecadorAbbr1'],
+            apartados: { admin: ['saas-checador'] },
+            screens: ['saas-checador'],
+        },
+        {
             id: 'um-training', icon: 'bx-chalkboard', labelKey: 'menu.umbSvcTraining',
             abbrKeys: ['menu.umbSvcTrainingAbbr1'],
             apartados: { admin: ['saas-db-training', 'saas-charge-training'] },
@@ -1243,8 +1255,8 @@ const SAAS_SIDEBAR_SUBGROUPS = {
         {
             id: 'um-all', icon: 'bx-group', labelKey: 'menu.umbSvcAll',
             abbrKeys: ['menu.umbSvcAllAbbr1'],
-            apartados: { operations: ['saas-prospects'], admin: ['saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases', 'saas-charge-all'], support: ['saas-learn'] },
-            screens: ['saas-prospects', 'saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases', 'saas-learn', 'saas-charge-all'],
+            apartados: { operations: ['saas-prospects'], admin: ['saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-charge-all'], support: ['saas-learn'] },
+            screens: ['saas-prospects', 'saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-learn', 'saas-charge-all'],
         },
     ],
     // Configuración SaaS (Daniel, 2026-12-07): dos subgrupos. Árbol Maestro SaaS va primero en «Accesos y equipo» mientras no haya un orden guardado (con uno guardado manda el orden del Árbol Maestro SaaS, como siempre).
@@ -1439,11 +1451,14 @@ function buildSidebarData(data, role, activePage) {
         { id: 'admin-ofertas-inversion-saas', labelKey: 'menu.saasInvestOffers', href: 'Admin-OfertasInversion.html', icon: 'bx-trending-up', saasItemId: 'saas-invest-offers', abbrKeys: ['menu.saasInvestOffersAbbr1', 'menu.saasInvestOffersAbbr2'] }, // Ofertas de inversión (Oportunidades · Invertir, 2026-12-12): las ofertas que SGN publica en Mi cartera y los intereses de las personas
         { id: 'admin-adelanto-quincena-saas', labelKey: 'menu.saasAdvance', href: 'Admin-AdelantoQuincena.html', icon: 'bx-money', saasItemId: 'saas-advance', abbrKeys: ['menu.saasAdvanceAbbr1', 'menu.saasAdvanceAbbr2'] }, // Adelanto de quincena (Oportunidades, pieza 2, 2026-12-12): el interruptor y los ajustes del servicio
         { id: 'admin-facturas-saas', labelKey: 'menu.saasInvoices', href: 'Admin-Facturas.html', icon: 'bx-receipt', saasItemId: 'saas-invoices', abbrKeys: ['menu.saasInvoicesAbbr1', 'menu.saasInvoicesAbbr2'] }, // Facturas para personas (Mi cartera, 2026-12-12): el interruptor global y los topes del servicio de Facturas; solo se ven totales por mes, nunca datos de las personas
+        { id: 'admin-checador-saas', labelKey: 'menu.saasChecador', href: 'Admin-Checador.html', icon: 'bx-time-five', saasItemId: 'saas-checador', abbrKeys: ['menu.saasChecadorAbbr1'] }, // Checador (Daniel, 2026-12-22): el interruptor global del servicio (cerrado por omisión) y totales anónimos; en UMBRAL › Checador
         { id: 'admin-aprender-saas', labelKey: 'menu.saasLearn', href: 'Admin-Aprender.html', icon: 'bx-play-circle', saasItemId: 'saas-learn', abbrKeys: ['menu.saasLearnAbbr1', 'menu.saasLearnAbbr2'] },
         { id: 'admin-prospectos-saas', labelKey: 'menu.saasProspects', href: 'Admin-Prospectos.html', icon: 'bx-phone-call', saasItemId: 'saas-prospects', abbrKeys: ['menu.saasProspectsAbbr1'] }, // Prospectos de UMBRAL (Daniel, 2026-12-16): quién pidió que lo contacten, probó o pidió contratar un servicio, con su seguimiento; en UMBRAL › Para todos › Operaciones // Aprender en Mi cartera (pieza 3, 2026-12-12): el interruptor global y el tope de videos por negocio; solo se ven totales por mes, nunca qué negocio ni qué persona
         { id: 'admin-fechas-saas', labelKey: 'menu.saasDates', href: 'Admin-FechasEspeciales.html', icon: 'bx-calendar-star', saasItemId: 'saas-dates', abbrKeys: ['menu.saasDatesAbbr1', 'menu.saasDatesAbbr2'] }, // Fechas especiales de UMBRAL (Daniel, 2026-12-16): las fechas que ve toda la gente en el encabezado de Servicios de la App 2 y las festivas de fábrica; en UMBRAL › Para todos › Administración
         { id: 'admin-frases-saas', labelKey: 'menu.saasPhrases', href: 'Admin-Frases.html', icon: 'bxs-quote-alt-left', saasItemId: 'saas-phrases', abbrKeys: ['menu.saasPhrasesAbbr1', 'menu.saasPhrasesAbbr2'] }, // Frases del día de UMBRAL (Daniel, 2026-12-16): las frases cortas que ve toda la gente en Novedades de la App 2; en UMBRAL › Para todos › Administración
         { id: 'admin-consejos-saas', labelKey: 'menu.saasTips', href: 'Admin-Consejos.html', icon: 'bx-bulb', saasItemId: 'saas-tips', abbrKeys: ['menu.saasTipsAbbr1', 'menu.saasTipsAbbr2'] }, // Consejos de UMBRAL (Daniel, 2026-12-20): los consejos que ve toda la gente en el servicio Consejos de la App 2; en UMBRAL › Para todos › Administración
+        { id: 'admin-frases-catalogo-saas', labelKey: 'menu.saasFrasesCatalog', href: 'Admin-FrasesCatalogo.html', icon: 'bx-book-open', saasItemId: 'saas-frases-catalog', abbrKeys: ['menu.saasFrasesCatalogAbbr1', 'menu.saasFrasesCatalogAbbr2'] }, // Catálogo de Frases de UMBRAL (Daniel, 2026-12-21; 2026-12-22): las frases, poemas y poesía que ve quien usa el servicio Frases de la App 2; en UMBRAL › Frases › Administración
+        { id: 'admin-frases-autores-saas', labelKey: 'menu.saasFrasesAuthors', href: 'Admin-FrasesAutores.html', icon: 'bx-user-voice', saasItemId: 'saas-frases-authors', abbrKeys: ['menu.saasFrasesAuthorsAbbr1'] }, // Autores del catálogo de Frases de UMBRAL; en UMBRAL › Frases › Administración
         { id: 'admin-espacios-saas', labelKey: 'menu.saasSpaces', href: 'Admin-Espacios.html', icon: 'bx-group', saasItemId: 'saas-spaces', abbrKeys: ['menu.saasSpacesAbbr1', 'menu.saasSpacesAbbr2'] }, // Espacios compartidos en Mi cartera (pieza 4, 2026-12-12): el interruptor global y los topes (espacios por persona, personas por espacio); solo totales anónimos por mes
         { id: 'admin-notas-saas', labelKey: 'menu.saasNotes', href: 'Admin-Notas.html', icon: 'bx-note', saasItemId: 'saas-notes', abbrKeys: ['menu.saasNotesAbbr1'] }, // Notas en Mi cartera (pieza 1, 2026-12-18): el interruptor global; solo totales anónimos por mes
         { id: 'admin-conecta-saas', labelKey: 'menu.saasConnect', href: 'Admin-Conecta.html', icon: 'bx-conversation', saasItemId: 'saas-connect', abbrKeys: ['menu.saasConnectAbbr1'] }, // Conecta (pieza 1, 2026-12-19): el interruptor global (cerrado de fábrica; abrir exige la llave de cifrado) y totales anónimos por mes
@@ -1671,7 +1686,9 @@ const AREAS_BY_DEPARTMENT = {
         { key: 'hr-area-organizational-development', labelKey: 'menu.area.organizationalDevelopment', icon: 'bx-sitemap' },
         { key: 'hr-area-occupational-health-safety', labelKey: 'menu.area.occupationalHealthSafety', icon: 'bx-plus-medical' },
         { key: 'hr-area-hris', labelKey: 'menu.area.hris', icon: 'bx-server' },
-        { key: 'hr-area-hr-analytics', labelKey: 'menu.area.hrAnalytics', icon: 'bx-line-chart' }
+        { key: 'hr-area-hr-analytics', labelKey: 'menu.area.hrAnalytics', icon: 'bx-line-chart' },
+        // Checador (Daniel, 2026-12-22): checadas, análisis, tiempo por tiempo, lugares, turnos, reglas y «Mi checador»
+        { key: 'hr-area-checador', labelKey: 'menu.area.hrChecador', icon: 'bx-time-five', helpKey: 'areaHrChecador' }
     ],
     marketing: GENERIC_AREAS,
     commercial: GENERIC_AREAS,
@@ -18144,6 +18161,8 @@ function bmScreenInfo(href, storedLabel, storedPath) {
     if (!labels.length) return { label: storedLabel || file.replace(/\.html$/, ''), path: storedPath || '' };
     return { label: labels[labels.length - 1], path: labels.slice(0, -1).join(' › ') };
 }
+// Las pantallas de la App 1 (AppSeguridad.html…) se guardan y se listan en el Marcadores de la App; aquí solo van las de la Web.
+const bmIsAppScreen = (href) => /^App[A-Z0-9][A-Za-z0-9_]*\.html$/.test(String(href || '').split(/[?#]/)[0]);
 const bmFavFor = (href) => (favoriteViews || []).find((v) => !v.tableKey && v.href === href) || null; // la pantalla completa (sin filtros) que ya es favorita
 const bookmarksOpen = () => !!document.querySelector('#bookmarks-menu.open');
 function closeBookmarksMenu() {
@@ -18382,7 +18401,7 @@ function bmFavRow(view, shown) {
 function bmFavsSection() {
     const sec = bmEl('section', 'bm-sec');
     sec.dataset.helpKey = 'bmFavs';
-    const list = favoriteViews || [];
+    const list = (favoriteViews || []).filter((v) => !bmIsAppScreen(v.href));
     const head = bmEl('h4', 'bm-h');
     head.appendChild(bmEl('span', '', `${t('main.bmFavsTitle')}${list.length ? ` (${list.length})` : ''}`));
     if (list.length) {
@@ -21359,6 +21378,13 @@ const TABLE_GRANT_PATHS = {
     'capacitacion-centralizada': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-centralizadas' },
     'capacitacion-especifica': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-especificas' },
     'capacitacion-mias': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-mias' },
+    'chk-checadas': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-checadas' },
+    'chk-analisis': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-analisis' },
+    'chk-tiempo': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-tiempo' },
+    'chk-lugares': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-lugares' },
+    'chk-turnos': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-turnos' },
+    'chk-reglas': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-reglas' },
+    'chk-mi': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-mi' },
     // Equipo de Trabajo › Registro (la tabla estándar de esa vista); mismo prefijo que db.js
     'equipo-registro': { sectionId: 'main', itemId: 'equipo-trabajo', submenuPrefix: 'et-registro/et-registro-tabla' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
@@ -21544,6 +21570,13 @@ const SCREEN_GRANT_PATHS = {
     'cat-capacitacion-centralizadas': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-centralizadas' },
     'cat-capacitacion-especificas': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-especificas' },
     'cat-capacitacion-mias': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-mias' },
+    'cat-checador-checadas': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-checadas' },
+    'cat-checador-analisis': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-analisis' },
+    'cat-checador-tiempo': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-tiempo' },
+    'cat-checador-lugares': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-lugares' },
+    'cat-checador-turnos': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-turnos' },
+    'cat-checador-reglas': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-reglas' },
+    'cat-checador-mi': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-mi' },
     'cat-gestion-pv-transacciones': { sectionId: 'supply-chain', itemId: 'sc-area-point-of-sale', submenuPrefix: 'cat-gestion/cat-gestion-pv-transacciones' },
     'cat-reportes-ti-kpi-soporte': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-reportes/cat-reportes-ti-kpi-soporte' },
     'cat-catalogos-ti-soporte-ayuda': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-catalogos/cat-catalogos-ti-soporte-ayuda' },

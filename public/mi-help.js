@@ -6,7 +6,7 @@
 //   · MODO AYUDA: mientras está prendido, tocar un botón explica qué es («Qué es», «Ejemplo») SIN ejecutarlo; se apaga con la «×» de la píldora. En las pestañas de abajo, la explicación trae «Ir ahí» para poder recorrer la app sin apagarlo.
 //   · Todo se dibuja FUERA de #root (la app vuelve a dibujar su pantalla a cada rato): nada se pierde. mi-help.js no hace nada por su cuenta: mi-app.js lo arma con lo que necesita (sin él, Ayuda y soporte queda como siempre).
 (function () {
-const SVC = ['fin', 'inv', 'space', 'notes', 'calendar', 'tips'];
+const SVC = ['fin', 'inv', 'space', 'notes', 'calendar', 'tips', 'frases'];
 const TXT = {
     es: {
         h_title: 'Recorridos', h_hint: 'Te explican la app sobre la pantalla real, una cosa a la vez.', h_new: 'Nuevo', h_seen: '✓ Visto',
@@ -251,6 +251,9 @@ Object.assign(BY_ACT, { 'conn-pf-search': 'conn_pf_search', 'conn-pf-s-back': 'c
 ['nt-sh-open', 'nt-sh-code', 'nt-sh-note', 'nt-sh-share', 'nt-sh-cat', 'nt-sh-scope', 'nt-sh-role', 'nt-sh-add', 'nt-sh-remove', 'nt-sh-invite', 'nt-sh-copy', 'nt-sh-wa', 'nt-sh-inv-cancel', 'nt-sh-done', 'nt-sh-act', 'nt-sh-act-more',
     'nt-sh-edit', 'nt-sh-save', 'nt-sh-cancel', 'nt-sh-leave-ask', 'nt-sh-back', 'nt-sh-more', 'nt-sh-status', 'nt-sh-add-item', 'nt-sh-rm-item', 'nt-sh-retry'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); });
 ['inv-ic-go', 'inv-ic-days', 'inv-ic-period', 'inv-ic-places', 'inv-ic-whole', 'inv-ic-company', 'inv-ic-table', 'inv-ic-biz', 'inv-ic-biz-all', 'inv-ic-proj', 'inv-ic-proj-all'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Facturas: gráficos de inicio (sus textos m_inv_ic_* están en mi-inv-charts.js)
+['sp-ch-go', 'sp-ch-goal', 'sp-ch-period', 'sp-ch-table'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Espacios: gráficos de inicio (sus textos m_sp_ch_* están en mi-space-charts.js)
+['nt-ch-state', 'nt-ch-cat', 'nt-ch-more', 'nt-ch-table'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Notas: gráficos de inicio (sus textos m_nt_ch_* están en mi-notes-charts.js)
+['cal-ch-tile', 'cal-ch-day', 'cal-ch-more', 'cal-ch-table'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Calendario: gráficos de inicio (sus textos m_cal_ch_* están en mi-cal-charts.js)
 ['tr-ic-go', 'tr-ic-certs', 'tr-ic-table'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Capacitación: gráficos de inicio (sus textos m_tr_ic_* están en mi-train-charts.js)
 ['learn-ic-go', 'learn-ic-biz', 'learn-ic-svc', 'learn-ic-clear', 'learn-ic-table'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Aprender: gráficos de inicio (sus textos m_learn_ic_* están en mi-learn-charts.js)
 ['ln-ic-go', 'ln-ic-hist', 'ln-ic-clear', 'ln-ic-period', 'ln-ic-table'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Préstamos: gráficos de inicio (sus textos m_ln_ic_* están en mi-ln-charts.js)
@@ -323,18 +326,89 @@ const TIPS_HELP = {
         m_tp_datadel: 'Deletes what you saved, what you read and what you marked “It helped me”. It asks for your PIN and cannot be undone.', m_tp_datadel_e: 'You want to start from scratch.',
     },
 };
+// Frases (2026-12-22): su recorrido y la explicación de cada botón del Modo ayuda. Todo con el prefijo m_fr_ / h_s_fr (el nombre del servicio sale de h_t_frases; el de la app, de fr_title en mi-frases.js)
+const FRASES_HELP = {
+    es: {
+        h_t_frases: 'Frases', h_t_frases_sub: 'Frases, poemas y poesía de todos los tiempos',
+        h_s_fr1_t: 'La frase del día', h_s_fr1_w: 'Cada día hay una frase nueva, con su autor. Puedes guardarla, compartirla o copiarla.', h_s_fr1_e: 'Hoy toca una de Benito Juárez y la guardas para mandarla.',
+        h_s_fr2_t: 'Las seis puertas', h_s_fr2_w: 'Explora por autor, tema, tipo, época, país u ocasión. Cada puerta dice cuántos textos tiene.', h_s_fr2_e: 'Entras por «Autor» y buscas a Sor Juana.',
+        h_s_fr3_t: 'Explorar', h_s_fr3_w: 'Aquí buscas una palabra o mezclas puertas con «Filtros»: por ejemplo, un poema de amor.', h_s_fr3_e: 'Buscas «rosa» y salen todos los textos con esa palabra.',
+        h_s_fr4_t: 'Guardadas', h_s_fr4_w: 'Los textos que guardaste, con búsqueda por una palabra. También puedes descargar o borrar tus datos.', h_s_fr4_e: 'Vuelves al poema que guardaste la semana pasada.',
+        h_s_fr5_t: 'Volver a Umbral', h_s_fr5_w: 'Te regresa al menú inicial de la app.', h_s_fr5_e: 'Terminas de leer y vuelves a Inicio.',
+        m_fr_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_fr_umbral_e: 'Terminas de leer y regresas a Inicio.',
+        m_fr_tab: 'Cambia de pantalla dentro de este servicio: Hoy, Explorar o Guardadas.', m_fr_tab_e: 'Para pasar de la frase del día a explorar por autor.',
+        m_fr_door: 'Abre esta puerta y muestra sus opciones con cuántos textos tiene cada una.', m_fr_door_e: 'Abres «Tema» para ver Amor, Vida, Amistad…',
+        m_fr_opt: 'Muestra los textos de esta opción.', m_fr_opt_e: 'Eliges «Amor» y salen sus poemas y frases.',
+        m_fr_author: 'Abre la ficha de este autor con todo lo suyo.', m_fr_author_e: 'Abres a Sor Juana Inés de la Cruz y ves sus poemas.',
+        m_fr_author_open: 'Abre la ficha del autor de este texto con todo lo suyo.', m_fr_author_open_e: 'Lees un poema y quieres ver más de quien lo escribió.',
+        m_fr_akind: 'Muestra solo un tipo de texto de este autor: frases, poemas…', m_fr_akind_e: 'Eliges «Poemas» para ver solo los versos.',
+        m_fr_sort: 'Cambia cómo se ordenan los autores: de la A a la Z, por época o por país.', m_fr_sort_e: 'Eliges «País» para ver juntos a los de México.',
+        m_fr_x_back: 'Regresa a lo que veías antes.', m_fr_x_back_e: 'Para elegir otra puerta.',
+        m_fr_filters: 'Abre los filtros: tipo, tema, época, país, ocasión y largo. Se mezclan y dice cuántos resultados salen.', m_fr_filters_e: 'Eliges Poema y Amor: salen solo los poemas de amor.',
+        m_fr_f_chip: 'Elige o quita esta opción del filtro. Solo se elige una por grupo.', m_fr_f_chip_e: 'Tocas «Navidad» y el número de resultados se actualiza.',
+        m_fr_f_clear: 'Quita todo lo que elegiste en los filtros.', m_fr_f_clear_e: 'Empiezas de nuevo.',
+        m_fr_f_apply: 'Cierra los filtros y muestra los textos que cumplen lo que elegiste.', m_fr_f_apply_e: 'Ves los 86 resultados.',
+        m_fr_chip_off: 'Quita este filtro de lo que estás viendo.', m_fr_chip_off_e: 'Quitas «Amor» para ver todos los poemas.',
+        m_fr_more: 'Trae los siguientes textos de la lista.', m_fr_more_e: 'Se ven 40 de 300 · Ver más.',
+        m_fr_read: 'Abre este texto completo.', m_fr_read_e: 'Tocas un poema para leerlo.',
+        m_fr_reader_back: 'Cierra el texto y vuelve a la lista.', m_fr_reader_back_e: 'Terminaste de leer y sigues con otro.',
+        m_fr_save: 'Guarda este texto en «Guardadas» para encontrarlo después, o lo quita. Sin internet también funciona: se envía al volver la señal.', m_fr_save_e: 'Guardas el poema para leerlo con calma.',
+        m_fr_share: 'Comparte el texto con quien quieras. Va solo el texto y su autor, sin ligas.', m_fr_share_e: 'Se lo mandas a alguien que lo necesita.',
+        m_fr_copy: 'Copia el texto para pegarlo donde quieras.', m_fr_copy_e: 'Lo pegas en un mensaje.',
+        m_fr_retry: 'Vuelve a intentar cargar.', m_fr_retry_e: 'Si se cortó el internet, toca aquí.',
+        m_fr_download: 'Descarga tus datos de este servicio (tus guardadas) en un archivo de texto.', m_fr_download_e: 'Para guardar una copia.',
+        m_fr_datadel: 'Borra tus guardadas. Pide tu PIN y no se puede deshacer.', m_fr_datadel_e: 'Quieres empezar de cero.',
+    },
+    en: {
+        h_t_frases: 'Phrases', h_t_frases_sub: 'Phrases, poems and poetry from every age',
+        h_s_fr1_t: 'The phrase of the day', h_s_fr1_w: 'There is a new phrase every day, with its author. You can save it, share it or copy it.', h_s_fr1_e: 'Today’s is by Benito Juárez and you save it to send it.',
+        h_s_fr2_t: 'The six doors', h_s_fr2_w: 'Explore by author, topic, type, epoch, country or occasion. Each door says how many texts it has.', h_s_fr2_e: 'You go in by “Author” and look for Sor Juana.',
+        h_s_fr3_t: 'Explore', h_s_fr3_w: 'Here you search a word or mix doors with “Filters”: for example, a love poem.', h_s_fr3_e: 'You search “rose” and every text with that word shows up.',
+        h_s_fr4_t: 'Saved', h_s_fr4_w: 'The texts you saved, with search by a word. You can also download or delete your data.', h_s_fr4_e: 'You go back to the poem you saved last week.',
+        h_s_fr5_t: 'Back to Umbral', h_s_fr5_w: 'Takes you back to the main menu of the app.', h_s_fr5_e: 'You finish reading and go back to Home.',
+        m_fr_umbral: 'Goes back to Umbral, the main menu of the app.', m_fr_umbral_e: 'You finish reading and return to Home.',
+        m_fr_tab: 'Switches screens inside this service: Today, Explore or Saved.', m_fr_tab_e: 'To go from the phrase of the day to exploring by author.',
+        m_fr_door: 'Opens this door and shows its options with how many texts each one has.', m_fr_door_e: 'You open “Topic” to see Love, Life, Friendship…',
+        m_fr_opt: 'Shows the texts of this option.', m_fr_opt_e: 'You pick “Love” and its poems and phrases show up.',
+        m_fr_author: 'Opens the page of this author with everything they wrote.', m_fr_author_e: 'You open Sor Juana Inés de la Cruz and see her poems.',
+        m_fr_author_open: 'Opens the page of the author of this text with everything they wrote.', m_fr_author_open_e: 'You read a poem and want to see more by whoever wrote it.',
+        m_fr_akind: 'Shows only one type of text by this author: phrases, poems…', m_fr_akind_e: 'You pick “Poems” to see only the verses.',
+        m_fr_sort: 'Changes how the authors are sorted: A to Z, by epoch or by country.', m_fr_sort_e: 'You pick “Country” to see the ones from Mexico together.',
+        m_fr_x_back: 'Goes back to what you were seeing before.', m_fr_x_back_e: 'To pick another door.',
+        m_fr_filters: 'Opens the filters: type, topic, epoch, country, occasion and length. They mix and it tells you how many results you get.', m_fr_filters_e: 'You pick Poem and Love: only love poems show up.',
+        m_fr_f_chip: 'Picks or removes this filter option. Only one per group.', m_fr_f_chip_e: 'You tap “Christmas” and the number of results updates.',
+        m_fr_f_clear: 'Clears everything you picked in the filters.', m_fr_f_clear_e: 'You start over.',
+        m_fr_f_apply: 'Closes the filters and shows the texts that match what you picked.', m_fr_f_apply_e: 'You see the 86 results.',
+        m_fr_chip_off: 'Removes this filter from what you are seeing.', m_fr_chip_off_e: 'You remove “Love” to see all the poems.',
+        m_fr_more: 'Loads the next texts of the list.', m_fr_more_e: 'Showing 40 of 300 · Show more.',
+        m_fr_read: 'Opens this text in full.', m_fr_read_e: 'You tap a poem to read it.',
+        m_fr_reader_back: 'Closes the text and goes back to the list.', m_fr_reader_back_e: 'You finished reading and move on to another.',
+        m_fr_save: 'Saves this text in “Saved” so you can find it later, or removes it. It also works without internet: it is sent when the signal is back.', m_fr_save_e: 'You save the poem to read it calmly.',
+        m_fr_share: 'Shares the text with whoever you want. Only the text and its author go, with no links.', m_fr_share_e: 'You send it to someone who needs it.',
+        m_fr_copy: 'Copies the text so you can paste it anywhere.', m_fr_copy_e: 'You paste it in a message.',
+        m_fr_retry: 'Tries to load again.', m_fr_retry_e: 'If the internet dropped, tap here.',
+        m_fr_download: 'Downloads your data from this service (your saved texts) in a text file.', m_fr_download_e: 'To keep a copy.',
+        m_fr_datadel: 'Deletes your saved texts. It asks for your PIN and cannot be undone.', m_fr_datadel_e: 'You want to start from scratch.',
+    },
+};
 // Capacitación (2026-12-21): cada botón de mi-train.js con su explicación m_tr_* (viven en ese archivo)
 Object.assign(BY_ACT, { 'tr-open': 'svc_open', 'tr-umbral': 'tr_umbral', 'tr-tab': 'tr_tab', 'tr-accept': 'tr_accept', 'tr-decline': 'tr_decline', 'tr-block': 'tr_block', 'tr-start': 'tr_start', 'tr-finish': 'tr_finish', 'tr-undo': 'tr_undo', 'tr-material': 'tr_material', 'tr-new': 'tr_new', 'tr-additem': 'tr_additem', 'tr-rmitem': 'tr_rmitem', 'tr-addperson': 'tr_addperson', 'tr-rmperson': 'tr_rmperson', 'tr-cancel': 'tr_cancel', 'tr-addpeople': 'tr_addpeople', 'tr-rmassign': 'tr_rmassign', 'tr-closeask': 'tr_closeask', 'tr-close-do': 'tr_close_do', 'tr-rm-do': 'tr_rm_do', 'tr-result-ok': 'tr_result_ok', 'tr-go-svc': 'tr_go_svc', 'tr-download': 'tr_download', 'tr-data-ask': 'tr_datadel', 'tr-retry': 'tr_retry', 'tr-back': 'tr_back', 'tr-filter': 'tr_filter', 'tr-area': 'tr_area', 'tr-plan': 'tr_plan', 'tr-avance': 'tr_avance', 'tr-act': 'tr_act', 'tr-main': 'tr_main', 'tr-test-start': 'tr_test_start', 'tr-entregar': 'tr_entregar', 'tr-pick': 'tr_pick', 'tr-tprev': 'tr_tprev', 'tr-tnext': 'tr_tnext', 'tr-tleave': 'tr_tleave', 'tr-res-next': 'tr_res_next', 'tr-res-again': 'tr_res_again', 'tr-res-plan': 'tr_res_plan', 'tr-fix': 'tr_fix', 'tr-grade': 'tr_grade', 'tr-oplan': 'tr_oplan', 'tr-seg': 'tr_seg', 'tr-fchip': 'tr_fchip', 'tr-step2': 'tr_step2', 'tr-cancel-form': 'tr_cancel_form', 'tr-fresp': 'tr_fresp', 'tr-edittest': 'tr_edittest', 'tr-rmsec': 'tr_rmsec', 'tr-addsec': 'tr_addsec', 'tr-step1': 'tr_step1', 'tr-fsave': 'tr_fsave', 'tr-rmq': 'tr_rmq', 'tr-qcorrect': 'tr_qcorrect', 'tr-rmopt': 'tr_rmopt', 'tr-addopt': 'tr_addopt', 'tr-addq': 'tr_addq', 'tr-savetest': 'tr_savetest', 'tr-leave-do': 'tr_leave_do', 'tr-mysig': 'tr_mysig', 'tr-sigdel-ask': 'tr_sigdel_ask', 'tr-sigdel-do': 'tr_sigdel_do', 'tr-sig-save': 'tr_sig_save', 'tr-pad-clear': 'tr_pad_clear', 'tr-sign-open': 'tr_sign_open', 'tr-sign-do': 'tr_sign_do', 'tr-cert-open': 'tr_cert_open', 'tr-cert-pdf': 'tr_cert_pdf', 'tr-cert-share': 'tr_cert_share', 'tr-cert-verify': 'tr_cert_verify', 'tr-cert-del-ask': 'tr_cert_del_ask', 'tr-cert-del-do': 'tr_cert_del_do', 'tr-seccert': 'tr_seccert' });
 Object.assign(BY_ACT, { 'tr-files-up': 'tr_files_up', 'tr-ffolder': 'tr_ffolder', 'tr-farea': 'tr_farea', 'tr-fview': 'tr_fview', 'tr-ent-view': 'tr_fview', 'tr-gr-view': 'tr_fview', 'tr-xview': 'tr_fview', 'tr-fdl': 'tr_fdl', 'tr-fedit': 'tr_fedit', 'tr-fedit-area': 'tr_fedit_area', 'tr-fdel-ask': 'tr_fdel_ask', 'tr-fdel-do': 'tr_fdel_do', 'tr-mat-open': 'tr_matopen', 'tr-ent-up': 'tr_ent_up', 'tr-ent-pick': 'tr_ent_pick', 'tr-ent-clear': 'tr_ent_clear', 'tr-pick-file': 'tr_pick_file', 'tr-pick-up': 'tr_pick_up', 'tr-pick-done': 'tr_pick_done', 'tr-matf-add': 'tr_matf_add', 'tr-matf-rm': 'tr_matf_rm', 'tr-xnew': 'tr_xnew', 'tr-xedit': 'tr_xedit', 'tr-xdel-ask': 'tr_xdel_ask', 'tr-xdel-do': 'tr_xdel_do', 'tr-xsave': 'tr_xsave', 'tr-xarea': 'tr_xarea', 'tr-xup': 'tr_xup', 'tr-xpick': 'tr_xpick' });
+// Checador (2026-12-22): cada botón de mi-chk.js / ChkMine.js con su explicación m_chk_* (viven en mi-chk.js)
+Object.assign(BY_ACT, { 'chk-open': 'svc_open', 'chk-umbral': 'chk_umbral', 'chk-tab': 'chk_tab', 'chk-in': 'chk_in', 'chk-out': 'chk_out', 'chk-break': 'chk_break', 'chk-undo': 'chk_undo', 'chk-privacy': 'chk_privacy', 'chk-loc': 'chk_loc', 'chk-range': 'chk_range', 'chk-where': 'chk_where', 'chk-ttsend': 'chk_ttsend', 'chk-ttcancel': 'chk_ttcancel', 'chk-sheet': 'chk_sheet', 'chk-link': 'chk_link' });
 Object.assign(BY_ACT, { 'tr-flink': 'tr_flink', 'tr-lk-plan': 'tr_lk_plan', 'tr-lk-item': 'tr_lk_item', 'tr-lk-open': 'tr_lk_open', 'tr-lk-save': 'tr_lk_save', 'tr-planmat-add': 'tr_planmat_add', 'tr-planmat-rm': 'tr_planmat_rm', 'tr-fring': 'tr_fring', 'tr-fwarn': 'tr_fwarn', 'tr-fclear': 'tr_fclear' });
 Object.assign(BY_ACT, { 'tr-biz': 'tr_biz_open', 'tr-biz-link': 'tr_biz_linkbtn', 'tr-biz-code-back': 'tr_biz_codeback', 'tr-biz-unlink-ask': 'tr_biz_unlink_ask', 'tr-biz-unlink-do': 'tr_biz_unlink_do', 'tr-biz-start': 'tr_biz_start', 'tr-biz-done': 'tr_biz_done', 'tr-biz-undo': 'tr_biz_undo', 'tr-biz-mat': 'tr_biz_mat' }); // «De mi negocio» (Capacitación pieza 4)
 Object.assign(BY_ACT, { 'demo-reset': 'demo_reset', 'demo-exit': 'demo_exit' }); // la banda de la demo (los textos los trae mi-demo.js)
 Object.assign(BY_ACT, { 'tp-open': 'svc_open', 'tp-umbral': 'tp_umbral', 'tp-tab': 'tp_tab', 'tp-scope': 'tp_scope', 'tp-profile': 'tp_profile', 'tp-topic': 'tp_topic', 'tp-topics-back': 'tp_topics_back', 'tp-sub': 'tp_sub', 'tp-kindf': 'tp_kindf', 'tp-read': 'tp_read', 'tp-home-read': 'tp_home_read', 'tp-reader-back': 'tp_reader_back',
     'tp-save': 'tp_save', 'tp-useful': 'tp_useful', 'tp-share': 'tp_share', 'tp-seg': 'tp_seg', 'tp-retry': 'tp_retry', 'tp-download': 'tp_download', 'tp-data-ask': 'tp_datadel' });
+Object.assign(BY_ACT, { 'fr-open': 'svc_open', 'fr-umbral': 'fr_umbral', 'fr-tab': 'fr_tab', 'fr-door': 'fr_door', 'fr-opt': 'fr_opt', 'fr-author': 'fr_author', 'fr-author-open': 'fr_author_open', 'fr-akind': 'fr_akind', 'fr-sort': 'fr_sort', 'fr-x-back': 'fr_x_back',
+    'fr-filters': 'fr_filters', 'fr-f-chip': 'fr_f_chip', 'fr-f-clear': 'fr_f_clear', 'fr-f-apply': 'fr_f_apply', 'fr-chip-off': 'fr_chip_off', 'fr-more': 'fr_more', 'fr-read': 'fr_read', 'fr-reader-back': 'fr_reader_back', 'fr-save': 'fr_save', 'fr-share': 'fr_share', 'fr-copy': 'fr_copy',
+    'fr-retry': 'fr_retry', 'fr-list-retry': 'fr_retry', 'fr-facet-retry': 'fr_retry', 'fr-author-retry': 'fr_retry', 'fr-download': 'fr_download', 'fr-data-ask': 'fr_datadel' });
 // Los botones que solo cambian de pantalla: su explicación trae «Ir ahí» (así se puede recorrer toda la app con el Modo ayuda prendido)
 const NAV = new Set(['tab', 'me-open', 'me-back', 'al-open', 'al-home-open', 'al-back', 'svc-open', 'svc-consent', 'svc-back', 'fin-open', 'fin-home', 'fin-sub', 'fin-item-open', 'fin-item-back', 'fin-item-new', 'fin-item-edit', 'fin-item-form-back', 'fin-ev-open', 'fin-val-open', 'inv-open', 'inv-home', 'svcnav-umbral', 'svcnav-more', 'inv-main', 'inv-ents', 'sp-sub', 'sp-list', 'adv-section', 'ln-section', 'ln-pick', 'ln-back-home', 'ln-back-pick', 'adv-pick', 'adv-back-home', 'adv-back-pick', 'opp-open', 'opp-pick', 'opp-back', 'opp-back-detail', 'opp-back-pick', 'opp-profile', 'opp-profile-back', 'learn-back', 'sp-open', 'sp-open-space', 'nt-open', 'nt-umbral', 'nt-tab', 'nt-open-note', 'nt-back', 'nt-cat-open', 'cal-open', 'cal-umbral', 'cal-tab', 'cal-day-open', 'cal-view', 'cal-ym', 'cal-open-day', 'notices-back', 'act-back', 'dt-news', 'dt-more', 'dt-disc', 'dt-next', 'dt-see', 'dt-fest', 'dt-back', 'nt-sh-open', 'nt-sh-note', 'nt-sh-back']);
 ['tr-umbral', 'tr-tab', 'tr-go-svc', 'tr-back', 'tr-filter', 'tr-area', 'tr-plan', 'tr-avance', 'tr-act', 'tr-oplan', 'tr-seg', 'tr-step2', 'tr-step1', 'tr-res-next', 'tr-res-plan', 'tr-mysig', 'tr-sign-open', 'tr-cert-open', 'conn-open', 'conn-umbral', 'conn-tab', 'conn-back', 'conn-thread', 'conn-start', 'conn-ann-open', 'conn-ann-chat', 'conn-ann-biz', 'conn-filter', 'conn-sp-open', 'conn-sp-pick', 'conn-sp-pick-back', 'pf-open', 'pf-back', 'inv-pf-back', 'act-open-cal', 'cal-act-all'].forEach((a) => NAV.add(a)); // Conecta: los botones que solo cambian de pantalla traen «Ir ahí»
 ['tp-open', 'tp-umbral', 'tp-tab', 'tp-topic', 'tp-topics-back', 'tp-read', 'tp-home-read', 'tp-reader-back', 'tp-profile'].forEach((a) => NAV.add(a));
+['fr-open', 'fr-umbral', 'fr-tab', 'fr-door', 'fr-opt', 'fr-author', 'fr-author-open', 'fr-x-back', 'fr-read', 'fr-reader-back'].forEach((a) => NAV.add(a));
 ['inv-biz', 'inv-biz-open', 'inv-biz-back', 'inv-biz-add', 'inv-biz-exp'].forEach((a) => NAV.add(a));
 // Proyectos, viajes y empresas: lo que solo lleva a otra pantalla se puede abrir con «Ir ahí»
 ['inv-pj-open', 'inv-pj-list', 'inv-pj-new', 'inv-pj-back', 'inv-pj-form-back', 'inv-pj-trip-back', 'inv-pj-trip', 'inv-pj-trip-new', 'inv-pj-trip-all', 'inv-pj-edit', 'inv-pj-trip-edit', 'inv-pj-cancel', 'inv-pj-exp', 'inv-pj-trip-capture', 'inv-pj-report', 'inv-pj-fnew-proj', 'inv-pj-fnew-trip'].forEach((a) => NAV.add(a));
@@ -343,7 +417,7 @@ const NAV = new Set(['tab', 'me-open', 'me-back', 'al-open', 'al-home-open', 'al
 
 window.MiHelp = function MiHelp(H) {
     const { S, T, esc } = H;
-    H.addTexts('es', TXT.es); H.addTexts('en', TXT.en); H.addTexts('es', TIPS_HELP.es); H.addTexts('en', TIPS_HELP.en);
+    H.addTexts('es', TXT.es); H.addTexts('en', TXT.en); H.addTexts('es', TIPS_HELP.es); H.addTexts('en', TIPS_HELP.en); H.addTexts('es', FRASES_HELP.es); H.addTexts('en', FRASES_HELP.en);
     const byId = (id) => document.getElementById(id);
     let run = null;            // el recorrido en marcha: { id, steps, i, auto, layer, timer, ... }
     let modeOn = false;        // Modo ayuda prendido
@@ -405,6 +479,14 @@ window.MiHelp = function MiHelp(H) {
             { k: 'tp3', sel: ['.tp-nav [data-act="tp-tab"][data-screen="topics"]'] },
             { k: 'tp4', sel: ['.tp-nav [data-act="tp-tab"][data-screen="saved"]'] },
             { k: 'tp5', sel: ['[data-act="tp-umbral"]'] },
+        ] },
+        // Frases: abre el servicio en «Hoy» y espera a que cargue (la frase del día, las puertas o el botón «Reintentar»); sin textos publicados esos pasos se saltan solos
+        frases: { open: { tab: 'services', btn: '[data-act="fr-open"]', ready: '.fr-hero, .fr-doors, [data-act="fr-retry"], .fr .mi-empty' }, steps: [
+            { k: 'fr1', sel: ['.fr-hero'] },
+            { k: 'fr2', sel: ['.fr-doors'] },
+            { k: 'fr3', sel: ['.fr-nav [data-act="fr-tab"][data-screen="explore"]'] },
+            { k: 'fr4', sel: ['.fr-nav [data-act="fr-tab"][data-screen="saved"]'] },
+            { k: 'fr5', sel: ['[data-act="fr-umbral"]'] },
         ] },
         space: { open: { tab: 'services', btn: '[data-act="sp-open"]', ready: '[data-act="sp-new"], [data-act="sp-join"], [data-act="sp-open-space"]' }, steps: [
             { k: 'space1', sel: ['[data-act="sp-open-space"]'] },
@@ -607,7 +689,7 @@ window.MiHelp = function MiHelp(H) {
     }
 
     // ---- la tarjeta de Cuenta › Ayuda y soporte ----
-    const ICON = { start: '◎', fin: '＄', inv: '▤', space: '⌂', notes: '✎', calendar: '▦', tips: '✦' };
+    const ICON = { start: '◎', fin: '＄', inv: '▤', space: '⌂', notes: '✎', calendar: '▦', tips: '✦', frases: '❝' };
     function card() {
         const rows = list().map((id) => `<button type="button" class="mih-row-btn" data-act="hlp-tour" data-id="${id}"><i class="mih-ic" aria-hidden="true">${ICON[id]}</i><span class="mih-rt"><b>${esc(T(`h_t_${id}`))}</b><small>${esc(T(`h_t_${id}_sub`))}</small></span><span class="mih-tag${seen(id) ? ' seen' : ''}">${esc(T(seen(id) ? 'h_seen' : 'h_new'))}</span></button>`).join('');
         return `<section class="mi-card mih-card"><h2>${esc(T('h_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('h_hint'))}</p><div class="mih-list">${rows}</div></section>

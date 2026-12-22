@@ -4299,6 +4299,14 @@ const TABLE_CHANGES_SYSTEM_META = {
     'capacitacion-centralizada': { area: 'Capacitación', modulo: 'Capacitación', pantalla: 'Capacitación centralizada' },
     'capacitacion-especifica': { area: 'Capacitación', modulo: 'Capacitación', pantalla: 'Capacitación específica' },
     'capacitacion-mias': { area: 'Capacitación', modulo: 'Capacitación', pantalla: 'Mis capacitaciones' },
+    // Checador (Daniel, 2026-12-22): las siete pantallas de Recursos Humanos › Checador (el historial de cada una)
+    'chk-checadas': { area: 'Recursos Humanos', modulo: 'Checador', pantalla: 'Checadas' },
+    'chk-analisis': { area: 'Recursos Humanos', modulo: 'Checador', pantalla: 'Análisis de checadas' },
+    'chk-tiempo': { area: 'Recursos Humanos', modulo: 'Checador', pantalla: 'Tiempo por tiempo' },
+    'chk-lugares': { area: 'Recursos Humanos', modulo: 'Checador', pantalla: 'Lugares de checada' },
+    'chk-turnos': { area: 'Recursos Humanos', modulo: 'Checador', pantalla: 'Turnos' },
+    'chk-reglas': { area: 'Recursos Humanos', modulo: 'Checador', pantalla: 'Reglas del checador' },
+    'chk-mi': { area: 'Recursos Humanos', modulo: 'Checador', pantalla: 'Mi checador' },
     'centros-costo': { area: '', modulo: 'Administración del Negocio', pantalla: 'Servicio Contratado' },
     'registro-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Registro Combustible' },
     'carga-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Carga Combustible' },
@@ -4690,6 +4698,14 @@ const TABLE_GRANT_PATHS = {
     'capacitacion-centralizada': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-centralizadas' },
     'capacitacion-especifica': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-especificas' },
     'capacitacion-mias': { sectionId: 'training', itemId: 'tr-capacitacion', submenuPrefix: 'cat-capacitacion/cat-capacitacion-mias' },
+    // Checador (Daniel, 2026-12-22): una hoja por pantalla (mantener igual que public/Dashboard.js y endChecadorRoutes.js)
+    'chk-checadas': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-checadas' },
+    'chk-analisis': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-analisis' },
+    'chk-tiempo': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-tiempo' },
+    'chk-lugares': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-lugares' },
+    'chk-turnos': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-turnos' },
+    'chk-reglas': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-reglas' },
+    'chk-mi': { sectionId: 'human-resources', itemId: 'hr-area-checador', submenuPrefix: 'cat-checador/cat-checador-mi' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
     'registro-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-combustible' },
     'carga-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-carga-combustible' },
@@ -14170,6 +14186,7 @@ const WEB_SCREEN_CATALOG = [
     { key: 'ec-citas', labelKey: 'menu.cliAgendaCitas' }, // Mis clientes › Agenda de citas: la «Agenda» de la App del equipo (Atender la cita)
     { key: 'ec-adv-quincenas', labelKey: 'menu.cliAdelantos' }, // Mis clientes › Mi negocio › Adelantos de quincena: su espejo en la App móvil (AppAdelantos.html); la hoja del árbol es la misma de la Web
     { key: 'ec-mensajes', labelKey: 'menu.cliMessages' }, // Mis clientes › Mi negocio › Mensajes de clientes («Conecta», pieza 1): su espejo en la App móvil (AppMensajes.html); la hoja del árbol es la misma de la Web
+    { key: 'chk-mi', labelKey: 'menu.chkMi' }, // Recursos Humanos › Checador › Mi checador: su espejo en la App móvil (AppChecador.html); la hoja del árbol es la misma de la Web
     { key: 'capacitacion-mias', labelKey: 'menu.trMine' }, // Capacitación › Mis capacitaciones: su espejo en la App móvil (AppCapacitacion.html); la hoja del árbol es la misma de la Web
     { key: 'ec-learn-videos', labelKey: 'menu.cliLearn' }, // Mis clientes › Mi negocio › Videos y guías: su espejo en la App móvil (AppVideos.html); la hoja del árbol es la misma de la Web
     { key: 'pedido-manual', labelKey: 'menu.opCentroDistPedidoManual' },
@@ -15572,6 +15589,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-invoices', apartadoId: 'tabla',
         columns: ['month', 'people', 'entities', 'expenses', 'open', 'overdue', 'invoiced', 'problem', 'noInvoice', 'files', 'size'],
     },
+    // Checador (2026-12-22): la fila de totales anónimos de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
+    'checador-saas': {
+        screenItemId: 'saas-checador', apartadoId: 'tabla',
+        columns: ['total', 'last30', 'places', 'shifts', 'requests'],
+    },
     // Aprender en Mi cartera (pieza 3, 2026-12-12): la tabla de totales anónimos por mes de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
     'aprender-mi-cartera': {
         screenItemId: 'saas-learn', apartadoId: 'tabla',
@@ -15592,6 +15614,15 @@ const SAAS_TABLE_COLUMN_LEAVES = {
     'consejos-umbral': {
         screenItemId: 'saas-tips', apartadoId: 'tabla',
         columns: ['title', 'topic', 'stages', 'kind', 'status', 'when', 'reviewed', 'useful'],
+    },
+    // Frases (2026-12-22): el catálogo (una fila por texto) y los autores (una fila por autor); el orden de las columnas es el de SaasAdminCatalog.js
+    'frases-catalogo-umbral': {
+        screenItemId: 'saas-frases-catalog', apartadoId: 'tabla',
+        columns: ['text', 'author', 'kind', 'themes', 'lang', 'legal', 'status'],
+    },
+    'frases-autores-umbral': {
+        screenItemId: 'saas-frases-authors', apartadoId: 'tabla',
+        columns: ['name', 'years', 'country', 'epoch', 'texts', 'published'],
     },
     'fechas-umbral': {
         screenItemId: 'saas-dates', apartadoId: 'tabla',
@@ -15658,9 +15689,9 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         columns: ['materialTitle', 'materialFileName', 'materialUploadedBy', 'materialUploadDate'],
     },
     // UMBRAL › «Base de datos» (Detalle 6, 2026-12-15): una tabla por servicio (db-<servicio>), las mismas cinco columnas (el orden es el de SaasAdminCatalog.js; Admin-BaseDatos.js)
-    ...Object.fromEntries(['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'training'].map((svc) => [`db-${svc}`, { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla', columns: ['what', 'table', 'rows', 'size', 'state'] }])),
+    ...Object.fromEntries(['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training'].map((svc) => [`db-${svc}`, { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla', columns: ['what', 'table', 'rows', 'size', 'state'] }])),
     // UMBRAL › «Cobro del servicio» (2026-12-15): una tabla de solicitudes de «Contratar» por servicio (charge-<servicio>), las mismas tres columnas (el orden es el de SaasAdminCatalog.js; Admin-Cobro.js)
-    ...Object.fromEntries(['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'training'].map((svc) => [`charge-${svc}`, { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla', columns: ['person', 'phone', 'requestedAt'] }])),
+    ...Object.fromEntries(['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training'].map((svc) => [`charge-${svc}`, { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla', columns: ['person', 'phone', 'requestedAt'] }])),
     // UMBRAL › «Cobro · Todos los servicios» (2026-12-21): la tabla de la vista general (charge-all), con la columna «Servicio» (el orden es el de SaasAdminCatalog.js; Admin-Cobro.js sin ?servicio=)
     'charge-all': { screenItemId: 'saas-charge-all', apartadoId: 'tabla', columns: ['person', 'phone', 'service', 'requestedAt'] },
 };
@@ -19193,21 +19224,23 @@ function recordScreenVisit(userId, { href, screenLabel, pathLabel }) {
     db.prepare('DELETE FROM user_screen_visits WHERE user_id = ? AND id NOT IN (SELECT id FROM user_screen_visits WHERE user_id = ? ORDER BY id DESC LIMIT ?)').run(userId, userId, SCREEN_VISITS_CAP);
     return true;
 }
+// Dos «lugares» comparten la misma tabla: la Web (todas las pantallas menos las de la App) y la App 1 (los archivos AppXxx.html: AppSeguridad.html, AppRegistros.html…). Cada uno cuenta, lista y borra solo lo suyo.
+const screenSurfaceClause = (surface) => (surface === 'app' ? "href GLOB 'App[A-Z0-9]*'" : "href NOT GLOB 'App[A-Z0-9]*'");
 // Las pantallas que más abrió en los últimos 30 días (la más abierta primero; a igualdad, la más reciente). Solo de ella.
-function listTopScreens(userId, limit = 5) {
+function listTopScreens(userId, limit = 5, surface = 'web') {
     const n = Math.max(1, Math.min(10, Number(limit) || 5));
     return db.prepare(`
         SELECT href, COUNT(*) AS n, MAX(visited_at) AS lastAt, MAX(id) AS lastId
-        FROM user_screen_visits WHERE user_id = ? AND visited_at >= datetime('now', '-${SCREEN_VISITS_DAYS} days')
+        FROM user_screen_visits WHERE user_id = ? AND visited_at >= datetime('now', '-${SCREEN_VISITS_DAYS} days') AND ${screenSurfaceClause(surface)}
         GROUP BY href ORDER BY n DESC, lastAt DESC, lastId DESC LIMIT ?
     `).all(userId, n).map((g) => {
         const row = db.prepare('SELECT screen_label, path_label FROM user_screen_visits WHERE id = ?').get(g.lastId) || {};
         return { href: g.href, count: g.n, lastAt: g.lastAt, screenLabel: row.screen_label || '', pathLabel: row.path_label || '' };
     });
 }
-// «Borrar mi historial»: todo lo contado; Marcadores empieza de cero.
-function clearScreenVisits(userId) {
-    return db.prepare('DELETE FROM user_screen_visits WHERE user_id = ?').run(userId).changes;
+// «Borrar mi historial»: todo lo contado en ese lugar (la Web o la App); Marcadores de ese lugar empieza de cero.
+function clearScreenVisits(userId, surface = 'web') {
+    return db.prepare(`DELETE FROM user_screen_visits WHERE user_id = ? AND ${screenSurfaceClause(surface)}`).run(userId).changes;
 }
 
 // ---- Recurrentes (ver las tablas user_filter_usage y user_filter_usage_hidden) -------------------------------------------------------------------------------------------------
@@ -27573,6 +27606,8 @@ const training = require('./trainingDb')(db, { getUserPlaceScope });
 const endTrainBiz = require('./endTrainBizDb')(db);
 endTrain.biz = endTrainBiz;
 training.umbral = endTrainBiz;
+// CHECADOR (Daniel, 2026-12-22): el servicio de checadas del negocio (RH › Checador, Mi checador y Umbral › De mi negocio). Sus tablas chk_* y reglas viven en endChecadorDb.js; NACE APAGADO (system_state.chk_enabled) y sin la llave CHECADOR_ENC_KEY no abre.
+const endChecador = require('./endChecadorDb')(db, { workers: (clientId, isTest) => training.workers(clientId, isTest) });
 // Mi cartera de servicios (Daniel, 2026-12-12), VERIFICACIÓN DEL CELULAR: sus tablas ec_verify_* y el interruptor global en system_state viven en endVerifyDb.js (el envío de mensajes, SIN proveedor real, en endVerifyTransport.js).
 const endVerify = require('./endVerifyDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12): el NOMBRE e ÍCONO propios de la pantalla de inicio de cada persona (con la banda «by Geipsa» que pone el servidor): su tabla ec_person_icon vive en endPersonIconDb.js.
@@ -27601,6 +27636,8 @@ const endPhrases = require('./endPhrasesDb')(db);
 const endUpdates = require('./endUpdatesDb')(db);
 // Sobremesa · Consejos (Daniel, 2026-12-20): los consejos que SGN escribe para todas las personas de la App 2 y lo que cada persona guarda; ver endTipsDb.js. Los consejos son configuración de SGN (el Reinicio los conserva); lo guardado es de la persona.
 const endTips = require('./endTipsDb')(db);
+// Frases (Daniel, 2026-12-21; construido 2026-12-22): el catálogo de frases, poemas y poesía por autor y por todo lo que se pueda categorizar, y la frase del día que sale de él; ver endFrasesDb.js. El catálogo es configuración de SGN (el Reinicio lo conserva); lo que cada persona guarda es de ella.
+const endFrases = require('./endFrasesDb')(db, { phrases: endPhrases });
 // «Mis fechas» del EQUIPO (Daniel, 2026-12-17): las fechas propias y el interruptor de festivas de quien usa el sistema por dentro (equipo de SGN y usuarios de cada negocio; App 1 y Web). Son capturas del usuario: el Reinicio las borra; ver endDatesUsersDb.js.
 const endDatesUsers = require('./endDatesUsersDb')(db, { dates: endDates });
 // Fechas celebres como un ESTILO del sistema + «Frase del día» (Daniel, 2026-12-21): lo que decide cada negocio (su administrador) y cada persona; el calendario es de SGN. Ver endCelebrationDb.js. Son ajustes del negocio y de la persona: el Reinicio los borra con ellos.
@@ -27625,7 +27662,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endCustomers, endPersons, endFinance, endFrases, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

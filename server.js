@@ -751,7 +751,7 @@ function changedByLabel(req) {
 }
 
 // Las pantallas que no están en la lista de las APPs (WEB_SCREEN_CATALOG) también necesitan su nombre en los avisos y en el historial de cambios.
-const EXTRA_SCREEN_LABEL_KEYS = { 'todos-registros': 'menu.cmTodosRegistros', 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', transacciones: 'menu.gesPvTransacciones', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'explain-docs': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans', 'ec-citas': 'menu.cliAgendaCitas', 'ec-servicios': 'menu.cliServicios', 'ec-equipo': 'menu.cliServicios', 'ec-horario': 'menu.cliServicios', 'ec-qr': 'menu.cliQr', 'ec-adv-quincenas': 'menu.cliAdelantos', 'ec-adv-pedidos': 'menu.cliAdelantos', 'ec-learn-videos': 'menu.cliLearn', 'ec-clientes': 'menu.cliClientes', 'ec-ofertas': 'menu.cliOffers', 'ec-fechas': 'menu.cliDates', 'capacitacion-plan': 'menu.trPlan', 'capacitacion-seguimiento': 'menu.trTrack', 'capacitacion-centralizada': 'menu.trCentral', 'capacitacion-especifica': 'menu.trSpecific', 'capacitacion-mias': 'menu.trMine' };
+const EXTRA_SCREEN_LABEL_KEYS = { 'todos-registros': 'menu.cmTodosRegistros', 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', transacciones: 'menu.gesPvTransacciones', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'explain-docs': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans', 'ec-citas': 'menu.cliAgendaCitas', 'ec-servicios': 'menu.cliServicios', 'ec-equipo': 'menu.cliServicios', 'ec-horario': 'menu.cliServicios', 'ec-qr': 'menu.cliQr', 'ec-adv-quincenas': 'menu.cliAdelantos', 'ec-adv-pedidos': 'menu.cliAdelantos', 'ec-learn-videos': 'menu.cliLearn', 'ec-clientes': 'menu.cliClientes', 'ec-ofertas': 'menu.cliOffers', 'ec-fechas': 'menu.cliDates', 'capacitacion-plan': 'menu.trPlan', 'capacitacion-seguimiento': 'menu.trTrack', 'capacitacion-centralizada': 'menu.trCentral', 'capacitacion-especifica': 'menu.trSpecific', 'capacitacion-mias': 'menu.trMine', 'chk-checadas': 'menu.chkChecadas', 'chk-analisis': 'menu.chkAnalisis', 'chk-tiempo': 'menu.chkTiempo', 'chk-lugares': 'menu.chkLugares', 'chk-turnos': 'menu.chkTurnos', 'chk-reglas': 'menu.chkReglas', 'chk-mi': 'menu.chkMi' };
 const screenLabelKeyOf = (tableKey) => (WEB_SCREEN_CATALOG.find((s) => s.key === tableKey) || {}).labelKey || EXTRA_SCREEN_LABEL_KEYS[tableKey] || tableKey;
 
 // Red de seguridad contra errores (revisión de seguridad 2026-12-10): un manejador async que falla ya no tumba el proceso entero. Ver errorSafety.js.
@@ -1435,7 +1435,7 @@ const GUARD_OPERACION = require('./guardiasOperacion')({ mode: READ_GUARDS_MODE,
 // puestos-trabajo, pedir-alta-codigo, mis-notificaciones, mis-solicitudes-soporte y localizadores (sin nodo propio), y las *-saas (solo administración SaaS).
 const READ_GUARD_TABLES = { registros: ['registros'], 'registros-cargas': ['registros'], analisis: ['analisis'], 'analisis-extracciones': ['analisis'], 'analisis-archivo': ['analisis'], 'business-roles': ['roles'] };
 [
-    'sitios-contratados', 'ventas', 'relacion-sitios', 'relacion-centros', 'todos-registros', 'ec-citas', 'ec-servicios', 'ec-equipo', 'ec-horario', 'ec-qr', 'ec-adv-quincenas', 'ec-adv-pedidos', 'ec-learn-videos', 'ec-ofertas', 'ec-fechas', 'ec-clientes', 'capacitacion-plan', 'capacitacion-seguimiento', 'capacitacion-centralizada', 'capacitacion-especifica', 'capacitacion-mias', 'centros-costo', 'registro-combustible', 'carga-combustible', 'tipos-unidad', 'nuestras-unidades',
+    'sitios-contratados', 'ventas', 'relacion-sitios', 'relacion-centros', 'todos-registros', 'ec-citas', 'ec-servicios', 'ec-equipo', 'ec-horario', 'ec-qr', 'ec-adv-quincenas', 'ec-adv-pedidos', 'ec-learn-videos', 'ec-ofertas', 'ec-fechas', 'ec-clientes', 'capacitacion-plan', 'capacitacion-seguimiento', 'capacitacion-centralizada', 'capacitacion-especifica', 'capacitacion-mias', 'chk-checadas', 'chk-analisis', 'chk-tiempo', 'chk-lugares', 'chk-turnos', 'chk-reglas', 'chk-mi', 'centros-costo', 'registro-combustible', 'carga-combustible', 'tipos-unidad', 'nuestras-unidades',
     'mi-recurso-humano', 'transacciones-inteligentes', 'roles', 'layout', 'mapa-calor', 'relacion-codigo', 'udm-distribucion', 'relacion-envio', 'alta-activos', 'calibraciones', 'lecturas', 'actividades-activos', 'mtto-preventivo',
     'mtto-correctivo', 'limpieza', 'pedido-manual', 'capacidad-almacenamiento', 'temperaturas', 'seguridad', 'usuarios', 'respaldos', 'nuestros-cambios', 'nuestros-articulos', 'categorias-inventario', 'categorias-compra',
     'categorias-almacenamiento', 'categorias-rotacion', 'categorias-manejo', 'categorias-riesgo', 'categorias-vidautil', 'categorias-tipocodigo', 'unidad-medida', 'marcas', 'lugares-envio', 'presentaciones-distribucion',
@@ -2287,7 +2287,9 @@ app.delete('/api/me/favorite-views/:id', requireAuth, (req, res) => {
 // --- «Los que más uso» del icono Marcadores (Daniel, 2026-12-01) ---------------------------------------------------------------------------------------------------------------------------
 // El navegador avisa (una vez por pantalla cada 10 minutos) que la persona abrió una pantalla; aquí se cuentan los últimos 30 días y se devuelven las 5 que más abre. Solo se guarda QUÉ pantalla (el archivo .html, sin filtros
 // ni contenido) y su nombre; es solo suyo y se puede borrar todo. La pantalla tiene que existir en este sistema (lista de archivos de /public) y no ser Inicio, Todos mis botones ni el ingreso: el acceso de verdad lo sigue mandando cada pantalla.
-const SCREEN_VISIT_EXCLUDED = new Set(['Inicio-en.html', 'MisBotones.html', 'Login.html', 'index.html']);
+const SCREEN_VISIT_EXCLUDED = new Set(['Inicio-en.html', 'MisBotones.html', 'Login.html', 'index.html', 'AppInicio.html', 'AppLlamada.html']);
+// ?surface=app = lo de la App 1 (archivos AppXxx.html); sin eso = lo de la Web. Así cada una lista, cuenta y borra solo las pantallas que sí puede abrir.
+const screenVisitSurface = (value) => (value === 'app' ? 'app' : 'web');
 const SCREEN_VISIT_HREF = /^[A-Za-z0-9_.\-]{1,100}\.html$/;
 let screenVisitFilesCache = null;
 const screenVisitKnown = (href) => {
@@ -2305,10 +2307,10 @@ app.post('/api/me/screen-visits', requireAuth, screenVisitLimiter, (req, res) =>
 });
 app.get('/api/me/screen-visits', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.json({ top: listTopScreens(req.user.sub, req.query.limit).filter((r) => screenVisitKnown(r.href)), days: SCREEN_VISITS_DAYS });
+    res.json({ top: listTopScreens(req.user.sub, req.query.limit, screenVisitSurface(req.query.surface)).filter((r) => screenVisitKnown(r.href)), days: SCREEN_VISITS_DAYS });
 });
 app.delete('/api/me/screen-visits', requireAuth, (req, res) => {
-    clearScreenVisits(req.user.sub);
+    clearScreenVisits(req.user.sub, screenVisitSurface(req.query.surface));
     res.json({ top: [], days: SCREEN_VISITS_DAYS });
 });
 
@@ -5103,7 +5105,7 @@ require('./endCelebrationRoutes')(app, { requireAuth, rateLimit, endCelebration:
 // Conecta pieza 9 (lote 4): lo que una cuenta del negocio puede hacer en «Mensajes de clientes», calculado en UN solo lugar (la Web, la App 1 y la App 2 entran por la misma puerta).
 const connectBizAccess = require('./endConnectBizAccess')({ getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getSessionState });
 require('./endPersonsRoutes')(app, {
-    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, endInvoices: require('./db').endInvoices, endLoan: require('./db').endLoan, endLearn: require('./db').endLearn, endOffers: require('./db').endOffers, endSpaces: require('./db').endSpaces, endNotes: require('./db').endNotes, endNotesShare: require('./db').endNotesShare, endConnect: require('./db').endConnect, endConnectSpace: require('./db').endConnectSpace, endConnectPeople: require('./db').endConnectPeople, endConnectBiz: require('./db').endConnectBiz, bizAccess: connectBizAccess, endCalendar: require('./db').endCalendar, endTrain: require('./db').endTrain, endVerify: require('./db').endVerify, endPersonIcon: require('./db').endPersonIcon, endPersonAbout: require('./db').endPersonAbout, endPersonTickets: require('./db').endPersonTickets, endUmbral: require('./db').endUmbral, endProofReview: require('./db').endProofReview, endUmbralProspects: require('./db').endUmbralProspects, endDates: require('./db').endDates, endPhrases: require('./db').endPhrases, endUpdates: require('./db').endUpdates, endTips: require('./db').endTips, endActivity: require('./db').endActivity, verifySecret: JWT_SECRET, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
+    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, endInvoices: require('./db').endInvoices, endLoan: require('./db').endLoan, endLearn: require('./db').endLearn, endOffers: require('./db').endOffers, endSpaces: require('./db').endSpaces, endNotes: require('./db').endNotes, endNotesShare: require('./db').endNotesShare, endConnect: require('./db').endConnect, endConnectSpace: require('./db').endConnectSpace, endConnectPeople: require('./db').endConnectPeople, endConnectBiz: require('./db').endConnectBiz, bizAccess: connectBizAccess, endCalendar: require('./db').endCalendar, endTrain: require('./db').endTrain, endVerify: require('./db').endVerify, endPersonIcon: require('./db').endPersonIcon, endPersonAbout: require('./db').endPersonAbout, endPersonTickets: require('./db').endPersonTickets, endUmbral: require('./db').endUmbral, endProofReview: require('./db').endProofReview, endUmbralProspects: require('./db').endUmbralProspects, endDates: require('./db').endDates, endPhrases: require('./db').endPhrases, endUpdates: require('./db').endUpdates, endTips: require('./db').endTips, endFrases: require('./db').endFrases, endActivity: require('./db').endActivity, verifySecret: JWT_SECRET, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
 });
 // Pulido de Mi cartera (Daniel, 2026-12-12): PIN perdido. Lo restablece SOLO el equipo de soporte de SGN (pantalla SaaS «Soporte de Mi cartera»); ver endPersonsSupportRoutes.js. Ver la pantalla = cualquier hoja de saas-wallet-support; restablecer = tabla::a0.
 const walletSupport = require('./endPersonsSupportRoutes')(app, {
@@ -5154,6 +5156,8 @@ const umbralPhrases = require('./endPhrasesAdmin')(app, { requireAuth, requireAd
 const systemUpdates = require('./endUpdatesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endUpdates: require('./db').endUpdates });
 // --- UMBRAL (Daniel, 2026-12-20): «Sobremesa · Consejos» de SGN (los consejos que ve toda la gente en el servicio Sobremesa de la App 2); ver endTipsAdmin.js. Una hoja: saas-tips (a0 crear y editar, a1 publicar y retirar, a2 eliminar, a3 abrir o cerrar el servicio y cambiar el aviso).
 const umbralTips = require('./endTipsAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endTips: require('./db').endTips });
+// --- UMBRAL (Daniel, 2026-12-21; construido 2026-12-22): «Frases» de SGN (el catálogo de frases, poemas y poesía y sus autores; lo que entra de Excel nace «Por revisar»); ver endFrasesAdmin.js. Dos hojas: saas-frases-catalog (a0 crear y editar, a1 publicar y retirar, a2 eliminar, a3 importar de Excel) y saas-frases-authors (a0 crear y editar autores, a1 eliminar autores).
+const umbralFrases = require('./endFrasesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endFrases: require('./db').endFrases });
 const umbralProspects = require('./endUmbralProspectsAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endUmbralProspects: require('./db').endUmbralProspects });
 // --- Cobro, PIEZA 2 (Daniel, 2026-12-13): la pantalla «Lista de precios» de SGN (un precio por apartado, la moneda y la cuota por cliente final; todo nace «sin definir») y el ESTADO DE CUENTA mensual de un negocio, visto por SGN (Nuestros Clientes) y
 // por la administración del propio negocio. Los datos y el cálculo viven en billingDb.js y las rutas en billingRoutes.js. SGN no guarda tarjetas ni mueve dinero: solo calcula lo que se le cobrará al negocio.
@@ -5167,6 +5171,14 @@ require('./trainingRoutes')(app, {
     requireAuth, rateLimit, training: require('./db').training, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById,
     logTableChange, getSystemColumnsForRecord, changedByLabel, endCustomers: require('./db').endCustomers, listSites, listJobPositions, getDownloadUrl, getSupportMaterialById, isStoredMaterialKeyOf,
 });
+// --- CHECADOR (Daniel, 2026-12-22): RH › Checador (Checadas, Análisis, Tiempo por tiempo, Lugares, Turnos, Reglas) y «Mi checador» (Web y App 1), con su hoja en el árbol; NACE APAGADO (interruptor global en Admin › Checador) y sin la llave CHECADOR_ENC_KEY no abre.
+// Ver endChecadorDb.js (datos y reglas), endChecadorRoutes.js (el negocio), endChecadorPersonRoutes.js (Umbral, por el puente checadorBridge.js) y endChecadorAdmin.js (el interruptor).
+require('./endChecadorRoutes')(app, {
+    requireAuth, rateLimit, chk: require('./db').endChecador, training: require('./db').training, umbral: require('./db').training.umbral, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById,
+    logTableChange, getSystemColumnsForRecord, changedByLabel,
+});
+require('./endChecadorAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endChecador: require('./db').endChecador });
+require('./db').endChecador.boot();
 
 // --- SaaS admin: clients + per-client module entitlements ("Contrataciones") -
 // Every route below requires an authenticated admin (requireAuth first so
@@ -6526,7 +6538,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['frases-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
+const SAAS_TABLE_CHANGES_KEYS = ['checador-saas', 'frases-umbral', 'frases-catalogo-umbral', 'frases-autores-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
@@ -6565,6 +6577,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (req.params.tableKey === umbralProspects.TABLE_KEY && !umbralProspects.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Prospectos.' });
     // el historial de las Frases del día de SGN (quién escribió, programó o retiró una frase) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === umbralPhrases.TABLE_KEY && !umbralPhrases.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a las Frases del día.' });
+    // el historial de las Frases de UMBRAL (quién escribió, importó, publicó o retiró un texto y quién cambió un autor) solo lo lee quien ve la pantalla de ESA tabla (el catálogo o los autores)
+    if (umbralFrases.TABLE_KEYS.includes(req.params.tableKey) && !umbralFrases.hasScreenFor(req, req.params.tableKey)) return res.status(403).json({ message: 'No tienes acceso a las Frases.' });
     // el historial de las Actualizaciones del sistema (quién anotó, autorizó, puso en producción o revirtió un cambio) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === systemUpdates.TABLE_KEY && !systemUpdates.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a las Actualizaciones del sistema.' });
     // el historial de los Consejos de Sobremesa (quién escribió, revisó, publicó o retiró un consejo y quién abrió o cerró el servicio) solo lo lee quien ve esa pantalla
@@ -10894,7 +10908,7 @@ const AN_COLS = { create: 'colAnCrearAuth', extract: 'colAnExtraerAuth', annul: 
 const AN_MESSAGES = {
     AN_NAME_REQUIRED: 'Ponle un nombre al análisis.', AN_NAME_TAKEN: 'Ya hay un análisis con ese nombre.', DESIGN_REGISTRIES: 'Elige al menos un registro.', DESIGN_COLUMN_REGISTRY: 'Una columna usa un registro que el análisis no tiene.',
     DESIGN_COLUMN_PERIODS: 'Cada columna consultada necesita al menos un periodo.', AN_NO_COLUMNS: 'Agrega al menos una columna consultada antes de extraer.', AN_EMPTY: 'Con este diseño no sale ningún renglón: revisa los periodos y los filtros.',
-    ADDED_NAME: 'Ponle un nombre a la columna.', ADDED_STEPS: 'Revisa los pasos de la operación.', ADDED_RULES: 'Revisa las reglas: cada una necesita su condición y su resultado.', ADDED_BLOCK: 'Revisa el bloque: elige qué calcular y las columnas de inicio y fin.', BAD_LAYOUT: 'El acomodo de columnas no es válido.', ADDED_KIND: 'Ese tipo de columna todavía no se puede agregar.', ADDED_TOO_MANY: 'Un análisis admite hasta 40 columnas agregadas.', COL_TOO_MANY: 'Un análisis admite hasta 80 columnas de archivo.',
+    ADDED_NAME: 'Ponle un nombre a la columna.', ADDED_STEPS: 'Revisa los pasos de la operación.', ADDED_RULES: 'Revisa las reglas: cada una necesita su condición y su resultado.', ADDED_FORMULA_LONG: 'La fórmula quedaría demasiado larga para Excel. Quita algunos pasos o reglas.', ADDED_BLOCK: 'Revisa el bloque: elige qué calcular y las columnas de inicio y fin.', BAD_LAYOUT: 'El acomodo de columnas no es válido.', ADDED_KIND: 'Ese tipo de columna todavía no se puede agregar.', ADDED_TOO_MANY: 'Un análisis admite hasta 40 columnas agregadas.', COL_TOO_MANY: 'Un análisis admite hasta 80 columnas de archivo.',
     BASE_KEY: 'Elige al menos una columna como llave.', BASE_MISSING: 'El archivo base no existe.', COL_REGISTRY: 'Una columna usa un archivo que no existe.', COL_KEY: 'Falta ligar la llave de una columna con una columna del archivo.', COL_VALUE: 'Elige qué columna del archivo se trae.', COL_COND: 'Una condición usa una columna que el archivo no tiene.', COL_NOT_FOUND: 'Esa columna no existe.',
     ADDED_OPTIONS: 'Escribe de 1 a 12 opciones, cada una con su texto y sin repetirse.', SELECT_COLUMN: 'Esa columna de selección no existe.', SELECT_KEY: 'No se sabe a qué renglón va la elección.', SELECT_OPTION: 'Esa opción ya no existe en la columna.',
     COMMENT_COLUMN: 'Esa columna de comentarios no existe.', COMMENT_KEY: 'No se sabe a qué renglón va el comentario.', COMMENT_EMPTY: 'Escribe el comentario.', COMMENT_TOO_LONG: 'El comentario es muy largo (máximo 1,000 letras).',
@@ -10904,6 +10918,7 @@ const AN_MESSAGES = {
     AN_AREA_FORBIDDEN: 'Solo quien creó el análisis o los administradores pueden cambiarlo de área.', AN_AREA_SAME: 'El análisis ya está en esa área.', AN_AREA_CONFIRM: 'Confirma el cambio de área: revisa a cuántas personas afecta.', AN_AREA_STALE: 'Mientras revisabas, cambió a quiénes afecta. Revisa el aviso de nuevo y confirma.',
     AN_NOT_CENTRAL: 'Solo los análisis Centralizados ligan los filtros del sistema.', AN_SITE_REQUIRED: 'Elige la columna que trae el Sitio.', AN_FILTER_COLUMN: 'Esa columna no es una columna base del análisis.', AN_FILTER_SAME: 'El Sitio y el Centro de costos no pueden ser la misma columna.',
     AN_SS_COLUMN: 'Elige, en cada archivo, la columna que trae el sitio.', AN_SS_FILE: 'Uno de esos archivos no forma parte de las llaves de este análisis. Abre la ventana de nuevo.', AN_SS_NOT_LINKED: 'Este análisis no tiene la columna Sitio Sistema.', AN_SS_SITE: 'Uno de los sitios elegidos ya no existe. Abre la ventana de nuevo.', AN_SS_REMEMBER_FORBIDDEN: 'No tienes permiso para guardar abreviaturas en la Relación de Sitios.', AN_SS_CLASH: 'Una de esas abreviaturas ya no se puede guardar: ya es de otro sitio o es el código de un sitio. Abre la ventana de nuevo.',
+    AN_CS_COLUMN: 'Elige, en cada archivo, la columna que trae el centro de costos.', AN_CS_FILE: 'Uno de esos archivos no forma parte de las llaves de este análisis. Abre la ventana de nuevo.', AN_CS_NOT_LINKED: 'Este análisis no tiene la columna Centro de costos Sistema.', AN_CS_CENTER: 'Uno de los centros de costos elegidos ya no existe. Abre la ventana de nuevo.', AN_CS_REMEMBER_FORBIDDEN: 'No tienes permiso para guardar abreviaturas en la Relación de Centros de costos.', AN_CS_CLASH: 'Una de esas abreviaturas ya no se puede guardar: ya es de otro centro de costos o es el código de un centro de costos. Abre la ventana de nuevo.',
     AN_INACTIVE: 'El análisis está desactivado.', AN_BUSY: 'Ya se está extrayendo este análisis. Espera a que termine.', AN_FORBIDDEN: 'No tienes permiso para esto.',
     LIST_EMPTY: 'Tu lista no trae renglones. Pega o sube las celdas con la primera fila de nombres de columna.', LIST_TOO_MANY_ROWS: 'Tu lista tiene demasiados renglones (máximo 20,000).', LIST_TOO_MANY_COLS: 'Tu lista tiene demasiadas columnas (máximo 30).',
     BASEFILE_KEY: 'Falta ligar la llave de uno de los archivos de las llaves con una de sus columnas.', BASEFILE_MISSING: 'Uno de los archivos de las llaves ya no existe.',
@@ -11095,6 +11110,7 @@ function anDesignColumns(req, design) {
     const cols = [];
     (design.base || []).forEach((b) => { const c = baseCols.find((x) => x.key === b.col); if (c) cols.push({ key: `ref_${b.col}`, group: 'reference', label: b.label || c.label, isKey: b.key === true, srcCol: b.col }); });
     if (design.siteSystem) cols.push({ key: manualAnalyses.SITE_SYSTEM_KEY, group: 'reference', label: 'Sitio Sistema', isKey: false, srcCol: '@sitio', siteSystem: true });
+    if (design.costCenterSystem) cols.push({ key: manualAnalyses.COST_CENTER_SYSTEM_KEY, group: 'reference', label: 'Centro de costos Sistema', isKey: false, srcCol: '@centro', costCenterSystem: true });
     (design.columns || []).forEach((c) => cols.push({ key: `c_${c.id}`, group: 'consulted', id: c.id, label: c.label, registry: c.registry, agg: c.agg }));
     return cols;
 }
@@ -11128,7 +11144,7 @@ function anRelColumns(req, analysis, eid = 0) {
         const kinds = described.get(c.registry);
         return values.some((v) => kinds.has(v) && kinds.get(v) !== 'value');
     };
-    return anPresent({ ...analysis, design }, base, [], eid ? { extractionId: eid } : {}).columns.filter((c) => !c.origin && !c.siteSystem).map((c) => { const out = anRelColumnOf(c); return out.kind === 'value' && textFromFile(c) ? { ...out, kind: 'text' } : out; });
+    return anPresent({ ...analysis, design }, base, [], eid ? { extractionId: eid } : {}).columns.filter((c) => !c.origin && !c.siteSystem && !c.costCenterSystem).map((c) => { const out = anRelColumnOf(c); return out.kind === 'value' && textFromFile(c) ? { ...out, kind: 'text' } : out; });
 }
 const anRelTables = new Map(); // 'cliente|prueba|análisis|versión' → { at, table }: lo armado hace unos segundos (filtrar, ordenar y los totales no arman de nuevo el análisis de origen)
 const AN_REL_TTL = 20000;
@@ -11159,7 +11175,7 @@ function anRelTable(req, ref, { reuse = false, stack = [] } = {}) {
         const liveRows = clipped ? anClip(req, { ...analysis, design: live.design }, live.built.columns, live.built.rows).rows : live.built.rows;
         presented = anPresent({ ...analysis, design: live.design }, live.built.columns, liveRows, {});
     }
-    const keep = presented.columns.map((c, i) => (c.origin || c.siteSystem ? -1 : i)).filter((i) => i >= 0);
+    const keep = presented.columns.map((c, i) => (c.origin || c.siteSystem || c.costCenterSystem ? -1 : i)).filter((i) => i >= 0);
     const table = { name: analysis.name, columns: keep.map((i) => anRelColumnOf(presented.columns[i])), rows: keep.length === presented.columns.length ? presented.rows : presented.rows.map((r) => keep.map((i) => r[i])) };
     anRelTables.set(cacheKey, { at: Date.now(), table });
     while (anRelTables.size > 4) anRelTables.delete(anRelTables.keys().next().value);
@@ -12204,6 +12220,8 @@ function anPresent(analysis, extractionColumns, rows, opts = {}) {
     const result = { columns: columns.map(withLook), rows: shownRows, baseColumns: extractionColumns.length };
     // «Sitio Sistema»: de dónde salió el sitio de cada renglón ('d' directo · 'r' por la Relación · 'n' sin sitio), aparte de las celdas para que el texto (filtros, Excel, descargas) quede limpio; solo en En vivo (una versión guardada no lo guarda)
     if (extractionColumns.some((c) => c.siteSystem) && rows.length && rows.some((r) => r && r.via)) result.via = shownRows.map((_, i) => AN_VIA_CODE[(rows[i] && rows[i].via) || ''] || '');
+    // «Centro de costos Sistema» (pieza D): lo mismo, de dónde salió el centro de costos de cada renglón
+    if (extractionColumns.some((c) => c.costCenterSystem) && rows.length && rows.some((r) => r && r.cvia)) result.cvia = shownRows.map((_, i) => AN_VIA_CODE[(rows[i] && rows[i].cvia) || ''] || '');
     const commentCols = added.filter((a) => a.kind === 'comment');
     const selectCols = added.filter((a) => a.kind === 'select');
     if (selectCols.length) {
@@ -12308,7 +12326,8 @@ function anCostCenterResolver(req, place) {
     return req.anCostCenterResolvers.get(key);
 }
 // La columna «Sitio Sistema» (Daniel, 2026-12-08, pieza B) se arma con la Relación de Sitios del cliente de quien pide; sin esa columna no se toca la base (la relación solo se lee cuando el diseño la usa).
-function anSiteOpts(req, design) { return design && design.siteSystem ? { siteResolver: anSiteResolver(req, {}) } : {}; }
+// «Centro de costos Sistema» (pieza D) igual, con la Relación de Centros de costos.
+function anSiteOpts(req, design) { return { ...(design && design.siteSystem ? { siteResolver: anSiteResolver(req, {}) } : {}), ...(design && design.costCenterSystem ? { centerResolver: anCostCenterResolver(req, {}) } : {}) }; }
 // Lo que una persona con recorte (su «Asignación a laborar») ve de un código de sitio o de centro de costos tal cual viene en un renglón. Es LA regla de los análisis Centralizados y también la de los registros Centralizados con columna
 // de Sitio (pieza R2): se escribe una sola vez aquí para que nunca difieran. Cada código distinto se decide una vez (los códigos son pocos y los renglones muchos).
 function anPlaceVisibility(req, place) {
@@ -12425,6 +12444,7 @@ function anSubset(presented, positions) {
     const out = { ...presented, rows: positions.map((i) => presented.rows[i]) };
     if (presented.keys) out.keys = positions.map((i) => presented.keys[i]);
     if (presented.via) out.via = positions.map((i) => presented.via[i]);
+    if (presented.cvia) out.cvia = positions.map((i) => presented.cvia[i]);
     if (presented.cm) { out.cm = {}; Object.keys(presented.cm).forEach((k) => { const c = presented.cm[k]; out.cm[k] = { n: positions.map((i) => c.n[i]), ...(c.all ? { all: positions.map((i) => c.all[i]) } : {}) }; }); }
     return out;
 }
@@ -12499,6 +12519,7 @@ function anSourcesSignature(req, design, depth = 0) {
         parts.push(`${key}=${reg ? analysisSources.signature(clientId, isTestAccount, reg) : '-'}`);
     });
     if (design.siteSystem) parts.push(`sitios=${JSON.stringify([listSites(clientId, isTestAccount).map((s) => s.code), listSiteAliases(clientId, isTestAccount).map((a) => [a.id, a.siteCode, a.aliasKey])])}`);
+    if (design.costCenterSystem) parts.push(`centros=${JSON.stringify([listCostCenters(clientId, isTestAccount).map((c) => c.code), listCostCenterAliases(clientId, isTestAccount).map((a) => [a.id, a.centerCode, a.aliasKey])])}`);
     return parts.join('|');
 }
 // stack (solo con columnas «De otro análisis»): los análisis que se están armando, el primero el de más arriba; sirve para no dar vueltas ni pasar de 3 análisis encadenados.
@@ -12556,7 +12577,7 @@ app.get('/api/business/manual-analyses/:id/live', requireAuth, anScreen, (req, r
     if (run.error) return anFail(res, run.error);
     const shown = run.shown;
     res.set('Cache-Control', 'no-store');
-    res.json({ extraction: { id: 0, version: 0, live: true, status: 'vigente', createdAt: new Date().toISOString().slice(0, 19).replace('T', ' '), createdBy: '', rowsCount: src.built.rows.length }, columns: shown.columns, rows: shown.rows, total: run.total, ...(run.withData !== undefined ? { withData: run.withData } : {}), truncated: run.total > shown.rows.length || !!src.built.truncated, baseColumns: shown.baseColumns, ...(shown.keys ? { keys: shown.keys } : {}), ...(shown.via ? { via: shown.via } : {}), ...(shown.cm ? { cm: shown.cm } : {}), ...(src.scope ? { scope: src.scope } : {}) });
+    res.json({ extraction: { id: 0, version: 0, live: true, status: 'vigente', createdAt: new Date().toISOString().slice(0, 19).replace('T', ' '), createdBy: '', rowsCount: src.built.rows.length }, columns: shown.columns, rows: shown.rows, total: run.total, ...(run.withData !== undefined ? { withData: run.withData } : {}), truncated: run.total > shown.rows.length || !!src.built.truncated, baseColumns: shown.baseColumns, ...(shown.keys ? { keys: shown.keys } : {}), ...(shown.via ? { via: shown.via } : {}), ...(shown.cvia ? { cvia: shown.cvia } : {}), ...(shown.cm ? { cm: shown.cm } : {}), ...(src.scope ? { scope: src.scope } : {}) });
 });
 // La lista de casillas del filtro de una columna: los valores distintos de TODOS los renglones (con la búsqueda de arriba); con demasiados solo se avisa (complete: false).
 app.get('/api/business/manual-analyses/:id/column-values', requireAuth, anScreen, (req, res) => {
@@ -13845,7 +13866,8 @@ app.put('/api/business/manual-analyses/:id/system-filters', requireAuth, anScree
     const costCenter = typeof body.costCenter === 'string' ? body.costCenter : '';
     if (!site) return anFail(res, 'AN_SITE_REQUIRED');
     const siteOk = baseKeys.has(site) || (site === manualAnalyses.SITE_SYSTEM_KEY && !!current.siteSystem); // «Sitio Sistema» solo cuando el análisis la tiene
-    if (!siteOk || (costCenter && !baseKeys.has(costCenter))) return anFail(res, 'AN_FILTER_COLUMN');
+    const centerOk = !costCenter || baseKeys.has(costCenter) || (costCenter === manualAnalyses.COST_CENTER_SYSTEM_KEY && !!current.costCenterSystem); // «Centro de costos Sistema» igual
+    if (!siteOk || !centerOk) return anFail(res, 'AN_FILTER_COLUMN');
     if (costCenter && costCenter === site) return anFail(res, 'AN_FILTER_SAME');
     const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, systemFilters: { site, ...(costCenter ? { costCenter } : {}) } }, anRegistryKeys(req));
     if (next.error) return anFail(res, next.error);
@@ -13866,14 +13888,14 @@ app.put('/api/business/manual-analyses/:id/system-filters', requireAuth, anScree
 // Lo ve y lo cambia quien puede cambiar el análisis («Crear análisis»), solo en un Centralizado. Recordar abreviaturas pide además el permiso de agregar en la Relación de Sitios.
 const AN_SS_MAX_CODES = 5000; // códigos distintos que se leen de un archivo para la revisión (más no es una columna de sitios)
 const AN_SS_LIST_MAX = 200;   // códigos sin reconocer que se devuelven (los de más renglones primero); el total sí se cuenta
-// El análisis (Centralizado, diseño nuevo, que puede cambiar quien pide) y sus archivos de llaves. null si ya se contestó el error.
-function anSsLoad(req, res) {
+// El análisis (Centralizado, diseño nuevo, que puede cambiar quien pide) y sus archivos de llaves. null si ya se contestó el error. code = el prefijo de los errores (AN_SS = Sitio Sistema, AN_CS = Centro de costos Sistema).
+function anSsLoad(req, res, code = 'AN_SS') {
     const analysis = anLoad(req, res);
     if (!analysis) return null;
     if (!anAbilities(req).canCreate) { anForbidden(res); return null; }
     if (analysis.area !== 'centralizado') { anFail(res, 'AN_NOT_CENTRAL', 409); return null; }
     const current = anOut(analysis, req).design;
-    if (!manualAnalyses.isV2(current)) { anFail(res, 'AN_SS_COLUMN'); return null; }
+    if (!manualAnalyses.isV2(current)) { anFail(res, `${code}_COLUMN`); return null; }
     return { analysis, current, files: [current.baseRegistry, ...(current.baseFiles || []).map((f) => f.registry)] };
 }
 // La tabla de un archivo de las llaves (los renglones que lee el análisis) con su nombre. null si ya no existe.
@@ -13884,18 +13906,18 @@ function anSsTable(req, loaded, key) {
     return reg ? { ...regClipTable(req, reg, analysisSources.loadTable(clientId, isTestAccount, reg)), name: anRegName(reg) } : null;
 }
 // Lo que se pide: { archivo: columna } → [{ registry, col }] revisado (solo archivos de las llaves y columnas que existen) o { error }.
-function anSsPicked(req, loaded, raw) {
+function anSsPicked(req, loaded, raw, code = 'AN_SS') {
     const body = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     const picked = [];
     for (const key of Object.keys(body)) {
-        if (!loaded.files.includes(key)) return { error: 'AN_SS_FILE' };
+        if (!loaded.files.includes(key)) return { error: `${code}_FILE` };
         const col = String(body[key] || '');
         if (!col) continue;
         const table = anSsTable(req, loaded, key);
-        if (!table || !table.columns.some((c) => c.key === col)) return { error: 'AN_SS_COLUMN' };
+        if (!table || !table.columns.some((c) => c.key === col)) return { error: `${code}_COLUMN` };
         picked.push({ registry: key, col, table });
     }
-    return picked.length ? { picked } : { error: 'AN_SS_COLUMN' };
+    return picked.length ? { picked } : { error: `${code}_COLUMN` };
 }
 // La revisión: por archivo cuántos renglones y códigos distintos trae su columna del sitio y, entre todos, cuáles se reconocen y cuáles no.
 function anSsReport(picked, resolver) {
@@ -13938,7 +13960,9 @@ app.put('/api/business/manual-analyses/:id/site-system', requireAuth, anScreen, 
     const out = anSsPicked(req, loaded, body.cols);
     if (out.error) return anFail(res, out.error);
     const cols = Object.fromEntries(out.picked.map((p) => [p.registry, p.col]));
-    const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, siteSystem: { cols }, systemFilters: { site: manualAnalyses.SITE_SYSTEM_KEY, ...(current.systemFilters && current.systemFilters.costCenter ? { costCenter: current.systemFilters.costCenter } : {}) } }, anRegistryKeys(req));
+    // el Centro de costos que ya recortaba se queda; y si el análisis ya tiene «Centro de costos Sistema» (se pudo ligar antes que el Sitio) esa es la columna que recorta por centro
+    const ccKeep = current.costCenterSystem ? manualAnalyses.COST_CENTER_SYSTEM_KEY : (current.systemFilters && current.systemFilters.costCenter);
+    const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, siteSystem: { cols }, systemFilters: { site: manualAnalyses.SITE_SYSTEM_KEY, ...(ccKeep ? { costCenter: ccKeep } : {}) } }, anRegistryKeys(req));
     if (next.error) return anFail(res, next.error);
     // lo que se recuerda en la Relación de Sitios: primero se revisa TODO (nada se guarda si una abreviatura ya no cabe) y después se agrega junto
     const items = (Array.isArray(body.remember) ? body.remember : []).slice(0, SR_MAX_IMPORT).map((i) => ({ alias: siteRelations.cleanAlias(i && i.alias), siteCode: String((i && i.siteCode) || '').trim().toUpperCase() })).filter((i) => i.alias && i.siteCode);
@@ -13978,6 +14002,81 @@ app.delete('/api/business/manual-analyses/:id/site-system', requireAuth, anScree
     if (next.error) return anFail(res, next.error);
     const updated = updateAnalysis(analysis.id, clientId, isTestAccount, { design: next.design });
     logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anSitioSistema', oldValue: 'ligada', newValue: '', changedBy: changedByLabel(req) });
+    res.set('Cache-Control', 'no-store');
+    res.json({ analysis: anOut(updated, req) });
+});
+// ---- «Centro de costos Sistema» (Daniel, 2026-12-09, «Sitio Sistema y Relaciones», pieza D) ----
+// Lo mismo que «Sitio Sistema», para el Centro de costos: una columna base de solo lectura (ref_@centro) con el código del centro de costos DEL SISTEMA (HAESPCDI) de cada renglón. Cada archivo de las llaves dice cuál de sus columnas trae el centro
+// (design.costCenterSystem.cols); el servidor lo resuelve con la Relación de Centros de costos (analysisBuild.buildExtractionV2): el código del sistema se vale solo, una abreviatura de la relación (CD) lleva a su centro y lo demás queda «sin centro».
+// Al ligarla, el recorte por centro de costos la toma sola (systemFilters.costCenter), siempre que el análisis ya tenga el Sitio ligado (sin Sitio no hay recorte: manualAnalyses.cleanSystemFilters).
+//   · POST …/cost-center-system/check → la revisión en vivo de la ventana «Ligar con los Centros de costos del sistema» (no guarda nada);
+//   · PUT  …/cost-center-system       → liga la columna (y, si se pide, recuerda en la Relación los códigos nuevos que la persona asignó a un centro);
+//   · DELETE …/cost-center-system     → la quita (el análisis deja de recortar por centro de costos si recortaba con ella; el Sitio sigue igual).
+// Lo ve y lo cambia quien puede cambiar el análisis («Crear análisis»), solo en un Centralizado. Recordar abreviaturas pide además el permiso de agregar en la Relación de Centros de costos.
+app.post('/api/business/manual-analyses/:id/cost-center-system/check', requireAuth, anScreen, (req, res) => {
+    const loaded = anSsLoad(req, res, 'AN_CS');
+    if (!loaded) return;
+    const { clientId, isTestAccount } = req.user;
+    const out = anSsPicked(req, loaded, (req.body || {}).cols, 'AN_CS');
+    if (out.error) return anFail(res, out.error);
+    const ab = crAbilities(req);
+    res.set('Cache-Control', 'no-store');
+    res.json({
+        ...anSsReport(out.picked, buildCostCenterResolver(clientId, isTestAccount)),
+        centers: listCostCenters(clientId, isTestAccount).filter((c) => (c.status || 'active') === 'active').map((c) => ({ code: c.code, name: c.name || '', siteCode: c.site_code || '' })),
+        canRemember: !!(ab.canView && ab.canAdd), canOpenRelations: !!ab.canView,
+    });
+});
+app.put('/api/business/manual-analyses/:id/cost-center-system', requireAuth, anScreen, (req, res) => {
+    const loaded = anSsLoad(req, res, 'AN_CS');
+    if (!loaded) return;
+    const { analysis, current } = loaded;
+    const { clientId, isTestAccount } = req.user;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const out = anSsPicked(req, loaded, body.cols, 'AN_CS');
+    if (out.error) return anFail(res, out.error);
+    const cols = Object.fromEntries(out.picked.map((p) => [p.registry, p.col]));
+    const sf = current.systemFilters;
+    const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, costCenterSystem: { cols }, ...(sf && sf.site ? { systemFilters: { site: sf.site, costCenter: manualAnalyses.COST_CENTER_SYSTEM_KEY } } : {}) }, anRegistryKeys(req));
+    if (next.error) return anFail(res, next.error);
+    // lo que se recuerda en la Relación de Centros de costos: primero se revisa TODO (nada se guarda si una abreviatura ya no cabe) y después se agrega junto
+    const items = (Array.isArray(body.remember) ? body.remember : []).slice(0, CR_MAX_IMPORT).map((i) => ({ alias: costCenterRelations.cleanAlias(i && i.alias), centerCode: String((i && i.centerCode) || '').trim().toUpperCase() })).filter((i) => i.alias && i.centerCode);
+    let remembered = 0;
+    if (items.length) {
+        const ab = crAbilities(req);
+        if (!(ab.canView && ab.canAdd)) return anFail(res, 'AN_CS_REMEMBER_FORBIDDEN', 403);
+        const resolver = buildCostCenterResolver(clientId, isTestAccount);
+        const seen = new Set();
+        for (const item of items) {
+            const key = costCenterRelations.keyOf(item.alias);
+            if (seen.has(key)) return anFail(res, 'AN_CS_CLASH', 409, { alias: item.alias });
+            seen.add(key);
+            if (!getCostCenterByCode(clientId, isTestAccount, item.centerCode)) return anFail(res, 'AN_CS_CENTER', 400);
+            const check = costCenterRelations.checkAlias(item.alias, item.centerCode, resolver);
+            if (!check.ok) return anFail(res, 'AN_CS_CLASH', 409, { alias: item.alias, reason: check.code });
+        }
+        const before = new Map(); [...new Set(items.map((i) => i.centerCode))].forEach((code) => before.set(code, crAliasNames(req, code)));
+        remembered = addCostCenterAliasesBulk({ clientId, forTestAccount: isTestAccount, items, createdBy: changedByLabel(req) }).added.length;
+        before.forEach((names, code) => { const center = getCostCenterByCode(clientId, isTestAccount, code); if (center) crLog(req, center, names, crAliasNames(req, code)); });
+    }
+    const report = anSsReport(out.picked, buildCostCenterResolver(clientId, isTestAccount));
+    const updated = updateAnalysis(analysis.id, clientId, isTestAccount, { design: next.design });
+    const known = report.summary.codes - report.summary.none.codes;
+    const how = out.picked.map((p) => `${p.table.name}: ${(p.table.columns.find((c) => c.key === p.col) || {}).label || p.col}`).join(' · ');
+    logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anCentroSistema', oldValue: current.costCenterSystem ? 'ligada' : '', newValue: `${how} · ${known} códigos ligados, ${report.summary.none.codes} sin centro${remembered ? `, ${remembered} abreviaturas recordadas en la Relación de Centros de costos` : ''}`.slice(0, 480), changedBy: changedByLabel(req) });
+    res.set('Cache-Control', 'no-store');
+    res.json({ analysis: anOut(updated, req), remembered, summary: report.summary });
+});
+app.delete('/api/business/manual-analyses/:id/cost-center-system', requireAuth, anScreen, (req, res) => {
+    const loaded = anSsLoad(req, res, 'AN_CS');
+    if (!loaded) return;
+    const { analysis, current } = loaded;
+    if (!current.costCenterSystem) return anFail(res, 'AN_CS_NOT_LINKED', 409);
+    const { clientId, isTestAccount } = req.user;
+    const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, costCenterSystem: undefined }, anRegistryKeys(req)); // si recortaba con ella, el análisis deja de recortar por centro de costos (cleanSystemFilters); el Sitio no cambia
+    if (next.error) return anFail(res, next.error);
+    const updated = updateAnalysis(analysis.id, clientId, isTestAccount, { design: next.design });
+    logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anCentroSistema', oldValue: 'ligada', newValue: '', changedBy: changedByLabel(req) });
     res.set('Cache-Control', 'no-store');
     res.json({ analysis: anOut(updated, req) });
 });
