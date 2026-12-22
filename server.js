@@ -6681,6 +6681,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (!SAAS_TABLE_CHANGES_KEYS.includes(req.params.tableKey)) return res.status(404).json({ message: 'Unknown table.' });
     // el historial de los Accesos del sistema (las marcas, las notas y las reglas que se quedaron) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === devTree.TABLE_KEY && !devTree.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Accesos del sistema.' });
+    // el historial del Registro del sistema (las medidas de cada parte y lo que falta) solo lo lee quien ve esa pantalla
+    if (req.params.tableKey === 'registro-sistema' && !(req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === 'saas-dev-registry'))) return res.status(403).json({ message: 'No tienes acceso al Registro del sistema.' });
     // el historial de las Reglas de cambio solo lo lee quien ve esa pantalla (no cualquiera del equipo SaaS)
     if (req.params.tableKey === changeRulesAdmin.TABLE_KEY && !changeRulesCan(req, 'controles::a0')) return res.status(403).json({ message: 'No tienes acceso a las Reglas de cambio.' });
     // el historial de los Textos legales solo lo lee quien ve esa pantalla
