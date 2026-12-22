@@ -22,7 +22,7 @@ const t = (key, params) => {
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX');
-const state = { enabled: false, can: {}, limits: {}, total: {}, months: [], crypto: null, mail: null, wa: null, team: null, loaded: false };
+const state = { enabled: false, can: {}, limits: {}, total: {}, months: [], crypto: null, mail: null, wa: null, team: null, qr: null, dir: [], loaded: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -72,7 +72,7 @@ const noLeafTitle = () => t('admin.invNoLeaf');
 async function load() {
     try {
         const out = await call('GET', API);
-        state.enabled = !!out.enabled; state.can = out.can || {}; state.limits = out.limits || {}; state.total = out.total || {}; state.months = out.months || []; state.crypto = out.crypto || null; state.mail = out.mail || null; state.wa = out.wa || null; state.team = out.team || null; state.loaded = true;
+        state.enabled = !!out.enabled; state.can = out.can || {}; state.limits = out.limits || {}; state.total = out.total || {}; state.months = out.months || []; state.crypto = out.crypto || null; state.mail = out.mail || null; state.wa = out.wa || null; state.team = out.team || null; state.qr = out.qr || null; state.loaded = true;
         showError('');
     } catch (err) {
         showError(explain(err));
@@ -396,6 +396,120 @@ async function toggleTeamSwitch() {
         Dashboard.showToast(t(opening ? 'admin.invTeamOpened' : 'admin.invTeamClosedToast'), 'success');
     } catch (err) { showError(explain(err)); await load(); renderTeam(); }
 }
+// ---- pieza 4: Facturas de tickets (comercios con SGN): el interruptor global y el directorio compartido (solo datos públicos del comercio) ----
+function renderQr() {
+    const m = state.qr;
+    const set = (id, text) => { const el = $(id); if (!el) return; el.textContent = text || ''; el.hidden = !text; };
+    if (!m) { set('iv-qr-counts', ''); return; }
+    const on = !!m.globalOn;
+    const badge = $('iv-qr-state'); badge.textContent = t(on ? 'admin.invOpen' : 'admin.invClosed'); badge.classList.toggle('on', on);
+    const gBadge = $('iv-qr-global-state'); gBadge.textContent = t(on ? 'admin.invOpen' : 'admin.invClosed'); gBadge.classList.toggle('on', on);
+    const c = m.counts || {}; const d = c.directory || {};
+    set('iv-qr-counts', t('admin.invQrCounts', { merchants: c.merchants || 0, listed: c.listed || 0, pending: c.pending || 0, delivered: c.delivered || 0, rejected: c.rejected || 0, expired: c.expired || 0, dirPending: d.pending || 0, dirListed: d.listed || 0 }));
+    const btn = $('iv-qr-global-btn');
+    btn.textContent = t(on ? 'admin.invQrGlobalClose' : 'admin.invQrGlobalOpen');
+    const allowed = !!(state.can && state.can.qrGlobal);
+    btn.disabled = !allowed || (!on && !(state.crypto && state.crypto.ready));
+    btn.title = !allowed ? noLeafTitle() : (!on && !(state.crypto && state.crypto.ready) ? t('admin.invTeamNoKeyTip') : '');
+    $('iv-qr-global-locked').hidden = allowed;
+    renderDir();
+}
+async function toggleQrSwitch() {
+    const m = state.qr; if (!m) return;
+    const opening = !m.globalOn;
+    const ok = await confirmBox(t(opening ? 'admin.invQrConfirmOpenTitle' : 'admin.invQrConfirmCloseTitle'), t(opening ? 'admin.invQrConfirmOpenText' : 'admin.invQrConfirmCloseText'), t(opening ? 'admin.invQrGlobalOpen' : 'admin.invQrGlobalClose'));
+    if (!ok) return;
+    try {
+        const out = await call('PUT', `${API}/qr/switch`, { enabled: opening });
+        state.qr = out.qr || state.qr;
+        showError('');
+        renderQr();
+        Dashboard.showToast(t(opening ? 'admin.invQrOpened' : 'admin.invQrClosedToast'), 'success');
+    } catch (err) { showError(explain(err)); await load(); renderQr(); }
+}
+async function loadDir() {
+    try { const out = await call('GET', `${API}/qr/directory`); state.dir = out.items || []; state.qr = out.qr || state.qr; } catch (err) { state.dir = []; }
+}
+const winText = (it) => (it.windowKind === 'month' ? t('admin.invQrWinMonth') : it.windowKind === 'days' && it.windowDays ? t('admin.invQrWinDays', { n: it.windowDays }) : t('admin.invQrWinUnknown'));
+function renderDir() {
+    const allowed = !!(state.can && state.can.qrDirectory);
+    $('iv-qr-dir-locked').hidden = allowed;
+    const add = $('iv-qr-dir-add'); add.disabled = !allowed; add.title = allowed ? '' : noLeafTitle();
+    const box = $('iv-qr-dir-box'); box.textContent = '';
+    if (!state.dir.length) { const p = document.createElement('p'); p.className = 'admin-hint'; p.textContent = t('admin.invQrDirEmpty'); box.appendChild(p); return; }
+    const list = document.createElement('ul'); list.className = 'iv-dir-list';
+    state.dir.forEach((it) => {
+        const li = document.createElement('li'); li.className = `iv-dir-item iv-dir-${it.status}`;
+        const text = document.createElement('div'); text.className = 'iv-dir-text';
+        const name = document.createElement('strong'); name.textContent = it.name;
+        const badge = document.createElement('span'); badge.className = `lg-fin-state${it.status === 'listed' ? ' on' : ''}`; badge.textContent = t(`admin.invQrDirSt_${it.status}`);
+        const kind = document.createElement('span'); kind.className = 'admin-hint'; kind.textContent = ` ${t(`admin.invQrDirKind_${it.kind}`)} · ${winText(it)}`;
+        text.append(name, document.createTextNode(' '), badge, kind);
+        if (it.url) { const a = document.createElement('a'); a.href = it.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = it.url; a.className = 'iv-dir-url'; text.appendChild(a); }
+        const actions = document.createElement('div'); actions.className = 'iv-dir-actions';
+        const mk = (key, helpKey, onClick, danger) => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = `btn btn-secondary${danger ? ' btn-danger' : ''}`; b.textContent = t(key); b.setAttribute('data-help-key', helpKey);
+            if (!allowed) { b.disabled = true; b.title = noLeafTitle(); }
+            b.addEventListener('click', onClick); return b;
+        };
+        actions.append(
+            it.status === 'listed' ? mk('admin.invQrDirHide', 'inv_qr_dir_hide', () => dirStatus(it, 'hidden')) : mk('admin.invQrDirPublish', 'inv_qr_dir_publish', () => dirStatus(it, 'listed')),
+            mk('admin.invQrDirEdit', 'inv_qr_dir_edit', () => dirForm(it)),
+            mk('admin.invQrDirDelete', 'inv_qr_dir_delete', () => dirDelete(it), true),
+        );
+        li.append(text, actions); list.appendChild(li);
+    });
+    box.appendChild(list);
+}
+async function dirCall(method, path, body, doneKey) {
+    try {
+        const out = await call(method, `${API}/qr/directory${path}`, body);
+        state.dir = out.items || state.dir; state.qr = out.qr || state.qr;
+        showError(''); renderQr();
+        if (doneKey) Dashboard.showToast(t(doneKey), 'success');
+        return true;
+    } catch (err) { showError(explain(err)); return false; }
+}
+const dirStatus = (it, status) => dirCall('PUT', `/${it.id}`, { status }, status === 'listed' ? 'admin.invQrDirPublished' : 'admin.invQrDirHidden');
+async function dirDelete(it) {
+    const ok = await confirmBox(t('admin.invQrDirDeleteTitle', { name: it.name }), t('admin.invQrDirDeleteText'), t('admin.invQrDirDelete'));
+    if (ok) await dirCall('DELETE', `/${it.id}`, undefined, 'admin.invQrDirDeleted');
+}
+// Agregar (it = null) o corregir un comercio: nombre, página https y plazo para pedir la factura
+function dirForm(it) {
+    const modal = makeModal(`<h3>${esc(t(it ? 'admin.invQrDirEditTitle' : 'admin.invQrDirAddTitle'))}</h3>
+        <p class="admin-hint">${esc(t('admin.invQrDirFormHint'))}</p>
+        <label for="iv-qd-name">${esc(t('admin.invQrDirFName'))}</label>
+        <input type="text" id="iv-qd-name" maxlength="80" autocomplete="off" value="${esc(it ? it.name : '')}">
+        <label for="iv-qd-url">${esc(t('admin.invQrDirFUrl'))}</label>
+        <input type="url" id="iv-qd-url" maxlength="200" autocomplete="off" spellcheck="false" placeholder="https://" value="${esc(it ? it.url : '')}">
+        <label for="iv-qd-win">${esc(t('admin.invQrDirFWin'))}</label>
+        <select id="iv-qd-win"><option value="unknown">${esc(t('admin.invQrWinUnknown'))}</option><option value="month">${esc(t('admin.invQrWinMonth'))}</option><option value="days">${esc(t('admin.invQrDirWinDaysOpt'))}</option></select>
+        <div id="iv-qd-days-box" hidden><label for="iv-qd-days">${esc(t('admin.invQrDirFDays'))}</label><input type="text" id="iv-qd-days" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(it && it.windowDays ? it.windowDays : '')}"></div>
+        <div id="iv-qd-error" class="admin-error" role="alert" hidden></div>
+        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="iv-qd-cancel">${esc(t('admin.invCancel'))}</button><button type="button" class="btn" id="iv-qd-save">${esc(t('admin.invSave'))}</button></div>`);
+    const sel = modal.$('#iv-qd-win'); sel.value = it ? it.windowKind : 'unknown';
+    const sync = () => { modal.$('#iv-qd-days-box').hidden = sel.value !== 'days'; };
+    sel.addEventListener('change', sync); sync();
+    modal.$('#iv-qd-cancel').addEventListener('click', modal.close);
+    modal.$('#iv-qd-name').focus();
+    modal.$('#iv-qd-save').addEventListener('click', async () => {
+        const errorEl = modal.$('#iv-qd-error'); errorEl.hidden = true;
+        const body = { name: modal.$('#iv-qd-name').value.trim(), url: modal.$('#iv-qd-url').value.trim(), windowKind: sel.value };
+        if (sel.value === 'days') {
+            const days = modal.$('#iv-qd-days').value.trim();
+            if (!/^\d{1,3}$/.test(days) || Number(days) < 1 || Number(days) > 365) { errorEl.textContent = t('admin.invErr_QR_DIR_WINDOW'); errorEl.hidden = false; return; }
+            body.windowDays = Number(days);
+        } else body.windowDays = 0;
+        modal.$('#iv-qd-save').disabled = true;
+        try {
+            const out = await call(it ? 'PUT' : 'POST', `${API}/qr/directory${it ? `/${it.id}` : ''}`, body);
+            state.dir = out.items || state.dir; state.qr = out.qr || state.qr;
+            modal.close(); showError(''); renderQr();
+            Dashboard.showToast(t(it ? 'admin.invQrDirSaved' : 'admin.invQrDirAdded'), 'success');
+        } catch (err) { errorEl.textContent = explain(err); errorEl.hidden = false; modal.$('#iv-qd-save').disabled = false; }
+    });
+}
 function waCapsForm() {
     const cp = state.wa.caps || {};
     const modal = makeModal(`<h3>${esc(t('admin.invWaCapsFormTitle'))}</h3>
@@ -431,6 +545,7 @@ function renderAll() {
     renderMail();
     renderWa();
     renderTeam();
+    renderQr();
 }
 Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboard.saasTableChangesLoader(TABLE_KEY));
 
@@ -444,6 +559,8 @@ function wire() {
     $('iv-wa-service-btn').addEventListener('click', () => toggleWaSwitch('service'));
     $('iv-wa-caps-btn').addEventListener('click', waCapsForm);
     $('iv-team-global-btn').addEventListener('click', toggleTeamSwitch);
+    $('iv-qr-global-btn').addEventListener('click', toggleQrSwitch);
+    $('iv-qr-dir-add').addEventListener('click', () => dirForm(null));
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
     document.addEventListener('dashboard:language-changed', () => { renderAll(); });
@@ -457,6 +574,7 @@ function wire() {
         wire();
         const ok = await load();
         if (!ok) { renderAll(); return; }
+        await loadDir();
         renderAll();
     } catch (err) {
         console.error('Facturas para personas failed to initialize:', err);

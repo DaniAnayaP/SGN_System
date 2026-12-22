@@ -1,0 +1,16 @@
+/* Gestión › Punto Venta › Facturas de tickets (Facturas para personas, pieza 4): solo lo que Admin.css todavía no trae para esta pantalla. */
+.qr-legal { max-width: 52rem; margin: 0 0 0.4rem; }
+.qr-setting { margin: 0.5rem 0 0.9rem; }
+.qr-setting-h { margin: 0; font-size: 1rem; }
+.qr-setting-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.35rem 0 0; }
+.cli-panel select, .cli-panel input[type="text"], .cli-panel input[type="file"] { width: 100%; min-height: 2.3rem; }
+.admin-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.qr-setting-actions .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+#qr-body .admin-hint { padding: 0.35rem 0; }
+.qr-data { margin: 0.5rem 0 0; display: grid; gap: 0.4rem; }
+.qr-data-row { display: grid; grid-template-columns: minmax(7rem, 9rem) 1fr auto; gap: 0.5rem; align-items: center; }
+.qr-data-row dt { font-weight: 600; margin: 0; }
+.qr-data-row dd { margin: 0; overflow-wrap: anywhere; user-select: all; }
+.qr-copy { padding: 0.2rem 0.6rem; min-height: 0; }
+.qr-problems { margin: 0.2rem 0 0; padding-left: 1.2rem; }
+@media (max-width: 560px) { .qr-data-row { grid-template-columns: 1fr auto; } .qr-data-row dt { grid-column: 1 / -1; } }

@@ -518,6 +518,32 @@
                 </div>
                 <button type="button" class="btn btn-secondary" id="iv-team-global-btn" data-help-key="inv_team_global_btn" disabled></button>
             </div>
+            <div class="lg-fin" id="iv-qr" data-help-key="inv_qr">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invQrTitle">Ticket invoices (businesses with SGN)</strong>
+                    <span class="lg-fin-state" id="iv-qr-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.invQrText">A business that uses SGN can hand over the invoice of a ticket right away: the person scans the QR on the ticket (or asks from their app), the business issues the invoice with its own invoicing tool and uploads the XML. Two doors: SGN opens the service here for everyone (closed the way it starts), and then each business turns it on for itself. SGN does not issue invoices or validate anything with the SAT.</p>
+                    <p class="admin-hint" id="iv-qr-counts" hidden></p>
+                </div>
+            </div>
+            <div class="lg-fin" id="iv-qr-global" data-help-key="inv_qr_global">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invQrGlobalTitle">Ticket invoices (all businesses)</strong>
+                    <span class="lg-fin-state" id="iv-qr-global-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.invQrGlobalText">The general switch. Closed (the way it starts), no business sees the screen and the QR page of the ticket does not take requests. The invoices key must be on the server to open it.</p>
+                    <p class="admin-hint" id="iv-qr-global-locked" data-i18n="admin.invQrGlobalLocked" hidden>You do not have the “Open or close Ticket invoices” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="iv-qr-global-btn" data-help-key="inv_qr_global_btn" disabled></button>
+            </div>
+            <div class="lg-fin" id="iv-qr-dir" data-help-key="inv_qr_dir">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invQrDirTitle">Shared directory of businesses</strong>
+                    <p class="admin-hint" data-i18n="admin.invQrDirText">What people see when they look a business up from their app: only public data (name, page to request the invoice and how long they have). Nothing about who suggested it. Suggestions arrive “To review”: nothing is published until you do it.</p>
+                    <p class="admin-hint" id="iv-qr-dir-locked" data-i18n="admin.invQrDirLocked" hidden>You do not have the “Review the directory of businesses” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="iv-qr-dir-add" data-help-key="inv_qr_dir_add" data-i18n="admin.invQrDirAdd" disabled>Add a business</button>
+                <div class="iv-dir-box" id="iv-qr-dir-box"></div>
+            </div>
         </section>
     </main>
 
