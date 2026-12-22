@@ -68,11 +68,13 @@ function aggregate(rows, today, range) {
     const s = { toRequest: { n: 0, cents: 0, nToRequest: 0, nRequested: 0 }, overdue: { n: 0, cents: 0 }, problem: { n: 0, cents: 0 }, invoiced: { n: 0, cents: 0 }, noInvoice: { n: 0, cents: 0 } };
     const tr = new Map(TRAMOS.map((id) => [id, { id, n: 0, cents: 0 }]));
     const cat = new Map(); const spent = new Map(); const pend = new Map();
+    const lat = new Map(); // negocio → su compra más reciente de TODAS (con ese nombre se escribe en pantalla, igual que la lista de «Negocios»)
     const cats = { totalCents: 0, n: 0 }; const sp = { totalCents: 0, n: 0 }; const pe = { totalCents: 0, n: 0 };
     for (let i = 0; i < rows.length; i += 1) {
         const [id, status, deadline, purchased, category, mkey, cents] = rows[i];
         const open = status === 'to_request' || status === 'requested'; const late = open && deadline < today;
         const attention = late || status === 'problem';
+        const L = lat.get(mkey); if (!L) lat.set(mkey, { on: purchased, id }); else if (purchased > L.on || (purchased === L.on && id > L.id)) { L.on = purchased; L.id = id; }
         // estados (las mismas definiciones que el Resumen: vencido = abierto con fecha límite ya pasada)
         if (late) { s.overdue.n += 1; s.overdue.cents += cents; } else if (open) { s.toRequest.n += 1; s.toRequest.cents += cents; if (status === 'requested') s.toRequest.nRequested += 1; else s.toRequest.nToRequest += 1; } else if (status === 'problem') { s.problem.n += 1; s.problem.cents += cents; } else if (status === 'invoiced') { s.invoiced.n += 1; s.invoiced.cents += cents; } else { s.noInvoice.n += 1; s.noInvoice.cents += cents; }
         if (open) {
@@ -95,6 +97,8 @@ function aggregate(rows, today, range) {
     s.total = s.toRequest.n + s.overdue.n + s.problem.n + s.invoiced.n + s.noInvoice.n;
     s.progressPct = progressPct(s.invoiced.cents, s.invoiced.cents + s.toRequest.cents + s.overdue.cents + s.problem.cents);
     const months = keys.map((k) => { const m = monthBy.get(k); m.pct = progressPct(m.invCents, m.invCents + m.ppCents + m.atCents); return m; });
+    for (const g of spent.values()) g.nid = lat.get(g.ref).id;
+    for (const g of pend.values()) g.nid = lat.get(g.ref).id;
     const byCents = (a, b) => b.cents - a.cents || b.mid - a.mid; // mayor importe primero; con empate, el de la captura más reciente (orden estable)
     const byCat = (a, b) => b.cents - a.cents || b.n - a.n || (a.key < b.key ? -1 : 1);
     return {
@@ -107,7 +111,7 @@ function aggregate(rows, today, range) {
 module.exports = function createEndInvoicesChartsDb(db, { pid, unseal }) {
     const X = 'ec_inv_expenses';
     const readRows = db.prepare(`SELECT id, status, deadline_on, purchased_on, category, merchant_key, amount_cents FROM ${X} WHERE person_id = ?`).raw();
-    // Los nombres de negocio que saldrán en pantalla: se descifran por id de gasto (uno por negocio: el gasto más reciente de ese negocio)
+    // Los nombres de negocio que saldrán en pantalla: se descifran por id de gasto (uno por negocio: su compra más reciente, la misma que usa «Negocios» para escribir su nombre)
     function namesOf(personId, ids) {
         const out = new Map();
         if (!ids.length) return out;
@@ -117,8 +121,8 @@ module.exports = function createEndInvoicesChartsDb(db, { pid, unseal }) {
     }
     // un bloque de negocios: los TOP_ROWS primeros con su nombre; el resto va junto («Otros N negocios»)
     function placesBlock(personId, block, withLate) {
-        const top = block.groups.slice(0, TOP_ROWS); const names = namesOf(personId, top.map((g) => g.mid));
-        const list = top.map((g) => ({ ref: g.ref, name: names.get(g.mid) || '', n: g.n, cents: g.cents, ...(withLate ? { late: g.late } : {}) }));
+        const top = block.groups.slice(0, TOP_ROWS); const names = namesOf(personId, top.map((g) => g.nid));
+        const list = top.map((g) => ({ ref: g.ref, name: names.get(g.nid) || '', n: g.n, cents: g.cents, ...(withLate ? { late: g.late } : {}) }));
         const shownN = list.reduce((a, r) => a + r.n, 0); const shownC = list.reduce((a, r) => a + r.cents, 0);
         return { totalCents: block.totalCents, n: block.n, placeCount: block.groups.length, rows: list, rest: { count: Math.max(0, block.groups.length - list.length), n: block.n - shownN, cents: block.totalCents - shownC } };
     }
