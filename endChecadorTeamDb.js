@@ -316,15 +316,23 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         })();
         return { ok: true, group: { id: i.group_id, name: i.group_name }, memberId: mid };
     }
+    // Si alguien sale (o lo quitan, o borra su cuenta) con el turno abierto, el turno se cierra en ese momento: así quien administra conserva las horas exactas y nadie queda «trabajando» para siempre.
+    function closeOpenShift(mid, nowMs = Date.now()) {
+        const at = isoOf(nowMs); const st = stateBefore(mid, at); if (!st.open || isForgot(st, nowMs)) return;
+        const last = db.prepare("SELECT * FROM chkt_punches WHERE member_id = ? AND voided_at = '' ORDER BY at_utc DESC, id DESC LIMIT 1").get(id0(mid)); if (!last) return;
+        const loc = localOf(nowMs, last.tz_min); const ins = "INSERT INTO chkt_punches (group_id, member_id, kind, at_utc, tz_min, local_date, received_at, geo_state, flags) VALUES (?, ?, ?, ?, ?, ?, ?, 'none', 'auto')";
+        if (st.onBreak) db.prepare(ins).run(last.group_id, last.member_id, 'break_end', at, last.tz_min, loc.date, at);
+        db.prepare(ins).run(last.group_id, last.member_id, 'out', at, last.tz_min, loc.date, at);
+    }
     function leave(pid, gid) {
         const m = activeMemberOf(pid, gid); if (!m) return { error: 'CHKT_NOT_FOUND', status: 404 };
-        db.transaction(() => { db.prepare("UPDATE chkt_members SET state = 'left', left_at = ? WHERE id = ?").run(nowIso(), m.id); wipeGeo(m.id); })();
+        db.transaction(() => { closeOpenShift(m.id); db.prepare("UPDATE chkt_members SET state = 'left', left_at = ? WHERE id = ?").run(nowIso(), m.id); wipeGeo(m.id); })();
         return { ok: true };
     }
     function removeMember(pid, gid, mid) {
         const g = ownedRow(pid, gid); if (!g) return { error: 'CHKT_NOT_FOUND', status: 404 };
         const m = memberRow(g.id, mid); if (!m || m.state !== 'active') return { error: 'CHKT_NOT_FOUND', status: 404 };
-        db.transaction(() => { db.prepare("UPDATE chkt_members SET state = 'removed', left_at = ? WHERE id = ?").run(nowIso(), m.id); wipeGeo(m.id); })();
+        db.transaction(() => { closeOpenShift(m.id); db.prepare("UPDATE chkt_members SET state = 'removed', left_at = ? WHERE id = ?").run(nowIso(), m.id); wipeGeo(m.id); })();
         return { ok: true };
     }
     function relabel(pid, gid, mid, labelRaw) {
@@ -560,6 +568,7 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         const id = id0(pid); const at = nowIso();
         db.transaction(() => {
             db.prepare('DELETE FROM chkt_groups WHERE owner_person_id = ?').run(id);
+            db.prepare("SELECT id FROM chkt_members WHERE person_id = ? AND state = 'active'").all(id).forEach((m) => closeOpenShift(m.id));
             db.prepare('SELECT id FROM chkt_members WHERE person_id = ?').all(id).forEach((m) => wipeGeo(m.id));
             db.prepare("UPDATE chkt_members SET person_id = NULL, label = '', anonymized = 1, state = CASE WHEN state = 'active' THEN 'left' ELSE state END, left_at = CASE WHEN left_at = '' THEN ? ELSE left_at END WHERE person_id = ?").run(at, id);
         })();
