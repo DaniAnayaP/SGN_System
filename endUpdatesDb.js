@@ -264,6 +264,18 @@ const SEEDS = [
             en: ['The phrase of the day is no longer hidden: you see it as soon as you open the app.', 'If there is no phrase for today, no card is shown.'],
         },
     },
+    {
+        key: 'home-order-daily-first-2026-12-22', authorizedAt: '2026-12-22T02:35:00Z', liveAt: '2026-12-22T02:55:00Z', scopes: ['app2'],
+        title: { es: 'Inicio: primero lo del día, luego lo próximo', en: 'Home: the day first, then what is next' },
+        what: {
+            es: 'En Inicio, las tarjetas «Consejo del día» y «Frase del día» ahora salen justo debajo de «Necesita tu atención» y antes de «Lo próximo». Antes estaban al final de la pantalla.',
+            en: 'On Home, the “Tip of the day” and “Phrase of the day” cards now show right below “Needs your attention” and before “What is next”. Before, they were at the bottom of the screen.',
+        },
+        benefits: {
+            es: ['Lo del día se ve sin tener que bajar.', 'Lo urgente sigue arriba de todo.'],
+            en: ['You see the day’s cards without scrolling down.', 'Urgent things stay at the very top.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

@@ -676,7 +676,7 @@ window.MiHome = function MiHome(H) {
     const legend = () => `<div class="hm-leg"><span><i class="hm-l-on"></i>${esc(T('hm_leg_on'))}</span><span><i class="hm-l-tr"></i>${esc(T('hm_leg_trial'))}</span><span><i class="hm-l-rq"></i>${esc(T('hm_leg_req'))}</span><span><i class="hm-l-av"></i>${esc(T('hm_leg_av'))}</span></div>`;
 
     // ctx: { defs (las fichas de Umbral con logo, título, subtítulo y su botón «Abrir»), links (los negocios que se ven), allLinks, avatar, greeting, guide, learn, personalize }
-    // La zona «Del día» (Daniel, 2026-12-21): al final de Inicio, una región con las tarjetas del día apiladas. Hoy solo trae «Consejo del día» (o su anzuelo, si aún no tiene el servicio); la «Frase del día» (la misma de «Hoy», Daniel 2026-12-22) va debajo. Sin tarjetas no se pinta nada (sin hueco ni parpadeo). También sale cuando la persona aún no tiene ningún servicio: justo ahí es donde el anzuelo de Consejos la lleva a probarlo.
+    // La zona «Del día» (Daniel, 2026-12-21): en Inicio (desde 2026-12-22, justo antes de «Lo próximo»; antes iba al final), una región con las tarjetas del día apiladas. Hoy solo trae «Consejo del día» (o su anzuelo, si aún no tiene el servicio); la «Frase del día» (la misma de «Hoy», Daniel 2026-12-22) va debajo. Sin tarjetas no se pinta nada (sin hueco ni parpadeo). También sale cuando la persona aún no tiene ningún servicio: justo ahí es donde el anzuelo de Consejos la lleva a probarlo.
     function daily(ctx) { const cards = (ctx.tips || '') + (ctx.phrase || ''); return cards ? `<div class="hm-daily" role="region" aria-label="${esc(T('hm_daily'))}">${cards}</div>` : ''; }
 
     function view(ctx) {
@@ -709,12 +709,13 @@ window.MiHome = function MiHome(H) {
         } else {
             // Ni «Mis servicios» ni «Puedes agregar» se repiten aquí (Daniel, 2026-12-16): los servicios ya están en la tarjeta de arriba (una vista por servicio, y en las líneas del anillo los que aún no tienes) y en la pestaña Servicios
             body = todayCard(items)
+                + daily(ctx) // «Del día» (Daniel, 2026-12-22: «primero lo del día, luego lo próximo»): Consejo y Frase van justo debajo de «Necesita tu atención» y ANTES de «Lo próximo»
                 + nextCard(defs) // «Lo próximo» (Daniel, 2026-12-22): debajo de «Necesita tu atención»; «Próximamente: GPS» quedó como una línea chica al final de esa tarjeta
                 + (ctx.nudge || '') // «Activa los avisos en este teléfono» (mi-push.js): solo sale si este teléfono no los tiene encendidos
                 + (ctx.links.length || ctx.allLinks.length ? alliesCard(ctx) : '') // «Mis aliados» va debajo de «Hoy»
                 + (ctx.learn || '');
         }
-        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}${dock ? ' hm-dockon' : ''}${HM.pinned && !emptyAll ? ' hm-pinned' : ''}" style="--el:${el.toFixed(2)}s">${emptyAll ? '' : miniBar()}${hero}${body}${daily(ctx)}${dock}</main>`; // «Del día» (Daniel, 2026-12-21): la zona de tarjetas del día va AL FINAL de Inicio, después del anillo y de lo demás (antes de la barra fija); ahí cabe «Consejo del día» (mi-tips.js) y, después, otras tarjetas del día apiladas
+        return `<main class="mi-main hm-home${hideNow ? ' hm-hide' : ''}${go ? ' hm-go' : ''}${dock ? ' hm-dockon' : ''}${HM.pinned && !emptyAll ? ' hm-pinned' : ''}" style="--el:${el.toFixed(2)}s">${emptyAll ? '' : miniBar()}${hero}${body}${emptyAll ? daily(ctx) : ''}${dock}</main>`; // «Del día» (Daniel, 2026-12-21): la zona de tarjetas del día va debajo de «Necesita tu atención» y antes de «Lo próximo» (desde 2026-12-22; en los primeros pasos, sin servicios, sigue al final antes de la barra fija); ahí cabe «Consejo del día» (mi-tips.js) y, después, otras tarjetas del día apiladas
     }
 
     // ---------- la hoja al tocar un servicio que ya tiene ----------
