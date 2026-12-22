@@ -27505,6 +27505,8 @@ const endNotesShare = require('./endNotesShareDb')(db, { endPersons, endNotes })
 const endConnect = require('./endConnectDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-18), CALENDARIO: el noveno servicio de UMBRAL (App 2): sus eventos propios (ec_cal_events) viven en endCalendarDb.js; lo demás que muestra lo lee de los otros servicios al pedirlo.
 const endCalendar = require('./endCalendarDb')(db);
+// Mi cartera de servicios (Daniel, 2026-12-19), CONECTA piezas 4 y 5 (lote 2): el chat de cada ESPACIO y las tarjetas (evento de su Calendario, nota ya compartida). Sus tablas ec_conn_space_* (mensajes y resumen de tarjeta CIFRADOS con la misma CONNECT_ENC_KEY) viven en endConnectSpaceDb.js; quién es del espacio lo sigue decidiendo Espacios.
+const endConnectSpace = require('./endConnectSpaceDb')(db, { endSpaces, endPersons, endCalendar, endNotes, endNotesShare, crypto: endConnect.crypto });
 // Mi cartera de servicios (Daniel, 2026-12-21), CAPACITACIÓN: el servicio de UMBRAL (App 2) para armar planes de capacitación para ti y para otras personas con cuenta de Umbral (ec_train_*, endTrainDb.js).
 const endTrain = require('./endTrainDb')(db, { persons: () => endPersons });
 // Capacitación (Daniel, 2026-12-21): el servicio nuevo del negocio. Sus tablas (trn_*) y reglas viven en trainingDb.js; las rutas en trainingRoutes.js; la parte de la persona en la App 2 (ec_train_*) en endTrainDb.js.
@@ -27561,7 +27563,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endTrain, training, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endCalendar, endTrain, training, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

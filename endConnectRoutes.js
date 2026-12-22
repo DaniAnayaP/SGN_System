@@ -20,7 +20,7 @@ const ec = require('./endCustomers');
 const createDemo = require('./endConnectDemo');
 
 module.exports = function registerEndConnectRoutes(app, deps) {
-    const { rateLimit, endPersons: persons, endConnect: cx, access, ecApi, withPerson, secure, pageLimiter } = deps;
+    const { rateLimit, endPersons: persons, endConnect: cx, endConnectSpace, spaceInfo, access, ecApi, withPerson, secure, pageLimiter } = deps;
     const demo = createDemo();
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 30); // 30 mensajes por minuto por persona: de sobra para escribir, poco para el abuso
@@ -38,6 +38,9 @@ module.exports = function registerEndConnectRoutes(app, deps) {
     const read = [pageLimiter, secure, withPerson];
     const mid = [...read, gate];
     const midWrite = [...read, writeLimiter, gate];
+    // PIEZAS 4 y 5 (lote 2): el chat de cada espacio y sus tarjetas; sus rutas viven en endConnectSpaceRoutes.js (usan estas mismas puertas)
+    const sp = endConnectSpace ? require('./endConnectSpaceRoutes')(app, { endConnectSpace, spaceInfo, gate, read, midWrite, bad, idOf, personId, isDemo, demo, langOf, open }) : null;
+    const spacesBody = (person, lang) => (sp ? sp.inboxOf(person, lang) : { spaces: [], spacesOn: false, receipts: true });
 
     // El negocio como lo ve la persona: su nombre y su marca PÚBLICOS (los mismos de su página). null = ya no está disponible
     function bizOf(clientId) {
@@ -65,14 +68,14 @@ module.exports = function registerEndConnectRoutes(app, deps) {
         const on = open(person) && cx.cryptoReady();
         if (!on) return { visible: false, unread: 0 };
         if (person.isDemo) return { visible: true, unread: demo.unread(person) };
-        return { visible: true, unread: cx.unreadForPerson(person.id) + cx.pendingAnnouncementsOf(person.id) };
+        return { visible: true, unread: cx.unreadForPerson(person.id) + cx.pendingAnnouncementsOf(person.id) + (sp ? sp.unreadOf(person) : 0) };
     };
 
-    app.get('/api/public/mi/connect/status', ...mid, (req, res) => res.json({ enabled: true, unread: isDemo(req) ? demo.unread(req.mi.person) : cx.unreadForPerson(personId(req)), pending: isDemo(req) ? 0 : cx.pendingAnnouncementsOf(personId(req)), sizes: { text: cn.TEXT_MAX, page: cn.PAGE_SIZE, announcement: cn.ANN_TEXT_MAX } }));
+    app.get('/api/public/mi/connect/status', ...mid, (req, res) => res.json({ enabled: true, unread: isDemo(req) ? demo.unread(req.mi.person) : cx.unreadForPerson(personId(req)) + (sp ? sp.unreadOf(req.mi.person) : 0), pending: isDemo(req) ? 0 : cx.pendingAnnouncementsOf(personId(req)), sizes: { text: cn.TEXT_MAX, page: cn.PAGE_SIZE, announcement: cn.ANN_TEXT_MAX } }));
 
     // La bandeja: sus conversaciones (más reciente primero), los comunicados de sus negocios y los negocios ligados con los que todavía no ha escrito
     app.get('/api/public/mi/connect/inbox', ...mid, (req, res) => {
-        if (isDemo(req)) return res.json(demo.inbox(req.mi.person, langOf(req)));
+        if (isDemo(req)) return res.json({ ...demo.inbox(req.mi.person, langOf(req)), ...spacesBody(req.mi.person, langOf(req)) });
         const id = personId(req);
         const rows = cx.inboxOfPerson(id);
         const threads = []; const talked = new Set();
@@ -91,7 +94,7 @@ module.exports = function registerEndConnectRoutes(app, deps) {
         const bizCache = new Map(); const bizFor = (clientId) => { if (!bizCache.has(clientId)) bizCache.set(clientId, bizOf(clientId)); return bizCache.get(clientId); };
         const announcements = [];
         for (const a of cx.listAnnouncementsOfPerson(id)) { const biz = bizFor(a.clientId); if (biz) announcements.push(annBody(a, biz, false)); }
-        res.json({ threads, starters, unread: threads.reduce((s, t) => s + t.unread, 0), announcements, pending: announcements.filter((a) => !a.enterado).length });
+        res.json({ threads, starters, unread: threads.reduce((s, t) => s + t.unread, 0), announcements, pending: announcements.filter((a) => !a.enterado).length, ...spacesBody(req.mi.person, langOf(req)) });
     });
 
     // Una conversación: los últimos mensajes (o los anteriores a `before`, o los nuevos después de `after`). Abrirla (sin before/after) la marca como leída.
@@ -175,6 +178,7 @@ module.exports = function registerEndConnectRoutes(app, deps) {
             const biz = bizFor(a.clientId); if (!biz) continue;
             out.push({ key: `connect:a:${a.id}`, source: 'connect', kind: 'announcement', at: a.at, read: false, clientId: a.clientId, businessName: biz.name, level: cx.levelOf(person.id, a.clientId), title: a.title });
         }
+        if (sp) out.push(...sp.noticesFor(person));
         return out;
     }
 

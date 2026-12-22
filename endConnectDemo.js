@@ -8,6 +8,7 @@
 //   · Los ids de esta demo (negocio 990000001, comunicados 1 y 2) solo existen para una persona DEMO: ninguna ruta los confunde con datos reales.
 // ---------------------------------------------------------------------------
 const DEMO_CLIENT_ID = 990000001;
+const DEMO_SPACE_ID = 990000002; // el espacio de mentiras (lote 2): «Familia Pérez», con tres personas inventadas y una tarjeta de evento
 const MAX_STATES = 400; // demos vivas con algo recordado (tope de memoria)
 
 const TXT = {
@@ -16,12 +17,16 @@ const TXT = {
         m1: '¿Tienen estacionamiento?', m2: 'Sí, atrás del edificio. La entrada es por la calle Puerto.', m3: 'Te esperamos mañana a las 10:30 para tu limpieza.',
         a1t: 'Horario especial del sábado', a1: 'Este sábado la clínica cierra a las 2:00 p. m. El lunes abrimos con horario normal.\n\nSi tienes una cita ese día, escríbenos en tu chat para cambiarla.',
         a2t: 'Cerrado por mantenimiento', a2: 'Hicimos mejoras en la sala de espera. Ya está abierta de nuevo con horario normal.',
+        spName: 'Familia Pérez (ejemplo)', s1: '¿Quién lleva el postre?', s2: 'Yo llevo el flan.', s3: 'Yo llevo las sillas y el hielo.', s4: 'Les llevo ponche.', s5: 'Ya agregué la cena a mi Calendario.', evTitle: 'Cena de Navidad',
+        ana: 'Ana', luis: 'Luis', rosa: 'Tía Rosa',
     },
     en: {
         name: 'Clínica Sonrisa Norte', shortName: 'Sonrisa Norte', giro: { es: 'Clínica dental', en: 'Dental clinic' }, by: 'Lorena',
         m1: 'Do you have parking?', m2: 'Yes, behind the building. The entrance is on Puerto street.', m3: 'We are waiting for you tomorrow at 10:30 for your cleaning.',
         a1t: 'Special Saturday hours', a1: 'This Saturday the clinic closes at 2:00 p.m. On Monday we open with our normal hours.\n\nIf you have an appointment that day, write to us in your chat to change it.',
         a2t: 'Closed for maintenance', a2: 'We improved the waiting room. It is open again with normal hours.',
+        spName: 'Pérez family (example)', s1: 'Who brings dessert?', s2: 'I bring the flan.', s3: 'I bring the chairs and the ice.', s4: 'I bring punch.', s5: 'I added the dinner to my Calendar.', evTitle: 'Christmas dinner',
+        ana: 'Ana', luis: 'Luis', rosa: 'Aunt Rosa',
     },
 };
 const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -58,11 +63,31 @@ module.exports = function createConnectDemo() {
     }
     const pending = (person) => annRows('es', person.id).filter((a) => !a.enteradoAt).length;
     const unreadMessages = (person) => (stateOf(person.id).opened ? 0 : 1);
+    // El espacio de mentiras: cinco mensajes (uno mío y una tarjeta de evento) que cuentan una cena; nadie escribe de verdad. Los días se calculan al pedirlo (siempre «en tres días»)
+    const isDemoSpace = (spaceId) => Number(spaceId) === DEMO_SPACE_ID;
+    const spaceMessages = (lang, now = Date.now()) => {
+        const x = tx(lang);
+        const day = new Date(now + 3 * 86400000).toISOString().slice(0, 10);
+        return [
+            { id: 1, mine: false, by: x.ana, anonymous: false, text: x.s1, at: iso(now - 190 * 60000), card: null },
+            { id: 2, mine: true, by: '', anonymous: false, text: x.s2, at: iso(now - 185 * 60000), card: null, tick: 'seen' },
+            { id: 3, mine: false, by: x.luis, anonymous: false, text: x.s3, at: iso(now - 170 * 60000), card: null },
+            { id: 4, mine: false, by: x.rosa, anonymous: false, text: x.s4, at: iso(now - 150 * 60000), card: null },
+            { id: 5, mine: false, by: x.ana, anonymous: false, text: '', at: iso(now - 140 * 60000), card: { kind: 'event', id: 1, title: x.evTitle, day, endDay: '', startTime: '20:00', endTime: '23:00', allDay: false } },
+        ];
+    };
+    const spaceRow = (lang, now = Date.now()) => {
+        const x = tx(lang); const last = spaceMessages(lang, now).pop();
+        return { spaceId: DEMO_SPACE_ID, name: x.spName, members: 4, unread: 0, level: '', at: last.at, last: { mine: false, by: x.ana, text: '', card: 'event', cardTitle: x.evTitle, at: last.at } };
+    };
 
     return {
         DEMO_CLIENT_ID, isDemoClient,
         business,
+        isDemoSpace, DEMO_SPACE_ID,
         unread: (person) => unreadMessages(person) + pending(person),
+        spaceInbox: (person, lang) => ({ spaces: [spaceRow(lang)] }),
+        space: (person, lang) => ({ space: { id: DEMO_SPACE_ID, name: tx(lang).spName, members: 4 }, messages: spaceMessages(lang), hasMore: false, notify: { level: 'name', custom: false }, receipts: true }),
         inbox(person, lang) {
             const last = messages(lang).pop();
             const rows = annRows(lang, person.id);
@@ -88,3 +113,4 @@ module.exports = function createConnectDemo() {
     };
 };
 module.exports.DEMO_CLIENT_ID = DEMO_CLIENT_ID;
+module.exports.DEMO_SPACE_ID = DEMO_SPACE_ID;

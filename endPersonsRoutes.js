@@ -22,7 +22,7 @@ const MESSAGES = {
 };
 
 module.exports = function registerEndPersonsRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endTrain, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endPhrases, endUpdates, endTips, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
+    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endCalendar, endTrain, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endPhrases, endUpdates, endTips, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
     // Actividad (Daniel, 2026-12-14): anota los cambios de la cuenta (PIN, sesiones, foto, ícono, celular, negocios quitados) en ec_person_events. Nunca lanza ni cambia lo que responde la ruta.
     const logAct = endActivity ? endActivity.logEvent : () => false;
 
@@ -243,7 +243,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     // Consejos (Daniel, 2026-12-20; desde 2026-12-21 con su mes de prueba y su contrato): los consejos que escribe SGN; sus rutas /api/public/mi/tips/* viven en endTipsRoutes.js (sin acceso solo sirven el anzuelo de Inicio, «Descargar mis datos» y «Borrar mis datos»)
     tipsRoutes = endTips ? require('./endTipsRoutes')(app, { rateLimit, endPersons: store, endTips, access: endUmbral, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Conecta (Daniel, 2026-12-19), pieza 1: la conversación de la persona con un negocio donde ya es cliente; sus rutas /api/public/mi/connect/* viven en endConnectRoutes.js (NACE APAGADO: mientras su interruptor global esté cerrado todo contesta 403 CONN_OFF)
-    const connectRoutes = endConnect ? require('./endConnectRoutes')(app, { rateLimit, endPersons: store, endConnect, access: endUmbral, ecApi, withPerson, secure, pageLimiter }) : null;
+    const connectRoutes = endConnect ? require('./endConnectRoutes')(app, { rateLimit, endPersons: store, endConnect, endConnectSpace, spaceInfo: spaceRoutes ? spaceRoutes.info : null, access: endUmbral, ecApi, withPerson, secure, pageLimiter }) : null;
     // Calendario (Daniel, 2026-12-18): el noveno servicio de UMBRAL; sus rutas /api/public/mi/calendar/* viven en endCalendarRoutes.js (usan la misma sesión de persona; sus capas leen de los demás servicios solo lo de ESTA persona)
     let activityApi = null; // la pestaña «Actividad» se arma más abajo; el Calendario la pide con una función porque sus rutas se registran antes
     const calendarRoutes = endCalendar ? require('./endCalendarRoutes')(app, { rateLimit, endPersons: store, endCalendar, access: endUmbral, activity: () => activityApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;

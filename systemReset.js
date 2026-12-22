@@ -234,6 +234,11 @@ const TABLES = {
     ec_conn_announcements: { action: WIPE, group: 'captures' },
     ec_conn_ann_recipients: { action: WIPE, group: 'captures' },
     ec_conn_prefs: { action: WIPE, group: 'captures' },
+    // Mi cartera · Conecta (2026-12-21, piezas 4 y 5, lote 2): los mensajes de los espacios (texto y resumen de tarjeta cifrados), hasta dónde leyó cada persona, cuánto dice el aviso de cada espacio y «Mostrar cuándo leí»; son capturas de las PERSONAS y se van con ellas
+    ec_conn_space_messages: { action: WIPE, group: 'captures' },
+    ec_conn_space_reads: { action: WIPE, group: 'captures' },
+    ec_conn_space_prefs: { action: WIPE, group: 'captures' },
+    ec_conn_person_prefs: { action: WIPE, group: 'captures' },
     // Mi cartera · Calendario (2026-12-18): los eventos propios de las PERSONAS se van con ellas (lo que el Calendario junta de otros servicios no se guarda aquí).
     ec_cal_events: { action: WIPE, group: 'captures' },
     // Mi cartera · Capacitación (2026-12-21): los planes, las capacitaciones, a quién se le dio cada plan, el avance de cada persona y los bloqueos son de las PERSONAS: se van con ellas.
