@@ -5,12 +5,14 @@
 // ni qué dijeron.
 // Pieza 2 (2026-12-21): además, el TOPE de comunicados por mes y por negocio (PUT /api/admin/connect/ann-cap; sin cifra de fábrica: lo define SGN) y la columna «Comunicados» del total por mes.
 // Datos: GET /api/admin/connect y PUT /api/admin/connect/switch (server.js → endConnectAdmin.js); historial en /api/admin/saas-table-changes/conecta-mi-cartera.
+// Lote 3 (2026-12-22): además, la tabla de REPORTES de «Bloquear y reportar» (GET /api/admin/connect/reports; PUT .../reports/:id para marcar atendido): fecha, negocio, motivo y la nota; NUNCA quién reportó. Historial en /api/admin/saas-table-changes/conecta-reportes.
 // Cada botón sin su hoja del árbol se ve BLOQUEADO (no oculto) y el servidor lo rechaza igual. Shell comes from Dashboard.js.
 // ---------------------------------------------------------------------------
 // Envuelto en una función: Dashboard.js ya declara globales como t, y chocarían con los de esta pantalla.
 (function () {
 const API = '/api/admin/connect';
 const TABLE_KEY = 'conecta-mi-cartera';
+const REPORTS_KEY = 'conecta-reportes';
 const SYSTEM_COLUMN_KEYS = [
     'colSysEmpresa', 'colSysArea', 'colSysModulo', 'colSysPantalla', 'colSysCentroCostos',
     'colSysFecha', 'colSysDiaNum', 'colSysDiaTexto', 'colSysMesNum', 'colSysMesTexto',
@@ -25,7 +27,8 @@ const t = (key, params) => {
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX');
-const state = { enabled: false, annCap: null, keyReady: true, keyState: 'ok', can: {}, total: {}, months: [], loaded: false };
+const state = { enabled: false, annCap: null, keyReady: true, keyState: 'ok', can: {}, total: {}, months: [], loaded: false, reports: [], repCounts: { total: 0, open: 0 }, repLoaded: false };
+const REP_SEARCH = ['date', 'business', 'reason', 'note', 'status'];
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -82,6 +85,11 @@ async function load() {
         showError(explain(err));
         return false;
     }
+    try { // los reportes: si algo falla aquí no se cae el resto de la pantalla
+        const rep = await call('GET', `${API}/reports`);
+        state.reports = rep.reports || []; state.repCounts = rep.counts || { total: 0, open: 0 }; state.repLoaded = true;
+        if (rep.can) state.can.handle = !!rep.can.handle;
+    } catch (err) { state.repLoaded = false; }
     return true;
 }
 
@@ -172,7 +180,9 @@ function cell(col, value, extraClass) {
 // Las 13 columnas de Control Interno: de SGN (los totales valen para todos), la pantalla y el primer día del mes que resume la fila.
 function systemCells(month) {
     const m = /^(\d{4})-(\d{2})$/.exec(month || '');
-    const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, 1) : new Date(NaN);
+    return systemCellsOf(m ? new Date(Number(m[1]), Number(m[2]) - 1, 1) : new Date(NaN));
+}
+function systemCellsOf(d) {
     const pad = (n) => String(n).padStart(2, '0');
     const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const days = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
@@ -212,7 +222,7 @@ function buildRow(r) {
     );
     return tr;
 }
-function getTbody() { return document.querySelector(`[data-table-id="${TABLE_KEY}"] table.data-table`).tBodies[0]; }
+function getTbody(key) { return document.querySelector(`[data-table-id="${key || TABLE_KEY}"] table.data-table`).tBodies[0]; }
 function ensureEmptyState(tbody) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
@@ -235,12 +245,77 @@ function renderTable() {
 }
 function applyFilters() {
     const text = ($('filter-search-text')?.value || '').trim().toLowerCase();
-    getTbody().querySelectorAll('tr').forEach((tr) => {
-        if (tr.querySelector('td.data-table-empty-cell')) return;
-        if (!text) { tr.hidden = false; return; }
-        const haystack = SEARCH_COLUMNS.map((col) => tr.querySelector(`[data-col="${col}"]`)?.textContent?.toLowerCase() || '').join(' ');
-        tr.hidden = !SearchSyntax.matches('contains', text, haystack);
+    [[TABLE_KEY, SEARCH_COLUMNS], [REPORTS_KEY, REP_SEARCH]].forEach(([key, cols]) => {
+        getTbody(key).querySelectorAll('tr').forEach((tr) => {
+            if (tr.querySelector('td.data-table-empty-cell')) return;
+            if (!text) { tr.hidden = false; return; }
+            const haystack = cols.map((col) => tr.querySelector(`[data-col="${col}"]`)?.textContent?.toLowerCase() || '').join(' ');
+            tr.hidden = !SearchSyntax.matches('contains', text, haystack);
+        });
     });
+}
+// ---- los reportes de «Bloquear y reportar» (sin quién los mandó) ----
+const REASONS = ['spam', 'unknown', 'inappropriate', 'other'];
+const reasonText = (r) => (REASONS.includes(r) ? t(`admin.connectRepReason_${r}`) : String(r || ''));
+const stamp = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? null : d; };
+const repSystemCells = (iso) => systemCellsOf(stamp(iso) || new Date(NaN));
+function repActionsCell(r) {
+    const td = document.createElement('td');
+    td.dataset.col = 'actions'; td.className = 'admin-table-actions';
+    const mark = document.createElement('button');
+    mark.type = 'button'; mark.className = 'admin-icon-btn';
+    mark.setAttribute('data-help-key', 'connect_rep_mark');
+    const label = t(r.handled ? 'admin.connectRepUnmark' : 'admin.connectRepMark');
+    mark.setAttribute('aria-label', label); mark.title = state.can.handle ? label : noLeafTitle();
+    mark.innerHTML = `<i class="bx ${r.handled ? 'bx-undo' : 'bx-check-circle'}" aria-hidden="true"></i>`;
+    mark.disabled = !state.can.handle;
+    mark.addEventListener('click', () => toggleHandled(r));
+    const history = document.createElement('button');
+    history.type = 'button'; history.className = 'admin-icon-btn';
+    history.setAttribute('data-help-key', 'changeHistory'); history.setAttribute('aria-label', t('main.solHistory')); history.title = t('main.solHistory');
+    history.innerHTML = '<i class="bx bx-history" aria-hidden="true"></i>';
+    history.addEventListener('click', () => Dashboard.openChangeHistoryWithRows(t('main.changeHistoryTitleRecord'), Dashboard.saasTableChangesLoader(REPORTS_KEY, String(r.id))));
+    td.append(mark, history);
+    return td;
+}
+function buildRepRow(r) {
+    const tr = document.createElement('tr');
+    tr.dataset.recordId = String(r.id);
+    tr.append(
+        ...repSystemCells(r.at),
+        cell('date', stamp(r.at) ? stamp(r.at).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }) : r.at),
+        cell('business', r.businessName), cell('reason', reasonText(r.reason)), cell('note', r.note),
+        cell('status', t(r.handled ? 'admin.connectRepHandled' : 'admin.connectRepPending')),
+        repActionsCell(r),
+    );
+    return tr;
+}
+function renderReports() {
+    const tbody = getTbody(REPORTS_KEY);
+    tbody.innerHTML = '';
+    $('lr-rep-sum').textContent = state.repLoaded ? t('admin.connectRepSum', { open: state.repCounts.open || 0, total: state.repCounts.total || 0 }) : '';
+    if (!state.reports.length) {
+        const tr = document.createElement('tr'); const td = document.createElement('td');
+        td.className = 'data-table-empty-cell'; td.colSpan = document.querySelectorAll(`[data-table-id="${REPORTS_KEY}"] table.data-table thead th`).length;
+        const inner = document.createElement('div'); inner.className = 'data-table-empty-inner'; inner.textContent = Dashboard.t('main.emptyStateText');
+        td.appendChild(inner); tr.appendChild(td); tbody.appendChild(tr);
+        return;
+    }
+    const fragment = document.createDocumentFragment();
+    state.reports.forEach((r) => fragment.appendChild(buildRepRow(r)));
+    tbody.appendChild(fragment);
+}
+async function toggleHandled(r) {
+    if (!state.can.handle) return;
+    try {
+        const out = await call('PUT', `${API}/reports/${r.id}`, { handled: !r.handled });
+        const i = state.reports.findIndex((x) => x.id === r.id);
+        if (i >= 0 && out.report) state.reports[i] = out.report;
+        state.repCounts = out.counts || state.repCounts;
+        showError('');
+        renderReports(); applyFilters();
+        Dashboard.showToast(t('admin.connectRepSaved'), 'success');
+    } catch (err) { showError(explain(err)); }
 }
 function renderAll() {
     renderKey();
@@ -248,9 +323,11 @@ function renderAll() {
     renderCap();
     renderTotals();
     renderTable();
+    renderReports();
     applyFilters();
 }
 Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboard.saasTableChangesLoader(TABLE_KEY));
+Dashboard.registerSaasTableHistory(REPORTS_KEY, 'main.changeHistoryTitle', Dashboard.saasTableChangesLoader(REPORTS_KEY));
 
 function wire() {
     $('lr-switch-btn').addEventListener('click', toggleSwitch);

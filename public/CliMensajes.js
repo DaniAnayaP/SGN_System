@@ -105,6 +105,7 @@ function listItem(th) {
     const main = document.createElement('span'); main.className = 'cmsg-item-main';
     const top = document.createElement('span'); top.className = 'cmsg-item-top';
     const name = document.createElement('strong'); name.className = 'cmsg-item-name'; name.textContent = nameOf(th);
+    if (th.blocked) { name.title = t('main.cliMsgBlockedTag'); name.textContent = `${nameOf(th)} · ${t('main.cliMsgBlockedTag')}`; }
     const time = document.createElement('span'); time.className = 'cmsg-item-time'; time.textContent = listStamp(th.last ? th.last.at : th.at);
     top.append(name, time);
     const phone = document.createElement('span'); phone.className = 'cmsg-item-phone'; phone.textContent = th.phone || '';
@@ -310,7 +311,8 @@ function autosize() {
     ta.style.height = `${Math.min(ta.scrollHeight + (ta.offsetHeight - ta.clientHeight), 160)}px`; // + los bordes, para que no salga una barra de más
 }
 function syncComposer() {
-    const can = !!st.ab.canReply;
+    const blocked = !!(st.thread && st.thread.blocked); // lote 3: la persona ya no recibe mensajes por Conecta (no se dice quién ni por qué)
+    const can = !!st.ab.canReply && !blocked;
     const ta = $('cmsg-text'); const send = $('cmsg-send');
     const text = ta.value; const n = charCount(text); const max = st.limits.text;
     ta.disabled = !can;
@@ -319,11 +321,12 @@ function syncComposer() {
     count.textContent = `${n}/${max}`;
     count.classList.toggle('cmsg-count-warn', n >= max * 0.9 && n <= max);
     count.classList.toggle('cmsg-count-over', n > max);
-    $('cmsg-locked-note').hidden = can;
+    $('cmsg-locked-note').hidden = !!st.ab.canReply;
+    $('cmsg-blocked-note').hidden = !blocked;
     send.disabled = !can || st.sending || !text.trim() || n > max;
     send.classList.toggle('cmsg-send-locked', !can);
     send.querySelector('i').className = `bx ${can ? 'bx-send' : 'bx-lock-alt'}`;
-    send.title = can ? '' : t('main.cliMsgReplyLocked');
+    send.title = can ? '' : t(blocked ? 'main.cliMsgBlockedNote' : 'main.cliMsgReplyLocked');
 }
 async function send() {
     if (st.sending || !st.ab.canReply || !st.selectedId) return;
@@ -349,6 +352,7 @@ async function send() {
         const gate = gateOf(err);
         if (gate && gate !== 'locked') showGate(gate);
         else if (err && err.body && err.body.code === 'CONN_NOT_FOUND') { showError(errText(err)); st.pending.delete(id); await refresh(); }
+        else if (err && err.body && err.body.code === 'CONN_PERSON_BLOCKED') { showError(errText(err)); st.pending.delete(id); if (st.thread) st.thread.blocked = true; const th = threadOf(id); if (th) th.blocked = true; renderList(true); }
         else showError(errText(err)); // el texto se queda en la caja para intentarlo otra vez
         if (isNetworkError(err)) setOffline(true);
     } finally {
