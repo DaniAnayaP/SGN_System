@@ -22,6 +22,9 @@ module.exports = function registerEndCalendarRoutes(app, deps) {
     const bad = (res, code, status = 400, extra = {}) => res.status(status).json({ code, ...extra });
     const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
     const personId = (req) => req.mi.person.id;
+    // Lectura ESTRICTA de la zona y del «hoy» (las rutas nuevas de 2026-12-22 rechazan lo raro en vez de adivinar): sin valor = 0 / hoy del servidor; con valor raro = null
+    const strictTz = (raw) => { if (raw === undefined || raw === '') return 0; const n = /^-?\d{1,4}$/.test(String(raw)) ? Number(raw) : NaN; return Number.isInteger(n) && n >= -840 && n <= 840 ? n : null; };
+    const strictToday = (raw) => { if (raw === undefined || raw === '') return notesLib.readToday(''); return notesLib.readDay(raw) || null; };
     const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
 
     const open = (person) => (access ? access.can(person.id, 'calendar') : false);
@@ -92,7 +95,7 @@ module.exports = function registerEndCalendarRoutes(app, deps) {
         if (!key || !day) return bad(res, 'RANGE');
         const a = typeof activity === 'function' ? activity() : null;
         if (!a || !a.store || !a.eventsBetween) return bad(res, 'NOT_FOUND', 404);
-        const tz = cal.readTz(req.query.tz);
+        const tz = strictTz(req.query.tz); if (tz === null) return bad(res, 'RANGE');
         const lo = Date.parse(`${day}T00:00:00Z`) + tz * 60000; const hi = lo + 86400000; // el día local de la persona, en UTC
         const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
         let card = null; let steps = [];
@@ -112,7 +115,7 @@ module.exports = function registerEndCalendarRoutes(app, deps) {
         res.set('Cache-Control', 'no-store');
         const person = req.mi.person; const year = /^\d{4}$/.test(String(req.query.year || '')) ? Number(req.query.year) : 0;
         if (year < 2000 || year > 2100) return bad(res, 'RANGE');
-        const today = notesLib.readToday(req.query.today); const tz = cal.readTz(req.query.tz);
+        const today = strictToday(req.query.today); const tz = strictTz(req.query.tz); if (!today || tz === null) return bad(res, 'RANGE');
         const allowed = layersOf(person);
         const act = allowed.includes('activity') ? activityItems(person, { from: `${year}-01-01`, to: `${year}-12-31` }, today, tz, YEAR_ACTIVITY_CAP) : [];
         const out = db.yearCounts(personId(req), { year, today, tz, layers: allowed, activity: act });
