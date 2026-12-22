@@ -3216,6 +3216,7 @@
             { "id": "colCalLaboratorio", "labelKey": "main.colCalLaboratorio", "permissionOnly": true },
             { "id": "colCalResultado", "labelKey": "main.colCalResultado", "permissionOnly": true },
             { "id": "colCalObservaciones", "labelKey": "main.colCalObservaciones", "permissionOnly": true },
+            { "id": "colCalPuntos", "labelKey": "main.colCalPuntos", "permissionOnly": true },
             { "id": "colCalArchivo", "labelKey": "main.colCalArchivo", "permissionOnly": true },
             {
               "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,

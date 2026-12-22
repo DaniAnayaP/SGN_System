@@ -4,6 +4,8 @@
 //     las fechas de calibración y de vencimiento y el resultado), con buscador (la sintaxis de siempre: $ antes, @ después, la coma separa) y el vínculo «N certificados» que deja ver solo los de ese activo;
 //   · Detalle de un certificado: todos sus datos, el archivo (foto o PDF) y, si la cuenta puede, corregir los datos (se manda solo lo que cambió; los avisos «pendiente de autorización» y «sin permiso» son los de la Web);
 //   · «+ Nueva calibración»: el activo (de los que llevan calibración), el certificado, el laboratorio, las fechas (el vencimiento se propone con la vigencia del modelo), el resultado, las observaciones y el archivo.
+//   · «Puntos medidos» (2026-12-23): en el detalle, los puntos que midió el laboratorio (valor patrón, valor leído, diferencia y tolerancia declarada ±, con «Dentro / Fuera» en icono y palabra). Quien tiene permiso en la columna
+//     los agrega (Ver y operar), corrige o quita (Modificar); solo se compara con la tolerancia declarada: no cambia el resultado del certificado. Sin señal se guardan en la cola y se ven como «En tu celular».
 // Trabaja SIN señal: la última lista se guarda en el celular (por empresa) y lo que se guarde sin señal —un certificado nuevo o un cambio— queda en la cola de AppOfflineSync.js («En tu celular») y se envía solo al
 // volver la conexión. Subir o cambiar el archivo del certificado es lo único que necesita señal (un archivo no se puede dejar en la cola). El estado de cada certificado se calcula aquí con el día de quien mira.
 // ---------------------------------------------------------------------------
@@ -164,6 +166,10 @@ let editDraft = null;
 let listScroll = 0;
 let siteBlocked = false;
 let fileBusy = false;         // se está subiendo un archivo desde el detalle
+let pointsLevel = 'none';     // lo que la cuenta puede hacer con los puntos medidos: 'none' | 'solo-ver' | 'ver-y-operar' | 'editar' (lo manda el servidor)
+let ptState = { calId: 0, status: 'idle', data: null }; // los puntos del certificado abierto: status 'idle' | 'loading' | 'online' | 'cached' | 'none' | 'forbidden'
+let ptDraft = { open: false, editId: 0, ref: '', referenceValue: '', measuredValue: '', tolerance: '', unit: '' }; // el formulario de un punto (ref = la referencia que evita duplicarlo al enviarse dos veces)
+let ptBusy = false;
 
 function isUnrestrictedClientAdmin() { return isClientAdmin && effectiveGrants.length === 0; }
 function hasCostCenterPermission(ccId) {
@@ -280,7 +286,7 @@ async function cacheSave() {
         const db = await cacheDb();
         const value = {
             clientId: currentUser ? (currentUser.clientId ?? null) : null, userId: currentUser ? (currentUser.sub ?? null) : null,
-            records, pickAssets, laboratories, resultOptions, canCreate, canReplaceFile, soonDays, costCenters, at: Date.now(),
+            records, pickAssets, laboratories, resultOptions, canCreate, canReplaceFile, pointsLevel, soonDays, costCenters, at: Date.now(),
         };
         await new Promise((resolve, reject) => {
             const tx = db.transaction('kv', 'readwrite');
@@ -322,6 +328,7 @@ async function loadData() {
             resultOptions = body.resultOptions || resultOptions;
             canCreate = !!body.canCreate;
             canReplaceFile = !!body.canReplaceFile;
+            pointsLevel = body.pointsLevel || 'none';
             soonDays = body.soonDays || soonDays;
             dataState = 'online';
             if (assetFilterId && !records.some((c) => c.assetId === assetFilterId)) assetFilterId = 0;
@@ -342,6 +349,7 @@ async function loadData() {
             const sameUser = (saved.userId ?? null) === (currentUser ? (currentUser.sub ?? null) : null);
             canCreate = sameUser && !!saved.canCreate;
             canReplaceFile = sameUser && !!saved.canReplaceFile;
+            pointsLevel = sameUser ? (saved.pointsLevel || 'none') : 'none';
             if (!costCenters.length && Array.isArray(saved.costCenters)) costCenters = saved.costCenters.filter((cc) => hasCostCenterPermission(cc.id));
             dataState = 'cached';
             return;
@@ -355,8 +363,12 @@ async function loadData() {
 // --- Lo que se mandó sin señal y sigue en la cola: los certificados nuevos se ven como «En tu celular» y los cambios se ven ya aplicados ----------------------------------------------------------
 const CREATE_URL = /\/api\/business\/calibrations$/;
 const PATCH_URL = /\/api\/business\/calibrations\/(\d+)$/;
+const POINT_URL = /\/api\/business\/calibrations\/(\d+)\/points(?:\/(\d+))?$/;
 let qCreates = [];            // certificados nuevos guardados sin señal: { ref, body, queuedAt }
 let qPatches = new Map();     // id del certificado -> sus cambios guardados sin señal (en orden): [{ body, queuedAt }]
+let qPointAdds = new Map();   // id del certificado -> sus puntos nuevos guardados sin señal: [{ ref, body }]
+let qPointPatches = new Map(); // id del punto -> sus correcciones guardadas sin señal (en orden): [{ body }]
+let qPointDeletes = new Set(); // ids de los puntos que se quitaron sin señal
 let queueMineCount = 0;
 async function readQueue() {
     try { return await sync().listOfflineQueue(); } catch { return []; }
@@ -366,10 +378,23 @@ async function refreshQueued() {
     const queue = await readQueue();
     qCreates = [];
     qPatches = new Map();
+    qPointAdds = new Map();
+    qPointPatches = new Map();
+    qPointDeletes = new Set();
+    let pointItems = 0;
     queue.forEach((item) => {
         if (!item.url || !item.method) return;
         const body = parseBody(item);
         if (!body) return;
+        const pointMatch = POINT_URL.exec(item.url);
+        if (pointMatch) {
+            const calId = Number(pointMatch[1]);
+            const pointId = pointMatch[2] ? Number(pointMatch[2]) : 0;
+            if (item.method === 'POST' && !pointId) { if (!qPointAdds.has(calId)) qPointAdds.set(calId, []); qPointAdds.get(calId).push({ ref: String(body.clientRef || ''), body }); pointItems += 1; }
+            else if (item.method === 'PATCH' && pointId) { if (!qPointPatches.has(pointId)) qPointPatches.set(pointId, []); qPointPatches.get(pointId).push({ body }); pointItems += 1; }
+            else if (item.method === 'DELETE' && pointId) { qPointDeletes.add(pointId); pointItems += 1; }
+            return;
+        }
         if (item.method === 'POST' && CREATE_URL.test(item.url) && typeof item.recordKey === 'string' && item.recordKey.startsWith(`${RECORD_PREFIX}-new:`)) {
             qCreates.push({ ref: item.recordKey.slice(`${RECORD_PREFIX}-new:`.length), body, queuedAt: item.queuedAt });
         } else if (item.method === 'PATCH' && PATCH_URL.test(item.url)) {
@@ -378,7 +403,7 @@ async function refreshQueued() {
             qPatches.get(id).push({ body, queuedAt: item.queuedAt });
         }
     });
-    queueMineCount = qCreates.length + [...qPatches.values()].reduce((n, list) => n + list.length, 0);
+    queueMineCount = qCreates.length + [...qPatches.values()].reduce((n, list) => n + list.length, 0) + pointItems;
 }
 // AppOfflineSync avisa cada 30 s aunque nada haya cambiado: solo se vuelve a dibujar si cambió lo que esta pantalla tenía en la cola, y nunca mientras se escribe (se perdería lo escrito).
 document.addEventListener('sgn:offline-queue-changed', async () => {
@@ -387,7 +412,7 @@ document.addEventListener('sgn:offline-queue-changed', async () => {
     if (before === queueMineCount) return;
     // al reconectar la cola se vacía: se vuelve a pedir la lista para ver lo enviado ya con su número
     if (queueMineCount < before && navigator.onLine) await loadData();
-    if (view === 'list' || (view === 'detail' && !editing && !fileBusy)) render();
+    if (view === 'list' || (view === 'detail' && !editing && !fileBusy && !ptDraft.open)) render();
 });
 document.addEventListener('sgn:offline-rejected', () => { if (view === 'list') render(); });
 
@@ -580,6 +605,7 @@ function cardNode(c, noteHost, listEl) {
     }
     const pills = el('span', 'cal-app-pills');
     if (c.queued || c.localEdits) pills.appendChild(queuedPill());
+    if (pointsLevel !== 'none' && c.pointsCount) pills.appendChild(pointsPill(c));
     if (c.hasFile) {
         const fileIcon = el('span', 'cal-app-fileicon');
         fileIcon.setAttribute('aria-label', t('main.colCalArchivo'));
@@ -598,6 +624,8 @@ function openDetail(key) {
     openKey = key;
     editing = false;
     editDraft = null;
+    ptState = { calId: 0, status: 'idle', data: null };
+    ptDraft = { open: false, editId: 0, ref: '', referenceValue: '', measuredValue: '', tolerance: '', unit: '' };
     view = 'detail';
     render();
     setScroll(0);
@@ -660,6 +688,10 @@ function renderDetail() {
             render();
         });
         bodyEl.appendChild(editBtn);
+    }
+    if (server && pointsLevel !== 'none') {
+        bodyEl.appendChild(pointsCard(c));
+        if (ptState.calId !== c.id) ptLoad(c.id);
     }
     if (server) bodyEl.appendChild(fileCard(c));
     if (server) {
@@ -797,6 +829,323 @@ async function saveEdit(c, editable, saveBtn) {
     } catch {
         showToast(t('admin.saveError'));
         saveBtn.disabled = false;
+    }
+}
+
+// --- Puntos medidos del certificado --------------------------------------------------------------------------------------------------------------------------------
+// Los puntos del certificado abierto se piden al servidor (con señal) y se guardan en el celular (por empresa y por persona) para verlos sin señal. Agregar, corregir o quitar usa la cola de AppOfflineSync:
+// lo guardado sin señal se ve ya aplicado y marcado «En tu celular». El servidor vuelve a revisar el permiso de la columna y todos los números.
+const PT_MAX_DEFAULT = 50;
+const ptNumber = (n) => new Intl.NumberFormat(localeOf(), { maximumFractionDigits: 6, useGrouping: false }).format(n);
+function ptParse(text, allowNegative) {
+    const v = String(text || '').trim().replace(',', '.');
+    if (!/^-?\d{1,10}(\.\d{1,9})?$/.test(v)) return null;
+    if (!allowNegative && v.startsWith('-')) return null;
+    return v;
+}
+const ptRound = (n) => Math.round(n * 1e6) / 1e6;
+const ptInTolerance = (ref, meas, tol) => ptRound(Math.abs(Number(meas) - Number(ref))) <= ptRound(Number(tol));
+const ptCan = () => (ptState.data
+    ? { add: !!ptState.data.canAdd, change: !!ptState.data.canChange }
+    : { add: pointsLevel === 'ver-y-operar' || pointsLevel === 'editar', change: pointsLevel === 'editar' });
+function ptErrorText(result) {
+    const code = result && result.body && result.body.code;
+    if (code && t(`main.calPointErr_${code}`) !== `main.calPointErr_${code}`) return t(`main.calPointErr_${code}`);
+    return t('admin.saveError');
+}
+async function ptCacheSave(calId, data) {
+    try {
+        const db = await cacheDb();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction('kv', 'readwrite');
+            tx.objectStore('kv').put({ clientId: currentUser ? (currentUser.clientId ?? null) : null, userId: currentUser ? (currentUser.sub ?? null) : null, data, at: Date.now() }, `points:${calId}`);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    } catch { /* sin almacenamiento: se bajan otra vez la próxima */ }
+}
+async function ptCacheRead(calId) {
+    try {
+        const db = await cacheDb();
+        const saved = await new Promise((resolve, reject) => {
+            const req = db.transaction('kv', 'readonly').objectStore('kv').get(`points:${calId}`);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+        });
+        // lo guardado solo sirve si es de la misma empresa y de la misma persona (lo que cada una puede hacer lo decide su cuenta)
+        if (saved && (saved.clientId ?? null) === (currentUser ? (currentUser.clientId ?? null) : null) && (saved.userId ?? null) === (currentUser ? (currentUser.sub ?? null) : null)) return saved.data;
+    } catch { /* sin datos guardados */ }
+    return null;
+}
+function ptAfterLoad(calId) {
+    if (view !== 'detail' || ptState.calId !== calId || ptDraft.open) return;
+    const y = getScroll();
+    render();
+    setScroll(y);
+}
+async function ptLoad(calId) {
+    ptState = { calId, status: 'loading', data: null };
+    try {
+        const res = await fetch(apiUrl(`${API}/${calId}/points`), { credentials: 'include' });
+        if (res.status === 401) { window.location.replace('Login.html'); return; }
+        if (res.ok) {
+            const data = await res.json();
+            if (ptState.calId !== calId) return; // ya se abrió otro certificado
+            ptState = { calId, status: 'online', data };
+            ptSyncCounts(calId, data.points || []);
+            ptCacheSave(calId, data);
+            ptAfterLoad(calId);
+            return;
+        }
+        if (res.status === 403 || res.status === 404) { if (ptState.calId === calId) { ptState = { calId, status: 'forbidden', data: null }; ptAfterLoad(calId); } return; }
+    } catch { /* sin señal: se usa lo guardado */ }
+    const saved = await ptCacheRead(calId);
+    if (ptState.calId !== calId) return;
+    ptState = saved ? { calId, status: 'cached', data: saved } : { calId, status: 'none', data: null };
+    ptAfterLoad(calId);
+}
+// El conteo de la lista se pone al día con lo que se acaba de ver o guardar.
+function ptSyncCounts(calId, points) {
+    const rec = records.find((r) => r.id === calId);
+    if (!rec) return;
+    rec.pointsCount = points.length;
+    rec.pointsOut = points.filter((p) => !p.inTolerance).length;
+    cacheSave();
+}
+const ptCountKey = (base, n) => (n === 1 ? `${base}1` : base);
+function pointsPill(c) {
+    const pill = el('span', 'cal-app-ptpill');
+    pill.setAttribute('data-help-key', 'appCalPointPill');
+    pill.setAttribute('aria-label', t('main.colCalPuntos'));
+    pill.innerHTML = '<i class="bx bx-list-check" aria-hidden="true"></i>';
+    pill.appendChild(el('span', '', t(ptCountKey('main.calPointsCount', c.pointsCount), { n: c.pointsCount })));
+    if (c.pointsOut) {
+        const out = el('span', 'cal-app-ptout');
+        out.innerHTML = '<i class="bx bx-x-circle" aria-hidden="true"></i>';
+        out.appendChild(el('span', '', t(ptCountKey('main.calPointsOut', c.pointsOut), { n: c.pointsOut })));
+        pill.appendChild(out);
+    }
+    return pill;
+}
+// Los puntos que se ven: los del servidor con lo guardado sin señal ya aplicado (correcciones, bajas y puntos nuevos), del patrón más bajo al más alto.
+function ptMerged(calId) {
+    const base = ptState.calId === calId && ptState.data ? (ptState.data.points || []) : [];
+    const list = [];
+    base.forEach((p) => {
+        if (qPointDeletes.has(p.id)) return;
+        const patches = qPointPatches.get(p.id) || [];
+        const q = { ...p, queued: patches.length > 0, key: `p:${p.id}` };
+        patches.forEach(({ body }) => {
+            if (body.referenceValue !== undefined) q.referenceValue = Number(body.referenceValue);
+            if (body.measuredValue !== undefined) q.measuredValue = Number(body.measuredValue);
+            if (body.tolerance !== undefined) q.tolerance = Number(body.tolerance);
+            if (body.unit !== undefined) q.unit = String(body.unit);
+        });
+        q.difference = ptRound(q.measuredValue - q.referenceValue);
+        q.inTolerance = ptInTolerance(q.referenceValue, q.measuredValue, q.tolerance);
+        list.push(q);
+    });
+    (qPointAdds.get(calId) || []).forEach(({ ref, body }) => {
+        const r = Number(body.referenceValue);
+        const m = Number(body.measuredValue);
+        const tol = Number(body.tolerance);
+        list.push({ id: null, key: `q:${ref}`, queued: true, referenceValue: r, measuredValue: m, tolerance: tol, unit: String(body.unit || ''), difference: ptRound(m - r), inTolerance: ptInTolerance(r, m, tol) });
+    });
+    return list.sort((a, b) => a.referenceValue - b.referenceValue);
+}
+function ptNewDraft(p) {
+    ptDraft = p
+        ? { open: true, editId: p.id, ref: '', referenceValue: ptNumber(p.referenceValue), measuredValue: ptNumber(p.measuredValue), tolerance: ptNumber(p.tolerance), unit: p.unit || '' }
+        : { open: true, editId: 0, ref: newRef(), referenceValue: '', measuredValue: '', tolerance: '', unit: ptState.data && (ptState.data.points || []).length ? (ptState.data.points[ptState.data.points.length - 1].unit || '') : '' };
+}
+function ptPreviewNode() {
+    const node = el('p', 'cal-app-ptpreview');
+    node.setAttribute('role', 'status');
+    const update = () => {
+        const ref = ptParse(ptDraft.referenceValue, true);
+        const meas = ptParse(ptDraft.measuredValue, true);
+        const tol = ptParse(ptDraft.tolerance, false);
+        node.className = 'cal-app-ptpreview';
+        node.textContent = '';
+        if (ref === null || meas === null || tol === null) { node.textContent = t('main.calPointsPreviewNeed'); return; }
+        const ok = ptInTolerance(ref, meas, tol);
+        node.classList.add(ok ? 'cal-pt-in' : 'cal-pt-out');
+        node.innerHTML = `<i class="bx ${ok ? 'bx-check-circle' : 'bx-x-circle'}" aria-hidden="true"></i>`;
+        node.appendChild(el('span', '', t(ok ? 'main.calPointsPreviewIn' : 'main.calPointsPreviewOut')));
+    };
+    update();
+    node.update = update;
+    return node;
+}
+function ptResultNode(ok) {
+    const span = el('span', `cal-pt-result ${ok ? 'cal-pt-in' : 'cal-pt-out'}`);
+    span.setAttribute('data-help-key', 'calPointsResult');
+    span.innerHTML = `<i class="bx ${ok ? 'bx-check-circle' : 'bx-x-circle'}" aria-hidden="true"></i>`;
+    span.appendChild(el('span', '', t(ok ? 'main.calPointIn' : 'main.calPointOut')));
+    return span;
+}
+function ptForm(c) {
+    const form = el('div', 'pm-app-card');
+    form.appendChild(el('h4', 'pm-app-title', t(ptDraft.editId ? 'main.calPointsEditTitle' : 'main.calPointsAddTitle')));
+    const preview = ptPreviewNode();
+    const grid = el('div', 'cal-app-ptform');
+    const field = (labelKey, key, max) => {
+        const input = el('input', 'pm-app-input');
+        input.type = 'text';
+        input.inputMode = key === 'unit' ? 'text' : 'decimal';
+        input.autocomplete = 'off';
+        input.maxLength = max;
+        input.value = ptDraft[key];
+        if (key === 'unit') input.placeholder = t('main.calPointsUnitHint');
+        input.addEventListener('input', () => { ptDraft[key] = input.value; preview.update(); });
+        grid.appendChild(fieldBlock(labelKey, 'appCalPointAdd', input));
+        return input;
+    };
+    const first = field('main.calPointsColRef', 'referenceValue', 22);
+    field('main.calPointsColMeas', 'measuredValue', 22);
+    field('main.calPointsColTol', 'tolerance', 22);
+    field('main.calPointsColUnit', 'unit', 12);
+    form.append(grid, preview);
+    const save = el('button', 'home-carga-new-btn pm-app-send');
+    save.type = 'button';
+    save.innerHTML = `<i class="bx bx-save" aria-hidden="true"></i><span>${esc(t(ptDraft.editId ? 'main.calPointsSaveBtn' : 'main.calPointsAddBtn'))}</span>`;
+    save.addEventListener('click', () => ptSave(c, save));
+    const cancel = el('button', 'home-carga-secondary-btn', t('admin.cancel'));
+    cancel.type = 'button';
+    cancel.addEventListener('click', () => { ptDraft = { ...ptDraft, open: false }; render(); });
+    form.append(save, cancel);
+    setTimeout(() => first.focus({ preventScroll: false }), 0);
+    return form;
+}
+function pointsCard(c) {
+    const card = el('div', 'pm-app-card');
+    card.setAttribute('data-help-key', 'appCalPoints');
+    card.setAttribute('aria-label', t('main.colCalPuntos'));
+    card.appendChild(el('h4', 'pm-app-title', t('main.colCalPuntos')));
+    if (ptState.status === 'loading' || ptState.status === 'idle') { card.appendChild(el('p', 'pm-app-note', '…')); return card; }
+    if (ptState.status === 'forbidden') { card.appendChild(el('p', 'pm-app-note', t('main.calPointErr_POINTS_FORBIDDEN'))); return card; }
+    if (ptState.status === 'none' && !(qPointAdds.get(c.id) || []).length) { card.appendChild(el('p', 'pm-app-note', t('home.calPointsNoData'))); return card; }
+    if (ptState.status === 'cached') card.appendChild(el('p', 'pm-app-note', t('home.calPointsOffline')));
+    const can = ptCan();
+    const max = (ptState.data && ptState.data.max) || PT_MAX_DEFAULT;
+    const points = ptMerged(c.id);
+    if (!points.length) card.appendChild(el('p', 'pm-app-note', t('main.calPointsEmpty')));
+    else if (points.some((p) => !p.inTolerance) && c.result !== 'out') card.appendChild(el('p', 'cal-app-ptwarn', t('main.calPointsMismatch', { result: resultLabel(c.result) })));
+    points.forEach((p, i) => {
+        const row = el('div', 'cal-app-point');
+        row.setAttribute('data-help-key', 'calPointsTable');
+        const top = el('div', 'cal-app-point-top');
+        top.appendChild(el('b', '', `${t('main.calPointsColNum')} ${i + 1}`));
+        const tags = el('span', 'cal-app-pills');
+        if (p.queued) tags.appendChild(queuedPill());
+        tags.appendChild(ptResultNode(p.inTolerance));
+        top.appendChild(tags);
+        row.appendChild(top);
+        const unit = p.unit ? ` ${p.unit}` : '';
+        const vals = el('div', 'cal-app-point-vals');
+        vals.append(
+            gridItem('main.calPointsColRef', 'calPointsAdd', `${ptNumber(p.referenceValue)}${unit}`),
+            gridItem('main.calPointsColMeas', 'calPointsAdd', `${ptNumber(p.measuredValue)}${unit}`),
+            gridItem('main.calPointsColDiff', 'calPointsTable', `${p.difference > 0 ? '+' : ''}${ptNumber(p.difference)}${unit}`),
+            gridItem('main.calPointsColTol', 'calPointsAdd', `± ${ptNumber(p.tolerance)}${unit}`),
+        );
+        row.appendChild(vals);
+        if (can.change && p.id) {
+            const actions = el('div', 'cal-app-point-actions');
+            const edit = el('button', '', '');
+            edit.type = 'button';
+            edit.setAttribute('data-help-key', 'calPointsEdit');
+            edit.innerHTML = `<i class="bx bx-edit-alt" aria-hidden="true"></i><span>${esc(t('main.calPointsEditBtn'))}</span>`;
+            edit.addEventListener('click', () => { ptNewDraft(p); render(); });
+            const del = el('button', '', '');
+            del.type = 'button';
+            del.setAttribute('data-help-key', 'calPointsDelete');
+            del.innerHTML = `<i class="bx bx-trash" aria-hidden="true"></i><span>${esc(t('main.calPointsDeleteBtn'))}</span>`;
+            del.addEventListener('click', () => ptRemove(c, p, del));
+            actions.append(edit, del);
+            row.appendChild(actions);
+        }
+        card.appendChild(row);
+    });
+    card.appendChild(el('p', 'pm-app-note', t('main.calPointsLegend')));
+    if (!can.add) card.appendChild(el('p', 'pm-app-note', t('main.calPointsReadOnly')));
+    else if (points.length >= max) card.appendChild(el('p', 'pm-app-note', t('main.calPointsMax', { n: max })));
+    else if (!ptDraft.open) {
+        const add = el('button', 'home-carga-secondary-btn');
+        add.type = 'button';
+        add.setAttribute('data-help-key', 'appCalPointAdd');
+        add.innerHTML = `<i class="bx bx-plus" aria-hidden="true"></i> <span>${esc(t('main.calPointsAddBtn'))}</span>`;
+        add.addEventListener('click', () => { ptNewDraft(null); render(); });
+        card.appendChild(add);
+    }
+    if (ptDraft.open) card.appendChild(ptForm(c));
+    return card;
+}
+// Lo que contesta el servidor (o la cola) al agregar, corregir o quitar un punto.
+function ptDone(c, result, savedKey) {
+    if (result.queued) {
+        refreshQueued().then(() => { ptDraft = { ...ptDraft, open: false }; showToast(t('home.calPointsSavedOffline')); render(); });
+        return true;
+    }
+    const data = result.body || {};
+    if (!result.ok) {
+        showToast(ptErrorText(result));
+        if (result.status === 404) { ptDraft = { ...ptDraft, open: false }; ptLoad(c.id); }
+        return false;
+    }
+    ptState = { calId: c.id, status: 'online', data };
+    ptSyncCounts(c.id, data.points || []);
+    ptCacheSave(c.id, data);
+    ptDraft = { ...ptDraft, open: false };
+    showToast(t(savedKey));
+    render();
+    return true;
+}
+async function ptSave(c, saveBtn) {
+    if (ptBusy) return;
+    const ref = ptParse(ptDraft.referenceValue, true);
+    const meas = ptParse(ptDraft.measuredValue, true);
+    const tol = ptParse(ptDraft.tolerance, false);
+    const unit = String(ptDraft.unit || '').trim();
+    const code = ref === null ? 'POINT_REF' : (meas === null ? 'POINT_MEAS' : (tol === null ? 'POINT_TOL' : (unit.length > 12 ? 'POINT_UNIT' : '')));
+    if (code) { showToast(t(`main.calPointErr_${code}`)); return; }
+    const body = { referenceValue: ref, measuredValue: meas, tolerance: tol, unit };
+    const editId = ptDraft.editId;
+    if (!editId) body.clientRef = ptDraft.ref;
+    const description = `${t('menu.opCentroDistCalibraciones')} · ${c.assetCode} · ${c.certificateNumber} · ${t('main.colCalPuntos')}`;
+    ptBusy = true;
+    saveBtn.disabled = true;
+    try {
+        const result = await sync().offlineAwareFetch(
+            `${API}/${c.id}/points${editId ? `/${editId}` : ''}`,
+            { method: editId ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(body) },
+            description, `${RECORD_PREFIX}-points:${c.id}`, null, { rejectable: true },
+        );
+        if (!ptDone(c, result, 'main.calPointsSaved')) saveBtn.disabled = false;
+    } catch {
+        showToast(t('admin.saveError'));
+        saveBtn.disabled = false;
+    } finally {
+        ptBusy = false;
+    }
+}
+async function ptRemove(c, p, btn) {
+    if (ptBusy || !p.id) return;
+    if (!window.confirm(t('main.calPointsDeleteConfirm'))) return;
+    const description = `${t('menu.opCentroDistCalibraciones')} · ${c.assetCode} · ${c.certificateNumber} · ${t('main.colCalPuntos')}`;
+    ptBusy = true;
+    btn.disabled = true;
+    try {
+        const result = await sync().offlineAwareFetch(
+            `${API}/${c.id}/points/${p.id}`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, credentials: 'include' },
+            description, `${RECORD_PREFIX}-points:${c.id}`, null, { rejectable: true },
+        );
+        if (!ptDone(c, result, 'main.calPointsRemoved')) btn.disabled = false;
+    } catch {
+        showToast(t('admin.saveError'));
+        btn.disabled = false;
+    } finally {
+        ptBusy = false;
     }
 }
 
@@ -1167,10 +1516,12 @@ document.getElementById('carga-back').addEventListener('click', () => {
     if (view === 'list') { window.location.href = 'AppInicio.html'; return; }
     if (view === 'new' && draftDirty() && !window.confirm(t('home.calDiscard'))) return;
     if (view === 'detail' && editing && !window.confirm(t('home.calDiscardEdit'))) return;
+    if (view === 'detail' && ptDraft.open && (ptDraft.referenceValue || ptDraft.measuredValue || ptDraft.tolerance) && !window.confirm(t('home.calDiscard'))) return;
     draft = null;
     editing = false;
     editDraft = null;
     fileBusy = false;
+    ptDraft = { open: false, editId: 0, ref: '', referenceValue: '', measuredValue: '', tolerance: '', unit: '' };
     view = 'list';
     render();
 });

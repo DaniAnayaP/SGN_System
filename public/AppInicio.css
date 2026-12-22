@@ -2498,6 +2498,24 @@ button.pm-app-pill-btn i{ font-size: 0.9rem; }
 .cal-app-filepreview{ display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem; border: 1px solid var(--home-border); border-radius: 0.7rem; background: var(--home-bg); }
 .cal-app-filepreview img{ width: 4rem; height: 4rem; flex: none; object-fit: cover; border-radius: 0.5rem; }
 .cal-app-filepreview > i{ flex: none; font-size: 2.2rem; color: #d9604c; }
+/* Calibraciones (App) > Puntos medidos (2026-12-23): la píldora de la lista y la tarjeta del detalle; «dentro / fuera» siempre con icono y palabra */
+.cal-app-ptpill{ display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.66rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 999px; border: 1px solid var(--home-border); color: var(--home-text-secondary); white-space: nowrap; }
+.cal-app-ptpill .cal-app-ptout{ display: inline-flex; align-items: center; gap: 0.15rem; color: color-mix(in srgb, #c0392b 80%, var(--home-text-primary)); }
+.cal-app-point{ display: flex; flex-direction: column; gap: 0.3rem; padding: 0.6rem 0; border-top: 1px solid var(--home-divider); }
+.cal-app-point:first-of-type{ border-top: 0; }
+.cal-app-point-top{ display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.cal-app-point-vals{ display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.8rem; }
+.cal-app-point-actions{ display: flex; gap: 0.5rem; }
+.cal-app-point-actions button{ display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.4rem; padding: 0.3rem 0.7rem; border-radius: 0.6rem; border: 1px solid var(--home-border); background: transparent; color: var(--home-text-secondary); font: inherit; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
+.cal-pt-result{ --pt-hue: #c0392b; display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: 999px; background: color-mix(in srgb, var(--pt-hue) 16%, transparent); color: color-mix(in srgb, var(--pt-hue) 80%, var(--home-text-primary)); white-space: nowrap; }
+.cal-pt-result.cal-pt-in{ --pt-hue: #1d7f55; }
+.cal-app-ptwarn{ margin: 0.4rem 0; padding: 0.5rem 0.6rem; border-radius: 0.6rem; border: 1px solid #b7791f; background: color-mix(in srgb, #b7791f 12%, transparent); font-size: 0.74rem; color: var(--home-text-primary); }
+.cal-app-ptpreview{ display: flex; align-items: center; gap: 0.35rem; font-size: 0.74rem; color: var(--home-text-muted); }
+.cal-app-ptpreview.cal-pt-in, .cal-app-ptpreview.cal-pt-out{ font-weight: 700; color: color-mix(in srgb, var(--pt-hue) 80%, var(--home-text-primary)); }
+.cal-app-ptpreview.cal-pt-in{ --pt-hue: #1d7f55; }
+.cal-app-ptpreview.cal-pt-out{ --pt-hue: #c0392b; }
+.cal-app-ptform{ display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 0.7rem; }
+.cal-app-ptform .aa-app-field{ margin: 0; }
 .cal-app-filepreview span{ flex: 1; min-width: 0; font-size: 0.72rem; color: var(--home-text-secondary); overflow-wrap: anywhere; }
 
 /* Planes de trabajo (App): Mis actividades y Mi equipo (AppPlanesTrabajo.js) */
