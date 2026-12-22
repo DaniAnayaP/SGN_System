@@ -571,7 +571,7 @@
                 if (!sg) return null;
                 if (sg.sensorY !== undefined && (e.place === 'inside' || e.place === 'onAsset')) { // en una repisa o sobre un activo: a su altura (sobre el piso donde está) y un cubo chico
                     const fz = root.LayoutCalc.floorLevelAt ? root.LayoutCalc.floorLevelAt(lastLayout, sg.a.x, sg.a.y) : 0;
-                    return { x: PX(sg.a.x), y: fz + sg.sensorY, z: PZ(sg.a.y), sx: 0.3, sy: 0.3, sz: 0.3 };
+                    return { x: PX(sg.a.x), y: fz + sg.sensorY, z: PZ(sg.a.y), sx: 0.22, sy: 0.22, sz: 0.22 };
                 }
                 return { x: PX(sg.a.x), y: (sg.base || 0) + Math.max(0.2, Number(e.height) || 1.5), z: PZ(sg.a.y), sx: 0.6, sy: 0.6, sz: 0.6 };
             }

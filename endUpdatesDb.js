@@ -599,6 +599,18 @@ const SEEDS = [
             en: ['You say on which shelf and which side each cold sensor sits, without guessing.', 'You tap a front-view drawing of the refrigerator: simple on the phone too.', 'An ambient sensor can sit on a rack or refrigerator, on the face you choose.', 'If you remove an asset, you are first told how many sensors go with it.', 'Asset Registration and the App show the exact spot: “Inside F001, shelf 2 left”.', 'What was already placed does not change; shelves and glass door are kept in the change history.'],
         },
     },
+    {
+        key: 'sensores-3d-2026-12-23', authorizedAt: '2026-12-22T11:09:00Z', liveAt: '2026-12-22T11:09:00Z', scopes: ['web', 'app1'],
+        title: { es: 'Layout 3D: ve adentro de los refrigeradores, con sus repisas y la lectura de cada sensor', en: '3D Layout: see inside the refrigerators, with their shelves and each sensor’s reading' },
+        what: {
+            es: 'En el Layout 3D de la Web y de la App puedes abrir los refrigeradores como si fueran de vidrio: ves sus repisas y los sensores que van adentro, cada uno con su código y su última temperatura y humedad capturadas en Temperaturas. Los de puerta de cristal ya se ven abiertos; los demás se abren al tocarlos, al elegirlos en una tabla o con el botón «Ver adentro de los refrigeradores» (apagado de entrada; el administrador lo reparte desde el árbol). Los sensores «Sobre un activo» se ven como un disco pegado a su cara.',
+            en: 'In the Web and App 3D Layout you can open the refrigerators as if they were glass: you see their shelves and the sensors inside, each with its code and its latest temperature and humidity captured in Temperatures. Glass-door ones already show open; the others open when you tap them, pick them in a table or use the “See inside the fridges” button (off by default; the administrator hands it out from the tree). “On an asset” sensors show as a disc stuck to their face.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo en qué repisa está cada sensor y qué marca su última lectura.', 'Tocas un refrigerador en el 3D y se abre; tocas otra cosa y se cierra.', 'Los de puerta de cristal ya se ven abiertos, sin tocar nada.', 'El 3D sigue ligero: solo se abren los que tocas, eliges o pides ver.', 'Los sensores pegados a un rack o refrigerador se ven como un disco en su cara.'],
+            en: ['You see at a glance which shelf each sensor is on and what its latest reading says.', 'Tap a refrigerator in the 3D and it opens; tap something else and it closes.', 'Glass-door ones already show open, with no tapping.', 'The 3D stays light: only the ones you tap, pick or ask to see are opened.', 'Sensors stuck to a rack or refrigerator show as a disc on its face.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
