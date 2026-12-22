@@ -246,7 +246,7 @@ Object.assign(BY_ACT, { 'act-view': 'af_view', 'act-prev': 'af_prev', 'act-next'
 // Próximamente (2026-12-22): la ficha del Inicio, la tarjeta de Servicios y los botones de la pantalla «Qué es» (mi-soon.js); sus explicaciones m_soon_* viven en ese archivo
 Object.assign(BY_ACT, { 'soon-open': 'soon_open', 'soon-notify': 'soon_notify', 'soon-unnotify': 'soon_unnotify', 'soon-close': 'soon_close', 'soon-retry': 'soon_retry' });
 // Mi perfil (Perfil único, 2026-12-20): los botones de mi-profile.js; sus explicaciones (m_pf_*) viven en ese archivo
-Object.assign(BY_ACT, { 'act-rec-kind': 'ar_kind', 'act-rec-inc': 'ar_inc', 'act-rec-dec': 'ar_dec', 'act-rec-reset': 'ar_reset', 'act-rec-retry': 'ar_retry', 'act-rec-open': 'ar_open', 'pf-open': 'pf_open', 'pf-back': 'pf_back', 'inv-pf-back': 'pf_back', 'pf-stage': 'pf_stage', 'pf-taste': 'pf_taste', 'pf-reco': 'pf_reco', 'pf-download': 'pf_download', 'pf-erase-ask': 'pf_erase', 'pf-erase-do': 'pf_erase_do' });
+Object.assign(BY_ACT, { 'prr-set': 'pr_set', 'prr-reset': 'pr_reset', 'prr-retry': 'pr_retry', 'act-rec-kind': 'ar_kind', 'act-rec-inc': 'ar_inc', 'act-rec-dec': 'ar_dec', 'act-rec-reset': 'ar_reset', 'act-rec-retry': 'ar_retry', 'act-rec-open': 'ar_open', 'pf-open': 'pf_open', 'pf-back': 'pf_back', 'inv-pf-back': 'pf_back', 'pf-stage': 'pf_stage', 'pf-taste': 'pf_taste', 'pf-reco': 'pf_reco', 'pf-download': 'pf_download', 'pf-erase-ask': 'pf_erase', 'pf-erase-do': 'pf_erase_do' });
 // Conecta (2026-12-19, pieza 1): la bandeja y la conversación con el negocio (mi-conn.js); cada botón trae su explicación (m_conn_*)
 Object.assign(BY_ACT, { 'conn-open': 'svc_open', 'conn-umbral': 'conn_umbral', 'conn-tab': 'conn_tab', 'conn-new': 'conn_new', 'conn-thread': 'conn_thread', 'conn-start': 'conn_start', 'conn-back': 'conn_back', 'conn-compose': 'conn_compose', 'conn-send': 'conn_send', 'conn-older': 'conn_older', 'conn-retry': 'conn_msg_retry', 'conn-drop': 'conn_msg_drop', 'conn-reload': 'conn_reload',
     'conn-filter': 'conn_filter', 'conn-ann-open': 'conn_ann_open', 'conn-ann-ok': 'conn_ann_ok', 'conn-ann-chat': 'conn_ann_chat', 'conn-ann-biz': 'conn_ann_biz', 'conn-ann-clear': 'conn_ann_clear', 'conn-bell': 'conn_bell', 'conn-level': 'conn_level',
@@ -650,6 +650,7 @@ window.MiHelp = function MiHelp(H) {
         if (act === 'tab' && TABS.includes(el.dataset.tab)) return `tab_${el.dataset.tab}`;
         if (act === 'me-open' && el.dataset.view) { const k = `me_${el.dataset.view.replace(/^me-/, '')}`; return TXT.es[`m_${k}`] ? k : ''; }
         if (act === 'pf-open' && el.dataset.part === 'rec') return 'pf_rec'; // Mi perfil › Actividad recurrente
+        if (act === 'pf-open' && el.dataset.part === 'prio') return 'pf_prio'; // Mi perfil › Qué es urgente para mí
         if ((act === 'act-ty' || act === 'act-f-ty') && el.dataset.value === 'all') return 'af_all'; // «Todo» de los tipos de Actividad
         if (act && BY_ACT[act]) return BY_ACT[act];
         return '';

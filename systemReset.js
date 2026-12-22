@@ -123,6 +123,7 @@ const TABLES = {
     ec_person_ticket_files: { action: WIPE, group: 'captures' }, // las capturas que la persona agregó a una solicitud (JPEG sin datos de cámara)
     ec_person_events: { action: WIPE, group: 'captures' },       // Actividad (Daniel, 2026-12-14): el rastro de los cambios de su cuenta (PIN, sesiones, foto, ícono) y de los negocios que quitó; se va con la cuenta
     ec_person_priority_marks: { action: WIPE, group: 'captures' }, // Inicio de Umbral (Daniel, 2026-12-22): lo que la persona eligió con el «⋮» (qué tan importante es cada renglón); se va con la cuenta
+    ec_person_priority_rules: { action: WIPE, group: 'captures' }, // Qué es urgente para mí (Daniel, 2026-12-22): las tres reglas que la persona ajusta en Mi perfil (qué cuenta como Urgente en su Inicio); se van con la cuenta
     ec_person_activity_prefs: { action: WIPE, group: 'captures' }, // Actividad recurrente (Daniel, 2026-12-22): la regla de cada persona (cuántas veces cuenta como recurrente y qué tipos ve una sola vez); se va con la cuenta
     ec_person_soon_notify: { action: WIPE, group: 'captures' },     // «Avísame cuando esté» de Próximamente (Daniel, 2026-12-22): qué servicio que aún no abre pidió cada persona; se va con la cuenta
     ec_person_biz_sessions: { action: WIPE, group: 'captures' }, // las huellas de las sesiones de negocio que acuñó /mi, para cerrarlas al quitar un servicio o restablecer el PIN

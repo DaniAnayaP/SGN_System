@@ -421,3 +421,23 @@
 .hp-opt .hp-pr-i { color: var(--mi-blue); background: var(--mi-soft); background: color-mix(in srgb, var(--mi-blue) 13%, var(--mi-card)); }
 .hp-status { margin-top: -.1rem; }
 .hp-opt[disabled], .hm-btn[disabled] { opacity: .6; cursor: progress; }
+
+/* Cuenta › Mi perfil › «Qué es urgente para mí» (mi-prirules.js): tres reglas, cada una con opciones cortas en botones grandes (ícono + palabra; lo elegido lleva palomita, no solo color) */
+.mi-pr-intro h2, .mi-pr-rule h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.05rem; margin: 0 0 .35rem; }
+.mi-pr-intro h2 i, .mi-pr-rule h2 i { display: inline-grid; flex: 0 0 1.3rem; width: 1.3rem; height: 1.3rem; color: var(--mi-primary); }
+.mi-pr-intro h2 i svg, .mi-pr-rule h2 i svg { width: 100%; height: 100%; }
+.mi-pr-tag { display: inline-flex; align-items: center; gap: .25rem; font-weight: 800; color: var(--mi-bad); white-space: nowrap; }
+.mi-pr-tag i { display: inline-grid; width: 1rem; height: 1rem; }
+.mi-pr-tag i svg { width: 100%; height: 100%; }
+.mi-pr-rule { display: grid; gap: .1rem; }
+.mi-pr-opts { display: grid; gap: .45rem; }
+.mi-pr-opt { display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 2.9rem; padding: .5rem .75rem; text-align: left; font: inherit; font-weight: 600; color: var(--mi-text); background: var(--mi-card); border: 1.5px solid var(--mi-line); border-radius: 12px; cursor: pointer; }
+.mi-pr-opt.on { border-color: var(--mi-primary); background: var(--mi-soft); background: color-mix(in srgb, var(--mi-primary) 10%, var(--mi-card)); font-weight: 800; }
+.mi-pr-opt:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-pr-opt[disabled] { opacity: .65; cursor: progress; }
+.mi-pr-dot { display: inline-grid; place-items: center; flex: 0 0 1.5rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--mi-line); color: var(--mi-ink); }
+.mi-pr-opt.on .mi-pr-dot { background: var(--mi-primary); border-color: var(--mi-primary); }
+.mi-pr-dot svg { width: .95rem; height: .95rem; }
+.mi-pr-txt { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.mi-pr-flag { flex: 0 0 auto; font-weight: 700; font-size: .72rem; color: var(--mi-muted); border: 1px solid var(--mi-line); border-radius: 999px; padding: .05rem .5rem; }
+.mi-pr-p { margin: 0; }
