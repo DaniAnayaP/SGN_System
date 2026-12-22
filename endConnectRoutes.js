@@ -20,7 +20,7 @@ const ec = require('./endCustomers');
 const createDemo = require('./endConnectDemo');
 
 module.exports = function registerEndConnectRoutes(app, deps) {
-    const { rateLimit, endPersons: persons, endConnect: cx, endConnectSpace, endCustomers, endLearn, endCalendar, endNotes, spaceInfo, access, ecApi, withPerson, secure, pageLimiter } = deps;
+    const { rateLimit, endPersons: persons, endConnect: cx, endConnectSpace, endConnectPeople, endConnectBiz, bizAccess, logTableChange, endCustomers, endLearn, endCalendar, endNotes, spaceInfo, access, ecApi, withPerson, secure, pageLimiter } = deps;
     const demo = createDemo();
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 30); // 30 mensajes por minuto por persona: de sobra para escribir, poco para el abuso
@@ -65,21 +65,25 @@ module.exports = function registerEndConnectRoutes(app, deps) {
     const annBody = (a, biz, full) => ({ id: a.id, clientId: a.clientId, business: biz, title: a.title, ...(full ? { text: a.text } : { preview: cn.preview(a.text) }), at: a.at, enterado: !!a.enteradoAt, enteradoAt: a.enteradoAt });
     const notifyOf = (req, clientId) => { const custom = cx.levelOf(personId(req), clientId); return { level: custom || cn.NOTIFY_DEFAULT, custom: !!custom }; };
     // PIEZAS 6 y 7 (lote 3): personalizar, ficha, bloquear y reportar, estado y «No molestar», buscador (endConnectPrefRoutes.js, con estas mismas puertas)
-    const pf = require('./endConnectPrefRoutes')(app, { endConnect: cx, endConnectSpace, endCustomers, endLearn, endCalendar, endNotes, access, gate, read, midWrite, bad, idOf, personId, isDemo, demo, langOf, linked, bizOf, notifyOf, listLinks: (id) => persons.listLinks(id), spacesOn: (person) => (sp ? sp.spacesOn(person) : false) });
+    const pf = require('./endConnectPrefRoutes')(app, { endConnect: cx, endConnectSpace, endConnectPeople, endCustomers, endLearn, endCalendar, endNotes, access, gate, read, midWrite, bad, idOf, personId, isDemo, demo, langOf, linked, bizOf, notifyOf, listLinks: (id) => persons.listLinks(id), spacesOn: (person) => (sp ? sp.spacesOn(person) : false) });
+    // PIEZA 8 (lote 4): personas e invitaciones — el chat de una persona con otra, solo por invitación aceptada y con su PROPIO interruptor (apagado por omisión). Sus rutas viven en endConnectPeopleRoutes.js
+    const pp = endConnectPeople ? require('./endConnectPeopleRoutes')(app, { endConnect: cx, endConnectPeople, access, gate, read, midWrite, writeLimiter, bad, idOf, personId, isDemo, limiter, open, prefBody: pf.prefBody, REPORTS_PER_DAY: pf.REPORTS_PER_DAY, receiptsOf: (id) => (endConnectSpace ? endConnectSpace.receiptsOf(id) : true), setReceipts: (id, on) => (endConnectSpace ? endConnectSpace.setReceipts(id, on) : true) }) : null;
+    // PIEZA 9 (lote 4): «Tu negocio desde la misma app» — la persona que ligó una cuenta del negocio con un código atiende «Mensajes de clientes» desde la App 2. Sus rutas viven en endConnectBizRoutes.js
+    const bzr = endConnectBiz && bizAccess ? require('./endConnectBizRoutes')(app, { endConnect: cx, endConnectBiz, bizAccess, logTableChange, gate, read, midWrite, writeLimiter, bad, idOf, personId, isDemo, limiter, bizOf }) : null;
 
     // Lo que /me le cuenta a la página: si debe enseñar el servicio y cuántas cosas esperan (mensajes sin leer + comunicados sin «Enterado»; solo el número, nunca texto)
     const meSummary = (person) => {
         const on = open(person) && cx.cryptoReady();
         if (!on) return { visible: false, unread: 0 };
         if (person.isDemo) return { visible: true, unread: demo.unread(person) };
-        return { visible: true, unread: cx.unreadForPerson(person.id) + cx.pendingAnnouncementsOf(person.id) + (sp ? sp.unreadOf(person) : 0) };
+        return { visible: true, unread: cx.unreadForPerson(person.id) + cx.pendingAnnouncementsOf(person.id) + (sp ? sp.unreadOf(person) : 0) + (pp ? pp.unreadOf(person) : 0) };
     };
 
-    app.get('/api/public/mi/connect/status', ...mid, (req, res) => res.json({ enabled: true, unread: isDemo(req) ? demo.unread(req.mi.person) : cx.unreadForPerson(personId(req)) + (sp ? sp.unreadOf(req.mi.person) : 0), pending: isDemo(req) ? 0 : cx.pendingAnnouncementsOf(personId(req)), sizes: { text: cn.TEXT_MAX, page: cn.PAGE_SIZE, announcement: cn.ANN_TEXT_MAX } }));
+    app.get('/api/public/mi/connect/status', ...mid, (req, res) => res.json({ enabled: true, unread: isDemo(req) ? demo.unread(req.mi.person) : cx.unreadForPerson(personId(req)) + (sp ? sp.unreadOf(req.mi.person) : 0) + (pp ? pp.unreadOf(req.mi.person) : 0), peopleOn: cx.peopleEnabled(), pending: isDemo(req) ? 0 : cx.pendingAnnouncementsOf(personId(req)), sizes: { text: cn.TEXT_MAX, page: cn.PAGE_SIZE, announcement: cn.ANN_TEXT_MAX } }));
 
     // La bandeja: sus conversaciones (más reciente primero), los comunicados de sus negocios y los negocios ligados con los que todavía no ha escrito
     app.get('/api/public/mi/connect/inbox', ...mid, (req, res) => {
-        if (isDemo(req)) return res.json({ ...demo.inbox(req.mi.person, langOf(req)), ...spacesBody(req.mi.person, langOf(req)), prefs: { biz: {}, space: {} }, blocked: [], presence: pf.presenceBody({ state: 'available', until: '', visibleTo: 'people', dnd: false }) });
+        if (isDemo(req)) return res.json({ ...demo.inbox(req.mi.person, langOf(req)), ...spacesBody(req.mi.person, langOf(req)), ...(pp ? pp.inboxBody(req.mi.person) : {}), prefs: { biz: {}, space: {}, person: {} }, blocked: [], presence: pf.presenceBody({ state: 'available', until: '', visibleTo: 'people', dnd: false }) });
         const id = personId(req);
         const rows = cx.inboxOfPerson(id);
         const blockedSet = new Set(cx.blockedIds(id));
@@ -101,7 +105,7 @@ module.exports = function registerEndConnectRoutes(app, deps) {
         const bizCache = new Map(); const bizFor = (clientId) => { if (!bizCache.has(clientId)) bizCache.set(clientId, bizOf(clientId)); return bizCache.get(clientId); };
         const announcements = [];
         for (const a of cx.listAnnouncementsOfPerson(id)) { const biz = bizFor(a.clientId); if (biz) announcements.push(annBody(a, biz, false)); }
-        res.json({ threads, starters, unread: threads.reduce((s, t) => s + t.unread, 0), announcements, pending: announcements.filter((a) => !a.enterado).length, ...spacesBody(req.mi.person, langOf(req)), prefs: cx.listPrefs(id), blocked, presence: pf.presenceBody(cx.getStatus(id)) });
+        res.json({ threads, starters, unread: threads.reduce((s, t) => s + t.unread, 0), announcements, pending: announcements.filter((a) => !a.enterado).length, ...spacesBody(req.mi.person, langOf(req)), ...(pp ? pp.inboxBody(req.mi.person) : {}), prefs: cx.listPrefs(id), blocked, presence: pf.presenceBody(cx.getStatus(id)) });
     });
 
     // Una conversación: los últimos mensajes (o los anteriores a `before`, o los nuevos después de `after`). Abrirla (sin before/after) la marca como leída.
@@ -134,6 +138,7 @@ module.exports = function registerEndConnectRoutes(app, deps) {
         if (cx.sentToday(thread.id, 'person') >= cn.PER_DAY_MAX) return bad(res, 'DAY_LIMIT', 429);
         const out = cx.addMessage(thread.id, 'person', parsed.text, { key: parsed.key });
         if (out.error) return bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : 400);
+        if (!out.duplicate && endConnectBiz) endConnectBiz.reopen(thread.id); // lote 4: si el negocio ya la daba por «resuelta» y el cliente vuelve a escribir, se reabre sola
         res.status(out.duplicate ? 200 : 201).json({ message: msgBody(out.message), duplicate: !!out.duplicate });
     });
 
@@ -187,6 +192,7 @@ module.exports = function registerEndConnectRoutes(app, deps) {
             out.push({ key: `connect:a:${a.id}`, source: 'connect', kind: 'announcement', at: a.at, read: false, clientId: a.clientId, businessName: biz.name, level: cx.levelOf(person.id, a.clientId), title: a.title });
         }
         if (sp) out.push(...sp.noticesFor(person));
+        if (pp) out.push(...pp.noticesFor(person));
         return out;
     }
 

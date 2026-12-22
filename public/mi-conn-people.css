@@ -1,0 +1,25 @@
+/* «Mi cartera de servicios» · Conecta, LOTE 4 (pieza 8; Daniel, 2026-12-22): el chat entre personas por invitación. Usa las variables de color de la app (--mi-*) y las clases de mi-conn.css; así sigue los temas claro y oscuro. */
+.cpp-av { font-size: 1.1rem; }
+.cpp-av svg { width: 1.3rem; height: 1.3rem; }
+.cpp-av.cn-gray { background: var(--mi-soft); color: var(--mi-muted); }
+.cn-ppchat .cn-head .cn-logo { width: 2.3rem; height: 2.3rem; }
+.cpp-dot { display: inline-block; flex: 0 0 auto; width: .6rem; height: .6rem; margin-left: .4rem; border-radius: 50%; background: #1F7A4D; vertical-align: middle; }
+.cpp-dot.st-work { background: #2A62C9; }
+.cpp-dot.st-meeting { background: #B7791F; }
+.cpp-dot.st-dnd { background: #C43A3F; }
+.cpp-st { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; }
+.cpp-st .cpp-dot, .cpp-stline .cpp-dot { margin-left: 0; }
+.cpp-stline { display: inline-flex; align-items: center; gap: .45rem; }
+.cpp-acts { display: grid; gap: .5rem; }
+.cpp-acts .mi-btn { display: flex; align-items: center; justify-content: center; gap: .4rem; }
+.cpp-acts .mi-btn svg { width: 1.1rem; height: 1.1rem; }
+.cpp-small { flex: 0 0 auto; min-height: 2.2rem; padding: .25rem .7rem; font-size: .82rem; }
+.cpp-inv .cn-rt { flex: 1 1 auto; }
+.cpp-shared { cursor: default; }
+.cpp-qrbox { display: grid; justify-items: center; gap: .3rem; padding: .6rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); }
+.cpp-qr { width: 192px; height: 192px; max-width: 100%; padding: 6px; border-radius: 10px; background: #ffffff; image-rendering: pixelated; }
+.cpp-qr[hidden] { display: none; }
+.cpp-linkbox { font-size: .8rem; text-overflow: ellipsis; }
+.cn-ppchat .cn-comp > .cn-locked { margin: 0; }
+.cn-ppchat .cn-comp > .mi-btn { margin-top: .4rem; }
+@media (max-width: 360px) { .cpp-small { padding: .25rem .5rem; } .cpp-qr { width: 168px; height: 168px; } }

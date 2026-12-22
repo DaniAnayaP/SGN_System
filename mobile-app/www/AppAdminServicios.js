@@ -51,7 +51,7 @@
         // Conecta (Daniel, 2026-12-19; Conecta pieza 1): igual que Notas, SOLO el interruptor global y los totales anónimos por mes (conversaciones nuevas y mensajes; sin topes). `keyWarn`: ABRIR exige la llave de cifrado
         // CONNECT_ENC_KEY en el servidor (el GET trae keyReady/keyState): sin ella el botón de abrir va deshabilitado y la pantalla lo avisa, igual que la de la Web; el servidor además contesta 409 y se explica con admin.connectErr_*.
         'saas-connect': {
-            prefix: 'connect', api: '/api/admin/connect', tableKey: 'conecta-mi-cartera', menuKey: 'menu.saasConnect', icon: 'bx-conversation', kind: 'switch', totals: 'admin.connectTotals3', keyWarn: true, annCap: true, // 2026-12-21 (pieza 2): además, el TOPE de comunicados por mes y por negocio (sin cifra de fábrica; botón «Definir el tope de comunicados» = hoja tabla::a1) y la columna «Comunicados»
+            prefix: 'connect', api: '/api/admin/connect', tableKey: 'conecta-mi-cartera', menuKey: 'menu.saasConnect', icon: 'bx-conversation', kind: 'switch', totals: 'admin.connectTotals3', keyWarn: true, annCap: true, people: true, // 2026-12-21 (pieza 2): además, el TOPE de comunicados por mes y por negocio (sin cifra de fábrica; botón «Definir el tope de comunicados» = hoja tabla::a1) y la columna «Comunicados»
 
         },
         // Notas en Mi cartera (Daniel, 2026-12-18; espejo en la App 1, 2026-12-19): igual que Finanzas, SOLO el interruptor global y los totales anónimos por mes (sin topes: no hay tope de cantidad de notas ni de categorías).
@@ -75,7 +75,7 @@
         const p = svc.prefix;
         const tt = (key, params) => t(key, params || {});
         const locale = lang === 'en' ? 'en-US' : 'es-MX';
-        const state = { enabled: false, keyReady: true, keyState: 'ok', shareEnabled: false, investEnabled: false, can: {}, limits: {}, settings: {}, ranges: null, defaults: {}, counts: {}, total: null, months: [], privacy: null, loaded: false, reports: [], repCounts: { total: 0, open: 0 }, repLoaded: false };
+        const state = { enabled: false, peopleEnabled: false, keyReady: true, keyState: 'ok', shareEnabled: false, investEnabled: false, can: {}, limits: {}, settings: {}, ranges: null, defaults: {}, counts: {}, total: null, months: [], privacy: null, loaded: false, reports: [], repCounts: { total: 0, open: 0 }, repLoaded: false };
         let busy = false;
 
         container.innerHTML = '';
@@ -107,6 +107,7 @@
         function take(out) {
             if (out.enabled !== undefined) state.enabled = !!out.enabled;
             if (out.annCap !== undefined) state.annCap = out.annCap || null; // Conecta: tope de comunicados por mes (null = sin tope)
+            if (out.peopleEnabled !== undefined) state.peopleEnabled = !!out.peopleEnabled; // Conecta (lote 4): el interruptor propio del chat entre personas
             if (out.keyReady !== undefined) { state.keyReady = !!out.keyReady; state.keyState = out.keyState || (state.keyReady ? 'ok' : 'missing'); } // Conecta: la llave de cifrado del servidor
             if (out.investEnabled !== undefined) state.investEnabled = !!out.investEnabled;
             if (out.shareEnabled !== undefined) state.shareEnabled = !!out.shareEnabled;
@@ -189,6 +190,25 @@
                 sw.appendChild(privacy);
             }
             root.appendChild(sw);
+
+            // --- Conecta (lote 4): el interruptor propio del chat entre personas (apagado por omisión; usa la misma hoja de abrir o cerrar) ---
+            if (svc.people) {
+                const pc = card(tt('admin.connectPeopleTitle'), tt('admin.connectPeopleText'));
+                const pRow = document.createElement('p');
+                const pBadge = document.createElement('span');
+                pBadge.className = `admin-svc-badge${state.peopleEnabled ? ' on' : ''}`;
+                pBadge.textContent = tt(state.peopleEnabled ? 'admin.connectOpen' : 'admin.connectClosed');
+                pRow.appendChild(pBadge);
+                pc.appendChild(pRow);
+                const pBtn = document.createElement('button');
+                pBtn.type = 'button'; pBtn.className = 'btn';
+                pBtn.textContent = tt(state.peopleEnabled ? 'admin.connectPeopleCloseBtn' : 'admin.connectPeopleOpenBtn');
+                pBtn.disabled = !state.can.toggle || busy || (!state.peopleEnabled && !state.keyReady);
+                pBtn.addEventListener('click', togglePeople);
+                pc.appendChild(pBtn);
+                if (!state.can.toggle) pc.appendChild(lockedNote(tt('admin.connectSwitchLocked')));
+                root.appendChild(pc);
+            }
 
             // --- Conecta: el tope de comunicados por mes y por negocio (sin cifra de fábrica; lo define SGN) ---
             if (svc.annCap) {
@@ -425,6 +445,24 @@
             } catch (err) {
                 banner(explain(err));
                 // 409 (Conecta sin llave de cifrado): volver a preguntar el estado real al servidor para que el aviso y el botón queden al día
+                if (err.status === 409) { try { take(await call('GET', svc.api)); } catch (e) { /* se queda el aviso de arriba */ } }
+            }
+            busy = false; if (!isStale()) draw();
+        }
+
+        async function togglePeople() {
+            if (busy || !state.can.toggle || offlineBlocked()) return;
+            const opening = !state.peopleEnabled;
+            const ok = await simpleConfirm(`${tt(`admin.connectPeopleConfirm${opening ? 'Open' : 'Close'}Title`)}\n${tt(`admin.connectPeopleConfirm${opening ? 'Open' : 'Close'}Text`)}`);
+            if (!ok || isStale()) return;
+            busy = true; draw();
+            try {
+                const out = await call('PUT', `${svc.api}/people-switch`, { enabled: opening });
+                state.peopleEnabled = !!out.peopleEnabled;
+                banner('');
+                showToast(tt(state.peopleEnabled ? 'admin.connectPeopleOpened' : 'admin.connectPeopleClosedToast'));
+            } catch (err) {
+                banner(explain(err));
                 if (err.status === 409) { try { take(await call('GET', svc.api)); } catch (e) { /* se queda el aviso de arriba */ } }
             }
             busy = false; if (!isStale()) draw();

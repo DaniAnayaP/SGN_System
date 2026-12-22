@@ -8,6 +8,9 @@
 //   · Cada mensaje lleva una clave de reintento (key): si el envío se corta y se vuelve a intentar con el mismo texto, el servidor no lo duplica.
 //   · Se refresca solo cada 10 segundos MIENTRAS la pestaña está a la vista (pide solo los mensajes nuevos con «after»); «Cargar mensajes anteriores» pide los viejos con «before».
 //   · Con el interruptor general «Conecta» cerrado por SGN solo se ve el aviso «todavía no está abierto».
+// LOTE 4 (pieza 9, 2026-12-22): la bandeja gana FILTROS (Todas · Sin leer · Mías · Resueltas), notas INTERNAS por conversación (etiqueta, a quién se asignó y «Resuelta»; el cliente NUNCA las ve y quedan en el historial de la tabla) y una
+//   pestaña «Atender desde Umbral»: genera un código de un solo uso (15 minutos) con el que quien tiene esta cuenta liga su Umbral al negocio para contestar desde su celular; muestra a quién se le dio acceso y deja quitarlo. Etiquetar, asignar y resolver
+//   usan la hoja del botón «Responder» (colMsgReplyAuth): sin ella los controles se ven con candado y el servidor los rechaza igual. El código solo vive en pantalla (nunca en el navegador) y se borra al salir de la pestaña o al vencer.
 // COMUNICADOS (pieza 2, 2026-12-21): una pestaña aparte con el mismo aviso para todos los clientes ligados a Umbral (ver más abajo). «Enviar comunicados» (colMsgAnnounceAuth) es otra hoja del árbol.
 // Rutas en endConnectBusinessRoutes.js (/api/business/connect/*). Sin tabla y sin Control Interno: lo escrito nunca se copia a otro lado (el historial de cambios solo dice «Comunicado #N enviado a N clientes», sin el texto).
 // ---------------------------------------------------------------------------
@@ -21,10 +24,10 @@ const $ = (id) => document.getElementById(id);
 const st = {
     ab: {}, limits: { text: 1000, page: 40, perDay: 300 },
     threads: [], selectedId: 0, search: '',
-    thread: null, messages: [], hasMore: false, lastDay: '',
+    thread: null, messages: [], hasMore: false, lastDay: '', filter: 'all', me: 0, staff: [], tags: ['cita', 'urgente', 'duda', 'factura'],
     drafts: new Map(),      // id de conversación → lo que se estaba escribiendo (sobrevive a cambiar de conversación)
     pending: new Map(),     // id de conversación → { text, key }: el envío en curso o fallido, para reintentarlo con la MISMA clave
-    sending: false, polling: false, loadingOlder: false, openSeq: 0, gate: '', listSig: '', timer: null,
+    sending: false, metaBusy: false, polling: false, loadingOlder: false, openSeq: 0, gate: '', listSig: '', timer: null,
 };
 
 // ---- red ----
@@ -89,10 +92,30 @@ const showError = (text) => { const p = $('cmsg-error'); p.textContent = text ||
 
 // ---- la lista de conversaciones ----
 const nameOf = (th) => th.name || t('main.cliMsgNoName');
+const metaOf = (th) => (th && th.meta) || { tag: '', assignedTo: null, assignedName: '', resolved: false };
+const tagName = (tag) => t(`main.cliMsgTag_${tag || 'none'}`);
+const firstName = (full) => String(full || '').trim().split(/\s+/)[0] || '';
+// Igual que el servidor (endConnectBiz.matchesFilter): «Resueltas» salen aparte; «Todas» y «Sin leer» no las traen; «Mías» = asignadas a quien mira
+function matches(th, f) {
+    const m = metaOf(th);
+    if (f === 'resolved') return !!m.resolved;
+    if (m.resolved) return false;
+    if (f === 'unread') return th.unread > 0;
+    if (f === 'mine') return !!st.me && m.assignedTo === st.me;
+    return true;
+}
 function filtered() {
     const q = st.search.trim().toLowerCase();
-    if (!q) return st.threads;
-    return st.threads.filter((th) => `${th.name || ''} ${th.phone || ''} ${th.last ? th.last.text : ''}`.toLowerCase().includes(q));
+    const rows = st.threads.filter((th) => matches(th, st.filter));
+    if (!q) return rows;
+    return rows.filter((th) => `${th.name || ''} ${th.phone || ''} ${th.last ? th.last.text : ''} ${tagName(metaOf(th).tag)}`.toLowerCase().includes(q));
+}
+function paintFilters() {
+    document.querySelectorAll('#cmsg-filters .cmsg-filter').forEach((b) => {
+        const f = b.dataset.f; const n = st.threads.filter((th) => matches(th, f)).length;
+        b.setAttribute('aria-pressed', f === st.filter ? 'true' : 'false');
+        b.querySelector('b').textContent = n ? String(n) : '';
+    });
 }
 function listItem(th) {
     const li = document.createElement('li');
@@ -115,6 +138,15 @@ function listItem(th) {
     bottom.appendChild(preview);
     if (th.unread) { const badge = document.createElement('span'); badge.className = 'cmsg-badge'; badge.textContent = th.unread > 99 ? '99+' : String(th.unread); bottom.appendChild(badge); }
     main.append(top, phone, bottom);
+    const m = metaOf(th);
+    if (m.tag || m.assignedTo || m.resolved) {
+        const tags = document.createElement('span'); tags.className = 'cmsg-item-tags';
+        const chip = (cls, icon, text) => { const c = document.createElement('span'); c.className = `cmsg-chip ${cls}`; const i = document.createElement('i'); i.className = `bx ${icon}`; i.setAttribute('aria-hidden', 'true'); c.append(i, document.createTextNode(` ${text}`)); tags.appendChild(c); };
+        if (m.tag) chip(`cmsg-chip-${m.tag}`, 'bx-purchase-tag', tagName(m.tag));
+        if (m.assignedTo) chip('cmsg-chip-who', 'bx-user', m.assignedTo === st.me ? t('main.cliMsgYou') : firstName(m.assignedName));
+        if (m.resolved) chip('cmsg-chip-done', 'bx-check-circle', t('main.cliMsgResolvedTag'));
+        main.appendChild(tags);
+    }
     btn.append(av, main);
     li.appendChild(btn);
     return li;
@@ -122,7 +154,7 @@ function listItem(th) {
 function renderList(force) {
     const rows = filtered();
     // solo se repinta si algo cambió: así el refresco automático no mueve la lista ni le quita el foco a quien la recorre con el teclado
-    const sig = JSON.stringify([st.selectedId, st.search, langParam(), rows]);
+    const sig = JSON.stringify([st.selectedId, st.search, st.filter, st.me, langParam(), rows]);
     if (!force && sig === st.listSig) return;
     st.listSig = sig;
     const ul = $('cmsg-list');
@@ -136,10 +168,11 @@ function renderList(force) {
     empty.hidden = rows.length > 0;
     ul.hidden = rows.length === 0; // sin conversaciones el aviso ocupa todo el panel
     if (!rows.length) {
-        const searching = !!st.search.trim() && st.threads.length > 0;
+        const searching = (!!st.search.trim() || st.filter !== 'all') && st.threads.length > 0;
         $('cmsg-list-empty-title').textContent = t(searching ? 'main.cliMsgNoMatch' : 'main.cliMsgListEmpty');
         $('cmsg-list-empty-hint').textContent = searching ? '' : t('main.cliMsgListEmptyHint');
     }
+    paintFilters();
     const unread = st.threads.reduce((sum, th) => sum + (th.unread || 0), 0);
     const total = $('cmsg-unread-total');
     total.hidden = !unread; total.textContent = unread > 99 ? '99+' : String(unread);
@@ -149,11 +182,13 @@ function applyOverview(body) {
     st.ab = body.abilities || {};
     if (body.limits) st.limits = body.limits;
     st.threads = Array.isArray(body.threads) ? body.threads : [];
+    st.me = Number(body.me) || 0; st.staff = Array.isArray(body.staff) ? body.staff : []; if (Array.isArray(body.tags) && body.tags.length) st.tags = body.tags;
     // la conversación abierta siempre se ve sin leer cero mientras se está viendo
     const open = st.threads.find((th) => th.id === st.selectedId);
     if (open && threadVisible()) open.unread = 0;
     renderList();
     syncComposer();
+    paintMeta();
 }
 const threadOf = (id) => st.threads.find((th) => th.id === id);
 
@@ -206,6 +241,44 @@ function showThreadPane(show) {
 function paintHeader(th) {
     $('cmsg-thread-name').textContent = th ? nameOf(th) : '';
     $('cmsg-thread-phone').textContent = th ? th.phone || '' : '';
+    paintMeta();
+}
+// Las notas internas de la conversación abierta (etiqueta, a quién se asignó, resuelta). Sin la hoja «Responder» se ven con candado.
+function paintMeta() {
+    const th = st.selectedId ? threadOf(st.selectedId) : null; if (!th) return;
+    const m = metaOf(th); const can = !!st.ab.canReply && !st.metaBusy;
+    const tag = $('cmsg-tag'); const asg = $('cmsg-assign'); const res = $('cmsg-resolve');
+    const tagOpts = ['', ...st.tags]; tag.textContent = '';
+    tagOpts.forEach((v) => { const o = document.createElement('option'); o.value = v; o.textContent = tagName(v); tag.appendChild(o); });
+    tag.value = tagOpts.includes(m.tag) ? m.tag : '';
+    asg.textContent = '';
+    const none = document.createElement('option'); none.value = ''; none.textContent = t('main.cliMsgAssignNone'); asg.appendChild(none);
+    const staff = st.staff.slice().sort((a, b) => (a.id === st.me ? -1 : b.id === st.me ? 1 : String(a.name).localeCompare(String(b.name))));
+    // quien está asignada pero ya no puede ver la pantalla sigue apareciendo (con su nombre) hasta que se reasigne
+    if (m.assignedTo && !staff.some((u) => u.id === m.assignedTo)) staff.push({ id: m.assignedTo, name: m.assignedName || '' });
+    staff.forEach((u) => { const o = document.createElement('option'); o.value = String(u.id); o.textContent = u.id === st.me ? `${u.name} (${t('main.cliMsgYou')})` : u.name; asg.appendChild(o); });
+    asg.value = m.assignedTo ? String(m.assignedTo) : '';
+    tag.disabled = !can; asg.disabled = !can; res.disabled = !can;
+    const lock = can ? '' : t('main.cliMsgReplyLocked'); tag.title = lock; asg.title = lock; res.title = lock;
+    $('cmsg-resolve-label').textContent = t(m.resolved ? 'main.cliMsgReopen' : 'main.cliMsgResolve');
+    res.classList.toggle('cmsg-resolve-on', !!m.resolved);
+    res.querySelector('i').className = `bx ${can ? (m.resolved ? 'bx-undo' : 'bx-check-circle') : 'bx-lock-alt'}`;
+}
+async function putMeta(change, doneKey) {
+    const id = st.selectedId; if (!id || st.metaBusy || !st.ab.canReply) return;
+    st.metaBusy = true; paintMeta();
+    try {
+        const out = await C.api('PUT', withLang(`${API}/threads/${id}/meta`), { ...change, lang: langParam() });
+        const th = threadOf(id); if (th) th.meta = out.meta || th.meta;
+        if (st.thread && st.thread.id === id) st.thread.meta = out.meta || st.thread.meta;
+        Dashboard.showToast(t(doneKey || 'main.cliMsgMetaSaved'), 'success');
+        setOffline(false);
+    } catch (err) {
+        const gate = gateOf(err);
+        if (gate && gate !== 'locked') showGate(gate);
+        else Dashboard.showToast((err && err.body && err.body.message) || t('main.cliSaveError'), 'error');
+        if (isNetworkError(err)) setOffline(true);
+    } finally { st.metaBusy = false; renderList(true); paintMeta(); }
 }
 function saveDraft() {
     if (!st.selectedId) return;
@@ -436,13 +509,13 @@ async function loadAnn() {
     catch (err) { const gate = gateOf(err); if (gate) showGate(gate); else if (isNetworkError(err)) setOffline(true); else Dashboard.showToast(t('main.cliLoadError'), 'error'); }
 }
 function setTab(tab) {
-    ann.tab = tab === 'ann' ? 'ann' : 'chats';
-    const onAnn = ann.tab === 'ann';
-    $('cmsg-chat').hidden = onAnn; $('cmsg-ann').hidden = !onAnn;
-    const a = $('cmsg-tab-ann'); const c = $('cmsg-tab-chats');
-    a.setAttribute('aria-selected', onAnn ? 'true' : 'false'); c.setAttribute('aria-selected', onAnn ? 'false' : 'true');
-    a.tabIndex = onAnn ? 0 : -1; c.tabIndex = onAnn ? -1 : 0;
+    ann.tab = tab === 'ann' || tab === 'link' ? tab : 'chats';
+    const onAnn = ann.tab === 'ann'; const onLink = ann.tab === 'link';
+    $('cmsg-chat').hidden = onAnn || onLink; $('cmsg-ann').hidden = !onAnn; $('cmsg-link').hidden = !onLink;
+    [['chats', 'cmsg-tab-chats'], ['ann', 'cmsg-tab-ann'], ['link', 'cmsg-tab-link']].forEach(([k, id]) => { const b = $(id); b.setAttribute('aria-selected', ann.tab === k ? 'true' : 'false'); b.tabIndex = ann.tab === k ? 0 : -1; });
+    if (!onLink) clearCode(); // el código no se queda en pantalla al salir de la pestaña
     if (onAnn) { renderAnn(); loadAnn(); }
+    if (onLink) loadLinks();
 }
 function openAnnForm() {
     if (!st.ab.canAnnounce) return;
@@ -492,12 +565,75 @@ async function retireAnn(id) {
 }
 
 // ---- arranque ----
+// ---- «Atender desde Umbral» (lote 4, pieza 9) ----
+// El código lo genera el servidor (12 letras y números, un solo uso, 15 minutos) y NUNCA se guarda en el navegador: vive en esta variable mientras se ve y se borra al salir de la pestaña o al vencer.
+const lk = { links: [], code: '', expiresAt: 0, minutes: 15, busy: false, timer: null };
+const showLinkError = (text) => { const p = $('cmsg-link-error'); p.textContent = text || ''; p.hidden = !text; };
+const linkErr = (err) => (err && err.body && err.body.message) || t('main.cliLoadError');
+function renderLinks() {
+    const ul = $('cmsg-link-list'); ul.textContent = '';
+    lk.links.forEach((l) => {
+        const li = document.createElement('li'); li.className = 'cmsg-link-item';
+        const who = document.createElement('span'); who.className = 'cmsg-link-who';
+        const name = document.createElement('strong'); name.textContent = l.person || t('main.cliMsgNoName');
+        const sub = document.createElement('small'); const when = parseAt(l.at);
+        sub.textContent = [l.mine ? t('main.cliMsgLinkMine') : l.account, when ? fullStamp(when) : ''].filter(Boolean).join(' · ');
+        who.append(name, sub);
+        const del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-secondary'; del.dataset.unlink = String(l.id);
+        del.setAttribute('aria-label', t('main.cliMsgLinkRemoveAria', { name: l.person || '' })); del.textContent = t('main.cliMsgLinkRemove');
+        li.append(who, del); ul.appendChild(li);
+    });
+    $('cmsg-link-empty').hidden = lk.links.length > 0;
+}
+function paintCode() {
+    const box = $('cmsg-link-code'); box.hidden = !lk.code;
+    if (!lk.code) return;
+    $('cmsg-link-value').textContent = lk.code.replace(/(.{4})(?=.)/g, '$1 ');
+    const at = new Date(lk.expiresAt);
+    $('cmsg-link-exp').textContent = t('main.cliMsgLinkExp', { min: lk.minutes, time: Number.isNaN(at.getTime()) ? '' : clock(at) });
+}
+function clearCode() { lk.code = ''; lk.expiresAt = 0; if (lk.timer) { clearTimeout(lk.timer); lk.timer = null; } showLinkError(''); const box = $('cmsg-link-code'); if (box) box.hidden = true; }
+async function loadLinks() {
+    try { const body = await get(`${API}/links`); lk.links = Array.isArray(body.links) ? body.links : []; renderLinks(); setOffline(false); if (st.gate) showGate(''); }
+    catch (err) { const gate = gateOf(err); if (gate) showGate(gate); else if (isNetworkError(err)) setOffline(true); else showLinkError(linkErr(err)); }
+}
+async function makeCode() {
+    if (lk.busy) return; lk.busy = true; showLinkError(''); $('cmsg-link-new').disabled = true;
+    try {
+        const out = await post(`${API}/link-code`, {});
+        lk.code = String(out.code || ''); lk.expiresAt = Date.parse(out.expiresAt) || (Date.now() + 15 * 60 * 1000); lk.minutes = Number(out.minutes) || 15;
+        if (Array.isArray(out.links)) { lk.links = out.links; renderLinks(); }
+        paintCode();
+        if (lk.timer) clearTimeout(lk.timer); lk.timer = setTimeout(clearCode, Math.max(1000, lk.expiresAt - Date.now()));
+        setOffline(false);
+    } catch (err) {
+        const gate = gateOf(err);
+        if (gate && gate !== 'locked') showGate(gate);
+        else { const code = err && err.body && err.body.code; showLinkError(code === 'CONN_MAX_CODES' ? t('main.cliMsgErr_CONN_MAX_CODES', { n: (err.body && err.body.cap) || 3 }) : linkErr(err)); }
+        if (isNetworkError(err)) setOffline(true);
+    } finally { lk.busy = false; $('cmsg-link-new').disabled = false; }
+}
+async function copyCode() {
+    if (!lk.code) return;
+    try { await navigator.clipboard.writeText(lk.code); Dashboard.showToast(t('main.cliMsgLinkCopied'), 'success'); } catch { Dashboard.showToast(t('main.cliMsgLinkCopyFail'), 'error'); }
+}
+async function removeLink(id) {
+    if (!id || lk.busy) return; lk.busy = true; showLinkError('');
+    try { const out = await C.api('DELETE', withLang(`${API}/links/${id}`)); lk.links = Array.isArray(out.links) ? out.links : lk.links.filter((l) => l.id !== id); renderLinks(); Dashboard.showToast(t('main.cliMsgLinkRemoved'), 'success'); setOffline(false); }
+    catch (err) { const gate = gateOf(err); if (gate && gate !== 'locked') showGate(gate); else { showLinkError(linkErr(err)); loadLinks(); } if (isNetworkError(err)) setOffline(true); }
+    finally { lk.busy = false; }
+}
+
 function wire() {
     $('cmsg-list').addEventListener('click', (event) => {
         const btn = event.target.closest('.cmsg-item');
         if (btn) openThread(Number(btn.dataset.id));
     });
     $('cmsg-search').addEventListener('input', (event) => { st.search = event.target.value; renderList(); });
+    $('cmsg-filters').addEventListener('click', (event) => { const b = event.target.closest('.cmsg-filter'); if (b) { st.filter = ['all', 'unread', 'mine', 'resolved'].includes(b.dataset.f) ? b.dataset.f : 'all'; renderList(true); } });
+    $('cmsg-tag').addEventListener('change', (event) => { putMeta({ tag: event.target.value }); });
+    $('cmsg-assign').addEventListener('change', (event) => { const v = Number(event.target.value); putMeta({ assignedTo: v > 0 ? v : null }); });
+    $('cmsg-resolve').addEventListener('click', () => { const m = metaOf(threadOf(st.selectedId)); putMeta({ resolved: !m.resolved }, m.resolved ? 'main.cliMsgReopened' : 'main.cliMsgResolvedToast'); });
     $('cmsg-back').addEventListener('click', closeThread);
     $('cmsg-older').addEventListener('click', loadOlder);
     $('cmsg-new').addEventListener('click', toBottom);
@@ -512,6 +648,10 @@ function wire() {
     // comunicados
     $('cmsg-tab-chats').addEventListener('click', () => setTab('chats'));
     $('cmsg-tab-ann').addEventListener('click', () => setTab('ann'));
+    $('cmsg-tab-link').addEventListener('click', () => setTab('link'));
+    $('cmsg-link-new').addEventListener('click', makeCode);
+    $('cmsg-link-copy').addEventListener('click', copyCode);
+    $('cmsg-link-list').addEventListener('click', (event) => { const b = event.target.closest('[data-unlink]'); if (b) removeLink(Number(b.dataset.unlink)); });
     $('cmsg-ann-new').addEventListener('click', openAnnForm);
     $('cmsg-ann-cancel').addEventListener('click', () => { if (ann.confirming) annConfirmView(false); else closeAnnForm(); });
     $('cmsg-ann-form').addEventListener('submit', (event) => { event.preventDefault(); submitAnn(); });
@@ -519,7 +659,7 @@ function wire() {
     $('cmsg-ann-title').addEventListener('input', () => { if ($('cmsg-ann-error').textContent) showAnnError(''); });
     $('cmsg-ann-list').addEventListener('click', (event) => { const b = event.target.closest('[data-retire]'); if (b) retireAnn(Number(b.dataset.retire)); });
     // el refresco automático solo corre con la pestaña a la vista; al volver a verla se pone al día de inmediato
-    st.timer = setInterval(() => { if (document.visibilityState !== 'visible') return; if (ann.tab === 'ann') { if (!ann.busy && $('cmsg-ann-form').hidden) loadAnn(); } else refresh(); }, POLL_MS); // en «Comunicados» se refresca cuántos dieron «Enterado» (sin tocar el formulario abierto)
+    st.timer = setInterval(() => { if (document.visibilityState !== 'visible') return; if (ann.tab === 'ann') { if (!ann.busy && $('cmsg-ann-form').hidden) loadAnn(); } else if (ann.tab === 'link') { /* sin refresco: el código no se vuelve a pedir */ } else refresh(); }, POLL_MS); // en «Comunicados» se refresca cuántos dieron «Enterado» (sin tocar el formulario abierto)
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
     window.addEventListener('online', () => refresh());
     window.addEventListener('offline', () => setOffline(true));
@@ -528,7 +668,7 @@ function wire() {
     document.addEventListener('dashboard:language-changed', () => {
         renderList(true);
         if (st.thread) { renderBubbles(); }
-        syncComposer();
+        syncComposer(); paintMeta(); renderLinks(); paintCode();
         renderAnn(); if (ann.confirming) annConfirmView(true);
     });
 }
