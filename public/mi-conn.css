@@ -153,7 +153,7 @@
 .cn-swt { flex: 0 0 auto; font-size: .74rem; font-weight: 800; color: var(--mi-muted); }
 .cn-chip .cn-lockmini { margin-left: .15rem; }
 @media (max-width: 360px) { .cn-soon .cn-lockico { display: none; } .cn-soon .cn-rt b, .cn-soon .cn-rt small { white-space: normal; } .cn-spchat .cn-send { padding-left: .8rem; padding-right: .8rem; } .cn-spchat .cn-comp-row { gap: .35rem; } .cn-sp-tab svg { display: none; } .cn-sp-tab { padding: .3rem .55rem; } }
-@media (max-width: 340px) { .cn-opts { grid-template-columns: 1fr; } .cn-b.cn-hascard { min-width: 0; } }
+@media (max-width: 300px) { .cn-opts { grid-template-columns: 1fr; } .cn-b.cn-hascard { min-width: 0; } }
 @media (prefers-reduced-motion: reduce) { .cn-sw::after { transition: none; } }
 
 .cn-spchat .cn-top { position: sticky; top: var(--cn-bar, 5.2rem); z-index: 4; background: var(--mi-bg); padding-bottom: .4rem; }
