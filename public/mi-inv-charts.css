@@ -1,0 +1,107 @@
+/* ===== Facturas · GRÁFICOS DE INICIO (2026-12-22) · mi-inv-charts.js. Facturado VERDE-AZULADO, por pedir AZUL, lo que necesita atención ROJO rayado, sin factura GRIS. El rojo solo sale en lo que requiere atención y siempre con icono Y palabra.
+   Todo en rem: crece con «Tamaño del texto». Claro y oscuro con :root[data-theme="dark"] como el resto de la app. ===== */
+:root {
+    --ic-gg: #00997d; --ic-pb: #257de0; --ic-crit: #dc3c3d; --ic-atbg: #fbe9e9; --ic-sf: #8a929c; --ic-sl: #5d6a78; --ic-tk: #e8ecf0; --ic-gr: #e7e7e7; --ic-ax: #c2c2c2; --ic-okt: #006c10; --ic-chipbg: #e3f3e8; --ic-crit-ink: #b42b2c;
+}
+:root[data-theme="dark"] {
+    --ic-gg: #00a888; --ic-pb: #338ced; --ic-crit: #eb6263; --ic-atbg: #3a2020; --ic-sf: #7d858e; --ic-sl: #9aa7b5; --ic-tk: #2c3138; --ic-gr: #303030; --ic-ax: #474747; --ic-okt: #53c556; --ic-chipbg: #16301d; --ic-crit-ink: #ff8f8f;
+}
+.ic-card { align-content: start; }
+#mi-inv-list { scroll-margin-top: 6rem; }
+.ic-card[aria-busy="true"] { opacity: .6; }
+.ic-card h2 { margin: 0; }
+.ic-i { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ic-i.ic-b { color: var(--ic-pb); } .ic-i.ic-g { color: var(--ic-gg); } .ic-i.ic-r, .ic-i.ic-bad { color: var(--ic-crit); }
+.ic-i.ic-ni { width: .9rem; height: .9rem; color: var(--mi-muted); }
+.ic-mu { margin: 0; color: var(--mi-muted); font-size: .8rem; font-weight: 600; overflow-wrap: anywhere; }
+.ic-sub { margin: 0; color: var(--mi-muted); font-size: .85rem; }
+.ic-em { margin: 0; font-size: .92rem; color: var(--mi-text); }
+.ic-note { margin: 0; display: flex; gap: .35rem; align-items: flex-start; color: var(--mi-muted); font-size: .8rem; }
+.ic-note .ic-i { margin-top: .12rem; }
+.ic-hint { margin: 0; display: flex; gap: .3rem; align-items: center; justify-content: center; color: var(--mi-muted); font-size: .8rem; font-weight: 600; }
+.ic-div { height: 1px; background: var(--mi-line); margin: .1rem 0; }
+/* anillo + importe por facturar */
+.ic-rh { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1rem; }
+.ic-ringw { position: relative; width: 7.4rem; height: 7.4rem; flex: none; }
+.ic-ringw svg { width: 100%; height: 100%; display: block; }
+.ic-rtk { fill: none; stroke: var(--ic-tk); stroke-width: 11; }
+.ic-rfl { fill: none; stroke: var(--ic-gg); stroke-width: 11; stroke-linecap: round; }
+.ic-rc { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.1; }
+.ic-rc b { font-size: 1.55rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ic-rc small { color: var(--mi-muted); font-size: .72rem; font-weight: 700; }
+.ic-rt { display: grid; gap: .25rem; flex: 1 1 9rem; min-width: 0; justify-items: start; }
+.ic-rt > small { color: var(--mi-muted); font-weight: 700; font-size: .8rem; }
+.ic-big { font-size: 1.9rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ic-st { display: inline-flex; align-items: center; gap: .25rem; font-weight: 700; font-size: .8rem; color: var(--mi-text); }
+.ic-st.bad { color: var(--ic-crit-ink); } .ic-st.bad .ic-i { color: var(--ic-crit); }
+.ic-sb .ic-st { margin-left: .5rem; }
+.ic-chips { display: flex; }
+.ic-chip { display: inline-flex; align-items: center; gap: .3rem; background: var(--ic-chipbg); border-radius: 999px; padding: .3rem .7rem; font-weight: 700; font-size: .82rem; }
+.ic-chip .ic-i { color: var(--ic-okt); }
+/* las 4 cifras */
+.ic-fi { display: flex; flex-wrap: wrap; gap: .55rem; } /* 2 por renglón; con el texto grande o en pantallas angostas pasan a 1 (todo en rem) */
+.ic-fc { flex: 1 1 8.5rem; position: relative; display: grid; gap: .1rem; text-align: left; padding: .6rem .7rem; padding-right: 1.6rem; border-radius: 12px; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-text); font: inherit; min-height: 4.6rem; min-width: 0; }
+button.ic-fc { cursor: pointer; }
+button.ic-fc:active { filter: brightness(.96); }
+.ic-fc.z { opacity: .6; }
+.ic-fc.bad { border: 2px solid var(--ic-crit); background: var(--ic-atbg); }
+.ic-t { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; font-weight: 700; color: var(--mi-muted); min-width: 0; overflow-wrap: anywhere; }
+.ic-fc.bad .ic-t { color: var(--ic-crit-ink); }
+.ic-n { font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.ic-a { font-size: .82rem; font-weight: 700; color: var(--mi-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ic-go { position: absolute; right: .45rem; top: 50%; margin-top: -.5rem; color: var(--mi-muted); }
+.ic-ghost { height: 5.5rem; border-radius: 12px; background: repeating-linear-gradient(90deg, var(--ic-tk) 0 1.6rem, transparent 1.6rem 2.4rem); opacity: .6; -webkit-mask-image: linear-gradient(180deg, transparent, #000); mask-image: linear-gradient(180deg, transparent, #000); }
+/* barras */
+.ic-rb { display: grid; gap: .25rem; margin-top: .15rem; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 0; width: 100%; min-width: 0; }
+button.ic-rb.ic-tap { cursor: pointer; padding: .35rem .4rem; margin: 0 -.4rem; width: calc(100% + .8rem); min-height: 2.75rem; border-radius: 10px; }
+button.ic-rb.ic-tap:active { background: var(--mi-soft); }
+.ic-rb.z { opacity: .65; }
+.ic-rl { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; font-size: .92rem; }
+.ic-rl > span { min-width: 0; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: .3rem; }
+.ic-rl b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ic-rl em { font-style: normal; color: var(--mi-muted); font-weight: 600; margin-left: .4rem; font-size: .8rem; }
+.ic-tr { position: relative; height: .65rem; border-radius: 4px; background: var(--ic-tk); overflow: hidden; }
+.ic-fl { position: absolute; left: 0; top: 0; bottom: 0; display: block; border-radius: 4px; }
+.ic-fl.bl { background: var(--ic-pb); } .ic-fl.nt2 { background: var(--ic-sl); } .ic-fl.gg { background: var(--ic-gg); }
+.ic-fl.hat { background: repeating-linear-gradient(45deg, var(--ic-crit) 0 3px, var(--ic-atbg) 3px 6px); border: 1.5px solid var(--ic-crit); }
+.ic-sb { font-size: .8rem; color: var(--mi-muted); display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .3rem; }
+.ic-stk { display: flex; height: 100%; border-radius: 4px; overflow: hidden; }
+.ic-stk i { display: block; min-width: 2px; }
+.ic-stk i.g { background: var(--ic-gg); } .ic-stk i.p { background: var(--ic-pb); } .ic-stk i.s { background: var(--ic-sf); }
+.ic-stk i.a { background: repeating-linear-gradient(45deg, var(--ic-crit) 0 3px, var(--ic-atbg) 3px 6px); }
+/* leyendas y cuadritos */
+.ic-lgd { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .8rem; color: var(--mi-muted); }
+.ic-lgd span { display: inline-flex; align-items: center; }
+.ic-sw { display: inline-block; width: .7rem; height: .7rem; border-radius: 3px; margin-right: .35rem; background: var(--ic-sf); flex: none; }
+.ic-sw.gg { background: var(--ic-gg); } .ic-sw.pb { background: var(--ic-pb); } .ic-sw.sf { background: var(--ic-sf); }
+.ic-sw.at { background: repeating-linear-gradient(45deg, var(--ic-crit) 0 2px, var(--ic-atbg) 2px 4px); border: 1px solid var(--ic-crit); }
+/* periodo, interruptores y chips */
+.ic-per { display: grid; gap: .4rem; padding: 0 .1rem; }
+.ic-per h2 { margin: .3rem 0 0; font-size: 1.05rem; }
+.ic-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; border: 1px solid var(--mi-line); border-radius: 12px; overflow: hidden; background: var(--mi-card); }
+.ic-seg button { min-height: 2.75rem; padding: .3rem .5rem; border: 0; background: transparent; color: var(--mi-text); font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; overflow-wrap: anywhere; }
+.ic-seg button + button { border-left: 1px solid var(--mi-line); }
+.ic-seg button[aria-pressed="true"] { background: var(--mi-primary); color: var(--mi-ink); }
+.ic-chips2 { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ic-chips2 button { min-height: 2.5rem; padding: .3rem .8rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; font-weight: 700; font-size: .82rem; cursor: pointer; }
+.ic-chips2 button[aria-pressed="true"] { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
+.ic-link, .ic-tbl-btn { justify-self: start; min-height: 2.75rem; padding: .3rem .1rem; border: 0; background: none; color: var(--mi-blue); font: inherit; font-weight: 700; font-size: .88rem; text-decoration: underline; cursor: pointer; }
+/* gráfico de 6 meses */
+.ic-trend { width: 100%; height: auto; display: block; }
+.ic-trend .gr { stroke: var(--ic-gr); stroke-width: 1; } .ic-trend .ax { stroke: var(--ic-ax); stroke-width: 1; }
+.ic-trend .tx { fill: var(--mi-muted); font-size: 10px; font-weight: 600; } .ic-trend .tx.r { text-anchor: end; } .ic-trend .tx.c { text-anchor: middle; } .ic-trend .tx.b { fill: var(--mi-text); font-weight: 800; }
+.ic-trend .ex { stroke: var(--ic-sf); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1 4; }
+.ic-trend .sg { fill: var(--ic-gg); } .ic-trend .sp { fill: var(--ic-pb); } .ic-trend .sx { fill: var(--ic-sf); }
+.ic-trend .sa { fill: url(#ic-hat); stroke: var(--ic-crit); stroke-width: 1.2; }
+.ic-trend .hb1 { fill: var(--ic-atbg); } .ic-trend .hb2 { fill: var(--ic-crit); }
+.ic-tx2 { margin: 0; font-size: .92rem; }
+/* tabla («Ver como tabla») */
+.ic-tbl-w { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--mi-line); border-radius: 10px; }
+.ic-tbl { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.ic-tbl th, .ic-tbl td { padding: .45rem .55rem; text-align: right; border-bottom: 1px solid var(--mi-line); font-variant-numeric: tabular-nums; vertical-align: top; }
+.ic-tbl th.ic-l { text-align: left; font-weight: 700; overflow-wrap: anywhere; }
+.ic-tbl thead th { color: var(--mi-muted); font-weight: 700; background: var(--mi-soft); white-space: normal; }
+.ic-tbl tbody tr:last-child th, .ic-tbl tbody tr:last-child td { border-bottom: 0; }
+@media (prefers-reduced-motion: no-preference) {
+    .ic-fl, .ic-rfl { transition: width .25s ease, stroke-dasharray .25s ease; }
+}

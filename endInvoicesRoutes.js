@@ -335,6 +335,9 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     // ---- pieza 2: reglas, plazos, avisos y preferencias (endInvoicesRulesRoutes.js) ----
     require('./endInvoicesRulesRoutes')(app, { iv, inv, mid, midWrite, bad, fail, idOf, personId, todayFor });
 
+    // ---- gráficos de inicio (endInvoicesChartsRoutes.js; solo lectura) ----
+    require('./endInvoicesChartsRoutes')(app, { inv, mid, personId, todayFor });
+
     // ---- pieza 3: pedir la factura por correo al comercio (endInvoicesMailRoutes.js; APAGADO por omisión: 503 MAIL_OFF) ----
     require('./endInvoicesMailRoutes')(app, { inv, mid, midWrite, bad, idOf, personId, limiter });
 

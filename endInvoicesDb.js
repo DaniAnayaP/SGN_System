@@ -473,6 +473,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     extras = require('./endInvoicesRulesDb')(db, { getEntity, getTz, getLimits, todayOf, nowIso, pid, seal, unseal, blind });
     // PIEZA 3 (pedir la factura por correo al comercio, APAGADO por omisión): sus tablas, la cola de salida y el consentimiento viven en endInvoicesMailDb.js
     mailX = require('./endInvoicesMailDb')(db, { getEntity, getExpense, act, addEvent, getTz, todayOf, pid, seal, unseal, readSetting, writeSetting });
+    // GRÁFICOS DE INICIO (2026-12-22, solo lectura, sin tablas): la lectura única que dibuja el inicio de Facturas vive en endInvoicesChartsDb.js
+    const chartsX = require('./endInvoicesChartsDb')(db, { pid, unseal });
     // CIFRADO: al arrancar, vuelve a cifrar lo que estaba en claro o con una llave vieja (idempotente) y deja el estado para la pantalla de SaaS
     const crypt = require('./endInvoicesCrypto')(db, { fc, AAD });
     crypt.boot();
@@ -481,6 +483,6 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         isEnabled, setEnabled, getLimits, setLimits, getTz, setTz, todayOf, getEntity, listEntities, countActiveEntities, createEntity, updateEntity, setEntityArchived, deleteEntity, getExpense, findByUid, createExpense, updateExpense, deleteExpense, act,
         listEvents, attachInvoice, setPdf, removePdf, removeInvoice, getFile, storageUsed, listExpenses, summary, dataCounts, allExpenses, allFiles, aggregate, deleteAll,
         cryptoState: fc.state, cryptoReady: fc.ready, cryptoStatus: crypt.status,
-        ...extras, ...mailX,
+        ...extras, ...mailX, ...chartsX,
     };
 };
