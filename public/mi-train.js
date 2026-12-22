@@ -9,7 +9,8 @@
 //   · «Que asigné»: «Por calificar» (la entrega, una nota de 0 a 100, un comentario, «Calificar» o «Pedir corrección») y «Mis planes» con el avance y la nota de quienes ACEPTARON. «Armar un plan»: en 2 pasos
 //     (el objetivo, su descripción, el tipo, la clase y quién participa · las secciones con sus actividades, responsables, dependencias, entrega y evaluación, y el armado de la prueba).
 //     Si el celular no tiene cuenta se dice «esa persona aún no tiene Umbral» y no se guarda nada de ella. Nadie recibe SMS ni correo: el aviso le llega a su campana.
-//   · Subir archivos y videos, la biblioteca, los certificados y «De mi negocio» NO están en esta pieza (Archivo y Video salen «Próximamente»).
+//   · ARCHIVOS (pieza 3): «Mi biblioteca» (carpetas Videos, Documentos, Imágenes y Otros, Personal/Laboral, buscador y «Usas X de Y»), el material de apoyo de cada actividad (lo ven solo quienes responden de ella), las entregas con archivo o video
+//     (las ven solo la persona y quien califica) y los certificados de OTRAS instituciones («Sin verificar»). Los archivos suben directo al almacenamiento con una liga firmada; sin almacenamiento configurado sale «Próximamente». «De mi negocio» NO está en esta pieza.
 //   · «Mis datos de Capacitación»: descargar y borrar (con el PIN). Todo texto que viene del servidor se escapa con esc() antes de pintarse. Las gráficas son SVG y CSS puros (sin librerías) con las variables de tema (claro y oscuro).
 // ---------------------------------------------------------------------------
 (function () {
@@ -70,7 +71,7 @@ const TXT = {
         tr_e_NAME: 'Escribe el objetivo del plan (hasta 80 letras).', tr_e_NOTE: 'La descripción es muy larga (hasta 600 letras).', tr_e_KIND: 'Elige la clase de plan.', tr_e_AREA: 'Elige si es personal o laboral.', tr_e_MODE: 'Elige el tipo de plan.', tr_e_MODE_LIMIT: 'Ese tipo de plan no admite tantas personas (individual: 1, pareja: 2).',
         tr_e_ITEMS: 'Agrega al menos una sección con una actividad.', tr_e_TOO_MANY_SECTIONS: 'Un plan puede tener hasta 10 secciones.', tr_e_SECTION_TITLE: 'El nombre de una sección es muy largo (hasta 60 letras).', tr_e_SECTION_DEP: 'Una sección solo puede depender de una anterior.', tr_e_SECTION_EMPTY: 'Cada sección necesita al menos una actividad.',
         tr_e_TOO_MANY_ITEMS: 'Un plan puede tener hasta 30 actividades.', tr_e_ITEM_TITLE: 'Cada actividad necesita un título (hasta 80 letras).', tr_e_ITEM_DESCR: 'Las instrucciones de una actividad son muy largas (hasta 600 letras).', tr_e_ITEM_URL: 'Una liga no es válida. Debe empezar con https://.', tr_e_ITEM_DUE: 'Una fecha límite no es válida.',
-        tr_e_NOT_YET: 'Subir archivos y videos todavía no está disponible. Por ahora usa una liga o un texto.', tr_e_ITEM_ENTREGA: 'Revisa el tipo de entrega de una actividad.', tr_e_ITEM_EVAL: 'Revisa la evaluación de una actividad.', tr_e_ITEM_PASS: 'El mínimo para aprobar va de 0 a 100.', tr_e_ITEM_ATTEMPTS: 'Los intentos van de 1 a 5.', tr_e_ITEM_ONFAIL: 'Revisa qué pasa si no aprueba.',
+        tr_e_ITEM_ENTREGA: 'Revisa el tipo de entrega de una actividad.', tr_e_ITEM_EVAL: 'Revisa la evaluación de una actividad.', tr_e_ITEM_PASS: 'El mínimo para aprobar va de 0 a 100.', tr_e_ITEM_ATTEMPTS: 'Los intentos van de 1 a 5.', tr_e_ITEM_ONFAIL: 'Revisa qué pasa si no aprueba.',
         tr_e_ITEM_DEP: 'Una actividad solo puede depender de una anterior.', tr_e_ITEM_RESP: 'Revisa los responsables de una actividad.', tr_e_REVIEW_SELF: 'En una revisión, quien califica eres tú: no puedes ser también responsable de esa actividad.', tr_e_REVIEW_NEEDS_OTHER: 'Una revisión necesita a otra persona en el plan. En un plan solo para ti usa pruebas o actividades sin evaluación.',
         tr_e_TEST_QUESTIONS: 'Una prueba necesita al menos una pregunta.', tr_e_TOO_MANY_QUESTIONS: 'Una prueba puede tener hasta 30 preguntas.', tr_e_Q_TEXT: 'Cada pregunta necesita su texto (hasta 200 letras).', tr_e_Q_OPTIONS: 'Cada pregunta lleva de 2 a 5 opciones con texto (hasta 100 letras).', tr_e_Q_CORRECT: 'Marca la opción correcta de cada pregunta.',
         tr_e_PEOPLE: 'Revisa las personas del plan.', tr_e_TOO_MANY_PEOPLE: 'Un plan puede tener hasta 20 personas.', tr_e_PHONE: 'Revisa el celular: debe tener 10 números.', tr_e_ALIAS: 'El nombre de la persona es muy largo (hasta 40 letras).', tr_e_NO_ONE: 'Elige quién participa: tú o alguna persona.',
@@ -92,6 +93,25 @@ const TXT = {
         tr_op_cert: 'Certificado de la sección', tr_op_cert_nosig: 'Falta tu firma en este certificado.', tr_op_cert_who: 'Certificado emitido', tr_op_cert_wait: 'Aún no', tr_op_cert_on: 'Se activó el certificado de la sección.', tr_op_cert_off: 'Se quitó el certificado de la sección.',
         tr_e_SIGNATURE_NEEDED: 'Para dar certificados a otras personas, primero guarda tu firma.', tr_e_NOT_DONE: 'Aún no terminas todas las actividades de esa sección.', tr_e_SIG_FORMAT: 'No se pudo leer tu firma. Dibújala otra vez.', tr_e_SIG_SIZE: 'La firma quedó muy grande o muy chica. Dibújala otra vez.', tr_e_SIG_EMPTY: 'No se ve tu firma. Dibújala otra vez con el dedo.', tr_e_SECTION_CERT: 'No se pudo cambiar el certificado de la sección.',
         n_tr_sign: 'Ya puedes firmar tu certificado de «{section}» del plan «{plan}».',
+        tr_navFiles: 'Biblioteca', tr_fl_title: 'Mi biblioteca', tr_fl_usage: 'Usas {used} de {quota}', tr_fl_limit: 'Cada archivo puede pesar hasta {max}.', tr_fl_upload: 'Subir archivo', tr_fl_uploading: 'Subiendo «{name}»…', tr_fl_uploaded: 'Archivo subido.', tr_fl_offline: 'Sin internet: subir y ver archivos necesita señal.',
+        tr_fl_soon_h: 'Próximamente', tr_fl_soon: 'Subir archivos y videos estará disponible pronto. Por ahora usa una liga o un texto.', tr_fl_closed: 'Tu biblioteca es parte del servicio de Capacitación. Pruébalo o contrátalo en Servicios para guardar tus videos, documentos e imágenes.',
+        tr_fl_empty: 'Aún no tienes archivos. Sube un video, un documento o una imagen para usarlos en tus planes y certificados.', tr_fl_empty_f: 'Ningún archivo coincide con lo que buscas.', tr_fl_search: 'Buscar por nombre', tr_fl_folders: 'Carpetas',
+        tr_fld_all: 'Todo', tr_fld_videos: 'Videos', tr_fld_docs: 'Documentos', tr_fld_images: 'Imágenes', tr_fld_other: 'Otros',
+        tr_fl_view: 'Ver', tr_fl_dl: 'Descargar', tr_fl_edit: 'Cambiar', tr_fl_del: 'Borrar', tr_fl_use_mat: 'Material de actividades: {n}', tr_fl_use_ent: 'Entregado', tr_fl_use_cert: 'Es un certificado',
+        tr_fl_priv: 'Solo tú ves tu biblioteca. Quien arma un plan solo ve lo que tú entregas en sus actividades; nadie más.', tr_fl_edit_h: 'Cambiar archivo', tr_fl_name: 'Nombre', tr_fl_saved: 'Listo.', tr_fl_deleted: 'Archivo borrado.',
+        tr_fl_del_ask: '¿Borrar «{name}»?', tr_fl_del_mat: 'También se quita del material de {n} actividad(es).', tr_fl_del_cert: 'También se quita de «Mis certificados».', tr_fl_del_ent: 'Está entregado en una actividad: si ya lo calificaron, la actividad se queda sin archivo; si espera calificación, todavía no se puede borrar.', tr_fl_del_yes: 'Sí, borrar',
+        tr_fl_close: 'Cerrar', tr_fl_open_tab: 'Abrir en otra pestaña', tr_fl_nopreview: 'Este tipo de archivo no se ve aquí; descárgalo para abrirlo.', tr_fl_download: 'Descargar',
+        tr_pick_h_ent: 'Elige un archivo de tu biblioteca', tr_pick_h_mat: 'Material de la actividad', tr_pick_h_ext: 'Elige el archivo del certificado', tr_pick_max: 'Hasta {n} archivos por actividad.', tr_pick_empty: 'No tienes archivos de este tipo en tu biblioteca.', tr_pick_empty_v: 'No tienes videos en tu biblioteca.', tr_pick_up: 'Subir uno nuevo', tr_pick_done: 'Listo',
+        tr_ent_soon: 'Subir archivos todavía no está disponible. Avísale a quien armó el plan.', tr_ent_none_f: 'Aún no elegiste ningún archivo.', tr_ent_none_v: 'Aún no elegiste ningún video.', tr_ent_up_f: 'Subir archivo', tr_ent_up_v: 'Subir video', tr_ent_pick: 'Elegir de mi biblioteca', tr_ent_clear: 'Quitar el archivo elegido', tr_ent_hint: 'Hasta {max}. Solo lo ven quien califica y tú.',
+        tr_f_material: 'Material de apoyo', tr_f_material_add: 'Agregar archivo', tr_f_material_hint: 'Lo ven solo las personas que responden de esta actividad.', tr_matf_rm_aria: 'Quitar {n}',
+        tr_x_h: 'De otras instituciones', tr_x_hint: 'Son certificados que te dieron otras instituciones. Umbral no los verifica: se guardan como «Sin verificar».', tr_x_unverified: 'Sin verificar', tr_x_add: 'Agregar certificado de otra institución', tr_x_new_h: 'Nuevo certificado', tr_x_edit_h: 'Cambiar certificado',
+        tr_x_name: 'Nombre del certificado', tr_x_inst: 'Institución', tr_x_date: 'Fecha en que te lo dieron', tr_x_until: 'Vigente hasta (opcional)', tr_x_file: 'Archivo del certificado', tr_x_nofile: 'Aún no elegiste el archivo.', tr_x_up: 'Subir archivo', tr_x_save: 'Guardar', tr_x_saving: 'Guardando…', tr_x_saved: 'Certificado guardado.', tr_x_deleted: 'Certificado quitado.',
+        tr_x_issued: 'Fecha: {d}', tr_x_valid: 'Vigente hasta {d}', tr_x_expired: 'Venció el {d}', tr_x_view: 'Ver archivo', tr_x_del_ask: '¿Quitar este certificado de «Mis certificados»? El archivo se queda en tu biblioteca.', tr_x_del_yes: 'Sí, quitar',
+        tr_e_FILE_TYPE: 'Ese tipo de archivo no se acepta. Usa PDF, imágenes (JPG, PNG, WebP, HEIC), Word, Excel, PowerPoint, video (MP4, MOV, WebM) o audio (MP3, M4A).', tr_e_FILE_TOO_BIG: 'El archivo pesa demasiado. El máximo es {mb} MB.', tr_e_FILE_EMPTY: 'El archivo está vacío.', tr_e_QUOTA: 'No cabe: ya usas {used} de {quota}. Borra algo de tu biblioteca.',
+        tr_e_TOO_MANY_FILES: 'Ya llegaste al máximo de archivos. Borra alguno para subir más.', tr_e_FILES_OFF: 'Subir archivos todavía no está disponible.', tr_e_FILE_SIZE: 'El archivo no llegó completo. Intenta de nuevo.', tr_e_FILE_MISSING: 'No se pudo subir el archivo. Intenta de nuevo.', tr_e_UPLOAD_FAILED: 'No se pudo subir el archivo. Revisa tu señal e intenta de nuevo.',
+        tr_e_FILE_NAME: 'Escribe un nombre.', tr_e_FILE_AREA: 'Elige Personal o Laboral.', tr_e_IN_USE: 'Ese archivo está entregado y espera su calificación; todavía no se puede borrar.', tr_e_MATERIAL_FILE: 'Revisa el material: solo se pueden adjuntar hasta 5 archivos tuyos y que ya estén subidos.',
+        tr_e_ENTREGA_FILE: 'Elige el archivo de tu entrega.', tr_e_ENTREGA_FILE_KIND: 'Esa actividad pide otro tipo de archivo (documento o video).', tr_e_EXT_NAME: 'Escribe el nombre del certificado.', tr_e_EXT_INSTITUTION: 'Escribe la institución.', tr_e_EXT_DATE: 'Pon la fecha en que te lo dieron.',
+        tr_e_EXT_VALID: 'La vigencia no puede ser antes de la fecha del certificado.', tr_e_EXT_FILE: 'Elige el archivo del certificado.', tr_e_TOO_MANY_EXT: 'Ya tienes el máximo de certificados de otras instituciones.',
     },
     en: {
         tr_title: 'Training', tr_tile_sub: 'Your goal, your plans and your progress', tr_navUmbral: 'Umbral', tr_navUmbralAria: 'Back to Umbral, the main menu', tr_navMine: 'For me', tr_navAssigned: 'I assigned',
@@ -147,7 +167,7 @@ const TXT = {
         tr_e_NAME: 'Write the goal of the plan (up to 80 letters).', tr_e_NOTE: 'The description is too long (up to 600 letters).', tr_e_KIND: 'Choose the kind of plan.', tr_e_AREA: 'Choose personal or work.', tr_e_MODE: 'Choose the type of plan.', tr_e_MODE_LIMIT: 'That type of plan does not allow that many people (individual: 1, pair: 2).',
         tr_e_ITEMS: 'Add at least one section with an activity.', tr_e_TOO_MANY_SECTIONS: 'A plan can have up to 10 sections.', tr_e_SECTION_TITLE: 'A section name is too long (up to 60 letters).', tr_e_SECTION_DEP: 'A section can only depend on an earlier one.', tr_e_SECTION_EMPTY: 'Each section needs at least one activity.',
         tr_e_TOO_MANY_ITEMS: 'A plan can have up to 30 activities.', tr_e_ITEM_TITLE: 'Each activity needs a title (up to 80 letters).', tr_e_ITEM_DESCR: 'The instructions of an activity are too long (up to 600 letters).', tr_e_ITEM_URL: 'A link is not valid. It must start with https://.', tr_e_ITEM_DUE: 'A due date is not valid.',
-        tr_e_NOT_YET: 'Uploading files and videos is not available yet. For now use a link or a text.', tr_e_ITEM_ENTREGA: 'Check the hand-in type of an activity.', tr_e_ITEM_EVAL: 'Check the evaluation of an activity.', tr_e_ITEM_PASS: 'The passing mark goes from 0 to 100.', tr_e_ITEM_ATTEMPTS: 'Attempts go from 1 to 5.', tr_e_ITEM_ONFAIL: 'Check what happens if they do not pass.',
+        tr_e_ITEM_ENTREGA: 'Check the hand-in type of an activity.', tr_e_ITEM_EVAL: 'Check the evaluation of an activity.', tr_e_ITEM_PASS: 'The passing mark goes from 0 to 100.', tr_e_ITEM_ATTEMPTS: 'Attempts go from 1 to 5.', tr_e_ITEM_ONFAIL: 'Check what happens if they do not pass.',
         tr_e_ITEM_DEP: 'An activity can only depend on an earlier one.', tr_e_ITEM_RESP: 'Check who is in charge of an activity.', tr_e_REVIEW_SELF: 'In a review you are the one who grades: you cannot also be in charge of that activity.', tr_e_REVIEW_NEEDS_OTHER: 'A review needs another person in the plan. In a plan only for you, use tests or activities without evaluation.',
         tr_e_TEST_QUESTIONS: 'A test needs at least one question.', tr_e_TOO_MANY_QUESTIONS: 'A test can have up to 30 questions.', tr_e_Q_TEXT: 'Each question needs its text (up to 200 letters).', tr_e_Q_OPTIONS: 'Each question has 2 to 5 options with text (up to 100 letters).', tr_e_Q_CORRECT: 'Mark the correct option of each question.',
         tr_e_PEOPLE: 'Check the people in the plan.', tr_e_TOO_MANY_PEOPLE: 'A plan can have up to 20 people.', tr_e_PHONE: 'Check the mobile number: it must have 10 digits.', tr_e_ALIAS: 'The person’s name is too long (up to 40 letters).', tr_e_NO_ONE: 'Choose who takes part: you or someone else.',
@@ -169,6 +189,25 @@ const TXT = {
         tr_op_cert: 'Section certificate', tr_op_cert_nosig: 'Your signature is missing on this certificate.', tr_op_cert_who: 'Certificate issued', tr_op_cert_wait: 'Not yet', tr_op_cert_on: 'The section certificate was turned on.', tr_op_cert_off: 'The section certificate was turned off.',
         tr_e_SIGNATURE_NEEDED: 'To give certificates to other people, save your signature first.', tr_e_NOT_DONE: 'You have not finished all the activities of that section yet.', tr_e_SIG_FORMAT: 'Your signature could not be read. Draw it again.', tr_e_SIG_SIZE: 'The signature came out too big or too small. Draw it again.', tr_e_SIG_EMPTY: 'Your signature cannot be seen. Draw it again with your finger.', tr_e_SECTION_CERT: 'The section certificate could not be changed.',
         n_tr_sign: 'You can now sign your certificate for “{section}” of the plan “{plan}”.',
+        tr_navFiles: 'Library', tr_fl_title: 'My library', tr_fl_usage: 'You use {used} of {quota}', tr_fl_limit: 'Each file can weigh up to {max}.', tr_fl_upload: 'Upload file', tr_fl_uploading: 'Uploading “{name}”…', tr_fl_uploaded: 'File uploaded.', tr_fl_offline: 'No internet: uploading and viewing files needs a signal.',
+        tr_fl_soon_h: 'Coming soon', tr_fl_soon: 'Uploading files and videos will be available soon. For now use a link or a text.', tr_fl_closed: 'Your library is part of the Training service. Try it or sign up in Services to keep your videos, documents and images.',
+        tr_fl_empty: 'You have no files yet. Upload a video, a document or an image to use them in your plans and certificates.', tr_fl_empty_f: 'No file matches what you are looking for.', tr_fl_search: 'Search by name', tr_fl_folders: 'Folders',
+        tr_fld_all: 'All', tr_fld_videos: 'Videos', tr_fld_docs: 'Documents', tr_fld_images: 'Images', tr_fld_other: 'Other',
+        tr_fl_view: 'View', tr_fl_dl: 'Download', tr_fl_edit: 'Change', tr_fl_del: 'Delete', tr_fl_use_mat: 'Activity material: {n}', tr_fl_use_ent: 'Handed in', tr_fl_use_cert: 'Is a certificate',
+        tr_fl_priv: 'Only you see your library. Whoever makes a plan only sees what you hand in on its activities; no one else.', tr_fl_edit_h: 'Change file', tr_fl_name: 'Name', tr_fl_saved: 'Done.', tr_fl_deleted: 'File deleted.',
+        tr_fl_del_ask: 'Delete “{name}”?', tr_fl_del_mat: 'It is also removed from the material of {n} activity(ies).', tr_fl_del_cert: 'It is also removed from “My certificates”.', tr_fl_del_ent: 'It is handed in on an activity: if it was already graded, the activity is left without a file; if it waits to be graded, it cannot be deleted yet.', tr_fl_del_yes: 'Yes, delete',
+        tr_fl_close: 'Close', tr_fl_open_tab: 'Open in another tab', tr_fl_nopreview: 'This kind of file cannot be seen here; download it to open it.', tr_fl_download: 'Download',
+        tr_pick_h_ent: 'Pick a file from your library', tr_pick_h_mat: 'Activity material', tr_pick_h_ext: 'Pick the certificate file', tr_pick_max: 'Up to {n} files per activity.', tr_pick_empty: 'You have no files of this kind in your library.', tr_pick_empty_v: 'You have no videos in your library.', tr_pick_up: 'Upload a new one', tr_pick_done: 'Done',
+        tr_ent_soon: 'Uploading files is not available yet. Let whoever made the plan know.', tr_ent_none_f: 'You have not picked a file yet.', tr_ent_none_v: 'You have not picked a video yet.', tr_ent_up_f: 'Upload file', tr_ent_up_v: 'Upload video', tr_ent_pick: 'Pick from my library', tr_ent_clear: 'Remove the picked file', tr_ent_hint: 'Up to {max}. Only whoever grades and you can see it.',
+        tr_f_material: 'Supporting material', tr_f_material_add: 'Add file', tr_f_material_hint: 'Only the people in charge of this activity see it.', tr_matf_rm_aria: 'Remove {n}',
+        tr_x_h: 'From other institutions', tr_x_hint: 'These are certificates other institutions gave you. Umbral does not verify them: they are saved as “Unverified”.', tr_x_unverified: 'Unverified', tr_x_add: 'Add a certificate from another institution', tr_x_new_h: 'New certificate', tr_x_edit_h: 'Change certificate',
+        tr_x_name: 'Certificate name', tr_x_inst: 'Institution', tr_x_date: 'Date you received it', tr_x_until: 'Valid until (optional)', tr_x_file: 'Certificate file', tr_x_nofile: 'You have not picked the file yet.', tr_x_up: 'Upload file', tr_x_save: 'Save', tr_x_saving: 'Saving…', tr_x_saved: 'Certificate saved.', tr_x_deleted: 'Certificate removed.',
+        tr_x_issued: 'Date: {d}', tr_x_valid: 'Valid until {d}', tr_x_expired: 'Expired on {d}', tr_x_view: 'View file', tr_x_del_ask: 'Remove this certificate from “My certificates”? The file stays in your library.', tr_x_del_yes: 'Yes, remove',
+        tr_e_FILE_TYPE: 'That kind of file is not accepted. Use PDF, images (JPG, PNG, WebP, HEIC), Word, Excel, PowerPoint, video (MP4, MOV, WebM) or audio (MP3, M4A).', tr_e_FILE_TOO_BIG: 'The file is too big. The maximum is {mb} MB.', tr_e_FILE_EMPTY: 'The file is empty.', tr_e_QUOTA: 'It does not fit: you already use {used} of {quota}. Delete something from your library.',
+        tr_e_TOO_MANY_FILES: 'You reached the maximum number of files. Delete one to upload more.', tr_e_FILES_OFF: 'Uploading files is not available yet.', tr_e_FILE_SIZE: 'The file did not arrive complete. Try again.', tr_e_FILE_MISSING: 'The file could not be uploaded. Try again.', tr_e_UPLOAD_FAILED: 'The file could not be uploaded. Check your signal and try again.',
+        tr_e_FILE_NAME: 'Write a name.', tr_e_FILE_AREA: 'Pick Personal or Work.', tr_e_IN_USE: 'That file is handed in and waits to be graded; it cannot be deleted yet.', tr_e_MATERIAL_FILE: 'Check the material: you can only attach up to 5 of your own files that are already uploaded.',
+        tr_e_ENTREGA_FILE: 'Pick the file for your hand-in.', tr_e_ENTREGA_FILE_KIND: 'That activity asks for another kind of file (document or video).', tr_e_EXT_NAME: 'Write the certificate name.', tr_e_EXT_INSTITUTION: 'Write the institution.', tr_e_EXT_DATE: 'Put the date you received it.',
+        tr_e_EXT_VALID: 'The validity cannot be before the certificate date.', tr_e_EXT_FILE: 'Pick the certificate file.', tr_e_TOO_MANY_EXT: 'You already have the maximum of certificates from other institutions.',
     },
 };
 // Modo ayuda: lo que dice cada botón y un ejemplo (mi-help.js los busca como m_<clave>)
@@ -220,6 +259,32 @@ const HELP = {
         m_tr_cert_share: 'Comparte el PDF del certificado o, si tu celular no puede, la liga para verificarlo.', m_tr_cert_share_e: 'Se lo mandas a tu jefe o a quien te lo pidió.', m_tr_cert_verify: 'Abre en otra pestaña la página pública que confirma que el certificado es válido. Ahí se ve tu nombre, nunca tu firma.', m_tr_cert_verify_e: 'Compruebas cómo lo verá quien escanee el QR.',
         m_tr_cert_del_ask: 'Pregunta si quieres borrar este certificado de tu cuenta.', m_tr_cert_del_ask_e: 'Ya no lo necesitas en tu lista.', m_tr_cert_del_do: 'Borra el certificado de tu cuenta; su liga de verificación deja de funcionar. No se puede deshacer.', m_tr_cert_del_do_e: 'Confirmas que quieres borrarlo.',
         m_tr_seccert: 'Activa o quita el certificado de esta sección. Quien termine la sección podrá firmar y recibir su certificado.', m_tr_seccert_e: 'Pones «Sí» en «Teoría» para que quien la termine reciba su certificado.',
+        m_tr_files_up: 'Abre tu teléfono para elegir un archivo (PDF, imagen, Word, Excel, PowerPoint, video o audio) y lo guarda en tu biblioteca.', m_tr_files_up_e: 'Subes el manual de tu curso en PDF.',
+        m_tr_ffolder: 'Muestra solo los archivos de esa carpeta: Videos, Documentos, Imágenes u Otros. «Todo» los muestra todos.', m_tr_ffolder_e: 'Tocas «Videos» para ver solo tus videos.',
+        m_tr_farea: 'Filtra tu biblioteca por Personal o Laboral. «Todo» no filtra.', m_tr_farea_e: 'Solo quieres ver lo de tu trabajo.',
+        m_tr_fview: 'Abre el archivo para verlo: un video o una imagen se ve aquí mismo; un PDF se abre en otra pestaña; lo demás se descarga.', m_tr_fview_e: 'Abres tu video de práctica para revisarlo.',
+        m_tr_fdl: 'Descarga el archivo a tu teléfono con su nombre.', m_tr_fdl_e: 'Quieres guardar una copia en tu teléfono.',
+        m_tr_fedit: 'Abre una ventana para cambiar el nombre del archivo y si es Personal o Laboral. El tipo del archivo no cambia.', m_tr_fedit_e: 'Le pones «Manual de recibo» a un archivo que se llamaba «scan001».',
+        m_tr_fedit_area: 'Elige si el archivo es Personal o Laboral dentro de la ventana de cambio.', m_tr_fedit_area_e: 'Marcas «Laboral» un archivo del trabajo.',
+        m_tr_fdel_ask: 'Pregunta si quieres borrar este archivo de tu biblioteca. Avisa si se usa como material, certificado o entrega.', m_tr_fdel_ask_e: 'Ya no necesitas un video viejo.',
+        m_tr_fdel_do: 'Borra el archivo para siempre, también del almacenamiento. No se puede deshacer.', m_tr_fdel_do_e: 'Confirmas que quieres borrar el video.',
+        m_tr_matopen: 'Abre un archivo de apoyo que dejó quien armó el plan: el manual, un video o una presentación.', m_tr_matopen_e: 'Abres el manual antes de hacer la actividad.',
+        m_tr_ent_up: 'Abre tu teléfono para elegir el archivo o video de tu entrega y lo sube. Solo lo ven quien califica y tú.', m_tr_ent_up_e: 'Grabas tu práctica y la subes.',
+        m_tr_ent_pick: 'Te deja elegir, entre lo que ya subiste a tu biblioteca, el archivo de tu entrega.', m_tr_ent_pick_e: 'Ya subiste tu video ayer y lo eliges aquí.',
+        m_tr_ent_clear: 'Quita el archivo que elegiste para escoger otro. No lo borra de tu biblioteca.', m_tr_ent_clear_e: 'Te equivocaste de video.',
+        m_tr_pick_file: 'Elige este archivo de tu biblioteca. En el material de una actividad puedes marcar varios.', m_tr_pick_file_e: 'Eliges el PDF del manual.',
+        m_tr_pick_up: 'Sube un archivo nuevo desde tu teléfono y lo elige de una vez.', m_tr_pick_up_e: 'No tenías el video en tu biblioteca.',
+        m_tr_pick_done: 'Agrega a la actividad los archivos que marcaste como material de apoyo.', m_tr_pick_done_e: 'Marcaste el manual y la presentación.',
+        m_tr_matf_add: 'Abre tu biblioteca para adjuntar archivos de apoyo a esta actividad (hasta 5). Solo los ven quienes responden de ella.', m_tr_matf_add_e: 'Adjuntas el manual de recibo.',
+        m_tr_matf_rm: 'Quita este archivo del material de la actividad. No lo borra de tu biblioteca.', m_tr_matf_rm_e: 'Ya no quieres que lo vean.',
+        m_tr_xnew: 'Abre la hoja para guardar un certificado que te dio otra institución, con su archivo. Queda «Sin verificar».', m_tr_xnew_e: 'Te dieron una constancia en un curso externo.',
+        m_tr_xedit: 'Abre el certificado de otra institución para cambiar sus datos o su archivo.', m_tr_xedit_e: 'Corriges la fecha.',
+        m_tr_xdel_ask: 'Pregunta si quieres quitar este certificado de «Mis certificados». El archivo se queda en tu biblioteca.', m_tr_xdel_ask_e: 'Ya venció y no lo quieres en la lista.',
+        m_tr_xdel_do: 'Quita el certificado de otra institución de tu lista. No se puede deshacer.', m_tr_xdel_do_e: 'Confirmas que lo quieres quitar.',
+        m_tr_xsave: 'Guarda el certificado de otra institución con su nombre, institución, fecha y archivo. Siempre queda «Sin verificar».', m_tr_xsave_e: 'Terminas de llenar los datos y lo guardas.',
+        m_tr_xarea: 'Elige si el certificado es Personal o Laboral.', m_tr_xarea_e: 'Es un curso de tu trabajo.',
+        m_tr_xup: 'Sube desde tu teléfono el archivo del certificado (PDF o foto) a tu biblioteca y lo deja elegido.', m_tr_xup_e: 'Fotografiaste tu diploma.',
+        m_tr_xpick: 'Te deja elegir el archivo del certificado entre lo que ya tienes en tu biblioteca.', m_tr_xpick_e: 'Ya subiste el PDF del diploma.',
     },
     en: {
         m_tr_umbral: 'Goes back to Umbral, the main menu of the app.', m_tr_umbral_e: 'You leave Training and return to Home.', m_tr_tab: 'Switches screens inside Training: what is for you or what you assigned.', m_tr_tab_e: 'To go from your plans to what you have to grade.',
@@ -268,6 +333,32 @@ const HELP = {
         m_tr_cert_share: 'Shares the certificate PDF or, if your phone cannot, the link to verify it.', m_tr_cert_share_e: 'You send it to your boss or whoever asked for it.', m_tr_cert_verify: 'Opens in another tab the public page that confirms the certificate is valid. It shows your name, never your signature.', m_tr_cert_verify_e: 'You check how it will look to whoever scans the QR code.',
         m_tr_cert_del_ask: 'Asks if you want to delete this certificate from your account.', m_tr_cert_del_ask_e: 'You no longer need it in your list.', m_tr_cert_del_do: 'Deletes the certificate from your account; its verification link stops working. It cannot be undone.', m_tr_cert_del_do_e: 'You confirm you want to delete it.',
         m_tr_seccert: 'Turns the certificate of this section on or off. Whoever finishes the section can sign and receive their certificate.', m_tr_seccert_e: 'You set “Yes” on “Theory” so whoever finishes it gets their certificate.',
+        m_tr_files_up: 'Opens your phone to pick a file (PDF, image, Word, Excel, PowerPoint, video or audio) and saves it in your library.', m_tr_files_up_e: 'You upload your course manual as a PDF.',
+        m_tr_ffolder: 'Shows only the files in that folder: Videos, Documents, Images or Other. “All” shows them all.', m_tr_ffolder_e: 'You tap “Videos” to see only your videos.',
+        m_tr_farea: 'Filters your library by Personal or Work. “All” does not filter.', m_tr_farea_e: 'You only want to see what belongs to your job.',
+        m_tr_fview: 'Opens the file to see it: a video or an image shows right here; a PDF opens in another tab; anything else is downloaded.', m_tr_fview_e: 'You open your practice video to review it.',
+        m_tr_fdl: 'Downloads the file to your phone with its name.', m_tr_fdl_e: 'You want to keep a copy on your phone.',
+        m_tr_fedit: 'Opens a window to change the file name and whether it is Personal or Work. The kind of file does not change.', m_tr_fedit_e: 'You name a file “Receiving manual” instead of “scan001”.',
+        m_tr_fedit_area: 'Picks whether the file is Personal or Work inside the change window.', m_tr_fedit_area_e: 'You mark a work file as “Work”.',
+        m_tr_fdel_ask: 'Asks if you want to delete this file from your library. It warns you if it is used as material, a certificate or a hand-in.', m_tr_fdel_ask_e: 'You no longer need an old video.',
+        m_tr_fdel_do: 'Deletes the file for good, also from storage. It cannot be undone.', m_tr_fdel_do_e: 'You confirm you want to delete the video.',
+        m_tr_matopen: 'Opens a supporting file left by whoever made the plan: the manual, a video or a presentation.', m_tr_matopen_e: 'You open the manual before doing the activity.',
+        m_tr_ent_up: 'Opens your phone to pick the file or video for your hand-in and uploads it. Only whoever grades and you can see it.', m_tr_ent_up_e: 'You record your practice and upload it.',
+        m_tr_ent_pick: 'Lets you pick, among what you already uploaded to your library, the file for your hand-in.', m_tr_ent_pick_e: 'You uploaded your video yesterday and pick it here.',
+        m_tr_ent_clear: 'Removes the file you picked so you can choose another one. It does not delete it from your library.', m_tr_ent_clear_e: 'You picked the wrong video.',
+        m_tr_pick_file: 'Picks this file from your library. For an activity material you can mark several.', m_tr_pick_file_e: 'You pick the manual PDF.',
+        m_tr_pick_up: 'Uploads a new file from your phone and picks it right away.', m_tr_pick_up_e: 'You did not have the video in your library.',
+        m_tr_pick_done: 'Adds to the activity the files you marked as supporting material.', m_tr_pick_done_e: 'You marked the manual and the presentation.',
+        m_tr_matf_add: 'Opens your library to attach supporting files to this activity (up to 5). Only the people in charge of it see them.', m_tr_matf_add_e: 'You attach the receiving manual.',
+        m_tr_matf_rm: 'Removes this file from the activity material. It does not delete it from your library.', m_tr_matf_rm_e: 'You no longer want them to see it.',
+        m_tr_xnew: 'Opens the sheet to save a certificate another institution gave you, with its file. It stays “Unverified”.', m_tr_xnew_e: 'You got a certificate in an outside course.',
+        m_tr_xedit: 'Opens the certificate from another institution to change its data or file.', m_tr_xedit_e: 'You fix the date.',
+        m_tr_xdel_ask: 'Asks if you want to remove this certificate from “My certificates”. The file stays in your library.', m_tr_xdel_ask_e: 'It expired and you do not want it in the list.',
+        m_tr_xdel_do: 'Removes the certificate from another institution from your list. It cannot be undone.', m_tr_xdel_do_e: 'You confirm you want to remove it.',
+        m_tr_xsave: 'Saves the certificate from another institution with its name, institution, date and file. It always stays “Unverified”.', m_tr_xsave_e: 'You finish filling in the data and save it.',
+        m_tr_xarea: 'Picks whether the certificate is Personal or Work.', m_tr_xarea_e: 'It is a course for your job.',
+        m_tr_xup: 'Uploads from your phone the certificate file (PDF or photo) to your library and leaves it picked.', m_tr_xup_e: 'You took a photo of your diploma.',
+        m_tr_xpick: 'Lets you pick the certificate file among what you already have in your library.', m_tr_xpick_e: 'You already uploaded the diploma PDF.',
     },
 };
 
@@ -286,6 +377,12 @@ const ICON_PREV = svg('<path d="M15 6l-6 6 6 6"/>');
 const ICON_NEXT = svg('<path d="M9 6l6 6-6 6"/>');
 const ICON_CERT = svg('<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-3 5 3-1.5-7.5"/>');
 const ICON_PEN = svg('<path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14 7l3 3"/>');
+const ICON_FILE = svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>');
+const ICON_FOLDER = svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>');
+const ICON_VIDEO = svg('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/>');
+const ICON_IMAGE = svg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-9 9"/>');
+const ICON_AUDIO = svg('<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>');
+const ICON_UPLOAD = svg('<path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/>');
 const MAX_ITEMS = 30; const MAX_PEOPLE = 20; const MAX_SECTIONS = 10; const MAX_QUESTIONS = 30;
 const KINDS = ['promotion', 'induction', 'certification', 'development', 'other'];
 const MODES = ['individual', 'pair', 'team', 'several'];
@@ -305,6 +402,8 @@ window.MiTrain = function MiTrain(H) {
     const offline = () => navigator.onLine === false;
     const owns = (view) => view === 'training';
     const err = (e) => {
+        if (e && e.code === 'FILE_TOO_BIG') return T('tr_e_FILE_TOO_BIG', { mb: Math.max(1, Math.round((e.maxBytes || 0) / 1048576)) });
+        if (e && e.code === 'QUOTA') return T('tr_e_QUOTA', { used: fmtSize(e.used), quota: fmtSize(e.quota) });
         if (e && e.code === 'LOCKED' && e.status === 409) return T('tr_e_ITEM_LOCKED'); // una actividad bloqueada (el «LOCKED» del PIN es otro: 429)
         const k = `tr_e_${(e && e.code) || 'ERROR'}`; return T(k) !== k ? T(k) : H.errText(e);
     };
@@ -312,6 +411,7 @@ window.MiTrain = function MiTrain(H) {
         screen: 'mine', stack: [], mine: null, plans: null, toGrade: [], error: '', busy: false, filter: 'all', area: 'all', planId: 0, itemId: 0, oplanId: 0, seg: 'grade',
         test: null, result: null, drafts: {}, grading: {}, form: null, result2: null, seqM: 0, seqP: 0, offlineShown: false, markBusy: {},
         certs: null, cert: null, certId: 0, secId: 0, sig: undefined, pad: null, sign: null, sigBusy: false, padError: '', pdfBusy: false,
+        fl: null, flErr: '', fset: { seg: 'all', area: 'all', q: '' }, up: null, ext: null, xform: null,
     };
     const repaint = () => { if (S.view === 'training' && !S.modal) H.render(); };
     // Si el servidor dice que ya no está abierto, se pide /me otra vez; la sesión vencida la atiende la página
@@ -351,7 +451,7 @@ window.MiTrain = function MiTrain(H) {
         repaint();
     }
     const isOwnerScreen = () => C.screen === 'assigned' || C.screen === 'oplan';
-    const reload = () => (isOwnerScreen() ? loadPlans() : C.screen === 'certs' ? loadCerts() : loadMine());
+    const reload = () => (isOwnerScreen() ? loadPlans() : C.screen === 'certs' ? loadCerts() : C.screen === 'files' ? loadFiles() : loadMine());
     function open() { S.view = 'training'; S.modal = null; C.screen = 'mine'; C.stack = []; C.form = null; C.error = ''; C.result = null; C.test = null; C.filter = 'all'; C.mine = null; C.plans = null; C.toGrade = []; C.certs = null; C.cert = null; C.sig = undefined; C.pad = null; C.sign = null; loadCache(); H.render(); window.scrollTo(0, 0); loadMine(); if (canMake()) loadPlans(); }
     const leave = () => { C.seqM += 1; C.seqP += 1; C.form = null; C.test = null; S.view = ''; S.modal = null; H.goUmbral(); };
 
@@ -501,18 +601,18 @@ window.MiTrain = function MiTrain(H) {
     }
 
     // ---- una actividad ----
-    const draftOf = (id) => { if (!C.drafts[id]) C.drafts[id] = { url: '', text: '', busy: false }; return C.drafts[id]; };
+    const draftOf = (id) => { if (!C.drafts[id]) C.drafts[id] = { url: '', text: '', file: null, busy: false }; return C.drafts[id]; };
     function actDetail() {
         const f = findItem(C.itemId);
         if (!f) return `${backBar(T('tr_title'))}<p class="mi-muted" role="status">${esc(C.mine ? T('tr_e_NOT_FOUND') : T('tr_loading'))}</p>`;
         const { p, s, it } = f; const d = draftOf(it.id);
         const lock = it.locked ? `<p class="tr-lockbox">${ICON_LOCK}<span>${esc(it.lock.type === 'section' ? T('tr_ac_locked_sec', { n: it.lock.num }) : T('tr_ac_locked', { n: it.lock.num }))}</span></p>` : '';
         const head = `<section class="mi-card tr-ah"><b class="tr-at">${esc(it.title)}</b><small class="mi-muted">${esc(T('tr_ac_where', { s: secName(s), p: p.name }))}</small>${it.descr ? `<div class="tr-od"><small>${esc(T('tr_ac_what'))}</small><span>${esc(it.descr)}</span></div>` : ''}${it.due ? `<small class="mi-muted">${esc(T('tr_due', { d: fmtDay(it.due) }))}</small>` : ''}</section>`;
-        const material = it.url ? `<h2 class="tr-h">${esc(T('tr_ac_material'))}</h2><a class="mi-btn ghost tr-mat" data-act="tr-material" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${ICON_LINK}<span>${esc(T('tr_open_mat'))}</span></a>` : '';
+        const material = (it.url || (it.material && it.material.length)) ? `<h2 class="tr-h">${esc(T('tr_ac_material'))}</h2>${it.url ? `<a class="mi-btn ghost tr-mat" data-act="tr-material" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${ICON_LINK}<span>${esc(T('tr_open_mat'))}</span></a>` : ''}${matButtons(it.material || [])}` : '';
         let entrega = ''; let evalB = '';
         const open = it.mine && !it.locked;
         const noteLine = it.note ? `<p class="mi-muted tr-small">${esc(T('tr_ac_note', { note: it.note }))}</p>` : '';
-        const yours = (it.entregaText || it.entregaUrl) ? `<div class="tr-od"><small>${esc(T('tr_ac_yours'))}</small>${it.entregaText ? `<span>${esc(it.entregaText)}</span>` : ''}${it.entregaUrl ? `<a href="${esc(it.entregaUrl)}" target="_blank" rel="noopener noreferrer">${esc(it.entregaUrl)}</a>` : ''}</div>` : '';
+        const yours = (it.entregaText || it.entregaUrl || it.entregaFile) ? `<div class="tr-od"><small>${esc(T('tr_ac_yours'))}</small>${it.entregaFile ? matButtons([it.entregaFile]).replace('tr-mat-open', 'tr-ent-view') : ''}${it.entregaText ? `<span>${esc(it.entregaText)}</span>` : ''}${it.entregaUrl ? `<a href="${esc(it.entregaUrl)}" target="_blank" rel="noopener noreferrer">${esc(it.entregaUrl)}</a>` : ''}</div>` : '';
         if (!it.mine) entrega = `<p class="mi-muted">${esc(T('tr_ac_other'))}</p>`;
         else if (it.eval === 'test') {
             const used = it.attemptsUsed || 0;
@@ -528,10 +628,10 @@ window.MiTrain = function MiTrain(H) {
                     entrega = `<p class="mi-muted tr-small">${esc(T('tr_ac_no_ent'))}</p>${open ? (it.status === 'done' ? `<button type="button" class="mi-btn small ghost" data-act="tr-undo" data-id="${it.id}">${esc(T('tr_undo'))}</button>` : `<div class="tr-acts">${it.status === 'pending' ? `<button type="button" class="mi-btn small ghost" data-act="tr-start" data-id="${it.id}">${esc(T('tr_start'))}</button>` : ''}<button type="button" class="mi-btn small" data-act="tr-finish" data-id="${it.id}">${esc(T('tr_finish'))}</button></div>`) : ''}`;
                 } else if (['pending', 'started', 'returned'].includes(it.status) && open) entrega = `${it.status === 'returned' ? `<p class="tr-warnb">${esc(it.note ? T('tr_ac_fix', { note: it.note }) : T('tr_ac_fix0'))}</p>` : ''}<button type="button" class="mi-btn block" data-act="tr-finish" data-id="${it.id}">${esc(T('tr_finish'))}</button>`;
             } else if (['pending', 'started', 'returned'].includes(it.status) && open) {
-                entrega = `${it.status === 'returned' ? `<p class="tr-warnb">${esc(it.note ? T('tr_ac_fix', { note: it.note }) : T('tr_ac_fix0'))}</p>` : ''}<div class="mi-field tr-in">${it.entrega === 'link' ? `<input type="url" inputmode="url" autocomplete="off" maxlength="500" placeholder="${esc(T('tr_ac_url'))}" aria-label="${esc(T('tr_ac_url'))}" data-trd="url" data-id="${it.id}" value="${esc(d.url)}">` : `<textarea rows="4" maxlength="2000" placeholder="${esc(T('tr_ac_text'))}" aria-label="${esc(T('tr_ac_text'))}" data-trd="text" data-id="${it.id}">${esc(d.text)}</textarea>`}</div><button type="button" class="mi-btn block" data-act="tr-entregar" data-id="${it.id}"${d.busy ? ' disabled' : ''}>${esc(d.busy ? T('tr_ac_sending') : T('tr_ac_send'))}</button>`;
+                entrega = `${it.status === 'returned' ? `<p class="tr-warnb">${esc(it.note ? T('tr_ac_fix', { note: it.note }) : T('tr_ac_fix0'))}</p>` : ''}${(it.entrega === 'file' || it.entrega === 'video') ? fileEntregaBlock(it, d) : `<div class="mi-field tr-in">${it.entrega === 'link' ? `<input type="url" inputmode="url" autocomplete="off" maxlength="500" placeholder="${esc(T('tr_ac_url'))}" aria-label="${esc(T('tr_ac_url'))}" data-trd="url" data-id="${it.id}" value="${esc(d.url)}">` : `<textarea rows="4" maxlength="2000" placeholder="${esc(T('tr_ac_text'))}" aria-label="${esc(T('tr_ac_text'))}" data-trd="text" data-id="${it.id}">${esc(d.text)}</textarea>`}</div>`}<button type="button" class="mi-btn block" data-act="tr-entregar" data-id="${it.id}"${d.busy ? ' disabled' : ''}>${esc(d.busy ? T('tr_ac_sending') : T('tr_ac_send'))}</button>`;
             }
             if (it.status === 'submitted') entrega = `<p class="tr-infob">${esc(T('tr_ac_sent'))}</p>${yours}`;
-            else if (it.status === 'done' && (it.entregaText || it.entregaUrl)) entrega = yours;
+            else if (it.status === 'done' && (it.entregaText || it.entregaUrl || it.entregaFile)) entrega = yours;
             else if (it.status === 'failed') entrega = yours;
             if (!entrega && it.status === 'done') entrega = `<p class="tr-okb">${ICON_CHECK}<span>${esc(T('tr_ac_passed'))}</span></p>`;
             const ev = it.eval === 'review' ? `<b>${esc(p.from ? T('tr_ac_ev_review', { who: p.from }) : T('tr_ac_ev_review0'))}</b><span class="mi-muted tr-small">${esc(T('tr_ac_ev_min', { n: it.passMin }))}</span>${it.status === 'done' || it.status === 'failed' ? `<p class="${it.status === 'done' ? 'tr-okb' : 'tr-badb'}"><span>${esc(it.status === 'done' ? T('tr_ac_passed') : T('tr_ac_notpassed'))} ${esc(it.grade !== null ? T('tr_ac_graded', { g: it.grade }) : '')}</span></p>` : ''}${noteLine}` : `<b>${esc(T('tr_ac_ev_none'))}</b>`;
@@ -614,6 +714,7 @@ window.MiTrain = function MiTrain(H) {
         repaint();
     }
     async function loadCerts() {
+        loadExt();
         try { const out = await H.api('GET', '/training/certificates'); C.certs = out.certs || []; C.error = ''; C.offlineShown = false; }
         catch (e) { if (bad(e, true)) { repaint(); return; } C.error = err(e); C.offlineShown = offline(); }
         repaint();
@@ -730,7 +831,7 @@ window.MiTrain = function MiTrain(H) {
         const list = C.certs.filter((c) => C.area === 'all' || c.area === C.area);
         const items = list.map((c) => `<button type="button" class="mi-card tr-pc tr-ci" data-act="tr-cert-open" data-id="${c.id}"><span class="tr-pc-h"><b>${esc(secLabel(c.section))}</b>${chip(c.grade === null || c.grade === undefined ? T('tr_cc_nograde') : `${c.grade} / 100`, 'tr-chip-done')}</span>
             <span class="tr-from">${esc(c.plan.name)}</span><span class="tr-tgs">${tag(areaLabel(c.area), c.area === 'personal' ? 'tr-tg-p' : 'tr-tg-w')}</span><span class="tr-pc-m">${esc(T('tr_cl_issued', { d: fmtFull(c.issuedAt) }))} · ${esc(c.folio)}</span></button>`).join('');
-        return `${sigCard}${areaSeg()}${items || `<p class="mi-muted">${esc(C.certs.length ? T('tr_certs_empty_f') : T('tr_certs_empty'))}</p>`}`;
+        return `${sigCard}${areaSeg()}${items || (C.ext && C.ext.length ? '' : `<p class="mi-muted">${esc(C.certs.length ? T('tr_certs_empty_f') : T('tr_certs_empty'))}</p>`)}${extSection()}`;
     }
     function readyCard() {
         const rows = [];
@@ -782,7 +883,7 @@ window.MiTrain = function MiTrain(H) {
         const verdict = verdictHtml(n, g.passMin);
         return `<section class="mi-card tr-gc"><div class="tr-pc-h"><b>${esc(g.who)}</b>${chip(T('tr_st_submitted'), 'tr-chip-submitted')}</div><small class="mi-muted">${esc(T('tr_gr_plan', { p: g.plan, a: g.avance }))}</small>
             <b class="tr-gact">${esc(T('tr_gr_act', { n: g.num, t: g.title }))}</b>
-            <div class="tr-od"><small>${esc(T('tr_gr_theirs'))}</small>${g.text ? `<span>${esc(g.text)}</span>` : ''}${g.url ? `<a class="mi-btn small ghost tr-mat" href="${esc(g.url)}" target="_blank" rel="noopener noreferrer">${ICON_LINK}<span>${esc(T('tr_gr_open'))}</span></a>` : ''}${!g.text && !g.url ? `<span class="mi-muted">${esc(T('tr_gr_nothing'))}</span>` : ''}</div>
+            <div class="tr-od"><small>${esc(T('tr_gr_theirs'))}</small>${g.text ? `<span>${esc(g.text)}</span>` : ''}${g.url ? `<a class="mi-btn small ghost tr-mat" href="${esc(g.url)}" target="_blank" rel="noopener noreferrer">${ICON_LINK}<span>${esc(T('tr_gr_open'))}</span></a>` : ''}${g.file ? matButtons([g.file]).replace('tr-mat-open', 'tr-gr-view') : ''}${!g.text && !g.url && !g.file ? `<span class="mi-muted">${esc(T('tr_gr_nothing'))}</span>` : ''}</div>
             <div class="mi-field tr-in"><label for="mi-tr-g-${g.assignId}-${g.itemId}">${esc(T('tr_gr_grade'))}</label><div class="tr-gin"><input id="mi-tr-g-${g.assignId}-${g.itemId}" type="number" inputmode="numeric" min="0" max="100" step="1" data-trg="grade" data-k="${k}" data-min="${g.passMin}" value="${esc(d.grade)}">${verdict}</div></div>
             <div class="mi-field tr-in"><label for="mi-tr-n-${g.assignId}-${g.itemId}">${esc(T('tr_gr_note'))}</label><textarea id="mi-tr-n-${g.assignId}-${g.itemId}" rows="2" maxlength="500" data-trg="note" data-k="${k}">${esc(d.note)}</textarea></div>
             <div class="row"><button type="button" class="mi-btn ghost" data-act="tr-fix" data-a="${g.assignId}" data-id="${g.itemId}"${d.busy ? ' disabled' : ''}>${esc(T('tr_gr_fix'))}</button><button type="button" class="mi-btn" data-act="tr-grade" data-a="${g.assignId}" data-id="${g.itemId}"${d.busy ? ' disabled' : ''}>${esc(T('tr_gr_do'))}</button></div><p class="mi-muted tr-small">${esc(T('tr_gr_priv'))}</p></section>`;
@@ -819,7 +920,7 @@ window.MiTrain = function MiTrain(H) {
         const prog = people.length ? `<section class="mi-card tr-chc"><div class="tr-chh"><b>${esc(T('tr_op_people_h'))}</b></div>${people.map((a) => `<div class="tr-sgb"><span>${esc(a.self ? T('tr_p_me') : who(a))}</span>${bar(a.pct || 0, 'tr-ok')}<b>${esc(T('tr_pv_sec_done', { done: a.done || 0, total: a.total || 0 }))}${a.grade !== null && a.grade !== undefined ? ` · ${a.grade}` : ''}</b></div>`).join('')}</section>` : '';
         const secs = p.sections.map((s) => `<section class="tr-sec"><div class="tr-sx"><b>${esc(secName(s))}</b><small>${s.depNum ? esc(T('tr_pv_depsec', { n: s.depNum })) : ''}</small></div>${ownerCert(p, s)}<ul class="tr-items">${s.items.map((i) => {
             const qs = i.questions && i.questions.length ? `<details class="tr-qd"><summary>${esc(T('tr_op_see_q'))} · ${esc(T('tr_op_q', { n: i.questions.length }))}</summary><ol>${i.questions.map((q) => `<li><b>${esc(q.text)}</b><ul>${q.options.map((o, oi) => `<li class="${oi === q.correct ? 'ok' : ''}">${esc(o)}${oi === q.correct ? ` <em>${esc(T('tr_op_correct'))}</em>` : ''}</li>`).join('')}</ul></li>`).join('')}</ol></details>` : '';
-            return `<li class="tr-ax"><div class="tr-axm"><span class="tr-axn">${i.num}</span><span class="tr-axt"><b>${esc(i.title)}</b><small>${esc(T('tr_pv_ent', { e: entLabel(i.entrega) }))} · ${esc(T('tr_pv_eval', { e: evLabel(i.eval) }))}${i.eval !== 'none' ? ` · ${esc(T('tr_op_min', { n: i.passMin }))}` : ''}${i.eval === 'test' ? ` · ${esc(T('tr_op_tries', { n: i.attempts }))}` : ''}</small><span class="tr-meta">${i.depNum ? `<span class="tr-t">${esc(T('tr_pv_dep', { n: i.depNum }))}</span>` : ''}${i.due ? `<span class="tr-t">${esc(T('tr_due', { d: fmtDay(i.due) }))}</span>` : ''}<span class="tr-t">${esc(i.resp && i.resp.length ? T('tr_op_resp', { n: i.resp.length }) : T('tr_op_resp_all'))}</span></span></span></div>${qs}</li>`;
+            return `<li class="tr-ax"><div class="tr-axm"><span class="tr-axn">${i.num}</span><span class="tr-axt"><b>${esc(i.title)}</b><small>${esc(T('tr_pv_ent', { e: entLabel(i.entrega) }))} · ${esc(T('tr_pv_eval', { e: evLabel(i.eval) }))}${i.eval !== 'none' ? ` · ${esc(T('tr_op_min', { n: i.passMin }))}` : ''}${i.eval === 'test' ? ` · ${esc(T('tr_op_tries', { n: i.attempts }))}` : ''}</small><span class="tr-meta">${i.depNum ? `<span class="tr-t">${esc(T('tr_pv_dep', { n: i.depNum }))}</span>` : ''}${i.due ? `<span class="tr-t">${esc(T('tr_due', { d: fmtDay(i.due) }))}</span>` : ''}<span class="tr-t">${esc(i.resp && i.resp.length ? T('tr_op_resp', { n: i.resp.length }) : T('tr_op_resp_all'))}</span></span></span></div>${qs}${ownerMaterial(i)}</li>`;
         }).join('')}</ul></section>`).join('');
         return `${backBar(p.name)}<section class="mi-card"><span class="tr-tgs">${tag(kindLabel(p.kind))}${tag(modeLabel(p.mode))}${tag(areaLabel(p.area), p.area === 'personal' ? 'tr-tg-p' : 'tr-tg-w')}</span>${p.note ? `<div class="tr-od"><small>${esc(T('tr_pv_desc'))}</small><span>${esc(p.note)}</span></div>` : ''}<h4 class="tr-h4">${esc(T('tr_p_people'))}</h4><ul class="tr-people">${p.assigns.map(personRow).join('')}</ul></section>${prog}${secs}`;
     }
@@ -832,7 +933,7 @@ window.MiTrain = function MiTrain(H) {
     const uid = () => { uidSeq += 1; return uidSeq; };
     const blankPerson = () => ({ uid: uid(), phone: '', alias: '' });
     const blankQ = () => ({ text: '', options: ['', ''], correct: -1 });
-    const blankItem = () => ({ uid: uid(), title: '', descr: '', url: '', due: '', entrega: 'none', eval: 'none', passMin: '70', attempts: '2', onFail: 'retry', dep: 0, resp: [], questions: [] });
+    const blankItem = () => ({ uid: uid(), title: '', descr: '', url: '', due: '', material: [], entrega: 'none', eval: 'none', passMin: '70', attempts: '2', onFail: 'retry', dep: 0, resp: [], questions: [] });
     const blankSec = () => ({ uid: uid(), title: '', dep: 0, cert: true, items: [blankItem()] });
     const newForm = () => ({ step: 1, name: '', note: '', mode: 'individual', pkind: '', area: 'work', self: true, people: [], sections: [blankSec()], ts: 0, ti: 0, error: '', busy: false });
     const filledPeople = (f) => f.people.filter((p) => p.phone.trim() || p.alias.trim());
@@ -873,7 +974,7 @@ window.MiTrain = function MiTrain(H) {
         const parts = [...(f.self && it.eval !== 'review' ? [['self', T('tr_f_self')]] : []), ...people.map((p) => [p.uid, personName(p)])];
         const respRow = partCount(f) > 1 ? `<div class="mi-field"><span class="mi-label">${esc(T('tr_f_resp'))}</span><div class="tr-chips" role="group">${parts.map(([v, l]) => `<button type="button" class="tr-fc${it.resp.includes(v) ? ' on' : ''}" data-act="tr-fresp" data-s="${si}" data-i="${ii}" data-v="${v}" aria-pressed="${it.resp.includes(v)}">${esc(l)}</button>`).join('')}</div><small class="mi-muted">${esc(T('tr_f_resp_hint'))}</small></div>` : '';
         const depRow = earlier.length ? `<div class="mi-field"><label>${esc(T('tr_f_dep'))}<select data-trf="dep" data-s="${si}" data-i="${ii}"><option value="0">${esc(T('tr_f_dep_none'))}</option>${earlier.map((x) => `<option value="${x.it.uid}"${it.dep === x.it.uid ? ' selected' : ''}>${esc(T('tr_f_dep_act', { n: x.num, t: x.it.title.trim() || '…' }))}</option>`).join('')}</select></label></div>` : '';
-        const entRow = it.eval === 'test' ? '' : `<div class="mi-field"><span class="mi-label">${esc(T('tr_f_entrega'))}</span>${fchips('entrega', [['none', cap(T('tr_ent_none'))], ['link', cap(T('tr_ent_link'))], ['text', cap(T('tr_ent_text'))], ['file', cap(T('tr_ent_file')), true], ['video', cap(T('tr_ent_video')), true]], it.entrega, ` data-s="${si}" data-i="${ii}"`)}</div>`;
+        const entRow = it.eval === 'test' ? '' : `<div class="mi-field"><span class="mi-label">${esc(T('tr_f_entrega'))}</span>${fchips('entrega', [['none', cap(T('tr_ent_none'))], ['link', cap(T('tr_ent_link'))], ['text', cap(T('tr_ent_text'))], ['file', cap(T('tr_ent_file')), !filesOn()], ['video', cap(T('tr_ent_video')), !filesOn()]], it.entrega, ` data-s="${si}" data-i="${ii}"`)}</div>`;
         const evRow = `<div class="mi-field"><span class="mi-label">${esc(T('tr_f_eval'))}</span>${fchips('eval', [['none', T('tr_f_eval_none')], ['test', T('tr_f_eval_test')], ['review', T('tr_f_eval_review'), !others, T('tr_f_eval_review_off')]], it.eval, ` data-s="${si}" data-i="${ii}"`)}</div>`;
         const nq = it.questions.length;
         const evCfg = it.eval === 'none' ? '' : `<div class="tr-two"><div class="mi-field"><label>${esc(T('tr_f_min'))}<input type="number" inputmode="numeric" min="0" max="100" step="1" data-trf="passMin" data-s="${si}" data-i="${ii}" value="${esc(it.passMin)}"></label></div>${it.eval === 'test' ? `<div class="mi-field"><label>${esc(T('tr_f_attempts'))}<input type="number" inputmode="numeric" min="1" max="5" step="1" data-trf="attempts" data-s="${si}" data-i="${ii}" value="${esc(it.attempts)}"></label></div>` : ''}</div>
@@ -883,7 +984,7 @@ window.MiTrain = function MiTrain(H) {
             <div class="mi-field"><label>${esc(T('tr_f_act_title'))}<input type="text" autocomplete="off" maxlength="80" placeholder="${esc(T('tr_f_act_title_ph'))}" data-trf="title" data-s="${si}" data-i="${ii}" value="${esc(it.title)}"></label></div>
             <div class="mi-field"><label>${esc(T('tr_f_act_descr'))}<textarea rows="2" maxlength="600" data-trf="descr" data-s="${si}" data-i="${ii}">${esc(it.descr)}</textarea></label></div>
             <div class="tr-two"><div class="mi-field"><label>${esc(T('tr_f_act_url'))}<input type="url" inputmode="url" autocomplete="off" maxlength="500" placeholder="https://" data-trf="url" data-s="${si}" data-i="${ii}" value="${esc(it.url)}"></label></div><div class="mi-field"><label>${esc(T('tr_f_act_due'))}<input type="date" data-trf="due" data-s="${si}" data-i="${ii}" value="${esc(it.due)}"></label></div></div>
-            ${respRow}${depRow}${entRow}${evRow}${evCfg}
+            ${respRow}${depRow}${materialRow(si, ii, it)}${entRow}${evRow}${evCfg}
             ${s.items.length > 1 ? `<button type="button" class="mi-btn small ghost" data-act="tr-rmitem" data-s="${si}" data-i="${ii}">${esc(T('tr_f_rm_item'))}</button>` : ''}</fieldset>`;
     }
     function formStep2(f) {
@@ -932,7 +1033,7 @@ window.MiTrain = function MiTrain(H) {
                 items: s.items.map((it, ii) => {
                     const me2 = flat.find((x) => x.si === si && x.ii === ii); const dn = numOf.get(it.dep) || 0;
                     return {
-                        title: it.title, descr: it.descr, url: it.url, due: it.due, entrega: it.eval === 'test' ? 'none' : it.entrega, eval: it.eval,
+                        title: it.title, descr: it.descr, url: it.url, due: it.due, material: (it.material || []).map((x) => x.id), entrega: it.eval === 'test' ? 'none' : it.entrega, eval: it.eval,
                         passMin: intOr(it.passMin), attempts: intOr(it.attempts), onFail: it.onFail, dep: dn && dn < me2.num ? dn : 0,
                         resp: it.resp.map(refOf).filter(Boolean), questions: it.eval === 'test' ? it.questions.map((q) => ({ text: q.text, options: q.options, correct: q.correct })) : [],
                     };
@@ -1049,6 +1150,15 @@ window.MiTrain = function MiTrain(H) {
         if (m.type === 'tr-cdel') return ask(T('tr_cert_del_ask'), 'tr-cert-del-do', T('tr_cert_del_yes'), T('tr_keep'));
         if (m.type === 'tr-leave') return ask(T('tr_leave_ask'), 'tr-leave-do', T('tr_leave_yes'), T('tr_leave_keep'));
         if (m.type === 'tr-data') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-tr-data-form" role="dialog" aria-modal="true"><h2>${esc(T('tr_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('tr_del_data_ask'))}</p><div class="mi-field"><label for="mi-tr-data-pin">PIN</label><input id="mi-tr-data-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" required></div><p class="mi-err" id="mi-tr-data-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('tr_cancel'))}</button><button type="submit" class="mi-btn danger">${esc(T('tr_del_data_btn'))}</button></div></form></div>`;
+        if (m.type === 'tr-fview') return viewerModal(m);
+        if (m.type === 'tr-fpick') return pickModal(m);
+        if (m.type === 'tr-xdel') return ask(T('tr_x_del_ask'), 'tr-xdel-do', T('tr_x_del_yes'), T('tr_keep'));
+        if (m.type === 'tr-fedit') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-tr-fedit-form" role="dialog" aria-modal="true"><h2>${esc(T('tr_fl_edit_h'))}</h2><div class="mi-field"><label for="mi-tr-fedit-name">${esc(T('tr_fl_name'))}</label><input id="mi-tr-fedit-name" type="text" maxlength="100" autocomplete="off" required value="${esc(m.name)}"></div><div class="mi-field"><span class="mi-label">${esc(T('tr_f_area'))}</span><div class="tr-chips" role="group">${[['work', T('tr_area_work')], ['personal', T('tr_area_personal')]].map(([v, l]) => `<button type="button" class="tr-fc${m.area === v ? ' on' : ''}" data-act="tr-fedit-area" data-v="${v}" aria-pressed="${m.area === v}">${esc(l)}</button>`).join('')}</div></div><p class="mi-err" id="mi-tr-fedit-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('tr_cancel'))}</button><button type="submit" class="mi-btn">${esc(T('tr_x_save'))}</button></div></form></div>`;
+        if (m.type === 'tr-fdel') {
+            const u = m.file.uses || {};
+            const warn = [u.material ? T('tr_fl_del_mat', { n: u.material }) : '', u.cert ? T('tr_fl_del_cert') : '', u.entrega ? T('tr_fl_del_ent') : ''].filter(Boolean).map((x) => `<p class="mi-muted tr-small" style="margin:0">${esc(x)}</p>`).join('');
+            return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true"><h2>${esc(T('tr_fl_del_ask', { name: fileLine(m.file) }))}</h2>${warn}<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('tr_keep'))}</button><button type="button" class="mi-btn danger" data-act="tr-fdel-do">${esc(T('tr_fl_del_yes'))}</button></div></div></div>`;
+        }
         return '';
     }
     // Al abrir una ventana se pone el cursor donde se escribe
@@ -1060,22 +1170,244 @@ window.MiTrain = function MiTrain(H) {
         if (el && document.activeElement !== el) el.focus();
     }
 
+    // =================================================================================
+    // ARCHIVOS (pieza 3): «Mi biblioteca», el material de las actividades, las entregas con archivo o video y los certificados de OTRAS instituciones.
+    // Los archivos suben DIRECTO al almacenamiento con una liga firmada (nunca pasan por el servidor de SGN); el servidor revisa el tipo REAL al confirmar. Solo lo ve su dueña, quienes responden de la actividad (material) o quien califica (entrega).
+    // =================================================================================
+    const FOLDERS = ['videos', 'docs', 'images', 'other'];
+    const FILE_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.docx,.xlsx,.pptx,.mp4,.m4v,.mov,.webm,.mp3,.m4a';
+    const VIDEO_ACCEPT = '.mp4,.m4v,.mov,.webm,video/mp4,video/quicktime,video/webm';
+    const DOC_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.docx,.xlsx,.pptx,.mp3,.m4a';
+    const fileExts = (accept) => accept.split(',').filter((x) => x.startsWith('.')).map((x) => x.slice(1));
+    const filesOn = () => !!(C.fl && C.fl.limits && C.fl.limits.enabled);
+    const fmtSize = (n) => { const b = Number(n) || 0; if (b < 1024 * 1024) return `${Math.max(1, Math.round(b / 1024))} KB`; if (b < 1024 * 1024 * 1024) return `${(b / 1048576).toLocaleString(H.locale(), { maximumFractionDigits: 1 })} MB`; return `${(b / 1073741824).toLocaleString(H.locale(), { maximumFractionDigits: 2 })} GB`; };
+    const folderLabel = (f) => T(`tr_fld_${FOLDERS.includes(f) ? f : 'other'}`);
+    const folderIcon = (f) => ({ videos: ICON_VIDEO, docs: ICON_FILE, images: ICON_IMAGE, other: ICON_AUDIO }[f] || ICON_FILE);
+    const fileLine = (f) => `${f.name}.${f.ext}`;
+    const fbrief = (f) => ({ id: f.id, name: f.name, ext: f.ext, folder: f.folder, size: f.size, mime: f.mime, inline: !!f.inline });
+    async function loadFiles() {
+        try { const out = await H.api('GET', '/training/files'); C.fl = out; C.flErr = ''; }
+        catch (e) { if (bad(e, true)) { repaint(); return; } C.flErr = err(e); }
+        if (S.view === 'training' && (!S.modal || /^tr-fpick/.test(S.modal.type))) H.render();
+    }
+    async function loadExt() {
+        try { const out = await H.api('GET', '/training/ext-certs'); C.ext = out.certs || []; }
+        catch (e) { if (bad(e, true)) { repaint(); return; } }
+        repaint();
+    }
+    // Sube UN archivo: pide la liga, lo manda directo al almacenamiento (con barra de avance) y lo confirma. Devuelve el archivo (ya revisado) o null.
+    function putWithProgress(url, type, file, onPct) {
+        return new Promise((resolve, reject) => {
+            const x = new XMLHttpRequest();
+            x.open('PUT', url); x.setRequestHeader('Content-Type', type);
+            x.upload.onprogress = (ev) => { if (ev.lengthComputable) onPct(Math.round((ev.loaded / ev.total) * 100)); };
+            x.onload = () => (x.status >= 200 && x.status < 300 ? resolve() : reject({ code: 'UPLOAD_FAILED' }));
+            x.onerror = () => reject({ code: 'UPLOAD_FAILED' }); x.ontimeout = x.onerror; x.onabort = x.onerror;
+            x.send(file);
+        });
+    }
+    function paintUp() {
+        const u = C.up; const bar = document.getElementById('mi-tr-up-bar'); if (!u || !bar) return;
+        bar.style.width = `${u.pct}%`; const t = document.getElementById('mi-tr-up-pct'); if (t) t.textContent = `${u.pct}%`;
+    }
+    async function uploadFile(file, o) {
+        if (C.up && C.up.busy) return null;
+        if (offline()) { H.toast(T('tr_fl_offline')); return null; }
+        const lim = (C.fl && C.fl.limits) || {};
+        if (lim.maxMb && file.size > lim.maxMb * 1048576) { H.toast(err({ code: 'FILE_TOO_BIG', maxBytes: lim.maxMb * 1048576 })); return null; }
+        C.up = { name: file.name, pct: 0, busy: true, itemId: o.itemId || 0 }; if (S.modal && /^tr-fpick/.test(S.modal.type)) H.render(); else repaint();
+        let made = null;
+        try {
+            const req = await H.api('POST', '/training/files/upload-url', { name: file.name, size: file.size, area: o.area || 'work', purpose: o.purpose || 'lib', itemId: o.itemId || undefined });
+            await putWithProgress(req.url, req.contentType, file, (pct) => { C.up.pct = pct; paintUp(); });
+            C.up.pct = 100; paintUp();
+            const done = await H.api('POST', `/training/files/${req.id}/confirm`, {});
+            made = done.file ? { ...done.file } : null;
+            H.toast(T('tr_fl_uploaded'));
+        } catch (e) { bad(e); }
+        C.up = null;
+        await loadFiles();
+        if (S.view === 'training' && !(S.modal && /^tr-fpick/.test(S.modal.type))) repaint();
+        return made;
+    }
+    // La liga de lectura (5 min) y el visor: video, imagen y audio se ven dentro; un PDF se abre aparte; lo demás se descarga
+    async function openFile(id, mode) {
+        if (offline()) { H.toast(T('tr_fl_offline')); return; }
+        try {
+            const out = await H.api('GET', `/training/files/${id}/url${mode === 'download' ? '?mode=download' : ''}`);
+            if (mode === 'download') { const a = document.createElement('a'); a.href = out.url; a.download = `${out.name}.${out.ext}`; a.rel = 'noopener noreferrer'; a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove(); return; }
+            S.modal = { type: 'tr-fview', file: { id, name: out.name, ext: out.ext, mime: out.mime, size: out.size, folder: out.folder }, url: out.url, inline: out.inline };
+            H.render();
+        } catch (e) { bad(e); }
+    }
+    function viewerModal(m) {
+        const f = m.file; const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal tr-viewer" role="dialog" aria-modal="true"><h2>${esc(fileLine(f))}</h2><small class="mi-muted">${esc(folderLabel(f.folder))} · ${esc(fmtSize(f.size))}</small>${inner}<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('tr_fl_close'))}</button></div></div></div>`;
+        const url = esc(m.url);
+        if (m.inline && f.folder === 'images') return shell(`<img class="tr-vimg" src="${url}" alt="${esc(f.name)}">`);
+        if (m.inline && f.folder === 'videos') return shell(`<video class="tr-vvid" src="${url}" controls playsinline preload="metadata"></video>`);
+        if (m.inline && /^audio\//.test(f.mime)) return shell(`<audio class="tr-vaud" src="${url}" controls preload="metadata"></audio>`);
+        if (m.inline) return shell(`<a class="mi-btn block" href="${url}" target="_blank" rel="noopener noreferrer">${ICON_LINK}<span>${esc(T('tr_fl_open_tab'))}</span></a>`);
+        return shell(`<p class="mi-muted tr-small" style="margin:0">${esc(T('tr_fl_nopreview'))}</p><a class="mi-btn block" href="${url}" target="_blank" rel="noopener noreferrer">${ICON_UPLOAD}<span>${esc(T('tr_fl_download'))}</span></a>`);
+    }
+
+    // ---- la pantalla «Mi biblioteca» ----
+    const fl = () => C.fl || { files: [], usage: { used: 0, quota: 0, max: 0, count: 0 }, limits: {} };
+    const visibleFiles = () => {
+        const q = (C.fset.q || '').trim().toLowerCase();
+        return fl().files.filter((f) => (C.fset.seg === 'all' || f.folder === C.fset.seg) && (C.fset.area === 'all' || f.area === C.fset.area) && (!q || fileLine(f).toLowerCase().includes(q)));
+    };
+    function fileUses(f) {
+        const u = f.uses || {}; const out = [];
+        if (u.material) out.push(T('tr_fl_use_mat', { n: u.material }));
+        if (u.entrega) out.push(T('tr_fl_use_ent'));
+        if (u.cert) out.push(T('tr_fl_use_cert'));
+        return out.map((x) => `<span class="tr-t">${esc(x)}</span>`).join('');
+    }
+    function fileCard(f) {
+        return `<article class="mi-card tr-fcard"><div class="tr-fc-h"><span class="tr-fc-i" aria-hidden="true">${folderIcon(f.folder)}</span><span class="tr-fc-t"><b>${esc(fileLine(f))}</b><small class="mi-muted">${esc(fmtSize(f.size))} · ${esc(fmtStamp(f.createdAt))}</small></span>${tag(areaLabel(f.area), f.area === 'personal' ? 'tr-tg-p' : 'tr-tg-w')}</div>
+            ${fileUses(f) ? `<span class="tr-meta">${fileUses(f)}</span>` : ''}
+            <div class="tr-acts"><button type="button" class="mi-btn small" data-act="tr-fview" data-id="${f.id}">${esc(T('tr_fl_view'))}</button><button type="button" class="mi-btn small ghost" data-act="tr-fdl" data-id="${f.id}">${esc(T('tr_fl_dl'))}</button><button type="button" class="mi-btn small ghost" data-act="tr-fedit" data-id="${f.id}">${esc(T('tr_fl_edit'))}</button><button type="button" class="mi-btn small danger" data-act="tr-fdel-ask" data-id="${f.id}">${esc(T('tr_fl_del'))}</button></div></article>`;
+    }
+    const fileListHtml = () => {
+        const list = visibleFiles();
+        if (!fl().files.length) return `<p class="mi-muted">${esc(T('tr_fl_empty'))}</p>`;
+        return list.length ? list.map(fileCard).join('') : `<p class="mi-muted">${esc(T('tr_fl_empty_f'))}</p>`;
+    };
+    const upBox = () => (C.up ? `<section class="mi-card tr-upbox" role="status" aria-live="polite"><b>${esc(T('tr_fl_uploading', { name: C.up.name }))}</b><span class="tr-tr" aria-hidden="true"><i class="tr-av" id="mi-tr-up-bar" style="width:${C.up.pct}%"></i></span><small class="mi-muted" id="mi-tr-up-pct">${C.up.pct}%</small></section>` : '');
+    const fileInput = (kind, extra) => `<input type="file" id="mi-tr-file-${kind}" class="tr-fileinput" data-trfile="${kind}"${extra || ''} hidden>`;
+    function filesView() {
+        const L = fl(); const u = L.usage; const on = filesOn();
+        const pct = u.quota ? Math.min(100, Math.round((u.used / u.quota) * 100)) : 0;
+        if (!C.fl && !C.flErr) return `<p class="mi-muted" role="status">${esc(T('tr_loading'))}</p>`;
+        if (!canMake() && !L.files.length) return `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('tr_fl_closed'))}</p><button type="button" class="mi-btn small" data-act="tr-go-svc">${esc(T('tr_go_svc'))}</button></section>`;
+        const head = on ? `<section class="mi-card tr-fusage"><b>${esc(T('tr_fl_usage', { used: fmtSize(u.used), quota: fmtSize(u.quota) }))}</b><span class="tr-tr" aria-hidden="true"><i class="${pct >= 90 ? 'tr-bad' : 'tr-av'}" style="width:${pct}%"></i></span><small class="mi-muted">${esc(T('tr_fl_limit', { max: fmtSize(u.max) }))}</small></section>`
+            : `<section class="mi-card tr-fsoon"><b>${esc(T('tr_fl_soon_h'))}</b><p class="mi-muted" style="margin:0">${esc(T('tr_fl_soon'))}</p></section>`;
+        const upBtn = on && canMake() ? `<button type="button" class="mi-btn block" data-act="tr-files-up"${C.up ? ' disabled' : ''}>${ICON_UPLOAD}<span>${esc(T('tr_fl_upload'))}</span></button>${fileInput('lib', ` accept="${FILE_ACCEPT}"`)}` : '';
+        const seg = `<div class="tr-seg" role="group" aria-label="${esc(T('tr_area_aria'))}" style="--n:3">${[['all', 'tr_area_all'], ['personal', 'tr_area_personal'], ['work', 'tr_area_work']].map(([a, k]) => `<button type="button" class="tr-sg${C.fset.area === a ? ' on' : ''}" data-act="tr-farea" data-a="${a}" aria-pressed="${C.fset.area === a}">${esc(T(k))}</button>`).join('')}</div>`;
+        const counts = {}; L.files.forEach((f) => { counts[f.folder] = (counts[f.folder] || 0) + 1; });
+        const chips = `<div class="tr-chips" role="group" aria-label="${esc(T('tr_fl_folders'))}">${[['all', T('tr_fld_all'), L.files.length], ...FOLDERS.map((k) => [k, folderLabel(k), counts[k] || 0])].map(([k, l, n]) => `<button type="button" class="tr-fc${C.fset.seg === k ? ' on' : ''}" data-act="tr-ffolder" data-f="${k}" aria-pressed="${C.fset.seg === k}">${esc(l)} · ${n}</button>`).join('')}</div>`;
+        return `${head}${upBtn}${upBox()}${C.flErr ? `<p class="mi-err" role="alert">${esc(C.flErr)}</p>` : ''}${L.files.length ? `${seg}${chips}<div class="mi-field tr-in"><input type="search" inputmode="search" autocomplete="off" maxlength="60" placeholder="${esc(T('tr_fl_search'))}" aria-label="${esc(T('tr_fl_search'))}" data-trs="q" value="${esc(C.fset.q)}"></div>` : ''}<div id="mi-tr-fl-list">${fileListHtml()}</div><p class="mi-muted tr-small">${esc(T('tr_fl_priv'))}</p>`;
+    }
+    async function editFileSave(form) {
+        const m = S.modal; if (!m || m.type !== 'tr-fedit') return;
+        const name = (document.getElementById('mi-tr-fedit-name') || {}).value || '';
+        try { await H.api('PUT', `/training/files/${m.id}`, { name, area: m.area }); S.modal = null; H.toast(T('tr_fl_saved')); await loadFiles(); H.render(); }
+        catch (e) { const el = document.getElementById('mi-tr-fedit-err'); if (bad(e, true)) return; if (el) { el.textContent = err(e); el.hidden = false; } }
+    }
+    async function deleteFile(id) {
+        S.modal = null;
+        try {
+            const out = await H.api('DELETE', `/training/files/${id}`); C.fl = { ...C.fl, ...out };
+            H.toast(T('tr_fl_deleted')); loadExt();
+        } catch (e) { bad(e); }
+        H.render();
+    }
+
+    // ---- el selector de archivos (entrega, material o certificado de otra institución) ----
+    function pickAccept(p) { return p.kind === 'video' ? VIDEO_ACCEPT : p.kind === 'file' ? DOC_ACCEPT : FILE_ACCEPT; }
+    function pickList(p) {
+        return fl().files.filter((f) => (p.kind === 'video' ? f.folder === 'videos' : p.kind === 'file' ? f.folder !== 'videos' : true));
+    }
+    function pickModal(m) {
+        const L = pickList(m); const sel = new Set(m.sel || []);
+        const rows = L.length ? L.map((f) => `<button type="button" class="tr-prow2${sel.has(f.id) ? ' on' : ''}" data-act="tr-pick-file" data-id="${f.id}" aria-pressed="${sel.has(f.id)}"><span class="tr-fc-i" aria-hidden="true">${folderIcon(f.folder)}</span><span class="tr-fc-t"><b>${esc(fileLine(f))}</b><small class="mi-muted">${esc(fmtSize(f.size))} · ${esc(areaLabel(f.area))}</small></span>${sel.has(f.id) ? ICON_CHECK : ''}</button>`).join('') : `<p class="mi-muted tr-small" style="margin:0">${esc(C.fl ? T(m.kind === 'video' ? 'tr_pick_empty_v' : 'tr_pick_empty') : T('tr_loading'))}</p>`;
+        const upBtn = filesOn() && canMake() ? `<button type="button" class="mi-btn small ghost" data-act="tr-pick-up"${C.up ? ' disabled' : ''}>${ICON_UPLOAD}<span>${esc(T('tr_pick_up'))}</span></button>${fileInput('pick', ` accept="${pickAccept(m)}"`)}` : '';
+        const multi = m.mode === 'material';
+        return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal tr-pickm" role="dialog" aria-modal="true"><h2>${esc(T(m.mode === 'material' ? 'tr_pick_h_mat' : m.mode === 'ext' ? 'tr_pick_h_ext' : 'tr_pick_h_ent'))}</h2>${m.mode === 'material' ? `<small class="mi-muted">${esc(T('tr_pick_max', { n: (C.fl && C.fl.limits && C.fl.limits.maxMaterial) || 5 }))}</small>` : ''}<div class="tr-picklist">${rows}</div>${upBox()}${upBtn}<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(multi ? T('tr_cancel') : T('tr_fl_close'))}</button>${multi ? `<button type="button" class="mi-btn" data-act="tr-pick-done">${esc(T('tr_pick_done'))}</button>` : ''}</div></div></div>`;
+    }
+    function openPicker(p) { S.modal = { type: 'tr-fpick', ...p }; H.render(); if (!C.fl) loadFiles(); }
+    // lo que se eligió se anota donde se pidió: la entrega de una actividad, el material de una actividad que se está armando o el archivo de un certificado externo
+    function applyPick(m, f) {
+        if (m.mode === 'entrega') { draftOf(m.itemId).file = fbrief(f); }
+        else if (m.mode === 'ext' && C.xform) C.xform.file = fbrief(f);
+        else if (m.mode === 'material' && C.form) { const it = itemOf(C.form, m.s, m.i); if (it && !it.material.some((x) => x.id === f.id) && it.material.length < 5) it.material.push(fbrief(f)); }
+    }
+    async function pickUpload(file, m) {
+        const kind = fileExts(pickAccept(m));
+        const ext = String(file.name.split('.').pop() || '').toLowerCase();
+        if (!kind.includes(ext)) { H.toast(T(m.mode === 'entrega' ? 'tr_e_ENTREGA_FILE_KIND' : 'tr_e_FILE_TYPE')); return; }
+        const made = await uploadFile(file, { purpose: m.mode === 'entrega' ? 'entrega' : m.mode === 'ext' ? 'cert' : 'material', itemId: m.itemId, area: m.mode === 'ext' ? (C.xform && C.xform.area) || 'work' : 'work' });
+        if (made) {
+            applyPick(m, made);
+            if (m.mode === 'material') { m.sel = [...(m.sel || []), made.id]; H.render(); } else { S.modal = null; H.render(); }
+        }
+    }
+
+    // ---- la actividad: el material (archivos) y la entrega con archivo o video ----
+    const matButtons = (list) => list.map((f) => `<button type="button" class="mi-btn ghost tr-mat tr-matf" data-act="tr-mat-open" data-id="${f.id}"><span class="tr-fc-i" aria-hidden="true">${folderIcon(f.folder)}</span><span>${esc(fileLine(f))}</span><small class="mi-muted">${esc(fmtSize(f.size))}</small></button>`).join('');
+    function fileEntregaBlock(it, d) {
+        const kind = it.entrega === 'video' ? 'video' : 'file';
+        const on = filesOn();
+        if (C.fl === null && !C.flErr) loadFiles();
+        if (!on && C.fl) return `<p class="tr-infob">${esc(T('tr_ent_soon'))}</p>`;
+        const accept = kind === 'video' ? VIDEO_ACCEPT : DOC_ACCEPT;
+        const chosen = d.file ? `<div class="tr-chosen"><span class="tr-fc-i" aria-hidden="true">${folderIcon(d.file.folder)}</span><span class="tr-fc-t"><b>${esc(fileLine(d.file))}</b><small class="mi-muted">${esc(fmtSize(d.file.size))}</small></span><button type="button" class="mi-icon-btn tr-x" data-act="tr-ent-clear" data-id="${it.id}" aria-label="${esc(T('tr_ent_clear'))}">${ICON_X}</button></div>` : `<p class="mi-muted tr-small" style="margin:0">${esc(T(kind === 'video' ? 'tr_ent_none_v' : 'tr_ent_none_f'))}</p>`;
+        return `${chosen}${C.up && C.up.itemId === it.id ? upBox() : ''}<div class="tr-acts"><button type="button" class="mi-btn small ghost" data-act="tr-ent-up" data-id="${it.id}"${C.up ? ' disabled' : ''}>${ICON_UPLOAD}<span>${esc(T(kind === 'video' ? 'tr_ent_up_v' : 'tr_ent_up_f'))}</span></button><button type="button" class="mi-btn small ghost" data-act="tr-ent-pick" data-id="${it.id}">${ICON_FOLDER}<span>${esc(T('tr_ent_pick'))}</span></button></div>${fileInput('ent', ` accept="${accept}" data-id="${it.id}"`)}<small class="mi-muted">${esc(T('tr_ent_hint', { max: fmtSize(((C.fl && C.fl.limits && C.fl.limits.maxMb) || 100) * 1048576) }))}</small>`;
+    }
+    const entregaFileView = (it) => (it.entregaFile ? `<div class="tr-od"><small>${esc(T('tr_ac_yours'))}</small><button type="button" class="mi-btn ghost tr-mat tr-matf" data-act="tr-ent-view" data-id="${it.entregaFile.id}"><span class="tr-fc-i" aria-hidden="true">${folderIcon(it.entregaFile.folder)}</span><span>${esc(fileLine(it.entregaFile))}</span><small class="mi-muted">${esc(fmtSize(it.entregaFile.size))}</small></button></div>` : '');
+
+    // ---- armar un plan: el material de cada actividad ----
+    function materialRow(si, ii, it) {
+        if (!filesOn()) return '';
+        const chips = it.material.map((f) => `<span class="tr-fc on tr-matchip"><span>${esc(fileLine(f))}</span><button type="button" class="tr-chipx" data-act="tr-matf-rm" data-s="${si}" data-i="${ii}" data-id="${f.id}" aria-label="${esc(T('tr_matf_rm_aria', { n: fileLine(f) }))}">${ICON_X}</button></span>`).join('');
+        return `<div class="mi-field"><span class="mi-label">${esc(T('tr_f_material'))}</span>${chips ? `<div class="tr-chips">${chips}</div>` : ''}${it.material.length < 5 ? `<button type="button" class="mi-btn small ghost" data-act="tr-matf-add" data-s="${si}" data-i="${ii}">${ICON_PLUS}<span>${esc(T('tr_f_material_add'))}</span></button>` : ''}<small class="mi-muted">${esc(T('tr_f_material_hint'))}</small></div>`;
+    }
+    const ownerMaterial = (i) => (i.material && i.material.length ? `<div class="tr-ownmat">${matButtons(i.material)}</div>` : '');
+
+    // ---- certificados de OTRAS instituciones ----
+    const todayIso = () => todayStr();
+    const extState = (c) => (c.validUntil ? (c.validUntil < todayIso() ? 'expired' : 'valid') : 'none');
+    function extCard(c) {
+        const st = extState(c);
+        return `<article class="mi-card tr-xc"><div class="tr-fc-h"><span class="tr-fc-i" aria-hidden="true">${ICON_CERT}</span><span class="tr-fc-t"><b>${esc(c.name)}</b><small class="mi-muted">${esc(c.institution)}</small></span>${chip(T('tr_x_unverified'), 'tr-chip-unv')}</div>
+            <span class="tr-meta"><span class="tr-t">${esc(T('tr_x_issued', { d: fmtFull(`${c.issuedOn}T12:00:00Z`) }))}</span>${st === 'none' ? '' : `<span class="tr-t ${st === 'expired' ? 'tr-t-bad' : ''}">${esc(T(st === 'expired' ? 'tr_x_expired' : 'tr_x_valid', { d: fmtFull(`${c.validUntil}T12:00:00Z`) }))}</span>`}${tag(areaLabel(c.area), c.area === 'personal' ? 'tr-tg-p' : 'tr-tg-w')}</span>
+            <div class="tr-acts">${c.file ? `<button type="button" class="mi-btn small" data-act="tr-xview" data-id="${c.file.id}">${esc(T('tr_x_view'))}</button>` : ''}<button type="button" class="mi-btn small ghost" data-act="tr-xedit" data-id="${c.id}">${esc(T('tr_fl_edit'))}</button><button type="button" class="mi-btn small danger" data-act="tr-xdel-ask" data-id="${c.id}">${esc(T('tr_fl_del'))}</button></div></article>`;
+    }
+    function extSection() {
+        if (C.ext === null) return '';
+        const list = C.ext.filter((c) => C.area === 'all' || c.area === C.area);
+        const add = filesOn() && canMake() ? `<button type="button" class="mi-btn small ghost block" data-act="tr-xnew">${ICON_PLUS}<span>${esc(T('tr_x_add'))}</span></button>` : '';
+        if (!C.ext.length && !add) return '';
+        return `<h2 class="tr-h">${esc(T('tr_x_h'))}</h2><p class="mi-muted tr-small" style="margin:0">${esc(T('tr_x_hint'))}</p>${list.length ? list.map(extCard).join('') : (C.ext.length ? `<p class="mi-muted">${esc(T('tr_certs_empty_f'))}</p>` : '')}${add}`;
+    }
+    const newXform = (c) => ({ id: c ? c.id : 0, name: c ? c.name : '', institution: c ? c.institution : '', issuedOn: c ? c.issuedOn : '', validUntil: c ? c.validUntil : '', area: c ? c.area : 'work', file: c && c.file ? fbrief(c.file) : null, busy: false, error: '' });
+    function extFormView() {
+        const x = C.xform; if (!x) return `${backBar(T('tr_title'))}<p class="mi-muted">${esc(T('tr_e_NOT_FOUND'))}</p>`;
+        const chosen = x.file ? `<div class="tr-chosen"><span class="tr-fc-i" aria-hidden="true">${folderIcon(x.file.folder)}</span><span class="tr-fc-t"><b>${esc(fileLine(x.file))}</b><small class="mi-muted">${esc(fmtSize(x.file.size))}</small></span></div>` : `<p class="mi-muted tr-small" style="margin:0">${esc(T('tr_x_nofile'))}</p>`;
+        return `${backBar(T(x.id ? 'tr_x_edit_h' : 'tr_x_new_h'), chip(T('tr_x_unverified'), 'tr-chip-unv'))}<section class="mi-card tr-fs">
+            <p class="mi-muted tr-small" style="margin:0">${esc(T('tr_x_hint'))}</p>
+            <div class="mi-field"><label for="mi-tr-x-name">${esc(T('tr_x_name'))}</label><input id="mi-tr-x-name" type="text" maxlength="80" autocomplete="off" data-trx="name" value="${esc(x.name)}"></div>
+            <div class="mi-field"><label for="mi-tr-x-inst">${esc(T('tr_x_inst'))}</label><input id="mi-tr-x-inst" type="text" maxlength="80" autocomplete="off" data-trx="institution" value="${esc(x.institution)}"></div>
+            <div class="tr-two"><div class="mi-field"><label for="mi-tr-x-date">${esc(T('tr_x_date'))}</label><input id="mi-tr-x-date" type="date" data-trx="issuedOn" value="${esc(x.issuedOn)}" max="${esc(todayIso())}"></div><div class="mi-field"><label for="mi-tr-x-valid">${esc(T('tr_x_until'))}</label><input id="mi-tr-x-valid" type="date" data-trx="validUntil" value="${esc(x.validUntil)}"></div></div>
+            <div class="mi-field"><span class="mi-label">${esc(T('tr_f_area'))}</span><div class="tr-chips" role="group">${[['work', T('tr_area_work')], ['personal', T('tr_area_personal')]].map(([v, l]) => `<button type="button" class="tr-fc${x.area === v ? ' on' : ''}" data-act="tr-xarea" data-v="${v}" aria-pressed="${x.area === v}">${esc(l)}</button>`).join('')}</div></div>
+            <div class="mi-field"><span class="mi-label">${esc(T('tr_x_file'))}</span>${chosen}${C.up ? upBox() : ''}<div class="tr-acts"><button type="button" class="mi-btn small ghost" data-act="tr-xup"${C.up ? ' disabled' : ''}>${ICON_UPLOAD}<span>${esc(T('tr_x_up'))}</span></button><button type="button" class="mi-btn small ghost" data-act="tr-xpick">${ICON_FOLDER}<span>${esc(T('tr_ent_pick'))}</span></button></div>${fileInput('xcert', ` accept="${FILE_ACCEPT}"`)}</div></section>
+            ${x.error ? `<p class="mi-err" role="alert">${esc(x.error)}</p>` : ''}<button type="button" class="mi-btn block" data-act="tr-xsave"${x.busy ? ' disabled' : ''}>${esc(x.busy ? T('tr_x_saving') : T('tr_x_save'))}</button>`;
+    }
+    async function saveExt() {
+        const x = C.xform; if (!x || x.busy) return;
+        if (!x.file) { x.error = T('tr_e_EXT_FILE'); H.render(); return; }
+        x.busy = true; x.error = ''; H.render();
+        const body = { name: x.name.trim(), institution: x.institution.trim(), issuedOn: x.issuedOn, validUntil: x.validUntil || '', area: x.area, fileId: x.file.id };
+        try { const out = await H.api(x.id ? 'PUT' : 'POST', x.id ? `/training/ext-certs/${x.id}` : '/training/ext-certs', body); C.ext = out.certs || []; C.xform = null; H.toast(T('tr_x_saved')); back(); await loadFiles(); }
+        catch (e) { x.busy = false; if (!bad(e, true)) x.error = err(e); H.render(); }
+    }
+
     // ---- la vista y la barra de abajo ----
     function dataCard(inService) {
         const c = me(); if (!c || !c.hasData) return '';
         return `<section class="mi-card" id="mi-tr-mydata"><h2>${esc(T('tr_data_title'))}</h2><p class="mi-muted" style="margin:0">${esc(c.visible || inService ? T('tr_data_hint') : T('tr_data_yo'))}</p>
             <button type="button" class="mi-btn ghost block" data-act="tr-download">${esc(T('tr_dl'))}</button><button type="button" class="mi-btn danger block" data-act="tr-data-ask">${esc(T('tr_del_data'))}</button></section>`;
     }
-    const topScreen = () => C.screen === 'mine' || C.screen === 'assigned' || C.screen === 'certs';
+    const topScreen = () => C.screen === 'mine' || C.screen === 'assigned' || C.screen === 'certs' || C.screen === 'files';
     function view() {
-        const body = { mine: mineView, avance: avanceView, plan: planDetail, act: actDetail, test: testView, result: resultView, assigned: assignedView, oplan: oplanView, form: formView, certs: certsView, cert: certView, sign: signView, mysig: mysigView }[C.screen] || mineView;
+        const body = { mine: mineView, avance: avanceView, plan: planDetail, act: actDetail, test: testView, result: resultView, assigned: assignedView, oplan: oplanView, form: formView, certs: certsView, cert: certView, sign: signView, mysig: mysigView, files: filesView, extform: extFormView }[C.screen] || mineView;
         const fab = (C.screen === 'mine' || C.screen === 'assigned') && canMake() ? `<button type="button" class="tr-fab" data-act="tr-new">${ICON_PLUS}<span>${esc(T('tr_new'))}</span></button>` : '';
-        return `<main class="mi-main tr">${topScreen() ? `<h1>${esc(C.screen === 'certs' ? T('tr_certs_title') : T('tr_title'))}</h1>` : ''}<div id="mi-tr-banners">${banners()}</div>${body()}${C.screen === 'mine' && me() && me().hasData ? dataCard(true) : ''}${fab}</main>`;
+        return `<main class="mi-main tr">${topScreen() ? `<h1>${esc(C.screen === 'certs' ? T('tr_certs_title') : C.screen === 'files' ? T('tr_fl_title') : T('tr_title'))}</h1>` : ''}<div id="mi-tr-banners">${banners()}</div>${body()}${C.screen === 'mine' && me() && me().hasData ? dataCard(true) : ''}${fab}</main>`;
     }
     function nav() {
-        const cur = C.screen === 'certs' || C.screen === 'cert' ? 'certs' : C.screen === 'assigned' || C.screen === 'oplan' || (C.screen === 'form' && C.formFrom === 'assigned') ? 'assigned' : 'mine';
+        const cur = C.screen === 'files' ? 'files' : C.screen === 'certs' || C.screen === 'cert' || C.screen === 'extform' ? 'certs' : C.screen === 'assigned' || C.screen === 'oplan' || (C.screen === 'form' && C.formFrom === 'assigned') ? 'assigned' : 'mine';
         const tab = (screen, label, icon) => `<button type="button" class="mi-tab" data-act="tr-tab" data-screen="${screen}"${cur === screen ? ' aria-current="page"' : ''}>${icon}<span>${esc(label)}</span></button>`;
-        return `<nav class="mi-nav tr-nav" aria-label="${esc(T('tr_title'))}"><div class="mi-nav-in n5"><button type="button" class="mi-tab mi-umb tr-umbral" data-act="tr-umbral" aria-label="${esc(T('tr_navUmbralAria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('tr_navUmbral'))}</span></button>${tab('mine', T('tr_navMine'), ICON_MINE)}${canMake() ? tab('assigned', T('tr_navAssigned'), ICON_ASSIGNED) : ''}${tab('certs', T('tr_navCerts'), ICON_CERT)}</div></nav>`;
+        return `<nav class="mi-nav tr-nav" aria-label="${esc(T('tr_title'))}"><div class="mi-nav-in n5"><button type="button" class="mi-tab mi-umb tr-umbral" data-act="tr-umbral" aria-label="${esc(T('tr_navUmbralAria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('tr_navUmbral'))}</span></button>${tab('mine', T('tr_navMine'), ICON_MINE)}${canMake() ? tab('assigned', T('tr_navAssigned'), ICON_ASSIGNED) : ''}${tab('certs', T('tr_navCerts'), ICON_CERT)}${tab('files', T('tr_navFiles'), ICON_FOLDER)}</div></nav>`;
     }
     const logo = `<span class="mi-svc-logo" style="--svc:#0E7490;--svc-ink:#ffffff" aria-hidden="true">${ICON}</span>`;
     // Para quien recibió un plan SIN tener el servicio (no se lo ofrece la ficha de Servicios): una tarjeta arriba con la entrada. Con el servicio abierto no sale (ya tiene su ficha)
@@ -1107,9 +1439,11 @@ window.MiTrain = function MiTrain(H) {
     }
     async function entregar(id) {
         const f = findItem(id); if (!f) return; const d = draftOf(id); if (d.busy) return;
-        const body = f.it.entrega === 'link' ? { url: d.url.trim() } : { text: d.text.trim() };
+        const isFile = f.it.entrega === 'file' || f.it.entrega === 'video';
+        if (isFile && !d.file) { H.toast(T('tr_e_ENTREGA_FILE')); return; }
+        const body = f.it.entrega === 'link' ? { url: d.url.trim() } : isFile ? { fileId: d.file.id } : { text: d.text.trim() };
         d.busy = true; repaint();
-        try { const out = await H.api('POST', `/training/items/${id}/submit`, body); setMine(out); delete C.drafts[id]; H.toast(T('tr_toast_sent')); H.reloadMe(); }
+        try { const out = await H.api('POST', `/training/items/${id}/submit`, body); setMine(out); delete C.drafts[id]; H.toast(T('tr_toast_sent')); H.reloadMe(); if (isFile) loadFiles(); }
         catch (e) { d.busy = false; bad(e); if (e && ['NOT_FOUND', 'ALREADY', 'LOCKED'].includes(e.code)) loadMine(); }
         repaint();
     }
@@ -1171,7 +1505,7 @@ window.MiTrain = function MiTrain(H) {
         const errEl = document.getElementById('mi-tr-data-err'); errEl.hidden = true;
         try {
             await H.api('DELETE', '/training/data', { pin: document.getElementById('mi-tr-data-pin').value });
-            S.modal = null; purgeLocal(); C.mine = null; C.plans = null; C.toGrade = [];
+            S.modal = null; purgeLocal(); C.mine = null; C.plans = null; C.toGrade = []; C.fl = null; C.ext = null;
             H.toast(T('tr_del_data_done')); H.reloadMe();
             if (S.view === 'training') { C.screen = 'mine'; C.stack = []; H.render(); loadMine(); } else H.render();
         } catch (e) { if (bad(e, true)) return; errEl.textContent = err(e); errEl.hidden = false; }
@@ -1183,7 +1517,7 @@ window.MiTrain = function MiTrain(H) {
         switch (act) {
             case 'tr-open': open(); break;
             case 'tr-umbral': leave(); break;
-            case 'tr-tab': { const sc = ['assigned', 'certs'].includes(el.dataset.screen) ? el.dataset.screen : 'mine'; C.stack = []; C.form = null; C.test = null; C.pad = null; C.sign = null; C.screen = sc; C.error = ''; H.render(); window.scrollTo(0, 0); if (sc === 'certs') loadSig(); reload(); break; }
+            case 'tr-tab': { const sc = ['assigned', 'certs', 'files'].includes(el.dataset.screen) ? el.dataset.screen : 'mine'; C.stack = []; C.form = null; C.test = null; C.pad = null; C.sign = null; C.screen = sc; C.error = ''; H.render(); window.scrollTo(0, 0); if (sc === 'certs') loadSig(); reload(); break; }
             case 'tr-back': onBack(); break;
             case 'tr-retry': C.error = ''; H.render(); await reload(); break;
             case 'tr-go-svc': S.view = ''; S.modal = null; H.goUmbral(); break;
@@ -1220,7 +1554,7 @@ window.MiTrain = function MiTrain(H) {
             case 'tr-rmassign': S.modal = { type: 'tr-rm', id }; H.render(); break;
             case 'tr-rm-do': { const m = S.modal; S.modal = null; try { await H.api('DELETE', `/training/assigns/${m.id}`); H.toast(T('tr_toast_removed')); } catch (e) { bad(e); } H.render(); loadPlans(); break; }
             // armar un plan
-            case 'tr-new': C.form = newForm(); C.formFrom = isOwnerScreen() ? 'assigned' : 'mine'; go('form'); rerender('#mi-tr-name'); if (C.sig === undefined) loadSig(); break;
+            case 'tr-new': if (C.fl === null) loadFiles(); C.form = newForm(); C.formFrom = isOwnerScreen() ? 'assigned' : 'mine'; go('form'); rerender('#mi-tr-name'); if (C.sig === undefined) loadSig(); break;
             case 'tr-cancel-form': onBack(); break;
             case 'tr-leave-do': S.modal = null; closeForm(); break;
             case 'tr-step2': step2(); break;
@@ -1231,7 +1565,7 @@ window.MiTrain = function MiTrain(H) {
                 else if (g === 'mode' && MODES.includes(v)) f.mode = v;
                 else if (g === 'pkind' && KINDS.includes(v)) f.pkind = f.pkind === v ? '' : v;
                 else if (g === 'area' && (v === 'work' || v === 'personal')) f.area = v;
-                else if (it && g === 'entrega' && ['none', 'link', 'text'].includes(v)) it.entrega = v;
+                else if (it && g === 'entrega' && ['none', 'link', 'text', ...(filesOn() ? ['file', 'video'] : [])].includes(v)) it.entrega = v;
                 else if (it && g === 'eval' && ['none', 'test', 'review'].includes(v)) { it.eval = v; if (v === 'review') it.resp = it.resp.filter((r) => r !== 'self'); if (v === 'test') it.entrega = 'none'; }
                 else if (it && g === 'onfail' && ['retry', 'fail'].includes(v)) it.onFail = v;
                 rerender(); break;
@@ -1273,18 +1607,53 @@ window.MiTrain = function MiTrain(H) {
             case 'tr-seccert': await setSecCert(id, el.dataset.on === '1'); break;
             case 'tr-download': await download(); break;
             case 'tr-data-ask': S.modal = { type: 'tr-data' }; H.render(); break;
+            // ---- archivos (pieza 3) ----
+            case 'tr-files-up': { const inp = document.getElementById('mi-tr-file-lib'); if (inp) inp.click(); break; }
+            case 'tr-ffolder': C.fset.seg = ['all', ...FOLDERS].includes(el.dataset.f) ? el.dataset.f : 'all'; H.render(); break;
+            case 'tr-farea': C.fset.area = ['all', 'personal', 'work'].includes(el.dataset.a) ? el.dataset.a : 'all'; H.render(); break;
+            case 'tr-fview': case 'tr-mat-open': case 'tr-ent-view': case 'tr-gr-view': case 'tr-xview': await openFile(id); break;
+            case 'tr-fdl': await openFile(id, 'download'); break;
+            case 'tr-fedit': { const fo = fl().files.find((x) => x.id === id); if (fo) { S.modal = { type: 'tr-fedit', id, name: fo.name, area: fo.area }; H.render(); } break; }
+            case 'tr-fedit-area': if (S.modal && S.modal.type === 'tr-fedit') { const nm = document.getElementById('mi-tr-fedit-name'); if (nm) S.modal.name = nm.value; S.modal.area = el.dataset.v === 'personal' ? 'personal' : 'work'; H.render(); } break;
+            case 'tr-fdel-ask': { const fo = fl().files.find((x) => x.id === id); if (fo) { S.modal = { type: 'tr-fdel', id, file: fo }; H.render(); } break; }
+            case 'tr-fdel-do': { const m = S.modal; if (m && m.type === 'tr-fdel') await deleteFile(m.id); break; }
+            case 'tr-ent-up': { const inp = document.getElementById('mi-tr-file-ent'); if (inp) { inp.dataset.id = String(id); inp.click(); } break; }
+            case 'tr-ent-pick': { const fi = findItem(id); openPicker({ mode: 'entrega', kind: fi && fi.it.entrega === 'video' ? 'video' : 'file', itemId: id }); break; }
+            case 'tr-ent-clear': draftOf(id).file = null; H.render(); break;
+            case 'tr-pick-file': {
+                const m = S.modal; const fo = fl().files.find((x) => x.id === id); if (!m || m.type !== 'tr-fpick' || !fo) break;
+                if (m.mode === 'material') { m.sel = m.sel || []; const k = m.sel.indexOf(id); if (k >= 0) m.sel.splice(k, 1); else m.sel.push(id); H.render(); }
+                else { applyPick(m, fo); S.modal = null; H.render(); }
+                break;
+            }
+            case 'tr-pick-up': { const inp = document.getElementById('mi-tr-file-pick'); if (inp) inp.click(); break; }
+            case 'tr-pick-done': { const m = S.modal; if (m && m.type === 'tr-fpick') { (m.sel || []).forEach((fid) => { const fo = fl().files.find((x) => x.id === fid); if (fo) applyPick(m, fo); }); S.modal = null; H.render(); } break; }
+            case 'tr-matf-add': if (f) openPicker({ mode: 'material', kind: 'any', s, i, sel: [] }); break;
+            case 'tr-matf-rm': { const it = itemOf(f, s, i); if (it) { it.material = it.material.filter((x) => x.id !== id); rerender(); } break; }
+            case 'tr-xnew': C.xform = newXform(null); go('extform'); break;
+            case 'tr-xedit': { const c = (C.ext || []).find((x) => x.id === id); if (c) { C.xform = newXform(c); go('extform'); } break; }
+            case 'tr-xdel-ask': S.modal = { type: 'tr-xdel', id }; H.render(); break;
+            case 'tr-xdel-do': { const m = S.modal; S.modal = null; try { const out = await H.api('DELETE', `/training/ext-certs/${m.id}`); C.ext = out.certs || []; H.toast(T('tr_x_deleted')); loadFiles(); } catch (e) { bad(e); } H.render(); break; }
+            case 'tr-xarea': if (C.xform) { C.xform.area = el.dataset.v === 'personal' ? 'personal' : 'work'; H.render(); } break;
+            case 'tr-xup': { const inp = document.getElementById('mi-tr-file-xcert'); if (inp) inp.click(); break; }
+            case 'tr-xpick': openPicker({ mode: 'ext', kind: 'any' }); break;
+            case 'tr-xsave': await saveExt(); break;
             default: break;
         }
     }
     function submit(form) {
         if (form.id === 'mi-tr-pform') savePform();
         else if (form.id === 'mi-tr-data-form') submitData();
+        else if (form.id === 'mi-tr-fedit-form') editFileSave(form);
     }
     // Al escribir se guarda en el borrador sin repintar (así no se pierde el cursor)
     function input(event) {
         const t = event.target; if (!t || !t.dataset) return false;
         const d = t.dataset;
         if (t.id === 'mi-tr-data-pin') { t.value = t.value.replace(/\D+/g, '').slice(0, 6); return true; }
+        if (d.trs === 'q') { C.fset.q = t.value; const box = document.getElementById('mi-tr-fl-list'); if (box) box.innerHTML = fileListHtml(); return true; }
+        if (d.trx !== undefined && C.xform) { if (['name', 'institution', 'issuedOn', 'validUntil'].includes(d.trx)) C.xform[d.trx] = t.value; return true; }
+        if (t.id === 'mi-tr-fedit-name' && S.modal && S.modal.type === 'tr-fedit') { S.modal.name = t.value; return true; }
         if (d.trd) { const dr = draftOf(Number(d.id)); if (d.trd === 'url') dr.url = t.value; else if (d.trd === 'text') dr.text = t.value; return true; }
         if (d.trg) {
             const g = C.grading[d.k]; if (!g) return true;
@@ -1309,6 +1678,21 @@ window.MiTrain = function MiTrain(H) {
     function change(event) {
         const t = event.target; if (!t || !t.dataset) return false;
         const d = t.dataset;
+        if (d.trfile) {
+            const file = t.files && t.files[0]; if (!file) return true;
+            const ext = String(file.name.split('.').pop() || '').toLowerCase();
+            if (d.trfile === 'lib') uploadFile(file, { purpose: 'lib', area: C.fset.area === 'personal' ? 'personal' : 'work' });
+            else if (d.trfile === 'ent') {
+                const itemId = Number(d.id); const fi = findItem(itemId); const kind = fi && fi.it.entrega === 'video' ? 'video' : 'file';
+                if (!fileExts(kind === 'video' ? VIDEO_ACCEPT : DOC_ACCEPT).includes(ext)) { H.toast(T('tr_e_ENTREGA_FILE_KIND')); return true; }
+                uploadFile(file, { purpose: 'entrega', itemId }).then((made) => { if (made) { draftOf(itemId).file = fbrief(made); repaint(); } });
+            } else if (d.trfile === 'pick') { if (S.modal && S.modal.type === 'tr-fpick') pickUpload(file, S.modal); }
+            else if (d.trfile === 'xcert') {
+                if (!fileExts(FILE_ACCEPT).includes(ext)) { H.toast(T('tr_e_FILE_TYPE')); return true; }
+                uploadFile(file, { purpose: 'cert', area: (C.xform && C.xform.area) || 'work' }).then((made) => { if (made && C.xform) { C.xform.file = fbrief(made); H.render(); } });
+            }
+            return true;
+        }
         if (d.trself && C.form) { C.form.self = !!t.checked; if (!t.checked) C.form.sections.forEach((sc) => sc.items.forEach((it) => { it.resp = it.resp.filter((r) => r !== 'self'); })); return true; }
         if (d.trpself && C.pform) { C.pform.self = !!t.checked; return true; }
         const f = C.form;
@@ -1319,7 +1703,7 @@ window.MiTrain = function MiTrain(H) {
     }
     window.addEventListener('online', () => { if (S.token && S.view === 'training' && !C.form && C.screen !== 'test') { C.offlineShown = false; reload(); } });
     function afterMe() { if (visible() && !C.mine) loadCache(); }
-    function reset() { C.certs = null; C.cert = null; C.sig = undefined; C.pad = null; C.sign = null; C.sigBusy = false; C.padError = ''; C.pdfBusy = false; C.screen = 'mine'; C.stack = []; C.mine = null; C.plans = null; C.toGrade = []; C.error = ''; C.form = null; C.pform = null; C.test = null; C.result = null; C.drafts = {}; C.grading = {}; C.seqM += 1; C.seqP += 1; C.markBusy = {}; C.offlineShown = false; }
+    function reset() { C.fl = null; C.flErr = ''; C.fset = { seg: 'all', area: 'all', q: '' }; C.up = null; C.ext = null; C.xform = null; C.certs = null; C.cert = null; C.sig = undefined; C.pad = null; C.sign = null; C.sigBusy = false; C.padError = ''; C.pdfBusy = false; C.screen = 'mine'; C.stack = []; C.mine = null; C.plans = null; C.toGrade = []; C.error = ''; C.form = null; C.pform = null; C.test = null; C.result = null; C.drafts = {}; C.grading = {}; C.seqM += 1; C.seqP += 1; C.markBusy = {}; C.offlineShown = false; }
     // Al CERRAR la sesión a propósito, lo último visto en este aparato se borra con ella
     function purgeLocal(key) { const k = key || phoneKey(); if (k) H.store.del(`trc.${k}`); }
     // El texto de un aviso de la campana (mi-app.js lo pide): nunca más que el nombre del plan y de quien lo manda
