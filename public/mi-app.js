@@ -904,7 +904,7 @@ const ME_SCREENS = {
 if (pf) {
     Object.assign(ME_SCREENS, {
         'me-profile': ['ac_profile', () => pf.overview()], 'me-pf-basic': ['pf_basic', () => pf.basicView()], 'me-pf-about': ['pf_about', () => pf.aboutView()],
-        'me-pf-invest': ['pf_invest', () => pf.investView()], 'me-pf-ents': ['pf_ents', () => pf.entsView()],
+        'me-pf-invest': ['pf_invest', () => pf.investView()], 'me-pf-ents': ['pf_ents', () => pf.entsView()], 'me-pf-rfc': ['pf_rfc', () => pf.rfcView()],
     });
 }
 ME_SCREENS['me-updates'] = ['upd_title', () => (upd ? upd.view() : '')]; // Cuenta › Actualizaciones (mi-upd.js)

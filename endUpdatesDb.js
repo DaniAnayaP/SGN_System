@@ -298,6 +298,17 @@ const SEEDS = [
             es: ['Ves todos los regímenes de tu constancia, con sus fechas, y eliges con cuál facturas.', 'Cada constancia nueva se guarda como una versión y ves qué cambió.', 'Puedes descargar el archivo de cualquier versión o borrarla.', 'Tus datos y tus archivos se guardan cifrados.'],
             en: ['You see every regime on your certificate, with dates, and choose which one you invoice with.', 'Each new certificate is saved as a version and you see what changed.', 'You can download the file of any version or delete it.', 'Your details and files are saved encrypted.'],
         },
+    },    {
+        key: 'profile-my-rfc-2026-12-22', authorizedAt: '2026-12-22T04:10:00Z', liveAt: '2026-12-22T04:10:00Z', scopes: ['app2'],
+        title: { es: 'Mi perfil y Facturas: «Mi RFC» y «Mis RFC»', en: 'My profile and Invoices: “My RFC” and “My RFCs”' },
+        what: {
+            es: 'Ahora tu RFC y los demás van separados, en Mi perfil y en Facturas. «Mi RFC» es el tuyo (persona física): lo registras una vez, leyendo tu constancia de situación fiscal o escribiéndolo a mano, y es el primero que te ofrecemos al capturar un gasto. «Mis RFC» son los demás (una empresa, un familiar…), con un tope de activos. Si ya tenías un RFC registrado, sigue en «Mis RFC» y puedes marcarlo como tuyo con «Elegir uno que ya tengo». SGN no valida tus datos ante el SAT.',
+            en: 'Your RFC and the others are now kept apart, in My profile and in Invoices. “My RFC” is yours (individual): you register it once, by reading your tax situation certificate or typing it by hand, and it is the first one we offer when you enter an expense. “My RFCs” are the others (a company, a relative…), with a limit of active ones. If you already had an RFC registered, it stays in “My RFCs” and you can mark it as yours with “Choose one I already have”. SGN does not validate your details with the SAT.',
+        },
+        benefits: {
+            es: ['Tu RFC propio queda aparte de los demás.', 'Lo registras una vez y se te ofrece primero al capturar un gasto.', 'Puedes leerlo de tu constancia (PDF o foto) o escribirlo a mano.', 'Si ya tenías RFC registrados, eliges cuál es el tuyo y no se borra nada.'],
+            en: ['Your own RFC is kept apart from the others.', 'You register it once and it is offered first when you enter an expense.', 'You can read it from your certificate (PDF or photo) or type it by hand.', 'If you already had RFCs registered, you choose which one is yours and nothing is deleted.'],
+        },
     },
 ];
 

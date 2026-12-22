@@ -27,9 +27,9 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     const personId = (req) => req.mi.person.id;
     const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
     const todayFor = (req) => inv.todayOf(personId(req));
-    const CONFLICTS = new Set(['RFC_TAKEN', 'TOO_MANY_ENTITIES', 'TOO_MANY_TOTAL', 'TOO_MANY_MONTH', 'HAS_EXPENSES', 'DUPLICATE', 'ENTITY_LOCKED', 'LOCKED_INVOICED', 'STATE', 'ALREADY_INVOICED', 'NOT_INVOICED', 'STORAGE_FULL', 'ENTITY_ARCHIVED', 'RULE_EXISTS', 'TOO_MANY_RULES', 'CS_EXPIRED', 'CS_MISMATCH', 'CS_RFC_MISMATCH']);
+    const CONFLICTS = new Set(['RFC_TAKEN', 'TOO_MANY_ENTITIES', 'TOO_MANY_TOTAL', 'TOO_MANY_MONTH', 'HAS_EXPENSES', 'DUPLICATE', 'ENTITY_LOCKED', 'LOCKED_INVOICED', 'STATE', 'ALREADY_INVOICED', 'NOT_INVOICED', 'STORAGE_FULL', 'ENTITY_ARCHIVED', 'RULE_EXISTS', 'TOO_MANY_RULES', 'CS_EXPIRED', 'CS_MISMATCH', 'CS_RFC_MISMATCH', 'SELF_EXISTS']);
     const CS_STATUS = { CS_FORMAT: 415, CS_SIZE: 413, CS_UNREADABLE: 422, CS_NOT_CONSTANCIA: 422, CS_BUSY: 503, CS_UNAVAILABLE: 503 };
-    const fail = (res, out) => bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : CONFLICTS.has(out.error) ? 409 : 400, out.existing ? { existing: { id: out.existing.id, merchant: out.existing.merchant, folio: out.existing.folio, purchasedOn: out.existing.purchasedOn } } : {});
+    const fail = (res, out) => bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : CONFLICTS.has(out.error) ? 409 : 400, out.existing ? { existing: { id: out.existing.id, merchant: out.existing.merchant, folio: out.existing.folio, purchasedOn: out.existing.purchasedOn } } : out.currentId ? { currentId: out.currentId } : {});
 
     // CIFRADO (fieldCrypto.js): sin la llave INVOICES_ENC_KEY buena nada de Facturas se lee ni se escribe (falla cerrado: 503). Solo «Borrar mis datos» sigue sirviendo, porque borrar no necesita abrir nada.
     const keyCode = () => (inv.cryptoState() === 'bad' ? 'INV_KEY_BAD' : 'INV_KEY_MISSING');
@@ -46,7 +46,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     // pieza 2: además, cuántos avisos sin ver tiene (el número de la ficha; 0 en horas tranquilas). Solo se calcula con el servicio abierto y con datos guardados.
     const meSummary = (person) => { const n = inv.dataCounts(person.id); const on = open(person.id); return { visible: on, keyReady: inv.cryptoReady(), hasData: n.total > 0, dataCount: n.total, alerts: on && inv.cryptoReady() && n.total > 0 ? inv.alertBadge(person.id) : 0 }; };
 
-    const entityBody = (e, ruleCounts, csfCounts) => ({ id: e.id, rfc: e.rfc, kind: e.kind, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse, alias: e.alias, email: e.email, archived: e.archived, expenseCount: e.expenseCount, ruleCount: (ruleCounts && ruleCounts[e.id]) || 0, createdAt: e.createdAt, certSource: e.certSource || '', certReadAt: e.certReadAt || '', certIssuedOn: e.certIssuedOn || '', csfCount: (csfCounts && csfCounts[e.id]) || 0 });
+    const entityBody = (e, ruleCounts, csfCounts) => ({ id: e.id, rfc: e.rfc, kind: e.kind, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse, alias: e.alias, email: e.email, archived: e.archived, expenseCount: e.expenseCount, ruleCount: (ruleCounts && ruleCounts[e.id]) || 0, createdAt: e.createdAt, certSource: e.certSource || '', certReadAt: e.certReadAt || '', certIssuedOn: e.certIssuedOn || '', csfCount: (csfCounts && csfCounts[e.id]) || 0, isSelf: !!e.isSelf });
     // lo que se cuenta de una versión guardada recién (sin datos): si ya la tenía, qué versión es y si hubo que quitar archivos viejos por espacio
     const csfBody = (c) => ({ already: !!c.already, version: c.version, filesTrimmed: c.filesTrimmed || 0 });
     const expenseBody = (e, today) => {
@@ -384,6 +384,9 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
 
     // ---- «Negocios»: los lugares de compra y cómo pedir su factura (endInvoicesBizRoutes.js) ----
     require('./endInvoicesBizRoutes')(app, { iv, inv, mid, midWrite, bad, idOf, personId, todayFor, expenseBody });
+
+    // ---- «Mi RFC» (2026-12-22): marcar o quitar el RFC propio (endInvoicesSelfRoutes.js) ----
+    require('./endInvoicesSelfRoutes')(app, { inv, midWrite, bad, idOf, personId, entityBody, logAct });
 
     // ---- pieza 3: pedir la factura por correo al comercio (endInvoicesMailRoutes.js; APAGADO por omisión: 503 MAIL_OFF) ----
     require('./endInvoicesMailRoutes')(app, { inv, mid, midWrite, bad, idOf, personId, limiter });

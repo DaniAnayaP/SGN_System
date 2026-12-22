@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // «Mi cartera de servicios» · FACTURAS para personas, pieza 1 (Daniel, 2026-12-12), dentro de la página /mi. Este archivo NO hace nada al cargarse: solo define window.MiInv, y mi-app.js lo arma con lo que
 // necesita (su estado, sus textos, el acceso a la API y el pintado). Las rutas están en endInvoicesRoutes.js (/api/public/mi/inv/*) y los datos son SOLO de la persona.
-//   · Razones sociales (varios RFC): RFC, nombre, código postal fiscal, régimen y uso de la factura. Sin «Verificada»: se muestra «Sin constancia».
+//   · «Mi RFC» (el RFC propio de la persona: persona física, uno solo) y «Mis RFC» (los demás: empresa, familiar…; el tope de activos, 20 por omisión, cuenta SOLO a «Mis RFC»): RFC, nombre, código postal fiscal, régimen y uso de la factura. Sin «Verificada»: se muestra «Sin constancia».
 //   · Gastos: comercio, folio, total, categoría, forma de pago, fecha y fecha límite (por omisión, el fin del mes de la compra, la calcula el servidor). Estados: Falta pedirla → Pedida → Facturada, Con problema, Vencida, Sin factura.
 //   · Subir la factura a mano: el XML (y el PDF si se quiere); el servidor compara RFC, código postal, régimen y total. Si no coincide, queda «Con problema» con las razones y NO se archiva nada.
 //   · Sin internet SOLO la captura de gastos (sin archivos): se guarda en este aparato con un id que genera el aparato y se manda sola al volver la conexión; el servidor no duplica si se repite el id.
@@ -29,7 +29,7 @@ const OPEN_STATES = ['to_request', 'requested', 'problem'];
 
 const TXT = {
     es: {
-        i_title: 'Facturas', i_tile_sub: 'Tus gastos, tus razones sociales y tus facturas', i_home: 'Inicio', i_loading_err: 'No se pudo cargar Facturas. Revisa tu conexión e intenta de nuevo.',
+        i_title: 'Facturas', i_tile_sub: 'Tus gastos, tus RFC y tus facturas', i_home: 'Inicio', i_loading_err: 'No se pudo cargar Facturas. Revisa tu conexión e intenta de nuevo.',
         i_scope: 'Aquí llevas la cuenta de lo que te falta pedir y de lo que ya te facturaron. SGN no emite facturas, no las valida ante el SAT y no da asesoría fiscal.', i_legal: '[POR CONFIRMAR con abogado] Aquí irá el aviso de privacidad de Facturas.',
         i_offline: 'Sin conexión. Los gastos que captures se guardan en este aparato y se envían solos al volver la señal. Para subir una factura (XML o PDF) hace falta internet.',
         i_s_to_request: 'Falta pedirla', i_s_requested: 'Pedida', i_s_invoiced: 'Facturada', i_s_problem: 'Con problema', i_s_overdue: 'Vencida', i_s_no_invoice: 'Sin factura',
@@ -37,21 +37,21 @@ const TXT = {
         i_days_left: 'Quedan {n} días', i_days_one: 'Queda 1 día', i_days_zero: 'Vence hoy', i_days_over: 'Venció hace {n} días', i_days_over_one: 'Venció ayer',
         i_list_title: 'Mis gastos', i_sum_title: 'Resumen', i_sum_pending: 'Por facturar', i_sum_open: 'Por pedir', i_sum_overdue: 'Vencidos', i_sum_problem: 'Con problema', i_sum_invoiced: 'Facturados', i_sum_pending_amount: 'Por facturar: {amount}', i_soon_title: 'Vencen pronto',
         i_empty: 'Aún no has capturado gastos. Anota cada ticket para no olvidar pedir su factura a tiempo.', i_empty_filter: 'No hay gastos con este filtro.', i_more: 'Ver más', i_add_expense: '＋ Capturar un gasto',
-        i_noent_title: 'Primero registra tu razón social', i_noent_body: 'Es el nombre y el RFC con los que te van a facturar. Puedes registrar varias (por ejemplo, tú y tu negocio).', i_noent_archived: 'Todas tus razones sociales están archivadas. Reactiva una para capturar gastos.', i_add_entity: 'Agregar mi razón social',
+        i_noent_title: 'Primero registra tu RFC', i_noent_body: 'Es el nombre y el RFC con los que te van a facturar. «Mi RFC» es el tuyo; en «Mis RFC» van los demás (por ejemplo, tu negocio o un familiar).', i_noent_archived: 'Todos tus RFC están archivados. Reactiva uno para capturar gastos.', i_add_entity: 'Agregar mi RFC',
         i_noent_go: 'Completar en Mi perfil', i_noent_pf: 'Se llena una sola vez en Mi perfil y sirve para todos tus servicios.', i_pf_back: 'Mi perfil',
-        i_ents_btn: 'Mis razones sociales', i_ents_title: 'Mis razones sociales', i_ent_new: 'Nueva razón social', i_ent_edit_title: 'Editar razón social', i_ent_limit: 'Tienes {n} de {max} razones sociales activas.', i_ent_limit_full: 'Llegaste al máximo de razones sociales activas ({max}). Archiva una para agregar otra.',
+        i_ents_btn: 'Mis RFC', i_ents_title: 'Mis RFC', i_ent_new: 'Nuevo RFC', i_ent_edit_title: 'Editar RFC', i_ent_limit: 'Tienes {n} de {max} RFC activos.', i_ent_limit_full: 'Llegaste al máximo de RFC activos ({max}). Archiva uno para agregar otro.',
         i_ent_rfc: 'RFC', i_ent_rfc_hint: '12 caracteres para persona moral y 13 para persona física. No se puede cambiar después.', i_ent_name: 'Nombre o razón social (como aparece en tu constancia)', i_ent_zip: 'Código postal fiscal', i_ent_regime: 'Régimen fiscal', i_ent_regime_pick: 'Elige tu régimen',
         i_ent_regime_note: 'Revisa tu constancia de situación fiscal: el nombre de cada régimen está por confirmar. [POR CONFIRMAR con contador]', i_ent_use: 'Uso de la factura', i_ent_alias: 'Apodo (opcional)', i_ent_email: 'Correo para recibirla (opcional)',
         i_ent_nocert: 'Sin constancia', i_ent_nocert_hint: 'Todavía no se compara con tu constancia de situación fiscal: revisa que tus datos sean los de ella.', i_ent_archived: 'Archivada', i_ent_count: '{n} gastos', i_ent_count_one: '1 gasto',
-        i_ent_save: 'Guardar razón social', i_ent_saved: 'Razón social guardada.', i_ent_edit: 'Editar', i_ent_archive: 'Archivar', i_ent_unarchive: 'Reactivar', i_ent_archived_ok: 'Razón social archivada.', i_ent_unarchived_ok: 'Razón social reactivada.',
-        i_ent_delete: 'Borrar', i_ent_delete_ask: '¿Borrar esta razón social? Solo se puede si no tiene gastos; si tiene, archívala. También se borra su historial de constancias.', i_ent_deleted: 'Razón social borrada.', i_ent_kind_person: 'Persona física', i_ent_kind_company: 'Persona moral',
-        i_exp_new: 'Capturar un gasto', i_exp_edit: 'Editar el gasto', i_exp_entity: 'Razón social con la que pedirás la factura', i_exp_merchant: 'Comercio', i_exp_folio: 'Folio o número del ticket (opcional)', i_exp_folio_hint: 'Sirve para avisarte si ya habías capturado este ticket.',
+        i_ent_save: 'Guardar RFC', i_ent_saved: 'RFC guardado.', i_ent_edit: 'Editar', i_ent_archive: 'Archivar', i_ent_unarchive: 'Reactivar', i_ent_archived_ok: 'RFC archivado.', i_ent_unarchived_ok: 'RFC reactivado.',
+        i_ent_delete: 'Borrar', i_ent_delete_ask: '¿Borrar este RFC? Solo se puede si no tiene gastos; si tiene, archívalo. También se borra su historial de constancias.', i_ent_deleted: 'RFC borrado.', i_ent_kind_person: 'Persona física', i_ent_kind_company: 'Persona moral',
+        i_exp_new: 'Capturar un gasto', i_exp_edit: 'Editar el gasto', i_exp_entity: 'RFC con el que pedirás la factura', i_exp_merchant: 'Comercio', i_exp_folio: 'Folio o número del ticket (opcional)', i_exp_folio_hint: 'Sirve para avisarte si ya habías capturado este ticket.',
         i_exp_amount: 'Total pagado', i_exp_cat: 'Categoría', i_exp_pay: 'Forma de pago', i_exp_date: 'Fecha de la compra', i_exp_deadline: 'Fecha límite para pedirla (opcional)', i_exp_deadline_hint: 'Si la dejas vacía, es el último día del mes de la compra.', i_exp_note: 'Nota (opcional)', i_exp_note_hint: 'Sin números de tarjeta.',
-        i_save: 'Guardar', i_saving: 'Guardando…', i_saved: 'Gasto guardado.', i_saved_offline: 'Sin conexión: el gasto quedó guardado en este aparato y se enviará solo.', i_edited: 'Cambios guardados.', i_deleted: 'Gasto borrado.', i_locked_hint: 'Este gasto ya tiene su factura: solo puedes cambiar la nota.', i_entity_locked_hint: 'La razón social queda fija una vez que pediste la factura.',
+        i_save: 'Guardar', i_saving: 'Guardando…', i_saved: 'Gasto guardado.', i_saved_offline: 'Sin conexión: el gasto quedó guardado en este aparato y se enviará solo.', i_edited: 'Cambios guardados.', i_deleted: 'Gasto borrado.', i_locked_hint: 'Este gasto ya tiene su factura: solo puedes cambiar la nota.', i_entity_locked_hint: 'El RFC queda fijo una vez que pediste la factura.',
         i_dup_title: 'Parece que ya lo capturaste', i_dup_text: 'Ya hay un gasto de «{merchant}» con ese folio (compra del {date}). Si es otro ticket, cambia el folio.', i_dup_open: 'Ver ese gasto',
         i_c_food: 'Comida', i_c_transport: 'Transporte', i_c_fuel: 'Gasolina', i_c_health: 'Salud', i_c_education: 'Educación', i_c_home: 'Hogar', i_c_services: 'Servicios', i_c_clothes: 'Ropa', i_c_fun: 'Diversión', i_c_work: 'Trabajo', i_c_other: 'Otro',
         i_p_cash: 'Efectivo', i_p_debit: 'Tarjeta de débito', i_p_credit: 'Tarjeta de crédito', i_p_transfer: 'Transferencia', i_p_other: 'Otra',
-        i_d_back: 'Atrás', i_d_total: 'Total', i_d_date: 'Compra', i_d_entity: 'Razón social', i_d_folio: 'Folio', i_d_cat: 'Categoría', i_d_pay: 'Forma de pago', i_d_note: 'Nota', i_d_deadline: 'Pídela antes del', i_d_requested: 'Pedida el', i_d_invoiced: 'Facturada el', i_d_issuer: 'Emisor', i_d_uuid: 'UUID',
+        i_d_back: 'Atrás', i_d_total: 'Total', i_d_date: 'Compra', i_d_entity: 'RFC', i_d_folio: 'Folio', i_d_cat: 'Categoría', i_d_pay: 'Forma de pago', i_d_note: 'Nota', i_d_deadline: 'Pídela antes del', i_d_requested: 'Pedida el', i_d_invoiced: 'Facturada el', i_d_issuer: 'Emisor', i_d_uuid: 'UUID',
         i_d_events: 'Historial', i_ev_created: 'Gasto capturado', i_ev_edited: 'Gasto editado', i_ev_requested: 'Marcada como pedida', i_ev_unrequested: 'Se deshizo «ya la pedí»', i_ev_no_invoice: 'Marcada «sin factura»', i_ev_reopened: 'Gasto reabierto', i_ev_problem: 'La factura no coincidió', i_ev_invoiced: 'Factura recibida y revisada',
         i_ev_pdf_added: 'PDF agregado', i_ev_pdf_removed: 'PDF quitado', i_ev_invoice_removed: 'Factura quitada',
         i_a_request: 'Ya la pedí', i_a_unrequest: 'Deshacer «ya la pedí»', i_a_no_invoice: 'No me dan factura', i_a_reopen: 'Volver a abrir', i_a_upload: 'Subir mi factura', i_a_upload_again: 'Subir otra factura', i_a_edit: 'Editar', i_a_delete: 'Borrar gasto',
@@ -61,19 +61,19 @@ const TXT = {
         i_up_xml: 'Archivo XML', i_up_pdf: 'Archivo PDF (opcional)', i_up_pick: 'Elegir archivo', i_up_change: 'Cambiar', i_up_remove: 'Quitar', i_up_none: 'Ningún archivo', i_up_go: 'Revisar y guardar', i_up_busy: 'Revisando…', i_up_cancel: 'Cancelar', i_up_ok: 'Factura guardada: todo coincide.',
         i_up_need_xml: 'Elige el archivo XML de tu factura.', i_up_xml_big: 'El XML pesa más de 1 MB: no parece una factura.', i_up_pdf_big: 'El PDF pesa más de 3 MB.', i_up_read: 'No se pudo leer el archivo.', i_up_offline: 'Sin internet no se puede subir una factura. Intenta cuando tengas conexión.',
         i_prob_title: 'La factura no coincide con tu gasto', i_prob_hint: 'No se guardó ningún archivo. Pide al comercio que la corrija y vuelve a subirla.',
-        i_pr_VERSION: 'El XML no es una factura versión 4.0.', i_pr_NO_STAMP: 'El XML no trae el timbre fiscal (UUID) de una factura timbrada.', i_pr_TYPE: 'No es una factura de ingreso (tipo «I»).', i_pr_RECEIVER_RFC: 'El RFC del receptor no es el de tu razón social ({rfc}).',
-        i_pr_RECEIVER_ZIP: 'El código postal del receptor no es el de tu razón social ({zip}).', i_pr_RECEIVER_REGIME: 'El régimen del receptor no es el de tu razón social ({regime}).', i_pr_TOTAL: 'El total del XML no coincide con lo que pagaste ({total}).', i_pr_CURRENCY: 'La moneda del XML no es pesos mexicanos (MXN).',
+        i_pr_VERSION: 'El XML no es una factura versión 4.0.', i_pr_NO_STAMP: 'El XML no trae el timbre fiscal (UUID) de una factura timbrada.', i_pr_TYPE: 'No es una factura de ingreso (tipo «I»).', i_pr_RECEIVER_RFC: 'El RFC del receptor no es el que registraste ({rfc}).',
+        i_pr_RECEIVER_ZIP: 'El código postal del receptor no es el de tu RFC ({zip}).', i_pr_RECEIVER_REGIME: 'El régimen del receptor no es el de tu RFC ({regime}).', i_pr_TOTAL: 'El total del XML no coincide con lo que pagaste ({total}).', i_pr_CURRENCY: 'La moneda del XML no es pesos mexicanos (MXN).',
         i_pr_UUID_USED: 'Ese UUID ya está en otra de tus facturas.', i_pr_other: 'El XML no coincide con tu gasto.',
-        i_data_title: 'Mis datos de Facturas', i_data_hint: 'Tus datos de Facturas son solo tuyos. Puedes descargarlos o borrarlos cuando quieras.', i_data_yo: 'Guardaste {n} registros de Facturas (razones sociales, gastos y archivos). Son tuyos aunque el servicio no esté disponible: puedes descargarlos o borrarlos cuando quieras.',
+        i_data_title: 'Mis datos de Facturas', i_data_hint: 'Tus datos de Facturas son solo tuyos. Puedes descargarlos o borrarlos cuando quieras.', i_data_yo: 'Guardaste {n} registros de Facturas (RFC, gastos y archivos). Son tuyos aunque el servicio no esté disponible: puedes descargarlos o borrarlos cuando quieras.',
         i_dl_csv: 'Descargar mis gastos (Excel)', i_dl_zip: 'Descargar todo con mis facturas (ZIP)', i_del_data: 'Borrar mis datos de Facturas',
-        i_del_data_ask: 'Se borrarán TODAS tus razones sociales, gastos, facturas y archivos guardados. Tu cuenta y tus demás servicios se quedan. Esto no se puede deshacer. Escribe tu PIN para confirmar.', i_del_data_btn: 'Borrar mis datos', i_del_data_done: 'Tus datos de Facturas se borraron.',
+        i_del_data_ask: 'Se borrarán TODOS tus RFC (incluido «Mi RFC»), gastos, facturas y archivos guardados. Tu cuenta y tus demás servicios se quedan. Esto no se puede deshacer. Escribe tu PIN para confirmar.', i_del_data_btn: 'Borrar mis datos', i_del_data_done: 'Tus datos de Facturas se borraron.',
         i_pending: 'Pendiente de enviar ({n})', i_pending_hint: 'Están guardados en este aparato y se mandan solos al volver la conexión.', i_pending_tag: 'Pendiente de enviar', i_pending_discard: 'Descartar pendientes', i_pending_ask: '¿Descartar los gastos que no se han enviado? No se podrán recuperar.',
         i_failed_title: 'No se pudieron guardar ({n})', i_failed_hint: 'El servidor no los aceptó. Revisa los datos y vuelve a capturarlos.', i_failed_discard: 'Quitar', i_sync_done: 'Gastos pendientes que ya se enviaron: {n}.', i_sync_blocked: 'Los pendientes no se pueden enviar ahora: {why}',
         i_logout_title: 'Capturas sin enviar: {n}', i_logout_body: 'Si cierras sesión se pierden: al salir, lo que esté guardado sin enviar en este aparato (Facturas y Finanzas) se borra. Puedes cancelar, esperar a tener internet para que se envíen y salir después.', i_logout_cancel: 'Cancelar, seguir aquí', i_logout_yes: 'Cerrar sesión y perderlos',
-        i_e_RFC: 'El RFC no es válido: revisa las letras, la fecha y la homoclave.', i_e_RFC_GENERIC: 'Ese es un RFC genérico: usa el RFC propio de la persona o del negocio.', i_e_RFC_LOCKED: 'El RFC no se puede cambiar. Crea otra razón social.', i_e_NAME: 'Escribe el nombre o la razón social (hasta 150 letras, sin números de tarjeta).',
+        i_e_RFC: 'El RFC no es válido: revisa las letras, la fecha y la homoclave.', i_e_RFC_GENERIC: 'Ese es un RFC genérico: usa el RFC propio de la persona o del negocio.', i_e_RFC_LOCKED: 'El RFC no se puede cambiar. Registra otro.', i_e_NAME: 'Escribe el nombre o la razón social (hasta 150 letras, sin números de tarjeta).',
         i_e_ZIP: 'El código postal fiscal debe tener 5 números.', i_e_REGIME: 'Elige un régimen fiscal que corresponda a tu tipo de RFC.', i_e_USE: 'Elige un uso de la factura de la lista.', i_e_ALIAS: 'El apodo puede tener hasta 30 letras.', i_e_EMAIL: 'El correo no parece válido.',
-        i_e_RFC_TAKEN: 'Ya tienes una razón social con ese RFC (puede estar archivada).', i_e_TOO_MANY_ENTITIES: 'Llegaste al máximo de razones sociales activas. Archiva una para agregar otra.', i_e_HAS_EXPENSES: 'Esta razón social tiene gastos: no se puede borrar, pero sí archivar.',
-        i_e_ENTITY: 'Elige una de tus razones sociales.', i_e_ENTITY_ARCHIVED: 'Esa razón social está archivada. Reactívala o elige otra.', i_e_ENTITY_LOCKED: 'La razón social queda fija una vez que pediste la factura.', i_e_UID: 'Algo falló al guardar. Intenta de nuevo.',
+        i_e_RFC_TAKEN: 'Ya tienes ese RFC (puede estar en «Mi RFC», en «Mis RFC» o archivado).', i_e_TOO_MANY_ENTITIES: 'Llegaste al máximo de RFC activos en «Mis RFC». Archiva uno para agregar otro.', i_e_HAS_EXPENSES: 'Este RFC tiene gastos: no se puede borrar, pero sí archivar.',
+        i_e_ENTITY: 'Elige uno de tus RFC.', i_e_ENTITY_ARCHIVED: 'Ese RFC está archivado. Reactívalo o elige otro.', i_e_ENTITY_LOCKED: 'El RFC queda fijo una vez que pediste la factura.', i_e_UID: 'Algo falló al guardar. Intenta de nuevo.',
         i_e_MERCHANT: 'Escribe el comercio (hasta 80 letras, sin números de tarjeta).', i_e_FOLIO: 'El folio solo puede llevar letras, números y - _ / . (hasta 40).', i_e_AMOUNT: 'Escribe el total pagado, mayor que cero (por ejemplo 116.00 o 116,00).', i_e_CATEGORY: 'Elige una categoría.', i_e_PAY: 'Elige la forma de pago.',
         i_e_DATE: 'La fecha de compra no es válida: no puede ser futura ni de hace más de 2 años.', i_e_DEADLINE: 'La fecha límite no es válida: no puede ser anterior a la compra ni pasar de 400 días.', i_e_NOTE: 'La nota puede tener hasta 120 letras.', i_e_CARD_NUMBER: 'Quita los números largos: la app nunca guarda números de tarjeta ni de cuenta.',
         i_e_TOO_MANY_TOTAL: 'Llegaste al máximo de gastos guardados.', i_e_TOO_MANY_MONTH: 'Llegaste al máximo de gastos de ese mes.', i_e_DUPLICATE: 'Ya capturaste un gasto con ese comercio y ese folio.', i_e_LOCKED_INVOICED: 'Este gasto ya tiene su factura: solo puedes cambiar la nota.',
@@ -83,7 +83,7 @@ const TXT = {
         i_e_XML_LIMIT: 'El XML es demasiado complejo y no se aceptó.', i_e_XML_NOT_CFDI: 'Ese XML no es una factura (CFDI).', i_e_PDF_BAD: 'El archivo no es un PDF válido.', i_e_PDF_TOO_BIG: 'El PDF pesa más de 3 MB.', i_e_INV_OFF: 'Facturas no está disponible por ahora.', i_e_INV_KEY_MISSING: 'Facturas no está disponible por ahora.', i_e_INV_KEY_BAD: 'Facturas no está disponible por ahora.', i_e_INV_DECRYPT: 'No se pudo abrir este dato de forma segura. Inténtalo más tarde.', i_e_INVOICE_PROBLEM: 'La factura no coincide con tu gasto.',
     },
     en: {
-        i_title: 'Invoices', i_tile_sub: 'Your expenses, tax profiles and invoices', i_home: 'Home', i_loading_err: 'Invoices could not be loaded. Check your connection and try again.',
+        i_title: 'Invoices', i_tile_sub: 'Your expenses, tax IDs and invoices', i_home: 'Home', i_loading_err: 'Invoices could not be loaded. Check your connection and try again.',
         i_scope: 'Here you keep track of what you still have to request and what has already been invoiced. SGN does not issue invoices, does not validate them with the tax authority (SAT) and does not give tax advice.', i_legal: '[TO BE CONFIRMED with a lawyer] The Invoices privacy notice will go here.',
         i_offline: 'No connection. Expenses you enter are saved on this device and sent automatically when the signal returns. Uploading an invoice (XML or PDF) needs internet.',
         i_s_to_request: 'To request', i_s_requested: 'Requested', i_s_invoiced: 'Invoiced', i_s_problem: 'Problem', i_s_overdue: 'Overdue', i_s_no_invoice: 'No invoice',
@@ -91,21 +91,21 @@ const TXT = {
         i_days_left: '{n} days left', i_days_one: '1 day left', i_days_zero: 'Due today', i_days_over: 'Overdue by {n} days', i_days_over_one: 'Overdue since yesterday',
         i_list_title: 'My expenses', i_sum_title: 'Summary', i_sum_pending: 'Still to invoice', i_sum_open: 'To request', i_sum_overdue: 'Overdue', i_sum_problem: 'Problem', i_sum_invoiced: 'Invoiced', i_sum_pending_amount: 'Still to invoice: {amount}', i_soon_title: 'Due soon',
         i_empty: 'You have not entered any expenses yet. Note each receipt so you do not forget to request its invoice in time.', i_empty_filter: 'There are no expenses with this filter.', i_more: 'See more', i_add_expense: '＋ Enter an expense',
-        i_noent_title: 'First register your tax profile', i_noent_body: 'It is the name and tax ID (RFC) the invoices will be issued to. You can register several (for example, you and your business).', i_noent_archived: 'All your tax profiles are archived. Reactivate one to enter expenses.', i_add_entity: 'Add my tax profile',
+        i_noent_title: 'First register your RFC', i_noent_body: 'It is the name and tax ID (RFC) the invoices will be issued to. “My RFC” is yours; “My RFCs” holds the others (for example, your business or a relative).', i_noent_archived: 'All your RFCs are archived. Reactivate one to enter expenses.', i_add_entity: 'Add my RFC',
         i_noent_go: 'Complete it in My profile', i_noent_pf: 'You fill it in once in My profile and it works for all your services.', i_pf_back: 'My profile',
-        i_ents_btn: 'My tax profiles', i_ents_title: 'My tax profiles', i_ent_new: 'New tax profile', i_ent_edit_title: 'Edit tax profile', i_ent_limit: 'You have {n} of {max} active tax profiles.', i_ent_limit_full: 'You reached the maximum of active tax profiles ({max}). Archive one to add another.',
+        i_ents_btn: 'My RFCs', i_ents_title: 'My RFCs', i_ent_new: 'New RFC', i_ent_edit_title: 'Edit RFC', i_ent_limit: 'You have {n} of {max} active RFCs.', i_ent_limit_full: 'You reached the maximum of active RFCs ({max}). Archive one to add another.',
         i_ent_rfc: 'RFC (tax ID)', i_ent_rfc_hint: '12 characters for a company and 13 for an individual. It cannot be changed later.', i_ent_name: 'Name or legal name (as it appears on your tax certificate)', i_ent_zip: 'Tax postal code', i_ent_regime: 'Tax regime', i_ent_regime_pick: 'Choose your regime',
         i_ent_regime_note: 'Check your tax situation certificate: the name of each regime is still to be confirmed. [TO BE CONFIRMED with an accountant]', i_ent_use: 'Invoice use', i_ent_alias: 'Nickname (optional)', i_ent_email: 'Email to receive it (optional)',
         i_ent_nocert: 'No certificate', i_ent_nocert_hint: 'It is not compared with your tax situation certificate yet: check that your data matches it.', i_ent_archived: 'Archived', i_ent_count: '{n} expenses', i_ent_count_one: '1 expense',
-        i_ent_save: 'Save tax profile', i_ent_saved: 'Tax profile saved.', i_ent_edit: 'Edit', i_ent_archive: 'Archive', i_ent_unarchive: 'Reactivate', i_ent_archived_ok: 'Tax profile archived.', i_ent_unarchived_ok: 'Tax profile reactivated.',
-        i_ent_delete: 'Delete', i_ent_delete_ask: 'Delete this tax profile? It can only be deleted if it has no expenses; otherwise archive it. Its certificate history is deleted too.', i_ent_deleted: 'Tax profile deleted.', i_ent_kind_person: 'Individual', i_ent_kind_company: 'Company',
-        i_exp_new: 'Enter an expense', i_exp_edit: 'Edit the expense', i_exp_entity: 'Tax profile you will request the invoice with', i_exp_merchant: 'Merchant', i_exp_folio: 'Receipt number (optional)', i_exp_folio_hint: 'It warns you if you had already entered this receipt.',
+        i_ent_save: 'Save RFC', i_ent_saved: 'RFC saved.', i_ent_edit: 'Edit', i_ent_archive: 'Archive', i_ent_unarchive: 'Reactivate', i_ent_archived_ok: 'RFC archived.', i_ent_unarchived_ok: 'RFC reactivated.',
+        i_ent_delete: 'Delete', i_ent_delete_ask: 'Delete this RFC? It can only be deleted if it has no expenses; otherwise archive it. Its certificate history is deleted too.', i_ent_deleted: 'RFC deleted.', i_ent_kind_person: 'Individual', i_ent_kind_company: 'Company',
+        i_exp_new: 'Enter an expense', i_exp_edit: 'Edit the expense', i_exp_entity: 'RFC you will request the invoice with', i_exp_merchant: 'Merchant', i_exp_folio: 'Receipt number (optional)', i_exp_folio_hint: 'It warns you if you had already entered this receipt.',
         i_exp_amount: 'Total paid', i_exp_cat: 'Category', i_exp_pay: 'Payment method', i_exp_date: 'Purchase date', i_exp_deadline: 'Deadline to request it (optional)', i_exp_deadline_hint: 'If left empty, it is the last day of the purchase month.', i_exp_note: 'Note (optional)', i_exp_note_hint: 'No card numbers.',
-        i_save: 'Save', i_saving: 'Saving…', i_saved: 'Expense saved.', i_saved_offline: 'No connection: the expense is saved on this device and will be sent automatically.', i_edited: 'Changes saved.', i_deleted: 'Expense deleted.', i_locked_hint: 'This expense already has its invoice: you can only change the note.', i_entity_locked_hint: 'The tax profile is fixed once you requested the invoice.',
+        i_save: 'Save', i_saving: 'Saving…', i_saved: 'Expense saved.', i_saved_offline: 'No connection: the expense is saved on this device and will be sent automatically.', i_edited: 'Changes saved.', i_deleted: 'Expense deleted.', i_locked_hint: 'This expense already has its invoice: you can only change the note.', i_entity_locked_hint: 'The RFC is fixed once you requested the invoice.',
         i_dup_title: 'It looks like you already entered it', i_dup_text: 'There is already an expense from “{merchant}” with that receipt number (purchase of {date}). If it is another receipt, change the number.', i_dup_open: 'See that expense',
         i_c_food: 'Food', i_c_transport: 'Transport', i_c_fuel: 'Fuel', i_c_health: 'Health', i_c_education: 'Education', i_c_home: 'Home', i_c_services: 'Services', i_c_clothes: 'Clothes', i_c_fun: 'Fun', i_c_work: 'Work', i_c_other: 'Other',
         i_p_cash: 'Cash', i_p_debit: 'Debit card', i_p_credit: 'Credit card', i_p_transfer: 'Transfer', i_p_other: 'Other',
-        i_d_back: 'Back', i_d_total: 'Total', i_d_date: 'Purchase', i_d_entity: 'Tax profile', i_d_folio: 'Receipt no.', i_d_cat: 'Category', i_d_pay: 'Payment method', i_d_note: 'Note', i_d_deadline: 'Request it before', i_d_requested: 'Requested on', i_d_invoiced: 'Invoiced on', i_d_issuer: 'Issuer', i_d_uuid: 'UUID',
+        i_d_back: 'Back', i_d_total: 'Total', i_d_date: 'Purchase', i_d_entity: 'RFC', i_d_folio: 'Receipt no.', i_d_cat: 'Category', i_d_pay: 'Payment method', i_d_note: 'Note', i_d_deadline: 'Request it before', i_d_requested: 'Requested on', i_d_invoiced: 'Invoiced on', i_d_issuer: 'Issuer', i_d_uuid: 'UUID',
         i_d_events: 'History', i_ev_created: 'Expense entered', i_ev_edited: 'Expense edited', i_ev_requested: 'Marked as requested', i_ev_unrequested: '“Requested” was undone', i_ev_no_invoice: 'Marked “no invoice”', i_ev_reopened: 'Expense reopened', i_ev_problem: 'The invoice did not match', i_ev_invoiced: 'Invoice received and checked',
         i_ev_pdf_added: 'PDF added', i_ev_pdf_removed: 'PDF removed', i_ev_invoice_removed: 'Invoice removed',
         i_a_request: 'I already requested it', i_a_unrequest: 'Undo “I requested it”', i_a_no_invoice: 'They will not invoice me', i_a_reopen: 'Reopen', i_a_upload: 'Upload my invoice', i_a_upload_again: 'Upload another invoice', i_a_edit: 'Edit', i_a_delete: 'Delete expense',
@@ -115,19 +115,19 @@ const TXT = {
         i_up_xml: 'XML file', i_up_pdf: 'PDF file (optional)', i_up_pick: 'Choose file', i_up_change: 'Change', i_up_remove: 'Remove', i_up_none: 'No file', i_up_go: 'Check and save', i_up_busy: 'Checking…', i_up_cancel: 'Cancel', i_up_ok: 'Invoice saved: everything matches.',
         i_up_need_xml: 'Choose the XML file of your invoice.', i_up_xml_big: 'The XML is larger than 1 MB: it does not look like an invoice.', i_up_pdf_big: 'The PDF is larger than 3 MB.', i_up_read: 'The file could not be read.', i_up_offline: 'An invoice cannot be uploaded without internet. Try when you are connected.',
         i_prob_title: 'The invoice does not match your expense', i_prob_hint: 'No file was saved. Ask the merchant to correct it and upload it again.',
-        i_pr_VERSION: 'The XML is not a version 4.0 invoice.', i_pr_NO_STAMP: 'The XML has no tax stamp (UUID) of a stamped invoice.', i_pr_TYPE: 'It is not an income invoice (type “I”).', i_pr_RECEIVER_RFC: 'The receiver’s RFC is not the one of your tax profile ({rfc}).',
-        i_pr_RECEIVER_ZIP: 'The receiver’s postal code is not the one of your tax profile ({zip}).', i_pr_RECEIVER_REGIME: 'The receiver’s regime is not the one of your tax profile ({regime}).', i_pr_TOTAL: 'The XML total does not match what you paid ({total}).', i_pr_CURRENCY: 'The XML currency is not Mexican pesos (MXN).',
+        i_pr_VERSION: 'The XML is not a version 4.0 invoice.', i_pr_NO_STAMP: 'The XML has no tax stamp (UUID) of a stamped invoice.', i_pr_TYPE: 'It is not an income invoice (type “I”).', i_pr_RECEIVER_RFC: 'The receiver’s RFC is not the one you registered ({rfc}).',
+        i_pr_RECEIVER_ZIP: 'The receiver’s postal code is not the one of your RFC ({zip}).', i_pr_RECEIVER_REGIME: 'The receiver’s regime is not the one of your RFC ({regime}).', i_pr_TOTAL: 'The XML total does not match what you paid ({total}).', i_pr_CURRENCY: 'The XML currency is not Mexican pesos (MXN).',
         i_pr_UUID_USED: 'That UUID is already on another of your invoices.', i_pr_other: 'The XML does not match your expense.',
-        i_data_title: 'My Invoices data', i_data_hint: 'Only you can see your Invoices data. You can download or delete it whenever you want.', i_data_yo: 'You saved {n} Invoices records (tax profiles, expenses and files). They are yours even if the service is not available: you can download or delete them whenever you want.',
+        i_data_title: 'My Invoices data', i_data_hint: 'Only you can see your Invoices data. You can download or delete it whenever you want.', i_data_yo: 'You saved {n} Invoices records (RFCs, expenses and files). They are yours even if the service is not available: you can download or delete them whenever you want.',
         i_dl_csv: 'Download my expenses (Excel)', i_dl_zip: 'Download everything with my invoices (ZIP)', i_del_data: 'Delete my Invoices data',
-        i_del_data_ask: 'ALL your tax profiles, expenses, invoices and saved files will be deleted. Your account and your other services stay. This cannot be undone. Enter your PIN to confirm.', i_del_data_btn: 'Delete my data', i_del_data_done: 'Your Invoices data was deleted.',
+        i_del_data_ask: 'ALL your RFCs (including “My RFC”), expenses, invoices and saved files will be deleted. Your account and your other services stay. This cannot be undone. Enter your PIN to confirm.', i_del_data_btn: 'Delete my data', i_del_data_done: 'Your Invoices data was deleted.',
         i_pending: 'Waiting to be sent ({n})', i_pending_hint: 'They are saved on this device and sent automatically when the connection returns.', i_pending_tag: 'Waiting to be sent', i_pending_discard: 'Discard pending', i_pending_ask: 'Discard the expenses that have not been sent? They cannot be recovered.',
         i_failed_title: 'Could not be saved ({n})', i_failed_hint: 'The server did not accept them. Check the data and enter them again.', i_failed_discard: 'Remove', i_sync_done: 'Pending expenses that were sent: {n}.', i_sync_blocked: 'Pending items cannot be sent right now: {why}',
         i_logout_title: 'Not sent yet: {n}', i_logout_body: 'If you log out they are lost: when you leave, anything saved but not sent on this device (Invoices and Finances) is deleted. You can cancel, wait for internet so they are sent, and log out later.', i_logout_cancel: 'Cancel, stay here', i_logout_yes: 'Log out and lose them',
-        i_e_RFC: 'The RFC is not valid: check the letters, the date and the last three characters.', i_e_RFC_GENERIC: 'That is a generic RFC: use the own RFC of the person or business.', i_e_RFC_LOCKED: 'The RFC cannot be changed. Create another tax profile.', i_e_NAME: 'Enter the name or legal name (up to 150 letters, no card numbers).',
+        i_e_RFC: 'The RFC is not valid: check the letters, the date and the last three characters.', i_e_RFC_GENERIC: 'That is a generic RFC: use the own RFC of the person or business.', i_e_RFC_LOCKED: 'The RFC cannot be changed. Register another one.', i_e_NAME: 'Enter the name or legal name (up to 150 letters, no card numbers).',
         i_e_ZIP: 'The tax postal code must have 5 digits.', i_e_REGIME: 'Choose a tax regime that matches your type of RFC.', i_e_USE: 'Choose an invoice use from the list.', i_e_ALIAS: 'The nickname can have up to 30 letters.', i_e_EMAIL: 'The email does not look valid.',
-        i_e_RFC_TAKEN: 'You already have a tax profile with that RFC (it may be archived).', i_e_TOO_MANY_ENTITIES: 'You reached the maximum of active tax profiles. Archive one to add another.', i_e_HAS_EXPENSES: 'This tax profile has expenses: it cannot be deleted, but it can be archived.',
-        i_e_ENTITY: 'Choose one of your tax profiles.', i_e_ENTITY_ARCHIVED: 'That tax profile is archived. Reactivate it or choose another.', i_e_ENTITY_LOCKED: 'The tax profile is fixed once you requested the invoice.', i_e_UID: 'Something went wrong while saving. Please try again.',
+        i_e_RFC_TAKEN: 'You already have that RFC (it may be in “My RFC”, in “My RFCs” or archived).', i_e_TOO_MANY_ENTITIES: 'You reached the maximum of active RFCs in “My RFCs”. Archive one to add another.', i_e_HAS_EXPENSES: 'This RFC has expenses: it cannot be deleted, but it can be archived.',
+        i_e_ENTITY: 'Choose one of your RFCs.', i_e_ENTITY_ARCHIVED: 'That RFC is archived. Reactivate it or choose another.', i_e_ENTITY_LOCKED: 'The RFC is fixed once you requested the invoice.', i_e_UID: 'Something went wrong while saving. Please try again.',
         i_e_MERCHANT: 'Enter the merchant (up to 80 letters, no card numbers).', i_e_FOLIO: 'The receipt number can only have letters, numbers and - _ / . (up to 40).', i_e_AMOUNT: 'Enter the total paid, greater than zero (for example 116.00 or 116,00).', i_e_CATEGORY: 'Choose a category.', i_e_PAY: 'Choose the payment method.',
         i_e_DATE: 'The purchase date is not valid: it cannot be in the future or more than 2 years ago.', i_e_DEADLINE: 'The deadline is not valid: it cannot be before the purchase or more than 400 days after.', i_e_NOTE: 'The note can have up to 120 letters.', i_e_CARD_NUMBER: 'Remove the long numbers: the app never keeps card or account numbers.',
         i_e_TOO_MANY_TOTAL: 'You reached the maximum number of saved expenses.', i_e_TOO_MANY_MONTH: 'You reached the maximum number of expenses for that month.', i_e_DUPLICATE: 'You already entered an expense with that merchant and receipt number.', i_e_LOCKED_INVOICED: 'This expense already has its invoice: you can only change the note.',
@@ -142,31 +142,31 @@ Object.assign(TXT.es, {
     i_rules_btn: 'Mis reglas y plazos', i_alerts_btn: 'Avisos', i_sort_label: 'Ordenar los gastos', i_sort_recent: 'Más recientes', i_sort_due: 'Por vencer', i_no_limit: 'Sin fecha límite',
     i_tile_alerts: '{n} avisos sin ver', i_tile_alerts_one: '1 aviso sin ver', i_al_card: 'Tienes {n} avisos sin ver.', i_al_card_one: 'Tienes 1 aviso sin ver.', i_al_card_none: 'No tienes avisos sin ver.', i_al_card_open: 'Ver los avisos',
     i_exp_viatic: 'Es un viático (gasto de trabajo)', i_exp_card: 'Últimos 4 dígitos de la tarjeta (opcional)', i_exp_card_hint: 'Solo los últimos 4. Nunca escribas el número completo: la app no lo guarda.',
-    i_pick_by: 'Se eligió «{entity}» por {rule}. Puedes cambiarla.', i_pick_none: 'Ninguna regla aplica a este gasto: elige la razón social.',
-    i_via_viatic: 'la regla de viáticos', i_via_card: 'la regla de tu tarjeta', i_via_category: 'la regla de la categoría «{cat}»', i_via_default: 'tu razón social predeterminada',
-    i_dv_viatic: 'La regla de viáticos', i_dv_card: 'La regla de la tarjeta', i_dv_category: 'La regla de la categoría', i_dv_default: 'Tu razón social predeterminada',
-    i_d_viatic: 'Viático', i_d_card: 'Tarjeta', i_d_rule: 'Razón social elegida por', i_yes: 'Sí', i_card_mask: '•••• {n}',
+    i_pick_by: 'Se eligió «{entity}» por {rule}. Puedes cambiarla.', i_pick_none: 'Ninguna regla aplica a este gasto: elige el RFC.',
+    i_via_viatic: 'la regla de viáticos', i_via_card: 'la regla de tu tarjeta', i_via_category: 'la regla de la categoría «{cat}»', i_via_default: 'tu RFC predeterminado',
+    i_dv_viatic: 'La regla de viáticos', i_dv_card: 'La regla de la tarjeta', i_dv_category: 'La regla de la categoría', i_dv_default: 'Tu RFC predeterminado',
+    i_d_viatic: 'Viático', i_d_card: 'Tarjeta', i_d_rule: 'RFC elegido por', i_yes: 'Sí', i_card_mask: '•••• {n}',
     i_prev_default: 'Si la dejas vacía: {when}.', i_prev_win: 'Si la dejas vacía: {when}. Plazo de «{what}»: {rule}.', i_prev_none_when: 'sin fecha límite',
     i_wr_month: 'solo en el mes de la compra', i_wr_days: '{n} días después de la compra', i_wr_none: 'sin límite',
-    i_rules_title: 'Mis reglas y plazos', i_rules_back: 'Facturas', i_rules_intro: 'Las reglas eligen solas la razón social cuando capturas un gasto, y siempre puedes cambiarla a mano. De la tarjeta SGN guarda solo el apodo y los últimos 4 dígitos: nunca el número completo.',
-    i_prio_title: 'Orden de las reglas', i_prio_hint: 'Manda la primera que aplique, de arriba hacia abajo:', i_prio_1: 'Viático', i_prio_2: 'Tarjeta', i_prio_3: 'Categoría', i_prio_4: 'Razón social predeterminada',
-    i_def_label: 'Razón social predeterminada (si ninguna regla aplica)', i_def_none: 'Ninguna', i_def_saved: 'Predeterminada guardada.',
-    i_rules_list: 'Reglas de razón social ({n} de {max})', i_rules_empty: 'Aún no tienes reglas.', i_rule_prio: 'Prioridad {n}',
+    i_rules_title: 'Mis reglas y plazos', i_rules_back: 'Facturas', i_rules_intro: 'Las reglas eligen solas el RFC cuando capturas un gasto, y siempre puedes cambiarlo a mano. De la tarjeta SGN guarda solo el apodo y los últimos 4 dígitos: nunca el número completo.',
+    i_prio_title: 'Orden de las reglas', i_prio_hint: 'Manda la primera que aplique, de arriba hacia abajo:', i_prio_1: 'Viático', i_prio_2: 'Tarjeta', i_prio_3: 'Categoría', i_prio_4: 'RFC predeterminado',
+    i_def_label: 'RFC predeterminado (si ninguna regla aplica)', i_def_none: 'Ninguna', i_def_saved: 'Predeterminada guardada.',
+    i_rules_list: 'Reglas de RFC ({n} de {max})', i_rules_empty: 'Aún no tienes reglas.', i_rule_prio: 'Prioridad {n}',
     i_rule_viatic: 'Viáticos → {entity}', i_rule_card: 'Tarjeta {card}{alias} → {entity}', i_rule_category: 'Categoría {cat} → {entity}', i_rule_off_tag: 'Apagada',
     i_rule_turn_on: 'Encender', i_rule_turn_off: 'Apagar', i_rule_del: 'Borrar', i_rule_deleted: 'Regla borrada.', i_rule_saved: 'Regla guardada.', i_rule_changed: 'Regla cambiada.',
-    i_rule_new: 'Agregar una regla', i_rule_kind: 'Tipo de regla', i_rk_viatic: 'Viáticos', i_rk_card: 'Una tarjeta', i_rk_category: 'Una categoría', i_rule_card4: 'Últimos 4 dígitos de la tarjeta', i_rule_alias: 'Apodo de la tarjeta (opcional)', i_rule_entity: 'Usar la razón social', i_rule_add: 'Guardar la regla', i_rule_noent: 'Primero registra una razón social activa.',
+    i_rule_new: 'Agregar una regla', i_rule_kind: 'Tipo de regla', i_rk_viatic: 'Viáticos', i_rk_card: 'Una tarjeta', i_rk_category: 'Una categoría', i_rule_card4: 'Últimos 4 dígitos de la tarjeta', i_rule_alias: 'Apodo de la tarjeta (opcional)', i_rule_entity: 'Usar el RFC', i_rule_add: 'Guardar la regla', i_rule_noent: 'Primero registra un RFC activo.',
     i_win_title: 'Plazos para pedir la factura ({n} de {max})', i_win_intro: 'Por comercio o por categoría. Si el comercio y su categoría tienen plazo, gana el del comercio. Sin plazo, la fecha límite es el último día del mes de la compra.', i_win_empty: 'Aún no tienes plazos.',
     i_win_row_merchant: 'Comercio «{what}»: {rule}', i_win_row_category: 'Categoría {what}: {rule}', i_win_new: 'Agregar un plazo', i_win_scope: 'Aplica a', i_ws_merchant: 'Un comercio', i_ws_category: 'Una categoría', i_win_merchant: 'Nombre del comercio', i_win_mode: 'Plazo',
     i_wm_month: 'Solo en el mes de la compra', i_wm_days: 'Cierto número de días', i_wm_none: 'Sin límite', i_win_days: 'Días después de la compra (1 a 400)', i_win_add: 'Guardar el plazo', i_win_saved: 'Plazo guardado.', i_win_deleted: 'Plazo borrado.',
-    i_log_title: 'Historial de cambios', i_log_empty: 'Todavía no hay cambios.', i_lg_rule_added: 'Regla agregada', i_lg_rule_on: 'Regla encendida', i_lg_rule_off: 'Regla apagada', i_lg_rule_changed: 'Regla cambiada', i_lg_rule_removed: 'Regla borrada', i_lg_rule_auto_removed: 'Regla quitada al archivar su razón social',
-    i_lg_default_set: 'Razón social predeterminada elegida', i_lg_default_cleared: 'Se quitó la razón social predeterminada', i_lg_alerts_changed: 'Cambiaron los avisos que quieres', i_lg_quiet_changed: 'Cambiaron las horas tranquilas', i_lg_window_added: 'Plazo agregado', i_lg_window_changed: 'Plazo cambiado', i_lg_window_removed: 'Plazo borrado',
+    i_log_title: 'Historial de cambios', i_log_empty: 'Todavía no hay cambios.', i_lg_rule_added: 'Regla agregada', i_lg_rule_on: 'Regla encendida', i_lg_rule_off: 'Regla apagada', i_lg_rule_changed: 'Regla cambiada', i_lg_rule_removed: 'Regla borrada', i_lg_rule_auto_removed: 'Regla quitada al archivar su RFC',
+    i_lg_default_set: 'RFC predeterminado elegido', i_lg_default_cleared: 'Se quitó el RFC predeterminado', i_lg_alerts_changed: 'Cambiaron los avisos que quieres', i_lg_quiet_changed: 'Cambiaron las horas tranquilas', i_lg_window_added: 'Plazo agregado', i_lg_window_changed: 'Plazo cambiado', i_lg_window_removed: 'Plazo borrado',
     i_al_title: 'Avisos de Facturas', i_al_back: 'Facturas', i_al_intro: 'Estos avisos viven solo dentro de la app: no se mandan por correo ni al celular.', i_al_empty: 'No hay avisos por ahora.', i_al_seen: 'Marcar como visto', i_al_seen_all: 'Marcar todos como vistos', i_al_open: 'Ver el gasto', i_al_new: 'Nuevo',
     i_al_quiet: 'Estás en tus horas tranquilas: en la pantalla de inicio no se muestra el número de avisos, pero aquí ves todo.',
     i_ak_overdue: 'Ya venció el plazo para pedir esta factura', i_ak_due0: 'Vence hoy', i_ak_due1: 'Vence mañana', i_ak_due3: 'Vence en {n} días', i_ak_problem: 'La factura no coincidió: hay que corregirla', i_ak_to_request: 'Todavía falta pedir su factura', i_ak_duplicate: 'Posible gasto repetido',
     i_pf_title: 'Qué avisos quiero', i_pk_overdue: 'Vencidas', i_pk_due0: 'Vence hoy', i_pk_due1: 'Vence mañana', i_pk_due3: 'Vence en 2 o 3 días', i_pk_problem: 'Con problema', i_pk_to_request: 'Falta pedirla', i_pk_duplicate: 'Posible duplicado',
     i_q_title: 'Horas tranquilas', i_q_hint: 'En ese horario no se muestra el número de avisos en tu pantalla de inicio.', i_q_on: 'Usar horas tranquilas', i_q_from: 'Desde las', i_q_to: 'Hasta las', i_pf_saved: 'Preferencias guardadas.',
-    i_arch_ask_rules: 'Si archivas esta razón social se quitan sus {n} reglas. ¿Archivar?', i_arch_ask_default: 'Esta razón social es tu predeterminada: dejará de serlo. ¿Archivar?', i_arch_ask_both: 'Si archivas esta razón social se quitan sus {n} reglas y deja de ser tu predeterminada. ¿Archivar?', i_arch_do: 'Archivar',
-    i_ent_archived_rules: 'Razón social archivada. Se quitaron {n} reglas.', i_ent_rules_n: '{n} reglas', i_ent_rules_one: '1 regla', i_ent_default_tag: 'Predeterminada',
+    i_arch_ask_rules: 'Si archivas este RFC se quitan sus {n} reglas. ¿Archivar?', i_arch_ask_default: 'Este RFC es tu predeterminado: dejará de serlo. ¿Archivar?', i_arch_ask_both: 'Si archivas este RFC se quitan sus {n} reglas y deja de ser tu predeterminado. ¿Archivar?', i_arch_do: 'Archivar',
+    i_ent_archived_rules: 'RFC archivado. Se quitaron {n} reglas.', i_ent_rules_n: '{n} reglas', i_ent_rules_one: '1 regla', i_ent_default_tag: 'Predeterminada',
     i_e_RULE_EXISTS: 'Ya tienes una regla o un plazo igual: edítalo o bórralo primero.', i_e_TOO_MANY_RULES: 'Llegaste al máximo de reglas (o de plazos).', i_e_RULE_KIND: 'Elige el tipo de regla.', i_e_CARD_LAST4: 'Escribe solo los últimos 4 dígitos de la tarjeta.', i_e_RULE_LOCKED: 'Eso no se puede cambiar: borra la regla y crea otra.',
     i_e_WINDOW_SCOPE: 'Elige a qué aplica el plazo.', i_e_WINDOW_MODE: 'Elige el tipo de plazo.', i_e_WINDOW_DAYS: 'Escribe los días (un número entero de 1 a 400).', i_e_VIATIC: 'Revisa la casilla de viático.', i_e_ENABLED: 'No se pudo encender o apagar la regla.',
     i_tg_on: 'Encendido', i_tg_off: 'Apagado', i_e_QUIET: 'Revisa las horas tranquilas: de 0 a 23 y distintas.', i_e_MUTED: 'No se pudo guardar esa preferencia.', i_e_card_long: 'Quita los números largos: aquí solo van los últimos 4 dígitos.',
@@ -175,31 +175,31 @@ Object.assign(TXT.en, {
     i_rules_btn: 'My rules and deadlines', i_alerts_btn: 'Alerts', i_sort_label: 'Sort the expenses', i_sort_recent: 'Most recent', i_sort_due: 'Due soonest', i_no_limit: 'No deadline',
     i_tile_alerts: '{n} unseen alerts', i_tile_alerts_one: '1 unseen alert', i_al_card: 'You have {n} unseen alerts.', i_al_card_one: 'You have 1 unseen alert.', i_al_card_none: 'You have no unseen alerts.', i_al_card_open: 'See the alerts',
     i_exp_viatic: 'It is a work expense (per diem)', i_exp_card: 'Last 4 digits of the card (optional)', i_exp_card_hint: 'Only the last 4. Never type the full number: the app does not keep it.',
-    i_pick_by: '“{entity}” was chosen by {rule}. You can change it.', i_pick_none: 'No rule applies to this expense: choose the tax profile.',
-    i_via_viatic: 'the work-expense rule', i_via_card: 'the rule of your card', i_via_category: 'the rule of the category “{cat}”', i_via_default: 'your default tax profile',
-    i_dv_viatic: 'The work-expense rule', i_dv_card: 'The card rule', i_dv_category: 'The category rule', i_dv_default: 'Your default tax profile',
-    i_d_viatic: 'Work expense', i_d_card: 'Card', i_d_rule: 'Tax profile chosen by', i_yes: 'Yes', i_card_mask: '•••• {n}',
+    i_pick_by: '“{entity}” was chosen by {rule}. You can change it.', i_pick_none: 'No rule applies to this expense: choose the RFC.',
+    i_via_viatic: 'the work-expense rule', i_via_card: 'the rule of your card', i_via_category: 'the rule of the category “{cat}”', i_via_default: 'your default RFC',
+    i_dv_viatic: 'The work-expense rule', i_dv_card: 'The card rule', i_dv_category: 'The category rule', i_dv_default: 'Your default RFC',
+    i_d_viatic: 'Work expense', i_d_card: 'Card', i_d_rule: 'RFC chosen by', i_yes: 'Yes', i_card_mask: '•••• {n}',
     i_prev_default: 'If you leave it empty: {when}.', i_prev_win: 'If you leave it empty: {when}. Deadline of “{what}”: {rule}.', i_prev_none_when: 'no deadline',
     i_wr_month: 'only within the purchase month', i_wr_days: '{n} days after the purchase', i_wr_none: 'no limit',
-    i_rules_title: 'My rules and deadlines', i_rules_back: 'Invoices', i_rules_intro: 'Rules choose the tax profile for you when you enter an expense, and you can always change it by hand. Of the card, SGN keeps only the nickname and the last 4 digits: never the full number.',
-    i_prio_title: 'Order of the rules', i_prio_hint: 'The first one that applies decides, from top to bottom:', i_prio_1: 'Work expense', i_prio_2: 'Card', i_prio_3: 'Category', i_prio_4: 'Default tax profile',
-    i_def_label: 'Default tax profile (when no rule applies)', i_def_none: 'None', i_def_saved: 'Default saved.',
-    i_rules_list: 'Tax profile rules ({n} of {max})', i_rules_empty: 'You have no rules yet.', i_rule_prio: 'Priority {n}',
+    i_rules_title: 'My rules and deadlines', i_rules_back: 'Invoices', i_rules_intro: 'Rules choose the RFC for you when you enter an expense, and you can always change it by hand. Of the card, SGN keeps only the nickname and the last 4 digits: never the full number.',
+    i_prio_title: 'Order of the rules', i_prio_hint: 'The first one that applies decides, from top to bottom:', i_prio_1: 'Work expense', i_prio_2: 'Card', i_prio_3: 'Category', i_prio_4: 'Default RFC',
+    i_def_label: 'Default RFC (when no rule applies)', i_def_none: 'None', i_def_saved: 'Default saved.',
+    i_rules_list: 'RFC rules ({n} of {max})', i_rules_empty: 'You have no rules yet.', i_rule_prio: 'Priority {n}',
     i_rule_viatic: 'Work expenses → {entity}', i_rule_card: 'Card {card}{alias} → {entity}', i_rule_category: 'Category {cat} → {entity}', i_rule_off_tag: 'Off',
     i_rule_turn_on: 'Turn on', i_rule_turn_off: 'Turn off', i_rule_del: 'Delete', i_rule_deleted: 'Rule deleted.', i_rule_saved: 'Rule saved.', i_rule_changed: 'Rule changed.',
-    i_rule_new: 'Add a rule', i_rule_kind: 'Type of rule', i_rk_viatic: 'Work expenses', i_rk_card: 'A card', i_rk_category: 'A category', i_rule_card4: 'Last 4 digits of the card', i_rule_alias: 'Card nickname (optional)', i_rule_entity: 'Use the tax profile', i_rule_add: 'Save the rule', i_rule_noent: 'First register an active tax profile.',
+    i_rule_new: 'Add a rule', i_rule_kind: 'Type of rule', i_rk_viatic: 'Work expenses', i_rk_card: 'A card', i_rk_category: 'A category', i_rule_card4: 'Last 4 digits of the card', i_rule_alias: 'Card nickname (optional)', i_rule_entity: 'Use the RFC', i_rule_add: 'Save the rule', i_rule_noent: 'First register an active RFC.',
     i_win_title: 'Deadlines to request the invoice ({n} of {max})', i_win_intro: 'By merchant or by category. If the merchant and its category both have a deadline, the merchant one wins. Without a deadline, the limit is the last day of the purchase month.', i_win_empty: 'You have no deadlines yet.',
     i_win_row_merchant: 'Merchant “{what}”: {rule}', i_win_row_category: 'Category {what}: {rule}', i_win_new: 'Add a deadline', i_win_scope: 'Applies to', i_ws_merchant: 'A merchant', i_ws_category: 'A category', i_win_merchant: 'Merchant name', i_win_mode: 'Deadline',
     i_wm_month: 'Only within the purchase month', i_wm_days: 'A number of days', i_wm_none: 'No limit', i_win_days: 'Days after the purchase (1 to 400)', i_win_add: 'Save the deadline', i_win_saved: 'Deadline saved.', i_win_deleted: 'Deadline deleted.',
-    i_log_title: 'Change history', i_log_empty: 'There are no changes yet.', i_lg_rule_added: 'Rule added', i_lg_rule_on: 'Rule turned on', i_lg_rule_off: 'Rule turned off', i_lg_rule_changed: 'Rule changed', i_lg_rule_removed: 'Rule deleted', i_lg_rule_auto_removed: 'Rule removed when its tax profile was archived',
-    i_lg_default_set: 'Default tax profile chosen', i_lg_default_cleared: 'Default tax profile removed', i_lg_alerts_changed: 'The alerts you want changed', i_lg_quiet_changed: 'Quiet hours changed', i_lg_window_added: 'Deadline added', i_lg_window_changed: 'Deadline changed', i_lg_window_removed: 'Deadline deleted',
+    i_log_title: 'Change history', i_log_empty: 'There are no changes yet.', i_lg_rule_added: 'Rule added', i_lg_rule_on: 'Rule turned on', i_lg_rule_off: 'Rule turned off', i_lg_rule_changed: 'Rule changed', i_lg_rule_removed: 'Rule deleted', i_lg_rule_auto_removed: 'Rule removed when its RFC was archived',
+    i_lg_default_set: 'Default RFC chosen', i_lg_default_cleared: 'Default RFC removed', i_lg_alerts_changed: 'The alerts you want changed', i_lg_quiet_changed: 'Quiet hours changed', i_lg_window_added: 'Deadline added', i_lg_window_changed: 'Deadline changed', i_lg_window_removed: 'Deadline deleted',
     i_al_title: 'Invoices alerts', i_al_back: 'Invoices', i_al_intro: 'These alerts live only inside the app: they are not sent by email or to your phone.', i_al_empty: 'There are no alerts right now.', i_al_seen: 'Mark as seen', i_al_seen_all: 'Mark all as seen', i_al_open: 'See the expense', i_al_new: 'New',
     i_al_quiet: 'You are in your quiet hours: the home screen hides the number of alerts, but you can see everything here.',
     i_ak_overdue: 'The time to request this invoice has passed', i_ak_due0: 'Due today', i_ak_due1: 'Due tomorrow', i_ak_due3: 'Due in {n} days', i_ak_problem: 'The invoice did not match: it needs a fix', i_ak_to_request: 'Its invoice still has to be requested', i_ak_duplicate: 'Possible repeated expense',
     i_pf_title: 'Which alerts I want', i_pk_overdue: 'Overdue', i_pk_due0: 'Due today', i_pk_due1: 'Due tomorrow', i_pk_due3: 'Due in 2 or 3 days', i_pk_problem: 'With a problem', i_pk_to_request: 'Still to request', i_pk_duplicate: 'Possible duplicate',
     i_q_title: 'Quiet hours', i_q_hint: 'During that time the number of alerts is not shown on your home screen.', i_q_on: 'Use quiet hours', i_q_from: 'From', i_q_to: 'Until', i_pf_saved: 'Preferences saved.',
-    i_arch_ask_rules: 'If you archive this tax profile its {n} rules are removed. Archive it?', i_arch_ask_default: 'This tax profile is your default: it will stop being it. Archive it?', i_arch_ask_both: 'If you archive this tax profile its {n} rules are removed and it stops being your default. Archive it?', i_arch_do: 'Archive',
-    i_ent_archived_rules: 'Tax profile archived. {n} rules were removed.', i_ent_rules_n: '{n} rules', i_ent_rules_one: '1 rule', i_ent_default_tag: 'Default',
+    i_arch_ask_rules: 'If you archive this RFC its {n} rules are removed. Archive it?', i_arch_ask_default: 'This RFC is your default: it will stop being it. Archive it?', i_arch_ask_both: 'If you archive this RFC its {n} rules are removed and it stops being your default. Archive it?', i_arch_do: 'Archive',
+    i_ent_archived_rules: 'RFC archived. {n} rules were removed.', i_ent_rules_n: '{n} rules', i_ent_rules_one: '1 rule', i_ent_default_tag: 'Default',
     i_e_RULE_EXISTS: 'You already have an equal rule or deadline: edit or delete it first.', i_e_TOO_MANY_RULES: 'You reached the maximum of rules (or of deadlines).', i_e_RULE_KIND: 'Choose the type of rule.', i_e_CARD_LAST4: 'Type only the last 4 digits of the card.', i_e_RULE_LOCKED: 'That cannot be changed: delete the rule and create another.',
     i_e_WINDOW_SCOPE: 'Choose what the deadline applies to.', i_e_WINDOW_MODE: 'Choose the type of deadline.', i_e_WINDOW_DAYS: 'Enter the days (a whole number from 1 to 400).', i_e_VIATIC: 'Check the work-expense box.', i_e_ENABLED: 'The rule could not be turned on or off.',
     i_tg_on: 'On', i_tg_off: 'Off', i_e_QUIET: 'Check the quiet hours: from 0 to 23 and different.', i_e_MUTED: 'That preference could not be saved.', i_e_card_long: 'Remove the long numbers: only the last 4 digits go here.',
@@ -208,8 +208,8 @@ Object.assign(TXT.en, {
 Object.assign(TXT.es, {
     i_mail_title: 'Pedir por correo', i_mail_btn: 'Pedir por correo', i_mail_btn_again: 'Pedir otra vez por correo',
     i_mail_off: 'Esta opción está apagada por ahora. Cuando se encienda podrás pedirle la factura al comercio por correo, en tu nombre.',
-    i_mail_why_STATE: 'Este gasto ya no está pendiente de factura, así que no se puede pedir por correo.', i_mail_why_EXPIRED: 'Ya pasó el plazo para pedir esta factura.', i_mail_why_ENTITY_ARCHIVED: 'La razón social de este gasto está archivada. Reactívala para pedirla por correo.',
-    i_mail_no_consent: 'SGN le escribe al comercio en tu nombre, con los datos de {entity}. Antes del primer correo te pedimos tu autorización para esa razón social.',
+    i_mail_why_STATE: 'Este gasto ya no está pendiente de factura, así que no se puede pedir por correo.', i_mail_why_EXPIRED: 'Ya pasó el plazo para pedir esta factura.', i_mail_why_ENTITY_ARCHIVED: 'El RFC de este gasto está archivado. Reactívalo para pedirla por correo.',
+    i_mail_no_consent: 'SGN le escribe al comercio en tu nombre, con los datos de {entity}. Antes del primer correo te pedimos tu autorización para ese RFC.',
     i_mail_ready: 'Puedes pedirle la factura al comercio por correo. Lo manda SGN en tu nombre con los datos de {entity} y, si no llega la factura, le vuelve a escribir al comercio a los 3 y a los 7 días.',
     i_mail_queued: 'Tu solicitud está en cola: sale en unos minutos a {to}. Las respuestas del comercio llegan a {reply}.', i_mail_sent: 'Enviado el {at} a {to}. Las respuestas del comercio llegan a {reply}.',
     i_mail_failed: 'No se pudo entregar el correo a {to}. Revisa la dirección y vuelve a intentarlo.', i_mail_paused: 'El correo está apagado por ahora: tu solicitud espera, y no se manda ni se insiste, hasta que se encienda.',
@@ -221,14 +221,14 @@ Object.assign(TXT.es, {
     i_mail_f_go: 'Mandar', i_mail_f_busy: 'Mandando…', i_mail_need_consent: 'Marca la casilla para autorizar el envío.', i_mail_bad_mail: 'Escribe un correo válido en cada casilla (uno solo en cada una).', i_mail_offline: 'Necesitas conexión para pedir por correo.',
     i_mail_done: 'Listo: tu solicitud quedó en cola.', i_mail_cancelled: 'Solicitud cancelada.', i_mail_revoked: 'Autorización quitada.',
     i_ev_mail_queued: 'Solicitud por correo en cola', i_ev_mail_sent: 'Correo enviado al comercio', i_ev_mail_stopped: 'Se detuvo la solicitud por correo', i_ev_mail_failed: 'No se pudo entregar el correo',
-    i_e_MAIL_OFF: 'El correo está apagado por ahora.', i_e_NO_CONSENT: 'Falta tu autorización para esa razón social.', i_e_ACCEPT: 'Marca la casilla para autorizar el envío.', i_e_MAIL_TO: 'El correo del comercio no es válido (escribe uno solo).', i_e_MAIL_REPLY: 'Tu correo no es válido (escribe uno solo).', i_e_CONSENT_VERSION: 'El texto de la autorización cambió. Cierra esta ventana y ábrela otra vez.',
+    i_e_MAIL_OFF: 'El correo está apagado por ahora.', i_e_NO_CONSENT: 'Falta tu autorización para ese RFC.', i_e_ACCEPT: 'Marca la casilla para autorizar el envío.', i_e_MAIL_TO: 'El correo del comercio no es válido (escribe uno solo).', i_e_MAIL_REPLY: 'Tu correo no es válido (escribe uno solo).', i_e_CONSENT_VERSION: 'El texto de la autorización cambió. Cierra esta ventana y ábrela otra vez.',
     i_e_ALREADY_ACTIVE: 'Ya hay una solicitud activa para este gasto.', i_e_TOO_MANY_REQUESTS: 'Este gasto ya llegó al máximo de solicitudes por correo.', i_e_MAIL_CAP_PERSON: 'Llegaste al máximo de solicitudes por correo de hoy. Inténtalo mañana.', i_e_MAIL_CAP_GLOBAL: 'El correo está muy ocupado hoy. Inténtalo mañana.', i_e_EXPIRED: 'Ya pasó el plazo para pedir esta factura.', i_e_NOT_ACTIVE: 'No hay una solicitud activa para cancelar.',
 });
 Object.assign(TXT.en, {
     i_mail_title: 'Ask by email', i_mail_btn: 'Ask by email', i_mail_btn_again: 'Ask by email again',
     i_mail_off: 'This option is off for now. When it is turned on you will be able to ask the merchant for the invoice by email, on your behalf.',
-    i_mail_why_STATE: 'This expense is no longer waiting for an invoice, so it cannot be asked by email.', i_mail_why_EXPIRED: 'The time to ask for this invoice has passed.', i_mail_why_ENTITY_ARCHIVED: 'This expense’s tax profile is archived. Reactivate it to ask by email.',
-    i_mail_no_consent: 'SGN writes to the merchant on your behalf, with the data of {entity}. Before the first email we ask for your authorization for that tax profile.',
+    i_mail_why_STATE: 'This expense is no longer waiting for an invoice, so it cannot be asked by email.', i_mail_why_EXPIRED: 'The time to ask for this invoice has passed.', i_mail_why_ENTITY_ARCHIVED: 'This expense’s RFC is archived. Reactivate it to ask by email.',
+    i_mail_no_consent: 'SGN writes to the merchant on your behalf, with the data of {entity}. Before the first email we ask for your authorization for that RFC.',
     i_mail_ready: 'You can ask the merchant for the invoice by email. SGN sends it on your behalf with the data of {entity} and, if the invoice does not arrive, writes to the merchant again at 3 and 7 days.',
     i_mail_queued: 'Your request is queued: it goes out in a few minutes to {to}. The merchant’s replies arrive at {reply}.', i_mail_sent: 'Sent on {at} to {to}. The merchant’s replies arrive at {reply}.',
     i_mail_failed: 'The email could not be delivered to {to}. Check the address and try again.', i_mail_paused: 'Email is off for now: your request waits, and nothing is sent or repeated, until it is turned on.',
@@ -240,7 +240,7 @@ Object.assign(TXT.en, {
     i_mail_f_go: 'Send', i_mail_f_busy: 'Sending…', i_mail_need_consent: 'Tick the box to authorize the sending.', i_mail_bad_mail: 'Write a valid email in each box (just one in each).', i_mail_offline: 'You need a connection to ask by email.',
     i_mail_done: 'Done: your request is queued.', i_mail_cancelled: 'Request cancelled.', i_mail_revoked: 'Authorization withdrawn.',
     i_ev_mail_queued: 'Email request queued', i_ev_mail_sent: 'Email sent to the merchant', i_ev_mail_stopped: 'The email request was stopped', i_ev_mail_failed: 'The email could not be delivered',
-    i_e_MAIL_OFF: 'Email is off for now.', i_e_NO_CONSENT: 'Your authorization for that tax profile is missing.', i_e_ACCEPT: 'Tick the box to authorize the sending.', i_e_MAIL_TO: 'The merchant’s email is not valid (write just one).', i_e_MAIL_REPLY: 'Your email is not valid (write just one).', i_e_CONSENT_VERSION: 'The authorization text changed. Close this window and open it again.',
+    i_e_MAIL_OFF: 'Email is off for now.', i_e_NO_CONSENT: 'Your authorization for that RFC is missing.', i_e_ACCEPT: 'Tick the box to authorize the sending.', i_e_MAIL_TO: 'The merchant’s email is not valid (write just one).', i_e_MAIL_REPLY: 'Your email is not valid (write just one).', i_e_CONSENT_VERSION: 'The authorization text changed. Close this window and open it again.',
     i_e_ALREADY_ACTIVE: 'There is already an active request for this expense.', i_e_TOO_MANY_REQUESTS: 'This expense reached the maximum of email requests.', i_e_MAIL_CAP_PERSON: 'You reached today’s maximum of email requests. Try again tomorrow.', i_e_MAIL_CAP_GLOBAL: 'Email is very busy today. Try again tomorrow.', i_e_EXPIRED: 'The time to ask for this invoice has passed.', i_e_NOT_ACTIVE: 'There is no active request to cancel.',
 });
 // CONSTANCIA DE SITUACIÓN FISCAL (Daniel, 2026-12-21): «Nueva razón social» pide primero la constancia (PDF o foto) para que el RFC, el nombre, el código postal y el régimen salgan idénticos a los del SAT. El archivo se lee en el
@@ -248,7 +248,7 @@ Object.assign(TXT.en, {
 Object.assign(TXT.es, {
     i_cs_title: 'Sube tu constancia de situación fiscal', i_cs_why: 'Así tus datos salen idénticos a los del SAT y tu factura no se rechaza por un error al escribirlos. Guardamos tu constancia como registro, cifrada y con su archivo: RFC, nombre, domicilio, regímenes con fechas, actividades y obligaciones.',
     i_cs_hint: 'Es el PDF que te da el SAT. Si solo tienes una foto o una captura de pantalla, también sirve.', i_cs_pdf: 'Subir PDF', i_cs_photo: 'Tomar foto', i_cs_image: 'Elegir imagen',
-    i_cs_skip: 'No la tengo ahora', i_cs_try: 'Mejor subir mi constancia', i_cs_back: 'Volver a mis datos', i_cs_skip_note: 'Esta razón social se guardará como «Sin constancia». Cuando la tengas, toca «Agregar constancia» en tu lista.',
+    i_cs_skip: 'No la tengo ahora', i_cs_try: 'Mejor subir mi constancia', i_cs_back: 'Volver a mis datos', i_cs_skip_note: 'Este RFC se guardará como «Sin constancia». Cuando la tengas, toca «Agregar constancia» en tu lista.',
     i_cs_reading: 'Leyendo tu constancia…', i_cs_reading_wait: 'Puede tardar unos segundos. Se lee en el servidor de SGN: no se manda a ningún otro servicio.', i_cs_cancel: 'Cancelar',
     i_cs_pdf_banner: 'Datos tomados de tu constancia', i_cs_issued: 'emitida el {date}', i_cs_photo_banner: 'Leímos tu foto. Revisa que cada dato sea igual al de tu constancia antes de guardar.', i_cs_again: 'Subir otra constancia',
     i_cs_from: 'Tomado de tu constancia', i_cs_locked_edit: 'Tomado de tu constancia. Para cambiarlo, sube tu constancia nueva.', i_cs_check: 'Revisa que sea igual a tu constancia.', i_cs_missing: 'No lo pudimos leer: escríbelo como aparece en tu constancia.',
@@ -262,11 +262,11 @@ Object.assign(TXT.es, {
     i_e_CS_UNREADABLE: 'No pudimos leer el archivo. Prueba con el PDF original del SAT o con una foto derecha, con buena luz y sin sombras.', i_e_CS_SCANNED: 'Ese PDF es una imagen y no trae texto que podamos leer. Toma una foto de tu constancia o sube una captura de pantalla.',
     i_e_CS_NOT_CONSTANCIA: 'Ese archivo no parece una constancia de situación fiscal del SAT. Revisa que sea el documento correcto.', i_e_CS_BUSY: 'Hay muchas lecturas en este momento. Espera un minuto e inténtalo de nuevo.',
     i_e_CS_UNAVAILABLE: 'La lectura de constancias no está disponible por ahora. Puedes llenar tus datos a mano.', i_e_CS_EXPIRED: 'La lectura de tu constancia caducó. Súbela otra vez.', i_e_CS_MISMATCH: 'Los datos no coinciden con tu constancia. Súbela otra vez.',
-    i_e_CS_RFC_MISMATCH: 'Esa constancia es de otro RFC. Sube la constancia de esta misma razón social.',
+    i_e_CS_RFC_MISMATCH: 'Esa constancia es de otro RFC. Sube la constancia de este mismo RFC.',
     m_inv_cs_pdf: 'Eliges el PDF de tu constancia de situación fiscal; SGN lee tus datos (RFC, nombre, domicilio, regímenes…) y los guarda cifrados, con el archivo, como registro.', m_inv_cs_pdf_e: 'Así no los escribes y no te equivocas.',
     m_inv_cs_photo: 'Abre la cámara para fotografiar tu constancia; SGN la lee y tú revisas los datos.', m_inv_cs_photo_e: 'Sirve si solo tienes la hoja impresa.',
     m_inv_cs_image: 'Eliges una foto o captura de tu constancia que ya tengas en el aparato.', m_inv_cs_image_e: 'Una captura del PDF también sirve.',
-    m_inv_cs_skip: 'Llenas los datos a mano. La razón social queda como «Sin constancia».', m_inv_cs_skip_e: 'Cuando la consigas, toca «Agregar constancia».',
+    m_inv_cs_skip: 'Llenas los datos a mano. El RFC queda como «Sin constancia».', m_inv_cs_skip_e: 'Cuando la consigas, toca «Agregar constancia».',
     m_inv_cs_again: 'Subes otra constancia para volver a leer tus datos.', m_inv_cs_again_e: 'Si cambiaste de domicilio o de régimen.',
     m_inv_cs_add: 'Lee tu constancia para que estos datos salgan idénticos a los del SAT. Antes de guardar te muestra qué cambió.', m_inv_cs_add_e: 'Solo sirve la constancia del mismo RFC.',
     m_inv_cs_cancel: 'Dejas de esperar la lectura y regresas.', m_inv_cs_cancel_e: 'Si tardó mucho o elegiste mal el archivo.',
@@ -274,7 +274,7 @@ Object.assign(TXT.es, {
 Object.assign(TXT.en, {
     i_cs_title: 'Upload your tax situation certificate', i_cs_why: 'This way your details match the tax authority’s exactly and your invoice is not rejected over a typing mistake. We keep your certificate as a record, encrypted and with its file: RFC, name, address, regimes with dates, activities and obligations.',
     i_cs_hint: 'It is the PDF the SAT gives you. If you only have a photo or a screenshot, that works too.', i_cs_pdf: 'Upload PDF', i_cs_photo: 'Take a photo', i_cs_image: 'Choose an image',
-    i_cs_skip: 'I do not have it now', i_cs_try: 'Upload my certificate instead', i_cs_back: 'Back to my details', i_cs_skip_note: 'This tax profile will be saved as “No certificate”. When you have it, tap “Add certificate” in your list.',
+    i_cs_skip: 'I do not have it now', i_cs_try: 'Upload my certificate instead', i_cs_back: 'Back to my details', i_cs_skip_note: 'This RFC will be saved as “No certificate”. When you have it, tap “Add certificate” in your list.',
     i_cs_reading: 'Reading your certificate…', i_cs_reading_wait: 'It can take a few seconds. It is read on SGN’s server: it is not sent to any other service.', i_cs_cancel: 'Cancel',
     i_cs_pdf_banner: 'Details taken from your certificate', i_cs_issued: 'issued on {date}', i_cs_photo_banner: 'We read your photo. Check that every detail matches your certificate before saving.', i_cs_again: 'Upload another certificate',
     i_cs_from: 'Taken from your certificate', i_cs_locked_edit: 'Taken from your certificate. To change it, upload your new certificate.', i_cs_check: 'Check that it matches your certificate.', i_cs_missing: 'We could not read it: type it as it appears on your certificate.',
@@ -288,11 +288,11 @@ Object.assign(TXT.en, {
     i_e_CS_UNREADABLE: 'We could not read the file. Try the original PDF from the SAT or a straight photo with good light and no shadows.', i_e_CS_SCANNED: 'That PDF is an image and has no text we can read. Take a photo of your certificate or upload a screenshot.',
     i_e_CS_NOT_CONSTANCIA: 'That file does not look like a SAT tax situation certificate. Check that it is the right document.', i_e_CS_BUSY: 'There are many readings right now. Wait a minute and try again.',
     i_e_CS_UNAVAILABLE: 'Reading certificates is not available right now. You can fill in your details by hand.', i_e_CS_EXPIRED: 'The reading of your certificate expired. Upload it again.', i_e_CS_MISMATCH: 'The details do not match your certificate. Upload it again.',
-    i_e_CS_RFC_MISMATCH: 'That certificate belongs to another RFC. Upload the certificate of this same tax profile.',
+    i_e_CS_RFC_MISMATCH: 'That certificate belongs to another RFC. Upload the certificate of this same RFC.',
     m_inv_cs_pdf: 'You choose the PDF of your tax situation certificate; SGN reads your details (RFC, name, address, regimes…) and keeps them encrypted, with the file, as a record.', m_inv_cs_pdf_e: 'This way you do not type them and cannot make a mistake.',
     m_inv_cs_photo: 'Opens the camera to photograph your certificate; SGN reads it and you check the details.', m_inv_cs_photo_e: 'It works if you only have the printed sheet.',
     m_inv_cs_image: 'You choose a photo or screenshot of your certificate that is already on the device.', m_inv_cs_image_e: 'A screenshot of the PDF works too.',
-    m_inv_cs_skip: 'You fill in the details by hand. The tax profile stays as “No certificate”.', m_inv_cs_skip_e: 'When you get it, tap “Add certificate”.',
+    m_inv_cs_skip: 'You fill in the details by hand. The RFC stays as “No certificate”.', m_inv_cs_skip_e: 'When you get it, tap “Add certificate”.',
     m_inv_cs_again: 'You upload another certificate to read your details again.', m_inv_cs_again_e: 'If you moved or changed regime.',
     m_inv_cs_add: 'Reads your certificate so these details match the SAT’s exactly. Before saving it shows you what changed.', m_inv_cs_add_e: 'Only the certificate of the same RFC works.',
     m_inv_cs_cancel: 'You stop waiting for the reading and go back.', m_inv_cs_cancel_e: 'If it took too long or you picked the wrong file.',
@@ -309,8 +309,8 @@ Object.assign(TXT.es, {
     i_csf_c_first: 'Primera constancia', i_csf_c_name: 'Nombre', i_csf_c_address: 'Domicilio', i_csf_c_regime_added: 'Régimen agregado', i_csf_c_regime_added_n: '{n} regímenes agregados', i_csf_c_regime_removed: 'Régimen quitado', i_csf_c_regime_removed_n: '{n} regímenes quitados',
     i_csf_c_regime_dates: 'Fechas de un régimen', i_csf_c_regime_dates_n: 'Fechas de {n} regímenes', i_csf_c_status: 'Estatus', i_csf_c_trade_name: 'Nombre comercial', i_csf_c_curp: 'CURP', i_csf_c_started_on: 'Inicio de operaciones', i_csf_c_capital: 'Régimen de capital',
     i_csf_c_activities: 'Actividades', i_csf_c_obligations: 'Obligaciones', i_csf_c_other: 'Otros datos',
-    i_csf_hist_btn: 'Historial de constancias ({n})', i_csf_hist_title: 'Historial de constancias', i_csf_hist_note: 'Cada constancia nueva con cambios se guarda como una versión, cifrada y con su archivo. Se conservan las últimas {n} de esta razón social. SGN no las valida ante el SAT.',
-    i_csf_files_note: 'Tus archivos de constancias ocupan {used} MB de {max} MB. Si te pasas, se borran los archivos más viejos; sus datos se quedan.', i_csf_empty: 'Esta razón social todavía no tiene constancias guardadas.',
+    i_csf_hist_btn: 'Historial de constancias ({n})', i_csf_hist_title: 'Historial de constancias', i_csf_hist_note: 'Cada constancia nueva con cambios se guarda como una versión, cifrada y con su archivo. Se conservan las últimas {n} de este RFC. SGN no las valida ante el SAT.',
+    i_csf_files_note: 'Tus archivos de constancias ocupan {used} MB de {max} MB. Si te pasas, se borran los archivos más viejos; sus datos se quedan.', i_csf_empty: 'Este RFC todavía no tiene constancias guardadas.',
     i_csf_offline: 'Para ver tu historial hace falta internet: estos datos no se guardan en tu aparato.', i_csf_issued: 'Emitida el {date}', i_csf_issued_none: 'Sin fecha de emisión', i_csf_readon: 'Leída el {date}', i_csf_src_pdf: 'PDF', i_csf_src_foto: 'Foto',
     i_csf_regs_n: 'Regímenes: {n}', i_csf_file_yes: 'Con archivo', i_csf_file_no: 'Sin archivo', i_csf_open: 'Ver detalle', i_csf_ver_title: 'Constancia del {date}', i_csf_ver_title_none: 'Constancia sin fecha de emisión',
     i_csf_sat_note: 'Sin validar ante el SAT: esto es lo que decía tu constancia cuando la subiste.', i_csf_s_ident: 'Identificación', i_csf_s_addr: 'Domicilio fiscal', i_csf_s_regs: 'Regímenes (con fechas)', i_csf_s_acts: 'Actividades económicas', i_csf_s_obls: 'Obligaciones',
@@ -318,9 +318,9 @@ Object.assign(TXT.es, {
     i_csf_l_idcif: 'idCIF', i_csf_l_capital: 'Régimen de capital', i_csf_l_zip: 'Código postal', i_csf_l_road_type: 'Tipo de vialidad', i_csf_l_road: 'Nombre de vialidad', i_csf_l_ext: 'Número exterior', i_csf_l_int: 'Número interior', i_csf_l_neigh: 'Colonia',
     i_csf_l_loc: 'Localidad', i_csf_l_mun: 'Municipio o demarcación', i_csf_l_state: 'Entidad federativa', i_csf_l_between: 'Entre calles', i_csf_and: 'y', i_csf_none: 'No se pudo leer esta parte de la constancia.', i_csf_due: 'Vencimiento: {due}',
     i_csf_dl: 'Descargar archivo', i_csf_del: 'Borrar esta versión', i_csf_del_ask: '¿Borrar esta versión? Se borran sus datos y su archivo; las demás versiones se quedan.', i_csf_deleted: 'Versión borrada.', i_csf_no_file: 'Esta versión no tiene archivo guardado.',
-    i_csf_saved_new: 'Razón social guardada. También guardamos tu constancia como una versión nueva.', i_csf_saved_same: 'Razón social guardada. Esa constancia ya la tenías: no se creó otra versión.', i_csf_trimmed: 'Para no pasarte del espacio se borraron archivos de constancias más viejas (sus datos se quedaron).',
-    m_inv_csf_hist: 'Abre el historial de constancias de esta razón social: una versión por cada constancia nueva, con lo que cambió.', m_inv_csf_hist_e: 'Sirve para ver cómo cambiaron tus regímenes o tu domicilio.',
-    m_inv_csf_back: 'Regresas a la lista de tus razones sociales.', m_inv_csf_back_e: 'Tus versiones se quedan guardadas.',
+    i_csf_saved_new: 'RFC guardado. También guardamos tu constancia como una versión nueva.', i_csf_saved_same: 'RFC guardado. Esa constancia ya la tenías: no se creó otra versión.', i_csf_trimmed: 'Para no pasarte del espacio se borraron archivos de constancias más viejas (sus datos se quedaron).',
+    m_inv_csf_hist: 'Abre el historial de constancias de este RFC: una versión por cada constancia nueva, con lo que cambió.', m_inv_csf_hist_e: 'Sirve para ver cómo cambiaron tus regímenes o tu domicilio.',
+    m_inv_csf_back: 'Regresas a la pantalla de tus RFC.', m_inv_csf_back_e: 'Tus versiones se quedan guardadas.',
     m_inv_csf_ver: 'Abre todos los datos de esa versión: identificación, domicilio, regímenes con fechas, actividades y obligaciones.', m_inv_csf_ver_e: 'Los ves tal como los leímos de tu constancia.',
     m_inv_csf_ver_back: 'Regresas al historial de constancias.', m_inv_csf_ver_back_e: 'No se borra nada.', m_inv_csf_file: 'Descarga el archivo original que subiste (PDF o foto) de esa versión.', m_inv_csf_file_e: 'Por ejemplo, para mandárselo a tu contador.',
     m_inv_csf_del_ask: 'Pide confirmar para borrar esa versión con sus datos y su archivo.', m_inv_csf_del_ask_e: 'Las demás versiones se quedan.', m_inv_csf_del_do: 'Borra esa versión para siempre.', m_inv_csf_del_do_e: 'No se puede deshacer.',
@@ -335,8 +335,8 @@ Object.assign(TXT.en, {
     i_csf_c_first: 'First certificate', i_csf_c_name: 'Name', i_csf_c_address: 'Address', i_csf_c_regime_added: 'Regime added', i_csf_c_regime_added_n: '{n} regimes added', i_csf_c_regime_removed: 'Regime removed', i_csf_c_regime_removed_n: '{n} regimes removed',
     i_csf_c_regime_dates: 'Dates of one regime', i_csf_c_regime_dates_n: 'Dates of {n} regimes', i_csf_c_status: 'Status', i_csf_c_trade_name: 'Trade name', i_csf_c_curp: 'CURP', i_csf_c_started_on: 'Start of operations', i_csf_c_capital: 'Capital regime',
     i_csf_c_activities: 'Activities', i_csf_c_obligations: 'Obligations', i_csf_c_other: 'Other details',
-    i_csf_hist_btn: 'Certificate history ({n})', i_csf_hist_title: 'Certificate history', i_csf_hist_note: 'Each new certificate with changes is saved as a version, encrypted and with its file. The last {n} of this tax profile are kept. SGN does not validate them with the SAT.',
-    i_csf_files_note: 'Your certificate files use {used} MB of {max} MB. If you go over, the oldest files are deleted; their details stay.', i_csf_empty: 'This tax profile has no saved certificates yet.',
+    i_csf_hist_btn: 'Certificate history ({n})', i_csf_hist_title: 'Certificate history', i_csf_hist_note: 'Each new certificate with changes is saved as a version, encrypted and with its file. The last {n} of this RFC are kept. SGN does not validate them with the SAT.',
+    i_csf_files_note: 'Your certificate files use {used} MB of {max} MB. If you go over, the oldest files are deleted; their details stay.', i_csf_empty: 'This RFC has no saved certificates yet.',
     i_csf_offline: 'You need internet to see your history: these details are not stored on your device.', i_csf_issued: 'Issued on {date}', i_csf_issued_none: 'No issue date', i_csf_readon: 'Read on {date}', i_csf_src_pdf: 'PDF', i_csf_src_foto: 'Photo',
     i_csf_regs_n: 'Regimes: {n}', i_csf_file_yes: 'With file', i_csf_file_no: 'No file', i_csf_open: 'See details', i_csf_ver_title: 'Certificate of {date}', i_csf_ver_title_none: 'Certificate with no issue date',
     i_csf_sat_note: 'Not validated with the SAT: this is what your certificate said when you uploaded it.', i_csf_s_ident: 'Identification', i_csf_s_addr: 'Tax address', i_csf_s_regs: 'Regimes (with dates)', i_csf_s_acts: 'Economic activities', i_csf_s_obls: 'Obligations',
@@ -344,12 +344,63 @@ Object.assign(TXT.en, {
     i_csf_l_idcif: 'idCIF', i_csf_l_capital: 'Capital regime', i_csf_l_zip: 'Postal code', i_csf_l_road_type: 'Street type', i_csf_l_road: 'Street name', i_csf_l_ext: 'Outside number', i_csf_l_int: 'Inside number', i_csf_l_neigh: 'Neighborhood',
     i_csf_l_loc: 'Locality', i_csf_l_mun: 'Municipality', i_csf_l_state: 'State', i_csf_l_between: 'Between streets', i_csf_and: 'and', i_csf_none: 'This part of the certificate could not be read.', i_csf_due: 'Due: {due}',
     i_csf_dl: 'Download file', i_csf_del: 'Delete this version', i_csf_del_ask: 'Delete this version? Its details and file are deleted; the other versions stay.', i_csf_deleted: 'Version deleted.', i_csf_no_file: 'This version has no saved file.',
-    i_csf_saved_new: 'Tax profile saved. We also saved your certificate as a new version.', i_csf_saved_same: 'Tax profile saved. You already had that certificate: no new version was created.', i_csf_trimmed: 'To stay within your space, older certificate files were deleted (their details stayed).',
-    m_inv_csf_hist: 'Opens the certificate history of this tax profile: one version for each new certificate, with what changed.', m_inv_csf_hist_e: 'Useful to see how your regimes or address changed.',
-    m_inv_csf_back: 'You go back to the list of your tax profiles.', m_inv_csf_back_e: 'Your versions stay saved.',
+    i_csf_saved_new: 'RFC saved. We also saved your certificate as a new version.', i_csf_saved_same: 'RFC saved. You already had that certificate: no new version was created.', i_csf_trimmed: 'To stay within your space, older certificate files were deleted (their details stayed).',
+    m_inv_csf_hist: 'Opens the certificate history of this RFC: one version for each new certificate, with what changed.', m_inv_csf_hist_e: 'Useful to see how your regimes or address changed.',
+    m_inv_csf_back: 'You go back to the screen of your RFCs.', m_inv_csf_back_e: 'Your versions stay saved.',
     m_inv_csf_ver: 'Opens every detail of that version: identification, address, regimes with dates, activities and obligations.', m_inv_csf_ver_e: 'You see them as we read them from your certificate.',
     m_inv_csf_ver_back: 'You go back to the certificate history.', m_inv_csf_ver_back_e: 'Nothing is deleted.', m_inv_csf_file: 'Downloads the original file you uploaded (PDF or photo) for that version.', m_inv_csf_file_e: 'For example, to send it to your accountant.',
     m_inv_csf_del_ask: 'Asks you to confirm deleting that version with its details and file.', m_inv_csf_del_ask_e: 'The other versions stay.', m_inv_csf_del_do: 'Deletes that version for good.', m_inv_csf_del_do_e: 'It cannot be undone.',
+});
+// «Mi RFC» y «Mis RFC» (Daniel, 2026-12-22): «Aquí esto se debe guardar en perfil, como mis RFCs, y otro mi RFC». Mi RFC = el propio (persona física, uno solo); Mis RFC = todos los demás (empresa, familiar…). Nada de esto es asesoría fiscal ni lo valida el SAT.
+Object.assign(TXT.es, {
+    i_self_tag: 'Mi RFC', i_self_title: 'Mi RFC', i_self_new: 'Registrar mi RFC', i_self_new_title: 'Registrar mi RFC', i_self_edit_title: 'Editar mi RFC', i_self_save: 'Guardar mi RFC', i_self_saved: 'Mi RFC guardado.',
+    i_self_none_title: 'Registra tu RFC', i_self_none_body: 'Es el tuyo, el de persona física (13 caracteres). Puedes leerlo de tu constancia de situación fiscal (PDF o foto) o escribirlo a mano.',
+    i_self_rfc_hint: 'Tu RFC de persona física: 13 caracteres. No se puede cambiar después.',
+    i_self_pm_read: 'Esa constancia es de una empresa (persona moral). Aquí va tu RFC de persona física; la de la empresa guárdala en «Mis RFC».',
+    i_self_pick: 'Elegir uno que ya tengo', i_self_pick_title: 'Elegir mi RFC', i_self_pick_intro: 'Estos son los RFC de persona física que ya registraste. Elige cuál es el tuyo; pasará a «Mi RFC».',
+    i_self_pick_empty: 'No tienes otro RFC de persona física para elegir. Registra el tuyo primero.', i_self_pick_go: 'Este es mi RFC', i_self_change: 'Cambiar por otro RFC mío', i_self_off: 'Quitar de «Mi RFC»',
+    i_self_set_title: '¿Este es tu RFC?', i_self_set_ask: '{name} · {rfc} pasará a «Mi RFC». No se borra nada.',
+    i_self_set_replace: 'Ya tienes un «Mi RFC» ({old}). Si sigues, ese pasa a «Mis RFC» (no se borra nada) y {name} · {rfc} será tu «Mi RFC».', i_self_set_yes: 'Sí, es mi RFC', i_self_set_done: 'Listo, ese es tu «Mi RFC».',
+    i_self_off_title: '¿Quitarlo de «Mi RFC»?', i_self_off_ask: '{name} dejará de ser tu «Mi RFC» y pasará a «Mis RFC», con sus gastos y su constancia. No se borra nada.', i_self_off_yes: 'Sí, quitarlo',
+    i_self_off_done: 'Listo: ya no es tu «Mi RFC». Sigue en «Mis RFC».', i_self_off_full: 'No se puede quitar de «Mi RFC» porque «Mis RFC» ya tiene el máximo de activos ({max}). Archiva uno de «Mis RFC» primero.',
+    i_self_others: 'Los RFC de una empresa, de un familiar o de quien quieras pedir facturas están en «Mis RFC».', i_self_others_go: 'Ir a «Mis RFC»',
+    i_ents_self_note: 'Tu propio RFC está en «Mi RFC».', i_ents_self_go: 'Ir a «Mi RFC»', i_ents_empty: 'Aquí van los RFC de una empresa, de un familiar o de quien quieras pedir facturas. Aún no tienes ninguno.',
+    i_selfcard_title: 'Registra tu RFC', i_selfcard_body: 'Aún no tienes «Mi RFC». Regístralo una vez y te lo ofrecemos primero al capturar un gasto.', i_selfcard_go: 'Registrar mi RFC',
+    i_door_self: 'Mi RFC (el mío, persona física)', i_door_mis: 'Mis RFC (empresa, familiar…)',
+    i_e_SELF_EXISTS: 'Ya tienes un «Mi RFC». Para cambiarlo usa «Elegir uno que ya tengo» en «Mi RFC».', i_e_SELF_KIND: 'Solo un RFC de persona física (13 caracteres) puede ser «Mi RFC».',
+    i_e_SELF_FLAG: 'No pudimos marcar ese RFC como tuyo. Intenta de nuevo.', i_e_REPLACE: 'No pudimos cambiar tu «Mi RFC». Intenta de nuevo.',
+    m_inv_self_open: 'Abre «Mi RFC»: tu propio RFC de persona física (o te deja registrarlo si aún no lo tienes).', m_inv_self_open_e: 'Lo llenas una sola vez y es el primero que te ofrecemos al capturar un gasto.',
+    m_inv_self_go: 'Te lleva a «Mi RFC», tu propio RFC.', m_inv_self_go_e: 'Para ver o cambiar el tuyo.', m_inv_ents_go: 'Te lleva a «Mis RFC»: los de una empresa, un familiar, etc.', m_inv_ents_go_e: 'Por ejemplo, el RFC de tu negocio.',
+    m_inv_self_new: 'Empieza a registrar tu RFC: lo lees de tu constancia (PDF o foto) o lo escribes a mano.', m_inv_self_new_e: 'Con la constancia, tus datos salen idénticos a los de ella.',
+    m_inv_self_pick: 'Te deja elegir, entre los RFC de persona física que ya registraste, cuál es el tuyo.', m_inv_self_pick_e: 'Por si lo registraste en «Mis RFC» antes de que existiera «Mi RFC».',
+    m_inv_self_pick_back: 'Regresas a «Mi RFC».', m_inv_self_pick_back_e: 'No se cambia nada.', m_inv_self_set: 'Marca ese RFC como el tuyo; antes te pide confirmar.', m_inv_self_set_e: 'Pasa a «Mi RFC» y no se borra nada.',
+    m_inv_self_set_do: 'Confirma que ese es tu RFC. Si ya tenías otro en «Mi RFC», ese pasa a «Mis RFC».', m_inv_self_set_do_e: 'Sus gastos y su constancia se quedan donde están.',
+    m_inv_self_off_ask: 'Pide confirmar para quitar este RFC de «Mi RFC». No se borra nada.', m_inv_self_off_ask_e: 'Pasa a «Mis RFC».', m_inv_self_off_do: 'Lo quita de «Mi RFC»: pasa a «Mis RFC» con sus gastos y su constancia.', m_inv_self_off_do_e: 'Después puedes marcar otro como el tuyo.',
+});
+Object.assign(TXT.en, {
+    i_self_tag: 'My RFC', i_self_title: 'My RFC', i_self_new: 'Register my RFC', i_self_new_title: 'Register my RFC', i_self_edit_title: 'Edit my RFC', i_self_save: 'Save my RFC', i_self_saved: 'My RFC saved.',
+    i_self_none_title: 'Register your RFC', i_self_none_body: 'It is yours, the individual one (13 characters). You can read it from your tax situation certificate (PDF or photo) or type it by hand.',
+    i_self_rfc_hint: 'Your individual RFC: 13 characters. It cannot be changed later.',
+    i_self_pm_read: 'That certificate belongs to a company. Your individual RFC goes here; save the company’s in “My RFCs”.',
+    i_self_pick: 'Choose one I already have', i_self_pick_title: 'Choose my RFC', i_self_pick_intro: 'These are the individual RFCs you already registered. Choose which one is yours; it will move to “My RFC”.',
+    i_self_pick_empty: 'You have no other individual RFC to choose from. Register yours first.', i_self_pick_go: 'This is my RFC', i_self_change: 'Switch to another RFC of mine', i_self_off: 'Remove from “My RFC”',
+    i_self_set_title: 'Is this your RFC?', i_self_set_ask: '{name} · {rfc} will move to “My RFC”. Nothing is deleted.',
+    i_self_set_replace: 'You already have a “My RFC” ({old}). If you continue, that one moves to “My RFCs” (nothing is deleted) and {name} · {rfc} becomes your “My RFC”.', i_self_set_yes: 'Yes, it is my RFC', i_self_set_done: 'Done, that is your “My RFC”.',
+    i_self_off_title: 'Remove it from “My RFC”?', i_self_off_ask: '{name} will stop being your “My RFC” and move to “My RFCs”, with its expenses and its certificate. Nothing is deleted.', i_self_off_yes: 'Yes, remove it',
+    i_self_off_done: 'Done: it is no longer your “My RFC”. It stays in “My RFCs”.', i_self_off_full: 'It cannot be removed from “My RFC” because “My RFCs” already has the maximum of active ones ({max}). Archive one of “My RFCs” first.',
+    i_self_others: 'The RFCs of a company, a relative or anyone you ask invoices for are in “My RFCs”.', i_self_others_go: 'Go to “My RFCs”',
+    i_ents_self_note: 'Your own RFC is in “My RFC”.', i_ents_self_go: 'Go to “My RFC”', i_ents_empty: 'Here go the RFCs of a company, a relative or anyone you ask invoices for. You have none yet.',
+    i_selfcard_title: 'Register your RFC', i_selfcard_body: 'You do not have a “My RFC” yet. Register it once and we offer it first when you enter an expense.', i_selfcard_go: 'Register my RFC',
+    i_door_self: 'My RFC (mine, individual)', i_door_mis: 'My RFCs (company, relative…)',
+    i_e_SELF_EXISTS: 'You already have a “My RFC”. To change it use “Choose one I already have” in “My RFC”.', i_e_SELF_KIND: 'Only an individual RFC (13 characters) can be “My RFC”.',
+    i_e_SELF_FLAG: 'We could not mark that RFC as yours. Try again.', i_e_REPLACE: 'We could not change your “My RFC”. Try again.',
+    m_inv_self_open: 'Opens “My RFC”: your own individual RFC (or lets you register it if you do not have it yet).', m_inv_self_open_e: 'You fill it in once and it is the first one we offer when you enter an expense.',
+    m_inv_self_go: 'Takes you to “My RFC”, your own RFC.', m_inv_self_go_e: 'To see or change yours.', m_inv_ents_go: 'Takes you to “My RFCs”: the ones of a company, a relative, etc.', m_inv_ents_go_e: 'For example, your business’s RFC.',
+    m_inv_self_new: 'Starts registering your RFC: you read it from your certificate (PDF or photo) or type it by hand.', m_inv_self_new_e: 'With the certificate, your details match it exactly.',
+    m_inv_self_pick: 'Lets you choose, among the individual RFCs you already registered, which one is yours.', m_inv_self_pick_e: 'In case you registered it in “My RFCs” before “My RFC” existed.',
+    m_inv_self_pick_back: 'You go back to “My RFC”.', m_inv_self_pick_back_e: 'Nothing changes.', m_inv_self_set: 'Marks that RFC as yours; it asks you to confirm first.', m_inv_self_set_e: 'It moves to “My RFC” and nothing is deleted.',
+    m_inv_self_set_do: 'Confirms that this is your RFC. If you already had another in “My RFC”, it moves to “My RFCs”.', m_inv_self_set_do_e: 'Their expenses and certificate stay where they are.',
+    m_inv_self_off_ask: 'Asks you to confirm removing this RFC from “My RFC”. Nothing is deleted.', m_inv_self_off_ask_e: 'It moves to “My RFCs”.', m_inv_self_off_do: 'Removes it from “My RFC”: it moves to “My RFCs” with its expenses and certificate.', m_inv_self_off_do_e: 'Afterwards you can mark another one as yours.',
 });
 // Nombres del catálogo del SAT (régimen fiscal y uso de la factura). [POR CONFIRMAR con contador] la lista de regímenes que aplica a cada tipo de RFC.
 const CATALOG = {
@@ -411,7 +462,7 @@ window.MiInv = function MiInv(H) {
         queue: { items: [], failed: [] }, syncing: false, syncBlocked: '', seq: 0, csSeq: 0, lastEntity: 0, csf: null,
         sort: 'recent', rules: null, rf: null, wf: null, alerts: null, alertList: null, prefs: null, rulesError: '', alertsError: '', defaultEntityId: null, pickSeq: 0, prevSeq: 0,
         backTo: '', // «Negocios» (2026-12-22): 'bizd' = el gasto o el formulario se abrió desde un negocio y el «‹» regresa a ese negocio
-        host: '', entSum: null, // Mi perfil (Perfil único, 2026-12-20): host 'profile' = las razones sociales se ven dentro de Cuenta › Mi perfil (S.view 'me-pf-ents'); entSum = {active, max} para la lista de Mi perfil
+        host: '', entSum: null, // Mi perfil (Perfil único, 2026-12-20): host 'profile' = las razones sociales se ven dentro de Cuenta › Mi perfil (S.view 'me-pf-ents'); entSum = {active, max, self} para la lista de Mi perfil (active = solo «Mis RFC»; self = «Mi RFC» o null)
     };
     let PF = null; // mi-profile.js (si cargó): Buzón le manda a Mi perfil lo de las razones sociales
     let BIZ = null; // mi-inv-biz.js (si cargó): la pantalla «Negocios»; se arma al final de este archivo
@@ -432,7 +483,7 @@ window.MiInv = function MiInv(H) {
     }
 
     // Repintar tras leer datos en segundo plano: no mientras la persona escribe en un formulario (se perdería el cursor); lo escrito ya está en el estado, así que al cerrar el formulario todo se ve al día
-    const repaint = () => { if ((S.view === 'inv' || (S.view === 'me-pf-ents' && I.host === 'profile')) && !S.modal && I.page !== 'add' && I.page !== 'ent' && I.page !== 'rules' && !(BIZ && BIZ.typing())) H.render(); };
+    const repaint = () => { if ((S.view === 'inv' || ((S.view === 'me-pf-ents' || S.view === 'me-pf-rfc') && I.host === 'profile')) && !S.modal && I.page !== 'add' && I.page !== 'ent' && I.page !== 'rules' && !(BIZ && BIZ.typing())) H.render(); };
 
     // ---- formato ----
     const money = (cents) => { try { return new Intl.NumberFormat(H.locale(), { style: 'currency', currency: 'MXN' }).format(cents / 100); } catch { return `$${centsText(Math.abs(cents))}`; } };
@@ -444,6 +495,13 @@ window.MiInv = function MiInv(H) {
     const entById = (id) => (I.entities || []).find((e) => e.id === id) || null;
     const entLabel = (e) => e.alias || e.name;
     const activeEntities = () => (I.entities || []).filter((e) => !e.archived);
+    // «Mi RFC» (2026-12-22): el RFC propio (a lo más uno, nunca archivado); «Mis RFC» = los demás
+    const selfEnt = () => (I.entities || []).find((e) => e.isSelf && !e.archived) || null;
+    const misEntities = () => activeEntities().filter((e) => !e.isSelf);
+    const selfCandidates = () => (I.entities || []).filter((e) => !e.archived && !e.isSelf && e.kind === 'person');
+    const entsSorted = (list) => list.slice().sort((a, b) => (b.isSelf ? 1 : 0) - (a.isSelf ? 1 : 0)); // «Mi RFC» primero; el orden del resto no cambia
+    const entOptLabel = (e) => `${e.isSelf ? `${T('i_self_tag')} · ` : ''}${entLabel(e)}`;
+    const selfSum = (list) => { const e = (list || []).find((x) => x.isSelf && !x.archived); return e ? { id: e.id, label: e.alias || e.name, rfc: e.rfc } : null; };
     const daysText = (e) => {
         if (e.noLimit && OPEN_STATES.includes(e.state)) return T('i_no_limit'); // pieza 2: plazo «sin límite»: nunca vence
         if (e.daysLeft == null) return '';
@@ -467,7 +525,7 @@ window.MiInv = function MiInv(H) {
     }
     const saveQueue = () => { if (!phoneKey()) return; if (!I.queue.items.length && !I.queue.failed.length) H.store.del(qKey()); else H.store.set(qKey(), JSON.stringify(I.queue)); };
     // para poder capturar sin internet se recuerdan SOLO los nombres de las razones sociales (sin RFC) y la zona horaria
-    function cacheNow() { try { H.store.set(cKey(), JSON.stringify({ entities: activeEntities().map((e) => ({ id: e.id, label: entLabel(e) })) })); } catch { /* sin caché */ } }
+    function cacheNow() { try { H.store.set(cKey(), JSON.stringify({ entities: activeEntities().map((e) => ({ id: e.id, label: entLabel(e), self: !!e.isSelf })) })); } catch { /* sin caché */ } }
     function cached() { try { const c = JSON.parse(H.store.get(cKey(), '') || 'null'); return c && Array.isArray(c.entities) ? c : null; } catch { return null; } }
 
     // ---- datos ----
@@ -483,7 +541,7 @@ window.MiInv = function MiInv(H) {
         I.summary = summary; I.entities = ents.entities; I.list = list; I.defaultEntityId = ents.defaultEntityId || null;
         if (al) I.alerts = { unseen: al.unseen, total: al.total, quiet: al.quiet };
         I.status.limits = { ...(I.status.limits || {}), maxEntities: ents.maxEntities, entities: ents.active };
-        I.entSum = { active: ents.active, max: ents.maxEntities };
+        I.entSum = { active: ents.active, max: ents.maxEntities, self: selfSum(ents.entities) };
         cacheNow();
     }
     async function refresh() {
@@ -493,7 +551,7 @@ window.MiInv = function MiInv(H) {
             let st;
             try { st = await H.api('GET', '/inv/status'); } catch (e) {
                 const c = cached();
-                if (e.code === 'OFFLINE' && c) { I.status = { offlineCache: true, limits: {}, catalogs: {} }; I.entities = c.entities.map((x) => ({ id: x.id, alias: x.label, name: x.label, archived: false, rfc: '', expenseCount: 0 })); return; }
+                if (e.code === 'OFFLINE' && c) { I.status = { offlineCache: true, limits: {}, catalogs: {} }; I.entities = c.entities.map((x) => ({ id: x.id, alias: x.label, name: x.label, archived: false, rfc: '', expenseCount: 0, isSelf: !!x.self })); return; }
                 throw e;
             }
             if (seq !== I.seq) return;
@@ -610,14 +668,17 @@ window.MiInv = function MiInv(H) {
             return `<main class="mi-main">${top}${off}${pendingBox()}${rows ? `<section class="mi-card">${rows}</section>` : ''}${addBtn}</main>`;
         }
         const noEnt = !(I.entities || []).length; const allArchived = !noEnt && !activeEntities().length;
-        const entCard = noEnt || allArchived ? `<section class="mi-card"><h2>${esc(T('i_noent_title'))}</h2><p style="margin:0">${esc(T(noEnt ? 'i_noent_body' : 'i_noent_archived'))}</p>${PF ? `<p class="mi-muted" style="margin:0">${esc(T('i_noent_pf'))}</p>` : ''}<button type="button" class="mi-btn block" data-act="${noEnt ? 'inv-ent-new-first' : 'inv-ents'}">${esc(T(noEnt ? (PF ? 'i_noent_go' : 'i_add_entity') : 'i_ents_btn'))}</button></section>` : '';
+        const noEntBtns = noEnt ? `<button type="button" class="mi-btn block" data-act="inv-self-open">${esc(T('i_door_self'))}</button><button type="button" class="mi-btn ghost block" data-act="inv-ent-new-first">${esc(T('i_door_mis'))}</button>` : `<button type="button" class="mi-btn block" data-act="inv-ents">${esc(T('i_ents_btn'))}</button>`;
+        const entCard = noEnt || allArchived ? `<section class="mi-card"><h2>${esc(T('i_noent_title'))}</h2><p style="margin:0">${esc(T(noEnt ? 'i_noent_body' : 'i_noent_archived'))}</p>${PF ? `<p class="mi-muted" style="margin:0">${esc(T('i_noent_pf'))}</p>` : ''}${noEntBtns}</section>` : '';
+        // «Mi RFC» (2026-12-22): si ya tiene RFC pero ninguno marcado como suyo, una tarjeta chica lo invita a registrarlo
+        const selfAsk = !noEnt && !allArchived && !selfEnt() ? `<section class="mi-card inv-selfask"><h3>${esc(T('i_selfcard_title'))}</h3><p class="mi-muted" style="margin:0">${esc(T('i_selfcard_body'))}</p><button type="button" class="mi-btn small" data-act="inv-self-open">${esc(T('i_selfcard_go'))}</button></section>` : '';
         const chips = `<div class="inv-chips" role="group" aria-label="${esc(T('i_filter_label'))}">${FILTERS.map((f) => `<button type="button" data-act="inv-filter" data-value="${f}" aria-pressed="${I.filter === f}">${esc(T(`i_f_${f}`))}</button>`).join('')}</div>`;
         const sorts = `<div class="inv-chips inv-sort" role="group" aria-label="${esc(T('i_sort_label'))}">${SORTS.map((s) => `<button type="button" data-act="inv-sort" data-value="${s}" aria-pressed="${I.sort === s}">${esc(T(`i_sort_${s}`))}</button>`).join('')}</div>`;
         const queued = I.queue.items.map(queuedRow).join('');
         const list = I.list
             ? (I.list.expenses.length || queued ? I.list.expenses.map(expenseRow).join('') + (I.list.expenses.length < I.list.total ? `<button type="button" class="mi-btn small ghost" data-act="inv-more">${esc(T('i_more'))}</button>` : '') : `<p class="mi-muted" style="margin:0">${esc(T(I.filter === 'all' ? 'i_empty' : 'i_empty_filter'))}</p>`)
             : `<p class="mi-muted" style="margin:0">${esc(T('loading'))}</p>`;
-        return `<main class="mi-main">${top}<p class="mi-muted" style="margin:0">${esc(T('i_scope'))}</p>${off}${pendingBox()}${entCard}${noEnt ? '' : alertsCard()}${noEnt ? '' : summaryCard()}
+        return `<main class="mi-main">${top}<p class="mi-muted" style="margin:0">${esc(T('i_scope'))}</p>${off}${pendingBox()}${entCard}${selfAsk}${noEnt ? '' : alertsCard()}${noEnt ? '' : summaryCard()}
             ${noEnt ? '' : `<section class="mi-card"><h2>${esc(T('i_list_title'))}</h2>${chips}${sorts}${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p>` : ''}${queued}${list}</section>`}
             ${noEnt ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-ents">${esc(T('i_ents_btn'))}</button>${BIZ ? `<button type="button" class="mi-btn ghost block" data-act="inv-biz">${esc(T('biz_btn'))}</button>` : ''}<button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button>`}${addBtn}${dataSection()}</main>`;
     }
@@ -635,14 +696,61 @@ window.MiInv = function MiInv(H) {
         ? `<span class="inv-pill requested" title="${esc(T(e.certSource === 'foto' ? 'i_cs_pill_photo_hint' : 'i_cs_pill_hint'))}">${esc(T('i_cs_pill'))}</span>`
         : `<span class="inv-pill muted" title="${esc(T('i_ent_nocert_hint'))}">${esc(T('i_ent_nocert'))}</span>`);
     function entitiesView() {
-        const list = I.entities || []; const lim = (I.status && I.status.limits) || {}; const full = lim.maxEntities && activeEntities().length >= lim.maxEntities;
+        const list = (I.entities || []).filter((e) => !e.isSelf); const lim = (I.status && I.status.limits) || {}; const mine = misEntities().length; const full = lim.maxEntities && mine >= lim.maxEntities;
         const rows = list.map((e) => `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(entLabel(e))}</b><span>${esc(e.rfc)} · ${esc(T(e.kind === 'company' ? 'i_ent_kind_company' : 'i_ent_kind_person'))}</span>${e.alias ? `<span>${esc(e.name)}</span>` : ''}<span>${esc(e.expenseCount === 1 ? T('i_ent_count_one') : T('i_ent_count', { n: e.expenseCount }))}${e.ruleCount ? ` · ${esc(e.ruleCount === 1 ? T('i_ent_rules_one') : T('i_ent_rules_n', { n: e.ruleCount }))}` : ''}</span>${e.certSource ? `<span class="inv-cs-from">${esc(certLine(e))}</span>` : ''}</div>
             <span class="inv-right">${certPill(e)}${e.archived ? `<span class="inv-pill no_invoice">${esc(T('i_ent_archived'))}</span>` : ''}${!e.archived && e.id === I.defaultEntityId ? `<span class="inv-pill muted">${esc(T('i_ent_default_tag'))}</span>` : ''}</span></div>
             <div class="fin-mov-actions"><button type="button" class="mi-btn small ghost" data-act="inv-ent-edit" data-id="${esc(e.id)}">${esc(T('i_ent_edit'))}</button>${e.archived ? '' : `<button type="button" class="mi-btn small ghost" data-act="inv-cs-add" data-id="${esc(e.id)}">${esc(T(e.certSource ? 'i_cs_update' : 'i_cs_add'))}</button>`}${e.csfCount ? `<button type="button" class="mi-btn small ghost" data-act="inv-csf-hist" data-id="${esc(e.id)}">${esc(T('i_csf_hist_btn', { n: e.csfCount }))}</button>` : ''}<button type="button" class="mi-btn small ghost" data-act="inv-ent-archive" data-id="${esc(e.id)}" data-value="${e.archived ? '0' : '1'}">${esc(T(e.archived ? 'i_ent_unarchive' : 'i_ent_archive'))}</button>${e.expenseCount === 0 ? `<button type="button" class="mi-btn small danger" data-act="inv-ent-del-ask" data-id="${esc(e.id)}">${esc(T('i_ent_delete'))}</button>` : ''}</div></article>`).join('');
         const inPf = I.host === 'profile';
+        const selfNote = `<section class="mi-card inv-selfnote"><p class="mi-muted" style="margin:0">${esc(T('i_ents_self_note'))}</p><button type="button" class="mi-btn small ghost" data-act="inv-self-go">${esc(T('i_ents_self_go'))}</button></section>`;
         return `<main class="mi-main">${inPf ? head('inv-pf-back', pfLabel()) : head('inv-ents-back', T('i_title'))}<h1>${esc(T('i_ents_title'))}</h1>
-            <section class="mi-card">${lim.maxEntities ? `<p class="mi-muted" style="margin:0">${esc(T(full ? 'i_ent_limit_full' : 'i_ent_limit', { n: activeEntities().length, max: lim.maxEntities }))}</p>` : ''}${rows || `<p class="mi-muted" style="margin:0">${esc(T('i_noent_body'))}</p>`}</section>
+            ${selfNote}<section class="mi-card">${lim.maxEntities ? `<p class="mi-muted" style="margin:0">${esc(T(full ? 'i_ent_limit_full' : 'i_ent_limit', { n: mine, max: lim.maxEntities }))}</p>` : ''}${rows || `<p class="mi-muted" style="margin:0">${esc(T('i_ents_empty'))}</p>`}</section>
             ${full ? '' : `<button type="button" class="mi-btn block" data-act="inv-ent-new">${esc(T('i_ent_new'))}</button>`}${inPf ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button>`}</main>`;
+    }
+    // ---- «MI RFC» (2026-12-22): el RFC propio de la persona (persona física, uno solo, con su constancia). Los demás RFC (empresa, familiar…) van en «Mis RFC». ----
+    function selfLoading(inPf, title) { return `<main class="mi-main">${inPf ? head('inv-pf-back', pfLabel()) : head('inv-ents-back', T('i_title'))}<h1>${esc(title)}</h1>${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p><button type="button" class="mi-btn block" data-act="inv-retry">${esc(T('retry'))}</button>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</main>`; }
+    function selfView() {
+        const inPf = I.host === 'profile';
+        if (!I.entities || !I.status) return selfLoading(inPf, T('i_self_title'));
+        const top = `${inPf ? head('inv-pf-back', pfLabel()) : head('inv-ents-back', T('i_title'))}<h1>${esc(T('i_self_title'))}</h1>`;
+        const e = selfEnt(); const cands = selfCandidates();
+        const others = `<section class="mi-card inv-selfnote"><p class="mi-muted" style="margin:0">${esc(T('i_self_others'))}</p><button type="button" class="mi-btn small ghost" data-act="inv-ents-go">${esc(T('i_self_others_go'))}</button></section>`;
+        if (!e) {
+            return `<main class="mi-main">${top}<section class="mi-card inv-self"><h2>${esc(T('i_self_none_title'))}</h2><p style="margin:0">${esc(T('i_self_none_body'))}</p>${PF ? `<p class="mi-muted" style="margin:0">${esc(T('i_noent_pf'))}</p>` : ''}
+                <button type="button" class="mi-btn block" data-act="inv-self-new">${esc(T('i_self_new'))}</button>${cands.length ? `<button type="button" class="mi-btn ghost block" data-act="inv-self-pick">${esc(T('i_self_pick'))}</button>` : ''}</section>${others}</main>`;
+        }
+        return `<main class="mi-main">${top}<section class="mi-card inv-self"><div class="fin-row"><div class="fin-row-body"><b>${esc(entLabel(e))}</b>${e.alias ? `<span>${esc(e.name)}</span>` : ''}<span>${esc(e.rfc)} · ${esc(T('i_ent_kind_person'))}</span></div><span class="inv-right">${certPill(e)}</span></div>
+            <div class="inv-kv">${kv(T('i_ent_regime'), regimeLabel(e.regime))}${kv(T('i_ent_zip'), e.zip)}</div>${e.certSource ? `<p class="mi-muted" style="margin:0">${esc(certLine(e))}</p>` : ''}
+            <div class="fin-mov-actions"><button type="button" class="mi-btn small ghost" data-act="inv-ent-edit" data-id="${esc(e.id)}">${esc(T('i_ent_edit'))}</button><button type="button" class="mi-btn small ghost" data-act="inv-cs-add" data-id="${esc(e.id)}">${esc(T(e.certSource ? 'i_cs_update' : 'i_cs_add'))}</button>${e.csfCount ? `<button type="button" class="mi-btn small ghost" data-act="inv-csf-hist" data-id="${esc(e.id)}">${esc(T('i_csf_hist_btn', { n: e.csfCount }))}</button>` : ''}</div></section>
+            <section class="mi-card inv-selfnote">${cands.length ? `<button type="button" class="mi-btn small ghost" data-act="inv-self-pick">${esc(T('i_self_change'))}</button>` : ''}<button type="button" class="mi-btn small ghost" data-act="inv-self-off-ask" data-id="${esc(e.id)}">${esc(T('i_self_off'))}</button></section>${others}</main>`;
+    }
+    // «Elegir uno que ya tengo» (sugerencia mía): entre los RFC de persona física ya registrados, cuál es el de la persona
+    function selfPickView() {
+        const inPf = I.host === 'profile';
+        if (!I.entities || !I.status) return selfLoading(inPf, T('i_self_pick_title'));
+        const list = selfCandidates();
+        const rows = list.map((e) => `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(entLabel(e))}</b><span>${esc(e.rfc)}</span>${e.alias ? `<span>${esc(e.name)}</span>` : ''}</div></div><div class="fin-mov-actions"><button type="button" class="mi-btn small" data-act="inv-self-set" data-id="${esc(e.id)}">${esc(T('i_self_pick_go'))}</button></div></article>`).join('');
+        return `<main class="mi-main">${head('inv-self-pick-back', T('i_self_title'))}<h1>${esc(T('i_self_pick_title'))}</h1><section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T(list.length ? 'i_self_pick_intro' : 'i_self_pick_empty'))}</p>${rows}</section></main>`;
+    }
+    // marcar uno que ya existe como «Mi RFC» (si ya había otro, el servidor lo pasa a «Mis RFC» solo con replace:true; nada se borra)
+    async function setSelf(id) {
+        S.modal = null; const e = entById(Number(id)); if (!e) { H.render(); return; }
+        const cur = selfEnt(); const replace = !!(cur && cur.id !== e.id);
+        try {
+            await H.api('POST', `/inv/entities/${encodeURIComponent(id)}/self`, { replace });
+            I.csSeq += 1; I.entForm = null; I.page = 'self'; H.toast(T('i_self_set_done'));
+            await reloadData(true); H.render(); window.scrollTo(0, 0);
+            if (I.host === 'profile' && PF && S.view === 'me-pf-rfc') PF.saved('rfc');
+        } catch (x) { if (x && x.code === 'SELF_EXISTS') await reloadData(true); if (bad(x)) return; H.render(); }
+    }
+    async function clearSelf(id) {
+        S.modal = null;
+        try {
+            await H.api('DELETE', `/inv/entities/${encodeURIComponent(id)}/self`);
+            I.page = 'self'; H.toast(T('i_self_off_done')); await reloadData(true); H.render(); window.scrollTo(0, 0);
+        } catch (x) {
+            if (x && x.code === 'TOO_MANY_ENTITIES') { H.toast(T('i_self_off_full', { max: (I.status && I.status.limits && I.status.limits.maxEntities) || 20 })); H.render(); return; }
+            if (!bad(x)) H.render();
+        }
     }
     // ---- REGISTRO de la constancia (2026-12-22): la lectura con TODOS sus datos, el historial de versiones y el detalle de cada una. Se pide al servidor cada vez (no se guarda en el aparato). ----
     const csfSrc = (src) => T(src === 'foto' ? 'i_csf_src_foto' : 'i_csf_src_pdf');
@@ -682,7 +790,7 @@ window.MiInv = function MiInv(H) {
             <span class="inv-right"><span class="inv-pill ${v.source === 'foto' ? 'to_request' : 'requested'}">${esc(csfSrc(v.source))}</span><span class="inv-pill muted">${esc(T(v.hasFile ? 'i_csf_file_yes' : 'i_csf_file_no'))}</span></span></div>
             <div class="fin-mov-actions"><span class="mi-muted">${esc(T('i_csf_regs_n', { n: v.regimesN }))}</span><button type="button" class="mi-btn small ghost" data-act="inv-csf-ver" data-id="${esc(v.id)}">${esc(T('i_csf_open'))}</button></div></article>`).join('');
         const used = ((c.filesUsed || 0) / 1048576).toFixed(1); const max = Math.round((lim.filesBytes || 0) / 1048576);
-        return `<main class="mi-main">${head('inv-csf-back', T('i_ents_btn'))}<h1>${esc(T('i_csf_hist_title'))}</h1>${csfHead(c)}
+        return `<main class="mi-main">${head('inv-csf-back', T((entById(c.entityId) || {}).isSelf ? 'i_self_title' : 'i_ents_btn'))}<h1>${esc(T('i_csf_hist_title'))}</h1>${csfHead(c)}
             <p class="mi-muted" style="margin:0">${esc(T('i_csf_hist_note', { n: lim.versions || 20 }))}</p>
             <section class="mi-card">${body}</section>
             ${max && (c.versions || []).length ? `<p class="mi-muted" style="margin:0">${esc(T('i_csf_files_note', { used, max }))}</p>` : ''}
@@ -731,20 +839,23 @@ window.MiInv = function MiInv(H) {
     }
 
     // step: 'ask' (pide la constancia) · 'reading' (la está leyendo el servidor) · 'form' (los datos). read = lo que leyó el servidor; readId = su clave; certSource = de dónde salieron los datos ya guardados; orig = lo que había antes (para decir qué cambió)
-    const blankEntity = () => ({ id: null, rfc: '', name: '', zip: '', regime: '', cfdiUse: 'G03', alias: '', email: '', error: '', busy: false, step: 'ask', read: null, readId: '', certSource: '', csError: '', diff: null, manual: false, orig: null });
-    const entFormOf = (e, step) => ({ ...blankEntity(), id: e.id, rfc: e.rfc, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse || 'G03', alias: e.alias || '', email: e.email || '', certSource: e.certSource || '', orig: { name: e.name, zip: e.zip, regime: e.regime }, step });
+    const blankEntity = () => ({ id: null, rfc: '', name: '', zip: '', regime: '', cfdiUse: 'G03', alias: '', email: '', error: '', busy: false, step: 'ask', read: null, readId: '', certSource: '', csError: '', diff: null, manual: false, orig: null, self: false });
+    // «Mi RFC» (self): solo persona física (13 caracteres) y se manda isSelf al crearlo; el «‹» y el título dicen «Mi RFC»
+    const entBack = (f) => T(f.self ? 'i_self_title' : 'i_ents_btn');
+    const entNewTitle = (f) => T(f.self ? 'i_self_new_title' : 'i_ent_new');
+    const entFormOf = (e, step) => ({ ...blankEntity(), id: e.id, rfc: e.rfc, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse || 'G03', alias: e.alias || '', email: e.email || '', certSource: e.certSource || '', orig: { name: e.name, zip: e.zip, regime: e.regime }, step, self: !!e.isSelf });
     const regimeLabel = (code) => (code ? `${code} · ${catalogName(code)}` : '');
     function csAskView(f) {
         const upd = !!f.id; const off = offline(); const dis = off ? 'disabled' : '';
         const lower = upd ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-cs-skip">${esc(T(f.read ? 'i_cs_back' : 'i_cs_skip'))}</button>`;
-        return `<main class="mi-main">${head('inv-ent-cancel', T('i_ents_btn'))}<h1>${esc(T(upd ? 'i_cs_update_title' : 'i_ent_new'))}</h1>
+        return `<main class="mi-main">${head('inv-ent-cancel', entBack(f))}<h1>${esc(upd ? T('i_cs_update_title') : entNewTitle(f))}</h1>
             <section class="mi-card inv-cs"><h2>${esc(T(upd ? 'i_cs_update_h' : 'i_cs_title'))}</h2>
                 <p style="margin:0">${esc(T(upd ? 'i_cs_update_why' : 'i_cs_why', { rfc: f.rfc }))}</p><p class="mi-muted" style="margin:0">${esc(T('i_cs_hint'))}</p>
                 ${off ? `<p class="mi-err" role="alert">${esc(T('i_cs_e_offline'))}</p>` : ''}${f.csError && !(off && f.csError === T('i_cs_e_offline')) ? `<p class="mi-err" role="alert">${esc(f.csError)}</p>` : ''}
                 <div class="inv-cs-btns"><button type="button" class="mi-btn block" data-act="inv-cs-pdf" ${dis}>${esc(T('i_cs_pdf'))}</button><button type="button" class="mi-btn ghost block" data-act="inv-cs-photo" ${dis}>${esc(T('i_cs_photo'))}</button><button type="button" class="mi-btn ghost block" data-act="inv-cs-image" ${dis}>${esc(T('i_cs_image'))}</button></div></section>${lower}</main>`;
     }
     function csReadingView(f) {
-        return `<main class="mi-main">${head('inv-cs-cancel', T('i_ents_btn'))}<h1>${esc(T(f.id ? 'i_cs_update_title' : 'i_ent_new'))}</h1>
+        return `<main class="mi-main">${head('inv-cs-cancel', entBack(f))}<h1>${esc(f.id ? T('i_cs_update_title') : entNewTitle(f))}</h1>
             <section class="mi-card inv-cs" role="status" aria-live="polite"><div class="mi-loading"><div class="mi-spin" aria-hidden="true"></div></div><p style="margin:0;text-align:center"><b>${esc(T('i_cs_reading'))}</b></p><p class="mi-muted" style="margin:0;text-align:center">${esc(T('i_cs_reading_wait'))}</p></section>
             <button type="button" class="mi-btn ghost block" data-act="inv-cs-cancel">${esc(T('i_cs_cancel'))}</button></main>`;
     }
@@ -752,7 +863,7 @@ window.MiInv = function MiInv(H) {
         const f = I.entForm;
         if (f.step === 'ask') return csAskView(f);
         if (f.step === 'reading') return csReadingView(f);
-        const kind = rfcKind(f.rfc); const regimes = kind === 'company' ? REGIMES_COMPANY : REGIMES_PERSON;
+        const kind = f.self ? 'person' : rfcKind(f.rfc); const regimes = kind === 'company' ? REGIMES_COMPANY : REGIMES_PERSON;
         const rd = f.read; const pdf = !!(rd && rd.source === 'pdf');
         const okCodes = rd ? (rd.regimes || []).filter((r) => r.known && r.supported).map((r) => r.code) : [];
         // PDF: lo que se leyó con certeza no se puede escribir encima (para no cometer errores); foto: todo se puede corregir y lo dudoso se marca
@@ -780,9 +891,9 @@ window.MiInv = function MiInv(H) {
         } else if (f.id) top = `<button type="button" class="mi-btn small ghost" data-act="inv-cs-again">${esc(T(f.certSource ? 'i_cs_update' : 'i_cs_add'))}</button>`;
         else if (f.manual) top = `<p class="inv-cs-banner" role="status">${esc(T('i_cs_skip_note'))}</p><button type="button" class="mi-btn small ghost" data-act="inv-cs-again">${esc(T('i_cs_try'))}</button>`;
         const rfcLocked = !!f.id || lockedRead('rfc');
-        let rfcNote = `<span class="mi-muted">${esc(T('i_ent_rfc_hint'))}</span>`;
+        let rfcNote = `<span class="mi-muted">${esc(T(f.self ? 'i_self_rfc_hint' : 'i_ent_rfc_hint'))}</span>`;
         if (rd && !f.id) rfcNote = lockedRead('rfc') ? fromTag : `<span class="inv-check">${esc(T(rd.rfc.state === 'falta' ? 'i_cs_missing' : 'i_cs_check'))}</span>`;
-        return `<main class="mi-main">${head('inv-ent-cancel', T('i_ents_btn'))}<h1>${esc(T(f.id ? 'i_ent_edit_title' : 'i_ent_new'))}</h1>
+        return `<main class="mi-main">${head('inv-ent-cancel', entBack(f))}<h1>${esc(f.id ? T(f.self ? 'i_self_edit_title' : 'i_ent_edit_title') : entNewTitle(f))}</h1>
             <form class="mi-card" id="mi-inv-ent-form" novalidate>${top}
                 <div class="mi-field"><label for="mi-inv-f-rfc">${esc(T('i_ent_rfc'))}</label><input id="mi-inv-f-rfc" type="text" data-iff="rfc" maxlength="13" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(f.rfc)}" ${rfcLocked ? 'disabled' : ''}>${rfcNote}</div>
                 <div class="mi-field"><label for="mi-inv-f-name">${esc(T('i_ent_name'))}</label>${locked('name') ? `<textarea id="mi-inv-f-name" class="inv-ro" data-iff="name" rows="${Math.min(4, Math.max(1, Math.ceil(Array.from(f.name).length / 26)))}" readonly aria-readonly="true">${esc(f.name)}</textarea>` : `<input id="mi-inv-f-name" type="text" data-iff="name" maxlength="${NAME_MAX}" autocomplete="off" value="${esc(f.name)}">`}${stateNote('name')}</div>
@@ -792,11 +903,12 @@ window.MiInv = function MiInv(H) {
                 <div class="mi-field"><label for="mi-inv-f-alias">${esc(T('i_ent_alias'))}</label><input id="mi-inv-f-alias" type="text" data-iff="alias" maxlength="${ALIAS_MAX}" autocomplete="off" value="${esc(f.alias)}"></div>
                 <div class="mi-field"><label for="mi-inv-f-email">${esc(T('i_ent_email'))}</label><input id="mi-inv-f-email" type="text" inputmode="email" data-iff="email" maxlength="${EMAIL_MAX}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(f.email)}"></div>
                 ${f.error ? `<p class="mi-err" role="alert">${esc(f.error)}</p>` : ''}
-                <button type="submit" class="mi-btn block" ${f.busy ? 'disabled' : ''}>${esc(T(f.busy ? 'i_saving' : 'i_ent_save'))}</button></form></main>`;
+                <button type="submit" class="mi-btn block" ${f.busy ? 'disabled' : ''}>${esc(T(f.busy ? 'i_saving' : (f.self && !f.id ? 'i_self_save' : 'i_ent_save')))}</button></form></main>`;
     }
     function validateEntity(f) {
         const rfc = f.rfc.trim();
         if (!f.id && (rfc.length < 12 || rfc.length > 13)) return 'i_e_RFC';
+        if (f.self && !f.id && rfc.length !== 13) return 'i_e_SELF_KIND'; // «Mi RFC» es de persona física (13)
         if (!f.name.trim() || Array.from(f.name).length > NAME_MAX || looksLikeCard(f.name)) return 'i_e_NAME';
         if (!/^\d{5}$/.test(f.zip.trim())) return 'i_e_ZIP';
         if (!f.regime) return 'i_e_REGIME';
@@ -810,12 +922,13 @@ window.MiInv = function MiInv(H) {
         f.error = ''; f.busy = true; H.render();
         const body = { name: f.name.trim(), zip: f.zip.trim(), regime: f.regime, cfdiUse: f.cfdiUse, alias: f.alias.trim(), email: f.email.trim(), ...(f.readId ? { constanciaId: f.readId } : {}) };
         try {
-            const saved = f.id ? await H.api('PUT', `/inv/entities/${encodeURIComponent(f.id)}`, body) : await H.api('POST', '/inv/entities', { rfc: f.rfc.trim(), ...body });
+            const saved = f.id ? await H.api('PUT', `/inv/entities/${encodeURIComponent(f.id)}`, body) : await H.api('POST', '/inv/entities', { rfc: f.rfc.trim(), ...body, ...(f.self ? { isSelf: true } : {}) });
             I.csSeq += 1;
-            let msg = T('i_ent_saved');
+            let msg = T(f.self ? 'i_self_saved' : 'i_ent_saved');
             if (saved && saved.csf) { msg = T(saved.csf.already ? 'i_csf_saved_same' : 'i_csf_saved_new'); if (saved.csf.filesTrimmed) msg += ` ${T('i_csf_trimmed')}`; }
-            I.entForm = null; I.page = I.entFrom === 'main' && I.host !== 'profile' ? 'main' : 'ents'; H.toast(msg); H.render(); window.scrollTo(0, 0);
-            if (I.host === 'profile') { reloadData(true).then(() => { if (PF && I.host === 'profile' && S.view === 'me-pf-ents') PF.saved('ents'); }); return; } // dentro de Mi perfil: si Buzón mandó a llenarla, al quedar una activa se regresa a Buzón
+            const toSelf = !!f.self || I.entFrom === 'self'; // «Mi RFC»: se regresa a su pantalla
+            I.entForm = null; I.page = toSelf ? 'self' : (I.entFrom === 'main' && I.host !== 'profile' ? 'main' : 'ents'); H.toast(msg); H.render(); window.scrollTo(0, 0);
+            if (I.host === 'profile') { reloadData(true).then(() => { if (PF && I.host === 'profile' && (S.view === 'me-pf-ents' || S.view === 'me-pf-rfc')) PF.saved(toSelf ? 'rfc' : 'ents'); }); return; } // dentro de Mi perfil: si Buzón mandó a llenarla, al quedar una activa se regresa a Buzón
             reloadData(true);
         } catch (e) {
             if (bad(e, true)) return;
@@ -878,6 +991,7 @@ window.MiInv = function MiInv(H) {
         try {
             const out = await H.api('POST', `/inv/entities/read-constancia${f.id ? `?entity=${encodeURIComponent(f.id)}` : ''}`, body, type);
             if (!alive()) return;
+            if (f.self && !f.id && out && out.rfc && out.rfc.value && out.rfc.value.length === 12) { f.step = 'ask'; f.csError = T('i_self_pm_read'); H.render(); window.scrollTo(0, 0); return; } // es de una empresa: va en «Mis RFC»
             csApply(f, out); H.render(); window.scrollTo(0, 0);
         } catch (e) {
             if (!alive()) return;
@@ -913,7 +1027,7 @@ window.MiInv = function MiInv(H) {
     }
 
     // ---- registrar / editar un gasto ----
-    const defaultEntity = () => { const act = activeEntities(); return act.find((e) => e.id === I.lastEntity) ? I.lastEntity : (act[0] ? act[0].id : 0); };
+    const defaultEntity = () => { const act = activeEntities(); const me = selfEnt(); return act.find((e) => e.id === I.lastEntity) ? I.lastEntity : (me ? me.id : (act[0] ? act[0].id : 0)); }; // sin último usado ni regla: «Mi RFC» primero
     const blankForm = () => ({ id: null, uid: newUid(), entityId: defaultEntity(), merchant: '', folio: '', amount: '', category: 'food', payMethod: 'cash', purchasedOn: localDate(), deadlineOn: '', note: '', error: '', busy: false, dup: null, orig: null, status: 'to_request', viatic: false, cardLast4: '', pick: null, entityTouched: false, preview: null });
     // pieza 2: la razón social que le toca a este gasto según las reglas (el servidor decide; sin internet la persona la elige a mano)
     const viaText = (via, f) => (via === 'category' ? T('i_via_category', { cat: catName(f.category) }) : T(`i_via_${via}`));
@@ -950,7 +1064,7 @@ window.MiInv = function MiInv(H) {
     }
     function expenseFormView() {
         const f = I.form; const invoiced = f.status === 'invoiced'; const entLocked = f.status === 'requested' || invoiced;
-        const ents = I.entities && I.entities.length ? (f.id ? I.entities : activeEntities()) : [];
+        const ents = I.entities && I.entities.length ? entsSorted(f.id ? I.entities : activeEntities()) : [];
         const dup = f.dup ? `<div class="fin-warn" role="alert"><b>${esc(T('i_dup_title'))}</b> ${esc(T('i_dup_text', { merchant: f.dup.merchant || f.merchant, date: dayLabel(f.dup.purchasedOn) }))}<div class="mi-actions"><button type="button" class="mi-btn small" data-act="inv-detail" data-id="${esc(f.dup.id)}">${esc(T('i_dup_open'))}</button></div></div>` : '';
         const dis = invoiced ? 'disabled' : '';
         const pe = f.pick && !f.id && !f.entityTouched ? entById(f.entityId) : null;
@@ -960,7 +1074,7 @@ window.MiInv = function MiInv(H) {
         return `<main class="mi-main">${head('inv-add-back', T(f.id ? 'i_d_back' : 'i_title'))}<h1>${esc(T(f.id ? 'i_exp_edit' : 'i_exp_new'))}</h1>
             <form class="mi-card" id="mi-inv-exp-form" novalidate>
                 ${invoiced ? `<p class="mi-note">${esc(T('i_locked_hint'))}</p>` : ''}
-                <div class="mi-field"><label for="mi-inv-f-entity">${esc(T('i_exp_entity'))}</label><select id="mi-inv-f-entity" data-iff="entityId" ${entLocked ? 'disabled' : ''}>${ents.map((e) => `<option value="${esc(e.id)}" ${e.id === f.entityId ? 'selected' : ''}>${esc(entLabel(e) + (e.rfc ? ` · ${e.rfc}` : ''))}</option>`).join('')}</select>${f.status === 'requested' ? `<span class="mi-muted">${esc(T('i_entity_locked_hint'))}</span>` : ''}${pickNote}</div>
+                <div class="mi-field"><label for="mi-inv-f-entity">${esc(T('i_exp_entity'))}</label><select id="mi-inv-f-entity" data-iff="entityId" ${entLocked ? 'disabled' : ''}>${ents.map((e) => `<option value="${esc(e.id)}" ${e.id === f.entityId ? 'selected' : ''}>${esc(entOptLabel(e) + (e.rfc ? ` · ${e.rfc}` : ''))}</option>`).join('')}</select>${f.status === 'requested' ? `<span class="mi-muted">${esc(T('i_entity_locked_hint'))}</span>` : ''}${pickNote}</div>
                 <div class="mi-field"><label for="mi-inv-f-merchant">${esc(T('i_exp_merchant'))}</label><input id="mi-inv-f-merchant" type="text" data-iff="merchant" maxlength="${MERCHANT_MAX}" autocomplete="off" value="${esc(f.merchant)}" ${dis}></div>
                 <div class="mi-field"><label for="mi-inv-f-folio">${esc(T('i_exp_folio'))}</label><input id="mi-inv-f-folio" type="text" data-iff="folio" maxlength="${FOLIO_MAX}" autocomplete="off" autocapitalize="characters" value="${esc(f.folio)}" ${dis}><span class="mi-muted">${esc(T('i_exp_folio_hint'))}</span></div>
                 <div class="mi-field"><label for="mi-inv-f-amount">${esc(T('i_exp_amount'))}</label><input id="mi-inv-f-amount" class="fin-big" type="text" inputmode="decimal" data-iff="amount" placeholder="$0" autocomplete="off" maxlength="20" value="${esc(f.amount)}" ${dis}></div>
@@ -1251,11 +1365,11 @@ window.MiInv = function MiInv(H) {
         const back = head('inv-rules-back', T('i_rules_back')); const top = `${back}<h1>${esc(T('i_rules_title'))}</h1>`;
         const R = I.rules;
         if (!R) return `<main class="mi-main">${top}${I.rulesError ? `<p class="mi-err" role="alert">${esc(I.rulesError)}</p><button type="button" class="mi-btn block" data-act="inv-rules">${esc(T('retry'))}</button>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</main>`;
-        const act = activeEntities(); const rf = I.rf || blankRuleForm(); const wf = I.wf || blankWindowForm();
-        const entOpts = (current) => act.map((e) => `<option value="${esc(e.id)}" ${e.id === current ? 'selected' : ''}>${esc(entLabel(e))}</option>`).join('');
+        const act = entsSorted(activeEntities()); const rf = I.rf || blankRuleForm(); const wf = I.wf || blankWindowForm();
+        const entOpts = (current) => act.map((e) => `<option value="${esc(e.id)}" ${e.id === current ? 'selected' : ''}>${esc(entOptLabel(e))}</option>`).join('');
         const sorted = R.rules.slice().sort((a, b) => (RULE_PRIO[a.kind] - RULE_PRIO[b.kind]) || (a.id - b.id));
         const prio = `<section class="mi-card"><h2>${esc(T('i_prio_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('i_prio_hint'))}</p><ol class="inv-prio">${[1, 2, 3, 4].map((n) => `<li>${esc(T(`i_prio_${n}`))}</li>`).join('')}</ol>
-            <div class="mi-field"><label for="mi-inv-f-default">${esc(T('i_def_label'))}</label><select id="mi-inv-f-default" data-iff="pf.default"><option value="">${esc(T('i_def_none'))}</option>${act.map((e) => `<option value="${esc(e.id)}" ${e.id === R.prefs.defaultEntityId ? 'selected' : ''}>${esc(entLabel(e))}</option>`).join('')}</select></div></section>`;
+            <div class="mi-field"><label for="mi-inv-f-default">${esc(T('i_def_label'))}</label><select id="mi-inv-f-default" data-iff="pf.default"><option value="">${esc(T('i_def_none'))}</option>${act.map((e) => `<option value="${esc(e.id)}" ${e.id === R.prefs.defaultEntityId ? 'selected' : ''}>${esc(entOptLabel(e))}</option>`).join('')}</select></div></section>`;
         const rows = sorted.map((r) => `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(ruleLabel(r))}</b><span>${esc(T('i_rule_prio', { n: RULE_PRIO[r.kind] }))}${r.enabled ? '' : ` · ${esc(T('i_rule_off_tag'))}`}</span></div></div>
             <div class="fin-mov-actions"><button type="button" class="mi-btn small ghost" data-act="inv-rule-toggle" data-id="${esc(r.id)}" data-value="${r.enabled ? '0' : '1'}">${esc(T(r.enabled ? 'i_rule_turn_off' : 'i_rule_turn_on'))}</button><button type="button" class="mi-btn small danger" data-act="inv-rule-del" data-id="${esc(r.id)}">${esc(T('i_rule_del'))}</button></div></article>`).join('');
         const ruleFull = R.rules.length >= R.max;
@@ -1365,6 +1479,12 @@ window.MiInv = function MiInv(H) {
         if (m.type === 'inv-entdel') return ask(T('i_ent_delete_ask'), 'inv-ent-del-do', T('i_ent_delete'), m.id);
         if (m.type === 'inv-rm') return ask(T('i_rm_ask'), 'inv-rm-do', T('i_a_rm_invoice'), m.id);
         if (m.type === 'inv-entarch') return ask(T(m.n && m.isDef ? 'i_arch_ask_both' : m.n ? 'i_arch_ask_rules' : 'i_arch_ask_default', { n: m.n }), 'inv-ent-arch-do', T('i_arch_do'), m.id);
+        if (m.type === 'inv-self-set') { // «Este es mi RFC»: confirmar (si ya había otro, se dice que pasa a «Mis RFC»)
+            const e = entById(Number(m.id)); if (!e) return ''; const cur = selfEnt();
+            const body = cur && cur.id !== e.id ? T('i_self_set_replace', { old: `${entLabel(cur)} · ${cur.rfc}`, name: entLabel(e), rfc: e.rfc }) : T('i_self_set_ask', { name: entLabel(e), rfc: e.rfc });
+            return shell(`<h2>${esc(T('i_self_set_title'))}</h2><p class="mi-muted" style="margin:0">${esc(body)}</p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn" data-act="inv-self-set-do" data-id="${esc(e.id)}">${esc(T('i_self_set_yes'))}</button></div>`);
+        }
+        if (m.type === 'inv-self-off') { const e = entById(Number(m.id)); if (!e) return ''; return shell(`<h2>${esc(T('i_self_off_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('i_self_off_ask', { name: entLabel(e) }))}</p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn" data-act="inv-self-off-do" data-id="${esc(e.id)}">${esc(T('i_self_off_yes'))}</button></div>`); }
         if (m.type === 'inv-queue') return ask(T('i_pending_ask'), 'inv-queue-discard-do', T('i_pending_discard'), '');
         if (m.type === 'inv-logout') return shell(`<h2>${esc(T('i_logout_title', { n: m.n }))}</h2><p class="mi-muted" style="margin:0">${esc(T('i_logout_body'))}</p><div class="row"><button type="button" class="mi-btn" data-act="modal-close">${esc(T('i_logout_cancel'))}</button><button type="button" class="mi-btn danger" data-act="inv-logout-do">${esc(T('i_logout_yes'))}</button></div>`);
         if (m.type === 'inv-mail-revoke') { const ex = I.detail && I.detail.expense; const en = ex ? entById(ex.entityId) : null; return ask(T('i_mail_revoke_ask', { entity: en ? entLabel(en) : '' }), 'inv-mail-revoke-do', T('i_mail_revoke'), ''); }
@@ -1390,22 +1510,27 @@ window.MiInv = function MiInv(H) {
     // Lee (en voz baja) cuántas razones sociales activas tiene, para la lista de Mi perfil
     async function entSummaryLoad() {
         if (!visible()) return;
-        try { const ents = await H.api('GET', '/inv/entities'); I.entSum = { active: ents.active, max: ents.maxEntities }; } catch (e) { if (e && e.code === 'INV_OFF') { bad(e, true); return; } }
+        try { const ents = await H.api('GET', '/inv/entities'); I.entSum = { active: ents.active, max: ents.maxEntities, self: selfSum(ents.entities) }; } catch (e) { if (e && e.code === 'INV_OFF') { bad(e, true); return; } }
         if (S.view === 'me-profile') H.render();
     }
-    function pfOpen(newForm) {
+    // which = 'rfc' abre «Mi RFC» (me-pf-rfc); si no, «Mis RFC» (me-pf-ents)
+    function pfOpen(newForm, which) {
+        const rfc = which === 'rfc';
         I.host = 'profile'; I.error = ''; I.form = null; I.detail = null; I.up = null;
-        I.entForm = newForm ? blankEntity() : null; I.entFrom = 'ents'; I.page = newForm ? 'ent' : 'ents';
-        S.tab = 'me'; S.view = 'me-pf-ents'; S.secOpen = false; S.modal = null;
+        I.entForm = newForm ? { ...blankEntity(), self: rfc } : null; I.entFrom = rfc ? 'self' : 'ents'; I.page = newForm ? 'ent' : (rfc ? 'self' : 'ents');
+        S.tab = 'me'; S.view = rfc ? 'me-pf-rfc' : 'me-pf-ents'; S.secOpen = false; S.modal = null;
         loadQueue(); H.render(); window.scrollTo(0, 0);
         return I.status && !I.status.offlineCache ? reloadData(true) : refresh();
     }
     function pfView() {
         if (I.page === 'ent' && I.entForm) return entityFormView();
         if (I.page === 'csf' && I.csf) return csfView();
+        const mine = I.page === 'self' || I.page === 'selfpick'; // «Mi RFC»
         if (!I.entities || !I.status) {
-            return `<main class="mi-main">${head('inv-pf-back', pfLabel())}<h1>${esc(T('i_ents_title'))}</h1>${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p><button type="button" class="mi-btn block" data-act="inv-retry">${esc(T('retry'))}</button>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</main>`;
+            return `<main class="mi-main">${head('inv-pf-back', pfLabel())}<h1>${esc(T(mine ? 'i_self_title' : 'i_ents_title'))}</h1>${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p><button type="button" class="mi-btn block" data-act="inv-retry">${esc(T('retry'))}</button>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</main>`;
         }
+        if (I.page === 'self') return selfView();
+        if (I.page === 'selfpick') return selfPickView();
         return entitiesView();
     }
 
@@ -1415,6 +1540,8 @@ window.MiInv = function MiInv(H) {
         if (I.page === 'add' && I.form) return expenseFormView();
         if (I.page === 'ent' && I.entForm) return entityFormView();
         if (I.page === 'csf' && I.csf) return csfView();
+        if (I.page === 'self') return selfView();
+        if (I.page === 'selfpick') return selfPickView();
         if (I.page === 'ents') return entitiesView();
         if (I.page === 'rules') return rulesView();
         if (I.page === 'alerts') return alertsView();
@@ -1455,12 +1582,23 @@ window.MiInv = function MiInv(H) {
             case 'inv-pf-back': I.csSeq += 1; I.host = ''; I.entForm = null; I.page = 'main'; if (PF) PF.leave(); window.scrollTo(0, 0); break;
             case 'inv-main': { const was = I.page; I.backTo = ''; I.detail = null; I.up = null; I.form = null; I.entForm = null; I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); if (was === 'alerts') H.reloadMe(); break; } // «Facturas» de la barra de abajo
             case 'inv-ents-back': I.page = 'main'; H.render(); window.scrollTo(0, 0); break;
+            // «Mi RFC» (2026-12-22): el propio de la persona; «Mis RFC» = los demás
+            case 'inv-self-open': if (PF && PF.openPart('rfc', 'inv')) break; I.entForm = null; I.page = 'self'; H.render(); window.scrollTo(0, 0); break;
+            case 'inv-self-go': if (I.host === 'profile' && PF && PF.openPart('rfc', '', { keepBack: true })) break; I.entForm = null; I.page = 'self'; H.render(); window.scrollTo(0, 0); break;
+            case 'inv-ents-go': if (I.host === 'profile' && PF && PF.openPart('ents', '', { keepBack: true })) break; I.entForm = null; I.page = 'ents'; H.render(); window.scrollTo(0, 0); break;
+            case 'inv-self-new': I.csSeq += 1; I.entForm = { ...blankEntity(), self: true }; I.entFrom = 'self'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); break;
+            case 'inv-self-pick': I.page = 'selfpick'; H.render(); window.scrollTo(0, 0); break;
+            case 'inv-self-pick-back': I.page = 'self'; H.render(); window.scrollTo(0, 0); break;
+            case 'inv-self-set': S.modal = { type: 'inv-self-set', id }; H.render(); break;
+            case 'inv-self-set-do': await setSelf(id); break;
+            case 'inv-self-off-ask': S.modal = { type: 'inv-self-off', id }; H.render(); break;
+            case 'inv-self-off-do': await clearSelf(id); break;
             case 'inv-ent-new': case 'inv-ent-new-first': if (act === 'inv-ent-new-first' && PF && PF.openPart('ents', 'inv', { newForm: true })) break; I.csSeq += 1; I.entForm = blankEntity(); I.entFrom = act === 'inv-ent-new-first' ? 'main' : 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); break;
-            case 'inv-ent-edit': { const e = entById(Number(id)); if (e) { I.csSeq += 1; I.entForm = entFormOf(e, 'form'); I.entFrom = 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); } break; }
-            case 'inv-ent-cancel': I.csSeq += 1; I.entForm = null; I.page = I.entFrom === 'main' ? 'main' : 'ents'; H.render(); break;
-            case 'inv-cs-add': { const e = entById(Number(id)); if (e) { I.csSeq += 1; I.entForm = entFormOf(e, 'ask'); I.entFrom = 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); } break; }
+            case 'inv-ent-edit': { const e = entById(Number(id)); if (e) { I.csSeq += 1; I.entForm = entFormOf(e, 'form'); I.entFrom = e.isSelf ? 'self' : 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); } break; }
+            case 'inv-ent-cancel': I.csSeq += 1; I.entForm = null; I.page = I.entFrom === 'main' ? 'main' : (I.entFrom === 'self' ? 'self' : 'ents'); H.render(); break;
+            case 'inv-cs-add': { const e = entById(Number(id)); if (e) { I.csSeq += 1; I.entForm = entFormOf(e, 'ask'); I.entFrom = e.isSelf ? 'self' : 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); } break; }
             case 'inv-csf-hist': await csfOpen(id); break;
-            case 'inv-csf-back': I.csf = null; I.page = 'ents'; H.render(); window.scrollTo(0, 0); reloadData(true); break;
+            case 'inv-csf-back': { const back = I.csf && (entById(I.csf.entityId) || {}).isSelf ? 'self' : 'ents'; I.csf = null; I.page = back; H.render(); window.scrollTo(0, 0); reloadData(true); break; }
             case 'inv-csf-ver': await csfVerOpen(id); break;
             case 'inv-csf-ver-back': if (I.csf) { I.csf.verId = 0; I.csf.ver = null; I.csf.verror = ''; H.render(); window.scrollTo(0, 0); } break;
             case 'inv-csf-file': await csfFile(); break;
@@ -1567,7 +1705,7 @@ window.MiInv = function MiInv(H) {
             if (ff0 === 'deadlineOn') H.render();
         }
         if (el.dataset && el.dataset.iff === 'rfc' && I.entForm && I.page === 'ent') {
-            const regimes = rfcKind(I.entForm.rfc) === 'company' ? REGIMES_COMPANY : REGIMES_PERSON;
+            const regimes = !I.entForm.self && rfcKind(I.entForm.rfc) === 'company' ? REGIMES_COMPANY : REGIMES_PERSON;
             if (I.entForm.regime && !regimes.includes(I.entForm.regime)) I.entForm.regime = '';
             H.render();
         }

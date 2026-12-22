@@ -116,7 +116,11 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     addColumn('ec_inv_entities', 'cert_source', "TEXT NOT NULL DEFAULT ''");
     addColumn('ec_inv_entities', 'cert_read_at', "TEXT NOT NULL DEFAULT ''");
     addColumn('ec_inv_entities', 'cert_issued_on', "TEXT NOT NULL DEFAULT ''");
+    // «MI RFC» (2026-12-22, Daniel: «Mi RFC» y «Mis RFC»): is_self = 1 marca el RFC PROPIO de la persona (persona física); solo puede haber UNO por persona (índice único parcial). Todos los demás son «Mis RFC».
+    // El tope de RFC activos (por omisión 20) cuenta solo a «Mis RFC»: el propio no cuenta. Archivar el propio le quita la marca (así se puede registrar otro).
+    addColumn('ec_inv_entities', 'is_self', 'INTEGER NOT NULL DEFAULT 0');
     db.exec(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_ec_inv_entities_self ON ec_inv_entities(person_id) WHERE is_self = 1;
         DROP INDEX IF EXISTS idx_ec_inv_expenses_uuid;
         CREATE UNIQUE INDEX IF NOT EXISTS idx_ec_inv_entities_rfc_idx ON ec_inv_entities(person_id, rfc_idx) WHERE rfc_idx <> '';
         CREATE UNIQUE INDEX IF NOT EXISTS idx_ec_inv_expenses_uuid_idx ON ec_inv_expenses(person_id, uuid_idx) WHERE uuid_idx <> '';
@@ -164,11 +168,13 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     const mapEntity = (r) => (r ? {
         expenseCount: r.expense_count || 0, id: r.id, rfc: unseal(E, 'rfc', r.id, r.rfc), kind: r.kind, name: unseal(E, 'name', r.id, r.name), zip: unseal(E, 'zip', r.id, r.zip), regime: r.regime, cfdiUse: r.cfdi_use, alias: unseal(E, 'alias', r.id, r.alias), email: unseal(E, 'email', r.id, r.email),
         archived: !!r.archived_at, archivedAt: r.archived_at || '', createdAt: r.created_at, updatedAt: r.updated_at || '', certSource: r.cert_source || '', certReadAt: r.cert_read_at || '', certIssuedOn: r.cert_issued_on || '',
+        isSelf: !!r.is_self,
     } : null);
     const SELECT_ENTITY = 'SELECT *, (SELECT COUNT(*) FROM ec_inv_expenses x WHERE x.entity_id = ec_inv_entities.id) AS expense_count FROM ec_inv_entities';
     const getEntity = (personId, id) => mapEntity(db.prepare(`${SELECT_ENTITY} WHERE person_id = ? AND id = ?`).get(pid(personId), Number(id) || 0));
     const listEntities = (personId, { archived = false } = {}) => db.prepare(`${SELECT_ENTITY} WHERE person_id = ?${archived ? '' : ' AND archived_at IS NULL'} ORDER BY archived_at IS NOT NULL, id`).all(pid(personId)).map(mapEntity);
-    const countActiveEntities = (personId) => db.prepare('SELECT COUNT(*) AS n FROM ec_inv_entities WHERE person_id = ? AND archived_at IS NULL').get(pid(personId)).n;
+    // el tope es de «Mis RFC»: el RFC propio («Mi RFC», is_self = 1) no cuenta
+    const countActiveEntities = (personId) => db.prepare('SELECT COUNT(*) AS n FROM ec_inv_entities WHERE person_id = ? AND archived_at IS NULL AND is_self = 0').get(pid(personId)).n;
     const entityExpenseCount = (personId, id) => db.prepare('SELECT COUNT(*) AS n FROM ec_inv_expenses WHERE person_id = ? AND entity_id = ?').get(pid(personId), Number(id) || 0).n;
     // Cifrado: la fila se crea con los campos vacíos y, ya con su id (que va en el AAD), se sellan; todo en UNA transacción
     const sealEntity = (id, f) => db.prepare('UPDATE ec_inv_entities SET rfc = ?, name = ?, zip = ?, alias = ?, email = ? WHERE id = ?')
@@ -176,10 +182,13 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     const createEntity = (personId, f) => db.transaction(() => {
         const rfcIdx = blind(personId, 'rfc', f.rfc);
         if (db.prepare('SELECT 1 FROM ec_inv_entities WHERE person_id = ? AND rfc_idx = ?').get(pid(personId), rfcIdx)) return { error: 'RFC_TAKEN' };
-        if (countActiveEntities(personId) >= getLimits().maxEntities) return { error: 'TOO_MANY_ENTITIES' };
+        const wantSelf = !!f.isSelf; // «Mi RFC»: solo persona física y solo uno por persona; no cuenta para el tope de «Mis RFC»
+        if (wantSelf && f.kind !== 'person') return { error: 'SELF_KIND' };
+        if (wantSelf) { const cur = db.prepare('SELECT id FROM ec_inv_entities WHERE person_id = ? AND is_self = 1').get(pid(personId)); if (cur) return { error: 'SELF_EXISTS', currentId: cur.id }; }
+        else if (countActiveEntities(personId) >= getLimits().maxEntities) return { error: 'TOO_MANY_ENTITIES' };
         const cert = f.cert || { source: '', readAt: '', issuedOn: '' };
-        const id = db.prepare("INSERT INTO ec_inv_entities (person_id, rfc, rfc_idx, kind, name, zip, regime, cfdi_use, alias, email, created_at, cert_source, cert_read_at, cert_issued_on) VALUES (?, '', ?, ?, '', '', ?, ?, '', '', ?, ?, ?, ?)")
-            .run(pid(personId), rfcIdx, f.kind, f.regime, f.cfdiUse, nowIso(), cert.source || '', cert.readAt || '', cert.issuedOn || '').lastInsertRowid;
+        const id = db.prepare("INSERT INTO ec_inv_entities (person_id, rfc, rfc_idx, kind, name, zip, regime, cfdi_use, alias, email, created_at, cert_source, cert_read_at, cert_issued_on, is_self) VALUES (?, '', ?, ?, '', '', ?, ?, '', '', ?, ?, ?, ?, ?)")
+            .run(pid(personId), rfcIdx, f.kind, f.regime, f.cfdiUse, nowIso(), cert.source || '', cert.readAt || '', cert.issuedOn || '', wantSelf ? 1 : 0).lastInsertRowid;
         sealEntity(id, f);
         return { entity: getEntity(personId, id) };
     })();
@@ -197,7 +206,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         const cur = getEntity(personId, id);
         if (!cur) return { error: 'NOT_FOUND' };
         if (!archived && cur.archived && countActiveEntities(personId) >= getLimits().maxEntities) return { error: 'TOO_MANY_ENTITIES' };
-        db.prepare('UPDATE ec_inv_entities SET archived_at = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(archived ? (cur.archivedAt || nowIso()) : null, nowIso(), pid(personId), cur.id);
+        db.prepare('UPDATE ec_inv_entities SET archived_at = ?, updated_at = ?, is_self = CASE WHEN ? = 1 THEN 0 ELSE is_self END WHERE person_id = ? AND id = ?').run(archived ? (cur.archivedAt || nowIso()) : null, nowIso(), archived ? 1 : 0, pid(personId), cur.id); // archivar el RFC propio le quita la marca «Mi RFC»
         // pieza 2: una razón social archivada no deja reglas colgadas (se quitan y se avisa cuántas) ni queda como la predeterminada
         const dropped = archived ? extras.dropForEntity(personId, cur.id) : { rules: 0, wasDefault: false };
         return { entity: getEntity(personId, cur.id), rulesRemoved: dropped.rules, wasDefault: dropped.wasDefault };
@@ -495,6 +504,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     })();
     // NEGOCIOS (los lugares de compra y lo que la persona guarda de cada uno, 2026-12-22): su tabla y sus consultas viven en endInvoicesBizDb.js
     bizX = require('./endInvoicesBizDb')(db, { iv, extras, getExpense, nowIso, pid, seal, unseal, blind });
+    // «MI RFC» (2026-12-22): marcar, cambiar o quitar el RFC propio de la persona (endInvoicesSelfDb.js; la columna is_self se crea arriba)
+    const selfX = require('./endInvoicesSelfDb')(db, { getEntity, countActiveEntities, getLimits, nowIso, pid });
     // CIFRADO: al arrancar, vuelve a cifrar lo que estaba en claro o con una llave vieja (idempotente) y deja el estado para la pantalla de SaaS
     const crypt = require('./endInvoicesCrypto')(db, { fc, AAD });
     crypt.boot();
@@ -504,6 +515,6 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         listEvents, attachInvoice, setPdf, removePdf, removeInvoice, getFile, storageUsed, listExpenses, summary, dataCounts, allExpenses, allFiles, aggregate, deleteAll,
         cryptoState: fc.state, cryptoReady: fc.ready, cryptoStatus: crypt.status,
         createEntityWithConstancia, updateEntityWithConstancia,
-        ...extras, ...mailX, ...csfX, ...bizX,
+        ...extras, ...mailX, ...csfX, ...bizX, ...selfX,
     };
 };

@@ -137,6 +137,12 @@ function readEntity(input, { partial = false, existing = null } = {}) {
         out.email = email;
     } else if (!partial) out.email = '';
     // un cambio de régimen puede quedar fuera de lo que permite el tipo de RFC: ya se revisó arriba con el tipo de la razón
+    // «Mi RFC» (2026-12-22): al CREAR se puede marcar como el propio de la persona (isSelf: true); solo una persona física. Marcar o quitar la marca de uno ya creado tiene sus propias rutas (endInvoicesSelfRoutes.js)
+    if (!partial && b.isSelf !== undefined && b.isSelf !== null) {
+        if (typeof b.isSelf !== 'boolean') return { code: 'SELF_FLAG' };
+        if (b.isSelf && kind !== 'person') return { code: 'SELF_KIND' };
+        if (b.isSelf) out.isSelf = true;
+    }
     return { fields: out };
 }
 

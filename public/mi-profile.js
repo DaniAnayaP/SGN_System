@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------------
 // «Mi cartera de servicios» · MI PERFIL (Perfil único, Daniel 2026-12-20), dentro de la página /mi (App 2, «Umbral»). Este archivo NO hace nada al cargarse: solo define `window.MiProfile`; mi-app.js
 // lo arma con lo que necesita (su estado, sus textos, el acceso a la API y el pintado). Si el archivo no cargó, Cuenta › «Editar perfil» sigue como siempre (foto, nombre, apodo y saludo).
-//   · Cuenta › «Mi perfil» es UNA lista de partes con «n de m partes»: Foto y nombre · Sobre mí · Perfil de inversionista · Mis razones sociales · Celular verificado. Cada parte dice «Lo usa: …» y si está Lista o Falta.
-//   · El perfil de inversionista y las razones sociales se llenan SOLO aquí (Daniel: «solo en mi perfil»): Inversiones y Facturas, si falta algo, mandan a Mi perfil y, al terminar, regresan. Sus datos y rutas
+//   · Cuenta › «Mi perfil» es UNA lista de partes con «n de m partes»: Foto y nombre · Sobre mí · Perfil de inversionista · Mi RFC · Mis RFC · Celular verificado. Cada parte dice «Lo usa: …» y si está Lista o Falta.
+//   · El perfil de inversionista y los RFC («Mi RFC» = el propio, persona física, uno solo; «Mis RFC» = los demás: empresa, familiar…) se llenan SOLO aquí (Daniel: «solo en mi perfil»): Inversiones y Facturas, si falta algo, mandan a Mi perfil y, al terminar, regresan. Sus datos y rutas
 //     NO cambian (mi-opp.js y mi-inv.js los siguen leyendo y guardando igual; aquí solo se reubica su pantalla). El celular verificado se queda en Cuenta › Seguridad: aquí solo se ve si está listo.
 //   · «Sobre mí» (nuevo): fecha de nacimiento, etapa de vida, ocupación, ciudad y estado y gustos, TODO opcional y solo de la persona (ningún negocio lo ve), para un sistema de recomendaciones que TODAVÍA NO EXISTE:
 //     hoy solo se captura. El interruptor «Usar mi perfil para recomendarme cosas» viene APAGADO. Se descarga y se borra desde Cuenta › Almacenamiento y datos, y se borra con la cuenta.
@@ -20,7 +20,8 @@ const TXT = {
         pf_basic: 'Foto y nombre', pf_basic_none: 'Tu nombre, tu foto y cómo te saluda la app',
         pf_about: 'Sobre mí', pf_about_none: 'Cuéntanos de ti (todo es opcional)',
         pf_invest: 'Perfil de inversionista', pf_invest_none: 'Tres preguntas; solo tú ves tus respuestas',
-        pf_ents: 'Mis razones sociales', pf_ents_none: 'Aún no registras ninguna', pf_ents_sum: '{n} de {max} activas', pf_ents_sum_one: '{n} activa',
+        pf_ents: 'Mis RFC', pf_ents_none: 'Aún no registras ninguno', pf_ents_sum: '{n} de {max} activos', pf_ents_sum_one: '{n} activo',
+        pf_rfc: 'Mi RFC', pf_rfc_none: 'Aún no lo registras', pf_opt: 'Opcional',
         pf_phone: 'Celular verificado', pf_phone_yes: 'Tu celular está verificado', pf_phone_no: 'Verifica tu celular con un código',
         pf_priv: 'Solo tú ves tus respuestas. Los negocios siguen viendo únicamente tu nombre real y tu celular.',
         pf_back: 'Mi perfil', pf_back_inv: 'Facturas', pf_back_opp: 'Inversiones', pf_back_tips: 'Consejos', pf_load_err: 'No pudimos cargar esta parte de tu perfil. Intenta de nuevo.',
@@ -63,7 +64,8 @@ const TXT = {
         pf_basic: 'Photo and name', pf_basic_none: 'Your name, your photo and how the app greets you',
         pf_about: 'About me', pf_about_none: 'Tell us about you (all optional)',
         pf_invest: 'Investor profile', pf_invest_none: 'Three questions; only you see your answers',
-        pf_ents: 'My tax profiles', pf_ents_none: 'You have not registered any yet', pf_ents_sum: '{n} of {max} active', pf_ents_sum_one: '{n} active',
+        pf_ents: 'My RFCs', pf_ents_none: 'You have not registered any yet', pf_ents_sum: '{n} of {max} active', pf_ents_sum_one: '{n} active',
+        pf_rfc: 'My RFC', pf_rfc_none: 'You have not registered it yet', pf_opt: 'Optional',
         pf_phone: 'Verified mobile number', pf_phone_yes: 'Your mobile number is verified', pf_phone_no: 'Verify your mobile number with a code',
         pf_priv: 'Only you see your answers. Businesses still see only your real name and your mobile number.',
         pf_back: 'My profile', pf_back_inv: 'Facturas', pf_back_opp: 'Inversiones', pf_back_tips: 'Consejos', pf_load_err: 'We could not load this part of your profile. Try again.',
@@ -111,6 +113,7 @@ const IC = {
     check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
     chev: svg('<path d="M9 6l6 6-6 6"/>'),
     lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+    idcard: svg('<rect x="3" y="5" width="18" height="14" rx="2.2"/><circle cx="9" cy="11" r="2.1"/><path d="M5.8 16.2a3.4 3.4 0 0 1 6.4 0M14.5 10h3.5M14.5 13.5h2.5"/>'),
 };
 const DEFAULT_TASTES = ['food', 'cooking', 'music', 'movies', 'reading', 'sports', 'travel', 'nature', 'pets', 'tech', 'games', 'art', 'fashion', 'cars', 'home', 'finance', 'startups', 'wellness', 'family'];
 const DEFAULT_STAGES = ['single', 'couple', 'married', 'kids', 'retired', 'other'];
@@ -141,20 +144,22 @@ window.MiProfile = function MiProfile(H) {
         if (m.opp && m.opp.visible()) { const has = m.opp.hasProfile(); list.push({ id: 'invest', icon: 'invest', title: T('pf_invest'), sum: has ? m.opp.profileName() : T('pf_invest_none'), uses: T('pf_use_invest'), ok: has }); }
         if (m.inv && m.inv.visible()) {
             const s = m.inv.entSummary();
-            list.push({ id: 'ents', icon: 'receipt', title: T('pf_ents'), sum: s ? (s.active ? (s.max ? T('pf_ents_sum', { n: s.active, max: s.max }) : T('pf_ents_sum_one', { n: s.active })) : T('pf_ents_none')) : T('pf_ents_none'), uses: T('pf_use_ents'), ok: s ? s.active > 0 : null });
+            // «Mi RFC» (el propio, persona física) cuenta para el avance; «Mis RFC» (los demás) es opcional y NO cuenta (count: false)
+            list.push({ id: 'rfc', icon: 'idcard', title: T('pf_rfc'), sum: s && s.self ? `${s.self.label} · ${s.self.rfc}` : T('pf_rfc_none'), uses: T('pf_use_ents'), ok: s ? !!s.self : null });
+            list.push({ id: 'ents', icon: 'receipt', title: T('pf_ents'), sum: s ? (s.active ? (s.max ? T('pf_ents_sum', { n: s.active, max: s.max }) : T('pf_ents_sum_one', { n: s.active })) : T('pf_ents_none')) : T('pf_ents_none'), uses: T('pf_use_ents'), ok: s ? (s.active > 0 ? true : 'opt') : null, count: false });
         }
         const v = S.me && S.me.verify;
         if (v && v.enabled) list.push({ id: 'phone', icon: 'phone', title: T('pf_phone'), sum: v.verified ? T('pf_phone_yes') : T('pf_phone_no'), uses: T('pf_use_phone'), ok: !!v.verified });
         return list;
     }
-    const pill = (ok) => (ok === null ? `<span class="pf-st" aria-hidden="true">${esc(T('pf_load'))}</span>` : ok ? `<span class="pf-st ok"><i aria-hidden="true">${IC.check}</i>${esc(T('pf_ok'))}</span>` : `<span class="pf-st miss">${esc(T('pf_miss'))}</span>`);
+    const pill = (ok) => (ok === null ? `<span class="pf-st" aria-hidden="true">${esc(T('pf_load'))}</span>` : ok === 'opt' ? `<span class="pf-st">${esc(T('pf_opt'))}</span>` : ok ? `<span class="pf-st ok"><i aria-hidden="true">${IC.check}</i>${esc(T('pf_ok'))}</span>` : `<span class="pf-st miss">${esc(T('pf_miss'))}</span>`);
     function partRow(x) {
         return `<button type="button" class="mi-wr pf-part" data-act="pf-open" data-part="${x.id}"><i class="mi-wi" aria-hidden="true">${IC[x.icon]}</i><span class="mi-wt"><b>${esc(x.title)}</b><small>${esc(x.sum)}</small><small class="pf-use">${esc(T('pf_uses', { x: x.uses }))}</small></span>${pill(x.ok)}<i class="mi-chv" aria-hidden="true">${IC.chev}</i></button>`;
     }
     // La lista de Mi perfil (Cuenta › Mi perfil)
     function overview() {
-        const list = parts(); const done = list.filter((x) => x.ok === true).length; const pct = Math.round((done / list.length) * 100);
-        return H.meScreen(`<section class="mi-card pf-prog"><b>${esc(T('pf_progress', { n: done, m: list.length }))}</b><div class="pf-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${done}" aria-label="${esc(T('pf_progress', { n: done, m: list.length }))}"><i style="width:${pct}%"></i></div><small>${esc(T('pf_sub'))}</small></section>
+        const list = parts(); const counted = list.filter((x) => x.count !== false); const done = counted.filter((x) => x.ok === true).length; const pct = Math.round((done / counted.length) * 100);
+        return H.meScreen(`<section class="mi-card pf-prog"><b>${esc(T('pf_progress', { n: done, m: counted.length }))}</b><div class="pf-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${counted.length}" aria-valuenow="${done}" aria-label="${esc(T('pf_progress', { n: done, m: counted.length }))}"><i style="width:${pct}%"></i></div><small>${esc(T('pf_sub'))}</small></section>
             <div class="mi-wl">${list.map(partRow).join('')}</div>
             <p class="mi-note pf-priv"><i aria-hidden="true">${IC.lock}</i><span>${esc(T('pf_priv'))}</span></p>`);
     }
@@ -177,25 +182,26 @@ window.MiProfile = function MiProfile(H) {
         if (back === 'tips') { H.goTips(); return; }
         H.openMe('me-profile');
     }
-    // Abre una parte. back: 'opp' | 'inv' | 'tips' cuando la manda un servicio ('' = desde la lista). opts.newForm: la razón social abre directo el formulario nuevo
+    // Abre una parte. back: 'opp' | 'inv' | 'tips' cuando la manda un servicio ('' = desde la lista). opts.newForm: el RFC abre directo el formulario nuevo; opts.keepBack: pasar de «Mi RFC» a «Mis RFC» (o al revés) sin cambiar de dónde vino la persona
     function openPart(part, back, opts) {
         const m = mods();
         if (part === 'invest' && !(m.opp && m.opp.pfOpen)) return false;
-        if (part === 'ents' && !(m.inv && m.inv.pfOpen)) return false;
-        P.back = back || '';
+        if ((part === 'ents' || part === 'rfc') && !(m.inv && m.inv.pfOpen)) return false;
+        if (!(opts && opts.keepBack)) P.back = back || '';
         if (part === 'basic') H.openMe('me-pf-basic');
         else if (part === 'about') { P.form = null; P.error = ''; H.openMe('me-pf-about'); loadAbout(); }
         else if (part === 'invest') { m.opp.pfOpen(); H.openMe('me-pf-invest'); }
-        else if (part === 'ents') m.inv.pfOpen(!!(opts && opts.newForm));
+        else if (part === 'ents') m.inv.pfOpen(!!(opts && opts.newForm), 'ents');
+        else if (part === 'rfc') m.inv.pfOpen(!!(opts && opts.newForm), 'rfc');
         else if (part === 'phone') H.openMe('me-security');
         else return false;
         return true;
     }
     // Una parte que vive en otro servicio ya quedó guardada: si venía de un servicio, regresa a él; si venía de la lista, regresa a la lista
     function saved(part) {
-        if (part === 'ents') { // una razón social dentro de Mi perfil: si llegó desde la lista se queda ahí; si la mandó Facturas, regresa a Facturas en cuanto ya hay al menos una activa
+        if (part === 'ents' || part === 'rfc') { // un RFC dentro de Mi perfil: si llegó desde la lista se queda ahí; si lo mandó Facturas, regresa a Facturas en cuanto ya hay lo que faltaba («Mi RFC» marcado, o al menos un RFC activo en «Mis RFC»)
             const s = mods().inv && mods().inv.entSummary();
-            if (!P.back || !(s && s.active > 0)) return;
+            if (!P.back || !(s && (part === 'rfc' ? s.self : s.active > 0))) return;
         }
         leave();
     }
@@ -295,6 +301,7 @@ window.MiProfile = function MiProfile(H) {
     // ---- las demás pantallas ----
     const investView = () => { const o = mods().opp; return H.meScreen(`${o ? o.pfForm() : ''}<p class="mi-note pf-priv"><i aria-hidden="true">${IC.lock}</i><span>${esc(T('pf_invest_used'))}</span></p>`, 'pf-back'); };
     const entsView = () => { const i = mods().inv; return i ? i.pfView() : ''; };
+    const rfcView = () => { const i = mods().inv; return i ? i.pfView() : ''; }; // «Mi RFC»: la misma pantalla de Facturas dentro de Mi perfil (su página interna es 'self')
     const basicView = () => H.basicView();
 
     // ---- eventos que mi-app.js nos pasa ----
@@ -336,6 +343,6 @@ window.MiProfile = function MiProfile(H) {
         return false;
     }
 
-    return { overview, enter, openPart, saved, leave, backLabel, aboutView, investView, entsView, basicView, dataCard, modal, click, submit, input, change, reset };
+    return { overview, enter, openPart, saved, leave, backLabel, aboutView, investView, entsView, rfcView, basicView, dataCard, modal, click, submit, input, change, reset };
 };
 })();
