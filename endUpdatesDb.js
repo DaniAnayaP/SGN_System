@@ -492,7 +492,7 @@ const SEEDS = [
         },
     },
     {
-        key: 'capacitacion-graficos-2026-12-22', authorizedAt: '2026-12-23T08:30:00Z', liveAt: '2026-12-23T08:30:00Z', scopes: ['app2'],
+        key: 'capacitacion-graficos-2026-12-22', authorizedAt: '2026-12-22T08:30:00Z', liveAt: '2026-12-22T08:30:00Z', scopes: ['app2'],
         title: { es: 'Capacitación: un panel al entrar con tus actividades y certificados', en: 'Training: a panel on entry with your activities and certificates' },
         what: {
             es: 'Al abrir Capacitación ves arriba, en 5 segundos, cómo vas: cuántas actividades de tus planes ya terminaste, cuántas faltan, cuáles están en revisión y cuáles ya vencieron (con su palabra y su icono, no solo en rojo). Tocas una cifra y se abre la lista de esas actividades. También ves «Lo que sigue» con su fecha límite y tus certificados: los de la app y los externos que anotaste, con aviso de los vencidos o por vencer (solo los externos con fecha de vigencia). Cada gráfica tiene su «Ver como tabla». Es solo para mirar: no cambia nada de tus planes.',
