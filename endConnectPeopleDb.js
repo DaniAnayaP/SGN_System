@@ -13,7 +13,7 @@ const cn = require('./endConnect');
 const cs = require('./endConnectSpace');
 const cp = require('./endConnectPeople');
 
-module.exports = function createEndConnectPeopleDb(db, { endPersons, endCalendar, endNotes, endNotesShare, endConnect: cx, receiptsOf } = {}) {
+module.exports = function createEndConnectPeopleDb(db, { replies, endPersons, endCalendar, endNotes, endNotesShare, endConnect: cx, receiptsOf } = {}) {
     const fc = cx.crypto;
     const AAD = (id) => `ec_conn_pmessages|body|${id}`;
     const AAD_CARD = (id) => `ec_conn_pmessages|card|${id}`;
@@ -63,6 +63,8 @@ module.exports = function createEndConnectPeopleDb(db, { endPersons, endCalendar
         );
         CREATE INDEX IF NOT EXISTS idx_ec_conn_pmessages_link ON ec_conn_pmessages(link_id, id);
         CREATE UNIQUE INDEX IF NOT EXISTS idx_ec_conn_pmessages_ckey ON ec_conn_pmessages(link_id, sender_id, ckey) WHERE ckey <> '';
+        -- «Voy / No puedo» de una tarjeta de evento (ec_conn_event_replies vive en endConnectReplyDb.js): si el mensaje se borra, sus votos también
+        CREATE TRIGGER IF NOT EXISTS trg_ec_conn_pmsg_replies_del AFTER DELETE ON ec_conn_pmessages BEGIN DELETE FROM ec_conn_event_replies WHERE scope = 'person' AND msg_id = OLD.id; END;
         -- lo personalizado de una conversación con una persona (apodo, color…) vive en ec_conn_chat_prefs (kind = 'person'); al borrarse la conexión (también en cascada) se borra con ella
         CREATE TRIGGER IF NOT EXISTS trg_ec_conn_people_prefs_del AFTER DELETE ON ec_conn_people BEGIN DELETE FROM ec_conn_chat_prefs WHERE kind = 'person' AND ref_id = OLD.id; END;
     `);
@@ -221,6 +223,7 @@ module.exports = function createEndConnectPeopleDb(db, { endPersons, endCalendar
         const mine = rows.filter((r) => r.sender_id === pid(personId)).map((r) => r.id);
         const ticks = mine.length ? ticksFor(a, mine, personId) : new Map();
         const messages = rows.map((r) => { const m = mapMessage(r, personId); if (m.mine) m.tick = ticks.get(r.id); return m; });
+        if (replies) replies.decorate('person', messages, personId); // conteos «Voy / No puedo» de las tarjetas de evento (sin nombres)
         return { messages, hasMore };
     }
 
@@ -369,15 +372,37 @@ module.exports = function createEndConnectPeopleDb(db, { endPersons, endCalendar
     });
     if (endPersons && typeof endPersons.onDeletePerson === 'function') endPersons.onDeletePerson(purgePerson);
     // «Descargar mis datos»: lo que la persona escribió (su propio texto y sus tarjetas, nunca lo que escribió la otra persona)
-    function exportOf(personId) {
-        return db.prepare('SELECT * FROM ec_conn_pmessages WHERE sender_id = ? ORDER BY id').all(pid(personId)).map((r) => { const m = mapMessage(r, personId); return { connectionId: r.link_id, at: r.created_at, text: m.text, card: m.card ? { kind: m.card.kind, title: m.card.title || '' } : null }; });
+    // `limit` = tope de mensajes (los MÁS RECIENTES; en orden de lectura). El resumen del evento lleva su fecha y hora para que la descarga las cuente.
+    function exportOf(personId, limit = 100000) {
+        return db.prepare('SELECT * FROM (SELECT * FROM ec_conn_pmessages WHERE sender_id = ? ORDER BY id DESC LIMIT ?) ORDER BY id').all(pid(personId), Math.max(1, Math.min(100000, Number(limit) || 100000))).map((r) => { const m = mapMessage(r, personId); return { connectionId: r.link_id, at: r.created_at, text: m.text, card: m.card ? { kind: m.card.kind, title: m.card.title || '', day: m.card.day || '', endDay: m.card.endDay || '', startTime: m.card.startTime || '', endTime: m.card.endTime || '' } : null }; });
     }
+    // Sus respuestas «Voy / No puedo» a tarjetas de evento de las conexiones (el título y la fecha del evento + su respuesta)
+    function exportReplies(personId, limit = 5000) {
+        if (!replies) return [];
+        return db.prepare("SELECT r.msg_id, r.answer, r.updated_at, m.link_id, m.card, m.id AS mid FROM ec_conn_event_replies r JOIN ec_conn_pmessages m ON m.id = r.msg_id WHERE r.scope = 'person' AND r.person_id = ? AND m.card_kind = 'event' ORDER BY r.updated_at DESC, r.msg_id DESC LIMIT ?").all(pid(personId), Math.max(1, Math.min(5000, Number(limit) || 5000))).reverse().map((r) => {
+            const c = safeJson(fc.open(r.card, AAD_CARD(r.mid))) || {};
+            return { connectionId: r.link_id, at: r.updated_at, answer: r.answer, title: c.title || '', day: c.day || '', endDay: c.endDay || '', startTime: c.startTime || '', endTime: c.endTime || '' };
+        });
+    }
+    const hasData = (personId) => !!db.prepare('SELECT 1 FROM ec_conn_people WHERE low_id = ? OR high_id = ? LIMIT 1').get(pid(personId), pid(personId));
     const dataCounts = (personId) => ({ people: countPeople(personId), peopleMessages: db.prepare('SELECT COUNT(*) AS n FROM ec_conn_pmessages WHERE sender_id = ?').get(pid(personId)).n });
     // Totales ANÓNIMOS para el equipo de SGN: jamás quién ni qué texto
     const aggregate = () => ({ people: db.prepare('SELECT COUNT(*) AS n FROM ec_conn_people').get().n, messages: db.prepare('SELECT COUNT(*) AS n FROM ec_conn_pmessages').get().n, invitesOpen: db.prepare("SELECT COUNT(*) AS n FROM ec_conn_invites WHERE status = 'open' AND expires_at > ?").get(nowIso()).n });
 
+    // «Voy / No puedo»: solo en una tarjeta de EVENTO que mandó la OTRA persona de esta conexión. → { reply: {yes, no, mine} } o { error }: NOT_FOUND, OWN_CARD, BLOCKED, PERSON_BLOCKED, BAD_REPLY
+    function setEventReply(personId, linkId, messageId, answer) {
+        const a = access(personId, linkId); if (!a || !replies) return { error: 'NOT_FOUND' };
+        if (a.mineBlocked) return { error: 'BLOCKED' };
+        if (a.theirBlocked) return { error: 'PERSON_BLOCKED' };
+        const r = db.prepare('SELECT id, sender_id, card_kind FROM ec_conn_pmessages WHERE id = ? AND link_id = ?').get(pid(messageId), a.link.id);
+        if (!r || r.card_kind !== 'event') return { error: 'NOT_FOUND' };
+        if (r.sender_id === pid(personId)) return { error: 'OWN_CARD' };
+        const reply = replies.set('person', r.id, personId, answer);
+        return reply ? { reply } : { error: 'BAD_REPLY' };
+    }
+
     return {
         cryptoReady, access, linkBetween, countPeople, listInvites, createInvite, cancelInvite, peekInvite, acceptInvite, addMessage, sentToday, markRead, markDelivered, listMessages, listPeople, rowById, unreadForPerson, unreadNotices,
-        levelOf, setLevel, setBlocked, buildCard, shareables, sharedIn, searchMessages, searchPeople, purgePerson, exportOf, dataCounts, aggregate, liveName,
+        levelOf, setLevel, setBlocked, buildCard, shareables, sharedIn, searchMessages, searchPeople, purgePerson, exportOf, exportReplies, dataCounts, hasData, aggregate, liveName, setEventReply,
     };
 };

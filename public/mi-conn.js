@@ -37,6 +37,8 @@ const TXT = {
         cn_e_TOO_LONG: 'El mensaje es muy largo (máximo 1000 letras).', cn_e_CARD: 'Parece un número de tarjeta. Por tu seguridad no se envía: quítalo y vuelve a intentar.',
         cn_e_DAY_LIMIT: 'Llegaste al límite de mensajes de hoy. Mañana puedes seguir.', cn_e_RATE_LIMIT: 'Vas muy rápido. Espera un momento y vuelve a intentar.',
         m_conn_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_conn_umbral_e: 'Sales de Conecta y regresas a Inicio.',
+        cn_data_title: 'Mis datos de Conecta', cn_data_hint: 'Baja un archivo con lo que TÚ escribiste en Conecta: en espacios, en chats con personas y con negocios, junto al nombre de cada conversación, y tus respuestas «Voy / No puedo». No trae lo que escribieron las demás personas ni los negocios.', cn_data_dl: 'Descargar mis datos de Conecta', cn_data_done: 'Descargamos tus datos de Conecta.',
+        m_conn_data_dl: 'Baja un archivo de texto con lo que escribiste en Conecta, agrupado por conversación.', m_conn_data_dl_e: 'Para guardarlo, revisarlo o llevártelo. Funciona aunque Conecta esté apagado.',
         m_conn_tab: 'Te lleva a tus conversaciones con los negocios.', m_conn_tab_e: 'Para ver quién te escribió.',
         m_conn_new: 'Abre las opciones para empezar: escribirle a un negocio donde ya eres cliente o mandar un mensaje en uno de tus espacios.', m_conn_new_e: 'Quieres preguntar a tu dentista si hay lugar mañana.',
         m_conn_thread: 'Abre la conversación con ese negocio.', m_conn_thread_e: 'Lees lo que te contestó y le escribes de nuevo.',
@@ -88,6 +90,8 @@ const TXT = {
         cn_e_TOO_LONG: 'The message is too long (1000 letters at most).', cn_e_CARD: 'This looks like a card number. For your safety it is not sent: remove it and try again.',
         cn_e_DAY_LIMIT: 'You reached today’s message limit. You can keep going tomorrow.', cn_e_RATE_LIMIT: 'You are going too fast. Wait a moment and try again.',
         m_conn_umbral: 'Goes back to Umbral, the main menu of the app.', m_conn_umbral_e: 'You leave Connect and return to Home.',
+        cn_data_title: 'My Connect data', cn_data_hint: 'Downloads a file with what YOU wrote in Connect: in spaces, in chats with people and with businesses, next to the name of each conversation, and your “Going / Can’t go” answers. It does not include what other people or businesses wrote.', cn_data_dl: 'Download my Connect data', cn_data_done: 'We downloaded your Connect data.',
+        m_conn_data_dl: 'Downloads a text file with what you wrote in Connect, grouped by conversation.', m_conn_data_dl_e: 'To keep it, review it or take it with you. It works even if Connect is turned off.',
         m_conn_tab: 'Takes you to your conversations with businesses.', m_conn_tab_e: 'To see who wrote to you.',
         m_conn_new: 'Opens the options to start: write to a business where you are already a customer or send a message in one of your spaces.', m_conn_new_e: 'You want to ask your dentist if there is room tomorrow.',
         m_conn_thread: 'Opens the conversation with that business.', m_conn_thread_e: 'You read the answer and write again.',
@@ -551,6 +555,7 @@ window.MiConn = function MiConn(H) {
         if (bz && /^conn-bz-/.test(act) && await bz.click(act, el)) return;
         switch (act) {
             case 'conn-open': open(); break;
+            case 'conn-data-dl': await downloadData(); break;
             case 'conn-umbral': leave(); break;
             case 'conn-tab': case 'conn-back': toInbox(); break;
             case 'conn-filter': C.filter = el.dataset.f === 'ann' ? 'ann' : el.dataset.f === 'sp' && sx ? 'sp' : (el.dataset.f === 'pp' || el.dataset.f === 'biz') && pp ? el.dataset.f : 'all'; if (C.filter !== 'ann') C.bizFilter = 0; H.render(); break;
@@ -583,9 +588,25 @@ window.MiConn = function MiConn(H) {
     }
     // La campana: «<negocio> te escribió.» o «<negocio> te mandó un comunicado.» (nunca el texto del mensaje)
     const noticeText = (n) => (n.kind === 'person-message' && pp ? pp.noticeName(n) : n.kind === 'space-message' && sx ? sx.noticeName(n) : T(n.kind === 'announcement' ? 'cn_n_ann' : 'cn_n_msg', { name: n.businessName || '' }));
+    // ---- «Mis datos de Conecta» (Cuenta › Almacenamiento y datos): solo se ve si la persona ya tiene algo suyo en Conecta; descargar sirve AUNQUE Conecta esté apagado (es SU dato) ----
+    function dataCard() {
+        if (!(S.me && S.me.connect && S.me.connect.hasData)) return '';
+        return `<section class="mi-card" id="mi-conn-mydata"><h2>${esc(T('cn_data_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('cn_data_hint'))}</p><button type="button" class="mi-btn ghost block" data-act="conn-data-dl">${esc(T('cn_data_dl'))}</button></section>`;
+    }
+    let dlBusy = false;
+    async function downloadData() {
+        if (dlBusy) return; dlBusy = true;
+        try {
+            const res = await H.rawGet(`/connect/export?lang=${H.lang()}`);
+            if (!res.ok) { const data = await res.json().catch(() => ({})); throw { code: data.code || 'ERROR', status: res.status }; }
+            const blob = await res.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = H.lang() === 'en' ? 'my-connect-data.txt' : 'mis-datos-de-conecta.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+            H.toast(T('cn_data_done'));
+        } catch (e) { if (e && (e.code === 'UNAUTHENTICATED' || e.code === 'MUST_CHANGE_PIN')) H.fail(e, true); else H.toast(err(e)); } // OJO: aquí NO se usa bad(): sacaría a la persona de la pantalla de datos por un error de llave
+        dlBusy = false;
+    }
     const afterMe = () => { if (pp) pp.afterMe(); /* la bandeja se pide al abrir Conecta; un enlace de invitación abre la ventana de aceptar */ };
     function reset() { C = fresh(); if (sx) sx.reset(); if (pp) pp.reset(); if (bz) bz.reset(); if (pf) pf.reset(); }
     const purgeLocal = () => { /* nada se guarda en el aparato: los borradores viven solo en la memoria de la página */ };
-    return { visible, view, nav, modal, focus, click, input, afterMe, reset, open, leave, purgeLocal, noticeText, unread: () => (visible() ? Number(S.me.connect.unread) || 0 : 0), logo: logoTile, icon: ICON };
+    return { visible, view, nav, modal, focus, click, input, dataCard, afterMe, reset, open, leave, purgeLocal, noticeText, unread: () => (visible() ? Number(S.me.connect.unread) || 0 : 0), logo: logoTile, icon: ICON };
 };
 })();
