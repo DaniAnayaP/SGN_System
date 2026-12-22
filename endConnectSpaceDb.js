@@ -72,7 +72,7 @@ module.exports = function createEndConnectSpaceDb(db, { endSpaces, endPersons, e
     function mapMessage(r, ctx, viewerId) {
         const card = r.card_kind ? safeJson(fc.open(r.card, AAD_CARD(r.id))) : null;
         const m = ctx && ctx.members.get(r.person_id);
-        return { id: r.id, mine: !!viewerId && r.person_id === pid(viewerId), text: r.body ? fc.open(r.body, AAD(r.id)) : '', at: r.created_at, byName: m ? nameOf(m) : '', anonymous: !!(m && m.anonymous) || !m, card: card ? { kind: r.card_kind, id: r.card_ref, ...card } : null };
+        return { id: r.id, mine: !!viewerId && r.person_id === pid(viewerId), text: r.body ? fc.open(r.body, AAD(r.id)) : '', at: r.created_at, by: m ? nameOf(m) : '', anonymous: !!(m && m.anonymous) || !m, card: card ? { kind: r.card_kind, id: r.card_ref, ...card } : null };
     }
     function safeJson(s) { try { const v = JSON.parse(s); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } }
     // Todas las personas que alguna vez estuvieron en el espacio, por número (para el nombre de quien escribió; quien salió como «Persona que salió» queda sin nombre)
@@ -191,7 +191,7 @@ module.exports = function createEndConnectSpaceDb(db, { endSpaces, endPersons, e
             markDelivered(personId, s.id);
             out.push({
                 spaceId: s.id, name: s.name, members: endSpaces.activeMembers(s.id).length, unread: unreadOf(personId, s.id, a.since), level: levelOf(personId, s.id), at: lm ? lm.at : '',
-                last: lm ? { mine: lm.mine, by: lm.byName, text: lm.text ? cn.preview(lm.text) : '', card: lm.card ? lm.card.kind : '', cardTitle: lm.card ? lm.card.title || '' : '', at: lm.at } : null,
+                last: lm ? { mine: lm.mine, by: lm.by, text: lm.text ? cn.preview(lm.text) : '', card: lm.card ? lm.card.kind : '', cardTitle: lm.card ? lm.card.title || '' : '', at: lm.at } : null,
             });
         }
         return out;
@@ -217,7 +217,7 @@ module.exports = function createEndConnectSpaceDb(db, { endSpaces, endPersons, e
             if (!m) continue;
             const ctx = memberMap(s.id); const mm = mapMessage(m, ctx);
             const body = mm.text ? cn.preview(mm.text) : (mm.card ? mm.card.title || '' : '');
-            out.push({ spaceId: s.id, spaceName: s.name, messageId: m.id, at: m.created_at, level: level || cs.LEVEL_DEFAULT, text: (level === 'full' && body) ? `${mm.byName ? `${mm.byName}: ` : ''}${body}` : '' });
+            out.push({ spaceId: s.id, spaceName: s.name, messageId: m.id, at: m.created_at, level: level || cs.LEVEL_DEFAULT, text: (level === 'full' && body) ? `${mm.by ? `${mm.by}: ` : ''}${body}` : '' });
         }
         return out;
     }

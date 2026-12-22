@@ -11,13 +11,16 @@
 const cs = require('./endConnectSpace');
 
 module.exports = function registerEndConnectSpaceRoutes(app, deps) {
-    const { endConnectSpace: sx, spaceInfo, gate, read, midWrite, bad, idOf, personId, isDemo, demo, langOf, open } = deps;
+    const { endConnectSpace: sx, spaceInfo, access, gate, read, midWrite, bad, idOf, personId, isDemo, demo, langOf, open } = deps;
     const STATUS = { NOT_FOUND: 404, BAD_CARD: 400, NOT_SHARED: 409, NO_SERVICE: 409, DAY_LIMIT: 429, EMPTY: 400, TOO_LONG: 400, CARD: 400, LEVEL: 400, RECEIPTS: 400 };
     // Espacios a la vista para ESTA persona (su prueba o su contrato y su aviso aceptado); si no, la página enseña el candado y la razón
     const spacesOn = (person) => { try { return !!(spaceInfo && spaceInfo(person).visible); } catch (e) { return false; } };
     const spacesGate = (req, res, next) => (req.mi.person.isDemo || spacesOn(req.mi.person) ? next() : bad(res, 'SPACES_OFF', 403)); // la demo ve su espacio de mentiras sin pedir Espacios
     const mid = [...read, gate, spacesGate];
     const writeMid = [...midWrite, spacesGate]; // midWrite = [...read, writeLimiter, gate] (el ritmo y la puerta de Conecta) + la de Espacios
+    // El servicio de la tarjeta (Calendario o Notas) tiene que estar a la vista para quien la manda; quien la recibe ve el resumen aunque no lo tenga (abrirla sí pide el servicio)
+    const svcOn = (person, svc) => (access ? !!access.can(person.id, svc) : true);
+    const SVC_OF = { event: 'calendar', note: 'notes' };
     const fail = (res, code) => bad(res, code, STATUS[code] || 400);
 
     // Los espacios de la persona para la bandeja (los que ya tienen mensajes salen como filas; todos sirven para «＋ Nuevo mensaje»), más lo que la página necesita para pintar el candado
@@ -49,6 +52,7 @@ module.exports = function registerEndConnectSpaceRoutes(app, deps) {
         if (parsed.code) return fail(res, parsed.code);
         let card = null;
         if (parsed.card) {
+            if (!svcOn(req.mi.person, SVC_OF[parsed.card.kind])) return fail(res, 'NO_SERVICE');
             const built = sx.buildCard(pid, id, parsed.card.kind, parsed.card.id);
             if (built.error) return fail(res, built.error);
             card = built.card;
@@ -73,6 +77,8 @@ module.exports = function registerEndConnectSpaceRoutes(app, deps) {
         const today = typeof req.query.today === 'string' ? req.query.today : '';
         const out = id ? sx.shareables(pid, id, { today }) : null;
         if (!out) return bad(res, 'NOT_FOUND', 404);
+        if (!svcOn(req.mi.person, 'calendar')) { out.events = []; out.eventsOn = false; }
+        if (!svcOn(req.mi.person, 'notes')) { out.notes = []; out.notesOn = false; }
         res.json(out);
     });
     // «Mostrar cuándo leí» (de toda la persona): apagado, los demás no saben cuándo leyó y ella tampoco ve el «visto» de los demás

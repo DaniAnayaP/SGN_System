@@ -39,7 +39,7 @@ module.exports = function registerEndConnectRoutes(app, deps) {
     const mid = [...read, gate];
     const midWrite = [...read, writeLimiter, gate];
     // PIEZAS 4 y 5 (lote 2): el chat de cada espacio y sus tarjetas; sus rutas viven en endConnectSpaceRoutes.js (usan estas mismas puertas)
-    const sp = endConnectSpace ? require('./endConnectSpaceRoutes')(app, { endConnectSpace, spaceInfo, gate, read, midWrite, bad, idOf, personId, isDemo, demo, langOf, open }) : null;
+    const sp = endConnectSpace ? require('./endConnectSpaceRoutes')(app, { endConnectSpace, spaceInfo, access, gate, read, midWrite, bad, idOf, personId, isDemo, demo, langOf, open }) : null;
     const spacesBody = (person, lang) => (sp ? sp.inboxOf(person, lang) : { spaces: [], spacesOn: false, receipts: true });
 
     // El negocio como lo ve la persona: su nombre y su marca PÚBLICOS (los mismos de su página). null = ya no está disponible
