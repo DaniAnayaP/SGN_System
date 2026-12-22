@@ -359,6 +359,18 @@ const SEEDS = [
         },
     },
     {
+        key: 'invoices-quick-capture-2026-12-22', authorizedAt: '2026-12-22T06:40:00Z', liveAt: '2026-12-22T06:40:00Z', scopes: ['app2'],
+        title: { es: 'Facturas: «Gasto rápido» y «Por completar»', en: 'Invoices: “Quick expense” and “To complete”' },
+        what: {
+            es: 'En Facturas, el botón «Gasto rápido» guarda un gasto con solo el total y el lugar: la fecha es hoy y tu RFC, la categoría y la forma de pago se ponen solos. El gasto queda marcado «Por completar»: lo revisas cuando puedas, abriéndolo o con «Completar uno por uno», y tocas «Todo bien». Tu plazo para pedir la factura sigue corriendo desde la compra, y mientras esté por completar no se puede marcar como pedido ni subir su factura. Las gráficas cuentan lo que se puso solo; esas cifras pueden cambiar.',
+            en: 'In Invoices, the “Quick expense” button saves an expense with just the total and the place: the date is today and your RFC, category and payment method fill themselves in. The expense is marked “To complete”: you review it when you can, by opening it or with “Complete one by one”, and tap “All good”. Your time to request the invoice keeps running from the purchase, and while it is to complete it cannot be marked as requested or have its invoice uploaded. The charts count what was filled in; those figures may change.',
+        },
+        benefits: {
+            es: ['Guardas un gasto en 3 toques: total, lugar y Guardar.', 'Tus últimos lugares salen como botones; no los vuelves a escribir.', 'Sin internet también se guarda y se envía solo al volver la señal.', 'Cada gasto dice qué se puso solo: RFC, categoría o pago.', 'En el iPhone, el campo de fecha ya no se sale de su cuadro.'],
+            en: ['You save an expense in 3 taps: total, place and Save.', 'Your latest places show up as buttons; you do not type them again.', 'Without internet it is also saved and sent by itself when the signal returns.', 'Each expense says what was filled in: RFC, category or payment.', 'On the iPhone, the date field no longer spills out of its box.'],
+        },
+    },
+    {
         key: 'invoices-documents-2026-12-22', authorizedAt: '2026-12-22T09:00:00Z', liveAt: '2026-12-22T09:00:00Z', scopes: ['app2'],
         title: { es: 'Facturas: documentos de cada gasto (tickets, factura, XML y hasta 8 fotos)', en: 'Invoices: documents for each expense (receipts, invoice, XML and up to 8 photos)' },
         what: {
