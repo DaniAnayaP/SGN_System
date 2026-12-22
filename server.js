@@ -646,6 +646,11 @@ const {
     updateFavoriteView,
     reorderFavoriteViews,
     deleteFavoriteView,
+    findScreenFavorite,
+    SCREEN_VISITS_DAYS,
+    recordScreenVisit,
+    listTopScreens,
+    clearScreenVisits,
     getClientButtonDefaults, setClientButtonDefaults, getEffectiveUserDefaults, getEffectiveUiScale,
     getClientButtonRules, setClientButtonRule, deleteClientButtonRule, bumpClientButtonRuleVersion, markUserButtonNoticesSeen, getUserButtonSettings, listClientPeopleForButtons, userBelongsToClient,
     EXPANSION_TYPES, EXPANSION_STATUSES, getClientContractSummary, estimateExpansionItems, listExpansionRequests, getExpansionRequest, createExpansionRequest,
@@ -2219,7 +2224,7 @@ app.put('/api/me/defaults', requireAuth, (req, res) => {
 });
 
 // --- Vistas favoritas (Configuración de Botones, parte 2) ---------------------------------------------------------------------------------------------------------------------------
-// Una vista = una pantalla con sus filtros en específico (y, si la persona quiere, su acomodo y su centro de costos). Es de UNA persona y son hasta 12; ver user_favorite_views en db.js.
+// Una vista = una pantalla con sus filtros en específico (y, si la persona quiere, su acomodo y su centro de costos). Es de UNA persona y son hasta 500 (antes 12); ver user_favorite_views en db.js.
 const FAV_VIEW_HREF = /^[A-Za-z0-9_.\-/]+\.html(\?[A-Za-z0-9_.\-=&%,]*)?$/; // una pantalla de este mismo sistema (nunca otra dirección)
 const favViewJsonOk = (value, maxBytes) => value === null || (typeof value === 'object' && !Array.isArray(value) && JSON.stringify(value).length <= maxBytes);
 app.get('/api/me/favorite-views', requireAuth, (req, res) => {
@@ -2232,18 +2237,28 @@ app.post('/api/me/favorite-views', requireAuth, (req, res) => {
     const href = String(body.href || '').replace(/^\//, '');
     const tableKey = String(body.tableKey || '').trim().slice(0, 120);
     if (!name) return res.status(400).json({ message: 'Ponle un nombre a la vista.', code: 'NAME' });
-    if (!FAV_VIEW_HREF.test(href) || href.length > 200 || href.includes('..')) return res.status(400).json({ message: 'Esa pantalla no existe.', code: 'HREF' });
-    if (!tableKey) return res.status(400).json({ message: 'Falta la tabla de la vista.', code: 'TABLE' });
-    const filter = body.filter === undefined ? {} : body.filter;
-    const layout = body.layout === undefined ? null : body.layout;
-    const context = body.context === undefined ? null : body.context;
+    // sin «/» al principio (un «//otro-sitio/x.html» abriría otro sitio) y sin «..»
+    if (!FAV_VIEW_HREF.test(href) || href.length > 200 || href.includes('..') || href.startsWith('/') || href.includes('//')) return res.status(400).json({ message: 'Esa pantalla no existe.', code: 'HREF' });
+    // tableKey '' = una PANTALLA completa, sin filtros (Marcadores: «★ Guardar esta pantalla» y la ★ de «Los que más uso»); sin tabla no hay filtros ni acomodo que guardar
+    const screenOnly = !tableKey;
+    if (screenOnly) {
+        const emptyObj = (v) => v === undefined || v === null || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
+        if (!emptyObj(body.filter) || !emptyObj(body.layout) || !emptyObj(body.context)) return res.status(400).json({ message: 'Una pantalla sin tabla no guarda filtros.', code: 'TABLE' });
+        const already = findScreenFavorite(req.user.sub, href);
+        if (already) return res.status(200).json({ view: already, views: listFavoriteViews(req.user.sub), existing: true });
+    }
+    const filter = body.filter === undefined || body.filter === null ? {} : body.filter;
+    const layout = body.layout === undefined || (screenOnly && !body.layout) ? null : body.layout;
+    const context = body.context === undefined || (screenOnly && !body.context) ? null : body.context;
     if (!favViewJsonOk(filter, 20000) || !favViewJsonOk(layout, 20000)) return res.status(400).json({ message: 'La vista es demasiado grande.', code: 'SIZE' });
     if (context !== null) {
         const cc = context && context.costCenters;
         if (!(cc === 'all' || (Array.isArray(cc) && cc.length <= 200 && cc.every((id) => Number.isInteger(id))))) return res.status(400).json({ message: 'El centro de costos de la vista no es válido.', code: 'CONTEXT' });
     }
-    const view = createFavoriteView(req.user.sub, req.user.clientId, { href, tableKey, screenLabel: String(body.screenLabel || '').trim().slice(0, 120), name, filter, layout, context: context ? { costCenters: context.costCenters } : null });
-    if (!view) return res.status(409).json({ message: `Ya tienes ${FAVORITE_VIEWS_MAX} vistas favoritas: quita una para guardar otra.`, code: 'MAX' });
+    // las pantallas completas se guardan fuera de la barra «Mis vistas» (viven en Marcadores) salvo que la persona pida lo contrario; las vistas con filtros salen en la barra como siempre
+    const onBar = body.onBar === undefined ? !screenOnly : body.onBar === true;
+    const view = createFavoriteView(req.user.sub, req.user.clientId, { href, tableKey, screenLabel: String(body.screenLabel || '').trim().slice(0, 120), name, filter, layout, context: context ? { costCenters: context.costCenters } : null, onBar });
+    if (!view) return res.status(409).json({ message: `Ya tienes el máximo de vistas favoritas (${FAVORITE_VIEWS_MAX}) o tu lista ya pesa demasiado: quita alguna para guardar otra.`, code: 'MAX' });
     res.status(201).json({ view, views: listFavoriteViews(req.user.sub) });
 });
 // Reordenar: { order: [ids en el orden nuevo] }
@@ -2267,6 +2282,34 @@ app.delete('/api/me/favorite-views/:id', requireAuth, (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || !deleteFavoriteView(req.user.sub, id)) return res.status(404).json({ message: 'Esa vista no existe.', code: 'NOT_FOUND' });
     res.json({ views: listFavoriteViews(req.user.sub) });
+});
+
+// --- «Los que más uso» del icono Marcadores (Daniel, 2026-12-01) ---------------------------------------------------------------------------------------------------------------------------
+// El navegador avisa (una vez por pantalla cada 10 minutos) que la persona abrió una pantalla; aquí se cuentan los últimos 30 días y se devuelven las 5 que más abre. Solo se guarda QUÉ pantalla (el archivo .html, sin filtros
+// ni contenido) y su nombre; es solo suyo y se puede borrar todo. La pantalla tiene que existir en este sistema (lista de archivos de /public) y no ser Inicio, Todos mis botones ni el ingreso: el acceso de verdad lo sigue mandando cada pantalla.
+const SCREEN_VISIT_EXCLUDED = new Set(['Inicio-en.html', 'MisBotones.html', 'Login.html', 'index.html']);
+const SCREEN_VISIT_HREF = /^[A-Za-z0-9_.\-]{1,100}\.html$/;
+let screenVisitFilesCache = null;
+const screenVisitKnown = (href) => {
+    if (!screenVisitFilesCache) { try { screenVisitFilesCache = new Set(fs.readdirSync(PUBLIC_DIR).filter((f) => f.endsWith('.html'))); } catch { screenVisitFilesCache = new Set(); } }
+    return screenVisitFilesCache.has(href) && !SCREEN_VISIT_EXCLUDED.has(href);
+};
+const screenVisitLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => `screenvisit:${req.user ? req.user.sub : 'anon'}`, message: { code: 'RATE', message: 'Demasiadas visitas seguidas. Espera un momento.' } });
+app.post('/api/me/screen-visits', requireAuth, screenVisitLimiter, (req, res) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const href = String(body.href || '').replace(/^\//, '');
+    if (!SCREEN_VISIT_HREF.test(href) || !screenVisitKnown(href)) return res.status(400).json({ message: 'Esa pantalla no cuenta.', code: 'HREF' });
+    const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+    const counted = recordScreenVisit(req.user.sub, { href, screenLabel: clean(body.screenLabel, 120), pathLabel: clean(body.pathLabel, 200) });
+    res.status(counted ? 201 : 204).end();
+});
+app.get('/api/me/screen-visits', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ top: listTopScreens(req.user.sub, req.query.limit).filter((r) => screenVisitKnown(r.href)), days: SCREEN_VISITS_DAYS });
+});
+app.delete('/api/me/screen-visits', requireAuth, (req, res) => {
+    clearScreenVisits(req.user.sub);
+    res.json({ top: [], days: SCREEN_VISITS_DAYS });
 });
 
 // --- Recurrentes (Configuración de Botones, parte 3) ----------------------------------------------------------------------------------------------------------------------------------------
@@ -10849,7 +10892,7 @@ const AN_COLS = { create: 'colAnCrearAuth', extract: 'colAnExtraerAuth', annul: 
 const AN_MESSAGES = {
     AN_NAME_REQUIRED: 'Ponle un nombre al análisis.', AN_NAME_TAKEN: 'Ya hay un análisis con ese nombre.', DESIGN_REGISTRIES: 'Elige al menos un registro.', DESIGN_COLUMN_REGISTRY: 'Una columna usa un registro que el análisis no tiene.',
     DESIGN_COLUMN_PERIODS: 'Cada columna consultada necesita al menos un periodo.', AN_NO_COLUMNS: 'Agrega al menos una columna consultada antes de extraer.', AN_EMPTY: 'Con este diseño no sale ningún renglón: revisa los periodos y los filtros.',
-    ADDED_NAME: 'Ponle un nombre a la columna.', ADDED_STEPS: 'Revisa los pasos de la operación.', ADDED_RULES: 'Revisa las reglas: cada una necesita su condición y su resultado.', ADDED_BLOCK: 'Revisa el bloque: elige qué calcular y las columnas de inicio y fin.', BAD_LAYOUT: 'El acomodo de columnas no es válido.', ADDED_KIND: 'Ese tipo de columna todavía no se puede agregar.', ADDED_TOO_MANY: 'Un análisis admite hasta 40 columnas agregadas.',
+    ADDED_NAME: 'Ponle un nombre a la columna.', ADDED_STEPS: 'Revisa los pasos de la operación.', ADDED_RULES: 'Revisa las reglas: cada una necesita su condición y su resultado.', ADDED_BLOCK: 'Revisa el bloque: elige qué calcular y las columnas de inicio y fin.', BAD_LAYOUT: 'El acomodo de columnas no es válido.', ADDED_KIND: 'Ese tipo de columna todavía no se puede agregar.', ADDED_TOO_MANY: 'Un análisis admite hasta 40 columnas agregadas.', COL_TOO_MANY: 'Un análisis admite hasta 80 columnas de archivo.',
     BASE_KEY: 'Elige al menos una columna como llave.', BASE_MISSING: 'El archivo base no existe.', COL_REGISTRY: 'Una columna usa un archivo que no existe.', COL_KEY: 'Falta ligar la llave de una columna con una columna del archivo.', COL_VALUE: 'Elige qué columna del archivo se trae.', COL_COND: 'Una condición usa una columna que el archivo no tiene.', COL_NOT_FOUND: 'Esa columna no existe.',
     ADDED_OPTIONS: 'Escribe de 1 a 12 opciones, cada una con su texto y sin repetirse.', SELECT_COLUMN: 'Esa columna de selección no existe.', SELECT_KEY: 'No se sabe a qué renglón va la elección.', SELECT_OPTION: 'Esa opción ya no existe en la columna.',
     COMMENT_COLUMN: 'Esa columna de comentarios no existe.', COMMENT_KEY: 'No se sabe a qué renglón va el comentario.', COMMENT_EMPTY: 'Escribe el comentario.', COMMENT_TOO_LONG: 'El comentario es muy largo (máximo 1,000 letras).',
@@ -11055,7 +11098,8 @@ function anDesignColumns(req, design) {
 }
 // Cómo se ve cada columna de un análisis como origen: las llaves son 'dim' (con isKey), lo que calcula o trae es 'value' y lo que escribe la persona (comentarios, selección) es 'text'.
 const anRelKind = (c) => (c.group === 'reference' ? (c.isKey ? 'dim' : 'text') : (c.group === 'added' && (c.kind === 'comment' || c.kind === 'select' || c.text) ? 'text' : 'value'));
-const anRelColumnOf = (c) => ({ key: c.key, label: c.label || c.key, kind: anRelKind(c), ...(c.isKey ? { isKey: true } : {}) });
+// «Traer por clasificación» (Daniel, 2026-12-09, pieza 1): la columna dice a qué clasificación pertenece (cls) y de qué color es su franja (color: número de la paleta o #rrggbb) en el análisis de origen
+const anRelColumnOf = (c) => ({ key: c.key, label: c.label || c.key, kind: anRelKind(c), ...(c.isKey ? { isKey: true } : {}), ...(typeof c.cls === 'string' && c.cls.trim() ? { cls: c.cls.trim().slice(0, 40), ...(analysisAdded.normalizeClassColor(c.color) !== null ? { color: c.color } : {}) } : {}) });
 // Las columnas que un análisis (o una de sus versiones, eid) ofrece como origen, con el nombre de hoy. null si ya no se puede usar (no hay archivo base, la versión no existe o está anulada).
 function anRelColumns(req, analysis, eid = 0) {
     const checked = manualAnalyses.normalizeDesign(analysis.design, anRegistryKeys(req));
@@ -11064,7 +11108,25 @@ function anRelColumns(req, analysis, eid = 0) {
     let base;
     if (eid) { const ex = getExtraction(eid, analysis.id); if (!ex || ex.status !== 'vigente') return null; base = ex.columns; } else base = anDesignColumns(req, design);
     if (!base) return null;
-    return anPresent({ ...analysis, design }, base, [], eid ? { extractionId: eid } : {}).columns.filter((c) => !c.origin && !c.siteSystem).map(anRelColumnOf);
+    // una columna que el análisis de origen trae de un archivo y que NO es de números (un texto, una fecha) sale como 'text': así, al traerla, «Si la llave se repite» se pone solo en «El primero» (con «La suma» saldría vacía)
+    // «Traer por clasificación» trae números y textos en una misma tanda; se mira solo el catálogo de columnas del archivo (no lee renglones)
+    let regs = null;
+    const described = new Map();
+    const textFromFile = (c) => {
+        const own = (design.columns || []).find((x) => x.id === c.id) || {};
+        const values = Array.isArray(c.valueCols) && c.valueCols.length ? c.valueCols : (Array.isArray(own.valueCols) ? own.valueCols : []); // la versión guardada trae sus valueCols; la de hoy, el diseño
+        if (c.group !== 'consulted' || typeof c.registry !== 'string' || c.registry.startsWith('@an:') || !values.length) return false;
+        if (!described.has(c.registry)) {
+            if (!regs) regs = regClientRegistries(req.user.clientId, req.user.isTestAccount);
+            const reg = regs.find((r) => r.key === c.registry);
+            let cols = [];
+            try { cols = reg ? analysisSources.describe(req.user.clientId, req.user.isTestAccount, reg, 'es') : []; } catch { cols = []; }
+            described.set(c.registry, new Map(cols.map((x) => [x.key, x.kind])));
+        }
+        const kinds = described.get(c.registry);
+        return values.some((v) => kinds.has(v) && kinds.get(v) !== 'value');
+    };
+    return anPresent({ ...analysis, design }, base, [], eid ? { extractionId: eid } : {}).columns.filter((c) => !c.origin && !c.siteSystem).map((c) => { const out = anRelColumnOf(c); return out.kind === 'value' && textFromFile(c) ? { ...out, kind: 'text' } : out; });
 }
 const anRelTables = new Map(); // 'cliente|prueba|análisis|versión' → { at, table }: lo armado hace unos segundos (filtrar, ordenar y los totales no arman de nuevo el análisis de origen)
 const AN_REL_TTL = 20000;
@@ -12035,6 +12097,8 @@ app.patch('/api/business/manual-analyses/:id', requireAuth, anScreen, (req, res)
             if (analysisList.isListDesign(analysis.design)) { sent.baseRegistry = analysisList.LIST_KEY; sent.list = analysis.design.list; }
             else if (sent.baseRegistry === analysisList.LIST_KEY) return anFail(res, 'DESIGN_REGISTRIES');
         }
+        // «Traer por clasificación» puede traer muchas columnas de golpe: pasar del tope se avisa (antes normalizeDesign las recortaba en silencio)
+        if (sent && typeof sent === 'object' && Array.isArray(sent.columns) && sent.columns.length > manualAnalyses.MAX_COLUMNS) return anFail(res, 'COL_TOO_MANY');
         const checked = manualAnalyses.normalizeDesign(sent, anRegistryKeys(req));
         if (checked.error) return anFail(res, checked.error);
         const bad = anCheckDesign(req, checked.design, analysis.id);
@@ -12621,12 +12685,19 @@ app.put('/api/business/manual-analyses/:id/list', requireAuth, anScreen, (req, r
     logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anLista', oldValue: `${stored.rows.length} · ${body.mode}`, newValue: String(next.rows.length), changedBy: changedByLabel(req) });
     res.json({ analysis: anOut(updated, req), ...extra });
 });
-// La vista previa de UNA columna nueva (sin guardar): cuántos renglones del análisis tendrían valor y los primeros.
+// La vista previa de las columnas nuevas (sin guardar): por cada una, cuántos renglones del análisis tendrían valor, y los primeros renglones con todas juntas.
+// «Traer por clasificación» (Daniel, 2026-12-09, pieza 1): la ventana manda `columns` (una por cada columna que se va a crear, hasta AN_PREVIEW_MAX_COLUMNS; el resto no se calcula y se avisa con `limited`);
+// `column` (una sola) sigue funcionando como antes. La respuesta repite `stats` y `sample[].value` de la primera columna para quien aún lea la forma vieja.
+const AN_PREVIEW_MAX_COLUMNS = 12;
 app.post('/api/business/manual-analyses/:id/column-preview', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     const current = anOut(analysis, req).design;
-    const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, columns: [{ ...((req.body && req.body.column) || {}), id: 'preview' }] }, anRegistryKeys(req));
+    const body = req.body || {};
+    const asked = Array.isArray(body.columns) ? body.columns.filter((c) => c && typeof c === 'object' && !Array.isArray(c)) : [(body.column && typeof body.column === 'object' && !Array.isArray(body.column)) ? body.column : {}];
+    if (!asked.length) return anFail(res, 'COL_VALUE');
+    const previewed = asked.slice(0, AN_PREVIEW_MAX_COLUMNS);
+    const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, columns: previewed.map((c, i) => ({ ...c, id: `preview${i}` })) }, anRegistryKeys(req));
     if (next.error) return anFail(res, next.error);
     if (!next.design.columns.length) return anFail(res, 'COL_VALUE');
     const bad = anCheckDesign(req, next.design, analysis.id);
@@ -12638,11 +12709,15 @@ app.post('/api/business/manual-analyses/:id/column-preview', requireAuth, anScre
     const colStats = [];
     const built = analysisBuild.buildExtractionV2(next.design, made.tables, { stats: colStats, ...anSiteOpts(req, next.design) });
     if (built.error) return anFail(res, built.error, 400, { field: built.field });
-    const at = built.columns.length - 1;
+    const n = next.design.columns.length;
+    const first = built.columns.length - n; // dónde empiezan las columnas nuevas (antes de ellas van las llaves del análisis)
     const seenRows = anClip(req, { ...analysis, design: next.design }, built.columns, built.rows).rows; // en un Centralizado, la vista previa también va recortada
-    const withValue = seenRows.filter((r) => r[at] !== null && r[at] !== undefined).length;
+    const has = (r, at) => r[at] !== null && r[at] !== undefined;
+    const perColumn = next.design.columns.map((c, i) => ({ id: c.id, label: built.columns[first + i].label, withValue: seenRows.filter((r) => has(r, first + i)).length, stats: colStats[i] || null }));
+    const shown = seenRows.filter((r) => perColumn.some((_, i) => has(r, first + i))).slice(0, 8);
     res.set('Cache-Control', 'no-store');
-    res.json({ total: seenRows.length, withValue, stats: colStats[0] || null, columns: built.columns.slice(0, -1).map((c) => ({ key: c.key, label: c.label })), sample: seenRows.filter((r) => r[at] !== null && r[at] !== undefined).slice(0, 8).map((r) => ({ base: r.slice(0, at), value: r[at] })), truncated: !!built.truncated });
+    res.json({ total: seenRows.length, withValue: perColumn[0].withValue, stats: perColumn[0].stats, columns: built.columns.slice(0, first).map((c) => ({ key: c.key, label: c.label })), perColumn, requested: asked.length, limited: asked.length > previewed.length,
+        sample: shown.map((r) => ({ base: r.slice(0, first), value: r[first], values: perColumn.map((_, i) => (has(r, first + i) ? r[first + i] : null)) })), truncated: !!built.truncated });
 });
 // Guardar la lista de columnas agregadas (la lista completa, en orden). Es parte del diseño: se repite sola en cada versión.
 // La descarga del Análisis en Excel con el formato de pantalla (Daniel, 2026-11-26): la pantalla manda lo que se ve (las columnas visibles, los renglones que pasan los filtros, en su orden) y el formato de cada columna;

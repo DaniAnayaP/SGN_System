@@ -359,6 +359,18 @@ const SEEDS = [
         },
     },
     {
+        key: 'invoices-quick-capture-2026-12-22', authorizedAt: '2026-12-22T06:40:00Z', liveAt: '2026-12-22T06:40:00Z', scopes: ['app2'],
+        title: { es: 'Facturas: «Gasto rápido» y «Por completar»', en: 'Invoices: “Quick expense” and “To complete”' },
+        what: {
+            es: 'En Facturas, el botón «Gasto rápido» guarda un gasto con solo el total y el lugar: la fecha es hoy y tu RFC, la categoría y la forma de pago se ponen solos. El gasto queda marcado «Por completar»: lo revisas cuando puedas, abriéndolo o con «Completar uno por uno», y tocas «Todo bien». Tu plazo para pedir la factura sigue corriendo desde la compra, y mientras esté por completar no se puede marcar como pedido ni subir su factura. Las gráficas cuentan lo que se puso solo; esas cifras pueden cambiar.',
+            en: 'In Invoices, the “Quick expense” button saves an expense with just the total and the place: the date is today and your RFC, category and payment method fill themselves in. The expense is marked “To complete”: you review it when you can, by opening it or with “Complete one by one”, and tap “All good”. Your time to request the invoice keeps running from the purchase, and while it is to complete it cannot be marked as requested or have its invoice uploaded. The charts count what was filled in; those figures may change.',
+        },
+        benefits: {
+            es: ['Guardas un gasto en 3 toques: total, lugar y Guardar.', 'Tus últimos lugares salen como botones; no los vuelves a escribir.', 'Sin internet también se guarda y se envía solo al volver la señal.', 'Cada gasto dice qué se puso solo: RFC, categoría o pago.', 'En el iPhone, el campo de fecha ya no se sale de su cuadro.'],
+            en: ['You save an expense in 3 taps: total, place and Save.', 'Your latest places show up as buttons; you do not type them again.', 'Without internet it is also saved and sent by itself when the signal returns.', 'Each expense says what was filled in: RFC, category or payment.', 'On the iPhone, the date field no longer spills out of its box.'],
+        },
+    },
+    {
         key: 'invoices-documents-2026-12-22', authorizedAt: '2026-12-22T09:00:00Z', liveAt: '2026-12-22T09:00:00Z', scopes: ['app2'],
         title: { es: 'Facturas: documentos de cada gasto (tickets, factura, XML y hasta 8 fotos)', en: 'Invoices: documents for each expense (receipts, invoice, XML and up to 8 photos)' },
         what: {
@@ -404,6 +416,30 @@ const SEEDS = [
         benefits: {
             es: ['Ves de un vistazo cuántas cosas tienes hoy, mañana y en la semana.', 'Lo vencido sale marcado con un icono y su palabra, para que no se te pase.', 'Tocas una cifra o una fila y llegas directo a ese día o a su servicio.', 'Ves qué día de la semana está más cargado y en qué tipo de cosas se va.', 'Si no tienes nada pendiente, te lo dice en una frase, sin tablas vacías.', 'Todo se puede leer también como tabla, con letra grande y en claro u oscuro.'],
             en: ['You see at a glance how many things you have today, tomorrow and this week.', 'What is overdue is marked with an icon and a word, so it does not slip by.', 'You tap a figure or a row and land right on that day or its service.', 'You see which day of the week is the busiest and what kind of things take it.', 'If nothing is pending, it tells you in one sentence, with no empty tables.', 'Everything can also be read as a table, with large text and in light or dark.'],
+        },
+    },
+    {
+        key: 'mis-botones-marcadores-2026-12-23', authorizedAt: '2026-12-22T10:00:00Z', liveAt: '2026-12-22T10:00:00Z', scopes: ['web'],
+        title: { es: 'Marcadores: tus pantallas más usadas y tus favoritas, a un clic', en: 'Bookmarks: your most used and favorite screens, one click away' },
+        what: {
+            es: 'El icono Marcadores de la barra de arriba ahora abre «Mis accesos». Arriba ves «Los que más uso»: las 5 pantallas que más abres (últimos 30 días). Abajo, «Mis favoritos», que ya no se limitan a 12: guardas hasta 500, los buscas, los ordenas, les cambias el nombre o los quitas desde «Editar». Con la ★ guardas una pantalla en un toque, y «★ Guardar esta pantalla» guarda la que tienes abierta, con o sin filtros. La pantalla «Todos mis botones» quedó solo para programar tus botones, organizada como tu día en el sistema (cuando entro, mientras trabajo, cuando autorizo, cuando salgo).',
+            en: 'The Bookmarks icon in the top bar now opens “My shortcuts”. At the top you see “Most used”: the 5 screens you open most (last 30 days). Below, “My favorites”, no longer capped at 12: you can save up to 500, search them, reorder them, rename them or remove them from “Edit”. The ★ saves a screen in one tap, and “★ Save this screen” saves the one you have open, with or without filters. The “All my buttons” screen is now only for programming your buttons, laid out as your day in the system (when I sign in, while I work, when I authorize, when I leave).',
+        },
+        benefits: {
+            es: ['Llegas a tus pantallas de siempre sin buscar en el menú.', 'Guardas una pantalla con la ★ en un solo toque.', 'Tus favoritos ya no se acaban: hasta 500, con buscador.', '«Todos mis botones» te dice cuántos clics ahorras cada día.', 'Puedes borrar tu historial de pantallas cuando quieras.'],
+            en: ['You reach your usual screens without hunting through the menu.', 'You save a screen with the ★ in a single tap.', 'Your favorites no longer run out: up to 500, with search.', '“All my buttons” tells you how many clicks you save each day.', 'You can clear your screen history whenever you want.'],
+        },
+    },
+    {
+        key: 'analisis-traer-clasificacion-2026-12-23', authorizedAt: '2026-12-23T10:00:00Z', liveAt: '2026-12-23T10:00:00Z', scopes: ['web'],
+        title: { es: 'Análisis: traer columnas de otro análisis por clasificación', en: 'Analysis: bring columns from another analysis by classification' },
+        what: {
+            es: 'Al agregar una columna «De otro análisis» ahora puedes elegir «Por clasificación»: marcas una clasificación y se marcan todas sus columnas (con la × quitas las que no quieras). Las columnas nuevas pueden conservar la clasificación y el color de origen, o llevar otra. La Previsualización muestra todas juntas y cuántos renglones tiene cada una.',
+            en: 'When you add a “From another analysis” column you can now pick “By classification”: tick a classification and all its columns get ticked (remove any you do not want with the ×). The new columns can keep the source classification and color, or get another one. The Preview shows them all together and how many rows each has.',
+        },
+        benefits: {
+            es: ['Traes un grupo de columnas con una sola marca, sin elegir una por una.', 'Cada columna queda suelta: la puedes editar o quitar por separado.', 'Ves cuántos renglones tendrá cada columna antes de agregarlas.'],
+            en: ['You bring a group of columns with one tick, without picking them one by one.', 'Each column stands on its own: you can edit or remove it separately.', 'You see how many rows each column will have before adding them.'],
         },
     },
 ];
