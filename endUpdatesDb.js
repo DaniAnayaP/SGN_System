@@ -490,6 +490,18 @@ const SEEDS = [
             en: ['See at a glance what you did in Notes, Calendar and Tips.', 'Filter by a single service with one tap.', 'Your notes are not shown: only that you created or changed them.', 'Only the services you have open show up.'],
         },
     },
+    {
+        key: 'facturas-visor-pdf-2026-12-23', authorizedAt: '2026-12-22T09:35:00Z', liveAt: '2026-12-22T09:35:00Z', scopes: ['app2'],
+        title: { es: 'Facturas: ahora ves el PDF de tu factura dentro de la app', en: 'Invoices: you can now see your invoice PDF inside the app' },
+        what: {
+            es: 'En los documentos de un gasto, al tocar «Ver» en una factura (PDF), o en un ticket que subiste como PDF, ya se abre en la misma pantalla donde ves las fotos, sin descargarlo antes. Si tu teléfono no puede mostrar un PDF dentro de la app, te lo dice y te deja tocar «Abrir» para verlo en el visor de tu teléfono, o «Descargar» para guardarlo. El XML se sigue descargando. Tus archivos siguen protegidos y solo tú los ves.',
+            en: 'In an expense’s documents, tapping “View” on an invoice (PDF), or on a receipt you uploaded as a PDF, now opens it on the same screen where you see photos, without downloading it first. If your phone cannot show a PDF inside the app, it tells you and lets you tap “Open” to see it in your phone’s viewer, or “Download” to save it. The XML is still downloaded. Your files stay protected and only you can see them.',
+        },
+        benefits: {
+            es: ['Revisas tu factura sin salir de la app.', 'Los mismos botones que con las fotos: reemplazar o borrar.', 'Si tu teléfono no la muestra aquí, «Abrir» la ve en su propio visor.', 'No se instala nada ni se usa ningún servicio externo.'],
+            en: ['Check your invoice without leaving the app.', 'The same buttons as with photos: replace or delete.', 'If your phone does not show it here, “Open” sees it in its own viewer.', 'Nothing to install and no outside service is used.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
