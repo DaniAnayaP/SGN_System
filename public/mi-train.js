@@ -102,7 +102,7 @@ const TXT = {
         tr_fl_del_ask: '¿Borrar «{name}»?', tr_fl_del_mat: 'También se quita del material de {n} actividad(es).', tr_fl_del_cert: 'También se quita de «Mis certificados».', tr_fl_del_ent: 'Está entregado en una actividad: si ya lo calificaron, la actividad se queda sin archivo; si espera calificación, todavía no se puede borrar.', tr_fl_del_yes: 'Sí, borrar',
         tr_fl_close: 'Cerrar', tr_fl_open_tab: 'Abrir en otra pestaña', tr_fl_nopreview: 'Este tipo de archivo no se ve aquí; descárgalo para abrirlo.', tr_fl_download: 'Descargar',
         tr_pick_h_ent: 'Elige un archivo de tu biblioteca', tr_pick_h_mat: 'Material de la actividad', tr_pick_h_ext: 'Elige el archivo del certificado', tr_pick_max: 'Hasta {n} archivos por actividad.', tr_pick_empty: 'No tienes archivos de este tipo en tu biblioteca.', tr_pick_empty_v: 'No tienes videos en tu biblioteca.', tr_pick_up: 'Subir uno nuevo', tr_pick_done: 'Listo',
-        tr_ent_soon: 'Subir archivos todavía no está disponible. Avísale a quien armó el plan.', tr_ent_none_f: 'Aún no elegiste ningún archivo.', tr_ent_none_v: 'Aún no elegiste ningún video.', tr_ent_up_f: 'Subir archivo', tr_ent_up_v: 'Subir video', tr_ent_pick: 'Elegir de mi biblioteca', tr_ent_clear: 'Quitar el archivo elegido', tr_ent_hint: 'Hasta {max}. Solo lo ven quien califica y tú.',
+        tr_ent_soon: 'Subir archivos todavía no está disponible. Avísale a quien armó el plan.', tr_ent_none_f: 'Aún no elegiste ningún archivo.', tr_ent_none_v: 'Aún no elegiste ningún video.', tr_ent_up_f: 'Subir archivo', tr_ent_up_v: 'Subir video', tr_ent_pick: 'Elegir de mi biblioteca', tr_ent_clear: 'Quitar el archivo elegido', tr_ent_hint: 'Hasta {max}. Solo lo ven quien califica y tú.', tr_ent_noeval: 'Con «Sin evaluación» nadie más verá el archivo: solo quien lo entrega. Elige «Revisión de una persona» si quieres verlo.',
         tr_f_material: 'Material de apoyo', tr_f_material_add: 'Agregar archivo', tr_f_material_hint: 'Lo ven solo las personas que responden de esta actividad.', tr_matf_rm_aria: 'Quitar {n}',
         tr_x_h: 'De otras instituciones', tr_x_hint: 'Son certificados que te dieron otras instituciones. Umbral no los verifica: se guardan como «Sin verificar».', tr_x_unverified: 'Sin verificar', tr_x_add: 'Agregar certificado de otra institución', tr_x_new_h: 'Nuevo certificado', tr_x_edit_h: 'Cambiar certificado',
         tr_x_name: 'Nombre del certificado', tr_x_inst: 'Institución', tr_x_date: 'Fecha en que te lo dieron', tr_x_until: 'Vigente hasta (opcional)', tr_x_file: 'Archivo del certificado', tr_x_nofile: 'Aún no elegiste el archivo.', tr_x_up: 'Subir archivo', tr_x_save: 'Guardar', tr_x_saving: 'Guardando…', tr_x_saved: 'Certificado guardado.', tr_x_deleted: 'Certificado quitado.',
@@ -198,7 +198,7 @@ const TXT = {
         tr_fl_del_ask: 'Delete “{name}”?', tr_fl_del_mat: 'It is also removed from the material of {n} activity(ies).', tr_fl_del_cert: 'It is also removed from “My certificates”.', tr_fl_del_ent: 'It is handed in on an activity: if it was already graded, the activity is left without a file; if it waits to be graded, it cannot be deleted yet.', tr_fl_del_yes: 'Yes, delete',
         tr_fl_close: 'Close', tr_fl_open_tab: 'Open in another tab', tr_fl_nopreview: 'This kind of file cannot be seen here; download it to open it.', tr_fl_download: 'Download',
         tr_pick_h_ent: 'Pick a file from your library', tr_pick_h_mat: 'Activity material', tr_pick_h_ext: 'Pick the certificate file', tr_pick_max: 'Up to {n} files per activity.', tr_pick_empty: 'You have no files of this kind in your library.', tr_pick_empty_v: 'You have no videos in your library.', tr_pick_up: 'Upload a new one', tr_pick_done: 'Done',
-        tr_ent_soon: 'Uploading files is not available yet. Let whoever made the plan know.', tr_ent_none_f: 'You have not picked a file yet.', tr_ent_none_v: 'You have not picked a video yet.', tr_ent_up_f: 'Upload file', tr_ent_up_v: 'Upload video', tr_ent_pick: 'Pick from my library', tr_ent_clear: 'Remove the picked file', tr_ent_hint: 'Up to {max}. Only whoever grades and you can see it.',
+        tr_ent_soon: 'Uploading files is not available yet. Let whoever made the plan know.', tr_ent_none_f: 'You have not picked a file yet.', tr_ent_none_v: 'You have not picked a video yet.', tr_ent_up_f: 'Upload file', tr_ent_up_v: 'Upload video', tr_ent_pick: 'Pick from my library', tr_ent_clear: 'Remove the picked file', tr_ent_hint: 'Up to {max}. Only whoever grades and you can see it.', tr_ent_noeval: 'With “No evaluation” no one else will see the file: only the person who hands it in. Pick “Review by a person” if you want to see it.',
         tr_f_material: 'Supporting material', tr_f_material_add: 'Add file', tr_f_material_hint: 'Only the people in charge of this activity see it.', tr_matf_rm_aria: 'Remove {n}',
         tr_x_h: 'From other institutions', tr_x_hint: 'These are certificates other institutions gave you. Umbral does not verify them: they are saved as “Unverified”.', tr_x_unverified: 'Unverified', tr_x_add: 'Add a certificate from another institution', tr_x_new_h: 'New certificate', tr_x_edit_h: 'Change certificate',
         tr_x_name: 'Certificate name', tr_x_inst: 'Institution', tr_x_date: 'Date you received it', tr_x_until: 'Valid until (optional)', tr_x_file: 'Certificate file', tr_x_nofile: 'You have not picked the file yet.', tr_x_up: 'Upload file', tr_x_save: 'Save', tr_x_saving: 'Saving…', tr_x_saved: 'Certificate saved.', tr_x_deleted: 'Certificate removed.',
@@ -974,7 +974,7 @@ window.MiTrain = function MiTrain(H) {
         const parts = [...(f.self && it.eval !== 'review' ? [['self', T('tr_f_self')]] : []), ...people.map((p) => [p.uid, personName(p)])];
         const respRow = partCount(f) > 1 ? `<div class="mi-field"><span class="mi-label">${esc(T('tr_f_resp'))}</span><div class="tr-chips" role="group">${parts.map(([v, l]) => `<button type="button" class="tr-fc${it.resp.includes(v) ? ' on' : ''}" data-act="tr-fresp" data-s="${si}" data-i="${ii}" data-v="${v}" aria-pressed="${it.resp.includes(v)}">${esc(l)}</button>`).join('')}</div><small class="mi-muted">${esc(T('tr_f_resp_hint'))}</small></div>` : '';
         const depRow = earlier.length ? `<div class="mi-field"><label>${esc(T('tr_f_dep'))}<select data-trf="dep" data-s="${si}" data-i="${ii}"><option value="0">${esc(T('tr_f_dep_none'))}</option>${earlier.map((x) => `<option value="${x.it.uid}"${it.dep === x.it.uid ? ' selected' : ''}>${esc(T('tr_f_dep_act', { n: x.num, t: x.it.title.trim() || '…' }))}</option>`).join('')}</select></label></div>` : '';
-        const entRow = it.eval === 'test' ? '' : `<div class="mi-field"><span class="mi-label">${esc(T('tr_f_entrega'))}</span>${fchips('entrega', [['none', cap(T('tr_ent_none'))], ['link', cap(T('tr_ent_link'))], ['text', cap(T('tr_ent_text'))], ['file', cap(T('tr_ent_file')), !filesOn()], ['video', cap(T('tr_ent_video')), !filesOn()]], it.entrega, ` data-s="${si}" data-i="${ii}"`)}</div>`;
+        const entRow = it.eval === 'test' ? '' : `<div class="mi-field"><span class="mi-label">${esc(T('tr_f_entrega'))}</span>${fchips('entrega', [['none', cap(T('tr_ent_none'))], ['link', cap(T('tr_ent_link'))], ['text', cap(T('tr_ent_text'))], ['file', cap(T('tr_ent_file')), !filesOn()], ['video', cap(T('tr_ent_video')), !filesOn()]], it.entrega, ` data-s="${si}" data-i="${ii}"`)}${(it.entrega === 'file' || it.entrega === 'video') && it.eval === 'none' ? `<small class="mi-muted">${esc(T('tr_ent_noeval'))}</small>` : ''}</div>`;
         const evRow = `<div class="mi-field"><span class="mi-label">${esc(T('tr_f_eval'))}</span>${fchips('eval', [['none', T('tr_f_eval_none')], ['test', T('tr_f_eval_test')], ['review', T('tr_f_eval_review'), !others, T('tr_f_eval_review_off')]], it.eval, ` data-s="${si}" data-i="${ii}"`)}</div>`;
         const nq = it.questions.length;
         const evCfg = it.eval === 'none' ? '' : `<div class="tr-two"><div class="mi-field"><label>${esc(T('tr_f_min'))}<input type="number" inputmode="numeric" min="0" max="100" step="1" data-trf="passMin" data-s="${si}" data-i="${ii}" value="${esc(it.passMin)}"></label></div>${it.eval === 'test' ? `<div class="mi-field"><label>${esc(T('tr_f_attempts'))}<input type="number" inputmode="numeric" min="1" max="5" step="1" data-trf="attempts" data-s="${si}" data-i="${ii}" value="${esc(it.attempts)}"></label></div>` : ''}</div>
@@ -1178,6 +1178,7 @@ window.MiTrain = function MiTrain(H) {
     const FILE_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.docx,.xlsx,.pptx,.mp4,.m4v,.mov,.webm,.mp3,.m4a';
     const VIDEO_ACCEPT = '.mp4,.m4v,.mov,.webm,video/mp4,video/quicktime,video/webm';
     const DOC_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.docx,.xlsx,.pptx,.mp3,.m4a';
+    const CERT_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.docx';
     const fileExts = (accept) => accept.split(',').filter((x) => x.startsWith('.')).map((x) => x.slice(1));
     const filesOn = () => !!(C.fl && C.fl.limits && C.fl.limits.enabled);
     const fmtSize = (n) => { const b = Number(n) || 0; if (b < 1024 * 1024) return `${Math.max(1, Math.round(b / 1024))} KB`; if (b < 1024 * 1024 * 1024) return `${(b / 1048576).toLocaleString(H.locale(), { maximumFractionDigits: 1 })} MB`; return `${(b / 1073741824).toLocaleString(H.locale(), { maximumFractionDigits: 2 })} GB`; };
@@ -1270,7 +1271,7 @@ window.MiTrain = function MiTrain(H) {
     }
     const fileListHtml = () => {
         const list = visibleFiles();
-        if (!fl().files.length) return `<p class="mi-muted">${esc(T('tr_fl_empty'))}</p>`;
+        if (!fl().files.length) return filesOn() ? `<p class="mi-muted">${esc(T('tr_fl_empty'))}</p>` : '';
         return list.length ? list.map(fileCard).join('') : `<p class="mi-muted">${esc(T('tr_fl_empty_f'))}</p>`;
     };
     const upBox = () => (C.up ? `<section class="mi-card tr-upbox" role="status" aria-live="polite"><b>${esc(T('tr_fl_uploading', { name: C.up.name }))}</b><span class="tr-tr" aria-hidden="true"><i class="tr-av" id="mi-tr-up-bar" style="width:${C.up.pct}%"></i></span><small class="mi-muted" id="mi-tr-up-pct">${C.up.pct}%</small></section>` : '');
@@ -1304,9 +1305,9 @@ window.MiTrain = function MiTrain(H) {
     }
 
     // ---- el selector de archivos (entrega, material o certificado de otra institución) ----
-    function pickAccept(p) { return p.kind === 'video' ? VIDEO_ACCEPT : p.kind === 'file' ? DOC_ACCEPT : FILE_ACCEPT; }
+    function pickAccept(p) { return p.mode === 'ext' ? CERT_ACCEPT : p.kind === 'video' ? VIDEO_ACCEPT : p.kind === 'file' ? DOC_ACCEPT : FILE_ACCEPT; }
     function pickList(p) {
-        return fl().files.filter((f) => (p.kind === 'video' ? f.folder === 'videos' : p.kind === 'file' ? f.folder !== 'videos' : true));
+        return fl().files.filter((f) => (p.mode === 'ext' ? fileExts(CERT_ACCEPT).includes(f.ext.toLowerCase()) : p.kind === 'video' ? f.folder === 'videos' : p.kind === 'file' ? f.folder !== 'videos' : true));
     }
     function pickModal(m) {
         const L = pickList(m); const sel = new Set(m.sel || []);
@@ -1380,7 +1381,7 @@ window.MiTrain = function MiTrain(H) {
             <div class="mi-field"><label for="mi-tr-x-inst">${esc(T('tr_x_inst'))}</label><input id="mi-tr-x-inst" type="text" maxlength="80" autocomplete="off" data-trx="institution" value="${esc(x.institution)}"></div>
             <div class="tr-two"><div class="mi-field"><label for="mi-tr-x-date">${esc(T('tr_x_date'))}</label><input id="mi-tr-x-date" type="date" data-trx="issuedOn" value="${esc(x.issuedOn)}" max="${esc(todayIso())}"></div><div class="mi-field"><label for="mi-tr-x-valid">${esc(T('tr_x_until'))}</label><input id="mi-tr-x-valid" type="date" data-trx="validUntil" value="${esc(x.validUntil)}"></div></div>
             <div class="mi-field"><span class="mi-label">${esc(T('tr_f_area'))}</span><div class="tr-chips" role="group">${[['work', T('tr_area_work')], ['personal', T('tr_area_personal')]].map(([v, l]) => `<button type="button" class="tr-fc${x.area === v ? ' on' : ''}" data-act="tr-xarea" data-v="${v}" aria-pressed="${x.area === v}">${esc(l)}</button>`).join('')}</div></div>
-            <div class="mi-field"><span class="mi-label">${esc(T('tr_x_file'))}</span>${chosen}${C.up ? upBox() : ''}<div class="tr-acts"><button type="button" class="mi-btn small ghost" data-act="tr-xup"${C.up ? ' disabled' : ''}>${ICON_UPLOAD}<span>${esc(T('tr_x_up'))}</span></button><button type="button" class="mi-btn small ghost" data-act="tr-xpick">${ICON_FOLDER}<span>${esc(T('tr_ent_pick'))}</span></button></div>${fileInput('xcert', ` accept="${FILE_ACCEPT}"`)}</div></section>
+            <div class="mi-field"><span class="mi-label">${esc(T('tr_x_file'))}</span>${chosen}${C.up ? upBox() : ''}<div class="tr-acts"><button type="button" class="mi-btn small ghost" data-act="tr-xup"${C.up ? ' disabled' : ''}>${ICON_UPLOAD}<span>${esc(T('tr_x_up'))}</span></button><button type="button" class="mi-btn small ghost" data-act="tr-xpick">${ICON_FOLDER}<span>${esc(T('tr_ent_pick'))}</span></button></div>${fileInput('xcert', ` accept="${CERT_ACCEPT}"`)}</div></section>
             ${x.error ? `<p class="mi-err" role="alert">${esc(x.error)}</p>` : ''}<button type="button" class="mi-btn block" data-act="tr-xsave"${x.busy ? ' disabled' : ''}>${esc(x.busy ? T('tr_x_saving') : T('tr_x_save'))}</button>`;
     }
     async function saveExt() {
@@ -1688,7 +1689,7 @@ window.MiTrain = function MiTrain(H) {
                 uploadFile(file, { purpose: 'entrega', itemId }).then((made) => { if (made) { draftOf(itemId).file = fbrief(made); repaint(); } });
             } else if (d.trfile === 'pick') { if (S.modal && S.modal.type === 'tr-fpick') pickUpload(file, S.modal); }
             else if (d.trfile === 'xcert') {
-                if (!fileExts(FILE_ACCEPT).includes(ext)) { H.toast(T('tr_e_FILE_TYPE')); return true; }
+                if (!fileExts(CERT_ACCEPT).includes(ext)) { H.toast(T('tr_e_FILE_TYPE')); return true; }
                 uploadFile(file, { purpose: 'cert', area: (C.xform && C.xform.area) || 'work' }).then((made) => { if (made && C.xform) { C.xform.file = fbrief(made); H.render(); } });
             }
             return true;

@@ -343,4 +343,9 @@ button.tr-axm:focus-visible { outline: 3px solid var(--mi-primary); outline-offs
 .tr-chip-unv { border: 1px solid var(--mi-warn); color: var(--mi-warn); }
 .tr-t.tr-t-bad { color: var(--mi-bad); font-weight: 800; }
 .tr-fileinput { display: none; }
-.tr-nav .mi-nav-in.n5 .mi-tab span { font-size: .68rem; overflow-wrap: anywhere; }
+@media (max-width: 22rem) { .tr-nav .mi-nav-in.n5 .mi-tab { font-size: .62rem; padding-inline: .05rem; } .tr-nav .mi-nav-in.n5 .mi-tab.mi-umb { flex: .8 1 0; } }
+.mi-modal { --tr-c: #0E7490; --tr-c2: #0b5a71; }
+:root[data-theme="dark"] .mi-modal { --tr-c: #4fc3dd; --tr-c2: #8ad8ea; }
+.tr-pickm .mi-btn svg, .tr-viewer .mi-btn svg, .tr-pickm .tr-prow2 svg, .tr-pickm .tr-fc-i svg { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; }
+.tr-pickm .tr-fc-i svg, .tr-viewer .tr-fc-i svg { width: 1.3rem; height: 1.3rem; }
+.tr-pickm .mi-btn, .tr-viewer .mi-btn.block { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }

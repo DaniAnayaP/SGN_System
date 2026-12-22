@@ -42,7 +42,9 @@ const limits = () => ({ maxBytes: envMb('TRAIN_FILE_MAX_MB', DEFAULT_MAX_MB) * M
 // El nombre que se enseña: sin ruta, sin caracteres de control ni de ruta, sin la extensión (esa la pone el servidor), máximo 100.
 function cleanName(raw) {
     let s = typeof raw === 'string' ? raw : '';
-    s = s.normalize('NFC').split(/[\\/]/).pop() || '';
+    s = s.normalize('NFC');
+    // Una RUTA («C:\\fakepath\\a.pdf», «../../etc/x») se queda con su último tramo; un nombre normal con diagonal («Manual 1/2») la cambia por guion
+    s = /^[a-zA-Z]:[\\/]|^[\\/]|\.\.[\\/]|[\\/]\.\./.test(s) ? (s.split(/[\\/]/).pop() || '') : s.replace(/[\\/]+/g, '-');
     s = s.replace(/[\u0000-\u001f\u007f\u0080-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').replace(/[<>:"|?*]/g, ' ').replace(/\s+/g, ' ').trim();
     const dot = s.lastIndexOf('.');
     if (dot > 0 && dot >= s.length - 6 && EXT_TO_KIND[s.slice(dot + 1).toLowerCase()]) s = s.slice(0, dot); // «reporte.pdf» → «reporte»
