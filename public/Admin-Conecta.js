@@ -180,7 +180,9 @@ function cell(col, value, extraClass) {
 // Las 13 columnas de Control Interno: de SGN (los totales valen para todos), la pantalla y el primer día del mes que resume la fila.
 function systemCells(month) {
     const m = /^(\d{4})-(\d{2})$/.exec(month || '');
-    const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, 1) : new Date(NaN);
+    return systemCellsOf(m ? new Date(Number(m[1]), Number(m[2]) - 1, 1) : new Date(NaN));
+}
+function systemCellsOf(d) {
     const pad = (n) => String(n).padStart(2, '0');
     const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
     const days = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
@@ -256,20 +258,7 @@ function applyFilters() {
 const REASONS = ['spam', 'unknown', 'inappropriate', 'other'];
 const reasonText = (r) => (REASONS.includes(r) ? t(`admin.connectRepReason_${r}`) : String(r || ''));
 const stamp = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? null : d; };
-function repSystemCells(iso) {
-    const d = stamp(iso) || new Date(NaN);
-    const pad = (n) => String(n).padStart(2, '0');
-    const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-    const days = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-    const start = new Date(d.getFullYear(), 0, 1);
-    const week = Math.ceil((Math.floor((d - start) / 86400000) + start.getDay() + 1) / 7);
-    const values = {
-        colSysEmpresa: 'SGN', colSysArea: t('menu.umbral'), colSysModulo: 'SaaS', colSysPantalla: t('menu.saasConnect'), colSysCentroCostos: '',
-        colSysFecha: `${pad(d.getDate())}/${months[d.getMonth()]}/${d.getFullYear()}`, colSysDiaNum: pad(d.getDate()), colSysDiaTexto: days[d.getDay()], colSysMesNum: pad(d.getMonth() + 1), colSysMesTexto: months[d.getMonth()],
-        colSysAnio: String(d.getFullYear()), colSysSemana: `Sem${week}_${d.getFullYear()}`, colSysHora: `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,
-    };
-    return SYSTEM_COLUMN_KEYS.map((key) => cell(key, Number.isNaN(d.getTime()) ? '' : values[key], 'col-system'));
-}
+const repSystemCells = (iso) => systemCellsOf(stamp(iso) || new Date(NaN));
 function repActionsCell(r) {
     const td = document.createElement('td');
     td.dataset.col = 'actions'; td.className = 'admin-table-actions';
@@ -285,7 +274,7 @@ function repActionsCell(r) {
     history.type = 'button'; history.className = 'admin-icon-btn';
     history.setAttribute('data-help-key', 'changeHistory'); history.setAttribute('aria-label', t('main.solHistory')); history.title = t('main.solHistory');
     history.innerHTML = '<i class="bx bx-history" aria-hidden="true"></i>';
-    history.addEventListener('click', () => Dashboard.openChangeHistoryWithRows(t('main.changeHistoryTitle'), Dashboard.saasTableChangesLoader(REPORTS_KEY)));
+    history.addEventListener('click', () => Dashboard.openChangeHistoryWithRows(t('main.changeHistoryTitleRecord'), Dashboard.saasTableChangesLoader(REPORTS_KEY, String(r.id))));
     td.append(mark, history);
     return td;
 }
