@@ -92,3 +92,17 @@
 .inv-csf-sec { display: grid; gap: .5rem; min-width: 0; }
 .inv-csf-detail { display: grid; gap: 1rem; }
 .inv-csf-detail .inv-kv span { max-width: 42%; }
+/* «Negocios» (2026-12-22): lista, detalle, cómo pedir su factura y plazo; solo variables del tema (claro y oscuro) y nada de anchos fijos */
+.biz-pills, .biz-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .3rem; }
+.biz-chip { display: inline-block; padding: .1rem .55rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-text); font-size: .75rem; font-weight: 700; }
+.biz-win { color: var(--mi-muted); font-size: .8rem; overflow-wrap: anywhere; }
+.biz-how-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--mi-line); }
+.biz-how-row:first-of-type { border-top: 0; }
+.biz-how-body { display: grid; gap: .1rem; min-width: 0; }
+.biz-how-body span { color: var(--mi-muted); font-size: .8rem; font-weight: 700; }
+.biz-how-body b { font-weight: 600; overflow-wrap: anywhere; }
+.biz-how-row a.mi-btn { flex: 0 0 auto; min-height: 2.75rem; display: inline-flex; align-items: center; text-decoration: none; }
+#mi-inv-biz-list { display: grid; gap: .6rem; }
+.mi-field textarea { width: 100%; box-sizing: border-box; min-height: 5rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font: inherit; resize: vertical; }
+.mi-field input[type="search"], .mi-field input[type="tel"], .mi-field input[type="text"], .mi-field select { width: 100%; box-sizing: border-box; }
+.mi-field > .mi-muted { font-size: .8rem; }

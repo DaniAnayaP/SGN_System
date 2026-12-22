@@ -146,6 +146,7 @@ const TABLES = {
     ec_inv_csf_pending: { action: WIPE, group: 'captures' },
     // Facturas, pieza 2 (reglas, plazos y avisos): son datos de la PERSONA (reglas de razón social, plazos, avisos con su «visto», preferencias e historial de cambios) y se van con su cuenta.
     ec_inv_rules: { action: WIPE, group: 'captures' },
+    ec_inv_merchants: { action: WIPE, group: 'captures' }, // Negocios de Facturas (cómo pedir su factura)
     ec_inv_windows: { action: WIPE, group: 'captures' },
     ec_inv_alerts: { action: WIPE, group: 'captures' },
     ec_inv_prefs: { action: WIPE, group: 'captures' },

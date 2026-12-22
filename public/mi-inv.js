@@ -410,9 +410,11 @@ window.MiInv = function MiInv(H) {
         status: null, loading: false, error: '', page: 'main', filter: 'all', summary: null, list: null, entities: null, entForm: null, entFrom: 'ents', form: null, detail: null, up: null,
         queue: { items: [], failed: [] }, syncing: false, syncBlocked: '', seq: 0, csSeq: 0, lastEntity: 0, csf: null,
         sort: 'recent', rules: null, rf: null, wf: null, alerts: null, alertList: null, prefs: null, rulesError: '', alertsError: '', defaultEntityId: null, pickSeq: 0, prevSeq: 0,
+        backTo: '', // «Negocios» (2026-12-22): 'bizd' = el gasto o el formulario se abrió desde un negocio y el «‹» regresa a ese negocio
         host: '', entSum: null, // Mi perfil (Perfil único, 2026-12-20): host 'profile' = las razones sociales se ven dentro de Cuenta › Mi perfil (S.view 'me-pf-ents'); entSum = {active, max} para la lista de Mi perfil
     };
     let PF = null; // mi-profile.js (si cargó): Buzón le manda a Mi perfil lo de las razones sociales
+    let BIZ = null; // mi-inv-biz.js (si cargó): la pantalla «Negocios»; se arma al final de este archivo
     const person = () => H.person();
     const phoneKey = () => String((person() && person().phone) || '').replace(/\D/g, '');
     const qKey = () => `invq.${phoneKey()}`;
@@ -430,7 +432,7 @@ window.MiInv = function MiInv(H) {
     }
 
     // Repintar tras leer datos en segundo plano: no mientras la persona escribe en un formulario (se perdería el cursor); lo escrito ya está en el estado, así que al cerrar el formulario todo se ve al día
-    const repaint = () => { if ((S.view === 'inv' || (S.view === 'me-pf-ents' && I.host === 'profile')) && !S.modal && I.page !== 'add' && I.page !== 'ent' && I.page !== 'rules') H.render(); };
+    const repaint = () => { if ((S.view === 'inv' || (S.view === 'me-pf-ents' && I.host === 'profile')) && !S.modal && I.page !== 'add' && I.page !== 'ent' && I.page !== 'rules' && !(BIZ && BIZ.typing())) H.render(); };
 
     // ---- formato ----
     const money = (cents) => { try { return new Intl.NumberFormat(H.locale(), { style: 'currency', currency: 'MXN' }).format(cents / 100); } catch { return `$${centsText(Math.abs(cents))}`; } };
@@ -509,7 +511,8 @@ window.MiInv = function MiInv(H) {
         repaint();
     }
     function open() {
-        S.view = 'inv'; I.host = ''; I.page = 'main'; I.filter = 'all'; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.error = '';
+        S.view = 'inv'; I.host = ''; I.page = 'main'; I.filter = 'all'; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.error = ''; I.backTo = '';
+        if (BIZ) BIZ.reset();
         loadQueue();
         H.render(); window.scrollTo(0, 0);
         return refresh().then(() => sync());
@@ -543,7 +546,7 @@ window.MiInv = function MiInv(H) {
         else repaint();
     }
     function afterMe() { if (visible()) { loadQueue(); if (I.queue.items.length) sync(); } }
-    function reset() { I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; }
+    function reset() { if (BIZ) BIZ.reset(); I.backTo = ''; I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; }
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`invq.${k}`); H.store.del(`inv.cache.${k}`); } }
     // Cuántos gastos guardados sin internet siguen sin enviarse (se lee del aparato: sirve aunque Facturas no se haya abierto en esta sesión). Cerrar sesión los borra, así que antes se avisa.
     function pendingCount() { loadQueue(); return I.queue.items.length; }
@@ -616,7 +619,7 @@ window.MiInv = function MiInv(H) {
             : `<p class="mi-muted" style="margin:0">${esc(T('loading'))}</p>`;
         return `<main class="mi-main">${top}<p class="mi-muted" style="margin:0">${esc(T('i_scope'))}</p>${off}${pendingBox()}${entCard}${noEnt ? '' : alertsCard()}${noEnt ? '' : summaryCard()}
             ${noEnt ? '' : `<section class="mi-card"><h2>${esc(T('i_list_title'))}</h2>${chips}${sorts}${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p>` : ''}${queued}${list}</section>`}
-            ${noEnt ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-ents">${esc(T('i_ents_btn'))}</button><button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button>`}${addBtn}${dataSection()}</main>`;
+            ${noEnt ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-ents">${esc(T('i_ents_btn'))}</button>${BIZ ? `<button type="button" class="mi-btn ghost block" data-act="inv-biz">${esc(T('biz_btn'))}</button>` : ''}<button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button>`}${addBtn}${dataSection()}</main>`;
     }
     // pieza 2: la tarjeta de avisos de la pantalla principal (solo un resumen; el detalle está en «Avisos»)
     function alertsCard() {
@@ -971,8 +974,9 @@ window.MiInv = function MiInv(H) {
                 ${dup}${f.error ? `<p class="mi-err" role="alert">${esc(f.error)}</p>` : ''}
                 <button type="submit" class="mi-btn block" ${f.busy ? 'disabled' : ''}>${esc(T(f.busy ? 'i_saving' : 'i_save'))}</button></form></main>`;
     }
-    function startForm(e) {
+    function startForm(e, preset) {
         const f = blankForm();
+        if (!e && preset) Object.assign(f, preset); // «Capturar un gasto aquí» (Negocios): ya trae el nombre del comercio
         if (e) Object.assign(f, { id: e.id, uid: e.uid, entityId: e.entityId, merchant: e.merchant, folio: e.folio, amount: centsText(e.amountCents), category: e.category, payMethod: e.payMethod, purchasedOn: e.purchasedOn, deadlineOn: e.deadlineOn || '', note: e.note, status: e.status, viatic: !!e.viatic, cardLast4: e.cardLast4 || '' });
         if (e) f.orig = { entityId: f.entityId, merchant: f.merchant, folio: f.folio, amount: f.amount, category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, deadlineOn: f.deadlineOn, note: f.note, viatic: f.viatic, cardLast4: f.cardLast4 };
         I.form = f; I.page = 'add'; H.render(); window.scrollTo(0, 0);
@@ -1016,7 +1020,7 @@ window.MiInv = function MiInv(H) {
         try {
             const out = await H.api('POST', '/inv/expenses', { uid: f.uid, entityId: f.entityId, merchant: f.merchant.trim(), folio: f.folio.trim(), amount: normAmount(f.amount), category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, ...(f.deadlineOn ? { deadlineOn: f.deadlineOn } : {}), note: f.note, ...(f.viatic ? { viatic: true } : {}), ...(CARD_PAY.includes(f.payMethod) && f.cardLast4 ? { cardLast4: f.cardLast4 } : {}) });
             I.lastEntity = f.entityId; void out;
-            I.form = null; I.page = 'main'; H.toast(T('i_saved')); H.render(); window.scrollTo(0, 0); reloadData(true);
+            I.form = null; H.toast(T('i_saved')); if (!backToBiz()) { I.page = 'main'; H.render(); window.scrollTo(0, 0); } reloadData(true);
         } catch (e) {
             if (e.code === 'OFFLINE') { f.busy = false; enqueue(f); return; }
             if (bad(e, true)) return;
@@ -1046,8 +1050,8 @@ window.MiInv = function MiInv(H) {
     }
 
     // ---- el detalle de un gasto ----
-    async function openDetail(id) {
-        I.page = 'detail'; I.detail = { id: Number(id), expense: null, events: [], loading: true, error: '' }; I.up = null; I.form = null; S.modal = null;
+    async function openDetail(id, from) {
+        I.backTo = from || ''; I.page = 'detail'; I.detail = { id: Number(id), expense: null, events: [], loading: true, error: '' }; I.up = null; I.form = null; S.modal = null;
         H.render(); window.scrollTo(0, 0);
         await loadDetail();
     }
@@ -1072,7 +1076,7 @@ window.MiInv = function MiInv(H) {
             ${u.error ? `<p class="mi-err" role="alert">${esc(u.error)}</p>` : ''}<div class="mi-actions"><button type="button" class="mi-btn" data-act="inv-up-go" ${u.busy ? 'disabled' : ''}>${esc(T(u.busy ? 'i_up_busy' : 'i_up_go'))}</button><button type="button" class="mi-btn ghost" data-act="inv-up-cancel" ${u.busy ? 'disabled' : ''}>${esc(T('i_up_cancel'))}</button></div></section>`;
     }
     function detailView() {
-        const d = I.detail; const back = head('inv-detail-back', T('i_title'));
+        const d = I.detail; const back = head('inv-detail-back', I.backTo === 'bizd' && BIZ ? T('biz_title') : T('i_title'));
         if (!d || d.loading) return `<main class="mi-main">${back}<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div></main>`;
         if (d.error || !d.expense) return `<main class="mi-main">${back}<p class="mi-err" role="alert">${esc(d.error || T('i_e_NOT_FOUND'))}</p></main>`;
         const e = d.expense; const ent = entById(e.entityId); const st = e.status;
@@ -1155,7 +1159,7 @@ window.MiInv = function MiInv(H) {
     }
     async function deleteExpense(id) {
         S.modal = null;
-        try { await H.api('DELETE', `/inv/expenses/${encodeURIComponent(id)}`); I.detail = null; I.page = 'main'; H.toast(T('i_deleted')); H.render(); window.scrollTo(0, 0); reloadData(true); } catch (e) { if (bad(e)) return; H.render(); }
+        try { await H.api('DELETE', `/inv/expenses/${encodeURIComponent(id)}`); I.detail = null; H.toast(T('i_deleted')); if (!backToBiz()) { I.page = 'main'; H.render(); window.scrollTo(0, 0); } reloadData(true); } catch (e) { if (bad(e)) return; H.render(); }
     }
     // elegir un archivo del aparato (sin subirlo todavía)
     function pickFile(accept, done, capture) {
@@ -1355,6 +1359,7 @@ window.MiInv = function MiInv(H) {
     function modal(m) {
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
         const ask = (title, doAct, doLabel, id) => shell(`<h2>${esc(title)}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="${doAct}" data-id="${esc(id || '')}">${esc(doLabel)}</button></div>`);
+        if (BIZ && m.type === 'inv-bizrm') return BIZ.modal(m);
         if (m.type === 'inv-del') return ask(T('i_del_ask'), 'inv-del-do', T('i_a_delete'), m.id);
         if (m.type === 'inv-csfdel') return ask(T('i_csf_del_ask'), 'inv-csf-del-do', T('i_csf_del'), m.id);
         if (m.type === 'inv-entdel') return ask(T('i_ent_delete_ask'), 'inv-ent-del-do', T('i_ent_delete'), m.id);
@@ -1405,6 +1410,7 @@ window.MiInv = function MiInv(H) {
     }
 
     function view() {
+        if (BIZ && BIZ.owns()) return BIZ.view();
         if (I.page === 'detail') return detailView();
         if (I.page === 'add' && I.form) return expenseFormView();
         if (I.page === 'ent' && I.entForm) return entityFormView();
@@ -1416,11 +1422,15 @@ window.MiInv = function MiInv(H) {
     }
 
     // Para la barra de abajo del servicio (mi-svcnav.js): en qué pantalla está, si ya tiene razones sociales y cuántos avisos nuevos hay
-    const navState = () => ({ page: I.page, hasEntities: (I.entities || []).length > 0, unseen: Number(I.alerts && I.alerts.unseen) || 0 });
+    // «Negocios» marcado en la barra: su lista, su detalle, su formulario, y el gasto o el formulario que se abrió desde un negocio
+    const navState = () => ({ page: I.page, biz: I.page === 'biz' || I.page === 'bizd' || I.page === 'biza' || ((I.page === 'detail' || I.page === 'add') && I.backTo === 'bizd'), hasEntities: (I.entities || []).length > 0, unseen: Number(I.alerts && I.alerts.unseen) || 0 });
 
     // ---- eventos que mi-app.js nos pasa ----
+    // «Negocios»: de un gasto o un formulario abierto desde un negocio se regresa a ese negocio
+    const backToBiz = () => { if (I.backTo !== 'bizd' || !BIZ) return false; I.backTo = ''; BIZ.reopen(); return true; };
     async function click(act, el) {
         const v = el.dataset.value; const id = el.dataset.id;
+        if (BIZ && /^inv-biz/.test(act)) { await BIZ.click(act, el); return; }
         switch (act) {
             case 'inv-open': open(); break;
             case 'inv-home': S.view = ''; S.tab = 'home'; I.page = 'main'; H.render(); window.scrollTo(0, 0); H.reloadMe(); break; // reloadMe: el número de avisos del mosaico se pone al día
@@ -1439,11 +1449,11 @@ window.MiInv = function MiInv(H) {
             case 'inv-retry': I.error = ''; I.status = null; H.render(); refresh(); break;
             case 'inv-filter': await setFilter(v); break;
             case 'inv-more': await moreExpenses(); break;
-            case 'inv-add': startForm(null); break;
-            case 'inv-add-back': { const back = I.form && I.form.id ? 'detail' : 'main'; I.form = null; I.page = back; H.render(); break; }
+            case 'inv-add': I.backTo = ''; startForm(null); break;
+            case 'inv-add-back': { const isNew = !(I.form && I.form.id); I.form = null; if (isNew && backToBiz()) break; I.page = isNew ? 'main' : 'detail'; H.render(); break; }
             case 'inv-ents': if (PF && PF.openPart('ents', 'inv')) break; I.entForm = null; I.page = 'ents'; H.render(); window.scrollTo(0, 0); break; // Perfil único: las razones sociales se llenan en Mi perfil
             case 'inv-pf-back': I.csSeq += 1; I.host = ''; I.entForm = null; I.page = 'main'; if (PF) PF.leave(); window.scrollTo(0, 0); break;
-            case 'inv-main': { const was = I.page; I.detail = null; I.up = null; I.form = null; I.entForm = null; I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); if (was === 'alerts') H.reloadMe(); break; } // «Facturas» de la barra de abajo
+            case 'inv-main': { const was = I.page; I.backTo = ''; I.detail = null; I.up = null; I.form = null; I.entForm = null; I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); if (was === 'alerts') H.reloadMe(); break; } // «Facturas» de la barra de abajo
             case 'inv-ents-back': I.page = 'main'; H.render(); window.scrollTo(0, 0); break;
             case 'inv-ent-new': case 'inv-ent-new-first': if (act === 'inv-ent-new-first' && PF && PF.openPart('ents', 'inv', { newForm: true })) break; I.csSeq += 1; I.entForm = blankEntity(); I.entFrom = act === 'inv-ent-new-first' ? 'main' : 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); break;
             case 'inv-ent-edit': { const e = entById(Number(id)); if (e) { I.csSeq += 1; I.entForm = entFormOf(e, 'form'); I.entFrom = 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); } break; }
@@ -1466,7 +1476,7 @@ window.MiInv = function MiInv(H) {
             case 'inv-ent-del-ask': S.modal = { type: 'inv-entdel', id }; H.render(); break;
             case 'inv-ent-del-do': await deleteEntity(id); break;
             case 'inv-detail': await openDetail(id); break;
-            case 'inv-detail-back': I.detail = null; I.up = null; I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); break;
+            case 'inv-detail-back': I.detail = null; I.up = null; if (backToBiz()) break; I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); break;
             case 'inv-edit': if (I.detail && I.detail.expense) startForm(I.detail.expense); break;
             case 'inv-del-ask': S.modal = { type: 'inv-del', id }; H.render(); break;
             case 'inv-del-do': await deleteExpense(id); break;
@@ -1501,9 +1511,11 @@ window.MiInv = function MiInv(H) {
         else if (form.id === 'mi-inv-win-form') submitWindow();
         else if (form.id === 'mi-inv-data-form') submitData();
         else if (form.id === 'mi-inv-mail-form') submitMail();
+        else if (BIZ) BIZ.submit(form);
     }
     // al escribir solo se actualiza lo que se guarda (sin repintar la pantalla, así no se pierde el cursor)
     function field(el) {
+        if (BIZ && BIZ.input(el)) return true;
         if (el.id === 'mi-inv-data-pin') { el.value = el.value.replace(/\D+/g, '').slice(0, 6); return true; }
         const ff = el.dataset && el.dataset.iff; // OJO: no se llama data-ff porque mi-fin.js atiende (y se traga) todo input con ese atributo
         if (!ff) return false;
@@ -1539,6 +1551,7 @@ window.MiInv = function MiInv(H) {
     // al terminar de escribir el RFC se repinta el formulario: según tenga 12 o 13 caracteres cambia la lista de regímenes que le corresponden
     function changed(event) {
         const el = event.target;
+        if (BIZ && BIZ.change(event)) return true;
         field(el);
         const ff0 = el.dataset && el.dataset.iff;
         if (ff0 && I.page === 'rules') { // pieza 2: lo que cambia la forma de la pantalla se repinta; la predeterminada se guarda sola
@@ -1560,6 +1573,8 @@ window.MiInv = function MiInv(H) {
         }
         return !!(el.dataset && (el.dataset.iff || el.id === 'mi-inv-data-pin'));
     }
+    // «Negocios» (2026-12-22): los lugares de compra y cómo pedir su factura; viven en mi-inv-biz.js (si no cargó, Facturas sigue sin ellos)
+    BIZ = typeof window.MiInvBiz === 'function' ? window.MiInvBiz({ H, I, T, esc, head, money, dayLabel, pill, entById, entLabel, daysText, activeEntities, offline, err, bad, windowRule, openDetail, startForm }) : null;
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); repaint(); } });
     window.addEventListener('offline', () => { repaint(); });
     return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: changed, afterMe, reset, purgeLocal, open, quickAdd, pendingCount, dataCard, navState, attachProfile, entSummary, entSummaryLoad, pfOpen, pfView };

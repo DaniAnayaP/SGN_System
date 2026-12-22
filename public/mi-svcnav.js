@@ -27,7 +27,7 @@ const TXT = {
     en: {
         svn_umbral: 'Umbral', svn_umbral_aria: 'Back to Umbral, the main menu', svn_more: 'More', svn_more_title: 'More of Finances', svn_close: 'Close',
         h_s_svn_t: 'Back to Umbral', h_s_svn_w: 'This button takes you back to the main menu of the app, where all your services are. The other buttons below are the sections of this service.', h_s_svn_e: 'You finish checking your things and go back to Home.',
-        svn_fin: 'Finances', svn_inv: 'Invoices', svn_inv_alerts: 'Alerts', svn_inv_ents: 'Businesses', svn_inv_rules: 'Rules', svn_sp_list: 'Spaces', svn_learn: 'Learn',
+        svn_fin: 'Finances', svn_inv: 'Invoices', svn_inv_alerts: 'Alerts', svn_inv_ents: 'Merchants', svn_inv_rules: 'Rules', svn_sp_list: 'Spaces', svn_learn: 'Learn',
         svn_sp_exp: 'Expenses', svn_sp_bal: 'Balances', svn_sp_goals: 'Goals', svn_sp_people: 'People', svn_sp_log: 'History',
         m_svcnav_umbral: 'Goes back to Umbral, the main menu of the app.', m_svcnav_umbral_e: 'You leave the service and return to Home.',
         m_svcnav_more: 'Opens the other sections of Finances: Goals, Debts, Investments and Loans.', m_svcnav_more_e: 'To see your savings goals or what you owe and are owed.',
@@ -90,9 +90,10 @@ window.MiSvcNav = function MiSvcNav(H) {
         }
         if (svc === 'inv') {
             const st = x.inv.navState();
-            const items = [{ act: 'inv-main', data: {}, label: T('svn_inv'), icon: IC.receipt, current: st.page === 'main' || st.page === 'detail' || st.page === 'add' }];
+            const items = [{ act: 'inv-main', data: {}, label: T('svn_inv'), icon: IC.receipt, current: !st.biz && (st.page === 'main' || st.page === 'detail' || st.page === 'add') }];
             if (st.hasEntities) items.push({ act: 'inv-alerts', data: {}, label: T('svn_inv_alerts'), icon: IC.bell, current: st.page === 'alerts', badge: st.unseen });
-            items.push({ act: 'inv-ents', data: {}, label: T('svn_inv_ents'), icon: IC.building, current: st.page === 'ents' || st.page === 'ent' });
+            // «Negocios» (2026-12-22): ya no manda a Mi perfil; abre la lista de lugares de compra DENTRO de Facturas (las razones sociales siguen en el botón de la pantalla principal y en Cuenta › Mi perfil)
+            items.push({ act: 'inv-biz', data: {}, label: T('svn_inv_ents'), icon: IC.building, current: !!st.biz });
             if (st.hasEntities) items.push({ act: 'inv-rules', data: {}, label: T('svn_inv_rules'), icon: IC.sliders, current: st.page === 'rules' });
             return { name: T('svn_inv'), items };
         }

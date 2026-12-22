@@ -351,6 +351,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     app.get('/api/public/mi/inv/export.zip', ...read, keyGate, exportLimiter, (req, res) => {
         const id = personId(req); const lang = langOf(req); const expenses = inv.allExpenses(id);
         const files = [{ name: lang === 'en' ? 'my-expenses-and-invoices.csv' : 'mis-gastos-y-facturas.csv', data: Buffer.from(iv.buildCsv(expenses, entitiesMap(id), lang, todayFor(req)), 'utf8') }];
+        if (inv.bizCount(id)) files.push({ name: lang === 'en' ? 'my-merchants.csv' : 'mis-negocios.csv', data: Buffer.from(inv.bizCsv(id, lang), 'utf8') }); // Negocios guardados a mano
         const byId = Object.fromEntries(expenses.map((e) => [e.id, e]));
         for (const f of inv.allFiles(id)) { const e = byId[f.expenseId]; if (e) files.push({ name: `${lang === 'en' ? 'invoices' : 'facturas'}/${e.purchasedOn}_${e.id}.${f.kind}`, data: f.data }); }
         // el registro de sus constancias: los datos de cada versión (JSON) y su archivo; los nombres llevan solo números y la fecha de emisión, nunca un dato personal
@@ -380,6 +381,9 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
 
     // ---- pieza 2: reglas, plazos, avisos y preferencias (endInvoicesRulesRoutes.js) ----
     require('./endInvoicesRulesRoutes')(app, { iv, inv, mid, midWrite, bad, fail, idOf, personId, todayFor });
+
+    // ---- «Negocios»: los lugares de compra y cómo pedir su factura (endInvoicesBizRoutes.js) ----
+    require('./endInvoicesBizRoutes')(app, { iv, inv, mid, midWrite, bad, idOf, personId, todayFor, expenseBody });
 
     // ---- pieza 3: pedir la factura por correo al comercio (endInvoicesMailRoutes.js; APAGADO por omisión: 503 MAIL_OFF) ----
     require('./endInvoicesMailRoutes')(app, { inv, mid, midWrite, bad, idOf, personId, limiter });
