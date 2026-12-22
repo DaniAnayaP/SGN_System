@@ -383,6 +383,11 @@
                 <p class="admin-hint cmsg-legal" data-i18n="main.cliMsgLegal"></p>
                 <p class="cmsg-offline" id="cmsg-offline" role="status" hidden><i class="bx bx-wifi-off" aria-hidden="true"></i> <span data-i18n="main.cliMsgOffline">No connection. It will try again by itself.</span></p>
 
+                <div class="cmsg-tabs" role="tablist" data-help-key="cliMsgTabs" data-i18n-aria="main.cliMsgTabsAria" aria-label="What do you want to see">
+                    <button type="button" role="tab" class="cmsg-tab" id="cmsg-tab-chats" aria-selected="true" aria-controls="cmsg-chat"><i class="bx bx-message-rounded-dots" aria-hidden="true"></i> <span data-i18n="main.cliMsgTabChats">Conversations</span></button>
+                    <button type="button" role="tab" class="cmsg-tab" id="cmsg-tab-ann" aria-selected="false" aria-controls="cmsg-ann" tabindex="-1"><i class="bx bx-broadcast" aria-hidden="true"></i> <span data-i18n="main.cliMsgTabAnn">Announcements</span></button>
+                </div>
+
                 <div class="cmsg-chat" id="cmsg-chat" data-view="list" data-help-key="cliMsgChat">
                     <aside class="cmsg-list-pane" id="cmsg-list-pane" data-help-key="cliMsgList">
                         <div class="cmsg-list-head">
@@ -428,6 +433,34 @@
                         </div>
                     </section>
                 </div>
+                <section class="cmsg-ann" id="cmsg-ann" role="tabpanel" aria-labelledby="cmsg-tab-ann" hidden>
+                    <p class="admin-hint cmsg-legal" data-i18n="main.cliMsgAnnIntro"></p>
+                    <div class="cmsg-ann-bar">
+                        <button type="button" class="btn" id="cmsg-ann-new" data-help-key="cliMsgAnnNew"><i class="bx bx-plus" aria-hidden="true"></i> <span data-i18n="main.cliMsgAnnNew">New announcement</span></button>
+                        <span class="cmsg-ann-cap" id="cmsg-ann-cap" hidden></span>
+                    </div>
+                    <p class="cmsg-locked-note" id="cmsg-ann-locked" hidden><i class="bx bx-lock-alt" aria-hidden="true"></i> <span data-i18n="main.cliMsgAnnNewLocked"></span></p>
+                    <form class="cmsg-ann-form" id="cmsg-ann-form" autocomplete="off" novalidate hidden>
+                        <label for="cmsg-ann-title" data-i18n="main.cliMsgAnnTitleLbl">Title</label>
+                        <input type="text" id="cmsg-ann-title" class="cmsg-ann-input" maxlength="80" data-i18n-placeholder="main.cliMsgAnnTitlePh" placeholder="Example: Special Saturday hours">
+                        <label for="cmsg-ann-text" data-i18n="main.cliMsgAnnTextLbl">Message</label>
+                        <textarea id="cmsg-ann-text" class="cmsg-text cmsg-ann-input" rows="5" maxlength="1000" data-i18n-placeholder="main.cliMsgAnnTextPh" placeholder="Write what you want to announce…"></textarea>
+                        <div class="cmsg-composer-row"><span class="cmsg-count" id="cmsg-ann-count">0/1000</span></div>
+                        <p class="admin-hint" id="cmsg-ann-audience"></p>
+                        <p class="cmsg-error" id="cmsg-ann-error" role="alert" hidden></p>
+                        <div class="cmsg-ann-confirm" id="cmsg-ann-confirm" role="alertdialog" aria-labelledby="cmsg-ann-confirm-title" hidden>
+                            <strong id="cmsg-ann-confirm-title"></strong>
+                            <p id="cmsg-ann-confirm-text"></p>
+                        </div>
+                        <div class="cmsg-ann-actions">
+                            <button type="button" class="btn btn-secondary" id="cmsg-ann-cancel" data-i18n="main.cliMsgAnnCancel">Cancel</button>
+                            <button type="submit" class="btn" id="cmsg-ann-go"><i class="bx bx-send" aria-hidden="true"></i> <span id="cmsg-ann-go-label" data-i18n="main.cliMsgAnnReview">Review and send</span></button>
+                        </div>
+                    </form>
+                    <h3 class="cmsg-ann-h" data-i18n="main.cliMsgAnnListTitle">Announcements sent</h3>
+                    <ul class="cmsg-ann-list" id="cmsg-ann-list" data-help-key="cliMsgAnnList"></ul>
+                    <p class="admin-hint" id="cmsg-ann-empty" data-i18n="main.cliMsgAnnEmpty" hidden>You have not sent any announcements yet.</p>
+                </section>
                 <p class="admin-hint cmsg-secure"><i class="bx bx-lock-alt" aria-hidden="true"></i> <span data-i18n="main.cliMsgSecure"></span></p>
             </div>
         </div>

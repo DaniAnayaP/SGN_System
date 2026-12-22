@@ -35,6 +35,7 @@ const TEXT = {
         apptConfirmed: 'Tu cita fue confirmada', apptCancelled: 'El negocio canceló tu cita', space: 'Espacios', learn: 'Video nuevo', support: 'Soporte', phrase: 'Frase del día', offer: 'Promoción nueva', celebration: 'Hoy es una celebración', reminder: 'Te lo quería recordar',
         supportKinds: { reply: 'Soporte respondió tu solicitud.', confirm: 'Tu solicitud está por confirmar: ¿ya quedó resuelto?', closed: 'Tu solicitud se cerró.' },
         notes: 'Notas',
+        connectMsg: (biz) => `${biz} te escribió.`, connectAnn: (biz) => `${biz} te mandó un comunicado.`,
         training: 'Capacitación',
         trainingKinds: { invite: 'Alguien te dio un plan de capacitación. Ábrelo para aceptarlo o no.', accepted: 'Alguien aceptó tu plan de capacitación.', completed: 'Alguien terminó tu plan de capacitación.', submitted: 'Alguien entregó algo de tu plan de capacitación para que lo califiques.', graded: 'Te calificaron una entrega de capacitación.', returned: 'Te pidieron corregir una entrega de capacitación.', sign: 'Ya puedes firmar un certificado de capacitación.' },
         notesKinds: { shared: 'Alguien compartió contigo una nota.', joined: 'Alguien aceptó tu invitación a una nota.', items: 'Alguien marcó pendientes en una nota que compartes.', edited: 'Alguien cambió una nota que compartes.', removed: 'Ya no tienes acceso a una nota.', left: 'Alguien salió de una nota que compartes.', role: 'Cambió tu permiso en una nota.' },
@@ -54,6 +55,7 @@ const TEXT = {
         apptConfirmed: 'Your appointment was confirmed', apptCancelled: 'The business cancelled your appointment', space: 'Spaces', learn: 'New video', support: 'Support', phrase: 'Phrase of the day', offer: 'New promotion', celebration: 'Today is a celebration', reminder: 'A reminder you asked for',
         supportKinds: { reply: 'Support answered your request.', confirm: 'Your request is waiting for you: is it solved now?', closed: 'Your request was closed.' },
         notes: 'Notes',
+        connectMsg: (biz) => `${biz} wrote to you.`, connectAnn: (biz) => `${biz} sent you an announcement.`,
         training: 'Training',
         trainingKinds: { invite: 'Someone gave you a training plan. Open it to accept it or not.', accepted: 'Someone accepted your training plan.', completed: 'Someone finished your training plan.', submitted: 'Someone handed in something from your training plan for you to grade.', graded: 'A training hand-in of yours was graded.', returned: 'You were asked to fix a training hand-in.', sign: 'You can now sign a training certificate.' },
         notesKinds: { shared: 'Someone shared a note with you.', joined: 'Someone accepted your invitation to a note.', items: 'Someone checked items in a note you share.', edited: 'Someone changed a note you share.', removed: 'You no longer have access to a note.', left: 'Someone left a note you share.', role: 'Your permission on a note changed.' },
@@ -104,6 +106,12 @@ function fullMessage(n, lang) {
     if (n.source === 'calendar') return t.calRemind[n.remind] ? { title: t.calRemind[n.remind], body: clip(n.title, 140) } : null; // el título de SU evento; nunca texto de notas ni montos
     if (n.source === 'training') return t.trainingKinds[n.kind] ? { title: t.training, body: t.trainingKinds[n.kind] } : null; // sin el nombre del plan ni de la persona: solo qué pasó
     if (n.source === 'support') return t.supportKinds[n.kind] ? { title: t.support, body: t.supportKinds[n.kind] } : null; // nunca el texto de la solicitud ni de la respuesta
+    if (n.source === 'connect') { // Conecta (pieza 3): «con el nombre» = solo qué pasó y de qué negocio; «completo» agrega el título del comunicado o las primeras palabras del mensaje (las pidió ella, por conversación). Título vacío: la pantalla de bloqueo dice solo la app y el mensaje
+        const biz = clip(n.businessName, 60) || (lang === 'en' ? 'A business' : 'Un negocio');
+        if (n.kind === 'announcement') return { title: '', body: n.level === 'full' && n.title ? clip(`${biz}: ${n.title}`, 140) : t.connectAnn(biz) };
+        if (n.kind === 'message') return { title: '', body: n.level === 'full' && n.preview ? clip(`${biz}: ${n.preview}`, 140) : t.connectMsg(biz) };
+        return null;
+    }
     return null;
 }
 
@@ -147,7 +155,12 @@ module.exports = function registerEndPersonsPush(app, deps) {
             if (n.read || store.pushWasSent(personId, n.key)) continue; // lo que ya vio en la campana o ya se mandó no se manda
             const at = Date.parse(n.at);
             const type = ep.pushTypeOf(n);
-            const mode = ep.pushModeFor(prefs, type);
+            let mode = ep.pushModeFor(prefs, type);
+            if (type === 'connect' && mode !== 'none') { // Conecta: cuánto dice lo decide la conversación (de fábrica «con el nombre»); «Nada en la pantalla» (general o de Conecta) lo calla del todo
+                const level = n.level || (prefs.types && prefs.types.connect === 'one' ? 'one' : 'name');
+                mode = level === 'one' ? 'one' : 'full';
+                n.level = level;
+            }
             const limit = type === 'news' ? Date.now() - NEWS_FRESH_HOURS * 3600000 : cutoff; // la frase y la celebración de ayer ya no se mandan al teléfono (quedan en la campana)
             if (!ep.PUSH_TYPES.includes(type) || mode === 'none' || !Number.isFinite(at) || at < limit) { silent.push(n.key); continue; } // nada en la pantalla (queda en la campana) o ya es muy viejo
             toSend.push({ n, mode });
@@ -162,7 +175,7 @@ module.exports = function registerEndPersonsPush(app, deps) {
         const sepFull = full.length <= FULL_MAX ? full : []; // más de 3 completos juntos: un solo aviso que dice cuántos
         const count = one.length + (full.length <= FULL_MAX ? 0 : full.length);
         sepFull.forEach((x) => {
-            const tag = `mi-${String(x.n.key).replace(/[^a-z0-9:_-]/gi, '').slice(0, 40)}`;
+            const tag = x.n.source === 'connect' && x.n.kind === 'message' ? `mi-cn-${Number(x.n.clientId) || 0}` : `mi-${String(x.n.key).replace(/[^a-z0-9:_-]/gi, '').slice(0, 40)}`; // un mensaje nuevo del mismo negocio reemplaza al anterior en la pantalla de bloqueo
             fire(devices, (lang) => ({ ...(fullMessage(x.n, lang) || generic(lang, 1)), tag, category: x.n.source }));
         });
         if (count) fire(devices, (lang) => ({ ...generic(lang, count), tag: 'mi-notice', category: 'notice' }));

@@ -1,26 +1,34 @@
 'use strict';
 // ---------------------------------------------------------------------------
-// «Mi cartera de servicios» · CONECTA, PIEZA 1 (persona ↔ negocio): las rutas de la PERSONA (/api/public/mi/connect/*). endPersonsRoutes.js las registra con UNA llamada y le pasa su sesión de persona (Bearer, sin cookies).
-// Las rutas del negocio (su bandeja en Mis clientes) viven en endConnectBusinessRoutes.js y las del equipo de SGN (el interruptor) en endConnectAdmin.js.
+// «Mi cartera de servicios» · CONECTA (piezas 1, 2 y 3): las rutas de la PERSONA (/api/public/mi/connect/*). endPersonsRoutes.js las registra con UNA llamada y le pasa su sesión de persona (Bearer, sin cookies).
+// Las rutas del negocio (su bandeja y sus comunicados en Mis clientes) viven en endConnectBusinessRoutes.js y las del equipo de SGN (el interruptor y el tope de comunicados) en endConnectAdmin.js.
 //
 //   Reglas que se cumplen aquí, en el servidor:
 //   · Conecta es un servicio de UMBRAL como Notas y Calendario, pero NACE APAGADO (Daniel, 2026-12-19): mientras el interruptor global esté cerrado el servicio sale «Próximamente» en Servicios (endUmbralServicesDb.js) y
 //     TODAS estas rutas contestan 403 CONN_OFF. Abierto, lo habilita la prueba o el contrato de la persona (access.can(persona, 'connect')).
-//   · Sin la llave de cifrado CONNECT_ENC_KEY buena nada se lee ni se escribe (falla cerrado: 503). Los mensajes se guardan cifrados en el servidor; NO se promete cifrado de punta a punta.
-//   · La persona escribe SOLO a los negocios donde ya es cliente (el vínculo de siempre) y que siguen disponibles; nunca a otra persona (eso es la pieza «Personas e invitaciones», que espera al abogado).
+//   · Sin la llave de cifrado CONNECT_ENC_KEY buena nada se lee ni se escribe (falla cerrado: 503). Los mensajes y los comunicados se guardan cifrados en el servidor; NO se promete cifrado de punta a punta.
+//   · La persona escribe SOLO a los negocios donde ya es cliente (el vínculo de siempre) y que siguen disponibles; nunca a otra persona (eso es la pieza «Personas e invitaciones»).
+//   · PIEZA 2 · comunicados: el negocio manda el mismo aviso a todos sus clientes ligados; la persona NO contesta dentro de él: da «Enterado» (queda anotado una sola vez) o se va a su chat. Solo ve los de negocios a los que SIGUE ligada.
+//   · PIEZA 3 · avisos del teléfono: lo nuevo de Conecta (un mensaje del negocio, un comunicado sin «Enterado») sale en la campana y, si ella activó los avisos, en la pantalla de bloqueo con el nivel que eligió POR CONVERSACIÓN
+//     («con el nombre», de fábrica; «completo»; «solo un aviso»). Nunca montos. El envío lo hace endPersonsPush.js con lo que `noticesFor` junta aquí.
 //   · Toda ruta filtra por SU id de persona: ninguna ruta de un negocio, de administración o de SaaS lee estas tablas con otra identidad. Los errores salen como códigos; la página los escribe en su idioma.
+//   · Una persona DEMO (endConnectDemo.js) ve un negocio de mentiras que vive solo en la memoria; nunca toca datos reales.
 // ---------------------------------------------------------------------------
 const cn = require('./endConnect');
 const ep = require('./endPersons'); // los nombres de cada giro (GIRO_LABELS), los mismos de Aliados
 const ec = require('./endCustomers');
+const createDemo = require('./endConnectDemo');
 
 module.exports = function registerEndConnectRoutes(app, deps) {
     const { rateLimit, endPersons: persons, endConnect: cx, access, ecApi, withPerson, secure, pageLimiter } = deps;
+    const demo = createDemo();
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 30); // 30 mensajes por minuto por persona: de sobra para escribir, poco para el abuso
     const bad = (res, code, status = 400, extra = {}) => res.status(status).json({ code, ...extra });
     const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
     const personId = (req) => req.mi.person.id;
+    const langOf = (req) => (req.query && req.query.lang === 'en' ? 'en' : 'es'); // solo lo usa la demo (sus textos de mentira van en el idioma de la pantalla)
+    const isDemo = (req) => !!req.mi.person.isDemo;
 
     // Puerta de cada ruta: sin interruptor abierto + prueba/contrato => 403 CONN_OFF; sin llave de cifrado buena => 503
     const open = (person) => (access ? access.can(person.id, 'connect') : cx.isEnabled());
@@ -48,17 +56,23 @@ module.exports = function registerEndConnectRoutes(app, deps) {
         return { link, biz, clientId };
     }
     const msgBody = (m) => ({ id: m.id, side: m.side, text: m.text, at: m.at, by: m.side === 'biz' ? m.senderName : '' });
+    // Un comunicado como lo ve la persona (full = con el texto completo; si no, solo una vista previa para la bandeja)
+    const annBody = (a, biz, full) => ({ id: a.id, clientId: a.clientId, business: biz, title: a.title, ...(full ? { text: a.text } : { preview: cn.preview(a.text) }), at: a.at, enterado: !!a.enteradoAt, enteradoAt: a.enteradoAt });
+    const notifyOf = (req, clientId) => { const custom = cx.levelOf(personId(req), clientId); return { level: custom || cn.NOTIFY_DEFAULT, custom: !!custom }; };
 
-    // Lo que /me le cuenta a la página: si debe enseñar el servicio y cuántos mensajes sin leer tiene (solo el número, nunca texto)
+    // Lo que /me le cuenta a la página: si debe enseñar el servicio y cuántas cosas esperan (mensajes sin leer + comunicados sin «Enterado»; solo el número, nunca texto)
     const meSummary = (person) => {
         const on = open(person) && cx.cryptoReady();
-        return { visible: on, unread: on ? cx.unreadForPerson(person.id) : 0 };
+        if (!on) return { visible: false, unread: 0 };
+        if (person.isDemo) return { visible: true, unread: demo.unread(person) };
+        return { visible: true, unread: cx.unreadForPerson(person.id) + cx.pendingAnnouncementsOf(person.id) };
     };
 
-    app.get('/api/public/mi/connect/status', ...mid, (req, res) => res.json({ enabled: true, unread: cx.unreadForPerson(personId(req)), sizes: { text: cn.TEXT_MAX, page: cn.PAGE_SIZE } }));
+    app.get('/api/public/mi/connect/status', ...mid, (req, res) => res.json({ enabled: true, unread: isDemo(req) ? demo.unread(req.mi.person) : cx.unreadForPerson(personId(req)), pending: isDemo(req) ? 0 : cx.pendingAnnouncementsOf(personId(req)), sizes: { text: cn.TEXT_MAX, page: cn.PAGE_SIZE, announcement: cn.ANN_TEXT_MAX } }));
 
-    // La bandeja: sus conversaciones (más reciente primero) y los negocios ligados con los que todavía no ha escrito
+    // La bandeja: sus conversaciones (más reciente primero), los comunicados de sus negocios y los negocios ligados con los que todavía no ha escrito
     app.get('/api/public/mi/connect/inbox', ...mid, (req, res) => {
+        if (isDemo(req)) return res.json(demo.inbox(req.mi.person, langOf(req)));
         const id = personId(req);
         const rows = cx.inboxOfPerson(id);
         const threads = []; const talked = new Set();
@@ -74,22 +88,28 @@ module.exports = function registerEndConnectRoutes(app, deps) {
             const biz = bizOf(link.clientId);
             if (biz) starters.push(biz);
         }
-        res.json({ threads, starters, unread: threads.reduce((s, t) => s + t.unread, 0) });
+        const bizCache = new Map(); const bizFor = (clientId) => { if (!bizCache.has(clientId)) bizCache.set(clientId, bizOf(clientId)); return bizCache.get(clientId); };
+        const announcements = [];
+        for (const a of cx.listAnnouncementsOfPerson(id)) { const biz = bizFor(a.clientId); if (biz) announcements.push(annBody(a, biz, false)); }
+        res.json({ threads, starters, unread: threads.reduce((s, t) => s + t.unread, 0), announcements, pending: announcements.filter((a) => !a.enterado).length });
     });
 
     // Una conversación: los últimos mensajes (o los anteriores a `before`, o los nuevos después de `after`). Abrirla (sin before/after) la marca como leída.
     app.get('/api/public/mi/connect/with/:clientId', ...mid, (req, res) => {
+        if (isDemo(req)) return demo.isDemoClient(idOf(req.params.clientId)) ? res.json(demo.thread(req.mi.person, langOf(req))) : bad(res, 'NOT_LINKED', 404);
         const ctx = linked(req, res); if (!ctx) return;
         const thread = cx.getThread(ctx.clientId, personId(req));
-        if (!thread) return res.json({ business: ctx.biz, messages: [], hasMore: false, unread: 0 });
+        const notify = notifyOf(req, ctx.clientId);
+        if (!thread) return res.json({ business: ctx.biz, messages: [], hasMore: false, unread: 0, notify });
         const before = idOf(req.query.before); const after = idOf(req.query.after);
         let messages; let hasMore = false;
         if (after) messages = cx.listAfter(thread.id, after);
         else { const page = cx.listMessages(thread.id, { before }); messages = page.messages; hasMore = page.hasMore; }
         if (!before) cx.markRead(thread.id, 'person');
-        res.json({ business: ctx.biz, messages: messages.map(msgBody), hasMore, unread: 0 });
+        res.json({ business: ctx.biz, messages: messages.map(msgBody), hasMore, unread: 0, notify });
     });
     app.post('/api/public/mi/connect/with/:clientId/read', ...mid, (req, res) => {
+        if (isDemo(req)) return res.json({ ok: true });
         const ctx = linked(req, res); if (!ctx) return;
         const thread = cx.getThread(ctx.clientId, personId(req));
         if (thread) cx.markRead(thread.id, 'person');
@@ -107,5 +127,56 @@ module.exports = function registerEndConnectRoutes(app, deps) {
         res.status(out.duplicate ? 200 : 201).json({ message: msgBody(out.message), duplicate: !!out.duplicate });
     });
 
-    return { meSummary, open, bizOf };
+    // PIEZA 3 · cuánto dice el aviso del teléfono de ESTA conversación: { level: 'name' | 'full' | 'one' } (de fábrica «con el nombre»)
+    app.put('/api/public/mi/connect/with/:clientId/notify', ...midWrite, (req, res) => {
+        const ctx = linked(req, res); if (!ctx) return;
+        const parsed = cn.readLevel(req.body);
+        if (parsed.code) return bad(res, parsed.code);
+        cx.setLevel(personId(req), ctx.clientId, parsed.level);
+        res.json({ notify: notifyOf(req, ctx.clientId) });
+    });
+
+    // PIEZA 2 · los comunicados de UN negocio (con su texto completo), los más nuevos primero. Aquí no se contesta: la pantalla enseña «Enterado» y un atajo a la conversación.
+    app.get('/api/public/mi/connect/with/:clientId/announcements', ...mid, (req, res) => {
+        if (isDemo(req)) return demo.isDemoClient(idOf(req.params.clientId)) ? res.json(demo.announcements(req.mi.person, langOf(req))) : bad(res, 'NOT_LINKED', 404);
+        const ctx = linked(req, res); if (!ctx) return;
+        res.json({ business: ctx.biz, announcements: cx.listAnnouncementsOfPerson(personId(req), { clientId: ctx.clientId, limit: 30 }).map((a) => annBody(a, ctx.biz, true)) });
+    });
+    app.get('/api/public/mi/connect/announcements/:id', ...mid, (req, res) => {
+        if (isDemo(req)) { const out = demo.announcement(req.mi.person, idOf(req.params.id), langOf(req)); return out ? res.json(out) : bad(res, 'NOT_FOUND', 404); }
+        const a = cx.getAnnouncementOfPerson(personId(req), idOf(req.params.id));
+        if (!a) return bad(res, 'NOT_FOUND', 404);
+        const biz = bizOf(a.clientId);
+        if (!biz) return bad(res, 'BIZ_GONE', 409);
+        res.json({ announcement: annBody(a, biz, true) });
+    });
+    // «Enterado»: se anota una sola vez (volver a tocarlo no cambia nada). Devuelve el comunicado ya al día.
+    app.post('/api/public/mi/connect/announcements/:id/enterado', ...midWrite, (req, res) => {
+        if (isDemo(req)) { const out = demo.enterado(req.mi.person, idOf(req.params.id), langOf(req)); return out ? res.json(out) : bad(res, 'NOT_FOUND', 404); }
+        const a = cx.markEnterado(personId(req), idOf(req.params.id));
+        if (!a) return bad(res, 'NOT_FOUND', 404);
+        const biz = bizOf(a.clientId);
+        if (!biz) return bad(res, 'BIZ_GONE', 409);
+        res.json({ announcement: annBody(a, biz, true) });
+    });
+
+    // PIEZA 3 · lo nuevo de Conecta para la campana y el teléfono (lo junta endNoticesRoutes.js y lo manda endPersonsPush.js): un mensaje del negocio sin leer por conversación y los comunicados sin «Enterado».
+    // Lo leído en el chat o con «Enterado» deja de salir. El texto del mensaje solo viaja si la persona pidió el aviso «completo» de esa conversación.
+    function noticesFor(person) {
+        if (!open(person) || !cx.cryptoReady()) return [];
+        if (person.isDemo) return demo.notices(person);
+        const out = []; const cache = new Map();
+        const bizFor = (clientId) => { if (!cache.has(clientId)) cache.set(clientId, bizOf(clientId)); return cache.get(clientId); };
+        for (const m of cx.unreadMessageNotices(person.id)) {
+            const biz = bizFor(m.clientId); if (!biz) continue;
+            out.push({ key: `connect:m:${m.threadId}:${m.messageId}`, source: 'connect', kind: 'message', at: m.at, read: false, clientId: m.clientId, businessName: biz.name, level: m.level, preview: m.text });
+        }
+        for (const a of cx.listAnnouncementsOfPerson(person.id, { onlyPending: true, limit: 20 })) {
+            const biz = bizFor(a.clientId); if (!biz) continue;
+            out.push({ key: `connect:a:${a.id}`, source: 'connect', kind: 'announcement', at: a.at, read: false, clientId: a.clientId, businessName: biz.name, level: cx.levelOf(person.id, a.clientId), title: a.title });
+        }
+        return out;
+    }
+
+    return { meSummary, open, bizOf, noticesFor };
 };

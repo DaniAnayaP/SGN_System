@@ -276,7 +276,7 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
     }
 
     // DEMO de Umbral (2026-12-21): solo estos servicios se abren a una persona demo (todo lo suyo queda dentro de su cuenta; el resto —facturas, préstamos, inversiones, espacios, Conecta— sigue como cualquier cuenta sin contrato y sus botones están bloqueados por endDemoRules.js)
-    const DEMO_SERVICES = ['finance', 'notes', 'calendar', 'tips', 'training'];
+    const DEMO_SERVICES = ['finance', 'notes', 'calendar', 'tips', 'training', 'connect']; // «connect» (2026-12-21): la demo ve Conecta con un negocio de mentiras que vive solo en memoria (endConnectDemo.js); sigue apagado mientras el interruptor global de Conecta esté cerrado
     const isDemoPersonStmt = db.prepare('SELECT 1 FROM ec_persons WHERE id = ? AND is_demo = 1');
     const isDemoPerson = (personId) => !!isDemoPersonStmt.get(Number(personId) || 0);
     // La fila de la persona con ese servicio + el estado de su comprobante (pending, confirmed, rejected o '' si no ha subido ninguno)
