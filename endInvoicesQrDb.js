@@ -249,7 +249,7 @@ module.exports = function createEndInvoicesQrDb(db, deps) {
         const id = db.prepare(`INSERT INTO ${R} (client_id, sale_id, is_test, folio, center_code, sold_at, amount_cents, expires_on, person_id, expense_id, state, attempts, requested_at, purge_after, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 1, ?, ?, ?)`)
             .run(sale.clientId, sale.id, sale.isTest ? 1 : 0, String(sale.folio || '').slice(0, 40), String(sale.centerCode || '').slice(0, 40), sale.soldAt || '', sale.totalCents, sale.expiresOn, pid(personId), made.expense.id, now, purgeAfterOf(Date.parse(`${sale.expiresOn}T00:00:00Z`) + DAY), now).lastInsertRowid;
         putData(id, form);
-        return { request: map(db.prepare(`${SEL} WHERE r.id = ?`).get(id)), expense: made.expense };
+        return { request: map(db.prepare(`${SEL} WHERE r.id = ?`).get(id)), expense: asked.expense || made.expense };
     });
     // Mis solicitudes (la persona con cuenta): lo que ya pidió con su cuenta, sin datos fiscales
     const mine = (personId) => db.prepare(`${SEL} WHERE r.person_id = ? ORDER BY r.id DESC LIMIT 200`).all(pid(personId)).map(map);
