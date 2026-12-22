@@ -251,7 +251,7 @@ module.exports = function createEndNotesShareDb(db, { endPersons, endNotes }) {
         const row = noteRow(a.note.id);
         const cat = a.via === 'cat' && a.note.cat_id ? catRow(a.note.cat_id) : null;
         const people = [{ name: nameOf(a.note.person_id), role: 'owner', me: false }, ...peopleOf(row).map((p) => ({ name: nameOf(p.personId), role: p.role, me: p.personId === pid(personId) }))];
-        return { ...note, pinned: false, catId: 0, access: { role: a.role, via: a.via, ownerName: nameOf(a.note.person_id), catName: cat ? cat.name : '', can: sh.CAN[a.role], muted: isMuted(personId, a.note.id), updatedByName: nameOf(row.updated_by || row.person_id), people, doneBy: doneByNames(row) } };
+        return { ...note, pinned: false, catId: 0, importance: null, access: { role: a.role, via: a.via, ownerName: nameOf(a.note.person_id), catName: cat ? cat.name : '', can: sh.CAN[a.role], muted: isMuted(personId, a.note.id), updatedByName: nameOf(row.updated_by || row.person_id), people, doneBy: doneByNames(row) } };
     }
     // Para la dueña: con cuántas personas está compartida y si ella la silenció (su nota abierta)
     function ownerInfo(ownerId, noteId) {

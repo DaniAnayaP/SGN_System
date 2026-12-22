@@ -695,6 +695,18 @@ const SEEDS = [
             en: ['You see at a glance which services are on their way.', 'One tap and you know what each one is and what you will get.', 'You ask for the alert without giving any more data.', 'You can remove the alert any time.'],
         },
     },
+    {
+        key: 'umbral-importancia-al-crear-2026-12-22', authorizedAt: '2026-12-22T22:00:00Z', liveAt: '2026-12-22T22:00:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: elige qué tan importante es un evento o una nota al crearlos', en: 'Umbral: choose how important an event or a note is when you create it' },
+        what: {
+            es: 'Ahora, al crear o editar un evento del Calendario o una nota con fecha, puedes elegir «¿Qué tan importante es?»: Automática, Urgente, Importante o No importante. Lo que elijas sale así en el Inicio (Hoy, Mañana y Lo próximo) y en el Calendario, con el mismo ícono y la misma palabra. «Automática» deja que Umbral decida solo, como hasta ahora. Si después la cambias con el «⋮» del Inicio, manda lo que elijas ahí. La importancia es solo tuya: si compartes una nota, las demás personas no la ven.',
+            en: 'Now, when you create or edit a Calendar event or a dated note, you can choose “How important is it?”: Automatic, Urgent, Important or Not important. What you choose shows the same way on Home (Today, Tomorrow and Coming up) and in the Calendar, with the same icon and the same word. “Automatic” lets Umbral decide on its own, as before. If you later change it with the “⋮” on Home, what you pick there wins. The importance is yours alone: if you share a note, the other people do not see it.',
+        },
+        benefits: {
+            es: ['Decides desde el principio qué va primero en tu Inicio.', '«Automática» sigue igual que antes: Umbral decide solo.', 'Ves el mismo ícono y la misma palabra en el Inicio y en el Calendario.', 'Con el «⋮» del Inicio siempre puedes cambiarla después.', 'Es solo tuya: no se comparte con nadie.'],
+            en: ['You decide from the start what goes first on your Home.', '“Automatic” works as before: Umbral decides on its own.', 'You see the same icon and the same word on Home and in the Calendar.', 'With the “⋮” on Home you can always change it later.', 'It is yours alone: it is not shared with anyone.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

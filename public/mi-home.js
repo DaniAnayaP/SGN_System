@@ -51,6 +51,7 @@ const TXT = {
         hm_soon: 'Próximamente',
         // «Lo próximo» (Daniel, 2026-12-22): lo que viene, por día
         hm_next_t: 'Lo próximo', hm_next_none: 'No hay nada próximo por ahora', hm_next_none_s: 'Aquí verás tus eventos, las fechas festivas y las fechas límite de tus servicios.', hm_soon_line: 'Próximamente: {names}',
+        hp_src_auto: 'La puso Umbral: {level} ({why}).', hp_src_own: 'La pusiste al crearla: {level}.', hp_src_mark: 'La cambiaste tú: {level}. Ya no cambia sola.', hp_back_own: 'Volver a la que pusiste al crearla',
         hm_n_tom: 'Mañana', hm_n_in: 'En {n} días', hm_n_fest: 'Fecha festiva', hm_n_fest_d: 'Fecha festiva · {n} días', hm_n_own: 'Tu fecha especial', hm_n_allday: 'Todo el día', hm_n_trn1: '1 actividad con fecha límite', hm_n_trn: '{n} actividades con fecha límite',
         hm_k_summary: 'Resumen', hm_mb: 'Tu Umbral · {n} de {t}', hm_mb_aria: 'Subir al resumen de Tu Umbral: {n} de {t} servicios',
     },
@@ -93,6 +94,7 @@ const TXT = {
         hm_attn_t: 'Needs your attention', hm_tag_new: 'New', hm_t_trn1: '1 training invitation', hm_t_trn: '{n} training invitations', hm_t_trn_s: 'Take a look in Training',
         hm_soon: 'Coming soon',
         hm_next_t: 'Coming up', hm_next_none: 'Nothing coming up for now', hm_next_none_s: 'Here you will see your events, holidays and the deadlines of your services.', hm_soon_line: 'Coming soon: {names}',
+        hp_src_auto: 'Umbral set this one: {level} ({why}).', hp_src_own: 'You set it when you created it: {level}.', hp_src_mark: 'You changed it: {level}. It no longer changes on its own.', hp_back_own: 'Back to the one you set when creating it',
         hm_n_tom: 'Tomorrow', hm_n_in: 'In {n} days', hm_n_fest: 'Holiday', hm_n_fest_d: 'Holiday · {n} days', hm_n_own: 'Your special date', hm_n_allday: 'All day', hm_n_trn1: '1 activity with a deadline', hm_n_trn: '{n} activities with a deadline',
         hm_k_summary: 'Summary', hm_mb: 'Your Umbral · {n} of {t}', hm_mb_aria: 'Go up to the summary of Your Umbral: {n} of {t} services',
     },
@@ -175,7 +177,7 @@ window.MiHome = function MiHome(H) {
         const today = ymdLocal(); const to = ymdLocal(new Date(Date.now() + NEXT_DAYS * 86400000));
         try {
             const f = await H.api('GET', `/calendar/feed?from=${today}&to=${to}&today=${today}&tz=${new Date().getTimezoneOffset()}&layers=events,notes`);
-            const rows = (f.items || []).filter((x) => x.day && ((x.layer === 'events') || (x.layer === 'notes' && !x.done && x.kind !== 'done' && x.kind !== 'stepdone'))).map((x) => ({ layer: x.layer, id: x.id, itemId: x.itemId || '', title: String(x.title || ''), parent: String(x.parent || ''), day: x.day, endDay: x.endDay || '', time: x.time || '', endTime: x.endTime || '', place: x.place || '' }));
+            const rows = (f.items || []).filter((x) => x.day && ((x.layer === 'events') || (x.layer === 'notes' && !x.done && x.kind !== 'done' && x.kind !== 'stepdone'))).map((x) => ({ layer: x.layer, id: x.id, itemId: x.itemId || '', title: String(x.title || ''), parent: String(x.parent || ''), day: x.day, endDay: x.endDay || '', time: x.time || '', endTime: x.endTime || '', place: x.place || '', importance: P.LEVELS.includes(x.importance) ? x.importance : '' }));
             if (JSON.stringify(rows) !== JSON.stringify(HM.cal)) HM.nextChanged = true;
             HM.cal = rows;
         } catch (e) { if (H.fail(e, true)) return false; if (HM.cal === undefined) HM.cal = null; }
@@ -616,7 +618,7 @@ window.MiHome = function MiHome(H) {
                 const date = e.day < today ? today : e.day;
                 if (date === today && last === today && (e.endTime || e.time) && (e.endTime || e.time) < nowHm) continue; // el de hoy que ya pasó, ya no cuenta
                 const note = e.layer === 'notes';
-                rows.push({ key: note ? `note:${safe(e.id)}:${safe(e.itemId)}:${e.day}` : `cal:${safe(e.id)}:${e.day}`, kind: note ? 'note' : 'event', ord: 2, date, time: e.time, endTime: e.endTime, allDay: !note && !e.time, icon: note ? (logo('notes') || ICON.cal) : ICON.cal, color: note ? COLOR.notes : COLOR.calendar, title: e.title || T('hm_next_t'), src: svcTitle(note ? 'notes' : 'calendar'), detail: note ? (e.parent || '') : (e.place || ''), attrs: `data-act="home-next-cal" data-day="${esc(date)}"` });
+                rows.push({ key: note ? `note:${safe(e.id)}:${safe(e.itemId)}:${e.day}` : `cal:${safe(e.id)}:${e.day}`, kind: note ? 'note' : 'event', importance: e.importance, ord: 2, date, time: e.time, endTime: e.endTime, allDay: !note && !e.time, icon: note ? (logo('notes') || ICON.cal) : ICON.cal, color: note ? COLOR.notes : COLOR.calendar, title: e.title || T('hm_next_t'), src: svcTitle(note ? 'notes' : 'calendar'), detail: note ? (e.parent || '') : (e.place || ''), attrs: `data-act="home-next-cal" data-day="${esc(date)}"` });
             }
         }
         return rows;
@@ -626,6 +628,25 @@ window.MiHome = function MiHome(H) {
         const now = P.nowOf();
         return { now, ag: P.build(agendaRows(defs, now), prio.marks(), now) };
     }
+    // El CALENDARIO pinta el mismo ícono que el Inicio (2026-12-22): la importancia que vale de un evento o de una nota con fecha (el «⋮» de la persona > lo que puso al crearlo > la automática, ver mi-prio.js).
+    // null = ese renglón no lleva ícono (ya pasó, ya está hecho, o no es un evento ni una nota)
+    function levelOfItem(it) {
+        if (!it || (it.layer !== 'events' && it.layer !== 'notes') || it.done || it.kind === 'done' || it.kind === 'stepdone' || !it.day) return null;
+        const now = P.nowOf(); const today = now.today;
+        const hm = `${String(Math.floor(now.min / 60)).padStart(2, '0')}:${String(now.min % 60).padStart(2, '0')}`;
+        const last = it.endDay && it.endDay > it.day ? it.endDay : it.day;
+        if (last < today) return null;
+        const date = it.day < today ? today : it.day; const end = it.endTime || it.time;
+        if (date === today && last === today && end && end < hm) return null; // el de hoy que ya pasó, igual que en Inicio
+        const note = it.layer === 'notes';
+        const key = note ? `note:${safe(it.id)}:${safe(it.itemId)}:${it.day}` : `cal:${safe(it.id)}:${it.day}`;
+        const marks = prio.marks();
+        const mark = Object.prototype.hasOwnProperty.call(marks, key) && P.LEVELS.includes(marks[key]) ? marks[key] : '';
+        const own = P.LEVELS.includes(it.importance) ? it.importance : '';
+        return mark || own || P.auto({ key, kind: note ? 'note' : 'event', date, time: it.time || '', allDay: !note && !it.time }, now).level;
+    }
+    // El Calendario pide aquí las elecciones del «⋮» para pintar el mismo ícono (se leen una vez por minuto); true si cambiaron
+    async function warmMarks() { const r = await prio.load(false); return !!(r && r.ok && r.changed); }
     // La línea de abajo del título de cada renglón: de dónde viene · lo que es · el día (si no es hoy ni mañana) · la hora
     function rowSub(r, bucket, now) {
         const parts = [];
@@ -838,15 +859,16 @@ window.MiHome = function MiHome(H) {
     }
     // «¿Qué tan importante es?» (el «⋮» de cada renglón de Hoy · Mañana · Lo próximo): tres opciones y «Volver a automático». Lo que se elige se guarda en el servidor y manda sobre lo que Umbral decide solo.
     function prioSheet(m) {
-        const cur = m.mark || m.auto;
+        const cur = m.mark || m.own || m.auto;
         const lvName = (lv) => T(`hp_lv_${lv}`);
         const opt = (lv) => `<button type="button" class="hv-opt hp-opt${cur === lv ? ' on' : ''}" data-act="home-prio-set" data-lv="${lv}" role="radio" aria-checked="${cur === lv}"${cur === lv ? ' data-hm-first' : ''}${m.busy ? ' disabled' : ''}><span class="hp-oi hp-pr-${lvCls(lv)}">${P.ICON[lv]}</span><span class="hv-ot"><b>${esc(lvName(lv))}</b><small>${esc(T(`hp_lvs_${lv}`))}</small></span><span class="hv-ck" aria-hidden="true">${cur === lv ? ICON.check : ''}</span></button>`;
-        const status = m.mark ? T('hp_you', { level: lvName(m.mark) }) : T('hp_now_auto', { level: lvName(m.auto), why: T(`hp_why_${m.why}`) });
+        // de dónde viene la que vale: la cambiaste tú (⋮) > la pusiste al crearla > la puso Umbral
+        const status = m.mark ? T('hp_src_mark', { level: lvName(m.mark) }) : m.own ? T('hp_src_own', { level: lvName(m.own) }) : T('hp_src_auto', { level: lvName(m.auto), why: T(`hp_why_${m.why}`) });
         const err = m.err ? `<p class="mi-err" role="alert">${esc(T(m.err === 'DEMO_LIMIT' ? 'hp_demo' : 'hp_err'))}</p>` : '';
         return `<div class="mi-modal-bg hm-bg" role="presentation"><div class="mi-modal hm-sheet" role="dialog" aria-modal="true" aria-labelledby="hm-sheet-t"><span class="hm-grab" aria-hidden="true"></span><h2 id="hm-sheet-t" class="hm-th">${esc(T('hp_sheet_t'))}</h2><p class="hv-hint"><b>${esc(m.title)}</b></p>`
             + `<div class="hv-opts" role="radiogroup" aria-label="${esc(T('hp_sheet_t'))}">${opt('urgent')}${opt('important')}${opt('low')}</div>`
             + `<p class="hv-hint hp-status" role="status">${m.busy ? esc(T('hp_saving')) : esc(status)}</p>${err}`
-            + `<div class="hm-btns">${m.mark ? `<button type="button" class="mi-btn ghost hm-btn" data-act="home-prio-auto"${m.busy ? ' disabled' : ''}>${esc(T('hp_auto'))}</button>` : ''}<button type="button" class="mi-btn hm-btn" data-act="home-close">${esc(T('hp_done'))}</button></div></div></div>`;
+            + `<div class="hm-btns">${m.mark ? `<button type="button" class="mi-btn ghost hm-btn" data-act="home-prio-auto"${m.busy ? ' disabled' : ''}>${esc(T(m.own ? 'hp_back_own' : 'hp_auto'))}</button>` : ''}<button type="button" class="mi-btn hm-btn" data-act="home-close">${esc(T('hp_done'))}</button></div></div></div>`;
     }
     function modal(m) {
         syncOrder();
@@ -935,7 +957,7 @@ window.MiHome = function MiHome(H) {
             case 'home-prio': { // el «⋮» de un renglón
                 const hit = HM.rowIndex.get(el.dataset.key); if (!hit) break;
                 HM.keep = null;
-                S.modal = { type: 'home-prio', key: hit.r.key, title: hit.r.title, auto: hit.r.auto, why: hit.r.why, mark: hit.r.manual ? hit.r.level : '', err: '', busy: false }; H.render(); break;
+                S.modal = { type: 'home-prio', key: hit.r.key, title: hit.r.title, auto: hit.r.auto, why: hit.r.why, own: P.LEVELS.includes(hit.r.importance) ? hit.r.importance : '', mark: hit.r.manual ? hit.r.level : '', err: '', busy: false }; H.render(); break;
             }
             case 'home-prio-set': case 'home-prio-auto': {
                 const m = S.modal; if (!m || m.type !== 'home-prio' || m.busy) break;
@@ -978,6 +1000,6 @@ window.MiHome = function MiHome(H) {
     }
     // Daniel, 2026-12-21: «dar clic en el nombre (abajo, «Inicio») para que se actualice Inicio». Tocar «Inicio» en la barra de abajo regresa al resumen (el anillo), sube al principio y vuelve a leer los datos, estés donde estés (en la ficha de un servicio, abajo en la pantalla o en otra pestaña).
     function toRing() { HM.anim = HM.page > 0 ? 'l' : ''; HM.page = 0; HM.dockOff = ''; HM.at = 0; }
-    return { view, hello, modal, click, focus, load, reset, after, toRing };
+    return { view, hello, modal, click, focus, load, reset, after, toRing, levelOfItem, warmMarks };
 };
 })();

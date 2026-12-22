@@ -391,7 +391,7 @@ const chk = typeof window.MiChk === 'function'
     ? window.MiChk({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), goUmbral: () => gotoTab('home'), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 const cl = typeof window.MiCal === 'function'
-    ? window.MiCal({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), goUmbral: () => gotoTab('home'), openNotes: () => { if (nt && nt.visible()) nt.open(); }, act: () => actv, addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiCal({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), goUmbral: () => gotoTab('home'), home: () => home, openNotes: () => { if (nt && nt.visible()) nt.open(); }, act: () => actv, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Consejos (Daniel, 2026-12-21): el décimo servicio de UMBRAL; desde el mismo día es un servicio como Notas y Calendario (su mes de prueba y su contrato; «abierto para todas» solo si SGN lo prende). mi-tips.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin el servicio.
 // goProfile = a dónde va «Completar en Mi perfil» (la etapa y lo que le interesa viven en Mi perfil › Sobre mí, no aquí): abre «Sobre mí» y al guardar regresa a Consejos (back 'tips'); sin mi-profile.js lleva a Cuenta.

@@ -44,6 +44,7 @@ const TXT = {
         c_k_debt: 'Deuda · vence', c_k_loan_in: 'Te prestaron · vence', c_k_loan_out: 'Te deben · vence', c_k_invoice: 'Facturas · último día', c_k_loan_due: 'Préstamo con aliado', c_k_advance: 'Adelanto de quincena',
         c_t_invoice1: 'Pedir la factura de 1 compra', c_t_invoice: 'Pedir la factura de {n} compras', c_t_loan_due: 'Cuota {n} de {of}', c_t_advance: 'Día de pago: se descuenta tu adelanto', c_t_advance_done: 'Se descontó tu adelanto',
         c_cat_fin: 'Finanzas', c_cat_inv: 'Facturas', c_cat_adv: 'Adelantos', c_cat_loan: 'Préstamos', c_cat_opp: 'Inversiones', c_cat_space: 'Espacios', c_cat_learn: 'Aprender', c_cat_biz: 'Negocios', c_layer_on: 'Se muestra', c_layer_off: 'Oculta',
+        c_f_imp: '¿Qué tan importante es?', c_imp_auto: 'Automática', c_imp_urgent: 'Urgente', c_imp_important: 'Importante', c_imp_low: 'No importante', c_imp_hint_auto: 'Umbral decide. Hoy sería: {level}.', c_imp_s_urgent: 'Va primero y se ve arriba.', c_imp_s_important: 'Va después de lo urgente.', c_imp_s_low: 'Va al final, sin prisa.', c_d_imp: 'Importancia', c_urg1: '1 urgente', c_urg: '{n} urgentes',
         c_f_remind: 'Avisarme antes', c_remind_none: 'No avisar', c_remind_0: 'A la hora del evento', c_remind_10: '10 minutos antes', c_remind_60: '1 hora antes', c_remind_1440: '1 día antes', c_remind_allday: 'Como el evento no tiene hora, se cuenta desde las 9:00 de ese día.', c_rs_0: 'a la hora', c_rs_10: '10 min antes', c_rs_60: '1 h antes', c_rs_1440: '1 día antes', c_bell: 'Calendario', ac_n_calendar: 'Calendario', ac_n_calendar_h: 'Tus avisos «Avisarme antes»', n_cal_0: 'Tu evento «{title}» empieza ahora.', n_cal_today: 'Tu evento «{title}» es hoy.', n_cal_10: 'Tu evento «{title}» empieza en 10 minutos.', n_cal_60: 'Tu evento «{title}» empieza en 1 hora.', n_cal_1440: 'Tu evento «{title}» es mañana.', c_ev_new: 'Nuevo evento', c_ev_edit: 'Editar evento', c_f_title: 'Título', c_f_day: 'Día', c_f_endday: 'Hasta el día (opcional)', c_f_start: 'Hora de inicio', c_f_end: 'Hora de fin', c_f_place: 'Lugar', c_f_color: 'Color',
         c_save: 'Guardar', c_cancel: 'Cancelar', c_delete: 'Borrar evento', c_del_ask: '¿Borrar este evento? No se puede deshacer.', c_del_yes: 'Sí, borrar', c_saved: 'Evento guardado.', c_saved_off: 'Sin conexión: el evento quedó en este aparato y se enviará solo.', c_deleted: 'Evento borrado.',
         c_discard_ask: '¿Descartar lo que escribiste?', c_discard_yes: 'Sí, descartar', c_keep: 'Seguir escribiendo', c_saving: 'Guardando…',
@@ -84,6 +85,7 @@ const TXT = {
         c_k_debt: 'Debt · due', c_k_loan_in: 'Borrowed · due', c_k_loan_out: 'Owed to you · due', c_k_invoice: 'Invoices · last day', c_k_loan_due: 'Loan with an ally', c_k_advance: 'Paycheck advance',
         c_t_invoice1: 'Ask for the invoice of 1 purchase', c_t_invoice: 'Ask for the invoice of {n} purchases', c_t_loan_due: 'Installment {n} of {of}', c_t_advance: 'Payday: your advance is deducted', c_t_advance_done: 'Your advance was deducted',
         c_cat_fin: 'Finance', c_cat_inv: 'Invoices', c_cat_adv: 'Advances', c_cat_loan: 'Loans', c_cat_opp: 'Investments', c_cat_space: 'Spaces', c_cat_learn: 'Learn', c_cat_biz: 'Businesses', c_layer_on: 'Shown', c_layer_off: 'Hidden',
+        c_f_imp: 'How important is it?', c_imp_auto: 'Automatic', c_imp_urgent: 'Urgent', c_imp_important: 'Important', c_imp_low: 'Not important', c_imp_hint_auto: 'Umbral decides. Today it would be: {level}.', c_imp_s_urgent: 'Goes first and shows at the top.', c_imp_s_important: 'Goes after the urgent ones.', c_imp_s_low: 'Goes last, no rush.', c_d_imp: 'Importance', c_urg1: '1 urgent', c_urg: '{n} urgent',
         c_f_remind: 'Remind me', c_remind_none: 'Do not remind', c_remind_0: 'At the time of the event', c_remind_10: '10 minutes before', c_remind_60: '1 hour before', c_remind_1440: '1 day before', c_remind_allday: 'Since the event has no time, it counts from 9:00 that day.', c_rs_0: 'at the time', c_rs_10: '10 min before', c_rs_60: '1 h before', c_rs_1440: '1 day before', c_bell: 'Calendar', ac_n_calendar: 'Calendar', ac_n_calendar_h: 'Your “Remind me” reminders', n_cal_0: 'Your event “{title}” starts now.', n_cal_today: 'Your event “{title}” is today.', n_cal_10: 'Your event “{title}” starts in 10 minutes.', n_cal_60: 'Your event “{title}” starts in 1 hour.', n_cal_1440: 'Your event “{title}” is tomorrow.', c_ev_new: 'New event', c_ev_edit: 'Edit event', c_f_title: 'Title', c_f_day: 'Day', c_f_endday: 'Until day (optional)', c_f_start: 'Start time', c_f_end: 'End time', c_f_place: 'Place', c_f_color: 'Color',
         c_save: 'Save', c_cancel: 'Cancel', c_delete: 'Delete event', c_del_ask: 'Delete this event? This cannot be undone.', c_del_yes: 'Yes, delete', c_saved: 'Event saved.', c_saved_off: 'No connection: the event is saved on this device and will be sent automatically.', c_deleted: 'Event deleted.',
         c_discard_ask: 'Discard what you wrote?', c_discard_yes: 'Yes, discard', c_keep: 'Keep writing', c_saving: 'Saving…',
@@ -126,6 +128,7 @@ const HELP = {
         m_cal_allday: 'Enciéndelo si el evento no tiene hora y dura todo el día. Apagado, eliges a qué hora empieza.', m_cal_allday_e: 'Un cumpleaños o un día de descanso.', m_cal_addday: 'Abre la hoja corta para agregar un evento en el día que estás viendo.', m_cal_addday_e: 'Estás viendo el 24 y agregas la cena.', m_cal_slot: 'Toca una hora vacía y se abre la hoja para agregar un evento ese día a esa hora.', m_cal_slot_e: 'Tocas las 4 p. m. del martes.', m_cal_ev: 'Abre este evento para cambiarlo o borrarlo.', m_cal_ev_e: 'La cena cambió de hora.', m_cal_notes: 'Abre el servicio Notas, donde vive eso que ves aquí.', m_cal_notes_e: 'Marcar un paso de tu plan como hecho.',
         m_cal_mode: 'Cambia entre lo que viene y lo que ya pasó.', m_cal_mode_e: 'Para ver lo que terminaste esta semana.', m_cal_more: 'Muestra más días en la lista.', m_cal_more_e: 'Cuando quieres ver más allá de dos semanas.',
         m_cal_layer: 'Enciende o apaga lo que se junta en tu calendario. Apagarla solo la oculta aquí: no borra nada.', m_cal_layer_e: 'Ocultas las Notas para ver solo tus eventos.', m_cal_filter: 'Muestra solo lo que tiene aviso («Avisarme antes») o lo que te lleva a otro servicio al tocarlo. «Todo» lo muestra todo. No borra nada: solo oculta aquí.', m_cal_filter_e: 'Tocas «Con aviso» y ves solo los eventos que te van a avisar.', m_cal_retry: 'Vuelve a intentar cargar el calendario.', m_cal_retry_e: 'Cuando se cortó la señal.',
+        m_cal_importance: 'Elige qué tan importante es este evento: Automática (Umbral decide), Urgente, Importante o No importante. Así sale en tu Inicio y en el Calendario con su ícono y su palabra. Si después la cambias con el ⋮ del Inicio, manda lo que elijas ahí.', m_cal_importance_e: 'Tu cita con el doctor la marcas «Urgente» y sale primero en Hoy.',
         m_cal_remind: 'Elige cuánto antes quieres que Umbral te avise de este evento: a la hora, 10 minutos, 1 hora o 1 día antes. El aviso llega a tu campana y, si activaste los avisos del teléfono, también a tu celular.', m_cal_remind_e: 'Por ejemplo: «10 minutos antes» te avisa a las 9:50 si tu evento es a las 10:00.',
         m_cal_color: 'Elige el color del evento. Se ve en los puntitos del mes.', m_cal_color_e: 'Rojo para lo importante.', m_cal_clear: 'Quita este dato (el día final o la hora) y lo deja vacío.', m_cal_clear_e: 'El evento ya no termina otro día.',
         m_cal_cancel: 'Sales sin guardar. Si escribiste algo, te pregunta antes.', m_cal_cancel_e: 'Te arrepentiste del evento.', m_cal_delask: 'Borra este evento. Pide confirmación y no se puede deshacer.', m_cal_delask_e: 'Un evento que se canceló.',
@@ -159,6 +162,7 @@ const HELP = {
         m_cal_allday: 'Turn it on if the event has no time and lasts all day. Off, you choose what time it starts.', m_cal_allday_e: 'A birthday or a day off.', m_cal_addday: 'Opens the short sheet to add an event on the day you are looking at.', m_cal_addday_e: 'You are looking at the 24th and add the dinner.', m_cal_slot: 'Tap an empty hour and the sheet opens to add an event on that day at that time.', m_cal_slot_e: 'You tap 4 PM on Tuesday.', m_cal_ev: 'Opens this event to change or delete it.', m_cal_ev_e: 'The dinner changed time.', m_cal_notes: 'Opens the Notes service, where what you see here lives.', m_cal_notes_e: 'Mark a step of your plan as done.',
         m_cal_mode: 'Switches between what is coming and what already happened.', m_cal_mode_e: 'To see what you finished this week.', m_cal_more: 'Shows more days in the list.', m_cal_more_e: 'When you want to look past two weeks.',
         m_cal_layer: 'Turns on or off what is gathered in your calendar. Turning one off only hides it here: nothing is deleted.', m_cal_layer_e: 'You hide Notes to see only your events.', m_cal_filter: 'Shows only what has a reminder (“Remind me before”) or what takes you to another service when you tap it. “All” shows everything. It deletes nothing: it only hides here.', m_cal_filter_e: 'You tap “With reminder” and see only the events that will notify you.', m_cal_retry: 'Tries to load the calendar again.', m_cal_retry_e: 'When the signal dropped.',
+        m_cal_importance: 'Choose how important this event is: Automatic (Umbral decides), Urgent, Important or Not important. It shows in your Home and in the Calendar with its icon and word. If you later change it with the ⋮ in Home, what you pick there wins.', m_cal_importance_e: 'You mark your doctor visit “Urgent” and it shows first in Today.',
         m_cal_remind: 'Choose how long before the event you want Umbral to remind you: at the time, 10 minutes, 1 hour or 1 day before. The reminder arrives in your bell and, if you turned on phone notifications, on your phone too.', m_cal_remind_e: 'For example: “10 minutes before” reminds you at 9:50 if your event is at 10:00.',
         m_cal_color: 'Chooses the color of the event. It shows in the dots of the month.', m_cal_color_e: 'Red for what matters.', m_cal_clear: 'Removes this value (the final day or the time) and leaves it empty.', m_cal_clear_e: 'The event no longer ends another day.',
         m_cal_cancel: 'You leave without saving. If you wrote something, it asks first.', m_cal_cancel_e: 'You changed your mind about the event.', m_cal_delask: 'Deletes this event. It asks to confirm and cannot be undone.', m_cal_delask_e: 'An event that was canceled.',
@@ -180,6 +184,7 @@ const ICON_UMBRAL = svg('<path d="M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 
 const ICON_PLUS = svg('<path d="M12 5v14M5 12h14"/>');
 const ICON_BELL = svg('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>');
 const REMINDS = [0, 10, 60, 1440]; // los mismos minutos que el servidor (endCalendar.js REMINDS)
+const LEVELS = ['urgent', 'important', 'low']; // «¿Qué tan importante es?»: los mismos valores que el servidor (endNotes.js IMPORTANCE); vacío = «Automática»
 const ICON_X = svg('<path d="M6 6l12 12M18 6 6 18"/>');
 const ICON_CHEV_L = svg('<path d="m15 6-6 6 6 6"/>');
 const ICON_CHEV_R = svg('<path d="m9 6 6 6-6 6"/>');
@@ -320,7 +325,7 @@ window.MiCal = function MiCal(H) {
             if (q.kind === 'del') { out = out.filter((x) => !(x.layer === 'events' && x.id === q.id)); return; }
             const f = q.fields;
             out = out.filter((x) => !(x.layer === 'events' && ((q.id && x.id === q.id) || (x.uid && x.uid === q.uid))));
-            if (f.title && f.day && f.day <= to && (f.endDay || f.day) >= from) out.push({ layer: 'events', kind: 'event', id: q.id || 0, uid: q.uid, title: f.title, day: f.day, endDay: f.endDay && f.endDay !== f.day ? f.endDay : '', time: f.startTime || '', endTime: f.endTime || '', place: f.place || '', body: f.body || '', color: f.color || 'blue', remind: f.remind === undefined ? null : f.remind, status: '', done: false, pending: true });
+            if (f.title && f.day && f.day <= to && (f.endDay || f.day) >= from) out.push({ layer: 'events', kind: 'event', id: q.id || 0, uid: q.uid, title: f.title, day: f.day, endDay: f.endDay && f.endDay !== f.day ? f.endDay : '', time: f.startTime || '', endTime: f.endTime || '', place: f.place || '', body: f.body || '', color: f.color || 'blue', remind: f.remind === undefined ? null : f.remind, importance: LEVELS.includes(f.importance) ? f.importance : '', status: '', done: false, pending: true });
         });
         return sortItems(out);
     }
@@ -416,7 +421,7 @@ window.MiCal = function MiCal(H) {
         C.screen = 'month'; C.form = null; C.detail = null; C.feed = null; C.feeds = []; C.yr = null; C.cmp = false; C.cmpDays = []; C.agenda = null; C.error = ''; C.mode = 'next'; C.days = AGENDA_STEP; C.past = AGENDA_STEP; C.cache = null; goToday();
         if (day) { C.ym = monthOf(day); C.sel = day; } // «Abrir este día en el Calendario» (desde Actividad): ese día, en la vista Mes (la que tiene la tarjeta del día)
         loadQueue(); loadLayers(); loadViewPref(); if (day) C.view = 'month'; H.render();
-        await loadView(true); sync();
+        warmPrio(); await loadView(true); sync();
     }
     function open(day) { S.view = 'calendar'; S.modal = null; enter(typeof day === 'string' && parseDay(day) ? day : ''); window.scrollTo(0, 0); }
     function openDay(day) { if (!visible() || typeof day !== 'string' || !parseDay(day)) return false; open(day); return true; }
@@ -512,13 +517,24 @@ window.MiCal = function MiCal(H) {
         : it.layer === 'activity' ? actText(it).title : it.title);
     const rowLabel = (it) => (it.layer === 'activity' ? actText(it).src : it.kind === 'loan_due' ? (it.title || T('c_k_loan_due')) : it.layer === 'events' ? '' : kindLabel(it));
     const kindLabel = (it) => (it.kind === 'step' ? T('c_step_of', { p: it.parent || '…' }) : it.kind === 'stepdone' ? (it.parent ? T('c_step_of', { p: it.parent }) : T('c_k_stepdone')) : it.kind === 'done' ? T('c_k_done') : T(`c_k_${it.kind}`) !== `c_k_${it.kind}` ? T(`c_k_${it.kind}`) : '');
+    // ---- «¿Qué tan importante es?» (2026-12-22): cada evento y nota con fecha lleva el MISMO ícono y la MISMA palabra que en el Inicio (nunca solo color). La que vale la calcula Inicio (mi-home.js): el «⋮» > lo que se puso al crearlo > la automática. ----
+    const PRIO = () => window.MiPrio || null;
+    const lvlOf = (it) => { const h = H.home && H.home(); return h && h.levelOfItem ? h.levelOfItem(it) : null; };
+    const lvCls = (lv) => (lv === 'urgent' ? 'u' : lv === 'important' ? 'i' : 'n');
+    const lvWord = (lv) => T(`c_imp_${lv}`);
+    const lvIcon = (lv) => { const p = PRIO(); return p && p.ICON && p.ICON[lv] ? p.ICON[lv] : ''; };
+    const impWord = (it) => { const lv = lvlOf(it); return lv ? lvWord(lv) : ''; };
+    const impTag = (it) => { const lv = lvlOf(it); return lv ? `<span class="cl-t cl-pr ${lvCls(lv)}">${lvIcon(lv)}${esc(lvWord(lv))}</span>` : ''; };
+    const impIcon = (it) => { const lv = lvlOf(it); return lv ? `<i class="cl-pi ${lvCls(lv)}" aria-hidden="true">${lvIcon(lv)}</i>` : ''; };
+    // Inicio guarda las elecciones del «⋮»: se piden una vez por minuto y, si cambiaron, el Calendario se vuelve a pintar
+    function warmPrio() { const h = H.home && H.home(); if (!h || !h.warmMarks) return; h.warmMarks().then((ch) => { if (ch && visible() && S.view === 'calendar') H.render(); }).catch(() => {}); }
     function itemRow(it) {
         const col = itemColor(it); const when = itemTime(it); const label = rowLabel(it); const late = !it.done && it.layer !== 'events' && it.layer !== 'notes' && it.layer !== 'activity' && lastDay(it) < todayStr();
-        const meta = [when].filter(Boolean).map((t) => `<span class="cl-t">${ICON_CLOCK}${esc(t)}</span>`).join('')
+        const meta = [when].filter(Boolean).map((t) => `<span class="cl-t">${ICON_CLOCK}${esc(t)}</span>`).join('') + impTag(it)
             + (it.place ? `<span class="cl-t">${ICON_PLACE}${esc(it.place)}</span>` : '') + (it.layer === 'events' && REMINDS.includes(it.remind) ? `<span class="cl-t">${ICON_BELL}${esc(T(`c_rs_${it.remind}`))}</span>` : '') + (label ? `<span class="cl-t k">${esc(label)}</span>` : '') + (late ? `<span class="nt-tag late">${esc(T('c_late'))}</span>` : '') + (it.pending ? `<span class="nt-tag">${esc(T('c_pending_tag'))}</span>` : '');
         const body = `<i class="cl-bar" style="--cc:${esc(col)}" aria-hidden="true"></i><span class="cl-main"><b>${it.layer !== 'activity' && (isDoneKind(it) || it.done) ? `<i class="cl-ok" aria-hidden="true">${ICON_CHECK}</i>` : ''}${esc(rowTitle(it) || '—')}</b><span class="cl-meta">${meta}</span></span>`;
         // Toda fila abre su DETALLE (2026-12-22); desde ahí se edita, se abre Notas o el otro servicio
-        return `<button type="button" class="cl-row" ${detailAttrs(it)} aria-label="${esc(`${rowTitle(it) || it.title || '—'}. ${T('c_detail_open')}`)}">${body}<span class="cl-go">${ICON_CHEV_R}</span></button>`;
+        return `<button type="button" class="cl-row" ${detailAttrs(it)} aria-label="${esc([rowTitle(it) || it.title || '—', impWord(it), T('c_detail_open')].filter(Boolean).join('. '))}">${body}<span class="cl-go">${ICON_CHEV_R}</span></button>`;
     }
     // Las cosas de UN día, en sus tres bloques: mis eventos, lo de Notas y lo que pasó
     function dayList(list, day, today) {
@@ -544,10 +560,10 @@ window.MiCal = function MiCal(H) {
         let cells = '';
         for (let i = 0; i < 42; i += 1) {
             const d = addDays(from, i); const list = map[d] || []; const out = monthOf(d) !== ymSel; const n = list.length;
-            const colors = []; const rings = []; let nEv = 0; list.forEach((it) => { const c = itemColor(it); const arr = it.layer === 'activity' ? rings : colors; if (it.layer !== 'activity') nEv += 1; if (!arr.includes(c)) arr.push(c); });
+            const colors = []; const rings = []; let nEv = 0; let nUrg = 0; list.forEach((it) => { if (lvlOf(it) === 'urgent') nUrg += 1; const c = itemColor(it); const arr = it.layer === 'activity' ? rings : colors; if (it.layer !== 'activity') nEv += 1; if (!arr.includes(c)) arr.push(c); });
             const dots = colors.slice(0, 3).map((c) => `<i style="--cc:${esc(c)}"></i>`).join('') + (nEv > 3 ? '<em>+</em>' : '') + (rings.length ? `<span class="cl-rings">${rings.slice(0, 3).map((c) => `<i class="ring" style="--cc:${esc(c)}"></i>`).join('')}</span>` : '');
-            const label = `${fmtLong(d)}: ${n === 0 ? T('c_cnt0') : n === 1 ? T('c_cnt1') : T('c_cnt', { n })}`;
-            cells += `<button type="button" class="cl-cell${out ? ' out' : ''}${d === today ? ' today' : ''}${d === C.sel ? ' sel' : ''}" data-act="cal-day" data-day="${d}" aria-pressed="${d === C.sel ? 'true' : 'false'}"${d === today ? ' aria-current="date"' : ''} aria-label="${esc(label)}"><b>${Number(d.slice(8, 10))}</b><span class="cl-dots" aria-hidden="true">${dots}</span></button>`;
+            const label = `${fmtLong(d)}: ${n === 0 ? T('c_cnt0') : n === 1 ? T('c_cnt1') : T('c_cnt', { n })}${nUrg ? `, ${T(nUrg === 1 ? 'c_urg1' : 'c_urg', { n: nUrg })}` : ''}`;
+            cells += `<button type="button" class="cl-cell${out ? ' out' : ''}${d === today ? ' today' : ''}${d === C.sel ? ' sel' : ''}" data-act="cal-day" data-day="${d}" aria-pressed="${d === C.sel ? 'true' : 'false'}"${d === today ? ' aria-current="date"' : ''} aria-label="${esc(label)}"><b>${Number(d.slice(8, 10))}</b>${nUrg ? `<span class="cl-pu" aria-hidden="true">${lvIcon('urgent')}</span>` : ''}<span class="cl-dots" aria-hidden="true">${dots}</span></button>`;
         }
         return `<div class="cl-grid" role="group" aria-label="${esc(T('c_grid_aria'))}">${head}${cells}</div>`;
     }
@@ -626,7 +642,7 @@ window.MiCal = function MiCal(H) {
         const a = actAttrs(it);
         return a ? `<button type="button" class="${cls}" style="${esc(style)}" ${a} aria-label="${esc(label)}">${inner}</button>` : `<div class="${cls}" style="${esc(style)}" role="group" aria-label="${esc(label)}">${inner}</div>`;
     }
-    const tileLabel = (it) => [rowTitle(it) || '—', itemTime(it), it.place, T('c_detail_open')].filter(Boolean).join('. ');
+    const tileLabel = (it) => [rowTitle(it) || '—', itemTime(it), it.place, impWord(it), T('c_detail_open')].filter(Boolean).join('. ');
     // Los bloques con hora de un día, acomodados en carriles cuando se empalman (sin hora de fin ocupan una hora)
     function placeBlocks(timed) {
         const list = timed.map((it) => { const s = toMin(it.time); let e = toMin(it.endTime); if (e === null || e <= s) e = s + 60; return { it, s, e: Math.min(e, 1440), lane: 0, lanes: 1 }; }).sort((a, b) => a.s - b.s || b.e - a.e);
@@ -644,14 +660,14 @@ window.MiCal = function MiCal(H) {
         const it = c.it; const col = itemColor(it);
         const style = `top:${((c.s - first * 60) / 60 * px).toFixed(1)}px;height:${Math.max((c.e - c.s) / 60 * px, 20).toFixed(1)}px;left:${(c.lane / c.lanes * 100).toFixed(2)}%;width:${(100 / c.lanes).toFixed(2)}%;--cc:${col}`;
         const when = mode === 'day' ? itemTime(it) : fmtClock(it.time);
-        const inner = `<b>${esc(rowTitle(it) || '—')}</b><small class="t">${esc(when)}</small>${it.place ? `<small class="p">${esc(it.place)}</small>` : ''}`;
+        const inner = `<b>${impIcon(it)}${esc(rowTitle(it) || '—')}</b><small class="t">${esc(when)}</small>${it.place ? `<small class="p">${esc(it.place)}</small>` : ''}`;
         return tile(it, `cl-blk${c.lanes > 1 ? ' nar' : ''}`, style, inner, tileLabel(it));
     }
     // La franja «todo el día» de una columna: en la semana caben dos y el resto va en «+N» (que abre el día)
     function allDayHtml(items, day, firstDay, mode) {
         const lim = mode === 'week' ? 2 : 99; const rows = items.slice(0, lim).map((it) => {
             const cont = mode === 'week' && it.day < day && day !== firstDay;
-            return tile(it, `cl-ad${cont ? ' cont' : ''}`, `--cc:${itemColor(it)}`, `<span>${esc(rowTitle(it) || '—')}</span>`, tileLabel(it));
+            return tile(it, `cl-ad${cont ? ' cont' : ''}`, `--cc:${itemColor(it)}`, `<span>${impIcon(it)}${esc(rowTitle(it) || '—')}</span>`, tileLabel(it));
         }).join('');
         return rows + (items.length > lim ? `<button type="button" class="cl-adm" data-act="cal-open-day" data-day="${esc(day)}" aria-label="${esc(`${fmtLong(day)}: ${T('c_cnt', { n: items.length })}`)}">${esc(T('c_more_n', { n: items.length - lim }))}</button>` : '');
     }
@@ -842,10 +858,15 @@ window.MiCal = function MiCal(H) {
         const notes = `<div class="cl-rw"><div class="cl-r cl-rn"><span class="cl-ri" aria-hidden="true">${ICON_NOTE}</span><label class="cl-rl" for="mi-cal-body">${esc(T('c_r_notes'))}</label><textarea id="mi-cal-body" rows="3" maxlength="1000" placeholder="${esc(T('c_r_notes_ph'))}">${esc(f.body)}</textarea></div></div>`;
         const color = `<div class="cl-rw"><div class="cl-r cl-rcolor" role="group" aria-labelledby="cl-r-col"><span class="cl-ri" aria-hidden="true">${ICON_PALETTE}</span><span class="cl-rl" id="cl-r-col">${esc(T('c_f_color'))}</span><div class="cl-qsws">${swatchBtns(f)}</div></div></div>`;
         const remind = row(ICON_BELL, T('c_f_remind'), f.remind === null ? T('c_remind_none') : T(`c_remind_${f.remind}`), remindCtl) + (f.remind !== null && !timed ? `<p class="mi-muted cl-note">${esc(T('c_remind_allday'))}</p>` : '');
+        // «¿Qué tan importante es?»: Automática (Umbral decide) o una de las tres; se guarda con el evento y manda sobre las reglas, pero no sobre el «⋮» de Inicio
+        const impAuto = () => { const p = PRIO(); if (!p || !p.auto || !f.day) return ''; return p.auto({ kind: 'event', date: f.day, time: f.startTime, allDay: !timed }, p.nowOf()).level; };
+        const impCtl = `<select id="mi-cal-imp" class="cl-ov" data-act="cal-importance" aria-label="${esc(T('c_f_imp'))}"><option value=""${!f.importance ? ' selected' : ''}>${esc(T('c_imp_auto'))}</option>${LEVELS.map((lv) => `<option value="${lv}"${f.importance === lv ? ' selected' : ''}>${esc(T(`c_imp_${lv}`))}</option>`).join('')}</select>`;
+        const impHint = f.importance ? T(`c_imp_s_${f.importance}`) : (impAuto() ? T('c_imp_hint_auto', { level: T(`c_imp_${impAuto()}`) }) : '');
+        const imp = row(f.importance ? lvIcon(f.importance) : lvIcon('important'), T('c_f_imp'), f.importance ? T(`c_imp_${f.importance}`) : T('c_imp_auto'), impCtl) + (impHint ? `<p class="mi-muted cl-note">${esc(impHint)}</p>` : '');
         const head = T(f.exists ? 'c_ev_edit' : 'c_ev_new');
         return sheetShell(f, anim, 'full', head, `<div class="cl-tbar"><button type="button" class="cl-tb-c" data-act="cal-cancel">${esc(T('c_cancel'))}</button><h2>${esc(head)}</h2><button type="submit" class="cl-tb-s" data-act="cal-save"${f.busy ? ' disabled' : ''}>${esc(f.busy ? T('c_saving') : T('c_save'))}</button></div>
             ${errP(f)}
-            <div class="cl-body">${titleInput(f, true)}<div class="cl-grp">${g1}</div><div class="cl-grp">${place}${notes}${color}${remind}</div>${f.exists ? `<button type="button" class="mi-btn danger block" data-act="cal-del-ask">${esc(T('c_delete'))}</button>` : ''}</div>`);
+            <div class="cl-body">${titleInput(f, true)}<div class="cl-grp">${g1}</div><div class="cl-grp">${place}${notes}${color}${imp}${remind}</div>${f.exists ? `<button type="button" class="mi-btn danger block" data-act="cal-del-ask">${esc(T('c_delete'))}</button>` : ''}</div>`);
     }
     // Cuando sale el teclado del teléfono la ventana se ajusta a la parte que de verdad se ve (así «Guardar» no queda tapado); sin visualViewport no se hace nada
     function syncKb() {
@@ -893,6 +914,7 @@ window.MiCal = function MiCal(H) {
         fact(T('c_d_time'), esc(ac || multi ? (toMin(it.time) !== null ? fmtClock(it.time) : '') : itemTime(it)));
         fact(T('c_d_place'), esc(it.place || ''));
         if (it.layer === 'events' && REMINDS.includes(it.remind)) fact(T('c_d_remind'), esc(T(`c_rs_${it.remind}`)));
+        { const lv = lvlOf(it); if (lv) fact(T('c_d_imp'), `<span class="cl-pr ${lvCls(lv)}">${lvIcon(lv)}${esc(lvWord(lv))}</span>`); }
         let st = ''; let late = false;
         if (ac) st = ac.chip && ac.chip.text ? ac.chip.text : '';
         else if (it.pending) st = T('c_pending_tag');
@@ -987,9 +1009,9 @@ window.MiCal = function MiCal(H) {
     // ---- el evento propio: formulario, guardar, borrar ----
     // item: un evento que ya existe (se abre la lista completa). pre: {day, time} cuando se abre desde un día (Mes) o una hora vacía (Día y Semana)
     function newForm(item, pre) {
-        if (item) return { id: item.id || 0, uid: item.uid, exists: true, full: true, anim: true, focusTitle: false, focusSel: '.cl-tb-c', dur: 60, title: item.title || '', day: item.day, endDay: item.endDay && item.endDay !== item.day ? item.endDay : '', startTime: item.time || '', endTime: item.endTime || '', place: item.place || '', body: item.body || '', color: COLOR_KEYS.includes(item.color) ? item.color : 'blue', remind: REMINDS.includes(item.remind) ? item.remind : null, dirty: false, error: '', busy: false };
+        if (item) return { id: item.id || 0, uid: item.uid, exists: true, full: true, anim: true, focusTitle: false, focusSel: '.cl-tb-c', dur: 60, title: item.title || '', day: item.day, endDay: item.endDay && item.endDay !== item.day ? item.endDay : '', startTime: item.time || '', endTime: item.endTime || '', place: item.place || '', body: item.body || '', color: COLOR_KEYS.includes(item.color) ? item.color : 'blue', remind: REMINDS.includes(item.remind) ? item.remind : null, importance: LEVELS.includes(item.importance) ? item.importance : '', dirty: false, error: '', busy: false };
         const day = (pre && pre.day) || (C.screen === 'month' && C.sel && C.view !== 'year' ? C.sel : todayStr()); // en Año no hay un día a la vista: se propone hoy
-        const f = { id: 0, uid: newUid(), exists: false, full: false, anim: true, focusTitle: true, focusSel: '', dur: 60, title: '', day, endDay: '', startTime: '', endTime: '', place: '', body: '', color: 'blue', remind: null, dirty: false, error: '', busy: false };
+        const f = { id: 0, uid: newUid(), exists: false, full: false, anim: true, focusTitle: true, focusSel: '', dur: 60, title: '', day, endDay: '', startTime: '', endTime: '', place: '', body: '', color: 'blue', remind: null, importance: '', dirty: false, error: '', busy: false };
         if (pre && pre.time) { setStart(f, pre.time); f.dirty = false; }
         return f;
     }
@@ -1003,7 +1025,7 @@ window.MiCal = function MiCal(H) {
     }
     async function save() {
         const f = C.form; if (!f || f.busy) return;
-        const fields = { title: f.title.trim(), day: f.day, endDay: f.endDay && f.endDay !== f.day ? f.endDay : '', startTime: f.startTime, endTime: f.endTime, place: f.place.trim(), body: f.body.trim(), color: f.color, remind: f.remind, tz: new Date().getTimezoneOffset() };
+        const fields = { title: f.title.trim(), day: f.day, endDay: f.endDay && f.endDay !== f.day ? f.endDay : '', startTime: f.startTime, endTime: f.endTime, place: f.place.trim(), body: f.body.trim(), color: f.color, remind: f.remind, importance: LEVELS.includes(f.importance) ? f.importance : null, tz: new Date().getTimezoneOffset() };
         const p = problem(fields); if (p) { f.error = T(`c_e_${p}`); if (p === 'TITLE') f.focusTitle = true; H.render(); return; } // sin título: el cursor vuelve al título
         f.error = ''; f.busy = true; H.render();
         const done = (off) => { C.form = null; S.modal = null; H.toast(off ? T('c_saved_off') : T('c_saved')); H.render(); if (!off) { reload(); if (S.me) H.reloadMe(); } else patchDay(); };
@@ -1176,6 +1198,7 @@ window.MiCal = function MiCal(H) {
             const d = t.value; if (C.cmp && parseDay(d) && !C.cmpDays.includes(d) && C.cmpDays.length < CMP_MAX) { C.cmpDays = C.cmpDays.concat(d).sort(); H.render(); loadCompare().then(() => { const b = document.querySelector('[data-act="cal-cmp-pick"]') || document.querySelector('[data-act="cal-cmp-exit"]'); if (b) b.focus(); }); }
             return true;
         }
+        if (t.id === 'mi-cal-imp' && C.form) { C.form.importance = LEVELS.includes(t.value) ? t.value : ''; C.form.dirty = true; H.render(); const el = document.getElementById('mi-cal-imp'); if (el) el.focus(); return true; }
         if (t.id === 'mi-cal-remind' && C.form) { C.form.remind = t.value === '' ? null : Number(t.value); C.form.dirty = true; H.render(); const el = document.getElementById('mi-cal-remind'); if (el) el.focus(); return true; }
         // La hora de inicio y la de fin: quitar la hora = todo el día; al poner la de inicio la de fin se acomoda (misma duración o 1 h después)
         if (C.form && t.id === 'mi-cal-st') { setStart(C.form, t.value); H.render(); const b = document.getElementById('mi-cal-st'); if (b) b.focus(); return true; }

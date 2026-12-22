@@ -120,6 +120,7 @@ const PLAN = {
         n_w_late: 'Atrasadas', n_w_today: 'Hoy', n_w_week: 'Próximos 7 días', n_w_month: 'Lo que falta del mes', n_w_none: 'Sin fecha',
         n_t_late: 'Atrasadas', n_t_today: 'Para hoy', n_t_week: 'Próx. 7 días', n_t_aria: 'Lo urgente',
         n_fl_btn: 'Filtros', n_fl_title: 'Filtrar notas', n_fl_sub: 'Combina lo que quieras', n_fl_status: 'Estado', n_fl_when: 'Fecha', n_fl_kind: 'Forma', n_fl_prio: 'Prioridad', n_fl_apply: 'Ver notas', n_fl_clear: 'Limpiar', n_fl_remove: 'Quitar este filtro: {name}', n_fl_active: 'Filtros activos',
+        n_f_imp: '¿Qué tan importante es?', n_imp_auto: 'Automática', n_imp_urgent: 'Urgente', n_imp_important: 'Importante', n_imp_low: 'No importante', n_imp_hint_auto: 'Umbral decide. Hoy sería: {level}.', n_imp_s_urgent: 'Va primero y se ve arriba en tu Inicio.', n_imp_s_important: 'Va después de lo urgente.', n_imp_s_low: 'Va al final, sin prisa.',
         n_f_status: 'Estado', n_f_prio: 'Prioridad', n_f_start: 'Empieza', n_f_end: 'Termina', n_f_day: 'Día', n_f_time: 'Hora', n_f_place: 'Lugar', n_f_place_ph: 'Dónde será', n_f_dates_open: 'Agregar fechas y estado', n_f_dates_close: 'Ocultar fechas y estado', n_f_clear: 'Quitar esta fecha',
         n_f_steps: 'Pasos', n_f_step_date: 'Fecha del paso {n}', n_f_due: 'Para el', n_v_aria: 'Cómo ver tus notas', n_v_list: 'Lista', n_v_board: 'Tablero', n_v_gantt: 'Cronograma', n_b_empty: 'Aquí salen las notas con fecha, estado o plan. Crea un plan, o ponle fechas a una nota, para verla en el tablero y el cronograma.', n_b_plain1: 'Hay 1 nota sin fecha ni estado: está en la vista Lista.', n_b_plain: 'Hay {n} notas sin fecha ni estado: están en la vista Lista.', n_b_none: 'Nada aquí', n_b_move: 'Cambiar de columna', n_b_state: 'Cambiar el estado de «{t}»', n_g_1w: '1 semana', n_g_3w: '3 semanas', n_g_3m: '3 meses', n_g_prev: 'Antes', n_g_next: 'Después', n_g_today: 'Hoy', n_g_range_aria: 'Fechas que se ven', n_g_empty: 'No hay notas con fecha en estas fechas.', n_g_out1: 'Hay 1 nota con fecha fuera de estas fechas: usa las flechas para verla.', n_g_out: 'Hay {n} notas con fecha fuera de estas fechas: usa las flechas para verlas.', n_g_row: '{t}: del {a} al {b}, {p} % de avance', n_g_row_day: '{t}: {a}', n_g_leg_dates: 'Fechas', n_g_leg_prog: 'Avance', n_g_leg_day: 'Un solo día', n_g_leg_today: 'Hoy', n_add_step: 'Agregar paso', n_step_ph: 'Escribe un paso', n_rm_step: 'Quitar este paso', n_step_done: 'Paso hecho',
         n_d_today: 'Hoy', n_d_tomorrow: 'Mañana', n_d_yesterday: 'Ayer', n_d_late_yd: 'Venció ayer', n_d_late_n: 'Venció hace {n} días', n_d_late_on: 'Venció el {date}', n_d_left_n: 'Faltan {n} días', n_d_left_1: 'Falta 1 día', n_d_left_0: 'Termina hoy', n_d_for: 'Para el {date}', n_d_range: '{a} → {b}', n_d_at: '{date} · {time}',
@@ -135,6 +136,7 @@ const PLAN = {
         n_w_late: 'Overdue', n_w_today: 'Today', n_w_week: 'Next 7 days', n_w_month: 'Rest of the month', n_w_none: 'No date',
         n_t_late: 'Overdue', n_t_today: 'For today', n_t_week: 'Next 7 days', n_t_aria: 'What is urgent',
         n_fl_btn: 'Filters', n_fl_title: 'Filter notes', n_fl_sub: 'Combine what you want', n_fl_status: 'Status', n_fl_when: 'Date', n_fl_kind: 'Type', n_fl_prio: 'Priority', n_fl_apply: 'See notes', n_fl_clear: 'Clear', n_fl_remove: 'Remove this filter: {name}', n_fl_active: 'Active filters',
+        n_f_imp: 'How important is it?', n_imp_auto: 'Automatic', n_imp_urgent: 'Urgent', n_imp_important: 'Important', n_imp_low: 'Not important', n_imp_hint_auto: 'Umbral decides. Today it would be: {level}.', n_imp_s_urgent: 'Goes first and shows at the top of your Home.', n_imp_s_important: 'Goes after the urgent ones.', n_imp_s_low: 'Goes last, no rush.',
         n_f_status: 'Status', n_f_prio: 'Priority', n_f_start: 'Starts', n_f_end: 'Ends', n_f_day: 'Day', n_f_time: 'Time', n_f_place: 'Place', n_f_place_ph: 'Where it will be', n_f_dates_open: 'Add dates and status', n_f_dates_close: 'Hide dates and status', n_f_clear: 'Remove this date',
         n_f_steps: 'Steps', n_f_step_date: 'Date of step {n}', n_f_due: 'Due', n_v_aria: 'How to see your notes', n_v_list: 'List', n_v_board: 'Board', n_v_gantt: 'Timeline', n_b_empty: 'Notes with a date, a status or a plan show up here. Create a plan, or give a note some dates, to see it on the board and the timeline.', n_b_plain1: '1 note has no date or status: it is in the List view.', n_b_plain: '{n} notes have no date or status: they are in the List view.', n_b_none: 'Nothing here', n_b_move: 'Move to another column', n_b_state: 'Change the status of “{t}”', n_g_1w: '1 week', n_g_3w: '3 weeks', n_g_3m: '3 months', n_g_prev: 'Earlier', n_g_next: 'Later', n_g_today: 'Today', n_g_range_aria: 'Dates shown', n_g_empty: 'No notes with dates in this period.', n_g_out1: '1 note with a date is outside this period: use the arrows to see it.', n_g_out: '{n} notes with dates are outside this period: use the arrows to see them.', n_g_row: '{t}: from {a} to {b}, {p} % done', n_g_row_day: '{t}: {a}', n_g_leg_dates: 'Dates', n_g_leg_prog: 'Progress', n_g_leg_day: 'One day', n_g_leg_today: 'Today', n_add_step: 'Add step', n_step_ph: 'Write a step', n_rm_step: 'Remove this step', n_step_done: 'Step done',
         n_d_today: 'Today', n_d_tomorrow: 'Tomorrow', n_d_yesterday: 'Yesterday', n_d_late_yd: 'Was due yesterday', n_d_late_n: 'Was due {n} days ago', n_d_late_on: 'Was due {date}', n_d_left_n: '{n} days left', n_d_left_1: '1 day left', n_d_left_0: 'Ends today', n_d_for: 'Due {date}', n_d_range: '{a} → {b}', n_d_at: '{date} · {time}',
@@ -148,6 +150,7 @@ const PLAN_HELP = {
         m_nt_filters: 'Abre los filtros para combinar estado, fecha, forma y prioridad.', m_nt_filters_e: 'Solo los planes «En curso» de prioridad alta.', m_nt_fopt: 'Enciende o apaga este filtro. Lo que elijas se combina con lo demás.', m_nt_fopt_e: 'Estado «En curso» y fecha «Próximos 7 días».',
         m_nt_fapply: 'Cierra los filtros y muestra las notas que cumplen lo que elegiste.', m_nt_fapply_e: 'Ver solo lo que toca esta semana.', m_nt_fclear: 'Quita todos los filtros de golpe.', m_nt_fclear_e: 'Para volver a ver todas tus notas.', m_nt_fremove: 'Quita solo este filtro y deja los demás.', m_nt_fremove_e: 'Dejas de filtrar por «En curso».',
         m_nt_tile: 'Muestra solo las notas atrasadas, las de hoy o las de los próximos 7 días. Tócalo otra vez para ver todas.', m_nt_tile_e: 'Ver lo que ya se te pasó.',
+        m_nt_pickimp: 'Elige qué tan importante es esta nota con fecha: Automática (Umbral decide), Urgente, Importante o No importante. Así sale en tu Inicio y en el Calendario. Es solo tuya: las personas con quienes la compartas no la ven. Es distinta de «Prioridad».', m_nt_pickimp_e: 'La nota «Pagar el seguro» con fecha de mañana la marcas «Urgente».',
         m_nt_status: 'Cambia en cuál estado va esta nota: por hacer, en curso, hecho o en pausa.', m_nt_status_e: 'Pasas la posada a «En curso».', m_nt_pickstatus: 'Elige el estado de la nota.', m_nt_pickstatus_e: '«Pausada» si la dejas para después.', m_nt_pickprio: 'Elige qué tan importante es la nota.', m_nt_pickprio_e: '«Alta» para lo que no puede esperar.',
         m_nt_dates: 'Muestra u oculta las fechas, el estado y la prioridad de esta nota.', m_nt_dates_e: 'Le pones fecha a una nota que ya tenías.', m_nt_cleardate: 'Quita esta fecha y la deja vacía.', m_nt_cleardate_e: 'La nota ya no tiene fecha de fin.',
     },
@@ -156,6 +159,7 @@ const PLAN_HELP = {
         m_nt_filters: 'Opens the filters to combine status, date, type and priority.', m_nt_filters_e: 'Only the “In progress” plans with high priority.', m_nt_fopt: 'Turns this filter on or off. What you choose is combined with the rest.', m_nt_fopt_e: 'Status “In progress” and date “Next 7 days”.',
         m_nt_fapply: 'Closes the filters and shows the notes that match what you chose.', m_nt_fapply_e: 'See only what is due this week.', m_nt_fclear: 'Removes all the filters at once.', m_nt_fclear_e: 'To see all your notes again.', m_nt_fremove: 'Removes only this filter and keeps the others.', m_nt_fremove_e: 'You stop filtering by “In progress”.',
         m_nt_tile: 'Shows only the overdue notes, today’s or the next 7 days. Tap again to see all.', m_nt_tile_e: 'See what you already missed.',
+        m_nt_pickimp: 'Choose how important this dated note is: Automatic (Umbral decides), Urgent, Important or Not important. It shows in your Home and in the Calendar. It is only yours: the people you share the note with do not see it. It is different from “Priority”.', m_nt_pickimp_e: 'You mark the note “Pay the insurance” dated tomorrow as “Urgent”.',
         m_nt_status: 'Changes the status of this note: to do, in progress, done or paused.', m_nt_status_e: 'You move the party to “In progress”.', m_nt_pickstatus: 'Choose the status of the note.', m_nt_pickstatus_e: '“Paused” if you leave it for later.', m_nt_pickprio: 'Choose how important the note is.', m_nt_pickprio_e: '“High” for what cannot wait.',
         m_nt_dates: 'Shows or hides the dates, status and priority of this note.', m_nt_dates_e: 'You add a date to a note you already had.', m_nt_cleardate: 'Removes this date and leaves it empty.', m_nt_cleardate_e: 'The note no longer has an end date.',
     },
@@ -188,6 +192,7 @@ const ICON_PLACE = svg('<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 
 const KIND_ICON = { note: ICON, list: ICON_LIST, plan: ICON_FLAG, event: ICON_CAL };
 const NOTE_KINDS = ['note', 'list', 'plan', 'event'];
 const STATUSES = ['todo', 'doing', 'done', 'paused'];
+const IMP = ['urgent', 'important', 'low']; // «¿Qué tan importante es?» (Inicio de Umbral): los mismos valores que el servidor (endNotes.js IMPORTANCE); vacío = «Automática». Es OTRO dato distinto de «Prioridad»
 
 window.MiNotes = function MiNotes(H) {
     const { S, T, esc } = H;
@@ -264,7 +269,7 @@ window.MiNotes = function MiNotes(H) {
         if (!n) return n;
         if (!n.kind) n.kind = (n.itemsTotal > 0 || (n.items && n.items.length)) ? 'list' : 'note';
         if (!n.status) n.status = 'todo';
-        n.priority = n.priority || 0; n.startOn = n.startOn || ''; n.endOn = n.endOn || ''; n.startTime = n.startTime || ''; n.place = n.place || '';
+        n.importance = IMP.includes(n.importance) ? n.importance : ''; n.priority = n.priority || 0; n.startOn = n.startOn || ''; n.endOn = n.endOn || ''; n.startTime = n.startTime || ''; n.place = n.place || '';
         return n;
     };
     const fmtDay = (iso, weekday) => { const d = parseDay(iso); if (!d) return ''; const o = { day: 'numeric', month: 'short' }; if (weekday) o.weekday = 'short'; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString(H.locale(), o); };
@@ -597,7 +602,7 @@ window.MiNotes = function MiNotes(H) {
         const left = leftText(n);
         const head = n.kind === 'event' ? '' : `<div class="nt-hd"><span class="nt-ring" style="--p:${p}%" role="img" aria-label="${esc(T('n_r_progress', { p }))}"><b>${p}%</b></span><div><b>${esc(total ? T('n_r_steps', { done, total }) : T('n_r_progress', { p }))}</b>${left ? `<small class="${isLate(n) ? 'bad' : ''}">${esc(left)}</small>` : ''}</div></div>`;
         const cell = (label, val) => (val ? `<div><span>${esc(label)}</span><b>${esc(val)}</b></div>` : '');
-        const prio = n.priority ? cell(T('n_f_prio'), T(`n_p_${n.priority}`)) : '';
+        const prio = (n.priority ? cell(T('n_f_prio'), T(`n_p_${n.priority}`)) : '') + (n.importance ? cell(T('n_f_imp'), T(`n_imp_${n.importance}`)) : '');
         const dts = n.kind === 'event'
             ? cell(T('n_f_day'), n.startOn ? fmtDay(n.startOn, true) : '') + cell(T('n_f_time'), fmtClock(n.startTime)) + cell(T('n_f_place'), n.place) + prio
             : cell(T('n_f_start'), n.startOn ? fmtDay(n.startOn) : '') + cell(T('n_f_end'), n.endOn ? fmtDay(n.endOn) : '') + prio;
@@ -646,7 +651,12 @@ window.MiNotes = function MiNotes(H) {
             : `<div class="nt-dgrid">${dateField('mi-nt-start', T('n_f_start'), d.startOn, 'startOn')}${dateField('mi-nt-end', T('n_f_end'), d.endOn, 'endOn')}</div>`;
         const statusChips = STATUSES.map((s) => chip('nt-pick-status', `data-value="${s}"`, T(`n_s_${s}`), d.status === s)).join('');
         const prioChips = [0, 1, 2, 3].map((p) => chip('nt-pick-prio', `data-value="${p}"`, T(`n_p_${p}`), d.priority === p)).join('');
-        const moreB = plan || ev || d.more ? `<div class="nt-more">${dates}<div class="mi-field"><span class="mi-label">${esc(T('n_f_status'))}</span><div class="nt-chips wrap" role="group">${statusChips}</div></div><div class="mi-field"><span class="mi-label">${esc(T('n_f_prio'))}</span><div class="nt-chips wrap" role="group">${prioChips}</div></div></div>` : '';
+        // «¿Qué tan importante es?»: Automática (Umbral decide) o una de las tres; solo de la dueña de la nota
+        const impAuto = () => { const p = window.MiPrio; if (!p || !p.auto) return ''; const date = d.startOn || d.endOn; if (!date) return ''; return p.auto({ kind: 'note', date, time: d.startTime }, p.nowOf()).level; };
+        const impHint = d.importance ? T(`n_imp_s_${d.importance}`) : (impAuto() ? T('n_imp_hint_auto', { level: T(`n_imp_${impAuto()}`) }) : '');
+        const impChips = chip('nt-pick-imp', 'data-value=""', T('n_imp_auto'), !d.importance) + IMP.map((lv) => chip('nt-pick-imp', `data-value="${lv}"`, T(`n_imp_${lv}`), d.importance === lv)).join('');
+        const impB = `<div class="mi-field"><span class="mi-label">${esc(T('n_f_imp'))}</span><div class="nt-chips wrap" role="group" aria-label="${esc(T('n_f_imp'))}">${impChips}</div>${impHint ? `<small class="mi-muted">${esc(impHint)}</small>` : ''}</div>`;
+        const moreB = plan || ev || d.more ? `<div class="nt-more">${dates}<div class="mi-field"><span class="mi-label">${esc(T('n_f_status'))}</span><div class="nt-chips wrap" role="group">${statusChips}</div></div><div class="mi-field"><span class="mi-label">${esc(T('n_f_prio'))}</span><div class="nt-chips wrap" role="group">${prioChips}</div></div>${impB}</div>` : '';
         const toggleB = plan || ev ? '' : `<button type="button" class="mi-btn ghost small block" data-act="nt-dates-toggle" aria-expanded="${d.more ? 'true' : 'false'}">${ICON_CAL}<span>${esc(T(d.more ? 'n_f_dates_close' : 'n_f_dates_open'))}</span></button>`;
         const order = plan ? [bodyB, moreB, itemsB] : ev ? [moreB, bodyB, itemsB] : kind === 'list' ? [itemsB, bodyB, toggleB, moreB] : [bodyB, itemsB, toggleB, moreB];
         return `<main class="mi-main nt"><div id="mi-nt-banners">${banners()}</div>
@@ -757,11 +767,11 @@ window.MiNotes = function MiNotes(H) {
         if (note) {
             norm(note);
             return { id: note.id, uid: note.uid, kind: note.kind, title: note.title, body: note.body, catId: note.catId || 0, pinned: !!note.pinned, items: note.items.map((i) => ({ id: i.id, text: i.text, done: !!i.done, dueOn: i.dueOn || '' })),
-                status: note.status, priority: note.priority, startOn: note.startOn, endOn: note.endOn, startTime: note.startTime, place: note.place, more: !!(note.startOn || note.endOn || note.status !== 'todo' || note.priority),
+                status: note.status, priority: note.priority, importance: note.importance || '', startOn: note.startOn, endOn: note.endOn, startTime: note.startTime, place: note.place, more: !!(note.startOn || note.endOn || note.status !== 'todo' || note.priority),
                 dirty: false, error: '', busy: false, pendingId: note.pending ? note.id : 0 };
         }
         // Un evento nace con el día de hoy y un plan empieza hoy: se cambia con un toque
-        return { id: 0, uid: newUid(), kind, title: '', body: '', catId: /^\d+$/.test(N.cat) ? Number(N.cat) : 0, pinned: false, items: [], status: 'todo', priority: 0, startOn: kind === 'event' || kind === 'plan' ? todayStr() : '', endOn: '', startTime: '', place: '', more: false, dirty: false, error: '', busy: false, pendingId: 0 };
+        return { id: 0, uid: newUid(), kind, title: '', body: '', catId: /^\d+$/.test(N.cat) ? Number(N.cat) : 0, pinned: false, items: [], status: 'todo', priority: 0, importance: '', startOn: kind === 'event' || kind === 'plan' ? todayStr() : '', endOn: '', startTime: '', place: '', more: false, dirty: false, error: '', busy: false, pendingId: 0 };
     }
     function startEdit(note, from, kind) { N.draft = newDraft(note, kind || 'note'); N.from = from; N.screen = 'edit'; H.render(); window.scrollTo(0, 0); const t = document.getElementById(note ? 'mi-nt-body' : 'mi-nt-title'); if (t && !note) t.focus(); }
     function closeEdit(savedNote) {
@@ -773,7 +783,7 @@ window.MiNotes = function MiNotes(H) {
     function readDraft() {
         const d = N.draft;
         return {
-            title: d.title, body: d.body, catId: d.catId || 0, pinned: !!d.pinned, kind: d.kind, status: d.status, priority: d.priority, startOn: d.startOn, endOn: d.endOn, startTime: d.startTime, place: d.place.trim(),
+            title: d.title, body: d.body, catId: d.catId || 0, pinned: !!d.pinned, kind: d.kind, status: d.status, priority: d.priority, importance: IMP.includes(d.importance) ? d.importance : null, startOn: d.startOn, endOn: d.endOn, startTime: d.startTime, place: d.place.trim(),
             items: d.items.filter((i) => i.text.trim()).map((i) => (i.id ? { id: i.id, text: i.text, done: !!i.done, dueOn: i.dueOn || '' } : { text: i.text, done: !!i.done, dueOn: i.dueOn || '' })),
         };
     }
@@ -795,7 +805,7 @@ window.MiNotes = function MiNotes(H) {
             const base = (N.cache && N.cache.notes[String(d.id)]) || {};
             const now = new Date().toISOString();
             const items = fields.items.map((i, k) => ({ id: i.id || -(k + 1), text: i.text, done: !!i.done, doneBy: 0, doneAt: '', dueOn: i.dueOn || '' }));
-            const full = { id: tempId, uid: d.uid, catId: fields.catId, title: fields.title.trim(), body: fields.body, pinned: fields.pinned, items, kind: fields.kind, status: fields.status, priority: fields.priority, startOn: fields.startOn, endOn: fields.endOn, startTime: fields.startTime, place: fields.place, doneAt: fields.status === 'done' ? (base.doneAt || now) : '', createdAt: base.createdAt || now, updatedAt: now, pending: true };
+            const full = { id: tempId, uid: d.uid, catId: fields.catId, title: fields.title.trim(), body: fields.body, pinned: fields.pinned, items, kind: fields.kind, status: fields.status, priority: fields.priority, importance: fields.importance || '', startOn: fields.startOn, endOn: fields.endOn, startTime: fields.startTime, place: fields.place, doneAt: fields.status === 'done' ? (base.doneAt || now) : '', createdAt: base.createdAt || now, updatedAt: now, pending: true };
             full.progress = progressOf(items.length, items.filter((i) => i.done).length, full.status); full.history = base.history;
             cachePut(full); enqueue({ kind: 'save', uid: d.uid, id: d.id > 0 ? d.id : 0, fields });
             H.toast(T('n_saved_off')); closeEdit(full);
@@ -955,6 +965,7 @@ window.MiNotes = function MiNotes(H) {
             case 'nt-gnav': N.goff = v === '0' ? 0 : N.goff + (Number(v) < 0 ? -1 : 1); H.render(); break;
             case 'nt-hist-more': N.histAll = true; H.render(); break;
             case 'nt-pick-status': if (N.draft) { N.draft.status = v; N.draft.dirty = true; H.render(); } break;
+            case 'nt-pick-imp': if (N.draft) { N.draft.importance = IMP.includes(v) ? v : ''; N.draft.dirty = true; H.render(); } break;
             case 'nt-pick-prio': if (N.draft) { N.draft.priority = Number(v) || 0; N.draft.dirty = true; H.render(); } break;
             case 'nt-dates-toggle': if (N.draft) { N.draft.more = !N.draft.more; H.render(); } break;
             case 'nt-clear-date':

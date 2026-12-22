@@ -33,6 +33,8 @@ const FILTERS = ['all', 'pinned', 'lists'];
 const KINDS = ['note', 'list', 'plan', 'event'];
 const STATUSES = ['todo', 'doing', 'done', 'paused'];
 const WHENS = ['late', 'today', 'week', 'month', 'none'];
+// «¿Qué tan importante es?» (Inicio de Umbral, 2026-12-22): OTRO dato distinto de la prioridad de arriba. Lo decide la dueña al crear/editar una nota con fecha; NULL = «Automática» (Umbral decide con sus reglas). Es solo de la dueña: ni editores ni personas con quienes se comparte la nota la ven ni la cambian.
+const IMPORTANCE = ['urgent', 'important', 'low'];
 const PRIORITIES = [0, 1, 2, 3];            // 0 = sin prioridad, 1 = baja, 2 = media, 3 = alta
 const PLACE_MAX = 120;
 
@@ -162,6 +164,7 @@ function readNote(input, { partial = false } = {}) {
     if (b.kind !== undefined) { if (typeof b.kind !== 'string' || !KINDS.includes(b.kind)) return { code: 'KIND' }; out.kind = b.kind; }
     if (b.status !== undefined) { if (typeof b.status !== 'string' || !STATUSES.includes(b.status)) return { code: 'STATUS' }; out.status = b.status; }
     if (b.priority !== undefined) { if (!Number.isInteger(b.priority) || !PRIORITIES.includes(b.priority)) return { code: 'PRIORITY' }; out.priority = b.priority; }
+    if (b.importance !== undefined) { if (b.importance === null || b.importance === '') out.importance = null; else if (typeof b.importance === 'string' && IMPORTANCE.includes(b.importance)) out.importance = b.importance; else return { code: 'IMPORTANCE' }; }
     if (b.startOn !== undefined) { const v = readDay(b.startOn); if (v === null) return { code: 'DATE' }; out.startOn = v; }
     if (b.endOn !== undefined) { const v = readDay(b.endOn); if (v === null) return { code: 'DATE' }; out.endOn = v; }
     if (b.startTime !== undefined) { const v = readClock(b.startTime); if (v === null) return { code: 'TIME' }; out.startTime = v; }
@@ -194,9 +197,9 @@ const likeEscape = (text) => String(text).replace(/[\\%_]/g, (m) => `\\${m}`);
 // «Descargar mis notas»: un texto simple que se lee en cualquier aparato (con BOM para que el Bloc de notas de Windows respete los acentos)
 const TEXT_WORDS = {
     es: { head: 'Mis notas de Umbral', exported: 'Descargado el', noCat: 'Sin categoría', pinned: 'fijada', noTitle: '(sin título)', created: 'Creada', edited: 'Editada', empty: 'No hay notas guardadas.', cats: 'Categorías', starts: 'Empieza', ends: 'Termina', day: 'Día', place: 'Lugar', priority: 'Prioridad', due: 'para el',
-        kind: { note: 'Nota', list: 'Lista', plan: 'Plan', event: 'Evento' }, status: { todo: 'Por hacer', doing: 'En curso', done: 'Hecho', paused: 'Pausada' }, prio: { 1: 'baja', 2: 'media', 3: 'alta' } },
+        kind: { note: 'Nota', list: 'Lista', plan: 'Plan', event: 'Evento' }, status: { todo: 'Por hacer', doing: 'En curso', done: 'Hecho', paused: 'Pausada' }, prio: { 1: 'baja', 2: 'media', 3: 'alta' }, importance: 'Importancia', imp: { urgent: 'Urgente', important: 'Importante', low: 'No importante' } },
     en: { head: 'My Umbral notes', exported: 'Downloaded on', noCat: 'No category', pinned: 'pinned', noTitle: '(untitled)', created: 'Created', edited: 'Edited', empty: 'There are no saved notes.', cats: 'Categories', starts: 'Starts', ends: 'Ends', day: 'Day', place: 'Place', priority: 'Priority', due: 'due',
-        kind: { note: 'Note', list: 'List', plan: 'Plan', event: 'Event' }, status: { todo: 'To do', doing: 'In progress', done: 'Done', paused: 'Paused' }, prio: { 1: 'low', 2: 'medium', 3: 'high' } },
+        kind: { note: 'Note', list: 'List', plan: 'Plan', event: 'Event' }, status: { todo: 'To do', doing: 'In progress', done: 'Done', paused: 'Paused' }, prio: { 1: 'low', 2: 'medium', 3: 'high' }, importance: 'Importance', imp: { urgent: 'Urgent', important: 'Important', low: 'Not important' } },
 };
 function buildText(data, lang, nowIso = new Date().toISOString()) {
     const w = TEXT_WORDS[lang === 'en' ? 'en' : 'es'];
@@ -204,7 +207,7 @@ function buildText(data, lang, nowIso = new Date().toISOString()) {
     if (data.categories.length) lines.push(`${w.cats}: ${data.categories.map((c) => c.name).join(', ')}`, '');
     if (!data.notes.length) lines.push(w.empty);
     for (const n of data.notes) {
-        lines.push('--------------------------------', `${n.title || w.noTitle}${n.pinned ? ` (${w.pinned})` : ''}`, `[${n.category || w.noCat}] · ${w.kind[n.kind] || w.kind.note} · ${w.status[n.status] || w.status.todo}${n.priority ? ` · ${w.priority}: ${w.prio[n.priority]}` : ''}`);
+        lines.push('--------------------------------', `${n.title || w.noTitle}${n.pinned ? ` (${w.pinned})` : ''}`, `[${n.category || w.noCat}] · ${w.kind[n.kind] || w.kind.note} · ${w.status[n.status] || w.status.todo}${n.priority ? ` · ${w.priority}: ${w.prio[n.priority]}` : ''}${n.importance ? ` · ${w.importance}: ${w.imp[n.importance]}` : ''}`);
         if (n.kind === 'event' && n.startOn) lines.push(`${w.day}: ${n.startOn}${n.startTime ? ` ${n.startTime}` : ''}${n.place ? ` · ${w.place}: ${n.place}` : ''}`);
         else if (n.startOn || n.endOn) lines.push(`${n.startOn ? `${w.starts}: ${n.startOn}` : ''}${n.startOn && n.endOn ? ' · ' : ''}${n.endOn ? `${w.ends}: ${n.endOn}` : ''}`);
         if (n.body) lines.push('', n.body);
@@ -217,7 +220,7 @@ function buildText(data, lang, nowIso = new Date().toISOString()) {
 module.exports = {
     buildText,
     TITLE_MAX, BODY_MAX, ITEM_MAX, ITEMS_MAX, CAT_NAME_MAX, PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX, SNIPPET_MAX, SEARCH_MAX,
-    UID_RE, COLORS, ICONS, FILTERS, KINDS, STATUSES, WHENS, PRIORITIES, PLACE_MAX,
+    UID_RE, COLORS, ICONS, FILTERS, KINDS, STATUSES, WHENS, PRIORITIES, IMPORTANCE, PLACE_MAX,
     readId, cleanText, readCategory, readItems, readNote, isEmptyNote, snippet, readSearch, likeEscape,
     readDay, readClock, readToday, dayAdd, windowOf, checkShape, dueOf, isLate, isTracked, progressOf, autoStatus,
 };

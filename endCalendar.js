@@ -28,6 +28,8 @@ const LAYER_SERVICE = { notes: 'notes', finance: 'finance', invoices: 'invoices'
 const ACTIVITY_CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'learn', 'biz'];
 // «Avisarme antes» (pieza 4): minutos antes del evento (0 = a la hora). Un evento sin hora avisa a las 9:00 de la persona. El aviso llega a la campana y, si activó los avisos del teléfono, a su celular.
 const REMINDS = [0, 10, 60, 1440];
+// «¿Qué tan importante es?» al crear (Umbral, 2026-12-22): lo que la persona decide al guardar el evento. NULL = «Automática» (Umbral decide con sus reglas). Manda sobre las reglas, pero NO sobre el ⋮ de Inicio (public/mi-prio.js documenta el orden).
+const IMPORTANCE = notes.IMPORTANCE; // la misma lista que en Notas (endNotes.js)
 const ALL_DAY_CLOCK = '09:00';
 const NO_LIMIT = '9999-12-31'; // «sin límite» de Facturas: nunca vence, no sale en el Calendario
 
@@ -54,6 +56,7 @@ function readEvent(body, { partial = false } = {}) {
     if (has('body')) { const p = cleanText(b.body, BODY_MAX); if (p.length > BODY_MAX) return { code: 'BODY' }; fields.body = p; }
     if (has('color')) { if (!COLORS.includes(b.color)) return { code: 'COLOR' }; fields.color = b.color; }
     if (has('remind')) { if (b.remind === null || b.remind === '') fields.remind = null; else { const n = Number(b.remind); if (!Number.isInteger(n) || !REMINDS.includes(n)) return { code: 'REMIND' }; fields.remind = n; } }
+    if (has('importance')) { if (b.importance === null || b.importance === '') fields.importance = null; else if (typeof b.importance === 'string' && IMPORTANCE.includes(b.importance)) fields.importance = b.importance; else return { code: 'IMPORTANCE' }; }
     if (has('tz')) fields.tz = readTz(b.tz); // la zona del aparato al guardar: el servidor la usa para saber a qué hora UTC cae «las 8:00 de tu día»
     return { fields };
 }
@@ -88,9 +91,10 @@ function buildText(events, lang) {
     events.forEach((e) => {
         const when = `${e.day}${e.endDay && e.endDay !== e.day ? ` → ${e.endDay}` : ''}${e.startTime ? ` ${e.startTime}${e.endTime ? `–${e.endTime}` : ''}` : ''}`;
         lines.push(`• ${e.title} — ${when}${e.place ? ` · ${e.place}` : ''}${e.remind === null || e.remind === undefined ? '' : ` · ${en ? 'reminder' : 'aviso'}: ${e.remind === 0 ? (en ? 'at the time' : 'a la hora') : e.remind === 1440 ? (en ? '1 day before' : '1 día antes') : e.remind === 60 ? (en ? '1 hour before' : '1 hora antes') : `${e.remind} min ${en ? 'before' : 'antes'}`}`}`);
+        if (e.importance) lines.push(`  ${en ? 'Importance' : 'Importancia'}: ${en ? { urgent: 'Urgent', important: 'Important', low: 'Not important' }[e.importance] : { urgent: 'Urgente', important: 'Importante', low: 'No importante' }[e.importance]}`);
         if (e.body) lines.push(`  ${e.body.replace(/\n/g, '\n  ')}`);
     });
     return `﻿${lines.join('\r\n')}\r\n`;
 }
 
-module.exports = { TITLE_MAX, PLACE_MAX, BODY_MAX, RANGE_MAX_DAYS, ITEMS_CAP, COLORS, UID_RE, LAYERS, LAYER_SERVICE, ACTIVITY_CATS, NO_LIMIT, REMINDS, ALL_DAY_CLOCK, fireAt, readEvent, checkShape, readRange, readTz, buildText, diffDays, dayAdd };
+module.exports = { TITLE_MAX, PLACE_MAX, BODY_MAX, RANGE_MAX_DAYS, ITEMS_CAP, COLORS, UID_RE, LAYERS, LAYER_SERVICE, ACTIVITY_CATS, NO_LIMIT, REMINDS, IMPORTANCE, ALL_DAY_CLOCK, fireAt, readEvent, checkShape, readRange, readTz, buildText, diffDays, dayAdd };

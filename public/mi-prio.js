@@ -2,6 +2,7 @@
 //   · Tres niveles: Urgente · Importante · No importante. Cada renglón se muestra con ÍCONO + PALABRA (nunca solo color).
 //   · AUTOMÁTICA: unas reglas sencillas deciden solas (RULES, abajo; es el ÚNICO lugar donde se afinan los tiempos). La persona manda con el «⋮» de cada renglón: lo que ella elige se guarda en el servidor
 //     (PUT /api/public/mi/priority; ver endPriorityRoutes.js) y ya no cambia solo hasta que toca «Volver a automático».
+//   · QUIÉN MANDA (de mayor a menor): 1) el «⋮» de la persona (marks) → 2) lo que ELLA puso al crear o editar el evento o la nota con fecha («¿Qué tan importante es?», `importance` del renglón; vacío = «Automática») → 3) las reglas automáticas de abajo. `origin` dice cuál de las tres valió.
 //   · Todo se calcula en el teléfono con la HORA LOCAL de la persona (lo guardado va en UTC; lo que se ve, en su hora): «Hoy» y «Mañana» cambian a las 12 de la noche de SU hora.
 //   · Este archivo NO dibuja nada ni hace nada por su cuenta: solo define `window.MiPrio` (reglas puras + el cliente de las elecciones). mi-home.js lo usa; sin él, el Inicio de siempre no cambia.
 //   · Las reglas son funciones PURAS (reciben `now` = { today: 'AAAA-MM-DD', min: minutos desde las 12 de la noche }): se pueden probar con cualquier reloj.
@@ -74,9 +75,12 @@ function compare(a, b) {
 // Lo próximo: por DÍA, y dentro de cada día igual que arriba
 const compareNext = (a, b) => String(a.date).localeCompare(String(b.date)) || compare(a, b);
 
+// Lo que la persona puso al CREAR el evento o la nota («¿Qué tan importante es?»): 'urgent' | 'important' | 'low', o '' si dejó «Automática» (o si el renglón no lo trae: pagos, facturas, fechas…)
+const ownOf = (r) => (r && LEVELS.includes(r.importance) ? r.importance : '');
+
 // rows → { late, today, tomorrow, next } ya con su nivel (el de la persona si lo eligió con el «⋮»; si no, el automático), ordenados.
 //   Cada renglón: { key, kind, date (AAAA-MM-DD local), time ('HH:MM' o ''), late (¿tenía una acción y no se hizo?), ord, … lo que dibuja el Inicio }
-//   Sale con: level (el que vale), auto (el automático), why (la razón del automático), manual (true si ella lo eligió).
+//   Sale con: level (el que vale), auto (el automático), why (la razón del automático), manual (true si ella lo eligió con el «⋮»), origin ('mark' = el «⋮» · 'own' = lo puso al crearlo · 'auto' = lo decidió Umbral).
 function build(rows, marks, now, o) {
     const proxMax = (o && o.proximoDays) || RULES.PROXIMO_DAYS;
     const out = { late: [], today: [], tomorrow: [], next: [] };
@@ -86,7 +90,8 @@ function build(rows, marks, now, o) {
         const a = auto(r, now);
         const mark = has(marks, r.key) && LEVELS.includes(marks[r.key]) ? marks[r.key] : '';
         const d = daysTo(r.date, now.today);
-        const x = { ...r, level: mark || a.level, auto: a.level, why: a.why, manual: !!mark };
+        const mine = ownOf(r);
+        const x = { ...r, level: mark || mine || a.level, auto: a.level, why: a.why, manual: !!mark, origin: mark ? 'mark' : mine ? 'own' : 'auto' };
         if (r.late) out.late.push(x);
         else if (d <= 0) out.today.push(x);
         else if (d === 1) out.tomorrow.push(x);

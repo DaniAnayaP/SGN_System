@@ -118,6 +118,7 @@ module.exports = function createEndNotesDb(db) {
     const addCols = (table, defs) => { const have = colsOf(table); let added = false; for (const [name, ddl] of defs) if (!have.includes(name)) { db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${ddl}`); added = true; } return added; };
     const kindAdded = !colsOf('ec_notes').includes('kind');
     addCols('ec_notes', [['kind', "TEXT NOT NULL DEFAULT 'note'"], ['status', "TEXT NOT NULL DEFAULT 'todo'"], ['priority', 'INTEGER NOT NULL DEFAULT 0'], ['start_on', "TEXT NOT NULL DEFAULT ''"], ['end_on', "TEXT NOT NULL DEFAULT ''"], ['start_time', "TEXT NOT NULL DEFAULT ''"], ['place', "TEXT NOT NULL DEFAULT ''"], ['done_at', 'TEXT']]);
+    addCols('ec_notes', [['importance', 'TEXT']]); // «¿Qué tan importante es?» (Inicio de Umbral): 'urgent' | 'important' | 'low' | NULL = «Automática». Aditivo: las notas de antes quedan en NULL y todo se ve igual que siempre
     addCols('ec_note_items', [['due_on', "TEXT NOT NULL DEFAULT ''"]]);
     addCols('ec_notes', [['updated_by', 'INTEGER'], ['rev', 'INTEGER NOT NULL DEFAULT 0']]); // quién la cambió por última vez y cuántas veces se ha guardado (compartir, 2026-12-19: así se nota si otra persona guardó antes); updated_by vacío = la dueña
     if (kindAdded) db.exec("UPDATE ec_notes SET kind = 'list' WHERE kind = 'note' AND id IN (SELECT note_id FROM ec_note_items)");
@@ -178,7 +179,7 @@ module.exports = function createEndNotesDb(db) {
         if (r.status === 'done' && r.done_at) h.push({ at: r.done_at, type: 'done', text: '' });
         return h.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, 30);
     };
-    const shapeOf = (r) => ({ kind: r.kind, status: r.status, priority: r.priority, startOn: r.start_on, endOn: r.end_on, startTime: r.start_time, place: r.place });
+    const shapeOf = (r) => ({ kind: r.kind, status: r.status, priority: r.priority, importance: en.IMPORTANCE.includes(r.importance) ? r.importance : null, startOn: r.start_on, endOn: r.end_on, startTime: r.start_time, place: r.place });
     const fullBody = (r) => {
         const items = itemsOf(r.id);
         return { id: r.id, uid: r.uid, catId: r.cat_id || 0, title: r.title, body: r.body, pinned: !!r.pinned, items, ...shapeOf(r), doneAt: r.done_at || '', progress: en.progressOf(items.length, items.filter((i) => i.done).length, r.status), history: historyOf(r, items), createdAt: r.created_at, updatedAt: r.updated_at, rev: r.rev || 0 };
@@ -286,13 +287,13 @@ module.exports = function createEndNotesDb(db) {
         if (en.isEmptyNote(fields, null)) return { error: 'EMPTY' };
         if (!catExists(personId, fields.catId)) return { error: 'CAT_NOT_FOUND' };
         const hasItems = !!(fields.items && fields.items.length);
-        const shape = { kind: fields.kind || (hasItems ? 'list' : 'note'), status: fields.status || 'todo', priority: fields.priority || 0, startOn: fields.startOn || '', endOn: fields.endOn || '', startTime: fields.startTime || '', place: fields.place || '' };
+        const shape = { kind: fields.kind || (hasItems ? 'list' : 'note'), status: fields.status || 'todo', priority: fields.priority || 0, importance: en.IMPORTANCE.includes(fields.importance) ? fields.importance : null, startOn: fields.startOn || '', endOn: fields.endOn || '', startTime: fields.startTime || '', place: fields.place || '' };
         const bad = shapeError(shape); if (bad) return { error: bad };
         const now = nowIso();
         let id = 0;
         db.transaction(() => {
-            const info = db.prepare('INSERT INTO ec_notes (person_id, uid, cat_id, title, body, pinned, kind, status, priority, start_on, end_on, start_time, place, done_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-                .run(pid(personId), fields.uid, fields.catId || null, fields.title, fields.body, fields.pinned ? 1 : 0, shape.kind, shape.status, shape.priority, shape.startOn, shape.endOn, shape.startTime, shape.place, shape.status === 'done' ? now : null, now, now);
+            const info = db.prepare('INSERT INTO ec_notes (person_id, uid, cat_id, title, body, pinned, kind, status, priority, importance, start_on, end_on, start_time, place, done_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                .run(pid(personId), fields.uid, fields.catId || null, fields.title, fields.body, fields.pinned ? 1 : 0, shape.kind, shape.status, shape.priority, shape.importance, shape.startOn, shape.endOn, shape.startTime, shape.place, shape.status === 'done' ? now : null, now, now);
             id = Number(info.lastInsertRowid);
             if (hasItems) syncItems(personId, id, fields.items);
         })();
@@ -305,14 +306,14 @@ module.exports = function createEndNotesDb(db) {
         if (en.isEmptyNote(fields, cur)) return { error: 'EMPTY' };
         if (fields.catId !== undefined && !catExists(personId, fields.catId)) return { error: 'CAT_NOT_FOUND' };
         const pick = (k) => (fields[k] !== undefined ? fields[k] : cur[k]);
-        const shape = { kind: pick('kind'), status: pick('status'), priority: pick('priority'), startOn: pick('startOn'), endOn: pick('endOn'), startTime: pick('startTime'), place: pick('place') };
+        const shape = { kind: pick('kind'), status: pick('status'), priority: pick('priority'), importance: pick('importance'), startOn: pick('startOn'), endOn: pick('endOn'), startTime: pick('startTime'), place: pick('place') };
         const bad = shapeError(shape); if (bad) return { error: bad };
         const now = nowIso();
         db.transaction(() => {
-            db.prepare('UPDATE ec_notes SET title = ?, body = ?, cat_id = ?, pinned = ?, kind = ?, priority = ?, start_on = ?, end_on = ?, start_time = ?, place = ?, updated_at = ?, updated_by = ?, rev = rev + 1 WHERE id = ? AND person_id = ?').run(
+            db.prepare('UPDATE ec_notes SET title = ?, body = ?, cat_id = ?, pinned = ?, kind = ?, priority = ?, importance = ?, start_on = ?, end_on = ?, start_time = ?, place = ?, updated_at = ?, updated_by = ?, rev = rev + 1 WHERE id = ? AND person_id = ?').run(
                 fields.title !== undefined ? fields.title : cur.title, fields.body !== undefined ? fields.body : cur.body,
                 (fields.catId !== undefined ? fields.catId : cur.catId) || null, (fields.pinned !== undefined ? fields.pinned : cur.pinned) ? 1 : 0,
-                shape.kind, shape.priority, shape.startOn, shape.endOn, shape.startTime, shape.place, now, by, cur.id, pid(personId));
+                shape.kind, shape.priority, shape.importance, shape.startOn, shape.endOn, shape.startTime, shape.place, now, by, cur.id, pid(personId));
             if (fields.items !== undefined) syncItems(personId, cur.id, fields.items, by);
             // El estado: el que la persona eligió; si no eligió ninguno y cambió los pasos de una nota con seguimiento, el que dicen los pasos (todos hechos = «Hecho»)
             let status = shape.status;
@@ -354,7 +355,7 @@ module.exports = function createEndNotesDb(db) {
     function exportAll(personId) {
         const cats = listCats(personId);
         const notes = db.prepare('SELECT * FROM ec_notes WHERE person_id = ? ORDER BY id').all(pid(personId)).map(fullBody);
-        return { categories: cats.map((c) => ({ id: c.id, name: c.name, color: c.color, icon: c.icon })), notes: notes.map((n) => ({ id: n.id, title: n.title, body: n.body, category: (cats.find((c) => c.id === n.catId) || {}).name || '', pinned: n.pinned, kind: n.kind, status: n.status, priority: n.priority, startOn: n.startOn, endOn: n.endOn, startTime: n.startTime, place: n.place, items: n.items.map((i) => ({ text: i.text, done: i.done, dueOn: i.dueOn })), createdAt: n.createdAt, updatedAt: n.updatedAt })) };
+        return { categories: cats.map((c) => ({ id: c.id, name: c.name, color: c.color, icon: c.icon })), notes: notes.map((n) => ({ id: n.id, title: n.title, body: n.body, category: (cats.find((c) => c.id === n.catId) || {}).name || '', pinned: n.pinned, kind: n.kind, status: n.status, priority: n.priority, importance: n.importance, startOn: n.startOn, endOn: n.endOn, startTime: n.startTime, place: n.place, items: n.items.map((i) => ({ text: i.text, done: i.done, dueOn: i.dueOn })), createdAt: n.createdAt, updatedAt: n.updatedAt })) };
     }
     function eraseAll(personId) {
         const n = dataCounts(personId);

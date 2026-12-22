@@ -322,3 +322,18 @@ div.cl-blk { cursor: default; }
 :root[data-theme="dark"] .cl-md.l2 { background: color-mix(in srgb, var(--mi-primary) 62%, transparent); }
 :root[data-theme="dark"] .cl-md.l3 { background: color-mix(in srgb, var(--mi-primary) 84%, transparent); }
 :root[data-theme="dark"] .cl-md.l4 { box-shadow: 0 0 0 1px var(--mi-card), 0 0 0 2px var(--mi-text); }
+
+/* «¿Qué tan importante es?» (2026-12-22): el mismo ícono y la misma palabra que en el Inicio; nunca solo color (la forma del ícono y la palabra dicen el nivel) */
+.cl-pr { display: inline-flex; align-items: center; gap: .25rem; font-weight: 800; font-style: normal; }
+.cl-pr svg { width: .9rem; height: .9rem; flex: 0 0 auto; }
+.cl-pr.u { color: var(--mi-bad); }
+.cl-pr.i { color: var(--mi-blue); }
+.cl-pr.n { color: var(--mi-muted); }
+.cl-pi { display: inline-block; width: .9em; height: .9em; margin-right: .2em; vertical-align: -.14em; font-style: normal; }
+.cl-pi svg { display: block; width: 100%; height: 100%; }
+.cl-blk .cl-pi, .cl-ad .cl-pi { color: currentColor; } /* sobre el color del evento, el ícono hereda el color del texto (se lee igual en claro y oscuro) */
+.cl-tg-week .cl-blk .cl-pi, .cl-tg-cmp .cl-blk .cl-pi { width: .8em; height: .8em; margin-right: .12em; }
+.cl-cell { position: relative; }
+.cl-pu { position: absolute; top: 2px; right: 3px; width: .72rem; height: .72rem; color: var(--mi-bad); line-height: 0; }
+.cl-pu svg { display: block; width: 100%; height: 100%; }
+.cl-d-facts .cl-pr svg { width: 1rem; height: 1rem; }

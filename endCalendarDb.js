@@ -32,10 +32,12 @@ module.exports = function createEndCalendarDb(db) {
     // Pieza 4 (avisos «Avisarme antes»): columnas nuevas por ALTER seguro (la tabla ya está clasificada en el Reinicio). remind_min = minutos antes (NULL = sin aviso); tz_min = la zona del aparato al guardar
     { const have = db.prepare('PRAGMA table_info(ec_cal_events)').all().map((c) => c.name);
         if (!have.includes('remind_min')) db.exec('ALTER TABLE ec_cal_events ADD COLUMN remind_min INTEGER');
-        if (!have.includes('tz_min')) db.exec('ALTER TABLE ec_cal_events ADD COLUMN tz_min INTEGER NOT NULL DEFAULT 0'); }
+        if (!have.includes('tz_min')) db.exec('ALTER TABLE ec_cal_events ADD COLUMN tz_min INTEGER NOT NULL DEFAULT 0');
+        // «¿Qué tan importante es?» al crear: 'urgent' | 'important' | 'low' | NULL (= «Automática»: Umbral decide). Columna aditiva y sin valor por defecto: los eventos de antes quedan en NULL y se comportan igual que siempre.
+        if (!have.includes('importance')) db.exec('ALTER TABLE ec_cal_events ADD COLUMN importance TEXT'); }
     const pid = (v) => Number(v) || 0;
     const nowIso = () => new Date().toISOString();
-    const view = (r) => ({ id: r.id, uid: r.uid, title: r.title, day: r.day, endDay: r.end_day || '', startTime: r.start_time || '', endTime: r.end_time || '', place: r.place || '', body: r.body || '', color: r.color || 'violet', remind: r.remind_min === null || r.remind_min === undefined ? null : r.remind_min, tz: r.tz_min || 0, createdAt: r.created_at, updatedAt: r.updated_at });
+    const view = (r) => ({ id: r.id, uid: r.uid, title: r.title, day: r.day, endDay: r.end_day || '', startTime: r.start_time || '', endTime: r.end_time || '', place: r.place || '', body: r.body || '', color: r.color || 'violet', remind: r.remind_min === null || r.remind_min === undefined ? null : r.remind_min, importance: cal.IMPORTANCE.includes(r.importance) ? r.importance : null, tz: r.tz_min || 0, createdAt: r.created_at, updatedAt: r.updated_at });
     const rowOf = (personId, id) => db.prepare('SELECT * FROM ec_cal_events WHERE id = ? AND person_id = ?').get(pid(id), pid(personId));
 
     const countEvents = (personId) => db.prepare('SELECT COUNT(*) AS n FROM ec_cal_events WHERE person_id = ?').get(pid(personId)).n;
@@ -45,16 +47,16 @@ module.exports = function createEndCalendarDb(db) {
         const dup = db.prepare('SELECT * FROM ec_cal_events WHERE person_id = ? AND uid = ?').get(pid(personId), f.uid);
         if (dup) return { event: view(dup), duplicate: true }; // el mismo envío otra vez (cola sin internet): no se duplica
         const t = nowIso();
-        const info = db.prepare('INSERT INTO ec_cal_events (person_id, uid, title, day, end_day, start_time, end_time, place, body, color, remind_min, tz_min, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            .run(pid(personId), f.uid, f.title, f.day, f.endDay || '', f.startTime || '', f.endTime || '', f.place || '', f.body || '', f.color || 'violet', f.remind === undefined ? null : f.remind, f.tz || 0, t, t);
+        const info = db.prepare('INSERT INTO ec_cal_events (person_id, uid, title, day, end_day, start_time, end_time, place, body, color, remind_min, importance, tz_min, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(pid(personId), f.uid, f.title, f.day, f.endDay || '', f.startTime || '', f.endTime || '', f.place || '', f.body || '', f.color || 'violet', f.remind === undefined ? null : f.remind, cal.IMPORTANCE.includes(f.importance) ? f.importance : null, f.tz || 0, t, t);
         return { event: getEvent(personId, info.lastInsertRowid) };
     }
     function updateEvent(personId, id, f) {
         const cur = rowOf(personId, id); if (!cur) return { error: 'NOT_FOUND' };
-        const next = { title: cur.title, day: cur.day, endDay: cur.end_day, startTime: cur.start_time, endTime: cur.end_time, place: cur.place, body: cur.body, color: cur.color, remind: cur.remind_min === undefined ? null : cur.remind_min, tz: cur.tz_min || 0, ...f };
+        const next = { title: cur.title, day: cur.day, endDay: cur.end_day, startTime: cur.start_time, endTime: cur.end_time, place: cur.place, body: cur.body, color: cur.color, remind: cur.remind_min === undefined ? null : cur.remind_min, importance: cur.importance || null, tz: cur.tz_min || 0, ...f };
         const shape = cal.checkShape(next); if (shape) return { error: shape };
-        db.prepare('UPDATE ec_cal_events SET title = ?, day = ?, end_day = ?, start_time = ?, end_time = ?, place = ?, body = ?, color = ?, remind_min = ?, tz_min = ?, updated_at = ? WHERE id = ? AND person_id = ?')
-            .run(next.title, next.day, next.endDay || '', next.startTime || '', next.endTime || '', next.place || '', next.body || '', next.color || 'violet', next.remind === undefined ? null : next.remind, next.tz || 0, nowIso(), cur.id, pid(personId));
+        db.prepare('UPDATE ec_cal_events SET title = ?, day = ?, end_day = ?, start_time = ?, end_time = ?, place = ?, body = ?, color = ?, remind_min = ?, importance = ?, tz_min = ?, updated_at = ? WHERE id = ? AND person_id = ?')
+            .run(next.title, next.day, next.endDay || '', next.startTime || '', next.endTime || '', next.place || '', next.body || '', next.color || 'violet', next.remind === undefined ? null : next.remind, cal.IMPORTANCE.includes(next.importance) ? next.importance : null, next.tz || 0, nowIso(), cur.id, pid(personId));
         return { event: getEvent(personId, cur.id) };
     }
     function deleteEvent(personId, id) {
@@ -85,13 +87,13 @@ module.exports = function createEndCalendarDb(db) {
     function notesIn(personId, from, to) {
         const out = [];
         const startExpr = "(CASE WHEN n.start_on <> '' THEN n.start_on ELSE n.end_on END)"; const endExpr = "(CASE WHEN n.end_on <> '' THEN n.end_on ELSE n.start_on END)";
-        db.prepare(`SELECT n.id, n.title, n.kind, n.status, n.start_on, n.end_on, n.start_time, n.place, n.done_at FROM ec_notes n WHERE n.person_id = ? AND (n.start_on <> '' OR n.end_on <> '') AND ${startExpr} <= ? AND ${endExpr} >= ? ORDER BY ${startExpr}, n.id`)
+        db.prepare(`SELECT n.id, n.title, n.kind, n.status, n.importance, n.start_on, n.end_on, n.start_time, n.place, n.done_at FROM ec_notes n WHERE n.person_id = ? AND (n.start_on <> '' OR n.end_on <> '') AND ${startExpr} <= ? AND ${endExpr} >= ? ORDER BY ${startExpr}, n.id`)
             .all(pid(personId), to, from).forEach((n) => {
                 const day = n.start_on || n.end_on; const endDay = n.end_on || n.start_on;
-                out.push({ layer: 'notes', kind: n.kind || 'note', id: n.id, title: n.title || '', day, endDay: endDay !== day ? endDay : '', time: n.start_time || '', endTime: '', place: n.place || '', status: n.status || 'todo', done: n.status === 'done' });
+                out.push({ layer: 'notes', kind: n.kind || 'note', id: n.id, title: n.title || '', day, endDay: endDay !== day ? endDay : '', time: n.start_time || '', endTime: '', place: n.place || '', importance: cal.IMPORTANCE.includes(n.importance) ? n.importance : null, status: n.status || 'todo', done: n.status === 'done' });
             });
-        db.prepare("SELECT i.id, i.text, i.done, i.due_on, n.id AS note_id, n.title AS note_title, n.status FROM ec_note_items i JOIN ec_notes n ON n.id = i.note_id WHERE i.person_id = ? AND i.due_on <> '' AND i.due_on >= ? AND i.due_on <= ? ORDER BY i.due_on, i.id")
-            .all(pid(personId), from, to).forEach((i) => out.push({ layer: 'notes', kind: 'step', id: i.note_id, itemId: i.id, title: i.text, parent: i.note_title || '', day: i.due_on, endDay: '', time: '', endTime: '', place: '', status: i.status || 'todo', done: !!i.done }));
+        db.prepare("SELECT i.id, i.text, i.done, i.due_on, n.id AS note_id, n.title AS note_title, n.status, n.importance FROM ec_note_items i JOIN ec_notes n ON n.id = i.note_id WHERE i.person_id = ? AND i.due_on <> '' AND i.due_on >= ? AND i.due_on <= ? ORDER BY i.due_on, i.id")
+            .all(pid(personId), from, to).forEach((i) => out.push({ layer: 'notes', kind: 'step', id: i.note_id, itemId: i.id, title: i.text, parent: i.note_title || '', day: i.due_on, endDay: '', time: '', endTime: '', place: '', importance: cal.IMPORTANCE.includes(i.importance) ? i.importance : null, status: i.status || 'todo', done: !!i.done }));
         return out;
     }
     // «Lo que pasó»: lo que la persona terminó en esos días en Notas (notas hechas y pasos marcados), en SU día local (tz = minutos de diferencia con UTC, como getTimezoneOffset)
@@ -148,7 +150,7 @@ module.exports = function createEndCalendarDb(db) {
         if (layers.includes('invoices')) other('invoices', () => invoicesIn(personId, from, to));
         if (layers.includes('loans')) other('loans', () => loansIn(personId, from, to));
         if (layers.includes('advances')) other('advances', () => advancesIn(personId, from, to));
-        if (layers.includes('events')) eventsIn(personId, from, to).forEach((e) => items.push({ layer: 'events', kind: 'event', id: e.id, uid: e.uid, title: e.title, day: e.day, endDay: e.endDay && e.endDay !== e.day ? e.endDay : '', remind: e.remind, time: e.startTime, endTime: e.endTime, place: e.place, body: e.body, color: e.color, status: '', done: false }));
+        if (layers.includes('events')) eventsIn(personId, from, to).forEach((e) => items.push({ layer: 'events', kind: 'event', id: e.id, uid: e.uid, title: e.title, day: e.day, endDay: e.endDay && e.endDay !== e.day ? e.endDay : '', remind: e.remind, importance: e.importance, time: e.startTime, endTime: e.endTime, place: e.place, body: e.body, color: e.color, status: '', done: false }));
         if (layers.includes('notes')) {
             notesIn(personId, from, to).forEach((x) => items.push(x));
             if (from <= today) notesDone(personId, from, to < today ? to : today, tz).forEach((x) => items.push(x)); // lo que pasó solo hasta hoy
