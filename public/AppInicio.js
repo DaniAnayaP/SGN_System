@@ -1380,6 +1380,7 @@ document.getElementById('home-user-info-back').addEventListener('click', () => {
 document.getElementById('home-menu-user-info').addEventListener('click', async () => {
     closeHamburgerMenu();
     userInfoScreen.hidden = false;
+    syncLegalShortcut();
     try {
         const res = await fetch(apiUrl('/api/me/profile'), { credentials: 'include' });
         if (!res.ok) throw new Error('load failed');
@@ -1398,16 +1399,28 @@ document.getElementById('home-menu-user-info').addEventListener('click', async (
 });
 
 // «Seguridad de mi cuenta» (2026-12-10): verificación en dos pasos voluntaria y «Mis sesiones»; el módulo se carga solo al tocar el botón (en el APK viene en www por sync-web-assets.js).
-document.getElementById('home-user-security-btn').addEventListener('click', () => {
+// opts.focus = 'privacy' abre el mismo diálogo ya parado en el bloque «Privacidad» (botón «Privacidad y términos», Pieza 4)
+function openAccountSecurity(opts) {
     const failed = () => showToast(t('main.acctLoadError'));
-    const run = () => { Promise.resolve(window.SgnAccountSecurity && window.SgnAccountSecurity.open()).then((ok) => { if (ok === false) failed(); }).catch(failed); };
+    const run = () => { Promise.resolve(window.SgnAccountSecurity && window.SgnAccountSecurity.open(opts)).then((ok) => { if (ok === false) failed(); }).catch(failed); };
     if (window.SgnAccountSecurity) { run(); return; }
     const script = document.createElement('script');
     script.src = 'AccountSecurity.js';
     script.onload = run;
     script.onerror = failed;
     document.head.appendChild(script);
-});
+}
+document.getElementById('home-user-security-btn').addEventListener('click', () => openAccountSecurity());
+// «Privacidad y términos» (Pieza 4; Daniel, 2026-12-11): un atajo al bloque «Privacidad» de «Seguridad de mi cuenta». SOLO sale si SGN ya publicó algún texto legal (GET /api/public/legal); sin textos publicados no se ve nada.
+document.getElementById('home-user-legal-btn').addEventListener('click', () => openAccountSecurity({ focus: 'privacy' }));
+async function syncLegalShortcut() {
+    const btn = document.getElementById('home-user-legal-btn');
+    try {
+        const res = await fetch(apiUrl('/api/public/legal'), { credentials: 'omit', cache: 'no-store', headers: { Accept: 'application/json' } });
+        const status = res.ok ? await res.json() : null;
+        btn.hidden = !(status && (status.privacy || status.terms));
+    } catch { btn.hidden = true; }
+}
 
 const businessProfileScreen = document.getElementById('home-business-profile-screen');
 document.getElementById('home-business-profile-back').addEventListener('click', () => { businessProfileScreen.hidden = true; });

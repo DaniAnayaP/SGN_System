@@ -3472,6 +3472,20 @@
     "legalNoAccess": "No tienes acceso a esta acción.",
     "legalNoPublish": "No tienes el botón «Publicar un texto» en tu árbol de accesos.",
     "legalSameAsCurrent": "El texto es igual al de la versión vigente.",
+    "legalLangEs": "Español",
+    "legalLangEn": "English (traducción)",
+    "legalKindEn": "{kind} · inglés",
+    "legalEnVersionCell": "v{version} (traduce la v{source} del español)",
+    "legalEnNeedsEs": "Primero publica el texto en español: la traducción siempre acompaña a una versión del español.",
+    "legalEnNone": "Todavía no hay traducción al inglés. Mientras no publiques una, la página en inglés muestra el texto en español (versión {spanish}).",
+    "legalEnCurrent": "Traducción vigente: versión {version}, de la versión {source} del español · publicada el {date} por {by}",
+    "legalEnOutdated": "La traducción publicada (versión {version}) es de la versión {source} del español, pero el español vigente es la {spanish}. Mientras no la actualices, la página en inglés muestra el español.",
+    "legalEnSeeSpanish": "Ver el español (versión {spanish})",
+    "legalConfirmTextEn": "Se publicará como la versión {version} de la traducción al inglés, que traduce la versión {source} del español. Desde ese momento la ven las personas que abren la página en inglés. Una vez publicada ya no se puede cambiar ni borrar: para corregirla publicas una versión nueva. El español sigue siendo el texto que se acepta.",
+    "legalErr_LANG": "Ese idioma no existe.",
+    "legalErr_NEEDS_SPANISH": "Primero publica el texto en español: la traducción siempre acompaña a una versión del español.",
+    "legalErr_SOURCE_REQUIRED": "Falta decir qué versión del español estás traduciendo. Recarga la pantalla e inténtalo de nuevo.",
+    "legalErr_STALE_SOURCE": "El texto en español cambió mientras traducías (ahora es la versión {n}). Revisa la traducción y publícala de nuevo.",
     "miFinTitle": "Finanzas personales para todas las personas",
     "miFinText": "Deja que las personas con cuenta en Mi cartera lleven sus propias finanzas: ingresos, gastos, presupuesto y metas. Los datos son de cada persona: ningún negocio, ningún asesor ni nadie del equipo de SGN los ve. Es un servicio de SGN: ya no hace falta que un negocio lo ofrezca. Viene cerrado. Ábrelo solo cuando el aviso de privacidad ya esté revisado y publicado aquí.",
     "miFinLocked": "No tienes el botón «Abrir o cerrar Finanzas personales» en tu árbol de accesos.",
@@ -9036,6 +9050,7 @@
     "acctBack": "Volver",
     "acctLoading": "Cargando…",
     "acctLoadError": "No se pudo abrir «Seguridad de mi cuenta». Inténtalo de nuevo.",
+    "acctLegalBtn": "Privacidad y términos",
     "acct2faTitle": "Verificación en dos pasos",
     "acct2faOn": "Activada",
     "acct2faOff": "Desactivada",
@@ -28304,6 +28319,14 @@
       "what": "Cambia entre el Aviso de privacidad y los Términos y condiciones. El número es cuántas versiones has publicado de cada uno.",
       "example": "Estás en «Aviso de privacidad» y pasas a «Términos y condiciones» para escribir el otro texto."
     },
+    "legal_lang": {
+      "what": "Elige en qué idioma escribes: el español es el texto que vale y que la gente acepta; el inglés es una traducción que solo se puede publicar cuando ya hay español publicado.",
+      "example": "Publicas el Aviso de privacidad en español y después cambias a «English (traducción)» para publicar su traducción."
+    },
+    "legal_seeEs": {
+      "what": "Abre el texto en español que estás traduciendo, para leerlo mientras escribes la traducción.",
+      "example": "Lo abres, lo comparas con tu traducción y cierras la ventana."
+    },
     "legal_current": {
       "what": "Qué versión está publicada hoy de este documento, cuándo y quién la publicó. Con el enlace abres la página que ve el público.",
       "example": "Versión 2, publicada el 12 de diciembre."
@@ -28387,6 +28410,10 @@
     "legalNoticeReview": {
       "what": "Abre la pantalla para leer y aceptar el texto legal nuevo o actualizado. Cuando aceptas, el aviso desaparece de la campana.",
       "example": "Tocas «Revisar y aceptar»."
+    },
+    "appLegalShortcut": {
+      "what": "Abre «Seguridad de mi cuenta» ya parado en el bloque «Privacidad»: ahí lees el Aviso de privacidad y los Términos y condiciones, ves cuándo los aceptaste y, si tu compañía lo tiene, pides una copia de tus datos o que eliminen tu cuenta. Solo sale cuando SGN ya publicó algún texto.",
+      "example": "Quieres releer el Aviso de privacidad: tocas «Privacidad y términos» y lo abres con un toque en «Leer»."
     },
     "acctPrivReview": {
       "what": "Te dice qué textos legales aceptaste y cuándo. Si falta alguno, aquí mismo puedes leerlo y aceptarlo.",

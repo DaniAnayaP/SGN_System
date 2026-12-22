@@ -3473,6 +3473,20 @@
     "legalNoAccess": "You do not have access to this action.",
     "legalNoPublish": "You do not have the “Publish a text” button in your access tree.",
     "legalSameAsCurrent": "The text is the same as the current version.",
+    "legalLangEs": "Spanish",
+    "legalLangEn": "English (translation)",
+    "legalKindEn": "{kind} · English",
+    "legalEnVersionCell": "v{version} (translates Spanish v{source})",
+    "legalEnNeedsEs": "Publish the Spanish text first: the translation always goes with a Spanish version.",
+    "legalEnNone": "There is no English translation yet. Until you publish one, the English page shows the Spanish text (version {spanish}).",
+    "legalEnCurrent": "Current translation: version {version}, of Spanish version {source} · published on {date} by {by}",
+    "legalEnOutdated": "The published translation (version {version}) is of Spanish version {source}, but the current Spanish is version {spanish}. Until you update it, the English page shows the Spanish text.",
+    "legalEnSeeSpanish": "See the Spanish (version {spanish})",
+    "legalConfirmTextEn": "It will be published as version {version} of the English translation, which translates Spanish version {source}. From then on, people who open the English page will see it. Once published it cannot be changed or deleted: to correct it you publish a new version. The Spanish remains the text people accept.",
+    "legalErr_LANG": "That language does not exist.",
+    "legalErr_NEEDS_SPANISH": "Publish the Spanish text first: the translation always goes with a Spanish version.",
+    "legalErr_SOURCE_REQUIRED": "It is missing which Spanish version you are translating. Reload the screen and try again.",
+    "legalErr_STALE_SOURCE": "The Spanish text changed while you were translating (it is now version {n}). Review the translation and publish it again.",
     "miFinTitle": "Personal finances for everyone",
     "miFinText": "Lets the people with a My wallet account keep their own money: income, expenses, budget and goals. The data belongs to each person: no business, no advisor and no SGN team member sees it. It is an SGN service: a business no longer has to offer it. It starts closed. Open it only when the privacy notice has been reviewed and published here.",
     "miFinLocked": "You do not have the “Open or close Personal finances” button in your access tree.",
@@ -9037,6 +9051,7 @@
     "acctBack": "Back",
     "acctLoading": "Loading…",
     "acctLoadError": "Could not open “My account security”. Try again.",
+    "acctLegalBtn": "Privacy and terms",
     "acct2faTitle": "Two-step verification",
     "acct2faOn": "On",
     "acct2faOff": "Off",
@@ -28304,6 +28319,14 @@
       "what": "Switches between the Privacy notice and the Terms and conditions. The number is how many versions you have published of each.",
       "example": "You are on “Privacy notice” and move to “Terms and conditions” to write the other text."
     },
+    "legal_lang": {
+      "what": "Choose the language you are writing in: Spanish is the text that applies and that people accept; English is a translation that can only be published once there is a published Spanish text.",
+      "example": "You publish the Privacy notice in Spanish and then switch to “English (translation)” to publish its translation."
+    },
+    "legal_seeEs": {
+      "what": "Opens the Spanish text you are translating so you can read it while you write the translation.",
+      "example": "You open it, compare it with your translation and close the window."
+    },
     "legal_current": {
       "what": "Which version of this document is published today, when and by whom. The link opens the page the public sees.",
       "example": "Version 2, published on December 12."
@@ -28387,6 +28410,10 @@
     "legalNoticeReview": {
       "what": "Opens the screen to read and accept the new or updated legal text. Once you accept, the notice leaves the bell.",
       "example": "You tap “Review and accept”."
+    },
+    "appLegalShortcut": {
+      "what": "Opens “My account security” already scrolled to the “Privacy” block: there you read the Privacy notice and the Terms and conditions, see when you accepted them and, if your company has it, ask for a copy of your data or for your account to be deleted. It only shows once SGN has published a text.",
+      "example": "You want to re-read the Privacy notice: tap “Privacy and terms” and open it with one tap on “Read”."
     },
     "acctPrivReview": {
       "what": "Tells you which legal texts you accepted and when. If one is missing, you can read and accept it right here.",
