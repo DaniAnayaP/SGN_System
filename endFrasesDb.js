@@ -65,15 +65,17 @@ const isoNow = (ms = Date.now()) => new Date(ms).toISOString().replace(/\.\d{3}Z
 const oneLine = (raw) => String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
 const chars = (text) => Array.from(text).length;
 // Un texto nunca lleva enlaces, correos ni números largos (tarjetas, cuentas, teléfonos)
-const looksBad = (text) => /\d(?:[\s.\-]?\d){7,}/.test(text) || /https?:\/\/|www\.|\S+@\S+\.\S+/i.test(text);
+const looksLink = (text) => /https?:\/\/|www\.|\S+@\S+\.\S+/i.test(text);
+const looksBad = (text) => /\d(?:[\s.\-]?\d){7,}/.test(text) || looksLink(text);
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const langOf = (lang) => (lang === 'en' ? 'en' : 'es');
 const fold = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const one = (raw, max) => {
+// loose: la fuente, la obra y el permiso pueden llevar fechas, ISBN o números de edición («Titular, 2026-01-01»), pero nunca enlaces ni correos
+const one = (raw, max, loose) => {
     if (raw == null || raw === '') return '';
     if (typeof raw !== 'string' && typeof raw !== 'number') return null;
     const s = oneLine(String(raw));
-    return chars(s) > max || looksBad(s) ? null : s;
+    return chars(s) > max || (loose ? looksLink(s) : looksBad(s)) ? null : s;
 };
 // Varios renglones (un poema): se conservan los saltos y UNA línea en blanco entre estrofas
 const multi = (raw, max, maxLines) => {
@@ -271,7 +273,7 @@ module.exports = function createEndFrasesDb(db, deps = {}) {
         }
         const authorNote = one(b.authorNote, LIMITS.note);
         if (authorNote === null) return { error: 'NOTE' };
-        const work = one(b.work, LIMITS.work); const source = one(b.source, LIMITS.source); const permission = one(b.permission, LIMITS.permission);
+        const work = one(b.work, LIMITS.work, true); const source = one(b.source, LIMITS.source, true); const permission = one(b.permission, LIMITS.permission, true);
         if (work === null) return { error: 'WORK' };
         if (source === null) return { error: 'SOURCE' };
         if (permission === null) return { error: 'PERMISSION' };
@@ -378,8 +380,8 @@ module.exports = function createEndFrasesDb(db, deps = {}) {
     // Cada renglón: [tipo, idioma, texto, autor, nacimiento, fallecimiento, país del autor, obra, año de la obra, fuente, temas, ocasiones, época, país, estado legal]. La primera fila (los títulos) se reconoce por su nombre.
     // TODO lo importado entra como BORRADOR y nunca se publica solo; sin «Estado legal» entra «Por revisar» (con él, SGN afirma de qué estado es, y aun así hay que PUBLICARLO y el servidor revisa las reglas de ese estado).
     const HEAD_WORDS = {
-        kind: ['tipo', 'type', 'kind'], lang: ['idioma', 'language', 'lang'], text: ['texto', 'text'], author: ['autor', 'author'], born: ['nacimiento', 'born', 'ano de nacimiento'], died: ['fallecimiento', 'died', 'ano de fallecimiento'],
-        authorCountry: ['pais del autor', 'author country'], work: ['obra', 'work'], workYear: ['ano de la obra', 'work year'], source: ['fuente', 'source'], themes: ['temas', 'themes'], occasions: ['ocasiones', 'occasions'],
+        kind: ['tipo', 'type', 'kind'], lang: ['idioma', 'language', 'lang'], text: ['texto', 'text'], author: ['autor', 'author'], born: ['nacimiento', 'nacimiento ano', 'ano de nacimiento', 'born', 'born year', 'year of birth', 'birth year'], died: ['fallecimiento', 'fallecimiento ano', 'ano de fallecimiento', 'died', 'died year', 'year of death', 'death year'],
+        authorCountry: ['pais del autor', 'author country'], work: ['obra', 'work'], workYear: ['ano de la obra', 'work year', 'year of the work'], source: ['fuente', 'source'], themes: ['temas', 'themes'], occasions: ['ocasiones', 'occasions'],
         epoch: ['epoca', 'epoch'], country: ['pais', 'country'], legal: ['estado legal', 'legal', 'legal status'],
     };
     const lookup = (group, text) => { // el nombre (es o en) o la llave → la llave
@@ -422,7 +424,7 @@ module.exports = function createEndFrasesDb(db, deps = {}) {
                 if (badOcc || occasions.length > LIMITS.tags) { fail('OCCASIONS'); continue; }
                 const epochRaw = String(cell(r, 'epoch') == null ? '' : cell(r, 'epoch')); const epoch = epochRaw.trim() === '' ? '' : lookup('epochs', epochRaw);
                 if (epoch === null) { fail('EPOCH'); continue; }
-                const country = one(cell(r, 'country'), LIMITS.country); const work = one(cell(r, 'work'), LIMITS.work); const source = one(cell(r, 'source'), LIMITS.source);
+                const country = one(cell(r, 'country'), LIMITS.country); const work = one(cell(r, 'work'), LIMITS.work, true); const source = one(cell(r, 'source'), LIMITS.source, true);
                 if (country === null || work === null || source === null) { fail('FIELD'); continue; }
                 const workYear = year(cell(r, 'workYear'));
                 if (workYear === null) { fail('WORK_YEAR'); continue; }
