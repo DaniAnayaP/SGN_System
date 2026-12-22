@@ -9549,13 +9549,31 @@ td[data-col="colActCalibracion"] .cal-chip{ white-space: normal; }
 .cal-points-warn{ margin: 0.5rem 0; padding: 0.5rem 0.7rem; border-radius: 0.6rem; border: 1px solid #b7791f; background: color-mix(in srgb, #b7791f 12%, transparent); color: var(--color-text-primary); font-size: 0.85rem; }
 .cal-points-tablewrap{ overflow-x: auto; margin: 0.6rem 0; border: 1px solid var(--color-border); border-radius: 0.6rem; }
 .cal-points-table{ width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
-.cal-points-table th, .cal-points-table td{ padding: 0.4rem 0.6rem; text-align: left; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+.cal-points-table th, .cal-points-table td{ padding: 0.4rem 0.6rem; text-align: left; border-bottom: 1px solid var(--color-border); white-space: nowrap; color: var(--color-text-primary); }
 .cal-points-table th{ font-size: 0.74rem; font-weight: 700; color: var(--color-text-secondary); background: color-mix(in srgb, var(--color-border) 25%, transparent); }
 .cal-points-table tbody tr:last-child td{ border-bottom: 0; }
 .cal-points-num{ color: var(--color-text-secondary); }
 .cal-points-actions{ display: flex; gap: 0.2rem; justify-content: flex-end; }
 .cal-points-form{ margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--color-border); }
-.cal-points-form h4{ margin: 0 0 0.5rem; font-size: 0.95rem; }
+.cal-points-form h4{ margin: 0 0 0.5rem; font-size: 0.95rem; color: var(--color-text-primary); }
+@media (max-width: 640px){
+    .cal-points-tablewrap{ border: 0; overflow: visible; }
+    .cal-points-table, .cal-points-table tbody{ display: block; }
+    .cal-points-table thead{ display: none; }
+    .cal-points-table tr{ display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 0.3rem 0.8rem; padding: 0.6rem 0.7rem; margin-bottom: 0.6rem; border: 1px solid var(--color-border); border-radius: 0.6rem; }
+    .cal-points-table td{ display: block; padding: 0; border: 0; white-space: normal; }
+    .cal-points-table td[data-label]::before{ content: attr(data-label); display: block; font-size: 0.68rem; font-weight: 700; color: var(--color-text-secondary); }
+    .cal-points-table td.cal-points-num{ grid-column: 1; grid-row: 1; font-weight: 700; }
+    .cal-points-table td.cal-points-num::before{ display: inline; content: attr(data-label) " "; }
+    .cal-points-table td.cal-points-res{ grid-column: 2; grid-row: 1; justify-self: end; }
+    .cal-points-table td.cal-points-ref{ grid-column: 1; grid-row: 2; }
+    .cal-points-table td.cal-points-meas{ grid-column: 2; grid-row: 2; }
+    .cal-points-table td.cal-points-diff{ grid-column: 1; grid-row: 3; }
+    .cal-points-table td.cal-points-tol{ grid-column: 2; grid-row: 3; }
+    .cal-points-table td.cal-points-actions{ grid-column: 1 / -1; grid-row: 4; justify-content: flex-end; }
+    .cal-points-table td.cal-points-actions:empty{ display: none; }
+    .cal-points-panel .admin-icon-btn{ min-width: 2.75rem; min-height: 2.75rem; }
+}
 .cal-points-preview{ display: flex; align-items: center; gap: 0.35rem; margin: 0.5rem 0; font-size: 0.84rem; color: var(--color-text-secondary); }
 .cal-points-preview.cal-point-in, .cal-points-preview.cal-point-out{ font-weight: 700; color: color-mix(in srgb, var(--pt-hue) 80%, var(--color-text-primary, #2a1b30)); }
 

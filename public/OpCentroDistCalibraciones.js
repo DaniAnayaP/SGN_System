@@ -260,13 +260,15 @@ function renderPoints() {
     }
     points.forEach((p, i) => {
         const tr = document.createElement('tr');
-        const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td; };
-        cell(String(i + 1), 'cal-points-num');
-        cell(`${showNumber(p.referenceValue)}${p.unit ? ` ${p.unit}` : ''}`);
-        cell(`${showNumber(p.measuredValue)}${p.unit ? ` ${p.unit}` : ''}`);
-        cell(`${p.difference > 0 ? '+' : ''}${showNumber(p.difference)}${p.unit ? ` ${p.unit}` : ''}`);
-        cell(`± ${showNumber(p.tolerance)}${p.unit ? ` ${p.unit}` : ''}`);
+        // data-label: en un celular la tabla se acomoda como tarjetas y cada dato lleva su nombre
+        const cell = (text, cls, label) => { const td = document.createElement('td'); td.textContent = text; td.className = cls || ''; if (label) td.dataset.label = Dashboard.t(label); tr.appendChild(td); return td; };
+        cell(String(i + 1), 'cal-points-num', 'main.calPointsColNum');
+        cell(`${showNumber(p.referenceValue)}${p.unit ? ` ${p.unit}` : ''}`, 'cal-points-ref', 'main.calPointsColRef');
+        cell(`${showNumber(p.measuredValue)}${p.unit ? ` ${p.unit}` : ''}`, 'cal-points-meas', 'main.calPointsColMeas');
+        cell(`${p.difference > 0 ? '+' : ''}${showNumber(p.difference)}${p.unit ? ` ${p.unit}` : ''}`, 'cal-points-diff', 'main.calPointsColDiff');
+        cell(`± ${showNumber(p.tolerance)}${p.unit ? ` ${p.unit}` : ''}`, 'cal-points-tol', 'main.calPointsColTol');
         const result = document.createElement('td');
+        result.className = 'cal-points-res';
         result.appendChild(resultNode(p.inTolerance));
         tr.appendChild(result);
         const actions = document.createElement('td');
@@ -351,8 +353,10 @@ async function openPointsModal(record) {
     pointsModal.querySelectorAll('[data-i18n-aria]').forEach((node) => node.setAttribute('aria-label', Dashboard.t(node.dataset.i18nAria)));
     renderPoints();
     pointsModal.hidden = false;
+    pointsModal.querySelector('.cal-points-panel').scrollTop = 0;
     await loadPoints();
-    if (!pointsModal.hidden && pointsData.canAdd) pointsField('referenceValue').focus();
+    // en un celular no se enfoca el primer campo: subiría el teclado y taparía la lista
+    if (!pointsModal.hidden && pointsData.canAdd && window.matchMedia('(min-width: 641px)').matches) pointsField('referenceValue').focus();
 }
 function closePointsModal() {
     pointsModal.hidden = true;

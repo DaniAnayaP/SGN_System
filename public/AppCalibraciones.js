@@ -412,6 +412,8 @@ document.addEventListener('sgn:offline-queue-changed', async () => {
     if (before === queueMineCount) return;
     // al reconectar la cola se vacía: se vuelve a pedir la lista para ver lo enviado ya con su número
     if (queueMineCount < before && navigator.onLine) await loadData();
+    // lo mismo con los puntos medidos del certificado abierto: se vuelven a pedir para ver lo ya enviado (ptLoad dibuja al terminar)
+    if (queueMineCount < before && navigator.onLine && view === 'detail' && ptState.calId && !ptDraft.open && !editing && !fileBusy) { ptLoad(ptState.calId); return; }
     if (view === 'list' || (view === 'detail' && !editing && !fileBusy && !ptDraft.open)) render();
 });
 document.addEventListener('sgn:offline-rejected', () => { if (view === 'list') render(); });
