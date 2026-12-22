@@ -468,6 +468,18 @@ const SEEDS = [
         },
     },
     {
+        key: 'analisis-arbol-sin-relleno-2026-12-23', authorizedAt: '2026-12-23T14:00:00Z', liveAt: '2026-12-23T14:00:00Z', scopes: ['web'],
+        title: { es: 'Árbol de accesos de Análisis: sin pantallas de relleno', en: 'Analysis access tree: no filler screens' },
+        what: {
+            es: 'En los árboles de accesos y permisos, las áreas de Análisis (Registros, Centralizados, Específicos y Compartidos) ya no muestran Catálogos, Operaciones, Gestión ni Admin con pantallas de ejemplo (Cat 1, Ope 1, «Pedir alta de código», «Reglas de Orden de Llenado»…): esas pantallas nunca existieron en Análisis y no se podían abrir. Ahora el árbol muestra solo lo que de verdad hay en cada área, igual que el menú lateral. No cambia ningún permiso que ya estuviera dado.',
+            en: 'In the access and permission trees, the Analysis areas (Records, Centralized, Specific and Shared) no longer show Catalogs, Operations, Management or Admin with sample screens (Cat 1, Ope 1, “Request code registration”, “Fill order rules”…): those screens never existed in Analysis and could not be opened. The tree now shows only what each area really has, just like the side menu. No permission already granted changes.',
+        },
+        benefits: {
+            es: ['El árbol de Análisis muestra solo pantallas que sí existen.', 'Ya no hay cuatro copias de las mismas pantallas de relleno.', 'El árbol y el menú lateral cuentan la misma historia.', 'Los permisos ya dados no cambian.'],
+            en: ['The Analysis tree shows only screens that exist.', 'There are no longer four copies of the same filler screens.', 'The tree and the side menu tell the same story.', 'Permissions already granted do not change.'],
+        },
+    },
+    {
         key: 'analisis-paso-condiciones-2026-12-23', authorizedAt: '2026-12-23T11:00:00Z', liveAt: '2026-12-23T11:00:00Z', scopes: ['web'],
         title: { es: 'Análisis: condiciones en «Paso a paso»', en: 'Analysis: conditions in “Step by step”' },
         what: {
@@ -501,6 +513,30 @@ const SEEDS = [
         benefits: {
             es: ['Llegas a tus pantallas de siempre sin buscar entre áreas y departamentos.', 'Guardas la pantalla donde estás con la ★ del encabezado.', 'Funciona sin señal y se sincroniza solo después.', 'Puedes borrar tu historial de pantallas cuando quieras.'],
             en: ['You reach your usual screens without hunting through areas and departments.', 'You save the screen you are on with the ★ in the header.', 'It works with no signal and syncs on its own later.', 'You can clear your screen history whenever you want.'],
+        },
+    },
+    {
+        key: 'activos-por-colocar-2026-12-23', authorizedAt: '2026-12-22T09:10:00Z', liveAt: '2026-12-22T09:10:00Z', scopes: ['web'],
+        title: { es: 'Operaciones: «Activos por colocar» te dice qué ya puedes poner en el Layout', en: 'Operations: “Assets to place” tells you what you can already put in the Layout' },
+        what: {
+            es: 'Nueva pantalla en Operaciones, después de Alta Activos. Con el sitio que elegiste arriba, muestra los activos de Alta Activos que aparecen en su Layout y aún no están colocados, en dos pestañas: «Listos para colocar» (completos, autorizados y con medidas) y «Aún no listos» (con lo que les falta). Cada listo dice cuántos días lleva sin colocarse (desde 7, en ámbar). «Colocar en el Layout» abre el Layout en Editar con el activo ya marcado: solo eliges la huella. Un número rojo en la barra lateral dice cuántos hay listos. Solo se lee.',
+            en: 'A new screen in Operations, after Asset Registration. With the site you chose above, it shows the assets from Asset Registration that appear in its Layout and are not placed yet, in two tabs: “Ready to place” (complete, authorized and with measures) and “Not ready yet” (with what they are missing). Each ready one says how many days it has waited (from 7, in amber). “Place in the Layout” opens the Layout in Edit mode with the asset already ticked: you only pick the footprint. A red number in the sidebar says how many are ready. It is read-only.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo qué activos ya se pueden colocar y cuáles todavía no, y por qué.', 'Los listos que llevan una semana o más sin colocarse se notan en ámbar.', 'Un toque te lleva al Layout con el activo ya elegido.', 'El número rojo de la barra lateral te avisa sin abrir la pantalla.', 'Solo se lee: no mueve ni cambia nada de Alta Activos ni del Layout.'],
+            en: ['You see at a glance which assets can be placed and which cannot yet, and why.', 'Ready ones that have waited a week or more stand out in amber.', 'One tap takes you to the Layout with the asset already chosen.', 'The red number in the sidebar tells you without opening the screen.', 'It is read-only: it does not move or change anything in Asset Registration or the Layout.'],
+        },
+    },
+    {
+        key: 'config-botones-todos-2026-12-23', authorizedAt: '2026-12-23T12:00:00Z', liveAt: '2026-12-23T12:00:00Z', scopes: ['web', 'app1'],
+        title: { es: 'Configuración de botones: ahora incluye Idioma, Estilo y más', en: 'Button settings: now includes Language, Style and more' },
+        what: {
+            es: 'En TI › Configuración de botones, «Agregar nueva configuración» lista todos los botones y selecciones donde una persona decide algo: Idioma, Estilo, Letra de las tablas, Barra de arriba, Ruta de acceso y Vista de las categorías (App), además de los de siempre (sin «Guardar» ni «Cancelar»). Dejas un valor puesto para quien no eligió, o lo fijas con candado; «Que cada persona elija» no cambia nada. Lo que cada persona ya eligió sigue mandando. Lo que aún no se puede fijar sale con «Próximamente».',
+            en: 'In IT › Button settings, “Add a new button setting” lists every button and choice where a person decides something: Language, Style, Table text size, Top bar, Route and Category view (App), besides the usual ones (no “Save” or “Cancel”). You leave a value set for anyone who has not chosen, or fix it with a lock; “Let each person choose” changes nothing. What each person already chose still wins. What cannot be fixed yet shows “Coming soon”.',
+        },
+        benefits: {
+            es: ['Dejas el idioma o el estilo de toda tu compañía en un solo lugar.', 'Quien ya eligió lo suyo lo conserva, salvo lo que marques con candado.', 'Cada selección solo se ofrece donde existe: Web, App o las dos.', 'Ves lo que falta por llegar: lo que dice «Próximamente».'],
+            en: ['You set the language or style for your whole company in one place.', 'Whoever already chose their own keeps it, except what you lock.', 'Each choice is only offered where it exists: Web, App or both.', 'You see what is still to come: whatever says “Coming soon”.'],
         },
     },
 ];

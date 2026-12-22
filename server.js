@@ -284,7 +284,7 @@ const {
     setMaintenancePhoto, getMaintenancePhoto, deleteMaintenancePhoto, maintenancePhotoMap, recordMaintenanceAlert, publishMaintenanceNotice,
     countFixedAssetsByClass,
     getFixedAssetAnyScope,
-    listFixedAssetsOfCenterAnyScope,
+    listFixedAssetsOfCenterAnyScope, assetUseReadySinceMap,
     listArticleCategoriesAnyScope,
     listRawClientLayouts,
     readRawClientLayout,
@@ -1441,9 +1441,9 @@ const READ_GUARD_TABLES = { registros: ['registros'], 'registros-cargas': ['regi
     'categorias-almacenamiento', 'categorias-rotacion', 'categorias-manejo', 'categorias-riesgo', 'categorias-vidautil', 'categorias-tipocodigo', 'unidad-medida', 'marcas', 'lugares-envio', 'presentaciones-distribucion',
     'clasificaciones', 'almacenes', 'sub-almacenes', 'activos-fijos', 'activos-modelos', 'activos-clasificacion', 'activos-criterios', 'activos-avisos', 'transito-equipos', 'incidentes-criterios', 'soporte-categorias',
     'soporte-evidencias', 'soporte-causas', 'casos-soporte', 'habilitacion-codigos', 'expansiones', 'sesiones-capacitacion', 'implementacion', 'implementacion-historial', 'soportes-cerrados', 'kpi-soporte', 'ayuda-soporte',
-    'mapa-soporte', 'incidentes', 'gestion-activos', 'compra-pedido-manual', 'surtido-pedido-manual', 'nuestras-cotizaciones', 'nuestros-traslados', 'tipos-cliente',
+    'mapa-soporte', 'incidentes', 'gestion-activos', 'activos-por-colocar', 'compra-pedido-manual', 'surtido-pedido-manual', 'nuestras-cotizaciones', 'nuestros-traslados', 'tipos-cliente',
 ].forEach((key) => { READ_GUARD_TABLES[key] = [key]; });
-READ_GUARD_TABLES['alta-activos'] = ['alta-activos', 'gestion-activos']; // Gestión de Activos muestra la tabla de Alta de Activos
+READ_GUARD_TABLES['alta-activos'] = ['alta-activos', 'gestion-activos', 'activos-por-colocar']; // Gestión de Activos muestra la tabla de Alta de Activos; Activos por colocar abre el historial de cada activo
 const READ_GUARD_TABLE_NODES = {
     'registro-combustible': [READ_NODES.bdGlobal, READ_NODES.fuelTrace], // también la abren Base de Datos Global y Trazabilidad de combustible
     'sitios-contratados': [READ_NODES.tiSitios], 'centros-costo': [READ_NODES.tiCentros], roles: [READ_NODES.tiRoles], 'business-roles': [READ_NODES.tiRoles], usuarios: [READ_NODES.tiUsuarios],
@@ -2462,6 +2462,8 @@ app.get('/api/business/button-defaults', requireAuth, requireScreenOrNodeRead([]
         catalog: buttonRulesLib.BUTTON_CATALOG.map((b) => ({
             key: b.key, type: b.type, nameKey: b.nameKey, whereKey: b.whereKey, modes: b.modes, legacy: b.legacy, modeIsValue: !!b.modeIsValue, defaultMode: b.defaultMode || null,
             needsModule: b.needsModule, contracted: !b.needsModule || contracted.has(b.needsModule), configured: b.legacy || !!rules[b.key],
+            // Pieza 2: las selecciones de decisión (Idioma, Estilo…): sus opciones con su texto, dónde se aplican y las que todavía no se pueden fijar («Próximamente»)
+            screenSetting: !!b.screenSetting, soon: !!b.soon, surfaces: buttonRulesLib.surfacesOf(b), modeKeys: b.modeKeys || null, modeRaw: b.modeRaw || null, modeIdeal: b.modeIdeal || null,
         })),
         rules,
         audienceOptions: btnRuleAudienceOptions(req),
@@ -2530,7 +2532,13 @@ function btnRuleAudienceOptions(req) {
     };
 }
 const BTN_RULE_MODE_ES = { last: 'El último que usó', fixed: 'Uno fijo', ask: 'Preguntar al entrar', confirm: 'Pedir confirmación', direct: 'Salir directo', xlsx: 'Excel', csv: 'CSV', pdf: 'PDF', empty: 'Formulario vacío', mine: 'Mi sitio ya puesto', screen: 'Pantalla donde estoy ya puesta', never: 'Nunca (se autoriza directo)', always: 'Siempre' };
-const btnRuleModeText = (key, mode) => (!mode ? 'Como siempre' : (key === 'download' && mode === 'ask') ? 'Preguntar siempre' : (BTN_RULE_MODE_ES[mode] || mode));
+// las selecciones de decisión (Pieza 2) traen sus propias opciones en español (catálogo de buttonRules.js): «Español», «Oscuro», «Cerrada (solo la flechita)»…
+const btnRuleModeText = (key, mode) => {
+    if (!mode) return 'Como siempre';
+    if (key === 'download' && mode === 'ask') return 'Preguntar siempre';
+    const own = (buttonRulesLib.catalogEntry(key) || {}).modeEs;
+    return (own && own[mode]) || BTN_RULE_MODE_ES[mode] || mode;
+};
 function btnRuleAudienceText(audience, opts) {
     const a = audience || buttonRulesLib.defaultAudience();
     const names = (list, fn) => list.map(fn).join(', ');
@@ -26064,6 +26072,65 @@ app.get('/api/business/fixed-assets', requireAuth, S4A.altaActivos, (req, res) =
         classes: [...ctx.classes.values()].filter((c) => c.name).map((c) => ({ id: c.id, name: c.name, metric: c.kind || '', active: c.status === 'active' })),
         costCenters: [...ctx.centers.values()].map((c) => ({ id: c.id, name: c.name, code: c.code || '' })),
         canCreate: fixedAssetCan(req, 'colActCreateAuth'), canDelete: fixedAssetCanDelete(req),
+    });
+});
+// ---- Operaciones › Activos por colocar (2026-12-23) -------------------------------------------------------------------------------------------------
+// Daniel (2026-12-02): «cuando un activo no esté asignado en algún lugar del Layout, nos quede ahí solo lo que tenga pendiente por asignar». Es una lista de SOLO LECTURA del SITIO elegido arriba (el Layout es del sitio): los activos de
+// Alta Activos que aparecen en el Layout de ese sitio y todavía no están colocados en él, separados en «Listos» (ya se pueden colocar) y «Aún no listos» (con lo que les falta). Usa la MISMA regla de la ventana «Colocar activos» del Layout
+// (layoutFixedAssetsFor + lo ya colocado en ese Layout): activo, «Aparece en el Layout» = Sí, completo, autorizado para usarse y, si se dibuja sobre una huella, con largo, profundidad y alto. Nada se escribe aquí: «Colocar en el Layout» abre el Layout.
+// La persona no necesita tener asignado el centro que guarda el Layout (basta el sitio, como en el Layout); el sitio SIEMPRE se busca dentro de los centros de SU compañía.
+const APC_DAYS_AMBER = 7;
+const apcIso = (utc) => (utc ? `${String(utc).replace(' ', 'T').replace(/Z$/, '')}Z` : '');
+app.get('/api/business/fixed-assets/to-place', requireAuth, requireScreenRead(['activos-por-colocar']), (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const { clientId, isTestAccount } = req.user;
+    const siteCode = String(req.query.siteCode || '').trim();
+    if (!/^[A-Za-z0-9._ -]{1,40}$/.test(siteCode)) return res.status(400).json({ message: 'El sitio no es válido.', code: 'SITE' });
+    const site = layoutCenterOfSite(clientId, !!isTestAccount, siteCode);
+    if (!site.centers) return res.status(404).json({ message: 'Ese sitio no existe.', code: 'SITE_NOT_FOUND' });
+    res.set('Cache-Control', 'no-store');
+    const perms = layoutPermissions(req);
+    const admin = !!req.user.isClientAdmin;
+    const canOpen = admin || userSeesAnyScreen(req, ['layout']);
+    const editable = (section) => !!perms.canEditMode && ['editar', 'ver-y-operar'].includes(perms.sections[section]);
+    const head = { site: { code: site.siteCode, label: site.siteLabel, costCenterId: site.costCenterId || null, costCenterName: site.costCenter ? site.costCenter.name : '' }, amberDays: APC_DAYS_AMBER };
+    if (!site.costCenterId) return res.json({ ...head, noCenter: true, hasLayout: false, layout: { canOpen, canPlaceAssets: false, canPlaceSensors: false }, canSeeAlta: false, ready: [], notReady: [], counts: { ready: 0, notReady: 0 } });
+    const row = getClientLayout(clientId, { costCenterId: site.costCenterId });
+    const layout = row ? row.layout : null;
+    const placed = new Set([...((layout && layout.spaces) || []), ...((layout && layout.sensors) || [])].map((x) => x.assetRef).filter(Boolean));
+    const raw = new Map(listFixedAssetsOfCenterAnyScope(clientId, site.costCenterId).map((a) => [a.id, a]));
+    const readySince = assetUseReadySinceMap(clientId);
+    const client = getClientById(clientId);
+    const isSensor = (a) => a.typeKind === 'sensor';
+    const list = layoutFixedAssetsFor(req, row, site.costCenterId).filter((a) => a.status === 'active' && a.showInLayout && !placed.has(a.id));
+    const ready = [];
+    const notReady = [];
+    list.forEach((a) => {
+        const r = raw.get(a.id) || {};
+        const dimsOk = isSensor(a) || (a.length > 0 && a.depth > 0 && a.height > 0);
+        // por qué todavía no está listo: le faltan datos > espera la autorización > está en edición > le faltan medidas
+        let reason = 'ready';
+        if (!a.complete) reason = a.missing && a.missing.length ? 'missing' : (a.awaitingAuth ? 'auth' : (r.editing ? 'editing' : 'auth'));
+        else if (!dimsOk) reason = 'dims';
+        const since = reason === 'ready' ? (readySince.get(a.id) || r.created_at || '') : '';
+        const item = {
+            id: a.id, code: a.code, typeId: a.typeId, typeName: a.typeName, kind: isSensor(a) ? 'sensor' : 'asset',
+            modelLabel: [a.purchaseName || a.name, a.model].filter(Boolean).join(' · '), serialNumber: a.serialNumber || '', className: a.className || '',
+            length: a.length || 0, depth: a.depth || 0, height: a.height || 0,
+            reason, missing: reason === 'missing' ? a.missing : [], photoCount: a.photoCount || 0,
+            readySince: apcIso(since),
+            ...getSystemColumnsForRecord({ companyName: client ? client.company_name : '', area: 'C. Distribución', modulo: 'Cadena de Suministro', pantalla: 'Activos por colocar', centroCostos: head.site.costCenterName, createdAt: since || r.created_at || '' }),
+        };
+        (reason === 'ready' ? ready : notReady).push(item);
+    });
+    ready.sort((x, y) => String(x.readySince).localeCompare(String(y.readySince)) || x.code.localeCompare(y.code));
+    notReady.sort((x, y) => x.code.localeCompare(y.code));
+    res.json({
+        ...head, noCenter: false, hasLayout: !!row,
+        layout: { canOpen, canPlaceAssets: canOpen && editable('activos'), canPlaceSensors: canOpen && editable('sensores') },
+        canSeeAlta: admin || userSeesAnyScreen(req, ['alta-activos']),
+        counts: { ready: ready.length, notReady: notReady.length },
+        ...(req.query.summary ? {} : { ready, notReady }),
     });
 });
 app.post('/api/business/fixed-assets', requireAuth, requireCostCenter, (req, res) => {
