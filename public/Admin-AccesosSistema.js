@@ -107,7 +107,9 @@ const typeName = (ty) => t(`admin.devTreeType_${ty}`);
 // ---- arriba: la cifra, los conteos, los tipos y la ruta --------------------------------------------------------------------------------------------
 function renderSummary() {
     const s = state.summary;
-    $('dt-general-pct').textContent = !s || s.general === null || s.general === undefined ? t('admin.devTreeGeneralNone') : `${s.general} %`;
+    const none = !s || s.general === null || s.general === undefined;
+    $('dt-general-pct').textContent = none ? '—' : `${s.general} %`;
+    $('dt-general-label').textContent = t(none ? 'admin.devTreeGeneralNone' : 'admin.devTreeGeneralTitle');
     $('dt-card-total').textContent = s ? fmtNumber(s.total) : '—';
     $('dt-card-marked').textContent = s ? fmtNumber(s.pantallas.marked) : '—';
     $('dt-card-unmarked').textContent = s ? fmtNumber(s.pantallas.unmarked) : '—';
@@ -198,8 +200,10 @@ function actionsCell(row) {
     const td = document.createElement('td');
     td.dataset.col = 'actions';
     td.className = 'admin-table-actions';
-    td.appendChild(iconButton('bx-check-square', 'admin.devTreeActMark', 'devtree_mark', !state.can.mark, () => openMark(row.key)));
-    td.appendChild(iconButton('bx-edit-alt', 'admin.devTreeActNote', 'devtree_note', !state.can.note, () => openNote(row.key)));
+    const box = document.createElement('div'); // los botones se acomodan en dos renglones si la columna queda angosta, en vez de quedar cortados
+    box.className = 'dt-actions';
+    box.appendChild(iconButton('bx-check-square', 'admin.devTreeActMark', 'devtree_mark', !state.can.mark, () => openMark(row.key)));
+    box.appendChild(iconButton('bx-edit-alt', 'admin.devTreeActNote', 'devtree_note', !state.can.note, () => openNote(row.key)));
     const history = document.createElement('button');
     history.type = 'button';
     history.className = 'admin-icon-btn';
@@ -209,7 +213,8 @@ function actionsCell(row) {
     history.innerHTML = '<i class="bx bx-history" aria-hidden="true"></i>';
     // el historial de esta pantalla es el de TODA la tabla (cada marca, nota y regla), no el de una fila
     history.addEventListener('click', (event) => { event.stopPropagation(); Dashboard.openChangeHistoryWithRows(t('main.changeHistoryTitle'), Dashboard.saasTableChangesLoader(TABLE_KEY)); });
-    td.appendChild(history);
+    box.appendChild(history);
+    td.appendChild(box);
     return td;
 }
 // «Qué es o qué hace»: tu nota; si no hay, la ayuda de la pantalla; si tampoco, la explicación de su tipo
@@ -259,7 +264,7 @@ function buildRow(r) {
     const nameInner = r.kids
         ? `<button type="button" class="dt-go" data-help-key="devtree_open" aria-label="${esc(t('admin.devTreeOpenLevel', { name: r.name }))}">${esc(r.name)}<i class="bx bx-chevron-right" aria-hidden="true"></i></button>`
         : `<span class="dt-leaf">${esc(r.name)}</span>`;
-    const nameCell = htmlCell('name', `${nameInner}${r.route ? `<small class="dt-route">${esc(r.route)}</small>` : ''}`);
+    const nameCell = htmlCell('name', `${nameInner}${r.route ? `<small class="dt-route" title="${esc(r.key)}">${esc(r.route)}</small>` : ''}`);
     tr.append(...systemCells(r.markedAt || ''), typeCell, nameCell, htmlCell('what', whatHtml(r)),
         ...MEASURE_KEYS.map((k, i) => measureCell(k, r.values[i])),
         htmlCell('progress', progressHtml(r)), htmlCell('rules', rulesHtml(r)), htmlCell('inside', insideHtml(r)), actionsCell(r));
