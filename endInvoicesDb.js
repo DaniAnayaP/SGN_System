@@ -156,6 +156,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     // (las reglas y los plazos de la pieza 2 viven en endInvoicesRulesDb.js; `extras` se arma más abajo, antes de devolver, y estas funciones solo lo usan al ejecutarse)
     let extras = null;
     let mailX = null; // pieza 3: el correo al comercio (endInvoicesMailDb.js); igual que `extras`, se arma antes de devolver
+    let bizX = null; // «Negocios» (endInvoicesBizDb.js): los lugares de compra y lo que la persona guarda de cada uno; igual que `extras`, se arma antes de devolver
     const E = 'ec_inv_entities';
     const mapEntity = (r) => (r ? {
         expenseCount: r.expense_count || 0, id: r.id, rfc: unseal(E, 'rfc', r.id, r.rfc), kind: r.kind, name: unseal(E, 'name', r.id, r.name), zip: unseal(E, 'zip', r.id, r.zip), regime: r.regime, cfdiUse: r.cfdi_use, alias: unseal(E, 'alias', r.id, r.alias), email: unseal(E, 'email', r.id, r.email),
@@ -427,7 +428,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         const entities = one('SELECT COUNT(*) AS n FROM ec_inv_entities WHERE person_id = ?');
         const expenses = one('SELECT COUNT(*) AS n FROM ec_inv_expenses WHERE person_id = ?');
         const files = one('SELECT COUNT(*) AS n FROM ec_inv_files WHERE person_id = ?');
-        return { entities, expenses, files, total: entities + expenses };
+        const merchants = bizX ? bizX.bizCount(personId) : 0; // Negocios guardados a mano (cuentan como datos de la persona: se descargan y se borran con «Mis datos de Facturas»)
+        return { entities, expenses, files, merchants, total: entities + expenses + merchants };
     };
 
     // ---- para descargar ----
@@ -458,6 +460,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     // ---- borrar TODO lo de Facturas de una persona (archivos, bitácora, gastos, razones sociales y su estado) ----
     const deleteAll = db.transaction((personId) => {
         mailX.mailDeleteAll(personId); // pieza 3: consentimientos, solicitudes por correo y su registro de envíos
+        bizX.bizDeleteAll(personId); // Negocios guardados a mano
         extras.deleteAllExtras(personId); // pieza 2: avisos, reglas, plazos, preferencias e historial (las reglas apuntan a las razones sociales, así que van antes)
         db.prepare('DELETE FROM ec_inv_files WHERE person_id = ?').run(pid(personId));
         db.prepare('DELETE FROM ec_inv_events WHERE person_id = ?').run(pid(personId));
@@ -473,6 +476,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     extras = require('./endInvoicesRulesDb')(db, { getEntity, getTz, getLimits, todayOf, nowIso, pid, seal, unseal, blind });
     // PIEZA 3 (pedir la factura por correo al comercio, APAGADO por omisión): sus tablas, la cola de salida y el consentimiento viven en endInvoicesMailDb.js
     mailX = require('./endInvoicesMailDb')(db, { getEntity, getExpense, act, addEvent, getTz, todayOf, pid, seal, unseal, readSetting, writeSetting });
+    // NEGOCIOS (los lugares de compra y lo que la persona guarda de cada uno, 2026-12-22): su tabla y sus consultas viven en endInvoicesBizDb.js
+    bizX = require('./endInvoicesBizDb')(db, { iv, extras, getExpense, nowIso, pid, seal, unseal, blind });
     // CIFRADO: al arrancar, vuelve a cifrar lo que estaba en claro o con una llave vieja (idempotente) y deja el estado para la pantalla de SaaS
     const crypt = require('./endInvoicesCrypto')(db, { fc, AAD });
     crypt.boot();
@@ -481,6 +486,6 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         isEnabled, setEnabled, getLimits, setLimits, getTz, setTz, todayOf, getEntity, listEntities, countActiveEntities, createEntity, updateEntity, setEntityArchived, deleteEntity, getExpense, findByUid, createExpense, updateExpense, deleteExpense, act,
         listEvents, attachInvoice, setPdf, removePdf, removeInvoice, getFile, storageUsed, listExpenses, summary, dataCounts, allExpenses, allFiles, aggregate, deleteAll,
         cryptoState: fc.state, cryptoReady: fc.ready, cryptoStatus: crypt.status,
-        ...extras, ...mailX,
+        ...extras, ...mailX, ...bizX,
     };
 };

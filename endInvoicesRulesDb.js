@@ -289,7 +289,7 @@ module.exports = function createEndInvoicesRulesDb(db, { getEntity, getTz, getLi
 
     return {
         getPrefs, setPrefs, activeDefault, getRule, listRules, countRules, createRule, updateRule, deleteRule, dropForEntity, ruleCountByEntity, pickEntityFor,
-        getWindow, listWindows, countWindows, createWindow, updateWindow, deleteWindow, pickWindowFor, previewDeadline, listLog,
+        getWindow, listWindows, countWindows, createWindow, updateWindow, deleteWindow, pickWindowFor, previewDeadline, listLog, addLog,
         refreshAlerts, listAlerts, unseenCount, markSeen, markAllSeen, isQuietNow, alertBadge, deleteAllExtras,
     };
 };

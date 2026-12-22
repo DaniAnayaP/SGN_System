@@ -19,6 +19,7 @@ const PLAN = [
     { table: 'ec_inv_rules', label: 'rules', text: ['card_alias'], blind: [] },
     { table: 'ec_inv_log', label: 'log', text: ['detail'], blind: [] },
     { table: 'ec_inv_mail_req', label: 'mail', text: ['to_email', 'reply_email'], blind: [] }, // pieza 3: el correo del comercio y el correo donde la persona recibe la factura
+    { table: 'ec_inv_merchants', label: 'merchants', text: ['name', 'web', 'whatsapp', 'email', 'note'], blind: [{ col: 'merchant_key', from: 'name', scope: 'merchant', norm: iv.merchantKey }] }, // Negocios: cómo pedir su factura (misma clave ciega que los gastos y los plazos)
 ];
 const FILES = 'ec_inv_files';
 
