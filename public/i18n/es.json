@@ -16151,11 +16151,7 @@
     "noticeFullScreen": "Abrir en pantalla completa",
     "mbMenu": "Todos mis botones…",
     "mbTitle": "Todos mis botones",
-    "mbHint": "Deja programado lo que siempre haces y ahórrate clics. Cada tipo de botón dice qué se puede programar.",
-    "mbScope": "Aplica a:",
-    "mbScopeMine": "Solo para mí (manda sobre lo que la empresa deja para todos, salvo lo que fija con candado)",
-    "mbScopeAll": "Para todos: TI › Configuración Compañía",
-    "mbTypes": "Tipos de botón",
+    "mbHint": "Cada momento del día tiene sus botones. Programa lo que siempre haces y ahórrate clics.",
     "mbTypeEntrar": "Al entrar",
     "mbTypeEntrarSub": "Qué queda elegido al abrir",
     "mbTypeSesion": "Sesión",
@@ -16184,7 +16180,64 @@
     "mbSaveError": "No se pudo guardar. Inténtalo de nuevo.",
     "mbAskHint": "Tu configuración pide que elijas al entrar. Elige uno para seguir (solo vale esta vez).",
     "mbAppEntryHint": "Cómo queda al abrir la App: el último que usé, uno fijo o que me pregunte.",
-    "favMenu": "Mis vistas favoritas y recurrentes…",
+    "bmTitle": "Mis accesos",
+    "bmSub": "Tus pantallas, a un clic",
+    "bmTopTitle": "Los que más uso",
+    "bmTopDays": "últimos {n} días",
+    "bmLoading": "Cargando…",
+    "bmTopEmpty": "Todavía no hay nada aquí. Conforme uses el sistema, aparecen las 5 pantallas que más abres.",
+    "bmTimesOne": "1 vez",
+    "bmTimes": "{n} veces",
+    "bmStarOn": "Guardar en mis favoritos",
+    "bmStarOff": "Quitar de mis favoritos",
+    "bmClear": "Borrar mi historial",
+    "bmCleared": "Listo: la lista empieza de cero.",
+    "bmFavsTitle": "Mis favoritos",
+    "bmFavsEmpty": "Aún no guardas ninguno. Toca la ★ de una pantalla de arriba o usa «Guardar esta pantalla».",
+    "bmSearch": "Buscar en mis favoritos…",
+    "bmNoMatch": "Ninguno coincide con lo que buscas.",
+    "bmEdit": "Editar",
+    "bmDone": "Listo",
+    "bmUp": "Subir",
+    "bmDown": "Bajar",
+    "bmRename": "Cambiar nombre",
+    "bmRenamed": "Nombre cambiado.",
+    "bmRemove": "Quitar",
+    "bmRemoveAsk": "¿Quitar?",
+    "bmRemoved": "Quitado de tus favoritos: «{name}».",
+    "bmAdded": "Guardado en tus favoritos: «{name}».",
+    "bmAlready": "Esta pantalla ya estaba en tus favoritos.",
+    "bmOnBar": "En la barra",
+    "bmOnBarOn": "Poner en la barra «Mis vistas»",
+    "bmOnBarOff": "Quitar de la barra «Mis vistas»",
+    "bmSaveBtn": "Guardar esta pantalla",
+    "bmSaved": "Ya está en tus favoritos",
+    "bmSaveFilters": "Con los filtros que tienes puestos",
+    "bmSaveTable": "Con su tabla; tú eliges qué se guarda",
+    "bmSaveScreen": "La pantalla tal como está",
+    "mbDayTitle": "Tu día en el sistema",
+    "mbMomEntrar": "Cuando entro",
+    "mbMomEntrarSub": "Qué queda elegido al abrir el sistema.",
+    "mbMomTrabajo": "Mientras trabajo",
+    "mbMomTrabajoSub": "Lo que haces en las tablas y formularios.",
+    "mbMomAutorizo": "Cuando autorizo",
+    "mbMomAutorizoSub": "Si antes de aplicar te pregunta.",
+    "mbMomSalgo": "Cuando salgo",
+    "mbMomSalgoSub": "Qué hace el botón Salir.",
+    "mbGainYouSave": "Ahorras",
+    "mbGainPerDay": "cada día",
+    "mbClickOne": "clic",
+    "mbClickMany": "clics",
+    "mbGainOf": "{n} de {max}",
+    "mbGainNone": "no suma clics",
+    "mbScopeTitle": "Aplica a",
+    "mbScopeMineShort": "Solo para mí",
+    "mbScopeMineNote": "Manda sobre lo que la empresa deja para todos, salvo lo que fija con candado.",
+    "mbCompanyValues": "Valores de la empresa ›",
+    "mbPointer": "Tus pantallas favoritas y las que más usas están en el icono <b>Marcadores</b> de la barra de arriba.",
+    "mbPointerBtn": "Abrir Marcadores",
+    "mbFiltersNote": "El sistema cuenta, solo para ti, los filtros que repites para sugerirte «★ Guardar como favorito».",
+    "mbFiltersClear": "Borrar ese conteo",
     "favBarLabel": "Mis vistas",
     "favSave": "Guardar esta vista",
     "favName": "Nombre",
@@ -16195,22 +16248,10 @@
     "favLayoutOriginal": "El original de la pantalla",
     "favInclContext": "El centro de costos que tengo elegido",
     "favNameRequired": "Ponle un nombre a la vista.",
-    "favMax": "Ya tienes 12 vistas favoritas: quita una para guardar otra.",
+    "favMax": "Ya llegaste al máximo de favoritos: quita alguno para guardar otro.",
     "favSaved": "Vista guardada: «{name}». Ya sale en tu barra «Mis vistas».",
     "favNoteLayout": "Acomodo: {name}",
     "favNoteContext": "Centros: {name}",
-    "mbTabButtons": "Todos mis botones",
-    "mbTabViews": "Vistas favoritas",
-    "favRule": "<b>Vistas favoritas:</b> cada una es <b>una pantalla con sus filtros</b>. Se abren con un clic desde la barra «Mis vistas» o desde el menú Búsqueda de esa tabla. Hasta {max}; solo para ti.",
-    "favEmpty": "Aún no guardas ninguna.",
-    "favHowTo": "Para sumar una: filtra cualquier tabla, abre su menú Búsqueda y toca «★ Guardar esta vista».",
-    "favOnBar": "En tu barra",
-    "favOffBar": "Quitada de la barra",
-    "favOpen": "Abrir",
-    "favRemoveBar": "Quitar ★",
-    "favPutBar": "Poner ★",
-    "favRename": "Renombrar",
-    "favDeleteConfirm": "¿Borrar la vista «{name}»?",
     "nsSeeAll": "Ver registros",
     "recChoosing": "Elige qué grabar en la ventana de la grabadora",
     "recRecording": "Grabando",
@@ -16219,16 +16260,10 @@
     "spRecWindowHint": "Se abrió la ventana de la grabadora: elige qué grabar y regresa aquí. Puedes navegar por el sistema y la grabación sigue; detenla con la barra «Grabando».",
     "spRecPopupBlocked": "El navegador bloqueó la ventana de la grabadora: se grabará aquí y no podrás cambiar de pantalla mientras graba.",
     "spRecCancelled": "Grabación cancelada.",
-    "mbTabRecurring": "Recurrentes",
     "recBanner": "Usas seguido este filtro en esta pantalla: {summary} ({n} veces este mes).",
     "recSaveFav": "★ Guardar como favorito",
     "recHide": "Ocultar",
     "recHidden": "Ocultado: no te lo vuelvo a sugerir.",
-    "recRepeated": "Filtros que repites",
-    "recRule": "<b>Recurrentes:</b> los filtros que repites en cada pantalla en los <b>últimos 30 días</b> ({n} veces o más). Los calcula el sistema; no tienes que hacer nada. Es solo tuyo y nunca guarda lo que hay en las filas, solo qué columnas filtraste.",
-    "recEmpty": "Todavía no hay recurrentes: aparecen cuando repites un filtro varias veces.",
-    "recTimes": "{n} veces",
-    "recPin": "★ Fijar como favorita",
     "recClear": "Borrar mi historial",
     "recClearConfirm": "¿Borrar tu historial de filtros? Recurrentes empieza de cero.",
     "recCleared": "Historial borrado: Recurrentes empieza de cero.",
@@ -16297,7 +16332,6 @@
     "nsGroupYou": "Esperan algo de ti",
     "nsGroupWork": "En atención",
     "nsClosed": "Cerradas ({n})",
-    "recPinned": "Fijada como vista favorita: «{name}».",
     "noticeAccessWhy": "Por qué te llegó",
     "noticeAccessWhyAffected": "eres la persona afectada",
     "noticeAccessWhyAccess": "tienes acceso a lo que cambió",
@@ -18457,12 +18491,8 @@
       "example": "Rueda › Configuración botones › Todos mis botones…"
     },
     "mbPantalla": {
-      "what": "Todos mis botones: eliges un tipo a la izquierda y programas cada botón de ese tipo. Lo que programas es solo tuyo y te sigue a cualquier navegador.",
-      "example": "Al entrar › Departamento › Fijo: Cadena de Suministro"
-    },
-    "mbTipos": {
-      "what": "Los botones se clasifican por tipo y cada tipo dice qué se puede programar. Hoy: Al entrar, Sesión, Descargar, Crear y Acciones sobre un registro (Autorizar); la App del celular viene después.",
-      "example": "Al entrar · Sesión"
+      "what": "Tu día en el sistema: cada momento (cuando entro, mientras trabajo, cuando autorizo, cuando salgo) tiene sus botones. Lo que programas es solo tuyo y te sigue a cualquier navegador.",
+      "example": "Departamento › Fijo › Almacén"
     },
     "mbModo": {
       "what": "El último que usé: al entrar se queda lo que dejaste la última vez. Fijo: siempre entra con el valor que eliges. Preguntar: al entrar te pide elegir (solo vale esa vez). En Salir: pedir confirmación o salir directo. En Descargar: el formato con que baja el icono de las tablas (o preguntar siempre). En Crear: abrir el formulario vacío o con tus datos ya puestos. En Autorizar: pedir confirmación antes de autorizar (Siempre) o autorizar directo (Nunca).",
@@ -18476,9 +18506,77 @@
       "what": "Un cálculo aproximado de los clics que te ahorras cada vez que entras: cada botón fijo evita elegirlo (2 clics) y Salir directo evita la confirmación (1).",
       "example": "≈ 7 clics"
     },
-    "favMenu": {
-      "what": "Abre «Todos mis botones» en las pestañas Vistas favoritas y Recurrentes: ahí ves, ordenas, renombras, quitas de la barra o borras tus vistas (cada una es una pantalla con sus filtros) y ves los filtros que repites.",
-      "example": "Rueda › Configuración botones › Mis vistas favoritas…"
+    "bmMenu": {
+      "what": "Mis accesos: arriba las 5 pantallas que más abres y abajo tus favoritas. Un clic abre la pantalla.",
+      "example": "Marcadores › Mis favoritos › Pendientes de hoy"
+    },
+    "bmTop": {
+      "what": "Las 5 pantallas que más abriste en los últimos 30 días. Se calculan solas y solo las ves tú.",
+      "example": "Soporte · 12 veces"
+    },
+    "bmStar": {
+      "what": "Guarda esa pantalla en tus favoritos (★ llena = ya está). Si la tocas otra vez, la quita.",
+      "example": "★ junto a Soporte"
+    },
+    "bmClear": {
+      "what": "Borra lo que el sistema ha contado de las pantallas que abres. La lista empieza de cero.",
+      "example": "Borrar mi historial"
+    },
+    "bmFavs": {
+      "what": "Tus favoritos: pantallas o vistas con sus filtros, las que quieras. Un clic las abre (con sus filtros puestos si los guardaste).",
+      "example": "Pendientes de hoy"
+    },
+    "bmEdit": {
+      "what": "Cambia a modo edición: ordena (↑ ↓), cambia el nombre, decide si sale en la barra «Mis vistas» o quita un favorito.",
+      "example": "Editar › ↑ ↓ ✎ ✕"
+    },
+    "bmSearch": {
+      "what": "Busca por nombre o por pantalla entre tus favoritos. Sale cuando tienes más de 6.",
+      "example": "Buscar: soporte"
+    },
+    "bmMove": {
+      "what": "Sube o baja este favorito en la lista.",
+      "example": "↑ ↓"
+    },
+    "bmRename": {
+      "what": "Cambia el nombre de este favorito (Enter guarda, Esc cancela).",
+      "example": "Pendientes de hoy › ✎"
+    },
+    "bmRemove": {
+      "what": "Quita este favorito. Pide confirmar con un segundo toque, para no quitarlo sin querer.",
+      "example": "✕ › ¿Quitar?"
+    },
+    "bmBar": {
+      "what": "Pone o quita este favorito en la barra «Mis vistas» que sale bajo la barra de arriba.",
+      "example": "En la barra ✓"
+    },
+    "bmSave": {
+      "what": "Guarda la pantalla que tienes abierta. Si tiene una tabla con filtros, también puedes guardar los filtros, el acomodo y el centro de costos.",
+      "example": "★ Guardar esta pantalla"
+    },
+    "mbMomento": {
+      "what": "Un momento de tu día con sus botones. Elige en cada uno qué quieres que pase.",
+      "example": "Cuando entro › Departamento › Fijo"
+    },
+    "mbBarritas": {
+      "what": "Cuántos clics ahorras en cada momento, de los que se podrían ahorrar.",
+      "example": "Cuando entro: 4 de 6"
+    },
+    "mbAplica": {
+      "what": "A quién le aplica lo que programas aquí: solo a ti. Manda sobre lo que la empresa deja para todos, salvo lo que fija con candado.",
+      "example": "Solo para mí"
+    },
+    "mbEmpresa": {
+      "what": "Abre los valores de la empresa (TI › Configuración de botones de la compañía), lo que queda para todos. Solo lo ve quien administra la empresa.",
+      "example": "Valores de la empresa ›"
+    },
+    "mbPuntero": {
+      "what": "Aviso: tus pantallas favoritas y las que más usas ya no están aquí, están en el icono Marcadores de la barra de arriba. Este botón lo abre.",
+      "example": "Abrir Marcadores"
+    },
+    "mbFiltros": {
+      "what": "El sistema cuenta, solo para ti, los filtros que repites en cada pantalla para sugerirte «★ Guardar como favorito». Aquí puedes borrar ese conteo.",
+      "example": "Borrar ese conteo"
     },
     "favBar": {
       "what": "«Mis vistas»: tus vistas favoritas, una pantalla con sus filtros cada una. Un clic y la pantalla se abre ya filtrada (con su acomodo y su centro de costos si los guardaste).",
@@ -18496,14 +18594,6 @@
       "what": "Aplica esta vista favorita en la tabla: pone sus filtros (y su acomodo si lo guardó).",
       "example": "Búsqueda › ★ Pendientes de hoy"
     },
-    "mbTabs": {
-      "what": "Cambia entre Todos mis botones (qué hace cada botón al entrar) y Vistas favoritas (tus pantallas con sus filtros).",
-      "example": "Todos mis botones · Vistas favoritas (3)"
-    },
-    "mbVistas": {
-      "what": "Tus vistas favoritas: Abrir la lleva a su pantalla ya filtrada; ↑ ↓ cambian el orden de la barra; Quitar ★ la saca de la barra sin borrarla; Renombrar y Borrar.",
-      "example": "Relación Código · Pendientes de hoy › Abrir"
-    },
     "notifSupportAll": {
       "what": "Abre la pantalla Soporte con la tabla de TODAS tus solicitudes, también las cerradas (filtros y descarga a Excel). Aquí solo salen las abiertas. «Pedir soporte» NO la abre: la solicitud sale en un panel sin cambiar de pantalla; esta pantalla solo se abre cuando tú tocas «Ver registros».",
       "example": "Campana › Soporte › Ver registros"
@@ -18515,10 +18605,6 @@
     "recBanner": {
       "what": "Aviso de Recurrentes: este filtro lo has dejado puesto 3 veces o más en 30 días en esta pantalla. «★ Guardar como favorito» lo deja como vista favorita (con un clic lo abres ya filtrado); «Ocultar» no te lo vuelve a sugerir.",
       "example": "Estatus = Pendiente · 12 veces este mes › ★ Guardar como favorito"
-    },
-    "mbRecurrentes": {
-      "what": "Recurrentes: los filtros que repites en cada pantalla (últimos 30 días), agrupados por pantalla y del que más repites al que menos. Abrir te lleva a esa pantalla ya filtrada; «★ Fijar como favorita» lo vuelve vista favorita; Ocultar no lo vuelve a sugerir.",
-      "example": "Relación Código · Estatus = Pendiente · 12 veces"
     },
     "recClear": {
       "what": "Borra todo lo que el sistema ha contado de tus filtros y lo que ocultaste: Recurrentes empieza de cero. Tus vistas favoritas no se tocan.",
@@ -25894,8 +25980,8 @@
       "example": "prefieres ver varias solicitudes en una tabla: eliges Lista."
     },
     "bookmarks": {
-      "what": "Guarda tus pantallas favoritas para regresar a ellas rápido, sin buscar en el menú cada vez.",
-      "example": "guardas la pantalla que usas todos los días para no buscarla cada vez."
+      "what": "Abre «Mis accesos»: las pantallas que más usas y tus favoritas, a un clic, sin buscar en el menú.",
+      "example": "Marcadores › Los que más uso › Registros de combustible"
     },
     "sitePicker": {
       "what": "Elige los sitios donde vas a trabajar. Se habilita cuando ya elegiste el Área, y al elegir sitios, el selector de Centros de Costo solo te deja los de esos sitios.",

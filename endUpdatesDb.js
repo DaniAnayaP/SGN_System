@@ -370,6 +370,18 @@ const SEEDS = [
             en: ['You keep the receipt and the photo next to the expense, with nothing to hunt for later.', 'You upload up to 8 photos per expense, taken with the camera or from your gallery.', 'You see how much of your 500 MB you use and what takes the most.', 'With no internet, the expense and its documents upload by themselves when the connection is back.', 'When you download your data, each expense comes with its own folder of documents.', 'The “Documents missing” notice is discreet and you turn it on or off whenever you like.'],
         },
     },
+    {
+        key: 'mis-botones-marcadores-2026-12-23', authorizedAt: '2026-12-22T10:00:00Z', liveAt: '2026-12-22T10:00:00Z', scopes: ['web'],
+        title: { es: 'Marcadores: tus pantallas más usadas y tus favoritas, a un clic', en: 'Bookmarks: your most used and favorite screens, one click away' },
+        what: {
+            es: 'El icono Marcadores de la barra de arriba ahora abre «Mis accesos». Arriba ves «Los que más uso»: las 5 pantallas que más abres (últimos 30 días). Abajo, «Mis favoritos», que ya no se limitan a 12: guardas hasta 500, los buscas, los ordenas, les cambias el nombre o los quitas desde «Editar». Con la ★ guardas una pantalla en un toque, y «★ Guardar esta pantalla» guarda la que tienes abierta, con o sin filtros. La pantalla «Todos mis botones» quedó solo para programar tus botones, organizada como tu día en el sistema (cuando entro, mientras trabajo, cuando autorizo, cuando salgo).',
+            en: 'The Bookmarks icon in the top bar now opens “My shortcuts”. At the top you see “Most used”: the 5 screens you open most (last 30 days). Below, “My favorites”, no longer capped at 12: you can save up to 500, search them, reorder them, rename them or remove them from “Edit”. The ★ saves a screen in one tap, and “★ Save this screen” saves the one you have open, with or without filters. The “All my buttons” screen is now only for programming your buttons, laid out as your day in the system (when I sign in, while I work, when I authorize, when I leave).',
+        },
+        benefits: {
+            es: ['Llegas a tus pantallas de siempre sin buscar en el menú.', 'Guardas una pantalla con la ★ en un solo toque.', 'Tus favoritos ya no se acaban: hasta 500, con buscador.', '«Todos mis botones» te dice cuántos clics ahorras cada día.', 'Puedes borrar tu historial de pantallas cuando quieras.'],
+            en: ['You reach your usual screens without hunting through the menu.', 'You save a screen with the ★ in a single tap.', 'Your favorites no longer run out: up to 500, with search.', '“All my buttons” tells you how many clicks you save each day.', 'You can clear your screen history whenever you want.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
