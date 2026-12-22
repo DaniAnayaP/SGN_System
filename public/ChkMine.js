@@ -31,7 +31,7 @@ const DICT = {
         ttTitle: 'Tiempo extra y tiempo libre', ttBalance: 'Tu saldo de tiempo libre', ttBalanceUndef: 'Por definir', ttUndefText: 'Tu negocio todavía no define cuánto tiempo libre da cada hora extra. Pregúntale a RH.', ttOtOff: 'Tu negocio todavía no define qué cuenta como tiempo extra.', ttEarned: 'Tiempo extra ganado (último año)', ttUsed: 'Ya usado', ttPending: 'En espera',
         ttAsk: 'Pedir tiempo libre a cambio', ttDay: 'Día que quieres libre', ttAmount: 'Cuánto tiempo', ttSend: 'Mandar solicitud', ttSent: 'Solicitud enviada. RH te contesta aquí.', ttNone: 'Todavía no has pedido tiempo libre.', ttCancel: 'Cancelar solicitud', ttCancelled: 'Solicitud cancelada.',
         stPending: 'Pendiente', stApproved: 'Autorizado', stRejected: 'Rechazado', stCancelled: 'Cancelado', decidedBy: 'Lo decidió {name}', legalTt: 'Cómo se cuenta el tiempo extra y el tiempo libre lo define tu negocio.', noBalance: 'No te alcanza el saldo para pedir tiempo libre todavía.',
-        errGeneric: 'No se pudo completar. Inténtalo de nuevo.', errNet: 'No hay señal en este momento.', h: 'h', min: 'min',
+        errGeneric: 'No se pudo completar. Inténtalo de nuevo.', errNet: 'No hay señal en este momento.', offlineOld: 'Sin señal: se muestra lo último que se vio. Puedes checar; se guarda en el celular y se manda sola.', h: 'h', min: 'min',
     },
     en: {
         tabPunch: 'Clock', tabDays: 'My punches', tabStats: 'Analysis', tabTime: 'Time',
@@ -54,7 +54,7 @@ const DICT = {
         ttTitle: 'Overtime and time off', ttBalance: 'Your time-off balance', ttBalanceUndef: 'To be defined', ttUndefText: 'Your business has not defined yet how much time off each overtime hour gives. Ask HR.', ttOtOff: 'Your business has not defined yet what counts as overtime.', ttEarned: 'Overtime earned (last year)', ttUsed: 'Already used', ttPending: 'Waiting',
         ttAsk: 'Ask for time off in exchange', ttDay: 'Day you want off', ttAmount: 'How much time', ttSend: 'Send request', ttSent: 'Request sent. HR answers here.', ttNone: 'You have not asked for time off yet.', ttCancel: 'Cancel request', ttCancelled: 'Request cancelled.',
         stPending: 'Pending', stApproved: 'Approved', stRejected: 'Rejected', stCancelled: 'Cancelled', decidedBy: 'Decided by {name}', legalTt: 'How overtime and time off are counted is defined by your business.', noBalance: 'Your balance is not enough to ask for time off yet.',
-        errGeneric: 'It could not be completed. Try again.', errNet: 'There is no signal right now.', h: 'h', min: 'min',
+        errGeneric: 'It could not be completed. Try again.', errNet: 'There is no signal right now.', offlineOld: 'No signal: showing what was seen last. You can punch; it is saved on the phone and sent by itself.', h: 'h', min: 'min',
     },
 };
 const ICONS = {
@@ -118,6 +118,10 @@ function mount(root0, ad) {
     const readQ = () => { try { return JSON.parse(localStorage.getItem(qKey()) || '[]'); } catch { return []; } };
     const writeQ = (list) => { try { localStorage.setItem(qKey(), JSON.stringify(list.slice(-50))); } catch { /* sin espacio */ } S.pending = list; };
     const noLoc = () => localStorage.getItem(nlKey()) === '1';
+    // lo último que se vio de «hoy», para poder checar al abrir sin señal (solo en celulares: la Web de una computadora compartida no guarda nada)
+    const stKey = () => `chk.st.${ad.scope || 'x'}`;
+    const saveSt = () => { if (ad.noQueue || !S.st) return; try { localStorage.setItem(stKey(), JSON.stringify({ at: Date.now(), st: S.st })); } catch { /* sin espacio */ } };
+    const readSt = () => { if (ad.noQueue) return null; try { const c = JSON.parse(localStorage.getItem(stKey()) || 'null'); return c && c.st && Date.now() - c.at < 36 * 3600 * 1000 ? c.st : null; } catch { return null; } };
     const errText = (r) => (r && r.json && r.json.message) || T('errGeneric');
     const toast = (m) => (ad.toast ? ad.toast(m) : null);
     // Umbral (App 2) explica cada botón por su data-act: se le pone a cada uno el suyo (la acción real sigue siendo data-a; mi-chk.js ignora estos clics)
@@ -138,7 +142,10 @@ function mount(root0, ad) {
     // ---------- cargas ----------
     async function loadState() {
         const r = await call('GET', `/state?tz=${tzNow()}&lang=${L()}`);
-        if (r.status === 200) { S.st = r.json; S.closed = ''; if (S.st.canUndoId && !S.undoUntil) S.undoUntil = Date.now() + 30000; } else if (!setClosed(r)) S.notice = { kind: 'bad', text: r.net ? T('errNet') : errText(r) };
+        if (r.status === 200) { S.st = r.json; S.closed = ''; saveSt(); if (S.st.canUndoId && !S.undoUntil) S.undoUntil = Date.now() + 30000; } else if (!setClosed(r)) {
+            const old = r.net && !S.st ? readSt() : null; // sin señal al abrir: se ofrece lo último que se vio (la checada se guarda en el celular y se manda sola)
+            if (old) { S.st = { ...old, canUndoId: 0 }; S.notice = { kind: 'warn', text: T('offlineOld') }; } else S.notice = { kind: 'bad', text: r.net ? T('errNet') : errText(r) };
+        }
         return r;
     }
     async function loadDays() {
@@ -205,6 +212,7 @@ function mount(root0, ad) {
         const st = S.st || {}; const d = new Date(body.at); const time = d.toLocaleTimeString(loc(), { hour: 'numeric', minute: '2-digit' });
         S.st = { ...st, open: body.kind === 'in' || body.kind === 'break_end' ? true : body.kind === 'out' ? false : st.open, onBreak: body.kind === 'break_start' ? true : body.kind === 'break_end' || body.kind === 'out' ? false : st.onBreak, canUndoId: 0, last: { kind: body.kind, time, inside: null, geoState: body.geo ? 'ok' : 'declined' } };
         S.notice = { kind: 'ok', text: T('savedOffline') };
+        saveSt();
     }
     function queueLocal(body, own) {
         if (own) writeQ([...readQ(), { ...body, offline: true }]);
