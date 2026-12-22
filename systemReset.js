@@ -316,6 +316,12 @@ const TABLES = {
     chkp_jornada: { action: WIPE, group: 'captures' }, // su jornada (minutos por día de la semana)
     chkp_punches: { action: WIPE, group: 'captures' }, // cada checada suya (la ubicación va cifrada)
     chkp_consents: { action: WIPE, group: 'captures' }, // si aceptó el aviso de la ubicación
+    chkt_groups: { action: WIPE, group: 'captures' }, // Checador «Mi equipo»: los grupos que arma una persona con su equipo
+    chkt_shifts: { action: WIPE, group: 'captures' }, // el horario de cada grupo (hora de entrada y minutos por día)
+    chkt_places: { action: WIPE, group: 'captures' }, // los lugares del grupo (el punto va cifrado con CHECADOR_ENC_KEY)
+    chkt_members: { action: WIPE, group: 'captures' }, // los integrantes y lo que aceptaron
+    chkt_invites: { action: WIPE, group: 'captures' }, // las invitaciones de un solo uso (solo su huella)
+    chkt_punches: { action: WIPE, group: 'captures' }, // cada checada de un integrante en un grupo (la ubicación va cifrada)
     ec_train_cert_seq: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     // Capacitación (Daniel, 2026-12-21): las capacitaciones del negocio, las personas elegidas y el avance de cada una (cuelgan de clients/trn_trainings: se van con ellos)

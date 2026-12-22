@@ -265,7 +265,7 @@ window.MiHome = function MiHome(H) {
     }
     // El Checador personal (Daniel, 2026-12-22) entra al anillo SOLO si el servidor lo tiene abierto (S.me.chkp.on): de 12 a 13 servicios, justo después de Capacitación; cerrado, ni se cuenta (sin parpadeo). Se llama al empezar cada pintada.
     function syncOrder() {
-        const want = !!(S.me && S.me.chkp && S.me.chkp.on); const at = ORDER.indexOf('checador');
+        const want = !!(S.me && ((S.me.chkp && S.me.chkp.on) || (S.me.chkt && S.me.chkt.on))); const at = ORDER.indexOf('checador'); // el Checador entra al anillo si está abierto el personal O el de equipo
         if (want && at < 0) ORDER.splice(ORDER.indexOf('training') + 1, 0, 'checador'); else if (!want && at >= 0) ORDER.splice(at, 1);
         N = ORDER.length; SPAN = 360 / N;
     }

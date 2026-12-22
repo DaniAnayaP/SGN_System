@@ -146,3 +146,31 @@
 .chk-form input[type="text"] { width: 100%; }
 .chk-links-mode { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.6rem; }
 @media (max-width: 380px) { .chkp-quick { grid-template-columns: 1fr; } .chkp-jrow select { min-width: 7rem; } }
+
+/* CHECADOR «MI EQUIPO» (Daniel, 2026-12-22): las pantallas del dueño y «Mis grupos» (App 2). Son LISTAS, no tablas: una fila por grupo, por persona o por día. */
+.chkt { gap: 0.6rem; }
+.chkt-title { margin: 0.2rem 0 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.chkt .mi-card { display: flex; flex-direction: column; gap: 0.6rem; }
+.chkt .mi-card h2 { margin: 0; font-size: 1.05rem; }
+.chkt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.chkt-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; border: 1px solid var(--k-line); border-radius: 0.8rem; background: var(--k-card); padding: 0.6rem 0.75rem; }
+.chkt-row > div:first-child { flex: 1 1 9rem; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.chkt-row > div:first-child b { overflow-wrap: anywhere; }
+.chkt-row > div + div { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+.chkt-hrow { border: 1px solid var(--k-line); border-radius: 0.8rem; background: var(--k-card); padding: 0.6rem 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.chkt-hhead { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.chkt-hhead b { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.chkt-total { border-top: 2px solid var(--k-line); padding-top: 0.6rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.chkt-pnav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.chkt-pnav b { flex: 1 1 auto; text-align: center; font-size: 0.95rem; }
+.chkt-code-card { border: 2px solid var(--k-primary); }
+.chkt-code { font-size: 2rem; font-weight: 800; letter-spacing: 0.12em; text-align: center; font-variant-numeric: tabular-nums; user-select: all; margin: 0.2rem 0; overflow-wrap: anywhere; }
+.chkt-btns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.chkt-srow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem; align-items: end; }
+.chkt-srow > b { grid-column: 1 / -1; font-size: 0.9rem; }
+.chkt-srow select { width: 100%; }
+.chkt .chk-form { margin: 0; }
+@media (max-width: 380px) { .chkt-code { font-size: 1.6rem; } }
+
+#mi-chk-t-consent p, #mi-chk-t-consent ul, #mi-chk-t-code p { margin: 0; }
+#mi-chk-t-consent ul { padding-left: 1.2rem; display: grid; gap: .25rem; }

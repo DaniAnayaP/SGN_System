@@ -4939,7 +4939,24 @@
     "umbDbTbl_chkp_places": "Lugares de las personas en su Checador personal (cifrados)",
     "umbDbTbl_chkp_jornada": "Jornadas que las personas definieron",
     "umbDbTbl_chkp_punches": "Checadas personales (la ubicación va cifrada)",
-    "umbDbTbl_chkp_consents": "Avisos de ubicación aceptados"
+    "umbDbTbl_chkp_consents": "Avisos de ubicación aceptados",
+    "chkAdmTeamTitle": "Checador de equipo (Umbral)",
+    "chkAdmTeamText": "Abre o cierra el Checador «MI EQUIPO» de Umbral: una persona arma grupos de checadas con su equipo de trabajo (sin que su negocio haya contratado SGN). Cerrado (así empieza), nadie lo ve y no se guarda nada. Para abrirlo hace falta la llave de cifrado en el servidor.",
+    "chkAdmTeamLocked": "No tienes el botón «Abrir o cerrar Checador de equipo» en tu árbol de accesos.",
+    "chkAdmTeamOpenBtn": "Abrir Checador de equipo",
+    "chkAdmTeamCloseBtn": "Cerrar Checador de equipo",
+    "chkAdmTeamConfirmOpenTitle": "¿Abrir el Checador de equipo?",
+    "chkAdmTeamConfirmOpenText": "Las personas de Umbral con su mes de prueba o contrato podrán crear grupos y las personas invitadas podrán checar gratis dentro de ellos. La ubicación se guarda cifrada y solo al checar. [POR CONFIRMAR con el abogado: aviso de privacidad y de conservación de horas al salir de un grupo.]",
+    "chkAdmTeamConfirmCloseTitle": "¿Cerrar el Checador de equipo?",
+    "chkAdmTeamConfirmCloseText": "Nadie podrá checar ni administrar grupos en Umbral. Lo que ya se guardó se conserva; cada persona puede descargarlo, borrarlo o salirse de un grupo.",
+    "chkAdmTeamOpened": "Checador de equipo abierto.",
+    "chkAdmTeamClosedToast": "Checador de equipo cerrado.",
+    "umbDbTbl_chkt_groups": "Grupos de checadas que las personas arman con su equipo",
+    "umbDbTbl_chkt_shifts": "Horarios de esos grupos",
+    "umbDbTbl_chkt_places": "Lugares de esos grupos (cifrados)",
+    "umbDbTbl_chkt_members": "Integrantes de los grupos y lo que aceptaron",
+    "umbDbTbl_chkt_invites": "Invitaciones de un solo uso (solo su huella)",
+    "umbDbTbl_chkt_punches": "Checadas dentro de los grupos (la ubicación va cifrada)"
   },
   "business": {
     "usersTitle": "Usuarios",
@@ -18402,7 +18419,8 @@
     "colChkAdmPlaces": "Lugares de trabajo",
     "colChkAdmShifts": "Turnos",
     "colChkAdmRequests": "Solicitudes de tiempo libre",
-    "checadorFieldSwitchPersonal": "Servicio de Checador personal (abierto o cerrado)"
+    "checadorFieldSwitchPersonal": "Servicio de Checador personal (abierto o cerrado)",
+    "checadorFieldSwitchTeam": "Servicio de Checador de equipo (abierto o cerrado)"
   },
   "home": {
     "agAmount": "Monto cobrado",
@@ -32765,7 +32783,9 @@
     "chk_adm_key": { "what": "Dice si la llave de cifrado del servidor está lista. Nunca se muestra la llave.", "example": "Llave: Lista." },
     "chk_adm_table": { "what": "Totales de todo el sistema: checadas, lugares, turnos y solicitudes de tiempo libre. Sin nombres de negocios ni de personas, sin horas ni ubicaciones.", "example": "120 checadas · 4 lugares · 9 turnos." },
     "chk_adm_pswitch": { "what": "El interruptor del Checador personal de Umbral (el de cada persona para ella sola). Cerrado (así empieza), nadie lo ve y no se guarda nada.", "example": "Estado: Cerrado." },
-    "chk_adm_pswitch_btn": { "what": "Abre o cierra el Checador personal. Pide confirmación y solo lo usa quien tiene el botón en su árbol. Para abrir hace falta la llave de cifrado.", "example": "Pulsas «Abrir Checador personal» y confirmas." }
+    "chk_adm_pswitch_btn": { "what": "Abre o cierra el Checador personal. Pide confirmación y solo lo usa quien tiene el botón en su árbol. Para abrir hace falta la llave de cifrado.", "example": "Pulsas «Abrir Checador personal» y confirmas." },
+    "chk_adm_tswitch": { "what": "El interruptor del Checador de equipo de Umbral (los grupos de checadas de una persona con su equipo). Cerrado (así empieza), nadie lo ve y no se guarda nada.", "example": "Estado: Cerrado." },
+    "chk_adm_tswitch_btn": { "what": "Abre o cierra el Checador de equipo. Pide confirmación y solo lo usa quien tiene el botón en su árbol. Para abrir hace falta la llave de cifrado.", "example": "Pulsas «Abrir Checador de equipo» y confirmas." }
   },
   "activities": {
     "temperatura": {

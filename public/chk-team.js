@@ -1,0 +1,584 @@
+// ---------------------------------------------------------------------------
+// CHECADOR «MI EQUIPO» (Daniel, 2026-12-22: «un grupo de relación de checadas con ciertas personas… para mi equipo de trabajo o mi negocio en caso de que no haya contratado un negocio desde SGN») · lo que SOLO tiene el modo «Mi equipo»
+// del Checador en Umbral (App 2, /mi). Este archivo NO hace nada al cargarse: solo define window.ChkTeam; mi-chk.js lo arma (ChkTeam.make(H)) y le da los clics, los envíos y la barra de abajo. Sin él, el Checador sigue como siempre.
+//   · INICIO de «Mi equipo»: los grupos que administro y los grupos donde checo; «Crear un grupo» (hasta 3) y «Tengo un código».
+//   · DUEÑO de un grupo (4 secciones): Hoy (quién está checando) · Horas (por persona, semana / quincena / mes, y el CSV) · Personas (invitar con un código de un solo uso, quitar) · Reglas (nombre, tolerancia, horario, lugares, borrar).
+//   · INTEGRANTE: la misma pantalla de checar de siempre (ChkMine.js + chk-personal.js) con el horario del grupo, y «Mi grupo»: las reglas, LO QUE VE quien administra de él/ella (la misma consulta del servidor) y «Salir del grupo».
+//   · Unirse: se escribe el código, se LEE exactamente lo que se va a ver y se acepta. Todo lo que viene del servidor pasa por esc(). Es un registro de horas entre la persona y su equipo; no es una nómina ni sustituye un contrato.
+// ---------------------------------------------------------------------------
+(function () {
+'use strict';
+const TEXTS = {
+    es: {
+        tm_h: 'h', tm_min: 'min', tm_title: 'Mi equipo', tm_legal: 'Es un registro de horas entre tú y tu equipo; no es una nómina ni sustituye un contrato.',
+        tm_home_p: 'Arma grupos para checar con las personas de tu equipo, aunque tu negocio no use SGN. Tú ves las horas; ellas checan gratis.', tm_owned_h: 'Grupos que administro', tm_member_h: 'Grupos donde checo', tm_none_owned: 'Todavía no administras ningún grupo.',
+        tm_new: 'Crear un grupo', tm_new_name: 'Nombre del grupo (por ejemplo, Taller Centro)', tm_new_do: 'Crear grupo', tm_join: 'Tengo un código', tm_open: 'Abrir', tm_people_1: '1 persona', tm_people_n: '{n} personas', tm_pending_n: '{n} invitación(es) sin usar', tm_paused: 'En pausa',
+        tm_need_h: 'Para crear tu equipo necesitas el servicio Checador', tm_need_p: 'Empieza tu mes de prueba (30 días gratis). Las personas de tu equipo checan gratis.', tm_need_btn: 'Empezar mi mes de prueba', tm_limit: 'Ya tienes 3 grupos. Borra uno para crear otro.',
+        tm_back: '‹ Mis grupos', tm_back_in: '‹ Volver', tm_nav_punch: 'Checar', tm_nav_days: 'Mis checadas', tm_nav_stats: 'Análisis', tm_nav_home: 'Mis grupos', tm_nav_today: 'Hoy', tm_nav_hours: 'Horas', tm_nav_people: 'Personas', tm_nav_rules: 'Reglas', tm_nav_group: 'Mi grupo', tm_load: 'Cargando…', tm_retry: 'Reintentar', tm_err: 'No se pudo cargar. Revisa tu internet.',
+        tm_today_h: 'Quién está checando hoy', tm_st_in: 'Trabajando', tm_st_break: 'En descanso', tm_st_out: 'Ya salió', tm_st_none: 'Sin checar', tm_st_forgot: 'Turno abierto de más', tm_since: 'desde las {t}', tm_late: '{n} min tarde', tm_inside: 'Dentro del lugar', tm_outside: 'Fuera del lugar', tm_noloc: 'Sin ubicación',
+        tm_summary: '{a} trabajando · {b} en descanso · {c} ya salieron · {d} sin checar', tm_nobody: 'Todavía no hay personas en el grupo. Invita a la primera en «Personas».', tm_pend_line: '{n} invitación(es) esperando a que la usen.', tm_worked_today: 'Hoy: {t}',
+        tm_per_week: 'Semana', tm_per_fort: 'Quincena', tm_per_month: 'Mes', tm_hours_h: 'Horas por persona', tm_k_worked: 'Trabajado', tm_k_xday: 'Extra por día', tm_k_xweek: 'Extra de la semana', tm_k_late: 'Retardos', tm_k_abs: 'Faltas', tm_k_out: 'Fuera del lugar', tm_total: 'Total del grupo',
+        tm_nohours: 'Todavía no hay personas con horas en este periodo.', tm_xnote: '«Extra por día» es lo que pasan del horario de cada día. «Extra de la semana» es lo que pasan del total de la semana. Son dos formas de contarlo; no se suman.', tm_csv: 'Descargar el CSV de horas', tm_csv_done: 'Listo, se descargó el archivo.',
+        tm_detail_days: 'Días de {name}', tm_no_days: 'Sin checadas en este periodo.', tm_where: 'Ver dónde', tm_where_none: 'Ese día no hay ubicaciones guardadas.', tm_kind_in: 'Entrada', tm_kind_out: 'Salida', tm_kind_break_start: 'Descanso', tm_kind_break_end: 'Regreso', tm_map: 'Ver en el mapa',
+        tm_people_h: 'Personas del grupo', tm_inv_h: 'Invitar a una persona', tm_inv_label: 'Nombre de la persona (así la verás tú)', tm_inv_do: 'Crear invitación', tm_inv_code_h: 'Invitación lista para {label}', tm_inv_code_p: 'Dale este código. Vale 7 días y se usa una sola vez. Ella o él lo escribe en Umbral: Servicios › Checador › «Tengo un código». El código solo se ve ahora.',
+        tm_copy: 'Copiar código', tm_share: 'Compartir', tm_copied: 'Código copiado.', tm_share_msg: 'Te invito a checar en el grupo «{g}» con Umbral. Tu código (vale 7 días, un solo uso): {code}. En Umbral: Servicios › Checador › «Tengo un código».', tm_inv_close: 'Listo',
+        tm_pend_h: 'Invitaciones sin usar', tm_revoke: 'Anular', tm_expires: 'vence el {d}', tm_members_h: 'Integrantes', tm_rename: 'Cambiar nombre', tm_remove: 'Quitar', tm_remove_ask: '¿Quitar a «{name}»? Se conservan sus horas ya trabajadas y se borra su ubicación exacta.', tm_remove_yes: 'Sí, quitar', tm_no: 'No',
+        tm_state_left: 'salió', tm_state_removed: 'la quitaron', tm_gone: 'Persona que salió', tm_nomembers: 'Todavía no hay integrantes.', tm_save: 'Guardar', tm_saved: 'Guardado.', tm_removed: 'Listo, se quitó del grupo.', tm_revoked: 'Invitación anulada.',
+        tm_rules_h: 'Reglas del grupo', tm_name: 'Nombre del grupo', tm_tol: 'Tolerancia de entrada (minutos)', tm_tol_hint: 'Quien llega hasta la hora de entrada más esta tolerancia no tiene retardo.', tm_sched_h: 'Horario', tm_sched_p: 'A qué hora entran y cuántas horas trabajan cada día. Lo que pasen de esas horas es tiempo extra (por día y por semana).',
+        tm_start: 'Entra', tm_hours: 'Trabaja', tm_d0: 'Lunes', tm_d1: 'Martes', tm_d2: 'Miércoles', tm_d3: 'Jueves', tm_d4: 'Viernes', tm_d5: 'Sábado', tm_d6: 'Domingo', tm_rest: 'Descanso', tm_sched_save: 'Guardar horario', tm_fill: 'Atajo: 8 h de lunes a viernes', tm_places_h: 'Lugares del grupo', tm_places_p: 'Donde se checa. Si alguien checa fuera, solo se marca; nunca se le impide checar.',
+        tm_place_name: 'Nombre del lugar', tm_place_radius: 'Qué tan cerca cuenta como «dentro»', tm_place_add: 'Guardar con mi ubicación actual', tm_place_none: 'Todavía no hay lugares.', tm_place_note: 'Tu celular te pedirá permiso. El lugar se guarda cifrado.', tm_place_nogeo: 'No pudimos saber dónde estás. Revisa el permiso de ubicación de tu celular.', tm_m: '{m} m',
+        tm_del_h: 'Borrar el grupo', tm_del_btn: 'Borrar este grupo', tm_del_ask: '¿Borrar «{name}»? Se borran sus personas, reglas y checadas. No se puede deshacer.', tm_del_yes: 'Sí, borrar todo', tm_group_created: 'Grupo creado.',
+        tm_join_h: 'Unirme a un grupo', tm_join_p: 'Escribe el código que te dio quien administra el grupo.', tm_join_code: 'Código', tm_join_next: 'Continuar', tm_cancel: 'Cancelar', tm_consent_h: 'Antes de unirte', tm_consent_group: 'Grupo: «{g}»', tm_consent_as: 'Quien lo administra te verá como «{label}».',
+        tm_consent_sees: 'Verá, SOLO de lo que checas dentro de este grupo:', tm_c1: 'Tu entrada, tus descansos y tu salida, con la hora.', tm_c2: 'Las horas que trabajas y tu tiempo extra.', tm_c3: 'Tus retardos y faltas, según el horario del grupo.', tm_c4: 'Dónde estabas en el momento de checar, si das el permiso de ubicación de tu celular. Se guarda cifrado.',
+        tm_consent_not: 'NO verá tu Checador personal, tu nombre, tu celular ni tus otros grupos. Tú ves lo mismo que él o ella ve de ti, en «Mi grupo».', tm_consent_leave: 'Puedes salirte cuando quieras. Al salirte, quien administra conserva las horas que ya trabajaste y se borra tu ubicación exacta. [POR CONFIRMAR con el abogado]',
+        tm_consent_ok: 'Acepto y me uno', tm_joined: 'Listo, ya eres parte de «{g}».',
+        tmTabGroup: 'Mi grupo', tmToday: 'Hoy · horario de «{g}»: {t}', tmRest: 'Hoy es día de descanso en «{g}»', tmRestText: 'Lo que trabajes hoy cuenta como tiempo extra.', tmNoSched: 'Quien administra «{g}» todavía no pone el horario: por ahora no se calcula tiempo extra.', tmLegal: 'Es un registro de horas entre tú y tu equipo; no es una nómina ni sustituye un contrato.',
+        tmPaused: 'Este grupo está en pausa: quien lo administra ya no tiene el servicio. Puedes ver tu historial o salirte.', tmPrivacy: 'Tu ubicación se guarda solo en el momento de checar y la ve quien administra el grupo. Fuera de eso, nunca.', tmPrivacyBody: 'La ubicación solo se guarda al checar Entrada, Salida o Descanso. Va cifrada. La ve quien administra este grupo, no los demás integrantes. Puedes quitar el permiso cuando quieras: seguirás pudiendo checar, marcado «Sin ubicación».',
+        tmRulesH: 'Reglas de «{g}»', tmTol: 'Tolerancia de entrada: {n} min', tmNoPlaces: 'El grupo no tiene lugares marcados.', tmPlacesH: 'Lugares', tmVisH: 'Lo que ve quien administra el grupo', tmVisP: 'Esto es EXACTAMENTE lo que ve de ti, con la misma consulta. Te ve como «{label}». No ve tu Checador personal, tu nombre, tu celular ni tus otros grupos.',
+        tmVisPunches: 'Tus últimas checadas', tmLeave: 'Salir del grupo', tmLeaveAsk: '¿Salir de «{g}»? Quien lo administra conserva las horas que ya trabajaste y se borra tu ubicación exacta.', tmLeaveNote: '[POR CONFIRMAR con el abogado: aviso corto al salir]', tmLeaveYes: 'Sí, salir', tmLeft: 'Saliste del grupo.',
+        tmKPerson: 'Tú', tmExtraNote: '«Extra por día» es lo que pasas del horario de cada día. «Extra de la semana» es lo que pasas del total de tu semana. Son dos formas de contarlo; no se suman.',
+        tm_data_title: 'Mis datos del Checador de equipo', tm_data_hint: 'Los grupos que administras y tus checadas como integrante. Puedes descargarlos o borrarlos cuando quieras: tus grupos se borran y tus checadas quedan sin tu nombre y sin ubicación.', tm_dl: 'Descargar mis datos del equipo', tm_del_data: 'Borrar mis datos del equipo',
+        tm_del_data_ask: 'Se borran los grupos que administras y tus checadas en los grupos donde checas quedan como «Persona que salió», sin ubicación. No se puede deshacer. Escribe tu PIN para confirmar.', tm_pin: 'Tu PIN', tm_del_do: 'Sí, borrar todo', tm_del_done: 'Se borraron tus datos del Checador de equipo.', tm_dl_done: 'Listo, se descargó tu archivo.',
+        tm_e_BAD_CREDENTIALS: 'El PIN no es correcto.', tm_e_PIN: 'Escribe tu PIN de 4 a 6 números.', tm_e_LOCKED: 'Demasiados intentos. Espera un momento.',
+        locOn: 'Tu ubicación solo se guarda en el momento de checar.', closedTitle: 'Este grupo no está disponible ahora', closedText: 'Puede que SGN tenga cerrado el Checador de equipo por ahora. Tus checadas siguen guardadas.', gpsHint: 'Si tu celular no da la ubicación, igual se guarda tu checada como «Sin ubicación».', pTarget: 'Horario del grupo', pColTarget: 'Horario',
+        m_chk_t_home: 'Regresa a la lista de tus grupos.', m_chk_t_home_e: 'Terminas de ver un grupo y vuelves a «Mis grupos».',
+        m_chk_t_group: 'Abre ese grupo: si lo administras, ves quién está checando, las horas y las reglas; si solo checas en él, ves tu pantalla de checar.', m_chk_t_group_e: 'Tocas «Abrir» en «Taller Centro».',
+        m_chk_t_owner_tab: 'Cambia de sección del grupo: Hoy, Horas, Personas o Reglas.', m_chk_t_owner_tab_e: 'Pasas de ver quién está checando a ver las horas de la quincena.',
+        m_chk_t_new: 'Muestra el campo para ponerle nombre a un grupo nuevo. Puedes tener hasta 3 grupos.', m_chk_t_new_e: 'Escribes «Taller Centro» y creas el grupo.',
+        m_chk_t_join: 'Te pide el código que te dio quien administra un grupo, y luego te enseña lo que va a ver de ti antes de que aceptes.', m_chk_t_join_e: 'Tu jefe te dio un código y lo escribes aquí.',
+        m_chk_t_period: 'Cambia el periodo de las horas: semana, quincena o mes.', m_chk_t_period_e: 'Quieres ver la quincena para calcular el pago.',
+        m_chk_t_prev: 'Muestra el periodo anterior.', m_chk_t_prev_e: 'Revisas la quincena pasada.',
+        m_chk_t_next: 'Muestra el periodo siguiente (no pasa del actual).', m_chk_t_next_e: 'Regresas a la quincena de hoy.',
+        m_chk_t_csv: 'Baja un archivo CSV con las horas de cada persona en el periodo que estás viendo (se abre en Excel). Sirve para sacar la quincena.', m_chk_t_csv_e: 'Se lo mandas a tu contador.',
+        m_chk_t_person: 'Abre el detalle de una persona del grupo: cada día con su hora de entrada y salida, su extra y sus retardos.', m_chk_t_person_e: 'Revisas por qué Ana tiene 3 retardos.',
+        m_chk_t_where: 'Te dice dónde estaba la persona en el momento de cada checada de ese día (solo existe si ella dio el permiso de ubicación).', m_chk_t_where_e: 'Compruebas que checó dentro del taller.',
+        m_chk_t_inv_copy: 'Copia el código de invitación. Se ve solo ahora, no se puede volver a ver.', m_chk_t_inv_copy_e: 'Lo pegas en un mensaje de WhatsApp.',
+        m_chk_t_inv_share: 'Abre las opciones de compartir de tu celular con el mensaje y el código.', m_chk_t_inv_share_e: 'Se lo mandas por mensaje a la persona.',
+        m_chk_t_inv_close: 'Cierra el código. Si no lo copiaste, anula la invitación y crea otra.', m_chk_t_inv_close_e: 'Ya lo mandaste y cierras.',
+        m_chk_t_revoke: 'Anula una invitación que todavía no se usa: el código deja de servir.', m_chk_t_revoke_e: 'Te equivocaste de persona.',
+        m_chk_t_remove: 'Quita a una persona del grupo. Te pregunta antes. Se conservan las horas que ya trabajó, pero se borra su ubicación exacta.', m_chk_t_remove_e: 'Ya no trabaja contigo.',
+        m_chk_t_remove_yes: 'Confirma y quita a la persona del grupo.', m_chk_t_remove_yes_e: 'Tocas «Sí, quitar».',
+        m_chk_t_remove_no: 'No quita a nadie.', m_chk_t_remove_no_e: 'Te arrepentiste.',
+        m_chk_t_rename: 'Cambia el nombre con que ves a esa persona. Tú no ves su nombre real ni su celular.', m_chk_t_rename_e: 'Pasa de «Ana» a «Ana Mostrador».',
+        m_chk_t_fill: 'Pone 8 horas de lunes a viernes de un golpe. Todavía no guarda: revisa y toca «Guardar horario».', m_chk_t_fill_e: 'Para no llenar los siete días uno por uno.',
+        m_chk_t_place_del: 'Quita un lugar del grupo. Te pregunta antes. Las checadas viejas se quedan.', m_chk_t_place_del_e: 'Cerraste esa sucursal.',
+        m_chk_t_place_del_yes: 'Confirma y quita ese lugar.', m_chk_t_place_del_yes_e: 'Tocas «Sí, quitar».',
+        m_chk_t_place_del_no: 'No quita nada.', m_chk_t_place_del_no_e: 'Te arrepentiste.',
+        m_chk_t_del: 'Prepara el borrado del grupo completo. Te pregunta antes.', m_chk_t_del_e: 'Cerraste el negocio.',
+        m_chk_t_del_yes: 'Borra el grupo con sus personas, reglas y checadas. No se puede deshacer.', m_chk_t_del_yes_e: 'Confirmas que ya no lo quieres.',
+        m_chk_t_del_no: 'No borra nada.', m_chk_t_del_no_e: 'Te arrepentiste.',
+        m_chk_t_leave: 'Prepara tu salida del grupo. Te pregunta antes. Quien lo administra conserva las horas que ya trabajaste y se borra tu ubicación exacta.', m_chk_t_leave_e: 'Cambiaste de trabajo.',
+        m_chk_t_leave_yes: 'Confirma y sales del grupo.', m_chk_t_leave_yes_e: 'Tocas «Sí, salir».',
+        m_chk_t_leave_no: 'Te quedas en el grupo.', m_chk_t_leave_no_e: 'Te arrepentiste.',
+        m_chk_t_back: 'Regresa a la lista de días de la persona.', m_chk_t_back_e: 'Terminas de ver el detalle y vuelves a las horas.',
+        m_chk_t_retry: 'Vuelve a intentar cargar la lista de tus grupos.', m_chk_t_retry_e: 'Se fue el internet un momento.',
+        m_chk_t_new_do: 'Crea el grupo con el nombre que escribiste.', m_chk_t_new_do_e: 'Escribes «Taller Centro» y lo creas.',
+        m_chk_t_inv_do: 'Crea una invitación de un solo uso, válida 7 días, para la persona que nombraste. Te muestra el código una sola vez.', m_chk_t_inv_do_e: 'Invitas a «Ana».',
+        m_chk_t_rel_do: 'Guarda el nuevo nombre de la persona.', m_chk_t_rel_do_e: 'Cambias «Ana» por «Ana Mostrador».',
+        m_chk_t_rules_do: 'Guarda el nombre del grupo y la tolerancia de entrada (cuántos minutos después de la hora no cuentan como retardo).', m_chk_t_rules_do_e: 'Pones 10 minutos de tolerancia.',
+        m_chk_t_sched_do: 'Guarda a qué hora entran y cuántas horas trabajan cada día. Lo que pasen de esas horas es tiempo extra.', m_chk_t_sched_do_e: '8 horas de lunes a viernes, desde las 9:00.',
+        m_chk_t_place_do: 'Guarda un lugar del grupo con el nombre que escribiste y tu ubicación de ahora. Sirve para marcar si checaron dentro o fuera; nunca bloquea a nadie.', m_chk_t_place_do_e: 'Estás en el taller: escribes «Taller» y guardas.',
+        m_chk_t_code_do: 'Revisa tu código y te muestra qué va a ver quien administra el grupo antes de que aceptes.', m_chk_t_code_do_e: 'Escribes el código que te dieron.',
+        m_chk_t_consent_do: 'Acepta lo que se va a ver y te une al grupo. Puedes salirte cuando quieras.', m_chk_t_consent_do_e: 'Tocas «Acepto y me uno».',
+        m_chk_t_download: 'Baja un archivo de texto con los grupos que administras y tus checadas como integrante.', m_chk_t_download_e: 'Quieres guardar una copia.',
+        m_chk_t_data_ask: 'Te pide tu PIN y borra los grupos que administras; tus checadas en otros grupos quedan sin tu nombre y sin ubicación. No se puede deshacer.', m_chk_t_data_ask_e: 'Ya no usarás el Checador de equipo.',
+        m_chk_t_data_do: 'Confirma con tu PIN y borra tus datos del Checador de equipo.', m_chk_t_data_do_e: 'Escribes tu PIN y borras todo.',
+        m_chk_t_card_open: 'Abre el Checador de ese grupo para checar tu entrada, descanso y salida.', m_chk_t_card_open_e: 'Llegas al trabajo y tocas «Abrir».',
+        m_chk_t_card_join: 'Te pide el código que te dio quien administra un grupo de checadas.', m_chk_t_card_join_e: 'Tu jefe te mandó un código.',
+        tm_tile_sub: 'Checa con tu equipo', tm_join_card_h: '¿Te invitaron a un grupo de checadas?', tm_join_card_p: 'Si quien administra tu equipo te dio un código, úsalo aquí. Checas gratis.', tm_card_title: 'Checador de {g}', tm_card_p: 'Estás en este grupo de checadas. Checas gratis.',
+    },
+    en: {
+        tm_h: 'h', tm_min: 'min', tm_title: 'My team', tm_legal: 'It is a record of hours between you and your team; it is not a payroll and does not replace a contract.',
+        tm_home_p: 'Create groups to clock with the people of your team, even if your business does not use SGN. You see the hours; they clock for free.', tm_owned_h: 'Groups I run', tm_member_h: 'Groups where I clock', tm_none_owned: 'You do not run any group yet.',
+        tm_new: 'Create a group', tm_new_name: 'Group name (for example, Downtown Workshop)', tm_new_do: 'Create group', tm_join: 'I have a code', tm_open: 'Open', tm_people_1: '1 person', tm_people_n: '{n} people', tm_pending_n: '{n} unused invitation(s)', tm_paused: 'Paused',
+        tm_need_h: 'To create your team you need the Time clock service', tm_need_p: 'Start your trial month (30 days free). The people of your team clock for free.', tm_need_btn: 'Start my trial month', tm_limit: 'You already have 3 groups. Delete one to create another.',
+        tm_back: '‹ My groups', tm_back_in: '‹ Back', tm_nav_punch: 'Clock', tm_nav_days: 'My punches', tm_nav_stats: 'Analysis', tm_nav_home: 'My groups', tm_nav_today: 'Today', tm_nav_hours: 'Hours', tm_nav_people: 'People', tm_nav_rules: 'Rules', tm_nav_group: 'My group', tm_load: 'Loading…', tm_retry: 'Try again', tm_err: 'It could not be loaded. Check your internet.',
+        tm_today_h: 'Who is clocking today', tm_st_in: 'Working', tm_st_break: 'On break', tm_st_out: 'Already out', tm_st_none: 'Not clocked', tm_st_forgot: 'Shift open too long', tm_since: 'since {t}', tm_late: '{n} min late', tm_inside: 'Inside the place', tm_outside: 'Outside the place', tm_noloc: 'No location',
+        tm_summary: '{a} working · {b} on break · {c} already out · {d} not clocked', tm_nobody: 'There are no people in the group yet. Invite the first one in “People”.', tm_pend_line: '{n} invitation(s) waiting to be used.', tm_worked_today: 'Today: {t}',
+        tm_per_week: 'Week', tm_per_fort: 'Fortnight', tm_per_month: 'Month', tm_hours_h: 'Hours per person', tm_k_worked: 'Worked', tm_k_xday: 'Overtime per day', tm_k_xweek: 'Overtime of the week', tm_k_late: 'Late arrivals', tm_k_abs: 'Absences', tm_k_out: 'Outside the place', tm_total: 'Group total',
+        tm_nohours: 'There are no people with hours in this period yet.', tm_xnote: '“Overtime per day” is what they go over the schedule of each day. “Overtime of the week” is what they go over the weekly total. They are two ways to count it; they do not add up.', tm_csv: 'Download the hours CSV', tm_csv_done: 'Done, the file was downloaded.',
+        tm_detail_days: 'Days of {name}', tm_no_days: 'No punches in this period.', tm_where: 'See where', tm_where_none: 'There are no saved locations that day.', tm_kind_in: 'Clock in', tm_kind_out: 'Clock out', tm_kind_break_start: 'Break', tm_kind_break_end: 'Back', tm_map: 'See on the map',
+        tm_people_h: 'People in the group', tm_inv_h: 'Invite a person', tm_inv_label: 'Name of the person (how you will see them)', tm_inv_do: 'Create invitation', tm_inv_code_h: 'Invitation ready for {label}', tm_inv_code_p: 'Give them this code. It is valid for 7 days and works once. They type it in Umbral: Services › Time clock › “I have a code”. The code is only shown now.',
+        tm_copy: 'Copy code', tm_share: 'Share', tm_copied: 'Code copied.', tm_share_msg: 'I invite you to clock in the group “{g}” with Umbral. Your code (valid 7 days, one use): {code}. In Umbral: Services › Time clock › “I have a code”.', tm_inv_close: 'Done',
+        tm_pend_h: 'Unused invitations', tm_revoke: 'Cancel', tm_expires: 'expires {d}', tm_members_h: 'Members', tm_rename: 'Change name', tm_remove: 'Remove', tm_remove_ask: 'Remove “{name}”? Their hours already worked are kept and their exact location is deleted.', tm_remove_yes: 'Yes, remove', tm_no: 'No',
+        tm_state_left: 'left', tm_state_removed: 'removed', tm_gone: 'Person who left', tm_nomembers: 'There are no members yet.', tm_save: 'Save', tm_saved: 'Saved.', tm_removed: 'Done, removed from the group.', tm_revoked: 'Invitation cancelled.',
+        tm_rules_h: 'Group rules', tm_name: 'Group name', tm_tol: 'Entry tolerance (minutes)', tm_tol_hint: 'Whoever arrives by the start time plus this tolerance is not late.', tm_sched_h: 'Schedule', tm_sched_p: 'What time they start and how many hours they work each day. What goes over those hours is overtime (per day and per week).',
+        tm_start: 'Starts', tm_hours: 'Works', tm_d0: 'Monday', tm_d1: 'Tuesday', tm_d2: 'Wednesday', tm_d3: 'Thursday', tm_d4: 'Friday', tm_d5: 'Saturday', tm_d6: 'Sunday', tm_rest: 'Rest', tm_sched_save: 'Save schedule', tm_fill: 'Shortcut: 8 h Monday to Friday', tm_places_h: 'Places of the group', tm_places_p: 'Where people clock. If someone clocks outside, it is only marked; they are never blocked.',
+        tm_place_name: 'Name of the place', tm_place_radius: 'How close counts as “inside”', tm_place_add: 'Save with my current location', tm_place_none: 'There are no places yet.', tm_place_note: 'Your phone will ask for permission. The place is stored encrypted.', tm_place_nogeo: 'We could not tell where you are. Check the location permission of your phone.', tm_m: '{m} m',
+        tm_del_h: 'Delete the group', tm_del_btn: 'Delete this group', tm_del_ask: 'Delete “{name}”? Its people, rules and punches are deleted. It cannot be undone.', tm_del_yes: 'Yes, delete everything', tm_group_created: 'Group created.',
+        tm_join_h: 'Join a group', tm_join_p: 'Write the code given to you by whoever runs the group.', tm_join_code: 'Code', tm_join_next: 'Continue', tm_cancel: 'Cancel', tm_consent_h: 'Before you join', tm_consent_group: 'Group: “{g}”', tm_consent_as: 'Whoever runs it will see you as “{label}”.',
+        tm_consent_sees: 'They will see, ONLY of what you clock inside this group:', tm_c1: 'Your clock-in, breaks and clock-out, with the time.', tm_c2: 'The hours you work and your overtime.', tm_c3: 'Your late arrivals and absences, according to the schedule of the group.', tm_c4: 'Where you were at the moment of clocking, if you give your phone’s location permission. It is stored encrypted.',
+        tm_consent_not: 'They will NOT see your personal time clock, your name, your phone or your other groups. You see the same they see of you, in “My group”.', tm_consent_leave: 'You can leave whenever you want. When you leave, whoever runs the group keeps the hours you already worked and your exact location is deleted. [TO BE CONFIRMED with the lawyer]',
+        tm_consent_ok: 'I accept and join', tm_joined: 'Done, you are now part of “{g}”.',
+        tmTabGroup: 'My group', tmToday: 'Today · schedule of “{g}”: {t}', tmRest: 'Today is a rest day in “{g}”', tmRestText: 'What you work today counts as overtime.', tmNoSched: 'Whoever runs “{g}” has not set the schedule yet: for now no overtime is calculated.', tmLegal: 'It is a record of hours between you and your team; it is not a payroll and does not replace a contract.',
+        tmPaused: 'This group is paused: whoever runs it no longer has the service. You can see your history or leave.', tmPrivacy: 'Your location is saved only at the moment you clock and whoever runs the group sees it. Apart from that, never.', tmPrivacyBody: 'Location is saved only when you clock in, out or take a break. It is stored encrypted. Whoever runs this group sees it, not the other members. You can remove the permission any time: you can still clock, marked “No location”.',
+        tmRulesH: 'Rules of “{g}”', tmTol: 'Entry tolerance: {n} min', tmNoPlaces: 'The group has no marked places.', tmPlacesH: 'Places', tmVisH: 'What whoever runs the group sees', tmVisP: 'This is EXACTLY what they see of you, with the same query. They see you as “{label}”. They do not see your personal time clock, your name, your phone or your other groups.',
+        tmVisPunches: 'Your latest punches', tmLeave: 'Leave the group', tmLeaveAsk: 'Leave “{g}”? Whoever runs it keeps the hours you already worked and your exact location is deleted.', tmLeaveNote: '[TO BE CONFIRMED with the lawyer: short notice when leaving]', tmLeaveYes: 'Yes, leave', tmLeft: 'You left the group.',
+        tmKPerson: 'You', tmExtraNote: '“Overtime per day” is what you go over the schedule of each day. “Overtime of the week” is what you go over your weekly total. They are two ways to count it; they do not add up.',
+        tm_data_title: 'My team time clock data', tm_data_hint: 'The groups you run and your punches as a member. You can download or delete them any time: your groups are deleted and your punches stay without your name and without location.', tm_dl: 'Download my team data', tm_del_data: 'Delete my team data',
+        tm_del_data_ask: 'The groups you run are deleted and your punches in the groups where you clock stay as “Person who left”, without location. It cannot be undone. Write your PIN to confirm.', tm_pin: 'Your PIN', tm_del_do: 'Yes, delete everything', tm_del_done: 'Your team time clock data was deleted.', tm_dl_done: 'Done, your file was downloaded.',
+        tm_e_BAD_CREDENTIALS: 'The PIN is not correct.', tm_e_PIN: 'Write your PIN of 4 to 6 digits.', tm_e_LOCKED: 'Too many attempts. Wait a moment.',
+        locOn: 'Your location is only saved at the moment you clock.', closedTitle: 'This group is not available right now', closedText: 'SGN may have the team time clock closed for now. Your punches are still saved.', gpsHint: 'If your phone does not give the location, your punch is still saved as “No location”.', pTarget: 'Schedule of the group', pColTarget: 'Schedule',
+        m_chk_t_home: 'Goes back to the list of your groups.', m_chk_t_home_e: 'You finish looking at a group and return to “My groups”.',
+        m_chk_t_group: 'Opens that group: if you run it, you see who is clocking, the hours and the rules; if you only clock in it, you see your clock screen.', m_chk_t_group_e: 'You tap “Open” on “Downtown Workshop”.',
+        m_chk_t_owner_tab: 'Changes the section of the group: Today, Hours, People or Rules.', m_chk_t_owner_tab_e: 'You go from seeing who is clocking to the hours of the fortnight.',
+        m_chk_t_new: 'Shows the field to name a new group. You can have up to 3 groups.', m_chk_t_new_e: 'You write “Downtown Workshop” and create the group.',
+        m_chk_t_join: 'Asks for the code given to you by whoever runs a group, then shows what they will see of you before you accept.', m_chk_t_join_e: 'Your boss gave you a code and you type it here.',
+        m_chk_t_period: 'Changes the period of the hours: week, fortnight or month.', m_chk_t_period_e: 'You want the fortnight to work out pay.',
+        m_chk_t_prev: 'Shows the previous period.', m_chk_t_prev_e: 'You check the last fortnight.',
+        m_chk_t_next: 'Shows the next period (it does not go past the current one).', m_chk_t_next_e: 'You go back to today’s fortnight.',
+        m_chk_t_csv: 'Downloads a CSV file with the hours of each person in the period you are viewing (opens in Excel). Useful to work out pay.', m_chk_t_csv_e: 'You send it to your accountant.',
+        m_chk_t_person: 'Opens the detail of a person in the group: each day with clock-in and clock-out, overtime and late arrivals.', m_chk_t_person_e: 'You check why Ana has 3 late arrivals.',
+        m_chk_t_where: 'Tells you where the person was at the moment of each punch that day (only exists if they gave the location permission).', m_chk_t_where_e: 'You check they clocked inside the workshop.',
+        m_chk_t_inv_copy: 'Copies the invitation code. It is only shown now; it cannot be seen again.', m_chk_t_inv_copy_e: 'You paste it into a message.',
+        m_chk_t_inv_share: 'Opens your phone’s share options with the message and the code.', m_chk_t_inv_share_e: 'You send it to the person.',
+        m_chk_t_inv_close: 'Closes the code. If you did not copy it, cancel the invitation and create another.', m_chk_t_inv_close_e: 'You already sent it and close.',
+        m_chk_t_revoke: 'Cancels an invitation that has not been used yet: the code stops working.', m_chk_t_revoke_e: 'You picked the wrong person.',
+        m_chk_t_remove: 'Removes a person from the group. It asks first. Hours already worked are kept, but their exact location is deleted.', m_chk_t_remove_e: 'They no longer work with you.',
+        m_chk_t_remove_yes: 'Confirms and removes the person from the group.', m_chk_t_remove_yes_e: 'You tap “Yes, remove”.',
+        m_chk_t_remove_no: 'Removes nobody.', m_chk_t_remove_no_e: 'You changed your mind.',
+        m_chk_t_rename: 'Changes the name you see that person with. You do not see their real name or phone.', m_chk_t_rename_e: 'From “Ana” to “Ana Counter”.',
+        m_chk_t_fill: 'Sets 8 hours Monday to Friday at once. It does not save yet: check and tap “Save schedule”.', m_chk_t_fill_e: 'So you do not fill seven days one by one.',
+        m_chk_t_place_del: 'Removes a place of the group. It asks first. Old punches stay.', m_chk_t_place_del_e: 'You closed that branch.',
+        m_chk_t_place_del_yes: 'Confirms and removes that place.', m_chk_t_place_del_yes_e: 'You tap “Yes, remove”.',
+        m_chk_t_place_del_no: 'Removes nothing.', m_chk_t_place_del_no_e: 'You changed your mind.',
+        m_chk_t_del: 'Prepares to delete the whole group. It asks first.', m_chk_t_del_e: 'You closed the business.',
+        m_chk_t_del_yes: 'Deletes the group with its people, rules and punches. It cannot be undone.', m_chk_t_del_yes_e: 'You confirm you no longer want it.',
+        m_chk_t_del_no: 'Deletes nothing.', m_chk_t_del_no_e: 'You changed your mind.',
+        m_chk_t_leave: 'Prepares your exit from the group. It asks first. Whoever runs it keeps the hours you already worked and your exact location is deleted.', m_chk_t_leave_e: 'You changed jobs.',
+        m_chk_t_leave_yes: 'Confirms and you leave the group.', m_chk_t_leave_yes_e: 'You tap “Yes, leave”.',
+        m_chk_t_leave_no: 'You stay in the group.', m_chk_t_leave_no_e: 'You changed your mind.',
+        m_chk_t_back: 'Goes back to the list of the person’s days.', m_chk_t_back_e: 'You finish the detail and return to the hours.',
+        m_chk_t_retry: 'Tries again to load the list of your groups.', m_chk_t_retry_e: 'The internet dropped for a moment.',
+        m_chk_t_new_do: 'Creates the group with the name you wrote.', m_chk_t_new_do_e: 'You write “Downtown Workshop” and create it.',
+        m_chk_t_inv_do: 'Creates a one-use invitation, valid 7 days, for the person you named. It shows the code only once.', m_chk_t_inv_do_e: 'You invite “Ana”.',
+        m_chk_t_rel_do: 'Saves the new name of the person.', m_chk_t_rel_do_e: 'You change “Ana” to “Ana Counter”.',
+        m_chk_t_rules_do: 'Saves the name of the group and the entry tolerance (how many minutes after the start time do not count as late).', m_chk_t_rules_do_e: 'You set 10 minutes of tolerance.',
+        m_chk_t_sched_do: 'Saves what time they start and how many hours they work each day. What goes over those hours is overtime.', m_chk_t_sched_do_e: '8 hours Monday to Friday, from 9:00.',
+        m_chk_t_place_do: 'Saves a place of the group with the name you wrote and your location right now. It marks whether they clocked inside or outside; it never blocks anyone.', m_chk_t_place_do_e: 'You are at the workshop: write “Workshop” and save.',
+        m_chk_t_code_do: 'Checks your code and shows what whoever runs the group will see before you accept.', m_chk_t_code_do_e: 'You type the code you were given.',
+        m_chk_t_consent_do: 'Accepts what will be seen and joins you to the group. You can leave whenever you want.', m_chk_t_consent_do_e: 'You tap “I accept and join”.',
+        m_chk_t_download: 'Downloads a text file with the groups you run and your punches as a member.', m_chk_t_download_e: 'You want to keep a copy.',
+        m_chk_t_data_ask: 'Asks for your PIN and deletes the groups you run; your punches in other groups stay without your name and without location. It cannot be undone.', m_chk_t_data_ask_e: 'You will not use the team time clock any more.',
+        m_chk_t_data_do: 'Confirms with your PIN and deletes your team time clock data.', m_chk_t_data_do_e: 'You type your PIN and delete everything.',
+        m_chk_t_card_open: 'Opens the time clock of that group so you can clock in, break and clock out.', m_chk_t_card_open_e: 'You get to work and tap “Open”.',
+        m_chk_t_card_join: 'Asks for the code given to you by whoever runs a group of punches.', m_chk_t_card_join_e: 'Your boss sent you a code.',
+        tm_tile_sub: 'Clock with your team', tm_join_card_h: 'Were you invited to a group of punches?', tm_join_card_p: 'If whoever runs your team gave you a code, use it here. You clock for free.', tm_card_title: 'Time clock of {g}', tm_card_p: 'You are in this group of punches. You clock for free.',
+    },
+};
+// Los botones que el Modo ayuda explica (mi-help.js los tiene en su lista; el texto de cada uno es m_chk_t_* en mi-chk.js)
+const ACTS = ['chk-t-home', 'chk-t-group', 'chk-t-owner-tab', 'chk-t-new', 'chk-t-join', 'chk-t-period', 'chk-t-prev', 'chk-t-next', 'chk-t-csv', 'chk-t-person', 'chk-t-where', 'chk-t-inv-copy', 'chk-t-inv-share', 'chk-t-inv-close', 'chk-t-revoke', 'chk-t-remove', 'chk-t-remove-yes', 'chk-t-remove-no', 'chk-t-rename',
+    'chk-t-fill', 'chk-t-place-del', 'chk-t-place-del-yes', 'chk-t-place-del-no', 'chk-t-del', 'chk-t-del-yes', 'chk-t-del-no', 'chk-t-leave', 'chk-t-leave-yes', 'chk-t-leave-no', 'chk-t-back', 'chk-t-retry', 'chk-t-new-do', 'chk-t-inv-do', 'chk-t-rel-do', 'chk-t-rules-do', 'chk-t-sched-do', 'chk-t-place-do', 'chk-t-code-do', 'chk-t-consent-do', 'chk-t-download', 'chk-t-data-ask', 'chk-t-data-do', 'chk-t-card-open', 'chk-t-card-join'];
+const DAY_MS = 86400000;
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+const addDays = (s, n) => ymd(new Date(Date.parse(`${s}T00:00:00Z`) + n * DAY_MS));
+const todayLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const tzNow = () => -new Date().getTimezoneOffset();
+const mondayOf = (s) => { const d = new Date(`${s}T00:00:00Z`); return addDays(s, -((d.getUTCDay() + 6) % 7)); };
+// el periodo del reporte: semana (lunes a domingo), quincena (1–15 o 16–fin) o mes; `off` = cuántos periodos hacia atrás (0 = el de hoy)
+function periodOf(kind, off, today) {
+    if (kind === 'week') { const s = addDays(mondayOf(today), -7 * off); return { from: s, to: addDays(s, 6) }; }
+    const y = Number(today.slice(0, 4)); const m = Number(today.slice(5, 7)); const first = today.slice(8) <= '15' ? 0 : 1;
+    if (kind === 'month') { const idx = y * 12 + (m - 1) - off; const yy = Math.floor(idx / 12); const mm = (idx % 12) + 1; const last = new Date(Date.UTC(yy, mm, 0)).getUTCDate(); return { from: `${yy}-${pad(mm)}-01`, to: `${yy}-${pad(mm)}-${pad(last)}` }; }
+    const idx = (y * 12 + (m - 1)) * 2 + first - off; const half = idx % 2; const monthIdx = Math.floor(idx / 2); const yy = Math.floor(monthIdx / 12); const mm = (monthIdx % 12) + 1;
+    const last = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+    return half === 0 ? { from: `${yy}-${pad(mm)}-01`, to: `${yy}-${pad(mm)}-15` } : { from: `${yy}-${pad(mm)}-16`, to: `${yy}-${pad(mm)}-${pad(last)}` };
+}
+const HOURS = (() => { const a = [0]; for (let m = 30; m <= 960; m += 30) a.push(m); return a; })();
+const STARTS = (() => { const a = []; for (let m = 0; m < 1440; m += 30) a.push(m); return a; })();
+const RADIUS = [50, 100, 200, 500, 1000];
+
+function make(H) {
+    const { S, T, esc } = H;
+    H.addTexts('es', TEXTS.es); H.addTexts('en', TEXTS.en);
+    const X = { screen: 'home', gid: 0, otab: 'today', groups: null, loading: false, err: false, cfg: null, board: null, report: null, period: 'week', off: 0, detail: null, detailMember: null, where: null, whereDate: '', msg: null, busy: false, invite: null,
+        confirm: '', rename: 0, placeBusy: false, newOpen: false, leaveAsk: false, mctl: null, mgid: 0, sched: null };
+    const lang = () => H.lang();
+    const loc = () => (lang() === 'en' ? 'en-US' : 'es-MX');
+    const min = (m) => { const h = Math.floor(m / 60); const r = m % 60; return h ? `${h} ${T('tm_h')}${r ? ` ${r} ${T('tm_min')}` : ''}` : `${r} ${T('tm_min')}`; };
+    const clock = (m) => new Date(Date.UTC(2000, 0, 1, Math.floor(m / 60) % 24, m % 60)).toLocaleTimeString(loc(), { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' });
+    const dayText = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(/\./g, '');
+    const nameOf = (r) => (r.anonymized || !r.label ? T('tm_gone') : r.label);
+    const E = (e) => { const k = `tm_e_${(e && e.code) || 'ERROR'}`; if (T(k) !== k) return T(k); if (e && e.code === 'OFFLINE') return H.errText(e); return (e && e.message) || H.errText(e); };
+    const group = () => (X.groups && X.groups.owned.find((g) => g.id === X.gid)) || null;
+    const msgHtml = () => (X.msg ? `<div class="chk-notice chk-${X.msg.kind}" role="status"><span>${esc(X.msg.text)}</span></div>` : '');
+    const say = (kind, text) => { X.msg = { kind, text }; };
+    const owner = () => !!(S.me && S.me.chkt && S.me.chkt.owner);
+    async function run(fn) { // una acción: ocupado → hecho → pinta; los errores salen como aviso (y la sesión vencida la atiende la app)
+        if (X.busy) return; X.busy = true; X.msg = null;
+        try { await fn(); } catch (e) { if (!H.fail(e, true)) say('bad', E(e)); }
+        X.busy = false; H.render();
+    }
+    const call = (method, path, body) => H.api(method, `/chkt${path}`, body);
+
+    // ---------------- carga ----------------
+    async function loadGroups() {
+        if (X.loading) return; X.loading = true; X.err = false;
+        try { X.groups = await call('GET', `/groups?lang=${lang()}`); } catch (e) { if (!H.fail(e, true)) X.err = true; }
+        X.loading = false;
+    }
+    async function loadOwner() {
+        const gid = X.gid; const tz = tzNow(); const t = X.otab;
+        try {
+            if (t === 'today') X.board = await call('GET', `/groups/${gid}/today?tz=${tz}&lang=${lang()}`);
+            else if (t === 'hours') { const p = periodOf(X.period, X.off, todayLocal()); X.report = await call('GET', `/groups/${gid}/report?from=${p.from}&to=${p.to}&tz=${tz}&lang=${lang()}`); }
+            else { X.cfg = await call('GET', `/groups/${gid}?lang=${lang()}`); }
+            X.err = false;
+        } catch (e) { if (!H.fail(e, true)) X.err = true; }
+    }
+    const goHome = () => { X.screen = 'home'; X.gid = 0; X.detail = null; X.where = null; X.invite = null; X.msg = null; X.confirm = ''; X.rename = 0; X.leaveAsk = false; if (X.mctl) { X.mctl.destroy(); X.mctl = null; } };
+
+    // ---------------- INICIO ----------------
+    function homeHtml() {
+        const c = S.me.chkt; const parts = [`<p class="mi-muted" style="margin:0">${esc(T('tm_home_p'))}</p>`, msgHtml()];
+        if (X.err) return `${parts.join('')}<p class="mi-muted" role="status">${esc(T('tm_err'))}</p><button type="button" class="mi-btn" data-act="chk-t-retry">${esc(T('tm_retry'))}</button>`;
+        if (!X.groups) return `${parts.join('')}<p class="mi-muted" role="status">${esc(T('tm_load'))}</p>`;
+        const g = X.groups; const own = g.owned.map((r) => `<li class="chkt-row"><div><b>${esc(r.name)}</b><span class="mi-muted">${esc(T(r.members === 1 ? 'tm_people_1' : 'tm_people_n', { n: r.members }))}${r.pending ? ` · ${esc(T('tm_pending_n', { n: r.pending }))}` : ''}</span></div><button type="button" class="mi-btn small" data-act="chk-t-group" data-kind="owner" data-id="${r.id}">${esc(T('tm_open'))}</button></li>`).join('');
+        const mem = g.member.map((r) => `<li class="chkt-row"><div><b>${esc(r.name)}</b>${r.paused ? `<span class="chk-chip chk-warn">${esc(T('tm_paused'))}</span>` : ''}</div><button type="button" class="mi-btn small" data-act="chk-t-group" data-kind="member" data-id="${r.id}">${esc(T('tm_open'))}</button></li>`).join('');
+        let create = '';
+        if (g.owner) create = g.owned.length >= g.max ? `<p class="mi-muted">${esc(T('tm_limit'))}</p>` : X.newOpen
+            ? `<form class="chk-form" id="mi-chk-t-new"><label>${esc(T('tm_new_name'))}<input type="text" name="name" maxlength="60" required autocomplete="off"></label><button type="submit" class="mi-btn" data-act="chk-t-new-do"${X.busy ? ' disabled' : ''}>${esc(T('tm_new_do'))}</button></form>`
+            : `<button type="button" class="mi-btn" data-act="chk-t-new">${esc(T('tm_new'))}</button>`;
+        else create = `<div class="chk-info"><b>${esc(T('tm_need_h'))}</b><span>${esc(T('tm_need_p'))}</span><button type="button" class="mi-btn" data-act="um-try" data-svc="checador">${esc(T('tm_need_btn'))}</button></div>`;
+        const ownBlock = g.owner || g.owned.length ? `<section class="mi-card"><h2>${esc(T('tm_owned_h'))}</h2>${own ? `<ul class="chkt-list">${own}</ul>` : `<p class="mi-muted">${esc(T('tm_none_owned'))}</p>`}${create}</section>` : `<section class="mi-card"><h2>${esc(T('tm_owned_h'))}</h2>${create}</section>`;
+        const memBlock = mem ? `<section class="mi-card"><h2>${esc(T('tm_member_h'))}</h2><ul class="chkt-list">${mem}</ul></section>` : '';
+        const joinBlock = `<button type="button" class="mi-btn ghost block" data-act="chk-t-join">${esc(T('tm_join'))}</button>`;
+        void c;
+        return `${parts.join('')}${ownBlock}${memBlock}${joinBlock}<p class="mi-muted chk-small">${esc(T('tm_legal'))}</p>`;
+    }
+
+    // ---------------- DUEÑO ----------------
+    const kpi = (n, l, cls) => `<div class="chk-kpi ${cls || ''}"><b>${esc(n)}</b><span>${esc(l)}</span></div>`;
+    function todayHtml() {
+        const b = X.board; if (!b) return `<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
+        const s = b.summary;
+        const rows = b.members.map((m) => {
+            const st = { in: ['tm_st_in', 'chk-good'], break: ['tm_st_break', 'chk-info'], out: ['tm_st_out', ''], none: ['tm_st_none', ''], forgot: ['tm_st_forgot', 'chk-warn'] }[m.status];
+            const where = m.inside === true ? `<span class="chk-chip chk-good">${esc(T('tm_inside'))}</span>` : m.inside === false ? `<span class="chk-chip chk-bad">${esc(T('tm_outside'))}</span>` : (m.status === 'in' || m.status === 'break' || m.status === 'out') && m.noLoc ? `<span class="chk-chip">${esc(T('tm_noloc'))}</span>` : '';
+            const since = (m.status === 'in' || m.status === 'break') && m.inTime ? ` · ${esc(T('tm_since', { t: clock(Number(m.inTime.slice(0, 2)) * 60 + Number(m.inTime.slice(3))) }))}` : '';
+            return `<li class="chkt-row"><div><b>${esc(m.label)}</b><span class="mi-muted">${m.workedMin ? esc(T('tm_worked_today', { t: min(m.workedMin) })) : ''}${since}</span><span><span class="chk-chip ${st[1]}">${esc(T(st[0]))}</span>${m.lateMin ? ` <span class="chk-chip chk-warn">${esc(T('tm_late', { n: m.lateMin }))}</span>` : ''} ${where}</span></div><button type="button" class="mi-btn small ghost" data-act="chk-t-person" data-id="${m.memberId}">${esc(T('tm_open'))}</button></li>`;
+        }).join('');
+        return `<h3>${esc(T('tm_today_h'))}</h3>${s.in + s.break + s.out + s.none + s.forgot ? `<p class="mi-muted">${esc(T('tm_summary', { a: s.in, b: s.break, c: s.out, d: s.none + s.forgot }))}</p>` : ''}${rows ? `<ul class="chkt-list">${rows}</ul>` : `<p class="mi-muted">${esc(T('tm_nobody'))}</p>`}${b.pending ? `<p class="mi-muted chk-small">${esc(T('tm_pend_line', { n: b.pending }))}</p>` : ''}`;
+    }
+    function periodLabel(p) { return p.from === p.to ? dayText(p.from) : `${dayText(p.from)} – ${dayText(p.to)}`; }
+    function hoursHtml() {
+        const seg = `<div class="chk-seg" role="tablist">${[['week', 'tm_per_week'], ['fort', 'tm_per_fort'], ['month', 'tm_per_month']].map(([k, tk]) => `<button type="button" role="tab" aria-selected="${X.period === k}" data-act="chk-t-period" data-period="${k}">${esc(T(tk))}</button>`).join('')}</div>`;
+        const p = periodOf(X.period, X.off, todayLocal());
+        const nav = `<div class="chkt-pnav"><button type="button" class="mi-btn small ghost" data-act="chk-t-prev" aria-label="‹">‹</button><b>${esc(periodLabel(p))}</b><button type="button" class="mi-btn small ghost" data-act="chk-t-next"${X.off === 0 ? ' disabled' : ''} aria-label="›">›</button></div>`;
+        const r = X.report;
+        if (!r) return `${seg}${nav}<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
+        const rows = r.members.map((m) => `<li class="chkt-hrow"><div class="chkt-hhead"><b>${esc(nameOf(m))}</b>${m.state !== 'active' ? `<span class="chk-chip">${esc(T(m.state === 'left' ? 'tm_state_left' : 'tm_state_removed'))}</span>` : ''}<button type="button" class="chk-link" data-act="chk-t-person" data-id="${m.memberId}">${esc(T('tm_open'))}</button></div>
+            <div class="chk-kpis">${kpi(min(m.workedMin), T('tm_k_worked'))}${kpi(min(m.extraDayMin), T('tm_k_xday'), m.extraDayMin > 0 ? 'chk-good' : '')}${kpi(min(m.extraWeekMin), T('tm_k_xweek'), m.extraWeekMin > 0 ? 'chk-good' : '')}${kpi(String(m.lateCount), T('tm_k_late'))}${kpi(String(m.absentCount), T('tm_k_abs'))}${kpi(String(m.outsideCount), T('tm_k_out'))}</div></li>`).join('');
+        const tot = `<div class="chkt-total"><b>${esc(T('tm_total'))}</b><div class="chk-kpis">${kpi(min(r.total.workedMin), T('tm_k_worked'))}${kpi(min(r.total.extraDayMin), T('tm_k_xday'))}${kpi(min(r.total.extraWeekMin), T('tm_k_xweek'))}</div></div>`;
+        return `${seg}${nav}${rows ? `<ul class="chkt-list">${rows}</ul>${tot}<p class="mi-muted chk-small">${esc(T('tm_xnote'))}</p><button type="button" class="mi-btn ghost block" data-act="chk-t-csv">${esc(T('tm_csv'))}</button>` : `<p class="mi-muted">${esc(T('tm_nohours'))}</p>`}`;
+    }
+    function detailHtml() {
+        const d = X.detail; const name = X.detailMember ? nameOf(X.detailMember) : '';
+        const back = `<button type="button" class="chk-link" data-act="chk-t-back">${esc(T('tm_back_in'))}</button>`;
+        if (!d) return `${back}<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
+        const t = d.total;
+        const rows = d.days.map((r) => `<li class="chkt-row"><div><b>${esc(dayText(r.date))}</b><span class="mi-muted">${esc(r.inTime ? `${clock(Number(r.inTime.slice(0, 2)) * 60 + Number(r.inTime.slice(3)))}${r.outTime ? ` – ${clock(Number(r.outTime.slice(0, 2)) * 60 + Number(r.outTime.slice(3)))}` : ''}` : '')} · ${esc(min(r.workedMin))}</span><span>${r.extraMin ? `<span class="chk-chip chk-good">+${esc(min(r.extraMin))}</span> ` : ''}${r.lateMin ? `<span class="chk-chip chk-warn">${esc(T('tm_late', { n: r.lateMin }))}</span> ` : ''}${r.outside ? `<span class="chk-chip chk-bad">${esc(T('tm_outside'))}</span>` : r.noLoc ? `<span class="chk-chip">${esc(T('tm_noloc'))}</span>` : ''}</span></div><button type="button" class="chk-link" data-act="chk-t-where" data-date="${esc(r.date)}">${esc(T('tm_where'))}</button></li>`).join('');
+        let where = '';
+        if (X.where) {
+            const pts = X.where.points.filter((p) => p.geo); const dtxt = dayText(X.whereDate);
+            where = `<section class="mi-card"><h3>${esc(T('tm_where'))} · ${esc(dtxt)}</h3>${pts.length ? `<ol class="chk-where-list">${pts.map((p) => `<li>${esc(T(`tm_kind_${p.kind}`))} · ${esc(clock(Number(p.time.slice(0, 2)) * 60 + Number(p.time.slice(3))))} · <span class="chk-chip ${p.inside === false ? 'chk-bad' : 'chk-good'}">${esc(p.inside === false ? T('tm_outside') : p.inside === true ? T('tm_inside') : T('tm_noloc'))}</span> <a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(p.geo.lat)}&mlon=${encodeURIComponent(p.geo.lng)}#map=18/${encodeURIComponent(p.geo.lat)}/${encodeURIComponent(p.geo.lng)}" target="_blank" rel="noopener">${esc(T('tm_map'))}</a></li>`).join('')}</ol>` : `<p class="mi-muted">${esc(T('tm_where_none'))}</p>`}</section>`;
+        }
+        return `${back}<h3>${esc(T('tm_detail_days', { name }))}</h3><p class="mi-muted">${esc(periodLabel({ from: d.from, to: d.to }))}</p><div class="chk-kpis">${kpi(min(t.workedMin), T('tm_k_worked'))}${kpi(min(t.extraDayMin), T('tm_k_xday'), t.extraDayMin > 0 ? 'chk-good' : '')}${kpi(min(t.extraWeekMin), T('tm_k_xweek'), t.extraWeekMin > 0 ? 'chk-good' : '')}${kpi(String(t.lateCount), T('tm_k_late'))}${kpi(String(t.absentCount), T('tm_k_abs'))}${kpi(String(t.outsideCount), T('tm_k_out'))}</div>${rows ? `<ul class="chkt-list">${rows}</ul>` : `<p class="mi-muted">${esc(T('tm_no_days'))}</p>`}${where}`;
+    }
+    function peopleHtml() {
+        const c = X.cfg; if (!c) return `<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
+        let inv = '';
+        if (X.invite) {
+            const msg = T('tm_share_msg', { g: c.group.name, code: X.invite.code });
+            inv = `<section class="mi-card chkt-code-card"><h3>${esc(T('tm_inv_code_h', { label: X.invite.label }))}</h3><p class="chkt-code" aria-live="polite">${esc(X.invite.code)}</p><p class="mi-muted">${esc(T('tm_inv_code_p'))}</p>
+                <div class="chkt-btns"><button type="button" class="mi-btn small" data-act="chk-t-inv-copy">${esc(T('tm_copy'))}</button>${typeof navigator !== 'undefined' && navigator.share ? `<button type="button" class="mi-btn small ghost" data-act="chk-t-inv-share" data-msg="${esc(msg)}">${esc(T('tm_share'))}</button>` : ''}<button type="button" class="mi-btn small ghost" data-act="chk-t-inv-close">${esc(T('tm_inv_close'))}</button></div></section>`;
+        }
+        const form = `<form class="chk-form" id="mi-chk-t-inv"><label>${esc(T('tm_inv_label'))}<input type="text" name="label" maxlength="40" required autocomplete="off"></label><button type="submit" class="mi-btn" data-act="chk-t-inv-do"${X.busy ? ' disabled' : ''}>${esc(T('tm_inv_do'))}</button></form>`;
+        const pend = c.invites.length ? `<h4>${esc(T('tm_pend_h'))}</h4><ul class="chkt-list">${c.invites.map((i) => `<li class="chkt-row"><div><b>${esc(i.label)}</b><span class="mi-muted">${esc(T('tm_expires', { d: new Date(i.expiresAt).toLocaleDateString(loc(), { day: 'numeric', month: 'short' }) }))}</span></div><button type="button" class="chk-link" data-act="chk-t-revoke" data-id="${i.id}">${esc(T('tm_revoke'))}</button></li>`).join('')}</ul>` : '';
+        const mem = c.members.length ? `<ul class="chkt-list">${c.members.map((m) => {
+            const gone = m.state !== 'active';
+            const act = gone ? `<span class="chk-chip">${esc(T(m.state === 'left' ? 'tm_state_left' : 'tm_state_removed'))}</span>`
+                : X.confirm === `rm:${m.id}` ? `<span>${esc(T('tm_remove_ask', { name: m.label }))}</span> <button type="button" class="chk-link" data-act="chk-t-remove-yes" data-id="${m.id}">${esc(T('tm_remove_yes'))}</button> <button type="button" class="chk-link" data-act="chk-t-remove-no">${esc(T('tm_no'))}</button>`
+                    : `<button type="button" class="chk-link" data-act="chk-t-rename" data-id="${m.id}">${esc(T('tm_rename'))}</button> <button type="button" class="chk-link" data-act="chk-t-remove" data-id="${m.id}">${esc(T('tm_remove'))}</button>`;
+            const ren = X.rename === m.id ? `<form class="chk-form" id="mi-chk-t-rel" data-id="${m.id}"><label>${esc(T('tm_inv_label'))}<input type="text" name="label" maxlength="40" value="${esc(m.label)}" required></label><button type="submit" class="mi-btn small" data-act="chk-t-rel-do">${esc(T('tm_save'))}</button></form>` : '';
+            return `<li class="chkt-row"><div><b>${esc(nameOf(m))}</b></div><div>${act}</div></li>${ren ? `<li>${ren}</li>` : ''}`;
+        }).join('')}</ul>` : `<p class="mi-muted">${esc(T('tm_nomembers'))}</p>`;
+        return `<h3>${esc(T('tm_inv_h'))}</h3>${msgHtml()}${inv}${form}${pend}<h3>${esc(T('tm_members_h'))}</h3>${mem}`;
+    }
+    const hoursSelect = (name, value, label) => `<select name="${name}" aria-label="${esc(label)}">${(HOURS.includes(value) ? HOURS : [...HOURS, value].sort((a, b) => a - b)).map((m) => `<option value="${m}"${m === value ? ' selected' : ''}>${esc(m === 0 ? T('tm_rest') : min(m))}</option>`).join('')}</select>`;
+    const startSelect = (name, value, label) => `<select name="${name}" aria-label="${esc(label)}">${(STARTS.includes(value) ? STARTS : [...STARTS, value].sort((a, b) => a - b)).map((m) => `<option value="${m}"${m === value ? ' selected' : ''}>${esc(clock(m))}</option>`).join('')}</select>`;
+    function rulesHtml() {
+        const c = X.cfg; if (!c) return `<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
+        const s = c.schedule;
+        const general = `<form class="chk-form" id="mi-chk-t-rules"><label>${esc(T('tm_name'))}<input type="text" name="name" maxlength="60" required value="${esc(c.group.name)}" autocomplete="off"></label><label>${esc(T('tm_tol'))}<input type="number" name="tol" min="0" max="60" step="1" inputmode="numeric" value="${c.group.tolMin}" required></label><p class="mi-muted chk-small">${esc(T('tm_tol_hint'))}</p><button type="submit" class="mi-btn" data-act="chk-t-rules-do"${X.busy ? ' disabled' : ''}>${esc(T('tm_save'))}</button></form>`;
+        const days = [0, 1, 2, 3, 4, 5, 6].map((i) => `<div class="chkt-srow"><b>${esc(T(`tm_d${i}`))}</b><label>${esc(T('tm_start'))}${startSelect(`s${i}`, s.starts[i], `${T(`tm_d${i}`)} · ${T('tm_start')}`)}</label><label>${esc(T('tm_hours'))}${hoursSelect(`m${i}`, s.minutes[i], `${T(`tm_d${i}`)} · ${T('tm_hours')}`)}</label></div>`).join('');
+        const sched = `<form class="chk-form" id="mi-chk-t-sched"><button type="button" class="chk-link" data-act="chk-t-fill">${esc(T('tm_fill'))}</button>${days}<button type="submit" class="mi-btn" data-act="chk-t-sched-do"${X.busy ? ' disabled' : ''}>${esc(T('tm_sched_save'))}</button></form>`;
+        const places = c.places.map((p) => `<li class="chkt-row"><div><b>${esc(p.name)}</b> · <span class="mi-muted">${esc(T('tm_m', { m: p.radiusM }))}</span></div><div>${X.confirm === `pl:${p.id}` ? `<button type="button" class="chk-link" data-act="chk-t-place-del-yes" data-id="${p.id}">${esc(T('tm_remove_yes'))}</button> <button type="button" class="chk-link" data-act="chk-t-place-del-no">${esc(T('tm_no'))}</button>` : `<button type="button" class="chk-link" data-act="chk-t-place-del" data-id="${p.id}">${esc(T('tm_remove'))}</button>`}</div></li>`).join('');
+        const addPlace = c.places.length >= c.limits.maxPlaces ? '' : `<form class="chk-form" id="mi-chk-t-place"><label>${esc(T('tm_place_name'))}<input type="text" name="name" maxlength="60" required autocomplete="off"></label><label>${esc(T('tm_place_radius'))}<select name="radius">${RADIUS.map((r) => `<option value="${r}"${r === 200 ? ' selected' : ''}>${esc(T('tm_m', { m: r }))}</option>`).join('')}</select></label><button type="submit" class="mi-btn" data-act="chk-t-place-do"${X.placeBusy ? ' disabled' : ''}>${esc(T('tm_place_add'))}</button><p class="mi-muted chk-small">${esc(T('tm_place_note'))}</p></form>`;
+        const del = X.confirm === 'del' ? `<p>${esc(T('tm_del_ask', { name: c.group.name }))}</p><button type="button" class="mi-btn danger" data-act="chk-t-del-yes">${esc(T('tm_del_yes'))}</button> <button type="button" class="mi-btn ghost" data-act="chk-t-del-no">${esc(T('tm_no'))}</button>` : `<button type="button" class="mi-btn danger ghost block" data-act="chk-t-del">${esc(T('tm_del_btn'))}</button>`;
+        return `${msgHtml()}<h3>${esc(T('tm_rules_h'))}</h3>${general}<h3>${esc(T('tm_sched_h'))}</h3><p class="mi-muted">${esc(T('tm_sched_p'))}</p>${sched}<h3>${esc(T('tm_places_h'))}</h3><p class="mi-muted">${esc(T('tm_places_p'))}</p>${places ? `<ul class="chkt-list">${places}</ul>` : `<p class="mi-muted">${esc(T('tm_place_none'))}</p>`}${addPlace}<h3>${esc(T('tm_del_h'))}</h3>${del}`;
+    }
+    function ownerHtml() {
+        const g = group(); const title = g ? g.name : (X.cfg ? X.cfg.group.name : '');
+        const back = `<button type="button" class="chk-link" data-act="chk-t-home">${esc(T('tm_back'))}</button>`;
+        let body = '';
+        if (X.detail !== null || X.detailMember) body = detailHtml();
+        else if (X.otab === 'today') body = todayHtml(); else if (X.otab === 'hours') body = hoursHtml(); else if (X.otab === 'people') body = peopleHtml(); else body = rulesHtml();
+        return `${back}<h2 class="chkt-title">${esc(title)}</h2>${X.otab !== 'rules' && X.otab !== 'people' ? msgHtml() : ''}${body}<p class="mi-muted chk-small">${esc(T('tm_legal'))}</p>`;
+    }
+
+    // ---------------- INTEGRANTE ----------------
+    function memberHtml() { return `<button type="button" class="chk-link" data-act="chk-t-home">${esc(T('tm_back'))}</button><h2 class="chkt-title">${esc(((S.me.chkt.member || []).find((m) => m.id === X.gid) || {}).name || '')}</h2><div id="chk-host"></div>`; }
+    function memberExt() {
+        const P = window.ChkPersonal; const M = { rules: null, vis: null };
+        const gname = () => ((S.me.chkt.member || []).find((m) => m.id === X.gid) || {}).name || '';
+        const base = P.make({ team: true, gname });
+        const owns = (tab) => tab === 'stats' || tab === 'time';
+        async function load(tab, c) {
+            if (tab === 'stats') return base.load(tab, c);
+            const today = c.localDate(); const from = c.addDays(today, -13);
+            const [r, v] = await Promise.all([c.call('GET', `/rules?lang=${c.L()}`), c.call('GET', `/visible?tz=${c.tzNow()}&from=${from}&to=${today}&lang=${c.L()}`)]);
+            if (r.status === 200) M.rules = r.json; if (v.status === 200) M.vis = v.json;
+            return undefined;
+        }
+        const kp = (c, n, l, cls) => `<div class="chk-kpi ${cls || ''}"><b>${c.esc(n)}</b><span>${c.esc(l)}</span></div>`;
+        function groupHtml(c) {
+            const ct = c.T; const r = M.rules; const v = M.vis; const e = c.esc; if (!r) return `<p class="chk-muted">${e(ct('loading'))}</p>`;
+            const sched = r.schedule.defined ? `<ul class="chk-reqs">${r.schedule.minutes.map((m, i) => `<li class="chk-req"><div><b>${e(T(`tm_d${i}`))}</b></div><div>${m ? e(`${clock(r.schedule.starts[i])} · ${c.minText(m)}`) : e(T('tm_rest'))}</div></li>`).join('')}</ul>` : `<p class="chk-muted">${e(ct('tmNoSched', { g: r.group.name }))}</p>`;
+            const places = r.places.length ? `<ul class="chk-reqs">${r.places.map((p) => `<li class="chk-req"><div><b>${e(p.name)}</b></div><div>${e(T('tm_m', { m: p.radiusM }))}</div></li>`).join('')}</ul>` : `<p class="chk-muted">${e(ct('tmNoPlaces'))}</p>`;
+            let vis = '';
+            if (v) {
+                const t = v.total;
+                vis = `<h3>${e(ct('tmVisH'))}</h3><p class="chk-muted">${e(ct('tmVisP', { label: r.label || '—' }))}</p><div class="chk-kpis">${kp(c, c.minText(t.workedMin), T('tm_k_worked'))}${kp(c, c.minText(t.extraDayMin), T('tm_k_xday'), t.extraDayMin > 0 ? 'chk-good' : '')}${kp(c, c.minText(t.extraWeekMin), T('tm_k_xweek'), t.extraWeekMin > 0 ? 'chk-good' : '')}${kp(c, String(t.lateCount), T('tm_k_late'))}${kp(c, String(t.absentCount), T('tm_k_abs'))}</div>
+                    <h4>${e(ct('tmVisPunches'))}</h4>${v.punches.length ? `<ul class="chk-reqs">${v.punches.slice(-12).reverse().map((p) => `<li class="chk-req"><div>${e(dayText(p.localDate))} · ${e(clock(Number(p.time.slice(0, 2)) * 60 + Number(p.time.slice(3))))}</div><div>${e(T(`tm_kind_${p.kind}`))} · ${e(p.inside === true ? T('tm_inside') : p.inside === false ? T('tm_outside') : T('tm_noloc'))}</div></li>`).join('')}</ul>` : `<p class="chk-muted">${e(T('tm_no_days'))}</p>`}`;
+            }
+            const leave = X.leaveAsk ? `<p>${e(ct('tmLeaveAsk', { g: r.group.name }))}</p><p class="chk-muted chk-small">${e(ct('tmLeaveNote'))}</p><button type="button" class="chk-btn chk-danger" data-a="p:t-leave-yes" data-act="chk-t-leave-yes">${e(ct('tmLeaveYes'))}</button> <button type="button" class="chk-btn" data-a="p:t-leave-no" data-act="chk-t-leave-no">${e(T('tm_no'))}</button>`
+                : `<button type="button" class="chk-btn" data-a="p:t-leave" data-act="chk-t-leave">${e(ct('tmLeave'))}</button>`;
+            return `<h3>${e(ct('tmRulesH', { g: r.group.name }))}</h3><p class="chk-muted">${e(ct('tmTol', { n: r.tolMin }))}</p>${sched}<h4>${e(ct('tmPlacesH'))}</h4>${places}${vis}<h3>${e(ct('tmLeave'))}</h3>${leave}<p class="chk-muted chk-small">${e(ct('tmLegal'))}</p>`;
+        }
+        const html = (tab, c) => (tab === 'stats' ? base.html(tab, c) : groupHtml(c));
+        async function click(a, el, c) {
+            if (a === 't-leave') { X.leaveAsk = true; c.draw(); return undefined; }
+            if (a === 't-leave-no') { X.leaveAsk = false; c.draw(); return undefined; }
+            if (a === 't-leave-yes') {
+                const r = await c.call('POST', '/leave', { lang: c.L() });
+                if (r.status === 200) { const left = X.gid; X.leaveAsk = false; H.toast(T('tmLeft')); goHome(); purgeLocal(left); await H.reloadMe(); X.groups = null; loadGroups().then(() => H.render()); H.render(); } else c.S.notice = { kind: 'bad', text: c.errText(r) };
+                c.draw(); return undefined;
+            }
+            return base.click(a, el, c);
+        }
+        const submit = (a, f, c) => base.submit(a, f, c);
+        // el encabezado de «Checar» con el horario DEL GRUPO
+        function punchHead(c) {
+            const st = c.S.st; const ct = c.T; const g = gname(); const parts = [];
+            if (st.paused) parts.push(`<div class="chk-notice chk-warn" role="status">${c.ICONS.warn}<span>${c.esc(ct('tmPaused'))}</span></div>`);
+            if (st.forgot) parts.push(`<div class="chk-notice chk-warn" role="status">${c.ICONS.warn}<span>${c.esc(ct('pForgot'))}</span></div>`);
+            if (!st.jornadaDefined) parts.push(`<p class="chk-muted">${c.esc(ct('tmNoSched', { g }))}</p>`);
+            else if (st.targetMin > 0) parts.push(`<p class="chk-shift">${c.esc(ct('tmToday', { g, t: `${clock(st.startMin)} · ${c.minText(st.targetMin)}` }))}</p>${st.lateMin ? `<p class="chk-muted">${c.esc(T('tm_late', { n: st.lateMin }))}</p>` : ''}`);
+            else parts.push(`<p class="chk-shift">${c.esc(ct('tmRest', { g }))}</p><p class="chk-muted">${c.esc(ct('tmRestText'))}</p>`);
+            if (st.jornadaDefined && st.extraMin > 0) parts.push(`<p class="chk-state chk-extra">${c.esc(ct('pExtraToday', { t: c.minText(st.extraMin) }))}</p>`);
+            return parts.join('');
+        }
+        const punchFoot = (c) => `<p class="chk-muted chk-small">${c.esc(c.T('tmLegal'))}</p>`;
+        return { owns, load, html, click, submit, punchHead, punchFoot };
+    }
+    function mountMember(host) {
+        if (!window.ChkMine || !window.ChkPersonal) return;
+        const gid = X.gid;
+        if (X.mctl && X.mgid !== gid) { X.mctl.destroy(); X.mctl = null; }
+        if (X.mctl) { X.mctl.attach(host); return; }
+        X.mgid = gid;
+        const phone = String((H.person() && H.person().phone) || '').replace(/\D/g, '');
+        const P = window.ChkPersonal;
+        X.mctl = window.ChkMine.mount(host, {
+            lang: () => lang(), scope: `${phone}.team.${gid}`, ownNav: false, helpActs: true, noOpenPing: true, toast: (m) => H.toast(m), texts: { es: { ...P.TEXTS.es, ...TEXTS.es, privacy: TEXTS.es.tmPrivacy, privacyBody: TEXTS.es.tmPrivacyBody, tabTime: TEXTS.es.tmTabGroup }, en: { ...P.TEXTS.en, ...TEXTS.en, privacy: TEXTS.en.tmPrivacy, privacyBody: TEXTS.en.tmPrivacyBody, tabTime: TEXTS.en.tmTabGroup } },
+            tabs: [['punch', 'tabPunch', 'punch'], ['days', 'tabDays', 'days'], ['stats', 'tabStats', 'stats'], ['time', 'tmTabGroup', 'time']], rangeOf: P.rangeOf, ext: memberExt(), afterDraw: () => H.syncNav && H.syncNav(),
+            api: async (method, sub, body) => { try { const json = await H.api(method, `/chkt/g/${gid}${sub}`, body); return { status: 200, json }; } catch (e) { return { status: e && e.status ? e.status : 0, json: e || {}, net: !!(e && e.code === 'OFFLINE') }; } },
+        });
+    }
+
+    // ---------------- la pantalla ----------------
+    function view() {
+        if (X.screen === 'member') return memberHtml();
+        return `<div class="chk chkt">${X.screen === 'owner' ? ownerHtml() : homeHtml()}</div>`;
+    }
+    function afterRender() {
+        if (X.screen === 'member') { const host = document.getElementById('chk-host'); if (host) mountMember(host); return; }
+        if (X.screen === 'home' && !X.groups && !X.loading && !X.err) loadGroups().then(() => H.render()); // la lista de grupos se pide al entrar (una vez)
+    }
+    function tabs() {
+        const IC = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+        if (X.screen === 'owner') return [['today', 'tm_nav_today', IC('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.5l3 1.8M9 3h6"/>')], ['hours', 'tm_nav_hours', IC('<path d="M5 20V10M12 20V4M19 20v-7"/>')], ['people', 'tm_nav_people', IC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>')], ['rules', 'tm_nav_rules', IC('<path d="M4 6h16M4 12h16M4 18h10"/>')]];
+        if (X.screen === 'member') return [['punch', 'tm_nav_punch', IC('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.5l3 1.8M9 3h6"/>')], ['days', 'tm_nav_days', IC('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>')], ['stats', 'tm_nav_stats', IC('<path d="M5 20V10M12 20V4M19 20v-7"/>')], ['time', 'tm_nav_group', IC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>')]];
+        return [['home', 'tm_nav_home', IC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>')]];
+    }
+    const curTab = () => (X.screen === 'owner' ? X.otab : X.screen === 'member' ? (X.mctl ? X.mctl.tab() : 'punch') : 'home');
+    // la barra de abajo en modo integrante la dibuja mi-chk.js con las cuatro de siempre (Checar · Mis checadas · Análisis · Mi grupo)
+    const isMember = () => X.screen === 'member';
+    const memberCtl = () => X.mctl;
+
+    // ---------------- clics ----------------
+    async function click(act, el) {
+        if (act === 'chk-t-home') { goHome(); H.render(); await loadGroups(); H.render(); return; }
+        if (act === 'chk-t-retry') { await loadGroups(); H.render(); return; }
+        if (act === 'chk-t-download') { download(); return; }
+        if (act === 'chk-t-data-ask') { S.modal = { type: 'chk-t-data' }; H.render(); return; }
+        if (act === 'chk-t-card-join') { S.modal = { type: 'chk-join', step: 'code' }; H.render(); return; }
+        if (act === 'chk-t-card-open') { goMember(Number(el.dataset.id)); H.openTeam(); return; }
+        if (act === 'chk-t-new') { X.newOpen = true; H.render(); return; }
+        if (act === 'chk-t-join') { S.modal = { type: 'chk-join', step: 'code' }; H.render(); return; }
+        if (act === 'chk-t-group') {
+            const id = Number(el.dataset.id); X.gid = id; X.msg = null; X.detail = null; X.detailMember = null; X.where = null; X.invite = null; X.confirm = ''; X.cfg = null; X.board = null; X.report = null; X.leaveAsk = false;
+            X.screen = el.dataset.kind === 'owner' ? 'owner' : 'member'; X.otab = 'today';
+            H.render(); if (X.screen === 'owner') { await loadOwner(); H.render(); }
+            return;
+        }
+        if (act === 'chk-t-owner-tab') { X.otab = el.dataset.tab; X.detail = null; X.detailMember = null; X.where = null; X.msg = null; X.confirm = ''; X.rename = 0; H.render(); await loadOwner(); H.render(); return; } // lo que ya se cargó se queda a la vista mientras se refresca (sin «Cargando…» al cambiar de pestaña)
+        if (act === 'chk-t-period') { X.period = el.dataset.period; X.off = 0; X.report = null; H.render(); await loadOwner(); H.render(); return; }
+        if (act === 'chk-t-prev' || act === 'chk-t-next') { X.off = Math.max(0, X.off + (act === 'chk-t-prev' ? 1 : -1)); X.report = null; H.render(); await loadOwner(); H.render(); return; }
+        if (act === 'chk-t-csv') {
+            await run(async () => {
+                const p = periodOf(X.period, X.off, todayLocal());
+                const res = await H.rawGet(`/chkt/groups/${X.gid}/report.csv?from=${p.from}&to=${p.to}&tz=${tzNow()}&lang=${lang()}`);
+                if (!res.ok) { const d = await res.json().catch(() => ({})); throw { code: d.code || 'ERROR', status: res.status, message: d.message }; }
+                const blob = await res.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${lang() === 'en' ? 'team-hours' : 'horas-equipo'}-${p.from}-${p.to}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                say('ok', T('tm_csv_done'));
+            });
+            return;
+        }
+        if (act === 'chk-t-person') {
+            const id = Number(el.dataset.id); const rows = (X.report && X.report.members) || (X.board && X.board.members) || [];
+            const r = rows.find((m) => (m.memberId || m.id) === id) || {};
+            X.detailMember = { id, label: r.label, anonymized: r.anonymized }; X.detail = null; X.where = null;
+            const p = X.otab === 'hours' ? periodOf(X.period, X.off, todayLocal()) : { from: addDays(todayLocal(), -6), to: todayLocal() };
+            H.render();
+            try { X.detail = await call('GET', `/groups/${X.gid}/members/${id}/days?from=${p.from}&to=${p.to}&tz=${tzNow()}&lang=${lang()}`); X.detailMember = { ...X.detailMember, label: X.detail.member.label, anonymized: X.detail.member.anonymized }; } catch (e) { if (!H.fail(e, true)) X.err = true; }
+            H.render(); return;
+        }
+        if (act === 'chk-t-back') { X.detail = null; X.detailMember = null; X.where = null; H.render(); return; }
+        if (act === 'chk-t-where') {
+            const date = el.dataset.date; X.whereDate = date;
+            try { X.where = await call('GET', `/groups/${X.gid}/members/${X.detailMember.id}/where?date=${date}&lang=${lang()}`); } catch (e) { if (!H.fail(e, true)) say('bad', E(e)); }
+            H.render(); return;
+        }
+        if (act === 'chk-t-inv-copy') { try { await navigator.clipboard.writeText(X.invite.code); H.toast(T('tm_copied')); } catch { H.toast(X.invite.code); } return; }
+        if (act === 'chk-t-inv-share') { try { await navigator.share({ text: el.dataset.msg }); } catch { /* canceló */ } return; }
+        if (act === 'chk-t-inv-close') { X.invite = null; H.render(); return; }
+        if (act === 'chk-t-revoke') { await run(async () => { await call('DELETE', `/groups/${X.gid}/invites/${el.dataset.id}`, { lang: lang() }); say('ok', T('tm_revoked')); await loadOwner(); }); return; }
+        if (act === 'chk-t-remove') { X.confirm = `rm:${el.dataset.id}`; H.render(); return; }
+        if (act === 'chk-t-remove-no') { X.confirm = ''; H.render(); return; }
+        if (act === 'chk-t-remove-yes') { await run(async () => { X.confirm = ''; await call('DELETE', `/groups/${X.gid}/members/${el.dataset.id}`, { lang: lang() }); say('ok', T('tm_removed')); await loadOwner(); await loadGroups(); }); return; }
+        if (act === 'chk-t-rename') { X.rename = Number(el.dataset.id); H.render(); return; }
+        if (act === 'chk-t-fill') { const f = el.closest('form'); [0, 1, 2, 3, 4, 5, 6].forEach((i) => { f.elements[`m${i}`].value = String(i < 5 ? 480 : 0); }); return; }
+        if (act === 'chk-t-place-del') { X.confirm = `pl:${el.dataset.id}`; H.render(); return; }
+        if (act === 'chk-t-place-del-no') { X.confirm = ''; H.render(); return; }
+        if (act === 'chk-t-place-del-yes') { await run(async () => { X.confirm = ''; await call('DELETE', `/groups/${X.gid}/places/${el.dataset.id}`, { lang: lang() }); await loadOwner(); }); return; }
+        if (act === 'chk-t-del') { X.confirm = 'del'; H.render(); return; }
+        if (act === 'chk-t-del-no') { X.confirm = ''; H.render(); return; }
+        if (act === 'chk-t-del-yes') { await run(async () => { X.confirm = ''; await call('DELETE', `/groups/${X.gid}`, { lang: lang() }); goHome(); await H.reloadMe(); await loadGroups(); }); return; }
+        if (act === 'chk-t-modal-back') { S.modal = { type: 'chk-join', step: 'code' }; H.render(); }
+    }
+    // ---------------- envíos ----------------
+    async function submit(form) {
+        const id = form.id; const f = form.elements;
+        if (id === 'mi-chk-t-data-form') { submitData(); return; }
+        if (id === 'mi-chk-t-new') { await run(async () => { const r = await call('POST', '/groups', { name: f.name.value, lang: lang() }); X.newOpen = false; say('ok', T('tm_group_created')); await H.reloadMe(); await loadGroups(); void r; }); return; }
+        if (id === 'mi-chk-t-inv') { await run(async () => { const label = f.label.value; const r = await call('POST', `/groups/${X.gid}/invites`, { label, lang: lang() }); X.invite = { code: r.code, label }; await loadOwner(); }); return; }
+        if (id === 'mi-chk-t-rel') { await run(async () => { await call('PUT', `/groups/${X.gid}/members/${form.dataset.id}`, { label: f.label.value, lang: lang() }); X.rename = 0; say('ok', T('tm_saved')); await loadOwner(); }); return; }
+        if (id === 'mi-chk-t-rules') { await run(async () => { await call('PUT', `/groups/${X.gid}`, { name: f.name.value, tolMin: Number(f.tol.value), lang: lang() }); say('ok', T('tm_saved')); await loadOwner(); await loadGroups(); }); return; }
+        if (id === 'mi-chk-t-sched') {
+            await run(async () => { const days = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ startMin: Number(f[`s${i}`].value), minutes: Number(f[`m${i}`].value) })); await call('PUT', `/groups/${X.gid}/schedule`, { days, lang: lang() }); say('ok', T('tm_saved')); await loadOwner(); });
+            return;
+        }
+        if (id === 'mi-chk-t-place') {
+            const name = String(f.name.value || '').trim(); const radiusM = Number(f.radius.value); if (!name || X.placeBusy) return;
+            X.placeBusy = true; H.render();
+            const pos = await new Promise((resolve) => { if (!navigator.geolocation) return resolve(null); navigator.geolocation.getCurrentPosition((p) => resolve(p.coords), () => resolve(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }); });
+            X.placeBusy = false;
+            if (!pos) { say('warn', T('tm_place_nogeo')); H.render(); return; }
+            await run(async () => { await call('POST', `/groups/${X.gid}/places`, { name, radiusM, lat: pos.latitude, lng: pos.longitude, lang: lang() }); say('ok', T('tm_saved')); await loadOwner(); });
+            return;
+        }
+        if (id === 'mi-chk-t-code') { // unirse, paso 1: el código → lo que va a aceptar
+            const code = String(f.code.value || '').trim(); const errEl = document.getElementById('mi-chk-t-err'); if (errEl) errEl.hidden = true;
+            try { const pv = await call('POST', '/join/preview', { code, lang: lang() }); S.modal = { type: 'chk-join', step: 'consent', code, pv }; H.render(); } catch (e) { if (H.fail(e, true)) return; if (errEl) { errEl.textContent = E(e); errEl.hidden = false; } }
+            return;
+        }
+        if (id === 'mi-chk-t-consent') { // unirse, paso 2: aceptar
+            const m = S.modal; const errEl = document.getElementById('mi-chk-t-err'); if (errEl) errEl.hidden = true;
+            try { const r = await call('POST', '/join', { code: m.code, accept: true, lang: lang() }); S.modal = null; H.toast(T('tm_joined', { g: r.group.name })); await H.reloadMe(); X.groups = null; X.gid = r.group.id; X.screen = 'member'; X.leaveAsk = false; H.openTeam(); H.render(); } catch (e) { if (H.fail(e, true)) return; if (errEl) { errEl.textContent = E(e); errEl.hidden = false; } }
+        }
+    }
+    // ---- «Mis datos del Checador de equipo»: descargar y borrar con el PIN; SIEMPRE se pueden (aunque el servicio esté cerrado) ----
+    const purgeLocal = (gid) => { try { Object.keys(localStorage).filter((k) => k.startsWith('chk.') && (gid ? k.endsWith(`.team.${gid}`) : /\.team\.\d+$/.test(k))).forEach((k) => localStorage.removeItem(k)); } catch { /* sin acceso */ } };
+    function dataCard() {
+        const c = S.me && S.me.chkt; if (!c || !c.hasData) return '';
+        return `<section class="mi-card" id="mi-chkt-mydata"><h2>${esc(T('tm_data_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('tm_data_hint'))}</p><button type="button" class="mi-btn ghost block" data-act="chk-t-download">${esc(T('tm_dl'))}</button><button type="button" class="mi-btn danger block" data-act="chk-t-data-ask">${esc(T('tm_del_data'))}</button></section>`;
+    }
+    async function download() {
+        try {
+            const res = await H.rawGet(`/chkt/export?lang=${lang()}`);
+            if (!res.ok) { const data = await res.json().catch(() => ({})); throw { code: data.code || 'ERROR', status: res.status, message: data.message }; }
+            const blob = await res.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = lang() === 'en' ? 'my-team-time-clock.txt' : 'mi-checador-equipo.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+            H.toast(T('tm_dl_done'));
+        } catch (e) { if (!H.fail(e, true)) H.toast(E(e)); }
+    }
+    async function submitData() {
+        const errEl = document.getElementById('mi-chk-t-data-err'); errEl.hidden = true;
+        try {
+            await H.api('DELETE', '/chkt/data', { pin: document.getElementById('mi-chk-t-data-pin').value });
+            const inside = S.view === 'checador'; S.modal = null;
+            purgeLocal(); reset();
+            H.toast(T('tm_del_done'));
+            if (inside) S.view = '';
+            H.render(); H.reloadMe();
+        } catch (e) { if (H.fail(e, true)) return; errEl.textContent = E(e); errEl.hidden = false; }
+    }
+    const dataModal = () => `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-chk-t-data-form" role="dialog" aria-modal="true"><h2>${esc(T('tm_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('tm_del_data_ask'))}</p>
+        <div class="mi-field"><label for="mi-chk-t-data-pin">${esc(T('tm_pin'))}</label><input id="mi-chk-t-data-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" required></div><p class="mi-err" id="mi-chk-t-data-err" role="alert" hidden></p>
+        <div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('tm_cancel'))}</button><button type="submit" class="mi-btn danger" data-act="chk-t-data-do">${esc(T('tm_del_do'))}</button></div></form></div>`;
+    // ---- las tarjetas de Servicios (solo para quien NO puede abrir el Checador por la ficha: no tiene el servicio abierto): una por grupo donde checa, y «Tengo un código» ----
+    function cards() {
+        const c = S.me && S.me.chkt; if (!c || !c.on || c.owner || (S.me.chkp && S.me.chkp.visible)) return '';
+        const mem = (c.member || []).map((g) => `<section class="mi-card chk-recv"><h2>${esc(T('tm_card_title', { g: g.name }))}</h2><p class="mi-muted" style="margin:0">${esc(g.paused ? T('tmPaused') : T('tm_card_p'))}</p><button type="button" class="mi-btn" data-act="chk-t-card-open" data-id="${g.id}">${esc(T('tm_open'))}</button></section>`).join('');
+        const join = `<section class="mi-card chk-recv"><h2>${esc(T('tm_join_card_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('tm_join_card_p'))}</p><button type="button" class="mi-btn ghost" data-act="chk-t-card-join">${esc(T('tm_join'))}</button></section>`;
+        return mem + join;
+    }
+    async function tabClick(tab) {
+        if (X.screen === 'owner') { await click('chk-t-owner-tab', { dataset: { tab } }); return; }
+        if (X.screen === 'member' && X.mctl) { await X.mctl.go(tab); H.render(); return; }
+        await click('chk-t-home');
+    }
+    function modal(m) {
+        if (m.type === 'chk-t-data') return dataModal();
+        if (m.type !== 'chk-join') return '';
+        if (m.step === 'consent') {
+            const pv = m.pv; const sch = pv.schedule;
+            const when = sch.defined ? `<p class="mi-muted">${sch.minutes.map((mm, i) => (mm ? `${esc(T(`tm_d${i}`))} ${esc(clock(sch.starts[i]))} · ${esc(min(mm))}` : '')).filter(Boolean).join(' · ')}</p>` : '';
+            return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-chk-t-consent" role="dialog" aria-modal="true"><h2>${esc(T('tm_consent_h'))}</h2><p><b>${esc(T('tm_consent_group', { g: pv.group.name }))}</b></p>${when}<p>${esc(T('tm_consent_as', { label: pv.label }))}</p><p>${esc(T('tm_consent_sees'))}</p>
+                <ul><li>${esc(T('tm_c1'))}</li><li>${esc(T('tm_c2'))}</li><li>${esc(T('tm_c3'))}</li><li>${esc(T('tm_c4'))}</li></ul><p>${esc(T('tm_consent_not'))}</p><p class="mi-muted">${esc(T('tm_consent_leave'))}</p><p class="mi-muted">${esc(T('tm_legal'))}</p><p class="mi-err" id="mi-chk-t-err" role="alert" hidden></p>
+                <div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('tm_cancel'))}</button><button type="submit" class="mi-btn" data-act="chk-t-consent-do">${esc(T('tm_consent_ok'))}</button></div></form></div>`;
+        }
+        return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-chk-t-code" role="dialog" aria-modal="true"><h2>${esc(T('tm_join_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('tm_join_p'))}</p><div class="mi-field"><label for="mi-chk-t-code-in">${esc(T('tm_join_code'))}</label><input id="mi-chk-t-code-in" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" required></div><p class="mi-err" id="mi-chk-t-err" role="alert" hidden></p>
+            <div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('tm_cancel'))}</button><button type="submit" class="mi-btn" data-act="chk-t-code-do">${esc(T('tm_join_next'))}</button></div></form></div>`;
+    }
+    function focus() {
+        const m = S.modal; if (!m) return;
+        if (m.type === 'chk-join' && m.step !== 'consent') { const el = document.getElementById('mi-chk-t-code-in'); if (el) el.focus(); } else if (m.type === 'chk-t-data') { const el = document.getElementById('mi-chk-t-data-pin'); if (el) el.focus(); }
+    }
+    function input(event) {
+        const t = event.target;
+        if (t && t.id === 'mi-chk-t-code-in') { t.value = t.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 9); return true; }
+        if (t && t.id === 'mi-chk-t-data-pin') { t.value = t.value.replace(/\D+/g, '').slice(0, 6); return true; }
+        return false;
+    }
+    function reset() { X.screen = 'home'; X.groups = null; X.gid = 0; X.cfg = null; X.board = null; X.report = null; X.detail = null; X.invite = null; X.msg = null; if (X.mctl) { X.mctl.destroy(); X.mctl = null; } }
+    async function enter() { if (!X.groups) { H.render(); await loadGroups(); } H.render(); }
+    function goMember(gid) { X.screen = 'member'; X.gid = gid; X.leaveAsk = false; }
+    return { view, tabs, curTab, tabClick, afterRender, click, submit, modal, focus, input, reset, enter, isMember, memberCtl, goHome, goMember, loadGroups, owner, dataCard, cards, purgeLocal, X };
+}
+const api = { make, TEXTS, ACTS };
+if (typeof module === 'object' && module && module.exports) module.exports = api;
+if (typeof window !== 'undefined') window.ChkTeam = api;
+})();

@@ -23,7 +23,7 @@ const t = (key, params) => {
 };
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const state = { enabled: false, personalEnabled: false, keyReady: false, keyState: '', can: {}, total: {}, loaded: false };
+const state = { enabled: false, personalEnabled: false, teamEnabled: false, keyReady: false, keyState: '', can: {}, total: {}, loaded: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -72,7 +72,7 @@ const showError = (message) => { const el = $('ck-error'); el.textContent = mess
 async function load() {
     try {
         const out = await call('GET', API);
-        state.enabled = !!out.enabled; state.personalEnabled = !!out.personalEnabled; state.keyReady = !!out.keyReady; state.keyState = out.keyState || ''; state.can = out.can || {}; state.total = out.total || {}; state.loaded = true;
+        state.enabled = !!out.enabled; state.personalEnabled = !!out.personalEnabled; state.teamEnabled = !!out.teamEnabled; state.keyReady = !!out.keyReady; state.keyState = out.keyState || ''; state.can = out.can || {}; state.total = out.total || {}; state.loaded = true;
         showError('');
     } catch (err) {
         showError(explain(err));
@@ -104,6 +104,17 @@ function renderPersonalSwitch() {
     btn.title = state.can.togglePersonal ? '' : t('admin.chkAdmNoLeaf');
     $('ck-pswitch-locked').hidden = !!state.can.togglePersonal;
 }
+function renderTeamSwitch() {
+    const on = state.teamEnabled;
+    const badge = $('ck-tswitch-state');
+    badge.textContent = t(on ? 'admin.chkAdmOpen' : 'admin.chkAdmClosed');
+    badge.classList.toggle('on', on);
+    const btn = $('ck-tswitch-btn');
+    btn.textContent = t(on ? 'admin.chkAdmTeamCloseBtn' : 'admin.chkAdmTeamOpenBtn');
+    btn.disabled = !state.can.toggleTeam;
+    btn.title = state.can.toggleTeam ? '' : t('admin.chkAdmNoLeaf');
+    $('ck-tswitch-locked').hidden = !!state.can.toggleTeam;
+}
 function renderKey() {
     const badge = $('ck-key-state');
     badge.textContent = t(state.keyReady ? 'admin.chkAdmKeyOk' : state.keyState === 'bad' ? 'admin.chkAdmKeyBad' : 'admin.chkAdmKeyMissing');
@@ -119,6 +130,22 @@ async function toggleSwitch() {
         showError('');
         renderSwitch();
         Dashboard.showToast(t(state.enabled ? 'admin.chkAdmOpened' : 'admin.chkAdmClosedToast'), 'success');
+        await load();
+        renderAll();
+    } catch (err) { showError(explain(err)); }
+}
+
+// El interruptor del Checador «MI EQUIPO» de Umbral (los grupos de checadas de una persona con su equipo): su propio botón del árbol (tabla::a2) y su propia confirmación
+async function toggleTeamSwitch() {
+    const opening = !state.teamEnabled;
+    const ok = await confirmBox(t(opening ? 'admin.chkAdmTeamConfirmOpenTitle' : 'admin.chkAdmTeamConfirmCloseTitle'), t(opening ? 'admin.chkAdmTeamConfirmOpenText' : 'admin.chkAdmTeamConfirmCloseText'), t(opening ? 'admin.chkAdmTeamOpenBtn' : 'admin.chkAdmTeamCloseBtn'));
+    if (!ok) return;
+    try {
+        const out = await call('PUT', `${API}/team-switch`, { enabled: opening });
+        state.teamEnabled = !!out.teamEnabled;
+        showError('');
+        renderTeamSwitch();
+        Dashboard.showToast(t(state.teamEnabled ? 'admin.chkAdmTeamOpened' : 'admin.chkAdmTeamClosedToast'), 'success');
         await load();
         renderAll();
     } catch (err) { showError(explain(err)); }
@@ -221,6 +248,7 @@ function applyFilters() {
 function renderAll() {
     renderSwitch();
     renderPersonalSwitch();
+    renderTeamSwitch();
     renderKey();
     renderTable();
     applyFilters();
@@ -230,6 +258,7 @@ Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboa
 function wire() {
     $('ck-switch-btn').addEventListener('click', toggleSwitch);
     $('ck-pswitch-btn').addEventListener('click', togglePersonalSwitch);
+    $('ck-tswitch-btn').addEventListener('click', toggleTeamSwitch);
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
     document.addEventListener('dashboard:language-changed', () => { renderAll(); });
