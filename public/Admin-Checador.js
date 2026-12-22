@@ -120,6 +120,35 @@ function renderKey() {
     badge.textContent = t(state.keyReady ? 'admin.chkAdmKeyOk' : state.keyState === 'bad' ? 'admin.chkAdmKeyBad' : 'admin.chkAdmKeyMissing');
     badge.classList.toggle('on', state.keyReady);
 }
+// ---- la tarjeta «Estado del Checador»: lo que está abierto, la llave y qué ve la gente en Umbral (solo lee el estado que ya trae el servidor; nunca la llave) ----
+function renderStatus() {
+    const list = $('ck-status-list');
+    const row = (label, cls, glyph, word) => {
+        const li = document.createElement('li');
+        const name = document.createElement('span'); name.className = 'ck-status-lbl'; name.textContent = label;
+        const pill = document.createElement('span'); pill.className = `lg-fin-state ${cls}`; pill.textContent = `${glyph} ${word}`;
+        li.append(name, pill);
+        return li;
+    };
+    const openOrClosed = (on) => row('', on ? 'ok' : 'mu', on ? '✓' : '○', t(on ? 'admin.chkAdmOpen' : 'admin.chkAdmClosed'));
+    const withLabel = (key, li) => { li.firstChild.textContent = t(key); return li; };
+    const umbralOn = state.personalEnabled || state.teamEnabled;
+    const keyWord = state.keyReady ? t('admin.chkAdmKeyOk') : state.keyState === 'bad' ? t('admin.chkAdmStKeyBad') : t('admin.chkAdmStKeyMissing');
+    list.replaceChildren(
+        withLabel('admin.chkAdmStRowKey', row('', state.keyReady ? 'ok' : 'no', state.keyReady ? '✓' : '✗', keyWord)),
+        withLabel('admin.chkAdmStRowBiz', openOrClosed(state.enabled)),
+        withLabel('admin.chkAdmStRowPersonal', openOrClosed(state.personalEnabled)),
+        withLabel('admin.chkAdmStRowTeam', openOrClosed(state.teamEnabled)),
+        withLabel('admin.chkAdmStRowUmbral', row('', umbralOn ? 'ok' : 'mu', umbralOn ? '✓' : '○', t(umbralOn ? 'admin.chkAdmStUmbralOn' : 'admin.chkAdmStUmbralSoon'))),
+    );
+    // el siguiente paso, en una sola frase
+    let next;
+    if (!state.keyReady) next = t(state.keyState === 'bad' ? 'admin.chkAdmStNextKeyBad' : 'admin.chkAdmStNextKeyMissing');
+    else if (!umbralOn && !state.can.togglePersonal && !state.can.toggleTeam) next = t('admin.chkAdmStNextNoButton');
+    else if (!umbralOn) next = t('admin.chkAdmStNextOpen');
+    else next = t('admin.chkAdmStNextDone');
+    const el = $('ck-status-next'); el.textContent = next;
+}
 async function toggleSwitch() {
     const opening = !state.enabled;
     const ok = await confirmBox(t(opening ? 'admin.chkAdmConfirmOpenTitle' : 'admin.chkAdmConfirmCloseTitle'), t(opening ? 'admin.chkAdmConfirmOpenText' : 'admin.chkAdmConfirmCloseText'), t(opening ? 'admin.chkAdmOpenBtn' : 'admin.chkAdmCloseBtn'));
@@ -246,6 +275,7 @@ function applyFilters() {
     });
 }
 function renderAll() {
+    renderStatus();
     renderSwitch();
     renderPersonalSwitch();
     renderTeamSwitch();

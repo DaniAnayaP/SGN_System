@@ -647,6 +647,18 @@ const SEEDS = [
             en: ['Nobody keeps using your account on an old device without you knowing.', 'If you lose your phone, just log in from another one: the old one closes by itself.', 'Your punches are not lost when the session changes.'],
         },
     },
+    {
+        key: 'umbral-checador-proximamente-2026-12-22', authorizedAt: '2026-12-22T19:00:00Z', liveAt: '2026-12-22T19:05:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: el Checador ya aparece en Servicios como «Próximamente»', en: 'Umbral: the Time clock now shows in Services as “Coming soon”' },
+        what: {
+            es: 'El Checador ya sale en tus Servicios y en el anillo de Inicio, junto a Conecta y GPS, con la etiqueta «Próximamente». Todavía no se puede abrir: en cuanto SGN lo abra, la misma ficha te deja empezar tu mes de prueba y checar con un botón grande. Mientras tanto puedes tocar la «i» para leer qué hace.',
+            en: 'The Time clock now shows in your Services and in the ring on Home, next to Connect and GPS, with the “Coming soon” label. It cannot be opened yet: as soon as SGN opens it, the same card lets you start your trial month and clock in with one big button. Meanwhile you can tap the “i” to read what it does.',
+        },
+        benefits: {
+            es: ['Ya sabes que el Checador viene en camino y qué va a hacer.', 'No tienes que buscarlo: aparecerá en el mismo lugar cuando esté listo.', 'No se guarda nada tuyo mientras esté cerrado.'],
+            en: ['You already know the Time clock is on its way and what it will do.', 'You do not have to look for it: it will appear in the same place when it is ready.', 'Nothing of yours is saved while it is closed.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

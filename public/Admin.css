@@ -15494,3 +15494,9 @@ body.dark-mode .dn-kind-agreement{ color: #8fd5a6; }
 #ls-table-wrapper th[data-col="state"]{ min-width: 11rem; }
 #ls-table-wrapper td[data-col="rule"], #ls-table-wrapper td[data-col="what"], #ls-table-wrapper td[data-col="where"], #ls-table-wrapper td[data-col="why"], #ls-table-wrapper td[data-col="todo"]{ white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
 @media (max-width: 40rem){ .ls-cards{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Checador (SaaS): la tarjeta «Estado del Checador» (2026-12-22): un renglón por cosa, con ícono y palabra (no solo color) y una frase con el siguiente paso. */
+.ck-status-list{ list-style: none; margin: 0.35rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+.ck-status-list li{ display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.ck-status-lbl{ flex: 1 1 14rem; min-width: 0; font-weight: 600; }
+.ck-status-next{ margin: 0.8rem 0 0; font-weight: 600; }

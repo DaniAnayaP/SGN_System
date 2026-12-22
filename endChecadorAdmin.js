@@ -14,8 +14,8 @@ const TABLE_KEY = 'checador-saas';
 const LEAVES = { toggle: 'tabla::a0', togglePersonal: 'tabla::a1', toggleTeam: 'tabla::a2' };
 const MESSAGES = {
     ENABLED: 'Elige si «Checador» queda abierto o cerrado.', FORBIDDEN: 'No tienes permiso para hacer esto.',
-    CHK_KEY_MISSING: 'No se puede abrir: falta la llave de cifrado (CHECADOR_ENC_KEY). Ponla en el servidor y vuelve a intentar.',
-    CHK_KEY_BAD: 'No se puede abrir: la llave de cifrado (CHECADOR_ENC_KEY) no sirve. Debe ser de 32 bytes en base64.',
+    CHK_KEY_MISSING: 'No se pudo abrir: falta la llave de cifrado en el servidor (se llama CHECADOR_ENC_KEY). Hay que ponerla y volver a intentar.',
+    CHK_KEY_BAD: 'No se pudo abrir: la llave de cifrado que hay no sirve; debe ser de 32 bytes en base64. Hay que cambiarla en el servidor.',
 };
 
 module.exports = function registerEndChecadorAdmin(app, deps) {
