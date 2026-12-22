@@ -16,7 +16,7 @@ const SYSTEM_COLUMN_KEYS = [
     'colSysFecha', 'colSysDiaNum', 'colSysDiaTexto', 'colSysMesNum', 'colSysMesTexto',
     'colSysAnio', 'colSysSemana', 'colSysHora',
 ];
-const SEARCH_COLUMNS = ['kind', 'version', 'title', 'chars', 'publishedAt', 'publishedBy'];
+const SEARCH_COLUMNS = ['kind', 'version', 'title', 'chars', 'publishedAt', 'publishedBy', 'accepted'];
 const t = (key, params) => {
     let text = Dashboard.t(key);
     Object.entries(params || {}).forEach(([name, value]) => { text = text.split(`{${name}}`).join(String(value)); });
@@ -234,7 +234,7 @@ function buildRow(v) {
     tr.dataset.recordId = String(v.id);
     tr.append(
         ...systemCells(v),
-        cell('kind', kindLabel(v.kind)), cell('version', `v${v.version}`), cell('title', v.title), cell('chars', v.chars.toLocaleString(locale())), cell('publishedAt', whenText(v.publishedAt)), cell('publishedBy', v.publishedBy),
+        cell('kind', kindLabel(v.kind)), cell('version', `v${v.version}`), cell('title', v.title), cell('chars', v.chars.toLocaleString(locale())), cell('publishedAt', whenText(v.publishedAt)), cell('publishedBy', v.publishedBy), cell('accepted', t('main.legalAcceptedCell', { users: (v.accepted && v.accepted.users) || 0, persons: (v.accepted && v.accepted.persons) || 0 })),
         actionsCell(v),
     );
     return tr;

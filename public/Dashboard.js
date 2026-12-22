@@ -17139,6 +17139,42 @@ function renderSupportNoticeRow(item) {
     }
     return row;
 }
+// «Acepto» (Privacidad y términos, Pieza 2): el aviso de la campana cuando SGN publicó (o actualizó) un texto legal que esta persona todavía no acepta. Lo arma el servidor al pedir la campana (no se guarda):
+// desaparece solo cuando la persona acepta. «Revisar y aceptar» abre la misma pantalla de «Antes de continuar» (con «Ahora no»); sin textos publicados nunca llega este aviso.
+function renderLegalNoticeRow(item) {
+    const row = document.createElement('div');
+    row.className = 'notifications-item notifications-item-unseen';
+    const tag = document.createElement('div');
+    tag.className = 'notifications-item-meta';
+    tag.style.fontWeight = '700';
+    tag.textContent = t('main.legalNoticeTag');
+    const meta = document.createElement('div');
+    meta.className = 'notifications-item-meta';
+    meta.textContent = formatNotificationDate(item.createdAt);
+    meta.title = timeStampTitle(item.createdAt);
+    const desc = document.createElement('div');
+    desc.className = 'notifications-item-desc';
+    const name = t(item.docKind === 'terms' ? 'main.legalAccNameTerms' : 'main.legalAccNamePrivacy');
+    desc.textContent = t(item.version > 1 ? 'main.legalNoticeUpdated' : 'main.legalNoticeNew', { name, n: item.version });
+    const actions = document.createElement('div');
+    actions.className = 'notifications-item-actions';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn';
+    btn.dataset.helpKey = 'legalNoticeReview';
+    btn.textContent = t('main.legalNoticeBtn');
+    btn.addEventListener('click', async () => {
+        const guard = window.SgnSessionReady ? await window.SgnSessionReady : window.SgnSession;
+        if (!guard || !guard.legalReview) return;
+        btn.disabled = true;
+        const result = await guard.legalReview();
+        btn.disabled = false;
+        if (result === 'accepted') loadNotifications(); // lo aceptado ya no llega: el aviso sale de la lista y baja el globito
+    });
+    actions.appendChild(btn);
+    row.append(tag, meta, desc, actions);
+    return row;
+}
 function renderTreeNoticeRow(item) {
     if (item.kind === 'support') return renderSupportNoticeRow(item);
     if (item.kind === 'asset-alert' || item.kind === 'asset-activity') return renderAssetNoticeRow(item);
@@ -17907,7 +17943,8 @@ function renderActiveNotificationTab() {
     } else {
         items.forEach((item) => {
             let row;
-            if (item.kind === 'color-updated' || item.kind === 'order-updated' || item.kind === 'notice-sent' || item.kind === 'access-denied' || item.kind === 'data-change' || item.kind === 'access-change' || item.kind === 'calibration' || item.kind === 'maintenance' || item.kind === 'asset-alert' || item.kind === 'asset-activity' || item.kind === 'support' || item.kind === 'sku-request' || item.kind === 'expansion' || item.kind === 'training' || item.kind === 'implementation' || item.kind === 'team-activity' || item.kind === 'explain-ready' || item.kind === 'shared-item') {
+            if (item.kind === 'legal-notice') row = renderLegalNoticeRow(item);
+            else if (item.kind === 'color-updated' || item.kind === 'order-updated' || item.kind === 'notice-sent' || item.kind === 'access-denied' || item.kind === 'data-change' || item.kind === 'access-change' || item.kind === 'calibration' || item.kind === 'maintenance' || item.kind === 'asset-alert' || item.kind === 'asset-activity' || item.kind === 'support' || item.kind === 'sku-request' || item.kind === 'expansion' || item.kind === 'training' || item.kind === 'implementation' || item.kind === 'team-activity' || item.kind === 'explain-ready' || item.kind === 'shared-item') {
                 row = renderTreeNoticeRow(item);
                 // en Avisos, cada aviso llega contraído y se marca con «Ya lo revisé» (ver buildNoticeCard)
                 if (item.reviewable && activeNotificationTab === 'avisos') row = buildNoticeCard(row, item, { onReview: (it) => reviewNoticesFromBell([it.id]) });
@@ -17924,7 +17961,7 @@ function renderActiveNotificationTab() {
     }
     if (activeNotificationTab === 'avisos') {
         // la barra de «Expandir todo» / «Ya revisé todos» solo si hay avisos por revisar; «Mis Avisos» siempre
-        if (items.some((a) => a.reviewable)) notificationsListEl.prepend(buildNoticesBar());
+        if (items.some((a) => a.reviewable && a.kind !== 'legal-notice')) notificationsListEl.prepend(buildNoticesBar());
         notificationsListEl.appendChild(buildNoticesHistButton());
     }
     // la pantalla completa con todo el historial (Avisos, Alertas, Solicitudes y Autorizar)
