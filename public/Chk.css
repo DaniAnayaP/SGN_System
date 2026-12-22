@@ -6,6 +6,7 @@
 .chk.chk-embedded { padding-bottom: 0.5rem; }
 :root[data-theme="dark"] .chk, .dark .chk { --k-ok: var(--mi-ok, #6fd49b); --k-warn: var(--mi-warn, #ffc169); --k-bad: var(--mi-bad, #ff8f80); --k-blue: var(--mi-blue, #8dbcf2); }
 .chk svg { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; }
+.chk svg.cx-cols { width: 100%; height: auto; flex: 0 0 auto; } /* la gráfica del tiempo (MiChartKit) no es un ícono: ocupa todo el ancho */
 .chk h3, .chk h4 { margin: 0.2rem 0; }
 .chk p { margin: 0; }
 .chk-body { display: flex; flex-direction: column; gap: 0.7rem; }

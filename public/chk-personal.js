@@ -118,7 +118,7 @@ function make() {
             const U = K.ui({ T: c.T, esc, lang: c.L, locale: c.loc });
             const max = Math.max(1, ...rows.map((r) => hrs(Math.max(r.worked, r.extra))));
             svg = U.columns({ cols: rows.map((r) => ({ key: r.key, label: r.label, values: { w: hrs(r.worked), e: hrs(r.extra) } })), series: [{ key: 'w', cls: 's1' }, { key: 'e', cls: 's2' }], scale: K.pure.niceScale(max, false), fmt: (v) => `${v}`, tick: (v) => `${v}`, aria: T('pChartAria'), labels: rows.length <= 8 ? 'all' : 'none' });
-            svg = `<h4>${esc(T(byWeek ? 'pChartWeeks' : 'pChartDays'))}</h4>${svg}<ul class="chkp-leg"><li>${U.sw('s1')}${esc(T('pLegWorked'))}</li><li>${U.sw('s2')}${esc(T('pLegExtra'))}</li></ul>`;
+            svg = `<h4>${esc(T(byWeek ? 'pChartWeeks' : 'pChartDays'))}</h4>${svg}<ul class="chkp-leg"><li>${U.sw('pb')}${esc(T('pLegWorked'))}</li><li>${U.sw('gg')}${esc(T('pLegExtra'))}</li></ul>`;
         } else {
             const max = Math.max(60, ...rows.map((r) => r.worked));
             svg = `<h4>${esc(T(byWeek ? 'pChartWeeks' : 'pChartDays'))}</h4><ul class="chk-bars">${rows.map((r) => `<li><span class="chk-bar-d">${esc(r.head)}</span><span class="chk-bar" role="img" aria-label="${esc(c.minText(r.worked))}"><i style="width:${Math.round((r.worked / max) * 100)}%"></i></span><span class="chk-bar-v">${esc(c.minText(r.worked))}</span></li>`).join('')}</ul>`;
