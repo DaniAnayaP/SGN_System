@@ -639,7 +639,10 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             if (store.isLocked(after)) return res.status(429).json({ code: 'LOCKED', until: after.lockedUntil });
             return res.status(401).json({ code: 'BAD_CREDENTIALS' });
         }
+        // los archivos de Capacitación (R2): se anotan las llaves ANTES de borrar la cuenta (la base se las lleva en cascada) y luego se quitan del almacenamiento, sin esperar
+        const fileKeys = endTrain && endTrain.fileKeysOf ? endTrain.fileKeysOf(person.id) : [];
         store.deletePerson(person.id);
+        if (fileKeys.length && require('./r2').isConfigured()) require('./r2').deleteKeys(fileKeys).catch((e) => console.error('Borrar cuenta: no se pudieron borrar archivos', e && e.message));
         res.json({ ok: true });
     });
 

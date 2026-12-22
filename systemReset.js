@@ -248,6 +248,9 @@ const TABLES = {
     ec_train_attempts: { action: WIPE, group: 'captures' },
     ec_train_signatures: { action: WIPE, group: 'captures' },
     ec_train_certs: { action: WIPE, group: 'captures' },
+    ec_train_files: { action: WIPE, group: 'captures' }, // la biblioteca de cada persona (los archivos viven en R2 bajo train/)
+    ec_train_file_links: { action: WIPE, group: 'captures' },
+    ec_train_ext_certs: { action: WIPE, group: 'captures' },
     ec_train_cert_seq: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     // Capacitación (Daniel, 2026-12-21): las capacitaciones del negocio, las personas elegidas y el avance de cada una (cuelgan de clients/trn_trainings: se van con ellos)
@@ -450,8 +453,8 @@ const GROUPS_TO_DELETE = ['clients', 'clientUsers', 'organization', 'captures', 
 const GROUPS_TO_KEEP = ['masterTree', 'giros', 'plans', 'saasTeam', 'catalogs', 'system'];
 const MAX_BACKUP_AGE_MS = 60 * 60 * 1000;
 const BACKUP_ID_PATTERN = /^sgn-respaldo-\d{8}-\d{6}$/;
-// Los archivos de los clientes en el almacenamiento de objetos (R2): evidencias y material de apoyo.
-const FILE_PREFIXES = ['evidence/', 'material-apoyo/'];
+// Los archivos en el almacenamiento de objetos (R2): evidencias y material de apoyo de los clientes, y la biblioteca de Capacitación de las personas (train/).
+const FILE_PREFIXES = ['evidence/', 'material-apoyo/', 'train/'];
 
 function pad(n) { return String(n).padStart(2, '0'); }
 function stampFor(date) {

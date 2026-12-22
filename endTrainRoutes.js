@@ -16,6 +16,8 @@
 const path = require('path');
 const trainDb = require('./endTrainDb');
 const certKit = require('./endTrainCert');
+const fileKit = require('./endTrainFiles');
+const r2 = require('./r2');
 
 module.exports = function registerEndTrainRoutes(app, deps) {
     const { rateLimit, endPersons: persons, endTrain: db, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
@@ -25,9 +27,11 @@ module.exports = function registerEndTrainRoutes(app, deps) {
     const exportLimiter = limiter(60 * 60 * 1000, 10, 'pte');
     const sigLimiter = limiter(60 * 60 * 1000, 40, 'pts'); // guardar mi firma y firmar certificados
     const pdfLimiter = limiter(60 * 60 * 1000, 40, 'ptp');
+    const uploadLimiter = limiter(60 * 60 * 1000, 200, 'ptu'); // pedir ligas de subida de archivos (el espacio y el tope de archivos son el freno de verdad)
+    const fileUrlLimiter = limiter(60 * 1000, 120, 'ptl'); // pedir ligas de lectura
     const pubLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { valid: false, code: 'RATE_LIMIT' } }); // la verificación pública: por IP, frena a quien pruebe códigos
     const bad = (res, code, status = 400, extra = {}) => res.status(status).json({ code, ...extra });
-    const CODE_STATUS = { NOT_FOUND: 404, NOT_YOURS: 403, LOCKED: 409, ALREADY: 409, NO_ATTEMPTS: 409, CANNOT_UNDO: 409, NOT_SUBMITTED: 409, TOO_MANY_PLANS: 409, SIGNATURE_NEEDED: 409, NOT_DONE: 409 };
+    const CODE_STATUS = { NOT_FOUND: 404, NOT_YOURS: 403, LOCKED: 409, ALREADY: 409, NO_ATTEMPTS: 409, CANNOT_UNDO: 409, NOT_SUBMITTED: 409, TOO_MANY_PLANS: 409, SIGNATURE_NEEDED: 409, NOT_DONE: 409, IN_USE: 409, QUOTA: 409, TOO_MANY_FILES: 409, TOO_MANY_EXT: 409, FILE_TOO_BIG: 413, FILES_OFF: 503, FILE_MISSING: 409, ENTREGA_FILE_KIND: 409 };
     const fail = (res, code) => bad(res, code, CODE_STATUS[code] || 400);
     const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
     const personId = (req) => req.mi.person.id;
@@ -46,7 +50,10 @@ module.exports = function registerEndTrainRoutes(app, deps) {
     // + sus números (todas, pendientes, terminadas, calificación promedio) y el nombre y avance de SU objetivo: nunca el nombre de una actividad
     const meSummary = (person) => { const s = db.summaryOf(person.id); const o = open(person); return { visible: o || s.invites > 0 || s.active > 0 || s.plans > 0, open: o, hasData: s.hasData, invites: s.invites, active: s.active, plans: s.plans, certs: s.certs, all: s.all, pending: s.pending, done: s.done, avg: s.avg, goal: s.goal }; };
 
-    app.get('/api/public/mi/training/status', ...midRecv, (req, res) => res.json({ enabled: true, open: open(req.mi.person), limits: trainDb.LIMITS }));
+    // Los archivos funcionan SOLO si el almacenamiento (R2) está configurado en el servidor (las 4 variables R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY y R2_BUCKET_NAME); si no, la pantalla dice «Próximamente»
+    const filesOn = () => r2.isConfigured();
+    const fileLimits = () => { const l = fileKit.limits(); return { enabled: filesOn(), maxMb: Math.round(l.maxBytes / fileKit.MB), quotaMb: Math.round(l.quotaBytes / fileKit.MB), maxFiles: l.maxFiles, maxMaterial: l.maxMaterial }; };
+    app.get('/api/public/mi/training/status', ...midRecv, (req, res) => res.json({ enabled: true, open: open(req.mi.person), limits: trainDb.LIMITS, files: fileLimits() }));
     // Para mí: mis planes y los que me dieron + las invitaciones que esperan mi respuesta
     app.get('/api/public/mi/training/mine', ...midRecv, (req, res) => res.json({ ...db.mineFor(personId(req)), open: open(req.mi.person) }));
     // Que asigné: mis planes con el avance de las personas que aceptaron
@@ -209,6 +216,109 @@ module.exports = function registerEndTrainRoutes(app, deps) {
         return res.json({ valid: true, ...v });
     });
 
+    // ---- ARCHIVOS (pieza 3): mi biblioteca, el material de las actividades, las entregas con archivo o video y los certificados de otras instituciones ----
+    // La subida va DIRECTO del navegador al almacenamiento con una liga firmada de 5 minutos (con el tamaño y el tipo firmados); el servidor revisa el tipo REAL por sus primeros bytes al confirmar. Los bytes nunca pasan por aquí.
+    const bestEffort = (keys) => { if (keys && keys.length && filesOn()) r2.deleteKeys(keys).catch((e) => console.error('Capacitación: no se pudieron borrar archivos', e && e.message)); };
+    const failFile = (res, out) => bad(res, out.error, CODE_STATUS[out.error] || 400, { ...(out.maxBytes ? { maxBytes: out.maxBytes } : {}), ...(out.quota ? { used: out.used, quota: out.quota } : {}) });
+    app.get('/api/public/mi/training/files', ...midRecv, (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        res.json({ ...db.listFiles(personId(req)), limits: fileLimits(), open: open(req.mi.person) });
+    });
+    app.post('/api/public/mi/training/files/upload-url', ...midRecvWrite, uploadLimiter, async (req, res) => {
+        if (!filesOn()) return bad(res, 'FILES_OFF', 503);
+        const b = req.body || {};
+        const purpose = ['lib', 'material', 'cert', 'entrega'].includes(b.purpose) ? b.purpose : 'lib';
+        const filename = asText(b.name);
+        if (purpose === 'entrega') {
+            // una entrega la sube quien RESPONDE de la actividad (sin pedir el servicio); el tipo debe ser el que pide la actividad
+            const chk = db.deliverCheck(personId(req), idOf(b.itemId));
+            if (chk.error) return fail(res, chk.error);
+            const kind = fileKit.EXT_TO_KIND[fileKit.extOf(filename)];
+            if (!kind || !fileKit.entregaAccepts(chk.entrega, fileKit.TYPES[kind].folder)) return bad(res, 'ENTREGA_FILE_KIND', 409);
+        } else if (!open(req.mi.person)) return bad(res, 'TRAIN_OFF', 403);
+        bestEffort(db.purgeStaleFiles(personId(req)));
+        const out = db.startUpload(personId(req), { filename, size: b.size, area: b.area });
+        if (out.error) return failFile(res, out);
+        try {
+            const url = await r2.getSizedUploadUrl(out.key, out.mime, out.size);
+            res.status(201).json({ id: out.id, url, contentType: out.mime, size: out.size });
+        } catch (e) { db.dropPending(personId(req), out.id); bad(res, 'FILES_OFF', 503); }
+    });
+    // Ya se subió: se revisa el tamaño y el tipo REAL (por sus primeros bytes; los Office, por dentro). Si algo no cuadra, el archivo se borra y se dice por qué.
+    app.post('/api/public/mi/training/files/:id/confirm', ...midRecvWrite, async (req, res) => {
+        if (!filesOn()) return bad(res, 'FILES_OFF', 503);
+        const pidv = personId(req); const id = idOf(req.params.id);
+        const f = db.pendingOf(pidv, id);
+        if (!f) { const own = db.fileRow(pidv, id); return own && own.status === 'ready' ? res.json({ ok: true, file: db.listFiles(pidv).files.find((x) => x.id === id) || null }) : bad(res, 'NOT_FOUND', 404); }
+        const reject = async (code, status) => { const key = db.dropPending(pidv, id); if (key) { try { await r2.deleteObject(key); } catch { /* si no se pudo, queda huérfano y no cuenta: la fila ya no existe */ } } return bad(res, code, status || CODE_STATUS[code] || 400); };
+        try {
+            const head = await r2.headObject(f.storage_key);
+            if (!head) { db.dropPending(pidv, id); return bad(res, 'FILE_MISSING', 409); }
+            if (head.size !== f.size) return reject('FILE_SIZE', 409);
+            const first = await r2.getRangeBytes(f.storage_key, 'bytes=0-4095');
+            let zipKind = '';
+            if (fileKit.sniff(first) === 'zip') {
+                const tailLen = Math.min(head.size, 65536 + 22);
+                const tail = await r2.getRangeBytes(f.storage_key, `bytes=${head.size - tailLen}-${head.size - 1}`);
+                const names = await fileKit.zipNames(tail, head.size, (a, z) => r2.getRangeBytes(f.storage_key, `bytes=${a}-${z}`));
+                zipKind = fileKit.ooxmlKind(names);
+            }
+            const d = fileKit.decide(first, f.ext, zipKind);
+            if (!d.ok) return reject(d.code, 400);
+            const out = db.finishUpload(pidv, id, { size: head.size, ext: d.ext, mime: d.mime, folder: d.folder });
+            if (out.error) return fail(res, out.error);
+            res.json({ ok: true, file: out.file });
+        } catch (e) { bad(res, 'FILES_OFF', 503); }
+    });
+    app.put('/api/public/mi/training/files/:id', ...midRecvWrite, (req, res) => {
+        const out = db.renameFile(personId(req), idOf(req.params.id), req.body);
+        if (out.error) return fail(res, out.error);
+        res.json({ ok: true, file: out.file });
+    });
+    app.delete('/api/public/mi/training/files/:id', ...midRecvWrite, (req, res) => {
+        const out = db.removeFile(personId(req), idOf(req.params.id));
+        if (out.error) return fail(res, out.error);
+        bestEffort([out.key]);
+        res.json({ ok: true, ...db.listFiles(personId(req)) });
+    });
+    // La liga de LECTURA (5 minutos): solo su dueña, quienes responden de la actividad (material) o quien califica (entrega). Todos los demás: el mismo 404.
+    app.get('/api/public/mi/training/files/:id/url', ...midRecv, fileUrlLimiter, async (req, res) => {
+        if (!filesOn()) return bad(res, 'FILES_OFF', 503);
+        const c = db.canReadFile(personId(req), idOf(req.params.id));
+        if (!c) return bad(res, 'NOT_FOUND', 404);
+        const f = c.file; const t = fileKit.TYPES[fileKit.EXT_TO_KIND[f.ext]];
+        if (!t) return bad(res, 'NOT_FOUND', 404);
+        const inline = !!t.inline && req.query.mode !== 'download';
+        try {
+            const url = await r2.getFileUrl(f.storage_key, { filename: fileKit.downloadName(f.name, f.ext), contentType: t.mime, inline });
+            res.set('Cache-Control', 'no-store');
+            res.json({ url, inline, name: f.name, ext: f.ext, mime: t.mime, size: f.size, folder: f.folder, as: c.as });
+        } catch (e) { bad(res, 'FILES_OFF', 503); }
+    });
+    // El material de una actividad de MI plan ya armado
+    app.put('/api/public/mi/training/plans/:id/items/:iid/material', ...midWrite, (req, res) => {
+        const out = db.setMaterial(personId(req), idOf(req.params.id), idOf(req.params.iid), (req.body || {}).files);
+        if (out.error) return out.error === 'NOT_FOUND' ? bad(res, out.error, 404) : fail(res, out.error);
+        res.json({ ok: true, material: out.material });
+    });
+    // Certificados de OTRAS instituciones: el archivo (de mi biblioteca) + nombre, institución, fecha y vigencia opcional. Siempre «Sin verificar».
+    app.get('/api/public/mi/training/ext-certs', ...midRecv, (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ certs: db.listExt(personId(req)) }); });
+    app.post('/api/public/mi/training/ext-certs', ...midRecvWrite, (req, res) => {
+        const out = db.addExt(personId(req), req.body);
+        if (out.error) return fail(res, out.error);
+        res.status(201).json({ ok: true, id: out.id, certs: db.listExt(personId(req)) });
+    });
+    app.put('/api/public/mi/training/ext-certs/:id', ...midRecvWrite, (req, res) => {
+        const out = db.updateExt(personId(req), idOf(req.params.id), req.body);
+        if (out.error) return out.error === 'NOT_FOUND' ? bad(res, out.error, 404) : fail(res, out.error);
+        res.json({ ok: true, certs: db.listExt(personId(req)) });
+    });
+    app.delete('/api/public/mi/training/ext-certs/:id', ...midRecvWrite, (req, res) => {
+        const out = db.deleteExt(personId(req), idOf(req.params.id));
+        if (out.error) return bad(res, out.error, 404);
+        res.json({ ok: true, certs: db.listExt(personId(req)) });
+    });
+
     // ---- descargar mis datos (SIN la puerta del servicio: es SU dato) ----
     app.get('/api/public/mi/training/export', ...read, exportLimiter, (req, res) => {
         const en = String(req.query.lang || '').toLowerCase().startsWith('en');
@@ -238,6 +348,12 @@ module.exports = function registerEndTrainRoutes(app, deps) {
         lines.push('', en ? '— My certificates —' : '— Mis certificados —');
         if (!all.certs.length) lines.push(en ? '(none)' : '(ninguno)');
         all.certs.forEach((c) => lines.push(`• ${c.folio} · ${c.plan.name} · ${c.section.title || `${en ? 'Section' : 'Sección'} ${c.section.num}`} · ${c.grade === null ? (en ? 'no grade' : 'sin calificación') : c.grade} · ${String(c.issuedAt).slice(0, 10)}${c.trainer ? ` · ${en ? 'signed by' : 'firmado por'} ${c.trainer}` : ''}`));
+        lines.push('', en ? '— My library (names only, not the files) —' : '— Mi biblioteca (solo los nombres, no los archivos) —');
+        if (!all.files.length) lines.push(en ? '(none)' : '(ninguno)');
+        all.files.forEach((f) => lines.push(`• ${f.name}.${f.ext} · ${f.folder} · ${f.area === 'personal' ? (en ? 'Personal' : 'Personal') : (en ? 'Work' : 'Laboral')} · ${Math.max(1, Math.round(f.size / 1024))} KB · ${String(f.createdAt).slice(0, 10)}`));
+        lines.push('', en ? '— Certificates from other institutions (unverified) —' : '— Certificados de otras instituciones (sin verificar) —');
+        if (!all.extCerts.length) lines.push(en ? '(none)' : '(ninguno)');
+        all.extCerts.forEach((c) => lines.push(`• ${c.name} · ${c.institution} · ${c.issuedOn}${c.validUntil ? ` → ${c.validUntil}` : ''}`));
         lines.push(en ? `My saved signature: ${all.hasSignature ? 'yes (see “My signature” in the app)' : 'no'}` : `Mi firma guardada: ${all.hasSignature ? 'sí (se ve en «Mi firma», dentro de la app)' : 'no'}`);
         res.set({ 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="${en ? 'my-training' : 'mi-capacitacion'}.txt"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
         res.send(`﻿${lines.join('\r\n')}\r\n`);
@@ -254,7 +370,8 @@ module.exports = function registerEndTrainRoutes(app, deps) {
             return bad(res, 'BAD_CREDENTIALS', 401);
         }
         const out = db.eraseAll(person.id);
-        res.json({ ok: true, plans: out.plans, received: out.received, certs: out.certs });
+        bestEffort(out.keys);
+        res.json({ ok: true, plans: out.plans, received: out.received, certs: out.certs, files: out.files });
     });
 
     // Los avisos de la campana: las invitaciones que esperan (sin la puerta del servicio: quien recibe no tiene que contratar nada) y, si el servicio está abierto, lo que pasó con los planes que armó

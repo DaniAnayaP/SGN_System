@@ -12,10 +12,10 @@
 // even before those variables are set — only evidence upload/download fail,
 // with a clear error, until Paso 0 is done.
 // ---------------------------------------------------------------------------
-const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command, DeleteObjectsCommand, HeadObjectCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 
-const { hasUnsafeKeyShape, safeAttachmentDisposition } = require('./storageKeys');
+const { hasUnsafeKeyShape, safeAttachmentDisposition, safeInlineDisposition } = require('./storageKeys');
 
 const SIGNED_URL_TTL_SECONDS = 300;
 
@@ -33,9 +33,12 @@ function getClient() {
     if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY) {
         throw new Error('R2 is not configured — set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.');
     }
+    // R2_ENDPOINT (opcional) SOLO sirve para las pruebas locales: apunta a un servidor S3 de mentiras en la propia máquina. En producción no se pone y el destino es siempre el de R2.
+    const testEndpoint = String(process.env.R2_ENDPOINT || '').trim();
     client = new S3Client({
         region: 'auto',
-        endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+        endpoint: testEndpoint || `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+        ...(testEndpoint ? { forcePathStyle: true } : {}),
         credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY },
         // Recent SDK versions add an x-amz-checksum-* param to every
         // presigned URL by default -- R2 doesn't handle that flow and
@@ -80,6 +83,47 @@ async function getDownloadUrl(key, downloadFilename) {
         ...(downloadFilename ? { ResponseContentDisposition: safeAttachmentDisposition(downloadFilename) } : {}),
     });
     return getSignedUrl(getClient(), command, { expiresIn: SIGNED_URL_TTL_SECONDS });
+}
+
+// Subida directa del navegador con el TAMAÑO firmado (Capacitación, archivos): la firma incluye content-length, así que el almacenamiento rechaza un cuerpo de otro tamaño
+// que el declarado (y el tipo también va firmado). El servidor además lo revisa al confirmar (headObject + primeros bytes).
+async function getSizedUploadUrl(key, contentType, length) {
+    assertSafeObjectKey(key);
+    const command = new PutObjectCommand({ Bucket: bucketName(), Key: key, ContentType: contentType, ContentLength: length });
+    return getSignedUrl(getClient(), command, { expiresIn: SIGNED_URL_TTL_SECONDS, signableHeaders: new Set(['content-length', 'content-type']) });
+}
+
+// Liga de LECTURA con el tipo fijado por el servidor y «ver aquí» (inline) solo para lo que el servidor decide (video, PDF, imagen); lo demás se descarga.
+async function getFileUrl(key, { filename, contentType, inline } = {}) {
+    assertSafeObjectKey(key);
+    const command = new GetObjectCommand({
+        Bucket: bucketName(),
+        Key: key,
+        ResponseContentDisposition: inline ? safeInlineDisposition(filename) : safeAttachmentDisposition(filename),
+        ...(contentType ? { ResponseContentType: contentType } : {}),
+    });
+    return getSignedUrl(getClient(), command, { expiresIn: SIGNED_URL_TTL_SECONDS });
+}
+
+// El tamaño y el tipo reales de un objeto ya subido (null si no existe).
+async function headObject(key) {
+    assertSafeObjectKey(key);
+    try {
+        const out = await getClient().send(new HeadObjectCommand({ Bucket: bucketName(), Key: key }));
+        return { size: Number(out.ContentLength) || 0, contentType: out.ContentType || '' };
+    } catch (err) {
+        if (err && (err.name === 'NotFound' || err.name === 'NoSuchKey' || (err.$metadata && err.$metadata.httpStatusCode === 404))) return null;
+        throw err;
+    }
+}
+
+// Un pedazo de bytes de un objeto (`range` = «bytes=0-4099» o «bytes=-65536»): para revisar el tipo REAL del archivo sin bajarlo completo.
+async function getRangeBytes(key, range) {
+    assertSafeObjectKey(key);
+    const out = await getClient().send(new GetObjectCommand({ Bucket: bucketName(), Key: key, Range: range }));
+    const chunks = [];
+    for await (const c of out.Body) chunks.push(Buffer.from(c));
+    return Buffer.concat(chunks);
 }
 
 // Server-side upload, used only by the one-time migration script (Fase 3) —
@@ -131,4 +175,4 @@ async function deleteKeys(keys) {
     return requested;
 }
 
-module.exports = { assertSafeObjectKey, getUploadUrl, getDownloadUrl, putObject, deleteObject, isConfigured, listKeys, deleteKeys };
+module.exports = { assertSafeObjectKey, getUploadUrl, getSizedUploadUrl, getDownloadUrl, getFileUrl, headObject, getRangeBytes, putObject, deleteObject, isConfigured, listKeys, deleteKeys };

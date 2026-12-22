@@ -33,9 +33,13 @@ const ICON = {
     down: svg('<path d="M6 9l6 6 6-6"/>'),
     check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
     back: svg('<path d="M15 5l-7 7 7 7"/>'),
+    next: svg('<path d="m9 6 6 6-6 6"/>'),
+    layers: svg('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'),
+    cal: svg('<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'),
 };
 const FINAL = { adv_request: ['deducted', 'rejected', 'cancelled'], loan_request: ['paid', 'rejected', 'cancelled'], opp_interest: ['invested', 'declined', 'withdrawn'], inv_expense: ['invoiced', 'no_invoice'], inv_mail: ['stopped'] };
 const PAGE = 30; const DOWNLOAD_PAGES = 50; // hasta 5,000 tarjetas por descarga
+const VIEWS = ['list', 'day', 'week', 'month', 'year']; // de lo más chico a lo más grande (2026-12-21: Día y Año)
 
 const TXT = {
     es: {
@@ -86,9 +90,15 @@ const TXT = {
         act_k_space_goal_added: 'Creaste una meta en «{space}»', act_k_space_goal_edited: 'Editaste una meta en «{space}»', act_k_space_goal_deleted: 'Borraste una meta en «{space}»', act_k_space_goal_contribution: 'Aportaste a una meta en «{space}»', act_k_space_goal_contribution_removed: 'Quitaste un aporte en «{space}»',
         act_view_aria: 'Cómo ver tu actividad', act_v_list: 'Lista', act_v_month: 'Mes', act_v_week: 'Semana', act_period_aria: 'Cambiar de periodo', act_prev_month: 'Mes anterior', act_next_month: 'Mes siguiente', act_prev_week: 'Semana anterior', act_next_week: 'Semana siguiente', act_today: 'Hoy',
         act_grid_aria: 'Días del mes', act_week_aria: 'Los siete días de la semana', act_legend_aria: 'Colores de los tipos', act_day_n: '{n} cosas', act_day_n1: '1 cosa', act_day_n0: 'nada', act_day_empty: 'No hay actividad este día con estos filtros.', act_more_n: '+{n} más', act_open_cal: 'Abrir este día en el Calendario', act_range_trunc: 'Hay muchísima actividad en estas fechas y no cabe toda: usa los filtros para acortar.',
+        act_v_day: 'Día', act_v_year: 'Año', act_prev_day: 'Día anterior', act_next_day: 'Día siguiente', act_prev_year: 'Año anterior', act_next_year: 'Año siguiente', act_week_n: 'Semana {n}', act_wk_col: 'Sem', act_day_aria: 'Lo de este día, por hora',
+        act_oy_title: 'Este día en otros años', act_oy_first: 'Todavía no hay años anteriores. Cuando pase un año, aquí verás qué hiciste este mismo día.', act_oy_empty: 'En otros años no hubo nada este día.', act_oy_ago: 'hace {n} años', act_oy_ago1: 'hace 1 año', act_oy_ahead: 'dentro de {n} años', act_oy_ahead1: 'dentro de 1 año', act_oy_hint: 'Toca un año y te lleva a ese día.', act_oy_err: 'No se pudieron cargar los otros años.', act_oy_row: '{year}: {count}',
+        act_year_aria: 'Los doce meses del año', act_ym_n: '{n} días con algo', act_ym_n1: '1 día con algo', act_ym_0: 'sin nada', act_year_empty: 'No hay actividad este año con estos filtros.', act_year_total: '{n} en {y}', act_year_note: 'En Año solo cuentan los tipos, los servicios y «Por atender». El buscador, el monto, «Sin leer» y «Terminado» no se aplican aquí.', act_year_dot: 'Cada puntito es un día con algo, del color del tipo que más hubo ese día.',
+        act_cmp_btn: 'Comparar con otro año', act_cmp_with: 'Comparando con {y}', act_cmp_off: 'Quitar', act_cmp_pick: 'Elige el año con el que comparar', act_cmp_none: 'Todavía no hay otro año con qué comparar.', act_cmp_sum: '{y} · cosas', act_cmp_half: 'El año {y} todavía no termina, así que su número puede crecer.', act_cmp_row: '{month}: {a} en {y1}, {b} en {y2}', act_cmp_aria: 'Cosas por mes, un año contra el otro',
         act_k_phrase_daily: 'Frase del día', act_k_system_update: 'Umbral se actualizó: {title}', act_k_profile_basic: 'Cambiaste tu perfil', act_k_profile_about: 'Cambiaste «Sobre mí»', act_k_profile_invest: 'Cambiaste tu perfil de inversionista', act_k_profile_entity: 'Agregaste o cambiaste una razón social', act_k_app_installed: 'Instalaste la app en tu celular', act_k_app_renamed: 'Cambiaste el nombre de tu app',
-        m_af_view: 'Cambia cómo ves tu actividad: una lista, un mes con puntitos de color o una semana con lo de cada día. La app recuerda la última que elegiste.', m_af_view_e: 'Pasas de Lista a Mes para ver en qué días hiciste más cosas.', m_af_prev: 'Muestra el periodo anterior: el mes o la semana, según la vista que tengas.', m_af_prev_e: 'Ver qué hiciste el mes pasado.', m_af_next: 'Muestra el periodo siguiente: el mes o la semana, según la vista que tengas.', m_af_next_e: 'Volver al mes de hoy.', m_af_today: 'Te regresa a hoy, en la misma vista.', m_af_today_e: 'Después de mirar meses atrás.',
+        m_af_view: 'Cambia cómo ves tu actividad: una lista, un solo día con sus horas, una semana, un mes con puntitos de color o el año entero. La app recuerda la última que elegiste.', m_af_view_e: 'Pasas de Lista a Mes para ver en qué días hiciste más cosas.', m_af_prev: 'Muestra el periodo anterior: el día, la semana, el mes o el año, según la vista que tengas.', m_af_prev_e: 'Ver qué hiciste el mes pasado.', m_af_next: 'Muestra el periodo siguiente: el día, la semana, el mes o el año, según la vista que tengas.', m_af_next_e: 'Volver al mes de hoy.', m_af_today: 'Te regresa a hoy, en la misma vista.', m_af_today_e: 'Después de mirar meses atrás.',
         m_af_day: 'Marca ese día y abajo salen sus cosas, con la hora de cada una. Toca una para ver su detalle.', m_af_day_e: 'Tocas el 18 y ves lo que hiciste ese día.', m_af_opencal: 'Abre ese mismo día en el Calendario, con tus eventos y esta actividad juntos.', m_af_opencal_e: 'Quieres ver qué tenías agendado el día que pediste la factura.',
+        m_af_cmp: 'Abre la lista de años para comparar este año con otro: arriba el total de cada uno y, mes por mes, una barra por año. Cuenta solo lo que tengas prendido en los botoncitos de colores.', m_af_cmp_e: 'Estás en 2027 y lo comparas con 2026 para ver en qué mes hiciste más.', m_af_cmpy: 'Compara el año que estás viendo con este año. Puedes cambiar a otro cuando quieras.', m_af_cmpy_e: 'Eliges 2026.', m_af_cmpoff: 'Quita la comparación y regresa a los doce meses del año.', m_af_cmpoff_e: 'Ya terminaste de comparar.',
+        m_af_ym: 'Abre ese mes en la vista Mes, con sus días y lo que hiciste en cada uno.', m_af_ym_e: 'Tocas octubre y ves qué pasó cada día.', m_af_oy: 'Te lleva a este mismo día, pero de ese año.', m_af_oy_e: 'Tocas 2026 y ves lo que hiciste el año pasado ese día.',
         act_f_category: 'Categoría', act_f_account: 'Cuenta', act_f_date: 'Fecha', act_f_receipt: 'Con ticket', act_f_yes: 'Sí', act_f_no: 'No', act_f_purchased: 'Fecha de la compra', act_f_deadline: 'Fecha límite', act_f_no_limit: 'Sin límite', act_f_paydate: 'Fecha de pago', act_f_cost: 'Costo',
         act_f_ally: 'Aliado', act_f_cuota: 'Cada pago', act_f_terms: 'Pagos', act_f_offer: 'Oferta', act_f_issuer: 'La ofrece', act_f_goal: 'Meta', act_f_saved: 'Ahorrado', act_f_space: 'Espacio', act_f_business: 'Negocio', act_f_service: 'Servicio', act_f_when: 'Cuándo',
     },
@@ -140,9 +150,15 @@ const TXT = {
         act_k_space_goal_added: 'You created a goal in «{space}»', act_k_space_goal_edited: 'You edited a goal in «{space}»', act_k_space_goal_deleted: 'You deleted a goal in «{space}»', act_k_space_goal_contribution: 'You contributed to a goal in «{space}»', act_k_space_goal_contribution_removed: 'You removed a contribution in «{space}»',
         act_view_aria: 'How to see your activity', act_v_list: 'List', act_v_month: 'Month', act_v_week: 'Week', act_period_aria: 'Change period', act_prev_month: 'Previous month', act_next_month: 'Next month', act_prev_week: 'Previous week', act_next_week: 'Next week', act_today: 'Today',
         act_grid_aria: 'Days of the month', act_week_aria: 'The seven days of the week', act_legend_aria: 'Colors of the kinds', act_day_n: '{n} things', act_day_n1: '1 thing', act_day_n0: 'nothing', act_day_empty: 'There is no activity on this day with these filters.', act_more_n: '+{n} more', act_open_cal: 'Open this day in the Calendar', act_range_trunc: 'There is so much activity in these dates that it does not all fit: use the filters to shorten it.',
+        act_v_day: 'Day', act_v_year: 'Year', act_prev_day: 'Previous day', act_next_day: 'Next day', act_prev_year: 'Previous year', act_next_year: 'Next year', act_week_n: 'Week {n}', act_wk_col: 'Wk', act_day_aria: 'What happened this day, by hour',
+        act_oy_title: 'This day in other years', act_oy_first: 'There are no earlier years yet. When a year goes by, here you will see what you did on this same day.', act_oy_empty: 'There was nothing on this day in other years.', act_oy_ago: '{n} years ago', act_oy_ago1: '1 year ago', act_oy_ahead: 'in {n} years', act_oy_ahead1: 'in 1 year', act_oy_hint: 'Tap a year and it takes you to that day.', act_oy_err: 'Could not load the other years.', act_oy_row: '{year}: {count}',
+        act_year_aria: 'The twelve months of the year', act_ym_n: '{n} days with something', act_ym_n1: '1 day with something', act_ym_0: 'nothing', act_year_empty: 'There is no activity this year with these filters.', act_year_total: '{n} in {y}', act_year_note: 'In Year only the kinds, the services and “Needs attention” count. Search, amount, “Unread” and “Finished” do not apply here.', act_year_dot: 'Each dot is a day with something, in the color of the kind there was most of that day.',
+        act_cmp_btn: 'Compare with another year', act_cmp_with: 'Comparing with {y}', act_cmp_off: 'Remove', act_cmp_pick: 'Pick the year to compare with', act_cmp_none: 'There is no other year to compare with yet.', act_cmp_sum: '{y} · things', act_cmp_half: 'The year {y} is not over yet, so its number can still grow.', act_cmp_row: '{month}: {a} in {y1}, {b} in {y2}', act_cmp_aria: 'Things per month, one year against the other',
         act_k_phrase_daily: 'Phrase of the day', act_k_system_update: 'Umbral was updated: {title}', act_k_profile_basic: 'You changed your profile', act_k_profile_about: 'You changed “About me”', act_k_profile_invest: 'You changed your investor profile', act_k_profile_entity: 'You added or changed a tax entity', act_k_app_installed: 'You installed the app on your phone', act_k_app_renamed: 'You changed the name of your app',
-        m_af_view: 'Changes how you see your activity: a list, a month with colored dots or a week with what happened each day. The app remembers the last one you chose.', m_af_view_e: 'You go from List to Month to see on which days you did the most.', m_af_prev: 'Shows the previous period: the month or the week, depending on the view you have.', m_af_prev_e: 'See what you did last month.', m_af_next: 'Shows the next period: the month or the week, depending on the view you have.', m_af_next_e: 'Go back to this month.', m_af_today: 'Takes you back to today, in the same view.', m_af_today_e: 'After looking at months back.',
+        m_af_view: 'Changes how you see your activity: a list, a single day with its hours, a week, a month with colored dots or the whole year. The app remembers the last one you chose.', m_af_view_e: 'You go from List to Month to see on which days you did the most.', m_af_prev: 'Shows the previous period: the day, the week, the month or the year, depending on the view you have.', m_af_prev_e: 'See what you did last month.', m_af_next: 'Shows the next period: the day, the week, the month or the year, depending on the view you have.', m_af_next_e: 'Go back to this month.', m_af_today: 'Takes you back to today, in the same view.', m_af_today_e: 'After looking at months back.',
         m_af_day: 'Marks that day and shows its things below, with the time of each one. Tap one to see its details.', m_af_day_e: 'You tap the 18th and see what you did that day.', m_af_opencal: 'Opens that same day in the Calendar, with your events and this activity together.', m_af_opencal_e: 'You want to see what you had scheduled the day you requested the invoice.',
+        m_af_cmp: 'Opens the list of years to compare this year with another: the total of each one on top and, month by month, one bar per year. It counts only what you have turned on in the colored buttons.', m_af_cmp_e: 'You are in 2027 and compare it with 2026 to see in which month you did more.', m_af_cmpy: 'Compares the year you are looking at with this year. You can switch to another one whenever you want.', m_af_cmpy_e: 'You pick 2026.', m_af_cmpoff: 'Removes the comparison and goes back to the twelve months of the year.', m_af_cmpoff_e: 'You are done comparing.',
+        m_af_ym: 'Opens that month in the Month view, with its days and what you did on each one.', m_af_ym_e: 'You tap October and see what happened each day.', m_af_oy: 'Takes you to this same day, but in that year.', m_af_oy_e: 'You tap 2026 and see what you did that day last year.',
         act_f_category: 'Category', act_f_account: 'Account', act_f_date: 'Date', act_f_receipt: 'With receipt', act_f_yes: 'Yes', act_f_no: 'No', act_f_purchased: 'Purchase date', act_f_deadline: 'Deadline', act_f_no_limit: 'No limit', act_f_paydate: 'Pay date', act_f_cost: 'Cost',
         act_f_ally: 'Lender', act_f_cuota: 'Each payment', act_f_terms: 'Payments', act_f_offer: 'Offer', act_f_issuer: 'Offered by', act_f_goal: 'Goal', act_f_saved: 'Saved', act_f_space: 'Space', act_f_business: 'Business', act_f_service: 'Service', act_f_when: 'When',
     },
@@ -157,7 +173,7 @@ window.MiActivity = function MiActivity(H) {
         svcOn: (key) => svcActive(key),
         onChange: (ctx) => { if (ctx === 'cal') { const c = H.cal ? H.cal() : null; if (c && c.refilter) c.refilter(); } else refilter(); },
     });
-    const fresh = () => ({ screen: 'list', view: 'list', viewLoaded: false, data: null, error: '', busy: false, more: false, moreError: '', sel: null, seq: 0, dl: false, badge: 0, badgeAt: 0, inflight: '', stale: false, scrollY: 0, ym: '', day: '', range: null, rseq: 0, jump: '' });
+    const fresh = () => ({ screen: 'list', view: 'list', viewLoaded: false, data: null, error: '', busy: false, more: false, moreError: '', sel: null, seq: 0, dl: false, badge: 0, badgeAt: 0, inflight: '', stale: false, scrollY: 0, ym: '', day: '', range: null, rseq: 0, jump: '', yr: '', yload: null, yseq: 0, ydata: {}, cmp: '', pick: false, same: null, sseq: 0 });
     let A = fresh();
     const visible = () => !!(S.token && S.me && !S.me.mustChange);
     const shown = () => !!document.querySelector('.mi-act'); // mi vista está en pantalla (así un dato que llega tarde no repinta otra pantalla)
@@ -345,10 +361,22 @@ window.MiActivity = function MiActivity(H) {
     const monthTitle = (ym) => cap(new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1).toLocaleDateString(H.locale(), { month: 'long', year: 'numeric' }));
     const wdShort = (s) => cap(ymdDate(s).toLocaleDateString(H.locale(), { weekday: 'short' }).replace('.', ''));
     const monShort2 = (s) => ymdDate(s).toLocaleDateString(H.locale(), { month: 'short' }).replace('.', '');
-    const weekTitle = (from) => { const to = addDay(from, 6); const a = ymdDate(from); const b = ymdDate(to); const y = a.getFullYear() !== b.getFullYear() || b.getFullYear() !== new Date().getFullYear() ? ` ${b.getFullYear()}` : ''; return a.getMonth() === b.getMonth() ? `${a.getDate()} – ${b.getDate()} ${monShort2(to)}${y}` : `${a.getDate()} ${monShort2(from)} – ${b.getDate()} ${monShort2(to)}${y}`; };
+    const weekTitle = (from, withYear) => { const to = addDay(from, 6); const a = ymdDate(from); const b = ymdDate(to); const y = withYear || a.getFullYear() !== b.getFullYear() || b.getFullYear() !== new Date().getFullYear() ? ` ${b.getFullYear()}` : ''; return a.getMonth() === b.getMonth() ? `${a.getDate()} – ${b.getDate()} ${monShort2(to)}${y}` : `${a.getDate()} ${monShort2(from)} – ${b.getDate()} ${monShort2(to)}${y}`; };
     const dayOf = (iso) => ymd(new Date(iso));
     const narrowWd = () => Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(H.locale(), { weekday: 'narrow' }));
     const cnt = (n) => (n === 0 ? T('act_day_n0') : n === 1 ? T('act_day_n1') : T('act_day_n', { n }));
+    // El número de semana ISO (la semana empieza en lunes y la semana 1 es la que trae el primer jueves de enero: 2026 tiene 53). `s` = un día cualquiera de la semana
+    function isoWeek(s) {
+        const d = ymdDate(s); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+        t.setUTCDate(t.getUTCDate() + 3 - ((t.getUTCDay() + 6) % 7)); // el jueves de esa semana
+        const jan4 = new Date(Date.UTC(t.getUTCFullYear(), 0, 4));
+        return 1 + Math.round(((t - jan4) / 86400000 - 3 + ((jan4.getUTCDay() + 6) % 7)) / 7);
+    }
+    const YEAR_MIN = 2000; const YEAR_MAX = 2100; // los mismos límites que el servidor
+    const tzName = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } };
+    const monthName = (y, m, short) => cap(new Date(Number(y), m - 1, 1).toLocaleDateString(H.locale(), { month: short ? 'short' : 'long' }).replace('.', ''));
+    // Fija el día que se mira y, con él, el mes y el año (así las cinco vistas siempre hablan del mismo momento)
+    function setDay(day) { A.day = day; A.ym = day.slice(0, 7); A.yr = day.slice(0, 4); }
 
     // qué servicios tiene la persona activos (para que la hoja de filtros no le enseñe servicios que no usa; los que ya tienen historial sí salen)
     function svcActive(key) {
@@ -423,10 +451,11 @@ window.MiActivity = function MiActivity(H) {
         if (shown()) H.render();
     }
     // Mes y Semana: todo lo del periodo (con los mismos filtros), por páginas de 100; lo por atender viene aparte y se recorta a las fechas
-    function viewRange() { if (A.view === 'month') { const gs = monday(`${A.ym}-01`); return { from: gs, to: addDay(gs, 41) }; } const ws = monday(A.day); return { from: ws, to: addDay(ws, 6) }; }
+    function viewRange() { if (A.view === 'day') return { from: A.day, to: A.day }; if (A.view === 'month') { const gs = monday(`${A.ym}-01`); return { from: gs, to: addDay(gs, 41) }; } const ws = monday(A.day); return { from: ws, to: addDay(ws, 6) }; }
     async function loadRange() {
         const f = F.get('act'); const r = viewRange(); const key = `${A.view}|${r.from}|${r.to}`; const seq = ++A.rseq;
         A.range = { key, loading: true, items: [], byDay: {}, truncated: false, failed: false };
+        if (A.view === 'day') loadSame();
         const lo = isoSec(ymdDate(r.from)); const hi = isoSec(ymdDate(addDay(r.to, 1))); const base = F.params(f, { noWhen: true });
         let items = []; let before = ''; let truncated = false; let failed = '';
         try {
@@ -451,14 +480,60 @@ window.MiActivity = function MiActivity(H) {
         A.range = { key, loading: false, items, byDay, truncated, failed: !!failed, error: failed };
         if (shown()) H.render();
     }
-    const refresh = () => (A.view === 'list' ? load() : loadRange());
-    function refilter() { A.data = null; A.range = null; A.error = ''; A.busy = false; A.stale = false; A.seq += 1; H.render(); refresh(); } // cambió un filtro: todo se pide de nuevo
+    // ---- Año y «Este día en otros años»: el servidor solo manda CUENTAS (por día y por tipo), nunca la lista completa ----
+    // Lo que se manda: los tipos, los servicios y «Por atender» del filtro puesto (el resto del filtro no se puede contar así) y la zona horaria del aparato, para que cada cosa caiga en SU día
+    function countQuery(extra) {
+        const q = new URLSearchParams(F.params(F.get('act'), { noWhen: true }));
+        for (const [k, v] of Object.entries(extra)) q.set(k, String(v));
+        const z = tzName(); if (z) q.set('tz', z);
+        return q.toString();
+    }
+    async function fetchYear(y) {
+        const k = String(y);
+        if (A.ydata[k]) return A.ydata[k];
+        const out = await H.api('GET', `/activity/year?${countQuery({ y: k })}`);
+        const data = { days: out.days && typeof out.days === 'object' ? out.days : {}, total: Number(out.total) || 0, first: out.first == null ? null : Number(out.first), last: out.last == null ? null : Number(out.last) };
+        A.ydata[k] = data; return data;
+    }
+    async function loadYear() {
+        if (!/^\d{4}$/.test(A.yr || '')) setDay(A.day || todayYmd());
+        const seq = ++A.yseq; const wanted = [A.yr].concat(A.cmp ? [A.cmp] : []);
+        A.yload = { loading: true, failed: false, error: '' };
+        let failed = '';
+        try { await Promise.all(wanted.map(fetchYear)); } catch (e) {
+            if (seq !== A.yseq) return;
+            if (H.fail(e, true)) return;
+            failed = e && e.code === 'OFFLINE' ? T('offline') : T('act_err');
+        }
+        if (seq !== A.yseq) return;
+        A.yload = { loading: false, failed: !!failed, error: failed };
+        if (shown()) H.render();
+    }
+    // «Este día en otros años» (solo en la vista Día): el mismo mes y día de cada otro año con actividad
+    async function loadSame() {
+        const day = A.day; const seq = ++A.sseq;
+        A.same = { day, loading: true, failed: false, hasOther: false, years: [] };
+        try {
+            const out = await H.api('GET', `/activity/sameday?${countQuery({ d: day })}`);
+            if (seq !== A.sseq) return;
+            A.same = { day, loading: false, failed: false, hasOther: !!out.hasOther, years: Array.isArray(out.years) ? out.years : [] };
+        } catch (e) {
+            if (seq !== A.sseq) return;
+            if (H.fail(e, true)) return;
+            A.same = { day, loading: false, failed: true, hasOther: false, years: [] };
+        }
+        if (shown() && A.view === 'day') H.render();
+    }
+    // Año: sus cuentas se piden al servidor (solo cuántas cosas hubo cada día y de qué tipo); cada entrada a la vista las vuelve a pedir
+    const refresh = () => { if (A.view === 'year') { A.ydata = {}; A.yload = null; return loadYear(); } return A.view === 'list' ? load() : loadRange(); };
+    function refilter() { A.data = null; A.range = null; A.ydata = {}; A.yload = null; A.same = null; A.error = ''; A.busy = false; A.stale = false; A.seq += 1; A.yseq += 1; A.sseq += 1; H.render(); refresh(); } // cambió un filtro: todo se pide de nuevo
     const viewKey = () => `av.${String((H.person() && H.person().phone) || '').replace(/\D/g, '')}`;
     function enter() {
         A.screen = 'list'; A.sel = null;
-        if (!A.viewLoaded) { const v = H.store.get(viewKey(), ''); A.view = ['list', 'month', 'week'].includes(v) ? v : 'list'; A.viewLoaded = true; }
-        if (A.jump) { A.view = 'month'; A.day = A.jump; A.ym = A.jump.slice(0, 7); A.jump = ''; A.range = null; } // el Calendario mandó a un día
-        if (A.view !== 'list' && !A.day) { A.day = todayYmd(); A.ym = A.day.slice(0, 7); }
+        if (!A.viewLoaded) { const v = H.store.get(viewKey(), ''); A.view = VIEWS.includes(v) ? v : 'list'; A.viewLoaded = true; }
+        if (A.jump) { A.view = 'month'; setDay(A.jump); A.jump = ''; A.range = null; } // el Calendario mandó a un día
+        if (A.view !== 'list' && !A.day) setDay(todayYmd());
+        if (A.view !== 'list' && !A.yr) A.yr = A.day.slice(0, 4);
         refresh();
     }
     // Desde el Calendario: «Ver todo en Actividad» abre este día en la vista Mes
@@ -489,20 +564,29 @@ window.MiActivity = function MiActivity(H) {
 
     // ---- descargar: se pide lo mismo que se ve (con los mismos filtros), de 100 en 100, y se arma el CSV aquí ----
     const csvCell = (value) => { let s = String(value == null ? '' : value).replace(/\r\n?|\n/g, ' '); if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; };
+    // Con Día, Semana, Mes o Año a la vista, Excel baja lo de ESE periodo (con los mismos filtros); en Lista, lo que diga el filtro «Cuándo»
+    function periodBounds() {
+        if (A.view === 'list' || !A.day) return null;
+        let from = A.day; let to = A.day;
+        if (A.view === 'year') { from = `${A.yr}-01-01`; to = `${A.yr}-12-31`; }
+        else if (A.view === 'month') { from = `${A.ym}-01`; const d = ymdDate(from); to = ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0)); }
+        else if (A.view === 'week') { from = monday(A.day); to = addDay(from, 6); }
+        return { lo: isoSec(ymdDate(from)), hi: isoSec(ymdDate(addDay(to, 1))) };
+    }
     async function download() {
         if (A.dl) return;
         A.dl = true; H.render();
-        const f = F.get('act');
+        const f = F.get('act'); const bounds = periodBounds();
         try {
             let rows = []; let before = '';
             for (let i = 0; i < DOWNLOAD_PAGES; i += 1) {
-                const out = await H.api('GET', `/activity?${query({ limit: 100, ...(before ? { before } : {}) })}`);
+                const out = await H.api('GET', `/activity?${query({ limit: 100, ...(before ? { before } : {}), ...(bounds ? { since: bounds.lo, until: bounds.hi } : {}) })}`);
                 if (i === 0) rows = rows.concat(out.attn || []);
                 rows = rows.concat(out.items || []);
                 before = out.next || '';
                 if (!before || f.st === 'attn') break;
             }
-            rows = rows.filter((e) => F.keep(e, f));
+            rows = rows.filter((e) => F.keep(e, f) && (!bounds || (e.at >= bounds.lo && e.at < bounds.hi)));
             if (!rows.length) { H.toast(T('act_dl_none')); }
             else {
                 const lines = [T('act_csv_head').split(',').map(csvCell).join(',')];
@@ -558,10 +642,15 @@ window.MiActivity = function MiActivity(H) {
         return html;
     }
     // ---- Mes y Semana ----
-    const viewSel = () => `<div class="mi-act-seg" role="group" aria-label="${esc(T('act_view_aria'))}">${['list', 'month', 'week'].map((v) => `<button type="button" class="${A.view === v ? 'on' : ''}" data-act="act-view" data-value="${v}" aria-pressed="${A.view === v ? 'true' : 'false'}"><span>${esc(T(`act_v_${v}`))}</span></button>`).join('')}</div>`;
+    const viewSel = () => `<div class="mi-act-seg five" role="group" aria-label="${esc(T('act_view_aria'))}">${VIEWS.map((v) => `<button type="button" class="${A.view === v ? 'on' : ''}" data-act="act-view" data-value="${v}" aria-pressed="${A.view === v ? 'true' : 'false'}"><span>${esc(T(`act_v_${v}`))}</span></button>`).join('')}</div>`;
+    // La barra del periodo: Día (el día), Semana (con su número), Mes y Año, cada una con sus flechas y «Hoy»
     function periodBar() {
-        const month = A.view === 'month'; const title = month ? monthTitle(A.ym) : weekTitle(monday(A.day));
-        return `<div class="mi-act-pbar" role="group" aria-label="${esc(T('act_period_aria'))}"><button type="button" class="mi-icon-btn" data-act="act-prev" aria-label="${esc(T(month ? 'act_prev_month' : 'act_prev_week'))}">${ICON.back}</button><h1>${esc(title)}</h1><button type="button" class="mi-icon-btn" data-act="act-next" aria-label="${esc(T(month ? 'act_next_month' : 'act_next_week'))}"><span class="mi-act-flip">${ICON.back}</span></button><button type="button" class="mi-btn small ghost" data-act="act-today">${esc(T('act_today'))}</button></div>`;
+        const v = A.view; let title = '';
+        if (v === 'month') title = esc(monthTitle(A.ym));
+        else if (v === 'day') title = esc(longDay(A.day));
+        else if (v === 'year') title = esc(A.yr);
+        else { const ws = monday(A.day); title = `<span class="mi-act-wkn">${esc(T('act_week_n', { n: isoWeek(ws) }))}</span><small>${esc(weekTitle(ws, true))}</small>`; }
+        return `<div class="mi-act-pbar" role="group" aria-label="${esc(T('act_period_aria'))}"><button type="button" class="mi-icon-btn" data-act="act-prev" aria-label="${esc(T(`act_prev_${v}`))}">${ICON.back}</button><h1${v === 'week' ? ' class="wk"' : ''}>${title}</h1><button type="button" class="mi-icon-btn" data-act="act-next" aria-label="${esc(T(`act_next_${v}`))}"><span class="mi-act-flip">${ICON.back}</span></button><button type="button" class="mi-btn small ghost" data-act="act-today">${esc(T('act_today'))}</button></div>`;
     }
     function dayCard(byDay) {
         const day = A.day; const list = byDay[day] || [];
@@ -578,16 +667,17 @@ window.MiActivity = function MiActivity(H) {
     function monthBody() {
         const st = rangeState(); if (st) return st;
         const r = A.range; const today = todayYmd(); const gs = monday(`${A.ym}-01`); const f = F.get('act');
-        const head = narrowWd().map((w) => `<span class="mi-act-wd" aria-hidden="true">${esc(w)}</span>`).join('');
+        const head = `<span class="mi-act-wn head" aria-hidden="true">${esc(T('act_wk_col'))}</span>${narrowWd().map((w) => `<span class="mi-act-wd" aria-hidden="true">${esc(w)}</span>`).join('')}`;
         let cells = '';
         for (let i = 0; i < 42; i += 1) {
+            if (i % 7 === 0) cells += `<span class="mi-act-wn"><span class="mi-sr">${esc(T('act_week_n', { n: isoWeek(addDay(gs, i)) }))}</span><span aria-hidden="true">${isoWeek(addDay(gs, i))}</span></span>`;
             const d = addDay(gs, i); const list = r.byDay[d] || []; const n = list.length; const out = d.slice(0, 7) !== A.ym;
             const types = F.TYPES.filter((k) => list.some((e) => e.type === k)).slice(0, 3);
             const dots = types.map((k) => `<i style="--c:${esc(typeColor(k))}"></i>`).join('');
             cells += `<button type="button" class="mi-act-cell${out ? ' out' : ''}${d === today ? ' today' : ''}${d === A.day ? ' sel' : ''}" data-act="act-day" data-day="${d}" aria-pressed="${d === A.day ? 'true' : 'false'}"${d === today ? ' aria-current="date"' : ''} aria-label="${esc(`${longDay(d)}: ${cnt(n)}`)}"><b>${Number(d.slice(8, 10))}</b><span class="mi-act-dots" aria-hidden="true">${dots}</span>${n > 3 ? `<s aria-hidden="true">${n}</s>` : ''}</button>`;
         }
         const legend = `<div class="mi-act-lg" aria-label="${esc(T('act_legend_aria'))}">${F.TYPES.map((k) => `<span class="${f.types.includes(k) ? '' : 'off'}"><i style="--c:${esc(typeColor(k))}"></i>${esc(F.typeName(k))}</span>`).join('')}</div>`;
-        return `<div class="mi-act-grid" role="group" aria-label="${esc(T('act_grid_aria'))}">${head}${cells}</div>${legend}${dayCard(r.byDay)}${r.truncated ? `<p class="mi-muted">${esc(T('act_range_trunc'))}</p>` : ''}`;
+        return `<div class="mi-act-grid wk" role="group" aria-label="${esc(T('act_grid_aria'))}">${head}${cells}</div>${legend}${dayCard(r.byDay)}${r.truncated ? `<p class="mi-muted">${esc(T('act_range_trunc'))}</p>` : ''}`;
     }
     function weekBody() {
         const st = rangeState(); if (st) return st;
@@ -599,11 +689,95 @@ window.MiActivity = function MiActivity(H) {
         }).join('');
         return `<div class="mi-act-wk" role="group" aria-label="${esc(T('act_week_aria'))}">${rows}</div>${dayCard(r.byDay)}${r.truncated ? `<p class="mi-muted">${esc(T('act_range_trunc'))}</p>` : ''}`;
     }
+    // ---- Día: lo de ese día en orden de hora (la más temprana arriba) y, abajo, «Este día en otros años» ----
+    function agendaRow(ev) {
+        const d = describe(ev);
+        return `<div class="mi-act-agr" role="listitem" style="--c:${esc(typeColor(ev.type))}"><span class="mi-act-agh">${esc(timeText(ev.at))}</span><i class="mi-act-agd" aria-hidden="true"></i><button type="button" class="mi-act-agc" data-act="act-open" data-key="${esc(ev.key)}">${tile(ev, true)}<span class="mi-act-agt"><small>${esc(catText(ev.cat))}</small><b>${esc(d.title)}</b>${d.detail || d.chip ? `<em>${esc(d.detail)}${d.detail && d.chip ? ' · ' : ''}${chipHtml(d.chip)}</em>` : ''}</span></button></div>`;
+    }
+    const yearsAgo = (n) => (n > 0 ? (n === 1 ? T('act_oy_ago1') : T('act_oy_ago', { n })) : (n === -1 ? T('act_oy_ahead1') : T('act_oy_ahead', { n: -n })));
+    function sameBlock() {
+        const s2 = A.same; const head = `<h2>${ICON.cal}<span>${esc(T('act_oy_title'))}</span></h2>`;
+        let body;
+        if (!s2 || s2.day !== A.day || s2.loading) body = `<p class="mi-muted" role="status">${esc(T('loading'))}</p>`;
+        else if (s2.failed) body = `<p class="mi-muted">${esc(T('act_oy_err'))}</p>`;
+        else if (!s2.hasOther) body = `<p class="mi-muted">${esc(T('act_oy_first'))}</p>`;
+        else if (!s2.years.length) body = `<p class="mi-muted">${esc(T('act_oy_empty'))}</p>`;
+        else {
+            const here = Number(A.day.slice(0, 4));
+            body = s2.years.map((row) => {
+                const target = `${row.y}${A.day.slice(4)}`; const items = Array.isArray(row.items) ? row.items : [];
+                const lines = items.map((ev) => `<span class="mi-act-oyl">${esc(describe(ev).title)}</span>`).join('') + (row.n > items.length ? `<span class="mi-act-oyl more">${esc(T('act_more_n', { n: row.n - items.length }))}</span>` : '');
+                return `<button type="button" class="mi-act-oyr" data-act="act-oy" data-day="${esc(target)}" aria-label="${esc(T('act_oy_row', { year: row.y, count: cnt(row.n) }))}"><span class="mi-act-oyy"><b>${esc(row.y)}</b><small>${esc(yearsAgo(here - row.y))}</small></span><span class="mi-act-oyt"><b>${esc(cnt(row.n))}</b>${lines}</span><span class="mi-act-oyc" aria-hidden="true">${ICON.next}</span></button>`;
+            }).join('') + `<p class="mi-muted mi-act-oyh">${esc(T('act_oy_hint'))}</p>`;
+        }
+        return `<section class="mi-act-oy" aria-live="polite">${head}${body}</section>`;
+    }
+    function dayBody() {
+        const st = rangeState(); if (st) return st;
+        const r = A.range; const list = (r.byDay[A.day] || []).slice().sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : (a.key < b.key ? -1 : 1)));
+        const open = calOn() ? `<button type="button" class="mi-btn small ghost block" data-act="act-open-cal" data-day="${esc(A.day)}">${esc(T('act_open_cal'))}</button>` : '';
+        const ag = list.length ? `<div class="mi-act-ag" role="list" aria-label="${esc(T('act_day_aria'))}">${list.map(agendaRow).join('')}</div>` : `<p class="mi-muted mi-act-agempty" role="status">${esc(T('act_day_empty'))}</p>`;
+        return `${ag}${sameBlock()}${open}${r.truncated ? `<p class="mi-muted">${esc(T('act_range_trunc'))}</p>` : ''}`;
+    }
+
+    // ---- Año: los doce meses chiquitos con un puntito por día con algo; comparar con otro año ----
+    const sumSlot = (slot) => Object.values(slot || {}).reduce((t2, n) => t2 + n, 0);
+    const dominant = (slot) => { let best = ''; let top = 0; for (const k of F.TYPES) if ((slot[k] || 0) > top) { top = slot[k]; best = k; } return best; };
+    function monthTotals(data) {
+        const out = Array(12).fill(0);
+        for (const [d, slot] of Object.entries(data.days)) { const m = Number(d.slice(5, 7)); if (m >= 1 && m <= 12) out[m - 1] += sumSlot(slot); }
+        return out;
+    }
+    // Los años con los que se puede comparar el que se mira: del primero al último año con actividad, el más cercano primero
+    function cmpYears() {
+        const d = A.ydata[A.yr]; if (!d || d.first == null || d.last == null || Number.isNaN(d.first) || Number.isNaN(d.last)) return [];
+        const cur = Number(A.yr); const out = [];
+        for (let y = d.first; y <= d.last; y += 1) if (y !== cur && y >= YEAR_MIN && y <= YEAR_MAX) out.push(y);
+        return out.sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur) || b - a).slice(0, 12).map(String);
+    }
+    function miniMonth(y, m, days, today) {
+        const first = new Date(Number(y), m - 1, 1); const lead = (first.getDay() + 6) % 7; const n = new Date(Number(y), m, 0).getDate();
+        let cells = '<i class="mi-act-yd e"></i>'.repeat(lead); let withSomething = 0;
+        for (let dd = 1; dd <= n; dd += 1) {
+            const key = `${y}-${pad(m)}-${pad(dd)}`; const t = days[key] ? dominant(days[key]) : '';
+            if (t) withSomething += 1;
+            cells += `<i class="mi-act-yd${t ? '' : ' z'}${key > today ? ' f' : ''}${key === today ? ' t' : ''}"${t ? ` style="--c:${esc(typeColor(t))}"` : ''}></i>`;
+        }
+        const name = monthName(y, m); const txt = withSomething === 0 ? T('act_ym_0') : withSomething === 1 ? T('act_ym_n1') : T('act_ym_n', { n: withSomething });
+        const cur = `${y}-${pad(m)}` === today.slice(0, 7);
+        return `<button type="button" class="mi-act-ym${cur ? ' cur' : ''}" data-act="act-ym" data-ym="${y}-${pad(m)}" aria-label="${esc(`${name} ${y}: ${txt}`)}"><b>${esc(name)}</b><span class="mi-act-ymd" aria-hidden="true">${cells}</span><small>${esc(txt)}</small></button>`;
+    }
+    function compareBody(a, b) {
+        const ma = monthTotals(a); const mb = monthTotals(b); const max = Math.max(1, ...ma, ...mb); const ya = A.yr; const yb = A.cmp; const thisYear = String(new Date().getFullYear());
+        const w = (n) => (n > 0 ? Math.max(2, Math.round((n / max) * 100)) : 0);
+        const rows = ma.map((na, i) => {
+            const nb = mb[i]; const mn = monthName(ya, i + 1, true);
+            return `<div class="mi-act-cmr" role="listitem" aria-label="${esc(T('act_cmp_row', { month: monthName(ya, i + 1), a: na, y1: ya, b: nb, y2: yb }))}"><span class="m" aria-hidden="true">${esc(mn)}</span><span class="bars" aria-hidden="true"><i class="bar a" style="width:${w(na)}%"></i><i class="bar b" style="width:${w(nb)}%"></i></span><span class="n" aria-hidden="true"><b>${na}</b><s>${nb}</s></span></div>`;
+        }).join('');
+        const half = ya === thisYear || yb === thisYear ? `<p class="mi-muted mi-act-ynote">${esc(T('act_cmp_half', { y: thisYear }))}</p>` : '';
+        return `<div class="mi-act-sum"><div class="a"><small>${esc(T('act_cmp_sum', { y: ya }))}</small><b>${a.total}</b></div><div class="b"><small>${esc(T('act_cmp_sum', { y: yb }))}</small><b>${b.total}</b></div></div><div class="mi-act-cmpl"><span><i class="sw a"></i>${esc(ya)}</span><span><i class="sw b"></i>${esc(yb)}</span></div>${half}<div class="mi-act-cm" role="list" aria-label="${esc(T('act_cmp_aria'))}">${rows}</div>`;
+    }
+    function yearBody() {
+        const L = A.yload; const d = A.ydata[A.yr]; const wantCmp = A.cmp && A.ydata[A.cmp];
+        if (!L || L.loading || (!d && !L.failed)) return `<p class="mi-muted" role="status">${esc(T('loading'))}</p>`;
+        if (L.failed || !d) return `<p class="mi-err" role="alert">${esc(L.error || T('act_err'))}</p><button type="button" class="mi-btn block" data-act="act-reload">${esc(T('act_retry'))}</button>`;
+        const f = F.get('act'); const years = cmpYears(); const today = todayYmd();
+        const note = f.q || f.mo || f.st === 'unread' || f.st === 'done' ? `<p class="mi-muted mi-act-ynote">${esc(T('act_year_note'))}</p>` : '';
+        const cmpBar = A.cmp
+            ? `<div class="mi-act-cmpb"><button type="button" class="mi-actf-pill on" data-act="act-cmp" aria-expanded="${A.pick ? 'true' : 'false'}">${ICON.layers}<span>${esc(T('act_cmp_with', { y: A.cmp }))}</span><span class="mi-act-caret">${ICON.down}</span></button><button type="button" class="mi-actf-pill" data-act="act-cmp-off">${F.ICON.x}<span>${esc(T('act_cmp_off'))}</span></button></div>`
+            : `<div class="mi-act-cmpb"><button type="button" class="mi-actf-pill" data-act="act-cmp" aria-expanded="${A.pick ? 'true' : 'false'}" ${years.length ? '' : 'disabled'}>${ICON.layers}<span>${esc(T('act_cmp_btn'))}</span><span class="mi-act-caret">${ICON.down}</span></button></div>${years.length ? '' : `<p class="mi-muted mi-act-ynote">${esc(T('act_cmp_none'))}</p>`}`;
+        const picker = A.pick && years.length ? `<div class="mi-act-ypick" role="group" aria-label="${esc(T('act_cmp_pick'))}"><span class="mi-actf-h">${esc(T('act_cmp_pick'))}</span><div class="mi-act-opts">${years.map((y) => `<button type="button" class="mi-act-opt${y === A.cmp ? ' sel' : ''}" data-act="act-cmp-year" data-year="${esc(y)}" aria-pressed="${y === A.cmp ? 'true' : 'false'}">${esc(y)}</button>`).join('')}</div></div>` : '';
+        if (wantCmp) return `${cmpBar}${picker}${note}${compareBody(d, wantCmp)}`;
+        const grid = `<section class="mi-act-yr" role="group" aria-label="${esc(T('act_year_aria'))}">${Array.from({ length: 12 }, (_, i) => miniMonth(A.yr, i + 1, d.days, today)).join('')}</section>`;
+        const legend = `<div class="mi-act-lg" aria-label="${esc(T('act_legend_aria'))}">${F.TYPES.map((k) => `<span class="${f.types.includes(k) ? '' : 'off'}"><i style="--c:${esc(typeColor(k))}"></i>${esc(F.typeName(k))}</span>`).join('')}</div>`;
+        return `${cmpBar}${picker}${note}<p class="mi-act-ytot">${esc(cap(T('act_year_total', { n: cnt(d.total), y: A.yr })))}</p>${grid}${legend}<p class="mi-muted mi-act-ynote">${esc(T('act_year_dot'))}</p>${d.total === 0 ? `<p class="mi-muted">${esc(T('act_year_empty'))}</p>` : ''}`;
+    }
     function listView() {
         if (A.stale && !A.busy) { A.stale = false; setTimeout(refresh, 0); }
         if (A.view === 'list') { if (A.data === null && !A.busy && !A.error) { A.busy = true; setTimeout(load, 0); } } // por si la pantalla se pinta antes de que alguien llame a enter()
-        else if (!A.range) { if (!A.day) { A.day = todayYmd(); A.ym = A.day.slice(0, 7); } setTimeout(() => { if (!A.range) loadRange(); }, 0); }
-        const body = A.view === 'list' ? listBody() : A.view === 'month' ? monthBody() : weekBody();
+        else if (A.view === 'year') { if (!A.day) setDay(todayYmd()); if (!A.yload) setTimeout(() => { if (!A.yload) loadYear(); }, 0); }
+        else if (!A.range) { if (!A.day) setDay(todayYmd()); setTimeout(() => { if (!A.range) loadRange(); }, 0); }
+        const body = A.view === 'list' ? listBody() : A.view === 'day' ? dayBody() : A.view === 'year' ? yearBody() : A.view === 'month' ? monthBody() : weekBody();
         return `<main class="mi-main mi-act">${viewSel()}${A.view === 'list' ? '' : periodBar()}${F.typeRow('act')}${F.toolsRow('act', true, A.dl)}${body}</main>`;
     }
     function detailView() {
@@ -628,13 +802,20 @@ window.MiActivity = function MiActivity(H) {
     // ---- acciones ----
     const findEv = (key) => { const d = A.data; const r = A.range; return (d ? (d.attn.find((x) => x.key === key) || d.items.find((x) => x.key === key)) : null) || (r && r.items ? r.items.find((x) => x.key === key) : null) || null; };
     function setView(v) {
-        if (!['list', 'month', 'week'].includes(v) || A.view === v) return;
-        A.view = v; H.store.set(viewKey(), v); A.range = null;
-        if (v !== 'list') { if (!A.day) A.day = todayYmd(); A.ym = A.day.slice(0, 7); }
+        if (!VIEWS.includes(v) || A.view === v) return;
+        A.view = v; H.store.set(viewKey(), v); A.range = null; A.same = null; A.yload = null; A.pick = false;
+        if (v !== 'list') setDay(A.day || todayYmd());
         H.render(); refresh();
         const b = document.querySelector(`[data-act="act-view"][data-value="${v}"]`); if (b) b.focus();
     }
-    function moveTo(day) { A.day = day; A.ym = day.slice(0, 7); A.range = null; H.render(); loadRange(); }
+    function moveTo(day) { setDay(day); A.range = null; A.same = null; H.render(); loadRange(); }
+    // Año: cambia de año (el día que se mira pasa a hoy si es este año, y si no al 1 de enero) y vuelve a pedir sus cuentas
+    function goYear(n) {
+        if (!(n >= YEAR_MIN && n <= YEAR_MAX)) return;
+        setDay(n === new Date().getFullYear() ? todayYmd() : `${n}-01-01`);
+        if (A.cmp === A.yr) A.cmp = ''; // no se compara un año contra sí mismo
+        A.yload = null; A.pick = false; H.render(); loadYear();
+    }
     function click(a, b) {
         const act = typeof a === 'string' ? a : (a && a.dataset ? a.dataset.act : '');
         const el = typeof a === 'string' ? b : a;
@@ -644,11 +825,22 @@ window.MiActivity = function MiActivity(H) {
             case 'act-view': setView(val); break;
             case 'act-prev': case 'act-next': {
                 const k = act === 'act-prev' ? -1 : 1;
-                if (A.view === 'month') { const ym = addMonth(A.ym, k); moveTo(ym === todayYmd().slice(0, 7) ? todayYmd() : `${ym}-01`); } else moveTo(addDay(A.day, k * 7));
+                if (A.view === 'year') goYear(Number(A.yr) + k);
+                else if (A.view === 'day') moveTo(addDay(A.day, k));
+                else if (A.view === 'month') { const ym = addMonth(A.ym, k); moveTo(ym === todayYmd().slice(0, 7) ? todayYmd() : `${ym}-01`); } else moveTo(addDay(A.day, k * 7));
                 break;
             }
-            case 'act-today': moveTo(todayYmd()); break;
-            case 'act-day': { const d = el.dataset.day; if (!ymdDate(d)) break; if (A.view === 'month' && d.slice(0, 7) !== A.ym) { moveTo(d); break; } A.day = d; H.render(); break; }
+            case 'act-today': if (A.view === 'year') goYear(new Date().getFullYear()); else moveTo(todayYmd()); break;
+            case 'act-day': { const d = el.dataset.day; if (!ymdDate(d)) break; if (A.view === 'month' && d.slice(0, 7) !== A.ym) { moveTo(d); break; } setDay(d); H.render(); break; }
+            case 'act-cmp': A.pick = !A.pick; H.render(); break;
+            case 'act-cmp-year': { const y = el.dataset.year; if (!/^\d{4}$/.test(y || '') || y === A.yr) break; A.cmp = y; A.pick = false; A.yload = null; H.render(); loadYear(); break; }
+            case 'act-cmp-off': A.cmp = ''; A.pick = false; H.render(); break;
+            case 'act-ym': { // un mes de la vista Año: se abre en la vista Mes
+                const ym = el.dataset.ym; if (!/^\d{4}-\d{2}$/.test(ym || '')) break;
+                A.view = 'month'; H.store.set(viewKey(), 'month'); A.range = null; A.yload = null; A.pick = false; setDay(ym === todayYmd().slice(0, 7) ? todayYmd() : `${ym}-01`);
+                H.render(); loadRange(); window.scrollTo(0, 0); break;
+            }
+            case 'act-oy': { const d = el.dataset.day; if (!ymdDate(d)) break; moveTo(d); window.scrollTo(0, 0); break; } // un año de «Este día en otros años»: ese mismo día en ese año
             case 'act-open-cal': { const c = cal(); if (c && c.openDay) c.openDay(el.dataset.day); break; }
             case 'act-clear-filters': F.set('act', {}); refilter(); break;
             case 'act-more': more(); break;

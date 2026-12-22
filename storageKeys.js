@@ -76,6 +76,11 @@ function safeAttachmentDisposition(filename) {
     return `attachment; filename="${asciiSafe}"; filename*=UTF-8''${encoded}`;
 }
 
+// Igual que la anterior pero «ver aquí» (inline): solo para lo que el servidor decide mostrar dentro del navegador (video, PDF e imagen)
+function safeInlineDisposition(filename) {
+    return safeAttachmentDisposition(filename).replace(/^attachment;/, 'inline;');
+}
+
 module.exports = {
     hasUnsafeKeyShape,
     isOwnEvidenceKey,
@@ -84,6 +89,7 @@ module.exports = {
     isSafeMaterialSegment,
     isOwnSupportMaterialKey,
     safeAttachmentDisposition,
+    safeInlineDisposition,
     EVIDENCE_EXTS,
     MATERIAL_EXTS,
 };
