@@ -9988,6 +9988,49 @@
     "anErr_AN_SS_SITE": "One of the chosen sites no longer exists. Open the window again.",
     "anErr_AN_SS_REMEMBER_FORBIDDEN": "You do not have permission to save abbreviations in the Site Relation.",
     "anErr_AN_SS_CLASH": "One of those abbreviations can no longer be saved: it already belongs to another site or it is a site code. Open the window again.",
+    "anCsHead": "System Cost Center",
+    "anCsChipTip": "System Cost Center: tap to change which column of each file brings the cost center",
+    "anCsRemove": "Remove the System Cost Center column",
+    "anCsMenuHint": "The system cost center of each row, using the Cost Center Relation",
+    "anCsTitle": "Link with the system Cost Centers",
+    "anCsIntro": "Choose, in each file, the column that brings the cost center. The system reads its codes and links them with the system cost centers: the system code is recognized by itself and the abbreviations of your reports (CD) are recognized with the Cost Center Relation.",
+    "anCsFileCol": "Column that brings the cost center",
+    "anCsNoCol": "— this file has no cost center —",
+    "anCsPickFirst": "Choose the column that brings the cost center to check its codes.",
+    "anCsBlank": "{n} rows have no code: they stay without a center.",
+    "anCsBlankOne": "1 row has no code: it stays without a center.",
+    "anCsUnknownNote": "Unlinked, they stay «no center»: only people with all the cost centers and administrators see them.",
+    "anCsWhich": "Which cost center?",
+    "anCsLeave": "Leave without a center",
+    "anCsRemember": "Remember in the Cost Center Relation (applies to every analysis)",
+    "anCsRememberOff": "If they are not remembered in the Cost Center Relation, these codes stay without a center.",
+    "anCsRememberNo": "You do not have permission to save in the Cost Center Relation: these codes stay without a center until someone relates them.",
+    "anCsSeeRelations": "See the Cost Center Relation",
+    "anCsDone": "System Cost Center linked: {known} codes recognized, {none} without a center.",
+    "anCsDoneRem": "{n} abbreviations were remembered in the Cost Center Relation.",
+    "anCsDoneNoSite": "To cut rows, the Site still has to be linked in «System filters».",
+    "anCsRemoveTitle": "Remove the System Cost Center column",
+    "anCsRemoveText": "The analysis stops using this column: its cells are no longer built with the Cost Center Relation.",
+    "anCsRemoveCuts": "This analysis cuts rows with it: once removed it stops cutting by cost center and people with assigned centers will see the rows of all the centers of their sites.",
+    "anCsRemoved": "The System Cost Center column was removed.",
+    "anCsVia_d": "direct",
+    "anCsVia_r": "by relation",
+    "anCsVia_n": "no center",
+    "anCsViaTip_d": "The file brings the system code as it is.",
+    "anCsViaTip_r": "The file brings an abbreviation and the Cost Center Relation links it with this center.",
+    "anCsViaTip_n": "The code in the file is not recognized: only people with all the cost centers see this row.",
+    "anCentroSistema": "System Cost Center",
+    "anSfCsBanner": "Cost center linked by the System Cost Center column (with the Cost Center Relation): each person sees only the rows of the cost centers in their «Work assignment».",
+    "anSfCsChange": "Change the cost center columns",
+    "anSfCsLink": "Link with the system Cost Centers…",
+    "anSfCsLinkHint": "Recommended: it also recognizes the abbreviations of your reports (CD) with the Cost Center Relation.",
+    "anSfCsValues": "The Site must bring its code (compared regardless of upper/lower case and spaces).",
+    "anErr_AN_CS_COLUMN": "Choose, in each file, the column that brings the cost center.",
+    "anErr_AN_CS_FILE": "One of those files is no longer part of this analysis keys. Open the window again.",
+    "anErr_AN_CS_NOT_LINKED": "This analysis does not have the System Cost Center column.",
+    "anErr_AN_CS_CENTER": "One of the chosen cost centers no longer exists. Open the window again.",
+    "anErr_AN_CS_REMEMBER_FORBIDDEN": "You do not have permission to save abbreviations in the Cost Center Relation.",
+    "anErr_AN_CS_CLASH": "One of those abbreviations can no longer be saved: it already belongs to another cost center or it is a cost center code. Open the window again.",
     "anErr_AN_NOT_CENTRAL": "Only Centralized analyses link the system filters.",
     "anErr_AN_SITE_REQUIRED": "Choose the column that holds the Site.",
     "anErr_AN_FILTER_COLUMN": "That column is not a base column of the analysis.",
@@ -25207,6 +25250,54 @@
     "analisis_sfSsLink": {
       "what": "Links the analysis with the system sites: it recognizes the system code and the abbreviations of your reports with the Site Relation. This is the recommended way.",
       "example": "instead of choosing a column, you link «System Site»."
+    },
+    "analisis_csChip": {
+      "what": "This is the read-only «System Cost Center» column: it shows the system cost center of each row. Tap it to change which column of each file brings the cost center.",
+      "example": "the report says CD and this column says HAESPCDI."
+    },
+    "analisis_csOff": {
+      "what": "Removes the System Cost Center column from the analysis. If the analysis cut rows with it, it stops cutting by cost center (the Site stays the same).",
+      "example": "you stop using the relation and link another base column as Cost center."
+    },
+    "analisis_csPick": {
+      "what": "Adds the «System Cost Center» column: the system cost center of each row, recognized with the Cost Center Relation even if the report uses another abbreviation.",
+      "example": "the report says CD and the system recognizes it as HAESPCDI."
+    },
+    "analisis_csFile": {
+      "what": "The column of this file that brings the cost center of each row. If a file does not bring it, leave it without a column: its rows stay without a center.",
+      "example": "in the report the «CC» column has CD, FARM…"
+    },
+    "analisis_csResult": {
+      "what": "What the system found in that column: how many distinct codes it brings and how many are already recognized (because they are a system code or because they are in the Cost Center Relation). It updates when you choose another column.",
+      "example": "30 distinct codes: 28 are already recognized and 2 are not yet."
+    },
+    "analisis_csUnknown": {
+      "what": "The codes that are neither a system cost center nor in the Cost Center Relation, with how many rows each one has. Each one stays «no center» until you link it.",
+      "example": "XYZ with 12 rows: which cost center is it?"
+    },
+    "analisis_csWhich": {
+      "what": "Choose the system cost center that code belongs to, or leave it without a center. What you leave without a center is seen only by people with all the cost centers and administrators.",
+      "example": "CD → HAESPCDI."
+    },
+    "analisis_csRemember": {
+      "what": "Saves what you linked in the Cost Center Relation: it applies to every analysis and to new files, so it is not asked again. Unchecked, those codes stay without a center.",
+      "example": "you link CD with HAESPCDI once and the next analysis already recognizes it."
+    },
+    "analisis_csRelations": {
+      "what": "Opens the «Relations › Cost Centers» screen to see, add or remove the abbreviations of each cost center.",
+      "example": "you check that CD is under HAESPCDI."
+    },
+    "analisis_csGo": {
+      "what": "Links the column and adds it to the analysis. The cost center cut takes it by itself (once the analysis has its Site linked): each person sees only the rows of the cost centers in their «Work assignment». The change is recorded in the change history.",
+      "example": "someone with HAESPCDI assigned sees the rows of CD and HAESPCDI."
+    },
+    "analisis_sfCsBanner": {
+      "what": "The Cost center of this analysis comes from the «System Cost Center» column (with the Cost Center Relation): there is nothing to choose.",
+      "example": "the report says CD and it is cut as HAESPCDI."
+    },
+    "analisis_sfCsLink": {
+      "what": "Links the analysis with the system cost centers: it recognizes the system code and the abbreviations of your reports with the Cost Center Relation. This is the recommended way.",
+      "example": "instead of choosing a column, you link «System Cost Center»."
     },
     "analisis_opAddStep": {
       "what": "Adds another step at the end: one more operation on the result of the steps above.",

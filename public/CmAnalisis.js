@@ -683,7 +683,7 @@ const fmtCell = (v, decimals) => {
     if (typeof v === 'string') return v; // el resultado de un criterio puede ser un texto
     return decimals === null || decimals === undefined ? num(v) : Number(v).toLocaleString(lang() === 'en' ? 'en-US' : 'es-MX', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 };
-const columnTitle = (c) => (c.origin ? t('main.anVaOriginHead') : c.siteSystem ? t('main.anSsHead') : c.group === 'reference' ? (c.dim ? t(`main.regDim_${c.dim}`) : c.label) : c.label);
+const columnTitle = (c) => (c.origin ? t('main.anVaOriginHead') : c.siteSystem ? t('main.anSsHead') : c.costCenterSystem ? t('main.anCsHead') : c.group === 'reference' ? (c.dim ? t(`main.regDim_${c.dim}`) : c.label) : c.label);
 
 // ---- los cambios de columnas esperan al «Actualizar» (Daniel, 2026-11-27) --------------------------------------------------------------------------------------------------------
 // Agregar, quitar o cambiar una columna (o las columnas base) ya no vuelve a armar el análisis en cada cambio: queda como «cambio sin aplicar» sobre la copia de trabajo (st.design) y todo se guarda junto, una sola vez, al dar «Actualizar».
@@ -2767,7 +2767,7 @@ function fileCellPlan(cols) {
             const css = FF.cellCss(ff);
             if (css) style = ` style="${esc(`${look && Object.keys(look).length ? `${Object.entries(look).map(([k, v]) => `${k}:${v}`).join(';')};` : ''}${css}`)}"`;
         }
-        return { i, key, cls, fmt, style, ff: !!ff, numeric, site: c.siteSystem === true, cons: c.group === 'consulted', comment: c.group === 'added' && c.kind === 'comment', select: c.group === 'added' && c.kind === 'select', options: c.options || null, dataKey: c.key };
+        return { i, key, cls, fmt, style, ff: !!ff, numeric, site: c.siteSystem === true, ccs: c.costCenterSystem === true, cons: c.group === 'consulted', comment: c.group === 'added' && c.kind === 'comment', select: c.group === 'added' && c.kind === 'select', options: c.options || null, dataKey: c.key };
     }), actions];
 }
 // el ícono del registro de cambios de un renglón; sin llave del renglón (un análisis sin columnas que lo identifiquen) no hay a qué ligar los cambios y el ícono va apagado
@@ -2796,6 +2796,7 @@ function fileRowsHtml(from, to) {
             let extra = typeof raw === 'number' ? ` data-v="${raw}"${p.ff ? ` data-sort-value="${raw}"` : ''}` : '';
             // «Sitio Sistema»: de dónde salió el sitio de este renglón (d directo · r por la Relación · n sin sitio). Va como atributo y la etiqueta la dibuja el CSS (::after): el TEXTO de la celda es solo el código, para filtros y descargas.
             if (p.site && st.data.via && st.data.via[at]) { const via = st.data.via[at]; extra += ` data-via="${via}" data-via-tag="${esc(t(`main.anSsVia_${via}`))}" title="${esc(t(`main.anSsViaTip_${via}`))}"`; }
+            else if (p.ccs && st.data.cvia && st.data.cvia[at]) { const via = st.data.cvia[at]; extra += ` data-via="${via}" data-via-tag="${esc(t(`main.anCsVia_${via}`))}" title="${esc(t(`main.anCsViaTip_${via}`))}"`; } // lo mismo para «Centro de costos Sistema» (cvia)
             tr += `<td data-col="${p.key}" class="${p.cls}"${p.style}${extra}>${v === null || v === undefined || v === '' ? '—' : esc(String(v))}</td>`;
         }
         html.push(`${tr}</tr>`);
@@ -3260,7 +3261,7 @@ async function loadFile() {
         const columns = [
             ...cols.map((c) => {
                 const baseBand = isListAn() ? 'main.anBandList' : 'main.anBandBase'; // con lista propia las columnas base son «De mi lista»
-                if (c.group === 'reference') return c.label ? { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, label: c.origin ? t('main.anVaOriginHead') : (c.siteSystem ? t('main.anSsHead') : c.label), cls: c.isKey ? 'an-ref an-ref-key' : 'an-ref' } : { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, labelKey: `main.regDim_${c.dim}`, cls: 'an-ref' };
+                if (c.group === 'reference') return c.label ? { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, label: c.origin ? t('main.anVaOriginHead') : (c.siteSystem ? t('main.anSsHead') : (c.costCenterSystem ? t('main.anCsHead') : c.label)), cls: c.isKey ? 'an-ref an-ref-key' : 'an-ref' } : { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, labelKey: `main.regDim_${c.dim}`, cls: 'an-ref' };
                 if (c.group === 'added') {
                     let groupTable;
                     if (c.cls) { groupTable = `ancls:${foldCls(c.cls).replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(groupTable, c.cls, window.AnalysisKit.classColor(bandColorOf(c.cls, c.color)), bandTextOf(c.cls)); if (!st.classGroups.has(groupTable)) st.classGroups.set(groupTable, c.cls); }

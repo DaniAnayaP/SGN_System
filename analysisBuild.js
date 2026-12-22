@@ -358,7 +358,8 @@ function multiCounts(design, tables) {
 // stats (opcional) = una lista a la que se agrega, por cada columna de archivo, lo que contó columnValues (la Previsualización de «Agregar columna» la usa).
 // siteResolver (opcional, de siteRelations.buildResolver): con él la columna «Sitio Sistema» (design.siteSystem) sale con el código del sitio del SISTEMA (HAESP) de cada renglón: el del archivo si ya es un código del sistema ('direct'),
 // el de la Relación de Sitios si es una abreviatura (GAE → HAESP, 'relation') o vacío si no se reconoce ('none'). El texto de la celda es solo el código; de dónde salió viaja aparte, en `via` de cada renglón (nunca en el texto).
-function buildExtractionV2(design, tables, { maxRows = MAX_ROWS, stats = null, siteResolver = null } = {}) {
+// centerResolver (opcional, de costCenterRelations.buildResolver; Daniel, 2026-12-09, pieza D): lo mismo para «Centro de costos Sistema» (design.costCenterSystem): el código del centro del SISTEMA (HAESPCDI) de cada renglón y, aparte, `cvia`.
+function buildExtractionV2(design, tables, { maxRows = MAX_ROWS, stats = null, siteResolver = null, centerResolver = null } = {}) {
     const baseTable = tables[design.baseRegistry];
     if (!baseTable) return { error: 'BASE_MISSING', field: 'baseRegistry' };
     const idx = indexOf(baseTable);
@@ -374,12 +375,18 @@ function buildExtractionV2(design, tables, { maxRows = MAX_ROWS, stats = null, s
     const resolveSite = siteResolver ? siteResolver.resolve : (raw) => { const key = String(raw === null || raw === undefined ? '' : raw).replace(/\s+/g, ' ').trim().toUpperCase(); return key ? { key, site: key, via: 'direct' } : { key: '', site: '', via: 'none' }; };
     const siteOf = (raw) => { const r = resolveSite(raw); return { value: r.site || null, via: r.via }; };
     const siteIdxOf = (registry, table) => { const col = siteCols && siteCols[registry]; const at = col && table ? indexOf(table).get(col) : undefined; return at === undefined ? -1 : at; };
+    // «Centro de costos Sistema»: igual que el sitio, con la Relación de Centros de costos
+    const centerCols = design.costCenterSystem && design.costCenterSystem.cols ? design.costCenterSystem.cols : null;
+    const resolveCenter = centerResolver ? centerResolver.resolve : (raw) => { const key = String(raw === null || raw === undefined ? '' : raw).replace(/\s+/g, ' ').trim().toUpperCase(); return key ? { key, center: key, via: 'direct' } : { key: '', center: '', via: 'none' }; };
+    const centerOf = (raw) => { const r = resolveCenter(raw); return { value: r.center || null, via: r.via }; };
+    const centerIdxOf = (registry, table) => { const col = centerCols && centerCols[registry]; const at = col && table ? indexOf(table).get(col) : undefined; return at === undefined ? -1 : at; };
     if (multi) {
         // varios archivos: unión (todas las llaves de cualquier archivo) o intersección (solo las que están en todos); el primer archivo que tenga la llave pone sus columnas
         const m = multiBase(design, tables, base, keyBase);
         if (m.error) return m;
         const names = m.files.map((f) => f.table.name || f.key);
         const siteAtFile = siteCols ? m.files.map((f) => siteIdxOf(f.key, f.table)) : [];
+        const centerAtFile = centerCols ? m.files.map((f) => centerIdxOf(f.key, f.table)) : [];
         const inter = design.baseMode === 'intersect';
         for (const tk of m.order) {
             const have = [];
@@ -397,10 +404,17 @@ function buildExtractionV2(design, tables, { maxRows = MAX_ROWS, stats = null, s
                 for (const i of have) { const at = siteAtFile[i]; if (at < 0) continue; const v = m.firsts[i].get(tk)[at]; if (v !== null && v !== undefined && String(v).trim() !== '') { raw = v; break; } }
                 const s = siteOf(raw); vals.push(s.value); via = s.via;
             }
-            rows.push({ vals, tuple: tk, via });
+            let cvia = '';
+            if (centerCols) { // el centro de costos, igual: el primer archivo (de los que tienen esta llave) que lo tiene escrito
+                let raw = '';
+                for (const i of have) { const at = centerAtFile[i]; if (at < 0) continue; const v = m.firsts[i].get(tk)[at]; if (v !== null && v !== undefined && String(v).trim() !== '') { raw = v; break; } }
+                const c = centerOf(raw); vals.push(c.value); cvia = c.via;
+            }
+            rows.push({ vals, tuple: tk, via, cvia });
         }
     } else {
         const siteAt = siteCols ? siteIdxOf(design.baseRegistry, baseTable) : -1;
+        const centerAt = centerCols ? centerIdxOf(design.baseRegistry, baseTable) : -1;
         for (const r of baseTable.rows) {
             const tuple = keyBase.map((b) => norm(r[idx.get(b.col)]));
             if (tuple.every((t) => t === '')) continue;
@@ -410,12 +424,15 @@ function buildExtractionV2(design, tables, { maxRows = MAX_ROWS, stats = null, s
             const vals = base.map((b) => cellOf(r[idx.get(b.col)]));
             let via = '';
             if (siteCols) { const s = siteOf(siteAt >= 0 ? r[siteAt] : ''); vals.push(s.value); via = s.via; }
-            rows.push({ vals, tuple: tk, via });
+            let cvia = '';
+            if (centerCols) { const c = centerOf(centerAt >= 0 ? r[centerAt] : ''); vals.push(c.value); cvia = c.via; }
+            rows.push({ vals, tuple: tk, via, cvia });
         }
     }
     const columns = base.map((b) => ({ key: `ref_${b.col}`, group: 'reference', ...(DIM_KEYS.includes(b.col) && !b.label ? { dim: b.col } : {}), label: b.label || baseTable.columns[idx.get(b.col)].label, isKey: true === b.key, srcCol: b.col })); // b.label = el nombre que la persona le puso a la llave (De varios archivos)
     if (multi && design.baseOrigin !== false) columns.push({ key: 'ref_@origen', group: 'reference', label: 'Archivo de origen', isKey: false, srcCol: '@origen', origin: true }); // dice en cuáles archivos está cada llave (la pantalla lo traduce)
     if (siteCols) columns.push({ key: 'ref_@sitio', group: 'reference', label: 'Sitio Sistema', isKey: false, srcCol: '@sitio', siteSystem: true }); // el sitio del sistema de cada renglón (solo lectura; la pantalla traduce su nombre)
+    if (centerCols) columns.push({ key: 'ref_@centro', group: 'reference', label: 'Centro de costos Sistema', isKey: false, srcCol: '@centro', costCenterSystem: true }); // el centro de costos del sistema de cada renglón (solo lectura; va después del sitio)
     const extra = [];
     const ctx = { base: new Map(), baseKeys: base.map((b) => b.col) }; // lo que comparten las columnas de esta versión (y qué columna base es cada una de rows[].vals)
     for (const col of design.columns || []) {
@@ -430,7 +447,7 @@ function buildExtractionV2(design, tables, { maxRows = MAX_ROWS, stats = null, s
         columns.push(def);
         extra.push(out.values);
     }
-    const data = rows.map((row, i) => { const out = [...row.vals, ...extra.map((vals) => vals[i])]; if (row.via) out.via = row.via; return out; }); // via: de dónde salió el sitio del renglón (no es parte de las celdas)
+    const data = rows.map((row, i) => { const out = [...row.vals, ...extra.map((vals) => vals[i])]; if (row.via) out.via = row.via; if (row.cvia) out.cvia = row.cvia; return out; }); // via / cvia: de dónde salió el sitio y el centro de costos del renglón (no son parte de las celdas)
     return { columns, rows: data, truncated };
 }
 
