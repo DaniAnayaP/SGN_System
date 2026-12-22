@@ -8865,7 +8865,7 @@
     "privReqEmpty": "Todavía nadie ha hecho una petición.",
     "privReqLoadError": "No se pudieron cargar las peticiones.",
     "privReqAttendTitle": "Atender: {kind}",
-    "privReqAttendWho": "Pidió {person} el {date}.",
+    "privReqAttendWho": "Pidió: {person} ({date})",
     "privReqAttendHow_copy": "Prepara la copia de sus datos y entrégasela por un medio seguro. Aquí escribe cómo y cuándo se la diste.",
     "privReqAttendHow_delete": "Si decides dar de baja su cuenta, hazlo en Usuarios (Configuración › Administración del negocio). Aquí solo escribes qué decidiste y qué hiciste.",
     "privReqChoiceReview": "La estoy revisando (sigue abierta)",

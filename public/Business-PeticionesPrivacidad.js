@@ -134,7 +134,7 @@ function openAttend(r) {
     const done = mk('done', 'main.privReqChoiceDone', r.status !== 'new');
     if (review) review.checked = true;
     panel.appendChild(choice);
-    const field = el('div', 'admin-field');
+    const field = el('div', 'admin-field privreq-field');
     const label = el('label', null, t('main.privReqAnswerLabel'));
     label.htmlFor = 'privreq-answer';
     const area = el('textarea'); area.id = 'privreq-answer'; area.rows = 5; area.maxLength = MAX_ANSWER; area.value = r.answer || '';

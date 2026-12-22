@@ -8866,7 +8866,7 @@
     "privReqEmpty": "Nobody has made a request yet.",
     "privReqLoadError": "The requests could not be loaded.",
     "privReqAttendTitle": "Answer: {kind}",
-    "privReqAttendWho": "Asked by {person} on {date}.",
+    "privReqAttendWho": "Asked by: {person} ({date})",
     "privReqAttendHow_copy": "Prepare the copy of their data and hand it over in a secure way. Write here how and when you gave it.",
     "privReqAttendHow_delete": "If you decide to remove their account, do it in Users (Settings › Business administration). Here you only write what you decided and what you did.",
     "privReqChoiceReview": "I am reviewing it (stays open)",
