@@ -500,7 +500,7 @@ window.MiCal = function MiCal(H) {
     const goTarget = (it) => {
         const needsConsent = !!(S.me && S.me.spaces && S.me.spaces.needsConsent);
         const byLayer = { finance: { act: 'fin-open' }, invoices: { act: 'inv-open' }, loans: { act: 'svc-open', svc: 'loan' }, advances: { act: 'svc-open', svc: 'loan' } };
-        const byCat = { fin: { act: 'fin-open' }, inv: { act: 'inv-open' }, adv: { act: 'svc-open', svc: 'loan' }, loan: { act: 'svc-open', svc: 'loan' }, opp: { act: 'svc-open', svc: 'opp' }, notes: { act: 'nt-open' }, tips: { act: 'tp-open' }, conn: { act: 'conn-open' }, space: { act: needsConsent ? 'svc-consent' : 'sp-open' }, learn: { act: 'svc-open', svc: 'learn' } };
+        const byCat = { fin: { act: 'fin-open' }, inv: { act: 'inv-open' }, adv: { act: 'svc-open', svc: 'loan' }, loan: { act: 'svc-open', svc: 'loan' }, opp: { act: 'svc-open', svc: 'opp' }, notes: { act: 'nt-open' }, tips: { act: 'tp-open' }, conn: { act: 'conn-open' }, space: { act: needsConsent ? 'svc-consent' : 'sp-open' }, learn: { act: 'svc-open', svc: 'learn' }, chk: { act: 'chk-open' }, trn: { act: 'tr-open' } };
         return (it.layer === 'activity' ? byCat[it.cat] : byLayer[it.layer]) || null;
     };
     const goAttrs = (it) => { const t = goTarget(it); return t ? `data-act="${t.act}"${t.svc ? ` data-svc="${t.svc}"` : ''}` : ''; };
