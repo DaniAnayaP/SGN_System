@@ -347,6 +347,18 @@ const SEEDS = [
         },
     },
     {
+        key: 'profile-rfc-in-profile-2026-12-22', authorizedAt: '2026-12-22T06:00:00Z', liveAt: '2026-12-22T06:00:00Z', scopes: ['app2'],
+        title: { es: '«Mi RFC» y «Mis RFC» se abren en Mi perfil', en: '“My RFC” and “My RFCs” open in My profile' },
+        what: {
+            es: 'Al tocar «Mi RFC», «Mis RFC» o «Registra tu RFC» desde Facturas, ahora llegas a Mi perfil (Cuenta › Mi perfil), que es donde viven tus datos, con su «‹ Mi perfil» y la barra de siempre. Cuando guardas tu RFC por primera vez, regresas a Facturas. Con esto la barra de Facturas ya no se queda en esas pantallas, como se había puesto antes.',
+            en: 'When you tap “My RFC”, “My RFCs” or “Register your RFC” from Invoices, you now land in My profile (Account › My profile), where your details live, with its “‹ My profile” and the usual bar. When you save your RFC for the first time, you go back to Invoices. Because of this, the Invoices bar no longer stays on those screens, as was set up before.',
+        },
+        benefits: {
+            es: ['Tus datos están en un solo lugar: Mi perfil.', 'El «‹ Mi perfil» te regresa a la lista de tu perfil.', 'Al guardar tu RFC vuelves a Facturas.'],
+            en: ['Your details are in one place: My profile.', 'The “‹ My profile” takes you back to your profile list.', 'When you save your RFC you return to Invoices.'],
+        },
+    },
+    {
         key: 'invoices-documents-2026-12-22', authorizedAt: '2026-12-22T09:00:00Z', liveAt: '2026-12-22T09:00:00Z', scopes: ['app2'],
         title: { es: 'Facturas: documentos de cada gasto (tickets, factura, XML y hasta 8 fotos)', en: 'Invoices: documents for each expense (receipts, invoice, XML and up to 8 photos)' },
         what: {
