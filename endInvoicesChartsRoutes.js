@@ -8,6 +8,7 @@ module.exports = function registerEndInvoicesChartsRoutes(app, { inv, mid, perso
     app.get('/api/public/mi/inv/overview', ...mid, (req, res) => {
         const period = typeof req.query.period === 'string' ? req.query.period : '';
         res.set('Cache-Control', 'no-store');
-        res.json(inv.overview(personId(req), todayFor(req), period));
+        const scope = typeof req.query.scope === 'string' ? req.query.scope : ''; const entity = /^\d{1,12}$/.test(String(req.query.entity || '')) ? Number(req.query.entity) : 0; // el inicio por ámbito (Personal · Mi negocio · Empresa) o por empresa
+        res.json(inv.overview(personId(req), todayFor(req), period, { scope, entityId: entity }));
     });
 };

@@ -47,7 +47,14 @@ const SORTS = ['recent', 'due'];                    // «más recientes» o «po
 const ACTIONS = ['request', 'unrequest', 'no_invoice', 'reopen'];
 // Reglas para elegir la razón social (PRIORIDAD FIJA y visible: la primera que aplique decide; si ninguna aplica, la predeterminada): 1 viático · 2 tarjeta · 3 categoría · 4 predeterminada
 const RULE_KINDS = ['viatic', 'card', 'category'];
-const RULE_VIA = ['viatic', 'card', 'category', 'default'];
+const RULE_VIA = ['viatic', 'card', 'category', 'default', 'project']; // «project»: la eligió el proyecto (2026-12-22)
+// PROYECTOS, VIAJES Y EMPRESAS (2026-12-22): de quién es un gasto (ámbito), cómo se lo paga la empresa y de qué tipo es cada RFC. Cifras de SGN: lo que se REPORTA, no lo que cambia la persona.
+const SCOPES = ['personal', 'business', 'company'];       // Personal · Mi negocio · Empresas (donde trabaja)
+const RFC_SCOPES = ['business', 'work', 'other'];         // tipo de un RFC que no es «Mi RFC»: Mi negocio · Empresa donde trabajo · Otro (familiar…); '' = sin clasificar
+const WORK_RELS = ['payroll', 'consulting'];              // cómo trabaja con una empresa: Nómina o Consultoría (solo una etiqueta; no cambia ningún cálculo)
+const PAY_KINDS = ['own', 'reimburse', 'viatic'];         // cómo se lo paga la empresa: Es mío · Reembolso · Viático
+const REIMB_STATES = ['pending', 'sent', 'paid'];         // Por reembolsar · Enviado a la empresa · Reembolsado
+const MAX_PROJECTS = 100; const MAX_TRIPS_PER_PROJECT = 60; const PROJECTS_LIST_MAX = 500; // por persona; la lista de proyectos manda a lo más 500
 // Plazos: por comercio (gana) o por categoría; «solo en el mes» (fin del mes de la compra), «N días» después de la compra o «sin límite»
 const WINDOW_SCOPES = ['merchant', 'category'];
 const WINDOW_MODES = ['month', 'days', 'none'];
@@ -146,6 +153,20 @@ function readEntity(input, { partial = false, existing = null } = {}) {
     return { fields: out };
 }
 
+// El TIPO de un RFC (2026-12-22): «Mi negocio», «Empresa donde trabajo» (con Nómina o Consultoría) u «Otro». Va aparte de readEntity porque también se puede cambiar en un RFC que ya existe.
+// → { fields: { scope?, workRel? } } (vacío si el cuerpo no trae nada de esto) o { code }
+function readEntityScope(input) {
+    const b = input && typeof input === 'object' ? input : {};
+    const out = {};
+    if (b.scope === undefined && b.workRel === undefined) return { fields: out };
+    if (b.scope !== undefined) { if (typeof b.scope !== 'string' || !(b.scope === '' || RFC_SCOPES.includes(b.scope))) return { code: 'RFC_SCOPE' }; out.scope = b.scope; }
+    if (b.workRel !== undefined) { if (typeof b.workRel !== 'string' || !(b.workRel === '' || WORK_RELS.includes(b.workRel))) return { code: 'WORK_REL' }; out.workRel = b.workRel; }
+    if (out.scope === 'work' && !out.workRel) return { code: 'WORK_REL' };            // una empresa donde trabaja necesita decir cómo: Nómina o Consultoría
+    if (out.scope !== undefined && out.scope !== 'work') { if (out.workRel) return { code: 'WORK_REL' }; out.workRel = ''; } // Nómina o Consultoría solo van con «Empresa donde trabajo»
+    if (out.scope === undefined && out.workRel !== undefined) return { code: 'RFC_SCOPE' };
+    return { fields: out };
+}
+
 // ---- un gasto ----
 // partial = en una edición solo se revisa lo que venía. today = «hoy» en la zona de la persona. → { fields } o { code }
 function readExpense(input, { partial = false, today } = {}) {
@@ -172,6 +193,16 @@ function readExpense(input, { partial = false, today } = {}) {
     // pieza 2: «es viático» (gasto de trabajo) y los ÚLTIMOS 4 dígitos de la tarjeta (solo eso; jamás el número completo). Solo sirven para que las reglas elijan la razón social.
     if (b.viatic !== undefined) { if (typeof b.viatic !== 'boolean') return { code: 'VIATIC' }; out.viatic = b.viatic; } else if (!partial) out.viatic = false;
     if (b.cardLast4 !== undefined && b.cardLast4 !== null) { const card = readCardLast4(b.cardLast4); if (card.code) return { code: card.code }; out.cardLast4 = card.value; } else if (!partial) out.cardLast4 = '';
+    // PROYECTOS Y VIAJES: ámbito, proyecto, viaje y cómo se lo paga la empresa. Sin ellos el gasto es «Personal», sin proyecto ni viaje y «Es mío» (los gastos de antes quedan así). La coherencia entre todo esto la revisa la base (endInvoicesProjDb.js).
+    if (b.scope !== undefined) { if (typeof b.scope !== 'string' || !SCOPES.includes(b.scope)) return { code: 'SCOPE' }; out.scope = b.scope; } else if (!partial) out.scope = 'personal';
+    for (const [key, code] of [['projectId', 'PROJECT'], ['tripId', 'TRIP']]) {
+        if (b[key] === undefined) { if (!partial) out[key] = null; continue; }
+        if (b[key] === null) { out[key] = null; continue; }
+        const n = Number(b[key]);
+        if (typeof b[key] === 'boolean' || typeof b[key] === 'object' || !Number.isInteger(n) || n < 1 || n > 1e12) return { code };
+        out[key] = n;
+    }
+    if (b.payKind !== undefined) { if (typeof b.payKind !== 'string' || !PAY_KINDS.includes(b.payKind)) return { code: 'PAY_KIND' }; out.payKind = b.payKind; }
     if (need('purchasedOn')) { if (typeof b.purchasedOn !== 'string' || !purchaseInRange(b.purchasedOn, today)) return { code: 'DATE' }; out.purchasedOn = b.purchasedOn; }
     if (b.deadlineOn !== undefined && b.deadlineOn !== null && b.deadlineOn !== '') {
         if (typeof b.deadlineOn !== 'string' || !ec.isValidDate(b.deadlineOn)) return { code: 'DEADLINE' };
@@ -467,16 +498,18 @@ function readPdf(raw) {
 // Descargas: CSV para Excel (las celdas que empiezan con = + - @ van protegidas contra fórmulas) y ZIP (sin librerías: método «deflate» o «store»)
 // ---------------------------------------------------------------------------
 const CSV_HEADERS = {
-    es: ['Fecha de compra', 'Comercio', 'Folio', 'Razón social', 'RFC', 'Importe', 'Categoría', 'Forma de pago', 'Estado', 'Fecha límite', 'Pedida el', 'Facturada el', 'UUID de la factura', 'Nota'],
-    en: ['Purchase date', 'Merchant', 'Folio', 'Legal entity', 'RFC', 'Amount', 'Category', 'Payment method', 'Status', 'Deadline', 'Requested on', 'Invoiced on', 'Invoice UUID', 'Note'],
+    es: ['Fecha de compra', 'Comercio', 'Folio', 'Razón social', 'RFC', 'Importe', 'Categoría', 'Forma de pago', 'Estado', 'Fecha límite', 'Pedida el', 'Facturada el', 'UUID de la factura', 'Nota', 'Ámbito', 'Proyecto', 'Viaje', 'Cómo te lo pagan', 'Reembolso'],
+    en: ['Purchase date', 'Merchant', 'Folio', 'Legal entity', 'RFC', 'Amount', 'Category', 'Payment method', 'Status', 'Deadline', 'Requested on', 'Invoiced on', 'Invoice UUID', 'Note', 'Scope', 'Project', 'Trip', 'How it is paid', 'Reimbursement'],
 };
 const CSV_WORDS = {
     es: { to_request: 'Falta pedirla', requested: 'Pedida', invoiced: 'Facturada', problem: 'Con problema', no_invoice: 'Sin factura', overdue: 'Vencida',
         food: 'Comida', transport: 'Transporte', fuel: 'Gasolina', health: 'Salud', education: 'Educación', home: 'Casa', services: 'Servicios', clothes: 'Ropa', fun: 'Diversión', work: 'Trabajo', other: 'Otros',
-        cash: 'Efectivo', debit: 'Tarjeta de débito', credit: 'Tarjeta de crédito', transfer: 'Transferencia' },
+        cash: 'Efectivo', debit: 'Tarjeta de débito', credit: 'Tarjeta de crédito', transfer: 'Transferencia',
+        personal: 'Personal', business: 'Mi negocio', company: 'Empresa', own: 'Es mío', reimburse: 'Reembolso', viatic: 'Viático', pending: 'Por reembolsar', sent: 'Enviado a la empresa', paid: 'Reembolsado' },
     en: { to_request: 'Not requested yet', requested: 'Requested', invoiced: 'Invoiced', problem: 'Has a problem', no_invoice: 'No invoice', overdue: 'Overdue',
         food: 'Food', transport: 'Transport', fuel: 'Fuel', health: 'Health', education: 'Education', home: 'Home', services: 'Services', clothes: 'Clothes', fun: 'Fun', work: 'Work', other: 'Other',
-        cash: 'Cash', debit: 'Debit card', credit: 'Credit card', transfer: 'Transfer' },
+        cash: 'Cash', debit: 'Debit card', credit: 'Credit card', transfer: 'Transfer',
+        personal: 'Personal', business: 'My business', company: 'Company', own: 'Mine', reimburse: 'Reimbursement', viatic: 'Per diem', pending: 'To be reimbursed', sent: 'Sent to the company', paid: 'Reimbursed' },
 };
 function buildCsv(expenses, entitiesById, lang, today) {
     const L = lang === 'en' ? 'en' : 'es'; const w = CSV_WORDS[L];
@@ -484,7 +517,8 @@ function buildCsv(expenses, entitiesById, lang, today) {
     for (const e of expenses) {
         const ent = entitiesById[e.entityId] || { name: '', rfc: '' };
         const st = effectiveStatus(e.status, e.deadlineOn, today);
-        lines.push([e.purchasedOn, e.merchant, e.folio, ent.name, ent.rfc, ef.centsText(e.amountCents), w[e.category] || e.category, w[e.payMethod] || w.other || e.payMethod, w[st] || st, isNoLimit(e.deadlineOn) ? '' : e.deadlineOn, (e.requestedAt || '').slice(0, 10), (e.invoicedAt || '').slice(0, 10), e.uuid, e.note].map(ef.csvCell).join(','));
+        lines.push([e.purchasedOn, e.merchant, e.folio, ent.name, ent.rfc, ef.centsText(e.amountCents), w[e.category] || e.category, w[e.payMethod] || w.other || e.payMethod, w[st] || st, isNoLimit(e.deadlineOn) ? '' : e.deadlineOn, (e.requestedAt || '').slice(0, 10), (e.invoicedAt || '').slice(0, 10), e.uuid, e.note,
+            w[e.scope || 'personal'] || '', e.projectName || '', e.tripName || '', e.payKind && e.payKind !== 'own' ? w[e.payKind] : (e.viatic ? w.viatic : (e.scope === 'company' ? w.own : '')), e.payKind === 'reimburse' ? (w[e.reimbStatus] || '') : ''].map(ef.csvCell).join(','));
     }
     return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
@@ -527,6 +561,7 @@ function buildZip(files, nowMs = Date.now()) {
 module.exports = {
     MAX_ENTITIES_DEFAULT, MAX_ENTITIES_CEIL, MAX_MONTH_DEFAULT, MAX_MONTH_CEIL, MAX_EXPENSES_TOTAL, STORAGE_MAX_BYTES, XML_MAX_BYTES, PDF_MAX_BYTES, PDF_B64_MAX, NAME_MAX, ALIAS_MAX, EMAIL_MAX, MERCHANT_MAX, FOLIO_MAX, NOTE_MAX, YEARS_BACK,
     DEADLINE_MAX_DAYS, PAGE_SIZE_MAX, REGIMES, REGIMES_PERSON, REGIMES_COMPANY, USES, DEFAULT_USE, CATEGORIES, PAY_METHODS, STATUSES, FILTERS, ACTIONS, NS_CFDI4,
+    SCOPES, RFC_SCOPES, WORK_RELS, PAY_KINDS, REIMB_STATES, MAX_PROJECTS, MAX_TRIPS_PER_PROJECT, PROJECTS_LIST_MAX, readEntityScope,
     MAX_RULES_DEFAULT, MAX_RULES_CEIL, CARD_ALIAS_MAX, REMIND_AFTER_DAYS, NO_LIMIT_DATE, SORTS, RULE_KINDS, RULE_VIA, WINDOW_SCOPES, WINDOW_MODES, ALERT_KINDS, ALERT_RANK, CARD_PAY,
     isNoLimit, readCardLast4, cardOf, readRule, readWindow, windowDeadline, pickWindow, pickRule, alertKind, readPrefs, inQuietHours,
     oneLine, chars, endOfMonth, daysBetween, todayIn, readTz, purchaseInRange, effectiveStatus, daysLeft, merchantKey, folioKey, parseRfc, regimesFor, readEntity, readExpense, deadlineOk,

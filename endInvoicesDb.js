@@ -119,6 +119,21 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     // «MI RFC» (2026-12-22, Daniel: «Mi RFC» y «Mis RFC»): is_self = 1 marca el RFC PROPIO de la persona (persona física); solo puede haber UNO por persona (índice único parcial). Todos los demás son «Mis RFC».
     // El tope de RFC activos (por omisión 20) cuenta solo a «Mis RFC»: el propio no cuenta. Archivar el propio le quita la marca (así se puede registrar otro).
     addColumn('ec_inv_entities', 'is_self', 'INTEGER NOT NULL DEFAULT 0');
+    // PROYECTOS, VIAJES Y EMPRESAS (2026-12-22): el TIPO de cada RFC (rfc_scope: '' sin clasificar | business | work | other; work_rel: payroll | consulting, solo con «work») y, en cada gasto, de quién es (scope: personal | business | company),
+    // su proyecto y su viaje, cómo se lo paga la empresa (pay_kind: own | reimburse | viatic) y el estado de su reembolso. Los gastos de antes quedan «Personal», sin proyecto ni viaje y «Es mío». Las tablas de proyectos y viajes: endInvoicesProjDb.js.
+    addColumn('ec_inv_entities', 'rfc_scope', "TEXT NOT NULL DEFAULT ''");
+    addColumn('ec_inv_entities', 'work_rel', "TEXT NOT NULL DEFAULT ''");
+    addColumn('ec_inv_expenses', 'scope', "TEXT NOT NULL DEFAULT 'personal'");
+    addColumn('ec_inv_expenses', 'project_id', 'INTEGER');
+    addColumn('ec_inv_expenses', 'trip_id', 'INTEGER');
+    addColumn('ec_inv_expenses', 'pay_kind', "TEXT NOT NULL DEFAULT 'own'");
+    addColumn('ec_inv_expenses', 'reimb_status', "TEXT NOT NULL DEFAULT ''");
+    addColumn('ec_inv_expenses', 'reimb_cents', 'INTEGER NOT NULL DEFAULT 0');
+    addColumn('ec_inv_expenses', 'reimb_on', "TEXT NOT NULL DEFAULT ''");
+    db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_ec_inv_expenses_project ON ec_inv_expenses(person_id, project_id) WHERE project_id IS NOT NULL;
+        CREATE INDEX IF NOT EXISTS idx_ec_inv_expenses_trip ON ec_inv_expenses(trip_id) WHERE trip_id IS NOT NULL;
+    `);
     db.exec(`
         CREATE UNIQUE INDEX IF NOT EXISTS idx_ec_inv_entities_self ON ec_inv_entities(person_id) WHERE is_self = 1;
         DROP INDEX IF EXISTS idx_ec_inv_expenses_uuid;
@@ -163,12 +178,13 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     let extras = null;
     let mailX = null; // pieza 3: el correo al comercio (endInvoicesMailDb.js); igual que `extras`, se arma antes de devolver
     let csfX = null; // el registro de la constancia (endInvoicesCsfDb.js): versiones y archivo en espera; se arma antes de devolver
+    let projX = null; // PROYECTOS, VIAJES Y EMPRESAS (endInvoicesProjDb.js); igual que `extras`, se arma antes de devolver
     let bizX = null; // «Negocios» (endInvoicesBizDb.js): los lugares de compra y lo que la persona guarda de cada uno; igual que `extras`, se arma antes de devolver
     const E = 'ec_inv_entities';
     const mapEntity = (r) => (r ? {
         expenseCount: r.expense_count || 0, id: r.id, rfc: unseal(E, 'rfc', r.id, r.rfc), kind: r.kind, name: unseal(E, 'name', r.id, r.name), zip: unseal(E, 'zip', r.id, r.zip), regime: r.regime, cfdiUse: r.cfdi_use, alias: unseal(E, 'alias', r.id, r.alias), email: unseal(E, 'email', r.id, r.email),
         archived: !!r.archived_at, archivedAt: r.archived_at || '', createdAt: r.created_at, updatedAt: r.updated_at || '', certSource: r.cert_source || '', certReadAt: r.cert_read_at || '', certIssuedOn: r.cert_issued_on || '',
-        isSelf: !!r.is_self,
+        isSelf: !!r.is_self, scope: r.is_self ? 'personal' : (r.rfc_scope || ''), workRel: r.is_self ? '' : (r.work_rel || ''),
     } : null);
     const SELECT_ENTITY = 'SELECT *, (SELECT COUNT(*) FROM ec_inv_expenses x WHERE x.entity_id = ec_inv_entities.id) AS expense_count FROM ec_inv_entities';
     const getEntity = (personId, id) => mapEntity(db.prepare(`${SELECT_ENTITY} WHERE person_id = ? AND id = ?`).get(pid(personId), Number(id) || 0));
@@ -184,17 +200,20 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         if (db.prepare('SELECT 1 FROM ec_inv_entities WHERE person_id = ? AND rfc_idx = ?').get(pid(personId), rfcIdx)) return { error: 'RFC_TAKEN' };
         const wantSelf = !!f.isSelf; // «Mi RFC»: solo persona física y solo uno por persona; no cuenta para el tope de «Mis RFC»
         if (wantSelf && f.kind !== 'person') return { error: 'SELF_KIND' };
+        if (wantSelf && (f.scope || f.workRel)) return { error: 'SCOPE_SELF' }; // «Mi RFC» ya es «Personal»: no se clasifica
         if (wantSelf) { const cur = db.prepare('SELECT id FROM ec_inv_entities WHERE person_id = ? AND is_self = 1').get(pid(personId)); if (cur) return { error: 'SELF_EXISTS', currentId: cur.id }; }
         else if (countActiveEntities(personId) >= getLimits().maxEntities) return { error: 'TOO_MANY_ENTITIES' };
         const cert = f.cert || { source: '', readAt: '', issuedOn: '' };
         const id = db.prepare("INSERT INTO ec_inv_entities (person_id, rfc, rfc_idx, kind, name, zip, regime, cfdi_use, alias, email, created_at, cert_source, cert_read_at, cert_issued_on, is_self) VALUES (?, '', ?, ?, '', '', ?, ?, '', '', ?, ?, ?, ?, ?)")
             .run(pid(personId), rfcIdx, f.kind, f.regime, f.cfdiUse, nowIso(), cert.source || '', cert.readAt || '', cert.issuedOn || '', wantSelf ? 1 : 0).lastInsertRowid;
         sealEntity(id, f);
+        if (f.scope !== undefined || f.workRel !== undefined) db.prepare('UPDATE ec_inv_entities SET rfc_scope = ?, work_rel = ? WHERE id = ?').run(f.scope || '', f.scope === 'work' ? (f.workRel || '') : '', id);
         return { entity: getEntity(personId, id) };
     })();
     function updateEntity(personId, id, f) {
         const cur = getEntity(personId, id);
         if (!cur) return { error: 'NOT_FOUND' };
+        if (f.scope !== undefined || f.workRel !== undefined) { const sc = projX.applyEntityScope(personId, cur.id, f); if (sc.error) return sc; } // el tipo del RFC (Mi negocio · Empresa donde trabajo · Otro)
         const next = { name: f.name !== undefined ? f.name : cur.name, zip: f.zip !== undefined ? f.zip : cur.zip, regime: f.regime !== undefined ? f.regime : cur.regime, cfdiUse: f.cfdiUse !== undefined ? f.cfdiUse : cur.cfdiUse, alias: f.alias !== undefined ? f.alias : cur.alias, email: f.email !== undefined ? f.email : cur.email };
         db.prepare('UPDATE ec_inv_entities SET name = ?, zip = ?, regime = ?, cfdi_use = ?, alias = ?, email = ?, updated_at = ? WHERE person_id = ? AND id = ?')
             .run(seal(E, 'name', cur.id, next.name), seal(E, 'zip', cur.id, next.zip), next.regime, next.cfdiUse, seal(E, 'alias', cur.id, next.alias), seal(E, 'email', cur.id, next.email), nowIso(), pid(personId), cur.id);
@@ -216,6 +235,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         const cur = getEntity(personId, id);
         if (!cur) return { error: 'NOT_FOUND' };
         if (entityExpenseCount(personId, cur.id)) return { error: 'HAS_EXPENSES' };
+        if (projX.projCountForEntity(personId, cur.id)) return { error: 'HAS_PROJECTS' };
         extras.dropForEntity(personId, cur.id);
         db.prepare('DELETE FROM ec_inv_entities WHERE person_id = ? AND id = ?').run(pid(personId), cur.id);
         return { ok: true, before: cur };
@@ -227,9 +247,12 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         id: r.id, uid: r.uid, entityId: r.entity_id, merchant: unseal(X, 'merchant', r.id, r.merchant), folio: unseal(X, 'folio', r.id, r.folio), amountCents: r.amount_cents, category: r.category, payMethod: r.pay_method, purchasedOn: r.purchased_on, deadlineOn: r.deadline_on,
         status: r.status, problems: r.problem ? r.problem.split(',') : [], note: unseal(X, 'note', r.id, r.note), uuid: unseal(X, 'uuid', r.id, r.uuid), cfdi: r.cfdi_json ? safeJson(unseal(X, 'cfdi_json', r.id, r.cfdi_json)) : null, requestedAt: r.requested_at || '', invoicedAt: r.invoiced_at || '',
         hasXml: !!r.has_xml, hasPdf: !!r.has_pdf, createdAt: r.created_at, updatedAt: r.updated_at || '', viatic: !!r.viatic, cardLast4: r.card_last4 || '', ruleVia: r.rule_via || '',
+        scope: r.scope || 'personal', projectId: r.project_id || null, projectName: r.project_id ? unseal('ec_inv_projects', 'name', r.project_id, r.project_name || '') : '', tripId: r.trip_id || null, tripName: r.trip_id ? unseal('ec_inv_trips', 'name', r.trip_id, r.trip_name || '') : '',
+        payKind: r.pay_kind || 'own', reimbStatus: r.reimb_status || '', reimbCents: r.reimb_cents || 0, reimbOn: r.reimb_on || '',
     } : null);
     function safeJson(text) { try { return JSON.parse(text); } catch { return null; } }
-    const SELECT_EXPENSE = `SELECT e.*, (SELECT COUNT(*) FROM ec_inv_files f WHERE f.expense_id = e.id AND f.kind = 'xml') AS has_xml, (SELECT COUNT(*) FROM ec_inv_files f WHERE f.expense_id = e.id AND f.kind = 'pdf') AS has_pdf FROM ec_inv_expenses e`;
+    const SELECT_EXPENSE = `SELECT e.*, (SELECT COUNT(*) FROM ec_inv_files f WHERE f.expense_id = e.id AND f.kind = 'xml') AS has_xml, (SELECT COUNT(*) FROM ec_inv_files f WHERE f.expense_id = e.id AND f.kind = 'pdf') AS has_pdf,
+        (SELECT p.name FROM ec_inv_projects p WHERE p.id = e.project_id) AS project_name, (SELECT t.name FROM ec_inv_trips t WHERE t.id = e.trip_id) AS trip_name FROM ec_inv_expenses e`;
     const getExpense = (personId, id) => mapExpense(db.prepare(`${SELECT_EXPENSE} WHERE e.person_id = ? AND e.id = ?`).get(pid(personId), Number(id) || 0));
     const findByUid = (personId, uid) => mapExpense(db.prepare(`${SELECT_EXPENSE} WHERE e.person_id = ? AND e.uid = ?`).get(pid(personId), String(uid)));
     const findDuplicate = (personId, merchant, folio, exceptId = 0) => {
@@ -261,10 +284,16 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
             if (f.deadlineOn && !iv.deadlineOk(deadline, f.purchasedOn)) return { error: 'DEADLINE' };
             // pieza 2: qué regla (viático, tarjeta, categoría o predeterminada) habría elegido esta razón social; solo se anota si la persona dejó la que la regla eligió
             const card = iv.cardOf(f.payMethod, f.cardLast4);
-            const pick = extras.pickEntityFor(personId, { viatic: !!f.viatic, cardLast4: card, category: f.category });
+            // PROYECTOS Y VIAJES: ámbito, proyecto, viaje y cómo se lo paga la empresa; todo se revisa junto (la empresa del proyecto, el viaje del proyecto, «Reembolso» y «Viático» solo en empresas)
+            const scope = f.scope || 'personal'; const projectId = f.projectId || null; const tripId = f.tripId || null;
+            const payKind = f.payKind ? f.payKind : (scope === 'company' && f.viatic ? 'viatic' : 'own');
+            const viatic = f.payKind ? payKind === 'viatic' : !!f.viatic;
+            const linkBad = projX.projLinkCheck(personId, { scope, entity, projectId, tripId, payKind });
+            if (linkBad) return { error: linkBad };
+            const pick = pickEntityFor(personId, { viatic, cardLast4: card, category: f.category, projectId });
             const via = pick && pick.entityId === entity.id ? pick.via : '';
-            const id = db.prepare(`INSERT INTO ec_inv_expenses (person_id, uid, entity_id, merchant, merchant_key, folio, folio_key, amount_cents, category, pay_method, purchased_on, deadline_on, note, viatic, card_last4, rule_via, created_at)
-                VALUES (?, ?, ?, '', ?, '', ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?)`).run(pid(personId), f.uid, entity.id, blind(personId, 'merchant', iv.merchantKey(f.merchant)), blind(personId, 'folio', iv.folioKey(f.folio)), f.amountCents, f.category, f.payMethod, f.purchasedOn, deadline, f.viatic ? 1 : 0, card, via, nowIso()).lastInsertRowid;
+            const id = db.prepare(`INSERT INTO ec_inv_expenses (person_id, uid, entity_id, merchant, merchant_key, folio, folio_key, amount_cents, category, pay_method, purchased_on, deadline_on, note, viatic, card_last4, rule_via, created_at, scope, project_id, trip_id, pay_kind, reimb_status)
+                VALUES (?, ?, ?, '', ?, '', ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(pid(personId), f.uid, entity.id, blind(personId, 'merchant', iv.merchantKey(f.merchant)), blind(personId, 'folio', iv.folioKey(f.folio)), f.amountCents, f.category, f.payMethod, f.purchasedOn, deadline, viatic ? 1 : 0, card, via, nowIso(), scope, projectId, tripId, payKind, payKind === 'reimburse' ? 'pending' : '').lastInsertRowid;
             db.prepare('UPDATE ec_inv_expenses SET merchant = ?, folio = ?, note = ? WHERE id = ?').run(seal(X, 'merchant', id, f.merchant), seal(X, 'folio', id, f.folio || ''), seal(X, 'note', id, f.note || ''), id);
             addEvent(personId, id, 'created', via);
             return { expense: getExpense(personId, id) };
@@ -280,16 +309,28 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
                 amountCents: f.amountCents !== undefined ? f.amountCents : cur.amountCents, category: f.category !== undefined ? f.category : cur.category, payMethod: f.payMethod !== undefined ? f.payMethod : cur.payMethod,
                 purchasedOn: f.purchasedOn !== undefined ? f.purchasedOn : cur.purchasedOn, note: f.note !== undefined ? f.note : cur.note,
                 viatic: f.viatic !== undefined ? !!f.viatic : cur.viatic,
+                scope: f.scope !== undefined ? f.scope : cur.scope, projectId: f.projectId !== undefined ? f.projectId : cur.projectId, tripId: f.tripId !== undefined ? f.tripId : cur.tripId, payKind: f.payKind !== undefined ? f.payKind : cur.payKind,
             };
+            if (f.projectId !== undefined && f.projectId !== cur.projectId && f.tripId === undefined) next.tripId = null; // otro proyecto: el viaje de antes ya no le toca
+            if (f.payKind !== undefined && f.payKind !== cur.payKind && f.viatic === undefined) next.viatic = next.payKind === 'viatic'; // «Viático» es la misma marca de siempre
+            else if (f.viatic !== undefined && f.payKind === undefined && next.scope === 'company') next.payKind = f.viatic ? 'viatic' : (cur.payKind === 'viatic' ? 'own' : cur.payKind);
             next.cardLast4 = iv.cardOf(next.payMethod, f.cardLast4 !== undefined ? f.cardLast4 : cur.cardLast4); // los 4 dígitos solo van con tarjeta de débito o de crédito
             const changed = Object.keys(next).filter((k) => next[k] !== cur[k]);
-            if (cur.status === 'invoiced' && changed.some((k) => !['category', 'payMethod', 'note', 'viatic', 'cardLast4'].includes(k))) return { error: 'LOCKED_INVOICED' };
+            if (cur.status === 'invoiced' && changed.some((k) => !['category', 'payMethod', 'note', 'viatic', 'cardLast4', 'scope', 'projectId', 'tripId', 'payKind'].includes(k))) return { error: 'LOCKED_INVOICED' };
             if (changed.includes('entityId')) {
                 if (cur.status === 'requested' || cur.status === 'invoiced') return { error: 'ENTITY_LOCKED' };
                 const entity = getEntity(personId, next.entityId);
                 if (!entity) return { error: 'ENTITY' };
                 if (entity.archived) return { error: 'ENTITY_ARCHIVED' };
             }
+            if (['scope', 'projectId', 'tripId', 'payKind', 'entityId'].some((k) => changed.includes(k))) {
+                const linkBad = projX.projLinkCheck(personId, { scope: next.scope, entity: getEntity(personId, next.entityId), projectId: next.projectId, tripId: next.tripId, payKind: next.payKind, projectChanged: changed.includes('projectId') });
+                if (linkBad) return { error: linkBad };
+            }
+            // el reembolso: al pasar a «Reembolso» empieza «Por reembolsar»; al dejarlo se borra; si el importe baja de lo ya reembolsado, queda reembolsado completo
+            let reimbStatus = cur.reimbStatus; let reimbCents = cur.reimbCents; let reimbOn = cur.reimbOn;
+            if (changed.includes('payKind')) { reimbStatus = next.payKind === 'reimburse' ? 'pending' : ''; reimbCents = 0; reimbOn = ''; }
+            else if (next.payKind === 'reimburse' && changed.includes('amountCents') && reimbCents > 0) { reimbCents = Math.min(reimbCents, next.amountCents); if (reimbCents >= next.amountCents) reimbStatus = 'paid'; }
             if (changed.includes('merchant') || changed.includes('folio')) {
                 const dup = findDuplicate(personId, next.merchant, next.folio, cur.id);
                 if (dup) return { error: 'DUPLICATE', existing: dup };
@@ -303,9 +344,9 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
             if (f.deadlineOn ? !iv.deadlineOk(deadline, next.purchasedOn) : (!iv.isNoLimit(deadline) && !iv.deadlineOk(deadline, next.purchasedOn))) return { error: 'DEADLINE' };
             if (deadline !== cur.deadlineOn) changed.push('deadlineOn');
             const ruleVia = changed.includes('entityId') ? '' : cur.ruleVia; // si la persona cambió la razón social, ya no la eligió una regla
-            db.prepare(`UPDATE ec_inv_expenses SET entity_id = ?, merchant = ?, merchant_key = ?, folio = ?, folio_key = ?, amount_cents = ?, category = ?, pay_method = ?, purchased_on = ?, deadline_on = ?, note = ?, viatic = ?, card_last4 = ?, rule_via = ?, updated_at = ?
+            db.prepare(`UPDATE ec_inv_expenses SET entity_id = ?, merchant = ?, merchant_key = ?, folio = ?, folio_key = ?, amount_cents = ?, category = ?, pay_method = ?, purchased_on = ?, deadline_on = ?, note = ?, viatic = ?, card_last4 = ?, rule_via = ?, scope = ?, project_id = ?, trip_id = ?, pay_kind = ?, reimb_status = ?, reimb_cents = ?, reimb_on = ?, updated_at = ?
                 WHERE person_id = ? AND id = ?`).run(next.entityId, seal(X, 'merchant', cur.id, next.merchant), blind(personId, 'merchant', iv.merchantKey(next.merchant)), seal(X, 'folio', cur.id, next.folio || ''), blind(personId, 'folio', iv.folioKey(next.folio)), next.amountCents, next.category, next.payMethod, next.purchasedOn, deadline,
-                seal(X, 'note', cur.id, next.note || ''), next.viatic ? 1 : 0, next.cardLast4, ruleVia, nowIso(), pid(personId), cur.id);
+                seal(X, 'note', cur.id, next.note || ''), next.viatic ? 1 : 0, next.cardLast4, ruleVia, next.scope, next.projectId || null, next.tripId || null, next.payKind, reimbStatus, reimbCents, reimbOn, nowIso(), pid(personId), cur.id);
             if (changed.length) addEvent(personId, cur.id, 'edited', changed.join(','));
             return { expense: getExpense(personId, cur.id), changed };
         })();
@@ -407,7 +448,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
 
     // ---- lista y resumen ----
     const OPEN = "e.status IN ('to_request', 'requested')";
-    function listExpenses(personId, { filter = 'all', month = '', entityId = 0, limit = 50, offset = 0, today, sort = 'recent' }) {
+    function listExpenses(personId, { filter = 'all', month = '', entityId = 0, limit = 50, offset = 0, today, sort = 'recent', scope = '', projectId = 0, tripId = 0, noTrip = false, reimb = '' }) {
         const lim = Math.min(iv.PAGE_SIZE_MAX, Math.max(1, Number(limit) || 50)); const off = Math.max(0, Math.min(1000000, Number(offset) || 0));
         const where = ['e.person_id = ?']; const args = [pid(personId)];
         if (filter === 'open') { where.push(`${OPEN} AND e.deadline_on >= ?`); args.push(today); }
@@ -415,6 +456,11 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         else if (['invoiced', 'problem', 'no_invoice'].includes(filter)) { where.push('e.status = ?'); args.push(filter); }
         if (/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) { where.push('substr(e.purchased_on, 1, 7) = ?'); args.push(month); }
         if (Number(entityId) > 0) { where.push('e.entity_id = ?'); args.push(Number(entityId)); }
+        // PROYECTOS Y VIAJES: por ámbito, proyecto, viaje (o «sin viaje» dentro de un proyecto) y estado del reembolso
+        if (iv.SCOPES.includes(scope)) { where.push('e.scope = ?'); args.push(scope); }
+        if (Number(projectId) > 0) { where.push('e.project_id = ?'); args.push(Number(projectId)); }
+        if (Number(tripId) > 0) { where.push('e.trip_id = ?'); args.push(Number(tripId)); } else if (noTrip && Number(projectId) > 0) where.push('e.trip_id IS NULL');
+        if (iv.REIMB_STATES.includes(reimb)) { where.push("e.pay_kind = 'reimburse' AND e.reimb_status = ?"); args.push(reimb); }
         const sql = where.join(' AND ');
         const total = db.prepare(`SELECT COUNT(*) AS n FROM ec_inv_expenses e WHERE ${sql}`).get(...args).n;
         // «por vencer» (pieza 2): lo que sigue por pedir va primero, el que vence antes arriba (los «sin límite» al final de lo abierto); lo demás, del más reciente al más viejo
@@ -423,8 +469,10 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         const rows = db.prepare(`${SELECT_EXPENSE} WHERE ${sql} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...args, lim, off).map(mapExpense);
         return { expenses: rows, total, limit: lim, offset: off };
     }
-    function summary(personId, today) {
-        const rows = db.prepare(`SELECT status, CASE WHEN status IN ('to_request', 'requested') AND deadline_on < ? THEN 1 ELSE 0 END AS late, COUNT(*) AS n, SUM(amount_cents) AS cents FROM ec_inv_expenses WHERE person_id = ? GROUP BY status, late`).all(today, pid(personId));
+    function summary(personId, today, filt = {}) {
+        const sc = iv.SCOPES.includes(filt.scope) ? filt.scope : ''; const en = Number(filt.entityId) > 0 ? Number(filt.entityId) : 0; // el Resumen también se puede ver por ámbito o por empresa
+        const extra = `${sc ? ' AND scope = ?' : ''}${en ? ' AND entity_id = ?' : ''}`; const extraArgs = [...(sc ? [sc] : []), ...(en ? [en] : [])];
+        const rows = db.prepare(`SELECT status, CASE WHEN status IN ('to_request', 'requested') AND deadline_on < ? THEN 1 ELSE 0 END AS late, COUNT(*) AS n, SUM(amount_cents) AS cents FROM ec_inv_expenses WHERE person_id = ?${extra} GROUP BY status, late`).all(today, pid(personId), ...extraArgs);
         const counts = { to_request: 0, requested: 0, invoiced: 0, problem: 0, no_invoice: 0, overdue: 0 }; let pendingCents = 0; let invoicedCents = 0;
         for (const r of rows) {
             const key = r.late ? 'overdue' : r.status;
@@ -432,7 +480,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
             if (['to_request', 'requested'].includes(r.status)) pendingCents += r.cents; // lo que sigue por facturar (incluye lo vencido)
             if (r.status === 'invoiced') invoicedCents += r.cents;
         }
-        const soon = db.prepare(`${SELECT_EXPENSE} WHERE e.person_id = ? AND ${OPEN} AND e.deadline_on >= ? AND e.deadline_on <= ? ORDER BY e.deadline_on, e.id LIMIT 5`).all(pid(personId), today, require('./endCustomers').addDays(today, 7)).map(mapExpense);
+        const soon = db.prepare(`${SELECT_EXPENSE} WHERE e.person_id = ? AND ${OPEN} AND e.deadline_on >= ? AND e.deadline_on <= ?${extra.replace(/ AND (scope|entity_id)/g, ' AND e.$1')} ORDER BY e.deadline_on, e.id LIMIT 5`).all(pid(personId), today, require('./endCustomers').addDays(today, 7), ...extraArgs).map(mapExpense);
         return { counts, pendingCents, invoicedCents, soon, total: Object.values(counts).reduce((a, b) => a + b, 0) };
     }
     const dataCounts = (personId) => {
@@ -441,7 +489,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         const expenses = one('SELECT COUNT(*) AS n FROM ec_inv_expenses WHERE person_id = ?');
         const files = one('SELECT COUNT(*) AS n FROM ec_inv_files WHERE person_id = ?');
         const merchants = bizX ? bizX.bizCount(personId) : 0; // Negocios guardados a mano (cuentan como datos de la persona: se descargan y se borran con «Mis datos de Facturas»)
-        return { entities, expenses, files, constancias: csfX.csfCount(personId), merchants, total: entities + expenses + merchants };
+        const projects = projX ? projX.projProjects(personId) : 0; const trips = projX ? projX.projTrips(personId) : 0; // proyectos y viajes también son datos de la persona
+        return { entities, expenses, files, constancias: csfX.csfCount(personId), merchants, projects, trips, total: entities + expenses + merchants + projects + trips };
     };
 
     // ---- para descargar ----
@@ -474,6 +523,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         csfX.csfDeleteAll(personId); // el registro de constancias (versiones y archivos) y los archivos en espera
         mailX.mailDeleteAll(personId); // pieza 3: consentimientos, solicitudes por correo y su registro de envíos
         bizX.bizDeleteAll(personId); // Negocios guardados a mano
+        projX.projDeleteAll(personId); // proyectos y viajes (apuntan a las razones sociales, así que van antes)
         extras.deleteAllExtras(personId); // pieza 2: avisos, reglas, plazos, preferencias e historial (las reglas apuntan a las razones sociales, así que van antes)
         db.prepare('DELETE FROM ec_inv_files WHERE person_id = ?').run(pid(personId));
         db.prepare('DELETE FROM ec_inv_events WHERE person_id = ?').run(pid(personId));
@@ -490,7 +540,11 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     // PIEZA 3 (pedir la factura por correo al comercio, APAGADO por omisión): sus tablas, la cola de salida y el consentimiento viven en endInvoicesMailDb.js
     mailX = require('./endInvoicesMailDb')(db, { getEntity, getExpense, act, addEvent, getTz, todayOf, pid, seal, unseal, readSetting, writeSetting });
     // GRÁFICOS DE INICIO (2026-12-22, solo lectura, sin tablas): la lectura única que dibuja el inicio de Facturas vive en endInvoicesChartsDb.js
-    const chartsX = require('./endInvoicesChartsDb')(db, { pid, unseal });
+    // PROYECTOS, VIAJES Y EMPRESAS (2026-12-22): sus tablas, sus sumas y el reembolso viven en endInvoicesProjDb.js
+    projX = require('./endInvoicesProjDb')(db, { iv, getEntity, selectExpense: SELECT_EXPENSE, mapExpense, nowIso, pid, seal, unseal, blind });
+    // la razón social de un gasto: primero la regla «Proyecto» (si el proyecto la tiene encendida), luego viático > tarjeta > categoría > predeterminada (endInvoicesRulesDb.js)
+    const pickEntityFor = (personId, x) => (x.projectId ? projX.projPickFor(personId, x.projectId) : null) || extras.pickEntityFor(personId, x);
+    const chartsX = require('./endInvoicesChartsDb')(db, { pid, unseal, projects: (personId, today, range) => projX.projChartRows(personId, today, range), hasProjects: (personId) => projX.projProjects(personId) > 0 });
     // EL REGISTRO DE LA CONSTANCIA (2026-12-22): versiones con todos sus datos y su archivo, CIFRADOS, y el archivo que espera a que se guarde la razón social. Sus tablas se crean aquí, antes del cifrado de arranque.
     csfX = require('./endInvoicesCsfDb')(db, { fc, AAD, blind, nowIso, pid });
     // Crear o actualizar la razón social y guardar la versión de su constancia en UNA transacción (o ambas o ninguna)
@@ -517,6 +571,6 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         listEvents, attachInvoice, setPdf, removePdf, removeInvoice, getFile, storageUsed, listExpenses, summary, dataCounts, allExpenses, allFiles, aggregate, deleteAll,
         cryptoState: fc.state, cryptoReady: fc.ready, cryptoStatus: crypt.status,
         createEntityWithConstancia, updateEntityWithConstancia,
-        ...extras, ...mailX, ...csfX, ...bizX, ...chartsX, ...selfX,
+        ...extras, ...mailX, ...csfX, ...bizX, ...chartsX, ...selfX, ...projX, pickEntityFor,
     };
 };

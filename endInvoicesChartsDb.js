@@ -8,7 +8,8 @@
 //   · por categoría y por negocio en un PERIODO (este mes · 3 meses · año, con el calendario local de la persona) y lo pendiente por negocio (siempre de hoy).
 // Todo se SUMA en una sola pasada por los gastos de la persona (sin descifrar nada); lo único que se descifra son los nombres de los negocios que salen en pantalla (a lo más 30 + 30 por llamada), con el mismo cifrado que ya tienen los gastos.
 // Un negocio es lo que ya agrupa la pantalla de gastos: el índice ciego `merchant_key` (iv.merchantKey normaliza mayúsculas, acentos y espacios).
-// Los PROYECTOS todavía no existen: `projects` sale vacío y `projectsEnabled` en false (el contrato ya está dicho abajo para cuando se agreguen; la pantalla no dibuja el bloque mientras vengan vacíos).
+// PROYECTOS (2026-12-22): `projectsEnabled` sale en true cuando la persona tiene al menos un proyecto y `projects` trae sus sumas (endInvoicesProjDb.js · projChartRows); sin proyectos sale false y [] (la pantalla no dibuja el bloque).
+// El inicio también se puede ver por ÁMBITO (Personal · Mi negocio · Empresas) o por empresa: `filter` = { scope, entityId } recorta los gastos antes de sumar.
 // ---------------------------------------------------------------------------
 const PERIODS = ['month', '3m', 'year'];
 const TRAMOS = ['overdue', 'd3', 'd7', 'd15', 'd30', 'later'];
@@ -108,9 +109,9 @@ function aggregate(rows, today, range) {
     };
 }
 
-module.exports = function createEndInvoicesChartsDb(db, { pid, unseal }) {
+module.exports = function createEndInvoicesChartsDb(db, { pid, unseal, projects = null, hasProjects = () => false }) {
     const X = 'ec_inv_expenses';
-    const readRows = db.prepare(`SELECT id, status, deadline_on, purchased_on, category, merchant_key, amount_cents FROM ${X} WHERE person_id = ?`).raw();
+    const readRows = db.prepare(`SELECT id, status, deadline_on, purchased_on, category, merchant_key, amount_cents, scope, entity_id FROM ${X} WHERE person_id = ?`).raw();
     // Los nombres de negocio que saldrán en pantalla: se descifran por id de gasto (uno por negocio: su compra más reciente, la misma que usa «Negocios» para escribir su nombre)
     function namesOf(personId, ids) {
         const out = new Map();
@@ -127,16 +128,20 @@ module.exports = function createEndInvoicesChartsDb(db, { pid, unseal }) {
         return { totalCents: block.totalCents, n: block.n, placeCount: block.groups.length, rows: list, rest: { count: Math.max(0, block.groups.length - list.length), n: block.n - shownN, cents: block.totalCents - shownC } };
     }
 
-    // Contrato de `projects` (cuando existan los proyectos; hoy siempre []): [{ id, name, companyName, relation: 'payroll'|'consulting', period: { n, cents, invCents, ppCents, atCents, sfCents }, whole: { ...lo mismo desde su primer gasto } }], los de más costo primero.
-    function overview(personId, today, period) {
+    // Contrato de `projects`: [{ id, name, companyName, relation: 'payroll'|'consulting'|'business', period: { n, totalCents, cents, invCents, ppCents, atCents, sfCents }, whole: { ...lo mismo desde su primer gasto } }], los de más costo primero.
+    function overview(personId, today, period, filter = {}) {
         const p = readPeriod(period); const range = periodRange(p, today);
-        const a = aggregate(readRows.all(pid(personId)), today, range);
+        const sc = ['personal', 'business', 'company'].includes(filter.scope) ? filter.scope : ''; const en = Number(filter.entityId) > 0 ? Number(filter.entityId) : 0;
+        const all = readRows.all(pid(personId));
+        const rows = sc || en ? all.filter((r) => (!sc || r[7] === sc) && (!en || r[8] === en)) : all;
+        const a = aggregate(rows, today, range);
+        const rowsProjects = projects && hasProjects(personId) ? projects(personId, today, range) : [];
         return {
             period: p, today, range, empty: a.states.total === 0,
             states: a.states, tramos: a.tramos, months: a.months,
             categories: { totalCents: a.categories.totalCents, n: a.categories.n, rows: a.categories.rows },
             places: { spent: placesBlock(personId, a.spent, false), pending: placesBlock(personId, a.pending, true) },
-            projectsEnabled: false, projects: [],
+            projectsEnabled: !!(projects && hasProjects(personId)), projects: rowsProjects,
         };
     }
 

@@ -334,6 +334,18 @@ const SEEDS = [
             en: ['You keep the Invoices bar while you look at your RFCs.', 'You go from your RFCs to Alerts, Merchants or Rules with one tap.', 'The “‹” still takes you back to Invoices.'],
         },
     },
+    {
+        key: 'invoices-projects-2026-12-22', authorizedAt: '2026-12-22T05:30:00Z', liveAt: '2026-12-22T05:30:00Z', scopes: ['app2'],
+        title: { es: 'Facturas: proyectos, viajes y empresas, con reembolsos y viáticos', en: 'Invoices: projects, trips and companies, with reimbursements and work-expense advances' },
+        what: {
+            es: 'En Facturas, cada gasto ahora puede ser Personal, de Mi negocio o de una empresa donde trabajas (Nómina o Consultoría). Puedes crear proyectos y, dentro de ellos, viajes: ves cuánto cuesta cada uno, qué falta facturar y qué te deben regresar. En un viaje con viático ves tu anticipo y tu saldo; en uno de reembolso anotas si ya lo enviaste y cuánto te regresaron (SGN solo lo anota: no paga ni se comunica con tu empresa). Cada proyecto o viaje tiene su «Reporte para entregar». En «Mis RFC» ahora eliges el tipo de cada RFC.',
+            en: 'In Invoices, each expense can now be Personal, from My business or from a company where you work (Payroll or Consulting). You can create projects and, inside them, trips: you see what each one costs, what is left to invoice and what you are owed. On an advance trip you see your advance and your balance; on a reimbursement trip you note whether you already sent it and how much you were paid back (SGN only notes it down: it does not pay or contact your company). Each project or trip has its “Report to hand in”. In “My RFCs” you now pick the type of each RFC.',
+        },
+        benefits: {
+            es: ['Separas lo personal, lo de tu negocio y lo de cada empresa.', 'Ves el costo de un proyecto o de un viaje en un solo lugar.', 'Sabes cuánto te falta que te regresen y qué viajes ya están pagados.', 'Descargas un reporte listo para entregar a tu empresa.', 'Capturar un gasto de un viaje te deja el proyecto y el viaje ya elegidos.'],
+            en: ['You keep personal, business and each company separate.', 'You see the cost of a project or a trip in one place.', 'You know how much you are still owed and which trips are already paid.', 'You download a report ready to hand in to your company.', 'Logging an expense of a trip leaves the project and the trip already picked.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

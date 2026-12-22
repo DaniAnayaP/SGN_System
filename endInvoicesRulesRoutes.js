@@ -22,7 +22,7 @@ module.exports = function registerEndInvoicesRulesRoutes(app, { iv, inv, mid, mi
         const card = iv.readCardLast4(b.cardLast4);
         if (card.code) return bad(res, card.code);
         if (b.category !== undefined && b.category !== '' && !iv.CATEGORIES.includes(b.category)) return bad(res, 'CATEGORY');
-        const pick = inv.pickEntityFor(personId(req), { viatic: b.viatic === true, cardLast4: iv.cardOf(b.payMethod, card.value), category: b.category || '' });
+        const pick = inv.pickEntityFor(personId(req), { viatic: b.viatic === true || b.payKind === 'viatic', cardLast4: iv.cardOf(b.payMethod, card.value), category: b.category || '', projectId: Number.isInteger(b.projectId) && b.projectId > 0 ? b.projectId : 0 }); // «Proyecto» (2026-12-22): si el gasto lleva proyecto con la regla encendida, ese RFC va primero
         res.json({ pick: pick ? { entityId: pick.entityId, via: pick.via } : null });
     });
     app.post('/api/public/mi/inv/rules', ...midWrite, (req, res) => {

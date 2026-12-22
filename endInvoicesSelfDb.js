@@ -20,6 +20,7 @@ module.exports = function createInvoicesSelfDb(db, { getEntity, countActiveEntit
         if (cur.kind !== 'person') return { error: 'SELF_KIND' };
         if (cur.archived) return { error: 'ENTITY_ARCHIVED' };
         if (cur.isSelf) return { entity: cur, already: true, replacedId: 0 };
+        if (db.prepare('SELECT 1 FROM ec_inv_projects WHERE person_id = ? AND entity_id = ?').get(pid(personId), cur.id)) return { error: 'HAS_PROJECTS' }; // un RFC con proyectos es de «Mi negocio» o de una empresa, no el propio
         const other = selfRow(personId);
         if (other) {
             if (!replace) return { error: 'SELF_EXISTS', currentId: other.id };
