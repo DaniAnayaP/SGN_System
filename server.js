@@ -3386,15 +3386,20 @@ const LEGAL_ERRORS = {
     KIND: 'Ese tipo de documento no existe.', BODY_TYPE: 'La petición no es válida.', TITLE_EMPTY: 'Escribe el título del documento.', TITLE_LONG: 'El título es demasiado largo.', CHARS: 'El texto trae caracteres que no se pueden guardar.',
     BODY_EMPTY: 'El texto está vacío o es muy corto para publicarse.', BODY_LONG: 'El texto es demasiado largo.', CONFIRM: 'Falta confirmar la publicación.',
     PLACEHOLDERS: 'El texto todavía dice «POR CONFIRMAR» o «por construir»: complétalo antes de publicar.', NO_CHANGE: 'El texto es igual al que ya está publicado.',
+    LANG: 'Ese idioma no existe.', NEEDS_SPANISH: 'Primero publica el texto en español: la traducción siempre acompaña a una versión en español.', SOURCE_REQUIRED: 'Falta decir qué versión en español estás traduciendo.',
+    STALE_SOURCE: 'El texto en español cambió mientras traducías: revisa la traducción y publícala de nuevo.',
 };
 const publicLegalLimiter = rateLimit({ windowMs: 60 * 1000, max: 240, standardHeaders: true, legacyHeaders: false, message: { message: 'Too many requests.' } });
 app.get('/api/public/legal', publicLegalLimiter, (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json(legalDocs.status(impactDb));
 });
+// ?lang=en pide la traducción al inglés (Pieza 4): solo existe si SGN la publicó y traduce la versión vigente del español; si no, 404 y la página enseña el español con su aviso. Sin ?lang es el español, como siempre.
 app.get('/api/public/legal/:kind', publicLegalLimiter, (req, res) => {
     res.set('Cache-Control', 'no-store');
-    const doc = legalDocs.KINDS.includes(req.params.kind) ? legalDocs.publicDocument(impactDb, req.params.kind) : null;
+    const wanted = req.query.lang == null || req.query.lang === '' ? legalDocs.LANG : String(req.query.lang);
+    if (!legalDocs.LANGS.includes(wanted)) return res.status(400).json({ code: 'LANG', message: LEGAL_ERRORS.LANG });
+    const doc = legalDocs.KINDS.includes(req.params.kind) ? legalDocs.publicDocument(impactDb, req.params.kind, wanted) : null;
     if (!doc) return res.status(404).json({ code: 'NOT_PUBLISHED', message: 'Este documento está en preparación.' });
     res.json(doc);
 });
@@ -3403,10 +3408,12 @@ const legalVersionsOf = () => {
     const counts = legalAccept.counts(impactDb);
     return Object.fromEntries(legalDocs.KINDS.map((kind) => [kind, legalDocs.versions(impactDb, kind).map((v) => ({ ...v, accepted: counts[`${kind}:${v.version}`] || { users: 0, persons: 0 } }))]));
 };
+// las traducciones al inglés (Pieza 4): solo se cuentan y se listan; la aceptación se registra siempre sobre el texto en español
+const legalVersionsEnOf = () => Object.fromEntries(legalDocs.KINDS.map((kind) => [kind, legalDocs.versions(impactDb, kind, 'en')]));
 app.get('/api/admin/legal-texts', requireAuth, requireAdmin, (req, res) => {
     if (!legalHasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Textos legales.' });
     res.set('Cache-Control', 'no-store');
-    res.json({ canPublish: legalCanPublish(req), limits: { maxTitle: legalDocs.MAX_TITLE, maxBody: legalDocs.MAX_BODY }, versions: legalVersionsOf(), miFinance: { enabled: require('./db').endFinance.isEnabled(), canToggle: legalCanToggleFinance(req) } });
+    res.json({ canPublish: legalCanPublish(req), limits: { maxTitle: legalDocs.MAX_TITLE, maxBody: legalDocs.MAX_BODY }, versions: legalVersionsOf(), versionsEn: legalVersionsEnOf(), miFinance: { enabled: require('./db').endFinance.isEnabled(), canToggle: legalCanToggleFinance(req) } });
 });
 // Interruptor GLOBAL «Finanzas personales para clientes» (Mi cartera de servicios, pieza 2; Daniel, 2026-12-11): APAGADO por omisión. Mientras esté apagado las rutas de Finanzas de /mi responden 403 y la app no muestra el servicio.
 // Se prende cuando el aviso de privacidad esté revisado con el abogado y publicado en esta misma pantalla. Lo mueve quien tenga «Abrir o cerrar Finanzas personales» (tabla::a1); queda en el historial de Textos legales.
@@ -3436,7 +3443,7 @@ app.post('/api/admin/legal-texts/preview', requireAuth, requireAdmin, (req, res)
     if (typeof body !== 'string') return res.status(400).json({ code: 'BODY_TYPE', message: LEGAL_ERRORS.BODY_TYPE });
     if (body.length > legalDocs.MAX_BODY) return res.status(400).json({ code: 'BODY_LONG', detail: String(legalDocs.MAX_BODY), message: LEGAL_ERRORS.BODY_LONG });
     const rendered = legalDocs.renderBody(body);
-    const pending = legalDocs.placeholderLines(String((req.body && req.body.title) || ''), body);
+    const pending = legalDocs.placeholderLines(String((req.body && req.body.title) || ''), body, req.body && req.body.lang === 'en' ? 'en' : legalDocs.LANG);
     res.set('Cache-Control', 'no-store');
     res.json({ html: rendered.html, headings: rendered.headings, chars: rendered.chars, pendingLines: pending.slice(0, 5), pendingCount: pending.length });
 });
@@ -3444,14 +3451,14 @@ app.post('/api/admin/legal-texts/publish', requireAuth, requireAdmin, (req, res)
     if (!legalCanPublish(req)) return res.status(403).json({ message: 'No tienes permiso para publicar los Textos legales.' });
     const input = req.body || {};
     if (input.confirm !== true) return res.status(400).json({ code: 'CONFIRM', message: LEGAL_ERRORS.CONFIRM });
-    const result = legalDocs.publish(impactDb, { kind: input.kind, title: input.title, body: input.body, by: changedByLabel(req) });
+    const result = legalDocs.publish(impactDb, { kind: input.kind, lang: input.lang, sourceVersion: input.sourceVersion, title: input.title, body: input.body, by: changedByLabel(req) });
     if (result.error) return res.status(result.conflict ? 409 : 400).json({ code: result.code, detail: result.detail, message: LEGAL_ERRORS[result.code] || 'No se pudo publicar.' });
     const { row, previous } = result;
-    const label = `${LEGAL_KIND_LABELS_ES[row.kind]} · versión ${row.version}`;
+    const label = `${LEGAL_KIND_LABELS_ES[row.kind]}${row.lang === 'en' ? ` (inglés, traduce la v${row.source_version})` : ''} · versión ${row.version}`;
     // un solo renglón por publicación (el historial de un registro nuevo dice «Registro creado»): quién, cuándo y qué versión; el título y el largo están en la tabla de versiones
     logSaasChange(req, 'textos-legales', row.id, label, 'main.legalFieldVersion', previous == null ? '' : `v${previous}`, `v${row.version}`, 'create');
     res.set('Cache-Control', 'no-store');
-    res.json({ published: { id: row.id, kind: row.kind, version: row.version, title: row.title }, versions: legalVersionsOf() });
+    res.json({ published: { id: row.id, kind: row.kind, lang: row.lang, version: row.version, title: row.title }, versions: legalVersionsOf(), versionsEn: legalVersionsEnOf() });
 });
 // «Acepto» (Privacidad y términos, Pieza 2; Daniel, 2026-12-11, decisiones 2 y 4). Mientras SGN no publique ningún texto, GET /api/me/legal contesta { enabled: false, pending: [] } y nadie ve nada nuevo. Con textos publicados, la
 // pantalla de acceso (Web y App del equipo) lo pregunta justo después de entrar y, si falta algo, pide las dos casillas («Leí el Aviso de privacidad», «Acepto los Términos») antes de seguir; la campana avisa mientras tanto. La constancia

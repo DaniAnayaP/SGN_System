@@ -14357,6 +14357,9 @@ body.dark-mode .lg-fin-state.on{ color: #8fd5a6; border-color: #8fd5a6; }
 .lg-current{ margin: 0.4rem 0 0.9rem; padding: 0.6rem 0.9rem; border-radius: 0.6rem; font-size: 0.85rem; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-primary); }
 .lg-current-off{ color: var(--color-text-secondary); }
 .lg-current a{ margin-left: 0.5rem; white-space: nowrap; }
+.lg-langs{ margin: 0 0 0.4rem; }
+.lg-langs .ss-tab{ font-size: 0.75rem; padding: 0.25rem 0.8rem; }
+.lg-current .sc-mini{ margin-left: 0.5rem; }
 .lg-editor{ display: flex; flex-direction: column; gap: 0.7rem; }
 .lg-field{ display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; font-weight: 600; color: var(--color-text-primary); }
 .lg-input, .lg-textarea{ font: inherit; font-weight: 400; font-size: 0.9rem; width: 100%; padding: 0.55rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-surface); color: var(--color-text-primary); }

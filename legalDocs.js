@@ -7,7 +7,10 @@
 // Este módulo no sabe de rutas ni de permisos: server.js decide quién entra; aquí se valida, se convierte y se guarda. `d` es el módulo db.js.
 
 const KINDS = ['privacy', 'terms'];
-const LANG = 'es'; // el inglés viene después de que el abogado apruebe el español (Pieza 4)
+const LANG = 'es'; // el texto que vale (y el que se acepta) es el español
+// Pieza 4 (INERTE): el inglés es una TRADUCCIÓN del español. Solo se puede publicar cuando ya hay un texto en español publicado de ese tipo y dice de qué versión del español es traducción (source_version); la página
+// pública solo lo enseña mientras traduzca la versión vigente en español. Sin traducción publicada nada cambia: la página sigue enseñando el español con su aviso de «solo en español».
+const LANGS = ['es', 'en'];
 const MAX_TITLE = 160;
 const MAX_BODY = 200000;
 const MIN_BODY = 40;
@@ -93,11 +96,13 @@ function renderBody(text) {
 // ---- validación de lo que SGN quiere publicar ----------------------------------------------------------------------------------------------------
 const fold = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ');
 const PLACEHOLDER = /por confirmar|por construir/;
+const PLACEHOLDER_EN = /to be confirmed|to be built|to confirm with the lawyer|por confirmar|por construir/; // la traducción también rechaza los marcadores en inglés (y los del borrador en español que se hayan colado)
 // Los números de renglón (1, 2…) donde el texto todavía trae un marcador (hasta 5, para decirle a SGN dónde buscar).
-function placeholderLines(title, body) {
+function placeholderLines(title, body, lang) {
+    const marker = lang === 'en' ? PLACEHOLDER_EN : PLACEHOLDER;
     const found = [];
-    if (PLACEHOLDER.test(fold(title))) found.push(0);
-    String(body).replace(/\r\n?/g, '\n').split('\n').forEach((line, i) => { if (PLACEHOLDER.test(fold(line))) found.push(i + 1); });
+    if (marker.test(fold(title))) found.push(0);
+    String(body).replace(/\r\n?/g, '\n').split('\n').forEach((line, i) => { if (marker.test(fold(line))) found.push(i + 1); });
     return found;
 }
 // { ok: true, title, body } o { ok: false, code, detail }. Los códigos salen en el idioma de la pantalla (server.js LEGAL_ERRORS).
@@ -116,46 +121,78 @@ function validate({ kind, title, body }) {
 
 // ---- lectura y publicación -----------------------------------------------------------------------------------------------------------------------
 const isoOf = (stamp) => (stamp ? `${String(stamp).replace(' ', 'T')}Z` : '');
-function current(d, kind) {
-    if (!KINDS.includes(kind)) return null;
-    return d.db.prepare('SELECT id, kind, lang, version, title, body, published_at, published_by FROM legal_documents WHERE kind = ? AND lang = ? ORDER BY version DESC LIMIT 1').get(kind, LANG) || null;
+function current(d, kind, lang) {
+    const language = lang || LANG;
+    if (!KINDS.includes(kind) || !LANGS.includes(language)) return null;
+    return d.db.prepare('SELECT id, kind, lang, version, source_version, title, body, published_at, published_by FROM legal_documents WHERE kind = ? AND lang = ? ORDER BY version DESC LIMIT 1').get(kind, language) || null;
+}
+// La traducción al inglés vigente SOLO si traduce la versión vigente del español (si SGN publicó un español nuevo, la traducción vieja deja de valer hasta que se traduzca la nueva).
+function currentTranslation(d, kind) {
+    const spanish = current(d, kind, LANG);
+    const english = current(d, kind, 'en');
+    return spanish && english && english.source_version === spanish.version ? english : null;
 }
 // Qué hay publicado (para el pie del Login y las páginas públicas): nada de texto, solo versión y fecha.
 function status(d) {
     const brief = (row) => (row ? { version: row.version, title: row.title, publishedAt: isoOf(row.published_at) } : null);
     return { privacy: brief(current(d, 'privacy')), terms: brief(current(d, 'terms')) };
 }
-// El documento vigente ya convertido (público).
-function publicDocument(d, kind) {
+// El documento vigente ya convertido (público). lang 'en' = la traducción vigente (null si no hay o ya no traduce la versión vigente del español).
+function publicDocument(d, kind, lang) {
+    if (lang === 'en') {
+        const row = KINDS.includes(kind) ? currentTranslation(d, kind) : null;
+        if (!row) return null;
+        const rendered = renderBody(row.body);
+        // «version» es la del texto en español que se traduce (la que cuenta para aceptar); translationVersion es la de esta traducción
+        return { kind: row.kind, lang: 'en', version: row.source_version, translationVersion: row.version, title: row.title, publishedAt: isoOf(row.published_at), html: rendered.html, headings: rendered.headings };
+    }
     const row = current(d, kind);
     if (!row) return null;
     const rendered = renderBody(row.body);
     return { kind: row.kind, version: row.version, title: row.title, publishedAt: isoOf(row.published_at), html: rendered.html, headings: rendered.headings };
 }
 // Las versiones publicadas de un tipo (sin el texto: pesa; con su largo), de la más nueva a la más vieja.
-function versions(d, kind) {
-    if (!KINDS.includes(kind)) return [];
-    return d.db.prepare('SELECT id, kind, version, title, LENGTH(body) AS chars, published_at, published_by FROM legal_documents WHERE kind = ? AND lang = ? ORDER BY version DESC').all(kind, LANG)
-        .map((r) => ({ id: r.id, kind: r.kind, version: r.version, title: r.title, chars: r.chars, publishedAt: isoOf(r.published_at), publishedAtRaw: r.published_at, publishedBy: r.published_by }));
+function versions(d, kind, lang) {
+    const language = lang || LANG;
+    if (!KINDS.includes(kind) || !LANGS.includes(language)) return [];
+    const rows = d.db.prepare('SELECT id, kind, version, source_version, title, LENGTH(body) AS chars, published_at, published_by FROM legal_documents WHERE kind = ? AND lang = ? ORDER BY version DESC').all(kind, language);
+    const spanish = language === LANG ? null : current(d, kind, LANG);
+    return rows.map((r) => {
+        const out = { id: r.id, kind: r.kind, version: r.version, title: r.title, chars: r.chars, publishedAt: isoOf(r.published_at), publishedAtRaw: r.published_at, publishedBy: r.published_by };
+        if (language !== LANG) { out.lang = language; out.sourceVersion = r.source_version; out.spanishVersion = spanish ? spanish.version : null; } // la traducción vigente es la primera y solo vale si traduce el español vigente
+        return out;
+    });
 }
 function versionText(d, id) {
-    const row = d.db.prepare('SELECT id, kind, version, title, body, published_at, published_by FROM legal_documents WHERE id = ?').get(id);
-    return row ? { id: row.id, kind: row.kind, version: row.version, title: row.title, body: row.body, publishedAt: isoOf(row.published_at), publishedBy: row.published_by } : null;
+    const row = d.db.prepare('SELECT id, kind, lang, version, source_version, title, body, published_at, published_by FROM legal_documents WHERE id = ?').get(id);
+    return row ? { id: row.id, kind: row.kind, lang: row.lang, version: row.version, sourceVersion: row.source_version, title: row.title, body: row.body, publishedAt: isoOf(row.published_at), publishedBy: row.published_by } : null;
 }
-// Publica una versión nueva (consecutiva por tipo). Devuelve { row } o { error, code, detail }.
-function publish(d, { kind, title, body, by }) {
+// Publica una versión nueva (consecutiva por tipo e idioma). Devuelve { row } o { error, code, detail }.
+// Español (lang 'es' o sin lang): como siempre. Inglés (lang 'en'): es una traducción; solo se publica si ya hay español publicado de ese tipo (NEEDS_SPANISH) y si sourceVersion es la versión vigente del español
+// (SOURCE_REQUIRED si falta, STALE_SOURCE si el español cambió mientras se traducía). Un inglés idéntico al anterior pero de otra versión del español sí se publica (confirma que la traducción sigue valiendo).
+function publish(d, { kind, lang, title, body, by, sourceVersion }) {
+    const language = lang == null ? LANG : lang;
+    if (!LANGS.includes(language)) return { error: true, code: 'LANG' };
     const checked = validate({ kind, title, body });
     if (!checked.ok) return { error: true, code: checked.code, detail: checked.detail };
-    const lines = placeholderLines(checked.title, checked.body);
+    const lines = placeholderLines(checked.title, checked.body, language);
     if (lines.length) return { error: true, code: 'PLACEHOLDERS', detail: lines.slice(0, 5).join(', '), conflict: true };
     const insert = d.db.transaction(() => {
-        const last = d.db.prepare('SELECT version, title, body FROM legal_documents WHERE kind = ? AND lang = ? ORDER BY version DESC LIMIT 1').get(kind, LANG);
-        if (last && last.title === checked.title && last.body === checked.body) return { error: true, code: 'NO_CHANGE', conflict: true };
+        let source = null;
+        if (language !== LANG) {
+            const spanish = d.db.prepare('SELECT version FROM legal_documents WHERE kind = ? AND lang = ? ORDER BY version DESC LIMIT 1').get(kind, LANG);
+            if (!spanish) return { error: true, code: 'NEEDS_SPANISH', conflict: true };
+            if (!Number.isInteger(sourceVersion) || sourceVersion < 1) return { error: true, code: 'SOURCE_REQUIRED' };
+            if (sourceVersion !== spanish.version) return { error: true, code: 'STALE_SOURCE', detail: String(spanish.version), conflict: true };
+            source = spanish.version;
+        }
+        const last = d.db.prepare('SELECT version, source_version, title, body FROM legal_documents WHERE kind = ? AND lang = ? ORDER BY version DESC LIMIT 1').get(kind, language);
+        if (last && last.title === checked.title && last.body === checked.body && (last.source_version || null) === source) return { error: true, code: 'NO_CHANGE', conflict: true };
         const version = last ? last.version + 1 : 1;
-        const info = d.db.prepare('INSERT INTO legal_documents (kind, lang, version, title, body, published_by) VALUES (?, ?, ?, ?, ?, ?)').run(kind, LANG, version, checked.title, checked.body, String(by || '').slice(0, 200));
-        return { row: d.db.prepare('SELECT id, kind, version, title, LENGTH(body) AS chars, published_at, published_by FROM legal_documents WHERE id = ?').get(info.lastInsertRowid), previous: last ? last.version : null };
+        const info = d.db.prepare('INSERT INTO legal_documents (kind, lang, version, source_version, title, body, published_by) VALUES (?, ?, ?, ?, ?, ?, ?)').run(kind, language, version, source, checked.title, checked.body, String(by || '').slice(0, 200));
+        return { row: d.db.prepare('SELECT id, kind, lang, version, source_version, title, LENGTH(body) AS chars, published_at, published_by FROM legal_documents WHERE id = ?').get(info.lastInsertRowid), previous: last ? last.version : null };
     });
     return insert();
 }
 
-module.exports = { KINDS, LANG, MAX_TITLE, MAX_BODY, esc, safeUrl, renderBody, validate, placeholderLines, current, status, publicDocument, versions, versionText, publish };
+module.exports = { KINDS, LANG, LANGS, MAX_TITLE, MAX_BODY, esc, safeUrl, renderBody, validate, placeholderLines, current, currentTranslation, status, publicDocument, versions, versionText, publish };

@@ -12,6 +12,7 @@
     let ui = null;
     let shade = null;
     let lockClose = false; // mientras se enseñan los códigos de recuperación no se cierra con Escape (se verían una sola vez)
+    let focusAfter = null; // 'privacy' = al abrir, bajar hasta el bloque «Privacidad» (botón «Privacidad y términos» de la App del equipo)
     const tr = (key, params) => ui.tr(key, params);
     const el = (tag, className, text) => ui.el(tag, className, text);
 
@@ -150,6 +151,8 @@
         dlg.appendChild(eventsSection(ss.data));
         const priv = privacySection(dlg, legal, mine, reqs);
         if (priv) dlg.appendChild(priv);
+        // Pieza 4: el botón «Privacidad y términos» de la App del equipo abre este mismo diálogo ya parado en el bloque «Privacidad»
+        if (focusAfter === 'privacy') { focusAfter = null; if (priv) priv.scrollIntoView({ block: 'start' }); }
         const foot = el('div', 'sgn-acct-foot');
         foot.appendChild(ui.button(tr('acctClose'), 'pri', close));
         dlg.appendChild(foot);
@@ -490,7 +493,8 @@
 
     // --- Abrir ------------------------------------------------------------------------------------------------------------
     // Devuelve false si no se pudo preparar (por ejemplo SessionGuard.js no cargó): quien llama enseña su propio aviso.
-    async function open() {
+    async function open(opts) {
+        focusAfter = opts && opts.focus === 'privacy' ? 'privacy' : null;
         const guard = window.SgnSessionReady ? await window.SgnSessionReady : window.SgnSession;
         if (!guard || !guard.ui) return false;
         ui = guard.ui;

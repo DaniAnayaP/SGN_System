@@ -27384,6 +27384,9 @@ db.exec(`
     CREATE TRIGGER IF NOT EXISTS legal_documents_no_update BEFORE UPDATE ON legal_documents BEGIN SELECT RAISE(ABORT, 'legal_documents is append-only'); END;
     CREATE TRIGGER IF NOT EXISTS legal_documents_no_delete BEFORE DELETE ON legal_documents BEGIN SELECT RAISE(ABORT, 'legal_documents is append-only'); END;
 `);
+// Pieza 4 (inglés, INERTE): cada traducción al inglés dice de QUÉ versión del texto en español es traducción (source_version; las filas en español la dejan vacía). La página pública solo enseña el inglés si traduce
+// la versión vigente en español; si SGN publica una versión nueva en español, la traducción vieja deja de verse hasta que se traduzca la nueva. Nada se escribe aquí mientras SGN no publique una traducción.
+ensureColumn('legal_documents', 'source_version', 'INTEGER');
 // «Acepto» (Privacidad y términos, Pieza 2; Daniel, 2026-12-11, decisiones 2 y 4): la constancia de que una persona aceptó una VERSIÓN de un texto legal (fecha en UTC y por dónde entró). Una fila por persona, tipo y versión; una
 // aceptación nunca se cambia (el disparador lo impide), pero SÍ se puede borrar cuando se borra a la persona (Reinicio del sistema, baja de una cuenta): por eso no hay disparador de borrado. subject_kind: 'user' = una cuenta del
 // sistema (Web y App del equipo; users.id), 'person' = una persona de Umbral (ec_persons.id). Mientras SGN no publique ningún texto no se escribe ni se pide nada.

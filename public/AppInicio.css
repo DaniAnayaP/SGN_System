@@ -1374,6 +1374,7 @@ body.help-mode-active *{
     text-align: center;
     cursor: pointer;
 }
+.home-subscreen-action[hidden]{ display: none; }
 
 /* Chatbot — same UI-shell scope as Dashboard.js's desktop panel (greeting +
    one canned reply, no real AI backend yet), just a full mobile screen
