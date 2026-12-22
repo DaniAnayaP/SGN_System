@@ -134,7 +134,8 @@ module.exports = function registerEndConnectBusinessRoutes(app, deps) {
     const annRow = (a) => ({ id: a.id, title: a.title, text: a.text, at: a.at, by: a.authorName, recipients: a.recipients, enterados: a.enterados || 0, retired: a.retired });
     const annOverview = (req, ab) => {
         const clientId = req.user.clientId; const cap = cx.annCap();
-        return { abilities: ab, announcements: cx.listAnnouncementsOfBusiness(clientId).map(annRow), audience: cx.audienceOf(clientId), cap: { limit: cap, used: cx.annSentThisMonth(clientId) }, limits: { title: cn.ANN_TITLE_MAX, text: cn.ANN_TEXT_MAX } };
+        return { perms: ab, announcements: cx.listAnnouncementsOfBusiness(clientId).map(annRow), // «perms» y no «abilities»: la App 1 reemplaza la pantalla con todo lo que traiga «abilities» y aquí no vienen las conversaciones
+            audience: cx.audienceOf(clientId), cap: { limit: cap, used: cx.annSentThisMonth(clientId) }, limits: { title: cn.ANN_TITLE_MAX, text: cn.ANN_TEXT_MAX } };
     };
     // Sin el texto: solo qué se hizo y a cuántos clientes (el historial de la tabla nunca guarda lo que se escribió)
     const logAnn = (req, a, action, fieldKey, newValue) => { try { logTableChange({ clientId: req.user.clientId, tableKey: TABLE, recordId: a.id, recordLabel: `Comunicado #${a.id}`, action, fieldKey, oldValue: '', newValue, changedBy: changedByLabel(req) }); } catch (err) { console.error('[conecta] historial de comunicados:', err && err.message); } };

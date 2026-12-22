@@ -19,6 +19,7 @@
 .cn-priv { margin: 0; text-align: center; font-size: .78rem; }
 /* conversación: encabezado, mensajes (abajo, como en un chat) y el cuadro para escribir pegado encima de la barra */
 .cn-chat { grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; }
+.cn-top { display: grid; gap: .6rem; min-width: 0; }
 .cn-head { display: flex; align-items: center; gap: .6rem; min-width: 0; }
 .cn-head h1 { flex: 1 1 auto; }
 .cn-msgs { display: grid; gap: .35rem; align-content: end; min-width: 0; }
@@ -53,7 +54,10 @@
 .cn-sec { margin: .2rem 0 -.3rem; font-size: .76rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--mi-muted); }
 .cn-ann { display: flex; align-items: center; gap: .5rem; padding: 0; border-bottom: 1px solid var(--mi-line); }
 .cn-ann:last-child { border-bottom: 0; }
-.cn-ann.pinned { background: var(--mi-soft); border-radius: 12px; }
+.cn-ann.pinned { background: var(--mi-soft); border-radius: 12px; flex-wrap: wrap; }
+.cn-ann.pinned .cn-annopen { flex: 1 1 100%; }
+.cn-ann.pinned .cn-okpill { margin: 0 .6rem .6rem auto; }
+.cn-ann .cn-tagline { white-space: normal; }
 .cn-annopen { display: flex; align-items: center; gap: .7rem; flex: 1 1 auto; min-width: 0; padding: .65rem .5rem; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .cn-annt { color: var(--mi-text); font-weight: 600; }
 .cn-ann.done .cn-annt { font-weight: 400; color: var(--mi-muted); }

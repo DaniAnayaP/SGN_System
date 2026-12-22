@@ -356,7 +356,7 @@ window.MiConn = function MiConn(H) {
     function chatView() {
         const ch = C.chat; const b = (ch && ch.biz) || {};
         const draft = C.drafts[C.cur] || '';
-        return `<main class="mi-main cn cn-chat"><div class="cn-head"><button type="button" class="mi-icon-btn cn-backbtn" data-act="conn-back" aria-label="${esc(T('cn_back'))}">${ICON_BACK}</button>${logo(b)}<h1>${esc(b.name || '')}</h1><button type="button" class="mi-icon-btn cn-bellbtn" data-act="conn-bell" aria-label="${esc(T('cn_bell'))}" title="${esc(T('cn_bell'))}">${ICON_BELL}</button></div>${annStrip(b)}
+        return `<main class="mi-main cn cn-chat"><div class="cn-top"><div class="cn-head"><button type="button" class="mi-icon-btn cn-backbtn" data-act="conn-back" aria-label="${esc(T('cn_back'))}">${ICON_BACK}</button>${logo(b)}<h1>${esc(b.name || '')}</h1><button type="button" class="mi-icon-btn cn-bellbtn" data-act="conn-bell" aria-label="${esc(T('cn_bell'))}" title="${esc(T('cn_bell'))}">${ICON_BELL}</button></div>${annStrip(b)}</div>
             <div id="mi-conn-msgs" class="cn-msgs" role="log" aria-live="polite" aria-relevant="additions">${msgsHtml()}</div>
             <div class="cn-comp"><div class="cn-comp-row"><textarea id="mi-conn-text" class="cn-ta" data-act="conn-compose" rows="1" maxlength="${TEXT_MAX}" placeholder="${esc(T('cn_ph'))}" aria-label="${esc(T('cn_ph'))}">${esc(draft)}</textarea>
             <button type="button" class="mi-btn cn-send" id="mi-conn-send" data-act="conn-send"${draft.trim() ? '' : ' disabled'}>${esc(T('cn_send'))}</button></div>
