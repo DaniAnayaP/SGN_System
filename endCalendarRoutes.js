@@ -8,17 +8,23 @@
 //     calendar.visible = false (la ficha de «Servicios» sí sale, para probarlo o contratarlo). Las ÚNICAS que siguen sirviendo sin esa puerta son las de SU dato: descargar y borrar (con su PIN).
 //   · Las CAPAS que se juntan (Notas, y las que se vayan sumando) solo salen si la persona también tiene ese servicio (access.can); una capa sin permiso se omite en silencio y `layers` dice cuáles sí se leyeron.
 //   · Los errores salen como códigos; la página los escribe en su idioma.
+//   · DETALLE y AÑO (2026-12-22, solo lectura): GET /calendar/item (los pasos de UNA tarjeta de Actividad o los pasos de UNA nota, siempre de la persona de la sesión; lo ajeno contesta 404 igual que lo que no existe) y GET /calendar/year (cuántas cosas hay cada día del año, por capa; sin títulos).
 // ---------------------------------------------------------------------------
 const cal = require('./endCalendar');
+const notesLib = require('./endNotes');
 
 module.exports = function registerEndCalendarRoutes(app, deps) {
     const { rateLimit, endPersons: persons, endCalendar: db, access, activity, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps; // activity = () => ({ store, ctxFor }) de la pestaña «Actividad» (se arma después que estas rutas, por eso es una función)
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 120);
     const exportLimiter = limiter(60 * 60 * 1000, 10);
+    const readLimiter = limiter(60 * 1000, 240);
     const bad = (res, code, status = 400, extra = {}) => res.status(status).json({ code, ...extra });
     const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
     const personId = (req) => req.mi.person.id;
+    // Lectura ESTRICTA de la zona y del «hoy» (las rutas nuevas de 2026-12-22 rechazan lo raro en vez de adivinar): sin valor = 0 / hoy del servidor; con valor raro = null
+    const strictTz = (raw) => { if (raw === undefined || raw === '') return 0; const n = /^-?\d{1,4}$/.test(String(raw)) ? Number(raw) : NaN; return Number.isInteger(n) && n >= -840 && n <= 840 ? n : null; };
+    const strictToday = (raw) => { if (raw === undefined || raw === '') return notesLib.readToday(''); return notesLib.readDay(raw) || null; };
     const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
 
     const open = (person) => (access ? access.can(person.id, 'calendar') : false);
@@ -32,7 +38,7 @@ module.exports = function registerEndCalendarRoutes(app, deps) {
     // «Actividad» (2026-12-21; antes «Lo que pasó» solo contaba): QUÉ hizo y vio la persona cada día, de todos los tipos (mis servicios, aliados, celebraciones, frases, actualizaciones, mi perfil y la app en el celular). Solo hasta hoy y NUNCA montos
     // (la tarjeta lleva el código del hecho y sus datos sin dinero; la página lo escribe en su idioma con los mismos textos de la pestaña Actividad).
     const ACTIVITY_CAP = 400;
-    function activityItems(person, range, today, tz) {
+    function activityItems(person, range, today, tz, capOf) {
         const a = typeof activity === 'function' ? activity() : null;
         if (!a || !a.store || !a.eventsBetween) return [];
         const last = range.to < today ? range.to : today;
@@ -40,7 +46,7 @@ module.exports = function registerEndCalendarRoutes(app, deps) {
         const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
         const lo = Date.parse(`${range.from}T00:00:00Z`) + tz * 60000; const hi = Date.parse(`${cal.dayAdd(last, 1)}T00:00:00Z`) + tz * 60000; // el día local de la persona, en UTC
         let cards = [];
-        try { cards = a.eventsBetween(person, iso(lo), iso(hi), ACTIVITY_CAP); } catch (e) { console.error(`[calendario] «Actividad» falló: ${e && e.message ? e.message : e}`); return []; }
+        try { cards = a.eventsBetween(person, iso(lo), iso(hi), capOf || ACTIVITY_CAP); } catch (e) { console.error(`[calendario] «Actividad» falló: ${e && e.message ? e.message : e}`); return []; }
         return cards.map((c) => {
             const local = new Date(Date.parse(c.at) - tz * 60000).toISOString();
             return { layer: 'activity', kind: 'ev', id: 0, key: c.key, cat: c.cat, type: c.type, svc: c.svc || '', evKind: c.kind, astatus: c.status || '', attn: !!c.attn, params: c.params || {}, target: c.target || null, title: '', day: local.slice(0, 10), endDay: '', time: local.slice(11, 16), endTime: '', place: '', status: 'done', done: true };
@@ -70,6 +76,50 @@ module.exports = function registerEndCalendarRoutes(app, deps) {
         const allowed = layersOf(req.mi.person).filter((l) => l !== 'activity');
         const asked = typeof req.query.layers === 'string' ? req.query.layers.split(',').map((v) => v.trim()).filter(Boolean) : allowed;
         res.json({ ...db.overview(personId(req), { today, tz: cal.readTz(req.query.tz), layers: allowed.filter((l) => asked.includes(l)) }), allowed });
+    });
+
+    // DETALLE AL TOCAR (2026-12-22, solo lectura): lo que la fila del calendario no trae. activity = los PASOS de esa tarjeta (códigos y horas; nunca montos, la página los escribe en su idioma); notes = la nota o plan con sus pasos.
+    // El resto de las capas ya trae todo lo que muestra en su fila. Lo que no es de la persona de la sesión (o no existe) contesta 404.
+    const ITEM_ACTIVITY_CAP = 1000;
+    const YEAR_ACTIVITY_CAP = 6000;
+    app.get('/api/public/mi/calendar/item', ...mid, readLimiter, (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        const person = req.mi.person; const layer = asText(req.query.layer);
+        if (!cal.LAYERS.includes(layer) || !layersOf(person).includes(layer)) return bad(res, 'LAYER');
+        if (layer === 'notes') {
+            const note = db.noteDetail(personId(req), idOf(req.query.id)); if (!note) return bad(res, 'NOT_FOUND', 404);
+            return res.json({ layer, note });
+        }
+        if (layer !== 'activity') return bad(res, 'LAYER');
+        const key = asText(req.query.key).slice(0, 160); const day = notesLib.readDay(req.query.day);
+        if (!key || !day) return bad(res, 'RANGE');
+        const a = typeof activity === 'function' ? activity() : null;
+        if (!a || !a.store || !a.eventsBetween) return bad(res, 'NOT_FOUND', 404);
+        const tz = strictTz(req.query.tz); if (tz === null) return bad(res, 'RANGE');
+        const lo = Date.parse(`${day}T00:00:00Z`) + tz * 60000; const hi = lo + 86400000; // el día local de la persona, en UTC
+        const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+        let card = null; let steps = [];
+        try {
+            card = a.eventsBetween(person, iso(lo), iso(hi), ITEM_ACTIVITY_CAP).find((c) => c.key === key) || null;
+            if (card && typeof a.ctxFor === 'function') {
+                const row = a.store.list(person.id, { since: iso(lo), until: iso(hi), attn: 'all', limit: ITEM_ACTIVITY_CAP, ctx: a.ctxFor(person) }).find((r) => r.key === key);
+                steps = ((row && row.steps) || []).slice(0, 12).map((s) => ({ code: String(s.code || '').slice(0, 40), at: String(s.at || '').slice(0, 24) }));
+            }
+        } catch (e) { console.error(`[calendario] el detalle de «Actividad» falló: ${e && e.message ? e.message : e}`); return bad(res, 'ERROR', 500); }
+        if (!card) return bad(res, 'NOT_FOUND', 404);
+        res.json({ layer, item: { key: card.key, cat: card.cat, type: card.type, svc: card.svc || '', kind: card.kind, status: card.status || '', attn: !!card.attn, at: card.at, params: card.params || {}, target: card.target || null, steps } });
+    });
+
+    // VISTA AÑO (2026-12-22, solo lectura): cuántas cosas hay cada día de un año, por capa (y, en Actividad, por tipo y servicio). Sin títulos y sin el tope de filas de /feed; la página enciende o apaga capas sin volver a pedir nada.
+    app.get('/api/public/mi/calendar/year', ...mid, readLimiter, (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        const person = req.mi.person; const year = /^\d{4}$/.test(String(req.query.year || '')) ? Number(req.query.year) : 0;
+        if (year < 2000 || year > 2100) return bad(res, 'RANGE');
+        const today = strictToday(req.query.today); const tz = strictTz(req.query.tz); if (!today || tz === null) return bad(res, 'RANGE');
+        const allowed = layersOf(person);
+        const act = allowed.includes('activity') ? activityItems(person, { from: `${year}-01-01`, to: `${year}-12-31` }, today, tz, YEAR_ACTIVITY_CAP) : [];
+        const out = db.yearCounts(personId(req), { year, today, tz, layers: allowed, activity: act });
+        res.json({ ...out, allowed, truncated: act.length >= YEAR_ACTIVITY_CAP });
     });
 
     // ---- eventos propios ----

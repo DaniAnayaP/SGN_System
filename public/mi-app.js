@@ -41,7 +41,7 @@ const D = {
         bell: 'Avisos', bellN: 'Avisos, {n} sin leer', noticesTitle: 'Avisos', noticesBack: 'Volver', noticesAll: 'Marcar todo como leído', noticesEmpty: 'Todo al día', noticesEmptySub: 'No tienes avisos nuevos.', noticesNote: 'Los avisos no muestran montos: ábrelos en cada servicio para ver el detalle.', noticeNewTag: 'Nuevo',
         nApptConfirmed: 'Tu cita del {date} a las {time} fue confirmada.', nApptCancelled: 'El negocio canceló tu cita del {date} a las {time}.', nVideo: 'Video nuevo: {title}',
         secTitle: 'Seguridad', secPinBtn: 'Cambiar mi PIN', secPinCur: 'Tu PIN actual', secPinSave: 'Guardar PIN nuevo', secPinHint: 'Al cambiar tu PIN también se cierra tu sesión en tus otros aparatos.', secPinDone: 'Listo: tu PIN cambió y cerramos tu sesión en los otros aparatos.',
-        secOthersBtn: 'Cerrar sesión en otros aparatos', secOthersHint: 'Úsalo si perdiste un celular o entraste en uno que no es tuyo. Tu sesión en este aparato sigue abierta.', secOthersDone: 'Listo: cerramos tu sesión en los otros aparatos.', secOthersNone: 'No había otros aparatos con tu sesión abierta.',
+        secOneTitle: 'Un solo aparato a la vez', secOneHint: 'Solo puedes tener Umbral abierto en un aparato a la vez. Si entras en otro, te preguntamos si quieres seguir allí: si dices que sí, esta sesión se cierra. Si perdiste tu celular, entra desde otro y el anterior se cierra solo.', sessionReplaced: 'Tu sesión se cerró porque entraste desde otro aparato. Si quieres seguir aquí, entra otra vez.', sesAskTitle: 'Ya tienes Umbral abierto en otro aparato', sesAskDevice: 'Abierto en: {device}', sesAskLast: 'Último uso: {when}', sesAskBody: '¿Quieres seguir aquí? Si sigues aquí, se cierra el otro.', sesAskHere: 'Continuar aquí', sesAskCancel: 'Cancelar', sesDevice: 'otro aparato', sesDeviceOn: '{browser} en {os}', sesAgoNow: 'hace un momento', sesAgoMin: 'hace {n} min', sesAgoHour: 'hace {n} h', sesAgoDay1: 'hace 1 día', sesAgoDays: 'hace {n} días',
         e_BAD_PIN: 'Tu PIN actual no es correcto.', e_BAD_PIN_LEFT: 'Tu PIN actual no es correcto. Te quedan {n} intentos.', e_PIN_SAME: 'El PIN nuevo debe ser distinto al actual.',
         helpTitle: 'Si olvidas tu PIN', helpTemp: 'Cuando el equipo de soporte restablece tu PIN, te da uno temporal de un solo uso que vence en 24 horas: entras con él y la app te pide elegir uno nuevo.', helpRecover: 'Recuperar mi PIN con un código (cerrará tu sesión)',
         legalTitle: 'Privacidad y términos', legalPrivacy: 'Aviso de privacidad', legalTerms: 'Términos y condiciones',
@@ -94,7 +94,7 @@ const D = {
         bell: 'Notices', bellN: 'Notices, {n} unread', noticesTitle: 'Notices', noticesBack: 'Back', noticesAll: 'Mark all as read', noticesEmpty: 'All caught up', noticesEmptySub: 'You have no new notices.', noticesNote: 'Notices never show amounts: open each service to see the details.', noticeNewTag: 'New',
         nApptConfirmed: 'Your appointment on {date} at {time} was confirmed.', nApptCancelled: 'The business cancelled your appointment on {date} at {time}.', nVideo: 'New video: {title}',
         secTitle: 'Security', secPinBtn: 'Change my PIN', secPinCur: 'Your current PIN', secPinSave: 'Save new PIN', secPinHint: 'Changing your PIN also logs you out of your other devices.', secPinDone: 'Done: your PIN changed and we logged you out of your other devices.',
-        secOthersBtn: 'Log out of other devices', secOthersHint: 'Use it if you lost a phone or logged in on one that is not yours. You stay logged in on this device.', secOthersDone: 'Done: we logged you out of your other devices.', secOthersNone: 'There were no other devices logged in.',
+        secOneTitle: 'One device at a time', secOneHint: 'You can only have Umbral open on one device at a time. If you log in on another one, we ask whether you want to continue there: if you say yes, this session closes. If you lost your phone, just log in from another one and the old one closes by itself.', sessionReplaced: 'Your session closed because you logged in from another device. If you want to continue here, log in again.', sesAskTitle: 'Umbral is already open on another device', sesAskDevice: 'Open on: {device}', sesAskLast: 'Last used: {when}', sesAskBody: 'Do you want to continue here? If you continue here, the other one closes.', sesAskHere: 'Continue here', sesAskCancel: 'Cancel', sesDevice: 'another device', sesDeviceOn: '{browser} on {os}', sesAgoNow: 'just now', sesAgoMin: '{n} min ago', sesAgoHour: '{n} h ago', sesAgoDay1: '1 day ago', sesAgoDays: '{n} days ago',
         e_BAD_PIN: 'Your current PIN is not correct.', e_BAD_PIN_LEFT: 'Your current PIN is not correct. {n} attempts left.', e_PIN_SAME: 'The new PIN must be different from the current one.',
         helpTitle: 'If you forget your PIN', helpTemp: 'When the support team resets your PIN, they give you a one-time temporary one that expires in 24 hours: you log in with it and the app asks you to choose a new one.', helpRecover: 'Recover my PIN with a code (this logs you out)',
         legalTitle: 'Privacy and terms', legalPrivacy: 'Privacy notice', legalTerms: 'Terms and conditions',
@@ -228,6 +228,7 @@ async function api(method, path, body, rawType) { // rawType: el cuerpo es un ar
     let res;
     try { res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : (rawType ? body : JSON.stringify(body)), cache: 'no-store' }); } catch { throw { code: 'OFFLINE' }; }
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && data.code === 'UNAUTHENTICATED' && data.reason === 'replaced') S.replacedFlag = true; // otro aparato entró con esta cuenta: endSession lo dice con su propio texto (el code sigue siendo UNAUTHENTICATED: todas las pantallas lo tratan igual)
     if (res.status === 401 && data.code === 'SESSION_LOCKED' && lk) { lk.onServerLocked(data); throw { status: 401, code: 'SESSION_LOCKED' }; } // el servidor bloqueó esta sesión: se enseña «Pon tu PIN» y nadie más avisa nada
     if (!res.ok) throw Object.assign({ status: res.status }, data, { code: data.code || (res.status === 429 ? 'RATE_LIMIT' : 'ERROR') });
     return data;
@@ -315,14 +316,17 @@ function forgetSession(opts) { // todo lo que la página recordaba de la sesión
     S.addOpen = false; S.token = ''; S.me = null; S.next = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false; S.photos = null; S.photosVer = null; S.photosErr = false; S.photosBusy = false;
 }
 function endSession(message, opts) {
+    const replaced = !!S.replacedFlag; S.replacedFlag = false; // SESIÓN ÚNICA: ¿la sesión se cerró porque otro aparato entró con la cuenta?
     forgetSession(opts);
     legalTicks = {}; // las casillas de «Antes de continuar» nunca pasan a otra sesión
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
+    else if (message === T('sessionEnded')) S.authMode = 'login'; // la sesión se cerró sola (o la desplazó otro aparato): «Entra otra vez» abre directo la pestaña «Entrar», no «Crear cuenta»
     store.del('session');
     if (op) op.forget(); // la apertura ya no recuerda ni el color ni el ícono de esta persona en este teléfono
-    S.notice = message || '';
+    S.notice = replaced && message === T('sessionEnded') ? T('sessionReplaced') : (message || '');
+    const note = S.notice;
     render();
-    if (vf) vf.loadStatus().then(() => { if (!S.token) render(); }); // ¿«Olvidé mi PIN» con código está disponible?
+    if (vf) vf.loadStatus().then(() => { if (!S.token) { if (!S.notice) S.notice = note; render(); } }); // ¿«Olvidé mi PIN» con código está disponible? (el segundo dibujo conserva el aviso: antes lo borraba al instante y «Tu sesión se cerró…» casi no se alcanzaba a leer)
 }
 // un error que dice que la sesión ya no vale cierra la sesión de este aparato; cualquier otro se avisa
 function fail(err, quiet) {
@@ -881,7 +885,7 @@ function securityCard() {
             <button type="submit" class="mi-btn block" id="mi-pinchg-go">${esc(T('secPinSave'))}</button><button type="button" class="mi-btn ghost block" data-act="sec-pin-cancel">${esc(T('cancel'))}</button></form>`
         : `<button type="button" class="mi-btn ghost block" data-act="sec-pin-open">${esc(T('secPinBtn'))}</button>`;
     return `<section class="mi-card"><h2>${esc(T('secTitle'))}</h2>${pinPart}<p class="mi-muted" style="margin:0">${esc(T('secPinHint'))}</p>
-        <button type="button" class="mi-btn ghost block" data-act="sec-others">${esc(T('secOthersBtn'))}</button><p class="mi-muted" style="margin:0">${esc(T('secOthersHint'))}</p></section>`;
+        <div class="mi-ses-one"><span class="mi-ses-ic" aria-hidden="true">${aSvg('<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>')}</span><div><b>${esc(T('secOneTitle'))}</b><p class="mi-muted" style="margin:.15rem 0 0">${esc(T('secOneHint'))}</p></div></div></section>`;
 }
 // Ayuda y soporte: lo de siempre sobre el PIN perdido (solo el soporte de SGN lo restablece; ningún negocio puede). NO trae teléfonos ni correos: no se inventa ningún canal.
 function helpCard() {
@@ -961,12 +965,6 @@ async function changePin() {
         S.me = await api('POST', '/pin/change', { currentPin: cur, newPin: a });
         S.secOpen = false; render(); toast(T('secPinDone'));
     } catch (e) { go.disabled = false; if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; } show(errText(e)); }
-}
-async function closeOtherSessions(button) {
-    button.disabled = true;
-    try { const out = await api('POST', '/sessions/others', {}); toast(T(out.closed ? 'secOthersDone' : 'secOthersNone')); }
-    catch (e) { if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; } toast(errText(e)); }
-    button.disabled = false;
 }
 // ---------- Cuenta (Daniel, 2026-12-14; antes «Yo») ----------
 // La lista grande al estilo de las apps de mensajes (ícono + nombre + una línea de ayuda + flecha, en bloques redondeados SIN títulos) y, al tocar una fila, su pantalla interna con el botón «Atrás».
@@ -1256,7 +1254,7 @@ function render() {
         root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${S.offline ? `<main class="mi-main"><p class="mi-empty">${esc(T('offline'))}</p><button type="button" class="mi-btn block" data-act="reload">${esc(T('retry'))}</button></main>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</div>`;
         return;
     }
-    if (!S.token) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${S.authMode === 'forgot' && vf && vf.forgotAvailable() ? vf.forgotView() : authView()}</div>${demo ? demo.dialog() : ''}`; S.notice = ''; if (S.authMode === 'forgot' && !(vf && vf.forgotAvailable())) S.authMode = 'login'; return; }
+    if (!S.token) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${S.authMode === 'forgot' && vf && vf.forgotAvailable() ? vf.forgotView() : authView()}</div>${demo ? demo.dialog() : ''}${S.sessionAsk ? sessionAskView() : ''}`; S.notice = ''; if (S.sessionAsk) { const b = document.getElementById('mi-ses-here'); if (b) b.focus(); } if (S.authMode === 'forgot' && !(vf && vf.forgotAvailable())) S.authMode = 'login'; return; }
     if (S.me.mustChange) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${pinChangeView()}</div>${modalView()}`; const el = (active && /^mi-/.test(active) && document.getElementById(active)) || document.getElementById('mi-newpin'); if (el && !S.modal) el.focus(); return; }
     if (legalPending().length) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${legalGateView()}</div>`; return; } // «Acepto» (Pieza 2): con textos legales por aceptar, nada más hasta aceptar o cerrar sesión
     if (S.view === 'wizard') { root.innerHTML = `<div class="mi-shell no-nav">${demo ? demo.band() : ''}${topBar()}${wizardView()}</div>${modalView()}`; }
@@ -1445,13 +1443,64 @@ async function submitAuth(form) {
     let phone = form.phone.value;
     if (ph) { const r = ph.resolve('auth', form.phone.value); if (!r.ok) { err.textContent = r.message; err.hidden = false; return; } phone = r.phone; } // el número solo con los dígitos de su país; el servidor lo vuelve a revisar
     const body = { phone, pin: form.pin.value };
-    if (reg) body.name = form.name.value;
+    if (reg) body.name = form.name.value; else body.sessionPrompt = true; // «Entrar»: esta pantalla sabe enseñar «Ya tienes Umbral abierto en otro aparato»
     err.hidden = true; go.disabled = true;
     try {
         const out = await api('POST', reg ? '/register' : '/login', body);
         await enterSession(out);
-    } catch (e) { go.disabled = false; err.textContent = errText(e); err.hidden = false; }
+    } catch (e) {
+        go.disabled = false;
+        if (e.code === 'SESSION_EXISTS') { askSession(body, e.other); return; }
+        err.textContent = errText(e); err.hidden = false;
+    }
 }
+// SESIÓN ÚNICA (Daniel, 2026-12-22: «pida el cambio de sesión como la app1»): el servidor ya comprobó celular y PIN y dice que hay otra sesión abierta. El aviso pregunta «¿continuar aquí?»: «Continuar aquí» repite el inicio de sesión
+// confirmando (replaceSession: true) y cierra la otra; «Cancelar» no entra ni toca la otra. El celular y el PIN esperan SOLO aquí, en la memoria de la página (nunca en S ni en el aparato), y se borran al decidir.
+let askBody = null;
+function askSession(body, other) { askBody = body; S.sessionAsk = { other: other && typeof other === 'object' ? other : {} }; render(); }
+function agoText(iso) {
+    const t = Date.parse(iso); if (!Number.isFinite(t)) return '';
+    const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+    if (m < 2) return T('sesAgoNow');
+    if (m < 60) return T('sesAgoMin', { n: m });
+    const h = Math.round(m / 60); if (h < 24) return T('sesAgoHour', { n: h });
+    const d = Math.round(h / 24); return d <= 1 ? T('sesAgoDay1') : T('sesAgoDays', { n: d });
+}
+function sessionAskView() {
+    const o = (S.sessionAsk && S.sessionAsk.other) || {};
+    const device = o.browser && o.os ? T('sesDeviceOn', { browser: o.browser, os: o.os }) : (o.browser || o.os || T('sesDevice'));
+    const when = agoText(o.lastSeenAt);
+    const phone = aSvg('<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>');
+    return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal mi-ses-ask" role="alertdialog" aria-modal="true" aria-labelledby="mi-ses-h" aria-describedby="mi-ses-b"><h2 id="mi-ses-h"><span class="mi-ses-ic" aria-hidden="true">${phone}</span>${esc(T('sesAskTitle'))}</h2>
+        <ul class="mi-ses-facts"><li>${esc(T('sesAskDevice', { device }))}</li>${when ? `<li>${esc(T('sesAskLast', { when }))}</li>` : ''}</ul>
+        <p class="mi-muted" id="mi-ses-b" style="margin:0">${esc(T('sesAskBody'))}</p><p class="mi-err" id="mi-ses-err" role="alert" hidden></p>
+        <div class="row"><button type="button" class="mi-btn ghost" data-act="ses-cancel">${esc(T('sesAskCancel'))}</button><button type="button" class="mi-btn" data-act="ses-here" id="mi-ses-here">${esc(T('sesAskHere'))}</button></div></div></div>`;
+}
+function sessionAskCancel() {
+    askBody = null; S.sessionAsk = null; authDraft().pin = ''; render(); // no entra y la otra sesión no se toca; el PIN escrito se olvida
+}
+async function sessionAskHere(button) {
+    if (!askBody) { S.sessionAsk = null; render(); return; }
+    button.disabled = true;
+    const popup = document.getElementById('mi-ses-err');
+    try {
+        const out = await api('POST', '/login', Object.assign({}, askBody, { replaceSession: true }));
+        askBody = null; S.sessionAsk = null;
+        await enterSession(out);
+    } catch (e) {
+        button.disabled = false;
+        if ((e.code === 'OFFLINE' || e.code === 'RATE_LIMIT') && popup) { popup.textContent = errText(e); popup.hidden = false; return; } // sin conexión o demasiados intentos: el aviso se queda para volver a tocar
+        askBody = null; S.sessionAsk = null; render(); // PIN cambiado, cuenta bloqueada…: se cierra el aviso y el motivo se ve en el formulario
+        const err = document.getElementById('mi-auth-err'); if (err) { err.textContent = errText(e); err.hidden = false; }
+    }
+}
+// SESIÓN ÚNICA: mientras la app se ve se pregunta cada minuto si esta sesión sigue valiendo (otro aparato pudo entrar con la cuenta); al volver a la app también. La consulta no cuenta como actividad ni renueva nada.
+async function checkSession() {
+    if (document.hidden || !S.token || !S.me || S.me.demo) return;
+    try { await api('GET', '/session-status'); } catch (e) { if (e && e.code === 'UNAUTHENTICATED') fail(e, true); } // sin conexión o bloqueada: nada que hacer (el bloqueo ya enseña «Pon tu PIN»)
+}
+setInterval(checkSession, 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkSession(); });
 // El PIN nuevo tras entrar con el temporal: se escribe dos veces; el servidor lo vuelve a revisar, cierra los otros aparatos y deja entrar
 async function savePin() {
     const err = document.getElementById('mi-pin-err'); const go = document.getElementById('mi-pin-go');
@@ -1629,7 +1678,8 @@ root.addEventListener('click', async (event) => {
         case 'notices-read': readAllNotices(); break;
         case 'sec-pin-open': S.secOpen = true; render(); { const f = document.getElementById('mi-pinchg-cur'); if (f) f.focus(); } break;
         case 'sec-pin-cancel': S.secOpen = false; render(); break;
-        case 'sec-others': closeOtherSessions(el); break;
+        case 'ses-here': sessionAskHere(el); break;
+        case 'ses-cancel': sessionAskCancel(); break;
         case 'help-recover': S.afterLogout = 'forgot'; await logout(false); break;
         case 'personalize': openMe('me-look'); break; // «Personalizar mi app» de la guía de Inicio abre Cuenta › Apariencia
         case 'me-open': openMe(el.dataset.view); break;
@@ -1775,7 +1825,7 @@ root.addEventListener('change', (event) => {
     else if (field === 'nickname') saveProfile({ nickname: t.value });
     else if (field === 'appName') { saveProfile({ appName: t.value }).then((ok) => { const p = person(); if (ok && p && p.appName !== S.lookName0) { S.lookName0 = p.appName; iosReplaceNote(); } }); } // iPhone: tras cambiar el nombre hay que reponer el ícono
 });
-document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && S.modal && S.modal.type !== 'crop') { S.modal = null; render(); } });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && S.sessionAsk) { sessionAskCancel(); return; } if (event.key === 'Escape' && S.modal && S.modal.type !== 'crop') { S.modal = null; render(); } });
 // iPhone: al cerrar un selector (horas, menús) la barra de abajo a veces se queda a media pantalla hasta que se mueve la página; un empujoncito de 1 px la regresa a su lugar
 if (isIos()) document.addEventListener('focusout', () => { setTimeout(() => { const a = document.activeElement; if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return; const y = window.scrollY; window.scrollTo(window.scrollX, y + 1); window.scrollTo(window.scrollX, y); }, 250); });
 window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); S.installEvent = event; if (S.token && S.me && S.tab === 'me' && !S.modal && !S.view) render(); });

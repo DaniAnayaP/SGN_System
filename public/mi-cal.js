@@ -16,6 +16,10 @@
 
 const TXT = {
     es: {
+        c_detail_open: 'Ver el detalle', c_d_close: 'Cerrar', c_d_when: 'Cuándo', c_d_range: 'Del {a} al {b}', c_d_time: 'Hora exacta', c_d_place: 'Lugar', c_d_remind: 'Aviso', c_d_status: 'Estado', c_d_what: 'Qué pasó', c_d_body: 'Notas del evento', c_d_story: 'Su historia', c_d_steps: 'Pasos', c_d_steps_n: '{d} de {n} hechos', c_d_steps_more: 'y {n} pasos más, en Notas', c_d_loading: 'Buscando su historia…', c_d_off: 'Sin internet: su historia se ve cuando vuelva la señal.', c_d_err: 'No pudimos traer su historia. Lo de arriba sí está completo.', c_d_same: 'Ese mismo día', c_d_same_more: 'Ver todo ese día', c_d_done: 'Hecho', c_d_todo: 'Pendiente', c_d_actnote: 'Esto ya pasó. Aquí nunca se muestran montos.', c_d_step_due: 'para el {d}', c_d_nosteps: 'Sin pasos',
+        c_go_finance: 'Abrir Finanzas', c_go_fin: 'Abrir Finanzas', c_go_invoices: 'Abrir Facturas', c_go_inv: 'Abrir Facturas', c_go_loans: 'Abrir Préstamos', c_go_advances: 'Abrir Préstamos', c_go_adv: 'Abrir Préstamos', c_go_loan: 'Abrir Préstamos', c_go_opp: 'Abrir Inversiones', c_go_notes: 'Abrir Notas', c_go_tips: 'Abrir Consejos', c_go_conn: 'Abrir Conecta', c_go_space: 'Abrir Equipo', c_go_learn: 'Abrir Capacitación', c_go_default: 'Ir a esa pantalla',
+        c_vd_year: 'Año: de un vistazo, en qué días tienes cosas. Toca un mes o un día.', c_vd_month: 'Mes: todos los días y, abajo, lo del día que elijas.', c_vd_week: 'Semana: las horas de lunes a domingo, una columna por día.', c_vd_day: 'Día: las horas de un solo día, con su semana arriba.', c_vd_cmp: 'Comparar: de 2 a 5 días lado a lado.', c_vd_agenda: 'Lista: lo que viene y lo que ya pasó, en orden, para recorrerlo de corrido.',
+        c_year_sum: '{n} cosas en {d} días', c_year_sum1: '1 cosa en 1 día', c_year_legend_aria: 'Qué tan lleno está cada día', c_year_legend: 'Cosas por día', c_year_note: 'El Año cuenta por capas, tipos y servicios. El texto, el estado y los filtros rápidos se aplican en Mes, Semana y Día.', c_year_trunc: 'Hay tantas cosas este año que el conteo puede quedar corto.', c_mark_aria: '{t}, a las {h}', c_marks_hint: 'Cada aro es algo que ya pasó, en su hora. Tócalo para ver el detalle.',
         c_title: 'Calendario', c_tile_sub: 'Tus fechas y lo que pasó', c_navUmbral: 'Umbral', c_navUmbralAria: 'Volver a Umbral, el menú inicial', c_navMonth: 'Calendario', c_navAgenda: 'Lista', c_navLayers: 'Capas',
         c_today: 'Hoy', c_tomorrow: 'Mañana', c_yesterday: 'Ayer', c_prev: 'Mes anterior', c_next: 'Mes siguiente', c_month_aria: 'Cambiar de periodo', c_grid_aria: 'Días del mes', c_loading: 'Cargando…',
         c_views_aria: 'Cómo ver el calendario', c_v_year: 'Año', c_v_month: 'Mes', c_v_week: 'Semana', c_v_day: 'Día', c_prev_year: 'Año anterior', c_next_year: 'Año siguiente', c_prev_week: 'Semana anterior', c_next_week: 'Semana siguiente', c_prev_day: 'Día anterior', c_next_day: 'Día siguiente',
@@ -53,6 +57,10 @@ const TXT = {
         c_e_DAYS: 'El día final no puede ser antes que el día de inicio.', c_e_TIME_NEEDS_START: 'Para poner la hora de fin, pon primero la de inicio.', c_e_TIMES: 'La hora de fin debe ser después de la de inicio.', c_e_RANGE: 'No se pudo leer ese rango de fechas.', c_e_NOT_FOUND: 'Ese evento ya no existe.', c_e_CALENDAR_OFF: 'Calendario no está disponible por ahora.', c_e_PIN: 'El PIN debe ser de 4 a 6 números.', c_e_UID: 'No se pudo guardar. Intenta otra vez.', c_e_NOTHING: 'No hay cambios que guardar.',
     },
     en: {
+        c_detail_open: 'See the details', c_d_close: 'Close', c_d_when: 'When', c_d_range: 'From {a} to {b}', c_d_time: 'Exact time', c_d_place: 'Place', c_d_remind: 'Reminder', c_d_status: 'Status', c_d_what: 'What happened', c_d_body: 'Event notes', c_d_story: 'Its story', c_d_steps: 'Steps', c_d_steps_n: '{d} of {n} done', c_d_steps_more: 'and {n} more steps, in Notes', c_d_loading: 'Looking for its story…', c_d_off: 'No internet: its story shows when the signal is back.', c_d_err: 'We could not bring its story. Everything above is complete.', c_d_same: 'The same day', c_d_same_more: 'See that whole day', c_d_done: 'Done', c_d_todo: 'Pending', c_d_actnote: 'This already happened. Amounts are never shown here.', c_d_step_due: 'for {d}', c_d_nosteps: 'No steps',
+        c_go_finance: 'Open Finance', c_go_fin: 'Open Finance', c_go_invoices: 'Open Invoices', c_go_inv: 'Open Invoices', c_go_loans: 'Open Loans', c_go_advances: 'Open Loans', c_go_adv: 'Open Loans', c_go_loan: 'Open Loans', c_go_opp: 'Open Investments', c_go_notes: 'Open Notes', c_go_tips: 'Open Tips', c_go_conn: 'Open Connect', c_go_space: 'Open Team', c_go_learn: 'Open Training', c_go_default: 'Go to that screen',
+        c_vd_year: 'Year: at a glance, which days have things. Tap a month or a day.', c_vd_month: 'Month: every day and, below, what is on the day you pick.', c_vd_week: 'Week: the hours from Monday to Sunday, one column per day.', c_vd_day: 'Day: the hours of a single day, with its week on top.', c_vd_cmp: 'Compare: 2 to 5 days side by side.', c_vd_agenda: 'List: what is coming and what already happened, in order, to read it straight through.',
+        c_year_sum: '{n} things on {d} days', c_year_sum1: '1 thing on 1 day', c_year_legend_aria: 'How full each day is', c_year_legend: 'Things per day', c_year_note: 'Year counts by layers, types and services. Text, status and quick filters apply in Month, Week and Day.', c_year_trunc: 'There are so many things this year that the count may fall short.', c_mark_aria: '{t}, at {h}', c_marks_hint: 'Each ring is something that already happened, at its hour. Tap it to see the details.',
         c_title: 'Calendar', c_tile_sub: 'Your dates and what happened', c_navUmbral: 'Umbral', c_navUmbralAria: 'Back to Umbral, the main menu', c_navMonth: 'Calendar', c_navAgenda: 'List', c_navLayers: 'Layers',
         c_today: 'Today', c_tomorrow: 'Tomorrow', c_yesterday: 'Yesterday', c_prev: 'Previous month', c_next: 'Next month', c_month_aria: 'Change period', c_grid_aria: 'Days of the month', c_loading: 'Loading…',
         c_views_aria: 'How to see the calendar', c_v_year: 'Year', c_v_month: 'Month', c_v_week: 'Week', c_v_day: 'Day', c_prev_year: 'Previous year', c_next_year: 'Next year', c_prev_week: 'Previous week', c_next_week: 'Next week', c_prev_day: 'Previous day', c_next_day: 'Next day',
@@ -93,6 +101,7 @@ const TXT = {
 // Ayuda (Modo ayuda): el texto de lo que hace cada botón, con un ejemplo; mi-help.js sabe a qué botón corresponde cada uno
 const HELP = {
     es: {
+        m_cal_detail: 'Abre todo lo que se sabe de esta cosa: cuándo es, de dónde viene, su historia y lo demás de ese día.', m_cal_detail_e: 'Tocas el pago de tu préstamo y ves su fecha, su estado y un botón para abrir Préstamos.', m_cal_detail_close: 'Cierra el detalle y vuelves al calendario donde estabas.', m_cal_detail_close_e: 'Ya viste lo que querías y cierras.', m_cal_detail_go: 'Te lleva a la pantalla de ese servicio para atender esa cosa.', m_cal_detail_go_e: 'Desde un renglón de Finanzas, abres Finanzas.', m_cal_detail_edit: 'Abre tu evento para cambiarle la hora, el lugar o el aviso, o para borrarlo.', m_cal_detail_edit_e: 'La cita del dentista pasó a las 5.',
         h_t_calendar: 'Calendario', h_t_calendar_sub: 'Tus eventos y lo que viene de tus servicios',
         h_s_calv_t: 'Cómo ver tu calendario', h_s_calv_w: 'Elige Año, Mes, Semana o Día. La app recuerda tu última vista en este aparato.', h_s_calv_e: 'Pasas de Mes a Semana para ver tus citas por hora.',
         h_s_cal1_t: 'El periodo', h_s_cal1_w: 'Con las flechas cambias de año, mes, semana o día, según la vista. «Hoy» te regresa a la fecha de hoy.', h_s_cal1_e: 'Estás viendo marzo y tocas «Hoy» para volver al mes actual.',
@@ -125,6 +134,7 @@ const HELP = {
         m_cal_del_do: 'Confirma y borra el evento.', m_cal_del_do_e: 'Estás seguro de borrarlo.', m_cal_save: 'Guarda el evento y lo pone en tu calendario. Si falta el título, te avisa.', m_cal_save_e: 'Escribes «Dentista» y lo guardas.', m_cal_keep: 'Vuelves al evento para seguir escribiendo: no se pierde nada de lo que ya pusiste.', m_cal_keep_e: 'Te equivocaste al tocar Cancelar.', m_cal_discard_do: 'Sales y se pierde lo que escribiste.', m_cal_discard_do_e: 'Ya no quieres ese evento.', m_cal_queue_do: 'Confirma que se tiran los cambios sin enviar.', m_cal_queue_do_e: 'Empezar limpio.', m_cal_logout_do: 'Cierra sesión y pierde lo que no se había enviado.', m_cal_logout_do_e: 'Solo si ya no lo necesitas.',
     },
     en: {
+        m_cal_detail: 'Opens everything known about this item: when it is, where it comes from, its story and the rest of that day.', m_cal_detail_e: 'You tap your loan payment and see its date, its status and a button to open Loans.', m_cal_detail_close: 'Closes the details and you are back in the calendar where you were.', m_cal_detail_close_e: 'You saw what you wanted and close.', m_cal_detail_go: 'Takes you to that service’s screen to deal with it.', m_cal_detail_go_e: 'From a Finance row, you open Finance.', m_cal_detail_edit: 'Opens your event to change its time, place or reminder, or to delete it.', m_cal_detail_edit_e: 'The dentist appointment moved to 5.',
         h_t_calendar: 'Calendar', h_t_calendar_sub: 'Your events and what comes from your services',
         h_s_calv_t: 'How to see your calendar', h_s_calv_w: 'Choose Year, Month, Week or Day. The app remembers your last view on this device.', h_s_calv_e: 'You go from Month to Week to see your appointments by hour.',
         h_s_cal1_t: 'The period', h_s_cal1_w: 'Use the arrows to change year, month, week or day, depending on the view. “Today” takes you back to today’s date.', h_s_cal1_e: 'You are looking at March and tap “Today” to return to the current month.',
@@ -176,11 +186,15 @@ const ICON_CHEV_R = svg('<path d="m9 6 6 6-6 6"/>');
 const ICON_CHEV_D = svg('<path d="m6 9 6 6 6-6"/>');
 const ICON_SUN = svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>');
 const ICON_PALETTE = svg('<path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.8 2-1.8 0-1.3-1-1.4-1-2.7 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01"/>');
+const ICON_DOT = svg('<circle cx="12" cy="12" r="5" fill="currentColor"/>');
 const ICON_CLOCK = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
 const ICON_PLACE = svg('<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>');
 const ICON_CHECK = svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>');
 const ICON_FILTER = svg('<path d="M4 6h16M7 12h10M10 18h4"/>');
 const ICON_NOTE = svg('<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h6"/>');
+const ICON_COIN = svg('<circle cx="12" cy="12" r="9"/><path d="M14.5 9.2c-.5-.7-1.4-1.1-2.5-1.1-1.5 0-2.5.8-2.5 1.9 0 2.7 5 1.3 5 4 0 1.1-1.1 1.9-2.5 1.9-1.1 0-2.1-.4-2.6-1.2M12 6.5v1.6M12 15.9v1.6"/>');
+const ICON_RECEIPT = svg('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>');
+const ICON_BANK = svg('<path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>');
 const ICON_LOCK = svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
 const LAYER_COLOR = { events: COLORS.blue, notes: COLORS.gold, finance: COLORS.teal, invoices: COLORS.red, loans: COLORS.violet, advances: COLORS.pink, activity: COLORS.gray };
 const LAYERS = ['events', 'notes', 'finance', 'invoices', 'loans', 'advances', 'activity'];
@@ -188,6 +202,7 @@ const LAYER_SVC = { notes: 'notes', finance: 'finance', invoices: 'invoices', lo
 const LAYERS_ON = () => Object.fromEntries(LAYERS.map((l) => [l, true]));
 const AGENDA_STEP = 14; const AGENDA_MAX = 98;
 const VIEWS = ['year', 'month', 'week', 'day'];          // las cuatro vistas del Calendario (Daniel, 2026-12-20)
+const MARK_FIRST = 6;                                   // las marcas de Actividad estiran la cuadrícula hacia arriba hasta las 6:00 como mucho
 const HOUR_FIRST = 8;                                    // la cuadrícula de horas va de 8:00 a 23:00; si algo empieza más temprano, arranca desde esa hora
 const CMP_MIN = 2; const CMP_MAX = 5;                    // «Comparar días»: de 2 a 5
 const ICON_COMPARE = svg('<rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/>');
@@ -219,7 +234,8 @@ window.MiCal = function MiCal(H) {
     const C = {
         screen: 'month', ym: '', sel: '', feed: null, error: '', allowed: ['events'], layers: LAYERS_ON(), filter: 'all', mode: 'next', days: AGENDA_STEP, past: AGENDA_STEP, agenda: null,
         form: null, queue: { items: [], failed: [] }, syncing: false, seq: 0, cache: null, offlineShown: false,
-        view: 'month', feeds: [], cmp: false, cmpDays: [], // la vista (se acuerda en este aparato), los pedidos de Año y Comparar (varios), y los días que se comparan
+        view: 'month', feeds: [], cmp: false, cmpDays: [], refs: [], detail: null, dseq: 0, yr: null, // refs = las fichas de lo que se puede tocar (se llenan al pintar); detail = la hoja de detalle abierta; yr = la cuenta por día del Año
+        // la vista (se acuerda en este aparato), los pedidos de Año y Comparar (varios), y los días que se comparan
     };
     const repaint = () => { if (S.view === 'calendar' && !S.modal) H.render(); };
     // GRÁFICOS DE INICIO (2026-12-22; mi-cal-charts.js): si el archivo no cargó, el Calendario queda exactamente como siempre (sin panel arriba). Solo salen en la vista Mes; abrir un día o la semana desde ahí NO cambia la vista que la persona dejó guardada
@@ -235,7 +251,7 @@ window.MiCal = function MiCal(H) {
         layers: () => LAYERS.filter((l) => l !== 'activity' && C.layers[l] && (l === 'events' || C.allowed.includes(l))),
         more: () => H.store.get(gKey(), '0') === '1', setMore: (on) => H.store.set(gKey(), on ? '1' : '0'),
         rowTitle: (it) => rowTitle(it), layerName: (l) => T(`c_layer_${l}`), layerColor: (l) => LAYER_COLOR[l] || COLORS.gray, when: (it) => itemTime(it),
-        goAttrs: (it) => goAttrs(it) || (it.layer === 'notes' ? 'data-act="cal-notes"' : ''), fmtDay: (iso) => fmtDay(iso, true), relDay: (iso, today) => relDay(iso, today),
+        goAttrs: (it) => detailAttrs(it), fmtDay: (iso) => fmtDay(iso, true), relDay: (iso, today) => relDay(iso, today),
         openDay: (day) => chartGo('day', day), openWeek: (day) => chartGo('week', day),
     }) : null;
     function patchCharts() { const el = document.getElementById('mi-cal-charts'); if (el && CH && S.view === 'calendar' && C.screen === 'month' && C.view === 'month' && !C.cmp) el.innerHTML = CH.view(); }
@@ -354,8 +370,24 @@ window.MiCal = function MiCal(H) {
         if (seq !== C.seq || outs.some((o) => !o)) return;
         C.feeds = (keep || []).concat(outs); repaint();
     }
-    const yearRanges = (y) => [[`${y}-01-01`, `${y}-03-31`], [`${y}-04-01`, `${y}-06-30`], [`${y}-07-01`, `${y}-09-30`], [`${y}-10-01`, `${y}-12-31`]]; // cada uno de 100 días o menos, el tope del servidor
-    const loadYear = () => loadMany(yearRanges(C.ym.slice(0, 4)));
+    // Año: UN pedido al servidor con la cuenta de cada día (antes eran cuatro trimestres completos, que se cortaban a las 600 filas); lo último visto se guarda para cuando no hay internet
+    const yKey = () => `cly.${phoneKey()}`;
+    async function loadYear() {
+        const y = C.ym.slice(0, 4); const seq = ++C.seq; C.error = '';
+        try {
+            const out = await H.api('GET', `/calendar/year?year=${y}&today=${todayStr()}&tz=${tzOff()}`);
+            if (seq !== C.seq) return;
+            C.offlineShown = false; C.allowed = out.allowed || ['events'];
+            C.yr = { y, days: out.days && typeof out.days === 'object' ? out.days : {}, truncated: !!out.truncated };
+            if (phoneKey()) { try { H.store.set(yKey(), JSON.stringify({ y, days: C.yr.days, allowed: C.allowed })); } catch { /* sin espacio: se sigue sin guardar lo visto */ } }
+        } catch (e) {
+            if (seq !== C.seq || bad(e, true)) return;
+            let c = null; try { c = JSON.parse(H.store.get(yKey(), '') || 'null'); } catch { c = null; }
+            if (c && c.y === y && c.days && typeof c.days === 'object') { C.offlineShown = true; C.allowed = Array.isArray(c.allowed) ? c.allowed : ['events']; C.yr = { y, days: c.days, truncated: false }; }
+            else { C.error = e && e.code === 'OFFLINE' ? H.T('offline') : T('c_load_err'); C.yr = { y, days: {}, truncated: false, failed: true }; }
+        }
+        repaint();
+    }
     const cmpWeeks = () => Array.from(new Set(C.cmpDays.map(wkStart))).sort();
     function loadCompare(fresh) {
         const keep = fresh ? [] : (C.feeds || []).filter((f) => !f.failed && cmpWeeks().includes(f.from));
@@ -365,15 +397,15 @@ window.MiCal = function MiCal(H) {
     }
     // Lo que ya está bajado y cubre lo que pide la vista (la semana dentro del mes, el día dentro de la semana) se usa tal cual
     const has = (from, to) => !!C.feed && !C.feed.failed && C.feed.from <= from && C.feed.to >= to;
-    const yearReady = () => C.feeds.length === 4 && C.feeds[0].from === `${C.ym.slice(0, 4)}-01-01`;
+    const yearReady = () => !!C.yr && C.yr.y === C.ym.slice(0, 4);
     function covers() {
         if (C.cmp) return true;
         if (C.view === 'month') { const f = gridStart(C.ym); return has(f, addDays(f, 41)); }
-        if (C.view === 'year') return yearReady() && !C.feeds.some((f) => f.failed);
+        if (C.view === 'year') return yearReady() && !C.yr.failed;
         const f = wkStart(C.sel); return has(f, addDays(f, 6));
     }
     const loadView = (fresh) => (C.cmp ? loadCompare(fresh) : C.view === 'year' ? loadYear() : C.view === 'month' ? loadMonth() : loadWeek());
-    const reload = () => { if (CH) CH.stale(); return C.screen === 'agenda' ? loadAgenda() : C.screen === 'month' ? loadView(true) : Promise.resolve(); };
+    const reload = () => { if (CH) CH.stale(); if (C.view !== 'year' || C.screen !== 'month') C.yr = null; /* la cuenta del Año ya no vale si algo cambió desde otra vista */ return C.screen === 'agenda' ? loadAgenda() : C.screen === 'month' ? loadView(true) : Promise.resolve(); };
     function goToday() { const t = todayStr(); C.ym = monthOf(t); C.sel = t; }
     // Después de cambiar de día, mes, año o vista: si ya se tiene lo necesario solo se pinta; si no, se vacía y se pide
     async function go() {
@@ -381,7 +413,7 @@ window.MiCal = function MiCal(H) {
         C.feed = null; C.feeds = []; H.render(); await loadView();
     }
     async function enter(day) {
-        C.screen = 'month'; C.form = null; C.feed = null; C.feeds = []; C.cmp = false; C.cmpDays = []; C.agenda = null; C.error = ''; C.mode = 'next'; C.days = AGENDA_STEP; C.past = AGENDA_STEP; C.cache = null; goToday();
+        C.screen = 'month'; C.form = null; C.detail = null; C.feed = null; C.feeds = []; C.yr = null; C.cmp = false; C.cmpDays = []; C.agenda = null; C.error = ''; C.mode = 'next'; C.days = AGENDA_STEP; C.past = AGENDA_STEP; C.cache = null; goToday();
         if (day) { C.ym = monthOf(day); C.sel = day; } // «Abrir este día en el Calendario» (desde Actividad): ese día, en la vista Mes (la que tiene la tarjeta del día)
         loadQueue(); loadLayers(); loadViewPref(); if (day) C.view = 'month'; H.render();
         await loadView(true); sync();
@@ -465,12 +497,16 @@ window.MiCal = function MiCal(H) {
         return '';
     }
     // Cada fila de otro servicio abre ese servicio con su propio botón «Abrir» (los mismos data-act de la app): así la ayuda y el árbol de accesos siguen mandando
-    const goAttrs = (it) => {
+    const goTarget = (it) => {
         const needsConsent = !!(S.me && S.me.spaces && S.me.spaces.needsConsent);
-        const byLayer = { finance: 'data-act="fin-open"', invoices: 'data-act="inv-open"', loans: 'data-act="svc-open" data-svc="loan"', advances: 'data-act="svc-open" data-svc="loan"' };
-        const byCat = { fin: 'data-act="fin-open"', inv: 'data-act="inv-open"', adv: 'data-act="svc-open" data-svc="loan"', loan: 'data-act="svc-open" data-svc="loan"', opp: 'data-act="svc-open" data-svc="opp"', notes: 'data-act="nt-open"', tips: 'data-act="tp-open"', conn: 'data-act="conn-open"', space: needsConsent ? 'data-act="svc-consent"' : 'data-act="sp-open"', learn: 'data-act="svc-open" data-svc="learn"' };
-        return it.layer === 'activity' ? byCat[it.cat] || '' : byLayer[it.layer] || '';
+        const byLayer = { finance: { act: 'fin-open' }, invoices: { act: 'inv-open' }, loans: { act: 'svc-open', svc: 'loan' }, advances: { act: 'svc-open', svc: 'loan' } };
+        const byCat = { fin: { act: 'fin-open' }, inv: { act: 'inv-open' }, adv: { act: 'svc-open', svc: 'loan' }, loan: { act: 'svc-open', svc: 'loan' }, opp: { act: 'svc-open', svc: 'opp' }, notes: { act: 'nt-open' }, tips: { act: 'tp-open' }, conn: { act: 'conn-open' }, space: { act: needsConsent ? 'svc-consent' : 'sp-open' }, learn: { act: 'svc-open', svc: 'learn' }, chk: { act: 'chk-open' }, trn: { act: 'tr-open' } };
+        return (it.layer === 'activity' ? byCat[it.cat] : byLayer[it.layer]) || null;
     };
+    const goAttrs = (it) => { const t = goTarget(it); return t ? `data-act="${t.act}"${t.svc ? ` data-svc="${t.svc}"` : ''}` : ''; };
+    // Cada cosa que se puede tocar guarda su ficha aquí mientras se pinta; el botón lleva solo el número (data-ref) y «Ver el detalle» la recupera (nada de datos dentro del HTML)
+    const refOf = (it) => { C.refs.push(it); return C.refs.length - 1; };
+    const detailAttrs = (it) => `data-act="cal-detail" data-ref="${refOf(it)}"`;
     const actText = (it) => (act() ? act().describeCal(it) : { title: T('c_layer_activity'), detail: '', chip: null, src: '', typeName: '' }); // lo mismo que dice la pestaña Actividad
     const rowTitle = (it) => (it.kind === 'invoice' ? (it.count === 1 ? T('c_t_invoice1') : T('c_t_invoice', { n: it.count || 0 })) : it.kind === 'loan_due' ? T('c_t_loan_due', { n: it.n || 1, of: it.of || 1 }) : it.kind === 'advance' ? T(it.done ? 'c_t_advance_done' : 'c_t_advance')
         : it.layer === 'activity' ? actText(it).title : it.title);
@@ -481,9 +517,8 @@ window.MiCal = function MiCal(H) {
         const meta = [when].filter(Boolean).map((t) => `<span class="cl-t">${ICON_CLOCK}${esc(t)}</span>`).join('')
             + (it.place ? `<span class="cl-t">${ICON_PLACE}${esc(it.place)}</span>` : '') + (it.layer === 'events' && REMINDS.includes(it.remind) ? `<span class="cl-t">${ICON_BELL}${esc(T(`c_rs_${it.remind}`))}</span>` : '') + (label ? `<span class="cl-t k">${esc(label)}</span>` : '') + (late ? `<span class="nt-tag late">${esc(T('c_late'))}</span>` : '') + (it.pending ? `<span class="nt-tag">${esc(T('c_pending_tag'))}</span>` : '');
         const body = `<i class="cl-bar" style="--cc:${esc(col)}" aria-hidden="true"></i><span class="cl-main"><b>${it.layer !== 'activity' && (isDoneKind(it) || it.done) ? `<i class="cl-ok" aria-hidden="true">${ICON_CHECK}</i>` : ''}${esc(rowTitle(it) || '—')}</b><span class="cl-meta">${meta}</span></span>`;
-        if (it.layer === 'events') return `<button type="button" class="cl-row" data-act="cal-ev" data-id="${esc(it.id || 0)}" data-uid="${esc(it.uid || '')}" aria-label="${esc(`${it.title}. ${T('c_edit')}`)}">${body}</button>`;
-        if (it.layer !== 'notes') { const go = goAttrs(it); return go ? `<button type="button" class="cl-row" ${go} aria-label="${esc(rowTitle(it))}">${body}<span class="cl-go">${ICON_CHEV_R}</span></button>` : `<div class="cl-row" role="group" aria-label="${esc(rowTitle(it))}">${body}</div>`; }
-        return `<button type="button" class="cl-row" data-act="cal-notes" aria-label="${esc(`${it.title}. ${T('c_open_notes')}`)}">${body}<span class="cl-go">${ICON_NOTE}</span></button>`;
+        // Toda fila abre su DETALLE (2026-12-22); desde ahí se edita, se abre Notas o el otro servicio
+        return `<button type="button" class="cl-row" ${detailAttrs(it)} aria-label="${esc(`${rowTitle(it) || it.title || '—'}. ${T('c_detail_open')}`)}">${body}<span class="cl-go">${ICON_CHEV_R}</span></button>`;
     }
     // Las cosas de UN día, en sus tres bloques: mis eventos, lo de Notas y lo que pasó
     function dayList(list, day, today) {
@@ -539,39 +574,59 @@ window.MiCal = function MiCal(H) {
         return `${monthGrid(map, today, from)}<div id="mi-cal-day">${dayPanel(map, today)}</div>${truncNote([C.feed])}`;
     }
 
-    // Año: los doce meses chiquitos; los días con algo van en azul clarito y hoy lleno. Tocar un mes abre ese Mes
-    function miniMonth(ym, map, today) {
+    // Año (2026-12-22): la cuenta de cosas por día viene del servidor (sin tope de filas ni títulos); aquí se aplican las capas encendidas y los tipos y servicios de Actividad. Más cosas = día más marcado (relleno, número y, de 4 en adelante, aro)
+    const YEAR_LAYERS = ['events', 'notes', 'finance', 'invoices', 'loans', 'advances'];
+    const actFilter = () => { const a = act(); return a && a.filters && typeof a.filters.get === 'function' ? a.filters.get('cal') : null; };
+    function actYearN(map) {
+        const f = actFilter(); let n = 0;
+        Object.keys(map).forEach((k) => { const [type, svc] = k.split(':'); if (f && (!f.types.includes(type) || (type === 'sv' && svc && f.svcs.length && !f.svcs.includes(svc)))) return; n += map[k]; });
+        return n;
+    }
+    function yearCount(day) {
+        const row = C.yr && C.yr.days ? C.yr.days[day] : null; if (!row) return 0;
+        let n = 0; YEAR_LAYERS.forEach((l) => { if (row[l] && C.layers[l] && (l === 'events' || C.allowed.includes(l))) n += row[l]; });
+        if (row.act && C.layers.activity && C.allowed.includes('activity') && act()) n += actYearN(row.act);
+        return n;
+    }
+    const level = (n) => (n >= 7 ? 4 : n >= 4 ? 3 : n >= 2 ? 2 : n >= 1 ? 1 : 0);
+    // Cada mes es un cuadro: su nombre (con el total) abre el mes; los números de los días, en pantallas anchas, abren ese día
+    function miniMonth(ym, today) {
         const first = parseDay(`${ym}-01`); const lead = (first.getDay() + 6) % 7; const n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-        let cells = '<i class="cl-md e"></i>'.repeat(lead); let cnt = 0;
-        for (let d = 1; d <= n; d += 1) { const iso = `${ym}-${pad2(d)}`; const has1 = (map[iso] || []).length > 0; if (has1) cnt += 1; cells += `<i class="cl-md${has1 ? ' has' : ''}${iso === today ? ' today' : ''}">${d}</i>`; }
+        let cells = '<i class="cl-md e"></i>'.repeat(lead); let days = 0; let total = 0;
+        for (let d = 1; d <= n; d += 1) {
+            const iso = `${ym}-${pad2(d)}`; const c = yearCount(iso); if (c) { days += 1; total += c; }
+            cells += `<span class="cl-md l${level(c)}${iso === today ? ' today' : ''}" data-act="cal-day-open" data-day="${iso}">${d}</span>`;
+        }
         const name = cap(first.toLocaleDateString(H.locale(), { month: 'long' }));
-        const cnTxt = cnt === 0 ? T('c_year_none') : cnt === 1 ? T('c_year_days1') : T('c_year_days', { n: cnt });
-        return `<button type="button" class="cl-ym${ym === monthOf(today) ? ' cur' : ''}" data-act="cal-ym" data-ym="${ym}" aria-label="${esc(`${name} ${ym.slice(0, 4)}: ${cnTxt}`)}"><b>${esc(name)}</b><span class="cl-mini" aria-hidden="true">${cells}</span></button>`;
+        const sum = total === 0 ? T('c_year_none') : total === 1 ? T('c_year_sum1') : T('c_year_sum', { n: total, d: days });
+        return `<div class="cl-ym${ym === monthOf(today) ? ' cur' : ''}"><button type="button" class="cl-ymh" data-act="cal-ym" data-ym="${ym}" aria-label="${esc(`${name} ${ym.slice(0, 4)}: ${sum}`)}"><b>${esc(name)}</b><span class="cl-ymn${total ? ' has' : ''}" aria-hidden="true">${total ? `${ICON_DOT}${total}` : '·'}</span></button><span class="cl-mini" aria-hidden="true">${cells}</span></div>`;
     }
     function yearBody(today) {
-        const ready = yearReady(); const st = feedState(ready, ready && C.feeds.some((f) => f.failed)); if (st) return st;
-        const map = dayMap(C.feeds); const y = C.ym.slice(0, 4);
-        return `<section class="cl-yr" role="group" aria-label="${esc(T('c_year_aria'))}">${Array.from({ length: 12 }, (_, i) => miniMonth(`${y}-${pad2(i + 1)}`, map, today)).join('')}</section>${truncNote(C.feeds)}`;
+        const ready = yearReady(); const failed = ready && !!C.yr.failed; const st = feedState(ready, failed); if (st) return st;
+        const y = C.ym.slice(0, 4); const f = actFilter();
+        const advanced = C.filter !== 'all' || !!(f && (f.q || f.st));
+        const legend = `<div class="cl-yl" role="group" aria-label="${esc(T('c_year_legend_aria'))}"><span>${esc(T('c_year_legend'))}</span>${[[1, '1'], [2, '2–3'], [3, '4–6'], [4, '7+']].map(([l, t]) => `<span class="cl-yl-i"><i class="cl-md l${l}" aria-hidden="true"></i><b>${t}</b></span>`).join('')}</div>`;
+        const notes = (advanced ? `<p class="mi-muted cl-hint">${esc(T('c_year_note'))}</p>` : '') + (C.yr.truncated ? `<p class="mi-muted cl-hint">${esc(T('c_year_trunc'))}</p>` : '');
+        return `<section class="cl-yr" role="group" aria-label="${esc(T('c_year_aria'))}">${Array.from({ length: 12 }, (_, i) => miniMonth(`${y}-${pad2(i + 1)}`, today)).join('')}</section>${legend}${notes}`;
     }
 
     // Lo de UN día para las cuadrículas de horas: «todo el día» (varios días o sin hora), lo que tiene hora, y «lo que pasó» (terminado / actividad, que no es un horario)
     function dayParts(list) {
-        const allDay = []; const timed = []; const done = [];
-        list.forEach((it) => { if (isDoneKind(it)) done.push(it); else if (toMin(it.time) === null || (it.endDay && it.endDay !== it.day)) allDay.push(it); else timed.push(it); });
+        const allDay = []; const timed = []; const done = []; const marks = [];
+        list.forEach((it) => {
+            if (it.layer === 'activity' && toMin(it.time) !== null) marks.push(it); // lo que pasó, con su hora: una marca chiquita en la cuadrícula (y también en «Lo que pasó» de abajo)
+            if (isDoneKind(it)) done.push(it); else if (toMin(it.time) === null || (it.endDay && it.endDay !== it.day)) allDay.push(it); else timed.push(it);
+        });
         const byTime = (a, b) => toMin(a.time) - toMin(b.time) || String(a.title).localeCompare(String(b.title));
-        return { allDay, timed: timed.sort(byTime), done };
+        return { allDay, timed: timed.sort(byTime), done, marks: marks.sort((a, b) => toMin(a.time) - toMin(b.time)) };
     }
     // Lo que pasa al tocar un bloque: lo mismo que la fila de la lista (editar el evento, abrir Notas o el otro servicio)
-    function actAttrs(it) {
-        if (it.layer === 'events') return `data-act="cal-ev" data-id="${esc(it.id || 0)}" data-uid="${esc(it.uid || '')}"`;
-        if (it.layer === 'notes') return 'data-act="cal-notes"';
-        return goAttrs(it);
-    }
+    function actAttrs(it) { return detailAttrs(it); } // al tocar un bloque se abre el detalle (2026-12-22)
     function tile(it, cls, style, inner, label) {
         const a = actAttrs(it);
         return a ? `<button type="button" class="${cls}" style="${esc(style)}" ${a} aria-label="${esc(label)}">${inner}</button>` : `<div class="${cls}" style="${esc(style)}" role="group" aria-label="${esc(label)}">${inner}</div>`;
     }
-    const tileLabel = (it) => [rowTitle(it) || '—', itemTime(it), it.place, it.layer === 'events' ? T('c_edit') : it.layer === 'notes' ? T('c_open_notes') : ''].filter(Boolean).join('. ');
+    const tileLabel = (it) => [rowTitle(it) || '—', itemTime(it), it.place, T('c_detail_open')].filter(Boolean).join('. ');
     // Los bloques con hora de un día, acomodados en carriles cuando se empalman (sin hora de fin ocupan una hora)
     function placeBlocks(timed) {
         const list = timed.map((it) => { const s = toMin(it.time); let e = toMin(it.endTime); if (e === null || e <= s) e = s + 60; return { it, s, e: Math.min(e, 1440), lane: 0, lanes: 1 }; }).sort((a, b) => a.s - b.s || b.e - a.e);
@@ -603,7 +658,7 @@ window.MiCal = function MiCal(H) {
     // La cuadrícula de horas (mode: 'week' siete días, 'day' un día grande, 'cmp' los días que se comparan)
     function timeGrid(days, map, today, mode) {
         const px = mode === 'week' ? 40 : mode === 'cmp' ? 38 : 46; const parts = days.map((d) => dayParts(map[d] || [])); // la hora de Semana mide 40 px para que tocar una hora vacía sea cómodo (antes 34)
-        let first = HOUR_FIRST; parts.forEach((p) => p.timed.forEach((it) => { first = Math.min(first, Math.floor(toMin(it.time) / 60)); }));
+        let first = HOUR_FIRST; parts.forEach((p) => { p.timed.forEach((it) => { first = Math.min(first, Math.floor(toMin(it.time) / 60)); }); p.marks.forEach((it) => { first = Math.min(first, Math.max(MARK_FIRST, Math.floor(toMin(it.time) / 60))); }); });
         const rows = 24 - first; const multiMonth = new Set(days.map(monthOf)).size > 1;
         const head = mode === 'day' ? '' : `<div class="cl-tg-h"><span class="cl-gut"></span>${days.map((d) => {
             const inner = `<small>${esc(wdShort(d))}${mode === 'cmp' && multiMonth ? ` ${esc(monShort(d))}` : ''}</small><b>${Number(d.slice(8, 10))}</b>`; const cls = `cl-th${d === today ? ' today' : ''}`;
@@ -616,9 +671,20 @@ window.MiCal = function MiCal(H) {
             const blocks = placeBlocks(parts[i].timed).map((c) => blockHtml(c, first, px, mode)).join('');
             const now = d === today && nowM >= first * 60 ? `<i class="cl-now" style="top:${((nowM - first * 60) / 60 * px).toFixed(1)}px" aria-hidden="true"></i>` : '';
             const slots = mode === 'cmp' ? '' : `<div class="cl-slots" aria-hidden="true">${Array.from({ length: rows }, (_, k) => `<div class="cl-slot" data-act="cal-slot" data-day="${d}" data-h="${first + k}"></div>`).join('')}</div>`; // cada hora vacía se puede tocar para agregar un evento ahí
-            return `<div class="cl-tc${d === today ? ' today' : ''}" role="group" aria-label="${esc(fmtLong(d))}">${slots}${blocks}${now}</div>`;
+            return `<div class="cl-tc${d === today ? ' today' : ''}" role="group" aria-label="${esc(fmtLong(d))}">${slots}${blocks}${marksHtml(parts[i].marks, first, px, mode === 'week' ? 1 : 5)}${now}</div>`;
         }).join('');
-        return `<section class="cl-tg cl-tg-${mode}" style="--n:${days.length};--hp:${px}px;--rows:${rows}" data-n="${days.length}" aria-label="${esc(T('c_hours_aria'))}">${head}${ad}<div class="cl-tg-b"><div class="cl-hrs" aria-hidden="true">${labels}</div>${cols}</div></section>`;
+        return `<section class="cl-tg cl-tg-${mode}" style="--n:${days.length};--hp:${px}px;--rows:${rows}" data-n="${days.length}" aria-label="${esc(T('c_hours_aria'))}">${head}${ad}<div class="cl-tg-b"><div class="cl-hrs" aria-hidden="true">${labels}</div>${cols}</div></section>${parts.some((p) => p.marks.length) ? `<p class="mi-muted cl-hint cl-mk-hint"><i class="cl-mk-demo" aria-hidden="true"></i>${esc(T('c_marks_hint'))}</p>` : ''}`;
+    }
+    // Lo que pasó en ese día (Actividad) como marcas chiquitas en su hora, pegadas al borde derecho; si dos caen casi juntas, la segunda se corre a un lado. Antes de las 6:00 se pegan arriba (su hora exacta está en el detalle)
+    function marksHtml(marks, first, px, maxLane) {
+        if (!marks.length) return '';
+        const lanes = [];
+        return marks.slice(0, 60).map((it) => {
+            const top = (Math.max(toMin(it.time), first * 60) - first * 60) / 60 * px;
+            let lane = 0; while (lane < maxLane && lanes[lane] !== undefined && top - lanes[lane] < 15) lane += 1;
+            lanes[lane] = top;
+            return `<button type="button" class="cl-mk" style="top:${top.toFixed(1)}px;right:${(2 + lane * 16)}px;--cc:${esc(itemColor(it))}" ${detailAttrs(it)} aria-label="${esc(T('c_mark_aria', { t: rowTitle(it) || '—', h: fmtClock(it.time) }))}"></button>`;
+        }).join('');
     }
     function weekBody(today) {
         const from = wkStart(C.sel); const ok = has(from, addDays(from, 6)); const st = feedState(ok || !!(C.feed && C.feed.failed), !ok && !!(C.feed && C.feed.failed)); if (st) return st;
@@ -658,7 +724,7 @@ window.MiCal = function MiCal(H) {
         const body = v === 'cmp' ? compareBody(today) : v === 'year' ? yearBody(today) : v === 'week' ? weekBody(today) : v === 'day' ? dayBody(today) : monthBody(today);
         const charts = CH && v === 'month' ? `<div id="mi-cal-charts">${CH.view()}</div>` : '';
         if (charts) CH.sync(patchCharts);
-        return `<main class="mi-main cl cl-v-${v}"><div id="mi-cal-banners">${banners()}</div>${charts}${viewSel()}${C.cmp ? '' : periodBar()}${filterBar()}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
+        return `<main class="mi-main cl cl-v-${v}"><div id="mi-cal-banners">${banners()}</div>${charts}${viewSel()}<p class="mi-muted cl-vd">${esc(T(`c_vd_${v === 'cmp' ? 'cmp' : v}`))}</p>${C.cmp ? '' : periodBar()}${filterBar()}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
     }
     // Al tocar un día solo cambia el panel de abajo y la marca en la cuadrícula (no se repinta todo, para no perder la posición)
     function patchDay() {
@@ -686,7 +752,7 @@ window.MiCal = function MiCal(H) {
             const more = C.mode === 'past' ? (C.past < AGENDA_MAX ? `<button type="button" class="mi-btn small ghost block" data-act="cal-more">${esc(T('c_more_past'))}</button>` : '') : (C.days < AGENDA_MAX ? `<button type="button" class="mi-btn small ghost block" data-act="cal-more">${esc(T('c_more_days'))}</button>` : '');
             body = `<p class="mi-muted cl-range">${esc(T('c_agenda_range', { a: fmtDay(r.from), b: fmtDay(r.to) }))}</p>${rows || `<p class="mi-muted cl-empty">${esc(T(C.filter !== 'all' ? 'c_fl_empty' : C.mode === 'past' ? 'c_past_empty' : 'c_agenda_empty'))}</p>`}${more}${C.agenda.truncated ? `<p class="mi-muted">${esc(T('c_truncated'))}</p>` : ''}`;
         }
-        return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div><h1>${esc(T('c_agenda_title'))}</h1>${head}${filterBar()}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
+        return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div><h1>${esc(T('c_agenda_title'))}</h1><p class="mi-muted cl-vd">${esc(T('c_vd_agenda'))}</p>${head}${filterBar()}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
     }
     function layersView() {
         const row = (layer) => {
@@ -697,7 +763,7 @@ window.MiCal = function MiCal(H) {
         const sub = actOn && a && a.filters ? `<div class="cl-lsub" role="group" aria-label="${esc(T('c_act_types_aria'))}">${a.filters.typeSwitches()}<button type="button" class="cl-lmore" data-act="act-f-open" data-ctx="cal">${ICON_FILTER}<span>${esc(T('c_act_more'))}</span></button></div>` : '';
         return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div><h1>${esc(T('c_layers_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('c_layers_sub'))}</p><section class="mi-card cl-layers"><h2 class="cl-lh">${esc(T('c_layers_next'))}</h2>${LAYERS.filter((l) => l !== 'activity').map(row).join('')}</section><section class="mi-card cl-layers"><h2 class="cl-lh">${esc(T('c_layers_past'))} <span class="cl-new">${esc(T('c_new_tag'))}</span></h2>${row('activity')}${sub}</section>${dataCard(true)}</main>`;
     }
-    function view() { return C.screen === 'agenda' ? agendaView() : C.screen === 'layers' ? layersView() : calView(); }
+    function view() { C.refs = []; return C.screen === 'agenda' ? agendaView() : C.screen === 'layers' ? layersView() : calView(); }
 
     // La barra de abajo DENTRO del Calendario: las opciones del servicio y, a la izquierda, «Umbral» como círculo aparte (Daniel, 2026-12-19, opción D) para volver al menú inicial
     function nav() {
@@ -788,8 +854,109 @@ window.MiCal = function MiCal(H) {
     }
     if (window.visualViewport) { window.visualViewport.addEventListener('resize', syncKb); window.visualViewport.addEventListener('scroll', syncKb); }
 
+    // ---- DETALLE AL TOCAR (2026-12-22): cualquier cosa del calendario (un evento, una nota, una fecha de otro servicio o algo que pasó) abre esta hoja con todo lo que se sabe de ella ----
+    // Qué trae: de qué servicio viene, cuándo (día y hora exacta, en la hora de la persona), su estado, su historia (los pasos de la tarjeta de Actividad o los pasos de la nota, que se piden aparte al servidor),
+    // lo demás de ese mismo día y un botón principal («Editar» o «Abrir …»). Lo que viene de Actividad nunca lleva montos. Sin ubicación exacta de nada.
+    const ICON_CIRCLE = svg('<circle cx="12" cy="12" r="8"/>');
+    const LAYER_ICON = { events: ICON, notes: ICON_NOTE, finance: ICON_COIN, invoices: ICON_RECEIPT, loans: ICON_BANK, advances: ICON_COIN, activity: ICON_CLOCK };
+    const CAT_ICON = { fin: ICON_COIN, inv: ICON_RECEIPT, adv: ICON_BANK, loan: ICON_BANK, notes: ICON_NOTE, cal: ICON };
+    const iconOf = (it) => (it.layer === 'activity' ? CAT_ICON[it.cat] || ICON_CLOCK : LAYER_ICON[it.layer] || ICON_CLOCK);
+    const GO_ACTS = ['fin-open', 'inv-open', 'svc-open', 'nt-open', 'tp-open', 'conn-open', 'svc-consent', 'sp-open'];
+    const svcName = (it) => (it.layer === 'activity' ? (actText(it).src || T('c_layer_activity')) : T(`c_layer_${it.layer}`));
+    const sig = (it) => `${it.layer}|${it.kind}|${it.id || 0}|${it.key || it.uid || ''}|${it.itemId || ''}|${it.day}|${it.time || ''}`;
+    const stepLabel = (code) => { const k = `act_step_${code}`; const t = T(k); return t !== k ? t : ''; };
+    const localWhen = (iso) => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? d.toLocaleString(H.locale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''; };
+    // Lo demás de ese día que ya está bajado (la misma lista que se ve en Mes, Semana o Día, con las mismas capas y filtros)
+    function sameDay(it, day) {
+        const seen = new Set(); const out = [];
+        [C.feed, C.agenda].concat(C.feeds || []).forEach((f) => {
+            if (!f || f.failed || f.from > day || f.to < day || seen.has(f)) return; seen.add(f);
+            visibleItems(f).forEach((x) => { if (sig(x) !== sig(it) && x.day <= day && lastDay(x) >= day && !out.some((y) => sig(y) === sig(x))) out.push(x); });
+        });
+        return out.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99') || a.layer.localeCompare(b.layer));
+    }
+    function goFor(it) {
+        if (it.layer === 'events') return { label: T('c_edit'), attrs: 'data-act="cal-detail-edit"' };
+        if (it.layer === 'notes') return { label: T('c_open_notes'), attrs: 'data-act="cal-detail-go" data-go="notes"' };
+        const t = goTarget(it); if (!t) return null;
+        const key = `c_go_${it.layer === 'activity' ? it.cat : it.layer}`;
+        return { label: T(key) !== key ? T(key) : T('c_go_default'), attrs: `data-act="cal-detail-go" data-go="${esc(t.act)}"${t.svc ? ` data-svc="${esc(t.svc)}"` : ''}` };
+    }
+    function detailSheet() {
+        const d = C.detail; if (!d) return '';
+        const it = d.it; const col = itemColor(it); const anim = !!d.anim; d.anim = false;
+        const today = todayStr(); const rel = relDay(it.day, today); const ac = it.layer === 'activity' ? actText(it) : null;
+        const title = rowTitle(it) || '—'; const kind = ac ? ac.typeName : rowLabel(it);
+        const facts = []; const fact = (label, html) => { if (html) facts.push(`<div class="cl-dr"><dt>${esc(label)}</dt><dd>${html}</dd></div>`); };
+        const multi = !!(it.endDay && it.endDay !== it.day);
+        fact(T('c_d_when'), multi ? esc(T('c_d_range', { a: fmtLong(it.day), b: fmtLong(it.endDay) })) : `${esc(fmtLong(it.day))}${rel ? ` <span class="cl-pill">${esc(rel)}</span>` : ''}`);
+        fact(T('c_d_time'), esc(ac || multi ? (toMin(it.time) !== null ? fmtClock(it.time) : '') : itemTime(it)));
+        fact(T('c_d_place'), esc(it.place || ''));
+        if (it.layer === 'events' && REMINDS.includes(it.remind)) fact(T('c_d_remind'), esc(T(`c_rs_${it.remind}`)));
+        let st = ''; let late = false;
+        if (ac) st = ac.chip && ac.chip.text ? ac.chip.text : '';
+        else if (it.pending) st = T('c_pending_tag');
+        else if (it.layer !== 'events') { late = !it.done && lastDay(it) < today; st = it.done ? T('c_d_done') : late ? T('c_late') : T('c_d_todo'); }
+        fact(T('c_d_status'), st ? `<span class="nt-tag${late ? ' late' : ''}">${esc(st)}</span>` : '');
+        if (ac && ac.detail) fact(T('c_d_what'), esc(ac.detail));
+        if (it.layer === 'events' && it.body) fact(T('c_d_body'), `<span class="cl-pre">${esc(it.body)}</span>`);
+        // su historia: lo que se pide aparte al servidor (Actividad: sus pasos; Notas: los pasos del plan)
+        let story = '';
+        const waiting = d.state === 'loading' ? `<p class="mi-muted" role="status">${esc(T('c_d_loading'))}</p>` : d.state === 'off' ? `<p class="mi-muted">${esc(T('c_d_off'))}</p>` : d.state === 'err' ? `<p class="mi-muted">${esc(T('c_d_err'))}</p>` : '';
+        if (it.layer === 'activity') {
+            const steps = d.state === 'ok' ? ((d.data && d.data.item && d.data.item.steps) || []).map((x) => ({ label: stepLabel(x.code), at: localWhen(x.at) })).filter((x) => x.label) : [];
+            story = waiting + (steps.length ? `<h3 class="cl-ql">${esc(T('c_d_story'))}</h3><ol class="cl-story">${steps.map((x) => `<li><i aria-hidden="true">${ICON_CHECK}</i><span>${esc(x.label)}</span><time>${esc(x.at)}</time></li>`).join('')}</ol>` : '') + `<p class="mi-muted cl-d-note">${esc(T('c_d_actnote'))}</p>`;
+        } else if (it.layer === 'notes') {
+            const n = d.state === 'ok' && d.data ? d.data.note : null;
+            story = waiting;
+            if (n && n.steps && n.steps.length) {
+                story += `<h3 class="cl-ql">${esc(T('c_d_steps'))} · ${esc(T('c_d_steps_n', { d: n.doneN, n: n.total }))}</h3><ul class="cl-story cl-steps">${n.steps.map((x) => `<li class="${x.done ? 'done' : ''}"><i aria-hidden="true">${x.done ? ICON_CHECK : ICON_CIRCLE}</i><span>${esc(x.text)}</span>${x.dueOn ? `<time>${esc(T('c_d_step_due', { d: fmtDay(x.dueOn) }))}</time>` : ''}</li>`).join('')}</ul>`;
+                if (n.total > n.steps.length) story += `<p class="mi-muted">${esc(T('c_d_steps_more', { n: n.total - n.steps.length }))}</p>`;
+            }
+        }
+        const more = sameDay(it, d.day);
+        const allAct = ac ? `<button type="button" class="cl-more" data-act="cal-act-all" data-day="${esc(d.day)}"><span>${esc(T('c_act_all'))}</span>${ICON_CHEV_R}</button>` : '';
+        const related = more.length ? `<h3 class="cl-ql">${esc(T('c_d_same'))} · ${esc(fmtDay(d.day))}</h3><div class="cl-list cl-d-rel">${more.slice(0, 5).map((x) => itemRow(x)).join('')}</div>${more.length > 5 ? `<button type="button" class="cl-more" data-act="cal-detail-day" data-day="${esc(d.day)}"><span>${esc(T('c_d_same_more'))}</span>${ICON_CHEV_R}</button>` : ''}` : '';
+        const go = goFor(it);
+        const foot = `<div class="cl-qfoot cl-d-foot">${go ? `<button type="button" class="mi-btn block" ${go.attrs}>${esc(go.label)}</button>` : ''}<button type="button" class="mi-btn ghost block" data-act="cal-detail-close">${esc(T('c_d_close'))}</button></div>`;
+        return `<div class="mi-modal-bg cl-sheet-bg" role="presentation"><div class="cl-scrim" data-act="cal-detail-close" aria-hidden="true"></div><div class="mi-modal cl-sheet cl-quick cl-detail${anim ? ' cl-in' : ''}" role="dialog" aria-modal="true" aria-labelledby="mi-cal-dt"><div class="cl-hrow"><span class="cl-hdl" aria-hidden="true"></span><button type="button" class="mi-icon-btn cl-x" data-act="cal-detail-close" aria-label="${esc(T('c_d_close'))}">${ICON_X}</button></div><div class="cl-qbody" style="--cc:${esc(col)}"><p class="cl-d-svc">${iconOf(it)}<span>${esc(svcName(it))}</span>${kind ? `<em>${esc(kind)}</em>` : ''}</p><h2 id="mi-cal-dt" class="cl-d-t" tabindex="-1">${esc(title)}</h2><dl class="cl-d-facts">${facts.join('')}</dl>${story}${allAct}${related}</div>${foot}</div></div>`;
+    }
+    // Al cerrar el detalle, el foco vuelve al botón que lo abrió (para quien navega con teclado o lector de pantalla)
+    function refocusItem(it) {
+        if (!it) return; const s0 = sig(it);
+        setTimeout(() => { const i = C.refs.findIndex((x) => sig(x) === s0); const b = i >= 0 ? document.querySelector(`[data-act="cal-detail"][data-ref="${i}"]`) : null; if (b) b.focus({ preventScroll: true }); }, 0);
+    }
+    function openDetail(it) {
+        const fresh = !(S.modal && S.modal.type === 'cal-detail'); // desde «Ese mismo día» la hoja ya está abierta: no vuelve a subir
+        const need = (it.layer === 'activity' && !!it.key) || (it.layer === 'notes' && Number(it.id) > 0);
+        const d = { it, anim: fresh, state: need ? 'loading' : 'ok', data: null, seq: ++C.dseq, day: C.sel && C.sel >= it.day && C.sel <= lastDay(it) ? C.sel : it.day };
+        C.detail = d; S.modal = { type: 'cal-detail' }; H.render();
+        if (need) loadDetail(d);
+    }
+    async function loadDetail(d) {
+        const it = d.it;
+        try {
+            const q = it.layer === 'activity' ? `layer=activity&key=${encodeURIComponent(it.key)}&day=${encodeURIComponent(it.day)}&tz=${tzOff()}` : `layer=notes&id=${Number(it.id)}`;
+            const out = await H.api('GET', `/calendar/item?${q}`);
+            if (C.detail !== d) return;
+            d.data = out; d.state = 'ok';
+        } catch (e) {
+            if (C.detail !== d) return;
+            if (bad(e, true)) return;
+            d.state = e && e.code === 'OFFLINE' ? 'off' : 'err';
+        }
+        if (S.modal && S.modal.type === 'cal-detail' && C.detail === d) H.render();
+    }
+    // «Abrir …» desde el detalle: se cierra la hoja y se aprieta, sin que se vea, el mismo botón que usa la app para abrir ese servicio (así la ayuda y el árbol de accesos siguen mandando)
+    function pressGo(act, svc) {
+        const root = document.getElementById('mi-root'); if (!root || !GO_ACTS.includes(act)) return;
+        const b = document.createElement('button'); b.type = 'button'; b.hidden = true; b.dataset.act = act; if (svc && /^[a-z]{2,12}$/.test(svc)) b.dataset.svc = svc;
+        root.appendChild(b); b.click(); b.remove();
+    }
+
     // ---- ventanas ----
     function modal(m) {
+        if (m.type === 'cal-detail') return detailSheet();
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
         const ask = (title, doAct, doLabel, cancelLabel, cancelAct) => shell(`<h2>${esc(title)}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="${cancelAct || 'modal-close'}">${esc(cancelLabel || T('c_cancel'))}</button><button type="button" class="mi-btn danger" data-act="${doAct}">${esc(doLabel)}</button></div>`);
         if (m.type === 'cal-del') return ask(T('c_del_ask'), 'cal-del-do', T('c_del_yes'), T('c_cancel'), C.form ? 'cal-keep' : ''); // Cancelar vuelve al evento (no lo cierra)
@@ -807,6 +974,7 @@ window.MiCal = function MiCal(H) {
     // Al abrir una ventana se pone el cursor donde se escribe: el título del evento nuevo o el PIN (y la hoja se ajusta al teclado)
     function focus() {
         const m = S.modal; if (!m) return;
+        if (m.type === 'cal-detail') { const t = document.getElementById('mi-cal-dt'); if (t && document.activeElement !== t) t.focus({ preventScroll: true }); return; }
         const f = C.form;
         if (m.type === 'cal-ev') syncKb();
         const id = m.type === 'cal-ev' && f && f.focusTitle ? 'mi-cal-title' : m.type === 'cal-data' ? 'mi-cal-data-pin' : '';
@@ -956,12 +1124,17 @@ window.MiCal = function MiCal(H) {
                 if (it) openSheet(it);
                 break;
             }
+            case 'cal-detail': { const it = C.refs[Number(el.dataset.ref)]; if (it) openDetail(it); break; }
+            case 'cal-detail-close': { const it = C.detail && C.detail.it; C.detail = null; S.modal = null; H.render(); refocusItem(it); break; }
+            case 'cal-detail-edit': { const it = C.detail && C.detail.it; C.detail = null; if (it) openSheet(it); else { S.modal = null; H.render(); } break; }
+            case 'cal-detail-go': { const t = el.dataset.go; const svc = el.dataset.svc; C.detail = null; S.modal = null; H.render(); if (t === 'notes') { if (H.openNotes) H.openNotes(); } else pressGo(t, svc); break; }
+            case 'cal-detail-day': { const day = el.dataset.day; C.detail = null; S.modal = null; await click('cal-open-day', { dataset: { day } }); break; }
             case 'cal-notes': S.modal = null; if (H.openNotes) H.openNotes(); break;
             // «Ver todo en Actividad»: se sale del Calendario y se abre la pestaña Actividad en ese día (vista Mes)
-            case 'cal-act-all': { const d = el.dataset.day; const a = H.act ? H.act() : null; if (a && a.openDay && parseDay(d)) { C.seq += 1; C.form = null; S.modal = null; S.view = ''; a.openDay(d); } break; }
+            case 'cal-act-all': { const d = el.dataset.day; const a = H.act ? H.act() : null; if (a && a.openDay && parseDay(d)) { C.seq += 1; C.form = null; C.detail = null; S.modal = null; S.view = ''; a.openDay(d); } break; }
             case 'cal-mode': if (v === 'next' || v === 'past') { if (C.mode !== v) { C.mode = v; C.agenda = null; H.render(); await loadAgenda(); } } break;
             case 'cal-more': if (C.mode === 'past') C.past = Math.min(AGENDA_MAX, C.past + AGENDA_STEP); else C.days = Math.min(AGENDA_MAX, C.days + AGENDA_STEP); C.agenda = null; H.render(); await loadAgenda(); break;
-            case 'cal-retry': if (C.screen === 'agenda') C.agenda = null; else { C.feed = null; C.feeds = C.cmp ? [] : C.feeds.filter((f) => !f.failed); } C.error = ''; H.render(); await reload(); break;
+            case 'cal-retry': if (C.screen === 'agenda') C.agenda = null; else { C.feed = null; C.feeds = C.cmp ? [] : C.feeds.filter((f) => !f.failed); if (C.yr && C.yr.failed) C.yr = null; } C.error = ''; H.render(); await reload(); break;
             case 'cal-color': if (C.form) { C.form.color = v; C.form.dirty = true; H.render(); } break;
             case 'cal-clear': if (C.form && ['endDay', 'startTime', 'endTime'].includes(el.dataset.f)) { if (el.dataset.f === 'startTime') setStart(C.form, ''); else { C.form[el.dataset.f] = ''; C.form.dirty = true; } H.render(); } break;
             case 'cal-cancel': if (C.form && C.form.dirty) { S.modal = { type: 'cal-discard' }; H.render(); } else { C.form = null; S.modal = null; H.render(); } break;
@@ -1015,9 +1188,9 @@ window.MiCal = function MiCal(H) {
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); } });
 
     function afterMe() { if (visible()) { loadQueue(); if (C.queue.items.length) sync(); } }
-    function reset() { C.screen = 'month'; C.ym = ''; C.sel = ''; C.feed = null; C.feeds = []; C.cmp = false; C.cmpDays = []; C.view = 'month'; C.agenda = null; C.error = ''; C.allowed = ['events']; C.mode = 'next'; C.days = AGENDA_STEP; C.past = AGENDA_STEP; C.form = null; C.queue = { items: [], failed: [] }; C.seq += 1; C.cache = null; C.offlineShown = false; if (CH) CH.reset(); }
+    function reset() { C.screen = 'month'; C.ym = ''; C.sel = ''; C.feed = null; C.feeds = []; C.yr = null; C.detail = null; C.refs = []; C.cmp = false; C.cmpDays = []; C.view = 'month'; C.agenda = null; C.error = ''; C.allowed = ['events']; C.mode = 'next'; C.days = AGENDA_STEP; C.past = AGENDA_STEP; C.form = null; C.queue = { items: [], failed: [] }; C.seq += 1; C.cache = null; C.offlineShown = false; if (CH) CH.reset(); }
     // Al CERRAR la sesión a propósito, lo del Calendario guardado en este aparato (la cola sin enviar y lo último visto) se borra con ella; si la sesión terminó sola, se queda para mandarse al volver a entrar
-    function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`clq.${k}`); H.store.del(`clc.${k}`); H.store.del(`clg.${k}`); } C.cache = null; }
+    function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`clq.${k}`); H.store.del(`clc.${k}`); H.store.del(`clg.${k}`); H.store.del(`cly.${k}`); } C.cache = null; }
     return { visible, owns, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, openDay, refilter, leave, purgeLocal, pendingCount, dataCard: () => dataCard(false), icon: ICON };
 };
 })();

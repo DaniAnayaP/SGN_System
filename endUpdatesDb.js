@@ -611,6 +611,42 @@ const SEEDS = [
             en: ['You see at a glance which shelf each sensor is on and what its latest reading says.', 'Tap a refrigerator in the 3D and it opens; tap something else and it closes.', 'Glass-door ones already show open, with no tapping.', 'The 3D stays light: only the ones you tap, pick or ask to see are opened.', 'Sensors stuck to a rack or refrigerator show as a disc on its face.'],
         },
     },
+    {
+        key: 'umbral-actividad-completa-2026-12-22', authorizedAt: '2026-12-22T19:00:00Z', liveAt: '2026-12-22T19:00:00Z', scopes: ['app2'],
+        title: { es: 'Actividad completa: cada cosa que haces en tus servicios deja su renglón', en: 'Full Activity: everything you do in your services leaves its line' },
+        what: {
+            es: 'La pestaña Actividad ahora anota cada cosa que haces en tus servicios, no solo lo que creas: cambiar, borrar, descargar tus datos, firmar, guardar tu jornada o quitar un lugar también dejan su tarjeta. Cuando tienes abiertos Capacitación o el Checador (personal, Mi equipo o el de tu negocio), también salen, cada uno con su filtro. Las tarjetas nunca llevan montos ni ubicaciones y se ven igual en el Calendario.',
+            en: 'The Activity tab now records everything you do in your services, not only what you create: changing, deleting, downloading your data, signing, saving your workday or removing a place also leave their card. When Training or the Time clock (personal, My team or your business’s) are open for you, they show up too, each with its own filter. Cards never carry amounts or locations and they also appear in the Calendar.',
+        },
+        benefits: {
+            es: ['Ves qué hiciste y cuándo, también lo que borraste o cambiaste.', 'Filtras por servicio, incluidos Capacitación y Checador.', 'Si borras todos tus datos de un servicio, sus tarjetas viejas se borran y queda una sola que lo dice.', 'Nada de montos ni de ubicaciones exactas en las tarjetas.'],
+            en: ['You see what you did and when, including what you deleted or changed.', 'You filter by service, including Training and Time clock.', 'If you delete all your data of a service, its old cards are removed and a single one says so.', 'No amounts and no exact locations on the cards.'],
+        },
+    },
+    {
+        key: 'umbral-calendario-profundo-2026-12-22', authorizedAt: '2026-12-22T19:00:00Z', liveAt: '2026-12-22T19:05:00Z', scopes: ['app2'],
+        title: { es: 'Calendario más profundo: toca algo para ver su detalle y mira tu año de un vistazo', en: 'A deeper Calendar: tap anything to see its details, and see your year at a glance' },
+        what: {
+            es: 'En el Calendario de Umbral, al tocar cualquier cosa (un evento, una nota, una fecha de otro servicio o algo que ya pasó) se abre su detalle: de qué servicio viene, el día y la hora exacta, su estado, su historia paso a paso y lo demás de ese día, con un botón para ir a ese servicio. Lo que ya pasó aparece como un aro en su hora dentro de Semana y Día. El Año cuenta las cosas de cada día, con más color cuantas más haya, y cada vista explica en una línea para qué sirve.',
+            en: 'In the Umbral Calendar, tapping anything (an event, a note, a date from another service or something that already happened) opens its details: which service it comes from, the day and exact time, its status, its story step by step and the rest of that day, with a button to go to that service. What already happened shows as a ring at its hour in Week and Day. Year counts the things on each day, with stronger color the more there are, and each view explains in one line what it is for.',
+        },
+        benefits: {
+            es: ['Sabes qué es cada cosa, de dónde viene y a qué hora pasó, sin salir del Calendario.', 'Ves en qué días del año tienes más cosas.', 'Desde el detalle vas directo al servicio que corresponde.'],
+            en: ['You know what each thing is, where it comes from and when it happened, without leaving the Calendar.', 'You see which days of the year are busiest.', 'From the details you go straight to the right service.'],
+        },
+    },
+    {
+        key: 'umbral-sesion-unica-2026-12-22', authorizedAt: '2026-12-22T18:45:00Z', liveAt: '2026-12-22T18:50:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: una sola sesión abierta a la vez', en: 'Umbral: one open session at a time' },
+        what: {
+            es: 'Ahora Umbral solo puede estar abierto en un aparato a la vez. Si entras desde otro celular o desde otro ícono, la app te avisa «Ya tienes Umbral abierto en otro aparato» y te pregunta si quieres continuar aquí; si dices que sí, el otro se cierra y te lo dice con un mensaje claro. Las checadas que hayas hecho en ese momento se guardan en el celular y se mandan solas cuando vuelvas a entrar.',
+            en: 'Umbral can now be open on one device at a time. If you log in from another phone or another icon, the app tells you “Umbral is already open on another device” and asks whether you want to continue here; if you say yes, the other one closes and shows you a clear message. Any punches you made at that moment are saved on the phone and sent by themselves when you log in again.',
+        },
+        benefits: {
+            es: ['Nadie sigue usando tu cuenta en un aparato viejo sin que lo sepas.', 'Si pierdes tu celular, basta con entrar desde otro: el anterior se cierra solo.', 'Tus checadas no se pierden cuando cambia la sesión.'],
+            en: ['Nobody keeps using your account on an old device without you knowing.', 'If you lose your phone, just log in from another one: the old one closes by itself.', 'Your punches are not lost when the session changes.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
