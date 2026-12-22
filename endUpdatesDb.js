@@ -370,6 +370,18 @@ const SEEDS = [
             en: ['You keep the receipt and the photo next to the expense, with nothing to hunt for later.', 'You upload up to 8 photos per expense, taken with the camera or from your gallery.', 'You see how much of your 500 MB you use and what takes the most.', 'With no internet, the expense and its documents upload by themselves when the connection is back.', 'When you download your data, each expense comes with its own folder of documents.', 'The “Documents missing” notice is discreet and you turn it on or off whenever you like.'],
         },
     },
+    {
+        key: 'analisis-traer-clasificacion-2026-12-23', authorizedAt: '2026-12-23T10:00:00Z', liveAt: '2026-12-23T10:00:00Z', scopes: ['web'],
+        title: { es: 'Análisis: traer columnas de otro análisis por clasificación', en: 'Analysis: bring columns from another analysis by classification' },
+        what: {
+            es: 'Al agregar una columna «De otro análisis» ahora puedes elegir «Por clasificación»: marcas una clasificación y se marcan todas sus columnas (con la × quitas las que no quieras). Las columnas nuevas pueden conservar la clasificación y el color de origen, o llevar otra. La Previsualización muestra todas juntas y cuántos renglones tiene cada una.',
+            en: 'When you add a “From another analysis” column you can now pick “By classification”: tick a classification and all its columns get ticked (remove any you do not want with the ×). The new columns can keep the source classification and color, or get another one. The Preview shows them all together and how many rows each has.',
+        },
+        benefits: {
+            es: ['Traes un grupo de columnas con una sola marca, sin elegir una por una.', 'Cada columna queda suelta: la puedes editar o quitar por separado.', 'Ves cuántos renglones tendrá cada columna antes de agregarlas.'],
+            en: ['You bring a group of columns with one tick, without picking them one by one.', 'Each column stands on its own: you can edit or remove it separately.', 'You see how many rows each column will have before adding them.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
