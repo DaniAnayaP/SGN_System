@@ -831,12 +831,15 @@ window.MiCal = function MiCal(H) {
         const tSug = `<button type="button" class="cl-chip${has ? ' on' : ''}" data-act="cal-qtime" data-value="sug" aria-pressed="${has ? 'true' : 'false'}">${esc(fmtClock(f.startTime || sugTime(f.day)))}</button>`;
         const tOther = `<label class="cl-chip cl-pick"><span>${esc(T('c_q_othertime'))}</span><input type="time" id="mi-cal-st" class="cl-ov" data-act="cal-pick-start" value="${esc(f.startTime)}" aria-label="${esc(T('c_q_othertime'))}"></label>`;
         const durRow = has ? `<div class="cl-q" role="group" aria-labelledby="cl-q-dur"><p class="cl-ql" id="cl-q-dur">${esc(T('c_q_dur'))}</p><div class="cl-chips">${DURS.map((d) => `<button type="button" class="cl-chip${dur === d ? ' on' : ''}" data-act="cal-dur" data-value="${d}" aria-pressed="${dur === d ? 'true' : 'false'}" aria-label="${esc(T('c_dur_aria', { d: T(`c_dur_${d}`) }))}">${esc(T(`c_dur_${d}`))}</button>`).join('')}</div></div>` : '';
+        // «¿Qué tan importante es?» también aquí (al crear un evento): Automática (Umbral decide) o una de las tres
+        const impQ = `<div class="cl-q" role="group" aria-labelledby="cl-q-imp"><p class="cl-ql" id="cl-q-imp">${esc(T('c_f_imp'))}</p><div class="cl-chips">${['', ...LEVELS].map((lv) => `<button type="button" class="cl-chip${(f.importance || '') === lv ? ' on' : ''}" data-act="cal-qimp" data-value="${lv}" aria-pressed="${(f.importance || '') === lv ? 'true' : 'false'}">${lv ? `<i class="cl-pi" aria-hidden="true">${lvIcon(lv)}</i>` : ''}${esc(lv ? T(`c_imp_${lv}`) : T('c_imp_auto'))}</button>`).join('')}</div></div>`;
         return sheetShell(f, anim, 'quick', T('c_ev_new'), `<div class="cl-hrow"><span class="cl-hdl" aria-hidden="true"></span><button type="button" class="mi-icon-btn cl-x" data-act="cal-cancel" aria-label="${esc(T('c_q_x'))}">${ICON_X}</button></div>
             <div class="cl-qbody">${titleInput(f, true)}
             <div class="cl-q" role="group" aria-labelledby="cl-q-when"><p class="cl-ql" id="cl-q-when">${esc(T('c_q_when'))}</p><div class="cl-chips">${dChip(today, T('c_today'))}${dChip(d1, T('c_tomorrow'))}${dChip(d2, `${wdShort(d2)} ${Number(d2.slice(8, 10))}`)}<label class="cl-chip cl-pick${known ? '' : ' on'}"><span>${esc(otherTxt)}</span><input type="date" id="mi-cal-day-in" class="cl-ov" data-act="cal-pick-day" value="${esc(f.day)}" aria-label="${esc(`${T('c_q_otherday')}. ${T('c_f_day')}`)}"></label></div></div>
             <div class="cl-q" role="group" aria-labelledby="cl-q-time"><p class="cl-ql" id="cl-q-time">${esc(T('c_q_time'))}</p><div class="cl-chips">${tAll}${tSug}${tOther}</div></div>
             ${durRow}
             <div class="cl-q" role="group" aria-labelledby="cl-q-col"><p class="cl-ql" id="cl-q-col">${esc(T('c_f_color'))}</p><div class="cl-qsws">${swatchBtns(f)}</div></div>
+            ${impQ}
             <button type="button" class="cl-more" data-act="cal-more-details" aria-expanded="false"><span>${esc(T('c_q_more'))}</span>${ICON_CHEV_D}</button></div>
             <div class="cl-qfoot">${errP(f)}<button type="submit" class="mi-btn block cl-save" data-act="cal-save"${f.busy ? ' disabled' : ''}>${esc(f.busy ? T('c_saving') : T('c_save'))}</button></div>`);
     }
@@ -1158,6 +1161,7 @@ window.MiCal = function MiCal(H) {
             case 'cal-more': if (C.mode === 'past') C.past = Math.min(AGENDA_MAX, C.past + AGENDA_STEP); else C.days = Math.min(AGENDA_MAX, C.days + AGENDA_STEP); C.agenda = null; H.render(); await loadAgenda(); break;
             case 'cal-retry': if (C.screen === 'agenda') C.agenda = null; else { C.feed = null; C.feeds = C.cmp ? [] : C.feeds.filter((f) => !f.failed); if (C.yr && C.yr.failed) C.yr = null; } C.error = ''; H.render(); await reload(); break;
             case 'cal-color': if (C.form) { C.form.color = v; C.form.dirty = true; H.render(); } break;
+            case 'cal-qimp': if (C.form) { C.form.importance = LEVELS.includes(v) ? v : ''; C.form.dirty = true; H.render(); refocus('cal-qimp', v); } break;
             case 'cal-clear': if (C.form && ['endDay', 'startTime', 'endTime'].includes(el.dataset.f)) { if (el.dataset.f === 'startTime') setStart(C.form, ''); else { C.form[el.dataset.f] = ''; C.form.dirty = true; } H.render(); } break;
             case 'cal-cancel': if (C.form && C.form.dirty) { S.modal = { type: 'cal-discard' }; H.render(); } else { C.form = null; S.modal = null; H.render(); } break;
             case 'cal-discard-do': C.form = null; S.modal = null; H.render(); break;
