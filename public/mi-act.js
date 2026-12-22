@@ -27,6 +27,7 @@ const ICON = {
     tips: svg('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>'),
     conn: svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'),
     chk: svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.6 1.6M9.5 3h5"/>'),
+    trn: svg('<path d="M3 9l9-4 9 4-9 4z"/><path d="M7 11v4.5c0 1.4 2.2 2.8 5 2.8s5-1.4 5-2.8V11"/><path d="M21 9v5"/>'),
     acct: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),
     dates: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>'),
     note: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
@@ -75,6 +76,47 @@ const TXT = {
         act_k_fin_expense: 'Gasto: {what}', act_k_fin_income: 'Ingreso: {what}', act_k_fin_goal: 'Creaste la meta «{name}»', act_k_inv_expense: 'Gasto con factura', act_k_inv_mail: 'Pediste la factura por correo', act_k_adv_request: 'Adelanto de quincena',
         act_k_loan_request: 'Préstamo con aliado', act_k_loan_request_with: 'Préstamo con {ally}', act_k_opp_interest: 'Te interesó «{offer}»', act_k_opp_interest_nameless: 'Te interesó una oferta',
         act_k_date_started: 'Fecha especial: {name}', act_go_dates: 'Ir a Novedades',
+        act_c_trn: 'Capacitación', act_go_trn: 'Ir a Capacitación',
+        act_k_fin_movement_edited: 'Cambiaste un movimiento', act_k_fin_movement_deleted: 'Borraste un movimiento', act_k_fin_receipt_set: 'Guardaste el comprobante de un movimiento', act_k_fin_receipt_removed: 'Quitaste el comprobante de un movimiento',
+        act_k_fin_budget_set: 'Cambiaste tus presupuestos', act_k_fin_goal_edited: 'Cambiaste la meta «{name}»', act_k_fin_goal_deleted: 'Borraste la meta «{name}»', act_k_fin_item_added: 'Anotaste una deuda, préstamo o inversión «{name}»', act_k_fin_item_edited: 'Cambiaste la deuda, préstamo o inversión «{name}»',
+        act_k_fin_item_deleted: 'Borraste la deuda, préstamo o inversión «{name}»', act_k_fin_item_event_added: 'Anotaste un movimiento en la deuda, préstamo o inversión «{name}»', act_k_fin_item_event_removed: 'Quitaste un movimiento de la deuda, préstamo o inversión «{name}»',
+        act_k_fin_consent: 'Aceptaste el aviso de Finanzas personales', act_k_fin_data_deleted: 'Borraste todos tus datos de Finanzas personales', act_k_fin_exported: 'Descargaste tus datos de Finanzas personales', act_k_inv_settings: 'Cambiaste tus ajustes de Facturas',
+        act_k_inv_entity_archived: 'Archivaste una razón social', act_k_inv_entity_deleted: 'Borraste una razón social', act_k_inv_csf_removed: 'Quitaste una constancia fiscal', act_k_inv_expense_deleted: 'Borraste un gasto de Facturas', act_k_inv_pdf_set: 'Guardaste el PDF de un gasto',
+        act_k_inv_pdf_removed: 'Quitaste el PDF de un gasto', act_k_inv_invoice_removed: 'Quitaste la factura de un gasto', act_k_inv_merchant_added: 'Agregaste el comercio «{name}»', act_k_inv_merchant_edited: 'Cambiaste un comercio', act_k_inv_merchant_deleted: 'Borraste un comercio',
+        act_k_inv_mail_consent: 'Diste permiso para pedir facturas por correo', act_k_inv_mail_consent_off: 'Quitaste el permiso para pedir facturas por correo', act_k_inv_wa_consent: 'Diste permiso para pedir facturas por WhatsApp', act_k_inv_wa_consent_off: 'Quitaste el permiso para pedir facturas por WhatsApp',
+        act_k_inv_wa_request: 'Pediste una factura por WhatsApp', act_k_inv_wa_cancel: 'Cancelaste el pedido de una factura por WhatsApp', act_k_inv_wa_manual: 'Empezaste a pedir una factura a mano por WhatsApp', act_k_inv_wa_manual_done: 'Marcaste lista una factura pedida a mano',
+        act_k_inv_team_accept: 'Aceptaste una invitación de un equipo de Facturas', act_k_inv_team_leave: 'Saliste de un equipo de Facturas', act_k_inv_project_added: 'Creaste el proyecto «{name}»', act_k_inv_project_edited: 'Cambiaste un proyecto',
+        act_k_inv_project_status: 'Cambiaste el estado de un proyecto', act_k_inv_project_deleted: 'Borraste un proyecto', act_k_inv_trip_added: 'Agregaste un viaje a un proyecto', act_k_inv_trip_edited: 'Cambiaste un viaje', act_k_inv_trip_deleted: 'Borraste un viaje',
+        act_k_inv_reimbursement: 'Anotaste un reembolso', act_k_inv_trip_difference: 'Anotaste la diferencia de un viaje', act_k_inv_rule_added: 'Creaste una regla de facturas', act_k_inv_rule_edited: 'Cambiaste una regla de facturas', act_k_inv_rule_deleted: 'Borraste una regla de facturas',
+        act_k_inv_window_added: 'Creaste un plazo para facturar', act_k_inv_window_edited: 'Cambiaste un plazo para facturar', act_k_inv_window_deleted: 'Borraste un plazo para facturar', act_k_inv_prefs: 'Cambiaste tus preferencias de Facturas',
+        act_k_inv_qr_claim: 'Escaneaste el QR de un ticket para facturar', act_k_inv_portal_report: 'Reportaste un problema con un portal de facturas', act_k_inv_data_deleted: 'Borraste todos tus datos de Facturas', act_k_inv_exported: 'Descargaste tus datos de Facturas',
+        act_k_notes_deleted: 'Borraste la nota «{name}»', act_k_notes_pin_changed: 'Fijaste o soltaste la nota «{name}»', act_k_notes_cat_added: 'Creaste la categoría «{name}» en Notas', act_k_notes_cat_edited: 'Cambiaste la categoría «{name}» de Notas',
+        act_k_notes_cat_deleted: 'Borraste la categoría «{name}» de Notas', act_k_notes_shared: 'Compartiste una nota', act_k_notes_share_joined: 'Te uniste a una nota compartida', act_k_notes_invite_revoked: 'Anulaste una invitación a una nota',
+        act_k_notes_share_changed: 'Cambiaste cómo compartes una nota', act_k_notes_share_stopped: 'Dejaste de compartir una nota', act_k_notes_shared_left: 'Saliste de una nota compartida', act_k_notes_muted: 'Cambiaste los avisos de una nota compartida',
+        act_k_notes_data_deleted: 'Borraste todos tus datos de Notas', act_k_notes_exported: 'Descargaste tus datos de Notas', act_k_cal_deleted: 'Borraste el evento «{name}»', act_k_cal_data_deleted: 'Borraste todos tus datos del Calendario', act_k_cal_exported: 'Descargaste tus datos del Calendario',
+        act_k_tips_data_deleted: 'Borraste todos tus datos de Consejos', act_k_tips_exported: 'Descargaste tus datos de Consejos', act_k_phrase_saved: 'Guardaste una frase', act_k_phrase_unsaved: 'Quitaste una frase guardada', act_k_phrases_data_deleted: 'Borraste todos tus datos de Frases',
+        act_k_phrases_exported: 'Descargaste tus datos de Frases', act_k_conn_people_invited: 'Invitaste a una persona a Conecta', act_k_conn_people_invite_revoked: 'Anulaste una invitación de Conecta', act_k_conn_people_joined: 'Aceptaste una invitación de Conecta',
+        act_k_conn_blocked: 'Bloqueaste una conversación de Conecta', act_k_conn_unblocked: 'Desbloqueaste una conversación de Conecta', act_k_conn_biz_linked: 'Ligaste un negocio en Conecta', act_k_conn_biz_unlinked: 'Quitaste un negocio de Conecta',
+        act_k_conn_prefs_changed: 'Cambiaste tus avisos de Conecta', act_k_conn_exported: 'Descargaste tus datos de Conecta', act_k_chkp_jornada_saved: 'Guardaste tu jornada del Checador', act_k_chkp_place_added: 'Agregaste el lugar «{name}» al Checador',
+        act_k_chkp_place_edited: 'Cambiaste el lugar «{name}» del Checador', act_k_chkp_place_removed: 'Quitaste el lugar «{name}» del Checador', act_k_chkp_consent_off: 'Quitaste el aviso de ubicación del Checador personal', act_k_chkp_data_deleted: 'Borraste todos tus datos del Checador personal',
+        act_k_chkp_exported: 'Descargaste tus datos del Checador personal', act_k_chkt_group_deleted: 'Borraste el grupo «{name}» del Checador', act_k_chkt_schedule_saved: 'Guardaste el horario del grupo «{group}»', act_k_chkt_place_added: 'Agregaste el lugar «{name}» al grupo «{group}»',
+        act_k_chkt_place_edited: 'Cambiaste el lugar «{name}» del grupo «{group}»', act_k_chkt_place_removed: 'Quitaste el lugar «{name}» del grupo «{group}»', act_k_chkt_member_renamed: 'Cambiaste el nombre con que ves a «{name}» en el grupo «{group}»',
+        act_k_chkt_consent: 'Aceptaste el aviso de ubicación del grupo «{group}»', act_k_chkt_csv: 'Descargaste el reporte del grupo «{group}»', act_k_chkt_data_deleted: 'Borraste todos tus datos de «Mi equipo» del Checador', act_k_chkt_exported: 'Descargaste tus datos de «Mi equipo» del Checador',
+        act_k_trn_plan_added: 'Creaste el plan «{name}»', act_k_trn_plan_edited: 'Cambiaste el plan «{name}»', act_k_trn_plan_deleted: 'Borraste el plan «{name}»', act_k_trn_people_added: 'Invitaste personas al plan «{name}»', act_k_trn_assign_removed: 'Quitaste a una persona de un plan',
+        act_k_trn_invite_accepted: 'Aceptaste una invitación a un plan de capacitación', act_k_trn_invite_declined: 'Rechazaste una invitación a un plan de capacitación', act_k_trn_invite_blocked: 'Bloqueaste a quien te invitó a un plan', act_k_trn_main_set: 'Elegiste tu objetivo de capacitación',
+        act_k_trn_item_started: 'Empezaste una actividad de capacitación', act_k_trn_item_done: 'Terminaste una actividad de capacitación', act_k_trn_item_undone: 'Deshiciste una actividad de capacitación', act_k_trn_item_submitted: 'Entregaste una actividad de capacitación',
+        act_k_trn_test_started: 'Empezaste una prueba de capacitación', act_k_trn_test_finished: 'Terminaste una prueba de capacitación', act_k_trn_graded: 'Calificaste la actividad de una persona', act_k_trn_returned: 'Devolviste la actividad de una persona',
+        act_k_trn_signature_set: 'Guardaste tu firma de capacitación', act_k_trn_signature_removed: 'Quitaste tu firma de capacitación', act_k_trn_section_signed: 'Firmaste una sección de un plan', act_k_trn_cert_deleted: 'Borraste un certificado',
+        act_k_trn_extcert_added: 'Agregaste un certificado externo', act_k_trn_extcert_edited: 'Cambiaste un certificado externo', act_k_trn_extcert_deleted: 'Borraste un certificado externo', act_k_trn_file_added: 'Agregaste un archivo a Capacitación',
+        act_k_trn_file_removed: 'Quitaste un archivo de Capacitación', act_k_trn_biz_linked: 'Ligaste la capacitación de un negocio', act_k_trn_biz_unlinked: 'Quitaste la capacitación de un negocio', act_k_trn_biz_item_started: 'Empezaste una actividad de la capacitación de un negocio',
+        act_k_trn_biz_item_done: 'Terminaste una actividad de la capacitación de un negocio', act_k_trn_biz_item_undone: 'Deshiciste una actividad de la capacitación de un negocio', act_k_trn_data_deleted: 'Borraste todos tus datos de Capacitación',
+        act_k_trn_exported: 'Descargaste tus datos de Capacitación', act_k_legal_accepted: 'Aceptaste los términos y la privacidad de Umbral', act_k_notices_prefs: 'Cambiaste qué avisos quieres en la campana', act_k_profile_about_deleted: 'Borraste tu «Sobre mí»',
+        act_k_service_trial: 'Empezaste tu prueba de «{name}»', act_k_service_request: 'Pediste contratar «{name}»', act_k_service_contact: 'Dejaste tu contacto para «{name}»', act_k_service_contact_removed: 'Quitaste tu contacto de «{name}»', act_k_service_proof: 'Mandaste tu comprobante de pago de «{name}»',
+        act_k_class_added: 'Creaste la categoría «{name}» de tus negocios', act_k_class_edited: 'Cambiaste la categoría «{name}» de tus negocios', act_k_class_deleted: 'Borraste la categoría «{name}» de tus negocios', act_k_link_favorited: 'Marcaste un negocio como favorito',
+        act_k_link_unfavorited: 'Quitaste un negocio de tus favoritos', act_k_link_classified: 'Pusiste un negocio en una categoría', act_k_dates_prefs: 'Cambiaste tus avisos de fechas especiales', act_k_dates_remind: 'Cambiaste el recordatorio de una fecha',
+        act_k_date_added: 'Agregaste la fecha «{name}»', act_k_date_edited: 'Cambiaste la fecha «{name}»', act_k_date_deleted: 'Borraste la fecha «{name}»',
+        act_svc_finance: 'Finanzas personales', act_svc_invoices: 'Facturas', act_svc_connect: 'Conecta', act_svc_gps: 'GPS', act_svc_invest: 'Inversiones', act_svc_loans: 'Préstamos', act_svc_spaces: 'Espacios',
+        act_svc_notes: 'Notas', act_svc_calendar: 'Calendario', act_svc_tips: 'Consejos', act_svc_frases: 'Frases', act_svc_training: 'Capacitación', act_svc_checador: 'Checador',
         act_c_chk: 'Checador', act_go_chk: 'Ir al Checador', act_k_chk_in: 'Checaste tu entrada', act_k_chk_out: 'Checaste tu salida', act_k_chk_break_start: 'Empezaste tu descanso', act_k_chk_break_end: 'Terminaste tu descanso',
         act_d_chk_p: 'Checador personal', act_d_chk_t: 'Grupo «{group}»', act_d_chk_b: '{business}', act_d_chk_place: 'En «{place}»', act_d_chk_outside: 'Fuera del lugar', act_st_chk_voided: 'Quitada', act_st_chk_fixed: 'Corregida por tu negocio',
         act_step_chk_punched: 'La checaste', act_step_chk_voided: 'La quitaste', act_k_chk_consent: 'Aceptaste el aviso de ubicación del Checador',
@@ -147,6 +189,46 @@ const TXT = {
         act_k_fin_expense: 'Expense: {what}', act_k_fin_income: 'Income: {what}', act_k_fin_goal: 'You created the goal «{name}»', act_k_inv_expense: 'Expense with invoice', act_k_inv_mail: 'You requested the invoice by email', act_k_adv_request: 'Payday advance',
         act_k_loan_request: 'Loan with a lender', act_k_loan_request_with: 'Loan with {ally}', act_k_opp_interest: 'You were interested in «{offer}»', act_k_opp_interest_nameless: 'You were interested in an offer',
         act_k_date_started: 'Special date: {name}', act_go_dates: 'Go to News',
+        act_c_trn: 'Training', act_go_trn: 'Go to Training',
+        act_k_fin_movement_edited: 'You edited a transaction', act_k_fin_movement_deleted: 'You deleted a transaction', act_k_fin_receipt_set: 'You saved the receipt of a transaction', act_k_fin_receipt_removed: 'You removed the receipt of a transaction',
+        act_k_fin_budget_set: 'You changed your budgets', act_k_fin_goal_edited: 'You changed the goal «{name}»', act_k_fin_goal_deleted: 'You deleted the goal «{name}»', act_k_fin_item_added: 'You added a debt, loan or investment «{name}»', act_k_fin_item_edited: 'You changed the debt, loan or investment «{name}»',
+        act_k_fin_item_deleted: 'You deleted the debt, loan or investment «{name}»', act_k_fin_item_event_added: 'You added an entry to the debt, loan or investment «{name}»', act_k_fin_item_event_removed: 'You removed an entry from the debt, loan or investment «{name}»',
+        act_k_fin_consent: 'You accepted the Personal finances notice', act_k_fin_data_deleted: 'You deleted all your Personal finances data', act_k_fin_exported: 'You downloaded your Personal finances data', act_k_inv_settings: 'You changed your Invoices settings',
+        act_k_inv_entity_archived: 'You archived a tax profile', act_k_inv_entity_deleted: 'You deleted a tax profile', act_k_inv_csf_removed: 'You removed a tax certificate', act_k_inv_expense_deleted: 'You deleted an Invoices expense', act_k_inv_pdf_set: 'You saved the PDF of an expense',
+        act_k_inv_pdf_removed: 'You removed the PDF of an expense', act_k_inv_invoice_removed: 'You removed the invoice of an expense', act_k_inv_merchant_added: 'You added the merchant «{name}»', act_k_inv_merchant_edited: 'You changed a merchant',
+        act_k_inv_merchant_deleted: 'You deleted a merchant', act_k_inv_mail_consent: 'You allowed requesting invoices by email', act_k_inv_mail_consent_off: 'You removed the permission to request invoices by email', act_k_inv_wa_consent: 'You allowed requesting invoices by WhatsApp',
+        act_k_inv_wa_consent_off: 'You removed the permission to request invoices by WhatsApp', act_k_inv_wa_request: 'You requested an invoice by WhatsApp', act_k_inv_wa_cancel: 'You cancelled a WhatsApp invoice request', act_k_inv_wa_manual: 'You started requesting an invoice by hand on WhatsApp',
+        act_k_inv_wa_manual_done: 'You marked a hand-requested invoice as done', act_k_inv_team_accept: 'You accepted an Invoices team invitation', act_k_inv_team_leave: 'You left an Invoices team', act_k_inv_project_added: 'You created the project «{name}»',
+        act_k_inv_project_edited: 'You changed a project', act_k_inv_project_status: 'You changed the status of a project', act_k_inv_project_deleted: 'You deleted a project', act_k_inv_trip_added: 'You added a trip to a project', act_k_inv_trip_edited: 'You changed a trip',
+        act_k_inv_trip_deleted: 'You deleted a trip', act_k_inv_reimbursement: 'You noted a reimbursement', act_k_inv_trip_difference: 'You noted the difference of a trip', act_k_inv_rule_added: 'You created an invoice rule', act_k_inv_rule_edited: 'You changed an invoice rule',
+        act_k_inv_rule_deleted: 'You deleted an invoice rule', act_k_inv_window_added: 'You created an invoicing window', act_k_inv_window_edited: 'You changed an invoicing window', act_k_inv_window_deleted: 'You deleted an invoicing window', act_k_inv_prefs: 'You changed your Invoices preferences',
+        act_k_inv_qr_claim: 'You scanned a ticket QR to invoice', act_k_inv_portal_report: 'You reported a problem with an invoicing portal', act_k_inv_data_deleted: 'You deleted all your Invoices data', act_k_inv_exported: 'You downloaded your Invoices data',
+        act_k_notes_deleted: 'You deleted the note «{name}»', act_k_notes_pin_changed: 'You pinned or unpinned the note «{name}»', act_k_notes_cat_added: 'You created the category «{name}» in Notes', act_k_notes_cat_edited: 'You changed the category «{name}» in Notes',
+        act_k_notes_cat_deleted: 'You deleted the category «{name}» from Notes', act_k_notes_shared: 'You shared a note', act_k_notes_share_joined: 'You joined a shared note', act_k_notes_invite_revoked: 'You cancelled a note invitation', act_k_notes_share_changed: 'You changed how you share a note',
+        act_k_notes_share_stopped: 'You stopped sharing a note', act_k_notes_shared_left: 'You left a shared note', act_k_notes_muted: 'You changed the alerts of a shared note', act_k_notes_data_deleted: 'You deleted all your Notes data', act_k_notes_exported: 'You downloaded your Notes data',
+        act_k_cal_deleted: 'You deleted the event «{name}»', act_k_cal_data_deleted: 'You deleted all your Calendar data', act_k_cal_exported: 'You downloaded your Calendar data', act_k_tips_data_deleted: 'You deleted all your Tips data', act_k_tips_exported: 'You downloaded your Tips data',
+        act_k_phrase_saved: 'You saved a phrase', act_k_phrase_unsaved: 'You removed a saved phrase', act_k_phrases_data_deleted: 'You deleted all your Phrases data', act_k_phrases_exported: 'You downloaded your Phrases data', act_k_conn_people_invited: 'You invited a person to Connect',
+        act_k_conn_people_invite_revoked: 'You cancelled a Connect invitation', act_k_conn_people_joined: 'You accepted a Connect invitation', act_k_conn_blocked: 'You blocked a Connect conversation', act_k_conn_unblocked: 'You unblocked a Connect conversation',
+        act_k_conn_biz_linked: 'You linked a business in Connect', act_k_conn_biz_unlinked: 'You removed a business from Connect', act_k_conn_prefs_changed: 'You changed your Connect alerts', act_k_conn_exported: 'You downloaded your Connect data',
+        act_k_chkp_jornada_saved: 'You saved your Time clock workday', act_k_chkp_place_added: 'You added the place «{name}» to the Time clock', act_k_chkp_place_edited: 'You changed the place «{name}» of the Time clock', act_k_chkp_place_removed: 'You removed the place «{name}» from the Time clock',
+        act_k_chkp_consent_off: 'You removed the location notice of the personal Time clock', act_k_chkp_data_deleted: 'You deleted all your personal Time clock data', act_k_chkp_exported: 'You downloaded your personal Time clock data', act_k_chkt_group_deleted: 'You deleted the Time clock group «{name}»',
+        act_k_chkt_schedule_saved: 'You saved the schedule of the group «{group}»', act_k_chkt_place_added: 'You added the place «{name}» to the group «{group}»', act_k_chkt_place_edited: 'You changed the place «{name}» of the group «{group}»',
+        act_k_chkt_place_removed: 'You removed the place «{name}» from the group «{group}»', act_k_chkt_member_renamed: 'You changed the name you see «{name}» by in the group «{group}»', act_k_chkt_consent: 'You accepted the location notice of the group «{group}»',
+        act_k_chkt_csv: 'You downloaded the report of the group «{group}»', act_k_chkt_data_deleted: 'You deleted all your Time clock «My team» data', act_k_chkt_exported: 'You downloaded your Time clock «My team» data', act_k_trn_plan_added: 'You created the plan «{name}»',
+        act_k_trn_plan_edited: 'You changed the plan «{name}»', act_k_trn_plan_deleted: 'You deleted the plan «{name}»', act_k_trn_people_added: 'You invited people to the plan «{name}»', act_k_trn_assign_removed: 'You removed a person from a plan',
+        act_k_trn_invite_accepted: 'You accepted an invitation to a training plan', act_k_trn_invite_declined: 'You declined an invitation to a training plan', act_k_trn_invite_blocked: 'You blocked whoever invited you to a plan', act_k_trn_main_set: 'You chose your training goal',
+        act_k_trn_item_started: 'You started a training activity', act_k_trn_item_done: 'You finished a training activity', act_k_trn_item_undone: 'You undid a training activity', act_k_trn_item_submitted: 'You handed in a training activity', act_k_trn_test_started: 'You started a training test',
+        act_k_trn_test_finished: 'You finished a training test', act_k_trn_graded: 'You graded a person\'s activity', act_k_trn_returned: 'You sent back a person\'s activity', act_k_trn_signature_set: 'You saved your training signature', act_k_trn_signature_removed: 'You removed your training signature',
+        act_k_trn_section_signed: 'You signed a section of a plan', act_k_trn_cert_deleted: 'You deleted a certificate', act_k_trn_extcert_added: 'You added an outside certificate', act_k_trn_extcert_edited: 'You changed an outside certificate', act_k_trn_extcert_deleted: 'You deleted an outside certificate',
+        act_k_trn_file_added: 'You added a file to Training', act_k_trn_file_removed: 'You removed a file from Training', act_k_trn_biz_linked: 'You linked a business training', act_k_trn_biz_unlinked: 'You removed a business training', act_k_trn_biz_item_started: 'You started an activity of a business training',
+        act_k_trn_biz_item_done: 'You finished an activity of a business training', act_k_trn_biz_item_undone: 'You undid an activity of a business training', act_k_trn_data_deleted: 'You deleted all your Training data', act_k_trn_exported: 'You downloaded your Training data',
+        act_k_legal_accepted: 'You accepted the Umbral terms and privacy notice', act_k_notices_prefs: 'You changed which alerts you want in the bell', act_k_profile_about_deleted: 'You deleted your «About me»', act_k_service_trial: 'You started your trial of «{name}»',
+        act_k_service_request: 'You asked to sign up for «{name}»', act_k_service_contact: 'You left your contact for «{name}»', act_k_service_contact_removed: 'You removed your contact from «{name}»', act_k_service_proof: 'You sent your payment proof for «{name}»',
+        act_k_class_added: 'You created the business category «{name}»', act_k_class_edited: 'You changed the business category «{name}»', act_k_class_deleted: 'You deleted the business category «{name}»', act_k_link_favorited: 'You marked a business as a favorite',
+        act_k_link_unfavorited: 'You removed a business from your favorites', act_k_link_classified: 'You put a business in a category', act_k_dates_prefs: 'You changed your special date alerts', act_k_dates_remind: 'You changed the reminder of a date',
+        act_k_date_added: 'You added the date «{name}»', act_k_date_edited: 'You changed the date «{name}»', act_k_date_deleted: 'You deleted the date «{name}»',
+        act_svc_finance: 'Personal finances', act_svc_invoices: 'Invoices', act_svc_connect: 'Connect', act_svc_gps: 'GPS', act_svc_invest: 'Investments', act_svc_loans: 'Loans', act_svc_spaces: 'Spaces',
+        act_svc_notes: 'Notes', act_svc_calendar: 'Calendar', act_svc_tips: 'Tips', act_svc_frases: 'Phrases', act_svc_training: 'Training', act_svc_checador: 'Time clock',
         act_c_chk: 'Time clock', act_go_chk: 'Go to the Time clock', act_k_chk_in: 'You clocked in', act_k_chk_out: 'You clocked out', act_k_chk_break_start: 'You started your break', act_k_chk_break_end: 'You ended your break',
         act_d_chk_p: 'Personal time clock', act_d_chk_t: 'Group «{group}»', act_d_chk_b: '{business}', act_d_chk_place: 'At «{place}»', act_d_chk_outside: 'Outside the place', act_st_chk_voided: 'Removed', act_st_chk_fixed: 'Corrected by your business',
         act_step_chk_punched: 'You clocked it', act_step_chk_voided: 'You removed it', act_k_chk_consent: 'You accepted the Time clock location notice',
@@ -238,6 +320,7 @@ window.MiActivity = function MiActivity(H) {
             case 'cal': return !!(me.calendar && me.calendar.visible);
             case 'tips': return !!(me.tips && me.tips.visible);
             case 'conn': return !!(me.connect && me.connect.visible);
+            case 'trn': return !!(me.training && me.training.visible);
             case 'chk': return true; // «chk-open» ya revisa por su cuenta qué modos del Checador están abiertos (y no hace nada si ninguno)
             case 'biz': case 'acct': case 'note': return true;
             case 'dates': return !!(H.dates && H.dates());
@@ -271,6 +354,7 @@ window.MiActivity = function MiActivity(H) {
             case 'tips': press('tp-open'); break;
             case 'conn': press('conn-open'); break;
             case 'chk': press('chk-open'); break;
+            case 'trn': press('tr-open'); break;
             case 'biz': press('tab', { tab: 'services' }); break;
             case 'acct': press('tab', { tab: 'me' }); break;
             case 'dates': press('tab', { tab: 'news' }); break; // Novedades: solo se mira
@@ -392,7 +476,10 @@ window.MiActivity = function MiActivity(H) {
             default:
                 if (ev.kind.startsWith('space_')) { title = spaceTitle(ev, p); bits.push(amount); btn = T('act_b_space'); }
                 else if (ev.kind.startsWith('note_space_')) title = tr(`act_k_${ev.kind}`, T('act_k_note_space'));
-                else title = ev.kind;
+                else if (T(`act_k_${ev.kind}`) !== `act_k_${ev.kind}`) { // «Actividad completa» (2026-12-22): lo que hizo la persona y no vive en una tabla (editar, borrar, descargar…), con el nombre corto de lo suyo; sin nombre, la frase sale sin las comillas
+                    title = T(`act_k_${ev.kind}`, { name: p.svc ? tr(`act_svc_${p.svc}`, p.svc) : (p.name || ''), group: p.group || '' }).replace(/\s*«\s*»/g, '');
+                    btn = T('act_b_see');
+                } else title = ev.kind;
         }
         if (ev.cat === 'note' && ev.kind !== 'note_phrase') { if (ev.attn) chip = { text: T('act_st_note_unread'), tone: 'warn' }; btn = ev.attn ? T('act_b_read') : T('act_b_see'); }
         return { title, detail: bits.filter(Boolean).join(' · '), chip, btn };
@@ -470,6 +557,7 @@ window.MiActivity = function MiActivity(H) {
             case 'tips': return !!(m.tips && m.tips.visible);
             case 'conn': return !!(m.connect && m.connect.visible);
             case 'chk': return !!((m.chkp && m.chkp.visible) || (m.chkt && m.chkt.on));
+            case 'trn': return !!(m.training && m.training.visible);
             default: return false;
         }
     }

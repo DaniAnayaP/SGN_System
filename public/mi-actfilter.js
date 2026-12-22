@@ -14,8 +14,8 @@
 const TYPES = ['sv', 'al', 'ce', 'fr', 'ac', 'pe', 'ap'];
 const COLOR = { sv: '#35b27a', al: '#e0a42a', ce: '#e0489a', fr: '#8b6cf0', ac: '#4c8dff', pe: '#9aa5b3', ap: '#f08a4b' };
 const DEFAULT_ON = ['sv', 'al', 'ac', 'pe', 'ap']; // Celebraciones y Frases nacen apagadas
-const SVCS = ['fin', 'inv', 'space', 'loan', 'opp', 'notes', 'cal', 'tips', 'conn', 'chk']; // 2026-12-23: Notas, Calendario, Consejos y Conecta ya son servicio filtrable (GPS no: todavía no guarda nada)
-const SVC_CATS = { fin: ['fin'], inv: ['inv'], space: ['space'], loan: ['adv', 'loan'], opp: ['opp'], notes: ['notes'], cal: ['cal'], tips: ['tips'], conn: ['conn'], chk: ['chk'] }; // qué categorías del historial son de cada servicio
+const SVCS = ['fin', 'inv', 'space', 'loan', 'opp', 'notes', 'cal', 'tips', 'conn', 'chk', 'trn']; // 2026-12-23: Notas, Calendario, Consejos y Conecta ya son servicio filtrable (GPS no: todavía no guarda nada)
+const SVC_CATS = { fin: ['fin'], inv: ['inv'], space: ['space'], loan: ['adv', 'loan'], opp: ['opp'], notes: ['notes'], cal: ['cal'], tips: ['tips'], conn: ['conn'], chk: ['chk'], trn: ['trn'] }; // qué categorías del historial son de cada servicio
 const WHENS = ['today', '7d', 'month', '3m', 'all', 'range'];
 const SAVED_MAX = 12; const NAME_MAX = 30; const Q_MAX = 60;
 const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
@@ -36,7 +36,7 @@ const TXT = {
         af_sec_saved: 'Mis filtros', af_save_add: '＋ Guardar este', af_save_name: 'Nombre del filtro', af_save_btn: 'Guardar', af_save_cancel: 'Cancelar', af_saved_del: 'Quitar el filtro «{name}»', af_saved_full: 'Ya tienes {n} filtros guardados. Quita uno para guardar otro.', af_saved_ok: 'Filtro guardado en este aparato.', af_saved_hint: 'Se guardan en este aparato.',
         af_sec_what: 'Qué', af_all: 'Todo', af_types_aria: 'Tipos de actividad', af_off_hint: 'Celebraciones y Frases están apagadas de entrada: enciéndelas si las quieres ver.',
         af_t_sv: 'Mis servicios', af_t_al: 'Aliados', af_t_ce: 'Celebraciones', af_t_fr: 'Frases', af_t_ac: 'Actualizaciones', af_t_pe: 'Mi perfil', af_t_ap: 'App en el celular',
-        af_sec_svc: 'Servicio', af_svc_hint: 'solo de «Mis servicios»', af_s_fin: 'Finanzas personales', af_s_inv: 'Facturas', af_s_space: 'Plan Equipo', af_s_loan: 'Préstamos y adelantos', af_s_opp: 'Inversiones', af_s_notes: 'Notas', af_s_cal: 'Calendario', af_s_tips: 'Consejos', af_s_conn: 'Conecta', af_s_chk: 'Checador',
+        af_sec_svc: 'Servicio', af_svc_hint: 'solo de «Mis servicios»', af_s_fin: 'Finanzas personales', af_s_inv: 'Facturas', af_s_space: 'Plan Equipo', af_s_loan: 'Préstamos y adelantos', af_s_opp: 'Inversiones', af_s_notes: 'Notas', af_s_cal: 'Calendario', af_s_tips: 'Consejos', af_s_conn: 'Conecta', af_s_chk: 'Checador', af_s_trn: 'Capacitación',
         af_sec_when: 'Cuándo', af_w_today: 'Hoy', af_w_7d: '7 días', af_w_month: 'Este mes', af_w_3m: '3 meses', af_w_all: 'Todo', af_w_range: 'Elegir fechas…', af_from: 'Desde', af_to: 'Hasta',
         af_sec_state: 'Estado y monto', af_sec_state_cal: 'Estado', af_st_attn: 'Por atender', af_st_unread: 'Sin leer', af_st_done: 'Terminado', af_mo_with: 'Con monto', af_mo_without: 'Sin monto',
         af_sec_search: 'Buscar', af_search_ph: 'Buscar en mi actividad…', af_search_lbl: 'Buscar en mi actividad',
@@ -54,7 +54,7 @@ const TXT = {
         af_sec_saved: 'My filters', af_save_add: '＋ Save this one', af_save_name: 'Filter name', af_save_btn: 'Save', af_save_cancel: 'Cancel', af_saved_del: 'Remove the filter “{name}”', af_saved_full: 'You already have {n} saved filters. Remove one to save another.', af_saved_ok: 'Filter saved on this device.', af_saved_hint: 'They are saved on this device.',
         af_sec_what: 'What', af_all: 'All', af_types_aria: 'Kinds of activity', af_off_hint: 'Celebrations and Phrases start turned off: turn them on if you want to see them.',
         af_t_sv: 'My services', af_t_al: 'Allies', af_t_ce: 'Celebrations', af_t_fr: 'Phrases', af_t_ac: 'Updates', af_t_pe: 'My profile', af_t_ap: 'App on the phone',
-        af_sec_svc: 'Service', af_svc_hint: 'only for “My services”', af_s_fin: 'Personal finances', af_s_inv: 'Invoices', af_s_space: 'Team Plan', af_s_loan: 'Loans and advances', af_s_opp: 'Investments', af_s_notes: 'Notes', af_s_cal: 'Calendar', af_s_tips: 'Tips', af_s_conn: 'Connect', af_s_chk: 'Time clock',
+        af_sec_svc: 'Service', af_svc_hint: 'only for “My services”', af_s_fin: 'Personal finances', af_s_inv: 'Invoices', af_s_space: 'Team Plan', af_s_loan: 'Loans and advances', af_s_opp: 'Investments', af_s_notes: 'Notes', af_s_cal: 'Calendar', af_s_tips: 'Tips', af_s_conn: 'Connect', af_s_chk: 'Time clock', af_s_trn: 'Training',
         af_sec_when: 'When', af_w_today: 'Today', af_w_7d: '7 days', af_w_month: 'This month', af_w_3m: '3 months', af_w_all: 'All', af_w_range: 'Pick dates…', af_from: 'From', af_to: 'To',
         af_sec_state: 'Status and amount', af_sec_state_cal: 'Status', af_st_attn: 'Needs attention', af_st_unread: 'Unread', af_st_done: 'Finished', af_mo_with: 'With amount', af_mo_without: 'No amount',
         af_sec_search: 'Search', af_search_ph: 'Search my activity…', af_search_lbl: 'Search my activity',

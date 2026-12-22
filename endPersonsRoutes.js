@@ -26,6 +26,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, bizAccess, endCalendar, endTrain, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endPhrases, endUpdates, endTips, endFrases, endChecadorPersonal, endChecadorTeam, endActivity, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
     // Actividad (Daniel, 2026-12-14): anota los cambios de la cuenta (PIN, sesiones, foto, ícono, celular, negocios quitados) en ec_person_events. Nunca lanza ni cambia lo que responde la ruta.
     const logAct = endActivity ? endActivity.logEvent : () => false;
+    // Actividad completa (2026-12-22): UN observador anota lo que no deja huella en las tablas (editar, borrar, descargar…). Va aquí, ANTES de las rutas, porque Express corre sus pasos en el orden en que se registran.
+    if (endActivity && endActivity.labelOf) require('./endActivityRecorder').install(app, { logEvent: endActivity.logEvent, labelOf: endActivity.labelOf, purgeKinds: endActivity.purgeKinds, peekPerson: (req) => { const t = bearer(req); const i = t ? store.getSessionInfo(t) : null; return i && !i.locked && !i.person.isDemo ? i.person : null; } });
 
     const pageLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
     const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
@@ -281,7 +283,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     // La pestaña «Actividad» (2026-12-14): el historial de la persona; junta lo de todos los servicios de arriba. Sus rutas /api/public/mi/activity* viven en endActivityRoutes.js
     // Notificaciones del teléfono (Daniel, 2026-12-14): avisos que llegan aunque la app esté cerrada, con su nivel por tipo y horario sin avisos; sus rutas /api/public/mi/push* y el envío viven en endPersonsPush.js
     const pushRoutes = require('./endPersonsPush')(app, { rateLimit, endPersons: store, noticesRoutes, withPerson, secure, pageLimiter, logAct });
-    if (endActivity) activityApi = require('./endActivityRoutes')(app, { endActivity, endInvoices, endUpdates, phrasesRoutes, noticesRoutes, spaceRoutes, learnRoutes, offerRoutes, ecApi, access: endUmbral, endConnect, chkpRoutes, chktRoutes, endChecadorTeam, withPerson, secure, pageLimiter });
+    if (endActivity) activityApi = require('./endActivityRoutes')(app, { trainRoutes, endActivity, endInvoices, endUpdates, phrasesRoutes, noticesRoutes, spaceRoutes, learnRoutes, offerRoutes, ecApi, access: endUmbral, endConnect, chkpRoutes, chktRoutes, endChecadorTeam, withPerson, secure, pageLimiter });
 
     // El nombre e ÍCONO propios de la pantalla de inicio (Daniel, 2026-12-12): sus rutas (/api/public/mi/icon, /mi/i/<token>/… y /mi/m/<token>.webmanifest) viven en endPersonIconRoutes.js
     const iconRoutes = endPersonIcon ? require('./endPersonIconRoutes')(app, { rateLimit, endPersonIcon, withPerson, secure, PUBLIC_DIR, fs, path, logAct }) : null;

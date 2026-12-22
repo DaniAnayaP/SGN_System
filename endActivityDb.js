@@ -19,21 +19,24 @@
 //     note   los avisos de la campana (los arma endActivityRoutes.js con endNoticesRoutes.collect: no viven aquí)
 //   Cada fuente da UNA tarjeta por cosa (un adelanto = una tarjeta que cambia de estado, no una por cambio) y devuelve CÓDIGOS y datos (kind, status, amountCents, params, steps): el idioma lo pone la página.
 //   Las fechas se leen en el formato de cada tabla (ISO con «Z» o «2026-12-12 10:30:00») y salen SIEMPRE en UTC con «Z». «Por atender» (attn) = lo que pide una acción de la persona (ver `attn` de cada fuente).
-// Lo único que ESCRIBE es logEvent (ec_person_events, hasta 300 por persona, se borra con la cuenta). Nunca lanza: un fallo al anotar no puede romper la acción de verdad.
+// Lo único que ESCRIBE es logEvent (ec_person_events, hasta 1000 por persona, se borra con la cuenta) y la limpieza de «Borrar mis datos» (purgeKinds). Nunca lanza: un fallo al anotar no puede romper la acción de verdad.
+//     (2026-12-22, «Actividad completa»): el observador de endActivityRecorder.js anota ahí lo que no deja huella en las tablas (editar, borrar, apagar, descargar, firmar…): fin, inv, notes, cal, tips, phr, conn, chk, trn, acct, biz y dates. El nombre de lo suyo lo lee labelOf (lista cerrada, solo de la persona).
 // ---------------------------------------------------------------------------
 // 2026-12-21 (Actividad como calendario y filtros): 'app' = App en el celular (aviso en un teléfono, ícono, nombre, instalación), 'phr' = la frase del día y 'upd' = actualizaciones del sistema; las dos últimas no viven en una tabla: las arma endActivityRoutes.js
 // 2026-12-23: notes (Notas), cal (Calendario), tips (Consejos) y conn (Conecta) se suman a «Mis servicios»; GPS no está aquí porque todavía no guarda nada (es «Próximamente»)
-const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'notes', 'cal', 'tips', 'conn', 'chk', 'biz', 'learn', 'acct', 'app', 'dates', 'phr', 'upd', 'note'];
+const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'notes', 'cal', 'tips', 'conn', 'chk', 'trn', 'biz', 'learn', 'acct', 'app', 'dates', 'phr', 'upd', 'note'];
 // Los SIETE TIPOS que ve la persona (cada uno con su color) y el SERVICIO de cada fuente (solo los de «Mis servicios»). Un tipo junta varias categorías; el tipo de un aviso de la campana se decide por su origen (endActivityRoutes.js)
 const TYPES = ['sv', 'al', 'ce', 'fr', 'ac', 'pe', 'ap'];
-const SVCS = ['fin', 'inv', 'space', 'loan', 'opp', 'notes', 'cal', 'tips', 'conn', 'chk'];
-// Lo que se anota en ec_person_events y a qué categoría pertenece (cualquier otro tipo se rechaza)
+const SVCS = ['fin', 'inv', 'space', 'loan', 'opp', 'notes', 'cal', 'tips', 'conn', 'chk', 'trn'];
+const recorder = require('./endActivityRecorder');
+// Lo que se anota en ec_person_events y a qué categoría pertenece (cualquier otro tipo se rechaza). Los kinds del observador (editar, borrar, descargar…) vienen de endActivityRecorder.js
 const EVENT_CAT = {
     account_created: 'acct', pin_set: 'acct', pin_changed: 'acct', pin_reset_code: 'acct', pin_reset_support: 'acct', sessions_closed: 'acct', photo_set: 'acct', photo_removed: 'acct', photo_deleted: 'acct', lock_settings: 'acct', push_on: 'app', push_off: 'app', push_prefs: 'app', icon_set: 'app', icon_removed: 'app', phone_verified: 'acct', support_sent: 'acct', support_reply: 'acct', support_resolved: 'acct', support_reopened: 'acct', app_installed: 'app', app_renamed: 'app', profile_basic: 'acct', profile_about: 'acct', profile_invest: 'acct', profile_entity: 'acct',
     biz_linked: 'biz', biz_unlinked: 'biz',
     date_started: 'dates', // Novedades (2026-12-17): la fecha especial que empezó (festiva o de SGN); solo se mira
+    ...recorder.KIND_CAT,
 };
-const MAX_EVENTS = 300;
+const MAX_EVENTS = 1000; // (2026-12-22: eran 300; con «cada acción» una persona activa los llenaba en semanas)
 const NO_LIMIT = '9999-12-31'; // «sin límite»: así guarda Facturas la fecha límite de lo que nunca vence
 const SOON_DAYS = 7; // «por atender» en Facturas: el plazo se cierra en 7 días o menos
 
@@ -78,9 +81,48 @@ module.exports = function createEndActivityDb(db) {
         } catch { return false; }
     }
 
+    // El nombre corto de algo SUYO, para que la tarjeta de un borrado diga «Borraste la nota Compras» y no solo «una nota». Lista CERRADA de consultas fijas (nunca se arma una consulta con lo que llega) y cada una exige que la
+    // fila sea de esa persona; si no lo es, o la tabla no existe, o ya no está, devuelve ''. Solo lee.
+    const LABELS = {
+        note: 'SELECT title AS t FROM ec_notes WHERE id = @id AND person_id = @pid',
+        note_cat: 'SELECT name AS t FROM ec_note_cats WHERE id = @id AND person_id = @pid',
+        cal_event: 'SELECT title AS t FROM ec_cal_events WHERE id = @id AND person_id = @pid',
+        fin_goal: 'SELECT name AS t FROM ec_fin_goals WHERE id = @id AND person_id = @pid',
+        fin_item: 'SELECT name AS t FROM ec_fin_items WHERE id = @id AND person_id = @pid',
+        chkp_place: 'SELECT name AS t FROM chkp_places WHERE id = @id AND person_id = @pid',
+        chkt_group: 'SELECT name AS t FROM chkt_groups WHERE id = @id AND owner_person_id = @pid',
+        chkt_group_any: 'SELECT g.name AS t FROM chkt_groups g WHERE g.id = @id AND (g.owner_person_id = @pid OR EXISTS (SELECT 1 FROM chkt_members m WHERE m.group_id = g.id AND m.person_id = @pid))',
+        chkt_place: 'SELECT p.name AS t FROM chkt_places p JOIN chkt_groups g ON g.id = p.group_id WHERE p.id = @id AND g.owner_person_id = @pid',
+        chkt_member: 'SELECT m.label AS t FROM chkt_members m JOIN chkt_groups g ON g.id = m.group_id WHERE m.id = @id AND g.owner_person_id = @pid',
+        trn_plan: 'SELECT name AS t FROM ec_train_plans WHERE id = @id AND owner_id = @pid',
+        class: 'SELECT name AS t FROM ec_person_classes WHERE id = @id AND person_id = @pid',
+        date: 'SELECT name AS t FROM umbral_person_dates WHERE id = @id AND person_id = @pid',
+    };
+    function labelOf(table, personId, id) {
+        try {
+            const sql = Object.prototype.hasOwnProperty.call(LABELS, table) ? LABELS[table] : '';
+            const pid = Number(personId) || 0; const rid = Number(id) || 0;
+            if (!sql || !pid || !rid) return '';
+            const row = prep(sql).get({ id: rid, pid });
+            return row && typeof row.t === 'string' ? row.t : '';
+        } catch { return ''; }
+    }
+    // «Borrar mis datos» de un servicio: los renglones viejos de ESE servicio se borran también (solo kinds de la lista cerrada EVENT_CAT)
+    function purgeKinds(personId, kinds) {
+        try {
+            const pid = Number(personId) || 0;
+            const list = (Array.isArray(kinds) ? kinds : []).filter((k) => Object.prototype.hasOwnProperty.call(EVENT_CAT, k));
+            if (!pid || !list.length) return 0;
+            return db.prepare(`DELETE FROM ec_person_events WHERE person_id = ? AND kind IN (${list.map(() => '?').join(', ')})`).run(pid, ...list).changes;
+        } catch { return 0; }
+    }
+
     // ---- las fuentes (una por tabla) ----
     // ts = expresión SQL de la hora del evento; key = expresión SQL del identificador estable (también desempata el orden); base = filtro de la persona (los «?» se llenan con baseArgs)
-    const eventIn = (cat) => Object.keys(EVENT_CAT).filter((k) => EVENT_CAT[k] === cat).map((k) => `'${k}'`).join(', ');
+    const eventIn = (cat, pred) => Object.keys(EVENT_CAT).filter((k) => EVENT_CAT[k] === cat && (!pred || pred(k))).map((k) => `'${k}'`).join(', ');
+    // Una fuente de lo que anota el observador: los renglones de ec_person_events de esa categoría (y, si hace falta, solo los kinds que cumplan `pred`)
+    const evSource = (id, type, svc, cat, evCat, gate, pred, target) => ({ id, type, svc, cat, fmt: 'A', gate: gate || undefined, from: 'ec_person_events', base: `person_id = ? AND kind IN (${eventIn(evCat, pred)})`, baseArgs: (p) => [p], ts: 'created_at', key: "('ev:' || id)",
+        select: 'id, kind, params', map: (r) => ({ kind: r.kind, attn: false, target: { service: target || svc || cat }, params: parseJson(r.params) }) });
     const SOURCES = [
         { id: 'fin_mov', type: 'sv', svc: 'fin', cat: 'fin', fmt: 'A', from: 'ec_fin_movements', base: 'person_id = ? AND space_id IS NULL', baseArgs: (p) => [p], ts: 'created_at', key: "('fin:' || id)",
             select: 'id, kind, amount_cents, category, account, note, occurred_on, has_receipt',
@@ -250,6 +292,18 @@ module.exports = function createEndActivityDb(db) {
         { id: 'app_ev', type: 'ap', svc: '', cat: 'app', fmt: 'A', from: 'ec_person_events', base: `person_id = ? AND kind IN (${eventIn('app')})`, baseArgs: (p) => [p], ts: 'created_at', key: "('ev:' || id)",
             select: 'id, kind, params',
             map: (r) => ({ kind: r.kind, attn: false, target: { service: 'app' }, params: parseJson(r.params) }) },
+        // «Actividad completa» (2026-12-22): lo que la persona hizo en cada servicio y no deja huella en sus tablas (editar, borrar, descargar, firmar…), anotado por el observador (endActivityRecorder.js). Una tarjeta por renglón, sin
+        // montos ni ubicaciones. Cada servicio sale SOLO si está abierto para la persona (la misma puerta que sus pantallas); Finanzas y Facturas, como sus otras tarjetas, siguen saliendo con lo que ya hizo.
+        evSource('ev_fin', 'sv', 'fin', 'fin', 'fin'),
+        evSource('ev_inv', 'sv', 'inv', 'inv', 'inv'),
+        evSource('ev_notes', 'sv', 'notes', 'notes', 'notes', (ctx) => !!ctx.notesVisible),
+        evSource('ev_cal', 'sv', 'cal', 'cal', 'cal', (ctx) => !!ctx.calendarVisible),
+        evSource('ev_tips', 'sv', 'tips', 'tips', 'tips', (ctx) => !!ctx.tipsVisible),
+        evSource('ev_conn', 'sv', 'conn', 'conn', 'conn', (ctx) => !!ctx.connectVisible),
+        evSource('ev_trn', 'sv', 'trn', 'trn', 'trn', (ctx) => !!ctx.trainVisible),
+        evSource('ev_chkp', 'sv', 'chk', 'chk', 'chk', (ctx) => !!ctx.chkpVisible, (k) => k.startsWith('chkp_')),
+        evSource('ev_chkt', 'sv', 'chk', 'chk', 'chk', (ctx) => !!ctx.chktVisible, (k) => k.startsWith('chkt_')),
+        evSource('ev_phr', 'fr', '', 'phr', 'phr', null, null, 'dates'),
     ];
 
     const cache = new Map();
@@ -340,7 +394,7 @@ module.exports = function createEndActivityDb(db) {
             return logEvent(pid, kind, { ...(params || {}), u }, at);
         } catch { return false; }
     }
-    return { logEvent, logEventOnce, list, counts, dayCounts, span, CATS, TYPES, SVCS, typeOk, EVENT_CAT, MAX_EVENTS, SOON_DAYS, NO_LIMIT, addDays };
+    return { logEvent, logEventOnce, labelOf, purgeKinds, list, counts, dayCounts, span, CATS, TYPES, SVCS, typeOk, EVENT_CAT, MAX_EVENTS, SOON_DAYS, NO_LIMIT, addDays };
 };
 module.exports.CATS = CATS;
 module.exports.TYPES = TYPES;
