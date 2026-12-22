@@ -310,6 +310,18 @@ const SEEDS = [
             en: ['Your own RFC is kept apart from the others.', 'You register it once and it is offered first when you enter an expense.', 'You can read it from your certificate (PDF or photo) or type it by hand.', 'If you already had RFCs registered, you choose which one is yours and nothing is deleted.'],
         },
     },
+    {
+        key: 'invoices-home-charts-2026-12-22', authorizedAt: '2026-12-22T03:10:00Z', liveAt: '2026-12-22T03:15:00Z', scopes: ['app2'],
+        title: { es: 'Facturas: gráficos para ver cómo vas de un vistazo', en: 'Invoices: charts to see how you are doing at a glance' },
+        what: {
+            es: 'Al abrir Facturas ahora ves, arriba, un anillo con lo que ya está facturado, cuánto falta por facturar y cuatro cifras que puedes tocar (por pedir, vencidos, con problema y facturados). Más abajo: qué se vence pronto, tus gastos por categoría, los negocios donde más gastas y los últimos 6 meses. Tocas una cifra o una barra y ves esos gastos en tu lista. Cada gráfico se puede ver también como tabla.',
+            en: 'When you open Invoices you now see, at the top, a ring with what is already invoiced, how much is left to invoice and four figures you can tap (to request, overdue, with a problem and invoiced). Further down: what expires soon, your expenses by category, the merchants where you spend the most and the last 6 months. Tap a figure or a bar and you see those expenses in your list. Every chart can also be viewed as a table.',
+        },
+        benefits: {
+            es: ['Sabes cómo vas sin recorrer toda la lista.', 'Lo vencido se ve con icono y palabra, no solo con color.', 'Cambias entre este mes, 3 meses y el año.', 'Funciona con texto grande, en modo oscuro y en inglés.'],
+            en: ['You know how you are doing without going through the whole list.', 'What is overdue shows with an icon and a word, not just a color.', 'You switch between this month, 3 months and the year.', 'It works with large text, in dark mode and in English.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

@@ -385,6 +385,9 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     // ---- «Negocios»: los lugares de compra y cómo pedir su factura (endInvoicesBizRoutes.js) ----
     require('./endInvoicesBizRoutes')(app, { iv, inv, mid, midWrite, bad, idOf, personId, todayFor, expenseBody });
 
+    // ---- gráficos de inicio (endInvoicesChartsRoutes.js; solo lectura) ----
+    require('./endInvoicesChartsRoutes')(app, { inv, mid, personId, todayFor });
+
     // ---- «Mi RFC» (2026-12-22): marcar o quitar el RFC propio (endInvoicesSelfRoutes.js) ----
     require('./endInvoicesSelfRoutes')(app, { inv, midWrite, bad, idOf, personId, entityBody, logAct });
 

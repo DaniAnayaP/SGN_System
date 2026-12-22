@@ -94,13 +94,13 @@ const TXT = {
 window.MiInvBiz = function MiInvBiz(X) {
     const { H, I, T, esc } = X; const S = H.S;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const B = { list: null, loading: false, error: '', q: '', shown: LIST_STEP, detail: null, add: null, edit: null, win: null, rmId: null, seq: 0 };
+    const B = { list: null, loading: false, error: '', q: '', shown: LIST_STEP, detail: null, add: null, edit: null, win: null, rmId: null, seq: 0, from: '' }; // from = 'main': se llegó desde los gráficos del inicio de Facturas (el «‹» regresa ahí)
     const PAGES = ['biz', 'bizd', 'biza'];
     const blankHow = (m) => ({ name: m ? m.name : '', web: m ? m.web : '', whatsapp: m ? m.whatsapp : '', email: m ? m.email : '', note: m ? m.note : '', error: '', busy: false });
     const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const waDigits = (d) => (/^\d{10}$/.test(d) ? `52${d}` : d); // 10 dígitos = número de México (+52); si no, tal cual
 
-    function reset() { B.list = null; B.loading = false; B.error = ''; B.q = ''; B.shown = LIST_STEP; B.detail = null; B.add = null; B.edit = null; B.win = null; B.rmId = null; B.seq += 1; }
+    function reset() { B.from = ''; B.list = null; B.loading = false; B.error = ''; B.q = ''; B.shown = LIST_STEP; B.detail = null; B.add = null; B.edit = null; B.win = null; B.rmId = null; B.seq += 1; }
     const owns = () => PAGES.includes(I.page);
     const typing = () => I.page === 'biza' || (I.page === 'bizd' && !!(B.edit || B.win));
     const failText = (e) => (e && e.code === 'OFFLINE' ? T('biz_offline') : X.err(e));
@@ -115,7 +115,7 @@ window.MiInvBiz = function MiInvBiz(X) {
         } finally { if (seq === B.seq) { B.loading = false; if (I.page === 'biz') H.render(); } }
     }
     function openList() {
-        I.page = 'biz'; I.backTo = ''; I.detail = null; I.form = null; I.up = null; B.detail = null; B.add = null; B.edit = null; B.win = null; B.shown = LIST_STEP;
+        B.from = ''; I.page = 'biz'; I.backTo = ''; I.detail = null; I.form = null; I.up = null; B.detail = null; B.add = null; B.edit = null; B.win = null; B.shown = LIST_STEP;
         H.render(); window.scrollTo(0, 0);
         return loadList();
     }
@@ -239,7 +239,7 @@ window.MiInvBiz = function MiInvBiz(X) {
         return `<section class="mi-card"><h2>${esc(T('biz_win_title'))}</h2>${own}<button type="button" class="mi-btn ghost block" data-act="inv-biz-win">${esc(T('biz_win_change'))}</button>${m.window ? `<button type="button" class="mi-btn ghost block" data-act="inv-biz-win-default">${esc(T('biz_win_default'))}</button>` : ''}</section>`;
     }
     function detailView() {
-        const d = B.detail; const back = X.head('inv-biz-back', T('biz_title'));
+        const d = B.detail; const back = X.head('inv-biz-back', B.from === 'main' ? T('i_title') : T('biz_title'));
         if (!d || d.loading) return `<main class="mi-main">${back}<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div></main>`;
         if (d.error || !d.data) return `<main class="mi-main">${back}<p class="mi-err" role="alert">${esc(d.error || T('biz_gone'))}</p></main>`;
         const m = d.data.merchant; const pills = pillsOf(m);
@@ -305,7 +305,7 @@ window.MiInvBiz = function MiInvBiz(X) {
         switch (act) {
             case 'inv-biz': await openList(); break;
             case 'inv-biz-open': await openDetail(el.dataset.key); break;
-            case 'inv-biz-back': await openList(); break;
+            case 'inv-biz-back': if (B.from === 'main') { B.from = ''; B.detail = null; I.page = 'main'; H.render(); window.scrollTo(0, 0); } else await openList(); break;
             case 'inv-biz-add': openAdd(); break;
             case 'inv-biz-more': B.shown += LIST_STEP; H.render(); break;
             case 'inv-biz-edit': if (B.detail && B.detail.data) { B.edit = blankHow(B.detail.data.merchant); H.render(); } break;
@@ -347,6 +347,8 @@ window.MiInvBiz = function MiInvBiz(X) {
         if (el.dataset.iff === 'bz.win.mode') H.render(); // según el plazo cambia el campo de días
         return true;
     }
-    return { owns, typing, view, modal, click, submit, input, change, reset, reopen, openList };
+    // Los gráficos del inicio (mi-inv-charts.js) abren el detalle de un negocio por su clave: el «‹» regresa al inicio de Facturas
+    const openFrom = (key, from) => { B.from = from || ''; return openDetail(key); };
+    return { owns, typing, view, modal, click, submit, input, change, reset, reopen, openList, openDetail: openFrom };
 };
 })();

@@ -489,6 +489,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     extras = require('./endInvoicesRulesDb')(db, { getEntity, getTz, getLimits, todayOf, nowIso, pid, seal, unseal, blind });
     // PIEZA 3 (pedir la factura por correo al comercio, APAGADO por omisión): sus tablas, la cola de salida y el consentimiento viven en endInvoicesMailDb.js
     mailX = require('./endInvoicesMailDb')(db, { getEntity, getExpense, act, addEvent, getTz, todayOf, pid, seal, unseal, readSetting, writeSetting });
+    // GRÁFICOS DE INICIO (2026-12-22, solo lectura, sin tablas): la lectura única que dibuja el inicio de Facturas vive en endInvoicesChartsDb.js
+    const chartsX = require('./endInvoicesChartsDb')(db, { pid, unseal });
     // EL REGISTRO DE LA CONSTANCIA (2026-12-22): versiones con todos sus datos y su archivo, CIFRADOS, y el archivo que espera a que se guarde la razón social. Sus tablas se crean aquí, antes del cifrado de arranque.
     csfX = require('./endInvoicesCsfDb')(db, { fc, AAD, blind, nowIso, pid });
     // Crear o actualizar la razón social y guardar la versión de su constancia en UNA transacción (o ambas o ninguna)
@@ -515,6 +517,6 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         listEvents, attachInvoice, setPdf, removePdf, removeInvoice, getFile, storageUsed, listExpenses, summary, dataCounts, allExpenses, allFiles, aggregate, deleteAll,
         cryptoState: fc.state, cryptoReady: fc.ready, cryptoStatus: crypt.status,
         createEntityWithConstancia, updateEntityWithConstancia,
-        ...extras, ...mailX, ...csfX, ...bizX, ...selfX,
+        ...extras, ...mailX, ...csfX, ...bizX, ...chartsX, ...selfX,
     };
 };
