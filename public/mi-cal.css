@@ -260,3 +260,58 @@ div.cl-blk { cursor: default; }
 .cl-slots { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .cl-slot { flex: 0 0 var(--hp); cursor: pointer; }
 @media (hover: hover) { .cl-slot:hover { background: color-mix(in srgb, var(--mi-primary) 9%, transparent); } }
+
+/* ===== Calendario más profundo (2026-12-22): detalle al tocar, año con intensidad, marcas de «lo que pasó» en las horas ===== */
+.cl-vd { margin: -.2rem 0 0; font-size: .8rem; line-height: 1.3; }
+/* Año: cada mes es un cuadro; su nombre (con el total de cosas) abre el mes y, en pantallas anchas, el número de cada día abre ese día */
+.cl-ym { position: relative; cursor: default; }
+.cl-ymh { display: flex; align-items: center; justify-content: space-between; gap: .3rem; min-width: 0; min-height: 1.4rem; padding: 0; border: 0; background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.cl-ymh::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.cl-ymh:focus-visible { outline: none; }
+.cl-ymh:focus-visible::after { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.cl-ymn { display: inline-flex; align-items: center; gap: .15rem; flex: 0 0 auto; font-size: .7rem; font-weight: 800; color: var(--mi-muted); font-variant-numeric: tabular-nums; }
+.cl-ymn.has { color: var(--mi-text); }
+.cl-ymn svg { width: .55rem; height: .55rem; color: var(--mi-primary); }
+.cl-md { pointer-events: none; }
+.cl-md.l1 { background: color-mix(in srgb, var(--mi-primary) 18%, transparent); color: var(--mi-text); }
+.cl-md.l2 { background: color-mix(in srgb, var(--mi-primary) 36%, transparent); color: var(--mi-text); font-weight: 800; }
+.cl-md.l3 { background: color-mix(in srgb, var(--mi-primary) 60%, transparent); color: var(--mi-text); font-weight: 800; }
+.cl-md.l4 { background: var(--mi-primary); color: var(--mi-ink); font-weight: 800; box-shadow: 0 0 0 1px var(--mi-card), 0 0 0 2px var(--mi-primary); }
+.cl-md.today { box-shadow: 0 0 0 1.5px var(--mi-text); font-weight: 800; text-decoration: underline; }
+.cl-md.l4.today { background: var(--mi-primary); color: var(--mi-ink); }
+@media (min-width: 40rem) { .cl-md[data-day] { position: relative; z-index: 1; pointer-events: auto; cursor: pointer; } .cl-md[data-day]:hover { outline: 2px solid var(--mi-primary); } }
+.cl-yl { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin-top: .7rem; font-size: .78rem; color: var(--mi-muted); }
+.cl-yl-i { display: inline-flex; align-items: center; gap: .3rem; }
+.cl-yl-i .cl-md { width: 1.15rem; flex: 0 0 auto; }
+.cl-yl-i b { color: var(--mi-text); font-variant-numeric: tabular-nums; }
+/* «Lo que pasó» en las horas: un aro chiquito en su hora, pegado al borde derecho de su día */
+.cl-mk { position: absolute; z-index: 1; width: .7rem; height: .7rem; margin: 0; padding: 0; border: 2px solid var(--cc, var(--mi-muted)); border-radius: 50%; background: var(--mi-card); cursor: pointer; }
+.cl-mk::before { content: ""; position: absolute; inset: -.55rem; }
+.cl-mk:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+/* La hoja de detalle */
+.cl-detail .cl-qbody { gap: .7rem; }
+.cl-d-svc { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; font-size: .78rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--mi-muted); }
+.cl-d-svc svg { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; color: var(--cc, var(--mi-primary)); }
+.cl-d-svc em { font-style: normal; text-transform: none; letter-spacing: 0; padding: .05rem .55rem; border-radius: 999px; background: var(--mi-soft); color: var(--mi-text); }
+.cl-d-t { margin: 0; padding-left: .6rem; border-left: .3rem solid var(--cc, var(--mi-primary)); font-size: 1.25rem; line-height: 1.2; overflow-wrap: anywhere; }
+.cl-d-t:focus-visible { outline: none; }
+.cl-d-facts { margin: 0; display: grid; }
+.cl-dr { display: grid; grid-template-columns: minmax(5rem, 6.5rem) minmax(0, 1fr); gap: .5rem; padding: .55rem 0; border-bottom: 1px solid var(--mi-line); }
+.cl-dr:last-child { border-bottom: 0; }
+.cl-dr dt { padding-top: .15rem; font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--mi-muted); }
+.cl-dr dd { margin: 0; font-size: .98rem; font-weight: 600; overflow-wrap: anywhere; }
+.cl-dr .nt-tag { margin-left: 0; }
+.cl-dr .nt-tag.late { border-color: var(--mi-bad); color: var(--mi-bad); }
+.cl-pre { display: block; white-space: pre-wrap; font-weight: 500; }
+.cl-story { margin: 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
+.cl-story li { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr) auto; align-items: start; gap: .5rem; font-size: .92rem; }
+.cl-story li i { display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; color: var(--mi-ok); }
+.cl-story li i svg { width: 1rem; height: 1rem; }
+.cl-story li span { overflow-wrap: anywhere; }
+.cl-story time { font-size: .78rem; color: var(--mi-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.cl-steps li:not(.done) i { color: var(--mi-muted); }
+.cl-steps li.done span { color: var(--mi-muted); }
+.cl-d-note { margin: 0; font-size: .8rem; }
+.cl-d-rel .cl-row { padding-block: .45rem; }
+.cl-d-foot { grid-template-columns: minmax(0, 1fr); }
+.cl-row:focus-visible, .cl-more:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
