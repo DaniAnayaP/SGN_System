@@ -544,6 +544,31 @@
                 <button type="button" class="btn btn-secondary" id="iv-qr-dir-add" data-help-key="inv_qr_dir_add" data-i18n="admin.invQrDirAdd" disabled>Add a business</button>
                 <div class="iv-dir-box" id="iv-qr-dir-box"></div>
             </div>
+            <div class="lg-fin" id="iv-portal" data-help-key="inv_portal">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invPortalTitle">Guided portals (step-by-step guide to the business’s portal)</strong>
+                    <span class="lg-fin-state" id="iv-portal-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.invPortalText">When the business has its own invoicing portal, the person sees in their app the steps, the business’s page and their tax data ready to copy. SGN only guides. Closed by default.</p>
+                    <p class="admin-hint" id="iv-portal-counts" hidden></p>
+                </div>
+            </div>
+            <div class="lg-fin" id="iv-portal-global" data-help-key="inv_portal_global">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invPortalGlobalTitle">Guided portals (everyone)</strong>
+                    <span class="lg-fin-state" id="iv-portal-global-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.invPortalGlobalText">The general switch. Closed (the way it starts), people see the card turned off. It does not open without the Invoices encryption key.</p>
+                    <p class="admin-hint" id="iv-portal-global-locked" data-i18n="admin.invPortalGlobalLocked" hidden>You do not have the “Open or close portal guides” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="iv-portal-global-btn" data-help-key="inv_portal_global_btn" disabled></button>
+            </div>
+            <div class="lg-fin" id="iv-portal-guides" data-help-key="inv_portal_guides">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invPortalGuidesTitle">Portal guides</strong>
+                    <p class="admin-hint" data-i18n="admin.invPortalGuidesText">Each business in the directory can have a guide reviewed by SGN.</p>
+                    <p class="admin-hint" id="iv-portal-guides-locked" data-i18n="admin.invPortalGuidesLocked" hidden>You do not have the “Review the portal guides of businesses” button in your access tree.</p>
+                </div>
+                <div class="iv-dir-box" id="iv-portal-box"></div>
+            </div>
         </section>
     </main>
 

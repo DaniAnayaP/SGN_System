@@ -265,7 +265,7 @@ window.SAAS_ADMIN_CATALOG = [
                 apartados: [
                     tablaApartado('tabla',
                         ['Mes', 'Personas', 'Razones sociales', 'Gastos', 'Por pedir', 'Vencidos', 'Facturados', 'Con problema', 'Sin factura', 'Archivos', 'Tamaño (MB)'],
-                        ['Abrir o cerrar Facturas para personas', 'Cambiar los topes de Facturas', 'Abrir o cerrar el correo de Mi cartera', 'Abrir o cerrar el correo de Facturas', 'Cambiar los topes del correo de Facturas', 'Abrir o cerrar el WhatsApp de Mi cartera', 'Abrir o cerrar el WhatsApp de Facturas', 'Cambiar los topes del WhatsApp de Facturas', 'Abrir o cerrar Facturas del equipo', 'Abrir o cerrar Facturas de tickets (comercios con SGN)', 'Revisar el directorio de comercios']),
+                        ['Abrir o cerrar Facturas para personas', 'Cambiar los topes de Facturas', 'Abrir o cerrar el correo de Mi cartera', 'Abrir o cerrar el correo de Facturas', 'Cambiar los topes del correo de Facturas', 'Abrir o cerrar el WhatsApp de Mi cartera', 'Abrir o cerrar el WhatsApp de Facturas', 'Cambiar los topes del WhatsApp de Facturas', 'Abrir o cerrar Facturas del equipo', 'Abrir o cerrar Facturas de tickets (comercios con SGN)', 'Revisar el directorio de comercios', 'Abrir o cerrar las guías de portales', 'Revisar las guías de portales de los comercios']),
                 ],
             },
             {

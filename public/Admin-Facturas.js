@@ -22,7 +22,7 @@ const t = (key, params) => {
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX');
-const state = { enabled: false, can: {}, limits: {}, total: {}, months: [], crypto: null, mail: null, wa: null, team: null, qr: null, dir: [], loaded: false };
+const state = { enabled: false, can: {}, limits: {}, total: {}, months: [], crypto: null, mail: null, wa: null, team: null, qr: null, dir: [], portal: null, portalItems: [], loaded: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -72,7 +72,7 @@ const noLeafTitle = () => t('admin.invNoLeaf');
 async function load() {
     try {
         const out = await call('GET', API);
-        state.enabled = !!out.enabled; state.can = out.can || {}; state.limits = out.limits || {}; state.total = out.total || {}; state.months = out.months || []; state.crypto = out.crypto || null; state.mail = out.mail || null; state.wa = out.wa || null; state.team = out.team || null; state.qr = out.qr || null; state.loaded = true;
+        state.enabled = !!out.enabled; state.can = out.can || {}; state.limits = out.limits || {}; state.total = out.total || {}; state.months = out.months || []; state.crypto = out.crypto || null; state.mail = out.mail || null; state.wa = out.wa || null; state.team = out.team || null; state.qr = out.qr || null; state.portal = out.portal || null; state.loaded = true;
         showError('');
     } catch (err) {
         showError(explain(err));
@@ -466,6 +466,7 @@ async function dirCall(method, path, body, doneKey) {
         const out = await call(method, `${API}/qr/directory${path}`, body);
         state.dir = out.items || state.dir; state.qr = out.qr || state.qr;
         showError(''); renderQr();
+        await loadPortal(); renderPortal();
         if (doneKey) Dashboard.showToast(t(doneKey), 'success');
         return true;
     } catch (err) { showError(explain(err)); return false; }
@@ -506,8 +507,144 @@ function dirForm(it) {
             const out = await call(it ? 'PUT' : 'POST', `${API}/qr/directory${it ? `/${it.id}` : ''}`, body);
             state.dir = out.items || state.dir; state.qr = out.qr || state.qr;
             modal.close(); showError(''); renderQr();
+            await loadPortal(); renderPortal();
             Dashboard.showToast(t(it ? 'admin.invQrDirSaved' : 'admin.invQrDirAdded'), 'success');
         } catch (err) { errorEl.textContent = explain(err); errorEl.hidden = false; modal.$('#iv-qd-save').disabled = false; }
+    });
+}
+// ---- pieza 7: Portales guiados: el interruptor global y la guía revisada de cada comercio del directorio (texto público de SGN; nada de personas) ----
+function renderPortal() {
+    const m = state.portal;
+    const set = (id, text) => { const el = $(id); if (!el) return; el.textContent = text || ''; el.hidden = !text; };
+    if (!m) { set('iv-portal-counts', ''); return; }
+    const on = !!m.globalOn;
+    const badge = $('iv-portal-state'); badge.textContent = t(on ? 'admin.invOpen' : 'admin.invClosed'); badge.classList.toggle('on', on);
+    const gBadge = $('iv-portal-global-state'); gBadge.textContent = t(on ? 'admin.invOpen' : 'admin.invClosed'); gBadge.classList.toggle('on', on);
+    const c = m.counts || {}; const g = c.guides || {}; const r = c.reports || {};
+    set('iv-portal-counts', t('admin.invPortalCounts', { published: g.published || 0, draft: g.draft || 0, hidden: g.hidden || 0, link: r.link || 0, steps: r.steps || 0 }));
+    const btn = $('iv-portal-global-btn');
+    btn.textContent = t(on ? 'admin.invPortalGlobalClose' : 'admin.invPortalGlobalOpen');
+    const allowed = !!(state.can && state.can.portalGlobal);
+    btn.disabled = !allowed || (!on && !(state.crypto && state.crypto.ready));
+    btn.title = !allowed ? noLeafTitle() : (!on && !(state.crypto && state.crypto.ready) ? t('admin.invTeamNoKeyTip') : '');
+    $('iv-portal-global-locked').hidden = allowed;
+    renderPortalList();
+}
+async function togglePortalSwitch() {
+    const m = state.portal; if (!m) return;
+    const opening = !m.globalOn;
+    const ok = await confirmBox(t(opening ? 'admin.invPortalConfirmOpenTitle' : 'admin.invPortalConfirmCloseTitle'), t(opening ? 'admin.invPortalConfirmOpenText' : 'admin.invPortalConfirmCloseText'), t(opening ? 'admin.invPortalGlobalOpen' : 'admin.invPortalGlobalClose'));
+    if (!ok) return;
+    try {
+        const out = await call('PUT', `${API}/portal/switch`, { enabled: opening });
+        state.portal = out.portal || state.portal;
+        showError('');
+        renderPortal();
+        Dashboard.showToast(t(opening ? 'admin.invPortalOpened' : 'admin.invPortalClosedToast'), 'success');
+    } catch (err) { showError(explain(err)); await load(); renderPortal(); }
+}
+async function loadPortal() {
+    try { const out = await call('GET', `${API}/portal/guides`); state.portalItems = out.items || []; state.portal = out.portal || state.portal; } catch (err) { state.portalItems = []; }
+}
+function renderPortalList() {
+    const allowed = !!(state.can && state.can.portalGuides);
+    $('iv-portal-guides-locked').hidden = allowed;
+    const box = $('iv-portal-box'); box.textContent = '';
+    if (!state.portalItems.length) { const p = document.createElement('p'); p.className = 'admin-hint'; p.textContent = t('admin.invPortalEmpty'); box.appendChild(p); return; }
+    const list = document.createElement('ul'); list.className = 'iv-dir-list';
+    state.portalItems.forEach((it) => {
+        const g = it.guide; const li = document.createElement('li'); li.className = `iv-dir-item iv-dir-${it.dirStatus}`;
+        const text = document.createElement('div'); text.className = 'iv-dir-text';
+        const name = document.createElement('strong'); name.textContent = it.name;
+        const badge = document.createElement('span'); badge.className = `lg-fin-state${g && g.status === 'published' ? ' on' : ''}`; badge.textContent = t(`admin.invPortalSt_${g ? g.status : 'none'}`);
+        text.append(name, document.createTextNode(' '), badge);
+        const notes = [];
+        if (it.dirStatus !== 'listed') notes.push(t(`admin.invPortalDirSt_${it.dirStatus}`));
+        if (!it.url) notes.push(t('admin.invPortalNoUrl'));
+        if (g) { notes.push(t('admin.invPortalStepsN', { n: g.steps.length })); if (g.reviewedOn) notes.push(t('admin.invPortalReviewed', { date: g.reviewedOn })); if (g.stale) notes.push(t('admin.invPortalStale')); if (g.urlChanged) notes.push(t('admin.invPortalUrlChanged')); }
+        if (it.reports.link || it.reports.steps) notes.push(t('admin.invPortalReports', { link: it.reports.link, steps: it.reports.steps }));
+        if (notes.length) { const hint = document.createElement('span'); hint.className = 'admin-hint'; hint.textContent = ` ${notes.join(' · ')}`; text.appendChild(hint); }
+        if (it.url) { const a = document.createElement('a'); a.href = it.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = it.url; a.className = 'iv-dir-url'; text.appendChild(a); }
+        const actions = document.createElement('div'); actions.className = 'iv-dir-actions';
+        const mk = (key, helpKey, onClick, danger) => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = `btn btn-secondary${danger ? ' btn-danger' : ''}`; b.textContent = t(key); b.setAttribute('data-help-key', helpKey);
+            if (!allowed) { b.disabled = true; b.title = noLeafTitle(); }
+            b.addEventListener('click', onClick); return b;
+        };
+        actions.appendChild(mk('admin.invPortalGuide', 'inv_portal_guide', () => portalForm(it)));
+        if (g) {
+            actions.appendChild(g.status === 'published' ? mk('admin.invPortalHide', 'inv_portal_hide', () => portalStatus(it, 'hidden')) : mk('admin.invPortalPublish', 'inv_portal_publish', () => portalStatus(it, 'published')));
+            actions.appendChild(mk('admin.invPortalRemove', 'inv_portal_remove', () => portalRemove(it), true));
+        }
+        li.append(text, actions); list.appendChild(li);
+    });
+    box.appendChild(list);
+}
+async function portalCall(method, path, body, doneKey) {
+    try {
+        const out = await call(method, `${API}/portal/guides${path}`, body);
+        state.portalItems = out.items || state.portalItems; state.portal = out.portal || state.portal;
+        showError(''); renderPortal();
+        if (doneKey) Dashboard.showToast(t(doneKey), 'success');
+        return true;
+    } catch (err) { showError(explain(err)); return false; }
+}
+const portalStatus = (it, status) => portalCall('PUT', `/${it.dirId}`, { status }, status === 'published' ? 'admin.invPortalPublished' : 'admin.invPortalHidden');
+async function portalRemove(it) {
+    const ok = await confirmBox(t('admin.invPortalRemoveTitle', { name: it.name }), t('admin.invPortalRemoveText'), t('admin.invPortalRemove'));
+    if (ok) await portalCall('DELETE', `/${it.dirId}`, undefined, 'admin.invPortalRemoved');
+}
+// La guía de un comercio: pasos (de una lista, con nota corta opcional), datos que pide el portal, estado y fecha de revisión
+function portalForm(it) {
+    const cat = state.portal || {}; const kinds = cat.stepKinds || []; const needKeys = cat.needKeys || []; const g = it.guide;
+    const steps = (g && g.steps.length ? g.steps : (cat.defaultSteps || []).map((k) => ({ kind: k, note: '' }))).map((s) => ({ kind: s.kind, note: s.note || '' }));
+    const needs = new Set(g && g.needs.length ? g.needs : cat.defaultNeeds || []);
+    const modal = makeModal(`<h3>${esc(t('admin.invPortalFormTitle', { name: it.name }))}</h3>
+        <p class="admin-hint">${esc(t('admin.invPortalFormHint'))}</p>
+        <label for="iv-pg-rev">${esc(t('admin.invPortalFReviewed'))}</label>
+        <input type="date" id="iv-pg-rev" value="${esc(g ? g.reviewedOn : '')}">
+        <label for="iv-pg-st">${esc(t('admin.invPortalFStatus'))}</label>
+        <select id="iv-pg-st"><option value="draft">${esc(t('admin.invPortalSt_draft'))}</option><option value="published">${esc(t('admin.invPortalSt_published'))}</option><option value="hidden">${esc(t('admin.invPortalSt_hidden'))}</option></select>
+        <fieldset class="iv-pg-needs"><legend>${esc(t('admin.invPortalFNeeds'))}</legend>${needKeys.map((k) => `<label class="iv-pg-need"><input type="checkbox" data-need="${esc(k)}"${needs.has(k) ? ' checked' : ''}> ${esc(t(`admin.invPortalNeed_${k}`))}</label>`).join('')}</fieldset>
+        <label>${esc(t('admin.invPortalFSteps'))}</label>
+        <div id="iv-pg-steps" class="iv-pg-steps"></div>
+        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="iv-pg-add">${esc(t('admin.invPortalStepAdd'))}</button><button type="button" class="btn btn-secondary" id="iv-pg-default">${esc(t('admin.invPortalStepsDefault'))}</button></div>
+        <div id="iv-pg-error" class="admin-error" role="alert" hidden></div>
+        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="iv-pg-cancel">${esc(t('admin.invCancel'))}</button><button type="button" class="btn" id="iv-pg-save">${esc(t('admin.invSave'))}</button></div>`);
+    modal.$('#iv-pg-st').value = g ? g.status : 'draft';
+    const box = modal.$('#iv-pg-steps');
+    const paint = () => {
+        box.textContent = '';
+        steps.forEach((s, i) => {
+            const row = document.createElement('div'); row.className = 'iv-pg-step';
+            const sel = document.createElement('select'); sel.setAttribute('aria-label', t('admin.invPortalFSteps'));
+            kinds.forEach((k) => { const o = document.createElement('option'); o.value = k; o.textContent = t(`admin.invPortalKind_${k}`); sel.appendChild(o); });
+            sel.value = s.kind; sel.addEventListener('change', () => { s.kind = sel.value; });
+            const note = document.createElement('input'); note.type = 'text'; note.maxLength = 160; note.autocomplete = 'off'; note.placeholder = t('admin.invPortalStepNote'); note.value = s.note; note.setAttribute('aria-label', t('admin.invPortalStepNote'));
+            note.addEventListener('input', () => { s.note = note.value; });
+            const btn = (key, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-secondary'; b.textContent = t(key); b.addEventListener('click', fn); return b; };
+            row.append(sel, note,
+                btn('admin.invPortalStepUp', () => { if (i > 0) { [steps[i - 1], steps[i]] = [steps[i], steps[i - 1]]; paint(); } }),
+                btn('admin.invPortalStepDown', () => { if (i < steps.length - 1) { [steps[i + 1], steps[i]] = [steps[i], steps[i + 1]]; paint(); } }),
+                btn('admin.invPortalStepDel', () => { steps.splice(i, 1); paint(); }));
+            box.appendChild(row);
+        });
+    };
+    paint();
+    modal.$('#iv-pg-add').addEventListener('click', () => { if (steps.length < ((cat.limits && cat.limits.stepsMax) || 12)) { steps.push({ kind: 'other', note: '' }); paint(); } });
+    modal.$('#iv-pg-default').addEventListener('click', () => { steps.splice(0, steps.length, ...(cat.defaultSteps || []).map((k) => ({ kind: k, note: '' }))); paint(); });
+    modal.$('#iv-pg-cancel').addEventListener('click', modal.close);
+    modal.$('#iv-pg-save').addEventListener('click', async () => {
+        const errorEl = modal.$('#iv-pg-error'); errorEl.hidden = true;
+        const chosen = needKeys.filter((k) => { const c = modal.$(`input[data-need="${k}"]`); return c && c.checked; });
+        const body = { steps: steps.map((s) => ({ kind: s.kind, note: s.note.trim() })), needs: chosen, status: modal.$('#iv-pg-st').value, reviewedOn: modal.$('#iv-pg-rev').value };
+        modal.$('#iv-pg-save').disabled = true;
+        try {
+            const out = await call('PUT', `${API}/portal/guides/${it.dirId}`, body);
+            state.portalItems = out.items || state.portalItems; state.portal = out.portal || state.portal;
+            modal.close(); showError(''); renderPortal();
+            Dashboard.showToast(t('admin.invPortalSaved'), 'success');
+        } catch (err) { errorEl.textContent = explain(err); errorEl.hidden = false; modal.$('#iv-pg-save').disabled = false; }
     });
 }
 function waCapsForm() {
@@ -546,6 +683,7 @@ function renderAll() {
     renderWa();
     renderTeam();
     renderQr();
+    renderPortal();
 }
 Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboard.saasTableChangesLoader(TABLE_KEY));
 
@@ -561,6 +699,7 @@ function wire() {
     $('iv-team-global-btn').addEventListener('click', toggleTeamSwitch);
     $('iv-qr-global-btn').addEventListener('click', toggleQrSwitch);
     $('iv-qr-dir-add').addEventListener('click', () => dirForm(null));
+    $('iv-portal-global-btn').addEventListener('click', togglePortalSwitch);
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
     document.addEventListener('dashboard:language-changed', () => { renderAll(); });
@@ -575,6 +714,7 @@ function wire() {
         const ok = await load();
         if (!ok) { renderAll(); return; }
         await loadDir();
+        await loadPortal();
         renderAll();
     } catch (err) {
         console.error('Facturas para personas failed to initialize:', err);
