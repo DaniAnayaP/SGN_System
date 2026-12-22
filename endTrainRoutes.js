@@ -49,7 +49,7 @@ module.exports = function registerEndTrainRoutes(app, deps) {
     // Lo que /me dice de este servicio: si se ve el mosaico (su prueba o su contrato, o ya tiene planes recibidos) y cuántas invitaciones esperan
     // + sus números (todas, pendientes, terminadas, calificación promedio) y el nombre y avance de SU objetivo: nunca el nombre de una actividad
     const biz = db.biz; // «De mi negocio» (pieza 4): la liga con la cuenta de empleado; endTrainBizDb.js
-    const meSummary = (person) => { const s = db.summaryOf(person.id); const o = open(person); const nb = biz ? biz.countLinks(person.id) : 0; return { visible: o || s.invites > 0 || s.active > 0 || s.plans > 0 || nb > 0, open: o, hasData: s.hasData || nb > 0, bizLinks: nb, invites: s.invites, active: s.active, plans: s.plans, certs: s.certs, all: s.all, pending: s.pending, done: s.done, avg: s.avg, goal: s.goal }; };
+    const meSummary = (person) => { const s = db.summaryOf(person.id); const o = open(person); const nb = biz ? biz.countLinks(person.id) : 0; return { visible: o || s.invites > 0 || s.active > 0 || s.plans > 0 || nb > 0, open: o, hasData: s.hasData || nb > 0, bizLinks: nb, invites: s.invites, active: s.active, plans: s.plans, certs: s.certs, all: s.all, pending: s.pending, done: s.done, avg: s.avg, goal: s.goal, upcoming: s.upcoming || [] }; };
 
     // Los archivos funcionan SOLO si el almacenamiento (R2) está configurado en el servidor (las 4 variables R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY y R2_BUCKET_NAME); si no, la pantalla dice «Próximamente»
     const filesOn = () => r2.isConfigured();

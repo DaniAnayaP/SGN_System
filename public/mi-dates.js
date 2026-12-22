@@ -85,7 +85,7 @@ const ART = {
 window.MiDates = function MiDates(H) {
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     const { S, T, esc, api, fail, toast, render } = H;
-    const fresh = () => ({ today: null, todayAt: 0, todayDay: '', todayLang: '', todayErr: false, loading: false, list: null, listErr: '', celeb: null, celebBack: null, phr: null, phrAt: 0, phrDay: '', phrLang: '', phrErr: false, phrBusy: false, cats: {} });
+    const fresh = () => ({ today: null, todayAt: 0, todayDay: '', todayLang: '', todayErr: false, loading: false, list: null, listErr: '', celeb: null, celebBack: null, phr: null, phrAt: 0, phrDay: '', phrLang: '', phrErr: false, phrBusy: false, cats: {}, up: null, upAt: 0, upDay: '', upLang: '', upErr: false, upBusy: false });
     let st = fresh();
 
     // ---------- fechas (todo en «AAAA-MM-DD»; se calcula con el calendario del celular, sin zonas horarias) ----------
@@ -178,6 +178,36 @@ window.MiDates = function MiDates(H) {
         st.listErr = '';
         try { const out = await api('GET', `/dates?${qs()}`); st.list = out; } catch (e) { if (fail(e, true)) return; st.listErr = e && e.code === 'OFFLINE' ? T('offline') : T('dt_e_load'); }
         if (S.tab === 'news' && !S.view && !S.modal) render();
+    }
+    // «Lo próximo» de Inicio (Daniel, 2026-12-22): las próximas fechas festivas y las propias, para mezclarlas con lo demás por día. Se piden aparte de Novedades (su lista `st.list` no se toca) y se recuerdan 10 minutos. Devuelve true si algo cambió (para repintar Inicio).
+    async function loadUp(force) {
+        const same = st.up && st.upDay === localDate() && st.upLang === H.lang();
+        if (st.upBusy || (!force && ((same && Date.now() - st.upAt < 10 * 60 * 1000) || (st.upErr && Date.now() - st.upAt < 60 * 1000)))) return false;
+        st.upBusy = true; const before = JSON.stringify(st.up);
+        try { st.up = await api('GET', `/dates?${qs()}`); st.upDay = localDate(); st.upLang = H.lang(); st.upErr = false; } catch (e) { if (fail(e, true)) { st.upBusy = false; return false; } st.upErr = true; }
+        st.upAt = Date.now(); st.upBusy = false;
+        return before !== JSON.stringify(st.up);
+    }
+    // Las fechas que vienen ya normalizadas: { date, source, ref, name, own, dayIndex, days, unit } (hoy: la celebración de hoy, la misma de la barra de arriba, y las demás que siguen en pie; luego las propias y las festivas que empiezan dentro de `maxDays`). Nada se pinta aquí: lo arma mi-home.js.
+    function homeRows(today, maxDays) {
+        const out = []; const lim = utc(today) + maxDays * 86400000;
+        const cur = currentToday();
+        if (cur) out.push({ date: today, source: cur.source, ref: String(cur.source === 'own' ? cur.id || '' : cur.key || ''), name: cur.name, own: cur.source === 'own', dayIndex: cur.days > 1 ? cur.dayIndex || 0 : 0, days: cur.days || 1, unit: cur.unit === 'night' ? 'night' : 'day' });
+        const up = st.up && st.upDay === localDate() ? st.up : null;
+        if (up) {
+            (up.own || []).forEach((r) => {
+                if (!r || !r.next || r.next < today || utc(r.next) > lim) return;
+                if (cur && cur.source === 'own' && Number(cur.id) === Number(r.id) && r.next === today) return;
+                out.push({ date: r.next, source: 'own', ref: String(r.id), name: r.name, own: true, dayIndex: 0, days: 1, unit: 'day' });
+            });
+            (up.festive || []).forEach((f) => {
+                if (!f || (cur && cur.source === f.source && String(cur.key) === String(f.key))) return;
+                const date = f.start > today ? f.start : (f.end >= today ? today : '');
+                if (!date || utc(date) > lim) return;
+                out.push({ date, source: f.source || 'auto', ref: String(f.key), name: f.name, own: false, dayIndex: 0, days: f.days || 1, unit: 'day', end: f.end });
+            });
+        }
+        return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.own === b.own ? 0 : a.own ? -1 : 1)));
     }
     async function loadCelebration(source, ref) {
         const cur = st.celeb;
@@ -413,6 +443,7 @@ window.MiDates = function MiDates(H) {
             if (S.tab === 'news' && !S.view) { loadList(); loadPromos(); if (hasUnseen()) { markSeen(); render(); } } // al abrir Novedades lo de hoy ya se vio: se apaga el puntito
         },
         prefetch: () => { loadToday(false); loadPhrases(false); },
+        homeLoad: (force) => { loadToday(false); return loadUp(force); }, homeRows, // «Lo próximo» de Inicio (mi-home.js): leer y entregar las fechas que vienen
         // Al cambiar de idioma los textos de las fechas y las frases se piden otra vez, pero lo que ya se tenía SE QUEDA mientras llega lo nuevo: antes se borraba y, si la persona estaba en Cuenta (o en otra pantalla
         // que no es de las vigiladas), la barra festiva perdía su frase y su destello hasta que cambiara de pestaña (Daniel, 2026-12-17: «cuando cambié de idioma se quitó lo de novedades en el encabezado»).
         langChanged: () => {
@@ -420,6 +451,7 @@ window.MiDates = function MiDates(H) {
             st.todayLang = ''; st.phrLang = ''; // «fresco» solo vale en el mismo idioma: así se vuelve a pedir
             if (S.view === 'celeb' && st.celeb) { const C = st.celeb; C.data = null; loadCelebration(C.source, C.ref); }
             loadToday(true, true); loadPhrases(true);
+            loadUp(true).then((changed) => { if (changed && S.tab === 'home' && !S.view && !S.modal) render(); });
             if (S.tab === 'news' && !S.view) loadList();
         },
         noticeText: (n) => T(n.kind === 'started' ? 'dt_n_started' : 'dt_n_remind', { name: (H.lang() === 'en' ? n.nameEn : n.nameEs) || n.nameEs || n.nameEn || '' }), // «Hoy empieza: …» (aviso de Novedades) o «Te lo recordamos: …» (lo que ella pidió)

@@ -22,6 +22,10 @@ const TXT = {
         c_year_aria: 'Los doce meses del año', c_year_days: '{n} días con algo', c_year_days1: '1 día con algo', c_year_none: 'sin nada', c_open_day: 'Abrir el día', c_week_aria: 'Los siete días de la semana', c_allday_lbl: 'todo el día', c_more_n: '+{n}', c_hours_aria: 'Horas del día',
         c_cmp_btn: 'Comparar días', c_cmp_title: 'Comparando {n} días', c_cmp_exit: 'Salir', c_cmp_add: '＋ Día', c_cmp_add_aria: 'Agregar un día para comparar', c_cmp_max: 'Máximo 5', c_cmp_rm: 'Quitar {day}', c_cmp_aria: 'Los días que estás comparando', c_cmp_hint: 'Elige de 2 a 5 días. Quita uno con su ✕ o agrega otro con «＋ Día», aunque sea de otra semana.',
         c_cnt: '{n} cosas', c_cnt1: '1 cosa', c_cnt0: 'nada', c_more_dots: 'y {n} más',
+        // Nuevo evento (2026-12-21): la hoja chiquita, la lista completa («Más detalles») y los atajos de Mes, Día y Semana
+        c_q_ph: '¿Qué vas a hacer?', c_q_when: '¿Cuándo?', c_q_time: '¿A qué hora?', c_q_dur: '¿Cuánto dura?', c_q_otherday: 'Otro día', c_q_othertime: 'Otra hora', c_q_allday: 'Todo el día', c_q_more: 'Más detalles', c_q_x: 'Cerrar sin guardar',
+        c_dur_30: '30 min', c_dur_60: '1 h', c_dur_120: '2 h', c_dur_aria: 'Duración: {d}', c_r_start: 'Empieza', c_r_end: 'Termina', c_r_endday: 'Hasta el día', c_r_sameday: 'Mismo día', c_r_notime: 'Sin hora', c_r_add: 'Agregar', c_r_notes: 'Notas', c_r_notes_ph: 'Agregar notas', c_r_clear: 'Quitar: {f}',
+        c_addday: 'Agregar a este día', c_slot_hint: 'Toca una hora vacía para agregar un evento.',
         c_day_empty: 'No hay nada este día.', c_new: 'Nuevo evento', c_sec_events: 'Tus eventos', c_sec_notes: 'De tus Notas', c_sec_done: 'Lo que terminaste', c_sec_act: 'Actividad · lo que pasó', c_act_nomoney: 'sin montos', c_act_all: 'Ver todo en Actividad', c_act_chip: 'Actividad · {n}', c_act_chip0: 'Actividad', c_act_types_aria: 'Tipos de actividad que se muestran', c_act_more: 'Más filtros…', c_layers_next: 'Lo que viene', c_layers_past: 'Lo que ya pasó', c_new_tag: 'NUEVO',
         c_all_day: 'Todo el día', c_multi: 'Del {a} al {b}', c_step_of: 'Paso de «{p}»', c_k_plan: 'Plan', c_k_event: 'Evento', c_k_note: 'Nota', c_k_list: 'Lista', c_k_step: 'Paso', c_k_done: 'Terminada', c_k_stepdone: 'Paso hecho', c_open_notes: 'Abrir Notas', c_edit: 'Editar este evento',
         c_agenda_title: 'Lista', c_next_h: 'Lo que viene', c_past_h: 'Lo que pasó', c_agenda_empty: 'No tienes nada en los próximos días. Toca «Nuevo evento» para agregar uno.', c_past_empty: 'No hay nada que mostrar en estos días.', c_more_days: 'Ver más días', c_more_past: 'Ver más atrás',
@@ -36,7 +40,7 @@ const TXT = {
         c_k_debt: 'Deuda · vence', c_k_loan_in: 'Te prestaron · vence', c_k_loan_out: 'Te deben · vence', c_k_invoice: 'Facturas · último día', c_k_loan_due: 'Préstamo con aliado', c_k_advance: 'Adelanto de quincena',
         c_t_invoice1: 'Pedir la factura de 1 compra', c_t_invoice: 'Pedir la factura de {n} compras', c_t_loan_due: 'Cuota {n} de {of}', c_t_advance: 'Día de pago: se descuenta tu adelanto', c_t_advance_done: 'Se descontó tu adelanto',
         c_cat_fin: 'Finanzas', c_cat_inv: 'Facturas', c_cat_adv: 'Adelantos', c_cat_loan: 'Préstamos', c_cat_opp: 'Inversiones', c_cat_space: 'Espacios', c_cat_learn: 'Aprender', c_cat_biz: 'Negocios', c_layer_on: 'Se muestra', c_layer_off: 'Oculta',
-        c_f_remind: 'Avisarme antes', c_remind_none: 'No avisar', c_remind_0: 'A la hora del evento', c_remind_10: '10 minutos antes', c_remind_60: '1 hora antes', c_remind_1440: '1 día antes', c_remind_allday: 'Como el evento no tiene hora, se cuenta desde las 9:00 de ese día.', c_rs_0: 'a la hora', c_rs_10: '10 min antes', c_rs_60: '1 h antes', c_rs_1440: '1 día antes', c_bell: 'Calendario', ac_n_calendar: 'Calendario', ac_n_calendar_h: 'Tus avisos «Avisarme antes»', n_cal_0: 'Tu evento «{title}» empieza ahora.', n_cal_today: 'Tu evento «{title}» es hoy.', n_cal_10: 'Tu evento «{title}» empieza en 10 minutos.', n_cal_60: 'Tu evento «{title}» empieza en 1 hora.', n_cal_1440: 'Tu evento «{title}» es mañana.', c_ev_new: 'Nuevo evento', c_ev_edit: 'Editar evento', c_f_title: 'Título', c_f_day: 'Día', c_f_endday: 'Hasta el día (opcional)', c_f_start: 'Hora de inicio', c_f_end: 'Hora de fin', c_f_place: 'Lugar', c_f_place_ph: 'Dónde será', c_f_body: 'Notas del evento', c_f_color: 'Color', c_f_clear: 'Quitar',
+        c_f_remind: 'Avisarme antes', c_remind_none: 'No avisar', c_remind_0: 'A la hora del evento', c_remind_10: '10 minutos antes', c_remind_60: '1 hora antes', c_remind_1440: '1 día antes', c_remind_allday: 'Como el evento no tiene hora, se cuenta desde las 9:00 de ese día.', c_rs_0: 'a la hora', c_rs_10: '10 min antes', c_rs_60: '1 h antes', c_rs_1440: '1 día antes', c_bell: 'Calendario', ac_n_calendar: 'Calendario', ac_n_calendar_h: 'Tus avisos «Avisarme antes»', n_cal_0: 'Tu evento «{title}» empieza ahora.', n_cal_today: 'Tu evento «{title}» es hoy.', n_cal_10: 'Tu evento «{title}» empieza en 10 minutos.', n_cal_60: 'Tu evento «{title}» empieza en 1 hora.', n_cal_1440: 'Tu evento «{title}» es mañana.', c_ev_new: 'Nuevo evento', c_ev_edit: 'Editar evento', c_f_title: 'Título', c_f_day: 'Día', c_f_endday: 'Hasta el día (opcional)', c_f_start: 'Hora de inicio', c_f_end: 'Hora de fin', c_f_place: 'Lugar', c_f_color: 'Color',
         c_save: 'Guardar', c_cancel: 'Cancelar', c_delete: 'Borrar evento', c_del_ask: '¿Borrar este evento? No se puede deshacer.', c_del_yes: 'Sí, borrar', c_saved: 'Evento guardado.', c_saved_off: 'Sin conexión: el evento quedó en este aparato y se enviará solo.', c_deleted: 'Evento borrado.',
         c_discard_ask: '¿Descartar lo que escribiste?', c_discard_yes: 'Sí, descartar', c_keep: 'Seguir escribiendo', c_saving: 'Guardando…',
         c_col_violet: 'Violeta', c_col_blue: 'Azul', c_col_green: 'Verde', c_col_gold: 'Dorado', c_col_red: 'Rojo', c_col_teal: 'Verde azulado', c_col_pink: 'Rosa', c_col_gray: 'Gris',
@@ -55,6 +59,9 @@ const TXT = {
         c_year_aria: 'The twelve months of the year', c_year_days: '{n} days with something', c_year_days1: '1 day with something', c_year_none: 'nothing', c_open_day: 'Open the day', c_week_aria: 'The seven days of the week', c_allday_lbl: 'all day', c_more_n: '+{n}', c_hours_aria: 'Hours of the day',
         c_cmp_btn: 'Compare days', c_cmp_title: 'Comparing {n} days', c_cmp_exit: 'Exit', c_cmp_add: '＋ Day', c_cmp_add_aria: 'Add a day to compare', c_cmp_max: 'Maximum 5', c_cmp_rm: 'Remove {day}', c_cmp_aria: 'The days you are comparing', c_cmp_hint: 'Pick 2 to 5 days. Remove one with its ✕ or add another with “＋ Day”, even from another week.',
         c_cnt: '{n} things', c_cnt1: '1 thing', c_cnt0: 'nothing', c_more_dots: 'and {n} more',
+        c_q_ph: 'What are you going to do?', c_q_when: 'When?', c_q_time: 'What time?', c_q_dur: 'How long?', c_q_otherday: 'Another day', c_q_othertime: 'Another time', c_q_allday: 'All day', c_q_more: 'More details', c_q_x: 'Close without saving',
+        c_dur_30: '30 min', c_dur_60: '1 h', c_dur_120: '2 h', c_dur_aria: 'Length: {d}', c_r_start: 'Starts', c_r_end: 'Ends', c_r_endday: 'Until day', c_r_sameday: 'Same day', c_r_notime: 'No time', c_r_add: 'Add', c_r_notes: 'Notes', c_r_notes_ph: 'Add notes', c_r_clear: 'Remove: {f}',
+        c_addday: 'Add to this day', c_slot_hint: 'Tap an empty hour to add an event.',
         c_day_empty: 'There is nothing on this day.', c_new: 'New event', c_sec_events: 'Your events', c_sec_notes: 'From your Notes', c_sec_done: 'What you finished', c_sec_act: 'Activity · what happened', c_act_nomoney: 'no amounts', c_act_all: 'See all in Activity', c_act_chip: 'Activity · {n}', c_act_chip0: 'Activity', c_act_types_aria: 'Kinds of activity shown', c_act_more: 'More filters…', c_layers_next: 'What is coming', c_layers_past: 'What already happened', c_new_tag: 'NEW',
         c_all_day: 'All day', c_multi: 'From {a} to {b}', c_step_of: 'Step of “{p}”', c_k_plan: 'Plan', c_k_event: 'Event', c_k_note: 'Note', c_k_list: 'List', c_k_step: 'Step', c_k_done: 'Finished', c_k_stepdone: 'Step done', c_open_notes: 'Open Notes', c_edit: 'Edit this event',
         c_agenda_title: 'List', c_next_h: 'Coming up', c_past_h: 'What happened', c_agenda_empty: 'You have nothing in the next few days. Tap “New event” to add one.', c_past_empty: 'There is nothing to show in these days.', c_more_days: 'See more days', c_more_past: 'See further back',
@@ -69,7 +76,7 @@ const TXT = {
         c_k_debt: 'Debt · due', c_k_loan_in: 'Borrowed · due', c_k_loan_out: 'Owed to you · due', c_k_invoice: 'Invoices · last day', c_k_loan_due: 'Loan with an ally', c_k_advance: 'Paycheck advance',
         c_t_invoice1: 'Ask for the invoice of 1 purchase', c_t_invoice: 'Ask for the invoice of {n} purchases', c_t_loan_due: 'Installment {n} of {of}', c_t_advance: 'Payday: your advance is deducted', c_t_advance_done: 'Your advance was deducted',
         c_cat_fin: 'Finance', c_cat_inv: 'Invoices', c_cat_adv: 'Advances', c_cat_loan: 'Loans', c_cat_opp: 'Investments', c_cat_space: 'Spaces', c_cat_learn: 'Learn', c_cat_biz: 'Businesses', c_layer_on: 'Shown', c_layer_off: 'Hidden',
-        c_f_remind: 'Remind me', c_remind_none: 'Do not remind', c_remind_0: 'At the time of the event', c_remind_10: '10 minutes before', c_remind_60: '1 hour before', c_remind_1440: '1 day before', c_remind_allday: 'Since the event has no time, it counts from 9:00 that day.', c_rs_0: 'at the time', c_rs_10: '10 min before', c_rs_60: '1 h before', c_rs_1440: '1 day before', c_bell: 'Calendar', ac_n_calendar: 'Calendar', ac_n_calendar_h: 'Your “Remind me” reminders', n_cal_0: 'Your event “{title}” starts now.', n_cal_today: 'Your event “{title}” is today.', n_cal_10: 'Your event “{title}” starts in 10 minutes.', n_cal_60: 'Your event “{title}” starts in 1 hour.', n_cal_1440: 'Your event “{title}” is tomorrow.', c_ev_new: 'New event', c_ev_edit: 'Edit event', c_f_title: 'Title', c_f_day: 'Day', c_f_endday: 'Until day (optional)', c_f_start: 'Start time', c_f_end: 'End time', c_f_place: 'Place', c_f_place_ph: 'Where it will be', c_f_body: 'Event notes', c_f_color: 'Color', c_f_clear: 'Remove',
+        c_f_remind: 'Remind me', c_remind_none: 'Do not remind', c_remind_0: 'At the time of the event', c_remind_10: '10 minutes before', c_remind_60: '1 hour before', c_remind_1440: '1 day before', c_remind_allday: 'Since the event has no time, it counts from 9:00 that day.', c_rs_0: 'at the time', c_rs_10: '10 min before', c_rs_60: '1 h before', c_rs_1440: '1 day before', c_bell: 'Calendar', ac_n_calendar: 'Calendar', ac_n_calendar_h: 'Your “Remind me” reminders', n_cal_0: 'Your event “{title}” starts now.', n_cal_today: 'Your event “{title}” is today.', n_cal_10: 'Your event “{title}” starts in 10 minutes.', n_cal_60: 'Your event “{title}” starts in 1 hour.', n_cal_1440: 'Your event “{title}” is tomorrow.', c_ev_new: 'New event', c_ev_edit: 'Edit event', c_f_title: 'Title', c_f_day: 'Day', c_f_endday: 'Until day (optional)', c_f_start: 'Start time', c_f_end: 'End time', c_f_place: 'Place', c_f_color: 'Color',
         c_save: 'Save', c_cancel: 'Cancel', c_delete: 'Delete event', c_del_ask: 'Delete this event? This cannot be undone.', c_del_yes: 'Yes, delete', c_saved: 'Event saved.', c_saved_off: 'No connection: the event is saved on this device and will be sent automatically.', c_deleted: 'Event deleted.',
         c_discard_ask: 'Discard what you wrote?', c_discard_yes: 'Yes, discard', c_keep: 'Keep writing', c_saving: 'Saving…',
         c_col_violet: 'Violet', c_col_blue: 'Blue', c_col_green: 'Green', c_col_gold: 'Gold', c_col_red: 'Red', c_col_teal: 'Teal', c_col_pink: 'Pink', c_col_gray: 'Gray',
@@ -102,7 +109,12 @@ const HELP = {
         m_cal_openday: 'Abre ese día en la vista Día: sus horas, lo de todo el día y lo que pasó.', m_cal_openday_e: 'Tocas el 24 de la semana para ver la cena con sus horas.', m_cal_cmp: 'Pone de 2 a 5 días lado a lado, con las mismas horas, para ver dónde te queda tiempo. Empieza con el día que ves y el siguiente.', m_cal_cmp_e: 'Comparas tu viernes con tu sábado.', m_cal_cmpexit: 'Sales de comparar y vuelves a ver un solo día.', m_cal_cmpexit_e: 'Ya decidiste qué día te conviene.', m_cal_cmprm: 'Quita este día de la comparación. Siempre quedan al menos 2.', m_cal_cmprm_e: 'Ya no quieres ver el miércoles.', m_cal_cmppick: 'Elige otro día para agregarlo a la comparación, aunque sea de otra semana. Máximo 5 días.', m_cal_cmppick_e: 'Agregas el sábado de la semana que entra.',
         m_cal_prev: 'Muestra el periodo anterior: el año, el mes, la semana o el día, según la vista que tengas.', m_cal_prev_e: 'Ver qué hiciste el mes pasado.', m_cal_next: 'Muestra el periodo siguiente: el año, el mes, la semana o el día, según la vista que tengas.', m_cal_next_e: 'Ver cómo viene la próxima semana.', m_cal_today: 'Te regresa a hoy, en la misma vista, y marca el día de hoy.', m_cal_today_e: 'Después de revisar otro mes.',
         m_cal_day: 'Marca este día y abajo salen sus cosas: tus eventos, lo de tus Notas y lo que ya terminaste.', m_cal_day_e: 'Tocas el 24 y ves la cena de Navidad.',
-        m_cal_new: 'Abre la hoja para escribir un evento propio: título, día, hora, lugar y color.', m_cal_new_e: 'Anotas la cena del viernes con su hora.', m_cal_ev: 'Abre este evento para cambiarlo o borrarlo.', m_cal_ev_e: 'La cena cambió de hora.', m_cal_notes: 'Abre el servicio Notas, donde vive eso que ves aquí.', m_cal_notes_e: 'Marcar un paso de tu plan como hecho.',
+        m_cal_new: 'Abre una hoja corta para agregar un evento propio: escribes el título y eliges el día y la hora con un toque. «Más detalles» abre lo demás.', m_cal_new_e: 'Anotas la cena del viernes con su hora.',
+        m_cal_qday: 'Elige el día del evento: hoy, mañana o pasado mañana. Para otra fecha usa «Otro día».', m_cal_qday_e: 'Tocas «Mañana» para la cena de mañana.', m_cal_pday: 'Abre el calendario de tu teléfono para elegir cualquier fecha.', m_cal_pday_e: 'Eliges el 15 del mes que entra.',
+        m_cal_qtime: 'Elige si el evento dura todo el día o empieza a una hora. La hora que se ve es una sugerencia: tócala para usarla o cambia con «Otra hora».', m_cal_qtime_e: 'Tocas «8:00 p. m.» para la cena.', m_cal_pstart: 'Abre el reloj de tu teléfono para elegir la hora de inicio. La hora de fin se pone una hora después y la puedes cambiar.', m_cal_pstart_e: 'Eliges las 7:30 p. m.',
+        m_cal_qdur: 'Elige cuánto dura el evento: 30 minutos, 1 hora o 2 horas. Pone la hora de fin por ti.', m_cal_qdur_e: 'Una junta de 2 horas.', m_cal_moredet: 'Abre la lista completa del evento: hora de fin, hasta qué día, lugar, notas, color y aviso. Lo que ya escribiste se queda.', m_cal_moredet_e: 'Para agregar el lugar de la cena.',
+        m_cal_pend: 'Abre el reloj de tu teléfono para elegir la hora en que termina. Con la flecha de al lado la quitas.', m_cal_pend_e: 'La cena termina a las 10:00 p. m.', m_cal_pendday: 'Elige hasta qué día dura el evento, si dura varios días. Si no eliges nada, es solo ese día.', m_cal_pendday_e: 'Un viaje del 10 al 12.',
+        m_cal_allday: 'Enciéndelo si el evento no tiene hora y dura todo el día. Apagado, eliges a qué hora empieza.', m_cal_allday_e: 'Un cumpleaños o un día de descanso.', m_cal_addday: 'Abre la hoja corta para agregar un evento en el día que estás viendo.', m_cal_addday_e: 'Estás viendo el 24 y agregas la cena.', m_cal_slot: 'Toca una hora vacía y se abre la hoja para agregar un evento ese día a esa hora.', m_cal_slot_e: 'Tocas las 4 p. m. del martes.', m_cal_ev: 'Abre este evento para cambiarlo o borrarlo.', m_cal_ev_e: 'La cena cambió de hora.', m_cal_notes: 'Abre el servicio Notas, donde vive eso que ves aquí.', m_cal_notes_e: 'Marcar un paso de tu plan como hecho.',
         m_cal_mode: 'Cambia entre lo que viene y lo que ya pasó.', m_cal_mode_e: 'Para ver lo que terminaste esta semana.', m_cal_more: 'Muestra más días en la lista.', m_cal_more_e: 'Cuando quieres ver más allá de dos semanas.',
         m_cal_layer: 'Enciende o apaga lo que se junta en tu calendario. Apagarla solo la oculta aquí: no borra nada.', m_cal_layer_e: 'Ocultas las Notas para ver solo tus eventos.', m_cal_filter: 'Muestra solo lo que tiene aviso («Avisarme antes») o lo que te lleva a otro servicio al tocarlo. «Todo» lo muestra todo. No borra nada: solo oculta aquí.', m_cal_filter_e: 'Tocas «Con aviso» y ves solo los eventos que te van a avisar.', m_cal_retry: 'Vuelve a intentar cargar el calendario.', m_cal_retry_e: 'Cuando se cortó la señal.',
         m_cal_remind: 'Elige cuánto antes quieres que Umbral te avise de este evento: a la hora, 10 minutos, 1 hora o 1 día antes. El aviso llega a tu campana y, si activaste los avisos del teléfono, también a tu celular.', m_cal_remind_e: 'Por ejemplo: «10 minutos antes» te avisa a las 9:50 si tu evento es a las 10:00.',
@@ -110,7 +122,7 @@ const HELP = {
         m_cal_cancel: 'Sales sin guardar. Si escribiste algo, te pregunta antes.', m_cal_cancel_e: 'Te arrepentiste del evento.', m_cal_delask: 'Borra este evento. Pide confirmación y no se puede deshacer.', m_cal_delask_e: 'Un evento que se canceló.',
         m_cal_download: 'Descarga tus eventos del Calendario en un archivo de texto.', m_cal_download_e: 'Para guardar una copia.', m_cal_datadel: 'Borra todos tus eventos del Calendario. Pide tu PIN y no se puede deshacer. Tus notas no se tocan.', m_cal_datadel_e: 'Empezar de cero.',
         m_cal_queue: 'Tira los cambios que están guardados en este aparato y todavía no se han enviado.', m_cal_queue_e: 'Escribiste un evento sin internet y ya no lo quieres.', m_cal_failed: 'Quita el aviso de lo que el servidor no aceptó.', m_cal_failed_e: 'Un evento que ya no cabía.',
-        m_cal_del_do: 'Confirma y borra el evento.', m_cal_del_do_e: 'Estás seguro de borrarlo.', m_cal_discard_do: 'Sales y se pierde lo que escribiste.', m_cal_discard_do_e: 'Ya no quieres ese evento.', m_cal_queue_do: 'Confirma que se tiran los cambios sin enviar.', m_cal_queue_do_e: 'Empezar limpio.', m_cal_logout_do: 'Cierra sesión y pierde lo que no se había enviado.', m_cal_logout_do_e: 'Solo si ya no lo necesitas.',
+        m_cal_del_do: 'Confirma y borra el evento.', m_cal_del_do_e: 'Estás seguro de borrarlo.', m_cal_save: 'Guarda el evento y lo pone en tu calendario. Si falta el título, te avisa.', m_cal_save_e: 'Escribes «Dentista» y lo guardas.', m_cal_keep: 'Vuelves al evento para seguir escribiendo: no se pierde nada de lo que ya pusiste.', m_cal_keep_e: 'Te equivocaste al tocar Cancelar.', m_cal_discard_do: 'Sales y se pierde lo que escribiste.', m_cal_discard_do_e: 'Ya no quieres ese evento.', m_cal_queue_do: 'Confirma que se tiran los cambios sin enviar.', m_cal_queue_do_e: 'Empezar limpio.', m_cal_logout_do: 'Cierra sesión y pierde lo que no se había enviado.', m_cal_logout_do_e: 'Solo si ya no lo necesitas.',
     },
     en: {
         h_t_calendar: 'Calendar', h_t_calendar_sub: 'Your events and what comes from your services',
@@ -129,7 +141,12 @@ const HELP = {
         m_cal_openday: 'Opens that day in the Day view: its hours, what is all day and what happened.', m_cal_openday_e: 'You tap the 24th in the week to see the dinner with its hours.', m_cal_cmp: 'Puts 2 to 5 days side by side, with the same hours, to see where you have time. It starts with the day you are looking at and the next one.', m_cal_cmp_e: 'You compare your Friday with your Saturday.', m_cal_cmpexit: 'You stop comparing and go back to seeing a single day.', m_cal_cmpexit_e: 'You already decided which day suits you.', m_cal_cmprm: 'Removes this day from the comparison. At least 2 always remain.', m_cal_cmprm_e: 'You no longer want to see Wednesday.', m_cal_cmppick: 'Pick another day to add to the comparison, even from another week. Maximum 5 days.', m_cal_cmppick_e: 'You add the Saturday of next week.',
         m_cal_prev: 'Shows the previous period: the year, the month, the week or the day, depending on the view you have.', m_cal_prev_e: 'See what you did last month.', m_cal_next: 'Shows the next period: the year, the month, the week or the day, depending on the view you have.', m_cal_next_e: 'See how next week looks.', m_cal_today: 'Takes you back to today, in the same view, and marks today.', m_cal_today_e: 'After looking at another month.',
         m_cal_day: 'Marks this day and below it shows its things: your events, what comes from your Notes and what you already finished.', m_cal_day_e: 'You tap the 24th and see the Christmas dinner.',
-        m_cal_new: 'Opens the sheet to write your own event: title, day, time, place and color.', m_cal_new_e: 'You note Friday’s dinner with its time.', m_cal_ev: 'Opens this event to change or delete it.', m_cal_ev_e: 'The dinner changed time.', m_cal_notes: 'Opens the Notes service, where what you see here lives.', m_cal_notes_e: 'Mark a step of your plan as done.',
+        m_cal_new: 'Opens a short sheet to add your own event: you write the title and choose the day and time with one tap. “More details” opens the rest.', m_cal_new_e: 'You note Friday’s dinner with its time.',
+        m_cal_qday: 'Choose the day of the event: today, tomorrow or the day after. For another date use “Another day”.', m_cal_qday_e: 'You tap “Tomorrow” for tomorrow’s dinner.', m_cal_pday: 'Opens your phone’s calendar to choose any date.', m_cal_pday_e: 'You pick the 15th of next month.',
+        m_cal_qtime: 'Choose whether the event lasts all day or starts at a time. The time you see is a suggestion: tap it to use it or change it with “Another time”.', m_cal_qtime_e: 'You tap “8:00 PM” for dinner.', m_cal_pstart: 'Opens your phone’s clock to choose the start time. The end time is set one hour later and you can change it.', m_cal_pstart_e: 'You pick 7:30 PM.',
+        m_cal_qdur: 'Choose how long the event lasts: 30 minutes, 1 hour or 2 hours. It sets the end time for you.', m_cal_qdur_e: 'A 2-hour meeting.', m_cal_moredet: 'Opens the full list for the event: end time, until which day, place, notes, color and reminder. What you already wrote stays.', m_cal_moredet_e: 'To add the place of the dinner.',
+        m_cal_pend: 'Opens your phone’s clock to choose the time it ends. The arrow next to it removes it.', m_cal_pend_e: 'Dinner ends at 10:00 PM.', m_cal_pendday: 'Choose until which day the event lasts, if it lasts several days. If you choose nothing, it is just that day.', m_cal_pendday_e: 'A trip from the 10th to the 12th.',
+        m_cal_allday: 'Turn it on if the event has no time and lasts all day. Off, you choose what time it starts.', m_cal_allday_e: 'A birthday or a day off.', m_cal_addday: 'Opens the short sheet to add an event on the day you are looking at.', m_cal_addday_e: 'You are looking at the 24th and add the dinner.', m_cal_slot: 'Tap an empty hour and the sheet opens to add an event on that day at that time.', m_cal_slot_e: 'You tap 4 PM on Tuesday.', m_cal_ev: 'Opens this event to change or delete it.', m_cal_ev_e: 'The dinner changed time.', m_cal_notes: 'Opens the Notes service, where what you see here lives.', m_cal_notes_e: 'Mark a step of your plan as done.',
         m_cal_mode: 'Switches between what is coming and what already happened.', m_cal_mode_e: 'To see what you finished this week.', m_cal_more: 'Shows more days in the list.', m_cal_more_e: 'When you want to look past two weeks.',
         m_cal_layer: 'Turns on or off what is gathered in your calendar. Turning one off only hides it here: nothing is deleted.', m_cal_layer_e: 'You hide Notes to see only your events.', m_cal_filter: 'Shows only what has a reminder (“Remind me before”) or what takes you to another service when you tap it. “All” shows everything. It deletes nothing: it only hides here.', m_cal_filter_e: 'You tap “With reminder” and see only the events that will notify you.', m_cal_retry: 'Tries to load the calendar again.', m_cal_retry_e: 'When the signal dropped.',
         m_cal_remind: 'Choose how long before the event you want Umbral to remind you: at the time, 10 minutes, 1 hour or 1 day before. The reminder arrives in your bell and, if you turned on phone notifications, on your phone too.', m_cal_remind_e: 'For example: “10 minutes before” reminds you at 9:50 if your event is at 10:00.',
@@ -137,7 +154,7 @@ const HELP = {
         m_cal_cancel: 'You leave without saving. If you wrote something, it asks first.', m_cal_cancel_e: 'You changed your mind about the event.', m_cal_delask: 'Deletes this event. It asks to confirm and cannot be undone.', m_cal_delask_e: 'An event that was canceled.',
         m_cal_download: 'Downloads your Calendar events in a text file.', m_cal_download_e: 'To keep a copy.', m_cal_datadel: 'Deletes all your Calendar events. It asks for your PIN and cannot be undone. Your notes are not touched.', m_cal_datadel_e: 'Start from zero.',
         m_cal_queue: 'Throws away the changes saved on this device that have not been sent yet.', m_cal_queue_e: 'You wrote an event without internet and no longer want it.', m_cal_failed: 'Removes the notice about what the server did not accept.', m_cal_failed_e: 'An event that no longer fit.',
-        m_cal_del_do: 'Confirms and deletes the event.', m_cal_del_do_e: 'You are sure you want to delete it.', m_cal_discard_do: 'You leave and lose what you wrote.', m_cal_discard_do_e: 'You no longer want that event.', m_cal_queue_do: 'Confirms that the unsent changes are thrown away.', m_cal_queue_do_e: 'Start clean.', m_cal_logout_do: 'Logs out and loses what had not been sent.', m_cal_logout_do_e: 'Only if you no longer need it.',
+        m_cal_del_do: 'Confirms and deletes the event.', m_cal_del_do_e: 'You are sure you want to delete it.', m_cal_save: 'Saves the event and puts it in your calendar. If the title is missing, it tells you.', m_cal_save_e: 'You write “Dentist” and save it.', m_cal_keep: 'You go back to the event to keep writing: nothing you already put is lost.', m_cal_keep_e: 'You tapped Cancel by mistake.', m_cal_discard_do: 'You leave and lose what you wrote.', m_cal_discard_do_e: 'You no longer want that event.', m_cal_queue_do: 'Confirms that the unsent changes are thrown away.', m_cal_queue_do_e: 'Start clean.', m_cal_logout_do: 'Logs out and loses what had not been sent.', m_cal_logout_do_e: 'Only if you no longer need it.',
     },
 };
 
@@ -156,6 +173,9 @@ const REMINDS = [0, 10, 60, 1440]; // los mismos minutos que el servidor (endCal
 const ICON_X = svg('<path d="M6 6l12 12M18 6 6 18"/>');
 const ICON_CHEV_L = svg('<path d="m15 6-6 6 6 6"/>');
 const ICON_CHEV_R = svg('<path d="m9 6 6 6-6 6"/>');
+const ICON_CHEV_D = svg('<path d="m6 9 6 6 6-6"/>');
+const ICON_SUN = svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>');
+const ICON_PALETTE = svg('<path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.8 2-1.8 0-1.3-1-1.4-1-2.7 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01"/>');
 const ICON_CLOCK = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
 const ICON_PLACE = svg('<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>');
 const ICON_CHECK = svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>');
@@ -464,7 +484,7 @@ window.MiCal = function MiCal(H) {
     }
     function dayPanel(map, today) {
         const day = C.sel; const rel = relDay(day, today);
-        return `<section class="mi-card cl-day" aria-live="polite"><div class="cl-day-h"><h2>${esc(fmtLong(day))}</h2>${rel ? `<span class="cl-pill">${esc(rel)}</span>` : ''}<button type="button" class="mi-btn small ghost cl-opend" data-act="cal-open-day" data-day="${esc(day)}">${esc(T('c_open_day'))}</button></div>${dayList(map[day] || [], day, today)}</section>`;
+        return `<section class="mi-card cl-day" aria-live="polite"><div class="cl-day-h"><h2>${esc(fmtLong(day))}</h2>${rel ? `<span class="cl-pill">${esc(rel)}</span>` : ''}<button type="button" class="mi-btn small ghost cl-opend" data-act="cal-open-day" data-day="${esc(day)}">${esc(T('c_open_day'))}</button></div>${dayList(map[day] || [], day, today)}<button type="button" class="mi-btn ghost block cl-addday" data-act="cal-add-day" data-day="${esc(day)}">${ICON_PLUS}<span>${esc(T('c_addday'))}</span></button></section>`;
     }
     function monthGrid(map, today, from) {
         const wd = weekdays(); const ymSel = C.ym;
@@ -565,7 +585,7 @@ window.MiCal = function MiCal(H) {
     }
     // La cuadrícula de horas (mode: 'week' siete días, 'day' un día grande, 'cmp' los días que se comparan)
     function timeGrid(days, map, today, mode) {
-        const px = mode === 'week' ? 34 : mode === 'cmp' ? 38 : 46; const parts = days.map((d) => dayParts(map[d] || []));
+        const px = mode === 'week' ? 40 : mode === 'cmp' ? 38 : 46; const parts = days.map((d) => dayParts(map[d] || [])); // la hora de Semana mide 40 px para que tocar una hora vacía sea cómodo (antes 34)
         let first = HOUR_FIRST; parts.forEach((p) => p.timed.forEach((it) => { first = Math.min(first, Math.floor(toMin(it.time) / 60)); }));
         const rows = 24 - first; const multiMonth = new Set(days.map(monthOf)).size > 1;
         const head = mode === 'day' ? '' : `<div class="cl-tg-h"><span class="cl-gut"></span>${days.map((d) => {
@@ -578,14 +598,15 @@ window.MiCal = function MiCal(H) {
         const cols = days.map((d, i) => {
             const blocks = placeBlocks(parts[i].timed).map((c) => blockHtml(c, first, px, mode)).join('');
             const now = d === today && nowM >= first * 60 ? `<i class="cl-now" style="top:${((nowM - first * 60) / 60 * px).toFixed(1)}px" aria-hidden="true"></i>` : '';
-            return `<div class="cl-tc${d === today ? ' today' : ''}" role="group" aria-label="${esc(fmtLong(d))}">${blocks}${now}</div>`;
+            const slots = mode === 'cmp' ? '' : `<div class="cl-slots" aria-hidden="true">${Array.from({ length: rows }, (_, k) => `<div class="cl-slot" data-act="cal-slot" data-day="${d}" data-h="${first + k}"></div>`).join('')}</div>`; // cada hora vacía se puede tocar para agregar un evento ahí
+            return `<div class="cl-tc${d === today ? ' today' : ''}" role="group" aria-label="${esc(fmtLong(d))}">${slots}${blocks}${now}</div>`;
         }).join('');
         return `<section class="cl-tg cl-tg-${mode}" style="--n:${days.length};--hp:${px}px;--rows:${rows}" data-n="${days.length}" aria-label="${esc(T('c_hours_aria'))}">${head}${ad}<div class="cl-tg-b"><div class="cl-hrs" aria-hidden="true">${labels}</div>${cols}</div></section>`;
     }
     function weekBody(today) {
         const from = wkStart(C.sel); const ok = has(from, addDays(from, 6)); const st = feedState(ok || !!(C.feed && C.feed.failed), !ok && !!(C.feed && C.feed.failed)); if (st) return st;
         const map = dayMap([C.feed]); const days = Array.from({ length: 7 }, (_, i) => addDays(from, i));
-        return `<div role="group" aria-label="${esc(T('c_week_aria'))}">${timeGrid(days, map, today, 'week')}</div>${truncNote([C.feed])}`;
+        return `<p class="mi-muted cl-hint">${esc(T('c_slot_hint'))}</p><div role="group" aria-label="${esc(T('c_week_aria'))}">${timeGrid(days, map, today, 'week')}</div>${truncNote([C.feed])}`;
     }
     // Día: la semana arriba para saltar de día, la franja «todo el día», las horas con bloques grandes y, abajo, «Lo que pasó»
     function dayBody(today) {
@@ -593,7 +614,7 @@ window.MiCal = function MiCal(H) {
         const map = dayMap([C.feed]);
         const strip = `<div class="cl-ws" role="group" aria-label="${esc(T('c_week_aria'))}">${Array.from({ length: 7 }, (_, i) => { const d = addDays(from, i); const n = (map[d] || []).length; return `<button type="button" class="cl-wsd${d === C.sel ? ' on' : ''}${d === today ? ' today' : ''}" data-act="cal-open-day" data-day="${d}" aria-pressed="${d === C.sel ? 'true' : 'false'}" aria-label="${esc(`${fmtLong(d)}: ${n === 0 ? T('c_cnt0') : n === 1 ? T('c_cnt1') : T('c_cnt', { n })}`)}"><small>${esc(wdShort(d))}</small><b>${Number(d.slice(8, 10))}</b><i class="${n ? 'has' : ''}" aria-hidden="true"></i></button>`; }).join('')}</div>`;
         const list = map[C.sel] || []; const parts = dayParts(list);
-        const cmpBtn = `<div class="cl-dv-top"><button type="button" class="mi-btn small ghost" data-act="cal-cmp-start">${ICON_COMPARE}<span>${esc(T('c_cmp_btn'))}</span></button></div>`;
+        const cmpBtn = `<div class="cl-dv-top"><p class="mi-muted cl-hint">${esc(T('c_slot_hint'))}</p><button type="button" class="mi-btn small ghost" data-act="cal-cmp-start">${ICON_COMPARE}<span>${esc(T('c_cmp_btn'))}</span></button></div>`;
         const empty = list.length ? '' : `<p class="mi-muted cl-empty">${esc(T(C.filter === 'all' ? 'c_day_empty' : 'c_fl_empty'))}</p>`;
         const doneRows = parts.done.filter((i) => i.layer !== 'activity'); const actRows = parts.done.filter((i) => i.layer === 'activity').sort((x, y) => (y.time || '').localeCompare(x.time || ''));
         const done = (doneRows.length ? `<h3 class="cl-h">${esc(T('c_sec_done'))}</h3><div class="cl-list">${doneRows.map((i) => itemRow(i)).join('')}</div>` : '') + actSec(actRows, C.sel);
@@ -675,48 +696,117 @@ window.MiCal = function MiCal(H) {
             <button type="button" class="mi-btn ghost block" data-act="cal-download">${esc(T('c_dl'))}</button><button type="button" class="mi-btn danger block" data-act="cal-data-ask">${esc(T('c_del_data'))}</button></section>`;
     }
 
+    // ---- Nuevo evento (2026-12-21, maqueta A+B+E): una hoja chiquita con lo básico y, con «Más detalles», la lista completa ----
+    const DURS = [30, 60, 120];
+    const hm = (min) => `${pad2(Math.floor(min / 60))}:${pad2(min % 60)}`;
+    // La hora de fin que se propone: tanto después del inicio; si se pasara de la medianoche se queda en 23:59 (el evento no cruza de día)
+    const endFor = (start, mins) => { const s = toMin(start); if (s === null) return ''; const e = s + mins; return e >= 1440 ? (s >= 1439 ? '' : '23:59') : hm(e); };
+    const sugTime = (day) => (day === todayStr() ? `${pad2(Math.min(new Date().getHours() + 1, 23))}:00` : '09:00'); // hoy: la próxima hora en punto; otro día: las 9:00
+    const durOf = (f) => { const s = toMin(f.startTime); const e = toMin(f.endTime); return s !== null && e !== null && !f.endDay && e > s ? e - s : null; };
+    // Elegir o quitar la hora de inicio: sin hora = todo el día (y sin hora de fin); con hora, la de fin se pone con la misma duración (o 1 h) y se puede cambiar
+    function setStart(f, hhmm) {
+        const d0 = durOf(f);
+        f.startTime = hhmm || ''; f.dirty = true;
+        if (!hhmm) { f.endTime = ''; return; }
+        if (f.endDay) return; // un evento de varios días conserva su hora de fin
+        if (d0 !== null) f.endTime = endFor(hhmm, d0);
+        else if (!f.endTime || toMin(f.endTime) <= toMin(hhmm)) f.endTime = endFor(hhmm, f.dur || 60);
+    }
+    const refocus = (act, value) => { const b = document.querySelector(`[data-act="${act}"]${value !== undefined ? `[data-value="${value}"]` : ''}`); if (b) b.focus(); };
+    const swatchBtns = (f) => COLOR_KEYS.map((k) => `<button type="button" class="cl-qsw" style="--cc:${COLORS[k]}" data-act="cal-color" data-value="${k}" aria-pressed="${f.color === k ? 'true' : 'false'}" aria-label="${esc(T(`c_col_${k}`))}"></button>`).join('');
+    const titleInput = (f, ph) => `<div><label class="cl-vh" for="mi-cal-title">${esc(T('c_f_title'))}</label><input id="mi-cal-title" class="cl-title" type="text" maxlength="120" autocomplete="off" enterkeyhint="done"${ph ? ` placeholder="${esc(T('c_q_ph'))}"` : ''} value="${esc(f.title)}" required></div>`;
+    const errP = (f) => (f.error ? `<p class="mi-err cl-err" role="alert">${esc(f.error)}</p>` : '');
+    // La ventana: un fondo que se ajusta a lo que SÍ se ve cuando sale el teclado (visualViewport), un velo que cierra al tocarlo y la hoja
+    const sheetShell = (f, anim, kind, aria, inner) => `<div class="mi-modal-bg cl-sheet-bg" role="presentation"><div class="cl-scrim" data-act="cal-cancel" aria-hidden="true"></div><form class="mi-modal cl-sheet cl-${kind}${anim ? ' cl-in' : ''}" id="mi-cal-ev-form" role="dialog" aria-modal="true" aria-label="${esc(aria)}" novalidate>${inner}</form></div>`;
+
+    // A) La hoja chiquita: título, ¿cuándo?, ¿a qué hora?, color y «Más detalles»; «Guardar» siempre a la vista
+    function quickSheet(f, anim) {
+        const today = todayStr(); const d1 = addDays(today, 1); const d2 = addDays(today, 2);
+        const dChip = (d, label) => { const on = f.day === d; return `<button type="button" class="cl-chip${on ? ' on' : ''}" data-act="cal-qday" data-value="${d}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${esc(`${label}. ${fmtLong(d)}`)}">${esc(label)}</button>`; };
+        const known = [today, d1, d2].includes(f.day);
+        const otherTxt = known || !f.day ? T('c_q_otherday') : cap(fmtDay(f.day, true));
+        const has = !!f.startTime; const dur = durOf(f);
+        const tAll = `<button type="button" class="cl-chip${has ? '' : ' on'}" data-act="cal-qtime" data-value="all" aria-pressed="${has ? 'false' : 'true'}">${esc(T('c_q_allday'))}</button>`;
+        const tSug = `<button type="button" class="cl-chip${has ? ' on' : ''}" data-act="cal-qtime" data-value="sug" aria-pressed="${has ? 'true' : 'false'}">${esc(fmtClock(f.startTime || sugTime(f.day)))}</button>`;
+        const tOther = `<label class="cl-chip cl-pick"><span>${esc(T('c_q_othertime'))}</span><input type="time" id="mi-cal-st" class="cl-ov" data-act="cal-pick-start" value="${esc(f.startTime)}" aria-label="${esc(T('c_q_othertime'))}"></label>`;
+        const durRow = has ? `<div class="cl-q" role="group" aria-labelledby="cl-q-dur"><p class="cl-ql" id="cl-q-dur">${esc(T('c_q_dur'))}</p><div class="cl-chips">${DURS.map((d) => `<button type="button" class="cl-chip${dur === d ? ' on' : ''}" data-act="cal-dur" data-value="${d}" aria-pressed="${dur === d ? 'true' : 'false'}" aria-label="${esc(T('c_dur_aria', { d: T(`c_dur_${d}`) }))}">${esc(T(`c_dur_${d}`))}</button>`).join('')}</div></div>` : '';
+        return sheetShell(f, anim, 'quick', T('c_ev_new'), `<div class="cl-hrow"><span class="cl-hdl" aria-hidden="true"></span><button type="button" class="mi-icon-btn cl-x" data-act="cal-cancel" aria-label="${esc(T('c_q_x'))}">${ICON_X}</button></div>
+            <div class="cl-qbody">${titleInput(f, true)}
+            <div class="cl-q" role="group" aria-labelledby="cl-q-when"><p class="cl-ql" id="cl-q-when">${esc(T('c_q_when'))}</p><div class="cl-chips">${dChip(today, T('c_today'))}${dChip(d1, T('c_tomorrow'))}${dChip(d2, `${wdShort(d2)} ${Number(d2.slice(8, 10))}`)}<label class="cl-chip cl-pick${known ? '' : ' on'}"><span>${esc(otherTxt)}</span><input type="date" id="mi-cal-day-in" class="cl-ov" data-act="cal-pick-day" value="${esc(f.day)}" aria-label="${esc(`${T('c_q_otherday')}. ${T('c_f_day')}`)}"></label></div></div>
+            <div class="cl-q" role="group" aria-labelledby="cl-q-time"><p class="cl-ql" id="cl-q-time">${esc(T('c_q_time'))}</p><div class="cl-chips">${tAll}${tSug}${tOther}</div></div>
+            ${durRow}
+            <div class="cl-q" role="group" aria-labelledby="cl-q-col"><p class="cl-ql" id="cl-q-col">${esc(T('c_f_color'))}</p><div class="cl-qsws">${swatchBtns(f)}</div></div>
+            <button type="button" class="cl-more" data-act="cal-more-details" aria-expanded="false"><span>${esc(T('c_q_more'))}</span>${ICON_CHEV_D}</button></div>
+            <div class="cl-qfoot">${errP(f)}<button type="submit" class="mi-btn block cl-save" data-act="cal-save"${f.busy ? ' disabled' : ''}>${esc(f.busy ? T('c_saving') : T('c_save'))}</button></div>`);
+    }
+    // E) La lista completa: cada dato es una fila con su valor siempre a la vista; tocar la fila abre el selector del teléfono; «Guardar» arriba
+    function fullSheet(f, anim) {
+        const timed = !!f.startTime;
+        const row = (icon, label, value, ctl, o) => { const op = o || {}; return `<div class="cl-rw"><label class="cl-r"><span class="cl-ri" aria-hidden="true">${icon}</span><span class="cl-rl">${esc(label)}</span><span class="cl-rv${op.hi ? ' hi' : ''}">${esc(value)}</span><span class="cl-rc" aria-hidden="true">${ICON_CHEV_R}</span>${ctl}</label>${op.clear ? `<button type="button" class="cl-clr" data-act="cal-clear" data-f="${op.clear}" aria-label="${esc(T('c_r_clear', { f: label }))}">${ICON_X}</button>` : ''}</div>`; };
+        const dateCtl = (id, act, val, label, min) => `<input type="date" id="${id}" class="cl-ov" data-act="${act}" value="${esc(val)}"${min ? ` min="${esc(min)}"` : ''} aria-label="${esc(label)}">`;
+        const timeCtl = (id, act, val, label) => `<input type="time" id="${id}" class="cl-ov" data-act="${act}" value="${esc(val)}" aria-label="${esc(label)}">`;
+        const remindCtl = `<select id="mi-cal-remind" class="cl-ov" data-act="cal-remind" aria-label="${esc(T('c_f_remind'))}"><option value=""${f.remind === null ? ' selected' : ''}>${esc(T('c_remind_none'))}</option>${REMINDS.map((m) => `<option value="${m}"${f.remind === m ? ' selected' : ''}>${esc(T(`c_remind_${m}`))}</option>`).join('')}</select>`;
+        const g1 = [
+            row(ICON_MONTH, T('c_f_day'), cap(fmtDay(f.day, true)), dateCtl('mi-cal-day-in', 'cal-pick-day', f.day, T('c_f_day'))),
+            `<div class="cl-rw"><label class="cl-r"><span class="cl-ri" aria-hidden="true">${ICON_SUN}</span><span class="cl-rl">${esc(T('c_q_allday'))}</span><span class="cl-rv"></span><span class="cl-sw"><input type="checkbox" id="mi-cal-allday" data-act="cal-allday"${timed ? '' : ' checked'}><span class="cl-knob" aria-hidden="true"></span></span></label></div>`,
+            timed ? row(ICON_CLOCK, T('c_r_start'), fmtClock(f.startTime), timeCtl('mi-cal-st', 'cal-pick-start', f.startTime, T('c_f_start')), { hi: true }) : '',
+            timed ? row(ICON_CLOCK, T('c_r_end'), f.endTime ? fmtClock(f.endTime) : T('c_r_notime'), timeCtl('mi-cal-et', 'cal-pick-end', f.endTime, T('c_f_end')), { clear: f.endTime ? 'endTime' : '' }) : '',
+            row(ICON_MONTH, T('c_r_endday'), f.endDay ? cap(fmtDay(f.endDay, true)) : T('c_r_sameday'), dateCtl('mi-cal-end', 'cal-pick-endday', f.endDay, T('c_f_endday'), f.day), { clear: f.endDay ? 'endDay' : '' }),
+        ].join('');
+        const place = `<div class="cl-rw"><label class="cl-r cl-rt"><span class="cl-ri" aria-hidden="true">${ICON_PLACE}</span><span class="cl-rl">${esc(T('c_f_place'))}</span><input id="mi-cal-place" class="cl-rin" type="text" maxlength="120" autocomplete="off" placeholder="${esc(T('c_r_add'))}" value="${esc(f.place)}"></label></div>`;
+        const notes = `<div class="cl-rw"><div class="cl-r cl-rn"><span class="cl-ri" aria-hidden="true">${ICON_NOTE}</span><label class="cl-rl" for="mi-cal-body">${esc(T('c_r_notes'))}</label><textarea id="mi-cal-body" rows="3" maxlength="1000" placeholder="${esc(T('c_r_notes_ph'))}">${esc(f.body)}</textarea></div></div>`;
+        const color = `<div class="cl-rw"><div class="cl-r cl-rcolor" role="group" aria-labelledby="cl-r-col"><span class="cl-ri" aria-hidden="true">${ICON_PALETTE}</span><span class="cl-rl" id="cl-r-col">${esc(T('c_f_color'))}</span><div class="cl-qsws">${swatchBtns(f)}</div></div></div>`;
+        const remind = row(ICON_BELL, T('c_f_remind'), f.remind === null ? T('c_remind_none') : T(`c_remind_${f.remind}`), remindCtl) + (f.remind !== null && !timed ? `<p class="mi-muted cl-note">${esc(T('c_remind_allday'))}</p>` : '');
+        const head = T(f.exists ? 'c_ev_edit' : 'c_ev_new');
+        return sheetShell(f, anim, 'full', head, `<div class="cl-tbar"><button type="button" class="cl-tb-c" data-act="cal-cancel">${esc(T('c_cancel'))}</button><h2>${esc(head)}</h2><button type="submit" class="cl-tb-s" data-act="cal-save"${f.busy ? ' disabled' : ''}>${esc(f.busy ? T('c_saving') : T('c_save'))}</button></div>
+            ${errP(f)}
+            <div class="cl-body">${titleInput(f, true)}<div class="cl-grp">${g1}</div><div class="cl-grp">${place}${notes}${color}${remind}</div>${f.exists ? `<button type="button" class="mi-btn danger block" data-act="cal-del-ask">${esc(T('c_delete'))}</button>` : ''}</div>`);
+    }
+    // Cuando sale el teclado del teléfono la ventana se ajusta a la parte que de verdad se ve (así «Guardar» no queda tapado); sin visualViewport no se hace nada
+    function syncKb() {
+        const bg = document.querySelector('.cl-sheet-bg'); const vv = window.visualViewport; if (!bg || !vv || !vv.height) return;
+        bg.style.setProperty('--cl-vvh', `${Math.round(vv.height)}px`); bg.style.setProperty('--cl-vvt', `${Math.round(vv.offsetTop)}px`);
+    }
+    if (window.visualViewport) { window.visualViewport.addEventListener('resize', syncKb); window.visualViewport.addEventListener('scroll', syncKb); }
+
     // ---- ventanas ----
     function modal(m) {
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
-        const ask = (title, doAct, doLabel, cancelLabel) => shell(`<h2>${esc(title)}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(cancelLabel || T('c_cancel'))}</button><button type="button" class="mi-btn danger" data-act="${doAct}">${esc(doLabel)}</button></div>`);
-        if (m.type === 'cal-del') return ask(T('c_del_ask'), 'cal-del-do', T('c_del_yes'), T('c_cancel'));
-        if (m.type === 'cal-discard') return ask(T('c_discard_ask'), 'cal-discard-do', T('c_discard_yes'), T('c_keep'));
+        const ask = (title, doAct, doLabel, cancelLabel, cancelAct) => shell(`<h2>${esc(title)}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="${cancelAct || 'modal-close'}">${esc(cancelLabel || T('c_cancel'))}</button><button type="button" class="mi-btn danger" data-act="${doAct}">${esc(doLabel)}</button></div>`);
+        if (m.type === 'cal-del') return ask(T('c_del_ask'), 'cal-del-do', T('c_del_yes'), T('c_cancel'), C.form ? 'cal-keep' : ''); // Cancelar vuelve al evento (no lo cierra)
+        if (m.type === 'cal-discard') return ask(T('c_discard_ask'), 'cal-discard-do', T('c_discard_yes'), T('c_keep'), 'cal-keep'); // «Seguir escribiendo» vuelve a la hoja con lo escrito (antes cerraba todo y se perdía)
         if (m.type === 'cal-queue') return ask(T('c_pending_ask'), 'cal-queue-discard-do', T('c_pending_discard'), T('c_cancel'));
         if (m.type === 'cal-logout') return shell(`<h2>${esc(T('c_logout_title', { n: m.n }))}</h2><p class="mi-muted" style="margin:0">${esc(T('c_logout_body'))}</p><div class="row"><button type="button" class="mi-btn" data-act="modal-close">${esc(T('c_logout_cancel'))}</button><button type="button" class="mi-btn danger" data-act="cal-logout-do">${esc(T('c_logout_yes'))}</button></div>`);
         if (m.type === 'cal-data') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-cal-data-form" role="dialog" aria-modal="true"><h2>${esc(T('c_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('c_del_data_ask'))}</p><div class="mi-field"><label for="mi-cal-data-pin">PIN</label><input id="mi-cal-data-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" required></div><p class="mi-err" id="mi-cal-data-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('c_cancel'))}</button><button type="submit" class="mi-btn danger">${esc(T('c_del_data_btn'))}</button></div></form></div>`;
         if (m.type === 'cal-ev') {
             const f = C.form; if (!f) return '';
-            const clr = (field, has) => (has ? `<button type="button" class="mi-btn small ghost cl-clear" data-act="cal-clear" data-f="${field}">${ICON_X}<span>${esc(T('c_f_clear'))}</span></button>` : '');
-            const sw = COLOR_KEYS.map((k) => `<button type="button" class="cl-sw-c" style="--cc:${COLORS[k]}" data-act="cal-color" data-value="${k}" aria-pressed="${f.color === k ? 'true' : 'false'}" aria-label="${esc(T(`c_col_${k}`))}"></button>`).join('');
-            return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal cl-form" id="mi-cal-ev-form" role="dialog" aria-modal="true" novalidate><h2>${esc(T(f.exists ? 'c_ev_edit' : 'c_ev_new'))}</h2>
-                <div class="mi-field"><label for="mi-cal-title">${esc(T('c_f_title'))}</label><input id="mi-cal-title" type="text" maxlength="120" autocomplete="off" value="${esc(f.title)}" required></div>
-                <div class="mi-field"><label for="mi-cal-day-in">${esc(T('c_f_day'))}</label><input id="mi-cal-day-in" type="date" value="${esc(f.day)}" required></div>
-                <div class="mi-field"><label for="mi-cal-end">${esc(T('c_f_endday'))}</label><span class="cl-inl"><input id="mi-cal-end" type="date" value="${esc(f.endDay)}" min="${esc(f.day)}">${clr('endDay', !!f.endDay)}</span></div>
-                <div class="cl-two"><div class="mi-field"><label for="mi-cal-st">${esc(T('c_f_start'))}</label><span class="cl-inl"><input id="mi-cal-st" type="time" value="${esc(f.startTime)}">${clr('startTime', !!f.startTime)}</span></div>
-                <div class="mi-field"><label for="mi-cal-et">${esc(T('c_f_end'))}</label><span class="cl-inl"><input id="mi-cal-et" type="time" value="${esc(f.endTime)}">${clr('endTime', !!f.endTime)}</span></div></div>
-                <div class="mi-field"><label for="mi-cal-place">${esc(T('c_f_place'))}</label><input id="mi-cal-place" type="text" maxlength="120" autocomplete="off" placeholder="${esc(T('c_f_place_ph'))}" value="${esc(f.place)}"></div>
-                <div class="mi-field"><label for="mi-cal-body">${esc(T('c_f_body'))}</label><textarea id="mi-cal-body" rows="3" maxlength="1000">${esc(f.body)}</textarea></div>
-                <div class="mi-field"><span class="mi-label">${esc(T('c_f_color'))}</span><div class="cl-swatches">${sw}</div></div>
-                <div class="mi-field"><label for="mi-cal-remind">${esc(T('c_f_remind'))}</label><select id="mi-cal-remind" data-act="cal-remind"><option value=""${f.remind === null ? ' selected' : ''}>${esc(T('c_remind_none'))}</option>${REMINDS.map((m) => `<option value="${m}"${f.remind === m ? ' selected' : ''}>${esc(T(`c_remind_${m}`))}</option>`).join('')}</select>${f.remind !== null && !f.startTime ? `<small class="mi-muted">${esc(T('c_remind_allday'))}</small>` : ''}</div>
-                ${f.error ? `<p class="mi-err" role="alert">${esc(f.error)}</p>` : ''}
-                <div class="row"><button type="button" class="mi-btn ghost" data-act="cal-cancel">${esc(T('c_cancel'))}</button><button type="submit" class="mi-btn"${f.busy ? ' disabled' : ''}>${esc(f.busy ? T('c_saving') : T('c_save'))}</button></div>
-                ${f.exists ? `<button type="button" class="mi-btn danger block" data-act="cal-del-ask">${esc(T('c_delete'))}</button>` : ''}</form></div>`;
+            const anim = !!f.anim; f.anim = false; // la hoja sube con animación solo al abrirse, no en cada repintada
+            return f.full ? fullSheet(f, anim) : quickSheet(f, anim);
         }
         return '';
     }
-    // Al abrir una ventana se pone el cursor donde se escribe: el título del evento nuevo o el PIN
+    // Al abrir una ventana se pone el cursor donde se escribe: el título del evento nuevo o el PIN (y la hoja se ajusta al teclado)
     function focus() {
         const m = S.modal; if (!m) return;
-        const id = m.type === 'cal-ev' && C.form && !C.form.exists && !C.form.id ? 'mi-cal-title' : m.type === 'cal-data' ? 'mi-cal-data-pin' : '';
-        const el = id && document.getElementById(id); if (el && document.activeElement !== el) el.focus();
+        const f = C.form;
+        if (m.type === 'cal-ev') syncKb();
+        const id = m.type === 'cal-ev' && f && f.focusTitle ? 'mi-cal-title' : m.type === 'cal-data' ? 'mi-cal-data-pin' : '';
+        if (m.type === 'cal-ev' && f) f.focusTitle = false;
+        const el = (m.type === 'cal-ev' && f && f.focusSel && document.querySelector(f.focusSel)) || (id && document.getElementById(id));
+        if (m.type === 'cal-ev' && f) f.focusSel = '';
+        if (el && document.activeElement !== el) el.focus();
     }
 
     // ---- el evento propio: formulario, guardar, borrar ----
-    function newForm(item) {
-        if (item) return { id: item.id || 0, uid: item.uid, exists: true, title: item.title || '', day: item.day, endDay: item.endDay && item.endDay !== item.day ? item.endDay : '', startTime: item.time || '', endTime: item.endTime || '', place: item.place || '', body: item.body || '', color: COLOR_KEYS.includes(item.color) ? item.color : 'blue', remind: REMINDS.includes(item.remind) ? item.remind : null, dirty: false, error: '', busy: false };
-        const day = C.screen === 'month' && C.sel && C.view !== 'year' ? C.sel : todayStr(); // en Año no hay un día a la vista: se propone hoy
-        return { id: 0, uid: newUid(), exists: false, title: '', day, endDay: '', startTime: '', endTime: '', place: '', body: '', color: 'blue', remind: null, dirty: false, error: '', busy: false };
+    // item: un evento que ya existe (se abre la lista completa). pre: {day, time} cuando se abre desde un día (Mes) o una hora vacía (Día y Semana)
+    function newForm(item, pre) {
+        if (item) return { id: item.id || 0, uid: item.uid, exists: true, full: true, anim: true, focusTitle: false, focusSel: '.cl-tb-c', dur: 60, title: item.title || '', day: item.day, endDay: item.endDay && item.endDay !== item.day ? item.endDay : '', startTime: item.time || '', endTime: item.endTime || '', place: item.place || '', body: item.body || '', color: COLOR_KEYS.includes(item.color) ? item.color : 'blue', remind: REMINDS.includes(item.remind) ? item.remind : null, dirty: false, error: '', busy: false };
+        const day = (pre && pre.day) || (C.screen === 'month' && C.sel && C.view !== 'year' ? C.sel : todayStr()); // en Año no hay un día a la vista: se propone hoy
+        const f = { id: 0, uid: newUid(), exists: false, full: false, anim: true, focusTitle: true, focusSel: '', dur: 60, title: '', day, endDay: '', startTime: '', endTime: '', place: '', body: '', color: 'blue', remind: null, dirty: false, error: '', busy: false };
+        if (pre && pre.time) { setStart(f, pre.time); f.dirty = false; }
+        return f;
     }
+    const openSheet = (item, pre) => { C.form = newForm(item, pre); S.modal = { type: 'cal-ev' }; H.render(); };
     function problem(x) {
         if (!x.title) return 'TITLE'; if (!x.day) return 'DAY';
         if (x.endDay && x.endDay < x.day) return 'DAYS';
@@ -727,7 +817,7 @@ window.MiCal = function MiCal(H) {
     async function save() {
         const f = C.form; if (!f || f.busy) return;
         const fields = { title: f.title.trim(), day: f.day, endDay: f.endDay && f.endDay !== f.day ? f.endDay : '', startTime: f.startTime, endTime: f.endTime, place: f.place.trim(), body: f.body.trim(), color: f.color, remind: f.remind, tz: new Date().getTimezoneOffset() };
-        const p = problem(fields); if (p) { f.error = T(`c_e_${p}`); H.render(); return; }
+        const p = problem(fields); if (p) { f.error = T(`c_e_${p}`); if (p === 'TITLE') f.focusTitle = true; H.render(); return; } // sin título: el cursor vuelve al título
         f.error = ''; f.busy = true; H.render();
         const done = (off) => { C.form = null; S.modal = null; H.toast(off ? T('c_saved_off') : T('c_saved')); H.render(); if (!off) { reload(); if (S.me) H.reloadMe(); } else patchDay(); };
         const offlineSave = () => { enqueue({ kind: 'save', uid: f.uid, id: f.id > 0 ? f.id : 0, fields }); if (S.me && S.me.calendar) S.me.calendar.hasData = true; done(true); };
@@ -829,12 +919,22 @@ window.MiCal = function MiCal(H) {
                 try { inp.value = ''; if (typeof inp.showPicker === 'function') inp.showPicker(); else { inp.focus(); inp.click(); } } catch { inp.focus(); inp.click(); }
                 break;
             }
-            case 'cal-new': C.form = newForm(null); S.modal = { type: 'cal-ev' }; H.render(); break;
+            case 'cal-new': openSheet(null); break;
+            // Atajos: «＋ Agregar a este día» (Mes) y tocar una hora vacía (Día y Semana) abren la misma hoja con el día (y la hora) ya puestos
+            case 'cal-add-day': { const d = el.dataset.day; if (parseDay(d)) openSheet(null, { day: d }); break; }
+            case 'cal-slot': { const d = el.dataset.day; const h = Number(el.dataset.h); if (parseDay(d) && Number.isInteger(h) && h >= 0 && h <= 23) openSheet(null, { day: d, time: `${pad2(h)}:00` }); break; }
+            case 'cal-qday': { const f = C.form; if (!f || !parseDay(v)) break; f.day = v; if (f.endDay && f.endDay < v) f.endDay = ''; f.dirty = true; H.render(); refocus('cal-qday', v); break; }
+            case 'cal-qtime': { const f = C.form; if (!f) break; if (v === 'all') setStart(f, ''); else setStart(f, f.startTime || sugTime(f.day)); H.render(); refocus('cal-qtime', v); break; }
+            case 'cal-dur': { const f = C.form; const d = Number(v); if (!f || !f.startTime || !DURS.includes(d)) break; f.dur = d; if (!f.endDay) f.endTime = endFor(f.startTime, d); f.dirty = true; H.render(); refocus('cal-dur', v); break; }
+            case 'cal-more-details': if (C.form) { C.form.full = true; C.form.focusSel = '.cl-tb-c'; H.render(); } break;
+            // Las filas y chips con selector (día, hora): se abre el selector del aparato también al tocar con el mouse (en el teléfono ya se abre solo)
+            case 'cal-pick-day': case 'cal-pick-start': case 'cal-pick-end': case 'cal-pick-endday': try { if (typeof el.showPicker === 'function') el.showPicker(); } catch { /* ya está abierto o no se puede: el aparato lo maneja */ } break;
+            case 'cal-allday': case 'cal-save': break; // el botón Guardar manda el formulario por sí solo (el data-act es para el Modo ayuda)
             case 'cal-ev': {
                 const id = Number(el.dataset.id) || 0; const uid = el.dataset.uid || '';
                 const srcs = C.screen === 'agenda' ? [C.agenda] : [C.feed].concat(C.feeds || []); let it = null; // el evento puede estar en cualquier pedido a la vista (mes, semana, comparar)
                 srcs.some((src) => { it = src ? overlay(src.items, src.from, src.to).find((x) => x.layer === 'events' && ((id && x.id === id) || (uid && x.uid === uid))) || null : null; return !!it; });
-                if (it) { C.form = newForm(it); S.modal = { type: 'cal-ev' }; H.render(); }
+                if (it) openSheet(it);
                 break;
             }
             case 'cal-notes': S.modal = null; if (H.openNotes) H.openNotes(); break;
@@ -844,9 +944,10 @@ window.MiCal = function MiCal(H) {
             case 'cal-more': if (C.mode === 'past') C.past = Math.min(AGENDA_MAX, C.past + AGENDA_STEP); else C.days = Math.min(AGENDA_MAX, C.days + AGENDA_STEP); C.agenda = null; H.render(); await loadAgenda(); break;
             case 'cal-retry': if (C.screen === 'agenda') C.agenda = null; else { C.feed = null; C.feeds = C.cmp ? [] : C.feeds.filter((f) => !f.failed); } C.error = ''; H.render(); await reload(); break;
             case 'cal-color': if (C.form) { C.form.color = v; C.form.dirty = true; H.render(); } break;
-            case 'cal-clear': if (C.form && ['endDay', 'startTime', 'endTime'].includes(el.dataset.f)) { C.form[el.dataset.f] = ''; C.form.dirty = true; H.render(); } break;
+            case 'cal-clear': if (C.form && ['endDay', 'startTime', 'endTime'].includes(el.dataset.f)) { if (el.dataset.f === 'startTime') setStart(C.form, ''); else { C.form[el.dataset.f] = ''; C.form.dirty = true; } H.render(); } break;
             case 'cal-cancel': if (C.form && C.form.dirty) { S.modal = { type: 'cal-discard' }; H.render(); } else { C.form = null; S.modal = null; H.render(); } break;
             case 'cal-discard-do': C.form = null; S.modal = null; H.render(); break;
+            case 'cal-keep': if (C.form) { C.form.focusSel = '.cl-tb-c, #mi-cal-title'; S.modal = { type: 'cal-ev' }; H.render(); } break;
             case 'cal-del-ask': S.modal = { type: 'cal-del' }; H.render(); break;
             case 'cal-del-do': await deleteEvent(); break;
             case 'cal-queue-ask': S.modal = { type: 'cal-queue' }; H.render(); break;
@@ -864,7 +965,7 @@ window.MiCal = function MiCal(H) {
         if (form.id === 'mi-cal-ev-form') save();
         else if (form.id === 'mi-cal-data-form') submitData();
     }
-    const FIELD = { 'mi-cal-title': 'title', 'mi-cal-day-in': 'day', 'mi-cal-end': 'endDay', 'mi-cal-st': 'startTime', 'mi-cal-et': 'endTime', 'mi-cal-place': 'place', 'mi-cal-body': 'body' };
+    const FIELD = { 'mi-cal-title': 'title', 'mi-cal-day-in': 'day', 'mi-cal-end': 'endDay', 'mi-cal-place': 'place', 'mi-cal-body': 'body' };
     // Al escribir se guarda en el borrador sin repintar la ventana (así no se pierde el cursor)
     function input(event) {
         const t = event.target; if (!t || !t.id) return false;
@@ -884,8 +985,12 @@ window.MiCal = function MiCal(H) {
             return true;
         }
         if (t.id === 'mi-cal-remind' && C.form) { C.form.remind = t.value === '' ? null : Number(t.value); C.form.dirty = true; H.render(); const el = document.getElementById('mi-cal-remind'); if (el) el.focus(); return true; }
-        // Al elegir o cambiar una fecha o una hora se repinta la ventana (para que salga o se quite su botón «Quitar»)
-        if (C.form && FIELD[t.id] && ['mi-cal-day-in', 'mi-cal-end', 'mi-cal-st', 'mi-cal-et'].includes(t.id)) { input(event); if (t.id === 'mi-cal-day-in' && C.form.endDay && C.form.endDay < C.form.day) C.form.endDay = ''; H.render(); return true; }
+        // La hora de inicio y la de fin: quitar la hora = todo el día; al poner la de inicio la de fin se acomoda (misma duración o 1 h después)
+        if (C.form && t.id === 'mi-cal-st') { setStart(C.form, t.value); H.render(); const b = document.getElementById('mi-cal-st'); if (b) b.focus(); return true; }
+        if (C.form && t.id === 'mi-cal-et') { C.form.endTime = t.value; C.form.dirty = true; H.render(); const b = document.getElementById('mi-cal-et'); if (b) b.focus(); return true; }
+        if (C.form && t.id === 'mi-cal-allday') { if (t.checked) setStart(C.form, ''); else setStart(C.form, sugTime(C.form.day)); H.render(); const b = document.getElementById('mi-cal-allday'); if (b) b.focus(); return true; }
+        // Al elegir o cambiar una fecha se repinta la ventana (para que salga o se quite su botón «Quitar»)
+        if (C.form && FIELD[t.id] && ['mi-cal-day-in', 'mi-cal-end'].includes(t.id)) { input(event); if (t.id === 'mi-cal-day-in' && C.form.endDay && C.form.endDay < C.form.day) C.form.endDay = ''; H.render(); const b = document.getElementById(t.id); if (b) b.focus(); return true; }
         return false;
     }
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); } });
