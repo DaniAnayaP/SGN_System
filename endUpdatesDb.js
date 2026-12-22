@@ -370,6 +370,18 @@ const SEEDS = [
             en: ['You keep the receipt and the photo next to the expense, with nothing to hunt for later.', 'You upload up to 8 photos per expense, taken with the camera or from your gallery.', 'You see how much of your 500 MB you use and what takes the most.', 'With no internet, the expense and its documents upload by themselves when the connection is back.', 'When you download your data, each expense comes with its own folder of documents.', 'The “Documents missing” notice is discreet and you turn it on or off whenever you like.'],
         },
     },
+    {
+        key: 'spaces-charts-2026-12-22', authorizedAt: '2026-12-22T10:00:00Z', liveAt: '2026-12-22T10:00:00Z', scopes: ['app2'],
+        title: { es: 'Espacios: gráficos de inicio para ver cómo van tus cuentas de un vistazo', en: 'Spaces: home charts to see how your shared accounts are doing at a glance' },
+        what: {
+            es: 'Al abrir «Mis espacios» ahora ves primero cómo vas: lo que te deben, lo que debes, los pagos que te toca confirmar, los que esperas y las metas que ya lograron. Cada tarjeta de espacio muestra su saldo en una barra y los gastos de la semana. Más abajo ves en qué se va tu parte (este mes, 3 meses o el año), tu parte mes a mes y el avance de cada meta compartida. Todo se puede ver también como tabla. Solo cuenta tu parte de cada gasto, no el total del grupo.',
+            en: 'When you open “My spaces” you now see how you are doing first: what you are owed, what you owe, the payments you have to confirm, the ones you are waiting for and the goals already reached. Each space card shows its balance as a bar and the week’s expenses. Further down you see where your share goes (this month, 3 months or the year), your share month by month and the progress of each shared goal. Everything can also be read as a table. Only your share of each expense counts, not the group total.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo cuánto te deben y cuánto debes, sin abrir cada espacio.', 'Los pagos que te toca confirmar salen marcados con un icono y su palabra, para que no se te pasen.', 'Tocas una cifra y llegas directo a «Cuentas» o a «Metas» del espacio que toca.', 'Ves en qué categorías se va tu parte y cómo cambia mes a mes.', 'Cada meta compartida muestra su avance y cuáles ya se lograron.', 'Todo se puede leer también como tabla, con letra grande y en claro u oscuro.'],
+            en: ['You see at a glance how much you are owed and how much you owe, without opening each space.', 'Payments you have to confirm are marked with an icon and a word, so none slips by.', 'You tap a figure and land right on “Balances” or “Goals” of the space that matters.', 'You see which categories your share goes to and how it changes month by month.', 'Each shared goal shows its progress and which ones are already reached.', 'Everything can also be read as a table, with large text and in light or dark.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

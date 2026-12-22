@@ -91,6 +91,9 @@ module.exports = function registerEndSpacesRoutes(app, deps) {
     app.get('/api/public/mi/space/notices', ...mid(), (req, res) => res.json({ notices: spaces.listNotices(personId(req)) }));
     app.post('/api/public/mi/space/notices/seen', ...read, writeLimiter, gate(), (req, res) => res.json({ ok: true, seen: spaces.markNoticesSeen(personId(req)) }));
 
+    // ---- gráficos de inicio (endSpacesChartsRoutes.js; solo lectura; va ANTES de /space/:id) ----
+    require('./endSpacesChartsRoutes')(app, { spaces, mid, personId });
+
     // ---- crear un espacio y aceptar una invitación ----
     app.post('/api/public/mi/space', ...midWrite(), (req, res) => {
         const n = nameOf((req.body || {}).name);

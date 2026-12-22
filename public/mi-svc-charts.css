@@ -1,0 +1,26 @@
+/* ===== Gráficos de inicio de Espacios, Notas y Calendario (2026-12-22) · mi-svc-charts.js. Usa los colores y las clases de mi-inv-charts.css (--ic-*, .ic-*): azul = lo normal, verde-azulado = lo logrado, gris = lo neutro, rojo RAYADO solo para lo que necesita atención (siempre con icono Y palabra).
+   Todo en rem: crece con «Tamaño del texto». Claro y oscuro con :root[data-theme="dark"] como el resto de la app (los colores ya cambian solos con --ic-*). ===== */
+/* dentro de una tarjeta que es un botón (la tarjeta de cada espacio): su barra y su renglón */
+.sc-x { display: grid; gap: .3rem; margin-top: .55rem; text-align: left; }
+.sc-x .ic-tr { display: block; }
+.sc-x .ic-sb { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .6rem; }
+/* gráfico de columnas en SVG propio */
+.sc-chart { width: 100%; min-width: 0; }
+.sc-cols { width: 100%; height: auto; display: block; }
+.sc-cols .gr { stroke: var(--ic-gr); stroke-width: 1; } .sc-cols .ax { stroke: var(--ic-ax); stroke-width: 1; }
+.sc-cols .tx { fill: var(--mi-muted); font-size: 11px; font-weight: 600; } .sc-cols .tx.r { text-anchor: end; } .sc-cols .tx.c { text-anchor: middle; } .sc-cols .tx.b { fill: var(--mi-text); font-weight: 800; }
+.sc-cols .ex { stroke: var(--ic-sf); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1 4; }
+.sc-cols .s1 { fill: var(--ic-pb); } .sc-cols .s2 { fill: var(--ic-gg); } .sc-cols .s3 { fill: var(--ic-sf); } .sc-cols .s4 { fill: var(--ic-sl); }
+.sc-cols .sh { fill: url(#sc-hat); stroke: var(--ic-crit); stroke-width: 1.2; }
+.sc-cols .hb1 { fill: var(--ic-atbg); } .sc-cols .hb2 { fill: var(--ic-crit); }
+/* leyenda del gráfico (cuadrito + palabra) */
+.sc-lg { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .8rem; color: var(--mi-muted); margin: 0; }
+.sc-lg span { display: inline-flex; align-items: center; }
+/* fila de «lo que viene»: un día por renglón con su cuenta escrita */
+.sc-day { display: grid; gap: .2rem; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: .35rem .4rem; margin: 0 -.4rem; width: calc(100% + .8rem); min-height: 2.75rem; border-radius: 10px; min-width: 0; }
+button.sc-day { cursor: pointer; }
+button.sc-day:active { background: var(--mi-soft); }
+.sc-day.today .ic-rl > span:first-child { font-weight: 800; }
+.sc-day .ic-rl > span { min-width: 0; }
+.sc-item { display: flex; align-items: baseline; gap: .4rem; font-size: .85rem; min-width: 0; overflow-wrap: anywhere; }
+.sc-item small { color: var(--mi-muted); font-weight: 700; white-space: nowrap; }
