@@ -115,7 +115,7 @@ window.MiPrioRules = function MiPrioRules(H) {
     function body() {
         if (R.st === 'error') return `<p class="mi-err" role="alert">${esc(T('pr_load_err'))}</p><button type="button" class="mi-btn block" data-act="prr-retry">${esc(T('pr_retry'))}</button>`;
         if (R.st !== 'ready' || !R.d) return `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`;
-        return `${RULES.map(ruleCard).join('')}<p class="mi-note mi-pr-p">${esc(T('pr_note'))}</p><p class="mi-note mi-pr-p">${esc(T('pr_fest'))}</p><button type="button" class="mi-btn ghost block" data-act="prr-reset" ${R.d.custom && !R.busy ? '' : 'disabled'}>${esc(T('pr_reset'))}</button>`;
+        return `${RULES.map(ruleCard).join('')}<p class="mi-note mi-pr-p">${esc(T('pr_note'))}</p><p class="mi-note mi-pr-p">${esc(T('pr_fest'))}</p><button type="button" class="mi-btn ghost block" data-act="prr-reset" aria-disabled="${R.d.custom && !R.busy ? 'false' : 'true'}">${esc(T('pr_reset'))}</button>`; // sin «disabled»: así el Modo ayuda también puede explicarlo cuando no hay nada que restablecer
     }
     function view() {
         const P = window.MiPrio;
@@ -134,7 +134,7 @@ window.MiPrioRules = function MiPrioRules(H) {
                 if (value !== undefined && R.d.rules[rule.id] !== value) save(rule.id, value);
                 return true;
             }
-            case 'prr-reset': restore(); return true;
+            case 'prr-reset': if (R.d && R.d.custom) restore(); return true; // sin cambios hechos no hay nada que restablecer
             case 'prr-retry': load(); H.render(); return true;
             default: return false;
         }
