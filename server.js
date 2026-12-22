@@ -13474,6 +13474,62 @@ app.get('/api/business/explain-sections/:section', requireAuth, (req, res) => {
         })),
     });
 });
+// ---- «Centro de explicaciones» (Daniel, 2026-12-02: «explícame todo lo que tengo activo»; MAQUETA 2 del 2026-12-10, punto D; construido 2026-12-23) ----
+// Material de apoyo › Centro de explicaciones junta en UNA lista todo lo que se puede explicar de lo que esta persona tiene (análisis, pantallas de Registros y Catálogos y sus secciones) y dice, de cada cosa, si su presentación o video
+// está Vigente, Desactualizada, Sin armar o en proceso (explainCenter.js). Solo LEE: no arma nada. «Armar lo pendiente» lo hace la pantalla con las MISMAS rutas de arriba (volver a armar, «Esta sección» y «Cómo funciona»), así que cada
+// una vuelve a pedir su propia hoja del Árbol, su límite y su aviso. Cada cosa pasa por las mismas reglas de siempre: un análisis que no ve no existe para ella, una pantalla que no tiene sale solo como «Sin acceso», y de un documento
+// «Solo yo» de otra persona no se sabe nada (listExplainDocsFor* ya recorta a lo suyo y lo compartido con la empresa).
+const explainCenter = require('./explainCenter');
+const ecLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => `explaincenter:${req.user ? req.user.sub : 'anon'}`, message: { code: 'EXPLAIN_RATE', message: 'Demasiadas consultas seguidas. Espera unos minutos.' } });
+const ecPerson = (req, res, next) => (req.user && req.user.clientId ? next() : res.status(404).json({ message: 'No client for this account.' })); // el equipo de SGN y las cuentas sin compañía no tienen documentos de «Explicar»
+const EC_DOCS_LIMIT = 40;
+function ecDocsOut(req, docs, ctx) {
+    const latest = new Set();
+    const seen = new Set();
+    docs.forEach((d) => { const k = `${d.mode}|${d.format}|${d.lang}`; if (!seen.has(k)) { seen.add(k); latest.add(d.id); } });
+    return docs.map((d) => anDocOut(req, d, { ...ctx, latest }));
+}
+app.get('/api/business/explain-center', requireAuth, ecPerson, ecLimiter, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const lang = req.query.lang === 'en' ? 'en' : 'es';
+    const { clientId, isTestAccount, sub } = req.user;
+    const grants = esGrantsOf(req);
+    // pantallas con «Explicar» (Registros y Catálogos): las que no tiene salen solo con su clave, sin documentos
+    const screens = explainScreens.list().map((screen) => {
+        const ab = esAbilities(req, screen, grants);
+        const base = { kind: 'screen', key: screen.key, page: screen.page, family: screen.family, section: screen.section || '', name: { es: esName(screen, 'es'), en: esName(screen, 'en') }, canSee: ab.canSee, canExplain: ab.canExplain };
+        if (!ab.canSee) return explainCenter.makeItem(base, [], lang);
+        const docs = voiceDb.listExplainDocsForScreen(clientId, screen.key, sub, EC_DOCS_LIMIT);
+        return explainCenter.makeItem(base, ecDocsOut(req, docs, { analysisName: '', canExplain: ab.canExplain }), lang);
+    });
+    // secciones (varias pantallas en un solo documento): se arman con lo ya armado de cada pantalla, sin fotos nuevas
+    const sections = explainScreens.listSections().map((section) => {
+        const ab = esSectionAbilities(req, section, grants);
+        const members = explainScreens.sectionScreens(section);
+        const base = { kind: 'section', key: section.key, pages: members.map((s) => s.page), screens: members.map((s) => s.key), name: { es: esSectionName(section, 'es'), en: esSectionName(section, 'en') }, canSee: ab.canSee, canExplain: ab.canExplain };
+        if (!ab.canSee) return explainCenter.makeItem(base, [], lang);
+        const docs = voiceDb.listExplainDocsForScreen(clientId, explainScreens.sectionKey(section), sub, EC_DOCS_LIMIT).filter((d) => esSectionDocVisible(req, d, grants));
+        const sources = { ok: 0, stale: 0, missing: 0, noaccess: 0 };
+        esSectionSources(req, section, lang).forEach((s) => { sources[s.state] += 1; });
+        return explainCenter.makeItem(base, ecDocsOut(req, docs, { analysisName: '', canExplain: ab.canExplain }), lang, { sources });
+    });
+    // análisis: solo los que la pantalla pide (los de su menú) y que esta persona de verdad ve y están activos
+    const wanted = explainCenter.parseIds(req.query.analysisIds);
+    const analyses = [];
+    const canExplainAnalysis = anAbilities(req).canExplain;
+    if (wanted.ids.length && anTreeOk(req)) {
+        const index = anSharesIndex(req);
+        wanted.ids.forEach((id) => {
+            const found = getAnalysis(id, clientId, isTestAccount);
+            if (!found || found.status !== 'active' || !anCanView(req, found, index)) return;
+            const analysis = analysisSources.upgradeAnalysis(found, clientId, isTestAccount);
+            const docs = voiceDb.listExplainDocsForAnalysis(clientId, analysis.id, sub, EC_DOCS_LIMIT);
+            const out = ecDocsOut(req, docs, { fingerprint: anDocFingerprint(req, analysis), analysisName: analysis.name, canExplain: canExplainAnalysis });
+            analyses.push(explainCenter.makeItem({ kind: 'analysis', key: String(analysis.id), id: analysis.id, area: analysis.area, name: analysis.name, canSee: true, canExplain: canExplainAnalysis }, out, lang));
+        });
+    }
+    res.json({ lang, maxBatch: explainCenter.MAX_BATCH, canExplainAnalysis, analyses, analysesMore: wanted.more, screens, sections });
+});
 app.post('/api/business/explain-sections/:section/explain', requireAuth, anExplainLimiter, async (req, res) => {
     const body = { ...(req.body && typeof req.body === 'object' ? req.body : {}), kind: 'operate' };
     const found = esSectionOf(req, res, body.lang === 'en' ? 'en' : 'es', 'explain');
