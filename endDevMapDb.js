@@ -7,7 +7,7 @@
 //             interruptor global (endUmbralServicesDb.js) · pantalla de administración, de base de datos y de cobro (SaasAdminCatalog.js) · categoría de Actividad (endActivityDb.js) ·
 //             capa del Calendario (endCalendar.js) · Modo ayuda de su pantalla de administración (data-help-key + help.* en es y en) · y si está listo.
 //   loose()   «Sueltos»: detección AUTOMÁTICA de lo que quedó suelto o a medias, en 11 reglas. Cada regla se calcula aparte con try/catch: si una fuente no se puede leer aquí, esa regla dice
-//             «No disponible aquí» en vez de romper las demás. Estado de cada hallazgo: 'loose' (suelto de verdad), 'approved' (aprobado a propósito) o, de la regla, 'unavailable'.
+//             «No disponible aquí» en vez de romper las demás. Estado de cada regla: 'loose' (suelto de verdad), 'approved' (aprobado a propósito), 'info' (informativa: NO cuenta como suelto), 'unavailable' u 'ok'.
 //
 // CACHÉ: lo calculado se guarda ~5 minutos (con la hora del cálculo); «Actualizar» recalcula, pero nunca más de una vez cada 10 segundos (aunque lo pidan muchas personas).
 // Todo es de lectura: nada de lo que se lee sale con texto de una persona ni con datos de un cliente; solo nombres de pantallas, llaves de accesos y números.
@@ -21,17 +21,18 @@ const CACHE_MS = 5 * 60 * 1000;
 const MIN_FORCE_MS = 10 * 1000;
 const ITEMS_MAX = 100; // hallazgos que se enseñan por regla (el total sale aparte)
 
-// La pantalla de administración SaaS de cada servicio de UMBRAL (copia de UMBRAL_SAAS_ORDER_IDS de Dashboard.js). Un servicio sin pantalla propia queda en null. Si una de estas ya no está en el catálogo, la celda lo dice.
+// La pantalla de administración SaaS de cada servicio de UMBRAL: copia A MANO de UMBRAL_SAAS_ORDER_IDS de Dashboard.js (no se puede leer de ahí). Un servicio sin pantalla propia queda en null (Capacitación no tiene: «Aprender en Mi cartera»
+// es de los videos y guías de SGN, otra categoría de Actividad). Si una de estas ya no está en el catálogo, la celda lo dice.
 const ADMIN_SCREEN = {
     finance: 'saas-finance', invoices: 'saas-invoices', connect: 'saas-connect', gps: null, invest: 'saas-invest-offers', loans: 'saas-loans', spaces: 'saas-spaces', notes: 'saas-notes',
-    calendar: null, tips: 'saas-tips', frases: 'saas-frases-catalog', training: 'saas-learn', checador: 'saas-checador',
+    calendar: null, tips: 'saas-tips', frases: 'saas-frases-catalog', training: null, checador: 'saas-checador',
 };
 // La categoría de Actividad de cada servicio (endActivityDb.js CATS). GPS todavía no guarda nada.
 const ACTIVITY_CAT = { finance: 'fin', invoices: 'inv', connect: 'conn', gps: null, invest: 'opp', loans: 'loan', spaces: 'space', notes: 'notes', calendar: 'cal', tips: 'tips', frases: 'phr', training: 'trn', checador: 'chk' };
 // Los 5 archivos de la App móvil que NO se sincronizan con la Web (congelados hasta que Daniel diga). Lista fija.
 const FROZEN = ['Admin-ArbolMaestroSaaS.js', 'PermissionCostTree.js', 'SaasAdminCatalog.js', 'BusinessSectorIcons.js', 'MobileTreeNav.js'];
-// Los identificadores cortos de las tarjetas de la App SaaS (AppAdminInicio.js, CATEGORY_ITEMS) y la pantalla del catálogo a la que equivalen
-const TILE_ALIAS = { tree: 'saas-master-permissions-tree', sectors: 'saas-business-sectors', plans: 'saas-plans', clients: 'saas-clients', apps: 'saas-apps', 'saas-tree': 'saas-master-tree', 'saas-material': 'saas-material-apoyo' };
+// La tarjeta «Giros de Negocio» de la App SaaS (AppAdminInicio.js, CATEGORY_ITEMS, id 'sectors') usa un nombre corto que no coincide con el de la pantalla: es el ÚNICO alias a mano; las demás tarjetas se emparejan por id o por nombre (breadcrumbKey = labelKey)
+const TILE_ALIAS = { sectors: 'saas-business-sectors' };
 // Pantallas de SOLO LECTURA: no guardan nada, así que no llevan historial de cambios
 const READ_ONLY_TABLES = ['cadena-servicios', 'sueltos'];
 const READ_ONLY_PREFIXES = ['db-']; // «Base de datos» de cada servicio de UMBRAL: solo se mira
@@ -41,7 +42,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 module.exports = function createEndDevMap(db, deps = {}) {
-    const { getUmbral, getTree, getActivityCats, getCalendar, getTableKeys, getResetTables } = deps;
+    const { getUmbral, getTree, getActivity, getCalendar, getTableKeys, getResetTables } = deps;
     let historySource = () => { throw new Error('sin fuente'); }; // el servidor la pone al arrancar (server.js: SAAS_TABLE_CHANGES_KEYS)
     const cache = { chain: null, loose: null };
     const forced = { chain: 0, loose: 0 };
@@ -81,10 +82,25 @@ module.exports = function createEndDevMap(db, deps = {}) {
         return Array.from(keys).filter((k) => helpOk(es, k) && helpOk(en, k)).length;
     }
 
+    // Qué categorías de Actividad tienen de verdad algo que las llene: fuentes de lectura (SOURCES), kinds anotados (EVENT_CAT + endActivityRecorder) y los avisos en memoria de endActivityRoutes.js (notas, frases, actualizaciones)
+    function producingCats() {
+        const a = getActivity();
+        const out = new Set([...(a.SOURCE_CATS || []), ...Object.values(a.EVENT_CAT || {})]);
+        for (const m of read('endActivityRoutes.js').matchAll(/\bcat:\s*'([a-z]+)'/g)) out.add(m[1]);
+        return new Set(Array.from(out).filter((c) => a.CATS.includes(c)));
+    }
+    // El Calendario junta «Actividad» de TODAS las categorías (endCalendarRoutes.js activityItems → eventsBetween); cal.ACTIVITY_CATS es una constante que nadie usa (muerta): NO se mira.
+    // Un servicio sale en el Calendario con CAPA PROPIA (cal.LAYER_SERVICE), «Por Actividad» (si tiene categoría con algo que la llene) o no sale; el Calendario mismo es «self».
+    function calendarOf(svc, cal, hasActivity) {
+        if (svc === 'calendar') return 'self';
+        if (Object.values(cal.LAYER_SERVICE).includes(svc)) return 'layer';
+        return hasActivity ? 'activity' : null;
+    }
+
     // ---- CADENA POR SERVICIO ---------------------------------------------------------------------------------------------------------------
     function computeChain() {
         const umbral = getUmbral();
-        const cats = getActivityCats();
+        const cats = producingCats();
         const cal = getCalendar();
         const screens = new Map(catalogScreens().map((s) => [s.id, s]));
         const rows = umbral.SERVICES.map((svc) => {
@@ -98,18 +114,14 @@ module.exports = function createEndDevMap(db, deps = {}) {
             const adminId = ADMIN_SCREEN[svc] || null;
             const admin = adminId && screens.has(adminId) ? { id: adminId, labelKey: screens.get(adminId).labelKey, href: screens.get(adminId).href } : null;
             const cat = ACTIVITY_CAT[svc] || null;
-            let calendar = null;
-            if (svc === 'calendar') calendar = 'self';
-            else if (Object.values(cal.LAYER_SERVICE).includes(svc)) calendar = 'layer';
-            else if (cat && cal.ACTIVITY_CATS.includes(cat)) calendar = 'activity';
             let help = null;
             try { help = admin ? helpCountOf(admin.href) : null; } catch (e) { help = null; }
             return {
                 svc, ready: !!set.ready, switchState,
                 admin: admin ? { id: admin.id, labelKey: admin.labelKey } : (adminId ? { id: adminId, labelKey: '', missing: true } : null),
                 db: screens.has(`saas-db-${svc}`), charge: screens.has(`saas-charge-${svc}`),
-                activity: cat && cats.includes(cat) ? cat : null,
-                calendar, help,
+                activity: cat && cats.has(cat) ? cat : null,
+                calendar: calendarOf(svc, cal, !!(cat && cats.has(cat))), help,
             };
         });
         return { computedAt: isoNow(), rows };
@@ -124,15 +136,17 @@ module.exports = function createEndDevMap(db, deps = {}) {
             const src = read('mobile-app/www/AppAdminInicio.js');
             const block = /const CATEGORY_ITEMS = \{([\s\S]*?)\n\};/.exec(src);
             if (!block) throw new Error('sin CATEGORY_ITEMS');
-            const tiles = new Set(Array.from(block[1].matchAll(/\bid:\s*'([\w-]+)'/g)).map((m) => TILE_ALIAS[m[1]] || m[1]));
-            const items = screens.filter((s) => !tiles.has(s.id)).map((s) => ({ labelKey: s.labelKey, name: s.labelKey ? '' : s.id, where: s.id }));
+            const tiles = Array.from(block[1].matchAll(/\{\s*id:\s*'([\w-]+)'[^}]*?breadcrumbKey:\s*'([\w.]+)'/g)).map((m) => ({ id: m[1], key: m[2] }));
+            if (!tiles.length) throw new Error('sin tarjetas');
+            const hasTile = (s) => tiles.some((x) => x.id === s.id || TILE_ALIAS[x.id] === s.id || (s.labelKey && x.key === s.labelKey));
+            const items = screens.filter((s) => !hasTile(s)).map((s) => ({ labelKey: s.labelKey, name: s.labelKey ? '' : s.id, where: s.id }));
             return { status: 'loose', items, total: items.length, of: screens.length };
         }],
-        // (ii) pantallas del catálogo de accesos sin texto de ayuda (es y en)
+        // (ii) pantallas del catálogo de accesos sin texto de ayuda (es y en). INFORMATIVA: el Modo ayuda se guarda por pantalla/elemento (data-help-key), no por cada acceso del árbol
         ['help', () => {
             const cov = getTree().helpCoverage();
             const items = cov.filter((p) => !p.es || !p.en).map((p) => ({ k: p.k, note: !p.es && !p.en ? 'both' : (!p.es ? 'es' : 'en') }));
-            return { status: 'loose', items, total: items.length, of: cov.length };
+            return { status: 'info', items, total: items.length, of: cov.length };
         }],
         // (iii) tablas de SaaS sin historial de cambios (las de solo lectura no lo necesitan)
         ['history', () => {
@@ -152,13 +166,15 @@ module.exports = function createEndDevMap(db, deps = {}) {
             });
             return { status: 'loose', items, total: items.length, of: rows.length };
         }],
-        // (iv-b) pantallas sin ninguna relación marcada
+        // (iv-b) pantallas sin ninguna relación (marcar un contenedor vale para toda su rama: cuenta la pantalla, lo de arriba y lo de adentro). INFORMATIVA: las relaciones se guardan por elemento, no por cada acceso
         ['relNone', () => {
             const used = new Set();
             db.prepare('SELECT access_key AS a, related_key AS r FROM access_relations').all().forEach((r) => { used.add(r.a); used.add(r.r); });
-            const pantallas = getTree().structure().nodes.filter((n) => n.ty === 'pantalla');
-            const items = pantallas.filter((n) => !used.has(n.k)).map((n) => ({ k: n.k }));
-            return { status: 'loose', items, total: items.length, of: pantallas.length };
+            const tree = getTree();
+            const pantallas = tree.structure().nodes.filter((n) => n.ty === 'pantalla');
+            const related = (n) => used.has(n.k) || tree.ancestorsOf(n.k).some((k) => used.has(k)) || tree.descendantsOf(n.k).some((d) => used.has(d.k));
+            const items = pantallas.filter((n) => !related(n)).map((n) => ({ k: n.k }));
+            return { status: 'info', items, total: items.length, of: pantallas.length };
         }],
         // (v-a) servicios de UMBRAL sin categoría de Actividad
         ['svcActivity', () => {
@@ -166,7 +182,7 @@ module.exports = function createEndDevMap(db, deps = {}) {
             const items = rows.filter((r) => !r.activity).map((r) => ({ svc: r.svc, note: r.ready ? 'ready' : 'notready' }));
             return { status: 'loose', items, total: items.length, of: rows.length };
         }],
-        // (v-b) servicios de UMBRAL sin capa del Calendario (ni propia ni dentro de «Lo que pasó»)
+        // (v-b) servicios de UMBRAL que no salen en el Calendario (ni capa propia ni por la capa Actividad)
         ['svcCalendar', () => {
             const rows = chain().rows;
             const items = rows.filter((r) => !r.calendar).map((r) => ({ svc: r.svc, note: r.ready ? 'ready' : 'notready' }));
@@ -218,7 +234,7 @@ module.exports = function createEndDevMap(db, deps = {}) {
             }
         });
         const sum = (st) => rules.filter((r) => r.status === st).reduce((a, r) => a + r.total, 0);
-        return { computedAt: isoNow(), rules, summary: { loose: sum('loose'), approved: sum('approved'), unavailable: rules.filter((r) => r.status === 'unavailable').length, ok: rules.filter((r) => r.status === 'ok').length } };
+        return { computedAt: isoNow(), rules, summary: { loose: sum('loose'), approved: sum('approved'), info: sum('info'), unavailable: rules.filter((r) => r.status === 'unavailable').length, ok: rules.filter((r) => r.status === 'ok').length } };
     }
 
     // ---- caché ----------------------------------------------------------------------------------------------------------------------------------

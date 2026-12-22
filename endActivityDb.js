@@ -395,7 +395,7 @@ module.exports = function createEndActivityDb(db) {
             return logEvent(pid, kind, { ...(params || {}), u }, at);
         } catch { return false; }
     }
-    return { logEvent, logEventOnce, labelOf, purgeKinds, list, counts, dayCounts, span, CATS, TYPES, SVCS, typeOk, EVENT_CAT, MAX_EVENTS, SOON_DAYS, NO_LIMIT, addDays };
+    return { logEvent, logEventOnce, labelOf, purgeKinds, list, counts, dayCounts, span, CATS, TYPES, SVCS, typeOk, EVENT_CAT, SOURCE_CATS: Array.from(new Set(SOURCES.map((x) => x.cat))), MAX_EVENTS, SOON_DAYS, NO_LIMIT, addDays };
 };
 module.exports.CATS = CATS;
 module.exports.TYPES = TYPES;

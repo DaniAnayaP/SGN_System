@@ -15,8 +15,9 @@ const SYSTEM_COLUMN_KEYS = [
     'colSysAnio', 'colSysSemana', 'colSysHora',
 ];
 const SEARCH_COLUMNS = ['rule', 'what', 'where', 'why', 'todo', 'state'];
-const STATUS_ICONS = { loose: 'bx-unlink', approved: 'bx-check-double', unavailable: 'bx-hide', ok: 'bx-check-circle' };
-const STATUS_CLASS = { loose: 'mp-bad', approved: 'mp-ok', unavailable: 'mp-warn', ok: 'mp-ok' };
+const STATUS_ICONS = { loose: 'bx-unlink', approved: 'bx-check-double', info: 'bx-info-circle', unavailable: 'bx-hide', ok: 'bx-check-circle' };
+const STATUS_CLASS = { loose: 'mp-bad', approved: 'mp-ok', info: 'mp-na', unavailable: 'mp-warn', ok: 'mp-ok' };
+const isInfo = (r) => r.status === 'info'; // «Informativas»: no cuentan como sueltos y salen plegadas
 const t = (key, params) => {
     let text = Dashboard.t(key);
     Object.entries(params || {}).forEach(([name, value]) => { text = text.split(`{${name}}`).join(String(value)); });
@@ -25,7 +26,7 @@ const t = (key, params) => {
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lang = () => (localStorage.getItem('lang') === 'en' ? 'en' : 'es');
-const state = { rules: [], summary: null, can: {}, limits: {}, computedAt: '', ageSeconds: 0, fetchedAt: 0, busy: false, filter: '' };
+const state = { rules: [], summary: null, can: {}, limits: {}, computedAt: '', ageSeconds: 0, fetchedAt: 0, busy: false, filter: '', infoOpen: false };
 
 async function call(method, path) {
     const res = await fetch(path, { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: method === 'GET' ? undefined : '{}' });
@@ -59,18 +60,28 @@ function renderCards() {
     const s = state.summary || {};
     $('ls-card-loose').textContent = state.summary ? nf(s.loose) : '—';
     $('ls-card-approved').textContent = state.summary ? nf(s.approved) : '—';
+    $('ls-card-info').textContent = state.summary ? nf(s.info) : '—';
     $('ls-card-unavailable').textContent = state.summary ? nf(s.unavailable) : '—';
-    $('ls-card-ok').textContent = state.summary ? nf(s.ok) : '—';
+    $('ls-info-note').hidden = !(state.summary && s.info > 0);
+}
+function chipOf(r) {
+    const count = r.status === 'unavailable' ? '—' : nf(r.total);
+    return `<button type="button" class="dt-chip" data-rule="${esc(r.id)}" aria-pressed="${state.filter === r.id}" title="${esc(t(`admin.looseStatus_${r.status}`))}"><i class="bx ${STATUS_ICONS[r.status]}" aria-hidden="true"></i>${esc(t(`admin.looseRule_${r.id}`))} <b>${esc(count)}</b></button>`;
 }
 function renderTypes() {
     const box = $('ls-types');
     const all = `<button type="button" class="dt-chip" data-rule="" aria-pressed="${state.filter === ''}"><i class="bx bx-list-ul" aria-hidden="true"></i>${esc(t('admin.looseFilterAll'))}</button>`;
-    const chips = state.rules.map((r) => {
-        const count = r.status === 'unavailable' ? '—' : nf(r.total);
-        return `<button type="button" class="dt-chip" data-rule="${esc(r.id)}" aria-pressed="${state.filter === r.id}" title="${esc(t(`admin.looseStatus_${r.status}`))}"><i class="bx ${STATUS_ICONS[r.status]}" aria-hidden="true"></i>${esc(t(`admin.looseRule_${r.id}`))} <b>${esc(count)}</b></button>`;
+    const infos = state.rules.filter(isInfo);
+    const infoTotal = infos.reduce((a, r) => a + r.total, 0);
+    // las informativas van plegadas: un solo botón las abre (con el total de lo que hay adentro) y recién ahí salen sus reglas
+    const toggle = infos.length ? `<button type="button" class="dt-chip" id="ls-info-toggle" aria-expanded="${state.infoOpen}" title="${esc(t('admin.looseInfoNote'))}"><i class="bx bx-info-circle" aria-hidden="true"></i>${esc(t('admin.looseCardInfo'))} <b>${esc(nf(infoTotal))}</b><i class="bx ${state.infoOpen ? 'bx-chevron-up' : 'bx-chevron-down'}" aria-hidden="true"></i></button>` : '';
+    box.innerHTML = all + state.rules.filter((r) => !isInfo(r)).map(chipOf).join('') + toggle + (state.infoOpen ? infos.map(chipOf).join('') : '');
+    box.querySelectorAll('.dt-chip[data-rule]').forEach((btn) => btn.addEventListener('click', () => { state.filter = btn.dataset.rule; renderTypes(); renderTable(); }));
+    $('ls-info-toggle')?.addEventListener('click', () => {
+        state.infoOpen = !state.infoOpen;
+        if (!state.infoOpen && state.rules.some((r) => isInfo(r) && r.id === state.filter)) state.filter = '';
+        renderTypes(); renderTable();
     });
-    box.innerHTML = all + chips.join('');
-    box.querySelectorAll('.dt-chip').forEach((btn) => btn.addEventListener('click', () => { state.filter = btn.dataset.rule; renderTypes(); renderTable(); }));
 }
 
 // ---- la tabla ------------------------------------------------------------------------------------------------------------------------------------------
@@ -139,7 +150,7 @@ function ensureEmptyState(tbody) {
 function renderTable() {
     const tbody = getTbody();
     tbody.innerHTML = '';
-    const shown = state.rules.filter((r) => !state.filter || r.id === state.filter);
+    const shown = state.rules.filter((r) => (state.filter ? r.id === state.filter : (!isInfo(r) || state.infoOpen)));
     const fragment = document.createDocumentFragment();
     let total = 0;
     shown.forEach((rule) => {

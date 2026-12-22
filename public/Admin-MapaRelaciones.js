@@ -131,7 +131,7 @@ function buildRow(r) {
     tr.dataset.recordId = r.svc;
     const admin = !r.admin ? st('mp-no', 'bx-minus-circle', t('admin.mapNone'))
         : (r.admin.missing ? st('mp-bad', 'bx-error', t('admin.mapAdminMissing')) : st('mp-ok', 'bx-check-circle', t(r.admin.labelKey)));
-    const calendar = r.calendar ? st('mp-ok', 'bx-check-circle', t(`admin.mapCal_${r.calendar}`)) : st('mp-no', 'bx-x-circle', t('admin.mapNo'));
+    const calendar = r.calendar ? st('mp-ok', 'bx-check-circle', t(`admin.mapCal_${r.calendar}`)) : st('mp-no', 'bx-x-circle', t('admin.mapCal_none'));
     const help = r.help === null || r.help === undefined ? st('mp-na', 'bx-minus-circle', t('admin.mapNA')) : (r.help > 0 ? st('mp-ok', 'bx-check-circle', t('admin.mapHelpN', { n: r.help })) : st('mp-warn', 'bx-error-circle', t('admin.mapHelpNone')));
     tr.append(...systemCells(),
         cell('service', `<strong>${esc(t(`admin.mapSvc_${r.svc}`))}</strong>`),

@@ -27881,7 +27881,7 @@ const endDevTree = require('./endDevTreeDb')(db, { getCatalog: () => buildAccess
 const endDevNotes = require('./endDevNotesDb')(db);
 // «Mapa de relaciones» y «Sueltos» del Registro del sistema (PIEZA 4): dos pantallas de solo lectura que se calculan de las fuentes reales (nada se guarda); ver endDevMapDb.js
 const endDevMap = require('./endDevMapDb')(db, {
-    getUmbral: () => endUmbral, getTree: () => endDevTree, getActivityCats: () => endActivity.CATS, getCalendar: () => require('./endCalendar'),
+    getUmbral: () => endUmbral, getTree: () => endDevTree, getActivity: () => endActivity, getCalendar: () => require('./endCalendar'),
     getTableKeys: () => Object.keys(SAAS_TABLE_COLUMN_LEAVES), getResetTables: () => require('./systemReset').TABLES,
 });
 // Sobremesa · Consejos (Daniel, 2026-12-20): los consejos que SGN escribe para todas las personas de la App 2 y lo que cada persona guarda; ver endTipsDb.js. Los consejos son configuración de SGN (el Reinicio los conserva); lo guardado es de la persona.
