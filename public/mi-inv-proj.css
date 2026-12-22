@@ -1,0 +1,103 @@
+/* «Mi cartera de servicios» · Facturas · PROYECTOS, VIAJES Y EMPRESAS (2026-12-22). Usa las variables --mi-* de mi-app.css (claro y oscuro) y las clases fin-* / inv-* de Facturas. Nada se dice solo con color: siempre hay icono o palabra, y las barras llevan rayado. */
+.pj-ic { width: 1.05em; height: 1.05em; flex: 0 0 auto; vertical-align: -.15em; }
+.pj-chip { display: inline-flex; align-items: center; gap: .3rem; max-width: 100%; padding: .15rem .55rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-text); font-size: .78rem; font-weight: 700; }
+.pj-chip > span { min-width: 0; overflow-wrap: anywhere; }
+.pj-chip.rel { border-color: var(--mi-blue); color: var(--mi-blue); background: transparent; }
+.pj-chip.pj { border-color: var(--mi-primary); }
+.pj-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .4rem; margin-top: .25rem; min-width: 0; }
+.pj-meta { color: var(--mi-muted); font-size: .8rem; overflow-wrap: anywhere; }
+.pj-used { display: block; color: var(--mi-muted); font-size: .8rem; margin-top: .2rem; overflow-wrap: anywhere; }
+/* el selector de ámbito y de empresa del inicio */
+.pj-homebar { display: grid; gap: .5rem; }
+.pj-seg4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.2rem, 1fr)); gap: .3rem; padding: .25rem; border-radius: 14px; border: 1px solid var(--mi-line); background: var(--mi-soft); }
+.pj-seg4.s2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pj-seg4.s4 { grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr)); }
+.pj-seg4.sm button { min-height: 2.75rem; font-size: .85rem; }
+.pj-seg4 button, .pj-opts button { min-height: 2.9rem; padding: .35rem .5rem; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--mi-text); font: inherit; font-weight: 700; font-size: .88rem; cursor: pointer; overflow-wrap: break-word; }
+.pj-seg4 button[aria-pressed="true"], .pj-opts button[aria-pressed="true"] { background: var(--mi-primary); color: var(--mi-ink); border-color: var(--mi-primary); }
+.pj-ents { display: flex; flex-wrap: wrap; gap: .4rem; }
+.pj-ents button { display: grid; gap: .1rem; min-height: 2.9rem; padding: .35rem .8rem; border-radius: 12px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; max-width: 100%; }
+.pj-ents button small { display: inline-flex; align-items: center; gap: .25rem; color: var(--mi-muted); font-weight: 700; }
+.pj-ents button[aria-pressed="true"] { border-color: var(--mi-primary); outline: 2px solid var(--mi-primary); }
+.pj-ents b { overflow-wrap: anywhere; }
+.pj-opts { display: flex; flex-wrap: wrap; gap: .4rem; }
+.pj-opts button { flex: 1 1 6rem; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; border-color: var(--mi-line); background: var(--mi-card); }
+.pj-seg4 button:focus-visible, .pj-opts button:focus-visible, .pj-ents button:focus-visible, .pj-tile:focus-visible, .pj-card:focus-visible, .pj-linebtn:focus-visible, .pj-link:focus-visible, .pj-radio:focus-within { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+/* el bloque «Mis proyectos» y sus fichas */
+.pj-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .6rem; }
+.pj-tile, .pj-card { display: grid; gap: .35rem; width: 100%; box-sizing: border-box; padding: .8rem .85rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.pj-card { margin: 0; }
+.pj-name { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: 1rem; }
+.pj-kv { display: grid; gap: .05rem; min-width: 0; }
+.pj-kv small { color: var(--mi-muted); font-size: .78rem; font-weight: 700; overflow-wrap: anywhere; }
+.pj-kv b { font-size: 1rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pj-kv.big b { font-size: 1.35rem; }
+.pj-kv2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .5rem; }
+.pj-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; min-width: 0; }
+.pj-top .inv-pill { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .25rem; }
+.pj-pct { color: var(--mi-muted); font-size: .85rem; }
+.pj-link { display: inline-block; min-height: 2.75rem; padding: .4rem .2rem; border: 0; background: transparent; color: var(--mi-primary); font: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.pj-link.inline { min-height: 2.75rem; }
+/* la lista */
+.pj-view { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.pj-view .pj-seg4 { flex: 1 1 12rem; }
+.pj-grp { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin-top: .3rem; }
+.pj-gl { display: flex; flex-wrap: wrap; gap: .3rem; min-width: 0; }
+.pj-empty { display: grid; gap: .7rem; }
+.pj-ghost { display: grid; gap: .5rem; }
+.pj-ghost i { display: block; height: 3.2rem; border-radius: 14px; border: 2px dashed var(--mi-line); }
+.pj-h1 { margin: 0; overflow-wrap: anywhere; }
+/* barras apiladas (con rayado: no dependen solo del color) */
+.pj-bar { display: flex; height: .8rem; border-radius: 999px; overflow: hidden; background: var(--mi-soft); border: 1px solid var(--mi-line); }
+.pj-bar i { display: block; min-width: 2px; }
+.pj-bar i.inv { background: var(--mi-ok); }
+.pj-bar i.pp { background: var(--mi-muted); }
+.pj-bar i.sent { background: repeating-linear-gradient(135deg, var(--mi-blue) 0 4px, transparent 4px 8px); }
+.pj-bar i.other, .pj-bar i.rest { background: repeating-linear-gradient(135deg, var(--mi-muted) 0 3px, transparent 3px 7px); }
+.pj-sw { display: inline-block; width: .8rem; height: .8rem; margin-right: .45rem; border-radius: 3px; border: 1px solid var(--mi-line); vertical-align: -.05rem; }
+.pj-sw.inv { background: var(--mi-ok); }
+.pj-sw.pp { background: var(--mi-muted); }
+.pj-sw.sent { background: repeating-linear-gradient(135deg, var(--mi-blue) 0 3px, transparent 3px 6px); }
+.pj-sw.other, .pj-sw.rest { background: repeating-linear-gradient(135deg, var(--mi-muted) 0 2px, transparent 2px 5px); }
+.pj-line { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; width: 100%; box-sizing: border-box; padding: .5rem .2rem; border: 0; border-bottom: 1px solid var(--mi-line); background: transparent; color: var(--mi-text); font: inherit; text-align: left; }
+.pj-line { flex-wrap: wrap; }
+.pj-line > span { flex: 1 1 7rem; min-width: 0; overflow-wrap: anywhere; }
+.pj-line > b { flex: 0 0 auto; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pj-line > b em { display: block; color: var(--mi-muted); font-size: .78rem; font-style: normal; font-weight: 700; }
+.pj-line > b.neg { color: var(--mi-bad); }
+.pj-linebtn { min-height: 2.9rem; cursor: pointer; border-radius: 10px; }
+.pj-linebtn[aria-pressed="true"] { background: var(--mi-soft); outline: 2px solid var(--mi-primary); }
+.pj-st { display: inline-flex; align-items: center; gap: .2rem; margin-left: .4rem; font-size: .78rem; font-weight: 800; }
+.pj-st.bad { color: var(--mi-bad); }
+.pj-st.warn { color: var(--mi-warn); }
+.pj-hero small { color: var(--mi-muted); font-weight: 700; overflow-wrap: anywhere; }
+.pj-big { font-size: 1.8rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pj-hr { border: 0; border-top: 1px solid var(--mi-line); width: 100%; margin: .2rem 0; }
+.pj-note { display: flex; align-items: flex-start; gap: .5rem; margin: 0; padding: .6rem .75rem; border-radius: 12px; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-text); overflow-wrap: anywhere; }
+.pj-note .pj-ic { margin-top: .15rem; }
+/* anticipo de un viático: la rayita es el anticipo */
+.pj-track { position: relative; height: 1.1rem; border-radius: 999px; background: var(--mi-soft); border: 1px solid var(--mi-line); overflow: visible; }
+.pj-track .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--mi-primary); }
+.pj-track .fill.over { background: repeating-linear-gradient(135deg, var(--mi-primary) 0 5px, var(--mi-warn) 5px 10px); }
+.pj-track .tick { position: absolute; top: -.35rem; bottom: -.35rem; width: 3px; margin-left: -1px; background: var(--mi-text); border-radius: 2px; }
+/* reembolso: tres pasos */
+.pj-stepper { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; margin: 0; padding: 0; list-style: none; }
+.pj-stepper li { display: grid; justify-items: center; gap: .3rem; text-align: center; color: var(--mi-muted); font-size: .78rem; font-weight: 700; overflow-wrap: anywhere; }
+.pj-stepper .dot { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 999px; border: 2px solid var(--mi-line); background: var(--mi-card); color: var(--mi-ink); }
+.pj-stepper li.done, .pj-stepper li.now { color: var(--mi-text); }
+.pj-stepper li.done .dot { background: var(--mi-ok); border-color: var(--mi-ok); }
+.pj-stepper li.now .dot { border-color: var(--mi-primary); outline: 2px solid var(--mi-primary); outline-offset: 1px; }
+.pj-stepper li.now:last-child .dot { background: var(--mi-ok); border-color: var(--mi-ok); }
+/* formularios */
+.pj-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .6rem; }
+.pj-two > * { min-width: 0; }
+.pj-two input, .pj-two select { width: 100%; min-width: 0; box-sizing: border-box; }
+.pj-radios { display: grid; gap: .5rem; }
+.pj-radio { display: flex; align-items: flex-start; gap: .6rem; min-height: 2.9rem; padding: .6rem .75rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-card); cursor: pointer; overflow-wrap: anywhere; }
+.pj-radio input { width: 1.3rem; height: 1.3rem; margin-top: .15rem; flex: 0 0 auto; }
+.pj-radio > span { display: grid; gap: .1rem; min-width: 0; flex: 1 1 auto; }
+.pj-radio small { color: var(--mi-muted); font-weight: 600; }
+.pj-radio b { display: inline-flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+.pj-fs { margin: 0; padding: 0; border: 0; display: grid; gap: .5rem; min-width: 0; }
+.pj-fs legend { padding: 0; font-weight: 800; margin-bottom: .4rem; }
+@media (max-width: 360px) { .pj-tiles { grid-template-columns: minmax(0, 1fr); } .pj-big { font-size: 1.5rem; } .pj-stepper li { font-size: .72rem; } }

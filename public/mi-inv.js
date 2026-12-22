@@ -18,7 +18,7 @@ const REGIMES_COMPANY = ['601', '603', '610', '620', '622', '623', '624', '626',
 const USES = ['G01', 'G03', 'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07', 'I08', 'D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07', 'D08', 'D09', 'D10', 'S01'];
 const NOTE_MAX = 120; const MERCHANT_MAX = 80; const FOLIO_MAX = 40; const NAME_MAX = 150; const ALIAS_MAX = 30; const EMAIL_MAX = 100;
 const XML_MAX = 1024 * 1024; const PDF_MAX = 3 * 1024 * 1024; const CS_PDF_MAX = 6 * 1024 * 1024; const CS_IMG_MAX = 7 * 1024 * 1024; const CS_IMG_SIDE = 2600; const MAX_CENTS = 9999999999; const PAGE = 50;
-const VALIDATION = ['UID', 'ENTITY', 'MERCHANT', 'FOLIO', 'AMOUNT', 'CATEGORY', 'PAY', 'DATE', 'DEADLINE', 'NOTE', 'CARD_NUMBER', 'DUPLICATE', 'ENTITY_ARCHIVED', 'TOO_MANY_MONTH', 'TOO_MANY_TOTAL', 'VIATIC', 'CARD_LAST4'];
+const VALIDATION = ['UID', 'ENTITY', 'MERCHANT', 'FOLIO', 'AMOUNT', 'CATEGORY', 'PAY', 'DATE', 'DEADLINE', 'NOTE', 'CARD_NUMBER', 'DUPLICATE', 'ENTITY_ARCHIVED', 'TOO_MANY_MONTH', 'TOO_MANY_TOTAL', 'VIATIC', 'CARD_LAST4', 'SCOPE', 'PAY_KIND', 'ENTITY_SCOPE', 'PROJECT', 'TRIP', 'PROJECT_CLOSED'];
 // pieza 2
 const SORTS = ['recent', 'due'];
 const ALERT_KINDS = ['overdue', 'due0', 'due1', 'due3', 'problem', 'to_request', 'duplicate'];
@@ -462,10 +462,12 @@ window.MiInv = function MiInv(H) {
         queue: { items: [], failed: [] }, syncing: false, syncBlocked: '', seq: 0, csSeq: 0, lastEntity: 0, csf: null,
         sort: 'recent', rules: null, rf: null, wf: null, alerts: null, alertList: null, prefs: null, rulesError: '', alertsError: '', defaultEntityId: null, pickSeq: 0, prevSeq: 0,
         backTo: '', // «Negocios» (2026-12-22): 'bizd' = el gasto o el formulario se abrió desde un negocio y el «‹» regresa a ese negocio
+        scope: 'all', scopeEnt: 0, // Proyectos, viajes y empresas (2026-12-22): el ámbito que se ve en el inicio (all | personal | business | company) y, en «company», una sola empresa (id) o 0 = todas
         host: '', entSum: null, // Mi perfil (Perfil único, 2026-12-20): host 'profile' = las razones sociales se ven dentro de Cuenta › Mi perfil (S.view 'me-pf-ents'); entSum = {active, max, self} para la lista de Mi perfil (active = solo «Mis RFC»; self = «Mi RFC» o null)
     };
     let PF = null; // mi-profile.js (si cargó): Buzón le manda a Mi perfil lo de las razones sociales
     let BIZ = null; // mi-inv-biz.js (si cargó): la pantalla «Negocios»; se arma al final de este archivo
+    let PJ = null; // mi-inv-proj.js (si cargó): proyectos, viajes, empresas y reembolsos; se arma al final de este archivo
     const person = () => H.person();
     const phoneKey = () => String((person() && person().phone) || '').replace(/\D/g, '');
     const qKey = () => `invq.${phoneKey()}`;
@@ -483,7 +485,7 @@ window.MiInv = function MiInv(H) {
     }
 
     // Repintar tras leer datos en segundo plano: no mientras la persona escribe en un formulario (se perdería el cursor); lo escrito ya está en el estado, así que al cerrar el formulario todo se ve al día
-    const repaint = () => { if ((S.view === 'inv' || ((S.view === 'me-pf-ents' || S.view === 'me-pf-rfc') && I.host === 'profile')) && !S.modal && I.page !== 'add' && I.page !== 'ent' && I.page !== 'rules' && !(BIZ && BIZ.typing())) H.render(); };
+    const repaint = () => { if ((S.view === 'inv' || ((S.view === 'me-pf-ents' || S.view === 'me-pf-rfc') && I.host === 'profile')) && !S.modal && I.page !== 'add' && I.page !== 'ent' && I.page !== 'rules' && !(BIZ && BIZ.typing()) && !(PJ && PJ.typing())) H.render(); };
 
     // ---- formato ----
     const money = (cents) => { try { return new Intl.NumberFormat(H.locale(), { style: 'currency', currency: 'MXN' }).format(cents / 100); } catch { return `$${centsText(Math.abs(cents))}`; } };
@@ -516,7 +518,8 @@ window.MiInv = function MiInv(H) {
     // lo guardado en el aparato se vuelve a revisar al leerlo: lo que no tenga la forma de un gasto se descarta (así un dato dañado no rompe la pantalla)
     const okItem = (it) => !!it && typeof it === 'object' && typeof it.uid === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(it.uid) && Number.isInteger(it.entityId) && it.entityId > 0 && typeof it.merchant === 'string' && typeof it.folio === 'string' && typeof it.amount === 'string'
         && CATEGORIES.includes(it.category) && PAY.includes(it.payMethod) && typeof it.purchasedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(it.purchasedOn) && typeof it.deadlineOn === 'string' && typeof it.note === 'string'
-        && (it.viatic === undefined || typeof it.viatic === 'boolean') && (it.cardLast4 === undefined || (typeof it.cardLast4 === 'string' && /^(\d{4})?$/.test(it.cardLast4)));
+        && (it.viatic === undefined || typeof it.viatic === 'boolean') && (it.cardLast4 === undefined || (typeof it.cardLast4 === 'string' && /^(\d{4})?$/.test(it.cardLast4)))
+        && (it.scope === undefined || ['business', 'company'].includes(it.scope)) && (it.projectId === undefined || (Number.isInteger(it.projectId) && it.projectId > 0)) && (it.tripId === undefined || (Number.isInteger(it.tripId) && it.tripId > 0)) && (it.payKind === undefined || ['reimburse', 'viatic', 'own'].includes(it.payKind));
     function loadQueue() {
         try {
             const q = JSON.parse(H.store.get(qKey(), '') || '{}');
@@ -525,7 +528,7 @@ window.MiInv = function MiInv(H) {
     }
     const saveQueue = () => { if (!phoneKey()) return; if (!I.queue.items.length && !I.queue.failed.length) H.store.del(qKey()); else H.store.set(qKey(), JSON.stringify(I.queue)); };
     // para poder capturar sin internet se recuerdan SOLO los nombres de las razones sociales (sin RFC) y la zona horaria
-    function cacheNow() { try { H.store.set(cKey(), JSON.stringify({ entities: activeEntities().map((e) => ({ id: e.id, label: entLabel(e), self: !!e.isSelf })) })); } catch { /* sin caché */ } }
+    function cacheNow() { try { H.store.set(cKey(), JSON.stringify({ entities: activeEntities().map((e) => ({ id: e.id, label: entLabel(e), self: !!e.isSelf, scope: e.scope || '', workRel: e.workRel || '' })), ...(PJ ? { projects: PJ.cacheList() } : {}) })); } catch { /* sin caché */ } } // sin RFC ni montos: solo los nombres para poder capturar sin internet
     function cached() { try { const c = JSON.parse(H.store.get(cKey(), '') || 'null'); return c && Array.isArray(c.entities) ? c : null; } catch { return null; } }
 
     // ---- datos ----
@@ -535,8 +538,11 @@ window.MiInv = function MiInv(H) {
         if (!tz || tz === st.tz) return;
         try { const out = await H.api('PUT', '/inv/settings', { tz }); st.tz = tz; st.today = out.today; } catch (e) { if (e.code === 'UNAUTHENTICATED' || e.code === 'INV_OFF' || e.code === 'MUST_CHANGE_PIN') throw e; }
     }
+    // el ámbito y la empresa que se ven en el inicio (los filtros del servidor: scope y entity)
+    const scopeQ = () => [I.scope && I.scope !== 'all' ? `scope=${I.scope}` : '', I.scopeEnt ? `entity=${I.scopeEnt}` : ''].filter(Boolean).join('&');
+    const listUrl = (filter, sort, offset) => `/inv/expenses?filter=${filter}&sort=${sort}&limit=${PAGE}&offset=${offset}${scopeQ() ? `&${scopeQ()}` : ''}`;
     async function loadAll(seq) {
-        const [summary, ents, list, al] = await Promise.all([H.api('GET', '/inv/summary'), H.api('GET', '/inv/entities'), H.api('GET', `/inv/expenses?filter=${I.filter}&sort=${I.sort}&limit=${PAGE}&offset=0`), H.api('GET', '/inv/alerts?limit=1').catch(() => null), CH ? CH.load() : null]);
+        const [summary, ents, list, al] = await Promise.all([H.api('GET', `/inv/summary${scopeQ() ? `?${scopeQ()}` : ''}`), H.api('GET', '/inv/entities'), H.api('GET', listUrl(I.filter, I.sort, 0)), H.api('GET', '/inv/alerts?limit=1').catch(() => null), CH ? CH.load() : null, PJ ? PJ.loadHome().catch(() => null) : null]);
         if (seq !== undefined && seq !== I.seq) return;
         I.summary = summary; I.entities = ents.entities; I.list = list; I.defaultEntityId = ents.defaultEntityId || null;
         if (al) I.alerts = { unseen: al.unseen, total: al.total, quiet: al.quiet };
@@ -551,7 +557,7 @@ window.MiInv = function MiInv(H) {
             let st;
             try { st = await H.api('GET', '/inv/status'); } catch (e) {
                 const c = cached();
-                if (e.code === 'OFFLINE' && c) { I.status = { offlineCache: true, limits: {}, catalogs: {} }; I.entities = c.entities.map((x) => ({ id: x.id, alias: x.label, name: x.label, archived: false, rfc: '', expenseCount: 0, isSelf: !!x.self })); return; }
+                if (e.code === 'OFFLINE' && c) { I.status = { offlineCache: true, limits: {}, catalogs: {} }; I.entities = c.entities.map((x) => ({ id: x.id, alias: x.label, name: x.label, archived: false, rfc: '', expenseCount: 0, isSelf: !!x.self, scope: x.scope || (x.self ? 'personal' : ''), workRel: x.workRel || '' })); if (PJ && Array.isArray(c.projects)) PJ.fromCache(c.projects); return; }
                 throw e;
             }
             if (seq !== I.seq) return;
@@ -571,6 +577,7 @@ window.MiInv = function MiInv(H) {
     function open() {
         S.view = 'inv'; I.host = ''; I.page = 'main'; I.filter = 'all'; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.error = ''; I.backTo = '';
         if (BIZ) BIZ.reset();
+        if (PJ) PJ.reset();
         loadQueue();
         H.render(); window.scrollTo(0, 0);
         return refresh().then(() => sync());
@@ -583,28 +590,31 @@ window.MiInv = function MiInv(H) {
     // ---- cola: enviar lo guardado sin internet (el servidor no duplica si el id se repite) ----
     async function sync() {
         if (I.syncing || !visible() || !I.queue.items.length || offline()) return;
-        I.syncing = true; I.syncBlocked = ''; let sent = 0;
+        I.syncing = true; I.syncBlocked = ''; let sent = 0; let stripped = 0;
         try {
             while (I.queue.items.length) {
                 const it = I.queue.items[0];
                 try {
-                    await H.api('POST', '/inv/expenses', { uid: it.uid, entityId: it.entityId, merchant: it.merchant, folio: it.folio, amount: it.amount, category: it.category, payMethod: it.payMethod, purchasedOn: it.purchasedOn, ...(it.deadlineOn ? { deadlineOn: it.deadlineOn } : {}), note: it.note, ...(it.viatic ? { viatic: true } : {}), ...(it.cardLast4 ? { cardLast4: it.cardLast4 } : {}) });
+                    await H.api('POST', '/inv/expenses', { uid: it.uid, entityId: it.entityId, merchant: it.merchant, folio: it.folio, amount: it.amount, category: it.category, payMethod: it.payMethod, purchasedOn: it.purchasedOn, ...(it.deadlineOn ? { deadlineOn: it.deadlineOn } : {}), note: it.note, ...(it.viatic ? { viatic: true } : {}), ...(it.cardLast4 ? { cardLast4: it.cardLast4 } : {}), ...(it.scope ? { scope: it.scope } : {}), ...(it.projectId ? { projectId: it.projectId } : {}), ...(it.tripId ? { tripId: it.tripId } : {}), ...(it.payKind ? { payKind: it.payKind } : {}) });
                     I.queue.items.shift(); sent += 1; saveQueue();
                 } catch (e) {
                     if (e.code === 'UNAUTHENTICATED' || e.code === 'MUST_CHANGE_PIN') { bad(e, true); break; }
                     if (e.code === 'INV_OFF') { bad(e, true); break; }
                     if (e.code === 'OFFLINE') break;
                     if (e.code === 'RATE_LIMIT') { setTimeout(sync, 30000); break; }
+                    // el proyecto o el viaje ya no existen (o el proyecto se cerró) mientras no había internet: el gasto NO se pierde, se manda sin ellos
+                    if ((e.status === 400 || e.status === 409) && ['PROJECT', 'TRIP', 'PROJECT_CLOSED'].includes(e.code) && (it.projectId || it.tripId)) { delete it.projectId; delete it.tripId; stripped += 1; saveQueue(); continue; }
                     if ((e.status === 400 || e.status === 409) && VALIDATION.includes(e.code)) { I.queue.failed.push({ ...it, code: e.code }); I.queue.items.shift(); saveQueue(); continue; }
                     I.syncBlocked = e.code || 'ERROR'; break; // otro error del servidor: se conservan y se reintenta después
                 }
             }
         } finally { I.syncing = false; }
+        if (stripped) H.toast(T('pj_moved_toast'));
         if (sent) { H.toast(T('i_sync_done', { n: sent })); if (S.view === 'inv') await reloadData(true); }
         else repaint();
     }
     function afterMe() { if (visible()) { loadQueue(); if (I.queue.items.length) sync(); } }
-    function reset() { if (BIZ) BIZ.reset(); I.backTo = ''; I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; if (CH) CH.reset(); }
+    function reset() { if (BIZ) BIZ.reset(); if (PJ) PJ.reset(); I.scope = 'all'; I.scopeEnt = 0; I.backTo = ''; I.host = ''; I.entSum = null; I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; if (CH) CH.reset(); }
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`invq.${k}`); H.store.del(`inv.cache.${k}`); } }
     // Cuántos gastos guardados sin internet siguen sin enviarse (se lee del aparato: sirve aunque Facturas no se haya abierto en esta sesión). Cerrar sesión los borra, así que antes se avisa.
     function pendingCount() { loadQueue(); return I.queue.items.length; }
@@ -635,11 +645,13 @@ window.MiInv = function MiInv(H) {
         if (f.length) html += `<section class="mi-card fin-failed"><h3>${esc(T('i_failed_title', { n: f.length }))}</h3><p class="mi-muted" style="margin:0">${esc(T('i_failed_hint'))}</p>${f.map((it, i) => `<div class="fin-row"><div class="fin-row-body"><b>${esc(it.merchant)} · ${esc(it.amount)}</b><span>${esc(err({ code: it.code }))}</span></div><button type="button" class="mi-btn small ghost" data-act="inv-failed-discard" data-id="${i}">${esc(T('i_failed_discard'))}</button></div>`).join('')}</section>`;
         return html;
     }
-    function expenseRow(e) {
+    // act = lo que hace el toque (por omisión abre el detalle; en un proyecto o viaje lo abre «viniendo de» ahí)
+    function rowHtml(e, act) {
         const ent = entById(e.entityId);
         const sub = [dayLabel(e.purchasedOn), ent ? entLabel(ent) : '', daysText(e)].filter(Boolean).join(' · ');
-        return `<article class="fin-mov"><button type="button" class="inv-rowbtn" data-act="inv-detail" data-id="${esc(e.id)}"><span class="fin-row"><span class="fin-row-body"><b>${esc(e.merchant)}</b><span>${esc(sub)}</span></span><span class="inv-right"><span class="fin-amt">${esc(money(e.amountCents))}</span>${pill(e.state)}</span></span></button></article>`;
+        return `<article class="fin-mov"><button type="button" class="inv-rowbtn" data-act="${act}" data-id="${esc(e.id)}"><span class="fin-row"><span class="fin-row-body"><b>${esc(e.merchant)}</b><span>${esc(sub)}</span>${PJ ? PJ.chips(e) : ''}</span><span class="inv-right"><span class="fin-amt">${esc(money(e.amountCents))}</span>${pill(e.state)}</span></span></button></article>`;
     }
+    const expenseRow = (e) => rowHtml(e, 'inv-detail');
     function queuedRow(it) {
         const ent = entById(it.entityId);
         return `<article class="fin-mov pend"><div class="fin-row"><div class="fin-row-body"><b>${esc(it.merchant)}</b><span>${esc(dayLabel(it.purchasedOn))}${ent ? ` · ${esc(entLabel(ent))}` : ''} · ${esc(T('i_pending_tag'))}</span></div><span class="fin-amt">${esc(money(parseAmount(it.amount) || 0))}</span></div></article>`;
@@ -659,6 +671,7 @@ window.MiInv = function MiInv(H) {
         get bizList() { return BIZ ? () => { BIZ.openList(); } : null; },
         get projOpen() { const b = hookOf('MiProyectos', 'openProject'); return b ? (id) => b.openProject(id) : null; },
         get projList() { const b = hookOf('MiProyectos', 'openList'); return b ? () => b.openList() : null; },
+        scopeQuery: () => (scopeQ() ? `&${scopeQ()}` : ''), // el inicio por ámbito / empresa
     }) : null;
     const summaryBlock = () => (CH && !(I.status && I.status.offlineCache) && I.summary && CH.view()) || summaryCard();
     function summaryCard() {
@@ -695,7 +708,7 @@ window.MiInv = function MiInv(H) {
         const list = I.list
             ? (I.list.expenses.length || queued ? I.list.expenses.map(expenseRow).join('') + (I.list.expenses.length < I.list.total ? `<button type="button" class="mi-btn small ghost" data-act="inv-more">${esc(T('i_more'))}</button>` : '') : `<p class="mi-muted" style="margin:0">${esc(T(I.filter === 'all' ? 'i_empty' : 'i_empty_filter'))}</p>`)
             : `<p class="mi-muted" style="margin:0">${esc(T('loading'))}</p>`;
-        return `<main class="mi-main">${top}<p class="mi-muted" style="margin:0">${esc(T('i_scope'))}</p>${off}${pendingBox()}${entCard}${selfAsk}${noEnt ? '' : alertsCard()}${noEnt ? '' : summaryBlock()}
+        return `<main class="mi-main">${top}<p class="mi-muted" style="margin:0">${esc(T('i_scope'))}</p>${off}${pendingBox()}${entCard}${selfAsk}${noEnt ? '' : alertsCard()}${noEnt || !PJ ? '' : PJ.homeBar()}${noEnt ? '' : summaryBlock()}${noEnt || !PJ ? '' : PJ.homeBlock()}
             ${noEnt ? '' : `<section class="mi-card" id="mi-inv-list"><h2>${esc(T('i_list_title'))}</h2>${chips}${sorts}${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p>` : ''}${queued}${list}</section>`}
             ${noEnt ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-ents">${esc(T('i_ents_btn'))}</button>${BIZ ? `<button type="button" class="mi-btn ghost block" data-act="inv-biz">${esc(T('biz_btn'))}</button>` : ''}<button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button>`}${addBtn}${dataSection()}</main>`;
     }
@@ -714,7 +727,7 @@ window.MiInv = function MiInv(H) {
         : `<span class="inv-pill muted" title="${esc(T('i_ent_nocert_hint'))}">${esc(T('i_ent_nocert'))}</span>`);
     function entitiesView() {
         const list = (I.entities || []).filter((e) => !e.isSelf); const lim = (I.status && I.status.limits) || {}; const mine = misEntities().length; const full = lim.maxEntities && mine >= lim.maxEntities;
-        const rows = list.map((e) => `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(entLabel(e))}</b><span>${esc(e.rfc)} · ${esc(T(e.kind === 'company' ? 'i_ent_kind_company' : 'i_ent_kind_person'))}</span>${e.alias ? `<span>${esc(e.name)}</span>` : ''}<span>${esc(e.expenseCount === 1 ? T('i_ent_count_one') : T('i_ent_count', { n: e.expenseCount }))}${e.ruleCount ? ` · ${esc(e.ruleCount === 1 ? T('i_ent_rules_one') : T('i_ent_rules_n', { n: e.ruleCount }))}` : ''}</span>${e.certSource ? `<span class="inv-cs-from">${esc(certLine(e))}</span>` : ''}</div>
+        const rows = list.map((e) => `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(entLabel(e))}</b><span>${esc(e.rfc)} · ${esc(T(e.kind === 'company' ? 'i_ent_kind_company' : 'i_ent_kind_person'))}</span>${e.alias ? `<span>${esc(e.name)}</span>` : ''}${PJ ? PJ.entTag(e) : ''}<span>${esc(e.expenseCount === 1 ? T('i_ent_count_one') : T('i_ent_count', { n: e.expenseCount }))}${e.ruleCount ? ` · ${esc(e.ruleCount === 1 ? T('i_ent_rules_one') : T('i_ent_rules_n', { n: e.ruleCount }))}` : ''}</span>${e.certSource ? `<span class="inv-cs-from">${esc(certLine(e))}</span>` : ''}</div>
             <span class="inv-right">${certPill(e)}${e.archived ? `<span class="inv-pill no_invoice">${esc(T('i_ent_archived'))}</span>` : ''}${!e.archived && e.id === I.defaultEntityId ? `<span class="inv-pill muted">${esc(T('i_ent_default_tag'))}</span>` : ''}</span></div>
             <div class="fin-mov-actions"><button type="button" class="mi-btn small ghost" data-act="inv-ent-edit" data-id="${esc(e.id)}">${esc(T('i_ent_edit'))}</button>${e.archived ? '' : `<button type="button" class="mi-btn small ghost" data-act="inv-cs-add" data-id="${esc(e.id)}">${esc(T(e.certSource ? 'i_cs_update' : 'i_cs_add'))}</button>`}${e.csfCount ? `<button type="button" class="mi-btn small ghost" data-act="inv-csf-hist" data-id="${esc(e.id)}">${esc(T('i_csf_hist_btn', { n: e.csfCount }))}</button>` : ''}<button type="button" class="mi-btn small ghost" data-act="inv-ent-archive" data-id="${esc(e.id)}" data-value="${e.archived ? '0' : '1'}">${esc(T(e.archived ? 'i_ent_unarchive' : 'i_ent_archive'))}</button>${e.expenseCount === 0 ? `<button type="button" class="mi-btn small danger" data-act="inv-ent-del-ask" data-id="${esc(e.id)}">${esc(T('i_ent_delete'))}</button>` : ''}</div></article>`).join('');
         const inPf = I.host === 'profile';
@@ -856,18 +869,18 @@ window.MiInv = function MiInv(H) {
     }
 
     // step: 'ask' (pide la constancia) · 'reading' (la está leyendo el servidor) · 'form' (los datos). read = lo que leyó el servidor; readId = su clave; certSource = de dónde salieron los datos ya guardados; orig = lo que había antes (para decir qué cambió)
-    const blankEntity = () => ({ id: null, rfc: '', name: '', zip: '', regime: '', cfdiUse: 'G03', alias: '', email: '', error: '', busy: false, step: 'ask', read: null, readId: '', certSource: '', csError: '', diff: null, manual: false, orig: null, self: false });
+    const blankEntity = () => ({ id: null, rfc: '', name: '', zip: '', regime: '', cfdiUse: 'G03', alias: '', email: '', error: '', busy: false, step: 'ask', read: null, readId: '', certSource: '', csError: '', diff: null, manual: false, orig: null, self: false, scope: '', workRel: '', locked: false });
     // «Mi RFC» (self): solo persona física (13 caracteres) y se manda isSelf al crearlo; el «‹» y el título dicen «Mi RFC»
     const entBack = (f) => T(f.self ? 'i_self_title' : 'i_ents_btn');
     const entNewTitle = (f) => T(f.self ? 'i_self_new_title' : 'i_ent_new');
-    const entFormOf = (e, step) => ({ ...blankEntity(), id: e.id, rfc: e.rfc, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse || 'G03', alias: e.alias || '', email: e.email || '', certSource: e.certSource || '', orig: { name: e.name, zip: e.zip, regime: e.regime }, step, self: !!e.isSelf });
+    const entFormOf = (e, step) => ({ ...blankEntity(), id: e.id, rfc: e.rfc, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse || 'G03', alias: e.alias || '', email: e.email || '', certSource: e.certSource || '', orig: { name: e.name, zip: e.zip, regime: e.regime, scope: e.scope || '', workRel: e.workRel || '' }, step, self: !!e.isSelf, ...(PJ ? PJ.entInit(e) : {}) });
     const regimeLabel = (code) => (code ? `${code} · ${catalogName(code)}` : '');
     function csAskView(f) {
         const upd = !!f.id; const off = offline(); const dis = off ? 'disabled' : '';
         const lower = upd ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-cs-skip">${esc(T(f.read ? 'i_cs_back' : 'i_cs_skip'))}</button>`;
         return `<main class="mi-main">${head('inv-ent-cancel', entBack(f))}<h1>${esc(upd ? T('i_cs_update_title') : entNewTitle(f))}</h1>
             <section class="mi-card inv-cs"><h2>${esc(T(upd ? 'i_cs_update_h' : 'i_cs_title'))}</h2>
-                <p style="margin:0">${esc(T(upd ? 'i_cs_update_why' : 'i_cs_why', { rfc: f.rfc }))}</p><p class="mi-muted" style="margin:0">${esc(T('i_cs_hint'))}</p>
+                ${upd || !PJ ? '' : PJ.typePicker(f)}<p style="margin:0">${esc(T(upd ? 'i_cs_update_why' : 'i_cs_why', { rfc: f.rfc }))}</p><p class="mi-muted" style="margin:0">${esc(T('i_cs_hint'))}</p>
                 ${off ? `<p class="mi-err" role="alert">${esc(T('i_cs_e_offline'))}</p>` : ''}${f.csError && !(off && f.csError === T('i_cs_e_offline')) ? `<p class="mi-err" role="alert">${esc(f.csError)}</p>` : ''}
                 <div class="inv-cs-btns"><button type="button" class="mi-btn block" data-act="inv-cs-pdf" ${dis}>${esc(T('i_cs_pdf'))}</button><button type="button" class="mi-btn ghost block" data-act="inv-cs-photo" ${dis}>${esc(T('i_cs_photo'))}</button><button type="button" class="mi-btn ghost block" data-act="inv-cs-image" ${dis}>${esc(T('i_cs_image'))}</button></div></section>${lower}</main>`;
     }
@@ -911,7 +924,7 @@ window.MiInv = function MiInv(H) {
         let rfcNote = `<span class="mi-muted">${esc(T(f.self ? 'i_self_rfc_hint' : 'i_ent_rfc_hint'))}</span>`;
         if (rd && !f.id) rfcNote = lockedRead('rfc') ? fromTag : `<span class="inv-check">${esc(T(rd.rfc.state === 'falta' ? 'i_cs_missing' : 'i_cs_check'))}</span>`;
         return `<main class="mi-main">${head('inv-ent-cancel', entBack(f))}<h1>${esc(f.id ? T(f.self ? 'i_self_edit_title' : 'i_ent_edit_title') : entNewTitle(f))}</h1>
-            <form class="mi-card" id="mi-inv-ent-form" novalidate>${top}
+            <form class="mi-card" id="mi-inv-ent-form" novalidate>${top}${PJ ? PJ.typePicker(f) : ''}
                 <div class="mi-field"><label for="mi-inv-f-rfc">${esc(T('i_ent_rfc'))}</label><input id="mi-inv-f-rfc" type="text" data-iff="rfc" maxlength="13" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(f.rfc)}" ${rfcLocked ? 'disabled' : ''}>${rfcNote}</div>
                 <div class="mi-field"><label for="mi-inv-f-name">${esc(T('i_ent_name'))}</label>${locked('name') ? `<textarea id="mi-inv-f-name" class="inv-ro" data-iff="name" rows="${Math.min(4, Math.max(1, Math.ceil(Array.from(f.name).length / 26)))}" readonly aria-readonly="true">${esc(f.name)}</textarea>` : `<input id="mi-inv-f-name" type="text" data-iff="name" maxlength="${NAME_MAX}" autocomplete="off" value="${esc(f.name)}">`}${stateNote('name')}</div>
                 <div class="mi-field"><label for="mi-inv-f-zip">${esc(T('i_ent_zip'))}</label><input id="mi-inv-f-zip" type="text" inputmode="numeric" data-iff="zip" maxlength="5" autocomplete="off" value="${esc(f.zip)}" ${locked('zip') ? 'readonly aria-readonly="true"' : ''}>${stateNote('zip')}</div>
@@ -930,6 +943,7 @@ window.MiInv = function MiInv(H) {
         if (!/^\d{5}$/.test(f.zip.trim())) return 'i_e_ZIP';
         if (!f.regime) return 'i_e_REGIME';
         if (f.alias && Array.from(f.alias).length > ALIAS_MAX) return 'i_e_ALIAS';
+        if (PJ) { const c = PJ.entCheck(f); if (c) return c; }
         return '';
     }
     async function saveEntity() {
@@ -937,7 +951,7 @@ window.MiInv = function MiInv(H) {
         const bad1 = validateEntity(f);
         if (bad1) { f.error = T(bad1); H.render(); return; }
         f.error = ''; f.busy = true; H.render();
-        const body = { name: f.name.trim(), zip: f.zip.trim(), regime: f.regime, cfdiUse: f.cfdiUse, alias: f.alias.trim(), email: f.email.trim(), ...(f.readId ? { constanciaId: f.readId } : {}) };
+        const body = { name: f.name.trim(), zip: f.zip.trim(), regime: f.regime, cfdiUse: f.cfdiUse, alias: f.alias.trim(), email: f.email.trim(), ...(f.readId ? { constanciaId: f.readId } : {}), ...(PJ ? PJ.entBody(f, f.orig) : {}) };
         try {
             const saved = f.id ? await H.api('PUT', `/inv/entities/${encodeURIComponent(f.id)}`, body) : await H.api('POST', '/inv/entities', { rfc: f.rfc.trim(), ...body, ...(f.self ? { isSelf: true } : {}) });
             I.csSeq += 1;
@@ -1045,16 +1059,16 @@ window.MiInv = function MiInv(H) {
 
     // ---- registrar / editar un gasto ----
     const defaultEntity = () => { const act = activeEntities(); const me = selfEnt(); return act.find((e) => e.id === I.lastEntity) ? I.lastEntity : (me ? me.id : (act[0] ? act[0].id : 0)); }; // sin último usado ni regla: «Mi RFC» primero
-    const blankForm = () => ({ id: null, uid: newUid(), entityId: defaultEntity(), merchant: '', folio: '', amount: '', category: 'food', payMethod: 'cash', purchasedOn: localDate(), deadlineOn: '', note: '', error: '', busy: false, dup: null, orig: null, status: 'to_request', viatic: false, cardLast4: '', pick: null, entityTouched: false, preview: null });
+    const blankForm = () => ({ id: null, uid: newUid(), entityId: defaultEntity(), merchant: '', folio: '', amount: '', category: 'food', payMethod: 'cash', purchasedOn: localDate(), deadlineOn: '', note: '', error: '', busy: false, dup: null, orig: null, status: 'to_request', viatic: false, cardLast4: '', pick: null, entityTouched: false, preview: null, scope: 'personal', projectId: null, tripId: null, projectName: '', tripName: '', payKind: 'own', payTouched: false });
     // pieza 2: la razón social que le toca a este gasto según las reglas (el servidor decide; sin internet la persona la elige a mano)
     const viaText = (via, f) => (via === 'category' ? T('i_via_category', { cat: catName(f.category) }) : T(`i_via_${via}`));
     async function pickEntity() {
         const f = I.form; if (!f || f.id || f.entityTouched || offline()) return;
         const seq = ++I.pickSeq;
         try {
-            const out = await H.api('POST', '/inv/rules/pick', { viatic: !!f.viatic, cardLast4: f.cardLast4, payMethod: f.payMethod, category: f.category });
+            const out = await H.api('POST', '/inv/rules/pick', { viatic: !!f.viatic, cardLast4: f.cardLast4, payMethod: f.payMethod, category: f.category, ...(f.projectId ? { projectId: f.projectId } : {}), ...(f.scope === 'company' ? { payKind: f.payKind } : {}) });
             if (seq !== I.pickSeq || I.form !== f || f.entityTouched) return;
-            const hit = out.pick && activeEntities().find((e) => e.id === out.pick.entityId);
+            const hit = out.pick && activeEntities().find((e) => e.id === out.pick.entityId && (!PJ || PJ.entsFor(f.scope).some((x) => x.id === e.id)));
             f.pick = hit ? { entityId: hit.id, via: out.pick.via } : null;
             if (hit) f.entityId = hit.id;
         } catch (e) { if (e && (e.code === 'INV_OFF' || e.code === 'UNAUTHENTICATED' || e.code === 'MUST_CHANGE_PIN')) bad(e, true); return; }
@@ -1081,7 +1095,8 @@ window.MiInv = function MiInv(H) {
     }
     function expenseFormView() {
         const f = I.form; const invoiced = f.status === 'invoiced'; const entLocked = f.status === 'requested' || invoiced;
-        const ents = I.entities && I.entities.length ? entsSorted(f.id ? I.entities : activeEntities()) : [];
+        let ents = I.entities && I.entities.length ? entsSorted(f.id ? I.entities : activeEntities()) : [];
+        if (PJ) { const okIds = new Set(PJ.entsFor(f.scope).map((e) => e.id)); ents = ents.filter((e) => e.id === f.entityId || okIds.has(e.id)); } // solo los RFC del tipo que toca para el ámbito
         const dup = f.dup ? `<div class="fin-warn" role="alert"><b>${esc(T('i_dup_title'))}</b> ${esc(T('i_dup_text', { merchant: f.dup.merchant || f.merchant, date: dayLabel(f.dup.purchasedOn) }))}<div class="mi-actions"><button type="button" class="mi-btn small" data-act="inv-detail" data-id="${esc(f.dup.id)}">${esc(T('i_dup_open'))}</button></div></div>` : '';
         const dis = invoiced ? 'disabled' : '';
         const pe = f.pick && !f.id && !f.entityTouched ? entById(f.entityId) : null;
@@ -1091,14 +1106,16 @@ window.MiInv = function MiInv(H) {
         return `<main class="mi-main">${head('inv-add-back', T(f.id ? 'i_d_back' : 'i_title'))}<h1>${esc(T(f.id ? 'i_exp_edit' : 'i_exp_new'))}</h1>
             <form class="mi-card" id="mi-inv-exp-form" novalidate>
                 ${invoiced ? `<p class="mi-note">${esc(T('i_locked_hint'))}</p>` : ''}
-                <div class="mi-field"><label for="mi-inv-f-entity">${esc(T('i_exp_entity'))}</label><select id="mi-inv-f-entity" data-iff="entityId" ${entLocked ? 'disabled' : ''}>${ents.map((e) => `<option value="${esc(e.id)}" ${e.id === f.entityId ? 'selected' : ''}>${esc(entOptLabel(e) + (e.rfc ? ` · ${e.rfc}` : ''))}</option>`).join('')}</select>${f.status === 'requested' ? `<span class="mi-muted">${esc(T('i_entity_locked_hint'))}</span>` : ''}${pickNote}</div>
+                ${PJ ? PJ.formScope(f, entLocked ? 'disabled' : '') : ''}
+                <div class="mi-field"><label for="mi-inv-f-entity">${esc(T(PJ && f.scope === 'company' ? 'pj_f_ent_q' : PJ && f.scope === 'business' ? 'pj_f_ent_biz' : 'i_exp_entity'))}</label><select id="mi-inv-f-entity" data-iff="entityId" ${entLocked ? 'disabled' : ''}>${ents.map((e) => `<option value="${esc(e.id)}" ${e.id === f.entityId ? 'selected' : ''}>${esc(entOptLabel(e) + (e.rfc ? ` · ${e.rfc}` : ''))}</option>`).join('')}</select>${f.status === 'requested' ? `<span class="mi-muted">${esc(T('i_entity_locked_hint'))}</span>` : ''}${pickNote}</div>
+                ${PJ ? PJ.formProject(f, '') : ''}
                 <div class="mi-field"><label for="mi-inv-f-merchant">${esc(T('i_exp_merchant'))}</label><input id="mi-inv-f-merchant" type="text" data-iff="merchant" maxlength="${MERCHANT_MAX}" autocomplete="off" value="${esc(f.merchant)}" ${dis}></div>
                 <div class="mi-field"><label for="mi-inv-f-folio">${esc(T('i_exp_folio'))}</label><input id="mi-inv-f-folio" type="text" data-iff="folio" maxlength="${FOLIO_MAX}" autocomplete="off" autocapitalize="characters" value="${esc(f.folio)}" ${dis}><span class="mi-muted">${esc(T('i_exp_folio_hint'))}</span></div>
                 <div class="mi-field"><label for="mi-inv-f-amount">${esc(T('i_exp_amount'))}</label><input id="mi-inv-f-amount" class="fin-big" type="text" inputmode="decimal" data-iff="amount" placeholder="$0" autocomplete="off" maxlength="20" value="${esc(f.amount)}" ${dis}></div>
                 <div class="mi-field"><label for="mi-inv-f-cat">${esc(T('i_exp_cat'))}</label><select id="mi-inv-f-cat" data-iff="category" ${dis}>${CATEGORIES.map((c) => `<option value="${c}" ${c === f.category ? 'selected' : ''}>${esc(catName(c))}</option>`).join('')}</select></div>
                 <div class="mi-field"><label for="mi-inv-f-pay">${esc(T('i_exp_pay'))}</label><select id="mi-inv-f-pay" data-iff="payMethod" ${dis}>${PAY.map((c) => `<option value="${c}" ${c === f.payMethod ? 'selected' : ''}>${esc(payName(c))}</option>`).join('')}</select></div>
                 ${cardOn ? `<div class="mi-field"><label for="mi-inv-f-card">${esc(T('i_exp_card'))}</label><input id="mi-inv-f-card" type="text" inputmode="numeric" data-iff="cardLast4" autocomplete="off" spellcheck="false" placeholder="1234" value="${esc(f.cardLast4)}" ${dis}><span class="mi-muted">${esc(T('i_exp_card_hint'))}</span></div>` : ''}
-                <div class="mi-field inv-check"><label for="mi-inv-f-viatic"><input id="mi-inv-f-viatic" type="checkbox" data-iff="viatic" ${f.viatic ? 'checked' : ''} ${dis}> ${esc(T('i_exp_viatic'))}</label></div>
+                ${(() => { const box = `<div class="mi-field inv-check"><label for="mi-inv-f-viatic"><input id="mi-inv-f-viatic" type="checkbox" data-iff="viatic" ${f.viatic ? 'checked' : ''} ${dis}> ${esc(T('i_exp_viatic'))}</label></div>`; return PJ ? PJ.formPay(f, '', box) : box; })()}
                 <div class="mi-field"><label for="mi-inv-f-date">${esc(T('i_exp_date'))}</label><input id="mi-inv-f-date" type="date" data-iff="purchasedOn" max="${dayShift(1)}" value="${esc(f.purchasedOn)}" ${dis}></div>
                 <div class="mi-field"><label for="mi-inv-f-deadline">${esc(T('i_exp_deadline'))}</label><input id="mi-inv-f-deadline" type="date" data-iff="deadlineOn" value="${esc(f.deadlineOn)}" ${dis}><span class="mi-muted">${esc(T('i_exp_deadline_hint'))}</span>${prev ? `<span class="inv-pick" role="status">${esc(prev)}</span>` : ''}</div>
                 <div class="mi-field"><label for="mi-inv-f-note">${esc(T('i_exp_note'))}</label><input id="mi-inv-f-note" type="text" data-iff="note" maxlength="${NOTE_MAX}" autocomplete="off" value="${esc(f.note)}"><span class="mi-muted">${esc(T('i_exp_note_hint'))}</span></div>
@@ -1108,8 +1125,9 @@ window.MiInv = function MiInv(H) {
     function startForm(e, preset) {
         const f = blankForm();
         if (!e && preset) Object.assign(f, preset); // «Capturar un gasto aquí» (Negocios): ya trae el nombre del comercio
+        if (PJ) Object.assign(f, PJ.formInit(e, preset));
         if (e) Object.assign(f, { id: e.id, uid: e.uid, entityId: e.entityId, merchant: e.merchant, folio: e.folio, amount: centsText(e.amountCents), category: e.category, payMethod: e.payMethod, purchasedOn: e.purchasedOn, deadlineOn: e.deadlineOn || '', note: e.note, status: e.status, viatic: !!e.viatic, cardLast4: e.cardLast4 || '' });
-        if (e) f.orig = { entityId: f.entityId, merchant: f.merchant, folio: f.folio, amount: f.amount, category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, deadlineOn: f.deadlineOn, note: f.note, viatic: f.viatic, cardLast4: f.cardLast4 };
+        if (e) f.orig = { entityId: f.entityId, merchant: f.merchant, folio: f.folio, amount: f.amount, category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, deadlineOn: f.deadlineOn, note: f.note, viatic: f.viatic, cardLast4: f.cardLast4, scope: f.scope, projectId: f.projectId, tripId: f.tripId, payKind: f.payKind };
         I.form = f; I.page = 'add'; H.render(); window.scrollTo(0, 0);
         if (!e) pickEntity();
         previewDeadline();
@@ -1122,6 +1140,7 @@ window.MiInv = function MiInv(H) {
         if (f.deadlineOn && (!validDate(f.deadlineOn) || f.deadlineOn < f.purchasedOn)) return 'i_e_DEADLINE';
         if (CARD_PAY.includes(f.payMethod) && f.cardLast4 && !/^\d{4}$/.test(f.cardLast4)) return 'i_e_CARD_LAST4';
         if (Array.from(f.note).length > NOTE_MAX || looksLikeCard(f.note)) return looksLikeCard(f.note) ? 'i_e_CARD_NUMBER' : 'i_e_NOTE';
+        if (PJ) { const c = PJ.formCheck(f); if (c) return c; }
         return '';
     }
     async function saveForm() {
@@ -1138,6 +1157,7 @@ window.MiInv = function MiInv(H) {
                 if ('cardLast4' in body && !CARD_PAY.includes(f.payMethod)) delete body.cardLast4; // en efectivo/transferencia los 4 dígitos no aplican: el servidor los borra al cambiar la forma de pago
                 if ('deadlineOn' in body && !body.deadlineOn) delete body.deadlineOn; // vaciar la fecha límite no cambia nada: el servidor la vuelve a calcular al cambiar la fecha de compra
             }
+            if (PJ) PJ.formDiff(f, body);
             if (!Object.keys(body).length) { I.form = null; I.page = 'detail'; H.render(); return; }
             f.busy = true; H.render();
             try {
@@ -1149,7 +1169,7 @@ window.MiInv = function MiInv(H) {
         if (offline()) { enqueue(f); return; }
         f.busy = true; H.render();
         try {
-            const out = await H.api('POST', '/inv/expenses', { uid: f.uid, entityId: f.entityId, merchant: f.merchant.trim(), folio: f.folio.trim(), amount: normAmount(f.amount), category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, ...(f.deadlineOn ? { deadlineOn: f.deadlineOn } : {}), note: f.note, ...(f.viatic ? { viatic: true } : {}), ...(CARD_PAY.includes(f.payMethod) && f.cardLast4 ? { cardLast4: f.cardLast4 } : {}) });
+            const out = await H.api('POST', '/inv/expenses', { uid: f.uid, entityId: f.entityId, merchant: f.merchant.trim(), folio: f.folio.trim(), amount: normAmount(f.amount), category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, ...(f.deadlineOn ? { deadlineOn: f.deadlineOn } : {}), note: f.note, ...(f.viatic && !(PJ && f.scope === 'company') ? { viatic: true } : {}), ...(CARD_PAY.includes(f.payMethod) && f.cardLast4 ? { cardLast4: f.cardLast4 } : {}), ...(PJ ? PJ.formBody(f) : {}) });
             I.lastEntity = f.entityId; void out;
             I.form = null; H.toast(T('i_saved')); if (!backToBiz()) { I.page = 'main'; H.render(); window.scrollTo(0, 0); } reloadData(true);
         } catch (e) {
@@ -1161,22 +1181,22 @@ window.MiInv = function MiInv(H) {
         }
     }
     function enqueue(f) {
-        if (!I.queue.items.some((it) => it.uid === f.uid)) I.queue.items.push({ uid: f.uid, entityId: f.entityId, merchant: f.merchant.trim(), folio: f.folio.trim(), amount: normAmount(f.amount), category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, deadlineOn: f.deadlineOn || '', note: f.note, viatic: !!f.viatic, cardLast4: CARD_PAY.includes(f.payMethod) ? f.cardLast4 : '', ts: Date.now() });
+        if (!I.queue.items.some((it) => it.uid === f.uid)) I.queue.items.push({ uid: f.uid, entityId: f.entityId, merchant: f.merchant.trim(), folio: f.folio.trim(), amount: normAmount(f.amount), category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, deadlineOn: f.deadlineOn || '', note: f.note, viatic: !!f.viatic && !(PJ && f.scope === 'company'), cardLast4: CARD_PAY.includes(f.payMethod) ? f.cardLast4 : '', ...(PJ ? PJ.queueFields(f) : {}), ts: Date.now() });
         saveQueue(); I.lastEntity = f.entityId; I.form = null; I.page = 'main'; H.toast(T('i_saved_offline')); H.render(); window.scrollTo(0, 0);
     }
     async function moreExpenses() {
-        try { const out = await H.api('GET', `/inv/expenses?filter=${I.filter}&sort=${I.sort}&limit=${PAGE}&offset=${I.list.expenses.length}`); I.list = { ...out, expenses: I.list.expenses.concat(out.expenses) }; H.render(); } catch (e) { bad(e); }
+        try { const out = await H.api('GET', listUrl(I.filter, I.sort, I.list.expenses.length)); I.list = { ...out, expenses: I.list.expenses.concat(out.expenses) }; H.render(); } catch (e) { bad(e); }
     }
     async function setFilter(value) {
         if (!FILTERS.includes(value)) return;
         I.filter = value; I.list = null; H.render();
-        try { I.list = await H.api('GET', `/inv/expenses?filter=${value}&sort=${I.sort}&limit=${PAGE}&offset=0`); } catch (e) { if (!bad(e, true)) I.error = err(e); }
+        try { I.list = await H.api('GET', listUrl(value, I.sort, 0)); } catch (e) { if (!bad(e, true)) I.error = err(e); }
         H.render();
     }
     async function setSort(value) {
         if (!SORTS.includes(value) || value === I.sort) return;
         I.sort = value; I.list = null; H.render();
-        try { I.list = await H.api('GET', `/inv/expenses?filter=${I.filter}&sort=${value}&limit=${PAGE}&offset=0`); } catch (e) { if (!bad(e, true)) I.error = err(e); }
+        try { I.list = await H.api('GET', listUrl(I.filter, value, 0)); } catch (e) { if (!bad(e, true)) I.error = err(e); }
         H.render();
     }
 
@@ -1207,7 +1227,7 @@ window.MiInv = function MiInv(H) {
             ${u.error ? `<p class="mi-err" role="alert">${esc(u.error)}</p>` : ''}<div class="mi-actions"><button type="button" class="mi-btn" data-act="inv-up-go" ${u.busy ? 'disabled' : ''}>${esc(T(u.busy ? 'i_up_busy' : 'i_up_go'))}</button><button type="button" class="mi-btn ghost" data-act="inv-up-cancel" ${u.busy ? 'disabled' : ''}>${esc(T('i_up_cancel'))}</button></div></section>`;
     }
     function detailView() {
-        const d = I.detail; const back = head('inv-detail-back', I.backTo === 'bizd' && BIZ ? T('biz_title') : T('i_title'));
+        const d = I.detail; const back = head('inv-detail-back', I.backTo === 'bizd' && BIZ ? T('biz_title') : I.backTo === 'trd' && PJ ? T('pj_back_to_trip') : I.backTo === 'pjd' && PJ ? T('pj_back_to_pj') : T('i_title'));
         if (!d || d.loading) return `<main class="mi-main">${back}<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div></main>`;
         if (d.error || !d.expense) return `<main class="mi-main">${back}<p class="mi-err" role="alert">${esc(d.error || T('i_e_NOT_FOUND'))}</p></main>`;
         const e = d.expense; const ent = entById(e.entityId); const st = e.status;
@@ -1222,9 +1242,9 @@ window.MiInv = function MiInv(H) {
             ${btn('inv-file', 'i_a_dl_xml', 'ghost', 'data-value="xml"')}${e.hasPdf ? `${btn('inv-file', 'i_a_dl_pdf', 'ghost', 'data-value="pdf"')}${btn('inv-pdf-rm', 'i_a_rm_pdf', 'ghost')}` : btn('inv-pdf-add', 'i_a_add_pdf', 'ghost')}${btn('inv-rm-ask', 'i_a_rm_invoice', 'danger')}</section>` : '';
         const events = d.events.length ? `<section class="mi-card"><h3>${esc(T('i_d_events'))}</h3><ul class="inv-events">${d.events.map((ev) => { const k = `i_ev_${ev.kind}`; return `<li><span>${esc(stamp(ev.at))}</span><b>${esc(T(k) !== k ? T(k) : ev.kind)}</b></li>`; }).join('')}</ul></section>` : '';
         return `<main class="mi-main">${back}<div class="inv-title"><h1>${esc(e.merchant)}</h1>${pill(e.state)}</div>
-            <section class="mi-card"><div class="inv-kv">${kv(T('i_d_total'), money(e.amountCents))}${kv(T('i_d_date'), dayLabel(e.purchasedOn))}${kv(T('i_d_entity'), ent ? `${entLabel(ent)} · ${ent.rfc}` : '')}${kv(T('i_d_folio'), e.folio)}${kv(T('i_d_cat'), catName(e.category))}${kv(T('i_d_pay'), payName(e.payMethod))}${e.cardLast4 ? kv(T('i_d_card'), T('i_card_mask', { n: e.cardLast4 })) : ''}${e.viatic ? kv(T('i_d_viatic'), T('i_yes')) : ''}${['viatic', 'card', 'category', 'default'].includes(e.ruleVia) ? kv(T('i_d_rule'), T(`i_dv_${e.ruleVia}`)) : ''}${kv(T('i_d_note'), e.note)}
+            <section class="mi-card"><div class="inv-kv">${kv(T('i_d_total'), money(e.amountCents))}${kv(T('i_d_date'), dayLabel(e.purchasedOn))}${kv(T('i_d_entity'), ent ? `${entLabel(ent)} · ${ent.rfc}` : '')}${kv(T('i_d_folio'), e.folio)}${kv(T('i_d_cat'), catName(e.category))}${kv(T('i_d_pay'), payName(e.payMethod))}${e.cardLast4 ? kv(T('i_d_card'), T('i_card_mask', { n: e.cardLast4 })) : ''}${e.viatic ? kv(T('i_d_viatic'), T('i_yes')) : ''}${PJ ? PJ.detailRows(e, kv) : ''}${['viatic', 'card', 'category', 'default', 'project'].includes(e.ruleVia) ? kv(T('i_d_rule'), T(`i_dv_${e.ruleVia}`)) : ''}${kv(T('i_d_note'), e.note)}
                 ${OPEN_STATES.includes(st) ? kv(T('i_d_deadline'), e.noLimit ? T('i_no_limit') : `${dayLabel(e.deadlineOn)}${daysText(e) ? ` · ${daysText(e)}` : ''}`) : ''}${kv(T('i_d_requested'), e.requestedAt ? stamp(e.requestedAt) : '')}${kv(T('i_d_invoiced'), e.invoicedAt ? stamp(e.invoicedAt) : '')}${kv(T('i_d_issuer'), e.issuerName)}${kv(T('i_d_uuid'), e.uuid)}</div></section>
-            ${problems}${act.length ? `<section class="mi-card">${act.join('')}</section>` : ''}${mailCard(d)}${uploadCard()}${files}${events}
+            ${problems}${act.length ? `<section class="mi-card">${act.join('')}</section>` : ''}${PJ ? PJ.detailActions(e) : ''}${mailCard(d)}${uploadCard()}${files}${events}
             <section class="mi-card"><button type="button" class="mi-btn ghost block" data-act="inv-edit" data-id="${esc(e.id)}">${esc(T('i_a_edit'))}</button><button type="button" class="mi-btn danger block" data-act="inv-del-ask" data-id="${esc(e.id)}">${esc(T('i_a_delete'))}</button></section></main>`;
     }
     // ---- PIEZA 3 · «Pedir por correo»: la tarjeta solo EXPLICA el estado (apagado, sin autorización, en cola, enviado, recordatorios); el servidor decide si el correo está encendido ----
@@ -1490,6 +1510,7 @@ window.MiInv = function MiInv(H) {
     function modal(m) {
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
         const ask = (title, doAct, doLabel, id) => shell(`<h2>${esc(title)}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="${doAct}" data-id="${esc(id || '')}">${esc(doLabel)}</button></div>`);
+        if (PJ && /^inv-pj-/.test(m.type)) return PJ.modal(m);
         if (BIZ && m.type === 'inv-bizrm') return BIZ.modal(m);
         if (m.type === 'inv-del') return ask(T('i_del_ask'), 'inv-del-do', T('i_a_delete'), m.id);
         if (m.type === 'inv-csfdel') return ask(T('i_csf_del_ask'), 'inv-csf-del-do', T('i_csf_del'), m.id);
@@ -1553,6 +1574,7 @@ window.MiInv = function MiInv(H) {
 
     function view() {
         if (BIZ && BIZ.owns()) return BIZ.view();
+        if (PJ && PJ.owns()) return PJ.view();
         if (I.page === 'detail') return detailView();
         if (I.page === 'add' && I.form) return expenseFormView();
         if (I.page === 'ent' && I.entForm) return entityFormView();
@@ -1569,17 +1591,18 @@ window.MiInv = function MiInv(H) {
     // «Negocios» marcado en la barra: su lista, su detalle, su formulario, y el gasto o el formulario que se abrió desde un negocio
     // fromInv (2026-12-22, Daniel: «que se quede la barra de Facturas»): «Mi RFC» y «Mis RFC» se abrieron DESDE Facturas (siguen siendo pantallas de Mi perfil, pero la barra de abajo es la de Facturas)
     const fromInv = () => I.host === 'profile' && (S.view === 'me-pf-rfc' || S.view === 'me-pf-ents') && !!PF && !!PF.cameFrom && PF.cameFrom() === 'inv';
-    const navState = () => ({ fromInv: fromInv(), page: I.page, biz: I.page === 'biz' || I.page === 'bizd' || I.page === 'biza' || ((I.page === 'detail' || I.page === 'add') && I.backTo === 'bizd'), hasEntities: (I.entities || []).length > 0, unseen: Number(I.alerts && I.alerts.unseen) || 0 });
+    const navState = () => ({ fromInv: fromInv(), page: PJ && PJ.owns() ? 'main' : I.page, biz: I.page === 'biz' || I.page === 'bizd' || I.page === 'biza' || ((I.page === 'detail' || I.page === 'add') && I.backTo === 'bizd'), hasEntities: (I.entities || []).length > 0, unseen: Number(I.alerts && I.alerts.unseen) || 0 });
 
     // ---- eventos que mi-app.js nos pasa ----
     // «Negocios»: de un gasto o un formulario abierto desde un negocio se regresa a ese negocio
-    const backToBiz = () => { if (I.backTo !== 'bizd' || !BIZ) return false; I.backTo = ''; BIZ.reopen(); return true; };
+    const backToBiz = () => { if ((I.backTo === 'trd' || I.backTo === 'pjd') && PJ) { const w = I.backTo; I.backTo = ''; PJ.reopen(w); return true; } if (I.backTo !== 'bizd' || !BIZ) return false; I.backTo = ''; BIZ.reopen(); return true; };
     // Un botón de la barra de Facturas tocado desde «Mi RFC» / «Mis RFC»: se sale de Mi perfil (sin guardar lo que estaba a medias, como con el «‹») y se sigue con lo que el botón ya hacía
     const BAR_ACTS = new Set(['inv-main', 'inv-alerts', 'inv-biz', 'inv-rules']);
     function leaveProfileForBar() { I.csSeq += 1; I.host = ''; I.entForm = null; I.csf = null; I.error = ''; S.modal = null; S.view = 'inv'; if (PF && PF.dropBack) PF.dropBack(); }
     async function click(act, el) {
         const v = el.dataset.value; const id = el.dataset.id;
         if (BAR_ACTS.has(act) && fromInv()) leaveProfileForBar();
+        if (PJ && /^inv-pj-/.test(act)) { await PJ.click(act, el); return; }
         if (BIZ && /^inv-biz/.test(act)) { await BIZ.click(act, el); return; }
         switch (act) {
             case 'inv-open': open(); break;
@@ -1672,10 +1695,12 @@ window.MiInv = function MiInv(H) {
         else if (form.id === 'mi-inv-win-form') submitWindow();
         else if (form.id === 'mi-inv-data-form') submitData();
         else if (form.id === 'mi-inv-mail-form') submitMail();
+        else if (PJ && PJ.submit(form)) { /* proyecto, viaje o reembolso */ }
         else if (BIZ) BIZ.submit(form);
     }
     // al escribir solo se actualiza lo que se guarda (sin repintar la pantalla, así no se pierde el cursor)
     function field(el) {
+        if (PJ && PJ.input(el)) return true;
         if (BIZ && BIZ.input(el)) return true;
         if (el.id === 'mi-inv-data-pin') { el.value = el.value.replace(/\D+/g, '').slice(0, 6); return true; }
         const ff = el.dataset && el.dataset.iff; // OJO: no se llama data-ff porque mi-fin.js atiende (y se traga) todo input con ese atributo
@@ -1703,6 +1728,7 @@ window.MiInv = function MiInv(H) {
             if (ff === 'amount') { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 20); f.amount = el.value; }
             else if (ff === 'entityId') { f.entityId = Number(el.value); f.entityTouched = true; f.pick = null; } // la persona cambió la razón social a mano: las reglas ya no la mueven
             else if (ff === 'viatic') f.viatic = !!el.checked;
+            else if (ff === 'projectId' || ff === 'tripId') { /* lo atiende changed() con PJ */ }
             else if (ff === 'cardLast4') { const digits = el.value.replace(/\D+/g, ''); if (digits.length > 4) { el.value = ''; f.cardLast4 = ''; H.toast(T(digits.length >= 13 ? 'i_e_CARD_NUMBER' : 'i_e_card_long')); } else { el.value = digits; f.cardLast4 = digits; } } // la app jamás guarda un número de tarjeta: solo 4 dígitos
             else if (ff in f) f[ff] = el.value;
             if (ff === 'purchasedOn' || ff === 'merchant' || ff === 'folio') f.dup = null;
@@ -1712,6 +1738,7 @@ window.MiInv = function MiInv(H) {
     // al terminar de escribir el RFC se repinta el formulario: según tenga 12 o 13 caracteres cambia la lista de regímenes que le corresponden
     function changed(event) {
         const el = event.target;
+        if (PJ && PJ.change(event)) return true;
         if (BIZ && BIZ.change(event)) return true;
         field(el);
         const ff0 = el.dataset && el.dataset.iff;
@@ -1723,6 +1750,8 @@ window.MiInv = function MiInv(H) {
         if (ff0 && I.page === 'alerts') { if (ff0.startsWith('pf.quiet')) quietChanged(); return true; }
         if (ff0 && I.page === 'add' && I.form) { // pieza 2: al cambiar lo que usan las reglas o los plazos se vuelve a preguntar al servidor
             if (ff0 === 'payMethod') { if (!CARD_PAY.includes(I.form.payMethod)) I.form.cardLast4 = ''; H.render(); }
+            if (PJ && ff0 === 'projectId') { PJ.onProject(I.form, el.value); H.render(); pickEntity(); }
+            if (PJ && ff0 === 'tripId') { PJ.onTrip(I.form, el.value); H.render(); pickEntity(); }
             if (ff0 === 'category' || ff0 === 'payMethod' || ff0 === 'viatic' || ff0 === 'cardLast4') pickEntity();
             if (ff0 === 'merchant' || ff0 === 'category' || ff0 === 'purchasedOn') previewDeadline();
             if (ff0 === 'deadlineOn') H.render();
@@ -1736,6 +1765,9 @@ window.MiInv = function MiInv(H) {
     }
     // «Negocios» (2026-12-22): los lugares de compra y cómo pedir su factura; viven en mi-inv-biz.js (si no cargó, Facturas sigue sin ellos)
     BIZ = typeof window.MiInvBiz === 'function' ? window.MiInvBiz({ H, I, T, esc, head, money, dayLabel, pill, entById, entLabel, daysText, activeEntities, offline, err, bad, windowRule, openDetail, startForm }) : null;
+    // «Proyectos, viajes y empresas» (2026-12-22): proyectos, viajes, reembolsos y el tipo de cada RFC; viven en mi-inv-proj.js (si no cargó, Facturas sigue sin ellos)
+    PJ = typeof window.MiInvProj === 'function' ? window.MiInvProj({ H, I, T, esc, head, money, dayLabel, entById, entLabel, activeEntities, offline, err, bad, openDetail, startForm, rowHtml, download, centsText, normAmount, parseAmount, localDate, dayShift, validDate, lastEntity: () => I.lastEntity, pick: () => pickEntity(), reload: (quiet) => reloadData(quiet), afterExpenseChange: () => { loadDetail(); reloadData(true); } }) : null;
+    if (PJ) window.MiProyectos = { openProject: (id) => PJ.openProject(id), openList: () => PJ.openList() }; // los gráficos del inicio abren un proyecto o la lista por aquí
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); repaint(); } });
     window.addEventListener('offline', () => { repaint(); });
     return { visible, tile, logo, view, modal, click, submit, input: (event) => field(event.target), change: changed, afterMe, reset, purgeLocal, open, quickAdd, pendingCount, dataCard, navState, attachProfile, entSummary, entSummaryLoad, pfOpen, pfView };

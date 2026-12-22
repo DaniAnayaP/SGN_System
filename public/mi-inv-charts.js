@@ -35,7 +35,7 @@ const TXT = {
         ic_pending_none: 'No tienes nada pendiente por negocio. Todo al día.', ic_pct_total: '{p} % del total', ic_more_one: 'Y {n} negocio más', ic_more_many: 'Y {n} negocios más', ic_tap_biz: 'Toca un negocio para abrirlo en Negocios', ic_all_biz: 'Ver todos mis negocios',
         ic_late_one: '{n} vencido', ic_late_many: '{n} vencidos',
         ic_proj_title: 'Costo por proyecto', ic_proj_invite: 'Aún no tienes proyectos: créalos para ver cuánto cuesta cada uno.', ic_proj_period: 'Del periodo ({p})', ic_proj_whole: 'Todo el proyecto', ic_proj_whole_note: 'Desde que empezó cada proyecto',
-        ic_proj_companies: 'Cada proyecto es de una empresa (Nómina o Consultoría). Toca una para ver solo sus proyectos.', ic_proj_all_co: 'Todas las empresas', ic_proj_payroll: 'Nómina', ic_proj_consulting: 'Consultoría', ic_proj_need: '{amount} necesita atención',
+        ic_proj_companies: 'Cada proyecto es de una empresa (Nómina o Consultoría). Toca una para ver solo sus proyectos.', ic_proj_all_co: 'Todas las empresas', ic_proj_payroll: 'Nómina', ic_proj_consulting: 'Consultoría', ic_proj_business: 'Mi negocio', ic_proj_need: '{amount} necesita atención',
         ic_proj_none_period: 'Ningún proyecto tuvo gastos en este periodo. Prueba con «Todo el proyecto» u otro periodo.', ic_proj_tap: 'Toca un proyecto para abrirlo', ic_proj_all: 'Ver todos mis proyectos', ic_proj_more_one: 'Y {n} proyecto más', ic_proj_more_many: 'Y {n} proyectos más', ic_proj_co_label: 'Empresa',
         ic_lg_inv: 'Facturado', ic_lg_pp: 'Por pedir', ic_lg_at: 'Necesita atención', ic_lg_sf: 'Sin factura',
         ic_trend_title: 'Últimos 6 meses', ic_trend_sub: 'Lo que compraste cada mes · cifras en pesos', ic_trend_aria: 'Lo que compraste cada mes, por estado de su factura. {list}', ic_lg_inv_m: 'Facturados', ic_lg_at_m: 'Necesitan atención',
@@ -69,7 +69,7 @@ const TXT = {
         ic_pending_none: 'You have nothing pending by merchant. All up to date.', ic_pct_total: '{p} % of the total', ic_more_one: 'And {n} more merchant', ic_more_many: 'And {n} more merchants', ic_tap_biz: 'Tap a merchant to open it in Merchants', ic_all_biz: 'See all my merchants',
         ic_late_one: '{n} overdue', ic_late_many: '{n} overdue',
         ic_proj_title: 'Cost per project', ic_proj_invite: 'You have no projects yet: create them to see what each one costs.', ic_proj_period: 'Of the period ({p})', ic_proj_whole: 'Whole project', ic_proj_whole_note: 'Since each project started',
-        ic_proj_companies: 'Each project belongs to a company (Payroll or Consulting). Tap one to see only its projects.', ic_proj_all_co: 'All companies', ic_proj_payroll: 'Payroll', ic_proj_consulting: 'Consulting', ic_proj_need: '{amount} needs attention',
+        ic_proj_companies: 'Each project belongs to a company (Payroll or Consulting). Tap one to see only its projects.', ic_proj_all_co: 'All companies', ic_proj_payroll: 'Payroll', ic_proj_consulting: 'Consulting', ic_proj_business: 'My business', ic_proj_need: '{amount} needs attention',
         ic_proj_none_period: 'No project had expenses in this period. Try “Whole project” or another period.', ic_proj_tap: 'Tap a project to open it', ic_proj_all: 'See all my projects', ic_proj_more_one: 'And {n} more project', ic_proj_more_many: 'And {n} more projects', ic_proj_co_label: 'Company',
         ic_lg_inv: 'Invoiced', ic_lg_pp: 'To request', ic_lg_at: 'Needs attention', ic_lg_sf: 'No invoice',
         ic_trend_title: 'Last 6 months', ic_trend_sub: 'What you bought each month · figures in pesos', ic_trend_aria: 'What you bought each month, by the status of its invoice. {list}', ic_lg_inv_m: 'Invoiced', ic_lg_at_m: 'Need attention',
@@ -310,6 +310,7 @@ function MiInvCharts(H, C) {
         const parts = [['g', r.invCents], ['p', r.ppCents], ['a', r.atCents], ['s', r.sfCents]].filter(([, v]) => v > 0);
         return `<div class="ic-tr" aria-hidden="true"><div class="ic-stk" style="width:${Math.max(6, barWidth(r.totalCents, max, 6))}%">${parts.map(([k, v]) => `<i class="${k}" style="flex:${v}"></i>`).join('')}</div></div>`;
     }
+    const relName = (rel) => T(rel === 'consulting' ? 'ic_proj_consulting' : rel === 'business' ? 'ic_proj_business' : 'ic_proj_payroll'); // «Mi negocio» también tiene proyectos (2026-12-22)
     function projects(d) {
         if (d.empty) return '';
         const list = Array.isArray(d.projects) ? d.projects : [];
@@ -318,13 +319,13 @@ function MiInvCharts(H, C) {
         const swc = seg('inv-ic-whole', T('ic_proj_title'), [['period', lbl], ['whole', T('ic_proj_whole')]], ST.whole ? 'whole' : 'period');
         const pick = (p) => (ST.whole ? p.whole : p.period);
         const companies = [...new Map(list.map((p) => [p.companyName, p.relation])).entries()];
-        const chips = `<div class="ic-chips2" role="group" aria-label="${esc(T('ic_proj_co_label'))}">${[['', T('ic_proj_all_co')], ...companies.map(([nm, rel]) => [nm, `${nm} · ${T(rel === 'consulting' ? 'ic_proj_consulting' : 'ic_proj_payroll')}`])].map(([v, t]) => `<button type="button" data-act="inv-ic-company" data-value="${esc(v)}" aria-pressed="${v === ST.company}">${esc(t)}</button>`).join('')}</div><p class="ic-mu">${esc(T('ic_proj_companies'))}</p>`;
+        const chips = `<div class="ic-chips2" role="group" aria-label="${esc(T('ic_proj_co_label'))}">${[['', T('ic_proj_all_co')], ...companies.map(([nm, rel]) => [nm, `${nm} · ${relName(rel)}`])].map(([v, t]) => `<button type="button" data-act="inv-ic-company" data-value="${esc(v)}" aria-pressed="${v === ST.company}">${esc(t)}</button>`).join('')}</div><p class="ic-mu">${esc(T('ic_proj_companies'))}</p>`;
         const rows0 = list.filter((p) => !ST.company || p.companyName === ST.company).map((p) => ({ p, t: pick(p) })).filter((x) => x.t && x.t.n > 0).sort((a, b) => b.t.totalCents - a.t.totalCents);
         if (!rows0.length) return card(T('ic_proj_title'), `${swc}${chips}<p class="ic-em">${esc(T('ic_proj_none_period'))}</p>`);
         const top = rows0.slice(0, TOP_PROJECTS); const max = top[0].t.totalCents; const more = rows0.length - top.length; const total = rows0.reduce((a, x) => a + x.t.totalCents, 0);
         const lg = `<div class="ic-lgd"><span>${sw('gg')}${esc(T('ic_lg_inv'))}</span><span>${sw('pb')}${esc(T('ic_lg_pp'))}</span><span>${sw('at')}${esc(T('ic_lg_at'))}</span><span>${sw('sf')}${esc(T('ic_lg_sf'))}</span></div>`;
         const rowsHtml = top.map(({ p, t }) => {
-            const inner = `<div class="ic-rl"><span>${esc(p.name)}</span><b>${esc(cm(t.totalCents))}</b></div>${stackBar(t, max)}<div class="ic-sb">${esc(p.companyName)} · ${esc(T(p.relation === 'consulting' ? 'ic_proj_consulting' : 'ic_proj_payroll'))} · ${esc(nTxt(t.n))}${t.atCents ? `<span class="ic-st bad">${ic('warn')}${esc(T('ic_proj_need', { amount: cm(t.atCents) }))}</span>` : ''}</div>`;
+            const inner = `<div class="ic-rl"><span>${esc(p.name)}</span><b>${esc(cm(t.totalCents))}</b></div>${stackBar(t, max)}<div class="ic-sb">${esc(p.companyName)} · ${esc(relName(p.relation))} · ${esc(nTxt(t.n))}${t.atCents ? `<span class="ic-st bad">${ic('warn')}${esc(T('ic_proj_need', { amount: cm(t.atCents) }))}</span>` : ''}</div>`;
             return C.projOpen ? `<button type="button" class="ic-rb ic-tap" data-act="inv-ic-proj" data-id="${esc(p.id)}">${inner}</button>` : `<div class="ic-rb">${inner}</div>`;
         }).join('');
         const table = tableBlock('proj', [T('ic_th_proj'), T('ic_th_total'), T('ic_th_inv'), T('ic_th_pp'), T('ic_th_att'), T('ic_th_sf')], rows0.map(({ p, t }) => [esc(p.name), esc(C.money(t.totalCents)), esc(C.money(t.invCents)), esc(C.money(t.ppCents)), esc(C.money(t.atCents)), esc(C.money(t.sfCents))]), T('ic_att_note_proj'));
@@ -381,7 +382,7 @@ function MiInvCharts(H, C) {
     async function load() {
         const seq = ++ST.seq;
         try {
-            const out = await H.api('GET', `/inv/overview?period=${encodeURIComponent(ST.period)}`);
+            const out = await H.api('GET', `/inv/overview?period=${encodeURIComponent(ST.period)}${C.scopeQuery ? C.scopeQuery() : ''}`);
             if (seq !== ST.seq) return;
             if (out && out.states && Array.isArray(out.months)) { ST.data = out; ST.error = false; } else ST.error = true;
         } catch (e) { if (seq !== ST.seq) return; ST.error = true; }
