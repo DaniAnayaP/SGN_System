@@ -185,3 +185,87 @@
 .mi-actf-ls > span { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: .92rem; }
 .mi-actf-ls .mi-actf-dot { background: var(--c); }
 @media (max-width: 22rem) { .mi-act-cell { min-height: 2.7rem; } .mi-act-wl { flex-basis: 2rem; } .mi-actf-range { grid-template-columns: 1fr; } }
+/* ===== Actividad: vistas Día y Año, número de semana y comparar años (2026-12-21) ===== */
+/* cinco botones en el selector: letra y márgenes un poco más chicos para que quepan en 320 px */
+.mi-act-seg.five button { padding: 0 .15rem; font-size: .82rem; }
+/* Semana: el número en un globito y, debajo, de qué a qué días va */
+.mi-act-pbar h1.wk { display: grid; justify-items: center; gap: .1rem; line-height: 1.15; }
+.mi-act-wkn { display: inline-block; padding: .05rem .8rem; border-radius: 999px; background: var(--mi-primary); color: var(--mi-ink); font-size: .95rem; font-weight: 800; }
+.mi-act-pbar h1.wk small { font-size: .78rem; font-weight: 700; color: var(--mi-muted); }
+/* Mes: una columnita con el número de semana a la izquierda de cada renglón */
+.mi-act-grid.wk { grid-template-columns: 1.5rem repeat(7, minmax(0, 1fr)); }
+.mi-act-wn { align-self: center; justify-self: center; font-size: .7rem; font-weight: 800; color: var(--mi-muted); font-variant-numeric: tabular-nums; text-align: center; }
+.mi-act-wn.head { text-transform: uppercase; font-size: .62rem; padding: .1rem 0; }
+/* Día: la agenda en orden de hora */
+.mi-act-ag { display: grid; }
+.mi-act-agr { display: grid; grid-template-columns: 3.6rem .9rem minmax(0, 1fr); gap: .35rem; align-items: stretch; }
+.mi-act-agh { text-align: right; font-size: .74rem; font-weight: 800; color: var(--mi-muted); padding-top: 1rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.mi-act-agd { position: relative; display: block; }
+.mi-act-agd::before { content: ""; position: absolute; left: calc(50% - 1px); top: 0; bottom: 0; width: 2px; background: var(--mi-line); }
+.mi-act-agd::after { content: ""; position: absolute; left: calc(50% - .35rem); top: 1rem; width: .7rem; height: .7rem; border-radius: 50%; background: var(--c, var(--mi-primary)); border: 2px solid var(--mi-bg); }
+.mi-act-agc { display: flex; gap: .55rem; align-items: center; width: 100%; min-width: 0; margin: .2rem 0; padding: .45rem .6rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.mi-act-agc:focus-visible, .mi-act-oyr:focus-visible, .mi-act-ym:focus-visible, .mi-act-opt:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-act-agt { display: grid; gap: .05rem; min-width: 0; }
+.mi-act-agt small { color: var(--mi-muted); font-size: .72rem; }
+.mi-act-agt b { font-size: .9rem; line-height: 1.25; overflow-wrap: anywhere; }
+.mi-act-agt em { font-style: normal; font-size: .8rem; color: var(--mi-muted); overflow-wrap: anywhere; }
+.mi-act-agempty { margin: .4rem 0; }
+/* Día: «Este día en otros años» */
+.mi-act-oy { display: grid; gap: .5rem; padding: .7rem .8rem; border: 1px dashed var(--mi-line); border-radius: 16px; background: var(--mi-card); }
+.mi-act-oy h2 { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--mi-warn); }
+.mi-act-oy h2 svg { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; }
+.mi-act-oy p { margin: 0; }
+.mi-act-oyr { display: flex; align-items: center; gap: .7rem; width: 100%; min-width: 0; min-height: 3rem; padding: .5rem .7rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-soft); color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.mi-act-oyy { flex: 0 0 4.2rem; display: grid; line-height: 1.1; }
+.mi-act-oyy b { font-size: 1rem; }
+.mi-act-oyy small { font-size: .7rem; font-weight: 700; color: var(--mi-muted); }
+.mi-act-oyt { display: grid; gap: .05rem; min-width: 0; flex: 1 1 auto; }
+.mi-act-oyt b { font-size: .86rem; }
+.mi-act-oyl { font-size: .78rem; color: var(--mi-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mi-act-oyl.more { font-weight: 800; }
+.mi-act-oyc { flex: 0 0 auto; display: inline-grid; color: var(--mi-muted); }
+.mi-act-oyc svg { width: 1.1rem; height: 1.1rem; }
+.mi-act-oyh { font-size: .78rem; }
+/* Año: doce meses chiquitos */
+.mi-act-ytot { margin: 0; font-weight: 800; font-size: .95rem; }
+.mi-act-ynote { margin: 0; font-size: .78rem; }
+.mi-act-yr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+@media (min-width: 40rem) { .mi-act-yr { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.mi-act-ym { display: grid; gap: .25rem; align-content: start; min-width: 0; padding: .4rem .35rem .45rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-card); color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.mi-act-ym.cur { border-color: var(--mi-primary); box-shadow: inset 0 0 0 1px var(--mi-primary); }
+.mi-act-ym b { font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mi-act-ym small { font-size: .62rem; font-weight: 700; color: var(--mi-muted); line-height: 1.1; overflow-wrap: anywhere; }
+.mi-act-ymd { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; }
+.mi-act-yd { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; }
+.mi-act-yd::after { content: ""; width: 62%; max-width: .42rem; aspect-ratio: 1; border-radius: 50%; background: var(--c, transparent); }
+.mi-act-yd.e::after { background: transparent; }
+.mi-act-yd.z::after { width: 2px; background: var(--mi-line); }
+.mi-act-yd.z.f::after { opacity: .45; }
+.mi-act-yd.t { box-shadow: 0 0 0 1.5px var(--mi-primary); }
+/* Año: comparar con otro año */
+.mi-act-cmpb { display: flex; flex-wrap: wrap; gap: .45rem; }
+.mi-actf-pill[disabled] { cursor: not-allowed; }
+.mi-act-caret { display: inline-grid; }
+.mi-act-caret svg { width: .9rem; height: .9rem; }
+.mi-act-ypick { display: grid; gap: .4rem; padding: .55rem .7rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); }
+.mi-act-ypick .mi-actf-h { margin: 0; }
+.mi-act-sum { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.mi-act-sum > div { display: grid; gap: .05rem; padding: .45rem .8rem; border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-card); }
+.mi-act-sum .a { border-color: var(--mi-primary); }
+.mi-act-sum b { font-size: 1.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.mi-act-sum small { font-size: .72rem; font-weight: 700; color: var(--mi-muted); }
+.mi-act-cmpl { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .78rem; font-weight: 700; }
+.mi-act-cmpl span { display: inline-flex; align-items: center; gap: .35rem; }
+.mi-act-cmpl .sw, .mi-act-cm .bar { display: block; border-radius: 4px; }
+.mi-act-cmpl .sw { width: .7rem; height: .7rem; }
+.mi-act-cmpl .a, .mi-act-cm .bar.a { background: var(--mi-primary); }
+.mi-act-cmpl .b, .mi-act-cm .bar.b { background: var(--mi-muted); }
+.mi-act-cm { display: grid; gap: .4rem; }
+.mi-act-cmr { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) 2.2rem; gap: .5rem; align-items: center; }
+.mi-act-cmr .m { font-size: .74rem; font-weight: 800; color: var(--mi-muted); }
+.mi-act-cmr .bars { display: grid; gap: 2px; }
+.mi-act-cm .bar { height: .4rem; min-width: 0; }
+.mi-act-cmr .n { display: grid; text-align: right; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.mi-act-cmr .n b { font-size: .8rem; }
+.mi-act-cmr .n s { text-decoration: none; font-size: .68rem; color: var(--mi-muted); }
+@media (max-width: 22rem) { .mi-act-agr { grid-template-columns: 3rem .7rem minmax(0, 1fr); } .mi-act-oyy { flex-basis: 3.4rem; } .mi-act-grid.wk { grid-template-columns: 1.2rem repeat(7, minmax(0, 1fr)); } }
