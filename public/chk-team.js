@@ -223,7 +223,7 @@ function make(H) {
         try {
             if (t === 'today') X.board = await call('GET', `/groups/${gid}/today?tz=${tz}&lang=${lang()}`);
             else if (t === 'hours') { const p = periodOf(X.period, X.off, todayLocal()); X.report = await call('GET', `/groups/${gid}/report?from=${p.from}&to=${p.to}&tz=${tz}&lang=${lang()}`); }
-            else { X.cfg = await call('GET', `/groups/${gid}?lang=${lang()}`); if (!X.sched) X.sched = null; }
+            else { X.cfg = await call('GET', `/groups/${gid}?lang=${lang()}`); }
             X.err = false;
         } catch (e) { if (!H.fail(e, true)) X.err = true; }
     }
@@ -434,7 +434,7 @@ function make(H) {
             H.render(); if (X.screen === 'owner') { await loadOwner(); H.render(); }
             return;
         }
-        if (act === 'chk-t-owner-tab') { X.otab = el.dataset.tab; X.detail = null; X.detailMember = null; X.where = null; X.msg = null; X.confirm = ''; X.rename = 0; X.cfg = X.otab === 'hours' || X.otab === 'today' ? X.cfg : null; H.render(); await loadOwner(); H.render(); return; }
+        if (act === 'chk-t-owner-tab') { X.otab = el.dataset.tab; X.detail = null; X.detailMember = null; X.where = null; X.msg = null; X.confirm = ''; X.rename = 0; H.render(); await loadOwner(); H.render(); return; } // lo que ya se cargó se queda a la vista mientras se refresca (sin «Cargando…» al cambiar de pestaña)
         if (act === 'chk-t-period') { X.period = el.dataset.period; X.off = 0; X.report = null; H.render(); await loadOwner(); H.render(); return; }
         if (act === 'chk-t-prev' || act === 'chk-t-next') { X.off = Math.max(0, X.off + (act === 'chk-t-prev' ? 1 : -1)); X.report = null; H.render(); await loadOwner(); H.render(); return; }
         if (act === 'chk-t-csv') {

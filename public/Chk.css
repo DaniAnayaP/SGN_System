@@ -172,3 +172,5 @@
 .chkt .chk-form { margin: 0; }
 @media (max-width: 380px) { .chkt-code { font-size: 1.6rem; } }
 
+#mi-chk-t-consent p, #mi-chk-t-consent ul, #mi-chk-t-code p { margin: 0; }
+#mi-chk-t-consent ul { padding-left: 1.2rem; display: grid; gap: .25rem; }
