@@ -60,6 +60,10 @@ const SERVICES = {
         item: 'saas-db-tips',
         tables: ['ec_tip_saves', 'ec_tip_recent', 'ec_tip_useful'],
     },
+    frases: {
+        item: 'saas-db-frases',
+        tables: ['ec_frase_saves'],
+    },
 };
 
 // Por encima de este tamaño de base no se mide cada tabla (recorrer las páginas de una base grande bloquea el servidor un rato): solo se cuentan filas.

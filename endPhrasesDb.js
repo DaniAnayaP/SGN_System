@@ -139,13 +139,13 @@ module.exports = function createEndPhrasesDb(db) {
     const offKeys = () => new Set(db.prepare('SELECT key FROM umbral_phrase_off').all().map((r) => r.key));
     // La frase de fábrica con la forma de una fila de SGN (id «f01», sin fechas): así la rotación las trata igual
     const factoryRow = (p) => ({ id: p.key, factory: true, level: 'platform', target: '', mode: 'daily', startDate: '', endDate: '', status: 'published', texts: { es: p.es, en: p.en } });
-    function pickFrom(rows, date, off) {
+    function pickFrom(rows, date, off, extra) {
         const scheduled = rows.filter((r) => r.mode !== 'daily' && r.startDate <= date && date <= r.endDate).sort((a, b) => span(a) - span(b) || b.id - a.id);
         if (scheduled.length) return { row: scheduled[0], kind: 'scheduled' };
         // El lugar de cada día se saca de TODAS las frases (las de fábrica, prendidas o apagadas, y las «cada día» de SGN); si la que toca está apagada, se pasa a la siguiente prendida. Así apagar UNA frase solo cambia
         // los días en que le tocaba, no mueve todo el calendario (ni la frase de hoy ni las de los días anteriores).
         const offSet = off || offKeys();
-        const all = [...factory.FACTORY.map(factoryRow), ...rows.filter((r) => r.mode === 'daily')];
+        const all = [...factory.FACTORY.map(factoryRow), ...rows.filter((r) => r.mode === 'daily'), ...(extra || [])];
         const n = all.length;
         if (!n) return null;
         const start = ((cal.num(date) % n) + n) % n;
@@ -156,18 +156,24 @@ module.exports = function createEndPhrasesDb(db) {
         return null; // todas las de fábrica apagadas y ninguna «cada día» de SGN
     }
     const publishedRows = () => allRows().filter((r) => r.status === 'published' && r.level === 'platform');
+    // FRASES (servicio de UMBRAL, 2026-12-22): el catálogo le presta a la rotación las entradas con «Entra a la frase del día» (publicadas, de un renglón y hasta 140 letras). Van AL FINAL de la rotación de siempre:
+    // mientras SGN no marque ninguna, la frase de cada día es exactamente la de antes. Lo conecta endFrasesDb.js al arrancar (setCatalog).
+    let catalog = null;
+    const setCatalog = (c) => { catalog = c || null; };
+    const catalogRows = () => { try { return catalog ? catalog.dailyRows() : []; } catch (err) { console.error('[frases] frase del día del catálogo:', err && err.message); return []; } };
+    const authorOf = (row) => { try { return row && row.catalog && catalog ? (catalog.metaOf(row.entryId) || {}).author || '' : ''; } catch { return ''; } };
 
     // Lo que ve la persona (Novedades): la frase de hoy y las de los días anteriores. `clientDate` es la fecha del celular (se acepta si está a un día de la de México).
     function todayFor(clientDate, lang, nowMs = Date.now()) {
         const today = todayOf(clientDate, nowMs); const l = langOf(lang);
-        const rows = publishedRows(); const off = offKeys();
-        const hit = pickFrom(rows, today, off);
-        const phrase = hit ? { id: hit.row.id, text: textOf(hit.row, l), source: 'sgn', kind: hit.kind } : null;
+        const rows = publishedRows(); const off = offKeys(); const extra = catalogRows();
+        const hit = pickFrom(rows, today, off, extra);
+        const phrase = hit ? { id: hit.row.id, text: textOf(hit.row, l), source: 'sgn', kind: hit.kind, ...(authorOf(hit.row) ? { author: authorOf(hit.row) } : {}) } : null;
         const previous = [];
         for (let i = 1; i <= PREVIOUS; i += 1) {
             const date = cal.addDays(today, -i);
-            const h = pickFrom(rows, date, off);
-            if (h) previous.push({ id: h.row.id, date, text: textOf(h.row, l), source: 'sgn' });
+            const h = pickFrom(rows, date, off, extra);
+            if (h) previous.push({ id: h.row.id, date, text: textOf(h.row, l), source: 'sgn', ...(authorOf(h.row) ? { author: authorOf(h.row) } : {}) });
         }
         return { today, phrase, previous };
     }
@@ -175,7 +181,7 @@ module.exports = function createEndPhrasesDb(db) {
     // Una frase para un día (la que ve la gente): { id, text (es), textEn, kind } o null. La usan los avisos del teléfono y de la campana.
     function phraseOn(date, nowMs) {
         void nowMs;
-        const hit = pickFrom(publishedRows(), date);
+        const hit = pickFrom(publishedRows(), date, undefined, catalogRows());
         return hit ? { id: hit.row.id, es: hit.row.texts.es, en: hit.row.texts.en || hit.row.texts.es, kind: hit.kind } : null;
     }
 
@@ -188,6 +194,7 @@ module.exports = function createEndPhrasesDb(db) {
             if (on && off.has(k)) { db.prepare('DELETE FROM umbral_phrase_off WHERE key = ?').run(k); changed = true; }
             else if (!on && !off.has(k)) { db.prepare('INSERT INTO umbral_phrase_off (key, off_at, off_by) VALUES (?, ?, ?)').run(k, isoNow(), by || ''); changed = true; }
         }
+        if (changed && catalog) { try { catalog.syncLegacy(); } catch (err) { console.error('[frases] no se pudo avisar al catálogo:', err && err.message); } } // las de fábrica también viven en el catálogo de Frases: allá se apagan y se prenden igual
         return { key, on: !!on, changed };
     }
 
@@ -195,20 +202,20 @@ module.exports = function createEndPhrasesDb(db) {
     function adminList(nowMs = Date.now()) {
         const today = mxToday(nowMs);
         const rows = allRows(); const off = offKeys();
-        const hit = pickFrom(rows.filter((r) => r.status === 'published' && r.level === 'platform'), today, off);
+        const hit = pickFrom(rows.filter((r) => r.status === 'published' && r.level === 'platform'), today, off, catalogRows());
         const hitId = hit ? hit.row.id : 0;
         const facRows = factory.FACTORY.map((p) => ({ key: p.key, es: p.es, en: p.en, on: !off.has(p.key), showsToday: hitId === p.key }));
         const counts = {
             total: rows.length,
             published: rows.filter((r) => r.status === 'published').length,
             drafts: rows.filter((r) => r.status === 'draft').length,
-            rotation: rows.filter((r) => r.status === 'published' && r.mode === 'daily').length + facRows.filter((f) => f.on).length,
+            rotation: rows.filter((r) => r.status === 'published' && r.mode === 'daily').length + facRows.filter((f) => f.on).length + catalogRows().length,
             scheduled: rows.filter((r) => r.status === 'published' && r.mode !== 'daily' && r.endDate >= today).length,
             factoryOn: facRows.filter((f) => f.on).length, factoryOff: facRows.filter((f) => !f.on).length,
         };
         return { today, todayId: hitId, todayKind: hit ? hit.kind : '', todayFactory: !!(hit && hit.row.factory), rows: rows.map((r) => ({ ...r, showsToday: hitId === r.id })).reverse(), factory: facRows, counts, limits: { textMax: TEXT_MAX, rowsMax: ROWS_MAX, maxDays: MAX_DAYS } };
     }
 
-    return { readInput, create, update, setStatus, remove, get: getRow, todayFor, phraseOn, setFactory, adminList, limits: { textMax: TEXT_MAX, rowsMax: ROWS_MAX, maxDays: MAX_DAYS }, MODES, LEVELS };
+    return { readInput, create, update, setStatus, remove, get: getRow, todayFor, phraseOn, setFactory, adminList, setCatalog, limits: { textMax: TEXT_MAX, rowsMax: ROWS_MAX, maxDays: MAX_DAYS }, MODES, LEVELS };
 };
 module.exports.limits = { TEXT_MAX, ROWS_MAX, MAX_DAYS, PREVIOUS };

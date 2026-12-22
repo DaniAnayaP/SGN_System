@@ -425,6 +425,15 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // «Base de datos» de Frases (UMBRAL › Frases › Administración; 2026-12-22): ver el de Consejos (saas-db-tips). Solo CONTEOS ANÓNIMOS de ec_frase_saves (lo que HIZO cada persona); jamás quién guardó qué. Misma página (Admin-BaseDatos.html?servicio=frases) y misma ruta. El ORDEN de columnas no debe cambiar una vez guardado.
+                itemId: 'saas-db-frases', labelKey: 'menu.saasDbFrases', href: 'Admin-BaseDatos.html?servicio=frases',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
+                ],
+            },
+            {
                 // «Base de datos» de Notas (UMBRAL › Notas › Administración; Daniel, 2026-12-18: Notas es un servicio como Finanzas): ver el de Plan Equipo (saas-db-spaces). Solo CONTEOS ANÓNIMOS de ec_note_cats, ec_notes y ec_note_items;
                 // jamás un título, un texto ni un nombre. Misma página (Admin-BaseDatos.html?servicio=notes) y misma ruta. El ORDEN de columnas no debe cambiar una vez guardado.
                 itemId: 'saas-db-notes', labelKey: 'menu.saasDbNotes', href: 'Admin-BaseDatos.html?servicio=notes',
@@ -516,6 +525,28 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // «Catálogo» de Frases (UMBRAL › Frases › Administración; Daniel, 2026-12-21 «catálogo inmenso de frases, poemas y poesía»; construido 2026-12-22): cada texto con su autor, tipo, temas, ocasiones, época, país, FUENTE y ESTADO LEGAL (dominio público, cita breve con fuente, con permiso, por revisar o propia de SGN).
+                // Admin-FrasesCatalogo.html + server.js/endFrasesAdmin.js. Lo que entra por Excel nace «Por revisar» y no se publica solo; solo los PUBLICADOS con estado legal permitido los ve la gente en el servicio Frases de la App 2.
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endFrasesAdmin.js: tabla::a0 crear y editar, a1 publicar y retirar, a2 eliminar, a3 importar de Excel). Lo nuevo va al final.
+                // Por omisión solo admin_saas. Lo que se publica lo ve toda la gente que usa el servicio, así que «Publicar y retirar» (a1) y «Importar de Excel» (a3) van aparte de «Crear y editar» (a0).
+                itemId: 'saas-frases-catalog', labelKey: 'menu.saasFrasesCatalog', href: 'Admin-FrasesCatalogo.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Texto', 'Autor', 'Tipo', 'Temas', 'Idioma', 'Estado legal', 'Estado'],
+                        ['Crear y editar textos', 'Publicar y retirar textos', 'Eliminar textos', 'Importar de Excel']),
+                ],
+            },
+            {
+                // «Autores» de Frases (UMBRAL › Frases › Administración; 2026-12-22): cada autor con sus años, país, época y una ficha corta; Admin-FrasesAutores.html + server.js/endFrasesAdmin.js. Un autor solo se enseña a la gente si tiene al menos un texto publicado.
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado (LEAVES de endFrasesAdmin.js: tabla::a0 crear y editar autores, a1 eliminar autores). Por omisión solo admin_saas.
+                itemId: 'saas-frases-authors', labelKey: 'menu.saasFrasesAuthors', href: 'Admin-FrasesAutores.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Autor', 'Años', 'País', 'Época', 'Textos', 'Publicados'],
+                        ['Crear y editar autores', 'Eliminar autores']),
+                ],
+            },
+            {
                 // «Cobro del servicio» (UMBRAL › cada servicio › Administración; Daniel, 2026-12-15): lo que la persona ve en la hoja de cobro de su app (plan, precio al mes, días de prueba y «cómo se paga»), cerrar el servicio a todas las personas y atender las solicitudes de «Contratar» (confirmar con una fecha «hasta» o rechazar).
                 // Una sola página para los 11 servicios (Admin-Cobro.html?servicio=…) y una sola familia de rutas (server.js → endUmbralChargeAdmin.js); cada servicio con su propia hoja. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición
                 // (LEAVES de endUmbralChargeAdmin.js: tabla::a0 cambiar plan, precio, días y «cómo se paga»; a1 cerrar o abrir el servicio a todas; a2 confirmar o rechazar solicitudes). Por omisión solo admin_saas. A quien atiende solo se le enseña el nombre y el celular tapado; nunca datos de sus servicios. Lo nuevo va al final.
@@ -601,6 +632,15 @@ window.SAAS_ADMIN_CATALOG = [
             {
                 // «Cobro del servicio» de Consejos (UMBRAL; Daniel, 2026-12-21: «al final del día es un servicio»): ver el primero de esta lista (saas-charge-finance). Misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar una vez guardado.
                 itemId: 'saas-charge-tips', labelKey: 'menu.saasChargeTips', href: 'Admin-Cobro.html?servicio=tips',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Persona', 'Celular', 'Solicitada el'],
+                        ['Cambiar el plan, el precio, los días de prueba y «cómo se paga»', 'Cerrar o abrir el servicio a todas las personas', 'Confirmar o rechazar solicitudes de contratación']),
+                ],
+            },
+            {
+                // «Cobro del servicio» de Frases (UMBRAL; 2026-12-22): ver el primero de esta lista (saas-charge-finance). Misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar una vez guardado.
+                itemId: 'saas-charge-frases', labelKey: 'menu.saasChargeFrases', href: 'Admin-Cobro.html?servicio=frases',
                 apartados: [
                     tablaApartado('tabla',
                         ['Persona', 'Celular', 'Solicitada el'],

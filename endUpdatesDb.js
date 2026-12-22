@@ -431,6 +431,18 @@ const SEEDS = [
         },
     },
     {
+        key: 'frases-servicio-2026-12-22', authorizedAt: '2026-12-22T10:00:00Z', liveAt: '2026-12-22T10:00:00Z', scopes: ['app2'],
+        title: { es: 'Servicio nuevo: Frases, poemas y poesía para explorar', en: 'New service: Phrases, poems and poetry to explore' },
+        what: {
+            es: 'Ya está «Frases» en Servicios, con su mes de prueba. Ves la frase del día con su autor y exploras un catálogo de frases, poemas y poesía por autor, tema, tipo, época, país u ocasión; también puedes buscar una palabra o mezclar filtros. Cada texto dice de dónde sale y bajo qué permiso se muestra. Guardas los que te gustan y los compartes o copias como texto. Tus guardadas son solo tuyas y puedes descargarlas o borrarlas.',
+            en: '“Phrases” is now in Services, with its free trial month. You see the phrase of the day with its author and explore a catalog of phrases, poems and poetry by author, topic, type, epoch, country or occasion; you can also search a word or mix filters. Each text says where it comes from and under which permission it is shown. You save the ones you like and share or copy them as text. What you save is only yours and you can download or delete it.',
+        },
+        benefits: {
+            es: ['Encuentras un poema o una frase por autor, tema u ocasión.', 'Cada texto muestra su fuente y su sello de permiso.', 'Guardas, compartes o copias solo el texto, sin ligas.', 'Funciona sin internet para leer lo último que abriste.'],
+            en: ['You find a poem or a phrase by author, topic or occasion.', 'Each text shows its source and its permission seal.', 'You save, share or copy only the text, with no links.', 'It works without internet to read what you opened last.'],
+        },
+    },
+    {
         key: 'analisis-traer-clasificacion-2026-12-23', authorizedAt: '2026-12-23T10:00:00Z', liveAt: '2026-12-23T10:00:00Z', scopes: ['web'],
         title: { es: 'Análisis: traer columnas de otro análisis por clasificación', en: 'Analysis: bring columns from another analysis by classification' },
         what: {
@@ -440,6 +452,31 @@ const SEEDS = [
         benefits: {
             es: ['Traes un grupo de columnas con una sola marca, sin elegir una por una.', 'Cada columna queda suelta: la puedes editar o quitar por separado.', 'Ves cuántos renglones tendrá cada columna antes de agregarlas.'],
             en: ['You bring a group of columns with one tick, without picking them one by one.', 'Each column stands on its own: you can edit or remove it separately.', 'You see how many rows each column will have before adding them.'],
+
+        },
+    },
+    {
+        key: 'analisis-centro-costos-sistema-2026-12-23', authorizedAt: '2026-12-23T13:00:00Z', liveAt: '2026-12-23T13:00:00Z', scopes: ['web'],
+        title: { es: 'Análisis Centralizados: columna «Centro de costos Sistema»', en: 'Centralized analyses: “System Cost Center” column' },
+        what: {
+            es: 'En un análisis Centralizado ahora puedes agregar, junto a «Sitio Sistema», la columna «Centro de costos Sistema»: en «＋ Otra columna › Del sistema» eliges en cada archivo la columna que trae el centro de costos y el sistema reconoce el código del sistema (HAESPCDI) o la abreviatura de tu reporte (CD) con la Relación de Centros de costos. Los códigos que no reconoce los ligas ahí mismo y los recuerdas para todos los análisis. «Filtros del sistema» la toma sola.',
+            en: 'In a Centralized analysis you can now add, next to “System Site”, the “System Cost Center” column: in “＋ Another column › From the system” you choose in each file the column that brings the cost center and the system recognizes the system code (HAESPCDI) or the abbreviation in your report (CD) using the Cost Center Relation. Codes it does not recognize are linked right there and remembered for every analysis. “System filters” takes it by itself.',
+        },
+        benefits: {
+            es: ['Una columna de solo lectura con el centro de costos del sistema de cada renglón.', 'El reporte puede decir CD y el sistema lo reconoce como HAESPCDI.', 'Lo que ligas una vez se recuerda en la Relación de Centros de costos.', 'Cada persona ve solo los centros de costos de su «Asignación a laborar».'],
+            en: ['A read-only column with the system cost center of each row.', 'The report can say CD and the system recognizes it as HAESPCDI.', 'What you link once is remembered in the Cost Center Relation.', 'Each person sees only the cost centers of their “Work assignment”.'],
+        },
+    },
+    {
+        key: 'analisis-arbol-sin-relleno-2026-12-23', authorizedAt: '2026-12-23T14:00:00Z', liveAt: '2026-12-23T14:00:00Z', scopes: ['web'],
+        title: { es: 'Árbol de accesos de Análisis: sin pantallas de relleno', en: 'Analysis access tree: no filler screens' },
+        what: {
+            es: 'En los árboles de accesos y permisos, las áreas de Análisis (Registros, Centralizados, Específicos y Compartidos) ya no muestran Catálogos, Operaciones, Gestión ni Admin con pantallas de ejemplo (Cat 1, Ope 1, «Pedir alta de código», «Reglas de Orden de Llenado»…): esas pantallas nunca existieron en Análisis y no se podían abrir. Ahora el árbol muestra solo lo que de verdad hay en cada área, igual que el menú lateral. No cambia ningún permiso que ya estuviera dado.',
+            en: 'In the access and permission trees, the Analysis areas (Records, Centralized, Specific and Shared) no longer show Catalogs, Operations, Management or Admin with sample screens (Cat 1, Ope 1, “Request code registration”, “Fill order rules”…): those screens never existed in Analysis and could not be opened. The tree now shows only what each area really has, just like the side menu. No permission already granted changes.',
+        },
+        benefits: {
+            es: ['El árbol de Análisis muestra solo pantallas que sí existen.', 'Ya no hay cuatro copias de las mismas pantallas de relleno.', 'El árbol y el menú lateral cuentan la misma historia.', 'Los permisos ya dados no cambian.'],
+            en: ['The Analysis tree shows only screens that exist.', 'There are no longer four copies of the same filler screens.', 'The tree and the side menu tell the same story.', 'Permissions already granted do not change.'],
         },
     },
     {
@@ -500,6 +537,30 @@ const SEEDS = [
         benefits: {
             es: ['Revisas tu factura sin salir de la app.', 'Los mismos botones que con las fotos: reemplazar o borrar.', 'Si tu teléfono no la muestra aquí, «Abrir» la ve en su propio visor.', 'No se instala nada ni se usa ningún servicio externo.'],
             en: ['Check your invoice without leaving the app.', 'The same buttons as with photos: replace or delete.', 'If your phone does not show it here, “Open” sees it in its own viewer.', 'Nothing to install and no outside service is used.'],
+        },
+    },
+    {
+        key: 'activos-por-colocar-2026-12-23', authorizedAt: '2026-12-22T09:10:00Z', liveAt: '2026-12-22T09:10:00Z', scopes: ['web'],
+        title: { es: 'Operaciones: «Activos por colocar» te dice qué ya puedes poner en el Layout', en: 'Operations: “Assets to place” tells you what you can already put in the Layout' },
+        what: {
+            es: 'Nueva pantalla en Operaciones, después de Alta Activos. Con el sitio que elegiste arriba, muestra los activos de Alta Activos que aparecen en su Layout y aún no están colocados, en dos pestañas: «Listos para colocar» (completos, autorizados y con medidas) y «Aún no listos» (con lo que les falta). Cada listo dice cuántos días lleva sin colocarse (desde 7, en ámbar). «Colocar en el Layout» abre el Layout en Editar con el activo ya marcado: solo eliges la huella. Un número rojo en la barra lateral dice cuántos hay listos. Solo se lee.',
+            en: 'A new screen in Operations, after Asset Registration. With the site you chose above, it shows the assets from Asset Registration that appear in its Layout and are not placed yet, in two tabs: “Ready to place” (complete, authorized and with measures) and “Not ready yet” (with what they are missing). Each ready one says how many days it has waited (from 7, in amber). “Place in the Layout” opens the Layout in Edit mode with the asset already ticked: you only pick the footprint. A red number in the sidebar says how many are ready. It is read-only.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo qué activos ya se pueden colocar y cuáles todavía no, y por qué.', 'Los listos que llevan una semana o más sin colocarse se notan en ámbar.', 'Un toque te lleva al Layout con el activo ya elegido.', 'El número rojo de la barra lateral te avisa sin abrir la pantalla.', 'Solo se lee: no mueve ni cambia nada de Alta Activos ni del Layout.'],
+            en: ['You see at a glance which assets can be placed and which cannot yet, and why.', 'Ready ones that have waited a week or more stand out in amber.', 'One tap takes you to the Layout with the asset already chosen.', 'The red number in the sidebar tells you without opening the screen.', 'It is read-only: it does not move or change anything in Asset Registration or the Layout.'],
+        },
+    },
+    {
+        key: 'config-botones-todos-2026-12-23', authorizedAt: '2026-12-23T12:00:00Z', liveAt: '2026-12-23T12:00:00Z', scopes: ['web', 'app1'],
+        title: { es: 'Configuración de botones: ahora incluye Idioma, Estilo y más', en: 'Button settings: now includes Language, Style and more' },
+        what: {
+            es: 'En TI › Configuración de botones, «Agregar nueva configuración» lista todos los botones y selecciones donde una persona decide algo: Idioma, Estilo, Letra de las tablas, Barra de arriba, Ruta de acceso y Vista de las categorías (App), además de los de siempre (sin «Guardar» ni «Cancelar»). Dejas un valor puesto para quien no eligió, o lo fijas con candado; «Que cada persona elija» no cambia nada. Lo que cada persona ya eligió sigue mandando. Lo que aún no se puede fijar sale con «Próximamente».',
+            en: 'In IT › Button settings, “Add a new button setting” lists every button and choice where a person decides something: Language, Style, Table text size, Top bar, Route and Category view (App), besides the usual ones (no “Save” or “Cancel”). You leave a value set for anyone who has not chosen, or fix it with a lock; “Let each person choose” changes nothing. What each person already chose still wins. What cannot be fixed yet shows “Coming soon”.',
+        },
+        benefits: {
+            es: ['Dejas el idioma o el estilo de toda tu compañía en un solo lugar.', 'Quien ya eligió lo suyo lo conserva, salvo lo que marques con candado.', 'Cada selección solo se ofrece donde existe: Web, App o las dos.', 'Ves lo que falta por llegar: lo que dice «Próximamente».'],
+            en: ['You set the language or style for your whole company in one place.', 'Whoever already chose their own keeps it, except what you lock.', 'Each choice is only offered where it exists: Web, App or both.', 'You see what is still to come: whatever says “Coming soon”.'],
         },
     },
 ];

@@ -3266,3 +3266,11 @@ button.fd-today{ display: block; width: 100%; border: 0; padding: 0; background:
 .abm-search-input{ flex: 1; min-width: 0; padding: 0.65rem 0; border: none; outline: none; background: none; color: var(--home-text-primary); font-family: inherit; font-size: 0.88rem; }
 .abm-star-btn.on{ color: #d99a00; }
 .abm-toast{ position: fixed; left: 50%; bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; max-width: 90vw; padding: 0.6rem 1rem; border-radius: 0.8rem; background: var(--home-text-primary); color: var(--home-surface); font-size: 0.8rem; box-shadow: 0 6px 20px var(--home-shadow); }
+
+/* Configuración de botones de la compañía (Pieza 2): lo que la compañía fijó con candado (Idioma, Estilo) se ve apagado y con su candadito; al tocarlo avisa «Lo fija tu compañía» y no cambia nada. */
+.sgn-company-locked{ opacity: 0.55; }
+#home-menu-language.sgn-company-locked::after,
+.home-style-option.sgn-company-locked::after{
+    content: ""; display: inline-block; flex-shrink: 0; width: 0.8em; height: 0.8em; margin-left: 0.4em; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.4'%3E%3Crect x='2' y='5.5' width='8' height='5.5' rx='1.2'/%3E%3Cpath d='M4 5.5V4a2 2 0 0 1 4 0v1.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.4'%3E%3Crect x='2' y='5.5' width='8' height='5.5' rx='1.2'/%3E%3Cpath d='M4 5.5V4a2 2 0 0 1 4 0v1.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}

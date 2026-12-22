@@ -291,8 +291,9 @@ window.MiDates = function MiDates(H) {
         const p = parts(date);
         return p ? `${fmt(date, { weekday: 'long' })} ${p.d}` : '';
     };
+    const quoteBy = (p) => (p && p.author ? String(p.author) : T('dt_q_by')); // de quién es la frase: su autor (si salió del catálogo de Frases y lo tiene) o SGN
     const quoteCard = (p) => `<section class="dt-quote" aria-label="${esc(T('dt_q_tag'))}"><span class="dt-q-tag"><i aria-hidden="true">${ICON.quote}</i>${esc(T('dt_q_tag'))}</span><p class="dt-q-text">${esc(p.text)}</p>`
-        + `<div class="dt-q-by"><span class="dt-q-lg" aria-hidden="true">S</span><b>${esc(T('dt_q_by'))}</b><button type="button" class="dt-q-share" data-act="dt-phrase-share"><i aria-hidden="true">${ICON.share}</i>${esc(T('dt_q_share'))}</button></div></section>`;
+        + `<div class="dt-q-by"><span class="dt-q-lg" aria-hidden="true">${esc(Array.from(quoteBy(p))[0] || 'S')}</span><b>${esc(quoteBy(p))}</b><button type="button" class="dt-q-share" data-act="dt-phrase-share"><i aria-hidden="true">${ICON.share}</i>${esc(T('dt_q_share'))}</button></div></section>`;
     // «Frase del día» en Inicio (Daniel, 2026-12-22): una tarjeta chica en la zona «Del día», debajo de «Consejo del día»; es la MISMA frase de «Hoy» (la de SGN) y al tocarla abre «Hoy». Sin frase de hoy no se pinta nada (sin hueco ni parpadeo).
     function homeCard() {
         const p = phraseToday();
@@ -401,7 +402,7 @@ window.MiDates = function MiDates(H) {
     // Compartir la frase de hoy: «la frase» · SGN (no se manda nada de la persona)
     async function sharePhrase() {
         const p = phraseToday(); if (!p) return;
-        const text = `«${p.text}» · ${T('dt_q_by')}`;
+        const text = `«${p.text}» · ${quoteBy(p)}`;
         try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } // la persona cerró la hoja de compartir: no es un error
         try { await navigator.clipboard.writeText(text); toast(T('dt_shared')); } catch { toast(text); }
     }

@@ -161,9 +161,13 @@
     // onChange(base nueva). Devuelve { draw() } (llamar draw() cuando cambie `base` o `cols` desde fuera).
     // system (opcional, Daniel 2026-12-08, «Sitio Sistema»): { linked() → ¿ya la lleva?, open() → abre «Ligar con los Sitios del sistema», remove() → la quita }. Con él, «＋ Otra columna» trae el grupo «Del sistema» con «Sitio Sistema» y,
     // si ya está ligada, una ficha de solo lectura (tocarla vuelve a abrir la ventana; la × la quita).
+    // Pieza D (2026-12-09): también puede ser una LISTA de esas columnas del sistema, cada una { id, head, hint, tip, removeText (los textos: claves main.*), helpChip, helpOff, helpPick, linked, open, remove (la función que la quita) }; sin id/textos es «Sitio Sistema» como siempre.
     // noAdd (opcional, Daniel 2026-12-09, «ya yo la agrego más adelante agregando columnas»): con true (o una función que lo diga) ya no se ofrecen más columnas del archivo en «＋ Otra columna»: quedan las fichas que ya había (con su ×) y,
     // si hay `system`, solo su grupo «Del sistema». Lo usa «Columnas base» de un análisis de varios archivos; las columnas nuevas se agregan con «＋ Agregar columna».
     function mountChips(host, { t, getCols, getBase, mode: modeOpt, onChange, system = null, noAdd = false }) {
+        // «Del sistema»: una columna (como siempre: Sitio Sistema) o una lista; cada una con sus textos y ayudas
+        const SYS_SITE = { id: 'site', head: 'main.anSsHead', hint: 'main.anSsMenuHint', tip: 'main.anSsChipTip', removeText: 'main.anSsRemove', helpChip: 'analisis_ssChip', helpOff: 'analisis_ssOff', helpPick: 'analisis_ssPick' };
+        const sysItems = (Array.isArray(system) ? system : (system ? [system] : [])).map((x) => ({ ...SYS_SITE, ...x }));
         const modeNow = () => (typeof modeOpt === 'function' ? modeOpt() : modeOpt);
         const noAddNow = () => (typeof noAdd === 'function' ? !!noAdd() : !!noAdd);
         const labelOf = (key) => { const c = getCols().find((x) => x.key === key); return c ? c.label : key; };
@@ -183,10 +187,10 @@
                 return;
             }
             const rest = noAddNow() ? [] : cols.filter((c) => !inBase.has(c.key));
-            const sysLinked = !!(system && system.linked());
-            // la ficha de «Sitio Sistema» (solo lectura) y su entrada en el grupo «Del sistema» del menú
-            const sysChip = sysLinked ? `<span class="an-chipg is-sys"><button type="button" class="an-chip an-chip-sys" data-ac="sysopen" data-help-key="analisis_ssChip" title="${esc(t('main.anSsChipTip'))}">${esc(t('main.anSsHead'))}<em>${esc(t('main.anSsReadOnly'))}</em></button><button type="button" class="an-chip-x" data-ac="sysoff" data-help-key="analisis_ssOff" aria-label="${esc(t('main.anSsRemove'))}" title="${esc(t('main.anSsRemove'))}">×</button></span>` : '';
-            const sysMenu = system && !sysLinked ? `<span class="an-bmenu-group">${esc(t('main.anSsGroup'))}</span><button type="button" data-ac="sysopen" data-help-key="analisis_ssPick">${esc(t('main.anSsHead'))}<small class="an-bmenu-hint">${esc(t('main.anSsMenuHint'))}</small></button>` : '';
+            // las columnas «Del sistema» (Sitio Sistema y, desde la pieza D, Centro de costos Sistema): cada una con su ficha de solo lectura si ya está ligada y, si no, con su entrada en el grupo «Del sistema» del menú
+            const sysChip = sysItems.filter((x) => x.linked()).map((x) => `<span class="an-chipg is-sys"><button type="button" class="an-chip an-chip-sys" data-ac="sysopen" data-sys="${x.id}" data-help-key="${x.helpChip}" title="${esc(t(x.tip))}">${esc(t(x.head))}<em>${esc(t('main.anSsReadOnly'))}</em></button><button type="button" class="an-chip-x" data-ac="sysoff" data-sys="${x.id}" data-help-key="${x.helpOff}" aria-label="${esc(t(x.removeText))}" title="${esc(t(x.removeText))}">×</button></span>`).join('');
+            const sysFree = sysItems.filter((x) => !x.linked());
+            const sysMenu = sysFree.length ? `<span class="an-bmenu-group">${esc(t('main.anSsGroup'))}</span>${sysFree.map((x) => `<button type="button" data-ac="sysopen" data-sys="${x.id}" data-help-key="${x.helpPick}">${esc(t(x.head))}<small class="an-bmenu-hint">${esc(t(x.hint))}</small></button>`).join('')}` : '';
             // modo 'cols' (De varios archivos): las llaves salen de la tabla de llaves; aquí solo se eligen las demás columnas, sin marcar llave
             const chip = (b) => (mode === 'cols'
                 ? `<span class="an-chipg is-col"><span class="an-chip an-chip-plain">${esc(labelOf(b.col))}${tyTag(b.col)}</span><button type="button" class="an-chip-x" data-ac="off" data-col="${esc(b.col)}" data-help-key="analisis_baseOff" aria-label="${esc(t('main.anChipOff'))}" title="${esc(t('main.anChipOff'))}">×</button></span>`
@@ -203,7 +207,7 @@
             const mode = modeNow();
             let base = getBase().map((b) => ({ ...b }));
             if (act === 'more') { if (menu) { menu.hidden = !menu.hidden; event.stopPropagation(); } return; }
-            if (act === 'sysopen' || act === 'sysoff') { if (system) (act === 'sysopen' ? system.open() : system.remove()); return; } // «Sitio Sistema» no es una columna del archivo: se liga o se quita desde su propia ventana
+            if (act === 'sysopen' || act === 'sysoff') { const sys = sysItems.find((x) => x.id === btn.dataset.sys); if (sys) (act === 'sysopen' ? sys.open() : sys.remove()); return; } // «Sitio Sistema» no es una columna del archivo: se liga o se quita desde su propia ventana
             if (act === 'toggle') { const b = base.find((x) => x.col === col); if (b) b.key = !b.key; }
             else if (act === 'off') base = base.filter((x) => x.col !== col);
             else if (act === 'on' || act === 'pick') {
