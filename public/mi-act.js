@@ -26,6 +26,7 @@ const ICON = {
     notes: svg('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'),
     tips: svg('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>'),
     conn: svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'),
+    chk: svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.6 1.6M9.5 3h5"/>'),
     acct: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),
     dates: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>'),
     note: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
@@ -40,7 +41,7 @@ const ICON = {
     layers: svg('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'),
     cal: svg('<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'),
 };
-const FINAL = { adv_request: ['deducted', 'rejected', 'cancelled'], loan_request: ['paid', 'rejected', 'cancelled'], opp_interest: ['invested', 'declined', 'withdrawn'], inv_expense: ['invoiced', 'no_invoice'], inv_mail: ['stopped'] };
+const FINAL = { adv_request: ['deducted', 'rejected', 'cancelled'], loan_request: ['paid', 'rejected', 'cancelled'], opp_interest: ['invested', 'declined', 'withdrawn'], inv_expense: ['invoiced', 'no_invoice'], inv_mail: ['stopped'], chk_punch: ['ok', 'voided'], chk_team_member: ['active', 'left', 'removed'], chk_team_invite: ['used', 'revoked', 'expired'], chk_tt: ['approved', 'rejected', 'cancelled'] };
 const PAGE = 30; const DOWNLOAD_PAGES = 50; // hasta 5,000 tarjetas por descarga
 const VIEWS = ['list', 'day', 'week', 'month', 'year']; // de lo más chico a lo más grande (2026-12-21: Día y Año)
 
@@ -74,6 +75,15 @@ const TXT = {
         act_k_fin_expense: 'Gasto: {what}', act_k_fin_income: 'Ingreso: {what}', act_k_fin_goal: 'Creaste la meta «{name}»', act_k_inv_expense: 'Gasto con factura', act_k_inv_mail: 'Pediste la factura por correo', act_k_adv_request: 'Adelanto de quincena',
         act_k_loan_request: 'Préstamo con aliado', act_k_loan_request_with: 'Préstamo con {ally}', act_k_opp_interest: 'Te interesó «{offer}»', act_k_opp_interest_nameless: 'Te interesó una oferta',
         act_k_date_started: 'Fecha especial: {name}', act_go_dates: 'Ir a Novedades',
+        act_c_chk: 'Checador', act_go_chk: 'Ir al Checador', act_k_chk_in: 'Checaste tu entrada', act_k_chk_out: 'Checaste tu salida', act_k_chk_break_start: 'Empezaste tu descanso', act_k_chk_break_end: 'Terminaste tu descanso',
+        act_d_chk_p: 'Checador personal', act_d_chk_t: 'Grupo «{group}»', act_d_chk_b: '{business}', act_d_chk_place: 'En «{place}»', act_d_chk_outside: 'Fuera del lugar', act_st_chk_voided: 'Quitada', act_st_chk_fixed: 'Corregida por tu negocio',
+        act_step_chk_punched: 'La checaste', act_step_chk_voided: 'La quitaste', act_k_chk_consent: 'Aceptaste el aviso de ubicación del Checador',
+        act_k_chk_team_member: 'Te uniste al grupo «{group}»', act_k_chk_team_member_left: 'Saliste del grupo «{group}»', act_k_chk_team_member_removed: 'Te quitaron del grupo «{group}»', act_step_chk_joined: 'Te uniste al grupo', act_step_chk_left: 'Saliste del grupo', act_step_chk_removed: 'Te quitaron del grupo',
+        act_k_chk_team_group_new: 'Creaste el grupo «{name}»', act_k_chk_team_group_edit: 'Cambiaste el grupo «{name}»', act_k_chk_team_invite: 'Invitaste a «{label}» al grupo «{group}»', act_k_chk_team_invite_nameless: 'Invitaste a alguien al grupo «{group}»',
+        act_st_chk_team_invite_open: 'Esperando que acepte', act_st_chk_team_invite_used: 'Aceptada', act_st_chk_team_invite_revoked: 'Anulada', act_st_chk_team_invite_expired: 'Vencida', act_cur_chk_team_invite_open: 'Esperando a que la persona escriba su código',
+        act_step_chk_invite_created: 'Creaste la invitación', act_step_chk_invite_used: 'La persona aceptó', act_step_chk_invite_revoked: 'La anulaste', act_k_chk_team_removed: 'Quitaste a «{label}» del grupo «{group}»', act_k_chk_team_removed_nameless: 'Quitaste a una persona del grupo «{group}»',
+        act_k_chk_tt: 'Pediste «tiempo por tiempo»', act_st_chk_tt_pending: 'En espera', act_st_chk_tt_approved: 'Aprobada', act_st_chk_tt_rejected: 'Rechazada', act_st_chk_tt_cancelled: 'Cancelada', act_cur_chk_tt_pending: 'Tu negocio la va a revisar',
+        act_step_chk_tt_asked: 'La pediste', act_step_chk_tt_approved: 'Tu negocio la aprobó', act_step_chk_tt_rejected: 'Tu negocio la rechazó', act_step_chk_tt_cancelled: 'La cancelaste',
         act_k_biz_linked: 'Ligaste tu cuenta con {name}', act_k_biz_linked_nameless: 'Ligaste un negocio a tu cuenta', act_k_biz_unlinked: 'Quitaste a {name} de tu cuenta', act_k_biz_unlinked_nameless: 'Quitaste un negocio de tu cuenta',
         act_d_biz_linked: 'Ya aparece en tu lista de negocios', act_d_biz_unlinked: 'El negocio conserva tus citas y tus datos', act_k_learn_seen: 'Viste «{title}»', act_d_learn_seen: 'Aprender',
         act_k_account_created: 'Creaste tu cuenta', act_k_pin_set: 'Elegiste tu PIN nuevo', act_k_pin_changed: 'Cambiaste tu PIN', act_d_pin_changed: 'Cerramos tus otros aparatos', act_k_pin_reset_code: 'Cambiaste tu PIN con un código', act_k_pin_reset_support: 'Soporte restableció tu PIN',
@@ -137,6 +147,15 @@ const TXT = {
         act_k_fin_expense: 'Expense: {what}', act_k_fin_income: 'Income: {what}', act_k_fin_goal: 'You created the goal «{name}»', act_k_inv_expense: 'Expense with invoice', act_k_inv_mail: 'You requested the invoice by email', act_k_adv_request: 'Payday advance',
         act_k_loan_request: 'Loan with a lender', act_k_loan_request_with: 'Loan with {ally}', act_k_opp_interest: 'You were interested in «{offer}»', act_k_opp_interest_nameless: 'You were interested in an offer',
         act_k_date_started: 'Special date: {name}', act_go_dates: 'Go to News',
+        act_c_chk: 'Time clock', act_go_chk: 'Go to the Time clock', act_k_chk_in: 'You clocked in', act_k_chk_out: 'You clocked out', act_k_chk_break_start: 'You started your break', act_k_chk_break_end: 'You ended your break',
+        act_d_chk_p: 'Personal time clock', act_d_chk_t: 'Group «{group}»', act_d_chk_b: '{business}', act_d_chk_place: 'At «{place}»', act_d_chk_outside: 'Outside the place', act_st_chk_voided: 'Removed', act_st_chk_fixed: 'Corrected by your business',
+        act_step_chk_punched: 'You clocked it', act_step_chk_voided: 'You removed it', act_k_chk_consent: 'You accepted the Time clock location notice',
+        act_k_chk_team_member: 'You joined the group «{group}»', act_k_chk_team_member_left: 'You left the group «{group}»', act_k_chk_team_member_removed: 'You were removed from the group «{group}»', act_step_chk_joined: 'You joined the group', act_step_chk_left: 'You left the group', act_step_chk_removed: 'You were removed from the group',
+        act_k_chk_team_group_new: 'You created the group «{name}»', act_k_chk_team_group_edit: 'You changed the group «{name}»', act_k_chk_team_invite: 'You invited «{label}» to the group «{group}»', act_k_chk_team_invite_nameless: 'You invited someone to the group «{group}»',
+        act_st_chk_team_invite_open: 'Waiting for them to accept', act_st_chk_team_invite_used: 'Accepted', act_st_chk_team_invite_revoked: 'Cancelled', act_st_chk_team_invite_expired: 'Expired', act_cur_chk_team_invite_open: 'Waiting for the person to type their code',
+        act_step_chk_invite_created: 'You created the invitation', act_step_chk_invite_used: 'The person accepted', act_step_chk_invite_revoked: 'You cancelled it', act_k_chk_team_removed: 'You removed «{label}» from the group «{group}»', act_k_chk_team_removed_nameless: 'You removed a person from the group «{group}»',
+        act_k_chk_tt: 'You asked for «time for time»', act_st_chk_tt_pending: 'Waiting', act_st_chk_tt_approved: 'Approved', act_st_chk_tt_rejected: 'Rejected', act_st_chk_tt_cancelled: 'Cancelled', act_cur_chk_tt_pending: 'Your business will review it',
+        act_step_chk_tt_asked: 'You asked for it', act_step_chk_tt_approved: 'Your business approved it', act_step_chk_tt_rejected: 'Your business rejected it', act_step_chk_tt_cancelled: 'You cancelled it',
         act_k_biz_linked: 'You linked your account with {name}', act_k_biz_linked_nameless: 'You linked a business to your account', act_k_biz_unlinked: 'You removed {name} from your account', act_k_biz_unlinked_nameless: 'You removed a business from your account',
         act_d_biz_linked: 'It now shows in your list of businesses', act_d_biz_unlinked: 'The business keeps your appointments and your data', act_k_learn_seen: 'You watched «{title}»', act_d_learn_seen: 'Learn',
         act_k_account_created: 'You created your account', act_k_pin_set: 'You chose your new PIN', act_k_pin_changed: 'You changed your PIN', act_d_pin_changed: 'We closed your other devices', act_k_pin_reset_code: 'You changed your PIN with a code', act_k_pin_reset_support: 'Support reset your PIN',
@@ -219,6 +238,7 @@ window.MiActivity = function MiActivity(H) {
             case 'cal': return !!(me.calendar && me.calendar.visible);
             case 'tips': return !!(me.tips && me.tips.visible);
             case 'conn': return !!(me.connect && me.connect.visible);
+            case 'chk': return true; // «chk-open» ya revisa por su cuenta qué modos del Checador están abiertos (y no hace nada si ninguno)
             case 'biz': case 'acct': case 'note': return true;
             case 'dates': return !!(H.dates && H.dates());
             default: return false;
@@ -250,6 +270,7 @@ window.MiActivity = function MiActivity(H) {
             case 'cal': press('cal-open'); break;
             case 'tips': press('tp-open'); break;
             case 'conn': press('conn-open'); break;
+            case 'chk': press('chk-open'); break;
             case 'biz': press('tab', { tab: 'services' }); break;
             case 'acct': press('tab', { tab: 'me' }); break;
             case 'dates': press('tab', { tab: 'news' }); break; // Novedades: solo se mira
@@ -335,6 +356,25 @@ window.MiActivity = function MiActivity(H) {
             }
             case 'conn_thread': title = p.name ? T('act_k_conn_thread', { name: p.name }) : T('act_k_conn_thread_nameless'); bits.push(T('act_d_conn_thread')); btn = T('act_b_see'); break; // Conecta: solo CUÁNDO fue el último mensaje, nunca el texto
             case 'conn_ack': title = p.name ? T('act_k_conn_ack', { name: p.name }) : T('act_k_conn_ack_nameless'); btn = T('act_b_see'); break;
+            case 'chk_punch': { // Checador (2026-12-22): entrada, salida o descanso; el modo (personal, grupo o negocio) y el lugar solo por su NOMBRE, nunca coordenadas
+                title = T(`act_k_chk_${p.pk}`);
+                bits.push(p.mode === 't' ? T('act_d_chk_t', { group: p.group }) : p.mode === 'b' ? T('act_d_chk_b', { business: p.business }) : T('act_d_chk_p'));
+                if (p.place) bits.push(T('act_d_chk_place', { place: p.place })); else if (p.outside) bits.push(T('act_d_chk_outside'));
+                if (st === 'voided') chip = { text: T('act_st_chk_voided'), tone: 'mute' }; else if (p.fixed) chip = { text: T('act_st_chk_fixed'), tone: 'info' };
+                btn = T('act_b_see'); break;
+            }
+            case 'chk_consent': title = T('act_k_chk_consent'); bits.push(p.mode === 'b' ? p.business : T('act_d_chk_p')); btn = T('act_b_see'); break;
+            case 'chk_team_member': title = T(st === 'left' ? 'act_k_chk_team_member_left' : st === 'removed' ? 'act_k_chk_team_member_removed' : 'act_k_chk_team_member', { group: p.group }); btn = T('act_b_see'); break;
+            case 'chk_team_group': title = T(p.made ? 'act_k_chk_team_group_new' : 'act_k_chk_team_group_edit', { name: p.name }); btn = T('act_b_see'); break;
+            case 'chk_team_invite': {
+                title = p.label ? T('act_k_chk_team_invite', { label: p.label, group: p.group }) : T('act_k_chk_team_invite_nameless', { group: p.group });
+                chip = { text: T(`act_st_chk_team_invite_${st}`), tone: st === 'used' ? 'ok' : (st === 'open' ? 'info' : 'mute') }; btn = T('act_b_see'); break;
+            }
+            case 'chk_team_removed': title = p.label ? T('act_k_chk_team_removed', { label: p.label, group: p.group }) : T('act_k_chk_team_removed_nameless', { group: p.group }); btn = T('act_b_see'); break;
+            case 'chk_tt': { // «Tiempo por tiempo» (tiempo libre a cambio de tiempo extra): solo el día y los minutos
+                title = T('act_k_chk_tt'); bits.push(p.business); bits.push(ymdText(p.day)); bits.push(minText(p.minutes));
+                chip = { text: T(`act_st_chk_tt_${st}`), tone: st === 'approved' ? 'ok' : (st === 'pending' ? 'info' : 'mute') }; btn = T('act_b_see'); break;
+            }
             case 'phrase_daily': title = T('act_k_phrase_daily'); bits.push(H.lang && H.lang() === 'en' ? p.textEn || p.textEs : p.textEs || p.textEn); break; // la frase de ese día, en el idioma de la pantalla
             case 'system_update': title = T('act_k_system_update', { title: (H.lang && H.lang() === 'en' ? p.titleEn || p.titleEs : p.titleEs || p.titleEn) || '' }); break;
             case 'lock_settings': title = T('act_k_lock_settings'); bits.push(T('act_d_lock_settings', { idle: p.idle > 0 ? minText(p.idle) : T('act_d_lock_off'), again: minText(p.again) })); break;
@@ -429,6 +469,7 @@ window.MiActivity = function MiActivity(H) {
             case 'cal': return !!(m.calendar && m.calendar.visible);
             case 'tips': return !!(m.tips && m.tips.visible);
             case 'conn': return !!(m.connect && m.connect.visible);
+            case 'chk': return !!((m.chkp && m.chkp.visible) || (m.chkt && m.chkt.on));
             default: return false;
         }
     }

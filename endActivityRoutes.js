@@ -18,6 +18,7 @@
 // Respeta la misma regla de visibilidad que la campana: Espacios y Aprender solo salen si esos servicios están visibles para la persona.
 // Respeta Cuenta › Notificaciones (ec_persons.notice_prefs): una categoría apagada (Espacios, Citas, Aprender) no sale como aviso ni cuenta; «Facturas» apagada quita el «por atender» de los gastos con factura (siguen en el historial).
 // ---------------------------------------------------------------------------
+const checadorBridge = require('./checadorBridge'); // el Checador del negocio se registra aquí al arrancar (solo se pregunta si está encendido)
 const LIMIT_DEFAULT = 30;
 const LIMIT_MAX = 100;
 const ATTN_MAX = 100; // tope de tarjetas «por atender» que se mandan (el número real va en attnTotal)
@@ -27,7 +28,7 @@ const CURSOR_RE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)~([a-z]{1,8}:[A-Za-z0-
 const safeKind = (v) => (/^[a-z_]{1,30}$/.test(String(v)) ? String(v) : 'unknown');
 
 module.exports = function registerEndActivityRoutes(app, deps) {
-    const { endActivity: store, endInvoices, endUpdates, phrasesRoutes, noticesRoutes, spaceRoutes, learnRoutes, offerRoutes, ecApi, access, endConnect, withPerson, secure, pageLimiter } = deps; // access = la puerta de los servicios de UMBRAL (Notas, Calendario, Consejos, Conecta); endConnect = para saber si Conecta tiene su llave
+    const { endActivity: store, endInvoices, endUpdates, phrasesRoutes, noticesRoutes, spaceRoutes, learnRoutes, offerRoutes, ecApi, access, endConnect, chkpRoutes, chktRoutes, endChecadorTeam, withPerson, secure, pageLimiter } = deps; // access = la puerta de los servicios de UMBRAL (Notas, Calendario, Consejos, Conecta); endConnect = para saber si Conecta tiene su llave
     const { CATS, TYPES, SVCS } = store;
     const HISTORY_DAYS = 60; // cuántos días atrás salen las frases del día (una por día, desde que existe la cuenta)
     // Cuenta › Notificaciones: categorías de avisos que la persona dejó activas (space, appt, learn, invoice). Los avisos de la campana ya llegan filtrados por collect(); «Facturas» apaga lo «por atender» de los gastos (siguen en el historial)
@@ -38,9 +39,14 @@ module.exports = function registerEndActivityRoutes(app, deps) {
     // Notas, Calendario, Consejos y Conecta salen en la actividad SOLO si el servicio está abierto para la persona (la misma puerta que usan sus rutas)
     const canUse = (person, svc) => { try { return !!(access && access.can(person.id, svc)); } catch { return false; } };
     const connectReady = () => { try { return !!(endConnect && endConnect.cryptoReady && endConnect.cryptoReady()); } catch { return false; } };
+    // Checador (2026-12-22): cada modo sale en Actividad solo si está ENCENDIDO para la persona, con la misma puerta que usan sus pantallas: personal = interruptor + servicio abierto (chkpRoutes.open); equipo = su interruptor global (el integrante checa gratis);
+    // de mi negocio = el interruptor del Checador del negocio (el puente lo registra endChecadorRoutes.js al arrancar)
+    const chkpOpen = (person) => { try { return !!(chkpRoutes && chkpRoutes.open(person)); } catch { return false; } };
+    const chktOpen = () => { try { return !!(endChecadorTeam && endChecadorTeam.isEnabled()); } catch { return false; } };
+    const chkbOpen = () => { try { const b = checadorBridge.get(); return !!(b && b.isOn()); } catch { return false; } };
     function ctxFor(person) {
         const today = endInvoices ? endInvoices.todayOf(person.id) : new Date().toISOString().slice(0, 10);
-        return { personId: person.id, today, notesVisible: canUse(person, 'notes'), calendarVisible: canUse(person, 'calendar'), tipsVisible: canUse(person, 'tips'), connectVisible: canUse(person, 'connect') && connectReady(), soon: store.addDays(today, store.SOON_DAYS), spacesVisible: !!(spaceRoutes && spaceRoutes.info(person).visible), learnVisible: !!(learnRoutes && learnRoutes.meSummary(person).visible), invoiceAttn: wants(person, 'invoice') };
+        return { personId: person.id, today, nowIso: new Date().toISOString(), chkpVisible: chkpOpen(person), chktVisible: chktOpen(), chkbVisible: chkbOpen(), notesVisible: canUse(person, 'notes'), calendarVisible: canUse(person, 'calendar'), tipsVisible: canUse(person, 'tips'), connectVisible: canUse(person, 'connect') && connectReady(), soon: store.addDays(today, store.SOON_DAYS), spacesVisible: !!(spaceRoutes && spaceRoutes.info(person).visible), learnVisible: !!(learnRoutes && learnRoutes.meSummary(person).visible), invoiceAttn: wants(person, 'invoice') };
     }
     const one = (v) => (v === undefined ? undefined : Array.isArray(v) ? v.join(',') : (typeof v === 'string' ? v : null));
     const monthStart = (monthsBack) => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - monthsBack, 1)).toISOString().replace(/\.\d{3}Z$/, 'Z'); };

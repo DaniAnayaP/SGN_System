@@ -13,6 +13,9 @@
 //     learn  ec_learn_seen (videos que marcó como vistos, de negocios que sigue ligados)
 //     acct   ec_person_events (PIN, sesiones cerradas, foto, ícono, celular verificado)
 //     dates  ec_person_events (la fecha especial que empezó: festiva o de SGN; solo registro, se escribe una vez desde endDatesRoutes.js)
+//     chk    (2026-12-22) el CHECADOR en sus tres modos, solo lo PROPIO de la persona: chkp_punches y chkp_consents (personal), chkt_punches/chkt_members (como integrante de un grupo), chkt_groups/chkt_invites/chkt_members quitados (como dueña de un grupo),
+//            chk_punches/chk_tt_requests/chk_consents por la liga ec_person_employee_links (de su negocio). Una tarjeta por checada (con su «quitada»), por pertenencia a un grupo, por grupo, por invitación y por solicitud de «tiempo por tiempo».
+//            NUNCA lleva coordenadas ni la hora de lo que checó otra persona: el dueño de un grupo no ve aquí las checadas de sus integrantes (eso es de su pantalla Hoy/Horas).
 //     note   los avisos de la campana (los arma endActivityRoutes.js con endNoticesRoutes.collect: no viven aquí)
 //   Cada fuente da UNA tarjeta por cosa (un adelanto = una tarjeta que cambia de estado, no una por cambio) y devuelve CÓDIGOS y datos (kind, status, amountCents, params, steps): el idioma lo pone la página.
 //   Las fechas se leen en el formato de cada tabla (ISO con «Z» o «2026-12-12 10:30:00») y salen SIEMPRE en UTC con «Z». «Por atender» (attn) = lo que pide una acción de la persona (ver `attn` de cada fuente).
@@ -20,10 +23,10 @@
 // ---------------------------------------------------------------------------
 // 2026-12-21 (Actividad como calendario y filtros): 'app' = App en el celular (aviso en un teléfono, ícono, nombre, instalación), 'phr' = la frase del día y 'upd' = actualizaciones del sistema; las dos últimas no viven en una tabla: las arma endActivityRoutes.js
 // 2026-12-23: notes (Notas), cal (Calendario), tips (Consejos) y conn (Conecta) se suman a «Mis servicios»; GPS no está aquí porque todavía no guarda nada (es «Próximamente»)
-const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'notes', 'cal', 'tips', 'conn', 'biz', 'learn', 'acct', 'app', 'dates', 'phr', 'upd', 'note'];
+const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'notes', 'cal', 'tips', 'conn', 'chk', 'biz', 'learn', 'acct', 'app', 'dates', 'phr', 'upd', 'note'];
 // Los SIETE TIPOS que ve la persona (cada uno con su color) y el SERVICIO de cada fuente (solo los de «Mis servicios»). Un tipo junta varias categorías; el tipo de un aviso de la campana se decide por su origen (endActivityRoutes.js)
 const TYPES = ['sv', 'al', 'ce', 'fr', 'ac', 'pe', 'ap'];
-const SVCS = ['fin', 'inv', 'space', 'loan', 'opp', 'notes', 'cal', 'tips', 'conn'];
+const SVCS = ['fin', 'inv', 'space', 'loan', 'opp', 'notes', 'cal', 'tips', 'conn', 'chk'];
 // Lo que se anota en ec_person_events y a qué categoría pertenece (cualquier otro tipo se rechaza)
 const EVENT_CAT = {
     account_created: 'acct', pin_set: 'acct', pin_changed: 'acct', pin_reset_code: 'acct', pin_reset_support: 'acct', sessions_closed: 'acct', photo_set: 'acct', photo_removed: 'acct', photo_deleted: 'acct', lock_settings: 'acct', push_on: 'app', push_off: 'app', push_prefs: 'app', icon_set: 'app', icon_removed: 'app', phone_verified: 'acct', support_sent: 'acct', support_reply: 'acct', support_resolved: 'acct', support_reopened: 'acct', app_installed: 'app', app_renamed: 'app', profile_basic: 'acct', profile_about: 'acct', profile_invest: 'acct', profile_entity: 'acct',
@@ -172,6 +175,57 @@ module.exports = function createEndActivityDb(db) {
         { id: 'conn_ack', type: 'sv', svc: 'conn', cat: 'conn', fmt: 'A', gate: (ctx) => !!ctx.connectVisible, from: 'ec_conn_ann_recipients r JOIN ec_conn_announcements a ON a.id = r.announcement_id', base: "r.person_id = ? AND r.enterado_at <> '' AND a.client_id NOT IN (SELECT client_id FROM ec_conn_blocks WHERE person_id = ?)", baseArgs: (p) => [p, p], ts: 'r.enterado_at', key: "('cna:' || a.id)",
             select: 'a.id AS id, a.client_id AS client_id',
             map: (r) => ({ kind: 'conn_ack', attn: false, target: { service: 'conn' }, params: {}, clientId: r.client_id }) },
+        // CHECADOR (2026-12-22). Cada fuente se abre solo si ese modo está encendido para la persona (ctx.chkpVisible / chktVisible / chkbVisible). La hora es la REAL de la checada (UTC, cortada a segundos); jamás coordenadas.
+        // Personal: una tarjeta por checada (entrada, salida, descanso); si la quitó (Deshacer) la MISMA tarjeta dice «Quitada» y guarda esa hora como paso. «abrió la app» (kind open) no es una acción de la persona y no sale.
+        { id: 'chkp_punch', type: 'sv', svc: 'chk', cat: 'chk', fmt: 'A', gate: (ctx) => !!ctx.chkpVisible, from: 'chkp_punches p LEFT JOIN chkp_places pl ON pl.id = p.place_id',
+            base: "p.person_id = ? AND p.kind IN ('in', 'out', 'break_start', 'break_end')", baseArgs: (p) => [p], ts: "(substr(p.at_utc, 1, 19) || 'Z')", key: "('chp:' || p.id)",
+            select: 'p.id AS id, p.kind AS pk, p.inside AS inside, p.at_utc AS at_utc, p.voided_at AS voided_at, pl.name AS place',
+            map: (r) => ({ kind: 'chk_punch', status: r.voided_at ? 'voided' : 'ok', attn: false, target: { service: 'chk' }, params: { mode: 'p', pk: r.pk, place: r.inside === 1 && r.place ? String(r.place).slice(0, 60) : '', outside: r.inside === 0 },
+                steps: steps([{ code: 'chk_punched', at: isoA(r.at_utc) }, r.voided_at ? { code: 'chk_voided', at: isoA(r.voided_at) } : null]) }) },
+        { id: 'chkp_consent', type: 'sv', svc: 'chk', cat: 'chk', fmt: 'A', gate: (ctx) => !!ctx.chkpVisible, from: 'chkp_consents', base: 'person_id = ?', baseArgs: (p) => [p], ts: "(substr(at_utc, 1, 19) || 'Z')", key: "('chpc:' || person_id)",
+            select: 'person_id AS id',
+            map: () => ({ kind: 'chk_consent', attn: false, target: { service: 'chk' }, params: { mode: 'p' } }) },
+        // Como INTEGRANTE de un grupo: sus propias checadas (con el nombre del grupo) y su pertenencia (una tarjeta por grupo: se unió, salió o la quitaron). Solo lo suyo: ningún integrante ve a otro.
+        { id: 'chkt_punch', type: 'sv', svc: 'chk', cat: 'chk', fmt: 'A', gate: (ctx) => !!ctx.chktVisible, from: 'chkt_punches p JOIN chkt_members m ON m.id = p.member_id JOIN chkt_groups g ON g.id = p.group_id',
+            base: "m.person_id = ? AND p.kind IN ('in', 'out', 'break_start', 'break_end')", baseArgs: (p) => [p], ts: "(substr(p.at_utc, 1, 19) || 'Z')", key: "('cht:' || p.id)",
+            select: 'p.id AS id, p.kind AS pk, p.inside AS inside, p.at_utc AS at_utc, p.voided_at AS voided_at, g.name AS gname',
+            map: (r) => ({ kind: 'chk_punch', status: r.voided_at ? 'voided' : 'ok', attn: false, target: { service: 'chk' }, params: { mode: 't', pk: r.pk, group: String(r.gname || '').slice(0, 60), outside: r.inside === 0 },
+                steps: steps([{ code: 'chk_punched', at: isoA(r.at_utc) }, r.voided_at ? { code: 'chk_voided', at: isoA(r.voided_at) } : null]) }) },
+        { id: 'chkt_member', type: 'sv', svc: 'chk', cat: 'chk', fmt: 'A', gate: (ctx) => !!ctx.chktVisible, from: 'chkt_members m JOIN chkt_groups g ON g.id = m.group_id', base: 'm.person_id = ?', baseArgs: (p) => [p],
+            ts: "(substr(CASE WHEN m.left_at <> '' THEN m.left_at ELSE m.joined_at END, 1, 19) || 'Z')", key: "('chtm:' || m.id)",
+            select: 'm.id AS id, m.state AS state, g.name AS gname, m.joined_at AS joined_at, m.left_at AS left_at',
+            map: (r) => ({ kind: 'chk_team_member', status: r.state, attn: false, target: { service: 'chk' }, params: { group: String(r.gname || '').slice(0, 60) },
+                steps: steps([{ code: 'chk_joined', at: isoA(r.joined_at) }, r.state !== 'active' && r.left_at ? { code: r.state === 'removed' ? 'chk_removed' : 'chk_left', at: isoA(r.left_at) } : null]) }) },
+        // Como DUEÑA de un grupo: el grupo, sus invitaciones (el código nunca sale; solo el nombre que ELLA le puso a la persona) y a quién quitó. Lo que checó cada integrante NO entra aquí.
+        { id: 'chkt_group', type: 'sv', svc: 'chk', cat: 'chk', fmt: 'A', gate: (ctx) => !!ctx.chktVisible, from: 'chkt_groups g', base: 'g.owner_person_id = ?', baseArgs: (p) => [p], ts: "(substr(MAX(g.created_at, g.updated_at), 1, 19) || 'Z')", key: "('chtg:' || g.id)",
+            select: 'g.id AS id, g.name AS name, g.created_at AS created_at, g.updated_at AS updated_at',
+            map: (r) => ({ kind: 'chk_team_group', attn: false, target: { service: 'chk' }, params: { name: String(r.name || '').slice(0, 60), made: String(r.created_at).slice(0, 19) === String(r.updated_at).slice(0, 19) } }) },
+        { id: 'chkt_invite', type: 'sv', svc: 'chk', cat: 'chk', fmt: 'A', gate: (ctx) => !!ctx.chktVisible, from: 'chkt_invites i JOIN chkt_groups g ON g.id = i.group_id', base: 'g.owner_person_id = ?', baseArgs: (p) => [p],
+            ts: "(substr(MAX(i.created_at, i.used_at, i.revoked_at), 1, 19) || 'Z')", key: "('chti:' || i.id)",
+            select: 'i.id AS id, i.label AS label, g.name AS gname, i.created_at AS created_at, i.expires_at AS expires_at, i.used_at AS used_at, i.revoked_at AS revoked_at',
+            map: (r, ctx) => {
+                const status = r.used_at ? 'used' : r.revoked_at ? 'revoked' : (r.expires_at && r.expires_at <= ctx.nowIso ? 'expired' : 'open');
+                return { kind: 'chk_team_invite', status, attn: false, target: { service: 'chk' }, params: { group: String(r.gname || '').slice(0, 60), label: String(r.label || '').slice(0, 60) },
+                    steps: steps([{ code: 'chk_invite_created', at: isoA(r.created_at) }, r.used_at ? { code: 'chk_invite_used', at: isoA(r.used_at) } : null, r.revoked_at ? { code: 'chk_invite_revoked', at: isoA(r.revoked_at) } : null]) };
+            } },
+        { id: 'chkt_removed', type: 'sv', svc: 'chk', cat: 'chk', fmt: 'A', gate: (ctx) => !!ctx.chktVisible, from: 'chkt_members m JOIN chkt_groups g ON g.id = m.group_id', base: "g.owner_person_id = ? AND m.state = 'removed' AND m.left_at <> ''", baseArgs: (p) => [p],
+            ts: "(substr(m.left_at, 1, 19) || 'Z')", key: "('chtr:' || m.id)", select: 'm.id AS id, m.label AS label, g.name AS gname',
+            map: (r) => ({ kind: 'chk_team_removed', attn: false, target: { service: 'chk' }, params: { group: String(r.gname || '').slice(0, 60), label: String(r.label || '').slice(0, 60) } }) },
+        // De su NEGOCIO (cuando ligó su Umbral con su cuenta de empleado): solo sus propias checadas y sus solicitudes de «tiempo por tiempo» (minutos y día, nunca el texto de la respuesta). Si su negocio corrigió una checada (fixed_by) la tarjeta lo dice.
+        { id: 'chkb_punch', type: 'sv', svc: 'chk', cat: 'chk', fmt: 'A', gate: (ctx) => !!ctx.chkbVisible, from: 'chk_punches p JOIN ec_person_employee_links l ON l.user_id = p.user_id AND l.client_id = p.client_id JOIN clients c ON c.id = p.client_id',
+            base: "l.person_id = ? AND p.kind IN ('in', 'out', 'break_start', 'break_end')", baseArgs: (p) => [p], ts: "(substr(p.at_utc, 1, 19) || 'Z')", key: "('chb:' || p.id)",
+            select: 'p.id AS id, p.kind AS pk, p.inside AS inside, p.at_utc AS at_utc, p.voided_at AS voided_at, p.fixed_by AS fixed_by, c.company_name AS biz',
+            map: (r) => ({ kind: 'chk_punch', status: r.voided_at ? 'voided' : 'ok', attn: false, target: { service: 'chk' }, params: { mode: 'b', pk: r.pk, business: String(r.biz || '').slice(0, 60), outside: r.inside === 0, fixed: !!r.fixed_by },
+                steps: steps([{ code: 'chk_punched', at: isoA(r.at_utc) }, r.voided_at ? { code: 'chk_voided', at: isoA(r.voided_at) } : null]) }) },
+        { id: 'chkb_tt', type: 'sv', svc: 'chk', cat: 'chk', fmt: 'A', gate: (ctx) => !!ctx.chkbVisible, from: 'chk_tt_requests t JOIN ec_person_employee_links l ON l.user_id = t.user_id AND l.client_id = t.client_id JOIN clients c ON c.id = t.client_id',
+            base: 'l.person_id = ?', baseArgs: (p) => [p], ts: "(substr(MAX(t.asked_at, t.decided_at), 1, 19) || 'Z')", key: "('chbt:' || t.id)",
+            select: 't.id AS id, t.status AS status, t.day AS day, t.minutes AS minutes, t.asked_at AS asked_at, t.decided_at AS decided_at, c.company_name AS biz',
+            map: (r) => ({ kind: 'chk_tt', status: r.status, attn: false, target: { service: 'chk' }, params: { business: String(r.biz || '').slice(0, 60), day: r.day, minutes: r.minutes },
+                steps: steps([{ code: 'chk_tt_asked', at: isoA(r.asked_at) }, r.decided_at ? { code: `chk_tt_${r.status === 'pending' ? 'asked' : r.status}`, at: isoA(r.decided_at) } : null]) }) },
+        { id: 'chkb_consent', type: 'sv', svc: 'chk', cat: 'chk', fmt: 'A', gate: (ctx) => !!ctx.chkbVisible, from: 'chk_consents k JOIN ec_person_employee_links l ON l.user_id = k.user_id AND l.client_id = k.client_id JOIN clients c ON c.id = k.client_id',
+            base: 'l.person_id = ?', baseArgs: (p) => [p], ts: "(substr(k.at_utc, 1, 19) || 'Z')", key: "('chbc:' || k.user_id)",
+            select: 'k.user_id AS id, c.company_name AS biz',
+            map: (r) => ({ kind: 'chk_consent', attn: false, target: { service: 'chk' }, params: { mode: 'b', business: String(r.biz || '').slice(0, 60) } }) },
         // Negocios ligados (los que ya se quitaron quedan en ec_person_events)
         { id: 'biz_link', type: 'al', svc: '', cat: 'biz', fmt: 'A', from: 'ec_person_links', base: 'person_id = ?', baseArgs: (p) => [p], ts: 'created_at', key: "('biz:' || id)",
             select: 'id, client_id',
