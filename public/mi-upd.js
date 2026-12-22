@@ -48,6 +48,7 @@ window.MiUpdates = function MiUpdates(H) {
             const out = await H.api('GET', `/updates?lang=${encodeURIComponent(H.lang())}`);
             Q.list = Array.isArray(out.updates) ? out.updates : [];
             Q.latest = typeof out.latest === 'string' ? out.latest : '';
+            if (Q.latest && seen() > Q.latest) H.store.set(SEEN_KEY, Q.latest); // lo «visto» no puede ser más nuevo que la última actualización real (quedó así cuando unas salieron con fecha de un día que aún no llegaba): si no, las siguientes no saldrían como «Nuevo»
             Q.loaded = true; Q.error = false; Q.at = Date.now();
             if (inView()) markSeen(); // dentro de la pantalla todo queda visto (las «NUEVO» siguen marcadas hasta que salgas)
         } catch (e) {

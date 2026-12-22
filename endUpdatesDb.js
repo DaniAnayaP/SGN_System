@@ -443,7 +443,7 @@ const SEEDS = [
         },
     },
     {
-        key: 'analisis-traer-clasificacion-2026-12-23', authorizedAt: '2026-12-23T10:00:00Z', liveAt: '2026-12-23T10:00:00Z', scopes: ['web'],
+        key: 'analisis-traer-clasificacion-2026-12-23', authorizedAt: '2026-12-22T04:00:00Z', liveAt: '2026-12-22T04:00:00Z', scopes: ['web'],
         title: { es: 'Análisis: traer columnas de otro análisis por clasificación', en: 'Analysis: bring columns from another analysis by classification' },
         what: {
             es: 'Al agregar una columna «De otro análisis» ahora puedes elegir «Por clasificación»: marcas una clasificación y se marcan todas sus columnas (con la × quitas las que no quieras). Las columnas nuevas pueden conservar la clasificación y el color de origen, o llevar otra. La Previsualización muestra todas juntas y cuántos renglones tiene cada una.',
@@ -456,7 +456,7 @@ const SEEDS = [
         },
     },
     {
-        key: 'analisis-centro-costos-sistema-2026-12-23', authorizedAt: '2026-12-23T13:00:00Z', liveAt: '2026-12-23T13:00:00Z', scopes: ['web'],
+        key: 'analisis-centro-costos-sistema-2026-12-23', authorizedAt: '2026-12-22T07:00:00Z', liveAt: '2026-12-22T07:00:00Z', scopes: ['web'],
         title: { es: 'Análisis Centralizados: columna «Centro de costos Sistema»', en: 'Centralized analyses: “System Cost Center” column' },
         what: {
             es: 'En un análisis Centralizado ahora puedes agregar, junto a «Sitio Sistema», la columna «Centro de costos Sistema»: en «＋ Otra columna › Del sistema» eliges en cada archivo la columna que trae el centro de costos y el sistema reconoce el código del sistema (HAESPCDI) o la abreviatura de tu reporte (CD) con la Relación de Centros de costos. Los códigos que no reconoce los ligas ahí mismo y los recuerdas para todos los análisis. «Filtros del sistema» la toma sola.',
@@ -468,7 +468,7 @@ const SEEDS = [
         },
     },
     {
-        key: 'analisis-arbol-sin-relleno-2026-12-23', authorizedAt: '2026-12-23T14:00:00Z', liveAt: '2026-12-23T14:00:00Z', scopes: ['web'],
+        key: 'analisis-arbol-sin-relleno-2026-12-23', authorizedAt: '2026-12-22T08:00:00Z', liveAt: '2026-12-22T08:00:00Z', scopes: ['web'],
         title: { es: 'Árbol de accesos de Análisis: sin pantallas de relleno', en: 'Analysis access tree: no filler screens' },
         what: {
             es: 'En los árboles de accesos y permisos, las áreas de Análisis (Registros, Centralizados, Específicos y Compartidos) ya no muestran Catálogos, Operaciones, Gestión ni Admin con pantallas de ejemplo (Cat 1, Ope 1, «Pedir alta de código», «Reglas de Orden de Llenado»…): esas pantallas nunca existieron en Análisis y no se podían abrir. Ahora el árbol muestra solo lo que de verdad hay en cada área, igual que el menú lateral. No cambia ningún permiso que ya estuviera dado.',
@@ -480,7 +480,7 @@ const SEEDS = [
         },
     },
     {
-        key: 'analisis-paso-condiciones-2026-12-23', authorizedAt: '2026-12-23T11:00:00Z', liveAt: '2026-12-23T11:00:00Z', scopes: ['web'],
+        key: 'analisis-paso-condiciones-2026-12-23', authorizedAt: '2026-12-22T05:00:00Z', liveAt: '2026-12-22T05:00:00Z', scopes: ['web'],
         title: { es: 'Análisis: condiciones en «Paso a paso»', en: 'Analysis: conditions in “Step by step”' },
         what: {
             es: 'En una columna de operación, después de los pasos ahora puedes pulsar «Según el resultado, pongo…» y agregar reglas «si… entonces…»: miran el cálculo de arriba o cualquier columna y ponen un texto, un número, otra columna o el mismo cálculo. La primera que se cumple gana; si ninguna, queda el cálculo. En «Fórmula» y en Excel se ve como un SI. Además, el aviso rojo de un intento de pasar de pestaña ya no se queda al cambiar de pestaña.',
@@ -504,7 +504,7 @@ const SEEDS = [
         },
     },
     {
-        key: 'marcadores-app-2026-12-23', authorizedAt: '2026-12-23T11:00:00Z', liveAt: '2026-12-23T11:00:00Z', scopes: ['app1'],
+        key: 'marcadores-app-2026-12-23', authorizedAt: '2026-12-22T05:00:00Z', liveAt: '2026-12-22T05:00:00Z', scopes: ['app1'],
         title: { es: 'App: «Marcadores» abre tus pantallas más usadas y tus favoritas', en: 'App: “Bookmarks” opens your most used and favorite screens' },
         what: {
             es: 'En la App, «Marcadores» del menú ☰ ya no dice «Próximamente»: abre «Mis accesos». Arriba ves «Los que más uso» (las 5 pantallas de la App que más abres, últimos 30 días) y abajo «Mis favoritos». Con la ★ guardas o quitas una pantalla en un toque, también desde la ★ nueva del encabezado de cada pantalla. En «Editar» ordenas (↑ ↓), cambias el nombre o quitas. Sin señal se muestra lo último que se supo y lo que guardes se sube solo al volver la red.',
@@ -564,7 +564,7 @@ const SEEDS = [
         },
     },
     {
-        key: 'config-botones-todos-2026-12-23', authorizedAt: '2026-12-23T12:00:00Z', liveAt: '2026-12-23T12:00:00Z', scopes: ['web', 'app1'],
+        key: 'config-botones-todos-2026-12-23', authorizedAt: '2026-12-22T06:00:00Z', liveAt: '2026-12-22T06:00:00Z', scopes: ['web', 'app1'],
         title: { es: 'Configuración de botones: ahora incluye Idioma, Estilo y más', en: 'Button settings: now includes Language, Style and more' },
         what: {
             es: 'En TI › Configuración de botones, «Agregar nueva configuración» lista todos los botones y selecciones donde una persona decide algo: Idioma, Estilo, Letra de las tablas, Barra de arriba, Ruta de acceso y Vista de las categorías (App), además de los de siempre (sin «Guardar» ni «Cancelar»). Dejas un valor puesto para quien no eligió, o lo fijas con candado; «Que cada persona elija» no cambia nada. Lo que cada persona ya eligió sigue mandando. Lo que aún no se puede fijar sale con «Próximamente».',
@@ -576,7 +576,7 @@ const SEEDS = [
         },
     },
     {
-        key: 'soporte-una-ventana-2026-12-23', authorizedAt: '2026-12-23T12:00:00Z', liveAt: '2026-12-23T12:00:00Z', scopes: ['web'],
+        key: 'soporte-una-ventana-2026-12-23', authorizedAt: '2026-12-22T06:00:00Z', liveAt: '2026-12-22T06:00:00Z', scopes: ['web'],
         title: { es: 'Soporte: una sola ventana a la vez y «Cargando…» al instante', en: 'Support: one window at a time and an instant “Loading…”' },
         what: {
             es: 'En Soporte, cuando abres una ventana o panel (la solicitud de soporte, el «¿Qué pasó?» de un aviso, o «Subir de nivel», «Devolver» y «Marcar como resuelto» de un caso), la que estaba abierta se cierra sola: ya no se encima una sobre otra ni se queda la pantalla pasmada. Lo que escribías en la solicitud queda de borrador. Si la otra ventana todavía está enviando, te avisa y espera a que termine. Además, «Pedir soporte» muestra «Cargando…» enseguida si tarda en abrir.',
@@ -793,12 +793,16 @@ module.exports = function createEndUpdatesDb(db) {
     // La siembra: INSERT OR IGNORE por seed_key; si SGN corrigió una entrada sembrada, no se vuelve a pisar
     function seed() {
         const now = isoNow();
+        // Una entrada sembrada nace «En producción» ya: su fecha nunca puede ser futura (si lo es, sale con la fecha de hoy y la lista la enseñaría con un día que todavía no llega)
+        const seedAt = (iso) => (iso > now ? now : iso);
         const ins = db.prepare(`INSERT OR IGNORE INTO system_updates (seed_key, status, title_es, title_en, what_es, what_en, benefits_es, benefits_en, scopes, authorized_by, authorized_at, live_at, visible_users, visible_clients, created_at, created_by, updated_at, updated_by)
             VALUES (?, 'live', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?, ?, ?)`);
         db.transaction(() => {
             for (const s of SEEDS) {
-                ins.run(s.key, s.title.es, s.title.en, s.what.es, s.what.en, s.benefits.es.join('\n'), s.benefits.en.join('\n'), s.scopes.join(','), DEFAULT_AUTHORIZER, s.authorizedAt, s.liveAt, now, 'sistema', now, 'sistema');
+                ins.run(s.key, s.title.es, s.title.en, s.what.es, s.what.en, s.benefits.es.join('\n'), s.benefits.en.join('\n'), s.scopes.join(','), DEFAULT_AUTHORIZER, seedAt(s.authorizedAt), seedAt(s.liveAt), now, 'sistema', now, 'sistema');
             }
+            // Corrección única de las que YA estaban sembradas con una fecha futura (sin que SGN las haya tocado: updated_by sigue en «sistema»): quedan con el momento en que de verdad entraron
+            db.prepare("UPDATE system_updates SET live_at = created_at, authorized_at = CASE WHEN authorized_at > created_at THEN created_at ELSE authorized_at END WHERE status = 'live' AND updated_by = 'sistema' AND seed_key <> '' AND live_at > ?").run(now);
         })();
     }
     seed();
