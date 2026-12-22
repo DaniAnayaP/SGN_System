@@ -8600,7 +8600,7 @@ async function handlePlaceDeepLink() {
     const id = Number(new URLSearchParams(window.location.search).get('place'));
     if (!id) return;
     try { window.history.replaceState(null, '', window.location.pathname); } catch (err) { /* sin historial: da igual */ }
-    if (!state.draft) { Dashboard.showToast(t('main.layoutPlaceNoLayout'), 'warning'); return; }
+    if (!state.draft) { Dashboard.showToast(t(Dashboard.getSingleSelectedSiteCode() ? 'main.layoutPlaceNoLayout' : 'main.apcChooseSite'), 'warning'); return; }
     const asset = (state.fixedAssets || []).find((a) => a.id === id);
     const placed = new Set([...state.draft.spaces, ...(state.draft.sensors || [])].map((s) => s.assetRef).filter(Boolean));
     if (!asset || asset.status !== 'active' || !asset.showInLayout || placed.has(asset.id)) { Dashboard.showToast(t('main.layoutPlaceGone'), 'warning'); return; }

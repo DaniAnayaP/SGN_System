@@ -183,7 +183,7 @@ function redraw() {
     list.forEach((a) => tbody.appendChild(buildRow(a)));
     if (!list.length) {
         const searching = !!searchText() && data && (tab === 'ready' ? data.ready : data.notReady).length;
-        tbody.appendChild(emptyRow(searching ? 'main.emptyStateText' : (data && data.hasLayout === false && !data.noCenter ? 'main.apcEmptyNoLayout' : (tab === 'ready' ? 'main.apcEmptyReady' : 'main.apcEmptyNotReady'))));
+        tbody.appendChild(emptyRow(searching ? 'main.emptyStateText' : (data && data.hasLayout === false && !data.noCenter && !data.counts.ready && !data.counts.notReady ? 'main.apcEmptyNoLayout' : (tab === 'ready' ? 'main.apcEmptyReady' : 'main.apcEmptyNotReady'))));
     }
     if (Dashboard.reapplyColumnFilters) Dashboard.reapplyColumnFilters(TABLE_KEY);
 }
@@ -271,7 +271,7 @@ document.addEventListener('dashboard:language-changed', () => setTimeout(() => {
         const role = await Dashboard.initDashboard({ activePage: ACTIVE_PAGE });
         if (!role) return;
         await load();
-        if (Dashboard.ensureColumnMinWidth) [['colApcCodigo', 110], ['colApcTipo', 170], ['colApcModelo', 230], ['colApcSerie', 150], ['colApcClasificacion', 170], ['colApcMedidas', 150], ['colApcEstado', 330], ['colApcListoDesde', 140], ['colApcDias', 140], ['actions', 280]].forEach(([col, px]) => Dashboard.ensureColumnMinWidth(TABLE_KEY, col, px));
+        if (Dashboard.ensureColumnMinWidth) [['colApcCodigo', 110], ['colApcTipo', 170], ['colApcModelo', 230], ['colApcSerie', 150], ['colApcClasificacion', 170], ['colApcMedidas', 150], ['colApcEstado', 400], ['colApcListoDesde', 140], ['colApcDias', 140], ['actions', 280]].forEach(([col, px]) => Dashboard.ensureColumnMinWidth(TABLE_KEY, col, px));
         timer = setInterval(() => { if (!document.hidden) load({ quiet: true }); }, 60000); // el Layout y Alta Activos se mueven todo el día: se vuelve a leer cada minuto
     } catch (err) {
         console.error('Activos por colocar failed to initialize:', err);
