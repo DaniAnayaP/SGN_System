@@ -75,6 +75,13 @@ function readGuideBody(b) {
 }
 // El nombre del lugar y la liga de la persona: del nombre sale la misma llave del directorio; la liga solo se muestra si es http/https
 const hostOf = (url) => { try { const u = new URL(url); return /^https?:$/.test(u.protocol) ? u.hostname : ''; } catch { return ''; } };
+// La página que la persona guardó en «Negocios» puede venir sin «https://» («oxxo.com/factura»): se le pone. Solo http/https, sin usuario ni clave en la liga, con punto en el nombre y de tamaño razonable.
+function savedUrl(raw) {
+    const s = typeof raw === 'string' ? raw.trim() : '';
+    if (!s || s.length > 300 || /[\s<>"'`\\\u0000-\u001f]/.test(s)) return '';
+    const text = /^[a-z][a-z0-9+.-]*:/i.test(s) ? s : `https://${s}`;
+    try { const u = new URL(text); return /^https?:$/.test(u.protocol) && !u.username && !u.password && u.hostname.includes('.') ? text : ''; } catch { return ''; }
+}
 
 module.exports = function createEndInvoicesPortalDb(db, deps) {
     const { pid, readSetting, writeSetting, nowIso, savedWeb } = deps;
@@ -129,8 +136,8 @@ module.exports = function createEndInvoicesPortalDb(db, deps) {
             const g = guideOf(dir.id);
             if (g && g.status === 'published' && g.forUrl === dir.url && g.steps.length) { source = 'curated'; steps = g.steps; needs = g.needs.length ? g.needs : DEFAULT_NEEDS; reviewedOn = g.reviewedOn; }
         } else {
-            const saved = typeof savedWeb === 'function' ? savedWeb(personId, name) : '';
-            if (saved && hostOf(saved)) { url = saved; source = 'saved'; }
+            const saved = savedUrl(typeof savedWeb === 'function' ? savedWeb(personId, name) : '');
+            if (saved) { url = saved; source = 'saved'; }
         }
         if (!url) return { guide: null, mine: { link: false, steps: false } };
         const mine = { link: false, steps: false };
@@ -217,6 +224,7 @@ module.exports.readNeeds = readNeeds;
 module.exports.readNote = readNote;
 module.exports.isStale = isStale;
 module.exports.hostOf = hostOf;
+module.exports.savedUrl = savedUrl;
 module.exports.validDate = validDate;
 module.exports.STEP_KINDS = STEP_KINDS;
 module.exports.NEED_KEYS = NEED_KEYS;

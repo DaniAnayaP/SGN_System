@@ -182,7 +182,9 @@ window.MiInvPortal = function MiInvPortal(deps) {
         if (sh.phase === 'closed') return shell(`${head}${line(T('ipo_s_closed'))}${closeRow}`);
         if (sh.phase === 'error') return shell(`${head}<p class="mi-err" role="alert">${esc(sh.error || T('ipo_s_error'))}</p>${closeRow}`);
         if (sh.phase === 'none') return shell(`${head}${line(T('ipo_s_none'))}<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('ipo_close'))}</button><button type="button" class="mi-btn" data-act="inv-qr-dir">${esc(T('ipo_s_find'))}</button></div>`);
-        const g = sh.data.guide; const e = expenseOf(sh); const ents = activeEntities(); const rows = valuesOf(sh);
+        const g = sh.data.guide;
+        if (!/^https?:\/\//i.test(String(g.url || ''))) return shell(`${head}${line(T('ipo_s_none'))}${closeRow}`); // solo se enseña una liga http/https (el servidor ya la revisó; aquí otra vez)
+        const e = expenseOf(sh); const ents = activeEntities(); const rows = valuesOf(sh);
         const needs = Array.isArray(g.needs) ? g.needs : [];
         const fiscal = FISCAL.filter((k) => needs.includes(k)); const ticket = TICKET.filter((k) => needs.includes(k));
         const srcLine = g.source === 'curated' ? (g.stale ? T('ipo_src_stale', { date: dayLabel(g.reviewedOn) }) : T('ipo_src_curated', { date: dayLabel(g.reviewedOn) })) : g.source === 'directory' ? T('ipo_src_directory') : T('ipo_src_saved');
