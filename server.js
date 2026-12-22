@@ -2287,7 +2287,9 @@ app.delete('/api/me/favorite-views/:id', requireAuth, (req, res) => {
 // --- «Los que más uso» del icono Marcadores (Daniel, 2026-12-01) ---------------------------------------------------------------------------------------------------------------------------
 // El navegador avisa (una vez por pantalla cada 10 minutos) que la persona abrió una pantalla; aquí se cuentan los últimos 30 días y se devuelven las 5 que más abre. Solo se guarda QUÉ pantalla (el archivo .html, sin filtros
 // ni contenido) y su nombre; es solo suyo y se puede borrar todo. La pantalla tiene que existir en este sistema (lista de archivos de /public) y no ser Inicio, Todos mis botones ni el ingreso: el acceso de verdad lo sigue mandando cada pantalla.
-const SCREEN_VISIT_EXCLUDED = new Set(['Inicio-en.html', 'MisBotones.html', 'Login.html', 'index.html']);
+const SCREEN_VISIT_EXCLUDED = new Set(['Inicio-en.html', 'MisBotones.html', 'Login.html', 'index.html', 'AppInicio.html', 'AppLlamada.html']);
+// ?surface=app = lo de la App 1 (archivos AppXxx.html); sin eso = lo de la Web. Así cada una lista, cuenta y borra solo las pantallas que sí puede abrir.
+const screenVisitSurface = (value) => (value === 'app' ? 'app' : 'web');
 const SCREEN_VISIT_HREF = /^[A-Za-z0-9_.\-]{1,100}\.html$/;
 let screenVisitFilesCache = null;
 const screenVisitKnown = (href) => {
@@ -2305,10 +2307,10 @@ app.post('/api/me/screen-visits', requireAuth, screenVisitLimiter, (req, res) =>
 });
 app.get('/api/me/screen-visits', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.json({ top: listTopScreens(req.user.sub, req.query.limit).filter((r) => screenVisitKnown(r.href)), days: SCREEN_VISITS_DAYS });
+    res.json({ top: listTopScreens(req.user.sub, req.query.limit, screenVisitSurface(req.query.surface)).filter((r) => screenVisitKnown(r.href)), days: SCREEN_VISITS_DAYS });
 });
 app.delete('/api/me/screen-visits', requireAuth, (req, res) => {
-    clearScreenVisits(req.user.sub);
+    clearScreenVisits(req.user.sub, screenVisitSurface(req.query.surface));
     res.json({ top: [], days: SCREEN_VISITS_DAYS });
 });
 

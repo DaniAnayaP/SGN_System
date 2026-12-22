@@ -103,6 +103,23 @@ window.apiUrl = function apiUrl(path) {
     });
 })();
 
+// --- Marcadores en la App (2026-12-23) -------------------------------------------------------------------------------------------------------------------
+// AppBookmarks.js (la hoja «Mis accesos» de Inicio, la ★ del encabezado y el conteo de «Los que más uso») se pide desde aquí, en cada pantalla AppXxx.html, para no tocar las 42 páginas. Inicio espera a
+// window.SgnBookmarksReady antes de abrir la hoja. En cualquier otra página (Login, la Web) no hace nada.
+(function loadBookmarks() {
+    if (window.SgnBookmarksReady) return;
+    const file = (window.location.pathname.split('/').pop() || '').split('?')[0];
+    if (!/^App[A-Z0-9][A-Za-z0-9_]*\.html$/.test(file)) return;
+    const base = document.currentScript && document.currentScript.src ? document.currentScript.src.replace(/[^/]*$/, '') : '';
+    window.SgnBookmarksReady = new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = `${base}AppBookmarks.js`;
+        script.onload = () => resolve(window.AppBookmarks || null);
+        script.onerror = () => resolve(null);
+        document.head.appendChild(script);
+    });
+})();
+
 // --- Toda operación va ligada a un centro de costos completo (ver hasCompleteCostCenter en db.js) --------------------------------------------------
 // Las pantallas de la App que operan (Alta de artículos y Relación Código) preguntan aquí antes de mostrarse. Sin señal o sin respuesta NO se bloquea: lo que se capture se guarda en el celular y el
 // servidor lo vuelve a revisar al subirse.

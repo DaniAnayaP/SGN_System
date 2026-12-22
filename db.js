@@ -19202,21 +19202,23 @@ function recordScreenVisit(userId, { href, screenLabel, pathLabel }) {
     db.prepare('DELETE FROM user_screen_visits WHERE user_id = ? AND id NOT IN (SELECT id FROM user_screen_visits WHERE user_id = ? ORDER BY id DESC LIMIT ?)').run(userId, userId, SCREEN_VISITS_CAP);
     return true;
 }
+// Dos «lugares» comparten la misma tabla: la Web (todas las pantallas menos las de la App) y la App 1 (los archivos AppXxx.html: AppSeguridad.html, AppRegistros.html…). Cada uno cuenta, lista y borra solo lo suyo.
+const screenSurfaceClause = (surface) => (surface === 'app' ? "href GLOB 'App[A-Z0-9]*'" : "href NOT GLOB 'App[A-Z0-9]*'");
 // Las pantallas que más abrió en los últimos 30 días (la más abierta primero; a igualdad, la más reciente). Solo de ella.
-function listTopScreens(userId, limit = 5) {
+function listTopScreens(userId, limit = 5, surface = 'web') {
     const n = Math.max(1, Math.min(10, Number(limit) || 5));
     return db.prepare(`
         SELECT href, COUNT(*) AS n, MAX(visited_at) AS lastAt, MAX(id) AS lastId
-        FROM user_screen_visits WHERE user_id = ? AND visited_at >= datetime('now', '-${SCREEN_VISITS_DAYS} days')
+        FROM user_screen_visits WHERE user_id = ? AND visited_at >= datetime('now', '-${SCREEN_VISITS_DAYS} days') AND ${screenSurfaceClause(surface)}
         GROUP BY href ORDER BY n DESC, lastAt DESC, lastId DESC LIMIT ?
     `).all(userId, n).map((g) => {
         const row = db.prepare('SELECT screen_label, path_label FROM user_screen_visits WHERE id = ?').get(g.lastId) || {};
         return { href: g.href, count: g.n, lastAt: g.lastAt, screenLabel: row.screen_label || '', pathLabel: row.path_label || '' };
     });
 }
-// «Borrar mi historial»: todo lo contado; Marcadores empieza de cero.
-function clearScreenVisits(userId) {
-    return db.prepare('DELETE FROM user_screen_visits WHERE user_id = ?').run(userId).changes;
+// «Borrar mi historial»: todo lo contado en ese lugar (la Web o la App); Marcadores de ese lugar empieza de cero.
+function clearScreenVisits(userId, surface = 'web') {
+    return db.prepare(`DELETE FROM user_screen_visits WHERE user_id = ? AND ${screenSurfaceClause(surface)}`).run(userId).changes;
 }
 
 // ---- Recurrentes (ver las tablas user_filter_usage y user_filter_usage_hidden) -------------------------------------------------------------------------------------------------

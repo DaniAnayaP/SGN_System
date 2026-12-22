@@ -18152,6 +18152,8 @@ function bmScreenInfo(href, storedLabel, storedPath) {
     if (!labels.length) return { label: storedLabel || file.replace(/\.html$/, ''), path: storedPath || '' };
     return { label: labels[labels.length - 1], path: labels.slice(0, -1).join(' › ') };
 }
+// Las pantallas de la App 1 (AppSeguridad.html…) se guardan y se listan en el Marcadores de la App; aquí solo van las de la Web.
+const bmIsAppScreen = (href) => /^App[A-Z0-9][A-Za-z0-9_]*\.html$/.test(String(href || '').split(/[?#]/)[0]);
 const bmFavFor = (href) => (favoriteViews || []).find((v) => !v.tableKey && v.href === href) || null; // la pantalla completa (sin filtros) que ya es favorita
 const bookmarksOpen = () => !!document.querySelector('#bookmarks-menu.open');
 function closeBookmarksMenu() {
@@ -18390,7 +18392,7 @@ function bmFavRow(view, shown) {
 function bmFavsSection() {
     const sec = bmEl('section', 'bm-sec');
     sec.dataset.helpKey = 'bmFavs';
-    const list = favoriteViews || [];
+    const list = (favoriteViews || []).filter((v) => !bmIsAppScreen(v.href));
     const head = bmEl('h4', 'bm-h');
     head.appendChild(bmEl('span', '', `${t('main.bmFavsTitle')}${list.length ? ` (${list.length})` : ''}`));
     if (list.length) {
