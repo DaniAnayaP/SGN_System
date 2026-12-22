@@ -15,6 +15,13 @@
 //   order     Orden en «Todos mis botones» dentro de su tipo (1-99; vacío = el de siempre).
 //   apps      Dónde se aplica: { web, app } (App 1).
 //   notify    Avisar a la persona la próxima vez que entre cuando la compañía cambie su valor.
+//
+// Pieza 2 (Daniel, 2026-12-15, «debe listar TODOS los botones y TODAS las selecciones de decisión», p. ej. Idioma y Estilo): el catálogo ya trae TODAS las selecciones de decisión de la barra, del engrane y de las tablas. Tres clases:
+//   · de siempre: los 9 que ya tenían su valor y sus criterios;
+//   · screenSetting: una selección que la persona hace (Idioma, Estilo, Letra de las tablas, Barra de arriba, Ruta de acceso, Vista de categorías). El «mode» de la regla es lo que queda PUESTO para quien todavía no eligió y, con candado, lo que
+//     manda. 'own' = la compañía no dice nada (cada persona elige): es el valor de cuando se agrega, así que agregar el botón no cambia nada hasta que se elige un valor. Lo que la persona eligió se guarda en su cuenta (users.button_modes);
+//   · soon: existe en el sistema pero todavía no se puede fijar para toda la compañía: sale en la lista con «Próximamente» y no se puede agregar.
+//   surfaces: dónde se puede aplicar de verdad (web / app); una regla nunca queda marcada en un lugar donde no se aplica.
 
 const BUTTON_TYPES = ['entrar', 'sesion', 'pantalla', 'descargar', 'crear', 'acciones'];
 const START_MODES = ['last', 'fixed', 'ask'];
@@ -23,6 +30,15 @@ const AUDIENCE_TYPES = ['all', 'positions', 'sites', 'people'];
 const MAX_LABEL = 40;
 const MAX_ORDER = 99;
 const MAX_AUDIENCE_ITEMS = 500;
+
+const OWN = 'own'; // «Que cada persona elija»: la compañía no dice nada
+const BOTH = ['web', 'app'];
+const ONLY_WEB = ['web'];
+const ONLY_APP = ['app'];
+// Letra de las tablas: 6 niveles (los mismos pasos de la Web, de 0.65 a 1.15 rem de 0.1 en 0.1); el 3 (85 %) es el de siempre
+const TABLE_FONT_LEVELS = ['1', '2', '3', '4', '5', '6'];
+const TABLE_FONT_RAW = Object.fromEntries(TABLE_FONT_LEVELS.map((n) => [n, `${55 + 10 * Number(n)}%`]));
+const TABLE_FONT_IDEAL = '3';
 
 // nameEs: el nombre en español para el Registro de cambios (el historial se guarda como texto). needsModule: el departamento que el cliente debe tener contratado para que la pantalla del botón exista (null = viene con todo).
 // legacy: los 5 ajustes de siempre (su VALOR vive en client_button_defaults). valueKey: dónde está el valor en esos 5.
@@ -36,11 +52,34 @@ const BUTTON_CATALOG = [
     { key: 'createHr', type: 'crear', nameKey: 'main.mbCreateHr', nameEs: '+ Nuevo Registro (Mi Recurso Humano)', whereKey: 'main.mbWhereHr', modes: ['empty', 'mine'], legacy: false, needsModule: 'human-resources', defaultMode: 'empty' },
     { key: 'createSupport', type: 'crear', nameKey: 'main.mbCreateSupport', nameEs: '+ Nueva solicitud (Soporte)', whereKey: 'main.mbWhereSupport', modes: ['screen', 'empty'], legacy: false, needsModule: 'information-technology', defaultMode: 'screen' },
     { key: 'authorize', type: 'acciones', nameKey: 'main.mbAuthorize', nameEs: 'Autorizar', whereKey: 'main.mbWhereAuth', modes: ['never', 'always'], legacy: false, needsModule: null, defaultMode: 'never' },
+    // ---- Pieza 2: el resto de las selecciones de decisión (ver el encabezado) ----
+    { key: 'language', type: 'pantalla', nameKey: 'main.language', nameEs: 'Idioma', whereKey: 'main.cbrWhereGear', modes: [OWN, 'es', 'en'], legacy: false, needsModule: null, defaultMode: OWN, screenSetting: true, surfaces: BOTH,
+        modeKeys: { own: 'main.cbrOptOwn', es: 'main.languageSpanish', en: 'main.languageEnglish' }, modeEs: { own: 'Que cada persona elija', es: 'Español', en: 'English' } },
+    { key: 'style', type: 'pantalla', nameKey: 'main.style', nameEs: 'Estilo', whereKey: 'main.cbrWhereGear', modes: [OWN, 'light', 'dark', 'institutional', 'futuristic'], legacy: false, needsModule: null, defaultMode: OWN, screenSetting: true, surfaces: BOTH,
+        modeKeys: { own: 'main.cbrOptOwn', light: 'main.styleLight', dark: 'main.styleDark', institutional: 'main.styleInstitutional', futuristic: 'main.styleFuturistic' }, modeEs: { own: 'Que cada persona elija', light: 'Claro', dark: 'Oscuro', institutional: 'Institucional', futuristic: 'Futurista' } },
+    { key: 'tableFont', type: 'pantalla', nameKey: 'main.cbrB_tableFont', nameEs: 'Letra de las tablas', whereKey: 'main.mbWhereTables', modes: [OWN, ...TABLE_FONT_LEVELS], legacy: false, needsModule: null, defaultMode: OWN, screenSetting: true, surfaces: ONLY_WEB,
+        modeKeys: { own: 'main.cbrOptOwn' }, modeRaw: TABLE_FONT_RAW, modeIdeal: TABLE_FONT_IDEAL, modeEs: { own: 'Que cada persona elija', ...TABLE_FONT_RAW, [TABLE_FONT_IDEAL]: `${TABLE_FONT_RAW[TABLE_FONT_IDEAL]} (Ideal)` } },
+    { key: 'topBar', type: 'pantalla', nameKey: 'main.cbrB_topBar', nameEs: 'Barra de arriba: abierta o cerrada', whereKey: 'main.mbWhereTop', modes: [OWN, 'open', 'collapsed'], legacy: false, needsModule: null, defaultMode: OWN, screenSetting: true, surfaces: ONLY_WEB,
+        modeKeys: { own: 'main.cbrOptOwn', open: 'main.cbrOptOpen', collapsed: 'main.cbrOptClosed' }, modeEs: { own: 'Que cada persona elija', open: 'Abierta', collapsed: 'Cerrada (solo la flechita)' } },
+    { key: 'breadcrumb', type: 'pantalla', nameKey: 'main.cbrB_breadcrumb', nameEs: 'Ruta de acceso: abierta o cerrada', whereKey: 'main.cbrWhereRoute', modes: [OWN, 'open', 'collapsed'], legacy: false, needsModule: null, defaultMode: OWN, screenSetting: true, surfaces: ONLY_WEB,
+        modeKeys: { own: 'main.cbrOptOwn', open: 'main.cbrOptOpen', collapsed: 'main.cbrOptClosed' }, modeEs: { own: 'Que cada persona elija', open: 'Abierta', collapsed: 'Cerrada (solo la flechita)' } },
+    { key: 'categoryView', type: 'pantalla', nameKey: 'main.cbrB_categoryView', nameEs: 'Vista de las categorías (App)', whereKey: 'main.cbrWhereAppHome', modes: [OWN, 'grid', 'list'], legacy: false, needsModule: null, defaultMode: OWN, screenSetting: true, surfaces: ONLY_APP,
+        modeKeys: { own: 'main.cbrOptOwn', grid: 'main.cbrOptGrid', list: 'main.cbrOptList' }, modeEs: { own: 'Que cada persona elija', grid: 'Cuadrícula', list: 'Lista' } },
+    // los que existen pero todavía no se pueden fijar para toda la compañía (salen con «Próximamente»; el porqué: main.cbrSoonWhy_<clave>)
+    { key: 'sidebar', type: 'pantalla', nameKey: 'main.cbrB_sidebar', nameEs: 'Menú lateral: abierto o cerrado', whereKey: 'main.mbWhereUser', modes: null, legacy: false, needsModule: null, soon: true, surfaces: ONLY_WEB },
+    { key: 'site', type: 'entrar', nameKey: 'sidebar.sites', nameEs: 'Sitios', whereKey: 'main.mbWhereTop', modes: null, legacy: false, needsModule: null, soon: true, surfaces: ONLY_WEB },
+    { key: 'helpMode', type: 'pantalla', nameKey: 'main.cbrB_helpMode', nameEs: 'Modo ayuda', whereKey: 'main.mbWhereTop', modes: null, legacy: false, needsModule: null, soon: true, surfaces: BOTH },
+    { key: 'push', type: 'pantalla', nameKey: 'main.cbrB_push', nameEs: 'Alertas del celular', whereKey: 'main.cbrWhereGear', modes: null, legacy: false, needsModule: null, soon: true, surfaces: ONLY_WEB },
+    { key: 'voice', type: 'pantalla', nameKey: 'main.cbrB_voice', nameEs: 'Voz de los recorridos', whereKey: 'main.cbrWhereTour', modes: null, legacy: false, needsModule: null, soon: true, surfaces: BOTH },
 ];
 const CATALOG_BY_KEY = Object.fromEntries(BUTTON_CATALOG.map((b) => [b.key, b]));
 const catalogEntry = (key) => CATALOG_BY_KEY[key] || null;
 // los botones que llevan un «modo» que la PERSONA también programa en «Todos mis botones» (users.button_modes): todos menos el Tamaño del sistema
 const MODE_KEYS = BUTTON_CATALOG.filter((b) => b.modes).map((b) => b.key);
+// las selecciones que la persona hace y la compañía puede dejar puestas o fijar (Idioma, Estilo…): su valor propio se guarda en su cuenta, con estas opciones (todo menos «Que cada persona elija»)
+const SCREEN_SETTING_KEYS = BUTTON_CATALOG.filter((b) => b.screenSetting).map((b) => b.key);
+const SCREEN_SETTING_PERSON_MODES = Object.fromEntries(BUTTON_CATALOG.filter((b) => b.screenSetting).map((b) => [b.key, b.modes.filter((m) => m !== OWN)]));
+const surfacesOf = (entry) => (entry && Array.isArray(entry.surfaces) && entry.surfaces.length ? entry.surfaces : BOTH);
 const ENTRY_KEYS = BUTTON_CATALOG.filter((b) => b.type === 'entrar').map((b) => b.key);
 
 function defaultAudience() {
@@ -55,9 +94,14 @@ function defaultRule(key) {
         locked: false,
         label: '',
         order: null,
-        apps: { web: true, app: true },
+        apps: defaultApps(entry),
         notify: false,
     };
+}
+// dónde se aplica «por omisión»: solo donde el botón existe (una selección de la Web no se marca en la App)
+function defaultApps(entry) {
+    const places = surfacesOf(entry);
+    return { web: places.includes('web'), app: places.includes('app') };
 }
 
 const intList = (raw) => {
@@ -73,6 +117,7 @@ const textList = (raw) => {
 function normalizeRule(key, raw) {
     const entry = catalogEntry(key);
     if (!entry) return { ok: false, code: 'KEY', message: 'Ese botón no existe.' };
+    if (entry.soon) return { ok: false, code: 'SOON', message: 'Ese botón todavía no se puede configurar para toda la compañía.' };
     const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     const rule = defaultRule(key);
     if (src.mode !== undefined && src.mode !== null && src.mode !== '') {
@@ -99,6 +144,8 @@ function normalizeRule(key, raw) {
     if (type === 'sites' && !rule.audience.sites.length && !rule.audience.costCenters.length) return { ok: false, code: 'AUDIENCE_EMPTY', message: 'Elige al menos un sitio o un centro de costo.' };
     if (type === 'people' && !rule.audience.people.length) return { ok: false, code: 'AUDIENCE_EMPTY', message: 'Elige al menos una persona.' };
     rule.locked = src.locked === true;
+    // «Que cada persona elija» no dice nada: no hay nada que fijar con candado
+    if (entry.screenSetting && rule.mode === OWN) rule.locked = false;
     const label = String(src.label == null ? '' : src.label).replace(/\s+/g, ' ').trim();
     if (label.length > MAX_LABEL) return { ok: false, code: 'LABEL', message: `El nombre no puede pasar de ${MAX_LABEL} letras.` };
     rule.label = label;
@@ -108,7 +155,8 @@ function normalizeRule(key, raw) {
         rule.order = order;
     }
     const apps = src.apps && typeof src.apps === 'object' ? src.apps : {};
-    rule.apps = { web: apps.web !== false, app: apps.app !== false };
+    const places = surfacesOf(entry);
+    rule.apps = { web: apps.web !== false && places.includes('web'), app: apps.app !== false && places.includes('app') }; // solo se puede marcar donde el botón existe
     if (!rule.apps.web && !rule.apps.app) return { ok: false, code: 'APPS', message: 'Elige al menos un lugar donde se aplica.' };
     rule.notify = src.notify === true;
     return { ok: true, rule };
@@ -155,7 +203,7 @@ function resolveForUser({ rules, company, ownDefaults, ownModes, ownUi, person, 
         const stored = rules && rules[entry.key];
         const exists = !!stored;
         const rule = exists ? stored.rule : null;
-        const applies = !exists || (appliesToKind(rule, kind) && audienceMatches(rule.audience, person));
+        const applies = !exists || (surfacesOf(entry).includes(kind) && appliesToKind(rule, kind) && audienceMatches(rule.audience, person));
         info[entry.key] = { exists, applies, rule, version: exists ? stored.version : 0 };
         // una regla que no le toca a la persona también quita el valor de la compañía para esa persona (si no, el valor «para todos» se le colaría)
         if (exists && !applies) {
@@ -182,6 +230,7 @@ function resolveForUser({ rules, company, ownDefaults, ownModes, ownUi, person, 
         if (!l) return null; // sin regla (o que no le toca) todo sigue como siempre: la compañía no mete su valor en lo que la persona programó
         if (key === 'logout') return company2.logoutMode || null;
         const mode = l.rule.mode || null;
+        if (entry.screenSetting && mode === OWN) return null; // «Que cada persona elija»: la compañía no dice nada
         if (entry.type === 'entrar' && mode === 'fixed') {
             const has = key === 'department' ? !!company2.department : key === 'area' ? !!company2.area : (Array.isArray(company2.costCenters) && company2.costCenters.length > 0);
             if (!has) return null; // «fijo» sin un valor de la compañía no dice nada
@@ -273,6 +322,6 @@ function diffRules(before, after) {
 }
 
 module.exports = {
-    BUTTON_TYPES, BUTTON_CATALOG, MODE_KEYS, ENTRY_KEYS, START_MODES, FALLBACK_MODES, AUDIENCE_TYPES, MAX_LABEL, MAX_ORDER, MAX_AUDIENCE_ITEMS, RULE_FIELDS,
+    BUTTON_TYPES, BUTTON_CATALOG, MODE_KEYS, ENTRY_KEYS, SCREEN_SETTING_KEYS, SCREEN_SETTING_PERSON_MODES, OWN, surfacesOf, START_MODES, FALLBACK_MODES, AUDIENCE_TYPES, MAX_LABEL, MAX_ORDER, MAX_AUDIENCE_ITEMS, RULE_FIELDS,
     catalogEntry, defaultRule, defaultAudience, normalizeRule, parseStoredRule, audienceMatches, appliesToKind, resolveForUser, diffRules,
 };

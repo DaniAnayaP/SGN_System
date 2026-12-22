@@ -962,7 +962,7 @@ const SAAS_SCREEN_GRANT_PATHS = {
     'admin-expansiones-saas': 'saas-expansions',
     'admin-capacitacion-saas': 'saas-training',
     'admin-implementaciones-saas': 'saas-implementations',
-    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-checador-saas': 'saas-checador', 'admin-aprender-saas': 'saas-learn', 'admin-prospectos-saas': 'saas-prospects', 'admin-fechas-saas': 'saas-dates', 'admin-frases-saas': 'saas-phrases', 'admin-consejos-saas': 'saas-tips', 'admin-espacios-saas': 'saas-spaces', 'admin-notas-saas': 'saas-notes', 'admin-conecta-saas': 'saas-connect', 'admin-prestamos-aliados-saas': 'saas-loans', 'admin-finanzas-saas': 'saas-finance', 'admin-precios-saas': 'saas-prices',
+    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-checador-saas': 'saas-checador', 'admin-aprender-saas': 'saas-learn', 'admin-prospectos-saas': 'saas-prospects', 'admin-fechas-saas': 'saas-dates', 'admin-frases-saas': 'saas-phrases', 'admin-consejos-saas': 'saas-tips', 'admin-frases-catalogo-saas': 'saas-frases-catalog', 'admin-frases-autores-saas': 'saas-frases-authors', 'admin-espacios-saas': 'saas-spaces', 'admin-notas-saas': 'saas-notes', 'admin-conecta-saas': 'saas-connect', 'admin-prestamos-aliados-saas': 'saas-loans', 'admin-finanzas-saas': 'saas-finance', 'admin-precios-saas': 'saas-prices',
     'admin-apps-clientes-saas': 'saas-client-logins',
     'admin-limits-audit': 'saas-limits-audit',
     'admin-system-reset': 'saas-system-reset',
@@ -1008,7 +1008,7 @@ const SAAS_TABLE_ICON_SCREENS = {
     'business-sectors': { screenItemId: 'saas-business-sectors', apartadoId: 'tabla' },
     'soporte-saas': { screenItemId: 'saas-support', apartadoId: 'tabla' },
     'expansiones-saas': { screenItemId: 'saas-expansions', apartadoId: 'tabla' },
-    'capacitacion-saas': { screenItemId: 'saas-training', apartadoId: 'tabla' }, 'textos-legales': { screenItemId: 'saas-legal-texts', apartadoId: 'tabla' }, 'soporte-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'tabla' }, 'solicitudes-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'solicitudes' }, 'ofertas-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'tabla' }, 'intereses-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'intereses' }, 'facturas-personas': { screenItemId: 'saas-invoices', apartadoId: 'tabla' }, 'checador-saas': { screenItemId: 'saas-checador', apartadoId: 'tabla' }, 'aprender-mi-cartera': { screenItemId: 'saas-learn', apartadoId: 'tabla' }, 'prospectos-umbral': { screenItemId: 'saas-prospects', apartadoId: 'tabla' }, 'fechas-umbral': { screenItemId: 'saas-dates', apartadoId: 'tabla' }, 'frases-umbral': { screenItemId: 'saas-phrases', apartadoId: 'tabla' }, 'consejos-umbral': { screenItemId: 'saas-tips', apartadoId: 'tabla' }, 'espacios-mi-cartera': { screenItemId: 'saas-spaces', apartadoId: 'tabla' }, 'notas-mi-cartera': { screenItemId: 'saas-notes', apartadoId: 'tabla' }, 'conecta-mi-cartera': { screenItemId: 'saas-connect', apartadoId: 'tabla' }, 'conecta-reportes': { screenItemId: 'saas-connect', apartadoId: 'reportes' }, 'finanzas-mi-cartera': { screenItemId: 'saas-finance', apartadoId: 'tabla' }, 'lista-precios': { screenItemId: 'saas-prices', apartadoId: 'tabla' }, 'prestamos-aliados': { screenItemId: 'saas-loans', apartadoId: 'aliados' }, 'prestamos-solicitudes': { screenItemId: 'saas-loans', apartadoId: 'solicitudes' }, 'prestamos-prestamos': { screenItemId: 'saas-loans', apartadoId: 'prestamos' }, 'prestamos-pagos': { screenItemId: 'saas-loans', apartadoId: 'pagos' },
+    'capacitacion-saas': { screenItemId: 'saas-training', apartadoId: 'tabla' }, 'textos-legales': { screenItemId: 'saas-legal-texts', apartadoId: 'tabla' }, 'soporte-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'tabla' }, 'solicitudes-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'solicitudes' }, 'ofertas-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'tabla' }, 'intereses-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'intereses' }, 'facturas-personas': { screenItemId: 'saas-invoices', apartadoId: 'tabla' }, 'checador-saas': { screenItemId: 'saas-checador', apartadoId: 'tabla' }, 'aprender-mi-cartera': { screenItemId: 'saas-learn', apartadoId: 'tabla' }, 'prospectos-umbral': { screenItemId: 'saas-prospects', apartadoId: 'tabla' }, 'fechas-umbral': { screenItemId: 'saas-dates', apartadoId: 'tabla' }, 'frases-umbral': { screenItemId: 'saas-phrases', apartadoId: 'tabla' }, 'consejos-umbral': { screenItemId: 'saas-tips', apartadoId: 'tabla' }, 'frases-catalogo-umbral': { screenItemId: 'saas-frases-catalog', apartadoId: 'tabla' }, 'frases-autores-umbral': { screenItemId: 'saas-frases-authors', apartadoId: 'tabla' }, 'espacios-mi-cartera': { screenItemId: 'saas-spaces', apartadoId: 'tabla' }, 'notas-mi-cartera': { screenItemId: 'saas-notes', apartadoId: 'tabla' }, 'conecta-mi-cartera': { screenItemId: 'saas-connect', apartadoId: 'tabla' }, 'conecta-reportes': { screenItemId: 'saas-connect', apartadoId: 'reportes' }, 'finanzas-mi-cartera': { screenItemId: 'saas-finance', apartadoId: 'tabla' }, 'lista-precios': { screenItemId: 'saas-prices', apartadoId: 'tabla' }, 'prestamos-aliados': { screenItemId: 'saas-loans', apartadoId: 'aliados' }, 'prestamos-solicitudes': { screenItemId: 'saas-loans', apartadoId: 'solicitudes' }, 'prestamos-prestamos': { screenItemId: 'saas-loans', apartadoId: 'prestamos' }, 'prestamos-pagos': { screenItemId: 'saas-loans', apartadoId: 'pagos' },
     'implementaciones-saas': { screenItemId: 'saas-implementations', apartadoId: 'tabla' },
     'apps-clientes-saas': { screenItemId: 'saas-client-logins', apartadoId: 'tabla' },
     'admin-nuestros-respaldos': { screenItemId: 'saas-backups', apartadoId: 'tabla' },
@@ -1016,13 +1016,13 @@ const SAAS_TABLE_ICON_SCREENS = {
     'actualizaciones-sistema': { screenItemId: 'saas-updates', apartadoId: 'tabla' },
 };
 // UMBRAL › «Base de datos» (Daniel, 2026-12-15, Detalle 6): una pantalla por servicio, la MISMA página (Admin-BaseDatos.html?servicio=…) con su propia hoja (saas-db-<servicio>) y su propia tabla (db-<servicio>).
-const UMBRAL_DB_SERVICES = ['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'training'];
+const UMBRAL_DB_SERVICES = ['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training'];
 UMBRAL_DB_SERVICES.forEach((svc) => {
     SAAS_SCREEN_GRANT_PATHS[`admin-db-${svc}`] = `saas-db-${svc}`;
     SAAS_TABLE_ICON_SCREENS[`db-${svc}`] = { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla' };
 });
 // UMBRAL › «Cobro del servicio» (Daniel, 2026-12-15): una pantalla por cada uno de los 11 servicios de la App 2, la MISMA página (Admin-Cobro.html?servicio=…) con su propia hoja (saas-charge-<servicio>) y su propia tabla (charge-<servicio>).
-const UMBRAL_CHARGE_SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'training'];
+const UMBRAL_CHARGE_SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training'];
 UMBRAL_CHARGE_SERVICES.forEach((svc) => {
     SAAS_SCREEN_GRANT_PATHS[`admin-charge-${svc}`] = `saas-charge-${svc}`;
     SAAS_SCREEN_GRANT_ALT[`admin-charge-${svc}`] = ['saas-charge-all'];
@@ -1086,13 +1086,13 @@ const CUSTOMER_SERVICE_SAAS_ORDER_IDS = {
     'admin-expansiones-saas': 'saas-expansions',
     'admin-capacitacion-saas': 'saas-training',
     'admin-implementaciones-saas': 'saas-implementations',
-    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-checador-saas': 'saas-checador', 'admin-aprender-saas': 'saas-learn', 'admin-prospectos-saas': 'saas-prospects', 'admin-fechas-saas': 'saas-dates', 'admin-frases-saas': 'saas-phrases', 'admin-consejos-saas': 'saas-tips', 'admin-espacios-saas': 'saas-spaces', 'admin-notas-saas': 'saas-notes', 'admin-conecta-saas': 'saas-connect', 'admin-prestamos-aliados-saas': 'saas-loans', 'admin-finanzas-saas': 'saas-finance', 'admin-precios-saas': 'saas-prices',
+    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-checador-saas': 'saas-checador', 'admin-aprender-saas': 'saas-learn', 'admin-prospectos-saas': 'saas-prospects', 'admin-fechas-saas': 'saas-dates', 'admin-frases-saas': 'saas-phrases', 'admin-consejos-saas': 'saas-tips', 'admin-frases-catalogo-saas': 'saas-frases-catalog', 'admin-frases-autores-saas': 'saas-frases-authors', 'admin-espacios-saas': 'saas-spaces', 'admin-notas-saas': 'saas-notes', 'admin-conecta-saas': 'saas-connect', 'admin-prestamos-aliados-saas': 'saas-loans', 'admin-finanzas-saas': 'saas-finance', 'admin-precios-saas': 'saas-prices',
     'admin-apps-clientes-saas': 'saas-client-logins',
 };
 // UMBRAL (Daniel, 2026-12-15, Detalle 6): lo mismo para las pantallas del grupo UMBRAL (las 9 que llegaron de Servicio a Cliente con su mismo id y las 8 «Base de datos»).
 const UMBRAL_SAAS_ORDER_IDS = {
     'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-finanzas-saas': 'saas-finance', 'admin-facturas-saas': 'saas-invoices', 'admin-checador-saas': 'saas-checador', 'admin-ofertas-inversion-saas': 'saas-invest-offers',
-    'admin-prestamos-aliados-saas': 'saas-loans', 'admin-espacios-saas': 'saas-spaces', 'admin-notas-saas': 'saas-notes', 'admin-conecta-saas': 'saas-connect', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-precios-saas': 'saas-prices', 'admin-aprender-saas': 'saas-learn', 'admin-prospectos-saas': 'saas-prospects', 'admin-fechas-saas': 'saas-dates', 'admin-frases-saas': 'saas-phrases', 'admin-consejos-saas': 'saas-tips',
+    'admin-prestamos-aliados-saas': 'saas-loans', 'admin-espacios-saas': 'saas-spaces', 'admin-notas-saas': 'saas-notes', 'admin-conecta-saas': 'saas-connect', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-precios-saas': 'saas-prices', 'admin-aprender-saas': 'saas-learn', 'admin-prospectos-saas': 'saas-prospects', 'admin-fechas-saas': 'saas-dates', 'admin-frases-saas': 'saas-phrases', 'admin-consejos-saas': 'saas-tips', 'admin-frases-catalogo-saas': 'saas-frases-catalog', 'admin-frases-autores-saas': 'saas-frases-authors',
     ...Object.fromEntries(UMBRAL_DB_SERVICES.map((svc) => [`admin-db-${svc}`, `saas-db-${svc}`])),
     ...Object.fromEntries(UMBRAL_CHARGE_SERVICES.map((svc) => [`admin-charge-${svc}`, `saas-charge-${svc}`])),
     'admin-charge-all': 'saas-charge-all',
@@ -1235,6 +1235,12 @@ const SAAS_SIDEBAR_SUBGROUPS = {
             screens: ['saas-tips', 'saas-db-tips', 'saas-charge-tips'],
         },
         {
+            id: 'um-frases', icon: 'bxs-quote-alt-left', labelKey: 'menu.umbSvcFrases', // Frases (2026-12-22): el catálogo de frases, poemas y poesía con sus autores; «Frase del día» (la de siempre) pasa de «Para todos» a este grupo
+            abbrKeys: ['menu.umbSvcFrasesAbbr1'],
+            apartados: { admin: ['saas-frases-catalog', 'saas-frases-authors', 'saas-phrases', 'saas-db-frases', 'saas-charge-frases'] },
+            screens: ['saas-frases-catalog', 'saas-frases-authors', 'saas-phrases', 'saas-db-frases', 'saas-charge-frases'],
+        },
+        {
             id: 'um-checador', icon: 'bx-time-five', labelKey: 'menu.umbSvcChecador', // Checador (2026-12-22): su pantalla de interruptor; «Base de datos» y «Cobro» del servicio se agregan cuando Daniel decida su cobro
             abbrKeys: ['menu.umbSvcChecadorAbbr1'],
             apartados: { admin: ['saas-checador'] },
@@ -1249,8 +1255,8 @@ const SAAS_SIDEBAR_SUBGROUPS = {
         {
             id: 'um-all', icon: 'bx-group', labelKey: 'menu.umbSvcAll',
             abbrKeys: ['menu.umbSvcAllAbbr1'],
-            apartados: { operations: ['saas-prospects'], admin: ['saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases', 'saas-charge-all'], support: ['saas-learn'] },
-            screens: ['saas-prospects', 'saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-phrases', 'saas-learn', 'saas-charge-all'],
+            apartados: { operations: ['saas-prospects'], admin: ['saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-charge-all'], support: ['saas-learn'] },
+            screens: ['saas-prospects', 'saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-learn', 'saas-charge-all'],
         },
     ],
     // Configuración SaaS (Daniel, 2026-12-07): dos subgrupos. Árbol Maestro SaaS va primero en «Accesos y equipo» mientras no haya un orden guardado (con uno guardado manda el orden del Árbol Maestro SaaS, como siempre).
@@ -1451,6 +1457,8 @@ function buildSidebarData(data, role, activePage) {
         { id: 'admin-fechas-saas', labelKey: 'menu.saasDates', href: 'Admin-FechasEspeciales.html', icon: 'bx-calendar-star', saasItemId: 'saas-dates', abbrKeys: ['menu.saasDatesAbbr1', 'menu.saasDatesAbbr2'] }, // Fechas especiales de UMBRAL (Daniel, 2026-12-16): las fechas que ve toda la gente en el encabezado de Servicios de la App 2 y las festivas de fábrica; en UMBRAL › Para todos › Administración
         { id: 'admin-frases-saas', labelKey: 'menu.saasPhrases', href: 'Admin-Frases.html', icon: 'bxs-quote-alt-left', saasItemId: 'saas-phrases', abbrKeys: ['menu.saasPhrasesAbbr1', 'menu.saasPhrasesAbbr2'] }, // Frases del día de UMBRAL (Daniel, 2026-12-16): las frases cortas que ve toda la gente en Novedades de la App 2; en UMBRAL › Para todos › Administración
         { id: 'admin-consejos-saas', labelKey: 'menu.saasTips', href: 'Admin-Consejos.html', icon: 'bx-bulb', saasItemId: 'saas-tips', abbrKeys: ['menu.saasTipsAbbr1', 'menu.saasTipsAbbr2'] }, // Consejos de UMBRAL (Daniel, 2026-12-20): los consejos que ve toda la gente en el servicio Consejos de la App 2; en UMBRAL › Para todos › Administración
+        { id: 'admin-frases-catalogo-saas', labelKey: 'menu.saasFrasesCatalog', href: 'Admin-FrasesCatalogo.html', icon: 'bx-book-open', saasItemId: 'saas-frases-catalog', abbrKeys: ['menu.saasFrasesCatalogAbbr1', 'menu.saasFrasesCatalogAbbr2'] }, // Catálogo de Frases de UMBRAL (Daniel, 2026-12-21; 2026-12-22): las frases, poemas y poesía que ve quien usa el servicio Frases de la App 2; en UMBRAL › Frases › Administración
+        { id: 'admin-frases-autores-saas', labelKey: 'menu.saasFrasesAuthors', href: 'Admin-FrasesAutores.html', icon: 'bx-user-voice', saasItemId: 'saas-frases-authors', abbrKeys: ['menu.saasFrasesAuthorsAbbr1'] }, // Autores del catálogo de Frases de UMBRAL; en UMBRAL › Frases › Administración
         { id: 'admin-espacios-saas', labelKey: 'menu.saasSpaces', href: 'Admin-Espacios.html', icon: 'bx-group', saasItemId: 'saas-spaces', abbrKeys: ['menu.saasSpacesAbbr1', 'menu.saasSpacesAbbr2'] }, // Espacios compartidos en Mi cartera (pieza 4, 2026-12-12): el interruptor global y los topes (espacios por persona, personas por espacio); solo totales anónimos por mes
         { id: 'admin-notas-saas', labelKey: 'menu.saasNotes', href: 'Admin-Notas.html', icon: 'bx-note', saasItemId: 'saas-notes', abbrKeys: ['menu.saasNotesAbbr1'] }, // Notas en Mi cartera (pieza 1, 2026-12-18): el interruptor global; solo totales anónimos por mes
         { id: 'admin-conecta-saas', labelKey: 'menu.saasConnect', href: 'Admin-Conecta.html', icon: 'bx-conversation', saasItemId: 'saas-connect', abbrKeys: ['menu.saasConnectAbbr1'] }, // Conecta (pieza 1, 2026-12-19): el interruptor global (cerrado de fábrica; abrir exige la llave de cifrado) y totales anónimos por mes
@@ -4480,14 +4488,16 @@ function setDataTableFontSize(size) {
     const clamped = Math.min(DATA_TABLE_FONT_MAX, Math.max(DATA_TABLE_FONT_MIN, Math.round(size * 100) / 100));
     document.documentElement.style.setProperty('--data-table-font-size', `${clamped}rem`);
     localStorage.setItem(DATA_TABLE_FONT_SIZE_KEY, String(clamped));
+    const fontLocked = isScreenSettingLocked('tableFont'); // la compañía fijó la letra de las tablas: los − y + quedan apagados, con su aviso
     document.querySelectorAll('.data-table-zoom').forEach((zoom) => {
         // Either button can be missing now (hasIconGrant may have withheld
         // it) -- this runs for every .data-table-zoom on the page, not just
         // the one that was just clicked.
         const outBtn = zoom.querySelector('[data-zoom="out"]');
         const inBtn = zoom.querySelector('[data-zoom="in"]');
-        if (outBtn) outBtn.disabled = clamped <= DATA_TABLE_FONT_MIN;
-        if (inBtn) inBtn.disabled = clamped >= DATA_TABLE_FONT_MAX;
+        if (outBtn) outBtn.disabled = fontLocked || clamped <= DATA_TABLE_FONT_MIN;
+        if (inBtn) inBtn.disabled = fontLocked || clamped >= DATA_TABLE_FONT_MAX;
+        markCompanyLocked(zoom, fontLocked);
     });
     sizeDataTableWrappers();
     scheduleAllDataTableAbbreviations();
@@ -4516,7 +4526,7 @@ function renderDataTableZoomControls() {
             outBtn.dataset.zoom = 'out';
             outBtn.setAttribute('aria-label', t('main.decreaseFontSize'));
             outBtn.innerHTML = '<i class="bx bx-minus" aria-hidden="true"></i>';
-            outBtn.addEventListener('click', () => setDataTableFontSize(getDataTableFontSize() - DATA_TABLE_FONT_STEP));
+            outBtn.addEventListener('click', () => userSetDataTableFontSize(getDataTableFontSize() - DATA_TABLE_FONT_STEP));
             zoomButtons.push(outBtn);
         }
         if (resolveIconGrant(tableKey, 'iconZoomIn')) {
@@ -4526,7 +4536,7 @@ function renderDataTableZoomControls() {
             inBtn.dataset.zoom = 'in';
             inBtn.setAttribute('aria-label', t('main.increaseFontSize'));
             inBtn.innerHTML = '<i class="bx bx-plus" aria-hidden="true"></i>';
-            inBtn.addEventListener('click', () => setDataTableFontSize(getDataTableFontSize() + DATA_TABLE_FONT_STEP));
+            inBtn.addEventListener('click', () => userSetDataTableFontSize(getDataTableFontSize() + DATA_TABLE_FONT_STEP));
             zoomButtons.push(inBtn);
         }
         zoom.prepend(...zoomButtons);
@@ -14905,9 +14915,12 @@ document.querySelectorAll('.filter-bar').forEach(wireFilterBarSearch);
 document.querySelectorAll('.lang-option').forEach((btn) => {
     btn.addEventListener('click', async () => {
         if (langSwitching) return;
+        // la compañía fijó el idioma con candado (TI › Configuración de botones): no se cambia
+        if (isScreenSettingLocked('language')) { showToast(t('main.cbrLockedToast'), 'warning'); return; }
         langSwitching = true;
         try {
             await loadLanguage(btn.dataset.lang);
+            recordScreenChoice('language', btn.dataset.lang); // lo que la persona eligió se guarda en su cuenta: así la sigue a cualquier equipo y el valor de la compañía no lo pisa
         } catch (err) {
             console.error('Language switch failed:', err);
         } finally {
@@ -14948,8 +14961,10 @@ document.querySelectorAll('.style-option').forEach((btn) => {
             showToast(t('main.inDevelopment'), 'info');
             return;
         }
+        if (isScreenSettingLocked('style')) { showToast(t('main.cbrLockedToast'), 'warning'); return; }
         localStorage.setItem('style', btn.dataset.style);
         applyStyle(btn.dataset.style);
+        recordScreenChoice('style', btn.dataset.style);
     });
 });
 
@@ -20681,7 +20696,13 @@ function ensureBreadcrumbBar() {
     toggle.innerHTML = '<i class="bx bx-map-alt" aria-hidden="true"></i>'
         + '<span class="breadcrumb-toggle-label"></span>'
         + '<i class="bx bx-chevron-up breadcrumb-toggle-chevron" aria-hidden="true"></i>';
-    toggle.addEventListener('click', () => setBreadcrumbCollapsed(!bar.classList.contains('breadcrumb-bar-collapsed')));
+    toggle.addEventListener('click', () => {
+        if (isScreenSettingLocked('breadcrumb')) { showToast(t('main.cbrLockedToast'), 'warning'); return; }
+        const next = !bar.classList.contains('breadcrumb-bar-collapsed');
+        setBreadcrumbCollapsed(next);
+        recordScreenChoice('breadcrumb', next ? 'collapsed' : 'open');
+    });
+    markCompanyLocked(toggle, isScreenSettingLocked('breadcrumb'));
 
     bar.append(list, toggle);
     topBar.insertAdjacentElement('afterend', bar);
@@ -20892,10 +20913,16 @@ function renderTopBarCollapseToggle() {
         toggle.id = 'top-bar-collapse-toggle';
         toggle.className = 'top-bar-collapse-toggle';
         toggle.innerHTML = '<i class="bx bx-chevron-up" aria-hidden="true"></i>';
-        toggle.addEventListener('click', () => setTopBarCollapsed(!bar.classList.contains('top-bar-collapsed')));
+        toggle.addEventListener('click', () => {
+            if (isScreenSettingLocked('topBar')) { showToast(t('main.cbrLockedToast'), 'warning'); return; }
+            const next = !bar.classList.contains('top-bar-collapsed');
+            setTopBarCollapsed(next);
+            recordScreenChoice('topBar', next ? 'collapsed' : 'open');
+        });
         bar.appendChild(toggle);
     }
     setTopBarCollapsed(isTopBarCollapsed());
+    markCompanyLocked(toggle, isScreenSettingLocked('topBar'));
 }
 
 // --- Public entry point --------------------------------------------------------
@@ -20927,6 +20954,109 @@ function getButtonMode(key) {
     const cache = readButtonModesCache();
     if (!cache || !currentUser || cache.u !== currentUser.sub) return null; // de otra persona o nunca leído
     return (cache.modes && cache.modes[key]) || null;
+}
+
+// --- Idioma, Estilo, Letra de las tablas, Barra de arriba, Ruta de acceso (Daniel, 2026-12-15, Pieza 2 de «Configuración de botones») ------------------------------------------------------
+// La compañía puede dejar PUESTA una de estas selecciones para quien todavía no eligió, o fijarla con candado. Cada selección ya vive en este equipo (localStorage: idioma, estilo, letra, barras), así que el valor
+// que le toca a la persona se escribe ahí ANTES de que la pantalla lo lea (sin parpadeo). Lo que la persona elige con un clic se guarda en su cuenta (users.button_modes): así la sigue a otro equipo y el valor de la
+// compañía no lo pisa. Con candado manda siempre el de la compañía. La Web de GEIPSA (admin) no usa nada de esto.
+const SCREEN_SETTING_FONT_LEVELS = [0.65, 0.75, 0.85, 0.95, 1.05, 1.15];
+const SCREEN_SETTINGS = {
+    language: { valid: ['es', 'en'], read: () => getStoredLang(), write: (v) => localStorage.setItem('lang', v) },
+    style: { valid: ['light', 'dark', 'institutional', 'futuristic'], read: () => getStoredStyle(), write: (v) => localStorage.setItem('style', v) },
+    tableFont: {
+        valid: ['1', '2', '3', '4', '5', '6'],
+        read: () => String(Math.min(6, Math.max(1, Math.round((getDataTableFontSize() - 0.65) / 0.1) + 1))),
+        write: (v) => localStorage.setItem(DATA_TABLE_FONT_SIZE_KEY, String(SCREEN_SETTING_FONT_LEVELS[Number(v) - 1])),
+    },
+    topBar: { valid: ['open', 'collapsed'], read: () => (isTopBarCollapsed() ? 'collapsed' : 'open'), write: (v) => localStorage.setItem(TOP_BAR_COLLAPSED_KEY, String(v === 'collapsed')) },
+    breadcrumb: { valid: ['open', 'collapsed'], read: () => (isBreadcrumbCollapsed() ? 'collapsed' : 'open'), write: (v) => localStorage.setItem(BREADCRUMB_COLLAPSED_KEY, String(v === 'collapsed')) },
+};
+const SCREEN_PENDING_KEY = 'sgn_screen_pending'; // lo que la persona eligió y todavía no llegó a su cuenta (sin conexión): { u, v: { clave: valor } }
+function readPendingScreenChoices() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(SCREEN_PENDING_KEY) || 'null');
+        return raw && currentUser && raw.u === currentUser.sub && raw.v && typeof raw.v === 'object' ? raw.v : {};
+    } catch { return {}; }
+}
+function writePendingScreenChoices(v) {
+    try {
+        if (v && Object.keys(v).length && currentUser) localStorage.setItem(SCREEN_PENDING_KEY, JSON.stringify({ u: currentUser.sub, v }));
+        else localStorage.removeItem(SCREEN_PENDING_KEY);
+    } catch { /* sin almacenamiento */ }
+}
+function isScreenSettingLocked(key) {
+    return currentRole !== 'admin' && isButtonLocked(key);
+}
+// Pone en este equipo el valor que le toca a la persona (el de su cuenta o, sin eligir, el de su compañía). Se llama una vez por pantalla, antes de leer el idioma, el estilo y lo demás.
+function syncScreenSettingsToDevice() {
+    if (currentRole === 'admin' || !currentUser) return;
+    const cache = readButtonModesCache();
+    const mine = cache && cache.u === currentUser.sub ? cache : null;
+    const pending = readPendingScreenChoices();
+    Object.keys(SCREEN_SETTINGS).forEach((key) => {
+        const def = SCREEN_SETTINGS[key];
+        const locked = !!(mine && Array.isArray(mine.locks) && mine.locks.includes(key));
+        let value = mine && mine.modes ? mine.modes[key] : null;
+        if (!locked && pending[key] && def.valid.includes(pending[key])) value = pending[key]; // lo que acaba de elegir y aún no llega a su cuenta
+        if (!value || !def.valid.includes(value)) return;
+        try { if (def.read() !== value) def.write(value); } catch { /* sin almacenamiento */ }
+    });
+}
+// La persona acaba de elegir (con un clic): se recuerda en la caché de este equipo y se guarda en su cuenta. Sin conexión queda pendiente y se reintenta en la siguiente pantalla.
+function recordScreenChoice(key, value) {
+    if (currentRole === 'admin' || !currentUser || !SCREEN_SETTINGS[key] || !SCREEN_SETTINGS[key].valid.includes(value)) return;
+    const cache = readButtonModesCache();
+    if (cache && cache.u === currentUser.sub) {
+        try { localStorage.setItem(BUTTON_MODES_KEY, JSON.stringify({ ...cache, modes: { ...(cache.modes || {}), [key]: value } })); } catch { /* sin almacenamiento */ }
+    }
+    const pending = readPendingScreenChoices();
+    pending[key] = value;
+    writePendingScreenChoices(pending);
+    flushPendingScreenChoices();
+}
+let screenFlushRunning = false;
+async function flushPendingScreenChoices() {
+    if (screenFlushRunning || currentRole === 'admin' || !currentUser) return;
+    screenFlushRunning = true;
+    try {
+        for (let guard = 0; guard < 12; guard += 1) {
+            const pending = readPendingScreenChoices();
+            const key = Object.keys(pending)[0];
+            if (!key) break;
+            const value = pending[key];
+            let done = false;
+            try {
+                const res = await fetch(`${API_BASE}/me/defaults`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ modes: { [key]: value } }) });
+                done = res.ok || res.status === 400 || res.status === 403; // 400/403: la compañía la fijó o ya no existe; no se reintenta
+            } catch { done = false; }
+            if (!done) break; // sin conexión: queda pendiente
+            const now = readPendingScreenChoices();
+            if (now[key] === value) delete now[key]; // si cambió mientras se guardaba, se vuelve a mandar el nuevo
+            writePendingScreenChoices(now);
+        }
+    } finally { screenFlushRunning = false; }
+}
+// Lo que la persona cambia con los − y + de las tablas: se guarda también en su cuenta (la letra que queda es uno de los 6 pasos).
+function userSetDataTableFontSize(size) {
+    if (isScreenSettingLocked('tableFont')) { showToast(t('main.cbrLockedToast'), 'warning'); return; }
+    setDataTableFontSize(size);
+    recordScreenChoice('tableFont', SCREEN_SETTINGS.tableFont.read());
+}
+// Marca (o desmarca) un botón que la compañía fijó con candado: candadito y aviso al pasar el cursor; el clic ya no cambia nada (lo frena su propio manejador).
+function markCompanyLocked(el, locked) {
+    if (!el) return;
+    el.classList.toggle('sgn-company-locked', !!locked);
+    if (locked) { el.setAttribute('aria-disabled', 'true'); el.setAttribute('title', t('main.cbrMbLockedTitle')); } else if (el.getAttribute('aria-disabled') === 'true') { el.removeAttribute('aria-disabled'); el.removeAttribute('title'); }
+}
+// Las opciones del engrane (Idioma, Estilo) y las barras: se marcan una vez que la pantalla ya las tiene.
+function refreshScreenSettingLocks() {
+    const lang = isScreenSettingLocked('language');
+    const style = isScreenSettingLocked('style');
+    document.querySelectorAll('.lang-option').forEach((b) => markCompanyLocked(b, lang));
+    document.querySelectorAll('.style-option').forEach((b) => markCompanyLocked(b, style));
+    markCompanyLocked(document.getElementById('top-bar-collapse-toggle'), isScreenSettingLocked('topBar'));
+    markCompanyLocked(document.getElementById('breadcrumb-toggle'), isScreenSettingLocked('breadcrumb'));
 }
 async function refreshButtonModesCache() {
     const cache = readButtonModesCache();
@@ -21193,6 +21323,15 @@ async function initDashboardInner({ activePage } = {}) {
     if (!loads || loads.role !== (role === 'admin' ? 'admin' : 'user')) loads = startRoleLoads(role);
     currentRole = role;
     await languagePromise;
+    if (role !== 'admin') {
+        // Idioma, Estilo, Letra de las tablas, Barra de arriba y Ruta: lo que le toca a la persona (lo suyo o lo de su compañía) se pone en este equipo ANTES de leerlo. Tras entrar se espera lo que trae su cuenta.
+        await loads.defaults;
+        // un equipo que todavía no sabe nada de esta persona (primera pantalla tras instalar esto, o se borró lo guardado) lo lee ahora; si ya lo sabe, se aplica lo que hay y se pone al día después
+        const known = readButtonModesCache();
+        if (!known || !currentUser || known.u !== currentUser.sub) await refreshButtonModesCache();
+        syncScreenSettingsToDevice();
+        flushPendingScreenChoices();
+    }
     const [, uiScaleLevel] = await Promise.all([loadLanguage(getStoredLang()), uiScalePromise]);
     accountUiScaleLevel = uiScaleLevel;
     const sessionUiScale = readSessionUiScale();
@@ -21350,6 +21489,7 @@ async function initDashboardInner({ activePage } = {}) {
     chromeLabelsReady = true;
     renderDataTableZoomControls();
     renderDataTableColumnControls();
+    refreshScreenSettingLocks();
     // Both build their own buttons (data-zoom/data-col-action) fresh right
     // above -- tag them with their Modo ayuda content now instead of
     // waiting for a language switch that may never happen this session.

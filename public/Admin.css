@@ -10633,7 +10633,9 @@ body.dark-mode .cbr-n{ color: #f5d58c; }
 .cbr-filt{ display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.7rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); font-size: 0.74rem; font-weight: 600; }
 .cbr-filt small{ color: var(--color-text-secondary); font-weight: 500; font-size: 0.7rem; }
 .cbr-filt.on{ border-color: var(--color-accent, #d05bcd); }
-.cbr-dlg{ color: var(--color-text-primary); width: min(42rem, 94vw); max-height: 92vh; display: grid; gap: 0.6rem; grid-template-rows: auto auto auto minmax(0, 1fr) auto; overflow: hidden; }
+.cbr-dlg{ color: var(--color-text-primary); width: min(42rem, 94vw); max-height: 92vh; display: grid; gap: 0.6rem; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; overflow: hidden; }
+.cbr-dlg .admin-hint{ margin: 0; padding: 0.3rem 0; }
+.cbr-dlg .cbr-add-summary{ padding: 0; font-size: 0.78rem; font-weight: 600; }
 .cbr-search{ width: 100%; padding: 0.4rem 0.9rem; border-radius: 999px; }
 .cbr-dlist{ overflow: auto; display: grid; align-content: start; min-height: 6rem; }
 .cbr-dgrp{ padding: 0.7rem 0.2rem 0.15rem; font-size: 0.66rem; letter-spacing: 0.07em; text-transform: uppercase; font-weight: 700; color: var(--color-text-secondary); }
@@ -12764,6 +12766,7 @@ body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layou
 .an-sf-btn-ok{ color: #2b8456; }
 .an-sf-ss{ display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
 .an-sf-ss-btn{ padding: 0.2rem 0.7rem; font-size: 0.8rem; }
+.an-sf .an-sf-ss select{ flex: 1 1 9rem; width: auto; }
 .an-sf-ok{ font-size: 0.82rem; padding: 0.5rem 0.8rem; border-radius: 0.7rem; background: color-mix(in srgb, #2b8456 14%, var(--color-surface)); display: flex; gap: 0.4rem; align-items: flex-start; }
 .an-sf-link{ display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.8rem; margin: 0.2rem 0 0.4rem; }
 .an-sf-link small{ color: var(--color-text-secondary); min-width: 0; flex: 1 1 14rem; }
@@ -12786,6 +12789,7 @@ body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layou
 .an-ss-code small{ color: var(--color-text-secondary); font-size: 0.74rem; }
 .an-ss-remember{ display: flex; align-items: flex-start; gap: 0.5rem; margin: 0.5rem 0 0.2rem; font-size: 0.85rem; }
 .an-ss-remember input{ margin-top: 0.2rem; }
+.an-ss-remember[hidden]{ display: none; } /* la casilla «Recordar» solo sale cuando hay códigos sin reconocer */
 .an-ss-links{ margin: 0.3rem 0; font-size: 0.85rem; }
 td[data-via]::after{ content: attr(data-via-tag); display: inline-block; margin-left: 0.45rem; padding: 0 0.4rem; border-radius: 999px; font-size: 0.66rem; font-weight: 600; line-height: 1.35; vertical-align: middle; white-space: nowrap; color: var(--color-text-secondary); background: color-mix(in srgb, var(--color-text-secondary) 14%, transparent); }
 td[data-via="r"]::after{ color: #1f6a43; background: color-mix(in srgb, #2b8456 18%, transparent); }
@@ -15050,4 +15054,39 @@ body.dark-mode .upd-pill-reverted{ color: #ff9b94; border-color: #ff9b94; }
 @media (max-width: 640px){
     .apc-place-btn, .apc-alta-btn{ min-height: 2.5rem; }
     .apc-tabs .ss-tab{ flex: 1 1 auto; justify-content: center; min-height: 2.5rem; }
+}
+
+/* ---- Frases (2026-12-22): catálogo y autores de UMBRAL › Frases › Administración ---- */
+.fr-cards{ grid-template-columns: repeat(5, minmax(7rem, 1fr)); }
+.fr-kinds{ grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#fr-edit-view .fe-form{ grid-template-columns: minmax(0, 1fr); } /* sin esto la columna única se ensancha al contenido y en celular el formulario se sale de la pantalla */
+#fr-edit-view .fe-sec{ min-width: 0; }
+#fr-edit-view .fe-level{ min-width: 0; overflow-wrap: anywhere; }
+.fr-legal-review{ color: #B45309; font-weight: 600; }
+.fr-lawyer{ font-style: italic; }
+.fr-more{ display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.fr-counter{ text-align: right; margin: 0.15rem 0 0; }
+.fr-card{ display: grid; gap: 0.4rem; }
+.fr-ptext{ margin: 0; font-size: 1rem; line-height: 1.5; font-family: Georgia, 'Times New Roman', serif; overflow-wrap: anywhere; }
+.fr-pauthor{ margin: 0; font-size: 0.85rem; font-weight: 600; }
+.fr-pmeta, .fr-psource{ margin: 0; font-size: 0.75rem; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.fr-pwarn{ margin: 0; padding: 0.4rem 0.55rem; border-left: 3px solid #B45309; background: color-mix(in srgb, #B45309 10%, transparent); font-size: 0.8rem; }
+.fr-seal{ justify-self: start; display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; border: 1px solid currentColor; }
+.fr-seal-public{ color: #1B7A4B; }
+.fr-seal-quote{ color: #2A62C9; }
+.fr-seal-permission{ color: #6B4FA0; }
+.fr-seal-sgn{ color: #0E7490; }
+.fr-chips{ display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.fr-chip{ padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.7rem; background: color-mix(in srgb, var(--color-text-secondary) 14%, transparent); }
+@media (max-width: 900px){
+    .fr-cards{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px){
+    .fr-kinds{ grid-template-columns: 1fr; }
+    #fr-edit-view .tp-row2{ grid-template-columns: minmax(0, 1fr); }
+    #fr-edit-view .admin-field{ min-width: 0; }
+    #fr-edit-view select, #fr-edit-view input, #fr-edit-view textarea{ max-width: 100%; box-sizing: border-box; }
+    #fr-edit-view .admin-form-actions{ flex-wrap: wrap; }
+    #fr-edit-view .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
+    #fr-edit-view textarea, #fr-edit-view input, #fr-edit-view select, #fr-search, #fa-search, .exp-panel input, .exp-panel textarea, .exp-panel select{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
 }

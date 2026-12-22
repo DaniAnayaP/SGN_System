@@ -188,14 +188,17 @@
     // 2-style placeholder for THIS área only (unlike the old
     // department-wide merge, a given pantalla now belongs to exactly one
     // área, matching the real sidebar/breadcrumb).
-    function categoriesForArea(sectionId, areaId, categories, areaOverrides) {
-        const overrides = areaOverrides && areaOverrides[`${sectionId}/${areaId}`];
-        // un apartado hideWhenEmpty (Cargas Manuales) solo sale en las áreas que le tienen pantallas propias
-        const hidden = (cat) => !!cat.hideWhenEmpty && !(cat.submenu && cat.submenu.length);
-        if (!overrides) return categories.filter((cat) => !hidden(cat));
-        return categories.map((cat) => (
-            overrides[cat.id] && overrides[cat.id].length ? { ...cat, submenu: overrides[cat.id] } : cat
-        )).filter((cat) => !hidden(cat));
+    // blankApartados (menu.json): { "depto/área": [apartados] }. En esas áreas un apartado con la lista vacía en areaOverrides queda SIN pantallas (igual que en la barra lateral) en vez de traer las de relleno de la plantilla (Cat 1, Ope 1…): el árbol no ofrece hojas que el área nunca tiene (hoy solo Análisis).
+    function categoriesForArea(sectionId, areaId, categories, areaOverrides, blankApartados) {
+        const key = `${sectionId}/${areaId}`;
+        const overrides = areaOverrides && areaOverrides[key];
+        const blank = (blankApartados && blankApartados[key]) || [];
+        // un apartado hideWhenEmpty (Cargas Manuales) o en blanco (blankApartados) solo sale en las áreas que le tienen pantallas propias
+        const hidden = (cat) => (!!cat.hideWhenEmpty || blank.includes(cat.id)) && !(cat.submenu && cat.submenu.length);
+        return categories.map((cat) => {
+            if (blank.includes(cat.id)) return { ...cat, submenu: (overrides && overrides[cat.id]) || [] };
+            return overrides && overrides[cat.id] && overrides[cat.id].length ? { ...cat, submenu: overrides[cat.id] } : cat;
+        }).filter((cat) => !hidden(cat));
     }
 
     // A submenu entry can itself have a submenu (e.g. "Administración del
@@ -6736,7 +6739,7 @@
 
         return {
             async init(initialGrants, initialCosts, initialClassificationOverrides) {
-                const { sections: allSections, areaCategories, areaOverrides, areas } = await loadMenuData();
+                const { sections: allSections, areaCategories, areaOverrides, areas, blankApartados } = await loadMenuData();
                 // 'main' (Inicio, Tablero, Administración del Negocio, etc.)
                 // is core navigation, not a contracted module — always shown
                 // regardless of which módulos the client has contracted.
@@ -6820,7 +6823,7 @@
                         // one level deeper still.
                         const areaItems = deptAreas.map((area) => {
                             const apartados = applyOrder(
-                                categoriesForArea(s.id, area.id, areaCategories || [], areaOverrides),
+                                categoriesForArea(s.id, area.id, areaCategories || [], areaOverrides, blankApartados),
                                 apartadoOrder && apartadoOrder[`${s.id}::${area.id}`],
                             );
                             return {
