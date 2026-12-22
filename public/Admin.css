@@ -15093,8 +15093,11 @@ body.dark-mode .dev-v-half{ color: #f1c453; }
 body.dark-mode .dev-v-missing{ color: #ff9b94; }
 tr.dev-off td{ opacity: 0.6; }
 .dev-soon{ font-size: 0.8rem; font-style: italic; color: var(--color-text-secondary); }
+.dev-dlg{ width: min(38rem, 94vw); max-width: none; }
 .dev-measures{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0.4rem 0; }
-.dev-measures .admin-field{ margin: 0; }
+.dev-measures .admin-field{ margin: 0; min-width: 0; }
+.dev-measures select{ width: 100%; min-width: 0; }
+.dev-dlg .admin-form-actions{ margin-top: 1rem; }
 @media (max-width: 900px){
     .dev-top{ grid-template-columns: 1fr; }
     .dev-cards{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -15105,9 +15108,12 @@ tr.dev-off td{ opacity: 0.6; }
     .dev-gbar b{ grid-area: pct; }
     .dev-gbar .dev-meter{ grid-area: bar; }
     .dev-gbar .dev-gcount{ grid-area: count; text-align: left; }
-    .dev-measures{ grid-template-columns: 1fr 1fr; }
+    .dev-measures{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .dev-measures select, #dev-f-group, #dev-f-route, #dev-f-missing{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
-    .exp-panel .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
+    .dev-dlg .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
+}
+@media (max-width: 420px){
+    .dev-measures{ grid-template-columns: 1fr; }
 }
 /* UMBRAL › «Consejos» (Admin-Consejos.html; 2026-12-20): reutiliza los .fe-* de «Fechas especiales» y los .ph-* de las frases; aquí solo lo propio de los consejos */
 .tp-cards{ grid-template-columns: minmax(14rem, 1.8fr) repeat(5, minmax(7rem, 1fr)); }

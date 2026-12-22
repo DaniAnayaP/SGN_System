@@ -295,6 +295,7 @@ async function openEditor(id) {
         <p class="admin-hint">${esc(t('admin.devMeasureHint'))}</p>
         <div class="admin-field"><label for="dev-f-missing">${esc(t('admin.devLabelMissing'))}</label><input type="text" id="dev-f-missing" maxlength="${lim('missingMax', 200)}" autocomplete="off" value="${esc(row.missing)}"></div>
         <div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="dev-f-cancel">${esc(t('admin.fesCancel'))}</button><button type="button" class="btn" id="dev-f-save" data-help-key="dev_save">${esc(t('admin.devSave'))}</button></div>`);
+    modal.overlay.firstElementChild.classList.add('dev-dlg'); // un poco más ancha que las ventanas de aviso: caben las palabras de las listas
     const showFormError = (message) => { const el = modal.$('#dev-form-error'); el.textContent = message || ''; el.hidden = !message; if (message) el.scrollIntoView({ block: 'nearest' }); };
     modal.$('#dev-f-cancel').addEventListener('click', modal.close);
     modal.$('#dev-f-save').addEventListener('click', async () => {
