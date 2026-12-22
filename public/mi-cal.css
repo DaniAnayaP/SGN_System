@@ -16,7 +16,7 @@
 .cl-dots { display: flex; align-items: center; justify-content: center; gap: .15rem; min-height: .5rem; }
 .cl-dots i { display: block; width: .46rem; height: .46rem; border-radius: 50%; background: var(--cc, var(--mi-primary)); }
 .cl-dots em { font-style: normal; font-size: .6rem; font-weight: 800; color: var(--mi-muted); line-height: 1; }
-.cl-cell:focus-visible, .cl-row:focus-visible, .cl-fab:focus-visible, .cl-sw-c:focus-visible, .cl-dayl:focus-visible, .cl-seg button:focus-visible, .cl-sw input:focus-visible + .cl-knob { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.cl-cell:focus-visible, .cl-row:focus-visible, .cl-fab:focus-visible, .cl-dayl:focus-visible, .cl-seg button:focus-visible, .cl-sw input:focus-visible + .cl-knob { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .cl-day { display: grid; gap: .55rem; }
 .cl-day-h { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
 .cl-pill { display: inline-flex; align-items: center; padding: .1rem .6rem; border-radius: 999px; background: var(--mi-soft); font-size: .78rem; font-weight: 800; }
@@ -69,21 +69,8 @@
 .cl-sw input:checked + .cl-knob { background: var(--mi-primary); }
 .cl-sw input:checked + .cl-knob::after { transform: translateX(1.2rem); }
 .cl-sw-t { font-size: .78rem; font-weight: 800; color: var(--mi-muted); min-width: 4.2rem; }
-.cl-form { max-height: 92dvh; }
-.cl-inl { display: flex; align-items: center; gap: .5rem; min-width: 0; }
-.cl-inl input { flex: 1 1 auto; min-width: 0; }
-.cl-clear { flex: 0 0 auto; }
-.cl-clear svg { width: 1rem; height: 1rem; }
-.cl-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
-@media (min-width: 30rem) { .cl-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.cl-swatches { display: flex; flex-wrap: wrap; gap: .55rem; }
-.cl-sw-c { width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 3px solid var(--mi-card); background: var(--cc); box-shadow: 0 0 0 2px var(--mi-line); padding: 0; cursor: pointer; }
-.cl-sw-c[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--mi-text); }
 @media (prefers-reduced-motion: reduce) { .cl-knob, .cl-knob::after { transition: none; } }
 @media (max-width: 22rem) { .cl-cell { min-height: 2.8rem; } .cl-cell b { font-size: .85rem; } .cl-mbar .mi-btn.small { padding-inline: .5rem; } }
-.cl-form input[type="date"], .cl-form input[type="time"], .cl-form textarea { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font: inherit; font-size: 1rem; box-sizing: border-box; }
-.cl-form textarea { min-height: 5rem; resize: vertical; }
-.cl-form input:focus-visible, .cl-form textarea:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .cl-row .nt-tag.late { border-color: var(--mi-bad); color: var(--mi-bad); }
 div.cl-row { cursor: default; }
 /* Calendario en cuatro vistas (Daniel, 2026-12-20): Año · Mes · Semana · Día y «Comparar días». Clases nuevas con cl- para no chocar con las de arriba */
@@ -191,3 +178,78 @@ div.cl-blk { cursor: default; }
 .cl-lmore { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .3rem .1rem; border: 0; background: transparent; color: var(--mi-primary); font: inherit; font-weight: 800; font-size: .9rem; cursor: pointer; text-align: left; }
 .cl-lmore svg { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; }
 .cl-lmore:focus-visible, .cl-actchip:focus-visible, .cl-actall:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+/* ===== Nuevo evento (2026-12-21, maqueta A+B+E): hoja chiquita con lo básico, «Más detalles» = lista completa, huecos de hora tocables ===== */
+.cl-sheet-bg { top: var(--cl-vvt, 0px); bottom: auto; height: var(--cl-vvh, 100dvh); }
+.cl-scrim { position: absolute; inset: 0; }
+.cl-sheet { position: relative; z-index: 1; min-width: 0; max-height: min(92dvh, calc(var(--cl-vvh, 100dvh) - .5rem)); box-shadow: 0 -10px 30px rgba(0, 0, 0, .28); overscroll-behavior: contain; }
+.cl-sheet.cl-in { animation: cl-up .22s ease-out; }
+@keyframes cl-up { from { transform: translateY(1.5rem); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cl-sheet.cl-in { animation: none; } }
+.cl-vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.cl-title { width: 100%; box-sizing: border-box; min-width: 0; min-height: 3.1rem; padding: .6rem .9rem; border: 2px solid var(--mi-primary); border-radius: 13px; background: var(--mi-bg); color: var(--mi-text); font: inherit; font-size: 1.05rem; font-weight: 700; -webkit-appearance: none; appearance: none; }
+.cl-title::placeholder { color: var(--mi-muted); font-weight: 500; }
+.cl-title:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+/* la hoja chiquita */
+.cl-quick { padding-top: .45rem; gap: .8rem; }
+.cl-hrow { position: relative; display: flex; align-items: center; justify-content: center; min-height: 1.6rem; }
+.cl-hdl { width: 2.6rem; height: .28rem; border-radius: 99px; background: var(--mi-line); }
+.cl-x { position: absolute; right: -.5rem; top: -.45rem; }
+.cl-q { display: grid; gap: .4rem; min-width: 0; }
+.cl-ql { margin: 0; font-size: .74rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--mi-muted); }
+.cl-chips { display: flex; flex-wrap: wrap; gap: .45rem; min-width: 0; }
+.cl-sheet .cl-chip { min-height: 2.75rem; padding: .3rem 1rem; }
+.cl-pick { position: relative; overflow: hidden; }
+.cl-pick:focus-within { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+/* el selector del teléfono (fecha, hora, lista) va encima, transparente, del tamaño de su botón o fila: tocar ahí lo abre, y nada se sale de su caja */
+.cl-ov { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; max-width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; background: transparent; color: inherit; cursor: pointer; box-sizing: border-box; -webkit-appearance: none; appearance: none; }
+.cl-qsws { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); min-width: 0; }
+.cl-qsw { height: 2.75rem; min-width: 0; padding: 0; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; }
+.cl-qsw::before { content: ""; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--cc); box-shadow: 0 0 0 2px var(--mi-card), 0 0 0 3px var(--mi-line); }
+.cl-qsw[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--mi-card), 0 0 0 4px var(--mi-text); }
+.cl-qsw:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: -3px; border-radius: 10px; }
+.cl-more { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; min-height: 2.75rem; padding: 0 .2rem; border: 0; background: transparent; color: var(--mi-primary); font: inherit; font-weight: 800; font-size: .95rem; cursor: pointer; text-align: left; }
+.cl-more svg { width: 1.3rem; height: 1.3rem; flex: 0 0 auto; }
+.cl-more:focus-visible, .cl-tb-c:focus-visible, .cl-tb-s:focus-visible, .cl-clr:focus-visible, .cl-addday:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.cl-go { min-height: 3.1rem; font-size: 1rem; }
+.cl-err { margin: 0; }
+/* la lista completa */
+.cl-full { display: flex; flex-direction: column; padding: 0; gap: 0; overflow: hidden; }
+.cl-tbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .5rem; padding: .5rem .8rem; border-bottom: 1px solid var(--mi-line); flex: 0 0 auto; }
+.cl-tbar h2 { margin: 0; font-size: 1rem; text-align: center; }
+.cl-tb-c { justify-self: start; min-height: 2.75rem; padding: 0 .4rem; border: 0; background: transparent; color: var(--mi-primary); font: inherit; font-weight: 700; cursor: pointer; }
+.cl-tb-s { justify-self: end; min-height: 2.6rem; padding: 0 1.2rem; border: 0; border-radius: 999px; background: var(--mi-primary); color: var(--mi-ink); font: inherit; font-weight: 800; cursor: pointer; }
+.cl-tb-s:disabled { opacity: .6; cursor: default; }
+.cl-full > .cl-err { padding: .5rem 1rem 0; }
+.cl-body { display: grid; gap: .8rem; align-content: start; min-width: 0; padding: .9rem 1rem calc(1rem + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+.cl-grp { border: 1px solid var(--mi-line); border-radius: 14px; background: var(--mi-bg); overflow: hidden; min-width: 0; }
+.cl-rw { display: flex; align-items: stretch; min-width: 0; border-top: 1px solid var(--mi-line); }
+.cl-grp > .cl-rw:first-child { border-top: 0; }
+.cl-r { position: relative; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .6rem; min-height: 3rem; padding: .3rem .85rem; color: var(--mi-text); cursor: pointer; }
+.cl-r:focus-within { outline: 3px solid var(--mi-primary); outline-offset: -3px; border-radius: 12px; }
+.cl-ri { display: inline-grid; flex: 0 0 auto; color: var(--mi-muted); }
+.cl-ri svg { width: 1.2rem; height: 1.2rem; }
+.cl-rl { flex: 0 0 auto; font-weight: 700; font-size: .95rem; }
+.cl-rv { flex: 1 1 auto; min-width: 0; text-align: right; color: var(--mi-muted); font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-rv.hi { color: var(--mi-primary); font-weight: 800; }
+.cl-rc { display: inline-grid; flex: 0 0 auto; color: var(--mi-muted); }
+.cl-rc svg { width: 1rem; height: 1rem; }
+.cl-clr { flex: 0 0 auto; display: inline-grid; place-items: center; width: 2.75rem; border: 0; border-left: 1px solid var(--mi-line); background: transparent; color: var(--mi-muted); cursor: pointer; padding: 0; }
+.cl-clr svg { width: 1rem; height: 1rem; }
+.cl-rt .cl-rin { flex: 1 1 auto; min-width: 0; padding: .6rem 0; border: 0; background: transparent; color: var(--mi-text); font: inherit; font-size: 1rem; text-align: right; -webkit-appearance: none; appearance: none; }
+.cl-rt .cl-rin::placeholder { color: var(--mi-muted); }
+.cl-rt .cl-rin:focus-visible { outline: none; }
+.cl-rn { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .35rem .6rem; padding: .6rem .85rem; cursor: default; }
+.cl-rn textarea { grid-column: 1 / -1; width: 100%; box-sizing: border-box; min-height: 4.5rem; padding: .55rem .7rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: 1rem; resize: vertical; }
+.cl-rn textarea:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+.cl-rcolor { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .1rem .6rem; padding: .55rem .6rem .3rem .85rem; cursor: default; }
+.cl-rcolor .cl-qsws { grid-column: 1 / -1; margin-left: -.25rem; }
+.cl-r .cl-sw { margin-left: auto; }
+.cl-note { margin: 0; padding: .1rem .85rem .7rem; font-size: .8rem; }
+/* Mes: «Agregar a este día»; Día y Semana: cada hora vacía se toca para agregar un evento ahí */
+.cl-addday { margin-top: .2rem; }
+.cl-addday svg { width: 1.2rem; height: 1.2rem; }
+.cl-dv-top { align-items: center; justify-content: space-between; gap: .5rem; }
+.cl-dv-top .cl-hint { flex: 1 1 auto; min-width: 0; }
+.cl-slots { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.cl-slot { flex: 0 0 var(--hp); cursor: pointer; }
+@media (hover: hover) { .cl-slot:hover { background: color-mix(in srgb, var(--mi-primary) 9%, transparent); } }
