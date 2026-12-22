@@ -257,7 +257,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     // La pestaña «Actividad» (2026-12-14): el historial de la persona; junta lo de todos los servicios de arriba. Sus rutas /api/public/mi/activity* viven en endActivityRoutes.js
     // Notificaciones del teléfono (Daniel, 2026-12-14): avisos que llegan aunque la app esté cerrada, con su nivel por tipo y horario sin avisos; sus rutas /api/public/mi/push* y el envío viven en endPersonsPush.js
     const pushRoutes = require('./endPersonsPush')(app, { rateLimit, endPersons: store, noticesRoutes, withPerson, secure, pageLimiter, logAct });
-    if (endActivity) activityApi = require('./endActivityRoutes')(app, { endActivity, endInvoices, endUpdates, phrasesRoutes, noticesRoutes, spaceRoutes, learnRoutes, offerRoutes, ecApi, withPerson, secure, pageLimiter });
+    if (endActivity) activityApi = require('./endActivityRoutes')(app, { endActivity, endInvoices, endUpdates, phrasesRoutes, noticesRoutes, spaceRoutes, learnRoutes, offerRoutes, ecApi, access: endUmbral, endConnect, withPerson, secure, pageLimiter });
 
     // El nombre e ÍCONO propios de la pantalla de inicio (Daniel, 2026-12-12): sus rutas (/api/public/mi/icon, /mi/i/<token>/… y /mi/m/<token>.webmanifest) viven en endPersonIconRoutes.js
     const iconRoutes = endPersonIcon ? require('./endPersonIconRoutes')(app, { rateLimit, endPersonIcon, withPerson, secure, PUBLIC_DIR, fs, path, logAct }) : null;

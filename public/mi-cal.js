@@ -468,7 +468,7 @@ window.MiCal = function MiCal(H) {
     const goAttrs = (it) => {
         const needsConsent = !!(S.me && S.me.spaces && S.me.spaces.needsConsent);
         const byLayer = { finance: 'data-act="fin-open"', invoices: 'data-act="inv-open"', loans: 'data-act="svc-open" data-svc="loan"', advances: 'data-act="svc-open" data-svc="loan"' };
-        const byCat = { fin: 'data-act="fin-open"', inv: 'data-act="inv-open"', adv: 'data-act="svc-open" data-svc="loan"', loan: 'data-act="svc-open" data-svc="loan"', opp: 'data-act="svc-open" data-svc="opp"', space: needsConsent ? 'data-act="svc-consent"' : 'data-act="sp-open"', learn: 'data-act="svc-open" data-svc="learn"' };
+        const byCat = { fin: 'data-act="fin-open"', inv: 'data-act="inv-open"', adv: 'data-act="svc-open" data-svc="loan"', loan: 'data-act="svc-open" data-svc="loan"', opp: 'data-act="svc-open" data-svc="opp"', notes: 'data-act="nt-open"', tips: 'data-act="tp-open"', conn: 'data-act="conn-open"', space: needsConsent ? 'data-act="svc-consent"' : 'data-act="sp-open"', learn: 'data-act="svc-open" data-svc="learn"' };
         return it.layer === 'activity' ? byCat[it.cat] || '' : byLayer[it.layer] || '';
     };
     const actText = (it) => (act() ? act().describeCal(it) : { title: T('c_layer_activity'), detail: '', chip: null, src: '', typeName: '' }); // lo mismo que dice la pestaña Actividad

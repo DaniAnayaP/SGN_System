@@ -478,6 +478,18 @@ const SEEDS = [
             en: ['You reach your usual screens without hunting through areas and departments.', 'You save the screen you are on with the ★ in the header.', 'It works with no signal and syncs on its own later.', 'You can clear your screen history whenever you want.'],
         },
     },
+    {
+        key: 'actividad-filtros-servicios-2026-12-23', authorizedAt: '2026-12-22T09:20:00Z', liveAt: '2026-12-22T09:20:00Z', scopes: ['app2'],
+        title: { es: 'Actividad: ahora también filtra por Notas, Calendario y Consejos', en: 'Activity: you can now also filter by Notes, Calendar and Tips' },
+        what: {
+            es: 'En Actividad, la hoja «Filtros» tiene tres servicios más en «Servicio»: Notas, Calendario y Consejos. Ya salen sus tarjetas: cuando creas o cambias una nota, lista, plan o evento de Notas; cuando creas o cambias un evento del Calendario; y cuando guardas un consejo o marcas «Me sirvió». Solo ves los servicios que tienes abiertos. Las tarjetas nunca llevan el texto de tus notas ni montos, y también aparecen en la capa «Actividad» del Calendario.',
+            en: 'In Activity, the “Filters” sheet has three more services under “Service”: Notes, Calendar and Tips. Their cards now show up: when you create or change a note, list, plan or event in Notes; when you create or change a Calendar event; and when you save a tip or mark “It helped me”. You only see the services you have open. The cards never carry the text of your notes or any amounts, and they also appear in the “Activity” layer of the Calendar.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo lo que hiciste en Notas, Calendario y Consejos.', 'Filtras por un solo servicio con un toque.', 'Tus notas no se muestran: solo que las creaste o cambiaste.', 'Solo salen los servicios que tienes abiertos.'],
+            en: ['See at a glance what you did in Notes, Calendar and Tips.', 'Filter by a single service with one tap.', 'Your notes are not shown: only that you created or changed them.', 'Only the services you have open show up.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
