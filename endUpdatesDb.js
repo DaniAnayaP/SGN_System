@@ -406,6 +406,18 @@ const SEEDS = [
             en: ['You bring a group of columns with one tick, without picking them one by one.', 'Each column stands on its own: you can edit or remove it separately.', 'You see how many rows each column will have before adding them.'],
         },
     },
+    {
+        key: 'marcadores-app-2026-12-23', authorizedAt: '2026-12-23T11:00:00Z', liveAt: '2026-12-23T11:00:00Z', scopes: ['app1'],
+        title: { es: 'App: «Marcadores» abre tus pantallas más usadas y tus favoritas', en: 'App: “Bookmarks” opens your most used and favorite screens' },
+        what: {
+            es: 'En la App, «Marcadores» del menú ☰ ya no dice «Próximamente»: abre «Mis accesos». Arriba ves «Los que más uso» (las 5 pantallas de la App que más abres, últimos 30 días) y abajo «Mis favoritos». Con la ★ guardas o quitas una pantalla en un toque, también desde la ★ nueva del encabezado de cada pantalla. En «Editar» ordenas (↑ ↓), cambias el nombre o quitas. Sin señal se muestra lo último que se supo y lo que guardes se sube solo al volver la red.',
+            en: 'In the App, “Bookmarks” in the ☰ menu no longer says “Coming soon”: it opens “My shortcuts”. At the top you see “Most used” (the 5 App screens you open most, last 30 days) and below, “My favorites”. The ★ saves or removes a screen in one tap, also from the new ★ in the header of every screen. In “Edit” you reorder (↑ ↓), rename or remove. With no signal it shows the last thing it knew and whatever you save uploads on its own when the network returns.',
+        },
+        benefits: {
+            es: ['Llegas a tus pantallas de siempre sin buscar entre áreas y departamentos.', 'Guardas la pantalla donde estás con la ★ del encabezado.', 'Funciona sin señal y se sincroniza solo después.', 'Puedes borrar tu historial de pantallas cuando quieras.'],
+            en: ['You reach your usual screens without hunting through areas and departments.', 'You save the screen you are on with the ★ in the header.', 'It works with no signal and syncs on its own later.', 'You can clear your screen history whenever you want.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
