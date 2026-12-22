@@ -751,6 +751,18 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // «Fichas de acceso» (Configuración SaaS › Plataforma; Daniel, maqueta «Material de apoyo por acceso» 2026-12-02; construido 2026-12-23): la ficha de cada pantalla y sus 15 preguntas de evaluación (una sola vez para todas las compañías) y el interruptor que
+                // enciende o apaga las evaluaciones (APAGADAS por omisión). Admin-FichasAcceso.html + server.js/materialEvalAdmin.js. No se publica con menos de 15 preguntas completas.
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de materialEvalAdmin.js: tabla::a0 crear y editar fichas, a1 publicar y retirar fichas, a2 eliminar fichas, a3 encender y apagar las evaluaciones). Lo nuevo va al final.
+                // Por omisión solo admin_saas: publicar y encender afectan a todas las compañías, por eso van aparte de «Crear y editar» (a0).
+                itemId: 'saas-eval-sheets', labelKey: 'menu.saasEvalSheets', href: 'Admin-FichasAcceso.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Pantalla', 'Resumen', 'Preguntas', 'Estado'],
+                        ['Crear y editar fichas', 'Publicar y retirar fichas', 'Eliminar fichas', 'Encender y apagar las evaluaciones']),
+                ],
+            },
+            {
                 // Auditoría de Límites: solo lectura (server.js /api/admin/limits-audit). Por defecto solo admin_saas.
                 itemId: 'saas-limits-audit', labelKey: 'menu.limitsAudit', href: 'Admin-AuditoriaLimites.html',
                 apartados: [

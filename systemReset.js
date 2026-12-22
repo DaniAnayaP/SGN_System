@@ -173,6 +173,13 @@ const TABLES = {
     umbral_phrases: { action: KEEP, group: 'saasTeam' },           // las frases del día que SGN programa para Novedades (configuración de SGN, no de una persona ni de un negocio)
     system_updates: { action: KEEP, group: 'saasTeam' },           // la bitácora de actualizaciones del sistema que lleva SGN (cuándo se autorizó cada cambio, qué cambió y para qué sirve): configuración de SGN, nunca se borra
     umbral_tips: { action: KEEP, group: 'saasTeam' },              // los consejos que SGN escribe para el servicio Consejos de la App 2 (configuración de SGN, no de una persona ni de un negocio); el interruptor y el aviso viven en system_state (KEEP)
+    // Material de apoyo › Evaluación de 15 preguntas (2026-12-23): las fichas, sus preguntas y el interruptor son configuración de SGN (el Reinicio los conserva); lo que cada PERSONA debe, intentó y quedó dispensada es de ella y se va (el historial de la tabla de fichas va en saas_table_changes).
+    eval_settings: { action: KEEP, group: 'saasTeam' },
+    eval_sheets: { action: KEEP, group: 'saasTeam' },
+    eval_questions: { action: KEEP, group: 'saasTeam' },
+    eval_requirements: { action: WIPE, group: 'captures' },
+    eval_attempts: { action: WIPE, group: 'captures' },
+    eval_history: { action: WIPE, group: 'history' },
     umbral_fr_authors: { action: KEEP, group: 'saasTeam' },        // Frases (2026-12-22): los autores del catálogo de frases, poemas y poesía (configuración de SGN, no de una persona ni de un negocio)
     umbral_fr_entries: { action: KEEP, group: 'saasTeam' },        // Frases: cada texto del catálogo con su estado legal (configuración de SGN)
     umbral_fr_tags: { action: KEEP, group: 'saasTeam' },           // Frases: los temas y las ocasiones de cada texto del catálogo
@@ -460,6 +467,7 @@ const TABLES = {
     change_rule_notes: { action: KEEP, group: 'saasTeam' }, // las «Notas de SGN» de cada regla de cambio (el historial va en saas_table_changes, que sí se borra)
     legal_documents: { action: KEEP, group: 'saasTeam' }, // los textos legales (Aviso de privacidad y Términos) que SGN publicó: valen para todas las compañías y nunca se cambian ni se borran (el historial va en saas_table_changes)
     legal_acceptances: { action: PARTIAL, group: 'clientUsers', where: "subject_kind = 'person' OR subject_id NOT IN (SELECT id FROM users WHERE client_id IS NULL)" }, // «Acepto» (Privacidad y términos, Pieza 2): quién aceptó qué versión de los textos legales; se van las de las cuentas de clientes y las de las personas de Umbral, y se quedan las del equipo SaaS (que el Reinicio conserva)
+    privacy_requests: { action: WIPE, group: 'clientUsers' }, // «Pedir copia / Pedir que eliminen mi cuenta» (Privacidad y términos, Pieza 3): peticiones de las cuentas de las compañías a su administración; son de las cuentas de clientes y se van con ellas (el equipo SaaS no pide por aquí)
     saas_personal_order: { action: KEEP, group: 'saasTeam' },
     saas_saved_layouts: { action: KEEP, group: 'saasTeam' },
     saas_saved_searches: { action: KEEP, group: 'saasTeam' },

@@ -501,6 +501,8 @@ grantAccessSaveBtn.addEventListener('click', async () => {
         Dashboard.showToast(Dashboard.t('main.changeSaved'), 'success');
         const droppedNotice = Dashboard.limitDroppedMessage(saved.dropped);
         if (droppedNotice) Dashboard.showToast(droppedNotice, 'warning');
+        // Evaluación de 15 preguntas (apagada por omisión): si lo que se acaba de dar ya tiene su ficha publicada, se pregunta si es obligatorio revisarla y aprobarla (el servidor ya la dejó como «recomendada»)
+        if (savedUser && Array.isArray(saved.evalAsk) && saved.evalAsk.length) await askEvalRequired(savedUser, saved.evalAsk);
         // Relación de Accesos: si el mínimo de lo que esta persona opera entró solo, se avisa y se vuelve a abrir el árbol para que se vea marcado
         if (Dashboard.showMinimumAutoEnabledNotice(saved, { person: true }) && savedUser) await openGrantAccessModal(savedUser);
     } catch (err) {
@@ -510,6 +512,56 @@ grantAccessSaveBtn.addEventListener('click', async () => {
         grantAccessSaveBtn.disabled = false;
     }
 });
+
+// «¿Es obligatorio que revise la documentación y apruebe la evaluación?» (Material de apoyo › Mis evaluaciones): tres opciones, la recomendada primero; cerrar sin elegir la deja como «recomendada» (nadie se bloquea por accidente).
+function askEvalRequired(user, items) {
+    return new Promise((resolve) => {
+        const en = localStorage.getItem('lang') === 'en';
+        const names = items.map((i) => (en ? (i.label.en || i.label.es) : i.label.es));
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+        const panel = document.createElement('div');
+        panel.className = 'modal-panel';
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-modal', 'true');
+        panel.dataset.helpKey = 'evPreguntaAdmin';
+        const make = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text !== undefined) el.textContent = text; return el; };
+        const choices = [['screen', 'main.evAskScreen'], ['optional', 'main.evAskOptional'], ['system', 'main.evAskSystem']];
+        const form = make('div', 'ev-ask-choices');
+        choices.forEach(([value, key], n) => {
+            const label = make('label', 'ev-choice');
+            const input = document.createElement('input');
+            input.type = 'radio'; input.name = 'ev-ask'; input.value = value; input.checked = n === 0;
+            label.append(input, make('span', '', Dashboard.t(key)));
+            form.appendChild(label);
+        });
+        const error = make('p', 'admin-error'); error.setAttribute('role', 'alert'); error.hidden = true;
+        const no = make('button', 'btn btn-secondary', Dashboard.t('main.evAskLater')); no.type = 'button';
+        const yes = make('button', 'btn', Dashboard.t('main.evAskAccept')); yes.type = 'button';
+        const actions = make('div', 'admin-form-actions'); actions.append(no, yes);
+        const list = names.slice(0, 6).join(', ') + (names.length > 6 ? ` +${names.length - 6}` : '');
+        panel.append(make('h3', '', Dashboard.t('main.evAskTitle')), make('p', 'exp-note', Dashboard.t('main.evAskText', { person: user.name || user.username, list })), form, error, actions);
+        overlay.appendChild(panel);
+        document.body.appendChild(overlay);
+        const finish = () => { overlay.remove(); document.removeEventListener('keydown', onKey); resolve(); };
+        const onKey = (event) => { if (event.key === 'Escape') finish(); };
+        document.addEventListener('keydown', onKey);
+        overlay.addEventListener('click', (event) => { if (event.target === overlay) finish(); });
+        no.addEventListener('click', finish);
+        yes.addEventListener('click', async () => {
+            const mode = (panel.querySelector('input[name="ev-ask"]:checked') || {}).value || 'optional';
+            if (mode === 'optional') { finish(); return; }
+            yes.disabled = true;
+            try {
+                const res = await fetch('/api/business/material-eval/mode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ userId: user.id, hrefs: items.map((i) => i.href), mode }) });
+                if (!res.ok) throw new Error('mode failed');
+                Dashboard.showToast(Dashboard.t('main.evAskDone'), 'success');
+                finish();
+            } catch { error.textContent = Dashboard.t('admin.saveError'); error.hidden = false; yes.disabled = false; }
+        });
+        yes.focus();
+    });
+}
 
 document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;

@@ -2,7 +2,7 @@
 // El marco que comparten las hojas de Material de apoyo que explican el sistema (Daniel, 2026-12-02: «Me gusta la Opción B… me vaya apareciendo en el espacio lo que voy seleccionando y me vaya explicando como si fuera recorrido
 // en el espacio… ya si le pongo ver recorrido completo… al finalizar el recorrido me regrese a esta misma pantalla»; «Sí a las recomendaciones, empieza con Por Pantalla»). Lo usan Por Pantalla, Por Acceso, Por Actividad y
 // Nuestros Procesos con el mismo aspecto:
-//   · la barra de «puertas» (Por Pantalla · Por Acceso · Por Actividad · Nuestros Procesos · Flujo de Sistema): solo las hojas que la persona tiene en su menú;
+//   · la barra de «puertas» (Por Pantalla · Por Acceso · Por Actividad · Nuestros Procesos · Flujo de Sistema · Mis evaluaciones): solo las hojas que la persona tiene en su menú;
 //   · la ruta clicable (hoja › apartado › pantalla), el aviso verde de regreso («Terminaste el recorrido de X. Seguimos donde estabas.») y el # de la dirección (apartado / pantalla / paso / vuelta);
 //   · «lo último que viste»: se guarda SOLO en este navegador (localStorage), por persona y por departamento/área, y solo las direcciones: los nombres se leen del menú de ahora (cambian con el idioma y no sobreviven a un acceso quitado);
 //   · los pasos en el espacio de una pantalla: «Qué es» y un paso por grupo (barra, filtros, botones, campos, columnas, otros) con los MISMOS textos del Modo ayuda que lee ScreenExplain.js.
@@ -13,7 +13,7 @@ const t = (key, params) => Dashboard.t(key, params);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---- las puertas ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-const DOORS = ['cat-material-apoyo-por-pantalla', 'cat-material-apoyo-por-acceso', 'cat-material-apoyo-por-actividad', 'cat-material-apoyo-procesos', 'cat-material-apoyo-flujo'];
+const DOORS = ['cat-material-apoyo-por-pantalla', 'cat-material-apoyo-por-acceso', 'cat-material-apoyo-por-actividad', 'cat-material-apoyo-procesos', 'cat-material-apoyo-flujo', 'cat-material-apoyo-evaluacion'];
 function doorsHtml(activeId) {
     const have = new Map();
     (Dashboard.getAreaAccessTree() || []).forEach((cat) => (cat.submenu || []).forEach((s) => { if (s.allowed && DOORS.includes(s.id)) have.set(s.id, s); }));

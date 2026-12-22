@@ -49,11 +49,19 @@
 .sgn-acct-foot{display:flex;justify-content:flex-end;margin-top:16px}
 .sgn-acct-priv-links{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 4px}
 .sgn-acct-priv-links a{color:#8d2f99;font-weight:600;font-size:13.5px}
-@media (max-width:480px){.sgn-acct-events li{flex-direction:column;gap:0}.sgn-acct-events span{text-align:left}.sgn-acct-foot .sgn-sess-btn{flex:1 1 100%}}
+.sgn-acct-req{margin-top:12px;padding-top:10px;border-top:1px dashed #e4d3e9}
+.sgn-acct-req-item{padding:7px 0;border-bottom:1px solid #f0e6f3;font-size:12.5px;line-height:1.4}
+.sgn-acct-req-item:last-child{border-bottom:0}
+.sgn-acct-req-item div{display:flex;justify-content:space-between;gap:12px}
+.sgn-acct-req-item span{color:#6a5f7c;flex-shrink:0}
+.sgn-acct-req-item p{margin:4px 0 0;color:#6a5f7c;white-space:pre-wrap}
+.sgn-sess-field textarea{width:100%;border:1px solid #d9c7df;border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;background:#fff;color:#2a2236;resize:vertical;min-height:72px}
+@media (max-width:480px){.sgn-acct-req-item div{flex-direction:column;gap:0}.sgn-acct-events li{flex-direction:column;gap:0}.sgn-acct-events span{text-align:left}.sgn-acct-foot .sgn-sess-btn{flex:1 1 100%}}
 @media (prefers-color-scheme:dark){
 .sgn-acct-sec{border-top-color:#42334f}
 .sgn-acct-badge{background:#3a2442;color:#d060dd}.sgn-acct-badge.on{background:#173528;color:#6fd3a6}.sgn-acct-badge.off{background:#2d2338;color:#b7a9c8}
-.sgn-acct-muted,.sgn-acct-events span{color:#b7a9c8}
+.sgn-acct-muted,.sgn-acct-events span,.sgn-acct-req-item span,.sgn-acct-req-item p{color:#b7a9c8}
+.sgn-acct-req{border-top-color:#42334f}.sgn-acct-req-item{border-bottom-color:#33283f}.sgn-sess-field textarea{background:#1a1420;border-color:#42334f;color:#f0e8f6}
 .sgn-sess-who b .sgn-acct-this{background:#d060dd;color:#1a1420}
 .sgn-acct-qr{border-color:#42334f}
 .sgn-acct-key,.sgn-acct-codes li{background:#2d2338;color:#f0e8f6}
@@ -124,8 +132,8 @@
         dlg.textContent = '';
         header(dlg, 'acctTitle');
         dlg.appendChild(el('p', 'sgn-acct-muted', tr('acctLoading')));
-        let st; let ss; let legal = null; let mine = null; // «legal» = qué textos legales ya publicó SGN (si no contesta, el bloque «Privacidad» simplemente no sale); «mine» = lo que esta persona ya aceptó y lo que le falta
-        try { [st, ss, legal, mine] = await Promise.all([api('GET', '/api/me/2fa'), api('GET', '/api/me/sessions'), api('GET', '/api/public/legal').catch(() => null), api('GET', '/api/me/legal').catch(() => null)]); } catch { st = null; ss = null; }
+        let st; let ss; let legal = null; let mine = null; let reqs = null; // «legal» = qué textos legales ya publicó SGN (si no contesta, el bloque «Privacidad» simplemente no sale); «mine» = lo que esta persona ya aceptó y lo que le falta
+        try { [st, ss, legal, mine, reqs] = await Promise.all([api('GET', '/api/me/2fa'), api('GET', '/api/me/sessions'), api('GET', '/api/public/legal').catch(() => null), api('GET', '/api/me/legal').catch(() => null), api('GET', '/api/me/privacy-requests').catch(() => null)]); } catch { st = null; ss = null; }
         if (!dlg.isConnected) return;
         dlg.textContent = '';
         header(dlg, 'acctTitle');
@@ -140,7 +148,7 @@
         dlg.appendChild(twoFactorSection(dlg, st.data));
         dlg.appendChild(sessionsSection(dlg, ss.data));
         dlg.appendChild(eventsSection(ss.data));
-        const priv = privacySection(dlg, legal, mine);
+        const priv = privacySection(dlg, legal, mine, reqs);
         if (priv) dlg.appendChild(priv);
         const foot = el('div', 'sgn-acct-foot');
         foot.appendChild(ui.button(tr('acctClose'), 'pri', close));
@@ -377,7 +385,7 @@
     }
     // «Privacidad» (Privacidad y términos, Pieza 1; Daniel, 2026-12-11): un texto corto y verdadero de qué guarda el sistema y los enlaces al Aviso de privacidad y a los Términos y condiciones, SOLO de los textos que SGN ya
     // publicó (GET /api/public/legal). Si no hay ninguno publicado (o no se pudo preguntar) el bloque no sale y el diálogo se ve igual que siempre.
-    function privacySection(dlg, legal, mine) {
+    function privacySection(dlg, legal, mine, reqs) {
         const status = legal && legal.ok ? legal.data : null;
         if (!status || (!status.privacy && !status.terms)) return null;
         const sec = withHelp(el('section', 'sgn-acct-sec'), 'acctPrivacy');
@@ -411,7 +419,73 @@
                 sec.appendChild(btn);
             }
         }
+        const requests = requestsBlock(dlg, reqs);
+        if (requests) sec.appendChild(requests);
         return sec;
+    }
+
+    // «Pedir copia de mis datos» / «Pedir que eliminen mi cuenta» (Pieza 3): la petición le llega a la administración de la compañía, que la revisa y contesta aquí mismo. Solo sale con el Aviso de privacidad publicado y en cuentas de una compañía.
+    const requestWhen = (iso) => (iso ? new Date(iso).toLocaleDateString(ui.locale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+    function requestsBlock(dlg, reqs) {
+        const data = reqs && reqs.ok ? reqs.data : null;
+        if (!data || !data.enabled) return null;
+        const box = withHelp(el('div', 'sgn-acct-req'), 'acctPrivRequests');
+        box.appendChild(el('p', 'sgn-acct-muted', tr('acctPrivReqText')));
+        const items = Array.isArray(data.items) ? data.items : [];
+        const btns = el('div', 'sgn-sess-btns');
+        [['copy', 'acctPrivReqCopy', 'acctPrivReqCopyBtn'], ['delete', 'acctPrivReqDelete', 'acctPrivReqDeleteBtn']].forEach(([kind, key, help]) => {
+            const b = withHelp(ui.button(tr(key), '', () => renderRequest(dlg, kind)), help);
+            if (items.some((i) => i.kind === kind && i.status !== 'done')) { b.disabled = true; b.title = tr('acctPrivReqOpenHint'); }
+            btns.appendChild(b);
+        });
+        box.appendChild(btns);
+        if (items.length) {
+            const list = el('div', 'sgn-acct-req-list');
+            items.slice(0, 5).forEach((i) => {
+                const row = el('div', 'sgn-acct-req-item');
+                const line = el('div');
+                line.appendChild(el('b', null, tr(i.kind === 'copy' ? 'acctPrivReqKindCopy' : 'acctPrivReqKindDelete')));
+                line.appendChild(el('span', null, `${tr(`acctPrivReqStatus_${i.status}`)} · ${requestWhen(i.status === 'done' && i.answeredAt ? i.answeredAt : i.createdAt)}`));
+                row.appendChild(line);
+                if (i.status === 'done' && i.answer) row.appendChild(el('p', null, tr('acctPrivReqAnswer', { text: i.answer })));
+                list.appendChild(row);
+            });
+            box.appendChild(list);
+        }
+        return box;
+    }
+    // La pantalla de una petición: se explica en una frase qué pasa, un mensaje opcional y un solo botón. En el celular sin señal la petición se guarda y se envía sola al volver la conexión (cola de la App).
+    function renderRequest(dlg, kind) {
+        dlg.textContent = '';
+        header(dlg, kind === 'copy' ? 'acctPrivReqCopyTitle' : 'acctPrivReqDeleteTitle', kind === 'copy' ? '📄' : '🗂');
+        dlg.appendChild(el('p', null, tr(kind === 'copy' ? 'acctPrivReqCopyBody' : 'acctPrivReqDeleteBody')));
+        const label = el('label', 'sgn-sess-field');
+        label.appendChild(el('span', null, tr('acctPrivReqNoteLabel')));
+        const area = el('textarea'); area.maxLength = 400; area.rows = 3; area.placeholder = tr('acctPrivReqNoteHint');
+        label.appendChild(area);
+        dlg.appendChild(label);
+        const err = errorLine(dlg, '');
+        const btns = el('div', 'sgn-sess-btns');
+        const send = withHelp(ui.button(tr('acctPrivReqSend'), 'pri', async () => {
+            send.disabled = true; setError(err, '');
+            const body = { kind, note: area.value.trim() };
+            const sync = window.SgnOfflineSync;
+            let out;
+            try {
+                if (sync && typeof sync.offlineAwareFetch === 'function') {
+                    const queued = await sync.offlineAwareFetch(ui.apiUrl('/api/me/privacy-requests'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(body) }, tr(kind === 'copy' ? 'acctPrivReqKindCopy' : 'acctPrivReqKindDelete'), `privacy-request:${kind}`, null, { rejectable: true });
+                    out = queued.queued ? { ok: true, queued: true, data: {} } : { ok: queued.ok, status: queued.status, data: queued.body || {} };
+                } else out = await api('POST', '/api/me/privacy-requests', body);
+            } catch { out = null; }
+            if (out && out.ok) { renderMain(dlg, tr(out.queued ? 'acctPrivReqQueued' : 'acctPrivReqSent')); return; }
+            send.disabled = false;
+            const code = out && out.data && out.data.code;
+            setError(err, !out ? tr('twofaNetwork') : code === 'ALREADY_OPEN' ? tr('acctPrivReqErrOpen') : code === 'NOT_ENABLED' || code === 'NOT_ELIGIBLE' ? tr('acctPrivReqErrOff') : out.status === 429 ? tr('twofaLocked') : tr('acctPrivReqErrGeneric'));
+            if (code === 'ALREADY_OPEN' || code === 'NOT_ENABLED' || code === 'NOT_ELIGIBLE') renderMain(dlg);
+        }), 'acctPrivReqSend');
+        btns.append(send, ui.button(tr('acctBack'), '', () => renderMain(dlg)));
+        dlg.appendChild(btns);
+        area.focus();
     }
 
     // --- Abrir ------------------------------------------------------------------------------------------------------------

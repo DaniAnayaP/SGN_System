@@ -15144,3 +15144,65 @@ body.dark-mode .upd-pill-reverted{ color: #ff9b94; border-color: #ff9b94; }
     #fr-edit-view .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
     #fr-edit-view textarea, #fr-edit-view input, #fr-edit-view select, #fr-search, #fa-search, .exp-panel input, .exp-panel textarea, .exp-panel select{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
 }
+/* Peticiones de privacidad (Pieza 3): las dos opciones de «Atender» con aire entre ellas */
+.privreq-choice{ display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0; font-size: 0.85rem; cursor: pointer; }
+.privreq-choice input{ width: auto; margin: 0; }
+#privreq-answer{ width: 100%; box-sizing: border-box; }
+.privreq-field{ margin-top: 0.75rem; }
+
+/* ===== Material de apoyo › Evaluación de 15 preguntas (2026-12-23) ================================================================================================================ */
+/* Fichas de acceso (SaaS): el aviso del interruptor, la ventana del editor y la lista de lo que falta documentar */
+.fa-switchnote{ display: flex; gap: 0.5rem; align-items: center; margin: 0 0 0.7rem; padding: 0.55rem 0.8rem; border: 1px solid var(--color-border); border-radius: 0.8rem; font-size: 0.82rem; background: var(--color-surface); }
+.fa-switchnote i{ font-size: 1.2rem; flex: 0 0 auto; }
+.fa-switchnote.on{ border-color: var(--color-accent, #d05bcd); background: color-mix(in srgb, var(--color-accent, #d05bcd) 9%, var(--color-surface)); }
+.fa-switchnote.on i{ color: var(--color-accent, #d05bcd); } .fa-switchnote.off i{ color: var(--color-text-secondary); }
+.ev-panel{ width: min(46rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 2rem); overflow-y: auto; }
+.ev-screen-fixed{ margin: 0; font-size: 0.9rem; }
+.ev-progress{ margin: 0.2rem 0 0.5rem; font-size: 0.8rem; font-weight: 600; color: var(--color-text-secondary); }
+.ev-qlist{ display: grid; gap: 0.4rem; margin-bottom: 0.7rem; }
+.ev-q{ border: 1px solid var(--color-border); border-radius: 0.8rem; padding: 0.4rem 0.7rem; background: var(--color-surface); }
+.ev-q > summary{ cursor: pointer; display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; font-size: 0.85rem; font-weight: 600; min-height: 2rem; }
+.ev-q.done{ border-color: color-mix(in srgb, var(--color-accent, #d05bcd) 55%, var(--color-border)); }
+.ev-q.done .ev-qs{ color: var(--color-accent, #d05bcd); } .ev-qs{ font-weight: 700; min-width: 1rem; text-align: right; }
+.ev-q[open]{ padding-bottom: 0.7rem; } .ev-q .admin-field{ margin-top: 0.5rem; }
+.ev-opt{ display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem; align-items: center; margin-top: 0.4rem; }
+.ev-radio{ display: inline-flex; gap: 0.3rem; align-items: center; font-size: 0.74rem; color: var(--color-text-secondary); cursor: pointer; }
+.ev-miss-list{ list-style: none; margin: 0 0 0.7rem; padding: 0; display: grid; gap: 0.3rem; max-height: 50vh; overflow-y: auto; }
+.ev-miss-btn{ width: 100%; display: grid; gap: 0.1rem; text-align: left; padding: 0.45rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.7rem; background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
+.ev-miss-btn:hover{ background: color-mix(in srgb, var(--color-accent, #d05bcd) 8%, var(--color-surface)); } .ev-miss-btn small{ color: var(--color-text-secondary); font-size: 0.74rem; }
+/* Mis evaluaciones (la persona) */
+.ev-top{ display: grid; gap: 0.8rem; align-content: start; }
+.ev-tabs .mp-door{ cursor: pointer; font: inherit; font-size: 0.78rem; }
+.ev-h{ margin: 0.2rem 0 0.4rem; font-size: 0.92rem; }
+.ev-empty{ display: grid; justify-items: center; gap: 0.5rem; padding: 2rem 1rem; text-align: center; border: 1px dashed var(--color-border); border-radius: 1rem; color: var(--color-text-secondary); }
+.ev-empty i{ font-size: 2.2rem; color: var(--color-accent, #d05bcd); } .ev-empty p{ margin: 0; max-width: 34rem; font-size: 0.88rem; }
+.ev-allgood{ display: flex; gap: 0.4rem; align-items: center; } .ev-allgood i{ color: var(--color-accent, #d05bcd); font-size: 1.1rem; }
+.mp-tag.req{ border-color: var(--color-accent, #d05bcd); color: var(--color-accent, #d05bcd); font-weight: 600; }
+.ev-summary{ white-space: pre-line; max-width: 46rem; }
+.ev-view{ display: grid; gap: 0.7rem; align-content: start; }
+.ev-qcard{ margin: 0; padding: 0.7rem 0.9rem; border: 1px solid var(--color-border); border-radius: 0.9rem; background: var(--color-surface); display: grid; gap: 0.35rem; min-width: 0; }
+.ev-qcard legend{ padding: 0 0.3rem; font-size: 0.88rem; font-weight: 600; display: block; max-width: 100%; }
+.ev-qnum{ display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; margin-right: 0.3rem; border-radius: 999px; background: color-mix(in srgb, var(--color-accent, #d05bcd) 16%, var(--color-surface)); color: var(--color-accent, #d05bcd); font-size: 0.74rem; font-weight: 700; }
+.ev-choice{ display: flex; gap: 0.55rem; align-items: flex-start; padding: 0.45rem 0.6rem; min-height: 2.4rem; border: 1px solid transparent; border-radius: 0.7rem; cursor: pointer; font-size: 0.85rem; }
+.ev-choice:hover{ background: color-mix(in srgb, var(--color-accent, #d05bcd) 7%, var(--color-surface)); } .ev-choice input{ margin-top: 0.2rem; accent-color: var(--color-accent, #d05bcd); flex: 0 0 auto; }
+.ev-bar{ position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; justify-content: flex-end; padding: 0.6rem 0.8rem; border: 1px solid var(--color-border); border-radius: 0.9rem; background: var(--color-surface); }
+.ev-bar span{ margin-right: auto; font-size: 0.82rem; font-weight: 600; }
+.ev-result{ display: grid; justify-items: center; gap: 0.3rem; padding: 1.5rem 1rem; text-align: center; border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface); }
+.ev-result i{ font-size: 2.6rem; color: var(--color-accent, #d05bcd); } .ev-result h3{ margin: 0; } .ev-result p{ margin: 0; }
+.ev-result.ok{ border-color: var(--color-accent, #d05bcd); }
+.ev-teambar{ display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem; } .ev-teambar input{ flex: 1 1 14rem; min-width: 0; }
+.ev-top, #ev-body{ min-width: 0; max-width: 100%; } .ev-teamwrap{ overflow-x: auto; max-width: 100%; } .ev-table td, .ev-table th{ white-space: nowrap; } .ev-table .ev-none{ text-align: center; color: var(--color-text-secondary); white-space: normal; }
+.ev-acts{ display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; } .ev-table td:last-child{ white-space: normal; } .ev-table select{ max-width: 10.5rem; } .ev-mini{ padding: 0.2rem 0.65rem; font-size: 0.76rem; min-height: 0; }
+.ev-hist{ list-style: none; margin: 0 0 0.7rem; padding: 0; display: grid; gap: 0.4rem; max-height: 50vh; overflow-y: auto; } .ev-hist li{ display: grid; gap: 0.1rem; font-size: 0.84rem; } .ev-hist small{ color: var(--color-text-secondary); font-size: 0.74rem; }
+.ev-ask-choices{ display: grid; gap: 0.2rem; margin: 0.4rem 0 0.7rem; }
+/* La tarjeta de Inicio: «Revisión de tus accesos nuevos» */
+.ev-home-card{ display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; max-width: 46rem; margin: 0.4rem 0; padding: 0.9rem 1.1rem; border: 1px solid var(--color-accent, #d05bcd); border-radius: 1.1rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 8%, var(--color-surface)); }
+.ev-home-card > i{ font-size: 1.8rem; color: var(--color-accent, #d05bcd); flex: 0 0 auto; } .ev-home-text{ flex: 1 1 14rem; min-width: 0; display: grid; gap: 0.15rem; }
+.ev-home-text h2{ margin: 0; font-size: 1rem; } .ev-home-text p{ margin: 0; font-size: 0.82rem; } .ev-home-names{ font-weight: 600; } .ev-home-hint{ color: var(--color-text-secondary); }
+.ev-home-card .btn{ text-decoration: none; }
+@media (max-width: 600px) {
+    .ev-opt{ grid-template-columns: auto minmax(0, 1fr); } .ev-opt .ev-o-en{ grid-column: 2; }
+    .ev-panel input, .ev-panel select, .ev-panel textarea, .ev-teambar input, .ev-teambar select{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
+    .ev-bar{ padding: 0.45rem 0.6rem; gap: 0.4rem; } .ev-bar .btn{ flex: 1 1 calc(50% - 0.25rem); min-height: 2.75rem; } .ev-bar span{ flex: 1 1 100%; }
+    .ev-home-card .btn{ flex: 1 1 100%; text-align: center; min-height: 2.75rem; }
+}
