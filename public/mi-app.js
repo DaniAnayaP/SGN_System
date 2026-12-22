@@ -742,7 +742,7 @@ function umDefs() {
         { id: 'training', tile: 'training', sub: T('tr_tile_sub'), ...mk('data-act="tr-open"') }, // Capacitación (2026-12-21): su prueba y su contrato, como los demás; armar planes pide el servicio, recibirlos no
     ];
     // Checador (Daniel, 2026-12-22: «un checador personal y un checador de un empleador»): la ficha sale SOLO si el servidor tiene abierto el Checador personal (sin parpadeo: cerrado, ni se pinta); «Abrir» abre el selector Personal · De mi negocio (mi-chk.js)
-    if (chk && S.me && S.me.chkp && S.me.chkp.on) defs.push({ id: 'checador', tile: 'checador', sub: T('chk_tile_sub'), ...mk('data-act="chk-open"') });
+    if (chk && S.me && ((S.me.chkp && S.me.chkp.on) || (S.me.chkt && S.me.chkt.on))) defs.push({ id: 'checador', tile: 'checador', sub: T('chk_tile_sub'), ...mk('data-act="chk-open"') });
     return defs.map((d) => ({ ...d, ...umLook(d.id) }));
 }
 function cartTiles() {
@@ -1060,7 +1060,7 @@ function privacyView() {
 }
 // Almacenamiento y datos: descargar o borrar lo que la persona guardó en Finanzas, Espacios y Facturas (las tarjetas de siempre, ahora juntas)
 function dataView() {
-    const m = S.me; const hasAny = !!((m.finance && m.finance.hasData) || (m.spaces && m.spaces.hasData) || (m.invoices && m.invoices.hasData) || (m.notes && m.notes.hasData) || (m.calendar && m.calendar.hasData) || (m.training && m.training.hasData) || (m.about && (m.about.hasData || m.about.optIn)) || (m.tips && m.tips.hasData) || (m.connect && m.connect.hasData) || (m.chkp && m.chkp.hasData));
+    const m = S.me; const hasAny = !!((m.finance && m.finance.hasData) || (m.spaces && m.spaces.hasData) || (m.invoices && m.invoices.hasData) || (m.notes && m.notes.hasData) || (m.calendar && m.calendar.hasData) || (m.training && m.training.hasData) || (m.about && (m.about.hasData || m.about.optIn)) || (m.tips && m.tips.hasData) || (m.connect && m.connect.hasData) || (m.chkp && m.chkp.hasData) || (m.chkt && m.chkt.hasData));
     const cards = `${chk ? chk.dataCard() : ''}${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}${nt ? nt.dataCard() : ''}${cl ? cl.dataCard() : ''}${trn ? trn.dataCard() : ''}${pf ? pf.dataCard() : ''}${tp ? tp.dataCard() : ''}${fr ? fr.dataCard() : ''}${cn ? cn.dataCard() : ''}`;
     if (cards) return meScreen(cards);
     return meScreen(hasAny ? `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>` : `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('ac_dataNone'))}</p></section>`);

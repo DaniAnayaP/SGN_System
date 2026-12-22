@@ -235,7 +235,7 @@ function mount(root0, ad) {
         draw();
     }
     async function openPing() { // «abrió la app»: solo con el turno abierto, con permiso, y el servidor lo ignora si no corresponde
-        if (!S.st || !S.st.open || !S.st.consent || noLoc()) return;
+        if (ad.noOpenPing || !S.st || !S.st.open || !S.st.consent || noLoc()) return; // ad.noOpenPing: el Checador de EQUIPO guarda la ubicación SOLO al checar (nada de «abrió la app»)
         const pos = await getPos(); if (!pos.geo) return;
         await call('POST', '/punch', { kind: 'open', tz: tzNow(), at: new Date().toISOString(), actionId: newId(), geo: pos.geo, lang: L() });
     }
