@@ -109,6 +109,7 @@ const TABLES = {
     // Mi cartera de servicios (2026-12-11, pieza 1): la cuenta única de persona (con su foto y su personalización), sus aparatos con sesión y sus vínculos con los negocios. Se van junto con los clientes finales a los que están ligados
     ec_persons: { action: WIPE, group: 'captures' },
     ec_person_sessions: { action: WIPE, group: 'captures' },
+    ec_person_session_replaced: { action: WIPE, group: 'captures' },
     ec_person_links: { action: WIPE, group: 'captures' },
     ec_person_classes: { action: WIPE, group: 'captures' },      // «Mis aliados» (Daniel, 2026-12-16): las clasificaciones propias que cada persona le pone a sus negocios (nombre y color); se van con la cuenta
     ec_person_pin_resets: { action: WIPE, group: 'captures' },   // PIN perdido (Pulido de Mi cartera, 2026-12-12): los restablecimientos que hizo soporte (solo el hash del PIN temporal, que se borra al usarse o vencer); son de las personas
@@ -180,6 +181,9 @@ const TABLES = {
     umbral_prospect_events: { action: WIPE, group: 'captures' },   // el historial de cada prospecto
     umbral_special_dates: { action: KEEP, group: 'saasTeam' },     // las fechas especiales que SGN pone para toda la plataforma (configuración de SGN, no de una persona ni de un negocio)
     umbral_phrases: { action: KEEP, group: 'saasTeam' },           // las frases del día que SGN programa para Novedades (configuración de SGN, no de una persona ni de un negocio)
+    dev_registry_marks: { action: KEEP, group: 'saasTeam' },       // las marcas del Registro del sistema acceso por acceso (Accesos del sistema): apuntes internos de SGN sobre el árbol de accesos, no de una persona ni de un negocio
+    dev_registry_rules: { action: KEEP, group: 'saasTeam' },       // las «reglas que se quedaron» del Registro del sistema: configuración interna de SGN
+    dev_registry_rule_links: { action: KEEP, group: 'saasTeam' },  // a qué accesos se pega cada regla del Registro del sistema: configuración interna de SGN
     dev_registry_modules: { action: KEEP, group: 'saasTeam' },     // el Registro del sistema que lleva SGN (la matriz de todo lo construido y lo que falta, con su avance): configuración interna de SGN, nunca se borra
     system_updates: { action: KEEP, group: 'saasTeam' },           // la bitácora de actualizaciones del sistema que lleva SGN (cuándo se autorizó cada cambio, qué cambió y para qué sirve): configuración de SGN, nunca se borra
     umbral_tips: { action: KEEP, group: 'saasTeam' },              // los consejos que SGN escribe para el servicio Consejos de la App 2 (configuración de SGN, no de una persona ni de un negocio); el interruptor y el aviso viven en system_state (KEEP)

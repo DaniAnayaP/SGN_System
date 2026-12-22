@@ -15,11 +15,13 @@ const crypto = require('crypto');
 const ec = require('./endCustomers');
 const ep = require('./endPersons');
 const demoRules = require('./endDemoRules'); // la DEMO de Umbral (endDemo.js): qué puede hacer una persona demo
+const userSessionsDb = require('./userSessionsDb'); // solo su describeUserAgent (navegador y sistema del User-Agent) para el aviso de la sesión única
 const legalAccept = require('./legalAccept'); // «Acepto» (Privacidad y términos, Pieza 2): lo que la persona todavía no aceptó de los textos legales que SGN publicó (nada, mientras no publique ninguno)
 
 const MESSAGES = {
     NAME: 'Escribe tu nombre (hasta 60 letras).', PHONE: 'Escribe tu celular completo, solo números (de 8 a 15 dígitos).', PIN: 'El PIN debe ser de 4 a 6 números.',
     DEMO_LIMIT: 'Esto no se puede en la demo. Con tu cuenta de Umbral sí.',
+    SESSION_EXISTS: 'Ya tienes Umbral abierto en otro aparato.',
 };
 
 module.exports = function registerEndPersonsRoutes(app, deps) {
@@ -111,7 +113,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     const authPersonOrLocked = (req, res, next, allowLocked) => {
         const token = bearer(req);
         const info = token ? store.getSessionInfo(token) : null;
-        if (!info) return res.status(401).json({ code: 'UNAUTHENTICATED' });
+        // SESIÓN ÚNICA: si ese token era de un aparato que otro aparato desplazó, el 401 lo dice (reason: 'replaced'; el code sigue siendo UNAUTHENTICATED para que ninguna pantalla vieja se confunda)
+        if (!info) return res.status(401).json(token && store.wasReplaced(token) ? { code: 'UNAUTHENTICATED', reason: 'replaced' } : { code: 'UNAUTHENTICATED' });
         if (info.locked && !allowLocked) return res.status(401).json({ code: 'SESSION_LOCKED', why: info.locked, phone: ep.maskPhone(info.person.phone) });
         // DEMO de Umbral: una demo vencida se borra con todo lo suyo (401); una demo solo puede lo que dice la lista blanca de endDemoRules.js (lo demás: 403 DEMO_LIMIT, y toda ruta nueva queda bloqueada por omisión)
         const p = info.person;
@@ -121,6 +124,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             if (demoRules.demoBlocks(req)) return res.status(403).json({ code: 'DEMO_LIMIT', message: MESSAGES.DEMO_LIMIT });
         }
         req.mi = { person: p, sessionToken: token };
+        if (!req.miNoTouch) store.touchSession(token); // la última actividad de este aparato (como mucho una vez por minuto); la consulta de /session-status no cuenta como actividad
         next();
     };
     const authPerson = (req, res, next) => authPersonOrLocked(req, res, next, false);
@@ -214,8 +218,10 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             return { pending: legalAccept.pendingFor(require('./db'), 'person', person.id).map((p) => ({ kind: p.kind, version: p.version })) };
         } catch { return { pending: [] }; }
     }
-    const newSession = (person) => ({ token: store.createSession(person.id), ...meBody(person) });
-    const newDemoSession = (person) => ({ token: store.createSession(person.id, { hours: demoRules.DEMO_HOURS }), ...meBody(person) }); // la sesión de una demo dura 24 h, como la demo
+    // SESIÓN ÚNICA (Daniel, 2026-12-22): una persona = UNA sesión; la nueva cierra la anterior. Se guarda desde qué aparato se abrió (navegador y sistema, sin dirección de red) para el aviso «¿continuar aquí?».
+    const clientOf = (req) => { const d = userSessionsDb.describeUserAgent(req && req.headers ? req.headers['user-agent'] : ''); return { browser: d.browser, os: d.os }; };
+    const newSession = (person, req) => ({ token: store.createSession(person.id, { client: clientOf(req), keep: person.isDemo ? ep.DEMO_MAX_SESSIONS : ep.MAX_SESSIONS }), ...meBody(person) });
+    const newDemoSession = (person) => ({ token: store.createSession(person.id, { hours: demoRules.DEMO_HOURS, keep: ep.DEMO_MAX_SESSIONS }), ...meBody(person) }); // la sesión de una demo dura 24 h, como la demo
     // UMBRAL (Daniel, 2026-12-15): «Probar mes de prueba» / «Contratar» de cada servicio; sus rutas /api/public/mi/umbral* viven en endUmbralServicesRoutes.js. `endUmbral.can(personaId, servicio)` es la PUERTA que usan todos los servicios de abajo
     let frasesRoutes = null; // Frases: sus rutas se registran más abajo (el resumen de /me las pide con meSummary)
     let chktRoutes = null; // Checador «Mi equipo» (Daniel, 2026-12-22): sus rutas se registran más abajo (el resumen de /me las pide con meSummary)
@@ -303,7 +309,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         const made = store.createPerson({ name, phone, pinHash: await hashPassword(pin) });
         if (made.error) return res.status(409).json({ code: 'PHONE_TAKEN' });
         logAct(made.person.id, 'account_created');
-        res.status(201).json(newSession(made.person));
+        res.status(201).json(newSession(made.person, req));
     });
     app.post('/api/public/mi/login', authLimiter, secure, async (req, res) => {
         const body = req.body || {};
@@ -317,16 +323,25 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             // ¿es el PIN TEMPORAL que le dio soporte? Vale UNA vez y mientras no venza; entra obligada a elegir un PIN nuevo
             const live = store.getLiveTempHash(person.id);
             const tempMatches = await verifyPassword(pin, live ? live.hash : await getDummyHash());
-            if (live && tempMatches && store.consumeTempPin(person.id, live.id)) return res.json(newSession(store.getPerson(person.id)));
+            // (con el PIN temporal no se pregunta: soporte ya cerró TODAS sus sesiones al restablecerlo, así que no hay otra que desplazar)
+            if (live && tempMatches && store.consumeTempPin(person.id, live.id)) return res.json(newSession(store.getPerson(person.id), req));
             const after = store.registerFailedLogin(person);
             if (store.isLocked(after)) { pushRoutes.notifySecurity(person.id, 'locked'); return res.status(429).json({ code: 'LOCKED', until: after.lockedUntil }); }
             return res.status(401).json({ code: 'BAD_CREDENTIALS', attemptsLeft: Math.max(0, ep.PIN_MAX_FAILS - after.failedAttempts) });
         }
+        // SESIÓN ÚNICA (Daniel, 2026-12-22): hasta aquí ya se comprobaron celular y PIN, así que el aviso «ya tienes Umbral abierto en otro aparato» solo sale DESPUÉS: nunca ayuda a adivinar un PIN ni a saber qué celulares tienen cuenta.
+        // Si hay otra sesión viva y la persona no confirmó (replaceSession: true, repitiendo celular y PIN) se contesta 409 SIN crear sesión y sin tocar nada (ni la otra sesión ni el contador de intentos). La demo queda exenta.
+        // sessionPrompt: true = «esta pantalla sabe enseñar el aviso» (la de ahora lo manda siempre). Una página vieja que no lo manda no sabría qué hacer con un 409 y se quedaría sin poder entrar: a esa la sesión nueva la reemplaza directo.
+        const other = person.isDemo ? null : store.liveOtherSession(person.id);
+        if (other && body.sessionPrompt === true && body.replaceSession !== true) return res.status(409).json({ code: 'SESSION_EXISTS', message: MESSAGES.SESSION_EXISTS, other: { browser: other.browser, os: other.os, lastSeenAt: other.lastSeenAt } });
         store.resetFailedLogin(person);
         store.closePendingResets(person.id, 'old_pin'); // encontró su PIN de siempre: el temporal que estuviera vigente ya no hace falta
-        pushRoutes.notifySecurity(person.id, 'new_device'); // sus otros teléfonos con avisos se enteran de que entraron a su cuenta
-        res.json(newSession(person));
+        pushRoutes.notifySecurity(person.id, 'new_device'); // sus otros teléfonos con avisos se enteran de que entraron a su cuenta (el desplazado también: aún no se le cierra)
+        if (other) store.revokeBusinessSessions(person.id); // el aparato que se desplaza no se queda con negocios abiertos (igual que al cambiar el PIN)
+        res.json(newSession(person, req));
     });
+    // ¿Mi sesión sigue valiendo? La página lo pregunta cada minuto mientras se ve (y al volver a la app) para enterarse pronto de que otro aparato entró con su cuenta. No renueva ni cuenta como actividad; con la sesión bloqueada también contesta (no abre ningún dato).
+    app.get('/api/public/mi/session-status', pageLimiter, secure, (req, res, next) => { req.miNoTouch = true; next(); }, authPersonLocked, (req, res) => res.json({ ok: true }));
     app.post('/api/public/mi/logout', pageLimiter, secure, (req, res) => { const token = bearer(req); if (token) { store.deleteSession(token); store.pruneOrphanPush(); } res.json({ ok: true }); });
     app.get('/api/public/mi/me', pageLimiter, secure, authPerson, (req, res) => res.json(meBody(req.mi.person)));
     // «Acepto» (Privacidad y términos, Pieza 2): el mismo trato que en la Web, para la persona de Umbral. GET = qué falta y qué ya aceptó (con la fecha); POST = aceptar TODO lo que falta con las versiones vigentes (409 STALE si SGN publicó otra

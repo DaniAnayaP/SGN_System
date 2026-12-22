@@ -623,6 +623,18 @@ const SEEDS = [
             en: ['You know what each thing is, where it comes from and when it happened, without leaving the Calendar.', 'You see which days of the year are busiest.', 'From the details you go straight to the right service.'],
         },
     },
+    {
+        key: 'umbral-sesion-unica-2026-12-22', authorizedAt: '2026-12-22T18:45:00Z', liveAt: '2026-12-22T18:50:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: una sola sesión abierta a la vez', en: 'Umbral: one open session at a time' },
+        what: {
+            es: 'Ahora Umbral solo puede estar abierto en un aparato a la vez. Si entras desde otro celular o desde otro ícono, la app te avisa «Ya tienes Umbral abierto en otro aparato» y te pregunta si quieres continuar aquí; si dices que sí, el otro se cierra y te lo dice con un mensaje claro. Las checadas que hayas hecho en ese momento se guardan en el celular y se mandan solas cuando vuelvas a entrar.',
+            en: 'Umbral can now be open on one device at a time. If you log in from another phone or another icon, the app tells you “Umbral is already open on another device” and asks whether you want to continue here; if you say yes, the other one closes and shows you a clear message. Any punches you made at that moment are saved on the phone and sent by themselves when you log in again.',
+        },
+        benefits: {
+            es: ['Nadie sigue usando tu cuenta en un aparato viejo sin que lo sepas.', 'Si pierdes tu celular, basta con entrar desde otro: el anterior se cierra solo.', 'Tus checadas no se pierden cuando cambia la sesión.'],
+            en: ['Nobody keeps using your account on an old device without you knowing.', 'If you lose your phone, just log in from another one: the old one closes by itself.', 'Your punches are not lost when the session changes.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

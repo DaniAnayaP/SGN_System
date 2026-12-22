@@ -827,6 +827,18 @@ window.SAAS_ADMIN_CATALOG = [
                         ['Crear y editar filas del registro', 'Desactivar y reactivar filas']),
                 ],
             },
+            {
+                // «Accesos del sistema» (Configuración SaaS › Desarrollo Web; Daniel, 2026-12-22; Registro del sistema PIEZA 2): el Registro del sistema ACCESO POR ACCESO, sobre el árbol real de accesos (departamentos, áreas, apartados,
+                // pantallas, bloques de columnas, columnas, botones e iconos), un nivel por vez, con marcas que se heredan y las «reglas que se quedaron». Admin-AccesosSistema.html + server.js/endDevTreeAdmin.js.
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endDevTreeAdmin.js: tabla::a0 marcar accesos, a1 anotar qué hace y reglas). Lo nuevo va al final.
+                // Es un registro interno de trabajo, no un documento legal. Por omisión solo admin_saas.
+                itemId: 'saas-dev-tree', labelKey: 'menu.saasDevTree', href: 'Admin-AccesosSistema.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Tipo', 'Acceso', 'Qué es o qué hace', 'Web', 'App 1', 'App 2', 'Tu prueba', 'Encendida', 'Avance', 'Reglas que se quedaron', 'Cuántos hay adentro'],
+                        ['Marcar accesos', 'Anotar qué hace y reglas']),
+                ],
+            },
         ],
     },
 ];

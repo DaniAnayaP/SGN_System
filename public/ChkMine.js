@@ -23,7 +23,7 @@ const DICT = {
         consentTitle: 'Antes de tu primera checada', consentText: 'Para saber si checas dentro de tu lugar de trabajo, tu celular puede decir dónde estás en dos momentos: cuando checas y cuando abres esta pantalla durante tu turno.',
         consentNever: 'Fuera de tu turno nunca se guarda tu ubicación. No hay huella, no hay selfie y no se te sigue con el celular bloqueado. Tu jefe de RH puede ver dónde estuviste; tú ves tu propia ruta.', consentAllow: 'Permitir ubicación y checar', consentSkip: 'Checar sin ubicación', consentCancel: 'Ahora no',
         privacyTitle: 'Tu privacidad', privacyBody: 'La ubicación solo se guarda al checar Entrada, Salida o Descanso y cuando abres la app dentro de tu turno abierto. Va cifrada. Solo RH de tu negocio con permiso puede verla y queda anotado quién la vio. Tú puedes quitar el permiso cuando quieras: seguirás pudiendo checar, marcado «Sin ubicación».', legalPending: '[POR CONFIRMAR con el abogado]', close: 'Cerrar',
-        pendingN: '{n} checada(s) guardada(s) en tu celular. Se mandan solas cuando haya señal, con la hora en que las hiciste.', savedOffline: 'Sin señal: tu checada quedó guardada en el celular con su hora real. Se manda sola cuando regrese la señal.', pendingFailed: 'Una checada guardada no se pudo aplicar: {msg}',
+        pendingN: '{n} checada(s) guardada(s) en tu celular. Se mandan solas cuando haya señal, con la hora en que las hiciste.', savedOffline: 'Sin señal: tu checada quedó guardada en el celular con su hora real. Se manda sola cuando regrese la señal.', savedAuth: 'Tu sesión se cerró, pero tu checada quedó guardada en este celular con su hora real. Se manda sola cuando vuelvas a entrar.', pendingFailed: 'Una checada guardada no se pudo aplicar: {msg}',
         gpsHint: 'Si tu celular no da la ubicación, igual se guarda tu checada como «Sin ubicación» y RH la puede revisar.', gpsRetry: 'Reintentar ubicación',
         week: 'Semana', month: 'Mes', noDays: 'Todavía no hay checadas en este periodo.', day: 'Día', hours: 'Total', late: 'Tarde', extra: 'Extra', fuera: 'Fuera del lugar', ongoing: 'En curso', noOut: 'Sin salida', absent: 'Falta', fixed: 'Corregida por RH', lateSync: 'Enviada después', whereBtn: 'Ver dónde estuve',
         statWorked: 'Horas trabajadas', statExtra: 'Tiempo extra', statLate: 'Retardos', statAbsent: 'Faltas', statExtraUndef: 'Por definir', statDays: 'Por día', statBreaks: 'Descansos descontados',
@@ -46,7 +46,7 @@ const DICT = {
         consentTitle: 'Before your first punch', consentText: 'To know whether you clock inside your workplace, your phone can tell where you are at two moments: when you clock and when you open this screen during your shift.',
         consentNever: 'Outside your shift your location is never saved. There is no fingerprint, no selfie and you are not followed with a locked phone. HR can see where you were; you see your own route.', consentAllow: 'Allow location and clock', consentSkip: 'Clock without location', consentCancel: 'Not now',
         privacyTitle: 'Your privacy', privacyBody: 'Location is saved only when you clock in, out or take a break, and when you open the app during your open shift. It is stored encrypted. Only HR of your business with permission can see it, and who saw it is recorded. You can remove the permission any time: you can still clock, marked “No location”.', legalPending: '[TO BE CONFIRMED with the lawyer]', close: 'Close',
-        pendingN: '{n} punch(es) saved on your phone. They are sent by themselves when there is signal, with the time you made them.', savedOffline: 'No signal: your punch was saved on the phone with its real time. It is sent by itself when the signal returns.', pendingFailed: 'A saved punch could not be applied: {msg}',
+        pendingN: '{n} punch(es) saved on your phone. They are sent by themselves when there is signal, with the time you made them.', savedOffline: 'No signal: your punch was saved on the phone with its real time. It is sent by itself when the signal returns.', savedAuth: 'Your session closed, but your punch was saved on this phone with its real time. It is sent by itself when you log in again.', pendingFailed: 'A saved punch could not be applied: {msg}',
         gpsHint: 'If your phone does not give the location, your punch is still saved as “No location” and HR can review it.', gpsRetry: 'Try location again',
         week: 'Week', month: 'Month', noDays: 'There are no punches in this period yet.', day: 'Day', hours: 'Total', late: 'Late', extra: 'Extra', fuera: 'Outside the place', ongoing: 'In progress', noOut: 'No clock-out', absent: 'Absent', fixed: 'Corrected by HR', lateSync: 'Sent later', whereBtn: 'See where I was',
         statWorked: 'Hours worked', statExtra: 'Overtime', statLate: 'Late arrivals', statAbsent: 'Absences', statExtraUndef: 'To be defined', statDays: 'By day', statBreaks: 'Breaks subtracted',
@@ -202,9 +202,13 @@ function mount(root0, ad) {
         const send = ad.punch || ((b) => call('POST', '/punch', b));
         const r = await send(body);
         S.busy = false;
-        if (r.queued || r.net || r.status === 0) {
+        // SESIÓN ÚNICA de Umbral (2026-12-22): si la sesión se cerró (otro aparato entró con la cuenta) justo al checar, la checada NO se pierde: queda en este celular, con su hora real, y se manda sola con la sesión de esta persona al volver a entrar
+        const authGone = !!ad.queueOnAuth && r.status === 401 && !r.queued && !r.net;
+        if (r.queued || r.net || r.status === 0 || authGone) {
             if (ad.noQueue) { S.notice = { kind: 'bad', text: T('errNet') }; return draw(); } // la Web no guarda checadas en la computadora (puede ser compartida): sin señal, se avisa
-            queueLocal(body, ad.punch ? false : true); return draw();
+            queueLocal(body, ad.punch ? false : true);
+            if (authGone) S.notice = { kind: 'warn', text: T('savedAuth') };
+            return draw();
         }
         if (r.status === 200) afterPunch(r.json);
         else if (!setClosed(r)) S.notice = { kind: 'bad', text: errText(r) };
@@ -245,7 +249,7 @@ function mount(root0, ad) {
         const rest = [];
         for (let i = 0; i < q.length; i += 1) {
             const r = await call('POST', '/punch', q[i]);
-            if (r.net || r.status === 0) { rest.push(...q.slice(i)); break; }
+            if (r.net || r.status === 0 || r.status === 401) { rest.push(...q.slice(i)); break; } // sin señal, o sin sesión (otro aparato entró con la cuenta, o está bloqueada): lo pendiente NO se borra; se manda al volver a entrar esta misma persona (la cola es de su celular)
             if (r.status >= 400 && r.status !== 409) { /* no se aplicó */ }
             if (r.status >= 400) toast(T('pendingFailed', { msg: errText(r) }));
         }

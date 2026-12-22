@@ -121,6 +121,22 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     if (!db.prepare('PRAGMA table_info(ec_person_sessions)').all().some((c) => c.name === 'pin_at')) db.exec('ALTER TABLE ec_person_sessions ADD COLUMN pin_at TEXT');
     if (!db.prepare('PRAGMA table_info(ec_person_sessions)').all().some((c) => c.name === 'locked_at')) db.exec('ALTER TABLE ec_person_sessions ADD COLUMN locked_at TEXT');
 
+    // SESIÓN ÚNICA de Umbral (Daniel, 2026-12-22: «solo debería dejar tener 1 sesión abierta… pida el cambio de sesión como la app1»): por sesión se guarda DESDE QUÉ aparato se abrió (navegador y sistema, sacados del User-Agent; sin dirección de red)
+    // para poder decir «Safari en iPhone, hace 3 h» en el aviso «¿continuar aquí?». Y ec_person_session_replaced recuerda (30 días, máximo 20 por persona) la huella de los aparatos que otro aparato DESPLAZÓ: así, cuando ese aparato vuelve a la app,
+    // el servidor le puede decir «tu sesión se cerró porque entraste desde otro aparato» (401 con reason: 'replaced') en vez del aviso genérico. Solo guarda la huella del token (nunca el token) y se borra con la persona.
+    if (!db.prepare('PRAGMA table_info(ec_person_sessions)').all().some((c) => c.name === 'browser')) db.exec("ALTER TABLE ec_person_sessions ADD COLUMN browser TEXT NOT NULL DEFAULT ''");
+    if (!db.prepare('PRAGMA table_info(ec_person_sessions)').all().some((c) => c.name === 'os')) db.exec("ALTER TABLE ec_person_sessions ADD COLUMN os TEXT NOT NULL DEFAULT ''");
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS ec_person_session_replaced (
+            token_hash  TEXT PRIMARY KEY,
+            person_id   INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            replaced_at TEXT NOT NULL,
+            by_browser  TEXT NOT NULL DEFAULT '',
+            by_os       TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_person_session_replaced_person ON ec_person_session_replaced(person_id, replaced_at);
+    `);
+
     // «Notificaciones del teléfono» (Daniel, 2026-12-14): cuánto se ve en la pantalla (ver endPersons.js; JSON; vacío = de fábrica), los aparatos que activaron avisos y lo que ya se mandó.
     // ec_person_push = un aparato (la suscripción de avisos que da el teléfono); token_hash = la huella de la SESIÓN de ese aparato: al cerrar esa sesión el aparato deja de recibir avisos. Solo el teléfono de esa persona los lee.
     // ec_person_push_sent = qué avisos ya se mandaron a la persona (para no repetirlos); se limpia con el tiempo.
@@ -194,15 +210,68 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     const isLocked = (person) => !!(person.lockedUntil && Date.parse(person.lockedUntil) > Date.now());
 
     // ---- sesiones (un token por aparato; solo la huella en la base) ----
+    // Lo más reciente que se sabe de una sesión: cuando se abrió, cuando se escribió el PIN en ese aparato y la última actividad (la anota touchSession como mucho una vez por minuto). Las fechas son texto ISO: se comparan como texto.
+    const ACTIVITY_SQL = "MAX(COALESCE(last_used_at, ''), COALESCE(pin_at, ''), created_at)";
+    const clipText = (v) => String(v || '').slice(0, 40);
+    // Anota que estos aparatos fueron DESPLAZADOS por otro (queda su huella 30 días; máximo 20 por persona) y cierra sus sesiones. Todo en una sola operación.
+    const closeAsReplaced = db.transaction((personId, rows, client) => {
+        const at = nowIso(); const c = client || {};
+        rows.forEach((r) => {
+            db.prepare('INSERT OR REPLACE INTO ec_person_session_replaced (token_hash, person_id, replaced_at, by_browser, by_os) VALUES (?, ?, ?, ?, ?)').run(r.token_hash, personId, at, clipText(c.browser), clipText(c.os));
+            db.prepare('DELETE FROM ec_person_sessions WHERE id = ?').run(r.id);
+        });
+        if (rows.length) db.prepare('DELETE FROM ec_person_session_replaced WHERE person_id = ? AND token_hash NOT IN (SELECT token_hash FROM ec_person_session_replaced WHERE person_id = ? ORDER BY replaced_at DESC, rowid DESC LIMIT ?)').run(personId, personId, ep.REPLACED_MAX_PER_PERSON);
+        return rows.length;
+    });
+    // opts: { hours } (la demo dura 24 h), { keep } (cuántas sesiones se conservan: 1 = sesión única; la demo pasa ep.DEMO_MAX_SESSIONS), { client: { browser, os } } (desde dónde se abre)
     function createSession(personId, opts) {
+        const o = opts || {};
         const token = ec.newSessionToken();
         const now = nowIso();
-        const expires = new Date(Date.now() + (opts && opts.hours ? opts.hours * 3600000 : ep.SESSION_DAYS * 86400000)).toISOString();
-        db.prepare('INSERT INTO ec_person_sessions (person_id, token_hash, created_at, expires_at, last_used_at, pin_at) VALUES (?, ?, ?, ?, ?, ?)').run(personId, ec.hashSessionToken(token), now, expires, now, now);
-        // se conservan los aparatos más recientes: el resto se cierra
-        db.prepare('DELETE FROM ec_person_sessions WHERE person_id = ? AND id NOT IN (SELECT id FROM ec_person_sessions WHERE person_id = ? ORDER BY id DESC LIMIT ?)').run(personId, personId, ep.MAX_SESSIONS);
+        const expires = new Date(Date.now() + (o.hours ? o.hours * 3600000 : ep.SESSION_DAYS * 86400000)).toISOString();
+        const keep = Math.max(1, Number(o.keep) || ep.MAX_SESSIONS);
+        const client = o.client || {};
+        const make = db.transaction(() => {
+            db.prepare('INSERT INTO ec_person_sessions (person_id, token_hash, created_at, expires_at, last_used_at, pin_at, browser, os) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(personId, ec.hashSessionToken(token), now, expires, now, now, clipText(client.browser), clipText(client.os));
+            // se conservan solo las `keep` sesiones más recientes (con la sesión única, la nueva): el resto se cierra y queda anotado como «desplazado»
+            const extra = db.prepare('SELECT id, token_hash FROM ec_person_sessions WHERE person_id = ? AND id NOT IN (SELECT id FROM ec_person_sessions WHERE person_id = ? ORDER BY id DESC LIMIT ?)').all(personId, personId, keep);
+            if (extra.length) { closeAsReplaced(personId, extra, client); pruneOrphanPush(); } // los aparatos desplazados dejan de recibir avisos del teléfono
+        });
+        make();
         return token;
     }
+    // ¿Hay OTRA sesión abierta (no vencida) de esta persona? Es lo que decide si al entrar se pregunta «¿continuar aquí?». Devuelve cómo se ve esa sesión (la de actividad más reciente) o null.
+    function liveOtherSession(personId) {
+        const row = db.prepare(`SELECT browser, os, created_at, ${ACTIVITY_SQL} AS seen FROM ec_person_sessions WHERE person_id = ? AND expires_at > ? ORDER BY ${ACTIVITY_SQL} DESC, id DESC LIMIT 1`).get(personId, new Date().toISOString());
+        return row ? { browser: row.browser || '', os: row.os || '', startedAt: row.created_at, lastSeenAt: row.seen || row.created_at } : null;
+    }
+    // La última actividad de la sesión se escribe como mucho una vez por minuto (no en cada petición)
+    const lastTouch = new Map();
+    function touchSession(token) {
+        if (!token) return false;
+        const hash = ec.hashSessionToken(token); const t = Date.now();
+        if (t - (lastTouch.get(hash) || 0) < 60000) return false;
+        if (lastTouch.size > 5000) lastTouch.clear();
+        lastTouch.set(hash, t);
+        return db.prepare('UPDATE ec_person_sessions SET last_used_at = ? WHERE token_hash = ?').run(nowIso(), hash).changes > 0;
+    }
+    // ¿Este token fue de un aparato que otro aparato desplazó (y no hace más de 30 días)? Solo se pregunta cuando el token ya no vale.
+    function wasReplaced(token) {
+        if (!token || String(token).length > 100) return false;
+        const row = db.prepare('SELECT replaced_at FROM ec_person_session_replaced WHERE token_hash = ?').get(ec.hashSessionToken(token));
+        return !!row && Date.now() - Date.parse(row.replaced_at) < ep.REPLACED_KEEP_DAYS * 86400000;
+    }
+    // Una sola vez al publicar la sesión única (y sin efecto después: ya no queda nada de más): de cada persona REAL se queda la sesión de actividad más reciente y se cierran las demás. La demo queda exenta.
+    const closeExtraSessions = db.transaction(() => {
+        const ids = db.prepare('SELECT s.person_id AS id FROM ec_person_sessions s JOIN ec_persons p ON p.id = s.person_id WHERE p.is_demo = 0 GROUP BY s.person_id HAVING COUNT(*) > 1').all();
+        let closed = 0;
+        ids.forEach(({ id }) => {
+            const rows = db.prepare(`SELECT id, token_hash FROM ec_person_sessions WHERE person_id = ? ORDER BY ${ACTIVITY_SQL} DESC, id DESC`).all(id);
+            closed += closeAsReplaced(id, rows.slice(1), null);
+        });
+        if (closed) pruneOrphanPush();
+        return closed;
+    });
     function getSessionPerson(token) {
         if (!token || String(token).length > 100) return null;
         const row = db.prepare('SELECT person_id, expires_at FROM ec_person_sessions WHERE token_hash = ?').get(ec.hashSessionToken(token));
@@ -234,7 +303,10 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
         return getPerson(personId);
     };
     const deleteSession = (token) => db.prepare('DELETE FROM ec_person_sessions WHERE token_hash = ?').run(ec.hashSessionToken(token));
-    const purgeExpiredSessions = () => db.prepare('DELETE FROM ec_person_sessions WHERE expires_at < ?').run(new Date().toISOString()).changes;
+    const purgeExpiredSessions = () => {
+        db.prepare('DELETE FROM ec_person_session_replaced WHERE replaced_at < ?').run(new Date(Date.now() - ep.REPLACED_KEEP_DAYS * 86400000).toISOString());
+        return db.prepare('DELETE FROM ec_person_sessions WHERE expires_at < ?').run(new Date().toISOString()).changes;
+    };
 
     // ---- lo que la persona cambia de su cuenta (las columnas salen de ESTA tabla, nunca de la petición) ----
     const COLUMN_OF = { name: 'name', nickname: 'nickname', greeting: 'greeting', appName: 'app_name', accent: 'accent', theme: 'theme', size: 'text_size', showNext: 'show_next', photoVisibleToBusiness: 'photo_visible_to_business', onboarded: 'onboarded', order: 'order_json', hidden: 'hidden_json' };
@@ -544,11 +616,12 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     }
 
     purgeExpiredSessions();
+    closeExtraSessions(); // SESIÓN ÚNICA: lo que ya estaba abierto en varios aparatos se deja en uno solo (idempotente: sin nada de más no hace nada)
     purgeExpiredResets();
     return {
         createDemoPerson, isDemoId, countLiveDemos, deleteDemoGroup, purgeExpiredDemos,
         markTourSeen, setPushPrefs, savePushDevice, pushDevices, hasPushDevices, personsWithPush, removePushByToken, removePushById, pruneOrphanPush, notePushResult, dropFailingPush, pushWasSent, markPushSent, prunePushSent,
-        getPerson, findByPhone, createPerson, registerFailedLogin, resetFailedLogin, isLocked, createSession, getSessionPerson, getSessionInfo, lockSession, unlockSession, setLockSettings, deleteSession, purgeExpiredSessions, updateProfile,
+        getPerson, findByPhone, createPerson, registerFailedLogin, resetFailedLogin, isLocked, createSession, liveOtherSession, touchSession, wasReplaced, closeExtraSessions, getSessionPerson, getSessionInfo, lockSession, unlockSession, setLockSettings, deleteSession, purgeExpiredSessions, updateProfile,
         savePhoto, removePhoto, getPhoto, photoNeedsAdopt, adoptCurrentPhoto, listSavedPhotos, useSavedPhoto, deleteSavedPhoto, listLinks, listClasses, addClass, updateClass, deleteClass, getMarks, setMark, listClientIdsByContactPhone, getLink, findLinkByClient, addLink, removeLink, deletePerson, onDeletePerson, mintBusinessSession, revokeBusinessSessions,
         deleteAllSessions, closePendingResets, createPinReset, getLiveTempHash, consumeTempPin, setNewPin, markNoticesSeen, setNoticePrefs, countRecentResets, listPinResets, getPendingReset, purgeExpiredResets,
     };
