@@ -77,10 +77,11 @@ const newId = () => `c${Date.now().toString(36)}${Math.random().toString(36).sli
 const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const addDays = (ymd, n) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
-function tools(langFn) {
+function tools(langFn, extra) {
     const L = () => (langFn() === 'en' ? 'en' : 'es');
     const loc = () => (L() === 'en' ? 'en-US' : 'es-MX');
-    const T = (k, p) => String((DICT[L()][k] !== undefined ? DICT[L()][k] : (DICT.es[k] !== undefined ? DICT.es[k] : k))).replace(/\{(\w+)\}/g, (_, n) => (p && p[n] !== undefined ? p[n] : `{${n}}`));
+    const own = (k) => { const x = extra && (extra[L()] || extra.es); return x && x[k] !== undefined ? x[k] : (extra && extra.es && extra.es[k] !== undefined ? extra.es[k] : undefined); };
+    const T = (k, p) => String((own(k) !== undefined ? own(k) : DICT[L()][k] !== undefined ? DICT[L()][k] : (DICT.es[k] !== undefined ? DICT.es[k] : k))).replace(/\{(\w+)\}/g, (_, n) => (p && p[n] !== undefined ? p[n] : `{${n}}`));
     const minText = (m) => { const h = Math.floor(m / 60); const r = m % 60; return h ? `${h} ${T('h')}${r ? ` ${r} ${T('min')}` : ''}` : `${r} ${T('min')}`; };
     const clock = (min) => new Date(Date.UTC(2000, 0, 1, Math.floor(min / 60) % 24, min % 60)).toLocaleTimeString(loc(), { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' });
     const hhmm = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? clock(Number(m[1]) * 60 + Number(m[2])) : ''; };
@@ -112,7 +113,7 @@ function croquisOf(w, { T, clock, hhmm }) {
 
 function mount(root0, ad) {
     let root = root0; let alive = true; const bound = new WeakSet();
-    const { L, loc, T, minText, clock, hhmm, dayText } = tools(ad.lang);
+    const { L, loc, T, minText, clock, hhmm, dayText } = tools(ad.lang, ad.texts); // ad.texts: palabras propias del lugar (el Checador PERSONAL de Umbral cambia varias)
     const S = { tab: 'punch', st: null, days: null, tt: null, range: 'week', busy: false, notice: null, undoUntil: 0, closed: '', timer: 0, flushTimer: 0, pending: [], pos: null };
     const qKey = () => `chk.q.${ad.scope || 'x'}`; const nlKey = () => `chk.noloc.${ad.scope || 'x'}`;
     const readQ = () => { try { return JSON.parse(localStorage.getItem(qKey()) || '[]'); } catch { return []; } };
@@ -125,7 +126,7 @@ function mount(root0, ad) {
     const errText = (r) => (r && r.json && r.json.message) || T('errGeneric');
     const toast = (m) => (ad.toast ? ad.toast(m) : null);
     // Umbral (App 2) explica cada botón por su data-act: se le pone a cada uno el suyo (la acción real sigue siendo data-a; mi-chk.js ignora estos clics)
-    const tag = (el) => { if (!ad.helpActs) return; el.querySelectorAll('[data-a]').forEach((b) => { if (b.tagName === 'FORM') { const sb = b.querySelector('button[type="submit"]'); if (sb) sb.dataset.act = 'chk-ttsend'; } else b.dataset.act = ACT_OF(b.dataset.a); }); };
+    const tag = (el) => { if (!ad.helpActs) return; el.querySelectorAll('[data-a]').forEach((b) => { if (b.dataset.act) return; if (b.tagName === 'FORM') { const sb = b.querySelector('button[type="submit"]'); if (sb) sb.dataset.act = 'chk-ttsend'; } else b.dataset.act = ACT_OF(b.dataset.a); }); };
 
     async function call(method, sub, body) {
         try { return await ad.api(method, sub, body); } catch { return { status: 0, json: {}, net: true }; }
@@ -150,7 +151,7 @@ function mount(root0, ad) {
     }
     async function loadDays() {
         const today = localDate();
-        const from = S.range === 'week' ? addDays(today, -6) : `${today.slice(0, 8)}01`;
+        const from = ad.rangeOf ? ad.rangeOf(S.range, today) : S.range === 'week' ? addDays(today, -6) : `${today.slice(0, 8)}01`; // el Checador personal cuenta la semana de lunes a hoy
         const r = await call('GET', `/days?tz=${tzNow()}&from=${from}&to=${today}&lang=${L()}`);
         if (r.status === 200) S.days = r.json; else if (!setClosed(r)) S.notice = { kind: 'bad', text: r.net ? T('errNet') : errText(r) };
     }
@@ -160,7 +161,8 @@ function mount(root0, ad) {
     }
     async function go(tab) {
         S.tab = tab; S.notice = null; draw();
-        if (tab === 'punch') await loadState(); else if (tab === 'days' || tab === 'stats') await loadDays(); else await loadTt();
+        if (ad.ext && ad.ext.owns(tab)) await ad.ext.load(tab, ctx);
+        else if (tab === 'punch') await loadState(); else if (tab === 'days' || tab === 'stats') await loadDays(); else await loadTt();
         draw();
     }
 
@@ -282,7 +284,8 @@ function mount(root0, ad) {
         const st = S.st; if (!st) return `<p class="chk-muted">${esc(T('loading'))}</p>`;
         const sh = st.shift;
         let head;
-        if (!sh) head = `<div class="chk-info"><b>${esc(T('noShiftTitle'))}</b><span>${esc(T('noShiftText'))}</span></div>`;
+        if (ad.ext && ad.ext.punchHead) head = ad.ext.punchHead(ctx);
+        else if (!sh) head = `<div class="chk-info"><b>${esc(T('noShiftTitle'))}</b><span>${esc(T('noShiftText'))}</span></div>`;
         else head = `<p class="chk-shift">${esc(st.isShiftDay ? T('todayShift', { from: clock(sh.startMin), to: clock(sh.endMin) }) : T('noShiftToday', { from: clock(sh.startMin), to: clock(sh.endMin) }))}</p>`;
         const placeLine = st.place ? `<p class="chk-place">${ICONS.pin}<span>${esc(T('place', { name: st.place.name }))}</span></p>` : (sh ? `<p class="chk-place chk-muted">${ICONS.pin}<span>${esc(T('placeNone'))}</span></p>` : '');
         const lastKind = st.last && st.last.kind;
@@ -293,7 +296,7 @@ function mount(root0, ad) {
         const live = st.open && st.consent && !noLoc() ? `<p class="chk-live">${ICONS.pin}<span>${esc(T('locOn'))}</span></p>` : '';
         const pend = !ad.noQueue && readQ().length ? `<p class="chk-pending">${esc(T('pendingN', { n: readQ().length }))}</p>` : '';
         const locSet = `<p class="chk-locset">${esc(st.consent && !noLoc() ? T('locSettingOn') : T('locSettingOff'))} · <button type="button" class="chk-link" data-a="${st.consent && !noLoc() ? 'locoff' : 'locon'}">${esc(st.consent && !noLoc() ? T('locStop') : T('locAllowNow'))}</button></p>`;
-        return `${head}${placeLine}${noticeHtml()}<div class="chk-actions">${buttons}</div>${state}${live}${pend}<p class="chk-privacy">${esc(T('privacy'))} <button type="button" class="chk-link" data-a="privacy">${esc(T('privacyMore'))}</button></p>${locSet}<p class="chk-muted chk-small">${esc(T('gpsHint'))}</p>${lastKind ? '' : ''}`;
+        return `${head}${placeLine}${noticeHtml()}<div class="chk-actions">${buttons}</div>${state}${live}${pend}<p class="chk-privacy">${esc(T('privacy'))} <button type="button" class="chk-link" data-a="privacy">${esc(T('privacyMore'))}</button></p>${locSet}<p class="chk-muted chk-small">${esc(T('gpsHint'))}</p>${ad.ext && ad.ext.punchFoot ? ad.ext.punchFoot(ctx) : ''}${lastKind ? '' : ''}`;
     }
     function chips(d) {
         const c = [];
@@ -342,10 +345,11 @@ function mount(root0, ad) {
         return `<h3>${esc(T('ttTitle'))}</h3>${noticeHtml()}${head}${form}${list ? `<ul class="chk-reqs">${list}</ul>` : (r.ttDefined ? `<p class="chk-muted">${esc(T('ttNone'))}</p>` : '')}<p class="chk-muted chk-small">${esc(T('legalTt'))} ${esc(T('legalPending'))}</p>`;
     }
     function draw() {
-        const tabs = [['punch', 'tabPunch', 'punch'], ['days', 'tabDays', 'days'], ['stats', 'tabStats', 'stats'], ['time', 'tabTime', 'time']];
+        const tabs = ad.tabs || [['punch', 'tabPunch', 'punch'], ['days', 'tabDays', 'days'], ['stats', 'tabStats', 'stats'], ['time', 'tabTime', 'time']];
         let body;
         if (S.closed === 'closed') body = `<div class="chk-info"><b>${esc(T('closedTitle'))}</b><span>${esc(T('closedText'))}</span></div>`;
         else if (S.closed === 'notperson') body = `<div class="chk-info"><span>${esc(T('notPerson'))}</span></div>`;
+        else if (ad.ext && ad.ext.owns(S.tab)) body = ad.ext.html(S.tab, ctx);
         else body = S.tab === 'punch' ? punchHtml() : S.tab === 'days' ? daysHtml() : S.tab === 'stats' ? statsHtml() : timeHtml();
         const keep = Array.from(root.querySelectorAll('.chk-sheet-wrap'));
         root.innerHTML = `<div class="chk"><div class="chk-body" data-help-key="chkBody">${body}</div>${ad.ownNav === false ? '' : `<nav class="chk-tabs" role="tablist" aria-label="Checador">${tabs.map(([k, l, i]) => `<button type="button" role="tab" aria-selected="${S.tab === k}" data-a="tab:${k}" data-help-key="chkTab${k[0].toUpperCase()}${k.slice(1)}">${ICONS[i]}<span>${esc(T(l))}</span></button>`).join('')}</nav>`}</div>`;
@@ -359,6 +363,7 @@ function mount(root0, ad) {
     const onClick = async (e) => {
         const b = e.target.closest('[data-a]'); if (!b || b.closest('.chk-sheet-wrap')) return;
         const a = b.dataset.a;
+        if (ad.ext && a.startsWith('p:') && ad.ext.click) return ad.ext.click(a.slice(2), b, ctx);
         if (a.startsWith('tab:')) return go(a.slice(4));
         if (a.startsWith('range:')) { S.range = a.slice(6); S.days = null; draw(); await loadDays(); return draw(); }
         if (a.startsWith('where:')) return showWhere(a.slice(6));
@@ -370,10 +375,14 @@ function mount(root0, ad) {
         if (a === 'locoff') { await setConsent(false); draw(); }
     };
     const onSubmit = (e) => {
+        const pf = ad.ext && ad.ext.submit ? e.target.closest('form[data-a^="p:"]') : null;
+        if (pf) { e.preventDefault(); ad.ext.submit(pf.dataset.a.slice(2), pf, ctx); return; }
         const f = e.target.closest('form[data-a="ttform"]'); if (!f) return; e.preventDefault();
         askTime(f.elements.day.value, Number(f.elements.minutes.value));
     };
     function bind(el) { root = el; if (!bound.has(el)) { bound.add(el); el.addEventListener('click', onClick); el.addEventListener('submit', onSubmit); } draw(); }
+    // lo que el complemento propio del lugar (ad.ext) puede usar de esta pantalla
+    const ctx = { S, T, esc, minText, clock, hhmm, dayText, call, draw, errText, toast, L, loc, ICONS, tzNow, localDate, addDays, loadDays, loadState, go, getPos, tag, root: () => root };
     document.addEventListener('visibilitychange', () => { if (alive && document.visibilityState === 'visible' && root.isConnected) { loadState().then(() => { draw(); return openPing(); }); flush(); } });
     window.addEventListener('online', () => { if (alive && root.isConnected) flush(); });
     S.timer = setInterval(() => { if (!alive) { clearInterval(S.timer); clearInterval(S.flushTimer); return; } if (!root.isConnected) return; const u = root.querySelector('#chk-undo'); if (u) { const s = Math.ceil((S.undoUntil - Date.now()) / 1000); if (s <= 0) { S.undoUntil = 0; if (S.st) S.st.canUndoId = 0; draw(); } else u.textContent = T('undo', { s }); } }, 1000);

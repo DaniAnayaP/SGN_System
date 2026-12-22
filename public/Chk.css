@@ -122,3 +122,26 @@
 .chk-seg-bar { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.2rem 0 0.8rem; }
 .chk-seg-bar button { appearance: none; font: inherit; font-weight: 600; font-size: 0.82rem; padding: 0.35rem 0.8rem; border-radius: 1rem; border: 1px solid var(--color-border, #dfe3e8); background: var(--color-surface, #ffffff); color: var(--color-text-secondary, #5d6673); cursor: pointer; }
 .chk-seg-bar button[aria-pressed="true"] { background: var(--color-accent, #1F6F78); border-color: var(--color-accent, #1F6F78); color: #ffffff; }
+
+/* CHECADOR PERSONAL (Daniel, 2026-12-22): lo propio del checador de la persona (chk-personal.js) y el selector «Personal · De mi negocio» de Umbral (mi-chk.js) */
+.chk-kpi.chk-good b { color: var(--k-ok); }
+.chk-state.chk-extra { color: var(--k-ok); font-size: 0.98rem; }
+.chkp-leg { list-style: none; margin: 0.1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.8rem; color: var(--k-muted); }
+.chkp-leg li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.chkp-tblbtn { appearance: none; align-self: flex-start; font: inherit; font-weight: 600; font-size: 0.84rem; padding: 0.4rem 0.8rem; border-radius: 0.7rem; border: 1px solid var(--k-line); background: var(--k-card); color: var(--k-primary); cursor: pointer; min-height: 2.4rem; }
+:root[data-theme="dark"] .chkp-tblbtn, .dark .chkp-tblbtn { color: var(--k-text); }
+.chkp-tblbtn:focus-visible { outline: 3px solid var(--k-blue); outline-offset: 2px; }
+.chkp-tblw { overflow-x: auto; border: 1px solid var(--k-line); border-radius: 0.8rem; background: var(--k-card); }
+.chkp-tbl { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.chkp-tbl th, .chkp-tbl td { padding: 0.4rem 0.55rem; text-align: right; border-bottom: 1px solid var(--k-line); white-space: nowrap; }
+.chkp-tbl th:first-child { text-align: left; }
+.chkp-tbl thead th { color: var(--k-muted); font-weight: 700; }
+.chkp-tbl tbody tr:last-child th, .chkp-tbl tbody tr:last-child td { border-bottom: 0; }
+.chkp-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; align-items: end; }
+.chkp-quick .chk-btn { grid-column: 1 / -1; }
+.chkp-jrow { flex-direction: row !important; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.chkp-jrow span { font-weight: 600; }
+.chkp-jrow select { min-width: 8.5rem; }
+.chk-form input[type="text"] { width: 100%; }
+.chk-links-mode { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.6rem; }
+@media (max-width: 380px) { .chkp-quick { grid-template-columns: 1fr; } .chkp-jrow select { min-width: 7rem; } }

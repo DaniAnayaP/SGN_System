@@ -1,19 +1,27 @@
 // ---------------------------------------------------------------------------
 // «Mi cartera de servicios» · CHECADOR (Daniel, 2026-12-22), dentro de la página /mi (App 2, «Umbral»). Este archivo NO hace nada al cargarse: solo define window.MiChk, y mi-app.js lo arma con lo que necesita (sin él, la app sigue como siempre).
-//   · Es el servicio del NEGOCIO de la persona: se usa cuando ya ligó su Umbral con su cuenta de empleado («De mi negocio» de Capacitación). El negocio lo ve en la Web (RH › Checador).
-//   · Una tarjeta en Servicios solo sale si el servidor dice que el servicio está abierto Y la persona tiene una liga (sin parpadeo: apagado, ni se pinta).
-//   · La pantalla es ChkMine.js (la misma de la Web y de la App 1); aquí solo se le dice cómo hablarle al servidor (/api/public/mi/chk/<liga>/…) y se pone la barra de abajo del servicio: Umbral · Checar · Mis checadas · Análisis · Tiempo.
+//   UN solo servicio «Checador» con dos maneras de usarlo (Daniel, 2026-12-22: «un checador personal y un checador de un empleador»); arriba, un selector «Personal · De mi negocio»:
+//   · PERSONAL: el checador de la persona PARA ELLA SOLA (su jornada, sus lugares, su tiempo extra). Es un servicio de Umbral como Notas o Frases: mes de prueba o contrato y un interruptor global del equipo de SGN (cerrado de fábrica).
+//     Sus rutas son /api/public/mi/chkp/* y nadie más ve nada: ni el negocio ni SGN (solo conteos anónimos).
+//   · DE MI NEGOCIO: el del negocio donde trabaja, cuando ya ligó su Umbral con su cuenta de empleado. El negocio lo ve en la Web (RH › Checador). Sus rutas son /api/public/mi/chk/<liga>/*.
+//   Sin una liga con un negocio solo sale lo Personal; con una liga y con el personal abierto salen las dos; con el personal cerrado todo queda como antes (solo el del negocio). Sin parpadeo: lo que está apagado ni se pinta.
+//   · La pantalla es ChkMine.js (la misma de la Web y de la App 1) y, para lo personal, chk-personal.js; aquí solo se le dice cómo hablarle al servidor y se pone la barra de abajo: Umbral · Checar · Mis checadas · Análisis · Tiempo (o «Mi jornada»).
 //   · Ubicación: solo al checar y al abrir la pantalla DENTRO del turno abierto, con el permiso de la persona; nada en segundo plano. Sin señal, la checada se guarda en el celular con su hora real y se manda sola.
 // ---------------------------------------------------------------------------
 (function () {
 'use strict';
 const TXT = {
     es: {
-        chk_title: 'Checador', chk_card_h: 'Checador de tu negocio', chk_card_p: 'Tu negocio te deja checar desde aquí: entrada, descanso y salida.', chk_card_open: 'Abrir el Checador',
-        chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Volver a Umbral, el menú inicial', chk_nav_punch: 'Checar', chk_nav_days: 'Mis checadas', chk_nav_stats: 'Análisis', chk_nav_time: 'Tiempo',
+        chk_title: 'Checador', chk_tile_sub: 'Checa tu entrada y salida y mira tu tiempo extra', um_hook_checador: 'Checa y mira tu tiempo extra', chk_card_h: 'Checador de tu negocio', chk_card_p: 'Tu negocio te deja checar desde aquí: entrada, descanso y salida.', chk_card_open: 'Abrir el Checador',
+        chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Volver a Umbral, el menú inicial', chk_nav_punch: 'Checar', chk_nav_days: 'Mis checadas', chk_nav_stats: 'Análisis', chk_nav_time: 'Tiempo', chk_nav_jor: 'Mi jornada',
         chk_which: 'Tu negocio', chk_loading: 'Cargando…', chk_gone: 'Este servicio no está disponible ahora.',
+        chk_mode_aria: 'Qué Checador quieres usar', chk_mode_personal: 'Personal', chk_mode_biz: 'De mi negocio', chk_sub_personal: 'Tu cuenta personal: solo tú ves esto.',
+        chk_inv_h: 'Tu Checador personal', chk_inv_p: 'Checa por tu cuenta, pon tu jornada y mira tu tiempo extra. Empieza con tu mes de prueba.', chk_inv_btn: 'Empezar mi mes de prueba',
+        chk_data_title: 'Mis datos del Checador personal', chk_data_hint: 'Tu jornada, tus lugares y tus checadas son solo tuyos. Puedes bajarlos o borrarlos cuando quieras.', chk_data_yo: 'Tienes datos guardados del Checador personal. Puedes bajarlos o borrarlos cuando quieras.',
+        chk_dl: 'Descargar mis datos del Checador', chk_del_data: 'Borrar mis datos del Checador', chk_del_data_ask: 'Se borran tu jornada, tus lugares y todas tus checadas personales. No se puede deshacer. Escribe tu PIN para confirmar.', chk_pin: 'Tu PIN', chk_cancel: 'Cancelar', chk_del_do: 'Sí, borrar todo',
+        chk_dl_done: 'Listo, se descargó tu archivo.', chk_del_done: 'Se borraron tus datos del Checador personal.', chk_e_BAD_CREDENTIALS: 'El PIN no es correcto.', chk_e_PIN: 'Escribe tu PIN de 4 a 6 números.', chk_e_LOCKED: 'Demasiados intentos. Espera un momento.',
         m_chk_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_chk_umbral_e: 'Terminas de checar y regresas a Inicio.',
-        m_chk_tab: 'Cambia de sección del Checador: Checar, Mis checadas, Análisis o Tiempo.', m_chk_tab_e: 'Para pasar de checar a ver cuántas horas llevas.',
+        m_chk_tab: 'Cambia de sección del Checador: Checar, Mis checadas, Análisis o Tiempo (en el personal, «Mi jornada»).', m_chk_tab_e: 'Para pasar de checar a ver cuántas horas llevas.',
         m_chk_in: 'Registra tu entrada ahora. Si dejaste la ubicación activa, se guarda dónde estás en ese momento.', m_chk_in_e: 'Llegas, tocas «Entrada» y ves «Entrada registrada».',
         m_chk_out: 'Registra tu salida. La ubicación deja de guardarse.', m_chk_out_e: 'Terminas tu turno y tocas «Salida».',
         m_chk_break: 'Marca que sales a descanso (o que ya regresaste). Ese tiempo no cuenta como trabajado.', m_chk_break_e: 'Sales a comer: «Descanso»; al volver, «Regresé del descanso».',
@@ -26,13 +34,28 @@ const TXT = {
         m_chk_ttcancel: 'Cancela una solicitud que todavía no contesta RH.', m_chk_ttcancel_e: 'Cambió tu plan: cancelas la solicitud.',
         m_chk_sheet: 'Un botón de esta ventana.', m_chk_sheet_e: 'Eliges y la ventana se cierra.',
         m_chk_link: 'Cambia de negocio (si tienes ligado más de uno).', m_chk_link_e: 'Trabajas en dos negocios: eliges con cuál checar.',
+        m_chk_mode: 'Cambia entre tu Checador personal y el de tu negocio.', m_chk_mode_e: 'Hoy checas en tu negocio; el sábado, tus horas extra por tu cuenta.',
+        m_chk_p_tojor: 'Te lleva a «Mi jornada» para poner cuántas horas trabajas cada día.', m_chk_p_tojor_e: 'Aún no pones tu jornada: tocas aquí y la pones.',
+        m_chk_p_fill: 'Llena los siete días de un golpe con las horas y los días que elijas. Todavía no guarda: revisa y toca «Guardar mi jornada».', m_chk_p_fill_e: '8 horas de lunes a viernes: tocas «Aplicar».',
+        m_chk_p_jorsave: 'Guarda cuántas horas trabajas cada día. Lo que pases de ahí cuenta como tiempo extra.', m_chk_p_jorsave_e: 'Pones 8 h de lunes a viernes y guardas.',
+        m_chk_p_placeadd: 'Guarda un lugar con el nombre que escribas y tu ubicación de ahora. Sirve para saber si checaste dentro o fuera. Solo tú lo ves.', m_chk_p_placeadd_e: 'Estás en tu taller: escribes «Taller» y guardas.',
+        m_chk_p_placedel: 'Quita un lugar. Te pregunta antes. Tus checadas viejas se quedan.', m_chk_p_placedel_e: 'Ya no trabajas ahí: tocas «Quitar».',
+        m_chk_p_placedelyes: 'Confirma y quita ese lugar.', m_chk_p_placedelyes_e: 'Tocas «Sí, quitar».', m_chk_p_placedelno: 'No quita nada.', m_chk_p_placedelno_e: 'Te arrepentiste: tocas «No».',
+        m_chk_p_table: 'Muestra u oculta los mismos números de la gráfica en una tabla.', m_chk_p_table_e: 'Prefieres leer las cifras exactas: tocas «Ver como tabla».',
+        m_chk_download: 'Baja un archivo de texto con tu jornada, tus lugares y tus checadas personales.', m_chk_download_e: 'Quieres guardar una copia: tocas y se descarga.',
+        m_chk_data_ask: 'Te pide tu PIN y borra tu jornada, tus lugares y tus checadas personales. No se puede deshacer.', m_chk_data_ask_e: 'Ya no lo quieres usar: lo borras con tu PIN.',
     },
     en: {
-        chk_title: 'Time clock', chk_card_h: 'Time clock of your business', chk_card_p: 'Your business lets you clock from here: clock-in, break and clock-out.', chk_card_open: 'Open the time clock',
-        chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Back to Umbral, the main menu', chk_nav_punch: 'Clock', chk_nav_days: 'My punches', chk_nav_stats: 'Analysis', chk_nav_time: 'Time',
+        chk_title: 'Time clock', chk_tile_sub: 'Clock in and out and see your overtime', um_hook_checador: 'Clock and see your overtime', chk_card_h: 'Time clock of your business', chk_card_p: 'Your business lets you clock from here: clock-in, break and clock-out.', chk_card_open: 'Open the time clock',
+        chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Back to Umbral, the main menu', chk_nav_punch: 'Clock', chk_nav_days: 'My punches', chk_nav_stats: 'Analysis', chk_nav_time: 'Time', chk_nav_jor: 'My schedule',
         chk_which: 'Your business', chk_loading: 'Loading…', chk_gone: 'This service is not available right now.',
+        chk_mode_aria: 'Which time clock do you want to use', chk_mode_personal: 'Personal', chk_mode_biz: 'Of my business', chk_sub_personal: 'Your personal account: only you see this.',
+        chk_inv_h: 'Your personal time clock', chk_inv_p: 'Clock on your own, set your schedule and see your overtime. Start with your trial month.', chk_inv_btn: 'Start my trial month',
+        chk_data_title: 'My personal time clock data', chk_data_hint: 'Your schedule, your places and your punches are only yours. You can download or delete them whenever you want.', chk_data_yo: 'You have personal time clock data saved. You can download or delete it whenever you want.',
+        chk_dl: 'Download my time clock data', chk_del_data: 'Delete my time clock data', chk_del_data_ask: 'Your schedule, your places and all your personal punches are deleted. It cannot be undone. Write your PIN to confirm.', chk_pin: 'Your PIN', chk_cancel: 'Cancel', chk_del_do: 'Yes, delete everything',
+        chk_dl_done: 'Done, your file was downloaded.', chk_del_done: 'Your personal time clock data was deleted.', chk_e_BAD_CREDENTIALS: 'The PIN is not correct.', chk_e_PIN: 'Write your PIN of 4 to 6 digits.', chk_e_LOCKED: 'Too many attempts. Wait a moment.',
         m_chk_umbral: 'Goes back to Umbral, the main menu of the app.', m_chk_umbral_e: 'You finish clocking and return to Home.',
-        m_chk_tab: 'Changes the section of the time clock: Clock, My punches, Analysis or Time.', m_chk_tab_e: 'To go from clocking to seeing how many hours you have.',
+        m_chk_tab: 'Changes the section of the time clock: Clock, My punches, Analysis or Time (in the personal one, “My schedule”).', m_chk_tab_e: 'To go from clocking to seeing how many hours you have.',
         m_chk_in: 'Records your clock-in now. If you allowed location, where you are at that moment is saved.', m_chk_in_e: 'You arrive, tap “Clock in” and see “Clock-in saved”.',
         m_chk_out: 'Records your clock-out. Location stops being saved.', m_chk_out_e: 'You finish your shift and tap “Clock out”.',
         m_chk_break: 'Marks that you go on break (or that you are back). That time does not count as worked.', m_chk_break_e: 'You go to eat: “Break”; when back, “I am back from break”.',
@@ -45,23 +68,43 @@ const TXT = {
         m_chk_ttcancel: 'Cancels a request HR has not answered yet.', m_chk_ttcancel_e: 'Your plan changed: you cancel the request.',
         m_chk_sheet: 'A button of this window.', m_chk_sheet_e: 'You choose and the window closes.',
         m_chk_link: 'Switches business (if you have more than one linked).', m_chk_link_e: 'You work at two businesses: you choose which one to clock with.',
+        m_chk_mode: 'Switches between your personal time clock and the one of your business.', m_chk_mode_e: 'Today you clock at your business; on Saturday, your own overtime.',
+        m_chk_p_tojor: 'Takes you to “My schedule” to set how many hours you work each day.', m_chk_p_tojor_e: 'You have not set your schedule yet: tap here and set it.',
+        m_chk_p_fill: 'Fills the seven days at once with the hours and days you choose. It does not save yet: check and tap “Save my schedule”.', m_chk_p_fill_e: '8 hours from Monday to Friday: tap “Apply”.',
+        m_chk_p_jorsave: 'Saves how many hours you work each day. What goes over that counts as overtime.', m_chk_p_jorsave_e: 'You set 8 h from Monday to Friday and save.',
+        m_chk_p_placeadd: 'Saves a place with the name you write and your location right now. It helps to know whether you clocked inside or outside. Only you see it.', m_chk_p_placeadd_e: 'You are at your workshop: write “Workshop” and save.',
+        m_chk_p_placedel: 'Removes a place. It asks first. Your old punches stay.', m_chk_p_placedel_e: 'You no longer work there: tap “Remove”.',
+        m_chk_p_placedelyes: 'Confirms and removes that place.', m_chk_p_placedelyes_e: 'You tap “Yes, remove”.', m_chk_p_placedelno: 'Removes nothing.', m_chk_p_placedelno_e: 'You changed your mind: tap “No”.',
+        m_chk_p_table: 'Shows or hides the same numbers of the chart as a table.', m_chk_p_table_e: 'You prefer the exact figures: tap “View as a table”.',
+        m_chk_download: 'Downloads a text file with your schedule, your places and your personal punches.', m_chk_download_e: 'You want a copy: tap and it downloads.',
+        m_chk_data_ask: 'Asks for your PIN and deletes your schedule, your places and your personal punches. It cannot be undone.', m_chk_data_ask_e: 'You no longer want to use it: delete it with your PIN.',
     },
 };
 const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const ICON = svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.5l3 1.8M9 3h6"/>');
 const ICON_UMBRAL = svg('<path d="M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21"/><path d="M3 21h18"/><path d="M14.5 12h.01"/>');
 const NAV = [['punch', 'chk_nav_punch', svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.5l3 1.8M9 3h6"/>')], ['days', 'chk_nav_days', svg('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>')], ['stats', 'chk_nav_stats', svg('<path d="M5 20V10M12 20V4M19 20v-7"/>')], ['time', 'chk_nav_time', svg('<path d="M7 7h11l-3-3M17 17H6l3 3"/>')]];
+const NAV_PERSONAL = NAV.map((n) => (n[0] === 'time' ? ['time', 'chk_nav_jor', svg('<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>')] : n));
 
 window.MiChk = function MiChk(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const C = { info: null, linkId: 0, ctl: null, loading: false };
+    const C = { info: null, linkId: 0, ctl: null, pctl: null, mode: '', loading: false };
     const person = () => H.person();
     const phoneKey = () => String((person() && person().phone) || '').replace(/\D/g, '');
-    const visible = () => !!(C.info && C.info.on && C.info.links && C.info.links.length);
+    // lo del negocio (la liga) y lo personal (el resumen que /me trae: solo conteos y si está abierto para ella)
+    const me = () => (S.me && S.me.chkp) || null;
+    const persOn = () => !!(me() && me().on);
+    const persAccess = () => !!(me() && me().visible);
+    const bizVisible = () => !!(C.info && C.info.on && C.info.links && C.info.links.length);
+    const visible = () => persAccess() || bizVisible();
     const owns = (view) => view === 'checador';
     const logo = `<span class="mi-svc-logo" style="--svc:#1F6F78;--svc-ink:#ffffff" aria-hidden="true">${ICON}</span>`;
     const link = () => (C.info && C.info.links ? C.info.links.find((l) => l.id === C.linkId) || C.info.links[0] : null);
+    // las maneras de usarlo que ESTA persona tiene a la vista; el selector solo sale con las dos
+    const modes = () => { const m = []; if (persOn() && (persAccess() || bizVisible())) m.push('personal'); if (bizVisible()) m.push('biz'); return m; };
+    const curMode = () => { const m = modes(); return m.includes(C.mode) ? C.mode : (m[0] || ''); };
+    const ctlOf = () => (curMode() === 'personal' ? C.pctl : C.ctl);
 
     async function load() {
         if (C.loading) return; C.loading = true;
@@ -69,36 +112,66 @@ window.MiChk = function MiChk(H) {
         C.loading = false;
     }
     function afterMe() { load().then(() => { if (S.tab === 'home' && !S.view && !S.modal) H.render(); else if (S.view === 'checador' && !visible()) H.render(); }); }
-    function reset() { if (C.ctl) C.ctl.destroy(); C.ctl = null; C.info = null; C.linkId = 0; }
+    function reset() { if (C.ctl) C.ctl.destroy(); if (C.pctl) C.pctl.destroy(); C.ctl = null; C.pctl = null; C.info = null; C.linkId = 0; C.mode = ''; }
     function purgeLocal() { try { Object.keys(localStorage).filter((k) => k.startsWith('chk.')).forEach((k) => localStorage.removeItem(k)); } catch { /* sin acceso */ } reset(); }
 
-    // La tarjeta en Servicios: solo con el servicio abierto y una liga
+    // La tarjeta del negocio en Servicios: con el servicio abierto y una liga, y solo si la persona NO tiene el Checador personal a la vista (si lo tiene, su tarjeta «Checador» de la lista abre el selector con las dos)
     function receiveCard() {
-        if (!visible()) return '';
+        if (!bizVisible() || persAccess()) return '';
         return `<section class="mi-card chk-recv"><h2>${esc(T('chk_card_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('chk_card_p'))}</p><button type="button" class="mi-btn" data-act="chk-open">${esc(T('chk_card_open'))}</button></section>`;
     }
     function open() {
         if (!visible()) return;
         S.view = 'checador'; S.modal = null;
-        if (!C.linkId || !C.info.links.some((l) => l.id === C.linkId)) C.linkId = C.info.links[0].id;
-        if (C.ctl) C.ctl.destroy(); C.ctl = null; // se vuelve a armar con la liga de ahora
+        if (C.info && C.info.links && C.info.links.length && (!C.linkId || !C.info.links.some((l) => l.id === C.linkId))) C.linkId = C.info.links[0].id;
+        if (C.ctl) C.ctl.destroy(); C.ctl = null; // el del negocio se vuelve a armar con la liga de ahora
+        if (!modes().includes(C.mode)) C.mode = persAccess() ? 'personal' : 'biz';
         H.render();
     }
-    function leave() { S.view = ''; S.modal = null; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.goUmbral(); }
+    function leave() { S.view = ''; S.modal = null; if (C.ctl) C.ctl.destroy(); C.ctl = null; if (C.pctl) C.pctl.destroy(); C.pctl = null; H.goUmbral(); }
 
     function view() {
+        const mode = curMode(); const m = modes();
+        if (!visible() && !m.length) return `<main class="mi-main chk-main"><p class="mi-muted" role="status">${esc(T('chk_gone'))}</p></main>`;
+        const sel = m.length > 1 ? `<div class="chk-links-mode" role="group" aria-label="${esc(T('chk_mode_aria'))}">${m.map((x) => `<button type="button" class="mi-btn ${x === mode ? '' : 'ghost '}small" data-act="chk-mode" data-mode="${x}" aria-pressed="${x === mode}">${esc(T(x === 'personal' ? 'chk_mode_personal' : 'chk_mode_biz'))}</button>`).join('')}</div>` : '';
+        if (mode === 'personal') {
+            const body = persAccess() && window.ChkPersonal
+                ? '<div id="chk-host"></div>'
+                : `<section class="mi-card"><h2>${esc(T('chk_inv_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('chk_inv_p'))}</p><button type="button" class="mi-btn" data-act="um-try" data-svc="checador">${esc(T('chk_inv_btn'))}</button></section>`;
+            return `<main class="mi-main chk-main"><h1>${esc(T('chk_title'))}</h1><p class="mi-muted" style="margin:0 0 .5rem">${esc(T('chk_sub_personal'))}</p>${sel}${body}</main>`;
+        }
         const l = link();
-        if (!visible() || !l) return `<main class="mi-main chk-main"><p class="mi-muted" role="status">${esc(T('chk_gone'))}</p></main>`;
+        if (!l) return `<main class="mi-main chk-main"><p class="mi-muted" role="status">${esc(T('chk_gone'))}</p></main>`;
         const links = C.info.links;
         const chips = links.length > 1 ? `<div class="chk-links" role="group" aria-label="${esc(T('chk_which'))}">${links.map((x) => `<button type="button" class="mi-btn ${x.id === l.id ? '' : 'ghost '}small" data-act="chk-link" data-id="${esc(x.id)}">${esc(x.business)}</button>`).join('')}</div>` : '';
-        return `<main class="mi-main chk-main"><h1>${esc(T('chk_title'))}</h1><p class="mi-muted" style="margin:0 0 .5rem">${esc(l.business)}</p>${chips}<div id="chk-host"></div></main>`;
+        return `<main class="mi-main chk-main"><h1>${esc(T('chk_title'))}</h1><p class="mi-muted" style="margin:0 0 .5rem">${esc(l.business)}</p>${sel}${chips}<div id="chk-host"></div></main>`;
+    }
+    // la barra de abajo sigue a la sección que se ve (también cuando la pantalla cambia sola de sección, p. ej. «Poner mi jornada»)
+    function syncNav() {
+        const ctl = ctlOf(); const cur = ctl ? ctl.tab() : 'punch';
+        document.querySelectorAll('.chk-nav [data-tab]').forEach((b) => { if (b.dataset.tab === cur) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    }
+    function personalAdapter() {
+        const P = window.ChkPersonal;
+        return {
+            lang: () => H.lang(), scope: `${phoneKey()}.personal`, ownNav: false, helpActs: true, toast: (m) => H.toast(m), texts: P.TEXTS, tabs: P.TABS, rangeOf: P.rangeOf, ext: P.make(), afterDraw: () => syncNav(),
+            api: async (method, sub, body) => {
+                try { const json = await H.api(method, `/chkp${sub}`, body); return { status: 200, json }; } catch (e) { return { status: e && e.status ? e.status : 0, json: e || {}, net: !!(e && e.code === 'OFFLINE') }; }
+            },
+        };
     }
     function afterRender() {
-        const host = document.getElementById('chk-host'); const l = link(); if (!host || !l || !window.ChkMine) return;
+        const host = document.getElementById('chk-host'); if (!host || !window.ChkMine) return;
+        if (curMode() === 'personal') {
+            if (!window.ChkPersonal) return;
+            if (!C.pctl) C.pctl = window.ChkMine.mount(host, personalAdapter()); else C.pctl.attach(host);
+            return;
+        }
+        const l = link(); if (!l) return;
         if (!C.ctl) {
             const base = `/chk/${encodeURIComponent(l.id)}`;
             C.ctl = window.ChkMine.mount(host, {
-                lang: () => H.lang(), scope: `${phoneKey()}.${l.id}`, ownNav: false, helpActs: true, toast: (m) => H.toast(m),
+                lang: () => H.lang(), scope: `${phoneKey()}.${l.id}`, ownNav: false, helpActs: true, toast: (m) => H.toast(m), afterDraw: () => syncNav(),
                 api: async (method, sub, body) => {
                     try { const json = await H.api(method, `${base}${sub}`, body); return { status: 200, json }; } catch (e) { return { status: e && e.status ? e.status : 0, json: e || {}, net: !!(e && e.code === 'OFFLINE') }; }
                 },
@@ -106,17 +179,63 @@ window.MiChk = function MiChk(H) {
         } else C.ctl.attach(host);
     }
     function nav() {
-        const cur = C.ctl ? C.ctl.tab() : 'punch';
-        const tabs = NAV.map(([id, key, icon]) => `<button type="button" class="mi-tab" data-act="chk-tab" data-tab="${id}"${cur === id ? ' aria-current="page"' : ''}><span class="mi-ti">${icon}</span><span>${esc(T(key))}</span></button>`).join('');
+        const ctl = ctlOf(); const cur = ctl ? ctl.tab() : 'punch';
+        const tabs = (curMode() === 'personal' ? NAV_PERSONAL : NAV).map(([id, key, icon]) => `<button type="button" class="mi-tab" data-act="chk-tab" data-tab="${id}"${cur === id ? ' aria-current="page"' : ''}><span class="mi-ti">${icon}</span><span>${esc(T(key))}</span></button>`).join('');
         return `<nav class="mi-nav chk-nav" aria-label="${esc(T('chk_title'))}"><div class="mi-nav-in n5"><button type="button" class="mi-tab mi-umb chk-umbral" data-act="chk-umbral" aria-label="${esc(T('chk_nav_umbral_aria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('chk_nav_umbral'))}</span></button>${tabs}</div></nav>`;
     }
+
+    // ---- «Mis datos del Checador personal»: solo si hay algo guardado (aunque el servicio esté cerrado); descargar y borrar siempre se pueden ----
+    function dataCard() {
+        const c = me(); if (!c || !c.hasData) return '';
+        return `<section class="mi-card" id="mi-chk-mydata"><h2>${esc(T('chk_data_title'))}</h2><p class="mi-muted" style="margin:0">${esc(c.visible ? T('chk_data_hint') : T('chk_data_yo'))}</p>
+            <button type="button" class="mi-btn ghost block" data-act="chk-download">${esc(T('chk_dl'))}</button><button type="button" class="mi-btn danger block" data-act="chk-data-ask">${esc(T('chk_del_data'))}</button></section>`;
+    }
+    const err = (e) => { const k = `chk_e_${(e && e.code) || 'ERROR'}`; return T(k) !== k ? T(k) : H.errText(e); };
+    function modal(m) {
+        if (m.type !== 'chk-data') return '';
+        return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-chk-data-form" role="dialog" aria-modal="true"><h2>${esc(T('chk_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('chk_del_data_ask'))}</p>
+            <div class="mi-field"><label for="mi-chk-data-pin">${esc(T('chk_pin'))}</label><input id="mi-chk-data-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" required></div><p class="mi-err" id="mi-chk-data-err" role="alert" hidden></p>
+            <div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('chk_cancel'))}</button><button type="submit" class="mi-btn danger">${esc(T('chk_del_do'))}</button></div></form></div>`;
+    }
+    function focus() { const m = S.modal; if (m && m.type === 'chk-data') { const el = document.getElementById('mi-chk-data-pin'); if (el) el.focus(); } }
+    async function download() {
+        try {
+            const res = await H.rawGet(`/chkp/export?lang=${H.lang()}`);
+            if (!res.ok) { const data = await res.json().catch(() => ({})); throw { code: data.code || 'ERROR', status: res.status }; }
+            const blob = await res.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = H.lang() === 'en' ? 'my-time-clock.txt' : 'mi-checador.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+            H.toast(T('chk_dl_done'));
+        } catch (e) { if (!H.fail(e, true)) H.toast(err(e)); }
+    }
+    async function submitData() {
+        const errEl = document.getElementById('mi-chk-data-err'); errEl.hidden = true;
+        try {
+            await H.api('DELETE', '/chkp/data', { pin: document.getElementById('mi-chk-data-pin').value });
+            const inside = S.view === 'checador';
+            S.modal = null;
+            try { Object.keys(localStorage).filter((k) => k.startsWith('chk.') && k.endsWith('.personal')).forEach((k) => localStorage.removeItem(k)); } catch { /* sin acceso */ }
+            if (C.pctl) C.pctl.destroy(); C.pctl = null;
+            H.toast(T('chk_del_done'));
+            if (inside) S.view = '';
+            H.render(); H.reloadMe();
+        } catch (e) { if (H.fail(e, true)) return; errEl.textContent = err(e); errEl.hidden = false; }
+    }
+    function submit(form) { if (form.id === 'mi-chk-data-form') submitData(); }
+    function input(event) {
+        const t = event.target; if (!t || !t.id) return false;
+        if (t.id === 'mi-chk-data-pin') { t.value = t.value.replace(/\D+/g, '').slice(0, 6); return true; }
+        return false;
+    }
+
     async function click(act, el) {
         if (act === 'chk-open') { if (!C.info) await load(); open(); return; }
         if (act === 'chk-umbral') { leave(); return; }
-        if (act === 'chk-tab') { if (C.ctl) { await C.ctl.go(el.dataset.tab); H.render(); } return; }
-        if (act === 'chk-link') { const id = el.dataset.id; if (String(C.linkId) !== String(id)) { C.linkId = id; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); } }
-        // los demás chk-* (chk-in, chk-out, chk-break…) los atiende ChkMine por dentro; aquí solo existen para que el Modo ayuda los explique
+        if (act === 'chk-mode') { const mode = el.dataset.mode; if (mode !== curMode()) { C.mode = mode; H.render(); } return; }
+        if (act === 'chk-tab') { const ctl = ctlOf(); if (ctl) { await ctl.go(el.dataset.tab); H.render(); } return; }
+        if (act === 'chk-link') { const id = el.dataset.id; if (String(C.linkId) !== String(id)) { C.linkId = id; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); } return; }
+        if (act === 'chk-download') { download(); return; }
+        if (act === 'chk-data-ask') { S.modal = { type: 'chk-data' }; H.render(); }
+        // los demás chk-* (chk-in, chk-out, chk-break, chk-p-…) los atiende ChkMine por dentro; aquí solo existen para que el Modo ayuda los explique
     }
-    return { visible, owns, logo, view, nav, click, afterMe, afterRender, reset, purgeLocal, receiveCard, open, leave, icon: ICON, pendingCount: () => 0 };
+    return { visible, owns, logo, view, nav, click, afterMe, afterRender, reset, purgeLocal, receiveCard, open, leave, modal, focus, submit, input, dataCard, icon: ICON, pendingCount: () => 0 };
 };
 })();

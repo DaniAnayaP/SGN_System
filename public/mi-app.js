@@ -715,6 +715,7 @@ function umLook(svc) {
         case 'training': return { logo: trn ? trn.logo : cartLogo('#0E7490', ''), title: T('tr_title') };
         case 'tips': return { logo: tp ? tp.logo : cartLogo('#6B8E23', ''), title: T('tp_title') };
         case 'frases': return { logo: fr ? fr.logo : cartLogo('#4A5D7A', ''), title: T('fr_title') };
+        case 'checador': return { logo: chk ? chk.logo : cartLogo('#1F6F78', ''), title: T('chk_title') };
         default: return { logo: cartLogo('#4F46E5', TEAM_ICON), title: T('svcTeamTitle') }; // spaces = Plan Equipo
     }
 }
@@ -740,6 +741,8 @@ function umDefs() {
         { id: 'tips', tile: 'tips', sub: T('tp_tile_sub'), ...mk('data-act="tp-open"') }, // Consejos (2026-12-21): su prueba y su contrato como los demás; «Abrir» solo sale con acceso (lo decide el servidor)
         { id: 'training', tile: 'training', sub: T('tr_tile_sub'), ...mk('data-act="tr-open"') }, // Capacitación (2026-12-21): su prueba y su contrato, como los demás; armar planes pide el servicio, recibirlos no
     ];
+    // Checador (Daniel, 2026-12-22: «un checador personal y un checador de un empleador»): la ficha sale SOLO si el servidor tiene abierto el Checador personal (sin parpadeo: cerrado, ni se pinta); «Abrir» abre el selector Personal · De mi negocio (mi-chk.js)
+    if (chk && S.me && S.me.chkp && S.me.chkp.on) defs.push({ id: 'checador', tile: 'checador', sub: T('chk_tile_sub'), ...mk('data-act="chk-open"') });
     return defs.map((d) => ({ ...d, ...umLook(d.id) }));
 }
 function cartTiles() {
@@ -1057,8 +1060,8 @@ function privacyView() {
 }
 // Almacenamiento y datos: descargar o borrar lo que la persona guardó en Finanzas, Espacios y Facturas (las tarjetas de siempre, ahora juntas)
 function dataView() {
-    const m = S.me; const hasAny = !!((m.finance && m.finance.hasData) || (m.spaces && m.spaces.hasData) || (m.invoices && m.invoices.hasData) || (m.notes && m.notes.hasData) || (m.calendar && m.calendar.hasData) || (m.training && m.training.hasData) || (m.about && (m.about.hasData || m.about.optIn)) || (m.tips && m.tips.hasData) || (m.connect && m.connect.hasData));
-    const cards = `${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}${nt ? nt.dataCard() : ''}${cl ? cl.dataCard() : ''}${trn ? trn.dataCard() : ''}${pf ? pf.dataCard() : ''}${tp ? tp.dataCard() : ''}${fr ? fr.dataCard() : ''}${cn ? cn.dataCard() : ''}`;
+    const m = S.me; const hasAny = !!((m.finance && m.finance.hasData) || (m.spaces && m.spaces.hasData) || (m.invoices && m.invoices.hasData) || (m.notes && m.notes.hasData) || (m.calendar && m.calendar.hasData) || (m.training && m.training.hasData) || (m.about && (m.about.hasData || m.about.optIn)) || (m.tips && m.tips.hasData) || (m.connect && m.connect.hasData) || (m.chkp && m.chkp.hasData));
+    const cards = `${chk ? chk.dataCard() : ''}${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}${nt ? nt.dataCard() : ''}${cl ? cl.dataCard() : ''}${trn ? trn.dataCard() : ''}${pf ? pf.dataCard() : ''}${tp ? tp.dataCard() : ''}${fr ? fr.dataCard() : ''}${cn ? cn.dataCard() : ''}`;
     if (cards) return meScreen(cards);
     return meScreen(hasAny ? `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>` : `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('ac_dataNone'))}</p></section>`);
 }
@@ -1205,6 +1208,7 @@ function modalView() {
     if (trn && /^tr-/.test(m.type)) return trn.modal(m);
     if (tp && /^tp-/.test(m.type)) return tp.modal(m);
     if (fr && /^fr-/.test(m.type)) return fr.modal(m);
+    if (chk && /^chk-/.test(m.type)) return chk.modal(m);
     if (cn && /^conn-/.test(m.type)) return cn.modal(m);
     if (sn && /^svcnav-/.test(m.type)) return sn.modal(m);
     if (look && /^look-/.test(m.type)) return look.modal(m);
@@ -1285,6 +1289,7 @@ function render() {
     else if (S.modal && nt && /^nt-/.test(S.modal.type)) nt.focus(); // la de Notas: el nombre de la categoría o el PIN
     else if (S.modal && tp && /^tp-/.test(S.modal.type)) tp.focus(); // la de Consejos: el PIN
     else if (S.modal && fr && /^fr-/.test(S.modal.type)) fr.focus(); // la de Frases: el PIN
+    else if (S.modal && chk && /^chk-/.test(S.modal.type)) chk.focus(); // la del Checador personal: el PIN
     else if (S.modal && trn && /^tr-/.test(S.modal.type)) trn.focus(); // la de Capacitación: el nombre del plan o el PIN
     else if (S.modal && cl && /^cal-/.test(S.modal.type)) cl.focus(); // la del Calendario: el título del evento o el PIN
     else if (S.modal && cn && /^conn-/.test(S.modal.type)) cn.focus(); // la de Conecta: el primer negocio de la lista
@@ -1690,6 +1695,7 @@ root.addEventListener('submit', (event) => {
     else if (trn && /^mi-tr-/.test(event.target.id)) trn.submit(event.target);
     else if (tp && /^mi-tp-/.test(event.target.id)) tp.submit(event.target);
     else if (fr && /^mi-fr-/.test(event.target.id)) fr.submit(event.target);
+    else if (chk && /^mi-chk-/.test(event.target.id)) chk.submit(event.target);
     else if (vf && /^mi-vf-/.test(event.target.id)) vf.submit(event.target);
     else if (actv && /^mi-act-/.test(event.target.id)) actv.submit(event.target);
     else if (lk && /^mi-lk-/.test(event.target.id)) lk.submit(event.target);
@@ -1709,6 +1715,7 @@ root.addEventListener('input', (event) => {
     if (trn && trn.input(event)) return;
     if (tp && tp.input(event)) return;
     if (fr && fr.input(event)) return;
+    if (chk && chk.input(event)) return;
     if (cn && cn.input(event)) return;
     if (vf && vf.input(event)) return;
     if (actv && actv.input(event)) return;
