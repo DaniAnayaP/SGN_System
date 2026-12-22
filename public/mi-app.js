@@ -320,11 +320,13 @@ function endSession(message, opts) {
     forgetSession(opts);
     legalTicks = {}; // las casillas de «Antes de continuar» nunca pasan a otra sesión
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
+    else if (message === T('sessionEnded')) S.authMode = 'login'; // la sesión se cerró sola (o la desplazó otro aparato): «Entra otra vez» abre directo la pestaña «Entrar», no «Crear cuenta»
     store.del('session');
     if (op) op.forget(); // la apertura ya no recuerda ni el color ni el ícono de esta persona en este teléfono
     S.notice = replaced && message === T('sessionEnded') ? T('sessionReplaced') : (message || '');
+    const note = S.notice;
     render();
-    if (vf) vf.loadStatus().then(() => { if (!S.token) render(); }); // ¿«Olvidé mi PIN» con código está disponible?
+    if (vf) vf.loadStatus().then(() => { if (!S.token) { if (!S.notice) S.notice = note; render(); } }); // ¿«Olvidé mi PIN» con código está disponible? (el segundo dibujo conserva el aviso: antes lo borraba al instante y «Tu sesión se cerró…» casi no se alcanzaba a leer)
 }
 // un error que dice que la sesión ya no vale cierra la sesión de este aparato; cualquier otro se avisa
 function fail(err, quiet) {
