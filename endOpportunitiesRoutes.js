@@ -79,6 +79,8 @@ module.exports = function registerEndOpportunitiesRoutes(app, deps) {
 
     // ---- «Me interesa» ----
     app.get('/api/public/mi/opp/interests', ...read, (req, res) => res.json({ interests: opp.listInterestsOf(personId(req)).map((i) => interestBody(i)) }));
+    // gráficos de inicio (endOpportunitiesChartsRoutes.js; solo lectura, solo lo que la persona capturó)
+    require('./endOpportunitiesChartsRoutes')(app, { opp, eo, read, personId });
     app.post('/api/public/mi/opp/offers/:id/interest', ...read, interestLimiter, (req, res) => {
         const offer = opp.getOffer(idOf(req.params.id));
         if (!offer || offer.status === 'draft') return bad(res, 'NOT_FOUND', 404); // un borrador no existe para la persona: ni su número se confirma
