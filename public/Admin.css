@@ -15456,3 +15456,8 @@ body.dark-mode .dn-kind-agreement{ color: #8fd5a6; }
 .iv-pg-steps { display: grid; gap: .4rem; }
 .iv-pg-step { display: grid; grid-template-columns: minmax(10rem, 1.2fr) minmax(8rem, 2fr) auto auto auto; gap: .4rem; align-items: center; }
 @media (max-width: 40rem) { .iv-pg-step { grid-template-columns: 1fr 1fr; } .iv-pg-step input[type="text"] { grid-column: 1 / -1; } }
+/* Checador (SaaS): la tarjeta «Estado del Checador» (2026-12-22): un renglón por cosa, con ícono y palabra (no solo color) y una frase con el siguiente paso. */
+.ck-status-list{ list-style: none; margin: 0.35rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+.ck-status-list li{ display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.ck-status-lbl{ flex: 1 1 14rem; min-width: 0; font-weight: 600; }
+.ck-status-next{ margin: 0.8rem 0 0; font-weight: 600; }
