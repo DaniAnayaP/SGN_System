@@ -21,6 +21,7 @@ const PLAN = [
     { table: 'ec_inv_log', label: 'log', text: ['detail'], blind: [] },
     { table: 'ec_inv_mail_req', label: 'mail', text: ['to_email', 'reply_email'], blind: [] }, // pieza 3: el correo del comercio y el correo donde la persona recibe la factura
     { table: 'ec_inv_wa_req', label: 'wa', text: ['to_phone', 'reply_email'], blind: [] }, // pieza 6: el WhatsApp del comercio y el correo donde la persona recibe la factura (lo que va por WhatsApp de SGN)
+    { table: 'ec_inv_team_cfg', label: 'team', text: ['co_name', 'co_rfc', 'co_zip'], blind: [] }, // pieza 5: los datos de la razón social de la empresa (nombre, RFC y CP) que comparte con su equipo
     { table: 'ec_inv_csf_versions', label: 'csf', text: ['data'], blind: [{ col: 'data_idx', from: 'data', scope: 'csf', norm: csfDb.canonText }] }, // el registro de la constancia: todos sus datos (JSON) y la huella ciega de su contenido
     { table: 'ec_inv_projects', label: 'projects', text: ['name', 'note'], blind: [{ col: 'name_key', from: 'name', scope: 'project', norm: iv.merchantKey }] }, // Proyectos (2026-12-22): su nombre y su nota; la llave ciega del nombre es única por persona y empresa
     { table: 'ec_inv_trips', label: 'trips', text: ['name', 'note'], blind: [{ col: 'name_key', from: 'name', scope: 'trip', norm: iv.merchantKey }] }, // Viajes: su nombre y su nota; la llave ciega del nombre es única por proyecto
@@ -83,7 +84,7 @@ module.exports = function createEndInvoicesCrypto(db, { fc, AAD, say = (line) =>
         if (names.length) db.prepare(`UPDATE ${plan.table} SET ${names.map((n) => `${n} = ?`).join(', ')} WHERE id = ?`).run(...names.map((n) => sets[n]), r.id);
     }
     function migrateTable(plan, stats) {
-        const cols = ['id', 'person_id', ...plan.text, ...plan.blind.map((b) => b.col)];
+        const cols = ['id', ...(plan.blind.length ? ['person_id'] : []), ...plan.text, ...plan.blind.map((b) => b.col)]; // person_id solo hace falta para las llaves ciegas (la tabla de las empresas no lo tiene)
         let lastId = 0;
         for (;;) {
             const rows = db.prepare(`SELECT ${cols.join(', ')} FROM ${plan.table} WHERE id > ? ORDER BY id LIMIT ${BATCH}`).all(lastId);

@@ -6,6 +6,7 @@
 //   · Ver la pantalla = tener cualquier hoja de «Facturas para personas» (saas-invoices) en el árbol de Equipo SaaS; el administrador principal siempre. Cada acción pide SU hoja (el servidor la revisa aunque
 //     la pantalla ya la enseñe bloqueada). Ninguna ruta de un negocio ni de administración de compañía llega aquí (requireAdmin = solo el lado SaaS).
 //   · Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0 abrir o cerrar «Facturas para personas» · a1 cambiar los topes (razones sociales por persona y gastos por mes) ·
+//     pieza 5 (Facturas del equipo): a8 abrir o cerrar «Facturas del equipo» (global) ·
 //     pieza 3 (correo): a2 abrir o cerrar el correo de Mi cartera (global) · a3 abrir o cerrar el correo de Facturas (del servicio) · a4 cambiar los topes del correo.
 //   · Lo único que el equipo ve de las personas es un AGREGADO ANÓNIMO por mes (cuántas personas, razones sociales, gastos, por estado, y cuántos archivos/MB); jamás nombres, RFC, comercios, importes ni facturas.
 //   · Toda acción queda en el historial de su tabla (facturas-personas).
@@ -17,11 +18,12 @@ const waTpl = require('./endInvoicesWaTemplate');
 
 const ITEM = 'saas-invoices';
 const TABLE_KEY = 'facturas-personas';
-const LEAVES = { toggle: 'tabla::a0', limits: 'tabla::a1', mailGlobal: 'tabla::a2', mailService: 'tabla::a3', mailCaps: 'tabla::a4', waGlobal: 'tabla::a5', waService: 'tabla::a6', waCaps: 'tabla::a7' };
+const LEAVES = { toggle: 'tabla::a0', limits: 'tabla::a1', mailGlobal: 'tabla::a2', mailService: 'tabla::a3', mailCaps: 'tabla::a4', waGlobal: 'tabla::a5', waService: 'tabla::a6', waCaps: 'tabla::a7', teamGlobal: 'tabla::a8' };
 const MESSAGES = {
     INV_KEY_MISSING: 'No se puede abrir: falta la llave de cifrado (INVOICES_ENC_KEY). Ponla en el servidor y vuelve a intentar.', INV_KEY_BAD: 'No se puede abrir: la llave de cifrado (INVOICES_ENC_KEY) no sirve o no es la que cerró los datos.',
     MAIL_NOT_READY: 'No se puede abrir: todavía falta configurar el correo (proveedor, correo de soporte o revisión de los textos).', MAIL_CAPS: 'Los topes del correo deben ser números enteros dentro del rango permitido.',
     MSG_NOT_READY: 'No se puede abrir: todavía falta configurar los mensajes (proveedor de WhatsApp, correo de soporte o revisión de los textos).', MSG_CAPS: 'Los topes de WhatsApp deben ser números enteros dentro del rango permitido.',
+    TEAM_KEY: 'No se puede abrir: falta la llave de cifrado (INVOICES_ENC_KEY) o no sirve.',
     ENABLED: 'Elige si «Facturas para personas» queda abierto o cerrado.', LIMITS: 'Los topes deben ser números enteros dentro del rango permitido.', NOTHING: 'No hay nada que cambiar.', FORBIDDEN: 'No tienes permiso para hacer esto.',
 };
 
@@ -54,7 +56,9 @@ module.exports = function registerEndInvoicesAdmin(app, deps) {
             caps: { ...caps, perPersonCeil: lim.capPersonCeil, globalCeil: lim.capGlobalCeil }, counts: inv.waAggregate(), consentVersion: waTpl.CONSENT_VERSION, reminderDays: waTpl.REMINDER_DAYS, maxAttempts: lim.maxAttempts,
         };
     };
-    const full = (req) => { const agg = inv.aggregate(); return { enabled: inv.isEnabled(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), limits: limitsBody(), total: agg.total, months: agg.months, crypto: cryptoBody(), mail: mailBody(), wa: waBody() }; };
+    // pieza 5 (Facturas del equipo, al FINAL): el interruptor global y CONTEOS anónimos (empresas activas, personas invitadas y activas, viáticos compartidos, avisos del mes); nunca una empresa, una persona ni un monto
+    const teamBody = () => ({ globalOn: inv.teamGlobalOn(), counts: inv.teamAggregate(), consentVersion: inv.TEAM_CONSENT_VERSION, limits: inv.TEAM_LIMITS });
+    const full = (req) => { const agg = inv.aggregate(); return { enabled: inv.isEnabled(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), limits: limitsBody(), total: agg.total, months: agg.months, crypto: cryptoBody(), mail: mailBody(), wa: waBody(), team: teamBody() }; };
 
     app.get('/api/admin/invoices', requireAuth, requireAdmin, (req, res) => {
         if (!hasScreen(req)) return noScreen(res);
@@ -161,6 +165,20 @@ module.exports = function registerEndInvoicesAdmin(app, deps) {
         if (before.global !== after.global) logSaasChange(req, TABLE_KEY, 'mi-inv-wa', 'Facturas para personas', 'main.invFieldWaCapGlobal', String(before.global), String(after.global), 'update');
         noStore(res);
         res.json({ wa: waBody() });
+    });
+
+    // ---- pieza 5: «Facturas del equipo». UN interruptor global (apagado por omisión); además cada EMPRESA tiene que activarlo en su pantalla de Mis clientes. No se abre sin la llave de cifrado. ----
+    app.put('/api/admin/invoices/team/switch', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, 'teamGlobal')) return noLeaf(res);
+        const wanted = (req.body || {}).enabled;
+        if (typeof wanted !== 'boolean') return fail(res, 'ENABLED');
+        if (wanted && !inv.cryptoReady()) return fail(res, 'TEAM_KEY', 409);
+        const before = inv.teamGlobalOn();
+        const after = before === wanted ? before : inv.teamSetGlobal(wanted);
+        if (before !== after) logSaasChange(req, TABLE_KEY, 'mi-inv-team', 'Facturas para personas', 'main.invFieldTeamGlobal', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
+        noStore(res);
+        res.json({ team: teamBody() });
     });
 
     return { hasScreen, TABLE_KEY };

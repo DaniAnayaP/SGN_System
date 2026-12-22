@@ -110,3 +110,6 @@
 .mi-field textarea { width: 100%; box-sizing: border-box; min-height: 5rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font: inherit; resize: vertical; }
 .mi-field input[type="search"], .mi-field input[type="tel"], .mi-field input[type="text"], .mi-field select { width: 100%; box-sizing: border-box; }
 .mi-field > .mi-muted { font-size: .8rem; }
+/* «Facturas del equipo» (pieza 5, 2026-12-23): la tarjeta «Mi empresa y mi equipo» y sus recordatorios dentro de la app */
+#mi-inv-team .inv-wa-sub:first-of-type { margin-top: .2rem; padding-top: 0; border-top: 0; }
+.inv-team-nudge { display: grid; gap: .4rem; margin-bottom: .55rem; padding: .6rem .7rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-soft); }

@@ -652,6 +652,6 @@ module.exports = {
     MAX_RULES_DEFAULT, MAX_RULES_CEIL, CARD_ALIAS_MAX, REMIND_AFTER_DAYS, NO_LIMIT_DATE, SORTS, RULE_KINDS, RULE_VIA, WINDOW_SCOPES, WINDOW_MODES, ALERT_KINDS, ALERT_RANK, CARD_PAY,
     isNoLimit, readCardLast4, cardOf, readRule, readWindow, windowDeadline, pickWindow, pickRule, alertKind, readPrefs, inQuietHours,
     oneLine, chars, endOfMonth, daysBetween, todayIn, readTz, purchaseInRange, effectiveStatus, daysLeft, merchantKey, folioKey, parseRfc, regimesFor, readEntity, readExpense, readQuick, deadlineOk,
-    parseXml, readCfdi, checkCfdi, checkPdf, xmlFromText, readPdf, buildCsv, buildZip, crc32, zipName,
+    parseXml, readCfdi, checkCfdi, checkPdf, xmlFromText, readPdf, buildCsv, buildZip, crc32, zipName, CSV_WORDS,
     createZipWriter, ZIP_MAX_ENTRIES, docZipPath, DOC_KINDS, DOC_UPLOAD_KINDS, DOC_PHOTO_MAX, DOC_IMG_MAX_BYTES, DOC_BODY_MAX_BYTES, DOC_MIMES, sniffDoc, checkDoc, fileAad, docExt, docFileName, docsText,
 };

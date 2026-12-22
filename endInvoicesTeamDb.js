@@ -162,7 +162,7 @@ module.exports = function createEndInvoicesTeamDb(db, deps) {
     const VISIBLE_FROM = `FROM ec_inv_team_members m
         JOIN ec_inv_team_cfg g ON g.client_id = m.client_id AND g.enabled = 1
         JOIN ec_person_links l ON l.client_id = m.client_id AND l.customer_id = m.customer_id AND l.person_id = m.person_id
-        JOIN ec_inv_entities en ON en.id = m.entity_id AND en.person_id = m.person_id AND en.rfc_scope = 'work'
+        JOIN ec_inv_entities en ON en.id = m.entity_id AND en.person_id = m.person_id AND en.rfc_scope = 'work' AND en.archived_at IS NULL
         JOIN ec_inv_expenses e ON e.person_id = m.person_id AND e.entity_id = en.id AND e.pay_kind = 'viatic' AND e.scope = 'company' AND e.incomplete = 0
         JOIN ec_customers c ON c.id = m.customer_id
         WHERE m.state = 'active' AND m.client_id = ?`;
@@ -317,7 +317,7 @@ module.exports = function createEndInvoicesTeamDb(db, deps) {
         const one = (sql, ...args) => db.prepare(sql).get(...args).n;
         return {
             companies: one('SELECT COUNT(*) AS n FROM ec_inv_team_cfg WHERE enabled = 1'), invited: one("SELECT COUNT(*) AS n FROM ec_inv_team_members WHERE state = 'invited'"), active: one("SELECT COUNT(*) AS n FROM ec_inv_team_members WHERE state = 'active'"),
-            shared: one(`SELECT COUNT(*) AS n ${VISIBLE_FROM.replace('AND m.client_id = ?', '')}`.replace('WHERE m.state', 'WHERE m.state')), nudgesMonth: one('SELECT COUNT(*) AS n FROM ec_inv_team_nudges WHERE substr(created_at, 1, 7) = ?', new Date().toISOString().slice(0, 7)),
+            shared: one(`SELECT COUNT(*) AS n ${VISIBLE_FROM.replace(' AND m.client_id = ?', '')}`), nudgesMonth: one('SELECT COUNT(*) AS n FROM ec_inv_team_nudges WHERE substr(created_at, 1, 7) = ?', new Date().toISOString().slice(0, 7)),
         };
     }
 

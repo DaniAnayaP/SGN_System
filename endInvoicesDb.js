@@ -180,6 +180,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     let csfX = null; // el registro de la constancia (endInvoicesCsfDb.js): versiones y archivo en espera; se arma antes de devolver
     let projX = null; // PROYECTOS, VIAJES Y EMPRESAS (endInvoicesProjDb.js); igual que `extras`, se arma antes de devolver
     let bizX = null; // «Negocios» (endInvoicesBizDb.js): los lugares de compra y lo que la persona guarda de cada uno; igual que `extras`, se arma antes de devolver
+    let teamX = null; // pieza 5: Facturas del equipo (endInvoicesTeamDb.js); igual que `waX`, se arma antes de devolver
     let waX = null; // pieza 6: pedir la factura por WhatsApp (endInvoicesWaDb.js); igual que `mailX`, se arma antes de devolver
     let docsX = null; // DOCUMENTOS DE CADA GASTO (endInvoicesDocsDb.js): tickets, fotos y PDF por gasto y el medidor de espacio; igual que `extras`, se arma antes de devolver
     const E = 'ec_inv_entities';
@@ -587,6 +588,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         csfX.csfDeleteAll(personId); // el registro de constancias (versiones y archivos) y los archivos en espera
         mailX.mailDeleteAll(personId); // pieza 3: consentimientos, solicitudes por correo y su registro de envíos
         waX.waDeleteAll(personId); // pieza 6: consentimientos, solicitudes por WhatsApp y su registro de envíos
+        teamX.teamDeleteAll(personId); // pieza 5: sus membresías en el equipo de una empresa y los avisos de la empresa (apuntan a sus razones sociales y gastos, así que van antes)
         bizX.bizDeleteAll(personId); // Negocios guardados a mano
         projX.projDeleteAll(personId); // proyectos y viajes (apuntan a las razones sociales, así que van antes)
         extras.deleteAllExtras(personId); // pieza 2: avisos, reglas, plazos, preferencias e historial (las reglas apuntan a las razones sociales, así que van antes)
@@ -606,6 +608,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     mailX = require('./endInvoicesMailDb')(db, { getEntity, getExpense, act, addEvent, getTz, todayOf, pid, seal, unseal, readSetting, writeSetting });
     // PIEZA 6 (pedir la factura por WhatsApp, APAGADO por omisión y SIN proveedor): abrir WhatsApp con el mensaje listo (lo manda la persona) y, con proveedor, el envío por SGN con consentimiento (endInvoicesWaDb.js)
     waX = require('./endInvoicesWaDb')(db, { getEntity, getExpense, act, addEvent, getTz, todayOf, pid, seal, unseal, readSetting, writeSetting, savedWhatsapp: (personId, name) => bizX.bizSavedWhatsapp(personId, name), saveWhatsapp: (personId, name, digits) => bizX.bizSave(personId, { name, whatsapp: digits }) });
+    // PIEZA 5 (Facturas del equipo, APAGADO por omisión): lo que una empresa ve de los viáticos de las personas que aceptan (endInvoicesTeamDb.js); va después de proyectos/cifrado de entidades porque usa getEntity/createEntity/getFile
+    teamX = require('./endInvoicesTeamDb')(db, { getEntity, createEntity, getFile, todayOf, addLog: (personId, kind, detail) => extras.addLog(personId, kind, detail), pid, seal, unseal, readSetting, writeSetting, nowIso });
     // GRÁFICOS DE INICIO (2026-12-22, solo lectura, sin tablas): la lectura única que dibuja el inicio de Facturas vive en endInvoicesChartsDb.js
     // PROYECTOS, VIAJES Y EMPRESAS (2026-12-22): sus tablas, sus sumas y el reembolso viven en endInvoicesProjDb.js
     projX = require('./endInvoicesProjDb')(db, { iv, getEntity, selectExpense: SELECT_EXPENSE, mapExpense, nowIso, pid, seal, unseal, blind });
@@ -640,6 +644,6 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         listEvents, attachInvoice, setPdf, removePdf, removeInvoice, getFile, storageUsed, listExpenses, summary, dataCounts, allExpenses, allFiles, aggregate, deleteAll,
         cryptoState: fc.state, cryptoReady: fc.ready, cryptoStatus: crypt.status,
         createEntityWithConstancia, updateEntityWithConstancia,
-        ...extras, ...mailX, ...waX, ...csfX, ...bizX, ...chartsX, ...selfX, ...projX, ...docsX, pickEntityFor,
+        ...extras, ...mailX, ...waX, ...teamX, ...csfX, ...bizX, ...chartsX, ...selfX, ...projX, ...docsX, pickEntityFor,
     };
 };

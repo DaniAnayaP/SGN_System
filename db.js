@@ -4290,6 +4290,8 @@ const TABLE_CHANGES_SYSTEM_META = {
     'ec-adv-pedidos': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Adelantos de quincena' },
     // Mi cartera · Aprender (Daniel, 2026-12-12, pieza 3): la tabla de «Videos y guías» del negocio
     'ec-learn-videos': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Videos y guías' },
+    'ec-inv-team-members': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Facturas del equipo' },
+    'ec-inv-team-expenses': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Facturas del equipo' },
     // Mi cartera · Ofertas de mis aliados (Daniel, 2026-12-15): la tabla de «Ofertas» del negocio
     'ec-ofertas': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Ofertas' },
     // Mi cartera · Fechas especiales de mis aliados (Daniel, 2026-12-16, Pieza 4): la tabla de «Fechas especiales» del negocio
@@ -4688,6 +4690,8 @@ const TABLE_GRANT_PATHS = {
     'ec-adv-pedidos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-adelantos' },
     // Mi cartera · Aprender (Daniel, 2026-12-12, pieza 3): «Videos y guías» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
     'ec-learn-videos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-videos' },
+    'ec-inv-team-members': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-facturas-equipo' },
+    'ec-inv-team-expenses': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-facturas-equipo' },
     // Mi cartera · Ofertas de mis aliados (Daniel, 2026-12-15): «Ofertas» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
     'ec-ofertas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-ofertas' },
     // Mi cartera · Fechas especiales de mis aliados (Daniel, 2026-12-16, Pieza 4): «Fechas especiales» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.

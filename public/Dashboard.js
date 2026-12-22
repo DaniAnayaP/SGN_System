@@ -21618,6 +21618,8 @@ const TABLE_GRANT_PATHS = {
     'ec-adv-pedidos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-adelantos' },
     // Mi cartera · Aprender (Daniel, 2026-12-12, pieza 3): «Videos y guías» (hoja propia); mismo prefijo que db.js
     'ec-learn-videos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-videos' },
+    'ec-inv-team-members': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-facturas-equipo' },
+    'ec-inv-team-expenses': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-facturas-equipo' },
     // Mi cartera · Ofertas de mis aliados (Daniel, 2026-12-15): «Ofertas» (hoja propia); mismo prefijo que db.js
     'ec-ofertas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-ofertas' },
     // Mi cartera · Fechas especiales de mis aliados (Daniel, 2026-12-16, Pieza 4): «Fechas especiales» (hoja propia); mismo prefijo que db.js
@@ -21818,6 +21820,7 @@ const SCREEN_GRANT_PATHS = {
     'cat-clientes-negocio-qr': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-qr' },
     'cat-clientes-negocio-adelantos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-adelantos' },
     'cat-clientes-negocio-videos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-videos' },
+    'cat-clientes-negocio-facturas-equipo': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-facturas-equipo' },
     'cat-clientes-negocio-ofertas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-ofertas' },
     'cat-clientes-negocio-fechas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-fechas' },
     'cat-clientes-negocio-mensajes': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-mensajes' },

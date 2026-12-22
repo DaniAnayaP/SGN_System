@@ -22,7 +22,7 @@ const t = (key, params) => {
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX');
-const state = { enabled: false, can: {}, limits: {}, total: {}, months: [], crypto: null, mail: null, wa: null, loaded: false };
+const state = { enabled: false, can: {}, limits: {}, total: {}, months: [], crypto: null, mail: null, wa: null, team: null, loaded: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -72,7 +72,7 @@ const noLeafTitle = () => t('admin.invNoLeaf');
 async function load() {
     try {
         const out = await call('GET', API);
-        state.enabled = !!out.enabled; state.can = out.can || {}; state.limits = out.limits || {}; state.total = out.total || {}; state.months = out.months || []; state.crypto = out.crypto || null; state.mail = out.mail || null; state.wa = out.wa || null; state.loaded = true;
+        state.enabled = !!out.enabled; state.can = out.can || {}; state.limits = out.limits || {}; state.total = out.total || {}; state.months = out.months || []; state.crypto = out.crypto || null; state.mail = out.mail || null; state.wa = out.wa || null; state.team = out.team || null; state.loaded = true;
         showError('');
     } catch (err) {
         showError(explain(err));
@@ -366,6 +366,36 @@ async function toggleWaSwitch(which) {
         Dashboard.showToast(t(opening ? 'admin.invWaOpened' : 'admin.invWaClosedToast'), 'success');
     } catch (err) { showError(explain(err)); await load(); renderWa(); }
 }
+// ---- pieza 5: Facturas del equipo (un solo interruptor global; cada empresa lo activa en su pantalla de Mis clientes) ----
+function renderTeam() {
+    const m = state.team;
+    const set = (id, text) => { const el = $(id); if (!el) return; el.textContent = text || ''; el.hidden = !text; };
+    if (!m) { set('iv-team-counts', ''); return; }
+    const on = !!m.globalOn;
+    const badge = $('iv-team-state'); badge.textContent = t(on ? 'admin.invOpen' : 'admin.invClosed'); badge.classList.toggle('on', on);
+    const gBadge = $('iv-team-global-state'); gBadge.textContent = t(on ? 'admin.invOpen' : 'admin.invClosed'); gBadge.classList.toggle('on', on);
+    const c = m.counts || {};
+    set('iv-team-counts', t('admin.invTeamCounts', { companies: c.companies || 0, invited: c.invited || 0, active: c.active || 0, shared: c.shared || 0, nudges: c.nudgesMonth || 0 }));
+    const btn = $('iv-team-global-btn');
+    btn.textContent = t(on ? 'admin.invTeamGlobalClose' : 'admin.invTeamGlobalOpen');
+    const allowed = !!(state.can && state.can.teamGlobal);
+    btn.disabled = !allowed || (!on && !(state.crypto && state.crypto.ready));
+    btn.title = !allowed ? noLeafTitle() : (!on && !(state.crypto && state.crypto.ready) ? t('admin.invTeamNoKeyTip') : '');
+    $('iv-team-global-locked').hidden = allowed;
+}
+async function toggleTeamSwitch() {
+    const m = state.team; if (!m) return;
+    const opening = !m.globalOn;
+    const ok = await confirmBox(t(opening ? 'admin.invTeamGlobalConfirmOpenTitle' : 'admin.invTeamGlobalConfirmCloseTitle'), t(opening ? 'admin.invTeamGlobalConfirmOpenText' : 'admin.invTeamGlobalConfirmCloseText'), t(opening ? 'admin.invTeamGlobalOpen' : 'admin.invTeamGlobalClose'));
+    if (!ok) return;
+    try {
+        const out = await call('PUT', `${API}/team/switch`, { enabled: opening });
+        state.team = out.team || state.team;
+        showError('');
+        renderTeam();
+        Dashboard.showToast(t(opening ? 'admin.invTeamOpened' : 'admin.invTeamClosedToast'), 'success');
+    } catch (err) { showError(explain(err)); await load(); renderTeam(); }
+}
 function waCapsForm() {
     const cp = state.wa.caps || {};
     const modal = makeModal(`<h3>${esc(t('admin.invWaCapsFormTitle'))}</h3>
@@ -400,6 +430,7 @@ function renderAll() {
     renderCrypto();
     renderMail();
     renderWa();
+    renderTeam();
 }
 Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboard.saasTableChangesLoader(TABLE_KEY));
 
@@ -412,6 +443,7 @@ function wire() {
     $('iv-wa-global-btn').addEventListener('click', () => toggleWaSwitch('global'));
     $('iv-wa-service-btn').addEventListener('click', () => toggleWaSwitch('service'));
     $('iv-wa-caps-btn').addEventListener('click', waCapsForm);
+    $('iv-team-global-btn').addEventListener('click', toggleTeamSwitch);
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
     document.addEventListener('dashboard:language-changed', () => { renderAll(); });

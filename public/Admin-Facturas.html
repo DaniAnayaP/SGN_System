@@ -501,6 +501,23 @@
                 </div>
                 <button type="button" class="btn btn-secondary" id="iv-wa-caps-btn" data-help-key="inv_wa_caps_btn" data-i18n="admin.invWaCapsBtn" disabled>Change the WhatsApp limits</button>
             </div>
+            <div class="lg-fin" id="iv-team" data-help-key="inv_team">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invTeamTitle">Team invoices</strong>
+                    <span class="lg-fin-state" id="iv-team-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.invTeamText">A business can see how the invoices of the per diem of its team are going. Two doors: SGN opens the service here for everyone (closed the way it starts), and then each business turns it on for itself in My customers. The person always has to accept first and can leave whenever they want.</p>
+                    <p class="admin-hint" id="iv-team-counts" hidden></p>
+                </div>
+            </div>
+            <div class="lg-fin" id="iv-team-global" data-help-key="inv_team_global">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invTeamGlobalTitle">Team invoices (all businesses)</strong>
+                    <span class="lg-fin-state" id="iv-team-global-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.invTeamGlobalText">The general switch. Closed (the way it starts), no business sees anything and nobody is invited. The invoices key must be on the server to open it.</p>
+                    <p class="admin-hint" id="iv-team-global-locked" data-i18n="admin.invTeamGlobalLocked" hidden>You do not have the “Open or close Team invoices” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="iv-team-global-btn" data-help-key="inv_team_global_btn" disabled></button>
+            </div>
         </section>
     </main>
 

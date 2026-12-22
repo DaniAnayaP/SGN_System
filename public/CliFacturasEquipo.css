@@ -1,0 +1,8 @@
+/* Mis clientes › Facturas del equipo (Mi cartera, Facturas pieza 5): solo lo que Admin.css todavía no trae para esta pantalla. */
+.team-legal { max-width: 52rem; margin: 0 0 0.4rem; }
+.team-company-actions, .team-zip { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0 0; }
+.team-zip input[type="month"] { min-height: 2.3rem; padding: 0.3rem 0.5rem; border: 1px solid var(--color-border); border-radius: 0.4rem; background: var(--color-bg); color: var(--color-text-primary); font: inherit; }
+.cli-panel select, .cli-panel input[type="text"] { width: 100%; min-height: 2.3rem; }
+.admin-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.data-table-new-record-btn:disabled, .team-company-actions .btn:disabled, .team-zip .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+#team-body .admin-hint { padding: 0.35rem 0; }

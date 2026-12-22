@@ -16,7 +16,7 @@ const iv = require('./endInvoices');
 const csr = require('./endConstanciaReader'); // constancia de situación fiscal (2026-12-21): lectura local de su PDF o foto; el registro (versiones y archivo, CIFRADOS) vive en endInvoicesCsfDb.js (2026-12-22)
 
 module.exports = function registerEndInvoicesRoutes(app, deps) {
-    const { rateLimit, endPersons: persons, endInvoices: inv, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
+    const { rateLimit, endPersons: persons, endInvoices: inv, access, ecApi, getClientById, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
     const logAct = deps.logAct || (() => false); // Actividad: anota «agregaste o cambiaste una razón social» (sin su nombre ni sus datos)
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 90);                    // cada captura, edición o borrado (la cola sin internet manda de a una)
@@ -423,6 +423,10 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
 
     // ---- pieza 6: pedir la factura por WhatsApp (endInvoicesWaRoutes.js; «abrir WhatsApp con el mensaje listo» lo manda la persona; «que SGN lo mande» APAGADO y SIN proveedor: 503 MSG_OFF) ----
     require('./endInvoicesWaRoutes')(app, { inv, mid, midWrite, bad, idOf, personId, limiter });
+
+    // ---- pieza 5: «Facturas del equipo» (endInvoicesTeamRoutes.js; la EMPRESA lo activa y la persona acepta; APAGADO por omisión: 403 TEAM_OFF). La parte de la empresa vive en endInvoicesTeamBizRoutes.js ----
+    const businessName = (clientId) => { const view = ecApi && ecApi.viewOfClient ? ecApi.viewOfClient(clientId) : null; const client = getClientById ? getClientById(clientId) : null; return view ? view.name : (client ? client.company_name : ''); };
+    require('./endInvoicesTeamRoutes')(app, { inv, mid, midWrite, bad, idOf, personId, limiter, businessName });
 
     // Si al abrir un dato cifrado algo no cuadra (alterado, o cerrado con otra llave), se contesta SOLO un código, jamás el dato ni el detalle del error
     app.use('/api/public/mi/inv', (err, req, res, next) => {
