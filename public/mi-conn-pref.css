@@ -1,0 +1,95 @@
+/* «Mi cartera de servicios» · Conecta, LOTE 3 (piezas 6 y 7; Daniel, 2026-12-22): personalizar una conversación, la ficha del negocio, bloquear y reportar, tu estado y el buscador. Usa las variables --mi-* de mi-app.css (claro y oscuro) y las clases cn-* de mi-conn.css; se carga DESPUÉS de mi-conn.css.
+   El color de una conversación llega por variables en el <main> o en la fila (--cn-acc, --cn-ink y dos tintes); sin color, todo queda como siempre. */
+.cn-headbtn { display: inline-grid; place-items: center; flex: 0 0 auto; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.cn-headbtn:focus-visible, .cn-headname:focus-visible, .cp-searchbtn:focus-visible, .cp-status:focus-visible, .cp-row:focus-visible, .cp-sw:focus-visible, .cp-bgopt:focus-visible, .cp-blkhead:focus-visible, .cp-input:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.cn-head h1 { min-width: 0; }
+.cn-headname { max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.cn-chat .cn-bellbtn svg { width: 1.3rem; height: 1.3rem; }
+
+/* el color de la conversación: mis burbujas, la franja de la fila y el fondo */
+.cn-m.me .cn-b { background: var(--cn-acc, var(--mi-primary)); color: var(--cn-ink, var(--mi-ink)); }
+.cn-chat .cn-send { background: var(--cn-acc, var(--mi-primary)); color: var(--cn-ink, var(--mi-ink)); }
+.cn-row.cn-colored { box-shadow: inset 4px 0 0 var(--cn-acc); }
+.cn-chat.cn-bg-dots .cn-msgs { background-image: radial-gradient(var(--cn-t1, rgba(120, 120, 140, .26)) 1.6px, transparent 1.8px); background-size: 18px 18px; border-radius: 14px; padding: .4rem; }
+.cn-chat.cn-bg-soft .cn-msgs { background: linear-gradient(180deg, var(--cn-t2, rgba(120, 120, 140, .06)), var(--cn-t1, rgba(120, 120, 140, .18))); border-radius: 14px; padding: .4rem; }
+.cp-icos { display: inline-flex; align-items: center; gap: .3rem; justify-content: flex-end; }
+.cp-ico { display: inline-grid; place-items: center; color: var(--mi-muted); }
+.cp-ico svg { width: .95rem; height: .95rem; }
+
+/* bandeja: buscar y estado */
+.cp-tools { display: flex; gap: .5rem; align-items: stretch; flex-wrap: wrap; }
+.cp-searchbtn { flex: 1 1 12rem; display: flex; align-items: center; gap: .55rem; min-height: 2.75rem; padding: .35rem .85rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--mi-muted); font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.cp-searchbtn svg { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; }
+.cp-searchbtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-status { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; padding: .35rem .85rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-weight: 700; font-size: .88rem; cursor: pointer; max-width: 100%; }
+.cp-status span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-dot { flex: 0 0 auto; width: .7rem; height: .7rem; border-radius: 50%; background: #1F7A4D; display: inline-block; }
+.cp-status.st-work .cp-dot { background: #2A62C9; }
+.cp-status.st-meeting .cp-dot { background: #B7791F; }
+.cp-status.st-dnd .cp-dot { background: #C43A3F; }
+.cp-status.st-dnd { border-color: #C43A3F; }
+.cp-blk { display: grid; gap: .4rem; }
+.cp-blkhead { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 2.75rem; padding: .4rem .8rem; border: 1px dashed var(--mi-line); border-radius: 12px; background: transparent; color: var(--mi-muted); font: inherit; font-weight: 700; font-size: .86rem; text-align: left; cursor: pointer; }
+.cp-blkhead > span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+.cp-blkico svg { width: 1rem; height: 1rem; }
+.cp-chev { display: inline-grid; place-items: center; flex: 0 0 auto; color: var(--mi-muted); transition: transform .15s; }
+.cp-chev svg { width: 1rem; height: 1rem; }
+.cp-chev.open { transform: rotate(90deg); }
+
+/* «Esta conversación», silenciar, bloquear, tu estado */
+.cp-sheet { max-height: 92vh; overflow: auto; }
+.cp-lab { display: block; margin: .35rem 0 -.1rem; font-size: .74rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--mi-muted); }
+.cp-input { width: 100%; box-sizing: border-box; min-height: 2.75rem; padding: .55rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-card); color: var(--mi-text); font: inherit; }
+textarea.cp-input { resize: vertical; min-height: 4rem; }
+.cp-sws { display: flex; gap: .55rem; flex-wrap: wrap; }
+.cp-sw { position: relative; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 3px solid transparent; background: var(--sw); cursor: pointer; padding: 0; box-shadow: 0 0 0 1px var(--mi-line); }
+.cp-sw.on { border-color: var(--mi-card); box-shadow: 0 0 0 3px var(--mi-text); }
+.cp-sw-auto { background: var(--mi-soft); color: var(--mi-text); font: inherit; font-weight: 800; display: inline-grid; place-items: center; }
+.cp-bgs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.cp-bgopt { display: grid; gap: .3rem; justify-items: center; padding: .45rem; min-height: 3.6rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-card); color: inherit; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.cp-bgopt.on { border-color: var(--mi-primary); box-shadow: 0 0 0 2px var(--mi-primary) inset; }
+.cp-bgprev { display: block; width: 100%; height: 1.6rem; border-radius: 8px; border: 1px solid var(--mi-line); background: var(--mi-bg); }
+.cp-bgprev.cn-bg-dots { background-image: radial-gradient(rgba(120, 120, 140, .5) 1.4px, transparent 1.6px); background-size: 9px 9px; }
+.cp-bgprev.cn-bg-soft { background: linear-gradient(180deg, rgba(120, 120, 140, .06), rgba(120, 120, 140, .3)); }
+.cp-rows { display: grid; gap: 0; border: 1px solid var(--mi-line); border-radius: 12px; overflow: hidden; }
+.cp-row { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 3rem; padding: .55rem .8rem; border: 0; border-bottom: 1px solid var(--mi-line); background: var(--mi-card); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cp-row:last-child { border-bottom: 0; }
+.cp-rt { display: grid; gap: .1rem; min-width: 0; flex: 1 1 auto; }
+.cp-rt small { color: var(--mi-muted); font-size: .82rem; }
+.cp-switch { position: relative; flex: 0 0 auto; width: 2.7rem; height: 1.6rem; border-radius: 999px; background: var(--mi-line); transition: background .15s; }
+.cp-switch i { position: absolute; top: .2rem; left: .2rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); }
+.cp-switch.on { background: var(--mi-primary); }
+.cp-switch.on i { transform: translateX(1.1rem); }
+.cp-danger .cp-rt b { color: var(--mi-bad, #C43A3F); }
+.cp-dangerbtn { background: var(--mi-bad, #C43A3F); border-color: var(--mi-bad, #C43A3F); color: #fff; }
+.cp-dangerbtn:disabled { opacity: .5; }
+.cp-note { display: grid; gap: .15rem; padding: .6rem .8rem; border-radius: 12px; background: var(--mi-soft); }
+.cp-note small { color: var(--mi-muted); }
+.mi-modal .cn-chips { margin-top: .1rem; }
+
+/* la ficha del negocio */
+.cp-card { gap: .8rem; }
+.cp-hero { display: grid; justify-items: center; gap: .3rem; text-align: center; }
+.cp-hero h2 { margin: .2rem 0 0; font-size: 1.2rem; overflow-wrap: anywhere; }
+.cp-biglogo .cn-logo { width: 4.5rem; height: 4.5rem; font-size: 1.7rem; box-shadow: 0 0 0 3px var(--cn-acc, transparent); }
+.cp-infos { display: grid; gap: .6rem; }
+.cp-info { display: flex; align-items: flex-start; gap: .7rem; }
+.cp-info-i { flex: 0 0 auto; display: inline-grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: var(--mi-soft); color: var(--mi-primary); }
+.cp-info-i svg { width: 1.2rem; height: 1.2rem; }
+.cp-info .cp-rt small { white-space: normal; }
+.cp-kv { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; border-top: 1px solid var(--mi-line); }
+.cp-kv span { color: var(--mi-muted); }
+.cp-kv b { overflow-wrap: anywhere; text-align: right; }
+.cp-actions { padding: .4rem; }
+.cp-card .cn-sec { margin-bottom: -.5rem; }
+
+/* el buscador */
+.cp-searchview .cn-head { gap: .4rem; }
+.cp-q { flex: 1 1 auto; min-width: 0; border-radius: 999px; }
+.cp-sres { display: grid; gap: .7rem; }
+.cp-snip mark { background: var(--mi-soft); color: var(--mi-text); font-weight: 800; border-radius: 3px; padding: 0 .1em; }
+.cp-snip { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cp-sv-av { background: var(--mi-soft); color: var(--mi-primary); }
+.cp-sv-av.cn-gray { color: var(--mi-muted); }
+.cp-sv-av svg, .cp-sp-av svg { width: 1.3rem; height: 1.3rem; }
+.cn-row b mark { background: var(--mi-soft); color: inherit; border-radius: 3px; padding: 0 .1em; }

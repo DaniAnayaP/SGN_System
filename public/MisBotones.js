@@ -1,8 +1,10 @@
 // ---------------------------------------------------------------------------
-// «Todos mis botones» (Daniel, 2026-12-01, Configuración de Botones: «cada persona deja programado lo que siempre hace y se ahorra clics»). Parte 1: Al entrar + Salir.
-//   · Los botones se clasifican por TIPO y cada tipo dice qué se puede programar. Hoy: «Al entrar» (Departamento, Área y Centros de costo: el último que usé, uno fijo o preguntar al entrar) y «Sesión» (Salir: preguntar o salir directo).
+// «Todos mis botones» (Daniel, 2026-12-01, Configuración de Botones: «cada persona deja programado lo que siempre hace y se ahorra clics»).
+// Diseño B «Tu día en el sistema» (Daniel, 2026-12-23): los botones se ordenan por MOMENTO del día (Cuando entro, Mientras trabajo, Cuando autorizo, Cuando salgo) y a la izquierda, fijo, cuántos clics se ahorra.
+//   · Cada botón tiene su TIPO y cada tipo dice qué se puede programar: «Al entrar» (Departamento, Área y Centros de costo: el último que usé, uno fijo o preguntar al entrar), «Sesión» (Salir), «Descargar», «Crear» y «Acciones» (Autorizar).
 //   · «Solo para mí»: manda sobre lo que la empresa deja para todos (TI › Configuración Compañía). Solo salen valores a los que la persona tiene acceso (los elige con los mismos selectores de Configuración botones).
 //   · Se guarda en la cuenta (/api/me/defaults: modes), así que la sigue a cualquier navegador. Sin hoja nueva en el árbol: la abre quien ve el menú «Configuración botones».
+//   · Las pantallas favoritas y «Los que más uso» ya NO viven aquí: están en el icono Marcadores de la barra de arriba (Dashboard.js › renderBookmarksMenu). Aquí solo queda un aviso que lo dice y el borrado del conteo de filtros repetidos.
 // ---------------------------------------------------------------------------
 
 // Envuelto en una función: Dashboard.js ya declara globales como t, y chocarían con los de esta pantalla.
@@ -14,12 +16,12 @@ const t = (key, params) => {
 };
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const TYPES = [
-    { id: 'entrar', name: 'main.mbTypeEntrar', sub: 'main.mbTypeEntrarSub', rule: 'main.mbRuleEntrar' },
-    { id: 'sesion', name: 'main.mbTypeSesion', sub: 'main.mbTypeSesionSub', rule: 'main.mbRuleSesion' },
-    { id: 'descargar', name: 'main.mbTypeDescargar', sub: 'main.mbTypeDescargarSub', rule: 'main.mbRuleDescargar' },
-    { id: 'crear', name: 'main.mbTypeCrear', sub: 'main.mbTypeCrearSub', rule: 'main.mbRuleCrear' },
-    { id: 'acciones', name: 'main.mbTypeAcciones', sub: 'main.mbTypeAccionesSub', rule: 'main.mbRuleAcciones' },
+// los momentos del día, en el orden en que pasan; cada uno junta los tipos de botón que le tocan
+const MOMENTS = [
+    { id: 'entrar', name: 'main.mbMomEntrar', sub: 'main.mbMomEntrarSub', types: ['entrar'] },
+    { id: 'trabajo', name: 'main.mbMomTrabajo', sub: 'main.mbMomTrabajoSub', types: ['descargar', 'crear'] },
+    { id: 'autorizo', name: 'main.mbMomAutorizo', sub: 'main.mbMomAutorizoSub', types: ['acciones'] },
+    { id: 'salgo', name: 'main.mbMomSalgo', sub: 'main.mbMomSalgoSub', types: ['sesion'] },
 ];
 const BUTTONS = [
     { k: 'department', type: 'entrar', name: 'sidebar.department', where: 'main.mbWhereTop', label: 'main.mbLabelEntrar' },
@@ -34,19 +36,12 @@ const BUTTONS = [
 // lo que pasa hoy con cada botón mientras la persona no programe nada
 const DEFAULT_MODE = { download: 'ask', createHr: 'empty', createSupport: 'screen', authorize: 'never' };
 // locks / rules: lo que la compañía configuró para esta persona (TI › Configuración de botones, Detalle 4; ya resuelto por el servidor): candados, nombre y orden propios. El aviso «tu compañía cambió…» sale al entrar (Dashboard.js) y no aquí.
-const state = { tab: 'botones', type: 'entrar', defaults: null, modes: {}, labels: {}, saving: false, views: null, max: 12, renaming: null, recurring: null, locks: [], rules: {} };
-const VIEWS_API = '/api/me/favorite-views';
+const state = { defaults: null, modes: {}, labels: {}, saving: false, locks: [], rules: {} };
 const USAGE_API = '/api/me/filter-usage';
-const TABS = ['botones', 'vistas', 'recurrentes'];
-const tabFromHash = () => { const h = location.hash.replace('#', ''); return TABS.includes(h) ? h : 'botones'; };
 
 async function load() {
     try {
-        const [defRes, viewsRes, recRes] = await Promise.all([
-            fetch('/api/me/defaults', { credentials: 'include', cache: 'no-store' }),
-            fetch(VIEWS_API, { credentials: 'include', cache: 'no-store' }),
-            fetch(`${USAGE_API}/recurring`, { credentials: 'include', cache: 'no-store' }),
-        ]);
+        const defRes = await fetch('/api/me/defaults', { credentials: 'include', cache: 'no-store' });
         if (!defRes.ok) throw new Error(`defaults ${defRes.status}`);
         const body = await defRes.json();
         state.defaults = body.defaults || {};
@@ -55,8 +50,6 @@ async function load() {
         state.rules = body.rules || {};
         Dashboard.cacheButtonModes(state.modes, body.userId, state.locks); // lo leído aquí también deja al día lo que recuerda este navegador
         state.labels = Dashboard.describeEntryDefaults(state.defaults);
-        if (viewsRes.ok) { const v = await viewsRes.json(); state.views = v.views || []; state.max = v.max || 12; } else if (!state.views) state.views = [];
-        if (recRes.ok) state.recurring = (await recRes.json()).recurring || []; else if (!state.recurring) state.recurring = [];
     } catch (err) {
         console.error('Todos mis botones: no se pudo leer', err);
         state.defaults = null;
@@ -77,6 +70,7 @@ function buttonsOfType(typeId) {
     const pos = (b) => { const o = (state.rules[b.k] || {}).order; return Number.isInteger(o) ? o : 1000 + list.indexOf(b); };
     return list.slice().sort((a, b) => pos(a) - pos(b));
 }
+const buttonsOfMoment = (moment) => moment.types.flatMap(buttonsOfType);
 function modeOf(k) {
     if (state.modes[k]) return state.modes[k];
     if (k === 'logout') return Dashboard.getLogoutMode();
@@ -90,17 +84,20 @@ const optionKey = (k, mode) => (k === 'download' && mode === 'ask' ? 'main.mbOpt
     : (k === 'createHr' || k === 'createSupport') && mode === 'empty' ? 'main.mbOptEmptyForm'
     : { last: 'main.mbOptLast', fixed: 'main.mbOptFixed', ask: 'main.mbOptAsk', confirm: 'main.mbOptConfirm', direct: 'main.mbOptDirect', xlsx: 'main.mbOptXlsx', csv: 'main.mbOptCsv', pdf: 'main.mbOptPdf', mine: 'main.mbOptMySite', screen: 'main.mbOptScreenHere', never: 'main.mbOptNever', always: 'main.mbOptAlways' }[mode]);
 // cuántos clics se ahorra con lo que programó (estimado): cada botón de «Al entrar» fijo evita elegirlo (2 clics), Salir directo evita la confirmación (1), Descargar con formato por omisión evita el menú y el cuadro (2)
-// y «Mi sitio ya puesto» evita elegir el sitio y el centro (2)
-function clicksSaved() {
-    let n = 0;
-    BUTTONS.forEach((b) => {
-        const mode = modeOf(b.k);
-        if (b.type === 'entrar' && mode === 'fixed' && hasFixed(b.k)) n += 2;
-        if (b.k === 'logout' && mode === 'direct') n += 1;
-        if (b.k === 'download' && mode !== 'ask') n += 2;
-        if (b.k === 'createHr' && mode === 'mine') n += 2;
-    });
-    return n;
+// y «Mi sitio ya puesto» evita elegir el sitio y el centro (2). MAX_CLICKS = lo más que ese botón puede ahorrar (para la barrita «n de max» de cada momento).
+const MAX_CLICKS = { department: 2, area: 2, costCenters: 2, logout: 1, download: 2, createHr: 2 };
+function clicksOf(b) {
+    const mode = modeOf(b.k);
+    if (b.type === 'entrar' && mode === 'fixed' && hasFixed(b.k)) return 2;
+    if (b.k === 'logout' && mode === 'direct') return 1;
+    if (b.k === 'download' && mode !== 'ask') return 2;
+    if (b.k === 'createHr' && mode === 'mine') return 2;
+    return 0;
+}
+const clicksSaved = () => BUTTONS.reduce((n, b) => n + clicksOf(b), 0);
+function momentSaved(moment) {
+    const list = buttonsOfMoment(moment);
+    return { n: list.reduce((a, b) => a + clicksOf(b), 0), max: list.reduce((a, b) => a + (MAX_CLICKS[b.k] || 0), 0) };
 }
 function rowHtml(b) {
     const mode = modeOf(b.k);
@@ -115,157 +112,35 @@ function rowHtml(b) {
     const lock = locked ? `<span class="mb-lock" title="${esc(t('main.cbrMbLockedTitle'))}" data-help-key="mbCandado"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true" focusable="false"><rect x="2" y="5.5" width="8" height="5.5" rx="1.2"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg> ${esc(t('main.cbrMbLocked'))}</span>` : '';
     return `<div class="mb-row${locked ? ' mb-row-locked' : ''}"><div class="mb-nm"><b>${esc(nameOfButton(b))}</b><small>${esc(t(b.where))}</small></div><div class="mb-ctl"><span class="mb-lb">${esc(t(b.label))}</span>${select}${fixed}${lock}</div></div>`;
 }
-// las pestañas de la pantalla: Todos mis botones y Vistas favoritas (con cuántas lleva)
-function tabsHtml() {
-    const count = (n) => (n ? `<span class="mn-tab-n">${n}</span>` : '');
-    const tabs = [['botones', esc(t('main.mbTabButtons'))], ['vistas', `${esc(t('main.mbTabViews'))}${count((state.views || []).length)}`], ['recurrentes', `${esc(t('main.mbTabRecurring'))}${count((state.recurring || []).length)}`]];
-    return `<div class="mn-tabs mb-tabs" role="tablist" data-help-key="mbTabs">${tabs.map(([id, label]) => `<button type="button" class="mn-tab" role="tab" data-mb-tab="${id}" aria-selected="${id === state.tab}">${label}</button>`).join('')}</div>`;
-}
-// ---- Recurrentes: los filtros que repite en cada pantalla (últimos 30 días); el sistema los cuenta solo -----------------------------------------------------------------------------------------------------------
-function recurringHtml() {
-    const list = state.recurring || [];
-    const max = Math.max(1, ...list.map((r) => r.count));
-    const groups = [];
-    list.forEach((r) => { const label = r.screenLabel || r.href; let g = groups.find((x) => x.label === label); if (!g) { g = { label, items: [] }; groups.push(g); } g.items.push(r); });
-    const rows = groups.map((g) => `<div class="mb-group">${esc(g.label)}</div>${g.items.map((r) => {
-        const idx = list.indexOf(r);
-        const summary = (r.filter && r.filter.meta && r.filter.meta.summary) || '';
-        return `<div class="mb-view mb-rec" data-rec-idx="${idx}"><div class="mb-view-nm"><b>${esc(t('main.recRepeated'))}</b><small>${esc(summary)}</small></div>
-            <div class="mb-rec-bar" aria-hidden="true"><i style="width:${Math.round((r.count / max) * 100)}%"></i></div><span class="mb-rec-n">${esc(t('main.recTimes', { n: r.count }))}</span>
-            <div class="mb-view-acts"><button type="button" class="btn btn-secondary mb-mini" data-rec-open="${idx}">${esc(t('main.favOpen'))}</button><button type="button" class="btn btn-secondary mb-mini" data-rec-pin="${idx}">${esc(t('main.recPin'))}</button><button type="button" class="btn btn-secondary mb-mini" data-rec-hide="${idx}">${esc(t('main.recHide'))}</button></div></div>`;
-    }).join('')}`).join('');
-    return `<div class="mb-box mb-views" data-help-key="mbRecurrentes"><p class="mb-rule">${t('main.recRule', { n: 3 })}</p>
-        ${list.length ? rows : `<p class="mb-empty">${esc(t('main.recEmpty'))}</p>`}
-        <p class="mb-save"><button type="button" class="btn btn-secondary mb-mini" data-rec-clear="1" data-help-key="recClear">${esc(t('main.recClear'))}</button></p></div>`;
-}
-async function recCall(method, path, body) {
-    try {
-        const res = await fetch(`${USAGE_API}${path}`, { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
-        if (!res.ok) throw new Error(`usage ${res.status}`);
-        state.recurring = (await res.json()).recurring || [];
-        return true;
-    } catch (err) {
-        console.error('Recurrentes: no se pudo guardar', err);
-        Dashboard.showToast(t('main.mbSaveError'), 'error');
-        return false;
-    }
-}
-async function recClick(event) {
-    const idxOf = (attr) => { const el = event.target.closest(`[${attr}]`); return el ? Number(el.getAttribute(attr)) : null; };
-    const item = (i) => (state.recurring || [])[i];
-    let i;
-    if ((i = idxOf('data-rec-open')) !== null) {
-        const r = item(i);
-        if (r) Dashboard.openFavoriteView({ id: `rec-${i}`, name: (r.filter.meta && r.filter.meta.summary) || '', href: r.href, tableKey: r.tableKey, screenLabel: r.screenLabel, filter: r.filter, layout: null, context: null });
-        return;
-    }
-    if ((i = idxOf('data-rec-pin')) !== null) {
-        const r = item(i);
-        if (!r) return;
-        const summary = (r.filter.meta && r.filter.meta.summary) || r.screenLabel || '';
-        const res = await fetch(VIEWS_API, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: summary.slice(0, 80) || t('main.favNamePlaceholder'), href: r.href, tableKey: r.tableKey, screenLabel: r.screenLabel, filter: r.filter, layout: null, context: null }) });
-        if (res.status === 409) { Dashboard.showToast(t('main.favMax'), 'warning'); return; }
-        if (!res.ok) { Dashboard.showToast(t('main.mbSaveError'), 'error'); return; }
-        const body = await res.json();
-        state.views = body.views || [];
-        Dashboard.setFavoriteViews(state.views); // la barra «Mis vistas» se pone al día
-        Dashboard.showToast(t('main.recPinned', { name: body.view.name }), 'success');
-        await load(); // el que se fijó deja de ser sugerencia
-        return;
-    }
-    if ((i = idxOf('data-rec-hide')) !== null) {
-        const r = item(i);
-        if (r && await recCall('POST', '/hide', { href: r.href, tableKey: r.tableKey, sig: r.sig })) { Dashboard.showToast(t('main.recHidden'), 'info'); render(); }
-        return;
-    }
-    if (event.target.closest('[data-rec-clear]')) {
-        if (await Dashboard.confirm(t('main.recClearConfirm')) && await recCall('DELETE', '')) { Dashboard.showToast(t('main.recCleared'), 'info'); render(); }
-    }
-}
-// ---- Vistas favoritas: cada una es UNA PANTALLA con sus filtros (y su acomodo / centro de costos si los guardó) ----------------------------------------------------------------------------------------------
-function viewRowHtml(view, i, total) {
-    const summary = [view.filter && view.filter.meta && view.filter.meta.summary, view.filter && view.filter.meta && view.filter.meta.layoutName ? t('main.favNoteLayout', { name: view.filter.meta.layoutName }) : '', view.filter && view.filter.meta && view.filter.meta.ccLabel ? t('main.favNoteContext', { name: view.filter.meta.ccLabel }) : ''].filter(Boolean).join(' · ');
-    const renaming = state.renaming === view.id;
-    const title = renaming
-        ? `<input class="so-fld mb-rename" type="text" maxlength="80" value="${esc(view.name)}" data-mb-rename-input="${view.id}" aria-label="${esc(t('main.favName'))}">`
-        : `<b>${esc(view.screenLabel ? `${view.screenLabel} · ${view.name}` : view.name)}</b>`;
-    const btn = (attr, label, extra = '') => `<button type="button" class="btn btn-secondary mb-mini" ${attr}="${view.id}"${extra}>${esc(label)}</button>`;
-    return `<div class="mb-view${view.onBar ? '' : ' off'}" data-view-id="${view.id}">
-        <div class="mb-view-nm">${title}<small>${esc(summary || t('main.favNoFilters'))}</small><small>${esc(t(view.onBar ? 'main.favOnBar' : 'main.favOffBar'))}</small></div>
-        <div class="mb-view-acts">${renaming ? btn('data-mb-rename-ok', t('admin.save')) + btn('data-mb-rename-cancel', t('admin.cancel')) : `${btn('data-mb-open', t('main.favOpen'))}${btn('data-mb-up', '↑', i === 0 ? ' disabled' : '')}${btn('data-mb-down', '↓', i === total - 1 ? ' disabled' : '')}${btn('data-mb-bar', t(view.onBar ? 'main.favRemoveBar' : 'main.favPutBar'))}${btn('data-mb-rename', t('main.favRename'))}${btn('data-mb-del', t('admin.delete'))}`}</div></div>`;
-}
-function viewsHtml() {
-    const list = state.views || [];
-    return `<div class="mb-box mb-views" data-help-key="mbVistas"><p class="mb-rule">${t('main.favRule', { max: state.max })}</p>
-        ${list.length ? list.map((v, i) => viewRowHtml(v, i, list.length)).join('') : `<p class="mb-empty">${esc(t('main.favEmpty'))}</p>`}
-        <p class="mb-save">${esc(t('main.favHowTo'))}</p></div>`;
-}
-async function viewsCall(method, path, body) {
-    try {
-        const res = await fetch(`${VIEWS_API}${path}`, { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
-        if (!res.ok) throw new Error(`views ${res.status}`);
-        const data = await res.json();
-        state.views = data.views || [];
-        Dashboard.setFavoriteViews(state.views); // la barra «Mis vistas» se pone al día
-    } catch (err) {
-        console.error('Vistas favoritas: no se pudo guardar', err);
-        Dashboard.showToast(t('main.mbSaveError'), 'error');
-    }
-    render();
-}
-async function viewsClick(event) {
-    const get = (attr) => { const el = event.target.closest(`[${attr}]`); return el ? Number(el.getAttribute(attr)) : null; };
-    const view = (id) => (state.views || []).find((v) => v.id === id);
-    let id;
-    if ((id = get('data-mb-open')) !== null) { if (view(id)) Dashboard.openFavoriteView(view(id)); return; }
-    if ((id = get('data-mb-bar')) !== null) { const v = view(id); if (v) await viewsCall('PUT', `/${id}`, { onBar: !v.onBar }); return; }
-    if ((id = get('data-mb-up')) !== null || (id = get('data-mb-down')) !== null) {
-        const up = event.target.closest('[data-mb-up]') !== null;
-        const ids = state.views.map((v) => v.id);
-        const i = ids.indexOf(id);
-        const j = up ? i - 1 : i + 1;
-        if (i < 0 || j < 0 || j >= ids.length) return;
-        [ids[i], ids[j]] = [ids[j], ids[i]];
-        await viewsCall('PUT', '/order', { order: ids });
-        return;
-    }
-    if ((id = get('data-mb-rename')) !== null) { state.renaming = id; render(); const input = document.querySelector('[data-mb-rename-input]'); if (input) { input.focus(); input.select(); } return; }
-    if ((id = get('data-mb-rename-cancel')) !== null) { state.renaming = null; render(); return; }
-    if ((id = get('data-mb-rename-ok')) !== null) { await saveRename(id); return; }
-    if ((id = get('data-mb-del')) !== null) {
-        const v = view(id);
-        if (v && await Dashboard.confirm(t('main.favDeleteConfirm', { name: v.name }))) await viewsCall('DELETE', `/${id}`);
-    }
-}
-async function saveRename(id) {
-    const input = document.querySelector(`[data-mb-rename-input="${id}"]`);
-    const name = input ? input.value.trim() : '';
-    if (!name) { Dashboard.showToast(t('main.favNameRequired'), 'warning'); return; }
-    state.renaming = null;
-    await viewsCall('PUT', `/${id}`, { name });
-}
+// El icono Marcadores de la barra de arriba, ¿lo puede ver esta persona? (Si su hoja no lo da, el aviso de abajo no se muestra.)
+const bookmarksIconVisible = () => { const menu = document.getElementById('bookmarks-menu'); return !!menu && !menu.classList.contains('top-bar-btn-hidden'); };
 
 function render() {
     const root = $('mb-root');
     if (!state.defaults) { root.innerHTML = `<section class="sc-card"><p>${esc(t('main.mbLoadError'))}</p></section>`; return; }
-    if (state.tab === 'vistas' || state.tab === 'recurrentes') {
-        root.innerHTML = `<section class="mb-top" data-help-key="mbPantalla"><div class="mb-head"><h2>${esc(t('main.mbTitle'))}</h2><p class="admin-hint">${esc(t('main.mbHint'))}</p></div>${tabsHtml()}${state.tab === 'vistas' ? viewsHtml() : recurringHtml()}</section>`;
-        return;
-    }
-    const type = TYPES.find((x) => x.id === state.type) || TYPES[0];
-    const count = (id) => BUTTONS.filter((b) => b.type === id).length;
     const n = clicksSaved();
+    const day = MOMENTS.map((m) => `<li class="mb-moment" data-help-key="mbMomento"><h3>${esc(t(m.name))}</h3><p class="mb-moment-sub">${esc(t(m.sub))}</p><div class="mb-box">${buttonsOfMoment(m).map(rowHtml).join('')}</div></li>`).join('');
+    const mini = MOMENTS.map((m) => {
+        const s = momentSaved(m);
+        return `<div class="mb-mini"><span><b>${esc(t(m.name))}</b><em>${s.max ? esc(t('main.mbGainOf', { n: s.n, max: s.max })) : esc(t('main.mbGainNone'))}</em></span><i aria-hidden="true"><s style="width:${s.max ? Math.round((s.n / s.max) * 100) : 0}%"></s></i></div>`;
+    }).join('');
+    const company = Dashboard.isClientAdmin ? `<a class="mb-company" href="OpTIConfigBotones.html" data-help-key="mbEmpresa">${esc(t('main.mbCompanyValues'))}</a>` : '';
+    const pointer = bookmarksIconVisible()
+        ? `<div class="mb-pointer" data-help-key="mbPuntero"><span><i class="bx bx-bookmarks" aria-hidden="true"></i><span>${t('main.mbPointer')}</span></span><button type="button" class="btn btn-secondary mb-mini-btn" data-mb-open-marks="1">${esc(t('main.mbPointerBtn'))}</button></div>`
+        : '';
     root.innerHTML = `<section class="mb-top" data-help-key="mbPantalla">
-        <div class="mb-head"><h2>${esc(t('main.mbTitle'))}</h2><p class="admin-hint">${esc(t('main.mbHint'))}</p>
-            <p class="admin-hint mb-scope"><b>${esc(t('main.mbScope'))}</b> ${esc(t('main.mbScopeMine'))}${Dashboard.isClientAdmin ? ` · ${esc(t('main.mbScopeAll'))}` : ''}</p></div>
-        ${tabsHtml()}
-        <div class="mb-wrap">
-            <div class="mb-types" role="group" aria-label="${esc(t('main.mbTypes'))}" data-help-key="mbTipos">${TYPES.map((x) => `<button type="button" class="mb-ty" data-mb-type="${x.id}" aria-pressed="${x.id === state.type}"><b>${esc(t(x.name))}<span class="mb-n">${count(x.id)}</span></b><small>${esc(t(x.sub))}</small></button>`).join('')}</div>
-            <div class="mb-box"><p class="mb-rule">${t(type.rule)}</p>
-                ${buttonsOfType(type.id).map(rowHtml).join('')}
-                <p class="mb-save" data-help-key="mbClics">${esc(n ? t('main.mbSaved', { n }) : t('main.mbSavedNone'))} <span>${esc(t('main.mbEstimate'))}</span></p>
-            </div>
-        </div></section>`;
+        <div class="mb-head"><h2>${esc(t('main.mbDayTitle'))}</h2><p class="admin-hint">${esc(t('main.mbHint'))}</p></div>
+        <div class="mb-bgrid">
+            <aside class="mb-side">
+                <div class="mb-gain" aria-live="polite" data-help-key="mbClics"><span>${esc(t('main.mbGainYouSave'))}</span><b>≈ ${n} ${esc(t(n === 1 ? 'main.mbClickOne' : 'main.mbClickMany'))}</b><span>${esc(t('main.mbGainPerDay'))}</span><small>${esc(t('main.mbEstimate'))}</small></div>
+                <div class="mb-minis" data-help-key="mbBarritas">${mini}</div>
+                <div class="mb-scope" data-help-key="mbAplica"><span class="mb-scope-lb">${esc(t('main.mbScopeTitle'))}</span><span class="mb-scope-pill">${esc(t('main.mbScopeMineShort'))}</span><small>${esc(t('main.mbScopeMineNote'))}</small>${company}</div>
+            </aside>
+            <ol class="mb-day">${day}</ol>
+        </div>
+        ${pointer}
+        <p class="mb-filters" data-help-key="mbFiltros"><span>${esc(t('main.mbFiltersNote'))}</span> <button type="button" class="btn btn-secondary mb-mini-btn" data-mb-clear-filters="1">${esc(t('main.mbFiltersClear'))}</button></p>
+    </section>`;
 }
 async function put(modes) {
     state.saving = true;
@@ -299,41 +174,43 @@ async function setMode(k, mode) {
     if (mode === 'fixed' && k !== 'logout' && !hasFixed(k)) { render(); Dashboard.openDefaultPickerModal(k); return; }
     await put({ [k]: mode });
 }
+// «Borrar el conteo de filtros»: el sistema cuenta, solo para ella, los filtros que repite en cada pantalla (para sugerir «★ Guardar como favorito»); aquí lo borra
+async function clearFilterUsage() {
+    if (!(await Dashboard.confirm(t('main.recClearConfirm')))) return;
+    try {
+        const res = await fetch(USAGE_API, { method: 'DELETE', credentials: 'include' });
+        if (!res.ok) throw new Error(`usage ${res.status}`);
+        Dashboard.showToast(t('main.recCleared'), 'info');
+    } catch (err) {
+        console.error('Filtros repetidos: no se pudo borrar', err);
+        Dashboard.showToast(t('main.mbSaveError'), 'error');
+    }
+}
 $('mb-root').addEventListener('change', (event) => {
     const sel = event.target.closest('[data-mb]');
     if (sel) setMode(sel.dataset.mb, sel.value);
 });
-$('mb-root').addEventListener('keydown', (event) => {
-    const input = event.target.closest('[data-mb-rename-input]');
-    if (!input) return;
-    if (event.key === 'Enter') { event.preventDefault(); saveRename(Number(input.dataset.mbRenameInput)); } else if (event.key === 'Escape') { state.renaming = null; render(); }
-});
-function setTab(tab) {
-    state.tab = TABS.includes(tab) ? tab : 'botones';
-    state.renaming = null;
-    const wanted = state.tab === 'botones' ? '' : `#${state.tab}`;
-    if (location.hash !== wanted) history.replaceState(null, '', wanted || location.pathname + location.search);
-    render();
-}
-window.addEventListener('hashchange', () => setTab(tabFromHash()));
 $('mb-root').addEventListener('click', (event) => {
-    const tabBtn = event.target.closest('[data-mb-tab]');
-    if (tabBtn) { setTab(tabBtn.dataset.mbTab); return; }
-    if (state.tab === 'vistas') { viewsClick(event); return; }
-    if (state.tab === 'recurrentes') { recClick(event); return; }
-    const type = event.target.closest('[data-mb-type]');
-    if (type) { state.type = type.dataset.mbType; render(); return; }
     const pick = event.target.closest('[data-mb-pick]');
-    if (pick && !isLocked(pick.dataset.mbPick)) Dashboard.openDefaultPickerModal(pick.dataset.mbPick);
+    if (pick && !isLocked(pick.dataset.mbPick)) { Dashboard.openDefaultPickerModal(pick.dataset.mbPick); return; }
+    // «Abrir Marcadores»: sube y abre el icono de la barra de arriba, para que la persona lo vea donde está
+    if (event.target.closest('[data-mb-open-marks]')) {
+        $('page-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(() => document.getElementById('bookmarks-btn')?.click(), 0); // después de este clic: si no, el clic de ahora cerraría lo que se acaba de abrir
+        return;
+    }
+    if (event.target.closest('[data-mb-clear-filters]')) clearFilterUsage();
 });
 // el valor fijo se guardó (desde el selector de aquí o desde Configuración botones): se vuelve a leer
 document.addEventListener('sgn:defaults-saved', () => { load(); });
+// cambió el idioma: se vuelve a dibujar con los textos nuevos
+document.addEventListener('dashboard:language-changed', () => { if (state.defaults) render(); });
 
 (async function init() {
     try {
         const role = await Dashboard.initDashboard({ activePage: document.body.dataset.activePage });
         if (!role) return;
-        state.tab = tabFromHash();
         await load();
     } catch (err) {
         console.error('Todos mis botones failed to initialize:', err);

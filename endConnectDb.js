@@ -7,6 +7,7 @@
 //   ec_conn_messages   cada mensaje, con su lado ('person' o 'biz'), el nombre de pila de quien contestó por el negocio y el TEXTO CIFRADO (AES-256-GCM, llave CONNECT_ENC_KEY, fieldCrypto.js: AAD = tabla|columna|id).
 //                      Sin llave buena NO se lee ni se escribe nada en claro (falla cerrado). El texto nunca va a bitácoras ni al historial.
 //
+//   ec_conn_chat_prefs / ec_conn_blocks / ec_conn_status / ec_conn_reports (piezas 6 y 7, lote 3): apodo (cifrado), color, fondo, fijar y silenciar POR CONVERSACIÓN; negocios bloqueados y sus reportes para el equipo de Umbral; tu estado y «No molestar».
 //   ec_conn_announcements / ec_conn_ann_recipients (pieza 2): los comunicados con «Enterado» (título y texto cifrados) y quién los recibió y dio «Enterado»; ec_conn_prefs (pieza 3): cuánto dice el aviso del celular de cada conversación.
 //
 // Son CAPTURAS de las personas: se van con ellas (ON DELETE CASCADE) y con el Reinicio del Sistema. Un negocio que quita el vínculo con la persona deja la conversación oculta para los dos lados (no se borra): si se vuelven a ligar, reaparece.
@@ -73,6 +74,49 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
             notify_level TEXT NOT NULL DEFAULT '',
             updated_at   TEXT NOT NULL,
             PRIMARY KEY (person_id, client_id)
+        );
+        -- Piezas 6 y 7 (lote 3): lo que SOLO ve la persona. Apodo CIFRADO; color/fondo de una lista corta; fijar; silenciar hasta una hora. kind = 'biz' (ref_id = client_id) o 'space' (ref_id = id del espacio).
+        CREATE TABLE IF NOT EXISTS ec_conn_chat_prefs (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            kind       TEXT NOT NULL CHECK (kind IN ('biz', 'space')),
+            ref_id     INTEGER NOT NULL,
+            nick       TEXT NOT NULL DEFAULT '',
+            color      TEXT NOT NULL DEFAULT '',
+            bg         TEXT NOT NULL DEFAULT '',
+            pinned     INTEGER NOT NULL DEFAULT 0,
+            mute_until TEXT NOT NULL DEFAULT '',
+            updated_at TEXT NOT NULL,
+            UNIQUE(person_id, kind, ref_id)
+        );
+        -- Negocios que la persona bloqueó: no recibe sus mensajes, avisos ni comunicados (y ellos no le escriben).
+        CREATE TABLE IF NOT EXISTS ec_conn_blocks (
+            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            client_id  INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (person_id, client_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_conn_blocks_client ON ec_conn_blocks(client_id);
+        -- Reportes al equipo de Umbral (al «Bloquear y reportar»). El equipo NUNCA ve quién reportó; si la persona borra su cuenta, sus reportes se borran con ella («Borrar mis datos» borra TODO lo suyo).
+        CREATE TABLE IF NOT EXISTS ec_conn_reports (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id     INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            client_id     INTEGER REFERENCES clients(id) ON DELETE SET NULL,
+            business_name TEXT NOT NULL DEFAULT '',
+            reason        TEXT NOT NULL,
+            note          TEXT NOT NULL DEFAULT '',
+            created_at    TEXT NOT NULL,
+            handled_at    TEXT NOT NULL DEFAULT '',
+            handled_by    TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_conn_reports_at ON ec_conn_reports(created_at);
+        -- Tu estado (Disponible, En el trabajo, En una junta, No molestar) y quién lo ve. Un negocio nunca lo ve.
+        CREATE TABLE IF NOT EXISTS ec_conn_status (
+            person_id  INTEGER PRIMARY KEY REFERENCES ec_persons(id) ON DELETE CASCADE,
+            state      TEXT NOT NULL DEFAULT 'available',
+            until      TEXT NOT NULL DEFAULT '',
+            visible_to TEXT NOT NULL DEFAULT 'people',
+            updated_at TEXT NOT NULL
         );
     `);
 
@@ -151,18 +195,20 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
     // La bandeja de la PERSONA: sus conversaciones con negocios a los que SIGUE ligada, la más reciente primero. Sin texto completo: solo la vista previa del último mensaje.
     function inboxOfPerson(personId) {
         const rows = db.prepare(`SELECT t.* FROM ec_conn_threads t JOIN ec_person_links l ON l.person_id = t.person_id AND l.client_id = t.client_id
-            WHERE t.person_id = ? ORDER BY t.last_at DESC, t.id DESC LIMIT 200`).all(Number(personId) || 0).map(mapThread);
+            WHERE t.person_id = ? AND NOT EXISTS (SELECT 1 FROM ec_conn_blocks b WHERE b.person_id = t.person_id AND b.client_id = t.client_id) ORDER BY t.last_at DESC, t.id DESC LIMIT 200`).all(Number(personId) || 0).map(mapThread);
         return rows.map((t) => { const last = lastMessageOf(t.id); return { thread: t, unread: unreadOf(t, 'person'), last: last ? { side: last.side, text: cn.preview(last.text), at: last.at } : null }; });
     }
-    const unreadForPerson = (personId) => db.prepare(`SELECT t.* FROM ec_conn_threads t JOIN ec_person_links l ON l.person_id = t.person_id AND l.client_id = t.client_id WHERE t.person_id = ?`).all(Number(personId) || 0)
-        .map(mapThread).reduce((sum, t) => sum + unreadOf(t, 'person'), 0);
+    // Lo que cuenta el icono de Conecta: sin lo de negocios bloqueados ni de conversaciones silenciadas (cada una sigue mostrando sus propios «sin leer» en la bandeja)
+    const unreadForPerson = (personId) => db.prepare(`SELECT t.* FROM ec_conn_threads t JOIN ec_person_links l ON l.person_id = t.person_id AND l.client_id = t.client_id WHERE t.person_id = ?
+        AND NOT EXISTS (SELECT 1 FROM ec_conn_blocks b WHERE b.person_id = t.person_id AND b.client_id = t.client_id)`).all(Number(personId) || 0)
+        .map(mapThread).filter((t) => !mutedNow(personId, 'biz', t.clientId)).reduce((sum, t) => sum + unreadOf(t, 'person'), 0);
 
     // La bandeja del NEGOCIO: las conversaciones de sus clientes AÚN ligados, la más reciente primero (nombre y celular tapado de la persona, los que el negocio ya conoce)
     function inboxOfBusiness(clientId) {
         const rows = db.prepare(`SELECT t.*, c.name AS customer_name, c.phone AS customer_phone FROM ec_conn_threads t
             JOIN ec_person_links l ON l.person_id = t.person_id AND l.client_id = t.client_id JOIN ec_customers c ON c.id = t.customer_id AND c.client_id = t.client_id
             WHERE t.client_id = ? ORDER BY t.last_at DESC, t.id DESC LIMIT 300`).all(Number(clientId) || 0);
-        return rows.map((r) => { const t = mapThread(r); const last = lastMessageOf(t.id); return { thread: t, customerName: r.customer_name, customerPhone: r.customer_phone, unread: unreadOf(t, 'biz'), last: last ? { side: last.side, text: cn.preview(last.text), at: last.at } : null }; });
+        return rows.map((r) => { const t = mapThread(r); const last = lastMessageOf(t.id); return { thread: t, customerName: r.customer_name, customerPhone: r.customer_phone, unread: unreadOf(t, 'biz'), blocked: isBlocked(t.personId, t.clientId), last: last ? { side: last.side, text: cn.preview(last.text), at: last.at } : null }; });
     }
     const unreadForBusiness = (clientId) => inboxOfBusiness(clientId).reduce((sum, r) => sum + r.unread, 0);
     // Una conversación del negocio por su id (solo si es de ESE negocio y la persona sigue ligada)
@@ -170,7 +216,7 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
         const t = getThreadById(threadId);
         if (!t || t.clientId !== Number(clientId) || !linkedRow(t.id)) return null;
         const c = db.prepare('SELECT name, phone FROM ec_customers WHERE id = ? AND client_id = ?').get(t.customerId, t.clientId);
-        return c ? { thread: t, customerName: c.name, customerPhone: c.phone } : null;
+        return c ? { thread: t, customerName: c.name, customerPhone: c.phone, blocked: isBlocked(t.personId, t.clientId) } : null;
     }
 
     // ---- PIEZA 2 · comunicados con «Enterado» ----
@@ -187,7 +233,7 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
     const AAD_B = (id) => `ec_conn_announcements|body|${id}`;
     const mapAnn = (r) => ({ id: r.id, clientId: r.client_id, title: fc.open(r.title, AAD_T(r.id)), text: fc.open(r.body, AAD_B(r.id)), authorName: r.author_name, recipients: r.recipients, at: r.created_at, retired: !!r.retired_at, enteradoAt: r.enterado_at || '' });
     // A cuántas personas les llegaría un comunicado AHORA: las que siguen ligadas al negocio (una persona demo nunca cuenta)
-    const audienceOf = (clientId) => db.prepare('SELECT COUNT(*) AS n FROM ec_person_links l JOIN ec_persons p ON p.id = l.person_id WHERE l.client_id = ? AND p.is_demo = 0').get(Number(clientId) || 0).n;
+    const audienceOf = (clientId) => db.prepare('SELECT COUNT(*) AS n FROM ec_person_links l JOIN ec_persons p ON p.id = l.person_id WHERE l.client_id = ? AND p.is_demo = 0 AND NOT EXISTS (SELECT 1 FROM ec_conn_blocks b WHERE b.person_id = l.person_id AND b.client_id = l.client_id)').get(Number(clientId) || 0).n;
     // Manda un comunicado a TODOS los clientes ligados del negocio (un renglón por persona, fijado al momento de mandarlo). La clave de reintento evita duplicarlo. → { announcement, duplicate } | { error: 'CAP' | 'NOBODY' }
     function createAnnouncement(clientId, { title, text, authorName = '', key = '' }, nowMs = Date.now()) {
         const cid = Number(clientId) || 0;
@@ -195,7 +241,7 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
         return db.transaction(() => {
             const cap = annCap();
             if (cap && annSentThisMonth(cid, nowMs) >= cap) return { error: 'CAP', cap };
-            const people = db.prepare('SELECT l.person_id FROM ec_person_links l JOIN ec_persons p ON p.id = l.person_id WHERE l.client_id = ? AND p.is_demo = 0').all(cid).map((r) => r.person_id);
+            const people = db.prepare('SELECT l.person_id FROM ec_person_links l JOIN ec_persons p ON p.id = l.person_id WHERE l.client_id = ? AND p.is_demo = 0 AND NOT EXISTS (SELECT 1 FROM ec_conn_blocks b WHERE b.person_id = l.person_id AND b.client_id = l.client_id)').all(cid).map((r) => r.person_id);
             if (!people.length) return { error: 'NOBODY' };
             const now = new Date(nowMs).toISOString().replace(/\.\d{3}Z$/, 'Z');
             const info = db.prepare('INSERT INTO ec_conn_announcements (client_id, title, body, author_name, ckey, recipients, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(cid, '', '', cn.firstName(authorName), key, people.length, now);
@@ -223,12 +269,13 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
     function listAnnouncementsOfPerson(personId, { clientId = 0, limit = cn.ANN_LIST_MAX, onlyPending = false } = {}) {
         const rows = db.prepare(`SELECT a.*, r.enterado_at FROM ec_conn_ann_recipients r JOIN ec_conn_announcements a ON a.id = r.announcement_id
             JOIN ec_person_links l ON l.person_id = r.person_id AND l.client_id = a.client_id
-            WHERE r.person_id = ? AND a.retired_at = '' ${onlyPending ? "AND r.enterado_at = ''" : ''} ${clientId ? 'AND a.client_id = ?' : ''} ORDER BY a.id DESC LIMIT ?`).all(...[Number(personId) || 0, ...(clientId ? [Number(clientId)] : []), Math.max(1, Math.min(cn.ANN_LIST_MAX, Number(limit) || cn.ANN_LIST_MAX))]);
+            WHERE r.person_id = ? AND a.retired_at = '' AND NOT EXISTS (SELECT 1 FROM ec_conn_blocks b WHERE b.person_id = r.person_id AND b.client_id = a.client_id) ${onlyPending ? "AND r.enterado_at = ''" : ''} ${clientId ? 'AND a.client_id = ?' : ''} ORDER BY a.id DESC LIMIT ?`).all(...[Number(personId) || 0, ...(clientId ? [Number(clientId)] : []), Math.max(1, Math.min(cn.ANN_LIST_MAX, Number(limit) || cn.ANN_LIST_MAX))]);
         return rows.map(mapAnn);
     }
     const getAnnouncementOfPerson = (personId, id) => {
         const r = db.prepare(`SELECT a.*, r.enterado_at FROM ec_conn_ann_recipients r JOIN ec_conn_announcements a ON a.id = r.announcement_id
-            JOIN ec_person_links l ON l.person_id = r.person_id AND l.client_id = a.client_id WHERE r.person_id = ? AND a.id = ? AND a.retired_at = ''`).get(Number(personId) || 0, Number(id) || 0);
+            JOIN ec_person_links l ON l.person_id = r.person_id AND l.client_id = a.client_id WHERE r.person_id = ? AND a.id = ? AND a.retired_at = ''
+            AND NOT EXISTS (SELECT 1 FROM ec_conn_blocks b WHERE b.person_id = r.person_id AND b.client_id = a.client_id)`).get(Number(personId) || 0, Number(id) || 0);
         return r ? mapAnn(r) : null;
     };
     // «Enterado»: queda anotado una sola vez (volver a tocarlo no cambia la fecha). → el comunicado ya al día, o null si no es suyo
@@ -239,7 +286,8 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
         return getAnnouncementOfPerson(personId, id);
     }
     const pendingAnnouncementsOf = (personId) => db.prepare(`SELECT COUNT(*) AS n FROM ec_conn_ann_recipients r JOIN ec_conn_announcements a ON a.id = r.announcement_id
-        JOIN ec_person_links l ON l.person_id = r.person_id AND l.client_id = a.client_id WHERE r.person_id = ? AND a.retired_at = '' AND r.enterado_at = ''`).get(Number(personId) || 0).n;
+        JOIN ec_person_links l ON l.person_id = r.person_id AND l.client_id = a.client_id WHERE r.person_id = ? AND a.retired_at = '' AND r.enterado_at = ''
+        AND NOT EXISTS (SELECT 1 FROM ec_conn_blocks b WHERE b.person_id = r.person_id AND b.client_id = a.client_id)`).get(Number(personId) || 0).n;
 
     // ---- PIEZA 3 · cuánto dice el aviso de cada conversación ----
     const levelOf = (personId, clientId) => { const r = db.prepare('SELECT notify_level FROM ec_conn_prefs WHERE person_id = ? AND client_id = ?').get(Number(personId) || 0, Number(clientId) || 0); return r && cn.NOTIFY_LEVELS.includes(r.notify_level) ? r.notify_level : ''; };
@@ -252,16 +300,116 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
     // Para los avisos del teléfono y la campana: por cada conversación con mensajes del negocio que la persona todavía no lee, el último de ellos (sin el texto, salvo que ella pidiera el aviso «completo»)
     function unreadMessageNotices(personId) {
         const rows = db.prepare(`SELECT t.id AS thread_id, t.client_id, t.person_read_id, (SELECT MAX(m.id) FROM ec_conn_messages m WHERE m.thread_id = t.id AND m.side = 'biz') AS last_biz
-            FROM ec_conn_threads t JOIN ec_person_links l ON l.person_id = t.person_id AND l.client_id = t.client_id WHERE t.person_id = ?`).all(Number(personId) || 0);
+            FROM ec_conn_threads t JOIN ec_person_links l ON l.person_id = t.person_id AND l.client_id = t.client_id WHERE t.person_id = ?
+            AND NOT EXISTS (SELECT 1 FROM ec_conn_blocks b WHERE b.person_id = t.person_id AND b.client_id = t.client_id)`).all(Number(personId) || 0);
         const out = [];
         for (const r of rows) {
             if (!r.last_biz || r.last_biz <= r.person_read_id) continue;
+            if (mutedNow(personId, 'biz', r.client_id)) continue; // silenciada: ni campana ni teléfono
             const m = db.prepare('SELECT * FROM ec_conn_messages WHERE id = ?').get(r.last_biz);
             const level = levelOf(personId, r.client_id);
             out.push({ threadId: r.thread_id, clientId: r.client_id, messageId: m.id, at: m.created_at, level, text: level === 'full' ? cn.preview(fc.open(m.body, AAD(m.id))) : '' });
         }
         return out;
     }
+
+    // ---- PIEZAS 6 y 7 (lote 3) ----
+    const AAD_NICK = (id) => `ec_conn_chat_prefs|nick|${id}`;
+    const AAD_NOTE = (id) => `ec_conn_reports|note|${id}`;
+    const mapPref = (r) => (r ? { kind: r.kind, refId: r.ref_id, nick: r.nick ? fc.open(r.nick, AAD_NICK(r.id)) : '', color: r.color, bg: r.bg, pin: r.pinned === 1, muteUntil: r.mute_until, muted: cn.muteActive(r.mute_until) } : null);
+    const getPref = (personId, kind, refId) => mapPref(db.prepare('SELECT * FROM ec_conn_chat_prefs WHERE person_id = ? AND kind = ? AND ref_id = ?').get(Number(personId) || 0, kind, Number(refId) || 0));
+    // Todo lo personalizado de la persona: { biz: { [clientId]: pref }, space: { [spaceId]: pref } } (solo las que tienen algo distinto a lo de fábrica)
+    function listPrefs(personId) {
+        const out = { biz: {}, space: {} };
+        for (const r of db.prepare('SELECT * FROM ec_conn_chat_prefs WHERE person_id = ?').all(Number(personId) || 0)) {
+            const p = mapPref(r);
+            if (!p.nick && !p.color && !p.bg && !p.pin && !p.muted) continue;
+            out[r.kind][r.ref_id] = { nick: p.nick, color: p.color, bg: p.bg, pin: p.pin, muteUntil: p.muted ? p.muteUntil : '', muted: p.muted };
+        }
+        return out;
+    }
+    // Cambia SOLO lo que llega (ya validado por cn.readPref). Quien llama revisó que la conversación es suya.
+    function setPref(personId, kind, refId, change) {
+        const pidn = Number(personId) || 0; const rid = Number(refId) || 0;
+        db.transaction(() => {
+            db.prepare('INSERT OR IGNORE INTO ec_conn_chat_prefs (person_id, kind, ref_id, updated_at) VALUES (?, ?, ?, ?)').run(pidn, kind, rid, nowIso());
+            const row = db.prepare('SELECT id FROM ec_conn_chat_prefs WHERE person_id = ? AND kind = ? AND ref_id = ?').get(pidn, kind, rid);
+            const set = (col, val) => db.prepare(`UPDATE ec_conn_chat_prefs SET ${col} = ?, updated_at = ? WHERE id = ?`).run(val, nowIso(), row.id);
+            if ('nick' in change) set('nick', change.nick ? fc.seal(change.nick, AAD_NICK(row.id)) : '');
+            if ('color' in change) set('color', change.color);
+            if ('bg' in change) set('bg', change.bg);
+            if ('pin' in change) set('pinned', change.pin ? 1 : 0);
+            if ('mute' in change) set('mute_until', change.mute.off ? '' : change.mute.until);
+        })();
+        return getPref(pidn, kind, rid);
+    }
+    const mutedNow = (personId, kind, refId, nowMs = Date.now()) => { const r = db.prepare('SELECT mute_until FROM ec_conn_chat_prefs WHERE person_id = ? AND kind = ? AND ref_id = ?').get(Number(personId) || 0, kind, Number(refId) || 0); return !!r && cn.muteActive(r.mute_until, nowMs); };
+
+    // Bloquear a un negocio: deja de recibir (y de escribirle) y queda el reporte para el equipo de Umbral. Volver a bloquear no duplica el bloqueo ni el reporte del mismo día.
+    const isBlocked = (personId, clientId) => !!db.prepare('SELECT 1 FROM ec_conn_blocks WHERE person_id = ? AND client_id = ?').get(Number(personId) || 0, Number(clientId) || 0);
+    const blockedIds = (personId) => db.prepare('SELECT client_id FROM ec_conn_blocks WHERE person_id = ? ORDER BY created_at DESC').all(Number(personId) || 0).map((r) => r.client_id);
+    function blockBusiness(personId, clientId, { reason, note = '', businessName = '', report = true }) {
+        const pidn = Number(personId) || 0; const cid = Number(clientId) || 0;
+        return db.transaction(() => {
+            const now = nowIso();
+            const fresh = db.prepare('INSERT OR IGNORE INTO ec_conn_blocks (person_id, client_id, created_at) VALUES (?, ?, ?)').run(pidn, cid, now).changes === 1;
+            let reportId = 0;
+            if (fresh && report) { // un reporte por cada bloqueo nuevo (si vuelve a bloquear tras desbloquear, es otro reporte); `report: false` = ya llegó al tope diario de reportes: el bloqueo SÍ se hace, el reporte no se agrega
+                const info = db.prepare('INSERT INTO ec_conn_reports (person_id, client_id, business_name, reason, note, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(pidn, cid, String(businessName || '').slice(0, 120), reason, '', now);
+                reportId = Number(info.lastInsertRowid);
+                if (note) db.prepare('UPDATE ec_conn_reports SET note = ? WHERE id = ?').run(fc.seal(note, AAD_NOTE(reportId)), reportId);
+            }
+            return { blocked: true, fresh, reportId, reported: reportId > 0 };
+        })();
+    }
+    const unblockBusiness = (personId, clientId) => db.prepare('DELETE FROM ec_conn_blocks WHERE person_id = ? AND client_id = ?').run(Number(personId) || 0, Number(clientId) || 0).changes > 0;
+    // Los reportes para la pantalla del equipo de Umbral: SIN quién reportó (solo fecha, negocio, motivo y nota)
+    const mapReport = (r) => ({ id: r.id, at: r.created_at, businessName: r.business_name, reason: r.reason, note: r.note ? fc.open(r.note, AAD_NOTE(r.id)) : '', handled: !!r.handled_at, handledAt: r.handled_at, handledBy: r.handled_by });
+    const listReports = (limit = 200) => db.prepare('SELECT * FROM ec_conn_reports ORDER BY id DESC LIMIT ?').all(Math.max(1, Math.min(500, Number(limit) || 200))).map(mapReport);
+    const getReport = (id) => { const r = db.prepare('SELECT * FROM ec_conn_reports WHERE id = ?').get(Number(id) || 0); return r ? mapReport(r) : null; };
+    function setReportHandled(id, handled, by = '', nowMs = Date.now()) {
+        const r = db.prepare('SELECT * FROM ec_conn_reports WHERE id = ?').get(Number(id) || 0);
+        if (!r) return null;
+        db.prepare('UPDATE ec_conn_reports SET handled_at = ?, handled_by = ? WHERE id = ?').run(handled ? new Date(nowMs).toISOString().replace(/\.\d{3}Z$/, 'Z') : '', handled ? String(by || '').slice(0, 80) : '', r.id);
+        return mapReport(db.prepare('SELECT * FROM ec_conn_reports WHERE id = ?').get(r.id));
+    }
+    // Cuántos bloqueos nuevos (con su reporte) hizo la persona en las últimas 24 horas (para el tope diario)
+    const reportsSince = (personId, nowMs = Date.now()) => db.prepare('SELECT COUNT(*) AS n FROM ec_conn_reports WHERE person_id = ? AND created_at >= ?').get(Number(personId) || 0, new Date(nowMs - 86400000).toISOString().replace(/\.\d{3}Z$/, 'Z')).n;
+    const reportCounts = () => ({ total: db.prepare('SELECT COUNT(*) AS n FROM ec_conn_reports').get().n, open: db.prepare("SELECT COUNT(*) AS n FROM ec_conn_reports WHERE handled_at = ''").get().n });
+
+    // PIEZA 7 · el buscador de mensajes: SOLO las conversaciones de la persona con negocios a los que sigue ligada y que no bloqueó. Se descifra en el servidor con un tope de mensajes revisados (los más nuevos primero).
+    function searchMessages(personId, norm, { perThread = cn.SEARCH_PER_THREAD, budget = cn.SEARCH_BUDGET, limit = cn.SEARCH_RESULTS } = {}) {
+        const threads = db.prepare(`SELECT t.* FROM ec_conn_threads t JOIN ec_person_links l ON l.person_id = t.person_id AND l.client_id = t.client_id
+            WHERE t.person_id = ? AND NOT EXISTS (SELECT 1 FROM ec_conn_blocks b WHERE b.person_id = t.person_id AND b.client_id = t.client_id) ORDER BY t.last_at DESC, t.id DESC LIMIT 200`).all(Number(personId) || 0).map(mapThread);
+        const hits = []; let left = budget;
+        for (const t of threads) {
+            if (left <= 0) break;
+            const rows = db.prepare('SELECT * FROM ec_conn_messages WHERE thread_id = ? ORDER BY id DESC LIMIT ?').all(t.id, Math.min(cn.SEARCH_SCAN, left));
+            left -= rows.length;
+            let n = 0;
+            for (const r of rows) {
+                const m = mapMessage(r);
+                if (!cn.fold(m.text).includes(norm)) continue;
+                hits.push({ clientId: t.clientId, messageId: m.id, side: m.side, at: m.at, text: m.text });
+                if (++n >= perThread) break;
+            }
+        }
+        return hits.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.messageId - a.messageId)).slice(0, limit);
+    }
+
+    // Tu estado. «No molestar» vencido vuelve solo a «Disponible» (sin tocar la fila: se calcula al leer).
+    function getStatus(personId, nowMs = Date.now()) {
+        const r = db.prepare('SELECT * FROM ec_conn_status WHERE person_id = ?').get(Number(personId) || 0);
+        if (!r) return { state: 'available', until: '', visibleTo: 'people', dnd: false };
+        const live = r.state === 'dnd' && !(r.until && Date.parse(r.until) > nowMs) ? 'available' : r.state;
+        return { state: live, until: live === 'dnd' ? r.until : '', visibleTo: cn.STATUS_VISIBLE.includes(r.visible_to) ? r.visible_to : 'people', dnd: live === 'dnd' };
+    }
+    function setStatus(personId, { state, until = '', visibleTo = 'people' }, nowMs = Date.now()) {
+        db.prepare(`INSERT INTO ec_conn_status (person_id, state, until, visible_to, updated_at) VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(person_id) DO UPDATE SET state = excluded.state, until = excluded.until, visible_to = excluded.visible_to, updated_at = excluded.updated_at`).run(Number(personId), state, until, visibleTo, new Date(nowMs).toISOString().replace(/\.\d{3}Z$/, 'Z'));
+        return getStatus(personId, nowMs);
+    }
+    const dndActive = (personId, nowMs = Date.now()) => getStatus(personId, nowMs).dnd;
 
     // Totales ANÓNIMOS por mes para la pantalla del equipo de SGN (cuántas conversaciones empezaron, cuántos mensajes y cuántos comunicados se mandaron): jamás quién, con qué negocio ni qué texto
     function aggregate() {
@@ -276,7 +424,7 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
         a.forEach((r) => { row(r.month).announcements = r.n; });
         return { total, months: [...months.values()].sort((x, y) => (x.month < y.month ? 1 : -1)).slice(0, 12) };
     }
-    const dataCounts = (personId) => ({ threads: db.prepare('SELECT COUNT(*) AS n FROM ec_conn_threads WHERE person_id = ?').get(Number(personId) || 0).n });
+    const dataCounts = (personId) => ({ threads: db.prepare('SELECT COUNT(*) AS n FROM ec_conn_threads WHERE person_id = ?').get(Number(personId) || 0).n, blocks: db.prepare('SELECT COUNT(*) AS n FROM ec_conn_blocks WHERE person_id = ?').get(Number(personId) || 0).n });
 
     return {
         SWITCH_KEY, crypto: fc, isEnabled, setEnabled, cryptoReady, cryptoState, getThread, getThreadById, linkOf, ensureThread, addMessage, sentToday, listMessages, listAfter, markRead,
@@ -284,6 +432,8 @@ module.exports = function createEndConnectDb(db, { endPersons, crypto: cryptoOve
         // pieza 2 (comunicados con «Enterado») y pieza 3 (avisos de mensajes)
         annCap, setAnnCap, annSentThisMonth, audienceOf, createAnnouncement, listAnnouncementsOfBusiness, getAnnouncementOfBusiness, retireAnnouncement, listAnnouncementsOfPerson, getAnnouncementOfPerson, markEnterado, pendingAnnouncementsOf,
         levelOf, setLevel, unreadMessageNotices,
+        // piezas 6 y 7 (lote 3): personalizar, bloquear y reportar, estado y «No molestar»
+        getPref, listPrefs, setPref, mutedNow, searchMessages, isBlocked, blockedIds, blockBusiness, unblockBusiness, reportsSince, listReports, getReport, setReportHandled, reportCounts, getStatus, setStatus, dndActive,
     };
 };
 module.exports.SWITCH_KEY = SWITCH_KEY;

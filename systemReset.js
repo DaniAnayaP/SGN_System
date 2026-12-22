@@ -245,6 +245,11 @@ const TABLES = {
     ec_conn_space_reads: { action: WIPE, group: 'captures' },
     ec_conn_space_prefs: { action: WIPE, group: 'captures' },
     ec_conn_person_prefs: { action: WIPE, group: 'captures' },
+    // Conecta, lote 3 (2026-12-22): lo que ve solo la persona de cada conversación, los negocios que bloqueó, sus reportes para el equipo de Umbral y su estado («No molestar»)
+    ec_conn_chat_prefs: { action: WIPE, group: 'captures' },
+    ec_conn_blocks: { action: WIPE, group: 'captures' },
+    ec_conn_reports: { action: WIPE, group: 'captures' },
+    ec_conn_status: { action: WIPE, group: 'captures' },
     // Mi cartera · Calendario (2026-12-18): los eventos propios de las PERSONAS se van con ellas (lo que el Calendario junta de otros servicios no se guarda aquí).
     ec_cal_events: { action: WIPE, group: 'captures' },
     // Mi cartera · Capacitación (2026-12-21): los planes, las capacitaciones, a quién se le dio cada plan, el avance de cada persona y los bloqueos son de las PERSONAS: se van con ellas.
@@ -366,6 +371,7 @@ const TABLES = {
     user_button_notices: { action: WIPE, group: 'clientSettings' }, // Configuración de botones de la compañía: hasta qué versión de cada regla ya vio cada persona (el aviso «tu compañía lo cambió»)
     user_filter_usage: { action: WIPE, group: 'clientSettings' }, // Recurrentes: los filtros que cada persona repite (solo qué columnas filtró y con qué valores)
     user_filter_usage_hidden: { action: WIPE, group: 'clientSettings' }, // Recurrentes: los que cada persona ocultó
+    user_screen_visits: { action: WIPE, group: 'clientSettings' }, // Marcadores › «Los que más uso»: qué pantallas abre cada persona (solo el archivo y su nombre)
     voice_audio: { action: KEEP, group: 'system' }, // el audio de las voces de los recorridos ya generado: es de la plataforma (se identifica por voz + texto, no por cliente) y no se vuelve a pagar
     voice_audio_log: { action: WIPE, group: 'clientSettings' }, // cuántos caracteres sintetizó cada cliente (tope diario y posible cobro por consumo)
     explain_docs: { action: WIPE, group: 'clientSettings' }, // los documentos con versión de «Explicar el análisis» (presentaciones y videos armados; los archivos huérfanos de la carpeta explain/docs los limpia el servidor al arrancar)

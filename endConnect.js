@@ -95,7 +95,102 @@ const NOTIFY_DEFAULT = 'name';
 const PUSH_FULL_MAX = 90;       // letras del mensaje que salen en el aviso «completo»
 const readLevel = (body) => { const v = body && typeof body === 'object' ? body.level : undefined; return typeof v === 'string' && NOTIFY_LEVELS.includes(v) ? { level: v } : { code: 'LEVEL' }; };
 
+// ---------------------------------------------------------------------------
+// PIEZA 6 · PERSONALIZAR UNA CONVERSACIÓN, FICHA, BLOQUEAR Y REPORTAR (lote 3, decisiones 6 y 9 de la maqueta «Conecta en Umbral»): lo que ves TÚ y nadie más. Apodo («Nombre que ves»), color y fondo de la conversación, fijarla arriba y
+// silenciarla (por un rato o hasta que la cambies). Bloquear a un negocio = dejas de recibir sus mensajes, avisos y comunicados, y el equipo de Umbral recibe el reporte (sin tu nombre en la pantalla del equipo).
+// PIEZA 7 · TU ESTADO Y «NO MOLESTAR» + EL BUSCADOR: el estado lo ven solo «tus personas» (o nadie); un negocio nunca lo ve. «No molestar» calla los avisos de Conecta hasta la hora que elijas. El buscador solo mira LO TUYO.
+// Los topes y las opciones marcadas con * en la maqueta/informe son SUGERENCIA mía (no las pidió Daniel): apodo 40 letras, nota del reporte 300, mensajes que se revisan por conversación al buscar 500.
+// ---------------------------------------------------------------------------
+const NICK_MAX = 40;
+const REPORT_NOTE_MAX = 300;
+const COLORS = ['#7C4DCC', '#2A62C9', '#1F7A4D', '#B7791F', '#C43A3F', '#C0467A']; // los seis de la maqueta (pantalla 9); '' = el color de Apariencia
+const BGS = ['', 'dots', 'soft'];                                                       // liso (de fábrica) · puntitos · degradado suave
+const PREF_KINDS = ['biz', 'space'];
+const FOREVER = '9999-12-31T00:00:00Z';                                                 // «silenciar hasta que yo lo cambie»
+const MUTE_MAX_DAYS = 400;                                                              // lo más lejos que se puede fijar una hora de silencio (un dedazo no deja el chat mudo «para siempre» sin saberlo)
+const REPORT_REASONS = ['spam', 'unknown', 'inappropriate', 'other'];                   // * motivos: sugerencia mía
+const STATES = ['available', 'work', 'meeting', 'dnd'];                                 // Disponible · En el trabajo · En una junta · No molestar
+const STATUS_VISIBLE = ['people', 'nobody'];                                            // «Mis personas» (de fábrica) o «Nadie»; los negocios nunca lo ven
+const SEARCH_MIN = 2; const SEARCH_MAX = 60; const SEARCH_SCAN = 500; const SEARCH_RESULTS = 20; const SEARCH_PER_THREAD = 5; const SEARCH_BUDGET = 3000; // * topes míos: mensajes revisados por conversación y en total (se descifran uno a uno)
+const isoOk = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(s) && !Number.isNaN(Date.parse(s));
+const isoNorm = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+// Cambios PARCIALES de una conversación: solo lo que llega. → { change: { nick?, color?, bg?, pin?, mute?: { until } | { off: true } } } o { code }: PREF (nada que cambiar o algo no válido), NICK_LONG, MUTE (hora pasada o muy lejana)
+function readPref(body, nowMs = Date.now()) {
+    const b = body && typeof body === 'object' ? body : {};
+    const change = {};
+    if ('nick' in b) {
+        if (typeof b.nick !== 'string') return { code: 'PREF' };
+        const nick = oneLine(b.nick);
+        if (chars(nick) > NICK_MAX) return { code: 'NICK_LONG' };
+        if (looksLikeCard(nick)) return { code: 'CARD' };
+        change.nick = nick;
+    }
+    if ('color' in b) { if (typeof b.color !== 'string' || (b.color !== '' && !COLORS.includes(b.color))) return { code: 'PREF' }; change.color = b.color; }
+    if ('bg' in b) { if (typeof b.bg !== 'string' || !BGS.includes(b.bg)) return { code: 'PREF' }; change.bg = b.bg; }
+    if ('pin' in b) { if (typeof b.pin !== 'boolean') return { code: 'PREF' }; change.pin = b.pin; }
+    if ('mute' in b) {
+        const m = b.mute;
+        if (!m || typeof m !== 'object') return { code: 'PREF' };
+        if (m.off === true) change.mute = { off: true };
+        else if (m.forever === true) change.mute = { until: FOREVER };
+        else {
+            if (!isoOk(m.until)) return { code: 'MUTE' };
+            const t = Date.parse(m.until);
+            if (t <= nowMs || t > nowMs + MUTE_MAX_DAYS * 86400000) return { code: 'MUTE' };
+            change.mute = { until: isoNorm(t) };
+        }
+    }
+    return Object.keys(change).length ? { change } : { code: 'PREF' };
+}
+// ¿Sigue silenciada? (la hora de silencio aún no llega)
+const muteActive = (until, nowMs = Date.now()) => !!until && Date.parse(until) > nowMs;
+// Bloquear y reportar: el motivo y una nota opcional. → { reason, note } o { code }: REASON, NOTE_LONG, CARD
+function readReport(body) {
+    const b = body && typeof body === 'object' ? body : {};
+    if (typeof b.reason !== 'string' || !REPORT_REASONS.includes(b.reason)) return { code: 'REASON' };
+    const note = typeof b.note === 'string' ? cleanText(b.note) : '';
+    if (chars(note) > REPORT_NOTE_MAX) return { code: 'NOTE_LONG' };
+    if (note && looksLikeCard(note)) return { code: 'CARD' };
+    return { reason: b.reason, note };
+}
+// Tu estado. «No molestar» (dnd) lleva hora de fin; los demás estados no caducan. → { state, until, visibleTo } o { code }: STATE, UNTIL (hora pasada, muy lejana o faltante en «No molestar»), VISIBLE
+function readStatus(body, nowMs = Date.now()) {
+    const b = body && typeof body === 'object' ? body : {};
+    if (typeof b.state !== 'string' || !STATES.includes(b.state)) return { code: 'STATE' };
+    const visibleTo = b.visibleTo === undefined ? 'people' : b.visibleTo;
+    if (!STATUS_VISIBLE.includes(visibleTo)) return { code: 'VISIBLE' };
+    let until = '';
+    if (b.state === 'dnd') {
+        if (!isoOk(b.until)) return { code: 'UNTIL' };
+        const t = Date.parse(b.until);
+        if (t <= nowMs || t > nowMs + 7 * 86400000) return { code: 'UNTIL' }; // * hasta 7 días: sugerencia mía
+        until = isoNorm(t);
+    }
+    return { state: b.state, until, visibleTo };
+}
+// El buscador: sin mayúsculas ni acentos, y con el mínimo/máximo de letras. → { q (original limpio), norm } o { code: 'QUERY' }
+const fold = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function readQuery(raw) {
+    const q = oneLine(typeof raw === 'string' ? raw : '');
+    const n = chars(q);
+    if (n < SEARCH_MIN || n > SEARCH_MAX) return { code: 'QUERY' };
+    return { q, norm: fold(q) };
+}
+// Un trozo del texto alrededor de la coincidencia (para enseñar por qué salió)
+function snippet(text, norm, span = 60) {
+    const flat = String(text || '').replace(/\s+/g, ' ').trim();
+    const folded = fold(flat);
+    const i = folded.indexOf(norm);
+    if (i < 0) return preview(flat);
+    const list = Array.from(flat);
+    // fold() puede acortar letras sueltas; para el recorte se usa la misma posición (suficiente para un resumen)
+    const from = Math.max(0, i - Math.floor(span / 3)); const to = Math.min(list.length, from + span);
+    return `${from > 0 ? '…' : ''}${list.slice(from, to).join('')}${to < list.length ? '…' : ''}`;
+}
+
 module.exports = {
     TEXT_MAX, PREVIEW_MAX, PAGE_SIZE, PER_DAY_MAX, KEY_MAX, SENDER_MAX, SIDES, readMessage, cleanText, looksLikeCard, preview, firstName,
     ANN_TITLE_MAX, ANN_TEXT_MAX, ANN_LIST_MAX, ANN_CAP_MAX, readAnnouncement, readCap, NOTIFY_LEVELS, NOTIFY_DEFAULT, PUSH_FULL_MAX, readLevel,
+    NICK_MAX, REPORT_NOTE_MAX, COLORS, BGS, PREF_KINDS, FOREVER, MUTE_MAX_DAYS, REPORT_REASONS, STATES, STATUS_VISIBLE, SEARCH_MIN, SEARCH_MAX, SEARCH_SCAN, SEARCH_RESULTS, SEARCH_PER_THREAD, SEARCH_BUDGET,
+    readPref, muteActive, readReport, readStatus, readQuery, fold, snippet, oneLine,
 };

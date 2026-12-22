@@ -383,6 +383,18 @@ const SEEDS = [
         },
     },
     {
+        key: 'mis-botones-marcadores-2026-12-23', authorizedAt: '2026-12-22T10:00:00Z', liveAt: '2026-12-22T10:00:00Z', scopes: ['web'],
+        title: { es: 'Marcadores: tus pantallas más usadas y tus favoritas, a un clic', en: 'Bookmarks: your most used and favorite screens, one click away' },
+        what: {
+            es: 'El icono Marcadores de la barra de arriba ahora abre «Mis accesos». Arriba ves «Los que más uso»: las 5 pantallas que más abres (últimos 30 días). Abajo, «Mis favoritos», que ya no se limitan a 12: guardas hasta 500, los buscas, los ordenas, les cambias el nombre o los quitas desde «Editar». Con la ★ guardas una pantalla en un toque, y «★ Guardar esta pantalla» guarda la que tienes abierta, con o sin filtros. La pantalla «Todos mis botones» quedó solo para programar tus botones, organizada como tu día en el sistema (cuando entro, mientras trabajo, cuando autorizo, cuando salgo).',
+            en: 'The Bookmarks icon in the top bar now opens “My shortcuts”. At the top you see “Most used”: the 5 screens you open most (last 30 days). Below, “My favorites”, no longer capped at 12: you can save up to 500, search them, reorder them, rename them or remove them from “Edit”. The ★ saves a screen in one tap, and “★ Save this screen” saves the one you have open, with or without filters. The “All my buttons” screen is now only for programming your buttons, laid out as your day in the system (when I sign in, while I work, when I authorize, when I leave).',
+        },
+        benefits: {
+            es: ['Llegas a tus pantallas de siempre sin buscar en el menú.', 'Guardas una pantalla con la ★ en un solo toque.', 'Tus favoritos ya no se acaban: hasta 500, con buscador.', '«Todos mis botones» te dice cuántos clics ahorras cada día.', 'Puedes borrar tu historial de pantallas cuando quieras.'],
+            en: ['You reach your usual screens without hunting through the menu.', 'You save a screen with the ★ in a single tap.', 'Your favorites no longer run out: up to 500, with search.', '“All my buttons” tells you how many clicks you save each day.', 'You can clear your screen history whenever you want.'],
+        },
+    },
+    {
         key: 'analisis-traer-clasificacion-2026-12-23', authorizedAt: '2026-12-23T10:00:00Z', liveAt: '2026-12-23T10:00:00Z', scopes: ['web'],
         title: { es: 'Análisis: traer columnas de otro análisis por clasificación', en: 'Analysis: bring columns from another analysis by classification' },
         what: {
@@ -404,6 +416,18 @@ const SEEDS = [
         benefits: {
             es: ['Cambias el resultado según lo que dé, sin salir de «Paso a paso».', 'Hasta 20 reglas, cada una con hasta 5 condiciones.', 'Lo que armas aquí se ve igual en «Fórmula» y en Excel.', 'Si la fórmula no cabe en Excel, el aviso sale antes de guardar.'],
             en: ['You change the result depending on what comes out, without leaving “Step by step”.', 'Up to 20 rules, each with up to 5 conditions.', 'What you build here looks the same in “Formula” and in Excel.', 'If the formula does not fit in Excel, you are told before saving.'],
+        },
+    },
+    {
+        key: 'capacitacion-graficos-2026-12-22', authorizedAt: '2026-12-23T08:30:00Z', liveAt: '2026-12-23T08:30:00Z', scopes: ['app2'],
+        title: { es: 'Capacitación: un panel al entrar con tus actividades y certificados', en: 'Training: a panel on entry with your activities and certificates' },
+        what: {
+            es: 'Al abrir Capacitación ves arriba, en 5 segundos, cómo vas: cuántas actividades de tus planes ya terminaste, cuántas faltan, cuáles están en revisión y cuáles ya vencieron (con su palabra y su icono, no solo en rojo). Tocas una cifra y se abre la lista de esas actividades. También ves «Lo que sigue» con su fecha límite y tus certificados: los de la app y los externos que anotaste, con aviso de los vencidos o por vencer (solo los externos con fecha de vigencia). Cada gráfica tiene su «Ver como tabla». Es solo para mirar: no cambia nada de tus planes.',
+            en: 'When you open Training you see at the top, in 5 seconds, how you are doing: how many activities of your plans you finished, how many are left, which are in review and which are already overdue (with a word and an icon, not just red). Tap a figure and the list of those activities opens. You also see “What is next” with its due date and your certificates: the ones from the app and the external ones you added, with a notice of expired or expiring ones (only external ones with a valid-until date). Every chart has its “View as a table”. It only shows things: nothing in your plans changes.',
+        },
+        benefits: {
+            es: ['Sabes en 5 segundos cuántas actividades te faltan y cuáles ya vencieron.', 'Tocas una cifra y ves justo esas actividades, sin buscarlas en cada plan.', '«Lo que sigue» te muestra primero lo vencido y luego lo que viene, con su fecha.', 'Ves tus certificados y cuándo vence cada externo, para renovarlo a tiempo.', 'Cada gráfica se puede leer también como tabla.', 'Respeta tu tipo de plan: Todo, Personal o Laboral.'],
+            en: ['You know in 5 seconds how many activities are left and which ones are overdue.', 'You tap a figure and see exactly those activities, without hunting through each plan.', '“What is next” shows what is overdue first and then what is coming, with its date.', 'You see your certificates and when each external one expires, so you can renew it on time.', 'Every chart can also be read as a table.', 'It follows your plan type: All, Personal or Work.'],
         },
     },
 ];

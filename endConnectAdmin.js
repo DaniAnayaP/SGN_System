@@ -13,12 +13,14 @@
 const cn = require('./endConnect');
 const ITEM = 'saas-connect';
 const TABLE_KEY = 'conecta-mi-cartera';
-const LEAVES = { toggle: 'tabla::a0', cap: 'tabla::a1' };
+const REPORTS_KEY = 'conecta-reportes'; // lote 3: la tabla de reportes de «Bloquear y reportar» (apartado «reportes»; su hoja va por posición en SaasAdminCatalog.js)
+const LEAVES = { toggle: 'tabla::a0', cap: 'tabla::a1', handle: 'reportes::a0' };
 const MESSAGES = {
     ENABLED: 'Elige si «Conecta» queda abierto o cerrado.', FORBIDDEN: 'No tienes permiso para hacer esto.',
     CONN_KEY_MISSING: 'No se puede abrir: falta la llave de cifrado (CONNECT_ENC_KEY). Ponla en el servidor y vuelve a intentar.',
     CONN_KEY_BAD: 'No se puede abrir: la llave de cifrado (CONNECT_ENC_KEY) no sirve. Debe ser de 32 bytes en base64.',
     CAP: 'El tope debe ser un número entero de 1 a 1000, o vacío para dejarlo sin tope.',
+    HANDLED: 'Elige si el reporte queda atendido o pendiente.', REPORT_NOT_FOUND: 'Ese reporte ya no existe.',
 };
 
 module.exports = function registerEndConnectAdmin(app, deps) {
@@ -32,7 +34,7 @@ module.exports = function registerEndConnectAdmin(app, deps) {
     const noStore = (res) => res.set('Cache-Control', 'no-store');
     const keyCode = () => (cx.cryptoState() === 'bad' ? 'CONN_KEY_BAD' : 'CONN_KEY_MISSING');
     // Solo conteos: ni una persona, ni un negocio, ni un texto
-    const full = (req) => { const agg = cx.aggregate(); return { enabled: cx.isEnabled(), annCap: cx.annCap(), keyReady: cx.cryptoReady(), keyState: cx.cryptoState(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), total: agg.total, months: agg.months }; };
+    const full = (req) => { const agg = cx.aggregate(); return { enabled: cx.isEnabled(), annCap: cx.annCap(), keyReady: cx.cryptoReady(), keyState: cx.cryptoState(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), total: agg.total, months: agg.months, reports: cx.reportCounts() }; };
 
     app.get('/api/admin/connect', requireAuth, requireAdmin, (req, res) => {
         if (!hasScreen(req)) return noScreen(res);
@@ -63,6 +65,25 @@ module.exports = function registerEndConnectAdmin(app, deps) {
         if (before !== after) logSaasChange(req, TABLE_KEY, 'mi-connect-ann-cap', 'Conecta', 'main.connectFieldAnnCap', before ? String(before) : 'Sin tope', after ? String(after) : 'Sin tope', 'update');
         noStore(res);
         return res.json({ annCap: after });
+    });
+    // Lote 3 · los REPORTES de «Bloquear y reportar»: fecha, negocio, motivo y la nota (si la hubo). NUNCA quién reportó (la tabla ni siquiera lo guarda en esta lista). Solo se pueden marcar atendidos.
+    app.get('/api/admin/connect/reports', requireAuth, requireAdmin, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        noStore(res);
+        return res.json({ reports: cx.listReports(), counts: cx.reportCounts(), can: { handle: can(req, 'handle') } });
+    });
+    app.put('/api/admin/connect/reports/:id', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, 'handle')) return noLeaf(res);
+        const wanted = (req.body || {}).handled;
+        if (typeof wanted !== 'boolean') return fail(res, 'HANDLED');
+        const id = /^\d{1,12}$/.test(String(req.params.id)) ? Number(req.params.id) : 0;
+        const before = id ? cx.getReport(id) : null;
+        if (!before) return fail(res, 'REPORT_NOT_FOUND', 404);
+        const after = before.handled === wanted ? before : cx.setReportHandled(id, wanted, String(req.user.name || req.user.email || '').slice(0, 80));
+        if (before.handled !== wanted) logSaasChange(req, REPORTS_KEY, String(id), `Reporte #${id}`, 'main.connectReportHandled', before.handled ? 'Atendido' : 'Pendiente', wanted ? 'Atendido' : 'Pendiente', 'update');
+        noStore(res);
+        return res.json({ report: after, counts: cx.reportCounts() });
     });
     // Un error en estas rutas nunca enseña detalles
     app.use('/api/admin/connect', (err, req, res, next) => { // eslint-disable-line no-unused-vars

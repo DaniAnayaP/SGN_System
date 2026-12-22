@@ -646,6 +646,11 @@ const {
     updateFavoriteView,
     reorderFavoriteViews,
     deleteFavoriteView,
+    findScreenFavorite,
+    SCREEN_VISITS_DAYS,
+    recordScreenVisit,
+    listTopScreens,
+    clearScreenVisits,
     getClientButtonDefaults, setClientButtonDefaults, getEffectiveUserDefaults, getEffectiveUiScale,
     getClientButtonRules, setClientButtonRule, deleteClientButtonRule, bumpClientButtonRuleVersion, markUserButtonNoticesSeen, getUserButtonSettings, listClientPeopleForButtons, userBelongsToClient,
     EXPANSION_TYPES, EXPANSION_STATUSES, getClientContractSummary, estimateExpansionItems, listExpansionRequests, getExpansionRequest, createExpansionRequest,
@@ -2219,7 +2224,7 @@ app.put('/api/me/defaults', requireAuth, (req, res) => {
 });
 
 // --- Vistas favoritas (Configuración de Botones, parte 2) ---------------------------------------------------------------------------------------------------------------------------
-// Una vista = una pantalla con sus filtros en específico (y, si la persona quiere, su acomodo y su centro de costos). Es de UNA persona y son hasta 12; ver user_favorite_views en db.js.
+// Una vista = una pantalla con sus filtros en específico (y, si la persona quiere, su acomodo y su centro de costos). Es de UNA persona y son hasta 500 (antes 12); ver user_favorite_views en db.js.
 const FAV_VIEW_HREF = /^[A-Za-z0-9_.\-/]+\.html(\?[A-Za-z0-9_.\-=&%,]*)?$/; // una pantalla de este mismo sistema (nunca otra dirección)
 const favViewJsonOk = (value, maxBytes) => value === null || (typeof value === 'object' && !Array.isArray(value) && JSON.stringify(value).length <= maxBytes);
 app.get('/api/me/favorite-views', requireAuth, (req, res) => {
@@ -2232,18 +2237,28 @@ app.post('/api/me/favorite-views', requireAuth, (req, res) => {
     const href = String(body.href || '').replace(/^\//, '');
     const tableKey = String(body.tableKey || '').trim().slice(0, 120);
     if (!name) return res.status(400).json({ message: 'Ponle un nombre a la vista.', code: 'NAME' });
-    if (!FAV_VIEW_HREF.test(href) || href.length > 200 || href.includes('..')) return res.status(400).json({ message: 'Esa pantalla no existe.', code: 'HREF' });
-    if (!tableKey) return res.status(400).json({ message: 'Falta la tabla de la vista.', code: 'TABLE' });
-    const filter = body.filter === undefined ? {} : body.filter;
-    const layout = body.layout === undefined ? null : body.layout;
-    const context = body.context === undefined ? null : body.context;
+    // sin «/» al principio (un «//otro-sitio/x.html» abriría otro sitio) y sin «..»
+    if (!FAV_VIEW_HREF.test(href) || href.length > 200 || href.includes('..') || href.startsWith('/') || href.includes('//')) return res.status(400).json({ message: 'Esa pantalla no existe.', code: 'HREF' });
+    // tableKey '' = una PANTALLA completa, sin filtros (Marcadores: «★ Guardar esta pantalla» y la ★ de «Los que más uso»); sin tabla no hay filtros ni acomodo que guardar
+    const screenOnly = !tableKey;
+    if (screenOnly) {
+        const emptyObj = (v) => v === undefined || v === null || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
+        if (!emptyObj(body.filter) || !emptyObj(body.layout) || !emptyObj(body.context)) return res.status(400).json({ message: 'Una pantalla sin tabla no guarda filtros.', code: 'TABLE' });
+        const already = findScreenFavorite(req.user.sub, href);
+        if (already) return res.status(200).json({ view: already, views: listFavoriteViews(req.user.sub), existing: true });
+    }
+    const filter = body.filter === undefined || body.filter === null ? {} : body.filter;
+    const layout = body.layout === undefined || (screenOnly && !body.layout) ? null : body.layout;
+    const context = body.context === undefined || (screenOnly && !body.context) ? null : body.context;
     if (!favViewJsonOk(filter, 20000) || !favViewJsonOk(layout, 20000)) return res.status(400).json({ message: 'La vista es demasiado grande.', code: 'SIZE' });
     if (context !== null) {
         const cc = context && context.costCenters;
         if (!(cc === 'all' || (Array.isArray(cc) && cc.length <= 200 && cc.every((id) => Number.isInteger(id))))) return res.status(400).json({ message: 'El centro de costos de la vista no es válido.', code: 'CONTEXT' });
     }
-    const view = createFavoriteView(req.user.sub, req.user.clientId, { href, tableKey, screenLabel: String(body.screenLabel || '').trim().slice(0, 120), name, filter, layout, context: context ? { costCenters: context.costCenters } : null });
-    if (!view) return res.status(409).json({ message: `Ya tienes ${FAVORITE_VIEWS_MAX} vistas favoritas: quita una para guardar otra.`, code: 'MAX' });
+    // las pantallas completas se guardan fuera de la barra «Mis vistas» (viven en Marcadores) salvo que la persona pida lo contrario; las vistas con filtros salen en la barra como siempre
+    const onBar = body.onBar === undefined ? !screenOnly : body.onBar === true;
+    const view = createFavoriteView(req.user.sub, req.user.clientId, { href, tableKey, screenLabel: String(body.screenLabel || '').trim().slice(0, 120), name, filter, layout, context: context ? { costCenters: context.costCenters } : null, onBar });
+    if (!view) return res.status(409).json({ message: `Ya tienes el máximo de vistas favoritas (${FAVORITE_VIEWS_MAX}) o tu lista ya pesa demasiado: quita alguna para guardar otra.`, code: 'MAX' });
     res.status(201).json({ view, views: listFavoriteViews(req.user.sub) });
 });
 // Reordenar: { order: [ids en el orden nuevo] }
@@ -2267,6 +2282,34 @@ app.delete('/api/me/favorite-views/:id', requireAuth, (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || !deleteFavoriteView(req.user.sub, id)) return res.status(404).json({ message: 'Esa vista no existe.', code: 'NOT_FOUND' });
     res.json({ views: listFavoriteViews(req.user.sub) });
+});
+
+// --- «Los que más uso» del icono Marcadores (Daniel, 2026-12-01) ---------------------------------------------------------------------------------------------------------------------------
+// El navegador avisa (una vez por pantalla cada 10 minutos) que la persona abrió una pantalla; aquí se cuentan los últimos 30 días y se devuelven las 5 que más abre. Solo se guarda QUÉ pantalla (el archivo .html, sin filtros
+// ni contenido) y su nombre; es solo suyo y se puede borrar todo. La pantalla tiene que existir en este sistema (lista de archivos de /public) y no ser Inicio, Todos mis botones ni el ingreso: el acceso de verdad lo sigue mandando cada pantalla.
+const SCREEN_VISIT_EXCLUDED = new Set(['Inicio-en.html', 'MisBotones.html', 'Login.html', 'index.html']);
+const SCREEN_VISIT_HREF = /^[A-Za-z0-9_.\-]{1,100}\.html$/;
+let screenVisitFilesCache = null;
+const screenVisitKnown = (href) => {
+    if (!screenVisitFilesCache) { try { screenVisitFilesCache = new Set(fs.readdirSync(PUBLIC_DIR).filter((f) => f.endsWith('.html'))); } catch { screenVisitFilesCache = new Set(); } }
+    return screenVisitFilesCache.has(href) && !SCREEN_VISIT_EXCLUDED.has(href);
+};
+const screenVisitLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => `screenvisit:${req.user ? req.user.sub : 'anon'}`, message: { code: 'RATE', message: 'Demasiadas visitas seguidas. Espera un momento.' } });
+app.post('/api/me/screen-visits', requireAuth, screenVisitLimiter, (req, res) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const href = String(body.href || '').replace(/^\//, '');
+    if (!SCREEN_VISIT_HREF.test(href) || !screenVisitKnown(href)) return res.status(400).json({ message: 'Esa pantalla no cuenta.', code: 'HREF' });
+    const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+    const counted = recordScreenVisit(req.user.sub, { href, screenLabel: clean(body.screenLabel, 120), pathLabel: clean(body.pathLabel, 200) });
+    res.status(counted ? 201 : 204).end();
+});
+app.get('/api/me/screen-visits', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ top: listTopScreens(req.user.sub, req.query.limit).filter((r) => screenVisitKnown(r.href)), days: SCREEN_VISITS_DAYS });
+});
+app.delete('/api/me/screen-visits', requireAuth, (req, res) => {
+    clearScreenVisits(req.user.sub);
+    res.json({ top: [], days: SCREEN_VISITS_DAYS });
 });
 
 // --- Recurrentes (Configuración de Botones, parte 3) ----------------------------------------------------------------------------------------------------------------------------------------
@@ -6481,7 +6524,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['frases-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
+const SAAS_TABLE_CHANGES_KEYS = ['frases-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
