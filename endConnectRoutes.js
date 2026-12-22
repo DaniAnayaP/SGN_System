@@ -18,6 +18,7 @@ const cn = require('./endConnect');
 const ep = require('./endPersons'); // los nombres de cada giro (GIRO_LABELS), los mismos de Aliados
 const ec = require('./endCustomers');
 const createDemo = require('./endConnectDemo');
+const ce = require('./endConnectExport');
 
 module.exports = function registerEndConnectRoutes(app, deps) {
     const { rateLimit, endPersons: persons, endConnect: cx, endConnectSpace, endConnectPeople, endConnectBiz, bizAccess, logTableChange, endCustomers, endLearn, endCalendar, endNotes, spaceInfo, access, ecApi, withPerson, secure, pageLimiter } = deps;
@@ -72,11 +73,13 @@ module.exports = function registerEndConnectRoutes(app, deps) {
     const bzr = endConnectBiz && bizAccess ? require('./endConnectBizRoutes')(app, { endConnect: cx, endConnectBiz, bizAccess, logTableChange, gate, read, midWrite, writeLimiter, bad, idOf, personId, isDemo, limiter, bizOf }) : null;
 
     // Lo que /me le cuenta a la página: si debe enseñar el servicio y cuántas cosas esperan (mensajes sin leer + comunicados sin «Enterado»; solo el número, nunca texto)
+    // ¿Tiene algo suyo en Conecta? (para enseñar «Mis datos de Conecta» en Almacenamiento y datos, AUNQUE el servicio esté apagado: es SU dato). La demo no guarda nada real.
+    const hasOwnData = (person) => { if (person.isDemo) return false; try { return cx.hasData(person.id) || (endConnectSpace ? endConnectSpace.hasData(person.id) : false) || (endConnectPeople ? endConnectPeople.hasData(person.id) : false); } catch (e) { return false; } };
     const meSummary = (person) => {
         const on = open(person) && cx.cryptoReady();
-        if (!on) return { visible: false, unread: 0 };
-        if (person.isDemo) return { visible: true, unread: demo.unread(person) };
-        return { visible: true, unread: cx.unreadForPerson(person.id) + cx.pendingAnnouncementsOf(person.id) + (sp ? sp.unreadOf(person) : 0) + (pp ? pp.unreadOf(person) : 0) };
+        if (!on) return { visible: false, unread: 0, hasData: hasOwnData(person) };
+        if (person.isDemo) return { visible: true, unread: demo.unread(person), hasData: false };
+        return { visible: true, hasData: hasOwnData(person), unread: cx.unreadForPerson(person.id) + cx.pendingAnnouncementsOf(person.id) + (sp ? sp.unreadOf(person) : 0) + (pp ? pp.unreadOf(person) : 0) };
     };
 
     app.get('/api/public/mi/connect/status', ...mid, (req, res) => res.json({ enabled: true, unread: isDemo(req) ? demo.unread(req.mi.person) : cx.unreadForPerson(personId(req)) + (sp ? sp.unreadOf(req.mi.person) : 0) + (pp ? pp.unreadOf(req.mi.person) : 0), peopleOn: cx.peopleEnabled(), pending: isDemo(req) ? 0 : cx.pendingAnnouncementsOf(personId(req)), sizes: { text: cn.TEXT_MAX, page: cn.PAGE_SIZE, announcement: cn.ANN_TEXT_MAX } }));
@@ -195,6 +198,51 @@ module.exports = function registerEndConnectRoutes(app, deps) {
         if (pp) out.push(...pp.noticesFor(person));
         return out;
     }
+
+    // ---- «Mis datos de Conecta»: descargar lo que la persona escribió (texto). SIN la puerta del servicio (es SU dato: sirve aunque Conecta esté apagado), pero con la llave de cifrado buena (sin ella no se puede leer) ----
+    const exportLimiter = limiter(60 * 60 * 1000, 10);
+    const nickOf = (id, kind, ref) => { try { const p = cx.getPref(id, kind, ref); return p && p.nick ? p.nick : ''; } catch (e) { return ''; } };
+    function exportData(person, lang) {
+        const X = ce.TXT[lang];
+        const id = person.id;
+        const empty = { spaces: [], people: [], biz: [], replies: [], capped: {} };
+        if (person.isDemo) return empty; // la demo no guarda nada real
+        const CAP = ce.EXPORT_CAP;
+        const out = { ...empty };
+        // Espacios: solo su texto y sus tarjetas; el nombre del espacio solo mientras siga dentro (si ya salió, no se le enseña)
+        const spRows = endConnectSpace ? endConnectSpace.exportOf(id, CAP) : [];
+        const spName = new Map();
+        const spaceNameOf = (sid) => { if (!spName.has(sid)) { const a = endConnectSpace.access(id, sid); spName.set(sid, a && a.space && a.space.name ? String(a.space.name) : X.goneSpace); } return spName.get(sid); };
+        out.spaces = ce.group(spRows, (r) => r.spaceId, (k) => ({ name: spaceNameOf(k), nick: nickOf(id, 'space', k) }));
+        if (spRows.length >= CAP) out.capped.spaces = CAP;
+        // Chats con personas: el nombre con el que la otra persona sale hoy en la bandeja
+        const ppRows = endConnectPeople ? endConnectPeople.exportOf(id, CAP) : [];
+        const ppName = new Map();
+        const personNameOf = (lid) => { if (!ppName.has(lid)) { const a = endConnectPeople.access(id, lid); ppName.set(lid, a ? (endConnectPeople.liveName(a.otherId) || X.noName) : X.gone); } return ppName.get(lid); };
+        out.people = ce.group(ppRows, (r) => r.connectionId, (k) => ({ name: personNameOf(k), nick: nickOf(id, 'person', k) }));
+        if (ppRows.length >= CAP) out.capped.people = CAP;
+        // Chats con negocios: el nombre PÚBLICO del negocio (el mismo de su página)
+        const bzRows = cx.exportOf(id, CAP);
+        const bzName = new Map();
+        const bizNameOf = (cid) => { if (!bzName.has(cid)) { const b = bizOf(cid); bzName.set(cid, b ? b.name : X.goneBiz); } return bzName.get(cid); };
+        out.biz = ce.group(bzRows, (r) => r.clientId, (k) => ({ name: bizNameOf(k), nick: nickOf(id, 'biz', k) }));
+        if (bzRows.length >= CAP) out.capped.biz = CAP;
+        // Sus respuestas «Voy / No puedo» (solo SU respuesta; nunca cuántas personas respondieron ni quiénes)
+        const rp = [];
+        if (endConnectSpace) endConnectSpace.exportReplies(id, ce.REPLIES_CAP).forEach((r) => rp.push({ ...r, name: spaceNameOf(r.spaceId) }));
+        if (endConnectPeople) endConnectPeople.exportReplies(id, ce.REPLIES_CAP).forEach((r) => rp.push({ ...r, name: personNameOf(r.connectionId) }));
+        rp.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+        out.replies = rp.slice(-ce.REPLIES_CAP);
+        if (rp.length > ce.REPLIES_CAP) out.capped.replies = ce.REPLIES_CAP;
+        return out;
+    }
+    app.get('/api/public/mi/connect/export', ...read, exportLimiter, keyGate, (req, res) => {
+        const lang = String(req.query.lang || '').toLowerCase().startsWith('en') ? 'en' : 'es';
+        let text;
+        try { text = ce.buildText(exportData(req.mi.person, lang), lang); } catch (e) { return bad(res, 'ERROR', 500); }
+        res.set({ 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="${lang === 'en' ? 'my-connect-data' : 'mis-datos-de-conecta'}.txt"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
+        res.send(text);
+    });
 
     return { meSummary, open, bizOf, noticesFor };
 };

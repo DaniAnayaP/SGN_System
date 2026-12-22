@@ -2141,6 +2141,8 @@
             { "id": "colActModApariencia", "labelKey": "main.colActModApariencia", "permissionOnly": true },
             { "id": "colActModFotos", "labelKey": "main.colActModFotos", "permissionOnly": true },
             { "id": "colActModVigenciaCal", "labelKey": "main.colActModVigenciaCal", "permissionOnly": true },
+            { "id": "colActModRepisas", "labelKey": "main.colActModRepisas", "permissionOnly": true },
+            { "id": "colActModCristal", "labelKey": "main.colActModCristal", "permissionOnly": true },
             { "id": "colActModCriterios", "labelKey": "main.colActModCriterios", "permissionOnly": true },
             { "id": "colActModAvisos", "labelKey": "main.colActModAvisos", "permissionOnly": true },
             { "id": "colCatStatus", "labelKey": "main.colCatStatus", "permissionOnly": true },

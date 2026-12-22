@@ -222,7 +222,9 @@ module.exports = function createEndInvoicesBizDb(db, { iv, extras, getExpense, n
         return `\uFEFF${lines.join('\r\n')}\r\n`;
     }
 
-    return { bizList: listMerchants, bizGet: getMerchant, bizSave: saveMerchant, bizUpdate: updateSaved, bizRemove: removeSaved, bizGetSaved: getSaved, bizCount, bizDeleteAll, bizCsv };
+    // el WhatsApp que la persona guardó para un negocio, buscado por NOMBRE (lo usa «Pedir por WhatsApp»); '' si no hay
+    const savedWhatsappByName = (personId, name) => { const r = getSavedByKey(personId, keyOfName(personId, name)); return r ? r.whatsapp : ''; };
+    return { bizSavedWhatsapp: savedWhatsappByName, bizList: listMerchants, bizGet: getMerchant, bizSave: saveMerchant, bizUpdate: updateSaved, bizRemove: removeSaved, bizGetSaved: getSaved, bizCount, bizDeleteAll, bizCsv };
 };
 module.exports.readBiz = readBiz;
 module.exports.readWeb = readWeb;

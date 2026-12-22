@@ -15,7 +15,7 @@ const cp = require('./endConnectPeople');
 
 module.exports = function registerEndConnectPeopleRoutes(app, deps) {
     const { endConnect: cx, endConnectPeople: px, access, gate, read, midWrite, writeLimiter, bad, idOf, personId, isDemo, limiter, open, prefBody, REPORTS_PER_DAY } = deps;
-    const STATUS = { NOT_FOUND: 404, INVITE_INVALID: 404, BAD_CARD: 400, NOT_SHARED: 409, NO_SERVICE: 409, DAY_LIMIT: 429, EMPTY: 400, TOO_LONG: 400, CARD: 400, LEVEL: 400, LABEL_LONG: 400, CODE: 400, MAX_INVITES: 409, PEOPLE_FULL: 409, OWN_INVITE: 409, BLOCKED: 409, PERSON_BLOCKED: 409, REASON: 400, NOTE_LONG: 400, PREF: 400, NICK_LONG: 400, MUTE: 400, RECEIPTS: 400 };
+    const STATUS = { NOT_FOUND: 404, INVITE_INVALID: 404, BAD_CARD: 400, NOT_SHARED: 409, NO_SERVICE: 409, DAY_LIMIT: 429, EMPTY: 400, TOO_LONG: 400, CARD: 400, LEVEL: 400, LABEL_LONG: 400, CODE: 400, MAX_INVITES: 409, PEOPLE_FULL: 409, OWN_INVITE: 409, BLOCKED: 409, PERSON_BLOCKED: 409, REASON: 400, NOTE_LONG: 400, PREF: 400, NICK_LONG: 400, MUTE: 400, RECEIPTS: 400, BAD_REPLY: 400, OWN_CARD: 409 };
     const fail = (res, code) => bad(res, code, STATUS[code] || 400);
     const svcOn = (person, svc) => (access ? !!access.can(person.id, svc) : true);
     const SVC_OF = { event: 'calendar', note: 'notes' };
@@ -112,6 +112,15 @@ module.exports = function registerEndConnectPeopleRoutes(app, deps) {
         const out = px.addMessage(personId(req), ctx.id, { text: parsed.text, card, key: parsed.key });
         if (out.error) return fail(res, out.error);
         res.status(out.duplicate ? 200 : 201).json({ message: out.message, duplicate: !!out.duplicate });
+    });
+    // «Voy / No puedo» en una tarjeta de EVENTO que mandó la OTRA persona: { messageId, answer: 'yes' | 'no' | 'none' } → los conteos y su voto (un voto por persona; se cambia o se quita con 'none')
+    app.put('/api/public/mi/connect/people/:id(\\d+)/reply', ...writeMid, (req, res) => {
+        const ctx = mineOr404(req, res); if (!ctx) return;
+        const parsed = cs.readReply(req.body);
+        if (parsed.code) return fail(res, parsed.code);
+        const out = px.setEventReply(personId(req), ctx.id, parsed.messageId, parsed.answer);
+        if (out.error) return fail(res, out.error);
+        res.json({ reply: out.reply });
     });
     // Cuánto dice el aviso del teléfono de ESTA conversación: 'name' | 'full' | 'one' | 'mute'
     app.put('/api/public/mi/connect/people/:id(\\d+)/notify', ...writeMid, (req, res) => {

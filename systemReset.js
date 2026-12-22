@@ -158,6 +158,9 @@ const TABLES = {
     ec_inv_mail_consent: { action: WIPE, group: 'captures' },
     ec_inv_mail_req: { action: WIPE, group: 'captures' },
     ec_inv_mail_out: { action: WIPE, group: 'captures' },
+    ec_inv_wa_consent: { action: WIPE, group: 'captures' },
+    ec_inv_wa_req: { action: WIPE, group: 'captures' },
+    ec_inv_wa_out: { action: WIPE, group: 'captures' },
     // UMBRAL · «Probar mes de prueba» y «Contratar» (Daniel, 2026-12-15): el precio, los días de prueba y el «cómo se paga» de cada servicio los captura el equipo de SGN (CONFIGURACIÓN: se conserva); lo que hizo cada persona
     // (cuándo empezó su prueba, su solicitud de contratar y hasta qué fecha quedó contratada) son CAPTURAS de la persona: se van con su cuenta.
     umbral_service_settings: { action: KEEP, group: 'saasTeam' },
@@ -266,6 +269,8 @@ const TABLES = {
     ec_conn_invites: { action: WIPE, group: 'captures' },
     ec_conn_people: { action: WIPE, group: 'captures' },
     ec_conn_pmessages: { action: WIPE, group: 'captures' },
+    // Resto del lote 2 (2026-12-23): los votos «Voy / No puedo» de las tarjetas de evento de los chats (solo persona, mensaje y respuesta; sin texto): son capturas de las PERSONAS y se van con ellas
+    ec_conn_event_replies: { action: WIPE, group: 'captures' },
     // Lote 4 (pieza 9, «tu negocio desde la misma app»): los códigos y las ligas de una persona con una cuenta del negocio, y lo que el negocio anota de cada conversación (etiqueta, asignada a, resuelta), se van con las personas, las cuentas y las conversaciones.
     ec_conn_biz_codes: { action: WIPE, group: 'captures' },
     ec_conn_biz_links: { action: WIPE, group: 'captures' },
@@ -461,6 +466,7 @@ const TABLES = {
     change_rule_overrides: { action: KEEP, group: 'saasTeam' }, // Reglas de cambio (Modelo vivo, decisión 2): los textos propios y las líneas ocultas que SGN dejó en la tabla de reglas; valen para todas las compañías (2026-12-10)
     change_rule_notes: { action: KEEP, group: 'saasTeam' }, // las «Notas de SGN» de cada regla de cambio (el historial va en saas_table_changes, que sí se borra)
     legal_documents: { action: KEEP, group: 'saasTeam' }, // los textos legales (Aviso de privacidad y Términos) que SGN publicó: valen para todas las compañías y nunca se cambian ni se borran (el historial va en saas_table_changes)
+    legal_acceptances: { action: PARTIAL, group: 'clientUsers', where: "subject_kind = 'person' OR subject_id NOT IN (SELECT id FROM users WHERE client_id IS NULL)" }, // «Acepto» (Privacidad y términos, Pieza 2): quién aceptó qué versión de los textos legales; se van las de las cuentas de clientes y las de las personas de Umbral, y se quedan las del equipo SaaS (que el Reinicio conserva)
     saas_personal_order: { action: KEEP, group: 'saasTeam' },
     saas_saved_layouts: { action: KEEP, group: 'saasTeam' },
     saas_saved_searches: { action: KEEP, group: 'saasTeam' },

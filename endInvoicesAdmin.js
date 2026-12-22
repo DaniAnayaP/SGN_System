@@ -13,13 +13,15 @@
 const iv = require('./endInvoices');
 const inbox = require('./endInvoicesInbox');
 const tpl = require('./endInvoicesMailTemplate');
+const waTpl = require('./endInvoicesWaTemplate');
 
 const ITEM = 'saas-invoices';
 const TABLE_KEY = 'facturas-personas';
-const LEAVES = { toggle: 'tabla::a0', limits: 'tabla::a1', mailGlobal: 'tabla::a2', mailService: 'tabla::a3', mailCaps: 'tabla::a4' };
+const LEAVES = { toggle: 'tabla::a0', limits: 'tabla::a1', mailGlobal: 'tabla::a2', mailService: 'tabla::a3', mailCaps: 'tabla::a4', waGlobal: 'tabla::a5', waService: 'tabla::a6', waCaps: 'tabla::a7' };
 const MESSAGES = {
     INV_KEY_MISSING: 'No se puede abrir: falta la llave de cifrado (INVOICES_ENC_KEY). Ponla en el servidor y vuelve a intentar.', INV_KEY_BAD: 'No se puede abrir: la llave de cifrado (INVOICES_ENC_KEY) no sirve o no es la que cerró los datos.',
     MAIL_NOT_READY: 'No se puede abrir: todavía falta configurar el correo (proveedor, correo de soporte o revisión de los textos).', MAIL_CAPS: 'Los topes del correo deben ser números enteros dentro del rango permitido.',
+    MSG_NOT_READY: 'No se puede abrir: todavía falta configurar los mensajes (proveedor de WhatsApp, correo de soporte o revisión de los textos).', MSG_CAPS: 'Los topes de WhatsApp deben ser números enteros dentro del rango permitido.',
     ENABLED: 'Elige si «Facturas para personas» queda abierto o cerrado.', LIMITS: 'Los topes deben ser números enteros dentro del rango permitido.', NOTHING: 'No hay nada que cambiar.', FORBIDDEN: 'No tienes permiso para hacer esto.',
 };
 
@@ -44,7 +46,15 @@ module.exports = function registerEndInvoicesAdmin(app, deps) {
             inbound: { built: inb.built, domainSet: inb.domainSet, pattern: `facturas+<ref>@${inb.domainSet ? String(process.env.MAIL_INBOUND_DOMAIN).trim().toLowerCase() : '[POR CONFIRMAR: dominio]'}` },
         };
     };
-    const full = (req) => { const agg = inv.aggregate(); return { enabled: inv.isEnabled(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), limits: limitsBody(), total: agg.total, months: agg.months, crypto: cryptoBody(), mail: mailBody() }; };
+    // pieza 6 (WhatsApp, al FINAL): lo mismo que el correo; solo «hay proveedor o no», los interruptores, los topes y CONTEOS anónimos; nunca un número, un comercio ni una persona
+    const waBody = () => {
+        const r = inv.waReadiness(); const av = inv.waAvailability(); const caps = inv.waCaps(); const lim = inv.WA_LIMITS;
+        return {
+            ready: r.ready, provider: r.provider, testOnly: r.testOnly, support: r.support, textsReviewed: r.textsReviewed, missing: r.missing, globalOn: inv.waGlobalOn(), serviceOn: inv.waServiceOn(), available: av.available, reason: av.reason,
+            caps: { ...caps, perPersonCeil: lim.capPersonCeil, globalCeil: lim.capGlobalCeil }, counts: inv.waAggregate(), consentVersion: waTpl.CONSENT_VERSION, reminderDays: waTpl.REMINDER_DAYS, maxAttempts: lim.maxAttempts,
+        };
+    };
+    const full = (req) => { const agg = inv.aggregate(); return { enabled: inv.isEnabled(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), limits: limitsBody(), total: agg.total, months: agg.months, crypto: cryptoBody(), mail: mailBody(), wa: waBody() }; };
 
     app.get('/api/admin/invoices', requireAuth, requireAdmin, (req, res) => {
         if (!hasScreen(req)) return noScreen(res);
@@ -117,6 +127,40 @@ module.exports = function registerEndInvoicesAdmin(app, deps) {
         if (before.global !== after.global) logSaasChange(req, TABLE_KEY, 'mi-inv-mail', 'Facturas para personas', 'main.invFieldMailCapGlobal', String(before.global), String(after.global), 'update');
         noStore(res);
         res.json({ mail: mailBody() });
+    });
+
+    // ---- pieza 6: el WhatsApp de Facturas. Igual que el correo: los dos interruptores nacen APAGADOS y no se abren mientras falte el proveedor de mensajes, el correo de soporte o la revisión de los textos ----
+    const waSwitchRoute = (path, which, field, leafKey) => app.put(`/api/admin/invoices/wa/${path}`, requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, leafKey)) return noLeaf(res);
+        const wanted = (req.body || {}).enabled;
+        if (typeof wanted !== 'boolean') return fail(res, 'ENABLED');
+        const before = which === 'global' ? inv.waGlobalOn() : inv.waServiceOn();
+        if (before !== wanted) {
+            const out = inv.waSetSwitch(which, wanted);
+            if (out.error) return res.status(409).json({ code: out.error, message: MESSAGES[out.error] || 'No se pudo completar.', missing: out.missing });
+            logSaasChange(req, TABLE_KEY, 'mi-inv-wa', 'Facturas para personas', field, before ? 'Abierto' : 'Cerrado', wanted ? 'Abierto' : 'Cerrado', 'update');
+        }
+        noStore(res);
+        res.json({ wa: waBody() });
+    });
+    waSwitchRoute('global', 'global', 'main.invFieldWaGlobal', 'waGlobal');
+    waSwitchRoute('service', 'service', 'main.invFieldWaService', 'waService');
+    // Los topes del WhatsApp: solicitudes nuevas por persona y por día, y todo lo que sale por día en total (con techos fijos)
+    app.put('/api/admin/invoices/wa/caps', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, 'waCaps')) return noLeaf(res);
+        const body = req.body || {}; const next = {};
+        const isInt = (v, max) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max;
+        const lim = inv.WA_LIMITS;
+        if (body.perPerson !== undefined) { if (!isInt(body.perPerson, lim.capPersonCeil)) return fail(res, 'MSG_CAPS'); next.perPerson = body.perPerson; }
+        if (body.global !== undefined) { if (!isInt(body.global, lim.capGlobalCeil)) return fail(res, 'MSG_CAPS'); next.global = body.global; }
+        if (!Object.keys(next).length) return fail(res, 'NOTHING');
+        const before = inv.waCaps(); const after = inv.waSetCaps(next);
+        if (before.perPerson !== after.perPerson) logSaasChange(req, TABLE_KEY, 'mi-inv-wa', 'Facturas para personas', 'main.invFieldWaCapPerson', String(before.perPerson), String(after.perPerson), 'update');
+        if (before.global !== after.global) logSaasChange(req, TABLE_KEY, 'mi-inv-wa', 'Facturas para personas', 'main.invFieldWaCapGlobal', String(before.global), String(after.global), 'update');
+        noStore(res);
+        res.json({ wa: waBody() });
     });
 
     return { hasScreen, TABLE_KEY };

@@ -6,6 +6,7 @@
 //   · Cualquier petición que reciba 401 SESSION_REPLACED / SESSION_REVOKED (la sesión se cerró porque se entró desde otro lugar, o por un cambio de contraseña) enseña «Tu sesión se cerró» en vez de dejar
 //     la pantalla con errores sueltos. Además, con la pantalla abierta y a la vista, se pregunta cada ~60 s (GET /api/auth/session-status, que no renueva la sesión ni cuenta como actividad).
 //   · «¿No fuiste tú? Cambia tu contraseña»: POST /api/auth/change-password (cierra todas las sesiones de la cuenta).
+//   · «Acepto» (Privacidad y términos, Pieza 2): justo después de entrar, si SGN publicó un texto legal que la persona todavía no aceptó, LegalAccept.js enseña «Antes de continuar» (legalGate). Sin textos publicados no pasa nada.
 // Los textos viven en i18n/{es,en}.json (main.session*), que este archivo pide solo cuando los necesita. La cola sin conexión de la App (AppOfflineSync.js) NO se toca: un 401 no se encola ni se borra.
 // ---------------------------------------------------------------------------
 (function sgnSessionGuard() {
@@ -388,7 +389,7 @@
     }
 
     // El inicio de sesión con el aviso incluido. url = la de /auth/login ya resuelta (apiUrl / API_BASE); devuelve la Response final o null si la persona no continuó.
-    async function login(url, payload) {
+    async function loginCore(url, payload) {
         const send = (replaceSession) => window.fetch(url, {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
             // sessionPrompt: esta pantalla sabe enseñar el aviso (los clientes viejos no lo mandan y el servidor los deja entrar reemplazando). twoFactor: sabe pedir el código de la doble verificación (sin él, el servidor no deja entrar a una cuenta que la tenga activa).
@@ -406,6 +407,68 @@
         if (!body || body.code !== 'SESSION_EXISTS') return res;
         const choice = await confirmReplace({ other: body.other, credentials: { username: payload.username, password: payload.password } });
         return choice === 'continue' ? send(true) : null;
+    }
+
+    // --- «Acepto» (Privacidad y términos, Pieza 2) ---------------------------------------------------------------------------------
+    // Justo después de entrar (y también en la entrada con huella de la App) se pregunta qué textos legales faltan por aceptar. Sin textos publicados el servidor contesta «nada pendiente» y esto no hace nada
+    // (sin pantalla, sin demora visible). Con algo pendiente, LegalAccept.js (se carga solo entonces) enseña «Antes de continuar»; si la persona elige «Salir» se cierra la sesión recién abierta.
+    // Un fallo técnico (sin conexión, archivo que no carga, respuesta rara) NUNCA bloquea la entrada. Devuelve 'ok' (seguir) o 'out' (la persona salió: no se entra).
+    function loadLegalAccept() {
+        if (window.SgnLegalAccept) return Promise.resolve(true);
+        return new Promise((resolve) => {
+            const script = document.createElement('script');
+            script.src = `${SCRIPT_BASE}LegalAccept.js`;
+            script.onload = () => resolve(!!window.SgnLegalAccept);
+            script.onerror = () => resolve(false);
+            document.head.appendChild(script);
+        });
+    }
+    // sessionStorage 'sgn_legal_ok': esta pestaña ya pasó por «Antes de continuar» (o no había nada pendiente). Las pantallas del sistema solo vuelven a preguntar si la pestaña NO lo trae (quien abre una pantalla escribiendo
+    // la dirección a mano, sin pasar por el inicio de sesión); a media sesión, un texto nuevo no interrumpe: avisa la campana y se pide en el siguiente inicio de sesión.
+    const LEGAL_FLAG = 'sgn_legal_ok';
+    const markLegalOk = () => { try { sessionStorage.setItem(LEGAL_FLAG, '1'); } catch { /* ignorar */ } };
+    async function legalGate(opts) {
+        try {
+            // fetch SIN la vigilancia de sesión (previousFetch): en la pantalla de acceso no debe arrancar la revisión de cada minuto
+            const res = await previousFetch(apiUrl('/api/me/legal'), { credentials: 'include', cache: 'no-store' });
+            if (!res.ok) return 'ok';
+            const state = await res.json().catch(() => null);
+            if (!state || !Array.isArray(state.pending)) return 'ok';
+            if (!state.pending.length) { markLegalOk(); return 'ok'; }
+            dict = await loadDict();
+            if (!(await loadLegalAccept())) return 'ok';
+            const csrf = opts && opts.csrf ? opts.csrf : '';
+            const result = await window.SgnLegalAccept.ask({ mode: 'login', state, csrf });
+            if (result !== 'out') { markLegalOk(); return 'ok'; }
+            try { await previousFetch(apiUrl('/api/auth/logout'), { method: 'POST', credentials: 'include' }); } catch { /* sin conexión: la sesión vence sola */ }
+            try { localStorage.removeItem('sgn_csrf_token'); sessionStorage.removeItem(LEGAL_FLAG); } catch { /* ignorar */ }
+            return 'out';
+        } catch { return 'ok'; }
+    }
+    // Una pantalla del sistema (Web o App) que se abre en una pestaña que no pasó por el inicio de sesión (la dirección escrita a mano, o una sesión que ya estaba abierta cuando SGN publicó el texto y se abre en pestaña nueva):
+    // se hace la misma pregunta una vez. Nunca en la pantalla de acceso (ahí lo hace el inicio de sesión) ni sin sesión (el servidor contesta 401 y no pasa nada).
+    function legalPageCheck() {
+        try {
+            if (/(^|\/)login\.html$/i.test(window.location.pathname) || window.SgnNoLegalGate) return;
+            if (sessionStorage.getItem(LEGAL_FLAG)) return;
+        } catch { return; }
+        legalGate({}).then((result) => { if (result === 'out') window.location.replace('Login.html'); });
+    }
+    // Desde la campana y «Seguridad de mi cuenta»: la misma pantalla con «Ahora no». Devuelve 'accepted' o 'later'.
+    async function legalReview() {
+        try {
+            dict = await loadDict();
+            if (!(await loadLegalAccept())) return 'later';
+            return await window.SgnLegalAccept.ask({ mode: 'review' });
+        } catch { return 'later'; }
+    }
+    // login() = el inicio de sesión de siempre + «Acepto». Con la respuesta OK se lee el token CSRF de una copia (la Response original sigue intacta para login.js y access-screen.js).
+    async function login(url, payload) {
+        const res = await loginCore(url, payload);
+        if (!res || !res.ok) return res;
+        const data = await res.clone().json().catch(() => null);
+        const gate = await legalGate({ csrf: data && data.csrfToken });
+        return gate === 'out' ? null : res;
     }
 
     // --- «Tu sesión se cerró» ------------------------------------------------------------------------------------------------------
@@ -482,5 +545,7 @@
 
     // ui: las piezas de pantalla y los textos que reutiliza AccountSecurity.js («Seguridad de mi cuenta»); ready() carga el diccionario del idioma de la pantalla.
     const ui = { el, button, showDialog, whoCard, deviceText, whenText, agoText, apiUrl, getLang, locale, tr: (key, params) => tr(key, params), ready: async () => { dict = await loadDict(); } };
-    window.SgnSession = { login, confirmReplace, showClosed, ui };
+    window.SgnSession = { login, confirmReplace, showClosed, ui, legalGate, legalReview };
+    // (al final: legalGate usa previousFetch, que se define arriba) la revisión de «Acepto» de las pantallas abiertas sin pasar por el inicio de sesión
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', legalPageCheck); else legalPageCheck();
 })();

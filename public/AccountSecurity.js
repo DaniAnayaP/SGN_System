@@ -124,8 +124,8 @@
         dlg.textContent = '';
         header(dlg, 'acctTitle');
         dlg.appendChild(el('p', 'sgn-acct-muted', tr('acctLoading')));
-        let st; let ss; let legal = null; // «legal» = qué textos legales ya publicó SGN (si no contesta, el bloque «Privacidad» simplemente no sale)
-        try { [st, ss, legal] = await Promise.all([api('GET', '/api/me/2fa'), api('GET', '/api/me/sessions'), api('GET', '/api/public/legal').catch(() => null)]); } catch { st = null; ss = null; }
+        let st; let ss; let legal = null; let mine = null; // «legal» = qué textos legales ya publicó SGN (si no contesta, el bloque «Privacidad» simplemente no sale); «mine» = lo que esta persona ya aceptó y lo que le falta
+        try { [st, ss, legal, mine] = await Promise.all([api('GET', '/api/me/2fa'), api('GET', '/api/me/sessions'), api('GET', '/api/public/legal').catch(() => null), api('GET', '/api/me/legal').catch(() => null)]); } catch { st = null; ss = null; }
         if (!dlg.isConnected) return;
         dlg.textContent = '';
         header(dlg, 'acctTitle');
@@ -140,7 +140,7 @@
         dlg.appendChild(twoFactorSection(dlg, st.data));
         dlg.appendChild(sessionsSection(dlg, ss.data));
         dlg.appendChild(eventsSection(ss.data));
-        const priv = privacySection(legal);
+        const priv = privacySection(dlg, legal, mine);
         if (priv) dlg.appendChild(priv);
         const foot = el('div', 'sgn-acct-foot');
         foot.appendChild(ui.button(tr('acctClose'), 'pri', close));
@@ -377,7 +377,7 @@
     }
     // «Privacidad» (Privacidad y términos, Pieza 1; Daniel, 2026-12-11): un texto corto y verdadero de qué guarda el sistema y los enlaces al Aviso de privacidad y a los Términos y condiciones, SOLO de los textos que SGN ya
     // publicó (GET /api/public/legal). Si no hay ninguno publicado (o no se pudo preguntar) el bloque no sale y el diálogo se ve igual que siempre.
-    function privacySection(legal) {
+    function privacySection(dlg, legal, mine) {
         const status = legal && legal.ok ? legal.data : null;
         if (!status || (!status.privacy && !status.terms)) return null;
         const sec = withHelp(el('section', 'sgn-acct-sec'), 'acctPrivacy');
@@ -391,6 +391,26 @@
             links.appendChild(link);
         });
         sec.appendChild(links);
+        // «Acepto» (Pieza 2): lo que esta cuenta ya aceptó (versión y fecha) y, si falta algo, el botón para leerlo y aceptarlo aquí mismo
+        const state = mine && mine.ok ? mine.data : null;
+        if (state && Array.isArray(state.accepted)) {
+            const nameKey = { privacy: 'legalAccNamePrivacy', terms: 'legalAccNameTerms' };
+            state.accepted.forEach((a) => {
+                if (!nameKey[a.kind]) return;
+                sec.appendChild(el('p', 'sgn-acct-muted', tr('acctPrivAccepted', { name: tr(nameKey[a.kind]), n: a.version, date: new Date(a.acceptedAt).toLocaleDateString(ui.locale(), { day: 'numeric', month: 'long', year: 'numeric' }) })));
+            });
+            if (Array.isArray(state.pending) && state.pending.length) {
+                sec.appendChild(el('p', 'sgn-acct-muted', tr('acctPrivPendingText', { names: state.pending.map((p) => tr(nameKey[p.kind] || 'legalAccNamePrivacy')).join(' · ') })));
+                const btn = withHelp(ui.button(tr('acctPrivReviewBtn'), 'pri', async () => {
+                    const guard = window.SgnSessionReady ? await window.SgnSessionReady : window.SgnSession;
+                    if (!guard || !guard.legalReview) return;
+                    btn.disabled = true;
+                    await guard.legalReview(); // la pantalla de aceptar toma el lugar de este diálogo (un aviso a la vez): al volver se abre «Seguridad de mi cuenta» de nuevo, ya con lo aceptado
+                    open();
+                }), 'acctPrivReview');
+                sec.appendChild(btn);
+            }
+        }
         return sec;
     }
 

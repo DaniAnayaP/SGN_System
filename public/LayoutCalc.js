@@ -43,6 +43,11 @@
     const POWER_TYPES = ['panel', 'outlet110', 'outlet220', 'three-phase'];
     // Sensores de temperatura y humedad: de las dos (both), solo temperatura (temp) o solo humedad (hum).
     const SENSOR_TYPES = ['both', 'temp', 'hum'];
+    // Dónde queda un sensor DENTRO de un refrigerador (2026-12-23): en qué repisa (1 = la de abajo; hasta las que tiene su modelo, 4 por omisión: sugerencia nuestra) y de qué lado, mirando el refrigerador de frente. Y SOBRE un activo
+    // (solo sensores de uso Ambiente): en qué cara (arriba, frente, atrás, izquierda o derecha), a cuántos metros de la esquina izquierda (vista desde fuera) y a qué altura del piso (la cara de arriba no lleva altura).
+    const SHELF_SIDES = ['left', 'center', 'right'];
+    const ASSET_FACES = ['top', 'front', 'back', 'left', 'right'];
+    const DEFAULT_SHELVES = 4;
     // Lo que un activo puede traer de su propio lugar y medidas dentro de su huella (todo opcional): ox, oy = distancia desde la esquina de la huella (m); ol, od, oh = largo (lo que ocupa a lo ancho del dibujo, eje x), fondo (eje y) y alto (m).
     const OWN_SPACE_KEYS = ['ox', 'oy', 'ol', 'od', 'oh'];
     // Cada sección del Layout cuelga de una columna del árbol de accesos (ver menu.json, colLayout*).
@@ -66,7 +71,7 @@
         niveles: 'colLayoutNiveles',
         ubicaciones: 'colLayoutUbicaciones', // el paso «Posiciones» (lugares libres dentro de cada espacio); `posiciones` es el paso «Espacios»
     };
-    const LIMITS = { vertices: 60, doors: 100, power: 300, sensors: 300, obstacles: 300, transit: 300, objects: 500, safety: 500, ceiling: 500, roofs: 100, zones: 150, floors: 100, ramps: 100, zonePoints: 60, categories: 20, categoryText: 120, positions: 5000, slots: 100, depth: 100, spaces: 5000, text: 80, maxM: 5000, maxHeight: 100 };
+    const LIMITS = { vertices: 60, doors: 100, power: 300, sensors: 300, obstacles: 300, transit: 300, objects: 500, safety: 500, ceiling: 500, roofs: 100, zones: 150, floors: 100, ramps: 100, zonePoints: 60, categories: 20, categoryText: 120, positions: 5000, slots: 100, depth: 100, spaces: 5000, text: 80, maxM: 5000, maxHeight: 100, shelves: 12 };
 
     function round2(n) { return Math.round(n * 100) / 100; }
 
@@ -452,20 +457,74 @@
         const y = Number(s.y);
         return Number.isFinite(x) && Number.isFinite(y) ? pointSeg(x, y, {}) : null;
     }
+    const shelfSideOf = (o) => (o && SHELF_SIDES.includes(o.shelfSide) ? o.shelfSide : 'center');
+    // Las repisas de un activo de frío: las de su modelo (box.shelves llega con el Layout, solo para dibujar); sin dato, 4.
+    const shelvesOfBox = (box) => { const n = Math.round(Number(box && box.shelves)); return n >= 1 ? Math.min(n, LIMITS.shelves) : DEFAULT_SHELVES; };
     function insideSensorSeg(layout, s) {
         const box = ((layout && layout.spaces) || []).find((sp) => sp && sp.id === s.spaceId);
         if (!box || !(Number(box.l) > 0) || !(Number(box.d) > 0)) return null;
+        const shelf = Math.round(Number(s.shelf));
+        if (shelf >= 1) {
+            // con repisa elegida: el sensor queda en su casilla (repisa × lado) vista de frente, sin profundidad ni altura exacta; dos sensores en la misma casilla se separan un poco hacia el fondo
+            const total = Math.max(shelf, shelvesOfBox(box));
+            const fv = faceVectors(activoFront(layout, box).side);
+            const widthAxisX = Math.abs(fv.left[0]) > 0;
+            const wide = widthAxisX ? box.l : box.d; // lo ancho del activo (de su izquierda a su derecha)
+            const deep = widthAxisX ? box.d : box.l; // lo hondo (del frente al fondo)
+            const k = { left: 1, center: 0, right: -1 }[shelfSideOf(s)];
+            const same = ((layout && layout.sensors) || []).filter((o) => o && o.place === 'inside' && o.spaceId === s.spaceId && Math.round(Number(o.shelf)) === shelf && shelfSideOf(o) === shelfSideOf(s));
+            const at = Math.max(0, same.findIndex((o) => o.id === s.id));
+            const shift = (at - (same.length - 1) / 2) * Math.min(deep * 0.2, 0.15);
+            const px = box.x + box.l / 2 + fv.left[0] * k * wide / 3 + fv.front[0] * shift;
+            const py = box.y + box.d / 2 + fv.left[1] * k * wide / 3 + fv.front[1] * shift;
+            return pointSeg(px, py, { sensorY: (Number(box.h) > 0 ? box.h : 1) * (shelf - 0.5) / total, shelf, shelfSide: shelfSideOf(s) });
+        }
         const mates = ((layout && layout.sensors) || []).filter((o) => o && o.place === 'inside' && o.spaceId === s.spaceId);
         const at = Math.max(0, mates.findIndex((o) => o.id === s.id));
         const t = (at + 1) / (Math.max(1, mates.length) + 1);
         const along = box.l >= box.d;
         return pointSeg(along ? box.x + box.l * t : box.x + box.l / 2, along ? box.y + box.d / 2 : box.y + box.d * t, { sensorY: (Number(box.h) > 0 ? box.h : 1) / 2 });
     }
+    // Un sensor SOBRE un activo (2026-12-23): pegado a una de sus caras (o encima). La cara se ve desde fuera, mirándola de frente: «desde la esquina izquierda» (along) cuenta hacia la derecha de quien la mira. nx, ny = hacia dónde sale la cara;
+    // ux, uy = a lo largo de la cara; sensorY = a qué altura del piso se dibuja (arriba: justo sobre el activo); onAsset = { face, width } para los dibujos.
+    function onAssetSensorSeg(layout, s) {
+        const box = ((layout && layout.spaces) || []).find((sp) => sp && sp.id === s.spaceId);
+        if (!box || !(Number(box.l) > 0) || !(Number(box.d) > 0)) return null;
+        const h = Number(box.h) > 0 ? box.h : 1;
+        const fv = faceVectors(activoFront(layout, box).side);
+        const face = ASSET_FACES.includes(s.face) ? s.face : 'front';
+        const cx = box.x + box.l / 2;
+        const cy = box.y + box.d / 2;
+        const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+        const along = Number(s.along);
+        if (face === 'top') {
+            const widthAxisX = Math.abs(fv.left[0]) > 0;
+            const wide = widthAxisX ? box.l : box.d;
+            const k = wide / 2 - clamp(Number.isFinite(along) ? along : wide / 2, 0, wide);
+            return pointSeg(cx + fv.left[0] * k, cy + fv.left[1] * k, { sensorY: h + 0.02, nx: 0, ny: 0, onAsset: { face, width: wide } });
+        }
+        const o = fv[face];
+        const half = Math.abs(o[0]) * box.l / 2 + Math.abs(o[1]) * box.d / 2;
+        const wide = Math.abs(o[0]) > 0 ? box.d : box.l; // lo ancho de esa cara
+        const lft = [-o[1], o[0]]; // la izquierda de quien mira la cara desde fuera
+        const k = wide / 2 - clamp(Number.isFinite(along) ? along : wide / 2, 0, wide);
+        const hh = Number(s.height);
+        return pointSeg(cx + o[0] * half + lft[0] * k, cy + o[1] * half + lft[1] * k, { sensorY: clamp(Number.isFinite(hh) && hh > 0 ? hh : h / 2, 0.02, h), nx: o[0], ny: o[1], ux: lft[0], uy: lft[1], onAsset: { face, width: wide } });
+    }
+    // Lo ancho (m) de una cara de un activo, para pedir «desde la esquina izquierda» dentro de lo que mide.
+    function assetFaceWidth(layout, box, face) {
+        if (!box || !(Number(box.l) > 0) || !(Number(box.d) > 0)) return 0;
+        const fv = faceVectors(activoFront(layout, box).side);
+        if (face === 'top') return Math.abs(fv.left[0]) > 0 ? box.l : box.d;
+        const o = fv[face] || fv.front;
+        return Math.abs(o[0]) > 0 ? box.d : box.l;
+    }
     function doorGeometry(layout, door) {
         if (!door) return null;
         if (door._seg) return door._seg;
         if (door.place === 'free') return freeSensorSeg(door);
         if (door.place === 'inside') return insideSensorSeg(layout, door);
+        if (door.place === 'onAsset') return onAssetSensorSeg(layout, door);
         const dist = Math.max(Number(door.dist) || 0, 0);
         const width = Math.max(Number(door.width) || 0, 0);
         const wall = door.wallId ? ((layout && layout.obstacles) || []).find((o) => o && o.id === door.wallId && o.kind === 'wall') : null;
@@ -666,7 +725,7 @@
         if (!layout || !Array.isArray(layout[list])) return out;
         const isDoor = list === 'doors';
         layout[list].forEach((d, i) => {
-            if (list === 'sensors' && d && (d.place === 'free' || d.place === 'inside')) return; // suelto o dentro de un activo: no va sobre una pared
+            if (list === 'sensors' && d && (d.place === 'free' || d.place === 'inside' || d.place === 'onAsset')) return; // suelto, dentro de un activo o sobre un activo: no va sobre una pared
             const name = isDoor ? String((d && d.name) || 'Puerta') : (list === 'sensors' ? String((d && d.code) || `Sensor ${i + 1}`) : `#${i + 1}`);
             const noun = isDoor ? `La puerta «${name}»` : (list === 'sensors' ? `El sensor ${name}` : `La conexión de luz ${name}`);
             const g = doorGeometry(layout, isDoor ? d : { ...d, width: 0 });
@@ -1413,6 +1472,12 @@
     // de la nave (la más específica si cae en varias; sin zona si cae fuera de todas). Su código (S001, S002…) lo pone el sistema, consecutivo en todo el Layout, y no se edita.
     function sensorPoint(layout, s) {
         if (s && (s.place === 'free' || s.place === 'inside')) { const pg = doorGeometry(layout, { ...s, width: 0 }); return pg ? { x: pg.a.x, y: pg.a.y, inx: pg.a.x, iny: pg.a.y } : null; }
+        // sobre un activo: su zona es la del activo (el centro del activo), no la del punto pegado a su cara (que podría caer ya fuera de la zona)
+        if (s && s.place === 'onAsset') {
+            const pg = doorGeometry(layout, { ...s, width: 0 });
+            const box = ((layout && layout.spaces) || []).find((sp) => sp && sp.id === s.spaceId);
+            return pg && box ? { x: pg.a.x, y: pg.a.y, inx: box.x + box.l / 2, iny: box.y + box.d / 2 } : null;
+        }
         // el sensor va sobre su pared (por el centro de la pared); un sensor de antes sin pared se ubica sobre su lado del contorno como siempre
         const g = doorGeometry(layout, { ...s, width: 0 });
         if (!g) return null;
@@ -3303,8 +3368,8 @@
             if (!wallId && e && e.wall !== undefined && e.wall !== null && !(wall >= 1 && wall <= walls)) errors.push(`${label}: pared no válida`);
             // assetRef: el renglón de Alta Activos (un activo de tipo Sensor) de donde viene este sensor; su código lo manda el registro
             const sensorRef = Math.round(Number(e && e.assetRef));
-            const place = e && (e.place === 'free' || e.place === 'inside') ? e.place : 'wall'; // dónde va (ver más abajo): suelto o dentro de un activo no llevan distancia de pared
-            const item = { id: idOf(e && e.id, sensorIds, label), code: text(e && e.code, label, false), ...(Number.isFinite(sensorRef) && sensorRef > 0 ? { assetRef: sensorRef } : {}), type: oneOf(e && e.type, SENSOR_TYPES, 'both'), zoneId: '', dist: place === 'wall' ? meters(e && e.dist, label) : 0, height: place === 'inside' ? 0 : meters(e && e.height, label) };
+            const place = e && (e.place === 'free' || e.place === 'inside' || e.place === 'onAsset') ? e.place : 'wall'; // dónde va (ver más abajo): suelto, dentro o sobre un activo no llevan distancia de pared
+            const item = { id: idOf(e && e.id, sensorIds, label), code: text(e && e.code, label, false), ...(Number.isFinite(sensorRef) && sensorRef > 0 ? { assetRef: sensorRef } : {}), type: oneOf(e && e.type, SENSOR_TYPES, 'both'), zoneId: '', dist: place === 'wall' ? meters(e && e.dist, label) : 0, height: place === 'inside' || (place === 'onAsset' && e && e.face === 'top') ? 0 : meters(e && e.height, label) };
             // Las zonas que mide (una o varias; sin elegir mide la zona donde está colocado): solo se guarda si se eligió alguna. Las que ya no existen se quitan más abajo, cuando las zonas ya están limpias.
             const measured = Array.isArray(e && e.zones) ? [...new Set(e.zones.filter((zid) => typeof zid === 'string' && zid).map((zid) => zid.slice(0, 64)))].slice(0, LIMITS.zones) : [];
             // El lado de la pared donde está montado (a = Lado A, b = Lado B): opcional; sin elegir, el sensor toma el lado de siempre. Solo vale con una pared elegida.
@@ -3321,7 +3386,21 @@
                 const spaceId = e && typeof e.spaceId === 'string' ? e.spaceId.trim().slice(0, 64) : '';
                 if (!spaceId) errors.push(`${label}: elige el activo de frío donde va`);
                 if (!(Number.isFinite(sensorRef) && sensorRef > 0)) errors.push(`${label}: solo un sensor de Alta Activos puede ir dentro de un activo`);
-                return { ...item, place: 'inside', spaceId, dist: 0, height: 0 };
+                // la repisa (1 = la de abajo) y el lado dentro de ella: opcionales; sin repisa el sensor se reparte a lo largo del activo como siempre
+                const shelfRaw = e && e.shelf !== undefined && e.shelf !== null && e.shelf !== '' ? Math.round(Number(e.shelf)) : 0;
+                if (e && e.shelf !== undefined && e.shelf !== null && e.shelf !== '' && !(shelfRaw >= 1 && shelfRaw <= LIMITS.shelves)) errors.push(`${label}: la repisa es un número de 1 a ${LIMITS.shelves}`);
+                const shelf = shelfRaw >= 1 && shelfRaw <= LIMITS.shelves ? shelfRaw : 0;
+                return { ...item, place: 'inside', spaceId, dist: 0, height: 0, ...(shelf ? { shelf, shelfSide: SHELF_SIDES.includes(e && e.shelfSide) ? e.shelfSide : 'center' } : {}) };
+            }
+            if (place === 'onAsset') {
+                const spaceId = e && typeof e.spaceId === 'string' ? e.spaceId.trim().slice(0, 64) : '';
+                if (!spaceId) errors.push(`${label}: elige el activo donde va`);
+                if (!(Number.isFinite(sensorRef) && sensorRef > 0)) errors.push(`${label}: solo un sensor de Alta Activos puede ir sobre un activo`);
+                const face = ASSET_FACES.includes(e && e.face) ? e.face : 'front';
+                if (e && e.face !== undefined && e.face !== null && e.face !== '' && !ASSET_FACES.includes(e.face)) errors.push(`${label}: la cara del activo no es válida`);
+                const along = Number(e && e.along);
+                if (!Number.isFinite(along) || along < 0 || along > LIMITS.maxM) errors.push(`${label}: escribe a cuántos metros de la esquina izquierda va`);
+                return withZones({ ...item, place: 'onAsset', spaceId, face, along: Number.isFinite(along) && along >= 0 ? round2(Math.min(along, LIMITS.maxM)) : 0, dist: 0 });
             }
             if (wallId) return withZones({ ...item, wallId });
             return wall >= 1 && wall <= walls ? withZones({ ...item, wall }) : withZones({ ...item, wallId: '' });
@@ -3752,6 +3831,17 @@
             const box = out.spaces.find((sp) => sp.id === e.spaceId);
             if (!box) errors.push(`Sensor ${e.code || i + 1}: el activo de frío donde va ya no está en el Layout: quita el sensor o elígele otro activo de frío`);
             else if (box.type !== 'cold') errors.push(`Sensor ${e.code || i + 1}: solo se coloca dentro de un activo de Frío`);
+        });
+        // un sensor sobre un activo: el activo tiene que seguir en el Layout, con lugar, y el sensor tiene que caber en su cara (a lo ancho de ella y a su altura)
+        out.sensors.forEach((e, i) => {
+            if (e.place !== 'onAsset' || !e.spaceId) return;
+            const name = e.code || i + 1;
+            const box = out.spaces.find((sp) => sp.id === e.spaceId);
+            if (!box) { errors.push(`Sensor ${name}: el activo donde va ya no está en el Layout: quita el sensor o elígele otro activo`); return; }
+            if (!(Number(box.l) > 0 && Number(box.d) > 0)) { errors.push(`Sensor ${name}: el activo donde va todavía no tiene lugar en el Layout`); return; }
+            const wide = assetFaceWidth(out, box, e.face);
+            if (wide > 0 && e.along > wide + 0.001) errors.push(`Sensor ${name}: la distancia desde la esquina pasa del ancho de esa cara (${round2(wide)} m)`);
+            if (e.face !== 'top' && Number(box.h) > 0 && e.height > box.h + 0.001) errors.push(`Sensor ${name}: la altura pasa del alto del activo (${round2(box.h)} m)`);
         });
         out.sensors = deriveSensorZones(out).sensors;
         // Posiciones (paso Posiciones): lugares libres dentro de un espacio (un nivel × una columna de un activo). Cada una lleva su lugar (x, y desde la esquina de arriba a la izquierda del espacio), su largo, su fondo y su alto, su número (P001…, el
@@ -4460,7 +4550,7 @@
     }
 
     return {
-        sensorZoneIds,
+        sensorZoneIds, SHELF_SIDES, ASSET_FACES, DEFAULT_SHELVES, shelvesOfBox, assetFaceWidth, activoFront, faceSide,
         storageLocations, huellasThatFit, capacityOf,
         ZONE_TYPES, STORAGE_ZONE_TYPES, ZONE_USES, SPACE_TYPES, DOOR_TYPES, POWER_TYPES, SENSOR_TYPES, deriveSensorZones, assignSensorCodes, assignWallCodes, lockWallCodes, assignItemCodes, lockItemCodes, ITEM_CODES, sensorPoint, SECTIONS, LIMITS, wallSides, wallSideInfo, wallMark, ZONE_RISES, zoneHasLevel, zoneLevelAt, floorLevelAt, raisedVolume, polygonCentroid, zoneClearHeights, floorsOf, floorsAll, rampsAsFloors, rampInfo, rampIssues, assignRampCodes, migrateRamps, floorLevelColors, floorFmtOf, mixHex, rampEndColors, floorOverlaps, floorViolations, newFloorViolations, floorsOfZone, zonesOfFloor, zoneAvgLevel, migrateFloors, assignFloorCodes, splitByRect, clipPolygonToRect, DOOR_OPENS, DOOR_ENDS, DOOR_SIDES, SLIDE_DEPTH, doorOpenOf, doorOpening, doorOpeningClashes, convexOverlap, sanitizeBays, bayOf, bayMeasures, levelLengthSum, sanitizeLevels, levelOf, levelMeasures, levelsTop, levelsWithSame,
         OBSTACLE_KINDS, OBSTACLE_MODES, WALL_THICKNESS, obstacleGeometry, obstacleShapes, obstacleViolations, newObstacleViolations, defaultWalls, netVolume, wallAxis, doorGeometry, migrateDoors, doorViolations, newDoorViolations, wallItemViolations, newWallItemViolations,

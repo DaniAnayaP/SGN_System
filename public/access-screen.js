@@ -221,6 +221,13 @@ function waitForCapacitor(timeoutMs = 800, intervalMs = 50) {
             // Session cookie is already valid (confirmed above) — biometric
             // success alone is enough to enter, just route it to the right
             // shell (see resolveHomeScreen).
+            // «Acepto» (Privacidad y términos, Pieza 2): también con huella se pide aceptar los textos legales que falten (sin textos publicados no pasa nada). 'out' = la persona eligió «Salir».
+            const legalGuard = window.SgnSessionReady ? await window.SgnSessionReady : null;
+            if (legalGuard && legalGuard.legalGate && (await legalGuard.legalGate({})) === 'out') {
+                scanScreen.hidden = true;
+                showPasswordScreen();
+                return;
+            }
             window.location.href = await resolveHomeScreen();
         } catch {
             scanScreen.hidden = true;

@@ -394,6 +394,7 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
         db.prepare('DELETE FROM ec_person_photos WHERE person_id = ?').run(personId);
         db.prepare('DELETE FROM ec_person_push WHERE person_id = ?').run(personId);
         db.prepare('DELETE FROM ec_person_push_sent WHERE person_id = ?').run(personId);
+        try { db.prepare("DELETE FROM legal_acceptances WHERE subject_kind = 'person' AND subject_id = ?").run(personId); } catch { /* base sin la tabla de «Acepto» (Privacidad y términos, Pieza 2) */ } // su constancia de «Acepto» se va con la cuenta
         return db.prepare('DELETE FROM ec_persons WHERE id = ?').run(personId).changes;
     });
     // La sesión que se acuña para abrir un negocio: de las que ya hay de ese cliente se conservan las más recientes

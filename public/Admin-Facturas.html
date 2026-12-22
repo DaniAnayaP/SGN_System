@@ -465,6 +465,42 @@
                 </div>
                 <button type="button" class="btn btn-secondary" id="iv-mail-caps-btn" data-help-key="inv_mail_caps_btn" data-i18n="admin.invMailCapsBtn" disabled>Change the email limits</button>
             </div>
+            <div class="lg-fin" id="iv-wa" data-help-key="inv_wa">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invWaTitle">Invoice requests by WhatsApp</strong>
+                    <span class="lg-fin-state" id="iv-wa-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.invWaText">Two ways to ask a merchant for an invoice by WhatsApp. (1) “Open WhatsApp with the message ready”: the person sends it from their own WhatsApp; it needs no provider and is always available inside Invoices. (2) “Let SGN send it”: SGN sends it on their behalf, only if they authorize it for that tax profile. This second way starts closed and has no WhatsApp provider yet: nothing is sent until a provider is set on the server and both switches below are opened.</p>
+                    <p class="admin-hint" id="iv-wa-why" hidden></p>
+                    <p class="admin-hint" id="iv-wa-counts" hidden></p>
+                </div>
+            </div>
+            <div class="lg-fin" id="iv-wa-global" data-help-key="inv_wa_global">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invWaGlobalTitle">WhatsApp of My wallet</strong>
+                    <span class="lg-fin-state" id="iv-wa-global-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.invWaGlobalText">The general switch for any WhatsApp message SGN sends for people. Closed (the way it starts), no service sends messages.</p>
+                    <p class="admin-hint" id="iv-wa-global-locked" data-i18n="admin.invWaGlobalLocked" hidden>You do not have the “Open or close the WhatsApp of My wallet” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="iv-wa-global-btn" data-help-key="inv_wa_global_btn" disabled></button>
+            </div>
+            <div class="lg-fin" id="iv-wa-service" data-help-key="inv_wa_service">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invWaServiceTitle">WhatsApp of Invoices</strong>
+                    <span class="lg-fin-state" id="iv-wa-service-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.invWaServiceText">The switch of the “Let SGN send it” button inside Invoices. It also starts closed. Both switches must be open for a message to go out. It does not affect “Open WhatsApp with the message ready”.</p>
+                    <p class="admin-hint" id="iv-wa-service-locked" data-i18n="admin.invWaServiceLocked" hidden>You do not have the “Open or close the WhatsApp of Invoices” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="iv-wa-service-btn" data-help-key="inv_wa_service_btn" disabled></button>
+            </div>
+            <div class="lg-fin" id="iv-wa-caps" data-help-key="inv_wa_caps">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invWaCapsTitle">WhatsApp limits</strong>
+                    <span class="lg-fin-state" id="iv-wa-caps-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.invWaCapsText">How many new requests each person can send per day and how many messages the whole system can send per day (requests and reminders). They protect merchants and SGN from abuse.</p>
+                    <p class="admin-hint" id="iv-wa-caps-locked" data-i18n="admin.invWaCapsLocked" hidden>You do not have the “Change the WhatsApp limits” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="iv-wa-caps-btn" data-help-key="inv_wa_caps_btn" data-i18n="admin.invWaCapsBtn" disabled>Change the WhatsApp limits</button>
+            </div>
         </section>
     </main>
 

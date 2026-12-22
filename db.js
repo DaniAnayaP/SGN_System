@@ -3286,6 +3286,9 @@ for (const [col, ddl] of [['custom_name', "TEXT NOT NULL DEFAULT ''"], ['model_n
     ['depth_cm', 'REAL NOT NULL DEFAULT 0'], ['weight_kg', 'REAL NOT NULL DEFAULT 0'], ['volume_m3', 'REAL NOT NULL DEFAULT 0'], ['needs_serial', 'INTEGER NOT NULL DEFAULT 1'],
     // Apariencia del MODELO en el Layout (2026-11-13, Daniel: «que se elija conforme el modelo cómo se verá en el layout»): '' = la del Tipo (como se dibujaba hasta hoy); si no, una de las apariencias de ese tipo (ver ASSET_LOOKS en server.js).
     ['look', "TEXT NOT NULL DEFAULT ''"],
+    // Repisas y puerta de cristal del MODELO de un refrigerador o cámara fría (2026-12-23): cuántas repisas tiene por dentro (de abajo hacia arriba; 4 por omisión, sugerencia nuestra) y si su puerta es de cristal (se ve adentro en el 3D). Solo las llevan los modelos
+    // de un Tipo de uso Frío que no es sensor; los activos de ese modelo las heredan (no se capturan activo por activo).
+    ['shelves', 'INTEGER NOT NULL DEFAULT 4'], ['glass_door', 'INTEGER NOT NULL DEFAULT 0'],
     // Calibración (2026-11-13): needs_calibration es del TIPO (1 = sus activos llevan calibración: los sensores; 0 = no) y calibration_months es del MODELO (cada cuántos meses se vuelve a calibrar; con él se propone la fecha de vencimiento).
     ['needs_calibration', 'INTEGER NOT NULL DEFAULT 0'], ['calibration_months', 'INTEGER NOT NULL DEFAULT 0'],
     // Criterios y avisos de activos (2026-11-13): del catálogo «Qué se mide» (activos-criterios): unit = su unidad (°C, %, kg, h) y builtin_key = a cuál de los de fábrica corresponde ('' = lo creó la empresa); kind = cómo se limita
@@ -4143,6 +4146,7 @@ function deleteClientCompletely(clientId) {
         db.prepare('UPDATE clients SET admin_user_id = NULL, training_user_id = NULL WHERE id = ?').run(id);
         const hrWorkersDeleted = db.prepare('DELETE FROM hr_workers WHERE client_id = ?').run(id).changes;
         const profilesDeleted = db.prepare('DELETE FROM profiles WHERE client_id = ?').run(id).changes;
+        db.prepare("DELETE FROM legal_acceptances WHERE subject_kind = 'user' AND subject_id IN (SELECT id FROM users WHERE client_id = ?)").run(id); // su constancia de «Acepto» (Privacidad y términos, Pieza 2) se va con sus cuentas
         const usersDeleted = db.prepare('DELETE FROM users WHERE client_id = ?').run(id).changes;
         db.prepare('DELETE FROM clients WHERE id = ?').run(id);
         return { hrWorkersDeleted, profilesDeleted, usersDeleted };
@@ -11592,6 +11596,8 @@ const ARTICLE_CATEGORY_EXTRA_FIELDS = {
         volume: { column: 'volume_m3', fieldKey: 'main.colActModVolumen' },
         look: { column: 'look', fieldKey: 'main.colActModApariencia' },
         calibrationMonths: { column: 'calibration_months', fieldKey: 'main.colActModVigenciaCal' },
+        shelves: { column: 'shelves', fieldKey: 'main.colActModRepisas' },
+        glassDoor: { column: 'glass_door', fieldKey: 'main.colActModCristal' },
         criteriaIds: { column: 'criteria_ids', fieldKey: 'main.colActModCriterios' },
         avisoIds: { column: 'aviso_ids', fieldKey: 'main.colActModAvisos' },
     },
@@ -11626,7 +11632,7 @@ function articleCategoryPatchableFields(categoryType) {
 }
 const ARTICLE_CATEGORY_UPDATE_COLUMNS = { ...ARTICLE_CATEGORY_PATCHABLE_FIELDS, parentId: { column: 'parent_id' }, kind: { column: 'kind' }, locations: { column: 'locations' }, classificationIds: { column: 'classification_ids' }, widthM: { column: 'width_m' }, lengthM: { column: 'length_m' }, heightM: { column: 'height_m' }, letter: { column: 'letter' },
     needsSerial: { column: 'needs_serial' }, customName: { column: 'custom_name' }, modelNumber: { column: 'model_number' }, shape: { column: 'shape' }, height: { column: 'height_cm' }, length: { column: 'length_cm' }, depth: { column: 'depth_cm' },
-    weight: { column: 'weight_kg' }, volume: { column: 'volume_m3' }, look: { column: 'look' }, needsCalibration: { column: 'needs_calibration' }, calibrationMonths: { column: 'calibration_months' },
+    weight: { column: 'weight_kg' }, volume: { column: 'volume_m3' }, look: { column: 'look' }, needsCalibration: { column: 'needs_calibration' }, calibrationMonths: { column: 'calibration_months' }, shelves: { column: 'shelves' }, glassDoor: { column: 'glass_door' },
     unit: { column: 'unit' }, criteriaIds: { column: 'criteria_ids' }, avisoIds: { column: 'aviso_ids' }, usage: { column: 'use_kind' },
     firstResponseMin: { column: 'first_response_min' }, evidenceIds: { column: 'evidence_ids' } };
 
@@ -27359,6 +27365,24 @@ db.exec(`
     CREATE TRIGGER IF NOT EXISTS legal_documents_no_update BEFORE UPDATE ON legal_documents BEGIN SELECT RAISE(ABORT, 'legal_documents is append-only'); END;
     CREATE TRIGGER IF NOT EXISTS legal_documents_no_delete BEFORE DELETE ON legal_documents BEGIN SELECT RAISE(ABORT, 'legal_documents is append-only'); END;
 `);
+// «Acepto» (Privacidad y términos, Pieza 2; Daniel, 2026-12-11, decisiones 2 y 4): la constancia de que una persona aceptó una VERSIÓN de un texto legal (fecha en UTC y por dónde entró). Una fila por persona, tipo y versión; una
+// aceptación nunca se cambia (el disparador lo impide), pero SÍ se puede borrar cuando se borra a la persona (Reinicio del sistema, baja de una cuenta): por eso no hay disparador de borrado. subject_kind: 'user' = una cuenta del
+// sistema (Web y App del equipo; users.id), 'person' = una persona de Umbral (ec_persons.id). Mientras SGN no publique ningún texto no se escribe ni se pide nada.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS legal_acceptances (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        subject_kind TEXT NOT NULL CHECK (subject_kind IN ('user', 'person')),
+        subject_id   INTEGER NOT NULL,
+        doc_kind     TEXT NOT NULL CHECK (doc_kind IN ('privacy', 'terms')),
+        version      INTEGER NOT NULL,
+        document_id  INTEGER NOT NULL,
+        surface      TEXT NOT NULL DEFAULT '',
+        accepted_at  TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE (subject_kind, subject_id, doc_kind, version)
+    );
+    CREATE INDEX IF NOT EXISTS idx_legal_acceptances_doc ON legal_acceptances (doc_kind, version);
+    CREATE TRIGGER IF NOT EXISTS legal_acceptances_no_update BEFORE UPDATE ON legal_acceptances BEGIN SELECT RAISE(ABORT, 'legal_acceptances rows never change'); END;
+`);
 db.exec('CREATE TABLE IF NOT EXISTS saas_support_rules (id INTEGER PRIMARY KEY CHECK (id = 1), updated_at TEXT, updated_by TEXT NOT NULL DEFAULT \'\')');
 {
     const have = new Set(db.prepare('PRAGMA table_info(saas_support_rules)').all().map((c) => c.name));
@@ -27450,6 +27474,8 @@ function seedAssetModelLeaves() {
     if (fijos) seedLeavesForScreenHolders('seed-activos-modelos-apariencia-v1', fijos, levels.map((level) => `${fijos.submenuPrefix}/colActModApariencia/${level}`), 'the asset model look column', { contractOnly: true });
     // La columna «Fotos» del catálogo de modelos (2026-11-13): subir, cambiar y quitar las fotos de las 6 caras; solo en lo contratado (escribe datos: quién la recibe lo decide el administrador desde el árbol).
     if (fijos) seedLeavesForScreenHolders('seed-activos-modelos-fotos-v1', fijos, levels.map((level) => `${fijos.submenuPrefix}/colActModFotos/${level}`), 'the asset model photos column', { contractOnly: true });
+    // Las columnas «Repisas» y «Puerta de cristal» del catálogo de modelos (2026-12-23): escriben datos; solo en lo contratado y el administrador del cliente las reparte desde el árbol.
+    if (fijos) seedLeavesForScreenHolders('seed-activos-modelos-repisas-v1', fijos, ['colActModRepisas', 'colActModCristal'].flatMap((col) => levels.map((level) => `${fijos.submenuPrefix}/${col}/${level}`)), 'the asset model shelves and glass door columns', { contractOnly: true });
 }
 
 // Gestión > Activos (2026-11-12): la pantalla nueva y su botón Editar los reciben, una sola vez, quienes ya tienen la pantalla Alta Activos (como Códigos y Edición Código con Alta Artículos).
@@ -27739,9 +27765,10 @@ const endConnect = require('./endConnectDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-18), CALENDARIO: el noveno servicio de UMBRAL (App 2): sus eventos propios (ec_cal_events) viven en endCalendarDb.js; lo demás que muestra lo lee de los otros servicios al pedirlo.
 const endCalendar = require('./endCalendarDb')(db);
 // Mi cartera de servicios (Daniel, 2026-12-19), CONECTA piezas 4 y 5 (lote 2): el chat de cada ESPACIO y las tarjetas (evento de su Calendario, nota ya compartida). Sus tablas ec_conn_space_* (mensajes y resumen de tarjeta CIFRADOS con la misma CONNECT_ENC_KEY) viven en endConnectSpaceDb.js; quién es del espacio lo sigue decidiendo Espacios.
-const endConnectSpace = require('./endConnectSpaceDb')(db, { endSpaces, endPersons, endCalendar, endNotes, endNotesShare, crypto: endConnect.crypto, muted: (personId, spaceId) => endConnect.mutedNow(personId, 'space', spaceId) });
+const endConnectReply = require('./endConnectReplyDb')(db); // «Voy / No puedo» en las tarjetas de evento (ec_conn_event_replies); lo usan el chat de espacios y el de personas
+const endConnectSpace = require('./endConnectSpaceDb')(db, { replies: endConnectReply, endSpaces, endPersons, endCalendar, endNotes, endNotesShare, crypto: endConnect.crypto, muted: (personId, spaceId) => endConnect.mutedNow(personId, 'space', spaceId) });
 // Mi cartera de servicios (Daniel, 2026-12-19), CONECTA pieza 8 (lote 4): PERSONAS E INVITACIONES — el chat de una persona con otra, solo por invitación aceptada (ec_conn_invites, ec_conn_people, ec_conn_pmessages, endConnectPeopleDb.js; mensajes CIFRADOS con la misma CONNECT_ENC_KEY). Con su PROPIO interruptor, apagado por omisión.
-const endConnectPeople = require('./endConnectPeopleDb')(db, { endPersons, endCalendar, endNotes, endNotesShare, endConnect, receiptsOf: (personId) => endConnectSpace.receiptsOf(personId) });
+const endConnectPeople = require('./endConnectPeopleDb')(db, { replies: endConnectReply, endPersons, endCalendar, endNotes, endNotesShare, endConnect, receiptsOf: (personId) => endConnectSpace.receiptsOf(personId) });
 // Mi cartera de servicios (Daniel, 2026-12-19), CONECTA pieza 9 (lote 4): «Tu negocio desde la misma app» — la liga de una persona con una cuenta del negocio (código de 15 minutos, un solo uso) y lo que el negocio anota de cada conversación (etiqueta, asignada a, resuelta): ec_conn_biz_codes, ec_conn_biz_links, ec_conn_thread_meta (endConnectBizDb.js).
 const endConnectBiz = require('./endConnectBizDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-21), CAPACITACIÓN: el servicio de UMBRAL (App 2) para armar planes de capacitación para ti y para otras personas con cuenta de Umbral (ec_train_*, endTrainDb.js).
