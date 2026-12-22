@@ -552,6 +552,18 @@ const SEEDS = [
         },
     },
     {
+        key: 'calibracion-puntos-2026-12-23', authorizedAt: '2026-12-22T09:45:00Z', liveAt: '2026-12-22T09:45:00Z', scopes: ['web', 'app1'],
+        title: { es: 'Calibraciones: ahora guardas los puntos medidos de cada certificado', en: 'Calibrations: you can now save the measured points of each certificate' },
+        what: {
+            es: 'En Calibraciones, cada certificado ahora puede traer sus puntos medidos: el valor patrón, lo que leyó el sensor y la tolerancia que declara el laboratorio. Los capturas a mano desde la columna nueva «Puntos medidos» (Web y App); ves cuántos hay y cuántos quedaron fuera, y la lista completa con la diferencia y «Dentro» o «Fuera». Solo compara con la tolerancia declarada: no cambia el resultado del certificado ni el estado del activo. Quien reparte los accesos debe dar la columna nueva a quien deba verla o capturarla.',
+            en: 'In Calibrations, each certificate can now carry its measured points: the reference value, what the sensor read and the tolerance the laboratory declares. You capture them by hand from the new “Measured points” column (Web and App); you see how many there are and how many fell outside, and the full list with the difference and “Within” or “Outside”. It only compares with the declared tolerance: it does not change the certificate result or the asset status. Whoever hands out access must give the new column to whoever should see or capture it.',
+        },
+        benefits: {
+            es: ['Tienes a la mano lo que midió el laboratorio en cada punto, sin buscarlo en el PDF.', 'Ves de un vistazo cuántos puntos quedaron fuera de su tolerancia.', 'Dentro o Fuera siempre con icono y palabra, no solo con color.', 'En el celular también se capturan y, sin señal, se envían solos al volver.', 'Cada alta, corrección o baja queda en el historial de cambios.', 'Cada persona ve o captura según el permiso de la columna Puntos medidos.'],
+            en: ['You have at hand what the laboratory measured at each point, without searching the PDF.', 'You see at a glance how many points fell outside their tolerance.', 'Within or Outside always with an icon and a word, not only color.', 'They can be captured on the phone too and, without signal, are sent by themselves when it returns.', 'Every addition, correction or removal is kept in the change history.', 'Each person sees or captures according to the permission of the Measured points column.'],
+        },
+    },
+    {
         key: 'config-botones-todos-2026-12-23', authorizedAt: '2026-12-23T12:00:00Z', liveAt: '2026-12-23T12:00:00Z', scopes: ['web', 'app1'],
         title: { es: 'Configuración de botones: ahora incluye Idioma, Estilo y más', en: 'Button settings: now includes Language, Style and more' },
         what: {
@@ -561,6 +573,18 @@ const SEEDS = [
         benefits: {
             es: ['Dejas el idioma o el estilo de toda tu compañía en un solo lugar.', 'Quien ya eligió lo suyo lo conserva, salvo lo que marques con candado.', 'Cada selección solo se ofrece donde existe: Web, App o las dos.', 'Ves lo que falta por llegar: lo que dice «Próximamente».'],
             en: ['You set the language or style for your whole company in one place.', 'Whoever already chose their own keeps it, except what you lock.', 'Each choice is only offered where it exists: Web, App or both.', 'You see what is still to come: whatever says “Coming soon”.'],
+        },
+    },
+    {
+        key: 'soporte-una-ventana-2026-12-23', authorizedAt: '2026-12-23T12:00:00Z', liveAt: '2026-12-23T12:00:00Z', scopes: ['web'],
+        title: { es: 'Soporte: una sola ventana a la vez y «Cargando…» al instante', en: 'Support: one window at a time and an instant “Loading…”' },
+        what: {
+            es: 'En Soporte, cuando abres una ventana o panel (la solicitud de soporte, el «¿Qué pasó?» de un aviso, o «Subir de nivel», «Devolver» y «Marcar como resuelto» de un caso), la que estaba abierta se cierra sola: ya no se encima una sobre otra ni se queda la pantalla pasmada. Lo que escribías en la solicitud queda de borrador. Si la otra ventana todavía está enviando, te avisa y espera a que termine. Además, «Pedir soporte» muestra «Cargando…» enseguida si tarda en abrir.',
+            en: 'In Support, when you open a window or panel (the support request, the “What happened?” of a notice, or “Move up a level”, “Send back” and “Mark as solved” of a case), the one that was open closes by itself: they no longer pile up and the screen no longer looks frozen. What you were writing in the request is kept as a draft. If the other window is still sending, you are told and it waits until it finishes. Also, “Ask for support” shows “Loading…” right away if it takes a moment to open.',
+        },
+        benefits: {
+            es: ['Ya no se encima una ventana sobre otra.', 'Lo que escribías queda de borrador: no se pierde.', 'Si algo se está enviando, te avisa en vez de quedarse pasmado.', 'Ves «Cargando…» al instante si la solicitud tarda en abrir.'],
+            en: ['One window no longer piles on top of another.', 'What you were writing is kept as a draft: it is not lost.', 'If something is being sent, you are told instead of the screen freezing.', 'You see “Loading…” right away if the request takes a moment to open.'],
         },
     },
 ];
