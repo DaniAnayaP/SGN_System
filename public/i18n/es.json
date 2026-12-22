@@ -269,6 +269,9 @@
     "clientDataAbbr2": "Cliente",
     "roles": "Roles",
     "users": "Usuarios",
+    "privacyRequests": "Peticiones de privacidad",
+    "privacyRequestsAbbr1": "Pet. privacidad",
+    "privacyRequestsAbbr2": "Privacidad",
     "accessRelations": "Relación de Accesos",
     "accessRelationsAbbr1": "Rel. Accesos",
     "accessRelationsAbbr2": "Relación",
@@ -8840,6 +8843,63 @@
     "acctPrivText": "Tu cuenta la creó el administrador de tu empresa. El sistema guarda los datos de tu cuenta, lo que registras al trabajar y el historial de seguridad de tus sesiones (arriba). Solo usa «cookies» necesarias para mantener tu sesión abierta y proteger tus formularios; no usa cookies de publicidad ni de análisis. Todo el detalle está en estos textos:",
     "acctPrivLinkPrivacy": "Aviso de privacidad",
     "acctPrivLinkTerms": "Términos y condiciones",
+    "privReqSubtitle": "Peticiones de copia de datos y de baja de cuenta que hacen las personas de tu empresa. Revísalas y contéstalas aquí.",
+    "privNoticeTag": "Peticiones de privacidad",
+    "privNoticeText": "Peticiones de privacidad por revisar: {n}.",
+    "privNoticeBtn": "Revisar",
+    "colPrivReqPersona": "Persona",
+    "colPrivReqTipo": "Petición",
+    "colPrivReqEstado": "Estado",
+    "colPrivReqMensaje": "Su mensaje",
+    "colPrivReqRespuesta": "Respuesta",
+    "colPrivReqAtendio": "Atendió",
+    "colPrivReqAtendida": "Atendida el",
+    "privReqKind_copy": "Copia de sus datos",
+    "privReqKind_delete": "Eliminar su cuenta",
+    "privReqStatus_new": "Nueva",
+    "privReqStatus_review": "En revisión",
+    "privReqStatus_done": "Atendida",
+    "privReqAttendBtn": "Atender",
+    "privReqMineHint": "La contesta otra persona",
+    "privReqYou": "tú",
+    "privReqEmpty": "Todavía nadie ha hecho una petición.",
+    "privReqLoadError": "No se pudieron cargar las peticiones.",
+    "privReqAttendTitle": "Atender: {kind}",
+    "privReqAttendWho": "Pidió {person} el {date}.",
+    "privReqAttendHow_copy": "Prepara la copia de sus datos y entrégasela por un medio seguro. Aquí escribe cómo y cuándo se la diste.",
+    "privReqAttendHow_delete": "Si decides dar de baja su cuenta, hazlo en Usuarios (Configuración › Administración del negocio). Aquí solo escribes qué decidiste y qué hiciste.",
+    "privReqChoiceReview": "La estoy revisando (sigue abierta)",
+    "privReqChoiceDone": "Ya la atendí (se cierra)",
+    "privReqAnswerLabel": "Tu respuesta",
+    "privReqAnswerHint": "Escribe lo que hiciste, con palabras sencillas. La persona la leerá en su cuenta.",
+    "privReqAnswerNeeded": "Escribe la respuesta para cerrarla.",
+    "privReqSaveBtn": "Guardar",
+    "privReqCancelBtn": "Cancelar",
+    "privReqDoneToast": "Petición atendida.",
+    "privReqReviewToast": "Petición en revisión.",
+    "privReqSaveError": "No se pudo guardar. Intenta de nuevo.",
+    "acctPrivReqText": "Si quieres, puedes pedirle a la administración de tu empresa una copia de tus datos o que eliminen tu cuenta. Ella revisa tu petición y te contesta aquí mismo.",
+    "acctPrivReqCopy": "Pedir copia de mis datos",
+    "acctPrivReqDelete": "Pedir que eliminen mi cuenta",
+    "acctPrivReqOpenHint": "Ya tienes una petición así en curso.",
+    "acctPrivReqKindCopy": "Copia de mis datos",
+    "acctPrivReqKindDelete": "Eliminar mi cuenta",
+    "acctPrivReqStatus_new": "Nueva",
+    "acctPrivReqStatus_review": "En revisión",
+    "acctPrivReqStatus_done": "Atendida",
+    "acctPrivReqAnswer": "Respuesta: {text}",
+    "acctPrivReqCopyTitle": "Pedir copia de mis datos",
+    "acctPrivReqDeleteTitle": "Pedir que eliminen mi cuenta",
+    "acctPrivReqCopyBody": "Le avisamos a la administración de tu empresa. Ella prepara la copia y te contesta aquí cómo te la entrega.",
+    "acctPrivReqDeleteBody": "Le avisamos a la administración de tu empresa. Nada se borra solo: ella revisa tu petición y te contesta aquí qué hizo.",
+    "acctPrivReqNoteLabel": "Mensaje (opcional)",
+    "acctPrivReqNoteHint": "Por ejemplo, para qué lo necesitas.",
+    "acctPrivReqSend": "Enviar petición",
+    "acctPrivReqSent": "Listo: la petición se envió a la administración de tu empresa.",
+    "acctPrivReqQueued": "Sin señal: tu petición se enviará sola cuando vuelva la conexión.",
+    "acctPrivReqErrOpen": "Ya tienes una petición así en curso.",
+    "acctPrivReqErrOff": "Por ahora no se pueden hacer peticiones desde esta cuenta.",
+    "acctPrivReqErrGeneric": "No se pudo enviar. Intenta de nuevo.",
     "legalAccTitleFirst": "Antes de continuar",
     "legalAccTitleUpdate": "Actualizamos nuestros textos",
     "legalAccBodyFirst": "Para usar SGN necesitas leer y aceptar estos textos.",
@@ -28013,6 +28073,46 @@
     "acctPrivReview": {
       "what": "Te dice qué textos legales aceptaste y cuándo. Si falta alguno, aquí mismo puedes leerlo y aceptarlo.",
       "example": "Ves «Aceptaste: Aviso de privacidad (versión 1), el 12 de diciembre de 2026»."
+    },
+    "privReqTable": {
+      "what": "Aquí ves las peticiones de las personas de tu empresa: pidieron una copia de sus datos o que eliminen su cuenta. No se descarga ni se borra nada solo.",
+      "example": "Ves «Copia de sus datos · Nueva» y la tocas en «Atender»."
+    },
+    "privReqStatus": {
+      "what": "Nueva: nadie la ha visto. En revisión: ya la estás atendiendo. Atendida: ya se contestó y se cierra.",
+      "example": "Pasa de «Nueva» a «En revisión» y luego a «Atendida»; no regresa."
+    },
+    "privReqAttend": {
+      "what": "Abre la petición para ponerla en revisión o contestarla. Tu propia petición no la contestas tú.",
+      "example": "Tocas «Atender», escribes qué hiciste y guardas."
+    },
+    "privReqAnswer": {
+      "what": "Lo que escribas aquí lo lee la persona en «Seguridad de mi cuenta». Cuéntale con palabras sencillas qué hiciste.",
+      "example": "Le entregué su copia hoy por la mañana, en persona."
+    },
+    "privReqSave": {
+      "what": "Guarda el estado y tu respuesta. Queda anotado en el Registro de cambios con tu nombre y la hora.",
+      "example": "Tocas «Guardar» y la petición queda «Atendida»."
+    },
+    "privNoticeOpen": {
+      "what": "Te lleva a «Peticiones de privacidad» para revisarlas. El aviso se quita solo cuando ya no queda ninguna nueva.",
+      "example": "Ves «Peticiones de privacidad por revisar: 2» y tocas «Revisar»."
+    },
+    "acctPrivRequests": {
+      "what": "Aquí puedes pedirle a la administración de tu empresa una copia de tus datos o que eliminen tu cuenta. Nada pasa solo: ella revisa y te contesta aquí.",
+      "example": "Tocas «Pedir copia de mis datos» y más tarde ves la respuesta."
+    },
+    "acctPrivReqCopyBtn": {
+      "what": "Pide una copia de tus datos. La administración la prepara y te dice cómo te la entrega.",
+      "example": "Tocas «Pedir copia de mis datos» y escribes para qué la quieres."
+    },
+    "acctPrivReqDeleteBtn": {
+      "what": "Pide que eliminen tu cuenta. La administración revisa tu petición y te contesta; nada se borra de inmediato.",
+      "example": "Tocas «Pedir que eliminen mi cuenta»."
+    },
+    "acctPrivReqSend": {
+      "what": "Envía tu petición a la administración de tu empresa. Sin señal en el celular se guarda y se envía sola al volver la conexión.",
+      "example": "Tocas «Enviar petición» y ves «Listo»."
     },
     "crl_saasOnly": {
       "what": "Esta pantalla es solo del lado de SaaS: las compañías no la ven.",

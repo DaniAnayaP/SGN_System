@@ -424,3 +424,4 @@ button.mi-pill { cursor: pointer; }
 .mi-legal-row small { display: block; font-weight: 400; color: var(--mi-muted, inherit); opacity: .8; font-size: .8rem; }
 .mi-legal-read { flex: none; padding: .55rem .3rem; font-weight: 700; color: var(--mi-primary); text-decoration: underline; text-underline-offset: 2px; }
 .mi-legal-read:focus-visible, .mi-legal-row input:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-legal-more { margin-top: .75rem; }

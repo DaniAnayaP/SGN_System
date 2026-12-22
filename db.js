@@ -4145,6 +4145,7 @@ function deleteClientCompletely(clientId) {
         const profilesDeleted = db.prepare('DELETE FROM profiles WHERE client_id = ?').run(id).changes;
         db.prepare("DELETE FROM legal_acceptances WHERE subject_kind = 'user' AND subject_id IN (SELECT id FROM users WHERE client_id = ?)").run(id); // su constancia de «Acepto» (Privacidad y términos, Pieza 2) se va con sus cuentas
         const usersDeleted = db.prepare('DELETE FROM users WHERE client_id = ?').run(id).changes;
+        db.prepare('DELETE FROM privacy_requests WHERE client_id = ?').run(id); // sus peticiones de privacidad se van con la compañía (Pieza 3)
         db.prepare('DELETE FROM clients WHERE id = ?').run(id);
         return { hrWorkersDeleted, profilesDeleted, usersDeleted };
     });
@@ -4318,6 +4319,7 @@ const TABLE_CHANGES_SYSTEM_META = {
     'reportes-programados': { area: 'Negocio Inteligente', modulo: 'Configuración', pantalla: 'Reportes Programados' },
     'reglas-orden-llenado': { area: '', modulo: 'Configuración', pantalla: 'Reglas de Orden de Llenado' },
     'roles': { area: '', modulo: 'Administración del Negocio', pantalla: 'Roles' },
+    'peticiones-privacidad': { area: '', modulo: 'Administración del Negocio', pantalla: 'Peticiones de privacidad' },
     'layout': { area: 'C. Distribución', modulo: 'Cadena de Suministro', pantalla: 'Layout' },
     'relacion-codigo': { area: 'C. Distribución', modulo: 'Cadena de Suministro', pantalla: 'Relación Código' },
     'udm-distribucion': { area: 'Operaciones TI', modulo: 'Tecnologías de la Información', pantalla: 'Presentaciones de Distribución' },
@@ -4738,6 +4740,7 @@ const TABLE_GRANT_PATHS = {
     'temperaturas': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-temperaturas' },
     'seguridad': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-seguridad' },
     'usuarios': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-users' },
+    'peticiones-privacidad': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-privacy-requests' },
     'respaldos': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-base-datos/bd-respaldos' },
     'nuestros-cambios': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-base-datos/bd-cambios' },
     'nuestros-articulos': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-alta-articulos' },
@@ -27365,6 +27368,29 @@ db.exec(`
     );
     CREATE INDEX IF NOT EXISTS idx_legal_acceptances_doc ON legal_acceptances (doc_kind, version);
     CREATE TRIGGER IF NOT EXISTS legal_acceptances_no_update BEFORE UPDATE ON legal_acceptances BEGIN SELECT RAISE(ABORT, 'legal_acceptances rows never change'); END;
+`);
+// «Pedir copia de mis datos» / «Pedir que eliminen mi cuenta» (Privacidad y términos, Pieza 3; Daniel, 2026-12-11, decisión 5): una PETICIÓN de una cuenta de una compañía a la administración de SU compañía (derechos ARCO); no borra ni descarga nada sola: la
+// administración la revisa, la marca «En revisión» / «Atendida» y contesta con texto. La fila guarda el nombre de quien pidió tal como estaba (si luego se da de baja la cuenta, la petición y su respuesta se quedan como constancia); se va con la compañía.
+// status: new = Nueva, review = En revisión, done = Atendida. Una sola petición ABIERTA por cuenta y tipo. Mientras SGN no publique el Aviso de privacidad nadie puede pedir nada (server.js contesta 409 NOT_ENABLED).
+db.exec(`
+    CREATE TABLE IF NOT EXISTS privacy_requests (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id   INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        user_id     INTEGER NOT NULL,
+        user_name   TEXT NOT NULL DEFAULT '',
+        username    TEXT NOT NULL DEFAULT '',
+        kind        TEXT NOT NULL CHECK (kind IN ('copy', 'delete')),
+        note        TEXT NOT NULL DEFAULT '',
+        status      TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'review', 'done')),
+        surface     TEXT NOT NULL DEFAULT 'web',
+        answer      TEXT NOT NULL DEFAULT '',
+        answered_by TEXT NOT NULL DEFAULT '',
+        answered_at TEXT,
+        created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_privacy_requests_client ON privacy_requests (client_id, status, id);
+    CREATE INDEX IF NOT EXISTS idx_privacy_requests_user ON privacy_requests (user_id, id);
 `);
 db.exec('CREATE TABLE IF NOT EXISTS saas_support_rules (id INTEGER PRIMARY KEY CHECK (id = 1), updated_at TEXT, updated_by TEXT NOT NULL DEFAULT \'\')');
 {

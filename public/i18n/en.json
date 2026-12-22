@@ -269,6 +269,9 @@
     "clientDataAbbr2": "Data",
     "roles": "Roles",
     "users": "Users",
+    "privacyRequests": "Privacy requests",
+    "privacyRequestsAbbr1": "Privacy req.",
+    "privacyRequestsAbbr2": "Privacy",
     "accessRelations": "Access Relations",
     "accessRelationsAbbr1": "Access Rel.",
     "accessRelationsAbbr2": "Relations",
@@ -8841,6 +8844,63 @@
     "acctPrivText": "Your account was created by your company’s administrator. The system stores your account data, what you record while you work and the security history of your sessions (above). It only uses the cookies needed to keep your session open and protect your forms; it uses no advertising or analytics cookies. The full detail is in these texts:",
     "acctPrivLinkPrivacy": "Privacy notice",
     "acctPrivLinkTerms": "Terms and conditions",
+    "privReqSubtitle": "Requests for a copy of their data or for account removal made by the people in your company. Review and answer them here.",
+    "privNoticeTag": "Privacy requests",
+    "privNoticeText": "Privacy requests to review: {n}.",
+    "privNoticeBtn": "Review",
+    "colPrivReqPersona": "Person",
+    "colPrivReqTipo": "Request",
+    "colPrivReqEstado": "Status",
+    "colPrivReqMensaje": "Their message",
+    "colPrivReqRespuesta": "Answer",
+    "colPrivReqAtendio": "Answered by",
+    "colPrivReqAtendida": "Answered on",
+    "privReqKind_copy": "Copy of their data",
+    "privReqKind_delete": "Delete their account",
+    "privReqStatus_new": "New",
+    "privReqStatus_review": "Under review",
+    "privReqStatus_done": "Answered",
+    "privReqAttendBtn": "Answer",
+    "privReqMineHint": "Someone else answers it",
+    "privReqYou": "you",
+    "privReqEmpty": "Nobody has made a request yet.",
+    "privReqLoadError": "The requests could not be loaded.",
+    "privReqAttendTitle": "Answer: {kind}",
+    "privReqAttendWho": "Asked by {person} on {date}.",
+    "privReqAttendHow_copy": "Prepare the copy of their data and hand it over in a secure way. Write here how and when you gave it.",
+    "privReqAttendHow_delete": "If you decide to remove their account, do it in Users (Settings › Business administration). Here you only write what you decided and what you did.",
+    "privReqChoiceReview": "I am reviewing it (stays open)",
+    "privReqChoiceDone": "I already answered it (closes it)",
+    "privReqAnswerLabel": "Your answer",
+    "privReqAnswerHint": "Write what you did, in simple words. The person will read it in their account.",
+    "privReqAnswerNeeded": "Write the answer to close it.",
+    "privReqSaveBtn": "Save",
+    "privReqCancelBtn": "Cancel",
+    "privReqDoneToast": "Request answered.",
+    "privReqReviewToast": "Request under review.",
+    "privReqSaveError": "Could not save. Try again.",
+    "acctPrivReqText": "If you want, you can ask your company's administration for a copy of your data or to delete your account. They review your request and answer you right here.",
+    "acctPrivReqCopy": "Ask for a copy of my data",
+    "acctPrivReqDelete": "Ask to delete my account",
+    "acctPrivReqOpenHint": "You already have a request like this in progress.",
+    "acctPrivReqKindCopy": "Copy of my data",
+    "acctPrivReqKindDelete": "Delete my account",
+    "acctPrivReqStatus_new": "New",
+    "acctPrivReqStatus_review": "Under review",
+    "acctPrivReqStatus_done": "Answered",
+    "acctPrivReqAnswer": "Answer: {text}",
+    "acctPrivReqCopyTitle": "Ask for a copy of my data",
+    "acctPrivReqDeleteTitle": "Ask to delete my account",
+    "acctPrivReqCopyBody": "We let your company's administration know. They prepare the copy and answer you here with how they will deliver it.",
+    "acctPrivReqDeleteBody": "We let your company's administration know. Nothing is deleted on its own: they review your request and answer you here with what they did.",
+    "acctPrivReqNoteLabel": "Message (optional)",
+    "acctPrivReqNoteHint": "For example, why you need it.",
+    "acctPrivReqSend": "Send request",
+    "acctPrivReqSent": "Done: the request was sent to your company's administration.",
+    "acctPrivReqQueued": "No signal: your request will be sent by itself when the connection is back.",
+    "acctPrivReqErrOpen": "You already have a request like this in progress.",
+    "acctPrivReqErrOff": "Requests cannot be made from this account for now.",
+    "acctPrivReqErrGeneric": "Could not send. Try again.",
     "legalAccTitleFirst": "Before you continue",
     "legalAccTitleUpdate": "We updated our texts",
     "legalAccBodyFirst": "To use SGN you need to read and accept these texts.",
@@ -28013,6 +28073,46 @@
     "acctPrivReview": {
       "what": "Tells you which legal texts you accepted and when. If one is missing, you can read and accept it right here.",
       "example": "You see “You accepted: Privacy notice (version 1) on December 12, 2026”."
+    },
+    "privReqTable": {
+      "what": "Here you see the requests from the people in your company: they asked for a copy of their data or to delete their account. Nothing is downloaded or deleted on its own.",
+      "example": "You see «Copy of their data · New» and tap «Answer»."
+    },
+    "privReqStatus": {
+      "what": "New: nobody has seen it. Under review: you are working on it. Answered: it was answered and it closes.",
+      "example": "It goes from «New» to «Under review» and then «Answered»; it does not go back."
+    },
+    "privReqAttend": {
+      "what": "Opens the request so you can put it under review or answer it. You cannot answer your own request.",
+      "example": "You tap «Answer», write what you did and save."
+    },
+    "privReqAnswer": {
+      "what": "What you write here is read by the person in «My account security». Tell them in simple words what you did.",
+      "example": "I handed over your copy this morning, in person."
+    },
+    "privReqSave": {
+      "what": "Saves the status and your answer. It is noted in the Change log with your name and the time.",
+      "example": "You tap «Save» and the request becomes «Answered»."
+    },
+    "privNoticeOpen": {
+      "what": "Takes you to «Privacy requests» to review them. The notice goes away by itself when no new request is left.",
+      "example": "You see «Privacy requests to review: 2» and tap «Review»."
+    },
+    "acctPrivRequests": {
+      "what": "Here you can ask your company's administration for a copy of your data or to delete your account. Nothing happens on its own: they review and answer you here.",
+      "example": "You tap «Ask for a copy of my data» and later you see the answer."
+    },
+    "acctPrivReqCopyBtn": {
+      "what": "Asks for a copy of your data. The administration prepares it and tells you how they will deliver it.",
+      "example": "You tap «Ask for a copy of my data» and write why you want it."
+    },
+    "acctPrivReqDeleteBtn": {
+      "what": "Asks to delete your account. The administration reviews your request and answers you; nothing is deleted right away.",
+      "example": "You tap «Ask to delete my account»."
+    },
+    "acctPrivReqSend": {
+      "what": "Sends your request to your company's administration. With no signal on the phone it is saved and sent by itself when the connection is back.",
+      "example": "You tap «Send request» and see «Done»."
     },
     "crl_saasOnly": {
       "what": "This screen is SaaS-side only: companies do not see it.",

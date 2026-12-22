@@ -457,6 +457,7 @@ const TABLES = {
     change_rule_notes: { action: KEEP, group: 'saasTeam' }, // las «Notas de SGN» de cada regla de cambio (el historial va en saas_table_changes, que sí se borra)
     legal_documents: { action: KEEP, group: 'saasTeam' }, // los textos legales (Aviso de privacidad y Términos) que SGN publicó: valen para todas las compañías y nunca se cambian ni se borran (el historial va en saas_table_changes)
     legal_acceptances: { action: PARTIAL, group: 'clientUsers', where: "subject_kind = 'person' OR subject_id NOT IN (SELECT id FROM users WHERE client_id IS NULL)" }, // «Acepto» (Privacidad y términos, Pieza 2): quién aceptó qué versión de los textos legales; se van las de las cuentas de clientes y las de las personas de Umbral, y se quedan las del equipo SaaS (que el Reinicio conserva)
+    privacy_requests: { action: WIPE, group: 'clientUsers' }, // «Pedir copia / Pedir que eliminen mi cuenta» (Privacidad y términos, Pieza 3): peticiones de las cuentas de las compañías a su administración; son de las cuentas de clientes y se van con ellas (el equipo SaaS no pide por aquí)
     saas_personal_order: { action: KEEP, group: 'saasTeam' },
     saas_saved_layouts: { action: KEEP, group: 'saasTeam' },
     saas_saved_searches: { action: KEEP, group: 'saasTeam' },
