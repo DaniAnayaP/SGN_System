@@ -1,0 +1,124 @@
+/* CHECADOR (Daniel, 2026-12-22): estilos de la pantalla de la PERSONA (ChkMine.js, la misma en la Web, la App 1 y Umbral) y de las pantallas de RH de la Web. Todo con el prefijo chk- para no chocar con nada.
+   Los colores salen de las variables de cada lugar: --mi-* (Umbral), --home-* (App 1) o --color-* (Web); si no hay ninguna, se usan los de abajo. Sin depender SOLO del color: cada estado lleva icono o palabra. */
+:root, .chk { --k-text: var(--mi-text, var(--home-text-primary, var(--color-text-primary, #1c1f24))); --k-muted: var(--mi-muted, var(--home-text-secondary, var(--color-text-secondary, #5d6673))); --k-card: var(--mi-card, var(--home-surface, var(--color-surface, #ffffff))); --k-soft: var(--mi-soft, var(--home-surface-2, var(--color-bg, #eef1f4))); --k-line: var(--mi-line, var(--home-border, var(--color-border, #dfe3e8)));
+    --k-primary: var(--mi-primary, var(--home-accent, var(--color-accent, #1F6F78))); --k-ink: var(--mi-ink, var(--home-on-accent, #ffffff)); --k-ok: var(--mi-ok, #1e7a46); --k-warn: var(--mi-warn, #b45f06); --k-bad: var(--mi-bad, #c0392b); --k-blue: var(--mi-blue, #1f5fa8); }
+.chk { color: var(--k-text); display: flex; flex-direction: column; gap: 0.7rem; max-width: 34rem; margin: 0 auto; padding: 0.4rem 0 5.2rem; font-size: 0.95rem; }
+.chk.chk-embedded { padding-bottom: 0.5rem; }
+:root[data-theme="dark"] .chk, .dark .chk { --k-ok: var(--mi-ok, #6fd49b); --k-warn: var(--mi-warn, #ffc169); --k-bad: var(--mi-bad, #ff8f80); --k-blue: var(--mi-blue, #8dbcf2); }
+.chk svg { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; }
+.chk h3, .chk h4 { margin: 0.2rem 0; }
+.chk p { margin: 0; }
+.chk-body { display: flex; flex-direction: column; gap: 0.7rem; }
+.chk-muted { color: var(--k-muted); }
+.chk-small { font-size: 0.78rem; }
+.chk-shift { font-weight: 700; font-size: 1.05rem; }
+.chk-place { display: flex; align-items: center; gap: 0.4rem; color: var(--k-muted); }
+.chk-info { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.8rem 0.9rem; border: 1px solid var(--k-line); border-radius: 0.8rem; background: var(--k-soft); }
+.chk-info b { font-size: 1rem; }
+
+/* el botón grande de checar */
+.chk-actions { display: flex; flex-direction: column; gap: 0.6rem; margin: 0.3rem 0; }
+.chk-big { appearance: none; border: 0; cursor: pointer; font: inherit; font-size: 1.5rem; font-weight: 800; letter-spacing: 0.01em; min-height: 5.2rem; border-radius: 1.2rem; background: var(--k-primary); color: var(--k-ink); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14); }
+.chk-big.chk-out { background: var(--k-warn); color: #ffffff; }
+.chk-big:disabled { opacity: 0.6; cursor: wait; }
+.chk-btn { appearance: none; font: inherit; font-weight: 600; cursor: pointer; min-height: 2.8rem; padding: 0.55rem 1rem; border-radius: 0.8rem; border: 1px solid var(--k-line); background: var(--k-card); color: var(--k-text); }
+.chk-btn.chk-primary { background: var(--k-primary); border-color: var(--k-primary); color: var(--k-ink); }
+.chk-btn:disabled { opacity: 0.6; }
+.chk-link { appearance: none; background: none; border: 0; padding: 0.2rem 0; font: inherit; font-weight: 600; color: var(--k-primary); text-decoration: underline; cursor: pointer; }
+:root[data-theme="dark"] .chk-link, .dark .chk-link { color: var(--k-text); }
+.chk-big:focus-visible, .chk-btn:focus-visible, .chk-link:focus-visible, .chk-tabs button:focus-visible, .chk-seg button:focus-visible { outline: 3px solid var(--k-blue); outline-offset: 2px; }
+
+.chk-state { font-size: 1.1rem; font-weight: 700; text-align: center; }
+.chk-live, .chk-pending { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.7rem; border-radius: 0.7rem; font-size: 0.84rem; }
+.chk-live { background: color-mix(in srgb, var(--k-ok) 14%, transparent); color: var(--k-ok); font-weight: 600; }
+.chk-pending { background: color-mix(in srgb, var(--k-warn) 14%, transparent); color: var(--k-warn); font-weight: 600; }
+.chk-privacy, .chk-locset { color: var(--k-muted); font-size: 0.82rem; }
+.chk-notice { display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 0.8rem; border-radius: 0.8rem; font-weight: 600; flex-wrap: wrap; }
+.chk-notice span { flex: 1 1 10rem; }
+.chk-notice.chk-ok { background: color-mix(in srgb, var(--k-ok) 14%, transparent); color: var(--k-ok); }
+.chk-notice.chk-warn { background: color-mix(in srgb, var(--k-warn) 16%, transparent); color: var(--k-warn); }
+.chk-notice.chk-bad { background: color-mix(in srgb, var(--k-bad) 14%, transparent); color: var(--k-bad); }
+
+/* etiquetas (siempre con palabra) */
+.chk-chip { display: inline-flex; align-items: center; white-space: nowrap; font-size: 0.74rem; font-weight: 700; padding: 0.12rem 0.55rem; border-radius: 1rem; border: 1px solid var(--k-line); background: var(--k-soft); color: var(--k-muted); }
+.chk-chip.chk-good { color: var(--k-ok); border-color: color-mix(in srgb, var(--k-ok) 45%, transparent); background: color-mix(in srgb, var(--k-ok) 12%, transparent); }
+.chk-chip.chk-warn { color: var(--k-warn); border-color: color-mix(in srgb, var(--k-warn) 45%, transparent); background: color-mix(in srgb, var(--k-warn) 13%, transparent); }
+.chk-chip.chk-bad { color: var(--k-bad); border-color: color-mix(in srgb, var(--k-bad) 45%, transparent); background: color-mix(in srgb, var(--k-bad) 12%, transparent); }
+.chk-chip.chk-info { color: var(--k-blue); border-color: color-mix(in srgb, var(--k-blue) 45%, transparent); background: color-mix(in srgb, var(--k-blue) 12%, transparent); }
+.chk-chip.chk-muted { color: var(--k-muted); border-style: dashed; }
+
+/* lista de días */
+.chk-seg { display: flex; gap: 0.3rem; padding: 0.25rem; border-radius: 0.9rem; background: var(--k-soft); }
+.chk-seg button { flex: 1 1 0; appearance: none; border: 0; font: inherit; font-weight: 700; padding: 0.5rem; border-radius: 0.7rem; background: transparent; color: var(--k-muted); cursor: pointer; }
+.chk-seg button[aria-selected="true"] { background: var(--k-card); color: var(--k-text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.chk-days, .chk-reqs, .chk-bars, .chk-where-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.chk-day, .chk-req { border: 1px solid var(--k-line); border-radius: 0.8rem; background: var(--k-card); padding: 0.6rem 0.75rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.chk-day-top { display: flex; justify-content: space-between; gap: 0.5rem; }
+.chk-day-bot { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; }
+.chk-total { font-weight: 800; }
+.chk-chips { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; flex: 1 1 auto; }
+
+/* análisis */
+.chk-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.chk-kpi { border: 1px solid var(--k-line); border-radius: 0.8rem; background: var(--k-card); padding: 0.6rem 0.75rem; display: flex; flex-direction: column; gap: 0.1rem; }
+.chk-kpi b { font-size: 1.3rem; line-height: 1.15; }
+.chk-kpi span { font-size: 0.76rem; color: var(--k-muted); }
+.chk-kpi.chk-warn b { color: var(--k-warn); }
+.chk-kpi.chk-bad b { color: var(--k-bad); }
+.chk-kpi.chk-wide { grid-column: 1 / -1; }
+.chk-bars li { display: grid; grid-template-columns: 5.2rem 1fr 4.2rem; gap: 0.5rem; align-items: center; font-size: 0.8rem; }
+.chk-bar { height: 0.7rem; border-radius: 0.4rem; background: var(--k-soft); overflow: hidden; }
+.chk-bar i { display: block; height: 100%; background: var(--k-primary); border-radius: 0.4rem; }
+.chk-bar-v { text-align: right; font-weight: 700; }
+
+/* tiempo por tiempo */
+.chk-form { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.7rem; border: 1px solid var(--k-line); border-radius: 0.8rem; background: var(--k-card); }
+.chk-form label { display: flex; flex-direction: column; gap: 0.2rem; font-weight: 600; font-size: 0.85rem; }
+.chk-form input, .chk-form select { font: inherit; padding: 0.55rem 0.6rem; border-radius: 0.6rem; border: 1px solid var(--k-line); background: var(--k-soft); color: var(--k-text); max-width: 100%; min-width: 0; box-sizing: border-box; }
+
+/* barra de pestañas propia (Web y App 1); en Umbral la barra de abajo es la del servicio */
+.chk-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; gap: 0.2rem; padding: 0.35rem 0.4rem calc(0.35rem + env(safe-area-inset-bottom)); background: var(--k-card); border-top: 1px solid var(--k-line); justify-content: center; }
+.chk-tabs button { flex: 1 1 0; max-width: 8rem; appearance: none; border: 0; background: transparent; color: var(--k-muted); font: inherit; font-size: 0.72rem; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.3rem 0.2rem; border-radius: 0.7rem; cursor: pointer; }
+.chk-tabs button[aria-selected="true"] { color: var(--k-primary); background: var(--k-soft); }
+:root[data-theme="dark"] .chk-tabs button[aria-selected="true"], .dark .chk-tabs button[aria-selected="true"] { color: var(--k-text); }
+.chk-embedded .chk-tabs { position: static; border: 1px solid var(--k-line); border-radius: 0.9rem; margin-top: 0.5rem; }
+
+/* ventanas (privacidad, dónde estuve, aviso de ubicación) */
+.chk-sheet-wrap { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(10, 14, 20, 0.5); }
+.chk-sheet { width: min(100%, 34rem); max-height: 88vh; overflow: auto; background: var(--k-card, #ffffff); color: var(--k-text, #1c1f24); border-radius: 1.2rem 1.2rem 0 0; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 0.6rem; box-sizing: border-box; }
+.chk-sheet-wrap .chk-btn, .chk-sheet-wrap .chk-link { align-self: stretch; text-align: center; }
+
+/* el dibujo del lugar y de los puntos (sin mapas de pago) */
+.chk-map { width: 100%; height: auto; display: block; }
+.chk-map-bg { fill: var(--k-soft, #eef1f4); }
+.chk-map-zone { fill: color-mix(in srgb, var(--k-primary, #1F6F78) 18%, transparent); stroke: var(--k-primary, #1F6F78); stroke-width: 1.5; }
+.chk-map-tol { fill: none; stroke: var(--k-primary, #1F6F78); stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.7; }
+.chk-map-label { font-size: 10px; fill: var(--k-muted, #5d6673); }
+.chk-map-pt circle { stroke: #ffffff; stroke-width: 1.5; }
+.chk-map-pt.is-in circle { fill: var(--k-ok, #1e7a46); }
+.chk-map-pt.is-out circle { fill: var(--k-bad, #c0392b); }
+.chk-map-pt text { font-size: 10px; font-weight: 800; fill: #ffffff; }
+.chk-where-list li { font-size: 0.82rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem; }
+.chk-where-list a { color: var(--k-primary, #1F6F78); font-weight: 600; }
+
+/* pantallas de RH de la Web */
+.chk-kpis-rh { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.4rem 0 0.9rem; }
+.chk-kpis-rh .chk-kpi { flex: 1 1 8.5rem; min-width: 8rem; }
+.chk-closed { margin: 0.8rem 0; padding: 0.9rem 1rem; border: 1px dashed var(--color-border, #dfe3e8); border-radius: 0.7rem; background: var(--color-surface, #ffffff); }
+.chk-rules { display: flex; flex-direction: column; gap: 0.9rem; max-width: 42rem; }
+.chk-rule { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.7rem 0.85rem; border: 1px solid var(--color-border, #dfe3e8); border-radius: 0.7rem; background: var(--color-surface, #ffffff); }
+.chk-rule label { font-weight: 700; }
+.chk-rule small { color: var(--color-text-secondary, #5d6673); }
+.chk-rule input[type="number"], .chk-rule select { max-width: 12rem; }
+.chk-pending-tag { color: #b45f06; font-weight: 700; font-size: 0.78rem; }
+.chk-days-pick { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chk-days-pick label { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 600; }
+.chk-mini-map { max-width: 22rem; }
+
+@media (max-width: 380px) { .chk-big { font-size: 1.3rem; min-height: 4.6rem; } .chk-bars li { grid-template-columns: 4rem 1fr 3.6rem; } .chk-kpis { gap: 0.4rem; } .chk-kpi b { font-size: 1.15rem; } }
+@media (prefers-reduced-motion: reduce) { .chk * { transition: none !important; animation: none !important; } }
+.cli-panel .chk-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+.cli-panel .chk-row2 input, .cli-panel .chk-row2 select { width: 100%; }
+.chk-seg-bar { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.2rem 0 0.8rem; }
+.chk-seg-bar button { appearance: none; font: inherit; font-weight: 600; font-size: 0.82rem; padding: 0.35rem 0.8rem; border-radius: 1rem; border: 1px solid var(--color-border, #dfe3e8); background: var(--color-surface, #ffffff); color: var(--color-text-secondary, #5d6673); cursor: pointer; }
+.chk-seg-bar button[aria-pressed="true"] { background: var(--color-accent, #1F6F78); border-color: var(--color-accent, #1F6F78); color: #ffffff; }

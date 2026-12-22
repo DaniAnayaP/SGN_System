@@ -170,6 +170,9 @@ const TABLES = {
     umbral_phrases: { action: KEEP, group: 'saasTeam' },           // las frases del día que SGN programa para Novedades (configuración de SGN, no de una persona ni de un negocio)
     system_updates: { action: KEEP, group: 'saasTeam' },           // la bitácora de actualizaciones del sistema que lleva SGN (cuándo se autorizó cada cambio, qué cambió y para qué sirve): configuración de SGN, nunca se borra
     umbral_tips: { action: KEEP, group: 'saasTeam' },              // los consejos que SGN escribe para el servicio Consejos de la App 2 (configuración de SGN, no de una persona ni de un negocio); el interruptor y el aviso viven en system_state (KEEP)
+    umbral_fr_authors: { action: KEEP, group: 'saasTeam' },        // Frases (2026-12-22): los autores del catálogo de frases, poemas y poesía (configuración de SGN, no de una persona ni de un negocio)
+    umbral_fr_entries: { action: KEEP, group: 'saasTeam' },        // Frases: cada texto del catálogo con su estado legal (configuración de SGN)
+    umbral_fr_tags: { action: KEEP, group: 'saasTeam' },           // Frases: los temas y las ocasiones de cada texto del catálogo
     umbral_festive_off: { action: KEEP, group: 'saasTeam' },       // las festivas de fábrica que SGN apagó
     umbral_phrase_off: { action: KEEP, group: 'saasTeam' },        // las frases de fábrica que SGN apagó (Novedades › Frases)
     umbral_ally_plan_perms: { action: KEEP, group: 'saasTeam' },   // lo que SGN permite a cada plan en las fechas de sus aliados (configuración de SGN; las fechas de un negocio que ya no existe se borran solas)
@@ -227,6 +230,8 @@ const TABLES = {
     ec_tip_saves: { action: WIPE, group: 'captures' },
     ec_tip_recent: { action: WIPE, group: 'captures' },
     ec_tip_useful: { action: WIPE, group: 'captures' },
+    // Frases (2026-12-22): lo que cada PERSONA guardó; se va con ella. El catálogo (umbral_fr_*) es de SGN y se queda.
+    ec_frase_saves: { action: WIPE, group: 'captures' },
     // Notas · compartir (2026-12-19): quién ve cada nota, los códigos de invitación, el historial de cambios, los avisos y los silencios; todo es de las PERSONAS y se va con ellas.
     ec_note_shares: { action: WIPE, group: 'captures' },
     ec_note_invites: { action: WIPE, group: 'captures' },
@@ -270,6 +275,12 @@ const TABLES = {
     ec_train_ext_certs: { action: WIPE, group: 'captures' },
     ec_train_biz_codes: { action: WIPE, group: 'captures' }, // «De mi negocio» (pieza 4): los códigos de un solo uso para ligar Umbral con la cuenta de empleado
     ec_person_employee_links: { action: WIPE, group: 'captures' }, // y las ligas ya hechas (persona ↔ negocio como empleado)
+    chk_places: { action: WIPE, group: 'captures' }, // CHECADOR (2026-12-22): los lugares de checada de cada negocio
+    chk_shifts: { action: WIPE, group: 'captures' }, // el turno de cada persona
+    chk_rules: { action: WIPE, group: 'captures' }, // las reglas de cada negocio (tolerancias, tiempo extra, «tiempo por tiempo»)
+    chk_punches: { action: WIPE, group: 'captures' }, // cada checada (la ubicación va cifrada con CHECADOR_ENC_KEY)
+    chk_tt_requests: { action: WIPE, group: 'captures' }, // las solicitudes de «tiempo por tiempo»
+    chk_consents: { action: WIPE, group: 'captures' }, // quién aceptó el aviso de la ubicación
     ec_train_cert_seq: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     // Capacitación (Daniel, 2026-12-21): las capacitaciones del negocio, las personas elegidas y el avance de cada una (cuelgan de clients/trn_trainings: se van con ellos)

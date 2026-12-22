@@ -46,6 +46,8 @@ const ALLOW = [
     // Consejos
     rule(['POST'], `/tips/${ID}/seen`, 'marcar un consejo como visto'),
     rule(['PUT'], `/tips/${ID}/(?:save|useful)`, 'guardar un consejo o marcarlo útil'),
+    // Frases
+    rule(['PUT'], `/frases/${ID}/save`, 'guardar una frase o un poema'),
     // Mi perfil «Sobre mí» (solo suyo)
     rule(['PUT', 'DELETE'], '/about', 'su perfil «Sobre mí»'),
     // Capacitación: SOLO planes para ella misma

@@ -1,0 +1,112 @@
+/* «Mi cartera de servicios» · Frases (Daniel 2026-12-22). Usa las variables --mi-* de mi-app.css (claro y oscuro). El azul pizarra del servicio es #4A5D7A (con letra blanca se lee: 6.6 a 1); en oscuro los textos de acento van en #aebfdc. Todo en rem: la letra grande de la persona la respeta. */
+.fr { display: grid; gap: .8rem; align-content: start; }
+.fr h1 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; min-width: 0; }
+.fr h2 { margin: 0; font-size: 1.02rem; overflow-wrap: anywhere; min-width: 0; }
+.fr svg { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; }
+.fr-h { margin: .2rem 0 0; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--mi-muted); }
+.fr-h1 { display: flex; align-items: center; gap: .6rem; }
+.fr-sub { margin: -.4rem 0 0; }
+.fr-go { display: inline-grid; place-items: center; color: var(--mi-muted); flex: 0 0 auto; }
+.fr-n { flex: 0 0 auto; min-width: 1.8rem; padding: .05rem .5rem; border-radius: 999px; background: var(--mi-soft); color: var(--mi-muted); font-size: .8rem; font-weight: 800; text-align: center; }
+.fr-total { margin: 0; color: var(--mi-muted); font-size: .88rem; text-align: center; }
+.fr-total-s { text-align: left; font-size: .82rem; }
+.fr-showing { margin: .2rem 0 0; color: var(--mi-muted); font-size: .82rem; text-align: center; }
+
+/* La frase del día (Hoy) */
+.fr-hero { display: grid; gap: .6rem; padding: 1.05rem 1.1rem; border-radius: 18px; background: linear-gradient(145deg, #4A5D7A, #2f3e56); color: #ffffff; box-shadow: var(--mi-shadow, 0 6px 18px rgba(0, 0, 0, .22)); }
+.fr-hero-top { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+.fr-hero-ico { display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: rgba(255, 255, 255, .2); flex: 0 0 auto; }
+.fr-hero-lab { font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .92; min-width: 0; }
+.fr-hero-t { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 1.32rem; line-height: 1.4; overflow-wrap: anywhere; }
+.fr-hero-by { margin: 0; font-size: .95rem; font-weight: 700; opacity: .95; overflow-wrap: anywhere; }
+.fr-hero-by::before { content: "— "; }
+
+/* Guardar · Compartir · Copiar */
+.fr-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.fr-act { display: grid; justify-items: center; align-content: center; gap: .25rem; min-height: 4rem; padding: .5rem .3rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); color: var(--mi-text); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.fr-act span { max-width: 100%; text-align: center; overflow-wrap: anywhere; line-height: 1.2; }
+.fr-act[aria-pressed="true"] { background: #4A5D7A; border-color: #4A5D7A; color: #ffffff; }
+.fr-act[aria-pressed="true"] svg { fill: currentColor; }
+.fr-acts-hero { grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); }
+.fr-acts-hero .fr-act { min-height: 3.4rem; background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .4); color: #ffffff; }
+.fr-acts-hero .fr-act[aria-pressed="true"] { background: #ffffff; border-color: #ffffff; color: #2f3e56; }
+
+/* Las seis puertas */
+.fr-doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+.fr-door { display: grid; gap: .15rem; justify-items: start; align-content: start; padding: .75rem .7rem; min-height: 5.6rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.fr-door b { font-size: .98rem; overflow-wrap: anywhere; }
+.fr-door small { color: var(--mi-muted); font-size: .82rem; font-weight: 700; }
+.fr-di { display: inline-grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 12px; background: #4A5D7A; color: #ffffff; flex: 0 0 auto; margin-bottom: .2rem; }
+.fr-h1 .fr-di { margin: 0; }
+.fr-doors-big { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fr-doors-big .fr-door { min-height: 6.4rem; }
+
+/* El buscador y «Filtros» */
+.fr-sb { display: flex; gap: .5rem; align-items: stretch; }
+.fr-sb .fr-search { flex: 1 1 auto; min-width: 0; }
+.fr-search { margin: 0; }
+.fr-fbtn { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .35rem; min-height: 2.9rem; padding: 0 .85rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); color: var(--mi-text); font: inherit; font-weight: 700; font-size: .9rem; cursor: pointer; }
+.fr-chips { display: flex; flex-wrap: wrap; gap: .45rem; }
+.fr-chip { flex: 0 1 auto; display: inline-flex; align-items: center; gap: .3rem; min-height: 2.6rem; padding: .3rem .95rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font: inherit; font-weight: 700; font-size: .88rem; cursor: pointer; overflow-wrap: anywhere; text-align: left; }
+.fr-chip[aria-pressed="true"], .fr-chip-on { background: #4A5D7A; border-color: #4A5D7A; color: #ffffff; }
+.fr-chip svg { width: 1rem; height: 1rem; }
+.fr-backlink { justify-self: start; display: inline-flex; align-items: center; gap: .2rem; min-height: 2.6rem; padding: .3rem .8rem .3rem .4rem; border: 0; border-radius: 999px; background: transparent; color: var(--mi-text); font: inherit; font-weight: 700; cursor: pointer; }
+.fr-sheet { max-height: 92dvh; }
+.fr-fg { margin: 0; padding: 0; border: 0; display: grid; gap: .4rem; min-width: 0; }
+.fr-fg legend { padding: 0; font-size: .8rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--mi-muted); margin-bottom: .3rem; }
+
+/* Las listas */
+.fr-list { display: grid; gap: .45rem; }
+.fr-row { display: flex; align-items: center; gap: .7rem; width: 100%; text-align: left; padding: .65rem .75rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); color: var(--mi-text); font: inherit; cursor: pointer; min-width: 0; }
+.fr-ri { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 12px; background: rgba(74, 93, 122, .16); color: #3b4d68; flex: 0 0 auto; }
+.fr-rt { display: grid; gap: .1rem; min-width: 0; flex: 1 1 auto; }
+.fr-rt b { font-size: .98rem; overflow-wrap: anywhere; }
+.fr-rt small { color: var(--mi-muted); font-size: .8rem; overflow-wrap: anywhere; }
+.fr-rp { white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600 !important; line-height: 1.35; }
+.fr-rpoem { font-family: Georgia, "Times New Roman", serif; font-weight: 500 !important; }
+.fr-rs { display: inline-grid; place-items: center; color: #4A5D7A; flex: 0 0 auto; }
+.fr-rs svg { fill: currentColor; }
+.fr-av { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #4A5D7A; color: #ffffff; font-weight: 800; flex: 0 0 auto; }
+.fr-av-big { width: 3.4rem; height: 3.4rem; font-size: 1.4rem; }
+.fr-arow .fr-rt b, .fr-orow .fr-rt b { font-weight: 700; }
+
+/* La ficha de un autor */
+.fr-ahead { display: flex; align-items: center; gap: .8rem; min-width: 0; }
+.fr-at { display: grid; gap: .15rem; min-width: 0; }
+.fr-at small { color: var(--mi-muted); font-size: .85rem; overflow-wrap: anywhere; }
+.fr-bio { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+
+/* El lector */
+.fr-art { display: grid; gap: .85rem; }
+.fr-art-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .6rem; }
+.fr-kind { display: inline-flex; align-items: center; gap: .3rem; font-size: .82rem; font-weight: 800; color: var(--mi-muted); }
+.fr-kind svg { width: 1rem; height: 1rem; }
+.fr-seal { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .65rem .15rem .5rem; border-radius: 999px; border: 1.5px solid currentColor; font-size: .78rem; font-weight: 800; white-space: nowrap; }
+.fr-seal i { display: inline-grid; place-items: center; font-style: normal; }
+.fr-seal svg { width: 1rem; height: 1rem; }
+.fr-seal-public { color: #1B6B45; }
+.fr-seal-quote { color: #2A62C9; }
+.fr-seal-permission { color: #6B4FA0; }
+.fr-seal-sgn { color: #0E7490; }
+.fr-body { display: grid; gap: .9rem; }
+.fr-body p { margin: 0; overflow-wrap: anywhere; }
+.fr-quote p { font-family: Georgia, "Times New Roman", serif; font-size: 1.35rem; line-height: 1.5; }
+.fr-poem p { font-family: Georgia, "Times New Roman", serif; font-size: 1.12rem; line-height: 1.75; }
+.fr-by { display: flex; align-items: center; gap: .7rem; width: 100%; text-align: left; padding: .55rem .7rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); color: var(--mi-text); font: inherit; cursor: pointer; min-width: 0; }
+.fr-by-note { margin: 0; font-weight: 700; color: var(--mi-muted); }
+.fr-facts { margin: 0; display: grid; gap: .45rem; padding: .8rem .9rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); }
+.fr-facts div { display: grid; grid-template-columns: minmax(5rem, 30%) minmax(0, 1fr); gap: .6rem; }
+.fr-facts dt { color: var(--mi-muted); font-size: .82rem; font-weight: 800; }
+.fr-facts dd { margin: 0; overflow-wrap: anywhere; line-height: 1.4; }
+
+/* En oscuro, los acentos se aclaran para que se lean sobre el fondo */
+:root[data-theme="dark"] .fr-ri { background: rgba(174, 191, 220, .16); color: #aebfdc; }
+:root[data-theme="dark"] .fr-rs { color: #aebfdc; }
+:root[data-theme="dark"] .fr-seal-public { color: #7ad6a0; }
+:root[data-theme="dark"] .fr-seal-quote { color: #8fb4f5; }
+:root[data-theme="dark"] .fr-seal-permission { color: #c4b2ec; }
+:root[data-theme="dark"] .fr-seal-sgn { color: #6fd0e6; }
+.fr-nav .mi-tab { min-width: 0; }
+.fr-nav .mi-tab span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
+@media (max-width: 400px) { .fr-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fr-facts div { grid-template-columns: minmax(0, 1fr); gap: .1rem; } }
+@media (max-width: 340px) { .fr-doors-big { grid-template-columns: minmax(0, 1fr); } .fr-acts { gap: .35rem; } .fr-sb { flex-wrap: wrap; } .fr-fbtn { flex: 1 1 100%; justify-content: center; } }

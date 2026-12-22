@@ -645,7 +645,11 @@ function openBase() {
         const multi = () => !!(va && va.isMulti());
         const keyCols = () => new Set(base.filter((b) => b.key).map((b) => b.col));
         // «Del sistema › Sitio Sistema» (Daniel, 2026-12-08): solo en un análisis Centralizado y para quien puede cambiarlo; se liga y se quita al momento desde su ventana (AnLigarSitio.js), no con «Guardar» de esta
-        const sysOpt = st.canCreate && st.analysis && st.analysis.area === 'centralizado' && window.AnLigarSitio ? { linked: () => !!(st.analysis.design && st.analysis.design.siteSystem), open: () => window.AnLigarSitio.open({ onDone: () => paintBase() }), remove: () => window.AnLigarSitio.remove({ onDone: () => paintBase() }) } : null;
+        // Pieza D (2026-12-09): además de «Sitio Sistema», «Centro de costos Sistema» (mismos pasos, con la Relación de Centros de costos).
+        const sysOpt = st.canCreate && st.analysis && st.analysis.area === 'centralizado' && window.AnLigarSitio ? [
+            { linked: () => !!(st.analysis.design && st.analysis.design.siteSystem), open: () => window.AnLigarSitio.open({ onDone: () => paintBase() }), remove: () => window.AnLigarSitio.remove({ onDone: () => paintBase() }) },
+            ...(window.AnLigarCentro ? [{ id: 'center', head: 'main.anCsHead', hint: 'main.anCsMenuHint', tip: 'main.anCsChipTip', removeText: 'main.anCsRemove', helpChip: 'analisis_csChip', helpOff: 'analisis_csOff', helpPick: 'analisis_csPick', linked: () => !!(st.analysis.design && st.analysis.design.costCenterSystem), open: () => window.AnLigarCentro.open({ onDone: () => paintBase() }), remove: () => window.AnLigarCentro.remove({ onDone: () => paintBase() }) }] : []),
+        ] : null;
         const chips = L.mountChips($('#bd-cols'), {
             t, mode: () => (isList ? 'list' : (multi() ? 'cols' : 'file')), noAdd: () => multi(), // con varios archivos ya no se ofrecen más columnas aquí: se agregan con «＋ Agregar columna» (Daniel, 2026-12-09)
             getCols: () => (multi() ? all.filter((c) => !keyCols().has(c.key)) : all),

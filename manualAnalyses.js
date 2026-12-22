@@ -84,12 +84,15 @@ function cleanLayout(raw) {
 // La columna «Sitio Sistema» (Daniel, 2026-12-08, pieza B) es una columna base de solo lectura (clave ref_@sitio) que NO sale de una columna del archivo: la arma el servidor con el código del sitio que trae cada archivo
 // (design.siteSystem.cols[archivo] = la columna de ese archivo que trae el sitio) y la Relación de Sitios. Solo puede ser el Sitio ligado (no el Centro de costos) y solo si el análisis la tiene.
 const SITE_SYSTEM_KEY = 'ref_@sitio';
-function cleanSystemFilters(raw, baseCols, hasSiteSystem = false) {
+// «Centro de costos Sistema» (Daniel, 2026-12-09, pieza D; se construye 2026-12-23): lo mismo para el Centro de costos (clave ref_@centro, design.costCenterSystem.cols[archivo] y la Relación de Centros de costos).
+// Solo puede ser el Centro de costos ligado (nunca el Sitio) y solo si el análisis la tiene; al quitarla, el análisis deja de recortar por centro de costos (el Sitio sigue igual).
+const COST_CENTER_SYSTEM_KEY = 'ref_@centro';
+function cleanSystemFilters(raw, baseCols, hasSiteSystem = false, hasCostCenterSystem = false) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
     const pick = (v) => { const col = typeof v === 'string' && v.startsWith('ref_') ? v.slice(4) : ''; return col && col !== '@origen' && baseCols.has(col) ? `ref_${col}` : ''; };
     const site = raw.site === SITE_SYSTEM_KEY ? (hasSiteSystem ? SITE_SYSTEM_KEY : '') : pick(raw.site);
     if (!site) return undefined;
-    const costCenter = pick(raw.costCenter);
+    const costCenter = raw.costCenter === COST_CENTER_SYSTEM_KEY ? (hasCostCenterSystem ? COST_CENTER_SYSTEM_KEY : '') : pick(raw.costCenter);
     return { site, ...(costCenter && costCenter !== site ? { costCenter } : {}) };
 }
 // De qué columna de cada archivo sale el sitio de «Sitio Sistema»: { cols: { <archivo>: <columna> } } con solo los archivos que ligan las llaves del análisis (el principal y los de «De varios archivos»); sin ninguna no hay columna.
@@ -263,9 +266,11 @@ function normalizeV2(src, registryKeys) {
     const addedChecked = analysisAdded.normalizeAdded(src.added);
     if (addedChecked.error) return { error: addedChecked.error, field: 'added' };
     const registries = [...new Set([baseRegistry, ...baseFiles.map((f) => f.registry), ...columns.map((c) => c.registry)])].filter((k) => k !== analysisList.LIST_KEY && !analysisLinks.isKey(k)); // la lista no es un registro: no se lee de la base ni cuenta como «archivo que usa el análisis»; tampoco otro análisis (eso se ve con analysisLinks.idsOf)
-    const siteSystem = cleanSiteSystem(src.siteSystem, [baseRegistry, ...baseFiles.map((f) => f.registry)]);
-    const systemFilters = cleanSystemFilters(src.systemFilters, baseCols, !!siteSystem);
-    return { design: { legacy: false, baseRegistry, base, dedupe, columns, registries, ...(multi ? { baseFiles, baseMode: src.baseMode === 'intersect' ? 'intersect' : 'union', baseOrigin: src.baseOrigin !== false } : {}), ...(list ? { list } : {}), reference: [], consulted: [], added: addedChecked.added, looks: cleanLooks(src.looks), classBorders: cleanClassBorders(src.classBorders), classText: cleanClassText(src.classText), layout: cleanLayout(src.layout), ...(siteSystem ? { siteSystem } : {}), ...(systemFilters ? { systemFilters } : {}), filters: { unidades: [], categorias: [], codigos: [] } } };
+    const fileKeys = [baseRegistry, ...baseFiles.map((f) => f.registry)];
+    const siteSystem = cleanSiteSystem(src.siteSystem, fileKeys);
+    const costCenterSystem = cleanSiteSystem(src.costCenterSystem, fileKeys); // la misma forma: { cols: { archivo: columna } }
+    const systemFilters = cleanSystemFilters(src.systemFilters, baseCols, !!siteSystem, !!costCenterSystem);
+    return { design: { legacy: false, baseRegistry, base, dedupe, columns, registries, ...(multi ? { baseFiles, baseMode: src.baseMode === 'intersect' ? 'intersect' : 'union', baseOrigin: src.baseOrigin !== false } : {}), ...(list ? { list } : {}), reference: [], consulted: [], added: addedChecked.added, looks: cleanLooks(src.looks), classBorders: cleanClassBorders(src.classBorders), classText: cleanClassText(src.classText), layout: cleanLayout(src.layout), ...(siteSystem ? { siteSystem } : {}), ...(costCenterSystem ? { costCenterSystem } : {}), ...(systemFilters ? { systemFilters } : {}), filters: { unidades: [], categorias: [], codigos: [] } } };
 }
 // El diseño que manda la pantalla, revisado y limpio. registryKeys = los registros que se pueden usar. Devuelve { design } o { error, field }.
 function normalizeDesign(raw, registryKeys) {
@@ -317,4 +322,4 @@ function buildExtraction(design, sources, { maxRows = MAX_ROWS } = {}) {
     ]);
     return { columns, rows, truncated };
 }
-module.exports = { SITE_SYSTEM_KEY, cleanSiteSystem, cleanSystemFilters, cleanClassBorders, cleanClassText, classFold, cleanLayout, FORMATS, CLASS_COLOR_COUNT, REFERENCE_DIMS, KEY_DIMS, AGGS, AGGS2, MAX_ROWS, MAX_CONSULTED, MAX_COLUMNS, normalizeDesign, normalizeStyle, isV2, periodsNeeded, buildExtraction, aggregate, keyOf, cleanText, periodColKey, cleanLooks, LOOK_KEY_RE };
+module.exports = { SITE_SYSTEM_KEY, COST_CENTER_SYSTEM_KEY, cleanSiteSystem, cleanSystemFilters, cleanClassBorders, cleanClassText, classFold, cleanLayout, FORMATS, CLASS_COLOR_COUNT, REFERENCE_DIMS, KEY_DIMS, AGGS, AGGS2, MAX_ROWS, MAX_CONSULTED, MAX_COLUMNS, normalizeDesign, normalizeStyle, isV2, periodsNeeded, buildExtraction, aggregate, keyOf, cleanText, periodColKey, cleanLooks, LOOK_KEY_RE };

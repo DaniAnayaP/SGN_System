@@ -431,6 +431,18 @@ const SEEDS = [
         },
     },
     {
+        key: 'frases-servicio-2026-12-22', authorizedAt: '2026-12-22T10:00:00Z', liveAt: '2026-12-22T10:00:00Z', scopes: ['app2'],
+        title: { es: 'Servicio nuevo: Frases, poemas y poesía para explorar', en: 'New service: Phrases, poems and poetry to explore' },
+        what: {
+            es: 'Ya está «Frases» en Servicios, con su mes de prueba. Ves la frase del día con su autor y exploras un catálogo de frases, poemas y poesía por autor, tema, tipo, época, país u ocasión; también puedes buscar una palabra o mezclar filtros. Cada texto dice de dónde sale y bajo qué permiso se muestra. Guardas los que te gustan y los compartes o copias como texto. Tus guardadas son solo tuyas y puedes descargarlas o borrarlas.',
+            en: '“Phrases” is now in Services, with its free trial month. You see the phrase of the day with its author and explore a catalog of phrases, poems and poetry by author, topic, type, epoch, country or occasion; you can also search a word or mix filters. Each text says where it comes from and under which permission it is shown. You save the ones you like and share or copy them as text. What you save is only yours and you can download or delete it.',
+        },
+        benefits: {
+            es: ['Encuentras un poema o una frase por autor, tema u ocasión.', 'Cada texto muestra su fuente y su sello de permiso.', 'Guardas, compartes o copias solo el texto, sin ligas.', 'Funciona sin internet para leer lo último que abriste.'],
+            en: ['You find a poem or a phrase by author, topic or occasion.', 'Each text shows its source and its permission seal.', 'You save, share or copy only the text, with no links.', 'It works without internet to read what you opened last.'],
+        },
+    },
+    {
         key: 'analisis-traer-clasificacion-2026-12-23', authorizedAt: '2026-12-23T10:00:00Z', liveAt: '2026-12-23T10:00:00Z', scopes: ['web'],
         title: { es: 'Análisis: traer columnas de otro análisis por clasificación', en: 'Analysis: bring columns from another analysis by classification' },
         what: {
@@ -440,6 +452,19 @@ const SEEDS = [
         benefits: {
             es: ['Traes un grupo de columnas con una sola marca, sin elegir una por una.', 'Cada columna queda suelta: la puedes editar o quitar por separado.', 'Ves cuántos renglones tendrá cada columna antes de agregarlas.'],
             en: ['You bring a group of columns with one tick, without picking them one by one.', 'Each column stands on its own: you can edit or remove it separately.', 'You see how many rows each column will have before adding them.'],
+
+        },
+    },
+    {
+        key: 'analisis-centro-costos-sistema-2026-12-23', authorizedAt: '2026-12-23T13:00:00Z', liveAt: '2026-12-23T13:00:00Z', scopes: ['web'],
+        title: { es: 'Análisis Centralizados: columna «Centro de costos Sistema»', en: 'Centralized analyses: “System Cost Center” column' },
+        what: {
+            es: 'En un análisis Centralizado ahora puedes agregar, junto a «Sitio Sistema», la columna «Centro de costos Sistema»: en «＋ Otra columna › Del sistema» eliges en cada archivo la columna que trae el centro de costos y el sistema reconoce el código del sistema (HAESPCDI) o la abreviatura de tu reporte (CD) con la Relación de Centros de costos. Los códigos que no reconoce los ligas ahí mismo y los recuerdas para todos los análisis. «Filtros del sistema» la toma sola.',
+            en: 'In a Centralized analysis you can now add, next to “System Site”, the “System Cost Center” column: in “＋ Another column › From the system” you choose in each file the column that brings the cost center and the system recognizes the system code (HAESPCDI) or the abbreviation in your report (CD) using the Cost Center Relation. Codes it does not recognize are linked right there and remembered for every analysis. “System filters” takes it by itself.',
+        },
+        benefits: {
+            es: ['Una columna de solo lectura con el centro de costos del sistema de cada renglón.', 'El reporte puede decir CD y el sistema lo reconoce como HAESPCDI.', 'Lo que ligas una vez se recuerda en la Relación de Centros de costos.', 'Cada persona ve solo los centros de costos de su «Asignación a laborar».'],
+            en: ['A read-only column with the system cost center of each row.', 'The report can say CD and the system recognizes it as HAESPCDI.', 'What you link once is remembered in the Cost Center Relation.', 'Each person sees only the cost centers of their “Work assignment”.'],
         },
     },
     {
