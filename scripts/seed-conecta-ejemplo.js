@@ -5,7 +5,7 @@
 //   La clave del usuario del negocio va en la variable de entorno SEED_PASSWORD (no se escribe en la línea de comandos ni se imprime). Ese usuario necesita en su árbol la hoja «Mensajes de clientes»
 //   y los botones «Responder» y «Enviar comunicados» (o ser el administrador del negocio).
 // Qué hace: abre el interruptor de Conecta en la copia, crea 3 personas inventadas ligadas al negocio (Ana, Beto y Carla; PIN de prueba), les da el mes de prueba, deja una conversación con respuesta del negocio y
-// manda 2 comunicados (uno con «Enterado» de Ana). Todo con las rutas reales del servidor: nada se escribe en la base a mano salvo el interruptor.
+// manda 2 comunicados (uno con «Enterado» de Ana). Todo con las rutas reales del servidor: nada se escribe en la base a mano salvo los interruptores (Conecta y «Compartir notas»). Además deja un espacio de ejemplo («Familia Pérez (ejemplo)») con chat y dos tarjetas: un evento del Calendario y una nota ya compartida con todos.
 const fs = require('fs');
 const path = require('path');
 
@@ -62,5 +62,35 @@ async function call(method, route, { token, body } = {}) {
     const a1 = await call('POST', '/api/business/connect/announcements', { token: biz, body: { title: 'Cerrado el lunes por mantenimiento', text: 'El lunes no abrimos para dar mantenimiento al local. Si tenías una cita, te escribimos para cambiarla. ¡Gracias por tu comprensión!', key: 'seed-ann-0001' } });
     await call('POST', '/api/business/connect/announcements', { token: biz, body: { title: 'Horario especial del sábado', text: 'Este sábado atendemos de 9:00 a 15:00. Agenda con tiempo.', key: 'seed-ann-0002' } });
     if (a1.json && a1.json.announcement) await call('POST', `/api/public/mi/connect/announcements/${a1.json.announcement.id}/enterado`, { token: tokens[0] });
-    console.log('Listo: 3 personas de prueba (PIN de prueba 2468; celulares 5599200001 a 5599200003), 1 conversación y 2 comunicados.');
+    // LOTE 2 · un espacio de ejemplo con chat y tarjetas (un evento del Calendario y una nota ya compartida con todos). Todo con las rutas reales del servidor.
+    const db2 = new Database(file);
+    db2.prepare("INSERT INTO system_state (key, value) VALUES ('mi_notes_share_enabled', '1') ON CONFLICT(key) DO UPDATE SET value = '1'").run();
+    const idOf = (phone) => db2.prepare('SELECT id FROM ec_persons WHERE phone = ?').get(phone).id;
+    const ids = people.map(([, phone]) => idOf(phone));
+    db2.close();
+    for (const t of tokens) {
+        for (const svc of ['finance', 'spaces', 'calendar', 'notes']) await call('POST', `/api/public/mi/umbral/${svc}/trial`, { token: t, body: {} });
+        await call('POST', '/api/public/mi/fin/consent', { token: t, body: { accept: true } });
+    }
+    const sp = await call('POST', '/api/public/mi/space', { token: tokens[0], body: { name: 'Familia Pérez (ejemplo)', currency: 'MXN' } });
+    const sid = sp.json.space && sp.json.space.id;
+    if (!sid) fail('No se pudo crear el espacio de ejemplo.');
+    for (const i of [1, 2]) {
+        const inv = await call('POST', `/api/public/mi/space/${sid}/invites`, { token: tokens[0], body: { phone: people[i][1], role: 'edit' } });
+        await call('POST', '/api/public/mi/space/join', { token: tokens[i], body: { code: inv.json.code } });
+    }
+    const say = (i, text, key) => call('POST', `/api/public/mi/connect/space/${sid}`, { token: tokens[i], body: { text, key } });
+    await say(0, '¿Quién lleva el postre a la cena?', 'sp-seed-1');
+    await say(1, 'Yo llevo el flan.', 'sp-seed-2');
+    await say(2, 'Yo llevo las sillas y el hielo.', 'sp-seed-3');
+    const day = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+    const ev = await call('POST', '/api/public/mi/calendar/events', { token: tokens[0], body: { title: 'Cena de Navidad', day, startTime: '20:00', endTime: '23:00', place: 'Casa de Mamá', uid: 'seed-cena-0001-abcdefghij' } });
+    if (ev.json.event) await call('POST', `/api/public/mi/connect/space/${sid}`, { token: tokens[0], body: { card: { kind: 'event', id: ev.json.event.id }, key: 'sp-seed-ev' } });
+    const note = await call('POST', '/api/public/mi/notes/notes', { token: tokens[0], body: { title: 'Compras de la cena', kind: 'list', body: '', items: [{ text: 'Refrescos' }, { text: 'Hielo' }], uid: 'seed-nota-0001-abcdefghij' } });
+    if (note.json.note) {
+        for (const i of [1, 2]) await call('POST', '/api/public/mi/notes/share', { token: tokens[0], body: { scope: 'note', noteId: note.json.note.id, personId: ids[i], role: 'view' } });
+        await call('POST', `/api/public/mi/connect/space/${sid}`, { token: tokens[0], body: { card: { kind: 'note', id: note.json.note.id }, text: 'Para el súper', key: 'sp-seed-note' } });
+    }
+    await say(1, 'Ya agregué la cena a mi Calendario.', 'sp-seed-4');
+    console.log('Listo: 3 personas de prueba (PIN de prueba 2468; celulares 5599200001 a 5599200003), 1 conversación, 2 comunicados y 1 espacio de ejemplo con chat y 2 tarjetas.');
 })().catch((e) => { console.error('Falló:', e && e.message ? e.message : e); process.exit(1); });

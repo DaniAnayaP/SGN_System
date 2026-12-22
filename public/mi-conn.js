@@ -2,6 +2,7 @@
 // «Mi cartera de servicios» · CONECTA, piezas 1, 2 y 3 (Daniel, 2026-12-19 y 2026-12-21): hablar con el NEGOCIO donde ya eres cliente. Dentro de la página /mi (App 2, «Umbral»).
 // Este archivo NO hace nada al cargarse: solo define window.MiConn, y mi-app.js lo arma con lo que necesita (su estado, sus textos, el acceso a la API y el pintado).
 // Las rutas están en endConnectRoutes.js (/api/public/mi/connect/*); el negocio contesta desde la Web o la App 1 («Mensajes de clientes»).
+// LOTE 2 (piezas 4 y 5, 2026-12-21): el chat de cada ESPACIO, sus pestañas de servicio, la hoja «＋» y las tarjetas viven en mi-conn-space.js (filtro «Espacios» de la bandeja).
 //   · Un mosaico «Conecta» en Servicios que SOLO abre si el servidor dice connect.visible en /me (el interruptor global de SGN abierto, la llave de cifrado puesta y la prueba o el contrato de la persona).
 //     Apagado: el mosaico queda en «Próximamente», sin parpadeo.
 //   · Ya DENTRO del servicio la barra de abajo cambia (como en Notas y Calendario): Umbral · Chats.
@@ -35,7 +36,7 @@ const TXT = {
         cn_e_DAY_LIMIT: 'Llegaste al límite de mensajes de hoy. Mañana puedes seguir.', cn_e_RATE_LIMIT: 'Vas muy rápido. Espera un momento y vuelve a intentar.',
         m_conn_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_conn_umbral_e: 'Sales de Conecta y regresas a Inicio.',
         m_conn_tab: 'Te lleva a tus conversaciones con los negocios.', m_conn_tab_e: 'Para ver quién te escribió.',
-        m_conn_new: 'Abre la lista de negocios donde ya eres cliente para escribirles.', m_conn_new_e: 'Quieres preguntar a tu dentista si hay lugar mañana.',
+        m_conn_new: 'Abre las opciones para empezar: escribirle a un negocio donde ya eres cliente o mandar un mensaje en uno de tus espacios.', m_conn_new_e: 'Quieres preguntar a tu dentista si hay lugar mañana.',
         m_conn_thread: 'Abre la conversación con ese negocio.', m_conn_thread_e: 'Lees lo que te contestó y le escribes de nuevo.',
         m_conn_start: 'Empieza una conversación con ese negocio.', m_conn_start_e: 'Eliges tu barbería y escribes tu primer mensaje.',
         m_conn_back: 'Regresa a la lista de tus conversaciones.', m_conn_back_e: 'Terminas de leer y pasas a otro chat.',
@@ -52,7 +53,7 @@ const TXT = {
         cn_ann_empty: 'Todavía no hay comunicados.', cn_ann_strip: 'Comunicados de {name} ({n})', cn_ann_only: 'Solo: {name}', cn_ann_clear: 'Quitar',
         cn_pending1: '1 comunicado espera tu «Enterado»', cn_pending: '{n} comunicados esperan tu «Enterado»', cn_ann_back: 'Volver a tus conversaciones',
         cn_e_NOT_FOUND: 'Ese comunicado ya no está disponible.',
-        m_conn_filter: 'Elige qué ver en la bandeja: todo, o solo los comunicados de tus negocios.', m_conn_filter_e: 'Tocas «Comunicados» para ver solo los avisos de tus negocios.',
+        m_conn_filter: 'Elige qué ver en la bandeja: todo, solo los comunicados de tus negocios o solo tus espacios.', m_conn_filter_e: 'Tocas «Espacios» para ver solo los chats de tus espacios.',
         m_conn_ann_open: 'Abre el comunicado completo. Aquí no se contesta.', m_conn_ann_open_e: 'Lees que tu clínica cierra el sábado por la tarde.',
         m_conn_ann_ok: 'Avisa al negocio que ya lo leíste. El negocio ve cuántos dieron «Enterado», no quién. Se anota una sola vez.', m_conn_ann_ok_e: 'Tocas «Enterado» y el comunicado pasa a «Recientes».',
         m_conn_ann_chat: 'Te lleva a tu chat con ese negocio para preguntar lo que necesites.', m_conn_ann_chat_e: 'Quieres cambiar tu cita por el cierre del sábado.',
@@ -86,7 +87,7 @@ const TXT = {
         cn_e_DAY_LIMIT: 'You reached today’s message limit. You can keep going tomorrow.', cn_e_RATE_LIMIT: 'You are going too fast. Wait a moment and try again.',
         m_conn_umbral: 'Goes back to Umbral, the main menu of the app.', m_conn_umbral_e: 'You leave Connect and return to Home.',
         m_conn_tab: 'Takes you to your conversations with businesses.', m_conn_tab_e: 'To see who wrote to you.',
-        m_conn_new: 'Opens the list of businesses where you are already a customer, to write to them.', m_conn_new_e: 'You want to ask your dentist if there is room tomorrow.',
+        m_conn_new: 'Opens the options to start: write to a business where you are already a customer or send a message in one of your spaces.', m_conn_new_e: 'You want to ask your dentist if there is room tomorrow.',
         m_conn_thread: 'Opens the conversation with that business.', m_conn_thread_e: 'You read the answer and write again.',
         m_conn_start: 'Starts a conversation with that business.', m_conn_start_e: 'You pick your barbershop and write your first message.',
         m_conn_back: 'Goes back to the list of your conversations.', m_conn_back_e: 'You finish reading and move to another chat.',
@@ -103,7 +104,7 @@ const TXT = {
         cn_ann_empty: 'There are no announcements yet.', cn_ann_strip: 'Announcements from {name} ({n})', cn_ann_only: 'Only: {name}', cn_ann_clear: 'Clear',
         cn_pending1: '1 announcement is waiting for your “Noted”', cn_pending: '{n} announcements are waiting for your “Noted”', cn_ann_back: 'Back to your conversations',
         cn_e_NOT_FOUND: 'That announcement is no longer available.',
-        m_conn_filter: 'Pick what to see in the inbox: everything, or only the announcements from your businesses.', m_conn_filter_e: 'You tap “Announcements” to see only the notices from your businesses.',
+        m_conn_filter: 'Pick what to see in the inbox: everything, only the announcements from your businesses, or only your spaces.', m_conn_filter_e: 'You tap “Spaces” to see only the chats of your spaces.',
         m_conn_ann_open: 'Opens the whole announcement. You cannot reply here.', m_conn_ann_open_e: 'You read that your clinic closes Saturday afternoon.',
         m_conn_ann_ok: 'Lets the business know you read it. The business sees how many tapped “Noted”, not who. It is recorded only once.', m_conn_ann_ok_e: 'You tap “Noted” and the announcement moves to “Recent”.',
         m_conn_ann_chat: 'Takes you to your chat with that business to ask what you need.', m_conn_ann_chat_e: 'You want to move your appointment because of the Saturday closing.',
@@ -181,13 +182,17 @@ window.MiConn = function MiConn(H) {
     const spin = () => `<section class="mi-card"><p class="mi-muted" role="status" style="margin:0">${esc(T('cn_loading'))}</p></section>`;
     const totalUnread = () => C.threads.reduce((s, t) => s + (Number(t.unread) || 0), 0);
     const pendingCount = () => C.announcements.reduce((s, a) => s + (a.enterado ? 0 : 1), 0);
-    function syncUnread() { if (S.me && S.me.connect) S.me.connect.unread = totalUnread() + pendingCount(); } // la insignia del mosaico: mensajes sin leer + comunicados sin «Enterado» (solo el número)
+    function syncUnread() { if (S.me && S.me.connect) S.me.connect.unread = totalUnread() + pendingCount() + (sx ? sx.spaceUnread() : 0); } // la insignia del mosaico: mensajes sin leer + comunicados sin «Enterado» (solo el número)
     const q = () => `?lang=${H.lang() === 'en' ? 'en' : 'es'}`; // la demo escribe sus textos de mentira en el idioma de la pantalla
 
     // ---- entrar y salir ----
-    function open() { S.view = 'connect'; S.modal = null; C.screen = 'inbox'; C.cur = 0; C.chat = null; C.ann = null; C.error = ''; H.render(); window.scrollTo(0, 0); loadInbox(); }
-    const leave = () => { C.seq += 1; S.view = ''; S.modal = null; C.chat = null; C.ann = null; C.cur = 0; C.screen = 'inbox'; H.goUmbral(); };
-    function toInbox() { C.seq += 1; C.screen = 'inbox'; C.cur = 0; C.chat = null; C.ann = null; S.modal = null; H.render(); window.scrollTo(0, 0); loadInbox(true); }
+    function open() { S.view = 'connect'; S.modal = null; C.screen = 'inbox'; C.cur = 0; C.chat = null; C.ann = null; C.error = ''; if (sx) sx.closeChat(); H.render(); window.scrollTo(0, 0); loadInbox(); }
+    const leave = () => { C.seq += 1; S.view = ''; S.modal = null; C.chat = null; C.ann = null; C.cur = 0; C.screen = 'inbox'; if (sx) sx.closeChat(); H.goUmbral(); };
+    function toInbox() { C.seq += 1; C.screen = 'inbox'; C.cur = 0; C.chat = null; C.ann = null; S.modal = null; if (sx) sx.closeChat(); H.render(); window.scrollTo(0, 0); loadInbox(true); }
+    // PIEZAS 4 y 5 (lote 2): el chat de los espacios y sus tarjetas viven en mi-conn-space.js (si no cargó, Conecta sigue igual, sin espacios). Se le prestan los ayudantes de esta pantalla.
+    const sx = typeof window.MiConnSpace === 'function'
+        ? window.MiConnSpace(H, { C: () => C, TEXT_MAX, GONE, fmtShort, fmtClock, fmtDayLabel, dayKey, syncUnread, bad, err, newKey, q, toInbox: () => toInbox() })
+        : null;
 
     // ---- la bandeja ----
     async function loadInbox(quiet) {
@@ -197,6 +202,7 @@ window.MiConn = function MiConn(H) {
             const out = await H.api('GET', `/connect/inbox${q()}`);
             if (seq !== C.seq) return;
             C.threads = Array.isArray(out.threads) ? out.threads : []; C.starters = Array.isArray(out.starters) ? out.starters : []; C.announcements = Array.isArray(out.announcements) ? out.announcements : [];
+            if (sx) sx.setInbox(out);
             C.loaded = true; C.loading = false; C.error = ''; syncUnread();
         } catch (e) {
             if (seq !== C.seq) return;
@@ -229,12 +235,13 @@ window.MiConn = function MiConn(H) {
         const pinned = anns.filter((a) => !a.enterado);
         const doneAnns = anns.filter((a) => a.enterado);
         const label = (key) => `<h2 class="cn-sec">${esc(T(key))}</h2>`;
+        if (C.filter === 'sp' && sx) return sx.listBody();
         if (C.filter === 'ann') {
             if (!anns.length) return `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('cn_ann_empty'))}</p></section>`;
             return `${pinned.length ? `${label('cn_pinned')}<section class="mi-card cn-list" aria-label="${esc(T('cn_pinned'))}">${pinned.map(annRow).join('')}</section>` : ''}${doneAnns.length ? `${label('cn_recent')}<section class="mi-card cn-list" aria-label="${esc(T('cn_recent'))}">${doneAnns.map(annRow).join('')}</section>` : ''}`;
         }
         // «Todo»: lo fijado arriba y, abajo, las conversaciones y los comunicados ya enterados, lo más nuevo primero
-        const recent = [...C.threads.map((t) => ({ at: t.at || '', html: threadRow(t) })), ...C.announcements.filter((a) => a.enterado).map((a) => ({ at: a.at || '', html: annRow(a) }))].sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
+        const recent = [...C.threads.map((t) => ({ at: t.at || '', html: threadRow(t) })), ...C.announcements.filter((a) => a.enterado).map((a) => ({ at: a.at || '', html: annRow(a) })), ...(sx ? sx.mixRows() : [])].sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
         if (!pinned.length && !recent.length) return `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('cn_empty'))}</p></section>`;
         return `${pinned.length ? `${label('cn_pinned')}<section class="mi-card cn-list" aria-label="${esc(T('cn_pinned'))}">${pinned.map(annRow).join('')}</section>` : ''}${recent.length ? `${pinned.length ? label('cn_recent') : ''}<section class="mi-card cn-list" aria-label="${esc(T('cn_inbox_h'))}">${recent.map((r) => r.html).join('')}</section>` : ''}`;
     }
@@ -242,7 +249,7 @@ window.MiConn = function MiConn(H) {
         const n = pendingCount();
         const chip = (key, id, extra) => `<button type="button" class="cn-chip${C.filter === id ? ' on' : ''}" data-act="conn-filter" data-f="${id}" aria-pressed="${C.filter === id ? 'true' : 'false'}">${esc(T(key))}${extra || ''}</button>`;
         const only = C.bizFilter && C.filter === 'ann' ? (() => { const a = C.announcements.find((x) => x.clientId === C.bizFilter); const nm = a && a.business ? a.business.name : ''; return `<span class="cn-only">${esc(T('cn_ann_only', { name: nm }))} <button type="button" class="cn-link" data-act="conn-ann-clear">${esc(T('cn_ann_clear'))}</button></span>`; })() : '';
-        return `<div class="cn-chips" role="group" aria-label="${esc(T('cn_f_label'))}">${chip('cn_f_all', 'all')}${chip('cn_f_ann', 'ann', n ? `<span class="mi-badge cn-badge" aria-label="${esc(T(n === 1 ? 'cn_pending1' : 'cn_pending', { n }))}">${n > 99 ? '99+' : n}</span>` : '')}</div>${only}`;
+        return `<div class="cn-chips" role="group" aria-label="${esc(T('cn_f_label'))}">${chip('cn_f_all', 'all')}${chip('cn_f_ann', 'ann', n ? `<span class="mi-badge cn-badge" aria-label="${esc(T(n === 1 ? 'cn_pending1' : 'cn_pending', { n }))}">${n > 99 ? '99+' : n}</span>` : '')}${sx ? `<button type="button" class="cn-chip${C.filter === 'sp' ? ' on' : ''}" data-act="conn-filter" data-f="sp" aria-pressed="${C.filter === 'sp' ? 'true' : 'false'}">${sx.chip()}</button>` : ''}</div>${only}`;
     }
     function inboxView() {
         let body;
@@ -449,6 +456,7 @@ window.MiConn = function MiConn(H) {
                     const before = C.chat.messages.length; addMessages(out.messages);
                     if (C.chat.messages.length !== before) patchMsgs(false);
                 }
+            } else if (C.screen === 'space' && sx) { await sx.poll();
             } else if (C.screen === 'inbox' && C.loaded) { await loadInbox(true); }
         } catch (e) { bad(e, true); } finally { C.pollBusy = false; }
     }
@@ -458,7 +466,7 @@ window.MiConn = function MiConn(H) {
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && ev.target && ev.target.id === 'mi-conn-text') { ev.preventDefault(); send(); } });
 
     // ---- piezas que mi-app.js pinta ----
-    const view = () => (C.screen === 'chat' ? chatView() : C.screen === 'ann' ? annView() : inboxView());
+    const view = () => (C.screen === 'space' && sx ? sx.view() : C.screen === 'chat' ? chatView() : C.screen === 'ann' ? annView() : inboxView());
     // La barra de abajo DENTRO de Conecta: las opciones del servicio y, a la izquierda, «Umbral» como círculo aparte (Daniel, 2026-12-19, opción D) para volver al menú inicial
     function nav() {
         return `<nav class="mi-nav cn-nav" aria-label="${esc(T('cn_title'))}"><div class="mi-nav-in"><button type="button" class="mi-tab mi-umb cn-umbral" data-act="conn-umbral" aria-label="${esc(T('cn_navUmbralAria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('cn_navUmbral'))}</span></button>`
@@ -486,21 +494,24 @@ window.MiConn = function MiConn(H) {
     }
     function modal(m) {
         if (m.type === 'conn-bell') return bellModal();
+        if (sx && /^conn-sp-/.test(m.type)) return sx.modal(m);
         if (m.type !== 'conn-new') return '';
         const rows = C.starters.map((b) => `<button type="button" class="cn-row" data-act="conn-start" data-id="${Number(b.clientId)}">${logo(b)}<span class="cn-rt"><b>${esc(b.name || '')}</b><small>${esc((b.giroLabel && b.giroLabel[H.lang()]) || '')}</small></span></button>`).join('');
-        return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true" aria-label="${esc(T('cn_new_title'))}"><h2>${esc(T('cn_new_title'))}</h2>
-            ${rows ? `<p class="mi-muted" style="margin:0">${esc(T('cn_new_hint'))}</p><div class="cn-list">${rows}</div>` : `<p class="mi-muted" style="margin:0">${esc(T('cn_new_empty'))}</p>`}
+        const bizHead = sx ? `<h3 class="cn-sheet-h">${esc(T('cn_sheet_biz'))}</h3>` : '';
+        return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal cn-sheet" role="dialog" aria-modal="true" aria-label="${esc(T(sx ? 'cn_sheet_h' : 'cn_new_title'))}"><h2>${esc(T(sx ? 'cn_sheet_h' : 'cn_new_title'))}</h2>${bizHead}
+            ${rows ? `<p class="mi-muted" style="margin:0">${esc(T('cn_new_hint'))}</p><div class="cn-list">${rows}</div>` : `<p class="mi-muted" style="margin:0">${esc(T('cn_new_empty'))}</p>`}${sx ? sx.newSheetExtras() : ''}
             <div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cn_close'))}</button></div></div></div>`;
     }
-    function focus() { const b = document.querySelector('.mi-modal [data-act="conn-start"], .mi-modal .cn-level.on, .mi-modal [data-act="modal-close"]'); if (b) b.focus(); }
+    function focus() { if (sx && S.modal && /^conn-sp-/.test(S.modal.type)) { sx.focus(); return; } const b = document.querySelector('.mi-modal [data-act="conn-start"], .mi-modal .cn-level.on, .mi-modal [data-act="modal-close"]'); if (b) b.focus(); }
 
     // ---- eventos ----
     async function click(act, el) {
+        if (sx && /^conn-sp-/.test(act) && await sx.click(act, el)) return;
         switch (act) {
             case 'conn-open': open(); break;
             case 'conn-umbral': leave(); break;
             case 'conn-tab': case 'conn-back': toInbox(); break;
-            case 'conn-filter': C.filter = el.dataset.f === 'ann' ? 'ann' : 'all'; if (C.filter === 'all') C.bizFilter = 0; H.render(); break;
+            case 'conn-filter': C.filter = el.dataset.f === 'ann' ? 'ann' : el.dataset.f === 'sp' && sx ? 'sp' : 'all'; if (C.filter !== 'ann') C.bizFilter = 0; H.render(); break;
             case 'conn-ann-open': await openAnn(el.dataset.id); break;
             case 'conn-ann-ok': await enterado(el.dataset.id); break;
             case 'conn-ann-chat': S.modal = null; await openThread(el.dataset.id); break;
@@ -510,7 +521,7 @@ window.MiConn = function MiConn(H) {
             case 'conn-level': await setLevel(el.dataset.level); break;
             case 'conn-new': S.modal = { type: 'conn-new' }; H.render(); if (!C.loaded) loadInbox(true); break;
             case 'conn-thread': case 'conn-start': S.modal = null; await openThread(el.dataset.id); break;
-            case 'conn-reload': if (C.screen === 'chat' && C.cur) await openThread(C.cur); else { C.error = ''; await loadInbox(); } break;
+            case 'conn-reload': if (C.screen === 'space' && sx && sx.isOpen()) await sx.reopen(); else if (C.screen === 'chat' && C.cur) await openThread(C.cur); else { C.error = ''; await loadInbox(); } break;
             case 'conn-send': await send(); break;
             case 'conn-older': await older(); break;
             case 'conn-retry': { const id = C.cur; const item = (C.outbox[id] || []).find((o) => o.key === el.dataset.key); if (item) await post(id, item); break; }
@@ -520,14 +531,15 @@ window.MiConn = function MiConn(H) {
     }
     // Al escribir se guarda el borrador sin repintar (así no se pierde el cursor)
     function input(event) {
+        if (sx && sx.input(event)) return true;
         const t = event.target; if (!t || t.id !== 'mi-conn-text') return false;
         if (C.cur) C.drafts[C.cur] = t.value;
         syncComposer(); return true;
     }
     // La campana: «<negocio> te escribió.» o «<negocio> te mandó un comunicado.» (nunca el texto del mensaje)
-    const noticeText = (n) => T(n.kind === 'announcement' ? 'cn_n_ann' : 'cn_n_msg', { name: n.businessName || '' });
+    const noticeText = (n) => (n.kind === 'space-message' && sx ? sx.noticeName(n) : T(n.kind === 'announcement' ? 'cn_n_ann' : 'cn_n_msg', { name: n.businessName || '' }));
     const afterMe = () => { /* la bandeja se pide al abrir Conecta */ };
-    function reset() { C = fresh(); }
+    function reset() { C = fresh(); if (sx) sx.reset(); }
     const purgeLocal = () => { /* nada se guarda en el aparato: los borradores viven solo en la memoria de la página */ };
     return { visible, view, nav, modal, focus, click, input, afterMe, reset, open, leave, purgeLocal, noticeText, unread: () => (visible() ? Number(S.me.connect.unread) || 0 : 0), logo: logoTile, icon: ICON };
 };

@@ -777,7 +777,7 @@ window.MiCal = function MiCal(H) {
     async function click(act, el) {
         const v = el.dataset.value;
         switch (act) {
-            case 'cal-open': open(); break;
+            case 'cal-open': open(el && el.dataset ? el.dataset.day : ''); break; // con data-day (la tarjeta de un evento en un chat de Conecta) abre ese día
             case 'cal-umbral': leave(); break;
             case 'cal-tab': {
                 const s = el.dataset.screen; if (!['month', 'agenda', 'layers'].includes(s)) break;
