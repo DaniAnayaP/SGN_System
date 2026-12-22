@@ -14354,6 +14354,16 @@ body.dark-mode .mx-removed, body.dark-mode .mx-ev-remove{ color: #f0a496; }
 .lg-fin-state.on{ color: #1f6f3a; border-color: #1f6f3a; }
 body.dark-mode .lg-fin-state.on{ color: #8fd5a6; border-color: #8fd5a6; }
 .lg-fin > .btn{ flex: 0 0 auto; }
+/* Facturas › «Facturas de tickets»: el directorio de comercios con SGN (pieza 4, 2026-12-22). Una fila por comercio; en pantalla angosta los botones bajan debajo del nombre. */
+.iv-dir-box{ flex: 1 1 100%; min-width: 0; }
+.iv-dir-list{ list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.iv-dir-item{ display: flex; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; flex-wrap: wrap; padding: 0.55rem 0.75rem; border: 1px solid var(--color-border); border-radius: 0.6rem; background: var(--color-bg); }
+.iv-dir-item.iv-dir-pending{ border-color: #b45f06; }
+.iv-dir-item.iv-dir-hidden{ opacity: 0.7; }
+.iv-dir-text{ flex: 1 1 16rem; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.4rem; font-size: 0.9rem; }
+.iv-dir-url{ flex-basis: 100%; font-size: 0.8rem; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.iv-dir-actions{ display: flex; flex-wrap: wrap; gap: 0.4rem; flex: 0 1 auto; }
+.iv-dir-actions .btn{ padding: 0.3rem 0.7rem; font-size: 0.82rem; }
 .lg-current{ margin: 0.4rem 0 0.9rem; padding: 0.6rem 0.9rem; border-radius: 0.6rem; font-size: 0.85rem; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-primary); }
 .lg-current-off{ color: var(--color-text-secondary); }
 .lg-current a{ margin-left: 0.5rem; white-space: nowrap; }
