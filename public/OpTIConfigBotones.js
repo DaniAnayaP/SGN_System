@@ -6,6 +6,8 @@
 //   · Cada botón lleva sus criterios (cómo arranca, valor por defecto y seis más: para quién aplica, candado, nombre, orden, dónde se aplica, aviso). Lo que todavía no se puede aplicar sin rediseñar la barra
 //     («Cómo se ve al arrancar») sale desactivado con «Próximamente». Todo se resuelve en el servidor; esta pantalla solo captura.
 //   · Solo el administrador del cliente cambia; cada criterio que cambia queda en el historial (tabla «config-botones»). Rutas en server.js (/api/business/button-defaults, /api/business/button-rules).
+//   · Pieza 2: «Agregar nueva configuración» lista TODAS las selecciones de decisión del sistema (Idioma, Estilo, Letra de las tablas, Barra de arriba, Ruta de acceso, Vista de categorías…), no solo las 9 de antes. Las que ya se pueden
+//     fijar traen sus opciones (la primera, «Que cada persona elija», no cambia nada) y las que todavía no salen con «Próximamente» y no se pueden agregar. Dónde se aplica solo deja marcar donde la selección existe.
 // ---------------------------------------------------------------------------
 (function () {
 const API = '/api/business/button-defaults';
@@ -16,13 +18,20 @@ const UI_SCALE_LEVELS = [70, 80, 90, 100, 110, 120, 130, 140]; // los mismos 8 t
 const IDEAL_LEVEL = 4;
 const TYPE_ORDER = ['entrar', 'sesion', 'pantalla', 'descargar', 'crear', 'acciones'];
 const TYPE_KEY = { entrar: 'main.mbTypeEntrar', sesion: 'main.mbTypeSesion', pantalla: 'main.cbrTypePantalla', descargar: 'main.mbTypeDescargar', crear: 'main.mbTypeCrear', acciones: 'main.mbTypeAcciones' };
-const ICON = { department: 'D', area: 'Á', costCenters: 'C', logout: 'S', uiScale: 'T', download: '↓', createHr: '+', createSupport: '+', authorize: '✓' };
+const ICON = { department: 'D', area: 'Á', costCenters: 'C', logout: 'S', uiScale: 'T', download: '↓', createHr: '+', createSupport: '+', authorize: '✓', language: 'I', style: 'E', tableFont: 'Aa', topBar: '⌃', breadcrumb: '›', categoryView: '▦' };
 // el texto de cada forma de arrancar (Al entrar se llama distinto que en «Todos mis botones»: aquí lo fija la compañía)
 const MODE_KEY = {
     last: 'main.cbrOptLast', fixed: 'main.cbrOptFixed', ask: 'main.cbrOptAsk', confirm: 'main.mbOptConfirm', direct: 'main.mbOptDirect', xlsx: 'main.mbOptXlsx', csv: 'main.mbOptCsv', pdf: 'main.mbOptPdf',
     empty: 'main.mbOptEmptyForm', mine: 'main.mbOptMySite', screen: 'main.mbOptScreenHere', never: 'main.mbOptNever', always: 'main.mbOptAlways',
 };
-const modeText = (key, mode) => (key === 'download' && mode === 'ask' ? t('main.mbOptAskAlways') : t(MODE_KEY[mode] || mode));
+// Idioma, Estilo, Letra de las tablas… traen el texto de sus opciones en el catálogo (modeKeys: textos del idioma; modeRaw: tal cual, como «85 %»); las de siempre, de MODE_KEY
+function modeText(key, mode) {
+    const entry = state ? state.catalog.find((b) => b.key === key) : null;
+    if (entry && entry.modeRaw && entry.modeRaw[mode]) return entry.modeRaw[mode] + (entry.modeIdeal === mode ? ` · ${t('main.uiScaleIdeal')}` : '');
+    if (entry && entry.modeKeys && entry.modeKeys[mode]) return t(entry.modeKeys[mode]);
+    return key === 'download' && mode === 'ask' ? t('main.mbOptAskAlways') : t(MODE_KEY[mode] || mode);
+}
+const surfacesOf = (entry) => (Array.isArray(entry.surfaces) && entry.surfaces.length ? entry.surfaces : ['web', 'app']);
 const $ = (id) => document.getElementById(id);
 function t(key, params) {
     let text = Dashboard.t(key);
@@ -55,7 +64,8 @@ function defaultRuleFor(entry) {
         const has = entry.key === 'department' ? !!d.department : entry.key === 'area' ? !!d.area : (Array.isArray(d.costCenters) && d.costCenters.length > 0);
         mode = has ? 'fixed' : 'last'; // lo que pasa hoy: con valor de la compañía se aplica; sin valor, el último que usó
     }
-    return { mode, fallback: 'last', audience: { type: 'all', positions: [], sites: [], costCenters: [], people: [] }, locked: false, label: '', order: null, apps: { web: true, app: true }, notify: false };
+    const places = surfacesOf(entry);
+    return { mode, fallback: 'last', audience: { type: 'all', positions: [], sites: [], costCenters: [], people: [] }, locked: false, label: '', order: null, apps: { web: places.includes('web'), app: places.includes('app') }, notify: false };
 }
 function storedRule(entry) {
     const stored = state.rules[entry.key];
@@ -169,6 +179,8 @@ function renderEditor() {
     const r = draft.rule;
     const stored = !!state.rules[entry.key];
     const showFallback = entry.type === 'entrar';
+    const lockOff = !!entry.screenSetting && r.mode === 'own'; // «Que cada persona elija» no dice nada: no hay nada que fijar con candado
+    const surf = surfacesOf(entry);
     const lookOpts = [['full', t('main.cbrLookFull')], ['value', t('main.cbrLookValue')], ['icon', t('main.cbrLookIcon')], ['more', t('main.cbrLookMore')]];
     const prevPeople = state.audience.people;
     root.innerHTML = `
@@ -187,10 +199,10 @@ function renderEditor() {
         <section class="cbr-sec cbr-sec-more" aria-labelledby="cbr-h-more"><h4 id="cbr-h-more">${esc(t('main.cbrSecMore'))}</h4><p class="cbr-why">${esc(t('main.cbrSecMoreWhy'))}</p>
             <div class="cbr-grid2">
                 ${audienceControl(ro)}
-                <div class="cbr-extra" data-help-key="cbrCandado"><b><span class="cbr-n">2</span>${esc(t('main.cbrC2'))}</b>${radios('locked', [['0', t('main.cbrLockNo')], ['1', t('main.cbrLockYes')]], r.locked ? '1' : '0', ro)}<p>${LOCK_SVG} ${esc(t('main.cbrC2Hint'))}</p></div>
+                <div class="cbr-extra" data-help-key="cbrCandado"><b><span class="cbr-n">2</span>${esc(t('main.cbrC2'))}</b>${radios('locked', [['0', t('main.cbrLockNo')], ['1', t('main.cbrLockYes')]], r.locked ? '1' : '0', ro || lockOff)}<p>${LOCK_SVG} ${esc(t(lockOff ? 'main.cbrC2HintOwn' : 'main.cbrC2Hint'))}</p></div>
                 <div class="cbr-extra" data-help-key="cbrNombre"><b><span class="cbr-n">3</span><label for="cbr-label">${esc(t('main.cbrC3'))}</label></b><input type="text" id="cbr-label" class="so-fld" data-cbr="label" maxlength="40" value="${esc(r.label)}" placeholder="${esc(nameOf(entry))}"${ro ? ' disabled' : ''}><p>${esc(t('main.cbrC3Hint'))}</p></div>
                 <div class="cbr-extra" data-help-key="cbrOrden"><b><span class="cbr-n">4</span><label for="cbr-order">${esc(t('main.cbrC4'))}</label></b><input type="number" id="cbr-order" class="so-fld cbr-num" data-cbr="order" min="1" max="99" value="${r.order == null ? '' : esc(r.order)}" placeholder="${esc(t('main.cbrOrderAsAlways'))}"${ro ? ' disabled' : ''}><p>${esc(t('main.cbrC4Hint'))}</p></div>
-                <div class="cbr-extra" data-help-key="cbrDonde"><b><span class="cbr-n">5</span>${esc(t('main.cbrC5'))}</b><div class="cbr-chks">${checkbox('data-apps', 'web', t('main.cbrWeb'), r.apps.web, ro)}${checkbox('data-apps', 'app', t('main.cbrApp'), r.apps.app, ro)}</div><p>${esc(t('main.cbrC5Hint'))}</p></div>
+                <div class="cbr-extra" data-help-key="cbrDonde"><b><span class="cbr-n">5</span>${esc(t('main.cbrC5'))}</b><div class="cbr-chks">${checkbox('data-apps', 'web', t('main.cbrWeb'), r.apps.web, ro || !surf.includes('web'))}${checkbox('data-apps', 'app', t('main.cbrApp'), r.apps.app, ro || !surf.includes('app'))}</div><p>${esc(t('main.cbrC5Hint'))}</p>${surf.length < 2 ? `<p class="cbr-note">${esc(t(`main.cbrC5Only_${surf[0]}`))}</p>` : ''}</div>
                 <div class="cbr-extra" data-help-key="cbrAviso"><b><span class="cbr-n">6</span>${esc(t('main.cbrC6'))}</b><div class="cbr-chks">${checkbox('data-notify', '1', t('main.cbrNotify'), r.notify, ro)}</div><p>${esc(t('main.cbrC6Hint', { name: r.label || nameOf(entry) }))}</p></div>
             </div>
         </section>
@@ -253,7 +265,7 @@ function showError(text) { $('cb-error').textContent = text; $('cb-error').hidde
 function showStatus(text) { $('cb-save-status').textContent = text || ''; }
 const SERVER_ERRORS = {
     DEPARTMENT: 'main.cbErrDepartment', AREA: 'main.cbErrArea', COST_CENTERS: 'main.cbErrCenters', UI_SCALE: 'main.cbErrScale', LOGOUT: 'main.cbErrLogout',
-    NOT_CONTRACTED: 'main.cbrErr_NOT_CONTRACTED', AUDIENCE: 'main.cbrErr_AUDIENCE', AUDIENCE_EMPTY: 'main.cbrErr_AUDIENCE_EMPTY', LABEL: 'main.cbrErr_LABEL', ORDER: 'main.cbrErr_ORDER', APPS: 'main.cbrErr_APPS', MODE: 'main.cbrErr_MODE', FALLBACK: 'main.cbrErr_FALLBACK', RATE: 'main.cbrErr_RATE',
+    NOT_CONTRACTED: 'main.cbrErr_NOT_CONTRACTED', AUDIENCE: 'main.cbrErr_AUDIENCE', AUDIENCE_EMPTY: 'main.cbrErr_AUDIENCE_EMPTY', LABEL: 'main.cbrErr_LABEL', ORDER: 'main.cbrErr_ORDER', APPS: 'main.cbrErr_APPS', MODE: 'main.cbrErr_MODE', FALLBACK: 'main.cbrErr_FALLBACK', RATE: 'main.cbrErr_RATE', SOON: 'main.cbrErr_SOON',
 };
 const errorText = (res, body) => (SERVER_ERRORS[body.code] ? t(SERVER_ERRORS[body.code]) : (res.status === 403 ? t('main.cbErrForbidden') : t('main.cbSaveError')));
 function legacyViewFor(entry) {
@@ -344,15 +356,21 @@ async function removeCurrent() {
 // ---- «＋ Agregar nueva configuración de botón» ------------------------------------------------------------------------------------------------------------------------------------------------------------
 function renderAddList() {
     const q = ($('cbr-add-search').value || '').trim().toLowerCase();
-    const rows = state.catalog.filter((b) => !q || `${nameOf(b)} ${t(b.whereKey)} ${t(TYPE_KEY[b.type])}`.toLowerCase().includes(q));
+    const all = state.catalog;
+    $('cbr-add-summary').textContent = t('main.cbrAddSummary', { ready: all.filter((b) => !b.soon).length, soon: all.filter((b) => b.soon).length });
+    // lo que todavía no se puede configurar («Próximamente») va al final de su grupo
+    const rows = all.filter((b) => !q || `${nameOf(b)} ${t(b.whereKey)} ${t(TYPE_KEY[b.type])}`.toLowerCase().includes(q)).sort((a, b) => (a.soon ? 1 : 0) - (b.soon ? 1 : 0));
     const groups = [];
     rows.forEach((b) => { const w = t(b.whereKey); let g = groups.find((x) => x.name === w); if (!g) { g = { name: w, rows: [] }; groups.push(g); } g.rows.push(b); });
     $('cbr-add-list').innerHTML = groups.length ? groups.map((g) => `<div class="cbr-dgrp">${esc(g.name)}</div>${g.rows.map((b) => {
         const done = b.configured;
+        const soon = !!b.soon;
         const locked = !b.contracted;
+        const off = locked || soon;
         const id = `cbr-add-${b.key}`;
-        const state2 = locked ? `<span class="cbr-st cbr-st-off">${LOCK_SVG} ${esc(t('main.cbrAddLocked'))}</span>` : done ? `<span class="cbr-st cbr-st-done">${esc(t('main.cbrAddDone'))}</span>` : `<span class="cbr-st cbr-st-ok">${esc(t('main.cbrAddAvail'))}</span>`;
-        return `<div class="cbr-drow${locked ? ' dim' : ''}"><input type="checkbox" id="${id}" data-add="${b.key}"${addPicked.has(b.key) ? ' checked' : ''}${done || locked ? ' disabled' : ''}><label for="${id}"><b>${esc(nameOf(b))}</b><small>${esc(t(TYPE_KEY[b.type]))} · ${esc(t(b.whereKey))}${locked ? ` · ${esc(t('main.cbrAddLockedWhy'))}` : ''}</small></label>${state2}</div>`;
+        const state2 = soon ? `<span class="cbr-st cbr-st-off">${esc(t('main.cbrAddSoon'))}</span>` : locked ? `<span class="cbr-st cbr-st-off">${LOCK_SVG} ${esc(t('main.cbrAddLocked'))}</span>` : done ? `<span class="cbr-st cbr-st-done">${esc(t('main.cbrAddDone'))}</span>` : `<span class="cbr-st cbr-st-ok">${esc(t('main.cbrAddAvail'))}</span>`;
+        const why = soon ? ` · ${esc(t(`main.cbrSoonWhy_${b.key}`))}` : locked ? ` · ${esc(t('main.cbrAddLockedWhy'))}` : '';
+        return `<div class="cbr-drow${off ? ' dim' : ''}"><input type="checkbox" id="${id}" data-add="${b.key}"${addPicked.has(b.key) ? ' checked' : ''}${done || off ? ' disabled' : ''}><label for="${id}"><b>${esc(nameOf(b))}</b><small>${esc(t(TYPE_KEY[b.type]))} · ${esc(t(b.whereKey))}${why}</small></label>${state2}</div>`;
     }).join('')}`).join('') : `<p class="cbr-note">${esc(t('main.cbrAddNone'))}</p>`;
     const n = addPicked.size;
     const ok = $('cbr-add-ok');
@@ -410,7 +428,11 @@ function onEditorChange(event) {
     if (el.dataset.notify !== undefined) { draft.rule.notify = el.checked; dirty = true; return; }
     if (!kind) return;
     dirty = true;
-    if (kind === 'mode') { draft.rule.mode = el.value; renderEditor(); renderList(); focusRadio('mode', el.value); return; }
+    if (kind === 'mode') {
+        draft.rule.mode = el.value;
+        if (entryOf(state.selected).screenSetting && el.value === 'own') draft.rule.locked = false; // sin valor de la compañía no hay nada que fijar
+        renderEditor(); renderList(); focusRadio('mode', el.value); return;
+    }
     if (kind === 'fallback') { draft.rule.fallback = el.value; return; }
     if (kind === 'aud-type') { a.type = el.value; renderEditor(); renderList(); focusRadio('aud-type', el.value); return; }
     if (kind === 'locked') { draft.rule.locked = el.value === '1'; renderList(); return; }

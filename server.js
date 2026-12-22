@@ -2462,6 +2462,8 @@ app.get('/api/business/button-defaults', requireAuth, requireScreenOrNodeRead([]
         catalog: buttonRulesLib.BUTTON_CATALOG.map((b) => ({
             key: b.key, type: b.type, nameKey: b.nameKey, whereKey: b.whereKey, modes: b.modes, legacy: b.legacy, modeIsValue: !!b.modeIsValue, defaultMode: b.defaultMode || null,
             needsModule: b.needsModule, contracted: !b.needsModule || contracted.has(b.needsModule), configured: b.legacy || !!rules[b.key],
+            // Pieza 2: las selecciones de decisión (Idioma, Estilo…): sus opciones con su texto, dónde se aplican y las que todavía no se pueden fijar («Próximamente»)
+            screenSetting: !!b.screenSetting, soon: !!b.soon, surfaces: buttonRulesLib.surfacesOf(b), modeKeys: b.modeKeys || null, modeRaw: b.modeRaw || null, modeIdeal: b.modeIdeal || null,
         })),
         rules,
         audienceOptions: btnRuleAudienceOptions(req),
@@ -2530,7 +2532,13 @@ function btnRuleAudienceOptions(req) {
     };
 }
 const BTN_RULE_MODE_ES = { last: 'El último que usó', fixed: 'Uno fijo', ask: 'Preguntar al entrar', confirm: 'Pedir confirmación', direct: 'Salir directo', xlsx: 'Excel', csv: 'CSV', pdf: 'PDF', empty: 'Formulario vacío', mine: 'Mi sitio ya puesto', screen: 'Pantalla donde estoy ya puesta', never: 'Nunca (se autoriza directo)', always: 'Siempre' };
-const btnRuleModeText = (key, mode) => (!mode ? 'Como siempre' : (key === 'download' && mode === 'ask') ? 'Preguntar siempre' : (BTN_RULE_MODE_ES[mode] || mode));
+// las selecciones de decisión (Pieza 2) traen sus propias opciones en español (catálogo de buttonRules.js): «Español», «Oscuro», «Cerrada (solo la flechita)»…
+const btnRuleModeText = (key, mode) => {
+    if (!mode) return 'Como siempre';
+    if (key === 'download' && mode === 'ask') return 'Preguntar siempre';
+    const own = (buttonRulesLib.catalogEntry(key) || {}).modeEs;
+    return (own && own[mode]) || BTN_RULE_MODE_ES[mode] || mode;
+};
 function btnRuleAudienceText(audience, opts) {
     const a = audience || buttonRulesLib.defaultAudience();
     const names = (list, fn) => list.map(fn).join(', ');

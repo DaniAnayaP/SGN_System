@@ -478,6 +478,18 @@ const SEEDS = [
             en: ['You reach your usual screens without hunting through areas and departments.', 'You save the screen you are on with the ★ in the header.', 'It works with no signal and syncs on its own later.', 'You can clear your screen history whenever you want.'],
         },
     },
+    {
+        key: 'config-botones-todos-2026-12-23', authorizedAt: '2026-12-23T12:00:00Z', liveAt: '2026-12-23T12:00:00Z', scopes: ['web', 'app1'],
+        title: { es: 'Configuración de botones: ahora incluye Idioma, Estilo y más', en: 'Button settings: now includes Language, Style and more' },
+        what: {
+            es: 'En TI › Configuración de botones, «Agregar nueva configuración» lista todos los botones y selecciones donde una persona decide algo: Idioma, Estilo, Letra de las tablas, Barra de arriba, Ruta de acceso y Vista de las categorías (App), además de los de siempre (sin «Guardar» ni «Cancelar»). Dejas un valor puesto para quien no eligió, o lo fijas con candado; «Que cada persona elija» no cambia nada. Lo que cada persona ya eligió sigue mandando. Lo que aún no se puede fijar sale con «Próximamente».',
+            en: 'In IT › Button settings, “Add a new button setting” lists every button and choice where a person decides something: Language, Style, Table text size, Top bar, Route and Category view (App), besides the usual ones (no “Save” or “Cancel”). You leave a value set for anyone who has not chosen, or fix it with a lock; “Let each person choose” changes nothing. What each person already chose still wins. What cannot be fixed yet shows “Coming soon”.',
+        },
+        benefits: {
+            es: ['Dejas el idioma o el estilo de toda tu compañía en un solo lugar.', 'Quien ya eligió lo suyo lo conserva, salvo lo que marques con candado.', 'Cada selección solo se ofrece donde existe: Web, App o las dos.', 'Ves lo que falta por llegar: lo que dice «Próximamente».'],
+            en: ['You set the language or style for your whole company in one place.', 'Whoever already chose their own keeps it, except what you lock.', 'Each choice is only offered where it exists: Web, App or both.', 'You see what is still to come: whatever says “Coming soon”.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

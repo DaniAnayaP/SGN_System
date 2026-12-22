@@ -10633,7 +10633,9 @@ body.dark-mode .cbr-n{ color: #f5d58c; }
 .cbr-filt{ display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.7rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); font-size: 0.74rem; font-weight: 600; }
 .cbr-filt small{ color: var(--color-text-secondary); font-weight: 500; font-size: 0.7rem; }
 .cbr-filt.on{ border-color: var(--color-accent, #d05bcd); }
-.cbr-dlg{ color: var(--color-text-primary); width: min(42rem, 94vw); max-height: 92vh; display: grid; gap: 0.6rem; grid-template-rows: auto auto auto minmax(0, 1fr) auto; overflow: hidden; }
+.cbr-dlg{ color: var(--color-text-primary); width: min(42rem, 94vw); max-height: 92vh; display: grid; gap: 0.6rem; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; overflow: hidden; }
+.cbr-dlg .admin-hint{ margin: 0; padding: 0.3rem 0; }
+.cbr-dlg .cbr-add-summary{ padding: 0; font-size: 0.78rem; font-weight: 600; }
 .cbr-search{ width: 100%; padding: 0.4rem 0.9rem; border-radius: 999px; }
 .cbr-dlist{ overflow: auto; display: grid; align-content: start; min-height: 6rem; }
 .cbr-dgrp{ padding: 0.7rem 0.2rem 0.15rem; font-size: 0.66rem; letter-spacing: 0.07em; text-transform: uppercase; font-weight: 700; color: var(--color-text-secondary); }

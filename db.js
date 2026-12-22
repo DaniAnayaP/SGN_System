@@ -19105,6 +19105,8 @@ const USER_BUTTON_MODE_KEYS = {
     department: ['last', 'fixed', 'ask'], area: ['last', 'fixed', 'ask'], costCenters: ['last', 'fixed', 'ask'], logout: ['confirm', 'direct'],
     download: ['ask', 'xlsx', 'csv', 'pdf'], createHr: ['empty', 'mine'], createSupport: ['screen', 'empty'],
     authorize: ['never', 'always'],
+    // Pieza 2: lo que la persona eligió en el engrane, la barra y las tablas (Idioma, Estilo, Letra de las tablas, Barra de arriba, Ruta de acceso, Vista de categorías). Las opciones salen del catálogo de buttonRules.js.
+    ...buttonRulesLib.SCREEN_SETTING_PERSON_MODES,
 };
 function getUserButtonModes(userId) {
     const row = db.prepare('SELECT button_modes FROM users WHERE id = ?').get(userId);

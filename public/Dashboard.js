@@ -4419,14 +4419,16 @@ function setDataTableFontSize(size) {
     const clamped = Math.min(DATA_TABLE_FONT_MAX, Math.max(DATA_TABLE_FONT_MIN, Math.round(size * 100) / 100));
     document.documentElement.style.setProperty('--data-table-font-size', `${clamped}rem`);
     localStorage.setItem(DATA_TABLE_FONT_SIZE_KEY, String(clamped));
+    const fontLocked = isScreenSettingLocked('tableFont'); // la compañía fijó la letra de las tablas: los − y + quedan apagados, con su aviso
     document.querySelectorAll('.data-table-zoom').forEach((zoom) => {
         // Either button can be missing now (hasIconGrant may have withheld
         // it) -- this runs for every .data-table-zoom on the page, not just
         // the one that was just clicked.
         const outBtn = zoom.querySelector('[data-zoom="out"]');
         const inBtn = zoom.querySelector('[data-zoom="in"]');
-        if (outBtn) outBtn.disabled = clamped <= DATA_TABLE_FONT_MIN;
-        if (inBtn) inBtn.disabled = clamped >= DATA_TABLE_FONT_MAX;
+        if (outBtn) outBtn.disabled = fontLocked || clamped <= DATA_TABLE_FONT_MIN;
+        if (inBtn) inBtn.disabled = fontLocked || clamped >= DATA_TABLE_FONT_MAX;
+        markCompanyLocked(zoom, fontLocked);
     });
     sizeDataTableWrappers();
     scheduleAllDataTableAbbreviations();
@@ -4455,7 +4457,7 @@ function renderDataTableZoomControls() {
             outBtn.dataset.zoom = 'out';
             outBtn.setAttribute('aria-label', t('main.decreaseFontSize'));
             outBtn.innerHTML = '<i class="bx bx-minus" aria-hidden="true"></i>';
-            outBtn.addEventListener('click', () => setDataTableFontSize(getDataTableFontSize() - DATA_TABLE_FONT_STEP));
+            outBtn.addEventListener('click', () => userSetDataTableFontSize(getDataTableFontSize() - DATA_TABLE_FONT_STEP));
             zoomButtons.push(outBtn);
         }
         if (resolveIconGrant(tableKey, 'iconZoomIn')) {
@@ -4465,7 +4467,7 @@ function renderDataTableZoomControls() {
             inBtn.dataset.zoom = 'in';
             inBtn.setAttribute('aria-label', t('main.increaseFontSize'));
             inBtn.innerHTML = '<i class="bx bx-plus" aria-hidden="true"></i>';
-            inBtn.addEventListener('click', () => setDataTableFontSize(getDataTableFontSize() + DATA_TABLE_FONT_STEP));
+            inBtn.addEventListener('click', () => userSetDataTableFontSize(getDataTableFontSize() + DATA_TABLE_FONT_STEP));
             zoomButtons.push(inBtn);
         }
         zoom.prepend(...zoomButtons);
@@ -14844,9 +14846,12 @@ document.querySelectorAll('.filter-bar').forEach(wireFilterBarSearch);
 document.querySelectorAll('.lang-option').forEach((btn) => {
     btn.addEventListener('click', async () => {
         if (langSwitching) return;
+        // la compañía fijó el idioma con candado (TI › Configuración de botones): no se cambia
+        if (isScreenSettingLocked('language')) { showToast(t('main.cbrLockedToast'), 'warning'); return; }
         langSwitching = true;
         try {
             await loadLanguage(btn.dataset.lang);
+            recordScreenChoice('language', btn.dataset.lang); // lo que la persona eligió se guarda en su cuenta: así la sigue a cualquier equipo y el valor de la compañía no lo pisa
         } catch (err) {
             console.error('Language switch failed:', err);
         } finally {
@@ -14887,8 +14892,10 @@ document.querySelectorAll('.style-option').forEach((btn) => {
             showToast(t('main.inDevelopment'), 'info');
             return;
         }
+        if (isScreenSettingLocked('style')) { showToast(t('main.cbrLockedToast'), 'warning'); return; }
         localStorage.setItem('style', btn.dataset.style);
         applyStyle(btn.dataset.style);
+        recordScreenChoice('style', btn.dataset.style);
     });
 });
 
@@ -20620,7 +20627,13 @@ function ensureBreadcrumbBar() {
     toggle.innerHTML = '<i class="bx bx-map-alt" aria-hidden="true"></i>'
         + '<span class="breadcrumb-toggle-label"></span>'
         + '<i class="bx bx-chevron-up breadcrumb-toggle-chevron" aria-hidden="true"></i>';
-    toggle.addEventListener('click', () => setBreadcrumbCollapsed(!bar.classList.contains('breadcrumb-bar-collapsed')));
+    toggle.addEventListener('click', () => {
+        if (isScreenSettingLocked('breadcrumb')) { showToast(t('main.cbrLockedToast'), 'warning'); return; }
+        const next = !bar.classList.contains('breadcrumb-bar-collapsed');
+        setBreadcrumbCollapsed(next);
+        recordScreenChoice('breadcrumb', next ? 'collapsed' : 'open');
+    });
+    markCompanyLocked(toggle, isScreenSettingLocked('breadcrumb'));
 
     bar.append(list, toggle);
     topBar.insertAdjacentElement('afterend', bar);
@@ -20831,10 +20844,16 @@ function renderTopBarCollapseToggle() {
         toggle.id = 'top-bar-collapse-toggle';
         toggle.className = 'top-bar-collapse-toggle';
         toggle.innerHTML = '<i class="bx bx-chevron-up" aria-hidden="true"></i>';
-        toggle.addEventListener('click', () => setTopBarCollapsed(!bar.classList.contains('top-bar-collapsed')));
+        toggle.addEventListener('click', () => {
+            if (isScreenSettingLocked('topBar')) { showToast(t('main.cbrLockedToast'), 'warning'); return; }
+            const next = !bar.classList.contains('top-bar-collapsed');
+            setTopBarCollapsed(next);
+            recordScreenChoice('topBar', next ? 'collapsed' : 'open');
+        });
         bar.appendChild(toggle);
     }
     setTopBarCollapsed(isTopBarCollapsed());
+    markCompanyLocked(toggle, isScreenSettingLocked('topBar'));
 }
 
 // --- Public entry point --------------------------------------------------------
@@ -20866,6 +20885,109 @@ function getButtonMode(key) {
     const cache = readButtonModesCache();
     if (!cache || !currentUser || cache.u !== currentUser.sub) return null; // de otra persona o nunca leído
     return (cache.modes && cache.modes[key]) || null;
+}
+
+// --- Idioma, Estilo, Letra de las tablas, Barra de arriba, Ruta de acceso (Daniel, 2026-12-15, Pieza 2 de «Configuración de botones») ------------------------------------------------------
+// La compañía puede dejar PUESTA una de estas selecciones para quien todavía no eligió, o fijarla con candado. Cada selección ya vive en este equipo (localStorage: idioma, estilo, letra, barras), así que el valor
+// que le toca a la persona se escribe ahí ANTES de que la pantalla lo lea (sin parpadeo). Lo que la persona elige con un clic se guarda en su cuenta (users.button_modes): así la sigue a otro equipo y el valor de la
+// compañía no lo pisa. Con candado manda siempre el de la compañía. La Web de GEIPSA (admin) no usa nada de esto.
+const SCREEN_SETTING_FONT_LEVELS = [0.65, 0.75, 0.85, 0.95, 1.05, 1.15];
+const SCREEN_SETTINGS = {
+    language: { valid: ['es', 'en'], read: () => getStoredLang(), write: (v) => localStorage.setItem('lang', v) },
+    style: { valid: ['light', 'dark', 'institutional', 'futuristic'], read: () => getStoredStyle(), write: (v) => localStorage.setItem('style', v) },
+    tableFont: {
+        valid: ['1', '2', '3', '4', '5', '6'],
+        read: () => String(Math.min(6, Math.max(1, Math.round((getDataTableFontSize() - 0.65) / 0.1) + 1))),
+        write: (v) => localStorage.setItem(DATA_TABLE_FONT_SIZE_KEY, String(SCREEN_SETTING_FONT_LEVELS[Number(v) - 1])),
+    },
+    topBar: { valid: ['open', 'collapsed'], read: () => (isTopBarCollapsed() ? 'collapsed' : 'open'), write: (v) => localStorage.setItem(TOP_BAR_COLLAPSED_KEY, String(v === 'collapsed')) },
+    breadcrumb: { valid: ['open', 'collapsed'], read: () => (isBreadcrumbCollapsed() ? 'collapsed' : 'open'), write: (v) => localStorage.setItem(BREADCRUMB_COLLAPSED_KEY, String(v === 'collapsed')) },
+};
+const SCREEN_PENDING_KEY = 'sgn_screen_pending'; // lo que la persona eligió y todavía no llegó a su cuenta (sin conexión): { u, v: { clave: valor } }
+function readPendingScreenChoices() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(SCREEN_PENDING_KEY) || 'null');
+        return raw && currentUser && raw.u === currentUser.sub && raw.v && typeof raw.v === 'object' ? raw.v : {};
+    } catch { return {}; }
+}
+function writePendingScreenChoices(v) {
+    try {
+        if (v && Object.keys(v).length && currentUser) localStorage.setItem(SCREEN_PENDING_KEY, JSON.stringify({ u: currentUser.sub, v }));
+        else localStorage.removeItem(SCREEN_PENDING_KEY);
+    } catch { /* sin almacenamiento */ }
+}
+function isScreenSettingLocked(key) {
+    return currentRole !== 'admin' && isButtonLocked(key);
+}
+// Pone en este equipo el valor que le toca a la persona (el de su cuenta o, sin eligir, el de su compañía). Se llama una vez por pantalla, antes de leer el idioma, el estilo y lo demás.
+function syncScreenSettingsToDevice() {
+    if (currentRole === 'admin' || !currentUser) return;
+    const cache = readButtonModesCache();
+    const mine = cache && cache.u === currentUser.sub ? cache : null;
+    const pending = readPendingScreenChoices();
+    Object.keys(SCREEN_SETTINGS).forEach((key) => {
+        const def = SCREEN_SETTINGS[key];
+        const locked = !!(mine && Array.isArray(mine.locks) && mine.locks.includes(key));
+        let value = mine && mine.modes ? mine.modes[key] : null;
+        if (!locked && pending[key] && def.valid.includes(pending[key])) value = pending[key]; // lo que acaba de elegir y aún no llega a su cuenta
+        if (!value || !def.valid.includes(value)) return;
+        try { if (def.read() !== value) def.write(value); } catch { /* sin almacenamiento */ }
+    });
+}
+// La persona acaba de elegir (con un clic): se recuerda en la caché de este equipo y se guarda en su cuenta. Sin conexión queda pendiente y se reintenta en la siguiente pantalla.
+function recordScreenChoice(key, value) {
+    if (currentRole === 'admin' || !currentUser || !SCREEN_SETTINGS[key] || !SCREEN_SETTINGS[key].valid.includes(value)) return;
+    const cache = readButtonModesCache();
+    if (cache && cache.u === currentUser.sub) {
+        try { localStorage.setItem(BUTTON_MODES_KEY, JSON.stringify({ ...cache, modes: { ...(cache.modes || {}), [key]: value } })); } catch { /* sin almacenamiento */ }
+    }
+    const pending = readPendingScreenChoices();
+    pending[key] = value;
+    writePendingScreenChoices(pending);
+    flushPendingScreenChoices();
+}
+let screenFlushRunning = false;
+async function flushPendingScreenChoices() {
+    if (screenFlushRunning || currentRole === 'admin' || !currentUser) return;
+    screenFlushRunning = true;
+    try {
+        for (let guard = 0; guard < 12; guard += 1) {
+            const pending = readPendingScreenChoices();
+            const key = Object.keys(pending)[0];
+            if (!key) break;
+            const value = pending[key];
+            let done = false;
+            try {
+                const res = await fetch(`${API_BASE}/me/defaults`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ modes: { [key]: value } }) });
+                done = res.ok || res.status === 400 || res.status === 403; // 400/403: la compañía la fijó o ya no existe; no se reintenta
+            } catch { done = false; }
+            if (!done) break; // sin conexión: queda pendiente
+            const now = readPendingScreenChoices();
+            if (now[key] === value) delete now[key]; // si cambió mientras se guardaba, se vuelve a mandar el nuevo
+            writePendingScreenChoices(now);
+        }
+    } finally { screenFlushRunning = false; }
+}
+// Lo que la persona cambia con los − y + de las tablas: se guarda también en su cuenta (la letra que queda es uno de los 6 pasos).
+function userSetDataTableFontSize(size) {
+    if (isScreenSettingLocked('tableFont')) { showToast(t('main.cbrLockedToast'), 'warning'); return; }
+    setDataTableFontSize(size);
+    recordScreenChoice('tableFont', SCREEN_SETTINGS.tableFont.read());
+}
+// Marca (o desmarca) un botón que la compañía fijó con candado: candadito y aviso al pasar el cursor; el clic ya no cambia nada (lo frena su propio manejador).
+function markCompanyLocked(el, locked) {
+    if (!el) return;
+    el.classList.toggle('sgn-company-locked', !!locked);
+    if (locked) { el.setAttribute('aria-disabled', 'true'); el.setAttribute('title', t('main.cbrMbLockedTitle')); } else if (el.getAttribute('aria-disabled') === 'true') { el.removeAttribute('aria-disabled'); el.removeAttribute('title'); }
+}
+// Las opciones del engrane (Idioma, Estilo) y las barras: se marcan una vez que la pantalla ya las tiene.
+function refreshScreenSettingLocks() {
+    const lang = isScreenSettingLocked('language');
+    const style = isScreenSettingLocked('style');
+    document.querySelectorAll('.lang-option').forEach((b) => markCompanyLocked(b, lang));
+    document.querySelectorAll('.style-option').forEach((b) => markCompanyLocked(b, style));
+    markCompanyLocked(document.getElementById('top-bar-collapse-toggle'), isScreenSettingLocked('topBar'));
+    markCompanyLocked(document.getElementById('breadcrumb-toggle'), isScreenSettingLocked('breadcrumb'));
 }
 async function refreshButtonModesCache() {
     const cache = readButtonModesCache();
@@ -21132,6 +21254,15 @@ async function initDashboardInner({ activePage } = {}) {
     if (!loads || loads.role !== (role === 'admin' ? 'admin' : 'user')) loads = startRoleLoads(role);
     currentRole = role;
     await languagePromise;
+    if (role !== 'admin') {
+        // Idioma, Estilo, Letra de las tablas, Barra de arriba y Ruta: lo que le toca a la persona (lo suyo o lo de su compañía) se pone en este equipo ANTES de leerlo. Tras entrar se espera lo que trae su cuenta.
+        await loads.defaults;
+        // un equipo que todavía no sabe nada de esta persona (primera pantalla tras instalar esto, o se borró lo guardado) lo lee ahora; si ya lo sabe, se aplica lo que hay y se pone al día después
+        const known = readButtonModesCache();
+        if (!known || !currentUser || known.u !== currentUser.sub) await refreshButtonModesCache();
+        syncScreenSettingsToDevice();
+        flushPendingScreenChoices();
+    }
     const [, uiScaleLevel] = await Promise.all([loadLanguage(getStoredLang()), uiScalePromise]);
     accountUiScaleLevel = uiScaleLevel;
     const sessionUiScale = readSessionUiScale();
@@ -21289,6 +21420,7 @@ async function initDashboardInner({ activePage } = {}) {
     chromeLabelsReady = true;
     renderDataTableZoomControls();
     renderDataTableColumnControls();
+    refreshScreenSettingLocks();
     // Both build their own buttons (data-zoom/data-col-action) fresh right
     // above -- tag them with their Modo ayuda content now instead of
     // waiting for a language switch that may never happen this session.

@@ -536,10 +536,12 @@ settingsToggle.addEventListener('click', (event) => {
     settingsToggle.setAttribute('aria-expanded', String(willOpen));
 });
 document.getElementById('home-menu-language').addEventListener('click', async () => {
+    if (appScreenLocked('language')) { showToast(t('main.cbrLockedToast')); return; } // la compañía fijó el idioma (TI › Configuración de botones)
     const next = (localStorage.getItem('lang') === 'en') ? 'es' : 'en';
     localStorage.setItem('lang', next);
     await loadLanguage();
     updateDatabaseCompanyLabel();
+    recordAppScreenChoice('language', next);
 });
 document.getElementById('home-menu-logout').addEventListener('click', async () => {
     closeHamburgerMenu();
@@ -553,6 +555,7 @@ document.getElementById('home-menu-logout').addEventListener('click', async () =
         // leave that flag around to let the lock screen wave someone back
         // in the next time the app opens with no signal.
         localStorage.removeItem('sgnHadSession');
+        localStorage.removeItem(APP_SCREEN_CACHE_KEY); // lo que la compañía dejó puesto para esta persona (idioma, estilo, vista) no pasa a la siguiente cuenta de este celular
         if (window.SgnOfflineSync && window.SgnOfflineSync.forgetOwner) window.SgnOfflineSync.forgetOwner(); // su cola NO se borra: queda aislada por dueño
         // lo que el Verificador (AppVerificador.js) guardó de esta persona en el celular (los últimos artículos consultados y su lista de códigos) se va con su sesión
         Object.keys(localStorage).filter((k) => k.startsWith('sgn_app_vf_')).forEach((k) => localStorage.removeItem(k));
@@ -916,9 +919,12 @@ function renderStyleList(activeStyle) {
             <span>${t(opt.labelKey)}</span>
             ${opt.id === activeStyle ? '<i class="bx bx-check home-style-check" aria-hidden="true"></i>' : ''}
         `;
+        if (appScreenLocked('style')) { btn.classList.add('sgn-company-locked'); btn.title = t('main.cbrMbLockedTitle'); }
         btn.addEventListener('click', () => {
+            if (appScreenLocked('style')) { showToast(t('main.cbrLockedToast')); return; } // la compañía fijó el estilo
             localStorage.setItem('style', opt.id);
             applyStyle(opt.id);
+            recordAppScreenChoice('style', opt.id);
         });
         styleListEl.appendChild(btn);
     });
@@ -1017,6 +1023,75 @@ async function saveDefaults(partial) {
         // Best-effort — the pick already applied locally either way.
     }
 }
+// --- Idioma, Estilo y Vista de las categorías (Daniel, 2026-12-15, Pieza 2 de «Configuración de botones») ---------------------------------------------------------------------------------
+// Lo mismo que en la Web (Dashboard.js, SCREEN_SETTINGS): la compañía puede dejar PUESTA una de estas selecciones para quien todavía no eligió, o fijarla con candado. Cada una ya vive en este celular (localStorage: lang,
+// style, categoryViewMode); el valor que le toca a la persona se escribe ahí. Lo que ella elige con un toque se guarda en su cuenta (por la cola sin señal), así la sigue a cualquier equipo y el valor de la compañía no lo
+// pisa. Con candado manda siempre el de la compañía. La última lectura queda en este celular para arrancar ya con el valor correcto, aun sin señal (se borra al cerrar sesión).
+const APP_SCREEN_CACHE_KEY = 'sgn_app_screen_modes';
+const APP_SCREEN_SETTINGS = {
+    language: { valid: ['es', 'en'], read: () => (SUPPORTED_LANGS.includes(localStorage.getItem('lang')) ? localStorage.getItem('lang') : DEFAULT_LANG), write: (v) => localStorage.setItem('lang', v) },
+    style: { valid: ['light', 'dark', 'institutional', 'futuristic'], read: () => getStoredStyle(), write: (v) => localStorage.setItem('style', v) },
+    categoryView: { valid: ['grid', 'list'], read: () => (localStorage.getItem('categoryViewMode') === 'list' ? 'list' : 'grid'), write: (v) => localStorage.setItem('categoryViewMode', v) },
+};
+let appScreenLocks = [];
+const appScreenLocked = (key) => appScreenLocks.includes(key);
+function readAppScreenCache() {
+    try { return JSON.parse(localStorage.getItem(APP_SCREEN_CACHE_KEY) || 'null'); } catch { return null; }
+}
+function cacheAppScreenModes(body) {
+    try { localStorage.setItem(APP_SCREEN_CACHE_KEY, JSON.stringify({ u: body.userId || null, modes: body.modes || {}, locks: Array.isArray(body.locks) ? body.locks : [] })); } catch { /* sin almacenamiento */ }
+}
+// Marca (o desmarca) el renglón del menú que la compañía fijó con candado.
+function markAppScreenLocks() {
+    const lang = document.getElementById('home-menu-language');
+    if (!lang) return;
+    lang.classList.toggle('sgn-company-locked', appScreenLocked('language'));
+    if (appScreenLocked('language')) lang.title = t('main.cbrMbLockedTitle'); else lang.removeAttribute('title');
+}
+// Escribe en este celular lo que le toca a la persona. live: la pantalla ya está pintada, así que lo que cambió se vuelve a aplicar al momento.
+async function applyAppScreenSettings(modes, locks, { live } = {}) {
+    appScreenLocks = Array.isArray(locks) ? locks : [];
+    const changed = {};
+    Object.keys(APP_SCREEN_SETTINGS).forEach((key) => {
+        const def = APP_SCREEN_SETTINGS[key];
+        const value = modes && modes[key];
+        if (!value || !def.valid.includes(value)) return;
+        try { if (def.read() !== value) { def.write(value); changed[key] = true; } } catch { /* sin almacenamiento */ }
+    });
+    if (changed.categoryView) {
+        categoryViewMode = APP_SCREEN_SETTINGS.categoryView.read();
+        if (live && activeCategoryId) setCategoryViewMode(categoryViewMode);
+    }
+    if (live && changed.language) { await loadLanguage(); updateDatabaseCompanyLabel(); }
+    if (live && changed.style) applyStyle(getStoredStyle());
+    markAppScreenLocks();
+}
+// Lo primero al abrir la App: con lo último que se supo de esta persona (aún sin pintar nada).
+function applyCachedAppScreenSettings() {
+    const cache = readAppScreenCache();
+    if (!cache) return;
+    appScreenLocks = Array.isArray(cache.locks) ? cache.locks : [];
+    Object.keys(APP_SCREEN_SETTINGS).forEach((key) => {
+        const def = APP_SCREEN_SETTINGS[key];
+        const value = cache.modes && cache.modes[key];
+        if (!value || !def.valid.includes(value)) return;
+        try { if (def.read() !== value) def.write(value); } catch { /* sin almacenamiento */ }
+    });
+    categoryViewMode = APP_SCREEN_SETTINGS.categoryView.read();
+}
+// La persona acaba de elegir con un toque: se recuerda en este celular y se guarda en su cuenta (sin señal queda en la cola y sube sola).
+async function recordAppScreenChoice(key, value) {
+    if (!APP_SCREEN_SETTINGS[key] || !APP_SCREEN_SETTINGS[key].valid.includes(value)) return;
+    appButtonModes = { ...appButtonModes, [key]: value };
+    const cache = readAppScreenCache();
+    if (cache) { try { localStorage.setItem(APP_SCREEN_CACHE_KEY, JSON.stringify({ ...cache, modes: { ...(cache.modes || {}), [key]: value } })); } catch { /* sin almacenamiento */ } }
+    const options = { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modes: { [key]: value } }) };
+    const sync = window.SgnOfflineSync;
+    try {
+        if (sync && typeof sync.offlineAwareFetch === 'function') await sync.offlineAwareFetch('/api/me/defaults', options, t('main.cbrScreenChoiceQueued'), `screen-choice:${key}`, null, { rejectable: true });
+        else await fetch(apiUrl('/api/me/defaults'), options);
+    } catch { /* ya quedó en este celular; solo falta la cuenta */ }
+}
 // Lee lo programado (valores fijos y modos) y deja el Botón Salir de la cuenta en este celular. null si no se pudo leer.
 async function loadButtonModes() {
     try {
@@ -1026,6 +1101,8 @@ async function loadButtonModes() {
         if (body.defaults) appDefaults = { ...appDefaults, ...body.defaults };
         appButtonModes = body.modes || {};
         if (appButtonModes.logout === 'confirm' || appButtonModes.logout === 'direct') localStorage.setItem('logoutMode', appButtonModes.logout);
+        cacheAppScreenModes(body);
+        await applyAppScreenSettings(appButtonModes, body.locks, { live: true }); // idioma, estilo y vista de categorías que le tocan a esta persona
         return body;
     } catch {
         return null;
@@ -2651,8 +2728,13 @@ function setCategoryViewMode(mode) {
     categoryTilesEl.hidden = mode !== 'grid';
     categoryListEl.hidden = mode !== 'list';
 }
-categoryViewGridBtn.addEventListener('click', () => setCategoryViewMode('grid'));
-categoryViewListBtn.addEventListener('click', () => setCategoryViewMode('list'));
+function userSetCategoryViewMode(mode) {
+    if (appScreenLocked('categoryView')) { showToast(t('main.cbrLockedToast')); return; } // la compañía fijó la vista de las categorías
+    setCategoryViewMode(mode);
+    recordAppScreenChoice('categoryView', mode);
+}
+categoryViewGridBtn.addEventListener('click', () => userSetCategoryViewMode('grid'));
+categoryViewListBtn.addEventListener('click', () => userSetCategoryViewMode('list'));
 
 function renderCategoryScreens(catId) {
     activeCategoryId = catId;
@@ -3017,6 +3099,7 @@ async function loadClientBranding() {
 }
 
 (async function init() {
+    applyCachedAppScreenSettings(); // idioma, estilo y vista de categorías con lo último que se supo de la persona (antes de pintar nada)
     await loadLanguage();
     window.HelpMode?.init(t);
     updateConnIndicator();
