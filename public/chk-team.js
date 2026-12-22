@@ -394,7 +394,13 @@ function make(H) {
         X.mctl = window.ChkMine.mount(host, {
             lang: () => lang(), scope: `${phone}.team.${gid}`, ownNav: false, helpActs: true, noOpenPing: true, toast: (m) => H.toast(m), texts: { es: { ...P.TEXTS.es, ...TEXTS.es, privacy: TEXTS.es.tmPrivacy, privacyBody: TEXTS.es.tmPrivacyBody, tabTime: TEXTS.es.tmTabGroup }, en: { ...P.TEXTS.en, ...TEXTS.en, privacy: TEXTS.en.tmPrivacy, privacyBody: TEXTS.en.tmPrivacyBody, tabTime: TEXTS.en.tmTabGroup } },
             tabs: [['punch', 'tabPunch', 'punch'], ['days', 'tabDays', 'days'], ['stats', 'tabStats', 'stats'], ['time', 'tmTabGroup', 'time']], rangeOf: P.rangeOf, ext: memberExt(), afterDraw: () => H.syncNav && H.syncNav(),
-            api: async (method, sub, body) => { try { const json = await H.api(method, `/chkt/g/${gid}${sub}`, body); return { status: 200, json }; } catch (e) { return { status: e && e.status ? e.status : 0, json: e || {}, net: !!(e && e.code === 'OFFLINE') }; } },
+            queueOnAuth: true, // SESIÓN ÚNICA: una checada con la sesión ya cerrada se guarda en este celular y se manda al volver a entrar (ver ChkMine.js)
+            api: async (method, sub, body) => {
+                try { const json = await H.api(method, `/chkt/g/${gid}${sub}`, body); return { status: 200, json }; } catch (e) {
+                    if (e && e.code === 'UNAUTHENTICATED') setTimeout(() => H.fail(e, true), 0); // la sesión ya no vale: se enseña la pantalla de entrar, DESPUÉS de que la checada quede guardada
+                    return { status: e && e.status ? e.status : 0, json: e || {}, net: !!(e && e.code === 'OFFLINE') };
+                }
+            },
         });
     }
 

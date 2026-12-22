@@ -15752,6 +15752,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-dev-registry', apartadoId: 'tabla',
         columns: ['group', 'route', 'web', 'app1', 'app2', 'tested', 'on', 'progress', 'missing', 'comments'],
     },
+    // Accesos del sistema de SGN (2026-12-22, Registro del sistema PIEZA 2): una fila por acceso del árbol, un nivel por vez (el orden de las columnas es el de SaasAdminCatalog.js)
+    'accesos-sistema': {
+        screenItemId: 'saas-dev-tree', apartadoId: 'tabla',
+        columns: ['type', 'name', 'what', 'web', 'app1', 'app2', 'tested', 'on', 'progress', 'rules', 'inside'],
+    },
     // Consejos de Sobremesa de SGN (2026-12-20): una fila por consejo (el orden de las columnas es el de SaasAdminCatalog.js)
     'consejos-umbral': {
         screenItemId: 'saas-tips', apartadoId: 'tabla',
@@ -27867,6 +27872,8 @@ const endPhrases = require('./endPhrasesDb')(db);
 const endUpdates = require('./endUpdatesDb')(db);
 // Registro del sistema (Daniel, 2026-12-22): la matriz de todo lo construido y lo que falta, con su % de avance (Configuración SaaS › Desarrollo Web); ver endDevRegistryDb.js. Configuración interna de SGN: el Reinicio la conserva.
 const endDevRegistry = require('./endDevRegistryDb')(db);
+// Accesos del sistema (Daniel, 2026-12-22; Registro del sistema PIEZA 2): el Registro del sistema acceso por acceso, sobre el árbol real de accesos (buildAccessCatalog); ver endDevTreeDb.js. Son marcas pocas (con herencia) y las «reglas que se quedaron»; configuración interna de SGN: el Reinicio las conserva.
+const endDevTree = require('./endDevTreeDb')(db, { getCatalog: () => buildAccessCatalog() });
 // Sobremesa · Consejos (Daniel, 2026-12-20): los consejos que SGN escribe para todas las personas de la App 2 y lo que cada persona guarda; ver endTipsDb.js. Los consejos son configuración de SGN (el Reinicio los conserva); lo guardado es de la persona.
 const endTips = require('./endTipsDb')(db);
 // Frases (Daniel, 2026-12-21; construido 2026-12-22): el catálogo de frases, poemas y poesía por autor y por todo lo que se pueda categorizar, y la frase del día que sale de él; ver endFrasesDb.js. El catálogo es configuración de SGN (el Reinicio lo conserva); lo que cada persona guarda es de ella.
@@ -27897,7 +27904,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endDevRegistry, endCustomers, endPersons, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorTeam, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endDevRegistry, endDevTree, endCustomers, endPersons, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorTeam, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

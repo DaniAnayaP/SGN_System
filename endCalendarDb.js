@@ -160,6 +160,42 @@ module.exports = function createEndCalendarDb(db) {
         return { from, to, today, items, truncated };
     }
 
+    // DETALLE AL TOCAR (2026-12-22, solo lectura): una nota o plan de la persona con SUS pasos (texto corto de cada paso, nunca el cuerpo de la nota). null = no existe o no es suya (la ruta contesta 404 igual que si no existiera).
+    function noteDetail(personId, id) {
+        const n = db.prepare('SELECT id, title, kind, status, start_on, end_on, start_time, place, done_at FROM ec_notes WHERE id = ? AND person_id = ?').get(pid(id), pid(personId));
+        if (!n) return null;
+        const sum = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(done), 0) AS d FROM ec_note_items WHERE note_id = ? AND person_id = ?').get(n.id, pid(personId));
+        const steps = db.prepare('SELECT id, text, done, due_on FROM ec_note_items WHERE note_id = ? AND person_id = ? ORDER BY pos, id LIMIT 60').all(n.id, pid(personId))
+            .map((i) => ({ id: i.id, text: String(i.text || '').slice(0, 160), done: !!i.done, dueOn: i.due_on || '' }));
+        return { id: n.id, kind: n.kind || 'note', title: n.title || '', status: n.status || 'todo', startOn: n.start_on || '', endOn: n.end_on || '', startTime: n.start_time || '', place: n.place || '', doneAt: n.done_at || '', steps, total: sum.n, doneN: sum.d };
+    }
+
+    // VISTA AÑO (2026-12-22, solo lectura, sin tablas): cuántas cosas hay cada día del año, por capa (y, en Actividad, por tipo y servicio), SIN el tope de 600 filas de `feed` y sin mandar los títulos (el año es un panorama; el detalle se ve en Mes, Semana y Día).
+    // `activity` = las tarjetas de Actividad ya armadas por la ruta (misma forma que `extra` de `feed`); `layers` = las capas que la persona puede ver. Un evento o nota de varios días cuenta en cada día que ocupa.
+    function yearCounts(personId, { year, today, tz = 0, layers = ['events', 'notes'], activity = [] }) {
+        const from = `${year}-01-01`; const to = `${year}-12-31`;
+        const days = {};
+        const slot = (day) => days[day] || (days[day] = {});
+        const spread = (it) => {
+            const a = it.day < from ? from : it.day; const last = it.endDay || it.day; const b = last > to ? to : last;
+            for (let d = a; d <= b; d = cal.dayAdd(d, 1)) { const o = slot(d); o[it.layer] = (o[it.layer] || 0) + 1; }
+        };
+        const other = (name, read) => { try { read().forEach(spread); } catch (e) { console.error(`[calendario] el año, capa «${name}» falló: ${e && e.message ? e.message : e}`); } };
+        if (layers.includes('finance')) other('finance', () => financeIn(personId, from, to));
+        if (layers.includes('invoices')) other('invoices', () => invoicesIn(personId, from, to));
+        if (layers.includes('loans')) other('loans', () => loansIn(personId, from, to));
+        if (layers.includes('advances')) other('advances', () => advancesIn(personId, from, to));
+        if (layers.includes('events')) eventsIn(personId, from, to).forEach((e) => spread({ layer: 'events', day: e.day, endDay: e.endDay }));
+        if (layers.includes('notes')) {
+            other('notes', () => notesIn(personId, from, to));
+            if (from <= today) other('notes', () => notesDone(personId, from, to < today ? to : today, tz));
+        }
+        if (layers.includes('activity')) {
+            activity.forEach((x) => { const o = slot(x.day); const k = `${x.type || ''}${x.type === 'sv' && x.svc ? `:${x.svc}` : ''}`; o.act = o.act || {}; o.act[k] = (o.act[k] || 0) + 1; });
+        }
+        return { year, days };
+    }
+
     const dataCounts = (personId) => { const events = countEvents(personId); return { events, total: events }; };
     const exportAll = (personId) => db.prepare('SELECT * FROM ec_cal_events WHERE person_id = ? ORDER BY day, start_time, id').all(pid(personId)).map(view);
     function eraseAll(personId) { const n = countEvents(personId); db.prepare('DELETE FROM ec_cal_events WHERE person_id = ?').run(pid(personId)); return { events: n }; }
@@ -167,5 +203,5 @@ module.exports = function createEndCalendarDb(db) {
     // GRÁFICOS DE INICIO (2026-12-22, solo lectura, sin tablas): el resumen que dibuja la pantalla del Calendario vive en endCalendarChartsDb.js y reutiliza esta misma `feed`
     const chartsX = require('./endCalendarChartsDb')(db, { pid, feed });
 
-    return { remindersFor, countEvents, getEvent, createEvent, updateEvent, deleteEvent, eventsIn, feed, overview: chartsX.overview, dataCounts, exportAll, eraseAll };
+    return { remindersFor, countEvents, getEvent, createEvent, updateEvent, deleteEvent, eventsIn, feed, noteDetail, yearCounts, overview: chartsX.overview, dataCounts, exportAll, eraseAll };
 };
