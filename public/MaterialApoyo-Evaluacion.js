@@ -134,7 +134,7 @@ function teamHtml() {
         const acts = manage && r.status === 'pending'
             ? `<select class="ev-mode-sel" data-ev-mode="${i}" aria-label="${esc(t('main.evModeLabel'))}" data-help-key="evModo">${['optional', 'screen', 'system'].map((m) => `<option value="${m}"${r.mode === m ? ' selected' : ''}>${esc(t(MODE_TEXT[m]))}</option>`).join('')}</select><button type="button" class="btn btn-secondary ev-mini" data-ev-dispense="${i}" data-help-key="evDispensar">${esc(t('main.evDispense'))}</button>`
             : '';
-        return `<tr><td>${esc(r.person)}</td><td>${esc(nameOf(r.label))}</td><td>${tag(b)}</td><td>${r.bestScore} / ${state.data.total}</td><td>${r.attempts}</td><td class="ev-acts">${acts}${manage ? `<button type="button" class="btn btn-secondary ev-mini" data-ev-hist="${i}" data-help-key="evHistorial">${esc(t('main.evHistory'))}</button>` : ''}</td></tr>`;
+        return `<tr><td>${esc(r.person)}</td><td>${esc(nameOf(r.label))}</td><td>${tag(b)}</td><td>${r.bestScore} / ${state.data.total}</td><td>${r.attempts}</td><td><div class="ev-acts">${acts}${manage ? `<button type="button" class="btn btn-secondary ev-mini" data-ev-hist="${i}" data-help-key="evHistorial">${esc(t('main.evHistory'))}</button>` : ''}</div></td></tr>`;
     }).join('') : `<tr><td colspan="6" class="ev-none">${esc(t('main.evTeamNone'))}</td></tr>`;
     return `<div class="ev-teambar"><input class="so-fld" type="search" id="ev-tq" value="${esc(state.teamQ)}" placeholder="${esc(t('main.evTeamSearch'))}" aria-label="${esc(t('main.evTeamSearch'))}" data-help-key="evBuscar"><select id="ev-tf" aria-label="${esc(t('main.evFilterLabel'))}" data-help-key="evFiltro">${filters}</select></div>
         <div class="data-table-wrapper ev-teamwrap" data-help-key="evTabla"><table class="data-table ev-table"><thead><tr><th>${esc(t('main.evColPerson'))}</th><th>${esc(t('main.evColScreen'))}</th><th>${esc(t('main.evColState'))}</th><th>${esc(t('main.evColBest'))}</th><th>${esc(t('main.evColTries'))}</th><th>${esc(t('main.colActions'))}</th></tr></thead><tbody>${body}</tbody></table></div>`;
@@ -223,7 +223,7 @@ async function openHistory(row) {
     try { events = (await call('GET', `${API}/history?userId=${row.userId}&href=${encodeURIComponent(row.href)}`)).events || []; } catch (err) { Dashboard.showToast(explain(err), 'error'); return; }
     const label = (e) => { const key = `main.evEvt_${e.event}`; const text = t(key); return text === key ? e.event : text; };
     const m = modal(`<h3>${esc(t('main.evHistTitle', { name: nameOf(row.label), person: row.person }))}</h3>
-        <ul class="ev-hist">${events.length ? events.map((e) => `<li><b>${esc(label(e))}</b>${e.note ? ` · ${esc(e.event === 'mode' ? t(MODE_TEXT[e.note] || 'main.evBadgeOptional') : e.note)}` : ''}<small>${esc(dateOf(e.at))}${e.actor ? ` · ${esc(e.actor)}` : ''}</small></li>`).join('') : `<li>${esc(t('main.evHistNone'))}</li>`}</ul>
+        <ul class="ev-hist">${events.length ? events.map((e) => `<li><b>${esc(label(e))}</b>${e.note ? ` · ${esc((e.event === 'mode' || e.event === 'offered') ? t(MODE_TEXT[e.note] || 'main.evBadgeOptional') : e.note)}` : ''}<small>${esc(dateOf(e.at))}${e.actor ? ` · ${esc(e.actor)}` : ''}</small></li>`).join('') : `<li>${esc(t('main.evHistNone'))}</li>`}</ul>
         <div class="admin-form-actions"><button type="button" class="btn" id="ev-h-close">${esc(t('main.evClose'))}</button></div>`);
     m.$('#ev-h-close').addEventListener('click', m.close);
 }

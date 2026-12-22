@@ -15186,8 +15186,8 @@ body.dark-mode .upd-pill-reverted{ color: #ff9b94; border-color: #ff9b94; }
 .ev-result i{ font-size: 2.6rem; color: var(--color-accent, #d05bcd); } .ev-result h3{ margin: 0; } .ev-result p{ margin: 0; }
 .ev-result.ok{ border-color: var(--color-accent, #d05bcd); }
 .ev-teambar{ display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem; } .ev-teambar input{ flex: 1 1 14rem; min-width: 0; }
-.ev-teamwrap{ overflow-x: auto; } .ev-table td, .ev-table th{ white-space: nowrap; } .ev-table .ev-none{ text-align: center; color: var(--color-text-secondary); white-space: normal; }
-.ev-acts{ display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; } .ev-mini{ padding: 0.2rem 0.65rem; font-size: 0.76rem; min-height: 0; }
+.ev-top, #ev-body{ min-width: 0; max-width: 100%; } .ev-teamwrap{ overflow-x: auto; max-width: 100%; } .ev-table td, .ev-table th{ white-space: nowrap; } .ev-table .ev-none{ text-align: center; color: var(--color-text-secondary); white-space: normal; }
+.ev-acts{ display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; } .ev-table td:last-child{ white-space: normal; } .ev-table select{ max-width: 10.5rem; } .ev-mini{ padding: 0.2rem 0.65rem; font-size: 0.76rem; min-height: 0; }
 .ev-hist{ list-style: none; margin: 0 0 0.7rem; padding: 0; display: grid; gap: 0.4rem; max-height: 50vh; overflow-y: auto; } .ev-hist li{ display: grid; gap: 0.1rem; font-size: 0.84rem; } .ev-hist small{ color: var(--color-text-secondary); font-size: 0.74rem; }
 .ev-ask-choices{ display: grid; gap: 0.2rem; margin: 0.4rem 0 0.7rem; }
 /* La tarjeta de Inicio: «Revisión de tus accesos nuevos» */
