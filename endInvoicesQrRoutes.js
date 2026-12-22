@@ -52,16 +52,20 @@ function ticketInfo(inv, sale) {
     return { state: inv.qrBySale(sale.id) ? 'taken' : 'open', expiresOn: sale.expiresOn, maxAttempts: inv.QR_LIMITS.maxAttempts };
 }
 
-// Un tope por ticket (no por IP): a quien pruebe totales o claves a la fuerza se le corta la hora
+// Topes por ticket (no por IP), cada uno con su propia cuenta por hora: 'w' = cualquier intento de pedir (generoso: quien se equivoca en un dato puede corregir), 'tot' = totales EQUIVOCADOS (a la fuerza se podría adivinar el total:
+// a los 10 fallos se corta la hora de ESE ticket, aunque después llegue el total bueno), 'r' = leer (ver cómo va y bajar: la página consulta cada 15 s mientras espera y eso no debe gastar los intentos de quien tiene que volver a pedir).
 const TRIES = new Map();
-function hit(token, max = 10) {
+function bucket(token, kind) {
     const now = Date.now();
     if (TRIES.size > 5000) for (const [k, v] of TRIES) if (v.until < now) TRIES.delete(k);
-    let t = TRIES.get(token);
-    if (!t || t.until < now) { t = { n: 0, until: now + 60 * 60 * 1000 }; TRIES.set(token, t); }
-    t.n += 1;
-    return t.n > max;
+    const key = `${kind}|${token}`;
+    let t = TRIES.get(key);
+    if (!t || t.until < now) { t = { n: 0, until: now + 60 * 60 * 1000 }; TRIES.set(key, t); }
+    return t;
 }
+function hit(token, max = 40, kind = 'w') { const t = bucket(token, kind); t.n += 1; return t.n > max; }
+const over = (token, max, kind) => bucket(token, kind).n >= max;
+const WRONG_TOTAL_MAX = 10;
 const noStore = (res) => res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' });
 const failJson = (res, code, extra = {}) => res.status(STATUS[code] || 400).json({ code, message: MESSAGES[code] || code, ...extra });
 const body = (req) => (req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {});
@@ -88,12 +92,12 @@ function registerPublic(app, { rateLimit, endInvoices: inv, saleOf }) {
         noStore(res);
         const sale = saleOf(req.params.token);
         if (!sale) return failJson(res, 'NOT_FOUND');
-        if (hit(req.params.token, 10)) return failJson(res, 'QR_RATE');
+        if (hit(req.params.token, 40) || over(req.params.token, WRONG_TOTAL_MAX, 'tot')) return failJson(res, 'QR_RATE');
         const secret = String(req.get('x-inv-secret') || '');
         const closed = closedFor(sale);
         if (closed) return failJson(res, closed);
         const b = body(req);
-        if (!totalOk(b.total, sale)) return failJson(res, 'QR_TOTAL');
+        if (!totalOk(b.total, sale)) { hit(req.params.token, WRONG_TOTAL_MAX, 'tot'); return failJson(res, 'QR_TOTAL'); }
         const form = inv.qrReadForm(b);
         if (form.code) return failJson(res, form.code, { field: form.field });
         const out = secret ? inv.qrResubmitAnon(sale, secret, form.fields) : inv.qrCreateAnon(sale, form.fields);
@@ -105,7 +109,7 @@ function registerPublic(app, { rateLimit, endInvoices: inv, saleOf }) {
         noStore(res);
         const sale = saleOf(req.params.token);
         if (!sale || !inv.cryptoReady()) return failJson(res, 'NOT_FOUND');
-        if (hit(req.params.token, 60)) return failJson(res, 'QR_RATE');
+        if (hit(req.params.token, 300, 'r')) return failJson(res, 'QR_RATE');
         const r = inv.qrAnonStatus(sale, String(req.get('x-inv-secret') || ''));
         if (!r) return failJson(res, 'QR_SECRET');
         res.json(requestBody(r, sale.expiresOn < sale.today));
@@ -116,7 +120,7 @@ function registerPublic(app, { rateLimit, endInvoices: inv, saleOf }) {
         const sale = saleOf(req.params.token);
         const kind = req.params.kind === 'xml' ? 'xml' : req.params.kind === 'pdf' ? 'pdf' : '';
         if (!sale || !kind || !inv.cryptoReady()) return failJson(res, 'NOT_FOUND');
-        if (hit(req.params.token, 60)) return failJson(res, 'QR_RATE');
+        if (hit(req.params.token, 300, 'r')) return failJson(res, 'QR_RATE');
         const r = inv.qrAnonStatus(sale, String(req.get('x-inv-secret') || ''));
         if (!r) return failJson(res, 'QR_SECRET');
         if (r.state !== 'delivered') return failJson(res, 'QR_STATE');
@@ -161,8 +165,8 @@ function registerPerson(app, { inv, mid, midWrite, bad, idOf, personId, limiter 
         const b = body(req);
         const s = sale(typeof b.token === 'string' ? b.token : '');
         if (!s) return bad(res, 'NOT_FOUND', 404);
-        if (hit(b.token, 10)) return bad(res, 'QR_RATE', 429);
-        if (!totalOk(b.total, s)) return bad(res, 'QR_TOTAL', 400);
+        if (hit(b.token, 40) || over(b.token, WRONG_TOTAL_MAX, 'tot')) return bad(res, 'QR_RATE', 429);
+        if (!totalOk(b.total, s)) { hit(b.token, WRONG_TOTAL_MAX, 'tot'); return bad(res, 'QR_TOTAL', 400); }
         const entityId = idOf(b.entityId);
         if (!entityId) return bad(res, 'ENTITY', 400);
         const payMethod = typeof b.payMethod === 'string' && iv.PAY_METHODS.includes(b.payMethod) ? b.payMethod : 'cash';
