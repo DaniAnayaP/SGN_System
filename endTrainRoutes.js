@@ -48,7 +48,8 @@ module.exports = function registerEndTrainRoutes(app, deps) {
 
     // Lo que /me dice de este servicio: si se ve el mosaico (su prueba o su contrato, o ya tiene planes recibidos) y cuántas invitaciones esperan
     // + sus números (todas, pendientes, terminadas, calificación promedio) y el nombre y avance de SU objetivo: nunca el nombre de una actividad
-    const meSummary = (person) => { const s = db.summaryOf(person.id); const o = open(person); return { visible: o || s.invites > 0 || s.active > 0 || s.plans > 0, open: o, hasData: s.hasData, invites: s.invites, active: s.active, plans: s.plans, certs: s.certs, all: s.all, pending: s.pending, done: s.done, avg: s.avg, goal: s.goal }; };
+    const biz = db.biz; // «De mi negocio» (pieza 4): la liga con la cuenta de empleado; endTrainBizDb.js
+    const meSummary = (person) => { const s = db.summaryOf(person.id); const o = open(person); const nb = biz ? biz.countLinks(person.id) : 0; return { visible: o || s.invites > 0 || s.active > 0 || s.plans > 0 || nb > 0, open: o, hasData: s.hasData || nb > 0, bizLinks: nb, invites: s.invites, active: s.active, plans: s.plans, certs: s.certs, all: s.all, pending: s.pending, done: s.done, avg: s.avg, goal: s.goal, upcoming: s.upcoming || [] }; };
 
     // Los archivos funcionan SOLO si el almacenamiento (R2) está configurado en el servidor (las 4 variables R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY y R2_BUCKET_NAME); si no, la pantalla dice «Próximamente»
     const filesOn = () => r2.isConfigured();
@@ -365,6 +366,10 @@ module.exports = function registerEndTrainRoutes(app, deps) {
         lines.push('', en ? '— My library (names only, not the files) —' : '— Mi biblioteca (solo los nombres, no los archivos) —');
         if (!all.files.length) lines.push(en ? '(none)' : '(ninguno)');
         all.files.forEach((f) => lines.push(`• ${f.name}.${f.ext} · ${f.folder} · ${f.area === 'personal' ? (en ? 'Personal' : 'Personal') : (en ? 'Work' : 'Laboral')} · ${Math.max(1, Math.round(f.size / 1024))} KB · ${String(f.createdAt).slice(0, 10)}${(f.usedIn || []).length ? ` · ${en ? 'used in' : 'usado en'}: ${f.usedIn.map((u) => (u.num ? `${u.plan} (${en ? 'activity' : 'actividad'} ${u.num})` : `${u.plan} (${en ? 'whole plan' : 'todo el plan'})`)).join('; ')}` : ''}`));
+        lines.push('', en ? '— From my business (links with my employee account) —' : '— De mi negocio (ligas con mi cuenta de empleado) —');
+        const bl = biz ? biz.exportOf(personId(req)) : [];
+        if (!bl.length) lines.push(en ? '(none)' : '(ninguna)');
+        bl.forEach((b) => lines.push(`• ${b.business} · ${en ? 'linked' : 'ligada'} ${String(b.linkedAt).slice(0, 10)}`));
         lines.push('', en ? '— Certificates from other institutions (unverified) —' : '— Certificados de otras instituciones (sin verificar) —');
         if (!all.extCerts.length) lines.push(en ? '(none)' : '(ninguno)');
         all.extCerts.forEach((c) => lines.push(`• ${c.name} · ${c.institution} · ${c.issuedOn}${c.validUntil ? ` → ${c.validUntil}` : ''}`));
@@ -384,12 +389,16 @@ module.exports = function registerEndTrainRoutes(app, deps) {
             return bad(res, 'BAD_CREDENTIALS', 401);
         }
         const out = db.eraseAll(person.id);
+        const links = biz ? biz.eraseOf(person.id) : 0; // las ligas con sus cuentas de empleado (el negocio solo deja de ver que estaba ligada)
         bestEffort(out.keys);
-        res.json({ ok: true, plans: out.plans, received: out.received, certs: out.certs, files: out.files });
+        res.json({ ok: true, plans: out.plans, received: out.received, certs: out.certs, files: out.files, links });
     });
 
     // Los avisos de la campana: las invitaciones que esperan (sin la puerta del servicio: quien recibe no tiene que contratar nada) y, si el servicio está abierto, lo que pasó con los planes que armó
     const noticesFor = (person) => db.noticesOf(person.id).filter((n) => n.kind === 'invite' || n.kind === 'graded' || n.kind === 'returned' || n.kind === 'sign' || open(person));
+
+    // «De mi negocio» (pieza 4): ligar con el código y ver lo que mi negocio me asignó
+    if (biz) require('./endTrainBizRoutes')(app, { biz, rateLimit, read, writeLimiter, bad, idOf, personId });
 
     return { meSummary, noticesFor };
 };

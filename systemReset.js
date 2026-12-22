@@ -234,6 +234,11 @@ const TABLES = {
     ec_conn_announcements: { action: WIPE, group: 'captures' },
     ec_conn_ann_recipients: { action: WIPE, group: 'captures' },
     ec_conn_prefs: { action: WIPE, group: 'captures' },
+    // Mi cartera · Conecta (2026-12-21, piezas 4 y 5, lote 2): los mensajes de los espacios (texto y resumen de tarjeta cifrados), hasta dónde leyó cada persona, cuánto dice el aviso de cada espacio y «Mostrar cuándo leí»; son capturas de las PERSONAS y se van con ellas
+    ec_conn_space_messages: { action: WIPE, group: 'captures' },
+    ec_conn_space_reads: { action: WIPE, group: 'captures' },
+    ec_conn_space_prefs: { action: WIPE, group: 'captures' },
+    ec_conn_person_prefs: { action: WIPE, group: 'captures' },
     // Mi cartera · Calendario (2026-12-18): los eventos propios de las PERSONAS se van con ellas (lo que el Calendario junta de otros servicios no se guarda aquí).
     ec_cal_events: { action: WIPE, group: 'captures' },
     // Mi cartera · Capacitación (2026-12-21): los planes, las capacitaciones, a quién se le dio cada plan, el avance de cada persona y los bloqueos son de las PERSONAS: se van con ellas.
@@ -252,6 +257,8 @@ const TABLES = {
     ec_train_file_links: { action: WIPE, group: 'captures' },
     ec_train_plan_files: { action: WIPE, group: 'captures' }, // archivos que son material de TODO un plan
     ec_train_ext_certs: { action: WIPE, group: 'captures' },
+    ec_train_biz_codes: { action: WIPE, group: 'captures' }, // «De mi negocio» (pieza 4): los códigos de un solo uso para ligar Umbral con la cuenta de empleado
+    ec_person_employee_links: { action: WIPE, group: 'captures' }, // y las ligas ya hechas (persona ↔ negocio como empleado)
     ec_train_cert_seq: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     // Capacitación (Daniel, 2026-12-21): las capacitaciones del negocio, las personas elegidas y el avance de cada una (cuelgan de clients/trn_trainings: se van con ellos)

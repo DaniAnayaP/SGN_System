@@ -714,7 +714,7 @@ module.exports = function createEndSpacesDb(db, { endPersons }) {
     return {
         tx, isEnabled, setEnabled, getLimits, setLimits, notice, unseenCount, listNotices, markNoticesSeen, createSpace, renameSpace, listSpaces, createInvite, listInvites, cancelInvite, acceptInvite, setRole, removeMember, transferOwnership, leave, restoreSpace,
         createExpense, updateExpense, deleteExpense, moveOut, createPayment, resolvePayment, createGoal, updateGoal, deleteGoal, contribute, removeContribution, detail, listLog, exportRows, memberships, memberCount, hasMembership, myAll, purgePerson, sweep, aggregate, getErasure, requestErase, cancelErase,
-        // para las pruebas
-        balanceMap, getExpense, getPayment, activeMember,
+        // para las pruebas y para el chat de Conecta (lote 2): quién sigue dentro del espacio y con qué nombre lo ven los demás
+        balanceMap, getExpense, getPayment, activeMember, activeMembers, nameOfMember,
     };
 };

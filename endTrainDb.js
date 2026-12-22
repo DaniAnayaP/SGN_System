@@ -903,6 +903,17 @@ module.exports = function createEndTrainDb(db, { persons }) {
         })();
         return { ...n, keys };
     }
+    // Las próximas fechas límite de la persona (Inicio, «Lo próximo», 2026-12-22): por PLAN y por día, cuántas actividades suyas siguen pendientes (nunca el nombre de una actividad: Inicio no las muestra). Solo de hoy en adelante, con un día de margen por la zona horaria; máximo 6.
+    function upcomingOf(plans) {
+        const from = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+        const by = new Map();
+        plans.forEach((p) => p.sections.forEach((s) => s.items.forEach((i) => {
+            if (!i.mine || !i.due || i.due < from || i.status === 'done' || i.status === 'submitted') return;
+            const k = `${p.id}|${i.due}`; const r = by.get(k);
+            if (r) r.n += 1; else by.set(k, { planId: p.id, plan: p.name, due: i.due, n: 1 });
+        })));
+        return [...by.values()].sort((a, b) => a.due.localeCompare(b.due) || a.planId - b.planId).slice(0, 6);
+    }
     // Lo que se muestra en /me: cuántas invitaciones esperan, y si ya tiene algo recibido (aunque el servicio no esté abierto para ella, lo que le asignaron lo puede ver y hacer)
     // + sus números y su objetivo (SOLO conteos, el nombre de su objetivo y su avance; nunca el nombre de una actividad)
     function summaryOf(personId) {
@@ -910,7 +921,7 @@ module.exports = function createEndTrainDb(db, { persons }) {
         const n = dataCounts(personId);
         const { plans, ctxMap } = loadPlansFor(personId);
         const s = buildSummary(plans, ctxMap);
-        return { invites, active: plans.length, plans: n.plans, certs: n.certs, hasData: n.total > 0, all: s.all, pending: s.pending, done: s.done, avg: s.avg, goal: s.goal ? { name: s.goal.name, pct: s.goal.pct, done: s.goal.done, total: s.goal.total, grade: s.goal.grade } : null };
+        return { invites, active: plans.length, plans: n.plans, certs: n.certs, hasData: n.total > 0, all: s.all, pending: s.pending, done: s.done, avg: s.avg, goal: s.goal ? { name: s.goal.name, pct: s.goal.pct, done: s.goal.done, total: s.goal.total, grade: s.goal.grade } : null, upcoming: upcomingOf(plans) };
     }
     // Los avisos de la campana (nunca texto de actividades más allá del nombre del plan y el nombre de quien lo manda):
     //   · invite = alguien te dio un plan y espera tu respuesta · accepted = alguien aceptó tu plan · completed = alguien terminó todo tu plan

@@ -27505,10 +27505,16 @@ const endNotesShare = require('./endNotesShareDb')(db, { endPersons, endNotes })
 const endConnect = require('./endConnectDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-18), CALENDARIO: el noveno servicio de UMBRAL (App 2): sus eventos propios (ec_cal_events) viven en endCalendarDb.js; lo demás que muestra lo lee de los otros servicios al pedirlo.
 const endCalendar = require('./endCalendarDb')(db);
+// Mi cartera de servicios (Daniel, 2026-12-19), CONECTA piezas 4 y 5 (lote 2): el chat de cada ESPACIO y las tarjetas (evento de su Calendario, nota ya compartida). Sus tablas ec_conn_space_* (mensajes y resumen de tarjeta CIFRADOS con la misma CONNECT_ENC_KEY) viven en endConnectSpaceDb.js; quién es del espacio lo sigue decidiendo Espacios.
+const endConnectSpace = require('./endConnectSpaceDb')(db, { endSpaces, endPersons, endCalendar, endNotes, endNotesShare, crypto: endConnect.crypto });
 // Mi cartera de servicios (Daniel, 2026-12-21), CAPACITACIÓN: el servicio de UMBRAL (App 2) para armar planes de capacitación para ti y para otras personas con cuenta de Umbral (ec_train_*, endTrainDb.js).
 const endTrain = require('./endTrainDb')(db, { persons: () => endPersons });
 // Capacitación (Daniel, 2026-12-21): el servicio nuevo del negocio. Sus tablas (trn_*) y reglas viven en trainingDb.js; las rutas en trainingRoutes.js; la parte de la persona en la App 2 (ec_train_*) en endTrainDb.js.
 const training = require('./trainingDb')(db, { getUserPlaceScope });
+// Capacitación pieza 4 (Daniel, 2026-12-21), «DE MI NEGOCIO»: la liga entre una persona de Umbral y su cuenta de empleado en un negocio, por un código de un solo uso (ec_train_biz_codes, ec_person_employee_links; endTrainBizDb.js). Se cuelga de `endTrain.biz` (rutas de la persona) y de `training.umbral` (rutas del negocio) para no tocar sus listas de dependencias.
+const endTrainBiz = require('./endTrainBizDb')(db);
+endTrain.biz = endTrainBiz;
+training.umbral = endTrainBiz;
 // Mi cartera de servicios (Daniel, 2026-12-12), VERIFICACIÓN DEL CELULAR: sus tablas ec_verify_* y el interruptor global en system_state viven en endVerifyDb.js (el envío de mensajes, SIN proveedor real, en endVerifyTransport.js).
 const endVerify = require('./endVerifyDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12): el NOMBRE e ÍCONO propios de la pantalla de inicio de cada persona (con la banda «by Geipsa» que pone el servidor): su tabla ec_person_icon vive en endPersonIconDb.js.
@@ -27561,7 +27567,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endCalendar, endTrain, training, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endCalendar, endTrain, training, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

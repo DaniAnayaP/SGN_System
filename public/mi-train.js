@@ -63,8 +63,58 @@ const TXT = {
         tr_res_declined: '{who}: no aceptó.', tr_res_busy: '{who}: ahora no se le pudo invitar; inténtalo más tarde.', tr_res_dup: '{who}: ya estaba en el plan.', tr_res_ok: 'Entendido',
         tr_who_tail: 'persona ••{t}', tr_close_ask: '¿Cerrar este plan? Deja de verse para todas las personas y no se puede deshacer.', tr_close_yes: 'Sí, cerrar el plan', tr_rm_ask: '¿Quitar a esta persona del plan?', tr_rm_yes: 'Sí, quitarla', tr_keep: 'No, dejarlo', tr_cancel: 'Cancelar',
         tr_leave_ask: '¿Salir sin guardar el plan? Lo que escribiste se pierde.', tr_leave_yes: 'Sí, salir', tr_leave_keep: 'Seguir armándolo',
+        tr_biz_title: 'De mi negocio',
+        tr_biz_card_none: 'Si tu negocio te asigna capacitaciones, también las puedes ver aquí. Pídele un código y vincúlalo.',
+        tr_biz_card_1: 'Tienes 1 negocio vinculado.',
+        tr_biz_card_n: 'Tienes {n} negocios vinculados.',
+        tr_biz_open: 'Abrir',
+        tr_biz_empty_h: 'No tienes negocios vinculados',
+        tr_biz_empty_p: 'En la Web o en la App de tu negocio, entra a Capacitación › Mis capacitaciones y toca «Generar código». Escríbelo aquí: dura 15 minutos y sirve una sola vez.',
+        tr_biz_privacy: 'Tu negocio no ve tu biblioteca, tus planes ni tus certificados de Umbral.',
+        tr_biz_link: 'Vincular con mi negocio',
+        tr_biz_link_more: 'Vincular otro negocio',
+        tr_biz_since: 'Vinculado desde el {d}',
+        tr_biz_unlink: 'Desvincular',
+        tr_biz_none_assigned: 'Tu negocio no te ha asignado capacitaciones.',
+        tr_biz_off: 'Tu negocio no tiene abierta la Capacitación por ahora.',
+        tr_biz_notperson: 'Tu cuenta del negocio no tiene ficha de personal, así que no hay capacitaciones que mostrar.',
+        tr_biz_gone: 'Esta vinculación ya no funciona (la cuenta de tu negocio se dio de baja). Puedes quitarla.',
+        tr_biz_readonly: 'Tu negocio no te deja marcar avances desde aquí. Puedes ver tus capacitaciones y abrir el material.',
+        tr_biz_start: 'Empezar',
+        tr_biz_finish: 'Ya la terminé',
+        tr_biz_undo: 'Deshacer',
+        tr_biz_mat: 'Abrir material',
+        tr_biz_st_pend: 'Pendiente',
+        tr_biz_st_curso: 'En curso',
+        tr_biz_st_ok: 'Hecha',
+        tr_biz_st_venc: 'Vencida',
+        tr_biz_form_h: 'Vincular con mi negocio',
+        tr_biz_form_p: 'Escribe el código que generaste en la Web o en la App de tu negocio (Capacitación › Mis capacitaciones).',
+        tr_biz_code: 'Código',
+        tr_biz_check: 'Revisar código',
+        tr_biz_consent_h: 'Vas a vincularte con {biz}',
+        tr_biz_consent_p: 'Tu negocio podrá ver tu avance en las capacitaciones que él te asignó. Tu biblioteca, tus planes y tus certificados de Umbral NO se comparten. Puedes desvincular cuando quieras.',
+        tr_biz_consent_chk: 'Entiendo y acepto',
+        tr_biz_do: 'Vincular',
+        tr_biz_back: 'Cambiar código',
+        tr_biz_unlink_ask: '¿Desvincular este negocio? Dejarás de ver aquí sus capacitaciones; tu negocio conserva las suyas. Podrás vincular de nuevo con otro código.',
+        tr_biz_unlink_yes: 'Sí, desvincular',
+        tr_biz_linked: 'Vinculado con {biz}',
+        tr_biz_unlinked: 'Desvinculado',
+        tr_biz_needs_signal: 'Para vincular o marcar avances necesitas señal.',
+        tr_recv_biz: 'Tu negocio te dejó capacitaciones en Umbral.',
+        tr_e_CODE_INVALID: 'Ese código no sirve: está mal escrito, ya venció o ya se usó. Pide uno nuevo en tu negocio.',
+        tr_e_CONSENT_NEEDED: 'Para vincular tienes que aceptar el aviso.',
+        tr_e_TOO_MANY_LINKS: 'Ya tienes el máximo de negocios vinculados. Desvincula alguno para agregar otro.',
+        tr_e_ALREADY_LINKED_HERE: 'Ya estás vinculado con ese negocio. Desvincúlalo primero si quieres usar otra cuenta.',
+        tr_e_LINK_GONE: 'Esa vinculación ya no funciona. Puedes quitarla.',
+        tr_e_TRN_FORBIDDEN: 'Tu negocio no te permite hacer eso desde aquí.',
+        tr_e_TRN_NOT_FOUND: 'Esa capacitación ya no está o ya cambió. Se actualizó la pantalla.',
+        tr_e_TRN_NO_MATERIAL: 'Esta capacitación no tiene material.',
+        tr_e_TRN_MATERIAL_UNKNOWN: 'Ese material ya no está disponible.',
+        tr_e_TRN_MATERIAL_OFF: 'El material no está disponible por ahora. Inténtalo más tarde.',
         tr_data_title: 'Mis datos de Capacitación', tr_data_hint: 'Tus planes, tu avance y tus calificaciones son solo tuyos y de quien armó el plan. Nadie de SGN ni de ningún negocio los lee.', tr_data_yo: 'Tienes datos de Capacitación guardados. Puedes descargarlos o borrarlos.', tr_dl: 'Descargar mis datos', tr_dl_done: 'Se descargó tu archivo.',
-        tr_del_data: 'Borrar mis datos de Capacitación', tr_del_data_ask: 'Se borran tus planes, lo que recibiste, tu avance y tus calificaciones. Pide tu PIN y no se puede deshacer.', tr_del_data_btn: 'Borrar todo', tr_del_data_done: 'Se borraron tus datos de Capacitación.',
+        tr_del_data: 'Borrar mis datos de Capacitación', tr_del_data_ask: 'Se borran tus planes, lo que recibiste, tu avance, tus calificaciones y tus vinculaciones con negocios. Pide tu PIN y no se puede deshacer.', tr_del_data_btn: 'Borrar todo', tr_del_data_done: 'Se borraron tus datos de Capacitación.',
         tr_toast_accepted: 'Aceptaste el plan.', tr_toast_declined: 'Listo, no se aceptó.', tr_toast_blocked: 'Listo. Esa persona ya no te puede mandar planes.', tr_toast_closed: 'Plan cerrado.', tr_toast_removed: 'Persona quitada.', tr_toast_saved: 'Guardado.', tr_toast_sent: 'Entregado.', tr_toast_main: 'Ahora este es tu objetivo.', tr_toast_unmain: 'Ya no es tu objetivo marcado.',
         ac_n_training: 'Capacitación', ac_n_training_h: 'Cuando alguien te da un plan, o acepta, entrega o te califica.',
         n_tr_invite: '{who} te dio el plan «{plan}». Ábrelo para aceptarlo o no.', n_tr_accepted: '{who} aceptó tu plan «{plan}».', n_tr_completed: '{who} terminó tu plan «{plan}».', n_tr_submitted: '{who} entregó algo de tu plan «{plan}» para que lo califiques.', n_tr_graded: '{who} calificó tu entrega del plan «{plan}».', n_tr_returned: '{who} te pidió corregir tu entrega del plan «{plan}».', n_tr_bell: 'Capacitación', n_tr_someone: 'Alguien',
@@ -170,8 +220,58 @@ const TXT = {
         tr_res_declined: '{who}: did not accept.', tr_res_busy: '{who}: could not be invited right now; try again later.', tr_res_dup: '{who}: was already in the plan.', tr_res_ok: 'Got it',
         tr_who_tail: 'person ••{t}', tr_close_ask: 'Close this plan? It stops showing for everyone and cannot be undone.', tr_close_yes: 'Yes, close the plan', tr_rm_ask: 'Remove this person from the plan?', tr_rm_yes: 'Yes, remove them', tr_keep: 'No, keep it', tr_cancel: 'Cancel',
         tr_leave_ask: 'Leave without saving the plan? What you wrote is lost.', tr_leave_yes: 'Yes, leave', tr_leave_keep: 'Keep making it',
+        tr_biz_title: 'From my business',
+        tr_biz_card_none: 'If your business assigns you trainings, you can see them here too. Ask it for a code and link it.',
+        tr_biz_card_1: 'You have 1 linked business.',
+        tr_biz_card_n: 'You have {n} linked businesses.',
+        tr_biz_open: 'Open',
+        tr_biz_empty_h: 'You have no linked businesses',
+        tr_biz_empty_p: 'On your business\'s Web or App, go to Training › My trainings and tap “Generate code”. Type it here: it lasts 15 minutes and works only once.',
+        tr_biz_privacy: 'Your business does not see your library, your plans or your Umbral certificates.',
+        tr_biz_link: 'Link my business',
+        tr_biz_link_more: 'Link another business',
+        tr_biz_since: 'Linked since {d}',
+        tr_biz_unlink: 'Unlink',
+        tr_biz_none_assigned: 'Your business has not assigned you any trainings.',
+        tr_biz_off: 'Your business does not have Training open for now.',
+        tr_biz_notperson: 'Your business account has no staff record, so there are no trainings to show.',
+        tr_biz_gone: 'This link no longer works (your business account was deactivated). You can remove it.',
+        tr_biz_readonly: 'Your business does not let you mark progress from here. You can see your trainings and open the material.',
+        tr_biz_start: 'Start',
+        tr_biz_finish: 'I finished it',
+        tr_biz_undo: 'Undo',
+        tr_biz_mat: 'Open material',
+        tr_biz_st_pend: 'Pending',
+        tr_biz_st_curso: 'In progress',
+        tr_biz_st_ok: 'Done',
+        tr_biz_st_venc: 'Overdue',
+        tr_biz_form_h: 'Link my business',
+        tr_biz_form_p: 'Type the code you generated on your business\'s Web or App (Training › My trainings).',
+        tr_biz_code: 'Code',
+        tr_biz_check: 'Check code',
+        tr_biz_consent_h: 'You are about to link with {biz}',
+        tr_biz_consent_p: 'Your business will be able to see your progress in the trainings it assigned to you. Your library, your plans and your Umbral certificates are NOT shared. You can unlink whenever you want.',
+        tr_biz_consent_chk: 'I understand and accept',
+        tr_biz_do: 'Link',
+        tr_biz_back: 'Change code',
+        tr_biz_unlink_ask: 'Unlink this business? You will stop seeing its trainings here; your business keeps its own. You can link again with another code.',
+        tr_biz_unlink_yes: 'Yes, unlink',
+        tr_biz_linked: 'Linked with {biz}',
+        tr_biz_unlinked: 'Unlinked',
+        tr_biz_needs_signal: 'You need a signal to link or mark progress.',
+        tr_recv_biz: 'Your business left you trainings in Umbral.',
+        tr_e_CODE_INVALID: 'That code does not work: it is misspelled, expired or already used. Ask your business for a new one.',
+        tr_e_CONSENT_NEEDED: 'To link you have to accept the notice.',
+        tr_e_TOO_MANY_LINKS: 'You already have the maximum number of linked businesses. Unlink one to add another.',
+        tr_e_ALREADY_LINKED_HERE: 'You are already linked with that business. Unlink it first if you want to use another account.',
+        tr_e_LINK_GONE: 'That link no longer works. You can remove it.',
+        tr_e_TRN_FORBIDDEN: 'Your business does not allow you to do that from here.',
+        tr_e_TRN_NOT_FOUND: 'That training is gone or changed. The screen was refreshed.',
+        tr_e_TRN_NO_MATERIAL: 'This training has no material.',
+        tr_e_TRN_MATERIAL_UNKNOWN: 'That material is no longer available.',
+        tr_e_TRN_MATERIAL_OFF: 'The material is not available right now. Try again later.',
         tr_data_title: 'My Training data', tr_data_hint: 'Your plans, your progress and your grades are only yours and of whoever made the plan. Nobody at SGN or at any business reads them.', tr_data_yo: 'You have Training data saved. You can download or delete it.', tr_dl: 'Download my data', tr_dl_done: 'Your file was downloaded.',
-        tr_del_data: 'Delete my Training data', tr_del_data_ask: 'Your plans, what you received, your progress and your grades are deleted. It asks for your PIN and cannot be undone.', tr_del_data_btn: 'Delete everything', tr_del_data_done: 'Your Training data was deleted.',
+        tr_del_data: 'Delete my Training data', tr_del_data_ask: 'Your plans, what you received, your progress, your grades and your business links are deleted. It asks for your PIN and cannot be undone.', tr_del_data_btn: 'Delete everything', tr_del_data_done: 'Your Training data was deleted.',
         tr_toast_accepted: 'You accepted the plan.', tr_toast_declined: 'Done, it was not accepted.', tr_toast_blocked: 'Done. That person can no longer send you plans.', tr_toast_closed: 'Plan closed.', tr_toast_removed: 'Person removed.', tr_toast_saved: 'Saved.', tr_toast_sent: 'Handed in.', tr_toast_main: 'Now this is your goal.', tr_toast_unmain: 'It is no longer your marked goal.',
         ac_n_training: 'Training', ac_n_training_h: 'When someone gives you a plan, or accepts, hands in or grades you.',
         n_tr_invite: '{who} gave you the plan “{plan}”. Open it to accept it or not.', n_tr_accepted: '{who} accepted your plan “{plan}”.', n_tr_completed: '{who} finished your plan “{plan}”.', n_tr_submitted: '{who} handed in something from your plan “{plan}” for you to grade.', n_tr_graded: '{who} graded your hand-in of the plan “{plan}”.', n_tr_returned: '{who} asked you to fix your hand-in of the plan “{plan}”.', n_tr_bell: 'Training', n_tr_someone: 'Someone',
@@ -235,6 +335,24 @@ const TXT = {
 // Modo ayuda: lo que dice cada botón y un ejemplo (mi-help.js los busca como m_<clave>)
 const HELP = {
     es: {
+        m_tr_biz_open: 'Abre «De mi negocio»: los negocios que vinculaste y las capacitaciones que te asignaron.',
+        m_tr_biz_open_e: 'Para ver lo que te tocó en el trabajo sin salir de Umbral.',
+        m_tr_biz_linkbtn: 'Te pide el código que generó tu negocio para vincular tu Umbral con tu cuenta de empleado.',
+        m_tr_biz_linkbtn_e: 'Generas el código en la Web o en la App de tu negocio, lo escribes aquí y aceptas el aviso.',
+        m_tr_biz_codeback: 'Regresa al paso anterior para escribir otro código.',
+        m_tr_biz_codeback_e: 'Si te equivocaste de negocio.',
+        m_tr_biz_unlink_ask: 'Pregunta si quieres desvincular este negocio de tu Umbral.',
+        m_tr_biz_unlink_ask_e: 'Cambiaste de trabajo y ya no quieres ver sus capacitaciones aquí.',
+        m_tr_biz_unlink_do: 'Quita la vinculación: dejas de ver aquí las capacitaciones de ese negocio. Tu negocio conserva las suyas.',
+        m_tr_biz_unlink_do_e: 'Puedes vincular de nuevo cuando quieras con otro código.',
+        m_tr_biz_start: 'Marca la capacitación como «En curso», igual que en la Web o en la App de tu negocio.',
+        m_tr_biz_start_e: 'Empiezas el curso de montacargas.',
+        m_tr_biz_done: 'Marca la capacitación como terminada. Tu negocio ve el avance.',
+        m_tr_biz_done_e: 'Terminaste el curso.',
+        m_tr_biz_undo: 'Quita la marca de terminada y la regresa a pendiente o en curso.',
+        m_tr_biz_undo_e: 'La marcaste por error.',
+        m_tr_biz_mat: 'Abre el material de la capacitación (una liga, un video o un archivo) en otra pestaña.',
+        m_tr_biz_mat_e: 'El video de seguridad que dejó tu negocio.',
         m_tr_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_tr_umbral_e: 'Sales de Capacitación y regresas a Inicio.', m_tr_tab: 'Cambia de pantalla dentro de Capacitación: lo que te tocó a ti o lo que tú asignaste.', m_tr_tab_e: 'Para pasar de tus planes a lo que tienes por calificar.',
         m_tr_back: 'Regresa a la pantalla anterior de Capacitación.', m_tr_back_e: 'Sales de una actividad y vuelves a la lista del plan.',
         m_tr_filter: 'Filtra tus planes: todos, los pendientes o los terminados. Los números cuentan planes, no actividades.', m_tr_filter_e: 'Tocas «Pendientes» para ver solo lo que aún no terminas.',
@@ -319,6 +437,24 @@ const HELP = {
         m_tr_xpick: 'Te deja elegir el archivo del certificado entre lo que ya tienes en tu biblioteca.', m_tr_xpick_e: 'Ya subiste el PDF del diploma.',
     },
     en: {
+        m_tr_biz_open: 'Opens “From my business”: the businesses you linked and the trainings they assigned to you.',
+        m_tr_biz_open_e: 'To see what you were given at work without leaving Umbral.',
+        m_tr_biz_linkbtn: 'Asks for the code your business generated to link your Umbral with your employee account.',
+        m_tr_biz_linkbtn_e: 'You generate the code on your business\'s Web or App, type it here and accept the notice.',
+        m_tr_biz_codeback: 'Goes back to the previous step to type another code.',
+        m_tr_biz_codeback_e: 'If you picked the wrong business.',
+        m_tr_biz_unlink_ask: 'Asks if you want to unlink this business from your Umbral.',
+        m_tr_biz_unlink_ask_e: 'You changed jobs and no longer want to see its trainings here.',
+        m_tr_biz_unlink_do: 'Removes the link: you stop seeing that business\'s trainings here. Your business keeps its own.',
+        m_tr_biz_unlink_do_e: 'You can link again whenever you want with another code.',
+        m_tr_biz_start: 'Marks the training as “In progress”, just like on your business\'s Web or App.',
+        m_tr_biz_start_e: 'You start the forklift course.',
+        m_tr_biz_done: 'Marks the training as finished. Your business sees the progress.',
+        m_tr_biz_done_e: 'You finished the course.',
+        m_tr_biz_undo: 'Removes the finished mark and puts it back to pending or in progress.',
+        m_tr_biz_undo_e: 'You marked it by mistake.',
+        m_tr_biz_mat: 'Opens the training material (a link, a video or a file) in another tab.',
+        m_tr_biz_mat_e: 'The safety video your business left.',
         m_tr_umbral: 'Goes back to Umbral, the main menu of the app.', m_tr_umbral_e: 'You leave Training and return to Home.', m_tr_tab: 'Switches screens inside Training: what is for you or what you assigned.', m_tr_tab_e: 'To go from your plans to what you have to grade.',
         m_tr_back: 'Goes back to the previous Training screen.', m_tr_back_e: 'You leave an activity and return to the plan list.',
         m_tr_filter: 'Filters your plans: all, pending or finished. The numbers count plans, not activities.', m_tr_filter_e: 'You tap “Pending” to see only what you have not finished.',
@@ -462,6 +598,7 @@ window.MiTrain = function MiTrain(H) {
         test: null, result: null, drafts: {}, grading: {}, form: null, result2: null, seqM: 0, seqP: 0, offlineShown: false, markBusy: {},
         certs: null, cert: null, certId: 0, secId: 0, sig: undefined, pad: null, sign: null, sigBusy: false, padError: '', pdfBusy: false,
         fl: null, flErr: '', fset: { seg: 'all', area: 'all', q: '' }, up: null, ext: null, xform: null,
+        biz: null, bf: null, bizBusy: {}, seqB: 0, // «De mi negocio» (pieza 4): nada de esto se guarda en el aparato
     };
     const repaint = () => { if (S.view === 'training' && !S.modal) H.render(); };
     // Si el servidor dice que ya no está abierto, se pide /me otra vez; la sesión vencida la atiende la página
@@ -501,7 +638,7 @@ window.MiTrain = function MiTrain(H) {
         repaint();
     }
     const isOwnerScreen = () => C.screen === 'assigned' || C.screen === 'oplan';
-    const reload = () => (isOwnerScreen() ? loadPlans() : C.screen === 'certs' ? loadCerts() : C.screen === 'files' ? loadFiles() : loadMine());
+    const reload = () => (isOwnerScreen() ? loadPlans() : C.screen === 'biz' ? loadBiz() : C.screen === 'certs' ? loadCerts() : C.screen === 'files' ? loadFiles() : loadMine());
     function open() { S.view = 'training'; S.modal = null; C.screen = 'mine'; C.stack = []; C.form = null; C.error = ''; C.result = null; C.test = null; C.filter = 'all'; C.mine = null; C.plans = null; C.toGrade = []; C.certs = null; C.cert = null; C.sig = undefined; C.pad = null; C.sign = null; loadCache(); H.render(); window.scrollTo(0, 0); loadMine(); if (canMake()) loadPlans(); }
     const leave = () => { C.seqM += 1; C.seqP += 1; C.form = null; C.test = null; S.view = ''; S.modal = null; H.goUmbral(); };
 
@@ -514,7 +651,7 @@ window.MiTrain = function MiTrain(H) {
         const t = C.stack.pop();
         if (t) Object.assign(C, t); else { C.screen = isOwnerScreen() ? 'assigned' : 'mine'; }
         C.error = ''; H.render(); window.scrollTo(0, 0);
-        if (C.screen === 'mine' || C.screen === 'plan' || C.screen === 'act' || C.screen === 'avance') loadMine(); else if (C.screen === 'certs') loadCerts(); else if (isOwnerScreen()) loadPlans();
+        if (C.screen === 'mine' || C.screen === 'plan' || C.screen === 'act' || C.screen === 'avance') loadMine(); else if (C.screen === 'certs') loadCerts(); else if (C.screen === 'biz') loadBiz(); else if (isOwnerScreen()) loadPlans();
     }
     const allPlans = () => (C.mine && C.mine.plans) || [];
     const planById = (id) => allPlans().find((p) => p.id === id) || null;
@@ -588,7 +725,7 @@ window.MiTrain = function MiTrain(H) {
         const s = sumry() || { all: 0, pending: 0, done: 0, avg: null, goal: null };
         const list = areaPlans().filter((p) => C.filter === 'all' || (C.filter === 'done' ? p.finished : !p.finished)).sort((a, b) => Number(a.finished) - Number(b.finished));
         const hasAny = allPlans().length > 0;
-        return `${inv.length ? `<h2 class="tr-h">${esc(T('tr_inv_h'))}</h2>${inv.map(inviteCard).join('')}` : ''}${readyCard()}
+        return `${inv.length ? `<h2 class="tr-h">${esc(T('tr_inv_h'))}</h2>${inv.map(inviteCard).join('')}` : ''}${readyCard()}${bizCard()}
             ${hasAny || canMake() ? `${kpis(s, true)}${goalCard(s)}${areaSeg()}${hasAny ? `<section class="mi-card tr-adv" aria-label="${esc(T('tr_adv_h'))}"><div class="tr-adv-h"><b>${esc(T('tr_adv_h'))}</b><button type="button" class="tr-lk" data-act="tr-avance">${esc(T('tr_adv_all'))}${ICON_NEXT}</button></div>${rings(s)}</section>` : ''}` : ''}
             <h2 class="tr-h">${esc(T('tr_plans_h'))}</h2>
             ${list.length ? list.map(planCard).join('') : `<p class="mi-muted">${esc(hasAny ? T('tr_plans_empty_f') : T(canMake() ? 'tr_mine_empty' : 'tr_mine_empty_closed'))}</p>`}
@@ -1196,6 +1333,8 @@ window.MiTrain = function MiTrain(H) {
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
         const ask = (title, doAct, doLabel, cancelLabel) => shell(`<h2>${esc(title)}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(cancelLabel)}</button><button type="button" class="mi-btn danger" data-act="${doAct}">${esc(doLabel)}</button></div>`);
         if (m.type === 'tr-pform') return pformModal();
+        if (m.type === 'tr-biz-form') return bizFormModal();
+        if (m.type === 'tr-biz-unlink') return ask(T('tr_biz_unlink_ask'), 'tr-biz-unlink-do', T('tr_biz_unlink_yes'), T('tr_keep'));
         if (m.type === 'tr-result') return resultModal(m);
         if (m.type === 'tr-close') return ask(T('tr_close_ask'), 'tr-close-do', T('tr_close_yes'), T('tr_keep'));
         if (m.type === 'tr-rm') return ask(T('tr_rm_ask'), 'tr-rm-do', T('tr_rm_yes'), T('tr_keep'));
@@ -1221,6 +1360,7 @@ window.MiTrain = function MiTrain(H) {
         let el = null;
         if (m.type === 'tr-pform' && C.pform && C.pform.focus) { const sel = C.pform.focus; C.pform.focus = ''; el = document.querySelector(sel); }
         else if (m.type === 'tr-data') el = document.getElementById('mi-tr-data-pin');
+        else if (m.type === 'tr-biz-form' && C.bf) el = document.getElementById(C.bf.step === 2 ? 'mi-tr-biz-consent' : 'mi-tr-biz-code');
         if (el && document.activeElement !== el) el.focus();
     }
 
@@ -1580,9 +1720,104 @@ window.MiTrain = function MiTrain(H) {
         return `<section class="mi-card" id="mi-tr-mydata"><h2>${esc(T('tr_data_title'))}</h2><p class="mi-muted" style="margin:0">${esc(c.visible || inService ? T('tr_data_hint') : T('tr_data_yo'))}</p>
             <button type="button" class="mi-btn ghost block" data-act="tr-download">${esc(T('tr_dl'))}</button><button type="button" class="mi-btn danger block" data-act="tr-data-ask">${esc(T('tr_del_data'))}</button></section>`;
     }
+    // =================================================================================
+    // «DE MI NEGOCIO» (Capacitación pieza 4): vincular mi Umbral con mi cuenta de empleado de un negocio con el código que genero en la Web o la App de ese negocio, y ver aquí lo que me asignó.
+    // Lo que se ve y lo que se puede hacer lo decide el servidor con las mismas reglas de «Mis capacitaciones» del negocio (aquí solo se pinta). Nada de esto se guarda en el aparato: sin señal solo sale el aviso.
+    // =================================================================================
+    const bizLinks = () => (C.biz && C.biz.links) || [];
+    const BIZ_CHIP = { pend: 'tr-chip-pending', curso: 'tr-chip-progress', ok: 'tr-chip-done', venc: 'tr-chip-failed' };
+    const httpsUrl = (u) => (/^https:\/\//i.test(String(u || '')) ? String(u) : '');
+    const bizQuery = () => `today=${todayStr()}&lang=${H.lang()}`;
+    async function loadBiz() {
+        const seq = ++C.seqB;
+        try { const out = await H.api('GET', `/training/biz?${bizQuery()}`); if (seq !== C.seqB) return; C.biz = { links: out.links || [], max: out.max || 5 }; C.error = ''; C.offlineShown = false; }
+        catch (e) { if (seq !== C.seqB) return; if (bad(e, true)) { repaint(); return; } C.error = err(e); C.offlineShown = offline(); }
+        repaint();
+    }
+    function bizCard() { // la tarjeta de «Para mí» que lleva a la pantalla
+        const n = C.biz ? bizLinks().length : Number(me() && me().bizLinks) || 0;
+        return `<section class="mi-card tr-biz-card"><h2>${esc(T('tr_biz_title'))}</h2><p class="mi-muted" style="margin:0">${esc(n ? T(n === 1 ? 'tr_biz_card_1' : 'tr_biz_card_n', { n }) : T('tr_biz_card_none'))}</p><button type="button" class="mi-btn small" data-act="tr-biz">${esc(T('tr_biz_open'))}</button></section>`;
+    }
+    function bizItem(l, it) {
+        const busy = !!C.bizBusy[`${l.id}-${it.id}`]; const st = BIZ_CHIP[it.status] ? it.status : 'pend';
+        const btn = (act, label, allowed, cls) => `<button type="button" class="mi-btn small${cls ? ` ${cls}` : ''}" data-act="${act}" data-l="${l.id}" data-id="${it.id}"${busy || !allowed ? ' disabled' : ''}>${esc(label)}</button>`;
+        const m = it.material || {}; const href = m.kind === 'link' || m.kind === 'video' ? httpsUrl(m.url) : '';
+        const mat = href ? `<a class="mi-btn small ghost tr-mat" data-act="tr-biz-mat" data-l="${l.id}" data-id="${it.id}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${ICON_LINK}<span>${esc(T('tr_biz_mat'))}</span></a>`
+            : m.kind === 'support' && !m.missing ? `<button type="button" class="mi-btn small ghost tr-mat" data-act="tr-biz-mat" data-l="${l.id}" data-id="${it.id}"${busy ? ' disabled' : ''}>${ICON_LINK}<span>${esc(T('tr_biz_mat'))}</span></button>` : '';
+        const acts = it.status === 'ok' ? btn('tr-biz-undo', T('tr_biz_undo'), l.canFinish, 'ghost')
+            : `${it.status === 'curso' ? '' : btn('tr-biz-start', T('tr_biz_start'), l.canStart, 'ghost')}${btn('tr-biz-done', T('tr_biz_finish'), l.canFinish, '')}`;
+        return `<li class="tr-bz-it"><div class="tr-bz-h"><b>${esc(it.name)}</b>${chip(T(`tr_biz_st_${st}`), BIZ_CHIP[st])}</div>${it.description ? `<p class="mi-muted tr-small" style="margin:0">${esc(it.description)}</p>` : ''}${it.dueDate ? `<p class="mi-muted tr-small" style="margin:0">${esc(T('tr_due', { d: fmtDay(it.dueDate) }))}</p>` : ''}<div class="tr-bz-btns">${mat}${acts}</div></li>`;
+    }
+    function bizLinkCard(l) {
+        const note = (key) => `<p class="mi-muted" style="margin:0">${esc(T(key))}</p>`;
+        const items = l.items || [];
+        const body = l.state === 'gone' ? note('tr_biz_gone') : l.state === 'off' ? note('tr_biz_off') : l.state === 'notperson' ? note('tr_biz_notperson') : !items.length ? note('tr_biz_none_assigned')
+            : `${!l.canStart && !l.canFinish ? `<p class="mi-note" role="status">${esc(T('tr_biz_readonly'))}</p>` : ''}<ul class="tr-bz-ul">${items.map((it) => bizItem(l, it)).join('')}</ul>`;
+        return `<section class="mi-card tr-bz" aria-label="${esc(l.business)}"><div><h2>${esc(l.business)}</h2><small class="mi-muted">${esc(T('tr_biz_since', { d: fmtStamp(l.linkedAt) }))}</small></div>${body}<button type="button" class="mi-btn small ghost" data-act="tr-biz-unlink-ask" data-id="${l.id}">${esc(T('tr_biz_unlink'))}</button></section>`;
+    }
+    function bizView() {
+        const head = backBar(T('tr_biz_title'));
+        if (!C.biz) return `${head}<p class="mi-muted" role="status">${esc(C.error || offline() ? T('tr_biz_needs_signal') : T('tr_loading'))}</p>`;
+        const links = bizLinks(); const privacy = `<p class="mi-muted tr-small" style="margin:0">${esc(T('tr_biz_privacy'))}</p>`;
+        if (!links.length) return `${head}<section class="mi-card"><h2>${esc(T('tr_biz_empty_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('tr_biz_empty_p'))}</p>${privacy}<button type="button" class="mi-btn" data-act="tr-biz-link">${esc(T('tr_biz_link'))}</button></section>`;
+        return `${head}${privacy}${links.map(bizLinkCard).join('')}${links.length < (C.biz.max || 5) ? `<button type="button" class="mi-btn ghost block" data-act="tr-biz-link">${esc(T('tr_biz_link_more'))}</button>` : ''}`;
+    }
+    function bizFormModal() {
+        const f = C.bf; if (!f) return '';
+        const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-tr-biz-form" role="dialog" aria-modal="true">${inner}</form></div>`;
+        const errP = `<p class="mi-err" role="alert"${f.error ? '' : ' hidden'}>${esc(f.error)}</p>`;
+        if (f.step === 1) return shell(`<h2>${esc(T('tr_biz_form_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('tr_biz_form_p'))}</p><div class="mi-field"><label for="mi-tr-biz-code">${esc(T('tr_biz_code'))}</label><input id="mi-tr-biz-code" class="tr-bz-code" type="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="12" placeholder="ABCD-EFGH" value="${esc(f.code)}" required></div>${errP}<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('tr_cancel'))}</button><button type="submit" class="mi-btn"${f.busy ? ' disabled' : ''}>${esc(T('tr_biz_check'))}</button></div>`);
+        return shell(`<h2>${esc(T('tr_biz_consent_h', { biz: f.business }))}</h2><p class="mi-muted" style="margin:0">${esc(T('tr_biz_consent_p'))}</p><label class="tr-check tr-bz-chk"><input type="checkbox" id="mi-tr-biz-consent"${f.consent ? ' checked' : ''}> <span>${esc(T('tr_biz_consent_chk'))}</span></label>${errP}<div class="row"><button type="button" class="mi-btn ghost" data-act="tr-biz-code-back">${esc(T('tr_biz_back'))}</button><button type="submit" class="mi-btn"${f.busy || !f.consent ? ' disabled' : ''}>${esc(T('tr_biz_do'))}</button></div>`);
+    }
+    const setBiz = (out) => { C.biz = { links: out.links || [], max: out.max || 5 }; };
+    const putLink = (link) => { if (C.biz && link) C.biz.links = C.biz.links.map((x) => (x.id === link.id ? link : x)); };
+    async function bizSubmit() {
+        const f = C.bf; if (!f || f.busy) return;
+        if (offline()) { f.error = T('tr_biz_needs_signal'); H.render(); return; }
+        const body = { today: todayStr(), lang: H.lang() };
+        if (f.step === 1) {
+            const inp = document.getElementById('mi-tr-biz-code'); if (inp) f.code = inp.value;
+            if (!f.code.trim()) { f.error = T('tr_e_CODE_INVALID'); H.render(); return; }
+            f.busy = true; f.error = ''; H.render();
+            try { const out = await H.api('POST', '/training/biz/preview', { code: f.code.trim() }); f.business = out.business || ''; f.step = 2; f.consent = false; f.busy = false; H.render(); }
+            catch (e) { f.busy = false; if (bad(e, true)) return; f.error = err(e); H.render(); }
+            return;
+        }
+        if (!f.consent) { f.error = T('tr_e_CONSENT_NEEDED'); H.render(); return; }
+        f.busy = true; f.error = ''; H.render();
+        try {
+            const out = await H.api('POST', '/training/biz/link', { ...body, code: f.code.trim(), consent: true });
+            const name = f.business; setBiz(out); C.bf = null; S.modal = null; H.toast(T('tr_biz_linked', { biz: name })); H.reloadMe(); H.render();
+        } catch (e) { f.busy = false; if (bad(e, true)) return; f.error = err(e); if (e && e.code === 'CODE_INVALID') f.step = 1; H.render(); }
+    }
+    async function bizMark(linkId, itemId, action) {
+        const k = `${linkId}-${itemId}`; if (C.bizBusy[k]) return;
+        if (offline()) { H.toast(T('tr_biz_needs_signal')); return; }
+        C.bizBusy[k] = true; repaint();
+        try { const out = await H.api('POST', `/training/biz/${linkId}/items/${itemId}/${action}`, { today: todayStr(), lang: H.lang() }); putLink(out.link); }
+        catch (e) { bad(e); if (e && ['NOT_FOUND', 'TRN_NOT_FOUND', 'LINK_GONE', 'TRN_FORBIDDEN'].includes(e.code)) loadBiz(); }
+        delete C.bizBusy[k]; repaint();
+    }
+    // Abrir el material: una liga o un video ya trae su dirección (la liga se abre sola); un archivo del negocio pide su dirección corta. En los dos casos el servidor lo marca «En curso» si la persona puede empezar
+    async function bizMaterial(linkId, itemId, el) {
+        if (offline()) { H.toast(T('tr_biz_needs_signal')); return; }
+        const direct = el && el.tagName === 'A';
+        try {
+            const out = await H.api('POST', `/training/biz/${linkId}/items/${itemId}/material`, { today: todayStr(), lang: H.lang() });
+            putLink(out.link);
+            if (!direct && httpsUrl(out.url)) { const a = document.createElement('a'); a.href = out.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; document.body.appendChild(a); a.click(); a.remove(); }
+        } catch (e) { bad(e, direct); if (e && ['NOT_FOUND', 'TRN_NOT_FOUND', 'LINK_GONE'].includes(e.code)) loadBiz(); }
+        repaint();
+    }
+    async function bizUnlink() {
+        const m = S.modal; S.modal = null;
+        try { const out = await H.api('DELETE', `/training/biz/${m.id}?${bizQuery()}`); setBiz(out); H.toast(T('tr_biz_unlinked')); H.reloadMe(); }
+        catch (e) { bad(e); if (e && e.code === 'NOT_FOUND') loadBiz(); }
+        H.render();
+    }
     const topScreen = () => C.screen === 'mine' || C.screen === 'assigned' || C.screen === 'certs' || C.screen === 'files';
     function view() {
-        const body = { mine: mineView, avance: avanceView, plan: planDetail, act: actDetail, test: testView, result: resultView, assigned: assignedView, oplan: oplanView, form: formView, certs: certsView, cert: certView, sign: signView, mysig: mysigView, files: filesView, extform: extFormView }[C.screen] || mineView;
+        const body = { mine: mineView, avance: avanceView, plan: planDetail, act: actDetail, test: testView, result: resultView, assigned: assignedView, oplan: oplanView, form: formView, certs: certsView, cert: certView, sign: signView, mysig: mysigView, files: filesView, extform: extFormView, biz: bizView }[C.screen] || mineView;
         const fab = (C.screen === 'mine' || C.screen === 'assigned') && canMake() ? `<button type="button" class="tr-fab" data-act="tr-new">${ICON_PLUS}<span>${esc(T('tr_new'))}</span></button>` : '';
         return `<main class="mi-main tr">${topScreen() ? `<h1>${esc(C.screen === 'certs' ? T('tr_certs_title') : C.screen === 'files' ? T('tr_fl_title') : T('tr_title'))}</h1>` : ''}<div id="mi-tr-banners">${banners()}</div>${body()}${C.screen === 'mine' && me() && me().hasData ? dataCard(true) : ''}${fab}</main>`;
     }
@@ -1596,7 +1831,7 @@ window.MiTrain = function MiTrain(H) {
     function receiveCard() {
         const c = me(); if (!c || !c.visible || c.open) return '';
         const inv = Number(c.invites) || 0;
-        const text = inv ? T(inv === 1 ? 'tr_recv_inv' : 'tr_recv_inv_n', { n: inv }) : T('tr_recv_plans');
+        const text = inv ? T(inv === 1 ? 'tr_recv_inv' : 'tr_recv_inv_n', { n: inv }) : !c.active && !c.plans && Number(c.bizLinks) > 0 ? T('tr_recv_biz') : T('tr_recv_plans');
         return `<section class="mi-card tr-recv"><h2>${esc(T('tr_title'))}</h2><p class="mi-muted" style="margin:0">${esc(text)}</p><button type="button" class="mi-btn" data-act="tr-open">${esc(T('tr_recv_open'))}</button></section>`;
     }
 
@@ -1787,6 +2022,15 @@ window.MiTrain = function MiTrain(H) {
             case 'tr-cert-del-ask': S.modal = { type: 'tr-cdel' }; H.render(); break;
             case 'tr-cert-del-do': { S.modal = null; try { await H.api('DELETE', `/training/certificates/${C.certId}`); H.toast(T('tr_cert_deleted')); C.cert = null; C.certs = null; back(); H.reloadMe(); } catch (e) { bad(e); H.render(); } break; }
             case 'tr-seccert': await setSecCert(id, el.dataset.on === '1'); break;
+            case 'tr-biz': go('biz'); loadBiz(); break;
+            case 'tr-biz-link': C.bf = { code: '', step: 1, business: '', consent: false, busy: false, error: '' }; S.modal = { type: 'tr-biz-form' }; H.render(); break;
+            case 'tr-biz-code-back': if (C.bf) { C.bf.step = 1; C.bf.consent = false; C.bf.error = ''; H.render(); } break;
+            case 'tr-biz-unlink-ask': S.modal = { type: 'tr-biz-unlink', id }; H.render(); break;
+            case 'tr-biz-unlink-do': await bizUnlink(); break;
+            case 'tr-biz-start': await bizMark(Number(el.dataset.l), id, 'start'); break;
+            case 'tr-biz-done': await bizMark(Number(el.dataset.l), id, 'done'); break;
+            case 'tr-biz-undo': await bizMark(Number(el.dataset.l), id, 'undo'); break;
+            case 'tr-biz-mat': await bizMaterial(Number(el.dataset.l), id, el); break;
             case 'tr-download': await download(); break;
             case 'tr-data-ask': S.modal = { type: 'tr-data' }; H.render(); break;
             // ---- archivos (pieza 3) ----
@@ -1835,6 +2079,7 @@ window.MiTrain = function MiTrain(H) {
     function submit(form) {
         if (form.id === 'mi-tr-pform') savePform();
         else if (form.id === 'mi-tr-data-form') submitData();
+        else if (form.id === 'mi-tr-biz-form') bizSubmit();
         else if (form.id === 'mi-tr-fedit-form') editFileSave(form);
     }
     // Al escribir se guarda en el borrador sin repintar (así no se pierde el cursor)
@@ -1842,6 +2087,7 @@ window.MiTrain = function MiTrain(H) {
         const t = event.target; if (!t || !t.dataset) return false;
         const d = t.dataset;
         if (t.id === 'mi-tr-data-pin') { t.value = t.value.replace(/\D+/g, '').slice(0, 6); return true; }
+        if (t.id === 'mi-tr-biz-code' && C.bf) { C.bf.code = t.value; return true; }
         if (d.trs === 'q') { C.fset.q = t.value; const box = document.getElementById('mi-tr-fl-list'); if (box) box.innerHTML = fileListHtml(); return true; }
         if (d.trx !== undefined && C.xform) { if (['name', 'institution', 'issuedOn', 'validUntil'].includes(d.trx)) C.xform[d.trx] = t.value; return true; }
         if (t.id === 'mi-tr-fedit-name' && S.modal && S.modal.type === 'tr-fedit') { S.modal.name = t.value; return true; }
@@ -1869,6 +2115,7 @@ window.MiTrain = function MiTrain(H) {
     function change(event) {
         const t = event.target; if (!t || !t.dataset) return false;
         const d = t.dataset;
+        if (t.id === 'mi-tr-biz-consent' && C.bf) { C.bf.consent = !!t.checked; const sb = t.form && t.form.querySelector('button[type=submit]'); if (sb) sb.disabled = !t.checked; return true; }
         if (d.trfile) {
             const file = t.files && t.files[0]; if (!file) return true;
             const ext = String(file.name.split('.').pop() || '').toLowerCase();
@@ -1894,7 +2141,7 @@ window.MiTrain = function MiTrain(H) {
     }
     window.addEventListener('online', () => { if (S.token && S.view === 'training' && !C.form && C.screen !== 'test') { C.offlineShown = false; reload(); } });
     function afterMe() { if (visible() && !C.mine) loadCache(); }
-    function reset() { C.fl = null; C.flErr = ''; C.fset = { seg: 'all', area: 'all', q: '' }; C.up = null; C.ext = null; C.xform = null; C.certs = null; C.cert = null; C.sig = undefined; C.pad = null; C.sign = null; C.sigBusy = false; C.padError = ''; C.pdfBusy = false; C.screen = 'mine'; C.stack = []; C.mine = null; C.plans = null; C.toGrade = []; C.error = ''; C.form = null; C.pform = null; C.test = null; C.result = null; C.drafts = {}; C.grading = {}; C.seqM += 1; C.seqP += 1; C.markBusy = {}; C.offlineShown = false; }
+    function reset() { C.fl = null; C.flErr = ''; C.fset = { seg: 'all', area: 'all', q: '' }; C.up = null; C.ext = null; C.xform = null; C.certs = null; C.cert = null; C.sig = undefined; C.pad = null; C.sign = null; C.sigBusy = false; C.padError = ''; C.pdfBusy = false; C.screen = 'mine'; C.stack = []; C.mine = null; C.plans = null; C.toGrade = []; C.error = ''; C.form = null; C.pform = null; C.test = null; C.result = null; C.drafts = {}; C.grading = {}; C.seqM += 1; C.seqP += 1; C.markBusy = {}; C.offlineShown = false; C.biz = null; C.bf = null; C.bizBusy = {}; C.seqB += 1; }
     // Al CERRAR la sesión a propósito, lo último visto en este aparato se borra con ella
     function purgeLocal(key) { const k = key || phoneKey(); if (k) H.store.del(`trc.${k}`); }
     // El texto de un aviso de la campana (mi-app.js lo pide): nunca más que el nombre del plan y de quien lo manda
