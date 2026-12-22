@@ -265,7 +265,7 @@ div.cl-blk { cursor: default; }
 .cl-vd { margin: -.2rem 0 0; font-size: .8rem; line-height: 1.3; }
 /* Año: cada mes es un cuadro; su nombre (con el total de cosas) abre el mes y, en pantallas anchas, el número de cada día abre ese día */
 .cl-ym { position: relative; cursor: default; }
-.cl-ymh { display: flex; align-items: center; justify-content: space-between; gap: .3rem; min-width: 0; min-height: 1.4rem; padding: 0; border: 0; background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.cl-ymh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 .3rem; min-width: 0; min-height: 1.4rem; padding: 0; border: 0; background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
 .cl-ymh::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
 .cl-ymh:focus-visible { outline: none; }
 .cl-ymh:focus-visible::after { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
@@ -317,3 +317,8 @@ div.cl-blk { cursor: default; }
 .cl-row:focus-visible, .cl-more:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .cl-mk-hint { display: flex; align-items: center; gap: .45rem; margin-top: .4rem; }
 .cl-mk-demo { flex: 0 0 auto; width: .8rem; height: .8rem; border: 2px solid var(--mi-muted); border-radius: 50%; background: var(--mi-card); }
+/* Tema oscuro: el relleno del Año sube un escalón para que se note sobre el fondo oscuro */
+:root[data-theme="dark"] .cl-md.l1 { background: color-mix(in srgb, var(--mi-primary) 42%, transparent); }
+:root[data-theme="dark"] .cl-md.l2 { background: color-mix(in srgb, var(--mi-primary) 62%, transparent); }
+:root[data-theme="dark"] .cl-md.l3 { background: color-mix(in srgb, var(--mi-primary) 84%, transparent); }
+:root[data-theme="dark"] .cl-md.l4 { box-shadow: 0 0 0 1px var(--mi-card), 0 0 0 2px var(--mi-text); }

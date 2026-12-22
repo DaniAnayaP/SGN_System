@@ -611,6 +611,18 @@ const SEEDS = [
             en: ['You see at a glance which shelf each sensor is on and what its latest reading says.', 'Tap a refrigerator in the 3D and it opens; tap something else and it closes.', 'Glass-door ones already show open, with no tapping.', 'The 3D stays light: only the ones you tap, pick or ask to see are opened.', 'Sensors stuck to a rack or refrigerator show as a disc on its face.'],
         },
     },
+    {
+        key: 'umbral-calendario-profundo-2026-12-22', authorizedAt: '2026-12-22T19:00:00Z', liveAt: '2026-12-22T19:05:00Z', scopes: ['app2'],
+        title: { es: 'Calendario más profundo: toca algo para ver su detalle y mira tu año de un vistazo', en: 'A deeper Calendar: tap anything to see its details, and see your year at a glance' },
+        what: {
+            es: 'En el Calendario de Umbral, al tocar cualquier cosa (un evento, una nota, una fecha de otro servicio o algo que ya pasó) se abre su detalle: de qué servicio viene, el día y la hora exacta, su estado, su historia paso a paso y lo demás de ese día, con un botón para ir a ese servicio. Lo que ya pasó aparece como un aro en su hora dentro de Semana y Día. El Año cuenta las cosas de cada día, con más color cuantas más haya, y cada vista explica en una línea para qué sirve.',
+            en: 'In the Umbral Calendar, tapping anything (an event, a note, a date from another service or something that already happened) opens its details: which service it comes from, the day and exact time, its status, its story step by step and the rest of that day, with a button to go to that service. What already happened shows as a ring at its hour in Week and Day. Year counts the things on each day, with stronger color the more there are, and each view explains in one line what it is for.',
+        },
+        benefits: {
+            es: ['Sabes qué es cada cosa, de dónde viene y a qué hora pasó, sin salir del Calendario.', 'Ves en qué días del año tienes más cosas.', 'Desde el detalle vas directo al servicio que corresponde.'],
+            en: ['You know what each thing is, where it comes from and when it happened, without leaving the Calendar.', 'You see which days of the year are busiest.', 'From the details you go straight to the right service.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
