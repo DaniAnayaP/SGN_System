@@ -157,3 +157,14 @@
 @media (prefers-reduced-motion: reduce) { .cn-sw::after { transition: none; } }
 
 .cn-spchat .cn-top { position: sticky; top: var(--cn-bar, 5.2rem); z-index: 4; background: var(--mi-bg); padding-bottom: .4rem; }
+
+/* Lote 5 (llamadas «Próximamente») y «Agregar a mi Calendario» (resto del lote 2) */
+button.cn-soon { cursor: pointer; }
+.cn-add { display: flex; align-items: center; gap: .5rem .8rem; flex-wrap: wrap; }
+.cn-add .mi-btn { width: 100%; }
+.cn-added { display: inline-flex; align-items: center; gap: .35rem; color: var(--mi-ok, #1e7a46); font-weight: 800; font-size: .82rem; }
+.cn-added svg { width: 1rem; height: 1rem; }
+.cn-add-acts { display: inline-flex; gap: .9rem; margin-left: auto; font-size: .82rem; }
+.cn-add-acts .cn-link:disabled { opacity: .55; cursor: default; }
+.cn-row[data-act="conn-sp-call"] .cn-lockico { display: none; }
+.cn-row[data-act="conn-sp-call"] .cn-rt b { white-space: normal; }

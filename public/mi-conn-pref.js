@@ -382,6 +382,7 @@ window.MiConnPref = function MiConnPref(H, X) {
         return `<main class="mi-main cn cp-card" style="${accStyle(lk.color)}">${head}
             <section class="mi-card cp-hero"><span class="cp-biglogo">${X.logo(b)}</span><h2>${esc(lk.name || b.name || '')}</h2>${lk.nick ? `<small class="mi-muted">${esc(b.name || '')}</small>` : ''}${giro ? `<small class="mi-muted">${esc(giro)}</small>` : ''}${blocked ? `<span class="cn-kd">${esc(T('cp_blocked_tag'))}</span>` : ''}</section>
             ${blocked ? `<p class="cn-locked" role="note">${esc(T('cp_card_blocked'))}</p>` : `<button type="button" class="mi-btn block" data-act="conn-pf-card-chat" data-id="${Number(k.id)}">${esc(T('cp_card_chat'))}</button>`}
+            ${blocked ? '' : `<h2 class="cn-sec">${esc(T('cn_call_h'))}</h2><section class="mi-card">${X.callRows ? X.callRows(['voice']) : ''}</section>`}
             <h2 class="cn-sec">${esc(T('cp_linked_h'))}</h2>
             <section class="mi-card cp-infos">${infoRow(I.cal, T('cp_appts'), ap.count ? T(ap.count === 1 ? 'cp_appts_1' : 'cp_appts_n', { n: ap.count }) : T('cp_appts_none'), when ? T('cp_next', { when }) : '')}${infoRow(I.play, T('cp_videos'), vc ? T(vc === 1 ? 'cp_videos_1' : 'cp_videos_n', { n: vc }) : T('cp_videos_none'), (d.videos && d.videos.items && d.videos.items[0] && d.videos.items[0].title) || '')}</section>
             <h2 class="cn-sec">${esc(T('cp_shared_h', { name: b.shortName || b.name || '' }))}</h2>
