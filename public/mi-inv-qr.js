@@ -74,7 +74,7 @@ const PAY = ['cash', 'debit', 'credit', 'transfer', 'other'];
 const TOKEN_IN = /([a-f0-9]{32})/i;
 
 window.MiInvQr = function MiInvQr(deps) {
-    const { H, I, S, T, esc, entLabel, activeEntities, offline, err, bad, reloadData } = deps;
+    const { H, I, S, T, esc, entLabel, activeEntities, offline, err, bad, reloadData, portalBtn } = deps;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     // lo que se ve (solo en memoria de esta página): la hoja de pedir, la del directorio y la de proponer
     const Q = { form: null, dir: null, sug: null };
@@ -167,7 +167,7 @@ window.MiInvQr = function MiInvQr(deps) {
         if (d.busy) results = spin();
         else if (d.items) {
             results = d.items.length
-                ? `<ul class="inv-events">${d.items.map((it) => `<li><b>${esc(it.name)}</b>${it.kind === 'sgn' ? `<span>${esc(T('iqr_d_sgn'))}</span>` : `${winText(it) ? `<span>${esc(winText(it))}</span>` : ''}${it.url ? `<a class="mi-btn small ghost" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${esc(T('iqr_d_open'))}</a>` : ''}`}</li>`).join('')}</ul>`
+                ? `<ul class="inv-events">${d.items.map((it) => `<li><b>${esc(it.name)}</b>${it.kind === 'sgn' ? `<span>${esc(T('iqr_d_sgn'))}</span>` : `${winText(it) ? `<span>${esc(winText(it))}</span>` : ''}${it.url ? `<a class="mi-btn small ghost" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${esc(T('iqr_d_open'))}</a>` : ''}${it.url && portalBtn ? portalBtn(it.name) : ''}`}</li>`).join('')}</ul>`
                 : line(T('iqr_d_none'));
         }
         return shell(`<h2>${esc(T('iqr_d_title'))}</h2>${line(T('iqr_d_hint'))}<div class="mi-field"><label for="mi-inv-qr-q">${esc(T('iqr_d_q'))}</label><input id="mi-inv-qr-q" type="text" autocomplete="off" maxlength="80" value="${esc(d.q)}"></div>

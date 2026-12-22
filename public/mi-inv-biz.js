@@ -246,7 +246,7 @@ window.MiInvBiz = function MiInvBiz(X) {
         const exps = d.data.expenses; const hasEnt = X.activeEntities().length > 0;
         const more = exps.length < d.data.total ? `<button type="button" class="mi-btn small ghost" data-act="inv-biz-exp-more" ${d.moreBusy ? 'disabled' : ''}>${esc(T('biz_exp_more'))}</button>` : '';
         return `<main class="mi-main">${back}<h1>${esc(m.name)}</h1>${pills ? `<p class="biz-pills" style="margin:0">${pills}</p>` : ''}
-            ${howCard(m)}${winCard(m)}
+            ${howCard(m)}${winCard(m)}${X.portalBtn ? X.portalBtn(m.name) : ''}
             <section class="mi-card"><h2>${esc(T('biz_exp_title', { n: d.data.total }))}</h2>${exps.length ? exps.map(expRow).join('') + more : `<p class="mi-muted" style="margin:0">${esc(T('biz_exp_none'))}</p>`}
             ${hasEnt ? `<button type="button" class="mi-btn block fin-add" data-act="inv-biz-capture">${esc(T('biz_capture'))}</button>` : `<p class="mi-muted" style="margin:0">${esc(T('biz_capture_noent'))}</p>`}</section></main>`;
     }

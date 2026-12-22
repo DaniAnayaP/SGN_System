@@ -113,3 +113,22 @@
 /* «Facturas del equipo» (pieza 5, 2026-12-23): la tarjeta «Mi empresa y mi equipo» y sus recordatorios dentro de la app */
 #mi-inv-team .inv-wa-sub:first-of-type { margin-top: .2rem; padding-top: 0; border-top: 0; }
 .inv-team-nudge { display: grid; gap: .4rem; margin-bottom: .55rem; padding: .6rem .7rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-soft); }
+
+/* «Portales guiados» (pieza 7): la hoja de la guía de un portal */
+.ipo-sheet { gap: .7rem; }
+.ipo-warn { padding: .6rem .75rem; border-radius: 12px; background: var(--mi-soft); border: 1px solid var(--mi-line); font-size: .9rem; overflow-wrap: anywhere; }
+.ipo-stale { color: var(--mi-danger, #b42318); font-weight: 700; }
+.ipo-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--mi-line); }
+.ipo-body { display: grid; gap: .1rem; min-width: 0; }
+.ipo-body span { color: var(--mi-muted); font-size: .8rem; font-weight: 700; }
+.ipo-body b { overflow-wrap: anywhere; }
+.ipo-row .mi-btn { flex: 0 0 auto; min-height: 2.75rem; }
+.ipo-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.ipo-step { display: flex; align-items: flex-start; gap: .65rem; width: 100%; min-height: 2.75rem; padding: .55rem .7rem; text-align: left; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-card); color: inherit; font: inherit; cursor: pointer; }
+.ipo-step[aria-checked="true"] { background: var(--mi-soft); }
+.ipo-step[aria-checked="true"] .ipo-txt b { text-decoration: line-through; opacity: .75; }
+.ipo-box { flex: 0 0 auto; width: 1.4rem; height: 1.4rem; border-radius: 6px; border: 2px solid var(--mi-primary); display: inline-grid; place-items: center; font-weight: 800; }
+.ipo-txt { display: grid; gap: .15rem; min-width: 0; }
+.ipo-txt b { overflow-wrap: anywhere; font-weight: 600; }
+.ipo-txt small { color: var(--mi-muted); overflow-wrap: anywhere; }
+.ipo-acts { display: grid; gap: .5rem; }
