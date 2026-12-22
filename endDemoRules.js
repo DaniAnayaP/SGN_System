@@ -54,6 +54,8 @@ const ALLOW = [
     rule(['POST'], `/training/items/${ID}/(?:start|done|undo|submit|test/start)`, 'avanzar en una actividad propia'),
     rule(['POST'], `/training/attempts/${ID}/(?:answer|finish)`, 'contestar una prueba'),
     rule(['POST'], `/training/assigns/${ID}/main`, 'marcar su objetivo principal'),
+    // Conecta (2026-12-21): la demo solo puede dar «Enterado» al comunicado de mentiras (vive en la memoria, endConnectDemo.js); escribir mensajes y cambiar el aviso de una conversación siguen bloqueados
+    rule(['POST'], `/connect/announcements/${ID}/enterado`, 'dar «Enterado» al comunicado de la demo'),
 ];
 
 const READ = new Set(['GET', 'HEAD']);

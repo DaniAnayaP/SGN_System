@@ -5,18 +5,20 @@
 //
 //   · Ver la pantalla = tener cualquier hoja de «Conecta» (saas-connect) en el árbol de Equipo SaaS; el administrador principal siempre. Cada acción pide SU hoja (el servidor la revisa aunque la pantalla ya la enseñe bloqueada).
 //     Ninguna ruta de un negocio ni de administración de compañía llega aquí (requireAdmin = solo el lado SaaS).
-//   · Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0 abrir o cerrar «Conecta». Lo nuevo va al final. NACE CERRADO: cerrado, el servicio sale «Próximamente» en Servicios de la App 2.
+//   · Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0 abrir o cerrar «Conecta»; tabla::a1 definir el TOPE de comunicados por mes y por negocio (pieza 2; sin cifra por omisión: no se inventó ninguna). Lo nuevo va al final. NACE CERRADO: cerrado, el servicio sale «Próximamente» en Servicios de la App 2.
 //   · ABRIR exige la llave de cifrado (CONNECT_ENC_KEY) buena en el servidor: sin ella no se abre (409) para no dejar a la gente con un servicio que contesta error. Cerrar siempre se puede.
 //   · Lo único que el equipo ve es un AGREGADO ANÓNIMO por mes (cuántas conversaciones empezaron y cuántos mensajes se mandaron); jamás qué persona, qué negocio ni qué texto.
 //   · Toda acción queda en el historial de su tabla (conecta-mi-cartera).
 // ---------------------------------------------------------------------------
+const cn = require('./endConnect');
 const ITEM = 'saas-connect';
 const TABLE_KEY = 'conecta-mi-cartera';
-const LEAVES = { toggle: 'tabla::a0' };
+const LEAVES = { toggle: 'tabla::a0', cap: 'tabla::a1' };
 const MESSAGES = {
     ENABLED: 'Elige si «Conecta» queda abierto o cerrado.', FORBIDDEN: 'No tienes permiso para hacer esto.',
     CONN_KEY_MISSING: 'No se puede abrir: falta la llave de cifrado (CONNECT_ENC_KEY). Ponla en el servidor y vuelve a intentar.',
     CONN_KEY_BAD: 'No se puede abrir: la llave de cifrado (CONNECT_ENC_KEY) no sirve. Debe ser de 32 bytes en base64.',
+    CAP: 'El tope debe ser un número entero de 1 a 1000, o vacío para dejarlo sin tope.',
 };
 
 module.exports = function registerEndConnectAdmin(app, deps) {
@@ -30,7 +32,7 @@ module.exports = function registerEndConnectAdmin(app, deps) {
     const noStore = (res) => res.set('Cache-Control', 'no-store');
     const keyCode = () => (cx.cryptoState() === 'bad' ? 'CONN_KEY_BAD' : 'CONN_KEY_MISSING');
     // Solo conteos: ni una persona, ni un negocio, ni un texto
-    const full = (req) => { const agg = cx.aggregate(); return { enabled: cx.isEnabled(), keyReady: cx.cryptoReady(), keyState: cx.cryptoState(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), total: agg.total, months: agg.months }; };
+    const full = (req) => { const agg = cx.aggregate(); return { enabled: cx.isEnabled(), annCap: cx.annCap(), keyReady: cx.cryptoReady(), keyState: cx.cryptoState(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), total: agg.total, months: agg.months }; };
 
     app.get('/api/admin/connect', requireAuth, requireAdmin, (req, res) => {
         if (!hasScreen(req)) return noScreen(res);
@@ -49,6 +51,18 @@ module.exports = function registerEndConnectAdmin(app, deps) {
         if (before !== after) logSaasChange(req, TABLE_KEY, 'mi-connect-switch', 'Conecta', 'main.connectFieldSwitch', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
         noStore(res);
         return res.json({ enabled: after });
+    });
+    // El tope de comunicados por mes y por negocio (pieza 2): { cap: número | null } (null = sin tope). Queda en el historial de la tabla. Sin cifra por omisión.
+    app.put('/api/admin/connect/ann-cap', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, 'cap')) return noLeaf(res);
+        const read = cn.readCap((req.body || {}).cap);
+        if (read.code) return fail(res, 'CAP');
+        const before = cx.annCap();
+        const after = before === read.cap ? before : cx.setAnnCap(read.cap);
+        if (before !== after) logSaasChange(req, TABLE_KEY, 'mi-connect-ann-cap', 'Conecta', 'main.connectFieldAnnCap', before ? String(before) : 'Sin tope', after ? String(after) : 'Sin tope', 'update');
+        noStore(res);
+        return res.json({ annCap: after });
     });
     // Un error en estas rutas nunca enseña detalles
     app.use('/api/admin/connect', (err, req, res, next) => { // eslint-disable-line no-unused-vars

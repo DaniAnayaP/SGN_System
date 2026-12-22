@@ -230,6 +230,10 @@ const TABLES = {
     // Mi cartera · Conecta (2026-12-19, pieza 1): las conversaciones persona ↔ negocio y sus mensajes (cifrados) son capturas de las PERSONAS: se van con ellas. El interruptor global vive en system_state (KEEP).
     ec_conn_threads: { action: WIPE, group: 'captures' },
     ec_conn_messages: { action: WIPE, group: 'captures' },
+    // Mi cartera · Conecta (2026-12-21, piezas 2 y 3): los comunicados de los negocios (cifrados), quién los recibió y dio «Enterado», y cuánto dice el aviso del celular de cada conversación: capturas de las PERSONAS y de los negocios, se van con ellos. El tope mensual de comunicados vive en system_state (KEEP).
+    ec_conn_announcements: { action: WIPE, group: 'captures' },
+    ec_conn_ann_recipients: { action: WIPE, group: 'captures' },
+    ec_conn_prefs: { action: WIPE, group: 'captures' },
     // Mi cartera · Calendario (2026-12-18): los eventos propios de las PERSONAS se van con ellas (lo que el Calendario junta de otros servicios no se guarda aquí).
     ec_cal_events: { action: WIPE, group: 'captures' },
     // Mi cartera · Capacitación (2026-12-21): los planes, las capacitaciones, a quién se le dio cada plan, el avance de cada persona y los bloqueos son de las PERSONAS: se van con ellas.

@@ -7798,7 +7798,8 @@
             {
               "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
               "submenu": [
-                { "id": "colMsgReplyAuth", "labelKey": "main.colMsgReplyAuth", "permissionOnly": true }
+                { "id": "colMsgReplyAuth", "labelKey": "main.colMsgReplyAuth", "permissionOnly": true },
+                { "id": "colMsgAnnounceAuth", "labelKey": "main.colMsgAnnounceAuth", "permissionOnly": true }
               ]
             }
           ]

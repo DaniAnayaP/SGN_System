@@ -1,4 +1,4 @@
-/* «Mi cartera de servicios» · Conecta, pieza 1 (Daniel, 2026-12-19): bandeja y conversación con el negocio. Usa las variables --mi-* de mi-app.css (claro y oscuro); el color de cada negocio llega en --c y --k (ya validados como #RRGGBB en mi-conn.js). */
+/* «Mi cartera de servicios» · Conecta, piezas 1 a 3 (Daniel, 2026-12-19 y 2026-12-21): bandeja, comunicados con «Enterado», conversación con el negocio y avisos del teléfono por conversación. Usa las variables --mi-* de mi-app.css (claro y oscuro); el color de cada negocio llega en --c y --k (ya validados como #RRGGBB en mi-conn.js). */
 .cn { display: grid; gap: .8rem; align-content: start; }
 .cn h1 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; min-width: 0; }
 .cn-top { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
@@ -43,3 +43,39 @@
 .cn-nav .mi-tab { min-width: 0; }
 .cn-nav .mi-tab span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
 .mi-modal .cn-list { max-height: 50vh; overflow: auto; padding: 0; }
+
+/* pieza 2 · filtros de la bandeja y comunicados fijados */
+.cn-chips { display: flex; gap: .45rem; flex-wrap: wrap; }
+.cn-chip { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.4rem; padding: .3rem .85rem; border: 1px solid var(--mi-line); border-radius: 999px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-weight: 700; font-size: .88rem; cursor: pointer; }
+.cn-chip.on { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
+.cn-chip:focus-visible, .cn-annopen:focus-visible, .cn-annstrip:focus-visible, .cn-level:focus-visible, .cn-okpill:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.cn-only { font-size: .82rem; color: var(--mi-muted); }
+.cn-sec { margin: .2rem 0 -.3rem; font-size: .76rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--mi-muted); }
+.cn-ann { display: flex; align-items: center; gap: .5rem; padding: 0; border-bottom: 1px solid var(--mi-line); }
+.cn-ann:last-child { border-bottom: 0; }
+.cn-ann.pinned { background: var(--mi-soft); border-radius: 12px; }
+.cn-annopen { display: flex; align-items: center; gap: .7rem; flex: 1 1 auto; min-width: 0; padding: .65rem .5rem; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cn-annt { color: var(--mi-text); font-weight: 600; }
+.cn-ann.done .cn-annt { font-weight: 400; color: var(--mi-muted); }
+.cn-tagline { display: inline-flex; align-items: center; gap: .3rem; min-width: 0; }
+.cn-megaico, .cn-check { display: inline-grid; place-items: center; flex: 0 0 auto; }
+.cn-megaico svg, .cn-check svg { width: .95rem; height: .95rem; }
+.cn-check { color: var(--mi-ok, var(--mi-primary)); }
+.cn-okpill { flex: 0 0 auto; min-height: 2.4rem; padding: .3rem .85rem; margin-right: .5rem; }
+.cn-anncard { display: grid; gap: .5rem; }
+.cn-annhead { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; font-size: .8rem; font-weight: 700; color: var(--mi-muted); }
+.cn-annh { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.cn-annbody { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.cn-okmark { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: 0; padding: .65rem; border-radius: 12px; background: var(--mi-soft); font-weight: 800; }
+.cn-locked { padding: .7rem .9rem; border: 1px dashed var(--mi-line); border-radius: 18px; text-align: center; color: var(--mi-muted); font-size: .88rem; }
+.cn-annstrip { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .5rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-soft); color: inherit; font: inherit; font-size: .86rem; font-weight: 700; text-align: left; cursor: pointer; }
+.cn-annstrip > span:nth-child(2) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-annstrip.pend { border-color: var(--mi-primary); }
+/* pieza 3 · avisos de esta conversación */
+.cn-bellbtn svg { width: 1.3rem; height: 1.3rem; }
+.cn-levels { display: grid; gap: .5rem; }
+.cn-level { display: flex; align-items: center; gap: .7rem; width: 100%; padding: .65rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-card); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cn-level.on { border-color: var(--mi-primary); box-shadow: 0 0 0 2px var(--mi-primary) inset; }
+.cn-level small { white-space: normal; }
+.cn-radio { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; border-radius: 50%; border: 2px solid var(--mi-muted); display: inline-block; }
+.cn-level.on .cn-radio { border-color: var(--mi-primary); background: radial-gradient(circle, var(--mi-primary) 45%, transparent 50%); }

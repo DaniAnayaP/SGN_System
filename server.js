@@ -5086,7 +5086,7 @@ const notesAdmin = require('./endNotesAdmin')(app, { requireAuth, requireAdmin, 
 // --- Mi cartera · CONECTA (Daniel, 2026-12-19), pieza 1: la conversación entre una persona (App 2) y un negocio donde ya es cliente. NACE APAGADO. La pantalla del equipo de SGN (el interruptor y totales anónimos por mes) vive en endConnectAdmin.js (una pantalla
 // en el grupo UMBRAL: saas-connect, a0 abrir o cerrar Conecta); la parte de la persona (/api/public/mi/connect) en endConnectRoutes.js, que registra endPersonsRoutes.js; «Mensajes de clientes» del negocio (Mis clientes, con su hoja en el árbol) en endConnectBusinessRoutes.js.
 const connectAdmin = require('./endConnectAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endConnect: require('./db').endConnect });
-require('./endConnectBusinessRoutes')(app, { requireAuth, rateLimit, endConnect: require('./db').endConnect, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys });
+require('./endConnectBusinessRoutes')(app, { requireAuth, rateLimit, endConnect: require('./db').endConnect, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, logTableChange, changedByLabel });
 // --- Mi cartera · Finanzas personales, pantalla PROPIA del equipo de SGN (Daniel, 2026-12-13): el interruptor global (antes dentro de Textos legales) y los totales anónimos por mes viven en endFinanceAdmin.js; la parte de la persona
 // (/api/public/mi/finance) en endFinanceRoutes.js, que registra endPersonsRoutes.js.
 const financeAdmin = require('./endFinanceAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endFinance: require('./db').endFinance, impactDb });

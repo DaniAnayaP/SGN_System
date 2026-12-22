@@ -375,6 +375,15 @@
                 </div>
                 <button type="button" class="btn btn-secondary" id="lr-switch-btn" data-help-key="connect_switch_btn" disabled></button>
             </div>
+            <div class="lg-fin" id="lr-cap" data-help-key="connect_cap">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.connectCapTitle">Announcements per month</strong>
+                    <span class="lg-fin-state" id="lr-cap-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.connectCapText">How many announcements each business can send per month.</p>
+                    <p class="admin-hint" id="lr-cap-locked" data-i18n="admin.connectCapLocked" hidden>You do not have the “Set the announcement limit” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="lr-cap-btn" data-help-key="connect_cap_btn" data-i18n="admin.connectCapBtn" disabled>Change limit</button>
+            </div>
             <div id="lr-key" class="admin-error" role="alert" data-help-key="connect_key" hidden></div>
             <div id="lr-error" class="admin-error" role="alert" hidden></div>
             <p class="admin-hint" id="lr-totals" data-help-key="connect_totals" role="status"></p>
@@ -399,6 +408,7 @@
                             <th data-group="menu.classSaasPeriodo" data-fill-type="auto" data-i18n="main.colConnectMonth" data-col="month">Month</th>
                             <th data-group="menu.classSaasUso" data-fill-type="auto" data-i18n="main.colConnectThreads" data-col="threads">New conversations</th>
                             <th data-group="menu.classSaasUso" data-fill-type="auto" data-i18n="main.colConnectMessages" data-col="messages">Messages</th>
+                            <th data-group="menu.classSaasUso" data-fill-type="auto" data-i18n="main.colConnectAnnouncements" data-col="announcements">Announcements</th>
                             <th data-i18n="main.colActions" data-col="actions">Actions</th>
                         </tr>
                     </thead>

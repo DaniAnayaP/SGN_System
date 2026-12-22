@@ -57,4 +57,45 @@ const preview = (text) => { const one = String(text).replace(/\s+/g, ' ').trim()
 // El nombre de pila de quien contesta por el negocio (la persona no ve el apellido ni el usuario)
 const firstName = (raw) => Array.from(String(raw == null ? '' : raw).trim().split(/\s+/)[0] || '').slice(0, SENDER_MAX).join('');
 
-module.exports = { TEXT_MAX, PREVIEW_MAX, PAGE_SIZE, PER_DAY_MAX, KEY_MAX, SENDER_MAX, SIDES, readMessage, cleanText, looksLikeCard, preview, firstName };
+// ---------------------------------------------------------------------------
+// PIEZA 2 · COMUNICADOS CON «ENTERADO» (Daniel, 2026-12-19, decisión 10 de la maqueta «Conecta en Umbral»): el negocio manda el MISMO aviso a todos sus clientes ligados. NO se contesta dentro del comunicado: la persona da «Enterado» o
+// se va a su chat con el negocio. El negocio solo ve CUÁNTOS dieron «Enterado» (nunca quién). Tope de comunicados por mes y por negocio: lo define el equipo de SGN en Web › UMBRAL › Conecta; SIN cifra por omisión (no se inventó ninguna).
+// ---------------------------------------------------------------------------
+const ANN_TITLE_MAX = 80;       // letras del título de un comunicado
+const ANN_TEXT_MAX = 1000;      // letras del texto (el mismo tope que un mensaje)
+const ANN_LIST_MAX = 100;       // comunicados que se devuelven por pantalla
+const ANN_CAP_MAX = 1000;       // lo más alto que puede ponerse el tope mensual (para que un dedazo no deje un número absurdo)
+const oneLine = (raw) => cleanText(raw).replace(/\s*\n+\s*/g, ' ').trim();
+// { title, text, key } o { code }: TITLE (vacío), EMPTY (sin texto), TITLE_LONG, TOO_LONG (más de 1000 letras), CARD (parece un número de tarjeta)
+function readAnnouncement(body) {
+    const b = body && typeof body === 'object' ? body : {};
+    const title = typeof b.title === 'string' ? oneLine(b.title) : '';
+    if (!title) return { code: 'TITLE' };
+    if (chars(title) > ANN_TITLE_MAX) return { code: 'TITLE_LONG' };
+    const text = typeof b.text === 'string' ? cleanText(b.text) : '';
+    if (!text) return { code: 'EMPTY' };
+    if (chars(text) > ANN_TEXT_MAX) return { code: 'TOO_LONG' };
+    if (looksLikeCard(title) || looksLikeCard(text)) return { code: 'CARD' };
+    const key = typeof b.key === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(b.key) ? b.key : '';
+    return { title, text, key };
+}
+// El tope mensual: '' o null = sin tope; un entero de 1 a ANN_CAP_MAX. → { cap: número | null } o { code: 'CAP' }
+function readCap(raw) {
+    if (raw === null || raw === undefined || raw === '') return { cap: null };
+    const n = typeof raw === 'number' ? raw : (typeof raw === 'string' && /^\d{1,5}$/.test(raw.trim()) ? Number(raw.trim()) : NaN);
+    return Number.isInteger(n) && n >= 1 && n <= ANN_CAP_MAX ? { cap: n } : { code: 'CAP' };
+}
+
+// ---------------------------------------------------------------------------
+// PIEZA 3 · AVISOS DE MENSAJES AL CELULAR (decisión 6): cuánto dice el aviso de la pantalla de bloqueo, POR CONVERSACIÓN. 'name' = «con el nombre» («Clínica Sonrisa Norte te escribió»; de fábrica en Conecta) · 'full' = «completo» (el nombre y
+// las primeras palabras del mensaje) · 'one' = «solo un aviso» («Tienes un aviso nuevo», como el resto de Umbral). Un aviso de Conecta NUNCA lleva montos ni datos de dinero (un mensaje con número de tarjeta ni siquiera se guarda).
+// ---------------------------------------------------------------------------
+const NOTIFY_LEVELS = ['name', 'full', 'one'];
+const NOTIFY_DEFAULT = 'name';
+const PUSH_FULL_MAX = 90;       // letras del mensaje que salen en el aviso «completo»
+const readLevel = (body) => { const v = body && typeof body === 'object' ? body.level : undefined; return typeof v === 'string' && NOTIFY_LEVELS.includes(v) ? { level: v } : { code: 'LEVEL' }; };
+
+module.exports = {
+    TEXT_MAX, PREVIEW_MAX, PAGE_SIZE, PER_DAY_MAX, KEY_MAX, SENDER_MAX, SIDES, readMessage, cleanText, looksLikeCard, preview, firstName,
+    ANN_TITLE_MAX, ANN_TEXT_MAX, ANN_LIST_MAX, ANN_CAP_MAX, readAnnouncement, readCap, NOTIFY_LEVELS, NOTIFY_DEFAULT, PUSH_FULL_MAX, readLevel,
+};
