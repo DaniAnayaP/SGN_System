@@ -130,7 +130,12 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     addColumn('ec_inv_expenses', 'reimb_status', "TEXT NOT NULL DEFAULT ''");
     addColumn('ec_inv_expenses', 'reimb_cents', 'INTEGER NOT NULL DEFAULT 0');
     addColumn('ec_inv_expenses', 'reimb_on', "TEXT NOT NULL DEFAULT ''");
+    // GASTO RÁPIDO (2026-12-22): incomplete = 1 es la marca «Por completar» (se guardó con solo el total y el lugar); auto_fields = cuáles datos se pusieron solos (códigos: entity, category, pay; sin datos de la persona).
+    // Mientras esté la marca no se puede pedir ni facturar. Los gastos de antes quedan sin marca.
+    addColumn('ec_inv_expenses', 'incomplete', 'INTEGER NOT NULL DEFAULT 0');
+    addColumn('ec_inv_expenses', 'auto_fields', "TEXT NOT NULL DEFAULT ''");
     db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_ec_inv_expenses_incomplete ON ec_inv_expenses(person_id) WHERE incomplete = 1;
         CREATE INDEX IF NOT EXISTS idx_ec_inv_expenses_project ON ec_inv_expenses(person_id, project_id) WHERE project_id IS NOT NULL;
         CREATE INDEX IF NOT EXISTS idx_ec_inv_expenses_trip ON ec_inv_expenses(trip_id) WHERE trip_id IS NOT NULL;
     `);
@@ -249,6 +254,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         hasXml: !!r.has_xml, hasPdf: !!r.has_pdf, createdAt: r.created_at, updatedAt: r.updated_at || '', viatic: !!r.viatic, cardLast4: r.card_last4 || '', ruleVia: r.rule_via || '',
         scope: r.scope || 'personal', projectId: r.project_id || null, projectName: r.project_id ? unseal('ec_inv_projects', 'name', r.project_id, r.project_name || '') : '', tripId: r.trip_id || null, tripName: r.trip_id ? unseal('ec_inv_trips', 'name', r.trip_id, r.trip_name || '') : '',
         payKind: r.pay_kind || 'own', reimbStatus: r.reimb_status || '', reimbCents: r.reimb_cents || 0, reimbOn: r.reimb_on || '',
+        incomplete: !!r.incomplete, autoFields: r.auto_fields ? String(r.auto_fields).split(',').filter(Boolean) : [],
     } : null);
     function safeJson(text) { try { return JSON.parse(text); } catch { return null; } }
     const SELECT_EXPENSE = `SELECT e.*, (SELECT COUNT(*) FROM ec_inv_files f WHERE f.expense_id = e.id AND f.kind = 'xml') AS has_xml, (SELECT COUNT(*) FROM ec_inv_files f WHERE f.expense_id = e.id AND f.kind = 'pdf') AS has_pdf,
@@ -292,12 +298,65 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
             if (linkBad) return { error: linkBad };
             const pick = pickEntityFor(personId, { viatic, cardLast4: card, category: f.category, projectId });
             const via = pick && pick.entityId === entity.id ? pick.via : '';
-            const id = db.prepare(`INSERT INTO ec_inv_expenses (person_id, uid, entity_id, merchant, merchant_key, folio, folio_key, amount_cents, category, pay_method, purchased_on, deadline_on, note, viatic, card_last4, rule_via, created_at, scope, project_id, trip_id, pay_kind, reimb_status)
-                VALUES (?, ?, ?, '', ?, '', ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(pid(personId), f.uid, entity.id, blind(personId, 'merchant', iv.merchantKey(f.merchant)), blind(personId, 'folio', iv.folioKey(f.folio)), f.amountCents, f.category, f.payMethod, f.purchasedOn, deadline, viatic ? 1 : 0, card, via, nowIso(), scope, projectId, tripId, payKind, payKind === 'reimburse' ? 'pending' : '').lastInsertRowid;
+            const id = db.prepare(`INSERT INTO ec_inv_expenses (person_id, uid, entity_id, merchant, merchant_key, folio, folio_key, amount_cents, category, pay_method, purchased_on, deadline_on, note, viatic, card_last4, rule_via, created_at, scope, project_id, trip_id, pay_kind, reimb_status, incomplete, auto_fields)
+                VALUES (?, ?, ?, '', ?, '', ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(pid(personId), f.uid, entity.id, blind(personId, 'merchant', iv.merchantKey(f.merchant)), blind(personId, 'folio', iv.folioKey(f.folio)), f.amountCents, f.category, f.payMethod, f.purchasedOn, deadline, viatic ? 1 : 0, card, via, nowIso(), scope, projectId, tripId, payKind, payKind === 'reimburse' ? 'pending' : '', f.incomplete ? 1 : 0, f.incomplete && Array.isArray(f.autoFields) ? f.autoFields.join(',') : '').lastInsertRowid;
             db.prepare('UPDATE ec_inv_expenses SET merchant = ?, folio = ?, note = ? WHERE id = ?').run(seal(X, 'merchant', id, f.merchant), seal(X, 'folio', id, f.folio || ''), seal(X, 'note', id, f.note || ''), id);
-            addEvent(personId, id, 'created', via);
+            addEvent(personId, id, f.incomplete ? 'quick_created' : 'created', via);
             return { expense: getExpense(personId, id) };
         })();
+    }
+    // GASTO RÁPIDO (2026-12-22): lo que se pone solo cuando la persona guarda solo el total y el lugar. El servidor decide (la pantalla solo ayuda):
+    //   categoría → la última que la persona CONFIRMÓ en ese mismo lugar; si es un lugar nuevo, «Otros». Forma de pago → la última que confirmó; si no hay, efectivo.
+    //   razón social → la de una regla de categoría o la predeterminada (si es de las que sirven para gastos personales); si no, «Mi RFC»; si no, la última que confirmó; si no, la primera activa.
+    // «Confirmó» = no estaba marcada como «se puso sola»: así un dato puesto solo no se repite a sí mismo sin que nadie lo haya revisado. Un gasto «Personal» no puede llevar un RFC de negocio ni de empresa donde trabaja (por eso se saltan).
+    const personalEnt = (e) => !!e && !e.archived && e.scope !== 'work' && e.scope !== 'business';
+    const NOT_AUTO = (code) => `NOT (incomplete = 1 AND instr(auto_fields, '${code}') > 0)`;
+    function quickPlan(personId, q) {
+        const ents = listEntities(personId).filter(personalEnt);
+        if (!ents.length) return { error: 'ENTITY' };
+        const auto = [];
+        const mkey = blind(personId, 'merchant', iv.merchantKey(q.merchant));
+        let category = q.category;
+        if (!category) {
+            const r = db.prepare(`SELECT category FROM ec_inv_expenses WHERE person_id = ? AND merchant_key = ? AND ${NOT_AUTO('category')} ORDER BY id DESC LIMIT 1`).get(pid(personId), mkey);
+            category = r && iv.CATEGORIES.includes(r.category) ? r.category : 'other'; auto.push('category');
+        }
+        let payMethod = q.payMethod;
+        if (!payMethod) {
+            const r = db.prepare(`SELECT pay_method FROM ec_inv_expenses WHERE person_id = ? AND ${NOT_AUTO('pay')} ORDER BY id DESC LIMIT 1`).get(pid(personId));
+            payMethod = r && iv.PAY_METHODS.includes(r.pay_method) ? r.pay_method : 'cash'; auto.push('pay');
+        }
+        let entityId = q.entityId;
+        if (!entityId) {
+            const rule = pickEntityFor(personId, { viatic: false, cardLast4: '', category, projectId: 0 });
+            const byRule = rule && rule.entityId && ents.find((e) => e.id === rule.entityId);
+            const self = ents.find((e) => e.isSelf);
+            const last = db.prepare(`SELECT entity_id FROM ec_inv_expenses WHERE person_id = ? AND ${NOT_AUTO('entity')} ORDER BY id DESC LIMIT 1`).get(pid(personId));
+            const byLast = last && ents.find((e) => e.id === last.entity_id);
+            entityId = (byRule || self || byLast || ents[0]).id; auto.push('entity');
+        }
+        return { entityId, category, payMethod, auto };
+    }
+    function createQuickExpense(personId, q, nowMs = Date.now()) {
+        return db.transaction(() => {
+            const existing = findByUid(personId, q.uid);
+            if (existing) return { expense: existing, already: true }; // el mismo id de captura: no se duplica (cola sin internet)
+            const plan = quickPlan(personId, q);
+            if (plan.error) return plan;
+            return createExpense(personId, { uid: q.uid, entityId: plan.entityId, merchant: q.merchant, folio: '', amountCents: q.amountCents, category: plan.category, payMethod: plan.payMethod, viatic: false, cardLast4: '', scope: 'personal', projectId: null, tripId: null,
+                purchasedOn: q.purchasedOn || todayOf(personId, nowMs), note: '', incomplete: true, autoFields: plan.auto }, nowMs);
+        })();
+    }
+    // Los últimos lugares donde compró (sin repetir, el más reciente primero) para los botones del gasto rápido. Solo el nombre del lugar y su categoría.
+    function recentPlaces(personId, limit = 6) {
+        const seen = new Set(); const out = [];
+        for (const r of db.prepare('SELECT id, merchant, merchant_key, category FROM ec_inv_expenses WHERE person_id = ? ORDER BY id DESC LIMIT 120').all(pid(personId))) {
+            if (seen.has(r.merchant_key)) continue;
+            seen.add(r.merchant_key);
+            out.push({ merchant: unseal(X, 'merchant', r.id, r.merchant), category: r.category });
+            if (out.length >= limit) break;
+        }
+        return out;
     }
     // Qué se puede cambiar: con la factura ya archivada solo la nota, la categoría, la forma de pago y la fecha límite; la razón social queda FIJA desde «Pedida»
     function updateExpense(personId, id, f) {
@@ -343,11 +402,13 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
             }
             if (f.deadlineOn ? !iv.deadlineOk(deadline, next.purchasedOn) : (!iv.isNoLimit(deadline) && !iv.deadlineOk(deadline, next.purchasedOn))) return { error: 'DEADLINE' };
             if (deadline !== cur.deadlineOn) changed.push('deadlineOn');
+            const clear = f.complete === true && cur.incomplete; // la persona revisó lo que se puso solo: se quita «Por completar»
             const ruleVia = changed.includes('entityId') ? '' : cur.ruleVia; // si la persona cambió la razón social, ya no la eligió una regla
-            db.prepare(`UPDATE ec_inv_expenses SET entity_id = ?, merchant = ?, merchant_key = ?, folio = ?, folio_key = ?, amount_cents = ?, category = ?, pay_method = ?, purchased_on = ?, deadline_on = ?, note = ?, viatic = ?, card_last4 = ?, rule_via = ?, scope = ?, project_id = ?, trip_id = ?, pay_kind = ?, reimb_status = ?, reimb_cents = ?, reimb_on = ?, updated_at = ?
+            db.prepare(`UPDATE ec_inv_expenses SET entity_id = ?, merchant = ?, merchant_key = ?, folio = ?, folio_key = ?, amount_cents = ?, category = ?, pay_method = ?, purchased_on = ?, deadline_on = ?, note = ?, viatic = ?, card_last4 = ?, rule_via = ?, scope = ?, project_id = ?, trip_id = ?, pay_kind = ?, reimb_status = ?, reimb_cents = ?, reimb_on = ?, incomplete = ?, auto_fields = ?, updated_at = ?
                 WHERE person_id = ? AND id = ?`).run(next.entityId, seal(X, 'merchant', cur.id, next.merchant), blind(personId, 'merchant', iv.merchantKey(next.merchant)), seal(X, 'folio', cur.id, next.folio || ''), blind(personId, 'folio', iv.folioKey(next.folio)), next.amountCents, next.category, next.payMethod, next.purchasedOn, deadline,
-                seal(X, 'note', cur.id, next.note || ''), next.viatic ? 1 : 0, next.cardLast4, ruleVia, next.scope, next.projectId || null, next.tripId || null, next.payKind, reimbStatus, reimbCents, reimbOn, nowIso(), pid(personId), cur.id);
+                seal(X, 'note', cur.id, next.note || ''), next.viatic ? 1 : 0, next.cardLast4, ruleVia, next.scope, next.projectId || null, next.tripId || null, next.payKind, reimbStatus, reimbCents, reimbOn, clear ? 0 : (cur.incomplete ? 1 : 0), clear ? '' : cur.autoFields.join(','), nowIso(), pid(personId), cur.id);
             if (changed.length) addEvent(personId, cur.id, 'edited', changed.join(','));
+            if (clear) addEvent(personId, cur.id, 'completed');
             return { expense: getExpense(personId, cur.id), changed };
         })();
     }
@@ -367,6 +428,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         return db.transaction(() => {
             const cur = getExpense(personId, id);
             if (!cur) return { error: 'NOT_FOUND' };
+            if (action === 'request' && cur.incomplete) return { error: 'INCOMPLETE' }; // primero se revisa lo que se puso solo (RFC, categoría, forma de pago)
             const now = nowIso();
             const set = (status, extra = '') => db.prepare(`UPDATE ec_inv_expenses SET status = ?, ${extra} updated_at = ? WHERE person_id = ? AND id = ?`).run(status, now, pid(personId), cur.id);
             if (action === 'request' && ['to_request', 'problem'].includes(cur.status)) { db.prepare("UPDATE ec_inv_expenses SET status = 'requested', problem = '', requested_at = ?, updated_at = ? WHERE person_id = ? AND id = ?").run(now, now, pid(personId), cur.id); addEvent(personId, cur.id, 'requested'); }
@@ -392,6 +454,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
             const cur = getExpense(personId, id);
             if (!cur) return { error: 'NOT_FOUND' };
             if (cur.status === 'invoiced') return { error: 'ALREADY_INVOICED' };
+            if (cur.incomplete) return { error: 'INCOMPLETE' }; // una factura se revisa contra el RFC y el total: antes hay que completar el gasto
             const list = [...problems];
             const uuidIdx = cfdi && cfdi.uuid ? blind(personId, 'uuid', cfdi.uuid) : '';
             if (uuidIdx && db.prepare('SELECT 1 FROM ec_inv_expenses WHERE person_id = ? AND uuid_idx = ? AND id <> ?').get(pid(personId), uuidIdx, cur.id)) list.push('UUID_USED');
@@ -454,6 +517,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
         if (filter === 'open') { where.push(`${OPEN} AND e.deadline_on >= ?`); args.push(today); }
         else if (filter === 'overdue') { where.push(`${OPEN} AND e.deadline_on < ?`); args.push(today); }
         else if (['invoiced', 'problem', 'no_invoice'].includes(filter)) { where.push('e.status = ?'); args.push(filter); }
+        else if (filter === 'incomplete') where.push('e.incomplete = 1'); // «Por completar» (gasto rápido)
         if (/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) { where.push('substr(e.purchased_on, 1, 7) = ?'); args.push(month); }
         if (Number(entityId) > 0) { where.push('e.entity_id = ?'); args.push(Number(entityId)); }
         // PROYECTOS Y VIAJES: por ámbito, proyecto, viaje (o «sin viaje» dentro de un proyecto) y estado del reembolso
@@ -481,7 +545,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
             if (r.status === 'invoiced') invoicedCents += r.cents;
         }
         const soon = db.prepare(`${SELECT_EXPENSE} WHERE e.person_id = ? AND ${OPEN} AND e.deadline_on >= ? AND e.deadline_on <= ?${extra.replace(/ AND (scope|entity_id)/g, ' AND e.$1')} ORDER BY e.deadline_on, e.id LIMIT 5`).all(pid(personId), today, require('./endCustomers').addDays(today, 7), ...extraArgs).map(mapExpense);
-        return { counts, pendingCents, invoicedCents, soon, total: Object.values(counts).reduce((a, b) => a + b, 0) };
+        const incomplete = db.prepare(`SELECT COUNT(*) AS n FROM ec_inv_expenses WHERE person_id = ? AND incomplete = 1${extra}`).get(pid(personId), ...extraArgs).n; // los que siguen «Por completar»
+        return { counts, pendingCents, invoicedCents, soon, incomplete, total: Object.values(counts).reduce((a, b) => a + b, 0) };
     }
     const dataCounts = (personId) => {
         const one = (sql) => db.prepare(sql).get(pid(personId)).n;
@@ -567,7 +632,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons, crypto: cryptoOv
     crypt.boot();
 
     return {
-        isEnabled, setEnabled, getLimits, setLimits, getTz, setTz, todayOf, getEntity, listEntities, countActiveEntities, createEntity, updateEntity, setEntityArchived, deleteEntity, getExpense, findByUid, createExpense, updateExpense, deleteExpense, act,
+        isEnabled, setEnabled, getLimits, setLimits, getTz, setTz, todayOf, getEntity, listEntities, countActiveEntities, createEntity, updateEntity, setEntityArchived, deleteEntity, getExpense, findByUid, createExpense, createQuickExpense, recentPlaces, updateExpense, deleteExpense, act,
         listEvents, attachInvoice, setPdf, removePdf, removeInvoice, getFile, storageUsed, listExpenses, summary, dataCounts, allExpenses, allFiles, aggregate, deleteAll,
         cryptoState: fc.state, cryptoReady: fc.ready, cryptoStatus: crypt.status,
         createEntityWithConstancia, updateEntityWithConstancia,

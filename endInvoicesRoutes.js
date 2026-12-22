@@ -27,7 +27,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     const personId = (req) => req.mi.person.id;
     const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
     const todayFor = (req) => inv.todayOf(personId(req));
-    const CONFLICTS = new Set(['RFC_TAKEN', 'TOO_MANY_ENTITIES', 'TOO_MANY_TOTAL', 'TOO_MANY_MONTH', 'HAS_EXPENSES', 'DUPLICATE', 'ENTITY_LOCKED', 'LOCKED_INVOICED', 'STATE', 'ALREADY_INVOICED', 'NOT_INVOICED', 'STORAGE_FULL', 'ENTITY_ARCHIVED', 'RULE_EXISTS', 'TOO_MANY_RULES', 'CS_EXPIRED', 'CS_MISMATCH', 'CS_RFC_MISMATCH', 'SELF_EXISTS', 'HAS_PROJECTS', 'PROJECT_CLOSED']);
+    const CONFLICTS = new Set(['RFC_TAKEN', 'TOO_MANY_ENTITIES', 'TOO_MANY_TOTAL', 'TOO_MANY_MONTH', 'HAS_EXPENSES', 'DUPLICATE', 'ENTITY_LOCKED', 'LOCKED_INVOICED', 'STATE', 'ALREADY_INVOICED', 'NOT_INVOICED', 'STORAGE_FULL', 'ENTITY_ARCHIVED', 'RULE_EXISTS', 'TOO_MANY_RULES', 'CS_EXPIRED', 'CS_MISMATCH', 'CS_RFC_MISMATCH', 'SELF_EXISTS', 'HAS_PROJECTS', 'PROJECT_CLOSED', 'INCOMPLETE']);
     const CS_STATUS = { CS_FORMAT: 415, CS_SIZE: 413, CS_UNREADABLE: 422, CS_NOT_CONSTANCIA: 422, CS_BUSY: 503, CS_UNAVAILABLE: 503 };
     const fail = (res, out) => bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : CONFLICTS.has(out.error) ? 409 : 400, out.existing ? { existing: { id: out.existing.id, merchant: out.existing.merchant, folio: out.existing.folio, purchasedOn: out.existing.purchasedOn } } : out.currentId ? { currentId: out.currentId } : {});
 
@@ -57,6 +57,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
             problems: e.problems, note: e.note, uuid: e.uuid, issuerName: e.cfdi ? e.cfdi.issuerName : '', hasXml: e.hasXml, hasPdf: e.hasPdf, requestedAt: e.requestedAt, invoicedAt: e.invoicedAt, createdAt: e.createdAt,
             viatic: e.viatic, cardLast4: e.cardLast4, ruleVia: e.ruleVia,
             scope: e.scope || 'personal', projectId: e.projectId || null, projectName: e.projectName || '', tripId: e.tripId || null, tripName: e.tripName || '', payKind: e.payKind || 'own', reimbStatus: e.reimbStatus || '', reimbCents: e.reimbCents || 0, reimbOn: e.reimbOn || '',
+            incomplete: !!e.incomplete, autoFields: e.autoFields || [], // gasto rápido: la marca «Por completar» y qué datos se pusieron solos
         };
     };
     const limitsBody = (personIdValue) => {
@@ -237,7 +238,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     // ---- gastos ----
     app.get('/api/public/mi/inv/summary', ...mid, (req, res) => {
         const today = todayFor(req); const s = inv.summary(personId(req), today, { scope: asText(req.query.scope), entityId: idOf(req.query.entity) });
-        res.json({ today, counts: s.counts, pendingCents: s.pendingCents, invoicedCents: s.invoicedCents, total: s.total, soon: s.soon.map((e) => expenseBody(e, today)) });
+        res.json({ today, counts: s.counts, pendingCents: s.pendingCents, invoicedCents: s.invoicedCents, incomplete: s.incomplete || 0, total: s.total, soon: s.soon.map((e) => expenseBody(e, today)) });
     });
     app.get('/api/public/mi/inv/expenses', ...mid, (req, res) => {
         const today = todayFor(req);
@@ -268,6 +269,17 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
         if (made.error) return fail(res, made);
         res.status(made.already ? 200 : 201).json({ expense: expenseBody(made.expense, todayFor(req)), already: !!made.already });
     });
+    // GASTO RÁPIDO (2026-12-22): solo el total y el lugar; lo demás se pone solo y el gasto queda «Por completar». Mismo id de captura = no se duplica (cola sin internet).
+    app.post('/api/public/mi/inv/expenses/quick', ...midWrite, (req, res) => {
+        const today = todayFor(req);
+        const parsed = iv.readQuick(req.body, { today });
+        if (parsed.code) return bad(res, parsed.code);
+        const made = inv.createQuickExpense(personId(req), { ...parsed.fields, purchasedOn: parsed.fields.purchasedOn || today });
+        if (made.error) return fail(res, made);
+        res.status(made.already ? 200 : 201).json({ expense: expenseBody(made.expense, today), already: !!made.already });
+    });
+    // los últimos lugares donde compró: son los botones del gasto rápido
+    app.get('/api/public/mi/inv/quick/places', ...mid, (req, res) => { res.json({ places: inv.recentPlaces(personId(req), 6) }); });
     app.put('/api/public/mi/inv/expenses/:id', ...midWrite, (req, res) => {
         const parsed = iv.readExpense(req.body, { partial: true, today: todayFor(req) });
         if (parsed.code) return bad(res, parsed.code);
@@ -297,6 +309,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
         const cur = inv.getExpense(id, idOf(req.params.id));
         if (!cur) return bad(res, 'NOT_FOUND', 404);
         if (cur.status === 'invoiced') return bad(res, 'ALREADY_INVOICED', 409);
+        if (cur.incomplete) return bad(res, 'INCOMPLETE', 409); // gasto rápido: primero se completa (el RFC y el total se comparan con la factura)
         if (typeof body.xml === 'string' && body.xml.length > iv.XML_MAX_BYTES) return bad(res, 'XML_TOO_BIG');
         const xml = iv.xmlFromText(body.xml);
         if (!xml) return bad(res, 'XML_BAD');
