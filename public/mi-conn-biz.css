@@ -5,6 +5,8 @@
 .cbz-tab:focus-visible, .cbz-meta:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .cbz-n { display: inline-block; min-width: 1.1rem; padding: 0 .3rem; border-radius: 999px; background: var(--mi-soft); color: var(--mi-text); font-size: .72rem; font-weight: 800; text-align: center; }
 .cn-chip.on .cbz-n { background: rgba(255, 255, 255, .25); color: inherit; }
+.cn-top.cbz-top { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.cbz-top h1 { margin: 0; }
 .cbz-head { display: flex; align-items: center; gap: .7rem; }
 .cbz-lost { display: grid; gap: .6rem; border-color: #C43A3F; }
 .cbz-search { position: relative; }
@@ -26,4 +28,8 @@
 .cbz-meta b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
 .cbz-code { letter-spacing: .12em; text-transform: uppercase; }
 .cbz-mrow { cursor: default; }
-@media (max-width: 360px) { .cbz-metabar { grid-template-columns: 1fr; } .cbz-meta { padding: .35rem .5rem; } }
+/* pantallas muy angostas (320 px): los tres controles siguen en una sola fila; el rótulo chico queda solo para el lector de pantalla */
+@media (max-width: 360px) { .cbz-meta { padding: .4rem .45rem; gap: .25rem; } .cbz-meta b { font-size: .72rem; } .cbz-meta small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+/* la conversación del negocio: la cabecera con las notas internas se queda fija arriba, igual que en los espacios */
+.cbz-chat .cn-top { position: sticky; top: var(--cn-bar, 5.2rem); z-index: 4; background: var(--mi-bg); padding-bottom: .4rem; }
+.cbz .cn-chips .cn-chip { padding-inline: .65rem; font-size: .84rem; }

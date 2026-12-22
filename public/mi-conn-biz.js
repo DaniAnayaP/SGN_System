@@ -21,7 +21,7 @@ const TXT = {
         cn_bz_search_ph: 'Buscar por nombre, celular o etiqueta', cn_bz_search_aria: 'Buscar en las conversaciones del negocio',
         cn_bz_as: 'Atiendes como {account}', cn_bz_view_only: 'Tu cuenta solo puede ver: no puede responder ni etiquetar.', cn_bz_pick: 'Elige el negocio',
         cn_bz_lost_h: 'Esta liga ya no sirve', cn_bz_lost: 'La cuenta del negocio ya no tiene acceso a esta pantalla: la desactivaron, le cambiaron los permisos o le cerraron la sesión. Quita esta liga; si te dan acceso otra vez, pide un código nuevo.', cn_bz_remove: 'Quitar esta liga', cn_bz_relink: 'Ligar con un código nuevo',
-        cn_bz_tag_none: 'Sin etiqueta', cn_bz_tag_cita: 'Cita', cn_bz_tag_urgente: 'Urgente', cn_bz_tag_duda: 'Duda', cn_bz_tag_factura: 'Factura', cn_bz_resolved: 'Resuelta', cn_bz_assigned: 'Asignada a {name}', cn_bz_unassigned: 'Sin asignar', cn_bz_you: 'tú',
+        cn_bz_tag_none: 'Sin etiqueta', cn_bz_tag_cita: 'Cita', cn_bz_tag_urgente: 'Urgente', cn_bz_tag_duda: 'Duda', cn_bz_tag_factura: 'Factura', cn_bz_resolved: 'Resuelta', cn_bz_state: 'Estado', cn_bz_state_open: 'Abierta', cn_bz_assigned: 'Asignada a {name}', cn_bz_unassigned: 'Sin asignar', cn_bz_you: 'tú',
         cn_bz_back: 'Volver a las conversaciones del negocio', cn_bz_ph: 'Escribe la respuesta', cn_bz_chat_empty: 'Todavía no hay mensajes en esta conversación.', cn_bz_customer: 'Cliente', cn_bz_blocked: 'Este cliente bloqueó a tu negocio: ya no puede recibir mensajes.', cn_bz_priv: 'Estas notas (etiqueta, asignación y resuelta) las ve solo tu negocio; el cliente nunca.',
         cn_bz_tag_h: 'Etiqueta', cn_bz_tag_hint: 'Para ordenar tus conversaciones. El cliente no la ve.', cn_bz_assign_h: 'Asignar a', cn_bz_assign_hint: 'Elige a quién del negocio le toca. El cliente no lo ve.', cn_bz_assign_none: 'Sin asignar',
         cn_bz_do_resolve: 'Marcar como resuelta', cn_bz_do_reopen: 'Volver a abrir', cn_bz_saved: 'Listo, guardado.', cn_bz_resolved_toast: 'Conversación resuelta.', cn_bz_reopened_toast: 'Conversación abierta otra vez.',
@@ -48,7 +48,7 @@ const TXT = {
         cn_bz_search_ph: 'Search by name, phone or tag', cn_bz_search_aria: 'Search the business conversations',
         cn_bz_as: 'You are attending as {account}', cn_bz_view_only: 'Your account can only view: it cannot reply or tag.', cn_bz_pick: 'Choose the business',
         cn_bz_lost_h: 'This link no longer works', cn_bz_lost: 'The business account no longer has access to this screen: it was deactivated, its permissions changed or its session was closed. Remove this link; if they give you access again, ask for a new code.', cn_bz_remove: 'Remove this link', cn_bz_relink: 'Link with a new code',
-        cn_bz_tag_none: 'No tag', cn_bz_tag_cita: 'Appointment', cn_bz_tag_urgente: 'Urgent', cn_bz_tag_duda: 'Question', cn_bz_tag_factura: 'Invoice', cn_bz_resolved: 'Resolved', cn_bz_assigned: 'Assigned to {name}', cn_bz_unassigned: 'Unassigned', cn_bz_you: 'you',
+        cn_bz_tag_none: 'No tag', cn_bz_tag_cita: 'Appointment', cn_bz_tag_urgente: 'Urgent', cn_bz_tag_duda: 'Question', cn_bz_tag_factura: 'Invoice', cn_bz_resolved: 'Resolved', cn_bz_state: 'Status', cn_bz_state_open: 'Open', cn_bz_assigned: 'Assigned to {name}', cn_bz_unassigned: 'Unassigned', cn_bz_you: 'you',
         cn_bz_back: 'Back to the business conversations', cn_bz_ph: 'Write the reply', cn_bz_chat_empty: 'There are no messages in this conversation yet.', cn_bz_customer: 'Customer', cn_bz_blocked: 'This customer blocked your business: they can no longer receive messages.', cn_bz_priv: 'These notes (tag, assignment and resolved) are seen only by your business; the customer never sees them.',
         cn_bz_tag_h: 'Tag', cn_bz_tag_hint: 'To organize your conversations. The customer does not see it.', cn_bz_assign_h: 'Assign to', cn_bz_assign_hint: 'Choose who at the business is in charge. The customer does not see it.', cn_bz_assign_none: 'Unassigned',
         cn_bz_do_resolve: 'Mark as resolved', cn_bz_do_reopen: 'Reopen', cn_bz_saved: 'Done, saved.', cn_bz_resolved_toast: 'Conversation resolved.', cn_bz_reopened_toast: 'Conversation reopened.',
@@ -179,7 +179,7 @@ window.MiConnBiz = function MiConnBiz(H, X) {
     }
     function inboxView() {
         const l = curLink();
-        const top = `<div class="cn-top"><h1>${esc(T('cn_bz_h'))}</h1><button type="button" class="mi-icon-btn" data-act="conn-bz-manage" aria-label="${esc(T('cn_bz_manage_aria'))}" title="${esc(T('cn_bz_manage'))}">${ICON_SETTINGS}</button></div>${switchHtml()}`;
+        const top = `<div class="cn-top cbz-top"><h1>${esc(T('cn_bz_h'))}</h1><button type="button" class="mi-icon-btn" data-act="conn-bz-manage" aria-label="${esc(T('cn_bz_manage_aria'))}" title="${esc(T('cn_bz_manage'))}">${ICON_SETTINGS}</button></div>${switchHtml()}`;
         if (!l) return `<main class="mi-main cn">${top}<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('cn_bz_mg_empty'))}</p></section></main>`;
         const bizName = (l.business && l.business.name) || '';
         const head = `<section class="mi-card cbz-head">${X.logo(l.business || {})}<span class="cn-rt"><b>${esc(bizName)}</b><small>${esc(T('cn_bz_as', { account: l.account || '' }))}</small></span></section>`;
@@ -261,8 +261,8 @@ window.MiConnBiz = function MiConnBiz(H, X) {
     function metaBar(ch) {
         const m = ch.meta || {}; const can = !!(ch.abilities && ch.abilities.canReply);
         const who = m.assignedTo ? (m.assignedTo === (B.inbox && B.inbox.me) ? T('cn_bz_you') : (m.assignedName || '').split(/\s+/)[0]) : T('cn_bz_unassigned');
-        const btn = (act, icon, label, value, on) => `<button type="button" class="cbz-meta${on ? ' on' : ''}" data-act="${act}"${can ? '' : ' disabled'}>${icon}<span class="cn-rt"><small>${esc(label)}</small><b>${esc(value)}</b></span></button>`;
-        return `<div class="cbz-metabar" role="group" aria-label="${esc(T('cn_bz_priv'))}">${btn('conn-bz-tag', ICON_TAG, T('cn_bz_tag_h'), tagLabel(m.tag), !!m.tag)}${btn('conn-bz-assign', ICON_USER, T('cn_bz_assign_h'), who, !!m.assignedTo)}${btn('conn-bz-resolve', ICON_CHECK, T('cn_bz_resolved'), T(m.resolved ? 'cn_bz_do_reopen' : 'cn_bz_do_resolve'), !!m.resolved)}</div>`;
+        const btn = (act, icon, label, value, on, aria) => `<button type="button" class="cbz-meta${on ? ' on' : ''}" data-act="${act}"${aria ? ` aria-label="${esc(aria)}"` : ''}${can ? '' : ' disabled'}>${icon}<span class="cn-rt"><small>${esc(label)}</small><b>${esc(value)}</b></span></button>`;
+        return `<div class="cbz-metabar" role="group" aria-label="${esc(T('cn_bz_priv'))}">${btn('conn-bz-tag', ICON_TAG, T('cn_bz_tag_h'), tagLabel(m.tag), !!m.tag)}${btn('conn-bz-assign', ICON_USER, T('cn_bz_assign_h'), who, !!m.assignedTo)}${btn('conn-bz-resolve', ICON_CHECK, T('cn_bz_state'), T(m.resolved ? 'cn_bz_resolved' : 'cn_bz_state_open'), !!m.resolved, T(m.resolved ? 'cn_bz_do_reopen' : 'cn_bz_do_resolve'))}</div>`;
     }
     function composerHtml(ch, draft) {
         if (ch.blocked) return `<div class="cn-comp"><p class="cn-locked" role="note">${esc(T('cn_bz_blocked'))}</p></div>`;

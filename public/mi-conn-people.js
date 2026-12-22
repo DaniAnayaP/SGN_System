@@ -479,7 +479,7 @@ window.MiConnPeople = function MiConnPeople(H, X) {
         const d = P.inv || { step: 'form', label: '', busy: false, error: '' };
         let body;
         if (d.step === 'done') {
-            body = `<h2>${esc(T('cn_pp_inv_done_h'))}</h2><p style="margin:0">${esc(T('cn_pp_inv_done', { when: fmtUntil(d.expiresAt) }))}</p>
+            body = `<h2>${esc(T('cn_pp_inv_done_h'))}</h2><p style="margin:0">${esc(T('cn_pp_inv_done', { when: fmtUntil(d.expiresAt).replace(/\.$/, '') }))}</p>
                 <div class="cpp-qrbox"><img id="cn-pp-qr" class="cpp-qr" width="192" height="192" alt="${esc(T('cn_pp_inv_qr'))}"${d.qr ? ` src="${esc(d.qr)}"` : ' hidden'}><small class="mi-muted">${esc(T('cn_pp_inv_qr_note'))}</small></div>
                 <label class="cp-lab" for="cn-pp-link">${esc(T('cn_pp_inv_link'))}</label><input id="cn-pp-link" class="cp-input cpp-linkbox" type="text" readonly value="${esc(d.url)}" data-act="conn-pp-link">
                 <button type="button" class="mi-btn block" data-act="conn-pp-share">${esc(T('cn_pp_share'))}</button><button type="button" class="mi-btn ghost block" data-act="conn-pp-copy">${esc(T('cn_pp_copy'))}</button>
