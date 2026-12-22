@@ -76,6 +76,8 @@ R('POST', /^\/inv\/wa\/expenses\/\d+\/manual$/, 'inv_wa_manual', 'inv');
 R('POST', /^\/inv\/wa\/expenses\/\d+\/manual\/done$/, 'inv_wa_manual_done', 'inv');
 R('POST', /^\/inv\/team\/\d+\/accept$/, 'inv_team_accept', 'inv');
 R('POST', /^\/inv\/team\/\d+\/leave$/, 'inv_team_leave', 'inv');
+R('POST', /^\/inv\/team\/\d+\/entity$/, 'inv_team_entity', 'inv');
+R('POST', /^\/inv\/qr\/directory\/suggest$/, 'inv_directory_suggest', 'inv');
 R('POST', /^\/inv\/projects$/, 'inv_project_added', 'inv', { body: { name: 'name' } });
 R('PUT', /^\/inv\/projects\/\d+$/, 'inv_project_edited', 'inv');
 R('POST', /^\/inv\/projects\/\d+\/status$/, 'inv_project_status', 'inv');
@@ -110,6 +112,8 @@ R('PUT', /^\/notes\/share\/\d+$/, 'notes_share_changed', 'notes');
 R('DELETE', /^\/notes\/share\/\d+$/, 'notes_share_stopped', 'notes');
 R('POST', /^\/notes\/shared\/\d+\/leave$/, 'notes_shared_left', 'notes');
 R('POST', /^\/notes\/mute\/\d+$/, 'notes_muted', 'notes');
+R('PUT', /^\/notes\/shared\/\d+$/, 'notes_shared_edited', 'notes');
+R('POST', /^\/notes\/shared\/\d+\/items\/\d+$/, 'notes_shared_item', 'notes');
 R('DELETE', /^\/notes\/data$/, 'notes_data_deleted', 'notes', { purge: catOf('notes') });
 R('GET', /^\/notes\/export$/, 'notes_exported', 'notes');
 
@@ -158,6 +162,10 @@ R('GET', /^\/chkt\/groups\/(\d+)\/report\.csv$/, 'chkt_csv', 'chk', { label: { g
 R('DELETE', /^\/chkt\/data$/, 'chkt_data_deleted', 'chk', { purge: prefixOf('chkt_') });
 R('GET', /^\/chkt\/export$/, 'chkt_exported', 'chk');
 
+// ---- Espacios (cat space) ----   (cada gasto, pago, meta, invitación… ya sale de SU registro, ec_space_log; aquí solo bajar y borrar datos. Los kinds NO empiezan con «space_» porque ese prefijo ya es de sus tarjetas)
+R('GET', /^\/space\/\d+\/export$/, 'spc_exported', 'space');
+R('DELETE', /^\/space\/erase$/, 'spc_data_erased', 'space');
+
 // ---- Capacitación (cat trn) ----   (lo que hace la persona con los planes; el avance de otra persona JAMÁS entra aquí)
 X('trn', 'trn_invite_accepted', 'trn_invite_declined', 'trn_invite_blocked', 'trn_item_started', 'trn_item_done', 'trn_item_undone', 'trn_biz_item_started', 'trn_biz_item_done', 'trn_biz_item_undone');
 const bodyAction = (req) => (req.body && typeof req.body.action === 'string' ? req.body.action : '');
@@ -196,6 +204,7 @@ const svcOf = (m) => (SERVICE_KEYS.includes(m[1]) ? { svc: m[1] } : null);
 R('POST', /^\/legal\/accept$/, 'legal_accepted', 'acct');
 R('PUT', /^\/notices\/prefs$/, 'notices_prefs', 'acct');
 R('DELETE', /^\/about$/, 'profile_about_deleted', 'acct');
+R('GET', /^\/about\/export$/, 'profile_about_exported', 'acct');
 R('POST', /^\/umbral\/([a-z]+)\/trial$/, 'service_trial', 'acct', { when: (req, res, m) => res.statusCode === 201 && SERVICE_KEYS.includes(m[1]), dyn: svcOf });
 R('POST', /^\/umbral\/([a-z]+)\/request$/, 'service_request', 'acct', { when: (req, res, m) => res.statusCode === 201 && SERVICE_KEYS.includes(m[1]), dyn: svcOf });
 R('POST', /^\/umbral\/([a-z]+)\/contact$/, 'service_contact', 'acct', { when: (req, res, m) => SERVICE_KEYS.includes(m[1]), dyn: svcOf });

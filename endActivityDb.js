@@ -301,6 +301,7 @@ module.exports = function createEndActivityDb(db) {
         evSource('ev_tips', 'sv', 'tips', 'tips', 'tips', (ctx) => !!ctx.tipsVisible),
         evSource('ev_conn', 'sv', 'conn', 'conn', 'conn', (ctx) => !!ctx.connectVisible),
         evSource('ev_trn', 'sv', 'trn', 'trn', 'trn', (ctx) => !!ctx.trainVisible),
+        evSource('ev_space', 'sv', 'space', 'space', 'space', (ctx) => !!ctx.spacesVisible),
         evSource('ev_chkp', 'sv', 'chk', 'chk', 'chk', (ctx) => !!ctx.chkpVisible, (k) => k.startsWith('chkp_')),
         evSource('ev_chkt', 'sv', 'chk', 'chk', 'chk', (ctx) => !!ctx.chktVisible, (k) => k.startsWith('chkt_')),
         evSource('ev_phr', 'fr', '', 'phr', 'phr', null, null, 'dates'),

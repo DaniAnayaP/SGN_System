@@ -2,13 +2,13 @@
 // ---------------------------------------------------------------------------
 // «Mi cartera» · ACTIVIDAD (Daniel, 2026-12-14): las rutas de la pestaña «Actividad» (historial de la persona, como la de Uber). Los datos los junta endActivityDb.js; aquí solo se valida lo que se pide y se arma la respuesta.
 //   GET /api/public/mi/activity?cat=&period=&since=&before=&limit=&attn=
-//       cat     una o varias categorías separadas por coma: fin, inv, adv, loan, opp, space, notes, cal, tips, conn, biz, learn, acct, dates, note (sin cat = todas)
+//       cat     una o varias categorías separadas por coma: fin, inv, adv, loan, opp, space, notes, cal, tips, conn, chk, trn, biz, learn, acct, app, dates, phr, upd, note (sin cat = todas)
 //       period  month | 3m | all (por defecto all). `since` (ISO UTC, opcional) fija desde cuándo cuenta «este mes» / «3 meses»: la página manda la hora LOCAL del inicio del mes; sin ella se usa el mes UTC
 //       before  cursor «hora~clave» que devolvió la página anterior (de la más nueva a la más vieja)
 //       limit   1 a 100 (por defecto 30)         attn=1  solo lo «por atender»
 //     → { attn: [...], attnTotal, items: [...], next }   «attn» y «attnTotal» solo vienen en la primera página (sin `before`); «Por atender» no depende del periodo y no se repite en «items»
 //       type    (2026-12-21) uno o varios de los SIETE TIPOS separados por coma: sv (Mis servicios), al (Aliados), ce (Celebraciones), fr (Frases), ac (Actualizaciones), pe (Mi perfil), ap (App en el celular)
-//       svc     uno o varios servicios (fin, inv, space, loan, opp, notes, cal, tips, conn) que recortan SOLO el tipo «Mis servicios»      until  (ISO UTC) hasta ese momento, sin incluirlo (Mes, Semana, «Elegir fechas»)
+//       svc     uno o varios servicios (fin, inv, space, loan, opp, notes, cal, tips, conn, chk, trn) que recortan SOLO el tipo «Mis servicios»      until  (ISO UTC) hasta ese momento, sin incluirlo (Mes, Semana, «Elegir fechas»)
 //   POST /api/public/mi/activity/installed  → anota UNA vez «instalaste la app» (la página lo manda cuando la app abre ya instalada). Responde { ok: true }
 //   GET /api/public/mi/activity/summary?cat=&type=&svc=&period=&since=&until=  → { attn, total (con esos filtros), byCat: { <cat>: { n, attn } }, has: { <cat>: true|false } }  (barato: solo cuentas; el número del botón de abajo y los totales del filtro; `has` = la categoría tiene historial en TODO el tiempo, sin importar el periodo)
 // Cada tarjeta: { key, kind, cat, at (UTC), amountCents?, status?, attn, target: { service, id? }, params, steps? }. NUNCA lleva frases en un idioma: solo códigos y datos; la página los traduce (regla de mensajes en el idioma de la interfaz).
@@ -16,6 +16,8 @@
 // «POR ATENDER» = (1) avisos de la campana sin leer; (2) gastos con factura que siguen por pedir o pedidos y cuyo plazo se cierra en 7 días o menos, o con problema; (3) préstamos con atraso;
 //   (4) ofertas donde la invitaron a conversar. Lo demás (un adelanto en revisión, un préstamo en trámite) es solo información: no hay nada que ella deba hacer.
 // Respeta la misma regla de visibilidad que la campana: Espacios y Aprender solo salen si esos servicios están visibles para la persona.
+// ACTIVIDAD COMPLETA (2026-12-22, «Todo debe de aparecer en actividad»): cada acción de cada servicio deja su tarjeta. Lo que vive en una tabla se LEE de ella (endActivityDb.js: incluido el Checador en sus tres modos); lo que no deja huella (editar, borrar,
+//   descargar, firmar…) lo anota UN observador (endActivityRecorder.js) en ec_person_events, sin montos, sin ubicaciones y sin el cuerpo de la petición. El Calendario lee las mismas tarjetas por eventsBetween.
 // Respeta Cuenta › Notificaciones (ec_persons.notice_prefs): una categoría apagada (Espacios, Citas, Aprender) no sale como aviso ni cuenta; «Facturas» apagada quita el «por atender» de los gastos con factura (siguen en el historial).
 // ---------------------------------------------------------------------------
 const checadorBridge = require('./checadorBridge'); // el Checador del negocio se registra aquí al arrancar (solo se pregunta si está encendido)

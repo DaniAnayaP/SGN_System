@@ -611,6 +611,18 @@ const SEEDS = [
             en: ['You see at a glance which shelf each sensor is on and what its latest reading says.', 'Tap a refrigerator in the 3D and it opens; tap something else and it closes.', 'Glass-door ones already show open, with no tapping.', 'The 3D stays light: only the ones you tap, pick or ask to see are opened.', 'Sensors stuck to a rack or refrigerator show as a disc on its face.'],
         },
     },
+    {
+        key: 'umbral-actividad-completa-2026-12-22', authorizedAt: '2026-12-22T19:00:00Z', liveAt: '2026-12-22T19:00:00Z', scopes: ['app2'],
+        title: { es: 'Actividad completa: cada cosa que haces en tus servicios deja su renglón', en: 'Full Activity: everything you do in your services leaves its line' },
+        what: {
+            es: 'La pestaña Actividad ahora anota cada cosa que haces en tus servicios, no solo lo que creas: cambiar, borrar, descargar tus datos, firmar, guardar tu jornada o quitar un lugar también dejan su tarjeta. Cuando tienes abiertos Capacitación o el Checador (personal, Mi equipo o el de tu negocio), también salen, cada uno con su filtro. Las tarjetas nunca llevan montos ni ubicaciones y se ven igual en el Calendario.',
+            en: 'The Activity tab now records everything you do in your services, not only what you create: changing, deleting, downloading your data, signing, saving your workday or removing a place also leave their card. When Training or the Time clock (personal, My team or your business’s) are open for you, they show up too, each with its own filter. Cards never carry amounts or locations and they also appear in the Calendar.',
+        },
+        benefits: {
+            es: ['Ves qué hiciste y cuándo, también lo que borraste o cambiaste.', 'Filtras por servicio, incluidos Capacitación y Checador.', 'Si borras todos tus datos de un servicio, sus tarjetas viejas se borran y queda una sola que lo dice.', 'Nada de montos ni de ubicaciones exactas en las tarjetas.'],
+            en: ['You see what you did and when, including what you deleted or changed.', 'You filter by service, including Training and Time clock.', 'If you delete all your data of a service, its old cards are removed and a single one says so.', 'No amounts and no exact locations on the cards.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
