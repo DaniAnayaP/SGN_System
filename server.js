@@ -10849,7 +10849,7 @@ const AN_COLS = { create: 'colAnCrearAuth', extract: 'colAnExtraerAuth', annul: 
 const AN_MESSAGES = {
     AN_NAME_REQUIRED: 'Ponle un nombre al análisis.', AN_NAME_TAKEN: 'Ya hay un análisis con ese nombre.', DESIGN_REGISTRIES: 'Elige al menos un registro.', DESIGN_COLUMN_REGISTRY: 'Una columna usa un registro que el análisis no tiene.',
     DESIGN_COLUMN_PERIODS: 'Cada columna consultada necesita al menos un periodo.', AN_NO_COLUMNS: 'Agrega al menos una columna consultada antes de extraer.', AN_EMPTY: 'Con este diseño no sale ningún renglón: revisa los periodos y los filtros.',
-    ADDED_NAME: 'Ponle un nombre a la columna.', ADDED_STEPS: 'Revisa los pasos de la operación.', ADDED_RULES: 'Revisa las reglas: cada una necesita su condición y su resultado.', ADDED_BLOCK: 'Revisa el bloque: elige qué calcular y las columnas de inicio y fin.', BAD_LAYOUT: 'El acomodo de columnas no es válido.', ADDED_KIND: 'Ese tipo de columna todavía no se puede agregar.', ADDED_TOO_MANY: 'Un análisis admite hasta 40 columnas agregadas.',
+    ADDED_NAME: 'Ponle un nombre a la columna.', ADDED_STEPS: 'Revisa los pasos de la operación.', ADDED_RULES: 'Revisa las reglas: cada una necesita su condición y su resultado.', ADDED_BLOCK: 'Revisa el bloque: elige qué calcular y las columnas de inicio y fin.', BAD_LAYOUT: 'El acomodo de columnas no es válido.', ADDED_KIND: 'Ese tipo de columna todavía no se puede agregar.', ADDED_TOO_MANY: 'Un análisis admite hasta 40 columnas agregadas.', COL_TOO_MANY: 'Un análisis admite hasta 80 columnas de archivo.',
     BASE_KEY: 'Elige al menos una columna como llave.', BASE_MISSING: 'El archivo base no existe.', COL_REGISTRY: 'Una columna usa un archivo que no existe.', COL_KEY: 'Falta ligar la llave de una columna con una columna del archivo.', COL_VALUE: 'Elige qué columna del archivo se trae.', COL_COND: 'Una condición usa una columna que el archivo no tiene.', COL_NOT_FOUND: 'Esa columna no existe.',
     ADDED_OPTIONS: 'Escribe de 1 a 12 opciones, cada una con su texto y sin repetirse.', SELECT_COLUMN: 'Esa columna de selección no existe.', SELECT_KEY: 'No se sabe a qué renglón va la elección.', SELECT_OPTION: 'Esa opción ya no existe en la columna.',
     COMMENT_COLUMN: 'Esa columna de comentarios no existe.', COMMENT_KEY: 'No se sabe a qué renglón va el comentario.', COMMENT_EMPTY: 'Escribe el comentario.', COMMENT_TOO_LONG: 'El comentario es muy largo (máximo 1,000 letras).',
@@ -11055,7 +11055,8 @@ function anDesignColumns(req, design) {
 }
 // Cómo se ve cada columna de un análisis como origen: las llaves son 'dim' (con isKey), lo que calcula o trae es 'value' y lo que escribe la persona (comentarios, selección) es 'text'.
 const anRelKind = (c) => (c.group === 'reference' ? (c.isKey ? 'dim' : 'text') : (c.group === 'added' && (c.kind === 'comment' || c.kind === 'select' || c.text) ? 'text' : 'value'));
-const anRelColumnOf = (c) => ({ key: c.key, label: c.label || c.key, kind: anRelKind(c), ...(c.isKey ? { isKey: true } : {}) });
+// «Traer por clasificación» (Daniel, 2026-12-09, pieza 1): la columna dice a qué clasificación pertenece (cls) y de qué color es su franja (color: número de la paleta o #rrggbb) en el análisis de origen
+const anRelColumnOf = (c) => ({ key: c.key, label: c.label || c.key, kind: anRelKind(c), ...(c.isKey ? { isKey: true } : {}), ...(typeof c.cls === 'string' && c.cls.trim() ? { cls: c.cls.trim().slice(0, 40), ...(analysisAdded.normalizeClassColor(c.color) !== null ? { color: c.color } : {}) } : {}) });
 // Las columnas que un análisis (o una de sus versiones, eid) ofrece como origen, con el nombre de hoy. null si ya no se puede usar (no hay archivo base, la versión no existe o está anulada).
 function anRelColumns(req, analysis, eid = 0) {
     const checked = manualAnalyses.normalizeDesign(analysis.design, anRegistryKeys(req));
@@ -11064,7 +11065,25 @@ function anRelColumns(req, analysis, eid = 0) {
     let base;
     if (eid) { const ex = getExtraction(eid, analysis.id); if (!ex || ex.status !== 'vigente') return null; base = ex.columns; } else base = anDesignColumns(req, design);
     if (!base) return null;
-    return anPresent({ ...analysis, design }, base, [], eid ? { extractionId: eid } : {}).columns.filter((c) => !c.origin && !c.siteSystem).map(anRelColumnOf);
+    // una columna que el análisis de origen trae de un archivo y que NO es de números (un texto, una fecha) sale como 'text': así, al traerla, «Si la llave se repite» se pone solo en «El primero» (con «La suma» saldría vacía)
+    // «Traer por clasificación» trae números y textos en una misma tanda; se mira solo el catálogo de columnas del archivo (no lee renglones)
+    let regs = null;
+    const described = new Map();
+    const textFromFile = (c) => {
+        const own = (design.columns || []).find((x) => x.id === c.id) || {};
+        const values = Array.isArray(c.valueCols) && c.valueCols.length ? c.valueCols : (Array.isArray(own.valueCols) ? own.valueCols : []); // la versión guardada trae sus valueCols; la de hoy, el diseño
+        if (c.group !== 'consulted' || typeof c.registry !== 'string' || c.registry.startsWith('@an:') || !values.length) return false;
+        if (!described.has(c.registry)) {
+            if (!regs) regs = regClientRegistries(req.user.clientId, req.user.isTestAccount);
+            const reg = regs.find((r) => r.key === c.registry);
+            let cols = [];
+            try { cols = reg ? analysisSources.describe(req.user.clientId, req.user.isTestAccount, reg, 'es') : []; } catch { cols = []; }
+            described.set(c.registry, new Map(cols.map((x) => [x.key, x.kind])));
+        }
+        const kinds = described.get(c.registry);
+        return values.some((v) => kinds.has(v) && kinds.get(v) !== 'value');
+    };
+    return anPresent({ ...analysis, design }, base, [], eid ? { extractionId: eid } : {}).columns.filter((c) => !c.origin && !c.siteSystem).map((c) => { const out = anRelColumnOf(c); return out.kind === 'value' && textFromFile(c) ? { ...out, kind: 'text' } : out; });
 }
 const anRelTables = new Map(); // 'cliente|prueba|análisis|versión' → { at, table }: lo armado hace unos segundos (filtrar, ordenar y los totales no arman de nuevo el análisis de origen)
 const AN_REL_TTL = 20000;
@@ -12035,6 +12054,8 @@ app.patch('/api/business/manual-analyses/:id', requireAuth, anScreen, (req, res)
             if (analysisList.isListDesign(analysis.design)) { sent.baseRegistry = analysisList.LIST_KEY; sent.list = analysis.design.list; }
             else if (sent.baseRegistry === analysisList.LIST_KEY) return anFail(res, 'DESIGN_REGISTRIES');
         }
+        // «Traer por clasificación» puede traer muchas columnas de golpe: pasar del tope se avisa (antes normalizeDesign las recortaba en silencio)
+        if (sent && typeof sent === 'object' && Array.isArray(sent.columns) && sent.columns.length > manualAnalyses.MAX_COLUMNS) return anFail(res, 'COL_TOO_MANY');
         const checked = manualAnalyses.normalizeDesign(sent, anRegistryKeys(req));
         if (checked.error) return anFail(res, checked.error);
         const bad = anCheckDesign(req, checked.design, analysis.id);
@@ -12621,12 +12642,19 @@ app.put('/api/business/manual-analyses/:id/list', requireAuth, anScreen, (req, r
     logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anLista', oldValue: `${stored.rows.length} · ${body.mode}`, newValue: String(next.rows.length), changedBy: changedByLabel(req) });
     res.json({ analysis: anOut(updated, req), ...extra });
 });
-// La vista previa de UNA columna nueva (sin guardar): cuántos renglones del análisis tendrían valor y los primeros.
+// La vista previa de las columnas nuevas (sin guardar): por cada una, cuántos renglones del análisis tendrían valor, y los primeros renglones con todas juntas.
+// «Traer por clasificación» (Daniel, 2026-12-09, pieza 1): la ventana manda `columns` (una por cada columna que se va a crear, hasta AN_PREVIEW_MAX_COLUMNS; el resto no se calcula y se avisa con `limited`);
+// `column` (una sola) sigue funcionando como antes. La respuesta repite `stats` y `sample[].value` de la primera columna para quien aún lea la forma vieja.
+const AN_PREVIEW_MAX_COLUMNS = 12;
 app.post('/api/business/manual-analyses/:id/column-preview', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     const current = anOut(analysis, req).design;
-    const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, columns: [{ ...((req.body && req.body.column) || {}), id: 'preview' }] }, anRegistryKeys(req));
+    const body = req.body || {};
+    const asked = Array.isArray(body.columns) ? body.columns.filter((c) => c && typeof c === 'object' && !Array.isArray(c)) : [(body.column && typeof body.column === 'object' && !Array.isArray(body.column)) ? body.column : {}];
+    if (!asked.length) return anFail(res, 'COL_VALUE');
+    const previewed = asked.slice(0, AN_PREVIEW_MAX_COLUMNS);
+    const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, columns: previewed.map((c, i) => ({ ...c, id: `preview${i}` })) }, anRegistryKeys(req));
     if (next.error) return anFail(res, next.error);
     if (!next.design.columns.length) return anFail(res, 'COL_VALUE');
     const bad = anCheckDesign(req, next.design, analysis.id);
@@ -12638,11 +12666,15 @@ app.post('/api/business/manual-analyses/:id/column-preview', requireAuth, anScre
     const colStats = [];
     const built = analysisBuild.buildExtractionV2(next.design, made.tables, { stats: colStats, ...anSiteOpts(req, next.design) });
     if (built.error) return anFail(res, built.error, 400, { field: built.field });
-    const at = built.columns.length - 1;
+    const n = next.design.columns.length;
+    const first = built.columns.length - n; // dónde empiezan las columnas nuevas (antes de ellas van las llaves del análisis)
     const seenRows = anClip(req, { ...analysis, design: next.design }, built.columns, built.rows).rows; // en un Centralizado, la vista previa también va recortada
-    const withValue = seenRows.filter((r) => r[at] !== null && r[at] !== undefined).length;
+    const has = (r, at) => r[at] !== null && r[at] !== undefined;
+    const perColumn = next.design.columns.map((c, i) => ({ id: c.id, label: built.columns[first + i].label, withValue: seenRows.filter((r) => has(r, first + i)).length, stats: colStats[i] || null }));
+    const shown = seenRows.filter((r) => perColumn.some((_, i) => has(r, first + i))).slice(0, 8);
     res.set('Cache-Control', 'no-store');
-    res.json({ total: seenRows.length, withValue, stats: colStats[0] || null, columns: built.columns.slice(0, -1).map((c) => ({ key: c.key, label: c.label })), sample: seenRows.filter((r) => r[at] !== null && r[at] !== undefined).slice(0, 8).map((r) => ({ base: r.slice(0, at), value: r[at] })), truncated: !!built.truncated });
+    res.json({ total: seenRows.length, withValue: perColumn[0].withValue, stats: perColumn[0].stats, columns: built.columns.slice(0, first).map((c) => ({ key: c.key, label: c.label })), perColumn, requested: asked.length, limited: asked.length > previewed.length,
+        sample: shown.map((r) => ({ base: r.slice(0, first), value: r[first], values: perColumn.map((_, i) => (has(r, first + i) ? r[first + i] : null)) })), truncated: !!built.truncated });
 });
 // Guardar la lista de columnas agregadas (la lista completa, en orden). Es parte del diseño: se repite sola en cada versión.
 // La descarga del Análisis en Excel con el formato de pantalla (Daniel, 2026-11-26): la pantalla manda lo que se ve (las columnas visibles, los renglones que pasan los filtros, en su orden) y el formato de cada columna;

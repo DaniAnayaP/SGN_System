@@ -42,7 +42,7 @@ const DEFAULT_USE = 'G03';
 const CATEGORIES = ['food', 'transport', 'fuel', 'health', 'education', 'home', 'services', 'clothes', 'fun', 'work', 'other'];
 const PAY_METHODS = ['cash', 'debit', 'credit', 'transfer', 'other'];
 const STATUSES = ['to_request', 'requested', 'invoiced', 'problem', 'no_invoice'];
-const FILTERS = ['all', 'open', 'overdue', 'invoiced', 'problem', 'no_invoice'];
+const FILTERS = ['all', 'open', 'overdue', 'invoiced', 'problem', 'no_invoice', 'incomplete']; // «incomplete» = «Por completar» (gasto rápido, 2026-12-22)
 const SORTS = ['recent', 'due'];                    // «más recientes» o «por vencer» (lo abierto primero, el que vence antes arriba)
 const ACTIONS = ['request', 'unrequest', 'no_invoice', 'reopen'];
 // Reglas para elegir la razón social (PRIORIDAD FIJA y visible: la primera que aplique decide; si ninguna aplica, la predeterminada): 1 viático · 2 tarjeta · 3 categoría · 4 predeterminada
@@ -204,6 +204,8 @@ function readExpense(input, { partial = false, today } = {}) {
     }
     if (b.payKind !== undefined) { if (typeof b.payKind !== 'string' || !PAY_KINDS.includes(b.payKind)) return { code: 'PAY_KIND' }; out.payKind = b.payKind; }
     if (need('purchasedOn')) { if (typeof b.purchasedOn !== 'string' || !purchaseInRange(b.purchasedOn, today)) return { code: 'DATE' }; out.purchasedOn = b.purchasedOn; }
+    // GASTO RÁPIDO (2026-12-22): «complete: true» = la persona ya revisó lo que se puso solo y quita la marca «Por completar» (solo al editar; no se puede volver a marcar)
+    if (b.complete !== undefined) { if (!partial || b.complete !== true) return { code: 'COMPLETE' }; out.complete = true; }
     if (b.deadlineOn !== undefined && b.deadlineOn !== null && b.deadlineOn !== '') {
         if (typeof b.deadlineOn !== 'string' || !ec.isValidDate(b.deadlineOn)) return { code: 'DEADLINE' };
         out.deadlineOn = b.deadlineOn;
@@ -215,6 +217,26 @@ function readExpense(input, { partial = false, today } = {}) {
         if (ef.looksLikeCardNumber(b.note)) return { code: 'CARD_NUMBER' };
         out.note = note;
     } else if (!partial) out.note = '';
+    return { fields: out };
+}
+// GASTO RÁPIDO (2026-12-22): solo el total y el lugar son obligatorios. La fecha (hoy), la razón social, la categoría y la forma de pago se ponen solas en el servidor (endInvoicesDb.js quickPlan) y el gasto
+// queda con la marca «Por completar». Si la persona manda razón social, categoría o forma de pago, se respetan. → { fields } o { code }
+function readQuick(input, { today } = {}) {
+    const b = input && typeof input === 'object' ? input : {};
+    const out = {};
+    if (typeof b.uid !== 'string' || !ef.UID_RE.test(b.uid)) return { code: 'UID' };
+    out.uid = b.uid;
+    if (typeof b.merchant !== 'string') return { code: 'MERCHANT' };
+    const merchant = oneLine(b.merchant);
+    if (!merchant || chars(merchant) > MERCHANT_MAX || ef.looksLikeCardNumber(merchant)) return { code: 'MERCHANT' };
+    out.merchant = merchant;
+    const cents = ef.parseAmount(b.amount);
+    if (cents === null) return { code: 'AMOUNT' };
+    out.amountCents = cents;
+    if (b.purchasedOn !== undefined && b.purchasedOn !== null && b.purchasedOn !== '') { if (typeof b.purchasedOn !== 'string' || !purchaseInRange(b.purchasedOn, today)) return { code: 'DATE' }; out.purchasedOn = b.purchasedOn; }
+    if (b.entityId !== undefined && b.entityId !== null) { const id = Number(b.entityId); if (typeof b.entityId === 'boolean' || typeof b.entityId === 'object' || !Number.isInteger(id) || id < 1 || id > 1e12) return { code: 'ENTITY' }; out.entityId = id; }
+    if (b.category !== undefined && b.category !== null) { if (typeof b.category !== 'string' || !CATEGORIES.includes(b.category)) return { code: 'CATEGORY' }; out.category = b.category; }
+    if (b.payMethod !== undefined && b.payMethod !== null) { if (typeof b.payMethod !== 'string' || !PAY_METHODS.includes(b.payMethod)) return { code: 'PAY' }; out.payMethod = b.payMethod; }
     return { fields: out };
 }
 // La fecha límite sola se revisa contra la compra (que puede venir o quedarse la de antes)
@@ -629,7 +651,7 @@ module.exports = {
     SCOPES, RFC_SCOPES, WORK_RELS, PAY_KINDS, REIMB_STATES, MAX_PROJECTS, MAX_TRIPS_PER_PROJECT, PROJECTS_LIST_MAX, readEntityScope,
     MAX_RULES_DEFAULT, MAX_RULES_CEIL, CARD_ALIAS_MAX, REMIND_AFTER_DAYS, NO_LIMIT_DATE, SORTS, RULE_KINDS, RULE_VIA, WINDOW_SCOPES, WINDOW_MODES, ALERT_KINDS, ALERT_RANK, CARD_PAY,
     isNoLimit, readCardLast4, cardOf, readRule, readWindow, windowDeadline, pickWindow, pickRule, alertKind, readPrefs, inQuietHours,
-    oneLine, chars, endOfMonth, daysBetween, todayIn, readTz, purchaseInRange, effectiveStatus, daysLeft, merchantKey, folioKey, parseRfc, regimesFor, readEntity, readExpense, deadlineOk,
+    oneLine, chars, endOfMonth, daysBetween, todayIn, readTz, purchaseInRange, effectiveStatus, daysLeft, merchantKey, folioKey, parseRfc, regimesFor, readEntity, readExpense, readQuick, deadlineOk,
     parseXml, readCfdi, checkCfdi, checkPdf, xmlFromText, readPdf, buildCsv, buildZip, crc32, zipName,
     createZipWriter, ZIP_MAX_ENTRIES, docZipPath, DOC_KINDS, DOC_UPLOAD_KINDS, DOC_PHOTO_MAX, DOC_IMG_MAX_BYTES, DOC_BODY_MAX_BYTES, DOC_MIMES, sniffDoc, checkDoc, fileAad, docExt, docFileName, docsText,
 };
