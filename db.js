@@ -3286,6 +3286,9 @@ for (const [col, ddl] of [['custom_name', "TEXT NOT NULL DEFAULT ''"], ['model_n
     ['depth_cm', 'REAL NOT NULL DEFAULT 0'], ['weight_kg', 'REAL NOT NULL DEFAULT 0'], ['volume_m3', 'REAL NOT NULL DEFAULT 0'], ['needs_serial', 'INTEGER NOT NULL DEFAULT 1'],
     // Apariencia del MODELO en el Layout (2026-11-13, Daniel: «que se elija conforme el modelo cómo se verá en el layout»): '' = la del Tipo (como se dibujaba hasta hoy); si no, una de las apariencias de ese tipo (ver ASSET_LOOKS en server.js).
     ['look', "TEXT NOT NULL DEFAULT ''"],
+    // Repisas y puerta de cristal del MODELO de un refrigerador o cámara fría (2026-12-23): cuántas repisas tiene por dentro (de abajo hacia arriba; 4 por omisión, sugerencia nuestra) y si su puerta es de cristal (se ve adentro en el 3D). Solo las llevan los modelos
+    // de un Tipo de uso Frío que no es sensor; los activos de ese modelo las heredan (no se capturan activo por activo).
+    ['shelves', 'INTEGER NOT NULL DEFAULT 4'], ['glass_door', 'INTEGER NOT NULL DEFAULT 0'],
     // Calibración (2026-11-13): needs_calibration es del TIPO (1 = sus activos llevan calibración: los sensores; 0 = no) y calibration_months es del MODELO (cada cuántos meses se vuelve a calibrar; con él se propone la fecha de vencimiento).
     ['needs_calibration', 'INTEGER NOT NULL DEFAULT 0'], ['calibration_months', 'INTEGER NOT NULL DEFAULT 0'],
     // Criterios y avisos de activos (2026-11-13): del catálogo «Qué se mide» (activos-criterios): unit = su unidad (°C, %, kg, h) y builtin_key = a cuál de los de fábrica corresponde ('' = lo creó la empresa); kind = cómo se limita
@@ -11592,6 +11595,8 @@ const ARTICLE_CATEGORY_EXTRA_FIELDS = {
         volume: { column: 'volume_m3', fieldKey: 'main.colActModVolumen' },
         look: { column: 'look', fieldKey: 'main.colActModApariencia' },
         calibrationMonths: { column: 'calibration_months', fieldKey: 'main.colActModVigenciaCal' },
+        shelves: { column: 'shelves', fieldKey: 'main.colActModRepisas' },
+        glassDoor: { column: 'glass_door', fieldKey: 'main.colActModCristal' },
         criteriaIds: { column: 'criteria_ids', fieldKey: 'main.colActModCriterios' },
         avisoIds: { column: 'aviso_ids', fieldKey: 'main.colActModAvisos' },
     },
@@ -11626,7 +11631,7 @@ function articleCategoryPatchableFields(categoryType) {
 }
 const ARTICLE_CATEGORY_UPDATE_COLUMNS = { ...ARTICLE_CATEGORY_PATCHABLE_FIELDS, parentId: { column: 'parent_id' }, kind: { column: 'kind' }, locations: { column: 'locations' }, classificationIds: { column: 'classification_ids' }, widthM: { column: 'width_m' }, lengthM: { column: 'length_m' }, heightM: { column: 'height_m' }, letter: { column: 'letter' },
     needsSerial: { column: 'needs_serial' }, customName: { column: 'custom_name' }, modelNumber: { column: 'model_number' }, shape: { column: 'shape' }, height: { column: 'height_cm' }, length: { column: 'length_cm' }, depth: { column: 'depth_cm' },
-    weight: { column: 'weight_kg' }, volume: { column: 'volume_m3' }, look: { column: 'look' }, needsCalibration: { column: 'needs_calibration' }, calibrationMonths: { column: 'calibration_months' },
+    weight: { column: 'weight_kg' }, volume: { column: 'volume_m3' }, look: { column: 'look' }, needsCalibration: { column: 'needs_calibration' }, calibrationMonths: { column: 'calibration_months' }, shelves: { column: 'shelves' }, glassDoor: { column: 'glass_door' },
     unit: { column: 'unit' }, criteriaIds: { column: 'criteria_ids' }, avisoIds: { column: 'aviso_ids' }, usage: { column: 'use_kind' },
     firstResponseMin: { column: 'first_response_min' }, evidenceIds: { column: 'evidence_ids' } };
 
@@ -27438,6 +27443,8 @@ function seedAssetModelLeaves() {
     if (fijos) seedLeavesForScreenHolders('seed-activos-modelos-apariencia-v1', fijos, levels.map((level) => `${fijos.submenuPrefix}/colActModApariencia/${level}`), 'the asset model look column', { contractOnly: true });
     // La columna «Fotos» del catálogo de modelos (2026-11-13): subir, cambiar y quitar las fotos de las 6 caras; solo en lo contratado (escribe datos: quién la recibe lo decide el administrador desde el árbol).
     if (fijos) seedLeavesForScreenHolders('seed-activos-modelos-fotos-v1', fijos, levels.map((level) => `${fijos.submenuPrefix}/colActModFotos/${level}`), 'the asset model photos column', { contractOnly: true });
+    // Las columnas «Repisas» y «Puerta de cristal» del catálogo de modelos (2026-12-23): escriben datos; solo en lo contratado y el administrador del cliente las reparte desde el árbol.
+    if (fijos) seedLeavesForScreenHolders('seed-activos-modelos-repisas-v1', fijos, ['colActModRepisas', 'colActModCristal'].flatMap((col) => levels.map((level) => `${fijos.submenuPrefix}/${col}/${level}`)), 'the asset model shelves and glass door columns', { contractOnly: true });
 }
 
 // Gestión > Activos (2026-11-12): la pantalla nueva y su botón Editar los reciben, una sola vez, quienes ya tienen la pantalla Alta Activos (como Códigos y Edición Código con Alta Artículos).
