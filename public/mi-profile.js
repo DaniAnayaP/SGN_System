@@ -113,6 +113,7 @@ const IC = {
     check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
     chev: svg('<path d="M9 6l6 6-6 6"/>'),
     lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+    warn: svg('<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/>'),
     repeat: svg('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'),
     idcard: svg('<rect x="3" y="5" width="18" height="14" rx="2.2"/><circle cx="9" cy="11" r="2.1"/><path d="M5.8 16.2a3.4 3.4 0 0 1 6.4 0M14.5 10h3.5M14.5 13.5h2.5"/>'),
 };
@@ -149,6 +150,7 @@ window.MiProfile = function MiProfile(H) {
             list.push({ id: 'rfc', icon: 'idcard', title: T('pf_rfc'), sum: s && s.self ? `${s.self.label} · ${s.self.rfc}` : T('pf_rfc_none'), uses: T('pf_use_ents'), ok: s ? !!s.self : null });
             list.push({ id: 'ents', icon: 'receipt', title: T('pf_ents'), sum: s ? (s.active ? (s.max ? T('pf_ents_sum', { n: s.active, max: s.max }) : T('pf_ents_sum_one', { n: s.active })) : T('pf_ents_none')) : T('pf_ents_none'), uses: T('pf_use_ents'), ok: s ? (s.active > 0 ? true : 'opt') : null, count: false });
         }
+        if (m.prio) list.push({ id: 'prio', icon: 'warn', title: T('pf_prio'), sum: T('pf_prio_sum'), uses: T('pf_use_prio'), ok: 'opt', count: false }); // Qué es urgente para mí (2026-12-22): opcional, no cuenta para el avance
         if (m.rec) list.push({ id: 'rec', icon: 'repeat', title: T('pf_rec'), sum: T('pf_rec_sum'), uses: T('pf_use_rec'), ok: 'opt', count: false }); // Actividad recurrente (2026-12-22): opcional, no cuenta para el avance
         const v = S.me && S.me.verify;
         if (v && v.enabled) list.push({ id: 'phone', icon: 'phone', title: T('pf_phone'), sum: v.verified ? T('pf_phone_yes') : T('pf_phone_no'), uses: T('pf_use_phone'), ok: !!v.verified });
@@ -192,6 +194,7 @@ window.MiProfile = function MiProfile(H) {
         if (part === 'invest' && !(m.opp && m.opp.pfOpen)) return false;
         if ((part === 'ents' || part === 'rfc') && !(m.inv && m.inv.pfOpen)) return false;
         if (part === 'rec' && !m.rec) return false;
+        if (part === 'prio' && !m.prio) return false;
         if (!(opts && opts.keepBack)) P.back = back || '';
         if (part === 'basic') H.openMe('me-pf-basic');
         else if (part === 'about') { P.form = null; P.error = ''; H.openMe('me-pf-about'); loadAbout(); }
@@ -199,6 +202,7 @@ window.MiProfile = function MiProfile(H) {
         else if (part === 'ents') m.inv.pfOpen(!!(opts && opts.newForm), 'ents');
         else if (part === 'rfc') m.inv.pfOpen(!!(opts && opts.newForm), 'rfc');
         else if (part === 'rec') H.openMe('me-pf-rec');
+        else if (part === 'prio') H.openMe('me-pf-prio');
         else if (part === 'phone') H.openMe('me-security');
         else return false;
         return true;

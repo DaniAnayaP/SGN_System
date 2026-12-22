@@ -707,6 +707,18 @@ const SEEDS = [
             en: ['You decide from the start what goes first on your Home.', '“Automatic” works as before: Umbral decides on its own.', 'You see the same icon and the same word on Home and in the Calendar.', 'With the “⋮” on Home you can always change it later.', 'It is yours alone: it is not shared with anyone.'],
         },
     },
+    {
+        key: 'umbral-que-es-urgente-2026-12-22', authorizedAt: '2026-12-22T22:00:00Z', liveAt: '2026-12-22T22:10:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: en Mi perfil eliges qué es urgente para ti', en: 'Umbral: in My profile you choose what is urgent for you' },
+        what: {
+            es: 'En Cuenta › Mi perfil hay una pantalla nueva, «Qué es urgente para mí». Tiene solo tres reglas con opciones cortas: cuándo un pago o factura pasa a Urgente (el día que vence, 1 día antes o 3 días antes), cuándo una cita o evento con hora pasa a Urgente (1 hora antes, 3 horas antes o todo el día) y si tus fechas especiales son Importantes o No importantes. Al cambiar una regla, tu Inicio se acomoda al instante. Si no tocas nada, todo sigue como siempre, y el ⋮ de cada renglón siempre manda sobre estas reglas.',
+            en: 'In Account › My profile there is a new screen, “What is urgent for me”. It has just three rules with short options: when a payment or invoice becomes Urgent (the day it is due, 1 day before or 3 days before), when an appointment or event with a time becomes Urgent (1 hour before, 3 hours before or all day) and whether your special dates are Important or Not important. When you change a rule, your Home sorts itself right away. If you touch nothing, everything stays as always, and the ⋮ on each line always wins over these rules.',
+        },
+        benefits: {
+            es: ['Tú decides cuándo algo ya es urgente para ti.', 'Solo tres reglas, con opciones cortas y sin números sueltos.', 'Tu Inicio se acomoda al instante cuando cambias una regla.', 'El ⋮ de cada renglón siempre manda sobre las reglas.', 'Con «Restablecer a lo recomendado» vuelves a lo de siempre.'],
+            en: ['You decide when something is already urgent for you.', 'Just three rules, with short options and no loose numbers.', 'Your Home sorts itself right away when you change a rule.', 'The ⋮ on each line always wins over the rules.', 'With “Reset to recommended” you go back to how it always was.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

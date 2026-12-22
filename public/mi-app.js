@@ -302,6 +302,7 @@ function forgetSession(opts) { // todo lo que la página recordaba de la sesión
     if (sp) sp.reset(); // y lo de Espacios compartidos también
     if (ico) ico.reset(); // y la imagen del ícono que se estaba armando
     if (actv) actv.reset(); // y lo de Actividad
+    if (prr) prr.reset(); // y «Qué es urgente para mí»
     if (al) al.reset(); // y la lista de Aliados
     if (lk) lk.reset(); // y el aviso de inactividad y el bloqueo de este aparato
     if (pu) pu.reset(); // y este teléfono deja de recibir avisos
@@ -425,7 +426,7 @@ const look = typeof window.MiLook === 'function'
 // Mi perfil (Perfil único, Daniel 2026-12-20): la lista de partes (foto y nombre, Sobre mí, perfil de inversionista, razones sociales, celular), «Sobre mí» y sus datos; mi-profile.js tampoco hace nada por su cuenta (sin él «Editar perfil» queda como siempre). Inversiones y Facturas mandan aquí lo que antes llenaban por su lado.
 const pf = typeof window.MiProfile === 'function'
     ? window.MiProfile({ S, T, esc, api, rawGet, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), person: () => person(),
-        mods: () => ({ opp, inv, rec: actv && actv.rec ? actv : null }), openMe: (view) => openMe(view), meScreen: (body, act) => meScreen(body, act), basicView: () => profileView(), goOpp: () => gotoTab('opp'), openInv: () => { if (inv) inv.open(); }, goTips: () => { S.tab = 'home'; if (tp) tp.open(); } })
+        mods: () => ({ opp, inv, rec: actv && actv.rec ? actv : null, prio: prr }), openMe: (view) => openMe(view), meScreen: (body, act) => meScreen(body, act), basicView: () => profileView(), goOpp: () => gotoTab('opp'), openInv: () => { if (inv) inv.open(); }, goTips: () => { S.tab = 'home'; if (tp) tp.open(); } })
     : null;
 if (pf) { if (opp) opp.attachProfile(pf); if (inv) inv.attachProfile(pf); }
 // Actividad (la 3.ª pestaña de la barra de abajo; la constante se llama «actv» porque el manejador de clics ya usa «act» para el data-act): mi-act.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale (nunca una pantalla vacía). Devuelve { visible, view, enter, badge, click, submit, input, change, afterMe, reset }.
@@ -436,6 +437,10 @@ const al = typeof window.MiAllies === 'function'
     : null;
 const actv = typeof window.MiActivity === 'function'
     ? window.MiActivity({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, openMe: (view) => openMe(view), meScreen: (body, act) => meScreen(body, act), lang: () => lang, dates: () => dt, cal: () => cl, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
+// Cuenta › Mi perfil › «Qué es urgente para mí» (Daniel, 2026-12-22): las tres reglas de qué sale como Urgente en el Inicio; mi-prirules.js tampoco hace nada por su cuenta (sin él o sin mi-prio.js, Mi perfil sale sin esa parte). Devuelve { view, enter, reset, click }.
+const prr = typeof window.MiPrioRules === 'function' && window.MiPrio
+    ? window.MiPrioRules({ S, T, esc, api, fail, errText, toast, render, meScreen: (body, act) => meScreen(body, act), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Tiempo de inactividad (Daniel, 2026-12-14): el aviso de inactividad, la pantalla de «Pon tu PIN» y Cuenta › Seguridad › Tiempo de inactividad; mi-lock.js tampoco hace nada por su cuenta (sin él la app sigue como siempre; el servidor igual bloquea).
 const lk = typeof window.MiLock === 'function'
@@ -1009,6 +1014,7 @@ if (pf) {
     });
 }
 ME_SCREENS['me-updates'] = ['upd_title', () => (upd ? upd.view() : '')]; // Cuenta › Actualizaciones (mi-upd.js)
+ME_SCREENS['me-pf-prio'] = ['pf_prio', () => (prr ? prr.view() : '')]; // Cuenta › Mi perfil › Qué es urgente para mí (mi-prirules.js)
 ME_SCREENS['me-pf-rec'] = ['pf_rec', () => (actv && actv.rec ? actv.recView() : '')]; // Cuenta › Mi perfil › Actividad recurrente (mi-actrec.js, armado por mi-act.js)
 const meBack = (act) => `<div class="mi-backbar" style="padding:0 0 .1rem"><button type="button" class="mi-btn ghost small" data-act="${act || 'me-back'}">‹ ${esc(T('back'))}</button></div>`;
 const meScreen = (body, act) => `<main class="mi-main">${meBack(act)}${body}</main>`;
@@ -1102,6 +1108,7 @@ function openMe(view) {
     if (view === 'me-idle' && lk) lk.enter();
     if (view === 'me-updates' && upd) upd.enter();
     if (view === 'me-pf-rec' && actv && actv.rec) actv.recEnter();
+    if (view === 'me-pf-prio' && prr) prr.enter();
     if (view === 'me-help' || view === 'me-legal') loadLegal();
     render(); window.scrollTo(0, 0);
 }
@@ -1657,6 +1664,7 @@ root.addEventListener('click', async (event) => {
     if (demo && /^demo-/.test(act)) { await demo.click(act, el); return; }
     if (ico && /^ico-/.test(act)) { await ico.click(act, el); return; }
     if (look && /^look-/.test(act)) { await look.click(act, el); return; }
+    if (prr && /^prr-/.test(act)) { await prr.click(act, el); return; }
     if (actv && /^act-/.test(act)) { await actv.click(act, el); return; }
     if (al && /^al-/.test(act)) { await al.click(act, el); return; }
     if (lk && /^lk-/.test(act)) { await lk.click(act, el); return; }
