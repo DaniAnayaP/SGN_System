@@ -1766,6 +1766,36 @@ function renderNotifTeamItem(item) {
     return el;
 }
 // Cualquier otro aviso del árbol que la App todavía no sabe dibujar (no trae tabla ni campo): una fila sencilla en vez de romper toda la lista.
+// «Acepto» (Privacidad y términos, Pieza 2): el aviso de que SGN publicó (o actualizó) un texto legal que esta cuenta todavía no acepta. Lo arma el servidor al pedir la campana (no se guarda) y desaparece
+// cuando la persona acepta; «Revisar y aceptar» abre la pantalla de SessionGuard/LegalAccept con «Ahora no». Sin textos publicados nunca llega.
+function renderNotifLegalItem(item) {
+    const el = document.createElement('div');
+    el.className = 'notif-item';
+    const tag = document.createElement('div');
+    tag.className = 'notif-item-desc';
+    tag.textContent = t('main.legalNoticeTag');
+    const desc = document.createElement('div');
+    desc.className = 'notif-item-desc';
+    desc.textContent = t(item.version > 1 ? 'main.legalNoticeUpdated' : 'main.legalNoticeNew', { name: t(item.docKind === 'terms' ? 'main.legalAccNameTerms' : 'main.legalAccNamePrivacy'), n: item.version });
+    const meta = document.createElement('div');
+    meta.className = 'notif-item-meta';
+    meta.textContent = formatNotificationDate(item.createdAt);
+    const actions = document.createElement('div');
+    actions.className = 'notif-item-actions';
+    const btn = noticeButton(t('main.legalNoticeBtn'), true, async () => {
+        const guard = window.SgnSessionReady ? await window.SgnSessionReady : window.SgnSession;
+        if (!guard || !guard.legalReview) return;
+        btn.disabled = true;
+        const result = await guard.legalReview();
+        btn.disabled = false;
+        if (result === 'accepted') { el.remove(); loadNotificationsBadge(); }
+    });
+    btn.dataset.helpKey = 'legalNoticeReview';
+    actions.appendChild(btn);
+    el.append(tag, desc, meta, actions);
+    return el;
+}
+
 function renderNotifGenericItem(item) {
     const el = document.createElement('div');
     el.className = 'notif-item';
@@ -2030,6 +2060,7 @@ function renderNotifTab(sheet, tabKey) {
             else if (item.kind === 'team-activity') list.appendChild(renderNotifTeamItem(item));
             else if (item.kind === 'support') list.appendChild(renderNotifSupportNotice(item));
             else if (item.kind === 'support-access') list.appendChild(renderNotifSupportAccess(item));
+            else if (item.kind === 'legal-notice') list.appendChild(renderNotifLegalItem(item));
             else if (item.kind && !item.table_key) list.appendChild(renderNotifGenericItem(item)); // un aviso o una autorización que la App todavía no sabe dibujar: una fila sencilla en vez de «undefined»
             else if (tabKey === 'alertas') list.appendChild(renderNotifAlertItem(item));
             else if (tabKey === 'avisos') list.appendChild(renderNotifRequestItem(item, true));

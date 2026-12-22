@@ -3372,6 +3372,7 @@ app.put('/api/admin/change-rules', requireAuth, requireAdmin, (req, res) => {
 // es una versión nueva que nunca se cambia (ver legalDocs.js y la tabla legal_documents). Ver la pantalla = tener cualquier acceso de «Textos legales» en el árbol de Equipo SaaS; publicar = «Publicar un texto» (tabla::a0).
 // Por defecto solo admin_saas. Las rutas PÚBLICAS (sin sesión) solo dicen qué hay publicado y entregan el texto ya convertido a HTML seguro: sin texto publicado no hay nada que mostrar (404) y nada cambia para nadie.
 const legalDocs = require('./legalDocs');
+const legalAccept = require('./legalAccept'); // «Acepto» (Pieza 2): quién aceptó qué versión de los textos legales
 const LEGAL_ITEM = 'saas-legal-texts';
 const LEGAL_LEAVES = { publish: 'tabla::a0', miFinance: 'tabla::a1' }; // «Publicar un texto» es el botón 0 de la tabla y «Abrir o cerrar Finanzas personales para clientes» el 1 (SaasAdminCatalog.js): no cambiar el orden
 const legalHasScreen = (req) => !!req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === LEGAL_ITEM);
@@ -3394,7 +3395,11 @@ app.get('/api/public/legal/:kind', publicLegalLimiter, (req, res) => {
     if (!doc) return res.status(404).json({ code: 'NOT_PUBLISHED', message: 'Este documento está en preparación.' });
     res.json(doc);
 });
-const legalVersionsOf = () => Object.fromEntries(legalDocs.KINDS.map((kind) => [kind, legalDocs.versions(impactDb, kind)]));
+// cada versión lleva cuántas personas la aceptaron (solo números: { users: cuentas del sistema, persons: personas de Umbral })
+const legalVersionsOf = () => {
+    const counts = legalAccept.counts(impactDb);
+    return Object.fromEntries(legalDocs.KINDS.map((kind) => [kind, legalDocs.versions(impactDb, kind).map((v) => ({ ...v, accepted: counts[`${kind}:${v.version}`] || { users: 0, persons: 0 } }))]));
+};
 app.get('/api/admin/legal-texts', requireAuth, requireAdmin, (req, res) => {
     if (!legalHasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Textos legales.' });
     res.set('Cache-Control', 'no-store');
@@ -3445,6 +3450,27 @@ app.post('/api/admin/legal-texts/publish', requireAuth, requireAdmin, (req, res)
     res.set('Cache-Control', 'no-store');
     res.json({ published: { id: row.id, kind: row.kind, version: row.version, title: row.title }, versions: legalVersionsOf() });
 });
+// «Acepto» (Privacidad y términos, Pieza 2; Daniel, 2026-12-11, decisiones 2 y 4). Mientras SGN no publique ningún texto, GET /api/me/legal contesta { enabled: false, pending: [] } y nadie ve nada nuevo. Con textos publicados, la
+// pantalla de acceso (Web y App del equipo) lo pregunta justo después de entrar y, si falta algo, pide las dos casillas («Leí el Aviso de privacidad», «Acepto los Términos») antes de seguir; la campana avisa mientras tanto. La constancia
+// (persona, tipo, versión, texto, por dónde entró, fecha UTC) la escribe SOLO este servidor, con la versión vigente: una versión vieja contesta 409 STALE. Las cuentas de prueba también aceptan (así se prueba igual que en la realidad).
+const legalAcceptLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT', message: 'Too many requests.' } });
+const LEGAL_ACCEPT_ERRORS = { NOTHING_PENDING: 'No tienes nada pendiente por aceptar.', BAD_REQUEST: 'La petición no es válida.', INCOMPLETE: 'Falta aceptar uno de los textos.', STALE: 'Los textos cambiaron mientras los leías: léelos de nuevo.' };
+app.get('/api/me/legal', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(legalAccept.stateFor(impactDb, 'user', req.user.sub));
+});
+app.post('/api/me/legal/accept', requireAuth, legalAcceptLimiter, (req, res) => {
+    const result = legalAccept.accept(impactDb, 'user', req.user.sub, (req.body || {}).accept, sessionKindOf(req));
+    res.set('Cache-Control', 'no-store');
+    if (result.error) return res.status(result.code === 'BAD_REQUEST' ? 400 : 409).json({ code: result.code, message: LEGAL_ACCEPT_ERRORS[result.code] || 'No se pudo guardar.', pending: result.pending });
+    res.json({ accepted: result.accepted, ...legalAccept.stateFor(impactDb, 'user', req.user.sub) });
+});
+// Los avisos de la campana por textos legales pendientes (se calculan al pedir la campana: desaparecen solos cuando la persona acepta; no se guardan ni se mandan al celular)
+function legalNoticesFor(req) {
+    try {
+        return legalAccept.pendingFor(impactDb, 'user', req.user.sub).map((p) => ({ kind: 'legal-notice', id: `legal:${p.kind}:${p.version}`, docKind: p.kind, version: p.version, title: p.title, createdAt: p.publishedAt, reviewable: true, seen_at: null }));
+    } catch { return []; }
+}
 // Aceptar un pendiente MENOR con una nota («Pendiente aceptado») o deshacerlo (pieza 2, Liberar). Lo hace quien puede finalizar la implementación (administrador de la compañía o quien tenga «Finalizar implementación»); SaaS lo hace desde su pantalla.
 function implModelAcceptApply(req, res, clientId, kind, rule, note, side) {
     const by = changedByLabel(req);
@@ -29284,13 +29310,14 @@ app.get('/api/business/notifications', requireAuth, (req, res) => {
         const avisos = [...colors.avisos.map(asNotification), ...notices].sort((a, b) => String(b.createdAt || b.decidedAt || '').localeCompare(String(a.createdAt || a.decidedAt || '')));
         return res.json({
             alertas: [],
-            avisos,
+            avisos: [...legalNoticesFor(req), ...avisos], // los textos legales por aceptar van primero (Pieza 2 de Privacidad y términos)
             solicitudes: colors.solicitudes.map(asNotification),
             autorizar: colors.autorizar.map(asNotification),
         });
     }
     const out = buildClientNotifications(req);
     delete out.resolvedMine;
+    out.avisos = [...legalNoticesFor(req), ...out.avisos]; // los textos legales por aceptar van primero (Pieza 2 de Privacidad y términos)
     res.json(out);
 });
 // El contenido de la campana de una cuenta de un cliente. Lo usan la ruta de arriba y el envío de avisos al celular (que arma lo mismo para una cuenta sin sesión abierta: de req solo se lee req.user).

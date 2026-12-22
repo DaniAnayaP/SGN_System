@@ -4146,6 +4146,7 @@ function deleteClientCompletely(clientId) {
         db.prepare('UPDATE clients SET admin_user_id = NULL, training_user_id = NULL WHERE id = ?').run(id);
         const hrWorkersDeleted = db.prepare('DELETE FROM hr_workers WHERE client_id = ?').run(id).changes;
         const profilesDeleted = db.prepare('DELETE FROM profiles WHERE client_id = ?').run(id).changes;
+        db.prepare("DELETE FROM legal_acceptances WHERE subject_kind = 'user' AND subject_id IN (SELECT id FROM users WHERE client_id = ?)").run(id); // su constancia de «Acepto» (Privacidad y términos, Pieza 2) se va con sus cuentas
         const usersDeleted = db.prepare('DELETE FROM users WHERE client_id = ?').run(id).changes;
         db.prepare('DELETE FROM clients WHERE id = ?').run(id);
         return { hrWorkersDeleted, profilesDeleted, usersDeleted };
@@ -27351,6 +27352,24 @@ db.exec(`
     );
     CREATE TRIGGER IF NOT EXISTS legal_documents_no_update BEFORE UPDATE ON legal_documents BEGIN SELECT RAISE(ABORT, 'legal_documents is append-only'); END;
     CREATE TRIGGER IF NOT EXISTS legal_documents_no_delete BEFORE DELETE ON legal_documents BEGIN SELECT RAISE(ABORT, 'legal_documents is append-only'); END;
+`);
+// «Acepto» (Privacidad y términos, Pieza 2; Daniel, 2026-12-11, decisiones 2 y 4): la constancia de que una persona aceptó una VERSIÓN de un texto legal (fecha en UTC y por dónde entró). Una fila por persona, tipo y versión; una
+// aceptación nunca se cambia (el disparador lo impide), pero SÍ se puede borrar cuando se borra a la persona (Reinicio del sistema, baja de una cuenta): por eso no hay disparador de borrado. subject_kind: 'user' = una cuenta del
+// sistema (Web y App del equipo; users.id), 'person' = una persona de Umbral (ec_persons.id). Mientras SGN no publique ningún texto no se escribe ni se pide nada.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS legal_acceptances (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        subject_kind TEXT NOT NULL CHECK (subject_kind IN ('user', 'person')),
+        subject_id   INTEGER NOT NULL,
+        doc_kind     TEXT NOT NULL CHECK (doc_kind IN ('privacy', 'terms')),
+        version      INTEGER NOT NULL,
+        document_id  INTEGER NOT NULL,
+        surface      TEXT NOT NULL DEFAULT '',
+        accepted_at  TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE (subject_kind, subject_id, doc_kind, version)
+    );
+    CREATE INDEX IF NOT EXISTS idx_legal_acceptances_doc ON legal_acceptances (doc_kind, version);
+    CREATE TRIGGER IF NOT EXISTS legal_acceptances_no_update BEFORE UPDATE ON legal_acceptances BEGIN SELECT RAISE(ABORT, 'legal_acceptances rows never change'); END;
 `);
 db.exec('CREATE TABLE IF NOT EXISTS saas_support_rules (id INTEGER PRIMARY KEY CHECK (id = 1), updated_at TEXT, updated_by TEXT NOT NULL DEFAULT \'\')');
 {

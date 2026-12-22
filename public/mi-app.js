@@ -45,6 +45,11 @@ const D = {
         e_BAD_PIN: 'Tu PIN actual no es correcto.', e_BAD_PIN_LEFT: 'Tu PIN actual no es correcto. Te quedan {n} intentos.', e_PIN_SAME: 'El PIN nuevo debe ser distinto al actual.',
         helpTitle: 'Si olvidas tu PIN', helpTemp: 'Cuando el equipo de soporte restablece tu PIN, te da uno temporal de un solo uso que vence en 24 horas: entras con él y la app te pide elegir uno nuevo.', helpRecover: 'Recuperar mi PIN con un código (cerrará tu sesión)',
         legalTitle: 'Privacidad y términos', legalPrivacy: 'Aviso de privacidad', legalTerms: 'Términos y condiciones',
+        lgTitle: 'Antes de continuar', lgTitleUpd: 'Actualizamos nuestros textos', lgSub: 'Para usar esta app necesitas leer y aceptar estos textos.', lgSubUpd: 'Cambiaron estos textos. Léelos y acéptalos para seguir.',
+        lgCheckPrivacy: 'Leí el Aviso de privacidad', lgCheckTerms: 'Acepto los Términos y condiciones', lgVersion: 'Versión {n}', lgRead: 'Leer', lgReadLabel: 'Leer: {name} (se abre en otra pestaña)',
+        lgHint1: 'Marca la casilla para continuar.', lgHintN: 'Marca las dos casillas para continuar.', lgContinue: 'Continuar', lgSaving: 'Guardando…',
+        lgStale: 'SGN actualizó los textos mientras los leías. Léelos de nuevo y vuelve a marcar.', lgFail: 'No se pudo guardar tu aceptación. Revisa tu conexión e inténtalo de nuevo.',
+        lgAccepted: 'Aceptaste: {name} (versión {n}), el {date}.',
         greetF: 'Bienvenida, {name}', greetM: 'Bienvenido, {name}', greetN: 'Hola, {name}', greetTM: 'Buenos días, {name}', greetTA: 'Buenas tardes, {name}', greetTN: 'Buenas noches, {name}',
         nextTitle: 'Lo que sigue', noNext: 'No tienes citas próximas.', myServices: 'Mis servicios', manage: 'Administrar', emptyServices: 'Aún no tienes servicios en tu cartera.', addFirst: 'Agregar mi primer servicio', allHidden: 'Ocultaste todos tus servicios de Inicio.',
         open: 'Abrir', unavailable: 'No disponible por ahora', st_pending: 'Por confirmar', st_confirmed: 'Confirmada',
@@ -93,6 +98,11 @@ const D = {
         e_BAD_PIN: 'Your current PIN is not correct.', e_BAD_PIN_LEFT: 'Your current PIN is not correct. {n} attempts left.', e_PIN_SAME: 'The new PIN must be different from the current one.',
         helpTitle: 'If you forget your PIN', helpTemp: 'When the support team resets your PIN, they give you a one-time temporary one that expires in 24 hours: you log in with it and the app asks you to choose a new one.', helpRecover: 'Recover my PIN with a code (this logs you out)',
         legalTitle: 'Privacy and terms', legalPrivacy: 'Privacy notice', legalTerms: 'Terms and conditions',
+        lgTitle: 'Before you continue', lgTitleUpd: 'We updated our texts', lgSub: 'To use this app you need to read and accept these texts.', lgSubUpd: 'These texts changed. Read and accept them to keep going.',
+        lgCheckPrivacy: 'I read the Privacy notice', lgCheckTerms: 'I accept the Terms and conditions', lgVersion: 'Version {n}', lgRead: 'Read', lgReadLabel: 'Read: {name} (opens in another tab)',
+        lgHint1: 'Tick the box to continue.', lgHintN: 'Tick both boxes to continue.', lgContinue: 'Continue', lgSaving: 'Saving…',
+        lgStale: 'SGN updated the texts while you were reading. Read them again and tick the boxes again.', lgFail: 'Your acceptance could not be saved. Check your connection and try again.',
+        lgAccepted: 'You accepted: {name} (version {n}) on {date}.',
         greetF: 'Welcome, {name}', greetM: 'Welcome, {name}', greetN: 'Hi, {name}', greetTM: 'Good morning, {name}', greetTA: 'Good afternoon, {name}', greetTN: 'Good evening, {name}',
         nextTitle: 'Coming up', noNext: 'You have no upcoming appointments.', myServices: 'My services', manage: 'Manage', emptyServices: 'You have no services in your wallet yet.', addFirst: 'Add my first service', allHidden: 'You hid all your services from Home.',
         open: 'Open', unavailable: 'Not available right now', st_pending: 'To confirm', st_confirmed: 'Confirmed',
@@ -306,6 +316,7 @@ function forgetSession(opts) { // todo lo que la página recordaba de la sesión
 }
 function endSession(message, opts) {
     forgetSession(opts);
+    legalTicks = {}; // las casillas de «Antes de continuar» nunca pasan a otra sesión
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
     store.del('session');
     if (op) op.forget(); // la apertura ya no recuerda ni el color ni el ícono de esta persona en este teléfono
@@ -878,14 +889,60 @@ function helpCard() {
 function legalCard() {
     const l = S.legal;
     if (!l || (!l.privacy && !l.terms)) return '';
-    return `<section class="mi-card"><h2>${esc(T('legalTitle'))}</h2><div class="mi-linklist">${l.privacy ? `<a href="/Privacidad.html" target="_blank" rel="noopener">${esc(T('legalPrivacy'))}</a>` : ''}${l.terms ? `<a href="/Terminos.html" target="_blank" rel="noopener">${esc(T('legalTerms'))}</a>` : ''}</div></section>`;
+    return `<section class="mi-card"><h2>${esc(T('legalTitle'))}</h2>${legalAcceptedLines()}<div class="mi-linklist">${l.privacy ? `<a href="/Privacidad.html" target="_blank" rel="noopener">${esc(T('legalPrivacy'))}</a>` : ''}${l.terms ? `<a href="/Terminos.html" target="_blank" rel="noopener">${esc(T('legalTerms'))}</a>` : ''}</div></section>`;
 }
 async function loadLegal() {
-    let next = { privacy: false, terms: false };
-    try { const res = await fetch('/api/public/legal', { cache: 'no-store' }); if (res.ok) { const j = await res.json(); next = { privacy: !!(j && j.privacy), terms: !!(j && j.terms) }; } } catch { /* sin conexión: el bloque simplemente no sale */ }
-    const changed = !S.legal || S.legal.privacy !== next.privacy || S.legal.terms !== next.terms;
+    let next = { privacy: false, terms: false, accepted: [] };
+    try { const res = await fetch('/api/public/legal', { cache: 'no-store' }); if (res.ok) { const j = await res.json(); next = { privacy: !!(j && j.privacy), terms: !!(j && j.terms), accepted: [] }; } } catch { /* sin conexión: el bloque simplemente no sale */ }
+    // «Acepto» (Pieza 2): lo que esta persona ya aceptó (versión y fecha) para enseñarlo en «Privacidad y términos»; sin texto publicado no se pregunta nada
+    if (S.token && (next.privacy || next.terms)) { try { const mine = await api('GET', '/legal'); next.accepted = Array.isArray(mine.accepted) ? mine.accepted.map((a) => ({ kind: a.kind, version: a.version, acceptedAt: a.acceptedAt })) : []; } catch { /* sin esto, el bloque se ve como siempre */ } }
+    const changed = !S.legal || S.legal.privacy !== next.privacy || S.legal.terms !== next.terms || JSON.stringify(S.legal.accepted || []) !== JSON.stringify(next.accepted);
     S.legal = next;
     if (changed && S.token && S.me && S.tab === 'me' && (!S.view || S.view === 'me-legal' || S.view === 'me-help') && !S.modal && !S.secOpen) render();
+}
+// «Acepto» (Privacidad y términos, Pieza 2; Daniel, 2026-12-11, decisiones 2 y 4): «Aceptaste: Aviso de privacidad (versión 1), el 12 de diciembre de 2026», dentro de Cuenta › Privacidad y términos
+function legalAcceptedLines() {
+    const list = (S.legal && S.legal.accepted) || [];
+    const names = { privacy: T('legalPrivacy'), terms: T('legalTerms') };
+    return list.filter((a) => names[a.kind]).map((a) => `<p class="mi-muted" style="margin:0">${esc(T('lgAccepted', { name: names[a.kind], n: a.version, date: new Date(a.acceptedAt).toLocaleDateString(lang === 'en' ? 'en-US' : 'es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) }))}</p>`).join('');
+}
+// Lo que esta persona todavía no acepta (viene en /me; vacío mientras SGN no publique textos y siempre vacío en una demo): mientras haya algo, la app solo enseña «Antes de continuar»
+const legalPending = () => ((S.me && S.me.legal && Array.isArray(S.me.legal.pending)) ? S.me.legal.pending.filter((p) => p && (p.kind === 'privacy' || p.kind === 'terms') && Number.isInteger(p.version)) : []);
+let legalTicks = {}; // las casillas de «Antes de continuar»: SIEMPRE empiezan vacías; esto solo evita perderlas si la pantalla se vuelve a dibujar
+function legalGateView() {
+    const pending = legalPending();
+    const was = new Set(((S.legal && S.legal.accepted) || []).map((a) => a.kind));
+    const upd = pending.length > 0 && pending.every((p) => was.has(p.kind));
+    const names = { privacy: T('legalPrivacy'), terms: T('legalTerms') };
+    const rows = pending.map((p) => `<div class="mi-legal-row"><label><input type="checkbox" class="mi-legal-box" data-act="legal-box" data-kind="${p.kind}" data-version="${p.version}"${legalTicks[`${p.kind}:${p.version}`] ? ' checked' : ''}>
+        <span>${esc(T(p.kind === 'terms' ? 'lgCheckTerms' : 'lgCheckPrivacy'))}<small>${esc(T('lgVersion', { n: p.version }))}</small></span></label>
+        <a class="mi-legal-read" data-act="legal-read" href="${p.kind === 'terms' ? '/Terminos.html' : '/Privacidad.html'}" target="_blank" rel="noopener noreferrer" aria-label="${esc(T('lgReadLabel', { name: names[p.kind] }))}">${esc(T('lgRead'))}</a></div>`).join('');
+    const ready = pending.length > 0 && pending.every((p) => legalTicks[`${p.kind}:${p.version}`]);
+    return `<main class="mi-main"><h1>${esc(T(upd ? 'lgTitleUpd' : 'lgTitle'))}</h1><p class="mi-muted" style="margin:0">${esc(T(upd ? 'lgSubUpd' : 'lgSub'))}</p>
+        <section class="mi-card mi-legal-gate">${rows}<p class="mi-muted" id="mi-legal-hint" style="margin:0"${ready ? ' hidden' : ''}>${esc(T(pending.length > 1 ? 'lgHintN' : 'lgHint1'))}</p>
+        <p class="mi-err" id="mi-legal-err" role="alert" hidden></p>
+        <button type="button" class="mi-btn block" id="mi-legal-go" data-act="legal-accept"${ready ? '' : ' disabled'}>${esc(T('lgContinue'))}</button></section>
+        <button type="button" class="mi-btn ghost block" data-act="logout">${esc(T('logout'))}</button>${langSwitch(true)}</main>`;
+}
+// Aceptar TODO lo que falta con las versiones que se vieron; si SGN publicó otra mientras la persona leía, el servidor dice 409 y se vuelve a armar con lo vigente
+async function legalAccept() {
+    const pending = legalPending(); const go = document.getElementById('mi-legal-go'); const err = document.getElementById('mi-legal-err');
+    if (!pending.length || pending.some((p) => !legalTicks[`${p.kind}:${p.version}`])) return;
+    if (go) { go.disabled = true; go.textContent = T('lgSaving'); }
+    if (err) err.hidden = true;
+    try {
+        await api('POST', '/legal/accept', { accept: pending.map((p) => ({ kind: p.kind, version: p.version })) });
+        S.me.legal = { pending: [] }; legalTicks = {};
+        loadLegal(); // las líneas «Aceptaste…» de Cuenta
+        render();
+    } catch (e) {
+        if (e && e.code === 'NOTHING_PENDING') { S.me.legal = { pending: [] }; legalTicks = {}; render(); return; } // ya constaba (otro aparato)
+        if (fail(e, true)) return;
+        const fresh = e && e.status === 409 && Array.isArray(e.pending) ? e.pending : null;
+        if (fresh) { S.me.legal = { pending: fresh.map((p) => ({ kind: p.kind, version: p.version })) }; legalTicks = {}; render(); const e2 = document.getElementById('mi-legal-err'); if (e2) { e2.textContent = T('lgStale'); e2.hidden = false; } return; }
+        if (go) { go.disabled = false; go.textContent = T('lgContinue'); }
+        if (err) { err.textContent = T('lgFail'); err.hidden = false; }
+    }
 }
 async function changePin() {
     const err = document.getElementById('mi-pinchg-err'); const go = document.getElementById('mi-pinchg-go');
@@ -1197,6 +1254,7 @@ function render() {
     }
     if (!S.token) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${S.authMode === 'forgot' && vf && vf.forgotAvailable() ? vf.forgotView() : authView()}</div>${demo ? demo.dialog() : ''}`; S.notice = ''; if (S.authMode === 'forgot' && !(vf && vf.forgotAvailable())) S.authMode = 'login'; return; }
     if (S.me.mustChange) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${pinChangeView()}</div>${modalView()}`; const el = (active && /^mi-/.test(active) && document.getElementById(active)) || document.getElementById('mi-newpin'); if (el && !S.modal) el.focus(); return; }
+    if (legalPending().length) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${legalGateView()}</div>`; return; } // «Acepto» (Pieza 2): con textos legales por aceptar, nada más hasta aceptar o cerrar sesión
     if (S.view === 'wizard') { root.innerHTML = `<div class="mi-shell no-nav">${demo ? demo.band() : ''}${topBar()}${wizardView()}</div>${modalView()}`; }
     else {
         if (S.tab === 'opp' && !(opp && (opp.visible() || (ln && ln.visible()) || (adv && adv.visible())))) S.tab = 'home'; // (con solo Préstamos abierto la pestaña también vale) // Oportunidades se apagó o se quitó: se vuelve a Inicio sin mostrar nada
@@ -1606,6 +1664,8 @@ root.addEventListener('click', async (event) => {
         case 'ios-copy': { if (S.linkP) await S.linkP; const u = ownUrl(); copyText(u).then((ok) => toast(ok ? T('ac_ios_copied') : T('ac_ios_manual', { url: u }))); break; }
         case 'app-update': window.location.reload(); break;
         case 'logout': await logout(false); break;
+        case 'legal-accept': await legalAccept(); break; // «Antes de continuar»: guarda la aceptación
+        case 'legal-read': case 'legal-box': break; // «Leer» abre el texto en otra pestaña; la casilla se marca en el evento change
         case 'reload': S.offline = false; render(); await loadMe(false); break;
         case 'install': if (S.installEvent) { S.installEvent.prompt(); try { await S.installEvent.userChoice; } catch { /* la persona decide */ } S.installEvent = null; render(); } break;
         default: break;
@@ -1673,6 +1733,13 @@ root.addEventListener('input', (event) => {
 });
 // Al terminar de escribir (o marcar) se guarda en la cuenta; el servidor decide si vale
 root.addEventListener('change', (event) => {
+    if (event.target && event.target.classList && event.target.classList.contains('mi-legal-box')) { // «Antes de continuar»: el botón se enciende cuando están marcadas todas las casillas
+        legalTicks[`${event.target.dataset.kind}:${event.target.dataset.version}`] = !!event.target.checked;
+        const pending = legalPending(); const ready = pending.length > 0 && pending.every((p) => legalTicks[`${p.kind}:${p.version}`]);
+        const go = document.getElementById('mi-legal-go'); const hint = document.getElementById('mi-legal-hint');
+        if (go) go.disabled = !ready; if (hint) hint.hidden = ready;
+        return;
+    }
     if (ph && ph.change(event)) return;
     if (sp && sp.change(event)) return;
     if (fin && fin.change(event)) return;

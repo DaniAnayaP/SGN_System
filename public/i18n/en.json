@@ -8876,6 +8876,36 @@
     "acctPrivText": "Your account was created by your company’s administrator. The system stores your account data, what you record while you work and the security history of your sessions (above). It only uses the cookies needed to keep your session open and protect your forms; it uses no advertising or analytics cookies. The full detail is in these texts:",
     "acctPrivLinkPrivacy": "Privacy notice",
     "acctPrivLinkTerms": "Terms and conditions",
+    "legalAccTitleFirst": "Before you continue",
+    "legalAccTitleUpdate": "We updated our texts",
+    "legalAccBodyFirst": "To use SGN you need to read and accept these texts.",
+    "legalAccBodyUpdate": "These texts changed. Read and accept them to keep going.",
+    "legalAccNamePrivacy": "Privacy notice",
+    "legalAccNameTerms": "Terms and conditions",
+    "legalAccCheckPrivacy": "I read the Privacy notice",
+    "legalAccCheckTerms": "I accept the Terms and conditions",
+    "legalAccVersion": "Version {n}",
+    "legalAccRead": "Read",
+    "legalAccReadLabel": "Read: {name} (opens in another tab)",
+    "legalAccHintOne": "Tick the box to continue.",
+    "legalAccHintMany": "Tick both boxes to continue.",
+    "legalAccContinue": "Continue",
+    "legalAccSaving": "Saving…",
+    "legalAccExit": "Sign out",
+    "legalAccLater": "Not now",
+    "legalAccStale": "SGN updated the texts while you were reading. Read them again and tick the boxes again.",
+    "legalAccFail": "Your acceptance could not be saved. Check your connection and try again.",
+    "legalAccDoneTitle": "Done",
+    "legalAccDoneBody": "Your acceptance was saved, with today’s date.",
+    "legalNoticeTag": "Legal texts",
+    "legalNoticeNew": "SGN published: {name}. Review it and accept it.",
+    "legalNoticeUpdated": "SGN updated: {name} (version {n}). Review it and accept it.",
+    "legalNoticeBtn": "Review and accept",
+    "acctPrivAccepted": "You accepted: {name} (version {n}) on {date}.",
+    "acctPrivPendingText": "You still need to accept: {names}.",
+    "acctPrivReviewBtn": "Review and accept",
+    "colLegalAceptaron": "Accepted by",
+    "legalAcceptedCell": "{users} accounts · {persons} Umbral people",
     "acctEventsNone": "No activity yet.",
     "acctEvLogin": "Signed in",
     "acctEvReplace": "A new session replaced another",
@@ -27986,6 +28016,38 @@
     "acctPrivacy": {
       "what": "A short summary of what the system stores about you and the links to the Privacy notice and the Terms and conditions. It only appears once SGN has published those texts.",
       "example": "You tap “Privacy notice” and the full text opens in another tab."
+    },
+    "legalAcceptDialog": {
+      "what": "The “Before you continue” screen: it shows up when you sign in if SGN published a Privacy notice or Terms you have not accepted yet. You cannot go on without accepting or signing out.",
+      "example": "You read the texts with “Read”, tick the boxes and tap “Continue”."
+    },
+    "legalAcceptBox": {
+      "what": "The box to accept a text. It always starts empty: you tick it yourself, on purpose, after reading.",
+      "example": "You tick “I read the Privacy notice”."
+    },
+    "legalAcceptRead": {
+      "what": "Opens the full text in another tab, without losing this screen.",
+      "example": "You tap “Read”, read it and come back here."
+    },
+    "legalAcceptContinue": {
+      "what": "Saves your acceptance (with the date and version) and lets you in. It turns on when you tick every box.",
+      "example": "You tick both boxes and tap “Continue”."
+    },
+    "legalAcceptExit": {
+      "what": "Closes the session you just opened. You cannot get in without accepting the texts.",
+      "example": "If you do not want to accept, you tap “Sign out”."
+    },
+    "legalAcceptLater": {
+      "what": "Closes this screen without accepting. The notice stays in the bell and is asked again when you sign in.",
+      "example": "You tap “Not now” and keep working."
+    },
+    "legalNoticeReview": {
+      "what": "Opens the screen to read and accept the new or updated legal text. Once you accept, the notice leaves the bell.",
+      "example": "You tap “Review and accept”."
+    },
+    "acctPrivReview": {
+      "what": "Tells you which legal texts you accepted and when. If one is missing, you can read and accept it right here.",
+      "example": "You see “You accepted: Privacy notice (version 1) on December 12, 2026”."
     },
     "crl_saasOnly": {
       "what": "This screen is SaaS-side only: companies do not see it.",

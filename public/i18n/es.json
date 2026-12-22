@@ -8875,6 +8875,36 @@
     "acctPrivText": "Tu cuenta la creó el administrador de tu empresa. El sistema guarda los datos de tu cuenta, lo que registras al trabajar y el historial de seguridad de tus sesiones (arriba). Solo usa «cookies» necesarias para mantener tu sesión abierta y proteger tus formularios; no usa cookies de publicidad ni de análisis. Todo el detalle está en estos textos:",
     "acctPrivLinkPrivacy": "Aviso de privacidad",
     "acctPrivLinkTerms": "Términos y condiciones",
+    "legalAccTitleFirst": "Antes de continuar",
+    "legalAccTitleUpdate": "Actualizamos nuestros textos",
+    "legalAccBodyFirst": "Para usar SGN necesitas leer y aceptar estos textos.",
+    "legalAccBodyUpdate": "Cambiaron estos textos. Léelos y acéptalos para seguir.",
+    "legalAccNamePrivacy": "Aviso de privacidad",
+    "legalAccNameTerms": "Términos y condiciones",
+    "legalAccCheckPrivacy": "Leí el Aviso de privacidad",
+    "legalAccCheckTerms": "Acepto los Términos y condiciones",
+    "legalAccVersion": "Versión {n}",
+    "legalAccRead": "Leer",
+    "legalAccReadLabel": "Leer: {name} (se abre en otra pestaña)",
+    "legalAccHintOne": "Marca la casilla para continuar.",
+    "legalAccHintMany": "Marca las dos casillas para continuar.",
+    "legalAccContinue": "Continuar",
+    "legalAccSaving": "Guardando…",
+    "legalAccExit": "Salir",
+    "legalAccLater": "Ahora no",
+    "legalAccStale": "SGN actualizó los textos mientras los leías. Léelos de nuevo y vuelve a marcar.",
+    "legalAccFail": "No se pudo guardar tu aceptación. Revisa tu conexión e inténtalo de nuevo.",
+    "legalAccDoneTitle": "Listo",
+    "legalAccDoneBody": "Quedó guardada tu aceptación, con la fecha de hoy.",
+    "legalNoticeTag": "Textos legales",
+    "legalNoticeNew": "SGN publicó: {name}. Revísalo y acéptalo.",
+    "legalNoticeUpdated": "SGN actualizó: {name} (versión {n}). Revísalo y acéptalo.",
+    "legalNoticeBtn": "Revisar y aceptar",
+    "acctPrivAccepted": "Aceptaste: {name} (versión {n}), el {date}.",
+    "acctPrivPendingText": "Te falta aceptar: {names}.",
+    "acctPrivReviewBtn": "Revisar y aceptar",
+    "colLegalAceptaron": "Lo aceptaron",
+    "legalAcceptedCell": "{users} cuentas · {persons} personas de Umbral",
     "acctEventsNone": "Todavía no hay movimientos.",
     "acctEvLogin": "Inicio de sesión",
     "acctEvReplace": "Una sesión nueva reemplazó a otra",
@@ -27986,6 +28016,38 @@
     "acctPrivacy": {
       "what": "Un resumen corto de qué guarda el sistema de ti y los enlaces al Aviso de privacidad y a los Términos y condiciones. Solo sale cuando SGN ya publicó esos textos.",
       "example": "Tocas «Aviso de privacidad» y se abre el texto completo en otra pestaña."
+    },
+    "legalAcceptDialog": {
+      "what": "La pantalla «Antes de continuar»: aparece al iniciar sesión cuando SGN publicó un Aviso de privacidad o unos Términos que todavía no aceptaste. No se puede seguir sin aceptar o salir.",
+      "example": "Lees los textos con «Leer», marcas las casillas y tocas «Continuar»."
+    },
+    "legalAcceptBox": {
+      "what": "La casilla para aceptar un texto. Empieza siempre vacía: la marcas tú, a propósito, después de leer.",
+      "example": "Marcas «Leí el Aviso de privacidad»."
+    },
+    "legalAcceptRead": {
+      "what": "Abre el texto completo en otra pestaña, sin perder esta pantalla.",
+      "example": "Tocas «Leer», lo lees y regresas aquí."
+    },
+    "legalAcceptContinue": {
+      "what": "Guarda tu aceptación (con la fecha y la versión) y te deja entrar. Se enciende cuando marcas todas las casillas.",
+      "example": "Marcas las dos casillas y tocas «Continuar»."
+    },
+    "legalAcceptExit": {
+      "what": "Cierra la sesión que acabas de abrir. No se entra sin aceptar los textos.",
+      "example": "Si no quieres aceptar, tocas «Salir»."
+    },
+    "legalAcceptLater": {
+      "what": "Cierra esta pantalla sin aceptar. El aviso sigue en la campana y se vuelve a pedir al iniciar sesión.",
+      "example": "Tocas «Ahora no» y sigues trabajando."
+    },
+    "legalNoticeReview": {
+      "what": "Abre la pantalla para leer y aceptar el texto legal nuevo o actualizado. Cuando aceptas, el aviso desaparece de la campana.",
+      "example": "Tocas «Revisar y aceptar»."
+    },
+    "acctPrivReview": {
+      "what": "Te dice qué textos legales aceptaste y cuándo. Si falta alguno, aquí mismo puedes leerlo y aceptarlo.",
+      "example": "Ves «Aceptaste: Aviso de privacidad (versión 1), el 12 de diciembre de 2026»."
     },
     "crl_saasOnly": {
       "what": "Esta pantalla es solo del lado de SaaS: las compañías no la ven.",
