@@ -324,14 +324,15 @@ window.MiInvDocs = function MiInvDocs(deps) {
     }
 
     // ---- ver una foto a pantalla completa ----
-    async function thumbOf(id, slot, number) {
+    // retry = el visor sí vuelve a intentar lo que falló; la cuadrícula NO (un fallo se recuerda: si no, repintar volvería a pedirlo sin parar)
+    async function thumbOf(id, slot, number, retry) {
         const key = `${id}/${slot}/${number}`;
-        if (Dc.thumbs.has(key)) return Dc.thumbs.get(key);
+        if (Dc.thumbs.has(key) && !(retry && Dc.thumbs.get(key) === '')) return Dc.thumbs.get(key);
         try {
             const res = await H.rawGet(docUrl(id, slot, number)); if (!res.ok) throw new Error('dl');
             const blob = await res.blob(); const url = /^image\//.test(blob.type) ? await readDataUrl(blob) : '';
             Dc.thumbs.set(key, url); return url;
-        } catch { return ''; }
+        } catch { Dc.thumbs.set(key, ''); return ''; }
     }
     let thumbQueue = 0;
     async function loadThumbs(id, docs) {
@@ -353,7 +354,7 @@ window.MiInvDocs = function MiInvDocs(deps) {
     }
     async function viewerLoad() {
         const v = Dc.viewer; if (!v) return; const it = v.items[v.idx]; v.loading = true; v.error = ''; v.src = '';
-        const url = await thumbOf(v.id, it.kind, it.number);
+        const url = await thumbOf(v.id, it.kind, it.number, true);
         if (Dc.viewer !== v) return;
         v.loading = false; v.src = url; v.error = url ? '' : T('dc_v_err'); H.render();
     }
@@ -457,7 +458,7 @@ window.MiInvDocs = function MiInvDocs(deps) {
         const xml = d.items.xml && d.items.xml.text ? d.items.xml.text : '';
         (async () => {
             await openDetail(expense.id, backTo || '');
-            for (const j of jobs) { const ok = await sendDoc(expense.id, j.slot, j.number || 'new', j.p, true); if (!ok && offline()) break; }
+            for (const j of jobs) await sendDoc(expense.id, j.slot, j.number || 'new', j.p, true); // si la red se cae a medias, cada uno se guarda en este teléfono (sendDoc) y sube solo después
             if (xml) { await sendXml(expense.id, xml); await loadDetail(); reloadData(true); }
             H.render();
         })();
