@@ -935,6 +935,18 @@ const SEEDS = [
             en: ['Your photo is read on your phone: it is not uploaded anywhere or saved.', 'You move and enlarge the oval with your finger or with buttons, and you see what was read right away.', 'The hairstyle, beard and glasses are not guessed: you choose them.', '“My photo” leaves it semi-transparent over the drawing, with a bar to mix; your saved avatar never carries the photo.', 'Three ready-made looks that keep your skin tone, and “Undo” brings your avatar back.', 'Everything is explained in Help mode.'],
         },
     },
+    {
+        key: 'umbral-avatar-foto-desde-looks-2026-12-23', authorizedAt: '2026-12-23T06:45:00Z', liveAt: '2026-12-23T06:45:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: ya puedes sumar tu foto desde «Looks» al armar tu avatar', en: 'Umbral: you can now add your photo from “Looks” while building your avatar' },
+        what: {
+            es: 'Si empezaste tu avatar sin foto, en el apartado «Looks» ahora está «Agregar mi foto»: ya no tienes que cancelar y volver a empezar. Puedes usar los colores que tu celular lea de ella, o dejarla solo como guía para calcar sin cambiar los colores que ya elegiste. La foto se queda en tu celular.',
+            en: 'If you started your avatar without a photo, the “Looks” section now has “Add my photo”: no need to cancel and start over. You can use the colors your phone reads from it, or keep it only as a tracing guide without changing the colors you already chose. The photo stays on your phone.',
+        },
+        benefits: {
+            es: ['No pierdes lo que ya habías armado.', 'Puedes usarla solo como guía, sin que cambie tus colores.', 'Con «Atrás» la foto se olvida; no se sube ni se guarda.'],
+            en: ['You keep what you had already built.', 'You can use it only as a guide, without changing your colors.', '“Back” forgets the photo; it is not uploaded or saved.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
