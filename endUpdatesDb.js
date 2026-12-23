@@ -959,6 +959,18 @@ const SEEDS = [
             en: ['You see the group’s start time and how much is left.', 'One big button: Clock in, Break or Clock out.', 'If you arrived late, it shows next to your clock-in, in hours and minutes.'],
         },
     },
+    {
+        key: 'umbral-checador-comida-noche-2026-12-23', authorizedAt: '2026-12-23T15:33:00Z', liveAt: '2026-12-23T15:33:00Z', scopes: ['app2'],
+        title: { es: 'Checador de Umbral: comida, salida temprana, turnos de noche y el sitio de cada registro', en: 'Umbral clock: meal break, leaving early, night shifts and the place of each record' },
+        what: {
+            es: 'Al pausar eliges Descanso o Comida. Si sales antes de tiempo se te pide el motivo; en «Mi equipo», quien dirige el grupo lo autoriza. Las jornadas que pasan de la medianoche cuentan en el día en que empezaron. Y en «Mis checadas» cada registro muestra su sitio: al tocarlo se abre el mapa.',
+            en: 'When you pause you choose Break or Meal. If you leave early you are asked why; in “My team”, whoever runs the group approves it. Shifts that go past midnight count on the day they started. And in “My punches” each record shows its place: tap it to open the map.',
+        },
+        benefits: {
+            es: ['La comida queda aparte del descanso.', 'Quien trabaja de noche ya no aparece con 0 minutos ni «Sin checar».', 'Ves dónde checaste cada registro, sin salir de la lista.'],
+            en: ['Meals are kept apart from breaks.', 'Night workers no longer show 0 minutes or “Not clocked in”.', 'You see where each record was made, right in the list.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
