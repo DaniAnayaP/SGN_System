@@ -1199,6 +1199,30 @@ const SEEDS = [
             en: ["Read the list at a glance.", "Nothing breaks into two lines."],
         },
     },
+    {
+        key: 'umbral-mi-codigo-2026-12-23', authorizedAt: '2026-12-23T22:20:00Z', liveAt: '2026-12-23T22:20:00Z', scopes: ['web', 'app2'],
+        title: { es: "Mi código: el negocio lo lee y tú decides si te agrega", en: "My code: the business reads it and you decide" },
+        what: {
+            es: "Para agregarte a un trabajo ya no te dan un código: tú enseñas «Mi código» de Umbral, que cambia cada minuto. En Recursos Humanos, con «Enlazar Umbral», lo escanean o lo escriben, y a tu celular llega la solicitud con el nombre del negocio. Solo si tocas «Acepto y agrego» se enlaza; antes de eso no se comparte nada.",
+            en: "To add you to a job they no longer give you a code: you show “My code” in Umbral, which changes every minute. At Human Resources, with “Link Umbral”, they scan or type it, and the request reaches your phone with the business name. It is linked only if you tap “I accept, add it”; nothing is shared before that.",
+        },
+        benefits: {
+            es: ["Nadie te agrega sin que lo aceptes.", "El código cambia cada minuto: una foto vieja no sirve.", "Está en Mi perfil, en Checador, «Mis empleos y grupos».", "En el negocio se lee con la cámara o se escribe."],
+            en: ["Nobody adds you unless you accept.", "The code changes every minute: an old photo is useless.", "Find it in My profile, Time clock, “My jobs and groups”.", "The business reads it with a camera or types it."],
+        },
+    },
+    {
+        key: 'umbral-mi-ubicacion-2026-12-23', authorizedAt: '2026-12-23T22:20:00Z', liveAt: '2026-12-23T22:20:00Z', scopes: ['app2'],
+        title: { es: "Checador: tu permiso de ubicación ahora está en Mi perfil", en: "Time clock: your location permission is now in My profile" },
+        what: {
+            es: "«Checar» quedó para checar: el permiso de ubicación pasó a Mi perfil, en Checador, «Mi ubicación». Ahí ves si está permitida, qué se guarda, y la quitas o la das cuando quieras. Si está apagada, «Checar» solo te lo recuerda en un renglón. También corregimos el texto: la ubicación se guarda al checar y cuando abres «Checar» con tu turno abierto.",
+            en: "“Check in” is now just for checking in: the location permission moved to My profile, Time clock, “My location”. There you see whether it is allowed and what is saved, and you give or remove it any time. If it is off, “Check in” just reminds you in one line. We also fixed the text: your location is saved when you clock and when you open the time clock during your open shift.",
+        },
+        benefits: {
+            es: ["La pantalla de Checar queda más limpia.", "El permiso se cambia en un solo lugar.", "El texto dice exactamente cuándo se guarda."],
+            en: ["The Check in screen is cleaner.", "Change the permission in one place.", "The text says exactly when it is saved."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
