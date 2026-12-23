@@ -303,7 +303,44 @@ window.MiHome = function MiHome(H) {
             default: return { s: T('hm_lb_av'), k: 'av' };
         }
     }
+    // Dónde va cada letrero (Daniel, 2026-12-22: «los servicios se empalman»): con 13-14 servicios caen 7 letreros por lado y el reparto fijo de 50 en 50 se salía del lienzo (sobre las tarjetas de arriba y sobre la barra de abajo) y las líneas guía ya no llegaban a su letrero.
+    // Se estima cuánto mide cada letrero (nombre en 1-2 líneas + estado + días) con el ancho real del anillo y la letra del aparato; si el reparto de siempre (50 en 50, centrado) cabe sin pisarse, se queda igual (pocos servicios = como antes);
+    // si no, los letreros se apilan uno tras otro con un respiro y el lienzo crece lo necesario (alto = lh). Cada línea guía termina EN el centro de su letrero.
+    function labelLayout(defs) {
+        const rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+        const wpx = Math.min(26 * rem, Math.max(14 * rem, (document.documentElement.clientWidth || 375) - 3.7 * rem)); // el anillo con líneas mide lo que la tarjeta (tope 26rem)
+        const k = wpx / LW; // píxeles por unidad del lienzo
+        const room = 0.205 * wpx - 0.2 * rem; // ancho útil de un letrero (20.5 % del lienzo, sin su relleno)
+        const cnv = document.createElement('canvas'); const cv = cnv.getContext ? cnv.getContext('2d') : null; const fam = window.getComputedStyle(document.body).fontFamily || 'sans-serif';
+        const wOf = (txt, fs, wt) => { if (cv) { cv.font = `${wt} ${(fs * rem).toFixed(2)}px ${fam}`; return cv.measureText(txt).width; } return String(txt).length * 0.6 * fs * rem; }; // el ancho real del texto con la letra del aparato (si no hay lienzo, una estimación holgada)
+        const nLines = (txt, fs, wt) => { // cuántas líneas ocupa un texto de `fs` rem en ese ancho: se parte por palabras (una palabra sola no se parte)
+            const sp = wOf(' ', fs, wt); let n = 1; let cur = 0;
+            for (const w of String(txt || '').split(/\s+/).filter(Boolean)) { const len = wOf(w, fs, wt); if (!cur) cur = len; else if (cur + sp + len <= room) cur += sp + len; else { n += 1; cur = len; } }
+            return n;
+        };
+        const items = ORDER.map((svc, i) => {
+            const def = defs.find((x) => x.id === svc) || { title: svc }; const ln = lineOf(me(svc));
+            const rows = 2 + (ln.d ? 1 : 0);
+            const hPx = (nLines(def.title, 0.7, 800) * 1.16 * 0.7 + nLines(ln.s, 0.64, 700) * 1.16 * 0.64 + (ln.d ? nLines(ln.d, 0.64, 600) * 1.16 * 0.64 : 0) + (rows - 1) * 0.05 + 0.08) * rem;
+            return { svc, right: i < N / 2, h: hPx / k };
+        });
+        const sides = [items.filter((x) => x.right), items.filter((x) => !x.right).reverse()]; // de arriba hacia abajo en cada lado
+        const gap = 5 / k; let legacy = true;
+        for (const arr of sides) arr.forEach((x, j) => {
+            x.c = LCY + (j - (arr.length - 1) / 2) * LSTEP;
+            if (x.c - x.h / 2 < 0 || x.c + x.h / 2 > LH || (j && x.c - arr[j - 1].c < (x.h + arr[j - 1].h) / 2 + 2 / k)) legacy = false;
+        });
+        let lh = LH;
+        if (!legacy) {
+            const stacks = sides.map((arr) => { let p = 0; const pos = arr.map((x, j) => { if (j) p += (arr[j - 1].h + x.h) / 2 + gap; return p; }); return { pos, T: arr.length ? pos[pos.length - 1] + (arr[0].h + arr[arr.length - 1].h) / 2 : 0 }; });
+            lh = Math.max(LH, Math.ceil(Math.max(...stacks.map((s) => s.T)) + 16 / k));
+            sides.forEach((arr, s) => arr.forEach((x, j) => { x.c = (lh - stacks[s].T) / 2 + arr[0].h / 2 + stacks[s].pos[j]; }));
+        }
+        const y = {}; items.forEach((x) => { y[x.svc] = x.c; });
+        return { lh, y };
+    }
     function ring(defs, first, el, lines) {
+        const lay = lines ? labelLayout(defs) : null; const lh = lay ? lay.lh : LH; const lcy = lh / 2; // el alto del lienzo con líneas crece si hacen falta más letreros (labelLayout)
         let defsSvg = ''; let arcs = ''; let btns = ''; let lead = ''; let lbls = '';
         ORDER.forEach((svc, i) => {
             const st = first ? (svc === 'connect' || svc === 'gps' || svc === 'mercadito' ? { s: 'soon' } : { s: 'av' }) : ringState(svc);
@@ -324,19 +361,19 @@ window.MiHome = function MiHome(H) {
             arcs += inner;
             if (lines) { // la línea guía (del tramo hacia afuera) y el letrero con el nombre y el estado; tocarlo abre lo mismo que tocar el tramo
                 const rad = ((-90 + i * SPAN + SPAN / 2) * Math.PI) / 180; const right = i < N / 2; const hx = right ? 266 : 74; const ro = (R + SW / 2) * LK;
-                const sx = LCX + (ro + 3) * Math.cos(rad); const sy = LCY + (ro + 3) * Math.sin(rad); const ex = LCX + (ro + 13) * Math.cos(rad); const ey = LCY + (ro + 13) * Math.sin(rad);
-                const path = `M${sx.toFixed(1)} ${sy.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)} L${hx} ${ey.toFixed(1)}`;
+                const sx = LCX + (ro + 3) * Math.cos(rad); const sy = lcy + (ro + 3) * Math.sin(rad); const ex = LCX + (ro + 13) * Math.cos(rad); const ey = lcy + (ro + 13) * Math.sin(rad);
+                const ly = lay.y[svc]; const xk = right ? Math.max(ex, hx - 8) : Math.min(ex, hx + 8); // la línea sale del tramo, baja o sube en diagonal y llega al centro de SU letrero
+                const path = `M${sx.toFixed(1)} ${sy.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)} L${xk.toFixed(1)} ${ly.toFixed(1)} L${hx} ${ly.toFixed(1)}`;
                 lead += `<path class="hm-ld" style="--c:${c}" d="${path}"/><circle class="hm-ldd" style="--c:${c}" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="2.3"/>`;
                 const lx = right ? hx + 4 : hx - 4; const ln = lineOf(me(svc));
-                // los letreros de cada lado van repartidos a la misma distancia (LSTEP) alrededor del centro, no donde cae el borde del anillo: así las parejas más juntas no se pisan cuando un nombre ocupa varias líneas
-                const side = right ? Math.ceil(N / 2) : N - Math.ceil(N / 2); const rank = right ? i : N - 1 - i; const ly = LCY + (rank - (side - 1) / 2) * LSTEP;
-                lbls += `<button type="button" class="hm-lb ${right ? 'hm-lb-r' : 'hm-lb-l'}" data-act="home-seg" data-svc="${svc}" style="left:${((lx / LW) * 100).toFixed(2)}%;top:${((ly / LH) * 100).toFixed(2)}%"><b>${esc(def.title)}</b><span class="hm-lb-s hm-lb-${ln.k}">${esc(ln.s)}</span>${ln.d ? `<span class="hm-lb-d">${esc(ln.d)}</span>` : ''}</button>`;
+                // la y de cada letrero (ly) la da labelLayout: repartidos alrededor del centro, no donde cae el borde del anillo, y sin pisarse aunque un nombre ocupe varias líneas
+                lbls += `<button type="button" class="hm-lb ${right ? 'hm-lb-r' : 'hm-lb-l'}" data-act="home-seg" data-svc="${svc}" style="left:${((lx / LW) * 100).toFixed(2)}%;top:${((ly / lh) * 100).toFixed(2)}%"><b>${esc(def.title)}</b><span class="hm-lb-s hm-lb-${ln.k}">${esc(ln.s)}</span>${ln.d ? `<span class="hm-lb-d">${esc(ln.d)}</span>` : ''}</button>`;
             }
-            const bx = lines ? LCX + (mid[0] - CX) * LK : mid[0]; const by = lines ? LCY + (mid[1] - CX) * LK : mid[1]; const bw = lines ? LW : 220; const bh = lines ? LH : 220;
+            const bx = lines ? LCX + (mid[0] - CX) * LK : mid[0]; const by = lines ? lcy + (mid[1] - CX) * LK : mid[1]; const bw = lines ? LW : 220; const bh = lines ? lh : 220;
             btns += `<button type="button" class="hm-seg" data-act="home-seg" data-svc="${svc}" style="left:${((bx / bw) * 100).toFixed(2)}%;top:${((by / bh) * 100).toFixed(2)}%"${lines ? ' tabindex="-1" aria-hidden="true"' : ''} aria-label="${esc(def.title)} · ${esc(pillText(me(svc)))}"></button>`;
         });
-        const body = lines ? `<g transform="translate(${LCX} ${LCY}) scale(${LK.toFixed(4)}) translate(${-CX} ${-CX})">${arcs}</g>${lead}` : arcs;
-        return `<div class="hm-wheel${lines ? ' hm-lines' : ''}"><svg viewBox="0 0 ${lines ? `${LW} ${LH}` : '220 220'}" role="img" aria-label="${esc(T('hm_ring', { t: N }))}"><defs>${defsSvg}</defs>${body}</svg>${btns}${lbls}`;
+        const body = lines ? `<g transform="translate(${LCX} ${lcy}) scale(${LK.toFixed(4)}) translate(${-CX} ${-CX})">${arcs}</g>${lead}` : arcs;
+        return `<div class="hm-wheel${lines ? ' hm-lines' : ''}"${lines && lh !== LH ? ` style="aspect-ratio:${LW} / ${lh}"` : ''}><svg viewBox="0 0 ${lines ? `${LW} ${lh}` : '220 220'}" role="img" aria-label="${esc(T('hm_ring', { t: N }))}"><defs>${defsSvg}</defs>${body}</svg>${btns}${lbls}`;
     }
     const payOn = typeof window.MiPay === 'function'; // los textos del pago (py_*) existen solo si mi-pay.js está cargado
     function pillText(u) {

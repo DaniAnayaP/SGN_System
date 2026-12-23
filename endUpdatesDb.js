@@ -767,6 +767,18 @@ const SEEDS = [
             en: ['Everything for today sits together, in one list.', 'You tap them just like before: they open the full tip or phrase.', 'You can raise their importance with the ⋮ if you care more about them.', 'The filter takes less room and is easy to reach with your thumb.'],
         },
     },
+    {
+        key: 'umbral-inicio-anillo-sin-empalmes-2026-12-22', authorizedAt: '2026-12-22T23:55:00Z', liveAt: '2026-12-22T23:55:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: los nombres de los servicios en el anillo ya no se empalman', en: 'Umbral: service names around the ring no longer overlap' },
+        what: {
+            es: 'Al abrir el ojito del Inicio, los letreros con el nombre y el estado de cada servicio ya no se encimaban con las tarjetas de arriba ni con la barra de abajo, y cada línea llega ahora a su letrero. El anillo se hace un poco más alto cuando hacen falta más letreros (con 14 servicios); con menos servicios se ve igual que antes. El anillo limpio (con el ojito cerrado) no cambia.',
+            en: 'When you open the eye on Home, the labels with the name and status of each service no longer piled on top of the cards above or the bar below, and each line now reaches its label. The ring grows a little taller when more labels are needed (with 14 services); with fewer services it looks the same as before. The clean ring (eye closed) does not change.',
+        },
+        benefits: {
+            es: ['Se leen todos los nombres y estados sin que se pisen.', 'Cada línea guía llega a su letrero.', 'Con pocos servicios, todo se ve como antes.'],
+            en: ['You can read every name and status without them overlapping.', 'Each guide line reaches its label.', 'With few services, everything looks as before.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
