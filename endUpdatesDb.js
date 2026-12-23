@@ -899,6 +899,18 @@ const SEEDS = [
             en: ['You see the most important chart of each service as soon as you open its card.', 'There is no big gap left in cards that have no data yet.', 'A big ring tells you how many trial days you have left.', 'Notes shows how your notes are doing, without showing their content.', '“What this service is” tells you what a service with no screen yet is about.', 'Everything is explained in Help mode.'],
         },
     },
+    {
+        key: 'umbral-avatar-foto-looks-2026-12-22', authorizedAt: '2026-12-23T03:50:00Z', liveAt: '2026-12-23T03:50:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: «Crear mi avatar» ahora puede partir de tu foto y trae tres looks', en: 'Umbral: “Create my avatar” can now start from your photo and has three looks' },
+        what: {
+            es: 'Al abrir «Crear mi avatar» eliges cómo empezar: «Armarlo yo», «Partir de mi foto» o «Al azar», o un look listo (Clásico, Formal o Casual). Con «Partir de mi foto» eliges o tomas una foto, acomodas un óvalo sobre tu cara y tu celular lee los colores de piel, pelo, ropa y fondo; cada uno se cambia al color más parecido de las listas (o a un color propio) y tú eliges el peinado, la barba y los lentes. La foto se queda en tu celular: no se sube, no se guarda y no entra en tu avatar. También puedes ponerla de guía para ajustar el dibujo.',
+            en: 'When you open “Create my avatar” you choose how to start: “Build it myself”, “Start from my photo” or “Random”, or a ready-made look (Classic, Formal or Casual). With “Start from my photo” you choose or take a photo, place an oval over your face and your phone reads the skin, hair, clothes and background colors; each one is changed to the closest color in the lists (or to an own color) and you choose the hairstyle, beard and glasses. The photo stays on your phone: it is not uploaded, not saved and does not go into your avatar. You can also use it as a guide to adjust the drawing.',
+        },
+        benefits: {
+            es: ['Tu foto se lee en tu celular: no se sube a ningún lado ni se guarda.', 'El óvalo se mueve y se agranda con el dedo o con botones, y ves lo que se leyó al instante.', 'El peinado, la barba y los lentes no se adivinan: los eliges tú.', '«Mi foto» la deja semitransparente sobre el dibujo, con una barra para mezclar; tu avatar guardado nunca lleva la foto.', 'Tres looks listos que conservan tu tono de piel, y «Deshacer» regresa tu avatar.', 'Todo está explicado en el Modo ayuda.'],
+            en: ['Your photo is read on your phone: it is not uploaded anywhere or saved.', 'You move and enlarge the oval with your finger or with buttons, and you see what was read right away.', 'The hairstyle, beard and glasses are not guessed: you choose them.', '“My photo” leaves it semi-transparent over the drawing, with a bar to mix; your saved avatar never carries the photo.', 'Three ready-made looks that keep your skin tone, and “Undo” brings your avatar back.', 'Everything is explained in Help mode.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
