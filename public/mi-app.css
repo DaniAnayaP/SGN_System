@@ -214,6 +214,8 @@ body:has(.mi-umb) .mi-shell { padding-bottom: calc(5.6rem + env(safe-area-inset-
 .fin-pill { font-size: .75rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; background: var(--mi-soft); color: var(--mi-muted); max-width: 60%; text-align: right; overflow-wrap: anywhere; }
 .fin-ttl { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem .75rem; }
 .fin-ttl h1 { flex: 1 1 auto; min-width: 0; }
+.fin-top { flex-wrap: wrap; }
+.fin-top .fin-sp { margin-left: auto; } /* a la derecha aunque baje de renglón */ /* «‹ Inicio», «Lo ofrece …» y «Espacios» comparten fila; si no caben, bajan */
 .fin-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 12px; background: var(--mi-soft); }
 .fin-tabs button { grid-column: span 2; }
 .fin-tabs button:nth-child(n+4) { grid-column: span 3; }

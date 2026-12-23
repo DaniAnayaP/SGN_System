@@ -851,6 +851,18 @@ const SEEDS = [
             en: ['You see more of your trainings without scrolling.', '“From my business” stays one tap away, in a small row with its “Open ›”.', 'The whole row is tappable, not just the button.', 'The full explanation of “From my business” is in Help mode and screen readers read it.'],
         },
     },
+    {
+        key: 'umbral-finanzas-titulo-unico-2026-12-22', authorizedAt: '2026-12-23T03:10:00Z', liveAt: '2026-12-23T03:10:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: Finanzas personales ya no repite su nombre debajo de la barra', en: 'Umbral: Personal finances no longer repeats its name under the top bar' },
+        what: {
+            es: 'En Finanzas personales, el nombre de la pantalla ya no se repite en grande debajo de la barra de arriba (sigue ahí para los lectores de pantalla). Si tienes «Mis espacios», su botón sube a la misma línea que «‹ Inicio» y no ocupa una fila aparte.',
+            en: 'In Personal finances, the name of the screen is no longer repeated in big letters under the top bar (it is still there for screen readers). If you use “My spaces”, its button moves up to the same line as “‹ Home” instead of taking a row of its own.',
+        },
+        benefits: {
+            es: ['Ves más de tus finanzas sin bajar la pantalla.', '«Mis espacios» sigue a un toque, a la derecha de «‹ Inicio».', 'El lector de pantalla sigue anunciando el nombre de la pantalla.'],
+            en: ['You see more of your finances without scrolling.', '“My spaces” stays one tap away, on the right of “‹ Home”.', 'Screen readers still announce the name of the screen.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
