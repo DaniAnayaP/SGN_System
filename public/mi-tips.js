@@ -426,15 +426,21 @@ window.MiTips = function MiTips(H) {
         const cta = u.state === 'requested' ? 'um_st_requested' : u.trialUsed || u.state === 'trial_ended' || u.state === 'contract_ended' || u.state === 'rejected' ? 'um_sub' : 'um_try'; // lo mismo que dicen las tarjetas de Servicios
         return `<section class="tp-hsec"><button type="button" class="tp-hc tp-hc-teaser" data-act="um-info" data-svc="tips" aria-label="${esc(T('tp_teaser_aria', { title: t.title }))}"><span class="tp-hc-ico" aria-hidden="true">${ICON}</span><span class="tp-hc-tx"><small>${esc(T('tp_today_label'))}</small><b>${esc(t.title)}</b><span class="tp-hc-cta">${esc(T(cta))}</span></span><span class="tp-go" aria-hidden="true">${ICON_CHEV}</span></button></section>`;
     }
-    function homeCard() {
-        if (!visible()) return teaserCard();
+    // El consejo de hoy ya leído (null mientras no llegue; se pide solo): lo comparten la tarjeta de Inicio (homeCard) y el renglón de «Hoy» (homeItem)
+    function homeTip() {
         if (!K.home) { const c = cacheGet('home', L()); if (c && c.day === todayStr()) { K.home = c; K.homeLang = L(); K.homeDay = c.day; } }
         if ((!K.home || K.homeLang !== L() || K.homeDay !== todayStr()) && !K.homeP && Date.now() - K.homeTry > 60000) {
             loadHome(true).then(() => { if (S.token && !S.view && S.tab === 'home' && !S.modal) H.render(); });
         }
-        const t = K.home && K.home.tip && K.homeLang === L() && K.homeDay === todayStr() ? K.home.tip : null; if (!t) return '';
+        return K.home && K.home.tip && K.homeLang === L() && K.homeDay === todayStr() ? K.home.tip : null;
+    }
+    function homeCard() {
+        if (!visible()) return teaserCard();
+        const t = homeTip(); if (!t) return '';
         return `<section class="tp-hsec"><button type="button" class="tp-hc" data-act="tp-home-read" data-id="${t.id}" aria-label="${esc(`${T('tp_home_aria')}: ${t.title}`)}"><span class="tp-hc-ico" aria-hidden="true">${ICON}</span><span class="tp-hc-tx"><small>${esc(T('tp_today_label'))}</small><b>${esc(t.title)}</b></span><span class="tp-go" aria-hidden="true">${ICON_CHEV}</span></button></section>`;
     }
+    // «Consejo del día» como DATOS para un renglón de la lista «Hoy» de Inicio (Daniel, 2026-12-22: «son de hoy»; lo dibuja mi-home.js): { id, title }; null si no tiene el servicio o aún no llega (entonces Inicio no pinta nada: sin hueco ni parpadeo)
+    function homeItem() { if (!visible()) return null; const t = homeTip(); return t ? { id: t.id, title: String(t.title || '') } : null; }
 
     // «Mis datos de Consejos»: solo si hay algo guardado (conteo > 0), aunque el servicio esté apagado. Descargar y borrar siempre funcionan mientras haya sesión
     function dataCard(inService) {
@@ -527,6 +533,6 @@ window.MiTips = function MiTips(H) {
     function reset() { K.screen = 'today'; K.scope = 'all'; K.topic = ''; K.sub = ''; K.kindF = ''; K.seg = 'saved'; K.q = ''; clearTimeout(K.qT); K.home = null; K.homeLang = ''; K.homeDay = ''; K.homeP = null; K.homeTry = 0; K.teaser = null; K.teaserLang = ''; K.teaserDay = ''; K.teaserP = null; K.teaserTry = 0; K.base = 'idle'; K.bSeq += 1; K.sSeq += 1; K.sFlight = ''; K.all = null; K.saved = null; K.recent = null; K.search = null; K.reader = null; K.readerId = 0; K.queue = { items: [] }; K.seq += 1; K.cache = null; K.offlineShown = false; K.error = ''; }
     // Al CERRAR la sesión a propósito, lo de Consejos guardado en este aparato (la cola sin enviar y lo último visto) se borra con ella; si la sesión terminó sola, se queda para mandarse al volver a entrar
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`tpq.${k}`); H.store.del(`tpc.${k}`); } K.cache = null; }
-    return { visible, owns, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, leave, purgeLocal, dataCard: () => dataCard(false), homeCard, profileTips, icon: ICON, color: COLOR };
+    return { visible, owns, logo, view, nav, modal, focus, click, submit, input, change, afterMe, reset, open, leave, purgeLocal, dataCard: () => dataCard(false), homeCard, homeItem, profileTips, icon: ICON, color: COLOR };
 };
 })();

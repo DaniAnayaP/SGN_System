@@ -755,6 +755,18 @@ const SEEDS = [
             en: ['You see your day at a glance: the status, what you have done and what is left.', 'One big button that changes with the moment: nothing to look for.', 'A timeline with your clock-in, your break and your clock-out of today.', 'When you clock you see the time and where it was saved, and you have 30 seconds to undo.', 'Your location is saved just like before: only when you clock and nobody else sees it.'],
         },
     },
+    {
+        key: 'umbral-inicio-consejo-frase-en-hoy-2026-12-22', authorizedAt: '2026-12-22T23:50:00Z', liveAt: '2026-12-22T23:50:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: el Consejo y la Frase del día ahora salen en tu lista de «Hoy»', en: 'Umbral: the Tip and the Phrase of the day now show in your “Today” list' },
+        what: {
+            es: 'En el Inicio, el «Consejo del día» y la «Frase del día» ya no son dos tarjetas aparte: salen como dos renglones al final de tu lista de «Hoy», como un pendiente más (No importantes, a menos que tú los subas con el ⋮). Tócalos para leerlos completos. Además, el filtro de «Hoy» ahora ocupa una sola fila con cuatro íconos (Todo, Urgente, Importante y No importante): el elegido dice su nombre y cada uno trae su número.',
+            en: 'On Home, the “Tip of the day” and the “Phrase of the day” are no longer two separate cards: they show as two rows at the end of your “Today” list, like one more to-do (Not important, unless you raise them with the ⋮). Tap them to read them in full. Also, the “Today” filter now takes a single row with four icons (All, Urgent, Important and Not important): the chosen one shows its name and each one carries its number.',
+        },
+        benefits: {
+            es: ['Lo de hoy queda junto, en una sola lista.', 'Se tocan igual que antes: abren el consejo o la frase completos.', 'Puedes subirlos de importancia con el ⋮ si te interesan más.', 'El filtro ocupa menos espacio y se alcanza con el pulgar.'],
+            en: ['Everything for today sits together, in one list.', 'You tap them just like before: they open the full tip or phrase.', 'You can raise their importance with the ⋮ if you care more about them.', 'The filter takes less room and is easy to reach with your thumb.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

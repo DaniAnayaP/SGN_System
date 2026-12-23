@@ -300,6 +300,8 @@ window.MiDates = function MiDates(H) {
         if (!p) { loadPhrases(false); return ''; } // si aún no llegó, se pide (no repite: loadPhrases se frena sola) y Inicio se repinta al llegar
         return `<section class="dt-hphr-sec"><button type="button" class="dt-hphr" data-act="dt-phrase-open" aria-label="${esc(`${T('dt_hphr_tag')}: ${p.text}`)}"><span class="dt-hphr-ico" aria-hidden="true">${ICON.quote}</span><span class="dt-hphr-tx"><small>${esc(T('dt_hphr_tag'))}</small><b>${esc(p.text)}</b></span><span class="dt-hphr-go" aria-hidden="true">${ICON.chev}</span></button></section>`;
     }
+    // La misma frase como DATOS para un renglón de la lista «Hoy» de Inicio (Daniel, 2026-12-22; lo dibuja mi-home.js): { text }; null mientras no llegue (se pide igual que la tarjeta)
+    function homeItem() { const p = phraseToday(); if (!p) { loadPhrases(false); return null; } return { text: String(p.text || '') }; }
     const prevCard = (list) => `<section class="mi-card dt-sec"><div class="mi-card-title"><h2>${esc(T('dt_q_prev'))}</h2></div><div class="dt-prev">${list.map((x) => `<div class="dt-pv"><small>${esc(dayLabel(x.date))}</small><p>${esc(x.text)}</p></div>`).join('')}</div></section>`;
     const promoRow = (o) => `<button type="button" class="dt-row dt-promo" data-act="dt-promo" data-link="${esc(o.linkId)}"><span class="dt-pm">${o.mark}</span><span class="dt-rt"><b>${esc(o.title)}</b><small>${esc([o.biz, o.price].filter(Boolean).join(' · '))}</small></span><em class="dt-tag${o.isNew ? '' : ' soft'}">${esc(T(o.isNew ? 'dt_promo_new' : 'dt_promo_pill'))}</em><i class="dt-chv" aria-hidden="true">${ICON.chev}</i></button>`;
     const PROMO_MAX = 5;
@@ -451,7 +453,7 @@ window.MiDates = function MiDates(H) {
             if (S.tab === 'news' && !S.view) { loadList(); loadPromos(); if (hasUnseen()) { markSeen(); render(); } } // al abrir Novedades lo de hoy ya se vio: se apaga el puntito
         },
         prefetch: () => { loadToday(false); loadPhrases(false); },
-        homeCard, // «Frase del día» en la zona «Del día» de Inicio (mi-home.js la apila debajo de «Consejo del día»)
+        homeCard, homeItem, // «Frase del día» en la zona «Del día» de Inicio (mi-home.js la apila debajo de «Consejo del día»)
         homeLoad: (force) => { loadToday(false); return loadUp(force); }, homeRows, // «Lo próximo» de Inicio (mi-home.js): leer y entregar las fechas que vienen
         // Al cambiar de idioma los textos de las fechas y las frases se piden otra vez, pero lo que ya se tenía SE QUEDA mientras llega lo nuevo: antes se borraba y, si la persona estaba en Cuenta (o en otra pantalla
         // que no es de las vigiladas), la barra festiva perdía su frase y su destello hasta que cambiara de pestaña (Daniel, 2026-12-17: «cuando cambié de idioma se quitó lo de novedades en el encabezado»).

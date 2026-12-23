@@ -12,7 +12,7 @@
 if (!window.MiPrio) return; // «Hoy · Mañana · Lo próximo» necesita mi-prio.js (sus reglas de importancia); sin él, mi-app.js usa el Inicio de siempre
 const TXT = {
     es: {
-        hm_hide: 'Ocultar líneas y montos', hm_show: 'Mostrar líneas y montos', hm_daily: 'Del día',
+        hm_hide: 'Ocultar líneas y montos', hm_show: 'Mostrar líneas y montos', hm_daily: 'Del día', hm_r_tip: 'Consejo del día', hm_r_phrase: 'Frase del día',
         hm_attn1: '1 cosa por atender hoy', hm_attn: '{n} cosas por atender hoy', hm_attn_go: 'Ver',
         hm_ov: 'Tu Umbral', hm_ring: 'Tus {t} servicios de Umbral',
         hv_eb: 'Resumen de todo', hv_sub: 'Tus {t} servicios en una sola vista', hv_of: 'de {t}', hv_act: 'servicios activos', hv_act1: 'servicio activo', hv_short: 'activos', hv_short1: 'activo',
@@ -56,7 +56,7 @@ const TXT = {
         hm_k_summary: 'Resumen', hm_mb: 'Tu Umbral · {n} de {t}', hm_mb_aria: 'Subir al resumen de Tu Umbral: {n} de {t} servicios',
     },
     en: {
-        hm_hide: 'Hide lines and amounts', hm_show: 'Show lines and amounts', hm_daily: 'Of the day',
+        hm_hide: 'Hide lines and amounts', hm_show: 'Show lines and amounts', hm_daily: 'Of the day', hm_r_tip: 'Tip of the day', hm_r_phrase: 'Phrase of the day',
         hm_attn1: '1 thing needs your attention today', hm_attn: '{n} things need your attention today', hm_attn_go: 'See',
         hm_ov: 'Your Umbral', hm_ring: 'Your {t} Umbral services',
         hv_eb: 'Summary of all', hv_sub: 'Your {t} services at a glance', hv_of: 'of {t}', hv_act: 'active services', hv_act1: 'active service', hv_short: 'active', hv_short1: 'active',
@@ -549,6 +549,8 @@ window.MiHome = function MiHome(H) {
     const wkDay = (ymd) => { const t = utc(ymd); if (Number.isNaN(t)) return ''; const w = new Date(t).toLocaleDateString(lang(), { weekday: 'short', timeZone: 'UTC' }).replace('.', ''); return w ? w.charAt(0).toUpperCase() + w.slice(1) : ''; };
     const dateLabel = (ymd) => `${wkDay(ymd)} ${shortDate(ymd)}`.trim();
     const SPARK = SVG('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>');
+    const BULB = SVG('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>');
+    const QUOTE = SVG('<path d="M7 7h4v4H9c0 1.5.8 2.5 2 3v2c-2.5-.5-4-2.4-4-5zm7 0h4v4h-2c0 1.5.8 2.5 2 3v2c-2.5-.5-4-2.4-4-5z" fill="currentColor" stroke="none"/>');
     const safe = (v) => String(v == null ? '' : v).replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 34); // las llaves de las elecciones solo llevan letras, números y _ . -
     const rel = (m) => (m < 60 ? T('hp_in_min', { n: Math.max(1, m) }) : m % 60 === 0 ? T('hp_in_h', { h: m / 60 }) : T('hp_in_hm', { h: Math.floor(m / 60), m: m % 60 }));
     function agendaRows(defs, now) {
@@ -621,6 +623,11 @@ window.MiHome = function MiHome(H) {
                 rows.push({ key: note ? `note:${safe(e.id)}:${safe(e.itemId)}:${e.day}` : `cal:${safe(e.id)}:${e.day}`, kind: note ? 'note' : 'event', importance: e.importance, ord: 2, date, time: e.time, endTime: e.endTime, allDay: !note && !e.time, icon: note ? (logo('notes') || ICON.cal) : ICON.cal, color: note ? COLOR.notes : COLOR.calendar, title: e.title || T('hm_next_t'), src: svcTitle(note ? 'notes' : 'calendar'), detail: note ? (e.parent || '') : (e.place || ''), attrs: `data-act="home-next-cal" data-day="${esc(date)}"` });
             }
         }
+        // (i) «Consejo del día» y «Frase del día» (Daniel, 2026-12-22: «estos son de hoy»): dos renglones más de «Hoy». No importantes de fábrica y al final de su nivel (`tail`); solo el «⋮» de la persona los sube.
+        // Los datos los dan mi-tips.js y mi-dates.js con las mismas puertas de siempre (sin el servicio de Consejos, o sin frase de hoy, no hay renglón). Son de hoy: nunca caen en «Atrasado», «Mañana» ni «Lo próximo».
+        const di = HM.dayItems || {};
+        if (di.tip && di.tip.title) rows.push({ key: `tip:${today}`, kind: 'tip', tail: 1, ord: 8, date: today, noDate: true, icon: BULB, color: COLOR.tips, title: di.tip.title, src: T('hm_r_tip'), attrs: `data-act="tp-home-read" data-id="${esc(String(di.tip.id))}"` });
+        if (di.phrase && di.phrase.text) rows.push({ key: `frase:${today}`, kind: 'phrase', tail: 1, ord: 9, date: today, noDate: true, icon: QUOTE, color: 'var(--mi-primary)', title: di.phrase.text, src: T('hm_r_phrase'), attrs: 'data-act="dt-phrase-open"' });
         return rows;
     }
     // Todo lo del Inicio ya clasificado: { now, ag: { late, today, tomorrow, next } } (con la importancia de cada renglón: la que la persona eligió o, si no, la automática)
@@ -683,12 +690,15 @@ window.MiHome = function MiHome(H) {
     function hoySection(A) {
         const { now, ag } = A; const flt = curFlt(now.today); const c = P.counts(ag.today); const list = P.filtered(ag.today, flt);
         const head = `<div class="hm-sl"><span id="hp-hoy-t">${esc(T('hm_today'))} · ${esc(dateLabel(now.today))}</span>${c.all || HM.nextDone ? `<em>${c.all}</em>` : ''}</div>`;
-        const chips = c.all ? `<div class="hp-flt" role="group" aria-label="${esc(T('hp_f_aria'))}">${P.FILTERS.map((f) => `<button type="button" class="hp-fc f-${f}" data-act="home-flt" data-f="${f}" aria-pressed="${flt === f}"><span class="hp-fi">${P.ICON[f]}</span><span>${esc(T(`hp_f_${f}`))}</span><em>${c[f]}</em></button>`).join('')}</div>` : '';
+        // El filtro (Daniel, 2026-12-22: «ocupa mucho espacio, deja solo los íconos… con algo diferente para que no se confunda con lo otro»): UNA pastilla gris de una sola fila con cuatro botones de SOLO ÍCONO (≥44 px);
+        // el elegido se rellena con el color de la marca y dice su palabra; el número de cada uno va como insignia pegada al ícono. Distinto a propósito de las etiquetas «⊖ No importante» de cada renglón.
+        const fl = (f) => `${T(`hp_f_${f}`)}, ${c[f]}`;
+        const chips = c.all ? `<div class="hp-flt" role="group" aria-label="${esc(T('hp_f_aria'))}">${P.FILTERS.map((f) => `<button type="button" class="hp-fc f-${f}" data-act="home-flt" data-f="${f}" aria-pressed="${flt === f}" aria-label="${esc(fl(f))}" title="${esc(fl(f))}"><span class="hp-fi">${P.ICON[f]}<em class="hp-fb${c[f] ? '' : ' z'}" aria-hidden="true">${c[f]}</em></span>${flt === f ? `<span class="hp-fl">${esc(T(`hp_f_${f}`))}</span>` : ''}</button>`).join('')}</div>` : '';
         let body;
         if (!c.all) body = !HM.nextDone ? `<div class="hm-card hm-skel" aria-hidden="true"><span></span><span></span></div>` : emptyCard(T('hp_none_today'), T('hp_none_today_s'));
         else if (!list.length) { body = emptyCard(T(`hp_nof_${flt}`), T(c.all === 1 ? 'hp_nof_rest1' : 'hp_nof_rest', { n: c.all }), `<button type="button" class="mi-btn ghost hp-all" data-act="home-flt" data-f="all">${esc(T('hp_nof_all'))}</button>`); }
         else {
-            body = `${flt !== 'all' ? `<p class="hp-showing" role="status">${esc(T('hp_showing', { n: list.length, t: c.all }))} · <button type="button" class="hp-link" data-act="home-flt" data-f="all">${esc(T('hp_f_clear'))}</button></p>` : ''}${capped('today', list, P.RULES.HOY_MAX, 'today', now)}`;
+            body = `${flt !== 'all' ? `<p class="hp-sr" role="status">${esc(T('hp_showing', { n: list.length, t: c.all }))}</p>` : ''}${capped('today', list, P.RULES.HOY_MAX, 'today', now)}`;
         }
         return `<section class="hm-sec hp-hoy" aria-labelledby="hp-hoy-t">${head}${chips}${body}</section>`;
     }
@@ -809,6 +819,7 @@ window.MiHome = function MiHome(H) {
         const active = ORDER.filter((s) => has(s)); const emptyAll = !ctx.allLinks.length && !ORDER.some((s) => listed(s));
         const eye = `<button type="button" class="hm-eye${hideNow ? ' off' : ''}" data-act="home-eye" aria-pressed="${hideNow}" aria-label="${esc(T(hideNow ? 'hm_show' : 'hm_hide'))}">${hideNow ? ICON.eyeoff : ICON.eye}</button>`;
         HM.defs = defs;
+        HM.dayItems = { tip: ctx.tipItem || null, phrase: ctx.phraseItem || null }; // «Consejo del día» y «Frase del día» como renglones de «Hoy» (los lee agendaRows)
         const A = emptyAll ? null : agendaOf(defs); // Hoy · Mañana · Lo próximo, ya con la importancia de cada renglón (mi-prio.js)
         if (A) HM.day = A.now.today;
         // El aviso de abajo cuenta lo que se atrasó y lo Urgente de Hoy (antes: «Necesita tu atención»); solo sale si hay algo, y se esconde al tocar «Ver» mientras sean los mismos pendientes (si cambian, vuelve a salir)
@@ -830,11 +841,12 @@ window.MiHome = function MiHome(H) {
         // Para igualar la altura de todas las vistas se miden las de la tarjeta (las dos del anillo y una por servicio) justo después de pintar (ver after)
         HM.probe = pager ? () => { let h = `${ringHero(true, '')}${ringHero(false, '')}`; for (let k = 1; k <= kSvcs.length; k++) h += numbersCard(defs, kSvcs, k, eye, ''); return h; } : null;
         let body = '';
+        const dailyCtx = { ...ctx, tips: ctx.tipItem ? '' : ctx.tips, phrase: ctx.phraseItem ? '' : ctx.phrase }; // con renglón en «Hoy», la tarjeta de arriba ya no sale (el anzuelo de Consejos, sin el servicio, sí)
         if (emptyAll) {
             body = firstCard(trialDays);
         } else {
             // Ni «Mis servicios» ni «Puedes agregar» se repiten aquí (Daniel, 2026-12-16): los servicios ya están en la tarjeta de arriba (una vista por servicio, y en las líneas del anillo los que aún no tienes) y en la pestaña Servicios
-            body = daily(ctx) // «Del día» (Daniel, 2026-12-22: «primero lo del día, luego lo próximo»): Consejo y Frase van arriba de todo lo demás
+            body = daily(dailyCtx) // «Del día» (Daniel, 2026-12-22: «primero lo del día, luego lo próximo»): Consejo y Frase van arriba de todo lo demás
                 + agendaHtml(defs, A) // «Atrasado», «Hoy», «Mañana» y «Lo próximo» (Daniel, 2026-12-22); «Necesita tu atención» ya no es un bloque aparte: se juntó con «Hoy». «Próximamente: GPS» sigue como una línea chica al final de «Lo próximo»
                 + (ctx.nudge || '') // «Activa los avisos en este teléfono» (mi-push.js): solo sale si este teléfono no los tiene encendidos
                 + (ctx.links.length || ctx.allLinks.length ? alliesCard(ctx) : '') // «Mis aliados» va debajo de «Hoy»
