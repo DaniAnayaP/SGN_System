@@ -5,7 +5,8 @@
 /* Cualquier pantalla en un día de celebración: el dibujo de la fecha va a la izquierda de los botones redondos, y debajo del título una línea corta (hasta 2 renglones); todo con la letra y los botones de la barra de la persona */
 .mi-top.dt-fest { overflow: hidden; isolation: isolate; }
 .dt-top-art { position: absolute; top: -.15rem; right: 5.7rem; width: 5.8rem; height: auto; color: var(--fa); pointer-events: none; z-index: -1; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px rgba(255, 255, 255, .9)) drop-shadow(0 0 1px rgba(0, 0, 0, .4)); } /* el contorno de luz hace que el dibujo se vea sobre CUALQUIER color de barra (claro u oscuro) */
-.dt-brand { margin-right: 5.6rem; }
+.dt-brand { margin-right: .4rem; } /* en las pantallas de adentro el texto llega hasta los botones, igual que en Inicio y Cuenta (mi-app.css): la frase festiva cabe en UN renglón y la barra se queda delgada (Daniel, 2026-12-22: «¿por qué se hizo más ancho?»); el dibujo queda detrás */
+.dt-brand > strong { margin-right: 1.5rem; } /* solo el TÍTULO deja libre al dibujo (la estrella cuelga a la derecha): un nombre muy largo pasa a 2 renglones en vez de montarse encima */
 .dt-top-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; margin-top: .1rem; font-size: .82rem; line-height: 1.25; font-weight: 700; color: inherit; opacity: .97; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; }
 .dt-top-btn svg { width: 1.35rem; height: 1.35rem; }
 /* la sexta pestaña de abajo («Novedades»): con seis botones cada uno se angosta un poco, y un puntito avisa que hoy hay una celebración */
@@ -101,7 +102,7 @@
 .dt-svc .dt-h { font-size: 1.3rem; }
 .dt-svc .dt-hd { max-width: 78%; }
 @media (max-width: 22rem) { .dt-svc .dt-hd { max-width: 100%; } }
-@media (max-width: 22rem) { .dt-trad, .dt-acts { grid-template-columns: minmax(0, 1fr); } .dt-hd { max-width: 100%; } .dt-art { opacity: .55; } .dt-top-art { display: none; } .dt-brand { margin-right: .6rem; } }
+@media (max-width: 22rem) { .dt-trad, .dt-acts { grid-template-columns: minmax(0, 1fr); } .dt-hd { max-width: 100%; } .dt-art { opacity: .55; } .dt-top-art { display: none; } .dt-brand { margin-right: .6rem; } .dt-brand > strong { margin-right: 0; } }
 @media (prefers-reduced-motion: reduce) { .dt-see:active, .dt-rib:active { transform: none; } }
 
 /* ---- «Novedades» con categorías (2026-12-16): botones de arriba, «Frase de hoy», «Frases anteriores» y «Promociones» ---- */

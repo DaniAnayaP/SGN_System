@@ -839,6 +839,42 @@ const SEEDS = [
             en: ['Eleven sections with thumbnails that show how each option would look on you.', 'Bars to adjust eye spacing and size, eyebrow thickness, nose, mouth and gray hair.', 'Your own colors for hair, clothes and background.', 'Undo and Redo up to 20 steps, and “Random” to see ideas.', 'Your earlier avatar opens exactly the same and you can keep improving it.', 'If you later upload a normal photo, your avatar stays in “My saved photos” and you can go back to it.'],
         },
     },
+    {
+        key: 'umbral-barra-delgada-2026-12-22', authorizedAt: '2026-12-23T01:30:00Z', liveAt: '2026-12-23T01:30:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: la barra de arriba vuelve a ser delgada en los días de celebración', en: 'Umbral: the top bar is slim again on celebration days' },
+        what: {
+            es: 'En las pantallas de adentro de Umbral (Capacitación, Calendario, Finanzas, Notas y las demás), la frase corta de la celebración de hoy (por ejemplo «Las Posadas · Noche 7 de 9») ya cabe en un solo renglón, y la barra morada vuelve a medir lo mismo que en el Inicio. Antes la frase se partía en dos y la barra se hacía más gruesa. El nombre de la pantalla sigue dejando libre el dibujo de la fecha: si es muy largo, baja a un segundo renglón en vez de montarse encima. El Inicio y la Cuenta no cambian.',
+            en: 'On the inner screens of Umbral (Training, Calendar, Finance, Notes and the rest), the short phrase of today\'s celebration (for example “Las Posadas · Night 7 of 9”) now fits on a single line, and the purple bar is the same height as on Home again. Before, the phrase split in two and the bar got thicker. The screen name still leaves the drawing of the date clear: if it is very long, it goes to a second line instead of sitting on top of it. Home and Account do not change.',
+        },
+        benefits: {
+            es: ['La barra de arriba ocupa menos y deja más lugar a lo tuyo.', 'La frase de la fecha se lee completa, en un renglón.', 'Todas las pantallas de adentro se ven con la misma barra delgada.'],
+            en: ['The top bar takes less room and leaves more space for your things.', 'The phrase of the date reads in full, on one line.', 'All the inner screens show the same slim bar.'],
+        },
+    },
+    {
+        key: 'umbral-capacitacion-compacta-2026-12-22', authorizedAt: '2026-12-23T01:35:00Z', liveAt: '2026-12-23T01:35:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: Capacitación queda más compacta arriba, con «De mi negocio» en una fila', en: 'Umbral: Training is more compact at the top, with “From my business” in one row' },
+        what: {
+            es: 'En Capacitación, el nombre de la pantalla ya no se repite en grande debajo de la barra de arriba (sigue ahí para los lectores de pantalla), y «De mi negocio» pasó de ser una tarjeta alta a una fila pequeña: ícono, el nombre, una frase corta y «Abrir ›». Toda la fila se toca y abre lo mismo que antes; la explicación larga la ves en el Modo ayuda. Así tus conteos de «Todas», «Pendientes» y «Terminadas» y tu objetivo suben y se ven más cosas sin bajar. «Certificados» y «Biblioteca» conservan su título.',
+            en: 'In Training, the name of the screen is no longer repeated in big letters under the top bar (it is still there for screen readers), and “From my business” went from a tall card to a small row: an icon, the name, a short phrase and “Open ›”. The whole row is tappable and opens the same thing as before; the long explanation is in Help mode. So your “All”, “Pending” and “Finished” counts and your goal move up and more things show without scrolling. “Certificates” and “Library” keep their title.',
+        },
+        benefits: {
+            es: ['Ves más de tus capacitaciones sin bajar la pantalla.', '«De mi negocio» sigue a un toque, en una fila pequeña con su «Abrir ›».', 'Toda la fila se toca, no solo el botón.', 'La explicación completa de «De mi negocio» está en el Modo ayuda y la lee el lector de pantalla.'],
+            en: ['You see more of your trainings without scrolling.', '“From my business” stays one tap away, in a small row with its “Open ›”.', 'The whole row is tappable, not just the button.', 'The full explanation of “From my business” is in Help mode and screen readers read it.'],
+        },
+    },
+    {
+        key: 'umbral-finanzas-titulo-unico-2026-12-22', authorizedAt: '2026-12-23T03:10:00Z', liveAt: '2026-12-23T03:10:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: Finanzas personales ya no repite su nombre debajo de la barra', en: 'Umbral: Personal finances no longer repeats its name under the top bar' },
+        what: {
+            es: 'En Finanzas personales, el nombre de la pantalla ya no se repite en grande debajo de la barra de arriba (sigue ahí para los lectores de pantalla). Si tienes «Mis espacios», su botón sube a la misma línea que «‹ Inicio» y no ocupa una fila aparte.',
+            en: 'In Personal finances, the name of the screen is no longer repeated in big letters under the top bar (it is still there for screen readers). If you use “My spaces”, its button moves up to the same line as “‹ Home” instead of taking a row of its own.',
+        },
+        benefits: {
+            es: ['Ves más de tus finanzas sin bajar la pantalla.', '«Mis espacios» sigue a un toque, a la derecha de «‹ Inicio».', 'El lector de pantalla sigue anunciando el nombre de la pantalla.'],
+            en: ['You see more of your finances without scrolling.', '“My spaces” stays one tap away, on the right of “‹ Home”.', 'Screen readers still announce the name of the screen.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

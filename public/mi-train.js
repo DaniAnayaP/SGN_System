@@ -65,6 +65,7 @@ const TXT = {
         tr_leave_ask: '¿Salir sin guardar el plan? Lo que escribiste se pierde.', tr_leave_yes: 'Sí, salir', tr_leave_keep: 'Seguir armándolo',
         tr_biz_title: 'De mi negocio',
         tr_biz_card_none: 'Si tu negocio te asigna capacitaciones, también las puedes ver aquí. Pídele un código y vincúlalo.',
+        tr_biz_card_short: 'Pídele un código a tu negocio',
         tr_biz_card_1: 'Tienes 1 negocio vinculado.',
         tr_biz_card_n: 'Tienes {n} negocios vinculados.',
         tr_biz_open: 'Abrir',
@@ -222,6 +223,7 @@ const TXT = {
         tr_leave_ask: 'Leave without saving the plan? What you wrote is lost.', tr_leave_yes: 'Yes, leave', tr_leave_keep: 'Keep making it',
         tr_biz_title: 'From my business',
         tr_biz_card_none: 'If your business assigns you trainings, you can see them here too. Ask it for a code and link it.',
+        tr_biz_card_short: 'Ask your business for a code',
         tr_biz_card_1: 'You have 1 linked business.',
         tr_biz_card_n: 'You have {n} linked businesses.',
         tr_biz_open: 'Open',
@@ -335,7 +337,7 @@ const TXT = {
 // Modo ayuda: lo que dice cada botón y un ejemplo (mi-help.js los busca como m_<clave>)
 const HELP = {
     es: {
-        m_tr_biz_open: 'Abre «De mi negocio»: los negocios que vinculaste y las capacitaciones que te asignaron.',
+        m_tr_biz_open: 'Abre «De mi negocio»: los negocios que vinculaste y las capacitaciones que te asignaron. Si tu negocio te asigna capacitaciones, también las puedes ver aquí: pídele un código y vincúlalo.',
         m_tr_biz_open_e: 'Para ver lo que te tocó en el trabajo sin salir de Umbral.',
         m_tr_biz_linkbtn: 'Te pide el código que generó tu negocio para vincular tu Umbral con tu cuenta de empleado.',
         m_tr_biz_linkbtn_e: 'Generas el código en la Web o en la App de tu negocio, lo escribes aquí y aceptas el aviso.',
@@ -437,7 +439,7 @@ const HELP = {
         m_tr_xpick: 'Te deja elegir el archivo del certificado entre lo que ya tienes en tu biblioteca.', m_tr_xpick_e: 'Ya subiste el PDF del diploma.',
     },
     en: {
-        m_tr_biz_open: 'Opens “From my business”: the businesses you linked and the trainings they assigned to you.',
+        m_tr_biz_open: 'Opens “From my business”: the businesses you linked and the trainings they assigned to you. If your business assigns you trainings, you can see them here too: ask it for a code and link it.',
         m_tr_biz_open_e: 'To see what you were given at work without leaving Umbral.',
         m_tr_biz_linkbtn: 'Asks for the code your business generated to link your Umbral with your employee account.',
         m_tr_biz_linkbtn_e: 'You generate the code on your business\'s Web or App, type it here and accept the notice.',
@@ -556,6 +558,7 @@ const ICON_NEXT = svg('<path d="M9 6l6 6-6 6"/>');
 const ICON_CERT = svg('<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-3 5 3-1.5-7.5"/>');
 const ICON_PEN = svg('<path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14 7l3 3"/>');
 const ICON_FILE = svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>');
+const ICON_BIZ = svg('<path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16"/><path d="M14 10h5a1 1 0 0 1 1 1v10"/><path d="M3 21h18"/><path d="M8 8h2M8 12h2M8 16h2"/>');
 const ICON_FOLDER = svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>');
 const ICON_VIDEO = svg('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/>');
 const ICON_IMAGE = svg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-9 9"/>');
@@ -1739,9 +1742,10 @@ window.MiTrain = function MiTrain(H) {
         catch (e) { if (seq !== C.seqB) return; if (bad(e, true)) { repaint(); return; } C.error = err(e); C.offlineShown = offline(); }
         repaint();
     }
-    function bizCard() { // la tarjeta de «Para mí» que lleva a la pantalla
+    function bizCard() { // el acceso de «Para mí» a «De mi negocio»: UNA fila pequeña y toda tocable (Daniel, 2026-12-22: «debe ser algo pequeño pero presente»); el texto largo queda para el lector de pantalla (aria-describedby) y para el Modo ayuda
         const n = C.biz ? bizLinks().length : Number(me() && me().bizLinks) || 0;
-        return `<section class="mi-card tr-biz-card"><h2>${esc(T('tr_biz_title'))}</h2><p class="mi-muted" style="margin:0">${esc(n ? T(n === 1 ? 'tr_biz_card_1' : 'tr_biz_card_n', { n }) : T('tr_biz_card_none'))}</p><button type="button" class="mi-btn small" data-act="tr-biz">${esc(T('tr_biz_open'))}</button></section>`;
+        const desc = n ? '' : T('tr_biz_card_none');
+        return `<button type="button" class="mi-card tr-biz-card tr-biz-row" data-act="tr-biz"${desc ? ' aria-describedby="mi-tr-biz-d"' : ''}>${ICON_BIZ}<span class="tr-biz-t"><b>${esc(T('tr_biz_title'))}</b><small>${esc(n ? T(n === 1 ? 'tr_biz_card_1' : 'tr_biz_card_n', { n }) : T('tr_biz_card_short'))}</small></span><span class="tr-biz-go">${esc(T('tr_biz_open'))}${ICON_NEXT}</span></button>${desc ? `<span id="mi-tr-biz-d" class="mi-sr">${esc(desc)}</span>` : ''}`;
     }
     function bizItem(l, it) {
         const busy = !!C.bizBusy[`${l.id}-${it.id}`]; const st = BIZ_CHIP[it.status] ? it.status : 'pend';
@@ -1824,7 +1828,10 @@ window.MiTrain = function MiTrain(H) {
     function view() {
         const body = { mine: mineView, avance: avanceView, plan: planDetail, act: actDetail, test: testView, result: resultView, assigned: assignedView, oplan: oplanView, form: formView, certs: certsView, cert: certView, sign: signView, mysig: mysigView, files: filesView, extform: extFormView, biz: bizView }[C.screen] || mineView;
         const fab = (C.screen === 'mine' || C.screen === 'assigned') && canMake() ? `<button type="button" class="tr-fab" data-act="tr-new">${ICON_PLUS}<span>${esc(T('tr_new'))}</span></button>` : '';
-        return `<main class="mi-main tr">${topScreen() ? `<h1>${esc(C.screen === 'certs' ? T('tr_certs_title') : C.screen === 'files' ? T('tr_fl_title') : T('tr_title'))}</h1>` : ''}<div id="mi-tr-banners">${banners()}</div>${body()}${C.screen === 'mine' && me() && me().hasData ? dataCard(true) : ''}${fab}</main>`;
+        // La barra de arriba ya dice «Capacitación» (Daniel, 2026-12-22: «quizá abajo no sea necesario»): si el título sería el mismo, queda solo para el lector de pantalla (mi-sr) y no ocupa lugar; «Certificados» y «Biblioteca» dicen otra cosa que la barra y se siguen viendo
+        const h1Text = C.screen === 'certs' ? T('tr_certs_title') : C.screen === 'files' ? T('tr_fl_title') : T('tr_title');
+        const h1Same = h1Text === T('tr_title');
+        return `<main class="mi-main tr">${topScreen() ? `<h1${h1Same ? ' class="mi-sr"' : ''}>${esc(h1Text)}</h1>` : ''}<div id="mi-tr-banners">${banners()}</div>${body()}${C.screen === 'mine' && me() && me().hasData ? dataCard(true) : ''}${fab}</main>`;
     }
     function nav() {
         const cur = C.screen === 'files' ? 'files' : C.screen === 'certs' || C.screen === 'cert' || C.screen === 'extform' ? 'certs' : C.screen === 'assigned' || C.screen === 'oplan' || (C.screen === 'form' && C.formFrom === 'assigned') ? 'assigned' : 'mine';
