@@ -785,13 +785,15 @@ window.MiTrain = function MiTrain(H) {
         if (!p) return `${backBar(T('tr_title'))}<p class="mi-muted" role="status">${esc(C.mine ? T('tr_e_NOT_FOUND') : T('tr_loading'))}</p>`;
         const today = todayStr();
         const from = p.self ? T('tr_plan_self') : T('tr_plan_from', { who: p.from || T('n_tr_someone') });
-        const head = `<section class="mi-card tr-ph">${donut(p.pct, `${p.pct} %`, `${p.done} / ${p.total}`, 'var(--tr-c)', 'tr-dn-sm')}<div class="tr-ph-t">${p.note ? `<div class="tr-od"><small>${esc(T('tr_pv_desc'))}</small><span>${esc(p.note)}</span></div>` : ''}<span class="tr-tgs">${tag(kindLabel(p.kind))}${tag(modeLabel(p.mode))}${tag(areaLabel(p.area), p.area === 'personal' ? 'tr-tg-p' : 'tr-tg-w')}</span><span class="tr-from">${esc(from)}</span></div>
+        // «Cómo va este plan» (mi-train-charts.js) va ARRIBA de todo y ya trae el anillo del avance: si se dibuja, el anillo chiquito de esta tarjeta sobra
+        const panel = CH ? CH.planView(p) : ''; const ringUp = !!panel && p.total > 0;
+        const head = `<section class="mi-card tr-ph${ringUp ? ' tr-ph-nodn' : ''}">${ringUp ? '' : donut(p.pct, `${p.pct} %`, `${p.done} / ${p.total}`, 'var(--tr-c)', 'tr-dn-sm')}<div class="tr-ph-t">${p.note ? `<div class="tr-od"><small>${esc(T('tr_pv_desc'))}</small><span>${esc(p.note)}</span></div>` : ''}<span class="tr-tgs">${tag(kindLabel(p.kind))}${tag(modeLabel(p.mode))}${tag(areaLabel(p.area), p.area === 'personal' ? 'tr-tg-p' : 'tr-tg-w')}</span><span class="tr-from">${esc(from)}</span></div>
             <p class="mi-muted tr-small tr-ph-m">${esc(p.grade === null ? T('tr_goal_nograde') : T('tr_pv_grade', { g: p.grade }))}${p.nextDue ? ` · ${esc(T('tr_pv_due', { d: fmtDay(p.nextDue) }))}` : ''}</p>
             ${p.others > 0 ? `<p class="mi-muted tr-small tr-ph-m">${esc(T(p.others === 1 ? 'tr_pv_others1' : 'tr_pv_others', { n: p.others }))}. ${esc(T('tr_pv_others_note'))}</p>` : ''}
             ${p.finished ? `<p class="tr-okb">${ICON_CHECK}<span>${esc(T('tr_pv_finished'))}</span></p>` : `<button type="button" class="mi-btn small ${p.main ? '' : 'ghost'}" data-act="tr-main" data-id="${p.assignId}" data-on="${p.main ? '0' : '1'}">${ICON_TARGET}<span>${esc(T(p.main ? 'tr_pv_unmain' : 'tr_pv_main'))}</span></button>`}</section>`;
         const secs = p.sections.map((s) => `<section class="tr-sec"><div class="tr-sx${s.locked ? ' lock' : ''}"><b>${esc(secName(s))}</b><small>${esc(T('tr_pv_sec_done', { done: s.done, total: s.total }))}${s.locked ? ` · ${esc(T('tr_pv_depsec', { n: s.depNum }))}` : ''}</small></div>${certRow(s)}<ul class="tr-items">${s.items.map((i) => itemRow(i, today, p.from)).join('')}</ul></section>`).join('');
         const planMat = p.material && p.material.length ? `<section class="mi-card"><h2 class="tr-h">${esc(T('tr_pv_planmat'))}</h2><p class="mi-muted tr-small" style="margin:0">${esc(T('tr_pv_planmat_note'))}</p><div class="tr-ownmat">${matButtons(p.material)}</div></section>` : '';
-        return `${backBar(p.name, chip(p.finished ? T('tr_pc_done') : T('tr_pc_progress'), p.finished ? 'tr-chip-done' : 'tr-chip-started'))}${head}${planMat}${p.total ? '' : `<p class="mi-muted">${esc(T('tr_pv_noacts'))}</p>`}${secs}`;
+        return `${backBar(p.name, chip(p.finished ? T('tr_pc_done') : T('tr_pc_progress'), p.finished ? 'tr-chip-done' : 'tr-chip-started'))}${panel}${head}${planMat}${p.total || panel ? '' : `<p class="mi-muted">${esc(T('tr_pv_noacts'))}</p>`}${secs}`;
     }
 
     // ---- una actividad ----
