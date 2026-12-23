@@ -28,7 +28,7 @@ const ADMIN_SCREEN = {
     calendar: null, tips: 'saas-tips', frases: 'saas-frases-catalog', training: null, checador: 'saas-checador', mercadito: 'saas-mercadito',
 };
 // La categoría de Actividad de cada servicio (endActivityDb.js CATS). GPS todavía no guarda nada.
-const ACTIVITY_CAT = { finance: 'fin', invoices: 'inv', connect: 'conn', gps: null, invest: 'opp', loans: 'loan', spaces: 'space', notes: 'notes', calendar: 'cal', tips: 'tips', frases: 'phr', training: 'trn', checador: 'chk', mercadito: null };
+const ACTIVITY_CAT = { finance: 'fin', invoices: 'inv', connect: 'conn', gps: null, invest: 'opp', loans: 'loan', spaces: 'space', notes: 'notes', calendar: 'cal', tips: 'tips', frases: 'phr', training: 'trn', checador: 'chk', mercadito: 'mkt' };
 // Los 5 archivos de la App móvil que NO se sincronizan con la Web (congelados hasta que Daniel diga). Lista fija.
 const FROZEN = ['Admin-ArbolMaestroSaaS.js', 'PermissionCostTree.js', 'SaasAdminCatalog.js', 'BusinessSectorIcons.js', 'MobileTreeNav.js'];
 // La tarjeta «Giros de Negocio» de la App SaaS (AppAdminInicio.js, CATEGORY_ITEMS, id 'sectors') usa un nombre corto que no coincide con el de la pantalla: es el ÚNICO alias a mano; las demás tarjetas se emparejan por id o por nombre (breadcrumbKey = labelKey)
