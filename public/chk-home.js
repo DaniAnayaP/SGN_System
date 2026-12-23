@@ -9,7 +9,8 @@
 
 const TXT = {
     es: {
-        ch_week: 'Semana', ch_month: 'Mes', ch_fortnight: 'Catorcena', ch_half: 'Quincena', ch_year: 'Año', ch_range_aria: 'Cada cuánto ver', ch_p_week: 'Semana {n}', ch_p_weeks: 'Semanas {a} y {b}', ch_p_weeks_to: 'Semanas {a} a {b}', ch_p_half1: '1ª quincena', ch_p_half2: '2ª quincena', ch_p_year: 'Año completo', ch_cat_shift: '¿Tu catorcena empieza otra semana? Cámbiala', ch_chart_m: 'Horas por mes y por registro', ch_col_month: 'Mes', ch_mo_n: '{n} checadas', ch_year_hint: 'Toca un mes para ver sus días.', ch_by_aria: 'Cómo ver el mes', ch_by_date: 'Por fecha', ch_by_dow: 'Por día de semana', ch_dow_note: 'Los lunes juntos, los martes juntos… «prom.» cuenta solo los días que checaste.', ch_swipe: 'Desliza de lado para ver todos los días', ch_avg_s: 'prom. {t}', ch_cmp_half: 'Las dos quincenas de {m}.', ch_cmp_fort: 'Las catorcenas que terminan en {m}.', ch_chart_dow: 'Horas por fecha, juntas por día de la semana', ch_chart_part: 'Horas por periodo y por registro', ch_col_dow: 'Día de la semana', ch_col_avg: 'Promedio', ch_col_days: 'Días', m_chk_h_by: 'Cambia la gráfica del mes: cada fecha, o los días de la semana juntos.', m_chk_h_by_e: 'Tocas «Por día de semana», deslizas y ves juntos todos tus lunes para compararlos, luego tus martes.', ch_prev: 'Anterior', ch_next: 'Siguiente', ch_loading: 'Juntando tus checadas…', ch_retry: 'Volver a intentar', ch_fail: 'No pudimos traer esta parte.',
+        ch_week: 'Semana', ch_month: 'Mes', ch_fortnight: 'Catorcena', ch_half: 'Quincena', ch_year: 'Año', ch_range_aria: 'Cada cuánto ver', ch_p_week: 'Semana {n}', ch_p_weeks: 'Semanas {a} y {b}', ch_p_weeks_to: 'Semanas {a} a {b}', ch_p_half1: '1ª quincena', ch_p_half2: '2ª quincena', ch_p_year: 'Año completo', ch_cat_shift: '¿Tu catorcena empieza otra semana? Cámbiala', ch_chart_m: 'Horas por mes y por registro', ch_col_month: 'Mes', ch_mo_n: '{n} checadas', ch_year_hint: 'Toca un mes para ver sus días.', ch_by_aria: 'Cómo ver el mes', ch_by_date: 'Por fecha', ch_by_dow: 'Por día de semana', ch_sp_title: 'Dónde checaste', ch_sp_all: 'Ver todos', ch_sp_hint: 'Toca un nombre para acercar el mapa.', ch_sp_looking: 'Buscando la calle…', ch_sp_noname: 'Lugar {n}', ch_sp_ask: 'Ponle nombre a este lugar', ch_sp_n_home: 'Casa', ch_sp_n_work: 'Trabajo', ch_sp_n_school: 'Escuela', ch_sp_other: 'Otro…', ch_sp_name: 'Nombre del lugar', ch_sp_save: 'Guardar', ch_sp_saved: 'Guardado: {n}', ch_sp_dup: 'Ya tienes un lugar con ese nombre.', ch_sp_max: 'Ya tienes el máximo de lugares. Puedes borrar uno en Mi perfil.', ch_sp_big: 'Abrir en grande', ch_sp_note: 'Mapa y calles de OpenStreetMap: tu celular le manda el punto donde checaste, no tu nombre ni tu cuenta.',
+        ch_dow_note: 'Los lunes juntos, los martes juntos… «prom.» cuenta solo los días que checaste.', ch_swipe: 'Desliza de lado para ver todos los días', ch_avg_s: 'prom. {t}', ch_cmp_half: 'Las dos quincenas de {m}.', ch_cmp_fort: 'Las catorcenas que terminan en {m}.', ch_chart_dow: 'Horas por fecha, juntas por día de la semana', ch_chart_part: 'Horas por periodo y por registro', ch_col_dow: 'Día de la semana', ch_col_avg: 'Promedio', ch_col_days: 'Días', m_chk_h_by: 'Cambia la gráfica del mes: cada fecha, o los días de la semana juntos.', m_chk_h_by_e: 'Tocas «Por día de semana», deslizas y ves juntos todos tus lunes para compararlos, luego tus martes.', ch_prev: 'Anterior', ch_next: 'Siguiente', ch_loading: 'Juntando tus checadas…', ch_retry: 'Volver a intentar', ch_fail: 'No pudimos traer esta parte.',
         ch_all: 'Suma de tus registros', ch_t_personal: 'Personal', ch_t_team: 'Equipo', ch_t_biz: 'Empleos', ch_t_jobs: 'Trabajos', ch_filter_all: 'Todas', ch_filter_aria: 'Elige qué registro ver',
         ch_kpi_days: 'Días con checada', ch_kpi_avg: 'Promedio por día', ch_kpi_extra: 'Tiempo extra', ch_kpi_late: 'Llegadas tarde',
         ch_table: 'Ver como tabla', ch_table_off: 'Ocultar la tabla', ch_col_type: 'Registro', ch_col_worked: 'Trabajado', ch_col_target: 'Jornada', ch_col_total: 'Total', ch_chart: 'Horas por día y por registro',
@@ -33,14 +34,15 @@ const TXT = {
         m_chk_h_hours: 'Abre las horas de la quincena de cada persona de tu grupo: sus días, retardos y el archivo para descargar.', m_chk_h_hours_e: 'Vas a pagar la quincena y revisas cuántas horas hizo cada quien.',
         m_chk_h_go: 'Te lleva a checar en ese registro.', m_chk_h_go_e: 'Tocas «Agregar mi empleo».',
         m_chk_h_day: 'Enseña las checadas de ese día.', m_chk_h_day_e: 'Tocas el lunes y ves a qué hora entraste.', m_chk_h_filter: 'Cada ícono es un registro: al tocarlo sale su nombre y ves solo lo suyo, en Análisis y en Mis checadas. El número es cuántas checadas tiene en esas fechas.', m_chk_h_filter_e: 'Tocas la llave: sale «Trabajos».',
-        m_chk_h_map: 'Abre el mapa con los puntos donde checaste ese día.', m_chk_h_map_e: 'Para ver en qué calle estabas.', m_chk_h_retry: 'Vuelve a pedir los datos.', m_chk_h_retry_e: 'Cuando regresa la señal.',
+        m_chk_h_spot: 'Acerca el mapa de abajo a ese lugar. Toca otra vez para ver todos.', m_chk_h_spot_e: 'Tocas «Casa» y el mapa muestra dónde checaste ahí.', m_chk_h_all: 'Regresa el mapa a todos los lugares del día.', m_chk_h_all_e: 'Después de acercar uno.', m_chk_h_name: 'Guarda este lugar con ese nombre en «Mis lugares».', m_chk_h_name_e: 'Tocas «Trabajo» y desde ahora sale así en vez de la calle.', m_chk_h_other: 'Abre una casilla para escribir otro nombre.', m_chk_h_other_e: 'Por ejemplo «Gimnasio».', m_chk_h_save: 'Guarda el lugar con el nombre que escribiste.', m_chk_h_save_e: 'Escribes «Taller» y tocas «Guardar».', m_chk_h_retry: 'Vuelve a pedir los datos.', m_chk_h_retry_e: 'Cuando regresa la señal.',
         m_chk_h_fix: 'Te lleva a «Checar» con esa sola marca abierta, para poner la hora real.', m_chk_h_fix_e: 'Ayer se te olvidó la salida: tocas «Corregir» y pones la hora.',
         m_chk_h_unfix: 'Te lleva a «Checar» para quitar esa corrección.', m_chk_h_unfix_e: 'Pusiste mal la hora: la quitas y la vuelves a poner.',
         m_chk_h_visit: 'Te lleva a «Checar» con esa visita, para mandar el enlace a tu cliente o borrarla.', m_chk_h_visit_e: 'Tu cliente te pide el comprobante: lo mandas.',
         m_chk_h_reqcancel: 'Te lleva a «Checar» para cancelar esa solicitud de tiempo libre.', m_chk_h_reqcancel_e: 'Cambió tu plan: la cancelas.',
     },
     en: {
-        ch_week: 'Week', ch_month: 'Month', ch_fortnight: '14 days', ch_half: 'Half month', ch_year: 'Year', ch_range_aria: 'How much to see', ch_p_week: 'Week {n}', ch_p_weeks: 'Weeks {a} and {b}', ch_p_weeks_to: 'Weeks {a} to {b}', ch_p_half1: '1st half of the month', ch_p_half2: '2nd half of the month', ch_p_year: 'Whole year', ch_cat_shift: 'Does your two-week period start on another week? Switch', ch_chart_m: 'Hours by month and record', ch_col_month: 'Month', ch_mo_n: '{n} punches', ch_year_hint: 'Tap a month to see its days.', ch_by_aria: 'How to see the month', ch_by_date: 'By date', ch_by_dow: 'By weekday', ch_dow_note: 'Mondays together, Tuesdays together… “avg” counts only the days you punched.', ch_swipe: 'Swipe sideways to see every day', ch_avg_s: 'avg {t}', ch_cmp_half: 'Both halves of {m}.', ch_cmp_fort: 'The two-week periods ending in {m}.', ch_chart_dow: 'Hours by date, grouped by weekday', ch_chart_part: 'Hours by period and record', ch_col_dow: 'Weekday', ch_col_avg: 'Average', ch_col_days: 'Days', m_chk_h_by: 'Changes the month chart: each date, or weekdays grouped together.', m_chk_h_by_e: 'Tap “By weekday”, swipe and see all your Mondays together to compare them, then your Tuesdays.', ch_prev: 'Previous', ch_next: 'Next', ch_loading: 'Gathering your punches…', ch_retry: 'Try again', ch_fail: 'We could not load this part.',
+        ch_week: 'Week', ch_month: 'Month', ch_fortnight: '14 days', ch_half: 'Half month', ch_year: 'Year', ch_range_aria: 'How much to see', ch_p_week: 'Week {n}', ch_p_weeks: 'Weeks {a} and {b}', ch_p_weeks_to: 'Weeks {a} to {b}', ch_p_half1: '1st half of the month', ch_p_half2: '2nd half of the month', ch_p_year: 'Whole year', ch_cat_shift: 'Does your two-week period start on another week? Switch', ch_chart_m: 'Hours by month and record', ch_col_month: 'Month', ch_mo_n: '{n} punches', ch_year_hint: 'Tap a month to see its days.', ch_by_aria: 'How to see the month', ch_by_date: 'By date', ch_by_dow: 'By weekday', ch_sp_title: 'Where you punched', ch_sp_all: 'Show all', ch_sp_hint: 'Tap a name to zoom the map.', ch_sp_looking: 'Looking up the street…', ch_sp_noname: 'Place {n}', ch_sp_ask: 'Name this place', ch_sp_n_home: 'Home', ch_sp_n_work: 'Work', ch_sp_n_school: 'School', ch_sp_other: 'Other…', ch_sp_name: 'Place name', ch_sp_save: 'Save', ch_sp_saved: 'Saved: {n}', ch_sp_dup: 'You already have a place with that name.', ch_sp_max: 'You already have the maximum number of places. You can delete one in My profile.', ch_sp_big: 'Open large', ch_sp_note: 'Map and streets from OpenStreetMap: your phone sends it the point where you punched, not your name or account.',
+        ch_dow_note: 'Mondays together, Tuesdays together… “avg” counts only the days you punched.', ch_swipe: 'Swipe sideways to see every day', ch_avg_s: 'avg {t}', ch_cmp_half: 'Both halves of {m}.', ch_cmp_fort: 'The two-week periods ending in {m}.', ch_chart_dow: 'Hours by date, grouped by weekday', ch_chart_part: 'Hours by period and record', ch_col_dow: 'Weekday', ch_col_avg: 'Average', ch_col_days: 'Days', m_chk_h_by: 'Changes the month chart: each date, or weekdays grouped together.', m_chk_h_by_e: 'Tap “By weekday”, swipe and see all your Mondays together to compare them, then your Tuesdays.', ch_prev: 'Previous', ch_next: 'Next', ch_loading: 'Gathering your punches…', ch_retry: 'Try again', ch_fail: 'We could not load this part.',
         ch_all: 'All your records added up', ch_t_personal: 'Personal', ch_t_team: 'Team', ch_t_biz: 'Jobs', ch_t_jobs: 'Gigs', ch_filter_all: 'All', ch_filter_aria: 'Choose which record to see',
         ch_kpi_days: 'Days with punches', ch_kpi_avg: 'Average per day', ch_kpi_extra: 'Overtime', ch_kpi_late: 'Late arrivals',
         ch_table: 'View as a table', ch_table_off: 'Hide the table', ch_col_type: 'Record', ch_col_worked: 'Worked', ch_col_target: 'Schedule', ch_col_total: 'Total', ch_chart: 'Hours by day and record',
@@ -64,7 +66,7 @@ const TXT = {
         m_chk_h_hours: 'Opens the hours of the fortnight for each person of your group: days, lateness and the file to download.', m_chk_h_hours_e: 'You are about to pay the fortnight and check how many hours each one did.',
         m_chk_h_go: 'Takes you to clock in that record.', m_chk_h_go_e: 'Tap “Add my job”.',
         m_chk_h_day: 'Shows the punches of that day.', m_chk_h_day_e: 'Tap Monday to see when you clocked in.', m_chk_h_filter: 'Each icon is one record: tap it to see its name and only its information, in Analysis and in My punches. The number is how many punches it has in those dates.', m_chk_h_filter_e: 'Tap the wrench: it says “Gigs”.',
-        m_chk_h_map: 'Opens the map with the points where you clocked that day.', m_chk_h_map_e: 'To see on which street you were.', m_chk_h_retry: 'Asks for the data again.', m_chk_h_retry_e: 'When the signal is back.',
+        m_chk_h_spot: 'Zooms the map below to that place. Tap again to see all of them.', m_chk_h_spot_e: 'Tap “Home” and the map shows where you punched there.', m_chk_h_all: 'Takes the map back to all the places of the day.', m_chk_h_all_e: 'After zooming into one.', m_chk_h_name: 'Saves this place with that name in “My places”.', m_chk_h_name_e: 'Tap “Work” and from then on it shows instead of the street.', m_chk_h_other: 'Opens a box to type another name.', m_chk_h_other_e: 'For example “Gym”.', m_chk_h_save: 'Saves the place with the name you typed.', m_chk_h_save_e: 'Type “Workshop” and tap “Save”.', m_chk_h_retry: 'Asks for the data again.', m_chk_h_retry_e: 'When the signal is back.',
         m_chk_h_fix: 'Takes you to “Clock” with only that punch open, to set the real time.', m_chk_h_fix_e: 'You forgot to clock out yesterday: tap “Correct” and set the time.',
         m_chk_h_unfix: 'Takes you to “Clock” to remove that correction.', m_chk_h_unfix_e: 'You set the wrong time: remove it and set it again.',
         m_chk_h_visit: 'Takes you to “Clock” with that visit, to send the link to your client or delete it.', m_chk_h_visit_e: 'Your client asks for the proof: you send it.',
@@ -148,7 +150,7 @@ window.ChkHome = { make(H, O) {
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     const readShift = () => { try { return localStorage.getItem('mi.chk.cat') === '1' ? 1 : 0; } catch { return 0; } };
     const X = { range: 'week', offset: 0, key: '', loading: '', m: null, at: 0, table: false, day: '', filter: 'all', seq: 0, shift: readShift(), anim: false, by: 'date', sx: {} };
-    const reset = () => { Object.assign(X, { range: 'week', offset: 0, key: '', loading: '', m: null, at: 0, table: false, day: '', filter: 'all', shift: readShift(), anim: false, by: 'date' }); X.seq += 1; };
+    const reset = () => { if (spots) spots.reset(); Object.assign(X, { range: 'week', offset: 0, key: '', loading: '', m: null, at: 0, table: false, day: '', filter: 'all', shift: readShift(), anim: false, by: 'date' }); X.seq += 1; };
     const loc = () => H.locale();
     const modes = () => TYPES.filter((t) => O.modes().includes(t));
     const hm = (m) => { const v = Math.round(n0(m)); const h = Math.floor(v / 60); const r = v % 60; return h ? `${h} h${r ? ` ${r} min` : ''}` : `${r} min`; };
@@ -177,6 +179,8 @@ window.ChkHome = { make(H, O) {
 
     // ------------------------------------------------------------ juntar lo de los cuatro
     async function get(path) { try { return await H.api('GET', path); } catch (e) { if (e && e.code === 'UNAUTHENTICATED') { H.fail(e, true); throw e; } return { failed: true }; } }
+    // «Dónde checaste» (chk-spots.js): apodo o calle de cada checada y el mapa de abajo
+    const spots = window.ChkSpots ? window.ChkSpots.make({ T: (k, p) => T(k, p), esc: (s) => esc(s), api: (...a) => H.api(...a), lang: () => H.lang(), toast: (m) => H.toast(m), paint: () => paint(), fail: (e, x) => H.fail(e, x), saved: (place) => { if (X.m) X.m.places = [...(X.m.places || []), place]; } }) : null;
     async function loadTeam(q, p, tz, mineOnly) {
         const g = await get('/chkt/groups'); if (g.failed) return { failed: true };
         const member = []; const owned = [];
@@ -217,7 +221,7 @@ window.ChkHome = { make(H, O) {
         const tz = -new Date().getTimezoneOffset(); const q = `from=${p.from}&to=${p.to}&tz=${tz}`; const mine = O.persAccess();
         try {
             const parts = partsOf(range, p); const kindsP = mine ? get('/chkp/jornadas') : null;
-            const [personal, team, biz, jobs, kinds, fx, tt, cmp] = await Promise.all([
+            const [personal, team, biz, jobs, kinds, fx, tt, cmp, places] = await Promise.all([
                 has.includes('personal') && mine ? get(`/chkp/days?${q}`) : null,
                 has.includes('team') ? loadTeam(q, p, tz) : null,
                 has.includes('biz') ? loadBiz(q) : null,
@@ -226,10 +230,11 @@ window.ChkHome = { make(H, O) {
                 has.includes('personal') && mine ? get(`/chkp/fixes?tz=${tz}`) : null, // qué checada olvidada se le puede corregir (para el botón «Corregir»)
                 has.includes('biz') ? loadTt(tz) : null,
                 parts ? loadCmp(parts, has, tz, mine, kindsP) : null,
+                mine ? get('/chkp/places') : null, // sus apodos (Casa, Trabajo…) para nombrar dónde checó
             ]);
             if (seq !== X.seq) return;
             if (key !== keyNow()) { if (X.loading === key) X.loading = ''; return; }
-            X.m = build(p, has, { personal, team, biz, jobs, kinds, fx, tt }, range); X.m.cmp = cmp; X.key = key; X.at = Date.now();
+            X.m = build(p, has, { personal, team, biz, jobs, kinds, fx, tt }, range); X.m.cmp = cmp; X.m.places = (places && places.places) || []; X.key = key; X.at = Date.now();
         } catch { /* la sesión ya no vale: H.fail enseña la entrada */ }
         if (X.loading === key) X.loading = '';
         paint();
@@ -671,19 +676,19 @@ window.ChkHome = { make(H, O) {
     // las correcciones que ella puso ese día: se leen aquí y se quitan en «Checar»
     const fixesHtml = (b) => (b.type === 'personal' && b.fixes && b.fixes.length ? `<ul class="chkh-fx">${b.fixes.map((f) => `<li><span>${esc(T('ch_fix_line', { k: T(f.kind === 'out' ? 'ch_k_out' : 'ch_k_in'), h: clock(minOf(f.time)), r: T(`ch_r_${f.reason}`) }))}${f.note ? ` · “${esc(f.note)}”` : ''}</span>${btn('chk-link', 'chk-h-unfix', esc(T('ch_fix_rm')), ` data-ref="${esc(f.id)}" data-v="${b.date}"`)}</li>`).join('')}</ul>` : '');
     const canFix = (m, date) => m.cands.some((c) => c.date === date);
-    function blockHtml(m, b) {
+    function blockHtml(m, b, sp) {
         const name = `${T(`ch_t_${b.type}`)}${b.ctx ? ` · ${b.ctx}` : ''}`;
         if (b.absent) return `<li class="chkh-b t-${b.type}"><div class="chkh-bh"><span class="chkh-ic t-${b.type}">${ICON[b.type]}</span><b>${esc(name)}</b><span class="chk-chip chk-bad">${esc(T('ch_absent_day'))}</span></div></li>`;
         const first = b.punches.find((p) => p.kind === 'in') || b.punches[0]; const lastOut = [...b.punches].reverse().find((p) => p.kind === 'out');
         const range = first ? `${clock(minOf(first.time))} – ${b.ongoing ? T('ch_ongoing') : lastOut ? clock(minOf(lastOut.time)) : '—'}` : '';
         const items = b.punches.map((p) => {
             const word = T(p.meal && (p.kind === 'break_start' || p.kind === 'break_end') ? 'ch_k_meal' : `ch_k_${p.kind}`);
-            const label = p.inside === false && p.place ? T('ch_out_of', { p: p.place }) : p.place || T('ch_site');
-            const site = p.geo ? `<a href="https://www.openstreetmap.org/?mlat=${Number(p.geo.lat)}&mlon=${Number(p.geo.lng)}#map=18/${Number(p.geo.lat)}/${Number(p.geo.lng)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`${word}: ${label}`)}"${p.inside === false ? ' class="out"' : ''}>${esc(label)} ↗</a>` : b.type === 'jobs' ? '' : `<small class="chk-muted">${esc(T('ch_noloc'))}</small>`;
-            return `<li><b>${esc(clock(minOf(p.time)))}</b><span>${esc(word)}</span>${site}</li>`;
+            const at = sp && spots ? spots.row(sp, p) : '';
+            const site = at || (b.type === 'jobs' ? '' : `<small class="chk-muted">${esc(T('ch_noloc'))}</small>`);
+            const away = p.inside === false && p.place && b.type !== 'personal' ? `<small class="chkh-out">${esc(T('ch_out_of', { p: p.place }))}</small>` : ''; // checó fuera del lugar del negocio o del grupo
+            return `<li><b>${esc(clock(minOf(p.time)))}</b><span>${esc(word)}</span>${site}${away}</li>`;
         }).join('');
-        const hasGeo = b.type !== 'jobs' && b.punches.some((p) => p.geo);
-        const acts = [hasGeo ? btn('mi-btn ghost small', 'chk-h-map', esc(T('ch_where')), ` data-type="${b.type}" data-ref="${esc(b.ref)}" data-v="${b.date}"`) : ''];
+        const acts = [];
         if (b.type === 'personal' && canFix(m, b.date)) acts.push(btn('mi-btn ghost small', 'chk-h-fix', esc(T('ch_fix')), ` data-v="${b.date}"`));
         let visit = '';
         if (b.type === 'jobs' && b.visit) {
@@ -707,23 +712,16 @@ window.ChkHome = { make(H, O) {
         const known = knownOf(m); const f = flt(m);
         const sel = pickDay(m); const list = shown(m, sel);
         const total = list.reduce((a, b) => a + b.worked, 0);
+        const sp = spots && m.range !== 'year' ? spots.begin(sel, list.flatMap((b) => (b.absent ? [] : b.punches || [])), m.places) : null;
         const day = `<h3>${esc(cap(fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })))}${total ? ` <span class="chk-muted">· ${esc(hm(total))}</span>` : ''}</h3>`;
         // se le olvidó checar ese día entero: no hay renglón donde poner «Corregir», así que va abajo
         const missing = (f === 'all' || f === 'personal') && canFix(m, sel) && !list.some((b) => b.type === 'personal') ? `<div class="chkh-acts">${btn('mi-btn ghost small', 'chk-h-fix', esc(T('ch_fix_missing')), ` data-v="${sel}"`)}</div>` : '';
-        const body = `${list.length ? `${timeline(list)}<ul class="chkh-blocks">${list.map((b) => blockHtml(m, b)).join('')}</ul>` : `<p class="chk-muted">${esc(T('ch_day_none'))}</p>`}${missing}`;
+        const body = `${list.length ? `${timeline(list)}<ul class="chkh-blocks">${list.map((b) => blockHtml(m, b, sp)).join('')}</ul>${sp ? spots.card(sp, m.places) : ''}` : `<p class="chk-muted">${esc(T('ch_day_none'))}</p>`}${missing}`;
         const dayCard = m.range === 'year' ? '' : `<section class="mi-card chkh-day">${day}${body}</section>`;
         return `<div class="chk chkh"><h2 class="mi-sr">${esc(T('ch_log_h'))}</h2>${periodBar()}${bodyOf(`${filterChips(m)}${calendar(m, sel, known)}${dayCard}${requestsHtml(m, f)}`)}</div>`;
     }
 
     // ------------------------------------------------------------ acciones
-    async function showMap(type, ref, date) {
-        const path = type === 'personal' ? `/chkp/where?date=${date}` : type === 'biz' ? `/chk/${encodeURIComponent(ref)}/where?date=${date}` : `/chkt/g/${encodeURIComponent(ref)}/where?date=${date}`;
-        const r = await get(`${path}&lang=${H.lang()}`);
-        if (r.failed || !window.ChkMine) { H.toast(T('ch_fail')); return; }
-        S.modal = { type: 'chk-h-where', title: `${T('ch_where')} · ${fmt(date, { weekday: 'short', day: 'numeric', month: 'short' })}`, html: window.ChkMine.where(r, () => H.lang(), { tiles: true }) };
-        H.render();
-    }
-    const modal = (m) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal chk chkh-map" role="dialog" aria-modal="true"><h2>${esc(m.title)}</h2>${m.html}<button type="button" class="mi-btn block" data-act="modal-close">${esc(T('ch_close'))}</button></div></div>`;
     const BACK = { week: 104, fortnight: 52, half: 48, month: 72, year: 5 }; // hasta dónde se puede ir hacia atrás
     async function click(act, el) {
         const v = el.dataset.v; const type = el.dataset.type; const ref = el.dataset.ref || '';
@@ -747,10 +745,11 @@ window.ChkHome = { make(H, O) {
         if (act === 'chk-h-unfix') { const b = dayBlock('personal'); const fix = b && b.fixes.find((x) => String(x.id) === ref); if (fix) await O.open('personal', 0, { unfix: fix }); return; }
         if (act === 'chk-h-visit') { const b = dayBlock('jobs', ref); if (b) await O.open('jobs', 0, { visit: b.visit }); return; }
         if (act === 'chk-h-reqcancel') { await O.open('biz', ref, { ask: true }); return; }
-        if (act === 'chk-h-map') await showMap(type, ref, v);
+        if (/^chk-h-(spot|all|name|other|save)$/.test(act) && spots) await spots.click(act, el);
     }
     function afterRender() {
         wireWide();
+        if (spots) spots.after();
         const key = keyNow();
         if (X.loading !== key && (X.key !== key || Date.now() - X.at > 30000)) load();
     }
@@ -760,6 +759,6 @@ window.ChkHome = { make(H, O) {
     const filter = () => (X.m ? flt(X.m) : X.filter);
     // desde la hoja rápida de Inicio: esta semana y el registro del que la hoja habla (para que los números coincidan)
     const show = (type) => { Object.assign(X, { filter: type, range: 'week', offset: 0, day: '' }); };
-    return { sumView, logView, click, modal, afterRender, reset, stale, filter, show };
+    return { sumView, logView, click, afterRender, reset, stale, filter, show };
 } };
 })();

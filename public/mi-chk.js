@@ -423,7 +423,6 @@ window.MiChk = function MiChk(H) {
     const err = (e) => { const k = `chk_e_${(e && e.code) || 'ERROR'}`; return T(k) !== k ? T(k) : H.errText(e); };
     function modal(m) {
         if (m.type === 'chk-join' || m.type === 'chk-t-data') return team ? team.modal(m) : '';
-        if (m.type === 'chk-h-where') return home ? home.modal(m) : '';
         if (/^chk-w-/.test(m.type)) return jobs ? jobs.modal(m) : '';
         if (/^chk-e-/.test(m.type)) return emp ? emp.modal(m) : '';
         if (m.type !== 'chk-data') return '';
