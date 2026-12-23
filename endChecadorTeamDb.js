@@ -361,6 +361,7 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         return { open: r.kind === 'in' || r.kind === 'break_start' || r.kind === 'break_end', onBreak: r.kind === 'break_start', since: r.kind === 'out' ? '' : r.at_utc };
     }
     const lastIn = (mid, atIso) => db.prepare("SELECT * FROM chkt_punches WHERE member_id = ? AND voided_at = '' AND kind = 'in' AND at_utc <= ? ORDER BY at_utc DESC, id DESC LIMIT 1").get(id0(mid), atIso);
+    const lastPunchRow = (mid, atIso) => db.prepare("SELECT * FROM chkt_punches WHERE member_id = ? AND voided_at = '' AND at_utc <= ? ORDER BY at_utc DESC, id DESC LIMIT 1").get(id0(mid), atIso);
     const isForgot = (st, atMs) => !!(st.open && st.since && atMs - Date.parse(st.since) > FORGOT_AFTER_H * HOUR_MS);
     function placeAt(gid, geo) {
         const ps = placesOf(gid).filter((p) => p.readable);
@@ -501,7 +502,10 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
             const lastP = punchRows(m.id, today, addDays(today, 1)).slice(-1)[0] || null;
             const lastInRow = st.open ? lastIn(m.id, atIso) : null;
             const status = forgot ? 'forgot' : st.onBreak ? 'break' : st.open ? 'in' : (d ? 'out' : 'none');
-            return { memberId: m.id, label: m.label, status, since: st.since, workedMin: rec.workedMin, extraMin: rec.extraMin, lateMin: d ? d.lateMin : 0, inTime: d ? d.inTime : '', outTime: d ? d.outTime : '', inside: lastInRow ? (lastInRow.inside === null ? null : !!lastInRow.inside) : (lastP && lastP.inside !== null ? !!lastP.inside : null), noLoc: d ? d.noLoc : false };
+            // para el panel «Hoy» (2026-12-22, paso 3): «desde cuándo» con la hora de la propia persona (la zona de su celular al checar): el turno abierto (puede ser de ayer) y el descanso en curso. Son campos NUEVOS; los demás no cambian.
+            const localAt = (r) => (r ? { date: r.local_date, time: hhmm(localOf(Date.parse(r.at_utc), r.tz_min).min) } : { date: '', time: '' });
+            const openAt = localAt(lastInRow); const brkAt = st.onBreak && !forgot ? localAt(lastPunchRow(m.id, atIso)) : { date: '', time: '' };
+            return { memberId: m.id, label: m.label, status, since: st.since, workedMin: rec.workedMin, extraMin: rec.extraMin, lateMin: d ? d.lateMin : 0, inTime: d ? d.inTime : '', outTime: d ? d.outTime : '', inside: lastInRow ? (lastInRow.inside === null ? null : !!lastInRow.inside) : (lastP && lastP.inside !== null ? !!lastP.inside : null), noLoc: d ? d.noLoc : false, sinceDate: openAt.date, sinceTime: openAt.time, breakTime: brkAt.time, breakMin: d ? d.breakMin : 0 };
         });
         const sum = { in: rows.filter((r) => r.status === 'in').length, break: rows.filter((r) => r.status === 'break').length, out: rows.filter((r) => r.status === 'out').length, none: rows.filter((r) => r.status === 'none').length, forgot: rows.filter((r) => r.status === 'forgot').length };
         return { today, group: groupView(g), members: rows, summary: sum, pending: openInvitesN(g.id) };

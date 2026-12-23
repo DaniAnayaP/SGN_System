@@ -743,6 +743,18 @@ const SEEDS = [
             en: ['You see your day at a glance: the status, what you have done and what is left.', 'One big button that changes with the moment: nothing to look for.', 'A timeline with your clock-in, your break and your clock-out of today.', 'When you clock you see the time and where it was saved, and you have 30 seconds to undo.', 'Your location is saved just like before: only when you clock and nobody else sees it.'],
         },
     },
+    {
+        key: 'umbral-checador-panel-hoy-2026-12-22', authorizedAt: '2026-12-22T23:45:00Z', liveAt: '2026-12-22T23:45:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: «Mi equipo» del Checador ahora te dice quién ya checó hoy', en: 'Umbral: the Time clock “My team” now tells you who has clocked today' },
+        what: {
+            es: 'Si administras un grupo en «Mi equipo» del Checador, la pestaña «Hoy» cambió. Arriba ves en grande cuántas personas ya checaron («7 de 9») y debajo, primero, a quien falta por checar, a quien trae un turno abierto de más, a quien checó fuera del lugar y a quien llegó tarde. Cada persona trae su estado y desde qué hora; con «Ver su día» abres su entrada, descanso y salida de hoy. Si tienes varios grupos los cambias ahí mismo.',
+            en: 'If you run a group in the Time clock “My team”, the “Today” tab changed. On top you see in big letters how many people have clocked already (“7 of 9”) and below, first, whoever is missing, whoever has a shift open too long, whoever clocked outside the place and whoever arrived late. Each person shows their status and since what time; with “See their day” you open their clock-in, break and clock-out of today. If you have several groups you switch between them right there.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo cuántas personas ya llegaron.', 'Quien falta o trae algo raro sale primero.', 'Cada persona muestra su estado, desde qué hora y si está dentro del lugar.', 'Con «Ver su día» ves su línea de hoy con la duración del descanso.', 'Solo ves lo que se checa en el lugar y el horario del grupo: nunca su Checador personal.', 'Cambias de grupo sin salir de la pantalla.'],
+            en: ['You see at a glance how many people have arrived.', 'Whoever is missing or has something odd comes first.', 'Each person shows their status, since what time and whether they are inside the place.', 'With “See their day” you see their line for today with the length of the break.', 'You only see what is clocked in the place and the schedule of the group: never their personal time clock.', 'You switch groups without leaving the screen.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
