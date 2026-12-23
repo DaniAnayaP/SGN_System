@@ -27858,7 +27858,7 @@ const endChecadorPersonal = require('./endChecadorPersonalDb')(db, { crypto: end
 // CHECADOR «MI EQUIPO» (Daniel, 2026-12-22): grupos de checadas que una PERSONA arma con su equipo (sin que el negocio contrate SGN); sus tablas chkt_* y reglas viven en endChecadorTeamDb.js; NACE APAGADO (chk_team_enabled).
 const endChecadorTeam = require('./endChecadorTeamDb')(db, { crypto: endChecador.crypto, endPersons });
 // MERCADITO (Daniel, 2026-12-22; pieza 1): el servicio de Umbral donde quien lo contrata sube lo que ya no quiere para venderlo o cambiarlo; sus ajustes (mkt_settings) y su interruptor (system_state.mkt_enabled) viven en endMercaditoDb.js; NACE APAGADO.
-const endMercadito = require('./endMercaditoDb')(db);
+const endMercadito = require('./endMercaditoDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12), VERIFICACIÓN DEL CELULAR: sus tablas ec_verify_* y el interruptor global en system_state viven en endVerifyDb.js (el envío de mensajes, SIN proveedor real, en endVerifyTransport.js).
 const endVerify = require('./endVerifyDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12): el NOMBRE e ÍCONO propios de la pantalla de inicio de cada persona (con la banda «by Geipsa» que pone el servidor): su tabla ec_person_icon vive en endPersonIconDb.js.

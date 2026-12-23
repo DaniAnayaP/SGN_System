@@ -5414,6 +5414,7 @@
     "chkAdmRemConfirmCloseText": "Nobody will receive any time clock reminder. What each person picked in My schedule is kept.",
     "chkAdmRemOpened": "Reminders opened.",
     "chkAdmRemClosedToast": "Reminders closed.",
+    "umbDbTbl_mkt_items": "Mercadito posts of each person (with their photo)",
     "umbDbTbl_chkp_places": "Places of people in their personal time clock (encrypted)",
     "umbDbTbl_chkp_jornada": "Schedules people defined",
     "umbDbTbl_chkp_punches": "Personal punches (location is encrypted)",
