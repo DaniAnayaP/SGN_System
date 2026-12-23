@@ -1079,6 +1079,18 @@ const SEEDS = [
             en: ["In every service you tell the service options from the button back to Umbral."],
         },
     },
+    {
+        key: 'umbral-checador-hoja-rapida-2026-12-23', authorizedAt: '2026-12-23T19:29:00Z', liveAt: '2026-12-23T19:29:00Z', scopes: ['app2'],
+        title: { es: "Checador: checa desde Inicio y elige registro con íconos", en: "Time clock: punch from Home and pick a record with icons" },
+        what: {
+            es: "Al tocar «Checador» en el anillo de Inicio se abre una hoja que dice cómo va tu día y te deja checar tu registro personal ahí mismo. En Análisis y Mis checadas, el filtro por registro es ahora una fila de íconos con su número.",
+            en: "Tapping “Time clock” on the Home ring opens a sheet that shows how your day is going and lets you punch your personal record right there. In Analysis and My punches, the record filter is now a row of icons with their counts.",
+        },
+        benefits: {
+            es: ["Ves si ya checaste y cuánto llevas, y checas entrada, salida o tu regreso sin entrar al servicio.", "Desde esa hoja entras directo a Análisis o a Mis checadas; «Abrir Checador» ya abre sin pasos de más.", "El filtro dice cuántas checadas tiene cada registro y el nombre del que elegiste.", "En modo oscuro, el botón para comparar con el periodo anterior ya no se ve blanco."],
+            en: ["You see whether you already punched and for how long, and you clock in, out or back without opening the service.", "From that sheet you go straight to Analysis or My punches; “Open time clock” now opens with no extra step.", "The filter shows how many punches each record has and the name of the one you picked.", "In dark mode, the button to compare with the previous period no longer looks white."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
