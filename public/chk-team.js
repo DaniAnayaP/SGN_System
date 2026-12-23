@@ -481,13 +481,13 @@ function make(H) {
 
     // ---------------- INTEGRANTE ----------------
     function memberHtml() { return `<button type="button" class="chk-link" data-act="chk-t-home">${esc(T('tm_back'))}</button><h2 class="chkt-title">${esc(((S.me.chkt.member || []).find((m) => m.id === X.gid) || {}).name || '')}</h2><div id="chk-host"></div>`; }
-    function memberExt() {
+    function memberExt(scope) {
         const P = window.ChkPersonal; const M = { rules: null, vis: null };
         const gname = () => ((S.me.chkt.member || []).find((m) => m.id === X.gid) || {}).name || '';
-        const base = P.make({ team: true, gname });
-        const owns = (tab) => tab === 'stats' || tab === 'time';
+        const base = P.make({ team: true, gname, scope });
+        const owns = (tab) => tab === 'stats' || tab === 'time' || (tab === 'punch' && base.owns('punch')); // «Checar»: la pantalla nueva (chk-today.js), con el horario del grupo
         async function load(tab, c) {
-            if (tab === 'stats') return base.load(tab, c);
+            if (tab === 'stats' || tab === 'punch') return base.load(tab, c);
             const today = c.localDate(); const from = c.addDays(today, -13);
             const [r, v] = await Promise.all([c.call('GET', `/rules?lang=${c.L()}`), c.call('GET', `/visible?tz=${c.tzNow()}&from=${from}&to=${today}&lang=${c.L()}`)]);
             if (r.status === 200) M.rules = r.json; if (v.status === 200) M.vis = v.json;
@@ -508,7 +508,7 @@ function make(H) {
                 : `<button type="button" class="chk-btn" data-a="p:t-leave" data-act="chk-t-leave">${e(ct('tmLeave'))}</button>`;
             return `<h3>${e(ct('tmRulesH', { g: r.group.name }))}</h3><p class="chk-muted">${e(ct('tmTol', { n: r.tolMin }))}</p>${sched}<h4>${e(ct('tmPlacesH'))}</h4>${places}${vis}<h3>${e(ct('tmLeave'))}</h3>${leave}<p class="chk-muted chk-small">${e(ct('tmLegal'))}</p>`;
         }
-        const html = (tab, c) => (tab === 'stats' ? base.html(tab, c) : groupHtml(c));
+        const html = (tab, c) => (tab === 'time' ? groupHtml(c) : base.html(tab, c));
         async function click(a, el, c) {
             if (a === 't-leave') { X.leaveAsk = true; c.draw(); return undefined; }
             if (a === 't-leave-no') { X.leaveAsk = false; c.draw(); return undefined; }
@@ -544,7 +544,7 @@ function make(H) {
         const P = window.ChkPersonal;
         X.mctl = window.ChkMine.mount(host, {
             lang: () => lang(), scope: `${phone}.team.${gid}`, ownNav: false, helpActs: true, noOpenPing: true, toast: (m) => H.toast(m), texts: { es: { ...P.TEXTS.es, ...TEXTS.es, privacy: TEXTS.es.tmPrivacy, privacyBody: TEXTS.es.tmPrivacyBody, tabTime: TEXTS.es.tmTabGroup }, en: { ...P.TEXTS.en, ...TEXTS.en, privacy: TEXTS.en.tmPrivacy, privacyBody: TEXTS.en.tmPrivacyBody, tabTime: TEXTS.en.tmTabGroup } },
-            tabs: [['punch', 'tabPunch', 'punch'], ['days', 'tabDays', 'days'], ['stats', 'tabStats', 'stats'], ['time', 'tmTabGroup', 'time']], rangeOf: P.rangeOf, ext: memberExt(), afterDraw: () => H.syncNav && H.syncNav(),
+            tabs: [['punch', 'tabPunch', 'punch'], ['days', 'tabDays', 'days'], ['stats', 'tabStats', 'stats'], ['time', 'tmTabGroup', 'time']], rangeOf: P.rangeOf, ext: memberExt(`${phone}.team.${gid}`), afterDraw: () => H.syncNav && H.syncNav(),
             queueOnAuth: true, // SESIÓN ÚNICA: una checada con la sesión ya cerrada se guarda en este celular y se manda al volver a entrar (ver ChkMine.js)
             api: async (method, sub, body) => {
                 try { const json = await H.api(method, `/chkt/g/${gid}${sub}`, body); return { status: 200, json }; } catch (e) {

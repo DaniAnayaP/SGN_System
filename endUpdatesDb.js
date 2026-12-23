@@ -947,6 +947,18 @@ const SEEDS = [
             en: ['You keep what you had already built.', 'You can use it only as a guide, without changing your colors.', '“Back” forgets the photo; it is not uploaded or saved.'],
         },
     },
+    {
+        key: 'umbral-checar-equipo-2026-12-23', authorizedAt: '2026-12-23T14:50:00Z', liveAt: '2026-12-23T14:50:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: quien checa en «Mi equipo» ya ve su día de un vistazo', en: 'Umbral: if you clock in “My team” you now see your day at a glance' },
+        what: {
+            es: 'La pantalla «Checar» de quien checa en un grupo de «Mi equipo» quedó igual de clara que la personal: en grande si estás trabajando, en descanso o fuera de turno; el anillo del día con el horario del grupo; un solo botón con lo que toca; la línea de tiempo de hoy y la semana. No pide poner jornada: manda el horario de quien administra el grupo.',
+            en: 'The “Clock” screen for people who clock in a “My team” group is now as clear as the personal one: large status (working, on break or off shift), a day ring using the group schedule, one button with what is next, today’s timeline and your week. It never asks you to set a schedule: the group administrator’s schedule applies.',
+        },
+        benefits: {
+            es: ['Ves a qué hora entra el grupo y cuánto te falta.', 'Un solo botón grande: Entrada, Descanso o Salida.', 'Si llegaste tarde, se ve junto a tu entrada, en horas y minutos.'],
+            en: ['You see the group’s start time and how much is left.', 'One big button: Clock in, Break or Clock out.', 'If you arrived late, it shows next to your clock-in, in hours and minutes.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
