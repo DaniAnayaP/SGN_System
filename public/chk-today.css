@@ -45,6 +45,18 @@
 /* la línea de tiempo de hoy */
 .ctd-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .ctd-tl li { display: flex; gap: 0.65rem; align-items: flex-start; padding: 0.35rem 0; position: relative; font-size: 0.9rem; line-height: 1.35; }
+.ctd-tlw { min-width: 0; }
+.ctd-tlsc { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; margin: 0 -4px; padding: 0 4px; } /* el aire de los lados evita que se corte el aro de «ahora» */
+.ctd-tlsc::-webkit-scrollbar { display: none; }
+.ctd-tlsc:focus-visible { outline: 2px solid var(--k-blue); outline-offset: -2px; border-radius: 0.4rem; }
+.ctd-tlsc .ctd-tl { width: max-content; min-width: 100%; }
+.ctd-tl li > div { white-space: nowrap; }
+.ctd-tl .ctd-why { display: inline-block; margin: 0 0 0 0.5rem; vertical-align: middle; } /* «Faltaron…» va en el mismo renglón */
+.ctd-tl .ctd-why-note { display: block; margin: 0.2rem 0 0; white-space: normal; max-width: 17rem; } /* si escribió un motivo (puede ser largo), ese sí va abajo */
+.ctd-sbar { position: relative; height: 1.4rem; touch-action: none; cursor: pointer; }
+.ctd-sbar[hidden] { display: none; }
+.ctd-sbar::before { content: ""; position: absolute; left: 0; right: 0; top: 0.55rem; height: 0.35rem; border-radius: 99px; background: var(--k-line); }
+.ctd-sbar i { position: absolute; top: 0.45rem; height: 0.55rem; min-width: 2rem; border-radius: 99px; background: color-mix(in srgb, var(--k-primary) 65%, var(--k-card)); }
 .ctd-tl li::before { content: ""; position: absolute; left: 0.45rem; top: 1.45rem; bottom: -0.4rem; width: 2px; background: var(--k-line); }
 .ctd-tl li:last-child::before { display: none; }
 .ctd-dt { flex: 0 0 auto; width: 0.95rem; height: 0.95rem; margin-top: 0.25rem; border-radius: 50%; background: var(--k-primary); border: 2px solid var(--k-primary); z-index: 1; }

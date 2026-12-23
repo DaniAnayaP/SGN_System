@@ -35,7 +35,7 @@ const TEXTS = {
         tdDayH: 'Tu día en 24 horas', tdDayGoal: 'Tu horario: {a} – {b}', tdDayWork: 'Trabajando', tdDayPause: 'Pausa', tdDayWin: 'Horario', tdDayNow: 'Ahora',
         tdDayEmpty: 'Aún no tienes registros hoy.', tdDayOnTime: 'Entraste a tiempo.', tdDayLate: 'Entraste {t} después de tu hora.', tdDayEarly: 'Entraste {t} antes de tu hora.', tdDayIn: 'Trabajado en tu horario: {t}', tdDayOut: 'Fuera: {t}',
         tdDayMeal: 'Comida', tdDayMealWin: 'Puedes comer', tdMealAt: 'Tu comida: {a} – {b}.', tdMealCan: 'Comida: puedes salir de {a} a {b} ({t}).', tdMealNowFixed: 'En comida: regresa a las {h}.', tdMealNowRange: 'En comida: llevas {t} de {l}.', tdMealOver: 'Llevas {t} de comida: {o} más de lo tuyo.', tdMealTook: 'Comida: {t} de {l}.', tdMealTookOver: 'Comida: {t} de {l}; te pasaste {o}.', tdMealOutside: 'Saliste a comer fuera de tu hora.', tdMealPast: 'Ya pasó tu hora de comida.', tdMarkHalf: 'Marca los días de esta quincena', tdMarkMonth: 'Marca los días de este mes', tdMarkBtn: 'Marcarlos', tdIdleUnmarked: 'Hoy llevas {t}.',
-        tdDayNoSched: 'Cuando pongas tu horario se sombrea aquí.', tdDaySetSched: 'Poner mi horario',
+        tdTlSwipe: 'Tus marcas de hoy; desliza hacia el lado para ver todo', tdDayNoSched: 'Cuando pongas tu horario se sombrea aquí.', tdDaySetSched: 'Poner mi horario',
         tdExtra: 'Tiempo extra',
         tdFoldOn: 'Ubicación permitida', tdFoldOff: 'Ubicación no permitida', tdFoldHow: 'Cómo cuidamos tu ubicación',
         tdDoneIn: 'Entrada registrada', tdDoneOut: 'Salida registrada', tdDoneBreak: 'Descanso registrado', tdDoneBack: 'Regreso registrado',
@@ -63,7 +63,7 @@ const TEXTS = {
         tdDayH: 'Your day in 24 hours', tdDayGoal: 'Your hours: {a} – {b}', tdDayWork: 'Working', tdDayPause: 'Pause', tdDayWin: 'Hours', tdDayNow: 'Now',
         tdDayEmpty: 'No punches yet today.', tdDayOnTime: 'You clocked in on time.', tdDayLate: 'You clocked in {t} after your start time.', tdDayEarly: 'You clocked in {t} before your start time.', tdDayIn: 'Worked within your hours: {t}', tdDayOut: 'Outside: {t}',
         tdDayMeal: 'Meal', tdDayMealWin: 'You can eat', tdMealAt: 'Your meal: {a} – {b}.', tdMealCan: 'Meal: you can leave between {a} and {b} ({t}).', tdMealNowFixed: 'At your meal: be back at {h}.', tdMealNowRange: 'At your meal: {t} of {l}.', tdMealOver: 'You have been {t} at your meal: {o} over yours.', tdMealTook: 'Meal: {t} of {l}.', tdMealTookOver: 'Meal: {t} of {l}; {o} over.', tdMealOutside: 'You left for your meal outside your time.', tdMealPast: 'Your meal time has passed.', tdMarkHalf: 'Mark the days of this half month', tdMarkMonth: 'Mark the days of this month', tdMarkBtn: 'Mark them', tdIdleUnmarked: 'Today you have {t}.',
-        tdDayNoSched: 'When you set your hours they are shaded here.', tdDaySetSched: 'Set my hours',
+        tdTlSwipe: 'Your punches today; slide sideways to see it all', tdDayNoSched: 'When you set your hours they are shaded here.', tdDaySetSched: 'Set my hours',
         tdExtra: 'Overtime',
         tdFoldOn: 'Location allowed', tdFoldOff: 'Location not allowed', tdFoldHow: 'How we protect your location',
         tdDoneIn: 'Clock-in saved', tdDoneOut: 'Clock-out saved', tdDoneBreak: 'Break saved', tdDoneBack: 'Back from break saved',
@@ -319,7 +319,7 @@ function make(opts = {}) {
         return '';
     }
     // la salida antes de tiempo: cuánto faltó, la observación y (en un grupo) si ya la autorizaron
-    const whyHtml = (c, p) => (p.earlyMin > 0 ? `<p class="ctd-why">${c.esc(c.T('tdEarlyTl', { t: c.minText(p.earlyMin) }))}${p.note ? ` · “${c.esc(p.note)}”` : ''} ${c.earlyChip ? c.earlyChip(p) : ''}</p>` : '');
+    const whyHtml = (c, p) => (p.earlyMin > 0 ? `<p class="ctd-why${p.note ? ' ctd-why-note' : ''}">${c.esc(c.T('tdEarlyTl', { t: c.minText(p.earlyMin) }))}${p.note ? ` · “${c.esc(p.note)}”` : ''} ${c.earlyChip ? c.earlyChip(p) : ''}</p>` : '');
     function tlHtml(c, m, at) {
         const esc = c.esc; if (!m.timeline.length) return '';
         // en cada marca, su apodo o su calle; «Dentro/Fuera» solo sale si no se sabe el lugar (en un grupo, «Fuera» se avisa igual)
@@ -338,7 +338,28 @@ function make(opts = {}) {
             if (it.k === 'now') return `<li><span class="ctd-dt ctd-dt-now"></span><div><b>${esc(c.T('tdTlNow', { h: clock12(c, it.at) }))}</b> <span class="ctd-tm">${esc(c.T('tdTlNowSub', { t: c.minText(it.worked) }))}</span></div></li>`;
             return `<li class="ctd-fut"><span class="ctd-dt ctd-dt-fut"></span><div><b>${esc(clock12(c, it.at))}</b> ${esc(c.T('tdTlExit'))}</div></li>`;
         }).join('');
-        return `<ol class="ctd-tl" data-ctd-blk="tl" aria-label="${esc(c.T('tdTlAria'))}">${li}</ol>`;
+        // una línea por marca: si no cabe, la lista se desliza hacia el lado (Daniel, 2026-12-23: «que no se hagan 2 líneas, sino que se haga la barra desplazable»); la barrita dice por dónde va (el iPhone esconde la suya)
+        return `<div class="ctd-tlw" data-ctd-blk="tl"><div class="ctd-tlsc" tabindex="0" role="region" aria-label="${esc(c.T('tdTlSwipe'))}"><ol class="ctd-tl" aria-label="${esc(c.T('tdTlAria'))}">${li}</ol></div><div class="ctd-sbar" aria-hidden="true" hidden><i></i></div></div>`;
+    }
+    // se queda donde la dejó aunque la pantalla se vuelva a pintar; la barrita también se puede arrastrar
+    function wireTl(c) {
+        const r = c.root(); const sc = r && r.querySelector('.ctd-tlsc'); const bar = sc && sc.nextElementSibling; const th = bar && bar.firstElementChild;
+        if (!sc || !th || sc.dataset.wired) return;
+        sc.dataset.wired = '1';
+        const move = () => {
+            const all = sc.scrollWidth; const see = sc.clientWidth;
+            bar.hidden = all <= see + 1;
+            if (bar.hidden) return;
+            th.style.width = `${(see / all) * 100}%`; th.style.left = `${(sc.scrollLeft / all) * 100}%`;
+        };
+        sc.scrollLeft = X.tlx || 0; move();
+        sc.addEventListener('scroll', () => { X.tlx = sc.scrollLeft; move(); }, { passive: true });
+        const drag = (e) => {
+            const box = bar.getBoundingClientRect(); const tw = th.getBoundingClientRect().width;
+            sc.scrollLeft = Math.max(0, Math.min(1, (e.clientX - box.left - tw / 2) / Math.max(1, box.width - tw))) * (sc.scrollWidth - sc.clientWidth);
+        };
+        bar.addEventListener('pointerdown', (e) => { try { bar.setPointerCapture(e.pointerId); } catch { /* sin captura: el toque igual salta ahí */ } drag(e); });
+        bar.addEventListener('pointermove', (e) => { if (e.buttons) drag(e); });
     }
     // la línea del día: de fondo el horario objetivo, encima lo registrado y la marca de «ahora»
     function dayHtml(c, m, st) {
@@ -425,6 +446,7 @@ function make(opts = {}) {
         const m = model(st, { now, stAt: X.stAt });
         const parts = { hero: heroHtml(c, m, st), day: dayHtml(c, m, st), tl: tlHtml(c, m, spotsNow(st)) };
         Object.keys(parts).forEach((k) => { const el = r.querySelector(`[data-ctd-blk="${k}"]`); if (el && parts[k]) el.outerHTML = parts[k]; });
+        wireTl(c);
     }
 
     // Salida antes de tiempo: pide la observación. {} = sale normal · { note } = sale con su motivo · { meal: true } = solo va a comer · null = sigue trabajando
@@ -492,6 +514,7 @@ function make(opts = {}) {
                 W.c = c; loadWhere(c, st);
                 const at = spotsNow(st);
                 parts.push(tlHtml(c, m, at));
+                if (typeof setTimeout === 'function') setTimeout(() => wireTl(c), 0); // ya dibujada: su barrita
                 parts.push(whereHtml(at, m));
                 if (spots) setTimeout(() => spots.after(), 0); // ya dibujado: la casilla del nombre y bajar al mapa
                 if (extra) parts.push(extra);

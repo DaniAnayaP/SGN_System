@@ -260,7 +260,8 @@
 .ctd-where { grid-template-columns: minmax(0, 1fr); }
 .ctd-where .chkh-where { margin-top: 0; padding-top: 0; border-top: 0; min-width: 0; }
 .ctd-where .chkh-wh-top h4 { font-size: .95rem; }
-.ctd-tl .chkh-spot { max-width: 100%; min-height: 2.1rem; margin: .1rem 0 .1rem .4rem; vertical-align: middle; }
+.ctd-tl .chkh-spot { max-width: none; min-height: 2.1rem; margin: .1rem 0 .1rem .4rem; vertical-align: middle; }
+.ctd-tl .chkh-spot span { display: block; white-space: nowrap; } /* en la lista de «Checar», el lugar va en el mismo renglón (la lista se desliza) */
 
 /* varios días: lo marcado se ve en el color de la app */
 .chkh-calw.many .chkh-c[aria-pressed="true"], .chkh-calw.many .chkh-d[aria-pressed="true"] { border-color: var(--mi-primary); box-shadow: inset 0 0 0 2px var(--mi-primary); background: color-mix(in srgb, var(--mi-primary) 16%, var(--mi-card, #fff)); }
