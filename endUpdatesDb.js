@@ -899,6 +899,18 @@ const SEEDS = [
             en: ['You see the most important chart of each service as soon as you open its card.', 'There is no big gap left in cards that have no data yet.', 'A big ring tells you how many trial days you have left.', 'Notes shows how your notes are doing, without showing their content.', '“What this service is” tells you what a service with no screen yet is about.', 'Everything is explained in Help mode.'],
         },
     },
+    {
+        key: 'umbral-inicio-calendario-grafico-2026-12-22', authorizedAt: '2026-12-23T03:50:00Z', liveAt: '2026-12-23T03:50:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: la tarjeta de Calendario en Inicio ahora muestra tu semana de un vistazo', en: 'Umbral: the Calendar card on Home now shows your week at a glance' },
+        what: {
+            es: 'En Inicio, al tocar Calendario en la tira de íconos, su tarjeta ya no es solo un número: muestra «Tu semana de un vistazo», con siete columnas (una por día) y cuatro cifras: Hoy, Mañana, Próx. 7 días y Por atender, lo que ya venció y sigue sin hacerse, con aviso y rayas. Son las mismas cifras de la pantalla Calendario y respetan las capas que dejaste encendidas allá. Si no hay nada pendiente, sale el mismo gráfico en gris de muestra y dice «Tu semana está libre». Solo son conteos: nunca se ven los nombres de tus eventos.',
+            en: 'On Home, when you tap Calendar in the icon strip, its card is no longer just a number: it shows “Your week at a glance”, with seven columns (one per day) and four figures: Today, Tomorrow, Next 7 days and To handle, which is what is overdue and still not done, with a warning sign and stripes. They are the same figures as on the Calendar screen and follow the layers you left on there. If nothing is pending, the same chart appears in grey as a sample and says “Your week is free”. They are only counts: the names of your events are never shown.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo qué día de la semana está más cargado.', 'Las mismas cifras que en Calendario: Hoy, Mañana, Próx. 7 días y Por atender.', 'Lo vencido se distingue con aviso, rayas y palabra, no solo con color.', 'Sin nada pendiente, el gráfico de muestra dice «Tu semana está libre».', 'Nunca se muestran los nombres de tus eventos, solo cuántos son.'],
+            en: ['You see at a glance which day of the week is the busiest.', 'The same figures as in Calendar: Today, Tomorrow, Next 7 days and To handle.', 'What is overdue stands out with a warning sign, stripes and a word, not just color.', 'With nothing pending, the sample chart says “Your week is free”.', 'The names of your events are never shown, only how many there are.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
