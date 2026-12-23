@@ -19,7 +19,7 @@
 // ---------------------------------------------------------------------------
 
 // Los servicios de «Mis servicios» (endUmbralServicesDb.js); sirve para anotar de CUÁL se pidió la prueba, el contrato o el pago
-const SERVICE_KEYS = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador'];
+const SERVICE_KEYS = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador', 'mercadito'];
 
 const rules = [];
 const KIND_CAT = {}; // se llena abajo con todas las reglas

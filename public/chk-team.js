@@ -85,6 +85,19 @@ const TEXTS = {
         m_chk_t_data_do: 'Confirma con tu PIN y borra tus datos del Checador de equipo.', m_chk_t_data_do_e: 'Escribes tu PIN y borras todo.',
         m_chk_t_card_open: 'Abre el Checador de ese grupo para checar tu entrada, descanso y salida.', m_chk_t_card_open_e: 'Llegas al trabajo y tocas «Abrir».',
         m_chk_t_card_join: 'Te pide el código que te dio quien administra un grupo de checadas.', m_chk_t_card_join_e: 'Tu jefe te mandó un código.',
+        tmh_today: 'Hoy · {d}', tmh_of: '{a} de {b}', tmh_checked: 'ya checaron', tmh_bar_aria: '{a} de {b} personas ya checaron hoy', tmh_c_out: 'Ya salieron', tmh_all_in: 'Todos ya checaron hoy.',
+        tmh_open_since: 'desde {d} {t}', tmh_d_today: 'hoy', tmh_d_yest: 'ayer', tmh_since1: 'desde la {t}', tmh_out_at: 'Salida: {t}', tmh_more: 'Ver {n} más', tmh_less: 'Ver menos', tmh_refresh: 'Actualizar', tmh_updated: 'Actualizado a las {t}', tmh_updated1: 'Actualizado a la {t}',
+        tmh_privacy: 'Solo ves lo que se checa en el lugar y el horario de este grupo. No ves su Checador personal ni su celular.', tmh_names: 'Los nombres son las etiquetas que tú pones; no ves nombres reales.', tmh_switch_aria: 'Cambiar de grupo', tmh_day_btn: 'Ver su día', tmh_day_btn_for: 'Ver el día de {name}',
+        tmh_day_h: 'Hoy de {name}', tmh_day_none: 'Hoy no ha checado.', tmh_day_forgot: 'Hoy no ha checado: su turno de antes sigue sin cerrarse.', tmh_k_break: 'Descanso', tmh_break_dur: 'Descanso de {t}', tmh_week_btn: 'Ver los últimos 7 días', tmh_tl_aria: 'Su día', tmh_now_open: 'sigue abierto',
+        tmh_cmp: 'Comparar con el periodo anterior', tmh_cmp_note: 'Se compara con el mismo tramo del periodo anterior ({d}): los mismos días que han corrido de este.', tmh_pct: 'Cumplimiento del horario: {n} %', tmh_pct_aria: 'Cumplimiento del horario: {n} por ciento', tmh_k_pct: 'Cumplimiento',
+        tmh_pct_note: 'Es lo trabajado contra lo que pedía el horario hasta hoy, con tope de 100 %. Sirve para ver cómo va el periodo; no es una calificación. La lista va en orden alfabético, sin ranking.', tmh_of_sched: '{w} de {t}', tmh_vs: 'Antes: {w} · {p}',
+        tmh_more_than: '{t} más que antes', tmh_less_than: '{t} menos que antes', tmh_pct_more: '{n} % más que antes', tmh_pct_less: '{n} % menos que antes', tmh_same: 'Igual que antes', tmh_csv2: 'Descargar el resumen con cumplimiento', tmh_csv2_hint: 'Es un segundo archivo; el CSV de horas de siempre no cambia.', tmh_nosched: 'Este grupo todavía no tiene horario, así que no se calcula el cumplimiento. Ponlo en «Reglas».',
+        m_chk_t_switch: 'Cambia al otro grupo que administras sin volver a «Mis grupos».', m_chk_t_switch_e: 'Revisas «Sucursal Norte» después de «Taller Centro».',
+        m_chk_t_more: 'Muestra u oculta al resto de las personas de la lista de hoy. Quien falta o tiene algo raro siempre sale primero.', m_chk_t_more_e: 'Tienes 12 personas y quieres ver a todas.',
+        m_chk_t_refresh: 'Vuelve a pedir lo que se ha checado hasta este momento.', m_chk_t_refresh_e: 'Pasaron unos minutos y quieres ver quién ya llegó.',
+        m_chk_t_person_week: 'Muestra los últimos 7 días de esa persona: cada día con su entrada, salida, extra y retardos.', m_chk_t_person_week_e: 'Quieres ver si el retardo de hoy es un patrón.',
+        m_chk_t_cmp: 'Enciende o apaga la comparación con el periodo anterior (el mismo tramo de días). No cambia nada en el grupo: solo muestra datos.', m_chk_t_cmp_e: 'Quieres ver si esta quincena va mejor o peor que la pasada.',
+        m_chk_t_csv2: 'Baja un segundo archivo CSV con las horas, el horario y el cumplimiento de cada persona (y el periodo anterior si lo estás comparando). El CSV de horas de siempre no cambia.', m_chk_t_csv2_e: 'Se lo mandas a tu contador con el cumplimiento.',
         tm_tile_sub: 'Checa con tu equipo', tm_join_card_h: '¿Te invitaron a un grupo de checadas?', tm_join_card_p: 'Si quien administra tu equipo te dio un código, úsalo aquí. Checas gratis.', tm_card_title: 'Checador de {g}', tm_card_p: 'Estás en este grupo de checadas. Checas gratis.',
     },
     en: {
@@ -163,12 +176,25 @@ const TEXTS = {
         m_chk_t_data_do: 'Confirms with your PIN and deletes your team time clock data.', m_chk_t_data_do_e: 'You type your PIN and delete everything.',
         m_chk_t_card_open: 'Opens the time clock of that group so you can clock in, break and clock out.', m_chk_t_card_open_e: 'You get to work and tap “Open”.',
         m_chk_t_card_join: 'Asks for the code given to you by whoever runs a group of punches.', m_chk_t_card_join_e: 'Your boss sent you a code.',
+        tmh_today: 'Today · {d}', tmh_of: '{a} of {b}', tmh_checked: 'already clocked', tmh_bar_aria: '{a} of {b} people have clocked today', tmh_c_out: 'Already out', tmh_all_in: 'Everyone has clocked today.',
+        tmh_open_since: 'since {d} {t}', tmh_d_today: 'today', tmh_d_yest: 'yesterday', tmh_since1: 'since {t}', tmh_out_at: 'Out: {t}', tmh_more: 'See {n} more', tmh_less: 'See less', tmh_refresh: 'Refresh', tmh_updated: 'Updated at {t}', tmh_updated1: 'Updated at {t}',
+        tmh_privacy: 'You only see what is clocked in the place and the schedule of this group. You do not see their personal time clock or their phone.', tmh_names: 'The names are the labels you set; you do not see real names.', tmh_switch_aria: 'Switch group', tmh_day_btn: 'See their day', tmh_day_btn_for: 'See the day of {name}',
+        tmh_day_h: 'Today of {name}', tmh_day_none: 'They have not clocked today.', tmh_day_forgot: 'They have not clocked today: their earlier shift is still not closed.', tmh_k_break: 'Break', tmh_break_dur: 'Break of {t}', tmh_week_btn: 'See the last 7 days', tmh_tl_aria: 'Their day', tmh_now_open: 'still open',
+        tmh_cmp: 'Compare with the previous period', tmh_cmp_note: 'It is compared with the same stretch of the previous period ({d}): the same number of days that have gone by in this one.', tmh_pct: 'Schedule met: {n} %', tmh_pct_aria: 'Schedule met: {n} percent', tmh_k_pct: 'Schedule met',
+        tmh_pct_note: 'It is what was worked against what the schedule asked for up to today, capped at 100 %. It helps you see how the period is going; it is not a grade. The list is in alphabetical order, with no ranking.', tmh_of_sched: '{w} of {t}', tmh_vs: 'Before: {w} · {p}',
+        tmh_more_than: '{t} more than before', tmh_less_than: '{t} less than before', tmh_pct_more: '{n} % more than before', tmh_pct_less: '{n} % less than before', tmh_same: 'Same as before', tmh_csv2: 'Download the summary with schedule met', tmh_csv2_hint: 'It is a second file; the usual hours CSV does not change.', tmh_nosched: 'This group has no schedule yet, so the schedule met is not calculated. Set it in “Rules”.',
+        m_chk_t_switch: 'Switches to the other group you run without going back to “My groups”.', m_chk_t_switch_e: 'You check “North Branch” after “Downtown Workshop”.',
+        m_chk_t_more: 'Shows or hides the rest of the people in today’s list. Whoever is missing or has something odd always comes first.', m_chk_t_more_e: 'You have 12 people and want to see all of them.',
+        m_chk_t_refresh: 'Asks again for what has been clocked up to this moment.', m_chk_t_refresh_e: 'A few minutes went by and you want to see who has arrived.',
+        m_chk_t_person_week: 'Shows the last 7 days of that person: each day with clock-in, clock-out, overtime and late arrivals.', m_chk_t_person_week_e: 'You want to see if today’s late arrival is a pattern.',
+        m_chk_t_cmp: 'Turns the comparison with the previous period (the same stretch of days) on or off. It changes nothing in the group: it only shows data.', m_chk_t_cmp_e: 'You want to see if this fortnight is going better or worse than the last one.',
+        m_chk_t_csv2: 'Downloads a second CSV file with the hours, the schedule and the schedule met of each person (and the previous period if you are comparing). The usual hours CSV does not change.', m_chk_t_csv2_e: 'You send it to your accountant with the schedule met.',
         tm_tile_sub: 'Clock with your team', tm_join_card_h: 'Were you invited to a group of punches?', tm_join_card_p: 'If whoever runs your team gave you a code, use it here. You clock for free.', tm_card_title: 'Time clock of {g}', tm_card_p: 'You are in this group of punches. You clock for free.',
     },
 };
 // Los botones que el Modo ayuda explica (mi-help.js los tiene en su lista; el texto de cada uno es m_chk_t_* en mi-chk.js)
 const ACTS = ['chk-t-home', 'chk-t-group', 'chk-t-owner-tab', 'chk-t-new', 'chk-t-join', 'chk-t-period', 'chk-t-prev', 'chk-t-next', 'chk-t-csv', 'chk-t-person', 'chk-t-where', 'chk-t-inv-copy', 'chk-t-inv-share', 'chk-t-inv-close', 'chk-t-revoke', 'chk-t-remove', 'chk-t-remove-yes', 'chk-t-remove-no', 'chk-t-rename',
-    'chk-t-fill', 'chk-t-place-del', 'chk-t-place-del-yes', 'chk-t-place-del-no', 'chk-t-del', 'chk-t-del-yes', 'chk-t-del-no', 'chk-t-leave', 'chk-t-leave-yes', 'chk-t-leave-no', 'chk-t-back', 'chk-t-retry', 'chk-t-new-do', 'chk-t-inv-do', 'chk-t-rel-do', 'chk-t-rules-do', 'chk-t-sched-do', 'chk-t-place-do', 'chk-t-code-do', 'chk-t-consent-do', 'chk-t-download', 'chk-t-data-ask', 'chk-t-data-do', 'chk-t-card-open', 'chk-t-card-join'];
+    'chk-t-fill', 'chk-t-place-del', 'chk-t-place-del-yes', 'chk-t-place-del-no', 'chk-t-del', 'chk-t-del-yes', 'chk-t-del-no', 'chk-t-leave', 'chk-t-leave-yes', 'chk-t-leave-no', 'chk-t-back', 'chk-t-retry', 'chk-t-new-do', 'chk-t-inv-do', 'chk-t-rel-do', 'chk-t-rules-do', 'chk-t-sched-do', 'chk-t-place-do', 'chk-t-code-do', 'chk-t-consent-do', 'chk-t-download', 'chk-t-data-ask', 'chk-t-data-do', 'chk-t-card-open', 'chk-t-card-join', 'chk-t-switch', 'chk-t-more', 'chk-t-refresh', 'chk-t-person-week', 'chk-t-cmp', 'chk-t-csv2'];
 const DAY_MS = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
@@ -189,11 +215,48 @@ const HOURS = (() => { const a = [0]; for (let m = 30; m <= 960; m += 30) a.push
 const STARTS = (() => { const a = []; for (let m = 0; m < 1440; m += 30) a.push(m); return a; })();
 const RADIUS = [50, 100, 200, 500, 1000];
 
+// ============================== PANEL «HOY» Y RESÚMENES (2026-12-22, pasos 3 y 5): lo que se calcula (puro: se prueba en Node) ==============================
+// El orden del panel «Hoy»: quien FALTA por checar primero, luego el turno abierto de más, luego quien checó fuera del lugar, luego quien llegó tarde y al final los demás (trabajando, en descanso, ya salió). Dentro de cada grupo, por nombre.
+const BOARD_RANK = { in: 4, break: 5, out: 6 };
+function rankOf(m) {
+    if (m.status === 'none') return 0;
+    if (m.status === 'forgot') return 1;
+    if (m.inside === false) return 2;
+    if (Number(m.lateMin) > 0) return 3;
+    return BOARD_RANK[m.status] === undefined ? 7 : BOARD_RANK[m.status];
+}
+const byName = (a, b) => String(a || '').localeCompare(String(b || ''), 'es', { sensitivity: 'base', numeric: true });
+function boardOrder(members) { return [...(members || [])].sort((a, b) => rankOf(a) - rankOf(b) || byName(a.label, b.label) || (a.memberId || 0) - (b.memberId || 0)); }
+// «7 de 9»: ya checaron HOY = quien tiene una checada de hoy. Quien trae un turno abierto desde AYER todavía no checó hoy (sale aparte como «turno abierto de más»); los contadores de abajo suman el total.
+function boardCounts(b) {
+    const ms = (b && b.members) || []; const total = ms.length; const n = (st) => ms.filter((m) => m.status === st).length;
+    const none = n('none'); const today = b && b.today; const oldOpen = ms.filter((m) => m.status === 'forgot' && today && m.sinceDate && m.sinceDate < today).length;
+    return { total, arrived: total - none - oldOpen, none, odd: ms.filter((m) => m.status === 'forgot' || m.inside === false).length, outside: ms.filter((m) => m.status !== 'none' && m.inside === false).length, working: n('in'), onBreak: n('break'), out: n('out'), forgot: n('forgot'), late: ms.filter((m) => Number(m.lateMin) > 0).length };
+}
+const hmMin = (t) => Number(String(t).slice(0, 2)) * 60 + Number(String(t).slice(3, 5));
+const minDiff = (a, b) => (((hmMin(b) - hmMin(a)) % 1440) + 1440) % 1440;
+// La línea del día de una persona (de las checadas que ya ve quien administra): entrada, descansos con su duración, regreso y salida
+function dayTimeline(punches) {
+    const items = []; const list = Array.isArray(punches) ? punches : [];
+    for (let i = 0; i < list.length; i += 1) {
+        const p = list[i];
+        if (p.kind === 'break_start') {
+            const nx = list[i + 1];
+            if (nx && nx.kind === 'break_end') { items.push({ k: 'break', from: p.time, to: nx.time, min: minDiff(p.time, nx.time), inside: p.inside }); i += 1; } else items.push({ k: 'break', from: p.time, to: null, min: 0, ongoing: true, inside: p.inside });
+        } else if (p.kind === 'break_end') items.push({ k: 'back', time: p.time });
+        else if (p.kind === 'in' || p.kind === 'out') items.push({ k: p.kind, time: p.time, inside: p.inside, geoState: p.geoState });
+    }
+    return items;
+}
+// Comparar dos periodos: solo dice «más», «menos» o «igual» (nunca bueno ni malo)
+function diffMin(cur, prev) { const d = (Number(cur) || 0) - (Number(prev) || 0); return d === 0 ? { k: 'same', m: 0 } : { k: d > 0 ? 'more' : 'less', m: Math.abs(d) }; }
+
 function make(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TEXTS.es); H.addTexts('en', TEXTS.en);
     const X = { screen: 'home', gid: 0, otab: 'today', groups: null, loading: false, err: false, cfg: null, board: null, report: null, period: 'week', off: 0, detail: null, detailMember: null, where: null, whereDate: '', msg: null, busy: false, invite: null,
-        confirm: '', rename: 0, placeBusy: false, newOpen: false, leaveAsk: false, mctl: null, mgid: 0, sched: null };
+        confirm: '', rename: 0, placeBusy: false, newOpen: false, leaveAsk: false, mctl: null, mgid: 0, sched: null,
+        showAll: false, boardAt: 0, detailKind: 'week', detailRow: null, cmp: false };
     const lang = () => H.lang();
     const loc = () => (lang() === 'en' ? 'en-US' : 'es-MX');
     const min = (m) => { const h = Math.floor(m / 60); const r = m % 60; return h ? `${h} ${T('tm_h')}${r ? ` ${r} ${T('tm_min')}` : ''}` : `${r} ${T('tm_min')}`; };
@@ -218,11 +281,17 @@ function make(H) {
         try { X.groups = await call('GET', `/groups?lang=${lang()}`); } catch (e) { if (!H.fail(e, true)) X.err = true; }
         X.loading = false;
     }
+    // el periodo de las horas (y, si se está comparando, el anterior) en la forma que pide /summary
+    function summaryQuery() {
+        const p = periodOf(X.period, X.off, todayLocal()); let q = `from=${p.from}&to=${p.to}`;
+        if (X.cmp) { const o = periodOf(X.period, X.off + 1, todayLocal()); q += `&pfrom=${o.from}&pto=${o.to}`; }
+        return q;
+    }
     async function loadOwner() {
         const gid = X.gid; const tz = tzNow(); const t = X.otab;
         try {
-            if (t === 'today') X.board = await call('GET', `/groups/${gid}/today?tz=${tz}&lang=${lang()}`);
-            else if (t === 'hours') { const p = periodOf(X.period, X.off, todayLocal()); X.report = await call('GET', `/groups/${gid}/report?from=${p.from}&to=${p.to}&tz=${tz}&lang=${lang()}`); }
+            if (t === 'today') { X.board = await call('GET', `/groups/${gid}/today?tz=${tz}&lang=${lang()}`); X.boardAt = Date.now(); }
+            else if (t === 'hours') { X.report = await call('GET', `/groups/${gid}/summary?${summaryQuery()}&tz=${tz}&lang=${lang()}`); }
             else { X.cfg = await call('GET', `/groups/${gid}?lang=${lang()}`); }
             X.err = false;
         } catch (e) { if (!H.fail(e, true)) X.err = true; }
@@ -250,41 +319,123 @@ function make(H) {
 
     // ---------------- DUEÑO ----------------
     const kpi = (n, l, cls) => `<div class="chk-kpi ${cls || ''}"><b>${esc(n)}</b><span>${esc(l)}</span></div>`;
+    // ---- iconos chicos (siempre con su palabra al lado: nunca solo color) ----
+    const ic = (inner) => `<svg class="chkt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+    const TI = {
+        none: ic('<circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/>'), in: ic('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.5l3 1.8M9 3h6"/>'), break: ic('<path d="M5 9h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2M12 3.5v2"/>'),
+        out: ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), odd: ic('<path d="M12 4l9 16H3z M12 10v4.5M12 17.5h.01"/>'), pin: ic('<path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>'), refresh: ic('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'),
+        up: ic('<path d="M12 19V6M6 11l6-6 6 6"/>'), down: ic('<path d="M12 5v13M6 13l6 6 6-6"/>'), same: ic('<path d="M5 9h14M5 15h14"/>'),
+    };
+    const hm = (t) => clock(hmMin(t));
+    const sinceTxt = (t) => T(((Number(String(t).slice(0, 2)) % 12) || 12) === 1 ? 'tmh_since1' : 'tm_since', { t: hm(t) });
+    const dayWord = (d, today) => (d === today ? T('tmh_d_today') : d === addDays(today, -1) ? T('tmh_d_yest') : dayText(d));
+    const dayLong = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(/\./g, '');
+    function switchHtml() {
+        const gs = (X.groups && X.groups.owned) || []; if (gs.length < 2) return '';
+        return `<div class="chk-seg-bar chkt-sw" role="group" aria-label="${esc(T('tmh_switch_aria'))}">${gs.map((g) => `<button type="button" data-act="chk-t-switch" data-id="${g.id}" aria-pressed="${g.id === X.gid}">${esc(g.name)}</button>`).join('')}</div>`;
+    }
+    const whereChips = (m) => (m.inside === true ? `<span class="chk-chip chk-good">${TI.pin}${esc(T('tm_inside'))}</span>` : m.inside === false ? `<span class="chk-chip chk-bad">${TI.pin}${esc(T('tm_outside'))}</span>` : (m.status === 'in' || m.status === 'break' || m.status === 'out') && m.noLoc ? `<span class="chk-chip">${TI.pin}${esc(T('tm_noloc'))}</span>` : '');
+    // la línea de «desde cuándo» de una persona según su estado (la hora es la de SU celular al checar)
+    function sinceLine(m, today) {
+        if (m.status === 'forgot') return T('tmh_open_since', { d: dayWord(m.sinceDate, today), t: hm(m.sinceTime) });
+        if (m.status === 'in') return m.inTime ? sinceTxt(m.inTime) : '';
+        if (m.status === 'break') return m.breakTime ? sinceTxt(m.breakTime) : '';
+        if (m.status === 'out') return m.outTime ? T('tmh_out_at', { t: hm(m.outTime) }) : '';
+        return '';
+    }
+    function whoRow(m, today) {
+        const cfg = { none: ['tm_st_none', TI.none, ''], forgot: ['tm_st_forgot', TI.odd, 'chk-warn'], in: ['tm_st_in', TI.in, 'chk-good'], break: ['tm_st_break', TI.break, 'chk-info'], out: ['tm_st_out', TI.out, ''] }[m.status] || ['tm_st_none', TI.none, ''];
+        const since = sinceLine(m, today); const work = m.workedMin && m.status !== 'none' ? T('tm_worked_today', { t: min(m.workedMin) }) : '';
+        const ini = [...String(m.label || '?').trim()][0] || '?';
+        // aquí, en esta fila, es donde después se sumará «Avisar» a quien falta (paso 4: pide consentimiento al unirse y revisión del abogado)
+        return `<li class="chkt-who chkt-who-${m.status}"><span class="chkt-av" aria-hidden="true">${esc(ini.toUpperCase())}</span><div class="chkt-wbody"><b>${esc(m.label)}</b>
+            <span class="chkt-wline"><span class="chk-chip ${cfg[2]}">${cfg[1]}${esc(T(cfg[0]))}</span>${m.lateMin ? ` <span class="chk-chip chk-warn">${esc(T('tm_late', { n: m.lateMin }))}</span>` : ''} ${whereChips(m)}</span>
+            ${since || work ? `<span class="mi-muted chkt-wmeta">${esc([since, work].filter(Boolean).join(' · '))}</span>` : ''}</div>
+            <button type="button" class="mi-btn small ghost" data-act="chk-t-person" data-id="${m.memberId}" data-from="today" aria-label="${esc(T('tmh_day_btn_for', { name: m.label }))}">${esc(T('tmh_day_btn'))}</button></li>`;
+    }
     function todayHtml() {
-        const b = X.board; if (!b) return `<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
-        const s = b.summary;
-        const rows = b.members.map((m) => {
-            const st = { in: ['tm_st_in', 'chk-good'], break: ['tm_st_break', 'chk-info'], out: ['tm_st_out', ''], none: ['tm_st_none', ''], forgot: ['tm_st_forgot', 'chk-warn'] }[m.status];
-            const where = m.inside === true ? `<span class="chk-chip chk-good">${esc(T('tm_inside'))}</span>` : m.inside === false ? `<span class="chk-chip chk-bad">${esc(T('tm_outside'))}</span>` : (m.status === 'in' || m.status === 'break' || m.status === 'out') && m.noLoc ? `<span class="chk-chip">${esc(T('tm_noloc'))}</span>` : '';
-            const since = (m.status === 'in' || m.status === 'break') && m.inTime ? ` · ${esc(T('tm_since', { t: clock(Number(m.inTime.slice(0, 2)) * 60 + Number(m.inTime.slice(3))) }))}` : '';
-            return `<li class="chkt-row"><div><b>${esc(m.label)}</b><span class="mi-muted">${m.workedMin ? esc(T('tm_worked_today', { t: min(m.workedMin) })) : ''}${since}</span><span><span class="chk-chip ${st[1]}">${esc(T(st[0]))}</span>${m.lateMin ? ` <span class="chk-chip chk-warn">${esc(T('tm_late', { n: m.lateMin }))}</span>` : ''} ${where}</span></div><button type="button" class="mi-btn small ghost" data-act="chk-t-person" data-id="${m.memberId}">${esc(T('tm_open'))}</button></li>`;
-        }).join('');
-        return `<h3>${esc(T('tm_today_h'))}</h3>${s.in + s.break + s.out + s.none + s.forgot ? `<p class="mi-muted">${esc(T('tm_summary', { a: s.in, b: s.break, c: s.out, d: s.none + s.forgot }))}</p>` : ''}${rows ? `<ul class="chkt-list">${rows}</ul>` : `<p class="mi-muted">${esc(T('tm_nobody'))}</p>`}${b.pending ? `<p class="mi-muted chk-small">${esc(T('tm_pend_line', { n: b.pending }))}</p>` : ''}`;
+        const b = X.board; if (!b) return `${switchHtml()}<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
+        const cts = boardCounts(b); const ordered = boardOrder(b.members); const LIMIT = 8;
+        const shown = X.showAll ? ordered : ordered.slice(0, LIMIT);
+        const rows = shown.map((m) => whoRow(m, b.today)).join('');
+        const rest = ordered.length - LIMIT;
+        const more = rest > 0 ? `<button type="button" class="chk-link chkt-more" data-act="chk-t-more" aria-expanded="${X.showAll}">${esc(X.showAll ? T('tmh_less') : T('tmh_more', { n: rest }))}</button>` : '';
+        const pct = cts.total ? Math.round((cts.arrived / cts.total) * 100) : 0;
+        const ct = (cls, icon, n, label) => (n > 0 ? `<li class="chkt-ct ${cls}">${icon}<b>${n}</b> <span>${esc(label)}</span></li>` : '');
+        const hero = cts.total ? `<section class="chkt-hero" aria-label="${esc(T('tmh_bar_aria', { a: cts.arrived, b: cts.total }))}"><p class="chkt-bigline"><b>${esc(T('tmh_of', { a: cts.arrived, b: cts.total }))}</b> <span>${esc(T('tmh_checked'))}</span></p>
+            <div class="chkt-bar" role="img" aria-label="${esc(T('tmh_bar_aria', { a: cts.arrived, b: cts.total }))}"><i style="width:${pct}%"></i></div>
+            <ul class="chkt-cts">${ct('chkt-ct-none', TI.none, cts.none, T('tm_st_none'))}${ct('chkt-ct-odd', TI.odd, cts.forgot, T('tm_st_forgot'))}${ct('chkt-ct-in', TI.in, cts.working, T('tm_st_in'))}${ct('chkt-ct-brk', TI.break, cts.onBreak, T('tm_st_break'))}${ct('chkt-ct-out', TI.out, cts.out, T('tmh_c_out'))}${ct('chkt-ct-odd chkt-ct-attr', TI.pin, cts.outside, T('tm_outside'))}</ul>${cts.none === 0 ? `<p class="mi-muted chkt-allin">${esc(T('tmh_all_in'))}</p>` : ''}</section>` : '';
+        const upd = X.boardAt ? (() => { const d = new Date(X.boardAt); const mm = d.getHours() * 60 + d.getMinutes(); return T(((d.getHours() % 12) || 12) === 1 ? 'tmh_updated1' : 'tmh_updated', { t: clock(mm) }); })() : '';
+        const foot = `<div class="chkt-foot"><button type="button" class="chk-link chkt-refresh" data-act="chk-t-refresh"${X.busy ? ' disabled' : ''}>${TI.refresh}${esc(T('tmh_refresh'))}</button>${upd ? `<span class="mi-muted chk-small">${esc(upd)}</span>` : ''}</div>`;
+        return `${switchHtml()}<h3 class="chkt-date">${esc(T('tmh_today', { d: dayLong(b.today) }))}</h3>${hero}${rows ? `<ul class="chkt-list chkt-whos">${rows}</ul>${more}` : `<p class="mi-muted">${esc(T('tm_nobody'))}</p>`}${b.pending ? `<p class="mi-muted chk-small">${esc(T('tm_pend_line', { n: b.pending }))}</p>` : ''}${foot}
+            <section class="chkt-privacy"><p class="chk-small">${esc(T('tmh_privacy'))}</p><p class="mi-muted chk-small">${esc(T('tmh_names'))}</p></section>`;
     }
     function periodLabel(p) { return p.from === p.to ? dayText(p.from) : `${dayText(p.from)} – ${dayText(p.to)}`; }
+    // «antes»: lo mismo del tramo equivalente del periodo anterior, dicho sin bueno ni malo
+    // Se compara el CUMPLIMIENTO (ya va a la par del horario: a media jornada no sale «menos» solo porque el día no acaba); si no hay horario, las horas
+    function diffHtml(cur, prev) {
+        const usePct = cur && prev && cur.compliancePct !== null && cur.compliancePct !== undefined && prev.compliancePct !== null && prev.compliancePct !== undefined;
+        const d = usePct ? diffMin(cur.compliancePct, prev.compliancePct) : diffMin(cur.workedMin, prev.workedMin); const icon = d.k === 'more' ? TI.up : d.k === 'less' ? TI.down : TI.same;
+        const text = d.k === 'same' ? T('tmh_same') : usePct ? T(d.k === 'more' ? 'tmh_pct_more' : 'tmh_pct_less', { n: d.m }) : T(d.k === 'more' ? 'tmh_more_than' : 'tmh_less_than', { t: min(d.m) });
+        return `<span class="chkt-diff">${icon}${esc(text)}</span>`;
+    }
+    const pctText = (v) => (v === null || v === undefined ? '—' : `${v} %`);
+    const pBar = (v) => (v === null || v === undefined ? '' : `<span class="chkt-pbar" role="img" aria-label="${esc(T('tmh_pct_aria', { n: v }))}"><i style="width:${v}%"></i></span>`);
     function hoursHtml() {
         const seg = `<div class="chk-seg" role="tablist">${[['week', 'tm_per_week'], ['fort', 'tm_per_fort'], ['month', 'tm_per_month']].map(([k, tk]) => `<button type="button" role="tab" aria-selected="${X.period === k}" data-act="chk-t-period" data-period="${k}">${esc(T(tk))}</button>`).join('')}</div>`;
         const p = periodOf(X.period, X.off, todayLocal());
         const nav = `<div class="chkt-pnav"><button type="button" class="mi-btn small ghost" data-act="chk-t-prev" aria-label="‹">‹</button><b>${esc(periodLabel(p))}</b><button type="button" class="mi-btn small ghost" data-act="chk-t-next"${X.off === 0 ? ' disabled' : ''} aria-label="›">›</button></div>`;
+        const cmpBtn = `<div class="chk-seg-bar"><button type="button" data-act="chk-t-cmp" aria-pressed="${X.cmp}">${esc(T('tmh_cmp'))}</button></div>`;
         const r = X.report;
-        if (!r) return `${seg}${nav}<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
-        const rows = r.members.map((m) => `<li class="chkt-hrow"><div class="chkt-hhead"><b>${esc(nameOf(m))}</b>${m.state !== 'active' ? `<span class="chk-chip">${esc(T(m.state === 'left' ? 'tm_state_left' : 'tm_state_removed'))}</span>` : ''}<button type="button" class="chk-link" data-act="chk-t-person" data-id="${m.memberId}">${esc(T('tm_open'))}</button></div>
-            <div class="chk-kpis">${kpi(min(m.workedMin), T('tm_k_worked'))}${kpi(min(m.extraDayMin), T('tm_k_xday'), m.extraDayMin > 0 ? 'chk-good' : '')}${kpi(min(m.extraWeekMin), T('tm_k_xweek'), m.extraWeekMin > 0 ? 'chk-good' : '')}${kpi(String(m.lateCount), T('tm_k_late'))}${kpi(String(m.absentCount), T('tm_k_abs'))}${kpi(String(m.outsideCount), T('tm_k_out'))}</div></li>`).join('');
-        const tot = `<div class="chkt-total"><b>${esc(T('tm_total'))}</b><div class="chk-kpis">${kpi(min(r.total.workedMin), T('tm_k_worked'))}${kpi(min(r.total.extraDayMin), T('tm_k_xday'))}${kpi(min(r.total.extraWeekMin), T('tm_k_xweek'))}</div></div>`;
-        return `${seg}${nav}${rows ? `<ul class="chkt-list">${rows}</ul>${tot}<p class="mi-muted chk-small">${esc(T('tm_xnote'))}</p><button type="button" class="mi-btn ghost block" data-act="chk-t-csv">${esc(T('tm_csv'))}</button>` : `<p class="mi-muted">${esc(T('tm_nohours'))}</p>`}`;
+        if (!r) return `${switchHtml()}${seg}${nav}${cmpBtn}<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
+        const withPrev = !!(X.cmp && r.prev);
+        const rows = r.members.map((m) => {
+            const sched = m.scheduledMin > 0;
+            const line = sched ? `<p class="chkt-wsum"><b>${esc(min(m.workedMin))}</b> ${esc(T('tmh_of_sched', { w: '', t: min(m.scheduledMin) }).trim())}</p>` : `<p class="chkt-wsum"><b>${esc(min(m.workedMin))}</b></p>`;
+            const pct = m.compliancePct !== null && m.compliancePct !== undefined ? `<div class="chkt-pline"><span>${esc(T('tmh_pct', { n: m.compliancePct }))}</span>${pBar(m.compliancePct)}</div>` : '';
+            const vs = withPrev && m.prev ? `<p class="chkt-vs">${esc(T('tmh_vs', { w: min(m.prev.workedMin), p: pctText(m.prev.compliancePct) }))}${diffHtml(m, m.prev)}</p>` : '';
+            return `<li class="chkt-hrow"><div class="chkt-hhead"><b>${esc(nameOf(m))}</b>${m.state !== 'active' ? `<span class="chk-chip">${esc(T(m.state === 'left' ? 'tm_state_left' : 'tm_state_removed'))}</span>` : ''}<button type="button" class="chk-link" data-act="chk-t-person" data-id="${m.memberId}" data-from="hours">${esc(T('tm_open'))}</button></div>
+                ${line}${pct}${vs}
+                <div class="chk-kpis">${kpi(min(m.extraDayMin), T('tm_k_xday'), m.extraDayMin > 0 ? 'chk-good' : '')}${kpi(min(m.extraWeekMin), T('tm_k_xweek'), m.extraWeekMin > 0 ? 'chk-good' : '')}${kpi(String(m.lateCount), T('tm_k_late'))}${kpi(String(m.absentCount), T('tm_k_abs'))}${kpi(String(m.outsideCount), T('tm_k_out'))}</div></li>`;
+        }).join('');
+        const t = r.total; const tp = withPrev ? t.prev : null;
+        const tot = `<div class="chkt-total"><b>${esc(T('tm_total'))}</b><div class="chk-kpis">${kpi(min(t.workedMin), T('tm_k_worked'))}${kpi(pctText(t.compliancePct), T('tmh_k_pct'))}${kpi(min(t.extraDayMin), T('tm_k_xday'))}${kpi(min(t.extraWeekMin), T('tm_k_xweek'))}${kpi(String(t.lateCount), T('tm_k_late'))}${kpi(String(t.absentCount), T('tm_k_abs'))}</div>
+            ${tp ? `<p class="chkt-vs">${esc(T('tmh_vs', { w: min(tp.workedMin), p: pctText(tp.compliancePct) }))}${diffHtml(t, tp)}</p>` : ''}</div>`;
+        const noSched = r.schedule && !r.schedule.defined ? `<p class="mi-muted chk-small">${esc(T('tmh_nosched'))}</p>` : '';
+        const cmpNote = withPrev ? `<p class="mi-muted chk-small">${esc(T('tmh_cmp_note', { d: periodLabel(r.prev) }))}</p>` : '';
+        return `${switchHtml()}${seg}${nav}${cmpBtn}${cmpNote}${rows ? `${noSched}<ul class="chkt-list">${rows}</ul>${tot}<p class="mi-muted chk-small">${esc(T('tmh_pct_note'))}</p><p class="mi-muted chk-small">${esc(T('tm_xnote'))}</p><button type="button" class="mi-btn ghost block" data-act="chk-t-csv">${esc(T('tm_csv'))}</button><button type="button" class="mi-btn ghost block" data-act="chk-t-csv2">${esc(T('tmh_csv2'))}</button><p class="mi-muted chk-small">${esc(T('tmh_csv2_hint'))}</p>` : `<p class="mi-muted">${esc(T('tm_nohours'))}</p>`}`;
+    }
+    function whereBlock() {
+        if (!X.where) return '';
+        const pts = X.where.points.filter((p) => p.geo); const dtxt = dayText(X.whereDate);
+        return `<section class="mi-card"><h3>${esc(T('tm_where'))} · ${esc(dtxt)}</h3>${pts.length ? `<ol class="chk-where-list">${pts.map((p) => `<li>${esc(T(`tm_kind_${p.kind}`))} · ${esc(clock(Number(p.time.slice(0, 2)) * 60 + Number(p.time.slice(3))))} · <span class="chk-chip ${p.inside === false ? 'chk-bad' : 'chk-good'}">${esc(p.inside === false ? T('tm_outside') : p.inside === true ? T('tm_inside') : T('tm_noloc'))}</span> <a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(p.geo.lat)}&mlon=${encodeURIComponent(p.geo.lng)}#map=18/${encodeURIComponent(p.geo.lat)}/${encodeURIComponent(p.geo.lng)}" target="_blank" rel="noopener">${esc(T('tm_map'))}</a></li>`).join('')}</ol>` : `<p class="mi-muted">${esc(T('tm_where_none'))}</p>`}</section>`;
+    }
+    // el detalle DE HOY de una persona (desde el panel «Hoy»): estado, horas, descanso y la línea de su día
+    function dayDetailHtml() {
+        const d = X.detail; const name = X.detailMember ? nameOf(X.detailMember) : ''; const row = X.detailRow; const today = X.board ? X.board.today : todayLocal();
+        const back = `<button type="button" class="chk-link" data-act="chk-t-back">${esc(T('tm_back_in'))}</button>`;
+        if (!d) return `${back}<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
+        const day = d.days[0] || null; const items = dayTimeline(d.punches || []);
+        const head = row ? `<p class="chkt-wline"><span class="chk-chip ${{ forgot: 'chk-warn', in: 'chk-good', break: 'chk-info' }[row.status] || ''}">${esc(T({ none: 'tm_st_none', forgot: 'tm_st_forgot', in: 'tm_st_in', break: 'tm_st_break', out: 'tm_st_out' }[row.status] || 'tm_st_none'))}</span>${row.lateMin ? ` <span class="chk-chip chk-warn">${esc(T('tm_late', { n: row.lateMin }))}</span>` : ''} ${whereChips(row)} <span class="mi-muted">${esc(sinceLine(row, today))}</span></p>` : '';
+        const li = items.map((it) => {
+            if (it.k === 'in') return `<li><span class="chkt-dt"></span><div><b>${esc(hm(it.time))}</b> ${esc(T('tm_kind_in'))} ${it.inside === true ? `<span class="chk-chip chk-good">${TI.pin}${esc(T('tm_inside'))}</span>` : it.inside === false ? `<span class="chk-chip chk-bad">${TI.pin}${esc(T('tm_outside'))}</span>` : it.geoState && it.geoState !== 'ok' ? `<span class="chk-chip">${TI.pin}${esc(T('tm_noloc'))}</span>` : ''}</div></li>`;
+            if (it.k === 'out') return `<li><span class="chkt-dt"></span><div><b>${esc(hm(it.time))}</b> ${esc(T('tm_kind_out'))} ${it.inside === true ? `<span class="chk-chip chk-good">${TI.pin}${esc(T('tm_inside'))}</span>` : it.inside === false ? `<span class="chk-chip chk-bad">${TI.pin}${esc(T('tm_outside'))}</span>` : it.geoState && it.geoState !== 'ok' ? `<span class="chk-chip">${TI.pin}${esc(T('tm_noloc'))}</span>` : ''}</div></li>`;
+            if (it.k === 'back') return `<li><span class="chkt-dt chkt-dt-br"></span><div><b>${esc(hm(it.time))}</b> ${esc(T('tm_kind_break_end'))}</div></li>`;
+            return it.ongoing ? `<li><span class="chkt-dt chkt-dt-br chkt-dt-now"></span><div><b>${esc(hm(it.from))}</b> ${esc(T('tm_kind_break_start'))} <span class="mi-muted">· ${esc(T('tmh_now_open'))}</span></div></li>` : `<li><span class="chkt-dt chkt-dt-br"></span><div><b>${esc(`${hm(it.from)} – ${hm(it.to)}`)}</b> ${esc(T('tmh_break_dur', { t: min(it.min) }))}</div></li>`;
+        }).join('');
+        const t = d.total;
+        const kp = `<div class="chk-kpis">${kpi(min(t.workedMin), T('tm_k_worked'))}${kpi(min(day ? day.breakMin || 0 : 0), T('tmh_k_break'))}${kpi(min(t.extraDayMin), T('tm_k_xday'), t.extraDayMin > 0 ? 'chk-good' : '')}${kpi(day && day.lateMin ? min(day.lateMin) : '0 min', T('tm_k_late'))}</div>`;
+        return `${back}<h3>${esc(T('tmh_day_h', { name }))}</h3>${head}${items.length ? `<ol class="chkt-tl" aria-label="${esc(T('tmh_tl_aria'))}">${li}</ol>` : `<p class="mi-muted">${esc(T(row && row.status === 'forgot' ? 'tmh_day_forgot' : 'tmh_day_none'))}</p>`}${kp}
+            ${items.length ? `<button type="button" class="chk-link" data-act="chk-t-where" data-date="${esc(d.to)}">${esc(T('tm_where'))}</button>` : ''} <button type="button" class="chk-link" data-act="chk-t-person-week">${esc(T('tmh_week_btn'))}</button>${whereBlock()}`;
     }
     function detailHtml() {
+        if (X.detailKind === 'day') return dayDetailHtml();
         const d = X.detail; const name = X.detailMember ? nameOf(X.detailMember) : '';
         const back = `<button type="button" class="chk-link" data-act="chk-t-back">${esc(T('tm_back_in'))}</button>`;
         if (!d) return `${back}<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
         const t = d.total;
         const rows = d.days.map((r) => `<li class="chkt-row"><div><b>${esc(dayText(r.date))}</b><span class="mi-muted">${esc(r.inTime ? `${clock(Number(r.inTime.slice(0, 2)) * 60 + Number(r.inTime.slice(3)))}${r.outTime ? ` – ${clock(Number(r.outTime.slice(0, 2)) * 60 + Number(r.outTime.slice(3)))}` : ''}` : '')} · ${esc(min(r.workedMin))}</span><span>${r.extraMin ? `<span class="chk-chip chk-good">+${esc(min(r.extraMin))}</span> ` : ''}${r.lateMin ? `<span class="chk-chip chk-warn">${esc(T('tm_late', { n: r.lateMin }))}</span> ` : ''}${r.outside ? `<span class="chk-chip chk-bad">${esc(T('tm_outside'))}</span>` : r.noLoc ? `<span class="chk-chip">${esc(T('tm_noloc'))}</span>` : ''}</span></div><button type="button" class="chk-link" data-act="chk-t-where" data-date="${esc(r.date)}">${esc(T('tm_where'))}</button></li>`).join('');
-        let where = '';
-        if (X.where) {
-            const pts = X.where.points.filter((p) => p.geo); const dtxt = dayText(X.whereDate);
-            where = `<section class="mi-card"><h3>${esc(T('tm_where'))} · ${esc(dtxt)}</h3>${pts.length ? `<ol class="chk-where-list">${pts.map((p) => `<li>${esc(T(`tm_kind_${p.kind}`))} · ${esc(clock(Number(p.time.slice(0, 2)) * 60 + Number(p.time.slice(3))))} · <span class="chk-chip ${p.inside === false ? 'chk-bad' : 'chk-good'}">${esc(p.inside === false ? T('tm_outside') : p.inside === true ? T('tm_inside') : T('tm_noloc'))}</span> <a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(p.geo.lat)}&mlon=${encodeURIComponent(p.geo.lng)}#map=18/${encodeURIComponent(p.geo.lat)}/${encodeURIComponent(p.geo.lng)}" target="_blank" rel="noopener">${esc(T('tm_map'))}</a></li>`).join('')}</ol>` : `<p class="mi-muted">${esc(T('tm_where_none'))}</p>`}</section>`;
-        }
-        return `${back}<h3>${esc(T('tm_detail_days', { name }))}</h3><p class="mi-muted">${esc(periodLabel({ from: d.from, to: d.to }))}</p><div class="chk-kpis">${kpi(min(t.workedMin), T('tm_k_worked'))}${kpi(min(t.extraDayMin), T('tm_k_xday'), t.extraDayMin > 0 ? 'chk-good' : '')}${kpi(min(t.extraWeekMin), T('tm_k_xweek'), t.extraWeekMin > 0 ? 'chk-good' : '')}${kpi(String(t.lateCount), T('tm_k_late'))}${kpi(String(t.absentCount), T('tm_k_abs'))}${kpi(String(t.outsideCount), T('tm_k_out'))}</div>${rows ? `<ul class="chkt-list">${rows}</ul>` : `<p class="mi-muted">${esc(T('tm_no_days'))}</p>`}${where}`;
+        return `${back}<h3>${esc(T('tm_detail_days', { name }))}</h3><p class="mi-muted">${esc(periodLabel({ from: d.from, to: d.to }))}</p><div class="chk-kpis">${kpi(min(t.workedMin), T('tm_k_worked'))}${kpi(min(t.extraDayMin), T('tm_k_xday'), t.extraDayMin > 0 ? 'chk-good' : '')}${kpi(min(t.extraWeekMin), T('tm_k_xweek'), t.extraWeekMin > 0 ? 'chk-good' : '')}${kpi(String(t.lateCount), T('tm_k_late'))}${kpi(String(t.absentCount), T('tm_k_abs'))}${kpi(String(t.outsideCount), T('tm_k_out'))}</div>${rows ? `<ul class="chkt-list">${rows}</ul>` : `<p class="mi-muted">${esc(T('tm_no_days'))}</p>`}${whereBlock()}`;
     }
     function peopleHtml() {
         const c = X.cfg; if (!c) return `<p class="mi-muted" role="status">${esc(X.err ? T('tm_err') : T('tm_load'))}</p>`;
@@ -435,7 +586,7 @@ function make(H) {
         if (act === 'chk-t-new') { X.newOpen = true; H.render(); return; }
         if (act === 'chk-t-join') { S.modal = { type: 'chk-join', step: 'code' }; H.render(); return; }
         if (act === 'chk-t-group') {
-            const id = Number(el.dataset.id); X.gid = id; X.msg = null; X.detail = null; X.detailMember = null; X.where = null; X.invite = null; X.confirm = ''; X.cfg = null; X.board = null; X.report = null; X.leaveAsk = false;
+            const id = Number(el.dataset.id); X.gid = id; X.msg = null; X.detail = null; X.detailMember = null; X.where = null; X.invite = null; X.confirm = ''; X.cfg = null; X.board = null; X.report = null; X.leaveAsk = false; X.showAll = false; X.cmp = false; X.off = 0;
             X.screen = el.dataset.kind === 'owner' ? 'owner' : 'member'; X.otab = 'today';
             H.render(); if (X.screen === 'owner') { await loadOwner(); H.render(); }
             return;
@@ -456,13 +607,38 @@ function make(H) {
         if (act === 'chk-t-person') {
             const id = Number(el.dataset.id); const rows = (X.report && X.report.members) || (X.board && X.board.members) || [];
             const r = rows.find((m) => (m.memberId || m.id) === id) || {};
+            const fromToday = el.dataset.from === 'today' || (X.otab === 'today' && el.dataset.from !== 'hours');
+            X.detailKind = fromToday ? 'day' : 'week'; X.detailRow = fromToday ? ((X.board && X.board.members) || []).find((m) => m.memberId === id) || null : null;
             X.detailMember = { id, label: r.label, anonymized: r.anonymized }; X.detail = null; X.where = null;
-            const p = X.otab === 'hours' ? periodOf(X.period, X.off, todayLocal()) : { from: addDays(todayLocal(), -6), to: todayLocal() };
+            const p = fromToday ? { from: todayLocal(), to: todayLocal() } : X.otab === 'hours' ? periodOf(X.period, X.off, todayLocal()) : { from: addDays(todayLocal(), -6), to: todayLocal() };
             H.render();
             try { X.detail = await call('GET', `/groups/${X.gid}/members/${id}/days?from=${p.from}&to=${p.to}&tz=${tzNow()}&lang=${lang()}`); X.detailMember = { ...X.detailMember, label: X.detail.member.label, anonymized: X.detail.member.anonymized }; } catch (e) { if (!H.fail(e, true)) X.err = true; }
             H.render(); return;
         }
-        if (act === 'chk-t-back') { X.detail = null; X.detailMember = null; X.where = null; H.render(); return; }
+        if (act === 'chk-t-person-week') {
+            X.detailKind = 'week'; X.detail = null; X.where = null; const p = { from: addDays(todayLocal(), -6), to: todayLocal() }; H.render();
+            try { X.detail = await call('GET', `/groups/${X.gid}/members/${X.detailMember.id}/days?from=${p.from}&to=${p.to}&tz=${tzNow()}&lang=${lang()}`); } catch (e) { if (!H.fail(e, true)) X.err = true; }
+            H.render(); return;
+        }
+        if (act === 'chk-t-switch') {
+            const id = Number(el.dataset.id); if (!id || id === X.gid) return;
+            X.gid = id; X.board = null; X.report = null; X.cfg = null; X.detail = null; X.detailMember = null; X.where = null; X.msg = null; X.confirm = ''; X.invite = null; X.rename = 0; X.showAll = false; X.off = 0;
+            H.render(); await loadOwner(); H.render(); return;
+        }
+        if (act === 'chk-t-more') { X.showAll = !X.showAll; H.render(); return; }
+        if (act === 'chk-t-refresh') { if (X.busy) return; X.busy = true; H.render(); await loadOwner(); X.busy = false; H.render(); return; }
+        if (act === 'chk-t-cmp') { X.cmp = !X.cmp; X.report = null; H.render(); await loadOwner(); H.render(); return; }
+        if (act === 'chk-t-csv2') {
+            await run(async () => {
+                const res = await H.rawGet(`/chkt/groups/${X.gid}/summary.csv?${summaryQuery()}&tz=${tzNow()}&lang=${lang()}`);
+                if (!res.ok) { const d = await res.json().catch(() => ({})); throw { code: d.code || 'ERROR', status: res.status, message: d.message }; }
+                const p = periodOf(X.period, X.off, todayLocal());
+                const blob = await res.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${lang() === 'en' ? 'team-summary' : 'resumen-equipo'}-${p.from}-${p.to}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                say('ok', T('tm_csv_done'));
+            });
+            return;
+        }
+        if (act === 'chk-t-back') { X.detail = null; X.detailMember = null; X.detailRow = null; X.where = null; H.render(); return; }
         if (act === 'chk-t-where') {
             const date = el.dataset.date; X.whereDate = date;
             try { X.where = await call('GET', `/groups/${X.gid}/members/${X.detailMember.id}/where?date=${date}&lang=${lang()}`); } catch (e) { if (!H.fail(e, true)) say('bad', E(e)); }
@@ -584,7 +760,7 @@ function make(H) {
     function goMember(gid) { X.screen = 'member'; X.gid = gid; X.leaveAsk = false; }
     return { view, tabs, curTab, tabClick, afterRender, click, submit, modal, focus, input, reset, enter, isMember, memberCtl, goHome, goMember, loadGroups, owner, dataCard, cards, purgeLocal, X };
 }
-const api = { make, TEXTS, ACTS };
+const api = { make, TEXTS, ACTS, boardOrder, boardCounts, rankOf, dayTimeline, diffMin, minDiff, periodOf };
 if (typeof module === 'object' && module && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.ChkTeam = api;
 })();

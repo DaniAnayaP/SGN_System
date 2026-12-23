@@ -91,6 +91,12 @@
                 screens: ['saas-db-calendar', 'saas-charge-calendar'],
             },
             {
+                id: 'um-mercadito', labelKey: 'menu.umbSvcMercadito', // Mercadito (2026-12-22, pieza 1)
+                abbrKeys: ['menu.umbSvcMercaditoAbbr1'],
+                apartados: { admin: ['saas-mercadito', 'saas-db-mercadito', 'saas-charge-mercadito'] },
+                screens: ['saas-mercadito', 'saas-db-mercadito', 'saas-charge-mercadito'],
+            },
+            {
                 id: 'um-all', labelKey: 'menu.umbSvcAll',
                 abbrKeys: ['menu.umbSvcAllAbbr1'],
                 apartados: { operations: ['saas-prospects'], admin: ['saas-legal-texts', 'saas-prices', 'saas-dates', 'saas-soon', 'saas-phrases', 'saas-tips'], support: ['saas-learn'] },

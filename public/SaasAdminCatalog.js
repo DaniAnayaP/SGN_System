@@ -280,6 +280,16 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // Mercadito (Daniel, 2026-12-22; UMBRAL › Mercadito, pieza 1): SGN abre o cierra el servicio «Mercadito» (donde quien lo contrata sube lo que ya no quiere para venderlo o cambiarlo, y compra lo que le guste) para todas las personas de Umbral (cerrado por omisión: en Umbral sale «Próximamente») y define sus ajustes (tope de «muchas cosas», repeticiones de «constante», vigencia y artículos no permitidos; todos nacen SIN DEFINIR).
+                // La pantalla no muestra personas ni publicaciones y SGN nunca guarda tarjetas ni mueve dinero. Admin-Mercadito.html + server.js/endMercaditoAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endMercaditoAdmin.js: tabla::a0 abrir o cerrar el servicio; tabla::a1 cambiar los ajustes). Lo nuevo va al final.
+                itemId: 'saas-mercadito', labelKey: 'menu.saasMercadito', href: 'Admin-Mercadito.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Estado del servicio', 'Tope de «muchas cosas»', 'Repeticiones de «constante»', 'Vigencia (días)', 'Artículos no permitidos'],
+                        ['Abrir o cerrar Mercadito', 'Cambiar los ajustes de Mercadito']),
+                ],
+            },
+            {
                 // «Base de datos» de Facturas (UMBRAL › Facturas › Administración; Daniel, 2026-12-15, Detalle 6): las tablas de Facturas para personas (gastos, archivos, reglas, avisos y correos). SOLO LECTURA y solo CONTEOS ANÓNIMOS por tabla (filas, tamaño aproximado y estado) más la última copia de respaldo de TODA la base;
                 // jamás una fila, un nombre ni un monto. Una sola página para los 8 servicios (Admin-BaseDatos.html?servicio=invoices) y una sola ruta (server.js → endUmbralDb.js). Sin botones: ver la pantalla = tener cualquier hoja suya.
                 // El ORDEN de columnas no debe cambiar una vez guardado.
@@ -437,6 +447,15 @@ window.SAAS_ADMIN_CATALOG = [
                 // «Base de datos» del Checador personal (UMBRAL › Checador › Administración; 2026-12-22): ver el de Frases (saas-db-frases). Solo CONTEOS ANÓNIMOS de chkp_places, chkp_jornada, chkp_punches y chkp_consents (lo que HIZO cada persona); jamás quién checó, cuándo ni dónde.
                 // Misma página (Admin-BaseDatos.html?servicio=checador) y misma ruta. El ORDEN de columnas no debe cambiar una vez guardado.
                 itemId: 'saas-db-checador', labelKey: 'menu.saasDbChecador', href: 'Admin-BaseDatos.html?servicio=checador',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
+                        []),
+                ],
+            },
+            {
+                // «Base de datos» de Mercadito (UMBRAL › Mercadito › Administración; 2026-12-22, pieza 1): Mercadito todavía no guarda nada de las personas (las publicaciones llegan en la pieza 2): la pantalla lo dice, como la de Conecta y GPS. SOLO LECTURA y solo CONTEOS ANÓNIMOS. Misma página (Admin-BaseDatos.html?servicio=mercadito) y misma ruta. El ORDEN de columnas no debe cambiar una vez guardado.
+                itemId: 'saas-db-mercadito', labelKey: 'menu.saasDbMercadito', href: 'Admin-BaseDatos.html?servicio=mercadito',
                 apartados: [
                     tablaApartado('tabla',
                         ['Qué guarda', 'Tabla', 'Filas', 'Tamaño aproximado', 'Estado'],
@@ -672,6 +691,15 @@ window.SAAS_ADMIN_CATALOG = [
             {
                 // «Cobro del servicio» del Checador (UMBRAL; 2026-12-22): ver el primero de esta lista (saas-charge-finance). Misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar una vez guardado. El mes de prueba y el contrato son los de todos los servicios.
                 itemId: 'saas-charge-checador', labelKey: 'menu.saasChargeChecador', href: 'Admin-Cobro.html?servicio=checador',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Persona', 'Celular', 'Solicitada el'],
+                        ['Cambiar el plan, el precio, los días de prueba y «cómo se paga»', 'Cerrar o abrir el servicio a todas las personas', 'Confirmar o rechazar solicitudes de contratación']),
+                ],
+            },
+            {
+                // «Cobro del servicio» de Mercadito (UMBRAL; 2026-12-22, pieza 1): ver el primero de esta lista (saas-charge-finance). Misma página y mismas rutas; el ORDEN de columnas y botones no debe cambiar una vez guardado. El precio, el plan y el mes de prueba los captura SGN aquí: Mercadito no trae ninguna cifra inventada. SGN nunca guarda tarjetas ni mueve dinero.
+                itemId: 'saas-charge-mercadito', labelKey: 'menu.saasChargeMercadito', href: 'Admin-Cobro.html?servicio=mercadito',
                 apartados: [
                     tablaApartado('tabla',
                         ['Persona', 'Celular', 'Solicitada el'],

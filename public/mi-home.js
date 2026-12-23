@@ -99,10 +99,10 @@ const TXT = {
         hm_k_summary: 'Summary', hm_mb: 'Your Umbral · {n} of {t}', hm_mb_aria: 'Go up to the summary of Your Umbral: {n} of {t} services',
     },
 };
-const ORDER = ['finance', 'invoices', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'loans', 'invest', 'connect', 'gps']; // Consejos (2026-12-21) es el décimo: va junto a Calendario; Frases (2026-12-22) el undécimo, junto a Consejos; el anillo se reparte solo en 12 tramos
+const ORDER = ['finance', 'invoices', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'loans', 'invest', 'connect', 'gps', 'mercadito']; // Mercadito (2026-12-22, pieza 1) es el último: «Próximamente» mientras SGN no lo abra. Consejos (2026-12-21) es el décimo: va junto a Calendario; Frases (2026-12-22) el undécimo, junto a Consejos; el anillo se reparte solo en 12 tramos
 const NEXT_DAYS = window.MiPrio.RULES.PROXIMO_DAYS; // «Lo próximo»: cuántos días hacia adelante se miran (la regla y el tope de filas viven en mi-prio.js)
 let N = ORDER.length; // cuántos servicios tiene el anillo (con el Checador personal abierto son uno más: syncOrder()): de aquí salen los tramos, las líneas y los «N de {t}»
-const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', notes: '#B7791F', calendar: '#2A62C9', training: '#0E7490', checador: '#1F6F78', tips: '#6B8E23', frases: '#4A5D7A', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B' };
+const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', notes: '#B7791F', calendar: '#2A62C9', training: '#0E7490', checador: '#1F6F78', tips: '#6B8E23', frases: '#4A5D7A', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B', mercadito: '#B4532A' };
 const SVG = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const ICON = {
     cal: SVG('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
@@ -306,7 +306,7 @@ window.MiHome = function MiHome(H) {
     function ring(defs, first, el, lines) {
         let defsSvg = ''; let arcs = ''; let btns = ''; let lead = ''; let lbls = '';
         ORDER.forEach((svc, i) => {
-            const st = first ? (svc === 'connect' || svc === 'gps' ? { s: 'soon' } : { s: 'av' }) : ringState(svc);
+            const st = first ? (svc === 'connect' || svc === 'gps' || svc === 'mercadito' ? { s: 'soon' } : { s: 'av' }) : ringState(svc);
             const a0 = -90 + i * SPAN + GAP / 2; const a1 = a0 + SPAN - GAP; const mid = pt((a0 + a1) / 2); const c = COLOR[svc];
             const d = arc(a0, a1); const del = (i * 0.09).toFixed(2);
             const def = defs.find((x) => x.id === svc) || { title: svc, logo: '' };
@@ -531,7 +531,7 @@ window.MiHome = function MiHome(H) {
         else if (svc === 'training') body = trainKpi(u);
         else {
             const m = metricOf(svc);
-            const stateOnly = svc === 'loans' || svc === 'invest' || svc === 'connect' || svc === 'gps'; // sin números propios todavía: solo su estado (la prueba)
+            const stateOnly = svc === 'loans' || svc === 'invest' || svc === 'connect' || svc === 'gps' || svc === 'mercadito'; // sin números propios todavía: solo su estado (la prueba)
             body = stateOnly && u && u.state === 'trial' ? '' : (m.big ? `<span class="hm-big${m.small ? ' hm-bs' : ''}">${esc(m.big)}${m.unit ? `<small>${esc(m.unit)}</small>` : ''}</span>` : '') + (m.sub ? `<span class="hm-sub">${esc(m.sub)}</span>` : '');
         }
         return `<button type="button" class="hm-tile hm-kc" style="--svc:${COLOR[svc]}" data-act="home-seg" data-svc="${svc}"><span class="hm-th">${smallLogo(d)}<b>${esc(d.title)}</b>${pill(u)}</span>${body}${svc === 'spaces' ? '' : trialLine(u)}<span class="hm-kopen">${esc(T('hm_k_open', { svc: d.title }))}${ICON.chev}</span></button>`; // en prueba, además de sus números, trae la barrita de los días que quedan

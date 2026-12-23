@@ -5317,6 +5317,8 @@ require('./endChecadorRoutes')(app, {
     logTableChange, getSystemColumnsForRecord, changedByLabel,
 });
 require('./endChecadorAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endChecador: require('./db').endChecador, endChecadorPersonal: require('./db').endChecadorPersonal, endChecadorTeam: require('./db').endChecadorTeam });
+// --- MERCADITO (Daniel, 2026-12-22; pieza 1): el interruptor global del servicio y los ajustes de SGN (UMBRAL › Mercadito); ver endMercaditoAdmin.js. Dos botones del árbol: saas-mercadito tabla::a0 (abrir o cerrar; cerrado de fábrica) y tabla::a1 (cambiar los ajustes).
+const mercaditoAdmin = require('./endMercaditoAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endMercadito: require('./db').endMercadito });
 require('./db').endChecador.boot();
 require('./db').endChecadorPersonal.boot(); // vuelve a cerrar con la llave de ahora lo del Checador personal (rotación) y revisa que la llave sea la buena
 require('./db').endChecadorTeam.boot(); // lo mismo para los grupos del Checador «Mi equipo»
@@ -6679,7 +6681,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['checador-saas', 'fichas-acceso-saas', 'frases-umbral', 'frases-catalogo-umbral', 'frases-autores-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'registro-sistema', 'accesos-sistema', 'servicios-proximos', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
+const SAAS_TABLE_CHANGES_KEYS = ['checador-saas', 'mercadito-saas', 'fichas-acceso-saas', 'frases-umbral', 'frases-catalogo-umbral', 'frases-autores-umbral', 'consejos-umbral', 'actualizaciones-sistema', 'registro-sistema', 'accesos-sistema', 'servicios-proximos', 'nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'notas-mi-cartera', 'conecta-mi-cartera', 'conecta-reportes', 'finanzas-mi-cartera', umbralProspects.TABLE_KEY, umbralDates.TABLE_KEY, ...umbralCharge.tableKeys];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
@@ -6692,6 +6694,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (req.params.tableKey === 'registro-sistema' && !(req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === 'saas-dev-registry'))) return res.status(403).json({ message: 'No tienes acceso al Registro del sistema.' });
     // el historial de los Servicios próximos (los textos de «Qué es») solo lo lee quien ve esa pantalla
     if (req.params.tableKey === soonAdmin.TABLE_KEY && !soonAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Servicios próximos.' });
+    // el historial de Mercadito (quién abrió o cerró el servicio y cambió sus ajustes) solo lo lee quien ve esa pantalla
+    if (req.params.tableKey === mercaditoAdmin.TABLE_KEY && !mercaditoAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a Mercadito.' });
     // el historial de las Reglas de cambio solo lo lee quien ve esa pantalla (no cualquiera del equipo SaaS)
     if (req.params.tableKey === changeRulesAdmin.TABLE_KEY && !changeRulesCan(req, 'controles::a0')) return res.status(403).json({ message: 'No tienes acceso a las Reglas de cambio.' });
     // el historial de los Textos legales solo lo lee quien ve esa pantalla

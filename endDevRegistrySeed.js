@@ -76,4 +76,6 @@ module.exports = [
     { key: "reg-069", group: "SGN · Desarrollo Web (Registro del sistema)", route: "Configuración SaaS › Desarrollo Web › Comentarios y acuerdo", web: 1, app1: null, app2: null, tested: 0, on: 0.5, missing: "App SaaS: sin baldosa (archivos congelados). Tu prueba y repartir su hoja" },
     { key: "reg-070", group: "SGN · Desarrollo Web (Registro del sistema)", route: "Configuración SaaS › Desarrollo Web › Mapa de relaciones", web: 1, app1: null, app2: null, tested: 0, on: 0.5, missing: "App SaaS: sin baldosa (archivos congelados). Tu prueba y repartir su hoja" },
     { key: "reg-071", group: "SGN · Desarrollo Web (Registro del sistema)", route: "Configuración SaaS › Desarrollo Web › Sueltos (lo que quedó suelto, detectado solo)", web: 1, app1: null, app2: null, tested: 0, on: 0.5, missing: "App SaaS: sin baldosa (archivos congelados). Tu prueba y repartir su hoja" },
+    // Mercadito, pieza 1 (2026-12-22): la clave lleva «mkt» para no chocar con otra fila nueva de otra rama (se siembra por clave)
+    { key: "reg-mkt-01", group: "UMBRAL · App 2 «Mi cartera»", route: "Servicios › Mercadito (servicio base, apagado) y su pantalla SaaS", web: 1, app1: null, app2: 1, tested: 0, on: 0, missing: "Tu prueba; falta publicar y ofertas (piezas 2 a 4) y el abogado; abrir el interruptor y repartir sus hojas" },
 ];
