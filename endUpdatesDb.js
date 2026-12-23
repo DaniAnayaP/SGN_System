@@ -743,6 +743,18 @@ const SEEDS = [
             en: ['You already know Mercadito is on its way and what it will do.', 'You can ask us to tell you in the bell when it opens.', 'SGN never keeps cards or moves your money.', 'Nothing of yours is saved while it is closed.'],
         },
     },
+    {
+        key: 'umbral-checador-checar-claro-2026-12-22', authorizedAt: '2026-12-22T23:30:00Z', liveAt: '2026-12-22T23:30:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: la pantalla «Checar» del Checador, más clara y de un vistazo', en: 'Umbral: the Time clock “Clock” screen, clearer at a glance' },
+        what: {
+            es: 'Si ya tienes el Checador en Umbral, la pantalla «Checar» cambió. Arriba ves en grande en qué estás (fuera de turno, trabajando, en descanso o terminaste por hoy) y, si pusiste tu jornada, un anillo con lo que llevas y lo que te falta, con la hora en que podrías salir. Hay un solo botón grande que dice justo lo que toca (Entrada, Salida, Descanso o Regresé), una línea con tu día y dos tarjetas con tu semana y tu tiempo extra. Lo de tu ubicación quedó a un toque, en «Cómo cuidamos tu ubicación». Checar, Deshacer y checar sin señal funcionan igual.',
+            en: 'If you already have the Time clock in Umbral, the “Clock” screen changed. On top you see in big letters where you are (off shift, working, on break or done for today) and, if you set your schedule, a ring with what you have done and what is left, with the time you could leave. There is one big button that says exactly what comes next (Clock in, Clock out, Break or I am back), a line with your day and two cards with your week and your overtime. Your location notes are one tap away, in “How we protect your location”. Clocking, Undo and clocking without signal work the same.',
+        },
+        benefits: {
+            es: ['Ves tu día de un vistazo: el estado, lo que llevas y lo que te falta.', 'Un solo botón grande que cambia según el momento: no hay que buscarlo.', 'Una línea de tiempo con tu entrada, tu descanso y tu salida de hoy.', 'Al checar ves la hora y dónde quedó, y tienes 30 segundos para deshacer.', 'Tu ubicación se guarda igual que antes: solo al checar y nadie más la ve.'],
+            en: ['You see your day at a glance: the status, what you have done and what is left.', 'One big button that changes with the moment: nothing to look for.', 'A timeline with your clock-in, your break and your clock-out of today.', 'When you clock you see the time and where it was saved, and you have 30 seconds to undo.', 'Your location is saved just like before: only when you clock and nobody else sees it.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

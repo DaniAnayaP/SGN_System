@@ -43,6 +43,8 @@ const TXT = {
         m_chk_p_placedel: 'Quita un lugar. Te pregunta antes. Tus checadas viejas se quedan.', m_chk_p_placedel_e: 'Ya no trabajas ahí: tocas «Quitar».',
         m_chk_p_placedelyes: 'Confirma y quita ese lugar.', m_chk_p_placedelyes_e: 'Tocas «Sí, quitar».', m_chk_p_placedelno: 'No quita nada.', m_chk_p_placedelno_e: 'Te arrepentiste: tocas «No».',
         m_chk_p_table: 'Muestra u oculta los mismos números de la gráfica en una tabla.', m_chk_p_table_e: 'Prefieres leer las cifras exactas: tocas «Ver como tabla».',
+        m_chk_p_seeday: 'Cierra el aviso de lo que acabas de checar y te deja ver tu día completo: el anillo, la línea de tiempo y tu semana.', m_chk_p_seeday_e: 'Checaste tu salida y quieres ver cómo quedó tu día.',
+        m_chk_p_fold: 'Abre o cierra lo de tu ubicación: cómo la cuidamos, el permiso y el aviso de que esta cuenta no es una nómina.', m_chk_p_fold_e: 'Quieres quitar el permiso de ubicación: lo abres y tocas «Quitar permiso».',
         m_chk_download: 'Baja un archivo de texto con tu jornada, tus lugares y tus checadas personales.', m_chk_download_e: 'Quieres guardar una copia: tocas y se descarga.',
         m_chk_data_ask: 'Te pide tu PIN y borra tu jornada, tus lugares y tus checadas personales. No se puede deshacer.', m_chk_data_ask_e: 'Ya no lo quieres usar: lo borras con tu PIN.',
     },
@@ -77,6 +79,8 @@ const TXT = {
         m_chk_p_placedel: 'Removes a place. It asks first. Your old punches stay.', m_chk_p_placedel_e: 'You no longer work there: tap “Remove”.',
         m_chk_p_placedelyes: 'Confirms and removes that place.', m_chk_p_placedelyes_e: 'You tap “Yes, remove”.', m_chk_p_placedelno: 'Removes nothing.', m_chk_p_placedelno_e: 'You changed your mind: tap “No”.',
         m_chk_p_table: 'Shows or hides the same numbers of the chart as a table.', m_chk_p_table_e: 'You prefer the exact figures: tap “View as a table”.',
+        m_chk_p_seeday: 'Closes the notice about what you just clocked and lets you see your whole day: the ring, the timeline and your week.', m_chk_p_seeday_e: 'You clocked out and want to see how your day ended.',
+        m_chk_p_fold: 'Opens or closes what is about your location: how we protect it, the permission and the notice that this account is not a payroll.', m_chk_p_fold_e: 'You want to remove the location permission: open it and tap “Remove permission”.',
         m_chk_download: 'Downloads a text file with your schedule, your places and your personal punches.', m_chk_download_e: 'You want a copy: tap and it downloads.',
         m_chk_data_ask: 'Asks for your PIN and deletes your schedule, your places and your personal punches. It cannot be undone.', m_chk_data_ask_e: 'You no longer want to use it: delete it with your PIN.',
     },
@@ -163,7 +167,7 @@ window.MiChk = function MiChk(H) {
     function personalAdapter() {
         const P = window.ChkPersonal;
         return {
-            lang: () => H.lang(), scope: `${phoneKey()}.personal`, ownNav: false, helpActs: true, toast: (m) => H.toast(m), texts: P.TEXTS, tabs: P.TABS, rangeOf: P.rangeOf, ext: P.make(), afterDraw: () => syncNav(),
+            lang: () => H.lang(), scope: `${phoneKey()}.personal`, ownNav: false, helpActs: true, toast: (m) => H.toast(m), texts: P.TEXTS, tabs: P.TABS, rangeOf: P.rangeOf, ext: P.make({ scope: `${phoneKey()}.personal` }), afterDraw: () => syncNav(),
             queueOnAuth: true, // SESIÓN ÚNICA: una checada con la sesión ya cerrada se guarda en este celular y se manda al volver a entrar (ver ChkMine.js)
             api: async (method, sub, body) => {
                 try { const json = await H.api(method, `/chkp${sub}`, body); return { status: 200, json }; } catch (e) {
