@@ -26,7 +26,7 @@ const TXT = {
         hm_k_trial: 'Prueba: quedan {n} días de {t}', hm_k_trial1: 'Prueba: queda {n} día de {t}',
         // El gráfico de cada servicio (Daniel, 2026-12-16)
         hm_g_spend: 'Gastos', hm_g_other: 'Otros', hm_g_where: 'En qué gastas este mes', hm_g_nospend: 'Aún no anotas gastos este mes.', hm_g_budget: 'Presupuesto: {p}% usado', hm_g_left: 'Te quedan {amt}', hm_g_over: 'Te pasaste {amt}',
-        hm_g_inv_by: 'Tus facturas por estado', hm_g_done: 'Facturadas', hm_g_asked: 'Pedidas', hm_g_toask: 'Por pedir', hm_g_late: 'Vencidas', hm_g_pend: 'Por facturar', hm_g_billed: 'Ya facturado',
+        hm_g_inv_by: 'Tus facturas por estado', hm_g_done: 'Facturadas', hm_g_asked: 'Pedidas', hm_g_toask: 'Por pedir', hm_g_late: 'Vencidas', hm_g_pend: 'Por facturar', hm_g_billed: 'Ya facturado', hm_g_nodata: 'Aún no hay datos', hm_g_inv_n: 'facturas', hm_g_inv_n1: 'factura',
         hm_g_trial: 'Prueba', hm_g_days: 'Te quedan {n} días', hm_g_day: 'Te queda 1 día', hm_g_of: 'de {t} días', hm_g_sp: 'Espacios', hm_g_sp0: 'Aún sin espacios', hm_g_nt: 'Avisos', hm_g_nt0: 'Ninguno sin ver', hm_g_nt1: '1 sin ver', hm_g_ntn: '{n} sin ver',
         hm_lb_on: 'Activo', hm_lb_av: 'Por contratar', hm_lb_trial: 'En prueba', hm_lb_soon: 'Próximamente', hm_lb_day: '1 día', hm_lb_days: '{n} días',
         hm_cap: 'Toca un servicio del anillo para ver cómo va.', hm_cap_first: 'Elige tu primer servicio: {n} días gratis, sin tarjeta.',
@@ -70,7 +70,7 @@ const TXT = {
         hm_k_trial: 'Trial: {n} of {t} days left', hm_k_trial1: 'Trial: {n} of {t} day left',
         // Each service's chart (2026-12-16)
         hm_g_spend: 'Spent', hm_g_other: 'Other', hm_g_where: 'Where you spend this month', hm_g_nospend: 'You have not noted any expenses this month.', hm_g_budget: 'Budget: {p}% used', hm_g_left: '{amt} left', hm_g_over: 'Over by {amt}',
-        hm_g_inv_by: 'Your invoices by status', hm_g_done: 'Invoiced', hm_g_asked: 'Requested', hm_g_toask: 'To request', hm_g_late: 'Overdue', hm_g_pend: 'Still to invoice', hm_g_billed: 'Already invoiced',
+        hm_g_inv_by: 'Your invoices by status', hm_g_done: 'Invoiced', hm_g_asked: 'Requested', hm_g_toask: 'To request', hm_g_late: 'Overdue', hm_g_pend: 'Still to invoice', hm_g_billed: 'Already invoiced', hm_g_nodata: 'No data yet', hm_g_inv_n: 'invoices', hm_g_inv_n1: 'invoice',
         hm_g_trial: 'Trial', hm_g_days: '{n} days left', hm_g_day: '1 day left', hm_g_of: 'of {t} days', hm_g_sp: 'Spaces', hm_g_sp0: 'No spaces yet', hm_g_nt: 'Notices', hm_g_nt0: 'None unseen', hm_g_nt1: '1 unseen', hm_g_ntn: '{n} unseen',
         hm_lb_on: 'Active', hm_lb_av: 'Available', hm_lb_trial: 'In trial', hm_lb_soon: 'Coming soon', hm_lb_day: '1 day', hm_lb_days: '{n} days',
         hm_cap: 'Tap a service on the ring to see how it is going.', hm_cap_first: 'Pick your first service: {n} days free, no card.',
@@ -495,10 +495,20 @@ window.MiHome = function MiHome(H) {
     // Todo sale de lo que la app ya sabe (nada se inventa). Con el ojito cerrado se esconden los montos; las formas y los porcentajes se quedan.
     const CAT_COL = ['var(--mi-blue)', 'var(--mi-ok)', 'var(--mi-warn)', 'var(--mi-muted)'];
     const catLabel = (k) => (H.fin && H.fin.catName ? H.fin.catName(k) : k);
-    function donut(segs, sum, centerHtml, label) { // la dona: un tramo por categoría, empezando arriba
+    function donut(segs, sum, centerHtml, label, cls) { // la dona: un tramo por categoría, empezando arriba
         let at = 0; const gap = segs.length > 1 ? 1.4 : 0;
         const arcs = segs.map((x) => { const len = (x.v / sum) * 100; const draw = Math.max(0.8, len - gap); const c = `<circle cx="21" cy="21" r="16" pathLength="100" fill="none" stroke="${x.col}" stroke-width="6" stroke-dasharray="${draw.toFixed(2)} ${(100 - draw).toFixed(2)}" stroke-dashoffset="${(-at).toFixed(2)}"/>`; at += len; return c; }).join('');
-        return `<span class="hm-dn" role="img" aria-label="${esc(label)}"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="none" stroke="var(--mi-soft)" stroke-width="6"/>${arcs}</svg><span class="hm-dn-c">${centerHtml}</span></span>`;
+        return `<span class="hm-dn${cls ? ` ${cls}` : ''}" role="img" aria-label="${esc(label)}"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="none" stroke="var(--mi-soft)" stroke-width="6"/>${arcs}</svg><span class="hm-dn-c">${centerHtml}</span></span>`;
+    }
+    const WARN = SVG('<path d="M12 4L2.8 20h18.4z"/><path d="M12 10v4M12 17.3v.1"/>'); // lo vencido lleva icono Y palabra, no solo color
+    // El gráfico de MUESTRA (Daniel, 2026-12-22: «debe haber el gráfico más importante, el general, en cada uno»): cuando todavía no hay datos se dibuja el MISMO anillo, pero gris y de rayitas, con lo que falta dicho en palabras
+    function dotRing(centerHtml, label, cls) {
+        return `<span class="hm-dn hm-dn-s${cls ? ` ${cls}` : ''}" role="img" aria-label="${esc(label)}"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" pathLength="100" fill="none" stroke="var(--mi-muted)" stroke-opacity=".45" stroke-width="5" stroke-dasharray="1.6 1.6"/></svg><span class="hm-dn-c">${centerHtml}</span></span>`;
+    }
+    // Finanzas sin nada que pintar todavía (leyendo, sin permiso o con error): el mismo anillo, de muestra, y la frase de siempre al lado
+    function finGhost() {
+        const txt = finBody();
+        return `<span class="hm-kdn">${dotRing(`<small>${esc(T('hm_g_nodata'))}</small>`, `${T('hm_g_where')}: ${T('hm_g_nodata')}`)}${txt ? `<span class="hm-kr">${txt}</span>` : ''}</span>`;
     }
     function finKpi(f) {
         const cats = f.cats || []; const sum = cats.reduce((a, c) => a + c.v, 0);
@@ -511,7 +521,7 @@ window.MiHome = function MiHome(H) {
             if (rest > 0) segs.push({ name: T('hm_g_other'), v: rest, col: CAT_COL[3] });
             const rows = segs.map((x) => `<span class="hm-lg-r"><i style="background:${x.col}"></i><span class="hm-lg-n">${esc(x.name)}</span>${amt(x.v, f.cur)}<em>${Math.round((x.v / sum) * 100)}%</em></span>`).join('');
             chart = `<span class="hm-kdn">${donut(segs, sum, `<small>${esc(T('hm_g_spend'))}</small><b>${amt(f.expense, f.cur, true)}</b>`, T('hm_g_where'))}<span class="hm-lg">${rows}</span></span>`;
-        } else chart = `<span class="hm-sub">${esc(T(f.income + f.expense > 0 ? 'hm_g_nospend' : 'hm_f_empty'))}</span>`;
+        } else chart = `<span class="hm-kdn">${dotRing(`<small>${esc(T('hm_g_spend'))}</small><b>${amt(0, f.cur, true)}</b>`, `${T('hm_g_where')}: ${T('hm_g_nodata')}`)}<span class="hm-kr"><span class="hm-sub">${esc(T(f.income + f.expense > 0 ? 'hm_g_nospend' : 'hm_f_empty'))}</span></span></span>`;
         let budget = '';
         if (f.budgetTotal > 0) {
             const over = f.budgetLeft < 0; const pct = Math.max(0, ((f.budgetTotal - f.budgetLeft) / f.budgetTotal) * 100);
@@ -519,16 +529,24 @@ window.MiHome = function MiHome(H) {
         }
         return head + chart + budget;
     }
+    // Facturas (Daniel, 2026-12-22): SIEMPRE hay gráfico, «Tus facturas por estado». Con facturas, la dona con su total, cada estado con su cifra, la barra y las dos cifras en pesos; sin facturas (o leyendo), el mismo anillo de muestra con las cifras en 0 y la frase de siempre («Al día · No te falta pedir ninguna factura.»)
     function invKpi() {
         const i = HM.inv; const m = metricOf('invoices');
-        const head = (m.big ? `<span class="hm-big${m.small ? ' hm-bs' : ''}">${esc(m.big)}${m.unit ? `<small>${esc(m.unit)}</small>` : ''}</span>` : '') + (m.sub ? `<span class="hm-sub">${esc(m.sub)}</span>` : '');
-        if (!(i && i.ok && i.counts)) return head;
-        const segs = [['done', 'hm_g_done', 'var(--mi-ok)'], ['asked', 'hm_g_asked', 'var(--mi-blue)'], ['toask', 'hm_g_toask', 'var(--mi-warn)'], ['late', 'hm_g_late', 'var(--mi-bad)']].map(([k, key, col]) => ({ n: i.counts[k], name: T(key), col }));
-        if (!segs.some((x) => x.n > 0)) return head;
+        const have = !!(i && i.ok && i.counts);
+        const segs = [['done', 'hm_g_done', 'var(--mi-ok)'], ['asked', 'hm_g_asked', 'var(--mi-blue)'], ['toask', 'hm_g_toask', 'var(--mi-warn)'], ['late', 'hm_g_late', 'var(--mi-bad)']].map(([k, key, col]) => ({ k, n: have ? Math.max(0, Number(i.counts[k]) || 0) : 0, name: T(key), col }));
+        const total = segs.reduce((a, x) => a + x.n, 0);
+        const aria = `${T('hm_g_inv_by')}: ${segs.map((x) => `${x.name} ${x.n}`).join(', ')}`;
+        const rows = segs.map((x) => `<span class="hm-lg-r${x.n ? '' : ' hm-lg-z'}"><i style="background:${x.col}"></i><span class="hm-lg-n">${x.k === 'late' && x.n > 0 ? WARN : ''}${esc(x.name)}</span><b>${x.n}</b><em>${total ? `${Math.round((x.n / total) * 100)}%` : ''}</em></span>`).join('');
+        const ring = total > 0
+            ? donut(segs.filter((x) => x.n > 0).map((x) => ({ v: x.n, col: x.col })), total, `<b>${total}</b><small>${esc(T(total === 1 ? 'hm_g_inv_n1' : 'hm_g_inv_n'))}</small>`, aria, 'hm-dn-g hm-dn-n')
+            : dotRing(`<small>${esc(T('hm_g_nodata'))}</small>`, `${aria}. ${T('hm_g_nodata')}`, 'hm-dn-g');
+        const lead = m.big ? `<b>${esc(m.unit ? `${m.big} ${m.unit}` : m.big)}</b>${m.sub ? ' · ' : ''}` : '';
+        const line = lead || m.sub ? `<span class="hm-sub">${lead}${esc(m.sub || '')}</span>` : '';
+        const head = `<span class="hm-lbl">${esc(T('hm_g_inv_by'))}</span><span class="hm-kdn">${ring}<span class="hm-lg">${rows}</span></span>`;
+        if (!total) return head + line;
         const bar = `<span class="hm-sbar" role="img" aria-label="${esc(T('hm_g_inv_by'))}">${segs.filter((x) => x.n > 0).map((x) => `<i style="flex:${x.n};background:${x.col}"></i>`).join('')}</span>`;
-        const lg = `<span class="hm-slg">${segs.map((x) => `<span><i style="background:${x.col}"></i>${esc(x.name)}<b>${x.n}</b></span>`).join('')}</span>`;
         const two = `<span class="hm-k2"><span><small>${esc(T('hm_g_pend'))}</small><b>${amt(i.pending)}</b></span><span><small>${esc(T('hm_g_billed'))}</small><b>${amt(i.billed)}</b></span></span>`;
-        return head + bar + lg + two;
+        return head + bar + line + two;
     }
     // Capacitación (Daniel, 2026-12-21): MI OBJETIVO con su anillo, los tres números y los dos anillos (calificación y capacitaciones). Solo lo que /me ya trae; nunca el nombre de una actividad
     function trainKpi(u) {
@@ -562,7 +580,7 @@ window.MiHome = function MiHome(H) {
     function kpiCard(d) {
         const svc = d.id; const u = me(svc);
         let body;
-        if (svc === 'finance') body = HM.fin && HM.fin.ok ? finKpi(HM.fin) : finBody();
+        if (svc === 'finance') body = HM.fin && HM.fin.ok ? finKpi(HM.fin) : finGhost();
         else if (svc === 'invoices') body = invKpi();
         else if (svc === 'spaces') body = spacesKpi(u);
         else if (svc === 'training') body = trainKpi(u);
