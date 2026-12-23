@@ -1103,6 +1103,30 @@ const SEEDS = [
             en: ["You see your hours the way you are paid: by week, 14 days or half month.", "If your two-week period starts on another week, one tap switches it.", "In Year you see your 12 months, and tapping one opens it day by day.", "In the year view, your personal schedule counts from your first punch."],
         },
     },
+    {
+        key: 'umbral-checador-dia-24h-2026-12-23', authorizedAt: '2026-12-23T20:48:00Z', liveAt: '2026-12-23T20:48:00Z', scopes: ['app2'],
+        title: { es: "Checador: tu día en una línea de 24 horas", en: "Time clock: your day on a 24-hour line" },
+        what: {
+            es: "En Checar del Checador de Umbral ahora ves tu día en una línea de 24 horas: tu horario sombreado y encima lo trabajado, las pausas y la hora de ahora. En Mi jornada puedes poner a qué hora entras y a qué hora sales.",
+            en: "On the Umbral time clock screen you now see your day on a 24-hour line: your hours shaded, with work, pauses and the current time on top. In My schedule you can set when you start and when you finish.",
+        },
+        benefits: {
+            es: ["Ves de un vistazo tu día contra tu horario.", "Te dice si entraste antes o después de tu hora.", "Separa lo trabajado dentro y fuera de tu horario."],
+            en: ["See your day against your hours at a glance.", "It tells you if you started before or after your time.", "It splits the work done within and outside your hours."],
+        },
+    },
+    {
+        key: 'umbral-checador-grafica-mes-2026-12-23', authorizedAt: '2026-12-23T20:48:00Z', liveAt: '2026-12-23T20:48:00Z', scopes: ['app2'],
+        title: { es: "Checador: el mes día por día y comparar tus quincenas", en: "Time clock: the month day by day and compare half months" },
+        what: {
+            es: "En Análisis del Checador de Umbral, el Mes muestra todos sus días y puedes verlo por fecha o por día de la semana. En Quincena comparas las dos del mes y en Catorcena las que terminan en ese mes.",
+            en: "In the Umbral time clock Analysis, the Month shows every day and you can view it by date or by weekday. Half month compares both halves, and 14 days compares the periods ending in that month.",
+        },
+        benefits: {
+            es: ["Ves todos los días del mes.", "Comparas cómo te va los lunes, martes y los demás días.", "Comparas tus quincenas o catorcenas sin sacar cuentas."],
+            en: ["See every day of the month.", "Compare how Mondays, Tuesdays and the other days go.", "Compare your half months or two-week periods without doing the math."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
