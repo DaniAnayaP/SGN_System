@@ -1283,6 +1283,18 @@ const SEEDS = [
             en: ["You see the whole month without tapping day by day.", "The summary and the chart come together.", "Each return says how long it lasted."],
         },
     },
+    {
+        key: 'mis-checadas-dias-cerrados-2026-12-23', authorizedAt: '2026-12-23T23:10:00Z', liveAt: '2026-12-23T23:10:00Z', scopes: ['app2'],
+        title: { es: "Mis checadas: el mes se ve día por día, con los registros cerrados", en: "My punches: the month day by day, with the records closed" },
+        what: {
+            es: "En «Mis checadas» › Mes › «Todo el mes», cada día sale cerrado: la fecha, las horas trabajadas y su gráfica. Al tocar el día o su gráfica se abren sus checadas, y al volver a tocarlo se cierran. El mapa sigue abajo con los lugares de todo el mes.",
+            en: "In “My punches” › Month › “Whole month”, each day shows closed: the date, the hours worked and its chart. Tap the day or its chart to open its punches, and tap again to close them. The map stays below with the places of the whole month.",
+        },
+        benefits: {
+            es: ["Ves todo el mes de un vistazo, sin una lista larga.", "Abres solo el día que te interesa.", "La gráfica de cada día queda siempre a la vista."],
+            en: ["You see the whole month at a glance, without a long list.", "You open only the day you care about.", "The chart of each day is always in view."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
