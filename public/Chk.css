@@ -133,8 +133,8 @@
 .cli-panel .chk-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
 .cli-panel .chk-row2 input, .cli-panel .chk-row2 select { width: 100%; }
 .chk-seg-bar { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.2rem 0 0.8rem; }
-.chk-seg-bar button { appearance: none; font: inherit; font-weight: 600; font-size: 0.82rem; padding: 0.35rem 0.8rem; border-radius: 1rem; border: 1px solid var(--color-border, #dfe3e8); background: var(--color-surface, #ffffff); color: var(--color-text-secondary, #5d6673); cursor: pointer; }
-.chk-seg-bar button[aria-pressed="true"] { background: var(--color-accent, #1F6F78); border-color: var(--color-accent, #1F6F78); color: #ffffff; }
+.chk-seg-bar button { appearance: none; font: inherit; font-weight: 600; font-size: 0.82rem; padding: 0.35rem 0.8rem; border-radius: 1rem; border: 1px solid var(--color-border, var(--k-line, #dfe3e8)); background: var(--color-surface, var(--k-card, #ffffff)); color: var(--color-text-secondary, var(--k-muted, #5d6673)); cursor: pointer; }
+.chk-seg-bar button[aria-pressed="true"] { background: var(--color-accent, var(--k-primary, #1F6F78)); border-color: var(--color-accent, var(--k-primary, #1F6F78)); color: var(--mi-ink, #ffffff); }
 
 /* CHECADOR PERSONAL (Daniel, 2026-12-22): lo propio del checador de la persona (chk-personal.js) y el selector «Personal · De mi negocio» de Umbral (mi-chk.js) */
 .chk-kpi.chk-good b { color: var(--k-ok); }
