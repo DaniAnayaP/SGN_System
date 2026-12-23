@@ -24,11 +24,11 @@
 // ---------------------------------------------------------------------------
 // 2026-12-21 (Actividad como calendario y filtros): 'app' = App en el celular (aviso en un teléfono, ícono, nombre, instalación), 'phr' = la frase del día y 'upd' = actualizaciones del sistema; las dos últimas no viven en una tabla: las arma endActivityRoutes.js
 // 2026-12-23: notes (Notas), cal (Calendario), tips (Consejos) y conn (Conecta) se suman a «Mis servicios»; GPS no está aquí porque todavía no guarda nada (es «Próximamente»)
-// 2026-12-22: 'mkt' (Mercadito, pieza 1) queda RESERVADA: todavía no hay fuentes ni eventos (llegan con las publicaciones, pieza 2); sin eventos no sale ni como chip ni en el Calendario «Por Actividad»
+// 'mkt' (Mercadito): desde la pieza 2 (2026-12-23) salen sus publicaciones (agregar, editar, quitar, mandar).
 const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'notes', 'cal', 'tips', 'conn', 'chk', 'trn', 'mkt', 'biz', 'learn', 'acct', 'app', 'dates', 'phr', 'upd', 'note'];
 // Los SIETE TIPOS que ve la persona (cada uno con su color) y el SERVICIO de cada fuente (solo los de «Mis servicios»). Un tipo junta varias categorías; el tipo de un aviso de la campana se decide por su origen (endActivityRoutes.js)
 const TYPES = ['sv', 'al', 'ce', 'fr', 'ac', 'pe', 'ap'];
-const SVCS = ['fin', 'inv', 'space', 'loan', 'opp', 'notes', 'cal', 'tips', 'conn', 'chk', 'trn'];
+const SVCS = ['fin', 'inv', 'space', 'loan', 'opp', 'notes', 'cal', 'tips', 'conn', 'chk', 'trn', 'mkt'];
 const recorder = require('./endActivityRecorder');
 // Lo que se anota en ec_person_events y a qué categoría pertenece (cualquier otro tipo se rechaza). Los kinds del observador (editar, borrar, descargar…) vienen de endActivityRecorder.js
 const EVENT_CAT = {
@@ -103,6 +103,7 @@ module.exports = function createEndActivityDb(db) {
         fin_goal: 'SELECT name AS t FROM ec_fin_goals WHERE id = @id AND person_id = @pid',
         fin_item: 'SELECT name AS t FROM ec_fin_items WHERE id = @id AND person_id = @pid',
         chkp_place: 'SELECT name AS t FROM chkp_places WHERE id = @id AND person_id = @pid',
+        mkt_item: 'SELECT name AS t FROM mkt_items WHERE id = @id AND person_id = @pid',
         chkt_group: 'SELECT name AS t FROM chkt_groups WHERE id = @id AND owner_person_id = @pid',
         chkt_group_any: 'SELECT g.name AS t FROM chkt_groups g WHERE g.id = @id AND (g.owner_person_id = @pid OR EXISTS (SELECT 1 FROM chkt_members m WHERE m.group_id = g.id AND m.person_id = @pid))',
         chkt_place: 'SELECT p.name AS t FROM chkt_places p JOIN chkt_groups g ON g.id = p.group_id WHERE p.id = @id AND g.owner_person_id = @pid',
@@ -312,6 +313,7 @@ module.exports = function createEndActivityDb(db) {
         evSource('ev_notes', 'sv', 'notes', 'notes', 'notes', (ctx) => !!ctx.notesVisible),
         evSource('ev_cal', 'sv', 'cal', 'cal', 'cal', (ctx) => !!ctx.calendarVisible),
         evSource('ev_tips', 'sv', 'tips', 'tips', 'tips', (ctx) => !!ctx.tipsVisible),
+        evSource('ev_mkt', 'sv', 'mkt', 'mkt', 'mkt', (ctx) => !!ctx.mktVisible),
         evSource('ev_conn', 'sv', 'conn', 'conn', 'conn', (ctx) => !!ctx.connectVisible),
         evSource('ev_trn', 'sv', 'trn', 'trn', 'trn', (ctx) => !!ctx.trainVisible),
         evSource('ev_space', 'sv', 'space', 'space', 'space', (ctx) => !!ctx.spacesVisible),

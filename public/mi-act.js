@@ -120,6 +120,7 @@ const TXT = {
         act_k_date_added: 'Agregaste la fecha «{name}»', act_k_date_edited: 'Cambiaste la fecha «{name}»', act_k_date_deleted: 'Borraste la fecha «{name}»',
         act_svc_finance: 'Finanzas personales', act_svc_invoices: 'Facturas', act_svc_connect: 'Conecta', act_svc_gps: 'GPS', act_svc_invest: 'Inversiones', act_svc_loans: 'Préstamos', act_svc_spaces: 'Espacios',
         act_svc_notes: 'Notas', act_svc_calendar: 'Calendario', act_svc_tips: 'Consejos', act_svc_frases: 'Frases', act_svc_training: 'Capacitación', act_svc_checador: 'Checador', act_svc_mercadito: 'Mercadito',
+        act_go_mkt: 'Ir a Mercadito', act_k_mkt_item_added: 'Publicaste «{name}» en Mercadito', act_k_mkt_item_edited: 'Cambiaste tu publicación «{name}»', act_k_mkt_item_removed: 'Quitaste tu publicación «{name}»', act_k_mkt_shared: 'Creaste el enlace de «{name}» para mandarlo', act_k_mkt_share_off: 'Apagaste el enlace de «{name}»', act_k_mkt_data_deleted: 'Borraste todas tus publicaciones de Mercadito', act_k_mkt_exported: 'Descargaste tus datos de Mercadito',
         act_c_chk: 'Checador', act_go_chk: 'Ir al Checador', act_k_chk_in: 'Checaste tu entrada', act_k_chk_out: 'Checaste tu salida', act_k_chk_break_start: 'Empezaste tu descanso', act_k_chk_break_end: 'Terminaste tu descanso', act_k_chk_meal_break_start: 'Saliste a comer', act_k_chk_meal_break_end: 'Regresaste de comer',
         act_d_chk_p: 'Checador personal', act_d_chk_t: 'Grupo «{group}»', act_d_chk_b: '{business}', act_d_chk_place: 'En «{place}»', act_d_chk_outside: 'Fuera del lugar', act_st_chk_voided: 'Quitada', act_st_chk_fixed: 'Corregida por tu negocio',
         act_step_chk_punched: 'La checaste', act_step_chk_voided: 'La quitaste', act_k_chk_consent: 'Aceptaste el aviso de ubicación del Checador',
@@ -233,6 +234,7 @@ const TXT = {
         act_k_date_added: 'You added the date «{name}»', act_k_date_edited: 'You changed the date «{name}»', act_k_date_deleted: 'You deleted the date «{name}»',
         act_svc_finance: 'Personal finances', act_svc_invoices: 'Invoices', act_svc_connect: 'Connect', act_svc_gps: 'GPS', act_svc_invest: 'Investments', act_svc_loans: 'Loans', act_svc_spaces: 'Spaces',
         act_svc_notes: 'Notes', act_svc_calendar: 'Calendar', act_svc_tips: 'Tips', act_svc_frases: 'Phrases', act_svc_training: 'Training', act_svc_checador: 'Time clock', act_svc_mercadito: 'Mercadito',
+        act_go_mkt: 'Go to Mercadito', act_k_mkt_item_added: 'You posted “{name}” in Mercadito', act_k_mkt_item_edited: 'You changed your post “{name}”', act_k_mkt_item_removed: 'You removed your post “{name}”', act_k_mkt_shared: 'You created the link to send “{name}”', act_k_mkt_share_off: 'You turned off the link of “{name}”', act_k_mkt_data_deleted: 'You deleted all your Mercadito posts', act_k_mkt_exported: 'You downloaded your Mercadito data',
         act_c_chk: 'Time clock', act_go_chk: 'Go to the Time clock', act_k_chk_in: 'You clocked in', act_k_chk_out: 'You clocked out', act_k_chk_break_start: 'You started your break', act_k_chk_break_end: 'You ended your break', act_k_chk_meal_break_start: 'You went to eat', act_k_chk_meal_break_end: 'You came back from eating',
         act_d_chk_p: 'Personal time clock', act_d_chk_t: 'Group «{group}»', act_d_chk_b: '{business}', act_d_chk_place: 'At «{place}»', act_d_chk_outside: 'Outside the place', act_st_chk_voided: 'Removed', act_st_chk_fixed: 'Corrected by your business',
         act_step_chk_punched: 'You clocked it', act_step_chk_voided: 'You removed it', act_k_chk_consent: 'You accepted the Time clock location notice',
@@ -325,6 +327,7 @@ window.MiActivity = function MiActivity(H) {
             case 'notes': return !!(me.notes && me.notes.visible);
             case 'cal': return !!(me.calendar && me.calendar.visible);
             case 'tips': return !!(me.tips && me.tips.visible);
+            case 'mkt': return !!(me.mkt && me.mkt.visible);
             case 'conn': return !!(me.connect && me.connect.visible);
             case 'trn': return !!(me.training && me.training.visible);
             case 'chk': return true; // «chk-open» ya revisa por su cuenta qué modos del Checador están abiertos (y no hace nada si ninguno)
@@ -358,6 +361,7 @@ window.MiActivity = function MiActivity(H) {
             case 'notes': press('nt-open'); break;
             case 'cal': press('cal-open'); break;
             case 'tips': press('tp-open'); break;
+            case 'mkt': press('mkt-open'); break;
             case 'conn': press('conn-open'); break;
             case 'chk': press('chk-open'); break;
             case 'trn': press('tr-open'); break;
@@ -561,6 +565,7 @@ window.MiActivity = function MiActivity(H) {
             case 'notes': return !!(m.notes && m.notes.visible);
             case 'cal': return !!(m.calendar && m.calendar.visible);
             case 'tips': return !!(m.tips && m.tips.visible);
+            case 'mkt': return !!(m.mkt && m.mkt.visible);
             case 'conn': return !!(m.connect && m.connect.visible);
             case 'chk': return !!((m.chkp && m.chkp.visible) || (m.chkt && m.chkt.on));
             case 'trn': return !!(m.training && m.training.visible);

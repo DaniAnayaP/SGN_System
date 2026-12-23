@@ -191,6 +191,7 @@ const TABLES = {
     dev_registry_rule_links: { action: KEEP, group: 'saasTeam' },  // a qué accesos se pega cada regla del Registro del sistema: configuración interna de SGN
     dev_registry_notes: { action: KEEP, group: 'saasTeam' },       // los comentarios y el acuerdo final del Registro del sistema (lo que SGN recomienda, lo que responde Daniel): configuración interna de SGN, solo se agrega
     dev_registry_modules: { action: KEEP, group: 'saasTeam' },     // el Registro del sistema que lleva SGN (la matriz de todo lo construido y lo que falta, con su avance): configuración interna de SGN, nunca se borra
+    mkt_items: { action: WIPE, group: 'captures' },               // Mercadito, pieza 2: las publicaciones de cada persona (con su foto)
     mkt_settings: { action: KEEP, group: 'saasTeam' },             // Mercadito (Daniel, 2026-12-22, pieza 1): los ajustes que SGN define para el servicio (tope de «muchas cosas», repeticiones, vigencia y artículos no permitidos); configuración de SGN, nunca se borra
     umbral_soon_texts: { action: KEEP, group: 'saasTeam' },        // «Servicios próximos» (Daniel, 2026-12-22): los textos de «Qué es» que SGN escribe de cada servicio que aún no abre; configuración de SGN, nunca se borra
     system_updates: { action: KEEP, group: 'saasTeam' },           // la bitácora de actualizaciones del sistema que lleva SGN (cuándo se autorizó cada cambio, qué cambió y para qué sirve): configuración de SGN, nunca se borra

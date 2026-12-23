@@ -22,7 +22,7 @@ const TXT = {
         hm_mid1: '1 activo', hm_mid: '{n} activos', hm_mid_of: 'de {t} servicios', hm_mid_0: '0 de {t}', hm_mid_0s: 'servicios',
         hm_chip_s: 'activo de {t}', hm_chip_p: 'activos de {t}', hm_cap_lines: 'Toca una línea para ver cómo va.', hm_strip_prev: 'Ver íconos anteriores', hm_strip_next: 'Ver íconos siguientes',
         // Las vistas de la tarjeta del anillo: el anillo y, a la derecha, UNA por cada servicio que ya tienes (Daniel, 2026-12-16)
-        hm_k_open: 'Abrir {svc}', hm_k_noopen: 'Muy pronto podrás abrirlo aquí.', hm_k_mkt_run: 'Tu prueba ya corre. Muy pronto podrás publicar y comprar aquí.', hm_k_trial_run: 'Tu prueba ya corre. Aquí verás tu resumen en cuanto empieces a usarlo.', hm_k_back_aria: 'Volver al anillo', hm_k_next_aria: 'Ver {svc}', hm_k_pager: 'Vista de la tarjeta', hm_k_ring: 'Anillo',
+        hm_k_open: 'Abrir {svc}', hm_k_noopen: 'Muy pronto podrás abrirlo aquí.', hm_k_mkt_run: 'Tu prueba ya corre. Toma una foto y publica tu primera cosa.', hm_mk_none: 'Aún nada', hm_mk_unit1: 'publicación', hm_mk_unit: 'publicaciones', hm_k_trial_run: 'Tu prueba ya corre. Aquí verás tu resumen en cuanto empieces a usarlo.', hm_k_back_aria: 'Volver al anillo', hm_k_next_aria: 'Ver {svc}', hm_k_pager: 'Vista de la tarjeta', hm_k_ring: 'Anillo',
         hm_k_trial: 'Prueba: quedan {n} días de {t}', hm_k_trial1: 'Prueba: queda {n} día de {t}',
         // El gráfico de cada servicio (Daniel, 2026-12-16)
         hm_g_spend: 'Gastos', hm_g_other: 'Otros', hm_g_where: 'En qué gastas este mes', hm_g_nospend: 'Aún no anotas gastos este mes.', hm_g_budget: 'Presupuesto: {p}% usado', hm_g_left: 'Te quedan {amt}', hm_g_over: 'Te pasaste {amt}',
@@ -67,7 +67,7 @@ const TXT = {
         hm_mid1: '1 active', hm_mid: '{n} active', hm_mid_of: 'of {t} services', hm_mid_0: '0 of {t}', hm_mid_0s: 'services',
         hm_chip_s: 'active of {t}', hm_chip_p: 'active of {t}', hm_cap_lines: 'Tap a line to see how it is going.', hm_strip_prev: 'Show previous icons', hm_strip_next: 'Show next icons',
         // The views of the ring card: the ring and, to the right, ONE for each service you already have (2026-12-16)
-        hm_k_open: 'Open {svc}', hm_k_noopen: 'Soon you will be able to open it here.', hm_k_mkt_run: 'Your trial is running. Soon you will be able to post and buy here.', hm_k_trial_run: 'Your trial is already running. You will see your summary here as soon as you start using it.', hm_k_back_aria: 'Back to the ring', hm_k_next_aria: 'See {svc}', hm_k_pager: 'Card view', hm_k_ring: 'Ring',
+        hm_k_open: 'Open {svc}', hm_k_noopen: 'Soon you will be able to open it here.', hm_k_mkt_run: 'Your trial is running. Take a photo and post your first thing.', hm_mk_none: 'Nothing yet', hm_mk_unit1: 'post', hm_mk_unit: 'posts', hm_k_trial_run: 'Your trial is already running. You will see your summary here as soon as you start using it.', hm_k_back_aria: 'Back to the ring', hm_k_next_aria: 'See {svc}', hm_k_pager: 'Card view', hm_k_ring: 'Ring',
         hm_k_trial: 'Trial: {n} of {t} days left', hm_k_trial1: 'Trial: {n} of {t} day left',
         // Each service's chart (2026-12-16)
         hm_g_spend: 'Spent', hm_g_other: 'Other', hm_g_where: 'Where you spend this month', hm_g_nospend: 'You have not noted any expenses this month.', hm_g_budget: 'Budget: {p}% used', hm_g_left: '{amt} left', hm_g_over: 'Over by {amt}',
@@ -517,6 +517,11 @@ window.MiHome = function MiHome(H) {
             if (!n) return { big: T('hm_ck_none'), small: true, sub: T('hm_ck_sub') };
             return { big: String(n), unit: T(n === 1 ? 'hm_ck_unit1' : 'hm_ck_unit'), sub: T('hm_ck_sub') };
         }
+        if (svc === 'mercadito') { // cuántas publicaciones tiene (lo que /me ya trae; nunca cuáles)
+            const n = Number(S.me && S.me.mkt && S.me.mkt.items) || 0;
+            if (!n) return u && u.state === 'trial' ? { sub: '' } : { big: T('hm_mk_none'), small: true, sub: '' };
+            return { big: String(n), unit: T(n === 1 ? 'hm_mk_unit1' : 'hm_mk_unit'), sub: '' };
+        }
         if (svc === 'loans') return { sub: u && u.state === 'requested' ? T('hm_req_sub') : T('hm_l_sub') };
         if (svc === 'invest') return { sub: T('hm_o_sub') };
         return { sub: '' };
@@ -739,10 +744,10 @@ window.MiHome = function MiHome(H) {
         else if (svc === 'checador' && ckKpi()) body = ckKpi();
         else {
             const m = metricOf(svc);
-            const stateOnly = svc === 'loans' || svc === 'invest' || svc === 'connect' || svc === 'gps' || svc === 'mercadito'; // sin números propios todavía: solo su estado (la prueba)
+            const stateOnly = svc === 'loans' || svc === 'invest' || svc === 'connect' || svc === 'gps'; // sin números propios todavía: solo su estado (la prueba)
             const plain = (m.big ? `<span class="hm-big${m.small ? ' hm-bs' : ''}">${esc(m.big)}${m.unit ? `<small>${esc(m.unit)}</small>` : ''}</span>` : '') + (m.sub ? `<span class="hm-sub">${esc(m.sub)}</span>` : '');
             if (trial) { // en prueba: el anillo grande de los días (ya dice los días: sin barrita) y, al lado, su cifra o una frase
-                const phrase = `<span class="hm-sub">${esc(T(svc === 'mercadito' ? 'hm_k_mkt_run' : 'hm_k_trial_run'))}</span>`;
+                const phrase = `<span class="hm-sub">${esc(T(svc === 'mercadito' ? (d.openAttrs ? 'hm_k_mkt_run' : 'hm_k_noopen') : 'hm_k_trial_run'))}</span>`;
                 body = trialBig(u, stateOnly ? phrase : (plain || phrase)); bar = '';
             } else body = plain ? `<span class="hm-kg">${plain}</span>` : (d.openAttrs ? '' : `<span class="hm-kg"><span class="hm-sub">${esc(T('hm_k_noopen'))}</span></span>`);
         }
@@ -1108,9 +1113,10 @@ window.MiHome = function MiHome(H) {
         if (!d || !u) return '';
         const svc = m.svc;
         const met = svc === 'finance' ? sheetFin(d) : `<div class="hm-sheet-m">${(() => { const x = metricOf(svc); return (x.big ? `<span class="hm-big${x.small ? ' hm-bs' : ''}">${esc(x.big)}${x.unit ? `<small>${esc(x.unit)}</small>` : ''}</span>` : '') + (x.sub ? `<span class="hm-sub">${esc(x.sub)}</span>` : ''); })()}</div>`;
-        const canOpen = !!d.openAttrs; // sin pantalla propia (hoy Mercadito) no hay «Abrir»: quedan «Qué es este servicio» y «Cerrar»
+        const canOpen = !!d.openAttrs; // sin pantalla propia no hay «Abrir»: quedan «Qué es este servicio» y «Cerrar»
         const open = !canOpen ? '' : `<button type="button" class="mi-btn hm-btn" data-act="home-go" data-go="${esc(goAct(d.openAttrs))}" data-gsvc="${esc(goSvc(d.openAttrs))}" data-hm-first>${esc(T('hm_sheet_open'))}</button>`;
-        const note = canOpen ? '' : `<p class="hv-hint">${esc(T(svc === 'mercadito' && u.state === 'trial' ? 'hm_k_mkt_run' : 'hm_k_noopen'))}</p>`;
+        const mktFirst = svc === 'mercadito' && u.state === 'trial' && !(S.me && S.me.mkt && S.me.mkt.items); // Mercadito en prueba y sin publicar nada: se le dice cómo empezar
+        const note = canOpen && !mktFirst ? '' : `<p class="hv-hint">${esc(T(mktFirst && canOpen ? 'hm_k_mkt_run' : 'hm_k_noopen'))}</p>`;
         const add = svc === 'finance' && HM.fin && HM.fin.ok ? `<button type="button" class="mi-btn ghost hm-btn" data-act="home-q-expense">${esc(T('hm_sheet_add_expense'))}</button>` : (svc === 'invoices' && HM.inv && HM.inv.ok ? `<button type="button" class="mi-btn ghost hm-btn" data-act="home-q-invoice">${esc(T('hm_sheet_add_inv'))}</button>` : '');
         return `<div class="mi-modal-bg hm-bg" role="presentation"><div class="mi-modal hm-sheet" role="dialog" aria-modal="true" aria-labelledby="hm-sheet-t" style="--svc:${COLOR[svc]}"><span class="hm-grab" aria-hidden="true"></span><h2 id="hm-sheet-t" class="hm-th">${d.logo}<span>${esc(d.title)}</span>${pill(u)}</h2>${met}${note}${open || add ? `<div class="hm-btns">${open}${add}</div>` : ''}<button type="button" class="hm-link" data-act="um-info" data-svc="${svc}"${canOpen ? '' : ' data-hm-first'}>${esc(T('hm_sheet_info'))}</button><button type="button" class="hm-link" data-act="home-close">${esc(T('hm_sheet_close'))}</button></div></div>`;
     }

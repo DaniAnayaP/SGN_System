@@ -35,7 +35,7 @@ const D = {
         myBusinesses: 'Mis negocios',
         svcOwnedTitle: 'Mi negocio', svcOwnedSub: 'Tu negocio, contratado con SGN', svcViewAs: 'Ver como cliente', svcOwnedNote: 'Entras a la app que ven tus clientes, solo para mirarla. No cambia nada de tu negocio.',
         svcAccessTitle: 'Negocios a los que tengo acceso', svcAccessSub: 'Donde eres cliente y tienen su servicio contratado.', svcAccessEmpty: 'Todavía no agregas ningún negocio. Cuando agregues uno, aparecerá aquí con sus citas y ofertas.',
-        svcAddBiz: 'Agregar un aliado', svcAddBizSub: 'Con su código o la dirección de su QR.', svcClose: 'Cerrar', svcTbd: 'Por definir', svcSoon: 'Próximamente', svcSoonToast: 'Este servicio todavía no está disponible.', svcTbdToast: 'Este servicio todavía se está definiendo.', svcInvTitle: 'Inversiones', svcLoanTitle: 'Préstamos', svcLoanSub: 'Con un prestamista aliado', svcGpsSub: 'Ubicación', svcMktSub: 'Vende, cambia y compra', mkt_title: 'Mercadito', um_hook_mercadito: 'Vende o cambia lo que ya no quieres', svcTeamTitle: 'Plan Equipo', svcTeamSub: 'Metas con otras personas', svcConnectSub: 'Mensajes', svcLearnSub: 'Videos y guías de tus negocios', svcOppSub: 'Solo información: el dinero no pasa por esta app', svcSpSub: 'Gastos con otras personas', svcNew: '{n} nuevos', svcNew1: '1 nuevo',
+        svcAddBiz: 'Agregar un aliado', svcAddBizSub: 'Con su código o la dirección de su QR.', svcClose: 'Cerrar', svcTbd: 'Por definir', svcSoon: 'Próximamente', svcSoonToast: 'Este servicio todavía no está disponible.', svcTbdToast: 'Este servicio todavía se está definiendo.', svcInvTitle: 'Inversiones', svcLoanTitle: 'Préstamos', svcLoanSub: 'Con un prestamista aliado', svcGpsSub: 'Ubicación', svcMktSub: 'Vende o cambia tus cosas', mkt_title: 'Mercadito', um_hook_mercadito: 'Vende o cambia lo que ya no quieres', svcTeamTitle: 'Plan Equipo', svcTeamSub: 'Metas con otras personas', svcConnectSub: 'Mensajes', svcLearnSub: 'Videos y guías de tus negocios', svcOppSub: 'Solo información: el dinero no pasa por esta app', svcSpSub: 'Gastos con otras personas', svcNew: '{n} nuevos', svcNew1: '1 nuevo',
         guideTitle: 'Empieza aquí', guideCount: '{n} de 3', guideDone: 'Hecho', guideS1: 'Crear tu cuenta', guideS2: 'Agregar tu primer servicio', guideS2b: 'Con el código o el QR de un negocio', guideS3: 'Ponerle tu estilo a la app', guideS3b: 'Foto, nombre y color (es opcional)', guideNote: 'Aquí irá lo de cada servicio que agregues: citas, videos nuevos, pendientes.',
         updBanner: 'Hay una versión nueva de Umbral.', updNow: 'Actualizar',
         bell: 'Avisos', bellN: 'Avisos, {n} sin leer', noticesTitle: 'Avisos', noticesBack: 'Volver', noticesAll: 'Marcar todo como leído', noticesEmpty: 'Todo al día', noticesEmptySub: 'No tienes avisos nuevos.', noticesNote: 'Los avisos no muestran montos: ábrelos en cada servicio para ver el detalle.', noticeNewTag: 'Nuevo',
@@ -88,7 +88,7 @@ const D = {
         myBusinesses: 'My businesses',
         svcOwnedTitle: 'My business', svcOwnedSub: 'Your business, contracted with SGN', svcViewAs: 'View as a customer', svcOwnedNote: 'You open the app your customers see, just to look at it. Nothing changes in your business.',
         svcAccessTitle: 'Businesses I have access to', svcAccessSub: 'Where you are a customer and they have the service contracted.', svcAccessEmpty: 'You have not added any business yet. When you add one, it will show up here with its bookings and offers.',
-        svcAddBiz: 'Add an ally', svcAddBizSub: 'With its code or the address of its QR.', svcClose: 'Close', svcTbd: 'To be defined', svcSoon: 'Coming soon', svcSoonToast: 'This service is not available yet.', svcTbdToast: 'This service is still being defined.', svcInvTitle: 'Investments', svcLoanTitle: 'Loans', svcLoanSub: 'With an allied lender', svcGpsSub: 'Location', svcMktSub: 'Sell, swap and buy', mkt_title: 'Mercadito', um_hook_mercadito: 'Sell or swap what you no longer want', svcTeamTitle: 'Team plan', svcTeamSub: 'Goals with other people', svcConnectSub: 'Messages', svcLearnSub: 'Videos and guides from your businesses', svcOppSub: 'Information only: money does not go through this app', svcSpSub: 'Shared expenses with other people', svcNew: '{n} new', svcNew1: '1 new',
+        svcAddBiz: 'Add an ally', svcAddBizSub: 'With its code or the address of its QR.', svcClose: 'Close', svcTbd: 'To be defined', svcSoon: 'Coming soon', svcSoonToast: 'This service is not available yet.', svcTbdToast: 'This service is still being defined.', svcInvTitle: 'Investments', svcLoanTitle: 'Loans', svcLoanSub: 'With an allied lender', svcGpsSub: 'Location', svcMktSub: 'Sell or swap your things', mkt_title: 'Mercadito', um_hook_mercadito: 'Sell or swap what you no longer want', svcTeamTitle: 'Team plan', svcTeamSub: 'Goals with other people', svcConnectSub: 'Messages', svcLearnSub: 'Videos and guides from your businesses', svcOppSub: 'Information only: money does not go through this app', svcSpSub: 'Shared expenses with other people', svcNew: '{n} new', svcNew1: '1 new',
         guideTitle: 'Start here', guideCount: '{n} of 3', guideDone: 'Done', guideS1: 'Create your account', guideS2: 'Add your first service', guideS2b: 'With a business code or QR', guideS3: 'Make the app yours', guideS3b: 'Photo, name and color (optional)', guideNote: 'Everything from the services you add will show up here: appointments, new videos, to-dos.',
         updBanner: 'There is a new version of Umbral.', updNow: 'Update',
         bell: 'Notices', bellN: 'Notices, {n} unread', noticesTitle: 'Notices', noticesBack: 'Back', noticesAll: 'Mark all as read', noticesEmpty: 'All caught up', noticesEmptySub: 'You have no new notices.', noticesNote: 'Notices never show amounts: open each service to see the details.', noticeNewTag: 'New',
@@ -295,6 +295,7 @@ function forgetSession(opts) { // todo lo que la página recordaba de la sesión
     if (chk) { if (opts && opts.purge) chk.purgeLocal(); chk.reset(); } // y lo del Checador
     if (tp) { if (opts && opts.purge) tp.purgeLocal(); tp.reset(); } // y lo de Consejos
     if (fr) { if (opts && opts.purge) fr.purgeLocal(); fr.reset(); } // y lo de Frases
+    if (mkt) mkt.reset(); // y lo de Mercadito (no guarda nada en el aparato)
     if (cn) { if (opts && opts.purge) cn.purgeLocal(); cn.reset(); } // y lo de Conecta (borradores y conversación abierta)
     if (inv) { if (opts && opts.purge) inv.purgeLocal(); inv.reset(); } // lo que Facturas tenía en pantalla se olvida (y, al cerrar sesión a propósito, lo guardado sin enviar)
     if (pf) pf.reset(); // y lo de Mi perfil (Sobre mí) que se había leído
@@ -403,6 +404,11 @@ const tp = typeof window.MiTips === 'function'
 // Frases (Daniel, 2026-12-22): el servicio de frases, poemas y poesía de Umbral. mi-frases.js tampoco hace nada por su cuenta; si el archivo no cargó, el mosaico de Servicios sigue sin «Abrir». Su nombre sale de fr_title.
 const fr = typeof window.MiFrases === 'function'
     ? window.MiFrases({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), goUmbral: () => gotoTab('home'), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
+
+// Mercadito, pieza 2 (2026-12-23): «Mis publicaciones». mi-mkt.js tampoco hace nada por su cuenta; si el archivo no cargó, el mosaico sigue sin «Abrir». Dentro, la barra de abajo es la del servicio (mkt.nav()).
+const mkt = typeof window.MiMkt === 'function'
+    ? window.MiMkt({ S, T, esc, api, rawGet, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), goUmbral: () => gotoTab('home'), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 
 // Conecta, pieza 1 (Daniel, 2026-12-19): la conversación con el negocio donde ya eres cliente. mi-conn.js tampoco hace nada por su cuenta; si el archivo no cargó, el mosaico sigue en «Próximamente». Dentro de Conecta la barra de abajo es la del servicio (cn.nav()).
@@ -562,6 +568,7 @@ function screenTitle() {
     if (v === 'checador') return T('chk_title');
     if (v === 'tips') return T('tp_title');
     if (v === 'frases') return T('fr_title');
+    if (v === 'mercadito') return T('mkt_title');
     if (v === 'connect') return T('cn_title');
     if (v === 'space') return T('sp_title');
     if (v === 'fin') return T('f_title');
@@ -749,7 +756,7 @@ function umDefs() {
         { id: 'invoices', tile: 'inv', sub: T('i_tile_sub'), badge: invBadge, ...mk('data-act="inv-open"') },
         { id: 'connect', sub: T('svcConnectSub'), badge: connBadge, ...mk('data-act="conn-open"') }, // Conecta (2026-12-19, pieza 1): «Próximamente» mientras el servidor no lo abra; ya abierto, su prueba y su contrato como los demás
         { id: 'gps', sub: T('svcGpsSub') },
-        { id: 'mercadito', sub: T('svcMktSub') }, // Mercadito (2026-12-22, pieza 1): siempre sale; con el interruptor global cerrado el servidor lo marca `not_ready` y dice «Próximamente» (sin abrir nada). Todavía no tiene pantalla propia: sin botón «Abrir» (llega en la pieza 2)
+        { id: 'mercadito', sub: T('svcMktSub'), ...(mkt ? mk('data-act="mkt-open"') : {}) }, // Mercadito (pieza 2, 2026-12-23): con el interruptor global cerrado el servidor lo marca `not_ready` («Próximamente», sin abrir); abierto y con su prueba o contrato, «Abrir» como los demás
         { id: 'invest', tile: 'opp', sub: T('svcOppSub'), ...mk('data-act="svc-open" data-svc="opp"') }, // Inversiones (su propia pantalla)
         { id: 'loans', tile: 'loan', sub: T('svcLoanSub'), ...mk('data-act="svc-open" data-svc="loan"') }, // Préstamos con un prestamista aliado
         { id: 'spaces', tile: 'team', sub: T('svcTeamSub'), ...mk(needsConsent ? 'data-act="svc-consent"' : 'data-act="sp-open"') }, // Plan Equipo = Espacios compartidos
@@ -1076,7 +1083,7 @@ function privacyView() {
 // Almacenamiento y datos: descargar o borrar lo que la persona guardó en Finanzas, Espacios y Facturas (las tarjetas de siempre, ahora juntas)
 function dataView() {
     const m = S.me; const hasAny = !!((m.finance && m.finance.hasData) || (m.spaces && m.spaces.hasData) || (m.invoices && m.invoices.hasData) || (m.notes && m.notes.hasData) || (m.calendar && m.calendar.hasData) || (m.training && m.training.hasData) || (m.about && (m.about.hasData || m.about.optIn || m.about.recCustom)) || (m.tips && m.tips.hasData) || (m.connect && m.connect.hasData) || (m.chkp && m.chkp.hasData) || (m.chkt && m.chkt.hasData));
-    const cards = `${chk ? chk.dataCard() : ''}${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}${nt ? nt.dataCard() : ''}${cl ? cl.dataCard() : ''}${trn ? trn.dataCard() : ''}${pf ? pf.dataCard() : ''}${tp ? tp.dataCard() : ''}${fr ? fr.dataCard() : ''}${cn ? cn.dataCard() : ''}`;
+    const cards = `${chk ? chk.dataCard() : ''}${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}${nt ? nt.dataCard() : ''}${cl ? cl.dataCard() : ''}${trn ? trn.dataCard() : ''}${pf ? pf.dataCard() : ''}${tp ? tp.dataCard() : ''}${fr ? fr.dataCard() : ''}${mkt ? mkt.dataCard() : ''}${cn ? cn.dataCard() : ''}`;
     if (cards) return meScreen(cards);
     return meScreen(hasAny ? `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>` : `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('ac_dataNone'))}</p></section>`);
 }
@@ -1225,6 +1232,7 @@ function modalView() {
     if (trn && /^tr-/.test(m.type)) return trn.modal(m);
     if (tp && /^tp-/.test(m.type)) return tp.modal(m);
     if (fr && /^fr-/.test(m.type)) return fr.modal(m);
+    if (mkt && /^mk-/.test(m.type)) return mkt.modal(m);
     if (chk && /^chk-/.test(m.type)) return chk.modal(m);
     if (cn && /^conn-/.test(m.type)) return cn.modal(m);
     if (sn && /^svcnav-/.test(m.type)) return sn.modal(m);
@@ -1290,12 +1298,13 @@ function render() {
         if (S.view === 'notes' && !(nt && nt.visible())) { S.view = ''; S.tab = 'home'; } // Notas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'tips' && !(tp && tp.visible())) { S.view = ''; S.tab = 'home'; } // Consejos se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'frases' && !(fr && fr.visible())) { S.view = ''; S.tab = 'home'; } // Frases se apagó o se quitó: se vuelve a Inicio sin mostrar nada
+        if (S.view === 'mercadito' && !(mkt && mkt.visible())) { S.view = ''; S.tab = 'home'; } // Mercadito se apagó o se quitó: igual
         if (S.view === 'training' && !(trn && trn.visible())) { S.view = ''; S.tab = 'home'; } // Capacitación se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'checador' && !(chk && chk.visible())) { S.view = ''; S.tab = 'home'; } // el Checador se apagó o se quitó la liga: se vuelve a Inicio sin mostrar nada
         if (S.view === 'calendar' && !(cl && cl.visible())) { S.view = ''; S.tab = 'home'; } // Calendario se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'connect' && !(cn && cn.visible())) { S.view = ''; S.tab = 'home'; } // Conecta se apagó o se quitó: se vuelve a Inicio sin mostrar nada
-        const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'notes' ? nt.view() : S.view === 'calendar' ? cl.view() : S.view === 'training' ? trn.view() : S.view === 'checador' ? chk.view() : S.view === 'tips' ? tp.view() : S.view === 'frases' ? fr.view() : S.view === 'connect' ? cn.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'news' && dt ? dt.newsView() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
-        root.innerHTML = `<div class="mi-shell">${demo ? demo.band() : ''}${topBar(true)}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : S.view === 'calendar' && cl ? cl.nav() : S.view === 'training' && trn ? trn.nav() : S.view === 'checador' && chk ? chk.nav() : S.view === 'tips' && tp ? tp.nav() : S.view === 'frases' && fr ? fr.nav() : S.view === 'connect' && cn ? cn.nav() : sn && sn.which() ? sn.nav() : navView()}${modalView()}`;
+        const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'notes' ? nt.view() : S.view === 'calendar' ? cl.view() : S.view === 'training' ? trn.view() : S.view === 'checador' ? chk.view() : S.view === 'tips' ? tp.view() : S.view === 'frases' ? fr.view() : S.view === 'mercadito' ? mkt.view() : S.view === 'connect' ? cn.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'news' && dt ? dt.newsView() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
+        root.innerHTML = `<div class="mi-shell">${demo ? demo.band() : ''}${topBar(true)}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : S.view === 'calendar' && cl ? cl.nav() : S.view === 'training' && trn ? trn.nav() : S.view === 'checador' && chk ? chk.nav() : S.view === 'tips' && tp ? tp.nav() : S.view === 'frases' && fr ? fr.nav() : S.view === 'mercadito' && mkt ? mkt.nav() : S.view === 'connect' && cn ? cn.nav() : sn && sn.which() ? sn.nav() : navView()}${modalView()}`;
     }
     if (S.view === 'checador' && chk) chk.afterRender(); // Checador: la pantalla de la persona se conecta (o se vuelve a conectar) después de cada pintada
     if (S.view === 'training' && trn && trn.afterRender) trn.afterRender(); // Capacitación: el recuadro donde se dibuja la firma se conecta (y se repinta) después de cada pintada
@@ -1308,6 +1317,7 @@ function render() {
     else if (S.modal && nt && /^nt-/.test(S.modal.type)) nt.focus(); // la de Notas: el nombre de la categoría o el PIN
     else if (S.modal && tp && /^tp-/.test(S.modal.type)) tp.focus(); // la de Consejos: el PIN
     else if (S.modal && fr && /^fr-/.test(S.modal.type)) fr.focus(); // la de Frases: el PIN
+    else if (S.modal && mkt && /^mk-/.test(S.modal.type)) mkt.focus(); // la de Mercadito: el PIN
     else if (S.modal && chk && /^chk-/.test(S.modal.type)) chk.focus(); // la del Checador personal: el PIN
     else if (S.modal && trn && /^tr-/.test(S.modal.type)) trn.focus(); // la de Capacitación: el nombre del plan o el PIN
     else if (S.modal && cl && /^cal-/.test(S.modal.type)) cl.focus(); // la del Calendario: el título del evento o el PIN
@@ -1662,6 +1672,7 @@ root.addEventListener('click', async (event) => {
     if (trn && /^tr-/.test(act)) { await trn.click(act, el); return; }
     if (tp && /^tp-/.test(act)) { await tp.click(act, el); return; }
     if (fr && /^fr-/.test(act)) { await fr.click(act, el); return; }
+    if (mkt && /^(mk|mkt)-/.test(act)) { await mkt.click(act, el); return; }
     if (cn && /^conn-/.test(act)) { await cn.click(act, el); return; }
     if (lrn && /^learn-/.test(act)) { await lrn.click(act, el); return; }
     if (vf && /^vf-/.test(act)) { await vf.click(act, el); return; }
@@ -1769,6 +1780,7 @@ root.addEventListener('submit', (event) => {
     else if (trn && /^mi-tr-/.test(event.target.id)) trn.submit(event.target);
     else if (tp && /^mi-tp-/.test(event.target.id)) tp.submit(event.target);
     else if (fr && /^mi-fr-/.test(event.target.id)) fr.submit(event.target);
+    else if (mkt && /^mi-mk-/.test(event.target.id)) mkt.submit(event.target);
     else if (chk && /^mi-chk-/.test(event.target.id)) chk.submit(event.target);
     else if (vf && /^mi-vf-/.test(event.target.id)) vf.submit(event.target);
     else if (actv && /^mi-act-/.test(event.target.id)) actv.submit(event.target);
@@ -1790,6 +1802,7 @@ root.addEventListener('input', (event) => {
     if (trn && trn.input(event)) return;
     if (tp && tp.input(event)) return;
     if (fr && fr.input(event)) return;
+    if (mkt && mkt.input(event)) return;
     if (chk && chk.input(event)) return;
     if (cn && cn.input(event)) return;
     if (vf && vf.input(event)) return;
@@ -1836,6 +1849,7 @@ root.addEventListener('change', (event) => {
     if (trn && trn.change(event)) return;
     if (tp && tp.change(event)) return;
     if (fr && fr.change(event)) return;
+    if (mkt && mkt.change(event)) return;
     if (lrn && lrn.change(event)) return;
     if (actv && actv.change(event)) return;
     if (lk && lk.change(event)) return;

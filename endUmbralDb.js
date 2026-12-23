@@ -68,8 +68,8 @@ const SERVICES = {
         item: 'saas-db-checador',
         tables: ['chkp_places', 'chkp_jornada', 'chkp_punches', 'chkp_consents', 'chkw_clients', 'chkw_visits', 'chkt_groups', 'chkt_shifts', 'chkt_places', 'chkt_members', 'chkt_invites', 'chkt_punches'],
     },
-    // Mercadito (pieza 1, 2026-12-22): todavía no guarda nada de las personas (las publicaciones llegan en la pieza 2): la pantalla dice que aún no tiene base de datos, como Conecta y GPS. Sus ajustes (mkt_settings) son de SGN, no de una persona.
-    mercadito: { item: 'saas-db-mercadito', tables: [] },
+    // Mercadito (pieza 2, 2026-12-23): las publicaciones de cada persona (mkt_items); sus ajustes (mkt_settings) son de SGN, no de una persona.
+    mercadito: { item: 'saas-db-mercadito', tables: ['mkt_items'] },
 };
 
 // Por encima de este tamaño de base no se mide cada tabla (recorrer las páginas de una base grande bloquea el servidor un rato): solo se cuentan filas.

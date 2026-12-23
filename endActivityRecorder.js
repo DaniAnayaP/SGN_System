@@ -157,6 +157,14 @@ R('POST', /^\/chkw\/leave$/, 'chkw_left', 'chk');
 R('POST', /^\/chkw\/visits\/(\d+)\/share$/, 'chkw_link_off', 'chk', { when: (req) => !!(req.body && req.body.on === false) });
 R('DELETE', /^\/chkw\/visits\/(\d+)$/, 'chkw_visit_removed', 'chk');
 R('DELETE', /^\/chkw\/clients\/(\d+)$/, 'chkw_client_removed', 'chk');
+// ---- Mercadito (cat mkt), pieza 2: sus publicaciones no dejan huella en otra tabla ----
+R('POST', /^\/mkt\/items$/, 'mkt_item_added', 'mkt', { body: { name: 'name' } });
+R('PUT', /^\/mkt\/items\/(\d+)$/, 'mkt_item_edited', 'mkt', { label: { name: ['mkt_item', 1] } });
+R('DELETE', /^\/mkt\/items\/(\d+)$/, 'mkt_item_removed', 'mkt', { label: { name: ['mkt_item', 1] }, pre: true });
+R('POST', /^\/mkt\/items\/(\d+)\/share$/, 'mkt_shared', 'mkt', { label: { name: ['mkt_item', 1] } });
+R('DELETE', /^\/mkt\/items\/(\d+)\/share$/, 'mkt_share_off', 'mkt', { label: { name: ['mkt_item', 1] } });
+R('DELETE', /^\/mkt\/data$/, 'mkt_data_deleted', 'mkt', { purge: prefixOf('mkt_') });
+R('GET', /^\/mkt\/export$/, 'mkt_exported', 'mkt');
 R('DELETE', /^\/chkt\/groups\/(\d+)$/, 'chkt_group_deleted', 'chk', { label: { name: ['chkt_group', 1] }, pre: true });
 R('PUT', /^\/chkt\/groups\/(\d+)\/schedule$/, 'chkt_schedule_saved', 'chk', { label: { group: ['chkt_group', 1] } });
 R('POST', /^\/chkt\/groups\/(\d+)\/places$/, 'chkt_place_added', 'chk', { body: { name: 'name' }, label: { group: ['chkt_group', 1] } });
