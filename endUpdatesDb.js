@@ -876,6 +876,18 @@ const SEEDS = [
         },
     },
     {
+        key: 'umbral-capacitacion-graficos-primero-2026-12-22', authorizedAt: '2026-12-23T00:10:00Z', liveAt: '2026-12-23T00:10:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: en Capacitación, los gráficos van primero y cada plan tiene los suyos', en: 'Umbral: in Training, the charts come first and each plan has its own' },
+        what: {
+            es: 'En Capacitación, lo primero que ves ahora son los gráficos de cómo vas, y siempre están: aunque todavía no tengas planes, el cuadro no desaparece y te invita a armar tu primero (si puedes armarlos). Debajo siguen tus números y tu lista de planes, y «De mi negocio» quedó al final de la pantalla. Además, al abrir un plan ves arriba «Cómo va este plan»: el avance de sus actividades, cuántas están por hacer, en revisión o vencidas (tócalas y ves cuáles son), lo próximo con fecha límite y tu calificación promedio si ya tiene. Si el plan terminó, lo dice con calma.',
+            en: 'In Training you now see the charts of how you are doing first, and they are always there: even with no plans yet, the box stays and invites you to make your first one (if you can make plans). Your numbers and your list of plans follow below, and “From my business” moved to the end of the screen. Also, when you open a plan you see “How this plan is going” on top: the progress of its activities, how many are to do, in review or overdue (tap them and you see which ones), what is next with a due date and your average grade if it has one. If the plan is finished, it says so calmly.',
+        },
+        benefits: {
+            es: ['Lo primero que ves son los gráficos de cómo vas, igual que en los demás servicios.', 'Si aún no tienes planes, el cuadro no desaparece: te invita a armar el primero.', 'Cada plan trae su propio panel: avance, estado de sus actividades y lo que sigue.', 'Tocas una cifra y ves qué actividades de ese plan son, por ejemplo las vencidas.', '«De mi negocio» sigue ahí, al final de la pantalla.'],
+            en: ['The first thing you see is the charts of how you are doing, just like in the other services.', 'If you have no plans yet, the box does not disappear: it invites you to make the first one.', 'Each plan has its own panel: progress, the state of its activities and what is next.', 'You tap a figure and see which activities of that plan they are, for example the overdue ones.', '“From my business” is still there, at the end of the screen.'],
+        },
+    },
+    {
         key: 'umbral-inicio-tarjeta-servicio-2026-12-22', authorizedAt: '2026-12-23T03:15:00Z', liveAt: '2026-12-23T03:15:00Z', scopes: ['app2'],
         title: { es: 'Umbral: la tarjeta de cada servicio en Inicio, más clara y sin huecos', en: 'Umbral: each service card on Home, clearer and with no empty gaps' },
         what: {

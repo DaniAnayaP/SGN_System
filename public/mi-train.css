@@ -117,6 +117,15 @@ button.tr-kt { cursor: pointer; }
 /* un plan: cabecera, secciones y actividades */
 .tr-ph { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem .9rem; align-items: center; }
 .tr-ph-t { display: grid; gap: .4rem; min-width: 0; }
+.tr-ph.tr-ph-nodn { grid-template-columns: minmax(0, 1fr); } /* con «Cómo va este plan» arriba, el anillo chiquito de esta tarjeta ya no va */
+/* «Cómo va este plan» (mi-train-charts.js): más bajito que el de «Para mí», porque la pantalla del plan sigue con su ficha y sus actividades. Cada cifra es un renglón (nombre a la izquierda, número a la derecha) de 3 rem = 48 px: se toca bien. Todo en rem. */
+.trc-pl .sc-ringw { width: 5.8rem; height: 5.8rem; }
+.trc-pl .sc-rc b { font-size: 1.3rem; }
+.trc-pl .sc-big { font-size: 1.6rem; }
+.trc-pl .sc-fc { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .4rem; flex-basis: 7.5rem; min-height: 3rem; padding: .35rem 1.7rem .35rem .7rem; }
+.trc-pl .sc-fc .sc-a { display: none; }
+.trc-pl .sc-n { font-size: 1.2rem; }
+.tr .sc-fc:focus-visible, .tr .sc-dr:focus-visible, .tr .sc-tbl-btn:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; } /* el aro de foco de las cifras, filas y «Ver como tabla» de los gráficos de Capacitación */
 .tr-ph-m { grid-column: 1 / -1; margin: 0; }
 .tr-ph > .mi-btn { grid-column: 1 / -1; justify-self: start; }
 .tr-ph > .tr-okb { grid-column: 1 / -1; }
