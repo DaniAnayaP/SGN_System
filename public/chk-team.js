@@ -286,10 +286,15 @@ function make(H) {
     const call = (method, path, body) => H.api(method, `/chkt${path}`, body);
 
     // ---------------- carga ----------------
-    async function loadGroups() {
-        if (X.loading) return; X.loading = true; X.err = false;
-        try { X.groups = await call('GET', `/groups?lang=${lang()}`); } catch (e) { if (!H.fail(e, true)) X.err = true; }
-        X.loading = false;
+    let loadingGroups = null; // quien pide mientras ya se está pidiendo ESPERA la misma respuesta (p. ej. al abrir un grupo desde «Resumen»)
+    function loadGroups() {
+        if (loadingGroups) return loadingGroups;
+        X.loading = true; X.err = false;
+        loadingGroups = (async () => {
+            try { X.groups = await call('GET', `/groups?lang=${lang()}`); } catch (e) { if (!H.fail(e, true)) X.err = true; }
+            X.loading = false; loadingGroups = null;
+        })();
+        return loadingGroups;
     }
     // el periodo de las horas (y, si se está comparando, el anterior) en la forma que pide /summary
     function summaryQuery() {
@@ -780,7 +785,9 @@ function make(H) {
     function reset() { X.screen = 'home'; X.groups = null; X.gid = 0; X.cfg = null; X.board = null; X.report = null; X.detail = null; X.invite = null; X.msg = null; if (X.mctl) { X.mctl.destroy(); X.mctl = null; } }
     async function enter() { if (!X.groups) { H.render(); await loadGroups(); } H.render(); }
     function goMember(gid) { X.screen = 'member'; X.gid = gid; X.leaveAsk = false; }
-    return { view, tabs, curTab, tabClick, afterRender, click, submit, modal, focus, input, reset, enter, isMember, memberCtl, goHome, goMember, loadGroups, owner, dataCard, cards, purgeLocal, X };
+    // desde «Resumen»: abre un grupo que dirige, en la pestaña pedida
+    async function goOwner(gid, tab) { await click('chk-t-group', { dataset: { id: String(gid), kind: 'owner' } }); if (tab && tab !== X.otab) await click('chk-t-owner-tab', { dataset: { tab } }); }
+    return { view, tabs, curTab, tabClick, afterRender, click, submit, modal, focus, input, reset, enter, isMember, memberCtl, goHome, goMember, goOwner, loadGroups, owner, dataCard, cards, purgeLocal, X };
 }
 const api = { make, TEXTS, ACTS, boardOrder, boardCounts, rankOf, dayTimeline, diffMin, minDiff, periodOf };
 if (typeof module === 'object' && module && module.exports) module.exports = api;

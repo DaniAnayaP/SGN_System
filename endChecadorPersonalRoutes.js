@@ -109,6 +109,14 @@ module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
         return reply(req, res, { jornada: store.saveJornada(personId(req), r.minutes) });
     });
 
+    // ---- la jornada que pone para sus otros registros (Equipo, Empleos, Trabajos) ----
+    app.get('/api/public/mi/chkp/jornadas', ...mid, (req, res) => { noStore(res); res.json({ kinds: store.kindsOf(personId(req)) }); });
+    app.put('/api/public/mi/chkp/jornadas/:kind(team|biz|jobs)', ...midWrite, (req, res) => {
+        const r = store.readJornada(req.body);
+        if (r.error) return bad(req, res, r.error);
+        return reply(req, res, store.saveKind(personId(req), req.params.kind, r.minutes));
+    });
+
     // ---- las opciones de Mi jornada (pasos 2 y 4): todo apagado de fábrica; los avisos de olvido solo funcionan si SGN dejó prendido su interruptor general ----
     const prefsBody = (id) => ({ prefs: store.prefsOf(id), remindersOn: store.remindersOn(), options: store.PREF_OPTIONS, graceMin: store.ENTRY_GRACE_MIN });
     app.get('/api/public/mi/chkp/prefs', ...mid, (req, res) => { noStore(res); res.json(prefsBody(personId(req))); });

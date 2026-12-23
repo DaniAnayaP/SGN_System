@@ -14,7 +14,7 @@
 const TXT = {
     es: {
         chk_title: 'Checador', chk_tile_sub: 'Checa tu entrada y salida y mira tu tiempo extra', um_hook_checador: 'Checa y mira tu tiempo extra', chk_card_h: 'Checador de tu negocio', chk_card_p: 'Tu negocio te deja checar desde aquí: entrada, descanso y salida.', chk_card_open: 'Abrir el Checador',
-        chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Volver a Umbral, el menú inicial', chk_nav_punch: 'Checar', chk_nav_days: 'Mis checadas', chk_nav_stats: 'Análisis', chk_nav_time: 'Tiempo', chk_nav_jor: 'Mi jornada',
+        chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Volver a Umbral, el menú inicial', chk_nav_sum: 'Resumen', chk_nav_punch: 'Checar', chk_nav_days: 'Mis checadas', chk_nav_stats: 'Análisis', chk_nav_time: 'Tiempo', chk_nav_jor: 'Mi jornada',
         chk_which: 'Tu negocio', chk_loading: 'Cargando…', chk_gone: 'Este servicio no está disponible ahora.',
         chk_mode_aria: 'Qué Checador quieres usar', chk_mode_personal: 'Personal', chk_mode_biz: 'Empleos', chk_mode_team: 'Equipo', chk_mode_jobs: 'Trabajos', chk_sub_jobs: 'Varios clientes en un día: tú marcas y cada cliente ve si sigues ahí.', chk_st_working: 'Trabajando', chk_st_break: 'En descanso', chk_st_left: 'Saliste {t}', chk_st_none: 'Sin checar', chk_st_pend: '{n} por ver', chk_st_in: '{n} en turno', chk_st_open: '1 en curso', chk_st_n: '{n} hoy', chk_st_group: 'Mi grupo', chk_sub_personal: 'Tu cuenta personal: solo tú ves esto.', chk_sub_team: 'Grupos de checadas con las personas de tu equipo.',
         chk_inv_h: 'Tu Checador personal', chk_inv_p: 'Checa por tu cuenta, pon tu jornada y mira tu tiempo extra. Empieza con tu mes de prueba.', chk_inv_btn: 'Empezar mi mes de prueba',
@@ -22,7 +22,7 @@ const TXT = {
         chk_dl: 'Descargar mis datos del Checador', chk_del_data: 'Borrar mis datos del Checador', chk_del_data_ask: 'Se borran tu jornada, tus lugares, todas tus checadas personales y tus trabajos (clientes, visitas y enlaces). No se puede deshacer. Escribe tu PIN para confirmar.', chk_pin: 'Tu PIN', chk_cancel: 'Cancelar', chk_del_do: 'Sí, borrar todo',
         chk_dl_done: 'Listo, se descargó tu archivo.', chk_del_done: 'Se borraron tus datos del Checador personal.', chk_e_BAD_CREDENTIALS: 'El PIN no es correcto.', chk_e_PIN: 'Escribe tu PIN de 4 a 6 números.', chk_e_LOCKED: 'Demasiados intentos. Espera un momento.',
         m_chk_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_chk_umbral_e: 'Terminas de checar y regresas a Inicio.',
-        m_chk_tab: 'Cambia de sección del Checador: Checar, Mis checadas, Análisis o Tiempo (en el personal, «Mi jornada»).', m_chk_tab_e: 'Para pasar de checar a ver cuántas horas llevas.',
+        m_chk_tab: 'Cambia de sección del Checador: Resumen (tus números de los 4 registros), Checar y Mis checadas; a veces hay una más (Tiempo, Mi grupo o Clientes).', m_chk_tab_e: 'Para pasar de ver tus horas a checar.',
         m_chk_in: 'Registra tu entrada ahora. Si dejaste la ubicación activa, se guarda dónde estás en ese momento.', m_chk_in_e: 'Llegas, tocas «Entrada» y ves «Entrada registrada».',
         m_chk_out: 'Registra tu salida. La ubicación deja de guardarse. Si todavía te faltan horas del día, primero te pide escribir por qué (en un grupo, esa salida queda «Por autorizar»).', m_chk_out_e: 'Terminas tu turno y tocas «Salida».',
         m_chk_meal: 'Marca que sales a comer. Ese tiempo no cuenta como trabajado; al volver tocas «Regresé de comer».', m_chk_meal_e: 'A las 2 tocas «Comida»; a las 3, «Regresé de comer».',
@@ -63,7 +63,7 @@ const TXT = {
     },
     en: {
         chk_title: 'Time clock', chk_tile_sub: 'Clock in and out and see your overtime', um_hook_checador: 'Clock and see your overtime', chk_card_h: 'Time clock of your business', chk_card_p: 'Your business lets you clock from here: clock-in, break and clock-out.', chk_card_open: 'Open the time clock',
-        chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Back to Umbral, the main menu', chk_nav_punch: 'Clock', chk_nav_days: 'My punches', chk_nav_stats: 'Analysis', chk_nav_time: 'Time', chk_nav_jor: 'My schedule',
+        chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Back to Umbral, the main menu', chk_nav_sum: 'Summary', chk_nav_punch: 'Clock', chk_nav_days: 'My punches', chk_nav_stats: 'Analysis', chk_nav_time: 'Time', chk_nav_jor: 'My schedule',
         chk_which: 'Your business', chk_loading: 'Loading…', chk_gone: 'This service is not available right now.',
         chk_mode_aria: 'Which time clock do you want to use', chk_mode_personal: 'Personal', chk_mode_biz: 'Employers', chk_mode_team: 'Team', chk_mode_jobs: 'Jobs', chk_sub_jobs: 'Several clients in a day: you mark and each client sees whether you are still there.', chk_st_working: 'Working', chk_st_break: 'On break', chk_st_left: 'Left {t}', chk_st_none: 'No punch', chk_st_pend: '{n} to review', chk_st_in: '{n} on shift', chk_st_open: '1 in progress', chk_st_n: '{n} today', chk_st_group: 'My group', chk_sub_team: 'Groups of punches with the people of your team.', chk_sub_personal: 'Your personal account: only you see this.',
         chk_inv_h: 'Your personal time clock', chk_inv_p: 'Clock on your own, set your schedule and see your overtime. Start with your trial month.', chk_inv_btn: 'Start my trial month',
@@ -120,7 +120,8 @@ const NAV_PERSONAL = NAV.map((n) => (n[0] === 'time' ? ['time', 'chk_nav_jor', s
 window.MiChk = function MiChk(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const C = { info: null, linkId: 0, ctl: null, pctl: null, mode: '', loading: false, st: null, stAt: 0, addEmp: false };
+    // top: 'sum' = «Resumen» y 'log' = «Mis checadas» (los cuatro registros juntos, chk-home.js); '' = la pantalla del registro elegido arriba
+    const C = { info: null, linkId: 0, ctl: null, pctl: null, mode: '', top: '', loading: false, st: null, stAt: 0, addEmp: false, jorFrom: '' };
     const person = () => H.person();
     const phoneKey = () => String((person() && person().phone) || '').replace(/\D/g, '');
     // lo del negocio (la liga) y lo personal (el resumen que /me trae: solo conteos y si está abierto para ella)
@@ -148,6 +149,28 @@ window.MiChk = function MiChk(H) {
     const curMode = () => { const m = modes(); return m.includes(C.mode) ? C.mode : (m[0] || ''); };
     const ctlOf = () => (curMode() === 'personal' ? C.pctl : curMode() === 'team' ? (team ? team.memberCtl() : null) : curMode() === 'jobs' ? null : C.ctl);
     const inJobs = () => curMode() === 'jobs';
+    const home = window.ChkHome && typeof window.ChkHome.make === 'function' ? window.ChkHome.make(H, { modes: () => modes(), persAccess: () => persAccess(), links: () => (C.info && C.info.links) || [], top: () => C.top, open: (type, tab, ref) => openType(type, tab, ref) }) : null;
+    const jor = window.ChkJor && typeof window.ChkJor.make === 'function' ? window.ChkJor.make(H, { modes: () => modes(), persAccess: () => persAccess(), links: () => (C.info && C.info.links) || [], personalAdapter: () => ({ ...personalAdapter(), noOpenPing: true }), openTeam: () => openType('team', 'punch', '') }) : null;
+    const jorVisible = () => !!(jor && persAccess() && modes().length);
+    // «Mi jornada» vive en Mi perfil (Daniel, 2026-12-23); al volver se regresa a donde estaba
+    function openJor(type) { if (!jorVisible()) return; C.jorFrom = S.view === 'checador' ? S.tab : ''; jor.enter(type); S.modal = null; H.openMe('me-pf-jor'); }
+    // de «Resumen» o «Mis checadas» a la pantalla de un registro: 'punch' (checar) · 'days' (su lista) · 'stats' (su análisis)
+    async function openType(type, tab, ref) {
+        S.view = 'checador'; S.modal = null; C.top = ''; C.mode = type; C.stAt = 0;
+        if (type === 'jobs') { H.render(); if (jobs) await jobs.tabClick(tab === 'days' ? 'visits' : tab === 'stats' ? 'stats' : 'today'); return; }
+        if (type === 'team') {
+            if (!team) return;
+            await team.enter();
+            const g = team.X.groups || {}; const id = Number(ref) || 0;
+            if ((g.member || []).some((x) => x.id === id)) team.goMember(id); else if ((g.owned || []).some((x) => x.id === id)) { await team.goOwner(id, tab === 'punch' ? 'today' : 'hours'); return; } else team.goHome();
+            H.render();
+            const ctl = team.isMember() ? team.memberCtl() : null; if (ctl) { await ctl.go(tab); H.render(); }
+            return;
+        }
+        if (type === 'biz' && ref && C.info && C.info.links.some((l) => String(l.id) === String(ref))) { const id = C.info.links.find((l) => String(l.id) === String(ref)).id; if (id !== C.linkId) { C.linkId = id; if (C.ctl) C.ctl.destroy(); C.ctl = null; } }
+        H.render();
+        const ctl = ctlOf(); if (ctl) { await ctl.go(tab); H.render(); }
+    }
 
     // ---- el selector con su estado: «Personal · Equipo · Empleos · Trabajos» y abajo de cada uno cómo va (se pide aparte; solo cambia esas letras) ----
     const MODE_KEY = { personal: 'chk_mode_personal', team: 'chk_mode_team', biz: 'chk_mode_biz', jobs: 'chk_mode_jobs' };
@@ -196,11 +219,11 @@ window.MiChk = function MiChk(H) {
             if ((S.tab === 'home' || S.tab === 'services') && !S.view && !S.modal) H.render(); else if (S.view === 'checador' && !visible()) H.render();
         });
     }
-    function openEmp() { C.addEmp = true; C.mode = 'biz'; S.view = 'checador'; S.modal = null; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
+    function openEmp() { C.addEmp = true; C.top = ''; C.mode = 'biz'; S.view = 'checador'; S.modal = null; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
     // se agregó o se quitó un empleo: se vuelve a preguntar y se pinta el que toque
-    async function added(id) { await load(); C.linkId = id; C.mode = 'biz'; C.addEmp = true; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
-    async function removed() { await load(); C.linkId = C.info && C.info.links.length ? C.info.links[0].id : 0; C.mode = 'biz'; C.addEmp = true; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
-    function reset() { if (C.ctl) C.ctl.destroy(); if (C.pctl) C.pctl.destroy(); if (team) team.reset(); if (jobs) jobs.reset(); C.ctl = null; C.pctl = null; C.info = null; C.linkId = 0; C.mode = ''; C.st = null; C.stAt = 0; C.addEmp = false; }
+    async function added(id) { await load(); C.linkId = id; C.top = ''; C.mode = 'biz'; C.addEmp = true; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
+    async function removed() { await load(); C.linkId = C.info && C.info.links.length ? C.info.links[0].id : 0; C.top = ''; C.mode = 'biz'; C.addEmp = true; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
+    function reset() { if (C.ctl) C.ctl.destroy(); if (C.pctl) C.pctl.destroy(); if (team) team.reset(); if (jobs) jobs.reset(); if (home) home.reset(); if (jor) jor.reset(); C.top = ''; C.ctl = null; C.pctl = null; C.info = null; C.linkId = 0; C.mode = ''; C.st = null; C.stAt = 0; C.addEmp = false; }
     function purgeLocal() { if (team) team.reset(); try { Object.keys(localStorage).filter((k) => k.startsWith('chk.')).forEach((k) => localStorage.removeItem(k)); } catch { /* sin acceso */ } reset(); }
 
     // La tarjeta del negocio en Servicios: con el servicio abierto y una liga, y solo si la persona NO tiene el Checador personal a la vista (si lo tiene, su tarjeta «Checador» de la lista abre el selector con las dos)
@@ -216,15 +239,17 @@ window.MiChk = function MiChk(H) {
         if (C.info && C.info.links && C.info.links.length && (!C.linkId || !C.info.links.some((l) => l.id === C.linkId))) C.linkId = C.info.links[0].id;
         if (C.ctl) C.ctl.destroy(); C.ctl = null; // el del negocio se vuelve a armar con la liga de ahora
         if (!modes().includes(C.mode)) C.mode = persAccess() ? 'personal' : bizShown() ? 'biz' : 'team';
+        C.top = home && navigator.onLine !== false ? 'sum' : ''; if (home) home.stale();
         H.render();
     }
     // Desde una tarjeta «Checador de {grupo}» o al unirse: abre el Checador directo en «Mi equipo»
-    function openTeam() { if (!teamOn()) return; S.view = 'checador'; S.modal = null; C.mode = 'team'; H.render(); }
+    function openTeam() { if (!teamOn()) return; S.view = 'checador'; S.modal = null; C.mode = 'team'; C.top = ''; H.render(); }
     function leave() { S.view = ''; S.modal = null; if (team) team.reset(); if (jobs) jobs.reset(); C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; if (C.pctl) C.pctl.destroy(); C.pctl = null; H.goUmbral(); }
 
     function view() {
         const mode = curMode(); const m = modes();
         if (!visible() && !m.length) return `<main class="mi-main chk-main"><p class="mi-muted" role="status">${esc(T('chk_gone'))}</p></main>`;
+        if (C.top && home) return `<main class="mi-main chk-main"><h1 class="mi-sr">${esc(T('chk_title'))}</h1>${C.top === 'log' ? home.logView() : home.sumView()}</main>`;
         const sel = selector(m, mode);
         const invite = () => `<section class="mi-card"><h2>${esc(T('chk_inv_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('chk_inv_p'))}</p><button type="button" class="mi-btn" data-act="um-try" data-svc="checador">${esc(T('chk_inv_btn'))}</button></section>`;
         if (mode === 'jobs') return `<main class="mi-main chk-main"><h1 class="mi-sr">${esc(T('chk_title'))}</h1>${sel}${persAccess() && jobs.curTab() !== 'today' ? '' : `<p class="mi-muted" style="margin:0 0 .5rem">${esc(T('chk_sub_jobs'))}</p>`}${persAccess() ? jobs.view() : invite()}</main>`;
@@ -240,15 +265,22 @@ window.MiChk = function MiChk(H) {
         const chips = links.length > 1 ? `<div class="chk-links" role="group" aria-label="${esc(T('chk_which'))}">${links.map((x) => `<button type="button" class="mi-btn ${x.id === l.id ? '' : 'ghost '}small" data-act="chk-link" data-id="${esc(x.id)}">${esc(x.business)}</button>`).join('')}</div>` : '';
         return `<main class="mi-main chk-main"><h1 class="mi-sr">${esc(T('chk_title'))}</h1>${sel}<p class="mi-muted" style="margin:0 0 .5rem">${esc(l.business)}</p>${chips}<div id="chk-host"></div>${emp ? emp.actions(l, bizOn() && links.length < (C.info.max || 5)) : ''}</main>`;
     }
+    // qué botón de abajo va marcado: «Resumen» (y el análisis de un registro), «Checar» o «Mis checadas» (y la lista de un registro)
+    function curItem() {
+        if (C.top) return C.top === 'log' ? 'log' : 'sum';
+        const ctl = ctlOf(); const tab = inJobs() ? jobs.curTab() : curMode() === 'team' && team ? team.curTab() : ctl ? ctl.tab() : 'punch';
+        if (team && curMode() === 'team' && team.X.screen === 'owner') return tab;
+        return tab === 'days' || tab === 'visits' ? 'log' : tab === 'stats' ? 'sum' : tab === 'today' || tab === 'home' ? 'punch' : tab;
+    }
     // la barra de abajo sigue a la sección que se ve (también cuando la pantalla cambia sola de sección, p. ej. «Poner mi jornada»)
     function syncNav() {
-        const ctl = ctlOf(); const cur = inJobs() ? jobs.curTab() : curMode() === 'team' && team ? team.curTab() : ctl ? ctl.tab() : 'punch';
+        const cur = curItem();
         document.querySelectorAll('.chk-nav [data-tab]').forEach((b) => { if (b.dataset.tab === cur) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     }
     function personalAdapter() {
         const P = window.ChkPersonal;
         return {
-            lang: () => H.lang(), scope: `${phoneKey()}.personal`, ownNav: false, helpActs: true, tiles: true, toast: (m) => H.toast(m), texts: P.TEXTS, tabs: P.TABS, rangeOf: P.rangeOf, ext: P.make({ scope: `${phoneKey()}.personal` }), afterDraw: () => syncNav(),
+            lang: () => H.lang(), scope: `${phoneKey()}.personal`, ownNav: false, helpActs: true, tiles: true, toast: (m) => H.toast(m), texts: P.TEXTS, tabs: P.TABS, rangeOf: P.rangeOf, ext: P.make({ openJornada: () => openJor('personal'), scope: `${phoneKey()}.personal` }), afterDraw: () => syncNav(),
             queueOnAuth: true, // SESIÓN ÚNICA: una checada con la sesión ya cerrada se guarda en este celular y se manda al volver a entrar (ver ChkMine.js)
             api: async (method, sub, body) => {
                 try { const json = await H.api(method, `/chkp${sub}`, body); return { status: 200, json }; } catch (e) {
@@ -259,6 +291,7 @@ window.MiChk = function MiChk(H) {
         };
     }
     function afterRender() {
+        if (C.top && home) { home.afterRender(); return; }
         if (Date.now() - C.stAt > 20000) loadBar();
         if (inJobs()) { if (persAccess()) jobs.afterRender(); return; }
         if (curMode() === 'team') { if (team) team.afterRender(); return; }
@@ -280,10 +313,28 @@ window.MiChk = function MiChk(H) {
         } else C.ctl.attach(host);
     }
     function nav() {
-        const ctl = ctlOf(); const isTeam = curMode() === 'team' && !!team; const cur = inJobs() ? jobs.curTab() : isTeam ? team.curTab() : ctl ? ctl.tab() : 'punch';
-        const noJob = curMode() === 'biz' && !link(); // sin ningún empleo todavía no hay pestañas que abrir
-        const tabs = (noJob ? [] : inJobs() ? jobs.tabs() : isTeam ? team.tabs() : curMode() === 'personal' ? NAV_PERSONAL : NAV).map(([id, key, icon]) => `<button type="button" class="mi-tab" data-act="chk-tab" data-tab="${id}"${cur === id ? ' aria-current="page"' : ''}><span class="mi-ti">${icon}</span><span>${esc(T(key))}</span></button>`).join('');
-        return `<nav class="mi-nav chk-nav" aria-label="${esc(T('chk_title'))}"><div class="mi-nav-in n5"><button type="button" class="mi-tab mi-umb chk-umbral" data-act="chk-umbral" aria-label="${esc(T('chk_nav_umbral_aria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('chk_nav_umbral'))}</span></button>${tabs}</div></nav>`;
+        const mode = curMode(); const isTeam = mode === 'team' && !!team; const cur = curItem();
+        let items;
+        if (isTeam && !C.top && team.X.screen === 'owner') items = team.tabs(); // quien dirige el grupo conserva las suyas
+        else {
+            items = [...(home ? [['sum', 'chk_nav_sum', NAV[2][2]]] : []), ['punch', 'chk_nav_punch', NAV[0][2]], ...(home ? [['log', 'chk_nav_days', NAV[1][2]]] : [])];
+            // y la propia del registro que se está viendo: Clientes (Trabajos), Tiempo (Empleos) o Mi grupo (Equipo)
+            const extra = C.top ? null : mode === 'jobs' ? jobs.tabs().find((t) => t[0] === 'clients') : isTeam && team.X.screen === 'member' ? team.tabs().find((t) => t[0] === 'time') : mode === 'biz' && link() ? NAV[3] : null;
+            if (extra) items.push(extra);
+        }
+        const tabs = items.map(([id, key, icon]) => `<button type="button" class="mi-tab" data-act="chk-tab" data-tab="${id}"${cur === id ? ' aria-current="page"' : ''}><span class="mi-ti">${icon}</span><span>${esc(T(key))}</span></button>`).join('');
+        return `<nav class="mi-nav chk-nav" aria-label="${esc(T('chk_title'))}"><div class="mi-nav-in n${items.length + 1}"><button type="button" class="mi-tab mi-umb chk-umbral" data-act="chk-umbral" aria-label="${esc(T('chk_nav_umbral_aria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('chk_nav_umbral'))}</span></button>${tabs}</div></nav>`;
+    }
+    async function tabTo(tab) {
+        if (tab === 'sum' || tab === 'log') { C.top = tab; if (home) home.stale(); H.render(); window.scrollTo(0, 0); return; }
+        const wasTop = !!C.top; C.top = '';
+        if (wasTop) H.render();
+        if (inJobs()) { await jobs.tabClick(tab === 'punch' ? 'today' : tab); return; }
+        if (curMode() === 'team' && team) {
+            if (team.X.screen === 'home') { H.render(); return; }
+            await team.tabClick(tab); return;
+        }
+        const ctl = ctlOf(); if (ctl) { await ctl.go(tab); H.render(); } else H.render();
     }
 
     // ---- «Mis datos del Checador personal»: solo si hay algo guardado (aunque el servicio esté cerrado); descargar y borrar siempre se pueden ----
@@ -295,6 +346,7 @@ window.MiChk = function MiChk(H) {
     const err = (e) => { const k = `chk_e_${(e && e.code) || 'ERROR'}`; return T(k) !== k ? T(k) : H.errText(e); };
     function modal(m) {
         if (m.type === 'chk-join' || m.type === 'chk-t-data') return team ? team.modal(m) : '';
+        if (m.type === 'chk-h-where') return home ? home.modal(m) : '';
         if (/^chk-w-/.test(m.type)) return jobs ? jobs.modal(m) : '';
         if (/^chk-e-/.test(m.type)) return emp ? emp.modal(m) : '';
         if (m.type !== 'chk-data') return '';
@@ -324,7 +376,7 @@ window.MiChk = function MiChk(H) {
             H.render(); H.reloadMe();
         } catch (e) { if (H.fail(e, true)) return; errEl.textContent = err(e); errEl.hidden = false; }
     }
-    function submit(form) { if (emp && /^mi-chk-e-/.test(form.id)) { emp.submit(form); return; } if (jobs && /^mi-chk-w-/.test(form.id)) { jobs.submit(form); return; } if (team && /^mi-chk-t-/.test(form.id)) { team.submit(form); return; } if (form.id === 'mi-chk-data-form') submitData(); }
+    function submit(form) { if (jor && form.id === 'mi-chk-j-form') { jor.submit(form); return; } if (emp && /^mi-chk-e-/.test(form.id)) { emp.submit(form); return; } if (jobs && /^mi-chk-w-/.test(form.id)) { jobs.submit(form); return; } if (team && /^mi-chk-t-/.test(form.id)) { team.submit(form); return; } if (form.id === 'mi-chk-data-form') submitData(); }
     function input(event) {
         const t = event.target; if (!t || !t.id) return false;
         if (team && team.input(event)) return true;
@@ -340,12 +392,17 @@ window.MiChk = function MiChk(H) {
         if (act === 'chk-open') { if (!C.info) await load(); open(); return; }
         if (act === 'chk-umbral') { leave(); return; }
         if (act === 'chk-mode') { const mode = el.dataset.mode; if (mode !== curMode()) { C.mode = mode; H.render(); } return; }
-        if (act === 'chk-tab') { if (inJobs()) { await jobs.tabClick(el.dataset.tab); return; } if (curMode() === 'team' && team) { await team.tabClick(el.dataset.tab); return; } const ctl = ctlOf(); if (ctl) { await ctl.go(el.dataset.tab); H.render(); } return; }
+        if (act === 'chk-tab') { await tabTo(el.dataset.tab); return; }
+        if (/^chk-h-/.test(act) && home) { await home.click(act, el); return; }
+        if (act === 'chk-j-open') { openJor(el.dataset.v); return; }
+        if (act === 'chk-j-back') { if (jor) jor.drop(); if (C.jorFrom) { S.view = 'checador'; S.tab = C.jorFrom; C.jorFrom = ''; if (home) home.stale(); H.render(); window.scrollTo(0, 0); } else H.openMe('me-profile'); return; }
+        if (/^chk-j-/.test(act) && jor) { await jor.click(act, el); return; }
         if (act === 'chk-link') { const id = el.dataset.id; if (String(C.linkId) !== String(id)) { C.linkId = id; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); } return; }
         if (act === 'chk-download') { download(); return; }
         if (act === 'chk-data-ask') { S.modal = { type: 'chk-data' }; H.render(); }
         // los demás chk-* (chk-in, chk-out, chk-break, chk-p-…) los atiende ChkMine por dentro; aquí solo existen para que el Modo ayuda los explique
     }
-    return { visible, owns, logo, view, nav, click, afterMe, afterRender, reset, purgeLocal, receiveCard, open, leave, modal, focus, submit, input, dataCard, icon: ICON, pendingCount: () => 0 };
+    const jorView = () => (jor ? jor.view() : ''); const jorAfter = () => { if (jor) jor.afterRender(); };
+    return { visible, owns, logo, view, nav, click, jorVisible, openJor, jorView, jorAfter, afterMe, afterRender, reset, purgeLocal, receiveCard, open, leave, modal, focus, submit, input, dataCard, icon: ICON, pendingCount: () => 0 };
 };
 })();

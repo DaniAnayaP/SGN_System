@@ -390,7 +390,7 @@ const trn = typeof window.MiTrain === 'function'
     : null;
 // Checador (Daniel, 2026-12-22): el servicio del NEGOCIO de la persona (checar entrada, descanso y salida). mi-chk.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin el servicio. Solo sale con el servicio abierto y una liga «De mi negocio».
 const chk = typeof window.MiChk === 'function'
-    ? window.MiChk({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), goUmbral: () => gotoTab('home'), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiChk({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), goUmbral: () => gotoTab('home'), openMe: (view) => openMe(view), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 const cl = typeof window.MiCal === 'function'
     ? window.MiCal({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), goUmbral: () => gotoTab('home'), home: () => home, openNotes: () => { if (nt && nt.visible()) nt.open(); }, act: () => actv, addTexts: (code, texts) => Object.assign(D[code], texts) })
@@ -432,7 +432,7 @@ const look = typeof window.MiLook === 'function'
 // Mi perfil (Perfil único, Daniel 2026-12-20): la lista de partes (foto y nombre, Sobre mí, perfil de inversionista, razones sociales, celular), «Sobre mí» y sus datos; mi-profile.js tampoco hace nada por su cuenta (sin él «Editar perfil» queda como siempre). Inversiones y Facturas mandan aquí lo que antes llenaban por su lado.
 const pf = typeof window.MiProfile === 'function'
     ? window.MiProfile({ S, T, esc, api, rawGet, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), person: () => person(),
-        mods: () => ({ opp, inv, rec: actv && actv.rec ? actv : null, prio: prr }), openMe: (view) => openMe(view), meScreen: (body, act) => meScreen(body, act), basicView: () => profileView(), goOpp: () => gotoTab('opp'), openInv: () => { if (inv) inv.open(); }, goTips: () => { S.tab = 'home'; if (tp) tp.open(); } })
+        mods: () => ({ opp, inv, rec: actv && actv.rec ? actv : null, prio: prr, chk: chk && chk.jorVisible() ? chk : null }), openMe: (view) => openMe(view), meScreen: (body, act) => meScreen(body, act), basicView: () => profileView(), goOpp: () => gotoTab('opp'), openInv: () => { if (inv) inv.open(); }, goTips: () => { S.tab = 'home'; if (tp) tp.open(); } })
     : null;
 if (pf) { if (opp) opp.attachProfile(pf); if (inv) inv.attachProfile(pf); }
 // Actividad (la 3.ª pestaña de la barra de abajo; la constante se llama «actv» porque el manejador de clics ya usa «act» para el data-act): mi-act.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale (nunca una pantalla vacía). Devuelve { visible, view, enter, badge, click, submit, input, change, afterMe, reset }.
@@ -1026,6 +1026,7 @@ if (pf) {
 }
 ME_SCREENS['me-updates'] = ['upd_title', () => (upd ? upd.view() : '')]; // Cuenta › Actualizaciones (mi-upd.js)
 ME_SCREENS['me-pf-prio'] = ['pf_prio', () => (prr ? prr.view() : '')]; // Cuenta › Mi perfil › Qué es urgente para mí (mi-prirules.js)
+ME_SCREENS['me-pf-jor'] = ['pf_jor', () => (chk ? meScreen(chk.jorView(), 'chk-j-back') : '')]; // Cuenta › Mi perfil › Mi jornada (una por cada tipo de registro del Checador, chk-jor.js)
 ME_SCREENS['me-pf-rec'] = ['pf_rec', () => (actv && actv.rec ? actv.recView() : '')]; // Cuenta › Mi perfil › Actividad recurrente (mi-actrec.js, armado por mi-act.js)
 const meBack = (act) => `<div class="mi-backbar" style="padding:0 0 .1rem"><button type="button" class="mi-btn ghost small" data-act="${act || 'me-back'}">‹ ${esc(T('back'))}</button></div>`;
 const meScreen = (body, act) => `<main class="mi-main">${meBack(act)}${body}</main>`;
@@ -1306,6 +1307,7 @@ function render() {
         const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'notes' ? nt.view() : S.view === 'calendar' ? cl.view() : S.view === 'training' ? trn.view() : S.view === 'checador' ? chk.view() : S.view === 'tips' ? tp.view() : S.view === 'frases' ? fr.view() : S.view === 'mercadito' ? mkt.view() : S.view === 'connect' ? cn.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'news' && dt ? dt.newsView() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
         root.innerHTML = `<div class="mi-shell">${demo ? demo.band() : ''}${topBar(true)}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : S.view === 'calendar' && cl ? cl.nav() : S.view === 'training' && trn ? trn.nav() : S.view === 'checador' && chk ? chk.nav() : S.view === 'tips' && tp ? tp.nav() : S.view === 'frases' && fr ? fr.nav() : S.view === 'mercadito' && mkt ? mkt.nav() : S.view === 'connect' && cn ? cn.nav() : sn && sn.which() ? sn.nav() : navView()}${modalView()}`;
     }
+    if (S.view === 'me-pf-jor' && S.tab === 'me' && chk) chk.jorAfter();
     if (S.view === 'checador' && chk) chk.afterRender(); // Checador: la pantalla de la persona se conecta (o se vuelve a conectar) después de cada pintada
     if (S.view === 'training' && trn && trn.afterRender) trn.afterRender(); // Capacitación: el recuadro donde se dibuja la firma se conecta (y se repinta) después de cada pintada
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }

@@ -1,0 +1,127 @@
+/* Checador de Umbral · «Resumen», «Mis checadas» y «Mi jornada» (chk-home.js y chk-jor.js). Un color fijo por registro (Personal azul, Equipo naranja, Empleos verde-agua, Trabajos amarillo), validados para daltonismo;
+   el nombre y las horas van siempre escritos. Claro y oscuro. */
+.chkh, .mi-modal.chkh { --t-personal: #257de0; --t-team: #f47230; --t-biz: #00b894; --t-jobs: #f2a600; --t-line: var(--mi-line, #e1e5ea); --t-soft: var(--mi-soft, #eef1f4); }
+:root[data-theme="dark"] .chkh, :root[data-theme="dark"] .mi-modal.chkh { --t-personal: #338ced; --t-team: #e76624; --t-biz: #00a888; --t-jobs: #d28e05; }
+.chkh { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
+.chkh .mi-card { margin: 0; display: flex; flex-direction: column; gap: .55rem; }
+.chkh h3, .chkh h4 { margin: 0; }
+.chkh h4 { font-size: .85rem; color: var(--mi-muted); font-weight: 700; margin-top: .25rem; }
+.chkh .b-personal { background: var(--t-personal); } .chkh .b-team { background: var(--t-team); } .chkh .b-biz { background: var(--t-biz); } .chkh .b-jobs { background: var(--t-jobs); }
+.chkh .f-personal { fill: var(--t-personal); } .chkh .f-team { fill: var(--t-team); } .chkh .f-biz { fill: var(--t-biz); } .chkh .f-jobs { fill: var(--t-jobs); }
+.chkh-dot { display: inline-block; width: .65rem; height: .65rem; border-radius: 3px; flex: 0 0 auto; }
+
+/* periodo */
+.chkh-per { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.chkh-seg { display: inline-flex; background: var(--t-soft); border-radius: 999px; padding: .2rem; }
+.chkh-seg button { border: 0; background: none; font: inherit; font-weight: 700; color: var(--mi-muted); border-radius: 999px; min-height: 2.5rem; padding: 0 1rem; cursor: pointer; }
+.chkh-seg button[aria-pressed="true"] { background: var(--mi-card, #fff); color: var(--mi-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+.chkh-nav { display: inline-flex; align-items: center; gap: .3rem; margin-left: auto; }
+.chkh-nav b { font-size: .88rem; text-align: center; min-width: 7rem; }
+.chkh-nav button { width: 2.5rem; height: 2.5rem; border-radius: 999px; border: 1px solid var(--t-line); background: var(--mi-card, #fff); color: var(--mi-text); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.chkh-nav button[disabled] { opacity: .35; cursor: default; }
+
+/* la tarjeta general */
+.chkh-eye { font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mi-muted); }
+.chkh-big { font-size: 2rem; font-weight: 800; line-height: 1.05; }
+.chk svg.chkh-svg { width: 100%; height: auto; display: block; } /* la gráfica no es un ícono (Chk.css achica los svg) */
+.chkh-svg .gr { stroke: var(--t-line); stroke-width: 1; } .chkh-svg .ax { stroke: var(--mi-muted); stroke-width: 1; }
+.chkh-svg .tx { fill: var(--mi-muted); font-size: 11px; font-weight: 600; } .chkh-svg .tx.r { text-anchor: end; } .chkh-svg .tx.c { text-anchor: middle; } .chkh-svg .tx.b { fill: var(--mi-text); font-weight: 800; }
+.chkh-svg .ex { stroke: var(--mi-muted); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1 4; opacity: .7; }
+.chkh-svg .mk { stroke: var(--mi-text); stroke-width: 1.6; stroke-dasharray: 3 2; }
+.chkh-svg .smp { fill: none; stroke: var(--mi-muted); stroke-width: 1.2; stroke-dasharray: 3 3; opacity: .65; }
+.chkh-sample p { margin: .1rem 0 0; font-size: .8rem; color: var(--mi-muted); text-align: center; }
+.chkh-leg { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .8rem; }
+.chkh-leg li { display: flex; align-items: center; gap: .4rem; font-size: .85rem; min-width: 0; }
+.chkh-leg li span { color: var(--mi-muted); } .chkh-leg li b { margin-left: auto; white-space: nowrap; }
+.chkh-tblbtn { align-self: flex-start; background: none; border: 0; padding: .3rem 0; font: inherit; font-size: .82rem; font-weight: 700; color: var(--mi-muted); text-decoration: underline; cursor: pointer; }
+.chkh-tblw { overflow-x: auto; }
+.chkh-tbl { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.chkh-tbl th, .chkh-tbl td { padding: .35rem .3rem; border-bottom: 1px solid var(--t-line); text-align: right; }
+.chkh-tbl th:first-child { text-align: left; }
+
+/* cifras */
+.chkh-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.chkh-k { background: var(--mi-card, #fff); border: 1px solid var(--t-line); border-radius: 14px; padding: .6rem .75rem; min-width: 0; }
+.chkh-k b { display: block; font-size: 1.3rem; line-height: 1.15; }
+.chkh-k span { font-size: .78rem; color: var(--mi-muted); }
+.chkh-k.warn b::after { content: ' !'; color: #c0392b; }
+
+/* tarjeta de cada registro */
+.chkh-type header, .chkh-bh { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+.chkh-type header h3 { font-size: 1.05rem; } .chkh-type header b { margin-left: auto; font-size: 1.15rem; white-space: nowrap; }
+.chkh-ic { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 10px; background: var(--t-soft); border-bottom: 3px solid transparent; flex: 0 0 auto; }
+.chkh-ic svg { width: 1.15rem; height: 1.15rem; }
+.chkh-ic.t-personal { border-bottom-color: var(--t-personal); } .chkh-ic.t-team { border-bottom-color: var(--t-team); } .chkh-ic.t-biz { border-bottom-color: var(--t-biz); } .chkh-ic.t-jobs { border-bottom-color: var(--t-jobs); }
+.chkh-sub { margin: 0; font-size: .85rem; color: var(--mi-muted); }
+.chkh-sub b { color: var(--mi-text); }
+.chkh-tr { display: block; height: .45rem; border-radius: 999px; background: var(--t-soft); overflow: hidden; }
+.chkh-tr.big { height: .6rem; }
+.chkh-tr i { display: block; height: 100%; border-radius: 999px; }
+.chkh-chips, .chkh-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.chkh-acts .mi-btn { flex: 1 1 8rem; width: auto; margin: 0; }
+.chkh-hb { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.chkh-hb li > div { display: flex; justify-content: space-between; gap: .6rem; font-size: .85rem; }
+.chkh-hb li > div span { min-width: 0; overflow-wrap: anywhere; }
+.chkh-hb li > div b { white-space: nowrap; }
+.chkh-st { display: flex; gap: 2px; height: .8rem; border-radius: 999px; overflow: hidden; }
+.chkh .s-in { background: #1e8e4e; } .chkh .s-break { background: #2f6fd0; } .chkh .s-out { background: #7d858e; } .chkh .s-none { background: repeating-linear-gradient(45deg, #c0392b 0 3px, #f3c9c4 3px 6px); }
+.chkh-stl { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem .8rem; font-size: .83rem; }
+.chkh-stl li { display: flex; align-items: center; gap: .3rem; }
+
+/* Mis checadas: filtro, semana, mes */
+.chkh-filter { display: flex; flex-wrap: wrap; gap: .35rem; }
+.chkh-filter button { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.4rem; padding: 0 .75rem; border-radius: 999px; border: 1px solid var(--t-line); background: var(--mi-card, #fff); color: var(--mi-text); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.chkh-filter button[aria-pressed="true"] { border-color: var(--mi-text); box-shadow: inset 0 0 0 1px var(--mi-text); }
+.chkh-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
+.chkh-d { display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .4rem 0; border-radius: 14px; border: 1px solid var(--t-line); background: var(--mi-card, #fff); color: var(--mi-text); font: inherit; cursor: pointer; min-width: 0; }
+.chkh-d span { font-size: .72rem; color: var(--mi-muted); } .chkh-d b { font-size: 1rem; } .chkh-d small { font-size: .68rem; color: var(--mi-muted); white-space: nowrap; }
+.chkh-d .chkh-col { display: flex; flex-direction: column-reverse; gap: 2px; width: .6rem; height: 3rem; border-radius: 4px; background: var(--t-soft); overflow: hidden; }
+.chkh-d .chkh-col i { display: block; width: 100%; flex: 0 0 auto; }
+.chkh-d.today b, .chkh-c.today b { text-decoration: underline; text-underline-offset: 3px; }
+.chkh-d[aria-pressed="true"], .chkh-c[aria-pressed="true"] { border-color: var(--mi-text); box-shadow: inset 0 0 0 1px var(--mi-text); }
+.chkh-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
+.chkh-month > span { text-align: center; font-size: .72rem; color: var(--mi-muted); font-weight: 700; }
+.chkh-c { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; min-height: 2.9rem; border-radius: 10px; border: 1px solid var(--t-line); background: var(--mi-card, #fff); color: var(--mi-text); font: inherit; padding: .2rem 0; cursor: pointer; min-width: 0; }
+.chkh-c b { font-size: .85rem; }
+.chkh-c span { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: .5rem; }
+.chkh-c span .chkh-dot { width: .45rem; height: .45rem; }
+.chkh-c.h1 { background: color-mix(in srgb, var(--mi-text) 6%, var(--mi-card, #fff)); } .chkh-c.h2 { background: color-mix(in srgb, var(--mi-text) 11%, var(--mi-card, #fff)); }
+.chkh-c.h3 { background: color-mix(in srgb, var(--mi-text) 16%, var(--mi-card, #fff)); } .chkh-c.h4 { background: color-mix(in srgb, var(--mi-text) 22%, var(--mi-card, #fff)); }
+.chkh-c.abs { border-color: #c0392b; border-style: dashed; }
+
+/* línea del día y bloques */
+.chkh-line { display: grid; gap: .3rem; }
+.chkh-lane { display: flex; align-items: center; gap: .45rem; }
+.chkh-lane > div { position: relative; flex: 1; height: .9rem; border-radius: 6px; background: var(--t-soft); min-width: 0; }
+.chkh-lane > div i { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.chkh-lane > div i.live { animation: chkh-live 1.6s ease-in-out infinite; }
+@keyframes chkh-live { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .chkh-lane > div i.live { animation: none; } }
+.chkh-ticks { position: relative; height: 1rem; margin-left: 1.1rem; font-size: .7rem; color: var(--mi-muted); }
+.chkh-ticks span { position: absolute; transform: translateX(-50%); }
+.chkh-ticks span:first-child { transform: none; } .chkh-ticks span:last-child { transform: translateX(-100%); }
+.chkh-blocks { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+.chkh-b { border-top: 1px solid var(--t-line); padding-top: .65rem; display: grid; gap: .4rem; }
+.chkh-bh b { min-width: 0; overflow-wrap: anywhere; } .chkh-bh > span:last-child { margin-left: auto; white-space: nowrap; font-weight: 700; }
+.chkh-pl { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; font-size: .88rem; }
+.chkh-pl li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+.chkh-pl li b { min-width: 4.8rem; }
+.chkh-pl li a { margin-left: auto; font-weight: 700; color: inherit; }
+
+/* mapa de «Dónde estuve» dentro de la ventana */
+.mi-modal.chk.chkh-map { display: flex; flex-direction: column; gap: .6rem; max-width: 32rem; max-height: 88vh; overflow: auto; margin: 0; padding: 1.1rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); } /* .chk le quita el relleno a la hoja */
+
+/* Mi jornada (en Mi perfil) */
+.chkj-types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; background: var(--t-soft); border-radius: 16px; padding: .25rem; }
+.chkj-types button { display: flex; flex-direction: column; align-items: center; gap: .1rem; min-height: 3.2rem; justify-content: center; border: 0; border-radius: 12px; background: none; font: inherit; font-weight: 700; font-size: .85rem; color: var(--mi-text); cursor: pointer; padding: .25rem .1rem; min-width: 0; }
+.chkj-types button small { font-weight: 600; font-size: .68rem; color: var(--mi-muted); white-space: nowrap; }
+.chkj-types button[aria-pressed="true"] { background: var(--mi-card, #fff); box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
+.chkj-week { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
+.chkj-week li { display: flex; justify-content: space-between; gap: .6rem; font-size: .9rem; border-bottom: 1px solid var(--t-line); padding: .3rem 0; }
+
+@media (max-width: 340px) { .chkh-leg { grid-template-columns: 1fr; } .chkj-types button { font-size: .78rem; } }
+/* la jornada personal es la de siempre: aquí no repite su título ni su explicación (ya van arriba) */
+.chkj #chk-jor-host .chk-body > h3:first-child, .chkj #chk-jor-host .chk-body > h3:first-child + p { display: none; }
+.chkj #chk-jor-host .chk { padding: 0; }
+.chkh-abskey { margin: 0; display: flex; align-items: center; gap: .4rem; font-size: .8rem; color: var(--mi-muted); }
+.chkh-abskey i { width: .9rem; height: .9rem; border-radius: .25rem; border: 1px dashed var(--mi-bad, #c0392b); }

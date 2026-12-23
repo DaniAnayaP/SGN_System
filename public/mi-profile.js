@@ -17,6 +17,7 @@ const TXT = {
         pf_title: 'Mi perfil', pf_sub: 'Se llena una sola vez. Todos tus servicios leen de aquí y no te lo vuelven a pedir.',
         pf_progress: 'Tu perfil: {n} de {m} partes', pf_ok: 'Listo', pf_miss: 'Falta', pf_load: '…', pf_uses: 'Lo usa: {x}',
         pf_use_all: 'todos los servicios', pf_use_about: 'Consejos', pf_use_invest: 'Inversiones', pf_use_ents: 'Facturas', pf_use_phone: 'Préstamos y recuperar tu PIN',
+        pf_jor: 'Mi jornada', pf_jor_sum: 'Personal, Equipo, Empleos y Trabajos', pf_use_jor: 'Checador',
         pf_basic: 'Foto y nombre', pf_basic_none: 'Tu nombre, tu foto y cómo te saluda la app',
         pf_about: 'Sobre mí', pf_about_none: 'Cuéntanos de ti (todo es opcional)',
         pf_invest: 'Perfil de inversionista', pf_invest_none: 'Tres preguntas; solo tú ves tus respuestas',
@@ -61,6 +62,7 @@ const TXT = {
         pf_title: 'My profile', pf_sub: 'You fill it in once. All your services read from here and never ask again.',
         pf_progress: 'Your profile: {n} of {m} parts', pf_ok: 'Done', pf_miss: 'Missing', pf_load: '…', pf_uses: 'Used by: {x}',
         pf_use_all: 'all your services', pf_use_about: 'Consejos', pf_use_invest: 'Inversiones', pf_use_ents: 'Facturas', pf_use_phone: 'Préstamos and recovering your PIN',
+        pf_jor: 'My schedule', pf_jor_sum: 'Personal, Team, Jobs and Gigs', pf_use_jor: 'Time clock',
         pf_basic: 'Photo and name', pf_basic_none: 'Your name, your photo and how the app greets you',
         pf_about: 'About me', pf_about_none: 'Tell us about you (all optional)',
         pf_invest: 'Investor profile', pf_invest_none: 'Three questions; only you see your answers',
@@ -106,6 +108,7 @@ const TXT = {
 const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const IC = {
     user: svg('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'),
+    clock: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
     heart: svg('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>'),
     invest: svg('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
     receipt: svg('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
@@ -150,6 +153,7 @@ window.MiProfile = function MiProfile(H) {
             list.push({ id: 'rfc', icon: 'idcard', title: T('pf_rfc'), sum: s && s.self ? `${s.self.label} · ${s.self.rfc}` : T('pf_rfc_none'), uses: T('pf_use_ents'), ok: s ? !!s.self : null });
             list.push({ id: 'ents', icon: 'receipt', title: T('pf_ents'), sum: s ? (s.active ? (s.max ? T('pf_ents_sum', { n: s.active, max: s.max }) : T('pf_ents_sum_one', { n: s.active })) : T('pf_ents_none')) : T('pf_ents_none'), uses: T('pf_use_ents'), ok: s ? (s.active > 0 ? true : 'opt') : null, count: false });
         }
+        if (m.chk) list.push({ id: 'jor', icon: 'clock', title: T('pf_jor'), sum: T('pf_jor_sum'), uses: T('pf_use_jor'), ok: 'opt', count: false }); // Mi jornada del Checador, una por tipo de registro
         if (m.prio) list.push({ id: 'prio', icon: 'warn', title: T('pf_prio'), sum: T('pf_prio_sum'), uses: T('pf_use_prio'), ok: 'opt', count: false }); // Qué es urgente para mí (2026-12-22): opcional, no cuenta para el avance
         if (m.rec) list.push({ id: 'rec', icon: 'repeat', title: T('pf_rec'), sum: T('pf_rec_sum'), uses: T('pf_use_rec'), ok: 'opt', count: false }); // Actividad recurrente (2026-12-22): opcional, no cuenta para el avance
         const v = S.me && S.me.verify;
@@ -195,6 +199,7 @@ window.MiProfile = function MiProfile(H) {
         if ((part === 'ents' || part === 'rfc') && !(m.inv && m.inv.pfOpen)) return false;
         if (part === 'rec' && !m.rec) return false;
         if (part === 'prio' && !m.prio) return false;
+        if (part === 'jor') { if (!m.chk) return false; m.chk.openJor(); return true; }
         if (!(opts && opts.keepBack)) P.back = back || '';
         if (part === 'basic') H.openMe('me-pf-basic');
         else if (part === 'about') { P.form = null; P.error = ''; H.openMe('me-pf-about'); loadAbout(); }

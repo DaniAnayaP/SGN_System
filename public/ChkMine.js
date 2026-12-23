@@ -482,5 +482,6 @@ function mount(root0, ad) {
     flush().then(() => loadState()).then(() => { draw(); return openPing(); });
     return { reload: () => go(S.tab), redraw: draw, attach: bind, go, tab: () => S.tab, destroy: () => { alive = false; } };
 }
-window.ChkMine = { mount, DICT, ICONS, tools, where: (w, langFn) => { const k = tools(langFn); return `${w && w.points && w.points.some((p) => p.geo) ? croquisOf(w, k) : `<p>${esc(k.T('whereEmpty'))}</p>`}<p class="chk-muted chk-small">${esc(k.T('whereNote'))}</p>`; } };
+// `o.tiles` (Umbral): el croquis con las calles de OpenStreetMap; la Web lo llama sin él y queda igual
+window.ChkMine = { mount, DICT, ICONS, tools, where: (w, langFn, o) => { const tiles = !!(o && o.tiles); const k = { ...tools(langFn), tiles }; return `${w && w.points && w.points.some((p) => p.geo) ? croquisOf(w, k) : `<p>${esc(k.T('whereEmpty'))}</p>`}<p class="chk-muted chk-small">${esc(k.T(tiles ? 'whereNoteMap' : 'whereNote'))}</p>`; } };
 })();

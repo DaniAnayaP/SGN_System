@@ -175,7 +175,7 @@ function make(opts = {}) {
     async function click(a, el, c) {
         if (TODAY && TODAY.owns(a)) { TODAY.click(a, el, c); return undefined; }
         if (FX && FX.mine(a)) return FX.click(a, el, c);
-        if (a === 'tojor') return c.go('time');
+        if (a === 'tojor') return opts.openJornada ? opts.openJornada() : c.go('time'); // en Umbral, «Mi jornada» vive en Mi perfil
         if (a === 'table') { X.table = !X.table; c.draw(); return undefined; }
         if (a.startsWith('del:')) { X.confirmDel = Number(a.slice(4)); c.draw(); return undefined; }
         if (a === 'delno') { X.confirmDel = 0; c.draw(); return undefined; }

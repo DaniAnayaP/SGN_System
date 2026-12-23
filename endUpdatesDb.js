@@ -1019,6 +1019,18 @@ const SEEDS = [
             en: ["See at a glance on which street you punched.", "Grouped punches read like 1–4.", "Your workplace shows as a circle on the map."],
         },
     },
+    {
+        key: 'umbral-checador-resumen-2026-12-23', authorizedAt: '2026-12-23T16:47:00Z', liveAt: '2026-12-23T16:47:00Z', scopes: ['app2'],
+        title: { es: "Checador: tus gráficas primero y «Mi jornada» en tu perfil", en: "Time clock: your charts first, and “My schedule” in your profile" },
+        what: {
+            es: "Al abrir el Checador de Umbral ahora ves un «Resumen» con las horas de tus registros (Personal, Equipo, Empleos y Trabajos) en gráficas. «Mis checadas» junta todo en un calendario con la línea de cada día. «Mi jornada» pasó a Mi perfil, con una para cada tipo de registro.",
+            en: "Opening the Umbral time clock now shows a “Summary” with the hours of your records (Personal, Team, Jobs and Gigs) as charts. “My punches” brings everything into one calendar with a timeline for each day. “My schedule” moved to My profile, with one for each kind of record.",
+        },
+        benefits: {
+            es: ["Ves tus horas de un vistazo antes de checar.", "Cada día muestra en qué horario estuviste en cada registro.", "Pones tu meta de horas por cada tipo de registro."],
+            en: ["See your hours at a glance before you clock in.", "Each day shows when you were on each record.", "Set your hour goal for each kind of record."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

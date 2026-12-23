@@ -197,6 +197,15 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
             updated_at TEXT NOT NULL,
             PRIMARY KEY (person_id, dow)
         );
+        -- la jornada que la persona pone para sus OTROS registros (Equipo, Empleos y Trabajos); la personal es chkp_jornada
+        CREATE TABLE IF NOT EXISTS chkp_jornada_kinds (
+            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            kind       TEXT NOT NULL CHECK (kind IN ('team', 'biz', 'jobs')),
+            dow        INTEGER NOT NULL CHECK (dow BETWEEN 0 AND 6),
+            minutes    INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY (person_id, kind, dow)
+        );
         CREATE TABLE IF NOT EXISTS chkp_punches (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
             person_id   INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
@@ -278,6 +287,26 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         db.prepare('SELECT dow, minutes, updated_at FROM chkp_jornada WHERE person_id = ?').all(Number(pid) || 0).forEach((r) => { minutes[r.dow] = r.minutes; if (r.updated_at > at) at = r.updated_at; });
         const weekMin = minutes.reduce((a, b) => a + b, 0);
         return { minutes, defined: weekMin > 0, weekMin, daysPerWeek: minutes.filter((m) => m > 0).length, updatedAt: at };
+    }
+    // Las de sus otros registros. Si su empresa o quien administra su grupo ya le puso horario, la pantalla enseña ese; esta es la SUYA
+    const OTHER_KINDS = ['team', 'biz', 'jobs'];
+    const shapeJornada = (minutes) => { const weekMin = minutes.reduce((a, b) => a + b, 0); return { minutes, defined: weekMin > 0, weekMin, daysPerWeek: minutes.filter((m) => m > 0).length }; };
+    function kindsOf(pid) {
+        const rows = db.prepare('SELECT kind, dow, minutes FROM chkp_jornada_kinds WHERE person_id = ?').all(Number(pid) || 0);
+        return Object.fromEntries(OTHER_KINDS.map((k) => {
+            const minutes = [0, 0, 0, 0, 0, 0, 0];
+            rows.filter((r) => r.kind === k).forEach((r) => { minutes[r.dow] = r.minutes; });
+            return [k, shapeJornada(minutes)];
+        }));
+    }
+    function saveKind(pid, kind, minutes) {
+        if (!OTHER_KINDS.includes(kind)) return { error: 'CHKP_JORNADA' };
+        const now = nowIso();
+        db.transaction(() => {
+            db.prepare('DELETE FROM chkp_jornada_kinds WHERE person_id = ? AND kind = ?').run(Number(pid), kind);
+            minutes.forEach((m, dow) => { if (m > 0) db.prepare('INSERT INTO chkp_jornada_kinds (person_id, kind, dow, minutes, updated_at) VALUES (?, ?, ?, ?, ?)').run(Number(pid), kind, dow, m, now); });
+        })();
+        return { kinds: kindsOf(pid) };
     }
     // { minutes: [7 enteros 0..960, de 5 en 5] } → { minutes } o { error }
     function readJornada(body) {
@@ -680,7 +709,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         const id = Number(pid) || 0;
         const punches = db.prepare('SELECT COUNT(*) AS n FROM chkp_punches WHERE person_id = ?').get(id).n;
         const places = db.prepare('SELECT COUNT(*) AS n FROM chkp_places WHERE person_id = ?').get(id).n;
-        const hasJornada = jornadaOf(id).defined;
+        const hasJornada = jornadaOf(id).defined || Object.values(kindsOf(id)).some((k) => k.defined);
         const hasPrefs = prefsOf(id).custom;
         return { punches, places, jornada: hasJornada, total: punches + places + (hasJornada ? 1 : 0) + (hasPrefs ? 1 : 0) };
     }
@@ -689,11 +718,11 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         const id = Number(pid) || 0;
         const rows = db.prepare("SELECT * FROM chkp_punches WHERE person_id = ? AND voided_at = '' ORDER BY at_utc, id LIMIT ?").all(id, MAX_EXPORT_PUNCHES);
         const fixes = db.prepare('SELECT * FROM chkp_corrections WHERE person_id = ? ORDER BY local_date, at_utc, id').all(id).map(fixView);
-        return { jornada: jornadaOf(id), places: placesOf(id), punches: rows.map((r) => punchView(r, { withGeo: true })), consent: consentOf(id), prefs: prefsOf(id), fixes };
+        return { jornada: jornadaOf(id), otherSchedules: kindsOf(id), places: placesOf(id), punches: rows.map((r) => punchView(r, { withGeo: true })), consent: consentOf(id), prefs: prefsOf(id), fixes };
     }
     function forgetPerson(pid) {
         const id = Number(pid) || 0;
-        db.transaction(() => ['chkp_punches', 'chkp_places', 'chkp_jornada', 'chkp_consents', 'chkp_prefs', 'chkp_corrections', 'chkp_notice_sent'].forEach((t) => db.prepare(`DELETE FROM ${t} WHERE person_id = ?`).run(id)))();
+        db.transaction(() => ['chkp_punches', 'chkp_places', 'chkp_jornada', 'chkp_jornada_kinds', 'chkp_consents', 'chkp_prefs', 'chkp_corrections', 'chkp_notice_sent'].forEach((t) => db.prepare(`DELETE FROM ${t} WHERE person_id = ?`).run(id)))();
     }
     function eraseAll(pid) { const n = dataCounts(pid); forgetPerson(pid); return n; }
     if (deps.endPersons && typeof deps.endPersons.onDeletePerson === 'function') deps.endPersons.onDeletePerson(forgetPerson);
@@ -736,7 +765,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
     return {
         SWITCH_KEY, REMIND_SWITCH_KEY, SERVICE, LIMITS, UNDO_MS, MAX_RANGE_DAYS, MAX_PLACES, GPS_TOL_M, FORGOT_AFTER_H, PREF_OPTIONS, PREF_DEFAULTS, ENTRY_GRACE_MIN, FIX_REASONS, FIX_NOTE_MAX, FIX_MAX_PER_DAY, crypto: fc, isEnabled, setEnabled, remindersOn, setRemindersOn, cryptoReady, cryptoState, boot, status, aggregate,
         prefsOf, readPrefs, savePrefs, fixCandidates, fixPunch, removeFix, correctionsOf, remindersDue, claimNotice, noticesPrune,
-        consentOf, setConsent, jornadaOf, readJornada, saveJornada, placesOf, readPlace, createPlace, updatePlace, deletePlace, punch, undo, stateOf, daysOf, whereFor,
+        consentOf, setConsent, jornadaOf, readJornada, saveJornada, kindsOf, saveKind, placesOf, readPlace, createPlace, updatePlace, deletePlace, punch, undo, stateOf, daysOf, whereFor,
         dataCounts, exportAll, eraseAll, forgetPerson, punchRows, punchView,
     };
 };
