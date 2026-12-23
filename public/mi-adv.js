@@ -348,7 +348,7 @@ window.MiAdv = function MiAdv(H) {
     function view() {
         const d = A.data;
         const legal = `<p class="mi-opp-legal">${esc(T('a_legal'))}</p>`;
-        const head = `<h1>${esc(T('a_tab'))}</h1><p class="mi-note">${esc(T('a_info'))}</p>`;
+        const head = `<h1 class="mi-sr">${esc(T('a_tab'))}</h1><p class="mi-note">${esc(T('a_info'))}</p>`;
         if (d === null) return `<main class="mi-main mi-opp mi-adv">${head}<p class="mi-muted">${esc(T('loading'))}</p>${legal}</main>`;
         const wp = wpOfForm(d);
         if (A.pick.screen !== 'home' && !canAsk(d, wp)) A.pick = freshPick(); // algo cambió (ya hay un adelanto, la quincena se avisó como equivocada…): se vuelve a la oferta

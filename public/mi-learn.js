@@ -120,7 +120,7 @@ window.MiLearn = function MiLearn(H) {
             // con el panel arriba, su anillo ya dice «visto N de M»: la barrita de siempre sobra
             body = `${panel || progressCard(d.progress)}<div id="mi-learn-list" class="sc-anchor">${filterField(d)}${panelChip()}${list.length ? `<div class="mi-list">${list.map(videoCard).join('')}</div>` : `<p class="mi-empty">${esc(none)}</p>`}</div>`;
         }
-        return `<main class="mi-main mi-learn"><h1>${esc(T('l_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('l_sub'))}</p>${body}<p class="mi-learn-legal">${esc(T('l_legal'))}</p></main>`;
+        return `<main class="mi-main mi-learn"><h1 class="mi-sr">${esc(T('l_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('l_sub'))}</p>${body}<p class="mi-learn-legal">${esc(T('l_legal'))}</p></main>`;
     }
     function detailView() {
         const v = L.data && L.data.videos.find((x) => x.id === L.selId);

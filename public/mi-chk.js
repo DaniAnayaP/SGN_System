@@ -166,18 +166,18 @@ window.MiChk = function MiChk(H) {
         const mode = curMode(); const m = modes();
         if (!visible() && !m.length) return `<main class="mi-main chk-main"><p class="mi-muted" role="status">${esc(T('chk_gone'))}</p></main>`;
         const sel = m.length > 1 ? `<div class="chk-links-mode" role="group" aria-label="${esc(T('chk_mode_aria'))}">${m.map((x) => `<button type="button" class="mi-btn ${x === mode ? '' : 'ghost '}small" data-act="chk-mode" data-mode="${x}" aria-pressed="${x === mode}">${esc(T(x === 'personal' ? 'chk_mode_personal' : x === 'team' ? 'chk_mode_team' : 'chk_mode_biz'))}</button>`).join('')}</div>` : '';
-        if (mode === 'team' && team) return `<main class="mi-main chk-main"><h1>${esc(T('chk_title'))}</h1><p class="mi-muted" style="margin:0 0 .5rem">${esc(T('chk_sub_team'))}</p>${sel}${team.view()}</main>`;
+        if (mode === 'team' && team) return `<main class="mi-main chk-main"><h1 class="mi-sr">${esc(T('chk_title'))}</h1><p class="mi-muted" style="margin:0 0 .5rem">${esc(T('chk_sub_team'))}</p>${sel}${team.view()}</main>`;
         if (mode === 'personal') {
             const body = persAccess() && window.ChkPersonal
                 ? '<div id="chk-host"></div>'
                 : `<section class="mi-card"><h2>${esc(T('chk_inv_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('chk_inv_p'))}</p><button type="button" class="mi-btn" data-act="um-try" data-svc="checador">${esc(T('chk_inv_btn'))}</button></section>`;
-            return `<main class="mi-main chk-main"><h1>${esc(T('chk_title'))}</h1><p class="mi-muted" style="margin:0 0 .5rem">${esc(T('chk_sub_personal'))}</p>${sel}${body}</main>`;
+            return `<main class="mi-main chk-main"><h1 class="mi-sr">${esc(T('chk_title'))}</h1><p class="mi-muted" style="margin:0 0 .5rem">${esc(T('chk_sub_personal'))}</p>${sel}${body}</main>`;
         }
         const l = link();
         if (!l) return `<main class="mi-main chk-main"><p class="mi-muted" role="status">${esc(T('chk_gone'))}</p></main>`;
         const links = C.info.links;
         const chips = links.length > 1 ? `<div class="chk-links" role="group" aria-label="${esc(T('chk_which'))}">${links.map((x) => `<button type="button" class="mi-btn ${x.id === l.id ? '' : 'ghost '}small" data-act="chk-link" data-id="${esc(x.id)}">${esc(x.business)}</button>`).join('')}</div>` : '';
-        return `<main class="mi-main chk-main"><h1>${esc(T('chk_title'))}</h1><p class="mi-muted" style="margin:0 0 .5rem">${esc(l.business)}</p>${sel}${chips}<div id="chk-host"></div></main>`;
+        return `<main class="mi-main chk-main"><h1 class="mi-sr">${esc(T('chk_title'))}</h1><p class="mi-muted" style="margin:0 0 .5rem">${esc(l.business)}</p>${sel}${chips}<div id="chk-host"></div></main>`;
     }
     // la barra de abajo sigue a la sección que se ve (también cuando la pantalla cambia sola de sección, p. ej. «Poner mi jornada»)
     function syncNav() {
