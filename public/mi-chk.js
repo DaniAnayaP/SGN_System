@@ -248,7 +248,7 @@ window.MiChk = function MiChk(H) {
     function personalAdapter() {
         const P = window.ChkPersonal;
         return {
-            lang: () => H.lang(), scope: `${phoneKey()}.personal`, ownNav: false, helpActs: true, toast: (m) => H.toast(m), texts: P.TEXTS, tabs: P.TABS, rangeOf: P.rangeOf, ext: P.make({ scope: `${phoneKey()}.personal` }), afterDraw: () => syncNav(),
+            lang: () => H.lang(), scope: `${phoneKey()}.personal`, ownNav: false, helpActs: true, tiles: true, toast: (m) => H.toast(m), texts: P.TEXTS, tabs: P.TABS, rangeOf: P.rangeOf, ext: P.make({ scope: `${phoneKey()}.personal` }), afterDraw: () => syncNav(),
             queueOnAuth: true, // SESIÓN ÚNICA: una checada con la sesión ya cerrada se guarda en este celular y se manda al volver a entrar (ver ChkMine.js)
             api: async (method, sub, body) => {
                 try { const json = await H.api(method, `/chkp${sub}`, body); return { status: 200, json }; } catch (e) {
@@ -272,7 +272,7 @@ window.MiChk = function MiChk(H) {
         if (!C.ctl) {
             const base = `/chk/${encodeURIComponent(l.id)}`;
             C.ctl = window.ChkMine.mount(host, {
-                lang: () => H.lang(), scope: `${phoneKey()}.${l.id}`, ownNav: false, helpActs: true, toast: (m) => H.toast(m), afterDraw: () => syncNav(),
+                lang: () => H.lang(), scope: `${phoneKey()}.${l.id}`, ownNav: false, helpActs: true, tiles: true, toast: (m) => H.toast(m), afterDraw: () => syncNav(),
                 api: async (method, sub, body) => {
                     try { const json = await H.api(method, `${base}${sub}`, body); return { status: 200, json }; } catch (e) { return { status: e && e.status ? e.status : 0, json: e || {}, net: !!(e && e.code === 'OFFLINE') }; }
                 },

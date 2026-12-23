@@ -555,7 +555,7 @@ function make(H) {
         const phone = String((H.person() && H.person().phone) || '').replace(/\D/g, '');
         const P = window.ChkPersonal;
         X.mctl = window.ChkMine.mount(host, {
-            lang: () => lang(), scope: `${phone}.team.${gid}`, ownNav: false, helpActs: true, noOpenPing: true, toast: (m) => H.toast(m), texts: { es: { ...P.TEXTS.es, ...TEXTS.es, privacy: TEXTS.es.tmPrivacy, privacyBody: TEXTS.es.tmPrivacyBody, tabTime: TEXTS.es.tmTabGroup }, en: { ...P.TEXTS.en, ...TEXTS.en, privacy: TEXTS.en.tmPrivacy, privacyBody: TEXTS.en.tmPrivacyBody, tabTime: TEXTS.en.tmTabGroup } },
+            lang: () => lang(), scope: `${phone}.team.${gid}`, ownNav: false, helpActs: true, noOpenPing: true, tiles: true, toast: (m) => H.toast(m), texts: { es: { ...P.TEXTS.es, ...TEXTS.es, privacy: TEXTS.es.tmPrivacy, privacyBody: TEXTS.es.tmPrivacyBody, tabTime: TEXTS.es.tmTabGroup }, en: { ...P.TEXTS.en, ...TEXTS.en, privacy: TEXTS.en.tmPrivacy, privacyBody: TEXTS.en.tmPrivacyBody, tabTime: TEXTS.en.tmTabGroup } },
             tabs: [['punch', 'tabPunch', 'punch'], ['days', 'tabDays', 'days'], ['stats', 'tabStats', 'stats'], ['time', 'tmTabGroup', 'time']], rangeOf: P.rangeOf, ext: memberExt(`${phone}.team.${gid}`), afterDraw: () => H.syncNav && H.syncNav(),
             queueOnAuth: true, // SESIÓN ÚNICA: una checada con la sesión ya cerrada se guarda en este celular y se manda al volver a entrar (ver ChkMine.js)
             api: async (method, sub, body) => {

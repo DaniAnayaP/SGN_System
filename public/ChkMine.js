@@ -27,7 +27,7 @@ const DICT = {
         gpsHint: 'Si tu celular no da la ubicación, igual se guarda tu checada como «Sin ubicación» y RH la puede revisar.', gpsRetry: 'Reintentar ubicación',
         week: 'Semana', month: 'Mes', noDays: 'Todavía no hay checadas en este periodo.', day: 'Día', hours: 'Total', late: 'Tarde', extra: 'Extra', fuera: 'Fuera del lugar', ongoing: 'En curso', noOut: 'Sin salida', absent: 'Falta', fixed: 'Corregida por RH', lateSync: 'Enviada después', whereBtn: 'Ver todo el recorrido', plOut: 'Fuera de {p}', plSeeMap: 'Ver en el mapa', plMapAria: '{what} a las {time}: {where}. Abrir en el mapa', nextDay: 'Al día siguiente', outNext: '+1 día',
         statWorked: 'Horas trabajadas', statExtra: 'Tiempo extra', statLate: 'Retardos', statAbsent: 'Faltas', statExtraUndef: 'Por definir', statDays: 'Por día', statBreaks: 'Descansos descontados',
-        whereTitle: 'Dónde estuve · {day}', whereEmpty: 'Ese día no hay ubicaciones guardadas.', wherePlace: 'Tu lugar de trabajo', wherePointIn: 'Entrada', wherePointOut: 'Salida', wherePointOpen: 'Abriste la app', wherePointBreak: 'Descanso', wherePointBreakEnd: 'Regreso', whereNoGeo: 'Sin ubicación', whereMap: 'Abrir en el mapa', whereNote: 'Dibujo aproximado. «Abrir en el mapa» abre un mapa de internet con ese punto.', meters: '{m} m del lugar',
+        whereAttr: '© colaboradores de OpenStreetMap', privacyMap: 'Al abrir «Dónde estuve», tu celular le pide a OpenStreetMap (un servicio de mapas) las imágenes de la zona que se ve: no le manda tu nombre ni tu cuenta.', whereNoteMap: 'Mapa de OpenStreetMap: para dibujarlo, tu celular le pide las imágenes de esa zona (no tu nombre ni tu cuenta). «Abrir en el mapa» lo abre en grande.', whereTitle: 'Dónde estuve · {day}', whereEmpty: 'Ese día no hay ubicaciones guardadas.', wherePlace: 'Tu lugar de trabajo', wherePointIn: 'Entrada', wherePointOut: 'Salida', wherePointOpen: 'Abriste la app', wherePointBreak: 'Descanso', wherePointBreakEnd: 'Regreso', whereNoGeo: 'Sin ubicación', whereMap: 'Abrir en el mapa', whereNote: 'Dibujo aproximado. «Abrir en el mapa» abre un mapa de internet con ese punto.', meters: '{m} m del lugar',
         ttTitle: 'Tiempo extra y tiempo libre', ttBalance: 'Tu saldo de tiempo libre', ttBalanceUndef: 'Por definir', ttUndefText: 'Tu negocio todavía no define cuánto tiempo libre da cada hora extra. Pregúntale a RH.', ttOtOff: 'Tu negocio todavía no define qué cuenta como tiempo extra.', ttEarned: 'Tiempo extra ganado (último año)', ttUsed: 'Ya usado', ttPending: 'En espera',
         ttAsk: 'Pedir tiempo libre a cambio', ttDay: 'Día que quieres libre', ttAmount: 'Cuánto tiempo', ttSend: 'Mandar solicitud', ttSent: 'Solicitud enviada. RH te contesta aquí.', ttNone: 'Todavía no has pedido tiempo libre.', ttCancel: 'Cancelar solicitud', ttCancelled: 'Solicitud cancelada.',
         stPending: 'Pendiente', stApproved: 'Autorizado', stRejected: 'Rechazado', stCancelled: 'Cancelado', decidedBy: 'Lo decidió {name}', legalTt: 'Cómo se cuenta el tiempo extra y el tiempo libre lo define tu negocio.', noBalance: 'No te alcanza el saldo para pedir tiempo libre todavía.',
@@ -50,7 +50,7 @@ const DICT = {
         gpsHint: 'If your phone does not give the location, your punch is still saved as “No location” and HR can review it.', gpsRetry: 'Try location again',
         week: 'Week', month: 'Month', noDays: 'There are no punches in this period yet.', day: 'Day', hours: 'Total', late: 'Late', extra: 'Extra', fuera: 'Outside the place', ongoing: 'In progress', noOut: 'No clock-out', absent: 'Absent', fixed: 'Corrected by HR', lateSync: 'Sent later', whereBtn: 'See the whole route', plOut: 'Outside {p}', plSeeMap: 'See on the map', plMapAria: '{what} at {time}: {where}. Open in the map', nextDay: 'The next day', outNext: '+1 day',
         statWorked: 'Hours worked', statExtra: 'Overtime', statLate: 'Late arrivals', statAbsent: 'Absences', statExtraUndef: 'To be defined', statDays: 'By day', statBreaks: 'Breaks subtracted',
-        whereTitle: 'Where I was · {day}', whereEmpty: 'There are no saved locations that day.', wherePlace: 'Your workplace', wherePointIn: 'Clock in', wherePointOut: 'Clock out', wherePointOpen: 'You opened the app', wherePointBreak: 'Break', wherePointBreakEnd: 'Back', whereNoGeo: 'No location', whereMap: 'Open in the map', whereNote: 'Approximate drawing. “Open in the map” opens an internet map with that point.', meters: '{m} m from the place',
+        whereAttr: '© OpenStreetMap contributors', privacyMap: 'When you open “Where I was”, your phone asks OpenStreetMap (a map service) for the images of the area shown: it does not send your name or account.', whereNoteMap: 'OpenStreetMap map: to draw it, your phone asks it for the images of that area (not your name or account). “Open in map” shows it large.', whereTitle: 'Where I was · {day}', whereEmpty: 'There are no saved locations that day.', wherePlace: 'Your workplace', wherePointIn: 'Clock in', wherePointOut: 'Clock out', wherePointOpen: 'You opened the app', wherePointBreak: 'Break', wherePointBreakEnd: 'Back', whereNoGeo: 'No location', whereMap: 'Open in the map', whereNote: 'Approximate drawing. “Open in the map” opens an internet map with that point.', meters: '{m} m from the place',
         ttTitle: 'Overtime and time off', ttBalance: 'Your time-off balance', ttBalanceUndef: 'To be defined', ttUndefText: 'Your business has not defined yet how much time off each overtime hour gives. Ask HR.', ttOtOff: 'Your business has not defined yet what counts as overtime.', ttEarned: 'Overtime earned (last year)', ttUsed: 'Already used', ttPending: 'Waiting',
         ttAsk: 'Ask for time off in exchange', ttDay: 'Day you want off', ttAmount: 'How much time', ttSend: 'Send request', ttSent: 'Request sent. HR answers here.', ttNone: 'You have not asked for time off yet.', ttCancel: 'Cancel request', ttCancelled: 'Request cancelled.',
         stPending: 'Pending', stApproved: 'Approved', stRejected: 'Rejected', stCancelled: 'Cancelled', decidedBy: 'Decided by {name}', legalTt: 'How overtime and time off are counted is defined by your business.', noBalance: 'Your balance is not enough to ask for time off yet.',
@@ -73,6 +73,31 @@ const DONE_TEXT = { in: 'savedIn', out: 'savedOut', break_start: 'savedBreakStar
 const MEAL_DONE = { break_start: 'savedMealStart', break_end: 'savedMealEnd' };
 const MEAL_WHERE = { break_start: 'wherePointMeal', break_end: 'wherePointMealEnd' };
 const mapUrl = (g) => `https://www.openstreetmap.org/?mlat=${g.lat}&mlon=${g.lng}#map=18/${g.lat}/${g.lng}`;
+// MAPA REAL (Daniel, 2026-12-23: «No veo el mapa»): donde se pide (`tiles`), debajo del dibujo van las imágenes de OpenStreetMap de la zona que se ve. Sus reglas: crédito visible, mandar el Referer y no bajar de más
+// (solo lo que se ve, al abrir la hoja). La dirección está en UN solo lugar para poder cambiar de proveedor.
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const worldPx = (lat, lng, z) => { const s = 256 * 2 ** z; const r = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180; return [((lng + 180) / 360) * s, ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * s]; };
+// El acercamiento más grande en el que caben todos los puntos (y la zona del lugar); devuelve las imágenes, dónde cae cada coordenada y cuántos píxeles mide un metro
+function tileView(lats, lngs, W, H) {
+    let z = 17; let a; let b;
+    for (;;) {
+        a = worldPx(Math.max(...lats), Math.min(...lngs), z); b = worldPx(Math.min(...lats), Math.max(...lngs), z);
+        if (z <= 3 || (b[0] - a[0] <= W - 60 && b[1] - a[1] <= H - 60)) break;
+        z -= 1;
+    }
+    const ox = (a[0] + b[0]) / 2 - W / 2; const oy = (a[1] + b[1]) / 2 - H / 2; const n = 2 ** z;
+    const pct = (v) => `${(v * 100).toFixed(3)}%`;
+    let imgs = '';
+    for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx += 1) {
+        for (let ty = Math.floor(oy / 256); ty <= Math.floor((oy + H) / 256); ty += 1) {
+            if (ty < 0 || ty >= n) continue;
+            const src = TILE_URL.replace('{z}', z).replace('{x}', ((tx % n) + n) % n).replace('{y}', ty);
+            imgs += `<img src="${src}" alt="" referrerpolicy="origin" draggable="false" style="left:${pct((tx * 256 - ox) / W)};top:${pct((ty * 256 - oy) / H)};width:${pct(256 / W)};height:${pct(256 / H)}">`;
+        }
+    }
+    const lat0 = (Math.max(...lats) + Math.min(...lats)) / 2;
+    return { imgs, at: (lat, lng) => { const p = worldPx(lat, lng, z); return [p[0] - ox, p[1] - oy]; }, pxPerM: (256 * n) / (40075016.686 * Math.cos((lat0 * Math.PI) / 180)) };
+}
 const AUTH_TEXT = { pending: ['earlyPending', 'warn'], yes: ['earlyYes', 'good'], no: ['earlyNo', 'bad'] };
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,26 +118,49 @@ function tools(langFn, extra) {
     const dayText = (ymd, long) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString(loc(), long ? { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' } : { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : ''; };
     return { L, loc, T, minText, clock, hhmm, dayText };
 }
-function croquisOf(w, { T, clock, hhmm }) {
+function croquisOf(w, { T, clock, hhmm, tiles }) {
     const pts = w.points.filter((p) => p.geo);
     const lat0 = w.place ? w.place.lat : pts[0].geo.lat; const lng0 = w.place ? w.place.lng : pts[0].geo.lng;
     const kx = 111320 * Math.cos((lat0 * Math.PI) / 180); const ky = 110540;
-    const xy = (lat, lng) => [(lng - lng0) * kx, -(lat - lat0) * ky];
-    const items = pts.map((p) => ({ p, xy: xy(p.geo.lat, p.geo.lng) }));
     const rad = w.place ? w.place.radiusM + (w.gpsTolM || 0) : 0;
-    let ext = Math.max(rad, 40, ...items.map((i) => Math.max(Math.abs(i.xy[0]), Math.abs(i.xy[1])))) * 1.25;
-    const W = 300; const H = 220; const sc = Math.min(W, H) / 2 / ext; const cx = W / 2; const cy = H / 2;
-    const px = (v) => [cx + v[0] * sc, cy + v[1] * sc];
-    let svg = `<svg class="chk-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T('whereTitle', { day: '' }))}"><rect width="${W}" height="${H}" rx="12" class="chk-map-bg"/>`;
-    if (w.place) svg += `<circle cx="${cx}" cy="${cy}" r="${(w.place.radiusM * sc).toFixed(1)}" class="chk-map-zone"/><circle cx="${cx}" cy="${cy}" r="${(rad * sc).toFixed(1)}" class="chk-map-tol"/><text x="${cx}" y="${cy - (rad * sc) - 4}" text-anchor="middle" class="chk-map-label">${esc(w.place.name)}</text>`;
-    let list = '';
-    items.forEach((it, i) => {
-        const [x, y] = px(it.xy); const k = it.p.kind; const out = it.p.inside === false;
-        svg += `<g class="chk-map-pt ${out ? 'is-out' : 'is-in'}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9"/><text x="${x.toFixed(1)}" y="${(y + 3.6).toFixed(1)}" text-anchor="middle">${i + 1}</text></g>`;
-        const link = mapUrl(it.p.geo);
-        list += `<li><b>${i + 1}</b> ${esc(T((it.p.meal && MEAL_WHERE[k]) || KIND_TEXT[k] || 'wherePointIn'))} · ${esc(hhmm(it.p.time))} · <span class="chk-chip ${out ? 'chk-bad' : 'chk-good'}">${out ? esc(T('outside')) : it.p.inside === true ? esc(T('inside')) : esc(T('noLoc'))}</span>${it.p.geo.d != null ? ` <span class="chk-muted">${esc(T('meters', { m: it.p.geo.d }))}</span>` : ''} <a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(T('whereMap'))}</a></li>`;
+    const W = tiles ? 340 : 300; const H = tiles ? 260 : 220;
+    let at; let sc; let under = '';
+    if (tiles) {
+        const zone = (v, d) => (w.place ? [v - d, v + d] : []);
+        const view = tileView(pts.map((p) => p.geo.lat).concat(zone(lat0, rad / ky)), pts.map((p) => p.geo.lng).concat(zone(lng0, rad / kx)), W, H);
+        at = view.at; sc = view.pxPerM; under = view.imgs;
+    } else {
+        const xy = (lat, lng) => [(lng - lng0) * kx, -(lat - lat0) * ky];
+        const ext = Math.max(rad, 40, ...pts.map((p) => Math.max(...xy(p.geo.lat, p.geo.lng).map(Math.abs)))) * 1.25;
+        sc = Math.min(W, H) / 2 / ext;
+        at = (lat, lng) => { const v = xy(lat, lng); return [W / 2 + v[0] * sc, H / 2 + v[1] * sc]; };
+    }
+    let svg = `<svg class="chk-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T('whereTitle', { day: '' }))}">${tiles ? '' : `<rect width="${W}" height="${H}" rx="12" class="chk-map-bg"/>`}`;
+    if (w.place) {
+        const [cx, cy] = at(w.place.lat, w.place.lng);
+        svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(w.place.radiusM * sc).toFixed(1)}" class="chk-map-zone"/><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(rad * sc).toFixed(1)}" class="chk-map-tol"/><text x="${cx.toFixed(1)}" y="${(cy - rad * sc - 4).toFixed(1)}" text-anchor="middle" class="chk-map-label">${esc(w.place.name)}</text>`;
+    }
+    let list = ''; const marks = [];
+    pts.forEach((p, i) => {
+        const [x, y] = at(p.geo.lat, p.geo.lng); const k = p.kind; const out = p.inside === false;
+        // en el mapa real, las marcas que caen encima se juntan en una («1–5»): si no, solo se vería la última
+        const near = tiles ? marks.find((m) => Math.hypot(m.x - x, m.y - y) < 20) : null;
+        if (near) { near.n.push(i + 1); near.out = near.out || out; near.in = near.in || p.inside === true; } else marks.push({ x, y, n: [i + 1], out, in: p.inside === true });
+        const link = mapUrl(p.geo);
+        // sin un lugar registrado no hay «dentro» ni «fuera»: la marca SÍ tiene ubicación, así que no se le pone etiqueta
+        const chip = out || p.inside === true ? ` · <span class="chk-chip ${out ? 'chk-bad' : 'chk-good'}">${esc(T(out ? 'outside' : 'inside'))}</span>` : '';
+        list += `<li><b>${i + 1}</b> ${esc(T((p.meal && MEAL_WHERE[k]) || KIND_TEXT[k] || 'wherePointIn'))} · ${esc(hhmm(p.time))}${chip}${p.geo.d != null ? ` <span class="chk-muted">${esc(T('meters', { m: p.geo.d }))}</span>` : ''} <a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(T('whereMap'))}</a></li>`;
     });
-    return `${svg}</svg><ol class="chk-where-list">${list}</ol>`;
+    marks.forEach((m) => {
+        const first = m.n[0]; const last = m.n[m.n.length - 1];
+        const label = m.n.length === 1 ? String(first) : last - first === m.n.length - 1 ? `${first}–${last}` : `×${m.n.length}`;
+        const wide = label.length > 2 ? 10 + label.length * 6.5 : 0;
+        const shape = wide ? `<rect x="${(m.x - wide / 2).toFixed(1)}" y="${(m.y - 10).toFixed(1)}" width="${wide.toFixed(1)}" height="20" rx="10"/>` : `<circle cx="${m.x.toFixed(1)}" cy="${m.y.toFixed(1)}" r="9"/>`;
+        svg += `<g class="chk-map-pt ${m.out ? 'is-out' : m.in || !tiles ? 'is-in' : 'is-none'}">${shape}<text x="${m.x.toFixed(1)}" y="${(m.y + 3.6).toFixed(1)}" text-anchor="middle">${label}</text></g>`;
+    });
+    svg += '</svg>';
+    const drawing = tiles ? `<div class="chk-map-box">${under}${svg}<a class="chk-map-attr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">${esc(T('whereAttr'))}</a></div>` : svg;
+    return `${drawing}<ol class="chk-where-list">${list}</ol>`;
 }
 
 
@@ -285,12 +333,12 @@ function mount(root0, ad) {
         const sheet = document.createElement('div'); sheet.className = 'chk-sheet-wrap';
         let inner;
         if (r.status !== 200 || !r.json.points || !r.json.points.some((p) => p.geo)) inner = `<p>${esc(T('whereEmpty'))}</p>`;
-        else inner = croquis(r.json) + `<p class="chk-muted">${esc(T('whereNote'))}</p>`;
+        else inner = croquis(r.json) + `<p class="chk-muted">${esc(T(ad.tiles ? 'whereNoteMap' : 'whereNote'))}</p>`;
         sheet.innerHTML = `<div class="chk-sheet" role="dialog" aria-modal="true"><h3>${esc(T('whereTitle', { day: dayText(date) }))}</h3>${inner}<button type="button" class="chk-btn" data-a="close">${esc(T('close'))}</button></div>`;
         root.appendChild(sheet); tag(sheet);
         sheet.addEventListener('click', (e) => { if (e.target.closest('[data-a="close"]') || e.target === sheet) sheet.remove(); });
     }
-    const croquis = (w) => croquisOf(w, { T, clock, hhmm });
+    const croquis = (w) => croquisOf(w, { T, clock, hhmm, tiles: !!ad.tiles });
 
     // ---------- pintar ----------
     const noticeHtml = () => (S.notice ? `<div class="chk-notice chk-${S.notice.kind}" role="status">${S.notice.kind === 'ok' ? ICONS.ok : ICONS.warn}<span>${esc(S.notice.text)}</span>${S.tab === 'punch' && S.st && S.st.canUndoId && Date.now() < S.undoUntil ? `<button type="button" class="chk-link" data-a="undo" id="chk-undo">${esc(T('undo', { s: Math.max(0, Math.ceil((S.undoUntil - Date.now()) / 1000)) }))}</button>` : ''}</div>` : '');
@@ -412,7 +460,7 @@ function mount(root0, ad) {
             return more.meal ? doPunch('break_start', { meal: true }) : doPunch('out', more);
         }
         if (['in', 'out', 'break_start', 'break_end'].includes(a)) return doPunch(a);
-        if (a === 'privacy') { const sheet = document.createElement('div'); sheet.className = 'chk-sheet-wrap'; sheet.innerHTML = `<div class="chk-sheet" role="dialog" aria-modal="true"><h3>${esc(T('privacyTitle'))}</h3><p>${esc(T('privacyBody'))}</p><p class="chk-muted">${esc(T('legalPending'))}</p><button type="button" class="chk-btn" data-a="close">${esc(T('close'))}</button></div>`; root.appendChild(sheet); tag(sheet); sheet.addEventListener('click', (ev) => { if (ev.target.closest('[data-a="close"]') || ev.target === sheet) sheet.remove(); }); return; }
+        if (a === 'privacy') { const sheet = document.createElement('div'); sheet.className = 'chk-sheet-wrap'; sheet.innerHTML = `<div class="chk-sheet" role="dialog" aria-modal="true"><h3>${esc(T('privacyTitle'))}</h3><p>${esc(T('privacyBody'))}</p>${ad.tiles ? `<p>${esc(T('privacyMap'))}</p>` : ''}<p class="chk-muted">${esc(T('legalPending'))}</p><button type="button" class="chk-btn" data-a="close">${esc(T('close'))}</button></div>`; root.appendChild(sheet); tag(sheet); sheet.addEventListener('click', (ev) => { if (ev.target.closest('[data-a="close"]') || ev.target === sheet) sheet.remove(); }); return; }
         if (a === 'locon') { const r = await askConsent(); if (r === 'allow') { await setConsent(true); S.notice = null; } draw(); return; }
         if (a === 'locoff') { await setConsent(false); draw(); }
     };

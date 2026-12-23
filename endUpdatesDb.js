@@ -1007,6 +1007,18 @@ const SEEDS = [
             en: ["Post with a photo from your phone.", "You decide who receives each item.", "Mark it available, set aside or sold.", "You can turn the link off at any time."],
         },
     },
+    {
+        key: 'umbral-mapa-donde-estuve-2026-12-23', authorizedAt: '2026-12-23T16:29:00Z', liveAt: '2026-12-23T16:29:00Z', scopes: ['app2'],
+        title: { es: "«Dónde estuve» del Checador ya se ve en un mapa", en: "The time clock’s “Where I was” now shows on a map" },
+        what: {
+            es: "En tu Checador de Umbral, «Dónde estuve» ahora dibuja tus marcas sobre un mapa con sus calles (de OpenStreetMap), en lugar de un cuadro vacío. Las marcas del mismo punto se juntan en una sola, y ya no dice «Sin ubicación» cuando la marca sí la tiene.",
+            en: "In your Umbral time clock, “Where I was” now draws your punches on a map with its streets (from OpenStreetMap) instead of an empty box. Punches at the same spot are grouped into one, and it no longer says “No location” when the punch does have one.",
+        },
+        benefits: {
+            es: ["Ves de un vistazo en qué calle checaste.", "Las marcas juntas se leen como 1–4.", "Tu lugar de trabajo se ve como un círculo en el mapa."],
+            en: ["See at a glance on which street you punched.", "Grouped punches read like 1–4.", "Your workplace shows as a circle on the map."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

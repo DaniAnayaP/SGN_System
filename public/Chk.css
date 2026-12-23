@@ -315,3 +315,13 @@
 /* «Mis empleos» (Umbral) */
 .chk-emp-foot { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-top: 0.75rem; }
 .chk-emp-list { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; line-height: 1.35; }
+/* mapa real de «Dónde estuve» (Umbral): imágenes de OpenStreetMap debajo y el dibujo encima */
+.chk-map-box { position: relative; flex: 0 0 auto; overflow: hidden; border-radius: 12px; aspect-ratio: 340 / 260; background: var(--k-soft, #eef1f4); isolation: isolate; }
+.chk-map-box img { position: absolute; max-width: none; user-select: none; }
+.chk-map-box .chk-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chk-map-box .chk-map-label { fill: #1d2330; stroke: #ffffff; stroke-width: 3px; paint-order: stroke; font-weight: 700; }
+.chk-map-box .chk-map-attr { position: absolute; right: 0; bottom: 0; padding: 1px 6px; border-top-left-radius: 6px; background: rgba(255, 255, 255, 0.88); color: #333333; font-size: 0.66rem; line-height: 1.4; }
+.chk-map-pt rect { stroke: #ffffff; stroke-width: 1.5; }
+.chk-map-pt.is-in rect { fill: var(--k-ok, #1e7a46); }
+.chk-map-pt.is-out rect { fill: var(--k-bad, #c0392b); }
+.chk-map-pt.is-none circle, .chk-map-pt.is-none rect { fill: var(--k-primary, #1F6F78); }

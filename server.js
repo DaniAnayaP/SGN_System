@@ -976,7 +976,8 @@ app.use(helmet({
             // la voz de los recorridos (Recorrido.js) reproduce el audio que baja del servidor como un archivo en memoria (blob:)
             'media-src': ["'self'", 'blob:', 'https://*.r2.cloudflarestorage.com', ...R2_TEST_SRC],
             // Capacitación (archivos, 2026-12-21): ver un video o una imagen de la biblioteca con la liga firmada de R2 (5 minutos, solo lectura)
-            'img-src': ["'self'", 'data:', 'https://*.r2.cloudflarestorage.com', ...R2_TEST_SRC],
+            // «Dónde estuve» (Checador de Umbral, 2026-12-23): las imágenes del mapa de OpenStreetMap
+            'img-src': ["'self'", 'data:', 'https://*.r2.cloudflarestorage.com', 'https://tile.openstreetmap.org', ...R2_TEST_SRC],
             'connect-src': ["'self'", 'https://*.r2.cloudflarestorage.com', ...R2_TEST_SRC, 'https://*.daily.co', 'https://*.dailywebrtc.com', 'https://*.dailywebrtc.net', 'wss://*.daily.co', 'wss://*.dailywebrtc.com', 'wss://*.dailywebrtc.net'],
             // Llamadas de Conecta (etapa 4): la sala de Daily se abre dentro de un marco
             'frame-src': ["'self'", 'https://*.daily.co', 'https://*.dailywebrtc.com', 'https://*.dailywebrtc.net'],
