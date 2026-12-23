@@ -827,6 +827,18 @@ const SEEDS = [
             en: ['You see hours worked against scheduled hours, per person and for the group.', 'The schedule met keeps pace with the day: at mid-day it does not show “less” for what is not due yet.', 'You compare with the same stretch of the previous period, with no good or bad.', 'The list is in alphabetical order: there is no podium and no “the worst”.', 'A second CSV with the schedule met; the hours one stays the same.', 'It is a record of hours, not payroll.'],
         },
     },
+    {
+        key: 'umbral-barra-delgada-2026-12-22', authorizedAt: '2026-12-23T01:30:00Z', liveAt: '2026-12-23T01:30:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: la barra de arriba vuelve a ser delgada en los días de celebración', en: 'Umbral: the top bar is slim again on celebration days' },
+        what: {
+            es: 'En las pantallas de adentro de Umbral (Capacitación, Calendario, Finanzas, Notas y las demás), la frase corta de la celebración de hoy (por ejemplo «Las Posadas · Noche 7 de 9») ya cabe en un solo renglón, y la barra morada vuelve a medir lo mismo que en el Inicio. Antes la frase se partía en dos y la barra se hacía más gruesa. El nombre de la pantalla sigue dejando libre el dibujo de la fecha: si es muy largo, baja a un segundo renglón en vez de montarse encima. El Inicio y la Cuenta no cambian.',
+            en: 'On the inner screens of Umbral (Training, Calendar, Finance, Notes and the rest), the short phrase of today\'s celebration (for example “Las Posadas · Night 7 of 9”) now fits on a single line, and the purple bar is the same height as on Home again. Before, the phrase split in two and the bar got thicker. The screen name still leaves the drawing of the date clear: if it is very long, it goes to a second line instead of sitting on top of it. Home and Account do not change.',
+        },
+        benefits: {
+            es: ['La barra de arriba ocupa menos y deja más lugar a lo tuyo.', 'La frase de la fecha se lee completa, en un renglón.', 'Todas las pantallas de adentro se ven con la misma barra delgada.'],
+            en: ['The top bar takes less room and leaves more space for your things.', 'The phrase of the date reads in full, on one line.', 'All the inner screens show the same slim bar.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
