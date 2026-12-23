@@ -1127,6 +1127,30 @@ const SEEDS = [
             en: ["See every day of the month.", "Compare how Mondays, Tuesdays and the other days go.", "Compare your half months or two-week periods without doing the math."],
         },
     },
+    {
+        key: 'umbral-checador-mes-desliza-2026-12-23', authorizedAt: '2026-12-23T21:10:00Z', liveAt: '2026-12-23T21:10:00Z', scopes: ['app2'],
+        title: { es: "Checador: el mes ya no se encima, se desliza", en: "Time clock: the month no longer overlaps, you swipe it" },
+        what: {
+            es: "En Análisis del Checador de Umbral, la gráfica del mes se desliza de lado para ver cada día en su lugar. En «Por día de semana» salen juntos todos tus lunes, luego tus martes, y así.",
+            en: "In the Umbral time clock Analysis, the month chart swipes sideways so each day has its own space. In “By weekday” all your Mondays come together, then your Tuesdays, and so on.",
+        },
+        benefits: {
+            es: ["Lees cada día sin que los números se encimen.", "Comparas tus lunes entre sí, y lo mismo con los demás días."],
+            en: ["Read every day without overlapping numbers.", "Compare your Mondays with each other, and the same for the other days."],
+        },
+    },
+    {
+        key: 'umbral-checador-donde-checaste-2026-12-23', authorizedAt: '2026-12-23T21:10:00Z', liveAt: '2026-12-23T21:10:00Z', scopes: ['app2'],
+        title: { es: "Checador: dónde checaste, con apodo o calle y mapa", en: "Time clock: where you punched, with nickname or street" },
+        what: {
+            es: "En Mis checadas del Checador de Umbral, cada marca dice tu apodo del lugar (Casa, Trabajo…) o la calle, y abajo sale el mapa. Al tocar un nombre, el mapa se acerca. La calle y el mapa vienen de OpenStreetMap.",
+            en: "In My punches of the Umbral time clock, each punch shows your nickname for the place (Home, Work…) or the street, with a map below. Tap a name to zoom the map. Street and map come from OpenStreetMap.",
+        },
+        benefits: {
+            es: ["Sabes de un vistazo dónde checaste.", "Le pones apodo a un lugar con un toque.", "Ves en el mapa todos los lugares de tu día."],
+            en: ["See at a glance where you punched.", "Name a place with one tap.", "See all the places of your day on the map."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
