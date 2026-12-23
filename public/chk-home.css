@@ -135,6 +135,11 @@
 .chkh-pl li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
 .chkh-pl li b { min-width: 4.8rem; }
 .chkh-pl li small { margin-left: auto; }
+.chkh-pl .chkh-dur { font-style: normal; color: var(--mi-muted); }
+/* un renglón por marca: si no cabe, ese día se desliza de lado (como en «Checar») */
+.chkh-pl { grid-template-columns: minmax(0, 1fr); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; padding-bottom: .55rem; }
+.chkh-blocks .chkh-pl li { flex-wrap: nowrap; white-space: nowrap; width: max-content; min-width: 100%; }
+.chkh-blocks .chkh-pl li > * { flex: none; }
 .chkh-b .chkh-acts .mi-btn { flex: 1 1 7rem; }
 
 /* «Pedir tiempo libre» dentro de «Checar» (el empleo) */
