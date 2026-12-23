@@ -1259,6 +1259,30 @@ const SEEDS = [
             en: ["You see when each thing started and when it ended.", "The duration shows where something closes.", "The screen no longer moves sideways when you swipe."],
         },
     },
+    {
+        key: 'checar-aviso-sin-comida-2026-12-23', authorizedAt: '2026-12-23T22:58:00Z', liveAt: '2026-12-23T22:58:00Z', scopes: ['app2'],
+        title: { es: "Checar: aviso si marcas salida sin comida registrada", en: "Clock: a warning when you clock out without a logged meal" },
+        what: {
+            es: "Al checar tu salida, si no has registrado comida, Umbral te pregunta si de verdad quieres salir. Puedes confirmar la salida, irte a comer o seguir trabajando. Si además sales antes de tiempo, todo va en la misma ventana. No cambia tus horas ni bloquea la salida.",
+            en: "When you clock out without having logged a meal, Umbral asks whether you really want to leave. You can confirm, go to eat or keep working. If you are also leaving early, it is all in the same window. It does not change your hours or block clocking out.",
+        },
+        benefits: {
+            es: ["No se te pasa marcar tu comida.", "Tú decides: la salida nunca se bloquea.", "También avisa a quien checa en un grupo."],
+            en: ["You do not forget to log your meal.", "You decide: clocking out is never blocked.", "People who clock in a group get it too."],
+        },
+    },
+    {
+        key: 'mis-checadas-todo-el-mes-2026-12-23', authorizedAt: '2026-12-23T22:58:00Z', liveAt: '2026-12-23T22:58:00Z', scopes: ['app2'],
+        title: { es: "Mis checadas: todo el mes, con resumen, gráfica e historial", en: "My punches: the whole month, with summary, chart and history" },
+        what: {
+            es: "Al entrar a un mes en «Mis checadas» ahora viene elegido «Todo el mes»: arriba el resumen y la gráfica por día, y abajo el historial completo, lo más reciente primero. «Un día» y «Varios días» siguen igual. En la lista, el regreso del descanso o de comer dice cuánto duró.",
+            en: "When you open a month in “My punches”, “Whole month” is now selected: the summary and the chart by day on top, and the full history below, newest first. “One day” and “Several days” stay as before. In the list, coming back from a break or a meal says how long it lasted.",
+        },
+        benefits: {
+            es: ["Ves el mes completo sin tocar día por día.", "El resumen y la gráfica salen juntos.", "Cada regreso dice cuánto duró."],
+            en: ["You see the whole month without tapping day by day.", "The summary and the chart come together.", "Each return says how long it lasted."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
