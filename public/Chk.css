@@ -207,7 +207,11 @@
 .chkt-dt { width: 0.8rem; height: 0.8rem; flex: none; border-radius: 50%; background: var(--k-primary); margin-left: -0.85rem; margin-top: 0.2rem; border: 2px solid var(--k-card); }
 .chkt-dt-br { background: var(--k-blue); }
 .chkt-dt-now { box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-blue) 30%, transparent); }
-@media (max-width: 380px) { .chkt-bigline b { font-size: 1.4rem; } .chkt-who { padding: 0.45rem 0.5rem; gap: 0.45rem; } }
+.chkt-wsum { margin: 0; font-size: 0.9rem; }
+.chkt-pline { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 8rem); align-items: center; gap: 0.6rem; font-size: 0.86rem; }
+.chkt-vs { margin: 0; font-size: 0.8rem; color: var(--k-muted); display: flex; flex-direction: column; gap: 0.1rem; align-items: flex-start; }
+.chkt-diff { display: inline-flex; align-items: center; font-weight: 600; color: var(--k-text); }
+@media (max-width: 380px) { .chkt-bigline b { font-size: 1.4rem; } .chkt-who { padding: 0.45rem 0.5rem; gap: 0.45rem; } .chkt-pline { grid-template-columns: 1fr; gap: 0.25rem; } }
 
 #mi-chk-t-consent p, #mi-chk-t-consent ul, #mi-chk-t-code p { margin: 0; }
 #mi-chk-t-consent ul { padding-left: 1.2rem; display: grid; gap: .25rem; }

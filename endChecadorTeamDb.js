@@ -523,6 +523,48 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         });
         return { from, to, today, group: groupView(g), schedule: scheduleOf(g.id), members: list, total: tot };
     }
+    // ---- RESÚMENES DEL EQUIPO (2026-12-22, paso 5): las horas de cada persona y su «cumplimiento del horario». Es un dato NEUTRO: lo trabajado contra lo que el horario del grupo pedía desde que se unió y hasta hoy
+    //      (tope 100 %); sin horario, sin %. Va en ORDEN ALFABÉTICO (nunca ranking). Quien ya no está no lleva %. Si se pide, trae lo mismo del periodo anterior pero SOLO del tramo equivalente (los mismos días transcurridos), para no comparar
+    //      una quincena a medias contra una completa. Nada de pagos: es un registro de horas, no una nómina.
+    const compliancePct = (worked, scheduled) => (scheduled > 0 ? Math.min(100, Math.round((Math.min(worked, scheduled) / scheduled) * 100)) : null);
+    const COLLATOR = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+    function figuresOf(m, from, to, today, nowMs, nowLocalMin) {
+        const d = daysOf(m, from, to, today, nowMs); const t = d.total; const active = m.state === 'active';
+        const joined = String(m.joined_at || '').slice(0, 10); let scheduled = 0;
+        // los días que ya pasaron cuentan completos; HOY solo lo que ya corrió desde la hora de entrada (para que a media jornada no parezca que falta lo que todavía no toca)
+        if (active) d.series.forEach((s) => { if (s.date < today && s.date >= joined) scheduled += s.targetMin; else if (s.date === today && s.date >= joined) scheduled += Math.min(s.targetMin, Math.max(0, nowLocalMin - (d.jornada.starts[dowOf(today)] || 0))); });
+        return { d, t, scheduledMin: scheduled, pct: active ? compliancePct(t.workedMin, scheduled) : null };
+    }
+    function summary(pid, gid, from, to, tzQ, prevRange, nowMs = Date.now()) {
+        const g = ownedRow(pid, gid); if (!g) return { error: 'CHKT_NOT_FOUND', status: 404 };
+        const tz = clampInt(tzQ, -840, 840); const tzv = tz === null ? -360 : tz; const nowLoc = localOf(nowMs, tzv); const today = nowLoc.date;
+        // el tramo equivalente del periodo anterior: tantos días como han corrido de este (hasta hoy)
+        let prev = null;
+        if (prevRange && prevRange.from && prevRange.to) {
+            const lastDay = to < today ? to : today; const elapsed = Math.max(1, daysBetween(from, lastDay) + 1);
+            const pTo = addDays(prevRange.from, elapsed - 1); prev = { from: prevRange.from, to: pTo < prevRange.to ? pTo : prevRange.to };
+        }
+        const members = db.prepare('SELECT * FROM chkt_members WHERE group_id = ?').all(g.id);
+        const list = []; const tot = { workedMin: 0, scheduledMin: 0, keptMin: 0, extraDayMin: 0, extraWeekMin: 0, lateCount: 0, absentCount: 0 };
+        const ptot = { workedMin: 0, scheduledMin: 0, keptMin: 0, extraDayMin: 0, lateCount: 0, absentCount: 0 };
+        members.forEach((m) => {
+            const f = figuresOf(m, from, to, today, nowMs, nowLoc.min);
+            if (m.state !== 'active' && f.t.workedMin === 0 && !f.d.days.length) return; // quien ya no está y no tiene horas en ese periodo no estorba
+            const row = { memberId: m.id, label: m.anonymized ? '' : m.label, state: m.state, anonymized: !!m.anonymized, workedMin: f.t.workedMin, targetMin: f.t.targetMin, scheduledMin: f.scheduledMin, compliancePct: f.pct, extraDayMin: f.t.extraDayMin, extraWeekMin: f.t.extraWeekMin, daysWorked: f.t.daysWorked, lateCount: f.t.lateCount, absentCount: f.t.absentCount, outsideCount: f.t.outsideCount, prev: null };
+            if (prev) {
+                const p = figuresOf(m, prev.from, prev.to, today, nowMs, nowLoc.min);
+                row.prev = { workedMin: p.t.workedMin, scheduledMin: p.scheduledMin, compliancePct: p.pct, extraDayMin: p.t.extraDayMin, lateCount: p.t.lateCount, absentCount: p.t.absentCount };
+                if (m.state === 'active') { ptot.workedMin += p.t.workedMin; ptot.scheduledMin += p.scheduledMin; ptot.keptMin += Math.min(p.t.workedMin, p.scheduledMin); ptot.extraDayMin += p.t.extraDayMin; ptot.lateCount += p.t.lateCount; ptot.absentCount += p.t.absentCount; }
+            }
+            list.push(row);
+            tot.workedMin += f.t.workedMin; tot.extraDayMin += f.t.extraDayMin; tot.extraWeekMin += f.t.extraWeekMin; tot.lateCount += f.t.lateCount; tot.absentCount += f.t.absentCount;
+            if (m.state === 'active') { tot.scheduledMin += f.scheduledMin; tot.keptMin += Math.min(f.t.workedMin, f.scheduledMin); }
+        });
+        list.sort((a, b) => (a.anonymized || !a.label ? 1 : 0) - (b.anonymized || !b.label ? 1 : 0) || COLLATOR.compare(a.label, b.label) || a.memberId - b.memberId); // alfabético; quien salió sin nombre, al final
+        const total = { workedMin: tot.workedMin, scheduledMin: tot.scheduledMin, compliancePct: compliancePct(tot.keptMin, tot.scheduledMin), extraDayMin: tot.extraDayMin, extraWeekMin: tot.extraWeekMin, lateCount: tot.lateCount, absentCount: tot.absentCount,
+            prev: prev ? { workedMin: ptot.workedMin, scheduledMin: ptot.scheduledMin, compliancePct: compliancePct(ptot.keptMin, ptot.scheduledMin), extraDayMin: ptot.extraDayMin, lateCount: ptot.lateCount, absentCount: ptot.absentCount } : null };
+        return { from, to, today, prev, group: groupView(g), schedule: scheduleOf(g.id), members: list, total };
+    }
     function memberDetail(pid, gid, mid, from, to, tzQ, nowMs = Date.now()) {
         const g = ownedRow(pid, gid); if (!g) return { error: 'CHKT_NOT_FOUND', status: 404 };
         const m = memberRow(g.id, mid); if (!m) return { error: 'CHKT_NOT_FOUND', status: 404 };
@@ -622,7 +664,7 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         SWITCH_KEY, SERVICE, LIMITS, UNDO_MS, MAX_RANGE_DAYS, MAX_GROUPS, MAX_MEMBERS, MAX_PLACES, MAX_MEMBERSHIPS, GPS_TOL_M, FORGOT_AFTER_H, INVITE_MS, crypto: fc, isEnabled, setEnabled, cryptoReady, cryptoState, boot, status, aggregate,
         readGroup, createGroup, updateGroup, deleteGroup, ownedOf, ownedRow, groupRow, scheduleOf, readSchedule, saveSchedule, placesOf, readPlace, createPlace, updatePlace, deletePlace,
         memberRow, membersOf, activeMemberOf, membershipsOf, createInvite, invitesOf, revokeInvite, peekInvite, previewJoin, join, leave, removeMember, relabel,
-        punch, undo, stateOf, daysOf, whereFor, visibleTo, todayBoard, report, memberDetail, memberWhere, ownerConfig, rulesFor, dataCounts, exportAll, forgetPerson, eraseAll, punchRows, punchView,
+        punch, undo, stateOf, daysOf, whereFor, visibleTo, todayBoard, report, summary, memberDetail, memberWhere, ownerConfig, rulesFor, dataCounts, exportAll, forgetPerson, eraseAll, punchRows, punchView,
     };
 };
 Object.assign(module.exports, { normalizeCode, showCode, hashOf, LIMITS, SWITCH_KEY, MAX_GROUPS, MAX_MEMBERS, MAX_RANGE_DAYS, isDate, daysBetween });

@@ -755,6 +755,18 @@ const SEEDS = [
             en: ['You see at a glance how many people have arrived.', 'Whoever is missing or has something odd comes first.', 'Each person shows their status, since what time and whether they are inside the place.', 'With “See their day” you see their line for today with the length of the break.', 'You only see what is clocked in the place and the schedule of the group: never their personal time clock.', 'You switch groups without leaving the screen.'],
         },
     },
+    {
+        key: 'umbral-checador-resumenes-2026-12-22', authorizedAt: '2026-12-22T23:45:00Z', liveAt: '2026-12-22T23:45:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: resúmenes del equipo en el Checador, con cumplimiento y comparación', en: 'Umbral: team summaries in the Time clock, with schedule met and comparison' },
+        what: {
+            es: 'En «Mi equipo» del Checador, la pestaña «Horas» ahora te dice por persona cuánto trabajó contra lo que pedía el horario hasta hoy («38 h de 40 h») y qué porcentaje del horario cumplió, en orden alfabético y sin ranking. Con «Comparar con el periodo anterior» ves lo mismo del tramo equivalente de la semana, quincena o mes pasado. Puedes bajar un segundo archivo CSV con el cumplimiento; el CSV de horas de siempre no cambia.',
+            en: 'In the Time clock “My team”, the “Hours” tab now tells you, per person, how much they worked against what the schedule asked for up to today (“38 h of 40 h”) and what percentage of the schedule they met, in alphabetical order and with no ranking. With “Compare with the previous period” you see the same for the equivalent stretch of the previous week, fortnight or month. You can download a second CSV file with the schedule met; the usual hours CSV does not change.',
+        },
+        benefits: {
+            es: ['Ves horas trabajadas contra horas del horario, por persona y del grupo.', 'El cumplimiento va a la par del día: a media jornada no sale «menos» por lo que aún no toca.', 'Comparas con el mismo tramo del periodo anterior, sin buenos ni malos.', 'La lista va en orden alfabético: no hay podio ni «los peores».', 'Un segundo CSV con el cumplimiento; el de horas sigue igual.', 'Es un registro de horas, no una nómina.'],
+            en: ['You see hours worked against scheduled hours, per person and for the group.', 'The schedule met keeps pace with the day: at mid-day it does not show “less” for what is not due yet.', 'You compare with the same stretch of the previous period, with no good or bad.', 'The list is in alphabetical order: there is no podium and no “the worst”.', 'A second CSV with the schedule met; the hours one stays the same.', 'It is a record of hours, not payroll.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

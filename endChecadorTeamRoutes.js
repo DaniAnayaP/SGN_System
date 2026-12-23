@@ -19,6 +19,7 @@
 //   POST   /api/public/mi/chkt/groups/:gid/invites { label } → { code }  (el código se ve UNA vez) · DELETE /invites/:id
 //   PUT    /api/public/mi/chkt/groups/:gid/members/:mid { label } · DELETE /members/:mid
 //   GET    /api/public/mi/chkt/groups/:gid/today?tz= · /report?from=&to=&tz= · /report.csv?from=&to=&tz=&lang= · /members/:mid/days?from=&to=&tz= · /members/:mid/where?date=
+//   GET    /api/public/mi/chkt/groups/:gid/summary?from=&to=&tz=[&pfrom=&pto=] · /summary.csv?…&lang=   (resúmenes con «cumplimiento del horario» y el tramo equivalente del periodo anterior; el /report y su CSV NO cambian)
 //   INTEGRANTE
 //   POST   /api/public/mi/chkt/join/preview { code } → lo que va a aceptar · POST /api/public/mi/chkt/join { code, accept:true }
 //   GET    /api/public/mi/chkt/g/:gid/state|days|where|rules|visible      · POST /g/:gid/punch|undo|consent|leave
@@ -156,6 +157,39 @@ module.exports = function registerEndChecadorTeamRoutes(app, deps) {
         const total = [en ? 'TOTAL' : 'TOTAL', '', h(out.total.workedMin), '', h(out.total.extraDayMin), h(out.total.extraWeekMin), '', out.total.lateCount, out.total.absentCount, ''];
         const csv = `\uFEFF${[H, ...rows, total].map((row) => row.map(cell).join(',')).join('\r\n')}\r\n`;
         res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${en ? 'team-hours' : 'horas-equipo'}-${r.from}-${r.to}.csv"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
+        res.send(csv);
+    });
+    // Resúmenes del equipo (paso 5): lo mismo que /report + «cumplimiento del horario» (neutro, alfabético) y, con pfrom/pto, el tramo equivalente del periodo anterior. Solo lectura; solo quien administra ese grupo.
+    const prevOf = (req) => {
+        const pf = q(req, 'pfrom'); const pt = q(req, 'pto');
+        if (!pf && !pt) return { prev: null };
+        if (!dateOk(pf) || !dateOk(pt)) return null;
+        const span = Math.round((Date.parse(`${pt}T00:00:00Z`) - Date.parse(`${pf}T00:00:00Z`)) / 86400000);
+        return span < 0 || span > store.MAX_RANGE_DAYS ? { error: 'CHKT_RANGE' } : { prev: { from: pf, to: pt } };
+    };
+    app.get('/api/public/mi/chkt/groups/:gid(\\d+)/summary', ...owner, (req, res) => {
+        const r = rangeOf(req); if (!r) return bad(req, res, 'BAD_INPUT'); if (r.error) return bad(req, res, r.error);
+        const p = prevOf(req); if (!p) return bad(req, res, 'BAD_INPUT'); if (p.error) return bad(req, res, p.error);
+        return reply(req, res, store.summary(personId(req), idOf(req.params.gid), r.from, r.to, q(req, 'tz'), p.prev));
+    });
+    // El CSV del resumen es un SEGUNDO archivo (el de horas de siempre no cambia): persona, estado, horas, horas de horario a la fecha y cumplimiento (y lo del periodo anterior si se pidió)
+    app.get('/api/public/mi/chkt/groups/:gid(\\d+)/summary.csv', ...owner, exportLimiter, (req, res) => {
+        const r = rangeOf(req); if (!r) return bad(req, res, 'BAD_INPUT'); if (r.error) return bad(req, res, r.error);
+        const p = prevOf(req); if (!p) return bad(req, res, 'BAD_INPUT'); if (p.error) return bad(req, res, p.error);
+        const out = store.summary(personId(req), idOf(req.params.gid), r.from, r.to, q(req, 'tz'), p.prev);
+        if (out.error) return bad(req, res, out.error, out.status || 400);
+        const en = langOf(req) === 'en';
+        const H = en ? ['Person', 'Status', 'Hours worked', 'Scheduled hours so far', 'Schedule met (%)'] : ['Persona', 'Estado', 'Horas trabajadas', 'Horas de horario a la fecha', 'Cumplimiento del horario (%)'];
+        if (out.prev) H.push(...(en ? [`Previous period (${out.prev.from} to ${out.prev.to}): hours worked`, 'Previous period: schedule met (%)'] : [`Periodo anterior (${out.prev.from} a ${out.prev.to}): horas trabajadas`, 'Periodo anterior: cumplimiento (%)']));
+        const ST = en ? { active: 'Active', left: 'Left', removed: 'Removed' } : { active: 'Activo', left: 'Salió', removed: 'Quitado' };
+        const gone = en ? 'Person who left' : 'Persona que salió';
+        const h = (m) => (Math.round((m / 60) * 100) / 100).toFixed(2);
+        const pct = (v) => (v === null || v === undefined ? '' : String(v));
+        const cell = (v) => { let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+        const rows = out.members.map((m) => { const row = [m.anonymized || !m.label ? gone : m.label, ST[m.state] || m.state, h(m.workedMin), h(m.scheduledMin), pct(m.compliancePct)]; if (out.prev) row.push(m.prev ? h(m.prev.workedMin) : '', m.prev ? pct(m.prev.compliancePct) : ''); return row; });
+        const t = out.total; const total = ['TOTAL', '', h(t.workedMin), h(t.scheduledMin), pct(t.compliancePct)]; if (out.prev) total.push(t.prev ? h(t.prev.workedMin) : '', t.prev ? pct(t.prev.compliancePct) : '');
+        const csv = `\uFEFF${[H, ...rows, total].map((row) => row.map(cell).join(',')).join('\r\n')}\r\n`;
+        res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${en ? 'team-summary' : 'resumen-equipo'}-${r.from}-${r.to}.csv"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
         res.send(csv);
     });
     app.get('/api/public/mi/chkt/groups/:gid(\\d+)/members/:mid(\\d+)/days', ...owner, (req, res) => {
