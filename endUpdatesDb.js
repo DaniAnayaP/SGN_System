@@ -1223,6 +1223,18 @@ const SEEDS = [
             en: ["The Check in screen is cleaner.", "Change the permission in one place.", "The text says exactly when it is saved."],
         },
     },
+    {
+        key: 'checador-aviso-ubicacion-2026-12-23', authorizedAt: '2026-12-23T22:27:00Z', liveAt: '2026-12-23T22:27:00Z', scopes: ['web', 'app1', 'app2'],
+        title: { es: "Checador: el aviso de ubicación ahora dice completo cuándo se guarda", en: "Time clock: the location notice now says fully when it is saved" },
+        what: {
+            es: "El aviso del Checador decía que tu ubicación se guardaba solo al checar. En realidad también se guarda cuando abres el Checador con tu turno abierto, y ahora el aviso lo dice así. Fuera de tu turno no se guarda nunca. No cambia lo que se guarda, solo el texto.",
+            en: "The time clock notice said your location was saved only when you clock. In fact it is also saved when you open the time clock during your open shift, and the notice now says so. Outside your shift it is never saved. What is saved does not change, only the text.",
+        },
+        benefits: {
+            es: ["El aviso dice exactamente lo que pasa.", "Fuera de tu turno, nunca se guarda."],
+            en: ["The notice says exactly what happens.", "Outside your shift it is never saved."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
