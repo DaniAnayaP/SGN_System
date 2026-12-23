@@ -1307,6 +1307,30 @@ const SEEDS = [
             en: ["You see the records of the whole year in one place.", "It works like the month: tap and it opens.", "The charts are always in view."],
         },
     },
+    {
+        key: 'cuenta-perfil-ordenado-2026-12-23', authorizedAt: '2026-12-23T23:57:00Z', liveAt: '2026-12-23T23:57:00Z', scopes: ['app2'],
+        title: { es: "Cuenta: tu perfil a la vista y ordenado, y «Mis lugares» en el perfil principal", en: "Account: your profile in plain sight, and “My places” in the main profile" },
+        what: {
+            es: "En «Cuenta» ahora ves tres apartados: «Perfil principal» (foto y nombre, sobre mí y mis lugares), «Perfil de cada servicio» (una fila por cada uno) y «Ajustes». «Mis lugares» ya no está dentro del Checador: se guardan una sola vez en tu perfil principal; hoy los usa el Checador para saber si checaste dentro o fuera. Cada fila abre su pantalla y «Atrás» te regresa a Cuenta.",
+            en: "In “Account” you now see three sections: “Main profile” (photo and name, about me and my places), “Profile for each service” (one row for each) and “Settings”. “My places” is no longer inside the Time clock: you save them just once in your main profile; today the Time clock uses them to know if you punched inside or outside. Each row opens its screen and “Back” returns you to Account.",
+        },
+        benefits: {
+            es: ["Encuentras todo lo de tu perfil en un solo lugar.", "Sabes qué es de tu perfil y qué es de cada servicio.", "Tus lugares frecuentes se capturan una sola vez."],
+            en: ["You find everything about your profile in one place.", "You know what belongs to your profile and what to each service.", "Your frequent places are saved just once."],
+        },
+    },
+    {
+        key: 'actualizaciones-cerradas-2026-12-23', authorizedAt: '2026-12-23T23:57:00Z', liveAt: '2026-12-23T23:57:00Z', scopes: ['app2'],
+        title: { es: "Actualizaciones: tarjetas cerradas, visto cuando tú lo marcas y fecha de tu app", en: "Updates: closed cards, seen when you say so, and your app’s date" },
+        what: {
+            es: "En «Actualizaciones» cada cambio sale cerrado: lo tocas y se abre. La marca «Nuevo» ya no se quita solo por entrar; se quita cuando tocas «Marcar como visto», o «Marcar todas como vistas». Además, los cambios nuevos dicen cuándo se actualizó tu app, con día y hora. Lo que marcas y esa fecha se guardan en tu teléfono.",
+            en: "In “Updates” each change comes closed: tap it and it opens. The “New” mark no longer goes away just by entering; it goes away when you tap “Mark as seen”, or “Mark all as seen”. New changes also say when your app updated, with day and time. Your marks and that date are kept on your phone.",
+        },
+        benefits: {
+            es: ["La lista se lee de un vistazo.", "No se te pasa ningún cambio sin verlo.", "Sabes desde cuándo lo tienes en tu app."],
+            en: ["You can scan the list at a glance.", "No change slips by unseen.", "You know since when your app has it."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
