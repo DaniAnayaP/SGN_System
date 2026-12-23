@@ -15,3 +15,15 @@
 .mi-upd ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .15rem; }
 .mi-upd-dt { color: var(--mi-muted); font-size: .76rem; font-weight: 700; }
 .mi-upd-nw { position: absolute; top: .7rem; right: .8rem; padding: .05rem .6rem; border-radius: 999px; background: var(--mi-primary); color: var(--mi-ink); font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+/* Tarjetas cerradas: se abren al tocarlas; «Marcar como visto» es lo único que quita «NUEVO» */
+.mi-upd-head { display: grid; gap: .3rem; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mi-upd-head:focus-visible, .mi-upd-all:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; border-radius: .4rem; }
+.mi-upd-head .mi-upd-dt { padding-right: 5rem; }
+.mi-upd-head b { display: flex; gap: .45rem; align-items: baseline; }
+.mi-upd-head b span { min-width: 0; }
+.mi-upd-chv { flex: none; font-style: normal; font-size: 1.3rem; line-height: 1; color: var(--mi-primary); transition: transform .15s; }
+.mi-upd.open .mi-upd-chv { transform: rotate(90deg); }
+.mi-upd-got { color: var(--mi-muted); font-size: .78rem; }
+.mi-upd-ok { justify-self: start; min-height: 2.4rem; margin-top: .25rem; }
+.mi-upd-all { min-height: 2.4rem; margin: -.3rem 0 .6rem; padding: 0; border: 0; background: none; color: var(--mi-primary); font: inherit; font-size: .9rem; font-weight: 800; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .mi-upd-chv { transition: none; } }

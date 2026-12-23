@@ -5,7 +5,7 @@
 //   GET /api/public/mi/updates  →  { updates:[{ id, at, title, what, benefits:[…] }], latest }   Cuenta › «Actualizaciones»: lo que ya está EN PRODUCCIÓN y SGN marcó para las personas, la más nueva primero
 //
 // Acepta `lang` (es|en; el inglés vacío cae al español). La persona SOLO lee: no hay rutas que escriban. Lo que sale es solo el texto corto (título, qué cambió, beneficios y cuándo): nunca quién autorizó ni los datos internos de la bitácora.
-// Lo «nuevo» (el contador) se calcula en el aparato con la fecha de la más reciente que la persona ya vio (`latest`); el servidor no guarda qué leyó cada quien.
+// Lo «nuevo» (el contador) se calcula en el aparato: hasta qué fecha (`latest`) está todo visto más las que marcó una por una; el servidor no guarda qué leyó cada quien.
 // ---------------------------------------------------------------------------
 module.exports = function registerEndUpdatesRoutes(app, deps) {
     const { endUpdates: store, withPerson, secure, pageLimiter } = deps;
