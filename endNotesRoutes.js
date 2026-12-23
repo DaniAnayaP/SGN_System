@@ -42,7 +42,7 @@ module.exports = function registerEndNotesRoutes(app, deps) {
     const canReceive = (personId) => (access ? access.can(personId, 'notes') : nt.isEnabled()); // quien recibe también debe tener el servicio Notas abierto
 
     // Lo que /me le cuenta a la página: solo si debe mostrar el servicio y si hay datos guardados (con datos, Cuenta enseña «Mis datos de Notas» aunque el servicio esté apagado)
-    const meSummary = (person) => { const n = nt.dataCounts(person.id); const vis = open(person); return { visible: vis, hasData: n.total > 0, notes: n.notes, cats: n.cats, share: vis && shareOn(), shared: vis && shareOn() ? ns.countShared(person.id) : 0, unseen: vis && shareOn() ? ns.unseenCount(person.id) : 0 }; };
+    const meSummary = (person) => { const n = nt.dataCounts(person.id); const vis = open(person); return { visible: vis, hasData: n.total > 0, notes: n.notes, cats: n.cats, track: vis ? nt.trackedCounts(person.id) : null, share: vis && shareOn(), shared: vis && shareOn() ? ns.countShared(person.id) : 0, unseen: vis && shareOn() ? ns.unseenCount(person.id) : 0 }; };
     const statusBody = (id) => { return { counts: { notes: nt.countNotes(id), cats: nt.countCats(id) }, sizes: { title: en.TITLE_MAX, body: en.BODY_MAX, item: en.ITEM_MAX, items: en.ITEMS_MAX, catName: en.CAT_NAME_MAX, search: en.SEARCH_MAX, place: en.PLACE_MAX } }; };
 
     // ---- estado y catálogos ----

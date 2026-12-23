@@ -230,8 +230,8 @@
 .hm-kb-h > span { font-weight: 800; color: var(--mi-ok); }
 .hm-kb-h > .hm-kb-bad { color: var(--mi-bad); }
 .hm-ktb.hm-over i { background: var(--mi-warn); }
-.hm-sbar { display: flex; gap: 2px; height: .65rem; border-radius: 99px; overflow: hidden; background: var(--mi-soft); }
-.hm-sbar i { display: block; min-width: .35rem; }
+.hm-ibar { display: flex; gap: 2px; height: .65rem; border-radius: 99px; overflow: hidden; background: var(--mi-soft); } /* la barra de Facturas por estado (antes .hm-sbar, que chocaba con la barrita de la tira de íconos y nunca se veía) */
+.hm-ibar i { display: block; min-width: .35rem; }
 .hm-slg { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem .8rem; font-size: .76rem; }
 .hm-slg > span { display: flex; align-items: center; gap: .4rem; min-width: 0; }
 .hm-slg b { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
@@ -251,14 +251,16 @@
 .hm-kr { display: grid; gap: .3rem; min-width: 0; flex: 1 1 auto; }
 .hm-lg-z { color: var(--mi-muted); }
 .hm-lg-r b { font-variant-numeric: tabular-nums; }
-.hm-lg-n svg { width: .8rem; height: .8rem; margin-inline-end: .2rem; vertical-align: -.12rem; color: var(--mi-bad); }
+.hm-lg-n svg { display: inline-block; width: .8rem; height: .8rem; margin-inline-end: .2rem; vertical-align: -.12rem; color: var(--mi-bad); }
 @media (max-width: 22rem) { .hm-dn-g { width: 5.4rem; height: 5.4rem; } }
 
 /* ---- Anillo grande de la prueba, cifra al centro y «Qué es este servicio ›» (Daniel, 2026-12-22) ---- */
 .hm-dn-l { width: 7rem; height: 7rem; }
 .hm-dn-l .hm-dn-c b { font-size: 1.9rem; }
 .hm-kbig { gap: 1rem; }
-.hm-kg { margin-block: auto; display: grid; gap: .3rem; min-width: 0; }
+.hm-kc > .hm-kbig { margin-block: 0; flex: 1 1 auto; } /* el anillo de la prueba llena el espacio y queda al centro (el «Abrir» de abajo ya no se lleva un tercio del hueco) */
+.hm-kg { flex: 1 1 auto; display: grid; align-content: center; gap: .5rem; min-width: 0; } /* el grupo de gráfico y cifras, centrado en el espacio que queda */
+.hm-kg > .hm-kdn { margin-block: 0; }
 .hm-kc-d { cursor: default; }
 .hm-kinfo { width: 100%; min-height: 2.75rem; padding: 0; background: transparent; border: 0; border-top: 1px solid var(--mi-line); font: inherit; font-size: .82rem; font-weight: 700; text-align: start; cursor: pointer; }
 @media (max-width: 22rem) { .hm-dn-l { width: 6rem; height: 6rem; } .hm-kbig { gap: .7rem; } }

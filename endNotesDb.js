@@ -255,6 +255,14 @@ module.exports = function createEndNotesDb(db) {
         return { today: day, late: one(LATE, day), dueToday: one(`${inWindow} AND ${ACTIVE}`, day, day), week: one(`${inWindow} AND ${ACTIVE}`, wk.to, wk.from), tracked: one(TRACKED) };
     }
 
+    // Para la tarjeta de Notas en Inicio (Daniel, 2026-12-22): SOLO conteos (nunca un título ni un texto): las notas con seguimiento por estado y cuántas son sueltas. Mismas reglas de «con seguimiento» de la lista (TRACKED)
+    function trackedCounts(personId) {
+        const by = { todo: 0, doing: 0, done: 0, paused: 0 };
+        for (const r of db.prepare(`SELECT n.status AS s, COUNT(*) AS c FROM ec_notes n WHERE n.person_id = ? AND ${TRACKED} GROUP BY n.status`).all(pid(personId))) if (Object.prototype.hasOwnProperty.call(by, r.s)) by[r.s] = r.c;
+        const tracked = by.todo + by.doing + by.done + by.paused;
+        return { ...by, tracked, loose: Math.max(0, countNotes(personId) - tracked) };
+    }
+
     // Guarda las casillas EXACTAMENTE como llegan: las que traen su número se quedan (y se actualizan, sin perder quién las marcó si no cambiaron), las nuevas se crean y las que ya no vienen se borran
     function syncItems(personId, noteId, items, actor) {
         const by = Number(actor) || pid(personId); // quién marca: la dueña, o la persona con quien se comparte la nota
@@ -391,7 +399,7 @@ module.exports = function createEndNotesDb(db) {
     const chartsX = require('./endNotesChartsDb')(db, { pid, sql: { TRACKED, LATE, ACTIVE, inWindow } });
 
     return {
-        isEnabled, setEnabled, listCats, createCat, updateCat, deleteCat, countCats, countNotes, listNotes, summary, getNote, createNote, updateNote, setPinned, toggleItem, deleteNote, dataCounts, exportAll, eraseAll, aggregate,
+        isEnabled, setEnabled, listCats, createCat, updateCat, deleteCat, countCats, countNotes, listNotes, summary, trackedCounts, getNote, createNote, updateNote, setPinned, toggleItem, deleteNote, dataCounts, exportAll, eraseAll, aggregate,
         overview: chartsX.overview,
     };
 };
