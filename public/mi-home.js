@@ -27,6 +27,7 @@ const TXT = {
         // El gráfico de cada servicio (Daniel, 2026-12-16)
         hm_g_spend: 'Gastos', hm_g_other: 'Otros', hm_g_where: 'En qué gastas este mes', hm_g_nospend: 'Aún no anotas gastos este mes.', hm_g_budget: 'Presupuesto: {p}% usado', hm_g_left: 'Te quedan {amt}', hm_g_over: 'Te pasaste {amt}',
         hm_g_inv_by: 'Tus facturas por estado', hm_g_done: 'Facturadas', hm_g_asked: 'Pedidas', hm_g_toask: 'Por pedir', hm_g_late: 'Vencidas', hm_g_pend: 'Por facturar', hm_g_billed: 'Ya facturado', hm_g_nodata: 'Aún no hay datos', hm_g_notes_by: 'Cómo van tus notas', hm_g_ns_todo: 'Por hacer', hm_g_ns_doing: 'En curso', hm_g_ns_done: 'Hecho', hm_g_ns_paused: 'En pausa', hm_g_notes_none: 'Aún no tienes notas con seguimiento. Ponle una fecha o un estado a una nota.', hm_g_inv_n: 'facturas', hm_g_inv_n1: 'factura',
+        hm_g_cal_by: 'Tu semana de un vistazo', hm_g_cal_today: 'Hoy', hm_g_cal_tom: 'Mañana', hm_g_cal_week: 'Próx. 7 días', hm_g_cal_late: 'Por atender', hm_g_cal_sub: 'Lo pendiente de hoy, mañana y los próximos 7 días, y lo que ya se te pasó.', hm_g_cal_free: 'Tu semana está libre: no hay nada pendiente en los próximos 7 días ni nada vencido.',
         hm_g_trial: 'Prueba', hm_g_days: 'Te quedan {n} días', hm_g_day: 'Te queda 1 día', hm_g_of: 'de {t} días', hm_g_sp: 'Espacios', hm_g_sp0: 'Aún sin espacios', hm_g_nt: 'Avisos', hm_g_nt0: 'Ninguno sin ver', hm_g_nt1: '1 sin ver', hm_g_ntn: '{n} sin ver',
         hm_lb_on: 'Activo', hm_lb_av: 'Por contratar', hm_lb_trial: 'En prueba', hm_lb_soon: 'Próximamente', hm_lb_day: '1 día', hm_lb_days: '{n} días',
         hm_cap: 'Toca un servicio del anillo para ver cómo va.', hm_cap_first: 'Elige tu primer servicio: {n} días gratis, sin tarjeta.',
@@ -71,6 +72,7 @@ const TXT = {
         // Each service's chart (2026-12-16)
         hm_g_spend: 'Spent', hm_g_other: 'Other', hm_g_where: 'Where you spend this month', hm_g_nospend: 'You have not noted any expenses this month.', hm_g_budget: 'Budget: {p}% used', hm_g_left: '{amt} left', hm_g_over: 'Over by {amt}',
         hm_g_inv_by: 'Your invoices by status', hm_g_done: 'Invoiced', hm_g_asked: 'Requested', hm_g_toask: 'To request', hm_g_late: 'Overdue', hm_g_pend: 'Still to invoice', hm_g_billed: 'Already invoiced', hm_g_nodata: 'No data yet', hm_g_notes_by: 'How your notes are going', hm_g_ns_todo: 'To do', hm_g_ns_doing: 'In progress', hm_g_ns_done: 'Done', hm_g_ns_paused: 'On hold', hm_g_notes_none: 'You have no tracked notes yet. Give a note a date or a status.', hm_g_inv_n: 'invoices', hm_g_inv_n1: 'invoice',
+        hm_g_cal_by: 'Your week at a glance', hm_g_cal_today: 'Today', hm_g_cal_tom: 'Tomorrow', hm_g_cal_week: 'Next 7 days', hm_g_cal_late: 'To handle', hm_g_cal_sub: 'What is pending today, tomorrow and over the next 7 days, and what has already slipped.', hm_g_cal_free: 'Your week is free: nothing pending in the next 7 days and nothing overdue.',
         hm_g_trial: 'Trial', hm_g_days: '{n} days left', hm_g_day: '1 day left', hm_g_of: 'of {t} days', hm_g_sp: 'Spaces', hm_g_sp0: 'No spaces yet', hm_g_nt: 'Notices', hm_g_nt0: 'None unseen', hm_g_nt1: '1 unseen', hm_g_ntn: '{n} unseen',
         hm_lb_on: 'Active', hm_lb_av: 'Available', hm_lb_trial: 'In trial', hm_lb_soon: 'Coming soon', hm_lb_day: '1 day', hm_lb_days: '{n} days',
         hm_cap: 'Tap a service on the ring to see how it is going.', hm_cap_first: 'Pick your first service: {n} days free, no card.',
@@ -124,7 +126,7 @@ window.MiHome = function MiHome(H) {
     const P = window.MiPrio; const prio = P.create(H); // las reglas de importancia y las elecciones de la persona (mi-prio.js)
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     // lo que se leyó de Finanzas y Facturas para pintar el Inicio (solo en memoria; se borra al salir). undefined = todavía no se pide; null = no aplica
-    const HM = { fin: undefined, items: [], dues: [], cal: undefined, nextDone: false, nextChanged: false, inv: undefined, at: 0, busy: false, t0: 0, hide: null, page: 0, n: 0, anim: '', dockSig: '', dockOff: '', probe: null, view: null, svcs: [], pinned: false, open: { today: false, tomorrow: false, next: false }, day: '', sig: '', defs: null, rowIndex: new Map(), midT: 0, tickT: 0, keep: null }; // svcs: los servicios que tienen vista (para saltar a uno desde su ficha de grupo). open: «Ver N más» ya tocado en cada lista. day: el día (en la hora de la persona) con el que se pintó Hoy. sig: la huella de lo que se ve. defs: las fichas del último pintado. rowIndex: los renglones por llave. midT/tickT: los relojes de la medianoche y del minuto. keep: el botón que debe seguir con el foco aunque el Inicio se vuelva a pintar (se lee de nuevo cada pocos segundos). pinned: la barra chica de arriba está a la vista porque el anillo ya salió de la pantalla. view: cómo se ve el encabezado de la tarjeta (a|b|c). probe: arma las vistas de la tarjeta para medirlas. page: 0 = el anillo, 1…n = un servicio (en el orden de ORDER); n = cuántos servicios tienen vista
+    const HM = { fin: undefined, items: [], dues: [], cal: undefined, wk: undefined, nextDone: false, nextChanged: false, inv: undefined, at: 0, busy: false, t0: 0, hide: null, page: 0, n: 0, anim: '', dockSig: '', dockOff: '', probe: null, view: null, svcs: [], pinned: false, open: { today: false, tomorrow: false, next: false }, day: '', sig: '', defs: null, rowIndex: new Map(), midT: 0, tickT: 0, keep: null }; // svcs: los servicios que tienen vista (para saltar a uno desde su ficha de grupo). open: «Ver N más» ya tocado en cada lista. day: el día (en la hora de la persona) con el que se pintó Hoy. sig: la huella de lo que se ve. defs: las fichas del último pintado. rowIndex: los renglones por llave. midT/tickT: los relojes de la medianoche y del minuto. keep: el botón que debe seguir con el foco aunque el Inicio se vuelva a pintar (se lee de nuevo cada pocos segundos). pinned: la barra chica de arriba está a la vista porque el anillo ya salió de la pantalla. view: cómo se ve el encabezado de la tarjeta (a|b|c). probe: arma las vistas de la tarjeta para medirlas. page: 0 = el anillo, 1…n = un servicio (en el orden de ORDER); n = cuántos servicios tienen vista
     const me = (svc) => (S.me && S.me.umbral && S.me.umbral[svc]) || null;
     const has = (svc) => !!(me(svc) && me(svc).access);
     const listed = (svc) => has(svc) || (svc === 'finance' && !!(H.fin && H.fin.visible())) || (svc === 'invoices' && !!(H.inv && H.inv.visible())) || (svc === 'spaces' && !!(S.me && S.me.spaces && S.me.spaces.visible));
@@ -183,6 +185,26 @@ window.MiHome = function MiHome(H) {
         } catch (e) { if (H.fail(e, true)) return false; if (HM.cal === undefined) HM.cal = null; }
         return true;
     }
+    // «Tu semana de un vistazo» para la tarjeta de Calendario (Daniel, 2026-12-22: «el gráfico general en cada uno»): es la MISMA lectura (solo lectura, sin ruta nueva) que ya usa la pantalla Calendario para su resumen
+    // (GET /calendar/overview: hoy, mañana, próx. 7 días, día por día y lo por atender), con el mismo «hoy», la misma zona y las mismas capas que la persona dejó encendidas allá (clave cll.<celular>). Solo conteos: nunca un título ni un monto.
+    const CAL_LAYERS = ['events', 'notes', 'finance', 'invoices', 'loans', 'advances'];
+    async function loadWeek() {
+        if (!calOn()) { HM.wk = null; return true; }
+        const today = ymdLocal(); const pk = String((S.me.person && S.me.person.phone) || '').replace(/\D/g, '');
+        let on = null; try { on = JSON.parse(H.store.get(`cll.${pk}`, '') || 'null'); } catch (e) { on = null; }
+        const layers = CAL_LAYERS.filter((l) => !(on && on[l] === false)).join(',');
+        try {
+            const o = await H.api('GET', `/calendar/overview?today=${encodeURIComponent(today)}&tz=${new Date().getTimezoneOffset()}&layers=${encodeURIComponent(layers)}`);
+            const c = o && o.counts;
+            if (c && Array.isArray(o.days)) {
+                const n = (v) => Math.max(0, Number(v) || 0);
+                const wk = { ok: true, today: o.today || today, empty: !!o.empty, counts: { today: n(c.today), tomorrow: n(c.tomorrow), week: n(c.week), late: n(c.late) }, days: o.days.slice(0, 7).map((d) => ({ day: String(d.day || ''), n: n(d.n) })).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.day)) };
+                if (JSON.stringify(wk) !== JSON.stringify(HM.wk)) HM.nextChanged = true;
+                HM.wk = wk;
+            } else HM.wk = HM.wk && HM.wk.ok ? HM.wk : { err: true };
+        } catch (e) { if (H.fail(e, true)) return false; HM.wk = HM.wk && HM.wk.ok ? HM.wk : { err: true }; }
+        return true;
+    }
     // Las fechas festivas y las propias: las pide mi-dates.js (una sola vez cada 10 minutos); si falla, no pasa nada
     async function loadDates() {
         const D = H.dates && H.dates();
@@ -200,6 +222,7 @@ window.MiHome = function MiHome(H) {
             const jobs = [];
             let other = 0; let alDid = false; HM.nextChanged = false;
             if (ORDER.some((s) => listed(s)) || (S.me.links && S.me.links.length)) jobs.push(loadCal(), loadDates(), prio.load(false).then((r) => { if (r.changed) HM.nextChanged = true; return r.ok; })); // «Hoy · Mañana · Lo próximo»: en paralelo con lo de Finanzas y Facturas (no frena a Inicio); quien aún no tiene servicios ni aliados ve los primeros pasos, no esta tarjeta
+            if (calOn()) jobs.push(loadWeek()); else HM.wk = null; // la tarjeta de Calendario (su semana de un vistazo)
             if (listed('finance')) { jobs.push(loadFin()); other += 1; } else { HM.fin = null; HM.items = []; HM.dues = []; }
             if (listed('invoices')) { jobs.push(loadInv()); other += 1; } else HM.inv = null;
             // los aliados (para la tarjeta «Mis aliados»): mi-allies.js los pide como mucho cada 2 minutos; si no hay nada nuevo, no se repinta
@@ -275,7 +298,7 @@ window.MiHome = function MiHome(H) {
         N = ORDER.length; SPAN = 360 / N;
     }
     let rz = 0; window.addEventListener('resize', () => { window.cancelAnimationFrame(rz); rz = window.requestAnimationFrame(after); }); // al girar el aparato o cambiar el ancho, se vuelve a medir
-    function reset() { HM.fin = undefined; HM.items = []; HM.dues = []; HM.cal = undefined; HM.nextDone = false; HM.nextChanged = false; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.n = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; HM.probe = null; HM.svcs = []; HM.pinned = false; HM.open = { today: false, tomorrow: false, next: false }; HM.day = ''; HM.sig = ''; HM.defs = null; HM.rowIndex = new Map(); HM.keep = null; stopTimers(); prio.st.marks = {}; prio.st.loaded = false; prio.st.at = 0; }
+    function reset() { HM.fin = undefined; HM.items = []; HM.dues = []; HM.cal = undefined; HM.wk = undefined; HM.nextDone = false; HM.nextChanged = false; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.n = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; HM.probe = null; HM.svcs = []; HM.pinned = false; HM.open = { today: false, tomorrow: false, next: false }; HM.day = ''; HM.sig = ''; HM.defs = null; HM.rowIndex = new Map(); HM.keep = null; stopTimers(); prio.st.marks = {}; prio.st.loaded = false; prio.st.at = 0; }
 
     // ---------- el anillo ----------
     const CX = 110; const R = 82; const SW = 32; let SPAN = 360 / N; const GAP = 6;
@@ -564,6 +587,25 @@ window.MiHome = function MiHome(H) {
         const line = total ? (lead || m.sub ? `<span class="hm-sub">${lead}${esc(m.sub || '')}</span>` : '') : `<span class="hm-sub">${lead}${esc(T('hm_g_notes_none'))}</span>`;
         return `<span class="hm-kg"><span class="hm-lbl">${esc(T('hm_g_notes_by'))}</span><span class="hm-kdn">${ring}<span class="hm-lg">${rows}</span></span>${line}</span>`;
     }
+    // Calendario (Daniel, 2026-12-22): su gráfico general, «Tu semana de un vistazo»: las siete columnas de «Día por día» y las cuatro cifras de siempre (Hoy · Mañana · Próx. 7 días · Por atender). Las mismas que la pantalla Calendario.
+    // Sin nada pendiente ni vencido, el mismo gráfico de muestra (gris, de rayitas) con su frase; mientras llega la lectura, también de muestra y dice «Cargando…»; si la lectura falla, se queda la cifra grande de siempre. Solo conteos.
+    const LISTI = SVG('<path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>');
+    const CHECKI = SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
+    function calKpi() {
+        const w = HM.wk; if (w && w.err) return '';
+        const ok = !!(w && w.ok); const sample = !ok || w.empty;
+        const c = ok ? w.counts : { today: 0, tomorrow: 0, week: 0, late: 0 };
+        const days = ok && w.days.length ? w.days : [];
+        const max = Math.max(1, ...days.map((d) => d.n));
+        const dlab = (d) => `${wkDay(d.day)} ${Number(d.day.slice(8, 10))}`;
+        const aria = `${T('hm_g_cal_by')}: ${days.map((d) => `${dlab(d)}: ${d.n}`).join(', ')}. ${T('hm_g_cal_today')} ${c.today}, ${T('hm_g_cal_tom')} ${c.tomorrow}, ${T('hm_g_cal_week')} ${c.week}, ${T('hm_g_cal_late')} ${c.late}`;
+        const cols = (days.length ? days : Array.from({ length: 7 }, (_, i) => ({ day: '', n: 0, i }))).map((d) => `<span class="hm-wc${ok && d.day === w.today ? ' hm-wc-t' : ''}"><b>${ok ? d.n : '–'}</b><span class="hm-wcb"><i style="height:${d.n ? Math.max(14, Math.round((d.n / max) * 100)) : 0}%"></i></span><small>${d.day ? `${esc(wkDay(d.day))}<em>${Number(d.day.slice(8, 10))}</em>` : '&nbsp;'}</small></span>`).join('');
+        const tile = (ico, label, n, cls) => `<span class="hm-k4t${cls ? ` ${cls}` : ''}"><small>${ico}${esc(label)}</small><b>${ok ? n : '–'}</b></span>`;
+        const z = sample ? 'hm-lg-z' : '';
+        const tiles = `<span class="hm-k4">${tile(ICON.cal, T('hm_g_cal_today'), c.today, z)}${tile(ICON.cal, T('hm_g_cal_tom'), c.tomorrow, z)}${tile(LISTI, T('hm_g_cal_week'), c.week, z)}${tile(c.late ? WARN : CHECKI, T('hm_g_cal_late'), c.late, c.late ? 'hm-k4-bad' : z)}</span>`;
+        const line = !ok ? `<span class="hm-sub">${esc(T('hm_i_loading'))}</span>` : w.empty ? `<span class="hm-sub"><b>${esc(T('hm_g_nodata'))}</b> · ${esc(T('hm_g_cal_free'))}</span>` : `<span class="hm-sub">${esc(T('hm_g_cal_sub'))}</span>`;
+        return `<span class="hm-kg"><span class="hm-lbl">${esc(T('hm_g_cal_by'))}</span><span class="hm-wk${sample ? ' hm-wk-s' : ''}" role="img" aria-label="${esc(aria)}">${cols}</span>${tiles}${line}</span>`;
+    }
     // Capacitación (Daniel, 2026-12-21): MI OBJETIVO con su anillo, los tres números y los dos anillos (calificación y capacitaciones). Solo lo que /me ya trae; nunca el nombre de una actividad
     function trainKpi(u) {
         const tr = S.me && S.me.training; const inv = Number(tr && tr.invites) || 0;
@@ -608,6 +650,7 @@ window.MiHome = function MiHome(H) {
         else if (svc === 'spaces') body = spacesKpi(u);
         else if (svc === 'training') body = trainKpi(u);
         else if (svc === 'notes' && notesKpi()) body = notesKpi();
+        else if (svc === 'calendar' && calKpi()) body = calKpi();
         else {
             const m = metricOf(svc);
             const stateOnly = svc === 'loans' || svc === 'invest' || svc === 'connect' || svc === 'gps' || svc === 'mercadito'; // sin números propios todavía: solo su estado (la prueba)
