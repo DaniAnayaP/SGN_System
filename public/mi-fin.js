@@ -440,7 +440,8 @@ window.MiFin = function MiFin(H) {
     }
     function mainView() {
         const st = F.status; const prov = st && st.provider ? st.provider.name : '';
-        const head = `<div class="mi-card-title"><button type="button" class="mi-btn ghost small" data-act="fin-home">‹ ${esc(T('f_home'))}</button>${prov ? `<span class="fin-pill">${esc(T('f_offered_by', { name: prov }))}</span>` : ''}</div><div class="fin-ttl"><h1>${esc(T('f_title'))}</h1>${H.spaceEntry && st && st.consent ? H.spaceEntry() : ''}</div>`;
+        // La barra de arriba ya dice «Finanzas personales» (Daniel, 2026-12-22: no repetir el nombre debajo): el h1 queda solo para el lector de pantalla (mi-sr) y el acceso a «Espacios» sube a la fila de «‹ Inicio», así no queda una fila suelta
+        const head = `<div class="mi-card-title fin-top"><button type="button" class="mi-btn ghost small" data-act="fin-home">‹ ${esc(T('f_home'))}</button>${prov ? `<span class="fin-pill">${esc(T('f_offered_by', { name: prov }))}</span>` : ''}${H.spaceEntry && st && st.consent ? H.spaceEntry() : ''}</div><h1 class="mi-sr">${esc(T('f_title'))}</h1>`;
         if (!st) return `<main class="mi-main">${head}${F.error ? `<p class="mi-err" role="alert">${esc(F.error)}</p><button type="button" class="mi-btn block" data-act="fin-retry">${esc(T('retry'))}</button>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</main>`;
         const banner = st.paused ? `<div class="fin-banner" role="status"><b>${esc(T('f_paused_title'))}</b> ${esc(T('f_paused_body', { n: st.daysLeft == null ? KEEP_DAYS : st.daysLeft }))}</div>` : '';
         const off = offline() ? `<p class="mi-note" role="status">${esc(T('f_offline'))}</p>` : '';

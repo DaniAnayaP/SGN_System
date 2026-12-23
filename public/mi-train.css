@@ -452,5 +452,12 @@ button.tr-axm:focus-visible { outline: 3px solid var(--mi-primary); outline-offs
 .tr-bz-btns .mi-btn { flex: 1 1 8rem; }
 .tr-bz-code { text-transform: uppercase; letter-spacing: .12em; font-weight: 800; }
 .tr-bz-chk { align-items: flex-start; }
-.tr-biz-card { display: grid; gap: .5rem; }
-.tr-biz-card h2 { margin: 0; }
+/* «De mi negocio» en «Para mí»: UNA fila pequeña (~58 px), no una tarjeta alta (Daniel, 2026-12-22: «debe ser algo pequeño pero presente»). Toda la fila se toca (≥44 px) y «Abrir ›» se lee, no solo se ve el color */
+.tr-biz-row { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 3.5rem; padding: .5rem .8rem; text-align: left; font: inherit; color: var(--mi-text); cursor: pointer; }
+.tr-biz-row:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.tr-biz-row > svg { flex: none; width: 1.5rem; height: 1.5rem; color: var(--tr-c); }
+.tr-biz-t { display: grid; gap: .1rem; min-width: 0; flex: 1 1 auto; }
+.tr-biz-t b { font-size: 1rem; line-height: 1.2; }
+.tr-biz-t small { font-size: .82rem; color: var(--mi-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-biz-go { flex: none; display: inline-flex; align-items: center; gap: .1rem; font-weight: 800; font-size: .88rem; color: var(--tr-c); }
+.tr-biz-go svg { width: 1rem; height: 1rem; }
