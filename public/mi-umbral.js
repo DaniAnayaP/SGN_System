@@ -39,6 +39,7 @@ const TXT = {
         um_about_invoices_1: 'Anota los gastos que quieres facturar.', um_about_invoices_2: 'Guarda tus RFC para tenerlos a la mano.', um_about_invoices_3: 'Ten tus facturas en un solo lugar.',
         um_about_connect_w: 'Mensajes dentro de Umbral. Todavía lo estamos preparando y por ahora no se puede usar.',
         um_about_gps_w: 'Ubicación dentro de Umbral. Todavía lo estamos preparando y por ahora no se puede usar.',
+        um_about_mercadito_w: 'Sube lo que ya no quieres, véndelo o cámbialo, y compra lo que te guste. Solo participa quien contrata el servicio. SGN nunca mueve tu dinero.',
         um_about_invest_w: 'Un lugar para conocer oportunidades de inversión que publican emisores. Aquí solo ves información.',
         um_about_invest_1: 'Mira de cada oferta el monto mínimo, el plazo, el rendimiento objetivo y el riesgo.', um_about_invest_2: 'Avisa que te interesa una oferta.', um_about_invest_3: 'Sigue en qué va tu interés.',
         um_about_invest_n: 'El dinero no pasa por esta app: el emisor te contacta y el contrato se firma con él. El rendimiento es objetivo, no garantizado; puedes perder parte o todo tu dinero. No es asesoría financiera ni de inversión.',
@@ -113,6 +114,7 @@ const TXT = {
         um_about_invoices_1: 'Note the expenses you want to invoice.', um_about_invoices_2: 'Save your RFCs to have them at hand.', um_about_invoices_3: 'Keep your invoices in one place.',
         um_about_connect_w: 'Messages inside Umbral. We are still preparing it and it cannot be used yet.',
         um_about_gps_w: 'Location inside Umbral. We are still preparing it and it cannot be used yet.',
+        um_about_mercadito_w: 'Post what you no longer want, sell it or swap it, and buy what you like. Only people who sign up for the service take part. SGN never moves your money.',
         um_about_invest_w: 'A place to learn about investment opportunities published by issuers. Here you only see information.',
         um_about_invest_1: 'See each offer’s minimum amount, term, target return and risk.', um_about_invest_2: 'Let them know you are interested in an offer.', um_about_invest_3: 'Follow how your interest is going.',
         um_about_invest_n: 'Money does not go through this app: the issuer contacts you and the contract is signed with them. The return is a target, not guaranteed; you can lose part or all of your money. This is not financial or investment advice.',
@@ -256,8 +258,8 @@ window.MiUmbral = function MiUmbral(H) {
     // ---------- LA CARTERA (Daniel, 2026-12-15: «que dé un boom»): los siete servicios como tarjetas que se deslizan de lado y se voltean ----------
     // Cada tarjeta lleva el color de su servicio. Activas y por confirmar van llenas de color y con su dato; las disponibles llevan borde punteado y un gancho; Conecta y GPS van en gris (Próximamente).
     // Al tocar una tarjeta (o su «i») se voltea: atrás dice qué es, los pasos y los botones. «Conocer» abre la historia del servicio (más abajo). Todo en rem: la letra grande de la persona la respeta.
-    const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B', notes: '#B7791F', calendar: '#2A62C9', training: '#0E7490', tips: '#6B8E23', frases: '#4A5D7A', checador: '#1F6F78' };
-    const HOOK = { finance: 'um_hook_finance', invoices: 'um_hook_invoices', invest: 'um_hook_invest', loans: 'um_hook_loans', spaces: 'um_hook_spaces', notes: 'um_hook_notes', calendar: 'um_hook_calendar', training: 'um_hook_training', tips: 'um_hook_tips', frases: 'um_hook_frases', checador: 'um_hook_checador' };
+    const COLOR = { finance: '#23744A', invoices: '#6B4FA0', spaces: '#4F46E5', loans: '#9C3D6B', invest: '#A85F00', connect: '#0F8A7A', gps: '#C0392B', mercadito: '#B4532A', notes: '#B7791F', calendar: '#2A62C9', training: '#0E7490', tips: '#6B8E23', frases: '#4A5D7A', checador: '#1F6F78' };
+    const HOOK = { finance: 'um_hook_finance', invoices: 'um_hook_invoices', invest: 'um_hook_invest', loans: 'um_hook_loans', spaces: 'um_hook_spaces', notes: 'um_hook_notes', calendar: 'um_hook_calendar', training: 'um_hook_training', tips: 'um_hook_tips', frases: 'um_hook_frases', checador: 'um_hook_checador', mercadito: 'um_hook_mercadito' };
     let flt = 'all'; let flipped = null; let carX = 0; // el filtro, la tarjeta volteada y cuánto se deslizó la fila (la pantalla se vuelve a dibujar seguido y no debe perder nada de eso)
     // En qué lista cae cada servicio: active (ya lo usa), wait (pidió contratar y falta confirmar), avail (para probar o contratar), soon (todavía no está listo) o closed
     const kindOf = (u) => {

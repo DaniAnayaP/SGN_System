@@ -731,6 +731,18 @@ const SEEDS = [
             en: ['It only alerts you about what is urgent: no extra noise.', 'At most two alerts a day and never the same one twice.', 'It uses the same rules as your Home and “What is urgent for me”.', 'It never has names or amounts: just how many things there are.', 'It respects your quiet hours.', 'It comes turned off: you decide whether you want it.'],
         },
     },
+    {
+        key: 'umbral-mercadito-proximamente-2026-12-22', authorizedAt: '2026-12-22T23:30:00Z', liveAt: '2026-12-22T23:30:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: «Mercadito» viene en camino y ya aparece en Servicios', en: 'Umbral: “Mercadito” is on its way and now shows in Services' },
+        what: {
+            es: 'Mercadito ya sale en tus Servicios y en el Inicio como «Próximamente». Todavía no se puede abrir: será el lugar para subir lo que ya no quieres, venderlo o cambiarlo, y comprar lo que te guste. Solo participará quien contrate el servicio. Toca su ficha para leer qué es y pide que te avisemos en la campana cuando abra.',
+            en: 'Mercadito now shows in your Services and on Home as “Coming soon”. It cannot be opened yet: it will be the place to post what you no longer want, sell it or swap it, and buy what you like. Only people who sign up for the service will take part. Tap its card to read what it is and ask us to tell you in the bell when it opens.',
+        },
+        benefits: {
+            es: ['Ya sabes que Mercadito viene en camino y qué va a hacer.', 'Puedes pedir que te avisemos en la campana cuando abra.', 'SGN nunca guarda tarjetas ni mueve tu dinero.', 'No se guarda nada tuyo mientras esté cerrado.'],
+            en: ['You already know Mercadito is on its way and what it will do.', 'You can ask us to tell you in the bell when it opens.', 'SGN never keeps cards or moves your money.', 'Nothing of yours is saved while it is closed.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

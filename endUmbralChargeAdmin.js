@@ -27,11 +27,11 @@
 //     El comprobante que sube la persona es una imagen sensible: solo lo ve quien tiene la hoja de decidir solicitudes (a2) y el historial guarda solo «se confirmó/rechazó», nunca la imagen ni la CLABE completa (••••1234).
 //   · Todo cambio y toda decisión queda en el historial de su tabla (charge-<servicio>). Un precio vacío es «Sin definir»: nunca se inventa un precio.
 // ---------------------------------------------------------------------------
-const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador'];
+const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador', 'mercadito'];
 const LEAVES = { settings: 'tabla::a0', close: 'tabla::a1', decide: 'tabla::a2' };
 const ALL_ITEM = 'saas-charge-all'; // la hoja de «Cobro · Todos los servicios» (UMBRAL › Para todos › Administración); sus tres botones van en las mismas posiciones que los de cada servicio
 const ALL_TABLE = 'charge-all'; // su tabla (y su historial): las solicitudes de TODOS los servicios, con la columna «Servicio»
-const SERVICE_NAMES = { finance: 'Finanzas personales', invoices: 'Facturas', connect: 'Conecta', gps: 'GPS', invest: 'Inversiones', loans: 'Préstamos', spaces: 'Plan Equipo', notes: 'Notas', calendar: 'Calendario', training: 'Capacitación', tips: 'Consejos', frases: 'Frases', checador: 'Checador' };
+const SERVICE_NAMES = { finance: 'Finanzas personales', invoices: 'Facturas', connect: 'Conecta', gps: 'GPS', invest: 'Inversiones', loans: 'Préstamos', spaces: 'Plan Equipo', notes: 'Notas', calendar: 'Calendario', training: 'Capacitación', tips: 'Consejos', frases: 'Frases', checador: 'Checador', mercadito: 'Mercadito' };
 const MESSAGES = {
     PLAN: 'Escribe un nombre de plan corto (hasta 30 letras).',
     PRICE: 'El precio debe ser un monto en pesos, como 199 o 199.50 (déjalo vacío para «Sin definir»).',

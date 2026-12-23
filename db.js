@@ -15726,6 +15726,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-checador', apartadoId: 'tabla',
         columns: ['total', 'last30', 'places', 'shifts', 'requests'],
     },
+    // Mercadito (pieza 1, 2026-12-22): la fila de estado y ajustes de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
+    'mercadito-saas': {
+        screenItemId: 'saas-mercadito', apartadoId: 'tabla',
+        columns: ['state', 'maxItems', 'repeats', 'validity', 'forbidden'],
+    },
     // Aprender en Mi cartera (pieza 3, 2026-12-12): la tabla de totales anónimos por mes de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
     'aprender-mi-cartera': {
         screenItemId: 'saas-learn', apartadoId: 'tabla',
@@ -15844,9 +15849,9 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         columns: ['materialTitle', 'materialFileName', 'materialUploadedBy', 'materialUploadDate'],
     },
     // UMBRAL › «Base de datos» (Detalle 6, 2026-12-15): una tabla por servicio (db-<servicio>), las mismas cinco columnas (el orden es el de SaasAdminCatalog.js; Admin-BaseDatos.js)
-    ...Object.fromEntries(['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador'].map((svc) => [`db-${svc}`, { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla', columns: ['what', 'table', 'rows', 'size', 'state'] }])),
+    ...Object.fromEntries(['support', 'finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador', 'mercadito'].map((svc) => [`db-${svc}`, { screenItemId: `saas-db-${svc}`, apartadoId: 'tabla', columns: ['what', 'table', 'rows', 'size', 'state'] }])),
     // UMBRAL › «Cobro del servicio» (2026-12-15): una tabla de solicitudes de «Contratar» por servicio (charge-<servicio>), las mismas tres columnas (el orden es el de SaasAdminCatalog.js; Admin-Cobro.js)
-    ...Object.fromEntries(['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador'].map((svc) => [`charge-${svc}`, { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla', columns: ['person', 'phone', 'requestedAt'] }])),
+    ...Object.fromEntries(['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador', 'mercadito'].map((svc) => [`charge-${svc}`, { screenItemId: `saas-charge-${svc}`, apartadoId: 'tabla', columns: ['person', 'phone', 'requestedAt'] }])),
     // UMBRAL › «Cobro · Todos los servicios» (2026-12-21): la tabla de la vista general (charge-all), con la columna «Servicio» (el orden es el de SaasAdminCatalog.js; Admin-Cobro.js sin ?servicio=)
     'charge-all': { screenItemId: 'saas-charge-all', apartadoId: 'tabla', columns: ['person', 'phone', 'service', 'requestedAt'] },
 };
@@ -27852,6 +27857,8 @@ const endChecador = require('./endChecadorDb')(db, { workers: (clientId, isTest)
 const endChecadorPersonal = require('./endChecadorPersonalDb')(db, { crypto: endChecador.crypto, endPersons });
 // CHECADOR «MI EQUIPO» (Daniel, 2026-12-22): grupos de checadas que una PERSONA arma con su equipo (sin que el negocio contrate SGN); sus tablas chkt_* y reglas viven en endChecadorTeamDb.js; NACE APAGADO (chk_team_enabled).
 const endChecadorTeam = require('./endChecadorTeamDb')(db, { crypto: endChecador.crypto, endPersons });
+// MERCADITO (Daniel, 2026-12-22; pieza 1): el servicio de Umbral donde quien lo contrata sube lo que ya no quiere para venderlo o cambiarlo; sus ajustes (mkt_settings) y su interruptor (system_state.mkt_enabled) viven en endMercaditoDb.js; NACE APAGADO.
+const endMercadito = require('./endMercaditoDb')(db);
 // Mi cartera de servicios (Daniel, 2026-12-12), VERIFICACIÓN DEL CELULAR: sus tablas ec_verify_* y el interruptor global en system_state viven en endVerifyDb.js (el envío de mensajes, SIN proveedor real, en endVerifyTransport.js).
 const endVerify = require('./endVerifyDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12): el NOMBRE e ÍCONO propios de la pantalla de inicio de cada persona (con la banda «by Geipsa» que pone el servidor): su tabla ec_person_icon vive en endPersonIconDb.js.
@@ -27925,7 +27932,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endDevRegistry, endDevTree, endDevNotes, endDevMap, endCustomers, endPersons, endActivityPrefs, endPriority, endSoon, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorTeam, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endCelebration, endDevRegistry, endDevTree, endDevNotes, endDevMap, endCustomers, endPersons, endActivityPrefs, endPriority, endSoon, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorTeam, endMercadito, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

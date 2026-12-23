@@ -25,10 +25,10 @@ const ITEMS_MAX = 100; // hallazgos que se enseñan por regla (el total sale apa
 // es de los videos y guías de SGN, otra categoría de Actividad). Si una de estas ya no está en el catálogo, la celda lo dice.
 const ADMIN_SCREEN = {
     finance: 'saas-finance', invoices: 'saas-invoices', connect: 'saas-connect', gps: null, invest: 'saas-invest-offers', loans: 'saas-loans', spaces: 'saas-spaces', notes: 'saas-notes',
-    calendar: null, tips: 'saas-tips', frases: 'saas-frases-catalog', training: null, checador: 'saas-checador',
+    calendar: null, tips: 'saas-tips', frases: 'saas-frases-catalog', training: null, checador: 'saas-checador', mercadito: 'saas-mercadito',
 };
 // La categoría de Actividad de cada servicio (endActivityDb.js CATS). GPS todavía no guarda nada.
-const ACTIVITY_CAT = { finance: 'fin', invoices: 'inv', connect: 'conn', gps: null, invest: 'opp', loans: 'loan', spaces: 'space', notes: 'notes', calendar: 'cal', tips: 'tips', frases: 'phr', training: 'trn', checador: 'chk' };
+const ACTIVITY_CAT = { finance: 'fin', invoices: 'inv', connect: 'conn', gps: null, invest: 'opp', loans: 'loan', spaces: 'space', notes: 'notes', calendar: 'cal', tips: 'tips', frases: 'phr', training: 'trn', checador: 'chk', mercadito: null };
 // Los 5 archivos de la App móvil que NO se sincronizan con la Web (congelados hasta que Daniel diga). Lista fija.
 const FROZEN = ['Admin-ArbolMaestroSaaS.js', 'PermissionCostTree.js', 'SaasAdminCatalog.js', 'BusinessSectorIcons.js', 'MobileTreeNav.js'];
 // La tarjeta «Giros de Negocio» de la App SaaS (AppAdminInicio.js, CATEGORY_ITEMS, id 'sectors') usa un nombre corto que no coincide con el de la pantalla: es el ÚNICO alias a mano; las demás tarjetas se emparejan por id o por nombre (breadcrumbKey = labelKey)
