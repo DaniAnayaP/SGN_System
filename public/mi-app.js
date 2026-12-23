@@ -1777,6 +1777,7 @@ root.addEventListener('submit', (event) => {
 // Al escribir: los números solo aceptan dígitos y lo que se ve (nombre de la app, saludo) cambia al instante sin repintar la pantalla (así no se pierde el cursor)
 root.addEventListener('input', (event) => {
     if (ph && ph.input(event)) return;
+    if (av && av.input(event)) return; // barras y colores propios del constructor de avatar
     if (sp && sp.input(event)) return;
     if (fin && fin.input(event)) return;
     if (opp && opp.input(event)) return;
@@ -1827,6 +1828,7 @@ root.addEventListener('change', (event) => {
     if (opp && opp.change(event)) return;
     if (adv && adv.change(event)) return;
     if (ln && ln.change(event)) return;
+    if (av && av.change(event)) return; // barras y colores propios del constructor de avatar (al soltar)
     if (inv && inv.change(event)) return;
     if (pf && pf.change(event)) return;
     if (nt && nt.change(event)) return;
