@@ -17,6 +17,8 @@
 .chkh-seg button { flex: 1 1 auto; min-width: 0; white-space: nowrap; border: 0; background: none; font: inherit; font-size: .82rem; font-weight: 700; color: var(--mi-muted); border-radius: 999px; min-height: 2.5rem; padding: 0 .3rem; cursor: pointer; transition: background-color .2s, color .2s; }
 @media (max-width: 22.5rem) { .chkh-seg button { font-size: .72rem; padding: 0 .15rem; } }
 .chkh-seg button[aria-pressed="true"] { background: var(--mi-card, #fff); color: var(--mi-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+.chkh-seg.chkh-by { align-self: center; }
+.chkh-seg.chkh-by button { flex: 0 1 auto; padding: 0 .9rem; min-height: 2.2rem; }
 .chkh-nav { display: flex; align-items: center; justify-content: center; gap: .6rem; }
 .chkh-nav b { display: grid; font-size: .88rem; text-align: center; min-width: 10rem; line-height: 1.3; }
 .chkh-nav b span { color: var(--mi-primary-text, var(--mi-primary)); font-size: .82rem; font-weight: 800; }
@@ -45,6 +47,7 @@
 .chk svg.chkh-svg { width: 100%; height: auto; display: block; } /* la gráfica no es un ícono (Chk.css achica los svg) */
 .chkh-svg .gr { stroke: var(--t-line); stroke-width: 1; } .chkh-svg .ax { stroke: var(--mi-muted); stroke-width: 1; }
 .chkh-svg .tx { fill: var(--mi-muted); font-size: 11px; font-weight: 600; } .chkh-svg .tx.r { text-anchor: end; } .chkh-svg .tx.c { text-anchor: middle; } .chkh-svg .tx.b { fill: var(--mi-text); font-weight: 800; }
+.chkh-svg .tx.s { font-size: 9.5px; }
 .chkh-svg .ex { stroke: var(--mi-muted); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1 4; opacity: .7; }
 .chkh-svg .mk { stroke: var(--mi-text); stroke-width: 1.6; stroke-dasharray: 3 2; }
 .chkh-svg .smp { fill: none; stroke: var(--mi-muted); stroke-width: 1.2; stroke-dasharray: 3 3; opacity: .65; }
