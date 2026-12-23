@@ -206,7 +206,7 @@ const TOUR_IDS = ['start', 'fin', 'inv', 'space', 'notes', 'calendar', 'tips', '
 const normTours = (raw) => { const seen = new Set(String(raw || '').split(',')); return TOUR_IDS.filter((id) => seen.has(id)); };
 const PUSH_MODES = ['full', 'one', 'none'];
 const PUSH_MODE_DEFAULT = 'one';
-const PUSH_TYPES = ['appt', 'space', 'learn', 'invoice', 'support', 'offer', 'news', 'calendar', 'notes', 'training', 'connect', 'urgent']; // «urgent» = Lo urgente (2026-12-22, pieza 3C): un resumen de la mañana y un aviso corto cuando algo urgente empieza pronto; de fábrica APAGADO (ver pushModeFor) · «connect» = Conecta (2026-12-21): mensajes de un negocio y comunicados; «Nada en la pantalla» lo calla del todo, y cuánto dice cada conversación se elige en su chat · «training» = Capacitación (2026-12-21): una invitación a un plan, o que alguien aceptó / terminó el tuyo · «support»: lo que soporte de SGN contestó a una solicitud (Pedir soporte, 2026-12-14) · «offer» = promociones de sus aliados y «news» = Novedades (frase del día y celebraciones; 2026-12-17)
+const PUSH_TYPES = ['appt', 'space', 'learn', 'invoice', 'support', 'offer', 'news', 'calendar', 'notes', 'training', 'connect', 'urgent', 'chk']; // «chk» = Checador (2026-12-22, paso 4): avisos de olvido «¿Sigues trabajando?», «¿Ya checaste hoy?», descanso y tiempo extra; de fábrica APAGADO (ver pushModeFor) · «urgent» = Lo urgente (2026-12-22, pieza 3C): un resumen de la mañana y un aviso corto cuando algo urgente empieza pronto; de fábrica APAGADO (ver pushModeFor) · «connect» = Conecta (2026-12-21): mensajes de un negocio y comunicados; «Nada en la pantalla» lo calla del todo, y cuánto dice cada conversación se elige en su chat · «training» = Capacitación (2026-12-21): una invitación a un plan, o que alguien aceptó / terminó el tuyo · «support»: lo que soporte de SGN contestó a una solicitud (Pedir soporte, 2026-12-14) · «offer» = promociones de sus aliados y «news» = Novedades (frase del día y celebraciones; 2026-12-17)
 // De qué TIPO de aviso del teléfono es un aviso de la campana: las frases y las celebraciones son «news»; lo demás, su propia fuente
 const pushTypeOf = (n) => (n && (n.source === 'phrase' || n.source === 'dates' || n.source === 'soon') ? 'news' : n && n.source); // «soon» (Próximamente: «ya abrió lo que pediste») cuenta como Novedades
 const PUSH_QUIET_DEFAULT = { on: true, from: '22:00', to: '07:00' };
@@ -228,8 +228,8 @@ function normPushPrefs(raw) {
     };
 }
 // Novedades no lleva datos de la persona (es la misma frase y la misma celebración para todos): de fábrica sale COMPLETA, a menos que la persona apagara todo (nivel general «nada») o escogiera otro nivel para ese tipo.
-// «Lo urgente» (2026-12-22) nace APAGADO: sin elegir un nivel para ese tipo no sale nada, aunque el nivel general sea «completo» (así nadie recibe avisos nuevos sin pedirlos).
-const pushModeFor = (prefs, type) => (prefs.types && PUSH_MODES.includes(prefs.types[type]) ? prefs.types[type] : type === 'urgent' ? 'none' : type === 'news' && prefs.mode !== 'none' ? 'full' : prefs.mode);
+// «Lo urgente» y «Checador» (2026-12-22) nacen APAGADOS: sin elegir un nivel para ese tipo no sale nada, aunque el nivel general sea «completo» (así nadie recibe avisos nuevos sin pedirlos).
+const pushModeFor = (prefs, type) => (prefs.types && PUSH_MODES.includes(prefs.types[type]) ? prefs.types[type] : (type === 'urgent' || type === 'chk') ? 'none' : type === 'news' && prefs.mode !== 'none' ? 'full' : prefs.mode);
 // Lo que manda la persona: { mode?, types?: { appt: 'none' | null (= igual que el general) }, quiet?: { on?, from?, to? } } → { prefs } (ya mezclado con lo guardado) o { code }: NOTHING / MODE / TYPE / QUIET / TIME
 function readPushPrefs(body, current) {
     const b = plainObject(body);

@@ -779,6 +779,54 @@ const SEEDS = [
             en: ['You can read every name and status without them overlapping.', 'Each guide line reaches its label.', 'With few services, everything looks as before.'],
         },
     },
+    {
+        key: 'umbral-checador-semana-2026-12-22', authorizedAt: '2026-12-22T23:45:00Z', liveAt: '2026-12-22T23:45:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: tu semana de un vistazo en el Checador', en: 'Umbral: your week at a glance in the Time clock' },
+        what: {
+            es: 'En el Checador de Umbral, la tarjeta «Esta semana» de la pantalla «Checar» ahora se toca y te lleva a tu análisis. Ahí, además de tus horas y tu tiempo extra, ves cuántos «Días cumplidos» llevas (los días en que llegaste a tus horas; sin presión: no hay regaños ni puntos) y cuánto descansaste. La tabla del análisis suma una columna de descanso. Nada de esto calcula sueldos: es tu cuenta personal.',
+            en: 'In the Umbral Time clock, the “This week” card on the “Clock” screen can now be tapped and takes you to your analysis. There, besides your hours and your overtime, you see how many “Days met” you have (the days you reached your hours; no pressure: no scolding and no points) and how much you rested. The analysis table adds a break column. None of this calculates pay: it is your personal account.',
+        },
+        benefits: {
+            es: ['Tocas «Esta semana» y ves tu semana completa, día por día.', '«Días cumplidos» cuenta lo bueno: los días en que llegaste a tus horas.', 'Ves cuánto descansaste cada día y en el periodo.', 'Sin regaños, sin puntos y sin sueldos: es solo para ti.'],
+            en: ['Tap “This week” and see your whole week, day by day.', '“Days met” counts the good: the days you reached your hours.', 'You see how much you rested each day and in the period.', 'No scolding, no points and no pay: it is only for you.'],
+        },
+    },
+    {
+        key: 'umbral-checador-olvidos-2026-12-22', authorizedAt: '2026-12-22T23:50:00Z', liveAt: '2026-12-22T23:50:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: si se te olvida checar, lo corriges tú', en: 'Umbral: if you forget to clock, you fix it yourself' },
+        what: {
+            es: 'En «Mis checadas» del Checador de Umbral hay un botón nuevo, «Corregir una checada»: si se te olvidó checar tu salida (o la entrada de hoy), pones la hora real y un motivo (se me olvidó, no tuve señal u otro). Queda marcada «Corregida por ti», no se borra nada de lo que ya estaba y puedes quitar la corrección. Hasta 7 días atrás. Cada día de «Mis checadas» muestra también su descanso. En «Mi jornada» hay opciones (tu hora de entrada y avisos de olvido, tiempo extra y descanso): todas nacen apagadas y los avisos solo funcionan cuando SGN los abra y tú los prendas.',
+            en: 'In “My punches” of the Umbral Time clock there is a new button, “Correct a punch”: if you forgot to clock out (or today\'s clock-in), you set the real time and a reason (I forgot, I had no signal or other). It is marked “Corrected by you”, nothing that was already there is deleted and you can remove the correction. Up to 7 days back. Each day in “My punches” also shows its break. In “My schedule” there are options (your start time and reminders for forgetting, overtime and rest): all start off and the reminders only work once SGN opens them and you turn them on.',
+        },
+        benefits: {
+            es: ['Corriges una salida o entrada olvidada con la hora real y tu motivo.', 'Queda marcada «Corregida por ti»; lo anterior no se borra.', 'Puedes quitar tu corrección si te equivocaste de hora.', 'Los avisos de olvido nacen apagados: tú decides si los quieres.', 'Nada de esto calcula sueldo ni lo ve nadie más.'],
+            en: ['You fix a forgotten clock-out or clock-in with the real time and your reason.', 'It is marked “Corrected by you”; what was there is not deleted.', 'You can remove your correction if you got the time wrong.', 'Forgot-to-clock reminders start off: you decide if you want them.', 'None of this calculates pay and nobody else sees it.'],
+        },
+    },
+    {
+        key: 'umbral-checador-panel-hoy-2026-12-22', authorizedAt: '2026-12-22T23:45:00Z', liveAt: '2026-12-22T23:45:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: «Mi equipo» del Checador ahora te dice quién ya checó hoy', en: 'Umbral: the Time clock “My team” now tells you who has clocked today' },
+        what: {
+            es: 'Si administras un grupo en «Mi equipo» del Checador, la pestaña «Hoy» cambió. Arriba ves en grande cuántas personas ya checaron («7 de 9») y debajo, primero, a quien falta por checar, a quien trae un turno abierto de más, a quien checó fuera del lugar y a quien llegó tarde. Cada persona trae su estado y desde qué hora; con «Ver su día» abres su entrada, descanso y salida de hoy. Si tienes varios grupos los cambias ahí mismo.',
+            en: 'If you run a group in the Time clock “My team”, the “Today” tab changed. On top you see in big letters how many people have clocked already (“7 of 9”) and below, first, whoever is missing, whoever has a shift open too long, whoever clocked outside the place and whoever arrived late. Each person shows their status and since what time; with “See their day” you open their clock-in, break and clock-out of today. If you have several groups you switch between them right there.',
+        },
+        benefits: {
+            es: ['Ves de un vistazo cuántas personas ya llegaron.', 'Quien falta o trae algo raro sale primero.', 'Cada persona muestra su estado, desde qué hora y si está dentro del lugar.', 'Con «Ver su día» ves su línea de hoy con la duración del descanso.', 'Solo ves lo que se checa en el lugar y el horario del grupo: nunca su Checador personal.', 'Cambias de grupo sin salir de la pantalla.'],
+            en: ['You see at a glance how many people have arrived.', 'Whoever is missing or has something odd comes first.', 'Each person shows their status, since what time and whether they are inside the place.', 'With “See their day” you see their line for today with the length of the break.', 'You only see what is clocked in the place and the schedule of the group: never their personal time clock.', 'You switch groups without leaving the screen.'],
+        },
+    },
+    {
+        key: 'umbral-checador-resumenes-2026-12-22', authorizedAt: '2026-12-22T23:45:00Z', liveAt: '2026-12-22T23:45:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: resúmenes del equipo en el Checador, con cumplimiento y comparación', en: 'Umbral: team summaries in the Time clock, with schedule met and comparison' },
+        what: {
+            es: 'En «Mi equipo» del Checador, la pestaña «Horas» ahora te dice por persona cuánto trabajó contra lo que pedía el horario hasta hoy («38 h de 40 h») y qué porcentaje del horario cumplió, en orden alfabético y sin ranking. Con «Comparar con el periodo anterior» ves lo mismo del tramo equivalente de la semana, quincena o mes pasado. Puedes bajar un segundo archivo CSV con el cumplimiento; el CSV de horas de siempre no cambia.',
+            en: 'In the Time clock “My team”, the “Hours” tab now tells you, per person, how much they worked against what the schedule asked for up to today (“38 h of 40 h”) and what percentage of the schedule they met, in alphabetical order and with no ranking. With “Compare with the previous period” you see the same for the equivalent stretch of the previous week, fortnight or month. You can download a second CSV file with the schedule met; the usual hours CSV does not change.',
+        },
+        benefits: {
+            es: ['Ves horas trabajadas contra horas del horario, por persona y del grupo.', 'El cumplimiento va a la par del día: a media jornada no sale «menos» por lo que aún no toca.', 'Comparas con el mismo tramo del periodo anterior, sin buenos ni malos.', 'La lista va en orden alfabético: no hay podio ni «los peores».', 'Un segundo CSV con el cumplimiento; el de horas sigue igual.', 'Es un registro de horas, no una nómina.'],
+            en: ['You see hours worked against scheduled hours, per person and for the group.', 'The schedule met keeps pace with the day: at mid-day it does not show “less” for what is not due yet.', 'You compare with the same stretch of the previous period, with no good or bad.', 'The list is in alphabetical order: there is no podium and no “the worst”.', 'A second CSV with the schedule met; the hours one stays the same.', 'It is a record of hours, not payroll.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

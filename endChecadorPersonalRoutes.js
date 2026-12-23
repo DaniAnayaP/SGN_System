@@ -18,6 +18,8 @@
 //   POST   /api/public/mi/chkp/consent { accept }                   → acepta o quita el aviso de la ubicación
 //   GET    /api/public/mi/chkp/jornada · PUT { minutes:[7] }        → su jornada (minutos del lunes al domingo)
 //   GET    /api/public/mi/chkp/places · POST · PUT /:id · DELETE /:id   → sus lugares (hasta 20)
+//   GET    /api/public/mi/chkp/prefs · PUT { entryMin?, extraOn?, extraLimitH?, restOn?, restAfterH?, forgetOn?, forgetAfterH? }   → las opciones de Mi jornada (todo apagado de fábrica; solo opciones cerradas)
+//   GET    /api/public/mi/chkp/fixes?tz=   → qué checada se le puede corregir · POST { kind, date, time, tz, reason, note?, actionId? } corrige (hasta 7 días atrás, queda marcada «Corregida por ti») · DELETE /:id quita una corrección (queda en el historial)
 //   GET    /api/public/mi/chkp/export?lang=                         → texto con TODO lo suyo (siempre se puede)
 //   DELETE /api/public/mi/chkp/data { pin }                         → borra TODO lo suyo del Checador personal (siempre se puede; pide el PIN)
 // ---------------------------------------------------------------------------
@@ -29,6 +31,8 @@ const MESSAGES = {
         CHK_NOT_FOUND: 'No encontramos esa checada.', CHK_UNDO_LATE: 'Ya no se puede deshacer: pasaron más de 30 segundos o ya hay otra checada después.', CHKP_FORGOT: 'Tu turno anterior quedó abierto desde hace más de 16 horas. Empieza uno nuevo con «Entrada».',
         CHKP_TOO_MANY: 'Ya hiciste demasiadas checadas hoy.', CHKP_JORNADA: 'Tu jornada no es válida: cada día va de 0 a 16 horas, de 5 en 5 minutos.', CHKP_PLACE_NAME: 'Escribe un nombre para el lugar.', CHKP_PLACE_RADIUS: 'El radio debe ser de 20 a 2000 metros.',
         CHKP_PLACE_GEO: 'La ubicación del lugar no es válida.', CHKP_PLACE_LIMIT: 'Ya tienes 20 lugares. Quita uno para agregar otro.', CHKP_PLACE_DUP: 'Ya tienes un lugar con ese nombre.', CHKP_NOT_FOUND: 'No lo encontramos.', BAD_INPUT: 'Algo de lo que mandaste no es válido.',
+        CHKP_PREFS: 'Esa opción no es válida. Escoge una de la lista.', CHKP_FIX_INPUT: 'Escoge el día y escribe la hora real.', CHKP_FIX_REASON: 'Escoge el motivo de la corrección.', CHKP_FIX_FUTURE: 'Esa hora todavía no llega. Escribe la hora real que ya pasó.', CHKP_FIX_OLD: 'Solo se puede corregir hasta 7 días atrás.',
+        CHKP_FIX_ORDER: 'Esa hora no cuadra con tus otras checadas (por ejemplo, ya tenías una entrada abierta o una salida después). Revisa la hora.', CHKP_FIX_LONG: 'Con esa hora el turno quedaría de más de 16 horas. Revisa la hora.', CHKP_FIX_MANY: 'Ya hiciste varias correcciones hoy. Inténtalo mañana.',
         PIN: 'Escribe tu PIN de 4 a 6 números.', BAD_CREDENTIALS: 'El PIN no es correcto.', LOCKED: 'Demasiados intentos. Espera un momento.', RATE_LIMIT: 'Demasiadas acciones seguidas. Espera un momento.',
     },
     en: {
@@ -38,6 +42,8 @@ const MESSAGES = {
         CHK_NOT_FOUND: 'We could not find that punch.', CHK_UNDO_LATE: 'It can no longer be undone: more than 30 seconds passed or there is another punch after it.', CHKP_FORGOT: 'Your previous shift stayed open for more than 16 hours. Start a new one with “Clock in”.',
         CHKP_TOO_MANY: 'You already made too many punches today.', CHKP_JORNADA: 'Your schedule is not valid: each day goes from 0 to 16 hours, in 5-minute steps.', CHKP_PLACE_NAME: 'Write a name for the place.', CHKP_PLACE_RADIUS: 'The radius must be 20 to 2000 meters.',
         CHKP_PLACE_GEO: 'The location of the place is not valid.', CHKP_PLACE_LIMIT: 'You already have 20 places. Remove one to add another.', CHKP_PLACE_DUP: 'You already have a place with that name.', CHKP_NOT_FOUND: 'We could not find it.', BAD_INPUT: 'Something you sent is not valid.',
+        CHKP_PREFS: 'That option is not valid. Pick one from the list.', CHKP_FIX_INPUT: 'Pick the day and write the real time.', CHKP_FIX_REASON: 'Pick the reason for the correction.', CHKP_FIX_FUTURE: 'That time has not arrived yet. Write the real time that already passed.', CHKP_FIX_OLD: 'You can only correct up to 7 days back.',
+        CHKP_FIX_ORDER: 'That time does not fit with your other punches (for example, you already had an open clock-in or a clock-out after it). Check the time.', CHKP_FIX_LONG: 'With that time the shift would be longer than 16 hours. Check the time.', CHKP_FIX_MANY: 'You already made several corrections today. Try again tomorrow.',
         PIN: 'Write your PIN of 4 to 6 digits.', BAD_CREDENTIALS: 'The PIN is not correct.', LOCKED: 'Too many attempts. Wait a moment.', RATE_LIMIT: 'Too many actions in a row. Wait a moment.',
     },
 };
@@ -102,6 +108,21 @@ module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
         return reply(req, res, { jornada: store.saveJornada(personId(req), r.minutes) });
     });
 
+    // ---- las opciones de Mi jornada (pasos 2 y 4): todo apagado de fábrica; los avisos de olvido solo funcionan si SGN dejó prendido su interruptor general ----
+    const prefsBody = (id) => ({ prefs: store.prefsOf(id), remindersOn: store.remindersOn(), options: store.PREF_OPTIONS, graceMin: store.ENTRY_GRACE_MIN });
+    app.get('/api/public/mi/chkp/prefs', ...mid, (req, res) => { noStore(res); res.json(prefsBody(personId(req))); });
+    app.put('/api/public/mi/chkp/prefs', ...midWrite, (req, res) => {
+        const id = personId(req); const r = store.readPrefs(req.body, store.prefsOf(id));
+        if (r.error) return bad(req, res, r.error);
+        store.savePrefs(id, r.prefs);
+        return reply(req, res, prefsBody(id));
+    });
+
+    // ---- «Corregir una checada» (paso 4): se AGREGA la hora real de la entrada o la salida que se olvidó; queda marcada «Corregida por ti» y con su motivo ----
+    app.get('/api/public/mi/chkp/fixes', ...mid, (req, res) => { noStore(res); res.json(store.fixCandidates(personId(req), q(req, 'tz'))); });
+    app.post('/api/public/mi/chkp/fixes', ...midWrite, (req, res) => reply(req, res, store.fixPunch(personId(req), req.body), 201));
+    app.delete('/api/public/mi/chkp/fixes/:id(\\d+)', ...midWrite, (req, res) => reply(req, res, store.removeFix(personId(req), idOf(req.params.id), (req.body || {}).tz)));
+
     // ---- sus lugares ----
     app.get('/api/public/mi/chkp/places', ...mid, (req, res) => { noStore(res); res.json({ places: store.placesOf(personId(req)), max: store.MAX_PLACES }); });
     app.post('/api/public/mi/chkp/places', ...midWrite, (req, res) => {
@@ -124,13 +145,17 @@ module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
         const KIND = en ? { in: 'Clock in', out: 'Clock out', break_start: 'Break', break_end: 'Back from break', open: 'Opened the app' } : { in: 'Entrada', out: 'Salida', break_start: 'Descanso', break_end: 'Regreso del descanso', open: 'Abrió la app' };
         const hm = (m) => `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
         const L = en
-            ? { head: 'My personal time clock data', note: 'This is your personal account: it is not a payroll and does not replace your contract.', jor: 'My schedule', rest: 'rest', places: 'My places', none: '(nothing)', punches: 'My punches', consent: 'Location notice accepted', no: 'no', loc: 'location', inside: 'inside', outside: 'outside', noLoc: 'no location', radius: 'radius' }
-            : { head: 'Mis datos del Checador personal', note: 'Es tu cuenta personal: no es una nómina ni sustituye a tu contrato.', jor: 'Mi jornada', rest: 'descanso', places: 'Mis lugares', none: '(nada)', punches: 'Mis checadas', consent: 'Aviso de ubicación aceptado', no: 'no', loc: 'ubicación', inside: 'dentro', outside: 'fuera', noLoc: 'sin ubicación', radius: 'radio' };
+            ? { head: 'My personal time clock data', note: 'This is your personal account: it is not a payroll and does not replace your contract.', jor: 'My schedule', rest: 'rest', places: 'My places', none: '(nothing)', punches: 'My punches', consent: 'Location notice accepted', no: 'no', loc: 'location', inside: 'inside', outside: 'outside', noLoc: 'no location', radius: 'radius', opts: 'My options', fixes: 'My corrections', entry: 'My start time', on: 'on', off: 'off', extra: 'Alert over {h} h of overtime a week', rest: 'Rest reminder after {h} h in a row', forget: 'Ask me if I forget to clock (after {h} h open)', corrected: 'corrected by you', removed: 'removed', reasons: { forgot: 'I forgot', nosignal: 'I had no signal', other: 'Other' } }
+            : { head: 'Mis datos del Checador personal', note: 'Es tu cuenta personal: no es una nómina ni sustituye a tu contrato.', jor: 'Mi jornada', rest: 'descanso', places: 'Mis lugares', none: '(nada)', punches: 'Mis checadas', consent: 'Aviso de ubicación aceptado', no: 'no', loc: 'ubicación', inside: 'dentro', outside: 'fuera', noLoc: 'sin ubicación', radius: 'radio', opts: 'Mis opciones', fixes: 'Mis correcciones', entry: 'Mi hora de entrada', on: 'prendido', off: 'apagado', extra: 'Avisar si paso de {h} h extra a la semana', rest: 'Recordar descansar tras {h} h seguidas', forget: 'Preguntarme si se me olvida checar (tras {h} h abierto)', corrected: 'corregida por ti', removed: 'quitada', reasons: { forgot: 'Se me olvidó', nosignal: 'No tuve señal', other: 'Otro' } };
         const jor = all.jornada.minutes.map((m, i) => `· ${DAYS[i]}: ${m ? hm(m) : L.rest}`).join('\n');
         const places = all.places.length ? all.places.map((p) => `· ${p.name} (${L.radius} ${p.radiusM} m)${p.readable ? ` ${p.lat}, ${p.lng}` : ''}`).join('\n') : `  ${L.none}`;
-        const lines = all.punches.length ? all.punches.map((p) => `· ${p.localDate} ${p.time} ${KIND[p.kind] || p.kind} — ${p.inside === true ? L.inside : p.inside === false ? L.outside : L.noLoc}${p.geo ? ` (${L.loc}: ${p.geo.lat}, ${p.geo.lng})` : ''}`).join('\n') : `  ${L.none}`;
+        const fixedIds = new Set(all.punches.filter((p) => p.flags.includes('fixed')).map((p) => p.id));
+        const lines = all.punches.length ? all.punches.map((p) => `· ${p.localDate} ${p.time} ${KIND[p.kind] || p.kind} — ${p.inside === true ? L.inside : p.inside === false ? L.outside : L.noLoc}${p.geo ? ` (${L.loc}: ${p.geo.lat}, ${p.geo.lng})` : ''}${fixedIds.has(p.id) ? ` — ${L.corrected}` : ''}`).join('\n') : `  ${L.none}`;
+        const pf = all.prefs; const oo = (v) => (v ? L.on : L.off);
+        const opts = pf.custom ? [`· ${L.entry}: ${pf.entryMin === null ? L.none : `${String(Math.floor(pf.entryMin / 60)).padStart(2, '0')}:${String(pf.entryMin % 60).padStart(2, '0')}`}`, `· ${L.extra.replace('{h}', pf.extraLimitH)}: ${oo(pf.extraOn)}`, `· ${L.rest.replace('{h}', pf.restAfterH)}: ${oo(pf.restOn)}`, `· ${L.forget.replace('{h}', pf.forgetAfterH)}: ${oo(pf.forgetOn)}`].join('\n') : `  ${L.none}`;
+        const fixes = all.fixes.length ? all.fixes.map((f) => `· ${f.date} ${f.time} ${KIND[f.kind] || f.kind} — ${(L.reasons[f.reason] || f.reason)}${f.note ? `: ${f.note}` : ''}${f.removed ? ` (${L.removed})` : ''}`).join('\n') : `  ${L.none}`;
         res.set({ 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="${en ? 'my-time-clock' : 'mi-checador'}.txt"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
-        res.send(`${L.head}\n${L.note}\n\n${L.consent}: ${all.consent ? all.consent.at.slice(0, 10) : L.no}\n\n${L.jor}\n${all.jornada.defined ? jor : `  ${L.none}`}\n\n${L.places}\n${places}\n\n${L.punches}\n${lines}\n`);
+        res.send(`${L.head}\n${L.note}\n\n${L.consent}: ${all.consent ? all.consent.at.slice(0, 10) : L.no}\n\n${L.jor}\n${all.jornada.defined ? jor : `  ${L.none}`}\n\n${L.places}\n${places}\n\n${L.punches}\n${lines}\n\n${L.fixes}\n${fixes}\n\n${L.opts}\n${opts}\n`);
     });
 
     // ---- borrar TODOS mis datos del Checador personal. Pide el PIN. Se permite SIEMPRE con sesión. ----

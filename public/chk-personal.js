@@ -6,6 +6,7 @@
 //   · «Mis checadas»: la lista de días (de ChkMine) con la semana de lunes a hoy y el mes del 1 a hoy.
 //   · «Análisis»: lo trabajado contra su jornada, el TIEMPO EXTRA por día y por semana, una gráfica de columnas (la caja de gráficas de Umbral) y «Ver como tabla».
 //   · «Mi jornada»: cuántas horas trabaja cada día (con un atajo «8 h de lunes a viernes») y «Mis lugares» (opcionales, para saber si checó dentro o fuera; el punto se guarda cifrado y solo ella lo ve).
+//   · Pasos 2 y 4 (2026-12-22): con chk-fixes.js cargado (Umbral, nunca en el equipo) «Mis checadas» lleva la marca «Corregida por ti» y «Corregir una checada», «Análisis» suma «Días cumplidos» y descansos, «Mi jornada» gana «Opcionales · todo apagado» y «Checar» la pregunta «¿Sigues trabajando?».
 // Todo lo que viene del servidor pasa por esc(). Nadie más ve nada de esto: ni el negocio ni el equipo de SGN. No es una nómina ni sustituye a un contrato.
 // ---------------------------------------------------------------------------
 (function () {
@@ -66,6 +67,8 @@ const TEXTS = {
 };
 // las palabras de «Checar» de chk-today.js (si cargó) se suman a las de aquí
 if (typeof window !== 'undefined' && window.ChkToday && window.ChkToday.TEXTS) { Object.assign(TEXTS.es, window.ChkToday.TEXTS.es); Object.assign(TEXTS.en, window.ChkToday.TEXTS.en); }
+// las de «Mis checadas», «Análisis» y «Mi jornada» de los pasos 2 y 4 (chk-fixes.js) también
+if (typeof window !== 'undefined' && window.ChkFixes && window.ChkFixes.TEXTS) { Object.assign(TEXTS.es, window.ChkFixes.TEXTS.es); Object.assign(TEXTS.en, window.ChkFixes.TEXTS.en); }
 const TABS = [['punch', 'tabPunch', 'punch'], ['days', 'tabDays', 'days'], ['stats', 'tabStats', 'stats'], ['time', 'tabTime', 'time']];
 const MONDAY = (ymd) => { const d = new Date(`${ymd}T00:00:00Z`); const dow = (d.getUTCDay() + 6) % 7; return new Date(d.getTime() - dow * 86400000).toISOString().slice(0, 10); };
 // la semana personal va de lunes a hoy y el mes del día 1 a hoy
@@ -79,12 +82,15 @@ function make(opts = {}) {
     const X = { jor: null, places: null, table: false, confirmDel: 0, msg: null, busy: false, fillH: 480, fillD: 'mf' };
     // «Checar» de la PERSONA (no la de un grupo de equipo): la dibuja chk-today.js si cargó
     const TODAY = !TEAM && typeof window !== 'undefined' && window.ChkToday && typeof window.ChkToday.make === 'function' ? window.ChkToday.make({ scope: opts.scope }) : null;
+    // correcciones, días cumplidos y opciones de la PERSONA (pasos 2 y 4): las arma chk-fixes.js si cargó
+    const FX = !TEAM && typeof window !== 'undefined' && window.ChkFixes && typeof window.ChkFixes.make === 'function' ? window.ChkFixes.make({ scope: opts.scope }) : null;
 
-    const owns = (tab) => tab === 'stats' || tab === 'time' || (!!TODAY && tab === 'punch');
+    const owns = (tab) => tab === 'stats' || tab === 'time' || (!!TODAY && tab === 'punch') || (!!FX && tab === 'days');
     async function load(tab, c) {
         if (tab === 'punch') { TODAY.touch(); await c.loadState(); return; }
+        if (tab === 'days') { await FX.loadDays(c); return; }
         if (tab === 'stats') { await c.loadDays(); return; }
-        const [j, p] = await Promise.all([c.call('GET', `/jornada?lang=${c.L()}`), c.call('GET', `/places?lang=${c.L()}`)]);
+        const [j, p] = await Promise.all([c.call('GET', `/jornada?lang=${c.L()}`), c.call('GET', `/places?lang=${c.L()}`), FX ? FX.loadPrefs(c) : null]);
         if (j.status === 200) X.jor = j.json.jornada; else if (j.status === 403) { c.S.closed = 'closed'; return; }
         if (p.status === 200) X.places = p.json.places;
     }
@@ -113,14 +119,14 @@ function make(opts = {}) {
         const head = def ? `<p class="chk-muted chk-small">${esc(T('pExtraNote'))}</p>` : TEAM ? `<p class="chk-muted chk-small">${esc(T('tmNoSched', { g: gname() }))}</p>` : infoBox(c, T('pNoJorStats'), T('pNoJorText'), `<button type="button" class="chk-link" data-a="p:tojor" data-act="chk-p-tojor">${esc(T('pNoJorBtn'))}</button>`);
         const any = d.series.some((s) => s.workedMin > 0);
         if (!any) return `${seg}${tiles}${head}<p class="chk-muted">${esc(T('noDays'))}</p><p class="chk-muted chk-small">${esc(T(LEGAL))}</p>`;
-        return `${seg}${tiles}${head}${chartHtml(c, d)}${weeksHtml(c, d)}<p class="chk-muted chk-small">${esc(T(LEGAL))}</p>`;
+        return `${seg}${tiles}${FX ? FX.statsExtra(c, d) : ''}${head}${chartHtml(c, d)}${weeksHtml(c, d)}<p class="chk-muted chk-small">${esc(T(LEGAL))}</p>`;
     }
     const hrs = (m) => Math.round((m / 60) * 10) / 10;
     function chartHtml(c, d) {
         const T = c.T; const esc = c.esc; const byWeek = c.S.range === 'month';
         const rows = byWeek
-            ? d.weeks.map((w) => ({ key: w.start, label: new Date(`${w.start}T00:00:00Z`).toLocaleDateString(c.loc(), { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(/\./g, ''), worked: w.workedMin, extra: w.extraMin, target: w.targetMin, head: c.dayText(w.start) }))
-            : d.series.map((s) => ({ key: s.date, label: (c.dayText(s.date).split(/[ ,]/)[0] || '').slice(0, 3), worked: s.workedMin, extra: s.extraMin, target: s.targetMin, head: c.dayText(s.date) }));
+            ? d.weeks.map((w) => ({ key: w.start, label: new Date(`${w.start}T00:00:00Z`).toLocaleDateString(c.loc(), { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(/\./g, ''), worked: w.workedMin, extra: w.extraMin, target: w.targetMin, head: c.dayText(w.start), brk: d.series.filter((s) => s.date >= w.start && s.date <= w.end).reduce((a, s) => a + (s.breakMin || 0), 0) }))
+            : d.series.map((s) => ({ key: s.date, label: (c.dayText(s.date).split(/[ ,]/)[0] || '').slice(0, 3), worked: s.workedMin, extra: s.extraMin, target: s.targetMin, head: c.dayText(s.date), brk: s.breakMin || 0 }));
         const K = window.MiChartKit; let svg = '';
         if (K && K.ui && rows.length <= 12) {
             const U = K.ui({ T: c.T, esc, lang: c.L, locale: c.loc });
@@ -132,7 +138,7 @@ function make(opts = {}) {
             svg = `<h4>${esc(T(byWeek ? 'pChartWeeks' : 'pChartDays'))}</h4><ul class="chk-bars">${rows.map((r) => `<li><span class="chk-bar-d">${esc(r.head)}</span><span class="chk-bar" role="img" aria-label="${esc(c.minText(r.worked))}"><i style="width:${Math.round((r.worked / max) * 100)}%"></i></span><span class="chk-bar-v">${esc(c.minText(r.worked))}</span></li>`).join('')}</ul>`;
         }
         const btn = `<button type="button" class="chkp-tblbtn" data-a="p:table" data-act="chk-p-table" aria-expanded="${X.table}">${esc(T(X.table ? 'pTableHide' : 'pTableShow'))}</button>`;
-        const table = X.table ? `<div class="chkp-tblw"><table class="chkp-tbl"><thead><tr><th scope="col">${esc(T(byWeek ? 'pColWeek' : 'pColDay'))}</th><th scope="col">${esc(T('pColWorked'))}</th><th scope="col">${esc(T('pColTarget'))}</th><th scope="col">${esc(T('pColExtra'))}</th></tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.head)}</th><td>${esc(c.minText(r.worked))}</td><td>${esc(c.minText(r.target))}</td><td>${esc(c.minText(r.extra))}</td></tr>`).join('')}</tbody></table></div>` : '';
+        const table = X.table ? `<div class="chkp-tblw"><table class="chkp-tbl"><thead><tr><th scope="col">${esc(T(byWeek ? 'pColWeek' : 'pColDay'))}</th><th scope="col">${esc(T('pColWorked'))}</th><th scope="col">${esc(T('pColTarget'))}</th><th scope="col">${esc(T('pColExtra'))}</th>${FX ? `<th scope="col">${esc(T('fxColBreak'))}</th>` : ''}</tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.head)}</th><td>${esc(c.minText(r.worked))}</td><td>${esc(c.minText(r.target))}</td><td>${esc(c.minText(r.extra))}</td>${FX ? `<td>${esc(c.minText(r.brk))}</td>` : ''}</tr>`).join('')}</tbody></table></div>` : '';
         return `${svg}${btn}${table}`;
     }
     function weeksHtml(c, d) {
@@ -161,13 +167,14 @@ function make(opts = {}) {
         const add = full ? `<p class="chk-muted">${esc(T('pPlMax'))}</p>` : `<form class="chk-form" data-a="p:place" data-act="chk-p-placeadd"><label>${esc(T('pPlName'))}<input type="text" name="name" maxlength="60" required autocomplete="off"></label><label>${esc(T('pPlRadius'))}<select name="radius">${RADIUS.map((r) => `<option value="${r}"${r === 200 ? ' selected' : ''}>${esc(T('pPlM', { m: r }))}</option>`).join('')}</select></label><button type="submit" class="chk-btn chk-primary"${X.busy ? ' disabled' : ''}>${esc(T('pPlAdd'))}</button><p class="chk-muted chk-small">${esc(T('pPlNote'))}</p></form>`;
         const notice = c.S.notice ? `<div class="chk-notice chk-${c.S.notice.kind}" role="status">${c.S.notice.kind === 'ok' ? c.ICONS.ok : c.ICONS.warn}<span>${esc(c.S.notice.text)}</span></div>` : '';
         return `<h3>${esc(T('pJorTitle'))}</h3><p class="chk-muted">${esc(T('pJorText'))}</p>${notice}${X.jor ? form : `<p class="chk-muted">${esc(T('loading'))}</p>`}
-            <h3>${esc(T('pPlTitle'))}</h3><p class="chk-muted">${esc(T('pPlText'))}</p>${list ? `<ul class="chk-reqs">${list}</ul>` : (X.places ? `<p class="chk-muted">${esc(T('pPlNone'))}</p>` : '')}${add}<p class="chk-muted chk-small">${esc(T('pLegal'))}</p>`;
+            ${FX ? FX.optionsHtml(c) : ''}<h3>${esc(T('pPlTitle'))}</h3><p class="chk-muted">${esc(T('pPlText'))}</p>${list ? `<ul class="chk-reqs">${list}</ul>` : (X.places ? `<p class="chk-muted">${esc(T('pPlNone'))}</p>` : '')}${add}<p class="chk-muted chk-small">${esc(T('pLegal'))}</p>`;
     }
-    const html = (tab, c) => (tab === 'punch' ? TODAY.html(c) : tab === 'stats' ? statsHtml(c) : jornadaHtml(c));
+    const html = (tab, c) => (tab === 'punch' ? `${FX ? FX.askHtml(c) : ''}${TODAY.html(c)}` : tab === 'days' ? FX.daysHtml(c) : tab === 'stats' ? statsHtml(c) : jornadaHtml(c));
 
     // ---------- acciones ----------
     async function click(a, el, c) {
         if (TODAY && TODAY.owns(a)) { TODAY.click(a, el, c); return undefined; }
+        if (FX && FX.mine(a)) return FX.click(a, el, c);
         if (a === 'tojor') return c.go('time');
         if (a === 'table') { X.table = !X.table; c.draw(); return undefined; }
         if (a.startsWith('del:')) { X.confirmDel = Number(a.slice(4)); c.draw(); return undefined; }
@@ -187,6 +194,7 @@ function make(opts = {}) {
         return undefined;
     }
     async function submit(a, f, c) {
+        if (FX && FX.mine(a)) return FX.submit(a, f, c);
         if (a === 'jor') {
             const minutes = [0, 1, 2, 3, 4, 5, 6].map((i) => Number(f.elements[`m${i}`].value));
             const r = await c.call('PUT', '/jornada', { minutes, lang: c.L() });

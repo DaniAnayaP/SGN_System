@@ -23,7 +23,7 @@ const t = (key, params) => {
 };
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const state = { enabled: false, personalEnabled: false, teamEnabled: false, keyReady: false, keyState: '', can: {}, total: {}, loaded: false };
+const state = { enabled: false, personalEnabled: false, remindersEnabled: false, teamEnabled: false, keyReady: false, keyState: '', can: {}, total: {}, loaded: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -72,7 +72,7 @@ const showError = (message) => { const el = $('ck-error'); el.textContent = mess
 async function load() {
     try {
         const out = await call('GET', API);
-        state.enabled = !!out.enabled; state.personalEnabled = !!out.personalEnabled; state.teamEnabled = !!out.teamEnabled; state.keyReady = !!out.keyReady; state.keyState = out.keyState || ''; state.can = out.can || {}; state.total = out.total || {}; state.loaded = true;
+        state.enabled = !!out.enabled; state.personalEnabled = !!out.personalEnabled; state.remindersEnabled = !!out.remindersEnabled; state.teamEnabled = !!out.teamEnabled; state.keyReady = !!out.keyReady; state.keyState = out.keyState || ''; state.can = out.can || {}; state.total = out.total || {}; state.loaded = true;
         showError('');
     } catch (err) {
         showError(explain(err));
@@ -103,6 +103,17 @@ function renderPersonalSwitch() {
     btn.disabled = !state.can.togglePersonal;
     btn.title = state.can.togglePersonal ? '' : t('admin.chkAdmNoLeaf');
     $('ck-pswitch-locked').hidden = !!state.can.togglePersonal;
+}
+function renderRemindersSwitch() {
+    const on = state.remindersEnabled;
+    const badge = $('ck-rswitch-state');
+    badge.textContent = t(on ? 'admin.chkAdmOpen' : 'admin.chkAdmClosed');
+    badge.classList.toggle('on', on);
+    const btn = $('ck-rswitch-btn');
+    btn.textContent = t(on ? 'admin.chkAdmRemCloseBtn' : 'admin.chkAdmRemOpenBtn');
+    btn.disabled = !state.can.toggleReminders;
+    btn.title = state.can.toggleReminders ? '' : t('admin.chkAdmNoLeaf');
+    $('ck-rswitch-locked').hidden = !!state.can.toggleReminders;
 }
 function renderTeamSwitch() {
     const on = state.teamEnabled;
@@ -138,6 +149,7 @@ function renderStatus() {
         withLabel('admin.chkAdmStRowKey', row('', state.keyReady ? 'ok' : 'no', state.keyReady ? '✓' : '✗', keyWord)),
         withLabel('admin.chkAdmStRowBiz', openOrClosed(state.enabled)),
         withLabel('admin.chkAdmStRowPersonal', openOrClosed(state.personalEnabled)),
+        withLabel('admin.chkAdmStRowRem', openOrClosed(state.remindersEnabled)),
         withLabel('admin.chkAdmStRowTeam', openOrClosed(state.teamEnabled)),
         withLabel('admin.chkAdmStRowUmbral', row('', umbralOn ? 'ok' : 'mu', umbralOn ? '✓' : '○', t(umbralOn ? 'admin.chkAdmStUmbralOn' : 'admin.chkAdmStUmbralSoon'))),
     );
@@ -191,6 +203,22 @@ async function togglePersonalSwitch() {
         showError('');
         renderPersonalSwitch();
         Dashboard.showToast(t(state.personalEnabled ? 'admin.chkAdmPersonalOpened' : 'admin.chkAdmPersonalClosedToast'), 'success');
+        await load();
+        renderAll();
+    } catch (err) { showError(explain(err)); }
+}
+
+// El interruptor general de los AVISOS DE OLVIDO del Checador personal (Umbral): su propio botón del árbol (tabla::a3) y su propia confirmación
+async function toggleRemindersSwitch() {
+    const opening = !state.remindersEnabled;
+    const ok = await confirmBox(t(opening ? 'admin.chkAdmRemConfirmOpenTitle' : 'admin.chkAdmRemConfirmCloseTitle'), t(opening ? 'admin.chkAdmRemConfirmOpenText' : 'admin.chkAdmRemConfirmCloseText'), t(opening ? 'admin.chkAdmRemOpenBtn' : 'admin.chkAdmRemCloseBtn'));
+    if (!ok) return;
+    try {
+        const out = await call('PUT', `${API}/reminders-switch`, { enabled: opening });
+        state.remindersEnabled = !!out.remindersEnabled;
+        showError('');
+        renderRemindersSwitch();
+        Dashboard.showToast(t(state.remindersEnabled ? 'admin.chkAdmRemOpened' : 'admin.chkAdmRemClosedToast'), 'success');
         await load();
         renderAll();
     } catch (err) { showError(explain(err)); }
@@ -278,6 +306,7 @@ function renderAll() {
     renderStatus();
     renderSwitch();
     renderPersonalSwitch();
+    renderRemindersSwitch();
     renderTeamSwitch();
     renderKey();
     renderTable();
@@ -288,6 +317,7 @@ Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboa
 function wire() {
     $('ck-switch-btn').addEventListener('click', toggleSwitch);
     $('ck-pswitch-btn').addEventListener('click', togglePersonalSwitch);
+    $('ck-rswitch-btn').addEventListener('click', toggleRemindersSwitch);
     $('ck-tswitch-btn').addEventListener('click', toggleTeamSwitch);
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);

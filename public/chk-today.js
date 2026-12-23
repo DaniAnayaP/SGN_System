@@ -25,7 +25,7 @@ const TEXTS = {
         tdDoneLine: 'Hoy trabajaste {t}.', tdDoneExtra: 'Hoy: {t} de tiempo extra.', tdAnother: 'Empezar otro turno',
         tdSetup: 'Termina de configurar · 1 paso', tdSetupBtn: 'Pon tu jornada',
         tdTlAria: 'Tu día', tdTlIn: 'Entrada', tdTlBreak: 'Descanso', tdTlBack: 'Regreso', tdTlOut: 'Salida', tdTlNow: 'Ahora · {h}', tdTlNowSub: 'llevas {t}', tdTlExit: 'Salida (calculada)', tdTlBreakOn: 'Descanso · llevas {t}', tdTlFrom: 'Desde {h}',
-        tdWeek: 'Esta semana', tdWeekOf: 'de {t}', tdWeekNoJor: 'Pon tu jornada para ver tu meta', tdExtra: 'Tiempo extra', tdExtraSub: 'esta semana', tdExtraNone: 'Sin tiempo extra', tdWeekAria: 'Llevas {w} de {t} esta semana',
+        tdWeek: 'Esta semana', tdWeekOf: 'de {t}', tdWeekNoJor: 'Pon tu jornada para ver tu meta', tdExtra: 'Tiempo extra', tdExtraSub: 'esta semana', tdExtraNone: 'Sin tiempo extra', tdWeekAria: 'Llevas {w} de {t} esta semana', tdWeekGo: 'Ver el análisis de mi semana',
         tdFoldOn: 'Ubicación permitida', tdFoldOff: 'Ubicación no permitida', tdFoldHow: 'Cómo cuidamos tu ubicación',
         tdDoneIn: 'Entrada registrada', tdDoneOut: 'Salida registrada', tdDoneBreak: 'Descanso registrado', tdDoneBack: 'Regreso registrado',
         tdGreetIn: 'Que tengas un buen turno.', tdGreetOut: 'Buen trabajo. Descansa.', tdTodayWorked: 'Hoy trabajaste',
@@ -43,7 +43,7 @@ const TEXTS = {
         tdDoneLine: 'Today you worked {t}.', tdDoneExtra: 'Today: {t} of overtime.', tdAnother: 'Start another shift',
         tdSetup: 'Finish setting up · 1 step', tdSetupBtn: 'Set your schedule',
         tdTlAria: 'Your day', tdTlIn: 'Clock in', tdTlBreak: 'Break', tdTlBack: 'Back', tdTlOut: 'Clock out', tdTlNow: 'Now · {h}', tdTlNowSub: '{t} so far', tdTlExit: 'Clock out (estimated)', tdTlBreakOn: 'Break · {t} so far', tdTlFrom: 'Since {h}',
-        tdWeek: 'This week', tdWeekOf: 'of {t}', tdWeekNoJor: 'Set your schedule to see your goal', tdExtra: 'Overtime', tdExtraSub: 'this week', tdExtraNone: 'No overtime', tdWeekAria: 'You have {w} of {t} this week',
+        tdWeek: 'This week', tdWeekOf: 'of {t}', tdWeekNoJor: 'Set your schedule to see your goal', tdExtra: 'Overtime', tdExtraSub: 'this week', tdExtraNone: 'No overtime', tdWeekAria: 'You have {w} of {t} this week', tdWeekGo: 'See my week analysis',
         tdFoldOn: 'Location allowed', tdFoldOff: 'Location not allowed', tdFoldHow: 'How we protect your location',
         tdDoneIn: 'Clock-in saved', tdDoneOut: 'Clock-out saved', tdDoneBreak: 'Break saved', tdDoneBack: 'Back from break saved',
         tdGreetIn: 'Have a good shift.', tdGreetOut: 'Good work. Rest well.', tdTodayWorked: 'Today you worked',
@@ -241,7 +241,8 @@ function make(opts = {}) {
         const sub1 = def ? c.T('tdWeekOf', { t: c.minText(w.targetMin) }) : c.T('tdWeekNoJor');
         const extra = c.minText(w.extraDayMin);
         const sub2 = w.extraDayMin > 0 ? c.T('tdExtraSub') : c.T('tdExtraNone');
-        const weekTile = `<div class="ctd-tile"><span>${esc(c.T('tdWeek'))}</span><b>${esc(c.minText(w.workedMin))}</b><small>${esc(sub1)}</small>${bar}</div>`;
+        // tocar «Esta semana» abre «Análisis» (pantalla 5 de la maqueta)
+        const weekTile = `<button type="button" class="ctd-tile ctd-tile-btn" data-a="p:gostats" data-act="chk-p-gostats" aria-label="${esc(c.T('tdWeekGo'))}"><span>${esc(c.T('tdWeek'))}</span><b>${esc(c.minText(w.workedMin))}</b><small>${esc(sub1)}</small>${bar}</button>`;
         // sin jornada no hay «tiempo extra» que contar: solo la tarjeta de la semana (y «Pon tu jornada» ya está arriba)
         if (!w.defined) return `<div class="ctd-tiles ctd-tiles-1" data-ctd-blk="tiles">${weekTile}</div>`;
         return `<div class="ctd-tiles" data-ctd-blk="tiles">${weekTile}<div class="ctd-tile"><span>${esc(c.T('tdExtra'))}</span><b>${esc(extra)}</b><small>${esc(sub2)}</small></div></div>`;
@@ -332,9 +333,10 @@ function make(opts = {}) {
     function click(a, el, c) {
         if (a === 'fold') { X.fold = !X.fold; c.draw(); return true; }
         if (a === 'seeday') { X.dismissed = c.S.st; c.draw(); return true; }
+        if (a === 'gostats') { c.go('stats'); return true; }
         return false;
     }
-    const owns = (a) => a === 'fold' || a === 'seeday';
+    const owns = (a) => a === 'fold' || a === 'seeday' || a === 'gostats';
     // al volver a la pestaña «Checar»: se vuelve a pedir lo de la semana
     const touch = () => { X.weekStale = true; };
     return { html, click, owns, touch, tick, stop: stopTick };
