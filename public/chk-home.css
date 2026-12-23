@@ -140,3 +140,13 @@
 .chkj #chk-jor-host .chk { padding: 0; }
 .chkh-abskey { margin: 0; display: flex; align-items: center; gap: .4rem; font-size: .8rem; color: var(--mi-muted); }
 .chkh-abskey i { width: .9rem; height: .9rem; border-radius: .25rem; border: 1px dashed var(--mi-bad, #c0392b); }
+
+/* barra de abajo del Checador (Daniel, 2026-12-23): las pestañas DEL SERVICIO van sobre un fondo difuminado de su color; el botón «Umbral» queda fuera, como es de la app */
+.mi-nav.chk-nav .mi-nav-in { position: relative; }
+.mi-nav.chk-nav .mi-nav-in::before { content: ""; position: absolute; top: 0; right: 0; bottom: calc(0px - env(safe-area-inset-bottom)); left: 4.4rem; pointer-events: none; border-top-left-radius: 1.6rem;
+    background: linear-gradient(to right, var(--mi-card) 0, transparent 2.5rem), linear-gradient(to bottom, color-mix(in srgb, var(--mi-primary) 8%, var(--mi-card)), color-mix(in srgb, var(--mi-primary) 28%, var(--mi-card))); }
+.mi-nav.chk-nav .mi-tab:not(.mi-umb) { position: relative; color: color-mix(in srgb, var(--mi-text) 74%, var(--mi-card)); }
+.mi-nav.chk-nav .mi-tab:not(.mi-umb)[aria-current="page"] { color: color-mix(in srgb, var(--mi-primary-text, var(--mi-primary)) 80%, var(--mi-text)); }
+:root[data-theme="dark"] .mi-nav.chk-nav .mi-tab:not(.mi-umb)[aria-current="page"] { color: var(--mi-text); }
+:root[data-theme="dark"] .mi-nav.chk-nav .mi-nav-in::before { background: linear-gradient(to right, var(--mi-card) 0, transparent 2.5rem), linear-gradient(to bottom, color-mix(in srgb, var(--mi-primary) 14%, var(--mi-card)), color-mix(in srgb, var(--mi-primary) 46%, var(--mi-card))); }
+@media (max-width: 22rem) { .mi-nav.chk-nav .mi-nav-in.n5 .mi-tab:not(.mi-umb) { font-size: .62rem; padding-inline: 0; } }

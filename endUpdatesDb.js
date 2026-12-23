@@ -1043,6 +1043,18 @@ const SEEDS = [
             en: ["See the detail of each record without changing screens.", "“Clock” is no longer full of cards.", "Correct from your history without hunting for the form."],
         },
     },
+    {
+        key: 'umbral-checador-barra-2026-12-23', authorizedAt: '2026-12-23T17:24:00Z', liveAt: '2026-12-23T17:24:00Z', scopes: ['app2'],
+        title: { es: "Checador: la barra de abajo con el color de tu app", en: "Time clock: the bottom bar in your app color" },
+        what: {
+            es: "En el Checador de Umbral, las opciones de abajo (Análisis, Checar y Mis checadas) ahora tienen un fondo difuminado del color de tu app. El botón «Umbral» queda aparte, como siempre.",
+            en: "In the Umbral time clock, the bottom options (Analysis, Clock and My punches) now sit on a soft fade of your app color. The “Umbral” button stays apart, as before.",
+        },
+        benefits: {
+            es: ["Distingues de un vistazo lo del servicio y el botón para salir a Umbral."],
+            en: ["Tell at a glance the service options from the button back to Umbral."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
