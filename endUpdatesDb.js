@@ -875,6 +875,18 @@ const SEEDS = [
             en: ['You see more of your finances without scrolling.', '“My spaces” stays one tap away, on the right of “‹ Home”.', 'Screen readers still announce the name of the screen.'],
         },
     },
+    {
+        key: 'umbral-inicio-tarjeta-servicio-2026-12-22', authorizedAt: '2026-12-23T03:15:00Z', liveAt: '2026-12-23T03:15:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: la tarjeta de cada servicio en Inicio, más clara y sin huecos', en: 'Umbral: each service card on Home, clearer and with no empty gaps' },
+        what: {
+            es: 'Al tocar un servicio en Inicio, su tarjeta ahora tiene una sola fila arriba (volver, su nombre y el ojo) y ya no repite el nombre. Siempre trae su gráfico general: Facturas y Finanzas, y Notas con sus notas por estado; si aún no hay datos sale un gráfico punteado que dice «Aún no hay datos». Si el servicio apenas está en prueba, un anillo grande cuenta tus días. Si todavía no tiene pantalla, abajo dice «Qué es este servicio».',
+            en: 'When you tap a service on Home, its card now has a single row at the top (back, its name and the eye) and no longer repeats the name. It always has its main chart: Invoices and Finances, and Notes with your notes by status; if there is no data yet, a dotted chart says “No data yet”. If the service is only in its trial, a big ring counts your days. If it has no screen yet, the bottom says “What this service is”.',
+        },
+        benefits: {
+            es: ['Ves el gráfico más importante de cada servicio nada más abrir su tarjeta.', 'Ya no hay un hueco grande en las tarjetas que aún no tienen datos.', 'Un anillo grande te dice cuántos días te quedan de prueba.', 'Notas muestra cómo van tus notas, sin mostrar su contenido.', '«Qué es este servicio» cuenta de qué trata uno que aún no tiene pantalla.', 'Todo está explicado en el Modo ayuda.'],
+            en: ['You see the most important chart of each service as soon as you open its card.', 'There is no big gap left in cards that have no data yet.', 'A big ring tells you how many trial days you have left.', 'Notes shows how your notes are doing, without showing their content.', '“What this service is” tells you what a service with no screen yet is about.', 'Everything is explained in Help mode.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
