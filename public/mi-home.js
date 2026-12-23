@@ -45,7 +45,7 @@ const TXT = {
         hm_n_unit: 'notas', hm_n_unit1: 'nota', hm_n_none: 'Aún sin notas', hm_n_cats1: '1 categoría', hm_n_cats: '{n} categorías', hm_c_unit: 'eventos', hm_c_unit1: 'evento', hm_c_none: 'Aún sin eventos', hm_c_sub: 'Tus fechas y lo que pasó.', hm_tp_unit: 'guardados', hm_tp_unit1: 'guardado', hm_tp_none: 'Aún sin guardados', hm_tp_sub: 'Un consejo corto cada día.', hm_fr_none: 'Aún sin guardadas', hm_fr_unit: 'guardadas', hm_fr_unit1: 'guardada', hm_fr_sub: 'Frases y poemas para leer.', hm_ck_none: 'Aún sin checadas', hm_ck_unit: 'checadas', hm_ck_unit1: 'checada', hm_ck_sub: 'Tu jornada y tu tiempo extra.', hm_tr_none: 'Aún sin planes', hm_tr_unit: 'planes', hm_tr_unit1: 'plan', hm_tr_inv: 'invitaciones', hm_tr_inv1: 'invitación', hm_tr_sub: 'Tus capacitaciones, paso a paso.', hm_tr_goal: 'MI OBJETIVO', hm_tr_line: '{done} de {total} actividades', hm_tr_gr: 'Calificación {g}', hm_tr_nogr: 'Aún sin calificación', hm_tr_all: 'Todas', hm_tr_pend: 'Pendientes', hm_tr_fin: 'Terminadas', hm_tr_r_gr: 'Mi calificación', hm_tr_r_co: 'Mis capacitaciones', hm_tr_of100: 'de 100', hm_tr_nonote: 'sin nota', hm_tr_empty: 'Aún no tienes un objetivo. Arma un plan o acepta uno y aquí verás tu avance.', hm_tr_aria: 'Tu objetivo: {pct} por ciento',
         hm_s_unit: 'espacios', hm_s_unit1: 'espacio', hm_s_none: 'Aún sin espacios', hm_s_notices1: '1 aviso nuevo.', hm_s_notices: '{n} avisos nuevos.', hm_s_quiet: 'Sin avisos nuevos.', hm_s_consent: 'Acepta el aviso de privacidad para empezar.',
         hm_l_sub: 'Pide o sigue tu préstamo con un prestamista aliado.', hm_o_sub: 'Mira las oportunidades y avisa cuál te interesa.', hm_req_sub: 'El equipo de SGN la está revisando.',
-        hm_sheet_open: 'Abrir', hm_sheet_add_expense: '＋ Anotar gasto', hm_sheet_add_inv: '＋ Gasto a facturar', hm_sheet_info: 'Qué es este servicio', hm_sheet_close: 'Cerrar',
+        hm_sheet_open: 'Abrir', hm_sheet_add_expense: '＋ Anotar gasto', hm_sheet_add_inv: '＋ Gasto a facturar', hm_sheet_info: 'Qué es este servicio', hm_sheet_close: 'Cerrar', hm_cks_week: '{t} esta semana', hm_cks_week0: 'Tus gráficas', hm_cks_n: '{n} checadas', hm_cks_n1: '1 checada',
         hm_st2: 'Elegir tu primer servicio', hm_st2b: '{n} días gratis, sin tarjeta', hm_code: 'Tengo el código de un negocio', hm_first_cta: 'Elegir mi primer servicio',
         // Inicio por grupos (Daniel, 2026-12-21: «me gustó por grupo, pero con el warning de Necesita tu atención»)
         hm_attn_t: 'Necesita tu atención', hm_tag_new: 'Nuevo', hm_t_trn1: '1 invitación de capacitación', hm_t_trn: '{n} invitaciones de capacitación', hm_t_trn_s: 'Revísala en Capacitación',
@@ -90,7 +90,7 @@ const TXT = {
         hm_n_unit: 'notes', hm_n_unit1: 'note', hm_n_none: 'No notes yet', hm_n_cats1: '1 category', hm_n_cats: '{n} categories', hm_c_unit: 'events', hm_c_unit1: 'event', hm_c_none: 'No events yet', hm_c_sub: 'Your dates and what happened.', hm_tp_unit: 'saved', hm_tp_unit1: 'saved', hm_tp_none: 'Nothing saved yet', hm_tp_sub: 'A short tip every day.', hm_fr_none: 'Nothing saved yet', hm_fr_unit: 'saved', hm_fr_unit1: 'saved', hm_fr_sub: 'Phrases and poems to read.', hm_ck_none: 'No punches yet', hm_ck_unit: 'punches', hm_ck_unit1: 'punch', hm_ck_sub: 'Your schedule and your overtime.', hm_tr_none: 'No plans yet', hm_tr_unit: 'plans', hm_tr_unit1: 'plan', hm_tr_inv: 'invitations', hm_tr_inv1: 'invitation', hm_tr_sub: 'Your trainings, step by step.', hm_tr_goal: 'MY GOAL', hm_tr_line: '{done} of {total} activities', hm_tr_gr: 'Grade {g}', hm_tr_nogr: 'No grade yet', hm_tr_all: 'All', hm_tr_pend: 'Pending', hm_tr_fin: 'Finished', hm_tr_r_gr: 'My grade', hm_tr_r_co: 'My trainings', hm_tr_of100: 'out of 100', hm_tr_nonote: 'no grade', hm_tr_empty: 'You have no goal yet. Make a plan or accept one and your progress will show here.', hm_tr_aria: 'Your goal: {pct} percent',
         hm_s_unit: 'spaces', hm_s_unit1: 'space', hm_s_none: 'No spaces yet', hm_s_notices1: '1 new notice.', hm_s_notices: '{n} new notices.', hm_s_quiet: 'No new notices.', hm_s_consent: 'Accept the privacy notice to start.',
         hm_l_sub: 'Ask for or follow your loan with an allied lender.', hm_o_sub: 'See the opportunities and say which one interests you.', hm_req_sub: 'The SGN team is reviewing it.',
-        hm_sheet_open: 'Open', hm_sheet_add_expense: '＋ Note an expense', hm_sheet_add_inv: '＋ Expense to invoice', hm_sheet_info: 'What this service is', hm_sheet_close: 'Close',
+        hm_sheet_open: 'Open', hm_sheet_add_expense: '＋ Note an expense', hm_sheet_add_inv: '＋ Expense to invoice', hm_sheet_info: 'What this service is', hm_sheet_close: 'Close', hm_cks_week: '{t} this week', hm_cks_week0: 'Your charts', hm_cks_n: '{n} punches', hm_cks_n1: '1 punch',
         hm_st2: 'Pick your first service', hm_st2b: '{n} days free, no card', hm_code: 'I have a business code', hm_first_cta: 'Pick my first service',
         // Home by groups (2026-12-21)
         hm_attn_t: 'Needs your attention', hm_tag_new: 'New', hm_t_trn1: '1 training invitation', hm_t_trn: '{n} training invitations', hm_t_trn_s: 'Take a look in Training',
@@ -752,7 +752,7 @@ window.MiHome = function MiHome(H) {
             } else body = plain ? `<span class="hm-kg">${plain}</span>` : (d.openAttrs ? '' : `<span class="hm-kg"><span class="hm-sub">${esc(T('hm_k_noopen'))}</span></span>`);
         }
         const st = `--svc:${COLOR[svc]}`;
-        if (d.openAttrs) return `<button type="button" class="hm-tile hm-kc" style="${st}" data-act="home-seg" data-svc="${svc}">${body}${bar}<span class="hm-kopen">${esc(T('hm_k_open', { svc: d.title }))}${ICON.chev}</span></button>`;
+        if (d.openAttrs) return `<button type="button" class="hm-tile hm-kc" style="${st}" ${svc === 'checador' ? d.openAttrs : `data-act="home-seg" data-svc="${svc}"`}>${body}${bar}<span class="hm-kopen">${esc(T('hm_k_open', { svc: d.title }))}${ICON.chev}</span></button>`;
         return `<div class="hm-tile hm-kc hm-kc-d" style="${st}">${body}${bar}<button type="button" class="hm-kopen hm-kinfo" data-act="um-info" data-svc="${svc}">${esc(T('hm_sheet_info'))}${ICON.chev}</button></div>`;
     }
     function numbersCard(defs, kSvcs, page, eye, anim) {
@@ -1112,6 +1112,7 @@ window.MiHome = function MiHome(H) {
         const d = H.defs().find((x) => x.id === m.svc); const u = me(m.svc);
         if (!d || !u) return '';
         const svc = m.svc;
+        if (svc === 'checador' && listed(svc) && ckQuick()) return ckSheet(d, u);
         const met = svc === 'finance' ? sheetFin(d) : `<div class="hm-sheet-m">${(() => { const x = metricOf(svc); return (x.big ? `<span class="hm-big${x.small ? ' hm-bs' : ''}">${esc(x.big)}${x.unit ? `<small>${esc(x.unit)}</small>` : ''}</span>` : '') + (x.sub ? `<span class="hm-sub">${esc(x.sub)}</span>` : ''); })()}</div>`;
         const canOpen = !!d.openAttrs; // sin pantalla propia no hay «Abrir»: quedan «Qué es este servicio» y «Cerrar»
         const open = !canOpen ? '' : `<button type="button" class="mi-btn hm-btn" data-act="home-go" data-go="${esc(goAct(d.openAttrs))}" data-gsvc="${esc(goSvc(d.openAttrs))}" data-hm-first>${esc(T('hm_sheet_open'))}</button>`;
@@ -1137,7 +1138,31 @@ window.MiHome = function MiHome(H) {
     const keepFocus = (find) => { HM.keep = { find, until: Date.now() + 4000 }; const e = find(); if (e) e.focus({ preventScroll: true }); };
     const backToDots = (key) => { if (key) keepFocus(() => [...document.querySelectorAll('.hp-dots')].find((x) => x.dataset.key === key)); };
     const closeSheet = () => { const wasView = !!(S.modal && S.modal.type === 'home-view'); const prioKey = S.modal && S.modal.type === 'home-prio' ? S.modal.key : ''; S.modal = null; H.render(); if (wasView) backToViewBtn(); else if (prioKey) backToDots(prioKey); };
-    function focus() { const dlg = document.querySelector('.hm-sheet'); if (!dlg) return; const f = dlg.querySelector('[data-hm-first]') || dlg.querySelector('button'); if (f && !dlg.contains(document.activeElement)) f.focus(); }
+    // La hoja rápida del Checador (Daniel, 2026-12-23: «Me gusta hazlo!»): ver si ya checó, checar ahí mismo (lo pinta mi-chk.js en .hm-cks-slot) y entrar directo a «Análisis» o a «Mis checadas»
+    const ckQuick = () => { const c = H.chk && H.chk(); return c && c.quick && c.quick.ready() ? c.quick : null; };
+    function ckSheet(d, u) {
+        const c = HM.ck && HM.ck.ok ? HM.ck : null;
+        const week = c ? c.week.reduce((a, x) => a + (Number(x.workedMin) || 0), 0) : 0;
+        const n = Number((S.me.chkp && S.me.chkp.punches) || 0);
+        const left = u.state === 'trial' ? `<span class="hm-pill hm-p-ok">${esc(T(u.daysLeft === 1 ? 'hm_tag_d1' : 'hm_tag_d', { n: u.daysLeft }))}</span>` : pill(u);
+        const tile = (tab, icon, title, sub) => `<button type="button" class="hm-cks-tile" data-act="home-ck" data-tab="${tab}"><span>${icon}${esc(title)}</span><small>${esc(sub)}</small></button>`;
+        return `<div class="mi-modal-bg hm-bg" role="presentation"><div class="mi-modal hm-sheet hm-cks" role="dialog" aria-modal="true" aria-labelledby="hm-sheet-t" style="--svc:${COLOR[d.id]}">`
+            + `<div class="hm-cks-top"><span class="hm-grab" aria-hidden="true"></span><div class="hm-cks-head"><h2 id="hm-sheet-t" class="hm-th">${d.logo}<span>${esc(d.title)}</span></h2>${left}<button type="button" class="hm-x" data-act="home-close" data-hm-first aria-label="${esc(T('hm_sheet_close'))}">${SVG('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div></div>`
+            + '<div class="hm-cks-slot"></div>'
+            + `<div class="hm-cks-two">${tile('sum', SVG('<path d="M6 20v-6M12 20V4M18 20v-9"/>'), T('chk_nav_sum'), week ? T('hm_cks_week', { t: hmWords(week) }) : T('hm_cks_week0'))}${tile('log', SVG('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'), T('chk_nav_days'), T(n === 1 ? 'hm_cks_n1' : 'hm_cks_n', { n }))}</div>`
+            + `<button type="button" class="hm-link" data-act="um-info" data-svc="${d.id}">${esc(T('hm_sheet_info'))} ›</button></div></div>`;
+    }
+    function focus() {
+        const slot = document.querySelector('.hm-cks-slot'); const q = slot && ckQuick(); if (q) q.slot(slot, S.modal, () => { HM.at = 0; load(true).catch(() => { /* se queda con lo que tenía */ }); });
+        const dlg = document.querySelector('.hm-sheet'); if (!dlg) return; const f = dlg.querySelector('[data-hm-first]') || dlg.querySelector('button'); if (f && !dlg.contains(document.activeElement)) f.focus();
+    }
+    // la hoja del Checador también se cierra deslizando hacia abajo desde su parte de arriba
+    let drag = null;
+    const dragEnd = (close) => { if (!drag) return; const d = drag; drag = null; d.el.style.transform = ''; if (close && d.dy > 70 && S.modal && S.modal.type === 'home-svc') closeSheet(); };
+    document.addEventListener('pointerdown', (e) => { const t = e.target && e.target.closest ? e.target.closest('.hm-cks-top') : null; drag = t && !e.target.closest('button') ? { y: e.clientY, dy: 0, el: t.closest('.hm-sheet') } : null; });
+    document.addEventListener('pointermove', (e) => { if (!drag) return; drag.dy = Math.max(0, e.clientY - drag.y); drag.el.style.transform = drag.dy ? `translateY(${drag.dy}px)` : ''; });
+    document.addEventListener('pointerup', () => dragEnd(true));
+    document.addEventListener('pointercancel', () => dragEnd(false));
 
     // cambia de vista en la tarjeta de arriba: 0 = el anillo, 1…n = un servicio. Si el foco estaba en el botón que se tocó, pasa al botón equivalente de la vista nueva (el de «siguiente» si lo hay, si no el punto de esa vista).
     function goPage(n, keepFocus) {
@@ -1214,6 +1239,7 @@ window.MiHome = function MiHome(H) {
             case 'home-view': S.modal = { type: 'home-view' }; H.render(); break;
             case 'home-view-set': { const v = el.dataset.v; if (VIEWS.includes(v)) { HM.view = v; H.store.set('homeView', v); } S.modal = null; H.render(); backToViewBtn(); break; }
             case 'home-close': closeSheet(); break;
+            case 'home-ck': { const q = ckQuick(); const tab = el.dataset.tab === 'log' ? 'log' : 'sum'; S.modal = null; if (q) await q.open(tab); break; }
             case 'home-go': { const go = el.dataset.go; const gs = el.dataset.gsvc; S.modal = null; H.press(go, gs ? { svc: gs } : {}); break; }
             case 'home-q-expense': case 'home-q-income': S.modal = null; if (H.fin) H.fin.quickAdd(act === 'home-q-income' ? 'income' : 'expense'); break;
             case 'home-q-invoice': S.modal = null; if (H.inv) H.inv.quickAdd(); break;

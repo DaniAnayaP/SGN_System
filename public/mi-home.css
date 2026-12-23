@@ -517,3 +517,33 @@
 .mi-pr-flag { flex: 0 0 auto; font-weight: 700; font-size: .72rem; color: var(--mi-muted); border: 1px solid var(--mi-line); border-radius: 999px; padding: .05rem .5rem; }
 .mi-pr-p { margin: 0; }
 .mi-btn[data-act="prr-reset"][aria-disabled="true"] { opacity: .55; cursor: default; }
+
+/* ---- la hoja rápida del Checador: cómo va el día, un botón para checar y las dos entradas (Daniel, 2026-12-23) ---- */
+.hm-cks-top { display: grid; gap: .7rem; touch-action: none; cursor: grab; margin: -.5rem 0 0; padding-top: .5rem; }
+.hm-cks-head { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.hm-cks-head .hm-th { flex: 1 1 auto; min-width: 0; }
+.hm-x { flex: 0 0 auto; width: 2.75rem; height: 2.75rem; margin: -.25rem -.35rem -.25rem 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--mi-muted); cursor: pointer; }
+.hm-x svg { width: 2rem; height: 2rem; box-sizing: border-box; padding: .45rem; border-radius: 50%; background: color-mix(in srgb, var(--mi-muted) 14%, transparent); }
+.hm-cks-slot { min-height: 9.2rem; display: grid; align-content: start; }
+.hm-cks-live .chk { padding: 0; gap: 0; max-width: none; }
+.hm-cks-live .chk-body { gap: .6rem; }
+.hm-cks-state { display: flex; align-items: center; gap: .65rem; padding: .75rem .85rem; border-radius: 14px; background: color-mix(in srgb, var(--mi-muted) 11%, transparent); }
+.hm-cks-state i { flex: 0 0 auto; width: .7rem; height: .7rem; border-radius: 50%; background: color-mix(in srgb, var(--mi-muted) 60%, transparent); }
+.hm-cks-state.on { background: color-mix(in srgb, var(--mi-ok) 15%, transparent); }
+.hm-cks-state.on i { background: var(--mi-ok); }
+.hm-cks-state.pause { background: color-mix(in srgb, var(--mi-warn) 15%, transparent); }
+.hm-cks-state.pause i { background: var(--mi-warn); }
+.hm-cks-state div { min-width: 0; }
+.hm-cks-state b { display: block; font-size: .98rem; line-height: 1.25; }
+.hm-cks-state small { display: block; color: var(--mi-muted); font-size: .8rem; }
+.hm-cks-btn { display: flex; align-items: center; justify-content: center; gap: .6rem; width: 100%; min-height: 3.7rem; border: 2px solid var(--mi-primary); border-radius: 16px; background: var(--mi-primary); color: var(--mi-ink); font: inherit; font-weight: 800; font-size: 1.12rem; cursor: pointer; }
+.hm-cks-btn svg { width: 1.5rem; height: 1.5rem; flex: 0 0 auto; }
+.hm-cks-btn.quiet { background: transparent; color: var(--hm-acc); }
+.hm-cks-btn:disabled { opacity: .65; cursor: progress; }
+.hm-cks-undo { justify-self: center; align-self: center; min-height: 2.75rem; padding: 0 1rem; border: 0; background: transparent; color: var(--mi-muted); font: inherit; font-weight: 700; font-size: .88rem; text-decoration: underline; cursor: pointer; }
+.hm-cks-two { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+.hm-cks-tile { display: grid; gap: .25rem; align-content: start; min-width: 0; padding: .65rem .7rem; text-align: left; border: 1px solid color-mix(in srgb, var(--mi-primary) 24%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--mi-primary) 9%, transparent); color: var(--mi-text); font: inherit; cursor: pointer; }
+.hm-cks-tile span { display: flex; align-items: center; gap: .4rem; color: var(--hm-acc); font-weight: 800; font-size: .88rem; }
+.hm-cks-tile svg { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; }
+.hm-cks-tile small { color: var(--mi-muted); font-size: .76rem; line-height: 1.25; }
+@media (max-width: 22rem) { .hm-cks-tile span { font-size: .8rem; gap: .3rem; } .hm-cks-tile { padding: .6rem .55rem; } }

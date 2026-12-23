@@ -14,6 +14,8 @@
 'use strict';
 const TXT = {
     es: {
+        chk_q_none: 'Hoy no has checado', chk_q_work: 'Estás trabajando · {t}', chk_q_since: 'Entraste a las {h}', chk_q_since_y: 'Entraste ayer a las {h}', chk_q_break: 'En descanso', chk_q_meal: 'En comida', chk_q_from: 'Desde las {h}', chk_q_done: 'Ya saliste · trabajaste {t}', chk_q_done0: 'Ya saliste', chk_q_done_at: 'Saliste a las {h}',
+        chk_q_in: 'Checar entrada', chk_q_out: 'Checar salida', chk_q_back: 'Regresé del descanso', chk_q_meal_back: 'Regresé de comer', chk_q_again: 'Checar otra entrada', chk_q_busy: 'Guardando…', chk_q_load: 'Revisando tu día…', chk_q_saved: 'Tu checada quedó guardada.',
         chk_title: 'Checador', chk_tile_sub: 'Checa tu entrada y salida y mira tu tiempo extra', um_hook_checador: 'Checa y mira tu tiempo extra', chk_card_h: 'Checador de tu negocio', chk_card_p: 'Tu negocio te deja checar desde aquí: entrada, descanso y salida.', chk_card_open: 'Abrir el Checador',
         chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Volver a Umbral, el menú inicial', chk_nav_sum: 'Análisis', chk_nav_punch: 'Checar', chk_nav_days: 'Mis checadas', chk_nav_stats: 'Análisis', chk_nav_time: 'Tiempo', chk_nav_jor: 'Mi jornada',
         chk_which: 'Tu negocio', chk_loading: 'Cargando…', chk_gone: 'Este servicio no está disponible ahora.',
@@ -64,6 +66,8 @@ const TXT = {
         m_chk_data_ask: 'Te pide tu PIN y borra tu jornada, tus lugares, tus checadas personales y tus visitas a clientes. No se puede deshacer.', m_chk_data_ask_e: 'Ya no lo quieres usar: lo borras con tu PIN.',
     },
     en: {
+        chk_q_none: 'You have not clocked in today', chk_q_work: 'You are working · {t}', chk_q_since: 'You clocked in at {h}', chk_q_since_y: 'You clocked in yesterday at {h}', chk_q_break: 'On a break', chk_q_meal: 'At your meal', chk_q_from: 'Since {h}', chk_q_done: 'You are done · you worked {t}', chk_q_done0: 'You are done', chk_q_done_at: 'You clocked out at {h}',
+        chk_q_in: 'Clock in', chk_q_out: 'Clock out', chk_q_back: 'I am back from break', chk_q_meal_back: 'I am back from my meal', chk_q_again: 'Clock in again', chk_q_busy: 'Saving…', chk_q_load: 'Checking your day…', chk_q_saved: 'Your punch was saved.',
         chk_title: 'Time clock', chk_tile_sub: 'Clock in and out and see your overtime', um_hook_checador: 'Clock and see your overtime', chk_card_h: 'Time clock of your business', chk_card_p: 'Your business lets you clock from here: clock-in, break and clock-out.', chk_card_open: 'Open the time clock',
         chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Back to Umbral, the main menu', chk_nav_sum: 'Analysis', chk_nav_punch: 'Clock', chk_nav_days: 'My punches', chk_nav_stats: 'Analysis', chk_nav_time: 'Time', chk_nav_jor: 'My schedule',
         chk_which: 'Your business', chk_loading: 'Loading…', chk_gone: 'This service is not available right now.',
@@ -295,7 +299,7 @@ window.MiChk = function MiChk(H) {
     // se agregó o se quitó un empleo: se vuelve a preguntar y se pinta el que toque
     async function added(id) { await load(); C.linkId = id; C.top = ''; C.mode = 'biz'; C.addEmp = true; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
     async function removed() { await load(); C.linkId = C.info && C.info.links.length ? C.info.links[0].id : 0; C.top = ''; C.mode = 'biz'; C.addEmp = true; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
-    function reset() { if (C.ctl) C.ctl.destroy(); if (C.pctl) C.pctl.destroy(); if (team) team.reset(); if (jobs) jobs.reset(); if (home) home.reset(); if (jor) jor.reset(); dropPlc(); C.from = null; C.adminFrom = ''; C.top = ''; C.ctl = null; C.pctl = null; C.pext = null; C.info = null; C.linkId = 0; C.mode = ''; C.st = null; C.stAt = 0; C.addEmp = false; }
+    function reset() { quickReset(); if (C.ctl) C.ctl.destroy(); if (C.pctl) C.pctl.destroy(); if (team) team.reset(); if (jobs) jobs.reset(); if (home) home.reset(); if (jor) jor.reset(); dropPlc(); C.from = null; C.adminFrom = ''; C.top = ''; C.ctl = null; C.pctl = null; C.pext = null; C.info = null; C.linkId = 0; C.mode = ''; C.st = null; C.stAt = 0; C.addEmp = false; }
     function purgeLocal() { if (team) team.reset(); try { Object.keys(localStorage).filter((k) => k.startsWith('chk.')).forEach((k) => localStorage.removeItem(k)); } catch { /* sin acceso */ } reset(); }
 
     // La tarjeta del negocio en Servicios: con el servicio abierto y una liga, y solo si la persona NO tiene el Checador personal a la vista (si lo tiene, su tarjeta «Checador» de la lista abre el selector con las dos)
@@ -484,6 +488,92 @@ window.MiChk = function MiChk(H) {
         if (act === 'chk-data-ask') { S.modal = { type: 'chk-data' }; H.render(); }
         // los demás chk-* (chk-in, chk-out, chk-break, chk-p-…) los atiende ChkMine por dentro; aquí solo existen para que el Modo ayuda los explique
     }
-    return { visible, owns, logo, view, nav, click, pfVisible, openPf, pfView, pfAfter, afterMe, afterRender, reset, purgeLocal, receiveCard, open, leave, modal, focus, submit, input, dataCard, icon: ICON, pendingCount: () => 0 };
+    // ---------- Hoja rápida de Inicio (Daniel, 2026-12-23: «Me gusta hazlo!»): ver si ya checó y checar AHÍ MISMO, en el registro Personal ----------
+    // Es el MISMO control que «Checar» (ChkMine.js): el aviso de ubicación, sin señal, el motivo si se va antes y «Deshacer». Aquí solo cambia lo que se dibuja: cómo va el día y un botón.
+    const Q = { key: null, el: null, ctl: null, done: null, timer: 0 };
+    const QIC = { in: svg('<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>'), out: svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>') };
+    const quickReady = () => !!(persAccess() && window.ChkMine && window.ChkPersonal && window.ChkToday);
+    const quickDate = () => {
+        const en = H.lang() === 'en';
+        const d = new Date().toLocaleDateString(H.locale(), { weekday: 'long', day: 'numeric', month: 'long' });
+        const clean = en ? d : d.replace(',', '');
+        return clean.charAt(0).toUpperCase() + clean.slice(1);
+    };
+    function quickHtml(c) {
+        const st = c.S.st;
+        const note = (kind, text) => `<div class="chk-notice chk-${kind}" role="status">${kind === 'ok' ? c.ICONS.ok : c.ICONS.warn}<span>${esc(text)}</span></div>`;
+        const box = (tone, h, sub) => `<div class="hm-cks-state${tone ? ` ${tone}` : ''}"><i aria-hidden="true"></i><div><b>${esc(h)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>`;
+        if (!st) return c.S.notice ? note(c.S.notice.kind, c.S.notice.text) : box('', T('chk_q_load'), '');
+        const btn = (a, icon, key, quiet) => `<button type="button" class="hm-cks-btn${quiet ? ' quiet' : ''}" data-a="${a}"${c.S.busy ? ' disabled' : ''}>${icon}<span>${esc(T(c.S.busy ? 'chk_q_busy' : key))}</span></button>`;
+        const now = Date.now(); if (!st.seenAt) st.seenAt = now;
+        const m = window.ChkToday.model(st, { now, stAt: st.seenAt });
+        const l = st.last || null;
+        const phase = !st.open && l && l.kind === 'out' ? 'done' : m.phase; // sin señal, la salida recién guardada todavía no viene en la lista del día
+        const at = (min, kind) => (min !== null && min !== undefined ? c.clock(min) : l && l.kind === kind ? c.hhmm(l.time) || l.time || '' : '');
+        const rec = modes().length > 1 ? T('chk_mode_personal') : ''; // con más registros (equipo, empleo, trabajos) se dice en cuál queda
+        const line = (...parts) => parts.filter(Boolean).join(' · ');
+        let state; let act;
+        if (phase === 'working') {
+            const since = at(m.sinceMin, 'in');
+            state = box('on', T('chk_q_work', { t: c.minText(m.workedMin) }), line(since ? T(m.startedToday ? 'chk_q_since' : 'chk_q_since_y', { h: since }) : '', rec));
+            act = btn('out', QIC.out, 'chk_q_out');
+        } else if (phase === 'break') {
+            const meal = m.meal || !!st.onMeal;
+            const from = at(m.breakFromMin, 'break_start');
+            state = box('pause', T(meal ? 'chk_q_meal' : 'chk_q_break'), line(from ? T('chk_q_from', { h: from }) : '', rec));
+            act = btn('break_end', QIC.in, meal ? 'chk_q_meal_back' : 'chk_q_back');
+        } else if (phase === 'done') {
+            const out = at(m.doneMin, 'out');
+            state = box('', m.workedMin > 0 ? T('chk_q_done', { t: c.minText(m.workedMin) }) : T('chk_q_done0'), line(out ? T('chk_q_done_at', { h: out }) : '', rec));
+            act = btn('in', QIC.in, 'chk_q_again', true);
+        } else {
+            state = box('', T('chk_q_none'), line(quickDate(), rec));
+            act = btn('in', QIC.in, 'chk_q_in');
+        }
+        const n = c.S.notice;
+        const shown = n && (n.kind !== 'ok' || n.text === c.T('savedOffline')) ? note(n.kind, n.text) : ''; // lo que salió bien ya lo dice el cuadro de arriba
+        const pend = !(n && n.text === c.T('savedOffline')) && c.S.pending && c.S.pending.length ? `<p class="chk-pending">${esc(c.T('pendingN', { n: c.S.pending.length }))}</p>` : '';
+        const undo = st.canUndoId && now < c.S.undoUntil ? `<button type="button" class="hm-cks-undo" id="chk-undo" data-a="undo">${esc(c.T('undo', { s: Math.ceil((c.S.undoUntil - now) / 1000) }))}</button>` : '';
+        return `${st.forgot ? note('warn', c.T('pForgot')) : ''}${state}${shown}${pend}${act}${undo}`;
+    }
+    function quickChanged() {
+        if (C.pctl) { C.pctl.destroy(); C.pctl = null; C.pext = null; } // «Checar» se vuelve a leer con lo nuevo
+        C.stAt = 0; if (home) home.stale();
+        if (!Q.el || !Q.el.isConnected) H.toast(T('chk_q_saved')); // cerró la hoja mientras se guardaba
+        if (Q.done) Q.done();
+        H.reloadMe();
+    }
+    function quickAdapter() {
+        const base = personalAdapter();
+        return {
+            ...base, noOpenPing: true, afterDraw: () => {}, // ver la hoja en Inicio no es «abrir el Checador»: la ubicación solo al checar
+            ext: { owns: (tab) => tab === 'punch', html: (tab, c) => quickHtml(c), beforeOut: base.ext.beforeOut, load: () => {} },
+            api: async (method, sub, body) => {
+                const r = await base.api(method, sub, body);
+                if (method === 'POST' && r.status === 200 && (sub === '/undo' || (sub === '/punch' && body && body.kind !== 'open'))) quickChanged();
+                return r;
+            },
+        };
+    }
+    function quickReset() { if (Q.ctl) Q.ctl.destroy(); clearInterval(Q.timer); Q.key = null; Q.el = null; Q.ctl = null; Q.done = null; }
+    // `slot` es el hueco de la hoja; `key`, la hoja abierta (una nueva se arma de cero); el control vive en su propio elemento para que no se pierda (ni sus preguntas) cuando Inicio se vuelve a pintar
+    function quickSlot(slot, key, done) {
+        if (!quickReady()) return;
+        if (Q.key !== key) {
+            quickReset();
+            Q.key = key; Q.done = done; Q.el = document.createElement('div'); Q.el.className = 'hm-cks-live';
+            Q.ctl = window.ChkMine.mount(Q.el, quickAdapter());
+            Q.timer = setInterval(() => { if (Q.ctl && Q.el && Q.el.isConnected && !Q.el.querySelector('.chk-sheet-wrap') && !Q.el.contains(document.activeElement)) Q.ctl.redraw(); }, 30000); // el tiempo que lleva
+            if (!C.info) load().then(() => { if (Q.ctl && Q.key === key) Q.ctl.redraw(); }); // para saber si tiene más registros
+        }
+        if (Q.el.parentNode !== slot) slot.appendChild(Q.el);
+    }
+    // «Análisis» y «Mis checadas» desde la hoja
+    async function quickOpen(tab) {
+        if (!C.info) await load();
+        open();
+        if (S.view === 'checador' && home) { home.show('personal'); C.top = tab; H.render(); window.scrollTo(0, 0); } // la hoja habla del registro Personal: se abre en ese
+    }
+    return { quick: { ready: quickReady, slot: quickSlot, open: quickOpen }, visible, owns, logo, view, nav, click, pfVisible, openPf, pfView, pfAfter, afterMe, afterRender, reset, purgeLocal, receiveCard, open, leave, modal, focus, submit, input, dataCard, icon: ICON, pendingCount: () => 0 };
 };
 })();

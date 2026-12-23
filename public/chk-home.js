@@ -571,6 +571,8 @@ window.ChkHome = { make(H, O) {
     const stale = () => { X.at = 0; };
     // con un registro filtrado, «Checar» de abajo abre ese
     const filter = () => (X.m ? flt(X.m) : X.filter);
-    return { sumView, logView, click, modal, afterRender, reset, stale, filter };
+    // desde la hoja rápida de Inicio: esta semana y el registro del que la hoja habla (para que los números coincidan)
+    const show = (type) => { Object.assign(X, { filter: type, range: 'week', offset: 0, day: '' }); };
+    return { sumView, logView, click, modal, afterRender, reset, stale, filter, show };
 } };
 })();
