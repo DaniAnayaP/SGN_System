@@ -284,6 +284,7 @@
 .chkh-fold .chkh-blocks { margin-top: .7rem; }
 .chkh-dsec.chkh-fold + .chkh-dsec.chkh-fold { margin-top: .45rem; padding-top: .25rem; }
 .chkh-fhint { margin: -.2rem 0 .2rem; font-size: .85rem; }
+.chkh-mh { margin: 1rem 0 .1rem; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--mi-primary); }
 @media (prefers-reduced-motion: reduce) { .chkh-fday i { transition: none; } }
 
 /* «Mi código» (Mis empleos y grupos): el código que la persona enseña para que un negocio la agregue */
