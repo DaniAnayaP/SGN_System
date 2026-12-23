@@ -1295,6 +1295,18 @@ const SEEDS = [
             en: ["You see the whole month at a glance, without a long list.", "You open only the day you care about.", "The chart of each day is always in view."],
         },
     },
+    {
+        key: 'mis-checadas-anio-como-mes-2026-12-23', authorizedAt: '2026-12-23T23:24:00Z', liveAt: '2026-12-23T23:24:00Z', scopes: ['app2'],
+        title: { es: "Mis checadas: el año se ve como el mes, con resumen y meses cerrados", en: "My punches: the year works like the month, with summary and closed months" },
+        what: {
+            es: "En «Mis checadas» › Año ahora sale arriba el resumen del año (horas, días y promedio) con la gráfica por mes, y abajo el historial: cada mes cerrado, con sus días en barritas. Al tocar un mes salen sus días y al tocar un día salen sus checadas. Los doce cuadros de los meses ya no salen, porque repetían lo mismo.",
+            en: "In “My punches” › Year you now see the summary of the year on top (hours, days and average) with the chart by month, and the history below: each month closed, with its days as small bars. Tap a month to see its days and tap a day to see its punches. The twelve month boxes are gone, since they repeated the same.",
+        },
+        benefits: {
+            es: ["Ves los registros de todo el año en un solo lugar.", "Se usa igual que el mes: tocas y se abre.", "Las gráficas quedan siempre a la vista."],
+            en: ["You see the records of the whole year in one place.", "It works like the month: tap and it opens.", "The charts are always in view."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
