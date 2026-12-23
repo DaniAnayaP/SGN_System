@@ -185,12 +185,12 @@
 
 /* «Dónde checaste»: el apodo o la calle en cada checada y el mapa abajo */
 .chkh-pl li { flex-wrap: wrap; align-items: center; }
-.chkh-spot { margin-left: auto; min-width: 0; max-width: calc(100% - 10.5rem); min-height: 2.4rem; display: inline-flex; align-items: center; gap: .35rem; padding: .15rem .55rem .15rem .2rem; border: 1px solid var(--t-line); border-radius: 1.2rem; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.chkh-spot { margin-left: auto; min-width: 0; max-width: calc(100% - 10.5rem); min-height: 2.4rem; display: inline-flex; align-items: center; gap: .35rem; padding: .15rem .55rem .15rem .2rem; border: 1px solid var(--t-line, var(--mi-line, #e1e5ea)); border-radius: 1.2rem; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
 .chkh-spot span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: .8rem; line-height: 1.15; text-align: left; }
 .chkh-spot i, .chkh-wh-sel i { flex: 0 0 auto; display: grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: var(--mi-primary); color: var(--mi-on-primary, #fff); font-style: normal; font-size: .74rem; font-weight: 800; }
 .chkh-spot[aria-pressed="true"] { border-color: var(--mi-primary); background: color-mix(in srgb, var(--mi-primary) 16%, transparent); }
 .chkh-out { flex-basis: 100%; text-align: right; color: var(--mi-bad, #c0392b); }
-.chkh-where { display: grid; gap: .55rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--t-line); scroll-margin: 5rem 0 6.5rem; }
+.chkh-where { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--t-line, var(--mi-line, #e1e5ea)); scroll-margin: 5rem 0 6.5rem; }
 .chkh-where p { margin: 0; }
 .chkh-wh-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .chkh-wh-top h4 { margin: 0; font-size: .95rem; }
@@ -205,8 +205,20 @@
 .chkh-wh-name { display: grid; gap: .4rem; }
 .chkh-wh-name > span { font-size: .85rem; color: var(--mi-muted); }
 .chkh-wh-name > div:not(.chkh-wh-other) { display: flex; flex-wrap: wrap; gap: .4rem; }
-.chkh-chip { min-height: 2.4rem; padding: .3rem .9rem; border: 1px solid var(--t-line); border-radius: 99px; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.chkh-chip { min-height: 2.4rem; padding: .3rem .9rem; border: 1px solid var(--t-line, var(--mi-line, #e1e5ea)); border-radius: 99px; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
 .chkh-chip[aria-expanded="true"] { border-color: var(--mi-primary); }
-.chkh-wh-other { display: flex; gap: .4rem; }
-.chkh-wh-other input { flex: 1 1 auto; min-width: 0; font-size: 16px; padding: .5rem .7rem; border: 1px solid var(--t-line); border-radius: 10px; background: transparent; color: inherit; }
+.chkh-wh-name { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.chkh-wh-other { display: flex; gap: .4rem; min-width: 0; }
+.chkh-wh-other input { flex: 1 1 auto; min-width: 0; font-size: 16px; padding: .5rem .7rem; border: 1px solid var(--t-line, var(--mi-line, #e1e5ea)); border-radius: 10px; background: transparent; color: inherit; }
 .chkh-wh-other .mi-btn { width: auto; flex: 0 0 auto; margin: 0; }
+.ctd-where { grid-template-columns: minmax(0, 1fr); }
+.ctd-where .chkh-where { margin-top: 0; padding-top: 0; border-top: 0; min-width: 0; }
+.ctd-where .chkh-wh-top h4 { font-size: .95rem; }
+.ctd-tl .chkh-spot { max-width: 100%; min-height: 2.1rem; margin: .1rem 0 .1rem .4rem; vertical-align: middle; }
+
+/* varios días: lo marcado se ve en el color de la app */
+.chkh-calw.many .chkh-c[aria-pressed="true"], .chkh-calw.many .chkh-d[aria-pressed="true"] { border-color: var(--mi-primary); box-shadow: inset 0 0 0 2px var(--mi-primary); background: color-mix(in srgb, var(--mi-primary) 16%, var(--mi-card, #fff)); }
+.chkh-pick { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1.2rem; }
+.chkh-dsec + .chkh-dsec { margin-top: .9rem; padding-top: .9rem; border-top: 2px solid var(--t-line, var(--mi-line, #e1e5ea)); }
+.chkh-dh { display: flex; justify-content: space-between; gap: .5rem; margin: 0 0 .5rem; font-size: .95rem; }
+.chkh-dh span:last-child:not(:first-child) { color: var(--mi-muted); }

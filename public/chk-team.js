@@ -515,7 +515,8 @@ function make(H) {
     function memberExt(scope) {
         const P = window.ChkPersonal; const M = { rules: null, vis: null };
         const gname = () => ((S.me.chkt.member || []).find((m) => m.id === X.gid) || {}).name || '';
-        const base = P.make({ team: true, gname, scope });
+        const gid = X.gid;
+        const base = P.make({ team: true, gname, scope, where: { api: (...a) => H.api(...a), daysPath: (q) => `/chkt/g/${encodeURIComponent(gid)}/days?${q}`, lang: () => lang(), toast: (m) => H.toast(m), fail: (e, x) => H.fail(e, x) } });
         const owns = (tab) => tab === 'time' || (tab === 'punch' && base.owns('punch')); // «Checar»: la pantalla nueva (chk-today.js), con el horario del grupo
         async function load(tab, c) {
             if (tab === 'punch') return base.load(tab, c);

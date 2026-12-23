@@ -95,13 +95,13 @@ function timelineOf(punches, m) {
     const items = [];
     for (let i = 0; i < punches.length; i += 1) {
         const p = punches[i];
-        if (p.kind === 'in') items.push({ k: 'in', min: p.localMin, inside: p.inside, geoState: p.geoState, ...(p.localDate && m.today && p.localDate < m.today ? { prev: true } : {}) });
+        if (p.kind === 'in') items.push({ k: 'in', pid: p.id, min: p.localMin, inside: p.inside, geoState: p.geoState, ...(p.localDate && m.today && p.localDate < m.today ? { prev: true } : {}) });
         else if (p.kind === 'break_start') {
             const n = punches[i + 1];
             const meal = p.meal ? { meal: true } : {};
-            if (n && n.kind === 'break_end') { items.push({ k: 'break', from: p.localMin, to: n.localMin, min: Math.max(0, Math.round((Date.parse(n.at) - Date.parse(p.at)) / MIN)), ...meal }); i += 1; } else items.push({ k: 'break', from: p.localMin, to: null, min: Math.max(0, Math.floor((m.now - Date.parse(p.at)) / MIN)), ongoing: true, ...meal });
-        } else if (p.kind === 'break_end') items.push({ k: 'back', min: p.localMin, ...(p.meal ? { meal: true } : {}) });
-        else if (p.kind === 'out') items.push({ k: 'out', min: p.localMin, inside: p.inside, geoState: p.geoState, ...(p.earlyMin > 0 ? { earlyMin: p.earlyMin, note: p.note || '', auth: p.auth || '', covered: !!p.covered } : {}) });
+            if (n && n.kind === 'break_end') { items.push({ k: 'break', pid: p.id, pid2: n.id, from: p.localMin, to: n.localMin, min: Math.max(0, Math.round((Date.parse(n.at) - Date.parse(p.at)) / MIN)), ...meal }); i += 1; } else items.push({ k: 'break', pid: p.id, from: p.localMin, to: null, min: Math.max(0, Math.floor((m.now - Date.parse(p.at)) / MIN)), ongoing: true, ...meal });
+        } else if (p.kind === 'break_end') items.push({ k: 'back', pid: p.id, min: p.localMin, ...(p.meal ? { meal: true } : {}) });
+        else if (p.kind === 'out') items.push({ k: 'out', pid: p.id, min: p.localMin, inside: p.inside, geoState: p.geoState, ...(p.earlyMin > 0 ? { earlyMin: p.earlyMin, note: p.note || '', auth: p.auth || '', covered: !!p.covered } : {}) });
     }
     if (m.phase === 'working') { items.push({ k: 'now', at: m.now, worked: m.workedMin }); if (m.exitAt) items.push({ k: 'exit', at: m.exitAt }); }
     return items;
@@ -203,6 +203,37 @@ function make(opts = {}) {
     const scope = opts.scope || 'x';
     const TEAM = !!opts.team; const gname = () => (opts.gname ? opts.gname() : ''); // quien checa en un grupo: manda el horario del grupo
     const X = { stRef: null, stAt: 0, fold: false, dismissed: null, timer: 0, miss: 0 };
+    // DÓNDE CHECÓ HOY (chk-spots.js; Daniel, 2026-12-23: «y mismo caso en checar»): la lista de hoy no trae la ubicación, así que se pide aparte y NO se guarda en el teléfono
+    const where = opts.where && typeof window !== 'undefined' && window.ChkSpots ? opts.where : null;
+    const W = { key: '', at: 0, loading: '', punches: [], places: [], failedAt: 0, c: null };
+    const attr = (v) => String(v).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+    const repaint = () => { const c = W.c; if (!c || c.S.tab !== 'punch') return; const r = c.root(); if (r && r.isConnected && r.querySelector('.ctd')) c.draw(); };
+    const spots = where ? window.ChkSpots.make({ api: where.api, lang: where.lang, toast: where.toast, fail: where.fail, paint: repaint, saved: (place) => { W.places = [...W.places, place]; }, attrs: (kind, value) => `data-a="p:w-${kind}" data-act="chk-p-w${kind}"${value === undefined ? '' : ` data-v="${attr(value)}"`}` }) : null;
+    function loadWhere(c, st) {
+        const from = st.shiftDate || st.today; const list = st.punches || [];
+        if (!spots || !from || !st.today || !list.length) return;
+        const key = `${from}|${st.today}|${list.map((p) => p.id).join(',')}|${window.ChkSpots.rev}`;
+        // también se vuelve a preguntar pasado un rato: pudo cambiar sus lugares en Mi perfil
+        if ((W.key === key && Date.now() - W.at < 30000) || W.loading === key || Date.now() - W.failedAt < 30000) return;
+        W.loading = key;
+        Promise.all([where.api('GET', where.daysPath(`from=${from}&to=${st.today}&tz=${c.tzNow()}`)), where.api('GET', '/chkp/places')]).then(([d, p]) => {
+            W.punches = ((d && d.days) || []).flatMap((day) => (day.punches || []).map((x) => ({ ...x, day: day.date })));
+            W.places = (p && p.places) || []; W.key = key; W.at = Date.now(); W.loading = ''; repaint();
+        }, (e) => { W.loading = ''; W.failedAt = Date.now(); if (e && e.code === 'UNAUTHENTICATED') where.fail(e, true); });
+    }
+    // los lugares de las marcas que se ven hoy (null mientras no se sabe dónde fueron)
+    function spotsNow(st) {
+        if (!spots || !W.punches.length) return null;
+        const ids = new Set((st.punches || []).map((p) => p.id));
+        const mine = W.punches.filter((p) => ids.has(p.id)); if (!mine.length) return null;
+        const sp = spots.begin(`${st.shiftDate}|${st.today}`, mine, W.places);
+        const byId = new Map(mine.map((p) => [p.id, p]));
+        return { sp, row: (id) => (byId.has(id) ? spots.row(sp, byId.get(id)) : ''), key: (id) => { const s = byId.has(id) && sp.of.get(byId.get(id)); return s ? s.key : ''; } };
+    }
+    function whereHtml(at, m) {
+        const card = at ? spots.card(at.sp, W.places, { today: !m.prevDay }) : '';
+        return card ? `<section class="ctd-day ctd-where">${card}</section>` : '';
+    }
     const noLoc = () => { try { return localStorage.getItem(`chk.noloc.${scope}`) === '1'; } catch { return false; } };
     const clock12 = (c, ms) => new Date(ms).toLocaleTimeString(c.loc(), { hour: 'numeric', minute: '2-digit' });
     const sinceText = (c, min) => c.T(hour12(min) === 1 ? 'tdSince1' : 'tdSince', { t: c.clock(min) });
@@ -267,17 +298,20 @@ function make(opts = {}) {
     }
     // la salida antes de tiempo: cuánto faltó, la observación y (en un grupo) si ya la autorizaron
     const whyHtml = (c, p) => (p.earlyMin > 0 ? `<p class="ctd-why">${c.esc(c.T('tdEarlyTl', { t: c.minText(p.earlyMin) }))}${p.note ? ` · “${c.esc(p.note)}”` : ''} ${c.earlyChip ? c.earlyChip(p) : ''}</p>` : '');
-    function tlHtml(c, m) {
+    function tlHtml(c, m, at) {
         const esc = c.esc; if (!m.timeline.length) return '';
+        // en cada marca, su apodo o su calle; «Dentro/Fuera» solo sale si no se sabe el lugar (en un grupo, «Fuera» se avisa igual)
+        const spot = (id) => (at && id ? at.row(id) : '');
+        const tag = (it) => { const s = spot(it.pid); return s ? `${TEAM && it.inside === false ? chipOf(c, it) : ''}${s}` : chipOf(c, it); };
         const firstIn = m.timeline.find((x) => x.k === 'in');
         const late = (it) => (TEAM && it === firstIn && m.lateMin > 0 ? ` <span class="ctd-chip ctd-chip-wn">${esc(c.T('tdLate', { t: c.minText(m.lateMin) }))}</span>` : '');
         const li = m.timeline.map((it) => {
-            if (it.k === 'in') return `<li><span class="ctd-dt"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T('tdTlIn'))}${it.prev ? ` <span class="ctd-tm">· ${esc(c.T('tdYesterday'))}</span>` : ''} ${chipOf(c, it)}${late(it)}</div></li>`;
-            if (it.k === 'out') return `<li><span class="ctd-dt"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T('tdTlOut'))} ${chipOf(c, it)}${whyHtml(c, it)}</div></li>`;
-            if (it.k === 'back') return `<li><span class="ctd-dt ctd-dt-br"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T(it.meal ? 'tdTlMealBack' : 'tdTlBack'))}</div></li>`;
+            if (it.k === 'in') return `<li><span class="ctd-dt"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T('tdTlIn'))}${it.prev ? ` <span class="ctd-tm">· ${esc(c.T('tdYesterday'))}</span>` : ''} ${late(it)}${tag(it)}</div></li>`;
+            if (it.k === 'out') return `<li><span class="ctd-dt"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T('tdTlOut'))} ${tag(it)}${whyHtml(c, it)}</div></li>`;
+            if (it.k === 'back') return `<li><span class="ctd-dt ctd-dt-br"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T(it.meal ? 'tdTlMealBack' : 'tdTlBack'))}${spot(it.pid)}</div></li>`;
             if (it.k === 'break') {
-                if (it.ongoing) return `<li><span class="ctd-dt ctd-dt-br ctd-dt-now"></span><div><b>${esc(fromText(c, c.clock(it.from)))}</b> <span class="ctd-tm">${esc(c.T(it.meal ? 'tdTlMealOn' : 'tdTlBreakOn', { t: c.minText(it.min) }))}</span></div></li>`;
-                return `<li><span class="ctd-dt ctd-dt-br"></span><div><b>${esc(`${c.clock(it.from)} – ${c.clock(it.to)}`)}</b> ${esc(c.T(it.meal ? 'tdTlMeal' : 'tdTlBreak'))} <span class="ctd-tm">· ${esc(c.minText(it.min))}</span></div></li>`;
+                if (it.ongoing) return `<li><span class="ctd-dt ctd-dt-br ctd-dt-now"></span><div><b>${esc(fromText(c, c.clock(it.from)))}</b> <span class="ctd-tm">${esc(c.T(it.meal ? 'tdTlMealOn' : 'tdTlBreakOn', { t: c.minText(it.min) }))}</span>${spot(it.pid)}</div></li>`;
+                return `<li><span class="ctd-dt ctd-dt-br"></span><div><b>${esc(`${c.clock(it.from)} – ${c.clock(it.to)}`)}</b> ${esc(c.T(it.meal ? 'tdTlMeal' : 'tdTlBreak'))} <span class="ctd-tm">· ${esc(c.minText(it.min))}</span>${spot(it.pid)}${it.pid2 && at && at.key(it.pid2) !== at.key(it.pid) ? spot(it.pid2) : ''}</div></li>`;
             }
             if (it.k === 'now') return `<li><span class="ctd-dt ctd-dt-now"></span><div><b>${esc(c.T('tdTlNow', { h: clock12(c, it.at) }))}</b> <span class="ctd-tm">${esc(c.T('tdTlNowSub', { t: c.minText(it.worked) }))}</span></div></li>`;
             return `<li class="ctd-fut"><span class="ctd-dt ctd-dt-fut"></span><div><b>${esc(clock12(c, it.at))}</b> ${esc(c.T('tdTlExit'))}</div></li>`;
@@ -360,7 +394,7 @@ function make(opts = {}) {
         const okNote = r.querySelector('[data-ctd-oknote]'); if (okNote && now - X.stAt > 31000) okNote.remove();
         if (!st.open || c.S.busy) return;
         const m = model(st, { now, stAt: X.stAt });
-        const parts = { hero: heroHtml(c, m, st), day: dayHtml(c, m, st), tl: tlHtml(c, m) };
+        const parts = { hero: heroHtml(c, m, st), day: dayHtml(c, m, st), tl: tlHtml(c, m, spotsNow(st)) };
         Object.keys(parts).forEach((k) => { const el = r.querySelector(`[data-ctd-blk="${k}"]`); if (el && parts[k]) el.outerHTML = parts[k]; });
     }
 
@@ -426,7 +460,11 @@ function make(opts = {}) {
                 parts.push(teamHtml(c, st));
                 parts.push(actsHtml(c, m));
                 parts.push(dayHtml(c, m, st));
-                parts.push(tlHtml(c, m));
+                W.c = c; loadWhere(c, st);
+                const at = spotsNow(st);
+                parts.push(tlHtml(c, m, at));
+                parts.push(whereHtml(at, m));
+                if (spots) setTimeout(() => spots.after(), 0); // ya dibujado: la casilla del nombre y bajar al mapa
                 if (extra) parts.push(extra);
             }
             parts.push(foldHtml(c, st));
@@ -436,9 +474,10 @@ function make(opts = {}) {
     function click(a, el, c) {
         if (a === 'fold') { X.fold = !X.fold; c.draw(); return true; }
         if (a === 'seeday') { X.dismissed = c.S.st; c.draw(); return true; }
+        if (a.startsWith('w-') && spots) { W.c = c; spots.click(a.slice(2), el); return true; }
         return false;
     }
-    const owns = (a) => a === 'fold' || a === 'seeday';
+    const owns = (a) => a === 'fold' || a === 'seeday' || (!!spots && a.startsWith('w-'));
     return { html, click, owns, tick, stop: stopTick, beforeOut };
 }
 
