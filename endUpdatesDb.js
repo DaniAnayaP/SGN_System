@@ -1087,8 +1087,8 @@ const SEEDS = [
             en: "Tapping “Time clock” on the Home ring opens a sheet that shows how your day is going and lets you punch your personal record right there. In Analysis and My punches, the record filter is now a row of icons with their counts.",
         },
         benefits: {
-            es: ["Ves si ya checaste y cuánto llevas, y checas entrada, salida o tu regreso sin entrar al servicio.", "Desde esa hoja entras directo a Análisis o a Mis checadas; «Abrir Checador» ya abre sin pasos de más.", "El filtro dice cuántas checadas tiene cada registro y el nombre del que elegiste.", "En modo oscuro, el botón para comparar con el periodo anterior ya no se ve blanco."],
-            en: ["You see whether you already punched and for how long, and you clock in, out or back without opening the service.", "From that sheet you go straight to Analysis or My punches; “Open time clock” now opens with no extra step.", "The filter shows how many punches each record has and the name of the one you picked.", "In dark mode, the button to compare with the previous period no longer looks white."],
+            es: ["Ves si ya checaste y cuánto llevas, y checas entrada, salida o tu regreso sin entrar al servicio.", "La hoja sale al tocar «Checador» en el anillo o «Abrir Checador», y desde ella entras directo a Análisis o a Mis checadas.", "El filtro dice cuántas checadas tiene cada registro y el nombre del que elegiste.", "En modo oscuro, el botón para comparar con el periodo anterior ya no se ve blanco."],
+            en: ["You see whether you already punched and for how long, and you clock in, out or back without opening the service.", "The sheet opens from “Time clock” on the ring or from its open button, and takes you straight to Analysis or My punches.", "The filter shows how many punches each record has and the name of the one you picked.", "In dark mode, the button to compare with the previous period no longer looks white."],
         },
     },
 ];
@@ -1281,6 +1281,9 @@ module.exports = function createEndUpdatesDb(db) {
             for (const s of SEEDS) {
                 ins.run(s.key, s.title.es, s.title.en, s.what.es, s.what.en, s.benefits.es.join('\n'), s.benefits.en.join('\n'), s.scopes.join(','), DEFAULT_AUTHORIZER, seedAt(s.authorizedAt), seedAt(s.liveAt), now, 'sistema', now, 'sistema');
             }
+            // Corrección única (2026-12-23): el botón «Abrir Checador» abre la hoja rápida, no entra directo
+            const hoja = SEEDS.find((s) => s.key === 'umbral-checador-hoja-rapida-2026-12-23');
+            if (hoja) db.prepare("UPDATE system_updates SET benefits_es = ?, benefits_en = ? WHERE seed_key = ? AND updated_by = 'sistema'").run(hoja.benefits.es.join('\n'), hoja.benefits.en.join('\n'), hoja.key);
             // Corrección única de las que YA estaban sembradas con una fecha futura (sin que SGN las haya tocado: updated_by sigue en «sistema»): quedan con el momento en que de verdad entraron
             db.prepare("UPDATE system_updates SET live_at = created_at, authorized_at = CASE WHEN authorized_at > created_at THEN created_at ELSE authorized_at END WHERE status = 'live' AND updated_by = 'sistema' AND seed_key <> '' AND live_at > ?").run(now);
         })();

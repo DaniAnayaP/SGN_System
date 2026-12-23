@@ -752,7 +752,7 @@ window.MiHome = function MiHome(H) {
             } else body = plain ? `<span class="hm-kg">${plain}</span>` : (d.openAttrs ? '' : `<span class="hm-kg"><span class="hm-sub">${esc(T('hm_k_noopen'))}</span></span>`);
         }
         const st = `--svc:${COLOR[svc]}`;
-        if (d.openAttrs) return `<button type="button" class="hm-tile hm-kc" style="${st}" ${svc === 'checador' ? d.openAttrs : `data-act="home-seg" data-svc="${svc}"`}>${body}${bar}<span class="hm-kopen">${esc(T('hm_k_open', { svc: d.title }))}${ICON.chev}</span></button>`;
+        if (d.openAttrs) return `<button type="button" class="hm-tile hm-kc" style="${st}" data-act="home-seg" data-svc="${svc}">${body}${bar}<span class="hm-kopen">${esc(T('hm_k_open', { svc: d.title }))}${ICON.chev}</span></button>`;
         return `<div class="hm-tile hm-kc hm-kc-d" style="${st}">${body}${bar}<button type="button" class="hm-kopen hm-kinfo" data-act="um-info" data-svc="${svc}">${esc(T('hm_sheet_info'))}${ICON.chev}</button></div>`;
     }
     function numbersCard(defs, kSvcs, page, eye, anim) {
