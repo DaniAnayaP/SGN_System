@@ -120,7 +120,7 @@ const TXT = {
         act_k_date_added: 'Agregaste la fecha «{name}»', act_k_date_edited: 'Cambiaste la fecha «{name}»', act_k_date_deleted: 'Borraste la fecha «{name}»',
         act_svc_finance: 'Finanzas personales', act_svc_invoices: 'Facturas', act_svc_connect: 'Conecta', act_svc_gps: 'GPS', act_svc_invest: 'Inversiones', act_svc_loans: 'Préstamos', act_svc_spaces: 'Espacios',
         act_svc_notes: 'Notas', act_svc_calendar: 'Calendario', act_svc_tips: 'Consejos', act_svc_frases: 'Frases', act_svc_training: 'Capacitación', act_svc_checador: 'Checador', act_svc_mercadito: 'Mercadito',
-        act_c_chk: 'Checador', act_go_chk: 'Ir al Checador', act_k_chk_in: 'Checaste tu entrada', act_k_chk_out: 'Checaste tu salida', act_k_chk_break_start: 'Empezaste tu descanso', act_k_chk_break_end: 'Terminaste tu descanso',
+        act_c_chk: 'Checador', act_go_chk: 'Ir al Checador', act_k_chk_in: 'Checaste tu entrada', act_k_chk_out: 'Checaste tu salida', act_k_chk_break_start: 'Empezaste tu descanso', act_k_chk_break_end: 'Terminaste tu descanso', act_k_chk_meal_break_start: 'Saliste a comer', act_k_chk_meal_break_end: 'Regresaste de comer',
         act_d_chk_p: 'Checador personal', act_d_chk_t: 'Grupo «{group}»', act_d_chk_b: '{business}', act_d_chk_place: 'En «{place}»', act_d_chk_outside: 'Fuera del lugar', act_st_chk_voided: 'Quitada', act_st_chk_fixed: 'Corregida por tu negocio',
         act_step_chk_punched: 'La checaste', act_step_chk_voided: 'La quitaste', act_k_chk_consent: 'Aceptaste el aviso de ubicación del Checador',
         act_k_chk_team_member: 'Te uniste al grupo «{group}»', act_k_chk_team_member_left: 'Saliste del grupo «{group}»', act_k_chk_team_member_removed: 'Te quitaron del grupo «{group}»', act_step_chk_joined: 'Te uniste al grupo', act_step_chk_left: 'Saliste del grupo', act_step_chk_removed: 'Te quitaron del grupo',
@@ -233,7 +233,7 @@ const TXT = {
         act_k_date_added: 'You added the date «{name}»', act_k_date_edited: 'You changed the date «{name}»', act_k_date_deleted: 'You deleted the date «{name}»',
         act_svc_finance: 'Personal finances', act_svc_invoices: 'Invoices', act_svc_connect: 'Connect', act_svc_gps: 'GPS', act_svc_invest: 'Investments', act_svc_loans: 'Loans', act_svc_spaces: 'Spaces',
         act_svc_notes: 'Notes', act_svc_calendar: 'Calendar', act_svc_tips: 'Tips', act_svc_frases: 'Phrases', act_svc_training: 'Training', act_svc_checador: 'Time clock', act_svc_mercadito: 'Mercadito',
-        act_c_chk: 'Time clock', act_go_chk: 'Go to the Time clock', act_k_chk_in: 'You clocked in', act_k_chk_out: 'You clocked out', act_k_chk_break_start: 'You started your break', act_k_chk_break_end: 'You ended your break',
+        act_c_chk: 'Time clock', act_go_chk: 'Go to the Time clock', act_k_chk_in: 'You clocked in', act_k_chk_out: 'You clocked out', act_k_chk_break_start: 'You started your break', act_k_chk_break_end: 'You ended your break', act_k_chk_meal_break_start: 'You went to eat', act_k_chk_meal_break_end: 'You came back from eating',
         act_d_chk_p: 'Personal time clock', act_d_chk_t: 'Group «{group}»', act_d_chk_b: '{business}', act_d_chk_place: 'At «{place}»', act_d_chk_outside: 'Outside the place', act_st_chk_voided: 'Removed', act_st_chk_fixed: 'Corrected by your business',
         act_step_chk_punched: 'You clocked it', act_step_chk_voided: 'You removed it', act_k_chk_consent: 'You accepted the Time clock location notice',
         act_k_chk_team_member: 'You joined the group «{group}»', act_k_chk_team_member_left: 'You left the group «{group}»', act_k_chk_team_member_removed: 'You were removed from the group «{group}»', act_step_chk_joined: 'You joined the group', act_step_chk_left: 'You left the group', act_step_chk_removed: 'You were removed from the group',
@@ -447,7 +447,7 @@ window.MiActivity = function MiActivity(H) {
             case 'conn_thread': title = p.name ? T('act_k_conn_thread', { name: p.name }) : T('act_k_conn_thread_nameless'); bits.push(T('act_d_conn_thread')); btn = T('act_b_see'); break; // Conecta: solo CUÁNDO fue el último mensaje, nunca el texto
             case 'conn_ack': title = p.name ? T('act_k_conn_ack', { name: p.name }) : T('act_k_conn_ack_nameless'); btn = T('act_b_see'); break;
             case 'chk_punch': { // Checador (2026-12-22): entrada, salida o descanso; el modo (personal, grupo o negocio) y el lugar solo por su NOMBRE, nunca coordenadas
-                title = T(`act_k_chk_${p.pk}`);
+                title = T(`act_k_chk_${p.meal ? 'meal_' : ''}${p.pk}`);
                 bits.push(p.mode === 't' ? T('act_d_chk_t', { group: p.group }) : p.mode === 'b' ? T('act_d_chk_b', { business: p.business }) : T('act_d_chk_p'));
                 if (p.place) bits.push(T('act_d_chk_place', { place: p.place })); else if (p.outside) bits.push(T('act_d_chk_outside'));
                 if (st === 'voided') chip = { text: T('act_st_chk_voided'), tone: 'mute' }; else if (p.fixed) chip = { text: T('act_st_chk_fixed'), tone: 'info' };

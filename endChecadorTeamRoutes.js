@@ -112,6 +112,11 @@ module.exports = function registerEndChecadorTeamRoutes(app, deps) {
         const r = store.readGroup(req.body, { partial: true }); if (r.error) return bad(req, res, r.error);
         return reply(req, res, store.updateGroup(personId(req), idOf(req.params.gid), r.fields));
     });
+    // «Autorizar» (o no) una salida antes de tiempo de su grupo
+    app.post('/api/public/mi/chkt/groups/:gid(\\d+)/punches/:pid(\\d+)/auth', ...ownerWrite, (req, res) => {
+        const yes = (req.body || {}).yes; if (typeof yes !== 'boolean') return bad(req, res, 'BAD_INPUT');
+        return reply(req, res, store.decide(personId(req), idOf(req.params.gid), idOf(req.params.pid), yes));
+    });
     app.delete('/api/public/mi/chkt/groups/:gid(\\d+)', ...ownerWrite, (req, res) => reply(req, res, store.deleteGroup(personId(req), idOf(req.params.gid))));
     app.put('/api/public/mi/chkt/groups/:gid(\\d+)/schedule', ...ownerWrite, (req, res) => {
         const r = store.readSchedule(req.body); if (r.error) return bad(req, res, r.error);
@@ -242,7 +247,10 @@ module.exports = function registerEndChecadorTeamRoutes(app, deps) {
             : { head: 'Mis datos del Checador de equipo', note: 'Es un registro de horas entre tú y tu equipo; no es una nómina ni sustituye un contrato.', owned: 'Grupos que administro', mine: 'Grupos donde checo', none: '(nada)', sched: 'Horario', rest: 'descanso', places: 'Lugares', members: 'Personas', punches: 'Checadas', state: { active: 'activa', left: 'salió', removed: 'la quitaron' }, gone: 'Persona que salió', inside: 'dentro', outside: 'fuera', noLoc: 'sin ubicación', radius: 'radio', loc: 'ubicación', joined: 'Se unió', consent: 'Aceptó el', tol: 'Tolerancia de entrada (min)', from: 'a las' };
         const hm = (m) => `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
         const sched = (s) => (s.defined ? s.minutes.map((m, i) => `   · ${DAYS[i]}: ${m ? `${hm(m)} (${en ? 'starts' : 'entra'} ${String(Math.floor(s.starts[i] / 60)).padStart(2, '0')}:${String(s.starts[i] % 60).padStart(2, '0')})` : L.rest}`).join('\n') : `   ${L.none}`);
-        const pun = (list) => (list.length ? list.map((p) => `   · ${p.localDate} ${p.time} ${KIND[p.kind] || p.kind} — ${p.inside === true ? L.inside : p.inside === false ? L.outside : L.noLoc}${p.geo ? ` (${L.loc}: ${p.geo.lat}, ${p.geo.lng})` : ''}`).join('\n') : `   ${L.none}`);
+        const kindText = (p) => (p.meal && p.kind === 'break_start' ? (en ? 'Meal' : 'Salida a comer') : p.meal && p.kind === 'break_end' ? (en ? 'Back from the meal' : 'Regreso de comer') : KIND[p.kind] || p.kind);
+        const AUTH = en ? { pending: 'waiting for approval', yes: 'approved', no: 'not approved' } : { pending: 'por autorizar', yes: 'autorizada', no: 'no autorizada' };
+        const early = (p) => (p.earlyMin > 0 ? ` — ${en ? 'left early by' : 'salida antes de tiempo, faltaron'} ${hm(p.earlyMin)}${p.note ? `: “${p.note}”` : ''}${AUTH[p.auth] ? ` (${AUTH[p.auth]})` : ''}` : '');
+        const pun = (list) => (list.length ? list.map((p) => `   · ${p.localDate} ${p.time} ${kindText(p)} — ${p.inside === true ? L.inside : p.inside === false ? L.outside : L.noLoc}${p.geo ? ` (${L.loc}: ${p.geo.lat}, ${p.geo.lng})` : ''}${early(p)}`).join('\n') : `   ${L.none}`);
         const owned = all.owned.length ? all.owned.map((g) => `■ ${g.group.name} — ${L.tol}: ${g.group.tolMin}\n  ${L.sched}\n${sched(g.schedule)}\n  ${L.places}\n${g.places.length ? g.places.map((p) => `   · ${p.name} (${L.radius} ${p.radiusM} m)${p.readable ? ` ${p.lat}, ${p.lng}` : ''}`).join('\n') : `   ${L.none}`}\n  ${L.members}\n${g.members.length ? g.members.map((m) => `   ▸ ${m.member.anonymized || !m.member.label ? L.gone : m.member.label} (${L.state[m.member.state] || m.member.state})\n${pun(m.punches).replace(/^ {3}/gm, '      ')}`).join('\n') : `   ${L.none}`}`).join('\n\n') : `  ${L.none}`;
         const mine = all.mine.length ? all.mine.map((g) => `■ ${g.group.name} (${L.state[g.member.state] || g.member.state}) — ${L.joined}: ${String(g.member.joinedAt).slice(0, 10)} · ${L.consent}: ${String(g.consentAt).slice(0, 10)}\n  ${L.sched}\n${sched(g.schedule)}\n  ${L.punches}\n${pun(g.punches)}`).join('\n\n') : `  ${L.none}`;
         res.set({ 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="${en ? 'my-team-time-clock' : 'mi-checador-equipo'}.txt"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });

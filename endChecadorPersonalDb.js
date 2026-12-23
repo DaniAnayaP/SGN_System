@@ -64,16 +64,16 @@ const weekStart = (ymd) => addDays(ymd, -dowOf(ymd)); // el lunes de esa semana
 // ------------------------------------------------------------------ piezas PURAS (se prueban solas, sin base de datos)
 // Agrupa las checadas de una persona (ya ordenadas) en TURNOS: cada «Entrada» con su «Salida» y sus descansos. Mismas columnas que chkp_punches.
 function sessionsOf(rows) {
-    const sessions = []; let cur = null; let brk = 0; let brkStart = null;
+    const sessions = []; let cur = null; let brk = 0; let brkStart = null; let meal = 0; let mealOpen = false; // «Comida» (2026-12-23) = un descanso marcado con meal = 1
     rows.forEach((r) => {
         const ms = Date.parse(r.at_utc);
         if (r.kind === 'in') {
             if (cur) { cur.breakOpenMs = brkStart || 0; sessions.push(cur); }
-            cur = { date: r.local_date, tz: r.tz_min, inRow: r, inMs: ms, outRow: null, outMs: 0, breakMin: 0, breakOpenMs: 0, outside: r.inside === 0, noLoc: r.geo_state !== 'ok' }; brk = 0; brkStart = null; return;
+            cur = { date: r.local_date, tz: r.tz_min, inRow: r, inMs: ms, outRow: null, outMs: 0, breakMin: 0, mealMin: 0, breakOpenMs: 0, outside: r.inside === 0, noLoc: r.geo_state !== 'ok' }; brk = 0; brkStart = null; meal = 0; mealOpen = false; return;
         }
         if (!cur) return;
-        if (r.kind === 'break_start') brkStart = ms;
-        else if (r.kind === 'break_end') { if (brkStart !== null) { brk += Math.max(0, Math.round((ms - brkStart) / MIN_MS)); brkStart = null; cur.breakMin = brk; } }
+        if (r.kind === 'break_start') { brkStart = ms; mealOpen = !!r.meal; }
+        else if (r.kind === 'break_end') { if (brkStart !== null) { const d = Math.max(0, Math.round((ms - brkStart) / MIN_MS)); brk += d; brkStart = null; cur.breakMin = brk; if (mealOpen) { meal += d; cur.mealMin = meal; } } }
         else if (r.kind === 'out') { cur.outRow = r; cur.outMs = ms; cur.breakMin = brk; if (r.inside === 0) cur.outside = true; if (r.geo_state !== 'ok') cur.noLoc = true; sessions.push(cur); cur = null; brk = 0; brkStart = null; }
         else if (r.kind === 'open' && r.inside === 0) cur.outside = true;
     });
@@ -104,16 +104,16 @@ function analyze({ rows, jornada, from, to, today, nowMs, forgotAfterH = FORGOT_
     const rec = new Map();
     for (let d = wFrom; d <= wTo; d = addDays(d, 1)) {
         const list = byDate.get(d) || []; const target = J[dowOf(d)];
-        let worked = 0; let ongoing = false; let noOut = false; let outside = false; let noLoc = false; let brk = 0; let closedOrLive = 0;
+        let worked = 0; let ongoing = false; let noOut = false; let outside = false; let noLoc = false; let brk = 0; let meal = 0; let closedOrLive = 0;
         list.forEach((s) => {
             const w = workedOf(s, s === lastOpen, nowMs, forgotMs);
             worked += w.worked; if (w.ongoing) ongoing = true; if (w.noOut) noOut = true; else closedOrLive += 1;
-            if (s.outside) outside = true; if (s.noLoc) noLoc = true; brk += s.breakMin;
+            if (s.outside) outside = true; if (s.noLoc) noLoc = true; brk += s.breakMin; meal += s.mealMin || 0;
         });
         const first = list[0]; const last = list[list.length - 1];
         const extra = defined && closedOrLive ? Math.max(0, worked - target) : 0;
         rec.set(d, {
-            date: d, dow: dowOf(d), targetMin: target, workedMin: worked, extraMin: extra, sessions: list.length, ongoing, noOut, outside, noLoc, breakMin: brk,
+            date: d, dow: dowOf(d), targetMin: target, workedMin: worked, extraMin: extra, sessions: list.length, ongoing, noOut, outside, noLoc, breakMin: brk, mealMin: meal,
             in: first ? first.inRow.at_utc : '', inTz: first ? first.tz : 0, inTime: first ? hhmm(localOf(first.inMs, first.tz).min) : '', out: last && last.outRow ? last.outRow.at_utc : '', outTime: last && last.outRow ? hhmm(localOf(last.outMs, last.tz).min) : '',
             inRowId: first ? first.inRow.id : 0, outRowId: last && last.outRow ? last.outRow.id : 0, absent: false, lateMin: 0, shiftDay: target > 0,
             fixed: list.some((s) => hasFlag(s.inRow, 'fixed') || hasFlag(s.outRow, 'fixed')), // alguna de sus checadas la puso la persona con «Corregir una checada»
@@ -143,6 +143,29 @@ function analyze({ rows, jornada, from, to, today, nowMs, forgotAfterH = FORGOT_
     }
     return { from, to, jornada: { minutes: J, defined, weekMin }, days, series, weeks, total };
 }
+
+// SALIDA ANTES DE TIEMPO (2026-12-23): cada «Salida» que se registró faltándole minutos al día (early_min > 0). «Cubierta» = después, ese mismo día, trabajó lo que le faltaba (con la tolerancia `tol`).
+function earlyOf(rows, tol = 0) {
+    const sessions = sessionsOf(rows); const list = [];
+    sessions.forEach((s) => {
+        const o = s.outRow; if (!o || !(o.early_min > 0)) return;
+        const after = sessions.reduce((a, x) => (x !== s && x.date === s.date && x.outRow && x.inMs >= s.outMs ? a + workedOf(x, false, 0, 0).worked : a), 0);
+        list.push({ row: o, date: s.date, min: o.early_min, covered: after >= o.early_min - tol });
+    });
+    return list;
+}
+// Lo que se manda a la pantalla de esas salidas, de un periodo. `view` = punchView del servicio (trae la observación ya descifrada).
+const earlyList = (rows, from, to, view, tol) => earlyOf(rows, tol).filter((e) => e.date >= from && e.date <= to).map((e) => { const v = view(e.row); return { punchId: v.id, date: e.date, time: v.time, min: e.min, note: v.note, auth: v.auth || '', covered: e.covered }; });
+// Marca en las checadas de «Hoy» las salidas tempranas que ya se cubrieron después
+const markCovered = (views, rows, tol) => { earlyOf(rows, tol).forEach((e) => { const v = views.find((p) => p.id === e.row.id); if (v) v.covered = e.covered; }); return views; };
+// Columnas nuevas en tablas que ya existen en producción (ALTER TABLE no tiene «IF NOT EXISTS»)
+function addColumns(db, table, cols) {
+    const have = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
+    cols.forEach(([name, def]) => { if (!have.has(name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${def}`); });
+}
+const EARLY_COLS = [['meal', 'INTEGER NOT NULL DEFAULT 0'], ['early_min', 'INTEGER NOT NULL DEFAULT 0'], ['note', "TEXT NOT NULL DEFAULT ''"]];
+const EARLY_TOL_MIN = 10; // en el Checador personal (el de equipo usa la tolerancia del grupo)
+const NOTE_MAX = 200;
 
 module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
     const fc = deps.crypto || fromEnv('CHECADOR_ENC_KEY');
@@ -339,11 +362,14 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
     }
 
     // ------------------------------------------------------------------ checadas
+    addColumns(db, 'chkp_punches', EARLY_COLS);
     const sealGeo = (id, obj) => fc.seal(JSON.stringify(obj), AAD('chkp_punches', 'geo', id));
+    const sealNote = (id, text) => fc.seal(text, AAD('chkp_punches', 'note', id));
+    const openNote = (r) => { if (!r.note || !fc.ready()) return ''; try { return fc.open(r.note, AAD('chkp_punches', 'note', r.id)); } catch { return ''; } };
     const openGeo = (id, text) => { if (!text) return null; try { return JSON.parse(fc.open(text, AAD('chkp_punches', 'geo', id))); } catch { return null; } };
     const punchView = (r, { withGeo = false } = {}) => {
         const l = localOf(Date.parse(r.at_utc), r.tz_min);
-        const out = { id: r.id, kind: r.kind, at: r.at_utc, tz: r.tz_min, localDate: r.local_date, localMin: l.min, time: hhmm(l.min), placeId: r.place_id || null, inside: r.inside === null || r.inside === undefined ? null : !!r.inside, geoState: r.geo_state, flags: r.flags ? r.flags.split(',') : [], receivedAt: r.received_at };
+        const out = { id: r.id, kind: r.kind, at: r.at_utc, tz: r.tz_min, localDate: r.local_date, localMin: l.min, time: hhmm(l.min), placeId: r.place_id || null, inside: r.inside === null || r.inside === undefined ? null : !!r.inside, geoState: r.geo_state, flags: r.flags ? r.flags.split(',') : [], receivedAt: r.received_at, meal: !!r.meal, earlyMin: r.early_min || 0, note: openNote(r) };
         if (withGeo) out.geo = r.geo && fc.ready() ? openGeo(r.id, r.geo) : null;
         return out;
     };
@@ -366,7 +392,12 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         return { inside: best.inn ? 1 : 0, place: best.p, dist: best.d };
     }
 
-    // Una checada. body = { kind, at, tz, geo, geoReason, actionId, offline }. { ok, punch, state, ignored?, replayed? } o { error, status }
+    // Cuánto pide la jornada el día en que EMPEZÓ el turno y cuánto le falta (puede salir negativo)
+    function shiftLeft(pid, date, nowMs) {
+        const s = analyze({ rows: rangeRows(pid, date, date), jornada: jornadaOf(pid).minutes, from: date, to: date, today: date, nowMs }).series[0];
+        return { target: s.targetMin, left: s.targetMin - s.workedMin };
+    }
+    // Una checada. body = { kind, at, tz, geo, geoReason, actionId, offline, meal (en «Descanso»), note (en una «Salida» antes de tiempo) }. { ok, punch, state, ignored?, replayed? } o { error, status }
     function punch(pid, body, nowMs = Date.now()) {
         if (!fc.ready()) return keyError();
         const b = body && typeof body === 'object' ? body : {};
@@ -414,13 +445,21 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         if (db.prepare("SELECT COUNT(*) AS n FROM chkp_punches WHERE person_id = ? AND local_date = ? AND voided_at = ''").get(pid, loc.date).n >= MAX_PUNCHES_PER_DAY) return { error: 'CHKP_TOO_MANY', status: 429 };
         const hit = geo ? placeAt(pid, geo) : { inside: null, place: null, dist: null };
         const received = new Date(nowMs).toISOString().replace(/\.\d{3}Z$/, 'Z'); let id = 0;
+        const openBreak = st.onBreak ? db.prepare("SELECT meal FROM chkp_punches WHERE person_id = ? AND voided_at = '' AND kind = 'break_start' AND at_utc <= ? ORDER BY at_utc DESC, id DESC LIMIT 1").get(pid, atIso) : null;
+        const meal = b.kind === 'break_start' ? (b.meal === true ? 1 : 0) : b.kind === 'break_end' && openBreak ? openBreak.meal : 0;
+        const openIn = b.kind === 'out' ? lastIn(pid, atIso) : null; // el turno que se cierra
         db.transaction(() => {
             if (b.kind === 'out' && st.onBreak) { // salir en pleno descanso: el descanso termina al salir
-                db.prepare("INSERT INTO chkp_punches (person_id, kind, at_utc, tz_min, local_date, received_at, place_id, inside, geo_state, flags) VALUES (?, 'break_end', ?, ?, ?, ?, ?, NULL, 'none', 'auto')").run(pid, atIso, tz, loc.date, received, hit.place ? hit.place.id : null);
+                db.prepare("INSERT INTO chkp_punches (person_id, kind, at_utc, tz_min, local_date, received_at, place_id, inside, geo_state, flags, meal) VALUES (?, 'break_end', ?, ?, ?, ?, ?, NULL, 'none', 'auto', ?)").run(pid, atIso, tz, loc.date, received, hit.place ? hit.place.id : null, openBreak ? openBreak.meal : 0);
             }
-            id = db.prepare('INSERT INTO chkp_punches (person_id, kind, at_utc, tz_min, local_date, received_at, place_id, inside, geo_state, flags, action_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-                .run(pid, b.kind, atIso, tz, loc.date, received, hit.place ? hit.place.id : null, hit.inside, geoState, flags.join(','), actionId).lastInsertRowid;
+            id = db.prepare('INSERT INTO chkp_punches (person_id, kind, at_utc, tz_min, local_date, received_at, place_id, inside, geo_state, flags, action_id, meal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                .run(pid, b.kind, atIso, tz, loc.date, received, hit.place ? hit.place.id : null, hit.inside, geoState, flags.join(','), actionId, meal).lastInsertRowid;
             if (geo) db.prepare('UPDATE chkp_punches SET geo = ? WHERE id = ?').run(sealGeo(id, { ...geo, d: hit.dist }), id);
+            // Salida antes de tiempo: se guarda cuántos minutos faltaban y la observación. JAMÁS se rechaza la checada por no traerla.
+            if (openIn) {
+                const sh = shiftLeft(pid, openIn.local_date, atMs);
+                if (sh.target > 0 && sh.left > EARLY_TOL_MIN) { const note = oneLine(b.note, NOTE_MAX); db.prepare('UPDATE chkp_punches SET early_min = ?, note = ? WHERE id = ?').run(sh.left, note ? sealNote(id, note) : '', id); }
+            }
         })();
         return { ok: true, punch: punchView(db.prepare('SELECT * FROM chkp_punches WHERE id = ?').get(id)), state: stateOf(pid, { tz }, nowMs) };
     }
@@ -574,6 +613,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         out.jornada = jornadaOf(pid);
         out.rules = { otOn: out.jornada.defined };
         out.corrections = correctionsOf(pid, from, to); // las correcciones de ese periodo (la marca «Corregida por ti» de cada día)
+        out.early = earlyList(rangeRows(pid, from, to), from, to, punchView, EARLY_TOL_MIN); // salidas antes de tiempo, con su observación
         return out;
     }
     // «Hoy»: lo que necesita la pantalla de checar (la misma forma que la del negocio, para usar la misma pantalla)
@@ -585,17 +625,20 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         const forgot = isForgot(st, nowMs);
         const li = st.open ? lastIn(pid, atIso) : null;
         const fromDate = li ? li.local_date : today;
-        const list = punchRows(pid, fromDate, addDays(today, 1)).map((r) => punchView(r));
+        const rows = punchRows(pid, fromDate, addDays(today, 1));
+        const list = markCovered(rows.map((r) => punchView(r)), rows, EARLY_TOL_MIN);
         const todayList = list.filter((p) => p.kind !== 'open').slice(-12);
         const last = todayList.length ? todayList[todayList.length - 1] : null;
         const day = daysOf(pid, today, today, today, nowMs);
         const rec = day.series[0] || { workedMin: 0, targetMin: 0, extraMin: 0 };
         const j = day.jornada;
         const pf = prefsOf(pid);
+        const sh = li && !forgot && li.local_date !== today ? shiftLeft(pid, li.local_date, nowMs) : { target: rec.targetMin, left: rec.targetMin - rec.workedMin }; // el turno que cruzó la medianoche cuenta en su día
         return {
             ask: { on: remindersOn() && pf.forgetOn, afterH: pf.forgetAfterH, openMin: li && st.open && !forgot ? Math.max(0, Math.floor((nowMs - Date.parse(li.at_utc)) / 60000)) : 0, inId: li && st.open && !forgot ? li.id : 0 }, // «¿Sigues trabajando?» dentro de Checar: solo si SGN dejó el interruptor general abierto Y la persona lo prendió en Mi jornada
             today, tz: tzv, open: st.open && !forgot, onBreak: st.onBreak && !forgot, since: st.since, forgot, shift: null, isShiftDay: j.minutes[dowOf(today)] > 0, place: null, gpsTolM: GPS_TOL_M, placeMissing: false,
             last, punches: todayList, workedMin: rec.workedMin, targetMin: rec.targetMin, extraMin: rec.extraMin, jornadaDefined: j.defined, lateMin: 0,
+            onMeal: !!(st.onBreak && !forgot && last && last.meal), shiftTarget: sh.target, shiftLeftMin: sh.left, earlyTolMin: EARLY_TOL_MIN,
             canUndoId: last && nowMs - Date.parse(last.receivedAt) <= UNDO_MS ? last.id : 0, consent: !!consentOf(pid), placesN: db.prepare('SELECT COUNT(*) AS n FROM chkp_places WHERE person_id = ?').get(pid).n,
         };
     }
@@ -607,7 +650,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         const shown = place || pl[0] || null;
         return {
             date, place: shown ? { id: shown.id, name: shown.name, lat: shown.lat, lng: shown.lng, radiusM: shown.radiusM } : null, gpsTolM: GPS_TOL_M,
-            points: rows.map((r) => { const v = punchView(r, { withGeo: true }); return { id: v.id, kind: v.kind, at: v.at, tz: v.tz, time: v.time, inside: v.inside, geoState: v.geoState, geo: v.geo ? { lat: v.geo.lat, lng: v.geo.lng, acc: v.geo.acc, d: v.geo.d == null ? null : v.geo.d } : null }; }),
+            points: rows.map((r) => { const v = punchView(r, { withGeo: true }); return { id: v.id, kind: v.kind, meal: v.meal, at: v.at, tz: v.tz, time: v.time, inside: v.inside, geoState: v.geoState, geo: v.geo ? { lat: v.geo.lat, lng: v.geo.lng, acc: v.geo.acc, d: v.geo.d == null ? null : v.geo.d } : null }; }),
         };
     }
 
@@ -636,7 +679,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
 
     // ------------------------------------------------------------------ cifrado: al arrancar, vuelve a cerrar con la llave de ahora (rotación)
     let last = { at: '', sealed: 0, resealed: 0, errors: 0, skipped: '' };
-    const SEALED = [{ table: 'chkp_punches', cols: ['geo'] }, { table: 'chkp_places', cols: ['geo'] }];
+    const SEALED = [{ table: 'chkp_punches', cols: ['geo', 'note'] }, { table: 'chkp_places', cols: ['geo'] }];
     function unknownKids() {
         const kids = new Set();
         SEALED.forEach((p) => p.cols.forEach((c) => db.prepare(`SELECT DISTINCT substr(${c}, 8, 8) AS k FROM ${p.table} WHERE ${c} LIKE 'enc:v1:%'`).all().forEach((r) => { if (/^[0-9a-f]{8}$/.test(r.k)) kids.add(r.k); })));
@@ -676,4 +719,4 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         dataCounts, exportAll, eraseAll, forgetPerson, punchRows, punchView,
     };
 };
-Object.assign(module.exports, { sessionsOf, analyze, weekStart, workedOf, parseHm, localToMs, PREF_OPTIONS, PREF_DEFAULTS, NOTICE_KINDS, FIX_REASONS, LIMITS, SWITCH_KEY, FORGOT_AFTER_H, GPS_TOL_M, MAX_RANGE_DAYS, isDate, daysBetween });
+Object.assign(module.exports, { sessionsOf, analyze, weekStart, workedOf, earlyOf, earlyList, markCovered, addColumns, EARLY_COLS, NOTE_MAX, parseHm, localToMs, PREF_OPTIONS, PREF_DEFAULTS, NOTICE_KINDS, FIX_REASONS, LIMITS, SWITCH_KEY, FORGOT_AFTER_H, GPS_TOL_M, MAX_RANGE_DAYS, isDate, daysBetween });

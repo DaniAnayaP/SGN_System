@@ -234,8 +234,8 @@ module.exports = function createEndActivityDb(db) {
         // Personal: una tarjeta por checada (entrada, salida, descanso); si la quitó (Deshacer) la MISMA tarjeta dice «Quitada» y guarda esa hora como paso. «abrió la app» (kind open) no es una acción de la persona y no sale.
         { id: 'chkp_punch', type: 'sv', svc: 'chk', cat: 'chk', fmt: 'A', gate: (ctx) => !!ctx.chkpVisible, from: 'chkp_punches p LEFT JOIN chkp_places pl ON pl.id = p.place_id',
             base: "p.person_id = ? AND p.kind IN ('in', 'out', 'break_start', 'break_end')", baseArgs: (p) => [p], ts: "(substr(p.at_utc, 1, 19) || 'Z')", key: "('chp:' || p.id)",
-            select: 'p.id AS id, p.kind AS pk, p.inside AS inside, p.at_utc AS at_utc, p.voided_at AS voided_at, pl.name AS place',
-            map: (r) => ({ kind: 'chk_punch', status: r.voided_at ? 'voided' : 'ok', attn: false, target: { service: 'chk' }, params: { mode: 'p', pk: r.pk, place: r.inside === 1 && r.place ? String(r.place).slice(0, 60) : '', outside: r.inside === 0 },
+            select: 'p.id AS id, p.kind AS pk, p.meal AS meal, p.inside AS inside, p.at_utc AS at_utc, p.voided_at AS voided_at, pl.name AS place',
+            map: (r) => ({ kind: 'chk_punch', status: r.voided_at ? 'voided' : 'ok', attn: false, target: { service: 'chk' }, params: { mode: 'p', pk: r.pk, meal: !!r.meal, place: r.inside === 1 && r.place ? String(r.place).slice(0, 60) : '', outside: r.inside === 0 },
                 steps: steps([{ code: 'chk_punched', at: isoA(r.at_utc) }, r.voided_at ? { code: 'chk_voided', at: isoA(r.voided_at) } : null]) }) },
         { id: 'chkp_consent', type: 'sv', svc: 'chk', cat: 'chk', fmt: 'A', gate: (ctx) => !!ctx.chkpVisible, from: 'chkp_consents', base: 'person_id = ?', baseArgs: (p) => [p], ts: "(substr(at_utc, 1, 19) || 'Z')", key: "('chpc:' || person_id)",
             select: 'person_id AS id',
@@ -243,8 +243,8 @@ module.exports = function createEndActivityDb(db) {
         // Como INTEGRANTE de un grupo: sus propias checadas (con el nombre del grupo) y su pertenencia (una tarjeta por grupo: se unió, salió o la quitaron). Solo lo suyo: ningún integrante ve a otro.
         { id: 'chkt_punch', type: 'sv', svc: 'chk', cat: 'chk', fmt: 'A', gate: (ctx) => !!ctx.chktVisible, from: 'chkt_punches p JOIN chkt_members m ON m.id = p.member_id JOIN chkt_groups g ON g.id = p.group_id',
             base: "m.person_id = ? AND p.kind IN ('in', 'out', 'break_start', 'break_end')", baseArgs: (p) => [p], ts: "(substr(p.at_utc, 1, 19) || 'Z')", key: "('cht:' || p.id)",
-            select: 'p.id AS id, p.kind AS pk, p.inside AS inside, p.at_utc AS at_utc, p.voided_at AS voided_at, g.name AS gname',
-            map: (r) => ({ kind: 'chk_punch', status: r.voided_at ? 'voided' : 'ok', attn: false, target: { service: 'chk' }, params: { mode: 't', pk: r.pk, group: String(r.gname || '').slice(0, 60), outside: r.inside === 0 },
+            select: 'p.id AS id, p.kind AS pk, p.meal AS meal, p.inside AS inside, p.at_utc AS at_utc, p.voided_at AS voided_at, g.name AS gname',
+            map: (r) => ({ kind: 'chk_punch', status: r.voided_at ? 'voided' : 'ok', attn: false, target: { service: 'chk' }, params: { mode: 't', pk: r.pk, meal: !!r.meal, group: String(r.gname || '').slice(0, 60), outside: r.inside === 0 },
                 steps: steps([{ code: 'chk_punched', at: isoA(r.at_utc) }, r.voided_at ? { code: 'chk_voided', at: isoA(r.voided_at) } : null]) }) },
         { id: 'chkt_member', type: 'sv', svc: 'chk', cat: 'chk', fmt: 'A', gate: (ctx) => !!ctx.chktVisible, from: 'chkt_members m JOIN chkt_groups g ON g.id = m.group_id', base: 'm.person_id = ?', baseArgs: (p) => [p],
             ts: "(substr(CASE WHEN m.left_at <> '' THEN m.left_at ELSE m.joined_at END, 1, 19) || 'Z')", key: "('chtm:' || m.id)",

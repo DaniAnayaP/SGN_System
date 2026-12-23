@@ -140,3 +140,15 @@
 .cfx-ask p { margin: 0; font-size: 0.9rem; line-height: 1.35; }
 .cfx-ask-b { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 @media (max-width: 22rem) { .cfx-ask-b { grid-template-columns: 1fr; } }
+/* «Comida» (2026-12-23): trabajando hay un botón grande (Salida) y dos chicos (Descanso · Comida) */
+.ctd-acts.ctd-three { grid-template-columns: 1fr 1fr; }
+.ctd-acts.ctd-three .ctd-bb { grid-column: 1 / -1; }
+/* salida antes de tiempo: cuánto faltó y la observación */
+.ctd-why { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--k-muted); overflow-wrap: anywhere; }
+.ctd-done .ctd-why { text-align: center; }
+.ctd-quicks { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ctd-quick { appearance: none; font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; min-height: 2.4rem; padding: 0.35rem 0.85rem; border-radius: 99px; border: 1px solid var(--k-line, #d9dee5); background: transparent; color: inherit; }
+.ctd-quick:focus-visible, .ctd-why-l textarea:focus-visible { outline: 3px solid var(--k-blue, #2b6cb0); outline-offset: 2px; }
+.ctd-why-l { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 800; font-size: 0.9rem; }
+.ctd-why-l textarea { font: inherit; font-size: 1rem; font-weight: 400; width: 100%; box-sizing: border-box; resize: vertical; padding: 0.6rem 0.7rem; border-radius: 0.8rem; border: 1px solid var(--k-line, #d9dee5); background: var(--k-card, #ffffff); color: var(--k-text, #1c1f24); }
+.ctd-why-err { margin: 0; color: var(--k-warn, #b4531a); font-weight: 700; font-size: 0.9rem; }

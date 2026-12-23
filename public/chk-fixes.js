@@ -17,7 +17,7 @@ const TEXTS = {
         fxSave: 'Guardar la corrección', fxCancel: 'Cancelar', fxSaved: 'Listo: tu checada quedó corregida.', fxNeedTime: 'Escribe la hora real.', fxNeedWhich: 'Escoge cuál checada se te olvidó.',
         fxKIn: 'Entrada', fxKOut: 'Salida', fxToday: 'Hoy', fxYesterday: 'Ayer', fxEnteredAt: 'Entraste a las {h}.', fxRemove: 'Quitar', fxRemoveAsk: '¿Quitar esta corrección?', fxRemoveYes: 'Sí, quitar', fxRemoveNo: 'No', fxRemoved: 'La corrección se quitó. Queda en tu historial.',
         fxLineOf: '{k} {h} · {r}',
-        fxDone: 'Días cumplidos', fxDoneOf: '{n} de {m}', fxDoneNote: 'Cuentan los días en que llegaste a tus horas. Sin presión: no hay regaños ni puntos.', fxBreaks: 'Descansos', fxColBreak: 'Descanso',
+        fxDone: 'Días cumplidos', fxDoneOf: '{n} de {m}', fxDoneNote: 'Cuentan los días en que llegaste a tus horas. Sin presión: no hay regaños ni puntos.', fxBreaks: 'Descansos y comidas', fxColBreak: 'Descanso',
         fxOptTitle: 'Opcionales · todo apagado', fxOptText: 'Nada de esto funciona hasta que tú lo prendas. Son avisos tuyos, para cuidarte: no se comparten con nadie.',
         fxOptOff: 'SGN todavía no abre los avisos de olvido. Puedes dejar tus opciones listas: empezarán a funcionar cuando los abra.',
         fxEntry: 'Mi hora de entrada', fxEntryH: 'Sirve para avisarte si se te pasó checar. Déjala vacía si no la quieres.',
@@ -35,7 +35,7 @@ const TEXTS = {
         fxSave: 'Save the correction', fxCancel: 'Cancel', fxSaved: 'Done: your punch was corrected.', fxNeedTime: 'Write the real time.', fxNeedWhich: 'Choose which punch you forgot.',
         fxKIn: 'Clock in', fxKOut: 'Clock out', fxToday: 'Today', fxYesterday: 'Yesterday', fxEnteredAt: 'You clocked in at {h}.', fxRemove: 'Remove', fxRemoveAsk: 'Remove this correction?', fxRemoveYes: 'Yes, remove', fxRemoveNo: 'No', fxRemoved: 'The correction was removed. It stays in your history.',
         fxLineOf: '{k} {h} · {r}',
-        fxDone: 'Days met', fxDoneOf: '{n} of {m}', fxDoneNote: 'Days you reached your hours count. No pressure: no scolding and no points.', fxBreaks: 'Breaks', fxColBreak: 'Break',
+        fxDone: 'Days met', fxDoneOf: '{n} of {m}', fxDoneNote: 'Days you reached your hours count. No pressure: no scolding and no points.', fxBreaks: 'Breaks and meals', fxColBreak: 'Break',
         fxOptTitle: 'Optional · everything off', fxOptText: 'None of this works until you turn it on. They are your own reminders, to look after you: they are not shared with anyone.',
         fxOptOff: 'SGN has not opened the forgot-to-clock reminders yet. You can leave your options ready: they start working when it does.',
         fxEntry: 'My start time', fxEntryH: 'Used to warn you if you forgot to clock. Leave it empty if you do not want it.',
@@ -135,7 +135,7 @@ function make(opts = {}) {
         if (!d) return `<p class="chk-muted">${esc(T('loading'))}</p>`;
         const seg = `<div class="chk-seg" role="tablist"><button type="button" role="tab" aria-selected="${c.S.range === 'week'}" data-a="range:week">${esc(T('week'))}</button><button type="button" role="tab" aria-selected="${c.S.range === 'month'}" data-a="range:month">${esc(T('month'))}</button></div>`;
         const fixes = d.corrections || [];
-        const rows = [...d.days].reverse().map((x) => `<li class="chk-day"><div class="chk-day-top"><b>${esc(c.dayText(x.date))}</b><span>${x.absent ? '—' : esc(`${x.inTime ? c.hhmm(x.inTime) : ''} → ${x.outTime ? c.hhmm(x.outTime) : '…'}`)}</span></div><div class="chk-day-bot"><span class="chk-total">${x.absent ? '' : esc(c.minText(x.workedMin))}</span><span class="chk-chips">${chips(c, x)}</span>${x.absent ? '' : `<button type="button" class="chk-link" data-a="where:${x.date}">${esc(T('whereBtn'))}</button>`}</div>${x.breakMin > 0 ? `<p class="chk-muted chk-small cfx-brk">${esc(T('fxBreak', { t: c.minText(x.breakMin) }))}</p>` : ''}${fixLines(c, x, fixes)}</li>`).join('');
+        const rows = [...d.days].reverse().map((x) => `<li class="chk-day"><div class="chk-day-top"><b>${esc(c.dayText(x.date))}</b><span>${x.absent ? '—' : esc(`${x.inTime ? c.hhmm(x.inTime) : ''} → ${x.outTime ? c.hhmm(x.outTime) : '…'}`)}</span></div><div class="chk-day-bot"><span class="chk-total">${x.absent ? '' : esc(c.minText(x.workedMin))}</span><span class="chk-chips">${chips(c, x)}</span>${x.absent ? '' : `<button type="button" class="chk-link" data-a="where:${x.date}">${esc(T('whereBtn'))}</button>`}</div>${x.breakMin - (x.mealMin || 0) > 0 ? `<p class="chk-muted chk-small cfx-brk">${esc(T('fxBreak', { t: c.minText(x.breakMin - (x.mealMin || 0)) }))}</p>` : ''}${c.dayExtra ? c.dayExtra(d, x) : ''}${fixLines(c, x, fixes)}</li>`).join('');
         return `${notice(c)}${formHtml(c)}${seg}${rows ? `<ul class="chk-days">${rows}</ul>` : `<p class="chk-muted">${esc(T('noDays'))}</p>`}`;
     }
 

@@ -213,7 +213,7 @@ function make(opts = {}) {
             c.draw();
         }
     }
-    return { owns, load, html, click, submit, punchHead, punchFoot };
+    return { owns, load, html, click, submit, punchHead, punchFoot, beforeOut: TODAY ? TODAY.beforeOut : null };
 }
 const api = { make, TEXTS, TABS, rangeOf, MONDAY };
 if (typeof module === 'object' && module && module.exports) module.exports = api;
