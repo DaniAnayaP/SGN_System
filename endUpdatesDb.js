@@ -971,6 +971,42 @@ const SEEDS = [
             en: ['Meals are kept apart from breaks.', 'Night workers no longer show 0 minutes or “Not clocked in”.', 'You see where each record was made, right in the list.'],
         },
     },
+    {
+        key: 'umbral-inicio-checador-semana-2026-12-23', authorizedAt: '2026-12-23T16:18:00Z', liveAt: '2026-12-23T16:18:00Z', scopes: ['app2'],
+        title: { es: "Umbral: en Inicio ves tu semana de trabajo de un vistazo", en: "Umbral: your work week at a glance on Home" },
+        what: {
+            es: "La tarjeta del Checador en Inicio ahora muestra «Tu semana de trabajo»: las horas de cada día contra tu jornada, el tiempo extra y cómo vas frente a la semana pasada. Si diriges un grupo en «Mi equipo», también ves cómo va el equipo hoy.",
+            en: "The Time clock card on Home now shows “Your work week”: hours per day against your workday, overtime, and how you compare with last week. If you run a group in “My team”, you also see how the team is doing today.",
+        },
+        benefits: {
+            es: ["Ves de un vistazo qué días trabajaste más o menos.", "El tiempo extra queda a la vista.", "Comparas con la semana pasada sin entrar al Checador."],
+            en: ["See at a glance which days were longer or shorter.", "Overtime is visible.", "Compare with last week without opening the Time clock."],
+        },
+    },
+    {
+        key: 'umbral-mis-trabajos-2026-12-23', authorizedAt: '2026-12-23T16:18:00Z', liveAt: '2026-12-23T16:18:00Z', scopes: ['app2'],
+        title: { es: "Umbral: «Mis trabajos», para quien va con varios clientes en un día", en: "Umbral: “My jobs”, for people who visit several clients in a day" },
+        what: {
+            es: "En el Checador hay «Trabajos»: marcas cuando llegas con un cliente y cuando terminas, ves cuánto tiempo llevas con cada uno y le mandas un enlace para que vea si sigues ahí, ya te fuiste o quedó terminado. El selector de arriba muestra cómo va cada apartado.",
+            en: "The Time clock now has “Jobs”: mark when you arrive at a client and when you finish, see the time spent with each one, and send a link so they can see whether you are still there, already left or finished. The top selector shows how each section is going.",
+        },
+        benefits: {
+            es: ["Varios clientes en un mismo día.", "El cliente no necesita cuenta para ver el enlace.", "Funciona sin señal y se manda cuando regresa.", "El lugar se guarda solo si tú lo activas.", "Puedes apagar el enlace cuando quieras."],
+            en: ["Several clients in one day.", "The client needs no account to open the link.", "Works without signal and sends when it returns.", "The place is saved only if you turn it on.", "You can turn the link off at any time."],
+        },
+    },
+    {
+        key: 'umbral-mercadito-publicaciones-2026-12-23', authorizedAt: '2026-12-23T16:18:00Z', liveAt: '2026-12-23T16:18:00Z', scopes: ['app2'],
+        title: { es: "Mercadito ya abre: publica lo que ya no usas y mándalo por un enlace", en: "Mercadito now opens: post what you no longer use and share it with a link" },
+        what: {
+            es: "Mercadito se abre como los demás servicios, en «Mis publicaciones»: agregas algo con foto, nombre y precio (o «Cambio») y lo mandas a quien quieras con un enlace privado. Nadie más ve tus publicaciones; SGN no cobra ni mueve dinero.",
+            en: "Mercadito opens like the other services, in “My posts”: add something with a photo, name and price (or “Swap”) and send it to whoever you want with a private link. No one else sees your posts; SGN does not charge or move money.",
+        },
+        benefits: {
+            es: ["Publicas con una foto de tu celular.", "Tú decides a quién le mandas cada cosa.", "Marcas si está disponible, apartado o vendido.", "El enlace se puede apagar cuando quieras."],
+            en: ["Post with a photo from your phone.", "You decide who receives each item.", "Mark it available, set aside or sold.", "You can turn the link off at any time."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
