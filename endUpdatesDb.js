@@ -1151,6 +1151,30 @@ const SEEDS = [
             en: ["See at a glance where you punched.", "Name a place with one tap.", "See all the places of your day on the map."],
         },
     },
+    {
+        key: 'umbral-checador-checar-lugares-2026-12-23', authorizedAt: '2026-12-23T21:20:00Z', liveAt: '2026-12-23T21:20:00Z', scopes: ['app2'],
+        title: { es: "Checador: al checar ves dónde fue cada marca de hoy", en: "Time clock: see where each punch of today was" },
+        what: {
+            es: "En Checar, del Checador de Umbral, cada marca de hoy dice tu apodo del lugar o la calle, y abajo sale el mapa del día. Al tocar un nombre, el mapa se acerca. La calle y el mapa vienen de OpenStreetMap.",
+            en: "In Punch, in the Umbral time clock, each punch of today shows your nickname for the place or the street, with the day’s map below. Tap a name to zoom the map. Street and map come from OpenStreetMap.",
+        },
+        benefits: {
+            es: ["Ves al momento dónde quedó tu checada.", "Le pones apodo al lugar sin salir de Checar.", "También sale cuando checas en un grupo."],
+            en: ["See right away where your punch landed.", "Name the place without leaving Punch.", "It also shows when you punch in a group."],
+        },
+    },
+    {
+        key: 'umbral-checador-varios-dias-2026-12-23', authorizedAt: '2026-12-23T21:20:00Z', liveAt: '2026-12-23T21:20:00Z', scopes: ['app2'],
+        title: { es: "Checador: en Mis checadas ves un día o varios juntos", en: "Time clock: in My punches see one day or several" },
+        what: {
+            es: "En Mis checadas del Checador de Umbral puedes elegir «Varios días» y tocar en el calendario los que quieras ver. La lista y el mapa muestran esos días, y al tocar un lugar te dice en cuáles checaste ahí.",
+            en: "In My punches of the Umbral time clock you can choose “Several days” and tap the days you want on the calendar. The list and the map show those days, and tapping a place tells you which days you punched there.",
+        },
+        benefits: {
+            es: ["Juntas los días que te interesan.", "Ves las horas sumadas de esos días.", "Sabes en qué días estuviste en cada lugar."],
+            en: ["Put together the days you care about.", "See the hours of those days added up.", "Know which days you were at each place."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
