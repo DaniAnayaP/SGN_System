@@ -265,7 +265,7 @@ window.MiOpp = function MiOpp(H) {
             body = O.offers.length ? `<div id="mi-opp-list" class="sc-anchor"><h2 class="mi-opp-h">${esc(T('i_list_h'))}</h2>${chip}${shown.length ? `<div class="mi-list">${shown.map(offerCard).join('')}</div>` : `<p class="mi-empty">${esc(T('ioc_filter_none'))}</p>`}</div>` : `<p class="mi-empty">${esc(T('o_empty'))}</p>`;
         }
         // Inversiones es su propia pantalla (Daniel, 2026-12-19): título «Inversiones» y nada de los otros servicios (Préstamos y Adelanto tienen la suya)
-        return `<main class="mi-main mi-opp mi-invest"><h1>${esc(T('svcInvTitle'))}</h1>
+        return `<main class="mi-main mi-opp mi-invest"><h1 class="mi-sr">${esc(T('svcInvTitle'))}</h1>
             <p class="mi-note">${esc(T('o_info'))}</p>${O.offers === null ? '' : heroHtml()}${O.offers === null || !CH ? '' : CH.view()}${body}<p class="mi-opp-legal">${esc(T('o_legal'))}</p></main>`;
     }
 

@@ -529,7 +529,7 @@ window.MiLoan = function MiLoan(H) {
     function view() {
         const d = L.data;
         const legal = `<p class="mi-opp-legal">${esc(T('l_ln_legal'))}</p>`;
-        if (d === null) return `<main class="mi-main mi-opp mi-ln"><h1>${esc(T('svcLoanTitle'))}</h1><p class="mi-note">${esc(T('l_info'))}</p><p class="mi-muted">${esc(T('loading'))}</p>${legal}</main>`;
+        if (d === null) return `<main class="mi-main mi-opp mi-ln"><h1 class="mi-sr">${esc(T('svcLoanTitle'))}</h1><p class="mi-note">${esc(T('l_info'))}</p><p class="mi-muted">${esc(T('loading'))}</p>${legal}</main>`;
         if (L.pick.screen !== 'home' && (!canAsk(d) || needsVerify(d))) L.pick = freshPick(); // algo cambió (ya hay un préstamo, falta verificar…): se vuelve a la oferta
         if (L.pick.screen === 'confirm') {
             const cv = confirmView(d);
@@ -537,7 +537,7 @@ window.MiLoan = function MiLoan(H) {
             L.pick.screen = 'pick';
         }
         if (L.pick.screen === 'pick') return `<main class="mi-main mi-opp mi-ln mi-ln-flow">${pickView(d)}${legal}</main>`;
-        return `<main class="mi-main mi-opp mi-ln"><h1>${esc(T('svcLoanTitle'))}</h1><p class="mi-note">${esc(T('l_info'))}</p>${homeBody(d)}${legal}</main>`;
+        return `<main class="mi-main mi-opp mi-ln"><h1 class="mi-sr">${esc(T('svcLoanTitle'))}</h1><p class="mi-note">${esc(T('l_info'))}</p>${homeBody(d)}${legal}</main>`;
     }
     function modal(m) {
         const find = () => { const d = L.data; if (!d) return null; return (d.current && String(d.current.id) === String(m.id)) ? d.current : ((d.history || []).find((x) => String(x.id) === String(m.id)) || null); };

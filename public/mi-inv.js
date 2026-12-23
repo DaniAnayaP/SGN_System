@@ -706,7 +706,8 @@ window.MiInv = function MiInv(H) {
     }
     function mainView() {
         const st = I.status;
-        const top = `${head('inv-home', T('i_home'))}<h1>${esc(T('i_title'))}</h1>`;
+        // Daniel, 2026-12-22: el nombre del servicio ya está en la barra de arriba; el h1 sigue para el lector de pantalla (mi-sr) y no se repite en grande
+        const top = `${head('inv-home', T('i_home'))}<h1 class="mi-sr">${esc(T('i_title'))}</h1>`;
         if (!st) return `<main class="mi-main">${top}${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p><button type="button" class="mi-btn block" data-act="inv-retry">${esc(T('retry'))}</button>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</main>`;
         const off = offline() || st.offlineCache ? `<p class="mi-note" role="status">${esc(T('i_offline'))}</p>` : '';
         const quickOk = !!(QK && QK.canQuick()); // con un RFC personal el botón de siempre es «Gasto rápido»; si no, el formulario completo de antes
