@@ -270,7 +270,7 @@ Object.assign(BY_ACT, { 'conn-pp-open': 'conn_pp_open', 'conn-pp-bell': 'conn_pp
 ['sp-ch-go', 'sp-ch-goal', 'sp-ch-period', 'sp-ch-table'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Espacios: gráficos de inicio (sus textos m_sp_ch_* están en mi-space-charts.js)
 ['nt-ch-state', 'nt-ch-cat', 'nt-ch-more', 'nt-ch-table'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Notas: gráficos de inicio (sus textos m_nt_ch_* están en mi-notes-charts.js)
 ['cal-ch-tile', 'cal-ch-day', 'cal-ch-more', 'cal-ch-table'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Calendario: gráficos de inicio (sus textos m_cal_ch_* están en mi-cal-charts.js)
-['tr-ic-go', 'tr-ic-certs', 'tr-ic-table'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Capacitación: gráficos de inicio (sus textos m_tr_ic_* están en mi-train-charts.js)
+['tr-ic-go', 'tr-ic-pgo', 'tr-ic-certs', 'tr-ic-table'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Capacitación: gráficos de inicio (sus textos m_tr_ic_* están en mi-train-charts.js)
 ['learn-ic-go', 'learn-ic-biz', 'learn-ic-svc', 'learn-ic-clear', 'learn-ic-table'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Aprender: gráficos de inicio (sus textos m_learn_ic_* están en mi-learn-charts.js)
 ['ln-ic-go', 'ln-ic-hist', 'ln-ic-clear', 'ln-ic-period', 'ln-ic-table'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Préstamos: gráficos de inicio (sus textos m_ln_ic_* están en mi-ln-charts.js)
 ['opp-ic-go', 'opp-ic-period', 'opp-ic-table', 'opp-ic-offer', 'opp-ic-clear'].forEach((a) => { BY_ACT[a] = a.replace(/-/g, '_'); }); // Inversiones: gráficos de inicio (sus textos m_opp_ic_* están en mi-opp-charts.js)
