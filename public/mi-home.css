@@ -83,8 +83,8 @@
 .hm-list { display: grid; gap: .55rem; }
 .hm-tile { background: var(--mi-card); border: 1px solid var(--mi-line); border-radius: 18px; padding: .75rem; display: grid; gap: .45rem; align-content: start; box-shadow: var(--mi-shadow); min-width: 0; width: 100%; cursor: pointer; color: var(--mi-text); }
 .hm-th { display: flex; gap: .55rem; align-items: center; flex-wrap: wrap; margin: 0; }
-.hm-th .mi-svc-logo { width: 2.2rem; height: 2.2rem; border-radius: 11px; flex: 0 0 auto; background: var(--svc); background: linear-gradient(150deg, color-mix(in srgb, var(--svc) 76%, #fff), var(--svc)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3); }
-.hm-th .mi-svc-logo svg { width: 1.2rem; height: 1.2rem; }
+.hm-th .mi-svc-logo, .hm-kname .mi-svc-logo { width: 2.2rem; height: 2.2rem; border-radius: 11px; flex: 0 0 auto; background: var(--svc); background: linear-gradient(150deg, color-mix(in srgb, var(--svc) 76%, #fff), var(--svc)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3); }
+.hm-th .mi-svc-logo svg, .hm-kname .mi-svc-logo svg { width: 1.2rem; height: 1.2rem; }
 .hm-th b, .hm-th > span:not(.mi-svc-logo):not(.hm-pill) { flex: 1 1 6rem; min-width: 0; font-size: .92rem; line-height: 1.15; overflow-wrap: anywhere; }
 .hm-sheet .hm-th { flex-wrap: nowrap; }
 .hm-pill { display: inline-flex; align-items: center; font-size: .7rem; font-weight: 800; border-radius: 99px; padding: .15rem .55rem; white-space: nowrap; justify-self: start; }
@@ -183,10 +183,12 @@
 .hm-many .hm-dot.on::before { width: .9rem; }
 .hm-back { flex: 0 0 auto; display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--mi-line); border-radius: 50%; background: var(--mi-card); color: var(--hm-acc); cursor: pointer; }
 .hm-back svg { width: 1.3rem; height: 1.3rem; }
-.hm-ovs { flex: 1 1 auto; display: flex; align-items: center; gap: .45rem; margin-left: .15rem; letter-spacing: .08em; }
-.hm-ovs i { flex: 0 0 auto; width: .6rem; height: .6rem; border-radius: 3px; background: var(--svc); }
-.hm-ovs span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 22rem) { .hm-ovs { letter-spacing: .02em; font-size: .62rem; } .hm-pager { gap: .3rem; } .hm-pg-next { padding: 0 .25rem 0 .6rem; } .hm-many .hm-dot { width: 1rem; } .hm-many .hm-dot.on::before { width: .8rem; } }
+@media (max-width: 22rem) { .hm-pager { gap: .3rem; } .hm-pg-next { padding: 0 .25rem 0 .6rem; } .hm-many .hm-dot { width: 1rem; } .hm-many .hm-dot.on::before { width: .8rem; } }
+/* ---- La fila de arriba de la tarjeta de cada servicio: volver · ícono y nombre · ojito (Daniel, 2026-12-22) ---- */
+.hm-ktop { gap: .5rem; }
+.hm-kname { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .55rem; }
+.hm-kt2 { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; } /* si la pastilla no cabe junto al nombre, baja debajo de él; nunca tapa el nombre ni el ojito */
+.hm-kn { margin: 0; min-width: 0; font-size: 1rem; line-height: 1.15; font-weight: 800; overflow-wrap: anywhere; }
 .hm-kc { display: flex; flex-direction: column; align-items: stretch; gap: .45rem; padding: .8rem; text-align: start; box-shadow: none; }
 .hm-kc .hm-big { font-size: 2.1rem; }
 .hm-kc .hm-big.hm-bs { font-size: 1.5rem; }
@@ -363,7 +365,6 @@
 .hm-mb-up svg { width: 1.1rem; height: 1.1rem; }
 @media (prefers-reduced-motion: reduce) { .hm-mb, .hm-pinned .hm-mb { transition: none; transform: none; } }
 /* el nombre del servicio, arriba en su ficha, también regresa al resumen (Daniel, 2026-12-21) */
-.hm-ovb { border: 0; background: transparent; padding: 0; min-height: 2.75rem; cursor: pointer; text-align: start; }
 
 /* Capacitación en el inicio de Umbral (Daniel, 2026-12-21): tres números y los dos anillos */
 .hm-k3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
