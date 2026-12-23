@@ -9,7 +9,7 @@
 
 const TXT = {
     es: {
-        ch_week: 'Semana', ch_month: 'Mes', ch_prev: 'Anterior', ch_next: 'Siguiente', ch_loading: 'Juntando tus checadas…', ch_retry: 'Volver a intentar', ch_fail: 'No pudimos traer esta parte.',
+        ch_week: 'Semana', ch_month: 'Mes', ch_fortnight: 'Catorcena', ch_half: 'Quincena', ch_year: 'Año', ch_range_aria: 'Cada cuánto ver', ch_p_week: 'Semana {n}', ch_p_weeks: 'Semanas {a} y {b}', ch_p_weeks_to: 'Semanas {a} a {b}', ch_p_half1: '1ª quincena', ch_p_half2: '2ª quincena', ch_p_year: 'Año completo', ch_cat_shift: '¿Tu catorcena empieza otra semana? Cámbiala', ch_chart_m: 'Horas por mes y por registro', ch_col_month: 'Mes', ch_mo_n: '{n} checadas', ch_year_hint: 'Toca un mes para ver sus días.', ch_prev: 'Anterior', ch_next: 'Siguiente', ch_loading: 'Juntando tus checadas…', ch_retry: 'Volver a intentar', ch_fail: 'No pudimos traer esta parte.',
         ch_all: 'Suma de tus registros', ch_t_personal: 'Personal', ch_t_team: 'Equipo', ch_t_biz: 'Empleos', ch_t_jobs: 'Trabajos', ch_filter_all: 'Todas', ch_filter_aria: 'Elige qué registro ver',
         ch_kpi_days: 'Días con checada', ch_kpi_avg: 'Promedio por día', ch_kpi_extra: 'Tiempo extra', ch_kpi_late: 'Llegadas tarde',
         ch_table: 'Ver como tabla', ch_table_off: 'Ocultar la tabla', ch_col_type: 'Registro', ch_col_worked: 'Trabajado', ch_col_target: 'Jornada', ch_col_total: 'Total', ch_chart: 'Horas por día y por registro', ch_chart_w: 'Horas por semana y por registro',
@@ -27,7 +27,7 @@ const TXT = {
         ch_biz_none: 'Todavía no agregas un empleo. Escanea el código QR que te dé RH.', ch_biz_go: 'Agregar mi empleo', ch_jobs_sum: '{v} visita(s) · {c} cliente(s)', ch_jobs_clients: 'Tiempo por cliente',
         ch_log_h: 'Mis checadas', ch_day_none: 'Ese día no hay checadas.', ch_line: 'Línea del día', ch_ongoing: 'En curso', ch_absent_day: 'Falta', ch_abs_key: 'Borde rojo: falta en tu empleo', ch_where: 'Dónde estuve',
         ch_k_in: 'Entrada', ch_k_out: 'Salida', ch_k_break_start: 'Descanso', ch_k_break_end: 'Regreso', ch_k_meal: 'Comida', ch_site: 'sitio', ch_close: 'Cerrar', ch_out_of: 'Fuera de {p}',
-        m_chk_h_range: 'Cambia entre ver la semana o el mes.', m_chk_h_range_e: 'Tocas «Mes» para ver todo diciembre.',
+        m_chk_h_range: 'Cambia cuánto ves: semana, catorcena, quincena, mes o año.', m_chk_h_range_e: 'Tocas «Año» para ver todo 2026, mes por mes.', m_chk_h_shift: 'Cambia en qué semana empieza tu catorcena.', m_chk_h_shift_e: 'Si tu pago empieza una semana después, tócalo y las fechas se recorren.', m_chk_h_month: 'Abre ese mes, día por día.', m_chk_h_month_e: 'Tocas «Marzo» y ves cada día de marzo.',
         m_chk_h_prev: 'Va al periodo anterior.', m_chk_h_prev_e: 'La semana pasada.', m_chk_h_next: 'Va al periodo siguiente.', m_chk_h_next_e: 'Regresas a esta semana.',
         m_chk_h_table: 'Enseña las mismas cifras en una tabla.', m_chk_h_table_e: 'Para leer las horas exactas.',
         m_chk_h_hours: 'Abre las horas de la quincena de cada persona de tu grupo: sus días, retardos y el archivo para descargar.', m_chk_h_hours_e: 'Vas a pagar la quincena y revisas cuántas horas hizo cada quien.',
@@ -40,7 +40,7 @@ const TXT = {
         m_chk_h_reqcancel: 'Te lleva a «Checar» para cancelar esa solicitud de tiempo libre.', m_chk_h_reqcancel_e: 'Cambió tu plan: la cancelas.',
     },
     en: {
-        ch_week: 'Week', ch_month: 'Month', ch_prev: 'Previous', ch_next: 'Next', ch_loading: 'Gathering your punches…', ch_retry: 'Try again', ch_fail: 'We could not load this part.',
+        ch_week: 'Week', ch_month: 'Month', ch_fortnight: '14 days', ch_half: 'Half month', ch_year: 'Year', ch_range_aria: 'How much to see', ch_p_week: 'Week {n}', ch_p_weeks: 'Weeks {a} and {b}', ch_p_weeks_to: 'Weeks {a} to {b}', ch_p_half1: '1st half of the month', ch_p_half2: '2nd half of the month', ch_p_year: 'Whole year', ch_cat_shift: 'Does your two-week period start on another week? Switch', ch_chart_m: 'Hours by month and record', ch_col_month: 'Month', ch_mo_n: '{n} punches', ch_year_hint: 'Tap a month to see its days.', ch_prev: 'Previous', ch_next: 'Next', ch_loading: 'Gathering your punches…', ch_retry: 'Try again', ch_fail: 'We could not load this part.',
         ch_all: 'All your records added up', ch_t_personal: 'Personal', ch_t_team: 'Team', ch_t_biz: 'Jobs', ch_t_jobs: 'Gigs', ch_filter_all: 'All', ch_filter_aria: 'Choose which record to see',
         ch_kpi_days: 'Days with punches', ch_kpi_avg: 'Average per day', ch_kpi_extra: 'Overtime', ch_kpi_late: 'Late arrivals',
         ch_table: 'View as a table', ch_table_off: 'Hide the table', ch_col_type: 'Record', ch_col_worked: 'Worked', ch_col_target: 'Schedule', ch_col_total: 'Total', ch_chart: 'Hours by day and record', ch_chart_w: 'Hours by week and record',
@@ -58,7 +58,7 @@ const TXT = {
         ch_biz_none: 'You have not added a job yet. Scan the QR code HR gives you.', ch_biz_go: 'Add my job', ch_jobs_sum: '{v} visit(s) · {c} client(s)', ch_jobs_clients: 'Time per client',
         ch_log_h: 'My punches', ch_day_none: 'No punches that day.', ch_line: 'Day line', ch_ongoing: 'In progress', ch_absent_day: 'Absent', ch_abs_key: 'Red border: absence at your job', ch_where: 'Where I was',
         ch_k_in: 'Clock in', ch_k_out: 'Clock out', ch_k_break_start: 'Break', ch_k_break_end: 'Back', ch_k_meal: 'Meal', ch_site: 'place', ch_close: 'Close', ch_out_of: 'Outside {p}',
-        m_chk_h_range: 'Switches between week and month.', m_chk_h_range_e: 'Tap “Month” to see all of December.',
+        m_chk_h_range: 'Changes how much you see: week, 14 days, half month, month or year.', m_chk_h_range_e: 'Tap “Year” to see all of 2026, month by month.', m_chk_h_shift: 'Changes which week your two-week period starts on.', m_chk_h_shift_e: 'If your pay period starts a week later, tap it and the dates move.', m_chk_h_month: 'Opens that month, day by day.', m_chk_h_month_e: 'Tap “March” to see each day of March.',
         m_chk_h_prev: 'Goes to the previous period.', m_chk_h_prev_e: 'Last week.', m_chk_h_next: 'Goes to the next period.', m_chk_h_next_e: 'Back to this week.',
         m_chk_h_table: 'Shows the same figures as a table.', m_chk_h_table_e: 'To read the exact hours.',
         m_chk_h_hours: 'Opens the hours of the fortnight for each person of your group: days, lateness and the file to download.', m_chk_h_hours_e: 'You are about to pay the fortnight and check how many hours each one did.',
@@ -90,7 +90,27 @@ const dowOf = (date) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7; // 
 const minOf = (time, nextDay) => { const m = /^(\d{1,2}):(\d{2})$/.exec(time || ''); return m ? Number(m[1]) * 60 + Number(m[2]) + (nextDay ? 1440 : 0) : null; };
 const n0 = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
-function periodOf(range, offset, today) {
+// Catorcena: dos semanas seguidas contadas desde el lunes de la semana 1 de 2026; con `shift` empieza la otra semana (cada negocio tiene la suya)
+const CAT_ANCHOR = '2025-12-29';
+// número de semana (la del año, de lunes a domingo; la 1 es la del primer jueves)
+function weekNo(date) {
+    const thu = Date.parse(`${addDays(date, 3 - dowOf(date))}T00:00:00Z`);
+    const jan4 = `${new Date(thu).getUTCFullYear()}-01-04`;
+    return 1 + Math.round(((thu - Date.parse(`${jan4}T00:00:00Z`)) / 86400000 - 3 + dowOf(jan4)) / 7);
+}
+function periodOf(range, offset, today, shift = 0) {
+    if (range === 'year') { const y = Number(today.slice(0, 4)) + offset; return { from: `${y}-01-01`, to: `${y}-12-31` }; }
+    if (range === 'half') { // quincena: del 1 al 15 y del 16 a fin de mes
+        const n = Number(today.slice(0, 4)) * 24 + (Number(today.slice(5, 7)) - 1) * 2 + (Number(today.slice(8)) > 15 ? 1 : 0) + offset;
+        const y = Math.floor(n / 24); const m = Math.floor((n % 24) / 2); const ym = `${y}-${String(m + 1).padStart(2, '0')}`;
+        return n % 2 ? { from: `${ym}-16`, to: isoDay(new Date(Date.UTC(y, m + 1, 0))) } : { from: `${ym}-01`, to: `${ym}-15` };
+    }
+    if (range === 'fortnight') {
+        const anchor = addDays(CAT_ANCHOR, 7 * shift);
+        const n = Math.floor(Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${anchor}T00:00:00Z`)) / 86400000) / 14);
+        const from = addDays(anchor, (n + offset) * 14);
+        return { from, to: addDays(from, 13) };
+    }
     if (range === 'month') {
         const d = new Date(`${today.slice(0, 7)}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + offset);
         const from = isoDay(d); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0);
@@ -114,8 +134,9 @@ function segsOf(punches, date, today) {
 window.ChkHome = { make(H, O) {
     const { S, esc } = H; const T = (k, p) => H.T(k, p);
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const X = { range: 'week', offset: 0, key: '', loading: '', m: null, at: 0, table: false, day: '', filter: 'all', seq: 0 };
-    const reset = () => { Object.assign(X, { range: 'week', offset: 0, key: '', loading: '', m: null, at: 0, table: false, day: '', filter: 'all' }); X.seq += 1; };
+    const readShift = () => { try { return localStorage.getItem('mi.chk.cat') === '1' ? 1 : 0; } catch { return 0; } };
+    const X = { range: 'week', offset: 0, key: '', loading: '', m: null, at: 0, table: false, day: '', filter: 'all', seq: 0, shift: readShift(), anim: false };
+    const reset = () => { Object.assign(X, { range: 'week', offset: 0, key: '', loading: '', m: null, at: 0, table: false, day: '', filter: 'all', shift: readShift(), anim: false }); X.seq += 1; };
     const loc = () => H.locale();
     const modes = () => TYPES.filter((t) => O.modes().includes(t));
     const hm = (m) => { const v = Math.round(n0(m)); const h = Math.floor(v / 60); const r = v % 60; return h ? `${h} h${r ? ` ${r} min` : ''}` : `${r} min`; };
@@ -123,8 +144,22 @@ window.ChkHome = { make(H, O) {
     const fmt = (date, o) => new Date(`${date}T00:00:00Z`).toLocaleDateString(loc(), { timeZone: 'UTC', ...o }).replace(/\./g, '');
     const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
     const clock = (min) => new Date(Date.UTC(2000, 0, 1, Math.floor(min / 60) % 24, min % 60)).toLocaleTimeString(loc(), { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' });
-    const period = () => periodOf(X.range, X.offset, localToday());
-    const periodLabel = (p) => (X.range === 'month' ? cap(fmt(p.from, { month: 'long', year: 'numeric' })) : `${fmt(p.from, { day: 'numeric', month: 'short' })} – ${fmt(p.to, { day: 'numeric', month: 'short' })}`);
+    const period = () => periodOf(X.range, X.offset, localToday(), X.shift);
+    const keyNow = () => { const p = period(); return `${X.range}|${p.from}|${p.to}|${modes().join(',')}`; };
+    // dos renglones siempre (así no salta la pantalla): arriba el número de semana (o la quincena) en el color de la app; abajo las fechas
+    const periodTop = (p) => {
+        if (X.range === 'week') return T('ch_p_week', { n: weekNo(p.from) });
+        if (X.range === 'fortnight') return T('ch_p_weeks', { a: weekNo(p.from), b: weekNo(addDays(p.from, 7)) });
+        if (X.range === 'half') return T(p.from.slice(8) === '01' ? 'ch_p_half1' : 'ch_p_half2');
+        if (X.range === 'month') return T('ch_p_weeks_to', { a: weekNo(p.from), b: weekNo(p.to) });
+        return T('ch_p_year');
+    };
+    const periodSub = (p) => {
+        if (X.range === 'year') return p.from.slice(0, 4);
+        if (X.range === 'month') return cap(fmt(p.from, { month: 'long', year: 'numeric' }));
+        const year = p.to.slice(0, 4) === localToday().slice(0, 4) ? '' : ` ${p.to.slice(0, 4)}`;
+        return `${fmt(p.from, { day: 'numeric', month: 'short' })} – ${fmt(p.to, { day: 'numeric', month: 'short' })}${year}`;
+    };
     const inHome = () => S.view === 'checador' && !!O.top();
     const paint = () => { if (inHome() && !S.modal) H.render(); };
 
@@ -153,7 +188,7 @@ window.ChkHome = { make(H, O) {
         return out;
     }
     async function load() {
-        const p = period(); const has = modes(); const key = `${p.from}|${p.to}|${has.join(',')}`;
+        const p = period(); const has = modes(); const range = X.range; const key = keyNow();
         if (X.loading === key) return; X.loading = key; const seq = X.seq;
         const tz = -new Date().getTimezoneOffset(); const q = `from=${p.from}&to=${p.to}&tz=${tz}`; const mine = O.persAccess();
         try {
@@ -167,21 +202,23 @@ window.ChkHome = { make(H, O) {
                 has.includes('biz') ? loadTt(tz) : null,
             ]);
             if (seq !== X.seq) return;
-            X.m = build(p, has, { personal, team, biz, jobs, kinds, fx, tt }); X.key = key; X.at = Date.now();
+            if (key !== keyNow()) { if (X.loading === key) X.loading = ''; return; }
+            X.m = build(p, has, { personal, team, biz, jobs, kinds, fx, tt }, range); X.key = key; X.at = Date.now();
         } catch { /* la sesión ya no vale: H.fail enseña la entrada */ }
         if (X.loading === key) X.loading = '';
         paint();
     }
     // un solo modelo para las dos pantallas: minutos por día y registro, sus cifras y los bloques de cada día
-    function build(p, has, raw) {
+    function build(p, has, raw, range) {
         const today = localToday(); const dates = datesOf(p);
+        const upto = (d) => range !== 'year' || d <= today; // viendo el año, la jornada cuenta solo hasta hoy (no la de los meses que faltan)
         const days = Object.fromEntries(dates.map((d) => [d, {}])); const blocks = Object.fromEntries(dates.map((d) => [d, []]));
         const types = Object.fromEntries(has.map((t) => [t, { worked: 0, target: 0, extra: 0, late: 0, absent: 0, failed: false, src: '' }]));
         const kinds = (raw.kinds && raw.kinds.kinds) || {};
         // la jornada de cada día de cada registro (para la rayita de la gráfica y la tabla)
         const tgt = Object.fromEntries(has.map((t) => [t, {}]));
-        const addTgt = (type, date, minutes) => { if (days[date] && minutes > 0) tgt[type][date] = (tgt[type][date] || 0) + minutes; };
-        const ownTarget = (kind) => { const j = kinds[kind]; return j && j.defined ? dates.reduce((a, d) => { addTgt(kind, d, n0(j.minutes[dowOf(d)])); return a + n0(j.minutes[dowOf(d)]); }, 0) : 0; };
+        const addTgt = (type, date, minutes) => { if (days[date] && upto(date) && minutes > 0) tgt[type][date] = (tgt[type][date] || 0) + minutes; };
+        const ownTarget = (kind) => { const j = kinds[kind]; return j && j.defined ? dates.filter(upto).reduce((a, d) => { addTgt(kind, d, n0(j.minutes[dowOf(d)])); return a + n0(j.minutes[dowOf(d)]); }, 0) : 0; };
         const add = (type, date, minutes) => { if (days[date] && minutes > 0) days[date][type] = (days[date][type] || 0) + minutes; };
         // res = la respuesta de ese registro: { days, early, corrections }
         const dayBlocks = (type, ref, ctx, res) => ((res && res.days) || []).forEach((d) => {
@@ -236,7 +273,7 @@ window.ChkHome = { make(H, O) {
                 (l.data.days || []).forEach((d) => add('biz', d.date, n0(d.workedMin)));
                 const tt = l.data.total || {}; t.worked += n0(tt.workedMin); t.extra += n0(tt.extraMin); t.late += n0(tt.lateCount); t.absent += n0(tt.absentCount); t.links[i].min = n0(tt.workedMin);
                 const sh = l.data.shift;
-                if (sh && Array.isArray(sh.dayList)) { const len = (n0(sh.endMin) - n0(sh.startMin) + 1440) % 1440; const mine = dates.filter((d) => sh.dayList.includes(dowOf(d))); mine.forEach((d) => addTgt('biz', d, len)); t.target += mine.length * len; t.src = 'biz'; }
+                if (sh && Array.isArray(sh.dayList)) { const len = (n0(sh.endMin) - n0(sh.startMin) + 1440) % 1440; const mine = dates.filter((d) => upto(d) && (range !== 'year' || d >= (sh.validFrom || '')) && sh.dayList.includes(dowOf(d))); mine.forEach((d) => addTgt('biz', d, len)); t.target += mine.length * len; t.src = 'biz'; }
                 dayBlocks('biz', l.id, l.name, l.data);
             });
             if (!t.target) { t.target = ownTarget('biz'); if (t.target) t.src = 'own'; }
@@ -269,7 +306,7 @@ window.ChkHome = { make(H, O) {
         }
         dates.forEach((d) => blocks[d].sort((a, b) => (a.segs[0] ? a.segs[0][0] : 9999) - (b.segs[0] ? b.segs[0][0] : 9999)));
         const cands = (raw.fx && !raw.fx.failed && raw.fx.candidates) || [];
-        return { p, dates, days, blocks, types, today, tgt, cands };
+        return { range, p, dates, days, blocks, types, today, tgt, cands };
     }
 
     // ------------------------------------------------------------ dibujos
@@ -283,6 +320,7 @@ window.ChkHome = { make(H, O) {
         let body = '';
         for (let h = 0; h <= top + 0.001; h += step) body += `<line x1="${L}" x2="${R}" y1="${y(h).toFixed(1)}" y2="${y(h).toFixed(1)}" class="${h ? 'gr' : 'ax'}"/><text x="${L - 5}" y="${(y(h) + 3.5).toFixed(1)}" class="tx r">${Math.round(h * 10) / 10}</text>`;
         const gw = (R - L) / cols.length; const bw = Math.min(24, gw * 0.62);
+        const best = Math.max(...cols.map(sum)); const few = cols.length <= 8;
         cols.forEach((c, i) => {
             const cx = L + gw * i + gw / 2; const x = (cx - bw / 2).toFixed(1); const total = sum(c);
             let base = Bm;
@@ -294,7 +332,7 @@ window.ChkHome = { make(H, O) {
             });
             if (!total && !o.sample) body += `<line x1="${(cx - bw / 2 + 2).toFixed(1)}" x2="${(cx + bw / 2 - 2).toFixed(1)}" y1="${Bm - 2}" y2="${Bm - 2}" class="ex"/>`;
             if (n0(c.mark) > 0) body += `<line x1="${(cx - bw / 2 - 2).toFixed(1)}" x2="${(cx + bw / 2 + 2).toFixed(1)}" y1="${y(c.mark / 60).toFixed(1)}" y2="${y(c.mark / 60).toFixed(1)}" class="mk"/>`;
-            if (total && !o.sample) body += `<text x="${cx.toFixed(1)}" y="${(Math.min(base, n0(c.mark) ? y(c.mark / 60) : base) - 4).toFixed(1)}" class="tx c b">${esc(short(total))}</text>`;
+            if (total && !o.sample && (few || c.today || total === best)) body += `<text x="${cx.toFixed(1)}" y="${(Math.min(base, n0(c.mark) ? y(c.mark / 60) : base) - 4).toFixed(1)}" class="tx c b">${esc(short(total))}</text>`;
             body += `<text x="${cx.toFixed(1)}" y="${Bm + 16}" class="tx c${c.today ? ' b' : ''}">${esc(c.label)}</text>`;
         });
         return `<svg class="chkh-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(o.aria || '')}">${body}</svg>`;
@@ -302,7 +340,11 @@ window.ChkHome = { make(H, O) {
     // las columnas del periodo: por día en la semana; por semana en el mes. `marked` = con la jornada de cada columna (para un solo registro)
     function colsOf(m, keys, marked) {
         const one = (dates, label, today, full) => ({ label, today, full, dates, v: Object.fromEntries(keys.map((k) => [k, dates.reduce((a, d) => a + n0(m.days[d][k]), 0)])), mark: marked ? dates.reduce((a, d) => a + keys.reduce((s, k) => s + n0(m.tgt[k] && m.tgt[k][d]), 0), 0) : 0 });
-        if (X.range === 'week') return m.dates.map((d) => one([d], cap(fmt(d, { weekday: 'short' })).slice(0, 2), d === m.today, cap(fmt(d, { weekday: 'short', day: 'numeric' }))));
+        if (m.range === 'week') return m.dates.map((d) => one([d], cap(fmt(d, { weekday: 'short' })).slice(0, 2), d === m.today, cap(fmt(d, { weekday: 'short', day: 'numeric' }))));
+        if (m.range === 'fortnight' || m.range === 'half') return m.dates.map((d) => one([d], String(Number(d.slice(8))), d === m.today, cap(fmt(d, { weekday: 'short', day: 'numeric' }))));
+        if (m.range === 'year') {
+            return [...new Set(m.dates.map((d) => d.slice(0, 7)))].map((ym) => one(m.dates.filter((d) => d.startsWith(ym)), cap(fmt(`${ym}-01`, { month: 'short' })).slice(0, 3), m.today.startsWith(ym), cap(fmt(`${ym}-01`, { month: 'long' }))));
+        }
         const weeks = [];
         m.dates.forEach((d) => { if (!weeks.length || dowOf(d) === 0) weeks.push([]); weeks[weeks.length - 1].push(d); });
         return weeks.map((w) => { const label = `${Number(w[0].slice(8))}–${Number(w[w.length - 1].slice(8))}`; return one(w, label, w.includes(m.today), label); });
@@ -312,16 +354,18 @@ window.ChkHome = { make(H, O) {
     const dot = (t) => `<i class="chkh-dot b-${t}" aria-hidden="true"></i>`;
     const btn = (cls, act, label, extra) => `<button type="button" class="${cls}" data-act="${act}"${extra || ''}>${label}</button>`;
 
+    const RANGES = [['week', 'ch_week'], ['fortnight', 'ch_fortnight'], ['half', 'ch_half'], ['month', 'ch_month'], ['year', 'ch_year']];
     const periodBar = () => {
         const p = period();
-        return `<div class="chkh-per"><div class="chkh-seg" role="group">${['week', 'month'].map((r) => btn('', 'chk-h-range', esc(T(r === 'week' ? 'ch_week' : 'ch_month')), ` data-v="${r}" aria-pressed="${X.range === r}"`)).join('')}</div>
-            <div class="chkh-nav">${btn('', 'chk-h-prev', '‹', ` aria-label="${esc(T('ch_prev'))}"`)}<b>${esc(periodLabel(p))}</b>${btn('', 'chk-h-next', '›', ` aria-label="${esc(T('ch_next'))}"${X.offset >= 0 ? ' disabled' : ''}`)}</div></div>`;
+        return `<div class="chkh-per"><div class="chkh-seg" role="group" aria-label="${esc(T('ch_range_aria'))}">${RANGES.map(([r, k]) => btn('', 'chk-h-range', esc(T(k)), ` data-v="${r}" aria-pressed="${X.range === r}"`)).join('')}</div>
+            <div class="chkh-nav">${btn('', 'chk-h-prev', '‹', ` aria-label="${esc(T('ch_prev'))}"`)}<b aria-live="polite"><span>${esc(periodTop(p))}</span>${esc(periodSub(p))}</b>${btn('', 'chk-h-next', '›', ` aria-label="${esc(T('ch_next'))}"${X.offset >= 0 ? ' disabled' : ''}`)}</div>
+            ${X.range === 'fortnight' ? btn('chkh-catbtn', 'chk-h-shift', esc(T('ch_cat_shift'))) : ''}</div>`;
     };
 
     // ------------------------------------------------------------ Análisis
     function allCard(m, has) {
         const total = has.reduce((a, t) => a + m.types[t].worked, 0);
-        const cols = colsOf(m, has); const chartAria = T(X.range === 'week' ? 'ch_chart' : 'ch_chart_w');
+        const cols = colsOf(m, has); const chartAria = T(m.range === 'month' ? 'ch_chart_w' : m.range === 'year' ? 'ch_chart_m' : 'ch_chart');
         const legend = `<ul class="chkh-leg">${has.map((t) => `<li>${dot(t)}<span>${esc(T(`ch_t_${t}`))}</span><b>${esc(hm(m.types[t].worked))}</b></li>`).join('')}</ul>`;
         const table = X.table ? `<div class="chkh-tblw"><table class="chkh-tbl"><thead><tr><th scope="col">${esc(T('ch_col_type'))}</th><th scope="col">${esc(T('ch_col_worked'))}</th><th scope="col">${esc(T('ch_col_target'))}</th></tr></thead><tbody>${has.map((t) => `<tr><th scope="row">${esc(T(`ch_t_${t}`))}</th><td>${esc(hm(m.types[t].worked))}</td><td>${m.types[t].target ? esc(hm(m.types[t].target)) : '—'}</td></tr>`).join('')}<tr><th scope="row">${esc(T('ch_col_total'))}</th><td>${esc(hm(total))}</td><td></td></tr></tbody></table></div>` : '';
         const chart = total ? columns(cols, has, { aria: chartAria }) : sample(has[0]);
@@ -391,7 +435,7 @@ window.ChkHome = { make(H, O) {
     }
     function detailTable(m, t) {
         const rows = colsOf(m, [t], true);
-        const table = X.table ? `<div class="chkh-tblw"><table class="chkh-tbl"><thead><tr><th scope="col">${esc(T(X.range === 'week' ? 'ch_col_day' : 'ch_col_week'))}</th><th scope="col">${esc(T('ch_col_worked'))}</th><th scope="col">${esc(T('ch_col_target'))}</th></tr></thead><tbody>${rows.map((c) => `<tr><th scope="row">${esc(c.full)}</th><td>${c.v[t] ? esc(hm(c.v[t])) : '—'}</td><td>${c.mark ? esc(hm(c.mark)) : '—'}</td></tr>`).join('')}</tbody></table></div>` : '';
+        const table = X.table ? `<div class="chkh-tblw"><table class="chkh-tbl"><thead><tr><th scope="col">${esc(T(m.range === 'month' ? 'ch_col_week' : m.range === 'year' ? 'ch_col_month' : 'ch_col_day'))}</th><th scope="col">${esc(T('ch_col_worked'))}</th><th scope="col">${esc(T('ch_col_target'))}</th></tr></thead><tbody>${rows.map((c) => `<tr><th scope="row">${esc(c.full)}</th><td>${c.v[t] ? esc(hm(c.v[t])) : '—'}</td><td>${c.mark ? esc(hm(c.mark)) : '—'}</td></tr>`).join('')}</tbody></table></div>` : '';
         return `${btn('chkh-tblbtn', 'chk-h-table', esc(T(X.table ? 'ch_table_off' : 'ch_table')), ` aria-expanded="${X.table}"`)}${table}`;
     }
     // el saldo de tiempo libre de cada empleo (lo pedido se ve en «Mis checadas»; pedir, en «Checar»)
@@ -427,12 +471,17 @@ window.ChkHome = { make(H, O) {
         }).join('');
         return `<div class="chkh-flt"><b>${esc(name(f))}</b><div class="hp-flt" role="group" aria-label="${esc(T('ch_filter_aria'))}">${chips}</div></div>`;
     };
+    const bodyOf = (html) => {
+        const wait = !ready(); let cls = '';
+        if (wait) cls = ' chkh-wait'; else if (X.anim) { cls = ' chkh-in'; X.anim = false; }
+        return `<div class="chkh-body${cls}"${wait ? ' aria-busy="true"' : ''}>${html}</div>`;
+    };
     const loadingHtml = () => `<div class="chk chkh">${periodBar()}<p class="chk-muted" role="status">${esc(T('ch_loading'))}</p></div>`;
     function sumView() {
-        const m = ready(); if (!m) return loadingHtml();
+        const m = ready() || X.m; if (!m) return loadingHtml();
         const known = knownOf(m); const f = flt(m);
         const body = f === 'all' ? `${allCard(m, known)}${kpis(m, known)}${known.map((t) => typeCard(m, t)).join('')}` : detailView(m, f);
-        return `<div class="chk chkh">${periodBar()}${filterChips(m)}${body}</div>`;
+        return `<div class="chk chkh">${periodBar()}${bodyOf(`${filterChips(m)}${body}`)}</div>`;
     }
 
     // ------------------------------------------------------------ Mis checadas
@@ -450,7 +499,7 @@ window.ChkHome = { make(H, O) {
         const cell = (d) => {
             const list = shown(m, d); const v = mins(d);
             const attrs = ` data-v="${d}" aria-pressed="${d === sel}" aria-label="${esc(label(d))}"`;
-            if (X.range === 'week') {
+            if (m.range === 'week') {
                 const stack = has.filter((t) => (f === 'all' || f === t) && n0(m.days[d][t]) > 0).map((t) => `<i class="b-${t}" style="height:${Math.max(3, Math.round((n0(m.days[d][t]) / max) * 100))}%"></i>`).join('');
                 return btn(`chkh-d${d === m.today ? ' today' : ''}`, 'chk-h-day', `<span>${esc(cap(fmt(d, { weekday: 'short' })).slice(0, 2))}</span><b>${Number(d.slice(8))}</b><span class="chkh-col" aria-hidden="true">${stack}</span><small>${v ? esc(short(v)) : '·'}</small>`, attrs);
             }
@@ -458,7 +507,15 @@ window.ChkHome = { make(H, O) {
             const heat = v ? ` h${Math.min(4, Math.ceil((v / max) * 4))}` : '';
             return btn(`chkh-c${d === m.today ? ' today' : ''}${heat}${list.some((b) => b.absent) ? ' abs' : ''}`, 'chk-h-day', `<b>${Number(d.slice(8))}</b><span aria-hidden="true">${dots}</span>`, attrs);
         };
-        if (X.range === 'week') return `<div class="chkh-strip">${m.dates.map(cell).join('')}</div>`;
+        if (m.range === 'week') return `<div class="chkh-strip">${m.dates.map(cell).join('')}</div>`;
+        if (m.range === 'year') { // doce meses; tocar uno lo abre
+            const months = [...new Set(m.dates.map((d) => d.slice(0, 7)))].map((ym) => {
+                const inside = m.dates.filter((d) => d.startsWith(ym)); const v = inside.reduce((a, d) => a + mins(d), 0); const n = inside.reduce((a, d) => a + shown(m, d).filter((b) => !b.absent).length, 0);
+                const later = ym > m.today.slice(0, 7);
+                return btn(`chkh-mo${m.today.startsWith(ym) ? ' today' : ''}`, 'chk-h-month', `<span>${esc(cap(fmt(`${ym}-01`, { month: 'long' })))}</span><b>${v ? esc(hm(v)) : '—'}</b><small>${later ? '' : esc(T('ch_mo_n', { n }))}</small>`, ` data-v="${ym}"${later ? ' disabled' : ''}`);
+            }).join('');
+            return `<div class="chkh-year">${months}</div><p class="chkh-sub">${esc(T('ch_year_hint'))}</p>`;
+        }
         const heads = [0, 1, 2, 3, 4, 5, 6].map((i) => `<span aria-hidden="true">${esc(cap(fmt(addDays('2024-01-01', i), { weekday: 'short' })).slice(0, 2))}</span>`).join('');
         const key = m.dates.some((d) => shown(m, d).some((b) => b.absent)) ? `<p class="chkh-abskey"><i aria-hidden="true"></i>${esc(T('ch_abs_key'))}</p>` : ''; // el borde rojo se explica solo si hay alguno
         return `<div class="chkh-month">${heads}${'<i></i>'.repeat(dowOf(m.p.from))}${m.dates.map(cell).join('')}</div>${key}`;
@@ -525,7 +582,7 @@ window.ChkHome = { make(H, O) {
         return `<section class="mi-card"><h3>${esc(T('ch_reqs_h'))}</h3><ul class="chkh-rqs">${li}</ul></section>`;
     }
     function logView() {
-        const m = ready(); if (!m) return loadingHtml();
+        const m = ready() || X.m; if (!m) return loadingHtml();
         const known = knownOf(m); const f = flt(m);
         const sel = pickDay(m); const list = shown(m, sel);
         const total = list.reduce((a, b) => a + b.worked, 0);
@@ -533,7 +590,8 @@ window.ChkHome = { make(H, O) {
         // se le olvidó checar ese día entero: no hay renglón donde poner «Corregir», así que va abajo
         const missing = (f === 'all' || f === 'personal') && canFix(m, sel) && !list.some((b) => b.type === 'personal') ? `<div class="chkh-acts">${btn('mi-btn ghost small', 'chk-h-fix', esc(T('ch_fix_missing')), ` data-v="${sel}"`)}</div>` : '';
         const body = `${list.length ? `${timeline(list)}<ul class="chkh-blocks">${list.map((b) => blockHtml(m, b)).join('')}</ul>` : `<p class="chk-muted">${esc(T('ch_day_none'))}</p>`}${missing}`;
-        return `<div class="chk chkh"><h2 class="mi-sr">${esc(T('ch_log_h'))}</h2>${periodBar()}${filterChips(m)}${calendar(m, sel, known)}<section class="mi-card chkh-day">${day}${body}</section>${requestsHtml(m, f)}</div>`;
+        const dayCard = m.range === 'year' ? '' : `<section class="mi-card chkh-day">${day}${body}</section>`;
+        return `<div class="chk chkh"><h2 class="mi-sr">${esc(T('ch_log_h'))}</h2>${periodBar()}${bodyOf(`${filterChips(m)}${calendar(m, sel, known)}${dayCard}${requestsHtml(m, f)}`)}</div>`;
     }
 
     // ------------------------------------------------------------ acciones
@@ -545,13 +603,19 @@ window.ChkHome = { make(H, O) {
         H.render();
     }
     const modal = (m) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal chk chkh-map" role="dialog" aria-modal="true"><h2>${esc(m.title)}</h2>${m.html}<button type="button" class="mi-btn block" data-act="modal-close">${esc(T('ch_close'))}</button></div></div>`;
+    const BACK = { week: 104, fortnight: 52, half: 48, month: 72, year: 5 }; // hasta dónde se puede ir hacia atrás
     async function click(act, el) {
         const v = el.dataset.v; const type = el.dataset.type; const ref = el.dataset.ref || '';
-        if (act === 'chk-h-range') { if (X.range !== v) { X.range = v; X.offset = 0; X.day = ''; H.render(); } return; }
-        if (act === 'chk-h-prev' || act === 'chk-h-next') { const next = X.offset + (act === 'chk-h-prev' ? -1 : 1); if (next <= 0 && next >= -24) { X.offset = next; X.day = ''; H.render(); } return; }
+        if (act === 'chk-h-range') { if (X.range !== v) { X.range = v; X.offset = 0; X.day = ''; X.anim = true; H.render(); } return; }
+        if (act === 'chk-h-shift') { X.shift = X.shift ? 0 : 1; try { localStorage.setItem('mi.chk.cat', String(X.shift)); } catch { /* sin guardar: vale para esta vez */ } X.offset = 0; X.day = ''; X.anim = true; H.render(); return; }
+        if (act === 'chk-h-month') {
+            const t = localToday();
+            Object.assign(X, { range: 'month', offset: (Number(v.slice(0, 4)) - Number(t.slice(0, 4))) * 12 + Number(v.slice(5, 7)) - Number(t.slice(5, 7)), day: '', anim: true }); H.render(); return;
+        }
+        if (act === 'chk-h-prev' || act === 'chk-h-next') { const next = X.offset + (act === 'chk-h-prev' ? -1 : 1); if (next <= 0 && next >= -BACK[X.range]) { X.offset = next; X.day = ''; X.anim = true; H.render(); } return; }
         if (act === 'chk-h-table') { X.table = !X.table; H.render(); return; }
         if (act === 'chk-h-day') { X.day = v; H.render(); return; }
-        if (act === 'chk-h-filter') { X.filter = v; H.render(); document.querySelector(`.chkh-flt [data-v="${v}"]`)?.focus({ preventScroll: true }); return; }
+        if (act === 'chk-h-filter') { X.filter = v; X.anim = true; H.render(); document.querySelector(`.chkh-flt [data-v="${v}"]`)?.focus({ preventScroll: true }); return; }
         if (act === 'chk-h-retry') { X.key = ''; X.m = null; H.render(); return; }
         if (act === 'chk-h-go') { await O.open(type, ref); return; }
         if (act === 'chk-h-hours') { await O.open('team', ref, { hours: true }); return; } // las horas de su gente se revisan desde «Análisis»
@@ -564,7 +628,7 @@ window.ChkHome = { make(H, O) {
         if (act === 'chk-h-map') await showMap(type, ref, v);
     }
     function afterRender() {
-        const p = period(); const key = `${p.from}|${p.to}|${modes().join(',')}`;
+        const key = keyNow();
         if (X.loading !== key && (X.key !== key || Date.now() - X.at > 30000)) load();
     }
     // al volver a entrar se piden de nuevo (una checada recién hecha debe verse)

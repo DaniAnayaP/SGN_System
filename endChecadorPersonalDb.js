@@ -646,6 +646,8 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
 
     // ------------------------------------------------------------------ lo que ve la pantalla
     const rangeRows =(pid, from, to) => punchRows(pid, weekStart(from), addDays(addDays(weekStart(to), 6), 1));
+    // el día de su primera checada: viendo un año, la jornada se cuenta desde ahí y no desde enero
+    const firstDay = (pid) => (db.prepare("SELECT MIN(local_date) AS d FROM chkp_punches WHERE person_id = ? AND voided_at = '' AND kind <> 'open'").get(Number(pid) || 0) || {}).d || '';
     function daysOf(pid, from, to, today, nowMs = Date.now(), opts = {}) {
         const out = analyze({ rows: rangeRows(pid, from, to), jornada: jornadaOf(pid).minutes, from, to, today, nowMs });
         out.jornada = jornadaOf(pid);
@@ -765,7 +767,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
     return {
         SWITCH_KEY, REMIND_SWITCH_KEY, SERVICE, LIMITS, UNDO_MS, MAX_RANGE_DAYS, MAX_PLACES, GPS_TOL_M, FORGOT_AFTER_H, PREF_OPTIONS, PREF_DEFAULTS, ENTRY_GRACE_MIN, FIX_REASONS, FIX_NOTE_MAX, FIX_MAX_PER_DAY, crypto: fc, isEnabled, setEnabled, remindersOn, setRemindersOn, cryptoReady, cryptoState, boot, status, aggregate,
         prefsOf, readPrefs, savePrefs, fixCandidates, fixPunch, removeFix, correctionsOf, remindersDue, claimNotice, noticesPrune,
-        consentOf, setConsent, jornadaOf, readJornada, saveJornada, kindsOf, saveKind, placesOf, readPlace, createPlace, updatePlace, deletePlace, punch, undo, stateOf, daysOf, whereFor,
+        consentOf, setConsent, jornadaOf, readJornada, saveJornada, kindsOf, saveKind, placesOf, readPlace, createPlace, updatePlace, deletePlace, punch, undo, stateOf, daysOf, firstDay, whereFor,
         dataCounts, exportAll, eraseAll, forgetPerson, punchRows, punchView,
     };
 };

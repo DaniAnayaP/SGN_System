@@ -5,7 +5,7 @@
 //   · La del CLIENTE (POST /api/public/visita) no tiene sesión: recibe el token del enlace en el cuerpo (en el enlace va después del «#», que no viaja al servidor ni queda en registros) y contesta SOLO esa visita.
 //
 //   GET    /api/public/mi/chkw/state?tz=            → hoy: la visita abierta, las de hoy, sus clientes
-//   GET    /api/public/mi/chkw/visits?from=&to=     → historial y tiempo por cliente (hasta 92 días)
+//   GET    /api/public/mi/chkw/visits?from=&to=     → historial y tiempo por cliente (hasta un año)
 //   POST   /api/public/mi/chkw/arrive | pause | resume | leave   { actionId, at, tz, … }
 //   POST   /api/public/mi/chkw/visits/:id/share { on }           → prende o apaga el enlace de esa visita
 //   DELETE /api/public/mi/chkw/visits/:id · DELETE /api/public/mi/chkw/clients/:id · PUT /api/public/mi/chkw/name { name } · PUT /api/public/mi/chkw/site { on }
@@ -28,6 +28,9 @@ const MESSAGES = {
 };
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+// lo PROPIO se puede consultar hasta un año de una vez (Análisis › Año); lo demás sigue con su tope de siempre
+const VIEW_DAYS = 366;
+
 module.exports = function registerEndChecadorJobsRoutes(app, deps) {
     const { rateLimit, jobs, personal, access, withPerson, secure, pageLimiter } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
@@ -49,7 +52,7 @@ module.exports = function registerEndChecadorJobsRoutes(app, deps) {
     app.get('/api/public/mi/chkw/visits', ...read, (req, res) => {
         const from = String(req.query.from || ''); const to = String(req.query.to || '');
         const a = Date.parse(`${from}T00:00:00Z`); const b = Date.parse(`${to}T00:00:00Z`);
-        if (!DATE_RE.test(from) || !DATE_RE.test(to) || !Number.isFinite(a) || !Number.isFinite(b) || b < a || b - a > 92 * 86400000) return bad(req, res, 'BAD_INPUT');
+        if (!DATE_RE.test(from) || !DATE_RE.test(to) || !Number.isFinite(a) || !Number.isFinite(b) || b < a || b - a > VIEW_DAYS * 86400000) return bad(req, res, 'BAD_INPUT');
         return reply(req, res, jobs.history(personId(req), from, to));
     });
     ['arrive', 'pause', 'resume', 'leave'].forEach((what) => app.post(`/api/public/mi/chkw/${what}`, ...write, (req, res) => reply(req, res, jobs[what](personId(req), req.body))));

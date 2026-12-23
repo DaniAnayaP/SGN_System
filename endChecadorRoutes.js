@@ -191,9 +191,9 @@ module.exports = function registerChecadorRoutes(app, deps) {
     // Las personas que quien mira puede ver (con su recorte por sitio) y todas las del negocio
     const seeableOf = (u) => new Map(training.pickablePeople(u.clientId, u.isTest, u.id).map((p) => [p.userId, p]));
     const workerOf = (u) => training.workers(u.clientId, u.isTest).find((w) => w.userId === u.id) || null;
-    function rangeOf(q, today, back) {
+    function rangeOf(q, today, back, max = D.MAX_RANGE_DAYS) {
         const from = q && q.from ? String(q.from) : D.addDays(today, -back); const to = q && q.to ? String(q.to) : today;
-        if (!D.isDate(from) || !D.isDate(to) || from > to || D.daysBetween(from, to) >= D.MAX_RANGE_DAYS) return null;
+        if (!D.isDate(from) || !D.isDate(to) || from > to || D.daysBetween(from, to) >= max) return null;
         return { from, to };
     }
 
@@ -236,7 +236,7 @@ module.exports = function registerChecadorRoutes(app, deps) {
     }
     function mineDays(u, q, en) {
         const g = mineGate(u, null, en); if (g.error) return g.error;
-        const tz = tzOf(q); const today = todayFor(tz); const r = rangeOf(q, today, 6);
+        const tz = tzOf(q); const today = todayFor(tz); const r = rangeOf(q, today, 6, 367); // lo propio: hasta un año (Análisis › Año)
         if (!r) return err('CHK_RANGE', 400, en);
         const s = chk.summarize(u.id, u.clientId, u.isTest, r.from, r.to, today);
         return ok({ today, from: r.from, to: r.to, days: chk.punchesByDay(u.id, u.clientId, u.isTest, s.days, r.from, r.to), total: s.total, shift: s.shift, rules: rulesBrief(u), balance: chk.balanceOf(u.id, u.clientId, u.isTest, today) });

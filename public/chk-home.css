@@ -3,6 +3,7 @@
 .chkh, .mi-modal.chkh { --t-personal: #257de0; --t-team: #f47230; --t-biz: #00b894; --t-jobs: #f2a600; --t-line: var(--mi-line, #e1e5ea); --t-soft: var(--mi-soft, #eef1f4); }
 :root[data-theme="dark"] .chkh, :root[data-theme="dark"] .mi-modal.chkh { --t-personal: #338ced; --t-team: #e76624; --t-biz: #00a888; --t-jobs: #d28e05; }
 .chkh { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
+.chk.chkh { width: 100%; box-sizing: border-box; } /* mismo ancho en todos los periodos (la vista del año no la encoge) */
 .chkh .mi-card { margin: 0; display: flex; flex-direction: column; gap: .55rem; }
 .chkh h3, .chkh h4 { margin: 0; }
 .chkh h4 { font-size: .85rem; color: var(--mi-muted); font-weight: 700; margin-top: .25rem; }
@@ -11,12 +12,30 @@
 .chkh-dot { display: inline-block; width: .65rem; height: .65rem; border-radius: 3px; flex: 0 0 auto; }
 
 /* periodo */
-.chkh-per { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
-.chkh-seg { display: inline-flex; background: var(--t-soft); border-radius: 999px; padding: .2rem; }
-.chkh-seg button { border: 0; background: none; font: inherit; font-weight: 700; color: var(--mi-muted); border-radius: 999px; min-height: 2.5rem; padding: 0 1rem; cursor: pointer; }
+.chkh-per { display: flex; flex-direction: column; gap: .5rem; }
+.chkh-seg { display: flex; background: var(--t-soft); border-radius: 999px; padding: .2rem; }
+.chkh-seg button { flex: 1 1 auto; min-width: 0; white-space: nowrap; border: 0; background: none; font: inherit; font-size: .82rem; font-weight: 700; color: var(--mi-muted); border-radius: 999px; min-height: 2.5rem; padding: 0 .3rem; cursor: pointer; transition: background-color .2s, color .2s; }
+@media (max-width: 22.5rem) { .chkh-seg button { font-size: .72rem; padding: 0 .15rem; } }
 .chkh-seg button[aria-pressed="true"] { background: var(--mi-card, #fff); color: var(--mi-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
-.chkh-nav { display: inline-flex; align-items: center; gap: .3rem; margin-left: auto; }
-.chkh-nav b { font-size: .88rem; text-align: center; min-width: 7rem; }
+.chkh-nav { display: flex; align-items: center; justify-content: center; gap: .6rem; }
+.chkh-nav b { display: grid; font-size: .88rem; text-align: center; min-width: 10rem; line-height: 1.3; }
+.chkh-nav b span { color: var(--mi-primary-text, var(--mi-primary)); font-size: .82rem; font-weight: 800; }
+:root[data-theme="dark"] .chkh-nav b span { color: color-mix(in srgb, var(--mi-primary) 45%, var(--mi-text)); }
+.chkh-catbtn { align-self: center; border: 0; background: none; font: inherit; font-size: .78rem; color: var(--mi-muted); text-decoration: underline; text-underline-offset: 3px; min-height: 2.2rem; cursor: pointer; }
+/* cambiar de periodo sin golpe: lo anterior se atenúa solo si tarda, y lo nuevo entra suave */
+.chkh-body { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
+.chkh-wait { pointer-events: none; animation: chkh-dim .25s ease .15s forwards; }
+.chkh-in { animation: chkh-in .34s ease both; }
+.chkh-in .chkh-svg rect { transform-box: view-box; transform-origin: 0 138px; animation: chkh-grow .45s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes chkh-dim { to { opacity: .45; } }
+@keyframes chkh-in { from { opacity: .15; transform: translateY(.35rem); } }
+@keyframes chkh-grow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .chkh-wait, .chkh-in, .chkh-in .chkh-svg rect { animation: none; } }
+.chkh-year { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; }
+.chkh-mo { display: grid; justify-items: center; gap: .1rem; min-width: 0; border-radius: 12px; border: 1px solid var(--t-line); background: var(--mi-card, #fff); color: var(--mi-text); font: inherit; padding: .5rem .2rem; cursor: pointer; }
+.chkh-mo span { font-size: .76rem; color: var(--mi-muted); font-weight: 700; } .chkh-mo b { font-size: .86rem; } .chkh-mo small { font-size: .68rem; color: var(--mi-muted); min-height: 1em; }
+.chkh-mo.today { border-color: var(--mi-primary); box-shadow: inset 0 0 0 1px var(--mi-primary); }
+.chkh-mo[disabled] { opacity: .4; cursor: default; }
 .chkh-nav button { width: 2.5rem; height: 2.5rem; border-radius: 999px; border: 1px solid var(--t-line); background: var(--mi-card, #fff); color: var(--mi-text); font-size: 1.2rem; line-height: 1; cursor: pointer; }
 .chkh-nav button[disabled] { opacity: .35; cursor: default; }
 

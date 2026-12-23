@@ -47,6 +47,9 @@ const MESSAGES = {
     },
 };
 
+// lo PROPIO se puede consultar hasta un año de una vez (Análisis › Año); lo demás sigue con su tope de siempre
+const VIEW_DAYS = 366;
+
 module.exports = function registerEndChecadorTeamRoutes(app, deps) {
     const { rateLimit, endPersons: persons, endChecadorTeam: store, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
@@ -73,11 +76,11 @@ module.exports = function registerEndChecadorTeamRoutes(app, deps) {
     const owner = [...read, readLimiter, ownerGate];
     const ownerWrite = [...read, editLimiter, ownerGate];
     const dateOk = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
-    const rangeOf = (req) => {
+    const rangeOf = (req, max = store.MAX_RANGE_DAYS) => {
         const from = q(req, 'from'); const to = q(req, 'to');
         if (!dateOk(from) || !dateOk(to)) return null;
         const span = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
-        return span < 0 || span > store.MAX_RANGE_DAYS ? { error: 'CHKT_RANGE' } : { from, to };
+        return span < 0 || span > max ? { error: 'CHKT_RANGE' } : { from, to };
     };
 
     // INTEGRANTE: la fila ACTIVA de esa persona en ese grupo (o 404 igual que si no existe) y, para checar, que el dueño tenga el servicio
@@ -173,7 +176,7 @@ module.exports = function registerEndChecadorTeamRoutes(app, deps) {
         return span < 0 || span > store.MAX_RANGE_DAYS ? { error: 'CHKT_RANGE' } : { prev: { from: pf, to: pt } };
     };
     app.get('/api/public/mi/chkt/groups/:gid(\\d+)/summary', ...owner, (req, res) => {
-        const r = rangeOf(req); if (!r) return bad(req, res, 'BAD_INPUT'); if (r.error) return bad(req, res, r.error);
+        const r = rangeOf(req, VIEW_DAYS); if (!r) return bad(req, res, 'BAD_INPUT'); if (r.error) return bad(req, res, r.error);
         const p = prevOf(req); if (!p) return bad(req, res, 'BAD_INPUT'); if (p.error) return bad(req, res, p.error);
         return reply(req, res, store.summary(personId(req), idOf(req.params.gid), r.from, r.to, q(req, 'tz'), p.prev));
     });
@@ -214,9 +217,12 @@ module.exports = function registerEndChecadorTeamRoutes(app, deps) {
     app.get('/api/public/mi/chkt/g/:gid(\\d+)/state', ...read, readLimiter, (req, res) => { const m = memberCtx(req, res); if (!m) return undefined; noStore(res); const st = store.stateOf(m, { tz: q(req, 'tz') }); const g = store.groupRow(m.group_id); return res.json({ ...st, paused: !hasService(g.owner_person_id) }); });
     app.get('/api/public/mi/chkt/g/:gid(\\d+)/days', ...read, readLimiter, (req, res) => {
         const m = memberCtx(req, res); if (!m) return undefined;
-        const r = rangeOf(req); if (!r) return bad(req, res, 'BAD_INPUT'); if (r.error) return bad(req, res, r.error);
+        const r = rangeOf(req, VIEW_DAYS); if (!r) return bad(req, res, 'BAD_INPUT'); if (r.error) return bad(req, res, r.error);
         const tz = Number(q(req, 'tz')); const tzv = Number.isInteger(tz) && tz >= -840 && tz <= 840 ? tz : -360;
-        noStore(res); return res.json(store.daysOf(m, r.from, r.to, new Date(Date.now() + tzv * 60000).toISOString().slice(0, 10), Date.now(), { punches: true }));
+        // viendo un año, la jornada del grupo se cuenta desde que se unió y no desde enero
+        const joined = String(m.joined_at || '').slice(0, 10); const long = (Date.parse(`${r.to}T00:00:00Z`) - Date.parse(`${r.from}T00:00:00Z`)) / 86400000 > store.MAX_RANGE_DAYS;
+        const start = long && joined > r.from ? (joined <= r.to ? joined : r.to) : r.from;
+        noStore(res); return res.json(store.daysOf(m, start, r.to, new Date(Date.now() + tzv * 60000).toISOString().slice(0, 10), Date.now(), { punches: true }));
     });
     app.get('/api/public/mi/chkt/g/:gid(\\d+)/where', ...read, readLimiter, (req, res) => {
         const m = memberCtx(req, res); if (!m) return undefined;

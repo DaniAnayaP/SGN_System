@@ -48,6 +48,9 @@ const MESSAGES = {
     },
 };
 
+// lo PROPIO se puede consultar hasta un año de una vez (Análisis › Año); lo demás sigue con su tope de siempre
+const VIEW_DAYS = 366;
+
 module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
     const { rateLimit, endPersons: persons, endChecadorPersonal: store, jobs, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
@@ -82,11 +85,13 @@ module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
         const from = q(req, 'from'); const to = q(req, 'to');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || Number.isNaN(Date.parse(`${from}T00:00:00Z`)) || Number.isNaN(Date.parse(`${to}T00:00:00Z`))) return bad(req, res, 'BAD_INPUT');
         const span = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
-        if (span < 0 || span > store.MAX_RANGE_DAYS) return bad(req, res, 'BAD_INPUT');
+        if (span < 0 || span > VIEW_DAYS) return bad(req, res, 'BAD_INPUT'); // hasta un año: solo es consultar lo propio
         const tz = Number(q(req, 'tz')); const tzv = Number.isInteger(tz) && tz >= -840 && tz <= 840 ? tz : -360;
         const today = new Date(Date.now() + tzv * 60000).toISOString().slice(0, 10);
         noStore(res);
-        return res.json(store.daysOf(personId(req), from, to, today, Date.now(), { punches: true }));
+        let start = from;
+        if (span > store.MAX_RANGE_DAYS) { const first = store.firstDay(personId(req)); start = !first || first > to ? to : first > from ? first : from; }
+        return res.json(store.daysOf(personId(req), start, to, today, Date.now(), { punches: true }));
     });
     app.get('/api/public/mi/chkp/where', ...mid, (req, res) => {
         const date = q(req, 'date');
