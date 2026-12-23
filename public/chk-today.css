@@ -53,7 +53,7 @@
 .ctd-tl li > div { white-space: nowrap; }
 .ctd-tl .ctd-why { display: inline-block; margin: 0 0 0 0.5rem; vertical-align: middle; } /* «Faltaron…» va en el mismo renglón */
 .ctd-tl .ctd-why-note { display: block; margin: 0.2rem 0 0; white-space: normal; max-width: 17rem; } /* si escribió un motivo (puede ser largo), ese sí va abajo */
-.ctd-sbar { position: relative; height: 1.4rem; touch-action: none; cursor: pointer; }
+.ctd-sbar { position: relative; overflow: hidden; height: 1.4rem; touch-action: none; cursor: pointer; }
 .ctd-sbar[hidden] { display: none; }
 .ctd-sbar::before { content: ""; position: absolute; left: 0; right: 0; top: 0.55rem; height: 0.35rem; border-radius: 99px; background: var(--k-line); }
 .ctd-sbar i { position: absolute; top: 0.45rem; height: 0.55rem; min-width: 2rem; border-radius: 99px; background: color-mix(in srgb, var(--k-primary) 65%, var(--k-card)); }

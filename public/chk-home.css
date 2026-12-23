@@ -224,7 +224,7 @@
 .chkh-scroll:focus-visible { outline: 2px solid var(--mi-primary); outline-offset: 2px; border-radius: .4rem; }
 .chkh-svg .now { fill: var(--mi-primary); opacity: .09; }
 .chkh-in .chkh-svg rect.now { animation: none; }
-.chkh-sbar { position: relative; height: 1.4rem; margin: -.45rem 0 0 26px; touch-action: none; cursor: pointer; }
+.chkh-sbar { position: relative; overflow: hidden; height: 1.4rem; margin: -.45rem 0 0 26px; touch-action: none; cursor: pointer; }
 .chkh-sbar[hidden] { display: none; }
 .chkh-sbar::before { content: ""; position: absolute; left: 0; right: 0; top: .55rem; height: .35rem; border-radius: 99px; background: var(--t-line); }
 .chkh-sbar i { position: absolute; top: .45rem; height: .55rem; min-width: 2rem; border-radius: 99px; background: color-mix(in srgb, var(--mi-primary) 65%, var(--mi-card)); }

@@ -426,7 +426,9 @@ window.ChkHome = { make(H, O) {
                 const all = sc.scrollWidth; const see = sc.clientWidth;
                 bar.hidden = all <= see + 1;
                 if (bar.hidden) return;
-                th.style.width = `${(see / all) * 100}%`; th.style.left = `${(sc.scrollLeft / all) * 100}%`;
+                th.style.width = `${(see / all) * 100}%`;
+                // al jalar más allá del final el iPhone da posiciones fuera de rango: la barrita no se sale de su carril (si se sale, ensancha la página y toda la pantalla se mueve de lado)
+                th.style.left = `${Math.max(0, Math.min(1, sc.scrollLeft / (all - see))) * Math.max(0, bar.clientWidth - th.offsetWidth)}px`;
             };
             sc.scrollLeft = key in X.sx ? X.sx[key] : Math.max(0, Math.round((Number(box.dataset.at) - sc.clientWidth * 0.75) / 30) * 30); // abre con la primera columna completa
             move();

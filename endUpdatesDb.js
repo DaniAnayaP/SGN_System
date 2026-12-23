@@ -1247,6 +1247,18 @@ const SEEDS = [
             en: ["You know who sees where you clocked.", "The other members do not see it."],
         },
     },
+    {
+        key: 'checar-renglon-por-marca-2026-12-23', authorizedAt: '2026-12-23T22:46:00Z', liveAt: '2026-12-23T22:46:00Z', scopes: ['app2'],
+        title: { es: "Checar: descanso y comida en dos renglones, con cuánto duró", en: "Clock: break and meal on two lines, with how long they lasted" },
+        what: {
+            es: "En «Checar», cada descanso y cada comida se ven ahora en dos renglones: cuando empieza y cuando termina. El renglón que cierra dice cuánto duró, y la salida dice cuánto trabajaste en ese turno, sin pausas. También se arregló que, al jalar la lista o una gráfica de lado, se movía toda la pantalla.",
+            en: "On “Clock”, every break and meal now takes two lines: when it starts and when it ends. The closing line says how long it lasted, and clocking out says how long you worked in that shift, without pauses. We also fixed the whole screen moving sideways when you dragged the list or a chart.",
+        },
+        benefits: {
+            es: ["Ves a qué hora empezó y a qué hora terminó cada cosa.", "La duración sale donde algo se cierra.", "La pantalla ya no se mueve de lado al deslizar."],
+            en: ["You see when each thing started and when it ended.", "The duration shows where something closes.", "The screen no longer moves sideways when you swipe."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

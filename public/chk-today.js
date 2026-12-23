@@ -31,7 +31,7 @@ const TEXTS = {
         tdDoneLine: 'Hoy trabajaste {t}.', tdDoneExtra: 'Hoy: {t} de tiempo extra.', tdAnother: 'Empezar otro turno',
         tdSetup: 'Termina de configurar · 1 paso', tdSetupBtn: 'Pon tu jornada',
         tdTeamDay: 'Hoy en el grupo: entrada {h} · jornada de {t}', tdTeamIdle: 'Hoy es {d}.', tdTeamIdleWorked: 'Hoy llevas {t}.', tdLate: '{t} tarde',
-        tdTlAria: 'Tu día', tdTlIn: 'Entrada', tdYesterday: 'ayer', tdSinceY: 'desde ayer, {t}', tdStDonePrev: 'Turno terminado', tdRingShift: 'en este turno', tdRingOfShift: 'de {t} del turno', tdDoneLineShift: 'En este turno trabajaste {t}.', tdShiftWorked: 'En este turno', tdTlBreak: 'Descanso', tdTlBack: 'Regreso', tdTlOut: 'Salida', tdTlNow: 'Ahora · {h}', tdTlNowSub: 'llevas {t}', tdTlExit: 'Salida (calculada)', tdTlBreakOn: 'Descanso · llevas {t}', tdTlFrom: 'Desde {h}',
+        tdTlAria: 'Tu día', tdTlIn: 'Entrada', tdYesterday: 'ayer', tdSinceY: 'desde ayer, {t}', tdStDonePrev: 'Turno terminado', tdRingShift: 'en este turno', tdRingOfShift: 'de {t} del turno', tdDoneLineShift: 'En este turno trabajaste {t}.', tdShiftWorked: 'En este turno', tdTlBreak: 'Descanso', tdTlBack: 'Regreso', tdTlDur: 'duró {t}', tdTlWorked: 'trabajaste {t}', tdTlOut: 'Salida', tdTlNow: 'Ahora · {h}', tdTlNowSub: 'llevas {t}', tdTlExit: 'Salida (calculada)', tdTlBreakOn: 'Descanso · llevas {t}', tdTlFrom: 'Desde {h}',
         tdDayH: 'Tu día en 24 horas', tdDayGoal: 'Tu horario: {a} – {b}', tdDayWork: 'Trabajando', tdDayPause: 'Pausa', tdDayWin: 'Horario', tdDayNow: 'Ahora',
         tdDayEmpty: 'Aún no tienes registros hoy.', tdDayOnTime: 'Entraste a tiempo.', tdDayLate: 'Entraste {t} después de tu hora.', tdDayEarly: 'Entraste {t} antes de tu hora.', tdDayIn: 'Trabajado en tu horario: {t}', tdDayOut: 'Fuera: {t}',
         tdDayMeal: 'Comida', tdDayMealWin: 'Puedes comer', tdMealAt: 'Tu comida: {a} – {b}.', tdMealCan: 'Comida: puedes salir de {a} a {b} ({t}).', tdMealNowFixed: 'En comida: regresa a las {h}.', tdMealNowRange: 'En comida: llevas {t} de {l}.', tdMealOver: 'Llevas {t} de comida: {o} más de lo tuyo.', tdMealTook: 'Comida: {t} de {l}.', tdMealTookOver: 'Comida: {t} de {l}; te pasaste {o}.', tdMealOutside: 'Saliste a comer fuera de tu hora.', tdMealPast: 'Ya pasó tu hora de comida.', tdMarkHalf: 'Marca los días de esta quincena', tdMarkMonth: 'Marca los días de este mes', tdMarkBtn: 'Marcarlos', tdIdleUnmarked: 'Hoy llevas {t}.',
@@ -59,7 +59,7 @@ const TEXTS = {
         tdDoneLine: 'Today you worked {t}.', tdDoneExtra: 'Today: {t} of overtime.', tdAnother: 'Start another shift',
         tdSetup: 'Finish setting up · 1 step', tdSetupBtn: 'Set your schedule',
         tdTeamDay: 'Today in the group: starts {h} · {t} day', tdTeamIdle: 'Today is {d}.', tdTeamIdleWorked: 'Today you have {t}.', tdLate: '{t} late',
-        tdTlAria: 'Your day', tdTlIn: 'Clock in', tdYesterday: 'yesterday', tdSinceY: 'since yesterday, {t}', tdStDonePrev: 'Shift finished', tdRingShift: 'in this shift', tdRingOfShift: 'of {t} this shift', tdDoneLineShift: 'You worked {t} in this shift.', tdShiftWorked: 'In this shift', tdTlBreak: 'Break', tdTlBack: 'Back', tdTlOut: 'Clock out', tdTlNow: 'Now · {h}', tdTlNowSub: '{t} so far', tdTlExit: 'Clock out (estimated)', tdTlBreakOn: 'Break · {t} so far', tdTlFrom: 'Since {h}',
+        tdTlAria: 'Your day', tdTlIn: 'Clock in', tdYesterday: 'yesterday', tdSinceY: 'since yesterday, {t}', tdStDonePrev: 'Shift finished', tdRingShift: 'in this shift', tdRingOfShift: 'of {t} this shift', tdDoneLineShift: 'You worked {t} in this shift.', tdShiftWorked: 'In this shift', tdTlBreak: 'Break', tdTlBack: 'Back', tdTlDur: 'lasted {t}', tdTlWorked: 'you worked {t}', tdTlOut: 'Clock out', tdTlNow: 'Now · {h}', tdTlNowSub: '{t} so far', tdTlExit: 'Clock out (estimated)', tdTlBreakOn: 'Break · {t} so far', tdTlFrom: 'Since {h}',
         tdDayH: 'Your day in 24 hours', tdDayGoal: 'Your hours: {a} – {b}', tdDayWork: 'Working', tdDayPause: 'Pause', tdDayWin: 'Hours', tdDayNow: 'Now',
         tdDayEmpty: 'No punches yet today.', tdDayOnTime: 'You clocked in on time.', tdDayLate: 'You clocked in {t} after your start time.', tdDayEarly: 'You clocked in {t} before your start time.', tdDayIn: 'Worked within your hours: {t}', tdDayOut: 'Outside: {t}',
         tdDayMeal: 'Meal', tdDayMealWin: 'You can eat', tdMealAt: 'Your meal: {a} – {b}.', tdMealCan: 'Meal: you can leave between {a} and {b} ({t}).', tdMealNowFixed: 'At your meal: be back at {h}.', tdMealNowRange: 'At your meal: {t} of {l}.', tdMealOver: 'You have been {t} at your meal: {o} over yours.', tdMealTook: 'Meal: {t} of {l}.', tdMealTookOver: 'Meal: {t} of {l}; {o} over.', tdMealOutside: 'You left for your meal outside your time.', tdMealPast: 'Your meal time has passed.', tdMarkHalf: 'Mark the days of this half month', tdMarkMonth: 'Mark the days of this month', tdMarkBtn: 'Mark them', tdIdleUnmarked: 'Today you have {t}.',
@@ -92,18 +92,28 @@ function sessionWorkedMin(punches, now) {
     if (running && Number.isFinite(t0)) ms += now - t0;
     return Math.max(0, Math.floor(ms / MIN));
 }
-// Las horas de la línea de tiempo: de cada descanso se junta salida y regreso en UN renglón
+// Las horas de la línea de tiempo: un renglón por marca, y el que CIERRA algo dice cuánto duró (Daniel, 2026-12-23: «que estén separados, y que cuando algo cierre es donde pone cuánto duró»):
+// «Regreso» → lo que duró el descanso o la comida; «Salida» → lo trabajado desde su entrada, sin pausas
 function timelineOf(punches, m) {
     const items = [];
+    let pause = NaN; let from = NaN; let worked = 0; let inside = false; // inside = hay una entrada abierta
     for (let i = 0; i < punches.length; i += 1) {
-        const p = punches[i];
+        const p = punches[i]; const at = Date.parse(p.at);
+        if (p.kind === 'in') { inside = true; from = at; worked = 0; pause = NaN; }
+        else if (p.kind === 'break_start') { pause = at; if (from <= at) worked += at - from; from = NaN; }
+        else if (p.kind === 'break_end') from = at;
         if (p.kind === 'in') items.push({ k: 'in', pid: p.id, min: p.localMin, inside: p.inside, geoState: p.geoState, ...(p.localDate && m.today && p.localDate < m.today ? { prev: true } : {}) });
         else if (p.kind === 'break_start') {
             const n = punches[i + 1];
             const meal = p.meal ? { meal: true } : {};
-            if (n && n.kind === 'break_end') { items.push({ k: 'break', pid: p.id, pid2: n.id, from: p.localMin, to: n.localMin, min: Math.max(0, Math.round((Date.parse(n.at) - Date.parse(p.at)) / MIN)), ...meal }); i += 1; } else items.push({ k: 'break', pid: p.id, from: p.localMin, to: null, min: Math.max(0, Math.floor((m.now - Date.parse(p.at)) / MIN)), ongoing: true, ...meal });
-        } else if (p.kind === 'break_end') items.push({ k: 'back', pid: p.id, min: p.localMin, ...(p.meal ? { meal: true } : {}) });
-        else if (p.kind === 'out') items.push({ k: 'out', pid: p.id, min: p.localMin, inside: p.inside, geoState: p.geoState, ...(p.earlyMin > 0 ? { earlyMin: p.earlyMin, note: p.note || '', auth: p.auth || '', covered: !!p.covered } : {}) });
+            if (n && n.kind === 'break_end') items.push({ k: 'break', pid: p.id, from: p.localMin, ...meal }); else items.push({ k: 'break', pid: p.id, from: p.localMin, min: Math.max(0, Math.floor((m.now - at) / MIN)), ongoing: true, ...meal });
+        }
+        if (p.kind === 'break_end') { items.push({ k: 'back', pid: p.id, min: p.localMin, ...(Number.isFinite(pause) ? { dur: Math.max(0, Math.round((at - pause) / MIN)) } : {}), ...(p.meal ? { meal: true } : {}) }); pause = NaN; }
+        else if (p.kind === 'out') {
+            if (inside && from <= at) worked += at - from;
+            items.push({ k: 'out', pid: p.id, min: p.localMin, inside: p.inside, geoState: p.geoState, ...(inside ? { worked: Math.max(0, Math.floor(worked / MIN)) } : {}), ...(p.earlyMin > 0 ? { earlyMin: p.earlyMin, note: p.note || '', auth: p.auth || '', covered: !!p.covered } : {}) });
+            inside = false; from = NaN; worked = 0; pause = NaN;
+        }
     }
     if (m.phase === 'working') { items.push({ k: 'now', at: m.now, worked: m.workedMin }); if (m.exitAt) items.push({ k: 'exit', at: m.exitAt }); }
     return items;
@@ -329,11 +339,11 @@ function make(opts = {}) {
         const late = (it) => (TEAM && it === firstIn && m.lateMin > 0 ? ` <span class="ctd-chip ctd-chip-wn">${esc(c.T('tdLate', { t: c.minText(m.lateMin) }))}</span>` : '');
         const li = m.timeline.map((it) => {
             if (it.k === 'in') return `<li><span class="ctd-dt"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T('tdTlIn'))}${it.prev ? ` <span class="ctd-tm">· ${esc(c.T('tdYesterday'))}</span>` : ''} ${late(it)}${tag(it)}</div></li>`;
-            if (it.k === 'out') return `<li><span class="ctd-dt"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T('tdTlOut'))} ${tag(it)}${whyHtml(c, it)}</div></li>`;
-            if (it.k === 'back') return `<li><span class="ctd-dt ctd-dt-br"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T(it.meal ? 'tdTlMealBack' : 'tdTlBack'))}${spot(it.pid)}</div></li>`;
+            if (it.k === 'out') return `<li><span class="ctd-dt"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T('tdTlOut'))}${it.worked === undefined ? '' : ` <span class="ctd-tm">· ${esc(c.T('tdTlWorked', { t: c.minText(it.worked) }))}</span>`} ${tag(it)}${whyHtml(c, it)}</div></li>`;
+            if (it.k === 'back') return `<li><span class="ctd-dt ctd-dt-br"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T(it.meal ? 'tdTlMealBack' : 'tdTlBack'))}${it.dur === undefined ? '' : ` <span class="ctd-tm">· ${esc(c.T('tdTlDur', { t: c.minText(it.dur) }))}</span>`}${spot(it.pid)}</div></li>`;
             if (it.k === 'break') {
                 if (it.ongoing) return `<li><span class="ctd-dt ctd-dt-br ctd-dt-now"></span><div><b>${esc(fromText(c, c.clock(it.from)))}</b> <span class="ctd-tm">${esc(c.T(it.meal ? 'tdTlMealOn' : 'tdTlBreakOn', { t: c.minText(it.min) }))}</span>${spot(it.pid)}</div></li>`;
-                return `<li><span class="ctd-dt ctd-dt-br"></span><div><b>${esc(`${c.clock(it.from)} – ${c.clock(it.to)}`)}</b> ${esc(c.T(it.meal ? 'tdTlMeal' : 'tdTlBreak'))} <span class="ctd-tm">· ${esc(c.minText(it.min))}</span>${spot(it.pid)}${it.pid2 && at && at.key(it.pid2) !== at.key(it.pid) ? spot(it.pid2) : ''}</div></li>`;
+                return `<li><span class="ctd-dt ctd-dt-br"></span><div><b>${esc(c.clock(it.from))}</b> ${esc(c.T(it.meal ? 'tdTlMeal' : 'tdTlBreak'))}${spot(it.pid)}</div></li>`;
             }
             if (it.k === 'now') return `<li><span class="ctd-dt ctd-dt-now"></span><div><b>${esc(c.T('tdTlNow', { h: clock12(c, it.at) }))}</b> <span class="ctd-tm">${esc(c.T('tdTlNowSub', { t: c.minText(it.worked) }))}</span></div></li>`;
             return `<li class="ctd-fut"><span class="ctd-dt ctd-dt-fut"></span><div><b>${esc(clock12(c, it.at))}</b> ${esc(c.T('tdTlExit'))}</div></li>`;
@@ -350,7 +360,9 @@ function make(opts = {}) {
             const all = sc.scrollWidth; const see = sc.clientWidth;
             bar.hidden = all <= see + 1;
             if (bar.hidden) return;
-            th.style.width = `${(see / all) * 100}%`; th.style.left = `${(sc.scrollLeft / all) * 100}%`;
+            th.style.width = `${(see / all) * 100}%`;
+            // al jalar más allá del final el iPhone da posiciones fuera de rango: la barrita no se sale de su carril (si se sale, ensancha la página y toda la pantalla se mueve de lado)
+            th.style.left = `${Math.max(0, Math.min(1, sc.scrollLeft / (all - see))) * Math.max(0, bar.clientWidth - th.offsetWidth)}px`;
         };
         sc.scrollLeft = X.tlx || 0; move();
         sc.addEventListener('scroll', () => { X.tlx = sc.scrollLeft; move(); }, { passive: true });
