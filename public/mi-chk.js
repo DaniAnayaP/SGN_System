@@ -46,8 +46,6 @@ const TXT = {
         m_chk_link: 'Cambia de negocio (si tienes ligado más de uno).', m_chk_link_e: 'Trabajas en dos negocios: eliges con cuál checar.',
         m_chk_mode: 'Cambia entre tu Checador personal, el de tu equipo (grupos), el de tus empleos y «Mis trabajos» (tus clientes). Abajo de cada nombre ves cómo va.', m_chk_mode_e: 'Tocas «Trabajos» para marcar que llegaste con un cliente.',
         m_chk_p_tojor: 'Te lleva a «Mi jornada» para poner cuántas horas trabajas cada día.', m_chk_p_tojor_e: 'Aún no pones tu jornada: tocas aquí y la pones.',
-        m_chk_p_fill: 'Llena los siete días de un golpe con las horas y los días que elijas. Todavía no guarda: revisa y toca «Guardar».', m_chk_p_fill_e: '8 horas de lunes a viernes: tocas «Aplicar».',
-        m_chk_p_jorsave: 'Guarda todo de una vez: cuántas horas trabajas cada día (lo que pases cuenta como tiempo extra) y los avisos que prendas.', m_chk_p_jorsave_e: 'Pones 8 h de lunes a viernes, prendes un aviso y tocas «Guardar».',
         m_chk_p_placeadd: 'Guarda un lugar con el nombre que escribas y tu ubicación de ahora. Sirve para saber si checaste dentro o fuera. Solo tú lo ves.', m_chk_p_placeadd_e: 'Estás en tu taller: escribes «Taller» y guardas.',
         m_chk_p_placedel: 'Quita un lugar. Te pregunta antes. Tus checadas viejas se quedan.', m_chk_p_placedel_e: 'Ya no trabajas ahí: tocas «Quitar».',
         m_chk_p_placedelyes: 'Confirma y quita ese lugar.', m_chk_p_placedelyes_e: 'Tocas «Sí, quitar».', m_chk_p_placedelno: 'No quita nada.', m_chk_p_placedelno_e: 'Te arrepentiste: tocas «No».',
@@ -98,8 +96,6 @@ const TXT = {
         m_chk_link: 'Switches business (if you have more than one linked).', m_chk_link_e: 'You work at two businesses: you choose which one to clock with.',
         m_chk_mode: 'Switches between your personal time clock, your team (groups), your employers and your jobs (your clients). Under each name you see how it is going.', m_chk_mode_e: 'You tap “Jobs” to mark that you arrived with a client.',
         m_chk_p_tojor: 'Takes you to “My schedule” to set how many hours you work each day.', m_chk_p_tojor_e: 'You have not set your schedule yet: tap here and set it.',
-        m_chk_p_fill: 'Fills the seven days at once with the hours and days you choose. It does not save yet: check and tap “Save”.', m_chk_p_fill_e: '8 hours from Monday to Friday: tap “Apply”.',
-        m_chk_p_jorsave: 'Saves everything at once: how many hours you work each day (what goes over counts as overtime) and the reminders you turn on.', m_chk_p_jorsave_e: 'You set 8 h Monday to Friday, turn on a reminder and tap “Save”.',
         m_chk_p_placeadd: 'Saves a place with the name you write and your location right now. It helps to know whether you clocked inside or outside. Only you see it.', m_chk_p_placeadd_e: 'You are at your workshop: write “Workshop” and save.',
         m_chk_p_placedel: 'Removes a place. It asks first. Your old punches stay.', m_chk_p_placedel_e: 'You no longer work there: tap “Remove”.',
         m_chk_p_placedelyes: 'Confirms and removes that place.', m_chk_p_placedelyes_e: 'You tap “Yes, remove”.', m_chk_p_placedelno: 'Removes nothing.', m_chk_p_placedelno_e: 'You changed your mind: tap “No”.',
@@ -156,7 +152,7 @@ window.MiChk = function MiChk(H) {
     const ctlOf = () => (curMode() === 'personal' ? C.pctl : curMode() === 'team' ? (team ? team.memberCtl() : null) : curMode() === 'jobs' ? null : C.ctl);
     const inJobs = () => curMode() === 'jobs';
     const home = window.ChkHome && typeof window.ChkHome.make === 'function' ? window.ChkHome.make(H, { modes: () => modes(), persAccess: () => persAccess(), links: () => (C.info && C.info.links) || [], top: () => C.top, open: (type, ref, opt) => openType(type, ref, opt) }) : null;
-    const jor = window.ChkJor && typeof window.ChkJor.make === 'function' ? window.ChkJor.make(H, { modes: () => modes(), persAccess: () => persAccess(), links: () => (C.info && C.info.links) || [], personalAdapter: () => ({ ...personalAdapter(), noOpenPing: true }), openTeam: (gid) => openAdmin(gid) }) : null;
+    const jor = window.ChkJor && typeof window.ChkJor.make === 'function' ? window.ChkJor.make(H, { modes: () => modes(), persAccess: () => persAccess(), links: () => (C.info && C.info.links) || [], saved: () => { if (home) home.stale(); dropCtl(); }, openTeam: (gid) => openAdmin(gid) }) : null;
     // ---------- lo del Checador que se llena UNA SOLA VEZ vive en Mi perfil (Daniel, 2026-12-23: «llenar varias cosas en varias pantallas lo hace tedioso y más en un celular») ----------
     const jorVisible = () => !!(jor && persAccess() && modes().length);
     const mineOk = () => persOn() && persAccess();
@@ -452,7 +448,7 @@ window.MiChk = function MiChk(H) {
             H.render(); H.reloadMe();
         } catch (e) { if (H.fail(e, true)) return; errEl.textContent = err(e); errEl.hidden = false; }
     }
-    function submit(form) { if (jor && form.id === 'mi-chk-j-form') { jor.submit(form); return; } if (emp && /^mi-chk-e-/.test(form.id)) { emp.submit(form); return; } if (jobs && /^mi-chk-w-/.test(form.id)) { jobs.submit(form); return; } if (team && /^mi-chk-t-/.test(form.id)) { team.submit(form); return; } if (form.id === 'mi-chk-data-form') submitData(); }
+    function submit(form) { if (emp && /^mi-chk-e-/.test(form.id)) { emp.submit(form); return; } if (jobs && /^mi-chk-w-/.test(form.id)) { jobs.submit(form); return; } if (team && /^mi-chk-t-/.test(form.id)) { team.submit(form); return; } if (form.id === 'mi-chk-data-form') submitData(); }
     function input(event) {
         const t = event.target; if (!t || !t.id) return false;
         if (team && team.input(event)) return true;

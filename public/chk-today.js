@@ -34,6 +34,7 @@ const TEXTS = {
         tdTlAria: 'Tu día', tdTlIn: 'Entrada', tdYesterday: 'ayer', tdSinceY: 'desde ayer, {t}', tdStDonePrev: 'Turno terminado', tdRingShift: 'en este turno', tdRingOfShift: 'de {t} del turno', tdDoneLineShift: 'En este turno trabajaste {t}.', tdShiftWorked: 'En este turno', tdTlBreak: 'Descanso', tdTlBack: 'Regreso', tdTlOut: 'Salida', tdTlNow: 'Ahora · {h}', tdTlNowSub: 'llevas {t}', tdTlExit: 'Salida (calculada)', tdTlBreakOn: 'Descanso · llevas {t}', tdTlFrom: 'Desde {h}',
         tdDayH: 'Tu día en 24 horas', tdDayGoal: 'Tu horario: {a} – {b}', tdDayWork: 'Trabajando', tdDayPause: 'Pausa', tdDayWin: 'Horario', tdDayNow: 'Ahora',
         tdDayEmpty: 'Aún no tienes registros hoy.', tdDayOnTime: 'Entraste a tiempo.', tdDayLate: 'Entraste {t} después de tu hora.', tdDayEarly: 'Entraste {t} antes de tu hora.', tdDayIn: 'Trabajado en tu horario: {t}', tdDayOut: 'Fuera: {t}',
+        tdDayMeal: 'Comida', tdDayMealWin: 'Puedes comer', tdMealAt: 'Tu comida: {a} – {b}.', tdMealCan: 'Comida: puedes salir de {a} a {b} ({t}).', tdMealNowFixed: 'En comida: regresa a las {h}.', tdMealNowRange: 'En comida: llevas {t} de {l}.', tdMealOver: 'Llevas {t} de comida: {o} más de lo tuyo.', tdMealTook: 'Comida: {t} de {l}.', tdMealTookOver: 'Comida: {t} de {l}; te pasaste {o}.', tdMealOutside: 'Saliste a comer fuera de tu hora.', tdMealPast: 'Ya pasó tu hora de comida.', tdMarkHalf: 'Marca los días de esta quincena', tdMarkMonth: 'Marca los días de este mes', tdMarkBtn: 'Marcarlos', tdIdleUnmarked: 'Hoy llevas {t}.',
         tdDayNoSched: 'Cuando pongas tu horario se sombrea aquí.', tdDaySetSched: 'Poner mi horario',
         tdExtra: 'Tiempo extra',
         tdFoldOn: 'Ubicación permitida', tdFoldOff: 'Ubicación no permitida', tdFoldHow: 'Cómo cuidamos tu ubicación',
@@ -61,6 +62,7 @@ const TEXTS = {
         tdTlAria: 'Your day', tdTlIn: 'Clock in', tdYesterday: 'yesterday', tdSinceY: 'since yesterday, {t}', tdStDonePrev: 'Shift finished', tdRingShift: 'in this shift', tdRingOfShift: 'of {t} this shift', tdDoneLineShift: 'You worked {t} in this shift.', tdShiftWorked: 'In this shift', tdTlBreak: 'Break', tdTlBack: 'Back', tdTlOut: 'Clock out', tdTlNow: 'Now · {h}', tdTlNowSub: '{t} so far', tdTlExit: 'Clock out (estimated)', tdTlBreakOn: 'Break · {t} so far', tdTlFrom: 'Since {h}',
         tdDayH: 'Your day in 24 hours', tdDayGoal: 'Your hours: {a} – {b}', tdDayWork: 'Working', tdDayPause: 'Pause', tdDayWin: 'Hours', tdDayNow: 'Now',
         tdDayEmpty: 'No punches yet today.', tdDayOnTime: 'You clocked in on time.', tdDayLate: 'You clocked in {t} after your start time.', tdDayEarly: 'You clocked in {t} before your start time.', tdDayIn: 'Worked within your hours: {t}', tdDayOut: 'Outside: {t}',
+        tdDayMeal: 'Meal', tdDayMealWin: 'You can eat', tdMealAt: 'Your meal: {a} – {b}.', tdMealCan: 'Meal: you can leave between {a} and {b} ({t}).', tdMealNowFixed: 'At your meal: be back at {h}.', tdMealNowRange: 'At your meal: {t} of {l}.', tdMealOver: 'You have been {t} at your meal: {o} over yours.', tdMealTook: 'Meal: {t} of {l}.', tdMealTookOver: 'Meal: {t} of {l}; {o} over.', tdMealOutside: 'You left for your meal outside your time.', tdMealPast: 'Your meal time has passed.', tdMarkHalf: 'Mark the days of this half month', tdMarkMonth: 'Mark the days of this month', tdMarkBtn: 'Mark them', tdIdleUnmarked: 'Today you have {t}.',
         tdDayNoSched: 'When you set your hours they are shaded here.', tdDaySetSched: 'Set my hours',
         tdExtra: 'Overtime',
         tdFoldOn: 'Location allowed', tdFoldOff: 'Location not allowed', tdFoldHow: 'How we protect your location',
@@ -140,7 +142,27 @@ function dayOf(st, punches, now) {
     const inside = worked.reduce((a, b) => a + bands.reduce((s, w) => s + Math.max(0, Math.min(b.to, w[1]) - Math.max(b.from, w[0])), 0), 0);
     const first = punches.find((p) => p.kind === 'in' && (!p.localDate || p.localDate === st.today));
     const delta = win && first ? ((Number(first.localMin) - win.from + 2160) % 1440) - 720 : null; // − antes · + después
-    return { nowMin, team, rest, win, bands, bars, inside, outside: win ? Math.max(0, total - inside) : 0, delta, hasSched: !!(st.sched && Number.isInteger(st.sched.startMin)) };
+    const meal = !team && win && st.sched.meal ? st.sched.meal : null; // { mode: 'fixed'|'range', from, to, len }
+    return { nowMin, team, rest, win, meal, bands, bars, inside, outside: win ? Math.max(0, total - inside) : 0, delta, hasSched: !!(st.sched && Number.isInteger(st.sched.startMin)) };
+}
+// Qué decir de la comida: solo avisa, nunca bloquea (Daniel: «un tiempo para poder tomar la comida, ejemplo desde las 10 am hasta las 3 pm solo 1 hr»). `meals` = los tramos de comida de hoy (de la lista de marcas).
+// Devuelve { key, warn, ... } o null. Los minutos se cuentan desde la entrada del horario, para que un turno de noche no se voltee.
+function mealNote(d, meals, phase) {
+    const ml = d.meal; if (!ml) return null;
+    const rel = (t) => (t - d.win.from + 1440) % 1440;
+    const taken = meals.reduce((a, b) => a + b.min, 0);
+    if (meals.some((x) => x.ongoing)) {
+        if (taken > ml.len + 5) return { key: 'tdMealOver', warn: true, t: taken, o: taken - ml.len };
+        return ml.mode === 'fixed' ? { key: 'tdMealNowFixed', h: ml.to } : { key: 'tdMealNowRange', t: taken, l: ml.len };
+    }
+    if (meals.length) {
+        const out = rel(meals[0].from) < rel(ml.from) - 10 || rel(meals[0].from) > rel(ml.to) + 10;
+        return taken > ml.len + 5 ? { key: 'tdMealTookOver', warn: true, t: taken, o: taken - ml.len, l: ml.len } : { key: 'tdMealTook', t: taken, l: ml.len, outside: out };
+    }
+    if (phase === 'done') return null;
+    const passed = phase === 'working' && rel(d.nowMin) > rel(ml.to) && rel(d.nowMin) <= rel(d.win.to);
+    if (passed) return { key: 'tdMealPast' };
+    return ml.mode === 'fixed' ? { key: 'tdMealAt', a: ml.from, b: ml.to } : { key: 'tdMealCan', a: ml.from, b: ml.to, t: ml.len };
 }
 // st = lo que contesta /state; o = { now, stAt (cuándo se vio ese st) }
 function model(st, o) {
@@ -272,7 +294,7 @@ function make(opts = {}) {
             return `<p class="ctd-left"><b>${esc(c.T(greetKey(new Date().getHours())))}</b> ${esc(c.T('tdIdleJor', { d, t: c.minText(m.targetMin) }))}</p>`;
         }
         if (st.jornadaDefined && !(Number(st.targetMin) > 0)) return `<p class="ctd-left"><b>${esc(c.T('pRest'))}.</b> ${esc(c.T('pRestText'))}</p>`;
-        return `<p class="ctd-left">${esc(c.T('tdIdleNoJor', { t: c.minText(m.workedMin) }))}</p>`;
+        return `<p class="ctd-left">${esc(c.T(st.planUnmarked ? 'tdIdleUnmarked' : 'tdIdleNoJor', { t: c.minText(m.workedMin) }))}</p>`;
     }
     function heroHtml(c, m, st) {
         const big = m.ring ? ringHtml(c, m) : (m.phase !== 'idle' || m.workedMin > 0) ? `<div class="ctd-bigw"><b>${c.esc(c.minText(m.workedMin))}</b><span>${c.esc(c.T(m.prevDay ? 'tdRingShift' : 'tdRingToday'))}</span></div>` : '';
@@ -327,9 +349,10 @@ function make(opts = {}) {
         const head = d.win && !d.team ? T('tdDayGoal', { a: c.clock(d.win.from), b: c.clock(d.win.to) }) : ''; // en un grupo, su horario ya se dice arriba de los botones
         const grid = [6, 12, 18].map((h) => `<i class="ctd-day-gl" style="left:${pc(h * 60)}%"></i>`).join('');
         const goal = d.bands.map(([a, b]) => `<i class="ctd-day-goal" style="left:${pc(a)}%;width:${pc(b - a)}%"></i>`).join('');
+        const mealBand = d.meal ? (d.meal.from < d.meal.to ? [[d.meal.from, d.meal.to]] : [[0, d.meal.to], [d.meal.from, 1440]]).filter((b) => b[1] > b[0]).map(([a, b]) => `<i class="ctd-day-meal ctd-day-m-${d.meal.mode}" style="left:${pc(a)}%;width:${pc(b - a)}%"></i>`).join('') : '';
         const bars = d.bars.map((x) => `<i class="ctd-day-bar ctd-day-${x.k}" style="left:${pc(x.from)}%;width:${pc(x.to - x.from)}%" title="${esc(`${T(x.k === 'w' ? 'tdDayWork' : 'tdDayPause')} ${c.clock(x.from)} – ${x.open ? T('tdDayNow') : c.clock(x.to)}`)}"></i>`).join('');
         const axis = [0, 6, 12, 18, 24].map((h) => `<span style="left:${pc(h * 60)}%">${esc(hourText(h))}</span>`).join('');
-        const keys = [d.bars.some((x) => x.k === 'w') ? ['w', 'tdDayWork'] : null, d.bars.some((x) => x.k === 'p') ? ['p', 'tdDayPause'] : null, d.win ? ['g', 'tdDayWin'] : null, ['n', 'tdDayNow']].filter(Boolean)
+        const keys = [d.bars.some((x) => x.k === 'w') ? ['w', 'tdDayWork'] : null, d.bars.some((x) => x.k === 'p') ? ['p', 'tdDayPause'] : null, d.win ? ['g', 'tdDayWin'] : null, d.meal ? (d.meal.mode === 'fixed' ? ['m', 'tdDayMeal'] : ['r', 'tdDayMealWin']) : null, ['n', 'tdDayNow']].filter(Boolean)
             .map(([k, t]) => `<span><i class="ctd-day-k ctd-day-k-${k}"></i>${esc(T(t))}</span>`).join('');
         const say = [];
         if (!d.bars.length) say.push(`<span>${esc(T('tdDayEmpty'))}</span>`);
@@ -337,11 +360,16 @@ function make(opts = {}) {
             if (!d.team && d.delta !== null) say.push(`<span>${esc(Math.abs(d.delta) <= 5 ? T('tdDayOnTime') : T(d.delta > 0 ? 'tdDayLate' : 'tdDayEarly', { t: c.minText(Math.abs(d.delta)) }))}</span>`);
             say.push(`<span><b>${esc(T('tdDayIn', { t: c.minText(d.inside) }))}</b>${d.outside ? ` · ${esc(T('tdDayOut', { t: c.minText(d.outside) }))}` : ''}</span>`);
         }
+        const note = mealNote(d, m.timeline.filter((x) => x.k === 'break' && x.meal), m.phase);
+        if (note) {
+            const txt = T(note.key, { a: note.a !== undefined ? c.clock(note.a) : '', b: note.b !== undefined ? c.clock(note.b) : '', h: note.h !== undefined ? c.clock(note.h) : '', t: note.t !== undefined ? c.minText(note.t) : '', l: note.l !== undefined ? c.minText(note.l) : '', o: note.o !== undefined ? c.minText(note.o) : '' });
+            say.push(`<span class="ctd-day-mealsay${note.warn || note.outside ? ' warn' : ''}">${note.warn || note.outside ? IC.warn : IC.meal}<span>${esc(txt)}${note.outside ? ` ${esc(T('tdMealOutside'))}` : ''}</span></span>`);
+        }
         // sin horario: si tampoco tiene jornada, arriba ya está «Pon tu jornada» (mismo lugar): aquí solo se explica
         const ask = d.win || d.team || d.rest || d.hasSched ? '' : `<span class="ctd-day-ask">${esc(T('tdDayNoSched'))}${st.jornadaDefined ? ` <button type="button" class="chk-link" data-a="p:tojor" data-act="chk-p-tojor">${esc(T('tdDaySetSched'))}</button>` : ''}</span>`;
         const aria = [T('tdDayH'), head, d.win && d.bars.length ? `${T('tdDayIn', { t: c.minText(d.inside) })} · ${T('tdDayOut', { t: c.minText(d.outside) })}` : ''].filter(Boolean).join('. ');
         return `<section class="ctd-day" data-ctd-blk="day"><p class="ctd-day-h"><b>${esc(T('tdDayH'))}</b>${head ? `<span>${esc(head)}</span>` : ''}</p>
-            <div class="ctd-day-plot" role="img" aria-label="${esc(aria)}">${grid}${goal}${bars}<i class="ctd-day-now" style="left:${pc(d.nowMin)}%"></i></div>
+            <div class="ctd-day-plot" role="img" aria-label="${esc(aria)}">${grid}${goal}${mealBand}${bars}<i class="ctd-day-now" style="left:${pc(d.nowMin)}%"></i></div>
             <div class="ctd-day-axis" aria-hidden="true">${axis}</div><p class="ctd-day-key" aria-hidden="true">${keys}</p>${say.length || ask ? `<p class="ctd-day-say">${say.join('')}${ask}</p>` : ''}</section>`;
     }
     function foldHtml(c, st) {
@@ -352,6 +380,7 @@ function make(opts = {}) {
     }
     function setupHtml(c, st) {
         if (TEAM || st.jornadaDefined) return '';
+        if (st.planUnmarked) return `<div class="ctd-setup">${IC.info}<b>${c.esc(c.T(st.planUnmarked === 'month' ? 'tdMarkMonth' : 'tdMarkHalf'))}</b><button type="button" class="chk-link" data-a="p:tojor" data-act="chk-p-tojor">${c.esc(c.T('tdMarkBtn'))}</button></div>`;
         return `<div class="ctd-setup">${IC.info}<b>${c.esc(c.T('tdSetup'))}</b><button type="button" class="chk-link" data-a="p:tojor" data-act="chk-p-tojor">${c.esc(c.T('tdSetupBtn'))}</button></div>`;
     }
     function teamHtml(c, st) {
@@ -481,7 +510,7 @@ function make(opts = {}) {
     return { html, click, owns, tick, stop: stopTick, beforeOut };
 }
 
-const api = { make, TEXTS, model, shortNow, timelineOf, dayBars, dayOf, sessionWorkedMin, ringOffset, todayPunches, RING_C };
+const api = { make, TEXTS, model, shortNow, timelineOf, dayBars, dayOf, mealNote, sessionWorkedMin, ringOffset, todayPunches, RING_C };
 if (typeof module === 'object' && module && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.ChkToday = api;
 })(typeof window !== 'undefined' ? window : globalThis);

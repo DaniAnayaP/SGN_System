@@ -218,7 +218,8 @@ window.ChkHome = { make(H, O) {
         if (X.loading === key) return; X.loading = key; const seq = X.seq; X.rev = window.ChkSpots ? window.ChkSpots.rev : 0;
         const tz = -new Date().getTimezoneOffset(); const q = `from=${p.from}&to=${p.to}&tz=${tz}`; const mine = O.persAccess();
         try {
-            const parts = partsOf(range, p); const kindsP = mine ? get('/chkp/jornadas') : null;
+            const parts = partsOf(range, p); const span = parts ? { from: parts[0].from, to: parts[parts.length - 1].to } : p;
+            const kindsP = mine ? get(`/chkp/jornadas?from=${span.from}&to=${span.to}`) : null; // con fechas: quincena y mes cambian de un periodo a otro
             const [personal, team, biz, jobs, kinds, fx, tt, cmp, places] = await Promise.all([
                 has.includes('personal') && mine ? get(`/chkp/days?${q}`) : null,
                 has.includes('team') ? loadTeam(q, p, tz) : null,
@@ -247,7 +248,7 @@ window.ChkHome = { make(H, O) {
         // la jornada de cada día de cada registro (para la rayita de la gráfica y la tabla)
         const tgt = Object.fromEntries(has.map((t) => [t, {}]));
         const addTgt = (type, date, minutes) => { if (days[date] && upto(date) && minutes > 0) tgt[type][date] = (tgt[type][date] || 0) + minutes; };
-        const ownTarget = (kind) => { const j = kinds[kind]; return j && j.defined ? dates.filter(upto).reduce((a, d) => { addTgt(kind, d, n0(j.minutes[dowOf(d)])); return a + n0(j.minutes[dowOf(d)]); }, 0) : 0; };
+        const ownTarget = (kind) => { const j = kinds[kind]; return j && j.defined ? dates.filter(upto).reduce((a, d) => { const m = n0(j.dates ? j.dates[d] : j.minutes[dowOf(d)]); addTgt(kind, d, m); return a + m; }, 0) : 0; };
         const add = (type, date, minutes) => { if (days[date] && minutes > 0) days[date][type] = (days[date][type] || 0) + minutes; };
         // res = la respuesta de ese registro: { days, early, corrections }
         const dayBlocks = (type, ref, ctx, res) => ((res && res.days) || []).forEach((d) => {

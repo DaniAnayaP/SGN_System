@@ -161,6 +161,12 @@
 .ctd-day-plot i { position: absolute; display: block; box-sizing: border-box; }
 .ctd-day-gl { top: 0; bottom: 0; width: 1px; background: var(--k-line); }
 .ctd-day-goal { top: 0; bottom: 0; border-radius: 0.4rem; background: color-mix(in srgb, var(--k-primary) 15%, transparent); border: 1.5px dashed color-mix(in srgb, var(--k-primary) 65%, transparent); }
+.ctd-day-meal { top: 0; bottom: 0; }
+.ctd-day-m-fixed, .ctd-day-k-m { background: var(--k-card); box-shadow: inset 0 0 0 1.5px var(--k-text); }
+.ctd-day-m-range, .ctd-day-k-r { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--k-text) 45%, transparent) 0 1.5px, transparent 1.5px 6px); }
+.ctd-day-mealsay { display: flex; align-items: flex-start; gap: 0.35rem; }
+.chk .ctd-day-mealsay svg { width: 1rem; height: 1rem; margin-top: 0.1rem; }
+.ctd-day-mealsay.warn { color: var(--k-warn); font-weight: 700; }
 .ctd-day-bar { top: 0.75rem; height: 1.4rem; min-width: 3px; border-radius: 4px; }
 .ctd-day-w { background: var(--k-primary); }
 .ctd-day-p { background: repeating-linear-gradient(135deg, var(--k-blue) 0 3px, color-mix(in srgb, var(--k-blue) 28%, var(--k-card)) 3px 6px); }

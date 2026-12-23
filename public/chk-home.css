@@ -161,11 +161,57 @@
 .chkj-week li { display: flex; justify-content: space-between; gap: .6rem; font-size: .9rem; border-bottom: 1px solid var(--t-line); padding: .3rem 0; }
 
 @media (max-width: 340px) { .chkh-leg { grid-template-columns: 1fr; } .chkj-types button { font-size: .78rem; } }
-/* la jornada personal es la de siempre: aquí no repite su título ni su explicación (ya van arriba) */
-.chkj #chk-jor-host .chk-body > h3:first-child, .chkj #chk-jor-host .chk-body > h3:first-child + p { display: none; }
-.chkj #chk-jor-host .chk { padding: 0; }
 .chkh-abskey { margin: 0; display: flex; align-items: center; gap: .4rem; font-size: .8rem; color: var(--mi-muted); }
 .chkh-abskey i { width: .9rem; height: .9rem; border-radius: .25rem; border: 1px dashed var(--mi-bad, #c0392b); }
+
+/* «Mi jornada» por periodos (chk-plan.js): cada cuánto va, los días, el horario con la comida y cómo se ve en 24 horas */
+.chkpl { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
+.chkpl label { display: grid; gap: .25rem; font-weight: 600; font-size: .88rem; min-width: 0; }
+.chkpl input[type="time"], .chkpl .chkpl-two select, .chkpl label > select { font: inherit; width: 100%; min-width: 0; box-sizing: border-box; min-height: 2.8rem; padding: .4rem .6rem; border-radius: .7rem; border: 1px solid var(--t-line); background: var(--mi-card, #fff); color: var(--mi-text); }
+.chkpl-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; align-items: end; }
+.chkpl-title { margin: 0; font-weight: 700; font-size: .92rem; }
+.chkpl-wh, .chkpl-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
+.chkpl-wh span { text-align: center; font-size: .72rem; font-weight: 700; color: var(--mi-muted); }
+.chkpl-d { position: relative; min-height: 2.7rem; padding: 0; border-radius: .7rem; border: 1px solid var(--t-line); background: none; font: inherit; font-weight: 700; font-size: .9rem; color: var(--mi-text); cursor: pointer; }
+.chkpl-grid.week .chkpl-d { min-height: 3rem; font-size: .8rem; }
+.chkpl-d.now { border-color: var(--mi-text); border-width: 2px; }
+.chkpl-d[aria-pressed="true"] { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink, #fff); }
+.chkpl-d.now[aria-pressed="true"] { border-color: var(--mi-text); }
+.chkpl-d i { position: absolute; left: 50%; bottom: .28rem; width: .36rem; height: .36rem; margin-left: -.18rem; border-radius: 50%; background: currentColor; }
+.chkpl-d:focus-visible, .chkpl-nav button:focus-visible, .chkpl-remind summary:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.chkpl-count { margin: 0; font-size: .85rem; line-height: 1.4; }
+.chkpl .chkpl-link { align-self: flex-start; text-align: left; min-height: 2.4rem; }
+.chkpl .chkpl-copy { margin: 0; }
+.chkpl-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.chkpl-nav b { font-size: .92rem; text-align: center; }
+.chkpl-nav button { min-width: 2.7rem; min-height: 2.7rem; border-radius: .7rem; border: 1px solid var(--t-line); background: none; color: var(--mi-text); font: inherit; font-size: 1.2rem; cursor: pointer; }
+.chkpl-nav button:disabled { opacity: .35; cursor: default; }
+.chkpl-prev { display: flex; flex-direction: column; gap: .3rem; background: var(--t-soft); border-radius: .9rem; padding: .7rem; }
+.chkpl-ph { margin: 0; font-size: .76rem; font-weight: 700; color: var(--mi-muted); }
+.chkpl-bar { position: relative; height: 1.5rem; border-radius: .45rem; overflow: hidden; background: var(--mi-card, #fff); border: 1px solid var(--t-line); }
+.chkpl-bar i { position: absolute; top: 0; bottom: 0; }
+.chkpl-bar i.win { background: color-mix(in srgb, var(--mi-primary) 55%, transparent); }
+.chkpl-bar i.meal, .chkpl-key i.meal { background: var(--mi-card, #fff); box-shadow: inset 0 0 0 2px var(--mi-text); }
+.chkpl-bar i.range, .chkpl-key i.range { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--mi-text) 55%, transparent) 0 2px, transparent 2px 6px); }
+.chkpl-axis { position: relative; height: 1rem; font-size: .68rem; color: var(--mi-muted); }
+.chkpl-axis span { position: absolute; transform: translateX(-50%); }
+.chkpl-axis span:first-child { transform: none; }
+.chkpl-axis span:last-child { transform: translateX(-100%); }
+.chkpl-key { margin: 0; font-size: .74rem; color: var(--mi-muted); display: flex; align-items: center; }
+.chkpl-key span { display: inline-flex; align-items: center; gap: .35rem; }
+.chkpl-key i { display: inline-block; width: 1.1rem; height: .7rem; border-radius: .2rem; }
+.chkpl-sum { margin: 0; font-weight: 700; font-size: .9rem; line-height: 1.4; }
+.chkpl-diff { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.chkpl-diff li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; border-bottom: 1px solid var(--t-line); padding-bottom: .35rem; }
+.chkpl-diff li div { display: grid; min-width: 0; }
+.chkpl-diff li span { font-size: .8rem; color: var(--mi-muted); }
+.chkpl-other { display: flex; flex-direction: column; gap: .55rem; border: 1px dashed var(--t-line); border-radius: .9rem; padding: .7rem; }
+.chkpl-remind summary { cursor: pointer; font-weight: 700; min-height: 2.6rem; display: flex; align-items: center; gap: .4rem; }
+.chkpl-remind summary::before { content: "›"; display: inline-block; width: 1rem; text-align: center; }
+.chkpl-remind[open] summary::before { transform: rotate(90deg); }
+.chkpl-remind summary::-webkit-details-marker { display: none; }
+.chkpl-remind .cfx-opt { margin: .3rem 0 0; }
+.chkpl .mi-btn.block { margin: 0; }
 
 /* en pantallas angostas, la barra del Checador con cinco opciones (el fondo de color de la barra está en mi-app.css, para todos los servicios) */
 @media (max-width: 22rem) { .mi-nav.chk-nav .mi-nav-in.n5 .mi-tab:not(.mi-umb) { font-size: .62rem; padding-inline: 0; } }

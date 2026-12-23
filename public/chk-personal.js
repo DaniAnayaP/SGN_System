@@ -63,13 +63,12 @@ const TABS = [['punch', 'tabPunch', 'punch'], ['days', 'tabDays', 'days'], ['sta
 const MONDAY = (ymd) => { const d = new Date(`${ymd}T00:00:00Z`); const dow = (d.getUTCDay() + 6) % 7; return new Date(d.getTime() - dow * 86400000).toISOString().slice(0, 10); };
 // la semana personal va de lunes a hoy y el mes del día 1 a hoy
 const rangeOf = (range, today) => (range === 'week' ? MONDAY(today) : `${today.slice(0, 8)}01`);
-const HOUR_STEPS = (() => { const a = [0]; for (let m = 30; m <= 960; m += 30) a.push(m); return a; })();
 const RADIUS = [50, 100, 200, 500, 1000];
 
 // opts.team (Checador «MI EQUIPO», 2026-12-22): «Checar» contra el horario DEL GRUPO: sin «Pon tu jornada» y con su aviso legal (chk-team.js le pasa gname()). opts.backToLog: regresar a «Mis checadas» tras corregir.
 function make(opts = {}) {
     const TEAM = !!opts.team; const LEGAL = TEAM ? 'tmLegal' : 'pLegal';
-    const X = { jor: null, places: null, confirmDel: 0, msg: null, busy: false, fillH: 480, fillD: 'mf' };
+    const X = { places: null, confirmDel: 0, msg: null, busy: false };
     // «Checar» (la de la persona y la de quien checa en un grupo de equipo): la dibuja chk-today.js si cargó
     const TODAY = typeof window !== 'undefined' && window.ChkToday && typeof window.ChkToday.make === 'function' ? window.ChkToday.make({ scope: opts.scope, team: TEAM, gname: opts.gname, where: opts.where }) : null;
     // correcciones y opciones de la PERSONA (pasos 2 y 4): las arma chk-fixes.js si cargó
@@ -78,9 +77,8 @@ function make(opts = {}) {
     const owns = (tab) => tab === 'time' || (!!TODAY && tab === 'punch');
     async function load(tab, c) {
         if (tab === 'punch') { await Promise.all([c.loadState(), FX ? FX.loadFixes(c) : null]); return; }
-        const [j, p] = await Promise.all([c.call('GET', `/jornada?lang=${c.L()}`), c.call('GET', `/places?lang=${c.L()}`), FX ? FX.loadPrefs(c) : null]);
-        if (j.status === 200) X.jor = j.json.jornada; else if (j.status === 403) { c.S.closed = 'closed'; return; }
-        if (p.status === 200) X.places = p.json.places;
+        const p = await c.call('GET', `/places?lang=${c.L()}`);
+        if (p.status === 200) X.places = p.json.places; else if (p.status === 403) c.S.closed = 'closed';
     }
     const infoBox = (c, title, text, btn) => `<div class="chk-info"><b>${c.esc(title)}</b><span>${c.esc(text)}</span>${btn || ''}</div>`;
 
@@ -96,22 +94,8 @@ function make(opts = {}) {
     }
     const punchFoot = (c) => `<p class="chk-muted chk-small">${c.esc(c.T(LEGAL))}</p>`;
 
-    // ---------- Mi jornada (y, en su propia pantalla, Mis lugares) ----------
-    const hoursSelect = (c, name, value, rest) => {
-        const list = HOUR_STEPS.includes(value) ? HOUR_STEPS : [...HOUR_STEPS, value].sort((a, b) => a - b);
-        return `<select name="${name}">${list.map((m) => `<option value="${m}"${m === value ? ' selected' : ''}>${c.esc(m === 0 && rest ? c.T('pRestWord') : c.minText(m))}</option>`).join('')}</select>`;
-    };
+    // ---------- Mis lugares, en su propia pantalla («Mi jornada» se edita en Mi perfil: chk-jor.js y chk-plan.js) ----------
     const noticeHtml = (c) => (c.S.notice ? `<div class="chk-notice chk-${c.S.notice.kind}" role="status">${c.S.notice.kind === 'ok' ? c.ICONS.ok : c.ICONS.warn}<span>${c.esc(c.S.notice.text)}</span></div>` : '');
-    function jornadaHtml(c) {
-        const T = c.T; const esc = c.esc; const j = X.jor || { minutes: [0, 0, 0, 0, 0, 0, 0], defined: false, weekMin: 0, daysPerWeek: 0 };
-        const rows = j.minutes.map((m, i) => `<label class="chkp-jrow"><span>${esc(T(`pDay${i}`))}</span>${hoursSelect(c, `m${i}`, m, true)}</label>`).join('');
-        const quick = `<div class="chkp-quick"><label>${esc(T('pJorHours'))}<select name="qh">${[240, 300, 360, 420, 450, 480, 540, 600, 720].map((m) => `<option value="${m}"${m === X.fillH ? ' selected' : ''}>${esc(c.minText(m))}</option>`).join('')}</select></label>
-            <label>${esc(T('pJorDays'))}<select name="qd">${[['mf', 'pDaysMF'], ['ms', 'pDaysMS'], ['all', 'pDaysAll']].map(([v, k]) => `<option value="${v}"${v === X.fillD ? ' selected' : ''}>${esc(T(k))}</option>`).join('')}</select></label>
-            <button type="button" class="chk-btn" data-a="p:fill" data-act="chk-p-fill">${esc(T('pJorApply'))}</button></div>`;
-        // una sola forma y un solo «Guardar»: las horas de cada día y las opciones
-        const form = `<form class="chk-form" data-a="p:jor" data-act="chk-p-jorsave">${FX && FX.scheduleFields ? FX.scheduleFields(c) : ''}<h4>${esc(T('pJorQuick'))}</h4>${quick}${rows}${j.defined ? `<p class="chk-muted chk-small">${esc(T('pJorWeek', { t: c.minText(j.weekMin), n: j.daysPerWeek }))}</p>` : ''}${FX ? FX.optionsFields(c) : ''}${noticeHtml(c)}<button type="submit" class="chk-btn chk-primary"${X.busy ? ' disabled' : ''}>${esc(T('pJorSave'))}</button></form>`;
-        return `<p class="chk-muted">${esc(T('pJorText'))}</p>${X.jor ? form : `<p class="chk-muted">${esc(T('loading'))}</p>`}<p class="chk-muted chk-small">${esc(T('pLegal'))}</p>`;
-    }
     function placesHtml(c) {
         const T = c.T; const esc = c.esc;
         const list = (X.places || []).map((p) => `<li class="chk-req"><div><b>${esc(p.name)}</b> · <span class="chk-muted">${esc(T('pPlM', { m: p.radiusM }))}</span></div><div>${X.confirmDel === p.id
@@ -123,7 +107,7 @@ function make(opts = {}) {
     }
     // «Checar» es solo para capturar: si se pidió corregir algo, se enseña solo eso
     const punchHtml = (c) => (FX && FX.focused() ? FX.focusHtml(c) : `${FX ? FX.askHtml(c) : ''}${TODAY.html(c, FX ? FX.openBtn(c) : '')}`);
-    const html = (tab, c) => (tab === 'punch' ? punchHtml(c) : opts.section === 'places' ? placesHtml(c) : jornadaHtml(c));
+    const html = (tab, c) => (tab === 'punch' ? punchHtml(c) : placesHtml(c));
 
     // ---------- acciones ----------
     async function click(a, el, c) {
@@ -138,27 +122,10 @@ function make(opts = {}) {
             if (r.status === 200) { c.S.notice = { kind: 'ok', text: c.T('pPlRemoved') }; X.places = (X.places || []).filter((p) => p.id !== id); } else c.S.notice = { kind: 'bad', text: c.errText(r) };
             c.draw(); return undefined;
         }
-        if (a === 'fill') {
-            const f = el.closest('form'); const h = Number(f.elements.qh.value); const mode = f.elements.qd.value; X.fillH = h; X.fillD = mode;
-            const on = mode === 'all' ? 7 : mode === 'ms' ? 6 : 5;
-            for (let i = 0; i < 7; i += 1) f.elements[`m${i}`].value = String(i < on ? h : 0);
-            return undefined;
-        }
         return undefined;
     }
     async function submit(a, f, c) {
         if (FX && FX.mine(a)) return FX.submit(a, f, c);
-        if (a === 'jor') {
-            if (X.busy) return;
-            const minutes = [0, 1, 2, 3, 4, 5, 6].map((i) => Number(f.elements[`m${i}`].value));
-            X.busy = true; c.S.notice = null;
-            const r = await c.call('PUT', '/jornada', { minutes, lang: c.L() });
-            // las horas primero; si quedaron, las opciones del mismo formulario
-            const bad = r.status !== 200 ? c.errText(r) : FX ? await FX.savePrefs(f, c) : '';
-            if (r.status === 200) { X.jor = r.json.jornada; c.S.st = null; }
-            X.busy = false; c.S.notice = bad ? { kind: 'bad', text: bad } : { kind: 'ok', text: c.T('pJorSaved') };
-            c.draw(); return;
-        }
         if (a === 'place') {
             const name = String(f.elements.name.value || '').trim(); const radiusM = Number(f.elements.radius.value);
             if (!name || X.busy) return;

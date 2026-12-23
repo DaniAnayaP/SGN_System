@@ -327,6 +327,8 @@ const TABLES = {
     // CHECADOR PERSONAL (2026-12-22): lo que cada PERSONA de Umbral guarda para ella sola (cuelga de ec_persons; sin client_id)
     chkp_places: { action: WIPE, group: 'captures' }, // sus lugares (el punto va cifrado con CHECADOR_ENC_KEY)
     chkp_jornada: { action: WIPE, group: 'captures' }, // su jornada (minutos por día de la semana)
+    chkp_plans: { action: WIPE, group: 'captures' }, // «Mi jornada» por periodos: cada cuánto va, su horario y los días que se repiten
+    chkp_plan_periods: { action: WIPE, group: 'captures' }, // los días marcados de cada quincena o mes
     chkp_punches: { action: WIPE, group: 'captures' }, // cada checada suya (la ubicación va cifrada)
     chkp_consents: { action: WIPE, group: 'captures' }, // si aceptó el aviso de la ubicación
     chkp_prefs: { action: WIPE, group: 'captures' }, // las opciones de su Mi jornada (hora de entrada y avisos de olvido; todo apagado de fábrica)
