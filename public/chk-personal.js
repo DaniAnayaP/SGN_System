@@ -6,7 +6,7 @@
 //   · «Mis checadas»: la lista de días (de ChkMine) con la semana de lunes a hoy y el mes del 1 a hoy.
 //   · «Análisis»: lo trabajado contra su jornada, el TIEMPO EXTRA por día y por semana, una gráfica de columnas (la caja de gráficas de Umbral) y «Ver como tabla».
 //   · «Mi jornada»: cuántas horas trabaja cada día (con un atajo «8 h de lunes a viernes») y «Mis lugares» (opcionales, para saber si checó dentro o fuera; el punto se guarda cifrado y solo ella lo ve).
-//   · Paso 2 (2026-12-22): con chk-fixes.js cargado (Umbral, nunca en el equipo) «Análisis» suma «Días cumplidos» y descansos y «Mi jornada» gana «Opcionales · todo apagado».
+//   · Pasos 2 y 4 (2026-12-22): con chk-fixes.js cargado (Umbral, nunca en el equipo) «Mis checadas» lleva la marca «Corregida por ti» y «Corregir una checada», «Análisis» suma «Días cumplidos» y descansos, «Mi jornada» gana «Opcionales · todo apagado» y «Checar» la pregunta «¿Sigues trabajando?».
 // Todo lo que viene del servidor pasa por esc(). Nadie más ve nada de esto: ni el negocio ni el equipo de SGN. No es una nómina ni sustituye a un contrato.
 // ---------------------------------------------------------------------------
 (function () {
@@ -85,9 +85,10 @@ function make(opts = {}) {
     // correcciones, días cumplidos y opciones de la PERSONA (pasos 2 y 4): las arma chk-fixes.js si cargó
     const FX = !TEAM && typeof window !== 'undefined' && window.ChkFixes && typeof window.ChkFixes.make === 'function' ? window.ChkFixes.make({ scope: opts.scope }) : null;
 
-    const owns = (tab) => tab === 'stats' || tab === 'time' || (!!TODAY && tab === 'punch');
+    const owns = (tab) => tab === 'stats' || tab === 'time' || (!!TODAY && tab === 'punch') || (!!FX && tab === 'days');
     async function load(tab, c) {
         if (tab === 'punch') { TODAY.touch(); await c.loadState(); return; }
+        if (tab === 'days') { await FX.loadDays(c); return; }
         if (tab === 'stats') { await c.loadDays(); return; }
         const [j, p] = await Promise.all([c.call('GET', `/jornada?lang=${c.L()}`), c.call('GET', `/places?lang=${c.L()}`), FX ? FX.loadPrefs(c) : null]);
         if (j.status === 200) X.jor = j.json.jornada; else if (j.status === 403) { c.S.closed = 'closed'; return; }
@@ -168,7 +169,7 @@ function make(opts = {}) {
         return `<h3>${esc(T('pJorTitle'))}</h3><p class="chk-muted">${esc(T('pJorText'))}</p>${notice}${X.jor ? form : `<p class="chk-muted">${esc(T('loading'))}</p>`}
             ${FX ? FX.optionsHtml(c) : ''}<h3>${esc(T('pPlTitle'))}</h3><p class="chk-muted">${esc(T('pPlText'))}</p>${list ? `<ul class="chk-reqs">${list}</ul>` : (X.places ? `<p class="chk-muted">${esc(T('pPlNone'))}</p>` : '')}${add}<p class="chk-muted chk-small">${esc(T('pLegal'))}</p>`;
     }
-    const html = (tab, c) => (tab === 'punch' ? TODAY.html(c) : tab === 'stats' ? statsHtml(c) : jornadaHtml(c));
+    const html = (tab, c) => (tab === 'punch' ? `${FX ? FX.askHtml(c) : ''}${TODAY.html(c)}` : tab === 'days' ? FX.daysHtml(c) : tab === 'stats' ? statsHtml(c) : jornadaHtml(c));
 
     // ---------- acciones ----------
     async function click(a, el, c) {

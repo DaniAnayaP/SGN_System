@@ -7,11 +7,12 @@
 //     ya la enseñe bloqueada. Ninguna ruta de un negocio ni de administración de compañía llega aquí (requireAdmin = solo el lado SaaS).
 //   · ABRIR exige la llave de cifrado (CHECADOR_ENC_KEY) buena en el servidor: sin ella no se abre (409). Cerrar siempre se puede. Nace CERRADO.
 //   · El Checador PERSONAL de la persona en Umbral (Daniel, 2026-12-22) tiene su PROPIO interruptor (system_state.chk_personal_enabled, cerrado de fábrica) con su propio botón del árbol (tabla::a1); mismas reglas (abrir pide llave buena, cerrar siempre se puede).
+//   · Los AVISOS DE OLVIDO del Checador personal (Daniel, 2026-12-22, paso 4: «¿Sigues trabajando?», «¿Ya checaste hoy?», descanso y tiempo extra al teléfono) tienen su PROPIO interruptor general (system_state.chk_personal_reminders_enabled, cerrado de fábrica; botón del árbol tabla::a3). Aun abierto, solo le llegan a quien los prendió en su Mi jornada y puso un nivel en Notificaciones. No usa la llave de cifrado.
 //   · El equipo solo ve CONTEOS (checadas, lugares, turnos, solicitudes); jamás una persona, un negocio, una hora ni una ubicación. Toda acción queda en el historial de su tabla (checador-saas).
 // ---------------------------------------------------------------------------
 const ITEM = 'saas-checador';
 const TABLE_KEY = 'checador-saas';
-const LEAVES = { toggle: 'tabla::a0', togglePersonal: 'tabla::a1', toggleTeam: 'tabla::a2' };
+const LEAVES = { toggle: 'tabla::a0', togglePersonal: 'tabla::a1', toggleTeam: 'tabla::a2', toggleReminders: 'tabla::a3' };
 const MESSAGES = {
     ENABLED: 'Elige si «Checador» queda abierto o cerrado.', FORBIDDEN: 'No tienes permiso para hacer esto.',
     CHK_KEY_MISSING: 'No se pudo abrir: falta la llave de cifrado en el servidor (se llama CHECADOR_ENC_KEY). Hay que ponerla y volver a intentar.',
@@ -25,7 +26,7 @@ module.exports = function registerEndChecadorAdmin(app, deps) {
     const can = (req, key) => !!req.user.isSaasSuperAdmin || hasSaasGrant(getSaasUserGrants(req.user.sub), ITEM, LEAVES[key]);
     const noStore = (res) => res.set('Cache-Control', 'no-store');
     const keyCode = () => (chk.cryptoState() === 'bad' ? 'CHK_KEY_BAD' : 'CHK_KEY_MISSING');
-    const full = (req) => ({ enabled: chk.isEnabled(), personalEnabled: chkp ? chkp.isEnabled() : false, teamEnabled: chkt ? chkt.isEnabled() : false, keyReady: chk.cryptoReady(), keyState: chk.cryptoState(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), total: chk.aggregate() });
+    const full = (req) => ({ enabled: chk.isEnabled(), personalEnabled: chkp ? chkp.isEnabled() : false, remindersEnabled: chkp ? chkp.remindersOn() : false, teamEnabled: chkt ? chkt.isEnabled() : false, keyReady: chk.cryptoReady(), keyState: chk.cryptoState(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), total: chk.aggregate() });
 
     app.get('/api/admin/checador', requireAuth, requireAdmin, (req, res) => {
         if (!hasScreen(req)) return res.status(403).json({ code: 'FORBIDDEN', message: 'No tienes acceso a Checador.' });
@@ -58,6 +59,19 @@ module.exports = function registerEndChecadorAdmin(app, deps) {
         if (before !== after) logSaasChange(req, TABLE_KEY, 'chk-switch-personal', 'Checador personal', 'main.checadorFieldSwitchPersonal', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
         noStore(res);
         return res.json({ personalEnabled: after });
+    });
+    // El interruptor general de los AVISOS DE OLVIDO de Umbral (cerrado por omisión): su propio botón del árbol (tabla::a3) y su propia línea en el historial. No toca datos cifrados: no pide la llave
+    app.put('/api/admin/checador/reminders-switch', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!chkp) return res.status(404).json({ code: 'NOT_FOUND' });
+        if (!hasScreen(req)) return res.status(403).json({ code: 'FORBIDDEN', message: 'No tienes acceso a Checador.' });
+        if (!can(req, 'toggleReminders')) return res.status(403).json({ code: 'FORBIDDEN', message: MESSAGES.FORBIDDEN });
+        const wanted = (req.body || {}).enabled;
+        if (typeof wanted !== 'boolean') return res.status(400).json({ code: 'ENABLED', message: MESSAGES.ENABLED });
+        const before = chkp.remindersOn();
+        const after = before === wanted ? before : chkp.setRemindersOn(wanted);
+        if (before !== after) logSaasChange(req, TABLE_KEY, 'chk-switch-reminders', 'Avisos de olvido del Checador', 'main.checadorFieldSwitchReminders', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
+        noStore(res);
+        return res.json({ remindersEnabled: after });
     });
     // El interruptor global del Checador «MI EQUIPO» (grupos de checadas de una persona con su equipo; cerrado por omisión): su propio botón del árbol (tabla::a2) y su propia línea en el historial
     app.put('/api/admin/checador/team-switch', requireAuth, requireAdmin, writeLimiter, (req, res) => {

@@ -96,11 +96,26 @@
 
 @media (prefers-reduced-motion: reduce) { .ctd-pg, .ctd-chev { transition: none; } }
 
-/* PASO 2 (2026-12-22): la tarjeta «Esta semana» se toca y abre «Análisis». */
+/* PASOS 2 Y 4 (2026-12-22) · lo de chk-fixes.js: «Corregir una checada», «Días cumplidos», «Opcionales» y «¿Sigues trabajando?». Prefijo cfx-; mismos colores --k-* (claro y oscuro solos) y todo con ícono o palabra, nunca solo color. */
 .ctd-tile-btn { appearance: none; font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
 .ctd-tile-btn:focus-visible { outline: 3px solid var(--k-blue); outline-offset: 2px; }
 .ctd-tile-btn:active { background: var(--k-soft); }
-/* lo de chk-fixes.js (Opcionales y Días cumplidos): prefijo cfx-; mismos colores --k-*, ícono o palabra siempre. */
+.cfx-open { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; margin: 0 0 0.6rem; }
+.cfx-open svg { width: 1.1rem; height: 1.1rem; }
+.cfx-form { border: 1px solid var(--k-line); border-radius: 0.9rem; background: var(--k-card); padding: 0.8rem; margin: 0 0 0.8rem; display: grid; gap: 0.6rem; }
+.cfx-form h3, .cfx-opt h3 { margin: 0; font-size: 1.05rem; }
+.cfx-form label, .cfx-opt label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.9rem; }
+.cfx-form select, .cfx-form input[type="time"], .cfx-form input[type="text"], .cfx-opt select, .cfx-opt input[type="time"] { font: inherit; min-height: 2.6rem; padding: 0.4rem 0.6rem; border-radius: 0.7rem; border: 1px solid var(--k-line); background: var(--k-bg, var(--k-card)); color: inherit; max-width: 100%; }
+.cfx-lbl { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.3rem; }
+.cfx-rgrp > div { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.cfx-reason { appearance: none; font: inherit; font-weight: 700; font-size: 0.85rem; cursor: pointer; min-height: 2.4rem; padding: 0.3rem 0.85rem; border-radius: 99px; border: 1px solid var(--k-line); background: transparent; color: inherit; }
+.cfx-reason[aria-checked="true"] { background: var(--k-primary); border-color: var(--k-primary); color: var(--k-ink); }
+.cfx-reason[aria-checked="true"]::before { content: "\2713\00a0"; }
+.cfx-reason:focus-visible { outline: 3px solid var(--k-blue); outline-offset: 2px; }
+.cfx-chk { display: flex !important; flex-direction: row !important; align-items: center; gap: 0.5rem; font-weight: 500 !important; }
+.cfx-lines { list-style: none; margin: 0.35rem 0 0; padding: 0.35rem 0 0; border-top: 1px dashed var(--k-line); display: grid; gap: 0.2rem; font-size: 0.82rem; color: var(--k-muted); }
+.cfx-lines li { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; }
+.cfx-brk { margin: 0.2rem 0 0; }
 .cfx-kpis { margin-top: 0.4rem; }
 .cfx-kpis .chk-kpi small { display: block; font-size: 0.72rem; color: var(--k-muted); line-height: 1.25; font-weight: 500; margin-top: 0.15rem; }
 .cfx-opt { border: 1px dashed var(--k-line); border-radius: 0.9rem; padding: 0.8rem; margin: 0.9rem 0; display: grid; gap: 0.5rem; }
@@ -117,3 +132,9 @@
 .cfx-sw input:focus-visible + .cfx-knob { outline: 3px solid var(--k-blue); outline-offset: 2px; }
 .cfx-sw b { font-size: 0.92rem; }
 .cfx-off { margin: 0; }
+.cfx-ask { border: 1px solid var(--k-warn); border-radius: 0.9rem; background: color-mix(in srgb, var(--k-warn) 10%, var(--k-card)); padding: 0.75rem 0.85rem; margin: 0 0 0.8rem; display: grid; gap: 0.5rem; }
+.cfx-ask b { display: flex; align-items: center; gap: 0.45rem; font-size: 1rem; }
+.cfx-ask b svg { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; }
+.cfx-ask p { margin: 0; font-size: 0.9rem; line-height: 1.35; }
+.cfx-ask-b { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+@media (max-width: 22rem) { .cfx-ask-b { grid-template-columns: 1fr; } }

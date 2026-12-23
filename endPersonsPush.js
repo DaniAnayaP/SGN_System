@@ -11,6 +11,9 @@
 //   · LO URGENTE (2026-12-22, pieza 3C del Inicio de Umbral; endUrgentPush.js): un tipo más de aviso, APAGADO de fábrica (hay que elegirle un nivel en Cuenta › Notificaciones). Cuando está encendido manda como mucho DOS avisos al día por persona:
 //     (1) un RESUMEN entre las 8:00 y las 11:00 de SU hora, solo si hay al menos una cosa urgente («Tienes 2 cosas urgentes hoy.»: solo el número, nunca nombres ni montos) y (2) un aviso corto si algo urgente con hora empieza en una hora o menos
 //     («Tienes algo urgente que empieza pronto.»). Cada uno sale UNA vez por día (ec_person_urgent_push); respeta el nivel («Solo un aviso» = el aviso corto de siempre) y el horario sin avisos; sin la zona del teléfono no avisa; las cuentas de demostración no reciben nada.
+//   · CHECADOR (2026-12-22, paso 4; endChecadorPersonalDb.remindersDue): cuatro avisos de olvido del Checador PERSONAL, todos APAGADOS de fábrica y todos propios de esa persona: «¿Sigues trabajando?» (turno abierto muchas horas), «¿Ya checaste hoy?» (pasó su hora de entrada sin checar),
+//     «descansa» (muchas horas seguidas) y «pasaste de tus horas extra de la semana». Necesitan TRES cosas: el interruptor general de SGN (chk_personal_reminders_enabled), la opción de la persona en Mi jornada y un nivel en Cuenta › Notificaciones. Como mucho UNO de cada tipo por día (el de extra, por semana; chkp_notice_sent),
+//     sin nombres ni montos, respetan el horario sin avisos y la zona del teléfono; la demostración no recibe nada. «Solo un aviso» = el aviso corto de siempre.
 //   · Seguridad (siempre sale, sin importar nivel ni horario): se cambió el PIN, entraron a la cuenta desde otro aparato, la cuenta se bloqueó por intentos con un PIN equivocado.
 //   · Cada aparato pertenece a una SESIÓN: al cerrar esa sesión (cerrar sesión, «cerrar en otros aparatos», PIN nuevo, vencer) deja de recibir avisos.
 //   GET    /api/public/mi/push        → { key, devices, current, prefs }   (key = llave pública del servidor para que el teléfono se suscriba; current = este aparato ya tiene avisos)
@@ -44,6 +47,7 @@ const TEXT = {
         connectMsg: (biz) => `${biz} te escribió.`, connectAnn: (biz) => `${biz} te mandó un comunicado.`, connectSpace: (name) => `Hay mensajes nuevos en ${name}.`, connectPerson: (name) => `${name} te escribió.`,
         training: 'Capacitación',
         urgentSummary: (n) => (n === 1 ? 'Tienes 1 cosa urgente hoy.' : `Tienes ${n} cosas urgentes hoy.`), urgentSoon: 'Tienes algo urgente que empieza pronto.',
+        chk: { forgot_out: (h) => `¿Sigues trabajando? Tu turno lleva ${h} horas abierto.`, forgot_in: (hm) => `¿Ya checaste hoy? Tu jornada empieza a las ${hm}${hm.endsWith('.') ? '' : '.'}`, rest: (h) => `Llevas ${h} horas seguidas. Un descanso te caería bien.`, extra: (h) => `Ya pasaste de ${h} horas extra esta semana.` },
         trainingKinds: { invite: 'Alguien te dio un plan de capacitación. Ábrelo para aceptarlo o no.', accepted: 'Alguien aceptó tu plan de capacitación.', completed: 'Alguien terminó tu plan de capacitación.', submitted: 'Alguien entregó algo de tu plan de capacitación para que lo califiques.', graded: 'Te calificaron una entrega de capacitación.', returned: 'Te pidieron corregir una entrega de capacitación.', sign: 'Ya puedes firmar un certificado de capacitación.' },
         notesKinds: { shared: 'Alguien compartió contigo una nota.', joined: 'Alguien aceptó tu invitación a una nota.', items: 'Alguien marcó pendientes en una nota que compartes.', edited: 'Alguien cambió una nota que compartes.', removed: 'Ya no tienes acceso a una nota.', left: 'Alguien salió de una nota que compartes.', role: 'Cambió tu permiso en una nota.' },
         spaceKinds: {
@@ -66,6 +70,7 @@ const TEXT = {
         connectMsg: (biz) => `${biz} wrote to you.`, connectAnn: (biz) => `${biz} sent you an announcement.`, connectSpace: (name) => `New messages in ${name}.`, connectPerson: (name) => `${name} wrote to you.`,
         training: 'Training',
         urgentSummary: (n) => (n === 1 ? 'You have 1 urgent thing today.' : `You have ${n} urgent things today.`), urgentSoon: 'Something urgent is starting soon.',
+        chk: { forgot_out: (h) => `Are you still working? Your shift has been open for ${h} hours.`, forgot_in: (hm) => `Did you clock in today? Your schedule starts at ${hm}.`, rest: (h) => `You have worked ${h} hours in a row. A break would do you good.`, extra: (h) => `You went over ${h} hours of overtime this week.` },
         trainingKinds: { invite: 'Someone gave you a training plan. Open it to accept it or not.', accepted: 'Someone accepted your training plan.', completed: 'Someone finished your training plan.', submitted: 'Someone handed in something from your training plan for you to grade.', graded: 'A training hand-in of yours was graded.', returned: 'You were asked to fix a training hand-in.', sign: 'You can now sign a training certificate.' },
         notesKinds: { shared: 'Someone shared a note with you.', joined: 'Someone accepted your invitation to a note.', items: 'Someone checked items in a note you share.', edited: 'Someone changed a note you share.', removed: 'You no longer have access to a note.', left: 'Someone left a note you share.', role: 'Your permission on a note changed.' },
         spaceKinds: {
@@ -128,7 +133,7 @@ function fullMessage(n, lang) {
 }
 
 module.exports = function registerEndPersonsPush(app, deps) {
-    const { rateLimit, endPersons: store, noticesRoutes, calendarRoutes, endPriority, withPerson, secure, pageLimiter, logAct } = deps;
+    const { rateLimit, endPersons: store, noticesRoutes, calendarRoutes, endPriority, endChecadorPersonal, withPerson, secure, pageLimiter, logAct } = deps;
     const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `mp${req.mi.person.id}` });
     const testLimiter = rateLimit({ windowMs: 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `mpt${req.mi.person.id}` });
 
@@ -225,6 +230,35 @@ module.exports = function registerEndPersonsPush(app, deps) {
         }
         return 0;
     }
+    // ---- Checador (2026-12-22, paso 4): los avisos de olvido de la persona. Devuelve cuántos mandó (0, 1). `nowMs` solo lo cambian las pruebas ----
+    const clock12 = (min, lang) => { const h = Math.floor(min / 60) % 24; const m = String(min % 60).padStart(2, '0'); const h12 = (h % 12) || 12; return `${h12}:${m} ${lang === 'en' ? (h < 12 ? 'AM' : 'PM') : (h < 12 ? 'a. m.' : 'p. m.')}`; };
+    function pollChk(personId, nowMs) {
+        if (!endChecadorPersonal || !endChecadorPersonal.remindersOn()) return 0; // el interruptor GENERAL de SGN: cerrado de fábrica
+        const at = Number.isFinite(nowMs) ? nowMs : Date.now();
+        const person = store.getPerson(personId);
+        if (!person || person.isDemo) return 0; // la demostración nunca manda avisos
+        const prefs = person.pushPrefs;
+        const mode = ep.pushModeFor(prefs, 'chk');
+        if (mode === 'none') return 0; // apagado de fábrica
+        const devices = store.pushDevices(personId);
+        if (!devices.length) return 0;
+        const tz = zoneOf(devices);
+        if (!tz) return 0; // sin la zona del teléfono no se adivina la hora de la persona
+        if (prefs.quiet.on && push.inQuiet({ quiet: prefs.quiet, tz }, at)) return 0; // horario sin avisos: espera (no se apunta) y sale al terminar si todavía toca
+        const ln = urgentLib.localNow(at, tz); const [y, mo, d] = ln.today.split('-').map(Number);
+        const offsetMin = Math.round((Date.UTC(y, mo - 1, d) + ln.min * 60000 - Math.floor(at / 60000) * 60000) / 60000); // minutos al este de UTC en ese momento
+        const due = endChecadorPersonal.remindersDue(personId, at, offsetMin);
+        for (const x of due) {
+            if (!endChecadorPersonal.claimNotice(personId, x.day, x.kind)) continue; // ese ya salió hoy (o esta semana)
+            fire(devices, (lang) => {
+                const t = tx(lang).chk;
+                const body = x.kind === 'forgot_in' ? t.forgot_in(clock12(x.entryMin, lang)) : t[x.kind](x.hours);
+                return { ...(mode === 'full' ? { title: '', body } : generic(lang, 1)), tag: `mi-chk-${x.kind}`, category: 'chk', ttl: 1800 };
+            });
+            return 1; // como mucho uno por revisión: el siguiente, si toca, sale en la próxima (30 s)
+        }
+        return 0;
+    }
     let lastPrune = 0;
     function tick() {
         try {
@@ -232,8 +266,9 @@ module.exports = function registerEndPersonsPush(app, deps) {
             for (const id of store.personsWithPush()) {
                 try { pollPerson(id); } catch (err) { console.error('[avisos mi cartera] persona', id, err && err.message); }
                 try { pollUrgent(id); } catch (err) { console.error('[avisos mi cartera] lo urgente, persona', id, err && err.message); }
+                try { pollChk(id); } catch (err) { console.error('[avisos mi cartera] checador, persona', id, err && err.message); }
             }
-            if (Date.now() - lastPrune > 6 * 3600000) { lastPrune = Date.now(); store.prunePushSent(SENT_DAYS); if (endPriority) endPriority.urgentPrune(14); }
+            if (Date.now() - lastPrune > 6 * 3600000) { lastPrune = Date.now(); store.prunePushSent(SENT_DAYS); if (endPriority) endPriority.urgentPrune(14); if (endChecadorPersonal) endChecadorPersonal.noticesPrune(14); }
         } catch (err) { console.error('[avisos mi cartera] revisión:', err && err.message); }
     }
     setInterval(tick, POLL_MS).unref();
@@ -307,5 +342,5 @@ module.exports = function registerEndPersonsPush(app, deps) {
         if (!(err && (err.status === 400 || err.status === 413))) console.error('[avisos mi cartera] error inesperado:', err && err.stack ? err.stack : err);
         res.status(err && (err.status === 400 || err.status === 413) ? err.status : 500).json({ code: 'ERROR' });
     });
-    return { notifySecurity, pollPerson, pollUrgent, tick };
+    return { notifySecurity, pollPerson, pollUrgent, pollChk, tick };
 };

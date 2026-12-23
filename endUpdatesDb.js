@@ -755,6 +755,18 @@ const SEEDS = [
             en: ['Tap “This week” and see your whole week, day by day.', '“Days met” counts the good: the days you reached your hours.', 'You see how much you rested each day and in the period.', 'No scolding, no points and no pay: it is only for you.'],
         },
     },
+    {
+        key: 'umbral-checador-olvidos-2026-12-22', authorizedAt: '2026-12-22T23:50:00Z', liveAt: '2026-12-22T23:50:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: si se te olvida checar, lo corriges tú', en: 'Umbral: if you forget to clock, you fix it yourself' },
+        what: {
+            es: 'En «Mis checadas» del Checador de Umbral hay un botón nuevo, «Corregir una checada»: si se te olvidó checar tu salida (o la entrada de hoy), pones la hora real y un motivo (se me olvidó, no tuve señal u otro). Queda marcada «Corregida por ti», no se borra nada de lo que ya estaba y puedes quitar la corrección. Hasta 7 días atrás. Cada día de «Mis checadas» muestra también su descanso. En «Mi jornada» hay opciones (tu hora de entrada y avisos de olvido, tiempo extra y descanso): todas nacen apagadas y los avisos solo funcionan cuando SGN los abra y tú los prendas.',
+            en: 'In “My punches” of the Umbral Time clock there is a new button, “Correct a punch”: if you forgot to clock out (or today\'s clock-in), you set the real time and a reason (I forgot, I had no signal or other). It is marked “Corrected by you”, nothing that was already there is deleted and you can remove the correction. Up to 7 days back. Each day in “My punches” also shows its break. In “My schedule” there are options (your start time and reminders for forgetting, overtime and rest): all start off and the reminders only work once SGN opens them and you turn them on.',
+        },
+        benefits: {
+            es: ['Corriges una salida o entrada olvidada con la hora real y tu motivo.', 'Queda marcada «Corregida por ti»; lo anterior no se borra.', 'Puedes quitar tu corrección si te equivocaste de hora.', 'Los avisos de olvido nacen apagados: tú decides si los quieres.', 'Nada de esto calcula sueldo ni lo ve nadie más.'],
+            en: ['You fix a forgotten clock-out or clock-in with the real time and your reason.', 'It is marked “Corrected by you”; what was there is not deleted.', 'You can remove your correction if you got the time wrong.', 'Forgot-to-clock reminders start off: you decide if you want them.', 'None of this calculates pay and nobody else sees it.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
