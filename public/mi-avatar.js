@@ -11,6 +11,12 @@
 //    recortada (PUT /photo): el avatar ES la foto de la persona, así que sale donde sale la foto y «Quitar foto» lo borra. Foto y avatar se reemplazan entre sí (el anterior queda en «Mis fotos guardadas»).
 //  · Junto con el dibujo viaja `avatarCfg` (las opciones con que se armó: números de una lista cerrada y, si la persona los eligió, hasta tres colores propios #RRGGBB; el servidor lo revisa todo)
 //    para que, al volver a abrir el constructor, empiece igual. La imagen guardada es un PNG de 512 px: no cambia de aspecto según el tamaño en que se muestre.
+// AVATAR POTENCIADO, piezas 2 y 3 (Daniel, 2026-12-22): al abrir el constructor sale primero una hoja con TRES caminos —«Armarlo yo», «Partir de mi foto» y «Al azar»— y una fila «Empezar con un look» (3 looks listos).
+//  · «Partir de mi foto» es TODO EN EL CELULAR: la foto se reduce a 320 px dentro de un lienzo, se miden colores en zonas (mejillas y frente, arriba de la cabeza, pecho y bordes) con un óvalo guía que la persona mueve y agranda,
+//    cada color se cambia al MÁS PARECIDO de las listas del editor (distancia ΔE en Lab) y, si ninguno se parece, queda como «Color propio». El peinado, la barba y los lentes NO se adivinan: los elige la persona.
+//    La foto no se sube, no se guarda y no entra en el PNG del avatar: vive en la memoria de esta pantalla y se olvida al cerrar. Sin librerías ni servicios externos.
+//  · «Mi foto» (botón del editor, solo si hay una foto cargada) la pone como GUÍA sobre la vista previa, con una barra de mezcla (0 = solo el avatar, 100 = solo la foto); no hay IA: solo ayuda a comparar y ajustar a mano.
+//  · Los looks son recetas completas hechas con opciones que ya existen; aplicar uno conserva el tono de piel y se puede «Deshacer».
 // mi-avatar.js no hace nada por su cuenta: mi-app.js lo arma (window.MiAvatar(H)) y, si el archivo no cargó, la app sigue sin el tercer botón.
 // ---------------------------------------------------------------------------
 (function () {
@@ -65,6 +71,7 @@
             hat: ['Nada', 'Gorra', 'Gorro'],
             hatColor: ['Rosa', 'Azul', 'Verde azulado', 'Verde', 'Carbón', 'Mostaza'],
             bg: ['Cielo', 'Menta', 'Rosa', 'Lila', 'Arena', 'Gris', 'Durazno', 'Agua', 'Noche', 'Blanco'],
+            looks: ['Clásico', 'Formal', 'Casual'],
         },
         en: {
             skin: ['Very light', 'Light', 'Light brown', 'Brown', 'Dark', 'Light golden', 'Golden', 'Very dark'],
@@ -85,10 +92,11 @@
             hat: ['None', 'Cap', 'Beanie'],
             hatColor: ['Pink', 'Blue', 'Teal', 'Green', 'Charcoal', 'Mustard'],
             bg: ['Sky', 'Mint', 'Pink', 'Lilac', 'Sand', 'Gray', 'Peach', 'Aqua', 'Night', 'White'],
+            looks: ['Classic', 'Formal', 'Casual'],
         },
     };
     // Apartados (pestañas) y lo que lleva cada uno; el orden es el de la tira de arriba
-    const TABS = ['face', 'hair', 'eyes', 'brows', 'nose', 'mouth', 'beard', 'glasses', 'clothes', 'head', 'bg'];
+    const TABS = ['looks', 'face', 'hair', 'eyes', 'brows', 'nose', 'mouth', 'beard', 'glasses', 'clothes', 'head', 'bg'];
     const TEXTS = {
         es: {
             avBtn: 'Crear mi avatar', avTitle: 'Crea tu avatar', avLead: 'Arma un dibujo tuyo. Se guarda como tu foto: sale donde sale tu foto, y si pones una foto después, la reemplaza.',
@@ -103,6 +111,20 @@
             avR_grays_0: 'Ninguna', avR_grays_1: 'Muchas', avR_eyeGap_0: 'Juntos', avR_eyeGap_1: 'Separados', avR_eyeS_0: 'Pequeños', avR_eyeS_1: 'Grandes', avR_browW_0: 'Finas', avR_browW_1: 'Gruesas',
             avR_noseS_0: 'Pequeña', avR_noseS_1: 'Grande', avR_mouthS_0: 'Pequeña', avR_mouthS_1: 'Grande',
             e_AVATAR: 'No se pudo guardar tu avatar. Prueba de nuevo.', e_AVATAR_DRAW: 'No se pudo dibujar tu avatar en este celular. Prueba de nuevo o elige una foto.',
+            // piezas 2 y 3: los tres caminos, «Partir de mi foto», la guía y los looks
+            avTab_looks: 'Looks', avStartLead: 'Elige cómo quieres empezar. Después puedes cambiar todo.',
+            avStartBuild: 'Armarlo yo', avStartBuildSub: 'Eliges rasgo por rasgo, con muestras.', avStartKeep: 'Seguir con mi avatar', avStartKeepSub: 'Se abre como lo dejaste.',
+            avStartPhoto: 'Partir de mi foto', avStartPhotoSub: 'Tu celular lee los colores. La foto no se sube a ningún lado.', avStartRandom: 'Al azar', avStartRandomSub: 'Te damos uno y lo cambias a tu gusto.',
+            avLooksTitle: 'Empezar con un look', avLooksNote: 'Un look cambia peinado, ropa, rasgos y fondo, pero conserva tu tono de piel. «Deshacer» lo regresa.',
+            avPhotoTitle: 'Tu foto', avPhotoLead: 'Acomoda tu cara dentro del óvalo. Tu celular lee los colores aquí mismo: la foto no se sube ni se guarda.',
+            avPhotoCanvas: 'Tu foto con un óvalo guía. Con las flechas del teclado mueves el óvalo; con + y − cambias su tamaño.', avMove: 'Mover el óvalo', avSize: 'Tamaño',
+            avMoveL: 'Mover a la izquierda', avMoveR: 'Mover a la derecha', avMoveU: 'Mover hacia arriba', avMoveD: 'Mover hacia abajo', avBigger: 'Agrandar el óvalo', avSmaller: 'Achicar el óvalo',
+            avReadTitle: 'Esto leímos de tu foto', avReadSkin: 'Piel', avReadHair: 'Pelo', avReadClothes: 'Ropa', avReadBg: 'Fondo', avReadNone: 'No se pudo leer', avReadOwn: 'Color propio',
+            avPhotoOther: 'Elegir otra foto', avPhotoGo: 'Usar estos colores', avPhotoGuide: 'Ver mi foto como guía', avPhotoBack: 'Atrás', avPhotoOnly: 'Solo alinear la guía', avLoading: 'Leyendo tu foto…',
+            avFromPhoto: 'Leímos estos colores de tu foto. Cámbialos cuando quieras. El peinado, la barba y los lentes los eliges tú.',
+            avPhotoBtn: 'Mi foto', avMix: 'Mezcla entre tu avatar y tu foto', avMixAvatar: 'Mi avatar', avMixPhoto: 'Mi foto', avMixVal: '{n} % de tu foto',
+            avGuideAdjust: 'Ajustar óvalo', avGuideDrop: 'Quitar mi foto', avGuideNote: 'Tu foto solo se ve aquí, para comparar. No se guarda con tu avatar.',
+            e_AV_PHOTO_TYPE: 'Ese archivo no es una foto. Elige una imagen.', e_AV_PHOTO_BIG: 'Esa foto pesa más de 12 MB. Elige una más ligera.', e_AV_PHOTO_READ: 'No pudimos leer esa foto. Prueba con otra.',
             // Modo ayuda (mi-help.js los encuentra por estas llaves)
             m_av_open: 'Abre el constructor para armar un dibujo tuyo. Al guardarlo, ese dibujo es tu foto.', m_av_open_e: 'Si no quieres subir una foto tuya, armas tu avatar aquí.',
             m_av_random: 'Arma un avatar distinto con todos los rasgos al azar. Si no te gusta, «Deshacer» regresa al anterior.', m_av_random_e: 'Para ver ideas sin elegir rasgo por rasgo.',
@@ -149,6 +171,21 @@
             m_av_k_earrings: 'Prende o apaga los aretes.', m_av_k_earrings_e: 'Aretes dorados.',
             m_av_k_bg: 'Elige el color del fondo detrás de tu dibujo.', m_av_k_bg_e: 'Noche, para que resalte un pelo claro.',
             m_av_k_own: 'Abre el selector para escoger CUALQUIER color. Si eliges uno de la lista, se quita el propio.', m_av_k_own_e: 'Un violeta exacto para el pelo.',
+            m_av_start_build: 'Entra al constructor para armar tu avatar rasgo por rasgo, con muestras. Si ya tienes un avatar, se abre como lo dejaste.', m_av_start_build_e: 'Cambiar solo el peinado de tu avatar de siempre.',
+            m_av_start_photo: 'Elige o toma una foto tuya. Tu celular lee los colores de piel, pelo, ropa y fondo y los usa de punto de partida. La foto no se sube ni se guarda.', m_av_start_photo_e: 'Partir de una selfie y luego elegir tú el peinado.',
+            m_av_look: 'Cambia todo el dibujo por un look listo (peinado, ropa, rasgos y fondo). Conserva tu tono de piel y puedes seguir editándolo. «Deshacer» lo regresa.', m_av_look_e: 'El look «Formal»: camisa, lentes cuadrados y fondo gris.',
+            m_av_tab_looks: 'Aquí están los looks listos para empezar: tocas uno y después sigues cambiando lo que quieras.', m_av_tab_looks_e: 'Casual: pelo largo, pecas y una gran sonrisa.',
+            m_av_ov: 'Mueve el óvalo o cambia su tamaño, un poco por toque. También puedes arrastrarlo con el dedo sobre la foto.', m_av_ov_e: 'Agrandarlo hasta que abrace tu cara.',
+            m_av_ov_canvas: 'Tu foto con el óvalo guía. Arrastra el óvalo con el dedo hasta que quede sobre tu cara; con el teclado, usa las flechas y + o −.', m_av_ov_canvas_e: 'Frente y mejillas dentro del óvalo, y la cabeza justo arriba.',
+            m_av_photo_other: 'Cambia la foto por otra. La anterior se olvida.', m_av_photo_other_e: 'La primera salió movida: elige otra.',
+            m_av_photo_go: 'Usa los colores leídos como punto de partida y abre el editor. Puedes cambiarlos todos. «Deshacer» los quita.', m_av_photo_go_e: 'Quedarte con el tono de piel y el color de pelo que se leyeron.',
+            m_av_photo_guide: 'Hace lo mismo que «Usar estos colores» y además deja tu foto semitransparente sobre el dibujo para que compares y ajustes a mano.', m_av_photo_guide_e: 'Para ajustar el largo del pelo mirando tu foto.',
+            m_av_photo_only: 'Deja tus colores como están y solo acomoda tu foto como guía sobre el dibujo.', m_av_photo_only_e: 'Moviste el óvalo y solo quieres que la guía quede alineada.',
+            m_av_photo_back: 'Regresa un paso. La foto se olvida si no ibas a usarla.', m_av_photo_back_e: 'Cambiaste de idea y prefieres armarlo tú.',
+            m_av_guide: 'Pone o quita tu foto, semitransparente, sobre la vista previa para que compares. Solo está en esta pantalla: no se guarda.', m_av_guide_e: 'Ver si la separación de los ojos se parece a la de tu foto.',
+            m_av_mix: 'Mueve la barra para ver más tu avatar (izquierda) o más tu foto (derecha).', m_av_mix_e: 'A la mitad se ven las dos al mismo tiempo.',
+            m_av_guide_adjust: 'Regresa al óvalo para acomodar de nuevo tu foto sobre el dibujo.', m_av_guide_adjust_e: 'La guía quedó desalineada.',
+            m_av_guide_drop: 'Borra tu foto de esta pantalla. Tu avatar no cambia.', m_av_guide_drop_e: 'Ya no la necesitas y prefieres no tenerla en pantalla.',
         },
         en: {
             avBtn: 'Create my avatar', avTitle: 'Create your avatar', avLead: 'Build a drawing of yourself. It is saved as your photo: it shows wherever your photo shows, and a photo you add later replaces it.',
@@ -163,6 +200,19 @@
             avR_grays_0: 'None', avR_grays_1: 'Many', avR_eyeGap_0: 'Close', avR_eyeGap_1: 'Wide', avR_eyeS_0: 'Small', avR_eyeS_1: 'Big', avR_browW_0: 'Thin', avR_browW_1: 'Thick',
             avR_noseS_0: 'Small', avR_noseS_1: 'Big', avR_mouthS_0: 'Small', avR_mouthS_1: 'Big',
             e_AVATAR: 'Your avatar could not be saved. Try again.', e_AVATAR_DRAW: 'Your avatar could not be drawn on this phone. Try again or choose a photo.',
+            avTab_looks: 'Looks', avStartLead: 'Choose how you want to start. You can change everything afterwards.',
+            avStartBuild: 'Build it myself', avStartBuildSub: 'You pick trait by trait, with samples.', avStartKeep: 'Keep my avatar', avStartKeepSub: 'It opens the way you left it.',
+            avStartPhoto: 'Start from my photo', avStartPhotoSub: 'Your phone reads the colors. The photo is not uploaded anywhere.', avStartRandom: 'Random', avStartRandomSub: 'We give you one and you change it as you like.',
+            avLooksTitle: 'Start with a look', avLooksNote: 'A look changes hairstyle, clothes, features and background, but keeps your skin tone. “Undo” brings your avatar back.',
+            avPhotoTitle: 'Your photo', avPhotoLead: 'Place your face inside the oval. Your phone reads the colors right here: the photo is not uploaded or saved.',
+            avPhotoCanvas: 'Your photo with a guide oval. Move the oval with the keyboard arrows; change its size with + and −.', avMove: 'Move the oval', avSize: 'Size',
+            avMoveL: 'Move left', avMoveR: 'Move right', avMoveU: 'Move up', avMoveD: 'Move down', avBigger: 'Make the oval bigger', avSmaller: 'Make the oval smaller',
+            avReadTitle: 'What we read from your photo', avReadSkin: 'Skin', avReadHair: 'Hair', avReadClothes: 'Clothes', avReadBg: 'Background', avReadNone: 'Could not read', avReadOwn: 'Own color',
+            avPhotoOther: 'Choose another photo', avPhotoGo: 'Use these colors', avPhotoGuide: 'See my photo as a guide', avPhotoBack: 'Back', avPhotoOnly: 'Just align the guide', avLoading: 'Reading your photo…',
+            avFromPhoto: 'We read these colors from your photo. Change them whenever you like. You choose the hairstyle, beard and glasses.',
+            avPhotoBtn: 'My photo', avMix: 'Mix between your avatar and your photo', avMixAvatar: 'My avatar', avMixPhoto: 'My photo', avMixVal: '{n} % of your photo',
+            avGuideAdjust: 'Adjust oval', avGuideDrop: 'Remove my photo', avGuideNote: 'Your photo only shows here, to compare. It is not saved with your avatar.',
+            e_AV_PHOTO_TYPE: 'That file is not a photo. Choose an image.', e_AV_PHOTO_BIG: 'That photo is larger than 12 MB. Choose a lighter one.', e_AV_PHOTO_READ: 'We could not read that photo. Try another one.',
             m_av_open: 'Opens the builder to make a drawing of yourself. Once saved, that drawing is your photo.', m_av_open_e: 'If you do not want to upload a photo of yourself, you build your avatar here.',
             m_av_random: 'Builds a different avatar with every trait at random. If you do not like it, “Undo” goes back.', m_av_random_e: 'To see ideas without choosing trait by trait.',
             m_av_undo: 'Goes back one step: undoes the last change you made (up to 20 steps).', m_av_undo_e: 'You changed the hair and did not like it: “Undo” puts it back.',
@@ -208,6 +258,21 @@
             m_av_k_earrings: 'Turns earrings on or off.', m_av_k_earrings_e: 'Golden earrings.',
             m_av_k_bg: 'Pick the color behind your drawing.', m_av_k_bg_e: 'Night, so light hair stands out.',
             m_av_k_own: 'Opens the picker so you can choose ANY color. Choosing one from the list removes your own.', m_av_k_own_e: 'An exact violet for the hair.',
+            m_av_start_build: 'Goes into the builder to make your avatar trait by trait, with samples. If you already have an avatar, it opens the way you left it.', m_av_start_build_e: 'Change only the hairstyle of your usual avatar.',
+            m_av_start_photo: 'Choose or take a photo of yourself. Your phone reads the skin, hair, clothes and background colors and uses them as a starting point. The photo is not uploaded or saved.', m_av_start_photo_e: 'Start from a selfie and then choose the hairstyle yourself.',
+            m_av_look: 'Replaces the whole drawing with a ready-made look (hairstyle, clothes, features and background). It keeps your skin tone and you can keep editing it. “Undo” brings your avatar back.', m_av_look_e: 'The “Formal” look: shirt, square glasses and a gray background.',
+            m_av_tab_looks: 'The ready-made looks are here to start from: tap one and keep changing whatever you like.', m_av_tab_looks_e: 'Casual: long hair, freckles and a big smile.',
+            m_av_ov: 'Moves the oval or changes its size, a little at a time. You can also drag it with your finger over the photo.', m_av_ov_e: 'Make it bigger until it hugs your face.',
+            m_av_ov_canvas: 'Your photo with the guide oval. Drag the oval with your finger until it sits on your face; with a keyboard, use the arrows and + or −.', m_av_ov_canvas_e: 'Forehead and cheeks inside the oval, and the top of the head just above it.',
+            m_av_photo_other: 'Swaps the photo for another one. The previous one is forgotten.', m_av_photo_other_e: 'The first one came out blurry: choose another.',
+            m_av_photo_go: 'Uses the colors we read as a starting point and opens the editor. You can change all of them. “Undo” removes them.', m_av_photo_go_e: 'Keep the skin tone and hair color that were read.',
+            m_av_photo_guide: 'Does the same as “Use these colors” and also leaves your photo semi-transparent over the drawing so you can compare and adjust by hand.', m_av_photo_guide_e: 'To adjust the hair length while looking at your photo.',
+            m_av_photo_only: 'Keeps your colors as they are and only lines up your photo as a guide over the drawing.', m_av_photo_only_e: 'You moved the oval and only want the guide to line up.',
+            m_av_photo_back: 'Goes back one step. The photo is forgotten if you were not going to use it.', m_av_photo_back_e: 'You changed your mind and prefer to build it yourself.',
+            m_av_guide: 'Shows or hides your photo, semi-transparent, over the preview so you can compare. It only lives on this screen: it is not saved.', m_av_guide_e: 'Check whether the eye spacing looks like your photo.',
+            m_av_mix: 'Move the bar to see more of your avatar (left) or more of your photo (right).', m_av_mix_e: 'In the middle you see both at once.',
+            m_av_guide_adjust: 'Goes back to the oval to line your photo up with the drawing again.', m_av_guide_adjust_e: 'The guide is out of line.',
+            m_av_guide_drop: 'Removes your photo from this screen. Your avatar does not change.', m_av_guide_drop_e: 'You no longer need it and prefer not to have it on screen.',
         },
     };
     for (const code of ['es', 'en']) for (const group of Object.keys(NAMES[code])) NAMES[code][group].forEach((name, i) => { TEXTS[code][`av_${group}_${i}`] = name; });
@@ -347,6 +412,72 @@
         && KEYS.every((k) => cfg[k] === undefined || isInt(cfg, k))
         && OWN_KEYS.every((k) => cfg[k] === undefined || (typeof cfg[k] === 'string' && /^#[0-9a-f]{6}$/i.test(cfg[k])));
 
+    // ---- PIEZA 2 · «Partir de mi foto» (Daniel, 2026-12-22): TODO pasa en el celular; la foto se lee, sirve de guía y se olvida ----
+    const MAX_PHOTO = 12 * 1024 * 1024;               // una foto más pesada que esto no se abre
+    const READ_SIDE = 320;                            // la foto se reduce a este lado largo para leerla (y para dibujar la guía)
+    const FACE_A = 37; const FACE_B = 43; const FACE_CX = 100; const FACE_CY = 88;   // la cara del dibujo es una elipse de 37×43 centrada en (100, 88)
+    const MIN_PX = 24;                                // con menos puntos que esto una zona «no se pudo leer»
+    const OWN_FAR = 20;                               // desde esta distancia de color (ΔE en Lab) ningún color de la lista se parece y se ofrece «Color propio»
+    // zonas que se miden, en unidades del dibujo (200×200) con el óvalo puesto sobre la cara: mejillas y frente, arriba de la cabeza y el pecho
+    const ZONES = { skin: [[70, 98, 84, 110], [116, 98, 130, 110], [90, 60, 110, 67]], hair: [[84, 28, 116, 42]], clothes: [[76, 156, 124, 188]] };
+    const BG_ZONES = [[0, 0.04, 0.07, 0.6], [0.93, 0.04, 1, 0.6]];   // el fondo: los bordes de la foto (fracciones del ancho y del alto)
+    const hex2rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    const rgb2hex = (c) => `#${c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')}`;
+    function lab(c) {                                 // sRGB → CIE Lab (D65)
+        const f = (v) => { const u = v / 255; return u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4); };
+        const r = f(c[0]); const g = f(c[1]); const b = f(c[2]);
+        const x = (r * 0.4124564 + g * 0.3575761 + b * 0.1804375) / 0.95047; const y = r * 0.2126729 + g * 0.7151522 + b * 0.072175; const z = (r * 0.0193339 + g * 0.119192 + b * 0.9503041) / 1.08883;
+        const q = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+        const fx = q(x); const fy = q(y); const fz = q(z);
+        return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+    }
+    const deltaE = (a, b) => { const p = lab(a); const q = lab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+    const median = (arr) => { const v = arr.slice().sort((a, b) => a - b); const m = v.length; return m % 2 ? v[(m - 1) / 2] : (v[m / 2 - 1] + v[m / 2]) / 2; };
+    const initOv = (w, h) => ({ cx: w / 2, cy: h * 0.42, a: Math.min(w, h) * 0.26 });   // el óvalo empieza en el centro, un poco arriba
+    function clampOv(ov, w, h) { const m = Math.min(w, h); ov.a = Math.max(m * 0.07, Math.min(m * 0.48, ov.a)); ov.cx = Math.max(0, Math.min(w, ov.cx)); ov.cy = Math.max(0, Math.min(h, ov.cy)); }
+    function collect(img, x0, y0, x1, y1, into) {     // junta los puntos (con color) de un rectángulo de la foto; lo que cae fuera no cuenta
+        const ax = Math.max(0, Math.floor(Math.min(x0, x1))); const bx = Math.min(img.w - 1, Math.ceil(Math.max(x0, x1)));
+        const ay = Math.max(0, Math.floor(Math.min(y0, y1))); const by = Math.min(img.h - 1, Math.ceil(Math.max(y0, y1)));
+        for (let y = ay; y <= by; y += 1) for (let x = ax; x <= bx; x += 1) {
+            const i = (y * img.w + x) * 4; if (img.data[i + 3] < 128) continue;
+            into.r.push(img.data[i]); into.g.push(img.data[i + 1]); into.b.push(img.data[i + 2]);
+        }
+    }
+    const medianRgb = (into) => (into.r.length >= MIN_PX ? [median(into.r), median(into.g), median(into.b)] : null);   // la mediana de cada canal aguanta un lente, un mechón o una sombra
+    // img = { w, h, data } (RGBA, como getImageData) y ov = { cx, cy, a } (el óvalo en puntos de la foto: a es su semieje horizontal)
+    function readZones(img, ov) {
+        const k = FACE_A / ov.a; const out = {};
+        for (const key of Object.keys(ZONES)) {
+            const into = { r: [], g: [], b: [] };
+            for (const z of ZONES[key]) collect(img, ov.cx + (z[0] - FACE_CX) / k, ov.cy + (z[1] - FACE_CY) / k, ov.cx + (z[2] - FACE_CX) / k, ov.cy + (z[3] - FACE_CY) / k, into);
+            out[key] = medianRgb(into);
+        }
+        const into = { r: [], g: [], b: [] };
+        for (const z of BG_ZONES) collect(img, z[0] * img.w, z[1] * img.h, z[2] * img.w, z[3] * img.h, into);
+        out.bg = medianRgb(into);
+        return out;
+    }
+    // Cada color leído se cambia al MÁS PARECIDO de la lista del editor; si ninguno se parece (ΔE > OWN_FAR) y el rasgo admite color propio, queda el color leído como «Color propio»
+    function mapColors(read) {
+        const items = {};
+        for (const [zone, key] of [['skin', 'skin'], ['hair', 'hairColor'], ['clothes', 'clothes'], ['bg', 'bg']]) {
+            const c = read[zone]; if (!c) { items[zone] = null; continue; }
+            const list = PALETTES[key].map((p) => (Array.isArray(p) ? p[0] : p));
+            let bi = 0; let bd = Infinity;
+            list.forEach((h, i) => { const d = deltaE(c, hex2rgb(h)); if (d < bd) { bd = d; bi = i; } });
+            const own = OWN_OF[key] && bd > OWN_FAR ? rgb2hex(c) : '';
+            items[zone] = { key, idx: bi, de: Math.round(bd * 10) / 10, own, hex: own || list[bi], rgb: c.map((v) => Math.round(v)) };
+        }
+        return items;
+    }
+    // ---- PIEZA 3 · LOOKS: tres recetas completas con opciones que ya existen; aplicar uno conserva el tono de piel ----
+    const LOOKS = [
+        Object.assign({}, FRESH, CLASSIC, { hair: 0, hairColor: 0, clothes: 0, bg: 0, glasses: 0, beard: 0 }),                                                                                         // Clásico: el aspecto de siempre
+        Object.assign({}, FRESH, { hair: 0, hairColor: 1, clothes: 7, bg: 5, glasses: 2, beard: 0, collar: 2, eyes: 1, eyeColor: 1, brows: 1, mouth: 0 }),                                               // Formal: camisa, pelo corto y lentes
+        Object.assign({}, FRESH, { hair: 1, hairColor: 7, clothes: 9, bg: 1, glasses: 0, beard: 0, collar: 1, eyes: 2, eyeColor: 2, brows: 2, mouth: 1, mouthS: 6, freckles: 1, blush: 1, pattern: 1 }),   // Casual: pelo largo, pecas y gran sonrisa
+    ];
+    const lookCfg = (i, keep) => Object.assign({}, LOOKS[i], { skin: keep && Number.isInteger(keep.skin) ? keep.skin : LOOKS[i].skin });
+
     // Recorte de cada miniatura (un cuadrado del dibujo de 200×200 donde se ve ese rasgo)
     const CROP = { face: '30 14 140 140', hair: '24 10 152 152', eyes: '62 54 76 76', brows: '62 42 76 76', nose: '70 70 60 60', mouth: '68 88 64 64', beard: '46 56 108 108', glasses: '56 50 88 88', collar: '50 84 100 100', hat: '30 0 140 140' };
     // Recorte del ícono de cada apartado (el dibujo de la propia persona) y lo que se fuerza para que el ícono se reconozca
@@ -356,6 +487,9 @@
         undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>',
         redo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg>',
         dice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/></svg>',
+        camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+        build: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>',
+        sparkles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
     };
 
     window.MiAvatar = function MiAvatar(H) {
@@ -392,10 +526,30 @@
         const range = (key) => `<div class="mi-av-rng"><label class="mi-label" for="mi-av-r-${key}">${esc(label(key))}</label><div class="mi-av-rng-in"><small aria-hidden="true">${esc(T(`avR_${key}_0`))}</small><input type="range" id="mi-av-r-${key}" min="0" max="10" step="1" value="${st.cfg[key]}" data-act="av-range" data-key="${key}" aria-label="${esc(label(key))}" aria-valuetext="${esc(T('avRangeVal', { n: st.cfg[key] }))}"><small aria-hidden="true">${esc(T(`avR_${key}_1`))}</small></div></div>`;
         const row = (id, lbl, body) => `<div class="mi-av-row" role="group" aria-labelledby="mi-av-l-${id}"><span class="mi-label" id="mi-av-l-${id}">${esc(lbl)}</span>${body}</div>`;
         const note = (text) => `<p class="mi-muted mi-av-note">${esc(text)}</p>`;
+        const fresh = () => ({ cfg: startCfg(), busy: false, tab: 'face', undo: [], redo: [], dragging: false, step: 'start', from: 'start', photo: null, guide: false, mix: 50, note: false });
+        // looks: la miniatura es el dibujo completo con tu tono de piel
+        const looksThumbs = () => `<div class="mi-av-ths">${LOOKS.map((_, i) => `<button type="button" class="mi-av-th" data-act="av-look" data-value="${i}" aria-label="${esc(`${T('avLooksTitle')}: ${name('looks', i)}`)}"><span class="mi-av-ti" aria-hidden="true">${svg(lookCfg(i, st.cfg), 0, '16 2 168 168')}</span><span class="mi-av-tn" aria-hidden="true">${esc(name('looks', i))}</span></button>`).join('')}</div>`;
+        const path = (act, icon, key, sub, main) => `<button type="button" class="mi-av-path${main ? ' main' : ''}" data-act="${act}"><span class="mi-av-pic" aria-hidden="true">${icon}</span><span class="mi-av-ptx"><b>${esc(T(key))}</b><small>${esc(T(sub))}</small></span></button>`;
+        // la foto como guía: va ENCIMA del dibujo, con la mezcla que la persona elija (0 = solo el avatar, 100 = solo la foto); nunca entra en el PNG que se guarda
+        const guideImg = () => (st.guide && st.photo && st.photo.guideUrl ? `<img class="mi-av-guide" id="mi-av-gimg" src="${st.photo.guideUrl}" alt="" style="opacity:${st.mix / 100}">` : '');
+        const mixRow = () => `<div class="mi-av-mix"><small aria-hidden="true">${esc(T('avMixAvatar'))}</small><input type="range" id="mi-av-mix" min="0" max="100" step="5" value="${st.mix}" data-act="av-mix" aria-label="${esc(T('avMix'))}" aria-valuetext="${esc(T('avMixVal', { n: st.mix }))}"><small aria-hidden="true">${esc(T('avMixPhoto'))}</small></div>`;
+        const guideBar = () => `<div class="mi-av-gbar">${note(T('avGuideNote'))}<div class="mi-av-opts"><button type="button" class="mi-av-chip" data-act="av-guide-adjust">${esc(T('avGuideAdjust'))}</button><button type="button" class="mi-av-chip" data-act="av-guide-drop">${esc(T('avGuideDrop'))}</button></div></div>`;
+        const READ_ROWS = [['skin', 'avReadSkin'], ['hair', 'avReadHair'], ['clothes', 'avReadClothes'], ['bg', 'avReadBg']];
+        function readHtml() {
+            const r = (st && st.photo && st.photo.read) || {};
+            return READ_ROWS.map(([z, key]) => {
+                const it = r[z];
+                if (!it) return `<div class="mi-av-rd"><span class="mi-av-rsw none" aria-hidden="true">?</span><span><b>${esc(T(key))}</b><small>${esc(T('avReadNone'))}</small></span></div>`;
+                return `<div class="mi-av-rd"><span class="mi-av-rsw" style="background:${esc(it.hex)}" aria-hidden="true"></span><span><b>${esc(T(key))}</b><small>${esc(it.own ? T('avReadOwn') : name(it.key, it.idx))}</small></span></div>`;
+            }).join('');
+        }
+        const nudge = (dir, glyph, key) => `<button type="button" class="mi-av-nb" data-act="av-ov" data-dir="${dir}" aria-label="${esc(T(key))}">${glyph}</button>`;
 
         // Qué lleva cada apartado
-        function panel(tab) {
+        function panel(tab) { return (st.guide ? guideBar() : '') + panelBody(tab); }
+        function panelBody(tab) {
             switch (tab) {
+                case 'looks': return row('looks', T('avLooksTitle'), looksThumbs()) + note(T('avLooksNote'));
                 case 'face': return row('face', label('face'), thumbs('face')) + row('skin', label('skin'), swatches('skin')) + row('age', label('age'), chips('age'))
                     + row('facex', `${label('freckles')} · ${label('blush')}`, `<div class="mi-av-opts">${toggle('freckles')}${toggle('blush')}</div>`);
                 case 'hair': return row('hair', label('hair'), thumbs('hair')) + row('hairColor', label('hairColor'), swatches('hairColor')) + range('grays');
@@ -412,23 +566,50 @@
                 default: return row('bg', label('bg'), swatches('bg'));
             }
         }
-        const tabIcon = (tab) => { const [vb, force] = TAB_ICON[tab]; const c = Object.assign({}, st.cfg); for (const k of Object.keys(force)) if (!c[k] || force[k] === 0) c[k] = force[k]; return svg(c, 0, vb); }; // el ícono de «Barba», «Lentes» y «Cabeza» muestra su rasgo aunque aún no lo tengas; el de «Cara» y «Pelo», sin gorra
+        const tabIcon = (tab) => { if (tab === 'looks') return ICON.sparkles; const [vb, force] = TAB_ICON[tab]; const c = Object.assign({}, st.cfg); for (const k of Object.keys(force)) if (!c[k] || force[k] === 0) c[k] = force[k]; return svg(c, 0, vb); }; // el ícono de «Barba», «Lentes» y «Cabeza» muestra su rasgo aunque aún no lo tengas; el de «Cara» y «Pelo», sin gorra
         const tabsHtml = () => `<div class="mi-av-tabs" role="tablist" aria-label="${esc(T('avTabs'))}">${TABS.map((tab) => `<button type="button" role="tab" class="mi-av-tab" id="mi-av-t-${tab}" data-act="av-tab" data-tab="${tab}" aria-selected="${st.tab === tab}" aria-controls="mi-av-panel" tabindex="${st.tab === tab ? 0 : -1}"><span class="mi-av-tic" data-ic="${tab}" aria-hidden="true">${tabIcon(tab)}</span><span>${esc(T(`avTab_${tab}`))}</span></button>`).join('')}</div>`;
-        const tool = (act, ic, key, off) => `<button type="button" class="mi-av-tool" id="mi-av-${act}" data-act="av-${act}"${off ? ' aria-disabled="true"' : ''}>${ICON[ic]}<span>${esc(T(key))}</span></button>`;
+        const tool = (act, ic, key, off, pressed) => `<button type="button" class="mi-av-tool" id="mi-av-${act}" data-act="av-${act}"${off ? ' aria-disabled="true"' : ''}${pressed === undefined ? '' : ` aria-pressed="${pressed}"`}>${ICON[ic]}<span>${esc(T(key))}</span></button>`;
 
-        function modal(m) {
-            if (m.type !== 'av-build') return '';
-            if (!st) st = { cfg: startCfg(), busy: false, tab: 'face', undo: [], redo: [], dragging: false };
+        function startHtml() {
+            const keep = !!saved();
+            return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal mi-av mi-av-start" role="dialog" aria-modal="true" aria-labelledby="mi-av-title">
+                <h2 id="mi-av-title" tabindex="-1">${esc(T('avTitle'))}</h2><p class="mi-muted mi-av-lead">${esc(T('avStartLead'))}</p>
+                <div class="mi-av-paths" role="group" aria-label="${esc(T('avStartLead'))}">${path('av-start-build', ICON.build, keep ? 'avStartKeep' : 'avStartBuild', keep ? 'avStartKeepSub' : 'avStartBuildSub', true)}${path('av-start-photo', ICON.camera, 'avStartPhoto', 'avStartPhotoSub')}${path('av-start-random', ICON.dice, 'avStartRandom', 'avStartRandomSub')}</div>
+                <div class="mi-av-row" role="group" aria-labelledby="mi-av-l-looks"><span class="mi-label" id="mi-av-l-looks">${esc(T('avLooksTitle'))}</span>${looksThumbs()}</div>
+                <p class="mi-err" id="mi-av-err" role="alert" hidden></p>
+                <div class="mi-actions"><button type="button" class="mi-btn ghost" data-act="av-cancel">${esc(T('cancel'))}</button></div></div></div>`;
+        }
+        function photoHtml() {
+            requestAnimationFrame(() => { if (st && st.step === 'photo') { drawPhoto(); updateRead(); } });   // el lienzo se pinta cada vez que la pantalla se repinta
+            const edit = st.from === 'edit';
+            return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal mi-av mi-av-photo" role="dialog" aria-modal="true" aria-labelledby="mi-av-title">
+                <h2 id="mi-av-title" tabindex="-1">${esc(T('avPhotoTitle'))}</h2><p class="mi-muted mi-av-lead">${esc(T('avPhotoLead'))}</p>
+                <div class="mi-av-ph"><canvas id="mi-av-cv" width="288" height="288" tabindex="0" role="img" aria-label="${esc(T('avPhotoCanvas'))}" data-act="av-ov-canvas"></canvas></div>
+                <div class="mi-av-nudge"><div class="mi-av-ng" role="group" aria-label="${esc(T('avMove'))}"><span class="mi-av-ngl" aria-hidden="true">${esc(T('avMove'))}</span><span class="mi-av-ngb">${nudge('left', '‹', 'avMoveL')}${nudge('up', '↑', 'avMoveU')}${nudge('down', '↓', 'avMoveD')}${nudge('right', '›', 'avMoveR')}</span></div>
+                    <div class="mi-av-ng" role="group" aria-label="${esc(T('avSize'))}"><span class="mi-av-ngl" aria-hidden="true">${esc(T('avSize'))}</span><span class="mi-av-ngb">${nudge('smaller', '−', 'avSmaller')}${nudge('bigger', '+', 'avBigger')}</span></div></div>
+                <div class="mi-av-read" role="group" aria-labelledby="mi-av-rt"><span class="mi-label" id="mi-av-rt">${esc(T('avReadTitle'))}</span><div class="mi-av-rds" id="mi-av-read" aria-live="polite">${readHtml()}</div></div>
+                <p class="mi-err" id="mi-av-err" role="alert" hidden></p>
+                <div class="mi-av-stack"><button type="button" class="mi-btn block" data-act="av-photo-go">${esc(T('avPhotoGo'))}</button><button type="button" class="mi-btn block ghost" data-act="av-photo-guide">${esc(T('avPhotoGuide'))}</button>${edit ? `<button type="button" class="mi-btn block ghost" data-act="av-photo-only">${esc(T('avPhotoOnly'))}</button>` : ''}<button type="button" class="mi-btn block ghost" data-act="av-photo-other">${esc(T('avPhotoOther'))}</button><button type="button" class="mi-btn block ghost" data-act="av-photo-back">${esc(T('avPhotoBack'))}</button></div></div></div>`;
+        }
+        function editHtml() {
             return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal mi-av" role="dialog" aria-modal="true" aria-labelledby="mi-av-title">
                 <div class="mi-av-stage"><h2 id="mi-av-title" tabindex="-1">${esc(T('avTitle'))}</h2>
-                    <div class="mi-av-view"><div class="mi-av-big" id="mi-av-big" role="img" aria-label="${esc(T('avPreview'))}">${svg(st.cfg)}</div>
+                    <div class="mi-av-view"><div class="mi-av-big" id="mi-av-big" role="img" aria-label="${esc(T('avPreview'))}">${svg(st.cfg)}${guideImg()}</div>
                         <div class="mi-av-where"><span class="mi-av-small" id="mi-av-small" aria-hidden="true">${svg(st.cfg)}</span><span class="mi-muted">${esc(T('avTop'))}</span></div></div>
-                    <div class="mi-av-tools" role="group" aria-label="${esc(T('avTools'))}">${tool('undo', 'undo', 'avUndo', !st.undo.length)}${tool('redo', 'redo', 'avRedo', !st.redo.length)}${tool('random', 'dice', 'avRandom', false)}</div>
+                    <div class="mi-av-tools${st.photo ? ' four' : ''}" role="group" aria-label="${esc(T('avTools'))}">${tool('undo', 'undo', 'avUndo', !st.undo.length)}${tool('redo', 'redo', 'avRedo', !st.redo.length)}${tool('random', 'dice', 'avRandom', false)}${st.photo ? tool('guide', 'camera', 'avPhotoBtn', false, st.guide) : ''}</div>
+                    <div id="mi-av-mixwrap">${st.guide ? mixRow() : ''}</div>
                     <div id="mi-av-tabs">${tabsHtml()}</div></div>
-                <p class="mi-muted mi-av-lead">${esc(T('avLead'))}</p>
+                <p class="mi-muted mi-av-lead">${esc(T(st.note ? 'avFromPhoto' : 'avLead'))}</p>
                 <div class="mi-av-panel" id="mi-av-panel" role="tabpanel" aria-labelledby="mi-av-t-${st.tab}" tabindex="-1">${panel(st.tab)}</div>
                 <p class="mi-err" id="mi-av-err" role="alert" hidden></p>
                 <div class="mi-actions"><button type="button" class="mi-btn ghost" data-act="av-cancel">${esc(T('cancel'))}</button><button type="button" class="mi-btn" id="mi-av-go" data-act="av-use">${esc(T('avUse'))}</button></div></div></div>`;
+        }
+        function modal(m) {
+            if (m.type !== 'av-build') return '';
+            if (!st) st = fresh();
+            if (st.step === 'start') return startHtml();
+            if (st.step === 'photo') return photoHtml();
+            return editHtml();
         }
 
         // ---- repintar sin volver a dibujar toda la pantalla (así no se pierden el lugar ni el foco) ----
@@ -436,7 +617,7 @@
             if (!st) return;
             const big = byId('mi-av-big'); const small = byId('mi-av-small');
             const s = svg(st.cfg);
-            if (big) big.innerHTML = s;
+            if (big) big.innerHTML = s + guideImg();
             if (small) small.innerHTML = s;
         }
         function drawIcons() {
@@ -471,11 +652,121 @@
         const snap = () => { st.undo.push(Object.assign({}, st.cfg)); if (st.undo.length > UNDO_MAX) st.undo.shift(); st.redo = []; };
 
         function open() {
-            st = { cfg: startCfg(), busy: false, tab: 'face', undo: [], redo: [], dragging: false };
+            st = fresh();
             S.modal = { type: 'av-build' }; render();
             const title = byId('mi-av-title'); if (title) title.focus();
         }
-        function close() { st = null; S.modal = null; render(); }
+        function close() { st = null; S.modal = null; render(); }   // al cerrar se suelta todo lo que se tenía en memoria, la foto incluida
+        // ---- pasos nuevos: la hoja de tres caminos, la foto y los looks ----
+        function go(step, tab) {
+            if (!st) return;
+            st.step = step; if (tab) st.tab = tab;
+            render();
+            const title = byId('mi-av-title'); if (title) title.focus();
+        }
+        let fileEl = null;
+        function pickFile() {                              // un solo selector: en el celular ofrece la galería y la cámara
+            if (!fileEl) {
+                fileEl = document.createElement('input'); fileEl.type = 'file'; fileEl.accept = 'image/*'; fileEl.hidden = true; fileEl.tabIndex = -1; fileEl.setAttribute('aria-hidden', 'true');
+                fileEl.addEventListener('change', () => { const f = fileEl.files && fileEl.files[0]; fileEl.value = ''; if (f) onFile(f); });
+                document.body.appendChild(fileEl);
+            }
+            fileEl.click();
+        }
+        function loadImage(file) {                        // sin blob: (la página no lo deja): createImageBitmap, o FileReader + Image
+            return new Promise((resolve, reject) => {
+                const bad = () => { const e = new Error('read'); e.code = 'PHOTO_READ'; reject(e); };
+                const viaReader = () => { const fr = new FileReader(); fr.onload = () => { const img = new Image(); img.onload = () => resolve({ src: img, w: img.naturalWidth, h: img.naturalHeight }); img.onerror = bad; img.src = fr.result; }; fr.onerror = bad; fr.readAsDataURL(file); };
+                if (typeof createImageBitmap === 'function') createImageBitmap(file).then((b) => resolve({ src: b, w: b.width, h: b.height, close: () => { if (b.close) b.close(); } }), viaReader);
+                else viaReader();
+            });
+        }
+        async function readPhoto(file) {
+            const err = (code) => { const e = new Error(code); e.code = code; return e; };
+            if (file.type && !/^image\//.test(file.type)) throw err('PHOTO_TYPE');
+            if (file.size > MAX_PHOTO) throw err('PHOTO_BIG');
+            const im = await loadImage(file);
+            if (!im.w || !im.h) throw err('PHOTO_READ');
+            const sc = Math.min(1, READ_SIDE / Math.max(im.w, im.h)); const w = Math.max(1, Math.round(im.w * sc)); const h = Math.max(1, Math.round(im.h * sc));
+            const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+            const ctx = cv.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+            let data;
+            try { ctx.drawImage(im.src, 0, 0, w, h); data = ctx.getImageData(0, 0, w, h).data; } catch { throw err('PHOTO_READ'); } finally { if (im.close) im.close(); }
+            return { cv, w, h, img: { w, h, data }, ov: initOv(w, h), read: null, guideUrl: '', view: null, drag: null };
+        }
+        async function onFile(file) {
+            if (!st) return;
+            const e0 = byId('mi-av-err'); if (e0) e0.hidden = true;
+            try {
+                const photo = await readPhoto(file);
+                if (!st) return;                           // se cerró mientras se leía
+                st.photo = photo; st.guide = false;
+                if (st.step !== 'photo') st.from = st.step === 'edit' ? 'edit' : 'start';   // (si ya estaba en el óvalo y elige «otra foto», conserva de dónde venía)
+                go('photo');
+            } catch (e) {
+                const m = byId('mi-av-err'); if (m) { m.textContent = T(`e_AV_${e && e.code ? e.code : 'PHOTO_READ'}`); m.hidden = false; }
+            }
+        }
+        function drawPhoto() {
+            const cv = byId('mi-av-cv'); const p = st && st.photo; if (!cv || !p) return;
+            const V = cv.width; const sc = Math.min(V / p.w, V / p.h); const ox = (V - p.w * sc) / 2; const oy = (V - p.h * sc) / 2;
+            p.view = { s: sc, ox, oy };
+            const ctx = cv.getContext('2d');
+            ctx.fillStyle = '#20232a'; ctx.fillRect(0, 0, V, V); ctx.drawImage(p.cv, ox, oy, p.w * sc, p.h * sc);
+            const cx = ox + p.ov.cx * sc; const cy = oy + p.ov.cy * sc; const rx = p.ov.a * sc; const ry = rx * FACE_B / FACE_A;
+            ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.rect(0, 0, V, V); ctx.moveTo(cx + rx, cy); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.closePath(); ctx.fill('evenodd'); ctx.restore();
+            ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        }
+        function updateRead() {
+            const p = st && st.photo; if (!p) return;
+            p.read = mapColors(readZones(p.img, p.ov));
+            const el = byId('mi-av-read'); if (el) el.innerHTML = readHtml();
+        }
+        let ovJob = 0;
+        function queueOv() {
+            if (ovJob) return;
+            ovJob = requestAnimationFrame(() => { ovJob = 0; if (st && st.step === 'photo') { drawPhoto(); updateRead(); } });
+        }
+        function nudgeOv(dir) {
+            const p = st.photo; const d = Math.min(p.w, p.h) * 0.03;
+            if (dir === 'left') p.ov.cx -= d; else if (dir === 'right') p.ov.cx += d; else if (dir === 'up') p.ov.cy -= d; else if (dir === 'down') p.ov.cy += d;
+            else if (dir === 'bigger') p.ov.a *= 1.08; else if (dir === 'smaller') p.ov.a /= 1.08;
+            clampOv(p.ov, p.w, p.h); queueOv();
+        }
+        // la foto, a la escala que hace coincidir el óvalo con la cara del dibujo: queda lista para ponerse encima de la vista previa
+        function buildGuide() {
+            const p = st && st.photo; if (!p) return;
+            const D = 256; const u = D / 200; const k = (FACE_A / p.ov.a) * u;
+            const cv = document.createElement('canvas'); cv.width = D; cv.height = D;
+            const ctx = cv.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(p.cv, 0, 0, p.w, p.h, FACE_CX * u - p.ov.cx * k, FACE_CY * u - p.ov.cy * k, p.w * k, p.h * k);
+            p.guideUrl = cv.toDataURL('image/png');
+        }
+        function applyRead() {                              // los colores leídos pasan al dibujo (con «Deshacer»); lo que no se pudo leer se queda como estaba
+            updateRead();
+            const r = st.photo.read || {}; const patch = {}; const drop = [];
+            for (const zone of ['skin', 'hair', 'clothes', 'bg']) {
+                const it = r[zone]; if (!it) continue;
+                patch[it.key] = it.idx;
+                if (OWN_OF[it.key]) { if (it.own) patch[OWN_OF[it.key]] = it.own; else drop.push(OWN_OF[it.key]); }
+            }
+            snap(); st.cfg = Object.assign({}, st.cfg, patch); drop.forEach((k) => { delete st.cfg[k]; });
+        }
+        function leavePhoto(colors, guide) {
+            if (colors) applyRead();
+            buildGuide();
+            if (guide) st.guide = true;
+            if (colors) st.note = true;
+            const tab = st.from === 'start' && colors ? 'hair' : undefined;
+            st.from = 'edit';
+            go('edit', tab);
+        }
+        function drawGuide() {                              // prender o apagar la guía sin repintar toda la pantalla
+            drawPreview();
+            const w = byId('mi-av-mixwrap'); if (w) w.innerHTML = st.guide ? mixRow() : '';
+            const b = byId('mi-av-guide'); if (b) b.setAttribute('aria-pressed', String(st.guide));
+            drawPanel();
+        }
         async function use() {
             if (!st || st.busy) return;
             st.busy = true;
@@ -519,6 +810,23 @@
                 case 'av-undo': undo(); break;
                 case 'av-redo': redo(); break;
                 case 'av-random': snap(); st.cfg = randomCfg(); changed(); break;
+                case 'av-start-build': go('edit'); break;
+                case 'av-start-photo': pickFile(); break;
+                case 'av-start-random': snap(); st.cfg = randomCfg(); go('edit', 'face'); break;
+                case 'av-look': {
+                    const i = Number(el.dataset.value);
+                    if (Number.isInteger(i) && LOOKS[i]) { snap(); st.cfg = lookCfg(i, st.cfg); if (st.step === 'start') go('edit', 'face'); else changed(); }
+                    break;
+                }
+                case 'av-ov': if (st.photo && st.step === 'photo') nudgeOv(el.dataset.dir); break;
+                case 'av-photo-go': if (st.photo) leavePhoto(true, false); break;
+                case 'av-photo-guide': if (st.photo) leavePhoto(true, true); break;
+                case 'av-photo-only': if (st.photo) leavePhoto(false, true); break;
+                case 'av-photo-other': pickFile(); break;
+                case 'av-photo-back': if (st.from === 'edit') { buildGuide(); go('edit'); } else { st.photo = null; go('start'); } break;
+                case 'av-guide': if (st.photo) { st.guide = !st.guide; if (st.guide && !st.photo.guideUrl) buildGuide(); drawGuide(); } break;
+                case 'av-guide-adjust': if (st.photo) { st.from = 'edit'; go('photo'); } break;
+                case 'av-guide-drop': st.photo = null; st.guide = false; go('edit'); break;
                 case 'av-cancel': close(); break;
                 case 'av-use': await use(); break;
                 default: break;
@@ -533,6 +841,12 @@
                 if (!st.dragging) { snap(); st.dragging = true; }
                 st.cfg[t.dataset.key] = v; t.setAttribute('aria-valuetext', T('avRangeVal', { n: v })); paintLater(); return true;
             }
+            if (t.dataset.act === 'av-mix') {
+                const v = Number(t.value); if (!Number.isInteger(v) || v < 0 || v > 100) return true;
+                st.mix = v; t.setAttribute('aria-valuetext', T('avMixVal', { n: v }));
+                const g = byId('mi-av-gimg'); if (g) g.style.opacity = String(v / 100);
+                return true;
+            }
             if (t.dataset.act === 'av-color' && OWN_KEYS.includes(t.dataset.key) && t.type === 'color') {
                 if (!/^#[0-9a-f]{6}$/i.test(t.value)) return true;
                 if (!st.dragging) { snap(); st.dragging = true; }
@@ -543,6 +857,7 @@
         }
         function change(event) {
             const t = event.target; if (!st || !t || !t.dataset || !t.closest || !t.closest('.mi-av')) return false;
+            if (t.dataset.act === 'av-mix') return true;     // la mezcla no es un cambio del avatar: no entra en «Deshacer»
             const range = t.dataset.act === 'av-range'; const color = t.dataset.act === 'av-color' && t.type === 'color';
             if (!range && !color) return false;
             st.dragging = false;
@@ -563,9 +878,34 @@
             if (n < 0) return;
             event.preventDefault(); setTab(TABS[n], true);
         });
-        const reset = () => { st = null; };               // al cerrar sesión se olvida lo que se estaba armando
+        // Arrastrar el óvalo con el dedo (o el ratón) sobre la foto
+        const onCanvas = (event) => !!st && st.step === 'photo' && !!st.photo && !!event.target && event.target.id === 'mi-av-cv';
+        root.addEventListener('pointerdown', (event) => {
+            if (!onCanvas(event) || !st.photo.view) return;
+            const p = st.photo; p.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, cx: p.ov.cx, cy: p.ov.cy };
+            try { event.target.setPointerCapture(event.pointerId); } catch { /* sin captura también funciona */ }
+            event.preventDefault();
+        });
+        root.addEventListener('pointermove', (event) => {
+            const p = st && st.photo; if (!p || !p.drag || p.drag.id !== event.pointerId || !p.view) return;
+            const cv = byId('mi-av-cv'); if (!cv) return;
+            const f = (cv.getBoundingClientRect().width / cv.width) * p.view.s;    // puntos de pantalla por punto de la foto
+            if (!(f > 0)) return;
+            p.ov.cx = p.drag.cx + (event.clientX - p.drag.x) / f; p.ov.cy = p.drag.cy + (event.clientY - p.drag.y) / f;
+            clampOv(p.ov, p.w, p.h); queueOv();
+        });
+        const endDrag = (event) => { const p = st && st.photo; if (p && p.drag && p.drag.id === event.pointerId) p.drag = null; };
+        root.addEventListener('pointerup', endDrag); root.addEventListener('pointercancel', endDrag);
+        // …y con el teclado: flechas para mover, + y − para el tamaño
+        root.addEventListener('keydown', (event) => {
+            if (!onCanvas(event)) return;
+            const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', '+': 'bigger', '=': 'bigger', '-': 'smaller', '_': 'smaller' }[event.key];
+            if (!dir) return;
+            event.preventDefault(); nudgeOv(dir);
+        });
+        const reset = () => { st = null; };               // al cerrar sesión se olvida lo que se estaba armando (y la foto, si había)
         return { button, click, modal, input, change, reset, cfg };
     };
     // Para las pruebas (no lo usa la app): el dibujo y las listas
-    window.MiAvatar.test = { svg, valid, randomCfg, OPTIONS, CLASSIC, FRESH, OLD_KEYS, OWN_KEYS, TABS, NAMES };
+    window.MiAvatar.test = { svg, valid, randomCfg, OPTIONS, CLASSIC, FRESH, OLD_KEYS, OWN_KEYS, TABS, NAMES, readZones, mapColors, deltaE, hex2rgb, rgb2hex, initOv, clampOv, LOOKS, lookCfg, PALETTES, OWN_OF };
 })();

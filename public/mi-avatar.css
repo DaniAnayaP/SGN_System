@@ -54,3 +54,39 @@
 @media (max-width: 22rem), (max-height: 48rem) { .mi-av-big { width: 5.5rem; height: 5.5rem; } .mi-av-stage { padding-bottom: .4rem; gap: .3rem; } .mi-av-ti { width: 3.2rem; height: 3.2rem; } }
 @media (max-height: 40rem) { .mi-av-where span.mi-muted { display: none; } .mi-av-big { width: 4.6rem; height: 4.6rem; } .mi-av-view { flex-wrap: nowrap; gap: .8rem; } .mi-av-stage h2 { font-size: 1rem; } }
 @media (prefers-reduced-motion: no-preference) { .mi-av-tabs { scroll-behavior: smooth; } }
+/* AVATAR POTENCIADO, piezas 2 y 3 (Daniel, 2026-12-22): hoja de tres caminos, «Partir de mi foto», la foto como guía y los looks */
+.mi-av-big { position: relative; }
+.mi-av-guide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.mi-av-tools.four .mi-av-tool { flex-direction: column; gap: .1rem; font-size: .74rem; line-height: 1.1; padding: .3rem .2rem; white-space: nowrap; }
+.mi-av-mix { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .5rem; }
+.mi-av-mix small { font-size: .72rem; color: var(--mi-muted); }
+.mi-av-mix input[type="range"] { width: 100%; min-height: 2.75rem; margin: 0; accent-color: var(--mi-primary); }
+.mi-av-gbar { display: grid; gap: .4rem; padding: .55rem .65rem; border-radius: 14px; border: 1px dashed var(--mi-line); background: var(--mi-soft); }
+/* los tres caminos: una tarjeta grande por camino, con ícono y palabra */
+.mi-av-paths { display: grid; gap: .55rem; }
+.mi-av-path { width: 100%; min-height: 3.6rem; display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); align-items: center; gap: .75rem; padding: .6rem .8rem; border-radius: 16px; border: 2px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.mi-av-path.main { border-color: var(--mi-primary); background: var(--mi-card); box-shadow: 0 0 0 1px var(--mi-primary); }
+.mi-av-pic { width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center; background: var(--mi-primary); color: var(--mi-ink); }
+.mi-av-pic svg { width: 1.4rem; height: 1.4rem; display: block; }
+.mi-av-ptx { display: grid; gap: .1rem; min-width: 0; }
+.mi-av-ptx b { font-size: 1rem; line-height: 1.2; overflow-wrap: anywhere; }
+.mi-av-ptx small { font-size: .78rem; color: var(--mi-muted); line-height: 1.25; overflow-wrap: anywhere; }
+/* «Partir de mi foto»: la foto con el óvalo, las flechas para moverlo y lo que se leyó */
+.mi-av-ph { display: grid; place-items: center; }
+.mi-av-ph canvas { width: min(100%, 18rem); aspect-ratio: 1 / 1; height: auto; border-radius: 16px; background: #20232a; touch-action: none; cursor: grab; display: block; }
+.mi-av-ph canvas:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-av-nudge { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1rem; }
+.mi-av-ng { display: grid; justify-items: center; gap: .25rem; }
+.mi-av-ngl { font-size: .72rem; font-weight: 600; color: var(--mi-muted); }
+.mi-av-ngb { display: flex; gap: .35rem; }
+.mi-av-nb { width: 2.75rem; height: 2.75rem; min-height: 2.75rem; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-text); font: inherit; font-size: 1.3rem; font-weight: 700; line-height: 1; padding: 0; cursor: pointer; }
+.mi-av-read { display: grid; gap: .35rem; }
+.mi-av-rds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.mi-av-rd { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr); align-items: center; gap: .5rem; padding: .35rem .5rem; border-radius: 12px; border: 1px solid var(--mi-line); background: var(--mi-soft); min-width: 0; }
+.mi-av-rd > span:last-child { display: grid; min-width: 0; }
+.mi-av-rd b { font-size: .8rem; }
+.mi-av-rd small { font-size: .72rem; color: var(--mi-muted); overflow-wrap: anywhere; }
+.mi-av-rsw { width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 3px solid var(--mi-card); box-shadow: 0 0 0 2px var(--mi-line); display: grid; place-items: center; font-size: .9rem; font-weight: 700; color: var(--mi-muted); }
+.mi-av-stack { display: grid; gap: .5rem; }
+.mi-av button:focus-visible, .mi-av-path:focus-visible, .mi-av-nb:focus-visible, .mi-av-mix input:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+@media (max-width: 22rem) { .mi-av-rds { grid-template-columns: minmax(0, 1fr); } .mi-av-path { grid-template-columns: 2.4rem minmax(0, 1fr); padding: .5rem .6rem; } .mi-av-pic { width: 2.4rem; height: 2.4rem; } }
