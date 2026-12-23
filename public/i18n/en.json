@@ -5392,7 +5392,7 @@
     "mktErr_VALIDITY_DAYS": "The validity must be a whole number of days from 1 to 365, or left empty.",
     "mktErr_FORBIDDEN_LIST": "The not-allowed list takes up to 60 lines of up to 60 letters each.",
     "chkAdmPersonalTitle": "Personal time clock (Umbral)",
-    "chkAdmPersonalText": "Opens or closes the PERSONAL time clock of Umbral: the person clocks only for themself, with their own schedule and overtime. Closed (the way it starts), it shows as “Coming soon” in Umbral and nothing is saved. To open it the encryption key must be set on the server. Its trial month and contract are in “Billing · Time clock”.",
+    "chkAdmPersonalText": "Opens or closes the PERSONAL time clock of Umbral: the person clocks only for themself, with their own schedule and overtime, and keeps “My jobs” (the time with each of their clients, with a link for the client to see whether they are still there). Closed (the way it starts), it shows as “Coming soon” in Umbral and nothing is saved. To open it the encryption key must be set on the server. Its trial month and contract are in “Billing · Time clock”.",
     "chkAdmPersonalLocked": "You do not have the “Open or close the personal time clock” button in your access tree.",
     "chkAdmPersonalOpenBtn": "Open the personal time clock",
     "chkAdmPersonalCloseBtn": "Close the personal time clock",

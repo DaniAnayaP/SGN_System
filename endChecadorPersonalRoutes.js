@@ -49,7 +49,7 @@ const MESSAGES = {
 };
 
 module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
-    const { rateLimit, endPersons: persons, endChecadorPersonal: store, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
+    const { rateLimit, endPersons: persons, endChecadorPersonal: store, jobs, access, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const writeLimiter = limiter(60 * 1000, 120); // cada checada (la cola sin internet manda de a una)
     const exportLimiter = limiter(60 * 60 * 1000, 10);
@@ -73,7 +73,8 @@ module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
     // Lo que /me le cuenta a la página: si el servicio está abierto para ella y si hay datos guardados (con datos, Cuenta enseña «Mis datos del Checador» aunque el servicio esté apagado)
     const meSummary = (person) => {
         const n = store.dataCounts(person.id);
-        return { on: store.isEnabled(), visible: open(person), hasData: n.total > 0, punches: n.punches, places: n.places, jornada: n.jornada };
+        const w = jobs ? jobs.dataCounts(person.id) : { total: 0, visits: 0 }; // «Mis trabajos» también son «mis datos del Checador»
+        return { on: store.isEnabled(), visible: open(person), hasData: n.total > 0 || w.total > 0, punches: n.punches, places: n.places, jornada: n.jornada, visits: w.visits };
     };
 
     app.get('/api/public/mi/chkp/state', ...mid, (req, res) => { noStore(res); res.json(store.stateOf(personId(req), { tz: q(req, 'tz') })); });
@@ -157,7 +158,7 @@ module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
         const opts = pf.custom ? [`· ${L.entry}: ${pf.entryMin === null ? L.none : `${String(Math.floor(pf.entryMin / 60)).padStart(2, '0')}:${String(pf.entryMin % 60).padStart(2, '0')}`}`, `· ${L.extra.replace('{h}', pf.extraLimitH)}: ${oo(pf.extraOn)}`, `· ${L.rest.replace('{h}', pf.restAfterH)}: ${oo(pf.restOn)}`, `· ${L.forget.replace('{h}', pf.forgetAfterH)}: ${oo(pf.forgetOn)}`].join('\n') : `  ${L.none}`;
         const fixes = all.fixes.length ? all.fixes.map((f) => `· ${f.date} ${f.time} ${KIND[f.kind] || f.kind} — ${(L.reasons[f.reason] || f.reason)}${f.note ? `: ${f.note}` : ''}${f.removed ? ` (${L.removed})` : ''}`).join('\n') : `  ${L.none}`;
         res.set({ 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="${en ? 'my-time-clock' : 'mi-checador'}.txt"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
-        res.send(`${L.head}\n${L.note}\n\n${L.consent}: ${all.consent ? all.consent.at.slice(0, 10) : L.no}\n\n${L.jor}\n${all.jornada.defined ? jor : `  ${L.none}`}\n\n${L.places}\n${places}\n\n${L.punches}\n${lines}\n\n${L.fixes}\n${fixes}\n\n${L.opts}\n${opts}\n`);
+        res.send(`${L.head}\n${L.note}\n\n${L.consent}: ${all.consent ? all.consent.at.slice(0, 10) : L.no}\n\n${L.jor}\n${all.jornada.defined ? jor : `  ${L.none}`}\n\n${L.places}\n${places}\n\n${L.punches}\n${lines}\n\n${L.fixes}\n${fixes}\n\n${L.opts}\n${opts}\n${jobs ? `\n${jobs.exportText(personId(req), en)}` : ''}`);
     });
 
     // ---- borrar TODOS mis datos del Checador personal. Pide el PIN. Se permite SIEMPRE con sesión. ----
@@ -172,6 +173,7 @@ module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
             return bad(req, res, 'BAD_CREDENTIALS', 401);
         }
         const out = store.eraseAll(person.id);
+        if (jobs) jobs.forgetPerson(person.id);
         return res.json({ ok: true, punches: out.punches, places: out.places });
     });
 

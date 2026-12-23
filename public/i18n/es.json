@@ -5391,7 +5391,7 @@
     "mktErr_VALIDITY_DAYS": "La vigencia debe ser un número entero de 1 a 365 días, o dejarla vacía.",
     "mktErr_FORBIDDEN_LIST": "La lista de artículos no permitidos admite hasta 60 líneas de hasta 60 letras cada una.",
     "chkAdmPersonalTitle": "Checador personal (Umbral)",
-    "chkAdmPersonalText": "Abre o cierra el Checador PERSONAL de Umbral: la persona checa para ella sola, con su propia jornada y su tiempo extra. Cerrado (así empieza), en Umbral aparece como «Próximamente» y no se guarda nada. Para abrirlo hace falta la llave de cifrado en el servidor. Su mes de prueba y su contrato se ven en «Cobro · Checador».",
+    "chkAdmPersonalText": "Abre o cierra el Checador PERSONAL de Umbral: la persona checa para ella sola, con su propia jornada y su tiempo extra, y lleva «Mis trabajos» (el tiempo con cada uno de sus clientes, con un enlace para que el cliente vea si sigue ahí). Cerrado (así empieza), en Umbral aparece como «Próximamente» y no se guarda nada. Para abrirlo hace falta la llave de cifrado en el servidor. Su mes de prueba y su contrato se ven en «Cobro · Checador».",
     "chkAdmPersonalLocked": "No tienes el botón «Abrir o cerrar Checador personal» en tu árbol de accesos.",
     "chkAdmPersonalOpenBtn": "Abrir Checador personal",
     "chkAdmPersonalCloseBtn": "Cerrar Checador personal",

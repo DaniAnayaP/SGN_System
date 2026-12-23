@@ -235,3 +235,76 @@
 .chkt-req { display: flex; flex-direction: column; gap: 0.15rem; border: 1px solid var(--k-line); border-radius: 0.8rem; background: var(--k-card); padding: 0.55rem 0.7rem; }
 .chkt-req b, .chkt-note { overflow-wrap: anywhere; }
 .chkt-authbtns { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.35rem; }
+
+/* EL SELECTOR CON ESTADO (Daniel, 2026-12-23, opción A): «Personal · Equipo · Empleos · Trabajos», cada uno con cómo va debajo */
+.chk-links-mode.chk-modebar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.2rem; padding: 0.22rem; border: 1px solid var(--k-line); border-radius: 0.9rem; background: var(--k-soft); }
+.chk-modebar-b { appearance: none; border: 0; background: transparent; color: var(--k-text); font: inherit; cursor: pointer; min-height: 2.9rem; padding: 0.3rem 0.15rem; border-radius: 0.7rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; min-width: 0; }
+.chk-modebar-b b { font-size: 0.82rem; line-height: 1.15; }
+.chk-modebar-b span { font-size: 0.66rem; line-height: 1.1; color: var(--k-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; font-variant-numeric: tabular-nums; }
+.chk-modebar-b span:empty { display: none; }
+.chk-modebar-b[aria-pressed="true"] { background: var(--k-primary); color: var(--k-ink); }
+.chk-modebar-b[aria-pressed="true"] span { color: var(--k-ink); }
+.chk-modebar-b:focus-visible { outline: 3px solid var(--k-blue); outline-offset: 1px; }
+
+/* «MIS TRABAJOS» (chk-jobs.js): varios clientes en un día */
+.chk.chkw { width: 100%; box-sizing: border-box; }
+.chkw .mi-card { display: flex; flex-direction: column; gap: 0.6rem; }
+.chkw .mi-card h2 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.chkw .chk-form { gap: 0.6rem; padding: 0; border: 0; background: transparent; margin: 0; }
+.chkw-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chkw-chips .mi-btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chkw-now { border: 2px solid var(--k-primary); text-align: center; }
+.chkw-eyebrow { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--k-muted); }
+.chkw-timer { font-size: 2.6rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.chkw-status { font-weight: 700; }
+.chkw-status.here { color: var(--k-ok); }
+.chkw-status.paused { color: var(--k-warn); }
+.chkw-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.5rem; }
+.chkw .mi-btn svg { width: 1rem; height: 1rem; vertical-align: -0.15rem; margin-right: 0.3rem; }
+.chkw-stale { border: 2px solid var(--k-warn); }
+.chkw-queue { border: 1px dashed var(--k-warn); border-radius: 0.8rem; padding: 0.5rem 0.75rem; font-size: 0.85rem; }
+.chkw-sec { display: flex; flex-direction: column; gap: 0.5rem; }
+.chkw-sec h3 { font-size: 1rem; }
+.chkw-sec h3 span { font-weight: 500; font-size: 0.85rem; }
+.chkw-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.chkw-visit { border: 1px solid var(--k-line); border-radius: 0.8rem; background: var(--k-card); padding: 0.65rem 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.chkw-vtop { display: flex; justify-content: space-between; gap: 0.5rem; }
+.chkw-vtop b:first-child { overflow-wrap: anywhere; min-width: 0; }
+.chkw-dur { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chkw-vmid { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.5rem; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.chkw-res { font-weight: 700; font-size: 0.8rem; }
+.chkw-done { color: var(--k-ok); }
+.chkw-return { color: var(--k-warn); }
+.chkw-failed { color: var(--k-bad); }
+.chkw-note { color: var(--k-muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+.chkw-maps { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; }
+.chkw-map { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 600; font-size: 0.85rem; color: var(--k-primary); }
+:root[data-theme="dark"] .chkw-map, .dark .chkw-map { color: var(--k-text); }
+.chkw-map svg { width: 1rem; height: 1rem; }
+.chkw-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; border-top: 1px solid var(--k-line); padding-top: 0.5rem; }
+.chkw-acts .chkw-del { margin-left: auto; color: var(--k-muted); }
+.chkw-site { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.35rem; font-size: 0.85rem; text-align: center; }
+.chkw-site svg { width: 1rem; height: 1rem; }
+.chkw-range { display: flex; flex-direction: column; gap: 0.5rem; }
+.chkw-seg { display: flex; justify-content: center; gap: 0.4rem; }
+.chkw-big { font-size: 2.2rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.chkw-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
+.chkw-tile { border: 1px solid var(--k-line); border-radius: 0.7rem; padding: 0.45rem 0.6rem; display: flex; flex-direction: column; }
+.chkw-tile b { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.chkw-tile span { font-size: 0.75rem; color: var(--k-muted); }
+.chkw-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
+.chkw-bar-top { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.88rem; }
+.chkw-bar-top span { overflow-wrap: anywhere; min-width: 0; }
+.chkw-bar-top b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chkw-bar { height: 0.6rem; background: var(--k-soft); border-radius: 0 0.3rem 0.3rem 0; margin-top: 0.2rem; }
+.chkw-bar i { display: block; height: 100%; background: var(--k-primary); border-radius: 0 0.3rem 0.3rem 0; }
+.chkw-cols { display: flex; align-items: stretch; gap: 0.35rem; height: 8.5rem; }
+.chkw-cols.many { gap: 2px; }
+.chkw-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; }
+.chkw-col-v { font-size: 0.65rem; color: var(--k-muted); height: 0.9rem; font-variant-numeric: tabular-nums; }
+.chkw-col-t { flex: 1 1 auto; width: 100%; max-width: 1.6rem; display: flex; align-items: flex-end; border-bottom: 1px solid var(--k-line); }
+.chkw-col-t i { display: block; width: 100%; background: var(--k-primary); border-radius: 0.25rem 0.25rem 0 0; }
+.chkw-col-l { font-size: 0.65rem; color: var(--k-muted); height: 0.9rem; white-space: nowrap; }
+.chkw-radios { display: flex; flex-direction: column; gap: 0.4rem; }
+.chkw-radio { display: flex; align-items: center; gap: 0.6rem; border: 1px solid var(--mi-line, var(--k-line)); border-radius: 0.8rem; padding: 0.7rem 0.8rem; font-weight: 600; cursor: pointer; }
+.chkw-radio input { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; }

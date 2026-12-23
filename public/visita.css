@@ -1,0 +1,23 @@
+/* Reporte de visita que ve el cliente (Umbral · Mis trabajos) */
+:root { --bg: #f2f6f6; --card: #ffffff; --text: #16262a; --muted: #55686d; --line: #d8e2e3; --primary: #1F6F78; --ok: #1e7a46; --warn: #9a5200; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0f1719; --card: #172225; --text: #eaf2f3; --muted: #a3b7bb; --line: #2b3b3f; --primary: #6cc3cc; --ok: #6fd49b; --warn: #ffc169; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 1rem; line-height: 1.45; }
+.vs { max-width: 26rem; margin: 0 auto; padding: 1.2rem 1rem 2rem; display: flex; flex-direction: column; gap: 0.8rem; }
+.vs p, .vs h1 { margin: 0; }
+.vs-brand { font-weight: 800; color: var(--primary); letter-spacing: 0.02em; }
+.vs-card { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1.1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.vs-card h1 { font-size: 1.25rem; overflow-wrap: anywhere; }
+.vs-status { display: flex; align-items: center; gap: 0.5rem; font-size: 1.5rem; font-weight: 800; }
+.vs-here { color: var(--ok); }
+.vs-pause, .vs-stale { color: var(--warn); }
+.vs-left { color: var(--primary); }
+.vs-row { display: flex; justify-content: space-between; gap: 0.8rem; border-top: 1px solid var(--line); padding-top: 0.5rem; }
+.vs-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.vs-note { border-top: 1px solid var(--line); padding-top: 0.5rem; }
+.vs-note p { overflow-wrap: anywhere; }
+.vs-muted { color: var(--muted); }
+.vs-small { font-size: 0.82rem; }
+.vs-foot { text-align: center; }
+.vs-btn { appearance: none; font: inherit; font-weight: 700; min-height: 2.8rem; border: 0; border-radius: 0.8rem; background: var(--primary); color: #ffffff; cursor: pointer; }
+@media (prefers-color-scheme: dark) { .vs-btn { color: #0f1719; } }

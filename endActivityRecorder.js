@@ -149,8 +149,14 @@ R('POST', /^\/chkp\/places$/, 'chkp_place_added', 'chk', { body: { name: 'name' 
 R('PUT', /^\/chkp\/places\/(\d+)$/, 'chkp_place_edited', 'chk', { label: { name: ['chkp_place', 1] } });
 R('DELETE', /^\/chkp\/places\/(\d+)$/, 'chkp_place_removed', 'chk', { label: { name: ['chkp_place', 1] }, pre: true });
 R('POST', /^\/chkp\/consent$/, 'chkp_consent_off', 'chk', { when: (req) => !!(req.body && req.body.accept === false) });
-R('DELETE', /^\/chkp\/data$/, 'chkp_data_deleted', 'chk', { purge: prefixOf('chkp_') });
+R('DELETE', /^\/chkp\/data$/, 'chkp_data_deleted', 'chk', { purge: (k) => k.startsWith('chkp_') || k.startsWith('chkw_') });
 R('GET', /^\/chkp\/export$/, 'chkp_exported', 'chk');
+// «Mis trabajos»: sin nombres de clientes (van cifrados y no se copian al historial)
+R('POST', /^\/chkw\/arrive$/, 'chkw_arrived', 'chk');
+R('POST', /^\/chkw\/leave$/, 'chkw_left', 'chk');
+R('POST', /^\/chkw\/visits\/(\d+)\/share$/, 'chkw_link_off', 'chk', { when: (req) => !!(req.body && req.body.on === false) });
+R('DELETE', /^\/chkw\/visits\/(\d+)$/, 'chkw_visit_removed', 'chk');
+R('DELETE', /^\/chkw\/clients\/(\d+)$/, 'chkw_client_removed', 'chk');
 R('DELETE', /^\/chkt\/groups\/(\d+)$/, 'chkt_group_deleted', 'chk', { label: { name: ['chkt_group', 1] }, pre: true });
 R('PUT', /^\/chkt\/groups\/(\d+)\/schedule$/, 'chkt_schedule_saved', 'chk', { label: { group: ['chkt_group', 1] } });
 R('POST', /^\/chkt\/groups\/(\d+)\/places$/, 'chkt_place_added', 'chk', { body: { name: 'name' }, label: { group: ['chkt_group', 1] } });

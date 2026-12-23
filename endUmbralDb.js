@@ -66,7 +66,7 @@ const SERVICES = {
     },
     checador: {
         item: 'saas-db-checador',
-        tables: ['chkp_places', 'chkp_jornada', 'chkp_punches', 'chkp_consents', 'chkt_groups', 'chkt_shifts', 'chkt_places', 'chkt_members', 'chkt_invites', 'chkt_punches'],
+        tables: ['chkp_places', 'chkp_jornada', 'chkp_punches', 'chkp_consents', 'chkw_clients', 'chkw_visits', 'chkt_groups', 'chkt_shifts', 'chkt_places', 'chkt_members', 'chkt_invites', 'chkt_punches'],
     },
     // Mercadito (pieza 1, 2026-12-22): todavía no guarda nada de las personas (las publicaciones llegan en la pieza 2): la pantalla dice que aún no tiene base de datos, como Conecta y GPS. Sus ajustes (mkt_settings) son de SGN, no de una persona.
     mercadito: { item: 'saas-db-mercadito', tables: [] },
