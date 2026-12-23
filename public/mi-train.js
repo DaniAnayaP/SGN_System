@@ -1824,7 +1824,10 @@ window.MiTrain = function MiTrain(H) {
     function view() {
         const body = { mine: mineView, avance: avanceView, plan: planDetail, act: actDetail, test: testView, result: resultView, assigned: assignedView, oplan: oplanView, form: formView, certs: certsView, cert: certView, sign: signView, mysig: mysigView, files: filesView, extform: extFormView, biz: bizView }[C.screen] || mineView;
         const fab = (C.screen === 'mine' || C.screen === 'assigned') && canMake() ? `<button type="button" class="tr-fab" data-act="tr-new">${ICON_PLUS}<span>${esc(T('tr_new'))}</span></button>` : '';
-        return `<main class="mi-main tr">${topScreen() ? `<h1>${esc(C.screen === 'certs' ? T('tr_certs_title') : C.screen === 'files' ? T('tr_fl_title') : T('tr_title'))}</h1>` : ''}<div id="mi-tr-banners">${banners()}</div>${body()}${C.screen === 'mine' && me() && me().hasData ? dataCard(true) : ''}${fab}</main>`;
+        // La barra de arriba ya dice «Capacitación» (Daniel, 2026-12-22: «quizá abajo no sea necesario»): si el título sería el mismo, queda solo para el lector de pantalla (mi-sr) y no ocupa lugar; «Certificados» y «Biblioteca» dicen otra cosa que la barra y se siguen viendo
+        const h1Text = C.screen === 'certs' ? T('tr_certs_title') : C.screen === 'files' ? T('tr_fl_title') : T('tr_title');
+        const h1Same = h1Text === T('tr_title');
+        return `<main class="mi-main tr">${topScreen() ? `<h1${h1Same ? ' class="mi-sr"' : ''}>${esc(h1Text)}</h1>` : ''}<div id="mi-tr-banners">${banners()}</div>${body()}${C.screen === 'mine' && me() && me().hasData ? dataCard(true) : ''}${fab}</main>`;
     }
     function nav() {
         const cur = C.screen === 'files' ? 'files' : C.screen === 'certs' || C.screen === 'cert' || C.screen === 'extform' ? 'certs' : C.screen === 'assigned' || C.screen === 'oplan' || (C.screen === 'form' && C.formFrom === 'assigned') ? 'assigned' : 'mine';
