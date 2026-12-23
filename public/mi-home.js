@@ -726,18 +726,20 @@ window.MiHome = function MiHome(H) {
     function curFlt(today) { const [f, d] = String(H.store.get('homeFlt', '')).split('|'); return d === today && P.LEVELS.includes(f) ? f : 'all'; }
     function hoySection(A) {
         const { now, ag } = A; const flt = curFlt(now.today); const c = P.counts(ag.today); const list = P.filtered(ag.today, flt);
-        const head = `<div class="hm-sl"><span id="hp-hoy-t">${esc(T('hm_today'))} · ${esc(dateLabel(now.today))}</span>${c.all || HM.nextDone ? `<em>${c.all}</em>` : ''}</div>`;
-        // El filtro (Daniel, 2026-12-22: «ocupa mucho espacio, deja solo los íconos… con algo diferente para que no se confunda con lo otro»): UNA pastilla gris de una sola fila con cuatro botones de SOLO ÍCONO (≥44 px);
-        // el elegido se rellena con el color de la marca y dice su palabra; el número de cada uno va como insignia pegada al ícono. Distinto a propósito de las etiquetas «⊖ No importante» de cada renglón.
+        // El filtro (Daniel, 2026-12-22: «ocupa mucho espacio, deja solo los íconos… con algo diferente para que no se confunda con lo otro» y luego «estos botones están muy anchos»):
+        // UNA pastilla gris con cuatro botones de SOLO ÍCONO, del mismo ancho siempre, en la MISMA línea del título «HOY · …», a la derecha. El elegido se rellena con el color de la marca y lleva un aro fino;
+        // su nombre sale chiquito debajo del título (solo si no es «Todo»). El número de cada uno va como insignia pegada al ícono. Distinto a propósito de las etiquetas «⊖ No importante» de cada renglón.
         const fl = (f) => `${T(`hp_f_${f}`)}, ${c[f]}`;
-        const chips = c.all ? `<div class="hp-flt" role="group" aria-label="${esc(T('hp_f_aria'))}">${P.FILTERS.map((f) => `<button type="button" class="hp-fc f-${f}" data-act="home-flt" data-f="${f}" aria-pressed="${flt === f}" aria-label="${esc(fl(f))}" title="${esc(fl(f))}"><span class="hp-fi">${P.ICON[f]}<em class="hp-fb${c[f] ? '' : ' z'}" aria-hidden="true">${c[f]}</em></span>${flt === f ? `<span class="hp-fl">${esc(T(`hp_f_${f}`))}</span>` : ''}</button>`).join('')}</div>` : '';
+        const chips = c.all ? `<div class="hp-flt" role="group" aria-label="${esc(T('hp_f_aria'))}">${P.FILTERS.map((f) => `<button type="button" class="hp-fc f-${f}" data-act="home-flt" data-f="${f}" aria-pressed="${flt === f}" aria-label="${esc(fl(f))}" title="${esc(fl(f))}"><span class="hp-fi">${P.ICON[f]}<em class="hp-fb${c[f] ? '' : ' z'}" aria-hidden="true">${c[f]}</em></span></button>`).join('')}</div>` : '';
+        const on = c.all && flt !== 'all' ? `<small class="hp-on">${esc(T(`hp_f_${flt}`))}</small>` : '';
+        const head = `<div class="hm-sl hp-sl"><div class="hp-sl-t"><span id="hp-hoy-t">${esc(T('hm_today'))} · ${esc(dateLabel(now.today))}</span>${on}</div>${chips || (HM.nextDone ? `<em>${c.all}</em>` : '')}</div>`;
         let body;
         if (!c.all) body = !HM.nextDone ? `<div class="hm-card hm-skel" aria-hidden="true"><span></span><span></span></div>` : emptyCard(T('hp_none_today'), T('hp_none_today_s'));
         else if (!list.length) { body = emptyCard(T(`hp_nof_${flt}`), T(c.all === 1 ? 'hp_nof_rest1' : 'hp_nof_rest', { n: c.all }), `<button type="button" class="mi-btn ghost hp-all" data-act="home-flt" data-f="all">${esc(T('hp_nof_all'))}</button>`); }
         else {
             body = `${flt !== 'all' ? `<p class="hp-sr" role="status">${esc(T('hp_showing', { n: list.length, t: c.all }))}</p>` : ''}${capped('today', list, P.RULES.HOY_MAX, 'today', now)}`;
         }
-        return `<section class="hm-sec hp-hoy" aria-labelledby="hp-hoy-t">${head}${chips}${body}</section>`;
+        return `<section class="hm-sec hp-hoy" aria-labelledby="hp-hoy-t">${head}${body}</section>`;
     }
     function lateSection(A) {
         const { now, ag } = A; if (!ag.late.length) return '';
