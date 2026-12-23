@@ -109,7 +109,7 @@ function make(opts = {}) {
             <label>${esc(T('pJorDays'))}<select name="qd">${[['mf', 'pDaysMF'], ['ms', 'pDaysMS'], ['all', 'pDaysAll']].map(([v, k]) => `<option value="${v}"${v === X.fillD ? ' selected' : ''}>${esc(T(k))}</option>`).join('')}</select></label>
             <button type="button" class="chk-btn" data-a="p:fill" data-act="chk-p-fill">${esc(T('pJorApply'))}</button></div>`;
         // una sola forma y un solo «Guardar»: las horas de cada día y las opciones
-        const form = `<form class="chk-form" data-a="p:jor" data-act="chk-p-jorsave"><h4>${esc(T('pJorQuick'))}</h4>${quick}${rows}${j.defined ? `<p class="chk-muted chk-small">${esc(T('pJorWeek', { t: c.minText(j.weekMin), n: j.daysPerWeek }))}</p>` : ''}${FX ? FX.optionsFields(c) : ''}${noticeHtml(c)}<button type="submit" class="chk-btn chk-primary"${X.busy ? ' disabled' : ''}>${esc(T('pJorSave'))}</button></form>`;
+        const form = `<form class="chk-form" data-a="p:jor" data-act="chk-p-jorsave">${FX && FX.scheduleFields ? FX.scheduleFields(c) : ''}<h4>${esc(T('pJorQuick'))}</h4>${quick}${rows}${j.defined ? `<p class="chk-muted chk-small">${esc(T('pJorWeek', { t: c.minText(j.weekMin), n: j.daysPerWeek }))}</p>` : ''}${FX ? FX.optionsFields(c) : ''}${noticeHtml(c)}<button type="submit" class="chk-btn chk-primary"${X.busy ? ' disabled' : ''}>${esc(T('pJorSave'))}</button></form>`;
         return `<p class="chk-muted">${esc(T('pJorText'))}</p>${X.jor ? form : `<p class="chk-muted">${esc(T('loading'))}</p>`}<p class="chk-muted chk-small">${esc(T('pLegal'))}</p>`;
     }
     function placesHtml(c) {

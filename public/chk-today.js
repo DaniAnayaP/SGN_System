@@ -32,6 +32,9 @@ const TEXTS = {
         tdSetup: 'Termina de configurar · 1 paso', tdSetupBtn: 'Pon tu jornada',
         tdTeamDay: 'Hoy en el grupo: entrada {h} · jornada de {t}', tdTeamIdle: 'Hoy es {d}.', tdTeamIdleWorked: 'Hoy llevas {t}.', tdLate: '{t} tarde',
         tdTlAria: 'Tu día', tdTlIn: 'Entrada', tdYesterday: 'ayer', tdSinceY: 'desde ayer, {t}', tdStDonePrev: 'Turno terminado', tdRingShift: 'en este turno', tdRingOfShift: 'de {t} del turno', tdDoneLineShift: 'En este turno trabajaste {t}.', tdShiftWorked: 'En este turno', tdTlBreak: 'Descanso', tdTlBack: 'Regreso', tdTlOut: 'Salida', tdTlNow: 'Ahora · {h}', tdTlNowSub: 'llevas {t}', tdTlExit: 'Salida (calculada)', tdTlBreakOn: 'Descanso · llevas {t}', tdTlFrom: 'Desde {h}',
+        tdDayH: 'Tu día en 24 horas', tdDayGoal: 'Tu horario: {a} – {b}', tdDayWork: 'Trabajando', tdDayPause: 'Pausa', tdDayWin: 'Horario', tdDayNow: 'Ahora',
+        tdDayEmpty: 'Aún no tienes registros hoy.', tdDayOnTime: 'Entraste a tiempo.', tdDayLate: 'Entraste {t} después de tu hora.', tdDayEarly: 'Entraste {t} antes de tu hora.', tdDayIn: 'Trabajado en tu horario: {t}', tdDayOut: 'Fuera: {t}',
+        tdDayNoSched: 'Cuando pongas tu horario se sombrea aquí.', tdDaySetSched: 'Poner mi horario',
         tdExtra: 'Tiempo extra',
         tdFoldOn: 'Ubicación permitida', tdFoldOff: 'Ubicación no permitida', tdFoldHow: 'Cómo cuidamos tu ubicación',
         tdDoneIn: 'Entrada registrada', tdDoneOut: 'Salida registrada', tdDoneBreak: 'Descanso registrado', tdDoneBack: 'Regreso registrado',
@@ -56,6 +59,9 @@ const TEXTS = {
         tdSetup: 'Finish setting up · 1 step', tdSetupBtn: 'Set your schedule',
         tdTeamDay: 'Today in the group: starts {h} · {t} day', tdTeamIdle: 'Today is {d}.', tdTeamIdleWorked: 'Today you have {t}.', tdLate: '{t} late',
         tdTlAria: 'Your day', tdTlIn: 'Clock in', tdYesterday: 'yesterday', tdSinceY: 'since yesterday, {t}', tdStDonePrev: 'Shift finished', tdRingShift: 'in this shift', tdRingOfShift: 'of {t} this shift', tdDoneLineShift: 'You worked {t} in this shift.', tdShiftWorked: 'In this shift', tdTlBreak: 'Break', tdTlBack: 'Back', tdTlOut: 'Clock out', tdTlNow: 'Now · {h}', tdTlNowSub: '{t} so far', tdTlExit: 'Clock out (estimated)', tdTlBreakOn: 'Break · {t} so far', tdTlFrom: 'Since {h}',
+        tdDayH: 'Your day in 24 hours', tdDayGoal: 'Your hours: {a} – {b}', tdDayWork: 'Working', tdDayPause: 'Pause', tdDayWin: 'Hours', tdDayNow: 'Now',
+        tdDayEmpty: 'No punches yet today.', tdDayOnTime: 'You clocked in on time.', tdDayLate: 'You clocked in {t} after your start time.', tdDayEarly: 'You clocked in {t} before your start time.', tdDayIn: 'Worked within your hours: {t}', tdDayOut: 'Outside: {t}',
+        tdDayNoSched: 'When you set your hours they are shaded here.', tdDaySetSched: 'Set my hours',
         tdExtra: 'Overtime',
         tdFoldOn: 'Location allowed', tdFoldOff: 'Location not allowed', tdFoldHow: 'How we protect your location',
         tdDoneIn: 'Clock-in saved', tdDoneOut: 'Clock-out saved', tdDoneBreak: 'Break saved', tdDoneBack: 'Back from break saved',
@@ -100,6 +106,42 @@ function timelineOf(punches, m) {
     if (m.phase === 'working') { items.push({ k: 'now', at: m.now, worked: m.workedMin }); if (m.exitAt) items.push({ k: 'exit', at: m.exitAt }); }
     return items;
 }
+// ---- «Tu día en 24 horas» (Daniel, 2026-12-23: «ver el comportamiento del día con el objetivo») ----
+// Los tramos del día en minutos 0..1440: trabajando ('w') y en pausa ('p', descanso o comida). Lo que venía de ayer empieza en 0; lo que sigue abierto llega hasta «ahora».
+function dayBars(punches, today, nowMin, open) {
+    const out = []; let cur = null;
+    const at = (p) => Number(p.localMin) + (p.localDate && today && p.localDate < today ? -1440 : 0);
+    const close = (to, running) => { if (!cur) return; if (to >= 0) { const from = Math.max(0, cur.from); const end = Math.min(1440, to); if (end >= from) out.push({ k: cur.k, from, to: end, ...(running ? { open: true } : {}) }); } cur = null; };
+    punches.forEach((p) => {
+        const t = at(p); if (!Number.isFinite(t)) return;
+        close(t);
+        if (p.kind === 'in' || p.kind === 'break_end') cur = { k: 'w', from: t }; else if (p.kind === 'break_start') cur = { k: 'p', from: t };
+    });
+    if (open) close(nowMin, true);
+    // un tramo de 0 minutos pegado al anterior no se distingue (y taparía al que sí se ve); uno suelto (entró y salió en el mismo minuto) se queda como rayita
+    return out.filter((b, i) => b.to > b.from || b.open || !out.slice(0, i).some((a) => a.to === b.from));
+}
+// El horario objetivo y cuánto de lo trabajado cayó dentro. Persona: st.sched (lo que puso en «Mi horario»; sin hora de salida, entrada + sus horas). Grupo: la entrada y las horas del grupo.
+function dayOf(st, punches, now) {
+    const d = new Date(now); const nowMin = d.getHours() * 60 + d.getMinutes();
+    const target = Math.max(0, Number(st.targetMin) || 0);
+    const team = !st.sched && Number.isInteger(st.startMin);
+    const rest = !!st.jornadaDefined && !target;
+    let win = null;
+    if (team) { if (st.jornadaDefined && target) win = { from: st.startMin, to: (st.startMin + target) % 1440 }; }
+    else if (st.sched && Number.isInteger(st.sched.startMin) && !rest) {
+        const from = st.sched.startMin; const to = Number.isInteger(st.sched.endMin) ? st.sched.endMin : target ? (from + target) % 1440 : null;
+        if (to !== null && to !== from) win = { from, to };
+    }
+    const bands = !win ? [] : win.to > win.from ? [[win.from, win.to]] : [[0, win.to], [win.from, 1440]].filter((b) => b[1] > b[0]); // turno de noche: dos pedazos
+    const bars = dayBars(punches, st.today, nowMin, !!st.open);
+    const worked = bars.filter((b) => b.k === 'w');
+    const total = worked.reduce((a, b) => a + (b.to - b.from), 0);
+    const inside = worked.reduce((a, b) => a + bands.reduce((s, w) => s + Math.max(0, Math.min(b.to, w[1]) - Math.max(b.from, w[0])), 0), 0);
+    const first = punches.find((p) => p.kind === 'in' && (!p.localDate || p.localDate === st.today));
+    const delta = win && first ? ((Number(first.localMin) - win.from + 2160) % 1440) - 720 : null; // − antes · + después
+    return { nowMin, team, rest, win, bands, bars, inside, outside: win ? Math.max(0, total - inside) : 0, delta, hasSched: !!(st.sched && Number.isInteger(st.sched.startMin)) };
+}
 // st = lo que contesta /state; o = { now, stAt (cuándo se vio ese st) }
 function model(st, o) {
     const now = o.now; const stAt = o.stAt || now;
@@ -126,6 +168,7 @@ function model(st, o) {
     const breakMin = onBreak ? Math.max(0, Math.floor((now - Date.parse(bs ? bs.at : st.since || '')) / MIN) || 0) : 0;
     const m = { prevDay, today: st.today, now, phase, meal: onBreak && !!st.onMeal, workedMin, targetMin: target, defined, ring, pct, over, overMin, leftMin, exitAt, breakMin, startedToday, sinceMin: inP ? inP.localMin : null, breakFromMin: bs ? bs.localMin : null, doneMin: done ? last.localMin : null, extraMin: Math.max(0, Number(st.extraMin) || 0), lateMin: startedToday || prevDay ? Math.max(0, Number(st.lateMin) || 0) : 0 };
     m.timeline = timelineOf(punches, m);
+    m.day = dayOf(st, punches, now);
     return m;
 }
 // ¿Cuánto le faltaría si sale AHORA? 0 = nada que preguntar (sin jornada ese día, ya cumplió, o le falta menos que la tolerancia). El servidor manda lo que faltaba al verlo (shiftLeftMin) y aquí se le resta lo que ha corrido.
@@ -241,6 +284,32 @@ function make(opts = {}) {
         }).join('');
         return `<ol class="ctd-tl" data-ctd-blk="tl" aria-label="${esc(c.T('tdTlAria'))}">${li}</ol>`;
     }
+    // la línea del día: de fondo el horario objetivo, encima lo registrado y la marca de «ahora»
+    function dayHtml(c, m, st) {
+        const d = m.day; const esc = c.esc; const T = c.T;
+        if (!d || (TEAM && !d.win && !d.bars.length)) return '';
+        const pc = (min) => Math.round((min / 14.4) * 100) / 100;
+        const hourText = (h) => new Date(Date.UTC(2000, 0, 1, h % 24)).toLocaleTimeString(c.loc(), { timeZone: 'UTC', hour: 'numeric' });
+        const head = d.win && !d.team ? T('tdDayGoal', { a: c.clock(d.win.from), b: c.clock(d.win.to) }) : ''; // en un grupo, su horario ya se dice arriba de los botones
+        const grid = [6, 12, 18].map((h) => `<i class="ctd-day-gl" style="left:${pc(h * 60)}%"></i>`).join('');
+        const goal = d.bands.map(([a, b]) => `<i class="ctd-day-goal" style="left:${pc(a)}%;width:${pc(b - a)}%"></i>`).join('');
+        const bars = d.bars.map((x) => `<i class="ctd-day-bar ctd-day-${x.k}" style="left:${pc(x.from)}%;width:${pc(x.to - x.from)}%" title="${esc(`${T(x.k === 'w' ? 'tdDayWork' : 'tdDayPause')} ${c.clock(x.from)} – ${x.open ? T('tdDayNow') : c.clock(x.to)}`)}"></i>`).join('');
+        const axis = [0, 6, 12, 18, 24].map((h) => `<span style="left:${pc(h * 60)}%">${esc(hourText(h))}</span>`).join('');
+        const keys = [d.bars.some((x) => x.k === 'w') ? ['w', 'tdDayWork'] : null, d.bars.some((x) => x.k === 'p') ? ['p', 'tdDayPause'] : null, d.win ? ['g', 'tdDayWin'] : null, ['n', 'tdDayNow']].filter(Boolean)
+            .map(([k, t]) => `<span><i class="ctd-day-k ctd-day-k-${k}"></i>${esc(T(t))}</span>`).join('');
+        const say = [];
+        if (!d.bars.length) say.push(`<span>${esc(T('tdDayEmpty'))}</span>`);
+        else if (d.win) {
+            if (!d.team && d.delta !== null) say.push(`<span>${esc(Math.abs(d.delta) <= 5 ? T('tdDayOnTime') : T(d.delta > 0 ? 'tdDayLate' : 'tdDayEarly', { t: c.minText(Math.abs(d.delta)) }))}</span>`);
+            say.push(`<span><b>${esc(T('tdDayIn', { t: c.minText(d.inside) }))}</b>${d.outside ? ` · ${esc(T('tdDayOut', { t: c.minText(d.outside) }))}` : ''}</span>`);
+        }
+        // sin horario: si tampoco tiene jornada, arriba ya está «Pon tu jornada» (mismo lugar): aquí solo se explica
+        const ask = d.win || d.team || d.rest || d.hasSched ? '' : `<span class="ctd-day-ask">${esc(T('tdDayNoSched'))}${st.jornadaDefined ? ` <button type="button" class="chk-link" data-a="p:tojor" data-act="chk-p-tojor">${esc(T('tdDaySetSched'))}</button>` : ''}</span>`;
+        const aria = [T('tdDayH'), head, d.win && d.bars.length ? `${T('tdDayIn', { t: c.minText(d.inside) })} · ${T('tdDayOut', { t: c.minText(d.outside) })}` : ''].filter(Boolean).join('. ');
+        return `<section class="ctd-day" data-ctd-blk="day"><p class="ctd-day-h"><b>${esc(T('tdDayH'))}</b>${head ? `<span>${esc(head)}</span>` : ''}</p>
+            <div class="ctd-day-plot" role="img" aria-label="${esc(aria)}">${grid}${goal}${bars}<i class="ctd-day-now" style="left:${pc(d.nowMin)}%"></i></div>
+            <div class="ctd-day-axis" aria-hidden="true">${axis}</div><p class="ctd-day-key" aria-hidden="true">${keys}</p>${say.length || ask ? `<p class="ctd-day-say">${say.join('')}${ask}</p>` : ''}</section>`;
+    }
     function foldHtml(c, st) {
         const esc = c.esc; const on = !!st.consent && !noLoc(); const open = X.fold;
         const live = st.open && on ? `<p class="chk-live">${c.ICONS.pin}<span>${esc(c.T('locOn'))}</span></p>` : '';
@@ -291,7 +360,7 @@ function make(opts = {}) {
         const okNote = r.querySelector('[data-ctd-oknote]'); if (okNote && now - X.stAt > 31000) okNote.remove();
         if (!st.open || c.S.busy) return;
         const m = model(st, { now, stAt: X.stAt });
-        const parts = { hero: heroHtml(c, m, st), tl: tlHtml(c, m) };
+        const parts = { hero: heroHtml(c, m, st), day: dayHtml(c, m, st), tl: tlHtml(c, m) };
         Object.keys(parts).forEach((k) => { const el = r.querySelector(`[data-ctd-blk="${k}"]`); if (el && parts[k]) el.outerHTML = parts[k]; });
     }
 
@@ -356,6 +425,7 @@ function make(opts = {}) {
                 parts.push(heroHtml(c, m, st));
                 parts.push(teamHtml(c, st));
                 parts.push(actsHtml(c, m));
+                parts.push(dayHtml(c, m, st));
                 parts.push(tlHtml(c, m));
                 if (extra) parts.push(extra);
             }
@@ -372,7 +442,7 @@ function make(opts = {}) {
     return { html, click, owns, tick, stop: stopTick, beforeOut };
 }
 
-const api = { make, TEXTS, model, shortNow, timelineOf, sessionWorkedMin, ringOffset, todayPunches, RING_C };
+const api = { make, TEXTS, model, shortNow, timelineOf, dayBars, dayOf, sessionWorkedMin, ringOffset, todayPunches, RING_C };
 if (typeof module === 'object' && module && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.ChkToday = api;
 })(typeof window !== 'undefined' ? window : globalThis);

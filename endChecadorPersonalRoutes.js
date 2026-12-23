@@ -18,7 +18,7 @@
 //   POST   /api/public/mi/chkp/consent { accept }                   → acepta o quita el aviso de la ubicación
 //   GET    /api/public/mi/chkp/jornada · PUT { minutes:[7] }        → su jornada (minutos del lunes al domingo)
 //   GET    /api/public/mi/chkp/places · POST · PUT /:id · DELETE /:id   → sus lugares (hasta 20)
-//   GET    /api/public/mi/chkp/prefs · PUT { entryMin?, extraOn?, extraLimitH?, restOn?, restAfterH?, forgetOn?, forgetAfterH? }   → las opciones de Mi jornada (todo apagado de fábrica; solo opciones cerradas)
+//   GET    /api/public/mi/chkp/prefs · PUT { entryMin?, exitMin?, extraOn?, extraLimitH?, restOn?, restAfterH?, forgetOn?, forgetAfterH? }   → las opciones de Mi jornada (todo apagado de fábrica; solo opciones cerradas)
 //   GET    /api/public/mi/chkp/fixes?tz=   → qué checada se le puede corregir · POST { kind, date, time, tz, reason, note?, actionId? } corrige (hasta 7 días atrás, queda marcada «Corregida por ti») · DELETE /:id quita una corrección (queda en el historial)
 //   GET    /api/public/mi/chkp/export?lang=                         → texto con TODO lo suyo (siempre se puede)
 //   DELETE /api/public/mi/chkp/data { pin }                         → borra TODO lo suyo del Checador personal (siempre se puede; pide el PIN)
@@ -168,7 +168,8 @@ module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
         const early = (p) => (p.earlyMin > 0 ? ` — ${en ? 'left early by' : 'salida antes de tiempo, faltaron'} ${hm(p.earlyMin)}${p.note ? `: “${p.note}”` : ''}` : '');
         const lines = all.punches.length ? all.punches.map((p) => `· ${p.localDate} ${p.time} ${kindText(p)} — ${p.inside === true ? L.inside : p.inside === false ? L.outside : L.noLoc}${p.geo ? ` (${L.loc}: ${p.geo.lat}, ${p.geo.lng})` : ''}${fixedIds.has(p.id) ? ` — ${L.corrected}` : ''}${early(p)}`).join('\n') : `  ${L.none}`;
         const pf = all.prefs; const oo = (v) => (v ? L.on : L.off);
-        const opts = pf.custom ? [`· ${L.entry}: ${pf.entryMin === null ? L.none : `${String(Math.floor(pf.entryMin / 60)).padStart(2, '0')}:${String(pf.entryMin % 60).padStart(2, '0')}`}`, `· ${L.extra.replace('{h}', pf.extraLimitH)}: ${oo(pf.extraOn)}`, `· ${L.rest.replace('{h}', pf.restAfterH)}: ${oo(pf.restOn)}`, `· ${L.forget.replace('{h}', pf.forgetAfterH)}: ${oo(pf.forgetOn)}`].join('\n') : `  ${L.none}`;
+        const hhmmOf = (v) => (v === null ? L.none : `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`);
+        const opts = pf.custom ? [`· ${L.entry}: ${hhmmOf(pf.entryMin)}`, `· ${en ? 'My end time' : 'Mi hora de salida'}: ${hhmmOf(pf.exitMin)}`, `· ${L.extra.replace('{h}', pf.extraLimitH)}: ${oo(pf.extraOn)}`, `· ${L.rest.replace('{h}', pf.restAfterH)}: ${oo(pf.restOn)}`, `· ${L.forget.replace('{h}', pf.forgetAfterH)}: ${oo(pf.forgetOn)}`].join('\n') : `  ${L.none}`;
         const fixes = all.fixes.length ? all.fixes.map((f) => `· ${f.date} ${f.time} ${KIND[f.kind] || f.kind} — ${(L.reasons[f.reason] || f.reason)}${f.note ? `: ${f.note}` : ''}${f.removed ? ` (${L.removed})` : ''}`).join('\n') : `  ${L.none}`;
         res.set({ 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="${en ? 'my-time-clock' : 'mi-checador'}.txt"`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
         res.send(`${L.head}\n${L.note}\n\n${L.consent}: ${all.consent ? all.consent.at.slice(0, 10) : L.no}\n\n${L.jor}\n${all.jornada.defined ? jor : `  ${L.none}`}\n\n${L.places}\n${places}\n\n${L.punches}\n${lines}\n\n${L.fixes}\n${fixes}\n\n${L.opts}\n${opts}\n${jobs ? `\n${jobs.exportText(personId(req), en)}` : ''}`);

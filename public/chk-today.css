@@ -151,3 +151,37 @@
 .ctd-why-l { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 800; font-size: 0.9rem; }
 .ctd-why-l textarea { font: inherit; font-size: 1rem; font-weight: 400; width: 100%; box-sizing: border-box; resize: vertical; padding: 0.6rem 0.7rem; border-radius: 0.8rem; border: 1px solid var(--k-line, #d9dee5); background: var(--k-card, #ffffff); color: var(--k-text, #1c1f24); }
 .ctd-why-err { margin: 0; color: var(--k-warn, #b4531a); font-weight: 700; font-size: 0.9rem; }
+
+/* «Tu día en 24 horas» (2026-12-23): el horario de fondo (sombra punteada), lo trabajado sólido, la pausa a rayas y «ahora» como una línea. Forma y leyenda: nada depende solo del color */
+.ctd-day { border: 1px solid var(--k-line); border-radius: 0.9rem; background: var(--k-card); padding: 0.7rem 0.75rem; display: grid; gap: 0.4rem; min-width: 0; }
+.ctd-day-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.1rem 0.6rem; }
+.ctd-day-h b { font-size: 0.95rem; }
+.ctd-day-h span { font-size: 0.78rem; color: var(--k-muted); font-weight: 700; }
+.ctd-day-plot { position: relative; height: 2.9rem; margin-top: 0.25rem; border-radius: 0.5rem; background: var(--k-soft); }
+.ctd-day-plot i { position: absolute; display: block; box-sizing: border-box; }
+.ctd-day-gl { top: 0; bottom: 0; width: 1px; background: var(--k-line); }
+.ctd-day-goal { top: 0; bottom: 0; border-radius: 0.4rem; background: color-mix(in srgb, var(--k-primary) 15%, transparent); border: 1.5px dashed color-mix(in srgb, var(--k-primary) 65%, transparent); }
+.ctd-day-bar { top: 0.75rem; height: 1.4rem; min-width: 3px; border-radius: 4px; }
+.ctd-day-w { background: var(--k-primary); }
+.ctd-day-p { background: repeating-linear-gradient(135deg, var(--k-blue) 0 3px, color-mix(in srgb, var(--k-blue) 28%, var(--k-card)) 3px 6px); }
+.ctd-day-now { top: -0.3rem; bottom: -0.3rem; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--k-text); }
+.ctd-day-axis { position: relative; height: 1rem; font-size: 0.68rem; color: var(--k-muted); font-variant-numeric: tabular-nums; }
+.ctd-day-axis span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.ctd-day-axis span:first-child { transform: none; }
+.ctd-day-axis span:last-child { transform: translateX(-100%); }
+.ctd-day-key { display: flex; flex-wrap: wrap; gap: 0.25rem 0.8rem; font-size: 0.72rem; color: var(--k-muted); font-weight: 700; }
+.ctd-day-key span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.ctd-day-k { display: inline-block; width: 0.85rem; height: 0.65rem; border-radius: 2px; box-sizing: border-box; }
+.ctd-day-k-w { background: var(--k-primary); }
+.ctd-day-k-p { background: repeating-linear-gradient(135deg, var(--k-blue) 0 2px, color-mix(in srgb, var(--k-blue) 28%, var(--k-card)) 2px 4px); }
+.ctd-day-k-g { background: color-mix(in srgb, var(--k-primary) 15%, transparent); border: 1.5px dashed color-mix(in srgb, var(--k-primary) 65%, transparent); }
+.ctd-day-k-n { width: 2px; height: 0.85rem; background: var(--k-text); }
+.ctd-day-say { display: grid; gap: 0.15rem; font-size: 0.85rem; line-height: 1.35; border-top: 1px solid var(--k-line); padding-top: 0.45rem; }
+.ctd-day-ask { color: var(--k-muted); }
+
+/* «Mi horario» en Mi jornada */
+.cfx-hor { display: grid; gap: 0.4rem; margin: 0 0 0.4rem; min-width: 0; }
+.cfx-hor h4 { margin: 0; }
+.cfx-hor-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.cfx-hor label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.9rem; min-width: 0; }
+.cfx-hor input[type="time"] { font: inherit; min-height: 2.6rem; padding: 0.4rem 0.6rem; border-radius: 0.7rem; border: 1px solid var(--k-line); background: var(--k-card); color: var(--k-text); width: 100%; box-sizing: border-box; min-width: 0; }

@@ -488,7 +488,7 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         const fromDate = li ? li.local_date : shiftDate;
         const rows = rowsSince(punchRows(m.id, addDays(fromDate, -1), addDays(today, 1)), fromDate);
         const list = markCovered(rows.map((r) => punchView(r)), rows, tolOf(m.group_id));
-        const todayList = list.slice(-12);
+        const todayList = list.slice(-60);
         const last = todayList.length ? todayList[todayList.length - 1] : null;
         const day = daysOf(m, shiftDate, shiftDate, today, nowMs);
         const rec = day.series[0] || { workedMin: 0, targetMin: 0, extraMin: 0 };

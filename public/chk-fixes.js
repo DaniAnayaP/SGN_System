@@ -18,7 +18,7 @@ const TEXTS = {
         fxLineOf: '{k} {h} · {r}',
         fxOptTitle: 'Opcionales · todo apagado', fxOptText: 'Nada de esto funciona hasta que tú lo prendas. Son avisos tuyos, para cuidarte: no se comparten con nadie.',
         fxOptOff: 'SGN todavía no abre los avisos de olvido. Puedes dejar tus opciones listas: empezarán a funcionar cuando los abra.',
-        fxEntry: 'Mi hora de entrada', fxEntryH: 'Sirve para avisarte si se te pasó checar. Déjala vacía si no la quieres.',
+        fxSched: 'Mi horario', fxEntry: 'Entro a las', fxExit: 'Salgo a las', fxSchedH: 'Se sombrea en «Tu día en 24 horas» de Checar y sirve para el aviso de olvido. Déjalo vacío si no lo quieres.',
         fxForget: 'Pregúntame si se me olvida checar', fxForgetH: '«¿Ya checaste hoy?» (necesita tu hora de entrada) y «¿Sigues trabajando?» cuando tu turno lleva este tiempo abierto:',
         fxExtra: 'Avísame si paso de cierto tiempo extra a la semana', fxExtraH: 'Un aviso tuyo, para cuidarte. Una vez por semana, como mucho:', fxRest: 'Recuérdame descansar', fxRestH: 'Un aviso corto después de tantas horas seguidas:',
         fxOptHow: 'Los avisos llegan a tu teléfono solo si los prendes aquí y escoges un nivel en Cuenta › Notificaciones › Checador. Nunca llevan nombres ni dinero. «Mi jornada» no calcula sueldo.',
@@ -35,7 +35,7 @@ const TEXTS = {
         fxLineOf: '{k} {h} · {r}',
         fxOptTitle: 'Optional · everything off', fxOptText: 'None of this works until you turn it on. They are your own reminders, to look after you: they are not shared with anyone.',
         fxOptOff: 'SGN has not opened the forgot-to-clock reminders yet. You can leave your options ready: they start working when it does.',
-        fxEntry: 'My start time', fxEntryH: 'Used to warn you if you forgot to clock. Leave it empty if you do not want it.',
+        fxSched: 'My hours', fxEntry: 'Start at', fxExit: 'Finish at', fxSchedH: 'It is shaded in “Your day in 24 hours” on the clock screen and used by the forgot-to-clock reminder. Leave it empty if you do not want it.',
         fxForget: 'Ask me if I forget to clock', fxForgetH: '“Did you clock in today?” (needs your start time) and “Are you still working?” when your shift has been open this long:',
         fxExtra: 'Warn me if I go over some overtime in a week', fxExtraH: 'Your own reminder, to look after you. Once a week at most:', fxRest: 'Remind me to rest', fxRestH: 'A short reminder after this many hours in a row:',
         fxOptHow: 'Reminders reach your phone only if you turn them on here and pick a level in Account › Notifications › Time clock. They never carry names or money. “My schedule” does not calculate pay.',
@@ -143,17 +143,25 @@ function make(opts = {}) {
         const sw = (name, on, label) => `<label class="cfx-sw"><input type="checkbox" role="switch" name="${name}"${on ? ' checked' : ''}><span class="cfx-knob" aria-hidden="true"></span><b>${esc(label)}</b></label>`;
         const off = P.remindersOn ? '' : `<p class="chk-notice chk-warn cfx-off" role="status">${c.ICONS.warn}<span>${esc(T('fxOptOff'))}</span></p>`;
         return `<section class="cfx-opt"><h3>${esc(T('fxOptTitle'))}</h3><p class="chk-muted">${esc(T('fxOptText'))}</p>${off}
-              <div class="cfx-row"><label>${esc(T('fxEntry'))}<input type="time" name="entry" step="300" value="${p.entryMin === null ? '' : toHm(p.entryMin)}"></label><small class="chk-muted">${esc(T('fxEntryH'))}</small></div>
               <div class="cfx-row">${sw('forgetOn', p.forgetOn, T('fxForget'))}<small class="chk-muted">${esc(T('fxForgetH'))}</small>${sel('forgetAfterH', o.forgetAfterH, p.forgetAfterH)}</div>
               <div class="cfx-row">${sw('extraOn', p.extraOn, T('fxExtra'))}<small class="chk-muted">${esc(T('fxExtraH'))}</small>${sel('extraLimitH', o.extraLimitH, p.extraLimitH)}</div>
               <div class="cfx-row">${sw('restOn', p.restOn, T('fxRest'))}<small class="chk-muted">${esc(T('fxRestH'))}</small>${sel('restAfterH', o.restAfterH, p.restAfterH)}</div>
               <p class="chk-muted chk-small">${esc(T('fxOptHow'))}</p></section>`;
     }
+    // «Mi horario»: de qué hora a qué hora trabaja (arriba del formulario; se guarda con el mismo «Guardar»)
+    function scheduleFields(c) {
+        const T = c.T; const esc = c.esc; const P = X.prefs;
+        if (!P) return '';
+        const p = P.prefs;
+        const field = (name, label, v) => `<label>${esc(label)}<input type="time" name="${name}" step="300" value="${Number.isInteger(v) ? toHm(v) : ''}"></label>`;
+        return `<section class="cfx-hor"><h4>${esc(T('fxSched'))}</h4><div class="cfx-hor-2">${field('entry', T('fxEntry'), p.entryMin)}${field('exit', T('fxExit'), p.exitMin)}</div><small class="chk-muted">${esc(T('fxSchedH'))}</small></section>`;
+    }
     // guarda las opciones que vienen en ese formulario; devuelve el texto del error, o '' si quedó (o si todavía no se veían)
     async function savePrefs(f, c) {
         const e = f.elements; if (!e.entry) return '';
         const entry = e.entry.value ? toMin(e.entry.value) : null;
-        const body = { entryMin: entry, forgetOn: !!e.forgetOn.checked, forgetAfterH: Number(e.forgetAfterH.value), extraOn: !!e.extraOn.checked, extraLimitH: Number(e.extraLimitH.value), restOn: !!e.restOn.checked, restAfterH: Number(e.restAfterH.value), lang: c.L() };
+        const exit = e.exit && e.exit.value ? toMin(e.exit.value) : null;
+        const body = { entryMin: entry, exitMin: exit, forgetOn: !!e.forgetOn.checked, forgetAfterH: Number(e.forgetAfterH.value), extraOn: !!e.extraOn.checked, extraLimitH: Number(e.extraLimitH.value), restOn: !!e.restOn.checked, restAfterH: Number(e.restAfterH.value), lang: c.L() };
         const r = await c.call('PUT', '/prefs', body);
         if (r.status !== 200) return c.errText(r);
         X.prefs = r.json; fresh(c); return '';
@@ -217,7 +225,7 @@ function make(opts = {}) {
             c.draw();
         }
     }
-    return { mine, loadFixes, loadPrefs, optionsFields, savePrefs, askHtml, openBtn, focus, focused, focusHtml, click, submit };
+    return { mine, loadFixes, loadPrefs, optionsFields, scheduleFields, savePrefs, askHtml, openBtn, focus, focused, focusHtml, click, submit };
 }
 const api = { make, TEXTS, REASONS };
 if (typeof module === 'object' && module && module.exports) module.exports = api;

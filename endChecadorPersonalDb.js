@@ -44,7 +44,7 @@ const CONSENT_VERSION = 1;
 // Las cifras son EJEMPLOS de la maqueta, [POR DEFINIR por Daniel]: los valores de fábrica son solo una propuesta y la persona escoge dentro de las opciones.
 const REMIND_SWITCH_KEY = 'chk_personal_reminders_enabled'; // el interruptor GENERAL de SGN de los avisos de olvido (cerrado de fábrica)
 const PREF_OPTIONS = { extraLimitH: [2, 3, 5, 8, 10], restAfterH: [3, 4, 5, 6], forgetAfterH: [8, 10, 12] }; // horas
-const PREF_DEFAULTS = { entryMin: null, extraOn: false, extraLimitH: 5, restOn: false, restAfterH: 5, forgetOn: false, forgetAfterH: 10 };
+const PREF_DEFAULTS = { entryMin: null, exitMin: null, extraOn: false, extraLimitH: 5, restOn: false, restAfterH: 5, forgetOn: false, forgetAfterH: 10 };
 const ENTRY_GRACE_MIN = 30; // «¿Ya checaste hoy?» sale 30 min después de su hora de entrada [POR DEFINIR por Daniel]
 const NOTICE_KINDS = ['forgot_in', 'forgot_out', 'extra', 'rest'];
 const FIX_REASONS = ['forgot', 'nosignal', 'other'];
@@ -233,6 +233,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         CREATE TABLE IF NOT EXISTS chkp_prefs (
             person_id     INTEGER PRIMARY KEY REFERENCES ec_persons(id) ON DELETE CASCADE,
             entry_min     INTEGER,
+            exit_min      INTEGER,
             extra_on      INTEGER NOT NULL DEFAULT 0 CHECK (extra_on IN (0, 1)),
             extra_limit_h INTEGER NOT NULL DEFAULT 5,
             rest_on       INTEGER NOT NULL DEFAULT 0 CHECK (rest_on IN (0, 1)),
@@ -335,26 +336,27 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
     function prefsOf(pid) {
         const r = db.prepare('SELECT * FROM chkp_prefs WHERE person_id = ?').get(Number(pid) || 0);
         if (!r) return { ...PREF_DEFAULTS, custom: false };
-        return { entryMin: Number.isInteger(r.entry_min) ? r.entry_min : null, extraOn: !!r.extra_on, extraLimitH: r.extra_limit_h, restOn: !!r.rest_on, restAfterH: r.rest_after_h, forgetOn: !!r.forget_on, forgetAfterH: r.forget_after_h, custom: true };
+        return { entryMin: Number.isInteger(r.entry_min) ? r.entry_min : null, exitMin: Number.isInteger(r.exit_min) ? r.exit_min : null, extraOn: !!r.extra_on, extraLimitH: r.extra_limit_h, restOn: !!r.rest_on, restAfterH: r.rest_after_h, forgetOn: !!r.forget_on, forgetAfterH: r.forget_after_h, custom: true };
     }
-    // { entryMin: null | 0..1435 (de 5 en 5), extraOn, extraLimitH, restOn, restAfterH, forgetOn, forgetAfterH } → { prefs } o { error }. Solo las opciones cerradas; lo que no llega se queda como estaba
+    // { entryMin, exitMin: null | 0..1435 (de 5 en 5), extraOn, extraLimitH, restOn, restAfterH, forgetOn, forgetAfterH } → { prefs } o { error }. Solo las opciones cerradas; lo que no llega se queda como estaba
     function readPrefs(body, current) {
         const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
         const cur = current || PREF_DEFAULTS; const next = { ...cur };
-        const keys = ['entryMin', 'extraOn', 'extraLimitH', 'restOn', 'restAfterH', 'forgetOn', 'forgetAfterH'];
+        const keys = ['entryMin', 'exitMin', 'extraOn', 'extraLimitH', 'restOn', 'restAfterH', 'forgetOn', 'forgetAfterH'];
         if (!keys.some((k) => k in b)) return { error: 'CHKP_PREFS' };
-        if ('entryMin' in b) {
-            if (b.entryMin === null) next.entryMin = null;
-            else { const n = typeof b.entryMin === 'number' ? clampInt(b.entryMin, 0, 1435) : null; if (n === null || n % LIMITS.stepMin !== 0) return { error: 'CHKP_PREFS' }; next.entryMin = n; }
+        for (const k of ['entryMin', 'exitMin']) {
+            if (!(k in b)) continue;
+            if (b[k] === null) next[k] = null;
+            else { const n = typeof b[k] === 'number' ? clampInt(b[k], 0, 1435) : null; if (n === null || n % LIMITS.stepMin !== 0) return { error: 'CHKP_PREFS' }; next[k] = n; }
         }
         for (const k of ['extraOn', 'restOn', 'forgetOn']) if (k in b) { if (typeof b[k] !== 'boolean') return { error: 'CHKP_PREFS' }; next[k] = b[k]; }
         for (const k of Object.keys(PREF_OPTIONS)) if (k in b) { const n = typeof b[k] === 'number' ? clampInt(b[k], 1, 100) : null; if (n === null || !PREF_OPTIONS[k].includes(n)) return { error: 'CHKP_PREFS' }; next[k] = n; }
         return { prefs: next };
     }
     function savePrefs(pid, p) {
-        db.prepare(`INSERT INTO chkp_prefs (person_id, entry_min, extra_on, extra_limit_h, rest_on, rest_after_h, forget_on, forget_after_h, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(person_id) DO UPDATE SET entry_min = excluded.entry_min, extra_on = excluded.extra_on, extra_limit_h = excluded.extra_limit_h, rest_on = excluded.rest_on, rest_after_h = excluded.rest_after_h, forget_on = excluded.forget_on, forget_after_h = excluded.forget_after_h, updated_at = excluded.updated_at`)
-            .run(Number(pid), p.entryMin, p.extraOn ? 1 : 0, p.extraLimitH, p.restOn ? 1 : 0, p.restAfterH, p.forgetOn ? 1 : 0, p.forgetAfterH, nowIso());
+        db.prepare(`INSERT INTO chkp_prefs (person_id, entry_min, exit_min, extra_on, extra_limit_h, rest_on, rest_after_h, forget_on, forget_after_h, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(person_id) DO UPDATE SET entry_min = excluded.entry_min, exit_min = excluded.exit_min, extra_on = excluded.extra_on, extra_limit_h = excluded.extra_limit_h, rest_on = excluded.rest_on, rest_after_h = excluded.rest_after_h, forget_on = excluded.forget_on, forget_after_h = excluded.forget_after_h, updated_at = excluded.updated_at`)
+            .run(Number(pid), p.entryMin, p.exitMin === undefined ? null : p.exitMin, p.extraOn ? 1 : 0, p.extraLimitH, p.restOn ? 1 : 0, p.restAfterH, p.forgetOn ? 1 : 0, p.forgetAfterH, nowIso());
         return prefsOf(pid);
     }
 
@@ -401,6 +403,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
 
     // ------------------------------------------------------------------ checadas
     addColumns(db, 'chkp_punches', EARLY_COLS);
+    addColumns(db, 'chkp_prefs', [['exit_min', 'INTEGER']]); // «Salgo a las» (2026-12-23): junto con la hora de entrada sombrea «Tu día en 24 horas»
     const sealGeo = (id, obj) => fc.seal(JSON.stringify(obj), AAD('chkp_punches', 'geo', id));
     const sealNote = (id, text) => fc.seal(text, AAD('chkp_punches', 'note', id));
     const openNote = (r) => { if (!r.note || !fc.ready()) return ''; try { return fc.open(r.note, AAD('chkp_punches', 'note', r.id)); } catch { return ''; } };
@@ -679,7 +682,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         const fromDate = li ? li.local_date : shiftDate;
         const rows = rowsSince(punchRows(pid, addDays(fromDate, -1), addDays(today, 1)), fromDate);
         const list = markCovered(rows.map((r) => punchView(r)), rows, EARLY_TOL_MIN);
-        const todayList = list.filter((p) => p.kind !== 'open').slice(-12);
+        const todayList = list.filter((p) => p.kind !== 'open').slice(-60); // todos los del día: la línea de 24 horas y la lista
         const last = todayList.length ? todayList[todayList.length - 1] : null;
         const day = daysOf(pid, shiftDate, shiftDate, today, nowMs);
         const rec = day.series[0] || { workedMin: 0, targetMin: 0, extraMin: 0 };
@@ -689,7 +692,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         return {
             ask: { on: remindersOn() && pf.forgetOn, afterH: pf.forgetAfterH, openMin: li && st.open && !forgot ? Math.max(0, Math.floor((nowMs - Date.parse(li.at_utc)) / 60000)) : 0, inId: li && st.open && !forgot ? li.id : 0 }, // «¿Sigues trabajando?» dentro de Checar: solo si SGN dejó el interruptor general abierto Y la persona lo prendió en Mi jornada
             today, shiftDate, tz: tzv, open: st.open && !forgot, onBreak: st.onBreak && !forgot, since: st.since, forgot, shift: null, isShiftDay: j.minutes[dowOf(today)] > 0, place: null, gpsTolM: GPS_TOL_M, placeMissing: false,
-            last, punches: todayList, workedMin: rec.workedMin, targetMin: rec.targetMin, extraMin: rec.extraMin, jornadaDefined: j.defined, lateMin: 0,
+            last, punches: todayList, workedMin: rec.workedMin, targetMin: rec.targetMin, extraMin: rec.extraMin, jornadaDefined: j.defined, lateMin: 0, sched: { startMin: pf.entryMin, endMin: pf.exitMin },
             onMeal: !!(st.onBreak && !forgot && last && last.meal), shiftTarget: sh.target, shiftLeftMin: sh.left, earlyTolMin: EARLY_TOL_MIN,
             canUndoId: last && nowMs - Date.parse(last.receivedAt) <= UNDO_MS ? last.id : 0, consent: !!consentOf(pid), placesN: db.prepare('SELECT COUNT(*) AS n FROM chkp_places WHERE person_id = ?').get(pid).n,
         };
