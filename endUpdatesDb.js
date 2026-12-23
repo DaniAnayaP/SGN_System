@@ -1235,6 +1235,18 @@ const SEEDS = [
             en: ["The notice says exactly what happens.", "Outside your shift it is never saved."],
         },
     },
+    {
+        key: 'umbral-grupos-aviso-ubicacion-2026-12-23', authorizedAt: '2026-12-23T22:36:00Z', liveAt: '2026-12-23T22:36:00Z', scopes: ['app2'],
+        title: { es: "Checador de grupo: el aviso de ubicación dice quién la ve", en: "Group time clock: the location notice says who sees it" },
+        what: {
+            es: "En un grupo, al volver a permitir tu ubicación, el aviso decía que solo tú la veías. Eso no era correcto: la ve quien administra el grupo, y los demás integrantes no. El aviso ya lo dice así, y que solo se guarda al checar. No cambia lo que se guarda ni quién lo ve, solo el texto.",
+            en: "In a group, when you allowed your location again, the notice said only you could see it. That was not right: whoever runs the group sees it, and the other members do not. The notice now says so, and that it is saved only when you clock. What is saved and who sees it do not change, only the text.",
+        },
+        benefits: {
+            es: ["Sabes quién ve dónde checaste.", "Los demás integrantes no la ven."],
+            en: ["You know who sees where you clocked.", "The other members do not see it."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
