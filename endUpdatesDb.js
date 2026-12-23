@@ -743,6 +743,18 @@ const SEEDS = [
             en: ['You see your day at a glance: the status, what you have done and what is left.', 'One big button that changes with the moment: nothing to look for.', 'A timeline with your clock-in, your break and your clock-out of today.', 'When you clock you see the time and where it was saved, and you have 30 seconds to undo.', 'Your location is saved just like before: only when you clock and nobody else sees it.'],
         },
     },
+    {
+        key: 'umbral-checador-semana-2026-12-22', authorizedAt: '2026-12-22T23:45:00Z', liveAt: '2026-12-22T23:45:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: tu semana de un vistazo en el Checador', en: 'Umbral: your week at a glance in the Time clock' },
+        what: {
+            es: 'En el Checador de Umbral, la tarjeta «Esta semana» de la pantalla «Checar» ahora se toca y te lleva a tu análisis. Ahí, además de tus horas y tu tiempo extra, ves cuántos «Días cumplidos» llevas (los días en que llegaste a tus horas; sin presión: no hay regaños ni puntos) y cuánto descansaste. La tabla del análisis suma una columna de descanso. Nada de esto calcula sueldos: es tu cuenta personal.',
+            en: 'In the Umbral Time clock, the “This week” card on the “Clock” screen can now be tapped and takes you to your analysis. There, besides your hours and your overtime, you see how many “Days met” you have (the days you reached your hours; no pressure: no scolding and no points) and how much you rested. The analysis table adds a break column. None of this calculates pay: it is your personal account.',
+        },
+        benefits: {
+            es: ['Tocas «Esta semana» y ves tu semana completa, día por día.', '«Días cumplidos» cuenta lo bueno: los días en que llegaste a tus horas.', 'Ves cuánto descansaste cada día y en el periodo.', 'Sin regaños, sin puntos y sin sueldos: es solo para ti.'],
+            en: ['Tap “This week” and see your whole week, day by day.', '“Days met” counts the good: the days you reached your hours.', 'You see how much you rested each day and in the period.', 'No scolding, no points and no pay: it is only for you.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

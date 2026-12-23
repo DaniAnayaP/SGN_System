@@ -39,6 +39,23 @@ const MAX_EXPORT_PUNCHES = 20000;
 const GEO_REASONS = ['denied', 'unavailable', 'declined'];
 const LIMITS = { name: 60, radiusMin: 20, radiusMax: 2000, dayMaxMin: 960, stepMin: 5 };
 const CONSENT_VERSION = 1;
+// PASOS 2 Y 4 (2026-12-22, «Sigue con los pasos 2 a 5 del Checador»): opciones de Mi jornada, avisos de olvido y «Corregir una checada». Todo APAGADO de fábrica y de OPCIONES CERRADAS (nada de números sueltos).
+// Las cifras son EJEMPLOS de la maqueta, [POR DEFINIR por Daniel]: los valores de fábrica son solo una propuesta y la persona escoge dentro de las opciones.
+const REMIND_SWITCH_KEY = 'chk_personal_reminders_enabled'; // el interruptor GENERAL de SGN de los avisos de olvido (cerrado de fábrica)
+const PREF_OPTIONS = { extraLimitH: [2, 3, 5, 8, 10], restAfterH: [3, 4, 5, 6], forgetAfterH: [8, 10, 12] }; // horas
+const PREF_DEFAULTS = { entryMin: null, extraOn: false, extraLimitH: 5, restOn: false, restAfterH: 5, forgetOn: false, forgetAfterH: 10 };
+const ENTRY_GRACE_MIN = 30; // «¿Ya checaste hoy?» sale 30 min después de su hora de entrada [POR DEFINIR por Daniel]
+const NOTICE_KINDS = ['forgot_in', 'forgot_out', 'extra', 'rest'];
+const FIX_REASONS = ['forgot', 'nosignal', 'other'];
+const FIX_MAX_AGE_MS = 7 * DAY_MS; // se corrige hasta 7 días atrás (igual que una checada sin señal)
+const FIX_MAX_PER_DAY = 10;
+const FIX_NOTE_MAX = 80;
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const hasFlag = (r, f) => !!r && String(r.flags || '').split(',').includes(f);
+// minutos del día → texto, y de un «HH:MM» a minutos (o null)
+const parseHm = (s) => { const m = /^(\d{2}):(\d{2})$/.exec(String(s == null ? '' : s)); if (!m) return null; const h = Number(m[1]); const mi = Number(m[2]); return h <= 23 && mi <= 59 ? h * 60 + mi : null; };
+// la hora de RELOJ de esa persona (fecha «AAAA-MM-DD» + minutos del día, con su zona en minutos al este de UTC) → milisegundos reales
+const localToMs = (date, min, tz) => { const [y, mo, d] = date.split('-').map(Number); return Date.UTC(y, mo - 1, d, Math.floor(min / 60), min % 60) - tz * 60000; };
 
 const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 const num = (v) => (typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN));
@@ -99,6 +116,7 @@ function analyze({ rows, jornada, from, to, today, nowMs, forgotAfterH = FORGOT_
             date: d, dow: dowOf(d), targetMin: target, workedMin: worked, extraMin: extra, sessions: list.length, ongoing, noOut, outside, noLoc, breakMin: brk,
             in: first ? first.inRow.at_utc : '', inTz: first ? first.tz : 0, inTime: first ? hhmm(localOf(first.inMs, first.tz).min) : '', out: last && last.outRow ? last.outRow.at_utc : '', outTime: last && last.outRow ? hhmm(localOf(last.outMs, last.tz).min) : '',
             inRowId: first ? first.inRow.id : 0, outRowId: last && last.outRow ? last.outRow.id : 0, absent: false, lateMin: 0, shiftDay: target > 0,
+            fixed: list.some((s) => hasFlag(s.inRow, 'fixed') || hasFlag(s.outRow, 'fixed')), // alguna de sus checadas la puso la persona con «Corregir una checada»
         });
     }
     const weeks = [];
@@ -108,11 +126,16 @@ function analyze({ rows, jornada, from, to, today, nowMs, forgotAfterH = FORGOT_
         weeks.push({ start: w, end: addDays(w, 6), workedMin: worked, targetMin: weekMin, extraDayMin: extraDay, extraMin: defined ? Math.max(0, worked - weekMin) : 0, inProgress: addDays(w, 6) >= today });
     }
     const days = []; const series = [];
-    const total = { workedMin: 0, targetMin: 0, extraDayMin: 0, extraWeekMin: weeks.reduce((a, w) => a + w.extraMin, 0), extraDays: 0, daysWorked: 0, noOutCount: 0, lateCount: 0, absentCount: 0, outsideCount: 0, noLocCount: 0 };
+    const total = { workedMin: 0, targetMin: 0, extraDayMin: 0, extraWeekMin: weeks.reduce((a, w) => a + w.extraMin, 0), extraDays: 0, daysWorked: 0, noOutCount: 0, lateCount: 0, absentCount: 0, outsideCount: 0, noLocCount: 0, metDays: 0, goalDays: 0, breakMin: 0 };
     for (let d = from; d <= to; d = addDays(d, 1)) {
         const r = rec.get(d);
-        series.push({ date: d, dow: r.dow, workedMin: r.workedMin, targetMin: r.targetMin, extraMin: r.extraMin });
+        series.push({ date: d, dow: r.dow, workedMin: r.workedMin, targetMin: r.targetMin, extraMin: r.extraMin, breakMin: r.breakMin });
         if (d <= today) total.targetMin += r.targetMin;
+        total.breakMin += r.breakMin;
+        // «Días cumplidos» (positivo, sin regaños): de los días con jornada que ya pasaron, en cuántos llegó a sus horas. Hoy solo cuenta si ya las cumplió (un día en curso no «debe» nada)
+        if (defined && d <= today && r.targetMin > 0) {
+            if (d < today) { total.goalDays += 1; if (r.workedMin >= r.targetMin && !r.noOut) total.metDays += 1; } else if (r.workedMin >= r.targetMin) { total.goalDays += 1; total.metDays += 1; }
+        }
         total.workedMin += r.workedMin; total.extraDayMin += r.extraMin; if (r.extraMin > 0) total.extraDays += 1;
         if (!r.sessions) continue;
         total.daysWorked += 1; if (r.noOut) total.noOutCount += 1; if (r.outside) total.outsideCount += 1; if (r.noLoc) total.noLocCount += 1;
@@ -165,6 +188,40 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
             at_utc    TEXT NOT NULL,
             version   INTEGER NOT NULL DEFAULT 1
         );
+        -- Opciones de «Mi jornada» (pasos 2 y 4): UNA fila por persona SOLO si guardó algo; sin fila = todo apagado y lo de fábrica (PREF_DEFAULTS)
+        CREATE TABLE IF NOT EXISTS chkp_prefs (
+            person_id     INTEGER PRIMARY KEY REFERENCES ec_persons(id) ON DELETE CASCADE,
+            entry_min     INTEGER,
+            extra_on      INTEGER NOT NULL DEFAULT 0 CHECK (extra_on IN (0, 1)),
+            extra_limit_h INTEGER NOT NULL DEFAULT 5,
+            rest_on       INTEGER NOT NULL DEFAULT 0 CHECK (rest_on IN (0, 1)),
+            rest_after_h  INTEGER NOT NULL DEFAULT 5,
+            forget_on     INTEGER NOT NULL DEFAULT 0 CHECK (forget_on IN (0, 1)),
+            forget_after_h INTEGER NOT NULL DEFAULT 10,
+            updated_at    TEXT NOT NULL
+        );
+        -- «Corregir una checada» (paso 4): una fila por corrección, con el motivo. La checada corregida se AGREGA (flags = 'fixed'); nunca se edita ni se borra una anterior. Quitar una corrección la anula (removed_at), no la borra
+        CREATE TABLE IF NOT EXISTS chkp_corrections (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            punch_id   INTEGER NOT NULL,
+            kind       TEXT NOT NULL CHECK (kind IN ('in', 'out')),
+            at_utc     TEXT NOT NULL,
+            local_date TEXT NOT NULL,
+            reason     TEXT NOT NULL CHECK (reason IN ('forgot', 'nosignal', 'other')),
+            note       TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            removed_at TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_chkp_corr_person ON chkp_corrections(person_id, local_date);
+        -- Qué avisos de olvido ya se mandaron (uno por persona, día y tipo; el de «extra» usa el lunes de la semana). Sin textos ni cifras; se limpia a los 14 días
+        CREATE TABLE IF NOT EXISTS chkp_notice_sent (
+            person_id INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            day       TEXT NOT NULL,
+            kind      TEXT NOT NULL CHECK (kind IN ('forgot_in', 'forgot_out', 'extra', 'rest')),
+            sent_at   TEXT NOT NULL,
+            PRIMARY KEY (person_id, day, kind)
+        );
     `);
 
     const readSetting = (key) => { const r = db.prepare('SELECT value FROM system_state WHERE key = ?').get(key); return r ? r.value : null; };
@@ -209,6 +266,35 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
             minutes.forEach((m, dow) => { if (m > 0) db.prepare('INSERT INTO chkp_jornada (person_id, dow, minutes, updated_at) VALUES (?, ?, ?, ?)').run(Number(pid), dow, m, now); });
         })();
         return jornadaOf(pid);
+    }
+
+    // ------------------------------------------------------------------ las opciones de «Mi jornada» (todo apagado de fábrica) y el interruptor GENERAL de los avisos de olvido
+    const remindersOn = () => readSetting(REMIND_SWITCH_KEY) === '1';
+    function setRemindersOn(on) { writeSetting(REMIND_SWITCH_KEY, on ? '1' : '0'); return remindersOn(); }
+    function prefsOf(pid) {
+        const r = db.prepare('SELECT * FROM chkp_prefs WHERE person_id = ?').get(Number(pid) || 0);
+        if (!r) return { ...PREF_DEFAULTS, custom: false };
+        return { entryMin: Number.isInteger(r.entry_min) ? r.entry_min : null, extraOn: !!r.extra_on, extraLimitH: r.extra_limit_h, restOn: !!r.rest_on, restAfterH: r.rest_after_h, forgetOn: !!r.forget_on, forgetAfterH: r.forget_after_h, custom: true };
+    }
+    // { entryMin: null | 0..1435 (de 5 en 5), extraOn, extraLimitH, restOn, restAfterH, forgetOn, forgetAfterH } → { prefs } o { error }. Solo las opciones cerradas; lo que no llega se queda como estaba
+    function readPrefs(body, current) {
+        const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
+        const cur = current || PREF_DEFAULTS; const next = { ...cur };
+        const keys = ['entryMin', 'extraOn', 'extraLimitH', 'restOn', 'restAfterH', 'forgetOn', 'forgetAfterH'];
+        if (!keys.some((k) => k in b)) return { error: 'CHKP_PREFS' };
+        if ('entryMin' in b) {
+            if (b.entryMin === null) next.entryMin = null;
+            else { const n = typeof b.entryMin === 'number' ? clampInt(b.entryMin, 0, 1435) : null; if (n === null || n % LIMITS.stepMin !== 0) return { error: 'CHKP_PREFS' }; next.entryMin = n; }
+        }
+        for (const k of ['extraOn', 'restOn', 'forgetOn']) if (k in b) { if (typeof b[k] !== 'boolean') return { error: 'CHKP_PREFS' }; next[k] = b[k]; }
+        for (const k of Object.keys(PREF_OPTIONS)) if (k in b) { const n = typeof b[k] === 'number' ? clampInt(b[k], 1, 100) : null; if (n === null || !PREF_OPTIONS[k].includes(n)) return { error: 'CHKP_PREFS' }; next[k] = n; }
+        return { prefs: next };
+    }
+    function savePrefs(pid, p) {
+        db.prepare(`INSERT INTO chkp_prefs (person_id, entry_min, extra_on, extra_limit_h, rest_on, rest_after_h, forget_on, forget_after_h, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(person_id) DO UPDATE SET entry_min = excluded.entry_min, extra_on = excluded.extra_on, extra_limit_h = excluded.extra_limit_h, rest_on = excluded.rest_on, rest_after_h = excluded.rest_after_h, forget_on = excluded.forget_on, forget_after_h = excluded.forget_after_h, updated_at = excluded.updated_at`)
+            .run(Number(pid), p.entryMin, p.extraOn ? 1 : 0, p.extraLimitH, p.restOn ? 1 : 0, p.restAfterH, p.forgetOn ? 1 : 0, p.forgetAfterH, nowIso());
+        return prefsOf(pid);
     }
 
     // ------------------------------------------------------------------ sus lugares
@@ -351,12 +437,143 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         return { ok: true, punchId: r.id, state: stateOf(pid, { tz: r.tz_min }, nowMs) };
     }
 
+    // ------------------------------------------------------------------ «Corregir una checada» (paso 4): la persona AGREGA la hora real de la entrada o de la salida que se le olvidó, con un motivo.
+    // Nunca se edita ni se borra una checada anterior: la nueva lleva la marca 'fixed' («Corregida por ti») y queda su fila en chkp_corrections. Hasta 7 días atrás, nunca en el futuro, y la secuencia debe seguir teniendo sentido (entrada → salida).
+    const isoOf = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const nextAfter = (pid, atIso) => db.prepare("SELECT * FROM chkp_punches WHERE person_id = ? AND voided_at = '' AND kind <> 'open' AND at_utc > ? ORDER BY at_utc, id LIMIT 1").get(Number(pid) || 0, atIso);
+    const prevBefore = (pid, atIso) => db.prepare("SELECT * FROM chkp_punches WHERE person_id = ? AND voided_at = '' AND kind <> 'open' AND at_utc < ? ORDER BY at_utc DESC, id DESC LIMIT 1").get(Number(pid) || 0, atIso);
+    // ¿Se puede poner esa checada en ese instante? → { ok, prev } o { error }
+    function fixCheck(pid, kind, atMs, nowMs) {
+        if (atMs > nowMs) return { error: 'CHKP_FIX_FUTURE' };
+        if (atMs < nowMs - FIX_MAX_AGE_MS) return { error: 'CHKP_FIX_OLD' };
+        const atIso = isoOf(atMs);
+        if (db.prepare("SELECT 1 FROM chkp_punches WHERE person_id = ? AND voided_at = '' AND kind <> 'open' AND at_utc = ?").get(pid, atIso)) return { error: 'CHKP_FIX_ORDER' };
+        const prev = prevBefore(pid, atIso); const next = nextAfter(pid, atIso);
+        const prevOpen = !!prev && (prev.kind === 'in' || prev.kind === 'break_start' || prev.kind === 'break_end');
+        if (kind === 'out') {
+            if (!prevOpen) return { error: 'CHKP_FIX_ORDER' };
+            if (next && next.kind !== 'in') return { error: 'CHKP_FIX_ORDER' };
+            const li = lastIn(pid, atIso);
+            if (!li || atMs - Date.parse(li.at_utc) > FORGOT_AFTER_H * HOUR_MS) return { error: 'CHKP_FIX_LONG' };
+        } else {
+            const prevForgot = prevOpen && atMs - Date.parse(prev.at_utc) > FORGOT_AFTER_H * HOUR_MS; // un turno viejo que quedó abierto no estorba (igual que al checar en vivo)
+            if (prevOpen && !prevForgot) return { error: 'CHKP_FIX_ORDER' };
+            if (next && next.kind !== 'out' && next.kind !== 'break_start') return { error: 'CHKP_FIX_ORDER' };
+            if (next && next.kind === 'out' && Date.parse(next.at_utc) - atMs > FORGOT_AFTER_H * HOUR_MS) return { error: 'CHKP_FIX_LONG' };
+            if (!next && atMs < nowMs - FORGOT_AFTER_H * HOUR_MS) return { error: 'CHKP_FIX_LONG' }; // una entrada sin salida de hace más de 16 h ya nacería «olvidada»
+        }
+        return { ok: true, prev };
+    }
+    const fixView = (r) => { const p = db.prepare('SELECT tz_min FROM chkp_punches WHERE id = ?').get(r.punch_id); const l = localOf(Date.parse(r.at_utc), p ? p.tz_min : 0); return { id: r.id, kind: r.kind, date: r.local_date, time: hhmm(l.min), reason: r.reason, note: r.note, createdAt: r.created_at, removed: !!r.removed_at }; };
+    const correctionsOf = (pid, fromDate, toDate) => db.prepare("SELECT * FROM chkp_corrections WHERE person_id = ? AND removed_at = '' AND local_date >= ? AND local_date <= ? ORDER BY local_date DESC, at_utc DESC, id DESC").all(Number(pid) || 0, fromDate, toDate).map(fixView);
+    // Lo que se le puede ofrecer corregir: la SALIDA de cada turno de los últimos 7 días que quedó sin salida y la ENTRADA de hoy si todavía no hay ninguna
+    function fixCandidates(pid, tz, nowMs = Date.now()) {
+        const tzv = clampInt(tz, -840, 840); const z = tzv === null ? -360 : tzv;
+        const today = localOf(nowMs, z).date; const from = addDays(today, -8);
+        const sessions = sessionsOf(punchRows(pid, from, addDays(today, 1)));
+        const out = [];
+        sessions.filter((s) => !s.outRow && s.date >= addDays(today, -7)).forEach((s) => {
+            const inLocal = localOf(s.inMs, s.tz);
+            out.push({ id: `out:${s.date}:${s.inRow.id}`, kind: 'out', date: s.date, dateAlt: s.date < today ? addDays(s.date, 1) : '', inTime: hhmm(inLocal.min), inMin: inLocal.min });
+        });
+        const st = stateBefore(pid, isoOf(nowMs + 1000));
+        const idle = !st.open || isForgot(st, nowMs);
+        // la ENTRADA que se olvidó solo es la de HOY (una entrada de otro día sin su salida nacería «olvidada»; la salida ya trae su día en la lista de arriba)
+        if (idle && !sessions.some((s) => s.date === today)) out.push({ id: `in:${today}`, kind: 'in', date: today, dateAlt: '', inTime: '', inMin: 0 });
+        return { today, candidates: out, max: FIX_MAX_PER_DAY, reasons: FIX_REASONS };
+    }
+    // body = { kind: 'in'|'out', date, time: 'HH:MM', tz, reason, note?, actionId? } → { ok, correction, state } o { error, status }
+    function fixPunch(pid, body, nowMs = Date.now()) {
+        const b = body && typeof body === 'object' ? body : {};
+        if (b.kind !== 'in' && b.kind !== 'out') return { error: 'CHK_KIND', status: 400 };
+        const tz = clampInt(b.tz, -840, 840); if (tz === null) return { error: 'CHK_TZ', status: 400 };
+        if (!isDate(b.date)) return { error: 'CHKP_FIX_INPUT', status: 400 };
+        const min = parseHm(b.time); if (min === null) return { error: 'CHKP_FIX_INPUT', status: 400 };
+        if (!FIX_REASONS.includes(b.reason)) return { error: 'CHKP_FIX_REASON', status: 400 };
+        const actionId = b.actionId === undefined || b.actionId === null || b.actionId === '' ? '' : String(b.actionId);
+        if (actionId && !/^[A-Za-z0-9_-]{8,64}$/.test(actionId)) return { error: 'CHK_ACTION_ID', status: 400 };
+        if (actionId) {
+            const again = db.prepare('SELECT id FROM chkp_punches WHERE person_id = ? AND action_id = ?').get(pid, actionId);
+            if (again) { const c = db.prepare('SELECT * FROM chkp_corrections WHERE person_id = ? AND punch_id = ?').get(pid, again.id); return { ok: true, replayed: true, correction: c ? fixView(c) : null, state: stateOf(pid, { tz }, nowMs) }; }
+        }
+        const today = localOf(nowMs, tz).date;
+        if (b.date > today) return { error: 'CHKP_FIX_FUTURE', status: 409 };
+        if (b.date < addDays(today, -7)) return { error: 'CHKP_FIX_OLD', status: 409 };
+        if (db.prepare('SELECT COUNT(*) AS n FROM chkp_corrections WHERE person_id = ? AND created_at >= ?').get(pid, isoOf(nowMs - DAY_MS)).n >= FIX_MAX_PER_DAY) return { error: 'CHKP_FIX_MANY', status: 429 };
+        const atMs = localToMs(b.date, min, tz);
+        const chk = fixCheck(pid, b.kind, atMs, nowMs);
+        if (chk.error) return { error: chk.error, status: 409 };
+        if (db.prepare("SELECT COUNT(*) AS n FROM chkp_punches WHERE person_id = ? AND local_date = ? AND voided_at = ''").get(pid, b.date).n >= MAX_PUNCHES_PER_DAY) return { error: 'CHKP_TOO_MANY', status: 429 };
+        const atIso = isoOf(atMs); const received = isoOf(nowMs); const note = b.reason === 'other' ? oneLine(b.note, FIX_NOTE_MAX) : '';
+        let id = 0; let corrId = 0;
+        db.transaction(() => {
+            if (b.kind === 'out' && chk.prev && chk.prev.kind === 'break_start') { // salir en pleno descanso: el descanso termina al salir (igual que al checar en vivo)
+                db.prepare("INSERT INTO chkp_punches (person_id, kind, at_utc, tz_min, local_date, received_at, place_id, inside, geo_state, flags) VALUES (?, 'break_end', ?, ?, ?, ?, NULL, NULL, 'none', 'auto')").run(pid, atIso, tz, b.date, received);
+            }
+            id = db.prepare("INSERT INTO chkp_punches (person_id, kind, at_utc, tz_min, local_date, received_at, place_id, inside, geo_state, flags, action_id) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, 'none', 'fixed', ?)").run(pid, b.kind, atIso, tz, b.date, received, actionId).lastInsertRowid;
+            corrId = db.prepare('INSERT INTO chkp_corrections (person_id, punch_id, kind, at_utc, local_date, reason, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(pid, id, b.kind, atIso, b.date, b.reason, note, received).lastInsertRowid;
+        })();
+        return { ok: true, correction: fixView(db.prepare('SELECT * FROM chkp_corrections WHERE id = ?').get(corrId)), state: stateOf(pid, { tz }, nowMs) };
+    }
+    // «Quitar corrección»: la anula (queda en el historial con su fecha de baja; no se borra)
+    function removeFix(pid, id, tz, nowMs = Date.now()) {
+        const r = db.prepare("SELECT * FROM chkp_corrections WHERE id = ? AND person_id = ? AND removed_at = ''").get(Number(id) || 0, Number(pid) || 0);
+        if (!r) return { error: 'CHKP_NOT_FOUND', status: 404 };
+        db.transaction(() => {
+            db.prepare("UPDATE chkp_punches SET voided_at = ? WHERE id = ? AND person_id = ? AND voided_at = ''").run(isoOf(nowMs), r.punch_id, pid);
+            db.prepare("UPDATE chkp_punches SET voided_at = ? WHERE person_id = ? AND kind = 'break_end' AND flags = 'auto' AND at_utc = ? AND voided_at = ''").run(isoOf(nowMs), pid, r.at_utc);
+            db.prepare('UPDATE chkp_corrections SET removed_at = ? WHERE id = ?').run(isoOf(nowMs), r.id);
+        })();
+        return { ok: true, id: r.id, state: stateOf(pid, { tz }, nowMs) };
+    }
+
+    // ------------------------------------------------------------------ avisos de olvido (paso 4): QUÉ toca avisar ahora a esa persona. Esta función solo LEE; el envío y el «ya se mandó» viven en endPersonsPush.js (pollChk)
+    // Todo apagado de fábrica: hace falta el interruptor general de SGN, la opción de la persona en Mi jornada y un nivel en Cuenta › Notificaciones. `tz` = su zona en el formato del teléfono (minutos al este de UTC)
+    function remindersDue(pid, nowMs, tzMin) {
+        if (!remindersOn()) return [];
+        const id = Number(pid) || 0; const pf = prefsOf(id);
+        if (!pf.custom || !(pf.forgetOn || pf.extraOn || pf.restOn)) return [];
+        const tz = clampInt(tzMin, -840, 840); if (tz === null) return [];
+        const loc = localOf(nowMs, tz); const due = [];
+        const st = stateBefore(id, isoOf(nowMs + 1000)); const forgot = isForgot(st, nowMs);
+        const open = st.open && !forgot;
+        if (pf.forgetOn && st.open) { // también un turno que ya quedó «olvidado» (más de 16 h): justo ese es el que más conviene avisar; solo si es de los últimos 3 días, para no repetir avisos viejos
+            const li = lastIn(id, isoOf(nowMs + 1000));
+            const age = li ? nowMs - Date.parse(li.at_utc) : 0;
+            if (li && age >= pf.forgetAfterH * HOUR_MS && age <= 3 * DAY_MS) due.push({ kind: 'forgot_out', day: li.local_date, hours: Math.floor(age / HOUR_MS) });
+        }
+        if (pf.forgetOn && !open && pf.entryMin !== null && jornadaOf(id).minutes[dowOf(loc.date)] > 0 && loc.min >= pf.entryMin + ENTRY_GRACE_MIN && loc.min < pf.entryMin + ENTRY_GRACE_MIN + 240) {
+            const any = db.prepare("SELECT 1 FROM chkp_punches WHERE person_id = ? AND voided_at = '' AND kind = 'in' AND local_date = ?").get(id, loc.date);
+            if (!any) due.push({ kind: 'forgot_in', day: loc.date, entryMin: pf.entryMin });
+        }
+        if (pf.restOn && open && !st.onBreak) {
+            const last = db.prepare("SELECT at_utc FROM chkp_punches WHERE person_id = ? AND voided_at = '' AND kind IN ('in', 'break_end') AND at_utc <= ? ORDER BY at_utc DESC, id DESC LIMIT 1").get(id, isoOf(nowMs + 1000));
+            if (last && nowMs - Date.parse(last.at_utc) >= pf.restAfterH * HOUR_MS) due.push({ kind: 'rest', day: loc.date, hours: pf.restAfterH });
+        }
+        if (pf.extraOn && open) {
+            const wk = weekStart(loc.date); const j = jornadaOf(id);
+            if (j.defined) {
+                const w = analyze({ rows: rangeRows(id, wk, loc.date), jornada: j.minutes, from: wk, to: loc.date, today: loc.date, nowMs }).weeks[0];
+                if (w && w.extraMin >= pf.extraLimitH * 60) due.push({ kind: 'extra', day: wk, hours: pf.extraLimitH });
+            }
+        }
+        return due;
+    }
+    // Apunta que ese aviso ya salió. true = lo apuntó ahora (es el primero: se puede mandar); false = ya estaba apuntado o algo no es válido (NO se manda). Se apunta ANTES de mandar: un fallo nunca repite el aviso
+    function claimNotice(pid, day, kind) {
+        const id = Number(pid) || 0;
+        if (!id || !DAY_RE.test(String(day)) || !NOTICE_KINDS.includes(kind)) return false;
+        return db.prepare('INSERT OR IGNORE INTO chkp_notice_sent (person_id, day, kind, sent_at) VALUES (?, ?, ?, ?)').run(id, String(day), kind, nowIso()).changes === 1;
+    }
+    const noticesPrune = (keepDays) => db.prepare('DELETE FROM chkp_notice_sent WHERE day < ?').run(new Date(Date.now() - (Number(keepDays) || 14) * DAY_MS).toISOString().slice(0, 10)).changes;
+
     // ------------------------------------------------------------------ lo que ve la pantalla
-    const rangeRows = (pid, from, to) => punchRows(pid, weekStart(from), addDays(addDays(weekStart(to), 6), 1));
+    const rangeRows =(pid, from, to) => punchRows(pid, weekStart(from), addDays(addDays(weekStart(to), 6), 1));
     function daysOf(pid, from, to, today, nowMs = Date.now()) {
         const out = analyze({ rows: rangeRows(pid, from, to), jornada: jornadaOf(pid).minutes, from, to, today, nowMs });
         out.jornada = jornadaOf(pid);
         out.rules = { otOn: out.jornada.defined };
+        out.corrections = correctionsOf(pid, from, to); // las correcciones de ese periodo (la marca «Corregida por ti» de cada día)
         return out;
     }
     // «Hoy»: lo que necesita la pantalla de checar (la misma forma que la del negocio, para usar la misma pantalla)
@@ -374,7 +591,9 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         const day = daysOf(pid, today, today, today, nowMs);
         const rec = day.series[0] || { workedMin: 0, targetMin: 0, extraMin: 0 };
         const j = day.jornada;
+        const pf = prefsOf(pid);
         return {
+            ask: { on: remindersOn() && pf.forgetOn, afterH: pf.forgetAfterH, openMin: li && st.open && !forgot ? Math.max(0, Math.floor((nowMs - Date.parse(li.at_utc)) / 60000)) : 0, inId: li && st.open && !forgot ? li.id : 0 }, // «¿Sigues trabajando?» dentro de Checar: solo si SGN dejó el interruptor general abierto Y la persona lo prendió en Mi jornada
             today, tz: tzv, open: st.open && !forgot, onBreak: st.onBreak && !forgot, since: st.since, forgot, shift: null, isShiftDay: j.minutes[dowOf(today)] > 0, place: null, gpsTolM: GPS_TOL_M, placeMissing: false,
             last, punches: todayList, workedMin: rec.workedMin, targetMin: rec.targetMin, extraMin: rec.extraMin, jornadaDefined: j.defined, lateMin: 0,
             canUndoId: last && nowMs - Date.parse(last.receivedAt) <= UNDO_MS ? last.id : 0, consent: !!consentOf(pid), placesN: db.prepare('SELECT COUNT(*) AS n FROM chkp_places WHERE person_id = ?').get(pid).n,
@@ -398,17 +617,19 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         const punches = db.prepare('SELECT COUNT(*) AS n FROM chkp_punches WHERE person_id = ?').get(id).n;
         const places = db.prepare('SELECT COUNT(*) AS n FROM chkp_places WHERE person_id = ?').get(id).n;
         const hasJornada = jornadaOf(id).defined;
-        return { punches, places, jornada: hasJornada, total: punches + places + (hasJornada ? 1 : 0) };
+        const hasPrefs = prefsOf(id).custom;
+        return { punches, places, jornada: hasJornada, total: punches + places + (hasJornada ? 1 : 0) + (hasPrefs ? 1 : 0) };
     }
     // Todo lo suyo, ya descifrado, para el archivo de texto que descarga
     function exportAll(pid) {
         const id = Number(pid) || 0;
         const rows = db.prepare("SELECT * FROM chkp_punches WHERE person_id = ? AND voided_at = '' ORDER BY at_utc, id LIMIT ?").all(id, MAX_EXPORT_PUNCHES);
-        return { jornada: jornadaOf(id), places: placesOf(id), punches: rows.map((r) => punchView(r, { withGeo: true })), consent: consentOf(id) };
+        const fixes = db.prepare('SELECT * FROM chkp_corrections WHERE person_id = ? ORDER BY local_date, at_utc, id').all(id).map(fixView);
+        return { jornada: jornadaOf(id), places: placesOf(id), punches: rows.map((r) => punchView(r, { withGeo: true })), consent: consentOf(id), prefs: prefsOf(id), fixes };
     }
     function forgetPerson(pid) {
         const id = Number(pid) || 0;
-        db.transaction(() => ['chkp_punches', 'chkp_places', 'chkp_jornada', 'chkp_consents'].forEach((t) => db.prepare(`DELETE FROM ${t} WHERE person_id = ?`).run(id)))();
+        db.transaction(() => ['chkp_punches', 'chkp_places', 'chkp_jornada', 'chkp_consents', 'chkp_prefs', 'chkp_corrections', 'chkp_notice_sent'].forEach((t) => db.prepare(`DELETE FROM ${t} WHERE person_id = ?`).run(id)))();
     }
     function eraseAll(pid) { const n = dataCounts(pid); forgetPerson(pid); return n; }
     if (deps.endPersons && typeof deps.endPersons.onDeletePerson === 'function') deps.endPersons.onDeletePerson(forgetPerson);
@@ -449,9 +670,10 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
     });
 
     return {
-        SWITCH_KEY, SERVICE, LIMITS, UNDO_MS, MAX_RANGE_DAYS, MAX_PLACES, GPS_TOL_M, FORGOT_AFTER_H, crypto: fc, isEnabled, setEnabled, cryptoReady, cryptoState, boot, status, aggregate,
+        SWITCH_KEY, REMIND_SWITCH_KEY, SERVICE, LIMITS, UNDO_MS, MAX_RANGE_DAYS, MAX_PLACES, GPS_TOL_M, FORGOT_AFTER_H, PREF_OPTIONS, PREF_DEFAULTS, ENTRY_GRACE_MIN, FIX_REASONS, FIX_NOTE_MAX, FIX_MAX_PER_DAY, crypto: fc, isEnabled, setEnabled, remindersOn, setRemindersOn, cryptoReady, cryptoState, boot, status, aggregate,
+        prefsOf, readPrefs, savePrefs, fixCandidates, fixPunch, removeFix, correctionsOf, remindersDue, claimNotice, noticesPrune,
         consentOf, setConsent, jornadaOf, readJornada, saveJornada, placesOf, readPlace, createPlace, updatePlace, deletePlace, punch, undo, stateOf, daysOf, whereFor,
         dataCounts, exportAll, eraseAll, forgetPerson, punchRows, punchView,
     };
 };
-Object.assign(module.exports, { sessionsOf, analyze, weekStart, workedOf, LIMITS, SWITCH_KEY, FORGOT_AFTER_H, GPS_TOL_M, MAX_RANGE_DAYS, isDate, daysBetween });
+Object.assign(module.exports, { sessionsOf, analyze, weekStart, workedOf, parseHm, localToMs, PREF_OPTIONS, PREF_DEFAULTS, NOTICE_KINDS, FIX_REASONS, LIMITS, SWITCH_KEY, FORGOT_AFTER_H, GPS_TOL_M, MAX_RANGE_DAYS, isDate, daysBetween });

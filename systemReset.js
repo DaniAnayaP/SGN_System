@@ -327,6 +327,9 @@ const TABLES = {
     chkp_jornada: { action: WIPE, group: 'captures' }, // su jornada (minutos por día de la semana)
     chkp_punches: { action: WIPE, group: 'captures' }, // cada checada suya (la ubicación va cifrada)
     chkp_consents: { action: WIPE, group: 'captures' }, // si aceptó el aviso de la ubicación
+    chkp_prefs: { action: WIPE, group: 'captures' }, // las opciones de su Mi jornada (hora de entrada y avisos de olvido; todo apagado de fábrica)
+    chkp_corrections: { action: WIPE, group: 'captures' }, // sus «Corregir una checada» (motivo y hora real; la marca «Corregida por ti»)
+    chkp_notice_sent: { action: WIPE, group: 'captures' }, // qué avisos de olvido del Checador ya se le mandaron (sin textos ni cifras)
     chkt_groups: { action: WIPE, group: 'captures' }, // Checador «Mi equipo»: los grupos que arma una persona con su equipo
     chkt_shifts: { action: WIPE, group: 'captures' }, // el horario de cada grupo (hora de entrada y minutos por día)
     chkt_places: { action: WIPE, group: 'captures' }, // los lugares del grupo (el punto va cifrado con CHECADOR_ENC_KEY)
