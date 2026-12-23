@@ -665,6 +665,7 @@ window.MiHelp = function MiHelp(H) {
         const act = el.dataset ? el.dataset.act : '';
         if (act === 'tab' && TABS.includes(el.dataset.tab)) return `tab_${el.dataset.tab}`;
         if (act === 'me-open' && el.dataset.view) { const k = `me_${el.dataset.view.replace(/^me-/, '')}`; return TXT.es[`m_${k}`] ? k : ''; }
+        if (act === 'pf-open' && el.dataset.part === 'places') return 'pf_places'; // Cuenta › Perfil principal › Mis lugares
         if (act === 'pf-open' && el.dataset.part === 'rec') return 'pf_rec'; // Mi perfil › Actividad recurrente
         if (act === 'pf-open' && el.dataset.part === 'prio') return 'pf_prio'; // Mi perfil › Qué es urgente para mí
         if (el.dataset && el.dataset.pu === 'type' && el.dataset.type === 'urgent') return 'pu_urgent'; // Cuenta › Notificaciones › «Lo urgente»

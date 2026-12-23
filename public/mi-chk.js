@@ -21,7 +21,7 @@ const TXT = {
         chk_which: 'Tu negocio', chk_loading: 'Cargando…', chk_gone: 'Este servicio no está disponible ahora.',
         chk_mode_aria: 'Qué Checador quieres usar', chk_mode_personal: 'Personal', chk_mode_biz: 'Empleos', chk_mode_team: 'Equipo', chk_mode_jobs: 'Trabajos', chk_sub_jobs: 'Varios clientes en un día: tú marcas y cada cliente ve si sigues ahí.', chk_st_working: 'Trabajando', chk_st_break: 'En descanso', chk_st_left: 'Saliste {t}', chk_st_none: 'Sin checar', chk_st_pend: '{n} por ver', chk_st_in: '{n} en turno', chk_st_open: '1 en curso', chk_st_n: '{n} hoy', chk_st_group: 'Mi grupo', chk_sub_personal: 'Tu cuenta personal: solo tú ves esto.', chk_sub_team: 'Grupos de checadas con las personas de tu equipo.',
         chk_pf_title: 'Checador', chk_pf_intro: 'Lo que se llena una sola vez. Después solo checas.', chk_pf_jor: 'Mi jornada', chk_pf_jor_s: 'Cuántas horas trabajas cada día', chk_pf_places: 'Mis lugares', chk_pf_places_s: 'Para saber si checas dentro o fuera', chk_pf_loc: 'Mi ubicación', chk_pf_loc_s: 'Ver y cambiar tu permiso', chk_loc_on: 'Permitida', chk_loc_off: 'Apagada', chk_pf_emps: 'Mis empleos y grupos', chk_pf_emps_s: 'Tu código, tus empleos y tus grupos', chk_pf_cname: 'Mi nombre para clientes', chk_pf_cname_s: 'Y quitar clientes de tu lista',
-        m_chk_pf_open: 'Abre esa parte de tu Checador, donde se llena una sola vez.', m_chk_pf_open_e: 'Tocas «Mis lugares» para agregar tu taller.',
+        m_chk_pf_open: 'Abre esa parte de tu Checador, donde se llena una sola vez.', m_chk_pf_open_e: 'Tocas «Mi jornada» para poner tu horario.',
         chk_inv_h: 'Tu Checador personal', chk_inv_p: 'Checa por tu cuenta, pon tu jornada y mira tu tiempo extra. Empieza con tu mes de prueba.', chk_inv_btn: 'Empezar mi mes de prueba',
         chk_data_title: 'Mis datos del Checador personal', chk_data_hint: 'Tu jornada, tus lugares, tus checadas y tus trabajos (clientes y visitas) son solo tuyos. Puedes bajarlos o borrarlos cuando quieras.', chk_data_yo: 'Tienes datos guardados del Checador personal. Puedes bajarlos o borrarlos cuando quieras.',
         chk_dl: 'Descargar mis datos del Checador', chk_del_data: 'Borrar mis datos del Checador', chk_del_data_ask: 'Se borran tu jornada, tus lugares, todas tus checadas personales y tus trabajos (clientes, visitas y enlaces). No se puede deshacer. Escribe tu PIN para confirmar.', chk_pin: 'Tu PIN', chk_cancel: 'Cancelar', chk_del_do: 'Sí, borrar todo',
@@ -71,7 +71,7 @@ const TXT = {
         chk_which: 'Your business', chk_loading: 'Loading…', chk_gone: 'This service is not available right now.',
         chk_mode_aria: 'Which time clock do you want to use', chk_mode_personal: 'Personal', chk_mode_biz: 'Employers', chk_mode_team: 'Team', chk_mode_jobs: 'Jobs', chk_sub_jobs: 'Several clients in a day: you mark and each client sees whether you are still there.', chk_st_working: 'Working', chk_st_break: 'On break', chk_st_left: 'Left {t}', chk_st_none: 'No punch', chk_st_pend: '{n} to review', chk_st_in: '{n} on shift', chk_st_open: '1 in progress', chk_st_n: '{n} today', chk_st_group: 'My group', chk_sub_team: 'Groups of punches with the people of your team.', chk_sub_personal: 'Your personal account: only you see this.',
         chk_pf_title: 'Time clock', chk_pf_intro: 'What you fill in just once. After that you only clock.', chk_pf_jor: 'My schedule', chk_pf_jor_s: 'How many hours you work each day', chk_pf_places: 'My places', chk_pf_places_s: 'To know whether you clock inside or outside', chk_pf_loc: 'My location', chk_pf_loc_s: 'See and change your permission', chk_loc_on: 'Allowed', chk_loc_off: 'Off', chk_pf_emps: 'My jobs and groups', chk_pf_emps_s: 'Your code, your jobs and your groups', chk_pf_cname: 'My name for clients', chk_pf_cname_s: 'And remove clients from your list',
-        m_chk_pf_open: 'Opens that part of your time clock, where you fill it in just once.', m_chk_pf_open_e: 'You tap “My places” to add your workshop.',
+        m_chk_pf_open: 'Opens that part of your time clock, where you fill it in just once.', m_chk_pf_open_e: 'You tap “My schedule” to set your hours.',
         chk_inv_h: 'Your personal time clock', chk_inv_p: 'Clock on your own, set your schedule and see your overtime. Start with your trial month.', chk_inv_btn: 'Start my trial month',
         chk_data_title: 'My personal time clock data', chk_data_hint: 'Your schedule, your places, your punches and your jobs (clients and visits) are only yours. You can download or delete them whenever you want.', chk_data_yo: 'You have personal time clock data saved. You can download or delete it whenever you want.',
         chk_dl: 'Download my time clock data', chk_del_data: 'Delete my time clock data', chk_del_data_ask: 'Your schedule, your places, all your personal punches and your jobs (clients, visits and links) are deleted. It cannot be undone. Write your PIN to confirm.', chk_pin: 'Your PIN', chk_cancel: 'Cancel', chk_del_do: 'Yes, delete everything',
@@ -160,6 +160,7 @@ window.MiChk = function MiChk(H) {
     const PF = [['jor', jorVisible], ['places', () => mineOk() && !!window.ChkPersonal], ['loc', () => mineOk() && !!window.ChkPersonal], ['emps', empsOk], ['cname', () => !!jobs && mineOk()]];
     const pfRows = () => PF.filter((r) => r[1]()).map((r) => r[0]);
     const pfVisible = () => visible() && pfRows().length > 0;
+    const hasPlaces = () => visible() && pfRows().includes('places'); // su fila vive en el perfil principal, no en la lista del Checador
     const PF_IC = { jor: ICON, loc: svg('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'), places: svg('<path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>'), emps: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>'), cname: svg('<path d="M3 11.5V4h7.5L21 14.5 13.5 22z"/><circle cx="7.5" cy="8.5" r="1.4"/>') };
     const CHEV = svg('<path d="M9 6l6 6-6 6"/>');
     let plc = null; // «Mis lugares» y «Mi ubicación»: la misma pieza del Checador personal (chk-personal.js), cada una en su pantalla
@@ -179,6 +180,7 @@ window.MiChk = function MiChk(H) {
         if (jor) jor.drop(); dropPlc();
         const from = C.from || {}; C.from = null;
         if (S.view === 'me-pf-chk') { H.openMe(C.listAcct ? '' : 'me-profile'); return; }
+        if (from.tab === 'me' && (!from.view || from.view === 'me-profile')) { H.openMe(from.view || ''); return; } // abierta desde Cuenta o desde Mi perfil: regresa ahí
         if (from.view === 'checador') { S.view = 'checador'; S.tab = from.tab; C.stAt = 0; if (home) home.stale(); dropCtl(); H.render(); window.scrollTo(0, 0); return; }
         if (!from.view && from.tab && from.tab !== 'me') { S.view = ''; S.tab = from.tab; H.render(); window.scrollTo(0, 0); return; }
         H.openMe('me-pf-chk');
@@ -191,7 +193,7 @@ window.MiChk = function MiChk(H) {
         C.locBusy = false; if (S.view === 'me-pf-chk') H.render();
     }
     const pfSub = (id) => { if (id !== 'loc') return T(`chk_pf_${id}_s`); if (C.locOn === undefined) loadLoc(); return C.locOn === true ? T('chk_loc_on') : C.locOn === false ? T('chk_loc_off') : T('chk_pf_loc_s'); };
-    const pfList = () => `<p class="mi-muted" style="margin:0">${esc(T('chk_pf_intro'))}</p><div class="mi-wl">${pfRows().map((id) => `<button type="button" class="mi-wr pf-part" data-act="chk-pf-open" data-part="${id}"><i class="mi-wi" aria-hidden="true">${PF_IC[id]}</i><span class="mi-wt"><b>${esc(T(`chk_pf_${id}`))}</b><small>${esc(pfSub(id))}</small></span><i class="mi-chv" aria-hidden="true">${CHEV}</i></button>`).join('')}</div>`;
+    const pfList = () => `<p class="mi-muted" style="margin:0">${esc(T('chk_pf_intro'))}</p><div class="mi-wl">${pfRows().filter((id) => id !== 'places').map((id) => `<button type="button" class="mi-wr pf-part" data-act="chk-pf-open" data-part="${id}"><i class="mi-wi" aria-hidden="true">${PF_IC[id]}</i><span class="mi-wt"><b>${esc(T(`chk_pf_${id}`))}</b><small>${esc(pfSub(id))}</small></span><i class="mi-chv" aria-hidden="true">${CHEV}</i></button>`).join('')}</div>`;
     function empsView() {
         const work = emp && bizOn() ? emp.screen(C.info) : '';
         return `<div class="chk chkt">${work}${team && teamOn() ? team.manageView() : ''}</div>`;
@@ -577,6 +579,6 @@ window.MiChk = function MiChk(H) {
         open();
         if (S.view === 'checador' && home) { home.show('personal'); C.top = tab; H.render(); window.scrollTo(0, 0); } // la hoja habla del registro Personal: se abre en ese
     }
-    return { quick: { ready: quickReady, slot: quickSlot, open: quickOpen }, visible, owns, logo, view, nav, click, pfVisible, openPf, pfView, pfAfter, afterMe, afterRender, reset, purgeLocal, receiveCard, open, leave, modal, focus, submit, input, dataCard, icon: ICON, pendingCount: () => 0 };
+    return { quick: { ready: quickReady, slot: quickSlot, open: quickOpen }, visible, owns, logo, view, nav, click, pfVisible, hasPlaces, openPf, pfView, pfAfter, afterMe, afterRender, reset, purgeLocal, receiveCard, open, leave, modal, focus, submit, input, dataCard, icon: ICON, pendingCount: () => 0 };
 };
 })();
