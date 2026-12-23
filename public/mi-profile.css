@@ -20,3 +20,5 @@
 .pf-chips button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .pf-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
 .pf-count { color: var(--mi-muted); font-size: .8rem; font-weight: 600; }
+/* Cuenta y Mi perfil: «Perfil principal», «Perfil de cada servicio» y «Ajustes» */
+.pf-h { margin: .55rem 0 -.35rem .35rem; font-size: .78rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--mi-muted); }

@@ -169,6 +169,7 @@ window.MiChk = function MiChk(H) {
     function openPf(part, type) {
         const p = part || 'chk';
         if (p !== 'chk' && !pfRows().includes(p)) return;
+        if (p === 'chk' && !/^me-pf-/.test(S.view)) C.listAcct = S.tab === 'me' && !S.view; // abierta desde Cuenta: su «‹ Atrás» regresa a Cuenta
         if (S.view === 'me-pf-chk' || !/^me-pf-(jor|places|loc|emps|cname)$/.test(S.view)) C.from = { view: S.view, tab: S.tab };
         dropPlc(); if (jor) jor.drop(); C.tried = false; C.locOn = undefined;
         if (p === 'jor') jor.enter(type);
@@ -177,7 +178,7 @@ window.MiChk = function MiChk(H) {
     function backPf() {
         if (jor) jor.drop(); dropPlc();
         const from = C.from || {}; C.from = null;
-        if (S.view === 'me-pf-chk') { H.openMe('me-profile'); return; }
+        if (S.view === 'me-pf-chk') { H.openMe(C.listAcct ? '' : 'me-profile'); return; }
         if (from.view === 'checador') { S.view = 'checador'; S.tab = from.tab; C.stAt = 0; if (home) home.stale(); dropCtl(); H.render(); window.scrollTo(0, 0); return; }
         if (!from.view && from.tab && from.tab !== 'me') { S.view = ''; S.tab = from.tab; H.render(); window.scrollTo(0, 0); return; }
         H.openMe('me-pf-chk');

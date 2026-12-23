@@ -133,7 +133,7 @@ const D = {
 };
 // «Cuenta» (Daniel, 2026-12-14; antes «Yo»): la lista grande al estilo de las apps de mensajes y cada una de sus pantallas internas. La barra de arriba enseña el nombre de la pantalla donde estás.
 Object.assign(D.es, {
-    ac_profile: 'Mi perfil', ac_verified: 'Celular verificado',
+    ac_profile: 'Mi perfil', ac_settings: 'Ajustes', ac_verified: 'Celular verificado',
     ac_look: 'Apariencia', ac_look_sub: 'Color, tema, letra y orden de tus servicios',
     ac_app: 'Mi app en el celular', ac_app_sub: 'Nombre, ícono e instalación',
     appLead: 'Aquí eliges cómo se ve tu app en la pantalla de inicio de tu celular.', appInstalled: 'Ya está instalada', appInstalledSub: 'La abres desde su ícono, como cualquier app.',
@@ -159,7 +159,7 @@ Object.assign(D.es, {
     ac_ios_why: 'En iPhone el nombre y el ícono se fijan al agregar la app, por eso hay que ponerla otra vez.', ac_ios_ok: 'Entendido',
 });
 Object.assign(D.en, {
-    ac_profile: 'My profile', ac_verified: 'Verified mobile number',
+    ac_profile: 'My profile', ac_settings: 'Settings', ac_verified: 'Verified mobile number',
     ac_look: 'Appearance', ac_look_sub: 'Color, theme, text size and order of your services',
     ac_app: 'My app on my phone', ac_app_sub: 'Name, icon and installation',
     appLead: 'Here you choose how your app looks on your phone’s home screen.', appInstalled: 'It is already installed', appInstalledSub: 'You open it from its icon, like any other app.',
@@ -1036,7 +1036,8 @@ function meView() {
     const verified = !!(v && v.enabled && v.verified);
     const legal = !!(S.legal && (S.legal.privacy || S.legal.terms));
     return `<main class="mi-main">
-        <div class="mi-chips">${verified ? `<span class="mi-pill ok"><i aria-hidden="true">${ACI.check}</i>${esc(T('ac_verified'))}</span>` : ''}<button type="button" class="mi-pill edit" data-act="me-open" data-view="me-profile">${esc(T('ac_profile'))}<i aria-hidden="true">${ACI.chev}</i></button></div>
+        ${verified || !pf ? `<div class="mi-chips">${verified ? `<span class="mi-pill ok"><i aria-hidden="true">${ACI.check}</i>${esc(T('ac_verified'))}</span>` : ''}${pf ? '' : `<button type="button" class="mi-pill edit" data-act="me-open" data-view="me-profile">${esc(T('ac_profile'))}<i aria-hidden="true">${ACI.chev}</i></button>`}</div>` : ''}
+        ${pf ? `${pf.groups(true)}<h2 class="pf-h">${esc(T('ac_settings'))}</h2>` : ''}
         <div class="mi-wl">${openRow('me-look', 'brush', T('ac_look'), T('ac_look_sub'))}${openRow('me-app', 'phone', T('ac_app'), T('ac_app_sub'))}${openRow('me-security', 'shield', T('ac_sec'), T('ac_sec_sub'))}${openRow('me-privacy', 'eye', T('ac_priv'), T('ac_priv_sub'))}${openRow('me-notif', 'bell', T('ac_notif'), T('ac_notif_sub'))}${acRow({ act: 'lang', attrs: `data-lang="${lang === 'es' ? 'en' : 'es'}"`, icon: 'globe', title: T('lang'), value: lang === 'es' ? 'Español' : 'English' })}${openRow('me-data', 'data', T('ac_data'), T('ac_data_sub'))}</div>
         ${upd ? upd.row(acRow) : ''}
         <div class="mi-wl">${openRow('me-help', 'help', T('ac_help'), T('ac_help_sub'))}${acRow({ act: 'invite', icon: 'heart', title: T('ac_invite'), sub: T('ac_invite_sub'), go: false })}${legal ? openRow('me-legal', 'scale', T('ac_legal'), T('ac_legal_sub')) : ''}</div>

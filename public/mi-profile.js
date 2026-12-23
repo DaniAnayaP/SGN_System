@@ -16,7 +16,7 @@ const TXT = {
     es: {
         pf_title: 'Mi perfil', pf_sub: 'Se llena una sola vez. Todos tus servicios leen de aquí y no te lo vuelven a pedir.',
         pf_progress: 'Tu perfil: {n} de {m} partes', pf_ok: 'Listo', pf_miss: 'Falta', pf_load: '…', pf_uses: 'Lo usa: {x}',
-        pf_use_all: 'todos los servicios', pf_use_about: 'Consejos', pf_use_invest: 'Inversiones', pf_use_ents: 'Facturas', pf_use_phone: 'Préstamos y recuperar tu PIN',
+        pf_use_all: 'todos los servicios', pf_h_main: 'Perfil principal', pf_h_svc: 'Perfil de cada servicio', pf_back_acct: 'Cuenta', pf_svc_fac: 'Mi RFC y los de otros', pf_use_about: 'Consejos', pf_use_invest: 'Inversiones', pf_use_ents: 'Facturas', pf_use_phone: 'Préstamos y recuperar tu PIN',
         pf_chk: 'Checador', pf_chk_sum: 'Jornada, lugares, empleos y grupos',
         pf_basic: 'Foto y nombre', pf_basic_none: 'Tu nombre, tu foto y cómo te saluda la app',
         pf_about: 'Sobre mí', pf_about_none: 'Cuéntanos de ti (todo es opcional)',
@@ -61,7 +61,7 @@ const TXT = {
     en: {
         pf_title: 'My profile', pf_sub: 'You fill it in once. All your services read from here and never ask again.',
         pf_progress: 'Your profile: {n} of {m} parts', pf_ok: 'Done', pf_miss: 'Missing', pf_load: '…', pf_uses: 'Used by: {x}',
-        pf_use_all: 'all your services', pf_use_about: 'Consejos', pf_use_invest: 'Inversiones', pf_use_ents: 'Facturas', pf_use_phone: 'Préstamos and recovering your PIN',
+        pf_use_all: 'all your services', pf_h_main: 'Main profile', pf_h_svc: 'Profile for each service', pf_back_acct: 'Account', pf_svc_fac: 'My tax ID and other people’s', pf_use_about: 'Tips', pf_use_invest: 'Investments', pf_use_ents: 'Invoices', pf_use_phone: 'Préstamos and recovering your PIN',
         pf_chk: 'Time clock', pf_chk_sum: 'Schedule, places, jobs and groups',
         pf_basic: 'Photo and name', pf_basic_none: 'Your name, your photo and how the app greets you',
         pf_about: 'About me', pf_about_none: 'Tell us about you (all optional)',
@@ -70,7 +70,7 @@ const TXT = {
         pf_rfc: 'My RFC', pf_rfc_none: 'You have not registered it yet', pf_opt: 'Optional',
         pf_phone: 'Verified mobile number', pf_phone_yes: 'Your mobile number is verified', pf_phone_no: 'Verify your mobile number with a code',
         pf_priv: 'Only you see your answers. Businesses still see only your real name and your mobile number.',
-        pf_back: 'My profile', pf_back_inv: 'Facturas', pf_back_opp: 'Inversiones', pf_back_tips: 'Consejos', pf_load_err: 'We could not load this part of your profile. Try again.',
+        pf_back: 'My profile', pf_back_inv: 'Invoices', pf_back_opp: 'Investments', pf_back_tips: 'Tips', pf_load_err: 'We could not load this part of your profile. Try again.',
         pf_invest_used: 'Inversiones uses it to show you only offers that fit you. If you show interest in an offer, whoever publishes it sees your name, your mobile number, the amount and your profile result; nothing else.',
         pf_a_intro: 'Everything is optional and only you see it: no business does. It is so that, later on, what we suggest fits you better.',
         pf_a_birth: 'Date of birth', pf_a_birth_hint: 'Day, month and year.',
@@ -161,14 +161,23 @@ window.MiProfile = function MiProfile(H) {
         return list;
     }
     const pill = (ok) => (ok === null ? `<span class="pf-st" aria-hidden="true">${esc(T('pf_load'))}</span>` : ok === 'opt' ? `<span class="pf-st">${esc(T('pf_opt'))}</span>` : ok ? `<span class="pf-st ok"><i aria-hidden="true">${IC.check}</i>${esc(T('pf_ok'))}</span>` : `<span class="pf-st miss">${esc(T('pf_miss'))}</span>`);
-    function partRow(x) {
-        return `<button type="button" class="mi-wr pf-part" data-act="pf-open" data-part="${x.id}"><i class="mi-wi" aria-hidden="true">${IC[x.icon]}</i><span class="mi-wt"><b>${esc(x.title)}</b><small>${esc(x.sum)}</small>${x.uses ? `<small class="pf-use">${esc(T('pf_uses', { x: x.uses }))}</small>` : ''}</span>${pill(x.ok)}<i class="mi-chv" aria-hidden="true">${IC.chev}</i></button>`;
+    // «Todo lo del perfil, bien organizado» (Daniel, 2026-12-23): arriba el PERFIL PRINCIPAL y abajo UNA fila por servicio. Se ve igual en Cuenta (acct) y en Mi perfil
+    const MAIN = ['basic', 'about', 'phone'];
+    function groups(acct) {
+        const list = parts();
+        const SERVICE = { chk: () => [T('chk_title'), T('pf_chk_sum')], rfc: () => [T('i_title'), T('pf_svc_fac')], invest: () => [T('pf_use_invest'), T('pf_invest')], prio: () => [T('pf_use_prio'), T('pf_prio')], rec: () => [T('pf_use_rec'), T('pf_rec')] };
+        // en Cuenta solo se avisa lo que FALTA del perfil principal; en Mi perfil van todas las etiquetas
+        const row = (x, title, sub, main) => `<button type="button" class="mi-wr pf-part" data-act="pf-open" data-part="${x.id}"${acct ? ' data-from="acct"' : ''}><i class="mi-wi" aria-hidden="true">${IC[x.icon]}</i><span class="mi-wt"><b>${esc(title)}</b><small>${esc(sub)}</small>${!acct && main && x.uses ? `<small class="pf-use">${esc(T('pf_uses', { x: x.uses }))}</small>` : ''}</span>${!acct || (main && x.ok === false) ? pill(x.ok) : ''}<i class="mi-chv" aria-hidden="true">${IC.chev}</i></button>`;
+        const block = (key, rows) => (rows.length ? `<h2 class="pf-h">${esc(T(key))}</h2><div class="mi-wl">${rows.join('')}</div>` : '');
+        const main = list.filter((x) => MAIN.includes(x.id)).map((x) => row(x, x.title, x.sum, true));
+        const each = Object.keys(SERVICE).map((id) => list.find((x) => x.id === id)).filter(Boolean).map((x) => row(x, ...SERVICE[x.id](), false)); // «Mis RFC» se abre desde Facturas (dentro de «Mi RFC»)
+        return `${block('pf_h_main', main)}${block('pf_h_svc', each)}`;
     }
-    // La lista de Mi perfil (Cuenta › Mi perfil)
+    // La lista de Mi perfil (Cuenta › Mi perfil; a ella mandan los servicios)
     function overview() {
         const list = parts(); const counted = list.filter((x) => x.count !== false); const done = counted.filter((x) => x.ok === true).length; const pct = Math.round((done / counted.length) * 100);
         return H.meScreen(`<section class="mi-card pf-prog"><b>${esc(T('pf_progress', { n: done, m: counted.length }))}</b><div class="pf-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${counted.length}" aria-valuenow="${done}" aria-label="${esc(T('pf_progress', { n: done, m: counted.length }))}"><i style="width:${pct}%"></i></div><small>${esc(T('pf_sub'))}</small></section>
-            <div class="mi-wl">${list.map(partRow).join('')}</div>
+            ${groups(false)}
             <p class="mi-note pf-priv"><i aria-hidden="true">${IC.lock}</i><span>${esc(T('pf_priv'))}</span></p>`);
     }
     // Se abre al entrar a la lista: se leen (en voz baja) las dos partes que viven en otros servicios para saber si están listas
@@ -181,7 +190,7 @@ window.MiProfile = function MiProfile(H) {
 
     // ---- ir y volver ----
     // El texto del botón «‹ …» de las pantallas que se abren desde un servicio: regresa a ese servicio (o a la lista de Mi perfil)
-    const backLabel = () => (P.back === 'opp' ? T('pf_back_opp') : P.back === 'tips' ? T('pf_back_tips') : T('pf_back'));
+    const backLabel = () => (P.back === 'opp' ? T('pf_back_opp') : P.back === 'tips' ? T('pf_back_tips') : P.back === 'acct' ? T('pf_back_acct') : T('pf_back'));
     // De dónde vino la persona: a esa pantalla regresa al terminar (o al tocar «‹ Atrás»); si llegó desde la lista, regresa a la lista
     // «Mi RFC» y «Mis RFC» abiertos desde Facturas son Mi perfil de verdad (Daniel, 2026-12-22): su «‹ Mi perfil» regresa a la LISTA de Mi perfil, con la barra de siempre; lo único que sigue mandando a Facturas es terminar de guardar (saved)
     function leaveBack() { if (P.back === 'inv') { P.back = ''; H.openMe('me-profile'); return; } leave(); }
@@ -190,7 +199,7 @@ window.MiProfile = function MiProfile(H) {
         if (back === 'opp') { H.goOpp(); return; }
         if (back === 'inv') { H.openInv(); return; }
         if (back === 'tips') { H.goTips(); return; }
-        H.openMe('me-profile');
+        H.openMe(back === 'acct' ? '' : 'me-profile'); // '' = la pantalla de Cuenta
     }
     // Abre una parte. back: 'opp' | 'inv' | 'tips' cuando la manda un servicio ('' = desde la lista). opts.newForm: el RFC abre directo el formulario nuevo; opts.keepBack: pasar de «Mi RFC» a «Mis RFC» (o al revés) sin cambiar de dónde vino la persona
     function openPart(part, back, opts) {
@@ -216,7 +225,7 @@ window.MiProfile = function MiProfile(H) {
     function saved(part) {
         if (part === 'ents' || part === 'rfc') { // un RFC dentro de Mi perfil: si llegó desde la lista se queda ahí; si lo mandó Facturas, regresa a Facturas en cuanto ya hay lo que faltaba («Mi RFC» marcado, o al menos un RFC activo en «Mis RFC»)
             const s = mods().inv && mods().inv.entSummary();
-            if (!P.back || !(s && (part === 'rfc' ? s.self : s.active > 0))) return;
+            if (!P.back || P.back === 'acct' || !(s && (part === 'rfc' ? s.self : s.active > 0))) return;
         }
         leave();
     }
@@ -323,7 +332,7 @@ window.MiProfile = function MiProfile(H) {
     async function click(act, el) {
         const v = el.dataset.value;
         switch (act) {
-            case 'pf-open': openPart(el.dataset.part, ''); break;
+            case 'pf-open': openPart(el.dataset.part, el.dataset.from === 'acct' ? 'acct' : ''); break;
             case 'pf-back': leave(); window.scrollTo(0, 0); break;
             case 'pf-retry': P.form = null; H.render(); loadAbout(); break;
             case 'pf-stage': if (P.form) { P.form.lifeStage = P.form.lifeStage === v ? '' : v; H.render(); } break;
@@ -358,6 +367,6 @@ window.MiProfile = function MiProfile(H) {
         return false;
     }
 
-    return { overview, enter, openPart, saved, leave, leaveBack, backLabel, aboutView, investView, entsView, rfcView, basicView, dataCard, modal, click, submit, input, change, reset };
+    return { overview, groups, enter, openPart, saved, leave, leaveBack, backLabel, aboutView, investView, entsView, rfcView, basicView, dataCard, modal, click, submit, input, change, reset };
 };
 })();
