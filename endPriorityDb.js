@@ -10,6 +10,10 @@
 // «QUÉ ES URGENTE PARA MÍ» (Daniel, 2026-12-22; Cuenta › Mi perfil): las TRES reglas que la persona ajusta con opciones cortas; la tabla guarda UNA fila por persona SOLO si cambió algo de lo de fábrica:
 //   ec_person_priority_rules  person_id · pay_days (0 | 1 | 3: cuántos días ANTES de vencer un pago o factura ya es Urgente; 0 = el día que vence) · event_minutes (60 | 180 | 1440: cuánto antes de la hora una cita o evento con hora
 //   es Urgente; 1440 = todo el día) · own_level ('important' | 'low': la importancia de sus fechas especiales) · updated_at.   Las fechas festivas NO se cambian: siempre son No importantes.
+//
+// «AVISOS SOLO PARA LO URGENTE» (2026-12-22, pieza 3C; endUrgentPush.js + endPersonsPush.js): ec_person_urgent_push guarda QUÉ avisos ya se mandaron, para no repetirlos:
+//   person_id · day (el día LOCAL de la persona, AAAA-MM-DD) · slot ('summary' = el resumen de la mañana · 'alert' = el aviso de «algo urgente empieza pronto») · sent_at.   Una fila por persona, día y tipo: como mucho 2 avisos al día y nunca el mismo dos veces.
+//   No guarda ningún texto ni nombre ni cifra. Se limpia sola (14 días), con «Borrar mis datos», con la cuenta y con el Reinicio del Sistema.
 // Sin fila = lo de fábrica (RULE_DEFAULTS: es lo que hace public/mi-prio.js desde siempre). Cualquier otro valor se rechaza (CHECK en la tabla y validación en rulesRead). Se borra con «Restablecer», con «Borrar mis datos» y con la cuenta.
 // ---------------------------------------------------------------------------
 const LEVELS = ['urgent', 'important', 'low'];
@@ -18,6 +22,8 @@ const KEY_MAX = 100;
 const RULE_DEFAULTS = { payDays: 0, eventMinutes: 180, ownLevel: 'important' }; // lo de fábrica (igual que FACTORY en public/mi-prio.js)
 const RULE_OPTIONS = { payDays: [0, 1, 3], eventMinutes: [60, 180, 1440], ownLevel: ['important', 'low'] }; // las únicas opciones (nada de números sueltos)
 const RULE_COLUMNS = { payDays: 'pay_days', eventMinutes: 'event_minutes', ownLevel: 'own_level' };
+const URGENT_SLOTS = ['summary', 'alert'];
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const KEY_RE = /^[a-z]{2,8}:[A-Za-z0-9_.:-]{1,90}$/; // «tipo:resto»: solo letras sin acento, números y _ . : -  (el nombre de la cosa nunca viaja: va en un resumen corto)
 
 module.exports = function createEndPriorityDb(db, { endPersons }) {
@@ -36,6 +42,13 @@ module.exports = function createEndPriorityDb(db, { endPersons }) {
             event_minutes INTEGER NOT NULL DEFAULT 180 CHECK (event_minutes IN (60, 180, 1440)),
             own_level     TEXT NOT NULL DEFAULT 'important' CHECK (own_level IN ('important', 'low')),
             updated_at    TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ec_person_urgent_push (
+            person_id INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            day       TEXT NOT NULL,
+            slot      TEXT NOT NULL CHECK (slot IN ('summary', 'alert')),
+            sent_at   TEXT NOT NULL,
+            PRIMARY KEY (person_id, day, slot)
         );
     `);
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -96,13 +109,28 @@ module.exports = function createEndPriorityDb(db, { endPersons }) {
 
     // «Volver a automático»: quita la fila de ese renglón. Devuelve cuántas quitó
     const clear = (personId, key) => (validKey(key) ? db.prepare('DELETE FROM ec_person_priority_marks WHERE person_id = ? AND ref_key = ?').run(pid(personId), key).changes : 0);
+    // ---------- avisos de lo urgente: lo que ya se mandó ----------
+    // Los tipos de aviso ya mandados ese día local (['summary', 'alert'] o menos)
+    const urgentSlots = (personId, day) => (pid(personId) && DAY_RE.test(String(day)) ? db.prepare('SELECT slot FROM ec_person_urgent_push WHERE person_id = ? AND day = ?').all(pid(personId), String(day)).map((r) => r.slot) : []);
+    // Apunta que ese aviso ya salió. true = lo apuntó ahora (es el primero: se puede mandar); false = ya estaba apuntado o algo no es válido (NO se manda). Se apunta ANTES de mandar: un fallo nunca repite el aviso
+    const urgentClaim = (personId, day, slot) => {
+        const id = pid(personId);
+        if (!id || !DAY_RE.test(String(day)) || !URGENT_SLOTS.includes(slot)) return false;
+        return db.prepare('INSERT OR IGNORE INTO ec_person_urgent_push (person_id, day, slot, sent_at) VALUES (?, ?, ?, ?)').run(id, String(day), slot, nowIso()).changes === 1;
+    };
+    const urgentPrune = (keepDays) => db.prepare('DELETE FROM ec_person_urgent_push WHERE day < ?').run(new Date(Date.now() - (Number(keepDays) || 14) * 86400000).toISOString().slice(0, 10)).changes;
+    const urgentErase = (personId) => db.prepare('DELETE FROM ec_person_urgent_push WHERE person_id = ?').run(pid(personId)).changes;
+
     // «Borrar mis datos» y la cuenta: todo lo suyo
-    const erase = (personId) => db.prepare('DELETE FROM ec_person_priority_marks WHERE person_id = ?').run(pid(personId)).changes + rulesErase(personId); // las marcas del «⋮» y sus tres reglas de Mi perfil
+    const erase = (personId) => db.prepare('DELETE FROM ec_person_priority_marks WHERE person_id = ?').run(pid(personId)).changes + rulesErase(personId) + urgentErase(personId); // las marcas del «⋮», sus tres reglas de Mi perfil y el registro de avisos de lo urgente
     // Lo que se descarga: SOLO lo suyo (la llave y el nivel; sin nombres ni montos)
-    const exportAll = (personId) => { const o = rulesOf(personId); return { priorityMarks: Object.entries(list(personId)).map(([key, level]) => ({ key, level })), priorityRules: { ...o.rules, custom: o.custom } }; };
+    const exportAll = (personId) => {
+        const o = rulesOf(personId);
+        return { priorityMarks: Object.entries(list(personId)).map(([key, level]) => ({ key, level })), priorityRules: { ...o.rules, custom: o.custom }, urgentNoticesSent: db.prepare('SELECT day, slot, sent_at AS sentAt FROM ec_person_urgent_push WHERE person_id = ? ORDER BY day, slot').all(pid(personId)) };
+    };
     // Al borrar la cuenta de la persona se borra con ella, en la MISMA transacción
     if (endPersons && typeof endPersons.onDeletePerson === 'function') endPersons.onDeletePerson((personId) => erase(personId));
-    return { list, set, clear, erase, exportAll, validKey, validLevel, LEVELS, MAX_MARKS, rulesOf, rulesRead, rulesSave, rulesErase, RULE_DEFAULTS, RULE_OPTIONS };
+    return { list, set, clear, erase, exportAll, validKey, validLevel, LEVELS, MAX_MARKS, rulesOf, rulesRead, rulesSave, rulesErase, RULE_DEFAULTS, RULE_OPTIONS, urgentSlots, urgentClaim, urgentPrune, urgentErase };
 };
 module.exports.LEVELS = LEVELS;
 module.exports.KEY_RE = KEY_RE;

@@ -4,7 +4,7 @@
 //     (PUT /api/public/mi/priority; ver endPriorityRoutes.js) y ya no cambia solo hasta que toca «Volver a automático».
 //   · QUIÉN MANDA (de mayor a menor): 1) el «⋮» de la persona (marks) → 2) lo que ELLA puso al crear o editar el evento o la nota con fecha («¿Qué tan importante es?», `importance` del renglón; vacío = «Automática») → 3) las reglas automáticas de abajo. `origin` dice cuál de las tres valió.
 //   · Todo se calcula en el teléfono con la HORA LOCAL de la persona (lo guardado va en UTC; lo que se ve, en su hora): «Hoy» y «Mañana» cambian a las 12 de la noche de SU hora.
-//   · Este archivo NO dibuja nada ni hace nada por su cuenta: solo define `window.MiPrio` (reglas puras + el cliente de las elecciones). mi-home.js lo usa; sin él, el Inicio de siempre no cambia.
+//   · Este archivo NO dibuja nada ni hace nada por su cuenta: solo define `window.MiPrio` (reglas puras + el cliente de las elecciones; en el SERVIDOR se carga con require y es lo mismo: endUrgentPush.js usa sus reglas para los avisos de lo Urgente). mi-home.js lo usa; sin él, el Inicio de siempre no cambia.
 //   · Las reglas son funciones PURAS (reciben `now` = { today: 'AAAA-MM-DD', min: minutos desde las 12 de la noche }): se pueden probar con cualquier reloj.
 (function () {
 'use strict';
@@ -222,5 +222,7 @@ function create(H) {
     return { st, load, set, marks: () => st.marks };
 }
 
-window.MiPrio = { LEVELS, RANK, RULES, FACTORY, OPTIONS, rulesOf, setRules, getRules, KINDS, FILTERS, ICON, TXT, utc, daysTo, addDays, toMin, nowOf, auto, minutesLeft, compare, compareNext, build, counts, filtered, cap, signature, create };
+const API = { LEVELS, RANK, RULES, FACTORY, OPTIONS, rulesOf, setRules, getRules, KINDS, FILTERS, ICON, TXT, utc, daysTo, addDays, toMin, nowOf, auto, minutesLeft, compare, compareNext, build, counts, filtered, cap, signature, create };
+if (typeof module === 'object' && module && module.exports) module.exports = API; // el servidor (avisos de lo Urgente) lo carga con require
+if (typeof window !== 'undefined') window.MiPrio = API;
 })();

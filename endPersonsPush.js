@@ -8,6 +8,9 @@
 //   · Cuánto se ve (ep.pushModeFor): «full» = qué pasó y de qué negocio (NUNCA montos ni RFC) · «one» = solo «Tienes un aviso nuevo», los detalles ya dentro de la app (de fábrica) · «none» = nada en la pantalla; el aviso espera en la campana.
 //     Hasta 3 avisos completos por revisión; si llegan más juntos, uno solo que dice cuántos. Los de nivel «uno» de una misma revisión se juntan en un solo aviso.
 //   · Horario sin avisos: lo que llega en ese rato espera (sigue sin mandar) y sale al terminar; solo vale para lo que no es de Seguridad. Un aviso con más de 36 h ya no se manda (queda en la campana).
+//   · LO URGENTE (2026-12-22, pieza 3C del Inicio de Umbral; endUrgentPush.js): un tipo más de aviso, APAGADO de fábrica (hay que elegirle un nivel en Cuenta › Notificaciones). Cuando está encendido manda como mucho DOS avisos al día por persona:
+//     (1) un RESUMEN entre las 8:00 y las 11:00 de SU hora, solo si hay al menos una cosa urgente («Tienes 2 cosas urgentes hoy.»: solo el número, nunca nombres ni montos) y (2) un aviso corto si algo urgente con hora empieza en una hora o menos
+//     («Tienes algo urgente que empieza pronto.»). Cada uno sale UNA vez por día (ec_person_urgent_push); respeta el nivel («Solo un aviso» = el aviso corto de siempre) y el horario sin avisos; sin la zona del teléfono no avisa; las cuentas de demostración no reciben nada.
 //   · Seguridad (siempre sale, sin importar nivel ni horario): se cambió el PIN, entraron a la cuenta desde otro aparato, la cuenta se bloqueó por intentos con un PIN equivocado.
 //   · Cada aparato pertenece a una SESIÓN: al cerrar esa sesión (cerrar sesión, «cerrar en otros aparatos», PIN nuevo, vencer) deja de recibir avisos.
 //   GET    /api/public/mi/push        → { key, devices, current, prefs }   (key = llave pública del servidor para que el teléfono se suscriba; current = este aparato ya tiene avisos)
@@ -19,6 +22,8 @@
 const ec = require('./endCustomers');
 const ep = require('./endPersons');
 const push = require('./push');
+const time = require('./endNewsTime');
+const urgentLib = require('./endUrgentPush');
 
 const POLL_MS = Math.max(500, Number(process.env.SGN_MIPUSH_POLL_MS) || 30000);
 const NEWS_FRESH_HOURS = 16; // Novedades llega por la mañana: si pasaron más de 16 horas, ya no se manda al teléfono (queda en la campana)
@@ -38,6 +43,7 @@ const TEXT = {
         soonOpen: (name) => `«${name}» ya está abierto en tu Umbral.`, // «Avísame cuando esté» de Próximamente: solo el nombre del servicio
         connectMsg: (biz) => `${biz} te escribió.`, connectAnn: (biz) => `${biz} te mandó un comunicado.`, connectSpace: (name) => `Hay mensajes nuevos en ${name}.`, connectPerson: (name) => `${name} te escribió.`,
         training: 'Capacitación',
+        urgentSummary: (n) => (n === 1 ? 'Tienes 1 cosa urgente hoy.' : `Tienes ${n} cosas urgentes hoy.`), urgentSoon: 'Tienes algo urgente que empieza pronto.',
         trainingKinds: { invite: 'Alguien te dio un plan de capacitación. Ábrelo para aceptarlo o no.', accepted: 'Alguien aceptó tu plan de capacitación.', completed: 'Alguien terminó tu plan de capacitación.', submitted: 'Alguien entregó algo de tu plan de capacitación para que lo califiques.', graded: 'Te calificaron una entrega de capacitación.', returned: 'Te pidieron corregir una entrega de capacitación.', sign: 'Ya puedes firmar un certificado de capacitación.' },
         notesKinds: { shared: 'Alguien compartió contigo una nota.', joined: 'Alguien aceptó tu invitación a una nota.', items: 'Alguien marcó pendientes en una nota que compartes.', edited: 'Alguien cambió una nota que compartes.', removed: 'Ya no tienes acceso a una nota.', left: 'Alguien salió de una nota que compartes.', role: 'Cambió tu permiso en una nota.' },
         spaceKinds: {
@@ -59,6 +65,7 @@ const TEXT = {
         soonOpen: (name) => `“${name}” is now open in your Umbral.`,
         connectMsg: (biz) => `${biz} wrote to you.`, connectAnn: (biz) => `${biz} sent you an announcement.`, connectSpace: (name) => `New messages in ${name}.`, connectPerson: (name) => `${name} wrote to you.`,
         training: 'Training',
+        urgentSummary: (n) => (n === 1 ? 'You have 1 urgent thing today.' : `You have ${n} urgent things today.`), urgentSoon: 'Something urgent is starting soon.',
         trainingKinds: { invite: 'Someone gave you a training plan. Open it to accept it or not.', accepted: 'Someone accepted your training plan.', completed: 'Someone finished your training plan.', submitted: 'Someone handed in something from your training plan for you to grade.', graded: 'A training hand-in of yours was graded.', returned: 'You were asked to fix a training hand-in.', sign: 'You can now sign a training certificate.' },
         notesKinds: { shared: 'Someone shared a note with you.', joined: 'Someone accepted your invitation to a note.', items: 'Someone checked items in a note you share.', edited: 'Someone changed a note you share.', removed: 'You no longer have access to a note.', left: 'Someone left a note you share.', role: 'Your permission on a note changed.' },
         spaceKinds: {
@@ -121,7 +128,7 @@ function fullMessage(n, lang) {
 }
 
 module.exports = function registerEndPersonsPush(app, deps) {
-    const { rateLimit, endPersons: store, noticesRoutes, withPerson, secure, pageLimiter, logAct } = deps;
+    const { rateLimit, endPersons: store, noticesRoutes, calendarRoutes, endPriority, withPerson, secure, pageLimiter, logAct } = deps;
     const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `mp${req.mi.person.id}` });
     const testLimiter = rateLimit({ windowMs: 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `mpt${req.mi.person.id}` });
 
@@ -131,7 +138,7 @@ module.exports = function registerEndPersonsPush(app, deps) {
         const m = make(d.lang === 'en' ? 'en' : 'es');
         const payload = JSON.stringify({ title: clip(m.title, 60), body: clip(m.body, 140), url: '/mi/', tag: m.tag || '', urgent: !!m.urgent, category: m.category || '' });
         try {
-            await push.sendRaw({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, payload, { TTL: m.urgent ? 86400 : 6 * 3600, urgency: m.urgent ? 'high' : 'normal' });
+            await push.sendRaw({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, payload, { TTL: m.ttl || (m.urgent ? 86400 : 6 * 3600), urgency: m.urgent || m.high ? 'high' : 'normal' });
             store.notePushResult(d.id, true);
             return true;
         } catch (err) {
@@ -186,12 +193,47 @@ module.exports = function registerEndPersonsPush(app, deps) {
         if (count) fire(devices, (lang) => ({ ...generic(lang, count), tag: 'mi-notice', category: 'notice' }));
         return toSend.length;
     }
+    // ---- Lo urgente (2026-12-22, pieza 3C): el resumen de la mañana y el aviso de «empieza pronto». Devuelve cuántos avisos mandó (0, 1). `nowMs` solo lo cambian las pruebas ----
+    const zoneOf = (devices) => { for (let i = devices.length - 1; i >= 0; i -= 1) if (time.validTz(devices[i].tz)) return devices[i].tz; return ''; }; // sin zona conocida NO se avisa (no se adivina la hora de la persona)
+    function pollUrgent(personId, nowMs) {
+        if (!endPriority || !calendarRoutes) return 0;
+        const at = Number.isFinite(nowMs) ? nowMs : Date.now();
+        const person = store.getPerson(personId);
+        if (!person || person.isDemo) return 0; // la demostración nunca manda avisos
+        const prefs = person.pushPrefs;
+        const mode = ep.pushModeFor(prefs, 'urgent');
+        if (mode === 'none') return 0; // apagado de fábrica
+        const devices = store.pushDevices(personId);
+        if (!devices.length) return 0;
+        const tz = zoneOf(devices);
+        if (!tz) return 0;
+        if (prefs.quiet.on && push.inQuiet({ quiet: prefs.quiet, tz }, at)) return 0; // horario sin avisos: espera (no se apunta) y sale al terminar si todavía toca
+        const now = urgentLib.localNow(at, tz);
+        const done = endPriority.urgentSlots(personId, now.today);
+        const canSummary = !done.includes('summary') && now.min >= urgentLib.SUMMARY_FROM && now.min < urgentLib.SUMMARY_TO;
+        const canSoon = !done.includes('alert');
+        if (!canSummary && !canSoon) return 0;
+        const r = urgentLib.evaluate({ person, now, calendarRoutes, endPriority });
+        if (canSummary && r.count > 0 && endPriority.urgentClaim(personId, now.today, 'summary')) {
+            if (r.soon > 0) endPriority.urgentClaim(personId, now.today, 'alert'); // el resumen ya lo dijo: no se manda otro igual medio minuto después
+            fire(devices, (lang) => ({ ...(mode === 'full' ? { title: '', body: tx(lang).urgentSummary(r.count) } : generic(lang, 1)), tag: 'mi-urgent', category: 'urgent' }));
+            return 1;
+        }
+        if (canSoon && r.soon > 0 && endPriority.urgentClaim(personId, now.today, 'alert')) {
+            fire(devices, (lang) => ({ ...(mode === 'full' ? { title: '', body: tx(lang).urgentSoon } : generic(lang, 1)), tag: 'mi-urgent-soon', category: 'urgent', high: true, ttl: 1800 })); // vale media hora: pasada esa hora ya no sirve
+            return 1;
+        }
+        return 0;
+    }
     let lastPrune = 0;
     function tick() {
         try {
             store.pruneOrphanPush();
-            for (const id of store.personsWithPush()) { try { pollPerson(id); } catch (err) { console.error('[avisos mi cartera] persona', id, err && err.message); } }
-            if (Date.now() - lastPrune > 6 * 3600000) { lastPrune = Date.now(); store.prunePushSent(SENT_DAYS); }
+            for (const id of store.personsWithPush()) {
+                try { pollPerson(id); } catch (err) { console.error('[avisos mi cartera] persona', id, err && err.message); }
+                try { pollUrgent(id); } catch (err) { console.error('[avisos mi cartera] lo urgente, persona', id, err && err.message); }
+            }
+            if (Date.now() - lastPrune > 6 * 3600000) { lastPrune = Date.now(); store.prunePushSent(SENT_DAYS); if (endPriority) endPriority.urgentPrune(14); }
         } catch (err) { console.error('[avisos mi cartera] revisión:', err && err.message); }
     }
     setInterval(tick, POLL_MS).unref();
@@ -265,5 +307,5 @@ module.exports = function registerEndPersonsPush(app, deps) {
         if (!(err && (err.status === 400 || err.status === 413))) console.error('[avisos mi cartera] error inesperado:', err && err.stack ? err.stack : err);
         res.status(err && (err.status === 400 || err.status === 413) ? err.status : 500).json({ code: 'ERROR' });
     });
-    return { notifySecurity, pollPerson, tick };
+    return { notifySecurity, pollPerson, pollUrgent, tick };
 };

@@ -175,5 +175,23 @@ module.exports = function registerEndCalendarRoutes(app, deps) {
     // Los avisos «Avisarme antes» que ya llegaron: la campana los suma (endNoticesRoutes.js) y de ahí salen al celular (endPersonsPush.js). Sin la puerta del servicio no hay avisos nuevos.
     const noticesFor = (person) => (open(person) ? db.remindersFor(person.id, Date.now()) : []);
 
-    return { meSummary, noticesFor };
+    // Avisos al teléfono solo para lo Urgente (2026-12-22, pieza 3C; endUrgentPush.js): lo mínimo para decidir qué es urgente HOY con las mismas reglas del Inicio. Solo LECTURA y solo lo de esta persona; respeta las mismas puertas
+    // (Calendario abierto para eventos y notas; Finanzas y Facturas, cada una la suya). Nunca devuelve títulos, lugares, textos ni montos: solo id, día, hora e importancia (y de Finanzas, solo las deudas). Una capa que falle se omite y se anota.
+    function urgentSource(person, today) {
+        const id = person.id; const can = (svc) => !!(access && access.can(id, svc));
+        const out = { events: [], notes: [], finance: [], invoices: [] };
+        const grab = (layers, from, to) => { try { return db.feed(id, { from, to, today, tz: 0, layers }).items; } catch (e) { console.error(`[avisos de lo urgente] la capa falló: ${e && e.message ? e.message : e}`); return []; } };
+        if (open(person)) {
+            grab(can('notes') ? ['events', 'notes'] : ['events'], today, today).forEach((x) => {
+                if (x.layer === 'events') out.events.push({ id: x.id, day: x.day, endDay: x.endDay || '', time: x.time || '', endTime: x.endTime || '', importance: x.importance || null });
+                else if (x.layer === 'notes') out.notes.push({ id: x.id, itemId: x.itemId || '', kind: x.kind || '', day: x.day, endDay: x.endDay || '', time: x.time || '', importance: x.importance || null, done: !!x.done });
+            });
+        }
+        const back = cal.dayAdd(today, -7); // lo atrasado cuenta hasta 7 días (no se avisa para siempre de algo viejo)
+        if (can('finance')) out.finance = grab(['finance'], back, today).filter((x) => x.layer === 'finance' && x.kind === 'debt').map((x) => ({ id: x.id, day: x.day }));
+        if (can('invoices')) out.invoices = grab(['invoices'], back, today).filter((x) => x.layer === 'invoices').map((x) => ({ day: x.day }));
+        return out;
+    }
+
+    return { meSummary, noticesFor, urgentSource };
 };

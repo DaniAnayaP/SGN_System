@@ -55,6 +55,7 @@ const TXT = {
         m_al_cl_save: 'Guarda la clasificación.', m_al_cl_save_e: 'Después ya la puedes usar en cualquier aliado.',
         m_al_cl_back: 'Regresa a la lista de clasificaciones sin guardar lo que escribiste.', m_al_cl_back_e: 'Si ya no quieres crearla.',
         m_al_cl_del: 'Quita esta clasificación. Los negocios que la tenían quedan sin clasificar; tus favoritos no se tocan.', m_al_cl_del_e: 'Si ya no la usas.',
+        m_pu_urgent: 'Elige si quieres un aviso en el teléfono solo cuando haya algo urgente: un resumen en la mañana con cuántas cosas urgentes tienes y un aviso corto cuando algo urgente está por empezar. Usa las mismas reglas de tu Inicio. Nunca lleva nombres ni montos. De fábrica está apagado.', m_pu_urgent_e: 'Eliges «Completa» y a las 8 de la mañana te llega: «Tienes 2 cosas urgentes hoy».',
         m_pu_nudge_on: 'Enciende los avisos en este teléfono: el teléfono te pide permiso y desde ese momento te llegan las citas, la frase del día y las celebraciones aunque la app esté cerrada.', m_pu_nudge_on_e: 'Para enterarte de tu cita sin abrir la app.',
         m_pu_nudge_later: 'Esconde esta invitación por 7 días. Puedes encender los avisos cuando quieras en Cuenta › Notificaciones.', m_pu_nudge_later_e: 'Si hoy no quieres avisos.',
         m_al_home_open: 'Abre este aliado en la pestaña Aliados: su cita, su historial y lo que ofrece.', m_al_home_open_e: 'Para ver tu cita con la barbería.', m_al_hm_page: 'Cambia la tarjeta de «Mis aliados»: la primera vista es el resumen de todos tus aliados y las siguientes son una por negocio, con lo que tienes pendiente, tu mes y cada cuánto sueles ir. También se cambia deslizando la tarjeta o con los puntitos.', m_al_hm_page_e: 'Toca «Siguiente» para ver tu mes con la barbería.',
@@ -157,6 +158,7 @@ const TXT = {
         m_al_cl_save: 'Saves the category.', m_al_cl_save_e: 'Then you can use it on any ally.',
         m_al_cl_back: 'Goes back to the list of categories without saving what you typed.', m_al_cl_back_e: 'If you no longer want to create it.',
         m_al_cl_del: 'Removes this category. The businesses that had it become not classified; your favorites are not touched.', m_al_cl_del_e: 'If you no longer use it.',
+        m_pu_urgent: 'Choose whether you want a phone alert only when something is urgent: a morning summary with how many urgent things you have and a short alert when something urgent is about to start. It uses the same rules as your Home. It never has names or amounts. It is off by default.', m_pu_urgent_e: 'You pick “Full” and at 8 in the morning you get: “You have 2 urgent things today”.',
         m_pu_nudge_on: 'Turns on notifications on this phone: the phone asks for permission and from then on your appointments, the phrase of the day and the celebrations reach you even when the app is closed.', m_pu_nudge_on_e: 'To find out about your appointment without opening the app.',
         m_pu_nudge_later: 'Hides this invitation for 7 days. You can turn notifications on any time in Account › Notifications.', m_pu_nudge_later_e: 'If you do not want notifications today.',
         m_al_home_open: 'Opens this ally in the Allies tab: its appointment, its history and what it offers.', m_al_home_open_e: 'To see your appointment at the barbershop.', m_al_hm_page: 'Changes the “My allies” card: the first view is the summary of all your allies and the next ones are one per business, with what you have pending, your month and how often you usually go. You can also swipe the card or use the dots.', m_al_hm_page_e: 'Tap “Next” to see your month with the barbershop.',
@@ -652,6 +654,7 @@ window.MiHelp = function MiHelp(H) {
         if (act === 'me-open' && el.dataset.view) { const k = `me_${el.dataset.view.replace(/^me-/, '')}`; return TXT.es[`m_${k}`] ? k : ''; }
         if (act === 'pf-open' && el.dataset.part === 'rec') return 'pf_rec'; // Mi perfil › Actividad recurrente
         if (act === 'pf-open' && el.dataset.part === 'prio') return 'pf_prio'; // Mi perfil › Qué es urgente para mí
+        if (el.dataset && el.dataset.pu === 'type' && el.dataset.type === 'urgent') return 'pu_urgent'; // Cuenta › Notificaciones › «Lo urgente»
         if ((act === 'act-ty' || act === 'act-f-ty') && el.dataset.value === 'all') return 'af_all'; // «Todo» de los tipos de Actividad
         if (act && BY_ACT[act]) return BY_ACT[act];
         return '';

@@ -719,6 +719,18 @@ const SEEDS = [
             en: ['You decide when something is already urgent for you.', 'Just three rules, with short options and no loose numbers.', 'Your Home sorts itself right away when you change a rule.', 'The ⋮ on each line always wins over the rules.', 'With “Reset to recommended” you go back to how it always was.'],
         },
     },
+    {
+        key: 'umbral-avisos-urgente-2026-12-22', authorizedAt: '2026-12-22T23:00:00Z', liveAt: '2026-12-22T23:30:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: avisos en tu teléfono solo para lo urgente', en: 'Umbral: phone alerts only for what is urgent' },
+        what: {
+            es: 'En Cuenta › Notificaciones hay un tipo nuevo, «Lo urgente». Viene apagado: si lo enciendes (con «Completa» o «Solo un aviso»), Umbral te manda como máximo dos avisos al día: un resumen entre las 8:00 y las 11:00 de tu hora, con cuántas cosas urgentes tienes, y un aviso corto cuando algo urgente con hora empieza en una hora o menos. Usa las mismas reglas de tu Inicio: tu ⋮, lo que elegiste al crear y lo que pusiste en «Qué es urgente para mí». Nunca lleva nombres ni montos y respeta tu horario sin avisos.',
+            en: 'In Account › Notifications there is a new type, “What is urgent”. It comes turned off: if you turn it on (with “Full” or “Just a heads-up”), Umbral sends you at most two alerts a day: a summary between 8:00 and 11:00 your time, with how many urgent things you have, and a short alert when something urgent with a time starts in an hour or less. It uses the same rules as your Home: your ⋮, what you chose when creating it and what you set in “What is urgent for me”. It never has names or amounts and it respects your quiet hours.',
+        },
+        benefits: {
+            es: ['Solo te avisa de lo urgente: nada de ruido de más.', 'Como máximo dos avisos al día y nunca el mismo dos veces.', 'Usa las mismas reglas de tu Inicio y de «Qué es urgente para mí».', 'Nunca lleva nombres ni montos: solo cuántas cosas son.', 'Respeta tu horario sin avisos.', 'Viene apagado: tú decides si lo quieres.'],
+            en: ['It only alerts you about what is urgent: no extra noise.', 'At most two alerts a day and never the same one twice.', 'It uses the same rules as your Home and “What is urgent for me”.', 'It never has names or amounts: just how many things there are.', 'It respects your quiet hours.', 'It comes turned off: you decide whether you want it.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
