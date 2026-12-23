@@ -2,6 +2,7 @@
 // CHECADOR PERSONAL (Daniel, 2026-12-22: «un checador personal y un checador de un empleador»): lo que SOLO tiene el Checador de la persona en Umbral (App 2, /mi), encima de la pantalla «Mi checador» que ya usan la Web, la App 1 y Umbral (ChkMine.js).
 // Este archivo NO hace nada al cargarse: solo define window.ChkPersonal; mi-chk.js lo arma y se lo da a ChkMine.mount como `ext` (+ `texts` y `tabs`). Sin él, la pantalla del negocio sigue exactamente igual.
 //   · «Checar»: lo mismo (entrada, descanso, salida, deshacer, sin señal) pero con SU jornada: «Hoy · tu jornada: 8 h», lo que lleva de tiempo extra, y el aviso si dejó un turno abierto más de 16 horas.
+//     Con chk-today.js cargado (Umbral) la pestaña «Checar» de la PERSONA se dibuja distinto: el estado del día en grande, el anillo de su jornada, UN botón principal, la línea de tiempo de hoy y lo de la ubicación plegado (ver chk-today.js). Sin él (o en el Checador de EQUIPO) sale como siempre.
 //   · «Mis checadas»: la lista de días (de ChkMine) con la semana de lunes a hoy y el mes del 1 a hoy.
 //   · «Análisis»: lo trabajado contra su jornada, el TIEMPO EXTRA por día y por semana, una gráfica de columnas (la caja de gráficas de Umbral) y «Ver como tabla».
 //   · «Mi jornada»: cuántas horas trabaja cada día (con un atajo «8 h de lunes a viernes») y «Mis lugares» (opcionales, para saber si checó dentro o fuera; el punto se guarda cifrado y solo ella lo ve).
@@ -63,6 +64,8 @@ const TEXTS = {
         pPlAsk: 'Remove “{name}”?', pPlYes: 'Yes, remove', pPlNo: 'No', pPlMax: 'You already have 20 places. Remove one to add another.', pPlM: '{m} m',
     },
 };
+// las palabras de «Checar» de chk-today.js (si cargó) se suman a las de aquí
+if (typeof window !== 'undefined' && window.ChkToday && window.ChkToday.TEXTS) { Object.assign(TEXTS.es, window.ChkToday.TEXTS.es); Object.assign(TEXTS.en, window.ChkToday.TEXTS.en); }
 const TABS = [['punch', 'tabPunch', 'punch'], ['days', 'tabDays', 'days'], ['stats', 'tabStats', 'stats'], ['time', 'tabTime', 'time']];
 const MONDAY = (ymd) => { const d = new Date(`${ymd}T00:00:00Z`); const dow = (d.getUTCDay() + 6) % 7; return new Date(d.getTime() - dow * 86400000).toISOString().slice(0, 10); };
 // la semana personal va de lunes a hoy y el mes del día 1 a hoy
@@ -74,9 +77,12 @@ const RADIUS = [50, 100, 200, 500, 1000];
 function make(opts = {}) {
     const TEAM = !!opts.team; const LEGAL = TEAM ? 'tmLegal' : 'pLegal'; const gname = () => (opts.gname ? opts.gname() : '');
     const X = { jor: null, places: null, table: false, confirmDel: 0, msg: null, busy: false, fillH: 480, fillD: 'mf' };
+    // «Checar» de la PERSONA (no la de un grupo de equipo): la dibuja chk-today.js si cargó
+    const TODAY = !TEAM && typeof window !== 'undefined' && window.ChkToday && typeof window.ChkToday.make === 'function' ? window.ChkToday.make({ scope: opts.scope }) : null;
 
-    const owns = (tab) => tab === 'stats' || tab === 'time';
+    const owns = (tab) => tab === 'stats' || tab === 'time' || (!!TODAY && tab === 'punch');
     async function load(tab, c) {
+        if (tab === 'punch') { TODAY.touch(); await c.loadState(); return; }
         if (tab === 'stats') { await c.loadDays(); return; }
         const [j, p] = await Promise.all([c.call('GET', `/jornada?lang=${c.L()}`), c.call('GET', `/places?lang=${c.L()}`)]);
         if (j.status === 200) X.jor = j.json.jornada; else if (j.status === 403) { c.S.closed = 'closed'; return; }
@@ -157,10 +163,11 @@ function make(opts = {}) {
         return `<h3>${esc(T('pJorTitle'))}</h3><p class="chk-muted">${esc(T('pJorText'))}</p>${notice}${X.jor ? form : `<p class="chk-muted">${esc(T('loading'))}</p>`}
             <h3>${esc(T('pPlTitle'))}</h3><p class="chk-muted">${esc(T('pPlText'))}</p>${list ? `<ul class="chk-reqs">${list}</ul>` : (X.places ? `<p class="chk-muted">${esc(T('pPlNone'))}</p>` : '')}${add}<p class="chk-muted chk-small">${esc(T('pLegal'))}</p>`;
     }
-    const html = (tab, c) => (tab === 'stats' ? statsHtml(c) : jornadaHtml(c));
+    const html = (tab, c) => (tab === 'punch' ? TODAY.html(c) : tab === 'stats' ? statsHtml(c) : jornadaHtml(c));
 
     // ---------- acciones ----------
     async function click(a, el, c) {
+        if (TODAY && TODAY.owns(a)) { TODAY.click(a, el, c); return undefined; }
         if (a === 'tojor') return c.go('time');
         if (a === 'table') { X.table = !X.table; c.draw(); return undefined; }
         if (a.startsWith('del:')) { X.confirmDel = Number(a.slice(4)); c.draw(); return undefined; }

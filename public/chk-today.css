@@ -1,0 +1,97 @@
+/* CHECADOR PERSONAL · «Checar» claro y de un vistazo (Umbral, 2026-12-22). Solo lo usa chk-today.js dentro de la pantalla del Checador personal; todo con el prefijo ctd- para no chocar con nada.
+   Los colores salen de las variables --k-* de Chk.css (que a su vez salen de las --mi-* de Umbral): claro y oscuro funcionan solos. Nada depende SOLO del color: cada estado trae ícono y palabra. */
+.ctd { --ctd-on: #ffffff; display: flex; flex-direction: column; gap: 0.8rem; }
+:root[data-theme="dark"] .ctd, .dark .ctd { --ctd-on: #10151a; }
+.ctd svg { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; display: block; }
+.ctd p { margin: 0; }
+
+/* el estado del día */
+.ctd-hero { display: grid; gap: 0.6rem; justify-items: center; text-align: center; padding: 0.2rem 0 0; }
+.ctd-st { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 800; font-size: 0.95rem; padding: 0.35rem 0.8rem; border-radius: 99px; }
+.ctd-st em { font-style: normal; font-weight: 600; opacity: 0.92; }
+.ctd-st-w { color: var(--k-ok); background: color-mix(in srgb, var(--k-ok) 14%, transparent); }
+.ctd-st-b { color: var(--k-blue); background: color-mix(in srgb, var(--k-blue) 14%, transparent); }
+.ctd-st-o { color: var(--k-muted); background: var(--k-soft); }
+.ctd-ringw { position: relative; width: 10rem; height: 10rem; }
+.chk svg.ctd-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ctd-tr { fill: none; stroke: var(--k-soft); stroke-width: 10; }
+.ctd-pg { fill: none; stroke: var(--k-primary); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 0.4s ease; }
+.ctd-pg-g { stroke: var(--k-ok); }
+.ctd-pg-bl { stroke: var(--k-blue); }
+.ctd-rc { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 0.1rem; padding: 0 1.4rem; }
+.ctd-rc b { font-size: 1.4rem; line-height: 1.1; }
+.ctd-rc span { font-size: 0.78rem; color: var(--k-muted); line-height: 1.25; }
+.ctd-bigw { display: grid; gap: 0.1rem; justify-items: center; }
+.ctd-bigw b { font-size: 2rem; line-height: 1.1; }
+.ctd-bigw span { font-size: 0.85rem; color: var(--k-muted); }
+.ctd-left { font-size: 0.95rem; line-height: 1.4; }
+
+/* UN botón principal que dice lo que toca */
+.ctd-acts { display: grid; grid-template-columns: 1.5fr 1fr; gap: 0.5rem; align-items: stretch; }
+.ctd-acts.ctd-one { grid-template-columns: 1fr; }
+.ctd-bb, .ctd-bs { appearance: none; font: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.ctd-bb { min-height: 4.4rem; border-radius: 1.2rem; border: 0; background: var(--k-primary); color: var(--k-ink); font-size: 1.3rem; font-weight: 800; box-shadow: 0 4px 12px color-mix(in srgb, var(--k-primary) 32%, transparent); }
+.ctd-bb svg { width: 1.5rem; height: 1.5rem; stroke-width: 2.4; }
+.ctd-bb.ctd-out { background: var(--k-warn); color: var(--ctd-on); box-shadow: 0 4px 12px color-mix(in srgb, var(--k-warn) 32%, transparent); }
+.ctd-bb.ctd-ret { background: var(--k-ok); color: var(--ctd-on); box-shadow: 0 4px 12px color-mix(in srgb, var(--k-ok) 32%, transparent); }
+.ctd-bb.ctd-quiet { min-height: 3rem; font-size: 1rem; background: var(--k-card); color: var(--k-text); border: 2px solid var(--k-primary); box-shadow: none; }
+.ctd-bb.ctd-quiet svg { width: 1.2rem; height: 1.2rem; }
+.ctd-bs { min-height: 3rem; padding: 0.5rem 0.8rem; border-radius: 1rem; border: 1px solid var(--k-line); background: var(--k-card); color: var(--k-text); font-size: 0.95rem; font-weight: 800; }
+.ctd-bb:disabled, .ctd-bs:disabled { opacity: 0.6; cursor: wait; }
+.ctd-bb:focus-visible, .ctd-bs:focus-visible, .ctd-fold:focus-visible { outline: 3px solid var(--k-blue); outline-offset: 2px; }
+
+/* la línea de tiempo de hoy */
+.ctd-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.ctd-tl li { display: flex; gap: 0.65rem; align-items: flex-start; padding: 0.35rem 0; position: relative; font-size: 0.9rem; line-height: 1.35; }
+.ctd-tl li::before { content: ""; position: absolute; left: 0.45rem; top: 1.45rem; bottom: -0.4rem; width: 2px; background: var(--k-line); }
+.ctd-tl li:last-child::before { display: none; }
+.ctd-dt { flex: 0 0 auto; width: 0.95rem; height: 0.95rem; margin-top: 0.25rem; border-radius: 50%; background: var(--k-primary); border: 2px solid var(--k-primary); z-index: 1; }
+.ctd-dt-br { background: var(--k-blue); border-color: var(--k-blue); }
+.ctd-dt-now { background: var(--k-card); box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-primary) 28%, transparent); }
+.ctd-dt-fut { background: var(--k-card); border: 2px dashed var(--k-muted); }
+.ctd-tl b { font-weight: 800; }
+.ctd-tm, .ctd-fut { color: var(--k-muted); }
+.ctd-chip { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.72rem; font-weight: 800; padding: 0.12rem 0.5rem; border-radius: 99px; background: var(--k-soft); color: var(--k-muted); vertical-align: middle; }
+.ctd-chip svg { width: 0.8rem; height: 0.8rem; }
+.ctd-chip-ok { color: var(--k-ok); background: color-mix(in srgb, var(--k-ok) 14%, transparent); }
+.ctd-chip-wn { color: var(--k-warn); background: color-mix(in srgb, var(--k-warn) 16%, transparent); }
+
+/* «Esta semana» y «Tiempo extra» */
+.ctd-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.ctd-tiles-1 { grid-template-columns: 1fr; }
+.ctd-tile { border: 1px solid var(--k-line); border-radius: 0.9rem; background: var(--k-card); padding: 0.6rem 0.7rem; display: grid; gap: 0.1rem; align-content: start; min-width: 0; }
+.ctd-tile > span { font-size: 0.75rem; color: var(--k-muted); font-weight: 700; }
+.ctd-tile b { font-size: 1.15rem; line-height: 1.2; overflow-wrap: anywhere; }
+.ctd-tile small { font-size: 0.75rem; color: var(--k-muted); line-height: 1.25; }
+.ctd-mbar { display: block; height: 0.4rem; border-radius: 99px; background: var(--k-soft); overflow: hidden; margin-top: 0.3rem; }
+.ctd-mbar i { display: block; height: 100%; background: var(--k-primary); border-radius: 99px; }
+
+/* lo de la ubicación, plegado */
+.ctd-foldw { display: grid; gap: 0.2rem; }
+.ctd-fold { appearance: none; font: inherit; cursor: pointer; display: flex; align-items: center; gap: 0.45rem; width: 100%; min-height: 2.75rem; padding: 0.3rem 0.1rem; border: 0; background: none; color: var(--k-muted); font-size: 0.85rem; text-align: left; }
+.ctd-fold b { color: var(--k-text); text-decoration: underline; text-underline-offset: 2px; }
+.ctd-fold > span { flex: 1 1 auto; min-width: 0; }
+.ctd-chev { display: inline-flex; transition: transform 0.2s ease; }
+.ctd-chev svg { width: 1rem; height: 1rem; }
+.ctd-chev-open { transform: rotate(90deg); }
+.ctd-foldbody { display: grid; gap: 0.5rem; padding: 0.2rem 0.1rem 0.4rem; font-size: 0.85rem; color: var(--k-muted); }
+
+/* «Termina de configurar» */
+.ctd-setup { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; border: 1px dashed var(--k-muted); border-radius: 0.8rem; padding: 0.5rem 0.7rem; font-size: 0.85rem; min-height: 2.75rem; }
+.ctd-setup b { flex: 1 1 9rem; }
+.ctd-setup svg { color: var(--k-primary); }
+
+/* al checar */
+.ctd-ok { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.65rem 0.8rem; border-radius: 0.9rem; background: color-mix(in srgb, var(--k-ok) 14%, transparent); color: var(--k-ok); font-size: 0.92rem; }
+.ctd-ok > span { flex: 1 1 8rem; color: var(--k-text); }
+.ctd-ok > span b { color: var(--k-ok); }
+.ctd-done { display: grid; justify-items: center; gap: 0.4rem; text-align: center; padding-top: 0.4rem; }
+.ctd-done > b { font-size: 1.3rem; }
+.ctd-bigck { width: 4.2rem; height: 4.2rem; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--k-ok) 16%, transparent); color: var(--k-ok); }
+.ctd-bigck svg { width: 2.3rem; height: 2.3rem; stroke-width: 2.6; }
+.ctd-time { font-size: 1.9rem; font-weight: 800; line-height: 1.1; }
+.ctd-greet { text-align: center; font-size: 0.95rem; }
+.ctd-after { display: flex; align-items: center; justify-content: center; gap: 1.2rem; flex-wrap: wrap; }
+.ctd-undo { min-height: 2.75rem; }
+
+@media (prefers-reduced-motion: reduce) { .ctd-pg, .ctd-chev { transition: none; } }
