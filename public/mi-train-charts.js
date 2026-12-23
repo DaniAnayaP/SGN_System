@@ -4,7 +4,8 @@
 //   · SIN RUTA NUEVA: las actividades salen de los planes que /training/mine ya trae; los certificados, de GET /training/certificates y GET /training/ext-certs (las mismas lecturas de la pantalla «Certificados»). Todo es de SOLO LECTURA.
 //   · LO QUE YA HAY ARRIBA (planes terminados / pendientes, objetivo y las dos rueditas) NO se repite: este panel cuenta ACTIVIDADES (no planes), lo que sigue con fecha y los certificados.
 //   · NO INVENTA: los certificados de la app no tienen fecha de vencimiento, así que los «vencimientos» salen SOLO de los certificados externos que la persona anotó con fecha de vigencia (y se dice). La ventana de «por vencer» (60 días*) es de este panel.
-//   · Rojo solo para lo malo (vencida, certificado vencido, no aprobada), siempre con icono y palabra, nunca solo color. Sin actividades ni certificados no se grafica nada (la pantalla ya invita a armar o recibir un plan).
+//   · Rojo solo para lo malo (vencida, certificado vencido, no aprobada), siempre con icono y palabra, nunca solo color. Sin actividades ni certificados NO se grafican ceros, pero el panel NO desaparece (Daniel, 2026-12-22: «lo primero que quisiera ver, así como en todos los servicios, son los gráficos»):
+//     se queda el mismo cuadro de «sin datos» de Inversiones y Préstamos, con una invitación («Aquí verás cómo vas en tus capacitaciones») y, si la persona puede armar planes, el botón «Armar un plan».
 //   · «Indagar»: tocar una cifra abre abajo la lista de esas actividades (cada una abre su pantalla de siempre); los certificados llevan a «Certificados». Las piezas de dibujo son las compartidas (mi-svc-charts.js).
 // ---------------------------------------------------------------------------
 (function () {
@@ -18,6 +19,8 @@ const KINDS = ['done', 'todo', 'review', 'overdue', 'failed'];
 
 const TXT = {
     es: {
+        trc_empty_title: 'Aquí verás cómo vas en tus capacitaciones.', trc_empty_make: 'Arma tu primer plan, o acepta el que alguien te dé, y verás cuánto llevas, lo que sigue y tus certificados.',
+        trc_empty_closed: 'Cuando alguien te dé un plan y lo aceptes, verás cuánto llevas, lo que sigue y tus certificados.', trc_empty_list: 'No hay actividades tuyas en esta lista. Cuando las haya, verás cuánto llevas y lo que sigue.',
         trc_how: 'Cómo vas en tus capacitaciones', trc_ring_word: 'hecho', trc_ring_aria: 'Has terminado el {p} por ciento de tus actividades', trc_left: 'Por hacer', trc_of_total: 'de {total} actividades · terminaste {done}',
         trc_sub: 'Actividades de tus planes: {done} de {total} terminadas', trc_overdue_one: 'Hay 1 vencida', trc_overdue_n: 'Hay {n} vencidas', trc_all_done: 'Terminaste todo lo de tus planes',
         trc_c_done: 'Terminadas', trc_c_todo: 'Por hacer', trc_c_review: 'En revisión', trc_c_overdue: 'Vencidas', trc_c_failed: 'Sin aprobar', trc_lg_attn: 'Vencidas o sin aprobar', trc_tap_tiles: 'Toca una cifra para ver esas actividades abajo',
@@ -36,6 +39,8 @@ const TXT = {
         m_tr_ic_table: 'Muestra u oculta las mismas cifras del gráfico en una tabla.', m_tr_ic_table_e: 'Para leer cada dato con calma.',
     },
     en: {
+        trc_empty_title: 'Here you will see how your training is going.', trc_empty_make: 'Make your first plan, or accept the one someone gives you, and you will see how far you are, what is next and your certificates.',
+        trc_empty_closed: 'When someone gives you a plan and you accept it, you will see how far you are, what is next and your certificates.', trc_empty_list: 'There are no activities of yours in this list. When there are, you will see how far you are and what is next.',
         trc_how: 'How your training is going', trc_ring_word: 'done', trc_ring_aria: 'You have finished {p} percent of your activities', trc_left: 'To do', trc_of_total: 'of {total} activities · you finished {done}',
         trc_sub: 'Activities of your plans: {done} of {total} finished', trc_overdue_one: '1 is overdue', trc_overdue_n: '{n} are overdue', trc_all_done: 'You finished everything in your plans',
         trc_c_done: 'Finished', trc_c_todo: 'To do', trc_c_review: 'In review', trc_c_overdue: 'Overdue', trc_c_failed: 'Not passed', trc_lg_attn: 'Overdue or not passed', trc_tap_tiles: 'Tap a figure to see those activities below',
@@ -118,7 +123,7 @@ function MiTrainCharts(H, C) {
     const K = (typeof window !== 'undefined' && window.MiSvcCharts) || require('./mi-svc-charts.js');
     const { T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const ST = { certs: null, ext: null, kind: '', open: {}, busy: false, seq: 0 };
+    const ST = { certs: null, ext: null, kind: '', open: {}, busy: false, seq: 0, loaded: false, loading: false };
     const k = K.kit(H, 'tr-ic', ST); const P = K.pure;
     const certsTxt = (n) => T(n === 1 ? 'trc_cert_n_one' : 'trc_cert_n_many', { n });
     const dayParts = (d) => P.dayLabel(d, H.locale()).split(' ');
@@ -189,24 +194,37 @@ function MiTrainCharts(H, C) {
         return k.card(T('trc_exp_title'), `<p class="sc-sub">${esc(T('trc_exp_sub'))}</p><ul class="sc-dl">${rows}</ul>${nod}${k.hint(T('trc_tap_certs'))}${k.note(T('trc_exp_note', { n: SOON_DAYS }), 'clock')}${table}`);
     }
 
-    // ---- el panel completo. d = { plans (ya filtrados por tipo), area }. '' = nada que dibujar → la pantalla queda como siempre
+    // ---- sin actividades ni certificados: el panel NO desaparece. Mismo cuadro de «sin datos» de Inversiones y Préstamos (nada de ceros): una invitación y, si la persona puede armar planes, el botón de siempre.
+    // Mientras las dos lecturas de certificados no terminan (y hay señal) se ve el cuadro cargando, para que una persona que solo tiene certificados no vea primero la invitación y luego otra cosa.
+    function emptyView(d) {
+        const online = navigator.onLine !== false;
+        if (!ST.loaded && online) { ensure(); return `<div class="sc-panel" id="mi-tr-panel">${k.loading(T('trc_how'))}</div>`; }
+        const hasAny = !!(d && d.hasAny); const make = !!(d && d.canMake);
+        const body = hasAny ? T('trc_empty_list') : T(make ? 'trc_empty_make' : 'trc_empty_closed');
+        return `<div class="sc-panel" id="mi-tr-panel">${k.empty(T('trc_how'), { title: T('trc_empty_title'), body, ctaAct: make && !hasAny ? 'tr-new' : '', ctaText: T('tr_new') })}</div>`;
+    }
+
+    // ---- el panel completo. d = { plans (ya filtrados por tipo), area, hasAny (¿tiene planes en alguna lista?), canMake (¿puede armar planes?) }. Siempre dibuja algo: con datos, los bloques; sin ellos, la invitación.
     function view(d) {
         const today = C.today();
         const s = summarize(d && d.plans, ST.certs, ST.ext, today, d && d.area);
         const any = s.total > 0 || (s.certs && s.certs.n > 0) || (s.ext && s.ext.n > 0);
-        if (!any) return '';
+        if (!any) return emptyView(d);
         return `<div class="sc-panel" id="mi-tr-panel">${s.total ? hero(s, today) + next(s, today) : ''}${certs(s)}${expiries(s)}</div>`;
     }
 
-    // ---- datos: las dos lecturas de «Certificados» (si fallan, ese bloque no se dibuja y lo demás sigue igual)
+    // ---- datos: las dos lecturas de «Certificados» (si fallan, ese bloque no se dibuja y lo demás sigue igual). `loaded` = ya se intentaron las dos (con o sin éxito).
     async function load() {
-        const seq = ++ST.seq;
+        const seq = ++ST.seq; ST.loading = true;
         const [a, b] = await Promise.allSettled([H.api('GET', '/training/certificates'), H.api('GET', '/training/ext-certs')]);
         if (seq !== ST.seq) return;
         if (a.status === 'fulfilled' && a.value && Array.isArray(a.value.certs)) ST.certs = a.value.certs;
         if (b.status === 'fulfilled' && b.value && Array.isArray(b.value.certs)) ST.ext = b.value.certs;
+        ST.loaded = true; ST.loading = false;
     }
-    function reset() { ST.certs = null; ST.ext = null; ST.kind = ''; ST.open = {}; ST.busy = false; ST.seq += 1; }
+    // Si la pantalla se dibuja sin que nadie haya pedido las lecturas (por ejemplo, la persona volvió de un plan antes de que llegara /training/mine), se piden aquí, una sola vez, y al llegar se vuelve a dibujar.
+    function ensure() { if (ST.loaded || ST.loading) return; load().then(() => H.render()); }
+    function reset() { ST.certs = null; ST.ext = null; ST.kind = ''; ST.open = {}; ST.busy = false; ST.seq += 1; ST.loaded = false; ST.loading = false; }
 
     async function click(act, el) {
         const v = el.dataset.value;

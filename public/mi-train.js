@@ -730,11 +730,12 @@ window.MiTrain = function MiTrain(H) {
         const s = sumry() || { all: 0, pending: 0, done: 0, avg: null, goal: null };
         const list = areaPlans().filter((p) => C.filter === 'all' || (C.filter === 'done' ? p.finished : !p.finished)).sort((a, b) => Number(a.finished) - Number(b.finished));
         const hasAny = allPlans().length > 0;
-        return `${inv.length ? `<h2 class="tr-h">${esc(T('tr_inv_h'))}</h2>${inv.map(inviteCard).join('')}` : ''}${readyCard()}${CH ? CH.view({ plans: areaPlans(), area: C.area }) : ''}${bizCard()}
+        return `${inv.length ? `<h2 class="tr-h">${esc(T('tr_inv_h'))}</h2>${inv.map(inviteCard).join('')}` : ''}${readyCard()}${CH ? CH.view({ plans: areaPlans(), area: C.area, hasAny, canMake: canMake() }) : ''}
             ${hasAny || canMake() ? `${kpis(s, true)}${goalCard(s)}${areaSeg()}${hasAny ? `<section class="mi-card tr-adv" aria-label="${esc(T('tr_adv_h'))}"><div class="tr-adv-h"><b>${esc(T('tr_adv_h'))}</b><button type="button" class="tr-lk" data-act="tr-avance">${esc(T('tr_adv_all'))}${ICON_NEXT}</button></div>${rings(s)}</section>` : ''}` : ''}
             <h2 class="tr-h">${esc(T('tr_plans_h'))}</h2>
             ${list.length ? list.map(planCard).join('') : `<p class="mi-muted">${esc(hasAny ? T('tr_plans_empty_f') : T(canMake() ? 'tr_mine_empty' : 'tr_mine_empty_closed'))}</p>`}
-            ${canMake() ? '' : `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('tr_closed_hint'))}</p><button type="button" class="mi-btn small" data-act="tr-go-svc">${esc(T('tr_go_svc'))}</button></section>`}`;
+            ${canMake() ? '' : `<section class="mi-card"><p class="mi-muted" style="margin:0">${esc(T('tr_closed_hint'))}</p><button type="button" class="mi-btn small" data-act="tr-go-svc">${esc(T('tr_go_svc'))}</button></section>`}
+            ${bizCard()}`; // el orden de «Para mí» (Daniel, 2026-12-22): gráficos primero, luego los números y la lista de planes, y AL FINAL «De mi negocio»
     }
 
     // ---- «Mi avance»: cinco gráficas ----
