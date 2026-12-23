@@ -257,7 +257,7 @@ function applyTurnos(b) { st.data = b; st.ab = b.abilities || {}; setClosed(fals
 function drawTurnos() {
     const d = st.data; const placeName = (id) => { const x = d.places.find((p) => p.id === id); return x ? x.name : ''; };
     const rows = d.items.filter((r) => matches(st.text, r.name, r.positionName, r.site)).map((r) => ({
-        record: { ...r, id: r.userId }, actions: [actionBtn('bx-time-five', t(r.shift ? 'main.chkShiftEdit' : 'main.chkShiftSet'), 'chkShiftEdit', st.ab.canShiftSave, () => openShift(r)), actionBtn('bx-trash', t('main.chkShiftRemove'), 'chkShiftRemove', st.ab.canShiftRemove && r.shift, () => removeShift(r)), C.iconBtn('bx-history', t('main.changeHistoryTitleRecord'), 'changeHistory', () => Dashboard.openChangeHistory(TV.table, r.userId))],
+        record: { ...r, id: r.userId }, actions: [actionBtn('bx-time-five', t(r.shift ? 'main.chkShiftEdit' : 'main.chkShiftSet'), 'chkShiftEdit', st.ab.canShiftSave, () => openShift(r)), actionBtn('bx-trash', t('main.chkShiftRemove'), 'chkShiftRemove', st.ab.canShiftRemove && r.shift, () => removeShift(r)), actionBtn('bx-qr', t('main.chkQr'), 'chkShiftQr', st.ab.canShiftQr, () => openQr(r)), C.iconBtn('bx-history', t('main.changeHistoryTitleRecord'), 'changeHistory', () => Dashboard.openChangeHistory(TV.table, r.userId))],
         cells: [C.cell('colChkPerson', r.name), C.cell('colChkPosition', r.positionName), C.cell('colChkSite', r.site), C.cell('colChkShiftTime', r.shift ? `${clock(r.shift.start)} – ${clock(r.shift.end)}` : t('main.chkNoShift')), C.cell('colChkShiftDays', r.shift ? dayList(r.shift.dayList) : ''), C.cell('colChkShiftPlace', r.shift && r.shift.placeId ? placeName(r.shift.placeId) : '')],
     }));
     C.drawTable({ tableKey: TV.table, group: TV.group, columns: TV.columns, rows, emptyText: t('main.chkEmptyTurnos'), filteredText: t('main.emptyStateText'), hasAny: d.items.length > 0, downloadTitle: `${t('menu.chkChecador')}_${t('menu.chkTurnos')}` });
@@ -278,6 +278,39 @@ function openShift(r) {
             const body = { userId: r.userId, start: ov.querySelector('#chk-s-start').value, end: ov.querySelector('#chk-s-end').value, days: list, placeId: ov.querySelector('#chk-s-place').value ? Number(ov.querySelector('#chk-s-place').value) : null, tz: tz(), lang: lang() };
             try { await C.api('PUT', url('/turnos'), body); close(); Dashboard.showToast(t('main.chkSaved'), 'success'); load(); } catch (e) { err.textContent = (e && e.body && e.body.message) || C.errorText(e); err.hidden = false; }
         });
+    });
+}
+// «Dar QR»: el código de un solo uso con el que la persona agrega este empleo en su Umbral (Checador › Empleos). El QR abre /mi con el código detrás del «#» (no viaja al servidor).
+async function openQr(r) {
+    const base = `/turnos/${r.userId}/umbral`;
+    let state;
+    try { state = await C.api('GET', url(base)); } catch (e) { failChk(e); return; }
+    C.modal(`<h3>${esc(t('main.chkQrTitle', { name: r.name }))}</h3><div id="chk-qr-body"></div>
+        <p class="admin-error" id="chk-qr-error" role="alert" hidden></p>
+        <div class="admin-form-actions" id="chk-qr-actions"></div>`, (ov, close) => {
+        const body = ov.querySelector('#chk-qr-body'); const actions = ov.querySelector('#chk-qr-actions'); const err = ov.querySelector('#chk-qr-error');
+        const fail = (e) => { err.textContent = (e && e.body && e.body.message) || C.errorText(e); err.hidden = false; };
+        const button = (label, cls, helpKey, onClick) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; if (helpKey) b.dataset.helpKey = helpKey; b.addEventListener('click', onClick); actions.appendChild(b); return b; };
+        const linked = (at) => {
+            body.innerHTML = `<p>${esc(t('main.chkQrLinked', { date: C.dayText(String(at || '').slice(0, 10)) }))}</p>`; actions.innerHTML = '';
+            button(t('main.chkQrUnlink'), 'btn', 'chkShiftQrUnlink', async () => {
+                if (!(await Dashboard.confirm(t('main.chkQrUnlinkAsk', { name: r.name })))) return;
+                try { await C.api('POST', url(`${base}/unlink`), {}); Dashboard.showToast(t('main.chkQrUnlinked'), 'success'); close(); } catch (e) { fail(e); }
+            });
+            button(t('main.cliCancelDialog'), 'btn btn-secondary', '', close);
+        };
+        const make = async () => {
+            err.hidden = true; actions.innerHTML = ''; body.innerHTML = `<p class="admin-hint">${esc(t('main.chkQrMaking'))}</p>`;
+            try {
+                const out = await C.api('POST', url(`${base}/code`), {});
+                const img = window.QRCode ? await window.QRCode.toDataURL(`${window.location.origin}/mi#emp=${out.code}`, { width: 240, margin: 2 }) : '';
+                body.innerHTML = `<div class="chk-qr">${img ? `<img src="${img}" alt="${esc(t('main.chkQrAlt'))}" width="240" height="240">` : ''}<p class="chk-qr-code">${esc(out.code)}</p></div>
+                    <p>${esc(t('main.chkQrSteps'))}</p><p class="admin-hint">${esc(t('main.chkQrExpires', { n: out.ttlMinutes }))}</p>`;
+                button(t('main.chkQrDone'), 'btn', '', close);
+                button(t('main.chkQrAgain'), 'btn btn-secondary', 'chkShiftQr', make);
+            } catch (e) { body.innerHTML = ''; fail(e); button(t('main.cliCancelDialog'), 'btn btn-secondary', '', close); }
+        };
+        if (state.linked) linked(state.linkedAt); else make();
     });
 }
 async function removeShift(r) {

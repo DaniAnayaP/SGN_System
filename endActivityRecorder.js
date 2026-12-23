@@ -208,6 +208,8 @@ R('POST', /^\/training\/files\/\d+\/confirm$/, 'trn_file_added', 'trn');
 R('DELETE', /^\/training\/files\/\d+$/, 'trn_file_removed', 'trn');
 R('POST', /^\/training\/biz\/link$/, 'trn_biz_linked', 'trn');
 R('DELETE', /^\/training\/biz\/\d+$/, 'trn_biz_unlinked', 'trn');
+R('POST', /^\/chk\/link$/, 'chk_job_added', 'chk');
+R('DELETE', /^\/chk\/link\/\d+$/, 'chk_job_removed', 'chk');
 R('POST', /^\/training\/biz\/\d+\/items\/\d+\/(start|done|undo)$/, 'trn_biz_item_started', 'trn', { pick: (m) => ({ start: 'trn_biz_item_started', done: 'trn_biz_item_done', undo: 'trn_biz_item_undone' }[m[1]]) });
 R('DELETE', /^\/training\/data$/, 'trn_data_deleted', 'trn', { purge: catOf('trn') });
 R('GET', /^\/training\/export$/, 'trn_exported', 'trn');

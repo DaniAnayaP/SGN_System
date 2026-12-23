@@ -11,7 +11,13 @@
 const bridge = require('./checadorBridge');
 
 module.exports = function registerEndChecadorPersonRoutes(app, deps) {
-    const { biz, read, writeLimiter, bad, idOf, personId } = deps;
+    const { biz, rateLimit, read, writeLimiter, bad, idOf, personId } = deps;
+    // «Mis empleos»: agregar el empleo con el código (o QR) que da el negocio. Solo cuentan los intentos FALLIDOS: 10 cada 15 minutos por persona y 30 por IP (igual que en Capacitación)
+    const failOnly = { standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, skipSuccessfulRequests: true };
+    const codeByPerson = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, ...failOnly, keyGenerator: (req) => `chke${req.mi.person.id}` });
+    const codeByIp = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, ...failOnly });
+    const isOn = () => { const b = bridge.get(); return !!(b && b.isOn()); };
+    const linksOf = (req) => biz.rowsOf(personId(req)).map((r) => ({ id: r.id, business: r.business, linkedAt: r.linkedAt }));
     const lang = (req) => (/^en/i.test(String((req.query && req.query.lang) || (req.body && req.body.lang) || '')) ? 'en' : 'es');
     const en = (req) => lang(req) === 'en';
 
@@ -28,8 +34,31 @@ module.exports = function registerEndChecadorPersonRoutes(app, deps) {
 
     // ¿Está abierto el servicio? y qué ligas hay (para pintar el servicio sin abrir cada liga)
     app.get('/api/public/mi/chk', ...read, (req, res) => {
-        const b = bridge.get(); res.set('Cache-Control', 'no-store');
-        res.json({ on: !!(b && b.isOn()), links: biz.rowsOf(personId(req)).map((r) => ({ id: r.id, business: r.business, linkedAt: r.linkedAt })) });
+        res.set('Cache-Control', 'no-store');
+        res.json({ on: isOn(), links: linksOf(req), max: biz.MAX_LINKS_PER_PERSON });
+    });
+    // ¿De qué negocio es este código? (no lo gasta), para que la persona lo vea ANTES de aceptar. Con el Checador del negocio apagado no hay nada que agregar.
+    app.post('/api/public/mi/chk/link/preview', ...read, codeByIp, codeByPerson, (req, res) => {
+        if (!isOn()) return bad(res, 'CHK_OFF', 403);
+        const hit = biz.peek((req.body || {}).code);
+        if (!hit) return bad(res, 'CODE_INVALID', 400);
+        res.set('Cache-Control', 'no-store');
+        return res.json({ business: hit.user.business });
+    });
+    app.post('/api/public/mi/chk/link', ...read, codeByIp, codeByPerson, (req, res) => {
+        if (!isOn()) return bad(res, 'CHK_OFF', 403);
+        const body = req.body || {};
+        if (body.consent !== true) return bad(res, 'CONSENT_NEEDED', 400);
+        const out = biz.consume(personId(req), body.code);
+        if (out.error) return bad(res, out.error, out.error === 'CODE_INVALID' ? 400 : 409);
+        res.set('Cache-Control', 'no-store');
+        return res.status(201).json({ ok: true, id: out.id, links: linksOf(req) });
+    });
+    // Quitar un empleo: siempre se puede (aunque el interruptor esté cerrado). Lo registrado en el negocio no se borra.
+    app.delete('/api/public/mi/chk/link/:id', ...read, writeLimiter, (req, res) => {
+        if (!biz.unlinkByPerson(personId(req), idOf(req.params.id))) return bad(res, 'NOT_FOUND', 404);
+        res.set('Cache-Control', 'no-store');
+        return res.json({ ok: true, links: linksOf(req) });
     });
     app.get('/api/public/mi/chk/:id/state', ...read, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.state(c.u, req.query, en(req))); });
     app.get('/api/public/mi/chk/:id/days', ...read, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.days(c.u, req.query, en(req))); });

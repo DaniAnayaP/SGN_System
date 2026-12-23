@@ -120,7 +120,7 @@ const NAV_PERSONAL = NAV.map((n) => (n[0] === 'time' ? ['time', 'chk_nav_jor', s
 window.MiChk = function MiChk(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const C = { info: null, linkId: 0, ctl: null, pctl: null, mode: '', loading: false, st: null, stAt: 0 };
+    const C = { info: null, linkId: 0, ctl: null, pctl: null, mode: '', loading: false, st: null, stAt: 0, addEmp: false };
     const person = () => H.person();
     const phoneKey = () => String((person() && person().phone) || '').replace(/\D/g, '');
     // lo del negocio (la liga) y lo personal (el resumen que /me trae: solo conteos y si está abierto para ella)
@@ -131,15 +131,20 @@ window.MiChk = function MiChk(H) {
     const teamOn = () => !!(team && S.me && S.me.chkt && S.me.chkt.on);
     // Mis trabajos (chk-jobs.js): parte del Checador personal (mismo interruptor y misma prueba o contrato)
     const jobs = window.ChkJobs && typeof window.ChkJobs.make === 'function' ? window.ChkJobs.make(H) : null;
+    // Mis empleos (chk-emp.js): agregar el empleo con el QR o el código del negocio; solo con el interruptor del Checador del negocio abierto
+    const emp = window.ChkEmp && typeof window.ChkEmp.make === 'function' ? window.ChkEmp.make(H, { open: () => openEmp(), added: (id) => added(id), removed: () => removed() }) : null;
     const persOn = () => !!(me() && me().on);
     const persAccess = () => !!(me() && me().visible);
     const bizVisible = () => !!(C.info && C.info.on && C.info.links && C.info.links.length);
-    const visible = () => persAccess() || bizVisible() || teamOn();
+    const bizOn = () => !!(C.info && C.info.on);
+    // «Empleos» sale con un empleo agregado y, para agregar el primero, a quien usa el Checador o viene con un QR
+    const bizShown = () => bizVisible() || !!(emp && bizOn() && (persAccess() || C.addEmp));
+    const visible = () => persAccess() || bizVisible() || teamOn() || !!(emp && bizOn() && C.addEmp);
     const owns = (view) => view === 'checador';
     const logo = `<span class="mi-svc-logo" style="--svc:#1F6F78;--svc-ink:#ffffff" aria-hidden="true">${ICON}</span>`;
     const link = () => (C.info && C.info.links ? C.info.links.find((l) => l.id === C.linkId) || C.info.links[0] : null);
     // las maneras de usarlo que ESTA persona tiene a la vista; el selector solo sale con las dos
-    const modes = () => { const mine = persOn() && (persAccess() || bizVisible()); const m = []; if (mine) m.push('personal'); if (teamOn()) m.push('team'); if (bizVisible()) m.push('biz'); if (mine && jobs) m.push('jobs'); return m; };
+    const modes = () => { const mine = persOn() && (persAccess() || bizVisible()); const m = []; if (mine) m.push('personal'); if (teamOn()) m.push('team'); if (bizShown()) m.push('biz'); if (mine && jobs) m.push('jobs'); return m; };
     const curMode = () => { const m = modes(); return m.includes(C.mode) ? C.mode : (m[0] || ''); };
     const ctlOf = () => (curMode() === 'personal' ? C.pctl : curMode() === 'team' ? (team ? team.memberCtl() : null) : curMode() === 'jobs' ? null : C.ctl);
     const inJobs = () => curMode() === 'jobs';
@@ -185,13 +190,23 @@ window.MiChk = function MiChk(H) {
         try { C.info = await H.api('GET', `/chk?lang=${H.lang()}`); } catch (e) { C.info = null; }
         C.loading = false;
     }
-    function afterMe() { load().then(() => { if ((S.tab === 'home' || S.tab === 'services') && !S.view && !S.modal) H.render(); else if (S.view === 'checador' && !visible()) H.render(); }); }
-    function reset() { if (C.ctl) C.ctl.destroy(); if (C.pctl) C.pctl.destroy(); if (team) team.reset(); if (jobs) jobs.reset(); C.ctl = null; C.pctl = null; C.info = null; C.linkId = 0; C.mode = ''; C.st = null; C.stAt = 0; }
+    function afterMe() {
+        load().then(() => {
+            if (emp && bizOn() && emp.hasPending() && S.view !== 'wizard') { openEmp(); emp.usePending(); return; } // llegó desde el QR con la cámara del teléfono
+            if ((S.tab === 'home' || S.tab === 'services') && !S.view && !S.modal) H.render(); else if (S.view === 'checador' && !visible()) H.render();
+        });
+    }
+    function openEmp() { C.addEmp = true; C.mode = 'biz'; S.view = 'checador'; S.modal = null; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
+    // se agregó o se quitó un empleo: se vuelve a preguntar y se pinta el que toque
+    async function added(id) { await load(); C.linkId = id; C.mode = 'biz'; C.addEmp = true; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
+    async function removed() { await load(); C.linkId = C.info && C.info.links.length ? C.info.links[0].id : 0; C.mode = 'biz'; C.addEmp = true; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
+    function reset() { if (C.ctl) C.ctl.destroy(); if (C.pctl) C.pctl.destroy(); if (team) team.reset(); if (jobs) jobs.reset(); C.ctl = null; C.pctl = null; C.info = null; C.linkId = 0; C.mode = ''; C.st = null; C.stAt = 0; C.addEmp = false; }
     function purgeLocal() { if (team) team.reset(); try { Object.keys(localStorage).filter((k) => k.startsWith('chk.')).forEach((k) => localStorage.removeItem(k)); } catch { /* sin acceso */ } reset(); }
 
     // La tarjeta del negocio en Servicios: con el servicio abierto y una liga, y solo si la persona NO tiene el Checador personal a la vista (si lo tiene, su tarjeta «Checador» de la lista abre el selector con las dos)
     function receiveCard() {
         const teamCards = team && teamOn() ? team.cards() : ''; // «Checador de {grupo}» y «Tengo un código» para quien no tiene el servicio abierto
+        if (!bizVisible() && !persAccess() && emp && bizOn()) return teamCards + emp.card();
         if (!bizVisible() || persAccess()) return teamCards;
         return teamCards + `<section class="mi-card chk-recv"><h2>${esc(T('chk_card_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('chk_card_p'))}</p><button type="button" class="mi-btn" data-act="chk-open">${esc(T('chk_card_open'))}</button></section>`;
     }
@@ -200,7 +215,7 @@ window.MiChk = function MiChk(H) {
         S.view = 'checador'; S.modal = null; C.stAt = 0;
         if (C.info && C.info.links && C.info.links.length && (!C.linkId || !C.info.links.some((l) => l.id === C.linkId))) C.linkId = C.info.links[0].id;
         if (C.ctl) C.ctl.destroy(); C.ctl = null; // el del negocio se vuelve a armar con la liga de ahora
-        if (!modes().includes(C.mode)) C.mode = persAccess() ? 'personal' : bizVisible() ? 'biz' : 'team';
+        if (!modes().includes(C.mode)) C.mode = persAccess() ? 'personal' : bizShown() ? 'biz' : 'team';
         H.render();
     }
     // Desde una tarjeta «Checador de {grupo}» o al unirse: abre el Checador directo en «Mi equipo»
@@ -219,10 +234,11 @@ window.MiChk = function MiChk(H) {
             return `<main class="mi-main chk-main"><h1 class="mi-sr">${esc(T('chk_title'))}</h1>${sel}<p class="mi-muted" style="margin:0 0 .5rem">${esc(T('chk_sub_personal'))}</p>${body}</main>`;
         }
         const l = link();
+        if (!l && emp && bizOn()) return `<main class="mi-main chk-main"><h1 class="mi-sr">${esc(T('chk_title'))}</h1>${sel}${emp.view()}</main>`;
         if (!l) return `<main class="mi-main chk-main"><p class="mi-muted" role="status">${esc(T('chk_gone'))}</p></main>`;
         const links = C.info.links;
         const chips = links.length > 1 ? `<div class="chk-links" role="group" aria-label="${esc(T('chk_which'))}">${links.map((x) => `<button type="button" class="mi-btn ${x.id === l.id ? '' : 'ghost '}small" data-act="chk-link" data-id="${esc(x.id)}">${esc(x.business)}</button>`).join('')}</div>` : '';
-        return `<main class="mi-main chk-main"><h1 class="mi-sr">${esc(T('chk_title'))}</h1>${sel}<p class="mi-muted" style="margin:0 0 .5rem">${esc(l.business)}</p>${chips}<div id="chk-host"></div></main>`;
+        return `<main class="mi-main chk-main"><h1 class="mi-sr">${esc(T('chk_title'))}</h1>${sel}<p class="mi-muted" style="margin:0 0 .5rem">${esc(l.business)}</p>${chips}<div id="chk-host"></div>${emp ? emp.actions(l, bizOn() && links.length < (C.info.max || 5)) : ''}</main>`;
     }
     // la barra de abajo sigue a la sección que se ve (también cuando la pantalla cambia sola de sección, p. ej. «Poner mi jornada»)
     function syncNav() {
@@ -265,7 +281,8 @@ window.MiChk = function MiChk(H) {
     }
     function nav() {
         const ctl = ctlOf(); const isTeam = curMode() === 'team' && !!team; const cur = inJobs() ? jobs.curTab() : isTeam ? team.curTab() : ctl ? ctl.tab() : 'punch';
-        const tabs = (inJobs() ? jobs.tabs() : isTeam ? team.tabs() : curMode() === 'personal' ? NAV_PERSONAL : NAV).map(([id, key, icon]) => `<button type="button" class="mi-tab" data-act="chk-tab" data-tab="${id}"${cur === id ? ' aria-current="page"' : ''}><span class="mi-ti">${icon}</span><span>${esc(T(key))}</span></button>`).join('');
+        const noJob = curMode() === 'biz' && !link(); // sin ningún empleo todavía no hay pestañas que abrir
+        const tabs = (noJob ? [] : inJobs() ? jobs.tabs() : isTeam ? team.tabs() : curMode() === 'personal' ? NAV_PERSONAL : NAV).map(([id, key, icon]) => `<button type="button" class="mi-tab" data-act="chk-tab" data-tab="${id}"${cur === id ? ' aria-current="page"' : ''}><span class="mi-ti">${icon}</span><span>${esc(T(key))}</span></button>`).join('');
         return `<nav class="mi-nav chk-nav" aria-label="${esc(T('chk_title'))}"><div class="mi-nav-in n5"><button type="button" class="mi-tab mi-umb chk-umbral" data-act="chk-umbral" aria-label="${esc(T('chk_nav_umbral_aria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('chk_nav_umbral'))}</span></button>${tabs}</div></nav>`;
     }
 
@@ -279,12 +296,13 @@ window.MiChk = function MiChk(H) {
     function modal(m) {
         if (m.type === 'chk-join' || m.type === 'chk-t-data') return team ? team.modal(m) : '';
         if (/^chk-w-/.test(m.type)) return jobs ? jobs.modal(m) : '';
+        if (/^chk-e-/.test(m.type)) return emp ? emp.modal(m) : '';
         if (m.type !== 'chk-data') return '';
         return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-chk-data-form" role="dialog" aria-modal="true"><h2>${esc(T('chk_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('chk_del_data_ask'))}</p>
             <div class="mi-field"><label for="mi-chk-data-pin">${esc(T('chk_pin'))}</label><input id="mi-chk-data-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" required></div><p class="mi-err" id="mi-chk-data-err" role="alert" hidden></p>
             <div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('chk_cancel'))}</button><button type="submit" class="mi-btn danger">${esc(T('chk_del_do'))}</button></div></form></div>`;
     }
-    function focus() { if (team) team.focus(); const m = S.modal; if (m && m.type === 'chk-data') { const el = document.getElementById('mi-chk-data-pin'); if (el) el.focus(); } }
+    function focus() { if (team) team.focus(); if (emp && S.modal && S.modal.type === 'chk-e-add') emp.focus(); const m = S.modal; if (m && m.type === 'chk-data') { const el = document.getElementById('mi-chk-data-pin'); if (el) el.focus(); } }
     async function download() {
         try {
             const res = await H.rawGet(`/chkp/export?lang=${H.lang()}`);
@@ -306,7 +324,7 @@ window.MiChk = function MiChk(H) {
             H.render(); H.reloadMe();
         } catch (e) { if (H.fail(e, true)) return; errEl.textContent = err(e); errEl.hidden = false; }
     }
-    function submit(form) { if (jobs && /^mi-chk-w-/.test(form.id)) { jobs.submit(form); return; } if (team && /^mi-chk-t-/.test(form.id)) { team.submit(form); return; } if (form.id === 'mi-chk-data-form') submitData(); }
+    function submit(form) { if (emp && /^mi-chk-e-/.test(form.id)) { emp.submit(form); return; } if (jobs && /^mi-chk-w-/.test(form.id)) { jobs.submit(form); return; } if (team && /^mi-chk-t-/.test(form.id)) { team.submit(form); return; } if (form.id === 'mi-chk-data-form') submitData(); }
     function input(event) {
         const t = event.target; if (!t || !t.id) return false;
         if (team && team.input(event)) return true;
@@ -318,6 +336,7 @@ window.MiChk = function MiChk(H) {
     async function click(act, el) {
         if (/^chk-t-/.test(act) && team) { await team.click(act, el); return; }
         if (/^chk-w-/.test(act) && jobs) { await jobs.click(act, el); C.stAt = 0; return; }
+        if (/^chk-e-/.test(act) && emp) { await emp.click(act, el); C.stAt = 0; return; }
         if (act === 'chk-open') { if (!C.info) await load(); open(); return; }
         if (act === 'chk-umbral') { leave(); return; }
         if (act === 'chk-mode') { const mode = el.dataset.mode; if (mode !== curMode()) { C.mode = mode; H.render(); } return; }

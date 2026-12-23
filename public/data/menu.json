@@ -8487,7 +8487,8 @@
               "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
               "submenu": [
                 { "id": "colChkTurnoGuardarAuth", "labelKey": "main.colChkTurnoGuardarAuth", "permissionOnly": true },
-                { "id": "colChkTurnoQuitarAuth", "labelKey": "main.colChkTurnoQuitarAuth", "permissionOnly": true }
+                { "id": "colChkTurnoQuitarAuth", "labelKey": "main.colChkTurnoQuitarAuth", "permissionOnly": true },
+                { "id": "colChkTurnoQrAuth", "labelKey": "main.colChkTurnoQrAuth", "permissionOnly": true }
               ]
             }
           ],

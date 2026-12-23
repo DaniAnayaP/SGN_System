@@ -319,6 +319,7 @@ module.exports = function createEndActivityDb(db) {
         evSource('ev_space', 'sv', 'space', 'space', 'space', (ctx) => !!ctx.spacesVisible),
         evSource('ev_chkp', 'sv', 'chk', 'chk', 'chk', (ctx) => !!ctx.chkpVisible, (k) => k.startsWith('chkp_') || k.startsWith('chkw_')),
         evSource('ev_chkt', 'sv', 'chk', 'chk', 'chk', (ctx) => !!ctx.chktVisible, (k) => k.startsWith('chkt_')),
+        evSource('ev_chkb', 'sv', 'chk', 'chk', 'chk', (ctx) => !!ctx.chkbVisible || !!ctx.chkpVisible, (k) => k.startsWith('chk_job_')), // «Mis empleos»: agregar o quitar un empleo
         evSource('ev_phr', 'fr', '', 'phr', 'phr', null, null, 'dates'),
     ];
 

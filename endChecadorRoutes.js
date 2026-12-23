@@ -74,6 +74,7 @@ const MESSAGES = {
     CHK_FIX_TIME: 'La hora de la corrección no es válida (HH:MM).',
     CHK_FIX_NOTE: 'Escribe el motivo (queda en el historial).',
     CHK_UMBRAL_LINKED: 'Tu cuenta ya está ligada a un Umbral. Quita la liga primero si quieres ligar otro.',
+    CHK_UMBRAL_LINKED_OTHER: 'Esta persona ya tiene un Umbral enlazado. Primero quita ese enlace.',
     CHK_UMBRAL_RATE: 'Pediste muchos códigos seguidos. Espera un rato e inténtalo de nuevo.',
     CHK_UMBRAL_OFF: 'Tu cuenta no está ligada a ningún Umbral.',
 };
@@ -129,6 +130,7 @@ const MESSAGES_EN = {
     CHK_FIX_TIME: 'The correction time is not valid (HH:MM).',
     CHK_FIX_NOTE: 'Write the reason (it stays in the history).',
     CHK_UMBRAL_LINKED: 'Your account is already linked to an Umbral. Remove the link first if you want to link another one.',
+    CHK_UMBRAL_LINKED_OTHER: 'This person already has an Umbral linked. Remove that link first.',
     CHK_UMBRAL_RATE: 'You asked for many codes in a row. Wait a while and try again.',
     CHK_UMBRAL_OFF: 'Your account is not linked to any Umbral.',
 };
@@ -157,7 +159,7 @@ module.exports = function registerChecadorRoutes(app, deps) {
             contracted: true,
             canChecadas: sees(LEAF.checadas), canAnalisis: sees(LEAF.analisis), canTiempo: sees(LEAF.tiempo), canLugares: sees(LEAF.lugares), canTurnos: sees(LEAF.turnos), canReglas: sees(LEAF.reglas), canMine: sees(LEAF.mine),
             canFix: btn(T.checadas, 'colChkCorregirAuth'), canVoid: btn(T.checadas, 'colChkAnularAuth'), canWhere: btn(T.checadas, 'colChkDondeAuth'), canDecide: btn(T.tiempo, 'colChkDecidirAuth'),
-            canPlaceNew: btn(T.lugares, 'colChkLugarNuevoAuth'), canPlaceEdit: btn(T.lugares, 'colChkLugarEditarAuth'), canShiftSave: btn(T.turnos, 'colChkTurnoGuardarAuth'), canShiftRemove: btn(T.turnos, 'colChkTurnoQuitarAuth'),
+            canPlaceNew: btn(T.lugares, 'colChkLugarNuevoAuth'), canPlaceEdit: btn(T.lugares, 'colChkLugarEditarAuth'), canShiftSave: btn(T.turnos, 'colChkTurnoGuardarAuth'), canShiftRemove: btn(T.turnos, 'colChkTurnoQuitarAuth'), canShiftQr: btn(T.turnos, 'colChkTurnoQrAuth'),
             canRulesSave: btn(T.reglas, 'colChkReglasGuardarAuth'), canPunch: btn(T.mine, 'colChkChecarAuth'), canAsk: btn(T.mine, 'colChkPedirAuth'), canUmbral: btn(T.mine, 'colChkUmbralAuth'),
         };
     }
@@ -404,6 +406,37 @@ module.exports = function registerChecadorRoutes(app, deps) {
         const out = chk.removeShift(u.clientId, u.isTest, p.userId); const e = fromChk(out, en); if (e) return send(res, e);
         logChange(u, T.turnos, p.userId, p.name, 'delete', 'main.colChkShift', `${out.before.start}–${out.before.end}`, '');
         send(res, ok({ ok: true }));
+    });
+
+    // ---- «Dar QR de Umbral» (RH): el código de un solo uso (15 min) con el que la persona agrega este empleo en su Umbral. Permiso propio (no viene con «Guardar turno»).
+    //      El negocio solo sabe SI hay enlace y desde cuándo, nunca de quién es el Umbral. A una cuenta administradora solo le da código otro administrador.
+    function qrGate(req, res) {
+        const ab = gate(req, res, 'canTurnos'); if (!ab) return null;
+        const u = userOf(req); const en = enOf(req);
+        if (!ab.canShiftQr || !umbral) { send(res, err('CHK_FORBIDDEN', 403, en)); return null; }
+        const p = seeableOf(u).get(idOf(req.params.userId));
+        if (!p) { send(res, err('CHK_PERSON_UNKNOWN', 404, en)); return null; }
+        const target = umbral.employeeOf(p.userId);
+        if (!target || target.clientId !== u.clientId) { send(res, err('CHK_PERSON_UNKNOWN', 404, en)); return null; }
+        if (target.isClientAdmin && !u.isClientAdmin) { send(res, err('CHK_FORBIDDEN', 403, en)); return null; }
+        return { u, en, p };
+    }
+    const linkState = (userId) => { const l = umbral.linkOfUser(userId); return { linked: !!l, linkedAt: l ? l.linkedAt : null, ttlMinutes: Math.round(umbral.CODE_TTL_MS / 60000) }; };
+    app.get('/api/business/checador/turnos/:userId/umbral', requireAuth, (req, res) => {
+        const c = qrGate(req, res); if (c) send(res, ok(linkState(c.p.userId)));
+    });
+    app.post('/api/business/checador/turnos/:userId/umbral/code', requireAuth, writeLimiter, (req, res) => {
+        const c = qrGate(req, res); if (!c) return;
+        const out = umbral.createCode(c.p.userId, c.u.clientId);
+        if (out.error) return send(res, err(out.error === 'CODE_RATE' ? 'CHK_UMBRAL_RATE' : 'CHK_UMBRAL_LINKED_OTHER', out.error === 'CODE_RATE' ? 429 : 409, c.en));
+        logChange(c.u, T.turnos, c.p.userId, c.p.name, 'update', 'main.colChkUmbralLink', '', 'Código QR creado');
+        send(res, ok({ code: out.code, expiresAt: out.expiresAt, ...linkState(c.p.userId) }, 201));
+    });
+    app.post('/api/business/checador/turnos/:userId/umbral/unlink', requireAuth, writeLimiter, (req, res) => {
+        const c = qrGate(req, res); if (!c) return;
+        if (!umbral.unlinkByUser(c.p.userId)) return send(res, err('CHK_UMBRAL_OFF', 404, c.en));
+        logChange(c.u, T.turnos, c.p.userId, c.p.name, 'update', 'main.colChkUmbralLink', 'Enlazado', 'Enlace quitado');
+        send(res, ok(linkState(c.p.userId)));
     });
 
     // ---- Reglas ----
