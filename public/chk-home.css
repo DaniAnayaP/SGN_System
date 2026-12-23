@@ -274,6 +274,17 @@
 .chkh-dsec + .chkh-dsec { margin-top: .9rem; padding-top: .9rem; border-top: 2px solid var(--t-line, var(--mi-line, #e1e5ea)); }
 .chkh-dh { display: flex; justify-content: space-between; gap: .5rem; margin: 0 0 .5rem; font-size: .95rem; }
 .chkh-dh span:last-child:not(:first-child) { color: var(--mi-muted); }
+/* «Todo el mes»: cada día cerrado (fecha, horas y gráfica); se abre al tocar */
+.chkh-fbtn { width: 100%; min-height: 2.75rem; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-weight: 800; font-size: .95rem; color: inherit; text-align: left; align-items: center; cursor: pointer; }
+.chkh-fbtn:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; border-radius: .4rem; }
+.chkh-fday { display: inline-flex; align-items: center; gap: .45rem; }
+.chkh-fday i { font-style: normal; font-size: 1.35rem; line-height: 1; color: var(--mi-primary); transition: transform .15s; }
+.chkh-fbtn[aria-expanded="true"] .chkh-fday i { transform: rotate(90deg); }
+.chkh-fline { cursor: pointer; }
+.chkh-fold .chkh-blocks { margin-top: .7rem; }
+.chkh-dsec.chkh-fold + .chkh-dsec.chkh-fold { margin-top: .45rem; padding-top: .25rem; }
+.chkh-fhint { margin: -.2rem 0 .2rem; font-size: .85rem; }
+@media (prefers-reduced-motion: reduce) { .chkh-fday i { transition: none; } }
 
 /* «Mi código» (Mis empleos y grupos): el código que la persona enseña para que un negocio la agregue */
 .mi-card.chk-code { text-align: center; }
