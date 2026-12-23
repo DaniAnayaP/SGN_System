@@ -258,20 +258,38 @@ function readPushPrefs(body, current) {
 }
 
 // «Crear mi avatar» (Daniel, 2026-12-14): el avatar se guarda COMO la foto de la persona; aquí solo se recuerdan las opciones con las que se armó para poder volver a abrir el constructor.
-// Solo se aceptan números de una lista cerrada (cuántas opciones tiene cada rasgo); cualquier otra cosa se rechaza. El dibujo vive en public/mi-avatar.js y usa estos mismos tamaños.
-const AVATAR_OPTIONS = { skin: 5, hair: 6, hairColor: 6, clothes: 6, bg: 6, glasses: 2, beard: 2 };
-const AVATAR_CFG_MAX_BYTES = 300;
+// Solo se aceptan números de una lista cerrada (cuántas opciones tiene cada rasgo) y, para pelo, ropa y fondo, un color propio #RRGGBB; cualquier otra cosa se rechaza. El dibujo vive en public/mi-avatar.js y usa estos mismos tamaños.
+// AVATAR POTENCIADO, pieza 1 (Daniel, 2026-12-22): de 7 rasgos a unos 27. Las 7 de siempre siguen OBLIGATORIAS y sus números significan lo MISMO que antes (las listas solo crecieron al final), así que una receta vieja se sigue
+// aceptando y se dibuja igual; las nuevas son OPCIONALES (si faltan, el dibujo usa el aspecto «clásico»).
+const AVATAR_OPTIONS = { skin: 8, hair: 12, hairColor: 10, clothes: 10, bg: 10, glasses: 4, beard: 5 };
+const AVATAR_OPTIONAL = {
+    face: 4, eyes: 4, eyeColor: 7, brows: 3, browW: 11, nose: 3, noseS: 11, mouth: 4, mouthS: 11, eyeGap: 11, eyeS: 11, grays: 11,
+    freckles: 2, blush: 2, age: 3, earrings: 2, collar: 3, pattern: 2, hat: 3, hatColor: 6,
+};
+const AVATAR_COLOR_KEYS = ['hairOwn', 'clothesOwn', 'bgOwn'];
+const AVATAR_CFG_MAX_BYTES = 500;                       // la receta más grande posible (los 27 rasgos y los 3 colores propios) pesa 351
 // → texto JSON normalizado (llaves en orden fijo) o '' (nada) ; null = la configuración que llegó no vale
 function readAvatarCfg(raw) {
     if (raw === undefined || raw === null || raw === '') return '';
     if (typeof raw !== 'object' || Array.isArray(raw)) return null;
-    const keys = Object.keys(AVATAR_OPTIONS);
-    if (Object.keys(raw).length !== keys.length) return null;
+    const known = new Set([...Object.keys(AVATAR_OPTIONS), ...Object.keys(AVATAR_OPTIONAL), ...AVATAR_COLOR_KEYS]);
+    if (Object.keys(raw).some((key) => !known.has(key))) return null;
     const out = {};
-    for (const key of keys) {
+    for (const key of Object.keys(AVATAR_OPTIONS)) {
         const value = raw[key];
         if (!Number.isInteger(value) || value < 0 || value >= AVATAR_OPTIONS[key]) return null;
         out[key] = value;
+    }
+    for (const key of Object.keys(AVATAR_OPTIONAL)) {
+        if (raw[key] === undefined) continue;
+        const value = raw[key];
+        if (!Number.isInteger(value) || value < 0 || value >= AVATAR_OPTIONAL[key]) return null;
+        out[key] = value;
+    }
+    for (const key of AVATAR_COLOR_KEYS) {
+        if (raw[key] === undefined) continue;
+        if (typeof raw[key] !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(raw[key])) return null;
+        out[key] = raw[key].toLowerCase();
     }
     const text = JSON.stringify(out);
     return text.length <= AVATAR_CFG_MAX_BYTES ? text : null;
@@ -284,7 +302,7 @@ module.exports = {
     NOTICE_CATEGORIES, normNoticePrefs, readNoticePrefs,
     ACCENTS, DEFAULT_ACCENT, normAccent, THEMES, SIZES, SIZE_MIN, SIZE_MAX, SIZE_STEP, SIZE_DEFAULT, sizePct, GREETINGS, NAME_MAX, NICK_MAX, APP_NAME_MAX, DEFAULT_APP_NAME, appNameOf, PHOTO_MAX_BYTES, PHOTO_SIDE, PHOTO_SAVED_MAX, PHOTO_THUMB, MAX_LINKS, MAX_SESSIONS, SESSION_DAYS, PIN_MAX_FAILS, PIN_LOCK_MINUTES, DIRECTORY_MAX,
     CLASS_MAX, CLASS_NAME_MAX, CLASS_COLORS, RECURRENT_VISITS, RECURRENT_DAYS, readClassBody,
-    GIRO_LABELS, oneLine, chars, clip, readProfile, parseBusinessCode, parsePhoto, AVATAR_OPTIONS, AVATAR_CFG_MAX_BYTES, readAvatarCfg, avatarCfgOf,
+    GIRO_LABELS, oneLine, chars, clip, readProfile, parseBusinessCode, parsePhoto, AVATAR_OPTIONS, AVATAR_OPTIONAL, AVATAR_COLOR_KEYS, AVATAR_CFG_MAX_BYTES, readAvatarCfg, avatarCfgOf,
     TEMP_PIN_HOURS, RESETS_PER_PERSON_PER_DAY, generateTempPin, maskPhone, resetState,
     IDLE_DEFAULT, IDLE_MIN, IDLE_MAX, ASK_AGAIN_DEFAULT, ASK_AGAIN_MIN, ASK_AGAIN_MAX, IDLE_WARN_SECONDS, readLockSettings,
     TOUR_IDS, normTours,
