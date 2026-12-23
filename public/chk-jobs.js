@@ -1,8 +1,8 @@
 // «MIS TRABAJOS» (Daniel, 2026-12-23): varios clientes en un mismo día. Es una de las maneras de usar el Checador en Umbral (App 2, /mi). Este archivo NO hace nada al cargarse: solo define window.ChkJobs;
 // mi-chk.js lo arma (ChkJobs.make(H)) y le da los clics, los envíos y la barra de abajo. Sin él, el Checador sigue como siempre.
 //   · HOY: «¿Con quién llegaste?» → «Llegué» → (Pausa / Seguir) → «Terminé aquí» (cómo quedó + nota) y el reporte para el cliente con un enlace.
-//   · VISITAS: lo de la semana o del mes, día por día, con el sitio de cada visita (si se activó guardar el sitio).
-//   · ANÁLISIS: cuánto tiempo por cliente y por día.   · CLIENTES: sus clientes y cómo se presenta con ellos.
+//   · CLIENTES: sus clientes y cómo se presenta con ellos.
+//   · Las visitas de otros días y su análisis se ven en «Mis checadas» y «Análisis» (chk-home.js, los cuatro registros juntos). Desde «Mis checadas» se llega aquí con UNA visita abierta para mandarla o borrarla (focusVisit).
 //   Sin señal, las marcas se guardan en el celular (en orden) y se mandan solas. Todo lo que viene del servidor pasa por esc().
 (function () {
 'use strict';
@@ -18,8 +18,7 @@ const TEXTS = {
         jb_share_title: 'Reporte de visita', jb_share_open: 'Hola. Aquí puedes ver si sigo en tu domicilio y a qué hora llegué:', jb_share_done: 'Hola. Aquí está el reporte de mi visita (llegada, salida y cómo quedó):', jb_copied: 'Enlace copiado. Pégalo en tu mensaje.',
         jb_queue_1: 'Sin señal: 1 marca guardada en tu celular. Se manda sola.', jb_queue_n: 'Sin señal: {n} marcas guardadas en tu celular. Se mandan solas.', jb_loading: 'Cargando…', jb_retry: 'Reintentar', jb_nocon: 'Sin señal. Puedes marcar y se guarda en tu celular.',
         jb_site_h: 'Guardar el sitio de tus visitas', jb_site_off: 'Guardar el sitio de cada visita', jb_site_text: 'Si lo activas, tu celular dice dónde estás en dos momentos: cuando marcas que llegas y que terminas. Así ves cada visita en el mapa.', jb_site_never: 'Tu cliente NUNCA ve el sitio. No se te sigue entre una marca y otra. Solo tú lo ves.', jb_site_yes: 'Activar', jb_site_on: 'Se guarda el sitio de cada visita.', jb_site_stop: 'Dejar de guardar',
-        jb_nav_today: 'Hoy', jb_nav_visits: 'Visitas', jb_nav_stats: 'Análisis', jb_nav_clients: 'Clientes', jb_week: 'Semana', jb_month: 'Mes', jb_prev: 'Anterior', jb_next: 'Siguiente', jb_empty: 'Sin visitas en este periodo.',
-        jb_k_time: 'Tiempo con clientes', jb_k_visits: 'Visitas', jb_k_clients: 'Clientes', jb_k_done: 'Terminados', jb_k_pending: 'Por regresar', jb_by_client: 'Tiempo por cliente', jb_by_day: 'Tiempo por día', jb_avg: 'En promedio, {t} por visita.',
+        jb_nav_today: 'Hoy', jb_nav_clients: 'Clientes', jb_back: 'Volver a Mis checadas', jb_one_h: 'La visita de {d}', jb_deleted: 'Visita borrada.',
         jb_clients_h: 'Tus clientes', jb_clients_none: 'Tus clientes aparecen aquí al marcar la primera visita.', jb_last: 'última visita {d}', jb_go: 'Llegué', jb_remove: 'Quitar', jb_remove_ask: '¿Quitar a «{name}» de tu lista? Sus visitas se conservan.', jb_remove_yes: 'Sí, quitar',
         jb_me_h: 'Cómo te ve tu cliente', jb_me_p: 'Este nombre sale en el enlace.', jb_me_name: 'Tu nombre para el cliente', jb_me_ph: 'Por ejemplo, Juan · Electricista', jb_me_save: 'Guardar', jb_saved: 'Guardado.',
         jb_h: 'h', jb_min: 'min',
@@ -30,7 +29,7 @@ const TEXTS = {
         m_chk_w_stale: 'Guarda la hora en que te fuiste cuando se te olvidó marcarla.', m_chk_w_stale_e: 'Saliste ayer a las 6:00 p.m. y no lo marcaste.', m_chk_w_send: 'Comparte el enlace con el reporte de esa visita.', m_chk_w_send_e: 'El cliente te lo pide al día siguiente.',
         m_chk_w_link: 'Apaga o prende el enlace de esa visita. Apagado, ya nadie la ve.', m_chk_w_link_e: 'Mandaste el enlace al número equivocado: lo apagas.', m_chk_w_del: 'Borra esa visita (te pregunta antes).', m_chk_w_del_e: 'Marcaste «Llegué» por error.', m_chk_w_del_yes: 'Confirma y borra la visita.', m_chk_w_del_yes_e: 'Tocas «Sí, borrar».',
         m_chk_w_del_no: 'No borra nada.', m_chk_w_del_no_e: 'Te arrepentiste.', m_chk_w_site: 'Activa que se guarde el sitio al llegar y al terminar.', m_chk_w_site_e: 'Quieres ver en el mapa dónde fue cada visita.', m_chk_w_site_yes: 'Confirma que quieres guardar el sitio.', m_chk_w_site_yes_e: 'Tocas «Activar».', m_chk_w_site_off: 'Deja de guardar el sitio en las siguientes visitas.', m_chk_w_site_off_e: 'Ya no lo necesitas.',
-        m_chk_w_range: 'Cambia entre ver la semana o el mes.', m_chk_w_range_e: 'Quieres ver todo el mes.', m_chk_w_prev: 'Muestra el periodo anterior.', m_chk_w_prev_e: 'La semana pasada.', m_chk_w_next: 'Muestra el periodo siguiente.', m_chk_w_next_e: 'Regresas a esta semana.',
+        m_chk_w_back: 'Regresa a «Mis checadas» sin cambiar nada.', m_chk_w_back_e: 'Ya la viste: tocas «Volver a Mis checadas».',
         m_chk_w_go: 'Marca que llegaste con ese cliente.', m_chk_w_go_e: 'Desde tu lista de clientes.', m_chk_w_remove: 'Quita al cliente de tu lista (te pregunta antes). Sus visitas se conservan.', m_chk_w_remove_e: 'Ya no trabajas con él o ella.', m_chk_w_remove_yes: 'Confirma y quita al cliente.', m_chk_w_remove_yes_e: 'Tocas «Sí, quitar».', m_chk_w_remove_no: 'No quita a nadie.', m_chk_w_remove_no_e: 'Te arrepentiste.',
         m_chk_w_name: 'Guarda el nombre con el que te ve el cliente.', m_chk_w_name_e: '«Juan · Electricista».', m_chk_w_retry: 'Vuelve a intentar cargar.', m_chk_w_retry_e: 'Ya regresó la señal.',
     },
@@ -45,8 +44,7 @@ const TEXTS = {
         jb_share_title: 'Visit report', jb_share_open: 'Hi. Here you can see whether I am still at your place and when I arrived:', jb_share_done: 'Hi. Here is the report of my visit (arrival, leaving and how it ended):', jb_copied: 'Link copied. Paste it in your message.',
         jb_queue_1: 'No signal: 1 mark saved on your phone. It sends itself.', jb_queue_n: 'No signal: {n} marks saved on your phone. They send themselves.', jb_loading: 'Loading…', jb_retry: 'Try again', jb_nocon: 'No signal. You can still mark and it is saved on your phone.',
         jb_site_h: 'Save the place of your visits', jb_site_off: 'Save the place of each visit', jb_site_text: 'If you turn it on, your phone tells where you are at two moments: when you mark that you arrive and that you finish. So you see each visit on the map.', jb_site_never: 'Your client NEVER sees the place. You are not followed between one mark and the next. Only you see it.', jb_site_yes: 'Turn on', jb_site_on: 'The place of each visit is saved.', jb_site_stop: 'Stop saving',
-        jb_nav_today: 'Today', jb_nav_visits: 'Visits', jb_nav_stats: 'Analysis', jb_nav_clients: 'Clients', jb_week: 'Week', jb_month: 'Month', jb_prev: 'Previous', jb_next: 'Next', jb_empty: 'No visits in this period.',
-        jb_k_time: 'Time with clients', jb_k_visits: 'Visits', jb_k_clients: 'Clients', jb_k_done: 'Finished', jb_k_pending: 'To come back', jb_by_client: 'Time per client', jb_by_day: 'Time per day', jb_avg: 'On average, {t} per visit.',
+        jb_nav_today: 'Today', jb_nav_clients: 'Clients', jb_back: 'Back to My punches', jb_one_h: 'The visit of {d}', jb_deleted: 'Visit deleted.',
         jb_clients_h: 'Your clients', jb_clients_none: 'Your clients show up here when you mark your first visit.', jb_last: 'last visit {d}', jb_go: 'I arrived', jb_remove: 'Remove', jb_remove_ask: 'Remove “{name}” from your list? The visits are kept.', jb_remove_yes: 'Yes, remove',
         jb_me_h: 'How your client sees you', jb_me_p: 'This name shows on the link.', jb_me_name: 'Your name for the client', jb_me_ph: 'For example, John · Electrician', jb_me_save: 'Save', jb_saved: 'Saved.',
         jb_h: 'h', jb_min: 'min',
@@ -57,29 +55,28 @@ const TEXTS = {
         m_chk_w_stale: 'Saves the time you left when you forgot to mark it.', m_chk_w_stale_e: 'You left yesterday at 6:00 p.m. and did not mark it.', m_chk_w_send: 'Shares the link with the report of that visit.', m_chk_w_send_e: 'The client asks for it the next day.',
         m_chk_w_link: 'Turns the link of that visit off or on. Off, nobody sees it.', m_chk_w_link_e: 'You sent it to the wrong number: turn it off.', m_chk_w_del: 'Deletes that visit (asks first).', m_chk_w_del_e: 'You tapped “I arrived” by mistake.', m_chk_w_del_yes: 'Confirms and deletes the visit.', m_chk_w_del_yes_e: 'You tap “Yes, delete”.',
         m_chk_w_del_no: 'Deletes nothing.', m_chk_w_del_no_e: 'You changed your mind.', m_chk_w_site: 'Turns on saving the place when you arrive and when you finish.', m_chk_w_site_e: 'You want to see on the map where each visit was.', m_chk_w_site_yes: 'Confirms you want the place saved.', m_chk_w_site_yes_e: 'You tap “Turn on”.', m_chk_w_site_off: 'Stops saving the place on the next visits.', m_chk_w_site_off_e: 'You no longer need it.',
-        m_chk_w_range: 'Switches between week and month.', m_chk_w_range_e: 'You want the whole month.', m_chk_w_prev: 'Shows the previous period.', m_chk_w_prev_e: 'Last week.', m_chk_w_next: 'Shows the next period.', m_chk_w_next_e: 'Back to this week.',
+        m_chk_w_back: 'Goes back to “My punches” without changing anything.', m_chk_w_back_e: 'You saw it: tap “Back to My punches”.',
         m_chk_w_go: 'Marks that you arrived with that client.', m_chk_w_go_e: 'From your client list.', m_chk_w_remove: 'Removes the client from your list (asks first). The visits are kept.', m_chk_w_remove_e: 'You no longer work with them.', m_chk_w_remove_yes: 'Confirms and removes the client.', m_chk_w_remove_yes_e: 'You tap “Yes, remove”.', m_chk_w_remove_no: 'Removes nobody.', m_chk_w_remove_no_e: 'You changed your mind.',
         m_chk_w_name: 'Saves the name your client sees.', m_chk_w_name_e: '“John · Electrician”.', m_chk_w_retry: 'Tries to load again.', m_chk_w_retry_e: 'The signal is back.',
     },
 };
 const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const IC = {
-    today: svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.5l3 1.8M9 3h6"/>'), visits: svg('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
-    stats: svg('<path d="M5 20V10M12 20V4M19 20v-7"/>'), clients: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>'),
+    today: svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.5l3 1.8M9 3h6"/>'), clients: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>'),
     pin: svg('<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/>'), send: svg('<path d="M21 3 10.5 13.5M21 3l-6.8 18-3.7-7.5L3 9.8 21 3z"/>'),
 };
 const tzNow = () => -new Date().getTimezoneOffset();
 const pad = (n) => String(n).padStart(2, '0');
 const isoDay = (d) => d.toISOString().slice(0, 10);
-const addDays = (date, n) => { const d = new Date(`${date}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return isoDay(d); };
 const localToday = () => isoDay(new Date(Date.now() + tzNow() * 60000));
 const clockNow = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const rand = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 
-function make(H) {
+// opts.backToLog: regresar a «Mis checadas» al terminar con la visita que se abrió desde ahí
+function make(H, opts = {}) {
     const { S, T, esc } = H;
     H.addTexts('es', TEXTS.es); H.addTexts('en', TEXTS.en);
-    const X = { tab: 'today', data: null, loading: false, offline: false, flushing: false, pick: 0, adding: false, name: '', contact: '', ask: '', range: 'week', offset: 0, hist: null, histKey: '', meName: null, msg: '', timer: 0 };
+    const X = { tab: 'today', data: null, loading: false, offline: false, flushing: false, pick: 0, adding: false, name: '', contact: '', ask: '', focus: null, meName: null, msg: '', timer: 0 };
     const phoneKey = () => String((H.person() && H.person().phone) || '').replace(/\D/g, '');
     const qKey = () => `chk.${phoneKey()}.jobs.q`;
     const sKey = () => `chk.${phoneKey()}.jobs.s`;
@@ -90,8 +87,6 @@ function make(H) {
     const paint = () => { if (inView() && !S.modal) H.render(); };
     const hm = (m) => { const h = Math.floor(m / 60); const r = m % 60; return h ? `${h} ${T('jb_h')}${r ? ` ${r} ${T('jb_min')}` : ''}` : `${r} ${T('jb_min')}`; };
     const shortDate = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString(H.locale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-    const dayNum = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString(H.locale(), { day: 'numeric', timeZone: 'UTC' });
-    const dayLetter = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString(H.locale(), { weekday: 'narrow', timeZone: 'UTC' });
     const vCount = (n) => (n === 1 ? T('jb_v_1') : T('jb_v_n', { n }));
     const errText = (e) => (e && e.message && e.code !== 'ERROR' ? e.message : H.errText(e));
     const liveMin = (v) => {
@@ -112,7 +107,7 @@ function make(H) {
             try { setData(await H.api('GET', `/chkw/state?tz=${tzNow()}&lang=${H.lang()}`)); }
             catch (e) { if (e && e.code === 'OFFLINE') X.offline = true; else if (e && (e.code === 'UNAUTHENTICATED' || e.code === 'SESSION_LOCKED')) H.fail(e, true); else X.msg = errText(e); }
         }
-        X.loading = false; X.loaded = true; X.hist = null; paint();
+        X.loading = false; X.loaded = true; paint();
     }
     async function flush() {
         if (X.flushing) return; X.flushing = true;
@@ -128,7 +123,7 @@ function make(H) {
             }
         }
         X.flushing = false;
-        if (!q.length && last && last.state) { setData(last.state); X.hist = null; }
+        if (!q.length && last && last.state) setData(last.state);
         if (!q.length && dropped) { try { setData(await H.api('GET', `/chkw/state?tz=${tzNow()}&lang=${H.lang()}`)); } catch { /* se verá al volver a entrar */ } }
         paint();
     }
@@ -176,26 +171,10 @@ function make(H) {
         if (navigator.share) { try { await navigator.share({ title: T('jb_share_title'), text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
         try { await navigator.clipboard.writeText(`${text} ${url}`); H.toast(T('jb_copied')); } catch { H.toast(url); }
     }
-    const findVisit = (id) => [...(X.data && X.data.visits ? X.data.visits : []), ...(X.hist ? X.hist.visits : [])].find((v) => String(v.id) === String(id));
-
-    // ------------------------------------------------------------ periodo (Visitas y Análisis)
-    function period() {
-        const today = localToday();
-        if (X.range === 'month') {
-            const d = new Date(`${today.slice(0, 7)}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + X.offset);
-            const from = isoDay(d); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0);
-            return { from, to: isoDay(d), label: new Date(`${from}T00:00:00Z`).toLocaleDateString(H.locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }) };
-        }
-        const dow = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; const from = addDays(today, -dow + 7 * X.offset); const to = addDays(from, 6);
-        return { from, to, label: `${shortDate(from)} – ${shortDate(to)}` };
-    }
-    async function loadHist() {
-        const p = period(); const key = `${p.from}|${p.to}`;
-        if (X.histLoading === key) return; X.histLoading = key;
-        try { X.hist = await H.api('GET', `/chkw/visits?from=${p.from}&to=${p.to}&lang=${H.lang()}`); X.histKey = key; X.histErr = ''; }
-        catch (e) { X.histErr = e && e.code === 'OFFLINE' ? T('jb_nocon') : errText(e); X.hist = null; X.histKey = key; }
-        X.histLoading = ''; paint();
-    }
+    const findVisit = (id) => [...(X.focus ? [X.focus] : []), ...(X.data && X.data.visits ? X.data.visits : [])].find((v) => String(v.id) === String(id));
+    // «Mis checadas» abre aquí UNA visita (para mandarla o borrarla); sin nada, se cierra
+    function focusVisit(v) { X.focus = v || null; X.ask = ''; if (v) X.tab = 'today'; }
+    const oneHtml = () => `<button type="button" class="chk-link chkw-back" data-act="chk-w-back">‹ ${esc(T('jb_back'))}</button><section class="chkw-sec"><h3>${esc(T('jb_one_h', { d: shortDate(X.focus.date) }))}</h3><ul class="chkw-list">${visitCard(X.focus)}</ul></section>`;
 
     // ------------------------------------------------------------ pantallas
     const note = () => { const q = queue().length; return q ? `<p class="chkw-queue" role="status">${esc(q === 1 ? T('jb_queue_1') : T('jb_queue_n', { n: q }))}</p>` : X.offline ? `<p class="chkw-queue" role="status">${esc(T('jb_nocon'))}</p>` : ''; };
@@ -237,35 +216,6 @@ function make(H) {
             : `<button type="button" class="chk-link chkw-site" data-act="chk-w-site">${IC.pin}<span>${esc(T('jb_site_off'))}</span></button>`;
         return `${note()}${top}${today}${site}`;
     }
-    function rangeBar(p) {
-        return `<div class="chkw-range"><div class="chkw-seg" role="group">${['week', 'month'].map((r) => `<button type="button" class="mi-btn small ${X.range === r ? '' : 'ghost'}" data-act="chk-w-range" data-range="${r}" aria-pressed="${X.range === r}">${esc(T(`jb_${r}`))}</button>`).join('')}</div>
-            <div class="chkt-pnav"><button type="button" class="mi-btn ghost small" data-act="chk-w-prev" aria-label="${esc(T('jb_prev'))}">‹</button><b>${esc(p.label)}</b><button type="button" class="mi-btn ghost small" data-act="chk-w-next" aria-label="${esc(T('jb_next'))}"${X.offset >= 0 ? ' disabled' : ''}>›</button></div></div>`;
-    }
-    function periodHtml(kind) {
-        const p = period(); const h = X.hist && X.histKey === `${p.from}|${p.to}` ? X.hist : null;
-        const failed = !h && X.histKey === `${p.from}|${p.to}` && X.histErr;
-        const body = failed ? `<p class="chk-muted">${esc(X.histErr)}</p><button type="button" class="mi-btn" data-act="chk-w-retry">${esc(T('jb_retry'))}</button>`
-            : !h ? `<p class="chk-muted" role="status">${esc(T('jb_loading'))}</p>` : !h.visits.length ? `<p class="chk-muted">${esc(T('jb_empty'))}</p>` : kind === 'visits' ? visitsHtml(h) : statsHtml(h, p);
-        return `${note()}${rangeBar(p)}${body}`;
-    }
-    function visitsHtml(h) {
-        const days = [...new Set(h.visits.map((v) => v.date))];
-        return days.map((date) => { const list = h.visits.filter((v) => v.date === date); return `<section class="chkw-sec"><h3>${esc(shortDate(date))} <span class="chk-muted">· ${esc(T('jb_today_sum', { v: vCount(list.length), t: hm(list.reduce((a, v) => a + (v.open ? liveMin(v) : v.minutes), 0)) }))}</span></h3><ul class="chkw-list">${list.map(visitCard).join('')}</ul></section>`; }).join('');
-    }
-    function statsHtml(h, p) {
-        const t = h.total; const max = Math.max(1, ...h.byClient.map((c) => c.minutes));
-        const tiles = [['jb_k_visits', t.visits], ['jb_k_clients', t.clients], ['jb_k_done', t.done], ['jb_k_pending', t.pending]].map(([k, n]) => `<div class="chkw-tile"><b>${n}</b><span>${esc(T(k))}</span></div>`).join('');
-        const bars = h.byClient.slice(0, 8).map((c) => `<li><div class="chkw-bar-top"><span>${esc(c.client)}</span><b>${esc(hm(c.minutes))}</b></div><div class="chkw-bar" aria-hidden="true"><i style="width:${Math.max(2, Math.round((c.minutes / max) * 100))}%"></i></div></li>`).join('');
-        const span = Math.round((Date.parse(`${p.to}T00:00:00Z`) - Date.parse(`${p.from}T00:00:00Z`)) / 86400000) + 1;
-        const byDay = new Map(h.byDay.map((d) => [d.date, d.minutes])); const dMax = Math.max(1, ...h.byDay.map((d) => d.minutes));
-        const cols = Array.from({ length: span }, (_, i) => addDays(p.from, i)).map((date, i) => {
-            const m = byDay.get(date) || 0; const tag = span > 7 ? (i % 5 === 0 ? dayNum(date) : '') : dayLetter(date);
-            return `<div class="chkw-col" title="${esc(`${shortDate(date)}: ${hm(m)}`)}"><span class="chkw-col-v">${span <= 7 && m ? esc(`${Math.round(m / 6) / 10}`) : ''}</span><div class="chkw-col-t"><i style="height:${m ? Math.max(4, Math.round((m / dMax) * 100)) : 0}%"></i></div><span class="chkw-col-l">${esc(tag)}</span></div>`;
-        }).join('');
-        return `<section class="mi-card chkw-kpi"><span class="chkw-eyebrow">${esc(T('jb_k_time'))}</span><div class="chkw-big">${esc(hm(t.minutes))}</div><p class="chk-muted">${esc(T('jb_avg', { t: hm(t.visits ? Math.round(t.minutes / t.visits) : 0) }))}</p><div class="chkw-tiles">${tiles}</div></section>
-            <section class="mi-card"><h2>${esc(T('jb_by_client'))}</h2><ul class="chkw-bars">${bars}</ul></section>
-            <section class="mi-card"><h2>${esc(T('jb_by_day'))} <span class="chk-muted chk-small">(${esc(T('jb_h'))})</span></h2><div class="chkw-cols${span > 7 ? ' many' : ''}" role="img" aria-label="${esc(h.byDay.map((d) => `${shortDate(d.date)}: ${hm(d.minutes)}`).join(', '))}">${cols}</div></section>`;
-    }
     function clientsHtml() {
         const d = X.data; if (!d) return `<p class="chk-muted" role="status">${esc(T('jb_loading'))}</p>`;
         const list = (d.clients || []).map((c) => (X.ask === `rm:${c.id}`
@@ -276,21 +226,20 @@ function make(H) {
             <section class="mi-card"><h2>${esc(T('jb_me_h'))}</h2><p class="chk-muted">${esc(T('jb_me_p'))}</p><form id="mi-chk-w-me" class="chk-form"><label>${esc(T('jb_me_name'))}<input type="text" id="mi-chk-w-mename" maxlength="40" autocomplete="off" placeholder="${esc(d.shownName || T('jb_me_ph'))}" value="${esc(meName)}"></label><button type="submit" class="mi-btn" data-act="chk-w-name">${esc(T('jb_me_save'))}</button></form></section>`;
     }
     function view() {
-        const body = X.tab === 'visits' ? periodHtml('visits') : X.tab === 'stats' ? periodHtml('stats') : X.tab === 'clients' ? clientsHtml() : todayHtml();
+        const body = X.tab === 'clients' ? clientsHtml() : X.focus ? `${note()}${oneHtml()}` : todayHtml();
         return `<div class="chk chkw">${body}</div>`;
     }
     function afterRender() {
         if (!X.loaded && !X.loading) load();
-        if ((X.tab === 'visits' || X.tab === 'stats')) { const p = period(); if (X.histKey !== `${p.from}|${p.to}` || (!X.hist && !X.histErr)) loadHist(); }
         clearInterval(X.timer);
         X.timer = setInterval(() => {
             const el = document.getElementById('chkw-timer'); if (!el || !X.data || !X.data.open) { clearInterval(X.timer); return; }
             el.textContent = hm(liveMin(X.data.open));
         }, 15000);
     }
-    const tabs = () => [['today', 'jb_nav_today', IC.today], ['visits', 'jb_nav_visits', IC.visits], ['stats', 'jb_nav_stats', IC.stats], ['clients', 'jb_nav_clients', IC.clients]];
+    const tabs = () => [['today', 'jb_nav_today', IC.today], ['clients', 'jb_nav_clients', IC.clients]];
     const curTab = () => X.tab;
-    async function tabClick(tab) { X.tab = tab; X.ask = ''; if (tab === 'visits' || tab === 'stats') { X.hist = null; X.histKey = ''; X.histErr = ''; } H.render(); }
+    async function tabClick(tab) { X.tab = tab; X.ask = ''; X.focus = null; H.render(); }
 
     // ------------------------------------------------------------ modales
     function modal(m) {
@@ -339,7 +288,14 @@ function make(H) {
     async function call(method, path, body) {
         try { const out = await H.api(method, `/chkw${path}`, body ? { ...body, lang: H.lang() } : undefined); return out; } catch (e) { if (!H.fail(e, true)) H.toast(errText(e)); return null; }
     }
-    async function refresh() { X.loaded = false; X.hist = null; X.histKey = ''; X.histErr = ''; await load(); }
+    async function refresh() { X.loaded = false; await load(); }
+    // la visita abierta se vuelve a pedir después de cambiar su enlace
+    async function refocus() {
+        const v = X.focus; if (!v) return;
+        const out = await call('GET', `/visits?from=${v.date}&to=${v.date}`);
+        const now = out && (out.visits || []).find((x) => x.id === v.id);
+        if (now && X.focus) { X.focus = now; paint(); }
+    }
 
     async function click(act, el) {
         const id = Number(el && el.dataset ? el.dataset.id : 0);
@@ -360,16 +316,21 @@ function make(H) {
         }
         if (act === 'chk-w-tell') { if (X.data.open.token) share(X.data.open.token, false); return; }
         if (act === 'chk-w-send') { const v = findVisit(id); if (v && v.token) share(v.token, true); return; }
-        if (act === 'chk-w-link') { const on = el.dataset.on === '1'; if (await call('POST', `/visits/${id}/share`, { on })) await refresh(); return; }
+        if (act === 'chk-w-back') { X.focus = null; X.ask = ''; if (opts.backToLog) opts.backToLog(''); else H.render(); return; }
+        if (act === 'chk-w-link') { const on = el.dataset.on === '1'; if (await call('POST', `/visits/${id}/share`, { on })) { await refocus(); await refresh(); } return; }
         if (act === 'chk-w-del') { X.ask = `del:${id}`; H.render(); return; }
         if (act === 'chk-w-del-no' || act === 'chk-w-remove-no') { X.ask = ''; H.render(); return; }
-        if (act === 'chk-w-del-yes') { X.ask = ''; if (await call('DELETE', `/visits/${id}`)) await refresh(); return; }
+        if (act === 'chk-w-del-yes') {
+            X.ask = ''; const one = !!X.focus && X.focus.id === id;
+            if (!(await call('DELETE', `/visits/${id}`))) { H.render(); return; }
+            if (one) X.focus = null;
+            await refresh();
+            if (one && opts.backToLog) opts.backToLog(T('jb_deleted'));
+            return;
+        }
         if (act === 'chk-w-remove') { X.ask = `rm:${id}`; H.render(); return; }
         if (act === 'chk-w-remove-yes') { X.ask = ''; if (await call('DELETE', `/clients/${id}`)) await refresh(); return; }
         if (act === 'chk-w-go') { if (X.data && !X.data.open) await arrive(id, '', ''); return; }
-        if (act === 'chk-w-range') { X.range = el.dataset.range; X.offset = 0; X.hist = null; X.histKey = ''; X.histErr = ''; H.render(); return; }
-        if (act === 'chk-w-prev') { X.offset -= 1; X.hist = null; X.histKey = ''; X.histErr = ''; H.render(); return; }
-        if (act === 'chk-w-next') { if (X.offset < 0) { X.offset += 1; X.hist = null; X.histKey = ''; X.histErr = ''; H.render(); } return; }
         if (act === 'chk-w-retry') { await refresh(); return; }
         if (act === 'chk-w-site') { S.modal = { type: 'chk-w-site' }; H.render(); return; }
         if (act === 'chk-w-site-yes' || act === 'chk-w-site-off') {
@@ -378,12 +339,12 @@ function make(H) {
             H.render();
         }
     }
-    function reset() { clearInterval(X.timer); X.tab = 'today'; X.data = null; X.loaded = false; X.hist = null; X.histKey = ''; X.ask = ''; X.pick = 0; X.adding = false; X.name = ''; X.contact = ''; X.offset = 0; }
+    function reset() { clearInterval(X.timer); X.tab = 'today'; X.data = null; X.loaded = false; X.ask = ''; X.focus = null; X.pick = 0; X.adding = false; X.name = ''; X.contact = ''; }
     // Lo corto para el selector de arriba: «1 en curso», «3 hoy»
     const summary = () => { const d = X.data || readJson(sKey(), null); return d ? { open: !!d.open, today: (d.visits || []).filter((v) => v.date === localToday()).length } : null; };
     const prime = async () => { if (!X.loaded && !X.loading) await load(); };
     window.addEventListener('online', () => { if (H.person() && queue().length) flush(); });
-    return { view, tabs, curTab, tabClick, afterRender, click, submit, modal, focus, input, reset, summary, prime };
+    return { view, tabs, curTab, tabClick, focusVisit, afterRender, click, submit, modal, focus, input, reset, summary, prime };
 }
 if (typeof window !== 'undefined') window.ChkJobs = { make, TEXTS };
 })();

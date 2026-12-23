@@ -6,7 +6,7 @@
 //   · el anillo de la jornada («llevas 5 h 12 min de 8 h», «te faltan 2 h 48 min · saldrías a las 5:32 p. m.») SOLO si la persona puso su jornada;
 //   · UN botón principal que dice justo lo que toca (Entrada → Salida → Regresé) y, trabajando, dos chicos: «Descanso» y «Comida» (2026-12-23);
 //   · al tocar «Salida» faltando horas del día, pide escribir por qué (en un grupo queda «Por autorizar»); nunca bloquea la checada;
-//   · la línea de tiempo de hoy y dos tarjetas («Esta semana» y «Tiempo extra») con los cálculos que ya hace el servidor (los mismos de «Análisis»);
+//   · la línea de tiempo de hoy. Lo de la semana y el tiempo extra se ve en «Análisis»: aquí solo se captura (Daniel, 2026-12-23);
 //   · lo de la ubicación y «no es una nómina» plegado en «Cómo cuidamos tu ubicación» (el texto no cambia, solo está a un toque);
 //   · la confirmación al checar (hora, dónde, «Deshacer» 30 s). Sin confeti, sin puntos, sin medallas: solo claridad.
 // Todo lo que viene del servidor pasa por esc(). Al servidor solo se le suma `meal` (comida) y `note` (la observación de una salida antes de tiempo).
@@ -30,9 +30,9 @@ const TEXTS = {
         tdEarlyTl: 'Faltaron {t}',
         tdDoneLine: 'Hoy trabajaste {t}.', tdDoneExtra: 'Hoy: {t} de tiempo extra.', tdAnother: 'Empezar otro turno',
         tdSetup: 'Termina de configurar · 1 paso', tdSetupBtn: 'Pon tu jornada',
-        tdTeamDay: 'Hoy en el grupo: entrada {h} · jornada de {t}', tdTeamIdle: 'Hoy es {d}.', tdTeamIdleWorked: 'Hoy llevas {t}.', tdWeekNoJorTeam: 'El grupo todavía no pone horario', tdLate: '{t} tarde',
+        tdTeamDay: 'Hoy en el grupo: entrada {h} · jornada de {t}', tdTeamIdle: 'Hoy es {d}.', tdTeamIdleWorked: 'Hoy llevas {t}.', tdLate: '{t} tarde',
         tdTlAria: 'Tu día', tdTlIn: 'Entrada', tdYesterday: 'ayer', tdSinceY: 'desde ayer, {t}', tdStDonePrev: 'Turno terminado', tdRingShift: 'en este turno', tdRingOfShift: 'de {t} del turno', tdDoneLineShift: 'En este turno trabajaste {t}.', tdShiftWorked: 'En este turno', tdTlBreak: 'Descanso', tdTlBack: 'Regreso', tdTlOut: 'Salida', tdTlNow: 'Ahora · {h}', tdTlNowSub: 'llevas {t}', tdTlExit: 'Salida (calculada)', tdTlBreakOn: 'Descanso · llevas {t}', tdTlFrom: 'Desde {h}',
-        tdWeek: 'Esta semana', tdWeekOf: 'de {t}', tdWeekNoJor: 'Pon tu jornada para ver tu meta', tdExtra: 'Tiempo extra', tdExtraSub: 'esta semana', tdExtraNone: 'Sin tiempo extra', tdWeekAria: 'Llevas {w} de {t} esta semana', tdWeekGo: 'Ver el análisis de mi semana',
+        tdExtra: 'Tiempo extra',
         tdFoldOn: 'Ubicación permitida', tdFoldOff: 'Ubicación no permitida', tdFoldHow: 'Cómo cuidamos tu ubicación',
         tdDoneIn: 'Entrada registrada', tdDoneOut: 'Salida registrada', tdDoneBreak: 'Descanso registrado', tdDoneBack: 'Regreso registrado',
         tdGreetIn: 'Que tengas un buen turno.', tdGreetOut: 'Buen trabajo. Descansa.', tdTodayWorked: 'Hoy trabajaste',
@@ -54,9 +54,9 @@ const TEXTS = {
         tdEarlyTl: '{t} short',
         tdDoneLine: 'Today you worked {t}.', tdDoneExtra: 'Today: {t} of overtime.', tdAnother: 'Start another shift',
         tdSetup: 'Finish setting up · 1 step', tdSetupBtn: 'Set your schedule',
-        tdTeamDay: 'Today in the group: starts {h} · {t} day', tdTeamIdle: 'Today is {d}.', tdTeamIdleWorked: 'Today you have {t}.', tdWeekNoJorTeam: 'The group has not set a schedule yet', tdLate: '{t} late',
+        tdTeamDay: 'Today in the group: starts {h} · {t} day', tdTeamIdle: 'Today is {d}.', tdTeamIdleWorked: 'Today you have {t}.', tdLate: '{t} late',
         tdTlAria: 'Your day', tdTlIn: 'Clock in', tdYesterday: 'yesterday', tdSinceY: 'since yesterday, {t}', tdStDonePrev: 'Shift finished', tdRingShift: 'in this shift', tdRingOfShift: 'of {t} this shift', tdDoneLineShift: 'You worked {t} in this shift.', tdShiftWorked: 'In this shift', tdTlBreak: 'Break', tdTlBack: 'Back', tdTlOut: 'Clock out', tdTlNow: 'Now · {h}', tdTlNowSub: '{t} so far', tdTlExit: 'Clock out (estimated)', tdTlBreakOn: 'Break · {t} so far', tdTlFrom: 'Since {h}',
-        tdWeek: 'This week', tdWeekOf: 'of {t}', tdWeekNoJor: 'Set your schedule to see your goal', tdExtra: 'Overtime', tdExtraSub: 'this week', tdExtraNone: 'No overtime', tdWeekAria: 'You have {w} of {t} this week', tdWeekGo: 'See my week analysis',
+        tdExtra: 'Overtime',
         tdFoldOn: 'Location allowed', tdFoldOff: 'Location not allowed', tdFoldHow: 'How we protect your location',
         tdDoneIn: 'Clock-in saved', tdDoneOut: 'Clock-out saved', tdDoneBreak: 'Break saved', tdDoneBack: 'Back from break saved',
         tdGreetIn: 'Have a good shift.', tdGreetOut: 'Good work. Rest well.', tdTodayWorked: 'Today you worked',
@@ -100,7 +100,7 @@ function timelineOf(punches, m) {
     if (m.phase === 'working') { items.push({ k: 'now', at: m.now, worked: m.workedMin }); if (m.exitAt) items.push({ k: 'exit', at: m.exitAt }); }
     return items;
 }
-// st = lo que contesta /state; o = { now, stAt (cuándo se vio ese st), week }
+// st = lo que contesta /state; o = { now, stAt (cuándo se vio ese st) }
 function model(st, o) {
     const now = o.now; const stAt = o.stAt || now;
     const punches = todayPunches(st);
@@ -135,13 +135,6 @@ function shortNow(st, now) {
     const left = st.shiftLeftMin - ran;
     return left > (Number(st.earlyTolMin) || 0) ? left : 0;
 }
-// «Esta semana» al momento de ahora: lo que trajo el servidor + lo que ha corrido desde entonces si el turno sigue trabajando
-function weekView(week, st, now) {
-    if (!week) return null;
-    const live = st && st.open && !st.onBreak ? Math.max(0, Math.floor((now - week.at) / MIN)) : 0;
-    const worked = week.workedMin + live;
-    return { workedMin: worked, targetMin: week.targetMin, defined: week.defined, extraDayMin: week.extraDayMin, pct: week.defined && week.targetMin > 0 ? Math.min(1, worked / week.targetMin) : 0 };
-}
 const RING_C = 2 * Math.PI * 50;
 const ringOffset = (pct) => Math.round(RING_C * (1 - Math.max(0, Math.min(1, pct))) * 10) / 10;
 const hour12 = (min) => (Math.floor(min / 60) % 12) || 12;
@@ -166,28 +159,11 @@ const IC = {
 function make(opts = {}) {
     const scope = opts.scope || 'x';
     const TEAM = !!opts.team; const gname = () => (opts.gname ? opts.gname() : ''); // quien checa en un grupo: manda el horario del grupo
-    const X = { stRef: null, stAt: 0, week: null, weekLoading: false, weekStale: false, fold: false, dismissed: null, timer: 0, miss: 0 };
+    const X = { stRef: null, stAt: 0, fold: false, dismissed: null, timer: 0, miss: 0 };
     const noLoc = () => { try { return localStorage.getItem(`chk.noloc.${scope}`) === '1'; } catch { return false; } };
     const clock12 = (c, ms) => new Date(ms).toLocaleTimeString(c.loc(), { hour: 'numeric', minute: '2-digit' });
     const sinceText = (c, min) => c.T(hour12(min) === 1 ? 'tdSince1' : 'tdSince', { t: c.clock(min) });
     const fromText = (c, h) => c.T('tdTlFrom', { h });
-
-    // ---- lo de la semana (el mismo cálculo que «Análisis»): se pide una vez por cada checada y se queda lo anterior mientras llega ----
-    function ensureWeek(c) {
-        if (X.weekLoading || !X.weekStale) return;
-        X.weekStale = false; X.weekLoading = true;
-        const P = root && root.ChkPersonal; const today = c.localDate(); const from = P && P.MONDAY ? P.MONDAY(today) : today;
-        c.call('GET', `/days?tz=${c.tzNow()}&from=${from}&to=${today}&lang=${c.L()}`).then((r) => {
-            X.weekLoading = false;
-            if (r && r.status === 200 && r.json && r.json.total && r.json.jornada) {
-                const j = r.json.jornada;
-                X.week = { at: Date.now(), workedMin: Number(r.json.total.workedMin) || 0, targetMin: Number(j.weekMin) || 0, extraDayMin: Number(r.json.total.extraDayMin) || 0, defined: !!j.defined };
-                redrawIfHere(c);
-            }
-            if (X.weekStale) ensureWeek(c);
-        }).catch(() => { X.weekLoading = false; });
-    }
-    const redrawIfHere = (c) => { const r = c.root(); if (r && r.isConnected && c.S.tab === 'punch') c.draw(); };
 
     // ---- piezas ----
     function pillHtml(c, m) {
@@ -265,20 +241,6 @@ function make(opts = {}) {
         }).join('');
         return `<ol class="ctd-tl" data-ctd-blk="tl" aria-label="${esc(c.T('tdTlAria'))}">${li}</ol>`;
     }
-    function tilesHtml(c, m, st) {
-        const esc = c.esc; const w = weekView(X.week, st, m.now);
-        if (!w) return '';
-        const def = w.defined && w.targetMin > 0;
-        const bar = def ? `<span class="ctd-mbar" role="img" aria-label="${esc(c.T('tdWeekAria', { w: c.minText(w.workedMin), t: c.minText(w.targetMin) }))}"><i style="width:${Math.round(w.pct * 100)}%"></i></span>` : '';
-        const sub1 = def ? c.T('tdWeekOf', { t: c.minText(w.targetMin) }) : c.T(TEAM ? 'tdWeekNoJorTeam' : 'tdWeekNoJor');
-        const extra = c.minText(w.extraDayMin);
-        const sub2 = w.extraDayMin > 0 ? c.T('tdExtraSub') : c.T('tdExtraNone');
-        // tocar «Esta semana» abre «Análisis» (pantalla 5 de la maqueta)
-        const weekTile = `<button type="button" class="ctd-tile ctd-tile-btn" data-a="p:gostats" data-act="chk-p-gostats" aria-label="${esc(c.T('tdWeekGo'))}"><span>${esc(c.T('tdWeek'))}</span><b>${esc(c.minText(w.workedMin))}</b><small>${esc(sub1)}</small>${bar}</button>`;
-        // sin jornada no hay «tiempo extra» que contar: solo la tarjeta de la semana (y «Pon tu jornada» ya está arriba)
-        if (!w.defined) return `<div class="ctd-tiles ctd-tiles-1" data-ctd-blk="tiles">${weekTile}</div>`;
-        return `<div class="ctd-tiles" data-ctd-blk="tiles">${weekTile}<div class="ctd-tile"><span>${esc(c.T('tdExtra'))}</span><b>${esc(extra)}</b><small>${esc(sub2)}</small></div></div>`;
-    }
     function foldHtml(c, st) {
         const esc = c.esc; const on = !!st.consent && !noLoc(); const open = X.fold;
         const live = st.open && on ? `<p class="chk-live">${c.ICONS.pin}<span>${esc(c.T('locOn'))}</span></p>` : '';
@@ -319,7 +281,7 @@ function make(opts = {}) {
         X.timer = setInterval(() => tick(c), 30000);
     }
     function stopTick() { if (X.timer) { clearInterval(X.timer); X.timer = 0; } X.miss = 0; }
-    // Cada medio minuto, con el turno abierto: se repinta SOLO lo que cambia con el tiempo (el estado, la línea de tiempo y las tarjetas); los botones ni se tocan
+    // Cada medio minuto, con el turno abierto: se repinta SOLO lo que cambia con el tiempo (el estado y la línea de tiempo); los botones ni se tocan
     function tick(c) {
         const r = c.root();
         if (!r || !r.isConnected) { X.miss += 1; if (X.miss > 3) stopTick(); return; }
@@ -328,8 +290,8 @@ function make(opts = {}) {
         const now = Date.now();
         const okNote = r.querySelector('[data-ctd-oknote]'); if (okNote && now - X.stAt > 31000) okNote.remove();
         if (!st.open || c.S.busy) return;
-        const m = model(st, { now, stAt: X.stAt, week: X.week });
-        const parts = { hero: heroHtml(c, m, st), tl: tlHtml(c, m), tiles: tilesHtml(c, m, st) };
+        const m = model(st, { now, stAt: X.stAt });
+        const parts = { hero: heroHtml(c, m, st), tl: tlHtml(c, m) };
         Object.keys(parts).forEach((k) => { const el = r.querySelector(`[data-ctd-blk="${k}"]`); if (el && parts[k]) el.outerHTML = parts[k]; });
     }
 
@@ -367,14 +329,15 @@ function make(opts = {}) {
         const b = !st.open ? `<button type="button" class="chk-big" data-a="in">${esc(T('in'))}</button>` : `<button type="button" class="chk-big chk-out" data-a="out">${esc(T('out'))}</button><button type="button" class="chk-btn" data-a="${st.onBreak ? 'break_end' : 'break_start'}">${esc(T(st.onBreak ? 'breakEnd' : 'breakStart'))}</button>`;
         return `<div class="chk-actions">${b}</div>`;
     }
-    function html(c) {
+    // `extra` = lo que se captura además de checar (p. ej. «Corregir una checada»): va debajo de la línea de tiempo
+    function html(c, extra) {
         const st = c.S.st; if (!st) return `<p class="chk-muted">${c.esc(c.T('loading'))}</p>`;
         try {
             const now = Date.now();
-            if (c.S.st !== X.stRef) { X.stRef = c.S.st; X.stAt = now; X.weekStale = true; }
+            if (c.S.st !== X.stRef) { X.stRef = c.S.st; X.stAt = now; }
             if (!st.seenAt) st.seenAt = now; // desde cuándo corre lo que falta del turno
-            ensureWeek(c); startTick(c);
-            const m = model(st, { now, stAt: X.stAt, week: X.week });
+            startTick(c);
+            const m = model(st, { now, stAt: X.stAt });
             const justPunched = !!(st.canUndoId && st.last && now < c.S.undoUntil && X.dismissed !== c.S.st);
             const parts = [];
             if (TEAM && st.paused) parts.push(noticeBox(c, 'warn', c.T('tmPaused')));
@@ -394,7 +357,7 @@ function make(opts = {}) {
                 parts.push(teamHtml(c, st));
                 parts.push(actsHtml(c, m));
                 parts.push(tlHtml(c, m));
-                parts.push(tilesHtml(c, m, st));
+                if (extra) parts.push(extra);
             }
             parts.push(foldHtml(c, st));
             return `<div class="ctd">${parts.join('')}</div>`;
@@ -403,16 +366,13 @@ function make(opts = {}) {
     function click(a, el, c) {
         if (a === 'fold') { X.fold = !X.fold; c.draw(); return true; }
         if (a === 'seeday') { X.dismissed = c.S.st; c.draw(); return true; }
-        if (a === 'gostats') { c.go('stats'); return true; }
         return false;
     }
-    const owns = (a) => a === 'fold' || a === 'seeday' || a === 'gostats';
-    // al volver a la pestaña «Checar»: se vuelve a pedir lo de la semana
-    const touch = () => { X.weekStale = true; };
-    return { html, click, owns, touch, tick, stop: stopTick, beforeOut };
+    const owns = (a) => a === 'fold' || a === 'seeday';
+    return { html, click, owns, tick, stop: stopTick, beforeOut };
 }
 
-const api = { make, TEXTS, model, shortNow, weekView, timelineOf, sessionWorkedMin, ringOffset, todayPunches, RING_C };
+const api = { make, TEXTS, model, shortNow, timelineOf, sessionWorkedMin, ringOffset, todayPunches, RING_C };
 if (typeof module === 'object' && module && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.ChkToday = api;
 })(typeof window !== 'undefined' ? window : globalThis);

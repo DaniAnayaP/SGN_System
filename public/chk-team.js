@@ -286,7 +286,7 @@ function make(H) {
     const call = (method, path, body) => H.api(method, `/chkt${path}`, body);
 
     // ---------------- carga ----------------
-    let loadingGroups = null; // quien pide mientras ya se está pidiendo ESPERA la misma respuesta (p. ej. al abrir un grupo desde «Resumen»)
+    let loadingGroups = null; // quien pide mientras ya se está pidiendo ESPERA la misma respuesta (p. ej. al abrir un grupo desde «Análisis»)
     function loadGroups() {
         if (loadingGroups) return loadingGroups;
         X.loading = true; X.err = false;
@@ -502,9 +502,9 @@ function make(H) {
         const P = window.ChkPersonal; const M = { rules: null, vis: null };
         const gname = () => ((S.me.chkt.member || []).find((m) => m.id === X.gid) || {}).name || '';
         const base = P.make({ team: true, gname, scope });
-        const owns = (tab) => tab === 'stats' || tab === 'time' || (tab === 'punch' && base.owns('punch')); // «Checar»: la pantalla nueva (chk-today.js), con el horario del grupo
+        const owns = (tab) => tab === 'time' || (tab === 'punch' && base.owns('punch')); // «Checar»: la pantalla nueva (chk-today.js), con el horario del grupo
         async function load(tab, c) {
-            if (tab === 'stats' || tab === 'punch') return base.load(tab, c);
+            if (tab === 'punch') return base.load(tab, c);
             const today = c.localDate(); const from = c.addDays(today, -13);
             const [r, v] = await Promise.all([c.call('GET', `/rules?lang=${c.L()}`), c.call('GET', `/visible?tz=${c.tzNow()}&from=${from}&to=${today}&lang=${c.L()}`)]);
             if (r.status === 200) M.rules = r.json; if (v.status === 200) M.vis = v.json;
@@ -785,7 +785,7 @@ function make(H) {
     function reset() { X.screen = 'home'; X.groups = null; X.gid = 0; X.cfg = null; X.board = null; X.report = null; X.detail = null; X.invite = null; X.msg = null; if (X.mctl) { X.mctl.destroy(); X.mctl = null; } }
     async function enter() { if (!X.groups) { H.render(); await loadGroups(); } H.render(); }
     function goMember(gid) { X.screen = 'member'; X.gid = gid; X.leaveAsk = false; }
-    // desde «Resumen»: abre un grupo que dirige, en la pestaña pedida
+    // desde «Análisis»: abre un grupo que dirige, en la pestaña pedida
     async function goOwner(gid, tab) { await click('chk-t-group', { dataset: { id: String(gid), kind: 'owner' } }); if (tab && tab !== X.otab) await click('chk-t-owner-tab', { dataset: { tab } }); }
     return { view, tabs, curTab, tabClick, afterRender, click, submit, modal, focus, input, reset, enter, isMember, memberCtl, goHome, goMember, goOwner, loadGroups, owner, dataCard, cards, purgeLocal, X };
 }

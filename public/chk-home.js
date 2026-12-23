@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
-// Checador de Umbral (App 2) · «Resumen» y «Mis checadas» de los CUATRO registros: Personal, Equipo, Empleos y Trabajos (Daniel, 2026-12-23: «ocupo ver de inicio mis KPIs y gráficos de los 4 tipos de registros, después sí
-// registrar mi checada, luego mis checadas, de una forma más dinámica»). Este archivo NO hace nada al cargarse: solo define `window.ChkHome`; mi-chk.js lo arma. No tiene rutas propias: junta lo que ya dan las de cada registro
-// (/chkp/days, /chkt/*, /chk/:id/days, /chkw/visits y /chkp/jornadas). Colores fijos por registro (validados para daltonismo): el nombre y las horas van SIEMPRE escritos, nunca solo el color.
+// Checador de Umbral (App 2) · «Análisis» (resultados) y «Mis checadas» (registros) de los CUATRO: Personal, Equipo, Empleos y Trabajos (Daniel, 2026-12-23: «ocupo ver de inicio mis KPIs y gráficos de los 4 tipos de registros,
+// después sí registrar mi checada, luego mis checadas» y «Resultados - gráficos · Operación - donde se ingresa todo lo manual · Registros - todo el historial»). Aquí no se captura nada: corregir, cancelar o borrar lleva a «Checar»
+// con esa sola cosa abierta. Las dos pantallas comparten el filtro (Todas o uno de los cuatro). Este archivo NO hace nada al cargarse: solo define `window.ChkHome`; mi-chk.js lo arma. No tiene rutas propias: junta lo que ya dan las
+// de cada registro (/chkp/days, /chkp/fixes, /chkt/*, /chk/:id/days y /tt, /chkw/visits y /chkp/jornadas). Colores fijos por registro (validados para daltonismo): el nombre y las horas van SIEMPRE escritos, nunca solo el color.
 // ---------------------------------------------------------------------------
 (function () {
 'use strict';
@@ -13,17 +14,29 @@ const TXT = {
         ch_kpi_days: 'Días con checada', ch_kpi_avg: 'Promedio por día', ch_kpi_extra: 'Tiempo extra', ch_kpi_late: 'Llegadas tarde',
         ch_table: 'Ver como tabla', ch_table_off: 'Ocultar la tabla', ch_col_type: 'Registro', ch_col_worked: 'Trabajado', ch_col_target: 'Jornada', ch_col_total: 'Total', ch_chart: 'Horas por día y por registro', ch_chart_w: 'Horas por semana y por registro',
         ch_of: 'de {t} de tu jornada', ch_of_group: 'de {t} del horario del grupo', ch_of_biz: 'de {t} de tu turno', ch_nojor: 'Sin jornada', ch_setjor: 'Ponla en tu perfil', ch_extra: 'Extra {t}', ch_late: 'Tarde: {n}', ch_absent: 'Faltas: {n}',
-        ch_go: 'Checar', ch_more: 'Ver análisis', ch_sample: 'Ejemplo: así se verá cuando cheques', ch_none: 'Sin checadas en este periodo.',
+        ch_sample: 'Ejemplo: así se verá cuando cheques', ch_none: 'Sin checadas en este periodo.',
+        ch_k_target: 'Tu jornada del periodo', ch_k_xday: 'Extra por día', ch_k_xweek: 'Extra por semana', ch_k_met: 'Días cumplidos', ch_k_met_v: '{n} de {m}', ch_k_breaks: 'Descansos y comidas', ch_k_abs: 'Faltas', ch_k_visits: 'Visitas', ch_k_clients: 'Clientes', ch_k_done: 'Terminadas', ch_k_pend: 'Por volver', ch_k_avgv: 'Promedio por visita',
+        ch_col_day: 'Día', ch_col_week: 'Semana', ch_col_extra: 'Extra', ch_extra_note: 'Extra por día: lo que pasas de tu jornada cada día. Por semana: lo que pasas de la suma de tu semana. No se suman entre sí.', ch_legal: 'Es tu registro de horas: no calcula sueldo ni es una nómina.',
+        ch_bal_h: 'Tiempo libre', ch_bal: 'Tu saldo', ch_bal_earned: 'Extra ganado (último año)', ch_bal_used: 'Usado o en espera', ch_bal_off: 'Tu negocio todavía no define cómo se cambia el tiempo extra por tiempo libre. Pregúntale a RH.', ch_bal_line: 'Saldo de tiempo libre: {t}',
+        ch_late_min: 'Tarde {n} min', ch_noout: 'Sin salida', ch_fixed_me: 'Corregida por ti', ch_fixed_hr: 'Corregida por RH', ch_outside: 'Fuera del lugar', ch_noloc: 'Sin ubicación', ch_break_t: 'Descanso {t}', ch_meal_t: 'Comida {t}',
+        ch_early: 'Salida antes de tiempo: faltaron {t}', ch_au_pending: 'Por autorizar', ch_au_yes: 'Autorizada', ch_au_no: 'No autorizada', ch_au_covered: 'Ya completaste tu día',
+        ch_fix: 'Corregir', ch_fix_missing: 'Corregir una checada', ch_fix_line: 'Corregida: {k} {h} · {r}', ch_fix_rm: 'Quitar', ch_r_forgot: 'Se me olvidó', ch_r_nosignal: 'No tuve señal', ch_r_other: 'Otro',
+        ch_visit_act: 'Enviar o borrar', ch_res_done: 'Terminado', ch_res_return: 'Falta, regreso otro día', ch_res_failed: 'No se pudo',
+        ch_reqs_h: 'Solicitudes de tiempo libre', ch_req_cancel: 'Cancelar', ch_st_pending: 'Pendiente', ch_st_approved: 'Autorizada', ch_st_rejected: 'Rechazada', ch_st_cancelled: 'Cancelada', ch_by: 'Lo decidió {name}',
         ch_team_today: '«{g}» hoy', ch_st_in: 'En turno', ch_st_break: 'En descanso', ch_st_out: 'Ya salieron', ch_st_none: 'Sin checar', ch_team_hours: 'Horas de tu gente en este periodo', ch_team_nogroup: 'Todavía no estás en un equipo. Crea uno o entra con un código.', ch_team_go: 'Ir a Equipo',
-        ch_biz_none: 'Todavía no agregas un empleo. Escanea el código QR que te dé RH.', ch_biz_go: 'Agregar mi empleo', ch_jobs_go: 'Llegué con un cliente', ch_jobs_sum: '{v} visita(s) · {c} cliente(s)', ch_jobs_clients: 'Tiempo por cliente',
-        ch_log_h: 'Mis checadas', ch_day_none: 'Ese día no hay checadas.', ch_line: 'Línea del día', ch_ongoing: 'En curso', ch_absent_day: 'Falta', ch_abs_key: 'Borde rojo: falta en tu empleo', ch_where: 'Dónde estuve', ch_detail: 'Ver detalle y corregir', ch_detail_o: 'Ver detalle',
-        ch_k_in: 'Entrada', ch_k_out: 'Salida', ch_k_break_start: 'Descanso', ch_k_break_end: 'Regreso', ch_k_meal: 'Comida', ch_site: 'sitio', ch_close: 'Cerrar',
+        ch_biz_none: 'Todavía no agregas un empleo. Escanea el código QR que te dé RH.', ch_biz_go: 'Agregar mi empleo', ch_jobs_sum: '{v} visita(s) · {c} cliente(s)', ch_jobs_clients: 'Tiempo por cliente',
+        ch_log_h: 'Mis checadas', ch_day_none: 'Ese día no hay checadas.', ch_line: 'Línea del día', ch_ongoing: 'En curso', ch_absent_day: 'Falta', ch_abs_key: 'Borde rojo: falta en tu empleo', ch_where: 'Dónde estuve',
+        ch_k_in: 'Entrada', ch_k_out: 'Salida', ch_k_break_start: 'Descanso', ch_k_break_end: 'Regreso', ch_k_meal: 'Comida', ch_site: 'sitio', ch_close: 'Cerrar', ch_out_of: 'Fuera de {p}',
         m_chk_h_range: 'Cambia entre ver la semana o el mes.', m_chk_h_range_e: 'Tocas «Mes» para ver todo diciembre.',
         m_chk_h_prev: 'Va al periodo anterior.', m_chk_h_prev_e: 'La semana pasada.', m_chk_h_next: 'Va al periodo siguiente.', m_chk_h_next_e: 'Regresas a esta semana.',
         m_chk_h_table: 'Enseña las mismas cifras en una tabla.', m_chk_h_table_e: 'Para leer las horas exactas.',
-        m_chk_h_go: 'Te lleva a checar en ese registro.', m_chk_h_go_e: '«Checar» en Personal.', m_chk_h_stats: 'Abre el análisis completo de ese registro.', m_chk_h_stats_e: 'Ver tus semanas y tu tiempo extra.',
-        m_chk_h_day: 'Enseña las checadas de ese día.', m_chk_h_day_e: 'Tocas el lunes y ves a qué hora entraste.', m_chk_h_filter: 'Enseña solo las checadas de un registro.', m_chk_h_filter_e: 'Solo «Trabajos».',
-        m_chk_h_map: 'Abre el mapa con los puntos donde checaste ese día.', m_chk_h_map_e: 'Para ver en qué calle estabas.', m_chk_h_detail: 'Abre la lista completa de ese registro.', m_chk_h_detail_e: 'Ahí puedes corregir una checada olvidada.', m_chk_h_retry: 'Vuelve a pedir los datos.', m_chk_h_retry_e: 'Cuando regresa la señal.',
+        m_chk_h_go: 'Te lleva a checar en ese registro.', m_chk_h_go_e: 'Tocas «Agregar mi empleo».',
+        m_chk_h_day: 'Enseña las checadas de ese día.', m_chk_h_day_e: 'Tocas el lunes y ves a qué hora entraste.', m_chk_h_filter: 'Enseña solo uno de tus registros, en Análisis y en Mis checadas.', m_chk_h_filter_e: 'Solo «Trabajos».',
+        m_chk_h_map: 'Abre el mapa con los puntos donde checaste ese día.', m_chk_h_map_e: 'Para ver en qué calle estabas.', m_chk_h_retry: 'Vuelve a pedir los datos.', m_chk_h_retry_e: 'Cuando regresa la señal.',
+        m_chk_h_fix: 'Te lleva a «Checar» con esa sola marca abierta, para poner la hora real.', m_chk_h_fix_e: 'Ayer se te olvidó la salida: tocas «Corregir» y pones la hora.',
+        m_chk_h_unfix: 'Te lleva a «Checar» para quitar esa corrección.', m_chk_h_unfix_e: 'Pusiste mal la hora: la quitas y la vuelves a poner.',
+        m_chk_h_visit: 'Te lleva a «Checar» con esa visita, para mandar el enlace a tu cliente o borrarla.', m_chk_h_visit_e: 'Tu cliente te pide el comprobante: lo mandas.',
+        m_chk_h_reqcancel: 'Te lleva a «Checar» para cancelar esa solicitud de tiempo libre.', m_chk_h_reqcancel_e: 'Cambió tu plan: la cancelas.',
     },
     en: {
         ch_week: 'Week', ch_month: 'Month', ch_prev: 'Previous', ch_next: 'Next', ch_loading: 'Gathering your punches…', ch_retry: 'Try again', ch_fail: 'We could not load this part.',
@@ -31,17 +44,29 @@ const TXT = {
         ch_kpi_days: 'Days with punches', ch_kpi_avg: 'Average per day', ch_kpi_extra: 'Overtime', ch_kpi_late: 'Late arrivals',
         ch_table: 'View as a table', ch_table_off: 'Hide the table', ch_col_type: 'Record', ch_col_worked: 'Worked', ch_col_target: 'Schedule', ch_col_total: 'Total', ch_chart: 'Hours by day and record', ch_chart_w: 'Hours by week and record',
         ch_of: 'of {t} of your schedule', ch_of_group: 'of {t} of the group schedule', ch_of_biz: 'of {t} of your shift', ch_nojor: 'No schedule', ch_setjor: 'Set it in your profile', ch_extra: 'Overtime {t}', ch_late: 'Late: {n}', ch_absent: 'Absences: {n}',
-        ch_go: 'Clock', ch_more: 'View analysis', ch_sample: 'Sample: this is how it will look once you clock', ch_none: 'No punches in this period.',
+        ch_sample: 'Sample: this is how it will look once you clock', ch_none: 'No punches in this period.',
+        ch_k_target: 'Your schedule for the period', ch_k_xday: 'Overtime per day', ch_k_xweek: 'Overtime per week', ch_k_met: 'Days met', ch_k_met_v: '{n} of {m}', ch_k_breaks: 'Breaks and meals', ch_k_abs: 'Absences', ch_k_visits: 'Visits', ch_k_clients: 'Clients', ch_k_done: 'Finished', ch_k_pend: 'To come back', ch_k_avgv: 'Average per visit',
+        ch_col_day: 'Day', ch_col_week: 'Week', ch_col_extra: 'Overtime', ch_extra_note: 'Per day: what you go over your schedule each day. Per week: what you go over your weekly total. They do not add up.', ch_legal: 'It is your record of hours: it does not calculate pay and is not a payroll.',
+        ch_bal_h: 'Time off', ch_bal: 'Your balance', ch_bal_earned: 'Overtime earned (last year)', ch_bal_used: 'Used or waiting', ch_bal_off: 'Your business has not defined yet how overtime turns into time off. Ask HR.', ch_bal_line: 'Time-off balance: {t}',
+        ch_late_min: 'Late {n} min', ch_noout: 'No clock-out', ch_fixed_me: 'Corrected by you', ch_fixed_hr: 'Corrected by HR', ch_outside: 'Outside the place', ch_noloc: 'No location', ch_break_t: 'Break {t}', ch_meal_t: 'Meal {t}',
+        ch_early: 'Left early: {t} short', ch_au_pending: 'Waiting for approval', ch_au_yes: 'Approved', ch_au_no: 'Not approved', ch_au_covered: 'You made up your day',
+        ch_fix: 'Correct', ch_fix_missing: 'Correct a punch', ch_fix_line: 'Corrected: {k} {h} · {r}', ch_fix_rm: 'Remove', ch_r_forgot: 'I forgot', ch_r_nosignal: 'I had no signal', ch_r_other: 'Other',
+        ch_visit_act: 'Send or delete', ch_res_done: 'Finished', ch_res_return: 'Not yet, I come back another day', ch_res_failed: 'Could not be done',
+        ch_reqs_h: 'Time-off requests', ch_req_cancel: 'Cancel', ch_st_pending: 'Pending', ch_st_approved: 'Approved', ch_st_rejected: 'Rejected', ch_st_cancelled: 'Cancelled', ch_by: 'Decided by {name}',
         ch_team_today: '“{g}” today', ch_st_in: 'On shift', ch_st_break: 'On break', ch_st_out: 'Left', ch_st_none: 'Not clocked', ch_team_hours: 'Your people’s hours in this period', ch_team_nogroup: 'You are not in a team yet. Create one or join with a code.', ch_team_go: 'Go to Team',
-        ch_biz_none: 'You have not added a job yet. Scan the QR code HR gives you.', ch_biz_go: 'Add my job', ch_jobs_go: 'I arrived at a client', ch_jobs_sum: '{v} visit(s) · {c} client(s)', ch_jobs_clients: 'Time per client',
-        ch_log_h: 'My punches', ch_day_none: 'No punches that day.', ch_line: 'Day line', ch_ongoing: 'In progress', ch_absent_day: 'Absent', ch_abs_key: 'Red border: absence at your job', ch_where: 'Where I was', ch_detail: 'Details and corrections', ch_detail_o: 'View details',
-        ch_k_in: 'Clock in', ch_k_out: 'Clock out', ch_k_break_start: 'Break', ch_k_break_end: 'Back', ch_k_meal: 'Meal', ch_site: 'place', ch_close: 'Close',
+        ch_biz_none: 'You have not added a job yet. Scan the QR code HR gives you.', ch_biz_go: 'Add my job', ch_jobs_sum: '{v} visit(s) · {c} client(s)', ch_jobs_clients: 'Time per client',
+        ch_log_h: 'My punches', ch_day_none: 'No punches that day.', ch_line: 'Day line', ch_ongoing: 'In progress', ch_absent_day: 'Absent', ch_abs_key: 'Red border: absence at your job', ch_where: 'Where I was',
+        ch_k_in: 'Clock in', ch_k_out: 'Clock out', ch_k_break_start: 'Break', ch_k_break_end: 'Back', ch_k_meal: 'Meal', ch_site: 'place', ch_close: 'Close', ch_out_of: 'Outside {p}',
         m_chk_h_range: 'Switches between week and month.', m_chk_h_range_e: 'Tap “Month” to see all of December.',
         m_chk_h_prev: 'Goes to the previous period.', m_chk_h_prev_e: 'Last week.', m_chk_h_next: 'Goes to the next period.', m_chk_h_next_e: 'Back to this week.',
         m_chk_h_table: 'Shows the same figures as a table.', m_chk_h_table_e: 'To read the exact hours.',
-        m_chk_h_go: 'Takes you to clock in that record.', m_chk_h_go_e: '“Clock” in Personal.', m_chk_h_stats: 'Opens the full analysis of that record.', m_chk_h_stats_e: 'See your weeks and overtime.',
-        m_chk_h_day: 'Shows the punches of that day.', m_chk_h_day_e: 'Tap Monday to see when you clocked in.', m_chk_h_filter: 'Shows only the punches of one record.', m_chk_h_filter_e: 'Only “Gigs”.',
-        m_chk_h_map: 'Opens the map with the points where you clocked that day.', m_chk_h_map_e: 'To see on which street you were.', m_chk_h_detail: 'Opens the full list of that record.', m_chk_h_detail_e: 'There you can fix a forgotten punch.', m_chk_h_retry: 'Asks for the data again.', m_chk_h_retry_e: 'When the signal is back.',
+        m_chk_h_go: 'Takes you to clock in that record.', m_chk_h_go_e: 'Tap “Add my job”.',
+        m_chk_h_day: 'Shows the punches of that day.', m_chk_h_day_e: 'Tap Monday to see when you clocked in.', m_chk_h_filter: 'Shows only one of your records, in Analysis and in My punches.', m_chk_h_filter_e: 'Only “Gigs”.',
+        m_chk_h_map: 'Opens the map with the points where you clocked that day.', m_chk_h_map_e: 'To see on which street you were.', m_chk_h_retry: 'Asks for the data again.', m_chk_h_retry_e: 'When the signal is back.',
+        m_chk_h_fix: 'Takes you to “Clock” with only that punch open, to set the real time.', m_chk_h_fix_e: 'You forgot to clock out yesterday: tap “Correct” and set the time.',
+        m_chk_h_unfix: 'Takes you to “Clock” to remove that correction.', m_chk_h_unfix_e: 'You set the wrong time: remove it and set it again.',
+        m_chk_h_visit: 'Takes you to “Clock” with that visit, to send the link to your client or delete it.', m_chk_h_visit_e: 'Your client asks for the proof: you send it.',
+        m_chk_h_reqcancel: 'Takes you to “Clock” to cancel that time-off request.', m_chk_h_reqcancel_e: 'Your plan changed: you cancel it.',
     },
 };
 
@@ -118,20 +143,28 @@ window.ChkHome = { make(H, O) {
         for (const l of (O.links() || []).slice(0, 5)) out.push({ id: l.id, name: l.business, data: await get(`/chk/${encodeURIComponent(l.id)}/days?${q}`) });
         return out;
     }
+    // el saldo de tiempo libre y las solicitudes de cada empleo (el negocio los da aparte)
+    async function loadTt(tz) {
+        const out = [];
+        for (const l of (O.links() || []).slice(0, 5)) out.push({ id: l.id, name: l.business, data: await get(`/chk/${encodeURIComponent(l.id)}/tt?tz=${tz}`) });
+        return out;
+    }
     async function load() {
         const p = period(); const has = modes(); const key = `${p.from}|${p.to}|${has.join(',')}`;
         if (X.loading === key) return; X.loading = key; const seq = X.seq;
         const tz = -new Date().getTimezoneOffset(); const q = `from=${p.from}&to=${p.to}&tz=${tz}`; const mine = O.persAccess();
         try {
-            const [personal, team, biz, jobs, kinds] = await Promise.all([
+            const [personal, team, biz, jobs, kinds, fx, tt] = await Promise.all([
                 has.includes('personal') && mine ? get(`/chkp/days?${q}`) : null,
                 has.includes('team') ? loadTeam(q, p, tz) : null,
                 has.includes('biz') ? loadBiz(q) : null,
                 has.includes('jobs') && mine ? get(`/chkw/visits?from=${p.from}&to=${p.to}`) : null,
                 mine ? get('/chkp/jornadas') : null,
+                has.includes('personal') && mine ? get(`/chkp/fixes?tz=${tz}`) : null, // qué checada olvidada se le puede corregir (para el botón «Corregir»)
+                has.includes('biz') ? loadTt(tz) : null,
             ]);
             if (seq !== X.seq) return;
-            X.m = build(p, has, { personal, team, biz, jobs, kinds }); X.key = key; X.at = Date.now();
+            X.m = build(p, has, { personal, team, biz, jobs, kinds, fx, tt }); X.key = key; X.at = Date.now();
         } catch { /* la sesión ya no vale: H.fail enseña la entrada */ }
         if (X.loading === key) X.loading = '';
         paint();
@@ -142,24 +175,30 @@ window.ChkHome = { make(H, O) {
         const days = Object.fromEntries(dates.map((d) => [d, {}])); const blocks = Object.fromEntries(dates.map((d) => [d, []]));
         const types = Object.fromEntries(has.map((t) => [t, { worked: 0, target: 0, extra: 0, late: 0, absent: 0, failed: false, src: '' }]));
         const kinds = (raw.kinds && raw.kinds.kinds) || {};
-        const ownTarget = (kind) => { const j = kinds[kind]; return j && j.defined ? dates.reduce((a, d) => a + n0(j.minutes[dowOf(d)]), 0) : 0; };
+        // la jornada de cada día de cada registro (para la rayita de la gráfica y la tabla)
+        const tgt = Object.fromEntries(has.map((t) => [t, {}]));
+        const addTgt = (type, date, minutes) => { if (days[date] && minutes > 0) tgt[type][date] = (tgt[type][date] || 0) + minutes; };
+        const ownTarget = (kind) => { const j = kinds[kind]; return j && j.defined ? dates.reduce((a, d) => { addTgt(kind, d, n0(j.minutes[dowOf(d)])); return a + n0(j.minutes[dowOf(d)]); }, 0) : 0; };
         const add = (type, date, minutes) => { if (days[date] && minutes > 0) days[date][type] = (days[date][type] || 0) + minutes; };
-        const dayBlocks = (type, ref, ctx, list) => (list || []).forEach((d) => {
+        // res = la respuesta de ese registro: { days, early, corrections }
+        const dayBlocks = (type, ref, ctx, res) => ((res && res.days) || []).forEach((d) => {
             if (!blocks[d.date]) return;
             const punches = (d.punches || []).filter((x) => x.kind !== 'open');
-            if (d.absent) { blocks[d.date].push({ type, ref, ctx, date: d.date, absent: true, worked: 0, segs: [], punches: [] }); return; }
+            const early = (res.early || []).filter((e) => e.date === d.date); const fixes = (res.corrections || []).filter((f) => f.date === d.date);
+            if (d.absent) { blocks[d.date].push({ type, ref, ctx, date: d.date, absent: true, worked: 0, segs: [], punches: [], day: d, early: [], fixes }); return; }
             if (!punches.length && !n0(d.workedMin)) return;
             const segs = segsOf(punches, d.date, today);
-            blocks[d.date].push({ type, ref, ctx, date: d.date, worked: n0(d.workedMin), segs, punches, ongoing: !!d.ongoing || segs.some((s) => s[2] && d.date === today) });
+            blocks[d.date].push({ type, ref, ctx, date: d.date, worked: n0(d.workedMin), segs, punches, ongoing: !!d.ongoing || segs.some((s) => s[2] && d.date === today), day: d, early, fixes });
         });
         // Personal
         if (types.personal) {
             const o = raw.personal; const t = types.personal;
             if (!o || o.failed) t.failed = !!o;
             else {
-                (o.series || []).forEach((s) => add('personal', s.date, n0(s.workedMin)));
+                (o.series || []).forEach((s) => { add('personal', s.date, n0(s.workedMin)); addTgt('personal', s.date, n0(s.targetMin)); });
                 const tt = o.total || {}; Object.assign(t, { worked: n0(tt.workedMin), target: n0(tt.targetMin), extra: n0(tt.extraDayMin), late: n0(tt.lateCount), src: 'own' });
-                dayBlocks('personal', 0, '', o.days);
+                t.k = { defined: !!(o.jornada && o.jornada.defined), xday: n0(tt.extraDayMin), xweek: n0(tt.extraWeekMin), met: n0(tt.metDays), goal: n0(tt.goalDays), breaks: n0(tt.breakMin) };
+                dayBlocks('personal', 0, '', o);
             }
         }
         // Equipo: SUS checadas en los grupos donde es integrante; lo de los grupos que dirige se enseña aparte en su tarjeta
@@ -168,13 +207,15 @@ window.ChkHome = { make(H, O) {
             t.member = [];
             if (!o || o.failed) t.failed = !!o;
             else {
+                t.k = { xday: 0, xweek: 0, absent: 0 };
                 o.member.forEach((g) => {
                     t.groups += 1; t.member.push(g.id);
                     if (g.data.failed) { t.failed = true; return; }
-                    (g.data.series || []).forEach((s) => add('team', s.date, n0(s.workedMin)));
+                    (g.data.series || []).forEach((s) => { add('team', s.date, n0(s.workedMin)); addTgt('team', s.date, n0(s.targetMin)); });
                     const tt = g.data.total || {}; t.worked += n0(tt.workedMin); t.target += n0(tt.targetMin); t.extra += n0(tt.extraDayMin); t.late += n0(tt.lateCount);
+                    t.k.xday += n0(tt.extraDayMin); t.k.xweek += n0(tt.extraWeekMin); t.k.absent += n0(tt.absentCount);
                     if (n0(tt.targetMin)) t.src = 'group';
-                    dayBlocks('team', g.id, g.name, g.data.days);
+                    dayBlocks('team', g.id, g.name, g.data);
                 });
                 t.owned = o.owned.map((g) => ({
                     id: g.id, name: g.name,
@@ -192,10 +233,19 @@ window.ChkHome = { make(H, O) {
                 (l.data.days || []).forEach((d) => add('biz', d.date, n0(d.workedMin)));
                 const tt = l.data.total || {}; t.worked += n0(tt.workedMin); t.extra += n0(tt.extraMin); t.late += n0(tt.lateCount); t.absent += n0(tt.absentCount); t.links[i].min = n0(tt.workedMin);
                 const sh = l.data.shift;
-                if (sh && Array.isArray(sh.dayList)) { const len = (n0(sh.endMin) - n0(sh.startMin) + 1440) % 1440; t.target += dates.filter((d) => sh.dayList.includes(dowOf(d))).length * len; t.src = 'biz'; }
-                dayBlocks('biz', l.id, l.name, l.data.days);
+                if (sh && Array.isArray(sh.dayList)) { const len = (n0(sh.endMin) - n0(sh.startMin) + 1440) % 1440; const mine = dates.filter((d) => sh.dayList.includes(dowOf(d))); mine.forEach((d) => addTgt('biz', d, len)); t.target += mine.length * len; t.src = 'biz'; }
+                dayBlocks('biz', l.id, l.name, l.data);
             });
             if (!t.target) { t.target = ownTarget('biz'); if (t.target) t.src = 'own'; }
+            // saldo de tiempo libre y solicitudes de cada empleo
+            t.bal = []; t.reqs = [];
+            (raw.tt || []).forEach((x) => {
+                const d = x.data; if (!d || d.failed || !d.rules) return;
+                const b = d.balance || {}; const on = !!(d.rules.otOn && d.rules.ttDefined);
+                t.bal.push({ id: x.id, name: x.name, on, available: Math.max(0, n0(b.availableMin)), earned: n0(b.earnedExtraMin), used: n0(b.usedMin) + n0(b.pendingMin) });
+                (d.requests || []).forEach((r) => t.reqs.push({ ...r, link: x.id, business: x.name, canAsk: !!d.canAsk }));
+            });
+            t.reqs.sort((a, b) => String(b.day).localeCompare(String(a.day)));
         }
         // Trabajos: cada visita a un cliente
         if (types.jobs) {
@@ -203,18 +253,20 @@ window.ChkHome = { make(H, O) {
             if (!o || o.failed) t.failed = !!o;
             else {
                 const tt = o.total || {}; t.worked = n0(tt.minutes); t.visits = n0(tt.visits); t.clients = n0(tt.clients); t.byClient = (o.byClient || []).slice(0, 5);
+                t.k = { done: n0(tt.done), pending: n0(tt.pending) };
                 (o.visits || []).forEach((v) => {
                     add('jobs', v.date, n0(v.minutes));
                     if (!blocks[v.date]) return;
                     const a = minOf(v.inTime); const b = v.open ? (v.date === today ? nowMin() : a) : minOf(v.outTime, v.outNext);
                     const punches = [{ kind: 'in', time: v.inTime, geo: v.geoIn }].concat(v.open ? [] : [{ kind: 'out', time: v.outTime, geo: v.geoOut, nextDay: v.outNext }]);
-                    blocks[v.date].push({ type: 'jobs', ref: v.id, ctx: v.client, date: v.date, worked: n0(v.minutes), segs: a === null || b === null ? [] : [[a, Math.max(a, b), !!v.open]], punches, ongoing: !!v.open });
+                    blocks[v.date].push({ type: 'jobs', ref: v.id, ctx: v.client, date: v.date, worked: n0(v.minutes), segs: a === null || b === null ? [] : [[a, Math.max(a, b), !!v.open]], punches, ongoing: !!v.open, visit: v, early: [], fixes: [] });
                 });
                 t.target = ownTarget('jobs'); if (t.target) t.src = 'own';
             }
         }
         dates.forEach((d) => blocks[d].sort((a, b) => (a.segs[0] ? a.segs[0][0] : 9999) - (b.segs[0] ? b.segs[0][0] : 9999)));
-        return { p, dates, days, blocks, types, today };
+        const cands = (raw.fx && !raw.fx.failed && raw.fx.candidates) || [];
+        return { p, dates, days, blocks, types, today, tgt, cands };
     }
 
     // ------------------------------------------------------------ dibujos
@@ -244,13 +296,13 @@ window.ChkHome = { make(H, O) {
         });
         return `<svg class="chkh-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(o.aria || '')}">${body}</svg>`;
     }
-    // las columnas del periodo: por día en la semana; por semana en el mes
-    function colsOf(m, keys) {
-        const one = (dates, label, today) => ({ label, today, v: Object.fromEntries(keys.map((k) => [k, dates.reduce((a, d) => a + n0(m.days[d][k]), 0)])) });
-        if (X.range === 'week') return m.dates.map((d) => one([d], cap(fmt(d, { weekday: 'short' })).slice(0, 2), d === m.today));
+    // las columnas del periodo: por día en la semana; por semana en el mes. `marked` = con la jornada de cada columna (para un solo registro)
+    function colsOf(m, keys, marked) {
+        const one = (dates, label, today, full) => ({ label, today, full, dates, v: Object.fromEntries(keys.map((k) => [k, dates.reduce((a, d) => a + n0(m.days[d][k]), 0)])), mark: marked ? dates.reduce((a, d) => a + keys.reduce((s, k) => s + n0(m.tgt[k] && m.tgt[k][d]), 0), 0) : 0 });
+        if (X.range === 'week') return m.dates.map((d) => one([d], cap(fmt(d, { weekday: 'short' })).slice(0, 2), d === m.today, cap(fmt(d, { weekday: 'short', day: 'numeric' }))));
         const weeks = [];
         m.dates.forEach((d) => { if (!weeks.length || dowOf(d) === 0) weeks.push([]); weeks[weeks.length - 1].push(d); });
-        return weeks.map((w) => one(w, `${Number(w[0].slice(8))}–${Number(w[w.length - 1].slice(8))}`, w.includes(m.today)));
+        return weeks.map((w) => { const label = `${Number(w[0].slice(8))}–${Number(w[w.length - 1].slice(8))}`; return one(w, label, w.includes(m.today), label); });
     }
     const sample = (type) => `<div class="chkh-sample">${columns([310, 420, 380, 470, 400, 180, 0].map((v, i) => ({ label: cap(fmt(addDays('2024-01-01', i), { weekday: 'short' })).slice(0, 2), v: { [type]: v } })), [type], { sample: true, aria: T('ch_sample') })}<p>${esc(T('ch_sample'))}</p></div>`;
     const hbars = (rows, type) => { const max = Math.max(1, ...rows.map((r) => r.min)); return `<ul class="chkh-hb">${rows.map((r) => `<li><div><span>${esc(r.name)}</span><b>${esc(hm(r.min))}</b></div><i class="chkh-tr" aria-hidden="true"><i class="b-${type}" style="width:${r.min ? Math.max(3, Math.round((r.min / max) * 100)) : 0}%"></i></i></li>`).join('')}</ul>`; };
@@ -263,7 +315,7 @@ window.ChkHome = { make(H, O) {
             <div class="chkh-nav">${btn('', 'chk-h-prev', '‹', ` aria-label="${esc(T('ch_prev'))}"`)}<b>${esc(periodLabel(p))}</b>${btn('', 'chk-h-next', '›', ` aria-label="${esc(T('ch_next'))}"${X.offset >= 0 ? ' disabled' : ''}`)}</div></div>`;
     };
 
-    // ------------------------------------------------------------ Resumen
+    // ------------------------------------------------------------ Análisis
     function allCard(m, has) {
         const total = has.reduce((a, t) => a + m.types[t].worked, 0);
         const cols = colsOf(m, has); const chartAria = T(X.range === 'week' ? 'ch_chart' : 'ch_chart_w');
@@ -296,37 +348,77 @@ window.ChkHome = { make(H, O) {
             return today + hours;
         }).join('');
     }
-    function typeCard(m, t) {
+    // lo que no tiene todavía nada que enseñar (sin grupo, sin empleo o no se pudo traer): solo su tarjeta con lo que se puede hacer
+    const emptyType = (info, t) => (info.failed && !info.worked) || (t === 'team' && !info.groups && !info.owned.length) || (t === 'biz' && !(info.links && info.links.length));
+    function typeCard(m, t, detail) {
         const info = m.types[t];
         const head = `<header><span class="chkh-ic t-${t}">${ICON[t]}</span><h3>${esc(T(`ch_t_${t}`))}</h3>${info.worked ? `<b>${esc(hm(info.worked))}</b>` : ''}</header>`;
         const wrap = (body) => `<section class="mi-card chkh-type" data-type="${t}">${head}${body}</section>`;
-        const go = (label, ref) => btn('mi-btn small', 'chk-h-go', esc(label), ` data-type="${t}" data-ref="${esc(ref || '')}"`);
-        const more = (ref) => btn('mi-btn ghost small', 'chk-h-stats', esc(T('ch_more')), ` data-type="${t}" data-ref="${esc(ref || '')}"`);
-        const acts = (a, b) => `<div class="chkh-acts">${a}${b || ''}</div>`;
-        if (info.failed && !info.worked) return wrap(`<p class="chkh-sub">${esc(T('ch_fail'))}</p>${acts(btn('mi-btn ghost small', 'chk-h-retry', esc(T('ch_retry'))))}`);
-        if (t === 'team' && !info.groups && !info.owned.length) return wrap(`<p class="chkh-sub">${esc(T('ch_team_nogroup'))}</p>${acts(go(T('ch_team_go')))}`);
-        if (t === 'biz' && !(info.links && info.links.length)) return wrap(`<p class="chkh-sub">${esc(T('ch_biz_none'))}</p>${sample(t)}${acts(go(T('ch_biz_go')))}`);
-        const cols = colsOf(m, [t]);
+        const go = (label, ref) => `<div class="chkh-acts">${btn('mi-btn small', 'chk-h-go', esc(label), ` data-type="${t}" data-ref="${esc(ref || '')}"`)}</div>`;
+        if (info.failed && !info.worked) return wrap(`<p class="chkh-sub">${esc(T('ch_fail'))}</p><div class="chkh-acts">${btn('mi-btn ghost small', 'chk-h-retry', esc(T('ch_retry')))}</div>`);
+        if (t === 'team' && !info.groups && !info.owned.length) return wrap(`<p class="chkh-sub">${esc(T('ch_team_nogroup'))}</p>${go(T('ch_team_go'))}`);
+        if (t === 'biz' && !(info.links && info.links.length)) return wrap(`<p class="chkh-sub">${esc(T('ch_biz_none'))}</p>${sample(t)}${go(T('ch_biz_go'))}`);
+        const cols = colsOf(m, [t], detail);
         const chart = info.worked ? columns(cols, [t], { aria: `${T(`ch_t_${t}`)}: ${hm(info.worked)}` }) : '';
-        const chips = [info.extra ? `<span class="chk-chip chk-good">${esc(T('ch_extra', { t: hm(info.extra) }))}</span>` : '', info.late ? `<span class="chk-chip chk-warn">${esc(T('ch_late', { n: info.late }))}</span>` : '', info.absent ? `<span class="chk-chip chk-bad">${esc(T('ch_absent', { n: info.absent }))}</span>` : ''].join('');
-        const chipRow = chips ? `<div class="chkh-chips">${chips}</div>` : '';
+        const chips = detail ? '' : [info.extra ? `<span class="chk-chip chk-good">${esc(T('ch_extra', { t: hm(info.extra) }))}</span>` : '', info.late ? `<span class="chk-chip chk-warn">${esc(T('ch_late', { n: info.late }))}</span>` : '', info.absent ? `<span class="chk-chip chk-bad">${esc(T('ch_absent', { n: info.absent }))}</span>` : ''].join('');
+        const chipRow = chips ? `<div class="chkh-chips">${chips}</div>` : ''; // viendo un solo registro esas cifras ya salen abajo, en grande
         if (t === 'team') {
-            const owner = teamExtra(info);
             const own = info.groups ? `${targetLine(t, info)}${chart || `<p class="chkh-sub">${esc(T('ch_none'))}</p>`}${chipRow}` : '';
-            const only = info.groups ? info.member[0] : info.owned[0].id;
-            return wrap(`${own}${owner}${acts(go(info.groups ? T('ch_go') : T('ch_team_go'), only), more(only))}`);
+            return wrap(`${own}${teamExtra(info)}${info.owned.length ? go(T('ch_team_go'), info.owned[0].id) : ''}`);
         }
         const body = info.worked ? `${targetLine(t, info)}${chart}${chipRow}` : `${targetLine(t, info)}${sample(t)}`;
         const extra = t === 'jobs' && info.byClient.length ? `<p class="chkh-sub">${esc(T('ch_jobs_sum', { v: info.visits, c: info.clients }))}</p><h4>${esc(T('ch_jobs_clients'))}</h4>${hbars(info.byClient.map((c) => ({ name: c.client, min: n0(c.minutes) })), t)}`
             : t === 'biz' && info.links.length > 1 ? hbars(info.links, t) : '';
-        return wrap(`${body}${extra}${acts(go(t === 'jobs' ? T('ch_jobs_go') : T('ch_go')), info.worked ? more() : '')}`);
+        const bal = t === 'biz' && !detail ? info.bal.filter((b) => b.on).map((b) => `<p class="chkh-sub">${esc(`${info.bal.length > 1 ? `${b.name} · ` : ''}${T('ch_bal_line', { t: hm(b.available) })}`)}</p>`).join('') : '';
+        return wrap(`${body}${extra}${bal}`);
     }
+
+    // ------------------------------------------------------------ un solo registro (con el filtro puesto)
+    const tiles = (list) => `<div class="chkh-kpis">${list.map(([v, l, warn]) => `<div class="chkh-k${warn ? ' warn' : ''}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>`;
+    function detailTiles(m, t) {
+        const i = m.types[t]; const k = i.k || {};
+        const worked = m.dates.filter((d) => n0(m.days[d][t]) > 0).length;
+        const days = [String(worked), T('ch_kpi_days')]; const avg = [worked ? hm(i.worked / worked) : '—', T('ch_kpi_avg')];
+        const late = [String(i.late), T('ch_kpi_late'), i.late > 0]; const goal = [i.target ? hm(i.target) : '—', T('ch_k_target')];
+        if (t === 'jobs') return tiles([[String(i.visits || 0), T('ch_k_visits')], [String(i.clients || 0), T('ch_k_clients')], [String(k.done || 0), T('ch_k_done')], [String(k.pending || 0), T('ch_k_pend')], [i.visits ? hm(i.worked / i.visits) : '—', T('ch_k_avgv')], days]);
+        if (t === 'biz') return tiles([days, avg, goal, [hm(i.extra), T('ch_kpi_extra')], late, [String(i.absent), T('ch_k_abs')]]);
+        if (t === 'team') return tiles([days, avg, goal, [hm(k.xday), T('ch_k_xday')], [hm(k.xweek), T('ch_k_xweek')], late, [String(k.absent || 0), T('ch_k_abs')]]);
+        const d = !!k.defined;
+        return tiles([days, avg, [d ? hm(i.target) : '—', T('ch_k_target')], [d && k.goal > 0 ? T('ch_k_met_v', { n: k.met, m: k.goal }) : '—', T('ch_k_met')], [d ? hm(k.xday) : '—', T('ch_k_xday')], [d ? hm(k.xweek) : '—', T('ch_k_xweek')], [hm(k.breaks), T('ch_k_breaks')], late]);
+    }
+    function detailTable(m, t) {
+        const rows = colsOf(m, [t], true);
+        const table = X.table ? `<div class="chkh-tblw"><table class="chkh-tbl"><thead><tr><th scope="col">${esc(T(X.range === 'week' ? 'ch_col_day' : 'ch_col_week'))}</th><th scope="col">${esc(T('ch_col_worked'))}</th><th scope="col">${esc(T('ch_col_target'))}</th></tr></thead><tbody>${rows.map((c) => `<tr><th scope="row">${esc(c.full)}</th><td>${c.v[t] ? esc(hm(c.v[t])) : '—'}</td><td>${c.mark ? esc(hm(c.mark)) : '—'}</td></tr>`).join('')}</tbody></table></div>` : '';
+        return `${btn('chkh-tblbtn', 'chk-h-table', esc(T(X.table ? 'ch_table_off' : 'ch_table')), ` aria-expanded="${X.table}"`)}${table}`;
+    }
+    // el saldo de tiempo libre de cada empleo (lo pedido se ve en «Mis checadas»; pedir, en «Checar»)
+    function balanceHtml(m) {
+        const list = (m.types.biz && m.types.biz.bal) || [];
+        return list.map((b) => {
+            const body = b.on ? `<div class="chkh-big">${esc(hm(b.available))}</div><p class="chkh-sub">${esc(T('ch_bal'))}</p>${tiles([[hm(b.earned), T('ch_bal_earned')], [hm(b.used), T('ch_bal_used')]])}` : `<p class="chkh-sub">${esc(T('ch_bal_off'))}</p>`;
+            return `<section class="mi-card"><h3>${esc(`${T('ch_bal_h')}${list.length > 1 ? ` · ${b.name}` : ''}`)}</h3>${body}</section>`;
+        }).join('');
+    }
+    function detailView(m, t) {
+        const info = m.types[t]; const card = typeCard(m, t, true);
+        if (emptyType(info, t)) return card;
+        const own = t !== 'team' || info.groups > 0; // quien solo dirige un grupo no tiene horas suyas aquí
+        const note = t === 'personal' && info.k && info.k.defined ? `<p class="chkh-sub">${esc(T('ch_extra_note'))}</p>` : '';
+        return `${card}${own ? `${detailTiles(m, t)}${note}${detailTable(m, t)}` : ''}${t === 'biz' ? balanceHtml(m) : ''}<p class="chkh-sub">${esc(T('ch_legal'))}</p>`;
+    }
+
+    // ------------------------------------------------------------ Análisis y Mis checadas: el mismo filtro
+    const ready = () => (X.m && X.m.p.from === period().from && X.m.p.to === period().to ? X.m : null);
+    const knownOf = (m) => modes().filter((t) => m.types[t]);
+    // con un solo registro no hay nada que filtrar: se ve ese
+    const flt = (m) => { const k = knownOf(m); return k.length === 1 ? k[0] : k.includes(X.filter) ? X.filter : 'all'; };
+    const filterChips = (m) => { const k = knownOf(m); return k.length > 1 ? `<div class="chkh-filter" role="group">${['all', ...k].map((t) => btn('', 'chk-h-filter', `${t === 'all' ? '' : dot(t)}${esc(T(t === 'all' ? 'ch_filter_all' : `ch_t_${t}`))}`, ` data-v="${t}" aria-pressed="${flt(m) === t}"`)).join('')}</div>` : ''; };
+    const loadingHtml = () => `<div class="chk chkh">${periodBar()}<p class="chk-muted" role="status">${esc(T('ch_loading'))}</p></div>`;
     function sumView() {
-        const has = modes();
-        const body = X.m && X.m.p.from === period().from && X.m.p.to === period().to
-            ? `${allCard(X.m, has.filter((t) => X.m.types[t]))}${kpis(X.m, has.filter((t) => X.m.types[t]))}${has.filter((t) => X.m.types[t]).map((t) => typeCard(X.m, t)).join('')}`
-            : `<p class="chk-muted" role="status">${esc(T('ch_loading'))}</p>`;
-        return `<div class="chk chkh">${periodBar()}${body}</div>`;
+        const m = ready(); if (!m) return loadingHtml();
+        const known = knownOf(m); const f = flt(m);
+        const body = f === 'all' ? `${allCard(m, known)}${kpis(m, known)}${known.map((t) => typeCard(m, t)).join('')}` : detailView(m, f);
+        return `<div class="chk chkh">${periodBar()}${filterChips(m)}${body}</div>`;
     }
 
     // ------------------------------------------------------------ Mis checadas
@@ -336,16 +428,16 @@ window.ChkHome = { make(H, O) {
         const last = [...m.dates].reverse().find((d) => m.blocks[d].length);
         return last || (m.today >= m.p.from && m.today <= m.p.to ? m.today : m.p.from);
     }
-    const shown = (m, date) => m.blocks[date].filter((b) => X.filter === 'all' || b.type === X.filter);
+    const shown = (m, date) => { const f = flt(m); return m.blocks[date].filter((b) => f === 'all' || b.type === f); };
     function calendar(m, sel, has) {
-        const mins = (d) => has.reduce((a, t) => a + (X.filter === 'all' || X.filter === t ? n0(m.days[d][t]) : 0), 0);
+        const f = flt(m); const mins = (d) => has.reduce((a, t) => a + (f === 'all' || f === t ? n0(m.days[d][t]) : 0), 0);
         const max = Math.max(60, ...m.dates.map(mins));
         const label = (d) => `${cap(fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }))}: ${mins(d) ? hm(mins(d)) : T('ch_none')}`;
         const cell = (d) => {
             const list = shown(m, d); const v = mins(d);
             const attrs = ` data-v="${d}" aria-pressed="${d === sel}" aria-label="${esc(label(d))}"`;
             if (X.range === 'week') {
-                const stack = has.filter((t) => (X.filter === 'all' || X.filter === t) && n0(m.days[d][t]) > 0).map((t) => `<i class="b-${t}" style="height:${Math.max(3, Math.round((n0(m.days[d][t]) / max) * 100))}%"></i>`).join('');
+                const stack = has.filter((t) => (f === 'all' || f === t) && n0(m.days[d][t]) > 0).map((t) => `<i class="b-${t}" style="height:${Math.max(3, Math.round((n0(m.days[d][t]) / max) * 100))}%"></i>`).join('');
                 return btn(`chkh-d${d === m.today ? ' today' : ''}`, 'chk-h-day', `<span>${esc(cap(fmt(d, { weekday: 'short' })).slice(0, 2))}</span><b>${Number(d.slice(8))}</b><span class="chkh-col" aria-hidden="true">${stack}</span><small>${v ? esc(short(v)) : '·'}</small>`, attrs);
             }
             const dots = [...new Set(list.filter((b) => !b.absent).map((b) => b.type))].map(dot).join('');
@@ -367,32 +459,67 @@ window.ChkHome = { make(H, O) {
         const lanes = list.filter((x) => x.segs.length).map((x) => `<div class="chkh-lane">${dot(x.type)}<div>${x.segs.map((s) => `<i class="b-${x.type}${s[2] ? ' live' : ''}" style="left:${pct(s[0]).toFixed(2)}%;width:${Math.max(1.2, pct(s[1]) - pct(s[0])).toFixed(2)}%"></i>`).join('')}</div></div>`).join('');
         return `<div class="chkh-line" role="img" aria-label="${esc(T('ch_line'))}">${lanes}<div class="chkh-ticks">${ticks.join('')}</div></div>`;
     }
-    function blockHtml(b) {
+    // lo que se sabe de ese día además de las horas: tarde, extra, sin salida, corregida, descansos y salida antes de tiempo
+    function flagsHtml(b) {
+        const d = b.day || {}; const chip = (cls, text) => `<span class="chk-chip ${cls}">${esc(text)}</span>`;
+        const list = [];
+        if (d.lateMin > 0) list.push(chip('chk-warn', T('ch_late_min', { n: d.lateMin })));
+        if (d.extraMin > 0) list.push(chip('chk-good', T('ch_extra', { t: hm(d.extraMin) })));
+        if (d.noOut) list.push(chip('chk-warn', T('ch_noout')));
+        if (d.fixed) list.push(chip('chk-info', T(b.type === 'biz' ? 'ch_fixed_hr' : 'ch_fixed_me')));
+        if (!b.punches.length) { if (d.outside) list.push(chip('chk-bad', T('ch_outside'))); else if (d.noLoc) list.push(chip('', T('ch_noloc'))); }
+        const meal = n0(d.mealMin); const brk = Math.max(0, n0(d.breakMin) - meal);
+        const rest = [brk ? T('ch_break_t', { t: hm(brk) }) : '', meal ? T('ch_meal_t', { t: hm(meal) }) : ''].filter(Boolean).join(' · ');
+        const early = (b.early || []).map((e) => {
+            const a = e.auth === 'pending' && e.covered ? ['ch_au_covered', 'chk-good'] : { pending: ['ch_au_pending', 'chk-warn'], yes: ['ch_au_yes', 'chk-good'], no: ['ch_au_no', 'chk-bad'] }[e.auth] || (e.covered ? ['ch_au_covered', 'chk-good'] : null);
+            return `<p class="chkh-sub">${esc(T('ch_early', { t: hm(e.min) }))}${e.note ? ` · “${esc(e.note)}”` : ''} ${a ? chip(a[1], T(a[0])) : ''}</p>`;
+        }).join('');
+        return `${list.length ? `<div class="chkh-chips">${list.join('')}</div>` : ''}${rest ? `<p class="chkh-sub">${esc(rest)}</p>` : ''}${early}`;
+    }
+    // las correcciones que ella puso ese día: se leen aquí y se quitan en «Checar»
+    const fixesHtml = (b) => (b.type === 'personal' && b.fixes && b.fixes.length ? `<ul class="chkh-fx">${b.fixes.map((f) => `<li><span>${esc(T('ch_fix_line', { k: T(f.kind === 'out' ? 'ch_k_out' : 'ch_k_in'), h: clock(minOf(f.time)), r: T(`ch_r_${f.reason}`) }))}${f.note ? ` · “${esc(f.note)}”` : ''}</span>${btn('chk-link', 'chk-h-unfix', esc(T('ch_fix_rm')), ` data-ref="${esc(f.id)}" data-v="${b.date}"`)}</li>`).join('')}</ul>` : '');
+    const canFix = (m, date) => m.cands.some((c) => c.date === date);
+    function blockHtml(m, b) {
         const name = `${T(`ch_t_${b.type}`)}${b.ctx ? ` · ${b.ctx}` : ''}`;
         if (b.absent) return `<li class="chkh-b t-${b.type}"><div class="chkh-bh"><span class="chkh-ic t-${b.type}">${ICON[b.type]}</span><b>${esc(name)}</b><span class="chk-chip chk-bad">${esc(T('ch_absent_day'))}</span></div></li>`;
         const first = b.punches.find((p) => p.kind === 'in') || b.punches[0]; const lastOut = [...b.punches].reverse().find((p) => p.kind === 'out');
         const range = first ? `${clock(minOf(first.time))} – ${b.ongoing ? T('ch_ongoing') : lastOut ? clock(minOf(lastOut.time)) : '—'}` : '';
         const items = b.punches.map((p) => {
             const word = T(p.meal && (p.kind === 'break_start' || p.kind === 'break_end') ? 'ch_k_meal' : `ch_k_${p.kind}`);
-            const site = p.geo ? `<a href="https://www.openstreetmap.org/?mlat=${Number(p.geo.lat)}&mlon=${Number(p.geo.lng)}#map=18/${Number(p.geo.lat)}/${Number(p.geo.lng)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`${word}: ${T('ch_site')}`)}">${esc(p.place || T('ch_site'))} ↗</a>` : '';
+            const label = p.inside === false && p.place ? T('ch_out_of', { p: p.place }) : p.place || T('ch_site');
+            const site = p.geo ? `<a href="https://www.openstreetmap.org/?mlat=${Number(p.geo.lat)}&mlon=${Number(p.geo.lng)}#map=18/${Number(p.geo.lat)}/${Number(p.geo.lng)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`${word}: ${label}`)}"${p.inside === false ? ' class="out"' : ''}>${esc(label)} ↗</a>` : b.type === 'jobs' ? '' : `<small class="chk-muted">${esc(T('ch_noloc'))}</small>`;
             return `<li><b>${esc(clock(minOf(p.time)))}</b><span>${esc(word)}</span>${site}</li>`;
         }).join('');
         const hasGeo = b.type !== 'jobs' && b.punches.some((p) => p.geo);
-        const map = hasGeo ? btn('mi-btn ghost small', 'chk-h-map', esc(T('ch_where')), ` data-type="${b.type}" data-ref="${esc(b.ref)}" data-v="${b.date}"`) : '';
-        const det = btn('chk-link', 'chk-h-detail', esc(T(b.type === 'personal' ? 'ch_detail' : 'ch_detail_o')), ` data-type="${b.type}" data-ref="${esc(b.ref)}"`);
-        return `<li class="chkh-b t-${b.type}"><div class="chkh-bh"><span class="chkh-ic t-${b.type}">${ICON[b.type]}</span><b>${esc(name)}</b><span>${esc(hm(b.worked))}</span></div><p class="chkh-sub">${esc(range)}</p><ul class="chkh-pl">${items}</ul><div class="chkh-acts">${map}${det}</div></li>`;
+        const acts = [hasGeo ? btn('mi-btn ghost small', 'chk-h-map', esc(T('ch_where')), ` data-type="${b.type}" data-ref="${esc(b.ref)}" data-v="${b.date}"`) : ''];
+        if (b.type === 'personal' && canFix(m, b.date)) acts.push(btn('mi-btn ghost small', 'chk-h-fix', esc(T('ch_fix')), ` data-v="${b.date}"`));
+        let visit = '';
+        if (b.type === 'jobs' && b.visit) {
+            const v = b.visit;
+            visit = `${v.result ? `<div class="chkh-chips"><span class="chk-chip">${esc(T(`ch_res_${v.result}`))}</span></div>` : ''}${v.note ? `<p class="chkh-sub">“${esc(v.note)}”</p>` : ''}`;
+            if (!v.open) acts.push(btn('mi-btn ghost small', 'chk-h-visit', esc(T('ch_visit_act')), ` data-ref="${esc(v.id)}" data-v="${b.date}"`));
+        }
+        const bar = acts.filter(Boolean).join('');
+        return `<li class="chkh-b t-${b.type}"><div class="chkh-bh"><span class="chkh-ic t-${b.type}">${ICON[b.type]}</span><b>${esc(name)}</b><span>${esc(hm(b.worked))}</span></div><p class="chkh-sub">${esc(range)}</p><ul class="chkh-pl">${items}</ul>${flagsHtml(b)}${fixesHtml(b)}${visit}${bar ? `<div class="chkh-acts">${bar}</div>` : ''}</li>`;
+    }
+    // lo que ha pedido de tiempo libre en sus empleos (pedir o cancelar es en «Checar»)
+    function requestsHtml(m, f) {
+        const list = (m.types.biz && m.types.biz.reqs) || [];
+        if (!list.length || (f !== 'all' && f !== 'biz')) return '';
+        const many = (m.types.biz.links || []).length > 1; const ST = { pending: 'chk-info', approved: 'chk-good', rejected: 'chk-bad', cancelled: '' };
+        const li = list.slice(0, 8).map((r) => `<li><div class="chkh-rq"><b>${esc(cap(fmt(r.day, { weekday: 'short', day: 'numeric', month: 'short' })))} · ${esc(hm(r.minutes))}</b><span class="chk-chip ${ST[r.status] || ''}">${esc(T(`ch_st_${r.status}`))}</span></div>${many || r.decidedBy || r.note ? `<p class="chkh-sub">${esc([many ? r.business : '', r.decidedBy ? T('ch_by', { name: r.decidedBy }) : '', r.note ? `“${r.note}”` : ''].filter(Boolean).join(' · '))}</p>` : ''}${r.status === 'pending' && r.canAsk ? btn('chk-link', 'chk-h-reqcancel', esc(T('ch_req_cancel')), ` data-ref="${esc(r.link)}"`) : ''}</li>`).join('');
+        return `<section class="mi-card"><h3>${esc(T('ch_reqs_h'))}</h3><ul class="chkh-rqs">${li}</ul></section>`;
     }
     function logView() {
-        const has = modes();
-        const m = X.m && X.m.p.from === period().from && X.m.p.to === period().to ? X.m : null;
-        if (!m) return `<div class="chk chkh">${periodBar()}<p class="chk-muted" role="status">${esc(T('ch_loading'))}</p></div>`;
-        const known = has.filter((t) => m.types[t]);
+        const m = ready(); if (!m) return loadingHtml();
+        const known = knownOf(m); const f = flt(m);
         const sel = pickDay(m); const list = shown(m, sel);
         const total = list.reduce((a, b) => a + b.worked, 0);
-        const chips = known.length > 1 ? `<div class="chkh-filter" role="group">${['all', ...known].map((t) => btn('', 'chk-h-filter', `${t === 'all' ? '' : dot(t)}${esc(T(t === 'all' ? 'ch_filter_all' : `ch_t_${t}`))}`, ` data-v="${t}" aria-pressed="${X.filter === t}"`)).join('')}</div>` : '';
         const day = `<h3>${esc(cap(fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })))}${total ? ` <span class="chk-muted">· ${esc(hm(total))}</span>` : ''}</h3>`;
-        const body = list.length ? `${timeline(list)}<ul class="chkh-blocks">${list.map(blockHtml).join('')}</ul>` : `<p class="chk-muted">${esc(T('ch_day_none'))}</p>`;
-        return `<div class="chk chkh"><h2 class="mi-sr">${esc(T('ch_log_h'))}</h2>${periodBar()}${chips}${calendar(m, sel, known)}<section class="mi-card chkh-day">${day}${body}</section></div>`;
+        // se le olvidó checar ese día entero: no hay renglón donde poner «Corregir», así que va abajo
+        const missing = (f === 'all' || f === 'personal') && canFix(m, sel) && !list.some((b) => b.type === 'personal') ? `<div class="chkh-acts">${btn('mi-btn ghost small', 'chk-h-fix', esc(T('ch_fix_missing')), ` data-v="${sel}"`)}</div>` : '';
+        const body = `${list.length ? `${timeline(list)}<ul class="chkh-blocks">${list.map((b) => blockHtml(m, b)).join('')}</ul>` : `<p class="chk-muted">${esc(T('ch_day_none'))}</p>`}${missing}`;
+        return `<div class="chk chkh"><h2 class="mi-sr">${esc(T('ch_log_h'))}</h2>${periodBar()}${filterChips(m)}${calendar(m, sel, known)}<section class="mi-card chkh-day">${day}${body}</section>${requestsHtml(m, f)}</div>`;
     }
 
     // ------------------------------------------------------------ acciones
@@ -412,9 +539,13 @@ window.ChkHome = { make(H, O) {
         if (act === 'chk-h-day') { X.day = v; H.render(); return; }
         if (act === 'chk-h-filter') { X.filter = v; H.render(); return; }
         if (act === 'chk-h-retry') { X.key = ''; X.m = null; H.render(); return; }
-        if (act === 'chk-h-go') { await O.open(type, 'punch', ref); return; }
-        if (act === 'chk-h-stats') { await O.open(type, 'stats', ref); return; }
-        if (act === 'chk-h-detail') { await O.open(type, 'days', ref); return; }
+        if (act === 'chk-h-go') { await O.open(type, ref); return; }
+        // lo que se captura o se cambia va en «Checar», con esa sola cosa abierta
+        if (act === 'chk-h-fix') { await O.open('personal', 0, { fix: { date: v } }); return; }
+        const dayBlock = (t, id) => ((X.m && X.m.blocks[v]) || []).find((b) => b.type === t && (id === undefined || String(b.ref) === id));
+        if (act === 'chk-h-unfix') { const b = dayBlock('personal'); const fix = b && b.fixes.find((x) => String(x.id) === ref); if (fix) await O.open('personal', 0, { unfix: fix }); return; }
+        if (act === 'chk-h-visit') { const b = dayBlock('jobs', ref); if (b) await O.open('jobs', 0, { visit: b.visit }); return; }
+        if (act === 'chk-h-reqcancel') { await O.open('biz', ref, { ask: true }); return; }
         if (act === 'chk-h-map') await showMap(type, ref, v);
     }
     function afterRender() {
@@ -423,6 +554,8 @@ window.ChkHome = { make(H, O) {
     }
     // al volver a entrar se piden de nuevo (una checada recién hecha debe verse)
     const stale = () => { X.at = 0; };
-    return { sumView, logView, click, modal, afterRender, reset, stale };
+    // con un registro filtrado, «Checar» de abajo abre ese
+    const filter = () => (X.m ? flt(X.m) : X.filter);
+    return { sumView, logView, click, modal, afterRender, reset, stale, filter };
 } };
 })();

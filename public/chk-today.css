@@ -65,8 +65,6 @@
 .ctd-tile > span { font-size: 0.75rem; color: var(--k-muted); font-weight: 700; }
 .ctd-tile b { font-size: 1.15rem; line-height: 1.2; overflow-wrap: anywhere; }
 .ctd-tile small { font-size: 0.75rem; color: var(--k-muted); line-height: 1.25; }
-.ctd-mbar { display: block; height: 0.4rem; border-radius: 99px; background: var(--k-soft); overflow: hidden; margin-top: 0.3rem; }
-.ctd-mbar i { display: block; height: 100%; background: var(--k-primary); border-radius: 99px; }
 
 /* lo de la ubicación, plegado */
 .ctd-foldw { display: grid; gap: 0.2rem; }
@@ -99,11 +97,12 @@
 @media (prefers-reduced-motion: reduce) { .ctd-pg, .ctd-chev { transition: none; } }
 
 /* PASOS 2 Y 4 (2026-12-22) · lo de chk-fixes.js: «Corregir una checada», «Días cumplidos», «Opcionales» y «¿Sigues trabajando?». Prefijo cfx-; mismos colores --k-* (claro y oscuro solos) y todo con ícono o palabra, nunca solo color. */
-.ctd-tile-btn { appearance: none; font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
-.ctd-tile-btn:focus-visible { outline: 3px solid var(--k-blue); outline-offset: 2px; }
-.ctd-tile-btn:active { background: var(--k-soft); }
 .cfx-open { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; margin: 0 0 0.6rem; }
 .cfx-open svg { width: 1.1rem; height: 1.1rem; }
+.ctd .cfx-open { margin: 0; }
+/* con «Checar» enseñando solo una corrección: cómo regresar y cuál es cuando solo hay una */
+.chk .cfx-back { justify-self: start; min-height: 2.6rem; display: inline-flex; align-items: center; }
+.cfx-one { margin: 0; }
 .cfx-form { border: 1px solid var(--k-line); border-radius: 0.9rem; background: var(--k-card); padding: 0.8rem; margin: 0 0 0.8rem; display: grid; gap: 0.6rem; }
 .cfx-form h3, .cfx-opt h3 { margin: 0; font-size: 1.05rem; }
 .cfx-form label, .cfx-opt label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.9rem; }

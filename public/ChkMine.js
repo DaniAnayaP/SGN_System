@@ -167,7 +167,7 @@ function croquisOf(w, { T, clock, hhmm, tiles }) {
 function mount(root0, ad) {
     let root = root0; let alive = true; const bound = new WeakSet();
     const { L, loc, T, minText, clock, hhmm, dayText } = tools(ad.lang, ad.texts); // ad.texts: palabras propias del lugar (el Checador PERSONAL de Umbral cambia varias)
-    const S = { tab: 'punch', st: null, days: null, tt: null, range: 'week', busy: false, notice: null, undoUntil: 0, closed: '', timer: 0, flushTimer: 0, pending: [], pos: null };
+    const S = { tab: 'punch', st: null, days: null, tt: null, range: 'week', busy: false, notice: null, undoUntil: 0, closed: '', timer: 0, flushTimer: 0, pending: [], pos: null, askOpen: false, ttSig: '' };
     const qKey = () => `chk.q.${ad.scope || 'x'}`; const nlKey = () => `chk.noloc.${ad.scope || 'x'}`;
     const readQ = () => { try { return JSON.parse(localStorage.getItem(qKey()) || '[]'); } catch { return []; } };
     const writeQ = (list) => { try { localStorage.setItem(qKey(), JSON.stringify(list.slice(-50))); } catch { /* sin espacio */ } S.pending = list; };
@@ -200,7 +200,15 @@ function mount(root0, ad) {
             const old = r.net && !S.st ? readSt() : null; // sin señal al abrir: se ofrece lo último que se vio (la checada se guarda en el celular y se manda sola)
             if (old) { S.st = { ...old, canUndoId: 0 }; S.notice = { kind: 'warn', text: T('offlineOld') }; } else S.notice = { kind: 'bad', text: r.net ? T('errNet') : errText(r) };
         }
+        if (ad.askInPunch && r.status === 200) loadAsk(); // sin esperarlo: el botón de checar no se detiene por el saldo
         return r;
+    }
+    // «Pedir tiempo libre» dentro de «Checar» (solo donde el lugar pone `askInPunch`: el empleo en Umbral). El saldo se trae aparte y solo se repinta si cambió.
+    async function loadAsk() {
+        const r = await call('GET', `/tt?tz=${tzNow()}&lang=${L()}`);
+        if (!alive || r.status !== 200) return;
+        const sig = JSON.stringify(r.json); if (sig === S.ttSig) return;
+        S.ttSig = sig; S.tt = r.json; if (S.tab === 'punch') draw();
     }
     async function loadDays() {
         const today = localDate();
@@ -213,7 +221,7 @@ function mount(root0, ad) {
         if (r.status === 200) S.tt = r.json; else if (!setClosed(r)) S.notice = { kind: 'bad', text: r.net ? T('errNet') : errText(r) };
     }
     async function go(tab) {
-        S.tab = tab; S.notice = null; draw();
+        S.tab = tab; S.notice = null; S.askOpen = false; draw();
         if (ad.ext && ad.ext.owns(tab)) await ad.ext.load(tab, ctx);
         else if (tab === 'punch') await loadState(); else if (tab === 'days' || tab === 'stats') await loadDays(); else await loadTt();
         draw();
@@ -318,7 +326,7 @@ function mount(root0, ad) {
     // ---------- tiempo libre ----------
     async function askTime(day, minutes) {
         const r = await call('POST', '/tt', { day, minutes, tz: tzNow(), lang: L() });
-        if (r.status === 201) { S.notice = { kind: 'ok', text: T('ttSent') }; await loadTt(); } else S.notice = { kind: 'bad', text: errText(r) };
+        if (r.status === 201 || r.status === 200) { S.notice = { kind: 'ok', text: T('ttSent') }; S.askOpen = false; await loadTt(); } else S.notice = { kind: 'bad', text: errText(r) }; // Umbral no distingue 201 de 200: todo lo que sale bien llega como 200
         draw();
     }
     async function cancelTime(id) {
@@ -358,7 +366,7 @@ function mount(root0, ad) {
         const live = st.open && st.consent && !noLoc() ? `<p class="chk-live">${ICONS.pin}<span>${esc(T('locOn'))}</span></p>` : '';
         const pend = !ad.noQueue && readQ().length ? `<p class="chk-pending">${esc(T('pendingN', { n: readQ().length }))}</p>` : '';
         const locSet = `<p class="chk-locset">${esc(st.consent && !noLoc() ? T('locSettingOn') : T('locSettingOff'))} · <button type="button" class="chk-link" data-a="${st.consent && !noLoc() ? 'locoff' : 'locon'}">${esc(st.consent && !noLoc() ? T('locStop') : T('locAllowNow'))}</button></p>`;
-        return `${head}${placeLine}${noticeHtml()}<div class="chk-actions">${buttons}</div>${state}${live}${pend}<p class="chk-privacy">${esc(T('privacy'))} <button type="button" class="chk-link" data-a="privacy">${esc(T('privacyMore'))}</button></p>${locSet}<p class="chk-muted chk-small">${esc(T('gpsHint'))}</p>${ad.ext && ad.ext.punchFoot ? ad.ext.punchFoot(ctx) : ''}${lastKind ? '' : ''}`;
+        return `${head}${placeLine}${noticeHtml()}<div class="chk-actions">${buttons}</div>${state}${live}${pend}${ad.askInPunch ? askHtml() : ''}<p class="chk-privacy">${esc(T('privacy'))} <button type="button" class="chk-link" data-a="privacy">${esc(T('privacyMore'))}</button></p>${locSet}<p class="chk-muted chk-small">${esc(T('gpsHint'))}</p>${ad.ext && ad.ext.punchFoot ? ad.ext.punchFoot(ctx) : ''}${lastKind ? '' : ''}`;
     }
     function chips(d) {
         const c = [];
@@ -408,6 +416,26 @@ function mount(root0, ad) {
         const bars = d.days.filter((x) => !x.absent).map((x) => `<li><span class="chk-bar-d">${esc(dayText(x.date))}</span><span class="chk-bar" role="img" aria-label="${esc(minText(x.workedMin))}"><i style="width:${Math.round((x.workedMin / max) * 100)}%"></i></span><span class="chk-bar-v">${esc(minText(x.workedMin))}</span></li>`).join('');
         return `${seg}<div class="chk-kpis">${kpi(minText(t.workedMin), T('statWorked'))}${kpi(d.rules && d.rules.otOn ? minText(t.extraMin) : T('statExtraUndef'), T('statExtra'))}${kpi(t.lateCount, T('statLate'), t.lateCount ? 'chk-warn' : '')}${kpi(t.absentCount, T('statAbsent'), t.absentCount ? 'chk-bad' : '')}</div>${bars ? `<h4>${esc(T('statDays'))}</h4><ul class="chk-bars">${bars}</ul>` : `<p class="chk-muted">${esc(T('noDays'))}</p>`}`;
     }
+    // el formulario para pedir tiempo libre (o por qué todavía no se puede); `title` = con su encabezado
+    function ttFormHtml(tt, title) {
+        const b = tt.balance; const r = tt.rules;
+        if (!(r.otOn && r.ttDefined && tt.canAsk)) return '';
+        const max = Math.max(0, b.availableMin || 0);
+        if (max < 15) return `<p class="chk-muted">${esc(T('noBalance'))}</p>`;
+        const opts = []; for (let m = 30; m <= Math.min(max, 480); m += 30) opts.push(`<option value="${m}">${esc(minText(m))}</option>`);
+        if (!opts.length) opts.push(`<option value="${max}">${esc(minText(max))}</option>`);
+        return `<form class="chk-form" data-a="ttform">${title ? `<h4>${esc(T('ttAsk'))}</h4>` : ''}<label>${esc(T('ttDay'))}<input type="date" name="day" min="${addDays(localDate(), 1)}" required></label><label>${esc(T('ttAmount'))}<select name="minutes">${opts.join('')}</select></label><button type="submit" class="chk-btn chk-primary">${esc(T('ttSend'))}</button></form>`;
+    }
+    const TT_ST = { pending: ['info', 'stPending'], approved: ['good', 'stApproved'], rejected: ['bad', 'stRejected'], cancelled: ['muted', 'stCancelled'] };
+    const ttRow = (x, canAsk) => `<li class="chk-req"><div><b>${esc(dayText(x.day, true))}</b> · ${esc(minText(x.minutes))}</div><div><span class="chk-chip chk-${TT_ST[x.status][0]}">${esc(T(TT_ST[x.status][1]))}</span>${x.decidedBy ? ` <span class="chk-muted">${esc(T('decidedBy', { name: x.decidedBy }))}</span>` : ''}${x.note ? `<p class="chk-muted">“${esc(x.note)}”</p>` : ''}${x.status === 'pending' && canAsk ? ` <button type="button" class="chk-link" data-a="cancel:${x.id}">${esc(T('ttCancel'))}</button>` : ''}</div></li>`;
+    // en «Checar»: un botón, y al tocarlo el saldo, el formulario y lo que sigue pendiente (lo ya contestado se ve en «Mis checadas»)
+    function askHtml() {
+        const tt = S.tt; if (!tt || !tt.rules) return S.askOpen ? `<p class="chk-muted">${esc(T('loading'))}</p>` : '';
+        if (!tt.rules.otOn || !tt.rules.ttDefined) return '';
+        const pend = (tt.requests || []).filter((x) => x.status === 'pending');
+        if (!S.askOpen) return tt.canAsk || pend.length ? `<button type="button" class="chk-btn chk-ask-open" data-a="ttask" data-act="chk-tt-open">${esc(T('ttAsk'))}</button>` : '';
+        return `<section class="chk-askbox"><h3>${esc(T('ttAsk'))}</h3><p class="chk-muted">${esc(T('ttBalance'))}: <b>${esc(minText(Math.max(0, tt.balance.availableMin || 0)))}</b></p>${ttFormHtml(tt, false)}${pend.length ? `<ul class="chk-reqs">${pend.map((x) => ttRow(x, tt.canAsk)).join('')}</ul>` : ''}<button type="button" class="chk-link" data-a="ttclose" data-act="chk-tt-close">${esc(T('close'))}</button></section>`;
+    }
     function timeHtml() {
         const tt = S.tt; if (!tt) return `<p class="chk-muted">${esc(T('loading'))}</p>`;
         const b = tt.balance; const r = tt.rules;
@@ -415,18 +443,8 @@ function mount(root0, ad) {
         if (!r.otOn) head = `<div class="chk-info"><span>${esc(T('ttOtOff'))}</span></div>`;
         else if (!r.ttDefined) head = `<div class="chk-info"><span>${esc(T('ttUndefText'))}</span></div>`;
         else head = `<div class="chk-kpis"><div class="chk-kpi chk-wide"><b>${esc(minText(Math.max(0, b.availableMin || 0)))}</b><span>${esc(T('ttBalance'))}</span></div><div class="chk-kpi"><b>${esc(minText(b.earnedExtraMin))}</b><span>${esc(T('ttEarned'))}</span></div><div class="chk-kpi"><b>${esc(minText(b.usedMin + b.pendingMin))}</b><span>${esc(T('ttUsed'))} / ${esc(T('ttPending'))}</span></div></div>`;
-        let form = '';
-        if (r.otOn && r.ttDefined && tt.canAsk) {
-            const max = Math.max(0, b.availableMin || 0);
-            if (max < 15) form = `<p class="chk-muted">${esc(T('noBalance'))}</p>`;
-            else {
-                const opts = []; for (let m = 30; m <= Math.min(max, 480); m += 30) opts.push(`<option value="${m}">${esc(minText(m))}</option>`);
-                if (!opts.length) opts.push(`<option value="${max}">${esc(minText(max))}</option>`);
-                form = `<form class="chk-form" data-a="ttform"><h4>${esc(T('ttAsk'))}</h4><label>${esc(T('ttDay'))}<input type="date" name="day" min="${addDays(localDate(), 1)}" required></label><label>${esc(T('ttAmount'))}<select name="minutes">${opts.join('')}</select></label><button type="submit" class="chk-btn chk-primary">${esc(T('ttSend'))}</button></form>`;
-            }
-        }
-        const ST = { pending: ['info', 'stPending'], approved: ['good', 'stApproved'], rejected: ['bad', 'stRejected'], cancelled: ['muted', 'stCancelled'] };
-        const list = tt.requests.map((x) => `<li class="chk-req"><div><b>${esc(dayText(x.day, true))}</b> · ${esc(minText(x.minutes))}</div><div><span class="chk-chip chk-${ST[x.status][0]}">${esc(T(ST[x.status][1]))}</span>${x.decidedBy ? ` <span class="chk-muted">${esc(T('decidedBy', { name: x.decidedBy }))}</span>` : ''}${x.note ? `<p class="chk-muted">“${esc(x.note)}”</p>` : ''}${x.status === 'pending' && tt.canAsk ? ` <button type="button" class="chk-link" data-a="cancel:${x.id}">${esc(T('ttCancel'))}</button>` : ''}</div></li>`).join('');
+        const form = ttFormHtml(tt, true);
+        const list = tt.requests.map((x) => ttRow(x, tt.canAsk)).join('');
         return `<h3>${esc(T('ttTitle'))}</h3>${noticeHtml()}${head}${form}${list ? `<ul class="chk-reqs">${list}</ul>` : (r.ttDefined ? `<p class="chk-muted">${esc(T('ttNone'))}</p>` : '')}<p class="chk-muted chk-small">${esc(T('legalTt'))} ${esc(T('legalPending'))}</p>`;
     }
     function draw() {
@@ -437,8 +455,10 @@ function mount(root0, ad) {
         else if (ad.ext && ad.ext.owns(S.tab)) body = ad.ext.html(S.tab, ctx);
         else body = S.tab === 'punch' ? punchHtml() : S.tab === 'days' ? daysHtml() : S.tab === 'stats' ? statsHtml() : timeHtml();
         const keep = Array.from(root.querySelectorAll('.chk-sheet-wrap'));
+        const typed = ad.askInPunch && S.askOpen ? root.querySelector('form[data-a="ttform"]') : null; const was = typed ? [typed.elements.day.value, typed.elements.minutes.value] : null;
         root.innerHTML = `<div class="chk"><div class="chk-body" data-help-key="chkBody">${body}</div>${ad.ownNav === false ? '' : `<nav class="chk-tabs" role="tablist" aria-label="Checador">${tabs.map(([k, l, i]) => `<button type="button" role="tab" aria-selected="${S.tab === k}" data-a="tab:${k}" data-help-key="chkTab${k[0].toUpperCase()}${k.slice(1)}">${ICONS[i]}<span>${esc(T(l))}</span></button>`).join('')}</nav>`}</div>`;
         keep.forEach((k) => root.appendChild(k));
+        const again = was ? root.querySelector('form[data-a="ttform"]') : null; if (again) { if (was[0]) again.elements.day.value = was[0]; if (was[1]) again.elements.minutes.value = was[1]; }
         tag(root);
         const big = root.querySelector('.chk-big'); if (big) big.dataset.helpKey = S.st && S.st.open ? 'chkOut' : 'chkIn';
         const br = root.querySelector('[data-a="break_start"],[data-a="break_end"]'); if (br) br.dataset.helpKey = 'chkBreak';
@@ -453,6 +473,7 @@ function mount(root0, ad) {
         if (a.startsWith('range:')) { S.range = a.slice(6); S.days = null; draw(); await loadDays(); return draw(); }
         if (a.startsWith('where:')) return showWhere(a.slice(6));
         if (a.startsWith('cancel:')) return cancelTime(Number(a.slice(7)));
+        if (a === 'ttask' || a === 'ttclose') { S.askOpen = a === 'ttask'; S.notice = null; return draw(); }
         if (a === 'undo') return undo();
         if (a === 'meal_start') return doPunch('break_start', { meal: true });
         if (a === 'out' && ad.ext && ad.ext.beforeOut) { // ¿se va antes de tiempo? se le pide el motivo; null = mejor sigue trabajando
@@ -479,8 +500,10 @@ function mount(root0, ad) {
     S.flushTimer = setInterval(() => { if (alive && root.isConnected) flush(); }, 30000);
     S.pending = readQ();
     bind(root);
-    flush().then(() => loadState()).then(() => { draw(); return openPing(); });
-    return { reload: () => go(S.tab), redraw: draw, attach: bind, go, tab: () => S.tab, destroy: () => { alive = false; } };
+    flush().then(() => loadState()).then(() => { draw(); if (ad.ext && ad.ext.ready && S.tab === 'punch') ad.ext.ready(ctx); return openPing(); });
+    // «Mis checadas» manda aquí para cancelar una solicitud: «Checar» con lo de pedir tiempo abierto
+    function ask() { S.askOpen = true; S.notice = null; draw(); const box = root.querySelector('.chk-askbox'); if (box && box.scrollIntoView) box.scrollIntoView({ block: 'nearest' }); }
+    return { reload: () => go(S.tab), redraw: draw, attach: bind, go, tab: () => S.tab, ask, destroy: () => { alive = false; } };
 }
 // `o.tiles` (Umbral): el croquis con las calles de OpenStreetMap; la Web lo llama sin él y queda igual
 window.ChkMine = { mount, DICT, ICONS, tools, where: (w, langFn, o) => { const tiles = !!(o && o.tiles); const k = { ...tools(langFn), tiles }; return `${w && w.points && w.points.some((p) => p.geo) ? croquisOf(w, k) : `<p>${esc(k.T('whereEmpty'))}</p>`}<p class="chk-muted chk-small">${esc(k.T(tiles ? 'whereNoteMap' : 'whereNote'))}</p>`; } };

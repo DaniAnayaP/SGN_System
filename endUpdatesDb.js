@@ -1031,6 +1031,18 @@ const SEEDS = [
             en: ["See your hours at a glance before you clock in.", "Each day shows when you were on each record.", "Set your hour goal for each kind of record."],
         },
     },
+    {
+        key: 'umbral-checador-analisis-checar-2026-12-23', authorizedAt: '2026-12-23T17:14:00Z', liveAt: '2026-12-23T17:14:00Z', scopes: ['app2'],
+        title: { es: "Checador: Análisis para ver, Checar para hacer y Mis checadas de historial", en: "Time clock: Analysis to see, Clock to act and My punches as history" },
+        what: {
+            es: "En el Checador de Umbral, «Análisis» junta tus gráficas y, al filtrar por un registro, enseña su detalle. «Checar» queda solo para marcar, pedir tiempo libre y corregir una checada. «Mis checadas» es tu historial, y desde ahí un botón te lleva a «Checar» con lo que quieres cambiar.",
+            en: "In the Umbral time clock, “Analysis” brings your charts together and, when you filter one record, shows its detail. “Clock” is now only for punching, asking for time off and correcting a punch. “My punches” is your history, and a button there takes you to “Clock” with what you want to change.",
+        },
+        benefits: {
+            es: ["Ves el detalle de cada registro sin cambiar de pantalla.", "«Checar» ya no está lleno de tarjetas.", "Corriges desde tu historial sin buscar el formulario."],
+            en: ["See the detail of each record without changing screens.", "“Clock” is no longer full of cards.", "Correct from your history without hunting for the form."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

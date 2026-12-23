@@ -1,7 +1,6 @@
 // ---------------------------------------------------------------------------
-// CHECADOR PERSONAL · pasos 2 y 4 (Daniel, 2026-12-22: «Sigue con los pasos 2 a 5 del Checador»). Lo que SOLO tiene la persona en Umbral (App 2, /mi), encima de «Mis checadas», «Análisis» y «Mi jornada»:
-//   · «Mis checadas» con la marca «Corregida por ti», los minutos de descanso de cada día y el formulario «Corregir una checada» (la persona pone la hora real de la entrada o salida que se le olvidó, con un motivo).
-//   · «Análisis»: «Días cumplidos» (positivo, sin regaños ni puntos) y los descansos del periodo.
+// CHECADOR PERSONAL · pasos 2 y 4 (Daniel, 2026-12-22: «Sigue con los pasos 2 a 5 del Checador»). Lo que SOLO tiene la persona en Umbral (App 2, /mi), encima de «Checar» y «Mi jornada»:
+//   · «Checar»: el botón «Corregir una checada» (la persona pone la hora real de la entrada o salida que se le olvidó, con un motivo). Desde «Mis checadas» (chk-home.js, que solo se lee) se llega aquí con SOLO esa corrección abierta, y al terminar se regresa (Daniel, 2026-12-23).
 //   · «Mi jornada»: el recuadro «Opcionales · todo apagado» (hora de entrada, aviso de tiempo extra, recordatorio de descanso y «Pregúntame si se me olvida checar»). Las cifras son OPCIONES CERRADAS de ejemplo [POR DEFINIR por Daniel].
 //   · «Checar»: la tarjeta «¿Sigues trabajando?» cuando el turno lleva muchas horas abierto (solo si SGN abrió los avisos y la persona los prendió).
 // Este archivo NO hace nada al cargarse: solo define window.ChkFixes; chk-personal.js lo arma (nunca en el Checador de EQUIPO) y se lo da a ChkMine por su complemento. Todo lo que viene del servidor pasa por esc().
@@ -11,13 +10,12 @@
 'use strict';
 const TEXTS = {
     es: {
-        fxChip: 'Corregida por ti', fxBreak: 'Descanso {t}', fxOpen: 'Corregir una checada', fxNothing: 'Por ahora no hay nada que corregir. Si se te olvida checar, aquí lo arreglas.',
+        fxOpen: 'Corregir una checada', fxNothing: 'Por ahora no hay nada que corregir. Si se te olvida checar, aquí lo arreglas.',
         fxTitle: 'Corregir una checada', fxWhich: '¿Cuál se te olvidó?', fxReal: 'Hora real', fxReason: 'Motivo', fxNote: 'Cuéntanos en pocas palabras (opcional)', fxNextDay: 'Salí ya del día siguiente',
         fxR_forgot: 'Se me olvidó', fxR_nosignal: 'No tuve señal', fxR_other: 'Otro', fxMark: 'Queda marcada como «Corregida por ti» y con tu motivo, y se ve en Mis checadas. Lo que ya estaba guardado no se borra.',
         fxSave: 'Guardar la corrección', fxCancel: 'Cancelar', fxSaved: 'Listo: tu checada quedó corregida.', fxNeedTime: 'Escribe la hora real.', fxNeedWhich: 'Escoge cuál checada se te olvidó.',
         fxKIn: 'Entrada', fxKOut: 'Salida', fxToday: 'Hoy', fxYesterday: 'Ayer', fxEnteredAt: 'Entraste a las {h}.', fxRemove: 'Quitar', fxRemoveAsk: '¿Quitar esta corrección?', fxRemoveYes: 'Sí, quitar', fxRemoveNo: 'No', fxRemoved: 'La corrección se quitó. Queda en tu historial.',
         fxLineOf: '{k} {h} · {r}',
-        fxDone: 'Días cumplidos', fxDoneOf: '{n} de {m}', fxDoneNote: 'Cuentan los días en que llegaste a tus horas. Sin presión: no hay regaños ni puntos.', fxBreaks: 'Descansos y comidas', fxColBreak: 'Descanso',
         fxOptTitle: 'Opcionales · todo apagado', fxOptText: 'Nada de esto funciona hasta que tú lo prendas. Son avisos tuyos, para cuidarte: no se comparten con nadie.',
         fxOptOff: 'SGN todavía no abre los avisos de olvido. Puedes dejar tus opciones listas: empezarán a funcionar cuando los abra.',
         fxEntry: 'Mi hora de entrada', fxEntryH: 'Sirve para avisarte si se te pasó checar. Déjala vacía si no la quieres.',
@@ -26,16 +24,15 @@ const TEXTS = {
         fxOptSave: 'Guardar mis opciones', fxOptSaved: 'Tus opciones quedaron guardadas.', fxOptHow: 'Los avisos llegan a tu teléfono solo si los prendes aquí y escoges un nivel en Cuenta › Notificaciones › Checador. Nunca llevan nombres ni dinero. «Mi jornada» no calcula sueldo.',
         fxHours: '{n} h', fxOn: 'Prendido', fxOff: 'Apagado',
         fxAskTitle: '¿Sigues trabajando?', fxAskText: 'Tu turno lleva {t} abierto. Si ya terminaste, pon tu salida con la hora real.', fxAskYes: 'Sí, sigo trabajando', fxAskNo: 'Ya terminé: poner mi salida',
-        fxWeekGo: 'Ver el análisis de mi semana',
+        fxBack: 'Volver',
     },
     en: {
-        fxChip: 'Corrected by you', fxBreak: 'Break {t}', fxOpen: 'Correct a punch', fxNothing: 'Nothing to correct for now. If you forget to clock, you fix it here.',
+        fxOpen: 'Correct a punch', fxNothing: 'Nothing to correct for now. If you forget to clock, you fix it here.',
         fxTitle: 'Correct a punch', fxWhich: 'Which one did you forget?', fxReal: 'Real time', fxReason: 'Reason', fxNote: 'Tell us in a few words (optional)', fxNextDay: 'I clocked out the next day',
         fxR_forgot: 'I forgot', fxR_nosignal: 'I had no signal', fxR_other: 'Other', fxMark: 'It is marked “Corrected by you” with your reason, and it shows in My punches. What was already saved is not deleted.',
         fxSave: 'Save the correction', fxCancel: 'Cancel', fxSaved: 'Done: your punch was corrected.', fxNeedTime: 'Write the real time.', fxNeedWhich: 'Choose which punch you forgot.',
         fxKIn: 'Clock in', fxKOut: 'Clock out', fxToday: 'Today', fxYesterday: 'Yesterday', fxEnteredAt: 'You clocked in at {h}.', fxRemove: 'Remove', fxRemoveAsk: 'Remove this correction?', fxRemoveYes: 'Yes, remove', fxRemoveNo: 'No', fxRemoved: 'The correction was removed. It stays in your history.',
         fxLineOf: '{k} {h} · {r}',
-        fxDone: 'Days met', fxDoneOf: '{n} of {m}', fxDoneNote: 'Days you reached your hours count. No pressure: no scolding and no points.', fxBreaks: 'Breaks and meals', fxColBreak: 'Break',
         fxOptTitle: 'Optional · everything off', fxOptText: 'None of this works until you turn it on. They are your own reminders, to look after you: they are not shared with anyone.',
         fxOptOff: 'SGN has not opened the forgot-to-clock reminders yet. You can leave your options ready: they start working when it does.',
         fxEntry: 'My start time', fxEntryH: 'Used to warn you if you forgot to clock. Leave it empty if you do not want it.',
@@ -44,7 +41,7 @@ const TEXTS = {
         fxOptSave: 'Save my options', fxOptSaved: 'Your options were saved.', fxOptHow: 'Reminders reach your phone only if you turn them on here and pick a level in Account › Notifications › Time clock. They never carry names or money. “My schedule” does not calculate pay.',
         fxHours: '{n} h', fxOn: 'On', fxOff: 'Off',
         fxAskTitle: 'Are you still working?', fxAskText: 'Your shift has been open for {t}. If you are done, set your clock-out with the real time.', fxAskYes: 'Yes, I am still working', fxAskNo: 'I am done: set my clock-out',
-        fxWeekGo: 'See my week analysis',
+        fxBack: 'Back',
     },
 };
 const REASONS = ['forgot', 'nosignal', 'other'];
@@ -55,7 +52,7 @@ const ASK_MS = 2 * 3600000; // «Sí, sigo trabajando» calla la pregunta 2 hora
 
 function make(opts = {}) {
     const KEY = `chkp.ask.${opts.scope || 'x'}`;
-    const X = { fx: null, prefs: null, form: null, confirmDel: 0, busy: false };
+    const X = { fx: null, prefs: null, form: null, focus: null, busy: false }; // focus = lo único que «Checar» enseña: corregir o quitar una corrección
     const read = () => { try { return JSON.parse(window.localStorage.getItem(KEY) || 'null'); } catch { return null; } };
     const write = (o) => { try { window.localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* sin almacenamiento: solo se vuelve a preguntar */ } };
     const dismissed = (inId) => { const o = read(); return !!o && o.inId === inId && o.until > Date.now(); };
@@ -63,91 +60,79 @@ function make(opts = {}) {
     const fresh = (c) => { c.S.st = null; };
 
     // ---------- cargas ----------
-    async function loadDays(c) {
-        await c.loadDays();
+    async function loadFixes(c) {
         const r = await c.call('GET', `/fixes?tz=${c.tzNow()}&lang=${c.L()}`);
         if (r.status === 200) X.fx = r.json;
-        if (X.form && X.form.open && X.fx) pickDefault(c);
+        if (X.form && X.fx) pickDefault(c);
     }
     async function loadPrefs(c) {
         const r = await c.call('GET', `/prefs?lang=${c.L()}`);
         if (r.status === 200) X.prefs = r.json;
     }
-    // si el formulario quedó abierto sin escoger (viene de «Ya terminé: poner mi salida»), se escoge la salida pendiente más reciente
-    function pickDefault(c) {
+    // lo que se le puede corregir ahora; con el turno abierto ya no falta la entrada de hoy
+    const candidates = (c) => {
         const list = (X.fx && X.fx.candidates) || [];
+        return c && c.S.st && c.S.st.open ? list.filter((k) => !(k.kind === 'in' && k.date === X.fx.today)) : list;
+    };
+    // las del día que se pidió desde «Mis checadas»; sin día, todas
+    const formList = (c) => { const day = X.focus && X.focus.date; return day ? candidates(c).filter((k) => k.date === day) : candidates(c); };
+    // si no ha escogido (o viene de «Ya terminé: poner mi salida»), se escoge la salida pendiente más reciente
+    function pickDefault(c) {
+        const list = formList(c);
         if (!X.form) return;
         if (X.form.cand && list.some((k) => k.id === X.form.cand)) return;
         const prefer = X.form.prefer ? list.filter((k) => k.kind === X.form.prefer) : [];
         const pick = (prefer.length ? prefer : list)[prefer.length ? prefer.length - 1 : 0];
         X.form.cand = pick ? pick.id : '';
     }
+    const newForm = (prefer) => ({ cand: '', prefer: prefer || '', time: '', next: false, reason: 'forgot', note: '', actionId: newId() });
+    // «Mis checadas» pide abrir aquí SOLO una cosa: { fix: { date } } o { unfix: corrección }. Sin nada, se cierra lo que hubiera.
+    function focus(opt) {
+        X.focus = null; X.form = null;
+        if (opt && opt.unfix) X.focus = { kind: 'unfix', from: 'log', fix: opt.unfix };
+        else if (opt && opt.fix) { X.focus = { kind: 'fix', from: 'log', date: opt.fix.date || '' }; X.form = newForm(); }
+    }
+    const focused = () => !!X.focus;
+    // cerrar: si se llegó desde «Mis checadas» se regresa allá (con el aviso, si lo hay)
+    function leave(c, message) {
+        const from = X.focus && X.focus.from; X.focus = null; X.form = null;
+        if (from === 'log' && opts.backToLog) opts.backToLog(message || ''); else c.draw();
+    }
 
-    // ---------- «Mis checadas» ----------
+    // ---------- «Checar»: corregir ----------
     const rel = (c, date) => (X.fx && date === X.fx.today ? c.T('fxToday') : X.fx && date === c.addDays(X.fx.today, -1) ? c.T('fxYesterday') : c.dayText(date, true));
-    function chips(c, d) {
-        const T = c.T; const out = [];
-        if (d.absent) out.push(['bad', T('absent')]);
-        if (d.ongoing) out.push(['info', T('ongoing')]);
-        if (d.noOut) out.push(['warn', T('noOut')]);
-        if (d.lateMin > 0) out.push(['warn', `${T('late')} ${d.lateMin} ${T('min')}`]);
-        if (d.extraMin > 0) out.push(['good', `${T('extra')} ${c.minText(d.extraMin)}`]);
-        if (!(d.punches && d.punches.length)) { if (d.outside) out.push(['bad', T('fuera')]); else if (d.noLoc && !d.absent) out.push(['muted', T('noLoc')]); }
-        if (d.fixed) out.push(['info', T('fxChip')]);
-        return out.map(([k, s]) => `<span class="chk-chip chk-${k}">${c.esc(s)}</span>`).join('');
-    }
-    function fixLines(c, d, fixes) {
-        const mine = fixes.filter((f) => f.date === d.date);
-        if (!mine.length) return '';
-        return `<ul class="cfx-lines">${mine.map((f) => {
-            const line = c.T('fxLineOf', { k: c.T(f.kind === 'out' ? 'fxKOut' : 'fxKIn'), h: c.hhmm(f.time), r: c.T(`fxR_${f.reason}`) });
-            const note = f.note ? ` · “${f.note}”` : '';
-            const act = X.confirmDel === f.id
-                ? `<span>${c.esc(c.T('fxRemoveAsk'))}</span> <button type="button" class="chk-link" data-a="p:fxdelyes:${f.id}" data-act="chk-p-fxdelyes">${c.esc(c.T('fxRemoveYes'))}</button> <button type="button" class="chk-link" data-a="p:fxdelno" data-act="chk-p-fxdelno">${c.esc(c.T('fxRemoveNo'))}</button>`
-                : `<button type="button" class="chk-link" data-a="p:fxdel:${f.id}" data-act="chk-p-fxdel">${c.esc(c.T('fxRemove'))}</button>`;
-            return `<li><span>${c.esc(`${line}${note}`)}</span> ${act}</li>`;
-        }).join('')}</ul>`;
-    }
     function formHtml(c) {
-        const T = c.T; const esc = c.esc; const list = (X.fx && X.fx.candidates) || []; const f = X.form;
-        if (!f || !f.open) {
-            if (!X.fx) return '';
-            return list.length
-                ? `<button type="button" class="chk-btn cfx-open" data-a="p:fxopen" data-act="chk-p-fxopen">${c.ICONS.warn}<span>${esc(T('fxOpen'))}</span></button>`
-                : `<p class="chk-muted chk-small">${esc(T('fxNothing'))}</p>`;
-        }
-        const cand = list.find((k) => k.id === f.cand) || list[0] || null;
-        const opts2 = list.map((k) => `<option value="${esc(k.id)}"${cand && k.id === cand.id ? ' selected' : ''}>${esc(`${rel(c, k.date)} · ${T(k.kind === 'out' ? 'fxKOut' : 'fxKIn')}`)}</option>`).join('');
-        const hint = cand && cand.kind === 'out' && cand.inTime ? `<small class="chk-muted">${esc(T('fxEnteredAt', { h: c.hhmm(cand.inTime) }))}</small>` : '';
-        const next = cand && cand.kind === 'out' && cand.dateAlt ? `<label class="cfx-chk"><input type="checkbox" name="next"${f.next ? ' checked' : ''}><span>${esc(T('fxNextDay'))}</span></label>` : '';
+        const T = c.T; const esc = c.esc; const f = X.form;
+        if (!X.fx) return `<p class="chk-muted">${esc(T('loading'))}</p>`;
+        const list = formList(c);
+        if (!f || !list.length) return `<p class="chk-muted">${esc(T('fxNothing'))}</p>`;
+        const cand = list.find((k) => k.id === f.cand) || list[0];
+        const what = (k) => `${rel(c, k.date)} · ${T(k.kind === 'out' ? 'fxKOut' : 'fxKIn')}`;
+        const which = list.length === 1
+            ? `<p class="cfx-one"><b>${esc(what(cand))}</b></p><input type="hidden" name="cand" value="${esc(cand.id)}">`
+            : `<label>${esc(T('fxWhich'))}<select name="cand">${list.map((k) => `<option value="${esc(k.id)}"${k.id === cand.id ? ' selected' : ''}>${esc(what(k))}</option>`).join('')}</select></label>`;
+        const hint = cand.kind === 'out' && cand.inTime ? `<small class="chk-muted">${esc(T('fxEnteredAt', { h: c.hhmm(cand.inTime) }).replace(/\.\.$/, '.'))}</small>` : '';
+        const next = cand.kind === 'out' && cand.dateAlt ? `<label class="cfx-chk"><input type="checkbox" name="next"${f.next ? ' checked' : ''}><span>${esc(T('fxNextDay'))}</span></label>` : '';
         const reasons = REASONS.map((r) => `<button type="button" class="cfx-reason" role="radio" aria-checked="${f.reason === r}" data-a="p:fxreason:${r}" data-act="chk-p-fxreason">${esc(T(`fxR_${r}`))}</button>`).join('');
         const note = f.reason === 'other' ? `<label>${esc(T('fxNote'))}<input type="text" name="note" maxlength="80" autocomplete="off" value="${esc(f.note || '')}"></label>` : '';
         return `<form class="chk-form cfx-form" data-a="p:fxsave" data-act="chk-p-fxsave"><h3>${esc(T('fxTitle'))}</h3>
-            <label>${esc(T('fxWhich'))}<select name="cand">${opts2}</select></label>${hint}${next}
+            ${which}${hint}${next}
             <label>${esc(T('fxReal'))}<input type="time" name="time" step="60" required value="${esc(f.time || '')}"></label>
             <div class="cfx-rgrp" role="radiogroup" aria-label="${esc(T('fxReason'))}"><span class="cfx-lbl">${esc(T('fxReason'))}</span><div>${reasons}</div></div>${note}
             <p class="chk-muted chk-small">${esc(T('fxMark'))}</p>
             <button type="submit" class="chk-btn chk-primary"${X.busy ? ' disabled' : ''}>${esc(T('fxSave'))}</button>
             <button type="button" class="chk-btn" data-a="p:fxcancel" data-act="chk-p-fxcancel">${esc(T('fxCancel'))}</button></form>`;
     }
-    function daysHtml(c) {
-        const d = c.S.days; const T = c.T; const esc = c.esc;
-        if (!d) return `<p class="chk-muted">${esc(T('loading'))}</p>`;
-        const seg = `<div class="chk-seg" role="tablist"><button type="button" role="tab" aria-selected="${c.S.range === 'week'}" data-a="range:week">${esc(T('week'))}</button><button type="button" role="tab" aria-selected="${c.S.range === 'month'}" data-a="range:month">${esc(T('month'))}</button></div>`;
-        const fixes = d.corrections || [];
-        const rows = [...d.days].reverse().map((x) => `<li class="chk-day"><div class="chk-day-top"><b>${esc(c.dayText(x.date))}</b><span>${x.absent ? '—' : esc(`${x.inTime ? c.hhmm(x.inTime) : ''} → ${x.outTime ? c.hhmm(x.outTime) : '…'}`)}${!x.absent && c.outNextTag ? c.outNextTag(x) : ''}</span></div><div class="chk-day-bot"><span class="chk-total">${x.absent ? '' : esc(c.minText(x.workedMin))}</span><span class="chk-chips">${chips(c, x)}</span>${x.absent ? '' : `<button type="button" class="chk-link" data-a="where:${x.date}">${esc(T('whereBtn'))}</button>`}</div>${c.punchList ? c.punchList(x) : ''}${x.breakMin - (x.mealMin || 0) > 0 ? `<p class="chk-muted chk-small cfx-brk">${esc(T('fxBreak', { t: c.minText(x.breakMin - (x.mealMin || 0)) }))}</p>` : ''}${c.dayExtra ? c.dayExtra(d, x) : ''}${fixLines(c, x, fixes)}</li>`).join('');
-        return `${notice(c)}${formHtml(c)}${seg}${rows ? `<ul class="chk-days">${rows}</ul>` : `<p class="chk-muted">${esc(T('noDays'))}</p>`}`;
+    // quitar una corrección: se ve cuál y se confirma
+    function removeHtml(c) {
+        const T = c.T; const esc = c.esc; const x = X.focus.fix;
+        const line = T('fxLineOf', { k: T(x.kind === 'out' ? 'fxKOut' : 'fxKIn'), h: c.hhmm(x.time), r: T(`fxR_${x.reason}`) });
+        return `<div class="cfx-ask" role="group" aria-label="${esc(T('fxRemoveAsk'))}"><b><span>${esc(c.dayText(x.date, true))}</span></b><p>${esc(line)}${x.note ? ` · “${esc(x.note)}”` : ''}</p><p><b>${esc(T('fxRemoveAsk'))}</b></p>
+            <div class="cfx-ask-b"><button type="button" class="chk-btn" data-a="p:fxdelno" data-act="chk-p-fxdelno">${esc(T('fxRemoveNo'))}</button><button type="button" class="chk-btn chk-primary" data-a="p:fxdelyes:${esc(x.id)}" data-act="chk-p-fxdelyes">${esc(T('fxRemoveYes'))}</button></div></div>`;
     }
-
-    // ---------- «Análisis»: días cumplidos y descansos ----------
-    function statsExtra(c, d) {
-        const t = d.total; const T = c.T; const esc = c.esc; const def = !!(d.jornada && d.jornada.defined);
-        const kpi = (n, l, note) => `<div class="chk-kpi"><b>${esc(n)}</b><span>${esc(l)}</span>${note ? `<small>${esc(note)}</small>` : ''}</div>`;
-        const tiles = [];
-        if (def) tiles.push(kpi(t.goalDays > 0 ? T('fxDoneOf', { n: t.metDays, m: t.goalDays }) : '—', T('fxDone'), T('fxDoneNote')));
-        if (t.breakMin > 0) tiles.push(kpi(c.minText(t.breakMin), T('fxBreaks')));
-        return tiles.length ? `<div class="chk-kpis cfx-kpis">${tiles.join('')}</div>` : '';
-    }
+    const focusHtml = (c) => `<button type="button" class="chk-link cfx-back" data-a="p:fxback" data-act="chk-p-fxback">‹ ${c.esc(c.T('fxBack'))}</button>${notice(c)}${X.focus.kind === 'unfix' ? removeHtml(c) : formHtml(c)}`;
+    // el botón de «Checar»: solo cuando hay algo que corregir
+    const openBtn = (c) => (X.fx && candidates(c).length ? `<button type="button" class="chk-btn cfx-open" data-a="p:fxopen" data-act="chk-p-fxopen">${c.ICONS.warn}<span>${c.esc(c.T('fxOpen'))}</span></button>` : '');
 
     // ---------- «Mi jornada»: Opcionales ----------
     function optionsHtml(c) {
@@ -177,7 +162,7 @@ function make(opts = {}) {
     }
 
     // ---------- acciones ----------
-    const mine = (a) => /^(fx(open|cancel|reason|del|delno|delyes|save|prefs)|ask(yes|no))(:|$)/.test(a);
+    const mine = (a) => /^(fx(open|back|cancel|reason|delno|delyes|save|prefs)|ask(yes|no))(:|$)/.test(a);
     const snap = (el) => {
         const f = el && el.closest ? el.closest('form') : null; if (!f || !X.form) return;
         const e = f.elements;
@@ -186,22 +171,23 @@ function make(opts = {}) {
         if (e.note) X.form.note = e.note.value;
         X.form.next = !!(e.next && e.next.checked);
     };
+    const top = () => { if (window.scrollTo) window.scrollTo(0, 0); };
     async function click(a, el, c) {
-        if (a === 'fxopen') { X.form = { open: true, cand: '', prefer: '', time: '', next: false, reason: 'forgot', note: '', actionId: newId() }; c.S.notice = null; pickDefault(c); c.draw(); return undefined; }
-        if (a === 'fxcancel') { X.form = null; c.draw(); return undefined; }
+        if (a === 'fxopen') { X.focus = { kind: 'fix', from: 'punch', date: '' }; X.form = newForm(); c.S.notice = null; pickDefault(c); c.draw(); top(); return undefined; }
+        if (a === 'fxback' || a === 'fxcancel' || a === 'fxdelno') { c.S.notice = null; leave(c); return undefined; }
         if (a.startsWith('fxreason:')) { snap(el); if (X.form) X.form.reason = REASONS.includes(a.slice(9)) ? a.slice(9) : 'forgot'; c.draw(); return undefined; }
-        if (a.startsWith('fxdel:')) { X.confirmDel = Number(a.slice(6)); c.draw(); return undefined; }
-        if (a === 'fxdelno') { X.confirmDel = 0; c.draw(); return undefined; }
         if (a.startsWith('fxdelyes:')) {
-            const id = Number(a.slice(9)); X.confirmDel = 0;
-            const r = await c.call('DELETE', `/fixes/${id}`, { tz: c.tzNow(), lang: c.L() });
-            if (r.status === 200) { c.S.notice = { kind: 'ok', text: c.T('fxRemoved') }; fresh(c); await loadDays(c); } else c.S.notice = { kind: 'bad', text: c.errText(r) };
-            c.draw(); return undefined;
+            if (X.busy) return undefined; X.busy = true;
+            const r = await c.call('DELETE', `/fixes/${Number(a.slice(9))}`, { tz: c.tzNow(), lang: c.L() });
+            X.busy = false;
+            if (r.status !== 200) { c.S.notice = { kind: 'bad', text: c.errText(r) }; c.draw(); return undefined; }
+            fresh(c); c.S.notice = { kind: 'ok', text: c.T('fxRemoved') }; leave(c, c.T('fxRemoved')); return undefined;
         }
         if (a === 'askyes') { const st = c.S.st; if (st && st.ask) write({ inId: st.ask.inId, until: Date.now() + ASK_MS }); c.draw(); return undefined; }
         if (a === 'askno') {
-            X.form = { open: true, cand: '', prefer: 'out', time: '', next: false, reason: 'forgot', note: '', actionId: newId() }; c.S.notice = null;
-            c.go('days'); return undefined;
+            X.focus = { kind: 'fix', from: 'punch', date: '' }; X.form = newForm('out'); c.S.notice = null; pickDefault(c); c.draw(); top();
+            if (!X.fx) { await loadFixes(c); c.draw(); }
+            return undefined;
         }
         return undefined;
     }
@@ -216,18 +202,23 @@ function make(opts = {}) {
         if (a === 'fxsave') {
             if (X.busy || !X.form) return;
             snap(f);
-            const list = (X.fx && X.fx.candidates) || []; const cand = list.find((k) => k.id === X.form.cand);
+            const cand = formList(c).find((k) => k.id === X.form.cand);
             if (!cand) { c.S.notice = { kind: 'warn', text: c.T('fxNeedWhich') }; c.draw(); return; }
             if (toMin(X.form.time) === null) { c.S.notice = { kind: 'warn', text: c.T('fxNeedTime') }; c.draw(); return; }
             X.busy = true; c.S.notice = null; c.draw();
             const date = X.form.next && cand.dateAlt ? cand.dateAlt : cand.date;
             const r = await c.call('POST', '/fixes', { kind: cand.kind, date, time: X.form.time, tz: c.tzNow(), reason: X.form.reason, note: X.form.reason === 'other' ? X.form.note : '', actionId: X.form.actionId, lang: c.L() });
             X.busy = false;
-            if (r.status === 201 || r.status === 200) { c.S.notice = { kind: 'ok', text: c.T('fxSaved') }; X.form = null; fresh(c); await loadDays(c); } else c.S.notice = { kind: 'bad', text: c.errText(r) };
+            if (r.status !== 201 && r.status !== 200) { c.S.notice = { kind: 'bad', text: c.errText(r) }; c.draw(); return; }
+            const back = X.focus && X.focus.from === 'log';
+            fresh(c);
+            if (back) { X.fx = null; leave(c, c.T('fxSaved')); return; }
+            X.focus = null; X.form = null; c.S.notice = { kind: 'ok', text: c.T('fxSaved') };
+            await Promise.all([c.loadState(), loadFixes(c)]);
             c.draw();
         }
     }
-    return { mine, loadDays, loadPrefs, daysHtml, statsExtra, optionsHtml, askHtml, click, submit };
+    return { mine, loadFixes, loadPrefs, optionsHtml, askHtml, openBtn, focus, focused, focusHtml, click, submit };
 }
 const api = { make, TEXTS, REASONS };
 if (typeof module === 'object' && module && module.exports) module.exports = api;
