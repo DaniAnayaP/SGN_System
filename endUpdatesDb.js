@@ -839,6 +839,18 @@ const SEEDS = [
             en: ['The top bar takes less room and leaves more space for your things.', 'The phrase of the date reads in full, on one line.', 'All the inner screens show the same slim bar.'],
         },
     },
+    {
+        key: 'umbral-capacitacion-compacta-2026-12-22', authorizedAt: '2026-12-23T01:35:00Z', liveAt: '2026-12-23T01:35:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: Capacitación queda más compacta arriba, con «De mi negocio» en una fila', en: 'Umbral: Training is more compact at the top, with “From my business” in one row' },
+        what: {
+            es: 'En Capacitación, el nombre de la pantalla ya no se repite en grande debajo de la barra de arriba (sigue ahí para los lectores de pantalla), y «De mi negocio» pasó de ser una tarjeta alta a una fila pequeña: ícono, el nombre, una frase corta y «Abrir ›». Toda la fila se toca y abre lo mismo que antes; la explicación larga la ves en el Modo ayuda. Así tus conteos de «Todas», «Pendientes» y «Terminadas» y tu objetivo suben y se ven más cosas sin bajar. «Certificados» y «Biblioteca» conservan su título.',
+            en: 'In Training, the name of the screen is no longer repeated in big letters under the top bar (it is still there for screen readers), and “From my business” went from a tall card to a small row: an icon, the name, a short phrase and “Open ›”. The whole row is tappable and opens the same thing as before; the long explanation is in Help mode. So your “All”, “Pending” and “Finished” counts and your goal move up and more things show without scrolling. “Certificates” and “Library” keep their title.',
+        },
+        benefits: {
+            es: ['Ves más de tus capacitaciones sin bajar la pantalla.', '«De mi negocio» sigue a un toque, en una fila pequeña con su «Abrir ›».', 'Toda la fila se toca, no solo el botón.', 'La explicación completa de «De mi negocio» está en el Modo ayuda y la lee el lector de pantalla.'],
+            en: ['You see more of your trainings without scrolling.', '“From my business” stays one tap away, in a small row with its “Open ›”.', 'The whole row is tappable, not just the button.', 'The full explanation of “From my business” is in Help mode and screen readers read it.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
