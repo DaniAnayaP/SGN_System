@@ -171,3 +171,16 @@
 
 /* en pantallas angostas, la barra del Checador con cinco opciones (el fondo de color de la barra está en mi-app.css, para todos los servicios) */
 @media (max-width: 22rem) { .mi-nav.chk-nav .mi-nav-in.n5 .mi-tab:not(.mi-umb) { font-size: .62rem; padding-inline: 0; } }
+
+/* el mes se desliza: las horas quietas a la izquierda, cada día con su lugar y una barrita que dice por dónde va (el iPhone esconde la suya) */
+.chkh-wide { display: flex; align-items: flex-start; min-width: 0; }
+.chk .chkh-wide svg.chkh-svg { flex: 0 0 auto; max-width: none; display: block; }
+.chkh-scroll { flex: 1 1 0; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.chkh-scroll::-webkit-scrollbar { display: none; }
+.chkh-scroll:focus-visible { outline: 2px solid var(--mi-primary); outline-offset: 2px; border-radius: .4rem; }
+.chkh-svg .now { fill: var(--mi-primary); opacity: .09; }
+.chkh-in .chkh-svg rect.now { animation: none; }
+.chkh-sbar { position: relative; height: 1.4rem; margin: -.45rem 0 0 26px; touch-action: none; cursor: pointer; }
+.chkh-sbar[hidden] { display: none; }
+.chkh-sbar::before { content: ""; position: absolute; left: 0; right: 0; top: .55rem; height: .35rem; border-radius: 99px; background: var(--t-line); }
+.chkh-sbar i { position: absolute; top: .45rem; height: .55rem; min-width: 2rem; border-radius: 99px; background: color-mix(in srgb, var(--mi-primary) 65%, var(--mi-card)); }
