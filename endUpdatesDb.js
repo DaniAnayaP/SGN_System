@@ -1091,6 +1091,18 @@ const SEEDS = [
             en: ["You see whether you already punched and for how long, and you clock in, out or back without opening the service.", "The sheet opens from “Time clock” on the ring or from its open button, and takes you straight to Analysis or My punches.", "The filter shows how many punches each record has and the name of the one you picked.", "In dark mode, the button to compare with the previous period no longer looks white."],
         },
     },
+    {
+        key: 'umbral-checador-periodos-2026-12-23', authorizedAt: '2026-12-23T19:59:00Z', liveAt: '2026-12-23T19:59:00Z', scopes: ['app2'],
+        title: { es: "Checador: ver por catorcena, quincena y año", en: "Time clock: view by 14 days, half month and year" },
+        what: {
+            es: "En Análisis y Mis checadas del Checador de Umbral ahora eliges Semana, Catorcena, Quincena, Mes o Año. Arriba de las fechas sale el número de semana, y al cambiar de periodo la pantalla entra suave, sin brincar. La barra de abajo quedó con un tono muy tenue.",
+            en: "In Analysis and My punches of the Umbral time clock you now choose Week, 14 days, Half month, Month or Year. The week number shows above the dates, and changing periods is now smooth. The bottom bar has a very soft tone.",
+        },
+        benefits: {
+            es: ["Ves tus horas como te pagan: por semana, catorcena o quincena.", "Si tu catorcena empieza otra semana, la cambias con un toque.", "En Año ves tus 12 meses y al tocar uno se abre día por día.", "La jornada de tu registro personal, al ver el año, se cuenta desde tu primera checada."],
+            en: ["You see your hours the way you are paid: by week, 14 days or half month.", "If your two-week period starts on another week, one tap switches it.", "In Year you see your 12 months, and tapping one opens it day by day.", "In the year view, your personal schedule counts from your first punch."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
