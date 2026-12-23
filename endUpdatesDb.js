@@ -899,6 +899,18 @@ const SEEDS = [
             en: ['You see the most important chart of each service as soon as you open its card.', 'There is no big gap left in cards that have no data yet.', 'A big ring tells you how many trial days you have left.', 'Notes shows how your notes are doing, without showing their content.', '“What this service is” tells you what a service with no screen yet is about.', 'Everything is explained in Help mode.'],
         },
     },
+    {
+        key: 'umbral-titulos-sin-repetir-2026-12-22', authorizedAt: '2026-12-23T03:50:00Z', liveAt: '2026-12-23T03:50:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: los servicios ya no repiten su nombre debajo de la barra de arriba', en: 'Umbral: services no longer repeat their name under the top bar' },
+        what: {
+            es: 'En Facturas, Inversiones, Préstamos, Adelanto de quincena, Aprender y Mis espacios, el nombre de la pantalla ya no se repite en grande debajo de la barra de arriba (sigue ahí para los lectores de pantalla). Lo que venía justo abajo sube unos 40 píxeles, así que ves más de tu información sin bajar la pantalla. Las pantallas de adentro que tienen su propio título (por ejemplo «Mis conversaciones» en Conecta) lo conservan.',
+            en: 'In Invoices, Investments, Loans, Payroll advance, Learn and My spaces, the name of the screen is no longer repeated in big letters under the top bar (it is still there for screen readers). What was right below moves up about 40 pixels, so you see more of your information without scrolling. Inner screens that have a title of their own (for example “My conversations” in Connect) keep it.',
+        },
+        benefits: {
+            es: ['Ves más de tu información sin bajar la pantalla.', 'Todo se queda igual: solo desaparece el nombre repetido.', 'Los lectores de pantalla siguen anunciando el nombre de cada pantalla.'],
+            en: ['You see more of your information without scrolling.', 'Everything else stays the same: only the repeated name goes away.', 'Screen readers still announce the name of each screen.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
