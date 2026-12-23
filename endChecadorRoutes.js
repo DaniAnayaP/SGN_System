@@ -75,8 +75,11 @@ const MESSAGES = {
     CHK_FIX_NOTE: 'Escribe el motivo (queda en el historial).',
     CHK_UMBRAL_LINKED: 'Tu cuenta ya está ligada a un Umbral. Quita la liga primero si quieres ligar otro.',
     CHK_UMBRAL_LINKED_OTHER: 'Esta persona ya tiene un Umbral enlazado. Primero quita ese enlace.',
-    CHK_UMBRAL_RATE: 'Pediste muchos códigos seguidos. Espera un rato e inténtalo de nuevo.',
+    CHK_UMBRAL_RATE: 'Fueron muchos intentos. Espera unos minutos.',
     CHK_UMBRAL_OFF: 'Tu cuenta no está ligada a ningún Umbral.',
+    CHK_UMBRAL_CODE: 'Ese código ya no sirve. Pide que te enseñe el que tiene ahora en su Umbral.',
+    CHK_UMBRAL_HERE: 'Ese Umbral ya está enlazado a otra cuenta de este negocio.',
+    CHK_UMBRAL_FULL: 'Ese Umbral ya tiene 5 empleos y no puede agregar otro.',
 };
 const MESSAGES_EN = {
     CHK_OFF: 'Time clock is not open yet.',
@@ -131,8 +134,11 @@ const MESSAGES_EN = {
     CHK_FIX_NOTE: 'Write the reason (it stays in the history).',
     CHK_UMBRAL_LINKED: 'Your account is already linked to an Umbral. Remove the link first if you want to link another one.',
     CHK_UMBRAL_LINKED_OTHER: 'This person already has an Umbral linked. Remove that link first.',
-    CHK_UMBRAL_RATE: 'You asked for many codes in a row. Wait a while and try again.',
+    CHK_UMBRAL_RATE: 'Too many tries. Wait a few minutes.',
     CHK_UMBRAL_OFF: 'Your account is not linked to any Umbral.',
+    CHK_UMBRAL_CODE: 'That code no longer works. Ask them to show the one their Umbral has now.',
+    CHK_UMBRAL_HERE: 'That Umbral is already linked to another account of this business.',
+    CHK_UMBRAL_FULL: 'That Umbral already has 5 jobs and cannot add another.',
 };
 const msgOf = (code, en) => (en && MESSAGES_EN[code]) || MESSAGES[code] || code;
 const ACTION_ES = { fix: 'Corregir checada', void: 'Anular checada', decide: 'Decidir tiempo por tiempo' };
@@ -280,17 +286,24 @@ module.exports = function registerChecadorRoutes(app, deps) {
     app.post('/api/business/checador/mine/tt', requireAuth, writeLimiter, (req, res) => send(res, core.ttCreate(userOf(req), req.body, enOf(req))));
     app.post('/api/business/checador/mine/tt/:id/cancel', requireAuth, writeLimiter, (req, res) => send(res, core.ttCancel(userOf(req), idOf(req.params.id), enOf(req))));
 
-    // ---- Mi checador ↔ UMBRAL («De mi negocio»): el empleado liga SU cuenta con SU Umbral con un código de un solo uso de 15 minutos (el mismo mecanismo de Capacitación) ----
-    const umbralView = (u, ab) => { const l = umbral ? umbral.linkOfUser(u.id) : null; return { linked: !!l, linkedAt: l ? l.linkedAt : null, canLink: !!ab.canUmbral, ttlMinutes: Math.round((umbral ? umbral.CODE_TTL_MS : 900000) / 60000) }; };
+    // ---- Mi checador ↔ UMBRAL («De mi negocio»): la persona enseña «Mi código» de su Umbral, aquí se lee y ELLA acepta en su celular (Daniel, 2026-12-23: en lugar de que el negocio genere códigos) ----
+    const umbralView = (u, ab) => { const l = umbral ? umbral.linkOfUser(u.id) : null; return { linked: !!l, linkedAt: l ? l.linkedAt : null, canLink: !!ab.canUmbral, request: umbral && !l ? umbral.requestStateOfUser(u.id) : null }; };
+    // adivinar códigos: solo cuentan los intentos que fallan, 10 cada 15 minutos por usuario
+    const codeTries = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, skipSuccessfulRequests: true, message: { code: 'CHK_UMBRAL_RATE', message: MESSAGES.CHK_UMBRAL_RATE }, keyGenerator: (req) => `chkl${req.user && req.user.sub}` });
+    const LINK_ERR = { CODE_INVALID: ['CHK_UMBRAL_CODE', 400], ALREADY_LINKED: ['CHK_UMBRAL_LINKED_OTHER', 409], ALREADY_LINKED_HERE: ['CHK_UMBRAL_HERE', 409], TOO_MANY_LINKS: ['CHK_UMBRAL_FULL', 409] };
     app.get('/api/business/checador/umbral', requireAuth, (req, res) => { const u = userOf(req); const g = mineGate(u, null, enOf(req)); if (g.error) return send(res, g.error); send(res, ok(umbralView(u, g.ab))); });
-    app.post('/api/business/checador/umbral/code', requireAuth, writeLimiter, (req, res) => {
+    app.post('/api/business/checador/umbral/request', requireAuth, writeLimiter, codeTries, (req, res) => {
         const u = userOf(req); const en = enOf(req); const g = mineGate(u, 'canUmbral', en); if (g.error) return send(res, g.error);
         if (!umbral) return send(res, err('CHK_FORBIDDEN', 403, en));
-        const out = umbral.createCode(u.id, u.clientId);
-        if (out.error === 'ALREADY_LINKED') return send(res, err('CHK_UMBRAL_LINKED', 409, en));
-        if (out.error) return send(res, err('CHK_UMBRAL_RATE', 429, en));
-        logChange(u, T.mine, u.id, 'Umbral', 'update', 'main.colChkUmbral', '', 'Código de un solo uso generado para ligar Umbral'); // el código NUNCA se anota
-        send(res, ok({ code: out.code, expiresAt: out.expiresAt, ...umbralView(u, g.ab) }, 201));
+        const out = umbral.requestLink((req.body || {}).code, u.id, u.clientId, u.id);
+        if (out.error) return send(res, err(out.error === 'ALREADY_LINKED' ? 'CHK_UMBRAL_LINKED' : LINK_ERR[out.error][0], LINK_ERR[out.error][1], en));
+        logChange(u, T.mine, u.id, 'Umbral', 'update', 'main.colChkUmbral', '', 'Solicitud de enlace enviada'); // el código NUNCA se anota
+        send(res, ok(umbralView(u, g.ab), 201));
+    });
+    app.post('/api/business/checador/umbral/cancel', requireAuth, writeLimiter, (req, res) => {
+        const u = userOf(req); const en = enOf(req); const g = mineGate(u, 'canUmbral', en); if (g.error) return send(res, g.error);
+        if (umbral && umbral.cancelRequest(u.id)) logChange(u, T.mine, u.id, 'Umbral', 'update', 'main.colChkUmbral', 'Solicitud de enlace', 'Solicitud cancelada');
+        send(res, ok(umbralView(u, g.ab)));
     });
     app.post('/api/business/checador/umbral/unlink', requireAuth, writeLimiter, (req, res) => {
         const u = userOf(req); const en = enOf(req); const g = mineGate(u, 'canUmbral', en); if (g.error) return send(res, g.error);
@@ -408,8 +421,8 @@ module.exports = function registerChecadorRoutes(app, deps) {
         send(res, ok({ ok: true }));
     });
 
-    // ---- «Dar QR de Umbral» (RH): el código de un solo uso (15 min) con el que la persona agrega este empleo en su Umbral. Permiso propio (no viene con «Guardar turno»).
-    //      El negocio solo sabe SI hay enlace y desde cuándo, nunca de quién es el Umbral. A una cuenta administradora solo le da código otro administrador.
+    // ---- «Enlazar Umbral» (RH): se lee «Mi código» de la persona y ELLA acepta en su celular. Permiso propio (no viene con «Guardar turno»).
+    //      El negocio solo sabe SI hay enlace o una solicitud esperando, nunca de quién es el Umbral. A una cuenta administradora solo la enlaza otro administrador.
     function qrGate(req, res) {
         const ab = gate(req, res, 'canTurnos'); if (!ab) return null;
         const u = userOf(req); const en = enOf(req);
@@ -421,16 +434,21 @@ module.exports = function registerChecadorRoutes(app, deps) {
         if (target.isClientAdmin && !u.isClientAdmin) { send(res, err('CHK_FORBIDDEN', 403, en)); return null; }
         return { u, en, p };
     }
-    const linkState = (userId) => { const l = umbral.linkOfUser(userId); return { linked: !!l, linkedAt: l ? l.linkedAt : null, ttlMinutes: Math.round(umbral.CODE_TTL_MS / 60000) }; };
+    const linkState = (userId) => { const l = umbral.linkOfUser(userId); return { linked: !!l, linkedAt: l ? l.linkedAt : null, request: l ? null : umbral.requestStateOfUser(userId) }; };
     app.get('/api/business/checador/turnos/:userId/umbral', requireAuth, (req, res) => {
         const c = qrGate(req, res); if (c) send(res, ok(linkState(c.p.userId)));
     });
-    app.post('/api/business/checador/turnos/:userId/umbral/code', requireAuth, writeLimiter, (req, res) => {
+    app.post('/api/business/checador/turnos/:userId/umbral/request', requireAuth, writeLimiter, codeTries, (req, res) => {
         const c = qrGate(req, res); if (!c) return;
-        const out = umbral.createCode(c.p.userId, c.u.clientId);
-        if (out.error) return send(res, err(out.error === 'CODE_RATE' ? 'CHK_UMBRAL_RATE' : 'CHK_UMBRAL_LINKED_OTHER', out.error === 'CODE_RATE' ? 429 : 409, c.en));
-        logChange(c.u, T.turnos, c.p.userId, c.p.name, 'update', 'main.colChkUmbralLink', '', 'Código QR creado');
-        send(res, ok({ code: out.code, expiresAt: out.expiresAt, ...linkState(c.p.userId) }, 201));
+        const out = umbral.requestLink((req.body || {}).code, c.p.userId, c.u.clientId, c.u.id);
+        if (out.error) return send(res, err(LINK_ERR[out.error][0], LINK_ERR[out.error][1], c.en));
+        logChange(c.u, T.turnos, c.p.userId, c.p.name, 'update', 'main.colChkUmbralLink', '', 'Solicitud de enlace enviada');
+        send(res, ok(linkState(c.p.userId), 201));
+    });
+    app.post('/api/business/checador/turnos/:userId/umbral/cancel', requireAuth, writeLimiter, (req, res) => {
+        const c = qrGate(req, res); if (!c) return;
+        if (umbral.cancelRequest(c.p.userId)) logChange(c.u, T.turnos, c.p.userId, c.p.name, 'update', 'main.colChkUmbralLink', 'Solicitud de enlace', 'Solicitud cancelada');
+        send(res, ok(linkState(c.p.userId)));
     });
     app.post('/api/business/checador/turnos/:userId/umbral/unlink', requireAuth, writeLimiter, (req, res) => {
         const c = qrGate(req, res); if (!c) return;

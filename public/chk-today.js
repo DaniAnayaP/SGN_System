@@ -37,7 +37,7 @@ const TEXTS = {
         tdDayMeal: 'Comida', tdDayMealWin: 'Puedes comer', tdMealAt: 'Tu comida: {a} – {b}.', tdMealCan: 'Comida: puedes salir de {a} a {b} ({t}).', tdMealNowFixed: 'En comida: regresa a las {h}.', tdMealNowRange: 'En comida: llevas {t} de {l}.', tdMealOver: 'Llevas {t} de comida: {o} más de lo tuyo.', tdMealTook: 'Comida: {t} de {l}.', tdMealTookOver: 'Comida: {t} de {l}; te pasaste {o}.', tdMealOutside: 'Saliste a comer fuera de tu hora.', tdMealPast: 'Ya pasó tu hora de comida.', tdMarkHalf: 'Marca los días de esta quincena', tdMarkMonth: 'Marca los días de este mes', tdMarkBtn: 'Marcarlos', tdIdleUnmarked: 'Hoy llevas {t}.',
         tdTlSwipe: 'Tus marcas de hoy; desliza hacia el lado para ver todo', tdDayNoSched: 'Cuando pongas tu horario se sombrea aquí.', tdDaySetSched: 'Poner mi horario',
         tdExtra: 'Tiempo extra',
-        tdFoldOn: 'Ubicación permitida', tdFoldOff: 'Ubicación no permitida', tdFoldHow: 'Cómo cuidamos tu ubicación',
+        tdFoldOn: 'Ubicación permitida', tdFoldOff: 'Ubicación no permitida', tdLocOn: 'Activar', tdLocOff: 'Ubicación apagada', tdFoldHow: 'Cómo cuidamos tu ubicación',
         tdDoneIn: 'Entrada registrada', tdDoneOut: 'Salida registrada', tdDoneBreak: 'Descanso registrado', tdDoneBack: 'Regreso registrado',
         tdGreetIn: 'Que tengas un buen turno.', tdGreetOut: 'Buen trabajo. Descansa.', tdTodayWorked: 'Hoy trabajaste',
         tdNoGeo: 'Tu celular no dio la ubicación, pero tu checada quedó guardada y cuenta igual.', tdSeeDay: 'Ver mi día', tdBusy: 'Guardando…',
@@ -65,7 +65,7 @@ const TEXTS = {
         tdDayMeal: 'Meal', tdDayMealWin: 'You can eat', tdMealAt: 'Your meal: {a} – {b}.', tdMealCan: 'Meal: you can leave between {a} and {b} ({t}).', tdMealNowFixed: 'At your meal: be back at {h}.', tdMealNowRange: 'At your meal: {t} of {l}.', tdMealOver: 'You have been {t} at your meal: {o} over yours.', tdMealTook: 'Meal: {t} of {l}.', tdMealTookOver: 'Meal: {t} of {l}; {o} over.', tdMealOutside: 'You left for your meal outside your time.', tdMealPast: 'Your meal time has passed.', tdMarkHalf: 'Mark the days of this half month', tdMarkMonth: 'Mark the days of this month', tdMarkBtn: 'Mark them', tdIdleUnmarked: 'Today you have {t}.',
         tdTlSwipe: 'Your punches today; slide sideways to see it all', tdDayNoSched: 'When you set your hours they are shaded here.', tdDaySetSched: 'Set my hours',
         tdExtra: 'Overtime',
-        tdFoldOn: 'Location allowed', tdFoldOff: 'Location not allowed', tdFoldHow: 'How we protect your location',
+        tdFoldOn: 'Location allowed', tdFoldOff: 'Location not allowed', tdLocOn: 'Turn on', tdLocOff: 'Location off', tdFoldHow: 'How we protect your location',
         tdDoneIn: 'Clock-in saved', tdDoneOut: 'Clock-out saved', tdDoneBreak: 'Break saved', tdDoneBack: 'Back from break saved',
         tdGreetIn: 'Have a good shift.', tdGreetOut: 'Good work. Rest well.', tdTodayWorked: 'Today you worked',
         tdNoGeo: 'Your phone did not give the location, but your punch was saved and counts the same.', tdSeeDay: 'See my day', tdBusy: 'Saving…',
@@ -395,6 +395,8 @@ function make(opts = {}) {
     }
     function foldHtml(c, st) {
         const esc = c.esc; const on = !!st.consent && !noLoc(); const open = X.fold;
+        // lo de la persona (Daniel, 2026-12-23: «¿ya no es necesario verdad?»): permitida no dice nada; apagada, un renglón. Todo lo demás vive en Mi perfil › Checador › Mi ubicación
+        if (!TEAM) return on ? '' : `<div class="ctd-locoff">${IC.pin}<span>${esc(c.T('tdLocOff'))}</span><button type="button" class="chk-link" data-a="locon" data-act="chk-loc">${esc(c.T('tdLocOn'))}</button></div>`;
         const live = st.open && on ? `<p class="chk-live">${c.ICONS.pin}<span>${esc(c.T('locOn'))}</span></p>` : '';
         const body = open ? `<div class="ctd-foldbody" id="ctd-fold-body"><p>${esc(c.T('privacy'))} <button type="button" class="chk-link" data-a="privacy" data-act="chk-privacy">${esc(c.T('privacyMore'))}</button></p>${live}<p class="chk-locset">${esc(on ? c.T('locSettingOn') : c.T('locSettingOff'))} · <button type="button" class="chk-link" data-a="${on ? 'locoff' : 'locon'}" data-act="chk-loc">${esc(on ? c.T('locStop') : c.T('locAllowNow'))}</button></p><p class="chk-muted chk-small">${esc(c.T('gpsHint'))}</p><p class="chk-muted chk-small">${esc(c.T(TEAM ? 'tmLegal' : 'pLegal'))}</p></div>` : '';
         return `<div class="ctd-foldw"><button type="button" class="ctd-fold" data-a="p:fold" data-act="chk-p-fold" aria-expanded="${open}" aria-controls="ctd-fold-body">${IC.pin}<span>${esc(on ? c.T('tdFoldOn') : c.T('tdFoldOff'))} · <b>${esc(c.T('tdFoldHow'))}</b></span><i class="ctd-chev${open ? ' ctd-chev-open' : ''}">${IC.chev}</i></button>${body}</div>`;

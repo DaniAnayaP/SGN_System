@@ -269,3 +269,15 @@
 .chkh-dsec + .chkh-dsec { margin-top: .9rem; padding-top: .9rem; border-top: 2px solid var(--t-line, var(--mi-line, #e1e5ea)); }
 .chkh-dh { display: flex; justify-content: space-between; gap: .5rem; margin: 0 0 .5rem; font-size: .95rem; }
 .chkh-dh span:last-child:not(:first-child) { color: var(--mi-muted); }
+
+/* «Mi código» (Mis empleos y grupos): el código que la persona enseña para que un negocio la agregue */
+.mi-card.chk-code { text-align: center; }
+.chk-code-qr { display: block; margin: 0 auto; width: 12rem; height: 12rem; max-width: 100%; background: #ffffff; border-radius: .9rem; padding: .5rem; box-sizing: border-box; }
+.chk-code-qr:not([src]) { visibility: hidden; }
+.chk-code-txt { margin: 0; font: 800 1.75rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .12em; }
+.chk-code-bar { margin: 0 auto; width: 12rem; max-width: 100%; height: .4rem; border-radius: 99px; background: var(--t-line, var(--mi-line, #e1e5ea)); overflow: hidden; }
+.chk-code-bar i { display: block; height: 100%; background: var(--mi-primary); transition: width 1s linear; }
+.chk-code-left, .chk-code-say { margin: 0; }
+.chk-emp-since { display: block; font-size: .82rem; }
+.chk-emp-hint { margin: 0; font-size: .85rem; }
+@media (prefers-reduced-motion: reduce) { .chk-code-bar i { transition: none; } }

@@ -318,6 +318,8 @@ const TABLES = {
     ec_train_ext_certs: { action: WIPE, group: 'captures' },
     ec_train_biz_codes: { action: WIPE, group: 'captures' }, // «De mi negocio» (pieza 4): los códigos de un solo uso para ligar Umbral con la cuenta de empleado
     ec_person_employee_links: { action: WIPE, group: 'captures' }, // y las ligas ya hechas (persona ↔ negocio como empleado)
+    ec_person_link_codes: { action: WIPE, group: 'captures' }, // «Mi código»: los códigos de la persona (viven minutos)
+    ec_person_link_requests: { action: WIPE, group: 'captures' }, // y las solicitudes de un negocio que ella acepta o no
     chk_places: { action: WIPE, group: 'captures' }, // CHECADOR (2026-12-22): los lugares de checada de cada negocio
     chk_shifts: { action: WIPE, group: 'captures' }, // el turno de cada persona
     chk_rules: { action: WIPE, group: 'captures' }, // las reglas de cada negocio (tolerancias, tiempo extra, «tiempo por tiempo»)

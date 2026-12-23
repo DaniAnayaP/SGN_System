@@ -1027,7 +1027,7 @@ if (pf) {
 ME_SCREENS['me-updates'] = ['upd_title', () => (upd ? upd.view() : '')]; // Cuenta › Actualizaciones (mi-upd.js)
 ME_SCREENS['me-pf-prio'] = ['pf_prio', () => (prr ? prr.view() : '')]; // Cuenta › Mi perfil › Qué es urgente para mí (mi-prirules.js)
 // Cuenta › Mi perfil › Checador (mi-chk.js): la lista y sus cuatro pantallas de lo que se llena una sola vez
-[['chk', 'chk_pf_title'], ['jor', 'chk_pf_jor'], ['places', 'chk_pf_places'], ['emps', 'chk_pf_emps'], ['cname', 'chk_pf_cname']].forEach(([id, key]) => { ME_SCREENS[`me-pf-${id}`] = [key, () => (chk ? meScreen(chk.pfView(id), 'chk-j-back') : '')]; });
+[['chk', 'chk_pf_title'], ['jor', 'chk_pf_jor'], ['places', 'chk_pf_places'], ['loc', 'chk_pf_loc'], ['emps', 'chk_pf_emps'], ['cname', 'chk_pf_cname']].forEach(([id, key]) => { ME_SCREENS[`me-pf-${id}`] = [key, () => (chk ? meScreen(chk.pfView(id), 'chk-j-back') : '')]; });
 ME_SCREENS['me-pf-rec'] = ['pf_rec', () => (actv && actv.rec ? actv.recView() : '')]; // Cuenta › Mi perfil › Actividad recurrente (mi-actrec.js, armado por mi-act.js)
 const meBack = (act) => `<div class="mi-backbar" style="padding:0 0 .1rem"><button type="button" class="mi-btn ghost small" data-act="${act || 'me-back'}">‹ ${esc(T('back'))}</button></div>`;
 const meScreen = (body, act) => `<main class="mi-main">${meBack(act)}${body}</main>`;
@@ -1308,7 +1308,7 @@ function render() {
         const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'notes' ? nt.view() : S.view === 'calendar' ? cl.view() : S.view === 'training' ? trn.view() : S.view === 'checador' ? chk.view() : S.view === 'tips' ? tp.view() : S.view === 'frases' ? fr.view() : S.view === 'mercadito' ? mkt.view() : S.view === 'connect' ? cn.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : ME_SCREENS[S.view] ? ME_SCREENS[S.view][1]() : dt && dt.owns(S.view) ? dt.view() : S.tab === 'news' && dt ? dt.newsView() : S.tab === 'act' ? actv.view() : S.tab === 'allies' ? al.view() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
         root.innerHTML = `<div class="mi-shell">${demo ? demo.band() : ''}${topBar(true)}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${dt ? dt.svcBanner(svcOfScreen()) : ''}${main}</div>${S.view === 'notes' && nt ? nt.nav() : S.view === 'calendar' && cl ? cl.nav() : S.view === 'training' && trn ? trn.nav() : S.view === 'checador' && chk ? chk.nav() : S.view === 'tips' && tp ? tp.nav() : S.view === 'frases' && fr ? fr.nav() : S.view === 'mercadito' && mkt ? mkt.nav() : S.view === 'connect' && cn ? cn.nav() : sn && sn.which() ? sn.nav() : navView()}${modalView()}`;
     }
-    if (/^me-pf-(jor|places|emps|cname)$/.test(S.view) && S.tab === 'me' && chk) chk.pfAfter();
+    if (/^me-pf-(jor|places|loc|emps|cname)$/.test(S.view) && S.tab === 'me' && chk) chk.pfAfter();
     if (S.view === 'checador' && chk) chk.afterRender(); // Checador: la pantalla de la persona se conecta (o se vuelve a conectar) después de cada pintada
     if (S.view === 'training' && trn && trn.afterRender) trn.afterRender(); // Capacitación: el recuadro donde se dibuja la firma se conecta (y se repinta) después de cada pintada
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }

@@ -80,6 +80,10 @@
 
 /* lo de la ubicación, plegado */
 .ctd-foldw { display: grid; gap: 0.2rem; }
+.ctd-locoff { display: flex; align-items: center; gap: 0.45rem; padding: 0.5rem 0.8rem; border-radius: 0.8rem; font-weight: 800; font-size: 0.9rem; color: var(--k-warn); background: color-mix(in srgb, var(--k-warn) 14%, transparent); }
+.ctd-locoff svg { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; }
+.ctd-locoff span { flex: 1 1 auto; min-width: 0; }
+.ctd-locoff button { color: inherit; font-weight: 800; }
 .ctd-fold { appearance: none; font: inherit; cursor: pointer; display: flex; align-items: center; gap: 0.45rem; width: 100%; min-height: 2.75rem; padding: 0.3rem 0.1rem; border: 0; background: none; color: var(--k-muted); font-size: 0.85rem; text-align: left; }
 .ctd-fold b { color: var(--k-text); text-decoration: underline; text-underline-offset: 2px; }
 .ctd-fold > span { flex: 1 1 auto; min-width: 0; }

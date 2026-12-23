@@ -6,16 +6,15 @@
 //   · NO hay lógica nueva aquí: cada ruta toma la liga de la persona (:id = la liga) y le pide a la MISMA lógica del negocio (endChecadorRoutes.js, por checadorBridge.js) lo de ese empleado: mismos permisos del árbol de
 //     accesos, mismo interruptor global, mismas reglas de ubicación y de tiempo, mismo historial. Ninguna puerta nueva.
 //   · Cada liga es de UNA persona: pedir la de otra da el mismo 404 que una que no existe. Cualquiera de los dos lados la puede quitar (endTrainBizRoutes.js).
+//   · «MI CÓDIGO» (Daniel, 2026-12-23): la persona ya no escribe un código del negocio; enseña el SUYO (cambia cada minuto), el negocio lo lee en su sistema y aquí ella acepta o no la solicitud.
 //   · La ubicación solo se manda al checar y al abrir la app dentro del turno abierto, y solo si la persona aceptó el aviso (el servidor lo revisa). La demo de Umbral no escribe aquí (endDemoRules.js bloquea por omisión).
 // ---------------------------------------------------------------------------
 const bridge = require('./checadorBridge');
 
 module.exports = function registerEndChecadorPersonRoutes(app, deps) {
     const { biz, rateLimit, read, writeLimiter, bad, idOf, personId } = deps;
-    // «Mis empleos»: agregar el empleo con el código (o QR) que da el negocio. Solo cuentan los intentos FALLIDOS: 10 cada 15 minutos por persona y 30 por IP (igual que en Capacitación)
-    const failOnly = { standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, skipSuccessfulRequests: true };
-    const codeByPerson = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, ...failOnly, keyGenerator: (req) => `chke${req.mi.person.id}` });
-    const codeByIp = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, ...failOnly });
+    // «Mi código»: uno por minuto mientras está a la vista (holgado para quien entra y sale de la pantalla)
+    const myCode = rateLimit({ windowMs: 15 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `chkc${req.mi.person.id}` });
     const isOn = () => { const b = bridge.get(); return !!(b && b.isOn()); };
     const linksOf = (req) => biz.rowsOf(personId(req)).map((r) => ({ id: r.id, business: r.business, linkedAt: r.linkedAt }));
     const lang = (req) => (/^en/i.test(String((req.query && req.query.lang) || (req.body && req.body.lang) || '')) ? 'en' : 'es');
@@ -35,24 +34,22 @@ module.exports = function registerEndChecadorPersonRoutes(app, deps) {
     // ¿Está abierto el servicio? y qué ligas hay (para pintar el servicio sin abrir cada liga)
     app.get('/api/public/mi/chk', ...read, (req, res) => {
         res.set('Cache-Control', 'no-store');
-        res.json({ on: isOn(), links: linksOf(req), max: biz.MAX_LINKS_PER_PERSON });
+        res.json({ on: isOn(), links: linksOf(req), max: biz.MAX_LINKS_PER_PERSON, requests: isOn() ? biz.requestsOf(personId(req)) : [] });
     });
-    // ¿De qué negocio es este código? (no lo gasta), para que la persona lo vea ANTES de aceptar. Con el Checador del negocio apagado no hay nada que agregar.
-    app.post('/api/public/mi/chk/link/preview', ...read, codeByIp, codeByPerson, (req, res) => {
+    app.post('/api/public/mi/chk/code', ...read, myCode, (req, res) => {
         if (!isOn()) return bad(res, 'CHK_OFF', 403);
-        const hit = biz.peek((req.body || {}).code);
-        if (!hit) return bad(res, 'CODE_INVALID', 400);
         res.set('Cache-Control', 'no-store');
-        return res.json({ business: hit.user.business });
+        return res.status(201).json(biz.issueCode(personId(req)));
     });
-    app.post('/api/public/mi/chk/link', ...read, codeByIp, codeByPerson, (req, res) => {
-        if (!isOn()) return bad(res, 'CHK_OFF', 403);
-        const body = req.body || {};
-        if (body.consent !== true) return bad(res, 'CONSENT_NEEDED', 400);
-        const out = biz.consume(personId(req), body.code);
-        if (out.error) return bad(res, out.error, out.error === 'CODE_INVALID' ? 400 : 409);
+    // Acepto o no acepto lo que un negocio pidió. Sin «accept: true» no se liga nada
+    app.post('/api/public/mi/chk/requests/:id', ...read, writeLimiter, (req, res) => {
+        const accept = req.body && req.body.accept; // un sí o un no a la vista: sin eso no se contesta nada
+        if (typeof accept !== 'boolean') return bad(res, 'BAD_ANSWER', 400);
+        if (accept && !isOn()) return bad(res, 'CHK_OFF', 403);
+        const out = biz.answerRequest(personId(req), idOf(req.params.id), accept);
+        if (out.error) return bad(res, out.error, out.error === 'REQUEST_GONE' ? 410 : 409);
         res.set('Cache-Control', 'no-store');
-        return res.status(201).json({ ok: true, id: out.id, links: linksOf(req) });
+        return res.json({ ok: true, accepted: out.accepted, id: out.id || 0, links: linksOf(req), requests: biz.requestsOf(personId(req)) });
     });
     // Quitar un empleo: siempre se puede (aunque el interruptor esté cerrado). Lo registrado en el negocio no se borra.
     app.delete('/api/public/mi/chk/link/:id', ...read, writeLimiter, (req, res) => {

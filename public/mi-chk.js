@@ -20,7 +20,7 @@ const TXT = {
         chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Volver a Umbral, el menú inicial', chk_nav_sum: 'Análisis', chk_nav_punch: 'Checar', chk_nav_days: 'Mis checadas', chk_nav_stats: 'Análisis', chk_nav_time: 'Tiempo', chk_nav_jor: 'Mi jornada',
         chk_which: 'Tu negocio', chk_loading: 'Cargando…', chk_gone: 'Este servicio no está disponible ahora.',
         chk_mode_aria: 'Qué Checador quieres usar', chk_mode_personal: 'Personal', chk_mode_biz: 'Empleos', chk_mode_team: 'Equipo', chk_mode_jobs: 'Trabajos', chk_sub_jobs: 'Varios clientes en un día: tú marcas y cada cliente ve si sigues ahí.', chk_st_working: 'Trabajando', chk_st_break: 'En descanso', chk_st_left: 'Saliste {t}', chk_st_none: 'Sin checar', chk_st_pend: '{n} por ver', chk_st_in: '{n} en turno', chk_st_open: '1 en curso', chk_st_n: '{n} hoy', chk_st_group: 'Mi grupo', chk_sub_personal: 'Tu cuenta personal: solo tú ves esto.', chk_sub_team: 'Grupos de checadas con las personas de tu equipo.',
-        chk_pf_title: 'Checador', chk_pf_intro: 'Lo que se llena una sola vez. Después solo checas.', chk_pf_jor: 'Mi jornada', chk_pf_jor_s: 'Cuántas horas trabajas cada día', chk_pf_places: 'Mis lugares', chk_pf_places_s: 'Para saber si checas dentro o fuera', chk_pf_emps: 'Mis empleos y grupos', chk_pf_emps_s: 'Agregar, crear o entrar con un código', chk_pf_cname: 'Mi nombre para clientes', chk_pf_cname_s: 'Y quitar clientes de tu lista',
+        chk_pf_title: 'Checador', chk_pf_intro: 'Lo que se llena una sola vez. Después solo checas.', chk_pf_jor: 'Mi jornada', chk_pf_jor_s: 'Cuántas horas trabajas cada día', chk_pf_places: 'Mis lugares', chk_pf_places_s: 'Para saber si checas dentro o fuera', chk_pf_loc: 'Mi ubicación', chk_pf_loc_s: 'Ver y cambiar tu permiso', chk_loc_on: 'Permitida', chk_loc_off: 'Apagada', chk_pf_emps: 'Mis empleos y grupos', chk_pf_emps_s: 'Tu código, tus empleos y tus grupos', chk_pf_cname: 'Mi nombre para clientes', chk_pf_cname_s: 'Y quitar clientes de tu lista',
         m_chk_pf_open: 'Abre esa parte de tu Checador, donde se llena una sola vez.', m_chk_pf_open_e: 'Tocas «Mis lugares» para agregar tu taller.',
         chk_inv_h: 'Tu Checador personal', chk_inv_p: 'Checa por tu cuenta, pon tu jornada y mira tu tiempo extra. Empieza con tu mes de prueba.', chk_inv_btn: 'Empezar mi mes de prueba',
         chk_data_title: 'Mis datos del Checador personal', chk_data_hint: 'Tu jornada, tus lugares, tus checadas y tus trabajos (clientes y visitas) son solo tuyos. Puedes bajarlos o borrarlos cuando quieras.', chk_data_yo: 'Tienes datos guardados del Checador personal. Puedes bajarlos o borrarlos cuando quieras.',
@@ -35,7 +35,7 @@ const TXT = {
         m_chk_t_auth: 'Autoriza (o no) una salida antes de tiempo. No cambia sus horas: solo queda escrito qué decidiste, y la persona lo ve.', m_chk_t_auth_e: 'Luis salió 1 hora antes por una cita: lees su observación y tocas «Autorizar».',
         m_chk_break: 'Marca que sales a descanso (o que ya regresaste). Ese tiempo no cuenta como trabajado.', m_chk_break_e: 'Te tomas un café: «Descanso»; al volver, «Regresé del descanso». Para comer usa «Comida».',
         m_chk_undo: 'Si te equivocaste, deshace tu última checada durante los primeros 30 segundos.', m_chk_undo_e: 'Tocaste «Entrada» por error: «Deshacer» y listo.',
-        m_chk_privacy: 'Te explica qué se guarda de tu ubicación y quién la ve.', m_chk_privacy_e: 'Antes de aceptar, lees que solo se guarda al checar.',
+        m_chk_privacy: 'Te explica qué se guarda de tu ubicación y quién la ve.', m_chk_privacy_e: 'Antes de aceptar, lees cuándo se guarda y quién la ve.',
         m_chk_loc: 'Permite o quita el permiso de ubicación. Sin permiso sigues pudiendo checar, marcado «Sin ubicación».', m_chk_loc_e: 'Cambias de opinión y quitas el permiso: tu checada ya no guarda dónde estás.',
         m_chk_range: 'Cambia entre ver la semana o el mes.', m_chk_range_e: 'Para ver todo el mes de un vistazo.',
         m_chk_where: 'Te enseña en un dibujo todo el recorrido de ese día (donde checaste). Es tu propia ruta.', m_chk_where_e: 'Revisas que checaste dentro del lugar.',
@@ -70,7 +70,7 @@ const TXT = {
         chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Back to Umbral, the main menu', chk_nav_sum: 'Analysis', chk_nav_punch: 'Clock', chk_nav_days: 'My punches', chk_nav_stats: 'Analysis', chk_nav_time: 'Time', chk_nav_jor: 'My schedule',
         chk_which: 'Your business', chk_loading: 'Loading…', chk_gone: 'This service is not available right now.',
         chk_mode_aria: 'Which time clock do you want to use', chk_mode_personal: 'Personal', chk_mode_biz: 'Employers', chk_mode_team: 'Team', chk_mode_jobs: 'Jobs', chk_sub_jobs: 'Several clients in a day: you mark and each client sees whether you are still there.', chk_st_working: 'Working', chk_st_break: 'On break', chk_st_left: 'Left {t}', chk_st_none: 'No punch', chk_st_pend: '{n} to review', chk_st_in: '{n} on shift', chk_st_open: '1 in progress', chk_st_n: '{n} today', chk_st_group: 'My group', chk_sub_team: 'Groups of punches with the people of your team.', chk_sub_personal: 'Your personal account: only you see this.',
-        chk_pf_title: 'Time clock', chk_pf_intro: 'What you fill in just once. After that you only clock.', chk_pf_jor: 'My schedule', chk_pf_jor_s: 'How many hours you work each day', chk_pf_places: 'My places', chk_pf_places_s: 'To know whether you clock inside or outside', chk_pf_emps: 'My jobs and groups', chk_pf_emps_s: 'Add, create or join with a code', chk_pf_cname: 'My name for clients', chk_pf_cname_s: 'And remove clients from your list',
+        chk_pf_title: 'Time clock', chk_pf_intro: 'What you fill in just once. After that you only clock.', chk_pf_jor: 'My schedule', chk_pf_jor_s: 'How many hours you work each day', chk_pf_places: 'My places', chk_pf_places_s: 'To know whether you clock inside or outside', chk_pf_loc: 'My location', chk_pf_loc_s: 'See and change your permission', chk_loc_on: 'Allowed', chk_loc_off: 'Off', chk_pf_emps: 'My jobs and groups', chk_pf_emps_s: 'Your code, your jobs and your groups', chk_pf_cname: 'My name for clients', chk_pf_cname_s: 'And remove clients from your list',
         m_chk_pf_open: 'Opens that part of your time clock, where you fill it in just once.', m_chk_pf_open_e: 'You tap “My places” to add your workshop.',
         chk_inv_h: 'Your personal time clock', chk_inv_p: 'Clock on your own, set your schedule and see your overtime. Start with your trial month.', chk_inv_btn: 'Start my trial month',
         chk_data_title: 'My personal time clock data', chk_data_hint: 'Your schedule, your places, your punches and your jobs (clients and visits) are only yours. You can download or delete them whenever you want.', chk_data_yo: 'You have personal time clock data saved. You can download or delete it whenever you want.',
@@ -85,7 +85,7 @@ const TXT = {
         m_chk_t_auth: 'Approve (or not) an early clock-out. It does not change their hours: it only writes down what you decided, and the person sees it.', m_chk_t_auth_e: 'Luis left 1 hour early for an appointment: you read the note and tap “Approve”.',
         m_chk_break: 'Marks that you go on break (or that you are back). That time does not count as worked.', m_chk_break_e: 'You grab a coffee: “Break”; when back, “I am back from break”. To eat, use “Meal”.',
         m_chk_undo: 'If you made a mistake, undoes your last clock-in during the first 30 seconds.', m_chk_undo_e: 'You tapped “Clock in” by mistake: “Undo” and done.',
-        m_chk_privacy: 'Explains what is saved of your location and who sees it.', m_chk_privacy_e: 'Before accepting, you read that it is only saved when you clock.',
+        m_chk_privacy: 'Explains what is saved of your location and who sees it.', m_chk_privacy_e: 'Before accepting, you read when it is saved and who sees it.',
         m_chk_loc: 'Allows or removes the location permission. Without it you can still clock, marked “No location”.', m_chk_loc_e: 'You change your mind and remove the permission: your clock-in no longer saves where you are.',
         m_chk_range: 'Switches between the week and the month.', m_chk_range_e: 'To see the whole month at a glance.',
         m_chk_where: 'Shows you in a drawing the whole route of that day (where you clocked). It is your own route.', m_chk_where_e: 'You check that you clocked inside the place.',
@@ -135,7 +135,7 @@ window.MiChk = function MiChk(H) {
     // Mis trabajos (chk-jobs.js): parte del Checador personal (mismo interruptor y misma prueba o contrato)
     const jobs = window.ChkJobs && typeof window.ChkJobs.make === 'function' ? window.ChkJobs.make(H, { backToLog: (m) => backToLog(m) }) : null;
     // Mis empleos (chk-emp.js): agregar el empleo con el QR o el código del negocio; solo con el interruptor del Checador del negocio abierto
-    const emp = window.ChkEmp && typeof window.ChkEmp.make === 'function' ? window.ChkEmp.make(H, { open: () => openPf('emps'), added: (id) => added(id), removed: () => removed() }) : null;
+    const emp = window.ChkEmp && typeof window.ChkEmp.make === 'function' ? window.ChkEmp.make(H, { open: () => openPf('emps'), added: (id) => added(id), removed: () => removed(), info: () => C.info, setInfo: (info) => { C.info = info; } }) : null;
     const persOn = () => !!(me() && me().on);
     const persAccess = () => !!(me() && me().visible);
     const bizVisible = () => !!(C.info && C.info.on && C.info.links && C.info.links.length);
@@ -157,20 +157,20 @@ window.MiChk = function MiChk(H) {
     const jorVisible = () => !!(jor && persAccess() && modes().length);
     const mineOk = () => persOn() && persAccess();
     const empsOk = () => !!(emp && bizOn()) || teamOn();
-    const PF = [['jor', jorVisible], ['places', () => mineOk() && !!window.ChkPersonal], ['emps', empsOk], ['cname', () => !!jobs && mineOk()]];
+    const PF = [['jor', jorVisible], ['places', () => mineOk() && !!window.ChkPersonal], ['loc', () => mineOk() && !!window.ChkPersonal], ['emps', empsOk], ['cname', () => !!jobs && mineOk()]];
     const pfRows = () => PF.filter((r) => r[1]()).map((r) => r[0]);
     const pfVisible = () => visible() && pfRows().length > 0;
-    const PF_IC = { jor: ICON, places: svg('<path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>'), emps: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>'), cname: svg('<path d="M3 11.5V4h7.5L21 14.5 13.5 22z"/><circle cx="7.5" cy="8.5" r="1.4"/>') };
+    const PF_IC = { jor: ICON, loc: svg('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'), places: svg('<path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>'), emps: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>'), cname: svg('<path d="M3 11.5V4h7.5L21 14.5 13.5 22z"/><circle cx="7.5" cy="8.5" r="1.4"/>') };
     const CHEV = svg('<path d="M9 6l6 6-6 6"/>');
-    let plc = null; // «Mis lugares»: la misma pieza que «Mi jornada» (chk-personal.js), en su propia pantalla
+    let plc = null; // «Mis lugares» y «Mi ubicación»: la misma pieza del Checador personal (chk-personal.js), cada una en su pantalla
     const dropPlc = () => { if (plc) plc.destroy(); plc = null; };
     const dropCtl = () => { if (C.ctl) C.ctl.destroy(); C.ctl = null; if (C.pctl) C.pctl.destroy(); C.pctl = null; C.pext = null; };
     // part: 'chk' (la lista) | 'jor' | 'places' | 'emps' | 'cname'. Se recuerda de dónde vino para regresar ahí
     function openPf(part, type) {
         const p = part || 'chk';
         if (p !== 'chk' && !pfRows().includes(p)) return;
-        if (S.view === 'me-pf-chk' || !/^me-pf-(jor|places|emps|cname)$/.test(S.view)) C.from = { view: S.view, tab: S.tab };
-        dropPlc(); if (jor) jor.drop(); C.tried = false;
+        if (S.view === 'me-pf-chk' || !/^me-pf-(jor|places|loc|emps|cname)$/.test(S.view)) C.from = { view: S.view, tab: S.tab };
+        dropPlc(); if (jor) jor.drop(); C.tried = false; C.locOn = undefined;
         if (p === 'jor') jor.enter(type);
         S.modal = null; H.openMe(`me-pf-${p}`);
     }
@@ -182,16 +182,23 @@ window.MiChk = function MiChk(H) {
         if (!from.view && from.tab && from.tab !== 'me') { S.view = ''; S.tab = from.tab; H.render(); window.scrollTo(0, 0); return; }
         H.openMe('me-pf-chk');
     }
-    const pfList = () => `<p class="mi-muted" style="margin:0">${esc(T('chk_pf_intro'))}</p><div class="mi-wl">${pfRows().map((id) => `<button type="button" class="mi-wr pf-part" data-act="chk-pf-open" data-part="${id}"><i class="mi-wi" aria-hidden="true">${PF_IC[id]}</i><span class="mi-wt"><b>${esc(T(`chk_pf_${id}`))}</b><small>${esc(T(`chk_pf_${id}_s`))}</small></span><i class="mi-chv" aria-hidden="true">${CHEV}</i></button>`).join('')}</div>`;
+    // la fila de «Mi ubicación» dice cómo está el permiso (se pregunta una vez al entrar a la lista)
+    const locStopped = () => { try { return localStorage.getItem(`chk.noloc.${phoneKey()}.personal`) === '1'; } catch { return false; } };
+    async function loadLoc() {
+        if (C.locBusy) return; C.locBusy = true;
+        try { const st = await H.api('GET', `/chkp/state?lang=${H.lang()}`); C.locOn = !!st.consent && !locStopped(); } catch { C.locOn = null; }
+        C.locBusy = false; if (S.view === 'me-pf-chk') H.render();
+    }
+    const pfSub = (id) => { if (id !== 'loc') return T(`chk_pf_${id}_s`); if (C.locOn === undefined) loadLoc(); return C.locOn === true ? T('chk_loc_on') : C.locOn === false ? T('chk_loc_off') : T('chk_pf_loc_s'); };
+    const pfList = () => `<p class="mi-muted" style="margin:0">${esc(T('chk_pf_intro'))}</p><div class="mi-wl">${pfRows().map((id) => `<button type="button" class="mi-wr pf-part" data-act="chk-pf-open" data-part="${id}"><i class="mi-wi" aria-hidden="true">${PF_IC[id]}</i><span class="mi-wt"><b>${esc(T(`chk_pf_${id}`))}</b><small>${esc(pfSub(id))}</small></span><i class="mi-chv" aria-hidden="true">${CHEV}</i></button>`).join('')}</div>`;
     function empsView() {
-        const links = (C.info && C.info.links) || [];
-        const work = emp && bizOn() ? emp.list(links, links.length < (C.info.max || 5)) : '';
+        const work = emp && bizOn() ? emp.screen(C.info) : '';
         return `<div class="chk chkt">${work}${team && teamOn() ? team.manageView() : ''}</div>`;
     }
     function pfView(p) {
         if (p === 'chk') return pfList();
         if (p === 'jor') return jor ? jor.view() : '';
-        if (p === 'places') return '<div id="chk-places-host" class="chk-main"></div>';
+        if (p === 'places' || p === 'loc') return '<div id="chk-places-host" class="chk-main"></div>';
         if (p === 'emps') return empsView();
         return p === 'cname' && jobs ? jobs.nameView() : '';
     }
@@ -199,13 +206,14 @@ window.MiChk = function MiChk(H) {
     function pfAfter() {
         const p = S.view.slice('me-pf-'.length);
         if (p === 'jor') { if (jor) jor.afterRender(); return; }
-        if (p === 'places') {
+        if (p === 'places' || p === 'loc') {
             const host = document.getElementById('chk-places-host'); if (!host || !window.ChkMine || !window.ChkPersonal) return;
-            if (!plc) { plc = window.ChkMine.mount(host, { ...personalAdapter('places'), noOpenPing: true }); plc.go('time'); } else plc.attach(host);
+            if (!plc) { plc = window.ChkMine.mount(host, { ...personalAdapter(p), noOpenPing: true }); plc.go('time'); } else plc.attach(host);
             return;
         }
         if (p === 'emps') {
             if (!C.info && !C.tried) { C.tried = true; load().then(() => H.render()); }
+            if (emp) emp.afterRender(); // «Mi código»: se pide y va cambiando mientras está a la vista
             if (team && teamOn() && !team.X.groups && !team.X.loading && !team.X.err) team.loadGroups().then(() => H.render());
             return;
         }
@@ -287,15 +295,14 @@ window.MiChk = function MiChk(H) {
     }
     function afterMe() {
         load().then(() => {
-            if (emp && bizOn() && emp.hasPending() && S.view !== 'wizard') { openEmp(); emp.usePending(); return; } // llegó desde el QR con la cámara del teléfono
+            if (emp && bizOn() && S.view !== 'wizard' && emp.askPending(C.info)) return; // un negocio pidió agregarla: se le enseña la solicitud
             if ((S.tab === 'home' || S.tab === 'services') && !S.view && !S.modal) H.render(); else if (S.view === 'checador' && !visible()) H.render();
         });
     }
-    function openEmp() { C.addEmp = true; C.top = ''; C.mode = 'biz'; S.view = 'checador'; S.modal = null; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
     // se agregó o se quitó un empleo: se vuelve a preguntar y se pinta el que toque
     async function added(id) { await load(); C.linkId = id; C.top = ''; C.mode = 'biz'; C.addEmp = true; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
     async function removed() { await load(); C.linkId = C.info && C.info.links.length ? C.info.links[0].id : 0; C.top = ''; C.mode = 'biz'; C.addEmp = true; C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); }
-    function reset() { quickReset(); if (C.ctl) C.ctl.destroy(); if (C.pctl) C.pctl.destroy(); if (team) team.reset(); if (jobs) jobs.reset(); if (home) home.reset(); if (jor) jor.reset(); dropPlc(); C.from = null; C.adminFrom = ''; C.top = ''; C.ctl = null; C.pctl = null; C.pext = null; C.info = null; C.linkId = 0; C.mode = ''; C.st = null; C.stAt = 0; C.addEmp = false; }
+    function reset() { quickReset(); if (C.ctl) C.ctl.destroy(); if (C.pctl) C.pctl.destroy(); if (team) team.reset(); if (jobs) jobs.reset(); if (home) home.reset(); if (jor) jor.reset(); if (emp) emp.reset(); C.locOn = undefined; dropPlc(); C.from = null; C.adminFrom = ''; C.top = ''; C.ctl = null; C.pctl = null; C.pext = null; C.info = null; C.linkId = 0; C.mode = ''; C.st = null; C.stAt = 0; C.addEmp = false; }
     function purgeLocal() { if (team) team.reset(); try { Object.keys(localStorage).filter((k) => k.startsWith('chk.')).forEach((k) => localStorage.removeItem(k)); } catch { /* sin acceso */ } reset(); }
 
     // La tarjeta del negocio en Servicios: con el servicio abierto y una liga, y solo si la persona NO tiene el Checador personal a la vista (si lo tiene, su tarjeta «Checador» de la lista abre el selector con las dos)
@@ -426,7 +433,7 @@ window.MiChk = function MiChk(H) {
             <div class="mi-field"><label for="mi-chk-data-pin">${esc(T('chk_pin'))}</label><input id="mi-chk-data-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" required></div><p class="mi-err" id="mi-chk-data-err" role="alert" hidden></p>
             <div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('chk_cancel'))}</button><button type="submit" class="mi-btn danger">${esc(T('chk_del_do'))}</button></div></form></div>`;
     }
-    function focus() { if (team) team.focus(); if (emp && S.modal && S.modal.type === 'chk-e-add') emp.focus(); const m = S.modal; if (m && m.type === 'chk-data') { const el = document.getElementById('mi-chk-data-pin'); if (el) el.focus(); } }
+    function focus() { if (team) team.focus(); const m = S.modal; if (m && m.type === 'chk-data') { const el = document.getElementById('mi-chk-data-pin'); if (el) el.focus(); } }
     async function download() {
         try {
             const res = await H.rawGet(`/chkp/export?lang=${H.lang()}`);
@@ -448,7 +455,7 @@ window.MiChk = function MiChk(H) {
             H.render(); H.reloadMe();
         } catch (e) { if (H.fail(e, true)) return; errEl.textContent = err(e); errEl.hidden = false; }
     }
-    function submit(form) { if (emp && /^mi-chk-e-/.test(form.id)) { emp.submit(form); return; } if (jobs && /^mi-chk-w-/.test(form.id)) { jobs.submit(form); return; } if (team && /^mi-chk-t-/.test(form.id)) { team.submit(form); return; } if (form.id === 'mi-chk-data-form') submitData(); }
+    function submit(form) { if (jobs && /^mi-chk-w-/.test(form.id)) { jobs.submit(form); return; } if (team && /^mi-chk-t-/.test(form.id)) { team.submit(form); return; } if (form.id === 'mi-chk-data-form') submitData(); }
     function input(event) {
         const t = event.target; if (!t || !t.id) return false;
         if (team && team.input(event)) return true;

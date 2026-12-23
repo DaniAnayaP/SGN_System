@@ -15,9 +15,9 @@ const TEXTS = {
     es: {
         tabPunch: 'Checar', tabDays: 'Mis checadas', tabStats: 'Análisis', tabTime: 'Mi jornada',
         closedTitle: 'Tu Checador personal no está disponible ahora', closedText: 'Puede que tu mes de prueba haya terminado o que SGN lo tenga cerrado por ahora. Revisa la tarjeta del Checador en Servicios.',
-        consentText: 'Para saber si checas dentro de uno de tus lugares, tu celular puede decir dónde estás en dos momentos: cuando checas y cuando abres esta pantalla durante tu turno.',
+        consentText: 'Para saber si checas dentro de uno de tus lugares, tu celular puede decir dónde estás en dos momentos: cuando checas y cuando abres «Checar» durante tu turno.',
         consentNever: 'Fuera de tu turno nunca se guarda tu ubicación. No hay huella ni selfie y no se te sigue con el celular bloqueado. Nadie más la ve: ni tu negocio ni SGN. Solo tú.',
-        privacy: 'Tu ubicación se guarda solo en el momento de checar. Fuera de tu turno, nunca. Nadie más la ve.',
+        privacy: 'Tu ubicación se guarda al checar y también cuando abres el Checador con tu turno abierto. Fuera de tu turno, nunca. Nadie más la ve.',
         privacyBody: 'La ubicación solo se guarda al checar Entrada, Salida o Descanso y cuando abres la app dentro de tu turno abierto. Va cifrada y solo tú puedes verla: ni tu negocio ni SGN. Puedes quitar el permiso cuando quieras: seguirás pudiendo checar, marcado «Sin ubicación».',
         gpsHint: 'Si tu celular no da la ubicación, igual se guarda tu checada como «Sin ubicación».',
         inside: 'Dentro de tu lugar', outside: 'Fuera de tus lugares', fuera: 'Fuera de tus lugares', placeIn: 'dentro de tu lugar', placeOut: 'fuera de tus lugares', noDays: 'Todavía no hay checadas en este periodo.',
@@ -36,9 +36,9 @@ const TEXTS = {
     en: {
         tabPunch: 'Clock', tabDays: 'My punches', tabStats: 'Analysis', tabTime: 'My schedule',
         closedTitle: 'Your personal time clock is not available now', closedText: 'Your trial month may have ended or SGN may have it closed for now. Check the time clock card in Services.',
-        consentText: 'To know whether you clock inside one of your places, your phone can tell where you are at two moments: when you clock and when you open this screen during your shift.',
+        consentText: 'To know whether you clock inside one of your places, your phone can tell where you are at two moments: when you clock and when you open the time clock during your shift.',
         consentNever: 'Outside your shift your location is never saved. There is no fingerprint, no selfie and you are not followed with a locked phone. Nobody else sees it: not your business and not SGN. Only you.',
-        privacy: 'Your location is saved only at the moment you clock. Outside your shift, never. Nobody else sees it.',
+        privacy: 'Your location is saved when you clock and also when you open the time clock during your open shift. Outside your shift, never. Nobody else sees it.',
         privacyBody: 'Location is saved only when you clock in, out or take a break, and when you open the app during your open shift. It is stored encrypted and only you can see it: not your business and not SGN. You can remove the permission any time: you can still clock, marked “No location”.',
         gpsHint: 'If your phone does not give the location, your punch is still saved as “No location”.',
         inside: 'Inside your place', outside: 'Outside your places', fuera: 'Outside your places', placeIn: 'inside your place', placeOut: 'outside your places', noDays: 'There are no punches in this period yet.',
@@ -77,6 +77,7 @@ function make(opts = {}) {
     const owns = (tab) => tab === 'time' || (!!TODAY && tab === 'punch');
     async function load(tab, c) {
         if (tab === 'punch') { await Promise.all([c.loadState(), FX ? FX.loadFixes(c) : null]); return; }
+        if (opts.section === 'loc') { await c.loadState(); return; }
         const p = await c.call('GET', `/places?lang=${c.L()}`);
         if (p.status === 200) X.places = p.json.places; else if (p.status === 403) c.S.closed = 'closed';
     }
@@ -105,9 +106,20 @@ function make(opts = {}) {
         const add = full ? `<p class="chk-muted">${esc(T('pPlMax'))}</p>` : `<form class="chk-form" data-a="p:place" data-act="chk-p-placeadd"><label>${esc(T('pPlName'))}<input type="text" name="name" maxlength="60" required autocomplete="off"></label><label>${esc(T('pPlRadius'))}<select name="radius">${RADIUS.map((r) => `<option value="${r}"${r === 200 ? ' selected' : ''}>${esc(T('pPlM', { m: r }))}</option>`).join('')}</select></label><button type="submit" class="chk-btn chk-primary"${X.busy ? ' disabled' : ''}>${esc(T('pPlAdd'))}</button><p class="chk-muted chk-small">${esc(T('pPlNote'))}</p></form>`;
         return `<p class="chk-muted">${esc(T('pPlText'))}</p>${noticeHtml(c)}${list ? `<ul class="chk-reqs">${list}</ul>` : (X.places ? `<p class="chk-muted">${esc(T('pPlNone'))}</p>` : `<p class="chk-muted">${esc(T('loading'))}</p>`)}${add}<p class="chk-muted chk-small">${esc(T('pLegal'))}</p>`;
     }
+    // ---------- «Mi ubicación» (Mi perfil): se ve cómo está el permiso, qué se guarda, y se quita o se vuelve a dar. En «Checar» solo se avisa si está apagada ----------
+    function locHtml(c) {
+        const T = c.T; const esc = c.esc; const st = c.S.st;
+        if (!st) return `${noticeHtml(c)}<p class="chk-muted">${esc(T('loading'))}</p>`;
+        let stopped = false; try { stopped = localStorage.getItem(`chk.noloc.${opts.scope}`) === '1'; } catch { /* sin acceso */ }
+        const on = !!st.consent && !stopped;
+        return `${noticeHtml(c)}<p><b>${esc(on ? T('locSettingOn') : T('locSettingOff'))}</b></p><p>${esc(T('privacy'))}</p>
+            <button type="button" class="chk-link" data-a="privacy" data-act="chk-privacy">${esc(T('privacyMore'))}</button>
+            <button type="button" class="chk-btn" data-a="${on ? 'locoff' : 'locon'}" data-act="chk-loc">${esc(on ? T('locStop') : T('locAllowNow'))}</button>
+            <p class="chk-muted chk-small">${esc(T('gpsHint'))}</p><p class="chk-muted chk-small">${esc(T('pLegal'))}</p>`;
+    }
     // «Checar» es solo para capturar: si se pidió corregir algo, se enseña solo eso
     const punchHtml = (c) => (FX && FX.focused() ? FX.focusHtml(c) : `${FX ? FX.askHtml(c) : ''}${TODAY.html(c, FX ? FX.openBtn(c) : '')}`);
-    const html = (tab, c) => (tab === 'punch' ? punchHtml(c) : placesHtml(c));
+    const html = (tab, c) => (tab === 'punch' ? punchHtml(c) : opts.section === 'loc' ? locHtml(c) : placesHtml(c));
 
     // ---------- acciones ----------
     async function click(a, el, c) {

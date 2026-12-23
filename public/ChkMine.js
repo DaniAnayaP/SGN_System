@@ -20,7 +20,7 @@ const DICT = {
         working: 'Llevas {t} trabajando hoy', onBreak: 'Estás en descanso', lastDay: 'Hoy llevas {t}',
         privacy: 'Tu ubicación se guarda solo en el momento de checar. Fuera de tu turno, nunca.', privacyMore: 'Más información', locOn: 'Ubicación activa mientras trabajas. Se apaga sola cuando checas tu salida.',
         locSettingOn: 'Ubicación: permitida', locSettingOff: 'Ubicación: no permitida', locChange: 'Cambiar', locAllowNow: 'Permitir ubicación', locStop: 'Quitar permiso',
-        consentTitle: 'Antes de tu primera checada', consentText: 'Para saber si checas dentro de tu lugar de trabajo, tu celular puede decir dónde estás en dos momentos: cuando checas y cuando abres esta pantalla durante tu turno.',
+        consentTitle: 'Antes de tu primera checada', consentTitleSet: 'Tu ubicación', consentText: 'Para saber si checas dentro de tu lugar de trabajo, tu celular puede decir dónde estás en dos momentos: cuando checas y cuando abres esta pantalla durante tu turno.',
         consentNever: 'Fuera de tu turno nunca se guarda tu ubicación. No hay huella, no hay selfie y no se te sigue con el celular bloqueado. Tu jefe de RH puede ver dónde estuviste; tú ves tu propia ruta.', consentAllow: 'Permitir ubicación y checar', consentSkip: 'Checar sin ubicación', consentCancel: 'Ahora no',
         privacyTitle: 'Tu privacidad', privacyBody: 'La ubicación solo se guarda al checar Entrada, Salida o Descanso y cuando abres la app dentro de tu turno abierto. Va cifrada. Solo RH de tu negocio con permiso puede verla y queda anotado quién la vio. Tú puedes quitar el permiso cuando quieras: seguirás pudiendo checar, marcado «Sin ubicación».', legalPending: '[POR CONFIRMAR con el abogado]', close: 'Cerrar',
         pendingN: '{n} checada(s) guardada(s) en tu celular. Se mandan solas cuando haya señal, con la hora en que las hiciste.', savedOffline: 'Sin señal: tu checada quedó guardada en el celular con su hora real. Se manda sola cuando regrese la señal.', savedAuth: 'Tu sesión se cerró, pero tu checada quedó guardada en este celular con su hora real. Se manda sola cuando vuelvas a entrar.', pendingFailed: 'Una checada guardada no se pudo aplicar: {msg}',
@@ -43,7 +43,7 @@ const DICT = {
         working: 'You have been working {t} today', onBreak: 'You are on break', lastDay: 'Today you have {t}',
         privacy: 'Your location is saved only at the moment you clock. Outside your shift, never.', privacyMore: 'More information', locOn: 'Location is on while you work. It turns off by itself when you clock out.',
         locSettingOn: 'Location: allowed', locSettingOff: 'Location: not allowed', locChange: 'Change', locAllowNow: 'Allow location', locStop: 'Remove permission',
-        consentTitle: 'Before your first punch', consentText: 'To know whether you clock inside your workplace, your phone can tell where you are at two moments: when you clock and when you open this screen during your shift.',
+        consentTitle: 'Before your first punch', consentTitleSet: 'Your location', consentText: 'To know whether you clock inside your workplace, your phone can tell where you are at two moments: when you clock and when you open this screen during your shift.',
         consentNever: 'Outside your shift your location is never saved. There is no fingerprint, no selfie and you are not followed with a locked phone. HR can see where you were; you see your own route.', consentAllow: 'Allow location and clock', consentSkip: 'Clock without location', consentCancel: 'Not now',
         privacyTitle: 'Your privacy', privacyBody: 'Location is saved only when you clock in, out or take a break, and when you open the app during your open shift. It is stored encrypted. Only HR of your business with permission can see it, and who saw it is recorded. You can remove the permission any time: you can still clock, marked “No location”.', legalPending: '[TO BE CONFIRMED with the lawyer]', close: 'Close',
         pendingN: '{n} punch(es) saved on your phone. They are sent by themselves when there is signal, with the time you made them.', savedOffline: 'No signal: your punch was saved on the phone with its real time. It is sent by itself when the signal returns.', savedAuth: 'Your session closed, but your punch was saved on this phone with its real time. It is sent by itself when you log in again.', pendingFailed: 'A saved punch could not be applied: {msg}',
@@ -234,11 +234,11 @@ function mount(root0, ad) {
     });
 
     // ---------- checar ----------
-    async function askConsent() {
+    async function askConsent(onlyPermit) { // onlyPermit: desde «Activar» o «Mi ubicación» solo se da el permiso, no se checa
         return new Promise((resolve) => {
             const sheet = document.createElement('div'); sheet.className = 'chk-sheet-wrap';
-            sheet.innerHTML = `<div class="chk-sheet" role="dialog" aria-modal="true"><h3>${esc(T('consentTitle'))}</h3><p>${esc(T('consentText'))}</p><p class="chk-muted">${esc(T('consentNever'))}</p><p class="chk-muted">${esc(T('legalPending'))}</p>
-                <button type="button" class="chk-btn chk-primary" data-a="allow">${esc(T('consentAllow'))}</button><button type="button" class="chk-btn" data-a="skip">${esc(T('consentSkip'))}</button><button type="button" class="chk-link" data-a="cancel">${esc(T('consentCancel'))}</button></div>`;
+            sheet.innerHTML = `<div class="chk-sheet" role="dialog" aria-modal="true"><h3>${esc(T(onlyPermit ? 'consentTitleSet' : 'consentTitle'))}</h3><p>${esc(T('consentText'))}</p><p class="chk-muted">${esc(T('consentNever'))}</p><p class="chk-muted">${esc(T('legalPending'))}</p>
+                <button type="button" class="chk-btn chk-primary" data-a="allow">${esc(T(onlyPermit ? 'locAllowNow' : 'consentAllow'))}</button>${onlyPermit ? '' : `<button type="button" class="chk-btn" data-a="skip">${esc(T('consentSkip'))}</button>`}<button type="button" class="chk-link" data-a="cancel">${esc(T('consentCancel'))}</button></div>`;
             root.appendChild(sheet); tag(sheet);
             sheet.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; sheet.remove(); resolve(b.dataset.a); });
         });
@@ -482,7 +482,7 @@ function mount(root0, ad) {
         }
         if (['in', 'out', 'break_start', 'break_end'].includes(a)) return doPunch(a);
         if (a === 'privacy') { const sheet = document.createElement('div'); sheet.className = 'chk-sheet-wrap'; sheet.innerHTML = `<div class="chk-sheet" role="dialog" aria-modal="true"><h3>${esc(T('privacyTitle'))}</h3><p>${esc(T('privacyBody'))}</p>${ad.tiles ? `<p>${esc(T('privacyMap'))}</p>` : ''}<p class="chk-muted">${esc(T('legalPending'))}</p><button type="button" class="chk-btn" data-a="close">${esc(T('close'))}</button></div>`; root.appendChild(sheet); tag(sheet); sheet.addEventListener('click', (ev) => { if (ev.target.closest('[data-a="close"]') || ev.target === sheet) sheet.remove(); }); return; }
-        if (a === 'locon') { const r = await askConsent(); if (r === 'allow') { await setConsent(true); S.notice = null; } draw(); return; }
+        if (a === 'locon') { const r = await askConsent(true); if (r === 'allow') { await setConsent(true); S.notice = null; } draw(); return; }
         if (a === 'locoff') { await setConsent(false); draw(); }
     };
     const onSubmit = (e) => {

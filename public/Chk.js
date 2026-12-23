@@ -257,7 +257,7 @@ function applyTurnos(b) { st.data = b; st.ab = b.abilities || {}; setClosed(fals
 function drawTurnos() {
     const d = st.data; const placeName = (id) => { const x = d.places.find((p) => p.id === id); return x ? x.name : ''; };
     const rows = d.items.filter((r) => matches(st.text, r.name, r.positionName, r.site)).map((r) => ({
-        record: { ...r, id: r.userId }, actions: [actionBtn('bx-time-five', t(r.shift ? 'main.chkShiftEdit' : 'main.chkShiftSet'), 'chkShiftEdit', st.ab.canShiftSave, () => openShift(r)), actionBtn('bx-trash', t('main.chkShiftRemove'), 'chkShiftRemove', st.ab.canShiftRemove && r.shift, () => removeShift(r)), actionBtn('bx-qr', t('main.chkQr'), 'chkShiftQr', st.ab.canShiftQr, () => openQr(r)), C.iconBtn('bx-history', t('main.changeHistoryTitleRecord'), 'changeHistory', () => Dashboard.openChangeHistory(TV.table, r.userId))],
+        record: { ...r, id: r.userId }, actions: [actionBtn('bx-time-five', t(r.shift ? 'main.chkShiftEdit' : 'main.chkShiftSet'), 'chkShiftEdit', st.ab.canShiftSave, () => openShift(r)), actionBtn('bx-trash', t('main.chkShiftRemove'), 'chkShiftRemove', st.ab.canShiftRemove && r.shift, () => removeShift(r)), actionBtn('bx-link', t('main.chkLink'), 'chkShiftQr', st.ab.canShiftQr, () => openLink({ base: `/turnos/${r.userId}/umbral`, name: r.name })), C.iconBtn('bx-history', t('main.changeHistoryTitleRecord'), 'changeHistory', () => Dashboard.openChangeHistory(TV.table, r.userId))],
         cells: [C.cell('colChkPerson', r.name), C.cell('colChkPosition', r.positionName), C.cell('colChkSite', r.site), C.cell('colChkShiftTime', r.shift ? `${clock(r.shift.start)} – ${clock(r.shift.end)}` : t('main.chkNoShift')), C.cell('colChkShiftDays', r.shift ? dayList(r.shift.dayList) : ''), C.cell('colChkShiftPlace', r.shift && r.shift.placeId ? placeName(r.shift.placeId) : '')],
     }));
     C.drawTable({ tableKey: TV.table, group: TV.group, columns: TV.columns, rows, emptyText: t('main.chkEmptyTurnos'), filteredText: t('main.emptyStateText'), hasAny: d.items.length > 0, downloadTitle: `${t('menu.chkChecador')}_${t('menu.chkTurnos')}` });
@@ -280,37 +280,95 @@ function openShift(r) {
         });
     });
 }
-// «Dar QR»: el código de un solo uso con el que la persona agrega este empleo en su Umbral (Checador › Empleos). El QR abre /mi con el código detrás del «#» (no viaja al servidor).
-async function openQr(r) {
-    const base = `/turnos/${r.userId}/umbral`;
+// ---- «Enlazar Umbral»: se lee «Mi código» de la persona (con la cámara o escrito) y ELLA acepta en su celular. o = { base, name?, mine?, onState? } ----
+// lo que trae el QR («sgn-yo:XXXXXXXX») o lo que se escribe («ABCD 2345») → el código, o ''
+const codeOf = (text) => { const s = String(text || '').trim().replace(/^sgn-yo:/i, '').replace(/[\s-]+/g, '').toUpperCase(); return /^[A-HJKMNP-Z2-9]{8}$/.test(s) ? s : ''; };
+// el lector del navegador, o el de reserva (iPhone, computadora) que se pide solo al usar la cámara
+function needDetector() {
+    if ('BarcodeDetector' in window) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+        const el = document.createElement('script'); el.src = 'BarcodeDetectorFallback.js';
+        el.onload = () => ('BarcodeDetector' in window ? resolve() : reject(new Error('reader'))); el.onerror = () => { el.remove(); reject(new Error('reader')); };
+        document.head.appendChild(el);
+    });
+}
+async function openLink(o) {
     let state;
-    try { state = await C.api('GET', url(base)); } catch (e) { failChk(e); return; }
-    C.modal(`<h3>${esc(t('main.chkQrTitle', { name: r.name }))}</h3><div id="chk-qr-body"></div>
+    try { state = await C.api('GET', url(o.base)); } catch (e) { failChk(e); return; }
+    C.modal(`<h3>${esc(o.mine ? t('main.chkLinkTitleMine') : t('main.chkLinkTitle', { name: o.name }))}</h3><div id="chk-qr-body" aria-live="polite"></div>
         <p class="admin-error" id="chk-qr-error" role="alert" hidden></p>
         <div class="admin-form-actions" id="chk-qr-actions"></div>`, (ov, close) => {
         const body = ov.querySelector('#chk-qr-body'); const actions = ov.querySelector('#chk-qr-actions'); const err = ov.querySelector('#chk-qr-error');
-        const fail = (e) => { err.textContent = (e && e.body && e.body.message) || C.errorText(e); err.hidden = false; };
+        let timer = 0;
+        const fail = (e) => { err.textContent = typeof e === 'string' ? e : (e && e.body && e.body.message) || C.errorText(e); err.hidden = false; };
         const button = (label, cls, helpKey, onClick) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; if (helpKey) b.dataset.helpKey = helpKey; b.addEventListener('click', onClick); actions.appendChild(b); return b; };
-        const linked = (at) => {
-            body.innerHTML = `<p>${esc(t('main.chkQrLinked', { date: C.dayText(String(at || '').slice(0, 10)) }))}</p>`; actions.innerHTML = '';
-            button(t('main.chkQrUnlink'), 'btn', 'chkShiftQrUnlink', async () => {
-                if (!(await Dashboard.confirm(t('main.chkQrUnlinkAsk', { name: r.name })))) return;
-                try { await C.api('POST', url(`${base}/unlink`), {}); Dashboard.showToast(t('main.chkQrUnlinked'), 'success'); close(); } catch (e) { fail(e); }
-            });
-            button(t('main.cliCancelDialog'), 'btn btn-secondary', '', close);
+        const closeBtn = (key) => button(t(key || 'main.chkClose'), 'btn btn-secondary', '', close);
+        const update = (next) => { state = next; if (o.onState) o.onState(next); draw(); };
+        const post = async (path, payload) => { err.hidden = true; try { update(await C.api('POST', url(`${o.base}/${path}`), payload || {})); return true; } catch (e) { fail(e); return false; } };
+        // mientras falta que acepte, se pregunta cada pocos segundos
+        const watch = () => {
+            clearTimeout(timer);
+            timer = setTimeout(async () => {
+                if (!body.isConnected) return;
+                let next;
+                try { next = await C.api('GET', url(o.base)); } catch { watch(); return; }
+                if (!body.isConnected) return;
+                if (next.linked) Dashboard.showToast(t('main.chkLinkOk'), 'success');
+                if (next.linked || !next.request || next.request.status !== 'pending') update(next); else watch();
+            }, 4000);
         };
-        const make = async () => {
-            err.hidden = true; actions.innerHTML = ''; body.innerHTML = `<p class="admin-hint">${esc(t('main.chkQrMaking'))}</p>`;
-            try {
-                const out = await C.api('POST', url(`${base}/code`), {});
-                const img = window.QRCode ? await window.QRCode.toDataURL(`${window.location.origin}/mi#emp=${out.code}`, { width: 240, margin: 2 }) : '';
-                body.innerHTML = `<div class="chk-qr">${img ? `<img src="${img}" alt="${esc(t('main.chkQrAlt'))}" width="240" height="240">` : ''}<p class="chk-qr-code">${esc(out.code)}</p></div>
-                    <p>${esc(t('main.chkQrSteps'))}</p><p class="admin-hint">${esc(t('main.chkQrExpires', { n: out.ttlMinutes }))}</p>`;
-                button(t('main.chkQrDone'), 'btn', '', close);
-                button(t('main.chkQrAgain'), 'btn btn-secondary', 'chkShiftQr', make);
-            } catch (e) { body.innerHTML = ''; fail(e); button(t('main.cliCancelDialog'), 'btn btn-secondary', '', close); }
-        };
-        if (state.linked) linked(state.linkedAt); else make();
+        async function scan() {
+            err.hidden = true;
+            const box = body.querySelector('.chk-scan'); const video = box.querySelector('video');
+            if (!box.hidden) return;
+            let stream;
+            try { await needDetector(); stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); } catch { fail(t('main.chkLinkNoCamera')); type(); return; }
+            const stop = () => { stream.getTracks().forEach((track) => track.stop()); box.hidden = true; };
+            if (!video.isConnected) { stop(); return; }
+            video.srcObject = stream; box.hidden = false;
+            await video.play().catch(() => {});
+            const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+            const tick = async () => {
+                if (!video.isConnected || box.hidden) { stop(); return; }
+                let found = [];
+                try { found = await detector.detect(video); } catch { found = []; }
+                if (!found[0]) { setTimeout(tick, 200); return; }
+                const code = codeOf(found[0].rawValue); stop();
+                if (code) post('request', { code }); else fail(t('main.chkLinkBad'));
+            };
+            tick();
+        }
+        function type() {
+            const entry = body.querySelector('.chk-code-entry'); if (!entry) return;
+            body.querySelector('.chk-scan').hidden = true;
+            entry.hidden = false; entry.querySelector('input').focus();
+        }
+        const typed = () => { const code = codeOf(body.querySelector('#chk-code-in').value); if (!code) { fail(t('main.chkLinkBad')); return; } post('request', { code }); };
+        function draw() {
+            clearTimeout(timer); err.hidden = true; actions.innerHTML = '';
+            if (state.linked) {
+                body.innerHTML = `<p>${esc(o.mine ? t('main.chkUmbralLinked') : t('main.chkQrLinked', { date: C.dayText(String(state.linkedAt || '').slice(0, 10)) }))}</p>`;
+                button(t(o.mine ? 'main.chkUmbralUnlink' : 'main.chkQrUnlink'), 'btn', o.mine ? 'chkUmbralUnlink' : 'chkShiftQrUnlink', async () => {
+                    if (!(await Dashboard.confirm(o.mine ? t('main.chkUmbralUnlinkAsk') : t('main.chkQrUnlinkAsk', { name: o.name })))) return;
+                    if (await post('unlink')) Dashboard.showToast(t('main.chkQrUnlinked'), 'success');
+                });
+                closeBtn(); return;
+            }
+            if (state.request && state.request.status === 'pending') {
+                body.innerHTML = `<p>${esc(o.mine ? t('main.chkLinkWaitingMine') : t('main.chkLinkWaiting', { name: o.name }))}</p>`;
+                button(t('main.chkLinkCancel'), 'btn btn-secondary', 'chkLinkCancel', () => post('cancel'));
+                closeBtn(); watch(); return;
+            }
+            body.innerHTML = `${state.request && state.request.status === 'rejected' ? `<p class="admin-error">${esc(t('main.chkLinkRejected'))}</p>` : ''}<p>${esc(t(o.mine ? 'main.chkLinkStepsMine' : 'main.chkLinkSteps'))}</p>
+                <div class="chk-scan" hidden><video playsinline muted></video><p class="admin-hint">${esc(t('main.chkLinkAim'))}</p></div>
+                <div class="chk-code-entry" hidden><label for="chk-code-in">${esc(t('main.chkLinkCode'))}</label><input type="text" id="chk-code-in" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD 2345"><button type="button" class="btn" data-help-key="chkLinkDo">${esc(t('main.chkLinkDo'))}</button></div>`;
+            body.querySelector('.chk-code-entry button').addEventListener('click', typed);
+            body.querySelector('#chk-code-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') typed(); });
+            button(t(o.mine ? 'main.chkLinkScanMine' : 'main.chkLinkScan'), 'btn', 'chkLinkScan', scan);
+            button(t('main.chkLinkType'), 'btn btn-secondary', 'chkLinkType', type);
+            closeBtn('main.cliCancelDialog');
+        }
+        draw();
     });
 }
 async function removeShift(r) {
@@ -361,16 +419,15 @@ function drawUmbral() {
     const u = st.mine;
     if (!u.canLink && !u.linked) { box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = `<h2 class="cli-h">${esc(t('main.chkUmbralTitle'))}</h2><p class="admin-hint">${esc(t(u.linked ? 'main.chkUmbralLinked' : 'main.chkUmbralHint', { min: u.ttlMinutes }))}</p><div class="admin-form-actions" id="chk-umbral-actions"></div><div id="chk-umbral-code"></div>`;
-    const act = $('chk-umbral-actions');
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.setAttribute('data-help-key', u.linked ? 'chkUmbralUnlink' : 'chkUmbralCode'); b.textContent = t(u.linked ? 'main.chkUmbralUnlink' : 'main.chkUmbralCode'); b.disabled = !u.canLink;
+    const waiting = !u.linked && u.request && u.request.status === 'pending';
+    box.innerHTML = `<h2 class="cli-h">${esc(t('main.chkUmbralTitle'))}</h2><p class="admin-hint">${esc(t(u.linked ? 'main.chkUmbralLinked' : waiting ? 'main.chkLinkWaitingMine' : 'main.chkUmbralHint'))}</p><div class="admin-form-actions" id="chk-umbral-actions"></div>`;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.setAttribute('data-help-key', u.linked ? 'chkUmbralUnlink' : 'chkUmbralCode');
+    b.textContent = t(u.linked ? 'main.chkUmbralUnlink' : waiting ? 'main.chkLinkSee' : 'main.chkLinkMine'); b.disabled = !u.canLink;
     b.addEventListener('click', async () => {
-        try {
-            if (u.linked) { if (!(await Dashboard.confirm(t('main.chkUmbralUnlinkAsk')))) return; st.mine = await C.api('POST', url('/umbral/unlink'), {}); drawUmbral(); return; }
-            const out = await C.api('POST', url('/umbral/code'), {}); st.mine = out; drawUmbral();
-            $('chk-umbral-code').innerHTML = `<div class="tr-app-code-box"><span>${esc(t('main.chkUmbralCodeText', { min: out.ttlMinutes }))}</span><span class="tr-app-code" style="font-family:monospace;font-size:1.7rem;font-weight:800;letter-spacing:.18em;user-select:all">${esc(out.code)}</span></div>`;
-        } catch (e) { failChk(e); }
+        if (!u.linked) { openLink({ base: '/umbral', mine: true, onState: (next) => { st.mine = next; drawUmbral(); } }); return; }
+        if (!(await Dashboard.confirm(t('main.chkUmbralUnlinkAsk')))) return;
+        try { st.mine = await C.api('POST', url('/umbral/unlink'), {}); drawUmbral(); } catch (e) { failChk(e); }
     });
-    act.appendChild(b);
+    $('chk-umbral-actions').appendChild(b);
 }
 })();
