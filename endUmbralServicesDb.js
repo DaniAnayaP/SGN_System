@@ -28,13 +28,16 @@
 
 // Los servicios de UMBRAL (los siete que pidió Daniel y, después, Notas, Calendario y Consejos), en el orden de la pantalla «Servicios». `ready` = ya hay algo que abrir; connect y gps todavía no.
 // Consejos (Daniel, 2026-12-21: «al final del día es un servicio»): ya NO es «para todos»; tiene su mes de prueba y su contrato como los demás (su interruptor viejo, mi_tips_enabled, solo vale '1' = abierto para todas).
-const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador'];
-const READY = { finance: true, invoices: true, connect: false, gps: false, invest: true, loans: true, spaces: true, notes: true, calendar: true, tips: true, frases: true, training: true, checador: false };
+const SERVICES = ['finance', 'invoices', 'connect', 'gps', 'invest', 'loans', 'spaces', 'notes', 'calendar', 'tips', 'frases', 'training', 'checador', 'mercadito'];
+const READY = { finance: true, invoices: true, connect: false, gps: false, invest: true, loans: true, spaces: true, notes: true, calendar: true, tips: true, frases: true, training: true, checador: false, mercadito: false };
 // Conecta (2026-12-19, pieza 1) nace APAGADO: `ready` sale de su interruptor global (system_state.mi_connect_enabled = '1'; lo abre el equipo de SGN en Web › UMBRAL › Conecta). Cerrado = «Próximamente», como GPS. El getter se instala al crear el módulo (necesita la base).
 const CONNECT_SWITCH = 'mi_connect_enabled';
 // Checador de la persona (Daniel, 2026-12-22; construido 2026-12-22): el servicio «checador» (Checador personal y, si es dueña de un grupo, «Mi equipo») nace APAGADO: `ready` sale de sus dos interruptores globales (system_state.chk_personal_enabled / chk_team_enabled = '1'; los abre el equipo de SGN
 // en Web › UMBRAL › Checador y, para abrirlos, hace falta la llave CHECADOR_ENC_KEY). Con los dos cerrados el servicio ni se dibuja. El mes de prueba y el contrato son los de siempre.
 const CHECADOR_SWITCHES = ['chk_personal_enabled', 'chk_team_enabled'];
+// Mercadito (Daniel, 2026-12-22; pieza 1): el servicio donde las personas que lo contratan suben lo que ya no quieren para venderlo o cambiarlo y compran lo que les guste. Nace APAGADO: `ready` sale de su interruptor global
+// (system_state.mkt_enabled = '1'; lo abre el equipo de SGN en Web › UMBRAL › Mercadito). Cerrado = «Próximamente», como GPS. El mes de prueba y el contrato son los de siempre. SGN nunca guarda tarjetas ni mueve dinero.
+const MERCADITO_SWITCH = 'mkt_enabled';
 // El interruptor GLOBAL viejo de cada servicio (system_state: '1' = abierto para todas, '0' = apagado (ya NO bloquea nada: solo se muestra), sin fila = nunca se tocó). Préstamos cuelga además de «Oportunidades» (invest).
 const OLD_SWITCH = { finance: 'mi_finance_enabled', invoices: 'mi_inv_enabled', invest: 'mi_opp_enabled', loans: 'mi_loan_enabled', spaces: 'mi_space_enabled', notes: 'mi_notes_enabled', tips: 'mi_tips_enabled' };
 const PARENT_SWITCH = { loans: 'mi_opp_enabled' };
@@ -74,7 +77,7 @@ const checksOf = (text) => Object.fromEntries(REVIEW_CHECKS.map((k, i) => [k, St
 const checksText = (obj) => REVIEW_CHECKS.map((k) => (obj && obj[k] === false ? '0' : '1')).join('');
 const NOTICE_DAYS = 14;            // la campana avisa de una decisión durante 2 semanas
 // La palabra del servicio dentro del concepto: en mayúsculas y SIN acentos ni símbolos (los bancos recortan o rechazan los conceptos con caracteres raros)
-const CONCEPT_WORD = { finance: 'FINANZAS', invoices: 'FACTURAS', connect: 'CONECTA', gps: 'GPS', invest: 'INVERSIONES', loans: 'PRESTAMOS', spaces: 'EQUIPO', notes: 'NOTAS', calendar: 'CALENDARIO', training: 'CAPACITACION', tips: 'CONSEJOS', frases: 'FRASES', checador: 'CHECADOR' };
+const CONCEPT_WORD = { finance: 'FINANZAS', invoices: 'FACTURAS', connect: 'CONECTA', gps: 'GPS', invest: 'INVERSIONES', loans: 'PRESTAMOS', spaces: 'EQUIPO', notes: 'NOTAS', calendar: 'CALENDARIO', training: 'CAPACITACION', tips: 'CONSEJOS', frases: 'FRASES', checador: 'CHECADOR', mercadito: 'MERCADITO' };
 // Una CLABE son 18 dígitos y el último es un dígito verificador (pesos 3, 7, 1 repetidos): así se rechaza un número mal copiado y cualquier número de tarjeta (15 o 16 dígitos)
 const clabeOk = (digits) => {
     if (!/^\d{18}$/.test(digits)) return false;
@@ -253,6 +256,7 @@ module.exports = function createEndUmbralServicesDb(db, { endPersons } = {}) {
     // «connect» está listo solo con su interruptor global abierto (se lee de la base en cada consulta: abrirlo o cerrarlo surte efecto al instante, sin reiniciar)
     Object.defineProperty(READY, 'connect', { enumerable: true, configurable: true, get: () => { const r = db.prepare('SELECT value FROM system_state WHERE key = ?').get(CONNECT_SWITCH); return !!r && r.value === '1'; } });
     Object.defineProperty(READY, 'checador', { enumerable: true, configurable: true, get: () => CHECADOR_SWITCHES.some((k) => { const r = db.prepare('SELECT value FROM system_state WHERE key = ?').get(k); return !!r && r.value === '1'; }) });
+    Object.defineProperty(READY, 'mercadito', { enumerable: true, configurable: true, get: () => { const r = db.prepare('SELECT value FROM system_state WHERE key = ?').get(MERCADITO_SWITCH); return !!r && r.value === '1'; } });
     const mapSettings = (service, r) => ({
         service, planName: r ? r.plan_name : PLAN_DEFAULT, priceCents: r && r.price_cents != null ? r.price_cents : null, currency: CURRENCY, trialDays: r ? r.trial_days : TRIAL_DEFAULT,
         howToPay: r ? r.how_to_pay : '', closedAll: !!(r && r.closed_all), updatedAt: r ? r.updated_at : '', updatedBy: r ? r.updated_by : '', ready: !!READY[service],

@@ -24,7 +24,8 @@
 // ---------------------------------------------------------------------------
 // 2026-12-21 (Actividad como calendario y filtros): 'app' = App en el celular (aviso en un teléfono, ícono, nombre, instalación), 'phr' = la frase del día y 'upd' = actualizaciones del sistema; las dos últimas no viven en una tabla: las arma endActivityRoutes.js
 // 2026-12-23: notes (Notas), cal (Calendario), tips (Consejos) y conn (Conecta) se suman a «Mis servicios»; GPS no está aquí porque todavía no guarda nada (es «Próximamente»)
-const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'notes', 'cal', 'tips', 'conn', 'chk', 'trn', 'biz', 'learn', 'acct', 'app', 'dates', 'phr', 'upd', 'note'];
+// 2026-12-22: 'mkt' (Mercadito, pieza 1) queda RESERVADA: todavía no hay fuentes ni eventos (llegan con las publicaciones, pieza 2); sin eventos no sale ni como chip ni en el Calendario «Por Actividad»
+const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'notes', 'cal', 'tips', 'conn', 'chk', 'trn', 'mkt', 'biz', 'learn', 'acct', 'app', 'dates', 'phr', 'upd', 'note'];
 // Los SIETE TIPOS que ve la persona (cada uno con su color) y el SERVICIO de cada fuente (solo los de «Mis servicios»). Un tipo junta varias categorías; el tipo de un aviso de la campana se decide por su origen (endActivityRoutes.js)
 const TYPES = ['sv', 'al', 'ce', 'fr', 'ac', 'pe', 'ap'];
 const SVCS = ['fin', 'inv', 'space', 'loan', 'opp', 'notes', 'cal', 'tips', 'conn', 'chk', 'trn'];

@@ -22,7 +22,7 @@ const NOTICE_DAYS = 14;
 // El nombre de cada servicio para el aviso al teléfono (la app pinta el suyo con su propio título)
 const NAMES = {
     finance: ['Finanzas personales', 'Personal finances'], invoices: ['Facturas', 'Invoices'], connect: ['Conecta', 'Connect'], gps: ['GPS', 'GPS'], invest: ['Inversiones', 'Investments'], loans: ['Préstamos', 'Loans'],
-    spaces: ['Plan Equipo', 'Team plan'], notes: ['Notas', 'Notes'], calendar: ['Calendario', 'Calendar'], tips: ['Consejos', 'Tips'], frases: ['Frases', 'Phrases'], training: ['Capacitación', 'Training'], checador: ['Checador', 'Time clock'],
+    spaces: ['Plan Equipo', 'Team plan'], notes: ['Notas', 'Notes'], calendar: ['Calendario', 'Calendar'], tips: ['Consejos', 'Tips'], frases: ['Frases', 'Phrases'], training: ['Capacitación', 'Training'], checador: ['Checador', 'Time clock'], mercadito: ['Mercadito', 'Mercadito'],
 };
 // La siembra de fábrica: SOLO lo ya construido o ya diseñado (nada inventado). GPS espera a que Daniel diga qué hace: queda con el marcador y la pantalla de SGN lo marca «Falta escribir».
 const SEEDS = [
@@ -43,6 +43,15 @@ const SEEDS = [
         benefitsEs: ['Checas entrada, descanso y salida', 'Tu tiempo extra a la vista', 'Grupos de equipo para quien lleva la asistencia de su gente'],
         benefitsEn: ['You clock in, take your break and clock out', 'Your overtime at a glance', 'Team groups for whoever keeps track of their people’s attendance'],
         whenEs: 'Al abrir tendrás tu mes de prueba.', whenEn: 'When it opens you get your trial month.',
+    },
+    {
+        // Mercadito (2026-12-22): SOLO lo que dijo Daniel («subir lo que les sobra y venderlo o cambiarlo, comprar lo que les guste; solo los que contraten el servicio»). Sin fecha, sin precios, sin Conecta.
+        seedKey: 'soon-mercadito-2026-12-22', service: 'mercadito',
+        whatEs: 'Sube lo que ya no quieres, véndelo o cámbialo, y compra lo que te guste. Solo participa quien contrata el servicio. SGN nunca mueve tu dinero.',
+        whatEn: 'Post what you no longer want, sell it or swap it, and buy what you like. Only people who sign up for the service take part. SGN never moves your money.',
+        benefitsEs: ['Vendes o cambias lo que ya no quieres', 'Compras lo que te guste', 'Solo participan las personas que contratan el servicio'],
+        benefitsEn: ['You sell or swap what you no longer want', 'You buy what you like', 'Only people who sign up for the service take part'],
+        whenEs: '', whenEn: '',
     },
 ];
 
