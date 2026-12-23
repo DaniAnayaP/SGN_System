@@ -22,7 +22,7 @@ const TXT = {
         hm_mid1: '1 activo', hm_mid: '{n} activos', hm_mid_of: 'de {t} servicios', hm_mid_0: '0 de {t}', hm_mid_0s: 'servicios',
         hm_chip_s: 'activo de {t}', hm_chip_p: 'activos de {t}', hm_cap_lines: 'Toca una línea para ver cómo va.', hm_strip_prev: 'Ver íconos anteriores', hm_strip_next: 'Ver íconos siguientes',
         // Las vistas de la tarjeta del anillo: el anillo y, a la derecha, UNA por cada servicio que ya tienes (Daniel, 2026-12-16)
-        hm_k_open: 'Abrir {svc}', hm_k_noopen: 'Muy pronto podrás abrirlo aquí.', hm_k_mkt_run: 'Tu prueba ya corre. Muy pronto podrás publicar y comprar aquí.', hm_k_back_aria: 'Volver al anillo', hm_k_next_aria: 'Ver {svc}', hm_k_pager: 'Vista de la tarjeta', hm_k_ring: 'Anillo',
+        hm_k_open: 'Abrir {svc}', hm_k_noopen: 'Muy pronto podrás abrirlo aquí.', hm_k_mkt_run: 'Tu prueba ya corre. Muy pronto podrás publicar y comprar aquí.', hm_k_trial_run: 'Tu prueba ya corre. Aquí verás tu resumen en cuanto empieces a usarlo.', hm_k_back_aria: 'Volver al anillo', hm_k_next_aria: 'Ver {svc}', hm_k_pager: 'Vista de la tarjeta', hm_k_ring: 'Anillo',
         hm_k_trial: 'Prueba: quedan {n} días de {t}', hm_k_trial1: 'Prueba: queda {n} día de {t}',
         // El gráfico de cada servicio (Daniel, 2026-12-16)
         hm_g_spend: 'Gastos', hm_g_other: 'Otros', hm_g_where: 'En qué gastas este mes', hm_g_nospend: 'Aún no anotas gastos este mes.', hm_g_budget: 'Presupuesto: {p}% usado', hm_g_left: 'Te quedan {amt}', hm_g_over: 'Te pasaste {amt}',
@@ -66,7 +66,7 @@ const TXT = {
         hm_mid1: '1 active', hm_mid: '{n} active', hm_mid_of: 'of {t} services', hm_mid_0: '0 of {t}', hm_mid_0s: 'services',
         hm_chip_s: 'active of {t}', hm_chip_p: 'active of {t}', hm_cap_lines: 'Tap a line to see how it is going.', hm_strip_prev: 'Show previous icons', hm_strip_next: 'Show next icons',
         // The views of the ring card: the ring and, to the right, ONE for each service you already have (2026-12-16)
-        hm_k_open: 'Open {svc}', hm_k_noopen: 'Soon you will be able to open it here.', hm_k_mkt_run: 'Your trial is running. Soon you will be able to post and buy here.', hm_k_back_aria: 'Back to the ring', hm_k_next_aria: 'See {svc}', hm_k_pager: 'Card view', hm_k_ring: 'Ring',
+        hm_k_open: 'Open {svc}', hm_k_noopen: 'Soon you will be able to open it here.', hm_k_mkt_run: 'Your trial is running. Soon you will be able to post and buy here.', hm_k_trial_run: 'Your trial is already running. You will see your summary here as soon as you start using it.', hm_k_back_aria: 'Back to the ring', hm_k_next_aria: 'See {svc}', hm_k_pager: 'Card view', hm_k_ring: 'Ring',
         hm_k_trial: 'Trial: {n} of {t} days left', hm_k_trial1: 'Trial: {n} of {t} day left',
         // Each service's chart (2026-12-16)
         hm_g_spend: 'Spent', hm_g_other: 'Other', hm_g_where: 'Where you spend this month', hm_g_nospend: 'You have not noted any expenses this month.', hm_g_budget: 'Budget: {p}% used', hm_g_left: '{amt} left', hm_g_over: 'Over by {amt}',
@@ -576,10 +576,17 @@ window.MiHome = function MiHome(H) {
         const ring = `<span class="hm-dn hm-tr-ring" role="img" aria-label="${esc(T(left === 1 ? 'hm_k_trial1' : 'hm_k_trial', { n: left, t: total }))}"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="none" stroke="var(--mi-soft)" stroke-width="5"/><circle cx="21" cy="21" r="16" pathLength="100" fill="none" stroke="var(--svc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${frac.toFixed(1)} 100"/></svg><span class="hm-dn-c"><b>${left}</b><small>${esc(T('hm_g_of', { t: total }))}</small></span></span>`;
         return `<span class="hm-kdn">${ring}${fx}</span>`;
     }
-    // la tarjeta grande de UN servicio: sus números y, abajo, «Abrir …» (abre lo mismo que tocar el servicio)
+    // El anillo grande de los días de la prueba (Daniel, 2026-12-22): lo que se ve en lugar de un hueco cuando el servicio todavía no tiene números propios. A la derecha va lo que se pase (su cifra o una frase).
+    function trialBig(u, rightHtml) {
+        const total = Math.max(1, Number(u.trialDays) || 30); const left = Math.max(0, Number(u.daysLeft) || 0);
+        const frac = Math.min(1, Math.max(0.03, left / total)) * 100;
+        return `<span class="hm-kdn hm-kbig"><span class="hm-dn hm-tr-ring hm-dn-l" role="img" aria-label="${esc(T(left === 1 ? 'hm_k_trial1' : 'hm_k_trial', { n: left, t: total }))}"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="none" stroke="var(--mi-soft)" stroke-width="5"/><circle cx="21" cy="21" r="16" pathLength="100" fill="none" stroke="var(--svc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${frac.toFixed(1)} 100"/></svg><span class="hm-dn-c"><b>${left}</b><small>${esc(T('hm_g_of', { t: total }))}</small></span></span><span class="hm-kr">${rightHtml}</span></span>`;
+    }
+    // la tarjeta grande de UN servicio: su gráfico general (o sus números) y, abajo, «Abrir …›» (abre lo mismo que tocar el servicio). El nombre y el ícono ya van en la fila de arriba (numbersCard).
+    // Sin pantalla propia todavía (hoy Mercadito) un «Abrir» no abriría nada: abajo va «Qué es este servicio ›», un botón de verdad (data-act="um-info", la hoja de «Conocer» que pinta mi-umbral.js), así SIEMPRE hay una opción visible.
     function kpiCard(d) {
-        const svc = d.id; const u = me(svc);
-        let body;
+        const svc = d.id; const u = me(svc); const trial = !!(u && u.state === 'trial');
+        let body; let bar = svc === 'spaces' ? '' : trialLine(u); // Plan Equipo ya trae su anillo de la prueba
         if (svc === 'finance') body = HM.fin && HM.fin.ok ? finKpi(HM.fin) : finGhost();
         else if (svc === 'invoices') body = invKpi();
         else if (svc === 'spaces') body = spacesKpi(u);
@@ -587,9 +594,15 @@ window.MiHome = function MiHome(H) {
         else {
             const m = metricOf(svc);
             const stateOnly = svc === 'loans' || svc === 'invest' || svc === 'connect' || svc === 'gps' || svc === 'mercadito'; // sin números propios todavía: solo su estado (la prueba)
-            body = stateOnly && u && u.state === 'trial' ? '' : (m.big ? `<span class="hm-big${m.small ? ' hm-bs' : ''}">${esc(m.big)}${m.unit ? `<small>${esc(m.unit)}</small>` : ''}</span>` : '') + (m.sub ? `<span class="hm-sub">${esc(m.sub)}</span>` : '');
+            const plain = (m.big ? `<span class="hm-big${m.small ? ' hm-bs' : ''}">${esc(m.big)}${m.unit ? `<small>${esc(m.unit)}</small>` : ''}</span>` : '') + (m.sub ? `<span class="hm-sub">${esc(m.sub)}</span>` : '');
+            if (trial) { // en prueba: el anillo grande de los días (ya dice los días: sin barrita) y, al lado, su cifra o una frase
+                const phrase = `<span class="hm-sub">${esc(T(svc === 'mercadito' ? 'hm_k_mkt_run' : 'hm_k_trial_run'))}</span>`;
+                body = trialBig(u, stateOnly ? phrase : (plain || phrase)); bar = '';
+            } else body = plain ? `<span class="hm-kg">${plain}</span>` : (d.openAttrs ? '' : `<span class="hm-kg"><span class="hm-sub">${esc(T('hm_k_noopen'))}</span></span>`);
         }
-        return `<button type="button" class="hm-tile hm-kc" style="--svc:${COLOR[svc]}" data-act="home-seg" data-svc="${svc}">${body}${svc === 'spaces' ? '' : trialLine(u)}${d.openAttrs ? `<span class="hm-kopen">${esc(T('hm_k_open', { svc: d.title }))}${ICON.chev}</span>` : `<span class="hm-knote">${esc(T(svc === 'mercadito' && u && u.state === 'trial' ? 'hm_k_mkt_run' : 'hm_k_noopen'))}</span>`}</button>`; // un servicio SIN pantalla propia todavía (hoy Mercadito) no pinta «Abrir …›» (no abriría nada): dice en una línea qué sigue // en prueba, además de sus números, trae la barrita de los días que quedan
+        const st = `--svc:${COLOR[svc]}`;
+        if (d.openAttrs) return `<button type="button" class="hm-tile hm-kc" style="${st}" data-act="home-seg" data-svc="${svc}">${body}${bar}<span class="hm-kopen">${esc(T('hm_k_open', { svc: d.title }))}${ICON.chev}</span></button>`;
+        return `<div class="hm-tile hm-kc hm-kc-d" style="${st}">${body}${bar}<button type="button" class="hm-kopen hm-kinfo" data-act="um-info" data-svc="${svc}">${esc(T('hm_sheet_info'))}${ICON.chev}</button></div>`;
     }
     function numbersCard(defs, kSvcs, page, eye, anim) {
         const d = defs.find((x) => x.id === kSvcs[page - 1]); const u = me(d.id);
