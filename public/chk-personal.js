@@ -4,7 +4,8 @@
 //   · «Checar»: lo mismo (entrada, descanso, salida, deshacer, sin señal) pero con SU jornada: «Hoy · tu jornada: 8 h», lo que lleva de tiempo extra, y el aviso si dejó un turno abierto más de 16 horas.
 //     Con chk-today.js cargado (Umbral) la pestaña «Checar» de la PERSONA se dibuja distinto: el estado del día en grande, el anillo de su jornada, UN botón principal, la línea de tiempo de hoy y lo de la ubicación plegado (ver chk-today.js). La de quien checa en un grupo de EQUIPO usa la misma, con el horario del grupo. Sin él sale como siempre.
 //   · «Análisis» y «Mis checadas» ya NO salen de aquí: son una sola pantalla para los cuatro registros (chk-home.js). Aquí queda lo que se CAPTURA (Daniel, 2026-12-23: «Operación - donde se ingresa todo lo manual»).
-//   · «Mi jornada»: cuántas horas trabaja cada día (con un atajo «8 h de lunes a viernes») y «Mis lugares» (opcionales, para saber si checó dentro o fuera; el punto se guarda cifrado y solo ella lo ve).
+//   · «Mi jornada»: cuántas horas trabaja cada día (con un atajo «8 h de lunes a viernes») y sus opciones, con un solo «Guardar». «Mis lugares» (opcionales, para saber si checó dentro o fuera; el punto se guarda cifrado y solo ella lo ve)
+//     es otra pantalla de Mi perfil: make({ section: 'places' }). Las dos viven en Mi perfil (Daniel, 2026-12-23: lo que se llena una sola vez).
 //   · Pasos 2 y 4 (2026-12-22): con chk-fixes.js cargado (Umbral, nunca en el equipo) «Checar» gana «Corregir una checada» y la pregunta «¿Sigues trabajando?», y «Mi jornada», «Opcionales · todo apagado».
 // Todo lo que viene del servidor pasa por esc(). Nadie más ve nada de esto: ni el negocio ni el equipo de SGN. No es una nómina ni sustituye a un contrato.
 // ---------------------------------------------------------------------------
@@ -26,9 +27,9 @@ const TEXTS = {
         pToday: 'Hoy · tu jornada: {t}', pRest: 'Hoy es tu día de descanso', pRestText: 'Lo que trabajes hoy cuenta como tiempo extra.', pExtraToday: 'Llevas {t} de tiempo extra hoy',
         pForgot: 'Tu turno anterior se quedó abierto más de 16 horas, así que no cuenta. Empieza uno nuevo con «Entrada».',
         pJorTitle: 'Mi jornada', pJorText: 'Cuántas horas trabajas cada día. Lo que pases de esas horas cuenta como tiempo extra.', pJorQuick: 'Atajo', pJorHours: 'Horas por día', pJorDays: 'Días', pJorApply: 'Aplicar',
-        pDaysMF: 'Lunes a viernes', pDaysMS: 'Lunes a sábado', pDaysAll: 'Todos los días', pRestWord: 'Descanso', pJorSave: 'Guardar mi jornada', pJorSaved: 'Tu jornada quedó guardada.', pJorWeek: 'Tu semana: {t} en {n} día(s)',
+        pDaysMF: 'Lunes a viernes', pDaysMS: 'Lunes a sábado', pDaysAll: 'Todos los días', pRestWord: 'Descanso', pJorSave: 'Guardar', pJorSaved: 'Tu jornada quedó guardada.', pJorWeek: 'Tu semana: {t} en {n} día(s)',
         pDay0: 'Lunes', pDay1: 'Martes', pDay2: 'Miércoles', pDay3: 'Jueves', pDay4: 'Viernes', pDay5: 'Sábado', pDay6: 'Domingo',
-        pPlTitle: 'Mis lugares', pPlText: 'Marca dónde trabajas para saber si checas dentro o fuera. Es opcional.', pPlNone: 'Todavía no tienes lugares.', pPlName: 'Nombre del lugar', pPlRadius: 'Qué tan cerca cuenta como «dentro»', pPlAdd: 'Guardar con mi ubicación actual',
+        pPlText: 'Marca dónde trabajas para saber si checas dentro o fuera. Es opcional.', pPlNone: 'Todavía no tienes lugares.', pPlName: 'Nombre del lugar', pPlRadius: 'Qué tan cerca cuenta como «dentro»', pPlAdd: 'Guardar con mi ubicación actual',
         pPlNote: 'Tu celular te pedirá permiso. El lugar se guarda cifrado y solo tú lo ves.', pPlSaved: 'Lugar guardado.', pPlNoGeo: 'No pudimos saber dónde estás. Revisa el permiso de ubicación de tu celular.', pPlRemove: 'Quitar', pPlRemoved: 'Lugar quitado.',
         pPlAsk: '¿Quitar «{name}»?', pPlYes: 'Sí, quitar', pPlNo: 'No', pPlMax: 'Ya tienes 20 lugares. Quita uno para agregar otro.', pPlM: '{m} m',
     },
@@ -47,9 +48,9 @@ const TEXTS = {
         pToday: 'Today · your schedule: {t}', pRest: 'Today is your rest day', pRestText: 'What you work today counts as overtime.', pExtraToday: 'You have {t} of overtime today',
         pForgot: 'Your previous shift stayed open for more than 16 hours, so it does not count. Start a new one with “Clock in”.',
         pJorTitle: 'My schedule', pJorText: 'How many hours you work each day. What goes over those hours counts as overtime.', pJorQuick: 'Shortcut', pJorHours: 'Hours per day', pJorDays: 'Days', pJorApply: 'Apply',
-        pDaysMF: 'Monday to Friday', pDaysMS: 'Monday to Saturday', pDaysAll: 'Every day', pRestWord: 'Rest', pJorSave: 'Save my schedule', pJorSaved: 'Your schedule was saved.', pJorWeek: 'Your week: {t} in {n} day(s)',
+        pDaysMF: 'Monday to Friday', pDaysMS: 'Monday to Saturday', pDaysAll: 'Every day', pRestWord: 'Rest', pJorSave: 'Save', pJorSaved: 'Your schedule was saved.', pJorWeek: 'Your week: {t} in {n} day(s)',
         pDay0: 'Monday', pDay1: 'Tuesday', pDay2: 'Wednesday', pDay3: 'Thursday', pDay4: 'Friday', pDay5: 'Saturday', pDay6: 'Sunday',
-        pPlTitle: 'My places', pPlText: 'Mark where you work to know whether you clock inside or outside. It is optional.', pPlNone: 'You do not have places yet.', pPlName: 'Name of the place', pPlRadius: 'How close counts as “inside”', pPlAdd: 'Save with my current location',
+        pPlText: 'Mark where you work to know whether you clock inside or outside. It is optional.', pPlNone: 'You do not have places yet.', pPlName: 'Name of the place', pPlRadius: 'How close counts as “inside”', pPlAdd: 'Save with my current location',
         pPlNote: 'Your phone will ask for permission. The place is stored encrypted and only you see it.', pPlSaved: 'Place saved.', pPlNoGeo: 'We could not tell where you are. Check the location permission of your phone.', pPlRemove: 'Remove', pPlRemoved: 'Place removed.',
         pPlAsk: 'Remove “{name}”?', pPlYes: 'Yes, remove', pPlNo: 'No', pPlMax: 'You already have 20 places. Remove one to add another.', pPlM: '{m} m',
     },
@@ -95,30 +96,34 @@ function make(opts = {}) {
     }
     const punchFoot = (c) => `<p class="chk-muted chk-small">${c.esc(c.T(LEGAL))}</p>`;
 
-    // ---------- Mi jornada + Mis lugares ----------
+    // ---------- Mi jornada (y, en su propia pantalla, Mis lugares) ----------
     const hoursSelect = (c, name, value, rest) => {
         const list = HOUR_STEPS.includes(value) ? HOUR_STEPS : [...HOUR_STEPS, value].sort((a, b) => a - b);
         return `<select name="${name}">${list.map((m) => `<option value="${m}"${m === value ? ' selected' : ''}>${c.esc(m === 0 && rest ? c.T('pRestWord') : c.minText(m))}</option>`).join('')}</select>`;
     };
+    const noticeHtml = (c) => (c.S.notice ? `<div class="chk-notice chk-${c.S.notice.kind}" role="status">${c.S.notice.kind === 'ok' ? c.ICONS.ok : c.ICONS.warn}<span>${c.esc(c.S.notice.text)}</span></div>` : '');
     function jornadaHtml(c) {
         const T = c.T; const esc = c.esc; const j = X.jor || { minutes: [0, 0, 0, 0, 0, 0, 0], defined: false, weekMin: 0, daysPerWeek: 0 };
         const rows = j.minutes.map((m, i) => `<label class="chkp-jrow"><span>${esc(T(`pDay${i}`))}</span>${hoursSelect(c, `m${i}`, m, true)}</label>`).join('');
         const quick = `<div class="chkp-quick"><label>${esc(T('pJorHours'))}<select name="qh">${[240, 300, 360, 420, 450, 480, 540, 600, 720].map((m) => `<option value="${m}"${m === X.fillH ? ' selected' : ''}>${esc(c.minText(m))}</option>`).join('')}</select></label>
             <label>${esc(T('pJorDays'))}<select name="qd">${[['mf', 'pDaysMF'], ['ms', 'pDaysMS'], ['all', 'pDaysAll']].map(([v, k]) => `<option value="${v}"${v === X.fillD ? ' selected' : ''}>${esc(T(k))}</option>`).join('')}</select></label>
             <button type="button" class="chk-btn" data-a="p:fill" data-act="chk-p-fill">${esc(T('pJorApply'))}</button></div>`;
-        const form = `<form class="chk-form" data-a="p:jor" data-act="chk-p-jorsave"><h4>${esc(T('pJorQuick'))}</h4>${quick}${rows}${j.defined ? `<p class="chk-muted chk-small">${esc(T('pJorWeek', { t: c.minText(j.weekMin), n: j.daysPerWeek }))}</p>` : ''}<button type="submit" class="chk-btn chk-primary">${esc(T('pJorSave'))}</button></form>`;
+        // una sola forma y un solo «Guardar»: las horas de cada día y las opciones
+        const form = `<form class="chk-form" data-a="p:jor" data-act="chk-p-jorsave"><h4>${esc(T('pJorQuick'))}</h4>${quick}${rows}${j.defined ? `<p class="chk-muted chk-small">${esc(T('pJorWeek', { t: c.minText(j.weekMin), n: j.daysPerWeek }))}</p>` : ''}${FX ? FX.optionsFields(c) : ''}${noticeHtml(c)}<button type="submit" class="chk-btn chk-primary"${X.busy ? ' disabled' : ''}>${esc(T('pJorSave'))}</button></form>`;
+        return `<p class="chk-muted">${esc(T('pJorText'))}</p>${X.jor ? form : `<p class="chk-muted">${esc(T('loading'))}</p>`}<p class="chk-muted chk-small">${esc(T('pLegal'))}</p>`;
+    }
+    function placesHtml(c) {
+        const T = c.T; const esc = c.esc;
         const list = (X.places || []).map((p) => `<li class="chk-req"><div><b>${esc(p.name)}</b> · <span class="chk-muted">${esc(T('pPlM', { m: p.radiusM }))}</span></div><div>${X.confirmDel === p.id
             ? `<span>${esc(T('pPlAsk', { name: p.name }))}</span> <button type="button" class="chk-link" data-a="p:delyes:${p.id}" data-act="chk-p-placedelyes">${esc(T('pPlYes'))}</button> <button type="button" class="chk-link" data-a="p:delno" data-act="chk-p-placedelno">${esc(T('pPlNo'))}</button>`
             : `<button type="button" class="chk-link" data-a="p:del:${p.id}" data-act="chk-p-placedel">${esc(T('pPlRemove'))}</button>`}</div></li>`).join('');
         const full = (X.places || []).length >= 20;
         const add = full ? `<p class="chk-muted">${esc(T('pPlMax'))}</p>` : `<form class="chk-form" data-a="p:place" data-act="chk-p-placeadd"><label>${esc(T('pPlName'))}<input type="text" name="name" maxlength="60" required autocomplete="off"></label><label>${esc(T('pPlRadius'))}<select name="radius">${RADIUS.map((r) => `<option value="${r}"${r === 200 ? ' selected' : ''}>${esc(T('pPlM', { m: r }))}</option>`).join('')}</select></label><button type="submit" class="chk-btn chk-primary"${X.busy ? ' disabled' : ''}>${esc(T('pPlAdd'))}</button><p class="chk-muted chk-small">${esc(T('pPlNote'))}</p></form>`;
-        const notice = c.S.notice ? `<div class="chk-notice chk-${c.S.notice.kind}" role="status">${c.S.notice.kind === 'ok' ? c.ICONS.ok : c.ICONS.warn}<span>${esc(c.S.notice.text)}</span></div>` : '';
-        return `<h3>${esc(T('pJorTitle'))}</h3><p class="chk-muted">${esc(T('pJorText'))}</p>${notice}${X.jor ? form : `<p class="chk-muted">${esc(T('loading'))}</p>`}
-            ${FX ? FX.optionsHtml(c) : ''}<h3>${esc(T('pPlTitle'))}</h3><p class="chk-muted">${esc(T('pPlText'))}</p>${list ? `<ul class="chk-reqs">${list}</ul>` : (X.places ? `<p class="chk-muted">${esc(T('pPlNone'))}</p>` : '')}${add}<p class="chk-muted chk-small">${esc(T('pLegal'))}</p>`;
+        return `<p class="chk-muted">${esc(T('pPlText'))}</p>${noticeHtml(c)}${list ? `<ul class="chk-reqs">${list}</ul>` : (X.places ? `<p class="chk-muted">${esc(T('pPlNone'))}</p>` : `<p class="chk-muted">${esc(T('loading'))}</p>`)}${add}<p class="chk-muted chk-small">${esc(T('pLegal'))}</p>`;
     }
     // «Checar» es solo para capturar: si se pidió corregir algo, se enseña solo eso
     const punchHtml = (c) => (FX && FX.focused() ? FX.focusHtml(c) : `${FX ? FX.askHtml(c) : ''}${TODAY.html(c, FX ? FX.openBtn(c) : '')}`);
-    const html = (tab, c) => (tab === 'punch' ? punchHtml(c) : jornadaHtml(c));
+    const html = (tab, c) => (tab === 'punch' ? punchHtml(c) : opts.section === 'places' ? placesHtml(c) : jornadaHtml(c));
 
     // ---------- acciones ----------
     async function click(a, el, c) {
@@ -144,9 +149,14 @@ function make(opts = {}) {
     async function submit(a, f, c) {
         if (FX && FX.mine(a)) return FX.submit(a, f, c);
         if (a === 'jor') {
+            if (X.busy) return;
             const minutes = [0, 1, 2, 3, 4, 5, 6].map((i) => Number(f.elements[`m${i}`].value));
+            X.busy = true; c.S.notice = null;
             const r = await c.call('PUT', '/jornada', { minutes, lang: c.L() });
-            if (r.status === 200) { X.jor = r.json.jornada; c.S.notice = { kind: 'ok', text: c.T('pJorSaved') }; c.S.st = null; } else c.S.notice = { kind: 'bad', text: c.errText(r) };
+            // las horas primero; si quedaron, las opciones del mismo formulario
+            const bad = r.status !== 200 ? c.errText(r) : FX ? await FX.savePrefs(f, c) : '';
+            if (r.status === 200) { X.jor = r.json.jornada; c.S.st = null; }
+            X.busy = false; c.S.notice = bad ? { kind: 'bad', text: bad } : { kind: 'ok', text: c.T('pJorSaved') };
             c.draw(); return;
         }
         if (a === 'place') {

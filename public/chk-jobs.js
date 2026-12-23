@@ -8,7 +8,7 @@
 'use strict';
 const TEXTS = {
     es: {
-        jb_q_h: '¿Con quién llegaste?', jb_q_p: 'Elige al cliente y toca «Llegué». Se guarda la hora.', jb_new: '＋ Cliente nuevo', jb_name: 'Nombre del cliente', jb_name_ph: 'Por ejemplo, Sra. Robles', jb_contact: 'Teléfono o dato (opcional)',
+        jb_q_h: '¿Con quién llegaste?', jb_q_p: 'Elige al cliente y toca «Llegué». Se guarda la hora.', jb_new: '＋ Cliente nuevo', jb_all: 'Ver todos ({n})', jb_less: 'Ver menos', m_chk_w_all: 'Muestra todos tus clientes para elegir con quién llegaste.', m_chk_w_all_e: 'Tienes 9 y buscas uno de hace un mes.', jb_name: 'Nombre del cliente', jb_name_ph: 'Por ejemplo, Sra. Robles', jb_contact: 'Teléfono o dato (opcional)',
         jb_arrive: 'Llegué', jb_pick: 'Elige un cliente o escribe su nombre.', jb_at: 'Estás con', jb_since: 'desde las {t}', jb_working: 'En el lugar', jb_paused: 'En pausa', jb_pause: 'Pausa', jb_resume: 'Seguir', jb_finish: 'Terminé aquí',
         jb_tell: 'Avisar al cliente', jb_tell_p: '«Avisar al cliente» le manda un enlace: ve si sigues ahí o ya te fuiste.', jb_fin_h: '¿Cómo quedó con {name}?', jb_res_done: 'Terminado', jb_res_return: 'Falta, regreso otro día', jb_res_failed: 'No se pudo',
         jb_note: 'Nota para el cliente (opcional)', jb_fin_send: 'Terminar y mandar reporte', jb_fin_keep: 'Terminar sin mandar', jb_cancel: 'Cancelar', jb_choose: 'Elige cómo quedó.', jb_nobill: 'Es un reporte de tu visita: no es factura ni cobro.',
@@ -18,9 +18,9 @@ const TEXTS = {
         jb_share_title: 'Reporte de visita', jb_share_open: 'Hola. Aquí puedes ver si sigo en tu domicilio y a qué hora llegué:', jb_share_done: 'Hola. Aquí está el reporte de mi visita (llegada, salida y cómo quedó):', jb_copied: 'Enlace copiado. Pégalo en tu mensaje.',
         jb_queue_1: 'Sin señal: 1 marca guardada en tu celular. Se manda sola.', jb_queue_n: 'Sin señal: {n} marcas guardadas en tu celular. Se mandan solas.', jb_loading: 'Cargando…', jb_retry: 'Reintentar', jb_nocon: 'Sin señal. Puedes marcar y se guarda en tu celular.',
         jb_site_h: 'Guardar el sitio de tus visitas', jb_site_off: 'Guardar el sitio de cada visita', jb_site_text: 'Si lo activas, tu celular dice dónde estás en dos momentos: cuando marcas que llegas y que terminas. Así ves cada visita en el mapa.', jb_site_never: 'Tu cliente NUNCA ve el sitio. No se te sigue entre una marca y otra. Solo tú lo ves.', jb_site_yes: 'Activar', jb_site_on: 'Se guarda el sitio de cada visita.', jb_site_stop: 'Dejar de guardar',
-        jb_nav_today: 'Hoy', jb_nav_clients: 'Clientes', jb_back: 'Volver a Mis checadas', jb_one_h: 'La visita de {d}', jb_deleted: 'Visita borrada.',
-        jb_clients_h: 'Tus clientes', jb_clients_none: 'Tus clientes aparecen aquí al marcar la primera visita.', jb_last: 'última visita {d}', jb_go: 'Llegué', jb_remove: 'Quitar', jb_remove_ask: '¿Quitar a «{name}» de tu lista? Sus visitas se conservan.', jb_remove_yes: 'Sí, quitar',
-        jb_me_h: 'Cómo te ve tu cliente', jb_me_p: 'Este nombre sale en el enlace.', jb_me_name: 'Tu nombre para el cliente', jb_me_ph: 'Por ejemplo, Juan · Electricista', jb_me_save: 'Guardar', jb_saved: 'Guardado.',
+        jb_back: 'Volver a Mis checadas', jb_one_h: 'La visita de {d}', jb_deleted: 'Visita borrada.',
+        jb_clients_h: 'Tus clientes', jb_clients_none: 'Tus clientes aparecen aquí al marcar la primera visita.', jb_last: 'última visita {d}', jb_remove: 'Quitar', jb_remove_ask: '¿Quitar a «{name}» de tu lista? Sus visitas se conservan.', jb_remove_yes: 'Sí, quitar',
+        jb_me_p: 'Este nombre sale en el enlace.', jb_me_name: 'Tu nombre para el cliente', jb_me_ph: 'Por ejemplo, Juan · Electricista', jb_me_save: 'Guardar', jb_saved: 'Guardado.',
         jb_h: 'h', jb_min: 'min',
         m_chk_w_pick: 'Elige al cliente con el que llegaste.', m_chk_w_pick_e: 'Tocas «Sra. Robles» y luego «Llegué».', m_chk_w_new: 'Abre el campo para escribir un cliente que todavía no tienes.', m_chk_w_new_e: 'Es la primera vez que vas: escribes su nombre.',
         m_chk_w_arrive: 'Guarda la hora en que llegaste con ese cliente.', m_chk_w_arrive_e: 'Tocas «Llegué» al bajar de tu camioneta.', m_chk_w_pause: 'Detiene el tiempo un rato.', m_chk_w_pause_e: 'Sales a comprar una pieza.', m_chk_w_resume: 'Vuelve a contar el tiempo.', m_chk_w_resume_e: 'Regresaste con la pieza.',
@@ -30,11 +30,11 @@ const TEXTS = {
         m_chk_w_link: 'Apaga o prende el enlace de esa visita. Apagado, ya nadie la ve.', m_chk_w_link_e: 'Mandaste el enlace al número equivocado: lo apagas.', m_chk_w_del: 'Borra esa visita (te pregunta antes).', m_chk_w_del_e: 'Marcaste «Llegué» por error.', m_chk_w_del_yes: 'Confirma y borra la visita.', m_chk_w_del_yes_e: 'Tocas «Sí, borrar».',
         m_chk_w_del_no: 'No borra nada.', m_chk_w_del_no_e: 'Te arrepentiste.', m_chk_w_site: 'Activa que se guarde el sitio al llegar y al terminar.', m_chk_w_site_e: 'Quieres ver en el mapa dónde fue cada visita.', m_chk_w_site_yes: 'Confirma que quieres guardar el sitio.', m_chk_w_site_yes_e: 'Tocas «Activar».', m_chk_w_site_off: 'Deja de guardar el sitio en las siguientes visitas.', m_chk_w_site_off_e: 'Ya no lo necesitas.',
         m_chk_w_back: 'Regresa a «Mis checadas» sin cambiar nada.', m_chk_w_back_e: 'Ya la viste: tocas «Volver a Mis checadas».',
-        m_chk_w_go: 'Marca que llegaste con ese cliente.', m_chk_w_go_e: 'Desde tu lista de clientes.', m_chk_w_remove: 'Quita al cliente de tu lista (te pregunta antes). Sus visitas se conservan.', m_chk_w_remove_e: 'Ya no trabajas con él o ella.', m_chk_w_remove_yes: 'Confirma y quita al cliente.', m_chk_w_remove_yes_e: 'Tocas «Sí, quitar».', m_chk_w_remove_no: 'No quita a nadie.', m_chk_w_remove_no_e: 'Te arrepentiste.',
+        m_chk_w_remove: 'Quita al cliente de tu lista (te pregunta antes). Sus visitas se conservan.', m_chk_w_remove_e: 'Ya no trabajas con él o ella.', m_chk_w_remove_yes: 'Confirma y quita al cliente.', m_chk_w_remove_yes_e: 'Tocas «Sí, quitar».', m_chk_w_remove_no: 'No quita a nadie.', m_chk_w_remove_no_e: 'Te arrepentiste.',
         m_chk_w_name: 'Guarda el nombre con el que te ve el cliente.', m_chk_w_name_e: '«Juan · Electricista».', m_chk_w_retry: 'Vuelve a intentar cargar.', m_chk_w_retry_e: 'Ya regresó la señal.',
     },
     en: {
-        jb_q_h: 'Who did you arrive with?', jb_q_p: 'Pick the client and tap “I arrived”. The time is saved.', jb_new: '＋ New client', jb_name: 'Client name', jb_name_ph: 'For example, Mrs. Robles', jb_contact: 'Phone or note (optional)',
+        jb_q_h: 'Who did you arrive with?', jb_q_p: 'Pick the client and tap “I arrived”. The time is saved.', jb_new: '＋ New client', jb_all: 'See all ({n})', jb_less: 'See fewer', m_chk_w_all: 'Shows all your clients so you can choose who you arrived with.', m_chk_w_all_e: 'You have 9 and look for one from a month ago.', jb_name: 'Client name', jb_name_ph: 'For example, Mrs. Robles', jb_contact: 'Phone or note (optional)',
         jb_arrive: 'I arrived', jb_pick: 'Pick a client or write the name.', jb_at: 'You are with', jb_since: 'since {t}', jb_working: 'On site', jb_paused: 'On a pause', jb_pause: 'Pause', jb_resume: 'Resume', jb_finish: 'I am done here',
         jb_tell: 'Tell the client', jb_tell_p: '“Tell the client” sends a link: they see whether you are still there or already left.', jb_fin_h: 'How did it end with {name}?', jb_res_done: 'Finished', jb_res_return: 'Not yet, I come back another day', jb_res_failed: 'Could not be done',
         jb_note: 'Note for the client (optional)', jb_fin_send: 'Finish and send the report', jb_fin_keep: 'Finish without sending', jb_cancel: 'Cancel', jb_choose: 'Choose how it ended.', jb_nobill: 'It is a report of your visit: not an invoice or a charge.',
@@ -44,9 +44,9 @@ const TEXTS = {
         jb_share_title: 'Visit report', jb_share_open: 'Hi. Here you can see whether I am still at your place and when I arrived:', jb_share_done: 'Hi. Here is the report of my visit (arrival, leaving and how it ended):', jb_copied: 'Link copied. Paste it in your message.',
         jb_queue_1: 'No signal: 1 mark saved on your phone. It sends itself.', jb_queue_n: 'No signal: {n} marks saved on your phone. They send themselves.', jb_loading: 'Loading…', jb_retry: 'Try again', jb_nocon: 'No signal. You can still mark and it is saved on your phone.',
         jb_site_h: 'Save the place of your visits', jb_site_off: 'Save the place of each visit', jb_site_text: 'If you turn it on, your phone tells where you are at two moments: when you mark that you arrive and that you finish. So you see each visit on the map.', jb_site_never: 'Your client NEVER sees the place. You are not followed between one mark and the next. Only you see it.', jb_site_yes: 'Turn on', jb_site_on: 'The place of each visit is saved.', jb_site_stop: 'Stop saving',
-        jb_nav_today: 'Today', jb_nav_clients: 'Clients', jb_back: 'Back to My punches', jb_one_h: 'The visit of {d}', jb_deleted: 'Visit deleted.',
-        jb_clients_h: 'Your clients', jb_clients_none: 'Your clients show up here when you mark your first visit.', jb_last: 'last visit {d}', jb_go: 'I arrived', jb_remove: 'Remove', jb_remove_ask: 'Remove “{name}” from your list? The visits are kept.', jb_remove_yes: 'Yes, remove',
-        jb_me_h: 'How your client sees you', jb_me_p: 'This name shows on the link.', jb_me_name: 'Your name for the client', jb_me_ph: 'For example, John · Electrician', jb_me_save: 'Save', jb_saved: 'Saved.',
+        jb_back: 'Back to My punches', jb_one_h: 'The visit of {d}', jb_deleted: 'Visit deleted.',
+        jb_clients_h: 'Your clients', jb_clients_none: 'Your clients show up here when you mark your first visit.', jb_last: 'last visit {d}', jb_remove: 'Remove', jb_remove_ask: 'Remove “{name}” from your list? The visits are kept.', jb_remove_yes: 'Yes, remove',
+        jb_me_p: 'This name shows on the link.', jb_me_name: 'Your name for the client', jb_me_ph: 'For example, John · Electrician', jb_me_save: 'Save', jb_saved: 'Saved.',
         jb_h: 'h', jb_min: 'min',
         m_chk_w_pick: 'Pick the client you arrived with.', m_chk_w_pick_e: 'You tap “Mrs. Robles” and then “I arrived”.', m_chk_w_new: 'Opens the field to write a client you do not have yet.', m_chk_w_new_e: 'First time there: you write the name.',
         m_chk_w_arrive: 'Saves the time you arrived with that client.', m_chk_w_arrive_e: 'You tap “I arrived” when you get out of your truck.', m_chk_w_pause: 'Stops the time for a while.', m_chk_w_pause_e: 'You go out to buy a part.', m_chk_w_resume: 'Counts the time again.', m_chk_w_resume_e: 'You are back with the part.',
@@ -56,7 +56,7 @@ const TEXTS = {
         m_chk_w_link: 'Turns the link of that visit off or on. Off, nobody sees it.', m_chk_w_link_e: 'You sent it to the wrong number: turn it off.', m_chk_w_del: 'Deletes that visit (asks first).', m_chk_w_del_e: 'You tapped “I arrived” by mistake.', m_chk_w_del_yes: 'Confirms and deletes the visit.', m_chk_w_del_yes_e: 'You tap “Yes, delete”.',
         m_chk_w_del_no: 'Deletes nothing.', m_chk_w_del_no_e: 'You changed your mind.', m_chk_w_site: 'Turns on saving the place when you arrive and when you finish.', m_chk_w_site_e: 'You want to see on the map where each visit was.', m_chk_w_site_yes: 'Confirms you want the place saved.', m_chk_w_site_yes_e: 'You tap “Turn on”.', m_chk_w_site_off: 'Stops saving the place on the next visits.', m_chk_w_site_off_e: 'You no longer need it.',
         m_chk_w_back: 'Goes back to “My punches” without changing anything.', m_chk_w_back_e: 'You saw it: tap “Back to My punches”.',
-        m_chk_w_go: 'Marks that you arrived with that client.', m_chk_w_go_e: 'From your client list.', m_chk_w_remove: 'Removes the client from your list (asks first). The visits are kept.', m_chk_w_remove_e: 'You no longer work with them.', m_chk_w_remove_yes: 'Confirms and removes the client.', m_chk_w_remove_yes_e: 'You tap “Yes, remove”.', m_chk_w_remove_no: 'Removes nobody.', m_chk_w_remove_no_e: 'You changed your mind.',
+        m_chk_w_remove: 'Removes the client from your list (asks first). The visits are kept.', m_chk_w_remove_e: 'You no longer work with them.', m_chk_w_remove_yes: 'Confirms and removes the client.', m_chk_w_remove_yes_e: 'You tap “Yes, remove”.', m_chk_w_remove_no: 'Removes nobody.', m_chk_w_remove_no_e: 'You changed your mind.',
         m_chk_w_name: 'Saves the name your client sees.', m_chk_w_name_e: '“John · Electrician”.', m_chk_w_retry: 'Tries to load again.', m_chk_w_retry_e: 'The signal is back.',
     },
 };
@@ -76,14 +76,14 @@ const rand = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); re
 function make(H, opts = {}) {
     const { S, T, esc } = H;
     H.addTexts('es', TEXTS.es); H.addTexts('en', TEXTS.en);
-    const X = { tab: 'today', data: null, loading: false, offline: false, flushing: false, pick: 0, adding: false, name: '', contact: '', ask: '', focus: null, meName: null, msg: '', timer: 0 };
+    const X = { data: null, loading: false, offline: false, flushing: false, pick: 0, adding: false, name: '', contact: '', ask: '', focus: null, meName: null, msg: '', timer: 0 };
     const phoneKey = () => String((H.person() && H.person().phone) || '').replace(/\D/g, '');
     const qKey = () => `chk.${phoneKey()}.jobs.q`;
     const sKey = () => `chk.${phoneKey()}.jobs.s`;
     const readJson = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch { return d; } };
     const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin espacio o sin acceso */ } };
     const queue = () => readJson(qKey(), []);
-    const inView = () => S.view === 'checador';
+    const inView = () => S.view === 'checador' || S.view === 'me-pf-cname';
     const paint = () => { if (inView() && !S.modal) H.render(); };
     const hm = (m) => { const h = Math.floor(m / 60); const r = m % 60; return h ? `${h} ${T('jb_h')}${r ? ` ${r} ${T('jb_min')}` : ''}` : `${r} ${T('jb_min')}`; };
     const shortDate = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString(H.locale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -148,7 +148,7 @@ function make(H, opts = {}) {
         const geo = await geoIfOn(); busy = false;
         const token = rand(24);
         const client = clientId ? X.data.clients.find((c) => c.id === clientId) : null;
-        X.pick = 0; X.adding = false; X.name = ''; X.contact = ''; X.tab = 'today';
+        X.pick = 0; X.adding = false; X.name = ''; X.contact = '';
         send('/arrive', { at, ...(clientId ? { clientId } : { name, contact }), token, ...(geo ? { geo } : {}) }, (d, b) => {
             d.open = { id: 0, ref: b.actionId, clientId, client: client ? client.name : name, contact: client ? client.contact : contact, date: localToday(), inAt: at, inTime: clockNow(Date.parse(at)), outAt: '', outTime: '', minutes: 0, pauseMin: 0, pauseAt: '', paused: false, open: true, stale: false, result: '', note: '', token, geoIn: geo || null, geoOut: null };
         });
@@ -173,7 +173,7 @@ function make(H, opts = {}) {
     }
     const findVisit = (id) => [...(X.focus ? [X.focus] : []), ...(X.data && X.data.visits ? X.data.visits : [])].find((v) => String(v.id) === String(id));
     // «Mis checadas» abre aquí UNA visita (para mandarla o borrarla); sin nada, se cierra
-    function focusVisit(v) { X.focus = v || null; X.ask = ''; if (v) X.tab = 'today'; }
+    function focusVisit(v) { X.focus = v || null; X.ask = ''; }
     const oneHtml = () => `<button type="button" class="chk-link chkw-back" data-act="chk-w-back">‹ ${esc(T('jb_back'))}</button><section class="chkw-sec"><h3>${esc(T('jb_one_h', { d: shortDate(X.focus.date) }))}</h3><ul class="chkw-list">${visitCard(X.focus)}</ul></section>`;
 
     // ------------------------------------------------------------ pantallas
@@ -202,8 +202,8 @@ function make(H, opts = {}) {
                 <div class="chkw-two"><button type="button" class="mi-btn ghost" data-act="chk-w-${v.paused ? 'resume' : 'pause'}">${esc(T(v.paused ? 'jb_resume' : 'jb_pause'))}</button><button type="button" class="mi-btn ghost" data-act="chk-w-tell">${IC.send}<span>${esc(T('jb_tell'))}</span></button></div>
                 <p class="chk-muted chk-small">${esc(T('jb_tell_p'))}</p>${mapLink(v.geoIn, T('jb_site_in'))}</section>`;
         } else {
-            const recent = (d.clients || []).slice(0, 6); const adding = X.adding || !recent.length;
-            const chips = recent.length ? `<div class="chkw-chips" role="group" aria-label="${esc(T('jb_q_h'))}">${recent.map((c) => `<button type="button" class="mi-btn small ${!adding && X.pick === c.id ? '' : 'ghost'}" data-act="chk-w-pick" data-id="${esc(c.id)}" aria-pressed="${!adding && X.pick === c.id}">${esc(c.name)}</button>`).join('')}<button type="button" class="mi-btn small ${adding ? '' : 'ghost'}" data-act="chk-w-new" aria-pressed="${adding}">${esc(T('jb_new'))}</button></div>` : '';
+            const all = d.clients || []; const recent = X.all ? all : all.slice(0, 6); const adding = X.adding || !recent.length;
+            const chips = recent.length ? `<div class="chkw-chips" role="group" aria-label="${esc(T('jb_q_h'))}">${recent.map((c) => `<button type="button" class="mi-btn small ${!adding && X.pick === c.id ? '' : 'ghost'}" data-act="chk-w-pick" data-id="${esc(c.id)}" aria-pressed="${!adding && X.pick === c.id}">${esc(c.name)}</button>`).join('')}${all.length > 6 ? `<button type="button" class="chk-link" data-act="chk-w-all" aria-expanded="${!!X.all}">${esc(X.all ? T('jb_less') : T('jb_all', { n: all.length }))}</button>` : ''}<button type="button" class="mi-btn small ${adding ? '' : 'ghost'}" data-act="chk-w-new" aria-pressed="${adding}">${esc(T('jb_new'))}</button></div>` : '';
             const form = adding ? `<label>${esc(T('jb_name'))}<input type="text" id="mi-chk-w-name" maxlength="60" autocomplete="off" placeholder="${esc(T('jb_name_ph'))}" value="${esc(X.name)}"></label><label>${esc(T('jb_contact'))}<input type="text" id="mi-chk-w-contact" maxlength="60" autocomplete="off" value="${esc(X.contact)}"></label>` : '';
             top = `<section class="mi-card"><h2>${esc(T('jb_q_h'))}</h2><p class="chk-muted">${esc(T('jb_q_p'))}</p>${chips}<form id="mi-chk-w-arrive" class="chk-form">${form}<button type="submit" class="chk-big" data-act="chk-w-arrive">${esc(T('jb_arrive'))}</button></form></section>`;
         }
@@ -216,17 +216,18 @@ function make(H, opts = {}) {
             : `<button type="button" class="chk-link chkw-site" data-act="chk-w-site">${IC.pin}<span>${esc(T('jb_site_off'))}</span></button>`;
         return `${note()}${top}${today}${site}`;
     }
-    function clientsHtml() {
+    // Mi perfil › Mi nombre para clientes (Daniel, 2026-12-23: se llena una sola vez). Aquí también se quitan clientes; «Llegué» queda solo en «Checar» y las visitas se consultan en «Mis checadas»
+    function nameView() {
         const d = X.data; if (!d) return `<p class="chk-muted" role="status">${esc(T('jb_loading'))}</p>`;
         const list = (d.clients || []).map((c) => (X.ask === `rm:${c.id}`
             ? `<li class="chkt-row"><div><span>${esc(T('jb_remove_ask', { name: c.name }))}</span></div><div><button type="button" class="mi-btn danger small" data-act="chk-w-remove-yes" data-id="${esc(c.id)}">${esc(T('jb_remove_yes'))}</button><button type="button" class="mi-btn ghost small" data-act="chk-w-remove-no">${esc(T('jb_cancel'))}</button></div></li>`
-            : `<li class="chkt-row"><div><b>${esc(c.name)}</b><span class="chk-muted">${c.contact ? `${esc(c.contact)} · ` : ''}${esc(T('jb_last', { d: shortDate(c.last) }))}</span></div><div>${d.open ? '' : `<button type="button" class="mi-btn small" data-act="chk-w-go" data-id="${esc(c.id)}">${esc(T('jb_go'))}</button>`}<button type="button" class="chk-link" data-act="chk-w-remove" data-id="${esc(c.id)}">${esc(T('jb_remove'))}</button></div></li>`)).join('');
+            : `<li class="chkt-row"><div><b>${esc(c.name)}</b><span class="chk-muted">${c.contact ? `${esc(c.contact)} · ` : ''}${esc(T('jb_last', { d: shortDate(c.last) }))}</span></div><div><button type="button" class="chk-link" data-act="chk-w-remove" data-id="${esc(c.id)}">${esc(T('jb_remove'))}</button></div></li>`)).join('');
         const meName = X.meName === null ? d.name : X.meName;
-        return `${note()}<section class="chkw-sec"><h3>${esc(T('jb_clients_h'))}</h3>${list ? `<ul class="chkt-list">${list}</ul>` : `<p class="chk-muted">${esc(T('jb_clients_none'))}</p>`}</section>
-            <section class="mi-card"><h2>${esc(T('jb_me_h'))}</h2><p class="chk-muted">${esc(T('jb_me_p'))}</p><form id="mi-chk-w-me" class="chk-form"><label>${esc(T('jb_me_name'))}<input type="text" id="mi-chk-w-mename" maxlength="40" autocomplete="off" placeholder="${esc(d.shownName || T('jb_me_ph'))}" value="${esc(meName)}"></label><button type="submit" class="mi-btn" data-act="chk-w-name">${esc(T('jb_me_save'))}</button></form></section>`;
+        return `<div class="chk chkw">${note()}<section class="mi-card"><p class="chk-muted">${esc(T('jb_me_p'))}</p><form id="mi-chk-w-me" class="chk-form"><label>${esc(T('jb_me_name'))}<input type="text" id="mi-chk-w-mename" maxlength="40" autocomplete="off" placeholder="${esc(d.shownName || T('jb_me_ph'))}" value="${esc(meName)}"></label><button type="submit" class="mi-btn" data-act="chk-w-name">${esc(T('jb_me_save'))}</button></form></section>
+            <section class="chkw-sec"><h3>${esc(T('jb_clients_h'))}</h3>${list ? `<ul class="chkt-list">${list}</ul>` : `<p class="chk-muted">${esc(T('jb_clients_none'))}</p>`}</section></div>`;
     }
     function view() {
-        const body = X.tab === 'clients' ? clientsHtml() : X.focus ? `${note()}${oneHtml()}` : todayHtml();
+        const body = X.focus ? `${note()}${oneHtml()}` : todayHtml();
         return `<div class="chk chkw">${body}</div>`;
     }
     function afterRender() {
@@ -237,9 +238,8 @@ function make(H, opts = {}) {
             el.textContent = hm(liveMin(X.data.open));
         }, 15000);
     }
-    const tabs = () => [['today', 'jb_nav_today', IC.today], ['clients', 'jb_nav_clients', IC.clients]];
-    const curTab = () => X.tab;
-    async function tabClick(tab) { X.tab = tab; X.ask = ''; X.focus = null; H.render(); }
+    const curTab = () => 'today'; // una sola pantalla: los clientes se consultan en «Mis checadas» y se quitan en Mi perfil
+    async function tabClick() { X.ask = ''; X.focus = null; H.render(); }
 
     // ------------------------------------------------------------ modales
     function modal(m) {
@@ -300,6 +300,7 @@ function make(H, opts = {}) {
     async function click(act, el) {
         const id = Number(el && el.dataset ? el.dataset.id : 0);
         if (act === 'chk-w-pick') { X.pick = id; X.adding = false; H.render(); return; }
+        if (act === 'chk-w-all') { X.all = !X.all; if (!X.all && !(X.data.clients || []).slice(0, 6).some((c) => c.id === X.pick)) X.pick = 0; H.render(); return; }
         if (act === 'chk-w-new') { X.adding = true; X.pick = 0; H.render(); const f = document.getElementById('mi-chk-w-name'); if (f) f.focus(); return; }
         // «Llegué», «Guardar salida» y «Guardar» son botones de enviar: los atiende submit()
         if (act === 'chk-w-pause') { pauseVisit(); return; }
@@ -330,7 +331,6 @@ function make(H, opts = {}) {
         }
         if (act === 'chk-w-remove') { X.ask = `rm:${id}`; H.render(); return; }
         if (act === 'chk-w-remove-yes') { X.ask = ''; if (await call('DELETE', `/clients/${id}`)) await refresh(); return; }
-        if (act === 'chk-w-go') { if (X.data && !X.data.open) await arrive(id, '', ''); return; }
         if (act === 'chk-w-retry') { await refresh(); return; }
         if (act === 'chk-w-site') { S.modal = { type: 'chk-w-site' }; H.render(); return; }
         if (act === 'chk-w-site-yes' || act === 'chk-w-site-off') {
@@ -339,12 +339,12 @@ function make(H, opts = {}) {
             H.render();
         }
     }
-    function reset() { clearInterval(X.timer); X.tab = 'today'; X.data = null; X.loaded = false; X.ask = ''; X.focus = null; X.pick = 0; X.adding = false; X.name = ''; X.contact = ''; }
+    function reset() { clearInterval(X.timer); X.all = false; X.data = null; X.loaded = false; X.ask = ''; X.focus = null; X.pick = 0; X.adding = false; X.name = ''; X.contact = ''; }
     // Lo corto para el selector de arriba: «1 en curso», «3 hoy»
     const summary = () => { const d = X.data || readJson(sKey(), null); return d ? { open: !!d.open, today: (d.visits || []).filter((v) => v.date === localToday()).length } : null; };
     const prime = async () => { if (!X.loaded && !X.loading) await load(); };
     window.addEventListener('online', () => { if (H.person() && queue().length) flush(); });
-    return { view, tabs, curTab, tabClick, focusVisit, afterRender, click, submit, modal, focus, input, reset, summary, prime };
+    return { view, nameView, curTab, tabClick, focusVisit, afterRender, click, submit, modal, focus, input, reset, summary, prime };
 }
 if (typeof window !== 'undefined') window.ChkJobs = { make, TEXTS };
 })();

@@ -15,7 +15,7 @@ try {
 const TEXTS = {
     es: {
         em_h: 'Agrega tu empleo', em_p: 'Si donde trabajas usan SGN, pide tu código QR en Recursos Humanos. Con él checas aquí mismo.', em_scan: 'Escanear el QR', em_type: 'Escribir el código',
-        em_add: '＋ Agregar empleo', em_remove: 'Quitar este empleo', em_card_h: '¿Tu trabajo usa SGN?', em_card_p: 'Agrega tu empleo con el QR que te den y checa desde tu celular.', em_card_b: 'Agregar mi empleo',
+        em_add: '＋ Agregar empleo', em_list_h: 'Mis empleos', em_rm: 'Quitar', em_rm_aria: 'Quitar tu empleo en {b}', em_none_h: 'Todavía no agregas un empleo', em_none_p: 'Se agrega una sola vez, en Mi perfil, con el código que te da Recursos Humanos.', em_none_b: 'Agregar mi empleo', em_card_h: '¿Tu trabajo usa SGN?', em_card_p: 'Agrega tu empleo con el QR que te den y checa desde tu celular.', em_card_b: 'Agregar mi empleo',
         em_add_h: 'Agregar empleo', em_code: 'Código de 8 letras y números', em_next: 'Continuar', em_cancel: 'Cancelar', em_reading: 'Leyendo el QR…', em_noread: 'No se pudo leer el QR. Toma la foto de frente y con luz, o escribe el código.',
         em_ok_h: 'Agregar tu empleo en {b}', em_ok_1: '{b} sabrá que enlazaste tu Umbral, y desde cuándo.', em_ok_2: 'Tus checadas quedan en el registro del negocio. El lugar solo si lo autorizas.', em_ok_3: 'Verás aquí las capacitaciones que te asignen.', em_ok_4: 'Tus demás cosas de Umbral no se comparten.',
         em_ok_do: 'Acepto y agrego', em_done: 'Listo. Ya puedes checar en {b}.',
@@ -28,7 +28,7 @@ const TEXTS = {
     },
     en: {
         em_h: 'Add your job', em_p: 'If your workplace uses SGN, ask Human Resources for your QR code. With it you clock in right here.', em_scan: 'Scan the QR', em_type: 'Type the code',
-        em_add: '＋ Add job', em_remove: 'Remove this job', em_card_h: 'Does your workplace use SGN?', em_card_p: 'Add your job with the QR they give you and clock in from your phone.', em_card_b: 'Add my job',
+        em_add: '＋ Add job', em_list_h: 'My jobs', em_rm: 'Remove', em_rm_aria: 'Remove your job at {b}', em_none_h: 'You have not added a job yet', em_none_p: 'You add it once, in My profile, with the code Human Resources gives you.', em_none_b: 'Add my job', em_card_h: 'Does your workplace use SGN?', em_card_p: 'Add your job with the QR they give you and clock in from your phone.', em_card_b: 'Add my job',
         em_add_h: 'Add job', em_code: 'Code of 8 letters and numbers', em_next: 'Continue', em_cancel: 'Cancel', em_reading: 'Reading the QR…', em_noread: 'The QR could not be read. Take the photo straight on and with light, or type the code.',
         em_ok_h: 'Add your job at {b}', em_ok_1: '{b} will know you linked your Umbral, and since when.', em_ok_2: 'Your clock-ins stay in the business records. The place only if you allow it.', em_ok_3: 'You will see here the training they assign to you.', em_ok_4: 'The rest of your Umbral is not shared.',
         em_ok_do: 'I accept, add it', em_done: 'Done. You can now clock in at {b}.',
@@ -49,8 +49,10 @@ function make(H, ctx) {
 
     const view = () => `<section class="mi-card chk-emp"><h2>${esc(T('em_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('em_p'))}</p>
         <button type="button" class="mi-btn block" data-act="chk-e-scan">${esc(T('em_scan'))}</button><button type="button" class="mi-btn ghost block" data-act="chk-e-type">${esc(T('em_type'))}</button></section>`;
-    // debajo del checador de un empleo ya agregado
-    const actions = (link, canAdd) => `<div class="chk-emp-foot">${canAdd ? `<button type="button" class="mi-btn ghost small" data-act="chk-e-add">${esc(T('em_add'))}</button>` : ''}<button type="button" class="mi-btn ghost small" data-act="chk-e-del" data-id="${esc(link.id)}" data-b="${esc(link.business)}">${esc(T('em_remove'))}</button></div>`;
+    // Mi perfil › Mis empleos y grupos: aquí, y solo aquí, se agregan y se quitan (Daniel, 2026-12-23: lo que se hace una sola vez no sale en «Checar»)
+    const list = (links, canAdd) => (links.length ? `<section class="mi-card"><h2>${esc(T('em_list_h'))}</h2><ul class="chkt-list">${links.map((l) => `<li class="chkt-row"><div><b>${esc(l.business)}</b></div><button type="button" class="mi-btn ghost small" data-act="chk-e-del" data-id="${esc(l.id)}" data-b="${esc(l.business)}" aria-label="${esc(T('em_rm_aria', { b: l.business }))}">${esc(T('em_rm'))}</button></li>`).join('')}</ul>${canAdd ? `<button type="button" class="mi-btn block" data-act="chk-e-add">${esc(T('em_add'))}</button>` : ''}</section>` : view());
+    // «Checar · Empleos» sin ningún empleo: solo dice dónde se agrega
+    const pointer = () => `<section class="mi-card chk-emp"><h2>${esc(T('em_none_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('em_none_p'))}</p><button type="button" class="mi-btn block" data-act="chk-pf-open" data-part="emps">${esc(T('em_none_b'))}</button></section>`;
     // en Servicios, para quien no tiene el Checador personal (su empleo no le cuesta: lo paga el negocio)
     const card = () => `<section class="mi-card chk-recv"><h2>${esc(T('em_card_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('em_card_p'))}</p><button type="button" class="mi-btn ghost" data-act="chk-e-card">${esc(T('em_card_b'))}</button></section>`;
 
@@ -122,7 +124,7 @@ function make(H, ctx) {
     const hasPending = () => { try { return !!window.sessionStorage.getItem(PEND); } catch { return false; } };
     function usePending() { let code = ''; try { code = window.sessionStorage.getItem(PEND) || ''; window.sessionStorage.removeItem(PEND); } catch { /* nada */ } if (code) preview(code); }
 
-    return { view, actions, card, modal, click, submit, focus, hasPending, usePending };
+    return { view, list, pointer, card, modal, click, submit, focus, hasPending, usePending };
 }
 if (typeof window !== 'undefined') window.ChkEmp = { make, codeFrom };
 })();

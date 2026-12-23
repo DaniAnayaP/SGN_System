@@ -1055,6 +1055,30 @@ const SEEDS = [
             en: ["Tell at a glance the service options from the button back to Umbral."],
         },
     },
+    {
+        key: 'umbral-checador-una-vez-2026-12-23', authorizedAt: '2026-12-23T17:42:00Z', liveAt: '2026-12-23T17:42:00Z', scopes: ['app2'],
+        title: { es: "Checador: lo que se llena una sola vez, junto en Mi perfil", en: "Time clock: what you fill in once, together in My profile" },
+        what: {
+            es: "En Umbral, en Cuenta › Mi perfil › Checador están juntos «Mi jornada», «Mis lugares», «Mis empleos y grupos» y «Mi nombre para clientes». «Checar» queda para marcar. Si administras un grupo, lo de hoy se ve en «Checar», las horas se abren desde «Análisis» y «Administrar grupo» junta personas y reglas con un solo «Guardar».",
+            en: "In Umbral, Account › My profile › Time clock brings together “My schedule”, “My places”, “My jobs and groups” and “My name for clients”. “Clock” is for punching. If you run a group, today shows in “Clock”, hours open from “Analysis” and “Manage group” joins people and rules with a single “Save”.",
+        },
+        benefits: {
+            es: ["Llenas cada cosa una vez y después solo checas.", "«Checar» quedó más corto en el celular.", "Cambias tu jornada y tus avisos con un solo «Guardar»."],
+            en: ["Fill in each thing once and then just clock.", "“Clock” is shorter on the phone.", "Change your schedule and reminders with a single “Save”."],
+        },
+    },
+    {
+        key: 'umbral-servicios-barra-color-2026-12-23', authorizedAt: '2026-12-23T17:42:00Z', liveAt: '2026-12-23T17:42:00Z', scopes: ['app2'],
+        title: { es: "Tus servicios: la barra de abajo con el color de tu app", en: "Your services: the bottom bar in your app color" },
+        what: {
+            es: "Dentro de cada servicio de Umbral, las opciones de abajo tienen ahora el mismo fondo difuminado del color de tu app que el Checador. El botón «Umbral» queda aparte.",
+            en: "Inside every Umbral service, the bottom options now sit on the same soft fade of your app color as the time clock. The “Umbral” button stays apart.",
+        },
+        benefits: {
+            es: ["En todos los servicios distingues igual lo del servicio y el botón que te regresa a Umbral."],
+            en: ["In every service you tell the service options from the button back to Umbral."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {

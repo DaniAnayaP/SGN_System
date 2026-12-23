@@ -23,13 +23,14 @@ const TXT = {
         ch_fix: 'Corregir', ch_fix_missing: 'Corregir una checada', ch_fix_line: 'Corregida: {k} {h} · {r}', ch_fix_rm: 'Quitar', ch_r_forgot: 'Se me olvidó', ch_r_nosignal: 'No tuve señal', ch_r_other: 'Otro',
         ch_visit_act: 'Enviar o borrar', ch_res_done: 'Terminado', ch_res_return: 'Falta, regreso otro día', ch_res_failed: 'No se pudo',
         ch_reqs_h: 'Solicitudes de tiempo libre', ch_req_cancel: 'Cancelar', ch_st_pending: 'Pendiente', ch_st_approved: 'Autorizada', ch_st_rejected: 'Rechazada', ch_st_cancelled: 'Cancelada', ch_by: 'Lo decidió {name}',
-        ch_team_today: '«{g}» hoy', ch_st_in: 'En turno', ch_st_break: 'En descanso', ch_st_out: 'Ya salieron', ch_st_none: 'Sin checar', ch_team_hours: 'Horas de tu gente en este periodo', ch_team_nogroup: 'Todavía no estás en un equipo. Crea uno o entra con un código.', ch_team_go: 'Ir a Equipo',
+        ch_team_today: '«{g}» hoy', ch_st_in: 'En turno', ch_st_break: 'En descanso', ch_st_out: 'Ya salieron', ch_st_none: 'Sin checar', ch_team_hours: 'Horas de tu gente en este periodo', ch_team_nogroup: 'Todavía no estás en un equipo. Crea uno o entra con un código.', ch_team_go: 'Ir a Equipo', ch_team_new: 'Crear o entrar a un equipo', ch_team_byperson: 'Horas por persona',
         ch_biz_none: 'Todavía no agregas un empleo. Escanea el código QR que te dé RH.', ch_biz_go: 'Agregar mi empleo', ch_jobs_sum: '{v} visita(s) · {c} cliente(s)', ch_jobs_clients: 'Tiempo por cliente',
         ch_log_h: 'Mis checadas', ch_day_none: 'Ese día no hay checadas.', ch_line: 'Línea del día', ch_ongoing: 'En curso', ch_absent_day: 'Falta', ch_abs_key: 'Borde rojo: falta en tu empleo', ch_where: 'Dónde estuve',
         ch_k_in: 'Entrada', ch_k_out: 'Salida', ch_k_break_start: 'Descanso', ch_k_break_end: 'Regreso', ch_k_meal: 'Comida', ch_site: 'sitio', ch_close: 'Cerrar', ch_out_of: 'Fuera de {p}',
         m_chk_h_range: 'Cambia entre ver la semana o el mes.', m_chk_h_range_e: 'Tocas «Mes» para ver todo diciembre.',
         m_chk_h_prev: 'Va al periodo anterior.', m_chk_h_prev_e: 'La semana pasada.', m_chk_h_next: 'Va al periodo siguiente.', m_chk_h_next_e: 'Regresas a esta semana.',
         m_chk_h_table: 'Enseña las mismas cifras en una tabla.', m_chk_h_table_e: 'Para leer las horas exactas.',
+        m_chk_h_hours: 'Abre las horas de la quincena de cada persona de tu grupo: sus días, retardos y el archivo para descargar.', m_chk_h_hours_e: 'Vas a pagar la quincena y revisas cuántas horas hizo cada quien.',
         m_chk_h_go: 'Te lleva a checar en ese registro.', m_chk_h_go_e: 'Tocas «Agregar mi empleo».',
         m_chk_h_day: 'Enseña las checadas de ese día.', m_chk_h_day_e: 'Tocas el lunes y ves a qué hora entraste.', m_chk_h_filter: 'Enseña solo uno de tus registros, en Análisis y en Mis checadas.', m_chk_h_filter_e: 'Solo «Trabajos».',
         m_chk_h_map: 'Abre el mapa con los puntos donde checaste ese día.', m_chk_h_map_e: 'Para ver en qué calle estabas.', m_chk_h_retry: 'Vuelve a pedir los datos.', m_chk_h_retry_e: 'Cuando regresa la señal.',
@@ -53,13 +54,14 @@ const TXT = {
         ch_fix: 'Correct', ch_fix_missing: 'Correct a punch', ch_fix_line: 'Corrected: {k} {h} · {r}', ch_fix_rm: 'Remove', ch_r_forgot: 'I forgot', ch_r_nosignal: 'I had no signal', ch_r_other: 'Other',
         ch_visit_act: 'Send or delete', ch_res_done: 'Finished', ch_res_return: 'Not yet, I come back another day', ch_res_failed: 'Could not be done',
         ch_reqs_h: 'Time-off requests', ch_req_cancel: 'Cancel', ch_st_pending: 'Pending', ch_st_approved: 'Approved', ch_st_rejected: 'Rejected', ch_st_cancelled: 'Cancelled', ch_by: 'Decided by {name}',
-        ch_team_today: '“{g}” today', ch_st_in: 'On shift', ch_st_break: 'On break', ch_st_out: 'Left', ch_st_none: 'Not clocked', ch_team_hours: 'Your people’s hours in this period', ch_team_nogroup: 'You are not in a team yet. Create one or join with a code.', ch_team_go: 'Go to Team',
+        ch_team_today: '“{g}” today', ch_st_in: 'On shift', ch_st_break: 'On break', ch_st_out: 'Left', ch_st_none: 'Not clocked', ch_team_hours: 'Your people’s hours in this period', ch_team_nogroup: 'You are not in a team yet. Create one or join with a code.', ch_team_go: 'Go to Team', ch_team_new: 'Create or join a team', ch_team_byperson: 'Hours by person',
         ch_biz_none: 'You have not added a job yet. Scan the QR code HR gives you.', ch_biz_go: 'Add my job', ch_jobs_sum: '{v} visit(s) · {c} client(s)', ch_jobs_clients: 'Time per client',
         ch_log_h: 'My punches', ch_day_none: 'No punches that day.', ch_line: 'Day line', ch_ongoing: 'In progress', ch_absent_day: 'Absent', ch_abs_key: 'Red border: absence at your job', ch_where: 'Where I was',
         ch_k_in: 'Clock in', ch_k_out: 'Clock out', ch_k_break_start: 'Break', ch_k_break_end: 'Back', ch_k_meal: 'Meal', ch_site: 'place', ch_close: 'Close', ch_out_of: 'Outside {p}',
         m_chk_h_range: 'Switches between week and month.', m_chk_h_range_e: 'Tap “Month” to see all of December.',
         m_chk_h_prev: 'Goes to the previous period.', m_chk_h_prev_e: 'Last week.', m_chk_h_next: 'Goes to the next period.', m_chk_h_next_e: 'Back to this week.',
         m_chk_h_table: 'Shows the same figures as a table.', m_chk_h_table_e: 'To read the exact hours.',
+        m_chk_h_hours: 'Opens the hours of the fortnight for each person of your group: days, lateness and the file to download.', m_chk_h_hours_e: 'You are about to pay the fortnight and check how many hours each one did.',
         m_chk_h_go: 'Takes you to clock in that record.', m_chk_h_go_e: 'Tap “Add my job”.',
         m_chk_h_day: 'Shows the punches of that day.', m_chk_h_day_e: 'Tap Monday to see when you clocked in.', m_chk_h_filter: 'Shows only one of your records, in Analysis and in My punches.', m_chk_h_filter_e: 'Only “Gigs”.',
         m_chk_h_map: 'Opens the map with the points where you clocked that day.', m_chk_h_map_e: 'To see on which street you were.', m_chk_h_retry: 'Asks for the data again.', m_chk_h_retry_e: 'When the signal is back.',
@@ -345,7 +347,7 @@ window.ChkHome = { make(H, O) {
             const today = n ? `<h4>${esc(T('ch_team_today', { g: g.name }))}</h4><div class="chkh-st" aria-hidden="true">${states.filter((x) => x[1]).map(([k, v]) => `<i class="s-${k}" style="flex:${v}"></i>`).join('')}</div><ul class="chkh-stl">${states.map(([k, v]) => `<li><i class="chkh-dot s-${k}" aria-hidden="true"></i><b>${v}</b> ${esc(T(`ch_st_${k}`))}</li>`).join('')}</ul>` : '';
             const people = g.people.filter((x) => x.name).sort((a, b) => b.min - a.min).slice(0, 5);
             const hours = people.some((x) => x.min) ? `<h4>${esc(n ? T('ch_team_hours') : `«${g.name}» · ${T('ch_team_hours')}`)}</h4>${hbars(people, 'team')}` : '';
-            return today + hours;
+            return `${today}${hours}<div class="chkh-acts">${btn('mi-btn ghost small', 'chk-h-hours', esc(info.owned.length > 1 ? `${T('ch_team_byperson')} · ${g.name}` : T('ch_team_byperson')), ` data-ref="${esc(g.id)}"`)}</div>`;
         }).join('');
     }
     // lo que no tiene todavía nada que enseñar (sin grupo, sin empleo o no se pudo traer): solo su tarjeta con lo que se puede hacer
@@ -356,7 +358,7 @@ window.ChkHome = { make(H, O) {
         const wrap = (body) => `<section class="mi-card chkh-type" data-type="${t}">${head}${body}</section>`;
         const go = (label, ref) => `<div class="chkh-acts">${btn('mi-btn small', 'chk-h-go', esc(label), ` data-type="${t}" data-ref="${esc(ref || '')}"`)}</div>`;
         if (info.failed && !info.worked) return wrap(`<p class="chkh-sub">${esc(T('ch_fail'))}</p><div class="chkh-acts">${btn('mi-btn ghost small', 'chk-h-retry', esc(T('ch_retry')))}</div>`);
-        if (t === 'team' && !info.groups && !info.owned.length) return wrap(`<p class="chkh-sub">${esc(T('ch_team_nogroup'))}</p>${go(T('ch_team_go'))}`);
+        if (t === 'team' && !info.groups && !info.owned.length) return wrap(`<p class="chkh-sub">${esc(T('ch_team_nogroup'))}</p>${go(T('ch_team_new'))}`);
         if (t === 'biz' && !(info.links && info.links.length)) return wrap(`<p class="chkh-sub">${esc(T('ch_biz_none'))}</p>${sample(t)}${go(T('ch_biz_go'))}`);
         const cols = colsOf(m, [t], detail);
         const chart = info.worked ? columns(cols, [t], { aria: `${T(`ch_t_${t}`)}: ${hm(info.worked)}` }) : '';
@@ -540,6 +542,7 @@ window.ChkHome = { make(H, O) {
         if (act === 'chk-h-filter') { X.filter = v; H.render(); return; }
         if (act === 'chk-h-retry') { X.key = ''; X.m = null; H.render(); return; }
         if (act === 'chk-h-go') { await O.open(type, ref); return; }
+        if (act === 'chk-h-hours') { await O.open('team', ref, { hours: true }); return; } // las horas de su gente se revisan desde «Análisis»
         // lo que se captura o se cambia va en «Checar», con esa sola cosa abierta
         if (act === 'chk-h-fix') { await O.open('personal', 0, { fix: { date: v } }); return; }
         const dayBlock = (t, id) => ((X.m && X.m.blocks[v]) || []).find((b) => b.type === t && (id === undefined || String(b.ref) === id));

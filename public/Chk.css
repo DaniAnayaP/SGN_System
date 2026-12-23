@@ -162,6 +162,8 @@
 /* CHECADOR «MI EQUIPO» (Daniel, 2026-12-22): las pantallas del dueño y «Mis grupos» (App 2). Son LISTAS, no tablas: una fila por grupo, por persona o por día. */
 .chkt { gap: 0.6rem; }
 .chkt-title { margin: 0.2rem 0 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.chkt-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem 0.6rem; }
+.chkt-head .chkt-title { min-width: 0; }
 .chkt .mi-card { display: flex; flex-direction: column; gap: 0.6rem; }
 .chkt .mi-card h2 { margin: 0; font-size: 1.05rem; }
 .chkt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }

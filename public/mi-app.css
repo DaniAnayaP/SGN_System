@@ -149,6 +149,14 @@ body:has(.mi-umb) .mi-shell { padding-bottom: calc(5.6rem + env(safe-area-inset-
 .mi-nav-in.n5 .mi-tab { min-width: 0; padding-inline: .15rem; }
 .mi-nav-in.n5 .mi-tab > span:not(.mi-ti) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 22rem) { .mi-nav-in.n5 .mi-tab { font-size: .66rem; } }
+/* barra de abajo DENTRO de un servicio (Daniel, 2026-12-23): las pestañas del servicio van sobre un fondo difuminado del color de la app; el botón «Umbral» queda fuera, como es de la app */
+.mi-nav:has(.mi-umb) .mi-nav-in { position: relative; }
+.mi-nav:has(.mi-umb) .mi-nav-in::before { content: ""; position: absolute; top: 0; right: 0; bottom: calc(0px - env(safe-area-inset-bottom)); left: 4.4rem; pointer-events: none; border-top-left-radius: 1.6rem;
+    background: linear-gradient(to right, var(--mi-card) 0, transparent 2.5rem), linear-gradient(to bottom, color-mix(in srgb, var(--mi-primary) 8%, var(--mi-card)), color-mix(in srgb, var(--mi-primary) 28%, var(--mi-card))); }
+.mi-nav:has(.mi-umb) .mi-tab:not(.mi-umb) { position: relative; color: color-mix(in srgb, var(--mi-text) 74%, var(--mi-card)); }
+.mi-nav:has(.mi-umb) .mi-tab:not(.mi-umb)[aria-current="page"] { color: color-mix(in srgb, var(--mi-primary-text, var(--mi-primary)) 80%, var(--mi-text)); }
+:root[data-theme="dark"] .mi-nav:has(.mi-umb) .mi-tab:not(.mi-umb)[aria-current="page"] { color: var(--mi-text); }
+:root[data-theme="dark"] .mi-nav:has(.mi-umb) .mi-nav-in::before { background: linear-gradient(to right, var(--mi-card) 0, transparent 2.5rem), linear-gradient(to bottom, color-mix(in srgb, var(--mi-primary) 14%, var(--mi-card)), color-mix(in srgb, var(--mi-primary) 46%, var(--mi-card))); }
 
 /* Estructura general (Daniel, 2026-12-13): botón «‹ Servicios» de Aprender y Oportunidades, número «nuevos» de un mosaico y la guía de 3 pasos de Inicio */
 .mi-backbar { padding: .7rem 1rem 0; }
