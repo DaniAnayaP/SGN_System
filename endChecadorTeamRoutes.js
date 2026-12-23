@@ -216,7 +216,7 @@ module.exports = function registerEndChecadorTeamRoutes(app, deps) {
         const m = memberCtx(req, res); if (!m) return undefined;
         const r = rangeOf(req); if (!r) return bad(req, res, 'BAD_INPUT'); if (r.error) return bad(req, res, r.error);
         const tz = Number(q(req, 'tz')); const tzv = Number.isInteger(tz) && tz >= -840 && tz <= 840 ? tz : -360;
-        noStore(res); return res.json(store.daysOf(m, r.from, r.to, new Date(Date.now() + tzv * 60000).toISOString().slice(0, 10)));
+        noStore(res); return res.json(store.daysOf(m, r.from, r.to, new Date(Date.now() + tzv * 60000).toISOString().slice(0, 10), Date.now(), { punches: true }));
     });
     app.get('/api/public/mi/chkt/g/:gid(\\d+)/where', ...read, readLimiter, (req, res) => {
         const m = memberCtx(req, res); if (!m) return undefined;

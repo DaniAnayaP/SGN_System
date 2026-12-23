@@ -85,7 +85,7 @@ module.exports = function registerEndChecadorPersonalRoutes(app, deps) {
         const tz = Number(q(req, 'tz')); const tzv = Number.isInteger(tz) && tz >= -840 && tz <= 840 ? tz : -360;
         const today = new Date(Date.now() + tzv * 60000).toISOString().slice(0, 10);
         noStore(res);
-        return res.json(store.daysOf(personId(req), from, to, today));
+        return res.json(store.daysOf(personId(req), from, to, today, Date.now(), { punches: true }));
     });
     app.get('/api/public/mi/chkp/where', ...mid, (req, res) => {
         const date = q(req, 'date');

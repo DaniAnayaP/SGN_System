@@ -25,7 +25,7 @@ const DICT = {
         privacyTitle: 'Tu privacidad', privacyBody: 'La ubicación solo se guarda al checar Entrada, Salida o Descanso y cuando abres la app dentro de tu turno abierto. Va cifrada. Solo RH de tu negocio con permiso puede verla y queda anotado quién la vio. Tú puedes quitar el permiso cuando quieras: seguirás pudiendo checar, marcado «Sin ubicación».', legalPending: '[POR CONFIRMAR con el abogado]', close: 'Cerrar',
         pendingN: '{n} checada(s) guardada(s) en tu celular. Se mandan solas cuando haya señal, con la hora en que las hiciste.', savedOffline: 'Sin señal: tu checada quedó guardada en el celular con su hora real. Se manda sola cuando regrese la señal.', savedAuth: 'Tu sesión se cerró, pero tu checada quedó guardada en este celular con su hora real. Se manda sola cuando vuelvas a entrar.', pendingFailed: 'Una checada guardada no se pudo aplicar: {msg}',
         gpsHint: 'Si tu celular no da la ubicación, igual se guarda tu checada como «Sin ubicación» y RH la puede revisar.', gpsRetry: 'Reintentar ubicación',
-        week: 'Semana', month: 'Mes', noDays: 'Todavía no hay checadas en este periodo.', day: 'Día', hours: 'Total', late: 'Tarde', extra: 'Extra', fuera: 'Fuera del lugar', ongoing: 'En curso', noOut: 'Sin salida', absent: 'Falta', fixed: 'Corregida por RH', lateSync: 'Enviada después', whereBtn: 'Ver dónde estuve',
+        week: 'Semana', month: 'Mes', noDays: 'Todavía no hay checadas en este periodo.', day: 'Día', hours: 'Total', late: 'Tarde', extra: 'Extra', fuera: 'Fuera del lugar', ongoing: 'En curso', noOut: 'Sin salida', absent: 'Falta', fixed: 'Corregida por RH', lateSync: 'Enviada después', whereBtn: 'Ver todo el recorrido', plOut: 'Fuera de {p}', plSeeMap: 'Ver en el mapa', plMapAria: '{what} a las {time}: {where}. Abrir en el mapa', nextDay: 'Al día siguiente', outNext: '+1 día',
         statWorked: 'Horas trabajadas', statExtra: 'Tiempo extra', statLate: 'Retardos', statAbsent: 'Faltas', statExtraUndef: 'Por definir', statDays: 'Por día', statBreaks: 'Descansos descontados',
         whereTitle: 'Dónde estuve · {day}', whereEmpty: 'Ese día no hay ubicaciones guardadas.', wherePlace: 'Tu lugar de trabajo', wherePointIn: 'Entrada', wherePointOut: 'Salida', wherePointOpen: 'Abriste la app', wherePointBreak: 'Descanso', wherePointBreakEnd: 'Regreso', whereNoGeo: 'Sin ubicación', whereMap: 'Abrir en el mapa', whereNote: 'Dibujo aproximado. «Abrir en el mapa» abre un mapa de internet con ese punto.', meters: '{m} m del lugar',
         ttTitle: 'Tiempo extra y tiempo libre', ttBalance: 'Tu saldo de tiempo libre', ttBalanceUndef: 'Por definir', ttUndefText: 'Tu negocio todavía no define cuánto tiempo libre da cada hora extra. Pregúntale a RH.', ttOtOff: 'Tu negocio todavía no define qué cuenta como tiempo extra.', ttEarned: 'Tiempo extra ganado (último año)', ttUsed: 'Ya usado', ttPending: 'En espera',
@@ -48,7 +48,7 @@ const DICT = {
         privacyTitle: 'Your privacy', privacyBody: 'Location is saved only when you clock in, out or take a break, and when you open the app during your open shift. It is stored encrypted. Only HR of your business with permission can see it, and who saw it is recorded. You can remove the permission any time: you can still clock, marked “No location”.', legalPending: '[TO BE CONFIRMED with the lawyer]', close: 'Close',
         pendingN: '{n} punch(es) saved on your phone. They are sent by themselves when there is signal, with the time you made them.', savedOffline: 'No signal: your punch was saved on the phone with its real time. It is sent by itself when the signal returns.', savedAuth: 'Your session closed, but your punch was saved on this phone with its real time. It is sent by itself when you log in again.', pendingFailed: 'A saved punch could not be applied: {msg}',
         gpsHint: 'If your phone does not give the location, your punch is still saved as “No location” and HR can review it.', gpsRetry: 'Try location again',
-        week: 'Week', month: 'Month', noDays: 'There are no punches in this period yet.', day: 'Day', hours: 'Total', late: 'Late', extra: 'Extra', fuera: 'Outside the place', ongoing: 'In progress', noOut: 'No clock-out', absent: 'Absent', fixed: 'Corrected by HR', lateSync: 'Sent later', whereBtn: 'See where I was',
+        week: 'Week', month: 'Month', noDays: 'There are no punches in this period yet.', day: 'Day', hours: 'Total', late: 'Late', extra: 'Extra', fuera: 'Outside the place', ongoing: 'In progress', noOut: 'No clock-out', absent: 'Absent', fixed: 'Corrected by HR', lateSync: 'Sent later', whereBtn: 'See the whole route', plOut: 'Outside {p}', plSeeMap: 'See on the map', plMapAria: '{what} at {time}: {where}. Open in the map', nextDay: 'The next day', outNext: '+1 day',
         statWorked: 'Hours worked', statExtra: 'Overtime', statLate: 'Late arrivals', statAbsent: 'Absences', statExtraUndef: 'To be defined', statDays: 'By day', statBreaks: 'Breaks subtracted',
         whereTitle: 'Where I was · {day}', whereEmpty: 'There are no saved locations that day.', wherePlace: 'Your workplace', wherePointIn: 'Clock in', wherePointOut: 'Clock out', wherePointOpen: 'You opened the app', wherePointBreak: 'Break', wherePointBreakEnd: 'Back', whereNoGeo: 'No location', whereMap: 'Open in the map', whereNote: 'Approximate drawing. “Open in the map” opens an internet map with that point.', meters: '{m} m from the place',
         ttTitle: 'Overtime and time off', ttBalance: 'Your time-off balance', ttBalanceUndef: 'To be defined', ttUndefText: 'Your business has not defined yet how much time off each overtime hour gives. Ask HR.', ttOtOff: 'Your business has not defined yet what counts as overtime.', ttEarned: 'Overtime earned (last year)', ttUsed: 'Already used', ttPending: 'Waiting',
@@ -72,6 +72,7 @@ const DONE_TEXT = { in: 'savedIn', out: 'savedOut', break_start: 'savedBreakStar
 // «Comida» = un descanso marcado (meal); solo lo manda el Checador de Umbral
 const MEAL_DONE = { break_start: 'savedMealStart', break_end: 'savedMealEnd' };
 const MEAL_WHERE = { break_start: 'wherePointMeal', break_end: 'wherePointMealEnd' };
+const mapUrl = (g) => `https://www.openstreetmap.org/?mlat=${g.lat}&mlon=${g.lng}#map=18/${g.lat}/${g.lng}`;
 const AUTH_TEXT = { pending: ['earlyPending', 'warn'], yes: ['earlyYes', 'good'], no: ['earlyNo', 'bad'] };
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -108,7 +109,7 @@ function croquisOf(w, { T, clock, hhmm }) {
     items.forEach((it, i) => {
         const [x, y] = px(it.xy); const k = it.p.kind; const out = it.p.inside === false;
         svg += `<g class="chk-map-pt ${out ? 'is-out' : 'is-in'}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9"/><text x="${x.toFixed(1)}" y="${(y + 3.6).toFixed(1)}" text-anchor="middle">${i + 1}</text></g>`;
-        const link = `https://www.openstreetmap.org/?mlat=${it.p.geo.lat}&mlon=${it.p.geo.lng}#map=18/${it.p.geo.lat}/${it.p.geo.lng}`;
+        const link = mapUrl(it.p.geo);
         list += `<li><b>${i + 1}</b> ${esc(T((it.p.meal && MEAL_WHERE[k]) || KIND_TEXT[k] || 'wherePointIn'))} · ${esc(hhmm(it.p.time))} · <span class="chk-chip ${out ? 'chk-bad' : 'chk-good'}">${out ? esc(T('outside')) : it.p.inside === true ? esc(T('inside')) : esc(T('noLoc'))}</span>${it.p.geo.d != null ? ` <span class="chk-muted">${esc(T('meters', { m: it.p.geo.d }))}</span>` : ''} <a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(T('whereMap'))}</a></li>`;
     });
     return `${svg}</svg><ol class="chk-where-list">${list}</ol>`;
@@ -223,7 +224,9 @@ function mount(root0, ad) {
         // lo que le falta al turno se sigue contando sin señal (para preguntar el motivo si se va antes)
         const now = Date.now(); const ran = st.open && !st.onBreak ? Math.max(0, Math.floor((now - (st.seenAt || now)) / 60000)) : 0;
         const shift = body.kind === 'in' && !st.open ? { shiftTarget: st.targetMin || 0, shiftLeftMin: (st.targetMin || 0) - (st.workedMin || 0) } : { shiftTarget: st.shiftTarget || 0, shiftLeftMin: (st.shiftLeftMin || 0) - ran };
-        S.st = { ...st, ...shift, seenAt: now, onMeal: body.kind === 'break_start' && !!body.meal, open: body.kind === 'in' || body.kind === 'break_end' ? true : body.kind === 'out' ? false : st.open, onBreak: body.kind === 'break_start' ? true : body.kind === 'break_end' || body.kind === 'out' ? false : st.onBreak, canUndoId: 0, last: { kind: body.kind, meal: !!body.meal, time, inside: null, geoState: body.geo ? 'ok' : 'declined' } };
+        // la «Entrada» sin señal abre la jornada de HOY: lo trabajado en la de anoche no se arrastra
+        const fresh = body.kind === 'in' && !st.open ? { shiftDate: localDate(), today: localDate(), ...(st.shiftDate && st.shiftDate !== localDate() ? { workedMin: 0, extraMin: 0, lateMin: 0, punches: [] } : {}) } : {};
+        S.st = { ...st, ...shift, ...fresh, seenAt: now, onMeal: body.kind === 'break_start' && !!body.meal, open: body.kind === 'in' || body.kind === 'break_end' ? true : body.kind === 'out' ? false : st.open, onBreak: body.kind === 'break_start' ? true : body.kind === 'break_end' || body.kind === 'out' ? false : st.onBreak, canUndoId: 0, last: { kind: body.kind, meal: !!body.meal, time, inside: null, geoState: body.geo ? 'ok' : 'declined' } };
         S.notice = { kind: 'ok', text: T('savedOffline') };
         saveSt();
     }
@@ -316,8 +319,7 @@ function mount(root0, ad) {
         if (d.noOut) c.push(['warn', T('noOut')]);
         if (d.lateMin > 0) c.push(['warn', `${T('late')} ${d.lateMin} ${T('min')}`]);
         if (d.extraMin > 0) c.push(['good', `${T('extra')} ${minText(d.extraMin)}`]);
-        if (d.outside) c.push(['bad', T('fuera')]);
-        else if (d.noLoc && !d.absent) c.push(['muted', T('noLoc')]);
+        if (!(d.punches && d.punches.length)) { if (d.outside) c.push(['bad', T('fuera')]); else if (d.noLoc && !d.absent) c.push(['muted', T('noLoc')]); }
         return c.map(([k, s]) => `<span class="chk-chip chk-${k}">${esc(s)}</span>`).join('');
     }
     // «Comida» y salidas antes de tiempo de un día (solo el Checador de Umbral manda x.mealMin y d.early)
@@ -329,10 +331,25 @@ function mount(root0, ad) {
         const meal = x.mealMin > 0 ? `<p class="chk-muted chk-small">${esc(T('mealLine', { t: minText(x.mealMin) }))}</p>` : '';
         return meal + (d.early || []).filter((e) => e.date === x.date).map((e) => `<p class="chk-small chk-early">${esc(T('earlyShort', { t: minText(e.min) }))}${e.note ? ` · “${esc(e.note)}”` : ''} ${earlyChip(e)}</p>`).join('');
     }
+    // cada registro de una jornada con su sitio; tocar el sitio abre el mapa de ESE registro (el recorrido completo sigue en «Ver todo el recorrido»)
+    function punchList(x) {
+        if (!Array.isArray(x.punches) || !x.punches.length) return '';
+        const cut = x.punches.findIndex((p) => p.nextDay); // de aquí en adelante ya era el día siguiente: se dice una sola vez
+        return `<ul class="chk-pl">${x.punches.map((p, i) => {
+            const what = T((p.meal && MEAL_WHERE[p.kind]) || KIND_TEXT[p.kind] || 'wherePointIn');
+            const where = p.place ? (p.inside === false ? T('plOut', { p: p.place }) : p.place) : p.geo ? T('plSeeMap') : T('noLoc');
+            const cls = p.inside === false ? 'chk-bad' : p.inside === true ? 'chk-good' : p.geo ? 'chk-info' : 'chk-muted';
+            const site = p.geo
+                ? `<a class="chk-chip chk-pl-site ${cls}" href="${esc(mapUrl(p.geo))}" target="_blank" rel="noopener noreferrer" data-act="chk-spot" aria-label="${esc(T('plMapAria', { what, time: hhmm(p.time), where }))}">${ICONS.pin}<span>${esc(where)}</span></a>`
+                : `<span class="chk-chip chk-pl-site ${cls}">${esc(where)}</span>`;
+            return `${i === cut ? `<li class="chk-pl-next">${esc(T('nextDay'))}</li>` : ''}<li><b>${esc(hhmm(p.time))}</b><span class="chk-pl-what">${esc(what)}</span>${site}</li>`;
+        }).join('')}</ul>`;
+    }
+    const outNextTag = (x) => (x.outNext ? ` <small class="chk-next">${esc(T('outNext'))}</small>` : '');
     function daysHtml() {
         const d = S.days; if (!d) return `<p class="chk-muted">${esc(T('loading'))}</p>`;
         const seg = `<div class="chk-seg" role="tablist"><button type="button" role="tab" aria-selected="${S.range === 'week'}" data-a="range:week">${esc(T('week'))}</button><button type="button" role="tab" aria-selected="${S.range === 'month'}" data-a="range:month">${esc(T('month'))}</button></div>`;
-        const rows = [...d.days].reverse().map((x) => `<li class="chk-day"><div class="chk-day-top"><b>${esc(dayText(x.date))}</b><span>${x.absent ? '—' : esc(`${x.inTime ? hhmm(x.inTime) : ''} → ${x.outTime ? hhmm(x.outTime) : '…'}`)}</span></div><div class="chk-day-bot"><span class="chk-total">${x.absent ? '' : esc(minText(x.workedMin))}</span><span class="chk-chips">${chips(x)}</span>${x.absent ? '' : `<button type="button" class="chk-link" data-a="where:${x.date}">${esc(T('whereBtn'))}</button>`}</div>${dayExtra(d, x)}</li>`).join('');
+        const rows = [...d.days].reverse().map((x) => `<li class="chk-day"><div class="chk-day-top"><b>${esc(dayText(x.date))}</b><span>${x.absent ? '—' : esc(`${x.inTime ? hhmm(x.inTime) : ''} → ${x.outTime ? hhmm(x.outTime) : '…'}`)}${x.absent ? '' : outNextTag(x)}</span></div><div class="chk-day-bot"><span class="chk-total">${x.absent ? '' : esc(minText(x.workedMin))}</span><span class="chk-chips">${chips(x)}</span>${x.absent ? '' : `<button type="button" class="chk-link" data-a="where:${x.date}">${esc(T('whereBtn'))}</button>`}</div>${punchList(x)}${dayExtra(d, x)}</li>`).join('');
         return `${seg}${noticeHtml()}${rows ? `<ul class="chk-days">${rows}</ul>` : `<p class="chk-muted">${esc(T('noDays'))}</p>`}`;
     }
     function statsHtml() {
@@ -407,7 +424,7 @@ function mount(root0, ad) {
     };
     function bind(el) { root = el; if (!bound.has(el)) { bound.add(el); el.addEventListener('click', onClick); el.addEventListener('submit', onSubmit); } draw(); }
     // lo que el complemento propio del lugar (ad.ext) puede usar de esta pantalla
-    const ctx = { dayExtra, earlyChip, S, T, esc, minText, clock, hhmm, dayText, call, draw, errText, toast, L, loc, ICONS, tzNow, localDate, addDays, loadDays, loadState, go, getPos, tag, root: () => root };
+    const ctx = { punchList, outNextTag, dayExtra, earlyChip, S, T, esc, minText, clock, hhmm, dayText, call, draw, errText, toast, L, loc, ICONS, tzNow, localDate, addDays, loadDays, loadState, go, getPos, tag, root: () => root };
     document.addEventListener('visibilitychange', () => { if (alive && document.visibilityState === 'visible' && root.isConnected) { loadState().then(() => { draw(); return openPing(); }); flush(); } });
     window.addEventListener('online', () => { if (alive && root.isConnected) flush(); });
     S.timer = setInterval(() => { if (!alive) { clearInterval(S.timer); clearInterval(S.flushTimer); return; } if (!root.isConnected) return; const u = root.querySelector('#chk-undo'); if (u) { const s = Math.ceil((S.undoUntil - Date.now()) / 1000); if (s <= 0) { S.undoUntil = 0; if (S.st) S.st.canUndoId = 0; draw(); } else u.textContent = T('undo', { s }); } }, 1000);

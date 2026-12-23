@@ -92,7 +92,7 @@ function make(opts = {}) {
         if (d.noOut) out.push(['warn', T('noOut')]);
         if (d.lateMin > 0) out.push(['warn', `${T('late')} ${d.lateMin} ${T('min')}`]);
         if (d.extraMin > 0) out.push(['good', `${T('extra')} ${c.minText(d.extraMin)}`]);
-        if (d.outside) out.push(['bad', T('fuera')]); else if (d.noLoc && !d.absent) out.push(['muted', T('noLoc')]);
+        if (!(d.punches && d.punches.length)) { if (d.outside) out.push(['bad', T('fuera')]); else if (d.noLoc && !d.absent) out.push(['muted', T('noLoc')]); }
         if (d.fixed) out.push(['info', T('fxChip')]);
         return out.map(([k, s]) => `<span class="chk-chip chk-${k}">${c.esc(s)}</span>`).join('');
     }
@@ -135,7 +135,7 @@ function make(opts = {}) {
         if (!d) return `<p class="chk-muted">${esc(T('loading'))}</p>`;
         const seg = `<div class="chk-seg" role="tablist"><button type="button" role="tab" aria-selected="${c.S.range === 'week'}" data-a="range:week">${esc(T('week'))}</button><button type="button" role="tab" aria-selected="${c.S.range === 'month'}" data-a="range:month">${esc(T('month'))}</button></div>`;
         const fixes = d.corrections || [];
-        const rows = [...d.days].reverse().map((x) => `<li class="chk-day"><div class="chk-day-top"><b>${esc(c.dayText(x.date))}</b><span>${x.absent ? '—' : esc(`${x.inTime ? c.hhmm(x.inTime) : ''} → ${x.outTime ? c.hhmm(x.outTime) : '…'}`)}</span></div><div class="chk-day-bot"><span class="chk-total">${x.absent ? '' : esc(c.minText(x.workedMin))}</span><span class="chk-chips">${chips(c, x)}</span>${x.absent ? '' : `<button type="button" class="chk-link" data-a="where:${x.date}">${esc(T('whereBtn'))}</button>`}</div>${x.breakMin - (x.mealMin || 0) > 0 ? `<p class="chk-muted chk-small cfx-brk">${esc(T('fxBreak', { t: c.minText(x.breakMin - (x.mealMin || 0)) }))}</p>` : ''}${c.dayExtra ? c.dayExtra(d, x) : ''}${fixLines(c, x, fixes)}</li>`).join('');
+        const rows = [...d.days].reverse().map((x) => `<li class="chk-day"><div class="chk-day-top"><b>${esc(c.dayText(x.date))}</b><span>${x.absent ? '—' : esc(`${x.inTime ? c.hhmm(x.inTime) : ''} → ${x.outTime ? c.hhmm(x.outTime) : '…'}`)}${!x.absent && c.outNextTag ? c.outNextTag(x) : ''}</span></div><div class="chk-day-bot"><span class="chk-total">${x.absent ? '' : esc(c.minText(x.workedMin))}</span><span class="chk-chips">${chips(c, x)}</span>${x.absent ? '' : `<button type="button" class="chk-link" data-a="where:${x.date}">${esc(T('whereBtn'))}</button>`}</div>${c.punchList ? c.punchList(x) : ''}${x.breakMin - (x.mealMin || 0) > 0 ? `<p class="chk-muted chk-small cfx-brk">${esc(T('fxBreak', { t: c.minText(x.breakMin - (x.mealMin || 0)) }))}</p>` : ''}${c.dayExtra ? c.dayExtra(d, x) : ''}${fixLines(c, x, fixes)}</li>`).join('');
         return `${notice(c)}${formHtml(c)}${seg}${rows ? `<ul class="chk-days">${rows}</ul>` : `<p class="chk-muted">${esc(T('noDays'))}</p>`}`;
     }
 

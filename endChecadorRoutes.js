@@ -237,7 +237,7 @@ module.exports = function registerChecadorRoutes(app, deps) {
         const tz = tzOf(q); const today = todayFor(tz); const r = rangeOf(q, today, 6);
         if (!r) return err('CHK_RANGE', 400, en);
         const s = chk.summarize(u.id, u.clientId, u.isTest, r.from, r.to, today);
-        return ok({ today, from: r.from, to: r.to, days: s.days, total: s.total, shift: s.shift, rules: rulesBrief(u), balance: chk.balanceOf(u.id, u.clientId, u.isTest, today) });
+        return ok({ today, from: r.from, to: r.to, days: chk.punchesByDay(u.id, u.clientId, u.isTest, s.days, r.from, r.to), total: s.total, shift: s.shift, rules: rulesBrief(u), balance: chk.balanceOf(u.id, u.clientId, u.isTest, today) });
     }
     function mineWhere(u, q, en) {
         const g = mineGate(u, null, en); if (g.error) return g.error;

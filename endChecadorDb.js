@@ -32,6 +32,8 @@ const KINDS = ['in', 'out', 'break_start', 'break_end', 'open'];
 const GEO_REASONS = ['denied', 'unavailable', 'declined'];
 const LIMITS = { name: 60, radiusMin: 20, radiusMax: 2000, noteMax: 200, requestMinMin: 15, requestMinMax: 960 };
 
+// Una checada dentro de la lista de «Mis checadas»: hora, sitio y ubicación (`nextDay` = ya era el día siguiente al del turno)
+const dayPunch = (v, date, place) => ({ id: v.id, kind: v.kind, meal: !!v.meal, time: v.time, nextDay: v.localDate > date, inside: v.inside, geoState: v.geoState, place: v.inside === null ? '' : (place || ''), geo: v.geo ? { lat: v.geo.lat, lng: v.geo.lng, acc: v.geo.acc } : null });
 const pad2 = (n) => String(n).padStart(2, '0');
 const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
@@ -369,11 +371,19 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
         if (cur) sessions.push(cur);
         return sessions;
     }
+    // Las checadas de cada día de TURNO (el día en que empezó: la salida de la madrugada va con la noche anterior)
+    const rowsByShiftDay = (rows) => { const m = new Map(); sessionsOf(rows).forEach((s) => { if (!m.has(s.date)) m.set(s.date, []); m.get(s.date).push(...s.points); }); return m; };
+    function rowsOfDay(rows, date) { // para el mapa de UN día: las de sus turnos y, si las hubiera, las sueltas de ese día (sin su «Entrada»)
+        const all = sessionsOf(rows); const used = new Set(all.flatMap((s) => s.points.map((r) => r.id)));
+        return all.filter((s) => s.date === date).flatMap((s) => s.points).concat(rows.filter((r) => r.local_date === date && !used.has(r.id))).sort((a, b) => a.at_utc.localeCompare(b.at_utc) || a.id - b.id);
+    }
     // El resumen de UNA persona entre dos fechas locales (incluidas). today = hoy local de quien mira (para saber qué es «en curso» y qué es «falta»).
     function summarize(userId, clientId, isTest, from, to, today, nowMs = Date.now()) {
         const rules = rulesOf(clientId, isTest); const shift = shiftOf(userId);
         const rows = punchRows(userId, from, addDays(to, 1));
-        const sessions = sessionsOf(rows).filter((s) => s.date >= from && s.date <= to);
+        const all = sessionsOf(rows); const sessions = all.filter((s) => s.date >= from && s.date <= to);
+        let lastOpen = null; all.forEach((s) => { if (!s.outRow) lastOpen = s; });
+        const forgotMs = (rules.forgotAfterH || 16) * 3600000;
         const byDate = new Map();
         sessions.forEach((s) => { if (!byDate.has(s.date)) byDate.set(s.date, []); byDate.get(s.date).push(s); });
         const days = []; const total = { workedMin: 0, extraMin: 0, lateCount: 0, lateMin: 0, absentCount: 0, daysWorked: 0, outsideCount: 0, noLocCount: 0, noOutCount: 0 };
@@ -388,7 +398,7 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
             let worked = 0; let ongoing = false; let noOut = false; let outside = false; let noLoc = false;
             list.forEach((s) => {
                 if (s.outRow) worked += Math.max(0, Math.round((s.outMs - s.inMs) / MIN_MS) - s.breakMin);
-                else if (s.date >= today) { ongoing = true; worked += Math.max(0, Math.round((nowMs - s.inMs) / MIN_MS) - s.breakMin); }
+                else if (s.date >= today || (s === lastOpen && nowMs - s.inMs <= forgotMs)) { ongoing = true; worked += Math.max(0, Math.round((nowMs - s.inMs) / MIN_MS) - s.breakMin); }
                 else noOut = true;
                 if (s.outside) outside = true; if (s.noLoc) noLoc = true;
             });
@@ -402,7 +412,7 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
             if (outside) total.outsideCount += 1; if (noLoc) total.noLocCount += 1; if (noOut) total.noOutCount += 1;
             days.push({
                 date: d, absent: false, in: first.inRow.at_utc, inTz: first.tz, inTime: hhmm(localOf(first.inMs, first.tz).min), out: last.outRow ? last.outRow.at_utc : '', outTime: last.outRow ? hhmm(localOf(last.outMs, last.tz).min) : '', ongoing, noOut,
-                workedMin: worked, extraMin: extra, lateMin, outside, noLoc, sessions: list.length, breakMin: list.reduce((a, s) => a + s.breakMin, 0), inRowId: first.inRow.id, outRowId: last.outRow ? last.outRow.id : 0, shiftDay: isShiftDay,
+                workedMin: worked, extraMin: extra, lateMin, outside, noLoc, sessions: list.length, breakMin: list.reduce((a, s) => a + s.breakMin, 0), inRowId: first.inRow.id, outRowId: last.outRow ? last.outRow.id : 0, shiftDay: isShiftDay, outNext: !!(last.outRow && last.outRow.local_date > d),
             });
         }
         return { from, to, shift, rules, days, total };
@@ -426,23 +436,37 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
         const place = placeFor(ctx.clientId, ctx.isTest, ctx.userId);
         const st = stateBefore(ctx.userId, new Date(nowMs + 1000).toISOString().replace(/\.\d{3}Z$/, 'Z'));
         const li = st.open ? lastIn(ctx.userId) : null;
-        const fromDate = li ? li.local_date : today;
-        const list = punchRows(ctx.userId, addDays(fromDate, -0), addDays(today, 1)).map((r) => punchView(r));
+        // la jornada que se ve: la abierta (mientras no sea un olvido) o la que se cerró hoy, aunque haya empezado ayer
+        let shiftDate = today;
+        if (li) { if (nowMs - Date.parse(li.at_utc) <= (rules.forgotAfterH || 16) * 3600000) shiftDate = li.local_date; }
+        else {
+            const lastRow = db.prepare("SELECT kind, local_date FROM chk_punches WHERE user_id = ? AND voided_at = '' AND kind <> 'open' ORDER BY at_utc DESC, id DESC LIMIT 1").get(Number(ctx.userId) || 0);
+            const inRow = lastRow && lastRow.kind === 'out' && lastRow.local_date === today ? lastIn(ctx.userId) : null;
+            if (inRow) shiftDate = inRow.local_date;
+        }
+        const fromDate = li ? li.local_date : shiftDate;
+        const near = punchRows(ctx.userId, addDays(fromDate, -1), addDays(today, 1));
+        const list = sessionsOf(near).filter((s) => s.date >= fromDate).flatMap((s) => s.points).map((r) => punchView(r));
         const todayList = list.filter((p) => p.kind !== 'open').slice(-12);
         const isShiftDay = !!(shift && (shift.days & (1 << dowOf(today))));
         const last = todayList.length ? todayList[todayList.length - 1] : null;
-        const sum = summarize(ctx.userId, ctx.clientId, ctx.isTest, today, today, today, nowMs);
+        const sum = summarize(ctx.userId, ctx.clientId, ctx.isTest, shiftDate, shiftDate, today, nowMs);
         const day = sum.days[0] || null;
         return {
-            today, tz: tzv, open: st.open, onBreak: st.onBreak, since: st.since, shift, isShiftDay, place: place ? { id: place.id, name: place.name, lat: place.lat, lng: place.lng, radiusM: place.radiusM } : null, gpsTolM: rules.gpsTolM,
+            today, shiftDate, tz: tzv, open: st.open, onBreak: st.onBreak, since: st.since, shift, isShiftDay, place: place ? { id: place.id, name: place.name, lat: place.lat, lng: place.lng, radiusM: place.radiusM } : null, gpsTolM: rules.gpsTolM,
             placeMissing: !!(shift && shift.placeId && !place), last, punches: todayList, workedMin: day ? day.workedMin : 0, lateMin: day ? day.lateMin : 0, canUndoId: last && !last.fixedBy && nowMs - Date.parse(last.receivedAt) <= UNDO_MS ? last.id : 0,
         };
     }
 
     // ------------------------------------------------------------------ dónde estuve (con la ubicación abierta)
     // Los puntos de UN día de UNA persona (ya validado quién pide). Devuelve los puntos con su ubicación descifrada.
+    // «Mis checadas»: cada registro de cada jornada, con su sitio (la salida de la madrugada va con la noche anterior)
+    function punchesByDay(userId, clientId, isTest, days, from, to) {
+        const names = new Map(placesOf(clientId, isTest).map((p) => [p.id, p.name])); const byDay = rowsByShiftDay(punchRows(userId, addDays(from, -1), addDays(to, 1)));
+        return days.map((d) => (d.absent ? d : { ...d, punches: (byDay.get(d.date) || []).filter((r) => r.kind !== 'open').map((r) => dayPunch(punchView(r, { withGeo: true }), d.date, names.get(r.place_id))) }));
+    }
     function whereFor(userId, clientId, isTest, date) {
-        const rows = punchRows(userId, date, date);
+        const rows = rowsOfDay(punchRows(userId, addDays(date, -1), addDays(date, 1)), date);
         const p = rows.length ? (rows.find((r) => r.place_id) || {}).place_id : null;
         const place = p ? placeById(clientId, isTest, p) : null;
         const rules = rulesOf(clientId, isTest);
@@ -597,7 +621,7 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
     return {
         SWITCH_KEY, aggregate, LIMITS, UNDO_MS, MAX_RANGE_DAYS, RULE_DEFAULTS, crypto: fc, isEnabled, setEnabled, cryptoReady, cryptoState, boot, status,
         rulesOf, readRules, saveRules, placesOf, placeById, readPlace, createPlace, updatePlace, peopleAtPlace, shiftOf, shiftsOf, readShift, saveShift, removeShift, scheduledMin,
-        consentOf, setConsent, punch, undo, stateOf, summarize, balanceOf, whereFor, listRequestsOf, createRequest, cancelRequest, decideRequest, listRequestsRh, fixPunch, voidPunch, punchOwner, punchRows, punchView, forgetUser, dataCount, sessionsOf,
+        consentOf, setConsent, punch, undo, stateOf, summarize, punchesByDay, balanceOf, whereFor, listRequestsOf, createRequest, cancelRequest, decideRequest, listRequestsRh, fixPunch, voidPunch, punchOwner, punchRows, punchView, forgetUser, dataCount, sessionsOf,
     };
 };
-Object.assign(module.exports, { isDate, addDays, daysBetween, hhmm, parseHhmm, localOf, dowOf, haversine, clampInt, oneLine, KINDS, MAX_RANGE_DAYS });
+Object.assign(module.exports, { dayPunch, isDate, addDays, daysBetween, hhmm, parseHhmm, localOf, dowOf, haversine, clampInt, oneLine, KINDS, MAX_RANGE_DAYS });

@@ -26,7 +26,7 @@ const base = require('./endChecadorDb'); // solo las funciones sueltas de fecha 
 const personal = require('./endChecadorPersonalDb'); // solo las piezas PURAS del análisis (turnos, horas, extra)
 
 const { addDays, daysBetween, isDate, hhmm, localOf, dowOf, haversine, clampInt, oneLine } = base;
-const { analyze, weekStart, earlyOf, earlyList, markCovered, addColumns, EARLY_COLS, NOTE_MAX } = personal;
+const { rowsByShiftDay, rowsSince, rowsOfDay, dayPunch, analyze, weekStart, earlyOf, earlyList, markCovered, addColumns, EARLY_COLS, NOTE_MAX } = personal;
 const EARLY_PENDING_DAYS = 31; // cuánto tiempo sigue en «Por autorizar»
 const SWITCH_KEY = 'chk_team_enabled';
 const SERVICE = 'checador';
@@ -466,11 +466,15 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         out.total.lateCount = late; out.total.absentCount = absent;
         return out;
     }
-    function daysOf(m, from, to, today, nowMs = Date.now()) {
+    function daysOf(m, from, to, today, nowMs = Date.now(), opts = {}) {
         const g = groupRow(m.group_id); const sched = scheduleOf(m.group_id);
         const out = analyze({ rows: rangeRows(m.id, from, to), jornada: sched.minutes, from, to, today, nowMs });
         out.jornada = sched; out.rules = { otOn: sched.defined, tolMin: g ? g.tol_min : LIMITS.defaultTol };
         out.early = earlyList(rangeRows(m.id, from, to), from, to, punchView, out.rules.tolMin); // salidas antes de tiempo, con su observación y su autorización
+        if (opts.punches) { // «Mis checadas» de quien checa: cada registro con su sitio
+            const names = new Map(placesOf(m.group_id).map((p) => [p.id, p.name])); const byDay = rowsByShiftDay(punchRows(m.id, addDays(from, -1), addDays(to, 1)));
+            out.days.forEach((d) => { d.punches = (byDay.get(d.date) || []).map((r) => dayPunch(punchView(r, { withGeo: true }), d.date, names.get(r.place_id))); });
+        }
         return decorate(out, sched, g ? g.tol_min : LIMITS.defaultTol, String(m.joined_at || '').slice(0, 10), today);
     }
     function stateOf(m, q = {}, nowMs = Date.now()) {
@@ -480,24 +484,25 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         const st = stateBefore(m.id, atIso);
         const forgot = isForgot(st, nowMs);
         const li = st.open ? lastIn(m.id, atIso) : null;
-        const fromDate = li ? li.local_date : today;
-        const rows = punchRows(m.id, fromDate, addDays(today, 1));
+        const shiftDate = shiftDateOf(m.id, st, li, forgot, today, atIso);
+        const fromDate = li ? li.local_date : shiftDate;
+        const rows = rowsSince(punchRows(m.id, addDays(fromDate, -1), addDays(today, 1)), fromDate);
         const list = markCovered(rows.map((r) => punchView(r)), rows, tolOf(m.group_id));
         const todayList = list.slice(-12);
         const last = todayList.length ? todayList[todayList.length - 1] : null;
-        const day = daysOf(m, today, today, today, nowMs);
+        const day = daysOf(m, shiftDate, shiftDate, today, nowMs);
         const rec = day.series[0] || { workedMin: 0, targetMin: 0, extraMin: 0 };
         const j = day.jornada; const dayRec = day.days[0] || null;
-        const sh = li && !forgot && li.local_date !== today ? shiftLeft(m, li.local_date, nowMs) : { target: rec.targetMin, left: rec.targetMin - rec.workedMin }; // el turno que cruzó la medianoche cuenta en su día
+        const sh = { target: rec.targetMin, left: rec.targetMin - rec.workedMin }; // `rec` ya es la jornada que se ve (si cruzó la medianoche, la del día en que empezó)
         return {
-            today, tz: tzv, open: st.open && !forgot, onBreak: st.onBreak && !forgot, since: st.since, forgot, shift: null, isShiftDay: j.minutes[dowOf(today)] > 0, place: null, gpsTolM: GPS_TOL_M, placeMissing: false,
-            last, punches: todayList, workedMin: rec.workedMin, targetMin: rec.targetMin, extraMin: rec.extraMin, jornadaDefined: j.defined, lateMin: dayRec ? dayRec.lateMin : 0, startMin: j.starts[dowOf(today)], tolMin: day.rules.tolMin,
+            today, shiftDate, tz: tzv, open: st.open && !forgot, onBreak: st.onBreak && !forgot, since: st.since, forgot, shift: null, isShiftDay: j.minutes[dowOf(today)] > 0, place: null, gpsTolM: GPS_TOL_M, placeMissing: false,
+            last, punches: todayList, workedMin: rec.workedMin, targetMin: rec.targetMin, extraMin: rec.extraMin, jornadaDefined: j.defined, lateMin: dayRec ? dayRec.lateMin : 0, startMin: j.starts[dowOf(shiftDate)], tolMin: day.rules.tolMin,
             onMeal: !!(st.onBreak && !forgot && last && last.meal), shiftTarget: sh.target, shiftLeftMin: sh.left, earlyTolMin: day.rules.tolMin,
             canUndoId: last && nowMs - Date.parse(last.receivedAt) <= UNDO_MS ? last.id : 0, consent: true, placesN: countOf('SELECT COUNT(*) AS n FROM chkt_places WHERE group_id = ?', m.group_id),
         };
     }
     function whereFor(m, date) {
-        const rows = punchRows(m.id, date, date);
+        const rows = rowsOfDay(punchRows(m.id, addDays(date, -1), addDays(date, 1)), date);
         const pl = placesOf(m.group_id).filter((p) => p.readable);
         const withPlace = rows.find((r) => r.place_id); const place = withPlace ? pl.find((p) => p.id === withPlace.place_id) : null;
         const shown = place || pl[0] || null;
@@ -514,15 +519,23 @@ module.exports = function createEndChecadorTeamDb(db, deps = {}) {
         const punches = punchRows(m.id, from, to).map((r) => { const v = punchView(r); const e = d.early.find((x) => x.punchId === v.id); return { id: v.id, kind: v.kind, localDate: v.localDate, time: v.time, inside: v.inside, geoState: v.geoState, flags: v.flags, meal: v.meal, earlyMin: v.earlyMin, note: v.note, auth: v.auth, covered: !!(e && e.covered) }; });
         return { member: memberView(m), group: { id: m.group_id, name: (groupRow(m.group_id) || {}).name || '' }, from, to, total: d.total, days: d.days, weeks: d.weeks, series: d.series, jornada: d.jornada, rules: d.rules, early: d.early, punches };
     }
+    // ¿De qué día es la jornada que se ve en «Hoy»? La abierta, del día en que empezó; la que se cerró hoy, también; si no, hoy.
+    function shiftDateOf(mid, st, li, forgot, today, atIso) {
+        if (st.open) return li && !forgot ? li.local_date : today;
+        const last = lastPunchRow(mid, atIso);
+        const inRow = last && last.kind === 'out' && last.local_date === today ? lastIn(mid, last.at_utc) : null;
+        return inRow ? inRow.local_date : today;
+    }
     function todayBoard(pid, gid, tzQ, nowMs = Date.now()) {
         const g = ownedRow(pid, gid); if (!g) return { error: 'CHKT_NOT_FOUND', status: 404 };
         const tz = clampInt(tzQ, -840, 840); const tzv = tz === null ? -360 : tz; const today = localOf(nowMs, tzv).date;
         const atIso = isoOf(nowMs + 1000);
         const rows = db.prepare("SELECT * FROM chkt_members WHERE group_id = ? AND state = 'active' ORDER BY label COLLATE NOCASE, id").all(g.id).map((m) => {
             const st = stateBefore(m.id, atIso); const forgot = isForgot(st, nowMs);
-            const day = daysOf(m, today, today, today, nowMs); const rec = day.series[0] || { workedMin: 0, extraMin: 0 }; const d = day.days[0] || null;
-            const lastP = punchRows(m.id, today, addDays(today, 1)).slice(-1)[0] || null;
             const lastInRow = st.open ? lastIn(m.id, atIso) : null;
+            const shiftDate = shiftDateOf(m.id, st, lastInRow, forgot, today, atIso); // quien trabaja de noche sigue saliendo «En turno» o «Ya salió», no «Sin checar»
+            const day = daysOf(m, shiftDate, shiftDate, today, nowMs); const rec = day.series[0] || { workedMin: 0, extraMin: 0 }; const d = day.days[0] || null;
+            const lastP = punchRows(m.id, shiftDate, addDays(today, 1)).slice(-1)[0] || null;
             const status = forgot ? 'forgot' : st.onBreak ? 'break' : st.open ? 'in' : (d ? 'out' : 'none');
             // para el panel «Hoy» (2026-12-22, paso 3): «desde cuándo» con la hora de la propia persona (la zona de su celular al checar): el turno abierto (puede ser de ayer) y el descanso en curso. Son campos NUEVOS; los demás no cambian.
             const localAt = (r) => (r ? { date: r.local_date, time: hhmm(localOf(Date.parse(r.at_utc), r.tz_min).min) } : { date: '', time: '' });

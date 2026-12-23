@@ -17,6 +17,7 @@
 // ---------------------------------------------------------------------------
 const { fromEnv } = require('./fieldCrypto');
 const base = require('./endChecadorDb'); // solo las funciones sueltas de fecha y distancia (nada del negocio)
+const { dayPunch } = base;
 
 const { addDays, daysBetween, isDate, hhmm, localOf, dowOf, haversine, clampInt, oneLine, KINDS } = base;
 const SWITCH_KEY = 'chk_personal_enabled';
@@ -69,9 +70,10 @@ function sessionsOf(rows) {
         const ms = Date.parse(r.at_utc);
         if (r.kind === 'in') {
             if (cur) { cur.breakOpenMs = brkStart || 0; sessions.push(cur); }
-            cur = { date: r.local_date, tz: r.tz_min, inRow: r, inMs: ms, outRow: null, outMs: 0, breakMin: 0, mealMin: 0, breakOpenMs: 0, outside: r.inside === 0, noLoc: r.geo_state !== 'ok' }; brk = 0; brkStart = null; meal = 0; mealOpen = false; return;
+            cur = { date: r.local_date, tz: r.tz_min, inRow: r, inMs: ms, outRow: null, outMs: 0, breakMin: 0, mealMin: 0, breakOpenMs: 0, outside: r.inside === 0, noLoc: r.geo_state !== 'ok', rows: [r] }; brk = 0; brkStart = null; meal = 0; mealOpen = false; return;
         }
         if (!cur) return;
+        cur.rows.push(r);
         if (r.kind === 'break_start') { brkStart = ms; mealOpen = !!r.meal; }
         else if (r.kind === 'break_end') { if (brkStart !== null) { const d = Math.max(0, Math.round((ms - brkStart) / MIN_MS)); brk += d; brkStart = null; cur.breakMin = brk; if (mealOpen) { meal += d; cur.mealMin = meal; } } }
         else if (r.kind === 'out') { cur.outRow = r; cur.outMs = ms; cur.breakMin = brk; if (r.inside === 0) cur.outside = true; if (r.geo_state !== 'ok') cur.noLoc = true; sessions.push(cur); cur = null; brk = 0; brkStart = null; }
@@ -79,6 +81,13 @@ function sessionsOf(rows) {
     });
     if (cur) { cur.breakOpenMs = brkStart || 0; sessions.push(cur); }
     return sessions;
+}
+// JORNADAS QUE PASAN DE LA MEDIANOCHE (2026-12-23): una jornada es del día en que EMPEZÓ, así que la salida de la madrugada va con la noche anterior (en la lista, en la pantalla de hoy y en el mapa).
+const rowsByShiftDay = (rows) => { const m = new Map(); sessionsOf(rows).forEach((s) => { if (!m.has(s.date)) m.set(s.date, []); m.get(s.date).push(...s.rows); }); return m; };
+const rowsSince = (rows, date) => sessionsOf(rows).filter((s) => s.date >= date).flatMap((s) => s.rows); // las checadas de los turnos que empezaron ese día o después
+function rowsOfDay(rows, date) { // para el mapa de UN día: las de sus turnos y, si las hubiera, las sueltas de ese día (sin su «Entrada»)
+    const all = sessionsOf(rows); const used = new Set(all.flatMap((s) => s.rows.map((r) => r.id)));
+    return all.filter((s) => s.date === date).flatMap((s) => s.rows).concat(rows.filter((r) => r.local_date === date && !used.has(r.id))).sort((a, b) => a.at_utc.localeCompare(b.at_utc) || a.id - b.id);
 }
 // Cuánto trabajó en un turno: cerrado = salida − entrada − descansos; abierto = hasta ahora (menos el descanso en curso) mientras no pase de `forgotMs`; olvidado = no suma.
 function workedOf(s, isLastOpen, nowMs, forgotMs) {
@@ -115,7 +124,7 @@ function analyze({ rows, jornada, from, to, today, nowMs, forgotAfterH = FORGOT_
         rec.set(d, {
             date: d, dow: dowOf(d), targetMin: target, workedMin: worked, extraMin: extra, sessions: list.length, ongoing, noOut, outside, noLoc, breakMin: brk, mealMin: meal,
             in: first ? first.inRow.at_utc : '', inTz: first ? first.tz : 0, inTime: first ? hhmm(localOf(first.inMs, first.tz).min) : '', out: last && last.outRow ? last.outRow.at_utc : '', outTime: last && last.outRow ? hhmm(localOf(last.outMs, last.tz).min) : '',
-            inRowId: first ? first.inRow.id : 0, outRowId: last && last.outRow ? last.outRow.id : 0, absent: false, lateMin: 0, shiftDay: target > 0,
+            inRowId: first ? first.inRow.id : 0, outRowId: last && last.outRow ? last.outRow.id : 0, outNext: !!(last && last.outRow && last.outRow.local_date > d), absent: false, lateMin: 0, shiftDay: target > 0,
             fixed: list.some((s) => hasFlag(s.inRow, 'fixed') || hasFlag(s.outRow, 'fixed')), // alguna de sus checadas la puso la persona con «Corregir una checada»
         });
     }
@@ -608,13 +617,24 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
 
     // ------------------------------------------------------------------ lo que ve la pantalla
     const rangeRows =(pid, from, to) => punchRows(pid, weekStart(from), addDays(addDays(weekStart(to), 6), 1));
-    function daysOf(pid, from, to, today, nowMs = Date.now()) {
+    function daysOf(pid, from, to, today, nowMs = Date.now(), opts = {}) {
         const out = analyze({ rows: rangeRows(pid, from, to), jornada: jornadaOf(pid).minutes, from, to, today, nowMs });
         out.jornada = jornadaOf(pid);
         out.rules = { otOn: out.jornada.defined };
         out.corrections = correctionsOf(pid, from, to); // las correcciones de ese periodo (la marca «Corregida por ti» de cada día)
         out.early = earlyList(rangeRows(pid, from, to), from, to, punchView, EARLY_TOL_MIN); // salidas antes de tiempo, con su observación
+        if (opts.punches) { // «Mis checadas»: cada registro con su sitio
+            const names = new Map(placesOf(pid).map((p) => [p.id, p.name])); const byDay = rowsByShiftDay(punchRows(pid, addDays(from, -1), addDays(to, 1)));
+            out.days.forEach((d) => { d.punches = (byDay.get(d.date) || []).filter((r) => r.kind !== 'open').map((r) => dayPunch(punchView(r, { withGeo: true }), d.date, names.get(r.place_id))); });
+        }
         return out;
+    }
+    // ¿De qué día es la jornada que se ve en «Hoy»? La abierta, del día en que empezó; la que se cerró hoy, también; si no, hoy.
+    function shiftDateOf(pid, st, li, forgot, today, atIso) {
+        if (st.open) return li && !forgot ? li.local_date : today;
+        const last = db.prepare("SELECT kind, at_utc, local_date FROM chkp_punches WHERE person_id = ? AND voided_at = '' AND kind <> 'open' AND at_utc <= ? ORDER BY at_utc DESC, id DESC LIMIT 1").get(Number(pid) || 0, atIso);
+        const inRow = last && last.kind === 'out' && last.local_date === today ? lastIn(pid, last.at_utc) : null;
+        return inRow ? inRow.local_date : today;
     }
     // «Hoy»: lo que necesita la pantalla de checar (la misma forma que la del negocio, para usar la misma pantalla)
     function stateOf(pid, q = {}, nowMs = Date.now()) {
@@ -624,19 +644,20 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         const st = stateBefore(pid, atIso);
         const forgot = isForgot(st, nowMs);
         const li = st.open ? lastIn(pid, atIso) : null;
-        const fromDate = li ? li.local_date : today;
-        const rows = punchRows(pid, fromDate, addDays(today, 1));
+        const shiftDate = shiftDateOf(pid, st, li, forgot, today, atIso);
+        const fromDate = li ? li.local_date : shiftDate;
+        const rows = rowsSince(punchRows(pid, addDays(fromDate, -1), addDays(today, 1)), fromDate);
         const list = markCovered(rows.map((r) => punchView(r)), rows, EARLY_TOL_MIN);
         const todayList = list.filter((p) => p.kind !== 'open').slice(-12);
         const last = todayList.length ? todayList[todayList.length - 1] : null;
-        const day = daysOf(pid, today, today, today, nowMs);
+        const day = daysOf(pid, shiftDate, shiftDate, today, nowMs);
         const rec = day.series[0] || { workedMin: 0, targetMin: 0, extraMin: 0 };
         const j = day.jornada;
         const pf = prefsOf(pid);
-        const sh = li && !forgot && li.local_date !== today ? shiftLeft(pid, li.local_date, nowMs) : { target: rec.targetMin, left: rec.targetMin - rec.workedMin }; // el turno que cruzó la medianoche cuenta en su día
+        const sh = { target: rec.targetMin, left: rec.targetMin - rec.workedMin }; // `rec` ya es la jornada que se ve (si cruzó la medianoche, la del día en que empezó)
         return {
             ask: { on: remindersOn() && pf.forgetOn, afterH: pf.forgetAfterH, openMin: li && st.open && !forgot ? Math.max(0, Math.floor((nowMs - Date.parse(li.at_utc)) / 60000)) : 0, inId: li && st.open && !forgot ? li.id : 0 }, // «¿Sigues trabajando?» dentro de Checar: solo si SGN dejó el interruptor general abierto Y la persona lo prendió en Mi jornada
-            today, tz: tzv, open: st.open && !forgot, onBreak: st.onBreak && !forgot, since: st.since, forgot, shift: null, isShiftDay: j.minutes[dowOf(today)] > 0, place: null, gpsTolM: GPS_TOL_M, placeMissing: false,
+            today, shiftDate, tz: tzv, open: st.open && !forgot, onBreak: st.onBreak && !forgot, since: st.since, forgot, shift: null, isShiftDay: j.minutes[dowOf(today)] > 0, place: null, gpsTolM: GPS_TOL_M, placeMissing: false,
             last, punches: todayList, workedMin: rec.workedMin, targetMin: rec.targetMin, extraMin: rec.extraMin, jornadaDefined: j.defined, lateMin: 0,
             onMeal: !!(st.onBreak && !forgot && last && last.meal), shiftTarget: sh.target, shiftLeftMin: sh.left, earlyTolMin: EARLY_TOL_MIN,
             canUndoId: last && nowMs - Date.parse(last.receivedAt) <= UNDO_MS ? last.id : 0, consent: !!consentOf(pid), placesN: db.prepare('SELECT COUNT(*) AS n FROM chkp_places WHERE person_id = ?').get(pid).n,
@@ -644,7 +665,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
     }
     // «Dónde estuve»: los puntos de UN día con su ubicación descifrada, y los lugares de la persona
     function whereFor(pid, date) {
-        const rows = punchRows(pid, date, date);
+        const rows = rowsOfDay(punchRows(pid, addDays(date, -1), addDays(date, 1)), date);
         const pl = placesOf(pid).filter((p) => p.readable);
         const withPlace = rows.find((r) => r.place_id); const place = withPlace ? pl.find((p) => p.id === withPlace.place_id) : null;
         const shown = place || pl[0] || null;
@@ -719,4 +740,4 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         dataCounts, exportAll, eraseAll, forgetPerson, punchRows, punchView,
     };
 };
-Object.assign(module.exports, { sessionsOf, analyze, weekStart, workedOf, earlyOf, earlyList, markCovered, addColumns, EARLY_COLS, NOTE_MAX, parseHm, localToMs, PREF_OPTIONS, PREF_DEFAULTS, NOTICE_KINDS, FIX_REASONS, LIMITS, SWITCH_KEY, FORGOT_AFTER_H, GPS_TOL_M, MAX_RANGE_DAYS, isDate, daysBetween });
+Object.assign(module.exports, { rowsByShiftDay, rowsSince, rowsOfDay, dayPunch, sessionsOf, analyze, weekStart, workedOf, earlyOf, earlyList, markCovered, addColumns, EARLY_COLS, NOTE_MAX, parseHm, localToMs, PREF_OPTIONS, PREF_DEFAULTS, NOTICE_KINDS, FIX_REASONS, LIMITS, SWITCH_KEY, FORGOT_AFTER_H, GPS_TOL_M, MAX_RANGE_DAYS, isDate, daysBetween });

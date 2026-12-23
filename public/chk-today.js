@@ -31,7 +31,7 @@ const TEXTS = {
         tdDoneLine: 'Hoy trabajaste {t}.', tdDoneExtra: 'Hoy: {t} de tiempo extra.', tdAnother: 'Empezar otro turno',
         tdSetup: 'Termina de configurar · 1 paso', tdSetupBtn: 'Pon tu jornada',
         tdTeamDay: 'Hoy en el grupo: entrada {h} · jornada de {t}', tdTeamIdle: 'Hoy es {d}.', tdTeamIdleWorked: 'Hoy llevas {t}.', tdWeekNoJorTeam: 'El grupo todavía no pone horario', tdLate: '{t} tarde',
-        tdTlAria: 'Tu día', tdTlIn: 'Entrada', tdTlBreak: 'Descanso', tdTlBack: 'Regreso', tdTlOut: 'Salida', tdTlNow: 'Ahora · {h}', tdTlNowSub: 'llevas {t}', tdTlExit: 'Salida (calculada)', tdTlBreakOn: 'Descanso · llevas {t}', tdTlFrom: 'Desde {h}',
+        tdTlAria: 'Tu día', tdTlIn: 'Entrada', tdYesterday: 'ayer', tdSinceY: 'desde ayer, {t}', tdStDonePrev: 'Turno terminado', tdRingShift: 'en este turno', tdRingOfShift: 'de {t} del turno', tdDoneLineShift: 'En este turno trabajaste {t}.', tdShiftWorked: 'En este turno', tdTlBreak: 'Descanso', tdTlBack: 'Regreso', tdTlOut: 'Salida', tdTlNow: 'Ahora · {h}', tdTlNowSub: 'llevas {t}', tdTlExit: 'Salida (calculada)', tdTlBreakOn: 'Descanso · llevas {t}', tdTlFrom: 'Desde {h}',
         tdWeek: 'Esta semana', tdWeekOf: 'de {t}', tdWeekNoJor: 'Pon tu jornada para ver tu meta', tdExtra: 'Tiempo extra', tdExtraSub: 'esta semana', tdExtraNone: 'Sin tiempo extra', tdWeekAria: 'Llevas {w} de {t} esta semana', tdWeekGo: 'Ver el análisis de mi semana',
         tdFoldOn: 'Ubicación permitida', tdFoldOff: 'Ubicación no permitida', tdFoldHow: 'Cómo cuidamos tu ubicación',
         tdDoneIn: 'Entrada registrada', tdDoneOut: 'Salida registrada', tdDoneBreak: 'Descanso registrado', tdDoneBack: 'Regreso registrado',
@@ -55,7 +55,7 @@ const TEXTS = {
         tdDoneLine: 'Today you worked {t}.', tdDoneExtra: 'Today: {t} of overtime.', tdAnother: 'Start another shift',
         tdSetup: 'Finish setting up · 1 step', tdSetupBtn: 'Set your schedule',
         tdTeamDay: 'Today in the group: starts {h} · {t} day', tdTeamIdle: 'Today is {d}.', tdTeamIdleWorked: 'Today you have {t}.', tdWeekNoJorTeam: 'The group has not set a schedule yet', tdLate: '{t} late',
-        tdTlAria: 'Your day', tdTlIn: 'Clock in', tdTlBreak: 'Break', tdTlBack: 'Back', tdTlOut: 'Clock out', tdTlNow: 'Now · {h}', tdTlNowSub: '{t} so far', tdTlExit: 'Clock out (estimated)', tdTlBreakOn: 'Break · {t} so far', tdTlFrom: 'Since {h}',
+        tdTlAria: 'Your day', tdTlIn: 'Clock in', tdYesterday: 'yesterday', tdSinceY: 'since yesterday, {t}', tdStDonePrev: 'Shift finished', tdRingShift: 'in this shift', tdRingOfShift: 'of {t} this shift', tdDoneLineShift: 'You worked {t} in this shift.', tdShiftWorked: 'In this shift', tdTlBreak: 'Break', tdTlBack: 'Back', tdTlOut: 'Clock out', tdTlNow: 'Now · {h}', tdTlNowSub: '{t} so far', tdTlExit: 'Clock out (estimated)', tdTlBreakOn: 'Break · {t} so far', tdTlFrom: 'Since {h}',
         tdWeek: 'This week', tdWeekOf: 'of {t}', tdWeekNoJor: 'Set your schedule to see your goal', tdExtra: 'Overtime', tdExtraSub: 'this week', tdExtraNone: 'No overtime', tdWeekAria: 'You have {w} of {t} this week', tdWeekGo: 'See my week analysis',
         tdFoldOn: 'Location allowed', tdFoldOff: 'Location not allowed', tdFoldHow: 'How we protect your location',
         tdDoneIn: 'Clock-in saved', tdDoneOut: 'Clock-out saved', tdDoneBreak: 'Break saved', tdDoneBack: 'Back from break saved',
@@ -69,7 +69,7 @@ const MIN = 60000;
 // Las checadas de «Hoy» que el servidor ya manda (st.punches). Con el turno cerrado solo cuentan las de hoy (un turno viejo que se olvidó abierto no se mezcla).
 const todayPunches = (st) => {
     const all = (Array.isArray(st.punches) ? st.punches : []).filter((p) => p && p.kind !== 'open');
-    return st.open ? all : all.filter((p) => !p.localDate || p.localDate === st.today);
+    return st.open ? all : all.filter((p) => !p.localDate || p.localDate >= (st.shiftDate || st.today)); // la jornada que empezó ayer conserva su entrada
 };
 const lastIn = (punches) => { for (let i = punches.length - 1; i >= 0; i -= 1) if (punches[i].kind === 'in') return i; return -1; };
 // Minutos trabajados del turno que sigue abierto, sumando solo los tramos fuera de descanso (para el turno que empezó otro día: el servidor cuenta por día de entrada)
@@ -89,7 +89,7 @@ function timelineOf(punches, m) {
     const items = [];
     for (let i = 0; i < punches.length; i += 1) {
         const p = punches[i];
-        if (p.kind === 'in') items.push({ k: 'in', min: p.localMin, inside: p.inside, geoState: p.geoState });
+        if (p.kind === 'in') items.push({ k: 'in', min: p.localMin, inside: p.inside, geoState: p.geoState, ...(p.localDate && m.today && p.localDate < m.today ? { prev: true } : {}) });
         else if (p.kind === 'break_start') {
             const n = punches[i + 1];
             const meal = p.meal ? { meal: true } : {};
@@ -115,7 +115,8 @@ function model(st, o) {
     let workedMin;
     if (open && !startedToday) workedMin = sessionWorkedMin(punches, now);
     else workedMin = open && !onBreak ? base + Math.max(0, Math.floor((now - stAt) / MIN)) : base;
-    const ring = defined && target > 0 && startedToday;
+    const prevDay = !!(st.shiftDate && st.today && st.shiftDate < st.today); // la jornada que se ve empezó ayer (pasó de la medianoche)
+    const ring = defined && target > 0 && (startedToday || prevDay);
     const pct = ring ? Math.min(1, workedMin / target) : 0;
     const over = ring && workedMin >= target && workedMin > 0;
     const overMin = ring ? Math.max(0, workedMin - target) : 0;
@@ -123,7 +124,7 @@ function model(st, o) {
     const exitAt = phase === 'working' && ring && leftMin > 0 ? now + leftMin * MIN : 0;
     const bs = onBreak ? [...punches].reverse().find((p) => p.kind === 'break_start') : null;
     const breakMin = onBreak ? Math.max(0, Math.floor((now - Date.parse(bs ? bs.at : st.since || '')) / MIN) || 0) : 0;
-    const m = { now, phase, meal: onBreak && !!st.onMeal, workedMin, targetMin: target, defined, ring, pct, over, overMin, leftMin, exitAt, breakMin, startedToday, sinceMin: inP ? inP.localMin : null, breakFromMin: bs ? bs.localMin : null, doneMin: done ? last.localMin : null, extraMin: Math.max(0, Number(st.extraMin) || 0), lateMin: startedToday ? Math.max(0, Number(st.lateMin) || 0) : 0 };
+    const m = { prevDay, today: st.today, now, phase, meal: onBreak && !!st.onMeal, workedMin, targetMin: target, defined, ring, pct, over, overMin, leftMin, exitAt, breakMin, startedToday, sinceMin: inP ? inP.localMin : null, breakFromMin: bs ? bs.localMin : null, doneMin: done ? last.localMin : null, extraMin: Math.max(0, Number(st.extraMin) || 0), lateMin: startedToday || prevDay ? Math.max(0, Number(st.lateMin) || 0) : 0 };
     m.timeline = timelineOf(punches, m);
     return m;
 }
@@ -191,12 +192,12 @@ function make(opts = {}) {
     // ---- piezas ----
     function pillHtml(c, m) {
         const esc = c.esc; let cls = 'o'; let icon = IC.off; let label = c.T('tdStOff'); let more = '';
-        if (m.phase === 'working') { cls = 'w'; icon = IC.work; label = c.T('tdStWork'); more = m.sinceMin != null ? sinceText(c, m.sinceMin) : ''; } else if (m.phase === 'break') { cls = 'b'; icon = m.meal ? IC.meal : IC.brk; label = c.T(m.meal ? 'tdStMeal' : 'tdStBreak'); more = m.breakFromMin != null ? sinceText(c, m.breakFromMin) : ''; } else if (m.phase === 'done') { cls = 'w'; icon = IC.ok; label = c.T('tdStDone'); more = m.doneMin != null ? c.clock(m.doneMin) : ''; }
+        if (m.phase === 'working') { cls = 'w'; icon = IC.work; label = c.T('tdStWork'); more = m.sinceMin != null ? (m.prevDay ? c.T('tdSinceY', { t: c.clock(m.sinceMin) }) : sinceText(c, m.sinceMin)) : ''; } else if (m.phase === 'break') { cls = 'b'; icon = m.meal ? IC.meal : IC.brk; label = c.T(m.meal ? 'tdStMeal' : 'tdStBreak'); more = m.breakFromMin != null ? sinceText(c, m.breakFromMin) : ''; } else if (m.phase === 'done') { cls = 'w'; icon = IC.ok; label = c.T(m.prevDay ? 'tdStDonePrev' : 'tdStDone'); more = m.doneMin != null ? c.clock(m.doneMin) : ''; }
         return `<p class="ctd-st ctd-st-${cls}">${icon}<span>${esc(label)}${more ? ` <em>${esc(more)}</em>` : ''}</span></p>`;
     }
     function ringHtml(c, m) {
         const esc = c.esc; const tone = m.phase === 'break' ? 'bl' : (m.phase === 'done' || m.pct >= 1) ? 'g' : '';
-        const sub = m.phase === 'break' ? c.T(m.meal ? 'tdRingMeal' : 'tdRingBreak', { t: c.minText(m.targetMin) }) : m.over ? c.T('tdRingDone') : c.T('tdRingOf', { t: c.minText(m.targetMin) });
+        const sub = m.phase === 'break' ? c.T(m.meal ? 'tdRingMeal' : 'tdRingBreak', { t: c.minText(m.targetMin) }) : m.over ? c.T('tdRingDone') : c.T(m.prevDay ? 'tdRingOfShift' : 'tdRingOf', { t: c.minText(m.targetMin) });
         const aria = m.phase === 'break' ? c.T(m.meal ? 'tdRingAriaMeal' : 'tdRingAriaBreak', { w: c.minText(m.workedMin), t: c.minText(m.targetMin) }) : c.T('tdRingAria', { w: c.minText(m.workedMin), t: c.minText(m.targetMin) });
         const dash = m.pct > 0 ? `<circle class="ctd-pg${tone ? ` ctd-pg-${tone}` : ''}" cx="60" cy="60" r="50" stroke-dasharray="${RING_C.toFixed(2)}" stroke-dashoffset="${ringOffset(m.pct)}"/>` : '';
         return `<div class="ctd-ringw"><svg class="ctd-ring" viewBox="0 0 120 120" role="img" aria-label="${esc(aria)}"><circle class="ctd-tr" cx="60" cy="60" r="50"/>${dash}</svg><div class="ctd-rc"><b>${esc(c.minText(m.workedMin))}</b><span>${esc(sub)}</span></div></div>`;
@@ -210,7 +211,7 @@ function make(opts = {}) {
             const h = clock12(c, m.exitAt); const one = new Date(m.exitAt).getHours() % 12 === 1;
             return `<p class="ctd-left">${esc(c.T('tdLeft', { t: c.minText(m.leftMin) }))} · ${esc(c.T(one ? 'tdExit1' : 'tdExit', { h }))}</p>`;
         }
-        if (m.phase === 'done') return m.extraMin > 0 || m.ring ? `<p class="ctd-left">${esc(m.extraMin > 0 ? c.T('tdDoneExtra', { t: c.minText(m.extraMin) }) : c.T('tdDoneLine', { t: c.minText(m.workedMin) }))}</p>` : '';
+        if (m.phase === 'done') return m.extraMin > 0 || m.ring ? `<p class="ctd-left">${esc(m.extraMin > 0 ? c.T('tdDoneExtra', { t: c.minText(m.extraMin) }) : c.T(m.prevDay ? 'tdDoneLineShift' : 'tdDoneLine', { t: c.minText(m.workedMin) }))}</p>` : '';
         // fuera de turno
         if (TEAM) {
             const line = m.workedMin > 0 ? c.T('tdTeamIdleWorked', { t: c.minText(m.workedMin) }) : c.T('tdTeamIdle', { d: new Date().toLocaleDateString(c.loc(), { weekday: 'long' }) });
@@ -224,7 +225,7 @@ function make(opts = {}) {
         return `<p class="ctd-left">${esc(c.T('tdIdleNoJor', { t: c.minText(m.workedMin) }))}</p>`;
     }
     function heroHtml(c, m, st) {
-        const big = m.ring ? ringHtml(c, m) : (m.phase !== 'idle' || m.workedMin > 0) ? `<div class="ctd-bigw"><b>${c.esc(c.minText(m.workedMin))}</b><span>${c.esc(c.T('tdRingToday'))}</span></div>` : '';
+        const big = m.ring ? ringHtml(c, m) : (m.phase !== 'idle' || m.workedMin > 0) ? `<div class="ctd-bigw"><b>${c.esc(c.minText(m.workedMin))}</b><span>${c.esc(c.T(m.prevDay ? 'tdRingShift' : 'tdRingToday'))}</span></div>` : '';
         return `<section class="ctd-hero" data-ctd-blk="hero">${pillHtml(c, m)}${big}${leftHtml(c, m, st)}</section>`;
     }
     function actsHtml(c, m) {
@@ -252,7 +253,7 @@ function make(opts = {}) {
         const firstIn = m.timeline.find((x) => x.k === 'in');
         const late = (it) => (TEAM && it === firstIn && m.lateMin > 0 ? ` <span class="ctd-chip ctd-chip-wn">${esc(c.T('tdLate', { t: c.minText(m.lateMin) }))}</span>` : '');
         const li = m.timeline.map((it) => {
-            if (it.k === 'in') return `<li><span class="ctd-dt"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T('tdTlIn'))} ${chipOf(c, it)}${late(it)}</div></li>`;
+            if (it.k === 'in') return `<li><span class="ctd-dt"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T('tdTlIn'))}${it.prev ? ` <span class="ctd-tm">· ${esc(c.T('tdYesterday'))}</span>` : ''} ${chipOf(c, it)}${late(it)}</div></li>`;
             if (it.k === 'out') return `<li><span class="ctd-dt"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T('tdTlOut'))} ${chipOf(c, it)}${whyHtml(c, it)}</div></li>`;
             if (it.k === 'back') return `<li><span class="ctd-dt ctd-dt-br"></span><div><b>${esc(c.clock(it.min))}</b> ${esc(c.T(it.meal ? 'tdTlMealBack' : 'tdTlBack'))}</div></li>`;
             if (it.k === 'break') {
@@ -309,7 +310,7 @@ function make(opts = {}) {
         if (p.kind === 'out') {
             const greet = `<p class="ctd-greet">${esc(c.T('tdGreetOut'))}</p>`;
             const extra = m.defined ? c.minText(m.extraMin) : '—';
-            return `<section class="ctd-done" role="status"><span class="ctd-bigck">${IC.ok}</span><b>${esc(c.T(key))}</b><span class="ctd-time">${esc(c.hhmm(p.time))}</span>${chip}${whyHtml(c, p)}</section>${noGeoNote}${greet}<div class="ctd-tiles"><div class="ctd-tile"><span>${esc(c.T('tdTodayWorked'))}</span><b>${esc(c.minText(m.workedMin))}</b></div><div class="ctd-tile"><span>${esc(c.T('tdExtra'))}</span><b>${esc(extra)}</b></div></div><div class="ctd-after">${undoBtn(c)}${seeDay}</div>`;
+            return `<section class="ctd-done" role="status"><span class="ctd-bigck">${IC.ok}</span><b>${esc(c.T(key))}</b><span class="ctd-time">${esc(c.hhmm(p.time))}</span>${chip}${whyHtml(c, p)}</section>${noGeoNote}${greet}<div class="ctd-tiles"><div class="ctd-tile"><span>${esc(c.T(m.prevDay ? 'tdShiftWorked' : 'tdTodayWorked'))}</span><b>${esc(c.minText(m.workedMin))}</b></div><div class="ctd-tile"><span>${esc(c.T('tdExtra'))}</span><b>${esc(extra)}</b></div></div><div class="ctd-after">${undoBtn(c)}${seeDay}</div>`;
         }
         return `<div class="ctd-ok" role="status">${c.ICONS.ok}<span><b>${esc(c.T(key))}</b> · ${esc(c.hhmm(p.time))} ${chip}</span>${undoBtn(c)}</div>${noGeoNote}`;
     }

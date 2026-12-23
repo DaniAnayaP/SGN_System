@@ -54,10 +54,22 @@
 .chk-seg button[aria-selected="true"] { background: var(--k-card); color: var(--k-text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 .chk-days, .chk-reqs, .chk-bars, .chk-where-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .chk-day, .chk-req { border: 1px solid var(--k-line); border-radius: 0.8rem; background: var(--k-card); padding: 0.6rem 0.75rem; display: flex; flex-direction: column; gap: 0.3rem; }
-.chk-day-top { display: flex; justify-content: space-between; gap: 0.5rem; }
+.chk-day-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.15rem 0.5rem; }
+.chk-day-top b { white-space: nowrap; }
 .chk-day-bot { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; }
 .chk-total { font-weight: 800; }
 .chk-chips { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; flex: 1 1 auto; }
+/* cada registro de la jornada con su sitio */
+.chk-next { color: var(--k-muted); font-weight: 700; white-space: nowrap; }
+.chk-pl { list-style: none; margin: 0.15rem 0 0; padding: 0.35rem 0 0; border-top: 1px solid var(--k-line); display: flex; flex-direction: column; gap: 0.2rem; }
+.chk-pl li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; row-gap: 0.1rem; min-height: 2.25rem; font-size: 0.86rem; }
+.chk-pl b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chk-pl-what { flex: 1 0 auto; }
+.chk-pl li.chk-pl-next { min-height: 0; justify-content: center; gap: 0.5rem; font-size: 0.74rem; font-weight: 700; color: var(--k-muted); }
+.chk-pl li.chk-pl-next::before, .chk-pl li.chk-pl-next::after { content: ''; flex: 1 1 0; border-top: 1px dashed var(--k-line); }
+.chk-chip.chk-pl-site { gap: 0.25rem; max-width: 100%; min-height: 1.9rem; margin-left: auto; text-decoration: none; }
+.chk-pl-site span { overflow: hidden; text-overflow: ellipsis; }
+.chk-pl-site svg { width: 0.95rem; height: 0.95rem; flex: none; }
 
 /* análisis */
 .chk-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
