@@ -281,8 +281,8 @@ function mount(root0, ad) {
         const now = Date.now(); const ran = st.open && !st.onBreak ? Math.max(0, Math.floor((now - (st.seenAt || now)) / 60000)) : 0;
         const shift = body.kind === 'in' && !st.open ? { shiftTarget: st.targetMin || 0, shiftLeftMin: (st.targetMin || 0) - (st.workedMin || 0) } : { shiftTarget: st.shiftTarget || 0, shiftLeftMin: (st.shiftLeftMin || 0) - ran };
         // la «Entrada» sin señal abre la jornada de HOY: lo trabajado en la de anoche no se arrastra
-        const fresh = body.kind === 'in' && !st.open ? { shiftDate: localDate(), today: localDate(), ...(st.shiftDate && st.shiftDate !== localDate() ? { workedMin: 0, extraMin: 0, lateMin: 0, punches: [] } : {}) } : {};
-        S.st = { ...st, ...shift, ...fresh, seenAt: now, onMeal: body.kind === 'break_start' && !!body.meal, open: body.kind === 'in' || body.kind === 'break_end' ? true : body.kind === 'out' ? false : st.open, onBreak: body.kind === 'break_start' ? true : body.kind === 'break_end' || body.kind === 'out' ? false : st.onBreak, canUndoId: 0, last: { kind: body.kind, meal: !!body.meal, time, inside: null, geoState: body.geo ? 'ok' : 'declined' } };
+        const fresh = body.kind === 'in' && !st.open ? { shiftDate: localDate(), today: localDate(), ...(st.shiftDate && st.shiftDate !== localDate() ? { workedMin: 0, extraMin: 0, lateMin: 0, punches: [], mealMarked: false } : {}) } : {};
+        S.st = { ...st, ...shift, ...fresh, ...(body.kind === 'break_start' && body.meal ? { mealMarked: true } : {}), seenAt: now, onMeal: body.kind === 'break_start' && !!body.meal, open: body.kind === 'in' || body.kind === 'break_end' ? true : body.kind === 'out' ? false : st.open, onBreak: body.kind === 'break_start' ? true : body.kind === 'break_end' || body.kind === 'out' ? false : st.onBreak, canUndoId: 0, last: { kind: body.kind, meal: !!body.meal, time, inside: null, geoState: body.geo ? 'ok' : 'declined' } };
         S.notice = { kind: 'ok', text: T('savedOffline') };
         saveSt();
     }

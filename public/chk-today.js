@@ -26,7 +26,7 @@ const TEXTS = {
         tdMeal: 'Comida', tdMealBack: 'Regresé de comer', tdStMeal: 'En comida', tdRingMeal: 'de {t} · la comida no cuenta', tdRingAriaMeal: 'Llevas {w} de {t}, en comida', tdMealFor: 'Llevas {t} de comida.',
         tdTlMeal: 'Comida', tdTlMealOn: 'Comida · llevas {t}', tdTlMealBack: 'Regreso de comer', tdDoneMeal: 'Salida a comer registrada', tdDoneMealBack: 'Regreso de comer registrado',
         tdEarlyH: 'Sales antes de tiempo', tdEarlyP: 'Te faltan {t} para completar tu día. Escribe por qué te vas antes.', tdEarlyPTeam: 'Te faltan {t} para completar tu día. Escribe por qué; quien administra «{g}» lo va a revisar para autorizarlo.',
-        tdEarlyL: 'Observación', tdEarlyPh: 'Escribe solo lo necesario', tdEarlyQ1: 'Permiso', tdEarlyQ2: 'Cita', tdEarlyQ3: 'Asunto personal', tdEarlyGo: 'Registrar salida', tdEarlyStay: 'Seguir trabajando', tdEarlyMeal: 'Solo voy a comer', tdEarlyNeed: 'Escribe la observación para registrar tu salida.',
+        tdEarlyL: 'Observación', tdEarlyPh: 'Escribe solo lo necesario', tdEarlyQ1: 'Permiso', tdEarlyQ2: 'Cita', tdEarlyQ3: 'Asunto personal', tdEarlyGo: 'Registrar salida', tdEarlyStay: 'Seguir trabajando', tdEarlyMeal: 'Solo voy a comer', tdNoMealH: 'No has registrado comida', tdNoMealP: '¿Seguro quieres checar tu salida?', tdNoMealGo: 'Sí, checar salida', tdNoMealAlso: 'Además, no has registrado comida hoy.', tdEarlyNeed: 'Escribe la observación para registrar tu salida.',
         tdEarlyTl: 'Faltaron {t}',
         tdDoneLine: 'Hoy trabajaste {t}.', tdDoneExtra: 'Hoy: {t} de tiempo extra.', tdAnother: 'Empezar otro turno',
         tdSetup: 'Termina de configurar · 1 paso', tdSetupBtn: 'Pon tu jornada',
@@ -54,7 +54,7 @@ const TEXTS = {
         tdMeal: 'Meal', tdMealBack: 'I am back from my meal', tdStMeal: 'At your meal', tdRingMeal: 'of {t} · meal time does not count', tdRingAriaMeal: 'You have {w} of {t}, at your meal', tdMealFor: 'You have been eating for {t}.',
         tdTlMeal: 'Meal', tdTlMealOn: 'Meal · {t} so far', tdTlMealBack: 'Back from the meal', tdDoneMeal: 'Meal started', tdDoneMealBack: 'Back from the meal saved',
         tdEarlyH: 'You are leaving early', tdEarlyP: 'You are {t} short of your day. Write why you are leaving early.', tdEarlyPTeam: 'You are {t} short of your day. Write why; whoever runs “{g}” will review it to approve it.',
-        tdEarlyL: 'Note', tdEarlyPh: 'Write only what is needed', tdEarlyQ1: 'Permission', tdEarlyQ2: 'Appointment', tdEarlyQ3: 'Personal matter', tdEarlyGo: 'Clock out', tdEarlyStay: 'Keep working', tdEarlyMeal: 'I am only going to eat', tdEarlyNeed: 'Write the note to clock out.',
+        tdEarlyL: 'Note', tdEarlyPh: 'Write only what is needed', tdEarlyQ1: 'Permission', tdEarlyQ2: 'Appointment', tdEarlyQ3: 'Personal matter', tdEarlyGo: 'Clock out', tdEarlyStay: 'Keep working', tdEarlyMeal: 'I am only going to eat', tdNoMealH: 'You have not logged a meal', tdNoMealP: 'Do you really want to clock out?', tdNoMealGo: 'Yes, clock out', tdNoMealAlso: 'Also, you have not logged a meal today.', tdEarlyNeed: 'Write the note to clock out.',
         tdEarlyTl: '{t} short',
         tdDoneLine: 'Today you worked {t}.', tdDoneExtra: 'Today: {t} of overtime.', tdAnother: 'Start another shift',
         tdSetup: 'Finish setting up · 1 step', tdSetupBtn: 'Set your schedule',
@@ -79,6 +79,8 @@ const todayPunches = (st) => {
     const all = (Array.isArray(st.punches) ? st.punches : []).filter((p) => p && p.kind !== 'open');
     return st.open ? all : all.filter((p) => !p.localDate || p.localDate >= (st.shiftDate || st.today)); // la jornada que empezó ayer conserva su entrada
 };
+// ¿Ya marcó comida hoy? (`mealMarked`: la marcada sin señal, que todavía no viene en la lista)
+const hadMeal = (st) => !!st.mealMarked || !!st.onMeal || todayPunches(st).some((p) => p.kind === 'break_start' && !!p.meal);
 const lastIn = (punches) => { for (let i = punches.length - 1; i >= 0; i -= 1) if (punches[i].kind === 'in') return i; return -1; };
 // Minutos trabajados del turno que sigue abierto, sumando solo los tramos fuera de descanso (para el turno que empezó otro día: el servidor cuenta por día de entrada)
 function sessionWorkedMin(punches, now) {
@@ -464,13 +466,13 @@ function make(opts = {}) {
     }
 
     // Salida antes de tiempo: pide la observación. {} = sale normal · { note } = sale con su motivo · { meal: true } = solo va a comer · null = sigue trabajando
-    function askEarly(c, left, onBreak) {
+    function askEarly(c, left, onBreak, noMeal) {
         return new Promise((resolve) => {
             const T = c.T; const esc = c.esc;
             const sheet = document.createElement('div'); sheet.className = 'chk-sheet-wrap';
             const quick = ['tdEarlyQ1', 'tdEarlyQ2', 'tdEarlyQ3'].map((k) => `<button type="button" class="ctd-quick" data-q="1">${esc(T(k))}</button>`).join('');
             sheet.innerHTML = `<div class="chk-sheet ctd-early" role="dialog" aria-modal="true" aria-labelledby="ctd-early-h"><h3 id="ctd-early-h">${esc(T('tdEarlyH'))}</h3><p>${esc(TEAM ? T('tdEarlyPTeam', { t: c.minText(left), g: gname() }) : T('tdEarlyP', { t: c.minText(left) }))}</p>
-                <div class="ctd-quicks">${quick}</div><label class="ctd-why-l"><span>${esc(T('tdEarlyL'))}</span><textarea name="note" rows="2" maxlength="200" placeholder="${esc(T('tdEarlyPh'))}"></textarea></label><p class="ctd-why-err" role="alert" hidden>${esc(T('tdEarlyNeed'))}</p>
+                ${noMeal ? `<p class="ctd-nomeal">${IC.warn}<span>${esc(T('tdNoMealAlso'))}</span></p>` : ''}<div class="ctd-quicks">${quick}</div><label class="ctd-why-l"><span>${esc(T('tdEarlyL'))}</span><textarea name="note" rows="2" maxlength="200" placeholder="${esc(T('tdEarlyPh'))}"></textarea></label><p class="ctd-why-err" role="alert" hidden>${esc(T('tdEarlyNeed'))}</p>
                 <button type="button" class="chk-btn chk-primary" data-e="go">${esc(T('tdEarlyGo'))}</button><button type="button" class="chk-btn" data-e="stay">${esc(T('tdEarlyStay'))}</button>${onBreak ? '' : `<button type="button" class="chk-link" data-e="meal">${esc(T('tdEarlyMeal'))}</button>`}</div>`;
             c.root().appendChild(sheet);
             const ta = sheet.querySelector('textarea');
@@ -486,9 +488,25 @@ function make(opts = {}) {
             });
         });
     }
+    // Salida sin comida marcada (Daniel, 2026-12-23: «no has tenido comidas, ¿seguro quieres checar salida?»). {} = sale · { meal: true } = mejor va a comer · null = sigue trabajando
+    function askMeal(c, onBreak) {
+        return new Promise((resolve) => {
+            const T = c.T; const esc = c.esc;
+            const sheet = document.createElement('div'); sheet.className = 'chk-sheet-wrap';
+            sheet.innerHTML = `<div class="chk-sheet ctd-early" role="alertdialog" aria-modal="true" aria-labelledby="ctd-meal-h" aria-describedby="ctd-meal-p"><span class="ctd-warnico">${IC.warn}</span><h3 id="ctd-meal-h">${esc(T('tdNoMealH'))}</h3><p id="ctd-meal-p">${esc(T('tdNoMealP'))}</p>
+                <button type="button" class="chk-btn chk-primary" data-e="go">${esc(T('tdNoMealGo'))}</button>${onBreak ? '' : `<button type="button" class="chk-btn" data-e="meal">${esc(T('tdEarlyMeal'))}</button>`}<button type="button" class="chk-link" data-e="stay">${esc(T('tdEarlyStay'))}</button></div>`;
+            c.root().appendChild(sheet);
+            sheet.addEventListener('click', (e) => {
+                const b = e.target.closest('[data-e]'); if (!b && e.target !== sheet) return;
+                sheet.remove();
+                resolve(!b ? null : b.dataset.e === 'go' ? {} : b.dataset.e === 'meal' ? { meal: true } : null);
+            });
+        });
+    }
     async function beforeOut(c) {
-        const left = shortNow(c.S.st, Date.now());
-        return left ? askEarly(c, left, !!c.S.st.onBreak) : {};
+        const st = c.S.st; const left = shortNow(st, Date.now()); const noMeal = !hadMeal(st);
+        if (left) return askEarly(c, left, !!st.onBreak, noMeal);
+        return noMeal ? askMeal(c, !!st.onBreak) : {};
     }
 
     // Una pantalla mínima por si algo raro pasara al dibujar: nunca se queda en blanco
@@ -547,7 +565,7 @@ function make(opts = {}) {
     return { html, click, owns, tick, stop: stopTick, beforeOut };
 }
 
-const api = { make, TEXTS, model, shortNow, timelineOf, dayBars, dayOf, mealNote, sessionWorkedMin, ringOffset, todayPunches, RING_C };
+const api = { make, TEXTS, model, hadMeal, shortNow, timelineOf, dayBars, dayOf, mealNote, sessionWorkedMin, ringOffset, todayPunches, RING_C };
 if (typeof module === 'object' && module && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.ChkToday = api;
 })(typeof window !== 'undefined' ? window : globalThis);
