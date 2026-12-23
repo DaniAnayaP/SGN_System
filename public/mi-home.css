@@ -261,6 +261,29 @@
 .hm-kc > .hm-kbig { margin-block: 0; flex: 1 1 auto; } /* el anillo de la prueba llena el espacio y queda al centro (el «Abrir» de abajo ya no se lleva un tercio del hueco) */
 .hm-kg { flex: 1 1 auto; display: grid; align-content: center; gap: .5rem; min-width: 0; } /* el grupo de gráfico y cifras, centrado en el espacio que queda */
 .hm-kg > .hm-kdn { margin-block: 0; }
+/* Calendario: «Tu semana de un vistazo» (Daniel, 2026-12-22): siete columnas de «Día por día» y cuatro cifras con ícono Y palabra; lo por atender lleva rayas, ícono de aviso y palabra (nunca solo color). Sin datos: las mismas, grises y de rayitas */
+.hm-wk { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; align-items: end; }
+.hm-wc { display: grid; justify-items: center; gap: .15rem; min-width: 0; font-variant-numeric: tabular-nums; }
+.hm-wc > b { font-size: .75rem; line-height: 1; }
+.hm-wcb { display: flex; align-items: flex-end; width: 100%; max-width: 1.8rem; height: 3.4rem; border-radius: 9px 9px 5px 5px; background: var(--mi-soft); overflow: hidden; }
+.hm-wcb i { display: block; width: 100%; border-radius: 7px 7px 0 0; background: var(--svc); }
+.hm-wc small { font-size: .64rem; line-height: 1.15; font-weight: 700; color: var(--mi-muted); text-align: center; }
+.hm-wc small em { display: block; font-style: normal; font-weight: 600; }
+.hm-wc-t small { color: var(--mi-text); text-decoration: underline; text-underline-offset: 2px; }
+.hm-wc-t .hm-wcb { box-shadow: 0 0 0 2px var(--svc); }
+.hm-wk-s .hm-wcb { background: transparent; border: 1.5px dashed color-mix(in srgb, var(--mi-muted) 50%, transparent); }
+.hm-wk-s .hm-wcb i { display: none; }
+.hm-wk-s .hm-wc > b { color: var(--mi-muted); }
+.hm-k4 { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+.hm-k4t { display: grid; gap: .1rem; min-width: 0; padding: .4rem .6rem; border-radius: 12px; background: var(--mi-soft); }
+.hm-k4t small { display: flex; align-items: center; gap: .3rem; font-size: .7rem; font-weight: 700; color: var(--mi-muted); }
+.hm-k4t small svg { flex: 0 0 auto; width: .95rem; height: .95rem; }
+.hm-k4t b { font-size: 1.25rem; letter-spacing: -.02em; line-height: 1.15; }
+.hm-k4t.hm-lg-z b { color: var(--mi-muted); }
+.hm-k4-bad { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--mi-bad) 18%, var(--mi-card)) 0 6px, color-mix(in srgb, var(--mi-bad) 8%, var(--mi-card)) 6px 12px); }
+.hm-k4-bad small { color: var(--mi-text); }
+.hm-k4-bad small svg { color: var(--mi-bad); }
+@media (max-width: 22rem) { .hm-wcb { height: 3rem; } .hm-k4t { padding: .35rem .5rem; } .hm-k4t small { font-size: .66rem; } }
 .hm-kc-d { cursor: default; }
 .hm-kinfo { width: 100%; min-height: 2.75rem; padding: 0; background: transparent; border: 0; border-top: 1px solid var(--mi-line); font: inherit; font-size: .82rem; font-weight: 700; text-align: start; cursor: pointer; }
 @media (max-width: 22rem) { .hm-dn-l { width: 6rem; height: 6rem; } .hm-kbig { gap: .7rem; } }
