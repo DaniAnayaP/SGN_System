@@ -827,6 +827,18 @@ const SEEDS = [
             en: ['You see hours worked against scheduled hours, per person and for the group.', 'The schedule met keeps pace with the day: at mid-day it does not show “less” for what is not due yet.', 'You compare with the same stretch of the previous period, with no good or bad.', 'The list is in alphabetical order: there is no podium and no “the worst”.', 'A second CSV with the schedule met; the hours one stays the same.', 'It is a record of hours, not payroll.'],
         },
     },
+    {
+        key: 'umbral-avatar-detallado-2026-12-22', authorizedAt: '2026-12-23T00:30:00Z', liveAt: '2026-12-23T00:30:00Z', scopes: ['app2'],
+        title: { es: 'Umbral: «Crear mi avatar» ahora es mucho más detallado y va por apartados', en: 'Umbral: “Create my avatar” is now far more detailed and works by sections' },
+        what: {
+            es: 'El constructor de avatar de Umbral pasó de 7 a 27 rasgos y ahora va por apartados: Cara, Pelo, Ojos, Cejas, Nariz, Boca, Barba, Lentes, Ropa, Cabeza y Fondo. Eliges forma de cara, 8 tonos de piel, 12 peinados con canas, ojos de varias formas y colores, cejas, nariz y boca con su tamaño, bigote, perilla, lentes de sol, gorra, gorro, aretes y un color propio para pelo, ropa y fondo. Puedes deshacer y rehacer tus cambios. El avatar que ya tenías se abre igual para seguir mejorándolo.',
+            en: 'The Umbral avatar builder went from 7 to 27 traits and now works by sections: Face, Hair, Eyes, Brows, Nose, Mouth, Beard, Glasses, Clothes, Head and Background. You choose face shape, 8 skin tones, 12 hairstyles with gray hair, eyes in several shapes and colors, eyebrows, nose and mouth with their size, mustache, goatee, sunglasses, cap, beanie, earrings and your own color for hair, clothes and background. You can undo and redo your changes. The avatar you already had opens the same, so you can keep improving it.',
+        },
+        benefits: {
+            es: ['Once apartados con miniaturas que muestran cómo te quedaría cada opción.', 'Barras para ajustar la separación y el tamaño de los ojos, el grosor de las cejas, la nariz, la boca y las canas.', 'Colores propios para el pelo, la ropa y el fondo.', 'Deshacer y Rehacer hasta 20 pasos, y «Al azar» para ver ideas.', 'Tu avatar de antes se abre exactamente igual y lo puedes seguir mejorando.', 'Si luego subes una foto normal, tu avatar queda en «Mis fotos guardadas» y puedes volver a él.'],
+            en: ['Eleven sections with thumbnails that show how each option would look on you.', 'Bars to adjust eye spacing and size, eyebrow thickness, nose, mouth and gray hair.', 'Your own colors for hair, clothes and background.', 'Undo and Redo up to 20 steps, and “Random” to see ideas.', 'Your earlier avatar opens exactly the same and you can keep improving it.', 'If you later upload a normal photo, your avatar stays in “My saved photos” and you can go back to it.'],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
