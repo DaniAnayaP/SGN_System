@@ -1175,6 +1175,30 @@ const SEEDS = [
             en: ["Put together the days you care about.", "See the hours of those days added up.", "Know which days you were at each place."],
         },
     },
+    {
+        key: 'umbral-checador-mi-jornada-periodos-2026-12-23', authorizedAt: '2026-12-23T21:48:00Z', liveAt: '2026-12-23T21:48:00Z', scopes: ['app2'],
+        title: { es: "Checador: Mi jornada por semana, catorcena, quincena o mes", en: "Time clock: My workday by week, 14 days, half month or month" },
+        what: {
+            es: "En Umbral, en Mi perfil, «Mi jornada» ahora se arma como trabajas: por semana, catorcena, quincena o mes. Marcas los días, pones tu hora de entrada, tu hora de comida y tu salida, y puedes dejar un horario distinto en un día. En Checar ves a qué hora puedes comer.",
+            en: "In Umbral, under My profile, “My workday” is now set the way you work: by week, 14 days, half month or month. You mark the days, set your start time, meal time and end time, and can give one day different hours. Check in shows when you can have your meal.",
+        },
+        benefits: {
+            es: ["Eliges los días que de verdad te tocan.", "Pones tu comida a una hora fija o dentro de un rango.", "Un día puede tener su propio horario.", "Sirve para cada tipo de registro que tengas."],
+            en: ["Choose the days you actually work.", "Set your meal at a fixed time or within a range.", "One day can have its own hours.", "Works for each record type you have."],
+        },
+    },
+    {
+        key: 'umbral-checador-lista-una-linea-2026-12-23', authorizedAt: '2026-12-23T21:48:00Z', liveAt: '2026-12-23T21:48:00Z', scopes: ['app2'],
+        title: { es: "Checador: cada checada en una sola línea", en: "Time clock: each punch on a single line" },
+        what: {
+            es: "En Checar, del Checador de Umbral, la hora, el tipo y el lugar de cada marca ya van en un solo renglón. Si no caben, deslizas la lista hacia el lado y una barrita te dice por dónde vas.",
+            en: "In Check in of the Umbral time clock, the time, type and place of each punch now stay on one line. If they do not fit, slide the list sideways and a small bar shows where you are.",
+        },
+        benefits: {
+            es: ["La lista se lee de un vistazo.", "Nada se parte en dos renglones."],
+            en: ["Read the list at a glance.", "Nothing breaks into two lines."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
