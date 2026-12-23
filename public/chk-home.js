@@ -10,7 +10,7 @@
 const TXT = {
     es: {
         ch_week: 'Semana', ch_month: 'Mes', ch_prev: 'Anterior', ch_next: 'Siguiente', ch_loading: 'Juntando tus checadas…', ch_retry: 'Volver a intentar', ch_fail: 'No pudimos traer esta parte.',
-        ch_all: 'Suma de tus registros', ch_t_personal: 'Personal', ch_t_team: 'Equipo', ch_t_biz: 'Empleos', ch_t_jobs: 'Trabajos', ch_filter_all: 'Todas',
+        ch_all: 'Suma de tus registros', ch_t_personal: 'Personal', ch_t_team: 'Equipo', ch_t_biz: 'Empleos', ch_t_jobs: 'Trabajos', ch_filter_all: 'Todas', ch_filter_aria: 'Elige qué registro ver',
         ch_kpi_days: 'Días con checada', ch_kpi_avg: 'Promedio por día', ch_kpi_extra: 'Tiempo extra', ch_kpi_late: 'Llegadas tarde',
         ch_table: 'Ver como tabla', ch_table_off: 'Ocultar la tabla', ch_col_type: 'Registro', ch_col_worked: 'Trabajado', ch_col_target: 'Jornada', ch_col_total: 'Total', ch_chart: 'Horas por día y por registro', ch_chart_w: 'Horas por semana y por registro',
         ch_of: 'de {t} de tu jornada', ch_of_group: 'de {t} del horario del grupo', ch_of_biz: 'de {t} de tu turno', ch_nojor: 'Sin jornada', ch_setjor: 'Ponla en tu perfil', ch_extra: 'Extra {t}', ch_late: 'Tarde: {n}', ch_absent: 'Faltas: {n}',
@@ -32,7 +32,7 @@ const TXT = {
         m_chk_h_table: 'Enseña las mismas cifras en una tabla.', m_chk_h_table_e: 'Para leer las horas exactas.',
         m_chk_h_hours: 'Abre las horas de la quincena de cada persona de tu grupo: sus días, retardos y el archivo para descargar.', m_chk_h_hours_e: 'Vas a pagar la quincena y revisas cuántas horas hizo cada quien.',
         m_chk_h_go: 'Te lleva a checar en ese registro.', m_chk_h_go_e: 'Tocas «Agregar mi empleo».',
-        m_chk_h_day: 'Enseña las checadas de ese día.', m_chk_h_day_e: 'Tocas el lunes y ves a qué hora entraste.', m_chk_h_filter: 'Enseña solo uno de tus registros, en Análisis y en Mis checadas.', m_chk_h_filter_e: 'Solo «Trabajos».',
+        m_chk_h_day: 'Enseña las checadas de ese día.', m_chk_h_day_e: 'Tocas el lunes y ves a qué hora entraste.', m_chk_h_filter: 'Cada ícono es un registro: al tocarlo sale su nombre y ves solo lo suyo, en Análisis y en Mis checadas. El número es cuántas checadas tiene en esas fechas.', m_chk_h_filter_e: 'Tocas la llave: sale «Trabajos».',
         m_chk_h_map: 'Abre el mapa con los puntos donde checaste ese día.', m_chk_h_map_e: 'Para ver en qué calle estabas.', m_chk_h_retry: 'Vuelve a pedir los datos.', m_chk_h_retry_e: 'Cuando regresa la señal.',
         m_chk_h_fix: 'Te lleva a «Checar» con esa sola marca abierta, para poner la hora real.', m_chk_h_fix_e: 'Ayer se te olvidó la salida: tocas «Corregir» y pones la hora.',
         m_chk_h_unfix: 'Te lleva a «Checar» para quitar esa corrección.', m_chk_h_unfix_e: 'Pusiste mal la hora: la quitas y la vuelves a poner.',
@@ -41,7 +41,7 @@ const TXT = {
     },
     en: {
         ch_week: 'Week', ch_month: 'Month', ch_prev: 'Previous', ch_next: 'Next', ch_loading: 'Gathering your punches…', ch_retry: 'Try again', ch_fail: 'We could not load this part.',
-        ch_all: 'All your records added up', ch_t_personal: 'Personal', ch_t_team: 'Team', ch_t_biz: 'Jobs', ch_t_jobs: 'Gigs', ch_filter_all: 'All',
+        ch_all: 'All your records added up', ch_t_personal: 'Personal', ch_t_team: 'Team', ch_t_biz: 'Jobs', ch_t_jobs: 'Gigs', ch_filter_all: 'All', ch_filter_aria: 'Choose which record to see',
         ch_kpi_days: 'Days with punches', ch_kpi_avg: 'Average per day', ch_kpi_extra: 'Overtime', ch_kpi_late: 'Late arrivals',
         ch_table: 'View as a table', ch_table_off: 'Hide the table', ch_col_type: 'Record', ch_col_worked: 'Worked', ch_col_target: 'Schedule', ch_col_total: 'Total', ch_chart: 'Hours by day and record', ch_chart_w: 'Hours by week and record',
         ch_of: 'of {t} of your schedule', ch_of_group: 'of {t} of the group schedule', ch_of_biz: 'of {t} of your shift', ch_nojor: 'No schedule', ch_setjor: 'Set it in your profile', ch_extra: 'Overtime {t}', ch_late: 'Late: {n}', ch_absent: 'Absences: {n}',
@@ -63,7 +63,7 @@ const TXT = {
         m_chk_h_table: 'Shows the same figures as a table.', m_chk_h_table_e: 'To read the exact hours.',
         m_chk_h_hours: 'Opens the hours of the fortnight for each person of your group: days, lateness and the file to download.', m_chk_h_hours_e: 'You are about to pay the fortnight and check how many hours each one did.',
         m_chk_h_go: 'Takes you to clock in that record.', m_chk_h_go_e: 'Tap “Add my job”.',
-        m_chk_h_day: 'Shows the punches of that day.', m_chk_h_day_e: 'Tap Monday to see when you clocked in.', m_chk_h_filter: 'Shows only one of your records, in Analysis and in My punches.', m_chk_h_filter_e: 'Only “Gigs”.',
+        m_chk_h_day: 'Shows the punches of that day.', m_chk_h_day_e: 'Tap Monday to see when you clocked in.', m_chk_h_filter: 'Each icon is one record: tap it to see its name and only its information, in Analysis and in My punches. The number is how many punches it has in those dates.', m_chk_h_filter_e: 'Tap the wrench: it says “Gigs”.',
         m_chk_h_map: 'Opens the map with the points where you clocked that day.', m_chk_h_map_e: 'To see on which street you were.', m_chk_h_retry: 'Asks for the data again.', m_chk_h_retry_e: 'When the signal is back.',
         m_chk_h_fix: 'Takes you to “Clock” with only that punch open, to set the real time.', m_chk_h_fix_e: 'You forgot to clock out yesterday: tap “Correct” and set the time.',
         m_chk_h_unfix: 'Takes you to “Clock” to remove that correction.', m_chk_h_unfix_e: 'You set the wrong time: remove it and set it again.',
@@ -75,6 +75,7 @@ const TXT = {
 const TYPES = ['personal', 'team', 'biz', 'jobs'];
 const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const ICON = {
+    all: svg('<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/>'),
     personal: svg('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'),
     team: svg('<circle cx="9" cy="8" r="3.4"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.4 3.4 0 0 1 0 6.8M18 14.6a6.5 6.5 0 0 1 3.5 5.4"/>'),
     biz: svg('<rect x="3.5" y="7.5" width="17" height="12.5" rx="2.5"/><path d="M9 7.5V5.8A1.8 1.8 0 0 1 10.8 4h2.4A1.8 1.8 0 0 1 15 5.8v1.7M3.5 13h17"/>'),
@@ -414,7 +415,18 @@ window.ChkHome = { make(H, O) {
     const knownOf = (m) => modes().filter((t) => m.types[t]);
     // con un solo registro no hay nada que filtrar: se ve ese
     const flt = (m) => { const k = knownOf(m); return k.length === 1 ? k[0] : k.includes(X.filter) ? X.filter : 'all'; };
-    const filterChips = (m) => { const k = knownOf(m); return k.length > 1 ? `<div class="chkh-filter" role="group">${['all', ...k].map((t) => btn('', 'chk-h-filter', `${t === 'all' ? '' : dot(t)}${esc(T(t === 'all' ? 'ch_filter_all' : `ch_t_${t}`))}`, ` data-v="${t}" aria-pressed="${flt(m) === t}"`)).join('')}</div>` : ''; };
+    // El filtro (Daniel, 2026-12-23: «me gustó mucho el de Inicio… que cuando daba clic decía el nombre»): el MISMO de «Hoy» en Inicio (mi-home.css: .hp-flt y .hp-fc): una pastilla con un
+    // botón de solo ícono por registro y su número; a la izquierda, el nombre del elegido. El número son las checadas del periodo (las tarjetas que se ven en «Mis checadas»; una falta no cuenta).
+    const countOf = (m, t) => m.dates.reduce((a, d) => a + m.blocks[d].filter((b) => !b.absent && (t === 'all' || b.type === t)).length, 0);
+    const filterChips = (m) => {
+        const k = knownOf(m); if (k.length < 2) return '';
+        const f = flt(m); const name = (t) => T(t === 'all' ? 'ch_filter_all' : `ch_t_${t}`);
+        const chips = ['all', ...k].map((t) => {
+            const n = countOf(m, t); const label = `${name(t)}, ${n}`;
+            return btn(`hp-fc f-${t}`, 'chk-h-filter', `<span class="hp-fi">${ICON[t]}<em class="hp-fb${n ? '' : ' z'}" aria-hidden="true">${n}</em></span>`, ` data-v="${t}" aria-pressed="${f === t}" aria-label="${esc(label)}" title="${esc(label)}"`);
+        }).join('');
+        return `<div class="chkh-flt"><b>${esc(name(f))}</b><div class="hp-flt" role="group" aria-label="${esc(T('ch_filter_aria'))}">${chips}</div></div>`;
+    };
     const loadingHtml = () => `<div class="chk chkh">${periodBar()}<p class="chk-muted" role="status">${esc(T('ch_loading'))}</p></div>`;
     function sumView() {
         const m = ready(); if (!m) return loadingHtml();
@@ -539,7 +551,7 @@ window.ChkHome = { make(H, O) {
         if (act === 'chk-h-prev' || act === 'chk-h-next') { const next = X.offset + (act === 'chk-h-prev' ? -1 : 1); if (next <= 0 && next >= -24) { X.offset = next; X.day = ''; H.render(); } return; }
         if (act === 'chk-h-table') { X.table = !X.table; H.render(); return; }
         if (act === 'chk-h-day') { X.day = v; H.render(); return; }
-        if (act === 'chk-h-filter') { X.filter = v; H.render(); return; }
+        if (act === 'chk-h-filter') { X.filter = v; H.render(); document.querySelector(`.chkh-flt [data-v="${v}"]`)?.focus({ preventScroll: true }); return; }
         if (act === 'chk-h-retry') { X.key = ''; X.m = null; H.render(); return; }
         if (act === 'chk-h-go') { await O.open(type, ref); return; }
         if (act === 'chk-h-hours') { await O.open('team', ref, { hours: true }); return; } // las horas de su gente se revisan desde «Análisis»

@@ -69,9 +69,15 @@
 .chkh-stl li { display: flex; align-items: center; gap: .3rem; }
 
 /* Mis checadas: filtro, semana, mes */
-.chkh-filter { display: flex; flex-wrap: wrap; gap: .35rem; }
-.chkh-filter button { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.4rem; padding: 0 .75rem; border-radius: 999px; border: 1px solid var(--t-line); background: var(--mi-card, #fff); color: var(--mi-text); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
-.chkh-filter button[aria-pressed="true"] { border-color: var(--mi-text); box-shadow: inset 0 0 0 1px var(--mi-text); }
+/* el filtro por registro: la pastilla de «Hoy» en Inicio (mi-home.css: .hp-flt, .hp-fc), con el color de cada registro en su ícono; a la izquierda, el nombre del elegido */
+.chkh-flt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .6rem; }
+.chkh-flt > b { font-size: .95rem; font-weight: 800; color: var(--mi-primary-text, var(--mi-primary)); }
+:root[data-theme="dark"] .chkh-flt > b { color: var(--mi-primary-text, color-mix(in srgb, var(--mi-primary) 55%, #fff)); }
+.chkh .hp-fc.f-personal .hp-fi svg { color: var(--t-personal); color: color-mix(in srgb, var(--t-personal) 78%, var(--mi-text)); }
+.chkh .hp-fc.f-team .hp-fi svg { color: var(--t-team); color: color-mix(in srgb, var(--t-team) 78%, var(--mi-text)); }
+.chkh .hp-fc.f-biz .hp-fi svg { color: var(--t-biz); color: color-mix(in srgb, var(--t-biz) 78%, var(--mi-text)); }
+.chkh .hp-fc.f-jobs .hp-fi svg { color: var(--t-jobs); color: color-mix(in srgb, var(--t-jobs) 78%, var(--mi-text)); }
+.chkh .hp-fc[aria-pressed="true"] .hp-fi svg { color: var(--mi-ink); }
 .chkh-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
 .chkh-d { display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .4rem 0; border-radius: 14px; border: 1px solid var(--t-line); background: var(--mi-card, #fff); color: var(--mi-text); font: inherit; cursor: pointer; min-width: 0; }
 .chkh-d span { font-size: .72rem; color: var(--mi-muted); } .chkh-d b { font-size: 1rem; } .chkh-d small { font-size: .68rem; color: var(--mi-muted); white-space: nowrap; }
