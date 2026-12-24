@@ -839,7 +839,7 @@ window.ChkHome = { make(H, O) {
     // desde la hoja rápida de Inicio: esta semana y el registro del que la hoja habla (para que los números coincidan)
     const show = (type) => { Object.assign(X, { filter: type, range: 'week', offset: 0, day: '' }); };
     // ---------- la tarjeta de Inicio (Daniel, 2026-12-24: «me gustaría poder ver la de todos los que tenga activos») ----------
-    // Esta semana y la anterior, de los mismos registros y con las mismas cifras que «Análisis». Un equipo sin grupo donde sea integrante y un empleo sin agregar no cuentan como activos.
+    // Esta semana y la anterior, de los mismos registros y con las mismas cifras que «Análisis». Un equipo sin grupo donde sea integrante, un empleo sin agregar y «Trabajos» sin visitas en esas dos semanas no cuentan como activos.
     async function week() {
         const today = localToday(); const cur = periodOf('week', 0, today); const before = periodOf('week', -1, today);
         const has = modes(); const empty = { ok: true, today, idx: dowOf(today), types: [], days: [], prev: [], n: {}, open: null };
@@ -848,6 +848,7 @@ window.ChkHome = { make(H, O) {
         // lo que no contestó se dice en la tarjeta (no se suma a medias sin avisar)
         const failed = has.filter((t) => m.types[t] && m.types[t].failed && ((t !== 'personal' && t !== 'jobs') || O.persAccess()));
         const types = has.filter((t) => m.types[t] && !m.types[t].failed && (t !== 'team' || m.types[t].groups > 0) && (t !== 'biz' || m.types[t].links.length > 0) && ((t !== 'personal' && t !== 'jobs') || O.persAccess()));
+        if (types.includes('jobs') && !datesOf({ from: before.from, to: cur.to }).some((d) => m.blocks[d].some((b) => b.type === 'jobs'))) types.splice(types.indexOf('jobs'), 1);
         const pick = (map, d) => Object.fromEntries(types.map((t) => [t, n0(map[t][d])]));
         const day = (d) => ({ date: d, v: Object.fromEntries(types.map((t) => [t, n0(m.days[d][t])])), t: pick(m.tgt, d), x: pick(m.xtra, d), r: pick(m.rest, d) });
         const dates = datesOf(cur);
