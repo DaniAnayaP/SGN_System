@@ -1427,6 +1427,18 @@ const SEEDS = [
             en: ["Get your businesses’ notices without leaving Umbral.", "It is clear which business wrote each one.", "The business chooses the days it shows.", "You can share a news item."],
         },
     },
+    {
+        key: 'checador-inicio-todos-los-registros-2026-12-24', authorizedAt: '2026-12-24T20:38:00Z', liveAt: '2026-12-24T20:38:00Z', scopes: ['app2'],
+        title: { es: "Checador en Inicio: ahora ves todos tus registros juntos", en: "Time clock on Home: now all your records together" },
+        what: {
+            es: "En Inicio, la tarjeta del Checador ya no enseña solo tu registro Personal. Con «Todas» suma tus horas de la semana de Personal, Equipo, Empleos y Trabajos, cada uno con su color y sus horas. Toca un ícono para ver solo uno; en Personal salen además tu jornada, el extra y los días cumplidos. Solo aparecen los registros que usas, y se acuerda del que elegiste. Si alguno no carga, te dice cuál y los demás se siguen viendo.",
+            en: "On Home, the Time clock card no longer shows only your Personal record. “All” adds up your week’s hours from Personal, Team, Jobs and Gigs, each with its color and hours. Tap an icon to see just one; Personal also shows your schedule, overtime and days met. Only the records you use appear, and the card remembers your choice. If one does not load, it tells you which and the others stay visible.",
+        },
+        benefits: {
+            es: ["Todas tus horas de la semana en una sola gráfica.", "Un color y un ícono por cada registro.", "Con un toque ves uno solo.", "Se acuerda del que elegiste."],
+            en: ["All your hours of the week in one chart.", "One color and one icon per record.", "One tap shows just one.", "It remembers your choice."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
