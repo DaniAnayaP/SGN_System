@@ -1415,6 +1415,18 @@ const SEEDS = [
             en: ["Offers come first, with their price and the normal price.", "Choose what to see with one tap.", "Book your appointment from the offer.", "You can share an offer or a news item."],
         },
     },
+    {
+        key: 'novedades-noticias-negocios-2026-12-24', authorizedAt: '2026-12-24T20:21:00Z', liveAt: '2026-12-24T20:21:00Z', scopes: ['app2'],
+        title: { es: "Tus negocios aliados ya pueden contarte sus noticias", en: "Your allied businesses can now tell you their news" },
+        what: {
+            es: "En «Novedades» de Umbral, junto a las noticias de Umbral, ahora salen las que escriben tus negocios aliados: un horario de fiestas, un servicio nuevo, un cambio de dirección. Cada una lleva el color, el logo o la inicial y el nombre del negocio. Si tienes un negocio en SGN, las escribes en Mis clientes, Atención a clientes, Mi negocio, Noticias: título, texto, desde y hasta qué día, y si la ven solo tus aliados o también quien te descubre.",
+            en: "In Umbral’s “News”, next to Umbral’s own news, you now see what your allied businesses write: holiday hours, a new service, a change of address. Each one carries the business color, its logo or initial and its name. If you run a business in SGN, you write them in My customers, Customer service, My business, News: title, text, start and end day, and whether only your allies see it or also people who discover you.",
+        },
+        benefits: {
+            es: ["Te enteras de los avisos de tus negocios sin salir de Umbral.", "Se ve claro de qué negocio es cada noticia.", "El negocio elige desde y hasta qué día se ve.", "Puedes compartir una noticia."],
+            en: ["Get your businesses’ notices without leaving Umbral.", "It is clear which business wrote each one.", "The business chooses the days it shows.", "You can share a news item."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
