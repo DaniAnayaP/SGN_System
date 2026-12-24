@@ -254,7 +254,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     // Actualizaciones del sistema (2026-12-20): lo que SGN puso en producción y marcó para las personas; ruta /api/public/mi/updates en endUpdatesRoutes.js (la persona solo lee)
     if (endUpdates) require('./endUpdatesRoutes')(app, { endUpdates, withPerson, secure, pageLimiter });
     // Noticias de SGN (2026-12-24): lo que se escribe para «Novedades»; ruta /api/public/mi/news en endNewsRoutes.js (la persona solo lee)
-    if (endNews) require('./endNewsRoutes')(app, { endNews, withPerson, secure, pageLimiter });
+    if (endNews) require('./endNewsRoutes')(app, { endNews, bizNews: deps.endBizNews, people: store, ecApi, endCustomers, withPerson, secure, pageLimiter });
     const finance = endFinance ? require('./endFinanceRoutes')(app, { rateLimit, endPersons: store, endCustomers, endFinance, access: endUmbral, ecApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Oportunidades · Invertir (pieza 1): sus rutas /api/public/mi/opp/* viven en endOpportunitiesRoutes.js y usan la misma sesión de persona
     const opportunities = endOpportunities ? require('./endOpportunitiesRoutes')(app, { rateLimit, endOpportunities, endLoan, access: endUmbral, withPerson, secure, pageLimiter, logSaasTableChange, logAct }) : null;

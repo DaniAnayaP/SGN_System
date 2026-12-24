@@ -239,6 +239,8 @@ const TABLES = {
     // Mi cartera · Ofertas de mis aliados (2026-12-15): las ofertas de cada negocio y el «ya la vi» de cada persona son datos de los clientes y de las personas: se van con ellos (no hay interruptor global: no queda nada que conservar).
     ec_offers: { action: WIPE, group: 'captures' },
     ec_offer_seen: { action: WIPE, group: 'captures' },
+    // Noticias de los negocios (2026-12-24): lo que cada negocio escribe para «Novedades» es dato de los clientes: se va con ellos.
+    ec_biz_news: { action: WIPE, group: 'captures' },
     // Mi cartera · Verificación del celular (2026-12-12): qué celular verificó cada persona, los códigos pedidos (solo su HMAC, que se borra al usarse o vencer) y los envíos (solo la huella del celular, para los límites): son datos de las personas
     ec_verify_phones: { action: WIPE, group: 'captures' },
     ec_verify_codes: { action: WIPE, group: 'captures' },

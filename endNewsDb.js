@@ -1,7 +1,7 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // NOTICIAS DE UMBRAL (Daniel, 2026-12-24; maqueta «Novedades de Umbral», opción A «Escaparate»): lo que el equipo de SGN escribe para la pestaña «Novedades» de la App 2.
-// Solo SGN: los negocios no escriben noticias (ellos publican ofertas).
+// Los negocios también escriben las suyas (Daniel, 2026-12-24), en su propia tabla: endBizNewsDb.js. La persona ve las dos juntas (endNewsRoutes.js).
 //
 //   umbral_news   una noticia: su título y su texto en español (obligatorios) y en inglés (opcionales), DESDE qué día sale, HASTA cuándo (vacío = sin fin) y su estado (borrador o publicada).
 //
@@ -34,6 +34,7 @@ const clean = (raw, max, tidy) => {
     return chars(s) > max || looksLikeLongNumber(s) ? null : s;
 };
 const langOf = (lang) => (lang === 'en' ? 'en' : 'es');
+const text = { clean, oneLine, paragraphs, TITLE_MAX, BODY_MAX }; // los usan también las noticias de los negocios (endBizNewsDb.js)
 
 module.exports = function createEndNewsDb(db) {
     db.exec(`
@@ -137,3 +138,4 @@ module.exports = function createEndNewsDb(db) {
 
     return { readInput, create, update, setStatus, remove, get: getRow, publicList, adminList, limits: { titleMax: TITLE_MAX, bodyMax: BODY_MAX, rowsMax: ROWS_MAX } };
 };
+module.exports.text = text;

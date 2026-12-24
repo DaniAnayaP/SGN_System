@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // UMBRAL › «Noticias» (Daniel, 2026-12-24; «Novedades A · Escaparate»), en UMBRAL › Para todos › Administración: el equipo de SGN escribe aquí las noticias que ve TODA la gente en «Novedades» de la App 2.
-// Cada noticia tiene título y texto (español obligatorio, inglés opcional), DESDE qué día sale y HASTA cuándo (vacío = sin fin). Solo las PUBLICADAS las ve la gente. Solo SGN: los negocios no escriben noticias.
+// Cada noticia tiene título y texto (español obligatorio, inglés opcional), DESDE qué día sale y HASTA cuándo (vacío = sin fin). Solo las PUBLICADAS las ve la gente. Aquí solo escribe SGN; cada negocio escribe las suyas en su pantalla «Noticias» (CliNoticias.js).
 // Datos: GET /api/admin/umbral-news, GET …/:id, POST/PUT/DELETE …, POST …/:id/status (server.js → endNewsAdmin.js); historial en /api/admin/saas-table-changes/noticias-umbral.
 // Cada botón sin su hoja del árbol (saas-news) se ve BLOQUEADO (no oculto) y el servidor lo rechaza igual. El marco (menú, barra) lo pone Dashboard.js.
 // ---------------------------------------------------------------------------

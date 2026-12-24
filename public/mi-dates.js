@@ -10,7 +10,7 @@
 //     (una sola, con Compartir), «Frases anteriores» (las últimas 5 de SGN) y «Promociones» (las ofertas de MIS aliados, que ya se publican en Aliados: aquí se asoman, no se duplican; tocar una abre al negocio). Las frases las programa SGN en la Web (endPhrasesAdmin.js).
 //     El puntito de «Novedades» también sale cuando hay una frase de hoy que todavía no abriste (localStorage «mi.phraseSeen» = el día de la última que viste). Todo solo para ver.
 //   · «ESCAPARATE» (Daniel, 2026-12-24, maqueta «Novedades de Umbral», opción A: «aquí van todas las promociones de clientes, ofertas, igual cosas de los servicios como marketing, noticias»): la pestaña abre con una franja chica de «Hoy»
-//     (la frase y la celebración), los botones Todo · Ofertas · Noticias · Servicios (uno a la vez), las ofertas grandes que se deslizan, «Más ofertas», las noticias que escribe SGN (endNewsAdmin.js), «Nuevo en tus servicios» (las actualizaciones
+//     (la frase y la celebración), los botones Todo · Ofertas · Noticias · Servicios (uno a la vez), las ofertas grandes que se deslizan, «Más ofertas», las noticias de SGN (endNewsAdmin.js) y las de tus negocios (endBizNewsRoutes.js), «Nuevo en tus servicios» (las actualizaciones
 //     que SGN ya puso en producción), una invitación a un servicio que no has probado, y al final, contraídos, «Días anteriores» y «Próximas fechas». La pantalla corta «Hoy» (el destello) sigue igual.
 // El calendario festivo y las reglas viven en el servidor (endDatesCalendar.js / endDatesDb.js); aquí solo se dibuja. «Hoy» es la fecha de su celular (el servidor la acepta si está a un día de la de la Ciudad de México).
 // mi-dates.js no hace nada por su cuenta: mi-app.js lo arma con lo que necesita (sin él, no hay «Novedades» y la app queda como siempre).
@@ -363,7 +363,9 @@ window.MiDates = function MiDates(H) {
     const miniOffer = (o) => `<button type="button" class="dt-mini" style="${tone(o)}" data-act="dt-open" data-k="offer" data-id="${esc(o.key)}" aria-label="${openLabel(o)}"><span class="dt-pm">${o.mark}</span><b>${esc(o.title)}</b>${priceHtml(o)}<small>${esc(o.biz)}</small></button>`;
     const offerRow = (o) => `<button type="button" class="dt-row dt-promo" style="${tone(o)}" data-act="dt-open" data-k="offer" data-id="${esc(o.key)}" aria-label="${openLabel(o)}"><span class="dt-pm">${o.mark}</span><span class="dt-rt"><b>${esc(o.title)}</b><small>${esc(o.biz)}</small></span><em class="dt-tag soft">${esc(o.price)}</em></button>`;
     const newsWhen = (date) => { const n = diffDays(localDate(), date); return n === 0 ? T('dt_today') : n === -1 ? T('dt_yesterday') : shortDate(date); };
-    const newsRow = (n) => `<button type="button" class="dt-row dt-fr" data-act="dt-open" data-k="news" data-id="${esc(n.id)}"><span class="dt-pic not" aria-hidden="true">${ICON.news}</span><span class="dt-rt"><b>${esc(n.title)}</b><small>${esc(['Umbral', newsWhen(n.date)].join(' · '))}</small></span><i class="dt-chv" aria-hidden="true">${ICON.chev}</i></button>`;
+    // Una noticia de un NEGOCIO lleva su marca y su nombre; las de SGN, el icono de noticia y «Umbral»
+    const bizMark = (n) => `<span class="al-logo" aria-hidden="true">${n.logoUrl ? `<img src="${esc(n.logoUrl)}" alt="">` : esc((Array.from(String(n.biz || '').trim())[0] || '?').toUpperCase())}</span>`;
+    const newsRow = (n) => `<button type="button" class="dt-row dt-fr"${n.biz ? ` style="${tone(n)}"` : ''} data-act="dt-open" data-k="news" data-id="${esc(n.id)}">${n.biz ? `<span class="dt-pm">${bizMark(n)}</span>` : `<span class="dt-pic not" aria-hidden="true">${ICON.news}</span>`}<span class="dt-rt"><b>${esc(n.title)}</b><small>${esc([n.biz || 'Umbral', newsWhen(n.date)].join(' · '))}</small></span><i class="dt-chv" aria-hidden="true">${ICON.chev}</i></button>`;
     const updRow = (u) => `<button type="button" class="dt-row dt-fr" data-act="dt-open" data-k="upd" data-id="${esc(u.id)}"><span class="dt-pic srv" aria-hidden="true">${ICON.star}</span><span class="dt-rt"><b>${esc(u.title)}</b><small>${esc(shortDate(String(u.at || '').slice(0, 10)))}</small></span><i class="dt-chv" aria-hidden="true">${ICON.chev}</i></button>`;
     const block = (title, rows, side) => `<section class="mi-card dt-sec"><div class="mi-card-title"><h2>${esc(title)}</h2>${side || ''}</div><div class="dt-list">${rows}</div></section>`;
     const seeAll = (cat) => `<button type="button" class="dt-all" data-act="dt-cat" data-cat="${cat}" data-top="1">${esc(T('dt_o_all'))}</button>`;
@@ -477,7 +479,8 @@ window.MiDates = function MiDates(H) {
         }
         if (m.type === 'dt-news') {
             const n = newsById(m.id); if (!n) return '';
-            return sheet(n.title, `<em class="dt-tag soft dt-sh-tag">${esc(T('dt_nw_tag'))}</em><h2>${esc(n.title)}</h2><p class="dt-txt">${esc(n.body)}</p><p class="mi-muted dt-sh-svc">${esc(['Umbral', newsWhen(n.date)].join(' · '))}</p><div class="row">${closeBtn()}${shareBtn('dt-news-share', n.id)}</div>`);
+            const from = n.biz ? `<div class="dt-sh-biz" style="${tone(n)}"><span class="dt-pm">${bizMark(n)}</span><b>${esc(n.biz)}</b></div>` : '';
+            return sheet(n.title, `${from}<em class="dt-tag soft dt-sh-tag">${esc(T('dt_nw_tag'))}</em><h2>${esc(n.title)}</h2><p class="dt-txt">${esc(n.body)}</p><p class="mi-muted dt-sh-svc">${esc((n.biz ? [newsWhen(n.date)] : ['Umbral', newsWhen(n.date)]).join(' · '))}</p><div class="row">${closeBtn()}${shareBtn('dt-news-share', n.id)}</div>`);
         }
         if (m.type === 'dt-upd') {
             const u = updById(m.id); if (!u) return '';
@@ -570,7 +573,7 @@ window.MiDates = function MiDates(H) {
                 break;
             }
             case 'dt-offer-share': { const o = offerByKey(el.dataset.id); if (o) await shareText(o.title, [o.title, o.price, o.biz].filter(Boolean).join(' · ')); break; }
-            case 'dt-news-share': { const n = newsById(el.dataset.id); if (n) await shareText(n.title, `${n.title}\n\n${n.body}`); break; }
+            case 'dt-news-share': { const n = newsById(el.dataset.id); if (n) await shareText(n.title, [n.title, n.body, n.biz].filter(Boolean).join('\n\n')); break; }
             case 'dt-phrase-share': await sharePhrase(); break;
             case 'dt-promo': { const A = allies(); if (A && A.openFromNews) { A.openFromNews(el.dataset.link); H.gotoTab('allies', true); window.scrollTo(0, 0); } break; } // abre al negocio en Aliados
             case 'dt-promo-all': H.gotoTab('allies'); break;

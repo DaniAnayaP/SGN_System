@@ -4296,6 +4296,8 @@ const TABLE_CHANGES_SYSTEM_META = {
     'ec-inv-qr-requests': { area: 'Punto Venta', modulo: 'Cadena de Suministro', pantalla: 'Facturas de tickets' },
     // Mi cartera · Ofertas de mis aliados (Daniel, 2026-12-15): la tabla de «Ofertas» del negocio
     'ec-ofertas': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Ofertas' },
+    // Noticias de los negocios (Daniel, 2026-12-24): la tabla de «Noticias» del negocio
+    'ec-noticias': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Noticias' },
     // Mi cartera · Fechas especiales de mis aliados (Daniel, 2026-12-16, Pieza 4): la tabla de «Fechas especiales» del negocio
     'ec-fechas': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Fechas especiales' },
     'ec-mensajes': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Mensajes de clientes' },
@@ -4699,6 +4701,7 @@ const TABLE_GRANT_PATHS = {
     'ec-inv-qr-requests': { sectionId: 'supply-chain', itemId: 'sc-area-point-of-sale', submenuPrefix: 'cat-gestion/cat-gestion-pv-facturas-tickets' },
     // Mi cartera · Ofertas de mis aliados (Daniel, 2026-12-15): «Ofertas» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
     'ec-ofertas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-ofertas' },
+    'ec-noticias': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-noticias' }, // Noticias de los negocios (hoja propia); mismo prefijo que Dashboard.js
     // Mi cartera · Fechas especiales de mis aliados (Daniel, 2026-12-16, Pieza 4): «Fechas especiales» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
     'ec-fechas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-fechas' },
     // Mi cartera · Conecta (Daniel, 2026-12-19, pieza 1): «Mensajes de clientes» (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
@@ -27831,6 +27834,8 @@ const endLoan = require('./endLoanDb')(db, { endPersons, finance: endFinance, ad
 const endLearn = require('./endLearnDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-15), OFERTAS DE MIS ALIADOS: el precio propio que cada negocio pone a un servicio para sus aliados: sus tablas ec_offers y ec_offer_seen viven en endOffersDb.js, que además le enseña a endCustomers a poner el precio de la oferta al agendar.
 const endOffers = require('./endOffersDb')(db, { endPersons, endCustomers });
+// Noticias de los negocios (Daniel, 2026-12-24): lo que cada negocio escribe para «Novedades»: su tabla ec_biz_news vive en endBizNewsDb.js
+const endBizNews = require('./endBizNewsDb')(db, { endCustomers });
 // Mi cartera de servicios (Daniel, 2026-12-12), ESPACIOS COMPARTIDOS pieza 4: gastos y metas compartidos entre varias personas: sus tablas ec_space_* y los ajustes en system_state viven en endSpacesDb.js.
 const endSpaces = require('./endSpacesDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-18), NOTAS pieza 1: notas y categorías solo de la persona (App 2, «Umbral»): sus tablas ec_note_cats, ec_notes y ec_note_items y el interruptor global en system_state viven en endNotesDb.js.
@@ -27941,7 +27946,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endNews, endCelebration, endDevRegistry, endDevTree, endDevNotes, endDevMap, endCustomers, endPersons, endActivityPrefs, endPriority, endSoon, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorJobs, endChecadorTeam, endMercadito, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endNews, endBizNews, endCelebration, endDevRegistry, endDevTree, endDevNotes, endDevMap, endCustomers, endPersons, endActivityPrefs, endPriority, endSoon, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorJobs, endChecadorTeam, endMercadito, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,
