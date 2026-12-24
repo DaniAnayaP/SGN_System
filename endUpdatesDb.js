@@ -1331,6 +1331,18 @@ const SEEDS = [
             en: ["You can scan the list at a glance.", "No change slips by unseen.", "You know since when your app has it."],
         },
     },
+    {
+        key: 'checador-agregar-tiempo-extra-2026-12-23', authorizedAt: '2026-12-24T03:23:00Z', liveAt: '2026-12-24T03:23:00Z', scopes: ['app2'],
+        title: { es: "Checador: agrega el tiempo extra que ya hiciste y no checaste", en: "Time clock: add the overtime you worked and did not clock" },
+        what: {
+            es: "En «Checar», cuando no tienes un turno abierto, hay un botón nuevo: «Agregar tiempo extra». Escoges el día (hoy o hasta 7 días atrás), de qué hora a qué hora y, si quieres, qué hiciste. Se suma a las horas de ese día, queda marcado «Agregado por ti» y lo puedes quitar. No deja encimar un horario que ya tienes registrado ni anotar horas que todavía no pasan.",
+            en: "In “Clock”, when you do not have an open shift, there is a new button: “Add overtime”. Pick the day (today or up to 7 days back), from what time to what time and, if you like, what you did. It is added to the hours of that day, marked “Added by you”, and you can remove it. It does not let you overlap time you already have recorded or add time that has not passed yet.",
+        },
+        benefits: {
+            es: ["No pierdes las horas que trabajaste después de checar tu salida.", "Te propone la hora en que saliste, para escribir menos.", "Siempre se ve cuáles checaste y cuáles agregaste."],
+            en: ["You do not lose the hours you worked after clocking out.", "It suggests the time you left, so you type less.", "You can always tell what you clocked and what you added."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
