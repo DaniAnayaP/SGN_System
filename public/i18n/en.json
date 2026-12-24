@@ -18813,6 +18813,7 @@
     "chkStAll": "All",
     "chkStOk": "Complete",
     "chkStAbsent": "Absent",
+    "chkStTimeOff": "Time off",
     "chkStOngoing": "In progress",
     "chkStNoOut": "No clock-out",
     "chkStOutside": "Outside the place",

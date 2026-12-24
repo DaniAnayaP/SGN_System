@@ -97,6 +97,7 @@ function draw() {
 // ======================= Checadas =======================
 function stateChip(s) {
     if (s === 'absent') return chipOf('chk-bad', t('main.chkStAbsent'));
+    if (s === 'timeoff') return chipOf('chk-info', t('main.chkStTimeOff'));
     if (s === 'ongoing') return chipOf('chk-info', t('main.chkStOngoing'));
     if (s === 'noout') return chipOf('chk-warn', t('main.chkStNoOut'));
     return chipOf('chk-good', t('main.chkStOk'));
@@ -117,10 +118,10 @@ function drawChecadas() {
         const actions = [
             actionBtn('bx-edit-alt', t('main.chkFix'), 'chkFix', ab.canFix, () => openFix(r)),
             actionBtn('bx-block', t('main.chkVoid'), 'chkVoid', ab.canVoid && (r.inRowId || r.outRowId), () => openVoid(r)),
-            actionBtn('bx-map-pin', t('main.chkWhere'), 'chkWhere', ab.canWhere && r.state !== 'absent', () => openWhere(r)),
+            actionBtn('bx-map-pin', t('main.chkWhere'), 'chkWhere', ab.canWhere && r.state !== 'absent' && r.state !== 'timeoff', () => openWhere(r)),
             C.iconBtn('bx-history', t('main.changeHistoryTitleRecord'), 'changeHistory', () => Dashboard.openChangeHistory(TV.table, r.userId)),
         ];
-        return { record: { ...r, id: `${r.userId}-${r.date}` }, actions, cells: [C.cell('colChkPerson', r.name), C.cell('colChkPosition', r.positionName), C.cell('colChkSite', r.site), C.cell('colChkDate', C.dayText(r.date)), C.cell('colChkIn', clock(r.inTime)), C.cell('colChkOut', clock(r.outTime)), C.cell('colChkWorked', r.state === 'absent' ? '' : hm(r.workedMin)), flags, C.cell('colChkLate', r.lateMin ? `${r.lateMin} min` : ''), C.cell('colChkExtra', r.extraMin ? hm(r.extraMin) : '')] };
+        return { record: { ...r, id: `${r.userId}-${r.date}` }, actions, cells: [C.cell('colChkPerson', r.name), C.cell('colChkPosition', r.positionName), C.cell('colChkSite', r.site), C.cell('colChkDate', C.dayText(r.date)), C.cell('colChkIn', clock(r.inTime)), C.cell('colChkOut', clock(r.outTime)), C.cell('colChkWorked', r.state === 'absent' || r.state === 'timeoff' ? '' : hm(r.workedMin)), flags, C.cell('colChkLate', r.lateMin ? `${r.lateMin} min` : ''), C.cell('colChkExtra', r.extraMin ? hm(r.extraMin) : '')] };
     });
     C.drawTable({ tableKey: TV.table, group: TV.group, columns: TV.columns, rows, emptyText: t('main.chkEmptyChecadas'), filteredText: t('main.emptyStateText'), hasAny: st.data.rows.length > 0, downloadTitle: `${t('menu.chkChecador')}_${t('menu.chkChecadas')}` });
 }

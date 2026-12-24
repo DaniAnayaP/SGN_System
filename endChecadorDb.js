@@ -31,6 +31,7 @@ const MAX_PENDING_REQUESTS = 20;
 const KINDS = ['in', 'out', 'break_start', 'break_end', 'open'];
 const GEO_REASONS = ['denied', 'unavailable', 'declined'];
 const LIMITS = { name: 60, radiusMin: 20, radiusMax: 2000, noteMax: 200, requestMinMin: 15, requestMinMax: 960 };
+const FULL_DAY_OFF_MIN = 480; // lo más que la pantalla deja pedir de una vez: con esto aprobado el día cuenta como libre aunque el turno sea de 9 horas (la comida)
 
 // Una checada dentro de la lista de «Mis checadas»: hora, sitio y ubicación (`nextDay` = ya era el día siguiente al del turno)
 const dayPunch = (v, date, place) => ({ id: v.id, kind: v.kind, meal: !!v.meal, time: v.time, nextDay: v.localDate > date, inside: v.inside, geoState: v.geoState, place: v.inside === null ? '' : (place || ''), geo: v.geo ? { lat: v.geo.lat, lng: v.geo.lng, acc: v.geo.acc } : null, ...(v.flags && v.flags.includes('extra') ? { extra: true, note: v.note || '' } : {}) });
@@ -388,11 +389,14 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
         sessions.forEach((s) => { if (!byDate.has(s.date)) byDate.set(s.date, []); byDate.get(s.date).push(s); });
         const days = []; const total = { workedMin: 0, extraMin: 0, lateCount: 0, lateMin: 0, absentCount: 0, daysWorked: 0, outsideCount: 0, noLocCount: 0, noOutCount: 0 };
         const sched = shift ? scheduledMin(shift) : 0;
+        // Días libres APROBADOS («tiempo por tiempo») que cubren la jornada: no son falta ni retardo. Si solo pidió unas horas y no fue, sigue siendo falta.
+        const offDays = new Set(shift ? db.prepare("SELECT day FROM chk_tt_requests WHERE user_id = ? AND client_id = ? AND status = 'approved' AND day >= ? AND day <= ? AND minutes >= ?").all(userId, clientId, from, to, Math.min(sched, FULL_DAY_OFF_MIN)).map((r) => r.day) : []);
         for (let d = from; d <= to; d = addDays(d, 1)) {
             const list = byDate.get(d) || [];
             const isShiftDay = !!(shift && (shift.days & (1 << dowOf(d))) && d >= shift.validFrom);
             if (!list.length) {
-                if (isShiftDay && d < today) { total.absentCount += 1; days.push({ date: d, absent: true, workedMin: 0, extraMin: 0, lateMin: 0, sessions: 0 }); }
+                if (isShiftDay && offDays.has(d) && d <= today) days.push({ date: d, absent: false, timeOff: true, workedMin: 0, extraMin: 0, lateMin: 0, sessions: 0 });
+                else if (isShiftDay && d < today) { total.absentCount += 1; days.push({ date: d, absent: true, workedMin: 0, extraMin: 0, lateMin: 0, sessions: 0 }); }
                 continue;
             }
             let worked = 0; let ongoing = false; let noOut = false; let outside = false; let noLoc = false;
@@ -404,7 +408,7 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
             });
             const first = list[0]; const last = list[list.length - 1];
             let lateMin = 0;
-            if (isShiftDay) { const inMin = localOf(first.inMs, first.tz).min; if (inMin > shift.startMin + rules.lateTolMin) lateMin = inMin - shift.startMin; }
+            if (isShiftDay && !offDays.has(d)) { const inMin = localOf(first.inMs, first.tz).min; if (inMin > shift.startMin + rules.lateTolMin) lateMin = inMin - shift.startMin; }
             let extra = 0;
             if (rules.otOn && shift && !ongoing && !noOut && worked >= sched + rules.otGraceMin && worked > sched) extra = worked - sched;
             total.workedMin += worked; total.extraMin += extra; total.daysWorked += 1;
@@ -463,7 +467,7 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
     // «Mis checadas»: cada registro de cada jornada, con su sitio (la salida de la madrugada va con la noche anterior)
     function punchesByDay(userId, clientId, isTest, days, from, to) {
         const names = new Map(placesOf(clientId, isTest).map((p) => [p.id, p.name])); const byDay = rowsByShiftDay(punchRows(userId, addDays(from, -1), addDays(to, 1)));
-        return days.map((d) => (d.absent ? d : { ...d, punches: (byDay.get(d.date) || []).filter((r) => r.kind !== 'open').map((r) => dayPunch(punchView(r, { withGeo: true }), d.date, names.get(r.place_id))) }));
+        return days.map((d) => (d.absent || d.timeOff ? d : { ...d, punches: (byDay.get(d.date) || []).filter((r) => r.kind !== 'open').map((r) => dayPunch(punchView(r, { withGeo: true }), d.date, names.get(r.place_id))) }));
     }
     function whereFor(userId, clientId, isTest, date) {
         const rows = rowsOfDay(punchRows(userId, addDays(date, -1), addDays(date, 1)), date);

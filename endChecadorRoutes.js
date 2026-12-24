@@ -315,7 +315,7 @@ module.exports = function registerChecadorRoutes(app, deps) {
     // ============================== lo de RH ==============================
     // Una fila de «Checadas» por persona y día
     function dayRow(u, p, d) {
-        const state = d.absent ? 'absent' : d.ongoing ? 'ongoing' : d.noOut ? 'noout' : 'ok';
+        const state = d.absent ? 'absent' : d.timeOff ? 'timeoff' : d.ongoing ? 'ongoing' : d.noOut ? 'noout' : 'ok';
         return {
             userId: p.userId, name: p.name, positionName: p.positionName, site: p.allSites ? '' : p.site, date: d.date, inTime: d.inTime || '', outTime: d.outTime || '', workedMin: d.workedMin, breakMin: d.breakMin || 0, extraMin: d.extraMin, lateMin: d.lateMin,
             outside: !!d.outside, noLoc: !!d.noLoc, state, inRowId: d.inRowId || 0, outRowId: d.outRowId || 0, ...ci(u, d.in || `${d.date}T00:00:00Z`, PAGE_NAMES[T.checadas]),
