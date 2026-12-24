@@ -70,7 +70,7 @@ function make(opts = {}) {
     const TEAM = !!opts.team; const LEGAL = TEAM ? 'tmLegal' : 'pLegal';
     const X = { places: null, confirmDel: 0, msg: null, busy: false };
     // «Checar» (la de la persona y la de quien checa en un grupo de equipo): la dibuja chk-today.js si cargó
-    const TODAY = typeof window !== 'undefined' && window.ChkToday && typeof window.ChkToday.make === 'function' ? window.ChkToday.make({ scope: opts.scope, team: TEAM, gname: opts.gname, where: opts.where }) : null;
+    const TODAY = typeof window !== 'undefined' && window.ChkToday && typeof window.ChkToday.make === 'function' ? window.ChkToday.make({ scope: opts.scope, team: TEAM, gname: opts.gname, where: opts.where, canExtra: !TEAM && !!window.ChkFixes }) : null;
     // correcciones y opciones de la PERSONA (pasos 2 y 4): las arma chk-fixes.js si cargó
     const FX = !TEAM && typeof window !== 'undefined' && window.ChkFixes && typeof window.ChkFixes.make === 'function' ? window.ChkFixes.make({ scope: opts.scope, backToLog: opts.backToLog }) : null;
 

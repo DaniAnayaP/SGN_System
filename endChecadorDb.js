@@ -33,7 +33,7 @@ const GEO_REASONS = ['denied', 'unavailable', 'declined'];
 const LIMITS = { name: 60, radiusMin: 20, radiusMax: 2000, noteMax: 200, requestMinMin: 15, requestMinMax: 960 };
 
 // Una checada dentro de la lista de «Mis checadas»: hora, sitio y ubicación (`nextDay` = ya era el día siguiente al del turno)
-const dayPunch = (v, date, place) => ({ id: v.id, kind: v.kind, meal: !!v.meal, time: v.time, nextDay: v.localDate > date, inside: v.inside, geoState: v.geoState, place: v.inside === null ? '' : (place || ''), geo: v.geo ? { lat: v.geo.lat, lng: v.geo.lng, acc: v.geo.acc } : null });
+const dayPunch = (v, date, place) => ({ id: v.id, kind: v.kind, meal: !!v.meal, time: v.time, nextDay: v.localDate > date, inside: v.inside, geoState: v.geoState, place: v.inside === null ? '' : (place || ''), geo: v.geo ? { lat: v.geo.lat, lng: v.geo.lng, acc: v.geo.acc } : null, ...(v.flags && v.flags.includes('extra') ? { extra: true, note: v.note || '' } : {}) });
 const pad2 = (n) => String(n).padStart(2, '0');
 const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;

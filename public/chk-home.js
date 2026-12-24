@@ -26,7 +26,7 @@ const TXT = {
         ch_team_today: '«{g}» hoy', ch_st_in: 'En turno', ch_st_break: 'En descanso', ch_st_out: 'Ya salieron', ch_st_none: 'Sin checar', ch_team_hours: 'Horas de tu gente en este periodo', ch_team_nogroup: 'Todavía no estás en un equipo. Crea uno o entra con un código.', ch_team_go: 'Ir a Equipo', ch_team_new: 'Crear o entrar a un equipo', ch_team_byperson: 'Horas por persona',
         ch_biz_none: 'Todavía no agregas un empleo. Escanea el código QR que te dé RH.', ch_biz_go: 'Agregar mi empleo', ch_jobs_sum: '{v} visita(s) · {c} cliente(s)', ch_jobs_clients: 'Tiempo por cliente',
         ch_log_h: 'Mis checadas', ch_day_none: 'Ese día no hay checadas.', ch_line: 'Línea del día', ch_ongoing: 'En curso', ch_absent_day: 'Falta', ch_abs_key: 'Borde rojo: falta en tu empleo', ch_where: 'Dónde estuve',
-        ch_k_in: 'Entrada', ch_k_out: 'Salida', ch_k_break_start: 'Descanso', ch_k_break_end: 'Regreso', ch_k_meal: 'Comida', ch_k_meal_end: 'Regreso de comer', ch_dur: 'duró {t}', ch_site: 'sitio', ch_close: 'Cerrar', ch_out_of: 'Fuera de {p}',
+        ch_k_in: 'Entrada', ch_k_out: 'Salida', ch_k_break_start: 'Descanso', ch_k_break_end: 'Regreso', ch_k_meal: 'Comida', ch_k_meal_end: 'Regreso de comer', ch_k_xin: 'Extra: inicio', ch_k_xout: 'Extra: fin', ch_added: 'Agregado por ti', ch_added_chip: 'Agregaste {t}', ch_dur: 'duró {t}', ch_site: 'sitio', ch_close: 'Cerrar', ch_out_of: 'Fuera de {p}',
         m_chk_h_range: 'Cambia cuánto ves: semana, catorcena, quincena, mes o año.', m_chk_h_range_e: 'Tocas «Año» para ver todo 2026, mes por mes.', m_chk_h_shift: 'Cambia en qué semana empieza tu catorcena.', m_chk_h_shift_e: 'Si tu pago empieza una semana después, tócalo y las fechas se recorren.', 
         m_chk_h_prev: 'Va al periodo anterior.', m_chk_h_prev_e: 'La semana pasada.', m_chk_h_next: 'Va al periodo siguiente.', m_chk_h_next_e: 'Regresas a esta semana.',
         m_chk_h_table: 'Enseña las mismas cifras en una tabla.', m_chk_h_table_e: 'Para leer las horas exactas.',
@@ -57,7 +57,7 @@ const TXT = {
         ch_team_today: '“{g}” today', ch_st_in: 'On shift', ch_st_break: 'On break', ch_st_out: 'Left', ch_st_none: 'Not clocked', ch_team_hours: 'Your people’s hours in this period', ch_team_nogroup: 'You are not in a team yet. Create one or join with a code.', ch_team_go: 'Go to Team', ch_team_new: 'Create or join a team', ch_team_byperson: 'Hours by person',
         ch_biz_none: 'You have not added a job yet. Scan the QR code HR gives you.', ch_biz_go: 'Add my job', ch_jobs_sum: '{v} visit(s) · {c} client(s)', ch_jobs_clients: 'Time per client',
         ch_log_h: 'My punches', ch_day_none: 'No punches that day.', ch_line: 'Day line', ch_ongoing: 'In progress', ch_absent_day: 'Absent', ch_abs_key: 'Red border: absence at your job', ch_where: 'Where I was',
-        ch_k_in: 'Clock in', ch_k_out: 'Clock out', ch_k_break_start: 'Break', ch_k_break_end: 'Back', ch_k_meal: 'Meal', ch_k_meal_end: 'Back from the meal', ch_dur: 'lasted {t}', ch_site: 'place', ch_close: 'Close', ch_out_of: 'Outside {p}',
+        ch_k_in: 'Clock in', ch_k_out: 'Clock out', ch_k_break_start: 'Break', ch_k_break_end: 'Back', ch_k_meal: 'Meal', ch_k_meal_end: 'Back from the meal', ch_k_xin: 'Extra: start', ch_k_xout: 'Extra: end', ch_added: 'Added by you', ch_added_chip: 'You added {t}', ch_dur: 'lasted {t}', ch_site: 'place', ch_close: 'Close', ch_out_of: 'Outside {p}',
         m_chk_h_range: 'Changes how much you see: week, 14 days, half month, month or year.', m_chk_h_range_e: 'Tap “Year” to see all of 2026, month by month.', m_chk_h_shift: 'Changes which week your two-week period starts on.', m_chk_h_shift_e: 'If your pay period starts a week later, tap it and the dates move.', 
         m_chk_h_prev: 'Goes to the previous period.', m_chk_h_prev_e: 'Last week.', m_chk_h_next: 'Goes to the next period.', m_chk_h_next_e: 'Back to this week.',
         m_chk_h_table: 'Shows the same figures as a table.', m_chk_h_table_e: 'To read the exact hours.',
@@ -657,6 +657,7 @@ window.ChkHome = { make(H, O) {
         if (d.extraMin > 0) list.push(chip('chk-good', T('ch_extra', { t: hm(d.extraMin) })));
         if (d.noOut) list.push(chip('chk-warn', T('ch_noout')));
         if (d.fixed) list.push(chip('chk-info', T(b.type === 'biz' ? 'ch_fixed_hr' : 'ch_fixed_me')));
+        if (d.addedMin > 0) list.push(chip('chk-info', T('ch_added_chip', { t: hm(d.addedMin) })));
         if (!b.punches.length) { if (d.outside) list.push(chip('chk-bad', T('ch_outside'))); else if (d.noLoc) list.push(chip('', T('ch_noloc'))); }
         const meal = n0(d.mealMin); const brk = Math.max(0, n0(d.breakMin) - meal);
         const rest = said ? '' : [brk ? T('ch_break_t', { t: hm(brk) }) : '', meal ? T('ch_meal_t', { t: hm(meal) }) : ''].filter(Boolean).join(' · ');
@@ -680,9 +681,10 @@ window.ChkHome = { make(H, O) {
             // como en «Checar»: el renglón que CIERRA el descanso o la comida dice cuánto duró
             let dur = '';
             if (p.kind === 'break_start') pause = p; else if (p.kind === 'break_end' && pause) { dur = ` <i class="chkh-dur">· ${esc(T('ch_dur', { t: hm(Math.max(0, Math.round((stamp(p) - stamp(pause)) / 60000))) }))}</i>`; pause = null; closed = true; }
-            const word = T(p.kind === 'break_start' && p.meal ? 'ch_k_meal' : p.kind === 'break_end' && p.meal ? 'ch_k_meal_end' : `ch_k_${p.kind}`);
-            const at = sp && spots ? spots.row(sp, p) : '';
-            const site = at || (b.type === 'jobs' ? '' : `<small class="chk-muted">${esc(T('ch_noloc'))}</small>`);
+            const word = T(p.extra ? (p.kind === 'in' ? 'ch_k_xin' : 'ch_k_xout') : p.kind === 'break_start' && p.meal ? 'ch_k_meal' : p.kind === 'break_end' && p.meal ? 'ch_k_meal_end' : `ch_k_${p.kind}`);
+            const at = sp && spots && !p.extra ? spots.row(sp, p) : '';
+            // lo que ella agregó no tiene lugar: se dice que es suyo (y su nota)
+            const site = p.extra ? `<small class="chk-muted">${esc(T('ch_added'))}${p.note ? ` · “${esc(p.note)}”` : ''}</small>` : at || (b.type === 'jobs' ? '' : `<small class="chk-muted">${esc(T('ch_noloc'))}</small>`);
             const away = p.inside === false && p.place && b.type !== 'personal' ? `<small class="chkh-out">${esc(T('ch_out_of', { p: p.place }))}</small>` : ''; // checó fuera del lugar del negocio o del grupo
             return `<li><b>${esc(clock(minOf(p.time)))}</b><span>${esc(word)}${dur}</span>${site}${away}</li>`;
         }).join('');
@@ -745,7 +747,7 @@ window.ChkHome = { make(H, O) {
         const yearly = m.range === 'year'; // «Año» se ve igual que «Mes»: resumen con gráfica y el historial, cerrado por mes (Daniel, 2026-12-23: «debe ser igual que el mes»)
         const sel = pickDay(m); const days = whole || yearly ? m.dates.filter((d) => shown(m, d).length).reverse() : pickedDays(m); // el historial empieza por el día más reciente
         const per = days.map((d) => ({ d, list: shown(m, d) }));
-        const punches = per.flatMap(({ list }) => list.flatMap((b) => (b.absent ? [] : (b.punches || []).map((p) => Object.assign(p, { day: b.date })))));
+        const punches = per.flatMap(({ list }) => list.flatMap((b) => (b.absent ? [] : (b.punches || []).filter((p) => !p.extra).map((p) => Object.assign(p, { day: b.date })))));
         const sp = spots ? spots.begin(yearly ? `y:${m.p.from}` : whole ? `w:${m.p.from}` : multi ? `m:${days.join()}` : sel, punches, m.places) : null;
         const map = sp ? spots.card(sp, m.places, whole || yearly ? { when: (ds) => (ds.length === 1 ? T('ch_multi_n1') : T('ch_multi_n', { n: ds.length })) } : multi ? { when: (ds) => [...ds].sort().map((d) => fmt(d, { weekday: 'short', day: 'numeric' })).join(', ') } : {}) : '';
         const total = sumOf(per.flatMap(({ list }) => list));

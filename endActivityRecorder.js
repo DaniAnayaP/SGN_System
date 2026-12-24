@@ -145,6 +145,8 @@ R('GET', /^\/connect\/export$/, 'conn_exported', 'conn');
 
 // ---- Checador (cat chk) ----   (las checadas, el aviso, el grupo, las invitaciones, los integrantes y «tiempo por tiempo» ya salen de sus tablas)
 R('PUT', /^\/chkp\/jornada$/, 'chkp_jornada_saved', 'chk');
+R('POST', /^\/chkp\/extra$/, 'chkp_extra_added', 'chk');
+R('DELETE', /^\/chkp\/extra\/(\d+)$/, 'chkp_extra_removed', 'chk');
 R('PUT', /^\/chkp\/jornadas\/(team|biz|jobs)$/, 'chkp_jornada_saved', 'chk');
 R('PUT', /^\/chkp\/plan\/(personal|team|biz|jobs)$/, 'chkp_jornada_saved', 'chk');
 R('POST', /^\/chkp\/places$/, 'chkp_place_added', 'chk', { body: { name: 'name' } });

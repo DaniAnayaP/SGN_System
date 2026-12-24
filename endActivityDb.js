@@ -234,7 +234,7 @@ module.exports = function createEndActivityDb(db) {
         // CHECADOR (2026-12-22). Cada fuente se abre solo si ese modo está encendido para la persona (ctx.chkpVisible / chktVisible / chkbVisible). La hora es la REAL de la checada (UTC, cortada a segundos); jamás coordenadas.
         // Personal: una tarjeta por checada (entrada, salida, descanso); si la quitó (Deshacer) la MISMA tarjeta dice «Quitada» y guarda esa hora como paso. «abrió la app» (kind open) no es una acción de la persona y no sale.
         { id: 'chkp_punch', type: 'sv', svc: 'chk', cat: 'chk', fmt: 'A', gate: (ctx) => !!ctx.chkpVisible, from: 'chkp_punches p LEFT JOIN chkp_places pl ON pl.id = p.place_id',
-            base: "p.person_id = ? AND p.kind IN ('in', 'out', 'break_start', 'break_end')", baseArgs: (p) => [p], ts: "(substr(p.at_utc, 1, 19) || 'Z')", key: "('chp:' || p.id)",
+            base: "p.person_id = ? AND p.kind IN ('in', 'out', 'break_start', 'break_end') AND p.flags <> 'extra'", baseArgs: (p) => [p], ts: "(substr(p.at_utc, 1, 19) || 'Z')", key: "('chp:' || p.id)",
             select: 'p.id AS id, p.kind AS pk, p.meal AS meal, p.inside AS inside, p.at_utc AS at_utc, p.voided_at AS voided_at, pl.name AS place',
             map: (r) => ({ kind: 'chk_punch', status: r.voided_at ? 'voided' : 'ok', attn: false, target: { service: 'chk' }, params: { mode: 'p', pk: r.pk, meal: !!r.meal, place: r.inside === 1 && r.place ? String(r.place).slice(0, 60) : '', outside: r.inside === 0 },
                 steps: steps([{ code: 'chk_punched', at: isoA(r.at_utc) }, r.voided_at ? { code: 'chk_voided', at: isoA(r.voided_at) } : null]) }) },

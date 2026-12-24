@@ -36,7 +36,7 @@ const TEXTS = {
         tdDayEmpty: 'Aún no tienes registros hoy.', tdDayOnTime: 'Entraste a tiempo.', tdDayLate: 'Entraste {t} después de tu hora.', tdDayEarly: 'Entraste {t} antes de tu hora.', tdDayIn: 'Trabajado en tu horario: {t}', tdDayOut: 'Fuera: {t}',
         tdDayMeal: 'Comida', tdDayMealWin: 'Puedes comer', tdMealAt: 'Tu comida: {a} – {b}.', tdMealCan: 'Comida: puedes salir de {a} a {b} ({t}).', tdMealNowFixed: 'En comida: regresa a las {h}.', tdMealNowRange: 'En comida: llevas {t} de {l}.', tdMealOver: 'Llevas {t} de comida: {o} más de lo tuyo.', tdMealTook: 'Comida: {t} de {l}.', tdMealTookOver: 'Comida: {t} de {l}; te pasaste {o}.', tdMealOutside: 'Saliste a comer fuera de tu hora.', tdMealPast: 'Ya pasó tu hora de comida.', tdMarkHalf: 'Marca los días de esta quincena', tdMarkMonth: 'Marca los días de este mes', tdMarkBtn: 'Marcarlos', tdIdleUnmarked: 'Hoy llevas {t}.',
         tdTlSwipe: 'Tus marcas de hoy; desliza hacia el lado para ver todo', tdDayNoSched: 'Cuando pongas tu horario se sombrea aquí.', tdDaySetSched: 'Poner mi horario',
-        tdExtra: 'Tiempo extra',
+        tdExtra: 'Tiempo extra', tdTlExtra: 'Tiempo extra', tdAdded: 'Agregado por ti', tdDayExtra: 'Extra agregado',
         tdFoldOn: 'Ubicación permitida', tdFoldOff: 'Ubicación no permitida', tdLocOn: 'Activar', tdLocOff: 'Ubicación apagada', tdFoldHow: 'Cómo cuidamos tu ubicación',
         tdDoneIn: 'Entrada registrada', tdDoneOut: 'Salida registrada', tdDoneBreak: 'Descanso registrado', tdDoneBack: 'Regreso registrado',
         tdGreetIn: 'Que tengas un buen turno.', tdGreetOut: 'Buen trabajo. Descansa.', tdTodayWorked: 'Hoy trabajaste',
@@ -64,7 +64,7 @@ const TEXTS = {
         tdDayEmpty: 'No punches yet today.', tdDayOnTime: 'You clocked in on time.', tdDayLate: 'You clocked in {t} after your start time.', tdDayEarly: 'You clocked in {t} before your start time.', tdDayIn: 'Worked within your hours: {t}', tdDayOut: 'Outside: {t}',
         tdDayMeal: 'Meal', tdDayMealWin: 'You can eat', tdMealAt: 'Your meal: {a} – {b}.', tdMealCan: 'Meal: you can leave between {a} and {b} ({t}).', tdMealNowFixed: 'At your meal: be back at {h}.', tdMealNowRange: 'At your meal: {t} of {l}.', tdMealOver: 'You have been {t} at your meal: {o} over yours.', tdMealTook: 'Meal: {t} of {l}.', tdMealTookOver: 'Meal: {t} of {l}; {o} over.', tdMealOutside: 'You left for your meal outside your time.', tdMealPast: 'Your meal time has passed.', tdMarkHalf: 'Mark the days of this half month', tdMarkMonth: 'Mark the days of this month', tdMarkBtn: 'Mark them', tdIdleUnmarked: 'Today you have {t}.',
         tdTlSwipe: 'Your punches today; slide sideways to see it all', tdDayNoSched: 'When you set your hours they are shaded here.', tdDaySetSched: 'Set my hours',
-        tdExtra: 'Overtime',
+        tdExtra: 'Overtime', tdTlExtra: 'Overtime', tdAdded: 'Added by you', tdDayExtra: 'Added overtime',
         tdFoldOn: 'Location allowed', tdFoldOff: 'Location not allowed', tdLocOn: 'Turn on', tdLocOff: 'Location off', tdFoldHow: 'How we protect your location',
         tdDoneIn: 'Clock-in saved', tdDoneOut: 'Clock-out saved', tdDoneBreak: 'Break saved', tdDoneBack: 'Back from break saved',
         tdGreetIn: 'Have a good shift.', tdGreetOut: 'Good work. Rest well.', tdTodayWorked: 'Today you worked',
@@ -79,6 +79,8 @@ const todayPunches = (st) => {
     const all = (Array.isArray(st.punches) ? st.punches : []).filter((p) => p && p.kind !== 'open');
     return st.open ? all : all.filter((p) => !p.localDate || p.localDate >= (st.shiftDate || st.today)); // la jornada que empezó ayer conserva su entrada
 };
+// Un rato que la persona anotó a mano («Agregar tiempo extra»): cuenta en las horas, pero no es su entrada ni su salida del turno
+const isExtra = (p) => Array.isArray(p.flags) && p.flags.includes('extra');
 // ¿Ya marcó comida hoy? (`mealMarked`: la marcada sin señal, que todavía no viene en la lista)
 const hadMeal = (st) => !!st.mealMarked || !!st.onMeal || todayPunches(st).some((p) => p.kind === 'break_start' && !!p.meal);
 const lastIn = (punches) => { for (let i = punches.length - 1; i >= 0; i -= 1) if (punches[i].kind === 'in') return i; return -1; };
@@ -99,8 +101,16 @@ function sessionWorkedMin(punches, now) {
 function timelineOf(punches, m) {
     const items = [];
     let pause = NaN; let from = NaN; let worked = 0; let inside = false; // inside = hay una entrada abierta
+    const used = new Set();
     for (let i = 0; i < punches.length; i += 1) {
         const p = punches[i]; const at = Date.parse(p.at);
+        if (isExtra(p)) {
+            if (p.kind !== 'in' || used.has(p.id)) continue;
+            const end = punches.find((q, k) => k > i && q.kind === 'out' && isExtra(q) && !used.has(q.id)); if (!end) continue;
+            used.add(p.id); used.add(end.id);
+            items.push({ k: 'extra', pid: end.id, from: p.localMin, to: end.localMin, dur: Math.max(0, Math.round((Date.parse(end.at) - at) / MIN)), note: end.note || '', ...(p.localDate && m.today && p.localDate < m.today ? { prev: true } : {}) });
+            continue;
+        }
         if (p.kind === 'in') { inside = true; from = at; worked = 0; pause = NaN; }
         else if (p.kind === 'break_start') { pause = at; if (from <= at) worked += at - from; from = NaN; }
         else if (p.kind === 'break_end') from = at;
@@ -129,7 +139,7 @@ function dayBars(punches, today, nowMin, open) {
     punches.forEach((p) => {
         const t = at(p); if (!Number.isFinite(t)) return;
         close(t);
-        if (p.kind === 'in' || p.kind === 'break_end') cur = { k: 'w', from: t }; else if (p.kind === 'break_start') cur = { k: 'p', from: t };
+        if (p.kind === 'in' || p.kind === 'break_end') cur = { k: isExtra(p) ? 'x' : 'w', from: t }; else if (p.kind === 'break_start') cur = { k: 'p', from: t };
     });
     if (open) close(nowMin, true);
     // un tramo de 0 minutos pegado al anterior no se distingue (y taparía al que sí se ve); uno suelto (entró y salió en el mismo minuto) se queda como rayita
@@ -149,10 +159,10 @@ function dayOf(st, punches, now) {
     }
     const bands = !win ? [] : win.to > win.from ? [[win.from, win.to]] : [[0, win.to], [win.from, 1440]].filter((b) => b[1] > b[0]); // turno de noche: dos pedazos
     const bars = dayBars(punches, st.today, nowMin, !!st.open);
-    const worked = bars.filter((b) => b.k === 'w');
+    const worked = bars.filter((b) => b.k !== 'p');
     const total = worked.reduce((a, b) => a + (b.to - b.from), 0);
     const inside = worked.reduce((a, b) => a + bands.reduce((s, w) => s + Math.max(0, Math.min(b.to, w[1]) - Math.max(b.from, w[0])), 0), 0);
-    const first = punches.find((p) => p.kind === 'in' && (!p.localDate || p.localDate === st.today));
+    const first = punches.find((p) => p.kind === 'in' && !isExtra(p) && (!p.localDate || p.localDate === st.today));
     const delta = win && first ? ((Number(first.localMin) - win.from + 2160) % 1440) - 720 : null; // − antes · + después
     const meal = !team && win && st.sched.meal ? st.sched.meal : null; // { mode: 'fixed'|'range', from, to, len }
     return { nowMin, team, rest, win, meal, bands, bars, inside, outside: win ? Math.max(0, total - inside) : 0, delta, hasSched: !!(st.sched && Number.isInteger(st.sched.startMin)) };
@@ -182,14 +192,15 @@ function model(st, o) {
     const punches = todayPunches(st);
     const open = !!st.open; const onBreak = open && !!st.onBreak;
     const defined = !!st.jornadaDefined; const target = Math.max(0, Number(st.targetMin) || 0);
-    const li = lastIn(punches); const inP = li >= 0 ? punches[li] : null;
-    const last = punches.length ? punches[punches.length - 1] : null;
+    const real = punches.filter((p) => !isExtra(p));
+    const li = lastIn(real); const inP = li >= 0 ? real[li] : null;
+    const last = real.length ? real[real.length - 1] : null;
     const done = !open && !!last && last.kind === 'out';
     const phase = open ? (onBreak ? 'break' : 'working') : done ? 'done' : 'idle';
     const startedToday = !open || !inP || !inP.localDate || inP.localDate === st.today;
     const base = Math.max(0, Number(st.workedMin) || 0);
     let workedMin;
-    if (open && !startedToday) workedMin = sessionWorkedMin(punches, now);
+    if (open && !startedToday) workedMin = sessionWorkedMin(real, now);
     else workedMin = open && !onBreak ? base + Math.max(0, Math.floor((now - stAt) / MIN)) : base;
     const prevDay = !!(st.shiftDate && st.today && st.shiftDate < st.today); // la jornada que se ve empezó ayer (pasó de la medianoche)
     const ring = defined && target > 0 && (startedToday || prevDay);
@@ -198,7 +209,7 @@ function model(st, o) {
     const overMin = ring ? Math.max(0, workedMin - target) : 0;
     const leftMin = ring ? Math.max(0, target - workedMin) : 0;
     const exitAt = phase === 'working' && ring && leftMin > 0 ? now + leftMin * MIN : 0;
-    const bs = onBreak ? [...punches].reverse().find((p) => p.kind === 'break_start') : null;
+    const bs = onBreak ? [...real].reverse().find((p) => p.kind === 'break_start') : null;
     const breakMin = onBreak ? Math.max(0, Math.floor((now - Date.parse(bs ? bs.at : st.since || '')) / MIN) || 0) : 0;
     const m = { prevDay, today: st.today, now, phase, meal: onBreak && !!st.onMeal, workedMin, targetMin: target, defined, ring, pct, over, overMin, leftMin, exitAt, breakMin, startedToday, sinceMin: inP ? inP.localMin : null, breakFromMin: bs ? bs.localMin : null, doneMin: done ? last.localMin : null, extraMin: Math.max(0, Number(st.extraMin) || 0), lateMin: startedToday || prevDay ? Math.max(0, Number(st.lateMin) || 0) : 0 };
     m.timeline = timelineOf(punches, m);
@@ -229,6 +240,7 @@ const IC = {
     out: svg('<path d="M14 7l5 5-5 5M19 12H8M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/>'),
     pin: svg('<path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>'),
     warn: svg('<path d="M12 4l9 16H3z M12 10v4.5M12 17.5h.01"/>'),
+    plus: svg('<path d="M12 5v14M5 12h14"/>'),
     info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>'),
     chev: svg('<path d="M9 6l6 6-6 6"/>'),
 };
@@ -251,7 +263,7 @@ function make(opts = {}) {
         if ((W.key === key && Date.now() - W.at < 30000) || W.loading === key || Date.now() - W.failedAt < 30000) return;
         W.loading = key;
         Promise.all([where.api('GET', where.daysPath(`from=${from}&to=${st.today}&tz=${c.tzNow()}`)), where.api('GET', '/chkp/places')]).then(([d, p]) => {
-            W.punches = ((d && d.days) || []).flatMap((day) => (day.punches || []).map((x) => ({ ...x, day: day.date })));
+            W.punches = ((d && d.days) || []).flatMap((day) => (day.punches || []).filter((x) => !x.extra).map((x) => ({ ...x, day: day.date })));
             W.places = (p && p.places) || []; W.key = key; W.at = Date.now(); W.loading = ''; repaint();
         }, (e) => { W.loading = ''; W.failedAt = Date.now(); if (e && e.code === 'UNAUTHENTICATED') where.fail(e, true); });
     }
@@ -284,7 +296,7 @@ function make(opts = {}) {
         const sub = m.phase === 'break' ? c.T(m.meal ? 'tdRingMeal' : 'tdRingBreak', { t: c.minText(m.targetMin) }) : m.over ? c.T('tdRingDone') : c.T(m.prevDay ? 'tdRingOfShift' : 'tdRingOf', { t: c.minText(m.targetMin) });
         const aria = m.phase === 'break' ? c.T(m.meal ? 'tdRingAriaMeal' : 'tdRingAriaBreak', { w: c.minText(m.workedMin), t: c.minText(m.targetMin) }) : c.T('tdRingAria', { w: c.minText(m.workedMin), t: c.minText(m.targetMin) });
         const dash = m.pct > 0 ? `<circle class="ctd-pg${tone ? ` ctd-pg-${tone}` : ''}" cx="60" cy="60" r="50" stroke-dasharray="${RING_C.toFixed(2)}" stroke-dashoffset="${ringOffset(m.pct)}"/>` : '';
-        return `<div class="ctd-ringw"><svg class="ctd-ring" viewBox="0 0 120 120" role="img" aria-label="${esc(aria)}"><circle class="ctd-tr" cx="60" cy="60" r="50"/>${dash}</svg><div class="ctd-rc"><b>${esc(c.minText(m.workedMin))}</b><span>${esc(sub)}</span></div></div>`;
+        return `<div class="ctd-ringw"><svg class="ctd-ring" viewBox="0 0 120 120" role="img" aria-label="${esc(aria)}"><circle class="ctd-tr" cx="60" cy="60" r="50"/>${dash}</svg><div class="ctd-rc"><b${c.minText(m.workedMin).length > 10 ? ' class="ctd-long"' : ''}>${esc(c.minText(m.workedMin))}</b><span>${esc(sub)}</span></div></div>`;
     }
     function leftHtml(c, m, st) {
         const esc = c.esc;
@@ -319,8 +331,10 @@ function make(opts = {}) {
         const bs = (a, icon, key, act) => `<button type="button" class="ctd-bs" data-a="${a}" data-act="${act}"${dis}>${icon}<span>${esc(T(key))}</span></button>`;
         if (m.phase === 'working') return `<div class="ctd-acts ctd-three">${bb('out', 'ctd-out', IC.out, 'out', 'chk-out')}${bs('break_start', IC.brk, 'breakStart', 'chk-break')}${bs('meal_start', IC.meal, 'tdMeal', 'chk-meal')}</div>`;
         if (m.phase === 'break') return `<div class="ctd-acts">${bb('break_end', 'ctd-ret', IC.inn, m.meal ? 'tdMealBack' : 'breakEnd', 'chk-break')}${bs('out', IC.out, 'out', 'chk-out')}</div>`;
-        if (m.phase === 'done') return `<div class="ctd-acts ctd-one"><button type="button" class="ctd-bb ctd-quiet" data-a="in" data-act="chk-in"${dis}>${IC.inn}<span>${esc(lab('tdAnother'))}</span></button></div>`;
-        return `<div class="ctd-acts ctd-one">${bb('in', '', IC.inn, 'in', 'chk-in')}</div>`;
+        // «Agregar tiempo extra» (solo la persona, y sin turno abierto): chico, debajo del botón principal
+        const xt = opts.canExtra ? `<button type="button" class="ctd-xt" data-a="p:xtopen" data-act="chk-p-xtopen"${dis}>${IC.plus}<span>${esc(T('xtOpen'))}</span></button>` : '';
+        if (m.phase === 'done') return `<div class="ctd-acts ctd-one"><button type="button" class="ctd-bb ctd-quiet" data-a="in" data-act="chk-in"${dis}>${IC.inn}<span>${esc(lab('tdAnother'))}</span></button></div>${xt}`;
+        return `<div class="ctd-acts ctd-one">${bb('in', '', IC.inn, 'in', 'chk-in')}</div>${xt}`;
     }
     function chipOf(c, p) {
         const esc = c.esc;
@@ -347,6 +361,7 @@ function make(opts = {}) {
                 if (it.ongoing) return `<li><span class="ctd-dt ctd-dt-br ctd-dt-now"></span><div><b>${esc(fromText(c, c.clock(it.from)))}</b> <span class="ctd-tm">${esc(c.T(it.meal ? 'tdTlMealOn' : 'tdTlBreakOn', { t: c.minText(it.min) }))}</span>${spot(it.pid)}</div></li>`;
                 return `<li><span class="ctd-dt ctd-dt-br"></span><div><b>${esc(c.clock(it.from))}</b> ${esc(c.T(it.meal ? 'tdTlMeal' : 'tdTlBreak'))}${spot(it.pid)}</div></li>`;
             }
+            if (it.k === 'extra') return `<li><span class="ctd-dt ctd-dt-xt"></span><div><b>${esc(`${c.clock(it.from)} – ${c.clock(it.to)}`)}</b> ${esc(c.T('tdTlExtra'))} <span class="ctd-tm">· ${esc(c.minText(it.dur))}${it.prev ? ` · ${esc(c.T('tdYesterday'))}` : ''}</span> <span class="ctd-chip ctd-chip-xt">${esc(c.T('tdAdded'))}</span>${it.note ? ` <span class="ctd-tm">“${esc(it.note)}”</span>` : ''}</div></li>`;
             if (it.k === 'now') return `<li><span class="ctd-dt ctd-dt-now"></span><div><b>${esc(c.T('tdTlNow', { h: clock12(c, it.at) }))}</b> <span class="ctd-tm">${esc(c.T('tdTlNowSub', { t: c.minText(it.worked) }))}</span></div></li>`;
             return `<li class="ctd-fut"><span class="ctd-dt ctd-dt-fut"></span><div><b>${esc(clock12(c, it.at))}</b> ${esc(c.T('tdTlExit'))}</div></li>`;
         }).join('');
@@ -385,9 +400,9 @@ function make(opts = {}) {
         const grid = [6, 12, 18].map((h) => `<i class="ctd-day-gl" style="left:${pc(h * 60)}%"></i>`).join('');
         const goal = d.bands.map(([a, b]) => `<i class="ctd-day-goal" style="left:${pc(a)}%;width:${pc(b - a)}%"></i>`).join('');
         const mealBand = d.meal ? (d.meal.from < d.meal.to ? [[d.meal.from, d.meal.to]] : [[0, d.meal.to], [d.meal.from, 1440]]).filter((b) => b[1] > b[0]).map(([a, b]) => `<i class="ctd-day-meal ctd-day-m-${d.meal.mode}" style="left:${pc(a)}%;width:${pc(b - a)}%"></i>`).join('') : '';
-        const bars = d.bars.map((x) => `<i class="ctd-day-bar ctd-day-${x.k}" style="left:${pc(x.from)}%;width:${pc(x.to - x.from)}%" title="${esc(`${T(x.k === 'w' ? 'tdDayWork' : 'tdDayPause')} ${c.clock(x.from)} – ${x.open ? T('tdDayNow') : c.clock(x.to)}`)}"></i>`).join('');
+        const bars = d.bars.map((x) => `<i class="ctd-day-bar ctd-day-${x.k}" style="left:${pc(x.from)}%;width:${pc(x.to - x.from)}%" title="${esc(`${T({ w: 'tdDayWork', p: 'tdDayPause', x: 'tdDayExtra' }[x.k])} ${c.clock(x.from)} – ${x.open ? T('tdDayNow') : c.clock(x.to)}`)}"></i>`).join('');
         const axis = [0, 6, 12, 18, 24].map((h) => `<span style="left:${pc(h * 60)}%">${esc(hourText(h))}</span>`).join('');
-        const keys = [d.bars.some((x) => x.k === 'w') ? ['w', 'tdDayWork'] : null, d.bars.some((x) => x.k === 'p') ? ['p', 'tdDayPause'] : null, d.win ? ['g', 'tdDayWin'] : null, d.meal ? (d.meal.mode === 'fixed' ? ['m', 'tdDayMeal'] : ['r', 'tdDayMealWin']) : null, ['n', 'tdDayNow']].filter(Boolean)
+        const keys = [d.bars.some((x) => x.k === 'w') ? ['w', 'tdDayWork'] : null, d.bars.some((x) => x.k === 'p') ? ['p', 'tdDayPause'] : null, d.bars.some((x) => x.k === 'x') ? ['x', 'tdDayExtra'] : null, d.win ? ['g', 'tdDayWin'] : null, d.meal ? (d.meal.mode === 'fixed' ? ['m', 'tdDayMeal'] : ['r', 'tdDayMealWin']) : null, ['n', 'tdDayNow']].filter(Boolean)
             .map(([k, t]) => `<span><i class="ctd-day-k ctd-day-k-${k}"></i>${esc(T(t))}</span>`).join('');
         const say = [];
         if (!d.bars.length) say.push(`<span>${esc(T('tdDayEmpty'))}</span>`);
