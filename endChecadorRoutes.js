@@ -187,7 +187,7 @@ module.exports = function registerChecadorRoutes(app, deps) {
         return g.ab;
     }
     const clientName = (clientId) => { const c = getClientById(clientId); return c ? c.company_name : ''; };
-    const ci = (u, createdAt, pantalla) => getSystemColumnsForRecord({ companyName: clientName(u.clientId), ...SCREEN, ...(pantalla ? { pantalla } : {}), centroCostos: '', createdAt: createdAt ? String(createdAt).replace('T', ' ').replace(/Z$/, '') : '' });
+    const ci = (u, createdAt, pantalla, timeZone) => getSystemColumnsForRecord({ companyName: clientName(u.clientId), ...SCREEN, ...(pantalla ? { pantalla } : {}), ...(timeZone ? { timeZone } : {}), centroCostos: '', createdAt: createdAt ? String(createdAt).replace('T', ' ').replace(/Z$/, '') : '' });
     const logChange = (u, table, recordId, recordLabel, action, fieldKey, oldValue, newValue, by) => logTableChange({ clientId: u.clientId, tableKey: table, recordId, recordLabel: recordLabel || '', action, fieldKey: fieldKey || '', oldValue, newValue, changedBy: by || u.by || u.name });
     const tzOf = (q) => { const n = D.clampInt(q && q.tz, -840, 840); return n === null ? -360 : n; };
     const todayFor = (tz) => D.localOf(Date.now(), tz).date;
@@ -318,7 +318,9 @@ module.exports = function registerChecadorRoutes(app, deps) {
         const state = d.absent ? 'absent' : d.timeOff ? 'timeoff' : d.ongoing ? 'ongoing' : d.noOut ? 'noout' : 'ok';
         return {
             userId: p.userId, name: p.name, positionName: p.positionName, site: p.allSites ? '' : p.site, date: d.date, inTime: d.inTime || '', outTime: d.outTime || '', workedMin: d.workedMin, breakMin: d.breakMin || 0, extraMin: d.extraMin, lateMin: d.lateMin,
-            outside: !!d.outside, noLoc: !!d.noLoc, state, inRowId: d.inRowId || 0, outRowId: d.outRowId || 0, ...ci(u, d.in || `${d.date}T00:00:00Z`, PAGE_NAMES[T.checadas]),
+            outside: !!d.outside, noLoc: !!d.noLoc, state, inRowId: d.inRowId || 0, outRowId: d.outRowId || 0,
+            // Un día sin checada (falta o tiempo libre) es una FECHA del calendario, no una hora: sin convertir de zona, o se vería el día anterior
+            ...ci(u, d.in || `${d.date}T00:00:00Z`, PAGE_NAMES[T.checadas], d.in ? '' : 'UTC'),
         };
     }
     app.get('/api/business/checador/checadas', requireAuth, (req, res) => {
