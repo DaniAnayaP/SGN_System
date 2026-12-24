@@ -3,6 +3,7 @@
 // CHECADOR · «sigue sin jornada» (Daniel, 2026-12-23: «en caso de no tener las jornadas, me deben llegar alertas, de sigue sin jornada o falta actualizar»). Son avisos de la CAMPANA de Umbral:
 // no guardan nada, salen mientras falte y desaparecen solos en cuanto se arregla. Vuelven a salir como nuevos cada lunes a las 8:00 del teléfono de la persona.
 //   · nojor  · usa su Checador personal y no ha puesto su jornada.
+//   · update · su jornada va por quincena o por mes y no ha marcado los días del periodo de hoy (2026-12-24: «cosas pendientes por actualizar como mi jornada»).
 //   · year   · en diciembre: ya tiene jornada pero no ha marcado nada del año que sigue (vacaciones, asuetos).
 //   · bizshift · tiene un empleo ligado y su negocio todavía no le pone turno.
 // Nunca llevan horas ni datos del negocio: solo su nombre.
@@ -27,11 +28,20 @@ module.exports = function createChecadorAlerts({ personal, access, biz, pushDevi
     function own(person, nowMs) {
         if (!openFor(person)) return [];
         const w = weekStamp(person, person.createdAt, nowMs);
-        if (!personal.jornadaOf(person.id).defined) return [{ key: `chk:nojor:${w.week}`, source: 'checador', kind: 'nojor', at: w.at }];
-        if (w.today.slice(5, 7) !== '12') return [];
+        const out = [];
+        const defined = personal.jornadaOf(person.id).defined;
+        if (!defined) out.push({ key: `chk:nojor:${w.week}`, source: 'checador', kind: 'nojor', at: w.at });
+        // vuelve a salir cada lunes y al empezar cada periodo (desde las 8:00 de ese día)
+        for (const p of personal.pendingPeriods(person.id, w.today)) {
+            const from = time.zonedIso(p.start, time.MORNING, w.tz);
+            if (Date.parse(from) > nowMs) continue;
+            out.push({ key: `chk:upd:${p.kind}:${p.start}:${w.week}`, source: 'checador', kind: 'update', rec: p.kind, period: p.period, at: Date.parse(from) > Date.parse(w.at) ? from : w.at });
+        }
         const next = Number(w.today.slice(0, 4)) + 1;
-        if (Object.keys(personal.yearView(person.id, next, 'personal', w.today).marks).length) return [];
-        return [{ key: `chk:year:${next}`, source: 'checador', kind: 'year', year: next, at: time.zonedIso(`${next - 1}-12-01`, time.MORNING, w.tz) }];
+        if (defined && w.today.slice(5, 7) === '12' && !Object.keys(personal.yearView(person.id, next, 'personal', w.today).marks).length) {
+            out.push({ key: `chk:year:${next}:${w.week}`, source: 'checador', kind: 'year', year: next, at: w.at });
+        }
+        return out;
     }
 
     // sus empleos sin turno: se le pregunta a la misma lógica del negocio (checadorBridge.js), con sus mismas puertas

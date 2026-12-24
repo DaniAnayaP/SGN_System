@@ -48,7 +48,7 @@ const TEXT = {
         training: 'Capacitación',
         urgentSummary: (n) => (n === 1 ? 'Tienes 1 cosa urgente hoy.' : `Tienes ${n} cosas urgentes hoy.`), urgentSoon: 'Tienes algo urgente que empieza pronto.',
         chk: { forgot_out: (h) => `¿Sigues trabajando? Tu turno lleva ${h} horas abierto.`, forgot_in: (hm) => `¿Ya checaste hoy? Tu jornada empieza a las ${hm}${hm.endsWith('.') ? '' : '.'}`, rest: (h) => `Llevas ${h} horas seguidas. Un descanso te caería bien.`, extra: (h) => `Ya pasaste de ${h} horas extra esta semana.` },
-        chkAlertTitle: 'Checador', chkAlert: { nojor: 'Todavía no pones tu jornada.', year: 'Falta tu año que sigue: marca tus vacaciones y asuetos.', bizshift: 'Tu negocio todavía no te pone jornada.' },
+        chkAlertTitle: 'Checador', chkAlert: { nojor: 'Todavía no pones tu jornada.', year: 'Falta tu año que sigue: marca tus vacaciones y asuetos.', bizshift: 'Tu negocio todavía no te pone jornada.', update: 'Te falta marcar los días de tu jornada.' },
         trainingKinds: { invite: 'Alguien te dio un plan de capacitación. Ábrelo para aceptarlo o no.', accepted: 'Alguien aceptó tu plan de capacitación.', completed: 'Alguien terminó tu plan de capacitación.', submitted: 'Alguien entregó algo de tu plan de capacitación para que lo califiques.', graded: 'Te calificaron una entrega de capacitación.', returned: 'Te pidieron corregir una entrega de capacitación.', sign: 'Ya puedes firmar un certificado de capacitación.' },
         notesKinds: { shared: 'Alguien compartió contigo una nota.', joined: 'Alguien aceptó tu invitación a una nota.', items: 'Alguien marcó pendientes en una nota que compartes.', edited: 'Alguien cambió una nota que compartes.', removed: 'Ya no tienes acceso a una nota.', left: 'Alguien salió de una nota que compartes.', role: 'Cambió tu permiso en una nota.' },
         spaceKinds: {
@@ -72,7 +72,7 @@ const TEXT = {
         training: 'Training',
         urgentSummary: (n) => (n === 1 ? 'You have 1 urgent thing today.' : `You have ${n} urgent things today.`), urgentSoon: 'Something urgent is starting soon.',
         chk: { forgot_out: (h) => `Are you still working? Your shift has been open for ${h} hours.`, forgot_in: (hm) => `Did you clock in today? Your schedule starts at ${hm}.`, rest: (h) => `You have worked ${h} hours in a row. A break would do you good.`, extra: (h) => `You went over ${h} hours of overtime this week.` },
-        chkAlertTitle: 'Time clock', chkAlert: { nojor: 'You have not set your schedule yet.', year: 'Your next year is missing: mark your vacation and days off.', bizshift: 'Your business has not set your schedule yet.' },
+        chkAlertTitle: 'Time clock', chkAlert: { nojor: 'You have not set your schedule yet.', year: 'Your next year is missing: mark your vacation and days off.', bizshift: 'Your business has not set your schedule yet.', update: 'You still need to mark your schedule days.' },
         trainingKinds: { invite: 'Someone gave you a training plan. Open it to accept it or not.', accepted: 'Someone accepted your training plan.', completed: 'Someone finished your training plan.', submitted: 'Someone handed in something from your training plan for you to grade.', graded: 'A training hand-in of yours was graded.', returned: 'You were asked to fix a training hand-in.', sign: 'You can now sign a training certificate.' },
         notesKinds: { shared: 'Someone shared a note with you.', joined: 'Someone accepted your invitation to a note.', items: 'Someone checked items in a note you share.', edited: 'Someone changed a note you share.', removed: 'You no longer have access to a note.', left: 'Someone left a note you share.', role: 'Your permission on a note changed.' },
         spaceKinds: {
@@ -176,6 +176,8 @@ module.exports = function registerEndPersonsPush(app, deps) {
             const at = Date.parse(n.at);
             const type = ep.pushTypeOf(n);
             let mode = ep.pushModeFor(prefs, type);
+            // Lo PENDIENTE del Checador (sin jornada, falta marcarla, tu año, tu negocio sin turno) sigue el nivel general mientras ella no escoja uno para «Checador» (2026-12-24); los avisos de olvido (pollChk) siguen naciendo apagados
+            if (type === 'chk' && !(prefs.types && prefs.types.chk)) mode = prefs.mode;
             if (type === 'connect' && mode !== 'none') { // Conecta: cuánto dice lo decide la conversación (de fábrica «con el nombre»); «Nada en la pantalla» (general o de Conecta) lo calla del todo
                 const level = n.level || (prefs.types && prefs.types.connect === 'one' ? 'one' : 'name');
                 mode = level === 'one' ? 'one' : 'full';

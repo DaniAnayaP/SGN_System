@@ -379,6 +379,19 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         db.transaction(() => { for (let d = from; d <= to; d = PLAN.addDays(d, 1)) { if (skip(d)) continue; if (mark) put.run(Number(pid), d, mark, now); else del.run(Number(pid), d); dates.push(d); } })();
         return { ok: true, from, to, mark, days: dates.length, dates };
     }
+    // Por QUINCENA o por MES la jornada no se repite sola («falta actualizar»): cuáles de las que ella pone (Personal y Trabajos) no tienen marcados los días del periodo de hoy.
+    // Equipo y Empleos no entran: ahí manda la del grupo o la del negocio. Trabajos deja de insistir si lleva 2 meses sin tocarla.
+    function pendingPeriods(pid, today) {
+        const recent = PLAN.addDays(today, -62);
+        return ['personal', 'jobs'].map((kind) => {
+            const plan = planRow(pid, kind);
+            if (!plan || (plan.period !== 'half' && plan.period !== 'month')) return null;
+            const start = PLAN.periodStart(plan.period, today);
+            if (periodsOf(pid, kind, plan.period).has(start)) return null;
+            if (kind !== 'personal' && String(plan.updatedAt).slice(0, 10) < recent) return null;
+            return { kind, period: plan.period, start };
+        }).filter(Boolean);
+    }
     const shapeJornada = (minutes) => { const weekMin = minutes.reduce((a, b) => a + b, 0); return { minutes, defined: weekMin > 0, weekMin, daysPerWeek: minutes.filter((m) => m > 0).length }; };
     // el resumen de un plan: esta semana, y cuántos días trabaja en el periodo de hoy
     function planSummary(pid, kind, plan, today) {
@@ -979,7 +992,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
     return {
         SWITCH_KEY, REMIND_SWITCH_KEY, SERVICE, LIMITS, UNDO_MS, MAX_RANGE_DAYS, MAX_PLACES, GPS_TOL_M, FORGOT_AFTER_H, PREF_OPTIONS, PREF_DEFAULTS, ENTRY_GRACE_MIN, FIX_REASONS, FIX_NOTE_MAX, FIX_MAX_PER_DAY, crypto: fc, isEnabled, setEnabled, remindersOn, setRemindersOn, cryptoReady, cryptoState, boot, status, aggregate,
         prefsOf, readPrefs, savePrefs, fixCandidates, fixPunch, removeFix, extraInfo, addExtra, removeExtra, correctionsOf, remindersDue, claimNotice, noticesPrune,
-        consentOf, setConsent, jornadaOf, readJornada, saveJornada, kindsOf, saveKind, planFor, savePlan, targetsOf, yearView, setMarks, placesOf, readPlace, createPlace, updatePlace, deletePlace, punch, undo, stateOf, daysOf, firstDay, whereFor,
+        consentOf, setConsent, jornadaOf, pendingPeriods, readJornada, saveJornada, kindsOf, saveKind, planFor, savePlan, targetsOf, yearView, setMarks, placesOf, readPlace, createPlace, updatePlace, deletePlace, punch, undo, stateOf, daysOf, firstDay, whereFor,
         dataCounts, exportAll, eraseAll, forgetPerson, punchRows, punchView,
     };
 };

@@ -21,8 +21,8 @@ const TXT = {
         pu_full: 'Completa', pu_full_h: 'Qué pasó y de qué negocio. Nunca montos.', pu_one: 'Solo un aviso', pu_one_h: '«Tienes un aviso nuevo». Los detalles, ya dentro de la app.', pu_none: 'Nada en la pantalla', pu_none_h: 'Solo el número de la campana, dentro de la app.',
         pu_rec: 'recomendado', pu_test: 'Enviarme una prueba', pu_test_h: 'Con «Nada en la pantalla» la prueba sale como «Solo un aviso».',
         pu_test_ok: 'Listo: revisa la pantalla de tu teléfono.', pu_test_fail: 'No se pudo mandar la prueba. Revisa que los avisos estén permitidos para esta app en los ajustes del teléfono.', pu_test_none: 'Primero enciende los avisos en este teléfono.',
-        pu_types_h: 'Por cada tipo de aviso', pu_types_hint: 'Cada uno puede verse distinto.', pu_same: 'Igual que arriba', pu_same_news: 'De fábrica: completo', pu_same_urgent: 'De fábrica: apagado',
-        ac_n_chk: 'Checador', ac_n_chk_h: 'Avisos de olvido: «¿Sigues trabajando?», «¿Ya checaste hoy?», descanso y tiempo extra de la semana (estos se prenden en Mi jornada). También si te falta poner tu jornada. Sin nombres ni dinero. De fábrica está apagado.',
+        pu_types_h: 'Por cada tipo de aviso', pu_types_hint: 'Cada uno puede verse distinto.', pu_same: 'Igual que arriba', pu_same_news: 'De fábrica: completo', pu_same_urgent: 'De fábrica: apagado', pu_same_chk: 'De fábrica',
+        ac_n_chk: 'Checador', ac_n_chk_h: 'Lo que te falta (poner o marcar tu jornada) te llega como tus demás avisos. Los de olvido («¿Sigues trabajando?», «¿Ya checaste hoy?», descanso y extra) solo llegan si aquí escoges un nivel y los prendes en Mi jornada. Sin nombres ni dinero.',
         ac_n_urgent: 'Lo urgente', ac_n_urgent_h: 'Un resumen en la mañana y un aviso cuando algo urgente va a empezar. Sin nombres ni montos. De fábrica está apagado.', pu_sec: 'Seguridad de tu cuenta', pu_sec_h: 'PIN, otros aparatos, bloqueos', pu_sec_v: 'Completa · fija',
         pu_quiet_h: 'Horario sin avisos', pu_quiet_on: 'Juntar los avisos de noche', pu_quiet_hint: 'De {from} a {to} no suena nada; lo que llegue sale al terminar. Seguridad siempre sale.', pu_from: 'De', pu_to: 'A',
         pu_saved: 'Listo, guardado', pu_on_done: 'Listo: ya recibirás avisos en este teléfono.', pu_off_done: 'Apagados en este teléfono.', pu_retry: 'Reintentar', pu_busy: 'Un momento…',
@@ -43,8 +43,8 @@ const TXT = {
         pu_full: 'Full', pu_full_h: 'What happened and which business. Never amounts.', pu_one: 'Just a heads-up', pu_one_h: '“You have a new notice”. Details only inside the app.', pu_none: 'Nothing on the screen', pu_none_h: 'Only the bell number, inside the app.',
         pu_rec: 'recommended', pu_test: 'Send me a test', pu_test_h: 'With “Nothing on the screen” the test goes out as “Just a heads-up”.',
         pu_test_ok: 'Done: check your phone screen.', pu_test_fail: 'The test could not be sent. Check that notifications are allowed for this app in your phone settings.', pu_test_none: 'First turn on notifications on this phone.',
-        pu_types_h: 'For each type of notice', pu_types_hint: 'Each one can look different.', pu_same: 'Same as above', pu_same_news: 'Default: full', pu_same_urgent: 'Default: off',
-        ac_n_chk: 'Time clock', ac_n_chk_h: 'Forgot-to-clock reminders: “Are you still working?”, “Did you clock in today?”, a break and the week\'s overtime (turn these on in My schedule). Also when your schedule is missing. No names or money. It is off by default.',
+        pu_types_h: 'For each type of notice', pu_types_hint: 'Each one can look different.', pu_same: 'Same as above', pu_same_news: 'Default: full', pu_same_urgent: 'Default: off', pu_same_chk: 'Default',
+        ac_n_chk: 'Time clock', ac_n_chk_h: 'What is pending (setting or marking your schedule) reaches you like your other notices. Forgot-to-clock reminders (“Are you still working?”, “Did you clock in today?”, break and overtime) only arrive if you pick a level here and turn them on in My schedule. No names or money.',
         ac_n_urgent: 'What is urgent', ac_n_urgent_h: 'A morning summary and an alert when something urgent is about to start. No names or amounts. It is off by default.', pu_sec: 'Account security', pu_sec_h: 'PIN, other devices, lockouts', pu_sec_v: 'Full · fixed',
         pu_quiet_h: 'Quiet hours', pu_quiet_on: 'Hold notices at night', pu_quiet_hint: 'From {from} to {to} nothing sounds; what arrives comes out when it ends. Security always comes out.', pu_from: 'From', pu_to: 'To',
         pu_saved: 'Done, saved', pu_on_done: 'Done: you will now get notifications on this phone.', pu_off_done: 'Turned off on this phone.', pu_retry: 'Try again', pu_busy: 'One moment…',
@@ -241,7 +241,7 @@ window.MiPush = function MiPush(H) {
         const rows = TYPES.map((k) => {
             const cur = prefs.types[k] || '';
             return `<div class="mi-pu-row"><span><strong>${esc(T(`ac_n_${k}`))}</strong><small>${esc(T(`ac_n_${k}_h`))}</small></span>
-                <select data-pu="type" data-type="${k}" aria-label="${esc(T(`ac_n_${k}`))}"><option value=""${cur ? '' : ' selected'}>${esc(T(k === 'news' ? 'pu_same_news' : (k === 'urgent' || k === 'chk') ? 'pu_same_urgent' : 'pu_same'))}</option>${MODES.map((m) => `<option value="${m}"${cur === m ? ' selected' : ''}>${esc(T(`pu_${m}`))}</option>`).join('')}</select></div>`;
+                <select data-pu="type" data-type="${k}" aria-label="${esc(T(`ac_n_${k}`))}"><option value=""${cur ? '' : ' selected'}>${esc(T(k === 'news' ? 'pu_same_news' : k === 'urgent' ? 'pu_same_urgent' : k === 'chk' ? 'pu_same_chk' : 'pu_same'))}</option>${MODES.map((m) => `<option value="${m}"${cur === m ? ' selected' : ''}>${esc(T(`pu_${m}`))}</option>`).join('')}</select></div>`;
         }).join('');
         return `<section class="mi-card mi-pu"><h2>${esc(T('pu_types_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('pu_types_hint'))}</p>${rows}
             <div class="mi-pu-row fixed"><span><strong>${esc(T('pu_sec'))}</strong><small>${esc(T('pu_sec_h'))}</small></span><span class="mi-pu-fixed">${esc(T('pu_sec_v'))}</span></div></section>`;
