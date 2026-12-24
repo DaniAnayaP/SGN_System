@@ -1367,6 +1367,18 @@ const SEEDS = [
             en: ["You see how it looks before downloading.", "The same record in whatever format they ask for.", "You keep only the columns you need.", "Save your filters instead of building them again."],
         },
     },
+    {
+        key: 'checador-tu-ano-2026-12-24', authorizedAt: '2026-12-24T15:59:00Z', liveAt: '2026-12-24T15:59:00Z', scopes: ['app2'],
+        title: { es: "Mi jornada: ahora con todo tu año (festivos, vacaciones, asueto)", en: "My schedule: now with your whole year (holidays, vacation, days off)" },
+        what: {
+            es: "En Cuenta › Mi perfil › Checador › Mi jornada ahora ves el año completo. Tocas un mes, luego un día, y dices qué es: trabajo, descanso, descanso obligatorio, festivo, asueto, vacaciones, incapacidad o permiso. También puedes marcar varios días seguidos. Los descansos obligatorios de ley ya vienen marcados y los puedes cambiar. Un día marcado como descanso no cuenta como falta, y si ese día trabajas cuenta como tiempo extra. No cambia el horario de tu grupo ni de tu empresa.",
+            en: "Under Account › My profile › Time clock › My schedule you now see the whole year. Tap a month, then a day, and say what it is: work, rest, official holiday, holiday, day off given, vacation, sick leave or permission. You can also mark several days in a row. Official holidays come already marked and you can change them. A day marked as rest is not an absence, and if you work it, it counts as overtime. It does not change your group’s or company’s hours.",
+        },
+        benefits: {
+            es: ["Ves todo tu año de un vistazo.", "Los descansos de ley ya vienen puestos.", "Tus vacaciones no cuentan como falta.", "Tus reportes y gráficas ya toman en cuenta esos días."],
+            en: ["You see your whole year at a glance.", "Official holidays are already there.", "Your vacation is not counted as absence.", "Your reports and charts already take those days into account."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
