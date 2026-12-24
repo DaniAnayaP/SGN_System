@@ -322,6 +322,7 @@ const TABLES = {
     ec_person_link_requests: { action: WIPE, group: 'captures' }, // y las solicitudes de un negocio que ella acepta o no
     chk_places: { action: WIPE, group: 'captures' }, // CHECADOR (2026-12-22): los lugares de checada de cada negocio
     chk_shifts: { action: WIPE, group: 'captures' }, // el turno de cada persona
+    chk_days: { action: WIPE, group: 'captures' }, // el calendario de la empresa (descansos, festivos, vacaciones…)
     chk_rules: { action: WIPE, group: 'captures' }, // las reglas de cada negocio (tolerancias, tiempo extra, «tiempo por tiempo»)
     chk_punches: { action: WIPE, group: 'captures' }, // cada checada (la ubicación va cifrada con CHECADOR_ENC_KEY)
     chk_tt_requests: { action: WIPE, group: 'captures' }, // las solicitudes de «tiempo por tiempo»

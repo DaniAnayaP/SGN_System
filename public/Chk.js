@@ -254,7 +254,7 @@ function openPlace(p) {
 }
 
 // ======================= Turnos =======================
-function applyTurnos(b) { st.data = b; st.ab = b.abilities || {}; setClosed(false); $('chk-line').textContent = t('main.chkLineTurnos', { n: b.items.filter((x) => x.shift).length, total: b.items.length }); drawTurnos(); }
+function applyTurnos(b) { st.data = b; st.ab = b.abilities || {}; setClosed(false); $('chk-line').textContent = t('main.chkLineTurnos', { n: b.items.filter((x) => x.shift).length, total: b.items.length }); drawTurnos(); if (window.ChkCal) window.ChkCal.show({ C, url, fail: failChk, missing: b.items.filter((x) => !x.shift).map((x) => x.name) }); }
 function drawTurnos() {
     const d = st.data; const placeName = (id) => { const x = d.places.find((p) => p.id === id); return x ? x.name : ''; };
     const rows = d.items.filter((r) => matches(st.text, r.name, r.positionName, r.site)).map((r) => ({

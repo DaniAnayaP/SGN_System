@@ -54,6 +54,9 @@ const MESSAGES = {
     CHK_SHIFT_USER: 'Elige a la persona.',
     CHK_SHIFT_TIME: 'Escribe una hora de entrada y una de salida distintas (HH:MM).',
     CHK_SHIFT_DAYS: 'Elige al menos un día de la semana.',
+    CHK_CAL_DATES: 'Revisa las fechas: hasta 62 días, del año pasado, este o el que sigue.',
+    CHK_CAL_MARK: 'Esa marca no vale aquí.',
+    CHK_CAL_ALL: 'El calendario de toda la empresa lo cambia quien puede ver a todas las personas. Tú puedes cambiar el de tu gente, una por una.',
     CHK_SHIFT_PLACE: 'El lugar elegido no es válido.',
     CHK_PERSON_UNKNOWN: 'Esa persona no está disponible para ti.',
     CHK_RULE_LATE: 'La tolerancia de entrada debe estar entre 0 y 120 minutos.',
@@ -113,6 +116,9 @@ const MESSAGES_EN = {
     CHK_SHIFT_USER: 'Choose the person.',
     CHK_SHIFT_TIME: 'Write different start and end times (HH:MM).',
     CHK_SHIFT_DAYS: 'Choose at least one day of the week.',
+    CHK_CAL_DATES: 'Check the dates: up to 62 days, from last year, this one or the next.',
+    CHK_CAL_MARK: 'That mark is not valid here.',
+    CHK_CAL_ALL: 'The company-wide calendar is changed by someone who can see everyone. You can change your own people, one by one.',
     CHK_SHIFT_PLACE: 'The chosen place is not valid.',
     CHK_PERSON_UNKNOWN: 'That person is not available to you.',
     CHK_RULE_LATE: 'The clock-in tolerance must be between 0 and 120 minutes.',
@@ -272,7 +278,15 @@ module.exports = function registerChecadorRoutes(app, deps) {
         logChange(u, T.tiempo, id, u.name, 'update', 'main.colChkTtStatus', 'Pendiente', 'Cancelada por la persona', u.by || u.name);
         return ok({ ok: true });
     }
-    const core = { abilitiesOf, state: mineView, punch: minePunch, undo: mineUndo, consent: mineConsent, days: mineDays, where: mineWhere, tt: mineTt, ttCreate: mineTtCreate, ttCancel: mineTtCancel };
+    // El año que le armó la empresa, SOLO para leer: la persona lo ve en Umbral (Mi jornada › Empleos). No hay ruta de la Web ni de la App 1 para esto.
+    function mineYear(u, q, en) {
+        const g = mineGate(u, null, en); if (g.error) return g.error;
+        const today = todayFor(tzOf(q)); const year = D.clampInt(q && q.y, 2000, 2100);
+        if (year === null || Math.abs(year - Number(today.slice(0, 4))) > 1) return err('CHK_CAL_DATES', 400, en);
+        const cal = chk.calendarOf(u.clientId, u.isTest, u.id, year);
+        return ok({ year, today, days: cal.days, official: cal.official, marks: { ...cal.company, ...cal.marks } });
+    }
+    const core = { year: mineYear, abilitiesOf, state: mineView, punch: minePunch, undo: mineUndo, consent: mineConsent, days: mineDays, where: mineWhere, tt: mineTt, ttCreate: mineTtCreate, ttCancel: mineTtCancel };
     bridge.set({ ...core, user: (u) => ({ id: u.id, name: u.name, clientId: u.clientId, isClientAdmin: !!u.isClientAdmin, isTest: !!u.isTest, by: `${u.name} · Umbral` }), isOn: () => chk.isEnabled() && chk.cryptoReady() });
 
     // ---- la persona, con su sesión de la Web / App 1 ----
@@ -421,6 +435,36 @@ module.exports = function registerChecadorRoutes(app, deps) {
         const out = chk.removeShift(u.clientId, u.isTest, p.userId); const e = fromChk(out, en); if (e) return send(res, e);
         logChange(u, T.turnos, p.userId, p.name, 'delete', 'main.colChkShift', `${out.before.start}–${out.before.end}`, '');
         send(res, ok({ ok: true }));
+    });
+
+    // ---- El calendario de la empresa (en la pantalla de Turnos): qué es cada día del año, para todos (userId 0) o para una persona ----
+    const MARK_LABEL = { work: 'Trabajo', rest: 'Descanso', obl: 'Descanso obligatorio', fes: 'Festivo', asu: 'Asueto', vac: 'Vacaciones', inc: 'Incapacidad', per: 'Permiso', '': 'Sin marca' };
+    // lo de TODA la empresa solo lo cambia quien ve a todas las personas (si no, un recorte por sitio movería los días de otros sitios)
+    const seesAll = (u, seeable) => !!u.isClientAdmin || training.workers(u.clientId, u.isTest).every((w) => seeable.has(w.userId));
+    app.get('/api/business/checador/calendario', requireAuth, (req, res) => {
+        const ab = gate(req, res, 'canTurnos'); if (!ab) return;
+        const u = userOf(req); const en = enOf(req); const today = todayFor(tzOf(req.query)); const seeable = seeableOf(u);
+        const year = D.clampInt(req.query.y, 2000, 2100);
+        if (year === null || Math.abs(year - Number(today.slice(0, 4))) > 1) return send(res, err('CHK_CAL_DATES', 400, en));
+        const userId = req.query.userId && req.query.userId !== '0' ? idOf(req.query.userId) : 0;
+        if (req.query.userId && req.query.userId !== '0' && !seeable.has(userId)) return send(res, err('CHK_PERSON_UNKNOWN', 404, en));
+        const people = [...seeable.values()].map((p) => ({ userId: p.userId, name: p.name }));
+        send(res, ok({ ...chk.calendarOf(u.clientId, u.isTest, userId, year), today, people, canSave: !!ab.canShiftSave && (userId > 0 || seesAll(u, seeable)), canAll: seesAll(u, seeable) }));
+    });
+    app.put('/api/business/checador/calendario', requireAuth, writeLimiter, (req, res) => {
+        const ab = gate(req, res, 'canTurnos'); if (!ab) return;
+        const u = userOf(req); const en = enOf(req); const b = req.body || {};
+        if (!ab.canShiftSave) return send(res, err('CHK_FORBIDDEN', 403, en));
+        const seeable = seeableOf(u); let person = null;
+        if (b.userId !== undefined && b.userId !== null && Number(b.userId) !== 0) { person = seeable.get(idOf(b.userId)); if (!person) return send(res, err('CHK_PERSON_UNKNOWN', 404, en)); }
+        else if (!seesAll(u, seeable)) return send(res, err('CHK_CAL_ALL', 403, en));
+        const out = chk.setCalendar(u.clientId, u.isTest, person ? person.userId : 0, b.from, b.to === undefined || b.to === '' ? b.from : b.to, b.mark, todayFor(tzOf(b)), u.by || u.name);
+        const e = fromChk(out, en); if (e) return send(res, e);
+        if (out.days) {
+            const range = out.dates.length > 1 ? `${out.dates[0]} a ${out.dates[out.dates.length - 1]} (${out.days} días)` : out.dates[0];
+            logChange(u, T.turnos, person ? person.userId : 0, person ? person.name : 'Toda la empresa', 'update', 'main.colChkCalendar', out.before.map((m) => MARK_LABEL[m]).join(', '), `${range}: ${MARK_LABEL[out.mark]}`);
+        }
+        send(res, ok({ ok: true, mark: out.mark, days: out.days, dates: out.dates }));
     });
 
     // ---- «Enlazar Umbral» (RH): se lee «Mi código» de la persona y ELLA acepta en su celular. Permiso propio (no viene con «Guardar turno»).

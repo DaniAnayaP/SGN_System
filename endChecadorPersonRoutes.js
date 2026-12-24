@@ -59,6 +59,7 @@ module.exports = function registerEndChecadorPersonRoutes(app, deps) {
     });
     app.get('/api/public/mi/chk/:id/state', ...read, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.state(c.u, req.query, en(req))); });
     app.get('/api/public/mi/chk/:id/days', ...read, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.days(c.u, req.query, en(req))); });
+    app.get('/api/public/mi/chk/:id/year', ...read, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.year(c.u, req.query, en(req))); });
     app.get('/api/public/mi/chk/:id/where', ...read, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.where(c.u, req.query, en(req))); });
     app.get('/api/public/mi/chk/:id/tt', ...read, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.tt(c.u, req.query, en(req))); });
     app.post('/api/public/mi/chk/:id/punch', ...read, writeLimiter, (req, res) => { const c = ctxOf(req, res); if (c) reply(res, c.b.punch(c.u, req.body, en(req))); });

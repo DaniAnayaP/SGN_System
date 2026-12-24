@@ -17,6 +17,7 @@ const TXT = {
         chk_q_none: 'Hoy no has checado', chk_q_work: 'Estás trabajando · {t}', chk_q_since: 'Entraste a las {h}', chk_q_since_y: 'Entraste ayer a las {h}', chk_q_break: 'En descanso', chk_q_meal: 'En comida', chk_q_from: 'Desde las {h}', chk_q_done: 'Ya saliste · trabajaste {t}', chk_q_done0: 'Ya saliste', chk_q_done_at: 'Saliste a las {h}',
         chk_q_in: 'Checar entrada', chk_q_out: 'Checar salida', chk_q_back: 'Regresé del descanso', chk_q_meal_back: 'Regresé de comer', chk_q_again: 'Checar otra entrada', chk_q_busy: 'Guardando…', chk_q_load: 'Revisando tu día…', chk_q_saved: 'Tu checada quedó guardada.',
         chk_title: 'Checador', chk_tile_sub: 'Checa tu entrada y salida y mira tu tiempo extra', um_hook_checador: 'Checa y mira tu tiempo extra', chk_card_h: 'Checador de tu negocio', chk_card_p: 'Tu negocio te deja checar desde aquí: entrada, descanso y salida.', chk_card_open: 'Abrir el Checador',
+        chk_n_nojor: 'Todavía no pones tu jornada. Ponla en Cuenta › Checador › Mi jornada.', chk_n_year: 'Falta tu {y}: marca tus vacaciones y asuetos en Mi jornada.', chk_n_bizshift: '{b} todavía no te pone jornada. Pídesela a Recursos Humanos.',
         chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Volver a Umbral, el menú inicial', chk_nav_sum: 'Análisis', chk_nav_punch: 'Checar', chk_nav_days: 'Mis checadas', chk_nav_stats: 'Análisis', chk_nav_time: 'Tiempo', chk_nav_jor: 'Mi jornada',
         chk_which: 'Tu negocio', chk_loading: 'Cargando…', chk_gone: 'Este servicio no está disponible ahora.',
         chk_mode_aria: 'Qué Checador quieres usar', chk_mode_personal: 'Personal', chk_mode_biz: 'Empleos', chk_mode_team: 'Equipo', chk_mode_jobs: 'Trabajos', chk_sub_jobs: 'Varios clientes en un día: tú marcas y cada cliente ve si sigues ahí.', chk_st_working: 'Trabajando', chk_st_break: 'En descanso', chk_st_left: 'Saliste {t}', chk_st_none: 'Sin checar', chk_st_pend: '{n} por ver', chk_st_in: '{n} en turno', chk_st_open: '1 en curso', chk_st_n: '{n} hoy', chk_st_group: 'Mi grupo', chk_sub_personal: 'Tu cuenta personal: solo tú ves esto.', chk_sub_team: 'Grupos de checadas con las personas de tu equipo.',
@@ -70,6 +71,7 @@ const TXT = {
         chk_q_none: 'You have not clocked in today', chk_q_work: 'You are working · {t}', chk_q_since: 'You clocked in at {h}', chk_q_since_y: 'You clocked in yesterday at {h}', chk_q_break: 'On a break', chk_q_meal: 'At your meal', chk_q_from: 'Since {h}', chk_q_done: 'You are done · you worked {t}', chk_q_done0: 'You are done', chk_q_done_at: 'You clocked out at {h}',
         chk_q_in: 'Clock in', chk_q_out: 'Clock out', chk_q_back: 'I am back from break', chk_q_meal_back: 'I am back from my meal', chk_q_again: 'Clock in again', chk_q_busy: 'Saving…', chk_q_load: 'Checking your day…', chk_q_saved: 'Your punch was saved.',
         chk_title: 'Time clock', chk_tile_sub: 'Clock in and out and see your overtime', um_hook_checador: 'Clock and see your overtime', chk_card_h: 'Time clock of your business', chk_card_p: 'Your business lets you clock from here: clock-in, break and clock-out.', chk_card_open: 'Open the time clock',
+        chk_n_nojor: 'You have not set your schedule yet. Set it under Account › Time clock › My schedule.', chk_n_year: 'Your {y} is missing: mark your vacation and days off in My schedule.', chk_n_bizshift: '{b} has not set your schedule yet. Ask Human Resources.',
         chk_nav_umbral: 'Umbral', chk_nav_umbral_aria: 'Back to Umbral, the main menu', chk_nav_sum: 'Analysis', chk_nav_punch: 'Clock', chk_nav_days: 'My punches', chk_nav_stats: 'Analysis', chk_nav_time: 'Time', chk_nav_jor: 'My schedule',
         chk_which: 'Your business', chk_loading: 'Loading…', chk_gone: 'This service is not available right now.',
         chk_mode_aria: 'Which time clock do you want to use', chk_mode_personal: 'Personal', chk_mode_biz: 'Employers', chk_mode_team: 'Team', chk_mode_jobs: 'Jobs', chk_sub_jobs: 'Several clients in a day: you mark and each client sees whether you are still there.', chk_st_working: 'Working', chk_st_break: 'On break', chk_st_left: 'Left {t}', chk_st_none: 'No punch', chk_st_pend: '{n} to review', chk_st_in: '{n} on shift', chk_st_open: '1 in progress', chk_st_n: '{n} today', chk_st_group: 'My group', chk_sub_team: 'Groups of punches with the people of your team.', chk_sub_personal: 'Your personal account: only you see this.',
@@ -161,7 +163,7 @@ window.MiChk = function MiChk(H) {
     const report = home && window.ChkReport && typeof window.ChkReport.make === 'function' ? window.ChkReport.make(H, { home: home.report, modes: () => modes(), person: () => person(), paint: () => { if (S.view === 'checador' && !S.modal) H.render(); }, close: () => { H.render(); window.scrollTo(0, 0); } }) : null;
     const jor = window.ChkJor && typeof window.ChkJor.make === 'function' ? window.ChkJor.make(H, { modes: () => modes(), persAccess: () => persAccess(), links: () => (C.info && C.info.links) || [], saved: () => { if (home) home.stale(); dropCtl(); }, openTeam: (gid) => openAdmin(gid) }) : null;
     // ---------- lo del Checador que se llena UNA SOLA VEZ vive en Mi perfil (Daniel, 2026-12-23: «llenar varias cosas en varias pantallas lo hace tedioso y más en un celular») ----------
-    const jorVisible = () => !!(jor && persAccess() && modes().length);
+    const jorVisible = () => !!(jor && (persAccess() || bizVisible()) && modes().length); // quien solo tiene empleo también entra: ahí ve su horario y el año de su negocio
     const mineOk = () => persOn() && persAccess();
     const empsOk = () => !!(emp && bizOn()) || teamOn();
     const PF = [['jor', jorVisible], ['places', () => mineOk() && !!window.ChkPersonal], ['loc', () => mineOk() && !!window.ChkPersonal], ['emps', empsOk], ['cname', () => !!jobs && mineOk()]];
@@ -592,6 +594,9 @@ window.MiChk = function MiChk(H) {
         open();
         if (S.view === 'checador' && home) { home.show('personal'); C.top = tab; H.render(); window.scrollTo(0, 0); } // la hoja habla del registro Personal: se abre en ese
     }
-    return { quick: { ready: quickReady, slot: quickSlot, open: quickOpen }, visible, owns, logo, view, nav, click, pfVisible, hasPlaces, openPf, pfView, pfAfter, afterMe, afterRender, reset, purgeLocal, receiveCard, open, leave, modal, focus, submit, input, dataCard, icon: ICON, pendingCount: () => 0 };
+    // la campana: «sigue sin jornada» (endChecadorAlerts.js)
+    const noticeText = (n) => (n.kind === 'nojor' ? T('chk_n_nojor') : n.kind === 'year' ? T('chk_n_year', { y: n.year }) : n.kind === 'bizshift' ? T('chk_n_bizshift', { b: n.businessName }) : '');
+
+    return { noticeText, quick: { ready: quickReady, slot: quickSlot, open: quickOpen }, visible, owns, logo, view, nav, click, pfVisible, hasPlaces, openPf, pfView, pfAfter, afterMe, afterRender, reset, purgeLocal, receiveCard, open, leave, modal, focus, submit, input, dataCard, icon: ICON, pendingCount: () => 0 };
 };
 })();

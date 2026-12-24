@@ -341,3 +341,4 @@
 .chky-opts button[aria-pressed="true"] { border-color: var(--mi-primary); background: color-mix(in srgb, var(--mi-primary) 14%, transparent); }
 .chky-sheet .chk-link { display: block; margin-bottom: .6rem; }
 @media (max-width: 340px) { .chky-year { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.chky-by { margin: 0 0 0.4rem; font-size: 1rem; } .chky-month span.chky-d { cursor: default; }

@@ -2,6 +2,7 @@
 // Checador de Umbral (App 2) · «Tu año» dentro de «Mi jornada» (Daniel, 2026-12-23: «al momento de crearla, me muestre todo el año, para así yo mismo poner en caso de días festivos, si es festivo, asueto,
 // descanso obligatorio»; «si vengan marcados como descanso»). Este archivo NO hace nada al cargarse: solo define `window.ChkYear`; lo arma chk-jor.js.
 // Se ve el año en 12 meses chiquitos → se toca un mes → se toca un día → «¿Qué es este día?». Se guarda solo (PUT /chkp/year). Un día marcado como descanso, festivo, vacaciones… no cuenta como falta.
+// El mismo dibujo, SOLO PARA LEER (`readOnly` + `source`), enseña el año que le armó su negocio («solo lo ve el empleado aquí en la app Umbral»).
 // ---------------------------------------------------------------------------
 (function () {
 'use strict';
@@ -14,7 +15,7 @@ const TXT = {
         cy_m_work: 'Trabajo', cy_m_rest: 'Descanso', cy_m_obl: 'Descanso obligatorio', cy_m_fes: 'Festivo', cy_m_asu: 'Asueto', cy_m_vac: 'Vacaciones', cy_m_inc: 'Incapacidad', cy_m_per: 'Permiso',
         cy_q: '¿Qué es este día?', cy_to: 'Hasta', cy_multi: 'Marcar varios días seguidos', cy_reset: 'Dejarlo como dice mi horario', cy_close: 'Cerrar', cy_saved: 'Listo.', cy_saved_n: 'Listo: {n} días.', cy_none_vac: 'Esos días ya son de descanso: no gastan vacaciones.',
         cy_bad_to: 'La fecha final va después de la inicial (hasta 62 días).', cy_n_obl: '{n} obligatorio(s)', cy_n_fes: '{n} festivo o asueto', cy_n_vac: '{n} de vacaciones', cy_n_inc: '{n} de incapacidad o permiso',
-        cy_loading: 'Cargando tu año…', cy_fail: 'No pudimos traer tu año.', cy_retry: 'Volver a intentar', cy_change: 'Cambiar', cy_days_range: '{a} a {b}',
+        cy_ro: 'Lo arma {b}. Aquí solo lo ves; si algo no está bien, avísale a RH.', cy_ro_t: 'El año en {b}', cy_loading: 'Cargando tu año…', cy_fail: 'No pudimos traer tu año.', cy_retry: 'Volver a intentar', cy_change: 'Cambiar', cy_days_range: '{a} a {b}',
         cy_by_fortnight: 'Por catorcena', cy_by_half: 'Por quincena', cy_by_month: 'Por mes', cy_meal: 'Comida {m}', cy_meal_range: '{m} para comer entre {a} y {b}', cy_nomeal: 'Sin comida', cy_week: '{t} a la semana',
         m_chk_j_edit: 'Abre tu horario para cambiarlo.', m_chk_j_edit_e: 'Ahora entras a las 8 y antes a las 9.', m_chk_j_view: 'Regresa a tu año.', m_chk_j_view_e: 'Ya revisaste tu horario.',
         m_chk_y_prev: 'Ve el año anterior.', m_chk_y_prev_e: 'Para revisar lo que marcaste.', m_chk_y_next: 'Ve el año que sigue.', m_chk_y_next_e: 'Puedes marcar tus vacaciones desde hoy.',
@@ -30,7 +31,7 @@ const TXT = {
         cy_m_work: 'Work', cy_m_rest: 'Rest', cy_m_obl: 'Official holiday', cy_m_fes: 'Holiday', cy_m_asu: 'Day off given', cy_m_vac: 'Vacation', cy_m_inc: 'Sick leave', cy_m_per: 'Permission',
         cy_q: 'What is this day?', cy_to: 'Until', cy_multi: 'Mark several days in a row', cy_reset: 'Leave it as my schedule says', cy_close: 'Close', cy_saved: 'Done.', cy_saved_n: 'Done: {n} days.', cy_none_vac: 'Those days are already rest days: they use no vacation.',
         cy_bad_to: 'The end date goes after the start date (up to 62 days).', cy_n_obl: '{n} official', cy_n_fes: '{n} holiday or given', cy_n_vac: '{n} vacation', cy_n_inc: '{n} sick leave or permission',
-        cy_loading: 'Loading your year…', cy_fail: 'We could not load your year.', cy_retry: 'Try again', cy_change: 'Change', cy_days_range: '{a} to {b}',
+        cy_ro: 'Set by {b}. You can only view it here; if something is wrong, tell HR.', cy_ro_t: 'Your year at {b}', cy_loading: 'Loading your year…', cy_fail: 'We could not load your year.', cy_retry: 'Try again', cy_change: 'Change', cy_days_range: '{a} to {b}',
         cy_by_fortnight: 'Every two weeks', cy_by_half: 'By half month', cy_by_month: 'By month', cy_meal: 'Meal {m}', cy_meal_range: '{m} to eat between {a} and {b}', cy_nomeal: 'No meal', cy_week: '{t} a week',
         m_chk_j_edit: 'Opens your hours to change them.', m_chk_j_edit_e: 'You now start at 8 instead of 9.', m_chk_j_view: 'Goes back to your year.', m_chk_j_view_e: 'You already checked your hours.',
         m_chk_y_prev: 'Shows the previous year.', m_chk_y_prev_e: 'To check what you marked.', m_chk_y_next: 'Shows the next year.', m_chk_y_next_e: 'You can mark your vacation today.',
@@ -61,9 +62,10 @@ const ICONS = {
 
 window.ChkYear = { make(H, O) {
     const { S, esc } = H; const T = (k, p) => H.T(k, p);
+    const RO = !!(O && O.readOnly); let by = ''; // by = el negocio que armó el año (solo lectura)
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     // en diciembre se abre el año que sigue: es el que hay que preparar
-    const firstYear = () => { const d = new Date(); return d.getFullYear() + (d.getMonth() === 11 ? 1 : 0); };
+    const firstYear = () => { const d = new Date(); return d.getFullYear() + (!RO && d.getMonth() === 11 ? 1 : 0); }; // solo lectura: el año de hoy
     const fresh = () => ({ kind: 'personal', year: firstYear(), month: 0, data: {}, loading: {}, fail: {}, sel: null, busy: false });
     let X = fresh(); let seq = 0;
     const reset = () => { X = fresh(); seq += 1; };
@@ -82,7 +84,8 @@ window.ChkYear = { make(H, O) {
     async function load() {
         const key = keyOf(); if (X.loading[key]) return; X.loading[key] = true; const mine = seq; const kind = X.kind; const year = X.year;
         try {
-            const r = await H.api('GET', `/chkp/year?y=${year}&kind=${kind}&tz=${-new Date().getTimezoneOffset()}`);
+            const tz = -new Date().getTimezoneOffset();
+            const r = await H.api('GET', O && O.source ? O.source(kind, year, tz) : `/chkp/year?y=${year}&kind=${kind}&tz=${tz}`);
             if (mine !== seq) return;
             X.data[key] = r; delete X.fail[key];
         } catch (e) {
@@ -145,31 +148,33 @@ window.ChkYear = { make(H, O) {
         for (let d = 1; d <= monthDays(D.year, m); d += 1) {
             const date = `${D.year}-${pad(m)}-${pad(d)}`; const mark = markOf(D, date);
             const label = `${cap(fmt(date, { weekday: 'long', day: 'numeric', month: 'long' }))}${mark ? `: ${T(`cy_m_${mark}`)}` : ''}`;
-            cells += `<button type="button" class="chky-d ${cls(mark)}${date === today ? ' now' : ''}" data-act="chk-y-day" data-v="${date}" aria-label="${esc(label)}">${d}<small aria-hidden="true">${LETTER[mark] || ''}</small></button>`;
+            const inner = `${d}<small aria-hidden="true">${LETTER[mark] || ''}</small>`; const extra = `class="chky-d ${cls(mark)}${date === today ? ' now' : ''}"`;
+            cells += RO ? `<span ${extra} role="img" aria-label="${esc(label)}">${inner}</span>` : `<button type="button" ${extra} data-act="chk-y-day" data-v="${date}" aria-label="${esc(label)}">${inner}</button>`;
         }
         const head = `<div class="chkpl-wh" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<span>${esc(dowName(i, 'narrow'))}</span>`).join('')}</div>`;
-        return `<button type="button" class="chk-link chky-back" data-act="chk-y-back">‹ ${esc(T('cy_back'))}</button><p class="chk-muted chk-small">${esc(T('cy_hint_m'))}</p>${head}<div class="chky-month">${cells}</div>`;
+        return `<button type="button" class="chk-link chky-back" data-act="chk-y-back">‹ ${esc(T('cy_back'))}</button>${RO ? '' : `<p class="chk-muted chk-small">${esc(T('cy_hint_m'))}</p>`}${head}<div class="chky-month">${cells}</div>`;
     }
 
     // opts.summary = enseñar arriba su horario con «Cambiar»
     function view(kind, opts) {
-        X.kind = kind;
+        X.kind = kind; by = (opts && opts.by) || '';
         const key = keyOf(); const D = X.data[key];
-        const title = X.month ? cap(fmt(`${X.year}-${pad(X.month)}-15`, { month: 'long', year: 'numeric' })) : T('cy_t', { y: X.year });
+        const title = X.month ? cap(fmt(`${X.year}-${pad(X.month)}-15`, { month: 'long', year: 'numeric' })) : RO ? String(X.year) : T('cy_t', { y: X.year }); // solo lectura: arriba ya dice «El año en …»
+        const owner = RO ? `<h3 class="chky-by">${esc(T('cy_ro_t', { b: by }))}</h3>` : '';
         const head = X.month
             ? nav(title, 'chk-y-mprev', 'chk-y-mnext', X.month > 1 || canYear(X.year - 1), X.month < 12 || canYear(X.year + 1), T('cy_mprev'), T('cy_mnext'))
             : nav(title, 'chk-y-prev', 'chk-y-next', canYear(X.year - 1), canYear(X.year + 1), T('cy_prev'), T('cy_next'));
         let body;
         if (X.fail[key]) body = `<p class="chk-muted">${esc(T('cy_fail'))}</p><button type="button" class="mi-btn ghost" data-act="chk-y-retry">${esc(T('cy_retry'))}</button>`;
         else if (!D) body = `<p class="chk-muted" role="status">${esc(T('cy_loading'))}</p>`;
-        else body = `${X.month ? monthGrid(D) : yearGrid(D)}${legend()}${X.month ? '' : counts(D)}<p class="chk-muted chk-small">${esc(T('cy_official'))} ${esc(T('cy_scope'))}</p>`;
-        return `${opts && opts.summary && D ? summary(D) : ''}<section class="mi-card chky" id="chky">${head}${body}</section>`;
+        else body = `${X.month ? monthGrid(D) : yearGrid(D)}${legend()}${X.month ? '' : counts(D)}<p class="chk-muted chk-small">${esc(RO ? T('cy_ro', { b: by }) : `${T('cy_official')} ${T('cy_scope')}`)}</p>`;
+        return `${opts && opts.summary && D ? summary(D) : ''}<section class="mi-card chky" id="chky">${owner}${head}${body}</section>`;
     }
     // después de pintar: si falta el año que se ve, se pide
     function bind() { const key = keyOf(); if (!X.data[key] && !X.loading[key] && !X.fail[key]) load(); }
 
     function modal(m) {
-        const D = X.data[keyOf()]; const sel = X.sel; if (!D || !sel || m.type !== 'chk-y-day') return '';
+        const D = X.data[keyOf()]; const sel = X.sel; if (RO || !D || !sel || m.type !== 'chk-y-day') return '';
         const now = markOf(D, sel.from);
         const title = cap(fmt(sel.from, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
         const opts = MARKS.map((k) => `<button type="button" data-act="chk-y-set" data-v="${k}" aria-pressed="${k === now}"${X.busy ? ' disabled' : ''}>${ICONS[k]}<span>${esc(T(`cy_m_${k}`))}</span></button>`).join('');

@@ -15,6 +15,7 @@
 // Nada de esto paga ni calcula nómina: es solo el registro. SGN no afirma nada legal: lo legal es [POR CONFIRMAR con el abogado].
 // ---------------------------------------------------------------------------
 const { fromEnv } = require('./fieldCrypto');
+const PLAN = require('./endChecadorPlan'); // las marcas del año y los descansos obligatorios, las mismas que usa el checador personal de Umbral
 
 const SWITCH_KEY = 'chk_enabled';
 const MIN_MS = 60000;
@@ -143,6 +144,16 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
         );
         CREATE INDEX IF NOT EXISTS idx_chk_tt_user ON chk_tt_requests(user_id, id);
         CREATE INDEX IF NOT EXISTS idx_chk_tt_client ON chk_tt_requests(client_id, status, id);
+        CREATE TABLE IF NOT EXISTS chk_days (
+            client_id  INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+            lane       INTEGER NOT NULL DEFAULT 0,
+            user_id    INTEGER NOT NULL DEFAULT 0,
+            date       TEXT NOT NULL,
+            mark       TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            updated_by TEXT NOT NULL DEFAULT '',
+            PRIMARY KEY (client_id, lane, user_id, date)
+        );
         CREATE TABLE IF NOT EXISTS chk_consents (
             user_id    INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
             client_id  INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
@@ -378,6 +389,52 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
         const all = sessionsOf(rows); const used = new Set(all.flatMap((s) => s.points.map((r) => r.id)));
         return all.filter((s) => s.date === date).flatMap((s) => s.points).concat(rows.filter((r) => r.local_date === date && !used.has(r.id))).sort((a, b) => a.at_utc.localeCompare(b.at_utc) || a.id - b.id);
     }
+    // ------------------------------------------------------------------ el año de la empresa: qué es cada día (user_id 0 = toda la empresa; si no, esa persona)
+    const COMPANY_MARKS = ['work', 'rest', 'obl', 'fes', 'asu', 'vac']; // incapacidad y permiso son siempre de UNA persona
+    const ownMarks = (clientId, isTest, userId, from, to) => new Map(db.prepare('SELECT date, mark FROM chk_days WHERE client_id = ? AND lane = ? AND user_id = ? AND date >= ? AND date <= ?').all(clientId, lane(isTest), Number(userId) || 0, from, to).map((r) => [r.date, r.mark]));
+    // lo que vale para UNA persona: lo suyo manda sobre lo de toda la empresa
+    function marksFor(clientId, isTest, userId, from, to) {
+        const out = ownMarks(clientId, isTest, 0, from, to);
+        if (Number(userId)) ownMarks(clientId, isTest, userId, from, to).forEach((v, k) => out.set(k, v));
+        return out;
+    }
+    function officialIn(from, to) {
+        const out = new Set();
+        for (let y = Number(from.slice(0, 4)); y <= Number(to.slice(0, 4)); y += 1) PLAN.officialDays(y).forEach((d) => out.add(d));
+        return out;
+    }
+    const markAt = (marks, official, date) => marks.get(date) || (official.has(date) ? 'obl' : ''); // '' = sin marca: manda el turno
+    const isWorkDay = (shift, mark, date) => !!shift && date >= shift.validFrom && (mark === 'work' ? true : mark ? false : !!(shift.days & (1 << dowOf(date))));
+    // Lo que pinta el calendario de RH (userId 0 = toda la empresa) y, con una persona, lo que ella ve en Umbral
+    function calendarOf(clientId, isTest, userId, year) {
+        const uid = Number(userId) || 0; const from = `${year}-01-01`; const to = `${year}-12-31`;
+        const shift = uid ? shiftOf(uid) : null;
+        let days = ''; for (let d = from; d <= to; d = addDays(d, 1)) days += !shift ? '-' : (shift.days & (1 << dowOf(d))) ? 'w' : 'r';
+        return { year: Number(year), userId: uid, marks: Object.fromEntries(ownMarks(clientId, isTest, uid, from, to)), company: uid ? Object.fromEntries(ownMarks(clientId, isTest, 0, from, to)) : {}, official: PLAN.officialDays(year), days };
+    }
+    // Marcar de `from` a `to` (incluidos). mark '' = quitar la marca (la persona vuelve a lo de la empresa). Vacaciones de varios días: los descansos de en medio no se gastan.
+    function setCalendar(clientId, isTest, userId, from, to, mark, today, by) {
+        if (!PLAN.isDate(from) || !PLAN.isDate(to) || to < from || addDays(from, PLAN.YEAR_SPAN - 1) < to) return { error: 'CHK_CAL_DATES' };
+        const year = Number(today.slice(0, 4));
+        if (Math.abs(Number(from.slice(0, 4)) - year) > 1 || Math.abs(Number(to.slice(0, 4)) - year) > 1) return { error: 'CHK_CAL_DATES' };
+        const uid = Number(userId) || 0;
+        if (typeof mark !== 'string' || (mark !== '' && !(uid ? PLAN.MARKS : COMPANY_MARKS).includes(mark))) return { error: 'CHK_CAL_MARK' };
+        const shift = uid ? shiftOf(uid) : null; const official = officialIn(from, to);
+        const skip = (d) => mark === 'vac' && to > from && (official.has(d) || !!(shift && !(shift.days & (1 << dowOf(d)))));
+        const put = db.prepare(`INSERT INTO chk_days (client_id, lane, user_id, date, mark, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(client_id, lane, user_id, date) DO UPDATE SET mark = excluded.mark, updated_at = excluded.updated_at, updated_by = excluded.updated_by`);
+        const del = db.prepare('DELETE FROM chk_days WHERE client_id = ? AND lane = ? AND user_id = ? AND date = ?');
+        const before = ownMarks(clientId, isTest, uid, from, to); const at = nowIso(); const dates = [];
+        db.transaction(() => {
+            for (let d = from; d <= to; d = addDays(d, 1)) {
+                if (skip(d)) continue;
+                if (mark) put.run(clientId, lane(isTest), uid, d, mark, at, String(by || '').slice(0, 80)); else if (!del.run(clientId, lane(isTest), uid, d).changes) continue;
+                dates.push(d);
+            }
+        })();
+        return { ok: true, userId: uid, from, to, mark, days: dates.length, dates, before: [...new Set(before.values())] };
+    }
+
     // El resumen de UNA persona entre dos fechas locales (incluidas). today = hoy local de quien mira (para saber qué es «en curso» y qué es «falta»).
     function summarize(userId, clientId, isTest, from, to, today, nowMs = Date.now()) {
         const rules = rulesOf(clientId, isTest); const shift = shiftOf(userId);
@@ -389,11 +446,12 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
         sessions.forEach((s) => { if (!byDate.has(s.date)) byDate.set(s.date, []); byDate.get(s.date).push(s); });
         const days = []; const total = { workedMin: 0, extraMin: 0, lateCount: 0, lateMin: 0, absentCount: 0, daysWorked: 0, outsideCount: 0, noLocCount: 0, noOutCount: 0 };
         const sched = shift ? scheduledMin(shift) : 0;
+        const marks = marksFor(clientId, isTest, userId, from, to); const official = officialIn(from, to);
         // Días libres APROBADOS («tiempo por tiempo») que cubren la jornada: no son falta ni retardo. Si solo pidió unas horas y no fue, sigue siendo falta.
         const offDays = new Set(shift ? db.prepare("SELECT day FROM chk_tt_requests WHERE user_id = ? AND client_id = ? AND status = 'approved' AND day >= ? AND day <= ? AND minutes >= ?").all(userId, clientId, from, to, Math.min(sched, FULL_DAY_OFF_MIN)).map((r) => r.day) : []);
         for (let d = from; d <= to; d = addDays(d, 1)) {
             const list = byDate.get(d) || [];
-            const isShiftDay = !!(shift && (shift.days & (1 << dowOf(d))) && d >= shift.validFrom);
+            const isShiftDay = isWorkDay(shift, markAt(marks, official, d), d); // un día marcado como descanso, festivo, vacaciones… no es falta ni retardo
             if (!list.length) {
                 if (isShiftDay && offDays.has(d) && d <= today) days.push({ date: d, absent: false, timeOff: true, workedMin: 0, extraMin: 0, lateMin: 0, sessions: 0 });
                 else if (isShiftDay && d < today) { total.absentCount += 1; days.push({ date: d, absent: true, workedMin: 0, extraMin: 0, lateMin: 0, sessions: 0 }); }
@@ -452,12 +510,13 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
         const near = punchRows(ctx.userId, addDays(fromDate, -1), addDays(today, 1));
         const list = sessionsOf(near).filter((s) => s.date >= fromDate).flatMap((s) => s.points).map((r) => punchView(r));
         const todayList = list.filter((p) => p.kind !== 'open').slice(-12);
-        const isShiftDay = !!(shift && (shift.days & (1 << dowOf(today))));
+        const dayMark = markAt(marksFor(ctx.clientId, ctx.isTest, ctx.userId, today, today), officialIn(today, today), today);
+        const isShiftDay = isWorkDay(shift, dayMark, today);
         const last = todayList.length ? todayList[todayList.length - 1] : null;
         const sum = summarize(ctx.userId, ctx.clientId, ctx.isTest, shiftDate, shiftDate, today, nowMs);
         const day = sum.days[0] || null;
         return {
-            today, shiftDate, tz: tzv, open: st.open, onBreak: st.onBreak, since: st.since, shift, isShiftDay, place: place ? { id: place.id, name: place.name, lat: place.lat, lng: place.lng, radiusM: place.radiusM } : null, gpsTolM: rules.gpsTolM,
+            today, shiftDate, tz: tzv, open: st.open, onBreak: st.onBreak, since: st.since, shift, isShiftDay, dayMark, place: place ? { id: place.id, name: place.name, lat: place.lat, lng: place.lng, radiusM: place.radiusM } : null, gpsTolM: rules.gpsTolM,
             placeMissing: !!(shift && shift.placeId && !place), last, punches: todayList, workedMin: day ? day.workedMin : 0, lateMin: day ? day.lateMin : 0, canUndoId: last && !last.fixedBy && nowMs - Date.parse(last.receivedAt) <= UNDO_MS ? last.id : 0,
         };
     }
@@ -573,6 +632,7 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
         db.prepare('DELETE FROM chk_punches WHERE user_id = ?').run(uid);
         db.prepare('DELETE FROM chk_tt_requests WHERE user_id = ?').run(uid);
         db.prepare('DELETE FROM chk_shifts WHERE user_id = ?').run(uid);
+        if (uid) db.prepare('DELETE FROM chk_days WHERE user_id = ?').run(uid); // user_id 0 es el calendario de la empresa: ese no se toca
     }
     const dataCount = (userId) => db.prepare('SELECT COUNT(*) AS n FROM chk_punches WHERE user_id = ?').get(Number(userId) || 0).n;
 
@@ -625,7 +685,7 @@ module.exports = function createEndChecadorDb(db, deps = {}) {
     return {
         SWITCH_KEY, aggregate, LIMITS, UNDO_MS, MAX_RANGE_DAYS, RULE_DEFAULTS, crypto: fc, isEnabled, setEnabled, cryptoReady, cryptoState, boot, status,
         rulesOf, readRules, saveRules, placesOf, placeById, readPlace, createPlace, updatePlace, peopleAtPlace, shiftOf, shiftsOf, readShift, saveShift, removeShift, scheduledMin,
-        consentOf, setConsent, punch, undo, stateOf, summarize, punchesByDay, balanceOf, whereFor, listRequestsOf, createRequest, cancelRequest, decideRequest, listRequestsRh, fixPunch, voidPunch, punchOwner, punchRows, punchView, forgetUser, dataCount, sessionsOf,
+        consentOf, setConsent, calendarOf, setCalendar, marksFor, punch, undo, stateOf, summarize, punchesByDay, balanceOf, whereFor, listRequestsOf, createRequest, cancelRequest, decideRequest, listRequestsRh, fixPunch, voidPunch, punchOwner, punchRows, punchView, forgetUser, dataCount, sessionsOf,
     };
 };
 Object.assign(module.exports, { dayPunch, isDate, addDays, daysBetween, hhmm, parseHhmm, localOf, dowOf, haversine, clampInt, oneLine, KINDS, MAX_RANGE_DAYS });

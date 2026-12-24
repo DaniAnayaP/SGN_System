@@ -48,6 +48,7 @@ const TEXT = {
         training: 'Capacitación',
         urgentSummary: (n) => (n === 1 ? 'Tienes 1 cosa urgente hoy.' : `Tienes ${n} cosas urgentes hoy.`), urgentSoon: 'Tienes algo urgente que empieza pronto.',
         chk: { forgot_out: (h) => `¿Sigues trabajando? Tu turno lleva ${h} horas abierto.`, forgot_in: (hm) => `¿Ya checaste hoy? Tu jornada empieza a las ${hm}${hm.endsWith('.') ? '' : '.'}`, rest: (h) => `Llevas ${h} horas seguidas. Un descanso te caería bien.`, extra: (h) => `Ya pasaste de ${h} horas extra esta semana.` },
+        chkAlertTitle: 'Checador', chkAlert: { nojor: 'Todavía no pones tu jornada.', year: 'Falta tu año que sigue: marca tus vacaciones y asuetos.', bizshift: 'Tu negocio todavía no te pone jornada.' },
         trainingKinds: { invite: 'Alguien te dio un plan de capacitación. Ábrelo para aceptarlo o no.', accepted: 'Alguien aceptó tu plan de capacitación.', completed: 'Alguien terminó tu plan de capacitación.', submitted: 'Alguien entregó algo de tu plan de capacitación para que lo califiques.', graded: 'Te calificaron una entrega de capacitación.', returned: 'Te pidieron corregir una entrega de capacitación.', sign: 'Ya puedes firmar un certificado de capacitación.' },
         notesKinds: { shared: 'Alguien compartió contigo una nota.', joined: 'Alguien aceptó tu invitación a una nota.', items: 'Alguien marcó pendientes en una nota que compartes.', edited: 'Alguien cambió una nota que compartes.', removed: 'Ya no tienes acceso a una nota.', left: 'Alguien salió de una nota que compartes.', role: 'Cambió tu permiso en una nota.' },
         spaceKinds: {
@@ -71,6 +72,7 @@ const TEXT = {
         training: 'Training',
         urgentSummary: (n) => (n === 1 ? 'You have 1 urgent thing today.' : `You have ${n} urgent things today.`), urgentSoon: 'Something urgent is starting soon.',
         chk: { forgot_out: (h) => `Are you still working? Your shift has been open for ${h} hours.`, forgot_in: (hm) => `Did you clock in today? Your schedule starts at ${hm}.`, rest: (h) => `You have worked ${h} hours in a row. A break would do you good.`, extra: (h) => `You went over ${h} hours of overtime this week.` },
+        chkAlertTitle: 'Time clock', chkAlert: { nojor: 'You have not set your schedule yet.', year: 'Your next year is missing: mark your vacation and days off.', bizshift: 'Your business has not set your schedule yet.' },
         trainingKinds: { invite: 'Someone gave you a training plan. Open it to accept it or not.', accepted: 'Someone accepted your training plan.', completed: 'Someone finished your training plan.', submitted: 'Someone handed in something from your training plan for you to grade.', graded: 'A training hand-in of yours was graded.', returned: 'You were asked to fix a training hand-in.', sign: 'You can now sign a training certificate.' },
         notesKinds: { shared: 'Someone shared a note with you.', joined: 'Someone accepted your invitation to a note.', items: 'Someone checked items in a note you share.', edited: 'Someone changed a note you share.', removed: 'You no longer have access to a note.', left: 'Someone left a note you share.', role: 'Your permission on a note changed.' },
         spaceKinds: {
@@ -119,6 +121,7 @@ function fullMessage(n, lang) {
     }
     if (n.source === 'calendar') return t.calRemind[n.remind] ? { title: t.calRemind[n.remind], body: clip(n.title, 140) } : null; // el título de SU evento; nunca texto de notas ni montos
     if (n.source === 'training') return t.trainingKinds[n.kind] ? { title: t.training, body: t.trainingKinds[n.kind] } : null; // sin el nombre del plan ni de la persona: solo qué pasó
+    if (n.source === 'checador') return t.chkAlert[n.kind] ? { title: t.chkAlertTitle, body: t.chkAlert[n.kind] } : null; // sin nombres ni horas
     if (n.source === 'soon') return { title: t.soonTitle, body: t.soonOpen(clip(lang === 'en' ? n.nameEn || n.nameEs : n.nameEs || n.nameEn, 60)) }; // un servicio que ella pidió ya abrió: solo su nombre, nada más
     if (n.source === 'support') return t.supportKinds[n.kind] ? { title: t.support, body: t.supportKinds[n.kind] } : null; // nunca el texto de la solicitud ni de la respuesta
     if (n.source === 'connect') { // Conecta (pieza 3): «con el nombre» = solo qué pasó y de qué negocio; «completo» agrega el título del comunicado o las primeras palabras del mensaje (las pidió ella, por conversación). Título vacío: la pantalla de bloqueo dice solo la app y el mensaje
