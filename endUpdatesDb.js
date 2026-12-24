@@ -1379,6 +1379,18 @@ const SEEDS = [
             en: ["You see your whole year at a glance.", "Official holidays are already there.", "Your vacation is not counted as absence.", "Your reports and charts already take those days into account."],
         },
     },
+    {
+        key: 'checador-aviso-jornada-2026-12-24', authorizedAt: '2026-12-24T16:22:00Z', liveAt: '2026-12-24T16:22:00Z', scopes: ['app2'],
+        title: { es: "Checador: Umbral te avisa si todavía no pones tu jornada", en: "Time clock: Umbral tells you when your schedule is missing" },
+        what: {
+            es: "Si usas tu Checador y todavía no pones tu jornada, ahora te sale un aviso en la campana de Umbral, y vuelve cada lunes mientras falte. En diciembre, si no has marcado nada del año que sigue, también te lo recuerda. El aviso se quita solo en cuanto lo llenas, en Cuenta › Checador › Mi jornada. Si quieres que además llegue al teléfono, prende los avisos del Checador en Cuenta › Notificaciones; de fábrica están apagados.",
+            en: "If you use your Time clock and have not set your schedule, a notice now appears on the Umbral bell, and it comes back every Monday while it is missing. In December, if you have not marked anything for the coming year, it reminds you too. The notice goes away by itself once you fill it in, under Account › Time clock › My schedule. To also get it on your phone, turn on the Time clock notices under Account › Notifications; they are off by default.",
+        },
+        benefits: {
+            es: ["Ya no se te olvida poner tu jornada.", "Sin ella no se calculan tus retardos ni tus faltas.", "En diciembre te recuerda preparar el año que sigue.", "Tú decides si también llega al teléfono."],
+            en: ["You no longer forget to set your schedule.", "Without it, late arrivals and absences are not calculated.", "In December it reminds you to prepare the coming year.", "You choose whether it also reaches your phone."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
