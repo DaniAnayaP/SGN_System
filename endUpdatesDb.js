@@ -1343,6 +1343,18 @@ const SEEDS = [
             en: ["You do not lose the hours you worked after clocking out.", "It suggests the time you left, so you type less.", "You can always tell what you clocked and what you added."],
         },
     },
+    {
+        key: 'checador-historial-por-periodo-2026-12-23', authorizedAt: '2026-12-24T03:29:00Z', liveAt: '2026-12-24T03:29:00Z', scopes: ['app2'],
+        title: { es: "Mis checadas: semana, catorcena y quincena con su historial, como el mes", en: "My punches: week, 14 days and half month with their history, like the month" },
+        what: {
+            es: "En «Mis checadas», semana, catorcena y quincena ahora abren con todo el periodo: arriba el resumen con su gráfica y abajo el historial, un renglón por día con sus horas. Cada día sale cerrado: lo tocas y ves sus checadas. «Un día» y «Varios días» siguen ahí.",
+            en: "In “My punches”, week, 14 days and half month now open with the whole period: the summary with its chart on top and the history below, one row per day with its hours. Each day comes closed: tap it to see its punches. “One day” and “Several days” are still there.",
+        },
+        benefits: {
+            es: ["Ves todo el periodo sin tocar día por día.", "Todos los periodos se leen igual.", "Abres solo el día que te interesa."],
+            en: ["You see the whole period without tapping day by day.", "Every period reads the same way.", "You open only the day you care about."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
