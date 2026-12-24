@@ -1391,6 +1391,18 @@ const SEEDS = [
             en: ["You no longer forget to set your schedule.", "Without it, late arrivals and absences are not calculated.", "In December it reminds you to prepare the coming year.", "You choose whether it also reaches your phone."],
         },
     },
+    {
+        key: 'reporte-todos-los-servicios-2026-12-24', authorizedAt: '2026-12-24T17:43:00Z', liveAt: '2026-12-24T17:43:00Z', scopes: ['app2'],
+        title: { es: "«Reporte» en tus servicios: míralo en tabla u hoja y descárgalo", en: "“Report” in your services: see it as a table or page and download it" },
+        what: {
+            es: "El botón «Reporte» del Checador ya está también en tus demás servicios de Umbral, como tus finanzas, tus gastos, tus notas o tu calendario. Eliges de cuándo, qué incluir y cómo agrupar; lo ves antes como tabla o como hoja y lo descargas en Excel, PDF, Word, CSV o imagen. Lo encuentras en la parte de arriba de cada servicio; en Consejos y Frases, dentro de «Guardados».",
+            en: "The “Report” button from the Time clock is now also in your other Umbral services, such as your finances, your expenses, your notes or your calendar. Choose from when, what to include and how to group it; preview it as a table or a page and download it as Excel, PDF, Word, CSV or image. You will find it near the top of each service; in Tips and Quotes, under “Saved”.",
+        },
+        benefits: {
+            es: ["Sacas tus registros sin copiarlos a mano.", "Ves cómo va a quedar antes de descargar.", "En Excel, los totales ya vienen con fórmulas.", "Guardas tus filtros para la próxima vez."],
+            en: ["Take your records out without copying them by hand.", "See how it will look before downloading.", "In Excel, the totals already come with formulas.", "Save your filters for next time."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
