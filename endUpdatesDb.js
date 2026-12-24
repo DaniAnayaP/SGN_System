@@ -1403,6 +1403,18 @@ const SEEDS = [
             en: ["Take your records out without copying them by hand.", "See how it will look before downloading.", "In Excel, the totals already come with formulas.", "Save your filters for next time."],
         },
     },
+    {
+        key: 'novedades-escaparate-2026-12-24', authorizedAt: '2026-12-24T20:09:00Z', liveAt: '2026-12-24T20:09:00Z', scopes: ['app2'],
+        title: { es: "«Novedades» se ve como un escaparate: ofertas, noticias y lo nuevo", en: "“News” now looks like a showcase: offers, news and what is new" },
+        what: {
+            es: "La pestaña «Novedades» de Umbral cambió. Arriba tienes tu frase y la celebración de hoy; con los botones Todo, Ofertas, Noticias y Servicios escoges qué ver. Las ofertas de los negocios salen grandes y se deslizan; debajo están las noticias de Umbral y lo nuevo en tus servicios. Los días anteriores y las próximas fechas quedan cerrados al final. Toca una oferta o una noticia para verla completa; desde una oferta puedes pedir tu cita.",
+            en: "The “News” tab in Umbral has changed. At the top are today’s phrase and celebration; with the All, Offers, News and Services buttons you choose what to see. Offers from businesses appear large and you can swipe them; below are Umbral news and what is new in your services. Previous days and upcoming dates stay closed at the end. Tap an offer or a news item to see it in full; from an offer you can book your appointment.",
+        },
+        benefits: {
+            es: ["Ves primero las ofertas, con su precio y el precio normal.", "Escoges con un toque qué quieres ver.", "Desde la oferta pides tu cita.", "Puedes compartir una oferta o una noticia."],
+            en: ["Offers come first, with their price and the normal price.", "Choose what to see with one tap.", "Book your appointment from the offer.", "You can share an offer or a news item."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
