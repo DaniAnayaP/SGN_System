@@ -25,7 +25,7 @@ const MESSAGES = {
 };
 
 module.exports = function registerEndPersonsRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, bizAccess, endCalendar, endTrain, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endPhrases, endUpdates, endTips, endFrases, endChecadorPersonal, endChecadorJobs, endChecadorTeam, endActivity, endActivityPrefs, endSoon, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
+    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, bizAccess, endCalendar, endTrain, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endPhrases, endUpdates, endNews, endTips, endFrases, endChecadorPersonal, endChecadorJobs, endChecadorTeam, endActivity, endActivityPrefs, endSoon, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
     // Actividad (Daniel, 2026-12-14): anota los cambios de la cuenta (PIN, sesiones, foto, ícono, celular, negocios quitados) en ec_person_events. Nunca lanza ni cambia lo que responde la ruta.
     const logAct = endActivity ? endActivity.logEvent : () => false;
     // Actividad completa (2026-12-22): UN observador anota lo que no deja huella en las tablas (editar, borrar, descargar…). Va aquí, ANTES de las rutas, porque Express corre sus pasos en el orden en que se registran.
@@ -253,6 +253,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     const phrasesRoutes = endPhrases ? require('./endPhrasesRoutes')(app, { endPhrases, endPersons: store, withPerson, secure, pageLimiter }) : null; // (también da los avisos de la frase del día a la campana)
     // Actualizaciones del sistema (2026-12-20): lo que SGN puso en producción y marcó para las personas; ruta /api/public/mi/updates en endUpdatesRoutes.js (la persona solo lee)
     if (endUpdates) require('./endUpdatesRoutes')(app, { endUpdates, withPerson, secure, pageLimiter });
+    // Noticias de SGN (2026-12-24): lo que se escribe para «Novedades»; ruta /api/public/mi/news en endNewsRoutes.js (la persona solo lee)
+    if (endNews) require('./endNewsRoutes')(app, { endNews, withPerson, secure, pageLimiter });
     const finance = endFinance ? require('./endFinanceRoutes')(app, { rateLimit, endPersons: store, endCustomers, endFinance, access: endUmbral, ecApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
     // Oportunidades · Invertir (pieza 1): sus rutas /api/public/mi/opp/* viven en endOpportunitiesRoutes.js y usan la misma sesión de persona
     const opportunities = endOpportunities ? require('./endOpportunitiesRoutes')(app, { rateLimit, endOpportunities, endLoan, access: endUmbral, withPerson, secure, pageLimiter, logSaasTableChange, logAct }) : null;

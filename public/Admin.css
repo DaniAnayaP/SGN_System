@@ -15011,6 +15011,21 @@ body.dark-mode .fe-bad{ color: #ff9b94; }
     #ph-edit-view .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
     #ph-edit-view textarea, #ph-edit-view input, .fe-filters select{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
 }
+/* UMBRAL › «Noticias» (Admin-Noticias.html; 2026-12-24): reutiliza los .fe-* y .ph-*; aquí solo lo propio de las noticias */
+.nw-cards{ grid-template-columns: repeat(4, minmax(7.5rem, 1fr)); }
+.nw-row{ display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.6rem; border: 1px solid var(--color-border); border-radius: 0.8rem; background: var(--color-bg); }
+.nw-row > i{ flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 0.6rem; background: #e6effc; color: #2563b8; font-size: 1.2rem; }
+body.dark-mode .nw-row > i{ background: #1b2a42; color: #86b4f5; }
+.nw-row span{ min-width: 0; display: grid; }
+.nw-row b{ overflow-wrap: anywhere; line-height: 1.25; }
+.nw-row small{ color: var(--color-text-secondary); }
+.fe-cele p.nw-body{ white-space: pre-line; line-height: 1.45; }
+#nw-edit-view input[type="text"], #nw-edit-view textarea{ width: 100%; box-sizing: border-box; }
+@media (max-width: 900px){ .nw-cards{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px){
+    #nw-edit-view .admin-form-actions > .btn{ flex: 1 1 100%; min-height: 2.75rem; }
+    #nw-edit-view textarea, #nw-edit-view input{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
+}
 /* Configuración SaaS › «Actualizaciones del sistema» (Admin-Actualizaciones.html; 2026-12-20): reutiliza los .fe-* de «Fechas especiales»; aquí solo lo propio de la bitácora */
 .upd-cards{ grid-template-columns: repeat(4, minmax(7.5rem, 1fr)); }
 .upd-note{ display: flex; align-items: flex-start; gap: 0.55rem; margin: 0 0 0.8rem; padding: 0.55rem 0.8rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-surface); color: var(--color-text-secondary); font-size: 0.85rem; }

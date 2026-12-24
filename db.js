@@ -15742,6 +15742,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-phrases', apartadoId: 'tabla',
         columns: ['text', 'when', 'status', 'origin'],
     },
+    // Noticias de Umbral (2026-12-24): una fila por noticia (el orden de las columnas es el de SaasAdminCatalog.js)
+    'noticias-umbral': {
+        screenItemId: 'saas-news', apartadoId: 'tabla',
+        columns: ['title', 'body', 'when', 'status'],
+    },
     // Fichas de acceso de SGN (2026-12-23): una fila por pantalla con su ficha y sus 15 preguntas (el orden de las columnas es el de SaasAdminCatalog.js)
     'fichas-acceso-saas': {
         screenItemId: 'saas-eval-sheets', apartadoId: 'tabla',
@@ -27885,6 +27890,8 @@ const endDatesAllies = require('./endDatesAlliesDb')(db, { platform: endDatesPla
 const endDates = require('./endDatesDb')(db, { endPersons, platform: endDatesPlatform, allies: endDatesAllies });
 // Frases del día (Daniel, 2026-12-16): las frases cortas que SGN programa para «Novedades» de la App 2; ver endPhrasesDb.js. Configuración de SGN: el Reinicio la conserva.
 const endPhrases = require('./endPhrasesDb')(db);
+// Noticias de Umbral (Daniel, 2026-12-24): lo que SGN escribe para «Novedades» de la App 2; ver endNewsDb.js. Configuración de SGN: el Reinicio la conserva.
+const endNews = require('./endNewsDb')(db);
 // Actualizaciones del sistema (Daniel, 2026-12-20): la bitácora de cada cambio puesto en producción (cuándo se autorizó, qué cambió y para qué sirve); ver endUpdatesDb.js. Configuración de SGN: el Reinicio la conserva.
 const endUpdates = require('./endUpdatesDb')(db);
 // Registro del sistema (Daniel, 2026-12-22): la matriz de todo lo construido y lo que falta, con su % de avance (Configuración SaaS › Desarrollo Web); ver endDevRegistryDb.js. Configuración interna de SGN: el Reinicio la conserva.
@@ -27934,7 +27941,7 @@ const userTotp = require('./userTotpDb')(db);
 try { migrateOpenSpecificAnalysesToPrivate(); } catch (err) { console.error('[migración] Específicos → privados NO se aplicó (se reintenta en el próximo arranque):', err); }
 
 module.exports = {
-    endCelebration, endDevRegistry, endDevTree, endDevNotes, endDevMap, endCustomers, endPersons, endActivityPrefs, endPriority, endSoon, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorJobs, endChecadorTeam, endMercadito, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
+    endNews, endCelebration, endDevRegistry, endDevTree, endDevNotes, endDevMap, endCustomers, endPersons, endActivityPrefs, endPriority, endSoon, endFinance, endFrases, matEval, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endOffers, endSpaces, endNotes, endNotesShare, endConnect, endConnectSpace, endConnectPeople, endConnectBiz, endCalendar, endTrain, training, endChecador, endChecadorPersonal, endChecadorJobs, endChecadorTeam, endMercadito, endVerify, endPersonIcon, endPersonAbout, endPersonTickets, endUmbral, endProofReview, endUmbralProspects, endDates, endDatesUsers, endDatesPlatform, endPhrases, endUpdates, endTips, endDatesAllies, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

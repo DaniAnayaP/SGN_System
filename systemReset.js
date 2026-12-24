@@ -186,6 +186,7 @@ const TABLES = {
     umbral_prospect_events: { action: WIPE, group: 'captures' },   // el historial de cada prospecto
     umbral_special_dates: { action: KEEP, group: 'saasTeam' },     // las fechas especiales que SGN pone para toda la plataforma (configuración de SGN, no de una persona ni de un negocio)
     umbral_phrases: { action: KEEP, group: 'saasTeam' },           // las frases del día que SGN programa para Novedades (configuración de SGN, no de una persona ni de un negocio)
+    umbral_news: { action: KEEP, group: 'saasTeam' },              // las noticias que SGN escribe para Novedades (configuración de SGN, no de una persona ni de un negocio)
     dev_registry_marks: { action: KEEP, group: 'saasTeam' },       // las marcas del Registro del sistema acceso por acceso (Accesos del sistema): apuntes internos de SGN sobre el árbol de accesos, no de una persona ni de un negocio
     dev_registry_rules: { action: KEEP, group: 'saasTeam' },       // las «reglas que se quedaron» del Registro del sistema: configuración interna de SGN
     dev_registry_rule_links: { action: KEEP, group: 'saasTeam' },  // a qué accesos se pega cada regla del Registro del sistema: configuración interna de SGN

@@ -484,7 +484,7 @@ const pay = typeof window.MiPay === 'function'
     : null;
 // Fechas especiales (Daniel, 2026-12-16): el encabezado festivo o personalizado de Servicios, «Fechas especiales» (las suyas y las festivas) y «Ver celebración»; mi-dates.js tampoco hace nada por su cuenta (sin él, Servicios queda como siempre).
 const dt = typeof window.MiDates === 'function'
-    ? window.MiDates({ S, T, esc, api, fail, toast, render, gotoTab: (tab, keep) => gotoTab(tab, keep), allies: () => al, locale: () => locale(), lang: () => lang, addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiDates({ S, T, esc, api, fail, toast, render, gotoTab: (tab, keep) => gotoTab(tab, keep), allies: () => al, look: (svc) => umLook(svc), locale: () => locale(), lang: () => lang, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Inicio de Umbral (Daniel, 2026-12-15): el anillo de los ocho servicios, «Hoy», las acciones rápidas y cada servicio con su dato. mi-home.js no es obligatorio: sin él, el Inicio de siempre.
 const home = typeof window.MiHome === 'function'
@@ -1246,6 +1246,7 @@ function modalView() {
     if (look && /^look-/.test(m.type)) return look.modal(m);
     if (actv && actv.modal && /^act-/.test(m.type)) return actv.modal(m);
     if (al && /^al-/.test(m.type)) return al.modal(m);
+    if (dt && /^dt-/.test(m.type)) return dt.modal(m);
     if (m.type === 'ios-note') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true" aria-labelledby="mi-ios-t"><h2 id="mi-ios-t">${esc(T('ac_ios_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_ios_why'))}</p><ol class="mi-ios-steps"><li>${esc(T('ac_ios_1'))}</li><li>${esc(T('ac_ios_2'))}</li><li>${esc(T('ac_ios_3'))}</li></ol><button type="button" class="mi-btn block" data-act="ios-safari">${esc(T('ac_ios_safari'))}</button><button type="button" class="mi-btn ghost block" data-act="ios-copy">${esc(T('ac_ios_copy'))}</button><button type="button" class="mi-btn ghost block" data-act="modal-close">${esc(T('ac_ios_ok'))}</button></div></div>`;
     if (av && /^av-/.test(m.type)) return av.modal(m);
     if (um && /^um-/.test(m.type)) return um.modal(m);
@@ -1322,6 +1323,7 @@ function render() {
     else if (S.modal && S.modal.type === 'crop') drawCrop();
     else if (S.modal && al && /^al-/.test(S.modal.type)) al.focus(); // la hoja de «Pedir» lleva el foco a «Continuar»
     else if (S.modal && um && /^um-/.test(S.modal.type)) um.focus(); // la hoja de cobro lleva el foco a su primer botón
+    else if (S.modal && dt && /^dt-/.test(S.modal.type)) dt.focus(); // la de una oferta o una noticia: a «Cerrar»
     else if (S.modal && soon && /^soon-/.test(S.modal.type)) soon.focus(); // y la de «Qué es» (Próximamente) también
     else if (S.modal && home && /^home-/.test(S.modal.type)) home.focus(); // y la del Inicio también
     else if (S.modal && nt && /^nt-/.test(S.modal.type)) nt.focus(); // la de Notas: el nombre de la categoría o el PIN
@@ -1336,6 +1338,7 @@ function render() {
     else if (active && document.getElementById(active) && /^mi-/.test(active)) document.getElementById(active).focus();
     if (demo) demo.measure(); // la banda de la demo: se mide para que la barra de siempre se pegue justo debajo
     if (sup) sup.noteScreen(screenTitle(), S.view, S.tab); // «Pedir soporte» propone «¿Dónde pasó?» con la última pantalla que la persona visitó
+    if (dt && dt.after && !S.view && S.tab === 'news') dt.after(); // las ofertas destacadas de Novedades: se quedan en la que se estaba viendo
     if (um && um.after) um.after(); // la fila de tarjetas de Umbral vuelve a donde estaba y la historia de un servicio retoma su reloj
     if (soon && soon.after) soon.after(); // Próximamente: pide (una vez) lo que SGN escribió de los servicios que aún no abren, para saber qué fichas se ven en el Inicio
     if (ico) ico.afterRender(); // la tarjeta del ícono dibuja su vista previa cuando ya está en pantalla

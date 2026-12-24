@@ -758,6 +758,20 @@ window.MiAllies = function MiAllies(H) {
         return { i: x.i, name: a.name, demo: !!a.demo, sub: [giroText(a), T(nSvc === 1 ? 'al_svc_n1' : 'al_svc_n', { n: nSvc })].filter(Boolean).join(' · '), mark: H.svcLogo(a) };
     }
     const openDiscover = (i) => { A.sel = 0; A.sp = Number(i); A.spTab = 'promos'; A.y = 0; }; // después se llama a gotoTab('allies', true)
+    // «Novedades» (Daniel, 2026-12-24, opción A «Escaparate»): TODAS las ofertas que se pueden ver —las de mis aliados y las de los demás negocios que ya salen en «Descubre»— con lo justo para pintarlas grandes, chicas o en renglón.
+    // Solo lee lo que ya está cargado (newsLoad() lo pide). ready = ya se sabe, con o sin ofertas: así Novedades no pinta «todavía no hay ofertas» mientras llegan. Si hay ofertas de verdad, las de ejemplo no salen.
+    function newsDeck() {
+        if (!visible()) return { ready: true, mine: [], others: [] };
+        if (!A.data) return { ready: !!A.error, mine: [], others: [] };
+        const item = (o, a, cur, link, ally, demo) => ({
+            key: `${link ? `m${link}` : `o${ally}`}-${o.id}`, link, ally, offer: o.id, svc: o.serviceId, demo, biz: a.name, primary: a.primary || '#5d6673', ink: a.ink || '#ffffff', mark: logo(a),
+            title: o.title, desc: o.description || '', service: o.serviceName || '', price: offerPrice(o, cur), was: money(o.listPrice, cur), until: o.to ? T('al_o_until', { date: shortDay(o.to) }) : '', rules: offerRules(o), isNew: !!o.isNew,
+        });
+        let mine = allOffers().map((x) => item(x.o, x.l, x.cur, x.l.id, -1, isDemoId(x.l.id)));
+        let others = discoverList().flatMap((x) => (x.a.offers || []).map((o) => item(o, x.a, x.a.currency, 0, x.i, !!x.a.demo)));
+        if (mine.concat(others).some((x) => !x.demo)) { mine = mine.filter((x) => !x.demo); others = others.filter((x) => !x.demo); }
+        return { ready: true, mine, others };
+    }
 
     // «Inicio» › «Mis aliados» (Daniel, 2026-12-16): una tarjeta con VARIAS VISTAS, como la de «Tu Umbral». La PRIMERA es el resumen de TODOS los aliados juntos (lo que viene, el mes sumado y en qué negocio se gasta) y, a la derecha, UNA por cada negocio:
     // lo que se tiene pendiente con él (citas pedidas que el negocio aún no confirma y confirmadas por venir), su mes (visitas y gasto contra el mes pasado) y el ritmo con que se suele ir. Se pasa con el botón de abajo, con los puntitos o deslizando.
@@ -892,6 +906,6 @@ window.MiAllies = function MiAllies(H) {
         const t = e.target; if (!(t && t.closest && t.closest('.al-hmv-card'))) return;
         e.preventDefault(); goHome((A.hp || 0) + (e.key === 'ArrowRight' ? 1 : -1), 'key');
     });
-    return { visible, view, enter, afterLinks, modal, focus, click, input, reset, newsOffers, newsEnded, newsDiscover, openDiscover, newsLoad, openFromNews, homeCard };
+    return { visible, view, enter, afterLinks, modal, focus, click, input, reset, newsDeck, newsOffers, newsEnded, newsDiscover, openDiscover, newsLoad, openFromNews, homeCard };
 };
 })();

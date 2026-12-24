@@ -542,6 +542,18 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // «Noticias» (UMBRAL › Para todos › Administración; Daniel, 2026-12-24): las noticias que ve toda la gente en «Novedades» de la App 2.
+                // Admin-Noticias.html + server.js/endNewsAdmin.js. Solo SGN las escribe; solo las PUBLICADAS las ve la gente, desde su día y hasta el «Hasta» (vacío = se quedan).
+                // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endNewsAdmin.js: tabla::a0 crear y editar, a1 publicar y retirar, a2 eliminar). Lo nuevo va al final.
+                // Por omisión solo admin_saas. Lo que se publica lo ve toda la gente en su app, así que «Publicar y retirar» (a1) va aparte de «Crear y editar» (a0).
+                itemId: 'saas-news', labelKey: 'menu.saasNews', href: 'Admin-Noticias.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Título', 'Noticia', 'Sale', 'Estado'],
+                        ['Crear y editar noticias', 'Publicar y retirar noticias', 'Eliminar noticias']),
+                ],
+            },
+            {
                 // «Frases del día» (UMBRAL › Para todos › Administración; Daniel, 2026-12-16): las frases cortas que ve toda la gente en «Novedades» de la App 2 (la tarjeta «Frase de hoy» y «Frases anteriores»).
                 // Admin-Frases.html + server.js/endPhrasesAdmin.js. Cada frase sale cada día (rotación), un día concreto o varios días seguidos; solo las PROGRAMADAS las ve la gente. Pieza 1: solo las de SGN.
                 // El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endPhrasesAdmin.js: tabla::a0 crear y editar, a1 programar y retirar, a2 eliminar). Lo nuevo va al final.
