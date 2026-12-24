@@ -3710,6 +3710,10 @@ if (!db.prepare('SELECT 1 FROM schema_migrations_data WHERE key = ?').get(SAAS_T
     }
 }
 
+// Los nombres de las cuentas fundadoras del SaaS (revisión de seguridad 2026-12-10): nadie puede registrarse ni ponerle a una cuenta «admin» o «admin_saas», con cualquier mayúscula y espacios.
+// Va ARRIBA del renombrado de cuentas de pruebas: ese bloque corre al arrancar y ya pregunta por estos nombres (abajo, el servidor no encendía si había una cuenta por renombrar).
+const RESERVED_USERNAMES = new Set(['admin', 'admin_saas']);
+
 // --- One-time backfill: rename any training account provisioned before the
 // "Pruebas_<Abreviatura>" convention above existed (it used to be
 // "Pruebas<ApodoEmpresa>", no underscore, sourced from company_nickname
@@ -3797,8 +3801,6 @@ function generateClientAbbreviation(companyName) {
     return (letters || 'CLIENTE').slice(0, 10);
 }
 
-// Los nombres de las cuentas fundadoras del SaaS (revisión de seguridad 2026-12-10): nadie puede registrarse ni ponerle a una cuenta «admin» o «admin_saas», con cualquier mayúscula y espacios.
-const RESERVED_USERNAMES = new Set(['admin', 'admin_saas']);
 function isReservedUsername(username) {
     return typeof username === 'string' && RESERVED_USERNAMES.has(username.trim().toLowerCase());
 }
