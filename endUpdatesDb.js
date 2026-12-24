@@ -1439,6 +1439,18 @@ const SEEDS = [
             en: ["All your hours of the week in one chart.", "One color and one icon per record.", "One tap shows just one.", "It remembers your choice."],
         },
     },
+    {
+        key: 'checador-avisos-pendientes-2026-12-24', authorizedAt: '2026-12-24T20:49:00Z', liveAt: '2026-12-24T20:49:00Z', scopes: ['app2'],
+        title: { es: "Checador: te avisamos lo que falta de tu jornada", en: "Time clock: we tell you what is missing in your schedule" },
+        what: {
+            es: "Si tu jornada va por quincena o por mes y todavía no marcas los días del periodo, Umbral ahora te lo avisa. Además, lo pendiente del Checador (poner o marcar tu jornada) ya llega a tu teléfono como tus demás avisos, si los tienes activados en él: los lunes por la mañana y al empezar la quincena o el mes. Puedes apagarlo en Cuenta › Notificaciones › Checador.",
+            en: "If your schedule runs by half month or by month and you have not marked the days for the current period, Umbral now tells you. What is pending in the Time clock (setting or marking your schedule) also reaches your phone like your other notices, if you have them on there: on Monday mornings and when the half month or month starts. You can turn it off under Account › Notifications › Time clock.",
+        },
+        benefits: {
+            es: ["Aviso cuando falta marcar tu quincena o tu mes.", "Lo pendiente llega también a tu teléfono.", "Desaparece solo en cuanto lo arreglas.", "Se puede apagar en Notificaciones."],
+            en: ["A notice when your half month or month is not marked.", "Pending items also reach your phone.", "It disappears as soon as you fix it.", "You can turn it off in Notifications."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
