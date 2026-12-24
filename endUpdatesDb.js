@@ -1355,6 +1355,18 @@ const SEEDS = [
             en: ["You see the whole period without tapping day by day.", "Every period reads the same way.", "You open only the day you care about."],
         },
     },
+    {
+        key: 'checador-reporte-2026-12-24', authorizedAt: '2026-12-24T15:45:00Z', liveAt: '2026-12-24T15:45:00Z', scopes: ['app2'],
+        title: { es: "Checador: botón «Reporte» para descargar tus registros", en: "Time clock: a “Report” button to download your records" },
+        what: {
+            es: "En Checador hay un botón «Reporte». Eliges las fechas y qué quieres ver, lo revisas como tabla o como hoja antes de descargar, y lo bajas en Excel, PDF, Word, CSV o imagen; también puedes compartirlo o imprimirlo. En la tabla puedes ordenar, ocultar, mover y agrupar las columnas, y guardar tus filtros para la próxima vez. Es un registro de horas: no calcula sueldo ni es una nómina. Reemplaza «Ver como tabla».",
+            en: "Time clock now has a “Report” button. Pick the dates and what to show, check it as a table or as a page before downloading, and save it as Excel, PDF, Word, CSV or image; you can also share or print it. In the table you can sort, hide, move and group the columns, and keep your filters for next time. It is a record of hours: it does not calculate pay and is not a payroll. It replaces “View as table”.",
+        },
+        benefits: {
+            es: ["Ves cómo queda antes de descargarlo.", "El mismo registro en el formato que te pidan.", "Eliges solo las columnas que te sirven.", "Guardas tus filtros y no los armas otra vez."],
+            en: ["You see how it looks before downloading.", "The same record in whatever format they ask for.", "You keep only the columns you need.", "Save your filters instead of building them again."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
