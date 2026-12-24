@@ -6,6 +6,7 @@
 //   proveedor: { prefix, scope(), title(), foot(), who(), file(), ranges: [[id, clave]], period(range, offset) => {from,to}, periodTitle(range, offset), minOffset(range),
 //                kinds() => [{id,label}], kindNoun(), filters() => [{id,label}], columns() => [{id,label,type,on,total}], groups() => [{id,label}], chart: {col, title()},
 //                load({from,to,kinds}) => Promise<{ rows: [{ date, kind, where, flags, c }] }>, paint(), close() }
+//   opcionales: places: false (sin lugares) · anySpan (periodos de más de un año) · maxOffset(range) (deja ir a periodos futuros) · sign: false · allLabel()
 // ---------------------------------------------------------------------------
 (function () {
 'use strict';
@@ -22,14 +23,14 @@ const TXT = {
         rp_count: '{n} renglones', rp_count1: '1 renglón', rp_more_pages: 'La hoja tiene {n} páginas; aquí se ven las primeras {m}.', rp_pages: '{n} páginas', rp_range_bad: 'La fecha «Desde» debe ser antes que «Hasta», y el periodo no puede pasar de un año.',
         rp_dl: 'Descargar', rp_dl_as: 'Descargar como', rp_xlsx: 'Excel', rp_xlsx_p: 'Para hacer cuentas', rp_pdf: 'PDF', rp_pdf_p: 'Para mandar o imprimir', rp_docx: 'Word', rp_docx_p: 'Para cambiarle el texto',
         rp_csv: 'CSV', rp_csv_p: 'Para pasarlo a otro sistema', rp_png: 'Imagen', rp_png_p: 'Para mandarlo por chat', rp_share: 'Compartir', rp_print: 'Imprimir', rp_close: 'Cerrar', rp_done: 'Listo: se creó tu archivo.', rp_err: 'No se pudo crear el archivo.',
-        m_rep_open: 'Arma un reporte de tus registros para verlo y descargarlo.', m_rep_open_e: 'Tu quincena en PDF para entregarla.', m_rep_back: 'Regresa al paso anterior.', m_rep_back_e: 'De la vista previa vuelves a los filtros.',
+        m_rep_open: 'Arma un reporte de tus registros para verlo y descargarlo.', m_rep_open_e: 'Tu mes en PDF para guardarlo o entregarlo.', m_rep_back: 'Regresa al paso anterior.', m_rep_back_e: 'De la vista previa vuelves a los filtros.',
         m_rep_range: 'Escoge de cuándo es el reporte.', m_rep_range_e: '«Quincena» o «Elegir fechas».', m_rep_prev: 'Pasa al periodo anterior.', m_rep_prev_e: 'La semana pasada.', m_rep_next: 'Pasa al periodo siguiente.', m_rep_next_e: 'Regresar a esta semana.',
-        m_rep_kind: 'Enciende o apaga cada tipo de registro.', m_rep_kind_e: 'Solo «Personal».', m_rep_acc: 'Abre esa parte para escoger.', m_rep_acc_e: '«Qué incluir» para quitar columnas.',
-        m_rep_flt: 'Deja solo los días que cumplen lo marcado.', m_rep_flt_e: '«Con tiempo extra».', m_rep_place: 'Deja solo lo de ese lugar.', m_rep_place_e: '«Casa».', m_rep_inc: 'Pone o quita una columna.', m_rep_inc_e: 'Quitar «Lugar».',
+        m_rep_kind: 'Enciende o apaga cada tipo de registro.', m_rep_kind_e: 'Dejar solo un tipo.', m_rep_acc: 'Abre esa parte para escoger.', m_rep_acc_e: '«Qué incluir» para quitar columnas.',
+        m_rep_flt: 'Deja solo los días que cumplen lo marcado.', m_rep_flt_e: 'Ver nada más lo que marcas.', m_rep_place: 'Deja solo lo de ese lugar.', m_rep_place_e: '«Casa».', m_rep_inc: 'Pone o quita una columna.', m_rep_inc_e: 'Quitar «Lugar».',
         m_rep_group: 'Junta los renglones y saca subtotales.', m_rep_group_e: 'Por «Semana».', m_rep_save: 'Guarda estos filtros en este celular.', m_rep_save_e: 'Tu reporte de cada viernes.', m_rep_use: 'Usa los filtros que guardaste.', m_rep_use_e: 'Un toque y listo.',
         m_rep_drop: 'Borra ese reporte guardado.', m_rep_drop_e: 'Uno que ya no usas.', m_rep_see: 'Enseña cómo va a quedar antes de descargar.', m_rep_see_e: 'Revisas que estén todos tus días.', m_rep_view: 'Cambia entre tabla y hoja de papel.', m_rep_view_e: '«Hoja» para ver cómo se imprime.',
-        m_rep_tool: 'Abre las opciones de la tabla.', m_rep_tool_e: '«Columnas».', m_rep_totals: 'Muestra u oculta las sumas.', m_rep_totals_e: 'El total de horas.', m_rep_col: 'Abre las opciones de esa columna.', m_rep_col_e: 'Toca «Horas».',
-        m_rep_colact: 'Ordena, oculta o mueve la columna.', m_rep_colact_e: 'De más horas a menos.', m_rep_opt: 'Cambia cómo se ve la hoja.', m_rep_opt_e: '«Horizontal» si tiene muchas columnas.', m_rep_dl: 'Abre los tipos de archivo.', m_rep_dl_e: 'Excel o PDF.',
+        m_rep_tool: 'Abre las opciones de la tabla.', m_rep_tool_e: '«Columnas».', m_rep_totals: 'Muestra u oculta las sumas.', m_rep_totals_e: 'La suma de una columna.', m_rep_col: 'Abre las opciones de esa columna.', m_rep_col_e: 'Toca un encabezado.',
+        m_rep_colact: 'Ordena, oculta o mueve la columna.', m_rep_colact_e: 'De mayor a menor.', m_rep_opt: 'Cambia cómo se ve la hoja.', m_rep_opt_e: '«Horizontal» si tiene muchas columnas.', m_rep_dl: 'Abre los tipos de archivo.', m_rep_dl_e: 'Excel o PDF.',
         m_rep_file: 'Crea ese archivo. En iPhone se abre el menú para guardarlo o mandarlo.', m_rep_file_e: '«PDF» y «Guardar en Archivos».', m_rep_share: 'Manda el PDF a otra app.', m_rep_share_e: 'A un correo o un chat.', m_rep_print: 'Abre la impresión de tu equipo.', m_rep_print_e: 'Dos copias para firmar.', m_rep_retry: 'Vuelve a pedir los registros.', m_rep_retry_e: 'Cuando regresa la señal.',
     },
     en: {
@@ -43,14 +44,14 @@ const TXT = {
         rp_count: '{n} rows', rp_count1: '1 row', rp_more_pages: 'The document has {n} pages; the first {m} are shown.', rp_pages: '{n} pages', rp_range_bad: 'The “From” date must be before “To”, and the period cannot be longer than a year.',
         rp_dl: 'Download', rp_dl_as: 'Download as', rp_xlsx: 'Excel', rp_xlsx_p: 'To do the math', rp_pdf: 'PDF', rp_pdf_p: 'To send or print', rp_docx: 'Word', rp_docx_p: 'To edit the text',
         rp_csv: 'CSV', rp_csv_p: 'To move it to another system', rp_png: 'Image', rp_png_p: 'To send in a chat', rp_share: 'Share', rp_print: 'Print', rp_close: 'Close', rp_done: 'Done: your file was created.', rp_err: 'The file could not be created.',
-        m_rep_open: 'Builds a report of your records to see and download it.', m_rep_open_e: 'Your half month in PDF to hand in.', m_rep_back: 'Goes back one step.', m_rep_back_e: 'From the preview you return to the filters.',
+        m_rep_open: 'Builds a report of your records to see and download it.', m_rep_open_e: 'Your month in PDF to keep or hand in.', m_rep_back: 'Goes back one step.', m_rep_back_e: 'From the preview you return to the filters.',
         m_rep_range: 'Choose the dates of the report.', m_rep_range_e: '“Half month” or “Pick dates”.', m_rep_prev: 'Goes to the previous period.', m_rep_prev_e: 'Last week.', m_rep_next: 'Goes to the next period.', m_rep_next_e: 'Back to this week.',
-        m_rep_kind: 'Turns each kind of record on or off.', m_rep_kind_e: 'Only “Personal”.', m_rep_acc: 'Opens that part so you can choose.', m_rep_acc_e: '“What to include” to remove columns.',
-        m_rep_flt: 'Keeps only the days that match.', m_rep_flt_e: '“With overtime”.', m_rep_place: 'Keeps only that place.', m_rep_place_e: '“Home”.', m_rep_inc: 'Adds or removes a column.', m_rep_inc_e: 'Remove “Place”.',
+        m_rep_kind: 'Turns each kind of record on or off.', m_rep_kind_e: 'Keep just one kind.', m_rep_acc: 'Opens that part so you can choose.', m_rep_acc_e: '“What to include” to remove columns.',
+        m_rep_flt: 'Keeps only the days that match.', m_rep_flt_e: 'See only what you tick.', m_rep_place: 'Keeps only that place.', m_rep_place_e: '“Home”.', m_rep_inc: 'Adds or removes a column.', m_rep_inc_e: 'Remove “Place”.',
         m_rep_group: 'Groups the rows and adds subtotals.', m_rep_group_e: 'By “Week”.', m_rep_save: 'Saves these filters on this phone.', m_rep_save_e: 'Your Friday report.', m_rep_use: 'Uses the filters you saved.', m_rep_use_e: 'One tap and done.',
         m_rep_drop: 'Deletes that saved report.', m_rep_drop_e: 'One you no longer use.', m_rep_see: 'Shows how it will look before downloading.', m_rep_see_e: 'Check that every day is there.', m_rep_view: 'Switches between table and paper page.', m_rep_view_e: '“Page” to see how it prints.',
-        m_rep_tool: 'Opens the table options.', m_rep_tool_e: '“Columns”.', m_rep_totals: 'Shows or hides the sums.', m_rep_totals_e: 'The total hours.', m_rep_col: 'Opens the options of that column.', m_rep_col_e: 'Tap “Hours”.',
-        m_rep_colact: 'Sorts, hides or moves the column.', m_rep_colact_e: 'Most hours first.', m_rep_opt: 'Changes how the page looks.', m_rep_opt_e: '“Landscape” when there are many columns.', m_rep_dl: 'Opens the file types.', m_rep_dl_e: 'Excel or PDF.',
+        m_rep_tool: 'Opens the table options.', m_rep_tool_e: '“Columns”.', m_rep_totals: 'Shows or hides the sums.', m_rep_totals_e: 'The sum of a column.', m_rep_col: 'Opens the options of that column.', m_rep_col_e: 'Tap a column name.',
+        m_rep_colact: 'Sorts, hides or moves the column.', m_rep_colact_e: 'Largest first.', m_rep_opt: 'Changes how the page looks.', m_rep_opt_e: '“Landscape” when there are many columns.', m_rep_dl: 'Opens the file types.', m_rep_dl_e: 'Excel or PDF.',
         m_rep_file: 'Creates that file. On iPhone a menu opens to save or send it.', m_rep_file_e: '“PDF” and “Save to Files”.', m_rep_share: 'Sends the PDF to another app.', m_rep_share_e: 'To an email or a chat.', m_rep_print: 'Opens your device printing.', m_rep_print_e: 'Two copies to sign.', m_rep_retry: 'Asks for the records again.', m_rep_retry_e: 'When the signal is back.',
     },
 };
@@ -91,7 +92,9 @@ make(H, P) {
     const keep = (list) => { try { localStorage.setItem(storeKey(), JSON.stringify(list.slice(0, 6))); } catch { /* sin almacenamiento: no se guarda */ } };
 
     const periodNow = () => (R.range === 'custom' ? { from: R.from, to: R.to } : P.period(R.range, R.offset));
-    const rangeOk = () => { const p = periodNow(); return isDate(p.from) && isDate(p.to) && p.from <= p.to && (at(p.to) - at(p.from)) / DAY <= 366; };
+    const rangeOk = () => { const p = periodNow(); return isDate(p.from) && isDate(p.to) && p.from <= p.to && (P.anySpan || (at(p.to) - at(p.from)) / DAY <= 366); };
+    const usePlaces = P.places !== false;
+    const maxOffset = () => (P.maxOffset ? P.maxOffset(R.range) : 0);
     const dataKey = () => { const p = periodNow(); return `${p.from}|${p.to}|${R.kinds.join(',')}`; };
     const cols = () => P.columns();
     const colById = (id) => cols().find((c) => c.id === id);
@@ -101,7 +104,7 @@ make(H, P) {
     function open(init) {
         const p = P.period(init.range || 'week', init.offset || 0); const kinds = P.kinds().map((k) => k.id);
         const want = (init.kinds || []).filter((k) => kinds.includes(k));
-        R = { screen: 'build', range: init.range || 'week', offset: init.offset || 0, from: p.from, to: p.to, kinds: want.length ? want : kinds, flt: [], place: '', inc: {}, order: cols().map((c) => c.id), group: 'none', acc: '', view: 'table', tool: '', col: '', sort: null, totals: true, color: true, land: null, chart: true, sign: true, title: '', data: null, key: '', loading: '', failed: '' };
+        R = { screen: 'build', range: init.range || 'week', offset: init.offset || 0, from: p.from, to: p.to, kinds: want.length ? want : kinds, flt: [], place: '', inc: {}, order: cols().map((c) => c.id), group: 'none', acc: '', view: 'table', tool: '', col: '', sort: null, totals: true, color: true, land: null, chart: true, sign: P.sign !== false, title: '', data: null, key: '', loading: '', failed: '' };
         cols().forEach((c) => { R.inc[c.id] = !!c.on; });
         if (R.kinds.length > 1 && R.inc.kind !== undefined) R.inc.kind = true;
     }
@@ -126,7 +129,7 @@ make(H, P) {
     const groupOptions = () => [{ id: 'none', label: T('rp_g_none') }, { id: 'week', label: T('rp_g_week') }, { id: 'month', label: T('rp_g_month') }, ...P.groups()];
     function grouped(list) {
         if (R.group === 'none') return [{ label: '', list }];
-        const keyOf = (r) => (R.group === 'week' ? addDays(r.date, -dowOf(r.date)) : R.group === 'month' ? r.date.slice(0, 7) : R.group === 'place' ? r.where || '—' : r.kind);
+        const keyOf = (r) => (R.group === 'week' ? addDays(r.date, -dowOf(r.date)) : R.group === 'month' ? r.date.slice(0, 7) : R.group === 'place' ? r.where || '—' : R.group === 'kind' ? r.kind : String(r.c[R.group] || '—'));
         const labelOf = (k) => (R.group === 'week' ? `${T('rp_week_n', { n: weekNo(k) })} · ${fmtDay(k, { day: 'numeric', month: 'short' })}` : R.group === 'month' ? cap(fmtDay(`${k}-01`, { month: 'long', year: 'numeric' })) : R.group === 'kind' ? (P.kinds().find((x) => x.id === k) || {}).label || k : k);
         const map = new Map(); list.forEach((r) => { const k = keyOf(r); if (!map.has(k)) map.set(k, []); map.get(k).push(r); });
         return [...map.keys()].sort().map((k) => ({ label: labelOf(k), list: map.get(k) }));
@@ -151,20 +154,24 @@ make(H, P) {
     }
     function model() {
         const columns = shownCols(); const list = rows(); const p = periodNow(); const months = p.from.slice(0, 7) !== p.to.slice(0, 7);
-        const fmt = (type, v) => (type === 'date' ? cap(fmtDay(v, months ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'short', day: 'numeric' })) : type === 'clock' ? `${hm(v % 1440)}${v >= 1440 ? ' +1' : ''}` : type === 'dur' ? hm(v) : String(v));
+        const years = p.from.slice(0, 4) !== p.to.slice(0, 4);
+        // una fecha de otro mes (o año) que el del periodo se escribe completa
+        const dayStyle = (v) => ({ weekday: 'short', day: 'numeric', ...(months || v.slice(0, 7) !== p.from.slice(0, 7) ? { month: 'short' } : {}), ...(years || v.slice(0, 4) !== p.from.slice(0, 4) ? { year: '2-digit' } : {}) });
+        const cash = (v, cents) => `${v < 0 ? '-' : ''}$${(Math.abs(v) / 100).toLocaleString('en-US', { minimumFractionDigits: cents, maximumFractionDigits: cents })}`;
+        const fmt = (type, v) => (type === 'money' ? cash(v, 2) : type === 'money0' ? cash(v, 0) : type === 'date' ? cap(fmtDay(v, dayStyle(v))) : type === 'clock' ? `${hm(v % 1440)}${v >= 1440 ? ' +1' : ''}` : type === 'dur' ? hm(v) : String(v));
         const vals = (r) => columns.map((c) => { const v = r.c[c.id]; return v === undefined ? null : v; });
         const sums = (l) => columns.map((c) => (c.total ? l.reduce((a, r) => a + (Number(r.c[c.id]) || 0), 0) : null));
-        const lines = [];
+        const lines = []; const adds = columns.some((c) => c.total); // sin columnas que sumar no hay renglón de «Total»
         grouped(list).forEach((g) => {
             if (g.label) lines.push({ k: 'group', label: g.label });
             sorted(g.list).forEach((r) => lines.push({ k: 'row', v: vals(r) }));
-            if (g.label && R.totals) lines.push({ k: 'sub', label: T('rp_sub'), v: sums(g.list) });
+            if (g.label && R.totals && adds) lines.push({ k: 'sub', label: T('rp_sub'), v: sums(g.list) });
         });
-        if (R.totals && list.length) lines.push({ k: 'total', label: T('rp_total'), v: sums(list) });
+        if (R.totals && adds && list.length) lines.push({ k: 'total', label: T('rp_total'), v: sums(list) });
         const who = P.who();
         return {
             title: R.title.trim() || P.title(), sub: [who, rangeText()].filter(Boolean).join(' · '), foot: P.foot(), sheet: P.title(), cols: columns, lines, fmt, labelCol: columns.findIndex((c) => !c.total), count: list.length,
-            opts: { landscape: landscape(), color: R.color, sign: R.sign ? [T('rp_sign_1'), T('rp_sign_2')] : null, chart: R.chart ? chartPoints(list) : null, chartTitle: R.chart && P.chart ? P.chart.title() : '' },
+            opts: { landscape: landscape(), color: R.color, sign: R.sign ? [T('rp_sign_1'), T('rp_sign_2')] : null, chart: R.chart ? chartPoints(list) : null, chartTitle: R.chart && P.chart ? P.chart.title() : '', chartType: P.chart && (colById(P.chart.col) || {}).type === 'money' ? 'money0' : 'dur' },
         };
     }
 
@@ -187,12 +194,12 @@ make(H, P) {
         const ranges = [...P.ranges.map(([id, key]) => chip('range', id, T(key), R.range === id)), chip('range', 'custom', T('rp_custom'), R.range === 'custom')].join('');
         const nav = R.range === 'custom'
             ? `<div class="rep-dates"><label>${esc(T('rp_from'))}<input type="date" id="rep-from" value="${esc(R.from)}"></label><label>${esc(T('rp_to'))}<input type="date" id="rep-to" value="${esc(R.to)}"></label></div>`
-            : `<div class="rep-nav">${btn('', 'prev', '‹', ` aria-label="${esc(T('rp_before'))}"${R.offset <= P.minOffset(R.range) ? ' disabled' : ''}`)}<b>${esc(P.periodTitle(R.range, R.offset))}</b>${btn('', 'next', '›', ` aria-label="${esc(T('rp_after'))}"${R.offset >= 0 ? ' disabled' : ''}`)}</div>`;
+            : `<div class="rep-nav">${btn('', 'prev', '‹', ` aria-label="${esc(T('rp_before'))}"${R.offset <= P.minOffset(R.range) ? ' disabled' : ''}`)}<b>${esc(P.periodTitle(R.range, R.offset))}</b>${btn('', 'next', '›', ` aria-label="${esc(T('rp_after'))}"${R.offset >= maxOffset() ? ' disabled' : ''}`)}</div>`;
         const what = kinds.length > 1 ? `<h3>${esc(T('rp_what'))}</h3><div class="rep-chips">${kinds.map((k) => chip('kind', k.id, k.label, R.kinds.includes(k.id))).join('')}</div>` : '';
         const filters = P.filters(); const fnames = [...filters.filter((f) => R.flt.includes(f.id)).map((f) => f.label), R.place].filter(Boolean);
         const list = places();
-        const fbody = `<div class="rep-checks">${filters.map((f) => btn('rep-check', 'flt', `<i aria-hidden="true">${R.flt.includes(f.id) ? '✓' : ''}</i>${esc(f.label)}`, ` data-v="${f.id}" aria-pressed="${R.flt.includes(f.id)}"`)).join('')}</div>
-            <p class="rep-sublab">${esc(T('rp_place_any'))}</p>${list.length ? `<div class="rep-chips wrap">${list.map((x) => chip('place', x, x, R.place === x)).join('')}</div>` : `<p class="rep-note">${esc(T('rp_no_places'))}</p>`}`;
+        const placeBody = usePlaces ? `<p class="rep-sublab">${esc(T('rp_place_any'))}</p>${list.length ? `<div class="rep-chips wrap">${list.map((x) => chip('place', x, x, R.place === x)).join('')}</div>` : `<p class="rep-note">${esc(T('rp_no_places'))}</p>`}` : '';
+        const fbody = `<div class="rep-checks">${filters.map((f) => btn('rep-check', 'flt', `<i aria-hidden="true">${R.flt.includes(f.id) ? '✓' : ''}</i>${esc(f.label)}`, ` data-v="${f.id}" aria-pressed="${R.flt.includes(f.id)}"`)).join('')}</div>${placeBody}`;
         const incNames = shownCols().map((c) => c.label).join(', ');
         const mine = saved();
         const savedHtml = mine.length ? `<p class="rep-sublab">${esc(T('rp_saved'))}</p><div class="rep-saved">${mine.map((s, i) => `<span>${btn('rep-use', 'use', `${IC.star}<span>${esc(s.name)}</span>`, ` data-v="${i}"`)}${btn('rep-drop', 'drop', '×', ` data-v="${i}" aria-label="${esc(T('rp_drop', { name: s.name }))}"`)}</span>`).join('')}</div>` : '';
@@ -200,7 +207,7 @@ make(H, P) {
         const count = ready() ? ` · ${n === 1 ? T('rp_count1') : T('rp_count', { n })}` : '';
         return `<div class="rep">${top(T('rp_build'))}
             <section class="mi-card rep-card"><h3>${esc(T('rp_when'))}</h3><div class="rep-chips">${ranges}</div>${nav}${what}</section>
-            ${accordion('flt', svg('<path d="M4 5h16l-6 8v6l-4-2v-4z"/>'), T('rp_filter'), fnames.length ? fnames.join(', ') : T('rp_filter_all'), fbody)}
+            ${filters.length || usePlaces ? accordion('flt', svg('<path d="M4 5h16l-6 8v6l-4-2v-4z"/>'), T('rp_filter'), fnames.length ? fnames.join(', ') : P.allLabel ? P.allLabel() : T('rp_filter_all'), fbody) : ''}
             ${accordion('inc', IC.cols, T('rp_include'), incNames, incList())}
             ${accordion('group', IC.group, T('rp_group'), (groupOptions().find((g) => g.id === R.group) || {}).label || '', groupList())}
             ${savedHtml}${btn('rep-link', 'save', `${IC.star}<span>${esc(T('rp_save'))}</span>`)}
@@ -228,7 +235,7 @@ make(H, P) {
         if (R.view === 'table') {
             const tool = (v, icon, key, on, act) => btn('rep-tool', act || 'tool', `${icon}<span>${esc(T(key))}</span>`, act ? ` aria-pressed="${on}"` : ` data-v="${v}" aria-expanded="${on}"`);
             const panel = R.tool === 'cols' ? incList() : R.tool === 'group' ? groupList() : R.tool === 'design' ? `<div class="rep-chips wrap">${chip('opt', 'color', T('rp_color'), R.color)}${chip('opt', 'land', T('rp_land'), landscape())}</div>` : '';
-            body = `<div class="rep-tools">${tool('cols', IC.cols, 'rp_cols', R.tool === 'cols')}${tool('group', IC.group, 'rp_group_short', R.tool === 'group')}${tool('', IC.sum, 'rp_totals', R.totals, 'totals')}${tool('design', IC.pal, 'rp_design', R.tool === 'design')}</div>
+            body = `<div class="rep-tools">${tool('cols', IC.cols, 'rp_cols', R.tool === 'cols')}${tool('group', IC.group, 'rp_group_short', R.tool === 'group')}${m.cols.some((c) => c.total) ? tool('', IC.sum, 'rp_totals', R.totals, 'totals') : ''}${tool('design', IC.pal, 'rp_design', R.tool === 'design')}</div>
                 ${panel ? `<section class="mi-card rep-panel">${panel}</section>` : ''}${colMenu()}${tableHtml(m)}<p class="rep-note">${esc(T('rp_tap'))}</p>`;
         } else {
             const opts = `<div class="rep-chips wrap">${chip('opt', 'portrait', T('rp_portrait'), !landscape())}${chip('opt', 'land', T('rp_land'), landscape())}${P.chart ? chip('opt', 'chart', T('rp_chart'), R.chart) : ''}${chip('opt', 'sign', T('rp_sign'), R.sign)}${chip('opt', 'color', T('rp_color'), R.color)}</div>`;
@@ -294,7 +301,7 @@ make(H, P) {
         const k = act.slice(A.length + 1); const v = el.dataset.v;
         if (k === 'back') { if (R.screen === 'prev') { R.screen = 'build'; R.col = ''; R.tool = ''; } else { close(); P.close(); return; } }
         else if (k === 'range') { R.range = v; R.offset = 0; R.place = ''; R.failed = ''; if (v !== 'custom') Object.assign(R, P.period(v, 0)); }
-        else if (k === 'prev' || k === 'next') { const next = R.offset + (k === 'prev' ? -1 : 1); if (next <= 0 && next >= P.minOffset(R.range)) { R.offset = next; R.place = ''; R.failed = ''; Object.assign(R, P.period(R.range, next)); } }
+        else if (k === 'prev' || k === 'next') { const next = R.offset + (k === 'prev' ? -1 : 1); if (next <= maxOffset() && next >= P.minOffset(R.range)) { R.offset = next; R.place = ''; R.failed = ''; Object.assign(R, P.period(R.range, next)); } }
         else if (k === 'kind') { const n = flip(R.kinds, v); if (n.length) { R.kinds = n; R.failed = ''; R.place = ''; if (R.inc.kind !== undefined) R.inc.kind = n.length > 1; } }
         else if (k === 'acc') R.acc = R.acc === v ? '' : v;
         else if (k === 'flt') R.flt = flip(R.flt, v);

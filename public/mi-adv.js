@@ -358,7 +358,7 @@ window.MiAdv = function MiAdv(H) {
             A.pick.screen = 'pick';
         }
         if (A.pick.screen === 'pick') return `<main class="mi-main mi-opp mi-adv mi-ln-flow">${pickView(d, wp)}${legal}</main>`;
-        return `<main class="mi-main mi-opp mi-adv">${head}${homeBody(d)}${legal}</main>`;
+        return `<main class="mi-main mi-opp mi-adv">${head}${window.MiReports ? window.MiReports.button('loans') : ''}${homeBody(d)}${legal}</main>`;
     }
     function modal(m) {
         if (m.type === 'adv-cancel') {

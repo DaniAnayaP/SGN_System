@@ -270,5 +270,5 @@ function buildCsv(rows, lang) {
 module.exports = {
     EXPENSE_CATEGORIES, INCOME_CATEGORIES, ACCOUNTS, KINDS, NOTE_MAX, GOAL_NAME_MAX, MAX_MOVEMENTS, MAX_RECEIPTS, MAX_GOALS, AMOUNT_MAX_CENTS, RECEIPT_MAX_BYTES, RECEIPT_SIDE, PAUSE_KEEP_DAYS, PAGE_SIZE_MAX, CONSENT_VERSION,
     UID_RE, oneLine, chars, categoriesOf, looksLikeCardNumber, parseAmount, todayUtc, dateInRange, readMovement, readBudget, readGoal, readMonth, readMonthOrAll, readKindFilter, TREND_MIN, TREND_MAX, TREND_DEFAULT, readTrendMonths, readTrendTo, monthShift, trendMonths, parseReceipt, csvCell, centsText, buildCsv,
-    ITEM_KINDS, ITEM_ROLES, ROLE_MOVEMENT, LINKED_EXPENSE, LINKED_INCOME, ITEM_NAME_MAX, ITEM_WHO_MAX, MAX_ITEMS, readItem, readItemEvent, buildItemsCsv,
+    CSV_WORDS, ITEM_KINDS, ITEM_ROLES, ROLE_MOVEMENT, LINKED_EXPENSE, LINKED_INCOME, ITEM_NAME_MAX, ITEM_WHO_MAX, MAX_ITEMS, readItem, readItemEvent, buildItemsCsv,
 };

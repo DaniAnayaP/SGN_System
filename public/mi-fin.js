@@ -451,7 +451,7 @@ window.MiFin = function MiFin(H) {
         const body = F.sub === 'res' ? summaryTab() : F.sub === 'mov' ? movementsTab() : F.sub === 'pre' ? budgetTab() : isItemSub(F.sub) ? itemsTab(F.sub) : goalsTab();
         const emptyRes = F.sub === 'res' && !!F.summary && !F.summary.movementCount; // la pantalla vacía del Resumen ya trae su botón grande
         const add = st.paused || isItemSub(F.sub) || emptyRes ? '' : `<button type="button" class="mi-btn block fin-add" data-act="fin-add">${esc(T('f_add_btn'))}</button>`; // en pausa no hay botón: el aviso de arriba ya lo explica
-        return `<main class="mi-main">${head}${banner}${off}${pendingBox()}<div class="fin-tabs fin-scroll" role="group">${tabs}</div>${monthBar}${F.error ? `<p class="mi-err" role="alert">${esc(F.error)}</p>` : ''}${body}${add}
+        return `<main class="mi-main">${head}${banner}${off}${pendingBox()}<div class="fin-tabs fin-scroll" role="group">${tabs}</div>${(F.sub === 'res' || F.sub === 'mov') && window.MiReports ? window.MiReports.button('finance') : ''}${monthBar}${F.error ? `<p class="mi-err" role="alert">${esc(F.error)}</p>` : ''}${body}${add}
             <section class="mi-card"><h3>${esc(T('f_data_title'))}</h3><p class="mi-muted" style="margin:0">${esc(T('f_data_hint'))}</p><button type="button" class="mi-btn ghost block" data-act="fin-download">${esc(T('f_download'))}</button><button type="button" class="mi-btn danger block" data-act="fin-data-ask">${esc(T('f_del_data'))}</button></section></main>`;
     }
     // ---- deudas, inversiones y préstamos (Daniel, 2026-12-15) ----

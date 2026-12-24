@@ -740,7 +740,7 @@ window.MiCal = function MiCal(H) {
         const body = v === 'cmp' ? compareBody(today) : v === 'year' ? yearBody(today) : v === 'week' ? weekBody(today) : v === 'day' ? dayBody(today) : monthBody(today);
         const charts = CH && v === 'month' ? `<div id="mi-cal-charts">${CH.view()}</div>` : '';
         if (charts) CH.sync(patchCharts);
-        return `<main class="mi-main cl cl-v-${v}"><div id="mi-cal-banners">${banners()}</div>${charts}${viewSel()}<p class="mi-muted cl-vd">${esc(T(`c_vd_${v === 'cmp' ? 'cmp' : v}`))}</p>${C.cmp ? '' : periodBar()}${filterBar()}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
+        return `<main class="mi-main cl cl-v-${v}"><div id="mi-cal-banners">${banners()}</div>${window.MiReports ? window.MiReports.button('calendar') : ''}${charts}${viewSel()}<p class="mi-muted cl-vd">${esc(T(`c_vd_${v === 'cmp' ? 'cmp' : v}`))}</p>${C.cmp ? '' : periodBar()}${filterBar()}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
     }
     // Al tocar un día solo cambia el panel de abajo y la marca en la cuadrícula (no se repinta todo, para no perder la posición)
     function patchDay() {
@@ -768,7 +768,7 @@ window.MiCal = function MiCal(H) {
             const more = C.mode === 'past' ? (C.past < AGENDA_MAX ? `<button type="button" class="mi-btn small ghost block" data-act="cal-more">${esc(T('c_more_past'))}</button>` : '') : (C.days < AGENDA_MAX ? `<button type="button" class="mi-btn small ghost block" data-act="cal-more">${esc(T('c_more_days'))}</button>` : '');
             body = `<p class="mi-muted cl-range">${esc(T('c_agenda_range', { a: fmtDay(r.from), b: fmtDay(r.to) }))}</p>${rows || `<p class="mi-muted cl-empty">${esc(T(C.filter !== 'all' ? 'c_fl_empty' : C.mode === 'past' ? 'c_past_empty' : 'c_agenda_empty'))}</p>`}${more}${C.agenda.truncated ? `<p class="mi-muted">${esc(T('c_truncated'))}</p>` : ''}`;
         }
-        return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div><h1>${esc(T('c_agenda_title'))}</h1><p class="mi-muted cl-vd">${esc(T('c_vd_agenda'))}</p>${head}${filterBar()}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
+        return `<main class="mi-main cl"><div id="mi-cal-banners">${banners()}</div><h1>${esc(T('c_agenda_title'))}</h1><p class="mi-muted cl-vd">${esc(T('c_vd_agenda'))}</p>${window.MiReports ? window.MiReports.button('calendar') : ''}${head}${filterBar()}${body}<button type="button" class="cl-fab" data-act="cal-new">${ICON_PLUS}<span>${esc(T('c_new'))}</span></button></main>`;
     }
     function layersView() {
         const row = (layer) => {

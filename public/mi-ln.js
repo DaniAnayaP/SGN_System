@@ -537,7 +537,7 @@ window.MiLoan = function MiLoan(H) {
             L.pick.screen = 'pick';
         }
         if (L.pick.screen === 'pick') return `<main class="mi-main mi-opp mi-ln mi-ln-flow">${pickView(d)}${legal}</main>`;
-        return `<main class="mi-main mi-opp mi-ln"><h1 class="mi-sr">${esc(T('svcLoanTitle'))}</h1><p class="mi-note">${esc(T('l_info'))}</p>${homeBody(d)}${legal}</main>`;
+        return `<main class="mi-main mi-opp mi-ln"><h1 class="mi-sr">${esc(T('svcLoanTitle'))}</h1><p class="mi-note">${esc(T('l_info'))}</p>${window.MiReports ? window.MiReports.button('loans') : ''}${homeBody(d)}${legal}</main>`;
     }
     function modal(m) {
         const find = () => { const d = L.data; if (!d) return null; return (d.current && String(d.current.id) === String(m.id)) ? d.current : ((d.history || []).find((x) => String(x.id) === String(m.id)) || null); };

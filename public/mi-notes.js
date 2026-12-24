@@ -576,7 +576,7 @@ window.MiNotes = function MiNotes(H) {
     function listView() {
         const advN = advCount();
         return `<main class="mi-main nt"><div id="mi-nt-banners">${banners()}</div>
-            <div id="mi-nt-charts">${CH ? CH.view() : ''}</div>
+            ${window.MiReports ? window.MiReports.button('notes') : ''}<div id="mi-nt-charts">${CH ? CH.view() : ''}</div>
             <div id="mi-nt-tiles">${tilesHtml()}</div>
             <div id="mi-nt-view">${viewSwitch()}</div>
             <div class="nt-srbar"><div class="mi-field nt-search"><label class="mi-sr" for="mi-nt-q">${esc(T('n_search'))}</label><input id="mi-nt-q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" maxlength="60" placeholder="${esc(T('n_search'))}" value="${esc(N.q)}"></div>

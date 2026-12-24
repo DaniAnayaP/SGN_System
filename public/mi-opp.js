@@ -266,7 +266,7 @@ window.MiOpp = function MiOpp(H) {
         }
         // Inversiones es su propia pantalla (Daniel, 2026-12-19): título «Inversiones» y nada de los otros servicios (Préstamos y Adelanto tienen la suya)
         return `<main class="mi-main mi-opp mi-invest"><h1 class="mi-sr">${esc(T('svcInvTitle'))}</h1>
-            <p class="mi-note">${esc(T('o_info'))}</p>${O.offers === null ? '' : heroHtml()}${O.offers === null || !CH ? '' : CH.view()}${body}<p class="mi-opp-legal">${esc(T('o_legal'))}</p></main>`;
+            <p class="mi-note">${esc(T('o_info'))}</p>${window.MiReports ? window.MiReports.button('invest') : ''}${O.offers === null ? '' : heroHtml()}${O.offers === null || !CH ? '' : CH.view()}${body}<p class="mi-opp-legal">${esc(T('o_legal'))}</p></main>`;
     }
 
     // ---- pantalla 2: una oferta (y mi participación, con su anillo de 3 pasos reales) ----

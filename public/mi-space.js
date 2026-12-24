@@ -285,7 +285,7 @@ window.MiSpace = function MiSpace(H) {
             const charts = CH && P.list.some((s) => s.status === 'active');
             body = `${noticesCard()}${charts ? CH.hero() : ''}${cards}${actions}<p class="mi-muted" style="margin:0;font-size:.85rem">${esc(T('sp_limit', { spaces: lim.maxSpaces, members: lim.maxMembers }))}</p>${charts ? CH.rest() : ''}`;
         }
-        return `<main class="mi-main sp">${head('sp-fin', T('sp_back_fin'))}<h1 class="mi-sr">${esc(T('sp_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('sp_sub'))}</p>${P.list && P.list.length ? selector() : ''}${banner()}${offlineNote()}${body}<p class="mi-muted sp-legal">${esc(T('sp_legal'))}</p></main>`;
+        return `<main class="mi-main sp">${head('sp-fin', T('sp_back_fin'))}<h1 class="mi-sr">${esc(T('sp_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('sp_sub'))}</p>${window.MiReports ? window.MiReports.button('spaces') : ''}${P.list && P.list.length ? selector() : ''}${banner()}${offlineNote()}${body}<p class="mi-muted sp-legal">${esc(T('sp_legal'))}</p></main>`;
     }
 
     // ---- un espacio ----

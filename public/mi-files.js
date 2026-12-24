@@ -3,7 +3,7 @@
 // CSV, Excel (.xlsx con las sumas vivas), Word (.docx), PDF e imagen. No sabe nada del Checador: recibe un «modelo» y sirve para cualquier servicio. Solo define `window.MiFiles`.
 //   modelo = { title, sub, foot, sheet, cols: [{ id, label, type: 'text'|'date'|'clock'|'dur' }], lines: [{ k: 'group'|'row'|'sub'|'total', label?, v?: [...] }],
 //              fmt(type, value) => texto, opts: { landscape, color, sign: [izq, der] | null, chart: [{ label, value }] | null, chartTitle } }
-//   valores: date = 'AAAA-MM-DD' · clock y dur = minutos · text = texto. Nada de eso es HTML: cada archivo escapa lo suyo.
+//   valores: date = 'AAAA-MM-DD' · clock y dur = minutos · money = centavos · text = texto. Nada de eso es HTML: cada archivo escapa lo suyo.
 // ---------------------------------------------------------------------------
 (function () {
 'use strict';
@@ -18,7 +18,7 @@ const labelAt = (m) => (m.labelCol === undefined ? 0 : m.labelCol); // dónde va
 // Un texto que empieza como fórmula se guarda como texto: si no, al abrirlo en una hoja de cálculo se ejecutaría (lugares y notas los escribe la gente)
 const csvCell = (s, isText) => { let t = String(s === null || s === undefined ? '' : s); if (isText && /^[=+\-@\t\r]/.test(t)) t = `'${t}`; return /[",\r\n;]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
 function csv(m) {
-    const value = (c, v) => (v === null || v === undefined || v === '' ? '' : c.type === 'date' ? v : c.type === 'text' ? v : m.fmt(c.type, v));
+    const value = (c, v) => (v === null || v === undefined || v === '' ? '' : c.type === 'date' ? v : c.type === 'text' ? v : c.type === 'money' ? (v / 100).toFixed(2) : m.fmt(c.type, v));
     const head = m.cols.map((c) => csvCell(c.label, true)).join(',');
     const rows = m.lines.filter((l) => l.k === 'row').map((l) => m.cols.map((c, i) => csvCell(value(c, l.v[i]), c.type === 'text')).join(','));
     return enc(`﻿${[head, ...rows].join('\r\n')}\r\n`);
@@ -66,6 +66,7 @@ function xlsx(m) {
                 if (c.type === 'date') return cell(i, 4, `<v>${serial(v)}</v>`);
                 if (c.type === 'clock') return cell(i, 5, `<v>${v / 1440}</v>`);
                 if (c.type === 'dur') return cell(i, 6, `<v>${v / 1440}</v>`);
+                if (c.type === 'money') return cell(i, 11, `<v>${v / 100}</v>`);
                 return str(i, 7, v);
             }).join(''));
             return;
@@ -74,15 +75,16 @@ function xlsx(m) {
         push(m.cols.map((c, i) => {
             if (i === labelAt(m)) return str(i, 8, l.label);
             if (c.type === 'dur' && isNum(l.v[i])) return cell(i, 9, `<f>${list.length ? `SUM(${sumOf(i, list)})` : '0'}</f><v>${l.v[i] / 1440}</v>`);
+            if (c.type === 'money' && isNum(l.v[i])) return cell(i, 12, `<f>${list.length ? `SUM(${sumOf(i, list)})` : '0'}</f><v>${l.v[i] / 100}</v>`);
             return cell(i, 8, '');
         }).join(''));
     });
-    const widths = m.cols.map((c, i) => { let w = c.label.length + 2; m.lines.forEach((l) => { if (!l.v) return; const v = l.v[i]; if (v === null || v === undefined || v === '') return; w = Math.max(w, (c.type === 'date' ? 14 : c.type === 'text' ? String(v).length : 7) + 2); }); return Math.min(46, Math.max(9, w)); });
+    const widths = m.cols.map((c, i) => { let w = c.label.length + 2; m.lines.forEach((l) => { if (!l.v) return; const v = l.v[i]; if (v === null || v === undefined || v === '') return; w = Math.max(w, (c.type === 'date' ? 14 : c.type === 'text' ? String(v).length : c.type === 'money' ? 12 : 7) + 2); }); return Math.min(46, Math.max(9, w)); });
     const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.join('')}</sheetData><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="1" orientation="${m.opts.landscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
     const head = color ? ACCENT : GRAY; const soft = color ? SOFT : GRAY;
     const fill = (c) => `<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`;
     const xf = (font, fillId, numFmt, extra) => `<xf numFmtId="${numFmt}" fontId="${font}" fillId="${fillId}" borderId="0" xfId="0"${numFmt ? ' applyNumberFormat="1"' : ''}${fillId ? ' applyFill="1"' : ''}${font ? ' applyFont="1"' : ''}>${extra || ''}</xf>`;
-    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="ddd dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="h:mm"/><numFmt numFmtId="166" formatCode="[h]:mm"/></numFmts><fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="15"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF5F6672"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF${color ? 'FFFFFF' : '1D1F24'}"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill(head)}${fill(soft)}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="11">${[xf(0, 0, 0), xf(1, 0, 0), xf(2, 0, 0), xf(3, 2, 0), xf(0, 0, 164), xf(0, 0, 165), xf(0, 0, 166), xf(0, 0, 0), xf(4, 3, 0), xf(4, 3, 166), xf(4, 0, 0)].join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="4"><numFmt numFmtId="164" formatCode="ddd dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="h:mm"/><numFmt numFmtId="166" formatCode="[h]:mm"/><numFmt numFmtId="167" formatCode="$#,##0.00;-$#,##0.00"/></numFmts><fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="15"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF5F6672"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF${color ? 'FFFFFF' : '1D1F24'}"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill(head)}${fill(soft)}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="13">${[xf(0, 0, 0), xf(1, 0, 0), xf(2, 0, 0), xf(3, 2, 0), xf(0, 0, 164), xf(0, 0, 165), xf(0, 0, 166), xf(0, 0, 0), xf(4, 3, 0), xf(4, 3, 166), xf(4, 0, 0), xf(0, 0, 167), xf(4, 3, 167)].join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
     const name = String(m.sheet || 'Reporte').replace(/[\\/?*[\]:]/g, ' ').slice(0, 31);
     return zip([
         ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
@@ -124,7 +126,7 @@ function layout(m) {
     total = avail;
     const rowH = size + 7.5;
     const xs = widths.reduce((a, w) => { a.push(a[a.length - 1] + w); return a; }, [M]);
-    const right = (c) => c.type === 'clock' || c.type === 'dur';
+    const right = (c) => c.type === 'clock' || c.type === 'dur' || c.type === 'money';
     const put = (i, s, yy, o) => { const c = m.cols[i]; const max = widths[i] - 8; const t = fit(s, max, size, o && o.bold); if (right(c)) text(xs[i + 1] - 4, yy, t, size, { ...o, align: 'r' }); else text(xs[i] + 4, yy, t, size, o); };
     const header = () => {
         rect(M, y, avail, rowH + 1, color ? soft : GRAY);
@@ -156,7 +158,7 @@ function layout(m) {
         chart.forEach((p, i) => {
             const cx = M + step * i + step / 2; const h = p.value > 0 ? Math.max(1.5, (p.value / top) * (H - 40)) : 0;
             if (h) rect(cx - bw / 2, base - h, bw, h, bar);
-            if (h && chart.length <= 16) text(cx, base - h - 3, m.fmt('dur', p.value), 7, { align: 'c', bold: true });
+            if (h && chart.length <= 16) text(cx, base - h - 3, m.fmt(m.opts.chartType || 'dur', p.value), 7, { align: 'c', bold: true });
             const every = Math.ceil(chart.length / Math.max(1, Math.floor(avail / 26))); if (i % every === 0) text(cx, base + 11, p.label, 7, { align: 'c', color: '5F6672' });
         });
         y += H - 12;
@@ -249,7 +251,7 @@ function docx(m) {
     const weight = m.cols.map((c) => (c.type === 'text' ? 2 : c.type === 'date' ? 1.3 : 1)); const sum = weight.reduce((a, b) => a + b, 0);
     const wide = PW - M * 2; const widths = weight.map((w) => Math.floor((w / sum) * wide));
     const tc = (i, content, fill, span) => `<w:tc><w:tcPr><w:tcW w:w="${span ? wide : widths[i]}" w:type="dxa"/>${span ? `<w:gridSpan w:val="${count}"/>` : ''}${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ''}<w:vAlign w:val="center"/></w:tcPr>${content}</w:tc>`;
-    const right = (c) => (c.type === 'clock' || c.type === 'dur' ? 'right' : '');
+    const right = (c) => (c.type === 'clock' || c.type === 'dur' || c.type === 'money' ? 'right' : '');
     const value = (c, v) => (v === null || v === undefined || v === '' ? '' : c.type === 'text' ? String(v) : m.fmt(c.type, v));
     const headRow = `<w:tr><w:trPr><w:tblHeader/></w:trPr>${m.cols.map((c, i) => tc(i, para(c.label, { bold: true, color: color ? 'FFFFFF' : '1D1F24', size, align: right(c) }), head)).join('')}</w:tr>`;
     const body = m.lines.map((l) => {

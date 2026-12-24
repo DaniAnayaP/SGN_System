@@ -117,7 +117,7 @@ window.MiMkt = function MiMkt(H) {
         else {
             body = `<div class="mk-list">${K.items.map((it) => `<button type="button" class="mk-row${it.status === 'sold' ? ' mk-row-sold' : ''}" data-act="mk-item" data-id="${it.id}"><span class="mk-th" aria-hidden="true">${thumb(it)}</span><span class="mk-rt"><b>${esc(it.name)}</b><span class="mk-price">${esc(priceText(it))}</span><span class="mk-tags">${chip(it.status)}${it.token ? `<span class="mk-tag">${esc(T('mk_linked'))}</span>` : ''}</span></span><span class="mk-go" aria-hidden="true">${ICON_CHEV}</span></button>`).join('')}</div>`;
         }
-        return `<h1>${esc(T('mk_h'))}</h1><p class="mi-muted mk-sub">${esc(T('mk_sub'))}</p><button type="button" class="mi-btn block mk-cta" data-act="mk-new">${ICON_PLUS}<span>${esc(T('mk_new'))}</span></button>${body}${S.me && S.me.mkt && S.me.mkt.hasData ? `<button type="button" class="mk-linkbtn" data-act="me-open" data-view="me-data">${esc(T('mk_data_link'))}</button>` : ''}`;
+        return `<h1>${esc(T('mk_h'))}</h1><p class="mi-muted mk-sub">${esc(T('mk_sub'))}</p>${window.MiReports ? window.MiReports.button('mercadito') : ''}<button type="button" class="mi-btn block mk-cta" data-act="mk-new">${ICON_PLUS}<span>${esc(T('mk_new'))}</span></button>${body}${S.me && S.me.mkt && S.me.mkt.hasData ? `<button type="button" class="mk-linkbtn" data-act="me-open" data-view="me-data">${esc(T('mk_data_link'))}</button>` : ''}`;
     }
     function itemView() {
         const it = item(K.cur);

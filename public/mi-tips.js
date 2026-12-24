@@ -360,7 +360,7 @@ window.MiTips = function MiTips(H) {
         const wantQ = K.q.trim(); if (wantQ ? !(K.search && K.search.scope === K.seg && K.search.q === wantQ) : !K[K.seg]) loadScope(K.seg);
         const seg = `<div class="tp-seg" role="group" aria-label="${esc(T('tp_seg_aria'))}"><button type="button" data-act="tp-seg" data-value="saved" aria-pressed="${K.seg === 'saved'}">${esc(T('tp_seg_saved'))}</button><button type="button" data-act="tp-seg" data-value="recent" aria-pressed="${K.seg === 'recent'}">${esc(T('tp_seg_recent'))}</button></div>`;
         const box = `<div class="mi-field tp-search"><label class="mi-sr" for="mi-tp-q">${esc(T('tp_search_aria'))}</label><input id="mi-tp-q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" maxlength="60" placeholder="${esc(T('tp_search'))}" value="${esc(K.q)}"></div>`;
-        return `${offlineNote()}<h1>${esc(T('tp_navSaved'))}</h1>${seg}${box}<div id="mi-tp-list" aria-live="polite">${savedList()}</div>${dataCard(true)}`;
+        return `${offlineNote()}<h1>${esc(T('tp_navSaved'))}</h1>${window.MiReports ? window.MiReports.button('tips') : ''}${seg}${box}<div id="mi-tp-list" aria-live="polite">${savedList()}</div>${dataCard(true)}`;
     }
 
     function readerView() {

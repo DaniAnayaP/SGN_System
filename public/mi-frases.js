@@ -470,7 +470,7 @@ window.MiFrases = function MiFrases(H) {
     function savedView() {
         if (!K.lists.saved) loadList('saved');
         const box = `<div class="mi-field fr-search"><label class="mi-sr" for="mi-fr-sq">${esc(T('fr_saved_search_aria'))}</label><input id="mi-fr-sq" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" maxlength="60" placeholder="${esc(T('fr_saved_search'))}" value="${esc(K.sq)}"></div>`;
-        return `${offlineNote()}<h1>${esc(T('fr_saved_h'))}</h1>${box}<div id="mi-fr-slist" aria-live="polite">${listBlock('saved')}</div>${dataCard(true)}`;
+        return `${offlineNote()}<h1>${esc(T('fr_saved_h'))}</h1>${window.MiReports ? window.MiReports.button('frases') : ''}${box}<div id="mi-fr-slist" aria-live="polite">${listBlock('saved')}</div>${dataCard(true)}`;
     }
 
     // ---- EL LECTOR ----
