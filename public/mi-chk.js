@@ -23,8 +23,8 @@ const TXT = {
         chk_pf_title: 'Checador', chk_pf_intro: 'Lo que se llena una sola vez. Después solo checas.', chk_pf_jor: 'Mi jornada', chk_pf_jor_s: 'Cuántas horas trabajas cada día', chk_pf_places: 'Mis lugares', chk_pf_places_s: 'Para saber si checas dentro o fuera', chk_pf_loc: 'Mi ubicación', chk_pf_loc_s: 'Ver y cambiar tu permiso', chk_loc_on: 'Permitida', chk_loc_off: 'Apagada', chk_pf_emps: 'Mis empleos y grupos', chk_pf_emps_s: 'Tu código, tus empleos y tus grupos', chk_pf_cname: 'Mi nombre para clientes', chk_pf_cname_s: 'Y quitar clientes de tu lista',
         m_chk_pf_open: 'Abre esa parte de tu Checador, donde se llena una sola vez.', m_chk_pf_open_e: 'Tocas «Mi jornada» para poner tu horario.',
         chk_inv_h: 'Tu Checador personal', chk_inv_p: 'Checa por tu cuenta, pon tu jornada y mira tu tiempo extra. Empieza con tu mes de prueba.', chk_inv_btn: 'Empezar mi mes de prueba',
-        chk_data_title: 'Mis datos del Checador personal', chk_data_hint: 'Tu jornada, tus lugares, tus checadas y tus trabajos (clientes y visitas) son solo tuyos. Puedes bajarlos o borrarlos cuando quieras.', chk_data_yo: 'Tienes datos guardados del Checador personal. Puedes bajarlos o borrarlos cuando quieras.',
-        chk_dl: 'Descargar mis datos del Checador', chk_del_data: 'Borrar mis datos del Checador', chk_del_data_ask: 'Se borran tu jornada, tus lugares, todas tus checadas personales y tus trabajos (clientes, visitas y enlaces). No se puede deshacer. Escribe tu PIN para confirmar.', chk_pin: 'Tu PIN', chk_cancel: 'Cancelar', chk_del_do: 'Sí, borrar todo',
+        chk_data_title: 'Mis datos del Checador personal', chk_data_hint: 'Tu jornada, los días que marcaste en tu año, tus lugares, tus checadas y tus trabajos (clientes y visitas) son solo tuyos. Puedes bajarlos o borrarlos cuando quieras.', chk_data_yo: 'Tienes datos guardados del Checador personal. Puedes bajarlos o borrarlos cuando quieras.',
+        chk_dl: 'Descargar mis datos del Checador', chk_del_data: 'Borrar mis datos del Checador', chk_del_data_ask: 'Se borran tu jornada, los días que marcaste, tus lugares, todas tus checadas personales y tus trabajos (clientes, visitas y enlaces). No se puede deshacer. Escribe tu PIN para confirmar.', chk_pin: 'Tu PIN', chk_cancel: 'Cancelar', chk_del_do: 'Sí, borrar todo',
         chk_dl_done: 'Listo, se descargó tu archivo.', chk_del_done: 'Se borraron tus datos del Checador personal.', chk_e_BAD_CREDENTIALS: 'El PIN no es correcto.', chk_e_PIN: 'Escribe tu PIN de 4 a 6 números.', chk_e_LOCKED: 'Demasiados intentos. Espera un momento.',
         m_chk_umbral: 'Vuelve a Umbral, el menú inicial de la app.', m_chk_umbral_e: 'Terminas de checar y regresas a Inicio.',
         m_chk_tab: 'Cambia de sección del Checador: Análisis (tus números y gráficas), Checar (marcar, pedir tiempo o corregir) y Mis checadas (tu historial); a veces hay una más (Mi grupo).', m_chk_tab_e: 'Para pasar de ver tus horas a checar.',
@@ -63,8 +63,8 @@ const TXT = {
         m_chk_p_xtday: 'Escoges de qué día es (hoy o hasta 7 días atrás).', m_chk_p_xtday_e: 'Fue ayer: tocas «Ayer».', m_chk_p_xtsave: 'Guarda ese rato, sumado a las horas de ese día. Queda marcado «Agregado por ti».', m_chk_p_xtsave_e: 'Pones de 5:00 a 7:00 y tocas «Guardar tiempo extra».',
         m_chk_p_xtdel: 'Quita un tiempo extra que tú agregaste.', m_chk_p_xtdel_e: 'Te equivocaste de día: tocas «Quitar».', m_chk_p_xtdelyes: 'Confirma y lo quita.', m_chk_p_xtdelyes_e: 'Tocas «Sí, quitar».', m_chk_p_xtdelno: 'No quita nada.', m_chk_p_xtdelno_e: 'Te arrepentiste: tocas «No».',
         m_chk_p_fold: 'Abre o cierra lo de tu ubicación: cómo la cuidamos, el permiso y el aviso de que esta cuenta no es una nómina.', m_chk_p_fold_e: 'Quieres quitar el permiso de ubicación: lo abres y tocas «Quitar permiso».',
-        m_chk_download: 'Baja un archivo de texto con tu jornada, tus lugares, tus checadas personales y tus visitas a clientes.', m_chk_download_e: 'Quieres guardar una copia: tocas y se descarga.',
-        m_chk_data_ask: 'Te pide tu PIN y borra tu jornada, tus lugares, tus checadas personales y tus visitas a clientes. No se puede deshacer.', m_chk_data_ask_e: 'Ya no lo quieres usar: lo borras con tu PIN.',
+        m_chk_download: 'Baja un archivo de texto con tu jornada, los días de tu año, tus lugares, tus checadas personales y tus visitas a clientes.', m_chk_download_e: 'Quieres guardar una copia: tocas y se descarga.',
+        m_chk_data_ask: 'Te pide tu PIN y borra tu jornada, los días de tu año, tus lugares, tus checadas personales y tus visitas a clientes. No se puede deshacer.', m_chk_data_ask_e: 'Ya no lo quieres usar: lo borras con tu PIN.',
     },
     en: {
         chk_q_none: 'You have not clocked in today', chk_q_work: 'You are working · {t}', chk_q_since: 'You clocked in at {h}', chk_q_since_y: 'You clocked in yesterday at {h}', chk_q_break: 'On a break', chk_q_meal: 'At your meal', chk_q_from: 'Since {h}', chk_q_done: 'You are done · you worked {t}', chk_q_done0: 'You are done', chk_q_done_at: 'You clocked out at {h}',
@@ -441,6 +441,7 @@ window.MiChk = function MiChk(H) {
         if (m.type === 'chk-join' || m.type === 'chk-t-data') return team ? team.modal(m) : '';
         if (/^chk-w-/.test(m.type)) return jobs ? jobs.modal(m) : '';
         if (/^chk-r-/.test(m.type)) return report && report.isOpen() ? report.modal(m) : '';
+        if (/^chk-y-/.test(m.type)) return jor ? jor.modal(m) : '';
         if (/^chk-e-/.test(m.type)) return emp ? emp.modal(m) : '';
         if (m.type !== 'chk-data') return '';
         return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-chk-data-form" role="dialog" aria-modal="true"><h2>${esc(T('chk_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('chk_del_data_ask'))}</p>
@@ -499,7 +500,7 @@ window.MiChk = function MiChk(H) {
         if (/^chk-r-/.test(act) && report) { report.click(act, el); return; }
         if (act === 'chk-j-open') { openPf('jor', el.dataset.v); return; }
         if (act === 'chk-j-back') { backPf(); return; }
-        if (/^chk-j-/.test(act) && jor) { await jor.click(act, el); return; }
+        if (/^chk-(j|y)-/.test(act) && jor) { await jor.click(act, el); return; }
         if (act === 'chk-link') { const id = el.dataset.id; if (String(C.linkId) !== String(id)) { C.linkId = id; if (C.ctl) C.ctl.destroy(); C.ctl = null; H.render(); } return; }
         if (act === 'chk-download') { download(); return; }
         if (act === 'chk-data-ask') { S.modal = { type: 'chk-data' }; H.render(); }

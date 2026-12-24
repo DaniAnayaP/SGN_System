@@ -116,4 +116,28 @@ function dayOn(plan, periods, date) {
     return { min: workOf(hours), hours };
 }
 
-module.exports = { PERIODS, MEALS, KINDS, LIMITS, readHours, readPlan, workOf, dayOn, periodStart, periodEnd, addDays, dowOf, isDate };
+// ---------------------------------------------------------------------------
+// «TU AÑO» (Daniel, 2026-12-23: «al momento de crearla, me muestre todo el año, para así yo mismo poner en caso de días festivos… descanso obligatorio»; «si vengan marcados como descanso»).
+// Cada día puede llevar una marca de la persona. 'work' = ese día sí trabaja; las demás = no le toca trabajar (no cuenta como falta ni retardo; lo que trabaje es extra).
+const MARKS = ['work', 'rest', 'obl', 'fes', 'asu', 'vac', 'inc', 'per'];
+const YEAR_SPAN = 62; // cuántos días seguidos se marcan de una sola vez
+
+const nthMonday = (y, month, n) => { const first = `${y}-${String(month).padStart(2, '0')}-01`; return addDays(first, ((7 - dowOf(first)) % 7) + 7 * (n - 1)); };
+// Descansos obligatorios (art. 74 de la Ley Federal del Trabajo) y la jornada electoral federal (primer domingo de junio, cada 3 años). Son una SUGERENCIA: la persona puede cambiarlos. [POR CONFIRMAR: revisión del abogado]
+function officialDays(year) {
+    const y = Number(year);
+    const out = [`${y}-01-01`, nthMonday(y, 2, 1), nthMonday(y, 3, 3), `${y}-05-01`, `${y}-09-16`, nthMonday(y, 11, 3), `${y}-12-25`];
+    if (y >= 2024 && (y - 2024) % 6 === 0) out.push(`${y}-10-01`); // cambio del Poder Ejecutivo Federal
+    if (y >= 2024 && (y - 2024) % 3 === 0) { const first = `${y}-06-01`; out.push(addDays(first, (6 - dowOf(first)) % 7)); }
+    return out.sort();
+}
+// la marca que manda ese día: la de la persona o, si no puso ninguna, «obligatorio» cuando la ley lo dice ('' = ninguna)
+const markOn = (marks, date) => marks.get(date) || (officialDays(date.slice(0, 4)).includes(date) ? 'obl' : '');
+// `due` = lo que dice su horario ese día (null = sin jornada: no se inventa) · `full` = un día normal suyo, para cuando marca «Trabajo» en su descanso
+function applyMark(due, mark, full) {
+    if (!mark || !due) return due;
+    if (mark === 'work') return due.min > 0 ? due : full;
+    return { min: 0, hours: null, mark };
+}
+
+module.exports = { PERIODS, MEALS, KINDS, LIMITS, MARKS, YEAR_SPAN, readHours, readPlan, workOf, dayOn, periodStart, periodEnd, addDays, dowOf, isDate, officialDays, markOn, applyMark };

@@ -17,7 +17,7 @@ const TEXTS = {
     es: {
         tdStOff: 'Fuera de turno', tdStWork: 'Trabajando', tdStBreak: 'En descanso', tdStDone: 'Terminaste por hoy',
         tdSince: 'desde las {t}', tdSince1: 'desde la {t}',
-        tdRingOf: 'de {t} hoy', tdRingBreak: 'de {t} · el descanso no cuenta', tdRingDone: 'jornada cumplida', tdRingToday: 'llevas hoy',
+        tdRingOf: 'de {t} hoy', tdRingBreak: 'de {t} · el descanso no cuenta', tdRingDone: 'jornada cumplida', tdRingToday: 'llevas hoy', tdMark_obl: 'Hoy es descanso obligatorio', tdMark_fes: 'Hoy es festivo', tdMark_asu: 'Hoy es asueto', tdMark_vac: 'Hoy estás de vacaciones', tdMark_inc: 'Hoy tienes incapacidad', tdMark_per: 'Hoy tienes permiso',
         tdRingAria: 'Llevas {w} de {t}', tdRingAriaBreak: 'Llevas {w} de {t}, en descanso', tdRingAriaNo: 'Llevas {w} hoy',
         tdLeft: 'Te faltan {t}', tdExit: 'saldrías a las {h}', tdExit1: 'saldrías a la {h}',
         tdBreakFor: 'Llevas {t} de descanso.', tdOver: 'Ya cumpliste tu jornada. Llevas {t} de tiempo extra.', tdOverZero: 'Ya cumpliste tu jornada.',
@@ -45,7 +45,7 @@ const TEXTS = {
     en: {
         tdStOff: 'Off shift', tdStWork: 'Working', tdStBreak: 'On break', tdStDone: 'You are done for today',
         tdSince: 'since {t}', tdSince1: 'since {t}',
-        tdRingOf: 'of {t} today', tdRingBreak: 'of {t} · break time does not count', tdRingDone: 'schedule done', tdRingToday: 'so far today',
+        tdRingOf: 'of {t} today', tdRingBreak: 'of {t} · break time does not count', tdRingDone: 'schedule done', tdRingToday: 'so far today', tdMark_obl: 'Today is an official holiday', tdMark_fes: 'Today is a holiday', tdMark_asu: 'Today is a day off given', tdMark_vac: 'You are on vacation today', tdMark_inc: 'You are on sick leave today', tdMark_per: 'You have permission today',
         tdRingAria: 'You have {w} of {t}', tdRingAriaBreak: 'You have {w} of {t}, on break', tdRingAriaNo: 'You have {w} today',
         tdLeft: '{t} to go', tdExit: 'you could leave at {h}', tdExit1: 'you could leave at {h}',
         tdBreakFor: 'You have been on break for {t}.', tdOver: 'You finished your schedule. You have {t} of overtime.', tdOverZero: 'You finished your schedule.',
@@ -302,7 +302,8 @@ function make(opts = {}) {
         const esc = c.esc;
         if (m.phase === 'break') return `<p class="ctd-left">${esc(c.T(m.meal ? 'tdMealFor' : 'tdBreakFor', { t: c.minText(m.breakMin) }))}</p>`;
         if (m.phase === 'working') {
-            if (!m.ring) return ''; // sin jornada ya se ve en grande «llevas hoy»: no se repite
+            // sin jornada ya se ve en grande «llevas hoy»: no se repite. En un día que marcó en su año (vacaciones, festivo…) sí se dice
+            if (!m.ring) return st.dayMark && st.dayMark !== 'rest' ? `<p class="ctd-left"><b>${esc(c.T(`tdMark_${st.dayMark}`))}.</b> ${esc(c.T('pRestText'))}</p>` : '';
             if (m.over) return `<p class="ctd-left">${esc(m.overMin > 0 ? c.T('tdOver', { t: c.minText(m.overMin) }) : c.T('tdOverZero'))}</p>`;
             const h = clock12(c, m.exitAt); const one = new Date(m.exitAt).getHours() % 12 === 1;
             return `<p class="ctd-left">${esc(c.T('tdLeft', { t: c.minText(m.leftMin) }))} · ${esc(c.T(one ? 'tdExit1' : 'tdExit', { h }))}</p>`;
@@ -317,7 +318,7 @@ function make(opts = {}) {
             const d = new Date().toLocaleDateString(c.loc(), { weekday: 'long' });
             return `<p class="ctd-left"><b>${esc(c.T(greetKey(new Date().getHours())))}</b> ${esc(c.T('tdIdleJor', { d, t: c.minText(m.targetMin) }))}</p>`;
         }
-        if (st.jornadaDefined && !(Number(st.targetMin) > 0)) return `<p class="ctd-left"><b>${esc(c.T('pRest'))}.</b> ${esc(c.T('pRestText'))}</p>`;
+        if (st.jornadaDefined && !(Number(st.targetMin) > 0)) return `<p class="ctd-left"><b>${esc(st.dayMark && st.dayMark !== 'rest' ? c.T(`tdMark_${st.dayMark}`) : c.T('pRest'))}.</b> ${esc(c.T('pRestText'))}</p>`;
         return `<p class="ctd-left">${esc(c.T(st.planUnmarked ? 'tdIdleUnmarked' : 'tdIdleNoJor', { t: c.minText(m.workedMin) }))}</p>`;
     }
     function heroHtml(c, m, st) {

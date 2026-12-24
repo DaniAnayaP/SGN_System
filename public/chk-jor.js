@@ -30,11 +30,13 @@ const TYPES = ['personal', 'team', 'biz', 'jobs'];
 window.ChkJor = { make(H, O) {
     const { S, esc } = H; const T = (k, p) => H.T(k, p);
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
-    const X = { type: 'personal', data: null, loading: false, fail: false, seq: 0 };
+    const X = { type: 'personal', data: null, loading: false, fail: false, seq: 0, edit: false };
     // el editor de la jornada propia (chk-plan.js); al guardar se vuelven a pedir los resúmenes de las pestañas
-    const plan = window.ChkPlan.make(H, { saved: () => { if (O.saved) O.saved(); load(); } });
+    const plan = window.ChkPlan.make(H, { saved: () => { if (O.saved) O.saved(); X.edit = false; load(); if (year) year.stale(); window.scrollTo(0, 0); } });
+    // «Tu año» (chk-year.js): los días festivos, vacaciones… Al marcar, los resúmenes se vuelven a pedir
+    const year = window.ChkYear && typeof window.ChkYear.make === 'function' ? window.ChkYear.make(H, { changed: () => { if (O.saved) O.saved(); } }) : null;
     const drop = () => {};
-    const reset = () => { plan.reset(); Object.assign(X, { type: 'personal', data: null, loading: false, fail: false }); X.seq += 1; };
+    const reset = () => { plan.reset(); if (year) year.reset(); Object.assign(X, { type: 'personal', data: null, loading: false, fail: false, edit: false }); X.seq += 1; };
     const modes = () => TYPES.filter((t) => O.modes().includes(t));
     const inView = () => S.tab === 'me' && S.view === 'me-pf-jor';
     const paint = () => { if (inView() && !S.modal) H.render(); };
@@ -71,8 +73,18 @@ window.ChkJor = { make(H, O) {
     const weekList = (minutes, starts) => `<ul class="chkj-week">${minutes.map((m, i) => `<li><span>${esc(T(`cj_d${i}`))}</span><b>${m ? esc(starts ? `${clock(starts[i])} – ${clock(starts[i] + m)}` : hm(m)) : esc(T('cj_rest'))}</b></li>`).join('')}</ul>`;
     // ¿este registro lo edita la persona? (no, si su grupo o su empresa ya pusieron el horario)
     const mine = (t) => t === 'personal' || (!!X.data && !X.fail && !official(t));
+    // ¿ya tiene jornada propia de ese registro?
+    const has = (t) => !!X.data && !!(t === 'personal' ? X.data.personal && X.data.personal.defined : X.data.kinds[t] && X.data.kinds[t].defined);
+    // qué se ve: 'year' (con su horario arriba) · 'edit' (su horario) · 'new' (todavía no tiene: el horario y debajo su año)
+    const screen = (t) => (!year ? 'edit' : !X.data ? 'wait' : !has(t) ? 'new' : X.edit ? 'edit' : 'year');
     function body(t) {
-        if (mine(t)) return plan.view(t);
+        if (mine(t)) {
+            const s = screen(t);
+            if (s === 'wait') return `<p class="chk-muted" role="status">${esc(T('cj_loading'))}</p>`;
+            if (s === 'year') return year.view(t, { summary: true });
+            const back = s === 'edit' && year ? `<button type="button" class="chk-link chky-back" data-act="chk-j-view">‹ ${esc(T('cy_back'))}</button>` : '';
+            return `${back}${plan.view(t)}${s === 'new' ? year.view(t) : ''}`;
+        }
         const d = X.data;
         if (!d) return `<p class="chk-muted" role="status">${esc(T('cj_loading'))}</p>`;
         if (X.fail) return `<p class="chk-muted">${esc(T('cj_fail'))}</p><button type="button" class="mi-btn ghost" data-act="chk-j-retry">${esc(T('cj_retry'))}</button>`;
@@ -96,16 +108,21 @@ window.ChkJor = { make(H, O) {
     }
     function afterRender() {
         if (!X.data && !X.loading) load();
-        const t = current(); if (mine(t)) plan.bind(t);
+        const t = current(); if (!mine(t)) return;
+        const s = screen(t);
+        if (s === 'edit' || s === 'new') plan.bind(t);
+        if (year && (s === 'year' || s === 'new')) year.bind();
     }
     // al entrar a la pantalla: datos de ahora
-    function enter(type) { plan.reset(); X.data = null; X.loading = false; X.fail = false; X.seq += 1; if (type && TYPES.includes(type)) X.type = type; }
+    function enter(type) { plan.reset(); if (year) year.enter(); X.data = null; X.loading = false; X.fail = false; X.edit = false; X.seq += 1; if (type && TYPES.includes(type)) X.type = type; }
     async function click(act, el) {
         if (/^chk-j-pl-/.test(act)) { await plan.click(current(), act, el); return; }
-        if (act === 'chk-j-type') { const v = el.dataset.v; if (v !== X.type) { X.type = v; H.render(); } return; }
+        if (act === 'chk-j-type') { const v = el.dataset.v; if (v !== X.type) { X.type = v; X.edit = false; H.render(); } return; }
+        if (act === 'chk-j-edit' || act === 'chk-j-view') { X.edit = act === 'chk-j-edit'; H.render(); window.scrollTo(0, 0); return; }
+        if (/^chk-y-/.test(act) && year) { await year.click(act, el); return; }
         if (act === 'chk-j-retry') { enter(); H.render(); return; }
         if (act === 'chk-j-team') { O.openTeam(Number(el.dataset.id) || 0); return; }
     }
-    return { view, afterRender, enter, click, reset, drop, summary: () => (X.data ? subOf('personal') : '') };
+    return { view, afterRender, enter, click, reset, drop, modal: (m) => (year ? year.modal(m) : ''), summary: () => (X.data ? subOf('personal') : '') };
 } };
 })();

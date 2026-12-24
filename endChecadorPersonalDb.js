@@ -226,6 +226,14 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
             updated_at TEXT NOT NULL,
             PRIMARY KEY (person_id, kind)
         );
+        -- «Tu año» (2026-12-24): los días que la persona marcó (festivo, asueto, vacaciones, incapacidad, permiso…). Sin fila = como diga su horario (los obligatorios de ley salen solos)
+        CREATE TABLE IF NOT EXISTS chkp_days (
+            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            date       TEXT NOT NULL,
+            mark       TEXT NOT NULL CHECK (mark IN ('work', 'rest', 'obl', 'fes', 'asu', 'vac', 'inc', 'per')),
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY (person_id, date)
+        );
         -- quincena y mes se marcan cada vez: una fila por periodo marcado
         CREATE TABLE IF NOT EXISTS chkp_plan_periods (
             person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
@@ -329,7 +337,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
     }
     const periodsOf = (pid, kind, period) => new Map(db.prepare('SELECT start, days FROM chkp_plan_periods WHERE person_id = ? AND kind = ? AND period = ?').all(Number(pid) || 0, kind, period).map((r) => [r.start, fromJson(r.days)]));
     // fecha → { min, hours } o null (sin jornada ese día). Antes de que existiera su plan manda la jornada de antes, para no cambiarle el pasado.
-    function targetsOf(pid, kind = 'personal') {
+    function scheduleOf(pid, kind = 'personal') {
         const legacy = legacyMinutes(pid, kind); const anyLegacy = legacy.some((m) => m > 0);
         const before = (d) => (anyLegacy ? { min: legacy[dowOf(d)], hours: null } : null);
         const plan = planRow(pid, kind);
@@ -337,10 +345,44 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         const periods = plan.period === 'half' || plan.period === 'month' ? periodsOf(pid, kind, plan.period) : new Map();
         return (d) => (d < plan.since && anyLegacy ? before(d) : PLAN.dayOn(plan, periods, d));
     }
+    // sus días marcados en «Tu año»: son de la persona, valen para todas las jornadas que ella pone
+    const marksOf = (pid) => new Map(db.prepare('SELECT date, mark FROM chkp_days WHERE person_id = ?').all(Number(pid) || 0).map((r) => [r.date, r.mark]));
+    // lo que de verdad le toca ese día: su horario con las marcas encima
+    function targetsOf(pid, kind = 'personal') {
+        const base = scheduleOf(pid, kind); const marks = marksOf(pid);
+        const plan = planRow(pid, kind);
+        const full = plan ? { min: PLAN.workOf(plan.hours), hours: plan.hours } : { min: Math.max(0, ...legacyMinutes(pid, kind)), hours: null };
+        return (d) => PLAN.applyMark(base(d), PLAN.markOn(marks, d), full);
+    }
+    function yearView(pid, year, kind, today) {
+        const base = scheduleOf(pid, kind); const from = `${year}-01-01`; const to = `${year}-12-31`;
+        let days = ''; for (let d = from; d <= to; d = PLAN.addDays(d, 1)) { const due = base(d); days += !due ? '-' : due.min > 0 ? 'w' : 'r'; }
+        const marks = Object.fromEntries(db.prepare('SELECT date, mark FROM chkp_days WHERE person_id = ? AND date BETWEEN ? AND ?').all(Number(pid) || 0, from, to).map((r) => [r.date, r.mark]));
+        const plan = planRow(pid, kind); const legacy = legacyMinutes(pid, kind);
+        const monday = PLAN.periodStart('week', today);
+        const week = [0, 1, 2, 3, 4, 5, 6].filter((i) => { const due = base(PLAN.addDays(monday, i)); return !!due && due.min > 0; });
+        const schedule = plan ? { period: plan.period, hours: plan.hours, week } : legacy.some((m) => m > 0) ? { period: 'week', hours: null, week, weekMin: legacy.reduce((a, b) => a + b, 0) } : null;
+        return { year, today, kind, days, marks, official: PLAN.officialDays(year), schedule };
+    }
+    // `mark` vacío = quitar la marca (queda como diga su horario)
+    function setMarks(pid, from, to, mark, today) {
+        if (!PLAN.isDate(from) || !PLAN.isDate(to) || to < from || PLAN.addDays(from, PLAN.YEAR_SPAN - 1) < to) return { error: 'CHKP_YEAR_DATES' };
+        const year = Number(today.slice(0, 4));
+        if (Number(from.slice(0, 4)) < year - 1 || Number(to.slice(0, 4)) > year + 1) return { error: 'CHKP_YEAR_DATES' };
+        if (mark !== '' && !PLAN.MARKS.includes(mark)) return { error: 'CHKP_YEAR_MARK' };
+        const put = db.prepare('INSERT INTO chkp_days (person_id, date, mark, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(person_id, date) DO UPDATE SET mark = excluded.mark, updated_at = excluded.updated_at');
+        const del = db.prepare('DELETE FROM chkp_days WHERE person_id = ? AND date = ?');
+        // vacaciones de varios días: sus descansos y los obligatorios de en medio no se gastan de sus vacaciones
+        const base = scheduleOf(pid); const none = new Map();
+        const skip = (d) => mark === 'vac' && to > from && ((base(d) && base(d).min === 0) || PLAN.markOn(none, d) === 'obl');
+        const now = nowIso(); const dates = [];
+        db.transaction(() => { for (let d = from; d <= to; d = PLAN.addDays(d, 1)) { if (skip(d)) continue; if (mark) put.run(Number(pid), d, mark, now); else del.run(Number(pid), d); dates.push(d); } })();
+        return { ok: true, from, to, mark, days: dates.length, dates };
+    }
     const shapeJornada = (minutes) => { const weekMin = minutes.reduce((a, b) => a + b, 0); return { minutes, defined: weekMin > 0, weekMin, daysPerWeek: minutes.filter((m) => m > 0).length }; };
     // el resumen de un plan: esta semana, y cuántos días trabaja en el periodo de hoy
     function planSummary(pid, kind, plan, today) {
-        const on = targetsOf(pid, kind); const minOn = (d) => (on(d) || { min: 0 }).min;
+        const on = scheduleOf(pid, kind); const minOn = (d) => (on(d) || { min: 0 }).min;
         const monday = PLAN.periodStart('week', today);
         const out = shapeJornada([0, 1, 2, 3, 4, 5, 6].map((i) => minOn(PLAN.addDays(monday, i))));
         const start = PLAN.periodStart(plan.period, today, plan.anchor); const end = PLAN.periodEnd(plan.period, start);
@@ -856,7 +898,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         return {
             ask: { on: remindersOn() && pf.forgetOn, afterH: pf.forgetAfterH, openMin: li && st.open && !forgot ? Math.max(0, Math.floor((nowMs - Date.parse(li.at_utc)) / 60000)) : 0, inId: li && st.open && !forgot ? li.id : 0 }, // «¿Sigues trabajando?» dentro de Checar: solo si SGN dejó el interruptor general abierto Y la persona lo prendió en Mi jornada
             today, shiftDate, tz: tzv, open: st.open && !forgot, onBreak: st.onBreak && !forgot, since: st.since, forgot, shift: null, isShiftDay: !!(tToday && tToday.min > 0), place: null, gpsTolM: GPS_TOL_M, placeMissing: false,
-            last, punches: todayList, workedMin: rec.workedMin, targetMin: rec.targetMin, extraMin: rec.extraMin, jornadaDefined: !!tShift, planUnmarked: plan && !tShift ? plan.period : '', lateMin: 0, sched,
+            last, punches: todayList, workedMin: rec.workedMin, targetMin: rec.targetMin, extraMin: rec.extraMin, jornadaDefined: !!tShift, dayMark: (tShift && tShift.mark) || '', planUnmarked: plan && !tShift ? plan.period : '', lateMin: 0, sched,
             onMeal: !!(st.onBreak && !forgot && last && last.meal), shiftTarget: sh.target, shiftLeftMin: sh.left, earlyTolMin: EARLY_TOL_MIN,
             canUndoId: last && nowMs - Date.parse(last.receivedAt) <= UNDO_MS ? last.id : 0, consent: !!consentOf(pid), placesN: db.prepare('SELECT COUNT(*) AS n FROM chkp_places WHERE person_id = ?').get(pid).n,
         };
@@ -880,7 +922,8 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         const places = db.prepare('SELECT COUNT(*) AS n FROM chkp_places WHERE person_id = ?').get(id).n;
         const hasJornada = jornadaOf(id).defined || Object.values(kindsOf(id)).some((k) => k.defined);
         const hasPrefs = prefsOf(id).custom;
-        return { punches, places, jornada: hasJornada, total: punches + places + (hasJornada ? 1 : 0) + (hasPrefs ? 1 : 0) };
+        const marked = db.prepare('SELECT COUNT(*) AS n FROM chkp_days WHERE person_id = ?').get(id).n;
+        return { punches, places, jornada: hasJornada, total: punches + places + (hasJornada ? 1 : 0) + (hasPrefs ? 1 : 0) + (marked ? 1 : 0) };
     }
     // Todo lo suyo, ya descifrado, para el archivo de texto que descarga
     function exportAll(pid) {
@@ -889,11 +932,11 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
         const fixes = db.prepare('SELECT * FROM chkp_corrections WHERE person_id = ? ORDER BY local_date, at_utc, id').all(id).map(fixView);
         const plans = PLAN.KINDS.map((kind) => ({ kind, plan: planRow(id, kind) })).filter((x) => x.plan)
             .map((x) => ({ kind: x.kind, ...x.plan, periods: x.plan.period === 'half' || x.plan.period === 'month' ? Object.fromEntries(periodsOf(id, x.kind, x.plan.period)) : {} }));
-        return { jornada: jornadaOf(id), otherSchedules: kindsOf(id), plans, places: placesOf(id), punches: rows.map((r) => punchView(r, { withGeo: true })), consent: consentOf(id), prefs: prefsOf(id), fixes };
+        return { jornada: jornadaOf(id), otherSchedules: kindsOf(id), plans, places: placesOf(id), punches: rows.map((r) => punchView(r, { withGeo: true })), consent: consentOf(id), prefs: prefsOf(id), fixes, marks: [...marksOf(id)].sort((a, b) => a[0].localeCompare(b[0])) };
     }
     function forgetPerson(pid) {
         const id = Number(pid) || 0;
-        db.transaction(() => ['chkp_punches', 'chkp_places', 'chkp_jornada', 'chkp_jornada_kinds', 'chkp_plans', 'chkp_plan_periods', 'chkp_consents', 'chkp_prefs', 'chkp_corrections', 'chkp_notice_sent'].forEach((t) => db.prepare(`DELETE FROM ${t} WHERE person_id = ?`).run(id)))();
+        db.transaction(() => ['chkp_punches', 'chkp_places', 'chkp_jornada', 'chkp_jornada_kinds', 'chkp_plans', 'chkp_plan_periods', 'chkp_days', 'chkp_consents', 'chkp_prefs', 'chkp_corrections', 'chkp_notice_sent'].forEach((t) => db.prepare(`DELETE FROM ${t} WHERE person_id = ?`).run(id)))();
     }
     function eraseAll(pid) { const n = dataCounts(pid); forgetPerson(pid); return n; }
     if (deps.endPersons && typeof deps.endPersons.onDeletePerson === 'function') deps.endPersons.onDeletePerson(forgetPerson);
@@ -936,7 +979,7 @@ module.exports = function createEndChecadorPersonalDb(db, deps = {}) {
     return {
         SWITCH_KEY, REMIND_SWITCH_KEY, SERVICE, LIMITS, UNDO_MS, MAX_RANGE_DAYS, MAX_PLACES, GPS_TOL_M, FORGOT_AFTER_H, PREF_OPTIONS, PREF_DEFAULTS, ENTRY_GRACE_MIN, FIX_REASONS, FIX_NOTE_MAX, FIX_MAX_PER_DAY, crypto: fc, isEnabled, setEnabled, remindersOn, setRemindersOn, cryptoReady, cryptoState, boot, status, aggregate,
         prefsOf, readPrefs, savePrefs, fixCandidates, fixPunch, removeFix, extraInfo, addExtra, removeExtra, correctionsOf, remindersDue, claimNotice, noticesPrune,
-        consentOf, setConsent, jornadaOf, readJornada, saveJornada, kindsOf, saveKind, planFor, savePlan, targetsOf, placesOf, readPlace, createPlace, updatePlace, deletePlace, punch, undo, stateOf, daysOf, firstDay, whereFor,
+        consentOf, setConsent, jornadaOf, readJornada, saveJornada, kindsOf, saveKind, planFor, savePlan, targetsOf, yearView, setMarks, placesOf, readPlace, createPlace, updatePlace, deletePlace, punch, undo, stateOf, daysOf, firstDay, whereFor,
         dataCounts, exportAll, eraseAll, forgetPerson, punchRows, punchView,
     };
 };
