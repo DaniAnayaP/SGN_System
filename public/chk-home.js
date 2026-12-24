@@ -239,7 +239,7 @@ window.ChkHome = { make(H, O) {
         paint();
     }
     // para «Reporte» (chk-report.js): las checadas de cualquier periodo (hasta un año), sin tocar lo que se está viendo. Si una fuente falla, falla todo: un reporte no puede salir incompleto sin decirlo
-    async function loadRange(p, has) {
+    async function loadRange(p, has, opt = {}) {
         const tz = -new Date().getTimezoneOffset(); const q = `from=${p.from}&to=${p.to}&tz=${tz}`; const mine = O.persAccess();
         const long = datesOf(p).length > 62;
         const [personal, team, biz, jobs, kinds, places] = await Promise.all([
@@ -248,10 +248,10 @@ window.ChkHome = { make(H, O) {
             has.includes('biz') ? loadBiz(q) : null,
             has.includes('jobs') && mine ? get(`/chkw/visits?from=${p.from}&to=${p.to}`) : null,
             mine ? get(`/chkp/jornadas?from=${p.from}&to=${p.to}`) : null,
-            mine ? get('/chkp/places') : null,
+            mine && !opt.noPlaces ? get('/chkp/places') : null,
         ]);
         const bad = (x) => !!(x && x.failed);
-        if (bad(personal) || bad(team) || bad(jobs) || (team && team.member && team.member.some((g) => bad(g.data))) || (biz || []).some((l) => bad(l.data))) throw new Error('CHK_REPORT_LOAD');
+        if (!opt.tolerant && (bad(personal) || bad(team) || bad(jobs) || (team && team.member && team.member.some((g) => bad(g.data))) || (biz || []).some((l) => bad(l.data)))) throw new Error('CHK_REPORT_LOAD');
         return { ...build(p, has, { personal, team, biz, jobs, kinds }, long ? 'year' : 'report'), places: (places && places.places) || [] };
     }
     // un solo modelo para las dos pantallas: minutos por día y registro, sus cifras y los bloques de cada día
@@ -263,6 +263,9 @@ window.ChkHome = { make(H, O) {
         const kinds = (raw.kinds && raw.kinds.kinds) || {};
         // la jornada de cada día de cada registro (para la rayita de la gráfica y la tabla)
         const tgt = Object.fromEntries(has.map((t) => [t, {}]));
+        // lo extra y los descansos de cada día (la tarjeta de Inicio los enseña)
+        const xtra = Object.fromEntries(has.map((t) => [t, {}])); const rest = Object.fromEntries(has.map((t) => [t, {}]));
+        const addDay = (map, type, date, minutes) => { if (days[date] && n0(minutes) > 0) map[type][date] = (map[type][date] || 0) + n0(minutes); };
         const addTgt = (type, date, minutes) => { if (days[date] && upto(date) && minutes > 0) tgt[type][date] = (tgt[type][date] || 0) + minutes; };
         const ownTarget = (kind) => { const j = kinds[kind]; return j && j.defined ? dates.filter(upto).reduce((a, d) => { const m = n0(j.dates ? j.dates[d] : j.minutes[dowOf(d)]); addTgt(kind, d, m); return a + m; }, 0) : 0; };
         const add = (type, date, minutes) => { if (days[date] && minutes > 0) days[date][type] = (days[date][type] || 0) + minutes; };
@@ -281,7 +284,7 @@ window.ChkHome = { make(H, O) {
             const o = raw.personal; const t = types.personal;
             if (!o || o.failed) t.failed = !!o;
             else {
-                (o.series || []).forEach((s) => { add('personal', s.date, n0(s.workedMin)); addTgt('personal', s.date, n0(s.targetMin)); });
+                (o.series || []).forEach((s) => { add('personal', s.date, n0(s.workedMin)); addTgt('personal', s.date, n0(s.targetMin)); addDay(xtra, 'personal', s.date, s.extraMin); addDay(rest, 'personal', s.date, s.breakMin); });
                 const tt = o.total || {}; Object.assign(t, { worked: n0(tt.workedMin), target: n0(tt.targetMin), extra: n0(tt.extraDayMin), late: n0(tt.lateCount), src: 'own' });
                 t.k = { defined: !!(o.jornada && o.jornada.defined), xday: n0(tt.extraDayMin), xweek: n0(tt.extraWeekMin), met: n0(tt.metDays), goal: n0(tt.goalDays), breaks: n0(tt.breakMin) };
                 dayBlocks('personal', 0, '', o);
@@ -297,7 +300,7 @@ window.ChkHome = { make(H, O) {
                 o.member.forEach((g) => {
                     t.groups += 1; t.member.push(g.id);
                     if (g.data.failed) { t.failed = true; return; }
-                    (g.data.series || []).forEach((s) => { add('team', s.date, n0(s.workedMin)); addTgt('team', s.date, n0(s.targetMin)); });
+                    (g.data.series || []).forEach((s) => { add('team', s.date, n0(s.workedMin)); addTgt('team', s.date, n0(s.targetMin)); addDay(xtra, 'team', s.date, s.extraMin); addDay(rest, 'team', s.date, s.breakMin); });
                     const tt = g.data.total || {}; t.worked += n0(tt.workedMin); t.target += n0(tt.targetMin); t.extra += n0(tt.extraDayMin); t.late += n0(tt.lateCount);
                     t.k.xday += n0(tt.extraDayMin); t.k.xweek += n0(tt.extraWeekMin); t.k.absent += n0(tt.absentCount);
                     if (n0(tt.targetMin)) t.src = 'group';
@@ -316,7 +319,7 @@ window.ChkHome = { make(H, O) {
             const o = raw.biz || []; const t = types.biz; t.links = o.map((l) => ({ id: l.id, name: l.name, min: 0 }));
             o.forEach((l, i) => {
                 if (l.data.failed) { t.failed = true; return; }
-                (l.data.days || []).forEach((d) => add('biz', d.date, n0(d.workedMin)));
+                (l.data.days || []).forEach((d) => { add('biz', d.date, n0(d.workedMin)); addDay(xtra, 'biz', d.date, d.extraMin); addDay(rest, 'biz', d.date, d.breakMin); });
                 const tt = l.data.total || {}; t.worked += n0(tt.workedMin); t.extra += n0(tt.extraMin); t.late += n0(tt.lateCount); t.absent += n0(tt.absentCount); t.links[i].min = n0(tt.workedMin);
                 const sh = l.data.shift;
                 if (sh && Array.isArray(sh.dayList)) { const len = (n0(sh.endMin) - n0(sh.startMin) + 1440) % 1440; const mine = dates.filter((d) => upto(d) && (range !== 'year' || d >= (sh.validFrom || '')) && sh.dayList.includes(dowOf(d))); mine.forEach((d) => addTgt('biz', d, len)); t.target += mine.length * len; t.src = 'biz'; }
@@ -352,7 +355,7 @@ window.ChkHome = { make(H, O) {
         }
         dates.forEach((d) => blocks[d].sort((a, b) => (a.segs[0] ? a.segs[0][0] : 9999) - (b.segs[0] ? b.segs[0][0] : 9999)));
         const cands = (raw.fx && !raw.fx.failed && raw.fx.candidates) || [];
-        return { range, p, dates, days, blocks, types, today, tgt, cands };
+        return { range, p, dates, days, blocks, types, today, tgt, xtra, rest, cands };
     }
 
     // ------------------------------------------------------------ dibujos
@@ -835,6 +838,37 @@ window.ChkHome = { make(H, O) {
     const filter = () => (X.m ? flt(X.m) : X.filter);
     // desde la hoja rápida de Inicio: esta semana y el registro del que la hoja habla (para que los números coincidan)
     const show = (type) => { Object.assign(X, { filter: type, range: 'week', offset: 0, day: '' }); };
+    // ---------- la tarjeta de Inicio (Daniel, 2026-12-24: «me gustaría poder ver la de todos los que tenga activos») ----------
+    // Esta semana y la anterior, de los mismos registros y con las mismas cifras que «Análisis». Un equipo sin grupo donde sea integrante y un empleo sin agregar no cuentan como activos.
+    async function week() {
+        const today = localToday(); const cur = periodOf('week', 0, today); const before = periodOf('week', -1, today);
+        const has = modes(); const empty = { ok: true, today, idx: dowOf(today), types: [], days: [], prev: [], n: {}, open: null };
+        if (!has.length) return empty;
+        const m = await loadRange({ from: before.from, to: cur.to }, has, { noPlaces: true, tolerant: true });
+        // lo que no contestó se dice en la tarjeta (no se suma a medias sin avisar)
+        const failed = has.filter((t) => m.types[t] && m.types[t].failed && ((t !== 'personal' && t !== 'jobs') || O.persAccess()));
+        const types = has.filter((t) => m.types[t] && !m.types[t].failed && (t !== 'team' || m.types[t].groups > 0) && (t !== 'biz' || m.types[t].links.length > 0) && ((t !== 'personal' && t !== 'jobs') || O.persAccess()));
+        const pick = (map, d) => Object.fromEntries(types.map((t) => [t, n0(map[t][d])]));
+        const day = (d) => ({ date: d, v: Object.fromEntries(types.map((t) => [t, n0(m.days[d][t])])), t: pick(m.tgt, d), x: pick(m.xtra, d), r: pick(m.rest, d) });
+        const dates = datesOf(cur);
+        // checadas de la semana por registro (lo mismo que cuenta el filtro de «Análisis»; una falta no cuenta)
+        const n = Object.fromEntries(types.map((t) => [t, dates.reduce((a, d) => a + m.blocks[d].filter((b) => !b.absent && b.type === t).length, 0)]));
+        // un turno que empezó ayer y sigue abierto: su tiempo se enseña como «Turno»
+        let open = null;
+        datesOf({ from: before.from, to: today }).forEach((d) => { if (d < today) m.blocks[d].forEach((b) => { if (b.ongoing && types.includes(b.type)) open = { type: b.type, date: d, min: b.worked }; }); });
+        return { ok: types.length > 0 || !failed.length, failed, today, idx: dowOf(today), types, days: dates.map(day), prev: datesOf(before).map(day), n, open, defined: !!(m.types.personal && m.types.personal.k && m.types.personal.k.defined) };
+    }
+    // el mismo filtro de «Análisis», para la tarjeta: `act` es la acción de Inicio
+    const homeChips = (o, sel, act, title) => {
+        if (!o || o.types.length < 2) return '';
+        const name = (t) => T(t === 'all' ? 'ch_filter_all' : `ch_t_${t}`);
+        const chips = ['all', ...o.types].map((t) => {
+            const count = t === 'all' ? o.types.reduce((a, k) => a + n0(o.n[k]), 0) : n0(o.n[t]); const label = `${name(t)}, ${count}`;
+            return btn(`hp-fc f-${t}`, act, `<span class="hp-fi">${ICON[t]}<em class="hp-fb${count ? '' : ' z'}" aria-hidden="true">${count}</em></span>`, ` data-v="${t}" aria-pressed="${sel === t}" aria-label="${esc(label)}" title="${esc(label)}"`);
+        }).join('');
+        return `<div class="hm-ck-flt"><b><small>${esc(title)}</small>${esc(name(sel))}</b><div class="hp-flt" role="group" aria-label="${esc(T('ch_filter_aria'))}">${chips}</div></div>`;
+    };
+    const typeName = (t) => T(`ch_t_${t}`);
     // lo que «Reporte» necesita de aquí: los mismos periodos y rótulos, y las mismas checadas
     const report = {
         load: loadRange,
@@ -843,6 +877,6 @@ window.ChkHome = { make(H, O) {
         minOffset: (range) => -BACK[range],
         now: () => ({ range: X.range, offset: X.offset, filter: filter() }),
     };
-    return { sumView, logView, click, afterRender, reset, stale, filter, show, report };
+    return { sumView, logView, click, afterRender, reset, stale, filter, show, report, week, homeChips, typeName };
 } };
 })();

@@ -27,7 +27,7 @@ const TXT = {
         // El gráfico de cada servicio (Daniel, 2026-12-16)
         hm_g_spend: 'Gastos', hm_g_other: 'Otros', hm_g_where: 'En qué gastas este mes', hm_g_nospend: 'Aún no anotas gastos este mes.', hm_g_budget: 'Presupuesto: {p}% usado', hm_g_left: 'Te quedan {amt}', hm_g_over: 'Te pasaste {amt}',
         hm_g_inv_by: 'Tus facturas por estado', hm_g_done: 'Facturadas', hm_g_asked: 'Pedidas', hm_g_toask: 'Por pedir', hm_g_late: 'Vencidas', hm_g_pend: 'Por facturar', hm_g_billed: 'Ya facturado', hm_g_nodata: 'Aún no hay datos', hm_g_notes_by: 'Cómo van tus notas', hm_g_ns_todo: 'Por hacer', hm_g_ns_doing: 'En curso', hm_g_ns_done: 'Hecho', hm_g_ns_paused: 'En pausa', hm_g_notes_none: 'Aún no tienes notas con seguimiento. Ponle una fecha o un estado a una nota.', hm_g_inv_n: 'facturas', hm_g_inv_n1: 'factura',
-        hm_g_ck_by: 'Tu semana de trabajo', hm_g_ck_of: 'de {t}', hm_g_ck_work: 'Trabajado', hm_g_ck_plan: 'Tu jornada', hm_g_ck_extra: 'Extra', hm_g_ck_met: 'Cumplidos', hm_g_ck_rest: 'Pausas', hm_g_ck_days: 'Días', hm_g_ck_avg: 'Promedio', hm_g_ck_shift: 'Turno', hm_g_ck_empty: 'Sin checadas esta semana.', hm_g_ck_nojor: 'Pon tu jornada en el Checador para ver tu meta y tu tiempo extra.', hm_g_ck_more: '{t} más que la semana pasada a estas alturas', hm_g_ck_less: '{t} menos que la semana pasada a estas alturas', hm_g_ck_same: 'Igual que la semana pasada a estas alturas', hm_g_ck_team: 'Tu equipo hoy', hm_g_ck_t_in: 'En turno', hm_g_ck_t_break: 'En pausa', hm_g_ck_t_out: 'Ya salieron', hm_g_ck_t_none: 'Sin checar', hm_g_ck_t_forgot: 'Sin salida', hm_g_ck_auth1: '1 salida temprana por autorizar', hm_g_ck_auth: '{n} salidas tempranas por autorizar', hm_g_cal_by: 'Tu semana de un vistazo', hm_g_cal_today: 'Hoy', hm_g_cal_tom: 'Mañana', hm_g_cal_week: 'Próx. 7 días', hm_g_cal_late: 'Por atender', hm_g_cal_sub: 'Lo pendiente de hoy, mañana y los próximos 7 días, y lo que ya se te pasó.', hm_g_cal_free: 'Tu semana está libre: no hay nada pendiente en los próximos 7 días ni nada vencido.',
+        hm_g_ck_by: 'Tu semana de trabajo', hm_g_ck_wk: 'Tu semana', hm_g_ck_fail: 'No pudimos traer: {w}.', m_home_ck_f: 'Cada ícono es uno de tus registros del Checador (Personal, Equipo, Empleos, Trabajos): al tocarlo ves solo lo suyo. «Todas» los junta. El número son sus checadas de la semana.', m_home_ck_f_e: 'Tocas el portafolio y ves solo las horas de tu empleo.', hm_g_ck_of: 'de {t}', hm_g_ck_work: 'Trabajado', hm_g_ck_plan: 'Tu jornada', hm_g_ck_extra: 'Extra', hm_g_ck_met: 'Cumplidos', hm_g_ck_rest: 'Pausas', hm_g_ck_days: 'Días', hm_g_ck_avg: 'Promedio', hm_g_ck_shift: 'Turno', hm_g_ck_empty: 'Sin checadas esta semana.', hm_g_ck_nojor: 'Pon tu jornada en el Checador para ver tu meta y tu tiempo extra.', hm_g_ck_more: '{t} más que la semana pasada a estas alturas', hm_g_ck_less: '{t} menos que la semana pasada a estas alturas', hm_g_ck_same: 'Igual que la semana pasada a estas alturas', hm_g_ck_team: 'Tu equipo hoy', hm_g_ck_t_in: 'En turno', hm_g_ck_t_break: 'En pausa', hm_g_ck_t_out: 'Ya salieron', hm_g_ck_t_none: 'Sin checar', hm_g_ck_t_forgot: 'Sin salida', hm_g_ck_auth1: '1 salida temprana por autorizar', hm_g_ck_auth: '{n} salidas tempranas por autorizar', hm_g_cal_by: 'Tu semana de un vistazo', hm_g_cal_today: 'Hoy', hm_g_cal_tom: 'Mañana', hm_g_cal_week: 'Próx. 7 días', hm_g_cal_late: 'Por atender', hm_g_cal_sub: 'Lo pendiente de hoy, mañana y los próximos 7 días, y lo que ya se te pasó.', hm_g_cal_free: 'Tu semana está libre: no hay nada pendiente en los próximos 7 días ni nada vencido.',
         hm_g_trial: 'Prueba', hm_g_days: 'Te quedan {n} días', hm_g_day: 'Te queda 1 día', hm_g_of: 'de {t} días', hm_g_sp: 'Espacios', hm_g_sp0: 'Aún sin espacios', hm_g_nt: 'Avisos', hm_g_nt0: 'Ninguno sin ver', hm_g_nt1: '1 sin ver', hm_g_ntn: '{n} sin ver',
         hm_lb_on: 'Activo', hm_lb_av: 'Por contratar', hm_lb_trial: 'En prueba', hm_lb_soon: 'Próximamente', hm_lb_day: '1 día', hm_lb_days: '{n} días',
         hm_cap: 'Toca un servicio del anillo para ver cómo va.', hm_cap_first: 'Elige tu primer servicio: {n} días gratis, sin tarjeta.',
@@ -72,7 +72,7 @@ const TXT = {
         // Each service's chart (2026-12-16)
         hm_g_spend: 'Spent', hm_g_other: 'Other', hm_g_where: 'Where you spend this month', hm_g_nospend: 'You have not noted any expenses this month.', hm_g_budget: 'Budget: {p}% used', hm_g_left: '{amt} left', hm_g_over: 'Over by {amt}',
         hm_g_inv_by: 'Your invoices by status', hm_g_done: 'Invoiced', hm_g_asked: 'Requested', hm_g_toask: 'To request', hm_g_late: 'Overdue', hm_g_pend: 'Still to invoice', hm_g_billed: 'Already invoiced', hm_g_nodata: 'No data yet', hm_g_notes_by: 'How your notes are going', hm_g_ns_todo: 'To do', hm_g_ns_doing: 'In progress', hm_g_ns_done: 'Done', hm_g_ns_paused: 'On hold', hm_g_notes_none: 'You have no tracked notes yet. Give a note a date or a status.', hm_g_inv_n: 'invoices', hm_g_inv_n1: 'invoice',
-        hm_g_ck_by: 'Your work week', hm_g_ck_of: 'of {t}', hm_g_ck_work: 'Worked', hm_g_ck_plan: 'Your schedule', hm_g_ck_extra: 'Overtime', hm_g_ck_met: 'Days met', hm_g_ck_rest: 'Pauses', hm_g_ck_days: 'Days', hm_g_ck_avg: 'Average', hm_g_ck_shift: 'Shift', hm_g_ck_empty: 'No punches this week.', hm_g_ck_nojor: 'Set your schedule in the time clock to see your goal and overtime.', hm_g_ck_more: '{t} more than last week at this point', hm_g_ck_less: '{t} less than last week at this point', hm_g_ck_same: 'Same as last week at this point', hm_g_ck_team: 'Your team today', hm_g_ck_t_in: 'On shift', hm_g_ck_t_break: 'On pause', hm_g_ck_t_out: 'Left', hm_g_ck_t_none: 'Not clocked', hm_g_ck_t_forgot: 'No clock-out', hm_g_ck_auth1: '1 early clock-out to approve', hm_g_ck_auth: '{n} early clock-outs to approve', hm_g_cal_by: 'Your week at a glance', hm_g_cal_today: 'Today', hm_g_cal_tom: 'Tomorrow', hm_g_cal_week: 'Next 7 days', hm_g_cal_late: 'To handle', hm_g_cal_sub: 'What is pending today, tomorrow and over the next 7 days, and what has already slipped.', hm_g_cal_free: 'Your week is free: nothing pending in the next 7 days and nothing overdue.',
+        hm_g_ck_by: 'Your work week', hm_g_ck_wk: 'Your week', hm_g_ck_fail: 'We could not load: {w}.', m_home_ck_f: 'Each icon is one of your time clock records (Personal, Team, Jobs, Gigs): tap it to see only its hours. “All” adds them up. The number is how many punches it has this week.', m_home_ck_f_e: 'Tap the briefcase to see only the hours of your job.', hm_g_ck_of: 'of {t}', hm_g_ck_work: 'Worked', hm_g_ck_plan: 'Your schedule', hm_g_ck_extra: 'Overtime', hm_g_ck_met: 'Days met', hm_g_ck_rest: 'Pauses', hm_g_ck_days: 'Days', hm_g_ck_avg: 'Average', hm_g_ck_shift: 'Shift', hm_g_ck_empty: 'No punches this week.', hm_g_ck_nojor: 'Set your schedule in the time clock to see your goal and overtime.', hm_g_ck_more: '{t} more than last week at this point', hm_g_ck_less: '{t} less than last week at this point', hm_g_ck_same: 'Same as last week at this point', hm_g_ck_team: 'Your team today', hm_g_ck_t_in: 'On shift', hm_g_ck_t_break: 'On pause', hm_g_ck_t_out: 'Left', hm_g_ck_t_none: 'Not clocked', hm_g_ck_t_forgot: 'No clock-out', hm_g_ck_auth1: '1 early clock-out to approve', hm_g_ck_auth: '{n} early clock-outs to approve', hm_g_cal_by: 'Your week at a glance', hm_g_cal_today: 'Today', hm_g_cal_tom: 'Tomorrow', hm_g_cal_week: 'Next 7 days', hm_g_cal_late: 'To handle', hm_g_cal_sub: 'What is pending today, tomorrow and over the next 7 days, and what has already slipped.', hm_g_cal_free: 'Your week is free: nothing pending in the next 7 days and nothing overdue.',
         hm_g_trial: 'Trial', hm_g_days: '{n} days left', hm_g_day: '1 day left', hm_g_of: 'of {t} days', hm_g_sp: 'Spaces', hm_g_sp0: 'No spaces yet', hm_g_nt: 'Notices', hm_g_nt0: 'None unseen', hm_g_nt1: '1 unseen', hm_g_ntn: '{n} unseen',
         hm_lb_on: 'Active', hm_lb_av: 'Available', hm_lb_trial: 'In trial', hm_lb_soon: 'Coming soon', hm_lb_day: '1 day', hm_lb_days: '{n} days',
         hm_cap: 'Tap a service on the ring to see how it is going.', hm_cap_first: 'Pick your first service: {n} days free, no card.',
@@ -208,21 +208,18 @@ window.MiHome = function MiHome(H) {
     // «Tu semana de trabajo» para la tarjeta del Checador (Daniel, 2026-12-23: «potencialicemos el gráfico general, tenemos mucho de donde tener gráficos ejecutivos»): la MISMA lectura de «Análisis»
     // (GET /chkp/days) de esta semana y la anterior; y, si dirige grupos, cómo va su equipo hoy (GET /chkt/groups y /today, hasta 3 grupos). Solo horas y conteos: nunca una ubicación.
     const ckPers = () => !!(S.me && S.me.chkp && S.me.chkp.visible);
+    // tiene algo que enseñar del Checador: el personal, un empleo o un equipo
+    const ckOn = () => { const c = H.chk && H.chk(); return !!(c && c.week && (ckPers() || c.visible())); };
     const ckOwner = () => !!(S.me && S.me.chkt && S.me.chkt.on && S.me.chkt.owner && S.me.chkt.owned);
     const dayPlus = (date, n) => ymdLocal(new Date(date.getFullYear(), date.getMonth(), date.getDate() + n));
     async function loadCk() {
-        const now = new Date(); const tz = -now.getTimezoneOffset();
-        if (ckPers()) {
-            const back = (now.getDay() + 6) % 7; // cuántos días van desde el lunes
+        const tz = -new Date().getTimezoneOffset();
+        if (ckOn()) { // la semana de TODOS sus registros activos, con las mismas cifras que «Análisis» (chk-home.js)
             try {
-                const o = await H.api('GET', `/chkp/days?from=${dayPlus(now, -back - 7)}&to=${dayPlus(now, 6 - back)}&tz=${tz}`);
-                if (o && Array.isArray(o.series) && o.series.length >= 14) {
-                    const open = (o.days || []).find((d) => d.ongoing) || null;
-                    const ck = { ok: true, today: ymdLocal(now), idx: back, prev: o.series.slice(0, 7), week: o.series.slice(7, 14), defined: !!(o.jornada && o.jornada.defined), weekMin: Number(o.jornada && o.jornada.weekMin) || 0, open: open ? { date: open.date, min: open.workedMin } : null };
-                    if (JSON.stringify(ck) !== JSON.stringify(HM.ck)) HM.nextChanged = true;
-                    HM.ck = ck;
-                } else HM.ck = HM.ck && HM.ck.ok ? HM.ck : { err: true };
-            } catch (e) { if (H.fail(e, true)) return false; HM.ck = HM.ck && HM.ck.ok ? HM.ck : { err: true }; }
+                const o = await H.chk().week();
+                if (o && o.ok) { if (JSON.stringify(o) !== JSON.stringify(HM.ck)) HM.nextChanged = true; HM.ck = o; }
+                else HM.ck = HM.ck && HM.ck.ok ? HM.ck : { err: true };
+            } catch (e) { if (e && e.code === 'UNAUTHENTICATED') return false; HM.ck = HM.ck && HM.ck.ok ? HM.ck : { err: true }; }
         } else HM.ck = null;
         if (ckOwner()) {
             try {
@@ -257,7 +254,7 @@ window.MiHome = function MiHome(H) {
             let other = 0; let alDid = false; HM.nextChanged = false;
             if (ORDER.some((s) => listed(s)) || (S.me.links && S.me.links.length)) jobs.push(loadCal(), loadDates(), prio.load(false).then((r) => { if (r.changed) HM.nextChanged = true; return r.ok; })); // «Hoy · Mañana · Lo próximo»: en paralelo con lo de Finanzas y Facturas (no frena a Inicio); quien aún no tiene servicios ni aliados ve los primeros pasos, no esta tarjeta
             if (calOn()) jobs.push(loadWeek()); else HM.wk = null; // la tarjeta de Calendario (su semana de un vistazo)
-            if (ckPers() || ckOwner()) jobs.push(loadCk()); else { HM.ck = null; HM.ckt = null; } // el gráfico del Checador
+            if (ckOn() || ckOwner()) jobs.push(loadCk()); else { HM.ck = null; HM.ckt = null; } // el gráfico del Checador
             if (listed('finance')) { jobs.push(loadFin()); other += 1; } else { HM.fin = null; HM.items = []; HM.dues = []; }
             if (listed('invoices')) { jobs.push(loadInv()); other += 1; } else HM.inv = null;
             // los aliados (para la tarjeta «Mis aliados»): mi-allies.js los pide como mucho cada 2 minutos; si no hay nada nuevo, no se repinta
@@ -333,7 +330,7 @@ window.MiHome = function MiHome(H) {
         N = ORDER.length; SPAN = 360 / N;
     }
     let rz = 0; window.addEventListener('resize', () => { window.cancelAnimationFrame(rz); rz = window.requestAnimationFrame(after); }); // al girar el aparato o cambiar el ancho, se vuelve a medir
-    function reset() { HM.fin = undefined; HM.items = []; HM.dues = []; HM.cal = undefined; HM.wk = undefined; HM.ck = undefined; HM.ckt = undefined; HM.nextDone = false; HM.nextChanged = false; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.n = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; HM.probe = null; HM.svcs = []; HM.pinned = false; HM.open = { today: false, tomorrow: false, next: false }; HM.day = ''; HM.sig = ''; HM.defs = null; HM.rowIndex = new Map(); HM.keep = null; stopTimers(); prio.st.marks = {}; prio.st.loaded = false; prio.st.at = 0; }
+    function reset() { HM.fin = undefined; HM.items = []; HM.dues = []; HM.cal = undefined; HM.wk = undefined; HM.ck = undefined; HM.ckF = undefined; HM.ckt = undefined; HM.nextDone = false; HM.nextChanged = false; HM.inv = undefined; HM.at = 0; HM.busy = false; HM.t0 = 0; HM.hide = null; HM.page = 0; HM.n = 0; HM.anim = ''; HM.dockSig = ''; HM.dockOff = ''; HM.probe = null; HM.svcs = []; HM.pinned = false; HM.open = { today: false, tomorrow: false, next: false }; HM.day = ''; HM.sig = ''; HM.defs = null; HM.rowIndex = new Map(); HM.keep = null; stopTimers(); prio.st.marks = {}; prio.st.loaded = false; prio.st.at = 0; }
 
     // ---------- el anillo ----------
     const CX = 110; const R = 82; const SW = 32; let SPAN = 360 / N; const GAP = 6;
@@ -658,34 +655,52 @@ window.MiHome = function MiHome(H) {
         const early = t.early ? `<span class="hm-ck-early">${WARN}${esc(T(t.early === 1 ? 'hm_g_ck_auth1' : 'hm_g_ck_auth', { n: t.early }))}</span>` : '';
         return `<span class="hm-ck-team"><b class="hm-ck-th">${esc(T('hm_g_ck_team'))}</b>${bar}${early}</span>`;
     }
+    // qué registro enseña la tarjeta: «Todas» o uno (se recuerda en este teléfono); con uno solo no hay qué elegir
+    const ckSel = (c) => { if (c.types.length === 1) return c.types[0]; const f = HM.ckF || H.store.get('homeCkF') || 'all'; return c.types.includes(f) ? f : 'all'; };
+    const ckChips = () => { const c = HM.ck; const k = H.chk && H.chk(); return c && c.ok && k && k.chips ? k.chips(c, ckSel(c), 'home-ck-f', T('hm_g_ck_wk')) : ''; };
     function ckKpi() {
-        if (!ckPers()) { const only = ckOwner() ? ckTeam() : ''; return only ? `<span class="hm-kg">${only}</span>` : ''; }
-        const c = HM.ck; if (c && c.err) return '';
+        const teamOnly = () => { const only = ckOwner() ? ckTeam() : ''; return only ? `<span class="hm-kg">${only}</span>` : ''; };
+        if (!ckOn()) return teamOnly();
+        const c = HM.ck; if (c && c.err) return teamOnly();
         const ok = !!(c && c.ok);
-        const week = ok ? c.week : Array.from({ length: 7 }, () => ({ date: '', workedMin: 0, targetMin: 0, extraMin: 0, breakMin: 0 }));
+        if (ok && !c.types.length) return teamOnly();
+        const sel = ok ? ckSel(c) : 'all'; const one = sel === 'all' ? '' : sel; const multi = ok && c.types.length > 1;
+        const kit = H.chk();
+        const add = (map) => (one ? Number(map[one]) || 0 : Object.values(map).reduce((a, v) => a + (Number(v) || 0), 0));
+        const line = (d) => ({ date: d.date, v: d.v, workedMin: add(d.v), targetMin: one ? Number(d.t[one]) || 0 : 0, extraMin: one ? Number(d.x[one]) || 0 : 0, breakMin: add(d.r) });
+        const week = ok ? c.days.map(line) : Array.from({ length: 7 }, () => ({ date: '', v: {}, workedMin: 0, targetMin: 0, extraMin: 0, breakMin: 0 }));
+        const prev = ok ? c.prev.map(line) : [];
         const sum = (list, key) => list.reduce((a, d) => a + (Number(d[key]) || 0), 0);
-        const worked = sum(week, 'workedMin'); const extra = sum(week, 'extraMin'); const rest = sum(week, 'breakMin');
+        const worked = sum(week, 'workedMin'); const extra = sum(week, 'extraMin'); const rest = sum(week, 'breakMin'); const weekMin = sum(week, 'targetMin');
         const sample = !ok || !worked;
-        const max = Math.max(60, ...week.map((d) => Math.max(d.workedMin, c && c.defined ? d.targetMin : 0)));
+        const defined = !!weekMin;
+        const stacked = multi && !one;
+        const max = Math.max(60, ...week.map((d) => Math.max(d.workedMin, d.targetMin))) * (stacked ? 1.08 : 1); // apiladas: un respiro para los huequitos
         const pct = (m) => Math.round((m / max) * 100);
-        const cols = week.map((d, i) => {
+        const cols = week.map((d) => {
             const base = Math.max(0, d.workedMin - d.extraMin); const today = ok && d.date === c.today;
-            const plan = ok && c.defined && d.targetMin ? `<u style="height:${pct(d.targetMin)}%"></u>` : '';
-            return `<span class="hm-wc hm-ck-c${today ? ' hm-wc-t' : ''}"><b>${d.workedMin ? hmShort(d.workedMin) : '&nbsp;'}</b><span class="hm-wcb">${plan}${base ? `<i style="height:${pct(base)}%"></i>` : ''}${d.extraMin ? `<s style="height:${pct(d.extraMin)}%"></s>` : ''}</span><small>${d.date ? `${esc(wkDay(d.date))}<em>${Number(d.date.slice(8, 10))}</em>` : '&nbsp;'}</small></span>`;
+            const plan = d.targetMin ? `<u style="height:${pct(d.targetMin)}%"></u>` : '';
+            const bars = stacked
+                ? c.types.map((t) => (d.v[t] ? `<i class="b-${t}" style="height:${pct(d.v[t])}%"></i>` : '')).join('')
+                : `${base ? `<i${multi ? ` class="b-${one}"` : ''} style="height:${pct(base)}%"></i>` : ''}${d.extraMin ? `<s style="height:${pct(d.extraMin)}%"></s>` : ''}`;
+            return `<span class="hm-wc hm-ck-c${today ? ' hm-wc-t' : ''}"><b>${d.workedMin ? hmShort(d.workedMin) : '&nbsp;'}</b><span class="hm-wcb">${plan}${bars}</span><small>${d.date ? `${esc(wkDay(d.date))}<em>${Number(d.date.slice(8, 10))}</em>` : '&nbsp;'}</small></span>`;
         }).join('');
         const aria = `${T('hm_g_ck_by')}: ${week.filter((d) => d.workedMin).map((d) => `${wkDay(d.date)} ${hmWords(d.workedMin)}${d.extraMin ? ` (${T('hm_g_ck_extra')} ${hmWords(d.extraMin)})` : ''}`).join(', ') || T('hm_g_ck_empty')}`;
-        const goal = ok && c.defined && c.weekMin;
-        const share = goal ? Math.round((worked / c.weekMin) * 100) : 0;
-        const head = `<span class="hm-ck-head"><span class="hm-big">${ok ? esc(hmWords(worked)) : '–'}</span>${goal ? `<span class="hm-ck-of">${esc(T('hm_g_ck_of', { t: hmWords(c.weekMin) }))}<b>${share}%</b></span>` : ''}</span>`
+        const goal = ok && defined;
+        const share = goal ? Math.round((worked / weekMin) * 100) : 0;
+        const head = `<span class="hm-ck-head"><span class="hm-big">${ok ? esc(hmWords(worked)) : '–'}</span>${goal ? `<span class="hm-ck-of">${esc(T('hm_g_ck_of', { t: hmWords(weekMin) }))}<b>${share}%</b></span>` : ''}</span>`
             + (goal ? `<span class="hm-ktb" aria-hidden="true"><i style="width:${Math.min(100, share)}%"></i></span>` : '');
         let delta = '';
         if (ok && worked) { // contra los MISMOS días de la semana pasada (de lunes al día de hoy): comparar una semana a medias con una entera engañaría
-            const now = sum(week.slice(0, c.idx + 1), 'workedMin'); const was = sum(c.prev.slice(0, c.idx + 1), 'workedMin'); const d = now - was;
+            const now = sum(week.slice(0, c.idx + 1), 'workedMin'); const was = sum(prev.slice(0, c.idx + 1), 'workedMin'); const d = now - was;
             if (was) delta = `<span class="hm-ck-delta">${d === 0 ? esc(T('hm_g_ck_same')) : `${d > 0 ? '▲' : '▼'} ${esc(T(d > 0 ? 'hm_g_ck_more' : 'hm_g_ck_less', { t: hmWords(Math.abs(d)) }))}`}</span>`;
         }
-        const legend = `<span class="hm-ck-lg" aria-hidden="true"><span><i style="background:var(--svc)"></i>${esc(T('hm_g_ck_work'))}</span>${goal ? `<span><i class="plan"></i>${esc(T('hm_g_ck_plan'))}</span><span><i style="background:var(--mi-warn)"></i>${esc(T('hm_g_ck_extra'))}</span>` : ''}</span>`;
+        // «Todas»: cada registro con su color y sus horas de la semana; con uno solo: trabajado, jornada y extra
+        const legend = stacked
+            ? `<span class="hm-ck-lg hm-ck-per">${c.types.map((t) => `<span><small><i class="b-${t}"></i>${esc(kit.typeName(t))}</small><b>${hmShort(c.days.reduce((a, d) => a + (Number(d.v[t]) || 0), 0))}</b></span>`).join('')}</span>`
+            : `<span class="hm-ck-lg" aria-hidden="true"><span><i${multi ? ` class="b-${one}"` : ' style="background:var(--svc)"'}></i>${esc(T('hm_g_ck_work'))}</span>${goal ? `<span><i class="plan"></i>${esc(T('hm_g_ck_plan'))}</span><span><i style="background:var(--mi-warn)"></i>${esc(T('hm_g_ck_extra'))}</span>` : ''}</span>`;
         const past = goal ? week.filter((d) => d.targetMin && (d.date < c.today || (d.date === c.today && d.workedMin >= d.targetMin))) : [];
-        const night = ok && c.open && c.open.date !== c.today; // un turno que empezó ayer y sigue abierto
+        const night = ok && c.open && (!one || c.open.type === one); // un turno que empezó ayer y sigue abierto
         const nowDay = ok ? week[c.idx] || { workedMin: 0 } : { workedMin: 0 };
         const tile = (label, value) => `<span class="hm-k4t${sample ? ' hm-lg-z' : ''}"><small>${esc(label)}</small><b>${ok ? esc(value) : '–'}</b></span>`;
         const workedDays = week.filter((d) => d.workedMin).length;
@@ -693,8 +708,10 @@ window.MiHome = function MiHome(H) {
             + (goal ? `${tile(T('hm_g_ck_extra'), hmShort(extra))}${tile(T('hm_g_ck_met'), `${past.filter((d) => d.workedMin >= d.targetMin).length}/${past.length}`)}`
                 : `${tile(T('hm_g_ck_days'), String(workedDays))}${tile(T('hm_g_ck_avg'), hmShort(workedDays ? Math.round(worked / workedDays) : 0))}`)
             + `${tile(T('hm_g_ck_rest'), hmShort(rest))}</span>`;
-        const note = !ok ? T('hm_i_loading') : !worked ? T('hm_g_ck_empty') : !c.defined ? T('hm_g_ck_nojor') : '';
-        return `<span class="hm-kg"><span class="hm-lbl">${esc(T('hm_g_ck_by'))}</span>${head}${delta}<span class="hm-wk hm-ck${sample ? ' hm-wk-s' : ''}" role="img" aria-label="${esc(aria)}">${cols}</span>${sample ? '' : legend}${tiles}${note ? `<span class="hm-sub">${esc(note)}</span>` : ''}${ckTeam()}</span>`;
+        const miss = ok && c.failed && c.failed.length ? T('hm_g_ck_fail', { w: c.failed.map((t) => kit.typeName(t)).join(', ') }) : '';
+        const note = !ok ? T('hm_i_loading') : miss || (!worked ? T('hm_g_ck_empty') : sel === 'personal' && !c.defined ? T('hm_g_ck_nojor') : '');
+        // con varios registros el título va arriba, junto al filtro
+        return `<span class="hm-kg">${multi ? '' : `<span class="hm-lbl">${esc(T('hm_g_ck_by'))}</span>`}${head}${delta}<span class="hm-wk hm-ck${sample ? ' hm-wk-s' : ''}" role="img" aria-label="${esc(aria)}">${cols}</span>${sample ? '' : legend}${tiles}${note ? `<span class="hm-sub">${esc(note)}</span>` : ''}${ckTeam()}</span>`;
     }
     // Capacitación (Daniel, 2026-12-21): MI OBJETIVO con su anillo, los tres números y los dos anillos (calificación y capacitaciones). Solo lo que /me ya trae; nunca el nombre de una actividad
     function trainKpi(u) {
@@ -752,6 +769,9 @@ window.MiHome = function MiHome(H) {
             } else body = plain ? `<span class="hm-kg">${plain}</span>` : (d.openAttrs ? '' : `<span class="hm-kg"><span class="hm-sub">${esc(T('hm_k_noopen'))}</span></span>`);
         }
         const st = `--svc:${COLOR[svc]}`;
+        // Checador con varios registros: el filtro va fuera del botón grande (un botón no puede llevar botones dentro)
+        const flt = svc === 'checador' && d.openAttrs ? ckChips() : '';
+        if (flt) return `<div class="hm-tile hm-kc hm-ck-mix" style="${st}">${flt}<button type="button" class="hm-ck-go" data-act="home-seg" data-svc="${svc}">${body}${bar}<span class="hm-kopen">${esc(T('hm_k_open', { svc: d.title }))}${ICON.chev}</span></button></div>`;
         if (d.openAttrs) return `<button type="button" class="hm-tile hm-kc" style="${st}" data-act="home-seg" data-svc="${svc}">${body}${bar}<span class="hm-kopen">${esc(T('hm_k_open', { svc: d.title }))}${ICON.chev}</span></button>`;
         return `<div class="hm-tile hm-kc hm-kc-d" style="${st}">${body}${bar}<button type="button" class="hm-kopen hm-kinfo" data-act="um-info" data-svc="${svc}">${esc(T('hm_sheet_info'))}${ICON.chev}</button></div>`;
     }
@@ -1142,7 +1162,7 @@ window.MiHome = function MiHome(H) {
     const ckQuick = () => { const c = H.chk && H.chk(); return c && c.quick && c.quick.ready() ? c.quick : null; };
     function ckSheet(d, u) {
         const c = HM.ck && HM.ck.ok ? HM.ck : null;
-        const week = c ? c.week.reduce((a, x) => a + (Number(x.workedMin) || 0), 0) : 0;
+        const week = c ? c.days.reduce((a, x) => a + (Number(x.v.personal) || 0), 0) : 0;
         const n = Number((S.me.chkp && S.me.chkp.punches) || 0);
         const left = u.state === 'trial' ? `<span class="hm-pill hm-p-ok">${esc(T(u.daysLeft === 1 ? 'hm_tag_d1' : 'hm_tag_d', { n: u.daysLeft }))}</span>` : pill(u);
         const tile = (tab, icon, title, sub) => `<button type="button" class="hm-cks-tile" data-act="home-ck" data-tab="${tab}"><span>${icon}${esc(title)}</span><small>${esc(sub)}</small></button>`;
@@ -1239,6 +1259,7 @@ window.MiHome = function MiHome(H) {
             case 'home-view': S.modal = { type: 'home-view' }; H.render(); break;
             case 'home-view-set': { const v = el.dataset.v; if (VIEWS.includes(v)) { HM.view = v; H.store.set('homeView', v); } S.modal = null; H.render(); backToViewBtn(); break; }
             case 'home-close': closeSheet(); break;
+            case 'home-ck-f': { HM.ckF = el.dataset.v; H.store.set('homeCkF', HM.ckF); H.render(); const b = document.querySelector(`.hm-ck-flt [data-v="${HM.ckF}"]`); if (b) b.focus({ preventScroll: true }); break; }
             case 'home-ck': { const q = ckQuick(); const tab = el.dataset.tab === 'log' ? 'log' : 'sum'; S.modal = null; if (q) await q.open(tab); break; }
             case 'home-go': { const go = el.dataset.go; const gs = el.dataset.gsvc; S.modal = null; H.press(go, gs ? { svc: gs } : {}); break; }
             case 'home-q-expense': case 'home-q-income': S.modal = null; if (H.fin) H.fin.quickAdd(act === 'home-q-income' ? 'income' : 'expense'); break;

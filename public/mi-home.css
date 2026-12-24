@@ -290,6 +290,27 @@
 .hm-ck-lg i.plan { background: var(--mi-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mi-muted) 60%, transparent); }
 .hm-ck-lg b { color: var(--mi-text); }
 .hm-ck-k4 b { white-space: nowrap; }
+/* Checador con varios registros (2026-12-24): arriba el filtro (los mismos botones de «Análisis») y cada registro con su color (chk-home.css) */
+.hm-kc.hm-ck-mix { cursor: default; }
+.hm-ck-flt { display: flex; align-items: center; gap: .4rem; }
+.hm-ck-flt > b { display: grid; min-width: 0; font-size: .92rem; line-height: 1.15; }
+.hm-ck-flt > b small { font-size: .68rem; font-weight: 700; color: var(--mi-muted); white-space: nowrap; }
+/* cada registro en su columnita: una sola fila */
+.hm-ck-lg.hm-ck-per { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .25rem; }
+.hm-ck-lg.hm-ck-per > span { display: grid; justify-items: center; gap: 0; min-width: 0; }
+.hm-ck-lg.hm-ck-per small { display: inline-flex; align-items: center; gap: .25rem; font-size: .68rem; white-space: nowrap; }
+.hm-ck-lg.hm-ck-per b { font-size: .9rem; }
+@media (max-width: 22.5rem) { .hm-ck-lg.hm-ck-per { gap: .15rem; } .hm-ck-lg.hm-ck-per small { gap: .15rem; font-size: .61rem; } .hm-ck-lg.hm-ck-per small i { width: .45rem; height: .45rem; } }
+.hm-ck-go { display: flex; flex-direction: column; align-items: stretch; gap: .45rem; flex: 1 1 auto; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.hm-ck-mix .hm-ck .hm-wcb i.b-personal, .hm-ck-mix .hm-ck-lg i.b-personal { background: var(--t-personal); }
+.hm-ck-mix .hm-ck .hm-wcb i.b-team, .hm-ck-mix .hm-ck-lg i.b-team { background: var(--t-team); }
+.hm-ck-mix .hm-ck .hm-wcb i.b-biz, .hm-ck-mix .hm-ck-lg i.b-biz { background: var(--t-biz); }
+.hm-ck-mix .hm-ck .hm-wcb i.b-jobs, .hm-ck-mix .hm-ck-lg i.b-jobs { background: var(--t-jobs); }
+.hm-ck-mix .hp-fc.f-personal:not([aria-pressed="true"]) .hp-fi svg { color: var(--t-personal); }
+.hm-ck-mix .hp-fc.f-team:not([aria-pressed="true"]) .hp-fi svg { color: var(--t-team); }
+.hm-ck-mix .hp-fc.f-biz:not([aria-pressed="true"]) .hp-fi svg { color: var(--t-biz); }
+.hm-ck-mix .hp-fc.f-jobs:not([aria-pressed="true"]) .hp-fi svg { color: var(--t-jobs); }
+@media (max-width: 22.5rem) { .hm-ck-flt .hp-fc { width: 2.05rem; } }
 .hm-ck-team { display: grid; gap: .3rem; border-top: 1px solid var(--mi-soft); padding-top: .45rem; }
 .hm-ck-th { font-size: .78rem; }
 .hm-ck-early { display: flex; align-items: center; justify-content: center; gap: .35rem; font-size: .76rem; font-weight: 700; color: var(--mi-warn); }

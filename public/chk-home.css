@@ -1,7 +1,7 @@
 /* Checador de Umbral · «Resumen», «Mis checadas» y «Mi jornada» (chk-home.js y chk-jor.js). Un color fijo por registro (Personal azul, Equipo naranja, Empleos verde-agua, Trabajos amarillo), validados para daltonismo;
    el nombre y las horas van siempre escritos. Claro y oscuro. */
-.chkh, .mi-modal.chkh { --t-personal: #257de0; --t-team: #f47230; --t-biz: #00b894; --t-jobs: #f2a600; --t-line: var(--mi-line, #e1e5ea); --t-soft: var(--mi-soft, #eef1f4); }
-:root[data-theme="dark"] .chkh, :root[data-theme="dark"] .mi-modal.chkh { --t-personal: #338ced; --t-team: #e76624; --t-biz: #00a888; --t-jobs: #d28e05; }
+.chkh, .mi-modal.chkh, .hm-ck-mix { --t-personal: #257de0; --t-team: #f47230; --t-biz: #00b894; --t-jobs: #f2a600; --t-line: var(--mi-line, #e1e5ea); --t-soft: var(--mi-soft, #eef1f4); }
+:root[data-theme="dark"] .chkh, :root[data-theme="dark"] .mi-modal.chkh, :root[data-theme="dark"] .hm-ck-mix { --t-personal: #338ced; --t-team: #e76624; --t-biz: #00a888; --t-jobs: #d28e05; }
 .chkh { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
 .chk.chkh { width: 100%; box-sizing: border-box; } /* mismo ancho en todos los periodos (la vista del año no la encoge) */
 .chkh .mi-card { margin: 0; display: flex; flex-direction: column; gap: .55rem; }

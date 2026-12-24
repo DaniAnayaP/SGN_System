@@ -594,9 +594,15 @@ window.MiChk = function MiChk(H) {
         open();
         if (S.view === 'checador' && home) { home.show('personal'); C.top = tab; H.render(); window.scrollTo(0, 0); } // la hoja habla del registro Personal: se abre en ese
     }
+    // La tarjeta de Inicio: la semana de TODOS sus registros activos (chk-home.js). Primero se sabe qué empleos tiene.
+    async function homeWeek() {
+        if (!home) return null;
+        if (!C.info) await load();
+        return home.week();
+    }
     // la campana: «sigue sin jornada» (endChecadorAlerts.js)
     const noticeText = (n) => (n.kind === 'nojor' ? T('chk_n_nojor') : n.kind === 'year' ? T('chk_n_year', { y: n.year }) : n.kind === 'bizshift' ? T('chk_n_bizshift', { b: n.businessName }) : '');
 
-    return { noticeText, quick: { ready: quickReady, slot: quickSlot, open: quickOpen }, visible, owns, logo, view, nav, click, pfVisible, hasPlaces, openPf, pfView, pfAfter, afterMe, afterRender, reset, purgeLocal, receiveCard, open, leave, modal, focus, submit, input, dataCard, icon: ICON, pendingCount: () => 0 };
+    return { noticeText, quick: { ready: quickReady, slot: quickSlot, open: quickOpen }, week: homeWeek, chips: (o, sel, act, title) => (home ? home.homeChips(o, sel, act, title) : ''), typeName: (t) => (home ? home.typeName(t) : t), visible, owns, logo, view, nav, click, pfVisible, hasPlaces, openPf, pfView, pfAfter, afterMe, afterRender, reset, purgeLocal, receiveCard, open, leave, modal, focus, submit, input, dataCard, icon: ICON, pendingCount: () => 0 };
 };
 })();
