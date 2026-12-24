@@ -158,6 +158,7 @@ window.MiChk = function MiChk(H) {
     const ctlOf = () => (curMode() === 'personal' ? C.pctl : curMode() === 'team' ? (team ? team.memberCtl() : null) : curMode() === 'jobs' ? null : C.ctl);
     const inJobs = () => curMode() === 'jobs';
     const home = window.ChkHome && typeof window.ChkHome.make === 'function' ? window.ChkHome.make(H, { modes: () => modes(), persAccess: () => persAccess(), links: () => (C.info && C.info.links) || [], top: () => C.top, open: (type, ref, opt) => openType(type, ref, opt) }) : null;
+    const report = home && window.ChkReport && typeof window.ChkReport.make === 'function' ? window.ChkReport.make(H, { home: home.report, modes: () => modes(), person: () => person(), paint: () => { if (S.view === 'checador' && !S.modal) H.render(); }, close: () => { H.render(); window.scrollTo(0, 0); } }) : null;
     const jor = window.ChkJor && typeof window.ChkJor.make === 'function' ? window.ChkJor.make(H, { modes: () => modes(), persAccess: () => persAccess(), links: () => (C.info && C.info.links) || [], saved: () => { if (home) home.stale(); dropCtl(); }, openTeam: (gid) => openAdmin(gid) }) : null;
     // ---------- lo del Checador que se llena UNA SOLA VEZ vive en Mi perfil (Daniel, 2026-12-23: «llenar varias cosas en varias pantallas lo hace tedioso y más en un celular») ----------
     const jorVisible = () => !!(jor && persAccess() && modes().length);
@@ -332,11 +333,12 @@ window.MiChk = function MiChk(H) {
     }
     // Desde una tarjeta «Checador de {grupo}» o al unirse: abre el Checador directo en «Mi equipo»
     function openTeam() { if (!teamOn()) return; S.view = 'checador'; S.modal = null; C.mode = 'team'; C.top = ''; H.render(); }
-    function leave() { S.view = ''; S.modal = null; dropPlc(); if (team) team.reset(); if (jobs) jobs.reset(); C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; if (C.pctl) C.pctl.destroy(); C.pctl = null; C.pext = null; H.goUmbral(); }
+    function leave() { S.view = ''; S.modal = null; dropPlc(); if (report) report.close(); if (team) team.reset(); if (jobs) jobs.reset(); C.stAt = 0; if (C.ctl) C.ctl.destroy(); C.ctl = null; if (C.pctl) C.pctl.destroy(); C.pctl = null; C.pext = null; H.goUmbral(); }
 
     function view() {
         const mode = curMode(); const m = modes();
         if (!visible() && !m.length) return `<main class="mi-main chk-main"><p class="mi-muted" role="status">${esc(T('chk_gone'))}</p></main>`;
+        if (report && report.isOpen()) return `<main class="mi-main chk-main">${report.view()}</main>`;
         if (C.top && home) return `<main class="mi-main chk-main"><h1 class="mi-sr">${esc(T('chk_title'))}</h1>${C.top === 'log' ? home.logView() : home.sumView()}</main>`;
         const sel = selector(m, mode);
         const invite = () => `<section class="mi-card"><h2>${esc(T('chk_inv_h'))}</h2><p class="mi-muted" style="margin:0">${esc(T('chk_inv_p'))}</p><button type="button" class="mi-btn" data-act="um-try" data-svc="checador">${esc(T('chk_inv_btn'))}</button></section>`;
@@ -379,6 +381,7 @@ window.MiChk = function MiChk(H) {
         };
     }
     function afterRender() {
+        if (report && report.isOpen()) { report.afterRender(); return; }
         if (C.top && home) { home.afterRender(); return; }
         if (Date.now() - C.stAt > 20000) loadBar();
         if (inJobs()) { if (persAccess()) jobs.afterRender(); return; }
@@ -411,6 +414,7 @@ window.MiChk = function MiChk(H) {
         return `<nav class="mi-nav chk-nav" aria-label="${esc(T('chk_title'))}"><div class="mi-nav-in n${items.length + 1}"><button type="button" class="mi-tab mi-umb chk-umbral" data-act="chk-umbral" aria-label="${esc(T('chk_nav_umbral_aria'))}"><span class="mi-umb-c">${ICON_UMBRAL}</span><span>${esc(T('chk_nav_umbral'))}</span></button>${tabs}</div></nav>`;
     }
     async function tabTo(tab) {
+        if (report && report.isOpen()) { report.close(); if (C.top === tab) { H.render(); window.scrollTo(0, 0); return; } }
         if (C.pext) C.pext.focus(null);
         if (jobs) jobs.focusVisit(null);
         if (tab === 'sum' || tab === 'log') { C.top = tab; if (home) home.stale(); H.render(); window.scrollTo(0, 0); return; }
@@ -436,6 +440,7 @@ window.MiChk = function MiChk(H) {
     function modal(m) {
         if (m.type === 'chk-join' || m.type === 'chk-t-data') return team ? team.modal(m) : '';
         if (/^chk-w-/.test(m.type)) return jobs ? jobs.modal(m) : '';
+        if (/^chk-r-/.test(m.type)) return report && report.isOpen() ? report.modal(m) : '';
         if (/^chk-e-/.test(m.type)) return emp ? emp.modal(m) : '';
         if (m.type !== 'chk-data') return '';
         return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-chk-data-form" role="dialog" aria-modal="true"><h2>${esc(T('chk_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('chk_del_data_ask'))}</p>
@@ -491,6 +496,7 @@ window.MiChk = function MiChk(H) {
         if (act === 'chk-mode') { const mode = el.dataset.mode; if (mode !== curMode()) { C.mode = mode; if (C.pext) C.pext.focus(null); if (jobs) jobs.focusVisit(null); H.render(); } return; }
         if (act === 'chk-tab') { await tabTo(el.dataset.tab); return; }
         if (/^chk-h-/.test(act) && home) { await home.click(act, el); return; }
+        if (/^chk-r-/.test(act) && report) { report.click(act, el); return; }
         if (act === 'chk-j-open') { openPf('jor', el.dataset.v); return; }
         if (act === 'chk-j-back') { backPf(); return; }
         if (/^chk-j-/.test(act) && jor) { await jor.click(act, el); return; }

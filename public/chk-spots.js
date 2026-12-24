@@ -51,7 +51,9 @@
     }
 
     // lo que ven las pantallas; `rev` sube cada vez que se guarda un lugar
-    const shared = { make, group, addressText, meters, TEXTS, rev: 0 };
+    // el nombre de un lugar para un archivo: su apodo, o la calle que ya se había buscado (aquí no se pregunta nada a nadie)
+    const nameOf = (s, lang) => { if (!s) return ''; if (s.name) return s.name; try { const c = centerOf(s); const t = (JSON.parse(localStorage.getItem(STORE) || '{}') || {})[`${lang}:${c.lat.toFixed(4)},${c.lng.toFixed(4)}`]; return t ? shortText(t) : ''; } catch { return ''; } };
+    const shared = { make, group, addressText, meters, TEXTS, nameOf, rev: 0 };
 
     // ctx: { api(method, path, body), lang(), toast(msg), paint(), fail(e, keep), saved(place), attrs(kind, value) }
     function make(ctx) {

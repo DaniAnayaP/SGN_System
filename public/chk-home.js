@@ -159,16 +159,16 @@ window.ChkHome = { make(H, O) {
     const period = () => periodOf(X.range, X.offset, localToday(), X.shift);
     const keyNow = () => { const p = period(); return `${X.range}|${p.from}|${p.to}|${modes().join(',')}`; };
     // dos renglones siempre (así no salta la pantalla): arriba el número de semana (o la quincena) en el color de la app; abajo las fechas
-    const periodTop = (p) => {
-        if (X.range === 'week') return T('ch_p_week', { n: weekNo(p.from) });
-        if (X.range === 'fortnight') return T('ch_p_weeks', { a: weekNo(p.from), b: weekNo(addDays(p.from, 7)) });
-        if (X.range === 'half') return T(p.from.slice(8) === '01' ? 'ch_p_half1' : 'ch_p_half2');
-        if (X.range === 'month') return T('ch_p_weeks_to', { a: weekNo(p.from), b: weekNo(p.to) });
+    const periodTop = (p, range = X.range) => {
+        if (range === 'week') return T('ch_p_week', { n: weekNo(p.from) });
+        if (range === 'fortnight') return T('ch_p_weeks', { a: weekNo(p.from), b: weekNo(addDays(p.from, 7)) });
+        if (range === 'half') return T(p.from.slice(8) === '01' ? 'ch_p_half1' : 'ch_p_half2');
+        if (range === 'month') return T('ch_p_weeks_to', { a: weekNo(p.from), b: weekNo(p.to) });
         return T('ch_p_year');
     };
-    const periodSub = (p) => {
-        if (X.range === 'year') return p.from.slice(0, 4);
-        if (X.range === 'month') return cap(fmt(p.from, { month: 'long', year: 'numeric' }));
+    const periodSub = (p, range = X.range) => {
+        if (range === 'year') return p.from.slice(0, 4);
+        if (range === 'month') return cap(fmt(p.from, { month: 'long', year: 'numeric' }));
         const year = p.to.slice(0, 4) === localToday().slice(0, 4) ? '' : ` ${p.to.slice(0, 4)}`;
         return `${fmt(p.from, { day: 'numeric', month: 'short' })} – ${fmt(p.to, { day: 'numeric', month: 'short' })}${year}`;
     };
@@ -237,6 +237,22 @@ window.ChkHome = { make(H, O) {
         } catch { /* la sesión ya no vale: H.fail enseña la entrada */ }
         if (X.loading === key) X.loading = '';
         paint();
+    }
+    // para «Reporte» (chk-report.js): las checadas de cualquier periodo (hasta un año), sin tocar lo que se está viendo. Si una fuente falla, falla todo: un reporte no puede salir incompleto sin decirlo
+    async function loadRange(p, has) {
+        const tz = -new Date().getTimezoneOffset(); const q = `from=${p.from}&to=${p.to}&tz=${tz}`; const mine = O.persAccess();
+        const long = datesOf(p).length > 62;
+        const [personal, team, biz, jobs, kinds, places] = await Promise.all([
+            has.includes('personal') && mine ? get(`/chkp/days?${q}`) : null,
+            has.includes('team') ? loadTeam(q, p, tz, true) : null,
+            has.includes('biz') ? loadBiz(q) : null,
+            has.includes('jobs') && mine ? get(`/chkw/visits?from=${p.from}&to=${p.to}`) : null,
+            mine ? get(`/chkp/jornadas?from=${p.from}&to=${p.to}`) : null,
+            mine ? get('/chkp/places') : null,
+        ]);
+        const bad = (x) => !!(x && x.failed);
+        if (bad(personal) || bad(team) || bad(jobs) || (team && team.member && team.member.some((g) => bad(g.data))) || (biz || []).some((l) => bad(l.data))) throw new Error('CHK_REPORT_LOAD');
+        return { ...build(p, has, { personal, team, biz, jobs, kinds }, long ? 'year' : 'report'), places: (places && places.places) || [] };
     }
     // un solo modelo para las dos pantallas: minutos por día y registro, sus cifras y los bloques de cada día
     function build(p, has, raw, range) {
@@ -492,9 +508,8 @@ window.ChkHome = { make(H, O) {
         const total = has.reduce((a, t) => a + m.types[t].worked, 0);
         const cols = colsOf(m, has); const chartAria = T(m.range === 'year' ? 'ch_chart_m' : m.cmp ? 'ch_chart_part' : byDow(m) ? 'ch_chart_dow' : 'ch_chart');
         const legend = `<ul class="chkh-leg">${has.map((t) => `<li>${dot(t)}<span>${esc(T(`ch_t_${t}`))}</span><b>${esc(hm(m.types[t].worked))}</b></li>`).join('')}</ul>`;
-        const table = X.table ? `<div class="chkh-tblw"><table class="chkh-tbl"><thead><tr><th scope="col">${esc(T('ch_col_type'))}</th><th scope="col">${esc(T('ch_col_worked'))}</th><th scope="col">${esc(T('ch_col_target'))}</th></tr></thead><tbody>${has.map((t) => `<tr><th scope="row">${esc(T(`ch_t_${t}`))}</th><td>${esc(hm(m.types[t].worked))}</td><td>${m.types[t].target ? esc(hm(m.types[t].target)) : '—'}</td></tr>`).join('')}<tr><th scope="row">${esc(T('ch_col_total'))}</th><td>${esc(hm(total))}</td><td></td></tr></tbody></table></div>` : '';
         const chart = anyOf(cols, has) ? `${chartHead(m)}${m.range === 'month' ? monthChart(m, has, false, chartAria, 'all') : columns(cols, has, { aria: chartAria })}` : sample(has[0]);
-        return `<section class="mi-card chkh-all"><span class="chkh-eye">${esc(T('ch_all'))}</span><div class="chkh-big">${esc(hm(total))}</div>${chart}${legend}${btn('chkh-tblbtn', 'chk-h-table', esc(T(X.table ? 'ch_table_off' : 'ch_table')), ` aria-expanded="${X.table}"`)}${table}</section>`;
+        return `<section class="mi-card chkh-all"><span class="chkh-eye">${esc(T('ch_all'))}</span><div class="chkh-big">${esc(hm(total))}</div>${chart}${legend}</section>`;
     }
     function kpis(m, has) {
         const total = has.reduce((a, t) => a + m.types[t].worked, 0);
@@ -558,13 +573,6 @@ window.ChkHome = { make(H, O) {
         const d = !!k.defined;
         return tiles([days, avg, [d ? hm(i.target) : '—', T('ch_k_target')], [d && k.goal > 0 ? T('ch_k_met_v', { n: k.met, m: k.goal }) : '—', T('ch_k_met')], [d ? hm(k.xday) : '—', T('ch_k_xday')], [d ? hm(k.xweek) : '—', T('ch_k_xweek')], [hm(k.breaks), T('ch_k_breaks')], late]);
     }
-    function detailTable(m, t) {
-        const dow = byDow(m);
-        const rows = m.cmp ? perDay(m, [t], true, String) : colsOf(m, [t], true);
-        const head = [m.range === 'year' ? 'ch_col_month' : dow ? 'ch_col_dow' : 'ch_col_day', dow ? 'ch_col_avg' : 'ch_col_worked', dow ? 'ch_col_days' : 'ch_col_target'];
-        const table = X.table ? `<div class="chkh-tblw"><table class="chkh-tbl"><thead><tr>${head.map((k) => `<th scope="col">${esc(T(k))}</th>`).join('')}</tr></thead><tbody>${rows.map((c) => `<tr><th scope="row">${esc(c.full)}</th><td>${c.v[t] ? esc(hm(c.v[t])) : '—'}</td><td>${dow ? c.n : c.mark ? esc(hm(c.mark)) : '—'}</td></tr>`).join('')}</tbody></table></div>` : '';
-        return `${btn('chkh-tblbtn', 'chk-h-table', esc(T(X.table ? 'ch_table_off' : 'ch_table')), ` aria-expanded="${X.table}"`)}${table}`;
-    }
     // el saldo de tiempo libre de cada empleo (lo pedido se ve en «Mis checadas»; pedir, en «Checar»)
     function balanceHtml(m) {
         const list = (m.types.biz && m.types.biz.bal) || [];
@@ -578,7 +586,7 @@ window.ChkHome = { make(H, O) {
         if (emptyType(info, t)) return card;
         const own = t !== 'team' || info.groups > 0; // quien solo dirige un grupo no tiene horas suyas aquí
         const note = t === 'personal' && info.k && info.k.defined ? `<p class="chkh-sub">${esc(T('ch_extra_note'))}</p>` : '';
-        return `${card}${own ? `${detailTiles(m, t)}${note}${detailTable(m, t)}` : ''}${t === 'biz' ? balanceHtml(m) : ''}<p class="chkh-sub">${esc(T('ch_legal'))}</p>`;
+        return `${card}${own ? `${detailTiles(m, t)}${note}` : ''}${t === 'biz' ? balanceHtml(m) : ''}<p class="chkh-sub">${esc(T('ch_legal'))}</p>`;
     }
 
     // ------------------------------------------------------------ Análisis y Mis checadas: el mismo filtro
@@ -598,6 +606,10 @@ window.ChkHome = { make(H, O) {
         }).join('');
         return `<div class="chkh-flt"><b>${esc(name(f))}</b><div class="hp-flt" role="group" aria-label="${esc(T('ch_filter_aria'))}">${chips}</div></div>`;
     };
+    const toolRow = (m) => {
+        const chips = filterChips(m); const rep = window.MiReport && window.ChkReport ? window.MiReport.button(H, 'chk-r') : '';
+        return chips || rep ? `<div class="chkh-tool">${chips}${rep}</div>` : '';
+    };
     const bodyOf = (html) => {
         const wait = !ready(); let cls = '';
         if (wait) cls = ' chkh-wait'; else if (X.anim) { cls = ' chkh-in'; X.anim = false; }
@@ -608,7 +620,7 @@ window.ChkHome = { make(H, O) {
         const m = ready() || X.m; if (!m) return loadingHtml();
         const known = knownOf(m); const f = flt(m);
         const body = f === 'all' ? `${allCard(m, known)}${kpis(m, known)}${known.map((t) => typeCard(m, t)).join('')}` : detailView(m, f);
-        return `<div class="chk chkh">${periodBar()}${bodyOf(`${filterChips(m)}${body}`)}</div>`;
+        return `<div class="chk chkh">${periodBar()}${bodyOf(`${toolRow(m)}${body}`)}</div>`;
     }
 
     // ------------------------------------------------------------ Mis checadas
@@ -780,7 +792,7 @@ window.ChkHome = { make(H, O) {
         const how = m.range === 'year' ? '' : `<div class="chkh-seg chkh-by" role="group" aria-label="${esc(T('ch_multi_aria'))}">${[['all', byRange('ch_multi_whole', m)], ['one', 'ch_multi_one'], ['many', 'ch_multi_many']].map(([v, k]) => btn('', 'chk-h-multi', esc(T(k)), ` data-v="${v}" aria-pressed="${v === (whole ? 'all' : multi ? 'many' : 'one')}"`)).join('')}</div>`;
         const pick = multi ? `<div class="chkh-pick">${btn('chk-link', 'chk-h-pick', esc(T('ch_multi_all')), ' data-v="all"')}${days.length ? btn('chk-link', 'chk-h-pick', esc(T('ch_multi_none')), ' data-v="none"') : ''}</div>` : '';
         const cal = whole || yearly ? monthSum(m) : `<div class="chkh-calw${multi ? ' many' : ''}">${calendar(m, sel, known)}</div>`;
-        return `<div class="chk chkh"><h2 class="mi-sr">${esc(T('ch_log_h'))}</h2>${periodBar()}${bodyOf(`${filterChips(m)}${how}${cal}${pick}${dayCard}${requestsHtml(m, f)}`)}</div>`;
+        return `<div class="chk chkh"><h2 class="mi-sr">${esc(T('ch_log_h'))}</h2>${periodBar()}${bodyOf(`${toolRow(m)}${how}${cal}${pick}${dayCard}${requestsHtml(m, f)}`)}</div>`;
     }
 
     // ------------------------------------------------------------ acciones
@@ -791,7 +803,6 @@ window.ChkHome = { make(H, O) {
         if (act === 'chk-h-shift') { X.shift = X.shift ? 0 : 1; try { localStorage.setItem('mi.chk.cat', String(X.shift)); } catch { /* sin guardar: vale para esta vez */ } X.offset = 0; X.day = ''; X.anim = true; H.render(); return; }
         if (act === 'chk-h-prev' || act === 'chk-h-next') { const next = X.offset + (act === 'chk-h-prev' ? -1 : 1); if (next <= 0 && next >= -BACK[X.range]) { X.offset = next; X.day = ''; X.open = []; X.anim = true; H.render(); } return; }
         if (act === 'chk-h-by') { if (X.by !== v) { X.by = v; X.anim = true; H.render(); } return; }
-        if (act === 'chk-h-table') { X.table = !X.table; H.render(); return; }
         if (act === 'chk-h-day') { X.day = v; if (X.multi) X.days = X.days.includes(v) ? X.days.filter((d) => d !== v) : [...X.days, v]; H.render(); return; }
         if (act === 'chk-h-multi') {
             const many = v === 'many'; if (!X.m) return;
@@ -824,6 +835,14 @@ window.ChkHome = { make(H, O) {
     const filter = () => (X.m ? flt(X.m) : X.filter);
     // desde la hoja rápida de Inicio: esta semana y el registro del que la hoja habla (para que los números coincidan)
     const show = (type) => { Object.assign(X, { filter: type, range: 'week', offset: 0, day: '' }); };
-    return { sumView, logView, click, afterRender, reset, stale, filter, show };
+    // lo que «Reporte» necesita de aquí: los mismos periodos y rótulos, y las mismas checadas
+    const report = {
+        load: loadRange,
+        period: (range, offset) => periodOf(range, offset, localToday(), X.shift),
+        periodText: (range, offset) => { const p = periodOf(range, offset, localToday(), X.shift); return range === 'year' || range === 'month' ? periodSub(p, range) : `${periodTop(p, range)} · ${periodSub(p, range)}`; },
+        minOffset: (range) => -BACK[range],
+        now: () => ({ range: X.range, offset: X.offset, filter: filter() }),
+    };
+    return { sumView, logView, click, afterRender, reset, stale, filter, show, report };
 } };
 })();

@@ -88,6 +88,11 @@
 /* Mis checadas: filtro, semana, mes */
 /* el filtro por registro: la pastilla de «Hoy» en Inicio (mi-home.css: .hp-flt, .hp-fc), con el color de cada registro en su ícono; a la izquierda, el nombre del elegido */
 .chkh-flt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .6rem; }
+/* filtro a la izquierda y «Reporte» a la derecha; el nombre del registro elegido queda debajo de sus botones */
+.chkh-tool { display: flex; align-items: flex-start; justify-content: flex-end; gap: .5rem; }
+.chkh-tool .chkh-flt { flex: 1 1 auto; min-width: 0; flex-direction: column-reverse; align-items: flex-start; gap: .15rem; }
+.chkh-tool .hp-flt { margin-inline-start: 0; }
+@media (max-width: 22.5rem) { .chkh-tool .hp-fc { width: 2.1rem; } }
 .chkh-flt > b { font-size: .95rem; font-weight: 800; color: var(--mi-primary-text, var(--mi-primary)); }
 :root[data-theme="dark"] .chkh-flt > b { color: var(--mi-primary-text, color-mix(in srgb, var(--mi-primary) 55%, #fff)); }
 .chkh .hp-fc.f-personal .hp-fi svg { color: var(--t-personal); color: color-mix(in srgb, var(--t-personal) 78%, var(--mi-text)); }
