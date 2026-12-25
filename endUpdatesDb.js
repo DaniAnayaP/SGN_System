@@ -1451,6 +1451,18 @@ const SEEDS = [
             en: ["A notice when your half month or month is not marked.", "Pending items also reach your phone.", "It disappears as soon as you fix it.", "You can turn it off in Notifications."],
         },
     },
+    {
+        key: 'avisos-pendientes-todo-2026-12-24', authorizedAt: '2026-12-24T23:50:00Z', liveAt: '2026-12-25T00:00:00Z', scopes: ['app2'],
+        title: { es: "La campana te avisa lo pendiente de tus servicios", en: "The bell now tells you what is pending in your services" },
+        what: {
+            es: "Umbral te avisa en la campana lo pendiente de lo que tienes contratado o en prueba: pagos vencidos o por vencer, fechas límite de Capacitación, tickets por facturar, si te falta tu RFC y pruebas o contratos por terminar, casi siempre con un botón para ir a arreglarlo. No muestra montos ni nombres. Si tienes los avisos en tu teléfono, también te llegan ahí, junto con las noticias nuevas y los cambios en tus servicios. Se ajusta en Cuenta › Notificaciones.",
+            en: "Umbral now tells you in the bell what is pending in what you have subscribed or are trying: overdue or upcoming payments, training deadlines, receipts to invoice, a missing tax ID, and trials or contracts about to end, almost always with a button to go and fix it. No amounts or names are shown. If you have notices on your phone, they also reach you there, along with new news and changes to your services. Set it under Account › Notifications.",
+        },
+        benefits: {
+            es: ["Lo pendiente de tus servicios en un solo lugar.", "Un botón para ir directo a arreglarlo.", "Sin montos ni nombres de deudas o comercios.", "Desaparece solo en cuanto lo arreglas.", "Las noticias y los cambios llegan a tu teléfono."],
+            en: ["What is pending in your services, in one place.", "A button to go straight and fix it.", "No amounts or names of debts or stores.", "It disappears as soon as you fix it.", "News and changes reach your phone."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
