@@ -1511,6 +1511,18 @@ const SEEDS = [
             en: ["A holiday or your vacation no longer shows as an absence.", "Overtime counts only once it is approved.", "You see where your request stands and can cancel it while pending.", "The manager sees what is waiting for approval on “Today”."],
         },
     },
+    {
+        key: 'checador-face-id-2026-12-24', authorizedAt: '2026-12-25T01:48:00Z', liveAt: '2026-12-25T01:48:00Z', scopes: ['web', 'app1', 'app2'],
+        title: { es: "Checador: confirma tu checada con Face ID o huella", en: "Time clock: confirm your punch with Face ID or fingerprint" },
+        what: {
+            es: "Es opcional y cada quien lo activa en su celular, en su perfil: «Checador» › «Face ID o huella». Al checar, el celular pide la cara, la huella o su código y la checada queda como «Confirmada»; quien revisa las horas ve la marca. SGN no ve ni guarda la cara ni la huella. Si falla o se cancela, la checada se guarda igual, sin la marca. Confirma que alguien pudo desbloquear ese celular, no quién fue.",
+            en: "It is optional and each person turns it on in their own phone, in their profile: “Time clock” › “Face ID or fingerprint”. When you clock, the phone asks for your face, fingerprint or passcode and the punch is marked “Confirmed”; whoever reviews the hours sees the mark. SGN never sees or keeps your face or fingerprint. If it fails or is cancelled, the punch is still saved, without the mark. It confirms that someone could unlock that phone, not who it was.",
+        },
+        benefits: {
+            es: ["Se ve qué checadas se hicieron desbloqueando el celular.", "No se guardan caras ni huellas.", "Nunca te impide checar.", "Lo activas y lo quitas cuando quieras."],
+            en: ["You can see which punches were made by unlocking the phone.", "No faces or fingerprints are stored.", "It never stops you from clocking.", "Turn it on or off whenever you want."],
+        },
+    },
 ];
 
 module.exports = function createEndUpdatesDb(db) {
